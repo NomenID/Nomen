@@ -4,6 +4,7 @@
 
 | 文件 | 配置项 |
 |---|---|
+| [activity.php](activity.md) | 3 |
 | [app.php](app.md) | 51 |
 | [autoupdate.php](autoupdate.md) | 22 |
 | [brand.php](brand.md) | 18 |
@@ -15,5 +16,6 @@
 | [permissions.php](permissions.md) | 11 |
 | [plugins.php](plugins.md) | 1 |
 | [skins.php](skins.md) | 2 |
+| [time.php](time.md) | 4 |
 
 数据类文件（`countries.php` / `genders.php` / `consent-age-sources.php`）是列表常量，不是可调项，直接在 `config/` 里看；`home-nomenid.php` 只给官方站用，不进发布包。

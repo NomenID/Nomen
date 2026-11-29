@@ -10,6 +10,7 @@
 namespace Nomen\Src\Cli;
 
 use Nomen\Src\Database;
+use Nomen\Src\Time;
 use PDO;
 
 /**
@@ -32,7 +33,7 @@ class Backup
         }
 
         $method = $driver === 'sqlite' ? 'sqlite' : 'mysql';
-        $file = $dir . '/nomen-' . date('Ymd-His') . '.' . ($method === 'sqlite' ? 'sqlite' : 'sql');
+        $file = $dir . '/nomen-' . Time::localNow('Ymd-His') . '.' . ($method === 'sqlite' ? 'sqlite' : 'sql');
 
         $code = $method === 'sqlite'
             ? self::dumpSqlite($db, $file)
@@ -84,7 +85,7 @@ class Backup
             return 1;
         }
 
-        $safety = $dir . '/pre-restore-' . date('Ymd-His') . $expected;
+        $safety = $dir . '/pre-restore-' . Time::localNow('Ymd-His') . $expected;
         echo '先备份当前数据库……', PHP_EOL;
         $code = $isSqlite ? self::dumpSqlite($db, $safety) : self::dumpMysql($db, $safety);
         if ($code !== 0) {

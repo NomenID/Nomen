@@ -7,16 +7,18 @@
 -->
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { inject, onMounted, reactive, ref } from 'vue'
 import { apiGet, apiPost } from '../../app/api'
 import { url } from '../../lib/url.js'
 import { useT } from '../../composables/useT.js'
+import { formatTimestamp } from '../../lib/time.js'
 import AdminPage from '../components/AdminPage.vue'
 import AdminCard from '../components/AdminCard.vue'
 import AdminBadge from '../components/AdminBadge.vue'
 import AdminAlert from '../components/AdminAlert.vue'
 
 const { t } = useT()
+const adminViewer = inject('adminViewer', {})
 const loading = ref(true)
 const saving = ref(false)
 const clearing = ref(false)
@@ -113,7 +115,7 @@ async function clearCache() {
 }
 
 function formatted(ts) {
-  return ts ? new Date(ts * 1000).toLocaleString() : t('Never')
+  return ts ? formatTimestamp(ts, adminViewer.timeZone) : t('Never')
 }
 
 function scheduleText(task) {

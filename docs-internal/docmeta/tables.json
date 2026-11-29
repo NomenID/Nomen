@@ -24,8 +24,12 @@
       "role": "`user` 或 `admin`",
       "two_factor_policy": "二验策略：`every_login` 每次登录都要，`new_device` 只在新设备上要",
       "last_login_at": "最后登录时间，只在登录成功的入口写",
-      "last_login_ip": "最后登录 IP"
+      "last_login_ip": "最后登录 IP",
+      "timezone": "个人时区（IANA 名）；留空跟随 `config/time.php` 的站点时区"
     }
+  },
+  "user_activity": {
+    "desc": "最后活跃时间。已登录请求按 `config/activity.php` 的节流间隔写入；后台在线列表也读这张表，不改 `users.updated_at`。"
   },
   "user_emails": {
     "desc": "账号下的邮箱。一个账号可以挂多个邮箱，其中一个是主邮箱；登录、通知、找回都按这里的验证状态判断。"

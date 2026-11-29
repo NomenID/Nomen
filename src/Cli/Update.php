@@ -11,6 +11,7 @@ namespace Nomen\Src\Cli;
 
 use Nomen\Src\AutoUpdate;
 use Nomen\Src\Plugins;
+use Nomen\Src\Time;
 
 class Update
 {
@@ -132,6 +133,6 @@ class Update
 
     private static function time(int $ts): string
     {
-        return $ts > 0 ? date('Y-m-d H:i:s', $ts) : '从未';
+        return $ts > 0 ? Time::displayEpoch($ts, 'Y-m-d H:i:s') : '从未';
     }
 }

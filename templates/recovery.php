@@ -39,7 +39,7 @@ $props = [
     'attachMax' => (int)($attachMax ?? 5),
     'attachMaxLabel' => (string)($attachMaxLabel ?? '1 MB'),
     'descriptionMin' => \Nomen\Controllers\RecoveryController::DESCRIPTION_MIN,
-    'today' => date('Y-m-d'),
+    'today' => \Nomen\Src\Time::siteDate(),
     'uploadUrl' => '/recovery/upload',
     'brandLogo' => (string)\Nomen\Src\Brand::get('logo'),
 ];

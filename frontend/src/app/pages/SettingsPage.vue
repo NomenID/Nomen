@@ -51,6 +51,7 @@ const SECTION_PAGES = {
   'sec-devices': '/settings/access',
   'sec-locale': '/settings/prefs',
   'sec-skin': '/settings/prefs',
+  'sec-timezone': '/settings/prefs',
   'sec-notifications': '/settings/prefs',
 }
 

@@ -55,7 +55,8 @@ final class Dialect
 
     public function now(): string
     {
-        return $this->isSqlite() ? "datetime('now','localtime')" : 'NOW()';
+        // 库里的时间一律 UTC；MySQL 的会话时区在 Database::connect() 里设成 +00:00
+        return $this->isSqlite() ? "datetime('now')" : 'NOW()';
     }
 
     public function nowMinusDays(int $days): string
@@ -63,7 +64,7 @@ final class Dialect
         $days = max(0, $days);
 
         return $this->isSqlite()
-            ? "datetime('now','localtime','-{$days} days')"
+            ? "datetime('now','-{$days} days')"
             : "NOW() - INTERVAL {$days} DAY";
     }
 
@@ -71,7 +72,7 @@ final class Dialect
     public function epochDiff(string $expr): string
     {
         return $this->isSqlite()
-            ? "CAST(strftime('%s','now','localtime') AS INTEGER) - CAST(strftime('%s',{$expr}) AS INTEGER)"
+            ? "CAST(strftime('%s','now') AS INTEGER) - CAST(strftime('%s',{$expr}) AS INTEGER)"
             : "UNIX_TIMESTAMP() - UNIX_TIMESTAMP({$expr})";
     }
 

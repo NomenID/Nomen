@@ -9,6 +9,7 @@
 
 namespace Nomen\Src;
 
+use DateTimeZone;
 use Nomen\Controllers\DeviceController;
 use PDO;
 
@@ -301,7 +302,7 @@ class ActivityLog
 
     /**
      * @param array{actor_type?:string, actor_id?:int, actor?:string, category?:string, action?:string,
-     *              target?:string, keyword?:string, from?:string, to?:string} $filter
+     *              target?:string, keyword?:string, from?:string, to?:string, zone?:DateTimeZone} $filter
      */
     private static function buildWhere(array $filter): array
     {
@@ -343,13 +344,15 @@ class ActivityLog
             $params[':target_name'] = '%' . $filter['target'] . '%';
             $params[':target_id'] = (string)$filter['target'];
         }
+        // 夹在日期之间的是「本地一整天」，库里的 created_at 是 UTC，先按查看者的时区换算
+        $zone = ($filter['zone'] ?? null) instanceof DateTimeZone ? $filter['zone'] : null;
         if (!empty($filter['from'])) {
             $where[] = 'created_at >= :from';
-            $params[':from'] = $filter['from'] . ' 00:00:00';
+            $params[':from'] = Time::dayStartUtc((string)$filter['from'], $zone);
         }
         if (!empty($filter['to'])) {
-            $where[] = 'created_at <= :to';
-            $params[':to'] = $filter['to'] . ' 23:59:59';
+            $where[] = 'created_at < :to';
+            $params[':to'] = Time::dayEndUtc((string)$filter['to'], $zone);
         }
         if (!empty($filter['keyword'])) {
             $where[] = '(summary LIKE :kw OR target_name LIKE :kw2 OR actor_username LIKE :kw3)';

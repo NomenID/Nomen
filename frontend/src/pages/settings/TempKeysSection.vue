@@ -41,13 +41,14 @@ function normalizeKey(key) {
     expires_at: String(key.expires_at || ''),
     created_at: String(key.created_at || ''),
     last_used_at: key.last_used_at ? String(key.last_used_at) : '',
-    expired: new Date(String(key.expires_at).replace(' ', 'T') + 'Z') < new Date(),
+    // 是否过期由服务端按 UTC 算好，避免浏览器时区和用户选定时区不一致
+    expired: !!key.expired,
   }
 }
 
 function formatTime(ts) {
   if (!ts) return t('Never used')
-  const date = new Date(String(ts).replace(' ', 'T') + 'Z')
+  const date = new Date(String(ts).replace(' ', 'T'))
   return date.toLocaleString(window.NOMEN_LANG || 'zh-Hans')
 }
 

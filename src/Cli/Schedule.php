@@ -11,6 +11,7 @@ namespace Nomen\Src\Cli;
 
 use Nomen\Src\Plugins;
 use Nomen\Src\Schedule as Scheduler;
+use Nomen\Src\Time;
 
 class Schedule
 {
@@ -81,6 +82,6 @@ class Schedule
 
     private static function time(int $timestamp): string
     {
-        return $timestamp > 0 ? date('Y-m-d H:i:s', $timestamp) : '从未';
+        return $timestamp > 0 ? Time::displayEpoch($timestamp, 'Y-m-d H:i:s') : '从未';
     }
 }

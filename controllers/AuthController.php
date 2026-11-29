@@ -1532,7 +1532,7 @@ class AuthController
             Response::redirect('/register');
         }
         $bd = explode('-', $birth_date);
-        if (!checkdate((int)$bd[1], (int)$bd[2], (int)$bd[0]) || (int)$bd[0] < 1920 || (int)$bd[0] > (int)date('Y')) {
+        if (!checkdate((int)$bd[1], (int)$bd[2], (int)$bd[0]) || (int)$bd[0] < 1920 || (int)$bd[0] > (int)\Nomen\Src\Time::localNow('Y')) {
             Session::flash('error', t('Pick a valid date of birth'));
             Session::flash('old', $old);
             Response::redirect('/register');

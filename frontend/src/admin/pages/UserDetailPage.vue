@@ -175,6 +175,7 @@ onMounted(load)
             <dt>{{ t('Two-step verification') }}</dt><dd>{{ data.user.two_factor_policy || 'off' }}</dd>
             <dt>{{ t('Registered at') }}</dt><dd>{{ data.user.created_at }}</dd>
             <dt>{{ t('Last sign-in') }}</dt><dd>{{ data.user.last_login_at || t('Never signed in') }}<template v-if="data.user.last_login_ip"> · <span class="a-mono">{{ data.user.last_login_ip }}</span></template></dd>
+            <dt>{{ t('Last active') }}</dt><dd>{{ data.user.last_active_at || t('Never active') }}</dd>
           </dl>
         </AdminCard>
 

@@ -5,6 +5,7 @@
 | 分组 | 表 | 说明 |
 |---|---|---|
 | 账号与身份 | [users](account.md) | 账号主表。一行一个账号，密码哈希、状态、角色、TOTP 开关都在这里。 |
+| 账号与身份 | [user_activity](account.md) | 最后活跃时间。已登录请求按 `config/activity.php` 的节流间隔写入；后台在线列表也读这张表，不改 `users.updated_at`。 |
 | 账号与身份 | [user_emails](account.md) | 账号下的邮箱。一个账号可以挂多个邮箱，其中一个是主邮箱；登录、通知、找回都按这里的验证状态判断。 |
 | 账号与身份 | [pending_registrations](account.md) | 待激活的注册。填完注册表单、还没点激活链接时暂存在这里，激活或过期后清掉。 |
 | 账号与身份 | [user_devices](account.md) | 登录过的设备。按 `device_id` 区分，记录 IP 和 UA，`trusted_at` 非空表示站长或用户信任过这台设备。 |

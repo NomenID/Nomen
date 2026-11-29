@@ -625,7 +625,7 @@ final class AutoUpdate
             return true;
         }
 
-        return self::windowAllowsMode($window, self::windowMode(), (int)date('G') * 60 + (int)date('i'));
+        return self::windowAllowsMode($window, self::windowMode(), Time::siteMinutesNow());
     }
 
     /** 白名单 / 黑名单两种模式下的窗口判断；窗口留空一律放行，方便测试 */
@@ -1259,7 +1259,7 @@ final class AutoUpdate
             ];
             $blocks[] = ['type' => 'info', 'items' => [
                 ['label' => $x('Version'), 'value' => $from . ' → ' . $version],
-                ['label' => $x('Time'), 'value' => gmdate('Y-m-d H:i', (int)($run['finished_at'] ?: time())) . ' UTC'],
+                ['label' => $x('Time'), 'value' => Time::displayEpoch((int)($run['finished_at'] ?: time())) . ' (' . Time::siteZoneName() . ')'],
                 ['label' => $x('Duration'), 'value' => (int)($run['duration'] ?? 0) . ' s'],
             ]];
             $blocks[] = ['type' => 'paragraph', 'text' => $x('No further action is needed.')];
@@ -1279,7 +1279,7 @@ final class AutoUpdate
             ];
             $blocks[] = ['type' => 'info', 'items' => [
                 ['label' => $x('Version'), 'value' => $from . ' → ' . $version],
-                ['label' => $x('Time'), 'value' => gmdate('Y-m-d H:i', (int)($run['finished_at'] ?: time())) . ' UTC'],
+                ['label' => $x('Time'), 'value' => Time::displayEpoch((int)($run['finished_at'] ?: time())) . ' (' . Time::siteZoneName() . ')'],
                 ['label' => $x('Error'), 'value' => (string)($run['error_code'] ?? '')],
             ]];
             $blocks[] = ['type' => 'alert', 'tone' => 'danger', 'text' => (string)($run['error'] ?? '')];

@@ -2075,5 +2075,21 @@
   "Authorization complete, returning to {:name}…": "Authorization complete, returning to {:name}…",
   "Granted": "Granted",
   "You can turn quick sign-in off in settings at any time.": "You can turn quick sign-in off in settings at any time.",
-  "Open settings": "Open settings"
+  "Open settings": "Open settings",
+  "Time zone": "Time zone",
+  "Times in the interface and emails use this time zone.": "Times in the interface and emails use this time zone.",
+  "Your time zone": "Your time zone",
+  "Use site default ({:zone})": "Use site default ({:zone})",
+  "This site uses {:zone} for everyone.": "This site uses {:zone} for everyone.",
+  "Time zone updated": "Time zone updated",
+  "Unsupported time zone": "Unsupported time zone",
+  "This site does not allow changing the time zone": "This site does not allow changing the time zone",
+  "Last active": "Last active",
+  "Never active": "Never active",
+  "Sort by": "Sort by",
+  "Newest registered": "Newest registered",
+  "Online users": "Online users",
+  "{:count} online": "{:count} online",
+  "Active in the last {:minutes} minutes.": "Active in the last {:minutes} minutes.",
+  "No one is online right now.": "No one is online right now."
 }

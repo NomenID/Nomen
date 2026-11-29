@@ -73,11 +73,16 @@ class Database
             $db['name']
         );
 
-        return new Connection($dsn, $db['user'], $db['pass'], [
+        $connection = new Connection($dsn, $db['user'], $db['pass'], [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
         ], $driver);
+
+        // 库里的时间一律 UTC：NOW() / CURRENT_TIMESTAMP / ON UPDATE 都跟着会话时区走
+        $connection->exec("SET time_zone = '+00:00'");
+
+        return $connection;
     }
 
     public static function dialectFor(PDO $db): Dialect

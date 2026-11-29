@@ -11,6 +11,7 @@ namespace Nomen\Src\Cli;
 
 use Nomen\Src\Database;
 use Nomen\Src\Installer\Database as InstallDb;
+use Nomen\Src\Time;
 use Nomen\Src\Unid;
 use Nomen\Src\Upgrade as AppUpgrade;
 use PDO;
@@ -35,6 +36,31 @@ class Migrate
         } catch (\Throwable $e) {
             fwrite(STDERR, '连不上数据库：' . $e->getMessage() . PHP_EOL);
             return 1;
+        }
+
+        // 老版本存的是服务器本地墙钟，新版本统一 UTC：升级时一次性平移。
+        // 必须在任何新写入之前做，否则新写的 UTC 会被再减一次时区偏移。
+        if (Time::legacyConversionNeeded($pdo)) {
+            $zone = Time::legacyZone();
+            if ($zone === null) {
+                fwrite(STDERR, 'config/time.php 的 legacy_timezone / timezone 不是合法时区，升级中止。' . PHP_EOL);
+                return 1;
+            }
+
+            echo '时间口径：把历史数据从 ', $zone->getName(), ' 转成 UTC', PHP_EOL;
+            if (!in_array($zone->getName(), ['UTC', '+00:00', 'Etc/UTC'], true)) {
+                echo '  先备份数据库……', PHP_EOL;
+                if (Backup::run([]) !== 0) {
+                    fwrite(STDERR, '  数据库备份失败，时间转换中止（数据没动）。' . PHP_EOL);
+                    return 1;
+                }
+            }
+
+            $rows = Time::convertLegacy($pdo, $zone, static function (string $line): void {
+                echo '  ', $line, PHP_EOL;
+            });
+            Time::markLegacyConverted($pdo, $rows, $zone->getName());
+            echo '  完成：', $rows, ' 行', PHP_EOL;
         }
 
         InstallDb::createMigrationsTable($pdo);

@@ -163,18 +163,18 @@ final class AppData
                 'deviceName' => (string)($token['device_name'] ?: t('Unknown device')),
                 'isCurrent' => $token['device_id'] === ($_COOKIE['caellab_device_id'] ?? ''),
                 'meta' => $locationLabel($token)
-                    . t(' · First seen: ') . date('Y-m-d H:i', strtotime((string)$token['first_seen_at']))
-                    . t(' · Last seen: ') . date('Y-m-d H:i', strtotime((string)$token['last_seen_at'])),
+                    . t(' · First seen: ') . Time::display((string)$token['first_seen_at'])
+                    . t(' · Last seen: ') . Time::display((string)$token['last_seen_at']),
             ];
         }, \Nomen\Controllers\DashboardController::activeTokensFor($userId));
 
         $currentDeviceId = $_COOKIE['caellab_device_id'] ?? '';
         $trustedDevices = array_map(static function (array $device) use ($locationLabel, $currentDeviceId): array {
             $meta = $locationLabel($device)
-                . t(' · First seen: ') . date('Y-m-d H:i', strtotime((string)$device['first_seen_at']))
-                . t(' · Last seen: ') . date('Y-m-d H:i', strtotime((string)$device['last_seen_at']));
+                . t(' · First seen: ') . Time::display((string)$device['first_seen_at'])
+                . t(' · Last seen: ') . Time::display((string)$device['last_seen_at']);
             if (!empty($device['trusted_at'])) {
-                $meta .= t(' · Trusted until: ') . date('Y-m-d H:i', strtotime($device['trusted_at'] . ' +90 days'));
+                $meta .= t(' · Trusted until: ') . Time::displayShifted((string)$device['trusted_at'], '+90 days');
             }
             return [
                 'deviceId' => (string)$device['device_id'],
@@ -197,7 +197,7 @@ final class AppData
                     'birthDateDisplay' => $user['birth_date'] ? date(t('Y-m-d'), strtotime((string)$user['birth_date'])) : t('Not set'),
                     'genderDisplay' => t($genderDisplay),
                     'countryDisplay' => (string)($user['country'] ?: t('Not set')),
-                    'createdAtDisplay' => date('Y-m-d H:i', strtotime((string)$user['created_at'])),
+                    'createdAtDisplay' => Time::display((string)$user['created_at']),
                     'twoFactorPolicy' => (string)($user['two_factor_policy'] ?? 'new_device'),
                     'contactVerified' => !empty($user['email_verified'])
                         || EmailSet::hasVerified($userId)
@@ -230,6 +230,13 @@ final class AppData
                     'description' => t((string)($entry['description'] ?? '')),
                 ], array_values(Skins::available())),
                 'currentSkin' => Skins::active(),
+                'timeZone' => [
+                    'allowed'   => Time::userTimeZoneAllowed(),
+                    'current'   => Time::userTimeZoneAllowed() ? Time::storedZoneName($userId) : '',
+                    'effective' => Time::zoneLabel(Time::zoneFor($userId)),
+                    'site'      => Time::zoneLabel(Time::siteZone()),
+                    'groups'    => Time::userTimeZoneAllowed() ? Time::timezoneOptions() : [],
+                ],
                 'activeTokens' => $activeTokens,
                 'trustedDevices' => $trustedDevices,
                 'identities' => self::identitiesFor($userId),
@@ -362,7 +369,7 @@ final class AppData
                         'title' => (string)$item['title'],
                         'excerpt' => $plain . (mb_strlen(strip_tags((string)$item['body']), 'UTF-8') > 80 ? '…' : ''),
                         'read' => !empty($item['read_at']),
-                        'createdAt' => date('Y-m-d H:i', strtotime((string)$item['created_at'])),
+                        'createdAt' => Time::display((string)$item['created_at']),
                     ];
                 }, $items),
                 'page' => $page,
@@ -383,7 +390,7 @@ final class AppData
         }
 
         NotificationHelper::markRead($userId, $id);
-        $notification['read_at'] = $notification['read_at'] ?: date('Y-m-d H:i:s');
+        $notification['read_at'] = $notification['read_at'] ?: Time::now();
 
         return [
             'page' => 'notification-detail',
@@ -396,7 +403,7 @@ final class AppData
                     'body' => (string)$notification['body'],
                     'link' => (string)($notification['link'] ?? ''),
                     'linkText' => (string)($notification['link_text'] ?? ''),
-                    'createdAt' => date('Y-m-d H:i', strtotime((string)$notification['created_at'])),
+                    'createdAt' => Time::display((string)$notification['created_at']),
                 ],
             ],
         ];

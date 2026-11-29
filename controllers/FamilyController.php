@@ -211,7 +211,7 @@ class FamilyController
         }
         $parts = explode('-', $birthDate);
         if (!checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0])
-            || (int)$parts[0] < 1920 || (int)$parts[0] > (int)date('Y')) {
+            || (int)$parts[0] < 1920 || (int)$parts[0] > (int)\Nomen\Src\Time::localNow('Y')) {
             $this->back(t('Enter a valid date of birth'));
         }
         if (!Gender::has($gender)) {

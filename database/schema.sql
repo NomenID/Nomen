@@ -444,6 +444,7 @@ CREATE TABLE `users` (
   `gender` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `locale` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `skin` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `timezone` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `dashboard_order` text COLLATE utf8mb4_unicode_ci,
   `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
   `display_name` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -474,6 +475,17 @@ CREATE TABLE `users` (
   KEY `idx_username` (`username`),
   KEY `idx_email_verify_token` (`email_verify_token`),
   KEY `idx_pending_email_token` (`pending_email_token`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `user_activity`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `user_activity` (
+  `user_id` int unsigned NOT NULL,
+  `last_active_at` datetime NOT NULL,
+  PRIMARY KEY (`user_id`),
+  KEY `idx_last_active` (`last_active_at`),
+  CONSTRAINT `user_activity_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `app_meta`;

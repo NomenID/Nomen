@@ -21,6 +21,7 @@ const locales = computed(() => data.value.locales || [])
 const currentLocale = computed(() => data.value.currentLocale || '')
 const skins = computed(() => data.value.skins || [])
 const currentSkin = computed(() => data.value.currentSkin || '')
+const timeZone = computed(() => data.value.timeZone || null)
 
 const notif = reactive({
   system_important: !!data.value.notifSettings?.notify_system_important,
@@ -80,6 +81,29 @@ async function saveNotif() {
       </div>
       <button type="submit" class="btn btn-primary">{{ t('Save') }}</button>
     </form>
+  </div>
+
+  <div class="settings-section" id="sec-timezone" v-if="timeZone">
+    <h2>{{ t('Time zone') }}</h2>
+    <template v-if="timeZone.allowed">
+      <p class="form-hint" style="margin-bottom:16px;">{{ t('Times in the interface and emails use this time zone.') }}</p>
+      <form method="POST" :action="url('/settings/timezone')">
+        <input type="hidden" name="_csrf" :value="csrf">
+        <div class="form-group" style="margin-bottom:16px;">
+          <label for="timezone-select">{{ t('Your time zone') }}</label>
+          <select id="timezone-select" name="timezone">
+            <option value="" :selected="!timeZone.current">{{ t('Use site default ({:zone})', { zone: timeZone.site }) }}</option>
+            <optgroup v-for="group in timeZone.groups" :key="group.label" :label="group.label">
+              <option v-for="entry in group.zones" :key="entry.name" :value="entry.name" :selected="entry.name === timeZone.current">
+                {{ entry.label }}
+              </option>
+            </optgroup>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary">{{ t('Save') }}</button>
+      </form>
+    </template>
+    <p v-else class="form-hint">{{ t('This site uses {:zone} for everyone.', { zone: timeZone.site }) }}</p>
   </div>
 
   <div class="settings-section" id="sec-notifications">

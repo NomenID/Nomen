@@ -16,7 +16,7 @@ test('调度器按秒数算下一次，间隔有下限', static function (): voi
 });
 
 test('daily_at 按站点时区算，过点排到明天', static function (): void {
-    $zone = new DateTimeZone(date_default_timezone_get());
+    $zone = \Nomen\Src\Time::siteZone();
     $task = ['every' => 86400, 'daily_at' => '03:10'];
 
     $before = (new DateTimeImmutable('2026-11-15 02:00:00', $zone))->getTimestamp();

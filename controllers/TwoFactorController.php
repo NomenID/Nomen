@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, TOTP, Email, EmailTemplate, RateLimiter, GeoIP, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailSet, Password};
+use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, TOTP, Email, EmailTemplate, RateLimiter, GeoIP, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailSet, Password, Time};
 use Nomen\Controllers\DeviceController;
 use PDO;
 
@@ -451,7 +451,7 @@ class TwoFactorController
              ORDER BY MAX(created_at) DESC'
         );
         $stmt->execute([':u' => $userId]);
-        $batches = $stmt->fetchAll();
+        $batches = Time::localizeRows($stmt->fetchAll());
 
         Response::json([
             'success' => true,

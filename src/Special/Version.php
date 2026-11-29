@@ -44,7 +44,7 @@ class Version
         return '<h2>' . t('Nomen license') . '</h2>'
             . '<p>' . t('This site is powered by {:link}. Copyright © 2025-{:year} Yunyun (Wang Yaoze) and other contributors.', [
                 'link' => '<a href="' . self::PROJECT_URL . '">Nomen</a>',
-                'year' => date('Y'),
+                'year' => \Nomen\Src\Time::localNow('Y'),
             ]) . '</p>'
             . '<p>' . t('Nomen is developed by the NomenID Team and {:others} to its core, plugins and skins.', [
                 'others' => '<a href="/special/version/credits">' . t('other contributors') . '</a>',

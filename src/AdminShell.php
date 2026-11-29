@@ -42,6 +42,7 @@ final class AdminShell
                 'displayName' => (string)($user['display_name'] ?? $user['username'] ?? ''),
                 'avatarUrl'   => \Nomen\Controllers\DashboardController::avatarUrlForUser($userId) ?? '',
                 'role'        => (string)($user['role'] ?? ''),
+                'timeZone'    => self::timeZone($userId),
             ],
             'brand' => [
                 'name' => (string)Brand::get('name'),
@@ -55,5 +56,17 @@ final class AdminShell
         ], $userId);
 
         Response::view('admin-shell', ['appProps' => $props], 'admin-app');
+    }
+
+    /** @return array{name: string, offsetMinutes: int} */
+    private static function timeZone(int $userId): array
+    {
+        $zone = Time::zoneFor($userId);
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+
+        return [
+            'name'          => $zone->getName(),
+            'offsetMinutes' => intdiv($zone->getOffset($now), 60),
+        ];
     }
 }

@@ -134,7 +134,7 @@ final class Schedule
     {
         if (!empty($task['daily_at'])) {
             [$hour, $minute] = array_map('intval', explode(':', (string)$task['daily_at']));
-            $zone = new \DateTimeZone(date_default_timezone_get());
+            $zone = Time::siteZone();
             $at = (new \DateTimeImmutable('@' . $now))->setTimezone($zone)->setTime($hour, $minute);
 
             return $at->getTimestamp() > $now ? $at->getTimestamp() : $at->modify('+1 day')->getTimestamp();
@@ -180,7 +180,7 @@ final class Schedule
             self::finish($db, $task, $status, $error);
             $out[] = sprintf(
                 '%s %s %s (%.2fs)',
-                date('Y-m-d H:i:s'),
+                Time::localNow(),
                 $task['id'],
                 $status,
                 microtime(true) - $started

@@ -48,6 +48,9 @@ header("Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object
 // 启动 Session
 Session::start();
 
+// 最后活跃：已登录请求按会话节流写入 user_activity（默认 30 秒一次）
+\Nomen\Src\UserActivity::touch();
+
 // 语言判定：?lang > 账号偏好 > cookie > 浏览器语言 > en（详见 src/I18n.php）
 \Nomen\Src\I18n::init();
 
@@ -325,6 +328,7 @@ $router->post('/settings/devices/revoke-all', [DashboardController::class, 'revo
 $router->post('/settings/two-factor/policy', [DashboardController::class, 'updateTwoFactorPolicy'], ['auth']);
 $router->post('/settings/locale', [DashboardController::class, 'changeLocale'], ['auth']);
 $router->post('/settings/skin', [DashboardController::class, 'changeSkin'], ['auth']);
+$router->post('/settings/timezone', [DashboardController::class, 'changeTimezone'], ['auth']);
 $router->get('/settings/temp-keys', [DashboardController::class, 'getTempKeys'], ['auth']);
 $router->post('/settings/temp-keys', [DashboardController::class, 'createTempKey'], ['auth']);
 $router->post('/settings/temp-keys/delete', [DashboardController::class, 'deleteTempKey'], ['auth']);

@@ -2075,5 +2075,21 @@
   "Authorization complete, returning to {:name}…": "授權完成，正在返回 {:name}…",
   "Granted": "已授予",
   "You can turn quick sign-in off in settings at any time.": "您可以隨時在設定中關閉快速登入。",
-  "Open settings": "開啟設定"
+  "Open settings": "開啟設定",
+  "Time zone": "時區",
+  "Times in the interface and emails use this time zone.": "介面和郵件裡的時間按這個時區顯示。",
+  "Your time zone": "你的時區",
+  "Use site default ({:zone})": "跟隨站點（{:zone}）",
+  "This site uses {:zone} for everyone.": "本站統一使用 {:zone}。",
+  "Time zone updated": "時區已更新",
+  "Unsupported time zone": "不支援的時區",
+  "This site does not allow changing the time zone": "本站不允許修改時區",
+  "Last active": "最後活躍",
+  "Never active": "從未活躍",
+  "Sort by": "排序方式",
+  "Newest registered": "最新註冊",
+  "Online users": "線上使用者",
+  "{:count} online": "{:count} 人在線",
+  "Active in the last {:minutes} minutes.": "最近 {:minutes} 分鐘內有活動",
+  "No one is online right now.": "現在沒有人在線"
 }

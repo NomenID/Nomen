@@ -2,7 +2,7 @@
 namespace Nomen\Controllers;
 
 use InvalidArgumentException;
-use Nomen\Src\{ActivityLog, Admin, Csrf, Hooks, IconUpload, OAuthClients, Response};
+use Nomen\Src\{ActivityLog, Admin, Csrf, Hooks, IconUpload, OAuthClients, Response, Time};
 
 /**
  * 管理后台的应用管理：不装开放平台插件也能把接入配好。
@@ -16,7 +16,7 @@ class AdminAppsController
 
         Response::json([
             'success' => true,
-            'apps'    => Hooks::filter('admin.apps.list', OAuthClients::all()),
+            'apps'    => Hooks::filter('admin.apps.list', Time::localizeRows(OAuthClients::all())),
         ]);
     }
 
@@ -84,6 +84,7 @@ class AdminAppsController
             Response::json(['success' => false, 'message' => '应用不存在'], 404);
         }
 
+        $app = Time::localizeRow($app);
         $redirectUris = json_decode((string)$app['redirect_uris'], true) ?: [];
         $scopes = preg_split('/[\s,]+/', trim((string)$app['scopes']), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $isPublic = ($app['client_type'] ?? 'confidential') === 'public';

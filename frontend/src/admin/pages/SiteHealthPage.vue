@@ -7,15 +7,17 @@
 -->
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { apiGet, apiPost } from '../../app/api'
 import { useT } from '../../composables/useT.js'
+import { formatTimestamp } from '../../lib/time.js'
 import AdminPage from '../components/AdminPage.vue'
 import AdminCard from '../components/AdminCard.vue'
 import AdminBadge from '../components/AdminBadge.vue'
 import AdminAlert from '../components/AdminAlert.vue'
 
 const { t } = useT()
+const adminViewer = inject('adminViewer', {})
 const loading = ref(true)
 const error = ref('')
 const data = ref(null)
@@ -83,7 +85,7 @@ function items(status) {
 const visibleGroups = computed(() => groups.filter((group) => items(group.status).length))
 
 function formatted(ts) {
-  return ts ? new Date(ts * 1000).toLocaleString() : ''
+  return ts ? formatTimestamp(ts, adminViewer.timeZone) : ''
 }
 
 onMounted(load)

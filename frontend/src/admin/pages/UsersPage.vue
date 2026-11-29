@@ -24,7 +24,7 @@ const loading = ref(true)
 const error = ref('')
 const data = ref(null)
 const busyId = ref(0)
-const filters = reactive({ q: '', filter: '' })
+const filters = reactive({ q: '', filter: '', sort: 'created' })
 
 async function load(page = 1) {
   loading.value = true
@@ -32,6 +32,7 @@ async function load(page = 1) {
   const params = new URLSearchParams()
   if (filters.q) params.set('q', filters.q)
   if (filters.filter) params.set('filter', filters.filter)
+  if (filters.sort && filters.sort !== 'created') params.set('sort', filters.sort)
   if (page > 1) params.set('page', String(page))
   try {
     data.value = await apiGet('/api/admin/users' + (params.toString() ? '?' + params : ''))
@@ -46,6 +47,7 @@ async function load(page = 1) {
 function reset() {
   filters.q = ''
   filters.filter = ''
+  filters.sort = 'created'
   load(1)
 }
 
@@ -117,6 +119,11 @@ onMounted(() => load(1))
           <option value="disabled">{{ t('Disabled') }}</option>
           <option value="unverified">{{ t('Email unverified') }}</option>
         </select>
+        <select v-model="filters.sort" class="a-input" :aria-label="t('Sort by')">
+          <option value="created">{{ t('Newest registered') }}</option>
+          <option value="active">{{ t('Last active') }}</option>
+          <option value="login">{{ t('Last sign-in') }}</option>
+        </select>
         <button class="a-btn a-btn--primary" type="submit">{{ t('Filter') }}</button>
         <button class="a-btn a-btn--ghost" type="button" @click="reset">{{ t('Reset') }}</button>
       </form>
@@ -135,6 +142,7 @@ onMounted(() => load(1))
               <th>{{ t('Sign-in methods') }}</th>
               <th>{{ t('Created at') }}</th>
               <th>{{ t('Last sign-in') }}</th>
+              <th>{{ t('Last active') }}</th>
               <th class="a-td-actions">{{ t('Actions') }}</th>
             </tr>
           </thead>
@@ -159,6 +167,7 @@ onMounted(() => load(1))
                 <div>{{ user.last_login_at || t('Never signed in') }}</div>
                 <div v-if="user.last_login_ip" class="a-sub a-mono">{{ user.last_login_ip }}</div>
               </td>
+              <td class="a-nowrap" :data-label="t('Last active')">{{ user.last_active_at || t('Never active') }}</td>
               <td class="a-td-actions">
                 <router-link class="a-btn a-btn--ghost a-btn--sm" :to="`/admin/users/${user.unid}`">{{ t('Details') }}</router-link>
                 <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="busyId === user.unid" @click="toggleStatus(user)">

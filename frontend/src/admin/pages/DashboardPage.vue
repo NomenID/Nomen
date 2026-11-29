@@ -7,9 +7,10 @@
 -->
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { apiGet, apiPost } from '../../app/api'
 import { useT } from '../../composables/useT.js'
+import { formatTimestamp } from '../../lib/time.js'
 import AdminPage from '../components/AdminPage.vue'
 import AdminCard from '../components/AdminCard.vue'
 import AdminAlert from '../components/AdminAlert.vue'
@@ -17,13 +18,14 @@ import AdminBadge from '../components/AdminBadge.vue'
 import AdminEmpty from '../components/AdminEmpty.vue'
 
 const { t } = useT()
+const adminViewer = inject('adminViewer', {})
 const loading = ref(true)
 const error = ref('')
 const data = ref(null)
 const versionInfo = ref(null)
 const savingOrder = ref(false)
 
-const DEFAULT_ORDER = ['health', 'redis', 'plugins', 'news', 'activity']
+const DEFAULT_ORDER = ['health', 'redis', 'plugins', 'online', 'news', 'activity']
 const sectionOrder = ref([...DEFAULT_ORDER])
 const ordered = computed(() => sectionOrder.value.filter((id) => DEFAULT_ORDER.includes(id)))
 
@@ -52,6 +54,10 @@ async function load() {
       const saved = data.value.dashboardOrder.filter((id) => DEFAULT_ORDER.includes(id))
       sectionOrder.value = [...saved, ...DEFAULT_ORDER.filter((id) => !saved.includes(id))]
     }
+    if (data.value.online?.enabled === false) {
+      // 在线列表被站长关掉时不占排序位置，免得下方卡片和空气交换
+      sectionOrder.value = sectionOrder.value.filter((id) => id !== 'online')
+    }
   } catch (err) {
     error.value = t('Could not load the overview. Refresh and try again.')
   } finally {
@@ -69,7 +75,7 @@ async function loadVersion() {
 
 function lastCheckedAt() {
   const ts = versionInfo.value?.lastCheckAt || 0
-  return ts ? new Date(ts * 1000).toLocaleString() : t('Never')
+  return ts ? formatTimestamp(ts, adminViewer.timeZone) : t('Never')
 }
 
 function canMove(id, delta) {
@@ -217,6 +223,34 @@ onMounted(() => {
                 · {{ t('Last checked {:time}', { time: lastCheckedAt() }) }}
               </template>
             </p>
+          </AdminCard>
+
+          <AdminCard v-else-if="id === 'online' && data.online?.enabled" :title="t('Online users')">
+            <template #actions>
+              <span class="a-count">{{ t('{:count} online', { count: data.online.count }) }}</span>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)">↑</button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)">↓</button>
+            </template>
+            <p class="a-text a-text--muted">
+              {{ t('Active in the last {:minutes} minutes.', { minutes: Math.max(1, Math.round(data.online.window / 60)) }) }}
+            </p>
+            <AdminEmpty v-if="!data.online.users.length" :text="t('No one is online right now.')" />
+            <div v-else class="a-table-wrap">
+              <table class="a-table a-table--cards">
+                <thead>
+                  <tr><th>{{ t('User') }}</th><th>{{ t('Last active') }}</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="user in data.online.users" :key="user.unid">
+                    <td :data-label="t('User')">
+                      <router-link class="a-link a-link--strong" :to="`/admin/users/${user.unid}`">{{ user.username }}</router-link>
+                      <div v-if="user.display_name" class="a-sub">{{ user.display_name }}</div>
+                    </td>
+                    <td class="a-nowrap" :data-label="t('Last active')">{{ user.last_active_at }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </AdminCard>
 
           <AdminCard v-else-if="id === 'news'" :title="t('News')">

@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AppData, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Skins, Password, Hooks};
+use Nomen\Src\{ActivityLog, AppData, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Skins, Password, Hooks, Time};
 use Nomen\Controllers\DeviceController;
 use PDO;
 
@@ -357,7 +357,8 @@ class DashboardController
              ORDER BY ua.updated_at DESC'
         );
         $stmt->execute([':u' => $userId]);
-        return $stmt->fetchAll();
+
+        return Time::localizeRows($stmt->fetchAll());
     }
 
     public static function activityFeedFor(int $userId, int $limit = 10): array
@@ -373,7 +374,7 @@ class DashboardController
                 'action'      => (string)$row['action'],
                 'icon'        => ActivityLog::iconFor((string)$row['category']),
                 'device_name' => (string)($row['device_name'] ?? ''),
-                'created_at'  => (string)$row['created_at'],
+                'created_at'  => Time::display((string)$row['created_at']),
             ];
         }, array_slice(array_values($rows), 0, $limit));
     }
@@ -643,6 +644,61 @@ class DashboardController
         }
         Session::flash('success', t('Appearance updated'));
         Response::redirect('/settings/prefs#sec-skin');
+    }
+
+    /**
+     * POST /settings/timezone - 个人时区。留空 = 跟随站点。
+     */
+    public function changeTimezone(): void
+    {
+        $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) &&
+                  strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            if ($isAjax) Response::json(['success' => false, 'message' => t('Invalid request, try again')]);
+            Session::flash('error', t('Invalid request, try again'));
+            Response::redirect('/settings/prefs#sec-timezone');
+            return;
+        }
+
+        if (!Time::userTimeZoneAllowed()) {
+            if ($isAjax) Response::json(['success' => false, 'message' => t('This site does not allow changing the time zone')]);
+            Session::flash('error', t('This site does not allow changing the time zone'));
+            Response::redirect('/settings/prefs#sec-timezone');
+            return;
+        }
+
+        $userId = (int)Session::get('user_id');
+        $value = trim((string)($_POST['timezone'] ?? ''));
+
+        if ($value !== '' && !Time::isValidZone($value)) {
+            if ($isAjax) Response::json(['success' => false, 'message' => t('Unsupported time zone')]);
+            Session::flash('error', t('Unsupported time zone'));
+            Response::redirect('/settings/prefs#sec-timezone');
+            return;
+        }
+
+        $old = Time::storedZoneName($userId);
+        $this->db->prepare('UPDATE users SET timezone = :tz WHERE id = :id')
+            ->execute([':tz' => $value === '' ? null : $value, ':id' => $userId]);
+        Time::forgetUserZone($userId);
+
+        ActivityLog::record([
+            'action'   => 'security.timezone',
+            'category' => ActivityLog::CAT_SECURITY,
+            'changes'  => ActivityLog::diff(
+                ['timezone' => $old],
+                ['timezone' => $value],
+                ['timezone']
+            ),
+            'summary'  => '时区设为 ' . ($value === '' ? '站点默认' : $value),
+        ]);
+
+        if ($isAjax) {
+            Response::json(['success' => true, 'message' => t('Time zone updated')]);
+        }
+        Session::flash('success', t('Time zone updated'));
+        Response::redirect('/settings/prefs#sec-timezone');
     }
 
     /**
@@ -1374,6 +1430,12 @@ class DashboardController
         );
         $stmt->execute([':u' => $userId]);
         $keys = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($keys as &$key) {
+            $key['expired'] = empty($key['expires_at'])
+                || strtotime((string)$key['expires_at'] . ' UTC') <= time();
+        }
+        unset($key);
+        $keys = Time::localizeRows($keys);
 
         $stmt = $this->db->prepare('SELECT COUNT(*) AS cnt FROM user_temp_keys WHERE user_id = :u AND expires_at > NOW()');
         $stmt->execute([':u' => $userId]);
@@ -1413,8 +1475,9 @@ class DashboardController
             Response::json(['success' => false, 'message' => t('Temp keys need upper case, lower case and digits')]);
         }
 
-        $expiresAt = date('Y-m-d H:i:s', strtotime($expiresAt));
-        if (!$expiresAt || $expiresAt === '1970-01-01 08:00:00') {
+        // 用户填的是他所在时区的本地时间，按同一时区转成 UTC 再入库
+        $expiresAt = Time::parseLocal($expiresAt, $userId);
+        if ($expiresAt === null) {
             Response::json(['success' => false, 'message' => t('Invalid expiry format')]);
         }
 
@@ -1425,7 +1488,7 @@ class DashboardController
             Response::json(['success' => false, 'message' => t('At most 5 temp keys at a time')]);
         }
 
-        $maxExpires = date('Y-m-d H:i:s', time() + 14 * 24 * 3600);
+        $maxExpires = Time::nowPlus(14 * 24 * 3600);
         if ($expiresAt > $maxExpires) {
             Response::json(['success' => false, 'message' => t('Temp keys last at most 14 days')]);
         }
@@ -1443,7 +1506,7 @@ class DashboardController
             'target_type' => 'temp_key',
             'target_id' => (int)$this->db->lastInsertId(),
             'target_name' => $label,
-            'summary'  => '创建临时密钥「' . $label . '」，' . $expiresAt . ' 到期',
+            'summary'  => '创建临时密钥「' . $label . '」，' . Time::display($expiresAt) . ' 到期',
         ]);
 
         Response::json(['success' => true, 'message' => t('Temp key created')]);
@@ -1503,7 +1566,7 @@ class DashboardController
              WHERE user_id = :u AND revoked = 0 ORDER BY created_at DESC'
         );
         $stmt->execute([':u' => $userId]);
-        $credentials = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $credentials = Time::localizeRows($stmt->fetchAll(PDO::FETCH_ASSOC));
 
         Response::json([
             'success' => true,

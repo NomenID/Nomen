@@ -44,6 +44,9 @@ spl_autoload_register(function (string $class) use ($root) {
     }
 });
 
+// 时间口径：PHP 默认 UTC，库里也存 UTC；显示时再转站点 / 用户时区
+\Nomen\Src\Time::boot();
+
 // 全局兜底：未捕获异常和致命错误都走独立报错页（细节受 APP_DEBUG 控制）
 \Nomen\Src\ErrorPage::register();
 

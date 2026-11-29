@@ -45,7 +45,8 @@ function deviceTypeText(type) {
 
 function formatTime(ts) {
   if (!ts) return t('Unknown')
-  const date = new Date(String(ts).replace(' ', 'T') + 'Z')
+  // 服务端已按用户时区转换，按浏览器本地时间解析
+  const date = new Date(String(ts).replace(' ', 'T'))
   return date.toLocaleString(window.NOMEN_LANG || 'zh-Hans')
 }
 

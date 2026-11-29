@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Csrf, Database, Email, EmailTemplate, EmailPolicy, EmailSet, Gender, I18n, RateLimiter, RecoveryHelper, Response, Session, FamilyHelper, Features, Unid};
+use Nomen\Src\{ActivityLog, Csrf, Database, Email, EmailTemplate, EmailPolicy, EmailSet, Gender, I18n, RateLimiter, RecoveryHelper, Response, Session, FamilyHelper, Features, Unid, Time};
 use PDO;
 
 /**
@@ -186,7 +186,7 @@ class RecoveryController
         if (count($birthParts) !== 3
             || !checkdate((int)$birthParts[1], (int)$birthParts[2], (int)$birthParts[0])
             || (int)$birthParts[0] < 1920
-            || (int)$birthParts[0] > (int)date('Y')) {
+            || (int)$birthParts[0] > (int)Time::localNow('Y')) {
             $fail('请选择有效的出生日期');
         }
 
@@ -829,8 +829,8 @@ class RecoveryController
             'type' => 'info',
             'items' => [
                 ['label' => '待处理', 'value' => $total . ' 单'],
-                ['label' => '最早提交', 'value' => (string)$oldestAt],
-                ['label' => '本封发出', 'value' => date('Y-m-d H:i:s')],
+                ['label' => '最早提交', 'value' => Time::display((string)$oldestAt)],
+                ['label' => '本封发出', 'value' => Time::localNow()],
             ],
         ]];
 

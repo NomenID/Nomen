@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AutoUpdate, Cache, Csrf, Database, Email, EmailTemplate, FamilyHelper, Features, Gate, Hooks, I18n, Permissions, Plugins, RecoveryHelper, RedisClient, Response, Session, SiteHealth, TextDiff, UpdateCheck, Upgrade};
+use Nomen\Src\{ActivityLog, AutoUpdate, Cache, Csrf, Database, Email, EmailTemplate, FamilyHelper, Features, Gate, Hooks, I18n, Permissions, Plugins, RecoveryHelper, RedisClient, Response, Session, SiteHealth, TextDiff, Time, UpdateCheck, Upgrade, UserActivity};
 use PDO;
 
 /**
@@ -74,7 +74,8 @@ class AdminController
     {
         $admin = $this->requireAdmin();
 
-        $today = $this->db->quote(date('Y-m-d'));
+        // 「今天」按站点时区的 00:00 算，再换成 UTC 去比库里的 created_at
+        $today = $this->db->quote(Time::siteDayStartUtc());
         $stats = $this->db->query(
             'SELECT
                 (SELECT COUNT(*) FROM users) AS total_users,
@@ -100,6 +101,7 @@ class AdminController
             'upgradePending'   => Upgrade::mismatch($this->db),
             'plugins'          => self::pluginSummary(),
             'health'           => self::healthSummary(),
+            'online'           => UserActivity::onlineSummary(),
             'news'             => Hooks::filter('admin.dashboard.news', self::newsItems(), []),
             'dashboardOrder'   => self::dashboardOrder((int)$admin['id']),
             'site'             => Hooks::filter('admin.dashboard.site', [
@@ -109,7 +111,7 @@ class AdminController
     }
 
     /** 概览页可上下移动的卡片；数字统计固定在最上面 */
-    private const DASHBOARD_SECTIONS = ['health', 'redis', 'plugins', 'news', 'activity'];
+    private const DASHBOARD_SECTIONS = ['health', 'redis', 'plugins', 'online', 'news', 'activity'];
 
     /** @return string[] */
     private static function defaultDashboardOrder(): array
@@ -352,7 +354,17 @@ class AdminController
 
         $search = trim((string)($_GET['q'] ?? ''));
         $filter = (string)($_GET['filter'] ?? '');
+        $sort   = (string)($_GET['sort'] ?? 'created');
         $page   = max(1, (int)($_GET['page'] ?? 1));
+
+        $orderBy = match ($sort) {
+            'active' => 'ua.last_active_at DESC, users.created_at DESC',
+            'login'  => 'users.last_login_at DESC, users.created_at DESC',
+            default  => 'users.created_at DESC',
+        };
+        if (!in_array($sort, ['created', 'active', 'login'], true)) {
+            $sort = 'created';
+        }
 
         $where = ['1=1'];
         $params = [];
@@ -378,14 +390,16 @@ class AdminController
 
         $offset = ($page - 1) * self::PER_PAGE;
         $stmt = $this->db->prepare(
-            "SELECT id, unid, username, display_name, email, email_verified, role, status, country,
-                    birth_date, gender, created_at, last_login_at, last_login_ip,
+            "SELECT users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
+                    users.role, users.status, users.country, users.birth_date, users.gender,
+                    users.created_at, users.last_login_at, users.last_login_ip, ua.last_active_at,
                     (SELECT COUNT(*) FROM user_biometrics b WHERE b.user_id = users.id AND b.revoked = 0) AS biometric_count,
                     (SELECT COUNT(*) FROM user_totp_secrets t WHERE t.user_id = users.id AND t.verified = 1) AS totp_count,
                     (SELECT COUNT(*) FROM user_recovery_codes c WHERE c.user_id = users.id AND c.used_at IS NULL) AS recovery_code_count,
                     (SELECT COUNT(*) FROM user_authorizations a WHERE a.user_id = users.id) AS app_count
-             FROM users WHERE {$whereSql}
-             ORDER BY created_at DESC LIMIT :lim OFFSET :off"
+             FROM users LEFT JOIN user_activity ua ON ua.user_id = users.id
+             WHERE {$whereSql}
+             ORDER BY {$orderBy} LIMIT :lim OFFSET :off"
         );
         foreach ($params as $key => $value) {
             $stmt->bindValue($key, $value);
@@ -406,13 +420,16 @@ class AdminController
         }
         unset($user);
 
+        $users = Time::localizeRows($users);
+
         Response::json([
             'success'    => true,
             'users'      => Hooks::filter('admin.users.rows', $users),
             'search'     => $search,
             'filter'     => $filter,
+            'sort'       => $sort,
             'pagination' => ['page' => $page, 'pages' => max(1, (int)ceil($total / self::PER_PAGE)), 'total' => $total],
-            'query'      => array_filter(['q' => $search, 'filter' => $filter]),
+            'query'      => array_filter(['q' => $search, 'filter' => $filter, 'sort' => $sort === 'created' ? '' : $sort]),
         ]);
     }
 
@@ -421,9 +438,12 @@ class AdminController
         $admin = $this->requireAdmin();
 
         $stmt = $this->db->prepare(
-            'SELECT id, unid, username, display_name, email, email_verified, role, status, country,
-                    birth_date, gender, created_at, last_login_at, last_login_ip, two_factor_policy
-             FROM users WHERE unid = :unid LIMIT 1'
+            'SELECT users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
+                    users.role, users.status, users.country, users.birth_date, users.gender,
+                    users.created_at, users.last_login_at, users.last_login_ip, users.two_factor_policy,
+                    ua.last_active_at
+             FROM users LEFT JOIN user_activity ua ON ua.user_id = users.id
+             WHERE users.unid = :unid LIMIT 1'
         );
         $stmt->execute([':unid' => $id]);
         $user = $stmt->fetch();
@@ -459,6 +479,10 @@ class AdminController
                 $familyChildrenByGroup[(int)$familyGroup['id']] = FamilyHelper::childrenOf((int)$familyGroup['id']);
             }
         }
+
+        $user = Time::localizeRow($user);
+        $authorizations = Time::localizeRows($authorizations);
+        $recoveryHistory = Time::localizeRows($recoveryHistory);
 
         Response::json(Hooks::filter('admin.user.detail', [
             'success'             => true,
@@ -780,6 +804,8 @@ class AdminController
         }
         unset($row);
 
+        $rows = Time::localizeRows($rows);
+
         Response::json([
             'success'    => true,
             'requests'   => $rows,
@@ -814,6 +840,9 @@ class AdminController
             ActivityLog::recentFor((int)$request['user_id'], 20),
             static fn(array $row) => $row['action'] !== 'oauth.token_issued'
         ));
+
+        $request = Time::localizeRow($request);
+        $user = Time::localizeRow($user);
 
         Response::json(Hooks::filter('admin.recovery.detail', [
             'success'     => true,
@@ -989,7 +1018,7 @@ class AdminController
         $rows = ActivityLog::allFor(self::logFilter());
 
         header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="nomen-logs-' . date('Ymd-His') . '.csv"');
+        header('Content-Disposition: attachment; filename="nomen-logs-' . Time::localNow('Ymd-His') . '.csv"');
         header('Cache-Control: no-store, no-cache, must-revalidate');
 
         $out = fopen('php://output', 'w');
@@ -1041,7 +1070,7 @@ class AdminController
 
             fputcsv($out, array_map(static fn($value): string => self::csvCell($value), [
                 $row['unid'] ?? '',
-                $row['created_at'],
+                Time::display((string)$row['created_at'], 'Y-m-d H:i:s'),
                 I18n::t(ActivityLog::actorLabel($row)),
                 $userUnids[$actorId] ?? '',
                 $actorName,
@@ -1115,7 +1144,7 @@ class AdminController
 
             return [
                 'unid'             => (string)($row['unid'] ?? ''),
-                'created_at'       => (string)$row['created_at'],
+                'created_at'       => Time::display((string)$row['created_at']),
                 'actor_type'       => $actorType,
                 'actor_unid'       => $actorUnid,
                 'actor_username'   => $actorName,
@@ -1243,6 +1272,10 @@ class AdminController
     {
         $from = (string)($_GET['from'] ?? '');
         $to   = (string)($_GET['to'] ?? '');
+        $isDate = static function (string $value): bool {
+            return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) === 1
+                && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+        };
 
         return array_filter([
             'actor_type' => (string)($_GET['actor_type'] ?? ''),
@@ -1252,9 +1285,11 @@ class AdminController
             'actor'      => trim((string)($_GET['actor'] ?? '')),
             'target'     => trim((string)($_GET['target'] ?? '')),
             'keyword'    => trim((string)($_GET['q'] ?? '')),
-            'from'       => preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) ? $from : '',
-            'to'         => preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) ? $to : '',
+            'from'       => $isDate($from) ? $from : '',
+            'to'         => $isDate($to) ? $to : '',
             'dir'        => ($_GET['dir'] ?? '') === 'newer' ? 'newer' : '',
+            // 日期筛选按当前管理员的时区解释成 UTC 边界
+            'zone'       => Time::zoneFor((int)Session::get('user_id')),
         ], static fn($v) => $v !== '' && $v !== 0);
     }
 

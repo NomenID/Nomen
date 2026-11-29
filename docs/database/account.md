@@ -22,6 +22,7 @@
 | `gender` | VARCHAR(30) | 是 | NULL | 性别，取值在 `config/genders.php` |
 | `locale` | VARCHAR(16) | 是 | NULL | 账号的语言偏好，优先级高于浏览器语言 |
 | `skin` | VARCHAR(32) | 是 | NULL | 账号选的皮肤，未登录设备用站点默认 |
+| `timezone` | VARCHAR(64) | 是 | NULL | 个人时区（IANA 名）；留空跟随 `config/time.php` 的站点时区 |
 | `dashboard_order` | TEXT | 是 | — | — |
 | `password_hash` | VARCHAR(255) | 否 | '' | 密码哈希（掺了 `config/app.php` 的 pepper） |
 | `display_name` | VARCHAR(64) | 是 | NULL | 显示名，留空时界面上回退成用户名 |
@@ -45,6 +46,17 @@
 | `password_reset_code_expires_at` | DATETIME | 是 | NULL | 时间 |
 
 索引：唯一 `uk_unid`（unid）；主键 `PRIMARY`（id）；唯一 `username`（username）；唯一 `email`（email）；唯一 `uk_oauth_id`（oauth_id）；普通 `idx_email`（email）；普通 `idx_username`（username）；普通 `idx_email_verify_token`（email_verify_token）；普通 `idx_pending_email_token`（pending_email_token）
+
+### user_activity
+
+最后活跃时间。已登录请求按 `config/activity.php` 的节流间隔写入；后台在线列表也读这张表，不改 `users.updated_at`。
+
+| 字段 | 类型 | 可空 | 默认 | 说明 |
+|---|---|---|---|---|
+| `user_id` | INT | 否 | — | 所属账号（`users.id`） |
+| `last_active_at` | DATETIME | 否 | — | 时间 |
+
+索引：主键 `PRIMARY`（user_id）；普通 `idx_last_active`（last_active_at）
 
 ### user_emails
 

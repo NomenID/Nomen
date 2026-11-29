@@ -15,6 +15,7 @@ use Nomen\Src\Upgrade as AppUpgrade;
 use Nomen\Src\Db\Dialect;
 use Nomen\Src\Database as AppDatabase;
 use Nomen\Src\Password;
+use Nomen\Src\Time;
 use PDO;
 use PDOException;
 
@@ -49,11 +50,14 @@ class Database
             $dsn .= ';dbname=' . $db['name'];
         }
 
-        return new Connection($dsn, $db['user'], $db['pass'], [
+        $connection = new Connection($dsn, $db['user'], $db['pass'], [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
         ], $driver);
+        $connection->exec("SET time_zone = '+00:00'");
+
+        return $connection;
     }
 
     /** @return string[] 已有表名 */
@@ -164,6 +168,9 @@ class Database
 
         // 刚装完的库就是这个版本的最终结构，顺手记下版本，免得后台一上来就提示「需要升级」
         AppUpgrade::record($pdo);
+
+        // 新装站的时间本来就是 UTC，标记一下，别让第一次 upgrade 又平移一遍
+        Time::markLegacyConverted($pdo);
 
         return $marked;
     }
