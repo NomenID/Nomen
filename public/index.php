@@ -424,6 +424,7 @@ $router->get('/api/admin/version',          [AdminController::class, 'version'],
 $router->get('/api/admin/users',            [AdminController::class, 'users'], ['can:users.manage']);
 $router->get('/api/admin/users/{id}',       [AdminController::class, 'userDetail'], ['can:users.manage']);
 $router->post('/admin/users/toggle-status', [AdminController::class, 'toggleStatus'], ['can:users.manage']);
+$router->post('/admin/users/columns',       [AdminController::class, 'saveUserColumns'], ['can:users.manage']);
 $router->post('/admin/users/toggle-admin',  [AdminController::class, 'toggleAdmin'], ['can:users.manage']);
 $router->post('/admin/users/groups',        [AdminController::class, 'userGroups'], ['can:users.manage']);
 $router->get('/api/admin/permissions',      [AdminController::class, 'permissions'], ['admin']);

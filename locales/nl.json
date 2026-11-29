@@ -189,6 +189,7 @@
   "CAPTCHA": "CAPTCHA",
   "CAPTCHA images for sign-in, thumbnails for appeal screenshots": "CAPTCHA-afbeeldingen voor inloggen, miniaturen van bezwaarscreenshots",
   "Check in the browser": "Check in the browser",
+    "Columns": "Columns",
   "Cron is not running (last tick: {:time}).": "Cron is not running (last tick: {:time}).",
   "Daily at {:time}": "Daily at {:time}",
   "Every minute": "Every minute",

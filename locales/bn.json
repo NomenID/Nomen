@@ -189,6 +189,7 @@
   "CAPTCHA": "ছবি ভেরিফিকেশন কোড",
   "CAPTCHA images for sign-in, thumbnails for appeal screenshots": "লগইনের CAPTCHA ছবি, আপত্তির স্ক্রিনশটের থাম্বনেইল",
   "Check in the browser": "Check in the browser",
+    "Columns": "Columns",
   "Cron is not running (last tick: {:time}).": "Cron is not running (last tick: {:time}).",
   "Daily at {:time}": "Daily at {:time}",
   "Every minute": "Every minute",

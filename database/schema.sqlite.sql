@@ -376,6 +376,7 @@ CREATE TABLE users (
   skin TEXT DEFAULT NULL,
   timezone TEXT DEFAULT NULL,
   dashboard_order TEXT DEFAULT NULL,
+  admin_columns TEXT DEFAULT NULL,
   password_hash TEXT NOT NULL DEFAULT '',
   display_name TEXT DEFAULT NULL,
   avatar TEXT DEFAULT NULL,
@@ -410,6 +411,7 @@ CREATE UNIQUE INDEX idx_users_unid ON users (unid);
 CREATE TABLE user_activity (
   user_id INTEGER PRIMARY KEY,
   last_active_at TEXT NOT NULL,
+  last_active_ip TEXT DEFAULT NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_user_activity_last_active ON user_activity (last_active_at);

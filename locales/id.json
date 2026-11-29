@@ -189,6 +189,7 @@
   "CAPTCHA": "Kode verifikasi gambar",
   "CAPTCHA images for sign-in, thumbnails for appeal screenshots": "Gambar CAPTCHA untuk masuk, gambar mini tangkapan layar keberatan",
   "Check in the browser": "Check in the browser",
+    "Columns": "Columns",
   "Cron is not running (last tick: {:time}).": "Cron is not running (last tick: {:time}).",
   "Daily at {:time}": "Daily at {:time}",
   "Every minute": "Every minute",

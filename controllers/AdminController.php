@@ -348,6 +348,79 @@ class AdminController
 
     // ========== 用户 ==========
 
+    /** 用户列表可配置的列，按显示顺序；user / actions 固定存在，不允许关闭 */
+    private const USER_COLUMNS = ['user', 'email', 'role', 'methods', 'created', 'last_login', 'last_active', 'actions'];
+    private const USER_COLUMNS_LOCKED = ['user', 'actions'];
+
+    /** @return string[] */
+    private static function defaultUserColumns(): array
+    {
+        return array_values(array_filter(
+            self::USER_COLUMNS,
+            static fn(string $id): bool => $id !== 'last_login'
+        ));
+    }
+
+    /** @return string[] 当前管理员选中的列，永远包含 user / actions */
+    private function userColumns(int $userId): array
+    {
+        $default = self::defaultUserColumns();
+        try {
+            $stmt = $this->db->prepare('SELECT admin_columns FROM users WHERE id = :id LIMIT 1');
+            $stmt->execute([':id' => $userId]);
+            $raw = $stmt->fetchColumn();
+        } catch (\PDOException) {
+            return $default;
+        }
+
+        $saved = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($saved)) {
+            return $default;
+        }
+
+        $visible = [];
+        foreach (self::USER_COLUMNS as $id) {
+            if (in_array($id, self::USER_COLUMNS_LOCKED, true) || in_array($id, $saved, true)) {
+                $visible[] = $id;
+            }
+        }
+
+        return $visible;
+    }
+
+    /** POST /admin/users/columns - 保存当前管理员看到的用户列表列 */
+    public function saveUserColumns(): void
+    {
+        $admin = $this->requireAdmin();
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => '请求无效，请重试'], 422);
+        }
+
+        $raw = $_POST['columns'] ?? '';
+        $list = is_array($raw) ? $raw : json_decode((string)$raw, true);
+        if (!is_array($list)) {
+            Response::json(['success' => false, 'message' => '列设置格式不正确'], 422);
+        }
+
+        $visible = [];
+        foreach (self::USER_COLUMNS as $id) {
+            if (in_array($id, self::USER_COLUMNS_LOCKED, true) || in_array($id, $list, true)) {
+                $visible[] = $id;
+            }
+        }
+
+        try {
+            $this->db->prepare('UPDATE users SET admin_columns = :cols WHERE id = :id')
+                ->execute([':cols' => json_encode($visible, JSON_UNESCAPED_SLASHES), ':id' => (int)$admin['id']]);
+        } catch (\PDOException $e) {
+            error_log('[admin] 保存用户列表列设置失败: ' . $e->getMessage());
+            Response::json(['success' => false, 'message' => '数据库还没升级，先跑 php bin/nomen upgrade'], 500);
+        }
+
+        Response::json(['success' => true, 'columns' => $visible]);
+    }
+
     public function users(): void
     {
         $admin = $this->requireAdmin();
@@ -428,6 +501,7 @@ class AdminController
             'search'     => $search,
             'filter'     => $filter,
             'sort'       => $sort,
+            'columns'    => $this->userColumns((int)$admin['id']),
             'pagination' => ['page' => $page, 'pages' => max(1, (int)ceil($total / self::PER_PAGE)), 'total' => $total],
             'query'      => array_filter(['q' => $search, 'filter' => $filter, 'sort' => $sort === 'created' ? '' : $sort]),
         ]);
@@ -441,7 +515,7 @@ class AdminController
             'SELECT users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
                     users.role, users.status, users.country, users.birth_date, users.gender,
                     users.created_at, users.last_login_at, users.last_login_ip, users.two_factor_policy,
-                    ua.last_active_at
+                    ua.last_active_at, ua.last_active_ip
              FROM users LEFT JOIN user_activity ua ON ua.user_id = users.id
              WHERE users.unid = :unid LIMIT 1'
         );

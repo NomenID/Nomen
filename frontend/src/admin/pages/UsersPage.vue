@@ -26,6 +26,24 @@ const data = ref(null)
 const busyId = ref(0)
 const filters = reactive({ q: '', filter: '', sort: 'created' })
 
+// 列表列。user / actions 固定在两端，不允许关闭；最后登录默认不显示，可在「列」里打开
+const COLUMNS = [
+  { id: 'user', label: 'User', locked: true },
+  { id: 'email', label: 'Email' },
+  { id: 'role', label: 'Role / status' },
+  { id: 'methods', label: 'Sign-in methods' },
+  { id: 'created', label: 'Created at' },
+  { id: 'last_login', label: 'Last sign-in' },
+  { id: 'last_active', label: 'Last active' },
+  { id: 'actions', label: 'Actions', locked: true },
+]
+const DEFAULT_COLUMNS = ['user', 'email', 'role', 'methods', 'created', 'last_active', 'actions']
+
+const showColumns = ref(false)
+const visibleColumns = ref([...DEFAULT_COLUMNS])
+const savingColumns = ref(false)
+const shows = (id) => visibleColumns.value.includes(id)
+
 async function load(page = 1) {
   loading.value = true
   error.value = ''
@@ -36,6 +54,7 @@ async function load(page = 1) {
   if (page > 1) params.set('page', String(page))
   try {
     data.value = await apiGet('/api/admin/users' + (params.toString() ? '?' + params : ''))
+    if (Array.isArray(data.value.columns)) visibleColumns.value = data.value.columns
     router.replace({ path: '/admin/users', query: Object.fromEntries(params) })
   } catch (err) {
     error.value = t('Could not load the user list')
@@ -49,6 +68,35 @@ function reset() {
   filters.filter = ''
   filters.sort = 'created'
   load(1)
+}
+
+async function saveColumns(columns) {
+  const previous = visibleColumns.value
+  visibleColumns.value = columns
+  savingColumns.value = true
+  try {
+    const result = await apiPost('/admin/users/columns', { columns: JSON.stringify(columns) })
+    if (result.success) {
+      visibleColumns.value = result.columns
+    } else {
+      visibleColumns.value = previous
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
+    }
+  } catch (err) {
+    visibleColumns.value = previous
+    window.Nomen.toast(t('Operation failed'), 'error')
+  } finally {
+    savingColumns.value = false
+  }
+}
+
+function toggleColumn(id) {
+  const column = COLUMNS.find((item) => item.id === id)
+  if (!column || column.locked || savingColumns.value) return
+  const next = new Set(visibleColumns.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  saveColumns(COLUMNS.map((item) => item.id).filter((item) => next.has(item)))
 }
 
 async function toggleStatus(user) {
@@ -105,6 +153,9 @@ onMounted(() => load(1))
 <template>
   <AdminPage :title="t('Users')" :description="t('Search, check status, and manage bans and administrator rights.')">
     <template #actions>
+      <button class="a-btn a-btn--ghost" type="button" :aria-expanded="showColumns" @click="showColumns = !showColumns">
+        {{ t('Columns') }}
+      </button>
       <span class="a-count" v-if="data">{{ t('{:total} users', { total: data.pagination.total }) }}</span>
     </template>
 
@@ -130,6 +181,17 @@ onMounted(() => load(1))
     </AdminCard>
 
     <AdminCard :padded="false">
+      <div v-if="showColumns" class="a-columns">
+        <label v-for="column in COLUMNS" :key="column.id" class="a-check">
+          <input
+            type="checkbox"
+            :checked="shows(column.id)"
+            :disabled="column.locked || savingColumns"
+            @change="toggleColumn(column.id)"
+          >
+          <span>{{ t(column.label) }}</span>
+        </label>
+      </div>
       <div v-if="loading" class="a-loading">{{ t('Loading…') }}</div>
       <AdminEmpty v-else-if="!data?.users.length" :text="t('No users match these filters.')" />
       <div v-else class="a-table-wrap">
@@ -137,12 +199,12 @@ onMounted(() => load(1))
           <thead>
             <tr>
               <th>{{ t('User') }}</th>
-              <th>{{ t('Email') }}</th>
-              <th>{{ t('Role / status') }}</th>
-              <th>{{ t('Sign-in methods') }}</th>
-              <th>{{ t('Created at') }}</th>
-              <th>{{ t('Last sign-in') }}</th>
-              <th>{{ t('Last active') }}</th>
+              <th v-if="shows('email')">{{ t('Email') }}</th>
+              <th v-if="shows('role')">{{ t('Role / status') }}</th>
+              <th v-if="shows('methods')">{{ t('Sign-in methods') }}</th>
+              <th v-if="shows('created')">{{ t('Created at') }}</th>
+              <th v-if="shows('last_login')">{{ t('Last sign-in') }}</th>
+              <th v-if="shows('last_active')">{{ t('Last active') }}</th>
               <th class="a-td-actions">{{ t('Actions') }}</th>
             </tr>
           </thead>
@@ -152,22 +214,19 @@ onMounted(() => load(1))
                 <router-link class="a-link a-link--strong" :to="`/admin/users/${user.unid}`">{{ user.username }}</router-link>
                 <div v-if="user.display_name" class="a-sub">{{ user.display_name }}</div>
               </td>
-              <td :data-label="t('Email')">
+              <td v-if="shows('email')" :data-label="t('Email')">
                 <span>{{ user.email || '—' }}</span>
                 <AdminBadge v-if="Number(user.email_verified) === 1" tone="success">{{ t('Verified') }}</AdminBadge>
                 <AdminBadge v-else tone="muted">{{ t('Unverified') }}</AdminBadge>
               </td>
-              <td :data-label="t('Role / status')">
+              <td v-if="shows('role')" :data-label="t('Role / status')">
                 <AdminBadge :tone="user.role === 'admin' ? 'primary' : ''">{{ user.role === 'admin' ? t('Administrator') : t('Regular user') }}</AdminBadge>
                 <AdminBadge :tone="Number(user.status) === 1 ? 'success' : 'danger'">{{ Number(user.status) === 1 ? t('Normal') : t('Disabled') }}</AdminBadge>
               </td>
-              <td :data-label="t('Sign-in methods')">{{ user.login_method_count }}</td>
-              <td class="a-nowrap" :data-label="t('Created at')">{{ user.created_at }}</td>
-              <td class="a-nowrap" :data-label="t('Last sign-in')">
-                <div>{{ user.last_login_at || t('Never signed in') }}</div>
-                <div v-if="user.last_login_ip" class="a-sub a-mono">{{ user.last_login_ip }}</div>
-              </td>
-              <td class="a-nowrap" :data-label="t('Last active')">{{ user.last_active_at || t('Never active') }}</td>
+              <td v-if="shows('methods')" :data-label="t('Sign-in methods')">{{ user.login_method_count }}</td>
+              <td v-if="shows('created')" class="a-nowrap" :data-label="t('Created at')">{{ user.created_at }}</td>
+              <td v-if="shows('last_login')" class="a-nowrap" :data-label="t('Last sign-in')">{{ user.last_login_at || t('Never signed in') }}</td>
+              <td v-if="shows('last_active')" class="a-nowrap" :data-label="t('Last active')">{{ user.last_active_at || t('Never active') }}</td>
               <td class="a-td-actions">
                 <router-link class="a-btn a-btn--ghost a-btn--sm" :to="`/admin/users/${user.unid}`">{{ t('Details') }}</router-link>
                 <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="busyId === user.unid" @click="toggleStatus(user)">

@@ -189,6 +189,7 @@
   "CAPTCHA": "کد تصویری",
   "CAPTCHA images for sign-in, thumbnails for appeal screenshots": "تصاویر CAPTCHA برای ورود، تصاویر بندانگشتیِ نماگرفت‌های اعتراض",
   "Check in the browser": "Check in the browser",
+    "Columns": "Columns",
   "Cron is not running (last tick: {:time}).": "Cron is not running (last tick: {:time}).",
   "Daily at {:time}": "Daily at {:time}",
   "Every minute": "Every minute",

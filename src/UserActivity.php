@@ -83,16 +83,18 @@ final class UserActivity
         try {
             $db = Database::getInstance();
             $at = Time::now();
+            $ip = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+            $ip = $ip === '' ? null : mb_substr($ip, 0, 45, 'UTF-8');
 
             if (Database::dialectFor($db)->isSqlite()) {
-                $sql = 'INSERT INTO user_activity (user_id, last_active_at) VALUES (:u, :t)
-                        ON CONFLICT (user_id) DO UPDATE SET last_active_at = excluded.last_active_at';
+                $sql = 'INSERT INTO user_activity (user_id, last_active_at, last_active_ip) VALUES (:u, :t, :ip)
+                        ON CONFLICT (user_id) DO UPDATE SET last_active_at = excluded.last_active_at, last_active_ip = excluded.last_active_ip';
             } else {
-                $sql = 'INSERT INTO user_activity (user_id, last_active_at) VALUES (:u, :t)
-                        ON DUPLICATE KEY UPDATE last_active_at = VALUES(last_active_at)';
+                $sql = 'INSERT INTO user_activity (user_id, last_active_at, last_active_ip) VALUES (:u, :t, :ip)
+                        ON DUPLICATE KEY UPDATE last_active_at = VALUES(last_active_at), last_active_ip = VALUES(last_active_ip)';
             }
 
-            $db->prepare($sql)->execute([':u' => $userId, ':t' => $at]);
+            $db->prepare($sql)->execute([':u' => $userId, ':t' => $at, ':ip' => $ip]);
             $_SESSION['_last_active_ping'] = $now;
         } catch (Throwable $e) {
             // 最后活跃只是参考信息，写不进去不能影响正常请求

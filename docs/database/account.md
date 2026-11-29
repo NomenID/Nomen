@@ -24,6 +24,7 @@
 | `skin` | VARCHAR(32) | 是 | NULL | 账号选的皮肤，未登录设备用站点默认 |
 | `timezone` | VARCHAR(64) | 是 | NULL | 个人时区（IANA 名）；留空跟随 `config/time.php` 的站点时区 |
 | `dashboard_order` | TEXT | 是 | — | — |
+| `admin_columns` | TEXT | 是 | — | 后台用户列表的列偏好（JSON 数组）；只在后台读取，不影响前台 |
 | `password_hash` | VARCHAR(255) | 否 | '' | 密码哈希（掺了 `config/app.php` 的 pepper） |
 | `display_name` | VARCHAR(64) | 是 | NULL | 显示名，留空时界面上回退成用户名 |
 | `avatar` | VARCHAR(512) | 是 | NULL | 头像地址，上传的落在 `public/assets/avatars/` |
@@ -49,12 +50,13 @@
 
 ### user_activity
 
-最后活跃时间。已登录请求按 `config/activity.php` 的节流间隔写入；后台在线列表也读这张表，不改 `users.updated_at`。
+最后活跃时间与 IP。已登录请求按 `config/activity.php` 的节流间隔写入；后台在线列表也读这张表，不改 `users.updated_at`。
 
 | 字段 | 类型 | 可空 | 默认 | 说明 |
 |---|---|---|---|---|
 | `user_id` | INT | 否 | — | 所属账号（`users.id`） |
 | `last_active_at` | DATETIME | 否 | — | 时间 |
+| `last_active_ip` | VARCHAR(45) | 是 | NULL | 最后活跃时的 IP，只在后台详情页显示 |
 
 索引：主键 `PRIMARY`（user_id）；普通 `idx_last_active`（last_active_at）
 

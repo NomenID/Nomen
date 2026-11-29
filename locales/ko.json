@@ -189,6 +189,7 @@
   "CAPTCHA": "이미지 CAPTCHA",
   "CAPTCHA images for sign-in, thumbnails for appeal screenshots": "로그인 인증 코드 이미지, 이의 신청 스크린샷 썸네일",
   "Check in the browser": "Check in the browser",
+    "Columns": "Columns",
   "Cron is not running (last tick: {:time}).": "Cron is not running (last tick: {:time}).",
   "Daily at {:time}": "Daily at {:time}",
   "Every minute": "Every minute",

@@ -189,6 +189,7 @@
   "CAPTCHA": "圖片驗證碼",
   "CAPTCHA images for sign-in, thumbnails for appeal screenshots": "登入驗證碼圖片、申訴截圖的縮圖",
   "Check in the browser": "用瀏覽器檢查",
+    "Columns": "欄位",
   "Cron is not running (last tick: {:time}).": "cron 沒有在執行（上次心跳：{:time}）。",
   "Daily at {:time}": "每天 {:time}",
   "Every minute": "每分鐘",

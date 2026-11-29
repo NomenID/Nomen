@@ -446,6 +446,7 @@ CREATE TABLE `users` (
   `skin` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `timezone` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `dashboard_order` text COLLATE utf8mb4_unicode_ci,
+  `admin_columns` text COLLATE utf8mb4_unicode_ci,
   `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
   `display_name` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `avatar` varchar(512) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -483,6 +484,7 @@ DROP TABLE IF EXISTS `user_activity`;
 CREATE TABLE `user_activity` (
   `user_id` int unsigned NOT NULL,
   `last_active_at` datetime NOT NULL,
+  `last_active_ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`user_id`),
   KEY `idx_last_active` (`last_active_at`),
   CONSTRAINT `user_activity_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
