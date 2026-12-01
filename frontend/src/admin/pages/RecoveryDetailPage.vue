@@ -23,6 +23,7 @@ const loading = ref(true)
 const error = ref('')
 const data = ref(null)
 const note = ref('')
+const skipExtraMethods = ref(false)
 const busy = ref('')
 
 const statusTone = {
@@ -45,7 +46,9 @@ async function load() {
   error.value = ''
   try {
     data.value = await apiGet(`/api/admin/recovery/${requestId.value}`)
+    data.value.requirement = data.value.requirement || { mode: 'off', min: 3, current: 0, waived: false }
     note.value = data.value.request.admin_note || ''
+    skipExtraMethods.value = Number(data.value.request.skip_extra_methods) === 1
   } catch (err) {
     error.value = t('The request does not exist or could not be loaded')
   } finally {
@@ -71,6 +74,7 @@ async function act(mode) {
     const result = await apiPost(`/admin/recovery/${mode}`, {
       request_unid: requestId.value,
       admin_note: note.value,
+      skip_extra_methods: skipExtraMethods.value ? 1 : 0,
     })
     window.Nomen.toast(result.message, result.success ? 'success' : 'error')
     if (result.success) await load()
@@ -157,6 +161,21 @@ onMounted(load)
           <span class="a-field__label">{{ t('Administrator note') }}</span>
           <textarea v-model="note" class="a-input a-textarea" rows="3" :placeholder="t('Required when rejecting (not sent to the user)')"></textarea>
         </label>
+
+        <div v-if="data.requirement.mode === 'require'" class="a-field">
+          <label class="a-check">
+            <input v-model="skipExtraMethods" type="checkbox">
+            <span>{{ t("Don't require this user to add sign-in methods") }}</span>
+          </label>
+          <p class="a-sub">{{ t('The site requires at least {:n} sign-in methods; this account currently has {:current}.', { n: data.requirement.min, current: data.requirement.current }) }}</p>
+        </div>
+        <p v-else-if="data.requirement.mode === 'advise'" class="a-sub">
+          {{ t('The site currently only recommends extra sign-in methods.') }}
+        </p>
+        <p v-if="data.requirement.waived" class="a-badges">
+          <AdminBadge tone="muted">{{ t('No extra sign-in methods required for this request') }}</AdminBadge>
+        </p>
+
         <div class="a-form__actions">
           <button class="a-btn a-btn--primary" type="button" :disabled="!!busy" @click="act('approve')">{{ busy === 'approve' ? t('Working…') : t('Approve request') }}</button>
           <button class="a-btn a-btn--ghost" type="button" :disabled="!!busy" @click="act('resend')">{{ busy === 'resend' ? t('Working…') : t('Resend link') }}</button>

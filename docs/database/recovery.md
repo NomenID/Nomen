@@ -25,6 +25,7 @@
 | `contact_email` | VARCHAR(255) | 否 | — | — |
 | `status` | ENUM('PENDING','APPROVED','REJECTED','COMPLETED') | 否 | pending | 状态标记 |
 | `admin_note` | TEXT | 是 | — | — |
+| `skip_extra_methods` | TINYINT(1) | 否 | 0 | — |
 | `reviewed_by` | INT | 是 | NULL | — |
 | `reviewed_at` | DATETIME | 是 | NULL | 时间 |
 | `recovery_token_hash` | CHAR(128) | 是 | NULL | — |

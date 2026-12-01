@@ -17,6 +17,9 @@ use PDO;
  * 「登录方式」= METHODS 里的 4 项（密码 / 邮箱 / 恢复码 / 验证器 APP），恢复完成后要求 ≥ MIN_LOGIN_METHODS。
  * 生物识别归 ASSIST_METHODS：它绑在具体设备上，界面上叫「快速辅助验证方式」，不编号也不计入数量
  * （2026-10-09 用户定的口径，别把它算回登录方式）。临时密钥同样不算 —— 它是临时凭据。
+ *
+ * 恢复后要满足什么条件由 config/recovery.php 决定：重置凭据默认要求，额外登录方式默认不要求；
+ * 后台审核时可对单个工单豁免「补充验证方式」。
  */
 class RecoveryHelper
 {
@@ -95,6 +98,155 @@ class RecoveryHelper
         return count(array_intersect_key(array_filter(self::methods($userId)), self::METHODS));
     }
 
+    // ========== 恢复完成条件（config/recovery.php） ==========
+
+    /**
+     * config/recovery.php 的内容；文件不存在时用内置默认值
+     */
+    public static function config(): array
+    {
+        $file = dirname(__DIR__) . '/config/recovery.php';
+        $config = is_file($file) ? require $file : [];
+        return is_array($config) ? $config : [];
+    }
+
+    /**
+     * 站点配置本身的要求（不含单个工单的豁免）
+     *
+     * @return array{mode:string,min:int,reset:bool,current:int}
+     */
+    public static function siteRequirement(int $userId): array
+    {
+        $config = self::config();
+        $minDefault = max(1, (int)($config['min_methods'] ?? self::MIN_LOGIN_METHODS));
+        $methods = self::methods($userId);
+        $current = count(array_intersect_key(array_filter($methods), self::METHODS));
+
+        $raw = $config['extra_methods'] ?? 'off';
+        if (is_callable($raw)) {
+            try {
+                $raw = $raw(self::userForRequirement($userId), [
+                    'methods' => $methods,
+                    'count'   => $current,
+                    'request' => null,
+                ]);
+            } catch (\Throwable $e) {
+                // 配置里的回调写坏了不能把恢复流程打死，按不要求处理
+                error_log('[Recovery] extra_methods 回调执行失败，按不要求处理: ' . $e->getMessage());
+                $raw = 'off';
+            }
+        }
+
+        [$mode, $min] = self::normalizeExtraRequirement($raw, $minDefault);
+        $reset = $config['require_reset'] ?? true;
+
+        return [
+            'mode'    => $mode,
+            'min'     => $min,
+            'reset'   => is_bool($reset) ? $reset : (bool)$reset,
+            'current' => $current,
+        ];
+    }
+
+    /**
+     * 本次恢复实际生效的要求：站点配置 + 该工单的豁免
+     *
+     * $requestId 为空时先看恢复会话里记的工单，再退回到该用户最近一单未完成的已通过申请。
+     *
+     * @return array{mode:string,min:int,reset:bool,current:int,waived:bool}
+     */
+    public static function requirement(int $userId, ?int $requestId = null): array
+    {
+        $requirement = self::siteRequirement($userId);
+        $requirement['waived'] = false;
+
+        if ($requestId === null) {
+            $requestId = (int)Session::get('recovery_request_id', 0);
+        }
+        if ($requestId <= 0) {
+            $requestId = self::activeRequestId($userId);
+        }
+
+        if ($requestId > 0) {
+            $stmt = self::db()->prepare(
+                'SELECT skip_extra_methods FROM account_recovery_requests WHERE id = :id AND user_id = :u LIMIT 1'
+            );
+            $stmt->execute([':id' => $requestId, ':u' => $userId]);
+            if ((int)$stmt->fetchColumn() === 1) {
+                $requirement['mode'] = 'off';
+                $requirement['waived'] = true;
+            }
+        }
+
+        return $requirement;
+    }
+
+    /**
+     * 该用户当前还没完成的已通过申请（正常情况下最多一单）
+     */
+    public static function activeRequestId(int $userId): int
+    {
+        $stmt = self::db()->prepare(
+            "SELECT id FROM account_recovery_requests
+             WHERE user_id = :u AND status = 'approved' AND completed_at IS NULL
+             ORDER BY id DESC LIMIT 1"
+        );
+        $stmt->execute([':u' => $userId]);
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * 配置里 extra_methods 允许的几种写法，统一成 mode + min
+     *
+     * @param mixed $value 配置值（或回调返回值）
+     * @return array{0:string,1:int}
+     */
+    public static function normalizeExtraRequirement($value, int $defaultMin): array
+    {
+        $defaultMin = max(1, $defaultMin);
+
+        if (is_array($value)) {
+            $mode = $value['mode'] ?? $value['require'] ?? null;
+            $min = (int)($value['min'] ?? $value['min_methods'] ?? $defaultMin);
+            if ($mode === null) {
+                // 只写了 min，当作「要求达到 N 种」
+                return ['require', max(1, $min)];
+            }
+            return self::normalizeExtraRequirement($mode, $min);
+        }
+
+        if (is_int($value) || is_float($value)) {
+            $min = (int)$value;
+            return $min > 0 ? ['require', $min] : ['off', $defaultMin];
+        }
+
+        if (is_bool($value)) {
+            return $value ? ['require', $defaultMin] : ['off', $defaultMin];
+        }
+
+        $text = strtolower(trim((string)$value));
+        if (in_array($text, ['advise', 'advice', 'suggest', 'recommend', 'recommendation', 'hint'], true)) {
+            return ['advise', $defaultMin];
+        }
+        if (in_array($text, ['require', 'required', 'enforce', 'mandatory', 'on', 'yes', 'true', '1'], true)) {
+            return ['require', $defaultMin];
+        }
+
+        return ['off', $defaultMin];
+    }
+
+    /**
+     * 配置回调能拿到的账号信息（别把整行 users 交出去）
+     */
+    private static function userForRequirement(int $userId): array
+    {
+        $stmt = self::db()->prepare(
+            'SELECT id, username, email, email_verified, status, created_at FROM users WHERE id = :id LIMIT 1'
+        );
+        $stmt->execute([':id' => $userId]);
+        return $stmt->fetch() ?: [];
+    }
+
     /**
      * 按界面的两组返回：'login' 为计入数量的登录方式，'assist' 为辅助验证方式。
      * 每项是元数据 + present。
@@ -129,18 +281,21 @@ class RecoveryHelper
         return (int)Session::get('recovery_started_at', 0);
     }
 
-    public static function begin(int $userId, string $username, string $role): void
+    public static function begin(int $userId, string $username, string $role, ?int $requestId = null): void
     {
         Session::set('recovery_mode', true);
         Session::set('recovery_user_id', $userId);
         Session::set('recovery_started_at', time());
         Session::set('recovery_username', $username);
         Session::set('recovery_role', $role);
+        if ($requestId !== null && $requestId > 0) {
+            Session::set('recovery_request_id', $requestId);
+        }
     }
 
     public static function end(): void
     {
-        foreach (['recovery_mode', 'recovery_user_id', 'recovery_started_at', 'recovery_username', 'recovery_role'] as $key) {
+        foreach (['recovery_mode', 'recovery_user_id', 'recovery_started_at', 'recovery_username', 'recovery_role', 'recovery_request_id'] as $key) {
             Session::remove($key);
         }
     }

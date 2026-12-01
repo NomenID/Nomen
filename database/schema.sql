@@ -26,6 +26,7 @@ CREATE TABLE `account_recovery_requests` (
   `contact_email` varchar(255) NOT NULL,
   `status` enum('pending','approved','rejected','completed') NOT NULL DEFAULT 'pending',
   `admin_note` text,
+  `skip_extra_methods` tinyint(1) NOT NULL DEFAULT 0,
   `reviewed_by` int unsigned DEFAULT NULL,
   `reviewed_at` datetime DEFAULT NULL,
   `recovery_token_hash` char(128) DEFAULT NULL,

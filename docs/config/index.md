@@ -15,6 +15,7 @@
 | [passwords.php](passwords.md) | 3 |
 | [permissions.php](permissions.md) | 11 |
 | [plugins.php](plugins.md) | 1 |
+| [recovery.php](recovery.md) | 3 |
 | [skins.php](skins.md) | 2 |
 | [time.php](time.md) | 4 |
 

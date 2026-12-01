@@ -26,6 +26,9 @@ const props = defineProps({
   assistMethods: { type: Array, default: () => [] },
   methodCount: { type: Number, default: 0 },
   requiredCount: { type: Number, default: 3 },
+  extraMode: { type: String, default: 'off' },
+  resetRequired: { type: Boolean, default: true },
+  waived: { type: Boolean, default: false },
   resetDone: { type: Boolean, default: false },
   canFinish: { type: Boolean, default: false },
   supportEmail: { type: String, default: '' },
@@ -98,21 +101,43 @@ onMounted(() => {
     <div class="settings-section" id="sec-recovery-progress">
       <h2>{{ t('Repair progress') }}</h2>
 
-      <div class="recovery-check" :class="{ 'recovery-check--done': resetDone }">
+      <div v-if="resetRequired" class="recovery-check" :class="{ 'recovery-check--done': resetDone }">
         <span class="recovery-check__mark icon" :class="resetDone ? 'icon-check-square icon--success' : 'icon-square'"></span>
         <div>
           <strong>{{ t('Change your password, or add / replace and verify an email') }}</strong>
-          <p class="form-hint">{{ t('This is likely why you couldn\'t sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.') }}</p>
+          <p class="form-hint">
+            {{ t('Changing the password takes effect immediately; a new email takes effect after you click the confirmation link in that mailbox.') }}
+          </p>
         </div>
       </div>
 
-      <div class="recovery-check" :class="{ 'recovery-check--done': methodCount >= requiredCount }">
+      <div
+        v-if="extraMode === 'require'"
+        class="recovery-check"
+        :class="{ 'recovery-check--done': methodCount >= requiredCount }"
+      >
         <span class="recovery-check__mark icon" :class="methodCount >= requiredCount ? 'icon-check-square icon--success' : 'icon-square'"></span>
         <div>
           <strong>{{ t('At least {:required} sign-in methods (currently {:current})', { required: requiredCount, current: methodCount }) }}</strong>
           <p class="form-hint">{{ t('With only 2 sign-in methods left you must add a third — otherwise the next lock-out means another recovery request.') }}</p>
         </div>
       </div>
+
+      <div v-else-if="extraMode === 'advise'" class="recovery-check">
+        <span class="recovery-check__mark icon icon-square"></span>
+        <div>
+          <strong>{{ t('Recommended: {:n} or more sign-in methods (currently {:current})', { n: requiredCount, current: methodCount }) }}</strong>
+          <p class="form-hint">{{ t('This is only a recommendation — you can finish the repair now. Adding another method makes the next lock-out easier to recover.') }}</p>
+        </div>
+      </div>
+
+      <p v-else-if="waived" class="form-hint" style="margin-top:16px;">
+        {{ t('Support approved this request without requiring extra sign-in methods.') }}
+      </p>
+
+      <p v-if="extraMode === 'off' && !waived" class="form-hint" style="margin-top:16px;">
+        {{ t('Sign-in methods (currently {:current})', { current: methodCount }) }}
+      </p>
 
       <div class="recovery-methods">
         <span
@@ -143,11 +168,11 @@ onMounted(() => {
         <input type="hidden" name="_csrf" :value="csrf">
         <button type="submit" class="btn btn-primary">{{ t('Finish repair and enter account') }}</button>
       </form>
-      <p v-else class="form-hint" style="margin-top:16px;">{{ t('The Finish button appears once both are done.') }}</p>
+      <p v-else class="form-hint" style="margin-top:16px;">{{ t('The Finish button appears once the requirements above are met.') }}</p>
     </div>
 
     <div class="settings-section" id="sec-password">
-      <h2>{{ t('Change password') }} <span class="form-hint" style="font-weight:400;">{{ t('(recommended, instant)') }}</span></h2>
+      <h2>{{ t('Change password') }}</h2>
       <form class="settings-form" @submit.prevent="savePassword">
         <div class="form-group">
           <label for="new_password">{{ t('New password') }}</label>
@@ -200,7 +225,7 @@ onMounted(() => {
     <div class="settings-section">
       <h2>{{ t('Need help?') }}</h2>
       <p class="form-hint">
-        <template v-if="emailMissing">
+        <template v-if="emailMissing && extraMode === 'require'">
           {{ t('Your account email isn\'t verified yet, so it can\'t be used as a sign-in method. Bind an authenticator app or generate recovery codes to reach {:n} methods.', { n: requiredCount }) }}
         </template>
         {{ t('If anything goes wrong during repair, contact') }} <a :href="'mailto:' + supportEmail">{{ supportEmail }}</a>。

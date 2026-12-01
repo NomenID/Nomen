@@ -918,12 +918,20 @@ class AdminController
         $request = Time::localizeRow($request);
         $user = Time::localizeRow($user);
 
+        $requirement = RecoveryHelper::siteRequirement((int)$request['user_id']);
+
         Response::json(Hooks::filter('admin.recovery.detail', [
             'success'     => true,
             'request'     => $request,
             'user'        => $user,
             'attachments' => RecoveryHelper::listAttachments((int)$request['id']),
             'recentLogs'  => self::logRows($recentLogs),
+            'requirement' => [
+                'mode'    => $requirement['mode'],
+                'min'     => $requirement['min'],
+                'current' => $requirement['current'],
+                'waived'  => (int)($request['skip_extra_methods'] ?? 0) === 1,
+            ],
             'linkTtlDays' => (int)ceil(((int)(self::config()['recovery_token_ttl'] ?? 604800)) / 86400),
         ], $request, $user));
     }
@@ -955,6 +963,8 @@ class AdminController
         }
 
         $note = trim((string)($_POST['admin_note'] ?? ''));
+        // 审核通过时可对单个工单豁免「补充验证方式」；恢复页读到这个标记就不再拦
+        $skipExtraMethods = !empty($_POST['skip_extra_methods']) ? 1 : 0;
 
         $stmt = $this->db->prepare('SELECT * FROM account_recovery_requests WHERE unid = :unid LIMIT 1');
         $stmt->execute([':unid' => (string)($_POST['request_unid'] ?? '')]);
@@ -1004,11 +1014,13 @@ class AdminController
         $this->db->prepare(
             "UPDATE account_recovery_requests
              SET status = 'approved', admin_note = :note, reviewed_by = :by, reviewed_at = NOW(),
+                 skip_extra_methods = :skip,
                  recovery_token_hash = :hash, recovery_token_expires_at = :expires, recovery_token_used_at = NULL
              WHERE id = :id"
         )->execute([
             ':note' => $note !== '' ? $note : ($request['admin_note'] ?? null),
             ':by' => (int)$admin['id'],
+            ':skip' => $skipExtraMethods,
             ':hash' => hash('sha512', $token),
             ':expires' => $expiresAt,
             ':id' => $requestId,

@@ -560,7 +560,7 @@ class RecoveryController
         Session::set('role', $user['role'] ?? 'user');
         Session::markSignedIn(false);
         AuthController::touchLogin($userId);
-        RecoveryHelper::begin($userId, (string)$user['username'], (string)($user['role'] ?? 'user'));
+        RecoveryHelper::begin($userId, (string)$user['username'], (string)($user['role'] ?? 'user'), (int)$request['id']);
 
         ActivityLog::record([
             'action'   => 'recovery.ticket_used',
@@ -595,6 +595,10 @@ class RecoveryController
         }
 
         [$methods, $assistMethods, $count, $resetDone] = $this->progress($userId);
+        $requirement = RecoveryHelper::requirement($userId);
+
+        $extraOk = $requirement['mode'] !== 'require' || $count >= $requirement['min'];
+        $resetOk = !$requirement['reset'] || $resetDone;
 
         Response::view('recovery-secure', [
             'title'          => 'Regain access to your account',
@@ -602,9 +606,12 @@ class RecoveryController
             'methods'        => $methods,
             'assistMethods'  => $assistMethods,
             'methodCount'    => $count,
-            'requiredCount'  => RecoveryHelper::MIN_LOGIN_METHODS,
+            'requiredCount'  => $requirement['min'],
+            'extraMode'      => $requirement['mode'],
+            'resetRequired'  => $requirement['reset'],
+            'waived'         => $requirement['waived'],
             'resetDone'      => $resetDone,
-            'canFinish'      => $resetDone && $count >= RecoveryHelper::MIN_LOGIN_METHODS,
+            'canFinish'      => $resetOk && $extraOk,
             'supportEmail'   => self::config()['support_email'] ?? '',
             'emails'         => EmailSet::all($userId),
             'maxEmails'      => EmailSet::MAX,
@@ -644,12 +651,14 @@ class RecoveryController
         }
 
         [, , $count, $resetDone] = $this->progress($userId);
-        if (!$resetDone) {
+        $requirement = RecoveryHelper::requirement($userId);
+
+        if ($requirement['reset'] && !$resetDone) {
             Session::flash('error', t('First change your password, or add / replace and verify an email'));
             Response::redirect('/recovery/secure');
         }
-        if ($count < RecoveryHelper::MIN_LOGIN_METHODS) {
-            Session::flash('error', t('Only {:n} sign-in methods — add one more (authenticator app or recovery codes)', ['n' => RecoveryHelper::MIN_LOGIN_METHODS]));
+        if ($requirement['mode'] === 'require' && $count < $requirement['min']) {
+            Session::flash('error', t('Only {:n} sign-in methods — add one more (authenticator app or recovery codes)', ['n' => $requirement['min']]));
             Response::redirect('/recovery/secure');
         }
 

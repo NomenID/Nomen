@@ -23,7 +23,7 @@
 恢复凭证的设置与展示页。恢复码、新的二验绑定在这里完成，`TotpSection` 的二维码由 totp-qr 插件本地绘制。
 
 - 文件：`templates/recovery-secure.php`
-- 变量：`title`、`username`、`methods`、`assistMethods`、`methodCount`、`requiredCount`、`resetDone`、`canFinish`、`supportEmail`、`emails`、`maxEmails`、`error`、`success`
+- 变量：`title`、`username`、`methods`、`assistMethods`、`methodCount`、`requiredCount`、`extraMode`、`resetRequired`、`waived`、`resetDone`、`canFinish`、`supportEmail`、`emails`、`maxEmails`、`error`、`success`
 
 ### recovery-sent
 

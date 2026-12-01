@@ -18,6 +18,7 @@ CREATE TABLE account_recovery_requests (
   contact_email TEXT COLLATE NOCASE NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending',
   admin_note TEXT,
+  skip_extra_methods INTEGER NOT NULL DEFAULT 0,
   reviewed_by INTEGER DEFAULT NULL,
   reviewed_at TEXT DEFAULT NULL,
   recovery_token_hash TEXT DEFAULT NULL,

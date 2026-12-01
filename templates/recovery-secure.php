@@ -12,6 +12,9 @@
  *  @var array       $assistMethods   快速辅助验证方式（不计入数量）
  *  @var int         $methodCount
  *  @var int         $requiredCount
+ *  @var string      $extraMode       off / advise / require
+ *  @var bool        $resetRequired
+ *  @var bool        $waived
  *  @var bool        $resetDone
  *  @var bool        $canFinish
  *  @var string      $supportEmail
@@ -37,6 +40,9 @@ $props = [
     'assistMethods' => array_values(array_map($mapMethod, $assistMethods ?? [])),
     'methodCount' => (int)$methodCount,
     'requiredCount' => (int)$requiredCount,
+    'extraMode' => in_array($extraMode ?? 'off', ['off', 'advise', 'require'], true) ? $extraMode : 'off',
+    'resetRequired' => (bool)($resetRequired ?? true),
+    'waived' => (bool)($waived ?? false),
     'resetDone' => (bool)$resetDone,
     'canFinish' => (bool)$canFinish,
     'supportEmail' => (string)$supportEmail,

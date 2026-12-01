@@ -463,7 +463,7 @@ class ActivityLog
 
         $stmt = self::db()->prepare(
             'SELECT 1 FROM activity_logs
-             WHERE actor_id = :u AND actor_type = \'user\' AND created_at >= :since
+             WHERE actor_id = :u AND actor_type IN (\'user\', \'admin\') AND created_at >= :since
                AND action IN (' . implode(', ', $placeholders) . ')
              LIMIT 1'
         );
