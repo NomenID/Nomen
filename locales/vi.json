@@ -2099,5 +2099,5 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "Changing the password takes effect immediately; a new email takes effect after you click the confirmation link in that mailbox.": "Changing the password takes effect immediately; a new email takes effect after you click the confirmation link in that mailbox."
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Đây nhiều khả năng là nguyên nhân chính khiến bạn không đăng nhập được lần này. Đổi mật khẩu có hiệu lực ngay; thêm hoặc đổi email cần bấm liên kết xác nhận ở email mới mới có hiệu lực."
 }

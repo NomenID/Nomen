@@ -106,7 +106,7 @@ onMounted(() => {
         <div>
           <strong>{{ t('Change your password, or add / replace and verify an email') }}</strong>
           <p class="form-hint">
-            {{ t('Changing the password takes effect immediately; a new email takes effect after you click the confirmation link in that mailbox.') }}
+            {{ t('This is likely why you couldn\'t sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.') }}
           </p>
         </div>
       </div>

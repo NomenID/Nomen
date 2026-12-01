@@ -334,7 +334,6 @@
     "Changed site settings": "Changed site settings",
     "Changelog": "Changelog",
     "Changes": "Changes",
-    "Changing the password takes effect immediately; a new email takes effect after you click the confirmation link in that mailbox.": "Changing the password takes effect immediately; a new email takes effect after you click the confirmation link in that mailbox.",
     "Check again": "Check again",
     "Check complete": "Check complete",
     "Check failed": "Check failed",
@@ -2098,5 +2097,6 @@
     "{:total} entries": "{:total} entries",
     "{:total} in total": "{:total} in total",
     "{:total} users": "{:total} users",
-    "»": "»"
+    "»": "»",
+    "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox."
 }

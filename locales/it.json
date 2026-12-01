@@ -2099,5 +2099,5 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "Changing the password takes effect immediately; a new email takes effect after you click the confirmation link in that mailbox.": "Changing the password takes effect immediately; a new email takes effect after you click the confirmation link in that mailbox."
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Questa è probabilmente la causa principale del problema di accesso. La modifica della password ha effetto immediato; una nuova email diventa attiva solo dopo aver cliccato il link in quella casella."
 }
