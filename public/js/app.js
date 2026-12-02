@@ -24,6 +24,11 @@ function t(key, params) {
     var v = window.NOMEN_I18N ? window.NOMEN_I18N[key] : null;
     var text = (typeof v === 'string' && v !== '') ? v : key;
     if (params) {
+        var one = window.NOMEN_I18N ? window.NOMEN_I18N[key + '#one'] : null;
+        var count = params.n !== undefined ? params.n : (params.count !== undefined ? params.count : params.max);
+        if (typeof one === 'string' && one !== '' && count !== undefined && Number(count) === 1) {
+            text = one;
+        }
         for (var name in params) {
             if (Object.prototype.hasOwnProperty.call(params, name)) {
                 text = text.split('{:' + name + '}').join(String(params[name]));
@@ -1238,12 +1243,17 @@ function initMobileMenu() {
     var drawer = document.getElementById('mobile-menu-drawer');
     if (!btn || !overlay || !drawer) return;
 
+    var lastFocused = null;
+
     function openMenu() {
+        lastFocused = document.activeElement;
         btn.classList.add('active');
         btn.setAttribute('aria-expanded', 'true');
         overlay.classList.add('show');
         drawer.classList.add('show');
+        drawer.removeAttribute('inert');
         document.body.classList.add('mobile-menu-open');
+        drawer.focus();
     }
 
     function closeMenu() {
@@ -1251,7 +1261,10 @@ function initMobileMenu() {
         btn.setAttribute('aria-expanded', 'false');
         overlay.classList.remove('show');
         drawer.classList.remove('show');
+        drawer.setAttribute('inert', '');
         document.body.classList.remove('mobile-menu-open');
+        if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+        lastFocused = null;
     }
 
     btn.addEventListener('click', function() {
@@ -1263,6 +1276,22 @@ function initMobileMenu() {
     });
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape' && drawer.classList.contains('show')) closeMenu();
+    });
+
+    // 抽屉打开时 Tab 只在里面转，别跑到背后看不见的页面上
+    drawer.addEventListener('keydown', function(e) {
+        if (e.key !== 'Tab' || !drawer.classList.contains('show')) return;
+        var items = drawer.querySelectorAll('a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])');
+        if (!items.length) return;
+        var first = items[0];
+        var last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === drawer)) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
     });
 
     drawer.querySelectorAll('.mobile-theme-btn').forEach(function(themeBtn) {

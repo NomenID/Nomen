@@ -34,7 +34,7 @@ $renderLinkInner = function (array $item): string {
 };
 ?>
 <div class="mobile-menu-overlay" id="mobile-menu-overlay"></div>
-<div class="mobile-menu-drawer" id="mobile-menu-drawer">
+<div class="mobile-menu-drawer" id="mobile-menu-drawer" tabindex="-1" inert aria-label="<?= htmlspecialchars(t('Menu')) ?>">
     <div class="mobile-menu-header">
         <?php if ($menuUser): ?>
             <div class="mobile-menu-user">

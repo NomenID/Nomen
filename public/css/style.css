@@ -23,7 +23,7 @@ html, body {
     --color-border-hover: #484f58;
     --color-text: #e6edf3;
     --color-text-muted: #8b949e;
-    --color-text-subtle: #6e7681;
+    --color-text-subtle: #7d8590;
     --color-primary: #2f81f7;
     --color-primary-hover: #1f6feb;
     --color-primary-light: rgba(47, 129, 247, 0.15);
@@ -64,7 +64,7 @@ html, body {
     --color-border-hover: #afb8c1;
     --color-text: #1f2328;
     --color-text-muted: #656d76;
-    --color-text-subtle: #8b949e;
+    --color-text-subtle: #6e7681;
     --color-primary: #0969da;
     --color-primary-hover: #0550ae;
     --color-primary-light: rgba(9, 105, 218, 0.1);

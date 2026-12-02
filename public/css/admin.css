@@ -45,7 +45,7 @@
     gap: 18px;
     padding: 18px 14px;
     background: var(--color-bg-secondary);
-    border-right: 1px solid var(--color-border);
+    border-inline-end: 1px solid var(--color-border);
     overflow-y: auto;
 }
 
@@ -194,7 +194,7 @@
 }
 
 .a-topbar__right {
-    margin-left: auto;
+    margin-inline-start: auto;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -411,7 +411,7 @@
 
 .a-table th {
     padding: 10px 14px;
-    text-align: left;
+    text-align: start;
     font-size: 11.5px;
     font-weight: 600;
     color: var(--color-text-muted);
@@ -527,12 +527,12 @@
 }
 
 .a-td-actions {
-    text-align: right;
+    text-align: end;
     white-space: nowrap;
 }
 
 .a-td-actions .a-btn + .a-btn {
-    margin-left: 4px;
+    margin-inline-start: 4px;
 }
 
 .a-nowrap {
@@ -561,7 +561,7 @@
     display: inline-flex;
     align-items: center;
     padding: 1px 7px;
-    margin-left: 6px;
+    margin-inline-start: 6px;
     border-radius: 999px;
     border: 1px solid var(--color-border);
     font-size: 11px;
@@ -572,7 +572,7 @@
 }
 
 .a-badge:first-child {
-    margin-left: 0;
+    margin-inline-start: 0;
 }
 
 .a-badge--primary {
@@ -968,7 +968,7 @@
     margin: 0 0 14px;
     padding: 11px 14px;
     border: 1px solid var(--color-border);
-    border-left-width: 3px;
+    border-inline-start-width: 3px;
     border-radius: 8px;
     background: var(--color-bg-secondary);
     font-size: 13px;
@@ -976,20 +976,20 @@
 }
 
 .a-alert--info {
-    border-left-color: var(--color-primary);
+    border-inline-start-color: var(--color-primary);
 }
 
 .a-alert--success {
-    border-left-color: var(--color-success);
+    border-inline-start-color: var(--color-success);
 }
 
 .a-alert--warning {
-    border-left-color: var(--color-warning);
+    border-inline-start-color: var(--color-warning);
     background: var(--color-warning-light);
 }
 
 .a-alert--danger {
-    border-left-color: var(--color-danger);
+    border-inline-start-color: var(--color-danger);
     background: var(--color-danger-light);
 }
 
@@ -1088,7 +1088,7 @@
 }
 
 .a-badges .a-badge {
-    margin-left: 0;
+    margin-inline-start: 0;
 }
 
 .a-appcell {
@@ -1117,7 +1117,7 @@
 
 .a-list {
     margin: 0;
-    padding-left: 18px;
+    padding-inline-start: 18px;
     font-size: 13px;
     line-height: 1.8;
 }
@@ -1189,7 +1189,7 @@
 
 .a-plugin-body th {
     padding: 9px 12px;
-    text-align: left;
+    text-align: start;
     font-size: 11.5px;
     color: var(--color-text-muted);
     background: var(--color-bg-tertiary);
@@ -1213,7 +1213,8 @@
 
     .a-sidebar {
         position: fixed;
-        inset: 0 auto 0 0;
+        inset-block: 0;
+        inset-inline-start: 0;
         z-index: 40;
         width: 250px;
         height: 100dvh;
@@ -1308,7 +1309,8 @@
     .a-table--cards td {
         position: relative;
         display: block;
-        padding: 4px 0 4px 92px;
+        padding-block: 4px;
+        padding-inline: 92px 0;
         border-top: 0;
         vertical-align: top;
     }
@@ -1316,7 +1318,7 @@
     .a-table--cards td[data-label]::before {
         content: attr(data-label);
         position: absolute;
-        left: 0;
+        inset-inline-start: 0;
         top: 5px;
         width: 84px;
         color: var(--color-text-muted);
@@ -1325,7 +1327,7 @@
     }
 
     .a-table--cards td:not([data-label]) {
-        padding-left: 0;
+        padding-inline-start: 0;
     }
 
     .a-table--cards .a-td-actions {
@@ -1333,12 +1335,12 @@
         flex-wrap: wrap;
         gap: 6px;
         padding-top: 8px;
-        text-align: left;
+        text-align: start;
         white-space: normal;
     }
 
     .a-table--cards .a-td-actions .a-btn + .a-btn {
-        margin-left: 0;
+        margin-inline-start: 0;
     }
 }
 
@@ -1379,7 +1381,7 @@
 
 .admin-table th {
     padding: 10px 14px;
-    text-align: left;
+    text-align: start;
     font-size: 11.5px;
     color: var(--color-text-muted);
     background: var(--color-bg-tertiary);
@@ -1440,7 +1442,7 @@
 }
 
 .admin-nowrap { white-space: nowrap; }
-.admin-td-actions { text-align: right; white-space: nowrap; }
+.admin-td-actions { text-align: end; white-space: nowrap; }
 
 .admin-kv {
     display: grid;
@@ -1451,7 +1453,7 @@
 }
 
 .admin-kv th {
-    text-align: left;
+    text-align: start;
     font-weight: normal;
     color: var(--color-text-muted);
 }
@@ -1462,7 +1464,7 @@
     margin: 0 0 14px;
     padding: 11px 14px;
     border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-primary);
+    border-inline-start: 3px solid var(--color-primary);
     border-radius: 8px;
     font-size: 13px;
 }

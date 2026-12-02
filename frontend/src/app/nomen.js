@@ -267,10 +267,11 @@ function initLangPicker() {
     overlay.className = 'nomen-modal-overlay';
     overlay.style.display = 'none';
     overlay.innerHTML =
-        '<div class="nomen-modal-box" role="dialog" aria-modal="true">' +
+        '<div class="nomen-modal-box" role="dialog" aria-modal="true"' +
+            ' aria-labelledby="nomen-modal-title" aria-describedby="nomen-modal-message">' +
             '<div class="nomen-modal-box__icon" aria-hidden="true"></div>' +
-            '<h3 class="nomen-modal-box__title"></h3>' +
-            '<p class="nomen-modal-box__message"></p>' +
+            '<h3 class="nomen-modal-box__title" id="nomen-modal-title"></h3>' +
+            '<p class="nomen-modal-box__message" id="nomen-modal-message"></p>' +
             '<div class="nomen-modal-box__content"></div>' +
             '<div class="nomen-modal-box__actions"></div>' +
         '</div>';
@@ -298,6 +299,30 @@ function initLangPicker() {
         lastFocused = null;
         resolve(value);
     }
+
+    // Tab 只在这个弹窗里循环，键盘用户不会跑到背后的页面上
+    overlay.addEventListener('keydown', function (e) {
+        if (e.key !== 'Tab' || overlay.style.display === 'none') return;
+        var items = boxEl.querySelectorAll(
+            'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled),' +
+            ' textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+        );
+        if (!items.length) return;
+        var first = items[0];
+        var last = items[items.length - 1];
+        if (!boxEl.contains(document.activeElement)) {
+            e.preventDefault();
+            first.focus();
+            return;
+        }
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    });
 
     function fill(el, text) {
         var has = text !== undefined && text !== null && text !== '';

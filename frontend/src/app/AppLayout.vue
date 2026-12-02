@@ -7,7 +7,7 @@
 -->
 
 <script setup>
-import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { apiPost } from './api'
 import { useT } from '../composables/useT.js'
@@ -55,12 +55,44 @@ const userInitial = computed(() => {
 
 const navLinks = computed(() => viewer.nav || [])
 
+const drawerEl = ref(null)
+let drawerFocusBefore = null
+
+function openDrawer() {
+  drawerFocusBefore = document.activeElement
+  drawerOpen.value = true
+  nextTick(() => drawerEl.value?.focus())
+}
+
 function toggleDrawer() {
-  drawerOpen.value = !drawerOpen.value
+  drawerOpen.value ? closeDrawer() : openDrawer()
 }
 
 function closeDrawer() {
   drawerOpen.value = false
+  if (drawerFocusBefore && typeof drawerFocusBefore.focus === 'function') {
+    drawerFocusBefore.focus()
+  }
+  drawerFocusBefore = null
+}
+
+// Tab 只在这个抽屉里循环
+function trapDrawerFocus(event) {
+  if (event.key !== 'Tab' || !drawerOpen.value || !drawerEl.value) return
+  const items = drawerEl.value.querySelectorAll('a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])')
+  if (!items.length) return
+  const first = items[0]
+  const last = items[items.length - 1]
+  if (!drawerEl.value.contains(document.activeElement)) {
+    event.preventDefault()
+    first.focus()
+  } else if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
 }
 
 function setTheme(theme) {
@@ -250,7 +282,8 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   <!-- 移动端抽屉：必须挂在 header 之外（fixed 定位不能被 header 的 backdrop-filter 困住） -->
   <Teleport to="body">
     <div class="mobile-menu-overlay" :class="{ show: drawerOpen }" @click="closeDrawer"></div>
-    <div class="mobile-menu-drawer" :class="{ show: drawerOpen }">
+    <div class="mobile-menu-drawer" :class="{ show: drawerOpen }" ref="drawerEl" tabindex="-1"
+         :inert="drawerOpen ? null : true" :aria-label="t('Menu')" @keydown="trapDrawerFocus">
       <div class="mobile-menu-header">
         <div class="mobile-menu-user">
           <img v-if="viewer.avatarUrl" :src="viewer.avatarUrl" alt="" class="mobile-menu-avatar">

@@ -71,3 +71,13 @@
 [dir="rtl"] .input-with-button {
     flex-direction: row-reverse;
 }
+
+/* Admin shell: the sidebar slides in from the right, so the transform flips */
+@media (max-width: 960px) {
+    [dir="rtl"] .a-sidebar {
+        transform: translateX(100%);
+    }
+    [dir="rtl"] .a-shell--open .a-sidebar {
+        transform: translateX(0);
+    }
+}
