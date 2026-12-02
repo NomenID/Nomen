@@ -90,6 +90,11 @@ return [
     // 官方包用核心内置的那把；换成自己的源时在这里加自己的公钥。
     'trusted_keys' => [],
 
+    // 更新策略：发布方签过名的一份小文件，说明「从哪个版本起必须带签名」，
+    // 也能新增 / 吊销公钥（换钥不用等用户升级）。留空或填 'off' = 不拉，
+    // 退回本地判断：配了公钥就要求签名。
+    'policy_url' => getenv('NOMEN_UPDATE_POLICY_URL') ?: 'https://nomenid.org/api/update-policy',
+
     // 更新包体积上限（MB）
     'max_package_mb' => 200,
 

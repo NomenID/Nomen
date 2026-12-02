@@ -266,6 +266,8 @@ $router->post('/register/verify/resend', [AuthController::class, 'resendRegister
 $router->get('/api/check-username', [AuthController::class, 'checkUsername']);
 $router->get('/api/consent-age', [ApiController::class, 'consentAge']);
 $router->get('/api/version',     [ApiController::class, 'siteVersion']);
+// 更新策略（发布方签好的小文件，只读）：告诉站点哪些版本必须带签名
+$router->get('/api/update-policy', fn() => \Nomen\Src\UpdatePolicy::serve());
 $router->get('/logout',   [AuthController::class, 'logout']);
 $router->post('/logout',  [AuthController::class, 'logoutNow']);
 

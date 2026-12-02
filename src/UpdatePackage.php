@@ -161,7 +161,12 @@ final class UpdatePackage
      */
     public function verifySignature(): void
     {
-        if (!(bool)(self::config()['verify_signature'] ?? true)) {
+        $version = (string)($this->offer['version'] ?? '');
+        $decision = UpdatePolicy::resolve($version);
+
+        if (!$decision['required']) {
+            error_log('[update] ' . $version . ' 按更新策略不需要签名校验（' . $decision['reason'] . '）');
+
             return;
         }
 
@@ -169,7 +174,7 @@ final class UpdatePackage
             throw new UpdateException('signature_invalid', 'PHP 没有 sodium 扩展，无法校验发布签名');
         }
 
-        if (UpdateTrust::keys() === []) {
+        if ($decision['keys'] === []) {
             error_log('[update] 没有配置发布包公钥，跳过签名校验');
 
             return;
@@ -180,7 +185,7 @@ final class UpdatePackage
             throw new UpdateException('signature_missing', '更新源没有提供 ' . basename($this->zip) . '.sig');
         }
 
-        $result = UpdateTrust::verify($this->zip, $raw);
+        $result = UpdateTrust::verify($this->zip, $raw, $decision['keys']);
         if (!$result['ok']) {
             throw new UpdateException('signature_invalid', $result['reason']);
         }

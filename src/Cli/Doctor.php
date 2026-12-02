@@ -92,6 +92,9 @@ class Doctor
         $looksLocal = $baseUrl === '' || str_contains($baseUrl, 'localhost') || str_contains($baseUrl, '127.0.0.1');
         self::check('站点地址', $baseUrl !== '' && !$looksLocal, $baseUrl === '' ? '没配置' : $baseUrl, false);
 
+        // 签名和数据库无关，没装好也该看得到
+        self::checkUpdateTrust();
+
         if ($configReady) {
             self::database($root, $installed);
         }
@@ -143,8 +146,6 @@ class Doctor
         }));
 
         self::check('待应用迁移', $pendingCount === 0, $pendingCount === 0 ? '没有' : $pendingCount . ' 个：php bin/nomen upgrade');
-
-        self::checkUpdateTrust();
     }
 
     /** 更新包签名：扩展在不在、有没有配公钥、验签是不是开着 */

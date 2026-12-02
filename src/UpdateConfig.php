@@ -47,6 +47,7 @@ final class UpdateConfig
         'lock_ttl'        => 900,
         'verify_signature' => true,
         'trusted_keys'     => [],
+        'policy_url'       => 'https://nomenid.org/api/update-policy',
     ];
 
     /** @return array<string, mixed> */
@@ -73,6 +74,7 @@ final class UpdateConfig
             'feed'          => 'NOMEN_UPDATE_FEED',
             'download_base' => 'NOMEN_UPDATE_DOWNLOAD_BASE',
             'scope'         => 'NOMEN_UPDATE_SCOPE',
+            'policy_url'    => 'NOMEN_UPDATE_POLICY_URL',
         ] as $key => $env) {
             $value = getenv($env);
             if ($value !== false && $value !== '') {

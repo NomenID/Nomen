@@ -53,7 +53,7 @@ final class AutoUpdate
     private const STATE_DIR = '/data/updates';
     private const LOG_MAX_BYTES = 2 * 1024 * 1024;
     private const HISTORY_MAX = 10;
-    private const TRANSIENT = ['download_failed', 'checksum_mismatch', 'unzip_failed', 'disk_full'];
+    private const TRANSIENT = ['download_failed', 'checksum_mismatch', 'signature_missing', 'unzip_failed', 'disk_full'];
     private const CRITICAL = ['copy_failed', 'migration_failed', 'post_check_failed', 'rollback_failed', 'internal_error'];
 
     private static ?array $config = null;
