@@ -34,7 +34,36 @@ class EmailTemplate
 
     public static function url(string $path = ''): string
     {
-        return Url::absolute($path);
+        if (method_exists(Url::class, 'absolute')) {
+            return Url::absolute($path);
+        }
+
+        // 更新刚覆盖完文件、当前进程还载着旧版 Url 时没有 absolute()。
+        // 通知邮件不能因为这个发不出去，这里按同样的规则拼一次。
+        $site = self::site();
+        $url = Url::to('/' . ltrim($path, '/'));
+        $base = (string)(parse_url($site, PHP_URL_PATH) ?: '');
+        $base = $base === '/' ? '' : rtrim($base, '/');
+
+        if ($url !== '' && $url[0] !== '/') {
+            $slash = strpos($url, '/');
+            $url = $slash === false ? '/' . $url : substr($url, $slash);
+        }
+        if ($base !== '' && $url !== $base && !str_starts_with($url, $base . '/')) {
+            $url = $base . $url;
+        }
+
+        $parts = parse_url($site);
+        if (!is_array($parts) || ($parts['host'] ?? '') === '') {
+            return $site . ($url === '' ? '/' : $url);
+        }
+
+        $origin = ($parts['scheme'] ?? 'https') . '://' . $parts['host'];
+        if (isset($parts['port'])) {
+            $origin .= ':' . (int)$parts['port'];
+        }
+
+        return $origin . ($url === '' ? '/' : $url);
     }
 
     public static function privacyUrl(): string
