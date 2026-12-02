@@ -15,6 +15,13 @@ export function useT() {
     const dictValue = dict() ? dict()[key] : null
     let text = typeof dictValue === 'string' && dictValue !== '' ? dictValue : key
     if (params) {
+      const one = dict() ? dict()[key + '#one'] : null
+      const count = params.n ?? params.count ?? params.max
+      if (typeof one === 'string' && one !== '' && count !== undefined && Number(count) === 1) {
+        text = one
+      }
+    }
+    if (params) {
       for (const name of Object.keys(params)) {
         text = text.split('{:' + name + '}').join(String(params[name]))
       }

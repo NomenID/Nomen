@@ -252,9 +252,27 @@ class I18n
      */
     public static function t(string $key, array $params = [], ?string $slug = null): string
     {
-        $text = self::lookup($slug ?? self::locale(), $key)
-            ?? self::lookup(self::FALLBACK, $key)
-            ?? $key;
+        $slug ??= self::locale();
+        $text = self::lookup($slug, $key);
+        // 单数只在「原句来自哪本词典」里找：中文没有 #one，就别把英文的单数搬过来
+        $oneSlug = $slug;
+
+        if ($text === null) {
+            $text = self::lookup(self::FALLBACK, $key);
+            $oneSlug = self::FALLBACK;
+        }
+        if ($text === null) {
+            $text = $key;
+            $oneSlug = null;
+        }
+
+        // 有单复数的语言（英文这类）另存「#one」：数量为 1 时换掉整句，不另建一套复数体系
+        if ($oneSlug !== null && self::countIsOne($params)) {
+            $one = self::lookup($oneSlug, $key . '#one');
+            if ($one !== null) {
+                $text = $one;
+            }
+        }
 
         foreach ($params as $name => $value) {
             $text = strtr($text, ['{:' . $name . '}' => (string)$value]);
@@ -264,6 +282,19 @@ class I18n
             $text = strtr($text, ['{:sitename}' => (string)Brand::get('name', 'Nomen')]);
         }
         return $text;
+    }
+
+    /** 插值参数里代表数量的那个是不是 1 */
+    private static function countIsOne(array $params): bool
+    {
+        foreach (['n', 'count', 'max'] as $name) {
+            if (!array_key_exists($name, $params)) {
+                continue;
+            }
+            $value = $params[$name];
+            return is_numeric($value) && (int)$value === 1;
+        }
+        return false;
     }
 
     /** 用指定语言翻译（邮件等脱离当前会话的场合）。语言无效时按简体（键原文）出。 */

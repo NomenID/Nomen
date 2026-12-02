@@ -376,6 +376,10 @@ if ($checkOnly) {
                 ? (json_decode((string)file_get_contents($domain['dir'] . '/en.json'), true) ?: [])
                 : [];
             foreach (array_diff(array_keys($existing), array_keys($domainKeys)) as $k) {
+                // 「#one」是复数变体，由 I18n 按数量取用，不是代码里的 t() 键
+                if (str_ends_with($k, '#one')) {
+                    continue;
+                }
                 $problems[] = "[悬] 核心en 有、代码里扫不到（改文案了？确认后删）: {$k}";
             }
             foreach (array_diff(array_keys($domainKeys), array_keys($existing)) as $k) {
