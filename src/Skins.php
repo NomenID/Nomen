@@ -11,6 +11,13 @@ namespace Nomen\Src;
 
 class Skins
 {
+    /**
+     * 兜底皮肤：站在把自定义皮肤设成站点默认时，active 和 default 是同一个，
+     * 只按 defaultSlug 回退等于自己回退给自己，布局就找不到了。
+     * 这一层固定兜到随核心分发的皮肤，保证「皮肤只写自己改的模板」这条路走得通。
+     */
+    private const BASE_SKIN = 'nomen-2026';
+
     private static ?array $all = null;
     private static ?array $available = null;
     private static ?string $default = null;
@@ -139,9 +146,32 @@ class Skins
             return $active;
         }
 
-        $fallback = self::dir() . '/' . self::defaultSlug() . '/layouts/' . $layout . '.php';
+        return self::locate('layouts', $layout . '.php');
+    }
 
-        return file_exists($fallback) ? $fallback : null;
+    /**
+     * 按「当前皮肤 → 站点默认皮肤 → 兜底皮肤」找同名文件，同一个 slug 只试一次。
+     *
+     * 前两层相同时（自定义皮肤同时是站点默认）仍然会走到兜底层，
+     * 这就是皮肤可以只保留自己真正改过的模板、其余继承默认皮肤的原因。
+     */
+    private static function locate(string $sub, string $file): ?string
+    {
+        $tried = [];
+
+        foreach ([self::active(), self::defaultSlug(), self::BASE_SKIN] as $slug) {
+            if ($slug === '' || isset($tried[$slug])) {
+                continue;
+            }
+            $tried[$slug] = true;
+
+            $path = self::dir() . '/' . $slug . '/' . $sub . '/' . $file;
+            if (is_file($path)) {
+                return $path;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -171,14 +201,9 @@ class Skins
             return file_exists($file) ? $file : null;
         }
 
-        $active = self::dir() . '/' . self::active() . '/templates/' . $name . '.php';
-        if (file_exists($active)) {
-            return $active;
-        }
-
-        $fallback = self::dir() . '/' . self::defaultSlug() . '/templates/' . $name . '.php';
-        if (file_exists($fallback)) {
-            return $fallback;
+        $found = self::locate('templates', $name . '.php');
+        if ($found !== null) {
+            return $found;
         }
 
         $core = dirname(__DIR__) . '/templates/' . $name . '.php';
