@@ -146,6 +146,37 @@ final class UpdatePackage
         }
     }
 
+    /**
+     * 校验发布签名。站长在 config/autoupdate.php 里把 verify_signature 设成 false 可以关掉；
+     * 没配公钥时跳过并记日志，免得自建源的站点被卡住。
+     */
+    public function verifySignature(): void
+    {
+        if (!(bool)(self::config()['verify_signature'] ?? true)) {
+            return;
+        }
+
+        if (!UpdateTrust::available()) {
+            throw new UpdateException('signature_invalid', 'PHP 没有 sodium 扩展，无法校验发布签名');
+        }
+
+        if (UpdateTrust::keys() === []) {
+            error_log('[update] 没有配置发布包公钥，跳过签名校验');
+
+            return;
+        }
+
+        $raw = $this->fetchSignature();
+        if ($raw === null) {
+            throw new UpdateException('signature_missing', '更新源没有提供 ' . basename($this->zip) . '.sig');
+        }
+
+        $result = UpdateTrust::verify($this->zip, $raw);
+        if (!$result['ok']) {
+            throw new UpdateException('signature_invalid', $result['reason']);
+        }
+    }
+
     public function extract(): void
     {
         if (!class_exists(ZipArchive::class)) {
@@ -757,11 +788,28 @@ final class UpdatePackage
     /** @return string|null 64 位十六进制，拉不到返回 null */
     private function fetchChecksum(): ?string
     {
+        $raw = $this->fetchSidecar('.sha256', '0-1023');
+        if ($raw === null || preg_match('/[a-f0-9]{64}/i', $raw, $m) !== 1) {
+            return null;
+        }
+
+        return strtolower($m[0]);
+    }
+
+    /** 拉发布包旁边的 .sig；没有就返回 null */
+    private function fetchSignature(): ?string
+    {
+        return $this->fetchSidecar('.sig', '0-8191');
+    }
+
+    /** 同目录的旁文件（.sha256 / .sig），只取开头一段 */
+    private function fetchSidecar(string $suffix, string $range): ?string
+    {
         $url = trim((string)($this->offer['download'] ?? ''));
         if ($url === '' || !function_exists('curl_init')) {
             return null;
         }
-        $url = preg_replace('/[?#].*$/', '', $url) . '.sha256';
+        $url = preg_replace('/[?#].*$/', '', $url) . $suffix;
 
         $ch = curl_init($url);
         curl_setopt_array($ch, [
@@ -773,18 +821,17 @@ final class UpdatePackage
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_USERAGENT      => 'Nomen-AutoUpdate',
-            CURLOPT_RANGE          => '0-1023',
+            CURLOPT_RANGE          => $range,
         ]);
         $raw = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         curl_close($ch);
 
-        if (!is_string($raw) || !in_array($status, [200, 206], true)
-            || preg_match('/[a-f0-9]{64}/i', $raw, $m) !== 1) {
+        if (!is_string($raw) || !in_array($status, [200, 206], true)) {
             return null;
         }
 
-        return strtolower($m[0]);
+        return $raw;
     }
 
     /** @return array<string, mixed> */

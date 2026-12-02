@@ -82,6 +82,14 @@ return [
     // 永远不覆盖 / 不删除的额外路径（相对站点根）；目录以 / 结尾
     'protect' => [],
 
+    // 更新包签名：发布包旁边的 .sig 用 Ed25519 校验，验不过就不装。
+    // 自建源没有签名工具时，把这里改成 false —— 关了之后只看 SHA-256，等于信任更新源。
+    'verify_signature' => getenv('NOMEN_UPDATE_VERIFY_SIGNATURE') !== '0',
+
+    // 额外信任的签名公钥：key_id => base64 的 32 字节 Ed25519 公钥。
+    // 官方包用核心内置的那把；换成自己的源时在这里加自己的公钥。
+    'trusted_keys' => [],
+
     // 更新包体积上限（MB）
     'max_package_mb' => 200,
 

@@ -60,6 +60,9 @@ switch ($cmd) {
     case 'doctor':
         exit(Nomen\Src\Cli\Doctor::run(array_slice($args, 2)));
 
+    case 'release:sign':
+        exit(Nomen\Src\Cli\ReleaseSign::run(array_slice($args, 2)));
+
     case 'backup':
         exit(Nomen\Src\Cli\Backup::run(array_slice($args, 2)));
 
@@ -92,6 +95,7 @@ switch ($cmd) {
         echo '  group:list [账号]     列组与授权；给账号时列它所在的组', PHP_EOL;
         echo '  perms:list           列出全部已注册能力', PHP_EOL;
         echo '  doctor           自检：扩展、目录可写、配置、数据库连接、待应用迁移', PHP_EOL;
+        echo '  release:sign <包> 给发布包生成 .sig（Ed25519，私钥走 NOMEN_SIGNING_KEY）', PHP_EOL;
         echo '  backup [目录]    备份数据库（默认 data/backups）', PHP_EOL;
         echo '  restore <文件>   从备份恢复，--yes 跳过确认；恢复前会自动备份当前库', PHP_EOL;
         exit(0);

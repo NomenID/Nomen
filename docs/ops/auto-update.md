@@ -126,6 +126,7 @@ NOMEN_UPDATE_SCOPE=patch
 
 1. 读 `config/autoupdate.php` 和发布源，比较版本、范围、优先级。
 2. 下载发布包到 `data/updates/`，校验 SHA-256；没有可用哈希就拒绝。
+   配了公钥的话，接着取同目录的 `.sig` 验签，验不过就停在这一步。
 3. 安全解包（拒绝 `..`、绝对路径、反斜杠、符号链接、超大包），核对包内版本。
 4. 打文件备份、导出数据库；任何一步失败就停在这里。
 5. 进入维护模式，访客看到 503；覆盖文件、跑核心和插件迁移、清缓存。
@@ -137,6 +138,37 @@ NOMEN_UPDATE_SCOPE=patch
 - **永远不覆盖、不删除**：`.env`、`config/installed.php`、`config/plugins.php`、`config/skins.php`、`public/.user.ini`、`data/`、`config/plugins/`、`public/nomen-install/`、头像 / 证明材料 / 开发者图标目录
 - **已存在就保留**：`vendor/`、`composer.json`、`composer.lock`、`config/` 下除 `app.php` 的其他文件、`public/assets/brand/`
 - **跟着新版走**：`config/app.php`，以及上面之外的其余程序文件
+
+## 发布包签名
+
+发布包旁边可以放一个 `<包名>.sig`，内容是 Ed25519 签名：
+
+```json
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+```
+
+签名覆盖的是包的 SHA-256 摘要，不是整份 zip。公钥两处来源：核心内置的官方公钥，和
+`config/autoupdate.php` 的 `trusted_keys`（`key_id => base64` 的 32 字节公钥）。
+
+- 公钥一把都没配时跳过验签，只记一条日志——自建源不至于被卡住。
+- 配了公钥但更新源没给 `.sig`，或者验不过，这次更新中止，不动站点文件。
+- 想彻底关掉：`verify_signature` 设 `false`（或环境变量 `NOMEN_UPDATE_VERIFY_SIGNATURE=0`）。关了之后只看 SHA-256，等于把信任全交给更新源。
+
+发布方签名：
+
+```bash
+php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
+```
+
+私钥走 `NOMEN_SIGNING_KEY` 指的文件（base64 的 64 字节私钥），不要放进仓库和 CI。生成一对新密钥：
+
+```bash
+php -r '$k = sodium_crypto_sign_keypair();
+echo "public: ", base64_encode(sodium_crypto_sign_publickey($k)), "\n";
+echo "secret: ", base64_encode(sodium_crypto_sign_secretkey($k)), "\n";'
+```
+
+公钥填进 `trusted_keys`（或核心内置），私钥存到 `NOMEN_SIGNING_KEY` 指的文件里。
 
 ## 日志与状态
 

@@ -759,6 +759,9 @@ final class AutoUpdate
             $step('verify', '校验 SHA-256');
             $package->verify();
 
+            $step('signature', '校验发布签名');
+            $package->verifySignature();
+
             $step('extract', '解包 ' . $to);
             $package->extract();
 

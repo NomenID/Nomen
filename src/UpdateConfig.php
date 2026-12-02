@@ -45,6 +45,8 @@ final class UpdateConfig
         'min_free_mb'     => 100,
         'maintenance_ttl' => 900,
         'lock_ttl'        => 900,
+        'verify_signature' => true,
+        'trusted_keys'     => [],
     ];
 
     /** @return array<string, mixed> */

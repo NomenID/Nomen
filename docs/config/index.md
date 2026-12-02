@@ -6,7 +6,7 @@
 |---|---|
 | [activity.php](activity.md) | 3 |
 | [app.php](app.md) | 51 |
-| [autoupdate.php](autoupdate.md) | 22 |
+| [autoupdate.php](autoupdate.md) | 24 |
 | [brand.php](brand.md) | 18 |
 | [consent-age.php](consent-age.md) | 46 |
 | [csp.php](csp.md) | 2 |
