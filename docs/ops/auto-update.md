@@ -154,11 +154,18 @@ NOMEN_UPDATE_SCOPE=patch
 - 配了公钥但更新源没给 `.sig`，或者验不过，这次更新中止，不动站点文件。
 - 想彻底关掉：`verify_signature` 设 `false`（或环境变量 `NOMEN_UPDATE_VERIFY_SIGNATURE=0`）。关了之后只看 SHA-256，等于把信任全交给更新源。
 
-发布方签名：
+发布方签名，两种方式：
 
 ```bash
+# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
+  php code-scripts/build-dist.php
+
+# 或者给已经打好的包补签
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ```
+
+`build-dist.php` 没拿到 `NOMEN_SIGNING_KEY` 时会提示“未签名”并继续打包；这样的包发出去，配了公钥的站点会拒绝更新。
 
 私钥走 `NOMEN_SIGNING_KEY` 指的文件（base64 的 64 字节私钥），不要放进仓库和 CI。生成一对新密钥：
 

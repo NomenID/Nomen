@@ -12,6 +12,8 @@ namespace Nomen\Src\Cli;
 use Nomen\Src\Brand;
 use Nomen\Src\Database;
 use Nomen\Src\Password;
+use Nomen\Src\UpdateConfig;
+use Nomen\Src\UpdateTrust;
 
 /**
  * 装完 / 搬家 / 升完级之后跑一遍：把「网站打不开但日志里看不出所以然」的那些前提逐条查掉。
@@ -141,6 +143,35 @@ class Doctor
         }));
 
         self::check('待应用迁移', $pendingCount === 0, $pendingCount === 0 ? '没有' : $pendingCount . ' 个：php bin/nomen upgrade');
+
+        self::checkUpdateTrust();
+    }
+
+    /** 更新包签名：扩展在不在、有没有配公钥、验签是不是开着 */
+    private static function checkUpdateTrust(): void
+    {
+        $required = (bool)UpdateConfig::get('verify_signature', true);
+        $keys = UpdateTrust::keys();
+
+        if (!UpdateTrust::available()) {
+            self::check('更新包签名', false, 'PHP 没有 sodium 扩展，配了公钥也验不了', false);
+
+            return;
+        }
+
+        if (!$required) {
+            self::check('更新包签名', true, '已在 config/autoupdate.php 关掉，只看 SHA-256', false);
+
+            return;
+        }
+
+        if ($keys === []) {
+            self::check('更新包签名', false, '没配公钥，更新时会跳过验签（见 config/autoupdate.php 的 trusted_keys）', false);
+
+            return;
+        }
+
+        self::check('更新包签名', true, '公钥 ' . implode(', ', array_keys($keys)));
     }
 
     private static function check(string $label, bool $ok, string $detail, bool $fatal = true): void

@@ -64,16 +64,25 @@ final class UpdatePackage
         }
     }
 
-    public function download(): void
+    /**
+     * 发布包的下载地址：更新源给了就用它，否则按 download_base + 版本号拼。
+     * 旁文件（.sha256 / .sig）要用同一个地址，别再各拼一份。
+     */
+    private function packageUrl(): string
     {
         $url = trim((string)($this->offer['download'] ?? ''));
-        if ($url === '') {
-            // 老版本更新源只报 version；按发布约定拼出下载地址
-            $base = rtrim((string)(self::config()['download_base'] ?? ''), '/');
-            if ($base !== '') {
-                $url = $base . '/nomen-' . (string)($this->offer['version'] ?? '') . '.zip';
-            }
+        if ($url !== '') {
+            return $url;
         }
+
+        $base = rtrim((string)(self::config()['download_base'] ?? ''), '/');
+
+        return $base === '' ? '' : $base . '/nomen-' . (string)($this->offer['version'] ?? '') . '.zip';
+    }
+
+    public function download(): void
+    {
+        $url = $this->packageUrl();
         if ($url === '') {
             throw new UpdateException('download_failed', '更新源没有给出下载地址');
         }
@@ -805,7 +814,7 @@ final class UpdatePackage
     /** 同目录的旁文件（.sha256 / .sig），只取开头一段 */
     private function fetchSidecar(string $suffix, string $range): ?string
     {
-        $url = trim((string)($this->offer['download'] ?? ''));
+        $url = $this->packageUrl();
         if ($url === '' || !function_exists('curl_init')) {
             return null;
         }

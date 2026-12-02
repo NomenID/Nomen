@@ -184,6 +184,29 @@ if (!is_string($sha256) || $sha256 === '') {
     fwrite(STDERR, '算不出发布包的 SHA-256' . PHP_EOL);
     exit(1);
 }
+// 发布包签名：NOMEN_SIGNING_KEY 指私钥文件、NOMEN_SIGNING_KEY_ID 给 key_id。
+// 没给就跳过，但要提醒一句——配了公钥的站点会拒绝没有 .sig 的包。
+$signatureNote = '';
+$signingKeyFile = (string)getenv('NOMEN_SIGNING_KEY');
+if ($signingKeyFile !== '' && is_file($signingKeyFile)) {
+    require_once $root . '/src/UpdateTrust.php';
+    $keyId = (string)(getenv('NOMEN_SIGNING_KEY_ID') ?: 'nomen-2026');
+    try {
+        $envelope = \Nomen\Src\UpdateTrust::sign($out, trim((string)file_get_contents($signingKeyFile)), $keyId);
+        if (file_put_contents($out . '.sig', $envelope) === false) {
+            fwrite(STDERR, '写不进 ' . $out . '.sig' . PHP_EOL);
+            exit(1);
+        }
+        $signatureNote = '，已签名（' . $keyId . '）';
+    } catch (Throwable $e) {
+        fwrite(STDERR, '签名失败：' . $e->getMessage() . PHP_EOL);
+        exit(1);
+    }
+} else {
+    $signatureNote = '，未签名';
+    fwrite(STDERR, '提示：没有设置 NOMEN_SIGNING_KEY，这次没有生成 .sig；配了公钥的站点会拒绝这个包。' . PHP_EOL);
+}
+
 $release = [
     'version'     => $version,
     'branch'      => $releaseBranch,
@@ -205,10 +228,11 @@ if ($releaseJson === false || @file_put_contents($releaseFile, $releaseJson . PH
 }
 
 printf(
-    '版本 %s，%d 个文件 + 包清单，%s 字节%s%s%s发布信息：%s%s',
+    '版本 %s，%d 个文件 + 包清单，%s 字节%s%s%s%s发布信息：%s%s',
     $version,
     count($files),
     number_format(filesize($out)),
+    $signatureNote,
     PHP_EOL,
     $out,
     PHP_EOL,
