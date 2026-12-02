@@ -2170,7 +2170,9 @@ class AuthController
      */
     public function logout(): void
     {
-        $redirectTo = $_GET['redirect_to'] ?? '/login';
+        // 登出后回哪里也是站内跳转，按登录链路的同一套规则校验，别把 //evil.com 原样发出去
+        $rawRedirect = $_GET['redirect_to'] ?? '';
+        $redirectTo = self::safeRedirectPath(is_string($rawRedirect) ? $rawRedirect : '', '/login');
 
         $userId = Session::get('user_id');
         if ($userId) {
