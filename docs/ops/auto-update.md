@@ -253,7 +253,12 @@ GET https://nomenid.org/api/update-policy
 | `backup-*.zip` | 文件备份，默认保留最近 5 份 |
 | `update.lock` | 同一时间只允许一个更新进程 |
 
-后台「设置 → 自动更新」能展开看最近 60 行日志；CLI 用 `php bin/nomen update status`。
+后台「设置 → 更新日志」是单独一张卡片：按 ERROR / WARNING / INFO 过滤（标签上带条数）、
+关键字搜索（同时搜步骤名和内容）、100 条一页、新的在最前；「Download」拿到的是原始
+`update.log`（含轮转出去的 `.1`），页面上筛不动的时候直接拿去 grep。更新正在跑时面板会
+自动刷新，日志两分钟没再写就停下，不会一直空转。
+
+CLI 用 `php bin/nomen update status` 看最近 10 条。
 
 ## 停更提醒
 

@@ -2099,5 +2099,8 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "این احتمالاً دلیل اصلی ناتوانی شما در ورود است. تغییر رمز بی‌درنگ اعمال می‌شود؛ افزودن یا تغییر ایمیل فقط پس از زدن پیوند تأیید در آن صندوق اعمال می‌شود."
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "این احتمالاً دلیل اصلی ناتوانی شما در ورود است. تغییر رمز بی‌درنگ اعمال می‌شود؛ افزودن یا تغییر ایمیل فقط پس از زدن پیوند تأیید در آن صندوق اعمال می‌شود.",
+  "All": "همه",
+  "Refresh": "بازخوانی",
+  "No matching entries": "هیچ موردی مطابقت ندارد"
 }

@@ -2099,5 +2099,8 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "이번에 로그인하지 못한 주된 이유로 보여요. 비밀번호 변경은 바로 적용되고, 이메일 추가나 변경은 새 이메일에서 확인 링크를 눌러야 적용돼요."
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "이번에 로그인하지 못한 주된 이유로 보여요. 비밀번호 변경은 바로 적용되고, 이메일 추가나 변경은 새 이메일에서 확인 링크를 눌러야 적용돼요.",
+  "All": "전체",
+  "Refresh": "새로 고침",
+  "No matching entries": "일치하는 항목이 없습니다"
 }

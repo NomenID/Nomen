@@ -346,6 +346,41 @@ class AdminController
         ]);
     }
 
+    /** 更新日志：默认 100 条一页，新的在前；可按级别和关键字过滤 */
+    public function updateLog(): void
+    {
+        $this->requireAdmin();
+
+        $level = strtolower(trim((string)($_GET['level'] ?? '')));
+        if (!in_array($level, ['', 'error', 'warning', 'info'], true)) {
+            $level = '';
+        }
+
+        $keyword = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 80, 'UTF-8');
+        $page = max(1, (int)($_GET['page'] ?? 1));
+
+        Response::json(['success' => true] + AutoUpdate::readLog($level, $keyword, $page, 100));
+    }
+
+    /** 原始 update.log 下载：页面上筛不动的时候直接拿去 grep */
+    public function updateLogDownload(): void
+    {
+        $this->requireAdmin();
+
+        header('Content-Type: text/plain; charset=utf-8');
+        header('Content-Disposition: attachment; filename="nomen-update.log"');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+
+        // 轮转出去的 .1 也一起给：两份接起来才是完整的历史
+        $file = AutoUpdate::logFile();
+        foreach ([$file . '.1', $file] as $part) {
+            if (is_file($part)) {
+                readfile($part);
+            }
+        }
+        exit;
+    }
+
     // ========== 用户 ==========
 
     /** 用户列表可配置的列，按显示顺序；user / actions 固定存在，不允许关闭 */

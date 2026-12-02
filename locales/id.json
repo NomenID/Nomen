@@ -2099,5 +2099,8 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Ini kemungkinan besar penyebab utama Anda tidak bisa login kali ini. Mengubah kata sandi langsung berlaku; menambah atau mengganti email baru berlaku setelah Anda mengklik tautan konfirmasi di email baru."
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Ini kemungkinan besar penyebab utama Anda tidak bisa login kali ini. Mengubah kata sandi langsung berlaku; menambah atau mengganti email baru berlaku setelah Anda mengklik tautan konfirmasi di email baru.",
+  "All": "Semua",
+  "Refresh": "Muat ulang",
+  "No matching entries": "Tidak ada entri yang cocok"
 }

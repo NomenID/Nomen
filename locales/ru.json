@@ -2099,5 +2099,8 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Скорее всего, именно поэтому вам не удалось войти. Смена пароля действует сразу; новая почта заработает после перехода по ссылке из письма."
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Скорее всего, именно поэтому вам не удалось войти. Смена пароля действует сразу; новая почта заработает после перехода по ссылке из письма.",
+  "All": "Все",
+  "Refresh": "Обновить",
+  "No matching entries": "Нет подходящих записей"
 }

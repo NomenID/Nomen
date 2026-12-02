@@ -453,6 +453,9 @@ $router->post('/admin/recovery/resend',     [AdminController::class, 'recoveryRe
 $router->get('/api/admin/logs',             [AdminController::class, 'logs'], ['can:logs.view']);
 $router->get('/api/admin/logs/{id}',        [AdminController::class, 'logDetail'], ['can:logs.view']);
 $router->get('/api/admin/settings',         [AdminSettingsController::class, 'index'], ['can:settings.manage']);
+// 更新日志：先注册下载，免得被同前缀的列表路由吃掉
+$router->get('/api/admin/update-log/download', [AdminController::class, 'updateLogDownload'], ['can:settings.manage']);
+$router->get('/api/admin/update-log',        [AdminController::class, 'updateLog'], ['can:settings.manage']);
 $router->get('/api/admin/site-health',      [SiteHealthController::class, 'index'], ['can:site-health.view']);
 $router->post('/admin/site-health/ignore',   [SiteHealthController::class, 'ignore'], ['can:site-health.view']);
 $router->post('/admin/site-health/unignore', [SiteHealthController::class, 'unignore'], ['can:site-health.view']);

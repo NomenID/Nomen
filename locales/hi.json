@@ -2099,5 +2099,8 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "संभवतः यही वजह है कि आप इस बार साइन इन नहीं कर पाए। पासवर्ड का बदलाव तुरंत लागू होता है; नया या बदला ईमेल उस मेलबॉक्स में लिंक पर क्लिक करने के बाद लागू होता है।"
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "संभवतः यही वजह है कि आप इस बार साइन इन नहीं कर पाए। पासवर्ड का बदलाव तुरंत लागू होता है; नया या बदला ईमेल उस मेलबॉक्स में लिंक पर क्लिक करने के बाद लागू होता है।",
+  "All": "सभी",
+  "Refresh": "रीफ़्रेश करें",
+  "No matching entries": "कोई मेल खाती प्रविष्टि नहीं"
 }

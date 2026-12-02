@@ -954,6 +954,155 @@
     color: var(--color-text-secondary);
 }
 
+/* 更新日志：级别标签 + 搜索 + 分页（原来是一整块 pre，翻不动也筛不了） */
+.a-logpanel {
+    margin-top: 4px;
+}
+
+.a-logbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.a-logtabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.a-logtab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+}
+
+.a-logtab:hover {
+    border-color: var(--color-border-hover);
+    color: var(--color-text);
+}
+
+.a-logtab.is-active {
+    border-color: var(--color-primary);
+    background: var(--color-primary-light);
+    color: var(--color-primary);
+}
+
+.a-logtab__count {
+    font-size: 10px;
+    opacity: 0.75;
+}
+
+.a-logbar__tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.a-logsearch {
+    width: 210px;
+    max-width: 100%;
+}
+
+.a-loglist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    overflow: hidden;
+}
+
+.a-logrow {
+    display: grid;
+    grid-template-columns: auto 64px minmax(88px, 130px) 1fr;
+    gap: 10px;
+    align-items: baseline;
+    padding: 7px 12px;
+    border-block-end: 1px solid var(--color-border);
+    border-inline-start: 3px solid transparent;
+    font-size: 12px;
+}
+
+.a-logrow:last-child {
+    border-block-end: 0;
+}
+
+.a-logrow--error {
+    border-inline-start-color: var(--color-danger);
+}
+
+.a-logrow--warning {
+    border-inline-start-color: var(--color-warning);
+}
+
+.a-logrow__time,
+.a-logrow__step {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.a-logrow__level {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+}
+
+.a-logrow--error .a-logrow__level {
+    color: var(--color-danger);
+}
+
+.a-logrow--warning .a-logrow__level {
+    color: var(--color-warning);
+}
+
+.a-logrow__msg {
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+    .a-logrow {
+        grid-template-columns: auto auto 1fr;
+    }
+
+    .a-logrow__step {
+        display: none;
+    }
+
+    .a-logrow__msg {
+        grid-column: 1 / -1;
+    }
+
+    .a-logbar__tools {
+        width: 100%;
+    }
+
+    .a-logsearch {
+        flex: 1;
+        width: auto;
+    }
+}
+
 .a-span-2 {
     grid-column: 1 / -1;
 }

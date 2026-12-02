@@ -2105,5 +2105,8 @@
     "{:total} in total": "{:total} in total",
     "{:total} users": "{:total} users",
     "»": "»",
-    "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox."
+    "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.",
+    "All": "All",
+    "Refresh": "Refresh",
+    "No matching entries": "No matching entries"
 }

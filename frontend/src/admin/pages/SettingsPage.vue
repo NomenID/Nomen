@@ -14,6 +14,7 @@ import { useT } from '../../composables/useT.js'
 import { formatTimestamp } from '../../lib/time.js'
 import AdminPage from '../components/AdminPage.vue'
 import AdminCard from '../components/AdminCard.vue'
+import UpdateLogPanel from '../components/UpdateLogPanel.vue'
 import AdminBadge from '../components/AdminBadge.vue'
 import AdminAlert from '../components/AdminAlert.vue'
 
@@ -303,10 +304,6 @@ async function resetUpdate() {
   }
 }
 
-function logLine(entry) {
-  return `${entry.ts || ''} ${(entry.level || '').toUpperCase()} ${entry.step || ''}: ${entry.message || ''}`.trim()
-}
-
 function priorityText(priority) {
   const labels = {
     security: t('Security update'),
@@ -513,10 +510,10 @@ onMounted(load)
             </AdminBadge>
           </p>
 
-          <details v-if="data.autoUpdate.logTail?.length" class="a-log">
-            <summary>{{ t('Update log') }}</summary>
-            <pre class="a-code">{{ data.autoUpdate.logTail.map(logLine).join('\n') }}</pre>
-          </details>
+        </AdminCard>
+
+        <AdminCard :title="t('Update log')">
+          <UpdateLogPanel :running="!!data.autoUpdate.running" />
         </AdminCard>
 
         <AdminCard :title="t('Scheduled tasks')">

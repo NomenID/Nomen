@@ -2099,5 +2099,8 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Αυτή είναι πιθανότατα η κύρια αιτία που δεν μπορείτε να συνδεθείτε τώρα. Η αλλαγή κωδικού ισχύει αμέσως· η προσθήκη ή αλλαγή email ισχύει αφού πατήσετε τον σύνδεσμο επιβεβαίωσης στο νέο email."
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Αυτή είναι πιθανότατα η κύρια αιτία που δεν μπορείτε να συνδεθείτε τώρα. Η αλλαγή κωδικού ισχύει αμέσως· η προσθήκη ή αλλαγή email ισχύει αφού πατήσετε τον σύνδεσμο επιβεβαίωσης στο νέο email.",
+  "All": "Όλα",
+  "Refresh": "Ανανέωση",
+  "No matching entries": "Δεν υπάρχουν καταχωρήσεις που να ταιριάζουν"
 }

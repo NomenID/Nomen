@@ -2099,5 +2099,8 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Probablemente sea la causa de que no hayas podido entrar. El cambio de contraseña se aplica al momento; un correo nuevo se aplica cuando pulsas el enlace en ese buzón."
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Probablemente sea la causa de que no hayas podido entrar. El cambio de contraseña se aplica al momento; un correo nuevo se aplica cuando pulsas el enlace en ese buzón.",
+  "All": "Todos",
+  "Refresh": "Actualizar",
+  "No matching entries": "No hay entradas coincidentes"
 }

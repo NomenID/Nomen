@@ -1434,10 +1434,85 @@ final class AutoUpdate
         }
     }
 
+    /** 更新日志文件的位置（下载原始日志、读日志都从这里拿） */
+    public static function logFile(): string
+    {
+        return self::dir() . '/update.log';
+    }
+
+    /**
+     * 后台看的更新日志：新的在前，可按级别 / 关键字过滤，分页。
+     *
+     * 日志是 JSON 行，2 MB 一轮，整份读进来过滤比在页面上翻一屏 60 行实在。
+     * 返回的 counts 是关键字过滤后各级别的条数，给筛选标签显示数字用。
+     *
+     * @return array{entries: array<int, array<string, mixed>>, page: int, pages: int,
+     *               total: int, counts: array<string, int>}
+     */
+    public static function readLog(string $level = '', string $keyword = '', int $page = 1, int $perPage = 100): array
+    {
+        return self::readLogFrom(self::logFile(), $level, $keyword, $page, $perPage);
+    }
+
+    /**
+     * 同上，但从指定文件读（测试用，也方便以后接轮转出去的 .1）。
+     *
+     * @return array{entries: array<int, array<string, mixed>>, page: int, pages: int,
+     *               total: int, counts: array<string, int>}
+     */
+    public static function readLogFrom(string $file, string $level = '', string $keyword = '', int $page = 1, int $perPage = 100): array
+    {
+        $perPage = min(200, max(20, $perPage));
+        $counts = ['error' => 0, 'warning' => 0, 'info' => 0];
+
+        if (!is_file($file)) {
+            return ['entries' => [], 'page' => 1, 'pages' => 0, 'total' => 0, 'counts' => $counts];
+        }
+
+        $keyword = trim($keyword);
+        $matched = [];
+        foreach (array_reverse(@file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []) as $line) {
+            $entry = json_decode($line, true);
+            if (!is_array($entry)) {
+                continue;
+            }
+
+            if ($keyword !== '') {
+                $haystack = (string)($entry['message'] ?? '') . ' ' . (string)($entry['step'] ?? '');
+                if (mb_stripos($haystack, $keyword, 0, 'UTF-8') === false) {
+                    continue;
+                }
+            }
+
+            $name = (string)($entry['level'] ?? 'info');
+            $counts[$name] = ($counts[$name] ?? 0) + 1;
+            $matched[] = $entry;
+        }
+
+        if ($level !== '') {
+            $matched = array_values(array_filter(
+                $matched,
+                static fn(array $entry): bool => (string)($entry['level'] ?? '') === $level
+            ));
+        }
+
+        $total = count($matched);
+        $pages = (int)ceil($total / $perPage);
+        $page = max(1, min($page, max(1, $pages)));
+
+        return [
+            'entries' => array_slice($matched, ($page - 1) * $perPage, $perPage),
+            'page'    => $page,
+            'pages'   => $pages,
+            'total'   => $total,
+            'counts'  => $counts,
+        ];
+    }
+
     /** @return array<int, array<string, mixed>> */
     private static function logTail(int $lines): array
     {
-        $file = self::dir() . '/update.log';
+        $file = self::logFile();
         if (!is_file($file)) {
             return [];
         }

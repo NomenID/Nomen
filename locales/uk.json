@@ -2099,5 +2099,8 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Найімовірніше, саме тому вам не вдалося увійти. Зміна пароля діє одразу; нова пошта запрацює після переходу за посиланням з листа."
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Найімовірніше, саме тому вам не вдалося увійти. Зміна пароля діє одразу; нова пошта запрацює після переходу за посиланням з листа.",
+  "All": "Усі",
+  "Refresh": "Оновити",
+  "No matching entries": "Немає відповідних записів"
 }

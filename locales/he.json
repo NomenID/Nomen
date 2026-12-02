@@ -2099,5 +2099,8 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "זו כנראה הסיבה העיקרית שלא הצלחתם להתחבר. שינוי סיסמה נכנס לתוקף מיד; אימייל חדש נכנס לתוקף רק אחרי לחיצה על הקישור בתיבה החדשה."
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "זו כנראה הסיבה העיקרית שלא הצלחתם להתחבר. שינוי סיסמה נכנס לתוקף מיד; אימייל חדש נכנס לתוקף רק אחרי לחיצה על הקישור בתיבה החדשה.",
+  "All": "הכל",
+  "Refresh": "רענון",
+  "No matching entries": "אין רשומות תואמות"
 }

@@ -2099,5 +2099,8 @@
   "Support approved this request without requiring extra sign-in methods.": "Support approved this request without requiring extra sign-in methods.",
   "Sign-in methods (currently {:current})": "Sign-in methods (currently {:current})",
   "The Finish button appears once the requirements above are met.": "The Finish button appears once the requirements above are met.",
-  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "นี่น่าจะเป็นสาเหตุหลักที่คุณเข้าสู่ระบบไม่ได้ในครั้งนี้ การเปลี่ยนรหัสผ่านมีผลทันที การเพิ่มหรือเปลี่ยนอีเมลจะมีผลหลังกดลิงก์ยืนยันในอีเมลใหม่"
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "นี่น่าจะเป็นสาเหตุหลักที่คุณเข้าสู่ระบบไม่ได้ในครั้งนี้ การเปลี่ยนรหัสผ่านมีผลทันที การเพิ่มหรือเปลี่ยนอีเมลจะมีผลหลังกดลิงก์ยืนยันในอีเมลใหม่",
+  "All": "ทั้งหมด",
+  "Refresh": "รีเฟรช",
+  "No matching entries": "ไม่มีรายการที่ตรงกัน"
 }

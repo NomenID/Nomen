@@ -2099,5 +2099,8 @@
   "Support approved this request without requiring extra sign-in methods.": "支持团队已通过本次申诉，不要求补充登录方式。",
   "Sign-in methods (currently {:current})": "登录方式（当前 {:current} 种）",
   "The Finish button appears once the requirements above are met.": "完成上面的要求后，才会出现「完成修复」按钮。",
-  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "这大概率是让您此次无法登录的主要原因。修改密码当场生效；添加或更换邮箱需要到新邮箱点确认链接后才生效。"
+  "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "这大概率是让您此次无法登录的主要原因。修改密码当场生效；添加或更换邮箱需要到新邮箱点确认链接后才生效。",
+  "All": "全部",
+  "Refresh": "刷新",
+  "No matching entries": "没有匹配的记录"
 }
