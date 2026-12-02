@@ -35,15 +35,15 @@ if (\Nomen\Src\Maintenance::active()) {
 // 多语言：先于一切输出，全局 t() 助手在这里定义
 require_once __DIR__ . '/../src/I18n.php';
 
-use Nomen\Src\{Api, Router, Session, Response, Database, RecoveryHelper, FamilyHelper, Features, AppData, Nav, Admin, Plugins, Oidc};
+use Nomen\Src\{Api, Router, Session, Response, Database, RecoveryHelper, FamilyHelper, Features, AppData, Nav, Admin, Plugins, Oidc, Csp};
 use Nomen\Controllers\{AuthController, OAuthController, DashboardController, ApiController, ActivationController, BiometricController, TwoFactorController, NotificationController, RecoveryController, AdminController, AdminAppsController, AdminMountsController, AdminSettingsController, AdminHomepageController, AdminIdentityController, IdentityController, FamilyController, EmailController, SiteHealthController};
 
 // 全局安全响应头（HSTS 由 nginx 统一设置，此处不重复）
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-// 只启用不影响内联脚本的指令：frame-ancestors 用于授权页防点击劫持
-header("Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
+// CSP 的模式在 config/csp.php 里配；默认只上报，站长看完报告再切 enforce
+Csp::send();
 
 // 启动 Session
 Session::start();
@@ -210,6 +210,9 @@ $router->get('/robots.txt', function () {
 
 // 人机验证
 $router->get('/captcha', fn() => \Nomen\Src\Captcha::generate());
+
+// CSP 违规上报（浏览器 POST 过来，不需要登录）
+$router->post('/csp-report', fn() => Csp::receive());
 
 // OpenID Connect：发现文档与签名公钥（jwks.json 不能被 nginx 的静态规则拦走）
 $router->get('/.well-known/openid-configuration', static function (): void {

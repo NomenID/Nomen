@@ -107,6 +107,8 @@ final class Loading
      * 非 SPA 页面保持原来的阻塞加载。data-nomen-style 供内联退场逻辑检查
      * 「样式是否真的已应用」，防止快速网络下提前露出无样式页面。
      */
+    private static bool $styleFlipEmitted = false;
+
     public static function styleTag(string $href, bool $critical = true): string
     {
         $href = htmlspecialchars($href);
@@ -117,8 +119,16 @@ final class Loading
 
         $marker = $critical ? ' data-nomen-style="1"' : '';
 
-        return '<link rel="preload" as="style" href="' . $href . '"' . $marker . ' onload="this.onload=null;this.rel=\'stylesheet\'">'
-            . '<noscript><link rel="stylesheet" href="' . $href . '"></noscript>';
+        // 不用 onload 内联事件把 preload 转成 stylesheet：CSP 会拦掉内联事件处理。
+        // 交给一次性的外置脚本，脚本加载完就把 data-nomen-style 的链接换过来
+        $flip = self::$styleFlipEmitted
+            ? ''
+            : '<script src="/js/lazy-css.js?v=1" defer></script>';
+        self::$styleFlipEmitted = true;
+
+        return '<link rel="preload" as="style" href="' . $href . '"' . $marker . '>'
+            . '<noscript><link rel="stylesheet" href="' . $href . '"></noscript>'
+            . $flip;
     }
 
     /**

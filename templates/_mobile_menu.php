@@ -56,6 +56,8 @@ $renderLinkInner = function (array $item): string {
         <?php foreach ($menuLinks as $item): ?>
             <?php if (($item['type'] ?? '') === 'divider'): ?>
                 <div class="mobile-menu-divider"></div>
+            <?php elseif (!empty($item['action'])): ?>
+                <button type="button" class="mobile-menu-link<?= !empty($item['danger']) ? ' mobile-menu-danger' : '' ?>" data-action="<?= htmlspecialchars($item['action']) ?>"><?= $renderLinkInner($item) ?></button>
             <?php elseif (!empty($item['onclick'])): ?>
                 <button type="button" class="mobile-menu-link<?= !empty($item['danger']) ? ' mobile-menu-danger' : '' ?>" onclick="<?= htmlspecialchars($item['onclick']) ?>"><?= $renderLinkInner($item) ?></button>
             <?php else: ?>

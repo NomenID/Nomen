@@ -703,6 +703,20 @@ function submitLogout() {
     form.submit();
 }
 
+// data-action 的按钮走这里：皮肤不再写内联 onclick，CSP 收紧后也能用
+document.addEventListener('click', function (event) {
+    var el = event.target.closest('[data-action]');
+    if (!el) return;
+    var action = el.getAttribute('data-action');
+    if (action === 'logout') {
+        event.preventDefault();
+        handleLogout();
+    } else if (action === 'toggle-theme') {
+        event.preventDefault();
+        toggleTheme();
+    }
+});
+
 function handleLogout() {
     Nomen.confirm(t('Sign out'), t('Sign out?'), {
         confirmText: t('Sign out'),

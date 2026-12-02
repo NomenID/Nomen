@@ -9,6 +9,7 @@
 | [autoupdate.php](autoupdate.md) | 22 |
 | [brand.php](brand.md) | 18 |
 | [consent-age.php](consent-age.md) | 46 |
+| [csp.php](csp.md) | 2 |
 | [email-policy.php](email-policy.md) | 11 |
 | [email.php](email.md) | 7 |
 | [identity-providers.php](identity-providers.md) | 56 |
