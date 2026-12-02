@@ -10,6 +10,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { url } from '../lib/url.js'
+import { postLogout } from '../app/api'
 import { useT } from '../composables/useT.js'
 
 const { t } = useT()
@@ -81,7 +82,7 @@ async function logout() {
     confirmText: t('Sign out'),
     cancelText: t('Cancel'),
   })
-  if (ok) window.location.href = url('/logout')
+  if (ok) postLogout()
 }
 
 const userInitial = computed(() => {

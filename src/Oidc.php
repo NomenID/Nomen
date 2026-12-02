@@ -156,6 +156,117 @@ final class Oidc
         return $input . '.' . self::base64Url($signature);
     }
 
+    /**
+     * 校验我们自己签发的 id_token，返回 claims；坏签名、换了算法、iss 不对都返回 null。
+     *
+     * 只用来判断「这个登出请求确实来自拿到过 id_token 的那一方」，
+     * 所以不查 exp —— RP 常常在令牌过期后才发起登出。
+     */
+    public static function verifyIdToken(string $jwt): ?array
+    {
+        $key = self::key();
+        if ($key === null) {
+            return null;
+        }
+
+        $details = openssl_pkey_get_details(openssl_pkey_get_public($key['public']));
+        $rsa = $details['rsa'] ?? null;
+        if (!is_array($rsa)) {
+            return null;
+        }
+
+        return self::verifyRs256($jwt, (string)$rsa['n'], (string)$rsa['e'], self::issuer());
+    }
+
+    /**
+     * 用模数和指数（原始字节，不是 JWK 里的 base64url）验 RS256 的 JWT，
+     * 签名和 iss 都对才返回 claims。
+     */
+    public static function verifyRs256(string $jwt, string $modulus, string $exponent, string $issuer): ?array
+    {
+        $parts = explode('.', $jwt);
+        if (count($parts) !== 3) {
+            return null;
+        }
+
+        [$headB64, $bodyB64, $sigB64] = $parts;
+        $header = json_decode((string)self::base64UrlDecode($headB64), true);
+        if (!is_array($header) || ($header['alg'] ?? '') !== 'RS256') {
+            return null;
+        }
+
+        if ($modulus === '' || $exponent === '') {
+            return null;
+        }
+
+        $pem = self::rsaPublicKeyPem($modulus, $exponent);
+        $signature = self::base64UrlDecode($sigB64);
+        if ($pem === null || $signature === false || $signature === '') {
+            return null;
+        }
+
+        if (openssl_verify($headB64 . '.' . $bodyB64, $signature, $pem, OPENSSL_ALGO_SHA256) !== 1) {
+            return null;
+        }
+
+        $claims = json_decode((string)self::base64UrlDecode($bodyB64), true);
+        if (!is_array($claims) || ($claims['iss'] ?? '') !== $issuer) {
+            return null;
+        }
+
+        return $claims;
+    }
+
+    /** n / e 拼成 DER 公钥，再包成 PEM */
+    private static function rsaPublicKeyPem(string $modulus, string $exponent): ?string
+    {
+        $n = ltrim($modulus, "\x00");
+        $e = ltrim($exponent, "\x00");
+        if ($n === '' || $e === '') {
+            return null;
+        }
+
+        $rsaKey = self::derSequence(self::derInteger($n) . self::derInteger($e));
+        $algoId = self::derSequence("\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01\x05\x00");
+        $spki = self::derSequence($algoId . "\x03" . self::derLength(strlen($rsaKey) + 1) . "\x00" . $rsaKey);
+
+        return "-----BEGIN PUBLIC KEY-----\n"
+            . chunk_split(base64_encode($spki), 64, "\n")
+            . "-----END PUBLIC KEY-----\n";
+    }
+
+    private static function derInteger(string $bytes): string
+    {
+        if (ord($bytes[0]) > 0x7F) {
+            $bytes = "\x00" . $bytes;
+        }
+
+        return "\x02" . self::derLength(strlen($bytes)) . $bytes;
+    }
+
+    private static function derSequence(string $body): string
+    {
+        return "\x30" . self::derLength(strlen($body)) . $body;
+    }
+
+    private static function derLength(int $length): string
+    {
+        if ($length < 0x80) {
+            return chr($length);
+        }
+
+        $bytes = ltrim(pack('N', $length), "\x00");
+
+        return chr(0x80 | strlen($bytes)) . $bytes;
+    }
+
+    private static function base64UrlDecode(string $data): string|false
+    {
+        $data = strtr($data, '-_', '+/');
+
+        return base64_decode($data . str_repeat('=', (4 - strlen($data) % 4) % 4), true);
+    }
+
     /** 每个应用独立的主体标识，和 /api/userinfo 的 sub 是同一个值。 */
     public static function subject(PDO $db, int $userId, string $clientId): string
     {

@@ -72,3 +72,27 @@ export async function apiPostForm(path, formData) {
   })
   return handle(response)
 }
+
+// 登出：GET /logout 只出确认页，别的站点按个假按钮踢不掉人；真正退出走这个 POST
+export function postLogout(redirectTo = '') {
+  const form = document.createElement('form')
+  form.method = 'POST'
+  form.action = url('/logout')
+
+  const token = document.createElement('input')
+  token.type = 'hidden'
+  token.name = '_csrf'
+  token.value = csrfToken
+  form.appendChild(token)
+
+  if (redirectTo) {
+    const target = document.createElement('input')
+    target.type = 'hidden'
+    target.name = 'redirect_to'
+    target.value = redirectTo
+    form.appendChild(target)
+  }
+
+  document.body.appendChild(form)
+  form.submit()
+}

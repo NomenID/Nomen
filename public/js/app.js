@@ -682,14 +682,33 @@ function initConfirmForms() {
     });
 }
 
+function submitLogout() {
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    var token = meta ? meta.getAttribute('content') : '';
+    if (!token) {
+        // 皮肤没给 meta（老版本）：交给确认页，别让 GET 直接退出
+        window.location.href = appUrl('/logout');
+        return;
+    }
+
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = appUrl('/logout');
+    var input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = '_csrf';
+    input.value = token;
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+}
+
 function handleLogout() {
     Nomen.confirm(t('Sign out'), t('Sign out?'), {
         confirmText: t('Sign out'),
         cancelText: t('Cancel')
     }).then(function(confirmed) {
-        if (confirmed) {
-            window.location.href = appUrl('/logout');
-        }
+        if (confirmed) submitLogout();
     });
 }
 

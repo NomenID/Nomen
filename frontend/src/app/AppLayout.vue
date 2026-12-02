@@ -9,7 +9,7 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { apiPost } from './api'
+import { apiPost, postLogout } from './api'
 import { useT } from '../composables/useT.js'
 import { url } from '../lib/url.js'
 
@@ -111,7 +111,7 @@ async function logout() {
     confirmText: t('Sign out'),
     cancelText: t('Cancel'),
   })
-  if (confirmed) window.location.href = url('/logout')
+  if (confirmed) postLogout()
 }
 
 function onDrawerNav() {

@@ -264,6 +264,7 @@ $router->get('/api/check-username', [AuthController::class, 'checkUsername']);
 $router->get('/api/consent-age', [ApiController::class, 'consentAge']);
 $router->get('/api/version',     [ApiController::class, 'siteVersion']);
 $router->get('/logout',   [AuthController::class, 'logout']);
+$router->post('/logout',  [AuthController::class, 'logoutNow']);
 
 // 第三方登录（GitHub / Google / Microsoft / CaelLabID / 自定义 OAuth2）
 $router->get('/auth/{slug}/redirect', [IdentityController::class, 'redirect']);

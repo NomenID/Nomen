@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Email, EmailTemplate, Captcha, GeoIP, Gender, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailPolicy, EmailSet, Settings, Skins, Hooks, Features, LoginMethods, Unid, Password};
+use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Email, EmailTemplate, Captcha, GeoIP, Gender, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailPolicy, EmailSet, Settings, Skins, Hooks, Features, LoginMethods, Unid, Password, Oidc};
 use Nomen\Controllers\{DeviceController, DashboardController};
 use PDO;
 use Throwable;
@@ -2166,7 +2166,11 @@ class AuthController
     }
 
     /**
-     * 退出登录
+     * 退出登录：GET 只出确认页，POST 才真的退。
+     *
+     * 别的站点放一个指向 /logout 的按钮，点一下就把人踢下线，这是能被拿来坑人的；
+     * 但要求带 CSRF 的 POST 又会让 OIDC 的 RP 发起的登出失效 —— 那条路带 id_token_hint，
+     * 是我们自己签发、验得过的 JWT，见到合法 hint 就直接退。
      */
     public function logout(): void
     {
@@ -2174,6 +2178,37 @@ class AuthController
         $rawRedirect = $_GET['redirect_to'] ?? '';
         $redirectTo = self::safeRedirectPath(is_string($rawRedirect) ? $rawRedirect : '', '/login');
 
+        if (!Session::get('user_id')) {
+            Response::redirect($redirectTo);
+        }
+
+        $hint = $_GET['id_token_hint'] ?? '';
+        if (is_string($hint) && $hint !== '' && Oidc::verifyIdToken($hint) !== null) {
+            $this->endSession($redirectTo);
+            return;
+        }
+
+        Response::view('logout-confirm', [
+            'redirectTo' => $redirectTo,
+            'backTo'     => $redirectTo !== '/login' ? $redirectTo : '/dashboard',
+        ]);
+    }
+
+    /** POST /logout：确认页或前端弹窗确认后走这里 */
+    public function logoutNow(): void
+    {
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::error(400, t('Invalid request, try again'));
+        }
+
+        $rawRedirect = $_POST['redirect_to'] ?? '';
+        $redirectTo = self::safeRedirectPath(is_string($rawRedirect) ? $rawRedirect : '', '/login');
+
+        $this->endSession($redirectTo);
+    }
+
+    private function endSession(string $redirectTo): void
+    {
         $userId = Session::get('user_id');
         if ($userId) {
             $username = (string)Session::get('username', '');
@@ -2191,5 +2226,4 @@ class AuthController
         Session::destroy();
         Response::redirect($redirectTo);
     }
-
 }

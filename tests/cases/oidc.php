@@ -97,3 +97,33 @@ test('SQLite 连接把 NOW() 换成 datetime()', static function (): void {
     $mysql = new Connection('sqlite::memory:', null, null, [], Dialect::MYSQL);
     assertTrue(!$mysql->dialect()->isSqlite(), '显式给 mysql 方言时不该走 SQLite 改写');
 });
+
+test('id_token 验签认自己签的，改一位就拒', static function (): void {
+    // Windows 上 openssl_pkey_new 常常找不到 openssl.cnf，和 Oidc::generateKey 一样找一遍
+    $options = ['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA];
+    $key = openssl_pkey_new($options);
+    if ($key === false) {
+        foreach ([getenv('OPENSSL_CONF') ?: '', dirname(PHP_BINARY) . '/extras/ssl/openssl.cnf', '/etc/ssl/openssl.cnf'] as $conf) {
+            if ($conf !== '' && is_file($conf) && ($key = openssl_pkey_new($options + ['config' => $conf])) !== false) {
+                break;
+            }
+        }
+    }
+    assertTrue($key !== false, '本机拿不到可用密钥，验签用例没法跑');
+    $details = openssl_pkey_get_details($key);
+    $n = $details['rsa']['n'];
+    $e = $details['rsa']['e'];
+
+    $b64 = static fn (string $v): string => rtrim(strtr(base64_encode($v), '+/', '-_'), '=');
+    $head = $b64((string)json_encode(['typ' => 'JWT', 'alg' => 'RS256']));
+    $body = $b64((string)json_encode(['iss' => 'https://id.example', 'sub' => 'u1']));
+    openssl_sign($head . '.' . $body, $sig, $key, OPENSSL_ALGO_SHA256);
+    $jwt = $head . '.' . $body . '.' . $b64($sig);
+
+    $claims = Oidc::verifyRs256($jwt, $n, $e, 'https://id.example');
+    assertSame('u1', $claims['sub'] ?? null);
+
+    assertSame(null, Oidc::verifyRs256($jwt, $n, $e, 'https://other.example'), 'iss 不对要拒');
+    assertSame(null, Oidc::verifyRs256($jwt . 'x', $n, $e, 'https://id.example'), '签名被改要拒');
+    assertSame(null, Oidc::verifyRs256(str_replace('.', '..', $jwt), $n, $e, 'https://id.example'), '段数不对要拒');
+});
