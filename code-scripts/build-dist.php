@@ -184,6 +184,13 @@ if (!is_string($sha256) || $sha256 === '') {
     fwrite(STDERR, '算不出发布包的 SHA-256' . PHP_EOL);
     exit(1);
 }
+
+// .sha256 旁文件和包一起发：更新端是拿这个文件比对的，停在旧包上就是「校验不通过」
+if (@file_put_contents($out . '.sha256', $sha256 . ' *' . basename($out) . "\n") === false) {
+    fwrite(STDERR, '写不进 ' . $out . '.sha256' . PHP_EOL);
+    exit(1);
+}
+
 // 发布包签名：NOMEN_SIGNING_KEY 指私钥文件、NOMEN_SIGNING_KEY_ID 给 key_id。
 // 没给就跳过，但要提醒一句——配了公钥的站点会拒绝没有 .sig 的包。
 $signatureNote = '';
