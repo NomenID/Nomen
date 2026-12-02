@@ -34,7 +34,7 @@ class EmailTemplate
 
     public static function url(string $path = ''): string
     {
-        return self::site() . Url::to('/' . ltrim($path, '/'));
+        return Url::absolute($path);
     }
 
     public static function privacyUrl(): string
@@ -229,7 +229,7 @@ class EmailTemplate
         <div class="nomen-brand" style="font-size:13px;color:#59636e;line-height:1.7;">
             <a href="{$e(self::site())}" target="_blank" style="color:#0969da;text-decoration:none;font-weight:600;">{$e((string)Brand::get('name'))}</a>
             &nbsp;·&nbsp;
-            <a href="{$e($prefsUrl)}" target="_blank" style="color:#0969da;text-decoration:none;">{$t('Manage email notification preferences')}</a>
+            <a href="{$e($prefsUrl)}" target="_blank" style="color:#0969da;text-decoration:none;">{$t('Email notification preferences')}</a>
         </div>
         <div class="nomen-brand" style="font-size:12px;color:#8b949e;line-height:1.7;margin-top:8px;">
             {$t('This email was sent automatically — do not reply directly.')}

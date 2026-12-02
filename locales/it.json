@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Questa è probabilmente la causa principale del problema di accesso. La modifica della password ha effetto immediato; una nuova email diventa attiva solo dopo aver cliccato il link in quella casella.",
   "All": "Tutti",
   "Refresh": "Aggiorna",
-  "No matching entries": "Nessuna voce corrispondente"
+  "No matching entries": "Nessuna voce corrispondente",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

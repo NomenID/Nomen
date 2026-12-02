@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "এটিই সম্ভবত আপনার এবার লগইন করতে না পারার মূল কারণ। পাসওয়ার্ড বদলানো সাথে সাথে কার্যকর হয়; ইমেইল যোগ বা বদলালে নতুন ইমেইলে নিশ্চিতকরণ লিংকে ক্লিক করার পর কার্যকর হয়।",
   "All": "সব",
   "Refresh": "রিফ্রেশ",
-  "No matching entries": "কোনো মিলে যাওয়া এন্ট্রি নেই"
+  "No matching entries": "কোনো মিলে যাওয়া এন্ট্রি নেই",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

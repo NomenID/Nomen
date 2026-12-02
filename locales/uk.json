@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Найімовірніше, саме тому вам не вдалося увійти. Зміна пароля діє одразу; нова пошта запрацює після переходу за посиланням з листа.",
   "All": "Усі",
   "Refresh": "Оновити",
-  "No matching entries": "Немає відповідних записів"
+  "No matching entries": "Немає відповідних записів",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

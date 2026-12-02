@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Đây nhiều khả năng là nguyên nhân chính khiến bạn không đăng nhập được lần này. Đổi mật khẩu có hiệu lực ngay; thêm hoặc đổi email cần bấm liên kết xác nhận ở email mới mới có hiệu lực.",
   "All": "Tất cả",
   "Refresh": "Làm mới",
-  "No matching entries": "Không có mục nào phù hợp"
+  "No matching entries": "Không có mục nào phù hợp",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

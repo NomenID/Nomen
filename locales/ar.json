@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "هذا على الأرجح سبب تعذّر دخولك هذه المرة. تغييرات كلمة المرور تُطبَّق فورًا؛ أما البريد الجديد فيُطبَّق بعد الضغط على الرابط في ذلك الصندوق.",
   "All": "الكل",
   "Refresh": "تحديث",
-  "No matching entries": "لا توجد سجلات مطابقة"
+  "No matching entries": "لا توجد سجلات مطابقة",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

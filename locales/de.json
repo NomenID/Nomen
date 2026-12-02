@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Das ist vermutlich der Hauptgrund, warum die Anmeldung scheiterte. Passwortänderungen wirken sofort; eine neue Adresse wird erst nach dem Klick auf den Bestätigungslink aktiv.",
   "All": "Alle",
   "Refresh": "Aktualisieren",
-  "No matching entries": "Keine passenden Einträge"
+  "No matching entries": "Keine passenden Einträge",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

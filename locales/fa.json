@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "این احتمالاً دلیل اصلی ناتوانی شما در ورود است. تغییر رمز بی‌درنگ اعمال می‌شود؛ افزودن یا تغییر ایمیل فقط پس از زدن پیوند تأیید در آن صندوق اعمال می‌شود.",
   "All": "همه",
   "Refresh": "بازخوانی",
-  "No matching entries": "هیچ موردی مطابقت ندارد"
+  "No matching entries": "هیچ موردی مطابقت ندارد",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

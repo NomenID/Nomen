@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Provavelmente é por isso que você não conseguiu entrar. Mudanças de senha valem na hora; um email novo só vale depois de clicar no link enviado para ele.",
   "All": "Todos",
   "Refresh": "Atualizar",
-  "No matching entries": "Nenhuma entrada correspondente"
+  "No matching entries": "Nenhuma entrada correspondente",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

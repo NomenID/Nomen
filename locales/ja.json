@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "これが今回ログインできなかった主な原因と思われます。パスワードの変更はすぐに反映されます。メールアドレスの追加・変更は、新しいアドレスの確認リンクをクリックした後に反映されます。",
   "All": "すべて",
   "Refresh": "再読み込み",
-  "No matching entries": "一致する記録はありません"
+  "No matching entries": "一致する記録はありません",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

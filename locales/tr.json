@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Giriş yapamamanızın olası ana nedeni bu. Parola değişikliği hemen geçerli olur; yeni e-posta ise o posta kutusundaki bağlantıya tıkladıktan sonra geçerli olur.",
   "All": "Tümü",
   "Refresh": "Yenile",
-  "No matching entries": "Eşleşen kayıt yok"
+  "No matching entries": "Eşleşen kayıt yok",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

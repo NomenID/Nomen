@@ -278,7 +278,7 @@ function collectDynamicKeys(string $root): array
     }
 
     // 9) t($var) 的兜底键（模板里 t($labels[...] ?? 'First step verification') 这类，字面量扫描收不到）
-    foreach (['First step verification', 'System notice', 'Not set'] as $k) {
+    foreach (['First step verification', 'System notice', 'Not set', 'This email was sent automatically — do not reply directly.'] as $k) {
         addKey($keys, $k, 'dynamic t() fallback');
     }
 

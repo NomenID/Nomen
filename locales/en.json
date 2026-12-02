@@ -2108,5 +2108,6 @@
     "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.",
     "All": "All",
     "Refresh": "Refresh",
-    "No matching entries": "No matching entries"
+    "No matching entries": "No matching entries",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

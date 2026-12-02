@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "นี่น่าจะเป็นสาเหตุหลักที่คุณเข้าสู่ระบบไม่ได้ในครั้งนี้ การเปลี่ยนรหัสผ่านมีผลทันที การเพิ่มหรือเปลี่ยนอีเมลจะมีผลหลังกดลิงก์ยืนยันในอีเมลใหม่",
   "All": "ทั้งหมด",
   "Refresh": "รีเฟรช",
-  "No matching entries": "ไม่มีรายการที่ตรงกัน"
+  "No matching entries": "ไม่มีรายการที่ตรงกัน",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Αυτή είναι πιθανότατα η κύρια αιτία που δεν μπορείτε να συνδεθείτε τώρα. Η αλλαγή κωδικού ισχύει αμέσως· η προσθήκη ή αλλαγή email ισχύει αφού πατήσετε τον σύνδεσμο επιβεβαίωσης στο νέο email.",
   "All": "Όλα",
   "Refresh": "Ανανέωση",
-  "No matching entries": "Δεν υπάρχουν καταχωρήσεις που να ταιριάζουν"
+  "No matching entries": "Δεν υπάρχουν καταχωρήσεις που να ταιριάζουν",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

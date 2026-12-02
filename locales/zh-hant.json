@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "這很可能是讓您這次無法登入的主要原因。修改密碼當場生效；新增或更換信箱需要到新信箱點確認連結後才會生效。",
   "All": "全部",
   "Refresh": "重新整理",
-  "No matching entries": "沒有符合的紀錄"
+  "No matching entries": "沒有符合的紀錄",
+    "This email was sent automatically — do not reply directly.": "本郵件由系統自動傳送，請勿直接回覆。"
 }

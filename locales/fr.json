@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "C'est vraisemblablement la raison principale de cet échec de connexion. Le changement de mot de passe est immédiat ; un nouvel e-mail ne prend effet qu'après un clic sur son lien de confirmation.",
   "All": "Tous",
   "Refresh": "Actualiser",
-  "No matching entries": "Aucune entrée correspondante"
+  "No matching entries": "Aucune entrée correspondante",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }

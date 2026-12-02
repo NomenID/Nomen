@@ -54,10 +54,53 @@ class Url
             return self::$base;
         }
 
+        // CLI 下没有请求脚本：以前拿 bin/nomen 的 dirname，前缀成了 "bin"，
+        // 邮件里就出现 https://site.combin/admin/settings 这种地址。
+        // 改成从站点地址里取子目录；根目录安装（绝大多数）得到空串。
+        if (PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg') {
+            return self::$base = self::configuredBase();
+        }
+
         $script = (string)($_SERVER['SCRIPT_NAME'] ?? '');
         $dir = str_replace('\\', '/', dirname($script));
 
         return self::$base = ($dir === '/' || $dir === '.' || $dir === '') ? '' : rtrim($dir, '/');
+    }
+
+    /**
+     * 站内路径 → 绝对地址。邮件、OAuth 回调这些要发给站外的地址走这里。
+     *
+     * base_url 可能带子目录，Url::to() 返回的路径也带同一段前缀，所以只取 origin
+     * 再拼，避免 root 装成 /sub 时出现 /sub/sub/...。
+     */
+    public static function absolute(string $path = ''): string
+    {
+        $site = rtrim((string)Brand::get('base_url', ''), '/');
+        $url = self::to('/' . ltrim($path, '/'));
+        $parts = parse_url($site);
+
+        if (!is_array($parts) || ($parts['host'] ?? '') === '') {
+            return $site . ($url === '' ? '/' : $url);
+        }
+
+        $origin = ($parts['scheme'] ?? 'https') . '://' . $parts['host'];
+        if (isset($parts['port'])) {
+            $origin .= ':' . (int)$parts['port'];
+        }
+
+        return $origin . ($url === '' ? '/' : $url);
+    }
+
+    /**
+     * CLI 下没有 SCRIPT_NAME 可借，只能从站点地址推子目录前缀。
+     * 取不到、或是根目录安装时返回空串（与 web 根目录行为一致）。
+     */
+    private static function configuredBase(): string
+    {
+        $path = (string)(parse_url((string)Brand::get('base_url', ''), PHP_URL_PATH) ?: '');
+        $path = '/' . trim($path, '/');
+
+        return $path === '/' ? '' : $path;
     }
 
     /**

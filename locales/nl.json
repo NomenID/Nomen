@@ -2102,5 +2102,6 @@
   "This is likely why you couldn't sign in. Password changes apply immediately; a new email takes effect after you click the link in that mailbox.": "Dit is waarschijnlijk de hoofdreden dat je nu niet kon inloggen. Een wachtwoordwijziging werkt meteen; een nieuw e-mailadres werkt pas nadat je op de bevestigingslink in die mailbox hebt geklikt.",
   "All": "Alle",
   "Refresh": "Vernieuwen",
-  "No matching entries": "Geen overeenkomende vermeldingen"
+  "No matching entries": "Geen overeenkomende vermeldingen",
+    "This email was sent automatically — do not reply directly.": "This email was sent automatically — do not reply directly."
 }
