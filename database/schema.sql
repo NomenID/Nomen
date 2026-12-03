@@ -453,6 +453,7 @@ CREATE TABLE `users` (
   `avatar` varchar(512) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `bio` text COLLATE utf8mb4_unicode_ci,
   `email_verified` tinyint(1) NOT NULL DEFAULT '0',
+  `email_send_disabled` tinyint(1) NOT NULL DEFAULT '0',
   `email_verify_token` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `email_verify_token_expires_at` datetime DEFAULT NULL,
   `email_verify_last_sent_at` datetime DEFAULT NULL,

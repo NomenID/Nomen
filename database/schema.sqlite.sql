@@ -383,6 +383,7 @@ CREATE TABLE users (
   avatar TEXT DEFAULT NULL,
   bio TEXT,
   email_verified INTEGER NOT NULL DEFAULT 0,
+  email_send_disabled INTEGER NOT NULL DEFAULT 0,
   email_verify_token TEXT DEFAULT NULL,
   email_verify_token_expires_at TEXT DEFAULT NULL,
   email_verify_last_sent_at TEXT DEFAULT NULL,

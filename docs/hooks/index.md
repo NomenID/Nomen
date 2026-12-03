@@ -15,7 +15,7 @@
 | [user.email.changed](auth.md) | run | 1 处 |
 | [user.login.succeeded](auth.md) | run | 1 处 |
 | [user.logout](auth.md) | run | 1 处 |
-| [user.password.changed](auth.md) | run | 2 处 |
+| [user.password.changed](auth.md) | run | 3 处 |
 | [user.profile.changed](auth.md) | run | 1 处 |
 | [user.registered](auth.md) | run | 3 处 |
 | [oauth.authorize.approved](oauth.md) | run | 2 处 |
@@ -51,6 +51,7 @@
 | [admin.settings.saved](admin.md) | run | 1 处 |
 | [admin.shell.props](admin.md) | filter | 1 处 |
 | [admin.site_health.tests](admin.md) | filter | 1 处 |
+| [admin.user.created](admin.md) | run | 1 处 |
 | [admin.user.detail](admin.md) | filter | 1 处 |
 | [admin.user.groups_changed](admin.md) | run | 1 处 |
 | [admin.user.role_changed](admin.md) | run | 1 处 |

@@ -157,6 +157,28 @@ final class Password
     }
 
     /**
+     * 生成一个满足站内强度要求（字母 + 数字）的随机密码。
+     * 去掉了 0/O/1/l/I 这类容易看错的字符，方便管理员口头转告。
+     */
+    public static function generate(int $length = 16): string
+    {
+        $letters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ';
+        $digits  = '23456789';
+        $alphabet = $letters . $digits;
+        $length = max(8, $length);
+        $max = strlen($alphabet) - 1;
+
+        do {
+            $out = '';
+            for ($i = 0; $i < $length; $i++) {
+                $out .= $alphabet[random_int(0, $max)];
+            }
+        } while (!preg_match('/[A-Za-z]/', $out) || !preg_match('/\d/', $out));
+
+        return $out;
+    }
+
+    /**
      * 登录专用：验证并判断这条哈希要不要按当前配置改写。
      *
      * @return array{ok: bool, upgrade: bool}

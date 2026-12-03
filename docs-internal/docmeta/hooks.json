@@ -144,6 +144,11 @@
     "args": "userId, status, adminId",
     "when": "管理员启用/禁用账户之后"
   },
+  "admin.user.created": {
+    "type": "run",
+    "args": "userId, adminId",
+    "when": "管理员在后台直接创建账户之后"
+  },
   "admin.user.role_changed": {
     "type": "run",
     "args": "userId, role, adminId",

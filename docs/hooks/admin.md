@@ -23,6 +23,7 @@
 | `admin.settings.saved` | run | policy, backend, adminId, apiEnabled | 站点设置保存后 |
 | `admin.shell.props` | filter | props, adminId | 后台 SPA 首屏数据 |
 | `admin.site_health.tests` | filter | tests, context | 站点健康测试列表 |
+| `admin.user.created` | run | userId, adminId | 管理员在后台直接创建账户之后 |
 | `admin.user.detail` | filter | payload, userId, user, admin | 用户详情返回前 |
 | `admin.user.groups_changed` | run | userId, groups, oldGroups, actorId | 后台改完某用户的组之后；`groups` 是新的组名列表，`oldGroups` 是改之前的 |
 | `admin.user.role_changed` | run | userId, role, adminId | 管理员授予/撤销管理员之后 |
@@ -150,6 +151,14 @@
 - 时机：站点健康测试列表
 - 触发点：
   - `src/SiteHealth.php`（filter）
+
+### admin.user.created
+
+- 类型：run
+- 参数：userId, adminId
+- 时机：管理员在后台直接创建账户之后
+- 触发点：
+  - `controllers/AdminController.php`（run）
 
 ### admin.user.detail
 

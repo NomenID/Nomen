@@ -7,7 +7,7 @@
 -->
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { apiGet, apiPost, apiPostForm } from '../../app/api'
 import { useT } from '../../composables/useT.js'
@@ -16,6 +16,9 @@ import AdminCard from '../components/AdminCard.vue'
 import AdminBadge from '../components/AdminBadge.vue'
 import AdminEmpty from '../components/AdminEmpty.vue'
 import AdminAlert from '../components/AdminAlert.vue'
+import AdminField from '../components/AdminField.vue'
+import { copyText } from '../clipboard'
+import { generatePassword } from '../passwords'
 
 const { t } = useT()
 const route = useRoute()
@@ -107,6 +110,86 @@ async function saveGroups() {
 const methodEntries = computed(() => Object.entries(data.value?.methods || {}))
 const assistEntries = computed(() => Object.entries(data.value?.assistMethods || {}))
 
+// ============ 重置密码 ============
+
+const resetForm = reactive({ password: '', send_email: false })
+const resetting = ref(false)
+const resetResult = ref(null)
+
+async function resetPassword() {
+  const user = data.value.user
+  const ok = await window.Nomen.confirm(
+    t('Reset password'),
+    t('The user will be signed out on all other devices. Continue?'),
+    { confirmText: t('Reset password'), cancelText: t('Cancel') },
+  )
+  if (!ok) return
+  resetting.value = true
+  resetResult.value = null
+  try {
+    const result = await apiPost('/admin/users/reset-password', {
+      user_unid: user.unid,
+      password: resetForm.password,
+      send_email: resetForm.send_email ? 1 : 0,
+    })
+    if (result.success) {
+      resetResult.value = result
+      resetForm.password = ''
+      window.Nomen.toast(result.message, 'success')
+    } else {
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
+    }
+  } finally {
+    resetting.value = false
+  }
+}
+
+function emailResultText(email) {
+  if (!email || !email.requested) return ''
+  if (email.reason === 'sent') return t('The email was sent.')
+  if (email.reason === 'never_send') return t('Nothing was sent: this address is marked as never receiving mail.')
+  if (email.reason === 'no_address') return t('This account has no email address.')
+  return t('The email could not be sent.')
+}
+
+// ============ 邮件投递开关 ============
+
+async function toggleMailPolicy() {
+  const user = data.value.user
+  const disabling = Number(user.email_send_disabled) !== 1
+  const ok = await window.Nomen.confirm(
+    disabling ? t('Stop sending mail to this address') : t('Allow mail to this address'),
+    disabling
+      ? t('The site will not send any mail to {:email}.', { email: user.email || '—' })
+      : t('Mail to {:email} will be delivered normally again.', { email: user.email || '—' }),
+    { confirmText: disabling ? t('Stop') : t('Allow'), cancelText: t('Cancel') },
+  )
+  if (!ok) return
+  busy.value = true
+  try {
+    const result = await apiPost('/admin/users/mail-policy', {
+      user_unid: user.unid,
+      never_send: disabling ? 1 : 0,
+    })
+    window.Nomen.toast(result.message, result.success ? 'success' : 'error')
+    if (result.success) {
+      user.email_send_disabled = result.emailSendDisabled
+      user.email_verified = result.emailSendDisabled ? 1 : user.email_verified
+      resetForm.send_email = false
+    }
+  } finally {
+    busy.value = false
+  }
+}
+
+async function copyPassword() {
+  const ok = await copyText(resetResult.value.password)
+  window.Nomen.toast(
+    ok ? t('{:label} copied', { label: t('Password') }) : t('Copy failed, select it manually'),
+    ok ? 'success' : 'error',
+  )
+}
+
 onMounted(load)
 </script>
 
@@ -169,6 +252,15 @@ onMounted(load)
         <AdminCard :title="t('Account details')">
           <dl class="a-kv">
             <dt>{{ t('Email') }}</dt><dd>{{ data.user.email || '—' }}</dd>
+            <dt>{{ t('Mail delivery') }}</dt>
+            <dd class="mail-policy">
+              <AdminBadge :tone="Number(data.user.email_send_disabled) === 1 ? 'warning' : 'success'">
+                {{ Number(data.user.email_send_disabled) === 1 ? t('Never sends') : t('Allowed') }}
+              </AdminBadge>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="busy || !data.user.email" @click="toggleMailPolicy">
+                {{ Number(data.user.email_send_disabled) === 1 ? t('Allow mail to this address') : t('Stop sending mail to this address') }}
+              </button>
+            </dd>
             <dt>{{ t('Country / Region') }}</dt><dd>{{ data.user.country || '—' }}</dd>
             <dt>{{ t('Date of birth') }}</dt><dd>{{ data.user.birth_date || '—' }}</dd>
             <dt>{{ t('Gender') }}</dt><dd>{{ data.user.gender || '—' }}</dd>
@@ -203,6 +295,46 @@ onMounted(load)
           </template>
         </AdminCard>
       </div>
+
+      <AdminCard :title="t('Reset password')">
+        <AdminAlert
+          v-if="resetResult"
+          type="success"
+          :message="t('Password reset')"
+        />
+        <AdminAlert
+          v-if="resetResult && resetResult.email.requested"
+          :type="resetResult.email.sent ? 'success' : 'warning'"
+          :message="emailResultText(resetResult.email)"
+        />
+        <dl v-if="resetResult" class="a-kv">
+          <dt>{{ t('New password') }}</dt>
+          <dd class="pw-value">
+            <code>{{ resetResult.password }}</code>
+            <button class="a-btn a-btn--ghost a-btn--sm" type="button" @click="copyPassword">{{ t('Copy') }}</button>
+          </dd>
+        </dl>
+        <form class="a-form" @submit.prevent="resetPassword">
+          <AdminField :label="t('New password')" :hint="t('Leave blank to generate a random password.')">
+            <div class="pw-row">
+              <input v-model="resetForm.password" class="a-input" type="text" autocomplete="off" :placeholder="t('Leave blank to generate a random password.')">
+              <button class="a-btn a-btn--ghost" type="button" @click="resetForm.password = generatePassword()">{{ t('Generate') }}</button>
+            </div>
+          </AdminField>
+          <label class="a-check">
+            <input v-model="resetForm.send_email" type="checkbox" :disabled="Number(data.user.email_send_disabled) === 1">
+            <span>{{ t('Send the new password to the user\'s email') }}</span>
+          </label>
+          <p v-if="Number(data.user.email_send_disabled) === 1" class="a-sub">
+            {{ t('This address is marked as never receiving mail, so nothing will be sent.') }}
+          </p>
+          <div class="a-form__actions">
+            <button class="a-btn a-btn--primary" type="submit" :disabled="resetting">
+              {{ resetting ? t('Resetting…') : t('Reset password') }}
+            </button>
+          </div>
+        </form>
+      </AdminCard>
 
       <AdminCard :title="t('Authorized apps')">
         <AdminEmpty v-if="!data.authorizations.length" :text="t('No app has been authorized.')" />
@@ -285,6 +417,20 @@ onMounted(load)
   gap: 8px;
   padding: 5px 0;
   cursor: pointer;
+}
+.mail-policy,
+.pw-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pw-row {
+  display: flex;
+  gap: 8px;
+}
+.pw-row .a-input {
+  flex: 1;
 }
 </style>
 

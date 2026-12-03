@@ -39,6 +39,31 @@ class Email
         return trim((string)(self::$config['host'] ?? '')) !== '';
     }
 
+    /**
+     * 这个地址是不是被某个账号标成了「永不发件」。
+     * 管理员给测试账号填的是不存在的地址时用得上；标记在 users.email_send_disabled。
+     */
+    public static function isSuppressed(string $to): bool
+    {
+        $to = trim($to);
+        if ($to === '') {
+            return false;
+        }
+
+        try {
+            $stmt = Database::getInstance()->prepare(
+                'SELECT 1 FROM users WHERE email_send_disabled = 1 AND LOWER(email) = LOWER(:e) LIMIT 1'
+            );
+            $stmt->execute([':e' => $to]);
+
+            return (bool)$stmt->fetchColumn();
+        } catch (\Throwable $e) {
+            // 安装器、还没建表这些场景：查不了就照常发，别把邮件整个堵死
+            error_log('[Email] 检查永不发件标记失败: ' . $e->getMessage());
+            return false;
+        }
+    }
+
     public static function send(string $to, string $subject, string $htmlBody, array $embedded = []): bool
     {
         return self::sendDetailed($to, $subject, $htmlBody, $embedded)['ok'];
@@ -65,6 +90,11 @@ class Email
             $to = (string)($payload['to'] ?? $to);
             $subject = (string)($payload['subject'] ?? $subject);
             $htmlBody = (string)($payload['body'] ?? $htmlBody);
+        }
+
+        if (self::isSuppressed($to)) {
+            error_log('[Email] 收件地址被标记为永不发件，跳过: ' . $to);
+            return self::notifySent($to, $subject, ['ok' => false, 'code' => 0, 'error' => '收件地址被标记为永不发件']);
         }
 
         if (empty(self::$config['host'])) {

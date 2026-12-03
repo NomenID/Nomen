@@ -153,6 +153,7 @@ onMounted(() => load(1))
 <template>
   <AdminPage :title="t('Users')" :description="t('Search, check status, and manage bans and administrator rights.')">
     <template #actions>
+      <router-link class="a-btn a-btn--primary" to="/admin/users/new">{{ t('New user') }}</router-link>
       <button class="a-btn a-btn--ghost" type="button" :aria-expanded="showColumns" @click="showColumns = !showColumns">
         {{ t('Columns') }}
       </button>

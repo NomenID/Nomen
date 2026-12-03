@@ -120,6 +120,7 @@
 - 参数：userId, source
 - 时机：密码写入新哈希之后；`source` 是 `settings`（设置页改密）/ `recovery`（恢复流程）/ `email_code`（邮箱验证码重置）
 - 触发点：
+  - `controllers/AdminController.php`（run）
   - `controllers/DashboardController.php`（run，2 处）
 
 ### user.profile.changed

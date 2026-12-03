@@ -12,6 +12,7 @@ import { useT } from '../composables/useT.js'
 import DashboardPage from './pages/DashboardPage.vue'
 import HomePage from './pages/HomePage.vue'
 import UsersPage from './pages/UsersPage.vue'
+import UserCreatePage from './pages/UserCreatePage.vue'
 import UserDetailPage from './pages/UserDetailPage.vue'
 import PermissionsPage from './pages/PermissionsPage.vue'
 import AppsPage from './pages/AppsPage.vue'
@@ -33,6 +34,7 @@ export const routes = [
   { path: '/admin', name: 'admin-dashboard', component: DashboardPage, meta: { title: 'Overview' } },
   { path: '/admin/homepage', name: 'admin-homepage', component: HomePage, meta: { title: 'Home page' } },
   { path: '/admin/users', name: 'admin-users', component: UsersPage, meta: { title: 'Users' } },
+  { path: '/admin/users/new', name: 'admin-user-new', component: UserCreatePage, meta: { title: 'New user' } },
   { path: '/admin/users/:id([0-9A-HJKMNP-TV-Z]{26})', name: 'admin-user', component: UserDetailPage, meta: { title: 'User details' } },
   { path: '/admin/permissions', name: 'admin-permissions', component: PermissionsPage, meta: { title: 'Permissions' } },
   { path: '/admin/apps', name: 'admin-apps', component: AppsPage, meta: { title: 'Apps' } },

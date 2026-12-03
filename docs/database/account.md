@@ -30,6 +30,7 @@
 | `avatar` | VARCHAR(512) | 是 | NULL | 头像地址，上传的落在 `public/assets/avatars/` |
 | `bio` | TEXT | 是 | — | 个人简介 |
 | `email_verified` | TINYINT(1) | 否 | 0 | 主邮箱是否已验证；未验证会拦在 `/activate` |
+| `email_send_disabled` | TINYINT(1) | 否 | 0 | — |
 | `email_verify_token` | VARCHAR(64) | 是 | NULL | 注册激活令牌（一次性） |
 | `email_verify_token_expires_at` | DATETIME | 是 | NULL | 激活令牌的过期时间 |
 | `email_verify_last_sent_at` | DATETIME | 是 | NULL | 上次重发激活邮件的时刻，用来节流 |

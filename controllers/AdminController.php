@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AutoUpdate, Cache, Csrf, Database, Email, EmailTemplate, FamilyHelper, Features, Gate, Hooks, I18n, Permissions, Plugins, RecoveryHelper, RedisClient, Response, Session, SiteHealth, TextDiff, Time, UpdateCheck, Upgrade, UserActivity};
+use Nomen\Src\{ActivityLog, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Response, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity};
 use PDO;
 
 /**
@@ -548,6 +548,7 @@ class AdminController
 
         $stmt = $this->db->prepare(
             'SELECT users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
+                    users.email_send_disabled,
                     users.role, users.status, users.country, users.birth_date, users.gender,
                     users.created_at, users.last_login_at, users.last_login_ip, users.two_factor_policy,
                     ua.last_active_at, ua.last_active_ip
@@ -614,6 +615,249 @@ class AdminController
             'recentLogs'          => self::logRows(ActivityLog::recentFor($userId, 20)),
             'isSelf'              => (int)$user['id'] === (int)$admin['id'],
         ], $userId, $user, $admin));
+    }
+
+    /**
+     * 后台直接建号。管理员担保的账号不需要再走邮箱验证，建完就能登录。
+     */
+    public function createUser(): void
+    {
+        $admin = $this->requireAdmin();
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $username = strtolower(trim((string)($_POST['username'] ?? '')));
+        $email = EmailPolicy::normalize((string)($_POST['email'] ?? ''));
+        $displayName = trim((string)($_POST['display_name'] ?? ''));
+        $password = (string)($_POST['password'] ?? '');
+        $neverSend = !empty($_POST['never_send']);
+
+        if (!preg_match('/^[a-z0-9_]{3,32}$/', $username)) {
+            Response::json(['success' => false, 'message' => I18n::t('Username: lowercase letters, digits, underscore; 3-32 characters')]);
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid email format')]);
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT id FROM users WHERE LOWER(username) = LOWER(:u) OR LOWER(email) = LOWER(:e) LIMIT 1'
+        );
+        $stmt->execute([':u' => $username, ':e' => $email]);
+        if ($stmt->fetchColumn()) {
+            Response::json(['success' => false, 'message' => I18n::t('That username or email is already registered.')]);
+        }
+
+        $generated = false;
+        if ($password === '') {
+            $password = Password::generate();
+            $generated = true;
+        } elseif (strlen($password) < 8 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
+            Response::json(['success' => false, 'message' => I18n::t('New password needs 8+ characters with letters and digits')]);
+        }
+
+        $config = require __DIR__ . '/../config/app.php';
+        $unid = Unid::generate();
+
+        try {
+            $stmt = $this->db->prepare(
+                'INSERT INTO users (unid, username, email, password_hash, display_name, email_verified, email_send_disabled, locale)
+                 VALUES (:unid, :u, :e, :p, :d, 1, :nd, NULL)'
+            );
+            $stmt->execute([
+                ':unid' => $unid,
+                ':u'    => $username,
+                ':e'    => $email,
+                ':p'    => Password::hash($password, (string)($config['pepper'] ?? '')),
+                ':d'    => $displayName !== '' ? $displayName : $username,
+                ':nd'   => $neverSend ? 1 : 0,
+            ]);
+        } catch (\PDOException $e) {
+            // 并发下唯一索引兜底，别把 SQL 细节抛给前端
+            error_log('[admin] 创建用户失败: ' . $e->getMessage());
+            Response::json(['success' => false, 'message' => I18n::t('Operation failed')], 500);
+        }
+
+        $userId = (int)$this->db->lastInsertId();
+
+        EmailSet::syncPrimaryFromUsers($userId);
+
+        ActivityLog::record([
+            'action'   => 'admin.user_create',
+            'category' => ActivityLog::CAT_ADMIN,
+            'target_type' => 'user',
+            'target_id' => $userId,
+            'target_name' => $username,
+            'summary'  => I18n::t('Created the account {:name}', ['name' => $username]),
+            'changes'  => [
+                'username' => ['old' => null, 'new' => $username],
+                'display_name' => ['old' => null, 'new' => $displayName !== '' ? $displayName : $username],
+                'email' => ['old' => null, 'new' => $email],
+                'email_verified' => ['old' => null, 'new' => 1],
+                'email_send_disabled' => ['old' => null, 'new' => $neverSend ? 1 : 0],
+            ],
+        ]);
+
+        Hooks::run('admin.user.created', [$userId, (int)$admin['id']]);
+
+        Response::json([
+            'success'   => true,
+            'message'   => I18n::t('User created'),
+            'user'      => ['unid' => $unid, 'username' => $username],
+            'password'  => $password,
+            'generated' => $generated,
+        ]);
+    }
+
+    /**
+     * 管理员重置密码。勾了「把新密码发到邮箱」也不一定发得出去：
+     * 没地址、或者地址被标成永不发件时，只把原因带回去。
+     */
+    public function resetUserPassword(): void
+    {
+        $this->requireAdmin();
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT id, username, email, email_send_disabled FROM users WHERE unid = :unid LIMIT 1'
+        );
+        $stmt->execute([':unid' => (string)($_POST['user_unid'] ?? '')]);
+        $target = $stmt->fetch();
+        if (!$target) {
+            Response::json(['success' => false, 'message' => I18n::t('User not found')]);
+        }
+
+        $userId = (int)$target['id'];
+        $password = (string)($_POST['password'] ?? '');
+        $generated = false;
+        if ($password === '') {
+            $password = Password::generate();
+            $generated = true;
+        } elseif (strlen($password) < 8 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
+            Response::json(['success' => false, 'message' => I18n::t('New password needs 8+ characters with letters and digits')]);
+        }
+
+        $config = require __DIR__ . '/../config/app.php';
+        $this->db->prepare('UPDATE users SET password_hash = :p WHERE id = :id')
+            ->execute([':p' => Password::hash($password, (string)($config['pepper'] ?? '')), ':id' => $userId]);
+
+        // 密码换了，旧凭据全部作废；当前会话不在清理范围内
+        DashboardController::revokeAllUserTokens($userId);
+        Session::destroyOtherSessionsFor($userId);
+
+        ActivityLog::record([
+            'action'   => 'admin.password_reset',
+            'category' => ActivityLog::CAT_ADMIN,
+            'target_type' => 'user',
+            'target_id' => $userId,
+            'target_name' => $target['username'],
+            'summary'  => I18n::t('Reset the password for {:name}', ['name' => $target['username']]),
+        ]);
+
+        Hooks::run('user.password.changed', [$userId, 'admin']);
+
+        $email = ['requested' => false, 'sent' => false, 'reason' => ''];
+        if (!empty($_POST['send_email'])) {
+            $email['requested'] = true;
+            $recipient = FamilyHelper::contactEmail($target);
+
+            if ($recipient === null || $recipient === '') {
+                $email['reason'] = 'no_address';
+            } elseif ((int)$target['email_send_disabled'] === 1 || Email::isSuppressed($recipient)) {
+                // 「永不发件」压过「把新密码发给 Ta」
+                $email['reason'] = 'never_send';
+            } else {
+                $email['sent'] = $this->sendPasswordResetEmail($target, $password, $recipient);
+                $email['reason'] = $email['sent'] ? 'sent' : 'failed';
+            }
+        }
+
+        Response::json([
+            'success'   => true,
+            'message'   => I18n::t('Password reset'),
+            'password'  => $password,
+            'generated' => $generated,
+            'email'     => $email,
+        ]);
+    }
+
+    /** 账号级的邮件投递开关：打开就是「永不发件」，同时视为邮箱已激活 */
+    public function userMailPolicy(): void
+    {
+        $this->requireAdmin();
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $stmt = $this->db->prepare('SELECT id, username, email, email_send_disabled FROM users WHERE unid = :unid LIMIT 1');
+        $stmt->execute([':unid' => (string)($_POST['user_unid'] ?? '')]);
+        $target = $stmt->fetch();
+        if (!$target) {
+            Response::json(['success' => false, 'message' => I18n::t('User not found')]);
+        }
+
+        $neverSend = !empty($_POST['never_send']);
+        if ($neverSend && trim((string)$target['email']) === '') {
+            Response::json(['success' => false, 'message' => I18n::t('This account has no email address.')]);
+        }
+
+        if ($neverSend) {
+            $this->db->prepare('UPDATE users SET email_send_disabled = 1, email_verified = 1 WHERE id = :id')
+                ->execute([':id' => (int)$target['id']]);
+            EmailSet::syncPrimaryFromUsers((int)$target['id']);
+        } else {
+            $this->db->prepare('UPDATE users SET email_send_disabled = 0 WHERE id = :id')
+                ->execute([':id' => (int)$target['id']]);
+        }
+
+        ActivityLog::record([
+            'action'   => 'admin.user_mail_policy',
+            'category' => ActivityLog::CAT_ADMIN,
+            'target_type' => 'user',
+            'target_id' => (int)$target['id'],
+            'target_name' => $target['username'],
+            'summary'  => $neverSend
+                ? I18n::t('Stopped sending mail to {:name}', ['name' => $target['username']])
+                : I18n::t('Allowed mail to {:name}', ['name' => $target['username']]),
+            'changes'  => ['email_send_disabled' => [
+                'old' => (int)$target['email_send_disabled'] === 1 ? 1 : 0,
+                'new' => $neverSend ? 1 : 0,
+            ]],
+        ]);
+
+        Response::json([
+            'success' => true,
+            'message' => $neverSend ? I18n::t('Mail to this address is now disabled') : I18n::t('Mail to this address is now allowed'),
+            'emailSendDisabled' => $neverSend ? 1 : 0,
+        ]);
+    }
+
+    private function sendPasswordResetEmail(array $user, string $password, string $to): bool
+    {
+        $locale = I18n::emailLocale((int)$user['id']);
+        $x = fn(string $k, array $p = []): string => I18n::tIn($locale, $k, $p);
+        $title = $x('Your password was reset');
+
+        return Email::send($to, EmailTemplate::subjectPrefix() . $x('Password reset by an administrator'), EmailTemplate::render([
+            'preheader' => $title,
+            'badge'     => ['text' => $x('Account security'), 'tone' => 'warning'],
+            'title'     => $title,
+            'blocks'    => [
+                ['type' => 'paragraph', 'text' => $x('An administrator reset the password for your account "{:name}".', ['name' => $user['username']])],
+                ['type' => 'info', 'items' => [
+                    ['label' => $x('Username'), 'value' => $user['username']],
+                    ['label' => $x('New password'), 'value' => $password],
+                ]],
+                ['type' => 'paragraph', 'text' => $x('Sign in with the new password, then change it in settings.')],
+                ['type' => 'alert', 'tone' => 'info', 'text' => $x('If you did not expect this, contact the site administrator.')],
+            ],
+            'button'    => ['text' => $x('Sign in'), 'url' => EmailTemplate::url('/login')],
+        ], $locale));
     }
 
     public function toggleStatus(): void
@@ -1435,6 +1679,7 @@ class AdminController
         'bio'                => 'Bio',
         'email'              => 'Email',
         'email_verified'     => 'Email verified',
+        'email_send_disabled' => 'Mail delivery',
         'country'            => 'Country / Region',
         'birth_date'         => 'Date of birth',
         'gender'             => 'Gender',

@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN email_send_disabled INTEGER NOT NULL DEFAULT 0;

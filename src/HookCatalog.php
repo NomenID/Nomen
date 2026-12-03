@@ -84,6 +84,11 @@ return array (
     'type' => 'filter',
     'args' => 'tests, context',
   ),
+  'admin.user.created' => 
+  array (
+    'type' => 'run',
+    'args' => 'userId, adminId',
+  ),
   'admin.user.detail' => 
   array (
     'type' => 'filter',

@@ -180,3 +180,18 @@ test('空哈希永远不通过', static function (): void {
     assertSame(false, Password::verify('x', '', 'pepper'));
     assertSame(false, Password::check('x', '  ', 'pepper')['ok']);
 });
+
+test('随机密码：长度够、字母数字都有、不含易混字符', static function (): void {
+    for ($i = 0; $i < 20; $i++) {
+        $pw = Password::generate();
+        assertSame(16, strlen($pw));
+        assertTrue((bool)preg_match('/[A-Za-z]/', $pw), '缺字母');
+        assertTrue((bool)preg_match('/\d/', $pw), '缺数字');
+        assertSame(0, preg_match('/[0O1lI]/', $pw), '含易混字符');
+    }
+});
+
+test('随机密码：最短 8 位，两次不同', static function (): void {
+    assertSame(8, strlen(Password::generate(4)));
+    assertTrue(Password::generate() !== Password::generate());
+});
