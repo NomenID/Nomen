@@ -40,6 +40,7 @@
 | `status` | TINYINT(1) | 否 | 1 | 1 启用、0 禁用；禁用后登录一律拒绝 |
 | `role` | ENUM('USER','ADMIN') | 否 | user | `user` 或 `admin` |
 | `two_factor_policy` | ENUM('EVERY_LOGIN','NEW_DEVICE') | 否 | new_device | 二验策略：`every_login` 每次登录都要，`new_device` 只在新设备上要 |
+| `two_factor_disabled` | TINYINT(1) | 否 | 0 | — |
 | `last_login_at` | DATETIME | 是 | NULL | 最后登录时间，只在登录成功的入口写 |
 | `last_login_ip` | VARCHAR(45) | 是 | NULL | 最后登录 IP |
 | `created_at` | DATETIME | 否 | CURRENT_TIMESTAMP | 创建时间 |

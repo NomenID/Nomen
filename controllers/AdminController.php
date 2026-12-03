@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Response, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity};
+use Nomen\Src\{ActivityLog, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Response, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity};
 use PDO;
 
 /**
@@ -11,6 +11,12 @@ use PDO;
 class AdminController
 {
     private const PER_PAGE = 20;
+
+    /** 后台删号的时间窗：只允许删创建后 7 天内的账号 */
+    private const DELETE_WINDOW = 7 * 86400;
+
+    /** 管理员建号没填邮箱时的占位地址后缀（域名不存在，永不发件） */
+    private const PLACEHOLDER_EMAIL_SUFFIX = '@0user.nomenid.org';
 
     /** 日志页把内部 id 换成 UNID 时的请求内缓存 */
     private static array $unidCache = [];
@@ -548,7 +554,7 @@ class AdminController
 
         $stmt = $this->db->prepare(
             'SELECT users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
-                    users.email_send_disabled,
+                    users.email_send_disabled, users.two_factor_disabled,
                     users.role, users.status, users.country, users.birth_date, users.gender,
                     users.created_at, users.last_login_at, users.last_login_ip, users.two_factor_policy,
                     ua.last_active_at, ua.last_active_ip
@@ -561,6 +567,13 @@ class AdminController
             Response::error(404, I18n::t('User not found'));
         }
         $userId = (int)$user['id'];
+
+        // 删号只给「刚建的新账号」开：创建 7 天内、不是管理员、不是自己
+        $createdTs = strtotime((string)$user['created_at'] . ' UTC');
+        $canDelete = $userId !== (int)$admin['id']
+            && !self::isAdminUser($userId)
+            && $createdTs !== false
+            && $createdTs >= time() - self::DELETE_WINDOW;
 
         $groups = RecoveryHelper::groupedMethods($userId);
 
@@ -614,7 +627,39 @@ class AdminController
             'guardianEmail'       => Features::guardians() ? FamilyHelper::guardianEmailFor($userId) : null,
             'recentLogs'          => self::logRows(ActivityLog::recentFor($userId, 20)),
             'isSelf'              => (int)$user['id'] === (int)$admin['id'],
+            'canDelete'           => $canDelete,
         ], $userId, $user, $admin));
+    }
+
+    /** 新建用户页的下拉选项：国家 / 性别，以及站点是否开了对应字段 */
+    public function createUserOptions(): void
+    {
+        $this->requireAdmin();
+
+        $countries = [];
+        $useZh = str_starts_with(I18n::locale(), 'zh');
+        foreach (FamilyHelper::countries() as $code => $entry) {
+            $name = is_array($entry)
+                ? (string)($useZh ? ($entry['zh'] ?? $code) : ($entry['en'] ?? $code))
+                : (string)$entry;
+            $countries[] = ['code' => (string)$code, 'name' => $name];
+        }
+        usort($countries, static fn(array $a, array $b): int => strcmp($a['name'], $b['name']));
+
+        $genders = [];
+        foreach (Gender::all() as $entry) {
+            $genders[] = ['value' => $entry['value'], 'label' => I18n::t($entry['label'])];
+        }
+
+        Response::json([
+            'success'   => true,
+            'countries' => $countries,
+            'genders'   => $genders,
+            'features'  => [
+                'country'   => Features::country(),
+                'guardians' => Features::guardians(),
+            ],
+        ]);
     }
 
     /**
@@ -633,12 +678,40 @@ class AdminController
         $displayName = trim((string)($_POST['display_name'] ?? ''));
         $password = (string)($_POST['password'] ?? '');
         $neverSend = !empty($_POST['never_send']);
+        $country = strtoupper(trim((string)($_POST['country'] ?? '')));
+        $gender = trim((string)($_POST['gender'] ?? ''));
+        $birthDate = trim((string)($_POST['birth_date'] ?? ''));
 
         if (!preg_match('/^[a-z0-9_]{3,32}$/', $username)) {
             Response::json(['success' => false, 'message' => I18n::t('Username: lowercase letters, digits, underscore; 3-32 characters')]);
         }
+
+        // 授权方会要 email，库里的 email 不能空着；没填就给个占位地址，并强制永不发件
+        $placeholderEmail = false;
+        if ($email === '') {
+            $email = $username . self::PLACEHOLDER_EMAIL_SUFFIX;
+            $placeholderEmail = true;
+            $neverSend = true;
+        }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             Response::json(['success' => false, 'message' => I18n::t('Invalid email format')]);
+        }
+        if ($country !== '' && !isset(FamilyHelper::countries()[$country])) {
+            Response::json(['success' => false, 'message' => I18n::t('Pick a country/region')]);
+        }
+        if ($gender !== '' && !Gender::has($gender)) {
+            Response::json(['success' => false, 'message' => I18n::t('Pick a gender')]);
+        }
+        if ($birthDate !== '') {
+            $bd = explode('-', $birthDate);
+            $validBirth = preg_match('/^\d{4}-\d{2}-\d{2}$/', $birthDate)
+                && count($bd) === 3
+                && checkdate((int)$bd[1], (int)$bd[2], (int)$bd[0])
+                && (int)$bd[0] >= 1920
+                && (int)$bd[0] <= (int)Time::localNow('Y');
+            if (!$validBirth) {
+                Response::json(['success' => false, 'message' => I18n::t('Pick a valid date of birth')]);
+            }
         }
 
         $stmt = $this->db->prepare(
@@ -662,8 +735,8 @@ class AdminController
 
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO users (unid, username, email, password_hash, display_name, email_verified, email_send_disabled, locale)
-                 VALUES (:unid, :u, :e, :p, :d, 1, :nd, NULL)'
+                'INSERT INTO users (unid, username, email, password_hash, display_name, email_verified, email_send_disabled, locale, country, gender, birth_date)
+                 VALUES (:unid, :u, :e, :p, :d, 1, :nd, NULL, :c, :g, :bd)'
             );
             $stmt->execute([
                 ':unid' => $unid,
@@ -672,6 +745,9 @@ class AdminController
                 ':p'    => Password::hash($password, (string)($config['pepper'] ?? '')),
                 ':d'    => $displayName !== '' ? $displayName : $username,
                 ':nd'   => $neverSend ? 1 : 0,
+                ':c'    => $country !== '' ? $country : null,
+                ':g'    => $gender !== '' ? $gender : null,
+                ':bd'   => $birthDate !== '' ? $birthDate : null,
             ]);
         } catch (\PDOException $e) {
             // 并发下唯一索引兜底，别把 SQL 细节抛给前端
@@ -690,13 +766,16 @@ class AdminController
             'target_id' => $userId,
             'target_name' => $username,
             'summary'  => I18n::t('Created the account {:name}', ['name' => $username]),
-            'changes'  => [
+            'changes'  => array_filter([
                 'username' => ['old' => null, 'new' => $username],
                 'display_name' => ['old' => null, 'new' => $displayName !== '' ? $displayName : $username],
                 'email' => ['old' => null, 'new' => $email],
                 'email_verified' => ['old' => null, 'new' => 1],
                 'email_send_disabled' => ['old' => null, 'new' => $neverSend ? 1 : 0],
-            ],
+                'country' => $country !== '' ? ['old' => null, 'new' => $country] : null,
+                'gender' => $gender !== '' ? ['old' => null, 'new' => $gender] : null,
+                'birth_date' => $birthDate !== '' ? ['old' => null, 'new' => $birthDate] : null,
+            ], static fn($v): bool => $v !== null),
         ]);
 
         Hooks::run('admin.user.created', [$userId, (int)$admin['id']]);
@@ -704,9 +783,10 @@ class AdminController
         Response::json([
             'success'   => true,
             'message'   => I18n::t('User created'),
-            'user'      => ['unid' => $unid, 'username' => $username],
+            'user'      => ['unid' => $unid, 'username' => $username, 'email' => $email],
             'password'  => $password,
             'generated' => $generated,
+            'placeholderEmail' => $placeholderEmail,
         ]);
     }
 
@@ -834,6 +914,130 @@ class AdminController
             'success' => true,
             'message' => $neverSend ? I18n::t('Mail to this address is now disabled') : I18n::t('Mail to this address is now allowed'),
             'emailSendDisabled' => $neverSend ? 1 : 0,
+        ]);
+    }
+
+    /** 管理员设置某个账号的两步验证策略；off 是账号级覆盖，连站点策略一起压过 */
+    public function userTwoFactorPolicy(): void
+    {
+        $this->requireAdmin();
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT id, username, two_factor_policy, two_factor_disabled FROM users WHERE unid = :unid LIMIT 1'
+        );
+        $stmt->execute([':unid' => (string)($_POST['user_unid'] ?? '')]);
+        $target = $stmt->fetch();
+        if (!$target) {
+            Response::json(['success' => false, 'message' => I18n::t('User not found')]);
+        }
+
+        $policy = (string)($_POST['policy'] ?? '');
+        if (!in_array($policy, ['off', 'new_device', 'every_login'], true)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid policy option')]);
+        }
+
+        $userId = (int)$target['id'];
+        if ($policy === 'off') {
+            $this->db->prepare('UPDATE users SET two_factor_disabled = 1 WHERE id = :id')->execute([':id' => $userId]);
+        } else {
+            $this->db->prepare('UPDATE users SET two_factor_disabled = 0, two_factor_policy = :p WHERE id = :id')
+                ->execute([':p' => $policy, ':id' => $userId]);
+        }
+
+        ActivityLog::record([
+            'action'   => 'admin.user_2fa_policy',
+            'category' => ActivityLog::CAT_ADMIN,
+            'target_type' => 'user',
+            'target_id' => $userId,
+            'target_name' => $target['username'],
+            'summary'  => I18n::t('Changed the two-step verification policy for {:name}', ['name' => $target['username']]),
+            'changes'  => ['two_factor_policy' => [
+                'old' => (int)$target['two_factor_disabled'] === 1 ? 'off' : (string)$target['two_factor_policy'],
+                'new' => $policy,
+            ]],
+        ]);
+
+        Response::json([
+            'success' => true,
+            'message' => $policy === 'off'
+                ? I18n::t('Two-step verification is now off for this account')
+                : I18n::t('Two-step verification policy updated'),
+            'policy'  => $policy,
+        ]);
+    }
+
+    /**
+     * 删号：只允许删创建后 7 天内的普通账号，详情页才有入口。
+     */
+    public function deleteUser(): void
+    {
+        $admin = $this->requireAdmin();
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT id, username, email, role, created_at, country, birth_date, gender FROM users WHERE unid = :unid LIMIT 1'
+        );
+        $stmt->execute([':unid' => (string)($_POST['user_unid'] ?? '')]);
+        $target = $stmt->fetch();
+        if (!$target) {
+            Response::json(['success' => false, 'message' => I18n::t('User not found')]);
+        }
+
+        $userId = (int)$target['id'];
+        if ($userId === (int)$admin['id']) {
+            Response::json(['success' => false, 'message' => I18n::t('You cannot delete your own account')]);
+        }
+        if (self::isAdminUser($userId)) {
+            Response::json(['success' => false, 'message' => I18n::t('You cannot delete another administrator. Revoke their administrator role first.')]);
+        }
+
+        $createdTs = strtotime((string)$target['created_at'] . ' UTC');
+        if ($createdTs === false || $createdTs < time() - self::DELETE_WINDOW) {
+            Response::json(['success' => false, 'message' => I18n::t('Only accounts created within the last 7 days can be deleted here')]);
+        }
+
+        // 删前留快照：日志里只剩一个不存在的 userId 就没法追溯了
+        ActivityLog::record([
+            'action'   => 'admin.user_delete',
+            'category' => ActivityLog::CAT_ADMIN,
+            'target_type' => 'user',
+            'target_id' => $userId,
+            'target_name' => $target['username'],
+            'summary'  => I18n::t('Deleted the account {:name}', ['name' => $target['username']]),
+            'changes'  => [
+                'username'   => ['old' => $target['username'], 'new' => null],
+                'email'      => ['old' => $target['email'], 'new' => null],
+                'country'    => ['old' => $target['country'], 'new' => null],
+                'birth_date' => ['old' => $target['birth_date'], 'new' => null],
+                'gender'     => ['old' => $target['gender'], 'new' => null],
+            ],
+        ]);
+
+        // 家庭组成员行和几张运行期表没有外键，删主表不会连带清掉
+        if (Features::guardians()) {
+            FamilyHelper::removeChildMember($userId);
+        }
+        foreach (AuthController::ORPHAN_TABLES as $table) {
+            $this->db->prepare("DELETE FROM {$table} WHERE user_id = :id")->execute([':id' => $userId]);
+        }
+
+        Hooks::run('user.deleted', [$userId, (string)$target['username'], (string)$target['email']]);
+
+        $this->db->prepare('DELETE FROM users WHERE id = :id')->execute([':id' => $userId]);
+
+        // 还在登录状态的其他会话一并踢掉
+        Session::destroyOtherSessionsFor($userId);
+
+        Response::json([
+            'success' => true,
+            'message' => I18n::t('Account deleted'),
         ]);
     }
 

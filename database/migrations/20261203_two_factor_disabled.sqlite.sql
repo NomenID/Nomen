@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN two_factor_disabled INTEGER NOT NULL DEFAULT 0;

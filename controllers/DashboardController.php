@@ -522,7 +522,8 @@ class DashboardController
         $stmt->execute([':id' => $userId]);
         $oldPolicy = (string)($stmt->fetchColumn() ?: '');
 
-        $stmt = $this->db->prepare('UPDATE users SET two_factor_policy = :p WHERE id = :id');
+        // 用户自己改策略就取消管理员的「始终不启用」覆盖
+        $stmt = $this->db->prepare('UPDATE users SET two_factor_policy = :p, two_factor_disabled = 0 WHERE id = :id');
         $stmt->execute([':p' => $policy, ':id' => $userId]);
 
         ActivityLog::record([

@@ -89,6 +89,7 @@
 - 时机：注销未验证账号、删库之前；拿到的是删前的快照
 - 触发点：
   - `controllers/ActivationController.php`（run）
+  - `controllers/AdminController.php`（run）
 
 ### user.email.changed
 

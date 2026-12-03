@@ -171,8 +171,10 @@ class ActivityLog
         'admin.user_disable'              => 'Disable user',
         'admin.user_enable'               => 'Enable user',
         'admin.user_create'               => 'Admin created user',
+        'admin.user_delete'               => 'Admin deleted user',
         'admin.password_reset'            => 'Admin reset password',
         'admin.user_mail_policy'          => 'Changed an account\'s mail delivery',
+        'admin.user_2fa_policy'           => 'Changed an account\'s two-step verification',
         'admin.role_grant'                => 'Make admin',
         'admin.role_revoke'               => 'Revoke admin',
     ];

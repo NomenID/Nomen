@@ -272,7 +272,7 @@ class BiometricController
             Response::json(['success' => false, 'message' => t('Too many attempts — retry in {:n}s', ['n' => $ipRate['retry_after']])]);
         }
 
-        $stmt = $this->db->prepare('SELECT id, username, status, role, email_verified, two_factor_policy FROM users WHERE id = :id');
+        $stmt = $this->db->prepare('SELECT id, username, status, role, email_verified, two_factor_policy, two_factor_disabled FROM users WHERE id = :id');
         $stmt->execute([':id' => $userId]);
         $user = $stmt->fetch();
         if (!$user || (int)$user['status'] !== 1) {

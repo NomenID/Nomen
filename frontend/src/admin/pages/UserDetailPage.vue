@@ -8,7 +8,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { apiGet, apiPost, apiPostForm } from '../../app/api'
 import { useT } from '../../composables/useT.js'
 import AdminPage from '../components/AdminPage.vue'
@@ -22,6 +22,7 @@ import { generatePassword } from '../passwords'
 
 const { t } = useT()
 const route = useRoute()
+const router = useRouter()
 const loading = ref(true)
 const error = ref('')
 const data = ref(null)
@@ -190,6 +191,63 @@ async function copyPassword() {
   )
 }
 
+// ============ 两步验证策略 ============
+
+const twoFactorValue = computed(() => {
+  const user = data.value?.user
+  if (!user) return 'new_device'
+  return Number(user.two_factor_disabled) === 1 ? 'off' : (user.two_factor_policy || 'new_device')
+})
+
+async function changeTwoFactor(event) {
+  const value = event.target.value
+  const user = data.value.user
+  busy.value = true
+  try {
+    const result = await apiPost('/admin/users/two-factor', {
+      user_unid: user.unid,
+      policy: value,
+    })
+    if (result.success) {
+      user.two_factor_disabled = result.policy === 'off' ? 1 : 0
+      if (result.policy !== 'off') user.two_factor_policy = result.policy
+      window.Nomen.toast(result.message, 'success')
+    } else {
+      event.target.value = twoFactorValue.value
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
+    }
+  } catch (err) {
+    event.target.value = twoFactorValue.value
+    window.Nomen.toast(t('Operation failed'), 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+// ============ 删除账户 ============
+
+async function deleteAccount() {
+  const user = data.value.user
+  const ok = await window.Nomen.confirm(
+    t('Delete account'),
+    t('Delete {:name}? This cannot be undone.', { name: user.username }),
+    { confirmText: t('Delete'), cancelText: t('Cancel') },
+  )
+  if (!ok) return
+  busy.value = true
+  try {
+    const result = await apiPost('/admin/users/delete', { user_unid: user.unid })
+    if (result.success) {
+      window.Nomen.toast(result.message, 'success')
+      router.push('/admin/users')
+    } else {
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
+    }
+  } finally {
+    busy.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -264,7 +322,14 @@ onMounted(load)
             <dt>{{ t('Country / Region') }}</dt><dd>{{ data.user.country || '—' }}</dd>
             <dt>{{ t('Date of birth') }}</dt><dd>{{ data.user.birth_date || '—' }}</dd>
             <dt>{{ t('Gender') }}</dt><dd>{{ data.user.gender || '—' }}</dd>
-            <dt>{{ t('Two-step verification') }}</dt><dd>{{ data.user.two_factor_policy || 'off' }}</dd>
+            <dt>{{ t('Two-step verification') }}</dt>
+            <dd>
+              <select class="a-input a-input--narrow" :value="twoFactorValue" :disabled="busy" @change="changeTwoFactor($event)">
+                <option value="off">{{ t('Always off') }}</option>
+                <option value="new_device">{{ t('New devices only') }}</option>
+                <option value="every_login">{{ t('Verify every sign-in') }}</option>
+              </select>
+            </dd>
             <dt>{{ t('Registered at') }}</dt><dd>{{ data.user.created_at }}</dd>
             <dt>{{ t('Last sign-in') }}</dt><dd>{{ data.user.last_login_at || t('Never signed in') }}<template v-if="data.user.last_login_ip"> · <span class="a-mono">{{ data.user.last_login_ip }}</span></template></dd>
             <dt>{{ t('Last active') }}</dt><dd>{{ data.user.last_active_at || t('Never active') }}<template v-if="data.user.last_active_ip"> · <span class="a-mono">{{ data.user.last_active_ip }}</span></template></dd>
@@ -405,6 +470,11 @@ onMounted(load)
             </tbody>
           </table>
         </div>
+      </AdminCard>
+
+      <AdminCard v-if="data.canDelete" :title="t('Delete account')">
+        <p class="a-text a-text--muted">{{ t('Only accounts created within the last 7 days can be deleted. The deletion is written to the activity log.') }}</p>
+        <button class="a-btn a-btn--danger" type="button" :disabled="busy" @click="deleteAccount">{{ t('Delete account') }}</button>
       </AdminCard>
     </template>
   </AdminPage>

@@ -11,7 +11,7 @@
 | [auth.page](auth.md) | run | 3 处 |
 | [auth.register.pre](auth.md) | filter | 1 处 |
 | [user.avatar.changed](auth.md) | run | 1 处 |
-| [user.deleted](auth.md) | run | 1 处 |
+| [user.deleted](auth.md) | run | 2 处 |
 | [user.email.changed](auth.md) | run | 1 处 |
 | [user.login.succeeded](auth.md) | run | 1 处 |
 | [user.logout](auth.md) | run | 1 处 |

@@ -339,7 +339,7 @@ class IdentityController
     private function userById(int $id): ?array
     {
         $stmt = Database::getInstance()->prepare(
-            'SELECT id, username, email, display_name, avatar, status, role, email_verified, two_factor_policy, locale, skin
+            'SELECT id, username, email, display_name, avatar, status, role, email_verified, two_factor_policy, two_factor_disabled, locale, skin
              FROM users WHERE id = :id LIMIT 1'
         );
         $stmt->execute([':id' => $id]);

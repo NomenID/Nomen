@@ -428,11 +428,15 @@ $router->get('/api/admin/dashboard',        [AdminController::class, 'index'], [
 $router->post('/admin/dashboard/order',     [AdminController::class, 'saveDashboardOrder'], ['admin']);
 $router->get('/api/admin/version',          [AdminController::class, 'version'], ['admin']);
 $router->get('/api/admin/users',            [AdminController::class, 'users'], ['can:users.manage']);
+// 具体路径要排在 {id} 前面，否则 create 会被当成 UNID 查详情
+$router->get('/api/admin/users/create',     [AdminController::class, 'createUserOptions'], ['can:users.manage']);
 $router->get('/api/admin/users/{id}',       [AdminController::class, 'userDetail'], ['can:users.manage']);
 $router->post('/admin/users/toggle-status', [AdminController::class, 'toggleStatus'], ['can:users.manage']);
 $router->post('/admin/users/create',        [AdminController::class, 'createUser'], ['can:users.manage']);
 $router->post('/admin/users/reset-password', [AdminController::class, 'resetUserPassword'], ['can:users.manage']);
 $router->post('/admin/users/mail-policy',   [AdminController::class, 'userMailPolicy'], ['can:users.manage']);
+$router->post('/admin/users/two-factor',    [AdminController::class, 'userTwoFactorPolicy'], ['can:users.manage']);
+$router->post('/admin/users/delete',        [AdminController::class, 'deleteUser'], ['can:users.manage']);
 $router->post('/admin/users/columns',       [AdminController::class, 'saveUserColumns'], ['can:users.manage']);
 $router->post('/admin/users/toggle-admin',  [AdminController::class, 'toggleAdmin'], ['can:users.manage']);
 $router->post('/admin/users/groups',        [AdminController::class, 'userGroups'], ['can:users.manage']);

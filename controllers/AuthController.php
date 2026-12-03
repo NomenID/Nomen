@@ -20,7 +20,7 @@ class AuthController
      * 这些表没有指向 users 的外键，删号时不会被级联清掉，得自己动手
      * （公开是为了让 ActivationController 的注销那条路也清一遍）。
      */
-    public const ORPHAN_TABLES = ['notifications', 'user_notification_settings', 'user_recovery_codes', 'user_totp_secrets', 'user_temp_keys', 'user_emails'];
+    public const ORPHAN_TABLES = ['notifications', 'user_notification_settings', 'user_recovery_codes', 'user_totp_secrets', 'user_temp_keys', 'user_emails', 'user_groups'];
 
     /** 登录页上可用的登录方式（顺序即界面上的推荐次序），登录页与「本次已尝试」共用这套名称 */
     public const LOGIN_METHODS = [
@@ -237,7 +237,7 @@ class AuthController
             return [];
         }
 
-        $columns = 'id, username, email, password_hash, display_name, avatar, status, role, email_verified, two_factor_policy, locale, skin';
+        $columns = 'id, username, email, password_hash, display_name, avatar, status, role, email_verified, two_factor_policy, two_factor_disabled, locale, skin';
 
         if (!str_contains($identifier, '@')) {
             $stmt = $this->db->prepare('SELECT ' . $columns . ' FROM users WHERE username = :v LIMIT 1');
@@ -701,6 +701,11 @@ class AuthController
     {
         $userId = (int)$user['id'];
         $policy = $user['two_factor_policy'] ?? 'new_device';
+
+        // 管理员给这个账号关掉了两步验证。邮箱是假地址、收不到验证码的账号靠这个才登得进来
+        if (!empty($user['two_factor_disabled'])) {
+            return false;
+        }
 
         // 站点级开关优先：默认关闭（开源版装完就能进后台），站长在后台按需开
         $sitePolicy = (string)Settings::get('security.login_2fa', 'off');

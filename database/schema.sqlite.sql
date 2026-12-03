@@ -393,6 +393,7 @@ CREATE TABLE users (
   status INTEGER NOT NULL DEFAULT 1,
   role TEXT NOT NULL DEFAULT 'user',
   two_factor_policy TEXT NOT NULL DEFAULT 'new_device',
+  two_factor_disabled INTEGER NOT NULL DEFAULT 0,
   last_login_at TEXT DEFAULT NULL,
   last_login_ip TEXT DEFAULT NULL,
   created_at TEXT NOT NULL DEFAULT '',
