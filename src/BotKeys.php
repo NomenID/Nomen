@@ -249,9 +249,10 @@ final class BotKeys
             return false;
         }
 
+        $now = date('Y-m-d H:i:s');
         self::db()->prepare(
-            'UPDATE bot_keys SET revoked_at = :now, updated_at = :now WHERE id = :id'
-        )->execute([':now' => date('Y-m-d H:i:s'), ':id' => (int)$key['id']]);
+            'UPDATE bot_keys SET revoked_at = :revoked_at, updated_at = :updated_at WHERE id = :id'
+        )->execute([':revoked_at' => $now, ':updated_at' => $now, ':id' => (int)$key['id']]);
 
         ActivityLog::record([
             'action' => 'botkey.revoke',
