@@ -2220,5 +2220,6 @@
     "{:total} in total": "{:total} en total",
     "{:total} users": "{:total} usuarios",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» se quitará de esta lista. El historial de actividad se conserva."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» se quitará de esta lista. El historial de actividad se conserva.",
+    "Starfield background": "Fondo estrellado"
 }

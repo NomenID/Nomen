@@ -2220,5 +2220,6 @@
     "{:total} in total": "Σύνολο: {:total}",
     "{:total} users": "{:total} χρήστες",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "Το «{:name}» θα αφαιρεθεί από αυτή τη λίστα. Το ιστορικό δραστηριότητας παραμένει."
+    "“{:name}” will be removed from this list. Activity records stay.": "Το «{:name}» θα αφαιρεθεί από αυτή τη λίστα. Το ιστορικό δραστηριότητας παραμένει.",
+    "Starfield background": "Έναστρο φόντο"
 }

@@ -2220,5 +2220,6 @@
     "{:total} in total": "Toplam: {:total}",
     "{:total} users": "{:total} kullanıcı",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» bu listeden kaldırılacak. Etkinlik kayıtları kalır."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» bu listeden kaldırılacak. Etkinlik kayıtları kalır.",
+    "Starfield background": "Yıldızlı arka plan"
 }

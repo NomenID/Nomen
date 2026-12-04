@@ -2220,5 +2220,6 @@
     "{:total} in total": "총 {:total}개",
     "{:total} users": "사용자 {:total}명",
     "»": "'",
-    "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」이 목록에서 빠져요. 활동 기록은 남아 있어요."
+    "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」이 목록에서 빠져요. 활동 기록은 남아 있어요.",
+    "Starfield background": "별이 빛나는 배경"
 }

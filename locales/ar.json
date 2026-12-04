@@ -2220,5 +2220,6 @@
     "{:total} in total": "المجموع {:total}",
     "{:total} users": "{:total} مستخدمًا",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "سيُزال «{:name}» من هذه القائمة. سيبقى سجل النشاط."
+    "“{:name}” will be removed from this list. Activity records stay.": "سيُزال «{:name}» من هذه القائمة. سيبقى سجل النشاط.",
+    "Starfield background": "خلفية نجوم"
 }

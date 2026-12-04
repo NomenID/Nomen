@@ -2220,5 +2220,6 @@
     "{:total} in total": "Всего: {:total}",
     "{:total} users": "Пользователей: {:total}",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» будет удалён из этого списка. Журнал действий сохранится."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» будет удалён из этого списка. Журнал действий сохранится.",
+    "Starfield background": "Звёздное небо"
 }

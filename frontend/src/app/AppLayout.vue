@@ -325,7 +325,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
           </div>
         </div>
         <details class="n-menu">
-          <summary class="theme-toggle" :title="t('Appearance')" :aria-label="t('Appearance')">
+          <summary class="theme-toggle" :title="t('Appearance')" :aria-label="t('Toggle light / dark theme')">
             <span class="icon icon-sun"></span>
             <span class="icon icon-moon"></span>
           </summary>

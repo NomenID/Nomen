@@ -2220,5 +2220,6 @@
     "{:total} in total": "รวม {:total}",
     "{:total} users": "ผู้ใช้ {:total} คน",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» จะถูกนำออกจากรายการนี้ บันทึกกิจกรรมยังอยู่"
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» จะถูกนำออกจากรายการนี้ บันทึกกิจกรรมยังอยู่",
+    "Starfield background": "พื้นหลังท้องฟ้าดาว"
 }

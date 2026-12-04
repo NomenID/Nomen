@@ -2220,5 +2220,6 @@
     "{:total} in total": "合計 {:total} 件",
     "{:total} users": "ユーザー {:total} 人",
     "»": "』",
-    "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」はこの一覧から削除されます。アクティビティ記録は残ります。"
+    "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」はこの一覧から削除されます。アクティビティ記録は残ります。",
+    "Starfield background": "星空の背景"
 }

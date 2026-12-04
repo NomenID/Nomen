@@ -2220,5 +2220,6 @@
     "{:total} in total": "মোট {:total}টি",
     "{:total} users": "{:total} জন ব্যবহারকারী",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» এই তালিকা থেকে সরানো হবে। কার্যকলাপের রেকর্ড থাকবে।"
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» এই তালিকা থেকে সরানো হবে। কার্যকলাপের রেকর্ড থাকবে।",
+    "Starfield background": "তারাভরা পটভূমি"
 }

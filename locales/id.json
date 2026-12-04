@@ -2220,5 +2220,6 @@
     "{:total} in total": "total {:total}",
     "{:total} users": "{:total} pengguna",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» akan dihapus dari daftar ini. Catatan aktivitas tetap disimpan."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» akan dihapus dari daftar ini. Catatan aktivitas tetap disimpan.",
+    "Starfield background": "Latar bintang"
 }

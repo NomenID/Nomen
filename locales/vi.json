@@ -2220,5 +2220,6 @@
     "{:total} in total": "tổng cộng {:total}",
     "{:total} users": "{:total} người dùng",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» sẽ bị xóa khỏi danh sách này. Nhật ký hoạt động vẫn được giữ."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» sẽ bị xóa khỏi danh sách này. Nhật ký hoạt động vẫn được giữ.",
+    "Starfield background": "Nền bầu trời sao"
 }

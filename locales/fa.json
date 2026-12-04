@@ -2220,5 +2220,6 @@
     "{:total} in total": "مجموعاً {:total}",
     "{:total} users": "{:total} کاربر",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» از این فهرست حذف می‌شود. سوابق فعالیت باقی می‌ماند."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» از این فهرست حذف می‌شود. سوابق فعالیت باقی می‌ماند.",
+    "Starfield background": "آسمان پرستاره"
 }
