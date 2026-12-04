@@ -405,11 +405,20 @@ $router->get('/api/token-info', [ApiController::class, 'tokenInfo']);
 // 站点 API：/nomen-api?action=query&meta=siteinfo&format=json
 $router->any('/nomen-api', static fn() => Api::handle());
 
-// BotKey：本站管理页 + 给资源站用的校验 / 签发接口（可选功能）
+// BotKey：设置页子页 + 给资源站用的校验 / 签发接口（可选功能）
 if (Features::botkeys()) {
-    $router->get('/bot', [BotController::class, 'index'], ['auth']);
+    // 入口在设置页侧栏；/bot 留给文档和旧链接
+    $router->get('/settings/bot', [BotController::class, 'index'], ['auth']);
+    $router->get('/api/app/bot', function () {
+        $userId = (int)Session::get('user_id');
+        Response::json(['ok' => true] + AppData::shell($userId, AppData::bot($userId)));
+    }, ['auth']);
+    $router->get('/bot', static fn() => Response::redirect('/settings/bot'), ['auth']);
+
     $router->post('/bot/keys', [BotController::class, 'createKey'], ['auth']);
+    $router->post('/bot/keys/{uid}', [BotController::class, 'update'], ['auth']);
     $router->post('/bot/keys/{uid}/revoke', [BotController::class, 'revoke'], ['auth']);
+    $router->post('/bot/keys/{uid}/delete', [BotController::class, 'delete'], ['auth']);
     $router->get('/bot/approvals/{uid}', [BotController::class, 'approval'], ['auth']);
     $router->post('/bot/approvals/{uid}/decide', [BotController::class, 'decide'], ['auth']);
 

@@ -179,6 +179,7 @@ CREATE TABLE oauth_clients (
   scopes TEXT NOT NULL DEFAULT 'openid profile email',
   owner_id INTEGER DEFAULT NULL,
   developer_id INTEGER DEFAULT NULL,
+  created_by_bot_key TEXT DEFAULT NULL,
   status INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT '',
@@ -734,6 +735,7 @@ CREATE TABLE bot_keys (
   last_used_at TEXT DEFAULT NULL,
   last_ip TEXT DEFAULT NULL,
   revoked_at TEXT DEFAULT NULL,
+  revoked_reason TEXT DEFAULT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE

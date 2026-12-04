@@ -7,17 +7,22 @@
 ## 密钥
 
 - 格式 `clbk_` 加 43 位随机串；只在创建时显示一次，库里只存 SHA-256 哈希。
-- 每把密钥属于一个用户、一个 audience（资源站），带一组 scope、可选的资源白名单和过期时间。
-- 默认 30 天，可选 7 / 30 / 90 天，最长 90 天；不支持永不过期。
-- 用户可以在 `/bot` 查看、吊销自己的密钥；吊销立即生效。
+- 每把密钥属于一个用户，可以同时勾选多个平台（本站 / 生态站点），每个平台各带一组 scope 和可选的资源白名单。
+- 有效期在签发时定死，之后只能看不能改：按天数（默认 30 天，可选 1 / 7 / 30 / 90）、指定截止日期，或者无期限（站点配置 `ttl.allow_never` 关掉就没有这一项）。最长 90 天。
+- 到期后自动吊销：调度器每小时把到期的密钥标成 `expired`；校验接口本来就不认过期密钥，这一步只是让列表状态显示对。
+- 签发后可以改名字、平台、权限和资源白名单；已经吊销或过期的只能改名字。
+- 吊销立即生效。吊销或过期之后可以在页面上「删除」，删掉的是密钥那一行；活动日志和审批记录留着。
+- 入口在 **设置 → Bot keys**（`/settings/bot`）。`/bot` 会跳到新地址，审批页仍在 `/bot/approvals/{uid}`。
 
-网页签到和管理需要 `features.botkeys` 打开；OAuth 应用要给用户签密钥，需要在自己的客户端 scope 里登记 `bot.keys`，并且在 `config/botkeys.php` 的 `clients` 里映射到对应 audience。
+网页签到和管理需要 `features.botkeys` 打开；OAuth 应用要给用户签密钥，需要在自己的客户端 scope 里登记 `bot.keys`，并且在 `config/botkeys.php` 的 `clients` 里映射到对应 audience。应用签出来的密钥只能留在它自己那个平台，用户也没法在页面上把它改到别的平台。
 
 ## 用户怎么用
 
-打开 `/bot`，选一个 audience，勾选 scope 和资源（比如站点），选 7 / 30 / 90 天，创建。密钥只显示一次。
+打开 **设置 → Bot keys**，填名字，勾平台，在每个平台里按「资源 → 级别」选权限（无 / 读 / 写，写包含读），需要的话再勾站点白名单，最后选有效期。密钥只显示一次。
 
-页面上分四块：创建、你的密钥、等你批准、最近活动。吊销是即时的；已经发出去的请求也会在下次校验时被拒绝。
+每个平台的权限表下面固定有一行「由此 BotKey 创建的内容」，永远勾选、不能取消。它只放宽这把密钥能碰到的资源，不额外给权限：只选了读，自己建的东西也只能读；有写权限时，自己建的东西不受站点白名单限制。
+
+列表里每把密钥显示状态（生效 / 已过期 / 已吊销）、平台、权限摘要、创建时间、到期时间和最后使用时间。生效中的可以编辑或吊销；过期和已吊销的可以删除。
 
 机器人调用写操作时不会直接执行：它拿到 `202` 和审批地址，用户在 `/bot/approvals/{uid}` 看过摘要后批准，服务端才执行库里存的那份输入，机器人再轮询结果。
 
@@ -27,14 +32,16 @@
 
 核心只内置一组「本站操作」，不包含任何第三方站点的业务：
 
-| scope | 能做什么 |
-|---|---|
-| `site.authorizations.read` | 列出当前用户授权过的应用 |
-| `site.authorizations.revoke` | 撤销某个应用的授权和令牌 |
-| `site.apps.read` | 列出自己名下的开放平台应用 |
-| `site.apps.write` | 创建 / 修改 / 删除自己名下的开放平台应用 |
+| scope | 资源组 | 级别 | 能做什么 |
+|---|---|---|---|
+| `site.authorizations.read` | Authorized apps | 读 | 列出当前用户授权过的应用 |
+| `site.authorizations.revoke` | Authorized apps | 写 | 撤销某个应用的授权和令牌 |
+| `site.apps.read` | Developer apps | 读 | 列出自己名下的开放平台应用 |
+| `site.apps.write` | Developer apps | 写 | 创建 / 修改 / 删除自己名下的开放平台应用 |
 
 写操作全部走审批：机器人调用 `POST /bot-api/v1/actions`，拿到 `202` 和审批地址；用户批准后服务端执行库里存的那份输入，机器人再轮询 `GET /bot-api/v1/operations/{uid}`。
+
+通过密钥创建的开放平台应用会在 `oauth_clients.created_by_bot_key` 记下密钥 uid；`apps.list` 的返回里 `owned_by_key` 标出哪几个是这把密钥自己建的。
 
 ## 给资源站的配置
 
@@ -49,8 +56,20 @@ return [
             'site' => 'https://space.caellab.com',
             'client_id' => 'app_xxx', // Space 在本站的 OAuth 客户端
             'scopes' => [
-                'space.sites.read' => ['label' => 'Read sites', 'risk' => 'read'],
-                'space.sites.deploy' => ['label' => 'Deploy edits', 'risk' => 'write'],
+                'space.sites.read' => [
+                    'label' => 'Read sites',
+                    'description' => 'List and inspect sites.',
+                    'risk' => 'read',
+                    'group' => 'Sites',
+                    'level' => 'read',
+                ],
+                'space.sites.deploy' => [
+                    'label' => 'Deploy edits',
+                    'description' => 'Publish file changes to a site.',
+                    'risk' => 'write',
+                    'group' => 'Sites',
+                    'level' => 'write',
+                ],
             ],
             'resources' => [
                 'label' => 'Sites',
@@ -62,11 +81,17 @@ return [
     'clients' => [
         'app_xxx' => ['audience' => 'space', 'allow_key_creation' => true],
     ],
-    'ttl' => ['default_days' => 30, 'max_days' => 90],
+    'ttl' => [
+        'default_days' => 30,
+        'max_days' => 90,
+        'options' => [1, 7, 30, 90],
+        'allow_never' => true,
+    ],
 ];
 ```
 
 - `scopes` 的键就是资源站认识的 scope；资源站那边也有一份同样的目录，双方以本站 `/bot-api/scopes?audience=...` 的返回为准。
+- `group` / `level` 是可选的：写了就并进权限表的一行，`level` 取 `read` 或 `write`；不写就每个 scope 单独一行，是老配置的排法。`own` 由核心自动加，不用在这里声明。
 - `resources` 只有需要「按站点勾选」的 audience 才写。`provider` 是资源站的只读列表接口，请求会带 `X-Bot-Key`（值取 `provider_key_env` 指向的环境变量）。
 - `clients` 决定哪个 OAuth 应用能给哪个 audience 签密钥；没登记的客户端拿不到 `bot.keys`。
 
@@ -88,13 +113,21 @@ Content-Type: application/json
 {
   "active": true,
   "user": {"sub": "...", "id": "...", "username": "...", "display_name": "..."},
-  "key": {"uid": "...", "name": "...", "audience": "space", "scopes": ["space.sites.deploy"], "resources": {"sites": ["my-site"]}, "expires_at": "..."},
+  "key": {
+    "uid": "...",
+    "name": "...",
+    "audiences": ["local", "space"],
+    "scopes": ["space.sites.deploy", "own"],
+    "resources": {"sites": ["my-site"]},
+    "can_manage_own": true,
+    "expires_at": "2027-01-03 08:00:00"
+  },
   "scope_ok": true,
   "resource_ok": true
 }
 ```
 
-密钥无效 / 过期 / 吊销返回 `200` + `{"active": false}`；客户端凭据错误返回 `401`。`sub` 和 `id` 都是按调用方客户端生成的 app-scoped 主体，和 `/api/userinfo` 的值一致。
+`key.scopes` 和 `key.resources` 只含调用方那个平台的；`key.uid` 是资源站记录「这东西是哪把密钥建的」的依据，`can_manage_own` 就是 `own` 在不在里面。密钥无效 / 过期 / 吊销返回 `200` + `{"active": false}`；客户端凭据错误返回 `401`。`sub` 和 `id` 都是按调用方客户端生成的 app-scoped 主体，和 `/api/userinfo` 的值一致。
 
 ## 资源站接入清单
 
@@ -103,27 +136,29 @@ Content-Type: application/json
 3. 资源站保存 `client_id` / `client_secret`，只放在服务端配置里。
 4. 每次请求先调 `/bot-api/verify`，scope 和 resource 都带上。
 5. `user.sub` 映射到资源站的本地账号；没有本地账号就提示用户先登录一次。
-6. 写操作落队列，返回 `202` + 审批地址；执行前再校验一次 key 和 payload 哈希。
-7. 审批页显示操作摘要、来源 IP、key 前缀；批准前要求近期重新登录。
-8. 记录事件，但不要记录原始密钥。
+6. 建资源时把 `key.uid` 存成创建者；判断能不能改 / 删时，`scope_ok` 之外再看一眼「是不是这把密钥建的」。
+7. 写操作落队列，返回 `202` + 审批地址；执行前再校验一次 key 和 payload 哈希。
+8. 审批页显示操作摘要、来源 IP、key 前缀；批准前要求近期重新登录。
+9. 记录事件，但不要记录原始密钥。
 
 ## 排查
 
 | 现象 | 先看 |
 |---|---|
-| `active:false` | 密钥过期、被吊销，或 audience 不是这个站 |
-| `scope_ok:false` | 请求的 scope 不在密钥里 |
-| `resource_ok:false` | 资源不在签发时勾选的白名单里 |
+| `active:false` | 密钥过期、被吊销，或者这个平台不在密钥里 |
+| `scope_ok:false` | 请求的 scope 不在密钥的该平台权限里 |
+| `resource_ok:false` | 资源不在签发时勾选的白名单里，也不是这把密钥自己建的 |
 | 401 | 资源站的 `client_id` / `client_secret` 不对 |
 | 503 | 资源站连不上校验接口，或自己的配置没填全 |
 | 用户对不上 | 用户没在资源站登录过，或 `sub` 映射没做 |
+| 列表里状态不对 | 调度器没跑：`php bin/nomen schedule run` 由 crontab 每分钟调一次 |
 
 ## 插件钩子
 
 - `bot.scopes`：追加或修改 audience / scope。
 - `bot.resources`：给签发页面提供资源列表。
 - `bot.key.create`：创建前校验。
-- `bot.key.created` / `bot.key.revoked`：签发 / 吊销之后。
+- `bot.key.created` / `bot.key.updated` / `bot.key.revoked` / `bot.key.deleted`：签发、编辑、吊销、删除之后。
 - `bot.verify`：校验响应返回前，可以改判。
 - `bot.action`：注册或替换本站动作。
 - `bot.approval.decide`：用户批准 / 拒绝之后。
@@ -133,6 +168,6 @@ Content-Type: application/json
 
 - 原始密钥只出现一次，日志和活动记录里都不落原文。
 - BotKey 不是 OAuth 令牌，`/api/userinfo`、改密码、2FA、管理接口都不认它。
-- 资源白名单在签发时固定；校验时由资源站再检查一次。
+- 平台、权限和资源白名单在签发后可以收紧；有效期不能延长，只能重新签一把。
 - 写操作全部审批，审批绑定输入内容的 SHA-256 哈希；批准后换内容无效。
 - 建议每个 AI 工具一把独立密钥，按最小 scope 和最短有效期签发，用完吊销。

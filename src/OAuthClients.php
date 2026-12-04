@@ -142,7 +142,7 @@ class OAuthClients
      * @return array{client_id: string, client_secret: string, name: string}
      * @throws InvalidArgumentException
      */
-    public static function create(array $input, int $ownerId, ?int $developerId = null, ?string $icon = null): array
+    public static function create(array $input, int $ownerId, ?int $developerId = null, ?string $icon = null, ?string $createdByBotKey = null): array
     {
         $data = self::validate($input);
         $clientId = 'app_' . bin2hex(random_bytes(12));
@@ -152,8 +152,8 @@ class OAuthClients
         $hash = hash((string)($config['token_hash_algorithm'] ?? 'sha512'), $secret);
 
         $stmt = self::db()->prepare(
-            'INSERT INTO oauth_clients (client_id, client_secret, client_type, pkce_required, name, icon, description, homepage_url, redirect_uris, scopes, owner_id, developer_id, status)
-             VALUES (:cid, :secret, :ctype, :pkce, :name, :icon, :desc, :home, :uris, :scopes, :oid, :did, 1)'
+            'INSERT INTO oauth_clients (client_id, client_secret, client_type, pkce_required, name, icon, description, homepage_url, redirect_uris, scopes, owner_id, developer_id, created_by_bot_key, status)
+             VALUES (:cid, :secret, :ctype, :pkce, :name, :icon, :desc, :home, :uris, :scopes, :oid, :did, :botkey, 1)'
         );
         $stmt->execute([
             ':cid'    => $clientId,
@@ -168,6 +168,7 @@ class OAuthClients
             ':scopes' => $data['scopes'],
             ':oid'    => $ownerId,
             ':did'    => $developerId,
+            ':botkey' => $createdByBotKey,
         ]);
 
         return ['client_id' => $clientId, 'client_secret' => $secret, 'name' => $data['name']];

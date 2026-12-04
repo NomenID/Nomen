@@ -16,10 +16,17 @@ use PDO;
  *
  * 核心只内置 local（本站）这一组；生态站点的 scope 由站点私有的
  * config/botkeys.php 或插件通过 bot.scopes 钩子提供，核心不认识 Space / XCC。
+ *
+ * 每个 scope 可以带 group（资源组）和 level（read / write），签发页面照 Cloudflare
+ * 的令牌面板排成「资源 → 级别」；没写 group 的 scope 各占一行，保持老配置能用。
  */
 final class BotScopes
 {
     public const LOCAL = 'local';
+
+    /** 隐式 scope：始终带在密钥上，只放宽「能碰到哪些资源」，不额外给能力 */
+    public const OWN = 'own';
+    public const OWN_LABEL = 'Content created by this key';
 
     private static ?array $catalog = null;
     private static ?array $config = null;
@@ -66,6 +73,20 @@ final class BotScopes
 
         $audiences = (array)Hooks::filter('bot.scopes', $audiences);
 
+        // own 在钩子之后注入：站点可以改目录，但不能把「自己建的东西自己碰不到」这个底线删掉。
+        foreach ($audiences as $id => $meta) {
+            if (!is_array($meta['scopes'] ?? null)) {
+                $audiences[$id]['scopes'] = [];
+            }
+            $audiences[$id]['scopes'][self::OWN] = [
+                'label' => self::OWN_LABEL,
+                'description' => 'Always included. It only widens which resources the key can reach; it never adds a permission.',
+                'risk' => 'write',
+                'level' => 'write',
+                'implicit' => true,
+            ];
+        }
+
         self::$catalog = $audiences;
 
         return self::$catalog;
@@ -79,21 +100,29 @@ final class BotScopes
                 'label' => 'Read authorized apps',
                 'description' => 'List the apps you have authorized on this site.',
                 'risk' => 'read',
+                'group' => 'Authorized apps',
+                'level' => 'read',
             ],
             'site.authorizations.revoke' => [
                 'label' => 'Revoke app access',
                 'description' => 'Revoke an app’s access to your account and its tokens.',
                 'risk' => 'write',
+                'group' => 'Authorized apps',
+                'level' => 'write',
             ],
             'site.apps.read' => [
                 'label' => 'Read developer apps',
                 'description' => 'List the OAuth apps you own.',
                 'risk' => 'read',
+                'group' => 'Developer apps',
+                'level' => 'read',
             ],
             'site.apps.write' => [
                 'label' => 'Manage developer apps',
                 'description' => 'Create, update, and delete OAuth apps you own.',
                 'risk' => 'write',
+                'group' => 'Developer apps',
+                'level' => 'write',
             ],
         ]);
     }
@@ -116,10 +145,19 @@ final class BotScopes
             if (!in_array($risk, ['read', 'write', 'destructive'], true)) {
                 $risk = 'write';
             }
+
+            $level = (string)($meta['level'] ?? '');
+            if (!in_array($level, ['read', 'write'], true)) {
+                $level = $risk === 'read' ? 'read' : 'write';
+            }
+
             $out[$id] = [
                 'label' => (string)($meta['label'] ?? $id),
                 'description' => (string)($meta['description'] ?? ''),
                 'risk' => $risk,
+                'group' => trim((string)($meta['group'] ?? '')),
+                'level' => $level,
+                'implicit' => !empty($meta['implicit']),
             ];
         }
 
@@ -134,6 +172,46 @@ final class BotScopes
     public static function scope(string $audience, string $scope): ?array
     {
         return self::audience($audience)['scopes'][$scope] ?? null;
+    }
+
+    /**
+     * 权限表要用的分组：同一 group 的 scope 排一行，按 level 归并。
+     *
+     * @return array<int, array{id:string,label:string,scopes:array<int,array>}>
+     */
+    public static function scopeGroups(string $audience): array
+    {
+        $meta = self::audience($audience);
+        $groups = [];
+
+        foreach ((array)($meta['scopes'] ?? []) as $id => $scope) {
+            if (!empty($scope['implicit'])) {
+                continue;
+            }
+            $label = (string)$scope['group'] !== '' ? (string)$scope['group'] : (string)$scope['label'];
+            $key = (string)$scope['group'] !== '' ? 'g:' . $label : 's:' . $id;
+
+            if (!isset($groups[$key])) {
+                $groups[$key] = ['id' => $key, 'label' => $label, 'scopes' => []];
+            }
+            $groups[$key]['scopes'][] = [
+                'id' => (string)$id,
+                'label' => (string)$scope['label'],
+                'description' => (string)$scope['description'],
+                'level' => (string)$scope['level'],
+                'risk' => (string)$scope['risk'],
+            ];
+        }
+
+        return array_values($groups);
+    }
+
+    /** 该 audience 的隐式 scope 定义；没有就返回 null */
+    public static function implicitScope(string $audience): ?array
+    {
+        $scope = self::audience($audience)['scopes'][self::OWN] ?? null;
+
+        return is_array($scope) ? $scope : null;
     }
 
     /**
@@ -181,16 +259,36 @@ final class BotScopes
         ];
     }
 
-    /** @return array{default_days:int,max_days:int} */
+    /** @return array{default_days:int,max_days:int,options:array<int,int>,allow_never:bool} */
     public static function ttl(): array
     {
         $ttl = (array)(self::config()['ttl'] ?? []);
         $default = (int)($ttl['default_days'] ?? 30);
         $max = (int)($ttl['max_days'] ?? 90);
+        $max = max(1, min(365, $max));
+        $default = max(1, min($max, $default));
+
+        $options = [];
+        foreach ((array)($ttl['options'] ?? [1, 7, 30, 90]) as $days) {
+            $days = (int)$days;
+            if ($days >= 1 && $days <= $max) {
+                $options[] = $days;
+            }
+        }
+        $options = array_values(array_unique($options));
+        sort($options);
+        if ($options === []) {
+            $options = [$max];
+        }
+        if (!in_array($default, $options, true)) {
+            $default = $options[0];
+        }
 
         return [
-            'default_days' => max(1, min(90, $default)),
-            'max_days' => max(1, min(90, $max)),
+            'default_days' => $default,
+            'max_days' => $max,
+            'options' => $options,
+            'allow_never' => (bool)($ttl['allow_never'] ?? true),
         ];
     }
 
@@ -293,11 +391,42 @@ final class BotScopes
         return ['sites' => $out];
     }
 
-    /** 该 key 是否允许操作某个资源 */
-    public static function resourceAllowed(array $key, string $resource): bool
+    /**
+     * 把密钥行上的 resources 读成「按平台分组」的结构。
+     * 老行是 {"sites":[...]}，归到它当时的 audience 名下。
+     *
+     * @return array<string, array>
+     */
+    public static function resourcesByAudience(array $key): array
     {
-        $resources = json_decode((string)($key['resources'] ?? ''), true);
-        $sites = is_array($resources) ? ($resources['sites'] ?? []) : [];
+        $raw = json_decode((string)($key['resources'] ?? ''), true);
+        if (!is_array($raw) || $raw === []) {
+            return [];
+        }
+
+        if (isset($raw['sites']) || array_is_list($raw)) {
+            $audience = (string)($key['audience'] ?? '');
+
+            return $audience !== '' ? [$audience => $raw] : [];
+        }
+
+        return $raw;
+    }
+
+    /** @return array 该平台的资源白名单；没有就空数组 */
+    public static function resourcesFor(array $key, ?string $audience = null): array
+    {
+        $map = self::resourcesByAudience($key);
+        $audience = $audience ?? (string)($key['audience'] ?? '');
+
+        return is_array($map[$audience] ?? null) ? $map[$audience] : [];
+    }
+
+    /** 该 key 是否允许操作某个资源 */
+    public static function resourceAllowed(array $key, string $resource, ?string $audience = null): bool
+    {
+        $resources = self::resourcesFor($key, $audience);
+        $sites = $resources['sites'] ?? [];
         if (!is_array($sites) || $sites === []) {
             return false;
         }

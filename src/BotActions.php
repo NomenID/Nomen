@@ -142,7 +142,7 @@ final class BotActions
                 }
                 $apps = [];
                 foreach (OAuthClients::all($developerId) as $app) {
-                    $apps[] = self::appRow($app);
+                    $apps[] = self::appRow($app, (string)$key['key_uid']);
                 }
                 return ['developer' => true, 'apps' => $apps];
             }
@@ -154,7 +154,8 @@ final class BotActions
             'write',
             static function (array $key, array $input): array {
                 $developerId = self::requireDeveloper((int)$key['user_id']);
-                $created = OAuthClients::create(self::appInput($input), (int)$key['user_id'], $developerId);
+                // 记下是哪把 key 建的：「由此 BotKey 创建的内容」这条权限靠它认领
+                $created = OAuthClients::create(self::appInput($input), (int)$key['user_id'], $developerId, null, (string)$key['key_uid']);
 
                 ActivityLog::record([
                     'action' => 'developer.app_create',
@@ -255,7 +256,7 @@ final class BotActions
     {
         self::boot();
 
-        if ((string)$key['audience'] !== BotScopes::LOCAL) {
+        if (!in_array(BotScopes::LOCAL, BotKeys::audiencesOf($key), true)) {
             throw new \InvalidArgumentException('本站动作只接受 local 密钥');
         }
 
@@ -263,7 +264,7 @@ final class BotActions
         if ($action === null) {
             throw new \InvalidArgumentException('未知的动作');
         }
-        if (!BotKeys::hasScope($key, $action['scope'])) {
+        if (!BotKeys::hasScope($key, $action['scope'], BotScopes::LOCAL)) {
             throw new \InvalidArgumentException('密钥缺少 scope: ' . $action['scope']);
         }
 
@@ -273,7 +274,7 @@ final class BotActions
                 'key_id' => (int)$key['id'],
                 'key_uid' => (string)$key['key_uid'],
                 'user_id' => (int)$key['user_id'],
-                'audience' => (string)$key['audience'],
+                'audience' => BotScopes::LOCAL,
                 'scope' => $action['scope'],
                 'action' => $actionId,
                 'status' => 'ok',
@@ -289,8 +290,12 @@ final class BotActions
             ? (array)($action['summary'])($key, $input)
             : ['action' => $actionId];
 
+        // 审批行和事件都按这次动作真正作用到的平台记，不是密钥的主平台
+        $actingKey = $key;
+        $actingKey['audience'] = BotScopes::LOCAL;
+
         $approval = BotApprovals::create(
-            $key,
+            $actingKey,
             $action['scope'],
             $actionId,
             $summary,
@@ -339,6 +344,9 @@ final class BotActions
 
         $input = json_decode((string)$approval['payload'], true);
         $input = is_array($input) ? $input : [];
+
+        // 事件按审批时记下的平台写；老审批没有这一列就按本站算
+        $key['audience'] = (string)(($approval['audience'] ?? '') ?: BotScopes::LOCAL);
 
         try {
             $result = ($action['handler'])($key, $input);
@@ -422,7 +430,7 @@ final class BotActions
         return is_array($uris) ? implode("\n", array_map('strval', $uris)) : (string)$uris;
     }
 
-    private static function appRow(array $app): array
+    private static function appRow(array $app, string $keyUid = ''): array
     {
         return [
             'client_id' => (string)$app['client_id'],
@@ -431,6 +439,8 @@ final class BotActions
             'homepage_url' => (string)($app['homepage_url'] ?? ''),
             'scopes' => (string)($app['scopes'] ?? ''),
             'status' => (int)($app['status'] ?? 0),
+            // 这把 key 自己建的：Space 那类资源站据此判断「自己的东西自己能改」
+            'owned_by_key' => $keyUid !== '' && (string)($app['created_by_bot_key'] ?? '') === $keyUid,
             'created_at' => (string)($app['created_at'] ?? ''),
         ];
     }

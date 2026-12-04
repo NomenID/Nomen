@@ -179,10 +179,20 @@ return array (
     'type' => 'run',
     'args' => 'key, user',
   ),
+  'bot.key.deleted' => 
+  array (
+    'type' => 'run',
+    'args' => 'key, userId',
+  ),
   'bot.key.revoked' => 
   array (
     'type' => 'run',
     'args' => 'key',
+  ),
+  'bot.key.updated' => 
+  array (
+    'type' => 'run',
+    'args' => 'key, before, userId',
   ),
   'bot.scopes' => 
   array (

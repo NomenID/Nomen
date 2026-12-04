@@ -11,7 +11,7 @@ $pretty = static fn($v): string => (string)json_encode($v, JSON_UNESCAPED_UNICOD
 $status = (string)$approval['status'];
 ?>
 <div class="container bot-page bot-approval">
-    <p class="form-hint"><a href="/bot">← <?= t('Bot keys') ?></a></p>
+    <p class="form-hint"><a href="/settings/bot">← <?= t('Bot keys') ?></a></p>
     <h1><?= t('Review a bot action') ?></h1>
 
     <?php if ($success !== ''): ?><div class="bot-alert bot-alert--ok"><?= $h($success) ?></div><?php endif; ?>

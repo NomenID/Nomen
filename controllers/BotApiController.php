@@ -92,10 +92,16 @@ final class BotApiController
             return;
         }
 
-        $scopeOk = $scope === '' || BotKeys::hasScope($key, $scope);
-        $resourceOk = $resource === '' || BotScopes::resourceAllowed($key, $resource);
+        $scopeOk = $scope === '' || BotKeys::hasScope($key, $scope, $mapping['audience']);
+        $resourceOk = $resource === '' || BotScopes::resourceAllowed($key, $resource, $mapping['audience']);
 
         $sub = Oidc::subject($this->db, (int)$key['user_id'], (string)$client['client_id']);
+
+        // 资源站只看它这个平台的 scope / 资源；「自己建的自己能动」由 own 声明
+        $publicKey = BotKeys::publicRow($key);
+        $publicKey['scopes'] = BotKeys::scopesOf($key, $mapping['audience']);
+        $publicKey['resources'] = BotScopes::resourcesFor($key, $mapping['audience']);
+        $publicKey['can_manage_own'] = in_array(BotScopes::OWN, $publicKey['scopes'], true);
 
         $result = [
             'active' => true,
@@ -105,7 +111,7 @@ final class BotApiController
                 'username' => (string)($key['username'] ?? ''),
                 'display_name' => (string)($key['display_name'] ?? ''),
             ],
-            'key' => BotKeys::publicRow($key),
+            'key' => $publicKey,
             'scope_ok' => $scopeOk,
             'resource_ok' => $resourceOk,
         ];
@@ -138,6 +144,8 @@ final class BotApiController
 
         $body = $this->jsonBody();
         $body['audience'] = $mapping['audience'];
+        // 应用只能为自己那个平台签；不接受一次签多平台
+        unset($body['platforms']);
 
         try {
             $created = BotKeys::create($auth['user'], $body, (string)$auth['client_id']);
@@ -170,7 +178,7 @@ final class BotApiController
 
         $keys = [];
         foreach (BotKeys::listForUser((int)$auth['user']['id']) as $row) {
-            if ((string)$row['audience'] === $mapping['audience']) {
+            if (in_array($mapping['audience'], BotKeys::audiencesOf($row), true)) {
                 $keys[] = BotKeys::publicRow($row);
             }
         }
@@ -194,7 +202,7 @@ final class BotApiController
         }
 
         $key = BotKeys::findForUser((int)$auth['user']['id'], $uid);
-        if ($key === null || (string)$key['audience'] !== $mapping['audience']) {
+        if ($key === null || !in_array($mapping['audience'], BotKeys::audiencesOf($key), true)) {
             Response::json(['error' => 'not_found'], 404);
             return;
         }

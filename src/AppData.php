@@ -408,4 +408,168 @@ final class AppData
             ],
         ];
     }
+
+    /**
+     * Bot keys 页：平台目录 + 密钥列表 + 待批 + 活动。
+     * 目录里 group / level 是给「资源 → 级别」那张表用的；没写 group 的 scope 各自成行。
+     */
+    public static function bot(int $userId): array
+    {
+        $user = self::userRow($userId);
+        $audiences = [];
+
+        foreach (BotScopes::catalog() as $id => $meta) {
+            $resources = ['label' => '', 'items' => [], 'error' => ''];
+            if (is_array($meta['resources'] ?? null)) {
+                $resources['label'] = (string)($meta['resources']['label'] ?? 'Sites');
+                try {
+                    $resources['items'] = BotScopes::remoteResources($id, $user);
+                } catch (\Throwable $e) {
+                    $resources['error'] = $e->getMessage();
+                }
+            }
+
+            $groups = [];
+            foreach (BotScopes::scopeGroups($id) as $group) {
+                $groups[] = [
+                    'id' => (string)$group['id'],
+                    'label' => t((string)$group['label']),
+                    'scopes' => array_map(static fn(array $scope): array => [
+                        'id' => (string)$scope['id'],
+                        'label' => t((string)$scope['label']),
+                        'description' => t((string)$scope['description']),
+                        'level' => (string)$scope['level'],
+                    ], $group['scopes']),
+                ];
+            }
+
+            $implicit = BotScopes::implicitScope($id);
+            $audiences[] = [
+                'id' => $id,
+                'label' => t((string)$meta['label']),
+                'site' => (string)$meta['site'],
+                'groups' => $groups,
+                'implicit' => $implicit === null ? null : [
+                    'id' => BotScopes::OWN,
+                    'label' => t((string)$implicit['label']),
+                    'description' => t((string)$implicit['description']),
+                ],
+                'resources' => $resources,
+            ];
+        }
+
+        $keys = [];
+        $keyNames = [];
+        foreach (BotKeys::listForUser($userId) as $row) {
+            $public = BotKeys::publicRow($row);
+            $keyNames[$public['uid']] = $public['name'];
+
+            $platforms = [];
+            foreach ($public['scopes_by_audience'] as $audience => $scopes) {
+                $meta = BotScopes::audience((string)$audience);
+                $platforms[] = [
+                    'id' => (string)$audience,
+                    'label' => $meta !== null ? t((string)$meta['label']) : (string)$audience,
+                    'scopes' => $scopes,
+                    'permissions' => self::permissionSummary((string)$audience, $scopes),
+                    'sites' => (array)($public['resources_by_audience'][$audience]['sites'] ?? []),
+                ];
+            }
+
+            $status = (string)$public['status'];
+            $keys[] = $public + [
+                'platforms' => $platforms,
+                'status_label' => t(self::STATUS_LABELS[$status] ?? $status),
+                'expires_label' => $public['never_expires']
+                    ? t('Never expires')
+                    : Time::display((string)$public['expires_at']),
+                'created_label' => Time::display((string)$public['created_at']),
+                'last_used_label' => $public['last_used_at']
+                    ? Time::display((string)$public['last_used_at'])
+                    : '',
+            ];
+        }
+
+        $pending = [];
+        foreach (BotApprovals::pendingForUser($userId) as $row) {
+            $item = BotApprovals::publicRow($row);
+            $pending[] = [
+                'uid' => (string)$item['uid'],
+                'action' => (string)($item['summary']['action'] ?? $item['action']),
+                'key_name' => $keyNames[(string)$item['key_uid']] ?? t('Deleted key'),
+                'expires_label' => Time::display((string)$item['expires_at']),
+                'url' => '/bot/approvals/' . $item['uid'],
+            ];
+        }
+
+        $events = [];
+        foreach (BotEvents::recentForUser($userId, 20) as $event) {
+            $events[] = [
+                'time' => Time::display((string)$event['created_at']),
+                'action' => (string)$event['action'],
+                'status' => (string)$event['status'],
+                'ip' => (string)$event['ip'],
+            ];
+        }
+
+        $ttl = BotScopes::ttl();
+
+        return [
+            'page' => 'bot',
+            'data' => [
+                'audiences' => $audiences,
+                'keys' => $keys,
+                'pending' => $pending,
+                'events' => $events,
+                'ttl' => [
+                    'default' => $ttl['default_days'],
+                    'max' => $ttl['max_days'],
+                    'options' => $ttl['options'],
+                    'allow_never' => $ttl['allow_never'],
+                    'max_date' => date('Y-m-d', time() + $ttl['max_days'] * 86400),
+                ],
+                'urls' => [
+                    'create' => '/bot/keys',
+                    'update' => '/bot/keys/',
+                    'revoke' => '/bot/keys/',
+                    'delete' => '/bot/keys/',
+                ],
+                'flash' => self::flash(),
+            ],
+        ];
+    }
+
+    /** 「Developer apps · Write」这种摘要，给钥匙卡片用 */
+    private static function permissionSummary(string $audience, array $scopes): array
+    {
+        $out = [];
+        foreach (BotScopes::scopeGroups($audience) as $group) {
+            $level = '';
+            foreach ($group['scopes'] as $scope) {
+                if (!in_array($scope['id'], $scopes, true)) {
+                    continue;
+                }
+                if ($scope['level'] === 'write') {
+                    $level = 'write';
+                    break;
+                }
+                $level = $level === '' ? 'read' : $level;
+            }
+            if ($level !== '') {
+                $out[] = [
+                    'label' => t((string)$group['label']),
+                    'level' => $level,
+                    'level_label' => t($level === 'write' ? 'Write' : 'Read'),
+                ];
+            }
+        }
+
+        return $out;
+    }
+
+    private const STATUS_LABELS = [
+        BotKeys::STATUS_ACTIVE => 'Active',
+        BotKeys::STATUS_EXPIRED => 'Expired',
+        BotKeys::STATUS_REVOKED => 'Revoked',
+    ];
 }

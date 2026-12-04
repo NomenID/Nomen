@@ -422,6 +422,16 @@
     "args": "key",
     "when": "BotKey 被吊销之后"
   },
+  "bot.key.updated": {
+    "type": "run",
+    "args": "key, before, userId",
+    "when": "BotKey 的名字 / 平台 / 权限改完之后；`before` 是改之前的 publicRow"
+  },
+  "bot.key.deleted": {
+    "type": "run",
+    "args": "key, userId",
+    "when": "已吊销 / 已过期的 BotKey 被删除之后；活动日志和审批记录仍然保留"
+  },
   "bot.verify": {
     "type": "filter",
     "args": "result, key, client",

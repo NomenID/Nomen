@@ -66,7 +66,9 @@
 | [bot.approval.decide](content.md) | run | 1 处 |
 | [bot.event](content.md) | run | 1 处 |
 | [bot.key.created](content.md) | run | 1 处 |
+| [bot.key.deleted](content.md) | run | 1 处 |
 | [bot.key.revoked](content.md) | run | 1 处 |
+| [bot.key.updated](content.md) | run | 1 处 |
 | [bot.scopes](content.md) | filter | 1 处 |
 | [bot.verify](content.md) | filter | 1 处 |
 | [gate.check](content.md) | filter | 1 处 |

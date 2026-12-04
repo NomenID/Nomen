@@ -26,6 +26,7 @@ OAuth 应用。`client_id` / `client_secret`、回调白名单、允许的 scope
 | `scopes` | VARCHAR(512) | 否 | openid profile email | — |
 | `owner_id` | INT | 是 | NULL | — |
 | `developer_id` | INT | 是 | NULL | 所属开发者（`developers.id`） |
+| `created_by_bot_key` | CHAR(26) | 是 | NULL | 由哪把 BotKey 创建（存 `bot_keys.key_uid`）；「由此 BotKey 创建的内容」按它认领 |
 | `status` | TINYINT(1) | 否 | 1 | 状态标记 |
 | `created_at` | DATETIME | 否 | CURRENT_TIMESTAMP | 创建时间 |
 | `updated_at` | DATETIME | 否 | CURRENT_TIMESTAMP | 最后修改时间 |

@@ -60,6 +60,18 @@ final class Schedule
                 },
             ],
             [
+                'id'    => 'botkeys.expire',
+                'label' => 'Expire bot keys',
+                'owner' => 'core',
+                // 到期未吊销的密钥每小时标一次 expired；校验本来就不认过期密钥，这步只让列表显示对
+                'every' => 3600,
+                'run'   => static function (): void {
+                    if (Features::enabled('botkeys')) {
+                        BotKeys::expireDue();
+                    }
+                },
+            ],
+            [
                 'id'    => 'update.manual',
                 'label' => 'Manual update',
                 'owner' => 'core',

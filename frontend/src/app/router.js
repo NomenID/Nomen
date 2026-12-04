@@ -15,6 +15,7 @@ import SettingsSecurityPage from '../pages/settings/SettingsSecurityPage.vue'
 import SettingsAccessPage from '../pages/settings/SettingsAccessPage.vue'
 import SettingsPreferencesPage from '../pages/settings/SettingsPreferencesPage.vue'
 import FamilyPage from './pages/FamilyPage.vue'
+import BotKeysPage from './pages/BotKeysPage.vue'
 import NotificationsPage from './pages/NotificationsPage.vue'
 import NotificationDetailPage from './pages/NotificationDetailPage.vue'
 import { useT } from '../composables/useT.js'
@@ -35,6 +36,7 @@ export const routes = [
       { path: 'security', name: 'settings-security', component: SettingsSecurityPage, meta: { title: t('Security') } },
       { path: 'access', name: 'settings-access', component: SettingsAccessPage, meta: { title: t('Sign-in and devices') } },
       { path: 'prefs', name: 'settings-prefs', component: SettingsPreferencesPage, meta: { title: t('Preferences') } },
+      { path: 'bot', name: 'settings-bot', component: BotKeysPage, meta: { title: t('Bot keys') } },
     ],
   },
   { path: '/family', name: 'family', component: FamilyPage, meta: { title: t('Family') } },

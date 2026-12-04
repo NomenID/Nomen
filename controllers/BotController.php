@@ -10,24 +10,23 @@
 namespace Nomen\Controllers;
 
 use Nomen\Src\{
+    AppData,
     BotActions,
     BotApprovals,
-    BotEvents,
     BotKeys,
-    BotScopes,
     Csrf,
     Database,
     Features,
     RateLimiter,
     Response,
-    Session,
-    Time
+    Session
 };
 use PDO;
 
 /**
- * /bot：本站 BotKey 的管理、审批和事件日志。
+ * /settings/bot：本站 BotKey 的管理、审批和事件日志。
  *
+ * 页面是应用区 SPA 的一个子页（数据在 AppData::bot），这里是壳 + 动作端点。
  * 生态站点的操作不在这里——Space / XCC 自己校验、审批、记日志。
  */
 final class BotController
@@ -45,102 +44,96 @@ final class BotController
     public function index(): void
     {
         $userId = (int)Session::get('user_id');
-        $user = $this->user($userId);
-        if ($user === null) {
+        if ($this->user($userId) === null) {
             Response::redirect('/login');
+            return;
         }
 
-        $audiences = [];
-        foreach (BotScopes::catalog() as $id => $meta) {
-            $resources = [];
-            $resourceError = '';
-            if (is_array($meta['resources'] ?? null)) {
-                try {
-                    $resources = BotScopes::remoteResources($id, $user);
-                } catch (\Throwable $e) {
-                    $resourceError = $e->getMessage();
-                }
-            }
-            $audiences[$id] = $meta + [
-                'resources_list' => $resources,
-                'resource_error' => $resourceError,
-            ];
-        }
-
-        $keys = array_map(
-            static fn(array $row): array => BotKeys::publicRow($row),
-            BotKeys::listForUser($userId)
-        );
-
-        $pending = array_map(
-            static fn(array $row): array => BotApprovals::publicRow($row),
-            BotApprovals::pendingForUser($userId)
-        );
-
-        $events = BotEvents::recentForUser($userId, 30);
-        $newKey = (string)(Session::getFlash('bot_new_key') ?: '');
-        $newKeyName = (string)(Session::getFlash('bot_new_key_name') ?: '');
-
-        Response::view('bot/index', [
-            'title' => 'Bot keys',
-            'extraCss' => ['/css/bot.css?v=20261204'],
-            'user' => $user,
-            'audiences' => $audiences,
-            'keys' => $keys,
-            'pending' => $pending,
-            'events' => $events,
-            'newKey' => $newKey,
-            'newKeyName' => $newKeyName,
-            'ttl' => BotScopes::ttl(),
-            'success' => (string)(Session::getFlash('success') ?: ''),
-            'error' => (string)(Session::getFlash('error') ?: ''),
-        ], 'default');
+        $appProps = AppData::shell($userId, AppData::bot($userId));
+        Response::view('app-shell', ['appProps' => $appProps, 'title' => t('Bot keys')], 'app');
     }
 
     public function createKey(): void
     {
         $this->requirePost();
+
         $userId = (int)Session::get('user_id');
         $user = $this->user($userId);
         if ($user === null) {
             Response::redirect('/login');
+            return;
         }
 
         $rate = RateLimiter::check('bot:key:create:' . $userId, 5, 3600);
         if (!$rate['allowed']) {
-            Session::flash('error', '创建太频繁，请稍后再试');
-            Response::redirect('/bot');
+            $this->fail('创建太频繁，请稍后再试');
+            return;
         }
-
-        $scopes = array_values(array_filter((array)($_POST['scopes'] ?? []), 'is_string'));
-        $sites = array_values(array_filter((array)($_POST['sites'] ?? []), 'is_string'));
 
         try {
-            $created = BotKeys::create($user, [
-                'audience' => (string)($_POST['audience'] ?? BotScopes::LOCAL),
-                'name' => (string)($_POST['name'] ?? ''),
-                'scopes' => $scopes,
-                'resources' => ['sites' => $sites],
-                'expires_in_days' => (int)($_POST['expires_in_days'] ?? 30),
-            ]);
-            Session::flash('bot_new_key', $created['token']);
-            Session::flash('bot_new_key_name', (string)$created['key']['name']);
-            Session::flash('success', '密钥已创建，关闭页面后不再显示');
+            $created = BotKeys::create($user, $this->input());
         } catch (\InvalidArgumentException $e) {
-            Session::flash('error', $e->getMessage());
+            $this->fail($e->getMessage());
+            return;
         }
 
-        Response::redirect('/bot');
+        Session::flash('bot_new_key', $created['token']);
+        Session::flash('bot_new_key_name', (string)$created['key']['name']);
+
+        $this->ok('密钥已创建，关闭页面后不再显示', [
+            'token' => $created['token'],
+            'key' => $created['key'],
+        ]);
+    }
+
+    public function update(string $uid): void
+    {
+        $this->requirePost();
+        $userId = (int)Session::get('user_id');
+
+        $rate = RateLimiter::check('bot:key:update:' . $userId, 30, 3600);
+        if (!$rate['allowed']) {
+            $this->fail('修改太频繁，请稍后再试');
+            return;
+        }
+
+        try {
+            $key = BotKeys::update($userId, $uid, $this->input());
+        } catch (\InvalidArgumentException $e) {
+            $this->fail($e->getMessage());
+            return;
+        }
+
+        $this->ok('已保存', ['key' => $key]);
     }
 
     public function revoke(string $uid): void
     {
         $this->requirePost();
         $userId = (int)Session::get('user_id');
-        $ok = BotKeys::revoke($userId, $uid);
-        Session::flash($ok ? 'success' : 'error', $ok ? '密钥已吊销' : '密钥不存在或已经吊销');
 
-        Response::redirect('/bot');
+        $ok = BotKeys::revoke($userId, $uid);
+        if (!$ok) {
+            $this->fail('密钥不存在或已经吊销');
+            return;
+        }
+
+        $this->ok('密钥已吊销');
+    }
+
+    public function delete(string $uid): void
+    {
+        $this->requirePost();
+        $userId = (int)Session::get('user_id');
+
+        try {
+            BotKeys::delete($userId, $uid);
+        } catch (\InvalidArgumentException $e) {
+            $this->fail($e->getMessage());
+            return;
+        }
+
+        $this->ok('密钥已删除');
     }
 
     public function approval(string $uid): void
@@ -155,7 +148,7 @@ final class BotController
 
         Response::view('bot/approval', [
             'title' => 'Bot approval',
-            'extraCss' => ['/css/bot.css?v=20261204'],
+            'extraCss' => ['/css/bot.css?v=20261205'],
             'approval' => BotApprovals::publicRow($approval, true),
             'key' => $key ? BotKeys::publicRow($key) : null,
             'fresh' => $this->freshAuth(),
@@ -200,14 +193,53 @@ final class BotController
         Response::redirect('/bot/approvals/' . $uid);
     }
 
+    /** 网页提交的 payload 是一段 JSON；OAuth 之外的老表单也能直接用 $_POST */
+    private function input(): array
+    {
+        if (isset($_POST['payload'])) {
+            $data = json_decode((string)$_POST['payload'], true);
+            if (is_array($data)) {
+                return $data;
+            }
+        }
+
+        return $_POST;
+    }
+
+    private function ok(string $message, array $data = []): void
+    {
+        if ($this->isAjax()) {
+            Response::json(['success' => true, 'message' => $message, 'data' => $data]);
+            return;
+        }
+
+        Session::flash('success', $message);
+        Response::redirect('/settings/bot');
+    }
+
+    private function fail(string $message): void
+    {
+        if ($this->isAjax()) {
+            Response::json(['success' => false, 'message' => $message]);
+            return;
+        }
+
+        Session::flash('error', $message);
+        Response::redirect('/settings/bot');
+    }
+
+    private function isAjax(): bool
+    {
+        return strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
+    }
+
     private function requirePost(): void
     {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
             Response::error(405);
         }
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
-            Session::flash('error', '请求无效，请重试');
-            Response::redirect('/bot');
+            $this->fail('请求无效，请重试');
         }
     }
 

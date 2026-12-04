@@ -8,7 +8,7 @@
 
 ### bot_keys
 
-BotKey 主表。只存原始密钥的 SHA-256 哈希；audience、scope、资源白名单和过期时间都在这里。
+BotKey 主表。只存原始密钥的 SHA-256 哈希；平台、scope、资源白名单和过期时间都在这里。一条密钥可以同时覆盖多个平台。
 
 | 字段 | 类型 | 可空 | 默认 | 说明 |
 |---|---|---|---|---|
@@ -18,14 +18,15 @@ BotKey 主表。只存原始密钥的 SHA-256 哈希；audience、scope、资源
 | `token_prefix` | VARCHAR(16) | 否 | — | 密钥前缀，页面上用来辨认是哪一把，不参与校验 |
 | `user_id` | INT | 否 | — | 所属账号（`users.id`） |
 | `name` | VARCHAR(80) | 否 | — | — |
-| `audience` | VARCHAR(32) | 否 | — | 这把密钥属于哪个资源站（local / 站点私有配置里的生态站点） |
-| `scopes` | TEXT | 否 | — | 允许的 scope（JSON 数组） |
-| `resources` | TEXT | 是 | NULL | 资源白名单（JSON，例如 `{"sites":["my-site"]}`） |
-| `created_by_client_id` | VARCHAR(64) | 是 | NULL | — |
+| `audience` | VARCHAR(32) | 否 | — | 主平台（多平台时取第一个）；完整列表看 scopes 的键 |
+| `scopes` | TEXT | 否 | — | 平台 → scope 列表的 JSON 映射，例如 `{"local":["site.apps.read","own"]}`；老数据是一个 scope 数组，读的时候按 audience 折算 |
+| `resources` | TEXT | 是 | NULL | 按平台分组的资源白名单（JSON，例如 `{"space":{"sites":["my-site"]}}`）；老数据是 `{"sites":[...]}` |
+| `created_by_client_id` | VARCHAR(64) | 是 | NULL | 由哪个 OAuth 应用签发；非空时这把密钥只能留在那个平台 |
 | `expires_at` | DATETIME | 否 | — | 时间 |
 | `last_used_at` | DATETIME | 是 | NULL | 时间 |
 | `last_ip` | VARCHAR(45) | 是 | NULL | — |
 | `revoked_at` | DATETIME | 是 | NULL | 时间 |
+| `revoked_reason` | VARCHAR(16) | 是 | NULL | `manual` = 人工吊销，`expired` = 到期自动吊销 |
 | `created_at` | DATETIME | 否 | CURRENT_TIMESTAMP | 创建时间 |
 | `updated_at` | DATETIME | 否 | CURRENT_TIMESTAMP | 最后修改时间 |
 

@@ -22,7 +22,7 @@
 | OAuth 与开放平台 | [developers](oauth.md) | 应用开发者档案。开放平台里一个开发者可以拥有多个应用，应用通过 `developer_id` 指回来。 |
 | OAuth 与开放平台 | [user_authorizations](oauth.md) | 用户对应用的授权记录。用来判「已授权过就不用再确认」，以及让用户在设置页撤销。 |
 | OAuth 与开放平台 | [user_app_subjects](oauth.md) | 应用级 sub 的映射。OIDC 的 `sub` 按应用生成，同一个人在不同应用拿到不同的值。 |
-| Bot 密钥 | [bot_keys](bot.md) | BotKey 主表。只存原始密钥的 SHA-256 哈希；audience、scope、资源白名单和过期时间都在这里。 |
+| Bot 密钥 | [bot_keys](bot.md) | BotKey 主表。只存原始密钥的 SHA-256 哈希；平台、scope、资源白名单和过期时间都在这里。一条密钥可以同时覆盖多个平台。 |
 | Bot 密钥 | [bot_approvals](bot.md) | 本站 BotKey 的审批事件。payload 和哈希在创建时固定，批准后执行的就是这一份。 |
 | Bot 密钥 | [bot_events](bot.md) | BotKey 的轻量事件日志。记录密钥调用、审批、执行结果和来源 IP；原始密钥不入库。 |
 | 第三方登录 | [identity_providers](identity.md) | 第三方登录的提供方配置。GitHub / Google / Microsoft / CaelLabID 是预设，也可以自己加 OAuth2 提供方。 |

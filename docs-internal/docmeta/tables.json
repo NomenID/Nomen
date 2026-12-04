@@ -61,7 +61,8 @@
     "columns": {
       "client_id": "公开的应用标识，出现在授权链接里",
       "client_secret": "应用密钥，只存哈希；创建时给站长看一次",
-      "redirect_uris": "回调地址白名单，多个用换行分隔，必须逐字节一致"
+      "redirect_uris": "回调地址白名单，多个用换行分隔，必须逐字节一致",
+      "created_by_bot_key": "由哪把 BotKey 创建（存 `bot_keys.key_uid`）；「由此 BotKey 创建的内容」按它认领"
     }
   },
   "oauth_authorization_codes": {
@@ -86,14 +87,16 @@
     }
   },
   "bot_keys": {
-    "desc": "BotKey 主表。只存原始密钥的 SHA-256 哈希；audience、scope、资源白名单和过期时间都在这里。",
+    "desc": "BotKey 主表。只存原始密钥的 SHA-256 哈希；平台、scope、资源白名单和过期时间都在这里。一条密钥可以同时覆盖多个平台。",
     "columns": {
       "key_uid": "对外编号（26 位 ULID），地址和日志里用它，不暴露哈希",
       "token_hash": "原始密钥的 SHA-256 哈希，明文只在创建时返回一次",
       "token_prefix": "密钥前缀，页面上用来辨认是哪一把，不参与校验",
-      "audience": "这把密钥属于哪个资源站（local / 站点私有配置里的生态站点）",
-      "scopes": "允许的 scope（JSON 数组）",
-      "resources": "资源白名单（JSON，例如 `{\"sites\":[\"my-site\"]}`）"
+      "audience": "主平台（多平台时取第一个）；完整列表看 scopes 的键",
+      "scopes": "平台 → scope 列表的 JSON 映射，例如 `{\"local\":[\"site.apps.read\",\"own\"]}`；老数据是一个 scope 数组，读的时候按 audience 折算",
+      "resources": "按平台分组的资源白名单（JSON，例如 `{\"space\":{\"sites\":[\"my-site\"]}}`）；老数据是 `{\"sites\":[...]}`",
+      "created_by_client_id": "由哪个 OAuth 应用签发；非空时这把密钥只能留在那个平台",
+      "revoked_reason": "`manual` = 人工吊销，`expired` = 到期自动吊销"
     }
   },
   "bot_approvals": {

@@ -31,7 +31,7 @@ const navItems = computed(() => {
     { to: '/settings/prefs', label: t('Preferences'), icon: 'sliders' },
   ]
   if (data.value?.features?.botkeys) {
-    items.push({ to: '/bot', label: t('Bot keys'), icon: 'key', external: true })
+    items.push({ to: '/settings/bot', label: t('Bot keys'), icon: 'key' })
   }
   return items
 })
@@ -114,26 +114,16 @@ watch(
 
       <div class="settings-layout">
         <nav class="settings-nav">
-          <template v-for="item in navItems" :key="item.to">
-            <a
-              v-if="item.external"
-              :href="item.to"
-              class="settings-nav__link"
-              :class="{ 'is-active': route.path === item.to }"
-            >
-              <span :class="['icon', 'icon-' + item.icon]" aria-hidden="true"></span>
-              <span>{{ item.label }}</span>
-            </a>
-            <RouterLink
-              v-else
-              :to="item.to"
-              class="settings-nav__link"
-              :class="{ 'is-active': isActive(item.to) }"
-            >
-              <span :class="['icon', 'icon-' + item.icon]" aria-hidden="true"></span>
-              <span>{{ item.label }}</span>
-            </RouterLink>
-          </template>
+          <RouterLink
+            v-for="item in navItems"
+            :key="item.to"
+            :to="item.to"
+            class="settings-nav__link"
+            :class="{ 'is-active': isActive(item.to) }"
+          >
+            <span :class="['icon', 'icon-' + item.icon]" aria-hidden="true"></span>
+            <span>{{ item.label }}</span>
+          </RouterLink>
         </nav>
 
         <div class="settings-content">

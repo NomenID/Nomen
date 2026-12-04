@@ -15,7 +15,9 @@
 | `bot.approval.decide` | run | approval, approved | 用户批准或拒绝一条 BotKey 审批之后 |
 | `bot.event` | run | event | BotKey 事件写入之后；`event` 是原始数组（不含原始密钥） |
 | `bot.key.created` | run | key, user | BotKey 写入数据库之后；`key` 是数据库行（不含原始密钥），插件可以在这一步做通知或同步 |
+| `bot.key.deleted` | run | key, userId | 已吊销 / 已过期的 BotKey 被删除之后；活动日志和审批记录仍然保留 |
 | `bot.key.revoked` | run | key | BotKey 被吊销之后 |
+| `bot.key.updated` | run | key, before, userId | BotKey 的名字 / 平台 / 权限改完之后；`before` 是改之前的 publicRow |
 | `bot.scopes` | filter | audiences | BotKey 的 audience / scope 目录组装完；插件可以追加生态站点的 scope，或修改 label / risk |
 | `bot.verify` | filter | result, key, client | 资源站校验 BotKey 的响应组装完、返回之前；插件可以改判（IP 段、风险级别） |
 | `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()` 算完组判定之后；插件可以改判（按 IP 段、按站点开关），返回布尔值覆盖结果 |
@@ -96,11 +98,27 @@
 - 触发点：
   - `src/BotKeys.php`（run）
 
+### bot.key.deleted
+
+- 类型：run
+- 参数：key, userId
+- 时机：已吊销 / 已过期的 BotKey 被删除之后；活动日志和审批记录仍然保留
+- 触发点：
+  - `src/BotKeys.php`（run）
+
 ### bot.key.revoked
 
 - 类型：run
 - 参数：key
 - 时机：BotKey 被吊销之后
+- 触发点：
+  - `src/BotKeys.php`（run）
+
+### bot.key.updated
+
+- 类型：run
+- 参数：key, before, userId
+- 时机：BotKey 的名字 / 平台 / 权限改完之后；`before` 是改之前的 publicRow
 - 触发点：
   - `src/BotKeys.php`（run）
 
