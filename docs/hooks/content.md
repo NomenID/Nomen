@@ -11,6 +11,13 @@
 | `api.request` | filter | params | `/nomen-api` 的参数（`$_GET` + `$_POST`）合并、类型过滤之后，format / action 校验之前；可以改参数或按 action 分流 |
 | `api.response` | filter | data | `/nomen-api` 正常响应编码成 JSON 之前；错误响应（`api.error`）不走这里 |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` 的 siteinfo 组装完 |
+| `bot.action` | filter | actions | 本站 BotKey 的动作清单组装完；插件可以注册、替换或移除动作 |
+| `bot.approval.decide` | run | approval, approved | 用户批准或拒绝一条 BotKey 审批之后 |
+| `bot.event` | run | event | BotKey 事件写入之后；`event` 是原始数组（不含原始密钥） |
+| `bot.key.created` | run | key, user | BotKey 写入数据库之后；`key` 是数据库行（不含原始密钥），插件可以在这一步做通知或同步 |
+| `bot.key.revoked` | run | key | BotKey 被吊销之后 |
+| `bot.scopes` | filter | audiences | BotKey 的 audience / scope 目录组装完；插件可以追加生态站点的 scope，或修改 label / risk |
+| `bot.verify` | filter | result, key, client | 资源站校验 BotKey 的响应组装完、返回之前；插件可以改判（IP 段、风险级别） |
 | `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()` 算完组判定之后；插件可以改判（按 IP 段、按站点开关），返回布尔值覆盖结果 |
 | `http.headers` | filter | headers, kind | 响应输出前；`kind` 是 `view` / `json` / `redirect`。返回 `名称 => 值` 数组，值再给数组就发多条同名头。只加头，不改状态码 |
 | `login.methods` | filter | methods | 登录页组装登录方式时；插件返回条目注册自己的登录方式（id / label 成品文案 / url 入口 / logo 可选 / by 插件显示名），登录页渲染成独立选项，可被设为默认方式 |
@@ -50,6 +57,62 @@
 - 时机：`/nomen-api` 的 siteinfo 组装完
 - 触发点：
   - `src/Api/Core.php`（filter）
+
+### bot.action
+
+- 类型：filter
+- 参数：actions
+- 时机：本站 BotKey 的动作清单组装完；插件可以注册、替换或移除动作
+- 触发点：
+  - `src/BotActions.php`（filter）
+
+### bot.approval.decide
+
+- 类型：run
+- 参数：approval, approved
+- 时机：用户批准或拒绝一条 BotKey 审批之后
+- 触发点：
+  - `src/BotApprovals.php`（run）
+
+### bot.event
+
+- 类型：run
+- 参数：event
+- 时机：BotKey 事件写入之后；`event` 是原始数组（不含原始密钥）
+- 触发点：
+  - `src/BotEvents.php`（run）
+
+### bot.key.created
+
+- 类型：run
+- 参数：key, user
+- 时机：BotKey 写入数据库之后；`key` 是数据库行（不含原始密钥），插件可以在这一步做通知或同步
+- 触发点：
+  - `src/BotKeys.php`（run）
+
+### bot.key.revoked
+
+- 类型：run
+- 参数：key
+- 时机：BotKey 被吊销之后
+- 触发点：
+  - `src/BotKeys.php`（run）
+
+### bot.scopes
+
+- 类型：filter
+- 参数：audiences
+- 时机：BotKey 的 audience / scope 目录组装完；插件可以追加生态站点的 scope，或修改 label / risk
+- 触发点：
+  - `src/BotScopes.php`（filter）
+
+### bot.verify
+
+- 类型：filter
+- 参数：result, key, client
+- 时机：资源站校验 BotKey 的响应组装完、返回之前；插件可以改判（IP 段、风险级别）
+- 触发点：
+  - `controllers/BotApiController.php`（filter）
 
 ### gate.check
 

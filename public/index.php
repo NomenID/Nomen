@@ -36,7 +36,7 @@ if (\Nomen\Src\Maintenance::active()) {
 require_once __DIR__ . '/../src/I18n.php';
 
 use Nomen\Src\{Api, Router, Session, Response, Database, RecoveryHelper, FamilyHelper, Features, AppData, Nav, Admin, Plugins, Oidc, Csp};
-use Nomen\Controllers\{AuthController, OAuthController, DashboardController, ApiController, ActivationController, BiometricController, TwoFactorController, NotificationController, RecoveryController, AdminController, AdminAppsController, AdminMountsController, AdminSettingsController, AdminHomepageController, AdminIdentityController, IdentityController, FamilyController, EmailController, SiteHealthController};
+use Nomen\Controllers\{AuthController, OAuthController, DashboardController, ApiController, ActivationController, BiometricController, TwoFactorController, NotificationController, RecoveryController, AdminController, AdminAppsController, AdminMountsController, AdminSettingsController, AdminHomepageController, AdminIdentityController, IdentityController, FamilyController, EmailController, SiteHealthController, BotController, BotApiController};
 
 // 全局安全响应头（HSTS 由 nginx 统一设置，此处不重复）
 header('X-Content-Type-Options: nosniff');
@@ -73,6 +73,12 @@ Nav::add('settings', [
     'label' => 'Settings', 'href' => '/settings', 'icon' => 'sliders', 'order' => 30,
     'spa' => true, 'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0,
 ]);
+if (Features::botkeys()) {
+    Nav::add('bot', [
+        'label' => 'Bot keys', 'href' => '/bot', 'icon' => 'key', 'order' => 25,
+        'spa' => false, 'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0,
+    ]);
+}
 Nav::add('admin', [
     'label' => Admin::label(), 'href' => '/admin', 'icon' => 'shield', 'order' => 40,
     'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0 && AdminController::isAdminUser($uid),
@@ -118,7 +124,8 @@ $userId = Session::get('user_id');
 $currentUri = '/' . trim((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
 $recoveryActive = $userId && RecoveryHelper::isActiveFor((int)$userId);
 // 站点 API 自己按 token 判权限，不能被页面的「去激活 / 去修复」重定向接管
-$isSiteApi = $currentUri === '/nomen-api' || str_starts_with($currentUri, '/nomen-api/');
+$isSiteApi = $currentUri === '/nomen-api' || str_starts_with($currentUri, '/nomen-api/')
+    || str_starts_with($currentUri, '/bot-api/');
 // OIDC 的发现文档 / 公钥也可能被已登录但没验证邮箱的人打开，不该被弹去激活页
 $isOidcMeta = $currentUri === '/.well-known/openid-configuration' || str_starts_with($currentUri, '/oidc/');
 
@@ -403,6 +410,23 @@ $router->get('/api/token-info', [ApiController::class, 'tokenInfo']);
 
 // 站点 API：/nomen-api?action=query&meta=siteinfo&format=json
 $router->any('/nomen-api', static fn() => Api::handle());
+
+// BotKey：本站管理页 + 给资源站用的校验 / 签发接口（可选功能）
+if (Features::botkeys()) {
+    $router->get('/bot', [BotController::class, 'index'], ['auth']);
+    $router->post('/bot/keys', [BotController::class, 'createKey'], ['auth']);
+    $router->post('/bot/keys/{uid}/revoke', [BotController::class, 'revoke'], ['auth']);
+    $router->get('/bot/approvals/{uid}', [BotController::class, 'approval'], ['auth']);
+    $router->post('/bot/approvals/{uid}/decide', [BotController::class, 'decide'], ['auth']);
+
+    $router->post('/bot-api/verify', [BotApiController::class, 'verify']);
+    $router->post('/bot-api/keys', [BotApiController::class, 'createKey']);
+    $router->get('/bot-api/keys', [BotApiController::class, 'listKeys']);
+    $router->post('/bot-api/keys/{uid}/revoke', [BotApiController::class, 'revokeKey']);
+    $router->get('/bot-api/scopes', [BotApiController::class, 'scopes']);
+    $router->post('/bot-api/v1/actions', [BotApiController::class, 'actions']);
+    $router->get('/bot-api/v1/operations/{uid}', [BotApiController::class, 'operation']);
+}
 
 // 账号恢复（申诉 → 一次性恢复链接 → 强制安全修复）
 $router->get('/recovery',                [RecoveryController::class, 'form']);

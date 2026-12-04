@@ -28,6 +28,7 @@
 | [搜索](search.md) | 搜索插件：默认查数据库，也可接 Meilisearch / OpenSearch / Elasticsearch |
 | [API 发码登录](api-code.md) | api-code 插件：标识符绑定 + HTTP 接口发验证码登录 |
 | [站点 API](api.md) | `/nomen-api` 的只读接口与权限 |
+| [Bot 密钥](ops/bot-keys.md) | `clbk_` 密钥的签发、校验、审批和插件扩展 |
 | [插件开发](plugins.md) | 插件清单、钩子、路由、后台页面、资源、迁移、命令 |
 | [皮肤开发](skins.md) | 皮肤结构、模板覆盖顺序、静态资源、品牌变量 |
 | [多语言](i18n.md) | 语言判定顺序、切换入口、新增语言、词典规则 |

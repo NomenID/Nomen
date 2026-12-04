@@ -102,6 +102,7 @@ return [
     'features' => [
         'guardians' => $feature('FEATURE_GUARDIANS', 'guardians'),
         'country'   => $feature('FEATURE_COUNTRY', 'country'),
+        'botkeys'   => $feature('FEATURE_BOTKEYS', 'botkeys'),
     ],
 
     // 多语言
@@ -143,6 +144,7 @@ return [
         'openid'  => 'Basic profile',
         'profile' => 'username, display name, avatar',
         'email'   => 'Verified email',
+        'bot.keys' => 'Create and manage bot keys for you',
     ],
 
     'webauthn_origin' => $brand['base_url'],

@@ -6,7 +6,7 @@
 
 框架主配置：版本号、安全参数、会话有效期、限流阈值、可选功能开关、数据库和 Redis 连接。大部分键可以由 `.env` 或安装器生成的 `config/installed.php` 覆盖，表里的「默认值」是这两者都没写时用的兜底。
 
-共 51 项。
+共 53 项。
 
 ## 基本信息
 
@@ -86,6 +86,7 @@
 |---|---|---|---|
 | `features.guardians` | — | 关（用 FEATURE_* 或 `installed.php` 打开） | 家庭与未成年监护：家长同意、家长邮箱、家庭页 |
 | `features.country` | — | 关（用 FEATURE_* 或 `installed.php` 打开） | 注册时填写国家 / 地区（含按 IP 预填） |
+| `features.botkeys` | — | 关（用 FEATURE_* 或 `installed.php` 打开） | — |
 
 ## 多语言
 
@@ -137,6 +138,7 @@ driver 取 mysql / mariadb / sqlite SQLite 用 path，相对路径按项目根�
 | `scopes.openid` | — | Basic profile | 只给 `sub`，身份标识 |
 | `scopes.profile` | — | username, display name, avatar | 昵称和头像 |
 | `scopes.email` | — | Verified email | 已验证的邮箱 |
+| `scopes.bot.keys` | — | Create and manage bot keys for you | — |
 
 ## 其他
 

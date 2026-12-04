@@ -159,6 +159,41 @@ return array (
     'type' => 'filter',
     'args' => 'screen, context',
   ),
+  'bot.action' => 
+  array (
+    'type' => 'filter',
+    'args' => 'actions',
+  ),
+  'bot.approval.decide' => 
+  array (
+    'type' => 'run',
+    'args' => 'approval, approved',
+  ),
+  'bot.event' => 
+  array (
+    'type' => 'run',
+    'args' => 'event',
+  ),
+  'bot.key.created' => 
+  array (
+    'type' => 'run',
+    'args' => 'key, user',
+  ),
+  'bot.key.revoked' => 
+  array (
+    'type' => 'run',
+    'args' => 'key',
+  ),
+  'bot.scopes' => 
+  array (
+    'type' => 'filter',
+    'args' => 'audiences',
+  ),
+  'bot.verify' => 
+  array (
+    'type' => 'filter',
+    'args' => 'result, key, client',
+  ),
   'email.sending' => 
   array (
     'type' => 'filter',

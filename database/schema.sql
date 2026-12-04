@@ -614,6 +614,88 @@ CREATE TABLE `group_rules` (
   PRIMARY KEY (`grp`, `ability`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `bot_keys`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `bot_keys` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `key_uid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `token_hash` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `token_prefix` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `name` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `audience` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `scopes` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `resources` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_by_client_id` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `expires_at` datetime NOT NULL,
+  `last_used_at` datetime DEFAULT NULL,
+  `last_ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `revoked_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_bot_keys_uid` (`key_uid`),
+  UNIQUE KEY `uk_bot_keys_hash` (`token_hash`),
+  KEY `idx_bot_keys_user` (`user_id`),
+  KEY `idx_bot_keys_expires` (`expires_at`),
+  CONSTRAINT `bot_keys_user_fk` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `bot_approvals`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `bot_approvals` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `approval_uid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `key_id` int unsigned NOT NULL,
+  `key_uid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `audience` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `scope` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `action` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `summary` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `payload` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `payload_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `user_agent` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `expires_at` datetime NOT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `decided_ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `executed_at` datetime DEFAULT NULL,
+  `result` mediumtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_bot_approvals_uid` (`approval_uid`),
+  KEY `idx_bot_approvals_key` (`key_id`),
+  KEY `idx_bot_approvals_user_status` (`user_id`, `status`),
+  KEY `idx_bot_approvals_hash` (`payload_hash`),
+  KEY `idx_bot_approvals_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `bot_events`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `bot_events` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `key_id` int unsigned DEFAULT NULL,
+  `key_uid` char(26) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  `user_id` int unsigned DEFAULT NULL,
+  `audience` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `scope` varchar(96) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `action` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `detail` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `user_agent` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_bot_events_user` (`user_id`),
+  KEY `idx_bot_events_key` (`key_id`),
+  KEY `idx_bot_events_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;

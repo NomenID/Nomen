@@ -85,6 +85,27 @@
       "subject_id": "该应用看到的用户编号，全局唯一、不随账号改名变化"
     }
   },
+  "bot_keys": {
+    "desc": "BotKey 主表。只存原始密钥的 SHA-256 哈希；audience、scope、资源白名单和过期时间都在这里。",
+    "columns": {
+      "key_uid": "对外编号（26 位 ULID），地址和日志里用它，不暴露哈希",
+      "token_hash": "原始密钥的 SHA-256 哈希，明文只在创建时返回一次",
+      "token_prefix": "密钥前缀，页面上用来辨认是哪一把，不参与校验",
+      "audience": "这把密钥属于哪个资源站（local / 站点私有配置里的生态站点）",
+      "scopes": "允许的 scope（JSON 数组）",
+      "resources": "资源白名单（JSON，例如 `{\"sites\":[\"my-site\"]}`）"
+    }
+  },
+  "bot_approvals": {
+    "desc": "本站 BotKey 的审批事件。payload 和哈希在创建时固定，批准后执行的就是这一份。",
+    "columns": {
+      "payload_hash": "动作 + 输入内容的 SHA-256，批准和执行都以它为准",
+      "status": "pending / approved / executed / rejected / expired / failed"
+    }
+  },
+  "bot_events": {
+    "desc": "BotKey 的轻量事件日志。记录密钥调用、审批、执行结果和来源 IP；原始密钥不入库。"
+  },
   "identity_providers": {
     "desc": "第三方登录的提供方配置。GitHub / Google / Microsoft / CaelLabID 是预设，也可以自己加 OAuth2 提供方。"
   },

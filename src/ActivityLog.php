@@ -32,6 +32,7 @@ class ActivityLog
     public const CAT_FAMILY   = 'family';
     public const CAT_ADMIN    = 'admin';
     public const CAT_PAGES    = 'pages';
+    public const CAT_BOTKEY   = 'botkey';
     public const CAT_SYSTEM   = 'system';
 
     public const CATEGORIES = [
@@ -46,6 +47,7 @@ class ActivityLog
         self::CAT_FAMILY   => 'Family',
         self::CAT_ADMIN    => 'Admin action',
         self::CAT_PAGES    => 'Page',
+        self::CAT_BOTKEY   => 'Bot keys',
         self::CAT_SYSTEM   => 'System',
     ];
 
@@ -61,6 +63,7 @@ class ActivityLog
         self::CAT_FAMILY   => 'family',
         self::CAT_ADMIN    => 'shield',
         self::CAT_PAGES    => 'file',
+        self::CAT_BOTKEY   => 'key',
         self::CAT_SYSTEM   => 'refresh',
     ];
 
@@ -114,6 +117,11 @@ class ActivityLog
         'developer.app_update'            => 'Update app',
         'developer.app_reset_secret'      => 'Reset app secret',
         'developer.app_delete'            => 'Delete app',
+
+        'botkey.create'                   => 'Create bot key',
+        'botkey.revoke'                   => 'Revoke bot key',
+        'botkey.approve'                  => 'Approve bot action',
+        'botkey.reject'                   => 'Reject bot action',
 
         'admin.app_create'                => 'Admin created app',
         'admin.app_update'                => 'Admin updated app',

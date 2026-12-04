@@ -61,7 +61,33 @@ class OAuthController
         if (empty($grantedScopes)) {
             $grantedScopes = ['openid'];
         }
+
+        // bot.keys 只给站点私有配置里登记过、允许建钥的第一方应用，
+        // 别的应用就算在自己的客户端配置里写了也拿不到。
+        if (in_array('bot.keys', $grantedScopes, true)) {
+            $mapping = \Nomen\Src\BotScopes::clientAudience($clientId);
+            if ($mapping === null || !$mapping['allow_key_creation']) {
+                $grantedScopes = array_values(array_diff($grantedScopes, ['bot.keys']));
+            }
+        }
+
         $scope = implode(' ', $grantedScopes);
+
+        // prompt=login：即使已登录也强制重新验证一次（敏感操作前的 step-up）。
+        // 把 prompt 从回跳地址里去掉，否则登录完回到这里又会再跳一次登录页。
+        if ($prompt === 'login') {
+            $params = $_GET;
+            unset($params['prompt']);
+            $authorizeUrl = '/oauth/authorize?' . http_build_query($params);
+
+            if (Session::get('user_id')) {
+                Response::redirect('/login?reauth=1&redirect_to=' . urlencode($authorizeUrl));
+                return;
+            }
+
+            Response::redirect('/login?redirect_to=' . urlencode($authorizeUrl));
+            return;
+        }
 
         // 未登录则跳转登录
         $userId = Session::get('user_id');

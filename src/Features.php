@@ -25,6 +25,7 @@ final class Features
             self::$all = [
                 'guardians' => (bool)($features['guardians'] ?? false),
                 'country'   => (bool)($features['country'] ?? false),
+                'botkeys'   => (bool)($features['botkeys'] ?? false),
             ];
         }
 
@@ -46,5 +47,11 @@ final class Features
     public static function country(): bool
     {
         return self::enabled('country');
+    }
+
+    /** 机器人密钥：签发、校验、审批与日志 */
+    public static function botkeys(): bool
+    {
+        return self::enabled('botkeys');
     }
 }

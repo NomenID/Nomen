@@ -290,6 +290,7 @@ try {
         $state['features'] = [
             'guardians' => !empty($features['guardians']),
             'country' => !empty($features['country']),
+            'botkeys' => !empty($features['botkeys']),
         ];
         nomen_install_save_state($state);
 
@@ -393,6 +394,7 @@ try {
                 'features' => [
                     'guardians' => (bool)($features['guardians'] ?? false),
                     'country' => (bool)($features['country'] ?? false),
+                    'botkeys' => (bool)($features['botkeys'] ?? false),
                 ],
             ],
             'pepper' => $pepper,

@@ -62,6 +62,13 @@
 | [api.request](content.md) | filter | 1 处 |
 | [api.response](content.md) | filter | 1 处 |
 | [api.siteinfo](content.md) | filter | 1 处 |
+| [bot.action](content.md) | filter | 1 处 |
+| [bot.approval.decide](content.md) | run | 1 处 |
+| [bot.event](content.md) | run | 1 处 |
+| [bot.key.created](content.md) | run | 1 处 |
+| [bot.key.revoked](content.md) | run | 1 处 |
+| [bot.scopes](content.md) | filter | 1 处 |
+| [bot.verify](content.md) | filter | 1 处 |
 | [gate.check](content.md) | filter | 1 处 |
 | [http.headers](content.md) | filter | 1 处 |
 | [login.methods](content.md) | filter | 1 处 |

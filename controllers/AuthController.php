@@ -61,8 +61,8 @@ class AuthController
      */
     public function login(): void
     {
-        // 已登录则跳转
-        if (Session::get('user_id')) {
+        // 已登录则跳转；reauth=1 是敏感操作前的「重新验证一次」，仍要显示登录表单
+        if (Session::get('user_id') && !isset($_GET['reauth'])) {
             $redirect = Session::get('post_login_redirect', '/dashboard');
             Session::remove('post_login_redirect');
             Response::redirect($redirect);
@@ -779,6 +779,13 @@ class AuthController
         Session::set('user_id', $userId);
         Session::set('username', $user['username']);
         Session::set('role', $user['role'] ?? 'user');
+        // 敏感操作（BotKey 审批这类）用它判断「最近是否重新验证过」
+        Session::set('auth_at', time());
+        if (in_array($method, ['2fa', 'biometric'], true)) {
+            Session::set('2fa_at', time());
+        } else {
+            Session::remove('2fa_at');
+        }
         // 账号级语言偏好带进会话，I18n::init() 免查库
         $userLocale = (string)($user['locale'] ?? '');
         if (I18n::isValid($userLocale)) {

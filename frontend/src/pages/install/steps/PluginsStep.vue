@@ -23,6 +23,7 @@ const savedFeatures = wizard.state.features || {}
 const features = reactive({
   guardians: savedFeatures.guardians === true,
   country: savedFeatures.country === true,
+  botkeys: savedFeatures.botkeys === true,
 })
 
 async function save() {
@@ -60,6 +61,11 @@ async function save() {
         <input v-model="features.country" type="checkbox">
         <span><strong>{{ t('Ask for country / region at registration') }}</strong>
           <small>{{ t('Pre-filled from the IP address, with the local age of consent applied.') }}</small></span>
+      </label>
+      <label class="choice">
+        <input v-model="features.botkeys" type="checkbox">
+        <span><strong>{{ t('Bot keys') }}</strong>
+          <small>{{ t('Scoped keys for AI tools and scripts. Writes need your approval.') }}</small></span>
       </label>
     </div>
 
