@@ -401,7 +401,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="auth-card">
+  <div class="auth-card auth-card--split">
+    <div class="auth-main">
     <div class="auth-header">
       <div class="auth-logo">
         <img :src="brandLogo" alt="" width="48" height="48">
@@ -471,7 +472,7 @@ onBeforeUnmount(() => {
 
         <PluginSlot v-if="current === 'password'" name="auth.login.before_submit" />
 
-        <button type="submit" class="btn btn-primary btn-block">{{ t('Sign in') }}</button>
+        <button type="submit" class="btn btn-primary">{{ t('Sign in') }}</button>
       </form>
 
       <form method="POST" action="/login/code" class="auth-form" id="code-form" v-show="current === 'email_code'">
@@ -571,7 +572,7 @@ onBeforeUnmount(() => {
 
         <PluginSlot v-if="current === 'email_code'" name="auth.login.before_submit" />
 
-        <button type="submit" class="btn btn-primary btn-block">{{ t('Sign in') }}</button>
+        <button type="submit" class="btn btn-primary">{{ t('Sign in') }}</button>
       </form>
 
       <form class="auth-form" id="biometric-form" v-show="current === 'biometric'">
@@ -581,7 +582,7 @@ onBeforeUnmount(() => {
 
         <button
           type="button"
-          class="btn btn-primary btn-block"
+          class="btn btn-primary"
           id="biometric-login-btn"
           :disabled="biometricBusy"
           @click="biometricLogin"
@@ -626,7 +627,7 @@ onBeforeUnmount(() => {
         </p>
         <button
           type="button"
-          class="btn btn-primary btn-block"
+          class="btn btn-primary"
           @click="goExtra(method)"
         >{{ t('Continue with {:method}', { method: labelFor(method.id) }) }}</button>
       </div>
@@ -685,35 +686,39 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="auth-legal" v-if="props.legalLinks.length">
-      <p>
-        {{ t('By signing in, you agree to the') }}
-        <template v-for="(link, i) in props.legalLinks" :key="link.url">
-          <span v-if="i > 0"> · </span>
-          <a :href="link.url" target="_blank">{{ t(link.label) }}</a>
-        </template>
-      </p>
     </div>
 
-    <div class="auth-legal" v-if="props.additionalTerms.length">
-      <p>
-        {{ t('Additional terms') }}:
-        <template v-for="(link, i) in props.additionalTerms" :key="link.url">
-          <span v-if="i > 0"> · </span>
-          <a :href="link.url" target="_blank">{{ t(link.label) }}</a>
-        </template>
-      </p>
-    </div>
+    <aside class="auth-aside">
+      <p class="auth-aside__lead">{{ t('Don\'t have an account?') }} <a :href="props.redirectTo && props.redirectTo !== '/dashboard' ? '/register?redirect_to=' + encodeURIComponent(props.redirectTo) : '/register'">{{ t('Create one') }}</a></p>
 
-    <div class="auth-footer">
-      <p>{{ t('Don\'t have an account?') }} <a :href="props.redirectTo && props.redirectTo !== '/dashboard' ? '/register?redirect_to=' + encodeURIComponent(props.redirectTo) : '/register'">{{ t('Create one') }}</a></p>
       <p class="auth-footer__note">
         {{ t('Remember any one of your verification methods? Use it to pass the first step — once you reach the two-step verification page you can start online recovery') }}
       </p>
+
       <p class="auth-footer__note" v-if="props.supportEmail">
         {{ t('Need help? Contact support.') }}
         <a :href="'mailto:' + props.supportEmail">{{ props.supportEmail }}</a>
       </p>
-    </div>
+
+      <div class="auth-legal" v-if="props.legalLinks.length">
+        <p>
+          {{ t('By signing in, you agree to the') }}
+          <template v-for="(link, i) in props.legalLinks" :key="link.url">
+            <span v-if="i > 0"> · </span>
+            <a :href="link.url" target="_blank">{{ t(link.label) }}</a>
+          </template>
+        </p>
+      </div>
+
+      <div class="auth-legal" v-if="props.additionalTerms.length">
+        <p>
+          {{ t('Additional terms') }}:
+          <template v-for="(link, i) in props.additionalTerms" :key="link.url">
+            <span v-if="i > 0"> · </span>
+            <a :href="link.url" target="_blank">{{ t(link.label) }}</a>
+          </template>
+        </p>
+      </div>
+    </aside>
   </div>
 </template>

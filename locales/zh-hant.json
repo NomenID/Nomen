@@ -2220,5 +2220,6 @@
     "{:total} in total": "共 {:total} 條",
     "{:total} users": "共 {:total} 個使用者",
     "»": "》",
-    "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」會從清單中移除，活動紀錄保留。"
+    "“{:name}” will be removed from this list. Activity records stay.": "“{:name}」會從清單中移除，活動紀錄保留。",
+    "Starfield background": "星空背景"
 }

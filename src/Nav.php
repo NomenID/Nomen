@@ -18,7 +18,8 @@ class Nav
     private static array $items = [];
 
     /**
-     * $def: label, href, icon, order, spa（是否走前台 SPA 路由）, visible（bool 或 callable）
+     * $def: label, href, icon, order, spa（是否走前台 SPA 路由）, visible（bool 或 callable）,
+     *       group（main 进主导航，user 进用户菜单）
      */
     public static function add(string $key, array $def): void
     {
@@ -28,6 +29,7 @@ class Nav
             'icon'    => '',
             'order'   => 100,
             'spa'     => false,
+            'group'   => 'main',
             'visible' => true,
         ];
     }
@@ -53,6 +55,7 @@ class Nav
                 'icon'  => (string)$item['icon'],
                 'spa'   => (bool)$item['spa'],
                 'order' => (int)$item['order'],
+                'group' => (string)($item['group'] ?? 'main'),
             ];
         }
 

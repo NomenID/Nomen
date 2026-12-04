@@ -70,11 +70,11 @@ Nav::add('dashboard', [
     'spa' => true, 'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0,
 ]);
 Nav::add('settings', [
-    'label' => 'Settings', 'href' => '/settings', 'icon' => 'sliders', 'order' => 30,
+    'label' => 'Settings', 'href' => '/settings', 'icon' => 'sliders', 'order' => 30, 'group' => 'user',
     'spa' => true, 'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0,
 ]);
 Nav::add('admin', [
-    'label' => Admin::label(), 'href' => '/admin', 'icon' => 'shield', 'order' => 40,
+    'label' => Admin::label(), 'href' => '/admin', 'icon' => 'shield', 'order' => 40, 'group' => 'user',
     'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0 && AdminController::isAdminUser($uid),
 ]);
 

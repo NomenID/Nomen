@@ -717,6 +717,62 @@ document.addEventListener('click', function (event) {
     }
 });
 
+// 外观菜单：<details> 下拉、主题分段按钮、星空开关；点外面或 Esc 收起
+function skyOff() {
+    var root = document.documentElement;
+    var sky = root.getAttribute('data-sky');
+    return sky === 'off' || (!sky && root.getAttribute('data-theme') === 'light');
+}
+
+function setSky(value) {
+    if (value === 'auto') {
+        localStorage.removeItem('sky');
+        document.documentElement.removeAttribute('data-sky');
+    } else {
+        localStorage.setItem('sky', value);
+        document.documentElement.setAttribute('data-sky', value);
+    }
+    syncThemeButtons();
+    if (!skyOff() && window.__nomenLoadSky) window.__nomenLoadSky();
+}
+
+document.addEventListener('click', function (event) {
+    var themeBtn = event.target.closest('[data-theme-value]');
+    if (themeBtn && !themeBtn.classList.contains('mobile-theme-btn')) {
+        setTheme(themeBtn.getAttribute('data-theme-value'));
+    }
+    if (!event.target.closest('details.n-menu')) {
+        document.querySelectorAll('details.n-menu[open]').forEach(function (menu) {
+            menu.removeAttribute('open');
+        });
+    }
+});
+
+document.addEventListener('change', function (event) {
+    if (event.target.matches('[data-sky-toggle]')) {
+        setSky(event.target.checked ? 'on' : 'off');
+    }
+});
+
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('details.n-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+    });
+});
+
+// 滚过页面标题后，顶栏里补一份标题
+function initHeaderTitle() {
+    var slot = document.querySelector('[data-header-title]');
+    var heading = document.querySelector('main h1');
+    if (!slot || !heading) return;
+    slot.textContent = heading.textContent.trim();
+    if (!window.IntersectionObserver) return;
+    new IntersectionObserver(function (entries) {
+        document.body.classList.toggle('is-header-stuck', !entries[0].isIntersecting);
+    }, { rootMargin: '-64px 0px 0px 0px' }).observe(heading);
+}
+
 function handleLogout() {
     Nomen.confirm(t('Sign out'), t('Sign out?'), {
         confirmText: t('Sign out'),
@@ -1264,8 +1320,13 @@ function setTheme(theme) {
 
 function syncThemeButtons() {
     var current = document.documentElement.getAttribute('data-theme');
-    document.querySelectorAll('.mobile-theme-btn').forEach(function(btn) {
-        btn.classList.toggle('active', btn.getAttribute('data-theme-value') === current);
+    document.querySelectorAll('[data-theme-value]').forEach(function(btn) {
+        var on = btn.getAttribute('data-theme-value') === current;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-sky-toggle]').forEach(function(input) {
+        input.checked = !skyOff();
     });
 }
 
@@ -1562,6 +1623,11 @@ function initPasswordTools() {
 document.addEventListener('DOMContentLoaded', function() {
     initMobileMenu();
     initLangPicker();
+    initHeaderTitle();
+    syncThemeButtons();
+    // Vue 挂载晚于 DOMContentLoaded 的页面，标题要等挂载完再取
+    window.addEventListener('nomen:app-ready', initHeaderTitle, { once: true });
+    setTimeout(initHeaderTitle, 600);
     initStatCounters();
     NOMEN_LOGIN.consumeHandoff();
     initLoginPage();

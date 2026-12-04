@@ -54,6 +54,46 @@ const userInitial = computed(() => {
 })
 
 const navLinks = computed(() => viewer.nav || [])
+const notifLink = computed(() => navLinks.value.find((link) => link.key === 'notifications') || null)
+const mainLinks = computed(() => navLinks.value.filter((link) => link.key !== 'notifications' && (link.group || 'main') === 'main'))
+const userLinks = computed(() => navLinks.value.filter((link) => (link.group || 'main') === 'user'))
+
+// 星空背景：没存偏好时深色开、浅色关
+const skyOff = ref(false)
+
+function readSkyOff() {
+  const sky = document.documentElement.getAttribute('data-sky')
+  skyOff.value = sky === 'off' || (!sky && document.documentElement.getAttribute('data-theme') === 'light')
+}
+
+function setSky(on) {
+  localStorage.setItem('sky', on ? 'on' : 'off')
+  document.documentElement.setAttribute('data-sky', on ? 'on' : 'off')
+  skyOff.value = !on
+  if (on && window.__nomenLoadSky) window.__nomenLoadSky()
+}
+
+function closeMenus() {
+  document.querySelectorAll('details.n-menu[open]').forEach((menu) => {
+    menu.removeAttribute('open')
+  })
+}
+
+// 滚过页面标题后，顶栏里补一份标题
+const pageTitle = ref('')
+const headerStuck = ref(false)
+let titleObserver = null
+
+function syncHeaderTitle() {
+  const heading = document.querySelector('main h1')
+  pageTitle.value = heading ? heading.textContent.trim() : ''
+  if (titleObserver) titleObserver.disconnect()
+  if (!heading || !window.IntersectionObserver) return
+  titleObserver = new IntersectionObserver((entries) => {
+    headerStuck.value = !entries[0].isIntersecting
+  }, { rootMargin: '-64px 0px 0px 0px' })
+  titleObserver.observe(heading)
+}
 
 const drawerEl = ref(null)
 let drawerFocusBefore = null
@@ -100,10 +140,7 @@ function setTheme(theme) {
   currentTheme.value = theme
   document.documentElement.setAttribute('data-theme', theme)
   localStorage.setItem('theme', theme)
-}
-
-function toggleTheme() {
-  setTheme(currentTheme.value === 'dark' ? 'light' : 'dark')
+  readSkyOff()
 }
 
 async function logout() {
@@ -157,15 +194,21 @@ function checkNotifPopup() {
 
 function onKeydown(event) {
   if (event.key === 'Escape' && drawerOpen.value) closeDrawer()
+  if (event.key === 'Escape') closeMenus()
 }
 
 onMounted(() => {
   checkNotifPopup()
+  readSkyOff()
   document.addEventListener('keydown', onKeydown)
+  syncHeaderTitle()
+  setTimeout(syncHeaderTitle, 400)
+  router.afterEach(() => nextTick(syncHeaderTitle))
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
+  if (titleObserver) titleObserver.disconnect()
 })
 
 function closeLang() {
@@ -175,6 +218,7 @@ function closeLang() {
 
 function onDocClick(event) {
   if (!event.target.closest('.lang-picker')) closeLang()
+  if (!event.target.closest('details.n-menu')) closeMenus()
   if (!event.target.closest('.mobile-menu-drawer') && !event.target.closest('.mobile-menu-btn')) closeDrawer()
 }
 
@@ -188,7 +232,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 </script>
 
 <template>
-  <header class="header">
+  <header class="header" :class="{ 'is-stuck': headerStuck }">
     <div class="header-inner">
       <RouterLink to="/dashboard" class="logo">
         <img v-if="brand.logo" :src="brand.logo" alt="" class="logo-icon" width="32" height="32">
@@ -204,26 +248,48 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
       >
         <span></span><span></span><span></span>
       </button>
-      <nav class="nav" id="mainNav">
-        <template v-for="link in navLinks" :key="link.key">
-          <RouterLink
-            v-if="link.key === 'notifications'"
-            :to="link.href"
-            class="nav-notif"
-            :title="link.label"
-            :aria-label="link.label"
-          >
-            <span class="icon icon-bell"></span>
-            <span v-if="viewer.unreadCount > 0" class="nav-notif__count">{{ viewer.unreadCount > 99 ? '99+' : viewer.unreadCount }}</span>
-          </RouterLink>
-          <RouterLink v-else-if="link.spa" :to="link.href" class="nav-link">{{ link.label }}</RouterLink>
+      <span class="header-title">{{ pageTitle }}</span>
+      <nav class="nav nav--main" id="mainNav">
+        <template v-for="link in mainLinks" :key="link.key">
+          <RouterLink v-if="link.spa" :to="link.href" class="nav-link">{{ link.label }}</RouterLink>
           <a v-else :href="link.href" class="nav-link">{{ link.label }}</a>
         </template>
-        <span class="nav-user">
-          <img v-if="viewer.avatarUrl" :src="viewer.avatarUrl" alt="" class="nav-avatar">
-          {{ viewer.username }}
-        </span>
-        <button class="nav-link nav-link--danger" @click="logout">{{ t('Sign out') }}</button>
+      </nav>
+      <div class="header-tools">
+        <RouterLink
+          v-if="notifLink"
+          :to="notifLink.href"
+          class="icon-btn nav-notif"
+          :title="notifLink.label"
+          :aria-label="notifLink.label"
+        >
+          <span class="icon icon-bell"></span>
+          <span v-if="viewer.unreadCount > 0" class="nav-notif__count">{{ viewer.unreadCount > 99 ? '99+' : viewer.unreadCount }}</span>
+        </RouterLink>
+        <details class="n-menu">
+          <summary class="n-menu__trigger--user">
+            <img v-if="viewer.avatarUrl" :src="viewer.avatarUrl" alt="" class="nav-avatar">
+            <span class="n-menu__name">{{ viewer.displayName || viewer.username }}</span>
+            <svg class="lang-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="n-menu__panel">
+            <template v-for="link in userLinks" :key="link.key">
+              <RouterLink v-if="link.spa" :to="link.href" class="n-menu__item" @click="closeMenus">
+                <span v-if="link.icon" class="icon" :class="'icon-' + link.icon" aria-hidden="true"></span>
+                <span>{{ link.label }}</span>
+              </RouterLink>
+              <a v-else :href="link.href" class="n-menu__item">
+                <span v-if="link.icon" class="icon" :class="'icon-' + link.icon" aria-hidden="true"></span>
+                <span>{{ link.label }}</span>
+              </a>
+            </template>
+            <hr class="n-menu__divider">
+            <button type="button" class="n-menu__item n-menu__item--danger" @click="logout">
+              <span class="icon icon-logout" aria-hidden="true"></span>
+              <span>{{ t('Sign out') }}</span>
+            </button>
+          </div>
+        </details>
         <div class="lang-picker" :class="{ 'is-open': langOpen }" v-if="locales.length">
           <button
             class="lang-trigger"
@@ -258,11 +324,28 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
             <p v-if="!filteredLocales.length" class="lang-empty">{{ t('No language found') }}</p>
           </div>
         </div>
-        <button class="theme-toggle" :title="t('Switch theme')" :aria-label="t('Toggle light / dark theme')" @click="toggleTheme">
-          <span class="icon icon-sun"></span>
-          <span class="icon icon-moon"></span>
-        </button>
-      </nav>
+        <details class="n-menu">
+          <summary class="theme-toggle" :title="t('Appearance')" :aria-label="t('Appearance')">
+            <span class="icon icon-sun"></span>
+            <span class="icon icon-moon"></span>
+          </summary>
+          <div class="n-menu__panel">
+            <p class="n-menu__label">{{ t('Theme') }}</p>
+            <div class="n-segmented" role="group" :aria-label="t('Theme')">
+              <button type="button" class="n-segmented__btn" :class="{ active: currentTheme === 'light' }" @click="setTheme('light')">
+                <span class="icon icon-sun" aria-hidden="true"></span>{{ t('Light') }}
+              </button>
+              <button type="button" class="n-segmented__btn" :class="{ active: currentTheme === 'dark' }" @click="setTheme('dark')">
+                <span class="icon icon-moon" aria-hidden="true"></span>{{ t('Dark') }}
+              </button>
+            </div>
+            <label class="n-switch-row">
+              <span>{{ t('Starfield background') }}</span>
+              <input type="checkbox" class="n-switch" :checked="!skyOff" @change="setSky($event.target.checked)">
+            </label>
+          </div>
+        </details>
+      </div>
     </div>
   </header>
 
