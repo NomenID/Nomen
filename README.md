@@ -17,7 +17,7 @@ Nomen 是一个自由软件，用来给你的网站做账号系统：注册、�
 - [nomenid.org](https://nomenid.org/)：官方站，带站内文档（`/w`）、下载和版本信息
 - [id.caellab.com](https://id.caellab.com/)
 
-两个实例跑的是同一份代码。
+两个实例用的是同一个核心。
 
 ## 它是怎么工作的
 
@@ -61,15 +61,16 @@ Nginx 要加伪静态，服务器环境、定时任务和升级见下面的[部�
 - TOTP、恢复码、邮件验证码二步验证，以及 Passkey 无密码登录
 - 每种登录方式都能单独开关，也可以给站点指定默认方式，插件还能注册新的登录方式
 - 忘记凭据时走申诉流程：用户提交，管理员审核，通过后发一次性恢复链接
-- 算术验证码、登录和接口限流、安全响应头
+- 算术验证码、登录和接口限流、CSP 等安全响应头
 
-**对外提供身份**
+**对外提供身份与接口**
 
 - OAuth 2.0 授权码流程，PKCE 只接受 S256
 - OpenID Connect：`/oidc/jwks.json`，id_token 带 nonce
-- `/api/userinfo` 返回 `sub`、用户名、昵称和头像
+- `/api/userinfo` 按 scope 返回 `sub`、用户名、昵称、头像和邮箱
 - 开发者可以在开放平台上自己创建应用，配置回调地址和 scope
 - 只读的站点 API：`/nomen-api`
+- Bot 密钥（可选）：给脚本、CI 和接入的站点签发受限密钥，按平台和 scope 授权，可以设站点白名单和有效期，随时吊销
 
 **家庭与未成年人保护（可选）**
 
@@ -85,13 +86,14 @@ Nginx 要加伪静态，服务器环境、定时任务和升级见下面的[部�
 
 **管理与运维**
 
-- Vue 单页的管理后台：用户、应用、接入点、恢复工单、日志、插件
+- Vue 单页的管理后台：用户、应用、接入点、恢复工单、权限、日志、站点设置和插件页面
+- 后台可以直接建号、重置密码，也能关掉某个账号的两步验证；建号 7 天内的普通账号可以删除
 - 后台权限按组分配：在「权限」页给组配能力，用户详情里勾组，菜单和接口一起生效
 - 活动日志可按类型、执行者、目标筛选，能看字段前后对比，也能导出 CSV
 - 站点健康检查：PHP 与扩展、数据库、目录权限、cron、邮件、缓存、更新、磁盘等，插件可以追加检查项
 - 概览页的活动 / 新闻卡片可以上下排序，按管理员保存
 - 定时任务只需要一条 cron。没配 cron 也不影响使用，只是定时任务不会按点跑
-- 后台自动更新（可选）：默认只装补丁版本，更新前备份数据库和文件，失败自动回滚
+- 后台自动更新：默认开启，只自动装补丁版本；更新前备份数据库和文件，失败自动回滚，官方发布包带签名校验
 - 缓存支持 Redis、文件、数据库，Redis 连不上会自动降级
 - 首页的标题、按钮、模板都能在后台改，也可以直接指定某个站内页面当首页
 
@@ -181,6 +183,7 @@ php bin/nomen doctor
 | --- | --- |
 | `install` | 交互式安装：建库、导表、建管理员、写 `.env` |
 | `upgrade` | 覆盖新版本文件之后运行：核心迁移 + 插件迁移 |
+| `plugins enable <插件>` | 启用插件：跑迁移、执行安装回调、写 `config/plugins.php` |
 | `deploy <包.zip> [--dry-run]` | 装本地发布包：预演、备份、跳过站点私有文件、跑迁移 |
 | `doctor` | 自检：扩展、目录可写、配置、数据库连接、待执行的迁移 |
 | `backup [目录]` | 备份数据库，默认放在 `data/backups/` |
@@ -188,9 +191,10 @@ php bin/nomen doctor
 | `user:passwd <账号>` | 直接改密码，同时撤销该用户的令牌 |
 | `auth:reset` | 登录方式全关、进不去后台时，用它恢复默认 |
 | `schedule run` / `schedule list` | 执行到点的任务 / 查看任务和下次运行时间 |
+| `hooks [事件]` | 看钩子被谁订阅、插件声明了哪些钩子 |
 | `update status` / `check` / `run` / `reset` | 自动更新：查状态、查新版、立即安装、清除失败记录 |
 
-另外还有 `migrate`、`user:promote` / `user:demote`、`plugins ...` 等，见命令行文档。
+另外还有 `migrate`、`group:assign` / `group:remove`、`perms:list` 等，见命令行文档。
 
 数据库用 `php bin/nomen backup` 导出，文件直接备份站点目录，缓存和临时文件可以排除，完整流程见[备份与恢复](docs/integrate/backup-restore.md)。
 
@@ -204,7 +208,9 @@ php bin/nomen doctor
 
 ### 插件
 
-插件放在 `plugins/<slug>/`，用 `plugin.json` 描述。把目录放进去，再在 `config/plugins.php` 的 `enabled` 里加上名字就行。
+插件放在 `plugins/<slug>/`，用 `plugin.json` 描述。放好目录后跑 `php bin/nomen plugins enable <slug>`，它会跑迁移、执行安装回调并写进 `config/plugins.php`；`plugins list`、`plugins disable`、`plugins uninstall` 同理。
+
+插件通过钩子接入核心，清单里可以声明权限、设置、静态资源、定时任务和生命周期回调；`php bin/nomen hooks` 能看当前订阅关系。
 
 发布包自带六个：
 
@@ -217,7 +223,7 @@ php bin/nomen doctor
 | [`search`](https://github.com/NomenID/plugin-search) | 否 | 站内搜索 |
 | [`api-code`](https://github.com/NomenID/plugin-api-code) | 否 | 标识符绑定，通过 HTTP 接口发码登录 |
 
-还有两个不随包分发，需要时自己装：`quick-central-login`（第一方应用免确认登录）和 `site-notice`（登录页提示条）。
+还有三个不随包分发，需要时自己装：`attribution`（记录注册来源）、`quick-central-login`（第一方应用免确认登录）、`site-notice`（登录 / 注册页提示条）。
 
 开发文档：[插件开发](docs/plugin-dev/index.md)
 
@@ -273,6 +279,7 @@ php tests/run.php
 - [站内文档](https://nomenid.org/w)：安装、配置、扩展开发、运维
 - [docs/README.md](docs/README.md)：随包文档的目录和阅读顺序
 - [INSTALL.md](INSTALL.md)：安装、部署、升级
+- [Bot 密钥](docs/ops/bot-keys.md)：给脚本和外部站点签发受限密钥
 - [更新日志](https://nomenid.org/w/changelog)和 [GitHub Releases](https://github.com/NomenID/Nomen/releases)：每个版本改了什么，以及下载
 - [SECURITY.md](SECURITY.md)：安全漏洞报告
 
