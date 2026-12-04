@@ -51,7 +51,12 @@ final class PluginLifecycle
         $state = self::state();
         $firstTime = !isset($state[$slug]['installed_version']);
 
-        $migrated = PluginMigrator::run($slug);
+        try {
+            $migrated = PluginMigrator::run($slug);
+        } catch (\Throwable $e) {
+            return self::fail('迁移失败：' . $e->getMessage());
+        }
+
         if ($migrated['errors'] !== []) {
             return self::fail('迁移失败：' . implode('；', $migrated['errors']));
         }
@@ -215,7 +220,13 @@ final class PluginLifecycle
 
             Plugins::autoloadFor($slug);
 
-            $migrated = PluginMigrator::run($slug);
+            try {
+                $migrated = PluginMigrator::run($slug);
+            } catch (\Throwable $e) {
+                $failed[] = $slug . '：迁移失败 ' . $e->getMessage();
+                continue;
+            }
+
             if ($migrated['errors'] !== []) {
                 $failed[] = $slug . '：迁移失败 ' . implode('；', $migrated['errors']);
                 continue;
