@@ -13,6 +13,16 @@
 
 网页签到和管理需要 `features.botkeys` 打开；OAuth 应用要给用户签密钥，需要在自己的客户端 scope 里登记 `bot.keys`，并且在 `config/botkeys.php` 的 `clients` 里映射到对应 audience。
 
+## 用户怎么用
+
+打开 `/bot`，选一个 audience，勾选 scope 和资源（比如站点），选 7 / 30 / 90 天，创建。密钥只显示一次。
+
+页面上分四块：创建、你的密钥、等你批准、最近活动。吊销是即时的；已经发出去的请求也会在下次校验时被拒绝。
+
+机器人调用写操作时不会直接执行：它拿到 `202` 和审批地址，用户在 `/bot/approvals/{uid}` 看过摘要后批准，服务端才执行库里存的那份输入，机器人再轮询结果。
+
+审批前要确认本人：开了 2FA 的，要求 10 分钟内验证过；没开的，要求 10 分钟内重新登录过。
+
 ## 本站的示范 scope
 
 核心只内置一组「本站操作」，不包含任何第三方站点的业务：
@@ -24,9 +34,7 @@
 | `site.apps.read` | 列出自己名下的开放平台应用 |
 | `site.apps.write` | 创建 / 修改 / 删除自己名下的开放平台应用 |
 
-写操作全部走审批：机器人调用 `POST /bot-api/v1/actions`，拿到 `202` 和审批地址；用户在 `/bot/approvals/{uid}` 看过摘要后批准，服务端执行库里存的那份输入，机器人再轮询 `GET /bot-api/v1/operations/{uid}`。
-
-批准前如果用户开了 2FA，要求 10 分钟内验证过；没开也要求 10 分钟内重新登录过。
+写操作全部走审批：机器人调用 `POST /bot-api/v1/actions`，拿到 `202` 和审批地址；用户批准后服务端执行库里存的那份输入，机器人再轮询 `GET /bot-api/v1/operations/{uid}`。
 
 ## 给资源站的配置
 
@@ -87,6 +95,28 @@ Content-Type: application/json
 ```
 
 密钥无效 / 过期 / 吊销返回 `200` + `{"active": false}`；客户端凭据错误返回 `401`。`sub` 和 `id` 都是按调用方客户端生成的 app-scoped 主体，和 `/api/userinfo` 的值一致。
+
+## 资源站接入清单
+
+1. 在 Nomen / ID 后台给资源站的 OAuth 客户端加上 `bot.keys`。
+2. 在 `config/botkeys.php` 的 `audiences` 定义 scope 目录，`clients` 映射到 audience。
+3. 资源站保存 `client_id` / `client_secret`，只放在服务端配置里。
+4. 每次请求先调 `/bot-api/verify`，scope 和 resource 都带上。
+5. `user.sub` 映射到资源站的本地账号；没有本地账号就提示用户先登录一次。
+6. 写操作落队列，返回 `202` + 审批地址；执行前再校验一次 key 和 payload 哈希。
+7. 审批页显示操作摘要、来源 IP、key 前缀；批准前要求近期重新登录。
+8. 记录事件，但不要记录原始密钥。
+
+## 排查
+
+| 现象 | 先看 |
+|---|---|
+| `active:false` | 密钥过期、被吊销，或 audience 不是这个站 |
+| `scope_ok:false` | 请求的 scope 不在密钥里 |
+| `resource_ok:false` | 资源不在签发时勾选的白名单里 |
+| 401 | 资源站的 `client_id` / `client_secret` 不对 |
+| 503 | 资源站连不上校验接口，或自己的配置没填全 |
+| 用户对不上 | 用户没在资源站登录过，或 `sub` 映射没做 |
 
 ## 插件钩子
 
