@@ -76,6 +76,12 @@
 | [pages.content.before_save](content.md) | filter | 扩展侧 |
 | [pages.content.deleted](content.md) | run | 扩展侧 |
 | [pages.content.saved](content.md) | run | 扩展侧 |
+| [plugin.disabled](content.md) | run | 1 处 |
+| [plugin.enabled](content.md) | run | 1 处 |
+| [plugin.installed](content.md) | run | 1 处 |
+| [plugin.settings.saved](content.md) | run | 1 处 |
+| [plugin.uninstalled](content.md) | run | 1 处 |
+| [plugin.upgraded](content.md) | run | 1 处 |
 | [response.html](content.md) | filter | 1 处 |
 | [robots.txt](content.md) | filter | 1 处 |
 | [schedule.tasks](content.md) | filter | 1 处 |

@@ -27,6 +27,14 @@ final class Permissions
     private static bool $coreRegistered = false;
     /** @var array<string, array<string, bool>>|null grp => ability => allowed（数据库规则，按请求缓存） */
     private static ?array $dbRules = null;
+    /**
+     * 插件在清单 permissions 里声明的默认授权：ability => group => allowed。
+     * 优先级最低——数据库规则和 config/permissions.php 都能盖掉它，插件升级换默认值时
+     * 站长改过的站点不会被悄悄改回去。
+     *
+     * @var array<string, array<string, bool>>
+     */
+    private static array $defaults = [];
 
     /** 组名的规矩和插件 slug 一致：小写字母、数字、连字符 */
     private const GROUP_RE = '/^[a-z][a-z0-9-]{0,63}$/';
@@ -60,6 +68,53 @@ final class Permissions
     {
         self::registerCore();
         return self::$abilities;
+    }
+
+    /**
+     * 登记一个能力的默认授权（插件清单 permissions 的 "defaults"）。
+     *
+     * 能力必须先用 register() 注册过；隐式组 * / user 也允许写。
+     * 这里只写「建议」，真正生效要等 groupAbility() 走到最后一步。
+     *
+     * @param array<string, array<string, bool>> $map ability => group => allowed
+     */
+    public static function registerDefaults(string $owner, array $map): void
+    {
+        self::registerCore();
+
+        foreach ($map as $ability => $groups) {
+            $ability = (string)$ability;
+
+            if (!isset(self::$abilities[$ability])) {
+                error_log('[Permissions] ' . $owner . ' 给未注册的能力 ' . $ability . ' 写默认授权');
+                continue;
+            }
+            if (!is_array($groups)) {
+                error_log('[Permissions] ' . $owner . ' 的 ' . $ability . ' 默认授权必须是「组 => 允许」对象');
+                continue;
+            }
+
+            foreach ($groups as $group => $allowed) {
+                $group = (string)$group;
+                if ($group !== '*' && $group !== 'user' && !self::validGroupName($group)) {
+                    error_log('[Permissions] ' . $owner . ' 的默认授权里有非法组名：' . $group);
+                    continue;
+                }
+
+                if (isset(self::$defaults[$ability][$group]) && self::$defaults[$ability][$group] !== (bool)$allowed) {
+                    error_log('[Permissions] ' . $owner . ' 和能力 ' . $ability . ' 的默认授权冲突，先登记者优先');
+                    continue;
+                }
+
+                self::$defaults[$ability][$group] = (bool)$allowed;
+            }
+        }
+    }
+
+    /** @return array<string, array<string, bool>> */
+    public static function defaults(): array
+    {
+        return self::$defaults;
     }
 
     public static function has(string $ability): bool
@@ -144,16 +199,20 @@ final class Permissions
         }
 
         $def = self::config()['groups'][$group] ?? null;
-        if ($def === null) {
-            return null;
+        if ($def !== null) {
+            $abilities = self::normalizeAbilities($def['abilities'] ?? []);
+            if (array_key_exists($ability, $abilities)) {
+                return $abilities[$ability];
+            }
+
+            $wild = self::matchWildcard($abilities, $ability);
+            if ($wild !== null) {
+                return $wild;
+            }
         }
 
-        $abilities = self::normalizeAbilities($def['abilities'] ?? []);
-        if (array_key_exists($ability, $abilities)) {
-            return $abilities[$ability];
-        }
-
-        return self::matchWildcard($abilities, $ability);
+        // 最后才看插件声明的默认值：站点配置和后台规则永远压得住它
+        return self::$defaults[$ability][$group] ?? null;
     }
 
     /** 后台网格的角标用：这条授权是不是被数据库规则覆盖过（区别于 config 默认）。 */

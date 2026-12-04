@@ -64,6 +64,36 @@
     "args": "screen, context",
     "when": "核心注册页和第三方建号写库之前；`screen` 形状同 `auth.login.pre`，`context` 有 username、email、ip、user_agent、data"
   },
+  "plugin.installed": {
+    "type": "run",
+    "args": "slug, manifest",
+    "when": "插件第一次启用、install 回调跑完之后（`plugins enable`；不是每次请求）"
+  },
+  "plugin.enabled": {
+    "type": "run",
+    "args": "slug, manifest, firstTime",
+    "when": "插件启用完成、enabled 列表已写回之后；`firstTime` 表示是不是第一次装"
+  },
+  "plugin.disabled": {
+    "type": "run",
+    "args": "slug, manifest",
+    "when": "插件停用完成、enabled 列表已写回之后；数据与设置都还在"
+  },
+  "plugin.uninstalled": {
+    "type": "run",
+    "args": "slug, purge",
+    "when": "插件卸载之后；`purge` 为 true 表示本站配置文件已被删除"
+  },
+  "plugin.upgraded": {
+    "type": "run",
+    "args": "slug, from, to, manifest",
+    "when": "插件版本号变化、迁移和 upgrade 回调跑完之后（`plugins upgrade`）"
+  },
+  "plugin.settings.saved": {
+    "type": "run",
+    "args": "slug, changed, before",
+    "when": "插件设置写入成功之后；`changed` 只含真正变了的键，`before` 是保存前的完整值"
+  },
   "request.before": {
     "type": "run",
     "args": "method, path",

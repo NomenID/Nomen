@@ -67,14 +67,26 @@ echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
 
 ## 静态资源
 
-放 `plugins/example/assets/`，走核心已经注册好的 `/plugin-assets/<slug>/<路径>`：
+放 `plugins/example/assets/`，走核心已经注册好的 `/plugin-assets/<slug>/<路径>`。
 
-```php
-Plugins::style('example', 'example.css');     // 输出到 <head>
-Plugins::script('example', 'example.js');     // 输出到 </body> 前
+优先在清单里声明，布局会自动输出，还能写清依赖和只在哪些页面加载：
+
+```json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
 ```
 
-登记过的资源由**布局**统一输出，插件不用自己写 `<link>`。所以可以在 `boot` 里按页面登记，只在对的页面上加载：
+`when` 是路径通配，空着就是全站。字段细节见[清单字段](manifest.md#assets)。
+
+需要按运行时的值决定加载什么，再在 `boot` 里登记：
 
 ```php
 public static function boot(): void
@@ -87,14 +99,15 @@ public static function boot(): void
 }
 ```
 
+两种方式会合并去重，清单声明的排在前面。
+
 取一个资源的地址（在模板里手写 `<img>` 时用）：
 
 ```php
 <img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
 ```
 
-`assetUrl()` 会生成 `/plugin-assets/example/icon.svg?v=<文件修改时间>`——版本号是文件 mtime，改了文件地址自动变，
-不用手工换 `?v=`。
+`assetUrl()` 会生成 `/plugin-assets/example/icon.svg?v=<内容哈希前 8 位>`——改文件地址就变，不用手工换 `?v=`。
 
 ### 能发什么
 

@@ -25,6 +25,15 @@ class Plugins
     private static array $commands = [];
     /** @var array<string, array<string, string>> slug => 钩子名 => 说明 */
     private static array $provided = [];
+    /**
+     * 清单 assets 段声明的资源（还没解析成 URL）。
+     *
+     * @var array<string, array{styles: array<string, array>, scripts: array<string, array>}>
+     */
+    private static array $assets = [];
+    /** @var array<string, array{label: string, owner: string, every: int, daily_at: ?string, run: callable}> */
+    private static array $scheduled = [];
+    private static bool $scheduleWired = false;
 
     private const ASSET_TYPES = [
         'css'   => 'text/css; charset=utf-8',
@@ -87,7 +96,7 @@ class Plugins
         $config = require dirname(__DIR__) . '/config/app.php';
         $coreVersion = (string)($config['version'] ?? '0');
 
-        foreach (self::enabled() as $slug) {
+        foreach (self::loadOrder() as $slug) {
             $manifest = self::all()[$slug] ?? null;
             if ($manifest === null) {
                 error_log('[Plugins] 找不到插件：' . $slug);
@@ -112,9 +121,13 @@ class Plugins
             self::registerAutoload($slug, $manifest);
             self::registerHooks($manifest);
             self::registerProvides($slug, $manifest);
+            self::registerPermissions($slug, $manifest);
+            self::registerSettings($slug, $manifest);
             self::registerSpecialPages($manifest);
             self::registerAdminPages($slug, $manifest);
             self::registerMounts($slug, $manifest);
+            self::registerAssets($slug, $manifest);
+            self::registerSchedule($slug, $manifest);
 
             if (!empty($manifest['boot']) && is_callable($manifest['boot'])) {
                 call_user_func($manifest['boot']);
@@ -122,6 +135,125 @@ class Plugins
 
             self::$loaded[$slug] = $manifest;
         }
+    }
+
+    /**
+     * 按 requires.plugins 排加载顺序：被依赖的先加载。
+     *
+     * 缺依赖的插件直接不加载（和 require Nomen 版本不够一个处理方式），
+     * 写在 error_log 里，`php bin/nomen plugins list` 也会显示「启用但加载失败」。
+     * 成环时保留配置里的原始顺序，别让整站因为两个插件互指而挂掉。
+     *
+     * @return string[]
+     */
+    public static function loadOrder(): array
+    {
+        $result = self::orderByRequirements(self::all(), self::enabled());
+
+        foreach ($result['blocked'] as $slug => $why) {
+            error_log('[Plugins] ' . $slug . ' 依赖的插件不可用：' . implode(', ', $why));
+        }
+
+        // 清单都不存在的 slug 也带上，交给 boot() 统一记「找不到插件」
+        $unknown = array_values(array_diff(self::enabled(), array_keys(self::all())));
+
+        return array_merge($result['order'], $unknown);
+    }
+
+    /**
+     * 纯排序：不读磁盘、不记日志，方便单测和 `plugins list --order` 复用。
+     *
+     * @param array<string, array> $manifests
+     * @param string[] $enabled
+     * @return array{order: string[], blocked: array<string, string[]>}
+     */
+    public static function orderByRequirements(array $manifests, array $enabled): array
+    {
+        $enabled = array_values(array_unique(array_map('strval', $enabled)));
+        $blocked = [];
+        $deps = [];
+
+        foreach ($enabled as $slug) {
+            if (!isset($manifests[$slug])) {
+                continue;
+            }
+
+            $deps[$slug] = [];
+            $requirements = $manifests[$slug]['requires']['plugins'] ?? [];
+
+            foreach ((array)$requirements as $key => $value) {
+                $dep = is_int($key) ? (string)$value : (string)$key;
+                $constraint = is_int($key) ? '' : (string)$value;
+
+                if (!isset($manifests[$dep])) {
+                    $blocked[$slug][] = $dep;
+                    continue;
+                }
+                if (!self::satisfiesVersion((string)($manifests[$dep]['version'] ?? '0'), $constraint)) {
+                    $blocked[$slug][] = $dep . ' ' . $constraint;
+                    continue;
+                }
+
+                $deps[$slug][] = $dep;
+            }
+        }
+
+        $ordered = [];
+        $visiting = [];
+        $visit = static function (string $slug) use (&$visit, &$ordered, &$visiting, $deps): void {
+            if (in_array($slug, $ordered, true)) {
+                return;
+            }
+            if (isset($visiting[$slug])) {
+                error_log('[Plugins] requires.plugins 成环：' . $slug . '（按配置顺序继续）');
+                return;
+            }
+
+            $visiting[$slug] = true;
+            foreach ($deps[$slug] ?? [] as $dep) {
+                if (isset($deps[$dep])) {
+                    $visit($dep);
+                }
+            }
+            unset($visiting[$slug]);
+            $ordered[] = $slug;
+        };
+
+        foreach ($enabled as $slug) {
+            if (isset($blocked[$slug]) || !isset($manifests[$slug])) {
+                continue;
+            }
+            $visit($slug);
+        }
+
+        return ['order' => $ordered, 'blocked' => $blocked];
+    }
+
+    /**
+     * 清单里 requires.plugins 的依赖表。
+     *
+     * @return array<string, string> slug => 版本约束（空字符串表示任意版本）
+     */
+    public static function pluginRequirements(string $slug): array
+    {
+        $manifest = self::all()[$slug] ?? [];
+        $raw = $manifest['requires']['plugins'] ?? [];
+
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($raw as $key => $value) {
+            if (is_int($key)) {
+                // 简写成 ["other-plugin"]
+                $out[(string)$value] = '';
+                continue;
+            }
+            $out[(string)$key] = (string)$value;
+        }
+
+        return $out;
     }
 
     /** @return array<string, array> */
@@ -301,16 +433,126 @@ class Plugins
         self::$scripts[$url] = $url;
     }
 
-    /** @return string[] */
-    public static function styles(): array
+    /**
+     * 当前页面该加载的插件样式：清单 assets 声明的（按 deps 排序、按 when 过滤）+ boot 里动态注册的。
+     *
+     * @return string[]
+     */
+    public static function styles(?string $path = null): array
     {
-        return array_values(self::$styles);
+        $urls = array_merge(self::assetUrls('styles', $path), array_values(self::$styles));
+
+        return array_values(array_unique($urls));
     }
 
     /** @return string[] */
-    public static function scripts(): array
+    public static function scripts(?string $path = null): array
     {
-        return array_values(self::$scripts);
+        $urls = array_merge(self::assetUrls('scripts', $path), array_values(self::$scripts));
+
+        return array_values(array_unique($urls));
+    }
+
+    /**
+     * 清单声明的资源，按依赖排序后再转成 URL。
+     *
+     * @return string[]
+     */
+    private static function assetUrls(string $type, ?string $path): array
+    {
+        $path ??= self::requestPath();
+        $urls = [];
+
+        foreach (self::$assets as $slug => $defs) {
+            $list = self::orderAssets($defs[$type] ?? [], $slug);
+
+            foreach ($list as $file) {
+                $when = $defs[$type][$file]['when'] ?? [];
+                if (!self::whenMatches($when, $path)) {
+                    continue;
+                }
+                $urls[] = self::assetUrl($slug, $file);
+            }
+        }
+
+        return $urls;
+    }
+
+    /**
+     * 同类型资源按 deps 拓扑排序；deps 指向不存在的文件时只记日志，照样输出自己。
+     *
+     * @param array<string, array{deps: string[], when: string[], priority: int}> $defs
+     * @return string[]
+     */
+    private static function orderAssets(array $defs, string $slug): array
+    {
+        $ordered = [];
+        $visiting = [];
+
+        $visit = static function (string $file) use (&$visit, &$ordered, &$visiting, $defs, $slug): void {
+            if (in_array($file, $ordered, true)) {
+                return;
+            }
+            if (isset($visiting[$file])) {
+                error_log('[Plugins] ' . $slug . ' 的资源依赖成环：' . $file);
+                return;
+            }
+
+            $visiting[$file] = true;
+            foreach ($defs[$file]['deps'] ?? [] as $dep) {
+                if (isset($defs[$dep])) {
+                    $visit($dep);
+                } else {
+                    error_log('[Plugins] ' . $slug . ' 的 ' . $file . ' 依赖不存在的资源：' . $dep);
+                }
+            }
+            unset($visiting[$file]);
+            $ordered[] = $file;
+        };
+
+        // 先按 priority 排出访问顺序：同层资源按 priority，依赖总在自己的使用者之前
+        $files = array_map('strval', array_keys($defs));
+        usort($files, static function (string $a, string $b) use ($defs): int {
+            $pa = (int)($defs[$a]['priority'] ?? 10);
+            $pb = (int)($defs[$b]['priority'] ?? 10);
+
+            return $pa === $pb ? 0 : $pa <=> $pb;
+        });
+
+        foreach ($files as $file) {
+            $visit($file);
+        }
+
+        return $ordered;
+    }
+
+    /**
+     * when 是路径通配（`/admin*`、`/w/*`），空数组表示所有页面。
+     *
+     * @param string[] $patterns
+     */
+    private static function whenMatches(array $patterns, string $path): bool
+    {
+        if ($patterns === []) {
+            return true;
+        }
+
+        foreach ($patterns as $pattern) {
+            $regex = '#^' . str_replace('\*', '.*', preg_quote((string)$pattern, '#')) . '$#';
+            if (preg_match($regex, $path) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function requestPath(): string
+    {
+        $uri = (string)($_SERVER['REQUEST_URI'] ?? '/');
+        $path = (string)parse_url($uri, PHP_URL_PATH);
+
+        return '/' . trim($path, '/');
     }
 
     /** 插件注册一个 CLI 命令，用 php bin/nomen plugins <名字> 跑。 */
@@ -397,18 +639,57 @@ class Plugins
     /** 清单里的 requires.Nomen 是否满足当前核心版本；站点健康也用它在后台说明插件为什么没加载 */
     public static function satisfies(string $version, string $constraint): bool
     {
-        if (!preg_match('/^(>=|<=|>|<|=)?\s*([0-9][0-9A-Za-z.\-]*)$/', $constraint, $m)) {
+        return self::satisfiesVersion($version, $constraint);
+    }
+
+    /** 任意两个版本比较；插件之间的 requires.plugins 也用它。 */
+    public static function satisfiesVersion(string $version, string $constraint): bool
+    {
+        $constraint = trim($constraint);
+        if ($constraint === '' || $constraint === '*') {
+            return true;
+        }
+
+        if (!preg_match('/^(>=|<=|>|<|=|\^|~)?\s*([0-9][0-9A-Za-z.\-]*)$/', $constraint, $m)) {
             return true;
         }
 
         // quickbuild 的 1.5.0+qb.<日期> 按基础版本比较，否则会被当成预发布版
         $version = (string)preg_replace('/\+.*$/', '', $version);
+        $target = (string)preg_replace('/\+.*$/', '', $m[2]);
+        $operator = $m[1] !== '' ? $m[1] : '>=';
 
-        return version_compare($version, $m[2], $m[1] !== '' ? $m[1] : '>=');
+        if ($operator === '^') {
+            // ^1.4.2 → >=1.4.2 <2.0.0；^0.3 → >=0.3 <0.4
+            $parts = array_map('intval', explode('.', $target));
+            $major = $parts[0] ?? 0;
+            $upper = $major > 0 ? ($major + 1) . '.0.0' : '0.' . (($parts[1] ?? 0) + 1) . '.0';
+
+            return version_compare($version, $target, '>=')
+                && version_compare($version, $upper, '<');
+        }
+
+        if ($operator === '~') {
+            // ~1.4.2 → >=1.4.2 <1.5.0
+            $parts = array_map('intval', explode('.', $target));
+            $upper = ($parts[0] ?? 0) . '.' . (($parts[1] ?? 0) + 1) . '.0';
+
+            return version_compare($version, $target, '>=')
+                && version_compare($version, $upper, '<');
+        }
+
+        return version_compare($version, $target, $operator);
     }
 
     private static function registerAutoload(string $slug, array $manifest): void
     {
+        static $registered = [];
+
+        if (isset($registered[$slug])) {
+            return;
+        }
+        $registered[$slug] = true;
+
         foreach ((array)($manifest['autoload'] ?? []) as $prefix => $dir) {
             $base = self::dir() . '/' . $slug . '/' . trim((string)$dir, '/') . '/';
             spl_autoload_register(static function (string $class) use ($prefix, $base): void {
@@ -421,6 +702,234 @@ class Plugins
                 }
             });
         }
+    }
+
+    /** 给没启用的插件注册 autoload：启用 / 卸载回调要在 boot 之外解析类名。 */
+    public static function autoloadFor(string $slug): void
+    {
+        $manifest = self::all()[$slug] ?? null;
+        if ($manifest !== null) {
+            self::registerAutoload($slug, $manifest);
+        }
+    }
+
+    /** 清单 permissions 段：能力 + 默认授权。 */
+    private static function registerPermissions(string $slug, array $manifest): void
+    {
+        foreach ((array)($manifest['permissions'] ?? []) as $ability => $def) {
+            $ability = (string)$ability;
+
+            if (!is_array($def)) {
+                error_log('[Plugins] ' . $slug . ' 的权限 ' . $ability . ' 必须是对象');
+                continue;
+            }
+
+            Permissions::register($ability, [
+                'label'       => (string)($def['label'] ?? $ability),
+                'description' => (string)($def['description'] ?? ''),
+            ]);
+
+            $defaults = $def['defaults'] ?? [];
+            if (is_array($defaults) && $defaults !== []) {
+                Permissions::registerDefaults($slug, [$ability => $defaults]);
+            }
+        }
+    }
+
+    /** 清单 settings 段：交给 PluginSettings 校验、存盘、读值。 */
+    private static function registerSettings(string $slug, array $manifest): void
+    {
+        PluginSettings::register($slug, $manifest['settings'] ?? null);
+    }
+
+    /**
+     * 清单 assets 段：
+     *
+     *   "assets": {
+     *       "styles":  {"base.css": {}, "admin.css": {"when": ["/admin*"]}},
+     *       "scripts": {"app.js": {"deps": ["base.js"], "when": ["/w/*"]}}
+     *   }
+     *
+     * 列表写法 `["base.css"]` 也认。路径相对插件 assets/ 目录。
+     */
+    private static function registerAssets(string $slug, array $manifest): void
+    {
+        $raw = $manifest['assets'] ?? null;
+        if (!is_array($raw)) {
+            return;
+        }
+
+        $out = ['styles' => [], 'scripts' => []];
+        foreach (['styles', 'scripts'] as $type) {
+            $out[$type] = self::normalizeAssets((array)($raw[$type] ?? []), $type, $slug);
+        }
+
+        if ($out['styles'] !== [] || $out['scripts'] !== []) {
+            self::$assets[$slug] = $out;
+        }
+    }
+
+    /**
+     * @return array<string, array{deps: string[], when: string[], priority: int}>
+     */
+    private static function normalizeAssets(array $raw, string $type, string $slug): array
+    {
+        $out = [];
+        $expected = $type === 'styles' ? 'css' : 'js';
+
+        foreach ($raw as $key => $value) {
+            $file = is_int($key) ? (string)$value : (string)$key;
+            $def = is_array($value) ? $value : [];
+
+            $file = ltrim(str_replace('\\', '/', trim($file)), '/');
+            if (
+                $file === ''
+                || str_contains($file, '..')
+                || preg_match('#^[A-Za-z0-9._/-]+$#', $file) !== 1
+                || strtolower((string)pathinfo($file, PATHINFO_EXTENSION)) !== $expected
+            ) {
+                error_log('[Plugins] ' . $slug . ' 的 ' . $type . ' 路径不合法：' . $file);
+                continue;
+            }
+
+            $when = $def['when'] ?? [];
+            $out[$file] = [
+                'deps'     => array_values(array_filter(
+                    array_map('strval', (array)($def['deps'] ?? [])),
+                    static fn(string $dep): bool => $dep !== ''
+                )),
+                'when'     => array_values(array_filter(
+                    array_map('strval', is_array($when) ? $when : [$when]),
+                    static fn(string $one): bool => $one !== ''
+                )),
+                'priority' => (int)($def['priority'] ?? 10),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * 清单 schedule 段：任务 id 不写点号就自动加 `<slug>.` 前缀，避免和核心撞名。
+     *
+     *   "schedule": {"sync": {"every": 600, "label": "Sync", "handler": ["...\\Cron", "sync"]}}
+     */
+    private static function registerSchedule(string $slug, array $manifest): void
+    {
+        foreach ((array)($manifest['schedule'] ?? []) as $id => $def) {
+            if (!is_array($def)) {
+                error_log('[Plugins] ' . $slug . ' 的定时任务 ' . $id . ' 必须是对象');
+                continue;
+            }
+
+            $handler = $def['handler'] ?? null;
+            if (!is_callable($handler)) {
+                error_log('[Plugins] ' . $slug . ' 的定时任务 ' . $id . ' 没有可调用的 handler');
+                continue;
+            }
+
+            $id = (string)$id;
+            if (!str_contains($id, '.')) {
+                $id = $slug . '.' . $id;
+            }
+
+            self::$scheduled[$id] = [
+                'id'       => $id,
+                'label'    => (string)($def['label'] ?? $id),
+                'owner'    => $slug,
+                'every'    => (int)($def['every'] ?? 300),
+                'daily_at' => isset($def['daily_at']) ? (string)$def['daily_at'] : null,
+                'run'      => $handler,
+            ];
+        }
+
+        if (self::$scheduled !== [] && !self::$scheduleWired) {
+            self::$scheduleWired = true;
+            Hooks::add(
+                'schedule.tasks',
+                static fn(array $tasks): array => array_merge($tasks, array_values(self::$scheduled)),
+                5,
+                'core'
+            );
+        }
+    }
+
+    /** @return array<string, array> 清单声明的定时任务（排错 / CLI 用） */
+    public static function scheduledTasks(): array
+    {
+        return self::$scheduled;
+    }
+
+    /**
+     * 取清单 lifecycle 段里的回调；没写或不可调用返回 null。
+     */
+    public static function lifecycleHandler(string $slug, string $event): ?callable
+    {
+        self::autoloadFor($slug);
+
+        $manifest = self::all()[$slug] ?? [];
+        $handler = $manifest['lifecycle'][$event] ?? null;
+
+        return is_callable($handler) ? $handler : null;
+    }
+
+    /** config/plugins.php 的绝对路径（生命周期命令要改它）。 */
+    public static function configFile(): string
+    {
+        return dirname(__DIR__) . '/config/plugins.php';
+    }
+
+    /**
+     * 改写 config/plugins.php 的 enabled 列表。
+     *
+     * 只替换 `'enabled' => [...]` 这一段，文件里的注释和别的配置原样保留；
+     * 改之前留一份 plugins.php.bak，站长手写的改动还能找回来。
+     *
+     * @param string[] $slugs
+     * @return array{ok: bool, message: string}
+     */
+    public static function setEnabled(array $slugs): array
+    {
+        $clean = [];
+        foreach ($slugs as $slug) {
+            $slug = (string)$slug;
+            if (preg_match('/^[a-z0-9][a-z0-9-]*$/', $slug) === 1 && !in_array($slug, $clean, true)) {
+                $clean[] = $slug;
+            }
+        }
+
+        $file = self::configFile();
+        if (!is_file($file)) {
+            return ['ok' => false, 'message' => '找不到 ' . $file];
+        }
+
+        $source = (string)file_get_contents($file);
+        $replacement = "[\n";
+        foreach ($clean as $slug) {
+            $replacement .= "        '" . addcslashes($slug, "'\\") . "',\n";
+        }
+        $replacement .= '    ]';
+
+        $count = 0;
+        $updated = preg_replace_callback(
+            "~('enabled'\\s*=>\\s*)\\[[^\\]]*\\]~s",
+            static fn(array $m): string => $m[1] . $replacement,
+            $source,
+            1,
+            $count
+        );
+
+        if ($updated === null || $count !== 1) {
+            return ['ok' => false, 'message' => 'config/plugins.php 里找不到 enabled 数组，请手动改'];
+        }
+
+        @copy($file, $file . '.bak');
+
+        if (file_put_contents($file, $updated) === false) {
+            return ['ok' => false, 'message' => '写不进 ' . $file];
+        }
+
+        return ['ok' => true, 'message' => '已更新 ' . $file];
     }
 
     private static function registerHooks(array $manifest): void

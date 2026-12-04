@@ -48,6 +48,64 @@ Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
 
 清单里能表达的就不用写代码：代码里的注册更难发现，排查时得翻两处。
 
+## 摘掉、替换别人的回调
+
+插件之间不用改对方代码，谁后加载谁就能把对方挂的东西摘掉：
+
+```php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+```
+
+`remove()` 返回是否真的摘到了。别名（`Hooks::alias()`）注册的旧名字会一起算，不用两处都摘。
+
+替换核心行为就是在 `Hooks::EARLY` 上挂自己的实现，再 `remove()` 掉核心那个回调。核心回调的来源标成
+`core`，`php bin/nomen hooks` 能看到每个事件上有谁。
+
+优先级常量：`Hooks::EARLY`（5）、`Hooks::DEFAULT_PRIORITY`（10）、`Hooks::LATE`（20）。数字照样能写。
+
+## 回调里判断上下文
+
+```php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+```
+
+- `Hooks::did($event)`：当前请求里的触发次数，含被中断的那次。
+- `Hooks::doing($event)`：是不是正在这个事件的回调栈里（嵌套触发时有用）。
+- `Hooks::current()`：当前执行的事件名，不在回调里返回 `null`。
+
+## all：一个看所有事件的钩子
+
+排错、埋点、统计时不用挨个事件挂：
+
+```php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+```
+
+它在每个事件触发前调用，拿到事件名和参数数组。**返回值一律忽略**，也不能中断——想改值还是挂具体事件。
+`all` 本身不会再触发 `all`，不会递归。
+
 ## filter 的写法
 
 第一个参数是当前值，后面的参数是上下文：

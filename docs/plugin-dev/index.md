@@ -1,7 +1,7 @@
 # 写一个插件
 
-插件是一个目录 `plugins/<slug>/`，里面有 `plugin.json`。装插件不用改核心代码：放进 `plugins/`，把目录名写进
-`config/plugins.php` 的 `enabled`。
+插件是一个目录 `plugins/<slug>/`，里面有 `plugin.json`。装插件不用改核心代码：放进 `plugins/`，用
+`php bin/nomen plugins enable <slug>` 启用（它会把目录名写进 `config/plugins.php` 的 `enabled`）。
 
 这篇从骨架仓库开始，一步一步改出一个能用的插件。后面几篇分别讲清单、钩子、页面、后台、模板、前端插槽、
 迁移、API 和多语言。
@@ -27,12 +27,12 @@ example/
 
 启用它：
 
-```php
-// config/plugins.php
-return [
-    'enabled' => ['example'],
-];
+```bash
+php bin/nomen plugins enable example
 ```
+
+这一步会跑插件自己的迁移、调清单里的 `install` / `enable` 回调，然后写 `config/plugins.php`。
+也可以直接改那个文件的 `enabled` 数组，效果一样，只是跳过回调。
 
 访问 `/special/example`，能看到骨架自带的那个小表格；登录页上方会多一行提示。
 
@@ -46,9 +46,10 @@ php bin/nomen plugins list
 ## 二、请求进来时发生了什么
 
 1. `public/index.php` 调 `Plugins::boot()`。
-2. 读 `config/plugins.php` 的 `enabled`，逐个读 `plugins/<slug>/plugin.json`。
-3. 校验 `requires`（Nomen 版本、PHP 扩展）。不满足就跳过，`error_log` 里记一条，页面上什么都不显示。
-4. 注册 `autoload` 的 PSR-4 前缀，然后调 `boot` 回调，再挂 `hooks`、`specialPages`、`adminPages`、`mounts`。
+2. 读 `config/plugins.php` 的 `enabled`，按 `requires.plugins` 排好先后，再逐个读 `plugins/<slug>/plugin.json`。
+3. 校验 `requires`（Nomen 版本、PHP 扩展、依赖的插件）。不满足就跳过，`error_log` 里记一条，页面上什么都不显示。
+4. 注册 `autoload` 的 PSR-4 前缀，挂 `hooks`、`provides`、`permissions`、`settings`、页面、挂载点、`assets`、
+   `schedule`，最后才调 `boot`。
 5. 核心路由注册在插件路由之后，所以插件盖不掉 `/login`、`/oauth/*` 这些入口。
 
 `boot` 只跑一次，适合注册路由、后台页面、CLI 命令。**不要**在 `boot` 里查库、发信、写日志——每个请求都会跑它。
@@ -123,6 +124,7 @@ public static function renderStatus(): string
 | 往前端页面里挂 UI | [前端插槽](ui-slots.md) |
 | 模板与静态资源 | [模板与资源](templates-and-assets.md) |
 | 建表、跑迁移、注册命令 | [迁移与命令](migrations.md) |
+| 启用、停用、卸载、升级 | [生命周期](lifecycle.md) |
 | 给 `/nomen-api` 加模块 | [站点 API](api.md) |
 | 多语言 | [多语言](i18n.md) |
 | 发版 | [发布](release.md) |

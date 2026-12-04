@@ -25,6 +25,12 @@
 | `pages.content.before_save` | filter | data, existing, isNew | Pages 插件写库前，可改字段 |
 | `pages.content.deleted` | run | pageId, page, userId | Pages 插件删除前 |
 | `pages.content.saved` | run | pageId, data, isNew, userId | Pages 插件保存后 |
+| `plugin.disabled` | run | slug, manifest | 插件停用完成、enabled 列表已写回之后；数据与设置都还在 |
+| `plugin.enabled` | run | slug, manifest, firstTime | 插件启用完成、enabled 列表已写回之后；`firstTime` 表示是不是第一次装 |
+| `plugin.installed` | run | slug, manifest | 插件第一次启用、install 回调跑完之后（`plugins enable`；不是每次请求） |
+| `plugin.settings.saved` | run | slug, changed, before | 插件设置写入成功之后；`changed` 只含真正变了的键，`before` 是保存前的完整值 |
+| `plugin.uninstalled` | run | slug, purge | 插件卸载之后；`purge` 为 true 表示本站配置文件已被删除 |
+| `plugin.upgraded` | run | slug, from, to, manifest | 插件版本号变化、迁移和 upgrade 回调跑完之后（`plugins upgrade`） |
 | `response.html` | filter | html, layout | 页面布局渲染完、`Url::filterHtml` 之后、输出之前；适合注入分析脚本、改全站链接这类整页处理 |
 | `robots.txt` | filter | body | `/robots.txt` 输出前；返回完整正文 |
 | `schedule.tasks` | filter | tasks | 定时任务清单组装时（`schedule run`、后台设置页）；返回条目注册插件自己的任务，id 用 `slug.name`，间隔写 `every`（秒）或 `daily_at`（HH:MM），`run` 是回调 |
@@ -166,6 +172,54 @@
 - 参数：pageId, data, isNew, userId
 - 时机：Pages 插件保存后
 - 触发点：Pages 插件 那边触发，源码在它自己的仓库里
+
+### plugin.disabled
+
+- 类型：run
+- 参数：slug, manifest
+- 时机：插件停用完成、enabled 列表已写回之后；数据与设置都还在
+- 触发点：
+  - `src/PluginLifecycle.php`（run）
+
+### plugin.enabled
+
+- 类型：run
+- 参数：slug, manifest, firstTime
+- 时机：插件启用完成、enabled 列表已写回之后；`firstTime` 表示是不是第一次装
+- 触发点：
+  - `src/PluginLifecycle.php`（run）
+
+### plugin.installed
+
+- 类型：run
+- 参数：slug, manifest
+- 时机：插件第一次启用、install 回调跑完之后（`plugins enable`；不是每次请求）
+- 触发点：
+  - `src/PluginLifecycle.php`（run）
+
+### plugin.settings.saved
+
+- 类型：run
+- 参数：slug, changed, before
+- 时机：插件设置写入成功之后；`changed` 只含真正变了的键，`before` 是保存前的完整值
+- 触发点：
+  - `src/PluginSettings.php`（run）
+
+### plugin.uninstalled
+
+- 类型：run
+- 参数：slug, purge
+- 时机：插件卸载之后；`purge` 为 true 表示本站配置文件已被删除
+- 触发点：
+  - `src/PluginLifecycle.php`（run）
+
+### plugin.upgraded
+
+- 类型：run
+- 参数：slug, from, to, manifest
+- 时机：插件版本号变化、迁移和 upgrade 回调跑完之后（`plugins upgrade`）
+- 触发点：
+  - `src/PluginLifecycle.php`（run）
 
 ### response.html
 

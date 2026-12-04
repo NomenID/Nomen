@@ -177,3 +177,23 @@ test('无效组名与隐式组不能写规则', static function () use ($permFix
     assertTrue(!Permissions::setRule('Bad Group', 'users.manage', true), '组名不合法应拒绝');
     assertTrue(Permissions::setRule('support', 'users.manage', true), '合法组名应通过');
 });
+
+test('插件默认授权只在 config / 数据库都没写时生效', static function () use ($permFixture): void {
+    $permFixture();
+
+    Permissions::register('demo.bookmarks', ['label' => 'Bookmarks']);
+    Permissions::registerDefaults('demo', [
+        'demo.bookmarks' => ['user' => true, 'support' => false],
+    ]);
+
+    assertSame(true, Permissions::groupAbility('user', 'demo.bookmarks'), '隐式 user 组吃到插件默认');
+    assertSame(false, Permissions::groupAbility('support', 'demo.bookmarks'));
+    assertSame(true, Permissions::groupAbility('administrator', 'demo.bookmarks'), 'config 的 administrator 通配优先');
+
+    // 后台写规则覆盖插件默认
+    Permissions::setRule('support', 'demo.bookmarks', true);
+    assertSame(true, Permissions::groupAbility('support', 'demo.bookmarks'), '数据库规则压过插件默认');
+
+    // 没声明默认的组仍然是拒绝
+    assertSame(null, Permissions::groupAbility('editor', 'demo.bookmarks'));
+});

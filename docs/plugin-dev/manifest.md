@@ -51,6 +51,12 @@
 | `specialPages` | 对象 | `/special/<slug>` 页面 |
 | `adminPages` | 对象 | `/admin/<slug>` 页面 |
 | `mounts` | 对象 | 公开挂载点声明，后台「接入点」页能看能改路径 |
+| `requires.plugins` | 对象 | 依赖的其他插件，决定加载顺序；缺了就不加载 |
+| `permissions` | 对象 | 声明能力（ability）和默认授权 |
+| `settings` | 对象 | 声明设置字段，核心负责校验和存盘 |
+| `assets` | 对象 | 声明样式 / 脚本，带依赖和页面条件 |
+| `schedule` | 对象 | 声明定时任务 |
+| `lifecycle` | 对象 | 启用 / 停用 / 升级 / 卸载回调 |
 
 ## requires 的两种
 
@@ -156,6 +162,152 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ```
 
 真正的路由还是得在 `boot` 里用 `Plugins::route()` 注册，路径从 `mountUrl()` 取，别写死。
+
+## requires.plugins
+
+```json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+```
+
+- 启动时按这张表排序，被依赖的先加载。
+- 依赖没装、没启用、版本不满足，**这个插件整个不加载**，`error_log` 和 `plugins list` 里能看到原因。
+- 约束写法同 `requires.Nomen`：`>=1.4`、`^1.4`、`~1.4.2`，空字符串表示任意版本。
+- 只是想「装了就用、没装也能跑」的集成不要写进这里，用 `class_exists` / 钩子判断。
+
+## permissions
+
+```json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+```
+
+- 能力名用小写字母、数字和点，建议带插件前缀（`bookmarks.`），免得和核心或别的插件撞名。
+- `label` / `description` 是词典键，渲染时过 `t()`。
+- `defaults` 只填「谁都没规定过」的空档：后台写的规则和 `config/permissions.php` 都压得住它。
+  插件升级改了默认值，不会把站长改过的站悄悄改回去。
+- 判定仍然只认能力：路由中间件写 `['can:bookmarks.manage']`，或者代码里 `Gate::can('bookmarks.manage')`。
+
+## settings
+
+```json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+```
+
+| 键 | 说明 |
+|---|---|
+| `type` | `string` / `text` / `bool` / `int` / `float` / `enum` / `list` / `url` / `email` |
+| `default` | 没存过值时用它；不合法会退回类型默认值并记日志 |
+| `label` / `description` | 词典键 |
+| `required` | 提交空值时拒绝保存 |
+| `secret` | 后台导出时不回显，只显示掩码 |
+| `min` / `max` | 数字字段的范围 |
+| `max_length` | 字符串截断长度 |
+| `pattern` | 字符串要匹配的正则，比如 `/^[a-z0-9-]+$/` |
+| `options` | `enum` 的候选值 |
+
+值存在 `config/plugins/<slug>.settings.json`，不在插件目录里，升级插件不会覆盖。读写：
+
+```php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+```
+
+命令行也能改：
+
+```bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+```
+
+## assets
+
+```json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+```
+
+- 路径相对插件的 `assets/` 目录；`styles` 只收 `.css`，`scripts` 只收 `.js`。
+- `deps` 保证顺序，指向同类型里的另一个文件；写错只记日志，不会把资源丢掉。
+- `when` 是路径通配，`*` 匹配任意字符；不写就是全站加载。`/admin*` 同时匹配 `/admin` 和 `/admin/users`。
+- `priority` 数字小的先输出，只在没有依赖关系的资源之间比较。
+- 也可以继续在 `boot` 里用 `Plugins::style()` / `Plugins::script()` 动态注册，两种会合并去重。
+
+## schedule
+
+```json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+```
+
+- 任务 id 不写点号会自动加 `<slug>.` 前缀；`every` 是秒，最少 30。
+- `daily_at` 用站点时区的 `HH:MM`，和 `every` 二选一。
+- 任务出现在后台设置页的任务列表里，也会被 `php bin/nomen schedule run` 执行。
+- 需要更多控制（动态注册、按条件加任务）时，仍然可以用 `schedule.tasks` 钩子。
+
+## lifecycle
+
+```json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+```
+
+- 只在 `php bin/nomen plugins enable/disable/upgrade/uninstall` 时跑，正常请求不碰。
+- 顺序：迁移 → `install`（只有第一次）→ `enable`。`enable` 拿到一个参数表示是不是第一次装。
+- `upgrade($from, $to)` 只在清单版本号变了时调用；`uninstall($purge)` 的 `$purge` 表示站长要求清掉本站配置。
+- 回调抛异常时启用 / 停用会中止，`enabled` 列表不会写进去。
+- 细节和回滚方式见 [生命周期](lifecycle.md)。
 
 ## 常见错误
 

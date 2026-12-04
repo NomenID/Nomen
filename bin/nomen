@@ -84,6 +84,11 @@ switch ($cmd) {
         echo '  migrate          应用 database/migrations 下还没跑过的 SQL', PHP_EOL;
         echo '  plugins list     列出插件与启用状态', PHP_EOL;
         echo '  plugins migrate  跑插件自己的 database/migrations', PHP_EOL;
+        echo '  plugins enable <插件>      启用：跑迁移、install / enable 回调、写 config/plugins.php', PHP_EOL;
+        echo '  plugins disable <插件>     停用（数据和设置保留）', PHP_EOL;
+        echo '  plugins uninstall <插件>   卸载，加 --purge 才删本站配置', PHP_EOL;
+        echo '  plugins upgrade [插件]     按版本号跑迁移和 upgrade 回调', PHP_EOL;
+        echo '  plugins settings <插件> [k=v ...]  看 / 改清单里声明的设置', PHP_EOL;
         echo '  plugins <命令>   跑插件注册的命令，plugins list 里能看到', PHP_EOL;
         echo '  hooks [事件]     看谁订阅了钩子、插件声明了哪些钩子、哪些已弃用', PHP_EOL;
         echo '  schedule run     跑这一分钟到点的定时任务（服务器 crontab 每分钟调用）', PHP_EOL;

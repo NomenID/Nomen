@@ -9,7 +9,9 @@
 
 namespace Nomen\Src\Cli;
 
+use Nomen\Src\PluginLifecycle;
 use Nomen\Src\PluginMigrator;
+use Nomen\Src\PluginSettings;
 use Nomen\Src\Plugins;
 
 class Plugin
@@ -23,6 +25,29 @@ class Plugin
         if ($sub === 'run') {
             return self::runCommand((string)($args[1] ?? ''));
         }
+
+        // 生命周期命令优先于插件自己的命令：名字撞了以核心为准，避免插件把 enable 抢走
+        switch ($sub) {
+            case 'enable':
+            case 'install':
+                return self::lifecycle(PluginLifecycle::enable((string)($args[1] ?? '')));
+
+            case 'disable':
+                return self::lifecycle(PluginLifecycle::disable((string)($args[1] ?? '')));
+
+            case 'uninstall':
+                return self::lifecycle(PluginLifecycle::uninstall(
+                    (string)($args[1] ?? ''),
+                    in_array('--purge', $args, true)
+                ));
+
+            case 'upgrade':
+                return self::lifecycle(PluginLifecycle::upgrade(isset($args[1]) ? (string)$args[1] : null));
+
+            case 'settings':
+                return self::settings((string)($args[1] ?? ''), array_slice($args, 2));
+        }
+
         if (isset(Plugins::commands()[$sub])) {
             return self::runCommand($sub);
         }
@@ -32,6 +57,83 @@ class Plugin
             'migrate' => self::migrate($args[1] ?? null),
             default   => self::unknown($sub),
         };
+    }
+
+    /** @param array{ok: bool, message: string, details: string[]} $result */
+    private static function lifecycle(array $result): int
+    {
+        foreach ($result['details'] as $line) {
+            echo '  ', $line, PHP_EOL;
+        }
+
+        if (!$result['ok']) {
+            fwrite(STDERR, $result['message'] . PHP_EOL);
+            return 1;
+        }
+
+        echo $result['message'], PHP_EOL;
+
+        return 0;
+    }
+
+    /**
+     * php bin/nomen plugins settings <slug>                看 schema + 当前值
+     * php bin/nomen plugins settings <slug> key=value ...  写值
+     * php bin/nomen plugins settings <slug> --json         机读输出
+     */
+    private static function settings(string $slug, array $args): int
+    {
+        if ($slug === '' || !isset(Plugins::all()[$slug])) {
+            fwrite(STDERR, '用法：php bin/nomen plugins settings <slug> [key=value ...]' . PHP_EOL);
+            return 1;
+        }
+
+        if (in_array('--json', $args, true)) {
+            echo json_encode(PluginSettings::export($slug), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+            return 0;
+        }
+
+        $input = [];
+        foreach ($args as $arg) {
+            if (!str_contains($arg, '=')) {
+                continue;
+            }
+            [$key, $value] = explode('=', $arg, 2);
+            $input[trim($key)] = $value;
+        }
+
+        if ($input !== []) {
+            $result = PluginSettings::save($slug, $input);
+            foreach ($result['errors'] as $error) {
+                fwrite(STDERR, '  ' . $error . PHP_EOL);
+            }
+            if (!$result['ok']) {
+                return 1;
+            }
+            echo '已保存：', implode(', ', $result['saved']), PHP_EOL;
+        }
+
+        $export = PluginSettings::export($slug);
+        if ($export['schema'] === []) {
+            echo $slug . ' 没有在清单里声明 settings。', PHP_EOL;
+            return 0;
+        }
+
+        echo $slug . ' 的设置（写进 ' . PluginSettings::storageFile($slug) . '）：', PHP_EOL;
+        foreach ($export['schema'] as $key => $field) {
+            $value = $export['values'][$key] ?? '';
+            $shown = is_array($value) ? implode(', ', $value) : (is_bool($value) ? ($value ? 'true' : 'false') : (string)$value);
+            printf(
+                '  %-20s %-8s %s%s%s',
+                $key,
+                $field['type'],
+                $shown === '' ? '—' : $shown,
+                $field['secret'] ? '（secret）' : '',
+                PHP_EOL
+            );
+        }
+
+        return 0;
     }
 
     private static function list(): int

@@ -289,6 +289,36 @@ return array (
     'type' => 'filter',
     'args' => 'claims, user, scopes',
   ),
+  'plugin.disabled' => 
+  array (
+    'type' => 'run',
+    'args' => 'slug, manifest',
+  ),
+  'plugin.enabled' => 
+  array (
+    'type' => 'run',
+    'args' => 'slug, manifest, firstTime',
+  ),
+  'plugin.installed' => 
+  array (
+    'type' => 'run',
+    'args' => 'slug, manifest',
+  ),
+  'plugin.settings.saved' => 
+  array (
+    'type' => 'run',
+    'args' => 'slug, changed, before',
+  ),
+  'plugin.uninstalled' => 
+  array (
+    'type' => 'run',
+    'args' => 'slug, purge',
+  ),
+  'plugin.upgraded' => 
+  array (
+    'type' => 'run',
+    'args' => 'slug, from, to, manifest',
+  ),
   'request.before' => 
   array (
     'type' => 'run',

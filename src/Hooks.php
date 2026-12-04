@@ -14,11 +14,29 @@ namespace Nomen\Src;
  *
  * 插件可以用 define() 声明自己会触发的钩子（清单 provides 就是这个的语法糖），
  * 核心和插件都能用 alias() 把旧名字映射到新名字，老插件不用跟着改。
+ *
+ * 在 add / run / filter 之外，这里还提供三样东西：
+ * - remove() / removeAll()：插件之间可以互相顶掉，不用改对方代码；
+ * - did() / doing() / current()：回调里能判断「我是不是被谁触发的」，避免递归和重复执行；
+ * - all 钩子：任何事件触发前都会先通知它，排错和埋点用（只观察，不能改值）。
  */
 class Hooks
 {
+    /** 默认优先级；数字越小越先跑 */
+    public const DEFAULT_PRIORITY = 10;
+    /** 想比核心更早介入（比如替换核心行为）用这个 */
+    public const EARLY = 5;
+    /** 想最后收尾用这个 */
+    public const LATE = 20;
+
     /** @var array<string, array<int, array{cb: callable, priority: int, source: string, seq: int}>> */
     private static array $handlers = [];
+
+    /** @var array<string, int> 每个事件被触发过几次（did() 用） */
+    private static array $fired = [];
+
+    /** @var string[] 当前正在执行的事件栈（doing() / current() 用，含嵌套） */
+    private static array $stack = [];
 
     /** @var array<string, array{type: string, args: mixed, description: string, owner: string, since: string}> */
     private static array $definitions = [];
@@ -52,6 +70,64 @@ class Hooks
         ];
     }
 
+    /**
+     * 摘掉一个监听者。$priority 不传就摘掉这个回调在所有优先级上的注册。
+     *
+     * 优先级不传就按回调摘掉所有注册，不要求优先级完全一致：插件经常在清单里
+     * 不写 priority（默认 10），站长想替换时不该被这个细节挡住。
+     */
+    public static function remove(string $event, callable $callback, ?int $priority = null): bool
+    {
+        $removed = false;
+
+        foreach (self::namesFor($event) as $name) {
+            foreach (self::$handlers[$name] ?? [] as $index => $handler) {
+                if ($priority !== null && $handler['priority'] !== $priority) {
+                    continue;
+                }
+                if (!self::sameCallback($handler['cb'], $callback)) {
+                    continue;
+                }
+
+                unset(self::$handlers[$name][$index]);
+                $removed = true;
+            }
+
+            if (isset(self::$handlers[$name])) {
+                self::$handlers[$name] = array_values(self::$handlers[$name]);
+                if (self::$handlers[$name] === []) {
+                    unset(self::$handlers[$name]);
+                }
+            }
+        }
+
+        return $removed;
+    }
+
+    /** 清空一个事件的全部监听者；$priority 不传就全清。 */
+    public static function removeAll(string $event, ?int $priority = null): void
+    {
+        foreach (self::namesFor($event) as $name) {
+            if ($priority === null) {
+                unset(self::$handlers[$name]);
+                continue;
+            }
+
+            foreach (self::$handlers[$name] ?? [] as $index => $handler) {
+                if ($handler['priority'] === $priority) {
+                    unset(self::$handlers[$name][$index]);
+                }
+            }
+
+            if (isset(self::$handlers[$name])) {
+                self::$handlers[$name] = array_values(self::$handlers[$name]);
+                if (self::$handlers[$name] === []) {
+                    unset(self::$handlers[$name]);
+                }
+            }
+        }
+    }
+
     public static function has(string $event): bool
     {
         return self::sorted($event) !== [];
@@ -64,23 +140,28 @@ class Hooks
     public static function run(string $event, array $args = [], bool $abortable = true): bool
     {
         self::checkType($event, 'run');
+        self::begin($event, $args);
 
-        foreach (self::sorted($event) as $handler) {
-            $result = ($handler['cb'])(...$args);
+        try {
+            foreach (self::sorted($event) as $handler) {
+                $result = ($handler['cb'])(...$args);
 
-            if ($result === false) {
-                if (!$abortable) {
-                    throw new \RuntimeException('钩子 ' . $event . ' 不允许中断');
+                if ($result === false) {
+                    if (!$abortable) {
+                        throw new \RuntimeException('钩子 ' . $event . ' 不允许中断');
+                    }
+                    return false;
                 }
-                return false;
+
+                if ($result !== null && $result !== true) {
+                    throw new \UnexpectedValueException('钩子 ' . $event . ' 的回调只能返回 null / true / false');
+                }
             }
 
-            if ($result !== null && $result !== true) {
-                throw new \UnexpectedValueException('钩子 ' . $event . ' 的回调只能返回 null / true / false');
-            }
+            return true;
+        } finally {
+            self::end();
         }
-
-        return true;
     }
 
     /**
@@ -89,15 +170,20 @@ class Hooks
     public static function filter(string $event, mixed $value, mixed ...$context): mixed
     {
         self::checkType($event, 'filter');
+        self::begin($event, array_merge([$value], $context));
 
-        foreach (self::sorted($event) as $handler) {
-            $result = ($handler['cb'])($value, ...$context);
-            if ($result !== null) {
-                $value = $result;
+        try {
+            foreach (self::sorted($event) as $handler) {
+                $result = ($handler['cb'])($value, ...$context);
+                if ($result !== null) {
+                    $value = $result;
+                }
             }
-        }
 
-        return $value;
+            return $value;
+        } finally {
+            self::end();
+        }
     }
 
     /**
@@ -189,6 +275,34 @@ class Hooks
         return self::$deprecated;
     }
 
+    /** 这个事件在当前请求里被触发过几次（含被中断的那次）。 */
+    public static function did(string $event): int
+    {
+        $count = 0;
+
+        foreach (self::namesFor($event) as $name) {
+            $count += self::$fired[$name] ?? 0;
+        }
+
+        return $count;
+    }
+
+    /** 某个事件（或任意事件，传 null）是不是正在执行栈里。 */
+    public static function doing(?string $event = null): bool
+    {
+        if ($event === null) {
+            return self::$stack !== [];
+        }
+
+        return in_array(self::canonicalName($event), self::$stack, true);
+    }
+
+    /** 当前正在执行的事件名；不在回调里返回 null。 */
+    public static function current(): ?string
+    {
+        return self::$stack === [] ? null : (string)end(self::$stack);
+    }
+
     /**
      * 已注册的监听者（按事件分组，不含回调本身，给 CLI / 排错用）。
      *
@@ -243,23 +357,78 @@ class Hooks
         return $event;
     }
 
-    /** @return array<int, array{cb: callable, priority: int, source: string, seq: int}> */
-    private static function sorted(string $event): array
+    /**
+     * 事件开始：记次数、压栈，并通知 all 钩子。
+     *
+     * all 钩子的回调拿到 (事件名, 参数数组)，返回值一律忽略 —— 它是观察者，
+     * 不能改值也不能中断。排错时挂一个 log 就能看到整条链路。
+     */
+    private static function begin(string $event, array $args): void
     {
-        self::warnIfDeprecated($event);
+        $canonical = self::canonicalName($event);
+        self::$fired[$canonical] = (self::$fired[$canonical] ?? 0) + 1;
+        self::$stack[] = $canonical;
 
+        if ($canonical === 'all') {
+            return;
+        }
+
+        foreach (self::sorted('all') as $handler) {
+            ($handler['cb'])($canonical, $args);
+        }
+    }
+
+    private static function end(): void
+    {
+        array_pop(self::$stack);
+    }
+
+    /**
+     * 一个事件名 + 所有映射到它的旧别名（remove / did 要连着旧名字一起算）。
+     *
+     * @return string[]
+     */
+    private static function namesFor(string $event): array
+    {
         $canonical = self::canonicalName($event);
         $names = [$canonical => true];
 
-        // 所有映射到同一个当前名字的旧名字，一起收进来
         foreach (self::$aliases as $old => $new) {
             if (self::canonicalName($old) === $canonical) {
                 $names[$old] = true;
             }
         }
 
+        return array_keys($names);
+    }
+
+    /** 回调身份比较：闭包 / 对象比实例，数组回调比 [类名或对象, 方法名]。 */
+    private static function sameCallback(callable $a, callable $b): bool
+    {
+        if ($a === $b) {
+            return true;
+        }
+
+        if (is_array($a) && is_array($b) && count($a) === 2 && count($b) === 2) {
+            $sameTarget = is_object($a[0]) || is_object($b[0])
+                ? ($a[0] ?? null) === ($b[0] ?? null)
+                : (string)$a[0] === (string)$b[0];
+
+            return $sameTarget
+                && is_string($a[1]) && is_string($b[1])
+                && strcasecmp($a[1], $b[1]) === 0;
+        }
+
+        return false;
+    }
+
+    /** @return array<int, array{cb: callable, priority: int, source: string, seq: int}> */
+    private static function sorted(string $event): array
+    {
+        self::warnIfDeprecated($event);
+
         $list = [];
-        foreach (array_keys($names) as $name) {
+        foreach (self::namesFor($event) as $name) {
             foreach (self::$handlers[$name] ?? [] as $handler) {
                 $list[] = $handler;
             }
