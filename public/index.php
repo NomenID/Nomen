@@ -73,12 +73,6 @@ Nav::add('settings', [
     'label' => 'Settings', 'href' => '/settings', 'icon' => 'sliders', 'order' => 30,
     'spa' => true, 'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0,
 ]);
-if (Features::botkeys()) {
-    Nav::add('bot', [
-        'label' => 'Bot keys', 'href' => '/bot', 'icon' => 'key', 'order' => 25,
-        'spa' => false, 'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0,
-    ]);
-}
 Nav::add('admin', [
     'label' => Admin::label(), 'href' => '/admin', 'icon' => 'shield', 'order' => 40,
     'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0 && AdminController::isAdminUser($uid),

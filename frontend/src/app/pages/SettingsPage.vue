@@ -23,12 +23,18 @@ const { data } = usePageData('settings')
 // 子页共用同一份数据：切标签不重新请求
 provide('settingsData', data)
 
-const navItems = computed(() => [
-  { to: '/settings/profile', label: t('Profile'), icon: 'user' },
-  { to: '/settings/security', label: t('Security'), icon: 'shield' },
-  { to: '/settings/access', label: t('Sign-in and devices'), icon: 'monitor' },
-  { to: '/settings/prefs', label: t('Preferences'), icon: 'sliders' },
-])
+const navItems = computed(() => {
+  const items = [
+    { to: '/settings/profile', label: t('Profile'), icon: 'user' },
+    { to: '/settings/security', label: t('Security'), icon: 'shield' },
+    { to: '/settings/access', label: t('Sign-in and devices'), icon: 'monitor' },
+    { to: '/settings/prefs', label: t('Preferences'), icon: 'sliders' },
+  ]
+  if (data.value?.features?.botkeys) {
+    items.push({ to: '/bot', label: t('Bot keys'), icon: 'key', external: true })
+  }
+  return items
+})
 
 const isActive = (path) => route.path === path || (path === '/settings/profile' && route.path === '/settings')
 
@@ -108,16 +114,26 @@ watch(
 
       <div class="settings-layout">
         <nav class="settings-nav">
-          <RouterLink
-            v-for="item in navItems"
-            :key="item.to"
-            :to="item.to"
-            class="settings-nav__link"
-            :class="{ 'is-active': isActive(item.to) }"
-          >
-            <span :class="['icon', 'icon-' + item.icon]" aria-hidden="true"></span>
-            <span>{{ item.label }}</span>
-          </RouterLink>
+          <template v-for="item in navItems" :key="item.to">
+            <a
+              v-if="item.external"
+              :href="item.to"
+              class="settings-nav__link"
+              :class="{ 'is-active': route.path === item.to }"
+            >
+              <span :class="['icon', 'icon-' + item.icon]" aria-hidden="true"></span>
+              <span>{{ item.label }}</span>
+            </a>
+            <RouterLink
+              v-else
+              :to="item.to"
+              class="settings-nav__link"
+              :class="{ 'is-active': isActive(item.to) }"
+            >
+              <span :class="['icon', 'icon-' + item.icon]" aria-hidden="true"></span>
+              <span>{{ item.label }}</span>
+            </RouterLink>
+          </template>
         </nav>
 
         <div class="settings-content">
