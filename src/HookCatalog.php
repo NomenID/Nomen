@@ -164,15 +164,35 @@ return array (
     'type' => 'filter',
     'args' => 'actions',
   ),
+  'bot.action.approval' => 
+  array (
+    'type' => 'filter',
+    'args' => 'needs, action, key, input',
+  ),
   'bot.approval.decide' => 
   array (
     'type' => 'run',
     'args' => 'approval, approved',
   ),
+  'bot.approval.ttl' => 
+  array (
+    'type' => 'filter',
+    'args' => 'seconds, key, scope, action',
+  ),
+  'bot.clients' => 
+  array (
+    'type' => 'filter',
+    'args' => 'clients',
+  ),
   'bot.event' => 
   array (
     'type' => 'run',
     'args' => 'event',
+  ),
+  'bot.key.create' => 
+  array (
+    'type' => 'filter',
+    'args' => 'plan, user, clientId',
   ),
   'bot.key.created' => 
   array (
@@ -193,6 +213,16 @@ return array (
   array (
     'type' => 'run',
     'args' => 'key, before, userId',
+  ),
+  'bot.resource.allowed' => 
+  array (
+    'type' => 'filter',
+    'args' => 'allowed, key, resource, audience',
+  ),
+  'bot.resources' => 
+  array (
+    'type' => 'filter',
+    'args' => 'items, audience, user, meta',
   ),
   'bot.scopes' => 
   array (

@@ -20,20 +20,40 @@ use Nomen\Controllers\DashboardController;
  */
 final class BotActions
 {
-    /** @var array<string, array{scope:string,risk:string,handler:callable,summary:?callable}> */
+    /** @var array<string, array{scope:string,risk:string,handler:callable,summary:?callable,approval:string|callable|null}> */
     private static array $actions = [];
     private static bool $booted = false;
+    /** @var array<string, true> 已经报过「scope 不存在」的动作，避免每次请求刷日志 */
+    private static array $scopeWarned = [];
 
-    public static function register(string $id, string $scope, string $risk, callable $handler, ?callable $summary = null): void
-    {
+    /**
+     * $approval：null 按风险走（读直接执行，写要审批）；'always' / 'never' 强制；
+     * 也可以传 callable($key, $input): bool 按请求决定。最终还会过 bot.action.approval 过滤器。
+     *
+     * @param string|callable|null $approval
+     */
+    public static function register(
+        string $id,
+        string $scope,
+        string $risk,
+        callable $handler,
+        ?callable $summary = null,
+        string|callable|null $approval = null
+    ): void {
         if (!in_array($risk, ['read', 'write', 'destructive'], true)) {
             $risk = 'write';
         }
+        if ($approval !== null && !is_callable($approval) && !in_array($approval, ['always', 'never'], true)) {
+            error_log('[BotActions] ' . $id . ' 的 approval 只能是 always / never / 回调，已按默认处理');
+            $approval = null;
+        }
+
         self::$actions[$id] = [
             'scope' => $scope,
             'risk' => $risk,
             'handler' => $handler,
             'summary' => $summary,
+            'approval' => $approval,
         ];
     }
 
@@ -41,7 +61,25 @@ final class BotActions
     {
         self::boot();
 
-        return (array)Hooks::filter('bot.action', self::$actions);
+        $actions = (array)Hooks::filter('bot.action', self::$actions);
+
+        // scope 必须在「本站」目录里，否则调用时 hasScope 永远 false，插件只会看到「未知动作」
+        foreach ($actions as $id => $action) {
+            $scope = (string)($action['scope'] ?? '');
+            if (BotScopes::scope(BotScopes::LOCAL, $scope) !== null) {
+                continue;
+            }
+
+            $key = (string)$id . ':' . $scope;
+            if (!isset(self::$scopeWarned[$key])) {
+                self::$scopeWarned[$key] = true;
+                error_log('[BotActions] 动作 ' . $id . ' 的 scope 不在本站目录里：' . $scope);
+            }
+
+            unset($actions[$id]);
+        }
+
+        return $actions;
     }
 
     public static function find(string $id): ?array
@@ -268,8 +306,26 @@ final class BotActions
             throw new \InvalidArgumentException('密钥缺少 scope: ' . $action['scope']);
         }
 
-        if ($action['risk'] === 'read') {
-            $result = ($action['handler'])($key, $input);
+        if (!self::needsApproval($action, $key, $input)) {
+            try {
+                $result = ($action['handler'])($key, $input);
+            } catch (\Throwable $e) {
+                BotEvents::record([
+                    'key_id' => (int)$key['id'],
+                    'key_uid' => (string)$key['key_uid'],
+                    'user_id' => (int)$key['user_id'],
+                    'audience' => BotScopes::LOCAL,
+                    'scope' => $action['scope'],
+                    'action' => $actionId,
+                    'status' => 'failed',
+                    'detail' => ['error' => $e->getMessage()],
+                    'ip' => $ip,
+                    'user_agent' => $userAgent,
+                ]);
+                throw $e;
+            }
+
+            $result = is_array($result) ? $result : [];
             BotEvents::record([
                 'key_id' => (int)$key['id'],
                 'key_uid' => (string)$key['key_uid'],
@@ -277,13 +333,13 @@ final class BotActions
                 'audience' => BotScopes::LOCAL,
                 'scope' => $action['scope'],
                 'action' => $actionId,
-                'status' => 'ok',
-                'detail' => is_array($result) ? $result : null,
+                'status' => $action['risk'] === 'read' ? 'ok' : 'executed',
+                'detail' => $result,
                 'ip' => $ip,
                 'user_agent' => $userAgent,
             ]);
 
-            return ['status' => 'ok', 'result' => is_array($result) ? $result : []];
+            return ['status' => 'ok', 'result' => $result];
         }
 
         $summary = $action['summary'] !== null
@@ -321,6 +377,27 @@ final class BotActions
             'status' => (string)($approval['status'] ?? 'unknown'),
             'approval' => BotApprovals::publicRow($approval),
         ];
+    }
+
+    /**
+     * 这次调用要不要走审批：动作自己的策略优先，最后统一过 bot.action.approval。
+     * 过滤器拿到的是布尔值，可以放行也可以加严；返回非布尔值按原值处理。
+     */
+    private static function needsApproval(array $action, array $key, array $input): bool
+    {
+        $policy = $action['approval'] ?? null;
+
+        if (is_callable($policy)) {
+            $needs = (bool)$policy($key, $input);
+        } elseif ($policy === 'never') {
+            $needs = false;
+        } elseif ($policy === 'always') {
+            $needs = true;
+        } else {
+            $needs = ($action['risk'] ?? 'write') !== 'read';
+        }
+
+        return (bool)Hooks::filter('bot.action.approval', $needs, $action, $key, $input);
     }
 
     /** 用户在本站批准之后由控制器调用；执行的是库里存的那份输入 */

@@ -41,6 +41,13 @@ final class BotScopes
         return self::$config;
     }
 
+    /** 丢掉目录和配置缓存；测试和长驻进程改了配置之后调用。 */
+    public static function flush(): void
+    {
+        self::$catalog = null;
+        self::$config = null;
+    }
+
     /** @return array<string, array> audience => 元数据 */
     public static function catalog(): array
     {
@@ -240,10 +247,11 @@ final class BotScopes
         return [array_values(array_unique($valid)), array_values(array_unique($unknown))];
     }
 
-    /** OAuth 客户端 → 它能签发的 audience（站点私有配置） */
+    /** OAuth 客户端 → 它能签发的 audience（站点私有配置或 bot.clients 钩子） */
     public static function clientAudience(string $clientId): ?array
     {
-        $entry = (array)(self::config()['clients'] ?? [])[$clientId] ?? null;
+        $clients = Hooks::filter('bot.clients', (array)(self::config()['clients'] ?? []));
+        $entry = is_array($clients) ? ($clients[$clientId] ?? null) : null;
         if (!is_array($entry)) {
             return null;
         }
@@ -290,6 +298,54 @@ final class BotScopes
             'options' => $options,
             'allow_never' => (bool)($ttl['allow_never'] ?? true),
         ];
+    }
+
+    /**
+     * bot_events 保留多少天；0 表示不自动删。默认 90 天，最少 7 天。
+     */
+    public static function retentionDays(): int
+    {
+        $events = (array)(self::config()['events'] ?? []);
+        $days = (int)($events['retention_days'] ?? 90);
+
+        if ($days <= 0) {
+            return 0;
+        }
+
+        return max(7, min(3650, $days));
+    }
+
+    /**
+     * 签发页某个平台要显示的「可勾选资源」。
+     *
+     * 插件先用 bot.resources 接管：返回数组就用它（空数组表示「没有资源」，也不再问 provider）；
+     * 返回 null 才走站点配置的 provider。这样插件自己的资源类型不用等 5 秒网络超时。
+     *
+     * @return array<int, array{id:string,name:string}>
+     */
+    public static function resources(string $audience, array $user): array
+    {
+        $meta = self::audience($audience);
+        if ($meta === null) {
+            return [];
+        }
+
+        $provided = Hooks::filter('bot.resources', null, $audience, $user, $meta);
+        if ($provided !== null) {
+            if (!is_array($provided)) {
+                error_log('[BotScopes] bot.resources 必须返回数组或 null（' . $audience . '）');
+                return [];
+            }
+
+            return self::normalizeResourceItems($provided);
+        }
+
+        $spec = is_array($meta['resources'] ?? null) ? $meta['resources'] : null;
+        if ($spec === null || empty($spec['provider'])) {
+            return [];
+        }
+
+        return self::remoteResources($audience, $user);
     }
 
     /**
@@ -342,11 +398,25 @@ final class BotScopes
 
         $data = json_decode($body, true);
         $items = is_array($data) ? ($data['items'] ?? $data['sites'] ?? []) : [];
+
+        return self::normalizeResourceItems($items);
+    }
+
+    /**
+     * 资源列表统一成 [{id,name}]：接受 "site-a" 和 {"id":"a","name":"Site A"} 两种写法。
+     *
+     * @return array<int, array{id:string,name:string}>
+     */
+    private static function normalizeResourceItems(mixed $items): array
+    {
         $out = [];
+
         foreach ((array)$items as $item) {
-            if (is_string($item)) {
-                $out[] = ['id' => $item, 'name' => $item];
-            } elseif (is_array($item) && !empty($item['name'])) {
+            if (is_string($item) && trim($item) !== '') {
+                $out[] = ['id' => trim($item), 'name' => trim($item)];
+                continue;
+            }
+            if (is_array($item) && !empty($item['name'])) {
                 $out[] = [
                     'id' => (string)($item['id'] ?? $item['name']),
                     'name' => (string)$item['name'],
@@ -425,16 +495,17 @@ final class BotScopes
     /** 该 key 是否允许操作某个资源 */
     public static function resourceAllowed(array $key, string $resource, ?string $audience = null): bool
     {
+        $audience = $audience ?? (string)($key['audience'] ?? '');
         $resources = self::resourcesFor($key, $audience);
         $sites = $resources['sites'] ?? [];
-        if (!is_array($sites) || $sites === []) {
-            return false;
-        }
-        if (in_array('*', $sites, true)) {
-            return true;
+        $allowed = false;
+
+        if (is_array($sites) && $sites !== []) {
+            $allowed = in_array('*', $sites, true) || in_array($resource, $sites, true);
         }
 
-        return in_array($resource, $sites, true);
+        // 非 sites 的资源类型交给插件：返回 true 就是放行，false 兜底拒绝
+        return (bool)Hooks::filter('bot.resource.allowed', $allowed, $key, $resource, $audience);
     }
 
     public static function json(array $data): string

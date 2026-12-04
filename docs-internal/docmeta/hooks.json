@@ -412,6 +412,26 @@
     "args": "audiences",
     "when": "BotKey 的 audience / scope 目录组装完；插件可以追加生态站点的 scope，或修改 label / risk"
   },
+  "bot.clients": {
+    "type": "filter",
+    "args": "clients",
+    "when": "读取「OAuth 客户端 → 可签发平台」映射时；插件可以追加自己的客户端，不用改站点配置"
+  },
+  "bot.resources": {
+    "type": "filter",
+    "args": "items, audience, user, meta",
+    "when": "签发页组装某个平台的资源列表时；返回数组（可为空）就由插件接管，返回 null 才走站点配置的 provider"
+  },
+  "bot.resource.allowed": {
+    "type": "filter",
+    "args": "allowed, key, resource, audience",
+    "when": "校验密钥能不能操作某个资源时；非 sites 的资源类型（项目 / 仓库 / 频道）用这个扩展"
+  },
+  "bot.key.create": {
+    "type": "filter",
+    "args": "plan, user, clientId",
+    "when": "创建 BotKey 之前；`plan` 含 name / platforms / expires_at，插件可收紧或抛异常拒绝，改完仍会被核心重新校验"
+  },
   "bot.key.created": {
     "type": "run",
     "args": "key, user",
@@ -441,6 +461,16 @@
     "type": "filter",
     "args": "actions",
     "when": "本站 BotKey 的动作清单组装完；插件可以注册、替换或移除动作"
+  },
+  "bot.action.approval": {
+    "type": "filter",
+    "args": "needs, action, key, input",
+    "when": "决定一次动作要不要走审批之前；返回 true 强制审批，false 直接执行（destructive 动作也会直接执行）"
+  },
+  "bot.approval.ttl": {
+    "type": "filter",
+    "args": "seconds, key, scope, action",
+    "when": "生成审批事件时；调整有效期，核心限制在 60–3600 秒"
   },
   "bot.approval.decide": {
     "type": "run",

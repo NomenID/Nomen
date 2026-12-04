@@ -14,7 +14,7 @@
 - 吊销立即生效。吊销或过期之后可以在页面上「删除」，删掉的是密钥那一行；活动日志和审批记录留着。
 - 入口在 **设置 → Bot keys**（`/settings/bot`）。`/bot` 会跳到新地址，审批页仍在 `/bot/approvals/{uid}`。
 
-网页签到和管理需要 `features.botkeys` 打开；OAuth 应用要给用户签密钥，需要在自己的客户端 scope 里登记 `bot.keys`，并且在 `config/botkeys.php` 的 `clients` 里映射到对应 audience。应用签出来的密钥只能留在它自己那个平台，用户也没法在页面上把它改到别的平台。
+网页签到和管理需要 `features.botkeys` 打开；OAuth 应用要给用户签密钥，需要在自己的客户端 scope 里登记 `bot.keys`，并且在 `config/botkeys.php` 的 `clients` 里映射到对应 audience（插件也可以走 `bot.clients` 钩子登记，见下面「扩展点」）。应用签出来的密钥只能留在它自己那个平台，用户也没法在页面上把它改到别的平台。
 
 ## 用户怎么用
 
@@ -42,6 +42,30 @@
 写操作全部走审批：机器人调用 `POST /bot-api/v1/actions`，拿到 `202` 和审批地址；用户批准后服务端执行库里存的那份输入，机器人再轮询 `GET /bot-api/v1/operations/{uid}`。
 
 通过密钥创建的开放平台应用会在 `oauth_clients.created_by_bot_key` 记下密钥 uid；`apps.list` 的返回里 `owned_by_key` 标出哪几个是这把密钥自己建的。
+
+## 扩展点
+
+核心把「平台、权限、资源、审批」四件事都留了口子，插件不用改核心代码：
+
+| 钩子 | 类型 | 用途 |
+|---|---|---|
+| `bot.scopes` | filter | 追加生态平台的 audience / scope，或改 label / risk / group |
+| `bot.clients` | filter | 追加「OAuth 客户端 → 可签发平台」映射，不用改站点配置 |
+| `bot.resources` | filter | 接管某个平台的资源列表；返回 `null` 才走配置里的 provider |
+| `bot.resource.allowed` | filter | 校验非 `sites` 的资源类型（项目 / 仓库 / 频道） |
+| `bot.key.create` | filter | 创建前看 / 改 `plan`（名称、平台、有效期），或抛异常拒绝 |
+| `bot.action` | filter | 注册、替换、移除本站动作 |
+| `bot.action.approval` | filter | 决定某个动作这次要不要审批 |
+| `bot.approval.ttl` | filter | 调整审批有效期（60–3600 秒） |
+| `bot.verify` | filter | 资源站校验响应返回前改判 |
+
+几个约定：
+
+- **资源列表**：`bot.resources` 的初始值是 `null`。插件返回数组就由它接管（空数组表示这个平台没有可选资源，也不会再去请求 provider）；返回 `null` 才走 `config/botkeys.php` 里的 `provider`。插件新加的平台只要在 `bot.scopes` 里带上 `resources.label`，签发页就会渲染这一块。
+- **非 sites 资源**：`bot.resource.allowed` 拿到核心算出的布尔值，可以放行也可以拒绝。资源站调 `/bot-api/verify` 时仍然只需要传一个 `resource` 字符串，怎么解释由插件和资源站约定。
+- **创建前检查**：`bot.key.create` 返回的 `plan` 会被核心重新校验——插件不能借它加不存在的 scope、给客户端加别的平台，或把有效期拉到站点上限之外。
+- **审批策略**：`BotActions::register()` 的第 6 个参数可以写 `'always'` / `'never'` / 回调。默认按风险走（读直接执行，写和 destructive 要审批）。`bot.action.approval` 是最后一道，返回 `false` 会让 destructive 动作也直接执行，接之前先想清楚。
+- **事件保留**：调度器每小时按 `events.retention_days` 清 `bot_events`（默认 90 天，`0` 表示不清理）。
 
 ## 给资源站的配置
 
@@ -86,6 +110,14 @@ return [
         'max_days' => 90,
         'options' => [1, 7, 30, 90],
         'allow_never' => true,
+    ],
+    'approval' => [
+        // 审批有效期（秒），限制在 60–3600
+        'ttl' => 600,
+    ],
+    'events' => [
+        // bot_events 保留天数；0 = 不清理
+        'retention_days' => 90,
     ],
 ];
 ```
@@ -156,11 +188,15 @@ Content-Type: application/json
 ## 插件钩子
 
 - `bot.scopes`：追加或修改 audience / scope。
-- `bot.resources`：给签发页面提供资源列表。
-- `bot.key.create`：创建前校验。
+- `bot.clients`：追加 OAuth 客户端 → 平台的映射。
+- `bot.resources`：接管签发页的资源列表；返回 `null` 走 provider。
+- `bot.resource.allowed`：校验非 `sites` 的资源类型。
+- `bot.key.create`：创建前校验 / 收紧，可抛异常拒绝。
 - `bot.key.created` / `bot.key.updated` / `bot.key.revoked` / `bot.key.deleted`：签发、编辑、吊销、删除之后。
 - `bot.verify`：校验响应返回前，可以改判。
 - `bot.action`：注册或替换本站动作。
+- `bot.action.approval`：决定这次动作要不要审批。
+- `bot.approval.ttl`：调整审批有效期。
 - `bot.approval.decide`：用户批准 / 拒绝之后。
 - `bot.event`：事件写入之后。
 

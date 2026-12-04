@@ -423,7 +423,7 @@ final class AppData
             if (is_array($meta['resources'] ?? null)) {
                 $resources['label'] = (string)($meta['resources']['label'] ?? 'Sites');
                 try {
-                    $resources['items'] = BotScopes::remoteResources($id, $user);
+                    $resources['items'] = BotScopes::resources($id, $user);
                 } catch (\Throwable $e) {
                     $resources['error'] = $e->getMessage();
                 }

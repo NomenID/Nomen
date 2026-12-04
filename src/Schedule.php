@@ -61,13 +61,21 @@ final class Schedule
             ],
             [
                 'id'    => 'botkeys.expire',
-                'label' => 'Expire bot keys',
+                'label' => 'Expire bot keys and prune events',
                 'owner' => 'core',
-                // 到期未吊销的密钥每小时标一次 expired；校验本来就不认过期密钥，这步只让列表显示对
+                // 到期未吊销的密钥每小时标一次 expired；校验本来就不认过期密钥，这步只让列表显示对。
+                // 顺手按 events.retention_days 清旧事件（0 = 不清理），不然 bot_events 只增不减。
                 'every' => 3600,
                 'run'   => static function (): void {
-                    if (Features::enabled('botkeys')) {
-                        BotKeys::expireDue();
+                    if (!Features::enabled('botkeys')) {
+                        return;
+                    }
+
+                    BotKeys::expireDue();
+
+                    $days = BotScopes::retentionDays();
+                    if ($days > 0) {
+                        BotKeys::pruneEvents($days);
                     }
                 },
             ],

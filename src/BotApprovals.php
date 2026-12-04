@@ -19,6 +19,21 @@ final class BotApprovals
 {
     public const TTL = 600;
 
+    /**
+     * 审批有效期：站点配置 approval.ttl，再给插件一次调整机会；限制在 60–3600 秒。
+     * 太短会让用户来不及看，太长等于把「刚刚验证过身份」的窗口拉长。
+     */
+    public static function ttl(array $key = [], string $scope = '', string $action = ''): int
+    {
+        $config = (array)(BotScopes::config()['approval'] ?? []);
+        $ttl = (int)($config['ttl'] ?? self::TTL);
+        $ttl = max(60, min(3600, $ttl));
+
+        $filtered = Hooks::filter('bot.approval.ttl', $ttl, $key, $scope, $action);
+
+        return max(60, min(3600, (int)$filtered));
+    }
+
     public static function create(
         array $key,
         string $scope,
@@ -55,7 +70,7 @@ final class BotApprovals
 
         $uid = Unid::generate();
         $now = date('Y-m-d H:i:s');
-        $expires = date('Y-m-d H:i:s', time() + self::TTL);
+        $expires = date('Y-m-d H:i:s', time() + self::ttl($key, $scope, $action));
 
         Database::getInstance()->prepare(
             'INSERT INTO bot_approvals

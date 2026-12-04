@@ -58,6 +58,20 @@ final class BotKeys
             throw new \InvalidArgumentException('名称不能超过 80 个字符');
         }
 
+        $expires = self::expiryFromInput($input);
+
+        // 创建前给插件一次接管机会：改名字、收紧平台 / scope / 有效期，或者直接抛异常拒绝
+        $plan = Hooks::filter('bot.key.create', [
+            'name'       => $name,
+            'platforms'  => $platforms,
+            'expires_at' => $expires,
+        ], $user, $clientId);
+        $plan = self::normalizeCreatePlan($plan, $clientId);
+
+        $name = (string)$plan['name'];
+        $platforms = (array)$plan['platforms'];
+        $expires = (string)$plan['expires_at'];
+
         $scopesMap = [];
         $resourcesMap = [];
         foreach ($platforms as $audience => $cfg) {
@@ -89,7 +103,7 @@ final class BotKeys
             ':scopes' => BotScopes::json($scopesMap),
             ':resources' => $resourcesMap === [] ? null : BotScopes::json($resourcesMap),
             ':client' => $clientId,
-            ':expires' => self::expiryFromInput($input),
+            ':expires' => $expires,
             ':created' => $now,
             ':updated' => $now,
         ]);
@@ -490,6 +504,95 @@ final class BotKeys
     }
 
     /**
+     * 校验 bot.key.create 改写后的计划：不能加不存在的 scope、不能给客户端加别的平台、
+     * 也不能把有效期拉到站点上限之外。
+     *
+     * @return array{name:string,platforms:array,expires_at:string}
+     * @throws \InvalidArgumentException
+     */
+    private static function normalizeCreatePlan(mixed $plan, ?string $clientId): array
+    {
+        if (!is_array($plan) || !is_array($plan['platforms'] ?? null) || $plan['platforms'] === []) {
+            throw new \InvalidArgumentException('密钥参数不完整');
+        }
+
+        $name = trim((string)($plan['name'] ?? ''));
+        if ($name === '') {
+            $name = 'Bot key';
+        }
+        if (mb_strlen($name, 'UTF-8') > 80) {
+            throw new \InvalidArgumentException('名称不能超过 80 个字符');
+        }
+
+        $expires = trim((string)($plan['expires_at'] ?? ''));
+        $ts = strtotime($expires);
+        if ($ts === false) {
+            throw new \InvalidArgumentException('有效期格式不正确');
+        }
+
+        $ttl = BotScopes::ttl();
+        if ($ts >= strtotime(self::NEVER)) {
+            if (!$ttl['allow_never']) {
+                throw new \InvalidArgumentException('这个站点不允许不过期的密钥');
+            }
+        } else {
+            if ($ts <= time()) {
+                throw new \InvalidArgumentException('有效期必须晚于现在');
+            }
+            if ($ts > time() + $ttl['max_days'] * 86400) {
+                throw new \InvalidArgumentException('有效期不能超过 ' . $ttl['max_days'] . ' 天');
+            }
+        }
+
+        $clientAudience = null;
+        if ($clientId !== null && $clientId !== '') {
+            $mapping = BotScopes::clientAudience($clientId);
+            if ($mapping === null) {
+                throw new \InvalidArgumentException('这个应用不能创建密钥');
+            }
+            $clientAudience = $mapping['audience'];
+        }
+
+        $platforms = [];
+        $usable = 0;
+
+        foreach ($plan['platforms'] as $audience => $cfg) {
+            $audience = (string)$audience;
+            if (BotScopes::audience($audience) === null) {
+                throw new \InvalidArgumentException('未知的 audience: ' . $audience);
+            }
+            if ($clientAudience !== null && $audience !== $clientAudience) {
+                throw new \InvalidArgumentException('这个应用只能为该平台创建密钥');
+            }
+
+            $cfg = is_array($cfg) ? $cfg : [];
+            [$scopes, $unknown] = BotScopes::checkScopes($audience, (array)($cfg['scopes'] ?? []));
+            $unknown = array_values(array_diff($unknown, [BotScopes::OWN]));
+            if ($unknown !== []) {
+                throw new \InvalidArgumentException('未知的 scope: ' . implode(', ', $unknown));
+            }
+
+            $scopes = array_values(array_diff($scopes, [BotScopes::OWN]));
+            if ($scopes !== []) {
+                $usable++;
+            }
+
+            $sites = $cfg['resources']['sites'] ?? $cfg['sites'] ?? [];
+
+            $platforms[$audience] = [
+                'scopes'    => $scopes,
+                'resources' => BotScopes::normalizeResources($audience, ['sites' => (array)$sites]),
+            ];
+        }
+
+        if ($usable === 0) {
+            throw new \InvalidArgumentException('至少选择一个权限');
+        }
+
+        return ['name' => $name, 'platforms' => $platforms, 'expires_at' => date('Y-m-d H:i:s', $ts)];
+    }
+
+    /**
      * 把网页 / API 的输入整理成「平台 => {scopes, resources}」。
      * 接受两种形状：新的 platforms 映射，或老的 audience + scopes。
      *
@@ -601,9 +704,13 @@ final class BotKeys
         return date('Y-m-d H:i:s', time() + $days * 86400);
     }
 
-    /** 删除 90 天前的事件；由 CLI / 调度器调用 */
+    /** 删除旧事件；$days <= 0 表示不清理。由调度器按 events.retention_days 调用 */
     public static function pruneEvents(int $days = 90): int
     {
+        if ($days <= 0) {
+            return 0;
+        }
+
         $cutoff = date('Y-m-d H:i:s', time() - max(1, $days) * 86400);
         $stmt = self::db()->prepare('DELETE FROM bot_events WHERE created_at < :cutoff');
         $stmt->execute([':cutoff' => $cutoff]);

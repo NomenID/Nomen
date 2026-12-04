@@ -12,12 +12,18 @@
 | `api.response` | filter | data | `/nomen-api` 正常响应编码成 JSON 之前；错误响应（`api.error`）不走这里 |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` 的 siteinfo 组装完 |
 | `bot.action` | filter | actions | 本站 BotKey 的动作清单组装完；插件可以注册、替换或移除动作 |
+| `bot.action.approval` | filter | needs, action, key, input | 决定一次动作要不要走审批之前；返回 true 强制审批，false 直接执行（destructive 动作也会直接执行） |
 | `bot.approval.decide` | run | approval, approved | 用户批准或拒绝一条 BotKey 审批之后 |
+| `bot.approval.ttl` | filter | seconds, key, scope, action | 生成审批事件时；调整有效期，核心限制在 60–3600 秒 |
+| `bot.clients` | filter | clients | 读取「OAuth 客户端 → 可签发平台」映射时；插件可以追加自己的客户端，不用改站点配置 |
 | `bot.event` | run | event | BotKey 事件写入之后；`event` 是原始数组（不含原始密钥） |
+| `bot.key.create` | filter | plan, user, clientId | 创建 BotKey 之前；`plan` 含 name / platforms / expires_at，插件可收紧或抛异常拒绝，改完仍会被核心重新校验 |
 | `bot.key.created` | run | key, user | BotKey 写入数据库之后；`key` 是数据库行（不含原始密钥），插件可以在这一步做通知或同步 |
 | `bot.key.deleted` | run | key, userId | 已吊销 / 已过期的 BotKey 被删除之后；活动日志和审批记录仍然保留 |
 | `bot.key.revoked` | run | key | BotKey 被吊销之后 |
 | `bot.key.updated` | run | key, before, userId | BotKey 的名字 / 平台 / 权限改完之后；`before` 是改之前的 publicRow |
+| `bot.resource.allowed` | filter | allowed, key, resource, audience | 校验密钥能不能操作某个资源时；非 sites 的资源类型（项目 / 仓库 / 频道）用这个扩展 |
+| `bot.resources` | filter | items, audience, user, meta | 签发页组装某个平台的资源列表时；返回数组（可为空）就由插件接管，返回 null 才走站点配置的 provider |
 | `bot.scopes` | filter | audiences | BotKey 的 audience / scope 目录组装完；插件可以追加生态站点的 scope，或修改 label / risk |
 | `bot.verify` | filter | result, key, client | 资源站校验 BotKey 的响应组装完、返回之前；插件可以改判（IP 段、风险级别） |
 | `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()` 算完组判定之后；插件可以改判（按 IP 段、按站点开关），返回布尔值覆盖结果 |
@@ -74,6 +80,14 @@
 - 触发点：
   - `src/BotActions.php`（filter）
 
+### bot.action.approval
+
+- 类型：filter
+- 参数：needs, action, key, input
+- 时机：决定一次动作要不要走审批之前；返回 true 强制审批，false 直接执行（destructive 动作也会直接执行）
+- 触发点：
+  - `src/BotActions.php`（filter）
+
 ### bot.approval.decide
 
 - 类型：run
@@ -82,6 +96,22 @@
 - 触发点：
   - `src/BotApprovals.php`（run）
 
+### bot.approval.ttl
+
+- 类型：filter
+- 参数：seconds, key, scope, action
+- 时机：生成审批事件时；调整有效期，核心限制在 60–3600 秒
+- 触发点：
+  - `src/BotApprovals.php`（filter）
+
+### bot.clients
+
+- 类型：filter
+- 参数：clients
+- 时机：读取「OAuth 客户端 → 可签发平台」映射时；插件可以追加自己的客户端，不用改站点配置
+- 触发点：
+  - `src/BotScopes.php`（filter）
+
 ### bot.event
 
 - 类型：run
@@ -89,6 +119,14 @@
 - 时机：BotKey 事件写入之后；`event` 是原始数组（不含原始密钥）
 - 触发点：
   - `src/BotEvents.php`（run）
+
+### bot.key.create
+
+- 类型：filter
+- 参数：plan, user, clientId
+- 时机：创建 BotKey 之前；`plan` 含 name / platforms / expires_at，插件可收紧或抛异常拒绝，改完仍会被核心重新校验
+- 触发点：
+  - `src/BotKeys.php`（filter）
 
 ### bot.key.created
 
@@ -121,6 +159,22 @@
 - 时机：BotKey 的名字 / 平台 / 权限改完之后；`before` 是改之前的 publicRow
 - 触发点：
   - `src/BotKeys.php`（run）
+
+### bot.resource.allowed
+
+- 类型：filter
+- 参数：allowed, key, resource, audience
+- 时机：校验密钥能不能操作某个资源时；非 sites 的资源类型（项目 / 仓库 / 频道）用这个扩展
+- 触发点：
+  - `src/BotScopes.php`（filter）
+
+### bot.resources
+
+- 类型：filter
+- 参数：items, audience, user, meta
+- 时机：签发页组装某个平台的资源列表时；返回数组（可为空）就由插件接管，返回 null 才走站点配置的 provider
+- 触发点：
+  - `src/BotScopes.php`（filter）
 
 ### bot.scopes
 
