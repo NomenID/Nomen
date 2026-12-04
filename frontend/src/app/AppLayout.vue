@@ -20,6 +20,7 @@ const brand = inject('brand') || {}
 const footerHtml = inject('footerHtml') || ''
 const locales = inject('locales') || []
 const currentLocale = window.NOMEN_LOCALE || 'zh-hans'
+const is2027 = (document.querySelector('meta[name="nomen_skin"]')?.content || '') === 'nomen-2027'
 
 const drawerOpen = ref(false)
 const langOpen = ref(false)
@@ -232,7 +233,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 </script>
 
 <template>
-  <header class="header" :class="{ 'is-stuck': headerStuck }">
+  <header v-if="is2027" class="header" :class="{ 'is-stuck': headerStuck }">
     <div class="header-inner">
       <RouterLink to="/dashboard" class="logo">
         <img v-if="brand.logo" :src="brand.logo" alt="" class="logo-icon" width="32" height="32">
@@ -346,6 +347,83 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
           </div>
         </details>
       </div>
+    </div>
+  </header>
+  <header v-else class="header">
+    <div class="header-inner">
+      <RouterLink to="/dashboard" class="logo">
+        <img v-if="brand.logo" :src="brand.logo" alt="" class="logo-icon" width="32" height="32">
+        <span class="logo-text">{{ brand.name || 'Nomen' }}</span>
+      </RouterLink>
+      <button
+        class="mobile-menu-btn"
+        :class="{ active: drawerOpen }"
+        :aria-label="t('Menu')"
+        :aria-expanded="drawerOpen"
+        aria-controls="mobile-menu-drawer"
+        @click.stop="toggleDrawer"
+      >
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav" id="mainNav">
+        <template v-for="link in navLinks" :key="link.key">
+          <RouterLink
+            v-if="link.key === 'notifications'"
+            :to="link.href"
+            class="nav-notif"
+            :title="link.label"
+            :aria-label="link.label"
+          >
+            <span class="icon icon-bell"></span>
+            <span v-if="viewer.unreadCount > 0" class="nav-notif__count">{{ viewer.unreadCount > 99 ? '99+' : viewer.unreadCount }}</span>
+          </RouterLink>
+          <RouterLink v-else-if="link.spa" :to="link.href" class="nav-link">{{ link.label }}</RouterLink>
+          <a v-else :href="link.href" class="nav-link">{{ link.label }}</a>
+        </template>
+        <span class="nav-user">
+          <img v-if="viewer.avatarUrl" :src="viewer.avatarUrl" alt="" class="nav-avatar">
+          {{ viewer.username }}
+        </span>
+        <button class="nav-link nav-link--danger" @click="logout">{{ t('Sign out') }}</button>
+        <div class="lang-picker" :class="{ 'is-open': langOpen }" v-if="locales.length">
+          <button
+            class="lang-trigger"
+            type="button"
+            :aria-expanded="langOpen"
+            aria-haspopup="true"
+            @click.stop="langOpen ? closeLang() : openLang()"
+          >
+            <span class="icon icon-globe" aria-hidden="true"></span>
+            <span class="lang-trigger-name">{{ (locales.find((l) => l.slug === currentLocale) || {}).name || currentLocale }}</span>
+            <svg class="lang-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="lang-panel" :hidden="!langOpen">
+            <div class="lang-search">
+              <input ref="langSearchEl" v-model="langQuery" type="search" :placeholder="t('Search languages')" autocomplete="off" :aria-label="t('Search languages')">
+            </div>
+            <ul class="lang-list" :aria-label="t('Choose a language')">
+              <li v-for="entry in filteredLocales" :key="entry.slug" :aria-current="entry.slug === currentLocale || undefined">
+                <a
+                  :href="langHref(entry.slug)"
+                  class="lang-option"
+                  :class="{ 'is-active': entry.slug === currentLocale }"
+                  :hreflang="entry.slug"
+                  :lang="entry.slug"
+                >
+                  <span class="lang-option-name" :lang="entry.slug">{{ entry.name }}</span>
+                  <span class="lang-option-meta">{{ entry.english }} · {{ entry.slug }}</span>
+                  <span v-if="entry.slug === currentLocale" class="icon icon-check lang-option-check" aria-hidden="true"></span>
+                </a>
+              </li>
+            </ul>
+            <p v-if="!filteredLocales.length" class="lang-empty">{{ t('No language found') }}</p>
+          </div>
+        </div>
+        <button class="theme-toggle" :title="t('Switch theme')" :aria-label="t('Toggle light / dark theme')" @click="toggleTheme">
+          <span class="icon icon-sun"></span>
+          <span class="icon icon-moon"></span>
+        </button>
+      </nav>
     </div>
   </header>
 

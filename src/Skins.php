@@ -103,6 +103,8 @@ class Skins
     public static function active(): string
     {
         $candidates = [
+            // ?useskin= 覆盖（MediaWiki 的做法，方便预览和分享）
+            (string)($_GET['useskin'] ?? ''),
             (string)(Session::get('user_skin') ?? ''),
             (string)($_COOKIE['nomen_skin'] ?? ''),
             self::defaultSlug(),

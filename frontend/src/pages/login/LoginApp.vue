@@ -10,6 +10,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useT } from '../../composables/useT.js'
 const { t } = useT()
+const is2027 = (document.querySelector('meta[name="nomen_skin"]')?.content || '') === 'nomen-2027'
 import BaseAlert from '../../components/BaseAlert.vue'
 import CaptchaInput from '../../components/CaptchaInput.vue'
 import PluginSlot from '../../components/PluginSlot.vue'
@@ -401,7 +402,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="auth-card auth-card--split">
+  <div class="auth-card" :class="{ 'auth-card--split': is2027 }">
     <div class="auth-main">
     <div class="auth-header">
       <div class="auth-logo">
@@ -472,7 +473,7 @@ onBeforeUnmount(() => {
 
         <PluginSlot v-if="current === 'password'" name="auth.login.before_submit" />
 
-        <button type="submit" class="btn btn-primary">{{ t('Sign in') }}</button>
+        <button type="submit" class="btn btn-primary" :class="{ 'btn-block': !is2027 }">{{ t('Sign in') }}</button>
       </form>
 
       <form method="POST" action="/login/code" class="auth-form" id="code-form" v-show="current === 'email_code'">
@@ -572,7 +573,7 @@ onBeforeUnmount(() => {
 
         <PluginSlot v-if="current === 'email_code'" name="auth.login.before_submit" />
 
-        <button type="submit" class="btn btn-primary">{{ t('Sign in') }}</button>
+        <button type="submit" class="btn btn-primary" :class="{ 'btn-block': !is2027 }">{{ t('Sign in') }}</button>
       </form>
 
       <form class="auth-form" id="biometric-form" v-show="current === 'biometric'">
@@ -583,6 +584,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="btn btn-primary"
+          :class="{ 'btn-block': !is2027 }"
           id="biometric-login-btn"
           :disabled="biometricBusy"
           @click="biometricLogin"
@@ -628,6 +630,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="btn btn-primary"
+          :class="{ 'btn-block': !is2027 }"
           @click="goExtra(method)"
         >{{ t('Continue with {:method}', { method: labelFor(method.id) }) }}</button>
       </div>
@@ -686,9 +689,39 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    <template v-if="!is2027">
+      <div class="auth-footer">
+        <p>{{ t("Don't have an account?") }} <a :href="props.redirectTo && props.redirectTo !== '/dashboard' ? '/register?redirect_to=' + encodeURIComponent(props.redirectTo) : '/register'">{{ t('Create one') }}</a></p>
+        <p class="auth-footer__note">
+          {{ t('Remember any one of your verification methods? Use it to pass the first step — once you reach the two-step verification page you can start online recovery') }}
+        </p>
+        <p class="auth-footer__note" v-if="props.supportEmail">
+          {{ t('Need help? Contact support.') }}
+          <a :href="'mailto:' + props.supportEmail">{{ props.supportEmail }}</a>
+        </p>
+      </div>
+      <div class="auth-legal" v-if="props.legalLinks.length">
+        <p>
+          {{ t('By signing in, you agree to the') }}
+          <template v-for="(link, i) in props.legalLinks" :key="link.url">
+            <span v-if="i > 0"> · </span>
+            <a :href="link.url" target="_blank">{{ t(link.label) }}</a>
+          </template>
+        </p>
+      </div>
+      <div class="auth-legal" v-if="props.additionalTerms.length">
+        <p>
+          {{ t('Additional terms') }}:
+          <template v-for="(link, i) in props.additionalTerms" :key="link.url">
+            <span v-if="i > 0"> · </span>
+            <a :href="link.url" target="_blank">{{ t(link.label) }}</a>
+          </template>
+        </p>
+      </div>
+    </template>
     </div>
 
-    <aside class="auth-aside">
+    <aside v-if="is2027" class="auth-aside">
       <p class="auth-aside__lead">{{ t('Don\'t have an account?') }} <a :href="props.redirectTo && props.redirectTo !== '/dashboard' ? '/register?redirect_to=' + encodeURIComponent(props.redirectTo) : '/register'">{{ t('Create one') }}</a></p>
 
       <p class="auth-footer__note">
