@@ -81,6 +81,9 @@ class ActivityLog
         'pages.create'                    => 'Create page',
         'pages.update'                    => 'Edit page',
         'pages.delete'                    => 'Delete page',
+        'pages.nav'                       => 'Change docs navigation',
+        'pages.redirect'                  => 'Docs redirect hit',
+        'pages.import'                    => 'Import docs',
 
         'security.password_change'        => 'Change password',
         'security.password_reset'         => 'Reset password with code',

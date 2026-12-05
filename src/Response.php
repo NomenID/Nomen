@@ -71,6 +71,10 @@ class Response
         $html = Url::filterHtml($html);
         $html = (string)Hooks::filter('response.html', $html, $layout);
 
+        if (Hooks::filter('response.minify', true, $layout) !== false) {
+            $html = Html::minify($html);
+        }
+
         self::hookHeaders('view');
         echo $html;
     }

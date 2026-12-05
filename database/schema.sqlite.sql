@@ -655,6 +655,34 @@ CREATE TABLE scheduled_tasks (
   failures INTEGER NOT NULL DEFAULT 0
 );
 
+DROP TABLE IF EXISTS scheduled_queue;
+CREATE TABLE scheduled_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  task TEXT NOT NULL,
+  payload TEXT NOT NULL DEFAULT '',
+  due_at INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL DEFAULT 0,
+  claimed_until INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'queued',
+  error TEXT NOT NULL DEFAULT '',
+  finished_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_scheduled_queue_due ON scheduled_queue (status, due_at);
+CREATE INDEX idx_scheduled_queue_task ON scheduled_queue (task);
+
+DROP TABLE IF EXISTS scheduled_runs;
+CREATE TABLE scheduled_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  task TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'task',
+  started_at INTEGER NOT NULL DEFAULT 0,
+  finished_at INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT '',
+  output TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX idx_scheduled_runs_started ON scheduled_runs (started_at);
+CREATE INDEX idx_scheduled_runs_open ON scheduled_runs (finished_at);
+
 DROP TABLE IF EXISTS identity_providers;
 CREATE TABLE identity_providers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

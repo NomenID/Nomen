@@ -24,6 +24,12 @@ final class Schedule
     /** 任务卡住多久之后允许重试（秒） */
     private const LOCK_TTL = 600;
 
+    /** 一次性任务被领走之后多久没跑完就放回队列（秒） */
+    private const QUEUE_LOCK_TTL = 600;
+
+    /** 运行记录保留多久（秒） */
+    private const RUN_TTL = 7 * 86400;
+
     /** 间隔下限，避免插件写 every => 1 把机器打满 */
     private const MIN_INTERVAL = 30;
 
@@ -172,7 +178,12 @@ final class Schedule
     {
         $out = [];
         $db = Database::getInstance();
-        $deadline = time() + max(5, $budget);
+        $budget = max(5, (int)Hooks::filter('schedule.budget', $budget));
+        $deadline = time() + $budget;
+        Hooks::run('schedule.run.before', [$budget]);
+
+        self::runQueue($db, $deadline, $out);
+        self::pruneRuns($db);
 
         foreach (self::tasks() as $task) {
             if (time() >= $deadline) {
@@ -188,9 +199,14 @@ final class Schedule
             $started = microtime(true);
             $status = 'ok';
             $error = '';
+            $runId = self::startRun($db, $task['id'], 'task');
 
             try {
-                ($task['run'])();
+                if (Hooks::run('schedule.task.before', [$task['id'], 'task', []]) === false) {
+                    $status = 'skipped';
+                } else {
+                    ($task['run'])();
+                }
             } catch (Throwable $e) {
                 $status = 'error';
                 $error = mb_substr($e->getMessage(), 0, 1000);
@@ -198,16 +214,341 @@ final class Schedule
             }
 
             self::finish($db, $task, $status, $error);
+            $elapsed = microtime(true) - $started;
+            self::finishRun($db, $runId, $status, $error, $elapsed);
+            Hooks::run('schedule.task.after', [$task['id'], 'task', $status, $error, $elapsed]);
+
             $out[] = sprintf(
                 '%s %s %s (%.2fs)',
                 Time::localNow(),
                 $task['id'],
                 $status,
-                microtime(true) - $started
+                $elapsed
             );
         }
 
+        Hooks::run('schedule.run.after', [$out]);
+
         return $out;
+    }
+
+    /**
+     * 把一次性任务排到下一分钟。插件通过 schedule.handlers 注册 task => callable，
+     * 之后在任何钩子里调用这里就能让它在下次心跳跑起来（没有 cron 的站会等下一次请求）。
+     *
+     * @param array<string, mixed> $payload
+     */
+    public static function soon(string $task, array $payload = [], ?int $dueAt = null): bool
+    {
+        $task = strtolower(trim($task));
+        if (!preg_match('/^[a-z][a-z0-9._-]{0,63}$/', $task)) {
+            error_log('[schedule] 排入队列的任务 id 不合法：' . $task);
+            return false;
+        }
+        if (!isset(self::handlers()[$task])) {
+            error_log('[schedule] 排入队列失败，没有注册 handler：' . $task);
+            return false;
+        }
+        if (!self::readyTable('scheduled_queue')) {
+            return false;
+        }
+
+        $dueAt ??= self::nextMinute();
+
+        try {
+            $db = Database::getInstance();
+            $stmt = $db->prepare(
+                'INSERT INTO scheduled_queue (task, payload, due_at, created_at, claimed_until, status)
+                 VALUES (:task, :payload, :due, :created, 0, :status)'
+            );
+            $stmt->execute([
+                ':task'    => $task,
+                ':payload' => (string)json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                ':due'     => $dueAt,
+                ':created' => time(),
+                ':status'  => 'queued',
+            ]);
+
+            Hooks::run('schedule.enqueued', [$task, $payload, $dueAt, (int)$db->lastInsertId()]);
+
+            return true;
+        } catch (Throwable $e) {
+            error_log('[schedule] 排入队列失败：' . $e->getMessage());
+
+            return false;
+        }
+    }
+
+    /** 下一分钟的起点（Unix 时间戳）。 */
+    public static function nextMinute(?int $now = null): int
+    {
+        $now ??= time();
+
+        return (intdiv($now, 60) + 1) * 60;
+    }
+
+    /**
+     * 插件注册的一次性任务：id => callable(array $payload)。
+     *
+     * @return array<string, callable>
+     */
+    public static function handlers(): array
+    {
+        $out = [];
+        $provided = Hooks::filter('schedule.handlers', []);
+
+        foreach ((array)$provided as $id => $handler) {
+            $id = strtolower(trim((string)$id));
+            if ($id === '' || !preg_match('/^[a-z][a-z0-9._-]{0,63}$/', $id) || !is_callable($handler)) {
+                continue;
+            }
+            $out[$id] = $handler;
+        }
+
+        return $out;
+    }
+
+    /** 正在跑的任务（最近 10 分钟内有开始、还没结束的记录）。 */
+    public static function running(): array
+    {
+        if (!self::readyTable('scheduled_runs')) {
+            return [];
+        }
+
+        try {
+            $stmt = Database::getInstance()->prepare(
+                'SELECT * FROM scheduled_runs WHERE finished_at = 0 AND started_at >= :since ORDER BY started_at ASC'
+            );
+            $stmt->execute([':since' => time() - 600]);
+
+            return $stmt->fetchAll() ?: [];
+        } catch (PDOException $e) {
+            error_log('[schedule] 读取运行状态失败：' . $e->getMessage());
+
+            return [];
+        }
+    }
+
+    /** 最近的运行记录，新的在前。 */
+    public static function recentRuns(int $limit = 50): array
+    {
+        if (!self::readyTable('scheduled_runs')) {
+            return [];
+        }
+
+        try {
+            $stmt = Database::getInstance()->prepare(
+                'SELECT * FROM scheduled_runs ORDER BY id DESC LIMIT :limit'
+            );
+            $stmt->bindValue(':limit', max(1, min(200, $limit)), PDO::PARAM_INT);
+            $stmt->execute();
+
+            return $stmt->fetchAll() ?: [];
+        } catch (PDOException $e) {
+            error_log('[schedule] 读取运行记录失败：' . $e->getMessage());
+
+            return [];
+        }
+    }
+
+    /** @return array{pending: int, running: int, done: int, error: int} */
+    public static function queueStats(): array
+    {
+        $out = ['pending' => 0, 'running' => 0, 'done' => 0, 'error' => 0];
+        if (!self::readyTable('scheduled_queue')) {
+            return $out;
+        }
+
+        try {
+            foreach (Database::getInstance()->query(
+                'SELECT status, COUNT(*) AS n FROM scheduled_queue GROUP BY status'
+            )->fetchAll() ?: [] as $row) {
+                $status = (string)($row['status'] ?? '');
+                $count = (int)($row['n'] ?? 0);
+                if ($status === 'queued') {
+                    $out['pending'] += $count;
+                } elseif ($status === 'running') {
+                    $out['running'] += $count;
+                } elseif ($status === 'done' || $status === 'ok' || $status === 'skipped') {
+                    $out['done'] += $count;
+                } else {
+                    $out['error'] += $count;
+                }
+            }
+        } catch (PDOException $e) {
+            error_log('[schedule] 读取队列状态失败：' . $e->getMessage());
+        }
+
+        return $out;
+    }
+
+    /**
+     * 跑队列里到点的一次性任务。
+     *
+     * @param string[] $out
+     */
+    private static function runQueue(PDO $db, int $deadline, array &$out): void
+    {
+        if (!self::readyTable('scheduled_queue')) {
+            return;
+        }
+
+        $handlers = self::handlers();
+        $limit = 50;
+
+        while ($limit-- > 0 && time() < $deadline) {
+            $now = time();
+
+            try {
+                $stmt = $db->prepare(
+                    'SELECT * FROM scheduled_queue
+                     WHERE status = :queued AND due_at <= :now AND claimed_until < :now2
+                     ORDER BY due_at ASC, id ASC LIMIT 1'
+                );
+                $stmt->execute([':queued' => 'queued', ':now' => $now, ':now2' => $now]);
+                $row = $stmt->fetch();
+                if (!$row) {
+                    return;
+                }
+
+                $claim = $db->prepare(
+                    'UPDATE scheduled_queue SET status = :running, claimed_until = :until
+                     WHERE id = :id AND status = :queued2'
+                );
+                $claim->execute([
+                    ':running' => 'running',
+                    ':until'   => $now + self::QUEUE_LOCK_TTL,
+                    ':id'      => (int)$row['id'],
+                    ':queued2' => 'queued',
+                ]);
+                if ($claim->rowCount() !== 1) {
+                    continue;
+                }
+            } catch (PDOException $e) {
+                error_log('[schedule] 读取队列失败：' . $e->getMessage());
+                return;
+            }
+
+            $task = (string)$row['task'];
+            $payload = json_decode((string)($row['payload'] ?? ''), true);
+            $payload = is_array($payload) ? $payload : [];
+
+            $started = microtime(true);
+            $status = 'ok';
+            $error = '';
+            $runId = self::startRun($db, $task, 'queue');
+
+            $handler = $handlers[$task] ?? null;
+            if (!is_callable($handler)) {
+                $status = 'error';
+                $error = '没有注册 schedule.handlers：' . $task;
+            } elseif (Hooks::run('schedule.task.before', [$task, 'queue', $payload]) === false) {
+                $status = 'skipped';
+            } else {
+                try {
+                    $handler($payload);
+                } catch (Throwable $e) {
+                    $status = 'error';
+                    $error = mb_substr($e->getMessage(), 0, 1000);
+                    error_log('[schedule] queue:' . $task . ' 失败: ' . $e->getMessage());
+                }
+            }
+
+            $elapsed = microtime(true) - $started;
+            self::finishQueue($db, (int)$row['id'], $status, $error);
+            self::finishRun($db, $runId, $status, $error, $elapsed);
+            Hooks::run('schedule.task.after', [$task, 'queue', $status, $error, $elapsed]);
+
+            $out[] = sprintf('%s queue:%s %s (%.2fs)', Time::localNow(), $task, $status, $elapsed);
+        }
+    }
+
+    private static function finishQueue(PDO $db, int $id, string $status, string $error): void
+    {
+        try {
+            $stmt = $db->prepare(
+                'UPDATE scheduled_queue SET status = :status, error = :error, finished_at = :now, claimed_until = 0
+                 WHERE id = :id'
+            );
+            $stmt->execute([
+                ':status' => $status,
+                ':error'  => $error,
+                ':now'    => time(),
+                ':id'     => $id,
+            ]);
+        } catch (PDOException $e) {
+            error_log('[schedule] 写回队列状态失败：' . $e->getMessage());
+        }
+    }
+
+    private static function startRun(PDO $db, string $task, string $kind): int
+    {
+        if (!self::readyTable('scheduled_runs')) {
+            return 0;
+        }
+
+        try {
+            $stmt = $db->prepare(
+                'INSERT INTO scheduled_runs (task, kind, started_at, finished_at, status, output)
+                 VALUES (:task, :kind, :started, 0, :status, :output)'
+            );
+            $stmt->execute([
+                ':task'    => $task,
+                ':kind'    => $kind,
+                ':started' => time(),
+                ':status'  => 'running',
+                ':output'  => '',
+            ]);
+
+            return (int)$db->lastInsertId();
+        } catch (PDOException $e) {
+            error_log('[schedule] 写运行记录失败：' . $e->getMessage());
+
+            return 0;
+        }
+    }
+
+    private static function finishRun(PDO $db, int $id, string $status, string $error, float $elapsed): void
+    {
+        if ($id <= 0) {
+            return;
+        }
+
+        try {
+            $stmt = $db->prepare(
+                'UPDATE scheduled_runs SET finished_at = :now, status = :status, output = :output WHERE id = :id'
+            );
+            $stmt->execute([
+                ':now'    => time(),
+                ':status' => $status,
+                ':output' => mb_substr(sprintf('%s (%.2fs)', $error, $elapsed), 0, 1000),
+                ':id'     => $id,
+            ]);
+        } catch (PDOException $e) {
+            error_log('[schedule] 写回运行记录失败：' . $e->getMessage());
+        }
+    }
+
+    private static function pruneRuns(PDO $db): void
+    {
+        if (!self::readyTable('scheduled_runs')) {
+            return;
+        }
+
+        try {
+            $cutoff = time() - self::RUN_TTL;
+            $stmt = $db->prepare('DELETE FROM scheduled_runs WHERE started_at < :cutoff');
+            $stmt->execute([':cutoff' => $cutoff]);
+
+            if (self::readyTable('scheduled_queue')) {
+                $queue = $db->prepare(
+                    'DELETE FROM scheduled_queue WHERE status NOT IN (:queued, :running) AND finished_at < :cutoff'
+                );
+                $queue->execute([':queued' => 'queued', ':running' => 'running', ':cutoff' => $cutoff]);
+            }
+        } catch (PDOException $e) {
+            error_log('[schedule] 清理运行记录失败：' . $e->getMessage());
+        }
     }
 
     /** 任务第一次出现时补一行；间隔改了跟着更新 */
@@ -264,11 +605,16 @@ final class Schedule
     /** 表在不在：老站还没跑 upgrade 时后台只提示，不炸 */
     public static function ready(): bool
     {
-        try {
-            Database::getInstance()->query('SELECT 1 FROM scheduled_tasks LIMIT 1');
+        return self::readyTable('scheduled_tasks');
+    }
 
-            return true;
-        } catch (PDOException) {
+    private static function readyTable(string $table): bool
+    {
+        try {
+            $db = Database::getInstance();
+
+            return Database::dialectFor($db)->tableExists($db, $table);
+        } catch (Throwable) {
             return false;
         }
     }
@@ -306,10 +652,15 @@ final class Schedule
         }
 
         return [
-            'ready'    => self::ready(),
-            'crontab'  => self::crontab(),
-            'lastTick' => (int)($rows['core.tick']['last_run_at'] ?? 0),
-            'tasks'    => $tasks,
+            'ready'       => self::ready(),
+            'crontab'     => self::crontab(),
+            'lastTick'    => (int)($rows['core.tick']['last_run_at'] ?? 0),
+            'tasks'       => $tasks,
+            'queue'       => self::queueStats(),
+            'handlers'    => array_keys(self::handlers()),
+            'running'     => self::running(),
+            'recentRuns'  => self::recentRuns(20),
+            'nextMinute'  => self::nextMinute(),
         ];
     }
 

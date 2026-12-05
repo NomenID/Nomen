@@ -539,6 +539,40 @@ CREATE TABLE `scheduled_tasks` (
   PRIMARY KEY (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `scheduled_queue`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `scheduled_queue` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `task` varchar(64) NOT NULL,
+  `payload` mediumtext NOT NULL,
+  `due_at` bigint NOT NULL DEFAULT 0,
+  `created_at` bigint NOT NULL DEFAULT 0,
+  `claimed_until` bigint NOT NULL DEFAULT 0,
+  `status` varchar(16) NOT NULL DEFAULT 'queued',
+  `error` varchar(1000) NOT NULL DEFAULT '',
+  `finished_at` bigint NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `idx_scheduled_queue_due` (`status`, `due_at`),
+  KEY `idx_scheduled_queue_task` (`task`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `scheduled_runs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `scheduled_runs` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `task` varchar(64) NOT NULL,
+  `kind` varchar(16) NOT NULL DEFAULT 'task',
+  `started_at` bigint NOT NULL DEFAULT 0,
+  `finished_at` bigint NOT NULL DEFAULT 0,
+  `status` varchar(16) NOT NULL DEFAULT '',
+  `output` varchar(1000) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  KEY `idx_scheduled_runs_started` (`started_at`),
+  KEY `idx_scheduled_runs_open` (`finished_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `identity_providers`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;

@@ -52,3 +52,25 @@ test('插件任务走 schedule.tasks，非法条目被忽略，核心不被顶�
 test('crontab 那行指向 schedule run', static function (): void {
     assertMatches('/schedule run/', Schedule::crontab());
 });
+
+test('下一分钟按整分钟向上取整', static function (): void {
+    assertSame(1020, Schedule::nextMinute(1000));
+    assertSame(1080, Schedule::nextMinute(1020));
+    assertSame(1080, Schedule::nextMinute(1021));
+});
+
+test('一次性任务的 handler 只认合法的 id 和回调', static function (): void {
+    Hooks::add('schedule.handlers', static function (array $handlers): array {
+        $handlers['demo.once'] = static fn(array $payload) => null;
+        $handlers['bad id'] = static fn() => null;
+        $handlers['demo.notcallable'] = 'not a function';
+
+        return $handlers;
+    });
+
+    $handlers = Schedule::handlers();
+
+    assertTrue(isset($handlers['demo.once']), '合法 handler 要收下');
+    assertTrue(!isset($handlers['bad id']), '非法 id 要忽略');
+    assertTrue(!isset($handlers['demo.notcallable']), '不可调用的 handler 要忽略');
+});
