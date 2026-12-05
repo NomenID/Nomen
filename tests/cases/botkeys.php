@@ -37,6 +37,7 @@ $botFixture = static function (): PDO {
         audience TEXT NOT NULL,
         scopes TEXT NOT NULL,
         resources TEXT,
+        full_access INTEGER NOT NULL DEFAULT 0,
         created_by_client_id TEXT,
         expires_at TEXT NOT NULL,
         last_used_at TEXT,
@@ -248,6 +249,32 @@ test('bot.key.create 能改计划，改坏会被核心拒绝', static function (
         assertThrows(static fn() => BotKeys::create($user, $input), '钩子改成未知 scope 应拒绝');
     } finally {
         Hooks::removeAll('bot.key.create');
+        Database::setInstance(null);
+    }
+});
+
+test('完全访问写进密钥，写操作默认跳过审批', static function () use ($botFixture): void {
+    $botFixture();
+    $user = ['id' => 1, 'username' => 'alice'];
+
+    try {
+        $created = BotKeys::create($user, [
+            'name'        => 'full',
+            'platforms'   => ['local' => ['scopes' => ['site.apps.write'], 'sites' => []]],
+            'expiry'      => ['mode' => 'never'],
+            'full_access' => true,
+        ]);
+
+        assertSame(true, $created['key']['full_access']);
+
+        $row = BotKeys::findByUid($created['key']['uid']);
+        $method = new ReflectionMethod(BotActions::class, 'needsApproval');
+        $method->setAccessible(true);
+        assertSame(false, $method->invoke(null, ['risk' => 'write'], $row, []), '完全访问不再走默认审批');
+
+        $updated = BotKeys::update(1, $created['key']['uid'], ['full_access' => false]);
+        assertSame(false, $updated['full_access']);
+    } finally {
         Database::setInstance(null);
     }
 });

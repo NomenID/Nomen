@@ -963,6 +963,143 @@ body:has(.auth-container) .site-boat {
     overflow-wrap: anywhere;
 }
 
+.plugin-table td:first-child {
+    white-space: normal;
+}
+
+.plugin-deps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
+}
+
+.plugin-dep {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-text-muted);
+    font-size: var(--text-2xs);
+    line-height: 1.7;
+}
+
+.plugin-dep--ok {
+    border-color: var(--color-success);
+    color: var(--color-success);
+}
+
+.plugin-dep--version {
+    border-color: var(--color-warning);
+    color: var(--color-warning);
+}
+
+.plugin-dep--failed,
+.plugin-dep--missing {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+}
+
+.nc > :first-child {
+    margin-top: 0;
+}
+
+.nc > :last-child {
+    margin-bottom: 0;
+}
+
+.nc h2,
+.nc h3,
+.nc h4,
+.nc h5,
+.nc h6 {
+    margin: var(--space-4) 0 var(--space-2);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.nc h2 {
+    font-size: var(--text-lg);
+}
+
+.nc h3 {
+    font-size: var(--text-md);
+}
+
+.nc p {
+    margin: 0 0 var(--space-2);
+    line-height: 1.7;
+}
+
+.nc ul,
+.nc ol {
+    margin: 0 0 var(--space-2);
+    padding-left: 1.4em;
+}
+
+.nc li {
+    margin-bottom: 2px;
+    line-height: 1.7;
+}
+
+.nc blockquote {
+    margin: 0 0 var(--space-2);
+    padding-left: var(--space-3);
+    border-left: 2px solid var(--color-border);
+    color: var(--color-text-muted);
+}
+
+.nc code {
+    padding: 1px 4px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+}
+
+.nc pre {
+    margin: 0 0 var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-secondary);
+    overflow-x: auto;
+}
+
+.nc pre code {
+    padding: 0;
+    background: none;
+}
+
+.nc .nc-table {
+    margin: 0 0 var(--space-2);
+    overflow-x: auto;
+}
+
+.nc .nc-table table {
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
+
+.nc .nc-table th,
+.nc .nc-table td {
+    padding: 4px 10px;
+    border: 1px solid var(--color-border);
+    text-align: left;
+}
+
+.nc .nc-table th {
+    background: var(--color-bg-secondary);
+    font-weight: 600;
+}
+
+.nc .nc-redlink {
+    color: var(--color-danger);
+    border-bottom: 1px dotted currentColor;
+    cursor: help;
+}
+
 @media (max-width: 720px) {
     .special-page {
         padding-top: var(--space-6);

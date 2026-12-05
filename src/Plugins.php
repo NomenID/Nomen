@@ -256,6 +256,48 @@ class Plugins
         return $out;
     }
 
+    /**
+     * 某个插件的依赖状态，给后台展示用；和加载顺序用同一份清单数据，
+     * 但这里不抛异常，缺依赖、没启用、版本不够都只是状态。
+     *
+     * @return array<int, array{slug:string,name:string,constraint:string,version:string,state:string,homepage:string}>
+     */
+    public static function dependencyReport(string $slug): array
+    {
+        $all = self::all();
+        $enabled = self::enabled();
+        $loaded = self::loaded();
+        $out = [];
+
+        foreach (self::pluginRequirements($slug) as $dependency => $constraint) {
+            $manifest = $all[$dependency] ?? null;
+            $version = $manifest !== null ? (string)($manifest['version'] ?? '') : '';
+
+            if ($manifest === null) {
+                $state = 'missing';
+            } elseif (!in_array($dependency, $enabled, true)) {
+                $state = 'disabled';
+            } elseif (!self::satisfiesVersion($version, $constraint)) {
+                $state = 'version';
+            } elseif (!isset($loaded[$dependency])) {
+                $state = 'failed';
+            } else {
+                $state = 'ok';
+            }
+
+            $out[] = [
+                'slug'       => $dependency,
+                'name'       => (string)($manifest['name'] ?? $dependency),
+                'constraint' => $constraint,
+                'version'    => $version,
+                'state'      => $state,
+                'homepage'   => (string)($manifest['homepage'] ?? ''),
+            ];
+        }
+
+        return $out;
+    }
+
     /** @return array<string, array> */
     public static function loaded(): array
     {

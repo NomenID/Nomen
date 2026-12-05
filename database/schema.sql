@@ -664,6 +664,7 @@ CREATE TABLE `bot_keys` (
   `audience` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
   `scopes` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `resources` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `full_access` tinyint(1) NOT NULL DEFAULT 0,
   `created_by_client_id` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `expires_at` datetime NOT NULL,
   `last_used_at` datetime DEFAULT NULL,

@@ -10,6 +10,7 @@
 namespace Nomen\Src\Special;
 
 use Nomen\Src\Captcha;
+use Nomen\Src\NomenCode;
 use Nomen\Src\Plugins as PluginRegistry;
 
 class Plugins
@@ -20,7 +21,8 @@ class Plugins
         $loaded = PluginRegistry::loaded();
         $enabled = PluginRegistry::enabled();
 
-        $html = '<table class="table"><tr><th>' . t('Plugins') . '</th><th>' . t('Version') . '</th><th>' . t('Status') . '</th></tr>';
+        $html = '<table class="table plugin-table"><tr><th>' . t('Plugins') . '</th><th>' . t('Version')
+            . '</th><th>' . t('Requirements') . '</th><th>' . t('Status') . '</th></tr>';
         foreach ($all as $slug => $manifest) {
             if (isset($loaded[$slug])) {
                 $status = t('Running');
@@ -29,9 +31,50 @@ class Plugins
             } else {
                 $status = t('Not enabled');
             }
-            $html .= '<tr><td>' . htmlspecialchars((string)$manifest['name'])
+
+            $dependencies = PluginRegistry::dependencyReport($slug);
+            $message = $manifest['requires']['message'] ?? '';
+            $message = is_string($message) ? trim($message) : '';
+            $requirements = '';
+
+            if ($dependencies !== []) {
+                $requirements .= '<div class="plugin-deps">';
+                foreach ($dependencies as $dependency) {
+                    $label = $dependency['name'];
+                    if ($dependency['constraint'] !== '') {
+                        $label .= ' ' . $dependency['constraint'];
+                    }
+                    if ($dependency['homepage'] !== '') {
+                        $label = '<a href="' . htmlspecialchars($dependency['homepage']) . '">'
+                            . htmlspecialchars($label) . '</a>';
+                    } else {
+                        $label = htmlspecialchars($label);
+                    }
+
+                    $requirements .= '<span class="plugin-dep plugin-dep--'
+                        . htmlspecialchars($dependency['state']) . '" title="'
+                        . htmlspecialchars(self::dependencyStateLabel($dependency['state'])) . '">'
+                        . $label . '</span>';
+                }
+                $requirements .= '</div>';
+            }
+
+            if ($message !== '') {
+                $requirements .= '<div class="nc">'
+                    . NomenCode::render(t($message), ['plugin' => $slug]) . '</div>';
+            } elseif ($dependencies === []) {
+                $requirements = '<span class="form-hint">' . t('No plugin prerequisites.') . '</span>';
+            }
+
+            $name = htmlspecialchars((string)$manifest['name']);
+            if (!empty($manifest['homepage'])) {
+                $name = '<a href="' . htmlspecialchars((string)$manifest['homepage']) . '">' . $name . '</a>';
+            }
+
+            $html .= '<tr id="plugin-' . htmlspecialchars($slug) . '"><td>' . $name
                 . '<br><span class="form-hint">' . htmlspecialchars(t((string)($manifest['description'] ?? ''))) . '</span></td>'
                 . '<td>' . htmlspecialchars((string)($manifest['version'] ?? '')) . '</td>'
+                . '<td>' . $requirements . '</td>'
                 . '<td>' . htmlspecialchars($status) . '</td></tr>';
         }
         $html .= '</table>';
@@ -52,5 +95,17 @@ class Plugins
         $html .= '</table>';
 
         return $html;
+    }
+
+    private static function dependencyStateLabel(string $state): string
+    {
+        return match ($state) {
+            'ok'       => t('Available'),
+            'missing'  => t('Not installed'),
+            'disabled' => t('Not enabled'),
+            'version'  => t('Version too low'),
+            'failed'   => t('Failed to load'),
+            default    => $state,
+        };
     }
 }

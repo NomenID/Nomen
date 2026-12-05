@@ -149,6 +149,46 @@
     "args": "parsed, context",
     "when": "NomenCode 解析完成或命中缓存后；返回 `text` / `directives` 结构，可以改写结果"
   },
+  "nomencode.tags": {
+    "type": "filter",
+    "args": "tags",
+    "when": "NomenCode 标签表组装时；返回 `name => callable`，插件可以补原生 `{name}...{/name}` 标签"
+  },
+  "nomencode.functions": {
+    "type": "filter",
+    "args": "functions",
+    "when": "NomenCode 函数表组装时；返回 `name => callable`，插件可以补原生 `{name:arg|arg}` 函数"
+  },
+  "nomencode.link": {
+    "type": "filter",
+    "args": "url, target, context",
+    "when": "内部链接 `[[目标]]` 或 `{link:目标}` 解析时；返回 URL 字符串，返回 null 表示没解析到（渲染成红链）"
+  },
+  "nomencode.link.cache.ttl": {
+    "type": "filter",
+    "args": "ttl, target, context",
+    "when": "内部链接解析缓存；返回秒数，0 表示这次不缓存"
+  },
+  "nomencode.link.cache.key": {
+    "type": "filter",
+    "args": "key, target, context",
+    "when": "内部链接解析缓存键；上下文会影响解析结果时把它加进键里"
+  },
+  "nomencode.render": {
+    "type": "filter",
+    "args": "html, context",
+    "when": "NomenCode 渲染成 HTML 之后、返回之前；可以改整段结果"
+  },
+  "nomencode.render.cache.ttl": {
+    "type": "filter",
+    "args": "ttl, context",
+    "when": "NomenCode 渲染缓存；返回秒数，0 表示这次不缓存"
+  },
+  "nomencode.render.cache.key": {
+    "type": "filter",
+    "args": "key, text, context",
+    "when": "NomenCode 渲染缓存键；上下文会影响输出时把它加进键里"
+  },
   "http.headers": {
     "type": "filter",
     "args": "headers, kind",
@@ -495,7 +535,7 @@
   "bot.key.create": {
     "type": "filter",
     "args": "plan, user, clientId",
-    "when": "创建 BotKey 之前；`plan` 含 name / platforms / expires_at，插件可收紧或抛异常拒绝，改完仍会被核心重新校验"
+    "when": "创建 BotKey 之前；`plan` 含 name / platforms / expires_at / full_access，插件可收紧或抛异常拒绝，改完仍会被核心重新校验"
   },
   "bot.key.created": {
     "type": "run",

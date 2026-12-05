@@ -21,6 +21,7 @@ BotKey 主表。只存原始密钥的 SHA-256 哈希；平台、scope、资源�
 | `audience` | VARCHAR(32) | 否 | — | 主平台（多平台时取第一个）；完整列表看 scopes 的键 |
 | `scopes` | TEXT | 否 | — | 平台 → scope 列表的 JSON 映射，例如 `{"local":["site.apps.read","own"]}`；老数据是一个 scope 数组，读的时候按 audience 折算 |
 | `resources` | TEXT | 是 | NULL | 按平台分组的资源白名单（JSON，例如 `{"space":{"sites":["my-site"]}}`）；老数据是 `{"sites":[...]}` |
+| `full_access` | TINYINT(1) | 否 | 0 | — |
 | `created_by_client_id` | VARCHAR(64) | 是 | NULL | 由哪个 OAuth 应用签发；非空时这把密钥只能留在那个平台 |
 | `expires_at` | DATETIME | 否 | — | 时间 |
 | `last_used_at` | DATETIME | 是 | NULL | 时间 |

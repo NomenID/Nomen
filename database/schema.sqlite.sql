@@ -760,6 +760,7 @@ CREATE TABLE bot_keys (
   audience TEXT NOT NULL,
   scopes TEXT NOT NULL,
   resources TEXT DEFAULT NULL,
+  full_access INTEGER NOT NULL DEFAULT 0,
   created_by_client_id TEXT DEFAULT NULL,
   expires_at TEXT NOT NULL,
   last_used_at TEXT DEFAULT NULL,

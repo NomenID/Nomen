@@ -385,6 +385,11 @@ final class BotActions
      */
     private static function needsApproval(array $action, array $key, array $input): bool
     {
+        // 完全访问：默认不再逐次审批；插件仍可用 bot.action.approval 强制加严
+        if (!empty($key['full_access'])) {
+            return (bool)Hooks::filter('bot.action.approval', false, $action, $key, $input);
+        }
+
         $policy = $action['approval'] ?? null;
 
         if (is_callable($policy)) {

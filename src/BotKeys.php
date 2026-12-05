@@ -59,18 +59,21 @@ final class BotKeys
         }
 
         $expires = self::expiryFromInput($input);
+        $fullAccess = self::boolInput($input['full_access'] ?? false);
 
         // 创建前给插件一次接管机会：改名字、收紧平台 / scope / 有效期，或者直接抛异常拒绝
         $plan = Hooks::filter('bot.key.create', [
-            'name'       => $name,
-            'platforms'  => $platforms,
-            'expires_at' => $expires,
+            'name'        => $name,
+            'platforms'   => $platforms,
+            'expires_at'  => $expires,
+            'full_access' => $fullAccess,
         ], $user, $clientId);
         $plan = self::normalizeCreatePlan($plan, $clientId);
 
         $name = (string)$plan['name'];
         $platforms = (array)$plan['platforms'];
         $expires = (string)$plan['expires_at'];
+        $fullAccess = (bool)$plan['full_access'];
 
         $scopesMap = [];
         $resourcesMap = [];
@@ -89,9 +92,9 @@ final class BotKeys
         $stmt = self::db()->prepare(
             'INSERT INTO bot_keys
              (key_uid, token_hash, token_prefix, user_id, name, audience, scopes, resources,
-              created_by_client_id, expires_at, created_at, updated_at)
+              full_access, created_by_client_id, expires_at, created_at, updated_at)
              VALUES (:uid, :hash, :prefix, :user, :name, :audience, :scopes, :resources,
-                     :client, :expires, :created, :updated)'
+                     :full_access, :client, :expires, :created, :updated)'
         );
         $stmt->execute([
             ':uid' => Unid::generate(),
@@ -102,6 +105,7 @@ final class BotKeys
             ':audience' => $audience,
             ':scopes' => BotScopes::json($scopesMap),
             ':resources' => $resourcesMap === [] ? null : BotScopes::json($resourcesMap),
+            ':full_access' => $fullAccess ? 1 : 0,
             ':client' => $clientId,
             ':expires' => $expires,
             ':created' => $now,
@@ -119,7 +123,7 @@ final class BotKeys
             'target_type' => 'bot_key',
             'target_id' => (string)$row['key_uid'],
             'target_name' => $name,
-            'summary' => '创建 BotKey「' . $name . '」',
+            'summary' => '创建 BotKey「' . $name . '」' . ($fullAccess ? '（完全访问）' : ''),
         ]);
 
         Hooks::run('bot.key.created', [$row, $user]);
@@ -128,7 +132,7 @@ final class BotKeys
     }
 
     /**
-     * 编辑一把还能用的密钥：名称、平台、权限、资源白名单。
+     * 编辑一把还能用的密钥：名称、平台、权限、资源白名单、完全访问。
      * 有效期是签发时的承诺，这里不接受；已吊销 / 已过期的只能改名字。
      *
      * @return array 更新后的 publicRow
@@ -156,6 +160,18 @@ final class BotKeys
             if ($name !== (string)$key['name']) {
                 $patch['name'] = $name;
                 $changes[] = '名称';
+            }
+        }
+
+        if (array_key_exists('full_access', $input)) {
+            if (self::status($key) !== self::STATUS_ACTIVE) {
+                throw new \InvalidArgumentException('已经吊销或过期的密钥只能改名字');
+            }
+
+            $fullAccess = self::boolInput($input['full_access']);
+            if ($fullAccess !== !empty($key['full_access'])) {
+                $patch['full_access'] = $fullAccess ? 1 : 0;
+                $changes[] = '完全访问';
             }
         }
 
@@ -270,6 +286,7 @@ final class BotKeys
             'scopes_by_audience' => $scopesByAudience,
             'resources' => self::resourcesOf($row),
             'resources_by_audience' => BotScopes::resourcesByAudience($row),
+            'full_access' => !empty($row['full_access']),
             'prefix' => (string)$row['token_prefix'],
             'expires_at' => self::neverExpires($row) ? null : (string)$row['expires_at'],
             'never_expires' => self::neverExpires($row),
@@ -507,7 +524,7 @@ final class BotKeys
      * 校验 bot.key.create 改写后的计划：不能加不存在的 scope、不能给客户端加别的平台、
      * 也不能把有效期拉到站点上限之外。
      *
-     * @return array{name:string,platforms:array,expires_at:string}
+     * @return array{name:string,platforms:array,expires_at:string,full_access:bool}
      * @throws \InvalidArgumentException
      */
     private static function normalizeCreatePlan(mixed $plan, ?string $clientId): array
@@ -589,7 +606,12 @@ final class BotKeys
             throw new \InvalidArgumentException('至少选择一个权限');
         }
 
-        return ['name' => $name, 'platforms' => $platforms, 'expires_at' => date('Y-m-d H:i:s', $ts)];
+        return [
+            'name'        => $name,
+            'platforms'   => $platforms,
+            'expires_at'  => date('Y-m-d H:i:s', $ts),
+            'full_access' => self::boolInput($plan['full_access'] ?? false),
+        ];
     }
 
     /**
@@ -702,6 +724,15 @@ final class BotKeys
         $days = max(1, min($ttl['max_days'], $days));
 
         return date('Y-m-d H:i:s', time() + $days * 86400);
+    }
+
+    private static function boolInput(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
     }
 
     /** 删除旧事件；$days <= 0 表示不清理。由调度器按 events.retention_days 调用 */

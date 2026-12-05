@@ -314,10 +314,50 @@ return array (
     'type' => 'filter',
     'args' => 'directives',
   ),
+  'nomencode.functions' => 
+  array (
+    'type' => 'filter',
+    'args' => 'functions',
+  ),
+  'nomencode.link' => 
+  array (
+    'type' => 'filter',
+    'args' => 'url, target, context',
+  ),
+  'nomencode.link.cache.key' => 
+  array (
+    'type' => 'filter',
+    'args' => 'key, target, context',
+  ),
+  'nomencode.link.cache.ttl' => 
+  array (
+    'type' => 'filter',
+    'args' => 'ttl, target, context',
+  ),
   'nomencode.parse' => 
   array (
     'type' => 'filter',
     'args' => 'parsed, context',
+  ),
+  'nomencode.render' => 
+  array (
+    'type' => 'filter',
+    'args' => 'html, context',
+  ),
+  'nomencode.render.cache.key' => 
+  array (
+    'type' => 'filter',
+    'args' => 'key, text, context',
+  ),
+  'nomencode.render.cache.ttl' => 
+  array (
+    'type' => 'filter',
+    'args' => 'ttl, context',
+  ),
+  'nomencode.tags' => 
+  array (
+    'type' => 'filter',
+    'args' => 'tags',
   ),
   'notification.created' => 
   array (

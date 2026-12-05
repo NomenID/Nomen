@@ -64,7 +64,7 @@
 | [api.response](content.md) | filter | 1 处 |
 | [api.siteinfo](content.md) | filter | 1 处 |
 | [bot.action](content.md) | filter | 1 处 |
-| [bot.action.approval](content.md) | filter | 1 处 |
+| [bot.action.approval](content.md) | filter | 2 处 |
 | [bot.approval.decide](content.md) | run | 1 处 |
 | [bot.approval.ttl](content.md) | filter | 1 处 |
 | [bot.clients](content.md) | filter | 1 处 |
@@ -84,7 +84,15 @@
 | [nomencode.cache.key](content.md) | filter | 1 处 |
 | [nomencode.cache.ttl](content.md) | filter | 1 处 |
 | [nomencode.directives](content.md) | filter | 1 处 |
+| [nomencode.functions](content.md) | filter | 1 处 |
+| [nomencode.link](content.md) | filter | 1 处 |
+| [nomencode.link.cache.key](content.md) | filter | 1 处 |
+| [nomencode.link.cache.ttl](content.md) | filter | 1 处 |
 | [nomencode.parse](content.md) | filter | 1 处 |
+| [nomencode.render](content.md) | filter | 1 处 |
+| [nomencode.render.cache.key](content.md) | filter | 1 处 |
+| [nomencode.render.cache.ttl](content.md) | filter | 1 处 |
+| [nomencode.tags](content.md) | filter | 1 处 |
 | [pages.admin.editor.extras](content.md) | filter | 扩展侧 |
 | [pages.content.before_save](content.md) | filter | 扩展侧 |
 | [pages.content.deleted](content.md) | run | 扩展侧 |

@@ -52,6 +52,7 @@
 | `adminPages` | 对象 | `/admin/<slug>` 页面 |
 | `mounts` | 对象 | 公开挂载点声明，后台「接入点」页能看能改路径 |
 | `requires.plugins` | 对象 | 依赖的其他插件，决定加载顺序；缺了就不加载 |
+| `requires.message` | 字符串 | 用 NomenCode 说明前置条件；不写时后台按依赖自动列状态 |
 | `permissions` | 对象 | 声明能力（ability）和默认授权 |
 | `settings` | 对象 | 声明设置字段，核心负责校验和存盘 |
 | `assets` | 对象 | 声明样式 / 脚本，带依赖和页面条件 |
@@ -180,6 +181,24 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - 依赖没装、没启用、版本不满足，**这个插件整个不加载**，`error_log` 和 `plugins list` 里能看到原因。
 - 约束写法同 `requires.Nomen`：`>=1.4`、`^1.4`、`~1.4.2`，空字符串表示任意版本。
 - 只是想「装了就用、没装也能跑」的集成不要写进这里，用 `class_exists` / 钩子判断。
+
+## requires.message
+
+可选，一段 NomenCode，用来说明为什么需要这些插件。后台 `/special/plugins` 会把它渲染成说明文字；
+不写时：有依赖就列出状态标签（已启用 / 未安装 / 版本过低 / 加载失败），没有依赖就显示「没有前置插件」。
+
+```json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+```
+
+`message` 按英文原句写，渲染前会过 `t()`；要翻译就把整句（包括 `{}` 语法）抄进插件自己的
+`i18n/<语言>.json`。语法见 [NomenCode](nomencode.md)。
 
 ## permissions
 

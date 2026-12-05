@@ -18,7 +18,7 @@
 | `bot.approval.ttl` | filter | seconds, key, scope, action | 生成审批事件时；调整有效期，核心限制在 60–3600 秒 |
 | `bot.clients` | filter | clients | 读取「OAuth 客户端 → 可签发平台」映射时；插件可以追加自己的客户端，不用改站点配置 |
 | `bot.event` | run | event | BotKey 事件写入之后；`event` 是原始数组（不含原始密钥） |
-| `bot.key.create` | filter | plan, user, clientId | 创建 BotKey 之前；`plan` 含 name / platforms / expires_at，插件可收紧或抛异常拒绝，改完仍会被核心重新校验 |
+| `bot.key.create` | filter | plan, user, clientId | 创建 BotKey 之前；`plan` 含 name / platforms / expires_at / full_access，插件可收紧或抛异常拒绝，改完仍会被核心重新校验 |
 | `bot.key.created` | run | key, user | BotKey 写入数据库之后；`key` 是数据库行（不含原始密钥），插件可以在这一步做通知或同步 |
 | `bot.key.deleted` | run | key, userId | 已吊销 / 已过期的 BotKey 被删除之后；活动日志和审批记录仍然保留 |
 | `bot.key.revoked` | run | key | BotKey 被吊销之后 |
@@ -33,7 +33,15 @@
 | `nomencode.cache.key` | filter | key, text, context | NomenCode 解析前；返回自定义缓存键，默认按指令表和正文哈希生成 |
 | `nomencode.cache.ttl` | filter | ttl, context | NomenCode 解析前；返回缓存秒数，0 表示这次不缓存。`context` 是调用方传进来的上下文 |
 | `nomencode.directives` | filter | directives | NomenCode 指令表组装时；返回 `name => ['bare' => bool, 'strip' => bool]` 或 name 列表，登记过的指令才会被解析 |
+| `nomencode.functions` | filter | functions | NomenCode 函数表组装时；返回 `name => callable`，插件可以补原生 `{name:arg\|arg}` 函数 |
+| `nomencode.link` | filter | url, target, context | 内部链接 `[[目标]]` 或 `{link:目标}` 解析时；返回 URL 字符串，返回 null 表示没解析到（渲染成红链） |
+| `nomencode.link.cache.key` | filter | key, target, context | 内部链接解析缓存键；上下文会影响解析结果时把它加进键里 |
+| `nomencode.link.cache.ttl` | filter | ttl, target, context | 内部链接解析缓存；返回秒数，0 表示这次不缓存 |
 | `nomencode.parse` | filter | parsed, context | NomenCode 解析完成或命中缓存后；返回 `text` / `directives` 结构，可以改写结果 |
+| `nomencode.render` | filter | html, context | NomenCode 渲染成 HTML 之后、返回之前；可以改整段结果 |
+| `nomencode.render.cache.key` | filter | key, text, context | NomenCode 渲染缓存键；上下文会影响输出时把它加进键里 |
+| `nomencode.render.cache.ttl` | filter | ttl, context | NomenCode 渲染缓存；返回秒数，0 表示这次不缓存 |
+| `nomencode.tags` | filter | tags | NomenCode 标签表组装时；返回 `name => callable`，插件可以补原生 `{name}...{/name}` 标签 |
 | `pages.admin.editor.extras` | filter | html, page | Pages 插件后台的 Markdown 编辑器下方，返回值原样输出，用来给编辑器加额外表单片段 |
 | `pages.content.before_save` | filter | data, existing, isNew | Pages 插件写库前，可改字段 |
 | `pages.content.deleted` | run | pageId, page, userId | Pages 插件删除前 |
@@ -107,7 +115,7 @@
 - 参数：needs, action, key, input
 - 时机：决定一次动作要不要走审批之前；返回 true 强制审批，false 直接执行（destructive 动作也会直接执行）
 - 触发点：
-  - `src/BotActions.php`（filter）
+  - `src/BotActions.php`（filter，2 处）
 
 ### bot.approval.decide
 
@@ -145,7 +153,7 @@
 
 - 类型：filter
 - 参数：plan, user, clientId
-- 时机：创建 BotKey 之前；`plan` 含 name / platforms / expires_at，插件可收紧或抛异常拒绝，改完仍会被核心重新校验
+- 时机：创建 BotKey 之前；`plan` 含 name / platforms / expires_at / full_access，插件可收紧或抛异常拒绝，改完仍会被核心重新校验
 - 触发点：
   - `src/BotKeys.php`（filter）
 
@@ -261,11 +269,75 @@
 - 触发点：
   - `src/NomenCode.php`（filter）
 
+### nomencode.functions
+
+- 类型：filter
+- 参数：functions
+- 时机：NomenCode 函数表组装时；返回 `name => callable`，插件可以补原生 `{name:arg|arg}` 函数
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.link
+
+- 类型：filter
+- 参数：url, target, context
+- 时机：内部链接 `[[目标]]` 或 `{link:目标}` 解析时；返回 URL 字符串，返回 null 表示没解析到（渲染成红链）
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.link.cache.key
+
+- 类型：filter
+- 参数：key, target, context
+- 时机：内部链接解析缓存键；上下文会影响解析结果时把它加进键里
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.link.cache.ttl
+
+- 类型：filter
+- 参数：ttl, target, context
+- 时机：内部链接解析缓存；返回秒数，0 表示这次不缓存
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
 ### nomencode.parse
 
 - 类型：filter
 - 参数：parsed, context
 - 时机：NomenCode 解析完成或命中缓存后；返回 `text` / `directives` 结构，可以改写结果
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.render
+
+- 类型：filter
+- 参数：html, context
+- 时机：NomenCode 渲染成 HTML 之后、返回之前；可以改整段结果
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.render.cache.key
+
+- 类型：filter
+- 参数：key, text, context
+- 时机：NomenCode 渲染缓存键；上下文会影响输出时把它加进键里
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.render.cache.ttl
+
+- 类型：filter
+- 参数：ttl, context
+- 时机：NomenCode 渲染缓存；返回秒数，0 表示这次不缓存
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.tags
+
+- 类型：filter
+- 参数：tags
+- 时机：NomenCode 标签表组装时；返回 `name => callable`，插件可以补原生 `{name}...{/name}` 标签
 - 触发点：
   - `src/NomenCode.php`（filter）
 

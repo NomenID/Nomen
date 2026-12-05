@@ -13,6 +13,7 @@ import { toast } from '../../lib/toast.js'
 import { usePageData } from '../usePageData.js'
 import { useT } from '../../composables/useT.js'
 import BotScopeEditor from './BotScopeEditor.vue'
+import FullAccessDialog from '../../components/FullAccessDialog.vue'
 
 const { t } = useT()
 const { data, reload } = usePageData('bot')
@@ -25,7 +26,7 @@ const ttl = computed(() => data.value?.ttl || { default: 30, max: 90, options: [
 
 const today = new Date().toISOString().slice(0, 10)
 
-const form = reactive({ name: '', expiry: 'd:30', date: '', platforms: {} })
+const form = reactive({ name: '', expiry: 'd:30', date: '', platforms: {}, full_access: false })
 const saving = ref(false)
 const newKey = ref(null)
 const copied = ref(false)
@@ -33,7 +34,15 @@ const copied = ref(false)
 const editingUid = ref('')
 const editName = ref('')
 const editState = ref({})
+const editFullAccess = ref(false)
 const editSaving = ref(false)
+
+const fullDialog = reactive({ open: false, target: 'create' })
+
+const fullPlatforms = computed(() => {
+  const state = fullDialog.target === 'create' ? form.platforms : editState.value
+  return audiences.value.filter((audience) => state[audience.id]?.enabled).map((audience) => audience.label)
+})
 
 const initials = ref(false)
 
@@ -92,6 +101,32 @@ function expiryInput() {
   return { mode: 'days', days: Number(String(form.expiry).replace('d:', '')) || ttl.value.default }
 }
 
+function onFullToggle(event, target) {
+  const next = !!event.target.checked
+  if (!next) {
+    if (target === 'create') form.full_access = false
+    else editFullAccess.value = false
+    return
+  }
+
+  // 勾选框先退回去，读满 5 秒再真正打开
+  event.target.checked = false
+  fullDialog.target = target
+  fullDialog.open = true
+}
+
+function confirmFullAccess() {
+  if (fullDialog.target === 'create') form.full_access = true
+  else editFullAccess.value = true
+  fullDialog.open = false
+}
+
+function cancelFullAccess() {
+  if (fullDialog.target === 'create') form.full_access = false
+  else editFullAccess.value = false
+  fullDialog.open = false
+}
+
 async function create() {
   if (saving.value) return
   const platforms = buildPlatforms(form.platforms)
@@ -107,7 +142,12 @@ async function create() {
   saving.value = true
   try {
     const result = await apiPost('/bot/keys', {
-      payload: JSON.stringify({ name: form.name, platforms, expiry: expiryInput() }),
+      payload: JSON.stringify({
+        name: form.name,
+        platforms,
+        expiry: expiryInput(),
+        full_access: form.full_access,
+      }),
     })
     if (!result.success) {
       toast(result.message || t('Create failed'), 'error')
@@ -116,6 +156,7 @@ async function create() {
     newKey.value = { token: result.data.token, name: result.data.key.name }
     copied.value = false
     form.name = ''
+    form.full_access = false
     form.platforms = emptyState()
     const first = audiences.value[0]
     if (first) form.platforms[first.id].enabled = true
@@ -143,6 +184,7 @@ function startEdit(key) {
   editingUid.value = key.uid
   editName.value = key.name
   editState.value = stateFromKey(key)
+  editFullAccess.value = !!key.full_access
 }
 
 function cancelEdit() {
@@ -160,7 +202,11 @@ async function saveEdit(key) {
   editSaving.value = true
   try {
     const result = await apiPost(`/bot/keys/${key.uid}`, {
-      payload: JSON.stringify({ name: editName.value, platforms }),
+      payload: JSON.stringify({
+        name: editName.value,
+        platforms,
+        full_access: editFullAccess.value,
+      }),
     })
     if (!result.success) {
       toast(result.message || t('Save failed'), 'error')
@@ -236,6 +282,14 @@ async function remove(key) {
           <BotScopeEditor :audiences="audiences" :model="form.platforms" id-prefix="new" />
         </div>
 
+        <div class="form-group botk-full">
+          <label class="botk-check">
+            <input type="checkbox" :checked="form.full_access" @change="onFullToggle($event, 'create')">
+            <span>{{ t('Allow full access') }}</span>
+          </label>
+          <p class="form-hint">{{ t('Write actions from this key will run without asking you.') }}</p>
+        </div>
+
         <div class="botk-expiry">
           <div class="form-group">
             <label for="botk-expiry">{{ t('Expires') }}</label>
@@ -269,12 +323,14 @@ async function remove(key) {
           <div class="botk-key__title">
             <strong>{{ key.name }}</strong>
             <span class="botk-badge" :class="'botk-badge--' + key.status">{{ key.status_label }}</span>
+            <span v-if="key.full_access" class="botk-badge botk-badge--full">{{ t('Full access') }}</span>
           </div>
           <div class="botk-key__meta">
             <code>{{ key.prefix }}…</code>
             <span v-for="platform in key.platforms" :key="platform.id">{{ platform.label }}</span>
             <span>{{ t('Created') }} {{ key.created_label }}</span>
             <span>{{ key.never_expires ? t('Never expires') : t('Expires') + ' ' + key.expires_label }}</span>
+            <span v-if="key.full_access">{{ t('Writes run without approval') }}</span>
             <span v-if="key.last_used_label">{{ t('Last used') }} {{ key.last_used_label }}</span>
           </div>
           <div class="botk-key__perms">
@@ -310,6 +366,14 @@ async function remove(key) {
               :locked="key.audience_limit"
               :id-prefix="key.uid"
             />
+          </div>
+
+          <div class="form-group botk-full">
+            <label class="botk-check">
+              <input type="checkbox" :checked="editFullAccess" @change="onFullToggle($event, 'edit')">
+              <span>{{ t('Allow full access') }}</span>
+            </label>
+            <p class="form-hint">{{ t('Write actions from this key will run without asking you.') }}</p>
           </div>
 
           <p class="form-hint">
@@ -363,6 +427,14 @@ async function remove(key) {
         </table>
       </div>
     </section>
+
+    <FullAccessDialog
+      :open="fullDialog.open"
+      :platforms="fullPlatforms"
+      :seconds="5"
+      @confirm="confirmFullAccess"
+      @cancel="cancelFullAccess"
+    />
   </div>
 </template>
 
@@ -398,6 +470,17 @@ async function remove(key) {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.botk-full {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+}
+
+.botk-full .form-hint {
+  margin: var(--space-2) 0 0;
 }
 
 .botk-expiry {
@@ -540,7 +623,8 @@ async function remove(key) {
   color: var(--color-warning);
 }
 
-.botk-badge--revoked {
+.botk-badge--revoked,
+.botk-badge--full {
   border-color: var(--color-danger);
   color: var(--color-danger);
 }
