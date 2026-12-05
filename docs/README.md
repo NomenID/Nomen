@@ -58,6 +58,7 @@
 | 文档 | 内容 |
 |---|---|
 | [写一个插件](plugin-dev/index.md) | 从骨架起步：目录、清单、第一次改动、调试 |
+| [NomenCode](nomencode.md) | 核心内容语法：原生 `{}` / `::`、`@` 指令、标签 / 函数扩展 |
 | [清单字段](plugin-dev/manifest.md) | `plugin.json` 每个字段，含 hooks / 特殊页 / 后台页 / 挂载点 |
 | [钩子](plugin-dev/hooks.md) | `run` 与 `filter` 的区别、优先级、返回值限制、常用示例 |
 | [页面与路由](plugin-dev/pages-and-routes.md) | 特殊页、挂载点、路由参数、中间件 |
