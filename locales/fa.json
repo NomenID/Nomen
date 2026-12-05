@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "تغییر پیمایش مستندات",
+    "Docs redirect hit": "تغییرمسیر مستندات اجرا شد",
+    "Import docs": "درون‌ریزی مستندات",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": ".\n\nتصاویر همچنان اینجا هستند: می‌توانید دوباره روی «ارسال درخواست» بزنید، یا ابتدا تصاویر مشکل‌دار را حذف کنید و سپس ارسال کنید.",
     " (differs from the application version — the site administrator needs to run the upgrade)": " (با نسخهٔ برنامه همخوان نیست — مدیر سایت باید ارتقا را اجرا کند)",
     " (fixed)": "(ثابت)",

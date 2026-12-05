@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "修改文档导航",
+    "Docs redirect hit": "文档重定向命中",
+    "Import docs": "导入文档",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": "。\n\n图片还留在这里：您可以再点一次「提交申诉」重试，或者把出问题的图删掉再提交。",
     " (differs from the application version — the site administrator needs to run the upgrade)": "（与程序版本不一致，站点管理员需要运行升级）",
     " (fixed)": "（固定）",

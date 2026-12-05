@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "เปลี่ยนการนำทางเอกสาร",
+    "Docs redirect hit": "พบการเปลี่ยนเส้นทางเอกสาร",
+    "Import docs": "นำเข้าเอกสาร",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": ".\n\nรูปยังอยู่ที่นี่: คุณสามารถกด “ส่งคำอุทธรณ์” อีกครั้งเพื่อลองใหม่ หรือลบรูปที่มีปัญหาแล้วส่งใหม่",
     " (differs from the application version — the site administrator needs to run the upgrade)": " (ไม่ตรงกับเวอร์ชันของโปรแกรม — ผู้ดูแลเว็บไซต์ต้องรันการอัปเกรด)",
     " (fixed)": "(ตายตัว)",

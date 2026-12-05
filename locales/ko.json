@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "문서 탐색 변경",
+    "Docs redirect hit": "문서 리디렉션 실행됨",
+    "Import docs": "문서 가져오기",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": ".\n\n이미지는 그대로 남아 있어요. '신청 제출'을 다시 눌러 재시도하거나, 문제가 있는 이미지를 지우고 제출해 주세요.",
     " (differs from the application version — the site administrator needs to run the upgrade)": "(프로그램 버전과 일치하지 않아요. 사이트 관리자가 업그레이드를 실행해야 해요)",
     " (fixed)": "(고정)",

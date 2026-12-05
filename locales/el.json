@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "Αλλαγή πλοήγησης τεκμηρίωσης",
+    "Docs redirect hit": "Εντοπίστηκε ανακατεύθυνση τεκμηρίωσης",
+    "Import docs": "Εισαγωγή τεκμηρίωσης",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": ".\n\nΟι εικόνες παραμένουν εδώ: μπορείτε να πατήσετε ξανά «Υποβολή ένστασης» για να δοκιμάσετε ξανά ή να διαγράψετε τις προβληματικές εικόνες και να υποβάλετε ξανά.",
     " (differs from the application version — the site administrator needs to run the upgrade)": " (δεν αντιστοιχεί στην έκδοση του προγράμματος — ο διαχειριστής του ιστότοπου πρέπει να εκτελέσει αναβάθμιση)",
     " (fixed)": "(σταθερή)",

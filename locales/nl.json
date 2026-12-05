@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "Documentatienavigatie wijzigen",
+    "Docs redirect hit": "Documentatieomleiding uitgevoerd",
+    "Import docs": "Documentatie importeren",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": ".\n\nJe afbeeldingen blijven hier staan: je kunt nogmaals op 'Verzoek indienen' drukken om het opnieuw te proberen, of eerst de probleemafbeeldingen verwijderen.",
     " (differs from the application version — the site administrator needs to run the upgrade)": " (wijkt af van de programmaversie — de sitebeheerder moet de upgrade uitvoeren)",
     " (fixed)": "(vast)",

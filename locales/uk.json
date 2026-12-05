@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "Змінити навігацію документації",
+    "Docs redirect hit": "Спрацювало переспрямування документації",
+    "Import docs": "Імпортувати документацію",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": ".\n\nЗображення збережено: можна натиснути «Надіслати запит» ще раз або видалити проблемні зображення і надіслати знову.",
     " (differs from the application version — the site administrator needs to run the upgrade)": " (не збігається з версією програми — адміністратору сайту потрібно запустити оновлення)",
     " (fixed)": "(зафіксовано)",

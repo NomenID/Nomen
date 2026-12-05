@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "ドキュメントのナビゲーションを変更",
+    "Docs redirect hit": "ドキュメントのリダイレクトを実行",
+    "Import docs": "ドキュメントをインポート",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": "。\n\n画像は残っています。もう一度「申請を送信」を押して再試行するか、問題のある画像を削除してから送信してください。",
     " (differs from the application version — the site administrator needs to run the upgrade)": "（プログラムのバージョンと一致しません。サイト管理者はアップグレードを実行する必要があります）",
     " (fixed)": "（固定）",

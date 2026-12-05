@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "Belge gezinmesini değiştir",
+    "Docs redirect hit": "Belge yönlendirmesi tetiklendi",
+    "Import docs": "Belgeleri içe aktar",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": ".\n\nGörselleriniz burada kalıyor: tekrar denemek için «Başvuruyu gönder»e yeniden basabilir ya da sorunlu görselleri kaldırıp tekrar gönderebilirsiniz.",
     " (differs from the application version — the site administrator needs to run the upgrade)": " (program sürümüyle uyuşmuyor — site yöneticisinin yükseltmeyi çalıştırması gerekiyor)",
     " (fixed)": "(sabit)",

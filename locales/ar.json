@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "تغيير تنقل المستندات",
+    "Docs redirect hit": "تم تفعيل إعادة توجيه المستندات",
+    "Import docs": "استيراد المستندات",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": ".\n\nصورك ما زالت محفوظة: يمكنك الضغط على «إرسال الطلب» مرة أخرى لإعادة المحاولة، أو حذف الصور التي بها مشكلة ثم الإرسال.",
     " (differs from the application version — the site administrator needs to run the upgrade)": " (لا يطابق إصدار البرنامج — على مشرف الموقع تشغيل الترقية)",
     " (fixed)": "(ثابت)",

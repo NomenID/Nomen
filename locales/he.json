@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "שינוי ניווט המסמכים",
+    "Docs redirect hit": "הפניית מסמכים הופעלה",
+    "Import docs": "ייבוא מסמכים",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": ".\n\nהתמונות עדיין כאן: אפשר ללחוץ שוב על \"שליחת הבקשה\" כדי לנסות שוב, או להסיר את התמונות הבעייתיות ואז לשלוח.",
     " (differs from the application version — the site administrator needs to run the upgrade)": " (אינו תואם לגרסת התוכנה — על מנהל האתר להריץ את השדרוג)",
     " (fixed)": "(קבועה)",

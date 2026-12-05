@@ -1,4 +1,7 @@
 {
+    "Change docs navigation": "Modifier la navigation de la documentation",
+    "Docs redirect hit": "Redirection de documentation déclenchée",
+    "Import docs": "Importer la documentation",
     "\n\nYour images are kept: you can press Submit again to retry, or remove the problem images first.": ".\n\nVos images sont conservées : vous pouvez appuyer à nouveau sur « Soumettre » pour réessayer, ou supprimer d'abord les images posant problème.",
     " (differs from the application version — the site administrator needs to run the upgrade)": " (diffère de la version du programme — l'administrateur du site doit lancer la mise à niveau)",
     " (fixed)": "(fixe)",
