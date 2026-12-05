@@ -92,5 +92,5 @@ return [
 |---|---|
 | 布局里该调哪些钩子、有哪些变量 | [布局](layouts.md) |
 | 覆盖模板的查找顺序 | [模板覆盖](templates.md) |
-| CSS / JS 放哪、`?v=` 怎么换 | [静态资源](assets.md) |
+| CSS / JS 放哪、资源地址怎么生成 | [静态资源](assets.md) |
 | 发版和启用的规则 | [发布](release.md) |

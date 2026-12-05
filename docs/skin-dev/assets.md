@@ -1,38 +1,31 @@
 # 静态资源
 
-皮肤的 CSS / JS 有两种放法，选一种就别混：
-
-| 放法 | 适合 | 代价 |
-|---|---|---|
-| 内联在布局的 `<style>` / `<script>` 里 | 几十行的微调、骨架起步 | 不能缓存，改一次整页变大 |
-| 放 `public/assets/skins/<slug>/` | 正经皮肤 | 部署时要多拷一步 |
+皮肤的 CSS / JS 放在皮肤自己的 `assets/` 目录，由核心的 `/skin-assets/<slug>/` 路由发出，带内容哈希和 7 天缓存。不要再往 `public/assets/skins/` 拷文件。
 
 核心的 CSS 在 `public/css/`，所有皮肤共用。**皮肤不要改核心文件**，升级会被覆盖。
 
 ## 放成文件
 
-皮肤仓库里放 `assets/`，部署时拷到站点的 `public/assets/skins/<slug>/`：
-
 ```
-skins/example/assets/skin.css
-        ↓ 部署
-public/assets/skins/example/skin.css
+skins/example/
+├── skin.json
+├── layouts/default.php
+└── assets/
+    ├── skin.css
+    └── skin.js
 ```
 
-布局里引用：
+布局里用 `Skins::assetUrl()` 生成地址：
 
 ```php
-<link rel="stylesheet" href="/assets/skins/example/skin.css?v=3f9a1c7e">
+<?php $self = basename(dirname(__DIR__)); ?>
+<link rel="stylesheet" href="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.css') ?>">
+<script src="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.js') ?>"></script>
 ```
 
-`?v=` 用 **8 位随机字符**，别用日期或版本号（会把部署时间、版本暴露出去）。改过 CSS 就换一个新的值，
-没改就别动——换了等于让所有人重新下载。
+`?v=` 是文件内容的 md5 前 8 位，改文件自动变，不用手写。只有安装了皮肤（`skins/<slug>/skin.json` 存在）才会发资源；路径穿越和非白名单后缀会被拒绝。这个能力需要 Nomen 1.14.3+。
 
-脚本同理：
-
-```php
-<script src="/assets/skins/example/skin.js?v=8b2d4e6f"></script>
-```
+几十行的微调也可以直接内联在布局里，但不能缓存，改一次整页变大；正经皮肤用上面的 `assets/`。
 
 ## CSS 变量
 
@@ -84,7 +77,7 @@ public/assets/skins/example/skin.css
 ## 深色 / 浅色
 
 - 只写一套颜色 = 只支持一种主题。要么两套都写，要么全部走变量。
-- 别写 `@media (prefers-color-scheme: dark)`——站点的主题是用户手动切的，存在 `localStorage`，不跟系统走。
+- 主题的最终值由布局写在 `<html data-theme>`：没有用户偏好时跟随系统，用户也可以固定亮 / 暗。组件 CSS 只认 `[data-theme="light"]`，不要自己监听 `prefers-color-scheme`，否则会和站点的本地偏好打架。
 - 首屏防闪：布局里在 CSS 之前用内联脚本设 `data-theme`（骨架里有这段）。
 
 ## RTL
@@ -112,19 +105,18 @@ public/assets/skins/example/skin.css
 }
 ```
 
-自带字体文件放 `public/assets/skins/<slug>/fonts/`，`@font-face` 里用绝对地址；`.woff2` 优先，`.woff` 兜底。
+自带字体文件放 `assets/fonts/`，CSS 里用相对路径 `url("fonts/foo.woff2")`——CSS 是从 `/skin-assets/<slug>/skin.css` 发出的，相对路径就落在皮肤自己的 `assets/` 里。`.woff2` 优先，`.woff` 兜底。
 **别引外部字体 CDN**，有些地区直接加载不出来，页面会闪一下。
 
 ## 图片
 
-- 皮肤用到的图标优先 SVG，放在 `public/assets/skins/<slug>/`。
-- 别在 CSS 里写 `background-image: url(../images/...)` 这种相对路径，皮肤文件被拷贝后相对关系会变；写绝对地址
-  `/assets/skins/example/images/foo.svg`。
+- 皮肤用到的图标优先 SVG，放在 `assets/`。
+- CSS 里用相对路径 `url("images/foo.svg")`，或 PHP 里用 `Skins::assetUrl($self, 'images/foo.svg')` 生成绝对地址。
 - 装饰性图片加 `alt=""`，有信息的图写清 `alt`。
 
 ## 检查清单
 
-- [ ] 所有 `?v=` 是 8 位随机字符，没有日期
+- [ ] 资源用 `Skins::assetUrl()` 生成，没有手写 `/assets/skins/` 路径
 - [ ] 浅色主题下看过一遍（不是只测深色）
 - [ ] RTL 语言下看过一遍
 - [ ] 手机上打开过，没有横向滚动条

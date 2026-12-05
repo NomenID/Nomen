@@ -35,7 +35,7 @@ if (\Nomen\Src\Maintenance::active()) {
 // 多语言：先于一切输出，全局 t() 助手在这里定义
 require_once __DIR__ . '/../src/I18n.php';
 
-use Nomen\Src\{Api, Router, Session, Response, Database, RecoveryHelper, FamilyHelper, Features, AppData, Nav, Admin, Plugins, Oidc, Csp};
+use Nomen\Src\{Api, Router, Session, Response, Database, RecoveryHelper, FamilyHelper, Features, AppData, Nav, Admin, Plugins, Skins, Oidc, Csp};
 use Nomen\Controllers\{AuthController, OAuthController, DashboardController, ApiController, ActivationController, BiometricController, TwoFactorController, NotificationController, RecoveryController, AdminController, AdminAppsController, AdminMountsController, AdminSettingsController, AdminHomepageController, AdminIdentityController, IdentityController, FamilyController, EmailController, SiteHealthController, BotController, BotApiController};
 
 // 全局安全响应头（HSTS 由 nginx 统一设置，此处不重复）
@@ -174,6 +174,11 @@ Admin::applyRoutes($router);
 // 插件静态资源：plugins/<slug>/assets/ 下的文件，只发白名单类型
 $router->get('/plugin-assets/{slug}/{path:.*}', static function (string $slug, string $path): void {
     Plugins::serveAsset($slug, $path);
+});
+
+// 皮肤静态资源：skins/<slug>/assets/ 下的文件，只发白名单类型
+$router->get('/skin-assets/{slug}/{path:.*}', static function (string $slug, string $path): void {
+    Skins::serveAsset($slug, $path);
 });
 
 // 前端词典（app.js 与 Vue 共用；管理后台不挂，t() 拿不到词典就原样显示中文键）。

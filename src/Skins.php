@@ -18,6 +18,22 @@ class Skins
      */
     private const BASE_SKIN = 'nomen-2026';
 
+    private const ASSET_TYPES = [
+        'css'   => 'text/css; charset=utf-8',
+        'js'    => 'text/javascript; charset=utf-8',
+        'svg'   => 'image/svg+xml',
+        'png'   => 'image/png',
+        'jpg'   => 'image/jpeg',
+        'jpeg'  => 'image/jpeg',
+        'gif'   => 'image/gif',
+        'webp'  => 'image/webp',
+        'ico'   => 'image/x-icon',
+        'woff'  => 'font/woff',
+        'woff2' => 'font/woff2',
+        'ttf'   => 'font/ttf',
+        'json'  => 'application/json; charset=utf-8',
+    ];
+
     private static ?array $all = null;
     private static ?array $available = null;
     private static ?string $default = null;
@@ -211,6 +227,75 @@ class Skins
         $core = dirname(__DIR__) . '/templates/' . $name . '.php';
 
         return file_exists($core) ? $core : null;
+    }
+
+    /** 皮肤静态资源 URL；路径相对皮肤的 assets/ 目录。 */
+    public static function assetUrl(string $slug, string $path): string
+    {
+        $path = ltrim(str_replace('\\', '/', $path), '/');
+        $file = self::dir() . '/' . $slug . '/assets/' . $path;
+        // 和插件资源一样用内容哈希，避免时间戳泄露部署时间。
+        $version = is_file($file) ? substr((string)md5_file($file), 0, 8) : '0';
+        $encoded = implode('/', array_map('rawurlencode', explode('/', $path)));
+
+        return Url::to('/skin-assets/' . rawurlencode($slug) . '/' . $encoded, ['v' => $version]);
+    }
+
+    /** 由 /skin-assets/{slug}/{path} 路由调用；只发皮肤 assets/ 下的白名单类型。 */
+    public static function serveAsset(string $slug, string $path): void
+    {
+        $slug = strtolower(trim($slug));
+        if (!preg_match('/^[a-z0-9][a-z0-9-]*$/', $slug) || !self::exists($slug)) {
+            self::assetNotFound();
+            return;
+        }
+
+        $base = realpath(self::dir() . '/' . $slug . '/assets');
+        if ($base === false) {
+            self::assetNotFound();
+            return;
+        }
+
+        $relative = ltrim(str_replace('\\', '/', rawurldecode($path)), '/');
+        if ($relative === '' || preg_match('/[\x00-\x1F]/', $relative)) {
+            self::assetNotFound();
+            return;
+        }
+
+        $file = realpath($base . '/' . $relative);
+        if ($file === false || !str_starts_with($file, $base . DIRECTORY_SEPARATOR)) {
+            self::assetNotFound();
+            return;
+        }
+
+        $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        if (!isset(self::ASSET_TYPES[$ext])) {
+            self::assetNotFound();
+            return;
+        }
+
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        header_remove('Set-Cookie');
+        header_remove('Expires');
+        header_remove('Pragma');
+
+        header('Content-Type: ' . self::ASSET_TYPES[$ext]);
+        header('Cache-Control: public, max-age=604800, immutable');
+        header('CDN-Cache-Control: public, max-age=604800');
+        header('Cloudflare-CDN-Cache-Control: public, max-age=604800');
+        header('X-Content-Type-Options: nosniff');
+        readfile($file);
+        exit;
+    }
+
+    private static function assetNotFound(): void
+    {
+        http_response_code(404);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Not Found';
+        exit;
     }
 
     /**

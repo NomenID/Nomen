@@ -101,7 +101,7 @@ skins/example/
 ├── templates/
 ├── partials/
 ├── i18n/
-└── assets/          部署时拷到 public/assets/skins/example/
+└── assets/          由 /skin-assets/example/ 发出
 ```
 
 ## 检查清单

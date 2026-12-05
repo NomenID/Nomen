@@ -46,11 +46,10 @@ return [
 
 ## 装上
 
-```bash
-git clone https://github.com/your/example-skin skins/example
-```
+从 Release 下 zip，解压到站点的 `skins/`，确认 `skins/example/skin.json` 存在；再把 `example` 写进 `enabled`。
 
-再把 `example` 写进 `enabled`。要带独立 CSS / JS 的话，把 `assets/` 拷到 `public/assets/skins/example/`。
+CSS / JS 放在皮肤自己的 `assets/`，核心会从 `/skin-assets/example/` 发出，不用拷到 `public/`。布局里用
+`Skins::assetUrl($self, 'file.css')` 生成地址。
 
 ## 发版前
 
