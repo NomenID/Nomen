@@ -10,6 +10,7 @@
 // SPA 内导航时改走 /api/app/* 端点。
 import { inject, ref } from 'vue'
 import { apiGet } from './api'
+import { pageLoad } from './loading'
 import { useT } from '../composables/useT.js'
 
 const { t } = useT()
@@ -26,6 +27,8 @@ export function usePageData(pageName, buildPath) {
   if (useInitial) initial.consumed = true
 
   async function load() {
+    const firstLoad = !data.value
+    if (firstLoad) pageLoad.pending++
     loading.value = true
     error.value = ''
     try {
@@ -35,6 +38,7 @@ export function usePageData(pageName, buildPath) {
       error.value = err.message || t('Load failed')
     } finally {
       loading.value = false
+      if (firstLoad) pageLoad.pending = Math.max(0, pageLoad.pending - 1)
     }
   }
 

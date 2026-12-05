@@ -7,9 +7,10 @@
 -->
 
 <script setup>
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { apiPost, postLogout } from './api'
+import { pageLoad } from './loading'
 import { useT } from '../composables/useT.js'
 import { url } from '../lib/url.js'
 
@@ -27,6 +28,27 @@ const langOpen = ref(false)
 const langQuery = ref('')
 const langSearchEl = ref(null)
 const currentTheme = ref(document.documentElement.getAttribute('data-theme') || 'dark')
+const storedTheme = localStorage.getItem('theme')
+const themePref = ref(storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : 'system')
+
+const pageLoading = computed(() => pageLoad.pending > 0)
+const showSkeleton = ref(false)
+let skeletonTimer = null
+
+watch(pageLoading, (loading) => {
+  if (skeletonTimer) {
+    clearTimeout(skeletonTimer)
+    skeletonTimer = null
+  }
+  if (!loading) {
+    showSkeleton.value = false
+    return
+  }
+  // 请求很快时不闪一下骨架
+  skeletonTimer = setTimeout(() => {
+    showSkeleton.value = true
+  }, 120)
+}, { immediate: true })
 
 const langBasePath = window.location.pathname
 const langHref = (slug) => {
@@ -48,6 +70,9 @@ const filteredLocales = computed(() => {
   return locales.filter((entry) =>
     `${entry.name} ${entry.english} ${entry.slug}`.toLowerCase().includes(q))
 })
+
+const currentLocaleName = computed(() =>
+  (locales.find((l) => l.slug === currentLocale) || {}).name || currentLocale)
 
 const userInitial = computed(() => {
   const name = viewer.displayName || viewer.username || ''
@@ -136,12 +161,37 @@ function trapDrawerFocus(event) {
   }
 }
 
-function setTheme(theme) {
-  if (theme !== 'light' && theme !== 'dark') return
+function systemTheme() {
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+function applyTheme() {
+  const theme = themePref.value === 'system' ? systemTheme() : themePref.value
   currentTheme.value = theme
   document.documentElement.setAttribute('data-theme', theme)
-  localStorage.setItem('theme', theme)
-  readSkyOff()
+  if (!localStorage.getItem('sky')) {
+    document.documentElement.setAttribute('data-sky', theme === 'dark' ? 'on' : 'off')
+    readSkyOff()
+  }
+}
+
+function setTheme(theme) {
+  if (theme === 'system') {
+    localStorage.removeItem('theme')
+    themePref.value = 'system'
+  } else if (theme === 'light' || theme === 'dark') {
+    localStorage.setItem('theme', theme)
+    themePref.value = theme
+  } else {
+    return
+  }
+  applyTheme()
+}
+
+let schemeMedia = null
+
+function onSchemeChange() {
+  if (themePref.value === 'system') applyTheme()
 }
 
 async function logout() {
@@ -201,6 +251,12 @@ function onKeydown(event) {
 onMounted(() => {
   checkNotifPopup()
   readSkyOff()
+  applyTheme()
+  schemeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
+  if (schemeMedia) {
+    if (schemeMedia.addEventListener) schemeMedia.addEventListener('change', onSchemeChange)
+    else if (schemeMedia.addListener) schemeMedia.addListener(onSchemeChange)
+  }
   document.addEventListener('keydown', onKeydown)
   syncHeaderTitle()
   setTimeout(syncHeaderTitle, 400)
@@ -210,6 +266,11 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
   if (titleObserver) titleObserver.disconnect()
+  if (skeletonTimer) clearTimeout(skeletonTimer)
+  if (schemeMedia) {
+    if (schemeMedia.removeEventListener) schemeMedia.removeEventListener('change', onSchemeChange)
+    else if (schemeMedia.removeListener) schemeMedia.removeListener(onSchemeChange)
+  }
 })
 
 function closeLang() {
@@ -270,6 +331,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
         <details class="n-menu">
           <summary class="n-menu__trigger--user">
             <img v-if="viewer.avatarUrl" :src="viewer.avatarUrl" alt="" class="nav-avatar">
+            <span v-else class="nav-avatar nav-avatar--initial" aria-hidden="true">{{ userInitial }}</span>
             <span class="n-menu__name">{{ viewer.displayName || viewer.username }}</span>
             <svg class="lang-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </summary>
@@ -325,7 +387,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
             <p v-if="!filteredLocales.length" class="lang-empty">{{ t('No language found') }}</p>
           </div>
         </div>
-        <details class="n-menu">
+        <details class="n-menu n-menu--theme">
           <summary class="theme-toggle" :title="t('Appearance')" :aria-label="t('Toggle light / dark theme')">
             <span class="icon icon-sun"></span>
             <span class="icon icon-moon"></span>
@@ -333,10 +395,13 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
           <div class="n-menu__panel">
             <p class="n-menu__label">{{ t('Theme') }}</p>
             <div class="n-segmented" role="group" :aria-label="t('Theme')">
-              <button type="button" class="n-segmented__btn" :class="{ active: currentTheme === 'light' }" @click="setTheme('light')">
+              <button type="button" class="n-segmented__btn" :class="{ active: themePref === 'system' }" @click="setTheme('system')">
+                <span class="icon icon-monitor" aria-hidden="true"></span>{{ t('System') }}
+              </button>
+              <button type="button" class="n-segmented__btn" :class="{ active: themePref === 'light' }" @click="setTheme('light')">
                 <span class="icon icon-sun" aria-hidden="true"></span>{{ t('Light') }}
               </button>
-              <button type="button" class="n-segmented__btn" :class="{ active: currentTheme === 'dark' }" @click="setTheme('dark')">
+              <button type="button" class="n-segmented__btn" :class="{ active: themePref === 'dark' }" @click="setTheme('dark')">
                 <span class="icon icon-moon" aria-hidden="true"></span>{{ t('Dark') }}
               </button>
             </div>
@@ -427,7 +492,27 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
     </div>
   </header>
 
-  <main class="main main--app">
+  <div v-if="is2027 && pageLoading" class="page-progress" role="progressbar" :aria-label="t('Loading…')"><span></span></div>
+
+  <main class="main main--app" :class="{ 'is-page-loading': is2027 && showSkeleton }">
+    <div v-if="is2027 && showSkeleton" class="page-skeleton" aria-hidden="true">
+      <div class="page-skeleton__card">
+        <div class="page-skeleton__head">
+          <span class="sk sk-avatar"></span>
+          <div class="page-skeleton__headlines">
+            <span class="sk sk-title"></span>
+            <span class="sk sk-sub"></span>
+          </div>
+        </div>
+        <span class="sk page-skeleton__bar sk-bar--long"></span>
+        <span class="sk page-skeleton__bar sk-bar--mid"></span>
+        <span class="sk page-skeleton__bar sk-bar--short"></span>
+        <div class="page-skeleton__grid">
+          <span class="sk sk-block"></span>
+          <span class="sk sk-block"></span>
+        </div>
+      </div>
+    </div>
     <slot />
   </main>
 
@@ -476,7 +561,15 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
             <button
               type="button"
               class="mobile-theme-btn"
-              :class="{ active: currentTheme === 'light' }"
+              :class="{ active: themePref === 'system' }"
+              :title="t('System')"
+              :aria-label="t('System')"
+              @click="setTheme('system')"
+            ><span class="icon icon-monitor"></span></button>
+            <button
+              type="button"
+              class="mobile-theme-btn"
+              :class="{ active: themePref === 'light' }"
               :title="t('Light')"
               :aria-label="t('Light theme')"
               @click="setTheme('light')"
@@ -484,7 +577,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
             <button
               type="button"
               class="mobile-theme-btn"
-              :class="{ active: currentTheme === 'dark' }"
+              :class="{ active: themePref === 'dark' }"
               :title="t('Dark')"
               :aria-label="t('Dark theme')"
               @click="setTheme('dark')"
@@ -494,17 +587,28 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 
         <div class="mobile-menu-divider"></div>
         <div class="mobile-lang-section">
-          <span class="mobile-theme-label">{{ t('Language') }}</span>
-          <div class="mobile-lang-options">
-            <a
-              v-for="entry in locales"
-              :key="entry.slug"
-              :href="langHref(entry.slug)"
-              class="mobile-lang-btn"
-              :class="{ 'is-active': entry.slug === currentLocale }"
-              :lang="entry.slug"
-            >{{ entry.name }}</a>
-          </div>
+          <details class="mobile-lang-menu">
+            <summary class="mobile-lang-trigger">
+              <span class="icon icon-globe" aria-hidden="true"></span>
+              <span>{{ t('Language') }}</span>
+              <span class="mobile-lang-current">{{ currentLocaleName }}</span>
+              <svg class="lang-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="mobile-lang-panel">
+              <a
+                v-for="entry in locales"
+                :key="entry.slug"
+                :href="langHref(entry.slug)"
+                class="mobile-lang-option"
+                :class="{ 'is-active': entry.slug === currentLocale }"
+                :hreflang="entry.slug"
+                :lang="entry.slug"
+              >
+                <span>{{ entry.name }}</span>
+                <small>{{ entry.english }}</small>
+              </a>
+            </div>
+          </details>
         </div>
       </nav>
     </div>

@@ -10,7 +10,7 @@
 import { inject, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { apiGet } from '../api'
-import { usePageData } from '../usePageData.js'
+import { pageLoad } from '../loading'
 import { useT } from '../../composables/useT.js'
 
 const { t } = useT()
@@ -24,6 +24,8 @@ const loading = ref(!data.value)
 const notFound = ref(false)
 
 async function load() {
+  const firstLoad = !data.value
+  if (firstLoad) pageLoad.pending++
   loading.value = true
   notFound.value = false
   try {
@@ -35,6 +37,7 @@ async function load() {
     notFound.value = true
   } finally {
     loading.value = false
+    if (firstLoad) pageLoad.pending = Math.max(0, pageLoad.pending - 1)
   }
 }
 
