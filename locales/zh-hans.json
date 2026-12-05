@@ -2231,5 +2231,13 @@
     "{:total} users": "共 {:total} 个用户",
     "»": "》",
     "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」会从列表里移除，活动记录保留。",
-    "Starfield background": "星空背景"
+    "Starfield background": "星空背景",
+    "Level": "级别",
+    "Mute": "静音",
+    "Unmute": "取消静音",
+    "Muted": "已静音",
+    "Approve page change": "批准页面改动",
+    "Reject page change": "拒绝页面改动",
+    "Restore page version": "恢复页面版本",
+    "Viewed the New Year animation": "看了新年动画"
 }

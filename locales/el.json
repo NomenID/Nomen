@@ -2224,5 +2224,13 @@
     "{:total} users": "{:total} χρήστες",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "Το «{:name}» θα αφαιρεθεί από αυτή τη λίστα. Το ιστορικό δραστηριότητας παραμένει.",
-    "Starfield background": "Έναστρο φόντο"
+    "Starfield background": "Έναστρο φόντο",
+    "Level": "Επίπεδο",
+    "Mute": "Σίγαση",
+    "Unmute": "Κατάργηση σίγασης",
+    "Muted": "Σε σίγαση",
+    "Approve page change": "Έγκριση αλλαγής σελίδας",
+    "Reject page change": "Απόρριψη αλλαγής σελίδας",
+    "Restore page version": "Επαναφορά έκδοσης σελίδας",
+    "Viewed the New Year animation": "Προβλήθηκε το κινούμενο σχέδιο της Πρωτοχρονιάς"
 }

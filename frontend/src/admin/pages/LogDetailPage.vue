@@ -42,6 +42,10 @@ async function copy(value, label) {
   window.Nomen.toast(ok ? t('{:label} copied', { label }) : t('Copy failed, select it manually'), ok ? 'success' : 'error')
 }
 
+function badgeTone(level) {
+  return { white: 'muted', blue: 'primary', amber: 'warning', red: 'danger' }[level] || 'muted'
+}
+
 onMounted(load)
 </script>
 
@@ -57,11 +61,13 @@ onMounted(load)
     <template v-else-if="log">
       <AdminCard :title="`#${log.unid}`">
         <template #actions>
+          <AdminBadge :tone="badgeTone(log.level)">{{ log.level_label }}</AdminBadge>
           <AdminBadge>{{ log.category_label }}</AdminBadge>
           <AdminBadge tone="muted">{{ log.action }}</AdminBadge>
         </template>
         <dl class="a-kv">
           <dt>{{ t('Time') }}</dt><dd>{{ log.created_at }}</dd>
+          <dt>{{ t('Level') }}</dt><dd><AdminBadge :tone="badgeTone(log.level)">{{ log.level_label }}</AdminBadge></dd>
           <dt>{{ t('Actor') }}</dt>
           <dd>
             <router-link v-if="log.actor_url" class="a-link" :to="log.actor_url">{{ log.actor_username || t('System') }}</router-link>

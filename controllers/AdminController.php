@@ -1562,6 +1562,8 @@ class AdminController
             'query'      => $query,
             'categories' => array_map(static fn($v) => I18n::t($v), ActivityLog::CATEGORIES),
             'actions'    => array_map(static fn($v) => I18n::t($v), ActivityLog::ACTIONS),
+            'levels'     => ActivityLog::LEVELS,
+            'level_counts' => ActivityLog::levelCounts($filter),
         ]);
     }
 
@@ -1594,7 +1596,7 @@ class AdminController
         fwrite($out, "\xEF\xBB\xBF");
         fputcsv($out, [
             I18n::t('ID'), I18n::t('Time'), I18n::t('Actor type'), I18n::t('Actor ID'), I18n::t('Actor'),
-            I18n::t('Category'), I18n::t('Action'), I18n::t('Action code'),
+            I18n::t('Category'), I18n::t('Level'), I18n::t('Action'), I18n::t('Action code'),
             I18n::t('Target type'), I18n::t('Target ID'), I18n::t('Target name'),
             I18n::t('Summary'), I18n::t('Changes'), 'IP', I18n::t('Device'), 'User-Agent',
         ]);
@@ -1644,6 +1646,7 @@ class AdminController
                 $userUnids[$actorId] ?? '',
                 $actorName,
                 I18n::t(ActivityLog::categoryLabel((string)$row['category'])),
+                ActivityLog::LEVELS[(string)($row['level'] ?? '')] ?? ActivityLog::LEVELS[ActivityLog::LEVEL_BLUE],
                 I18n::t(ActivityLog::actionLabel((string)$row['action'])),
                 $row['action'],
                 $row['target_type'] ? self::targetTypeLabel((string)$row['target_type']) : '',
@@ -1721,6 +1724,8 @@ class AdminController
                 'actor_url'        => $actorUnid !== '' ? '/admin/users/' . $actorUnid : null,
                 'category'         => (string)$row['category'],
                 'category_label'   => I18n::t(ActivityLog::categoryLabel((string)$row['category'])),
+                'level'            => (string)($row['level'] ?? ActivityLog::LEVEL_BLUE),
+                'level_label'      => ActivityLog::LEVELS[(string)($row['level'] ?? '')] ?? ActivityLog::LEVELS[ActivityLog::LEVEL_BLUE],
                 'action'           => (string)$row['action'],
                 'action_label'     => I18n::t(ActivityLog::actionLabel((string)$row['action'])),
                 'target_type'      => $targetType,
@@ -1849,17 +1854,19 @@ class AdminController
         return array_filter([
             'actor_type' => (string)($_GET['actor_type'] ?? ''),
             'category'   => (string)($_GET['category'] ?? ''),
+            'level'      => (string)($_GET['level'] ?? ''),
             'action'     => (string)($_GET['action'] ?? ''),
             'actor_id'   => (int)($_GET['actor_id'] ?? 0),
             'actor'      => trim((string)($_GET['actor'] ?? '')),
             'target'     => trim((string)($_GET['target'] ?? '')),
             'keyword'    => trim((string)($_GET['q'] ?? '')),
+            'hide_actions' => array_values(array_filter(array_map('trim', explode(',', (string)($_GET['hide'] ?? ''))))),
             'from'       => $isDate($from) ? $from : '',
             'to'         => $isDate($to) ? $to : '',
             'dir'        => ($_GET['dir'] ?? '') === 'newer' ? 'newer' : '',
             // 日期筛选按当前管理员的时区解释成 UTC 边界
             'zone'       => Time::zoneFor((int)Session::get('user_id')),
-        ], static fn($v) => $v !== '' && $v !== 0);
+        ], static fn($v) => $v !== '' && $v !== 0 && $v !== []);
     }
 
     // ========== 模板辅助（供 admin 模板直接调用） ==========

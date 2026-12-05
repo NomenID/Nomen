@@ -15,20 +15,27 @@ class SpecialPages
     private static array $pages = [];
 
     /**
-     * @param array $def title / handler / access(public|admin)
+     * @param array $def title / handler / access(public|auth|admin) / styles
+     *                    slug 可以带斜杠（pages/allpages），地址就是 /special/pages/allpages
      */
     public static function add(string $slug, array $def): void
     {
-        self::$pages[strtolower($slug)] = $def + [
+        $slug = trim(strtolower($slug), '/');
+        if ($slug === '') {
+            return;
+        }
+
+        self::$pages[$slug] = $def + [
             'title' => $slug,
             'access' => 'public',
             'handler' => null,
+            'styles' => [],
         ];
     }
 
     public static function has(string $slug): bool
     {
-        return isset(self::$pages[strtolower($slug)]);
+        return isset(self::$pages[strtolower(trim($slug, '/'))]);
     }
 
     /** @return array<string, array> */
@@ -39,13 +46,14 @@ class SpecialPages
 
     public static function render(string $slug): void
     {
-        $page = self::$pages[strtolower($slug)] ?? null;
+        $page = self::$pages[strtolower(trim($slug, '/'))] ?? null;
         if ($page === null) {
             Response::error(404);
             return;
         }
 
-        if (($page['access'] ?? 'public') === 'admin') {
+        $access = (string)($page['access'] ?? 'public');
+        if ($access === 'admin') {
             if (!Session::get('user_id')) {
                 Response::redirect('/login?redirect_to=' . urlencode($_SERVER['REQUEST_URI']));
                 return;
@@ -54,6 +62,9 @@ class SpecialPages
                 Response::error(403);
                 return;
             }
+        } elseif ($access === 'auth' && !Session::get('user_id')) {
+            Response::redirect('/login?redirect_to=' . urlencode($_SERVER['REQUEST_URI']));
+            return;
         }
 
         if (!is_callable($page['handler'])) {
@@ -64,6 +75,7 @@ class SpecialPages
         Response::view('special', [
             'title' => t((string)$page['title']),
             'body' => (string)call_user_func($page['handler']),
+            'extraCss' => array_values((array)($page['styles'] ?? [])),
         ]);
     }
 }

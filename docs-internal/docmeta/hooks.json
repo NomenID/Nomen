@@ -1,4 +1,9 @@
 {
+  "activity.levels": {
+    "type": "filter",
+    "args": "levels",
+    "when": "活动日志写入 / 展示前；插件用「动作名 => white|blue|amber|red」补自己的颜色"
+  },
   "user.registered": {
     "type": "run",
     "args": "userId, username, email（可能为 null）",

@@ -2224,5 +2224,13 @@
     "{:total} users": "{:total} pengguna",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» akan dibuang daripada senarai ini. Rekod aktiviti kekal.",
-    "Starfield background": "Latar bintang"
+    "Starfield background": "Latar bintang",
+    "Level": "Tahap",
+    "Mute": "Senyapkan",
+    "Unmute": "Nyahsenyap",
+    "Muted": "Disenyapkan",
+    "Approve page change": "Luluskan perubahan halaman",
+    "Reject page change": "Tolak perubahan halaman",
+    "Restore page version": "Pulihkan versi halaman",
+    "Viewed the New Year animation": "Menonton animasi Tahun Baru"
 }

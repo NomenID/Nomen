@@ -2224,5 +2224,13 @@
     "{:total} users": "{:total} مستخدمًا",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "سيُزال «{:name}» من هذه القائمة. سيبقى سجل النشاط.",
-    "Starfield background": "خلفية نجوم"
+    "Starfield background": "خلفية نجوم",
+    "Level": "المستوى",
+    "Mute": "كتم",
+    "Unmute": "إلغاء الكتم",
+    "Muted": "مكتوم",
+    "Approve page change": "الموافقة على تغيير الصفحة",
+    "Reject page change": "رفض تغيير الصفحة",
+    "Restore page version": "استعادة إصدار الصفحة",
+    "Viewed the New Year animation": "شاهد رسوم السنة الجديدة"
 }

@@ -35,6 +35,65 @@ class ActivityLog
     public const CAT_BOTKEY   = 'botkey';
     public const CAT_SYSTEM   = 'system';
 
+    /**
+     * 日志颜色，不是 info / warning 那套等级：
+     * white 是日常高频事件，blue 是普通改动，amber 是要留意的失败，red 是动权限 / 删账号这类。
+     */
+    public const LEVEL_WHITE = 'white';
+    public const LEVEL_BLUE  = 'blue';
+    public const LEVEL_AMBER = 'amber';
+    public const LEVEL_RED   = 'red';
+
+    public const LEVELS = [
+        self::LEVEL_WHITE => 'Nomen White',
+        self::LEVEL_BLUE  => 'Nomen Blue',
+        self::LEVEL_AMBER => 'Nomen Amber',
+        self::LEVEL_RED   => 'Nomen Red',
+    ];
+
+    /** 没列出来的动作按 blue；插件可以用 activity.levels 钩子补自己的动作 */
+    private const ACTION_LEVELS = [
+        'auth.login'                      => self::LEVEL_WHITE,
+        'auth.logout'                     => self::LEVEL_WHITE,
+        'auth.register'                   => self::LEVEL_WHITE,
+        'auth.2fa_passed'                 => self::LEVEL_WHITE,
+        'oauth.authorize_silent'          => self::LEVEL_WHITE,
+        'oauth.token_issued'              => self::LEVEL_WHITE,
+        'pages.redirect'                  => self::LEVEL_WHITE,
+        'system.update_success'           => self::LEVEL_WHITE,
+        'system.update_manual_success'    => self::LEVEL_WHITE,
+        'family.invite_expired'           => self::LEVEL_WHITE,
+        'newyear.seen'                    => self::LEVEL_WHITE,
+
+        'auth.login_failed'               => self::LEVEL_AMBER,
+        'auth.2fa_failed'                 => self::LEVEL_AMBER,
+        'security.email_change_requested' => self::LEVEL_AMBER,
+        'security.email_changed'          => self::LEVEL_AMBER,
+        'security.email_removed'          => self::LEVEL_AMBER,
+        'security.totp_disable'           => self::LEVEL_AMBER,
+        'security.recovery_code_used'     => self::LEVEL_AMBER,
+        'security.recovery_codes_delete'  => self::LEVEL_AMBER,
+        'security.2fa_policy'             => self::LEVEL_AMBER,
+        'security.temp_key_used'          => self::LEVEL_AMBER,
+        'recovery.submit'                 => self::LEVEL_AMBER,
+        'recovery.approved'               => self::LEVEL_AMBER,
+        'recovery.rejected'               => self::LEVEL_AMBER,
+        'recovery.completed'              => self::LEVEL_AMBER,
+        'account.delete'                  => self::LEVEL_AMBER,
+        'admin.user_disable'              => self::LEVEL_AMBER,
+        'admin.user_mail_policy'          => self::LEVEL_AMBER,
+        'admin.user_2fa_policy'           => self::LEVEL_AMBER,
+        'admin.password_reset'            => self::LEVEL_AMBER,
+        'admin.app_reset_secret'          => self::LEVEL_AMBER,
+        'system.update_failed'            => self::LEVEL_AMBER,
+        'system.update_manual_failed'     => self::LEVEL_AMBER,
+
+        'admin.user_delete'               => self::LEVEL_RED,
+        'admin.role_grant'                => self::LEVEL_RED,
+        'admin.role_revoke'               => self::LEVEL_RED,
+    ];
+
+
     public const CATEGORIES = [
         self::CAT_AUTH     => 'Sign-in & account',
         self::CAT_PROFILE  => 'Profile',
@@ -81,6 +140,9 @@ class ActivityLog
         'pages.create'                    => 'Create page',
         'pages.update'                    => 'Edit page',
         'pages.delete'                    => 'Delete page',
+        'pages.approve'                   => 'Approve page change',
+        'pages.reject'                    => 'Reject page change',
+        'pages.restore'                   => 'Restore page version',
         'pages.nav'                       => 'Change docs navigation',
         'pages.redirect'                  => 'Docs redirect hit',
         'pages.import'                    => 'Import docs',
@@ -142,6 +204,7 @@ class ActivityLog
         'system.update_failed'            => 'Automatic update failed',
         'system.update_manual_success'    => 'Manual update installed',
         'system.update_manual_failed'     => 'Manual update failed',
+        'newyear.seen'                    => 'Viewed the New Year animation',
         'admin.homepage_update'           => 'Homepage settings changed',
         'admin.identity_create'           => 'Add sign-in method',
         'admin.identity_update'           => 'Update sign-in method',
@@ -270,9 +333,9 @@ class ActivityLog
         try {
             self::db()->prepare(
                 'INSERT INTO activity_logs
-                 (unid, actor_type, actor_id, actor_username, action, category, target_type, target_id,
+                 (unid, actor_type, actor_id, actor_username, action, category, level, target_type, target_id,
                   target_name, summary, changes, ip_address, user_agent, device_name)
-                 VALUES (:unid, :at, :ai, :an, :ac, :cg, :tt, :ti, :tn, :sm, :ch, :ip, :ua, :dn)'
+                 VALUES (:unid, :at, :ai, :an, :ac, :cg, :level, :tt, :ti, :tn, :sm, :ch, :ip, :ua, :dn)'
             )->execute([
                 ':unid' => Unid::generate(),
                 ':at' => $actorType,
@@ -280,6 +343,7 @@ class ActivityLog
                 ':an' => $actorName !== null ? mb_substr((string)$actorName, 0, 64, 'UTF-8') : null,
                 ':ac' => mb_substr($action, 0, 64, 'UTF-8'),
                 ':cg' => mb_substr((string)($opts['category'] ?? self::CAT_AUTH), 0, 32, 'UTF-8'),
+                ':level' => self::levelFor($action),
                 ':tt' => $targetType !== '' ? $targetType : null,
                 ':ti' => $targetId !== null ? mb_substr((string)$targetId, 0, 64, 'UTF-8') : null,
                 ':tn' => $targetName !== '' ? mb_substr($targetName, 0, 255, 'UTF-8') : null,
@@ -292,6 +356,63 @@ class ActivityLog
         } catch (\Throwable $e) {
             error_log('[ActivityLog] 写入失败: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * 动作对应的颜色。未登记的动作按 blue，失败类兜底 amber；
+     * 插件可以用 activity.levels 过滤器补自己的动作。
+     */
+    public static function levelFor(string $action): string
+    {
+        $map = self::levelMap();
+        if (isset($map[$action]) && isset(self::LEVELS[$map[$action]])) {
+            return $map[$action];
+        }
+
+        if (preg_match('/(^|[._-])(fail|failed|error|denied)([._-]|$)/i', $action)) {
+            return self::LEVEL_AMBER;
+        }
+
+        return self::LEVEL_BLUE;
+    }
+
+    /** @return array<string, string> */
+    public static function levelMap(): array
+    {
+        static $map = null;
+        if ($map === null) {
+            $map = (array)Hooks::filter('activity.levels', self::ACTION_LEVELS);
+        }
+
+        return $map;
+    }
+
+    /** @return array<string, string> */
+    public static function levels(): array
+    {
+        return self::LEVELS;
+    }
+
+    /** @return array<string, int> 各颜色在当前筛选下的条数（level 条件本身不算） */
+    public static function levelCounts(array $filter): array
+    {
+        $filter['level'] = '';
+        [$where, $params] = self::buildWhere($filter);
+
+        $counts = array_fill_keys(array_keys(self::LEVELS), 0);
+        $stmt = self::db()->prepare(
+            "SELECT level, COUNT(*) AS total FROM activity_logs WHERE {$where} GROUP BY level"
+        );
+        $stmt->execute($params);
+
+        foreach ($stmt->fetchAll() as $row) {
+            $level = (string)($row['level'] ?? '');
+            if (isset($counts[$level])) {
+                $counts[$level] = (int)$row['total'];
+            }
+        }
+
+        return $counts;
     }
 
     /**
@@ -351,9 +472,28 @@ class ActivityLog
             $where[] = 'category = :category';
             $params[':category'] = $filter['category'];
         }
+        if (!empty($filter['level']) && isset(self::LEVELS[(string)$filter['level']])) {
+            $where[] = 'level = :level';
+            $params[':level'] = (string)$filter['level'];
+        }
         if (!empty($filter['action'])) {
             $where[] = 'action = :action';
             $params[':action'] = $filter['action'];
+        }
+        if (!empty($filter['hide_actions']) && is_array($filter['hide_actions'])) {
+            $hidden = [];
+            foreach (array_slice($filter['hide_actions'], 0, 50) as $i => $action) {
+                $action = trim((string)$action);
+                if ($action === '' || preg_match('/^[a-z0-9._-]{1,64}$/i', $action) !== 1) {
+                    continue;
+                }
+                $key = ':hide' . $i;
+                $hidden[] = $key;
+                $params[$key] = $action;
+            }
+            if ($hidden !== []) {
+                $where[] = 'action NOT IN (' . implode(', ', $hidden) . ')';
+            }
         }
         if (!empty($filter['target'])) {
             $where[] = '(target_name LIKE :target_name OR target_id = :target_id)';
@@ -371,11 +511,14 @@ class ActivityLog
             $params[':to'] = Time::dayEndUtc((string)$filter['to'], $zone);
         }
         if (!empty($filter['keyword'])) {
-            $where[] = '(summary LIKE :kw OR target_name LIKE :kw2 OR actor_username LIKE :kw3)';
+            $where[] = '(summary LIKE :kw OR target_name LIKE :kw2 OR actor_username LIKE :kw3'
+                . ' OR action LIKE :kw4 OR category LIKE :kw5)';
             $kw = '%' . $filter['keyword'] . '%';
             $params[':kw'] = $kw;
             $params[':kw2'] = $kw;
             $params[':kw3'] = $kw;
+            $params[':kw4'] = $kw;
+            $params[':kw5'] = $kw;
         }
 
         return [implode(' AND ', $where), $params];

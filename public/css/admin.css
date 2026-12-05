@@ -603,6 +603,121 @@
     color: var(--color-text-subtle);
 }
 
+/* 日志颜色：white / blue / amber / red */
+.a-levels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.a-level-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.a-level-chip:hover {
+    border-color: var(--color-border-hover);
+    color: var(--color-text);
+}
+
+.a-level-chip.is-active {
+    border-color: var(--color-primary);
+    background: var(--color-primary-light);
+    color: var(--color-text);
+}
+
+.a-level-count {
+    color: var(--color-text-subtle);
+    font-variant-numeric: tabular-nums;
+}
+
+.a-level-chip.is-active .a-level-count {
+    color: var(--color-text-muted);
+}
+
+.a-level-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+}
+
+.a-level-dot--all {
+    background: linear-gradient(135deg, #d0d7de 0 50%, #3b7cf0 50% 100%);
+}
+
+.a-level-dot--white {
+    background: #c9d1d9;
+    border: 1px solid #8b949e;
+}
+
+.a-level-dot--blue {
+    background: var(--color-primary);
+}
+
+.a-level-dot--amber {
+    background: var(--color-warning);
+}
+
+.a-level-dot--red {
+    background: var(--color-danger);
+}
+
+.a-log-row--white .a-td-actions,
+.a-log-row--blue .a-td-actions,
+.a-log-row--amber .a-td-actions,
+.a-log-row--red .a-td-actions {
+    white-space: nowrap;
+}
+
+.a-log-row--white td:first-child { box-shadow: inset 3px 0 #c9d1d9; }
+.a-log-row--blue td:first-child { box-shadow: inset 3px 0 var(--color-primary); }
+.a-log-row--amber td:first-child { box-shadow: inset 3px 0 var(--color-warning); }
+.a-log-row--red td:first-child { box-shadow: inset 3px 0 var(--color-danger); }
+
+.a-mute-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 14px;
+    padding: 8px 10px;
+    border: 1px dashed var(--color-border);
+    border-radius: 8px;
+}
+
+.a-mute-bar__label {
+    color: var(--color-text-subtle);
+    font-size: 12px;
+}
+
+.a-mute-chip {
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg-tertiary);
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 12px;
+    padding: 2px 9px;
+    cursor: pointer;
+}
+
+.a-mute-chip:hover {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+}
+
 .a-btn {
     display: inline-flex;
     align-items: center;

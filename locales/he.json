@@ -2224,5 +2224,13 @@
     "{:total} users": "{:total} משתמשים",
     "»": "\"",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» יוסר מהרשימה הזו. רשומות הפעילות יישארו.",
-    "Starfield background": "רקע שמיים זרועי כוכבים"
+    "Starfield background": "רקע שמיים זרועי כוכבים",
+    "Level": "רמה",
+    "Mute": "השתקה",
+    "Unmute": "ביטול השתקה",
+    "Muted": "מושתק",
+    "Approve page change": "אישור שינוי בדף",
+    "Reject page change": "דחיית שינוי בדף",
+    "Restore page version": "שחזור גרסת דף",
+    "Viewed the New Year animation": "צפה באנימציית השנה החדשה"
 }

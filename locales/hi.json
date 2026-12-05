@@ -2224,5 +2224,13 @@
     "{:total} users": "{:total} उपयोगकर्ता",
     "»": "”",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» इस सूची से हटा दिया जाएगा। गतिविधि रिकॉर्ड रहेंगे।",
-    "Starfield background": "तारों भरा पृष्ठभूमि"
+    "Starfield background": "तारों भरा पृष्ठभूमि",
+    "Level": "स्तर",
+    "Mute": "मौन",
+    "Unmute": "मौन हटाएँ",
+    "Muted": "मौन किया",
+    "Approve page change": "पृष्ठ परिवर्तन स्वीकृत करें",
+    "Reject page change": "पृष्ठ परिवर्तन अस्वीकृत करें",
+    "Restore page version": "पृष्ठ संस्करण पुनर्स्थापित करें",
+    "Viewed the New Year animation": "नए साल का एनिमेशन देखा"
 }

@@ -2224,5 +2224,13 @@
     "{:total} users": "Користувачів: {:total}",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» буде видалено з цього списку. Журнал активності залишиться.",
-    "Starfield background": "Зоряне небо"
+    "Starfield background": "Зоряне небо",
+    "Level": "Рівень",
+    "Mute": "Приховати",
+    "Unmute": "Показати",
+    "Muted": "Приховано",
+    "Approve page change": "Схвалити зміну сторінки",
+    "Reject page change": "Відхилити зміну сторінки",
+    "Restore page version": "Відновити версію сторінки",
+    "Viewed the New Year animation": "Переглянув новорічну анімацію"
 }

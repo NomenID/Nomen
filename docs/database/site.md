@@ -41,6 +41,7 @@
 | `actor_username` | VARCHAR(64) | 是 | NULL | — |
 | `action` | VARCHAR(64) | 否 | — | — |
 | `category` | VARCHAR(32) | 否 | — | — |
+| `level` | VARCHAR(16) | 否 | blue | — |
 | `target_type` | VARCHAR(32) | 是 | NULL | — |
 | `target_id` | VARCHAR(64) | 是 | NULL | — |
 | `target_name` | VARCHAR(255) | 是 | NULL | — |
@@ -51,7 +52,7 @@
 | `device_name` | VARCHAR(100) | 是 | NULL | — |
 | `created_at` | DATETIME | 否 | CURRENT_TIMESTAMP | 创建时间 |
 
-索引：唯一 `uk_unid`（unid）；主键 `PRIMARY`（id）；普通 `idx_actor`（actor_type, actor_id, created_at）；普通 `idx_action`（action, created_at）；普通 `idx_category`（category, created_at）；普通 `idx_created`（created_at）
+索引：唯一 `uk_unid`（unid）；主键 `PRIMARY`（id）；普通 `idx_actor`（actor_type, actor_id, created_at）；普通 `idx_action`（action, created_at）；普通 `idx_category`（category, created_at）；普通 `idx_level`（level, created_at）；普通 `idx_created`（created_at）
 
 ### notifications
 

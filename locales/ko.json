@@ -2224,5 +2224,13 @@
     "{:total} users": "사용자 {:total}명",
     "»": "'",
     "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」이 목록에서 빠져요. 활동 기록은 남아 있어요.",
-    "Starfield background": "별이 빛나는 배경"
+    "Starfield background": "별이 빛나는 배경",
+    "Level": "수준",
+    "Mute": "숨기기",
+    "Unmute": "다시 표시",
+    "Muted": "숨김",
+    "Approve page change": "문서 변경 승인",
+    "Reject page change": "문서 변경 거부",
+    "Restore page version": "문서 버전 복원",
+    "Viewed the New Year animation": "새해 애니메이션을 시청함"
 }

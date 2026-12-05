@@ -59,6 +59,7 @@
 | [admin.users.rows](admin.md) | filter | 1 处 |
 | [request.before](lifecycle.md) | run | 1 处 |
 | [route.not_found](lifecycle.md) | run | 1 处 |
+| [activity.levels](content.md) | filter | 1 处 |
 | [api.request](content.md) | filter | 1 处 |
 | [api.response](content.md) | filter | 1 处 |
 | [api.siteinfo](content.md) | filter | 1 处 |

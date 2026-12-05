@@ -8,6 +8,7 @@
 
 | 钩子 | 类型 | 参数 | 时机 |
 |---|---|---|---|
+| `activity.levels` | filter | levels | 活动日志写入 / 展示前；插件用「动作名 => white\|blue\|amber\|red」补自己的颜色 |
 | `api.request` | filter | params | `/nomen-api` 的参数（`$_GET` + `$_POST`）合并、类型过滤之后，format / action 校验之前；可以改参数或按 action 分流 |
 | `api.response` | filter | data | `/nomen-api` 正常响应编码成 JSON 之前；错误响应（`api.error`）不走这里 |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` 的 siteinfo 组装完 |
@@ -59,6 +60,14 @@
 | `update.preflight` | filter | reason, offer, current | 自动更新下载并校验完包、覆盖文件之前；返回非空字符串就中止这次更新（此时插件仍是旧代码，文件与数据库都完整，中止是安全的） |
 
 ## 触发点
+
+### activity.levels
+
+- 类型：filter
+- 参数：levels
+- 时机：活动日志写入 / 展示前；插件用「动作名 => white|blue|amber|red」补自己的颜色
+- 触发点：
+  - `src/ActivityLog.php`（filter）
 
 ### api.request
 

@@ -248,7 +248,9 @@ $router->get('/special/version/{type}/{name}/readme', function (string $type, st
 });
 // 贡献者名单：/special/version/credits
 $router->get('/special/version/credits', fn() => \Nomen\Src\Special\Credits::render());
-$router->get('/special/{page}', function (string $page) {
+// 特殊页面：/special/version、/special/pages/allpages 这类，注册表在 src/SpecialPages.php
+// 插件注册的 slug 可以带斜杠，所以这里是多段匹配；上面的固定路由先匹配
+$router->get('/special/{page:.+}', function (string $page) {
     \Nomen\Src\SpecialPages::render($page);
 });
 

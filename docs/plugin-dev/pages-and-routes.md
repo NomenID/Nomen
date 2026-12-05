@@ -17,10 +17,13 @@
     "example": {
         "title": "Example status",
         "access": "public",
-        "handler": ["Nomen\\Plugin\\Example\\Status", "render"]
+        "handler": ["Nomen\\Plugin\\Example\\Status", "render"],
+        "styles": ["/plugin-assets/example/status.css"]
     }
 }
 ```
+
+slug 可以带斜杠，`"pages/allpages"` 就是 `/special/pages/allpages`，不要求用插件自己的前缀。
 
 ```php
 namespace Nomen\Plugin\Example;
@@ -39,7 +42,8 @@ final class Status
 ```
 
 - 处理函数返回 **HTML 字符串**，核心把它放进 `templates/special.php` 那个外壳里（标题、面包屑由外壳负责）。
-- `access` 是 `public` 或 `admin`。`admin` 未登录会 302 到登录页并带回跳地址，登录了但不是管理员给 403。
+- `access` 是 `public`、`auth` 或 `admin`。`auth` 未登录会 302 到登录页并带回跳地址；`admin` 还会挡掉非管理员。
+- `styles` 是额外样式表的地址列表，会出现在页面 head 里；样式文件自己用路由或挂载点发出去。
 - `title` 写成英文原句，渲染时过 `t()`。
 
 特殊页的好处是啥都不用管：地址固定、导航不占位、外壳跟站点皮肤一致。**能用特殊页就别自己造路由。**

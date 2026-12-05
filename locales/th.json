@@ -2224,5 +2224,13 @@
     "{:total} users": "ผู้ใช้ {:total} คน",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» จะถูกนำออกจากรายการนี้ บันทึกกิจกรรมยังอยู่",
-    "Starfield background": "พื้นหลังท้องฟ้าดาว"
+    "Starfield background": "พื้นหลังท้องฟ้าดาว",
+    "Level": "ระดับ",
+    "Mute": "ปิดเสียง",
+    "Unmute": "เลิกปิดเสียง",
+    "Muted": "ปิดเสียงอยู่",
+    "Approve page change": "อนุมัติการเปลี่ยนแปลงหน้า",
+    "Reject page change": "ปฏิเสธการเปลี่ยนแปลงหน้า",
+    "Restore page version": "คืนค่ารุ่นของหน้า",
+    "Viewed the New Year animation": "ดูแอนิเมชันปีใหม่"
 }

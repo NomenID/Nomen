@@ -2230,5 +2230,13 @@
     "{:total} users": "{:total} users",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "“{:name}” will be removed from this list. Activity records stay.",
-    "Starfield background": "Starfield background"
+    "Starfield background": "Starfield background",
+    "Level": "Level",
+    "Mute": "Mute",
+    "Unmute": "Unmute",
+    "Muted": "Muted",
+    "Approve page change": "Approve page change",
+    "Reject page change": "Reject page change",
+    "Restore page version": "Restore page version",
+    "Viewed the New Year animation": "Viewed the New Year animation"
 }

@@ -55,6 +55,7 @@ CREATE TABLE `activity_logs` (
   `actor_username` varchar(64) DEFAULT NULL,
   `action` varchar(64) NOT NULL,
   `category` varchar(32) NOT NULL,
+  `level` varchar(16) NOT NULL DEFAULT 'blue',
   `target_type` varchar(32) DEFAULT NULL,
   `target_id` varchar(64) DEFAULT NULL,
   `target_name` varchar(255) DEFAULT NULL,
@@ -69,6 +70,7 @@ CREATE TABLE `activity_logs` (
   KEY `idx_actor` (`actor_type`,`actor_id`,`created_at`),
   KEY `idx_action` (`action`,`created_at`),
   KEY `idx_category` (`category`,`created_at`),
+  KEY `idx_level` (`level`,`created_at`),
   KEY `idx_created` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

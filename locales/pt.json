@@ -2224,5 +2224,13 @@
     "{:total} users": "{:total} usuários",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "“{:name}” será removida desta lista. O histórico de atividades permanece.",
-    "Starfield background": "Fundo estrelado"
+    "Starfield background": "Fundo estrelado",
+    "Level": "Nível",
+    "Mute": "Silenciar",
+    "Unmute": "Reativar",
+    "Muted": "Silenciado",
+    "Approve page change": "Aprovar alteração de página",
+    "Reject page change": "Rejeitar alteração de página",
+    "Restore page version": "Restaurar versão da página",
+    "Viewed the New Year animation": "Assistiu à animação de Ano Novo"
 }

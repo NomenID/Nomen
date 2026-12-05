@@ -9,6 +9,11 @@
 
 // 本文件由 code-scripts/docgen.php 从 docs-internal/docmeta/hooks.json 生成，别手改。
 return array (
+  'activity.levels' => 
+  array (
+    'type' => 'filter',
+    'args' => 'levels',
+  ),
   'admin.apps.detail' => 
   array (
     'type' => 'filter',

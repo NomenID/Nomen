@@ -2224,5 +2224,13 @@
     "{:total} users": "ユーザー {:total} 人",
     "»": "』",
     "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」はこの一覧から削除されます。アクティビティ記録は残ります。",
-    "Starfield background": "星空の背景"
+    "Starfield background": "星空の背景",
+    "Level": "レベル",
+    "Mute": "非表示",
+    "Unmute": "表示に戻す",
+    "Muted": "非表示中",
+    "Approve page change": "ページの変更を承認",
+    "Reject page change": "ページの変更を却下",
+    "Restore page version": "ページの版を復元",
+    "Viewed the New Year animation": "新年のアニメーションを視聴"
 }

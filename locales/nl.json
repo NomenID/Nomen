@@ -2224,5 +2224,13 @@
     "{:total} users": "{:total} gebruikers",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "‘{:name}’ wordt uit deze lijst verwijderd. Activiteitsgegevens blijven bewaard.",
-    "Starfield background": "Sterrenhemel"
+    "Starfield background": "Sterrenhemel",
+    "Level": "Niveau",
+    "Mute": "Dempen",
+    "Unmute": "Dempen opheffen",
+    "Muted": "Gedempt",
+    "Approve page change": "Paginawijziging goedkeuren",
+    "Reject page change": "Paginawijziging afwijzen",
+    "Restore page version": "Pagina versie herstellen",
+    "Viewed the New Year animation": "Nieuwjaarsanimatie bekeken"
 }

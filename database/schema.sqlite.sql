@@ -44,6 +44,7 @@ CREATE TABLE activity_logs (
   actor_username TEXT DEFAULT NULL,
   action TEXT NOT NULL,
   category TEXT NOT NULL,
+  level TEXT NOT NULL DEFAULT 'blue',
   target_type TEXT DEFAULT NULL,
   target_id TEXT DEFAULT NULL,
   target_name TEXT DEFAULT NULL,
@@ -58,6 +59,7 @@ CREATE TABLE activity_logs (
 CREATE INDEX idx_activity_logs_actor ON activity_logs (actor_type, actor_id, created_at);
 CREATE INDEX idx_activity_logs_action ON activity_logs (action, created_at);
 CREATE INDEX idx_activity_logs_category ON activity_logs (category, created_at);
+CREATE INDEX idx_activity_logs_level ON activity_logs (level, created_at);
 CREATE INDEX idx_activity_logs_created ON activity_logs (created_at);
 CREATE UNIQUE INDEX idx_activity_logs_unid ON activity_logs (unid);
 DROP TABLE IF EXISTS developers;

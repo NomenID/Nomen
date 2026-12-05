@@ -2224,5 +2224,13 @@
     "{:total} users": "{:total} người dùng",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» sẽ bị xóa khỏi danh sách này. Nhật ký hoạt động vẫn được giữ.",
-    "Starfield background": "Nền bầu trời sao"
+    "Starfield background": "Nền bầu trời sao",
+    "Level": "Mức",
+    "Mute": "Tắt tiếng",
+    "Unmute": "Bật tiếng",
+    "Muted": "Đã tắt tiếng",
+    "Approve page change": "Duyệt thay đổi trang",
+    "Reject page change": "Từ chối thay đổi trang",
+    "Restore page version": "Khôi phục phiên bản trang",
+    "Viewed the New Year animation": "Đã xem hoạt ảnh năm mới"
 }

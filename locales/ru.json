@@ -2224,5 +2224,13 @@
     "{:total} users": "Пользователей: {:total}",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» будет удалён из этого списка. Журнал действий сохранится.",
-    "Starfield background": "Звёздное небо"
+    "Starfield background": "Звёздное небо",
+    "Level": "Уровень",
+    "Mute": "Скрыть",
+    "Unmute": "Показать",
+    "Muted": "Скрыто",
+    "Approve page change": "Одобрить изменение страницы",
+    "Reject page change": "Отклонить изменение страницы",
+    "Restore page version": "Восстановить версию страницы",
+    "Viewed the New Year animation": "Просмотрел новогоднюю анимацию"
 }

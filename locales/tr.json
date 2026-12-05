@@ -2224,5 +2224,13 @@
     "{:total} users": "{:total} kullanıcı",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» bu listeden kaldırılacak. Etkinlik kayıtları kalır.",
-    "Starfield background": "Yıldızlı arka plan"
+    "Starfield background": "Yıldızlı arka plan",
+    "Level": "Düzey",
+    "Mute": "Sessize al",
+    "Unmute": "Sesini aç",
+    "Muted": "Sessiz",
+    "Approve page change": "Sayfa değişikliğini onayla",
+    "Reject page change": "Sayfa değişikliğini reddet",
+    "Restore page version": "Sayfa sürümünü geri yükle",
+    "Viewed the New Year animation": "Yılbaşı animasyonunu izledi"
 }
