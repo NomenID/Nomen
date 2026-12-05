@@ -74,6 +74,14 @@ const filteredLocales = computed(() => {
 const currentLocaleName = computed(() =>
   (locales.find((l) => l.slug === currentLocale) || {}).name || currentLocale)
 
+const mobileLangQuery = ref('')
+const mobileLocales = computed(() => {
+  const q = mobileLangQuery.value.trim().toLowerCase()
+  if (!q) return locales
+  return locales.filter((entry) =>
+    `${entry.name} ${entry.english} ${entry.slug}`.toLowerCase().includes(q))
+})
+
 const userInitial = computed(() => {
   const name = viewer.displayName || viewer.username || ''
   return Array.from(name)[0]?.toUpperCase() || '?'
@@ -595,8 +603,11 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
               <svg class="lang-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
             <div class="mobile-lang-panel">
+              <div class="mobile-lang-search">
+                <input v-model="mobileLangQuery" type="search" :placeholder="t('Search languages')" autocomplete="off" :aria-label="t('Search languages')">
+              </div>
               <a
-                v-for="entry in locales"
+                v-for="entry in mobileLocales"
                 :key="entry.slug"
                 :href="langHref(entry.slug)"
                 class="mobile-lang-option"
@@ -607,6 +618,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
                 <span>{{ entry.name }}</span>
                 <small>{{ entry.english }}</small>
               </a>
+              <p v-if="!mobileLocales.length" class="mobile-lang-empty">{{ t('No language found') }}</p>
             </div>
           </details>
         </div>
