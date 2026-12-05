@@ -47,6 +47,7 @@
 | `autoload` | 对象 | PSR-4：命名空间前缀 → 目录，相对插件根 |
 | `boot` | 数组 | `[类, 方法]`，所有注册做完之后调一次 |
 | `hooks` | 对象 | 事件名 → 回调，见 [钩子](hooks.md) |
+| `nomenCode` | 对象 | 在清单里注册 NomenCode 标签 / 函数 / 指令 |
 | `provides` | 对象 | 自己会触发的钩子 → 说明，必须以插件 slug 加点开头；见 [插件自己的钩子](hooks.md#插件自己的钩子) |
 | `specialPages` | 对象 | `/special/<slug>` 页面 |
 | `adminPages` | 对象 | `/admin/<slug>` 页面 |
@@ -199,6 +200,31 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 
 `message` 按英文原句写，渲染前会过 `t()`；要翻译就把整句（包括 `{}` 语法）抄进插件自己的
 `i18n/<语言>.json`。语法见 [NomenCode](../nomencode.md)。
+
+## nomenCode
+
+插件不用改核心就能注册自己的 NomenCode 语法。装了、启用了、自动加载挂上之后，核心按这张表注册：
+
+```json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+```
+
+- `tags`：`{ref}...{/ref}`，回调 `($inner, $context)`。
+- `functions`：`{references}` / `{references:参数|参数}`，回调 `($args, $context)`。
+- `directives`：`@cite|...`，值和 `NomenCode::registerDirective()` 的选项一样；要裸写就写 `"bare": true`。
+- 回调返回字符串按纯文本转义；返回 `['html' => ...]` 原样输出。
+- 也可以在 `boot` 里直接调 `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()`，
+  效果一样。语法见 [NomenCode](../nomencode.md)。
 
 ## permissions
 

@@ -7,8 +7,28 @@
  * Project: https://nomenid.org/
  */
 
+use Nomen\Src\Hooks;
+use Nomen\Src\NomenCode;
 use Nomen\Src\PluginSettings;
 use Nomen\Src\Plugins;
+
+final class NomenCodeManifestHandlers
+{
+    public static function tag(string $inner, array $context): string
+    {
+        return '[' . $inner . ']';
+    }
+
+    public static function upper(array $args, array $context): string
+    {
+        return strtoupper($args[0] ?? '');
+    }
+
+    public static function empty(array $args, array $context): string
+    {
+        return 'ok';
+    }
+}
 
 test('插件版本约束认 >= / ^ / ~ 和 quickbuild 后缀', static function (): void {
     assertTrue(Plugins::satisfiesVersion('1.4.5', '>=1.4.2'));
@@ -20,6 +40,29 @@ test('插件版本约束认 >= / ^ / ~ 和 quickbuild 后缀', static function (
     assertTrue(Plugins::satisfiesVersion('1.5.0+qb.20261201', '>=1.5.0'), 'qb 版本按基础版本比较');
     assertTrue(Plugins::satisfiesVersion('9.9.9', ''), '不写约束就是任意版本');
     assertTrue(Plugins::satisfies('1.4.0', '>=1.2.0'), '老的 satisfies 入口保持可用');
+});
+
+test('清单 nomenCode 注册标签 / 函数 / 指令', static function (): void {
+    Hooks::add('nomencode.render.cache.ttl', static fn(): int => 0);
+
+    Plugins::registerNomenCode('zz-nomencode', [
+        'nomenCode' => [
+            'tags'       => ['zzref' => [NomenCodeManifestHandlers::class, 'tag']],
+            'functions'  => [
+                'zzupper' => [NomenCodeManifestHandlers::class, 'upper'],
+                'zzempty' => [NomenCodeManifestHandlers::class, 'empty'],
+            ],
+            'directives' => ['zznotice' => ['bare' => true]],
+        ],
+    ]);
+
+    assertTrue(NomenCode::tag('zzref') !== null);
+    assertTrue(NomenCode::function('zzupper') !== null);
+    assertSame(true, NomenCode::directives()['zznotice']['bare'] ?? null);
+
+    assertSame('<p>[x]</p>', NomenCode::render('{zzref}x{/zzref}'));
+    assertSame('<p>ABC</p>', NomenCode::render('{zzupper:abc}'));
+    assertSame('<p>ok</p>', NomenCode::render('{zzempty}'), '零参数函数可以省冒号');
 });
 
 test('requires.plugins 决定加载顺序，缺依赖的整条跳过', static function (): void {

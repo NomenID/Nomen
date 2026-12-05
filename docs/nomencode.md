@@ -69,6 +69,61 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 ## 插件扩展
 
+### 在清单里声明
+
+插件可以在 `plugin.json` 里直接注册，不用改核心：
+
+```json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+```
+
+插件启用、自动加载挂上之后，核心会把这些注册进去。标签回调是 `($inner, $context)`，函数回调是
+`($args, $context)`；零参数函数可以写 `{references}`，也可以写 `{references:}`。字段说明见
+[清单字段](plugin-dev/manifest.md#nomencode)。
+
+### 一个 Cite 例子
+
+```php
+final class Refs
+{
+    /** @var array<string, array<int, string>> */
+    private static array $items = [];
+
+    public static function tag(string $inner, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        self::$items[$page][] = $inner;
+
+        return ['html' => '<sup class="cite">' . count(self::$items[$page]) . '</sup>'];
+    }
+
+    public static function list(array $args, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        $html = '<ol class="cite-list">';
+        foreach (self::$items[$page] ?? [] as $item) {
+            $html .= '<li>' . htmlspecialchars($item, ENT_QUOTES, 'UTF-8') . '</li>';
+        }
+
+        return ['html' => $html . '</ol>'];
+    }
+}
+```
+
+正文写 `{ref}来源一{/ref}`，文末写 `{references}`。有状态的标签记得把
+`nomencode.render.cache.ttl` 返回 `0`，或者把页面 / 请求放进 `context` 和缓存键里；否则第二次
+渲染会直接拿缓存，引用列表不会更新。
+
 ### 注册标签
 
 ```php

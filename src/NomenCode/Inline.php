@@ -135,15 +135,27 @@ final class Inline
         }
 
         $name = strtolower($m[1]);
+
         if (!$this->isNativeTag($name)) {
-            return null;
+            if (NomenCode::function($name) === null) {
+                return null;
+            }
+            $html = $this->nativeFunction($name, []);
+
+            return $html === null ? null : ['html' => $html, 'next' => $closing + 1];
         }
 
         $open = '{' . $name . '}';
         $close = '{/' . $name . '}';
         $end = $this->closingTag($text, $start, $name);
         if ($end === null) {
-            return null;
+            // 没有闭合标签时，允许同名函数按零参数调用
+            if (NomenCode::function($name) === null) {
+                return null;
+            }
+            $html = $this->nativeFunction($name, []);
+
+            return $html === null ? null : ['html' => $html, 'next' => $closing + 1];
         }
 
         $inner = substr($text, $start + strlen($open), $end - $start - strlen($open));

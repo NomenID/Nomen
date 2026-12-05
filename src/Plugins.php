@@ -119,6 +119,7 @@ class Plugins
             }
 
             self::registerAutoload($slug, $manifest);
+            self::registerNomenCode($slug, $manifest);
             self::registerHooks($manifest);
             self::registerProvides($slug, $manifest);
             self::registerPermissions($slug, $manifest);
@@ -984,6 +985,49 @@ class Plugins
                 }
                 Hooks::add((string)$event, $handler, $priority, (string)$manifest['slug']);
             }
+        }
+    }
+
+    /**
+     * 清单里的 nomenCode 段：插件不用改核心，就能注册自己的 {tag} / {function:...} / @指令。
+     *
+     *   "nomenCode": {
+     *       "tags": {"ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]},
+     *       "functions": {"references": ["Nomen\\Plugin\\Cite\\Refs", "list"]},
+     *       "directives": {"cite": {"bare": false, "strip": true}}
+     *   }
+     *
+     * 标签回调是 ($inner, $context)，函数回调是 ($args, $context)；返回值规则和
+     * NomenCode::registerTag() / registerFunction() 一样。
+     */
+    public static function registerNomenCode(string $slug, array $manifest): void
+    {
+        $defs = $manifest['nomenCode'] ?? $manifest['nomencode'] ?? null;
+        if (!is_array($defs)) {
+            return;
+        }
+
+        foreach ((array)($defs['tags'] ?? []) as $name => $handler) {
+            if (!is_string($name) || !is_callable($handler)) {
+                error_log('[Plugins] ' . $slug . ' 的 NomenCode 标签不可调用：' . (string)$name);
+                continue;
+            }
+            NomenCode::registerTag($name, $handler);
+        }
+
+        foreach ((array)($defs['functions'] ?? []) as $name => $handler) {
+            if (!is_string($name) || !is_callable($handler)) {
+                error_log('[Plugins] ' . $slug . ' 的 NomenCode 函数不可调用：' . (string)$name);
+                continue;
+            }
+            NomenCode::registerFunction($name, $handler);
+        }
+
+        foreach ((array)($defs['directives'] ?? []) as $name => $options) {
+            if (!is_string($name)) {
+                continue;
+            }
+            NomenCode::registerDirective($name, is_array($options) ? $options : []);
         }
     }
 
