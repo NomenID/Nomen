@@ -156,6 +156,30 @@
       "failures": "连续失败次数，成功一次清零"
     }
   },
+  "scheduled_queue": {
+    "desc": "一次性任务队列。`Schedule::soon()` 把任务 id、payload 和到期时间写进来，下一次心跳执行；回调在 `schedule.handlers` 里登记，不存闭包。",
+    "columns": {
+      "task": "队列任务 id，对应 `schedule.handlers` 里登记的回调",
+      "payload": "JSON 字符串，回调收到的数据",
+      "due_at": "到期时间，Unix 时间戳",
+      "created_at": "入队时间",
+      "claimed_until": "执行占用锁的到期时间，0 表示空闲",
+      "status": "`queued` / `running` / `ok` / `skipped` / `error`",
+      "error": "最后一次失败的错误信息",
+      "finished_at": "结束时间，0 表示还没跑完"
+    }
+  },
+  "scheduled_runs": {
+    "desc": "调度器最近跑过什么。普通任务和队列任务都各记一行，`Schedule::recentRuns()` 和 `Schedule::running()` 读这张表，超过 7 天的记录由心跳清理。",
+    "columns": {
+      "task": "任务 id",
+      "kind": "`task`（普通任务）/ `queue`（一次性队列任务）",
+      "started_at": "开始时间",
+      "finished_at": "结束时间，0 表示还在跑",
+      "status": "`running` / `ok` / `skipped` / `error`",
+      "output": "失败信息加耗时，成功时只有耗时"
+    }
+  },
   "plugin_migrations": {
     "desc": "插件迁移的执行记录。`php bin/nomen plugins migrate` 按表和文件名判断哪些已经跑过。"
   },

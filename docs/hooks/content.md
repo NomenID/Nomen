@@ -29,6 +29,10 @@
 | `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()` 算完组判定之后；插件可以改判（按 IP 段、按站点开关），返回布尔值覆盖结果 |
 | `http.headers` | filter | headers, kind | 响应输出前；`kind` 是 `view` / `json` / `redirect`。返回 `名称 => 值` 数组，值再给数组就发多条同名头。只加头，不改状态码 |
 | `login.methods` | filter | methods | 登录页组装登录方式时；插件返回条目注册自己的登录方式（id / label 成品文案 / url 入口 / logo 可选 / by 插件显示名），登录页渲染成独立选项，可被设为默认方式 |
+| `nomencode.cache.key` | filter | key, text, context | NomenCode 解析前；返回自定义缓存键，默认按指令表和正文哈希生成 |
+| `nomencode.cache.ttl` | filter | ttl, context | NomenCode 解析前；返回缓存秒数，0 表示这次不缓存。`context` 是调用方传进来的上下文 |
+| `nomencode.directives` | filter | directives | NomenCode 指令表组装时；返回 `name => ['bare' => bool, 'strip' => bool]` 或 name 列表，登记过的指令才会被解析 |
+| `nomencode.parse` | filter | parsed, context | NomenCode 解析完成或命中缓存后；返回 `text` / `directives` 结构，可以改写结果 |
 | `pages.admin.editor.extras` | filter | html, page | Pages 插件后台的 Markdown 编辑器下方，返回值原样输出，用来给编辑器加额外表单片段 |
 | `pages.content.before_save` | filter | data, existing, isNew | Pages 插件写库前，可改字段 |
 | `pages.content.deleted` | run | pageId, page, userId | Pages 插件删除前 |
@@ -40,7 +44,15 @@
 | `plugin.uninstalled` | run | slug, purge | 插件卸载之后；`purge` 为 true 表示本站配置文件已被删除 |
 | `plugin.upgraded` | run | slug, from, to, manifest | 插件版本号变化、迁移和 upgrade 回调跑完之后（`plugins upgrade`） |
 | `response.html` | filter | html, layout | 页面布局渲染完、`Url::filterHtml` 之后、输出之前；适合注入分析脚本、改全站链接这类整页处理 |
+| `response.minify` | filter | enabled, layout | 页面 HTML 输出前；返回 false 跳过标签之间空白和缩进的压缩，`pre` / `textarea` / `script` / `style` 里的内容不受影响 |
 | `robots.txt` | filter | body | `/robots.txt` 输出前；返回完整正文 |
+| `schedule.budget` | filter | budget | `schedule run` 开始时；返回这次心跳允许占用的秒数，下限 5 秒 |
+| `schedule.enqueued` | run | id, payload, dueAt, rowId | `Schedule::soon()` 把任务写进队列表之后；`rowId` 是队列行 id |
+| `schedule.handlers` | filter | handlers | 执行一次性队列任务前；返回 `id => callable(payload)`，只有登记过的任务才能用 `Schedule::soon()` 排进下一分钟 |
+| `schedule.run.after` | run | lines | `schedule run` 结束时；`lines` 是这次要打印的日志行 |
+| `schedule.run.before` | run | budget | `schedule run` 开始、执行任何任务之前；`budget` 是这次的时间预算 |
+| `schedule.task.after` | run | id, source, status, error, seconds | 普通任务或队列任务执行后；`status` 是 `ok` / `skipped` / `error` |
+| `schedule.task.before` | run | id, source, payload | 普通任务或队列任务执行前；`source` 是 `task` / `queue`，返回 false 跳过这次任务 |
 | `schedule.tasks` | filter | tasks | 定时任务清单组装时（`schedule run`、后台设置页）；返回条目注册插件自己的任务，id 用 `slug.name`，间隔写 `every`（秒）或 `daily_at`（HH:MM），`run` 是回调 |
 | `sitemap.xml` | filter | xml | `/sitemap.xml` 输出前；返回完整 XML |
 | `update.completed` | run | from, to, info | 自动更新成功后的第一次正常站点请求（插件已按新代码启动）；更新进程内不会触发，一次更新只触发一次 |
@@ -216,6 +228,38 @@
 - 触发点：
   - `src/LoginMethods.php`（filter）
 
+### nomencode.cache.key
+
+- 类型：filter
+- 参数：key, text, context
+- 时机：NomenCode 解析前；返回自定义缓存键，默认按指令表和正文哈希生成
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.cache.ttl
+
+- 类型：filter
+- 参数：ttl, context
+- 时机：NomenCode 解析前；返回缓存秒数，0 表示这次不缓存。`context` 是调用方传进来的上下文
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.directives
+
+- 类型：filter
+- 参数：directives
+- 时机：NomenCode 指令表组装时；返回 `name => ['bare' => bool, 'strip' => bool]` 或 name 列表，登记过的指令才会被解析
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.parse
+
+- 类型：filter
+- 参数：parsed, context
+- 时机：NomenCode 解析完成或命中缓存后；返回 `text` / `directives` 结构，可以改写结果
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
 ### pages.admin.editor.extras
 
 - 类型：filter
@@ -301,6 +345,14 @@
 - 触发点：
   - `src/Response.php`（filter）
 
+### response.minify
+
+- 类型：filter
+- 参数：enabled, layout
+- 时机：页面 HTML 输出前；返回 false 跳过标签之间空白和缩进的压缩，`pre` / `textarea` / `script` / `style` 里的内容不受影响
+- 触发点：
+  - `src/Response.php`（filter）
+
 ### robots.txt
 
 - 类型：filter
@@ -308,6 +360,62 @@
 - 时机：`/robots.txt` 输出前；返回完整正文
 - 触发点：
   - `public/index.php`（filter）
+
+### schedule.budget
+
+- 类型：filter
+- 参数：budget
+- 时机：`schedule run` 开始时；返回这次心跳允许占用的秒数，下限 5 秒
+- 触发点：
+  - `src/Schedule.php`（filter）
+
+### schedule.enqueued
+
+- 类型：run
+- 参数：id, payload, dueAt, rowId
+- 时机：`Schedule::soon()` 把任务写进队列表之后；`rowId` 是队列行 id
+- 触发点：
+  - `src/Schedule.php`（run）
+
+### schedule.handlers
+
+- 类型：filter
+- 参数：handlers
+- 时机：执行一次性队列任务前；返回 `id => callable(payload)`，只有登记过的任务才能用 `Schedule::soon()` 排进下一分钟
+- 触发点：
+  - `src/Schedule.php`（filter）
+
+### schedule.run.after
+
+- 类型：run
+- 参数：lines
+- 时机：`schedule run` 结束时；`lines` 是这次要打印的日志行
+- 触发点：
+  - `src/Schedule.php`（run）
+
+### schedule.run.before
+
+- 类型：run
+- 参数：budget
+- 时机：`schedule run` 开始、执行任何任务之前；`budget` 是这次的时间预算
+- 触发点：
+  - `src/Schedule.php`（run）
+
+### schedule.task.after
+
+- 类型：run
+- 参数：id, source, status, error, seconds
+- 时机：普通任务或队列任务执行后；`status` 是 `ok` / `skipped` / `error`
+- 触发点：
+  - `src/Schedule.php`（run，2 处）
+
+### schedule.task.before
+
+- 类型：run
+- 参数：id, source, payload
+- 时机：普通任务或队列任务执行前；`source` 是 `task` / `queue`，返回 false 跳过这次任务
+- 触发点：
+  - `src/Schedule.php`（run，2 处）
 
 ### schedule.tasks
 

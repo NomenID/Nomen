@@ -37,4 +37,6 @@
 | 站点与内容 | [user_notification_settings](site.md) | 通知分类的开关。没有记录表示全部走默认，用户改过哪一类才存哪一行。 |
 | 站点与内容 | [cache_items](site.md) | 数据库缓存驱动用的表。没配 Redis 时缓存落在这里，按 key 存过期时间和序列化后的值。 |
 | 站点与内容 | [scheduled_tasks](site.md) | 定时任务的运行状态。每个任务一行，记录间隔、下次运行时间、占用锁和上次结果，时间列都是 Unix 时间戳。 |
+| 站点与内容 | [scheduled_queue](site.md) | 一次性任务队列。`Schedule::soon()` 把任务 id、payload 和到期时间写进来，下一次心跳执行；回调在 `schedule.handlers` 里登记，不存闭包。 |
+| 站点与内容 | [scheduled_runs](site.md) | 调度器最近跑过什么。普通任务和队列任务都各记一行，`Schedule::recentRuns()` 和 `Schedule::running()` 读这张表，超过 7 天的记录由心跳清理。 |
 | 站点与内容 | [plugin_migrations](site.md) | 插件迁移的执行记录。`php bin/nomen plugins migrate` 按表和文件名判断哪些已经跑过。 |

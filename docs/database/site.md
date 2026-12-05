@@ -117,6 +117,40 @@
 
 索引：主键 `PRIMARY`（name）
 
+### scheduled_queue
+
+一次性任务队列。`Schedule::soon()` 把任务 id、payload 和到期时间写进来，下一次心跳执行；回调在 `schedule.handlers` 里登记，不存闭包。
+
+| 字段 | 类型 | 可空 | 默认 | 说明 |
+|---|---|---|---|---|
+| `id` | BIGINT | 否 | — | 自增主键 |
+| `task` | VARCHAR(64) | 否 | — | 队列任务 id，对应 `schedule.handlers` 里登记的回调 |
+| `payload` | MEDIUMTEXT | 否 | — | JSON 字符串，回调收到的数据 |
+| `due_at` | BIGINT | 否 | 0 | 到期时间，Unix 时间戳 |
+| `created_at` | BIGINT | 否 | 0 | 入队时间 |
+| `claimed_until` | BIGINT | 否 | 0 | 执行占用锁的到期时间，0 表示空闲 |
+| `status` | VARCHAR(16) | 否 | queued | `queued` / `running` / `ok` / `skipped` / `error` |
+| `error` | VARCHAR(1000) | 否 | '' | 最后一次失败的错误信息 |
+| `finished_at` | BIGINT | 否 | 0 | 结束时间，0 表示还没跑完 |
+
+索引：主键 `PRIMARY`（id）；普通 `idx_scheduled_queue_due`（status, due_at）；普通 `idx_scheduled_queue_task`（task）
+
+### scheduled_runs
+
+调度器最近跑过什么。普通任务和队列任务都各记一行，`Schedule::recentRuns()` 和 `Schedule::running()` 读这张表，超过 7 天的记录由心跳清理。
+
+| 字段 | 类型 | 可空 | 默认 | 说明 |
+|---|---|---|---|---|
+| `id` | BIGINT | 否 | — | 自增主键 |
+| `task` | VARCHAR(64) | 否 | — | 任务 id |
+| `kind` | VARCHAR(16) | 否 | task | `task`（普通任务）/ `queue`（一次性队列任务） |
+| `started_at` | BIGINT | 否 | 0 | 开始时间 |
+| `finished_at` | BIGINT | 否 | 0 | 结束时间，0 表示还在跑 |
+| `status` | VARCHAR(16) | 否 | '' | `running` / `ok` / `skipped` / `error` |
+| `output` | VARCHAR(1000) | 否 | '' | 失败信息加耗时，成功时只有耗时 |
+
+索引：主键 `PRIMARY`（id）；普通 `idx_scheduled_runs_started`（started_at）；普通 `idx_scheduled_runs_open`（finished_at）
+
 ### plugin_migrations
 
 插件迁移的执行记录。`php bin/nomen plugins migrate` 按表和文件名判断哪些已经跑过。

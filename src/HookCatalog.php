@@ -294,6 +294,26 @@ return array (
     'type' => 'filter',
     'args' => 'items, userId',
   ),
+  'nomencode.cache.key' => 
+  array (
+    'type' => 'filter',
+    'args' => 'key, text, context',
+  ),
+  'nomencode.cache.ttl' => 
+  array (
+    'type' => 'filter',
+    'args' => 'ttl, context',
+  ),
+  'nomencode.directives' => 
+  array (
+    'type' => 'filter',
+    'args' => 'directives',
+  ),
+  'nomencode.parse' => 
+  array (
+    'type' => 'filter',
+    'args' => 'parsed, context',
+  ),
   'notification.created' => 
   array (
     'type' => 'run',
@@ -369,6 +389,11 @@ return array (
     'type' => 'filter',
     'args' => 'html, layout',
   ),
+  'response.minify' => 
+  array (
+    'type' => 'filter',
+    'args' => 'enabled, layout',
+  ),
   'robots.txt' => 
   array (
     'type' => 'filter',
@@ -378,6 +403,41 @@ return array (
   array (
     'type' => 'run',
     'args' => 'method, path',
+  ),
+  'schedule.budget' => 
+  array (
+    'type' => 'filter',
+    'args' => 'budget',
+  ),
+  'schedule.enqueued' => 
+  array (
+    'type' => 'run',
+    'args' => 'id, payload, dueAt, rowId',
+  ),
+  'schedule.handlers' => 
+  array (
+    'type' => 'filter',
+    'args' => 'handlers',
+  ),
+  'schedule.run.after' => 
+  array (
+    'type' => 'run',
+    'args' => 'lines',
+  ),
+  'schedule.run.before' => 
+  array (
+    'type' => 'run',
+    'args' => 'budget',
+  ),
+  'schedule.task.after' => 
+  array (
+    'type' => 'run',
+    'args' => 'id, source, status, error, seconds',
+  ),
+  'schedule.task.before' => 
+  array (
+    'type' => 'run',
+    'args' => 'id, source, payload',
   ),
   'schedule.tasks' => 
   array (
