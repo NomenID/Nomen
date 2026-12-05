@@ -118,7 +118,7 @@ public static function renderStatus(): string
 | 想看什么 | 去哪 |
 |---|---|
 | `plugin.json` 每个字段 | [清单字段](manifest.md) |
-| 写说明文字、注册语法 | [NomenCode](nomencode.md) |
+| 写说明文字、注册语法 | [NomenCode](../nomencode.md) |
 | 挂钩子改行为 | [钩子](hooks.md) |
 | 加页面、加路由、加公开入口 | [页面与路由](pages-and-routes.md) |
 | 加后台页面 | [后台页面](admin-pages.md) |

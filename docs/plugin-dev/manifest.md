@@ -198,7 +198,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ```
 
 `message` 按英文原句写，渲染前会过 `t()`；要翻译就把整句（包括 `{}` 语法）抄进插件自己的
-`i18n/<语言>.json`。语法见 [NomenCode](nomencode.md)。
+`i18n/<语言>.json`。语法见 [NomenCode](../nomencode.md)。
 
 ## permissions
 

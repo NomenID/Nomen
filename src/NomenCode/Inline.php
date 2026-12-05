@@ -12,8 +12,9 @@ namespace Nomen\Src\NomenCode;
 use Nomen\Src\NomenCode;
 
 /**
- * 行内：原生 {tag} / {function:...} 优先，'''...'''、**...**、[[...]] 等
- * 只作兼容写法；两边都能解释时原生赢。
+ * 行内：只认 NomenCode 原生 {tag} / {function:...}。
+ *
+ * Markdown、wikitext 和 HTML 标签都不在这里处理；需要兼容层的是插件自己的事。
  */
 final class Inline
 {
@@ -42,16 +43,10 @@ final class Inline
 
         $text = str_replace(["\r\n", "\r", "\x00"], ["\n", "\n", ''], $text);
         $text = $this->protectOffnomen($text);
-        $text = $this->protectCode($text);
         $text = $this->protectBackslash($text);
-        $text = (string)preg_replace('/<!--.*?-->/s', '', $text);
         $text = $this->protectNative($text);
-        $text = $this->protectWikiEmphasis($text);
-        $text = $this->protectTags($text);
-        $text = $this->protectLinks($text);
         $text = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $text = $this->emphasis($text);
-        $text = $this->breaks($text);
+        $text = str_replace("\n", ' ', $text);
 
         return strtr($text, $this->tokens);
     }
@@ -61,21 +56,6 @@ final class Inline
         return (string)preg_replace_callback(
             '/<offnomen\b[^>]*>(.*?)<\/offnomen>/is',
             fn(array $m): string => $this->token(htmlspecialchars($m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')),
-            $text
-        );
-    }
-
-    private function protectCode(string $text): string
-    {
-        $text = (string)preg_replace_callback(
-            '/`([^`\n]+)`/',
-            fn(array $m): string => $this->token('<code>' . htmlspecialchars($m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</code>'),
-            $text
-        );
-
-        return (string)preg_replace_callback(
-            '/<code\b[^>]*>(.*?)<\/code>/is',
-            fn(array $m): string => $this->token('<code>' . htmlspecialchars($m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</code>'),
             $text
         );
     }
@@ -102,7 +82,7 @@ final class Inline
                 continue;
             }
 
-            // 标签 / 函数名都以字母开头；JSON、数组这类 { 直接跳过，别白扫一遍
+            // 标签 / 函数名以字母开头；JSON、数组这类 { 直接跳过
             if ($i + 1 >= $length || !ctype_alpha($text[$i + 1])) {
                 $out .= '{';
                 $i++;
@@ -134,6 +114,10 @@ final class Inline
         $body = substr($text, $start + 1, $closing - $start - 1);
         if ($body === '') {
             return null;
+        }
+
+        if ($body === 'br') {
+            return ['html' => '<br>', 'next' => $closing + 1];
         }
 
         if (preg_match('/^([a-z][a-z0-9-]*)\s*:\s*(.*)$/is', $body, $m)) {
@@ -347,177 +331,6 @@ final class Inline
     private function args(string $raw): array
     {
         return array_map(static fn(string $value): string => trim($value), explode('|', $raw));
-    }
-
-    private function protectTags(string $text): string
-    {
-        $text = (string)preg_replace_callback(
-            '/<([a-z][a-z0-9-]*)((?:\s+[^>]*)?)>(.*?)<\/\1>/is',
-            function (array $m): string {
-                $handler = NomenCode::tag(strtolower($m[1]));
-                if ($handler === null) {
-                    return $m[0];
-                }
-
-                try {
-                    $html = $this->extensionResult($handler($m[3], $this->context));
-                } catch (\Throwable $e) {
-                    error_log('[nomencode] 标签 ' . $m[1] . ' 渲染失败：' . $e->getMessage());
-                    return $m[0];
-                }
-
-                return $html !== null ? $this->token($html) : $m[0];
-            },
-            $text
-        );
-
-        return (string)preg_replace_callback(
-            '/<\s*(\/?)\s*(b|strong|i|em|s|del|code|br|sub|sup|kbd|mark|small)\s*\/?>/i',
-            function (array $m): string {
-                $tag = strtolower($m[2]);
-                if ($tag === 'br') {
-                    return $this->token('<br>');
-                }
-
-                return $this->token($m[1] === '/' ? '</' . $tag . '>' : '<' . $tag . '>');
-            },
-            $text
-        );
-    }
-
-    private function protectLinks(string $text): string
-    {
-        $text = (string)preg_replace_callback(
-            '/!\[([^\]]*)\]\(([^)\s]+)(?:\s+["\']([^"\']*)["\'])?\)/u',
-            function (array $m): string {
-                $url = $this->url($m[2]);
-                if ($url === null) {
-                    return $m[0];
-                }
-                $title = isset($m[3]) && $m[3] !== ''
-                    ? ' title="' . htmlspecialchars($m[3], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"'
-                    : '';
-
-                return $this->token(
-                    '<img src="' . $url . '" alt="'
-                    . htmlspecialchars($m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"' . $title . '>'
-                );
-            },
-            $text
-        );
-
-        $text = (string)preg_replace_callback(
-            '/\[([^\]]+)\]\(([^)\s]+)(?:\s+["\']([^"\']*)["\'])?\)/u',
-            function (array $m): string {
-                $url = $this->url($m[2]);
-                if ($url === null) {
-                    return $m[0];
-                }
-                $label = $this->inner($m[1]);
-                $title = isset($m[3]) && $m[3] !== ''
-                    ? ' title="' . htmlspecialchars($m[3], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"'
-                    : '';
-
-                return $this->token('<a href="' . $url . '"' . $title . ' rel="noopener">' . $label . '</a>');
-            },
-            $text
-        );
-
-        $text = (string)preg_replace_callback(
-            '/\[(https?:\/\/[^\s\]]+)(?:\s+([^\]]+))?\]/iu',
-            function (array $m): string {
-                $url = $this->url($m[1]);
-                if ($url === null) {
-                    return $m[0];
-                }
-                $label = isset($m[2]) && trim($m[2]) !== ''
-                    ? $this->inner($m[2])
-                    : htmlspecialchars($m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-
-                return $this->token('<a href="' . $url . '" rel="noopener">' . $label . '</a>');
-            },
-            $text
-        );
-
-        $text = (string)preg_replace_callback(
-            '/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/u',
-            function (array $m): string {
-                $target = trim($m[1]);
-                if ($target === '') {
-                    return $m[0];
-                }
-                $label = isset($m[2]) && trim($m[2]) !== ''
-                    ? $this->inner($m[2])
-                    : htmlspecialchars($target, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $url = NomenCode::resolveLink($target, $this->context);
-
-                if ($url === null) {
-                    return $this->token('<span class="nc-redlink">' . $label . '</span>');
-                }
-
-                return $this->token(
-                    '<a href="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                    . '" class="nc-internal">' . $label . '</a>'
-                );
-            },
-            $text
-        );
-
-        return (string)preg_replace_callback(
-            '~(?<![\w"/])(https?://[A-Za-z0-9\-._\~:/?#\[\]@!$&\'()*+,;=%]+)~u',
-            function (array $m): string {
-                $url = rtrim($m[1], '.,!?)。，；：！？');
-                $tail = substr($m[1], strlen($url));
-                $escaped = $this->url($url);
-                if ($escaped === null) {
-                    return $m[0];
-                }
-
-                return $this->token(
-                    '<a href="' . $escaped . '" rel="noopener">'
-                    . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a>'
-                ) . $tail;
-            },
-            $text
-        );
-    }
-
-    private function protectWikiEmphasis(string $text): string
-    {
-        $rules = [
-            ["/'''''(?=\\S)(.+?)(?<=\\S)'''''/s", '<strong><em>', '</em></strong>'],
-            ["/'''(?=\\S)(.+?)(?<=\\S)'''/s", '<strong>', '</strong>'],
-            ["/''(?=\\S)(.+?)(?<=\\S)''/s", '<em>', '</em>'],
-        ];
-
-        foreach ($rules as [$pattern, $open, $close]) {
-            $text = (string)preg_replace_callback(
-                $pattern,
-                fn(array $m): string => $this->token($open . $this->inner($m[1]) . $close),
-                $text
-            );
-        }
-
-        return $text;
-    }
-
-    private function emphasis(string $text): string
-    {
-        $text = (string)preg_replace('/\*\*\*(?=\S)(.+?)(?<=\S)\*\*\*/s', '<strong><em>$1</em></strong>', $text);
-        $text = (string)preg_replace('/\*\*(?=\S)(.+?)(?<=\S)\*\*/s', '<strong>$1</strong>', $text);
-        $text = (string)preg_replace('/__(?=\S)(.+?)(?<=\S)__/s', '<strong>$1</strong>', $text);
-        $text = (string)preg_replace('/(?<![\w*])\*(?=\S)(.+?)(?<=\S)\*(?![\w*])/s', '<em>$1</em>', $text);
-        $text = (string)preg_replace('/(?<![\w_])_(?=\S)(.+?)(?<=\S)_(?![\w_])/s', '<em>$1</em>', $text);
-
-        return (string)preg_replace('/~~(?=\S)(.+?)(?<=\S)~~/s', '<del>$1</del>', $text);
-    }
-
-    private function breaks(string $text): string
-    {
-        $text = (string)preg_replace('/ {2,}\n/', "<br>\n", $text);
-        $text = (string)preg_replace('/\\\\\n/', "<br>\n", $text);
-
-        return str_replace("\n", ' ', $text);
     }
 
     private function url(string $url): ?string

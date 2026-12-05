@@ -33,6 +33,10 @@ test('NomenCode 的 offnomen 和代码块不解析', static function (): void {
     $fence = NomenCode::parse("```\n@redirect|target=/x\n```\n\nbody");
     assertSame([], $fence['directives']);
     assertSame("```\n@redirect|target=/x\n```\n\nbody", $fence['text']);
+
+    $native = NomenCode::parse("::code\n@redirect|target=/x\n::end\n\nbody");
+    assertSame([], $native['directives']);
+    assertSame("::code\n@redirect|target=/x\n::end\n\nbody", $native['text']);
 });
 
 test('NomenCode 只认已登记的指令', static function (): void {
@@ -110,20 +114,30 @@ test('NomenCode 1.0 嵌套列表', static function (): void {
     assertSame('<ul><li>a<ul><li>b</li></ul></li><li>c</li></ul>', $html);
 });
 
-test('NomenCode 1.0 兼容维基和 Markdown 行内写法', static function (): void {
-    Hooks::add('nomencode.link', static fn($url, string $target): ?string => $target === 'start' ? '/w/start' : null);
+test('核心不认 Markdown / wikitext 兼容写法', static function (): void {
+    $html = NomenCode::render("'''wiki''' **md** [[start]] [官网](https://example.com)");
 
-    try {
-        $html = NomenCode::render("'''wiki''' **md** [[start|开始]] [官网](https://example.com)");
-        assertSame(
-            '<p><strong>wiki</strong> <strong>md</strong> '
-            . '<a href="/w/start" class="nc-internal">开始</a> '
-            . '<a href="https://example.com" rel="noopener">官网</a></p>',
-            $html
-        );
-    } finally {
-        Hooks::removeAll('nomencode.link');
-    }
+    assertSame(
+        '<p>&#039;&#039;&#039;wiki&#039;&#039;&#039; **md** [[start]] [官网](https://example.com)</p>',
+        $html
+    );
+});
+
+test('核心不认围栏代码、表格和定义列表', static function (): void {
+    assertSame('<p>```</p>', NomenCode::render("```"));
+    assertSame('<p>; term : definition</p>', NomenCode::render('; term : definition'));
+    assertSame('<p>{| A |}</p>', NomenCode::render('{| A |}'));
+});
+
+test('原生 {br} 换行', static function (): void {
+    assertSame('<p>a<br>b</p>', NomenCode::render('a{br}b'));
+});
+
+test('原生代码块里的指令不执行', static function (): void {
+    assertSame(
+        '<pre><code>@redirect|target=/x</code></pre>',
+        NomenCode::render("::code\n@redirect|target=/x\n::end")
+    );
 });
 
 test('未登记的 {} 原样保留，HTML 被转义', static function (): void {
@@ -147,15 +161,3 @@ test('插件能注册原生标签和函数', static function (): void {
     assertSame('<p>ABC</p>', NomenCode::render('{upper:abc}'));
 });
 
-test('兼容定义列表和表格', static function (): void {
-    assertSame(
-        '<dl><dt>term</dt><dd>definition</dd><dd>indent</dd></dl>',
-        NomenCode::render("; term : definition\n: indent")
-    );
-
-    assertSame(
-        '<div class="nc-table"><table><thead><tr><th>A</th><th>B</th></tr></thead>'
-        . '<tbody><tr><td>1</td><td>2</td></tr></tbody></table></div>',
-        NomenCode::render("{|\n! A !! B\n|-\n| 1 || 2\n|}")
-    );
-});

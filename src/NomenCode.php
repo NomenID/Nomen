@@ -10,11 +10,11 @@
 namespace Nomen\Src;
 
 /**
- * NomenCode 1.0：控制行、原生行内 / 块级语法和兼容写法。
+ * NomenCode 1.0：控制行、原生行内 / 块级语法。
  *
  * 控制行一行一条，`@name|key=value|...`；插件登记过的名字才会被当成指令，其余 @ 开头的
- * 文本原样保留。原生行内用 `{b}...{/b}` / `{link:...}`，块级用 `::` 开头；
- * `'''`、`**`、`[[...]]` 这些只是兼容输入，冲突时原生写法优先。
+ * 文本原样保留。原生行内用 `{b}...{/b}` / `{link:...}`，块级用 `::` 开头。
+ * Markdown / wikitext / HTML 兼容不在核心，由插件自己的渲染器处理。
  * `<offnomen>...</offnomen>` 里的内容不解析，标签本身从输出里去掉。
  */
 class NomenCode
@@ -27,7 +27,7 @@ class NomenCode
 
     private const RENDER_TTL = 3600;
 
-    private const RENDER_CACHE_VERSION = 1;
+    private const RENDER_CACHE_VERSION = 2;
 
     private const LINK_TTL = 3600;
 
@@ -224,8 +224,8 @@ class NomenCode
     }
 
     /**
-     * 渲染成 HTML。原生 {} / :: 语法优先，'''、**、[[...]] 等作为兼容写法；
-     * 链接解析和整段 HTML 都带缓存，插件可以用 nomencode.* 钩子接管。
+     * 渲染成 HTML。只认原生 `{}` / `::` 语法；链接解析和整段 HTML 都带缓存，
+     * 插件可以用 nomencode.* 钩子接管。
      *
      * @param array<string, mixed> $context
      */
@@ -375,9 +375,25 @@ class NomenCode
         $out = [];
         $defs = self::directives();
         $inFence = false;
+        $inCode = false;
 
         foreach (preg_split('/\R/u', $text) ?: [] as $index => $line) {
             $trimmed = trim($line);
+
+            // 原生代码块里的 @ 只是代码，不当指令
+            if ($inCode) {
+                if (preg_match('/^::end\s*$/', $trimmed)) {
+                    $inCode = false;
+                }
+                $out[] = $line;
+                continue;
+            }
+
+            if (preg_match('/^::code(?:\s|$)/', $trimmed)) {
+                $inCode = true;
+                $out[] = $line;
+                continue;
+            }
 
             if (preg_match('/^(```|~~~)/', $trimmed)) {
                 $inFence = !$inFence;

@@ -1072,28 +1072,6 @@ body:has(.auth-container) .site-boat {
     background: none;
 }
 
-.nc .nc-table {
-    margin: 0 0 var(--space-2);
-    overflow-x: auto;
-}
-
-.nc .nc-table table {
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-}
-
-.nc .nc-table th,
-.nc .nc-table td {
-    padding: 4px 10px;
-    border: 1px solid var(--color-border);
-    text-align: left;
-}
-
-.nc .nc-table th {
-    background: var(--color-bg-secondary);
-    font-weight: 600;
-}
-
 .nc .nc-redlink {
     color: var(--color-danger);
     border-bottom: 1px dotted currentColor;

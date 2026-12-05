@@ -162,7 +162,7 @@
   "nomencode.link": {
     "type": "filter",
     "args": "url, target, context",
-    "when": "内部链接 `[[目标]]` 或 `{link:目标}` 解析时；返回 URL 字符串，返回 null 表示没解析到（渲染成红链）"
+    "when": "原生内部链接 `{link:目标}` 解析时；返回 URL 字符串，返回 null 表示没解析到（渲染成红链）"
   },
   "nomencode.link.cache.ttl": {
     "type": "filter",

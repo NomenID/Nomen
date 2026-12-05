@@ -34,7 +34,7 @@
 | `nomencode.cache.ttl` | filter | ttl, context | NomenCode 解析前；返回缓存秒数，0 表示这次不缓存。`context` 是调用方传进来的上下文 |
 | `nomencode.directives` | filter | directives | NomenCode 指令表组装时；返回 `name => ['bare' => bool, 'strip' => bool]` 或 name 列表，登记过的指令才会被解析 |
 | `nomencode.functions` | filter | functions | NomenCode 函数表组装时；返回 `name => callable`，插件可以补原生 `{name:arg\|arg}` 函数 |
-| `nomencode.link` | filter | url, target, context | 内部链接 `[[目标]]` 或 `{link:目标}` 解析时；返回 URL 字符串，返回 null 表示没解析到（渲染成红链） |
+| `nomencode.link` | filter | url, target, context | 原生内部链接 `{link:目标}` 解析时；返回 URL 字符串，返回 null 表示没解析到（渲染成红链） |
 | `nomencode.link.cache.key` | filter | key, target, context | 内部链接解析缓存键；上下文会影响解析结果时把它加进键里 |
 | `nomencode.link.cache.ttl` | filter | ttl, target, context | 内部链接解析缓存；返回秒数，0 表示这次不缓存 |
 | `nomencode.parse` | filter | parsed, context | NomenCode 解析完成或命中缓存后；返回 `text` / `directives` 结构，可以改写结果 |
@@ -281,7 +281,7 @@
 
 - 类型：filter
 - 参数：url, target, context
-- 时机：内部链接 `[[目标]]` 或 `{link:目标}` 解析时；返回 URL 字符串，返回 null 表示没解析到（渲染成红链）
+- 时机：原生内部链接 `{link:目标}` 解析时；返回 URL 字符串，返回 null 表示没解析到（渲染成红链）
 - 触发点：
   - `src/NomenCode.php`（filter）
 
