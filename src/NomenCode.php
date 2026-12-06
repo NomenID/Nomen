@@ -15,20 +15,20 @@ use Nomen\Src\NomenCode\Html;
 use Nomen\Src\NomenCode\Templates;
 
 /**
- * NomenCode 2.0：控制行、原生行内 / 块级语法、模板展开。
+ * NomenCode 3.0：控制行、原生行内 / 块级语法、模板展开、安全 HTML。
  *
  * 控制行一行一条，`@name|key=value|...`；插件登记过的名字才会被当成指令，其余 @ 开头的
  * 文本原样保留。原生行内用 `{b}...{/b}` / `{link:...}`，块级用 `::` 开头。
  * `{{Name|arg}}` 从 nomencode.template 钩子取正文展开，`{{{name|default}}}` 取调用参数。
- * Markdown / wikitext / HTML 兼容不在核心，由插件自己的渲染器处理。
+ * Markdown / wikitext 兼容不在核心，由插件自己的渲染器处理；HTML 按白名单过滤后可以写。
  * `<offnomen>...</offnomen>` 里的内容不解析，标签本身从输出里去掉。
  * 装了 NomenCode 可执行文件可以在 config/nomencode.php 里切到 C 解析，缓存和行为仍是这一层。
  */
 class NomenCode
 {
-    public const LANGUAGE_VERSION = '2.0';
+    public const LANGUAGE_VERSION = '3.0';
 
-    private const CACHE_VERSION = 4;
+    private const CACHE_VERSION = 5;
 
     private const DEFAULT_TTL = 3600;
 
@@ -212,7 +212,7 @@ class NomenCode
         ], is_array($config) ? $config : []);
     }
 
-    /** 版本页显示用：2.0 (PHP Edition) / 2.0 (C Edition)。 */
+    /** 版本页显示用：3.0 (PHP Edition) / 3.0 (C Edition)。 */
     public static function versionLabel(): string
     {
         return self::LANGUAGE_VERSION . ' (' . (Engine::isActive() ? 'C' : 'PHP') . ' Edition)';

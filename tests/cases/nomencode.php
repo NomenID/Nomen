@@ -338,7 +338,7 @@ test('outline 和标题锚点保持一致', static function (): void {
 });
 
 test('NomenCode 版本', static function (): void {
-    assertSame('2.0', NomenCode::LANGUAGE_VERSION);
-    assertSame('2.0 (PHP Edition)', NomenCode::versionLabel());
+    assertSame('3.0', NomenCode::LANGUAGE_VERSION);
+    assertSame('3.0 (PHP Edition)', NomenCode::versionLabel());
 });
 

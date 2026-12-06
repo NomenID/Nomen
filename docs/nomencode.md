@@ -1,9 +1,9 @@
 @nomencode
-:: NomenCode 2.0
+:: NomenCode 3.0
 
 NomenCode 的 PHP 实现随核心发布，不能单独安装；C 解析器是可选的可执行文件。
-核心只认下面的原生 `{}` / `::` 写法，Markdown、HTML 这类兼容由 Pages 插件或转换器处理。
-2.0 加了模板展开和原生表格；默认由 PHP 解析，站长也可以安装 NomenCode 可执行文件切到更快的 C 解析。
+核心只认下面的原生 `{}` / `::` 写法；Markdown 兼容由 Pages 插件处理，HTML 按白名单过滤后可以直接写。
+2.0 加了模板展开和原生表格，3.0 加了安全 HTML；默认由 PHP 解析，站长也可以安装 NomenCode 可执行文件切到更快的 C 解析。
 
 :: 行内
 
@@ -102,8 +102,8 @@ HTML 可以直接写在正文里，输出前会过一遍白名单。块级标签
   里面的内容原样交给白名单，不再按 Markdown 或 NomenCode 解析。
 - 站点在 {code}config/nomencode.php{/code} 里把 {code}html{/code} 设为 {code}false{/code} 可以关掉 HTML，
   关掉后 {code}::html{/code} 和裸标签都按代码显示。
-- 命令行 C 解析器默认也把 {code}::html{/code} 当代码转义；处理自己写的本地文件时才可以加 {code}--allow-html{/code}
-  原样输出，不要把不可信内容交给这个开关。Nomen 里走 C 引擎时，带 HTML 的正文会交给 PHP 过滤。
+- 命令行 C 解析器同样走白名单过滤；处理自己写的本地文件时加 {code}--allow-html{/code} 才会把 {code}::html{/code}
+  内容原样输出。Nomen 里走 C 引擎时，带 HTML 的正文仍交给 PHP 过滤，保证和 Pages 页面的输出一致。
 
 :: 指令
 
@@ -163,7 +163,7 @@ return [
 ];
 ::end
 
-- 版本页显示当前实现，例如 {code}2.0 (PHP Edition){/code} 或 {code}2.0 (C Edition){/code}。
+- 版本页显示当前实现，例如 {code}3.0 (PHP Edition){/code} 或 {code}3.0 (C Edition){/code}。
 - C 进程只用于解析和渲染；模板、链接解析、缓存仍由 PHP 负责。C 不可用或报错时当次回退 PHP。
 - 有插件注册了标签或函数时自动走 PHP，因为 C 进程执行不了 PHP 回调。
 - 裸 HTML 和 {code}::html{/code} 块始终由 PHP 处理，保证白名单过滤生效。
