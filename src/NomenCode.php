@@ -210,10 +210,10 @@ class NomenCode
         ], is_array($config) ? $config : []);
     }
 
-    /** 版本页显示用：2.0 PHP / 2.0 C。 */
+    /** 版本页显示用：2.0 (PHP Edition) / 2.0 (C Edition)。 */
     public static function versionLabel(): string
     {
-        return self::LANGUAGE_VERSION . ' ' . (Engine::isActive() ? 'C' : 'PHP');
+        return self::LANGUAGE_VERSION . ' (' . (Engine::isActive() ? 'C' : 'PHP') . ' Edition)';
     }
 
     /**

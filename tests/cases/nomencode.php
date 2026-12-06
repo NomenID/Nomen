@@ -192,6 +192,6 @@ test('NomenCode 2.0 模板展开', static function (): void {
 
 test('NomenCode 版本', static function (): void {
     assertSame('2.0', NomenCode::LANGUAGE_VERSION);
-    assertSame('2.0 PHP', NomenCode::versionLabel());
+    assertSame('2.0 (PHP Edition)', NomenCode::versionLabel());
 });
 

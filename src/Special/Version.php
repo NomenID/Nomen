@@ -66,11 +66,6 @@ class Version
             self::esc(self::plain($config['version'] ?? '')),
         ]];
 
-        $rows[] = [
-            self::esc('NomenCode'),
-            self::esc(\Nomen\Src\NomenCode::versionLabel()),
-        ];
-
         $build = Build::summary((string)($config['version'] ?? ''));
         if ($build !== null) {
             $rows[] = [t('Build'), self::esc('quickbuild · ' . $build)];
@@ -104,6 +99,11 @@ class Version
         } catch (\Throwable) {
             $rows[] = [t('Database'), '—'];
         }
+
+        $rows[] = [
+            self::link('NomenCode', 'https://nomenid.org/w/nomencode'),
+            self::esc(\Nomen\Src\NomenCode::versionLabel()),
+        ];
 
         return '<h2>' . t('Installed software') . '</h2>'
             . self::table([t('Product'), t('Version')], $rows);
