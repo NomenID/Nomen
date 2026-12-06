@@ -95,9 +95,44 @@ const childStatusText = (child) => {
   return t('Normal')
 }
 
+const childStatusClass = (child) => {
+  if (child.status === 'independent') return 'muted'
+  if (child.status === 'pending') return 'pending'
+  if (Number(child.user_status) !== 1) return 'locked'
+  return 'active'
+}
+
+const initialOf = (value) => Array.from(String(value || '').trim())[0]?.toUpperCase() || '?'
+
 const childAgeText = (child) => {
   if (child.age === null || child.age === undefined) return t('Date of birth unknown')
   return t('age {:age}', { age: child.age })
+}
+
+const childGenderText = (child) => {
+  const option = genderOptions.value.find((entry) => entry.value === child.gender)
+  return option ? option.label : t('Not set')
+}
+
+const childEdits = reactive({})
+
+function childEdit(child) {
+  if (!childEdits[child.user_id]) {
+    childEdits[child.user_id] = {
+      birth_date: child.birth_date || '',
+      gender: child.gender || '',
+    }
+  }
+  return childEdits[child.user_id]
+}
+
+function saveChildProfile(child) {
+  const form = childEdit(child)
+  post('/family/child/profile', {
+    child_id: child.user_id,
+    birth_date: form.birth_date,
+    gender: form.gender,
+  })
 }
 
 const releaseReason = computed(() =>
@@ -172,7 +207,7 @@ const resetForm = reactive({ code: '', new_password: '', confirm_password: '' })
     <BaseAlert v-if="state.success" type="success" :message="state.success" />
 
     <!-- 发给你的邀请 -->
-    <div v-if="state.invitations.length" class="settings-section">
+    <div v-if="state.invitations.length" class="settings-section family-card">
       <h2>{{ t('Invitations for you') }}</h2>
       <div v-for="invite in state.invitations" :key="invite.email" class="family-member">
         <div class="family-member__main">
@@ -187,33 +222,43 @@ const resetForm = reactive({ code: '', new_password: '', confirm_password: '' })
     </div>
 
     <!-- 你作为家长的每个家庭 -->
-    <div v-for="group in state.groups" :key="group.id" class="settings-section">
-      <h2>{{ t('Your family') }}</h2>
-      <p class="form-hint" style="margin-bottom:14px;">
-        {{ t('This family uses the email') }} <strong>{{ group.guardian_email }}</strong>{{ t('.') }}
-      </p>
+    <div v-for="group in state.groups" :key="group.id" class="settings-section family-card">
+      <div class="family-card__head">
+        <h2>{{ t('Your family') }}</h2>
+        <p class="form-hint family-card__meta">
+          {{ t('This family uses the email') }} <strong>{{ group.guardian_email }}</strong>{{ t('.') }}
+        </p>
+      </div>
 
       <h3 class="family-sub">{{ t('Parent') }}</h3>
-      <ul class="family-list">
-        <li v-for="guardian in group.guardians" :key="guardian.email + guardian.user_id">
-          <span class="family-list__name">
-            {{ guardian.username || guardian.email }}
-            <span v-if="Number(guardian.user_id) === Number(user.id)" class="family-tag">{{ t('you') }}</span>
-          </span>
-          <span class="family-list__meta">
-            {{ relationshipLabel(guardian.relationship) }}
-            · {{ guardian.user_id ? t('Joined') : t('Pending (no {:sitename} yet)') }}
-          </span>
+      <ul class="family-list family-rows">
+        <li v-for="guardian in group.guardians" :key="guardian.email + guardian.user_id" class="family-row">
+          <span class="family-row__avatar" aria-hidden="true">{{ initialOf(guardian.username || guardian.email) }}</span>
+          <div class="family-row__main">
+            <span class="family-list__name">
+              {{ guardian.username || guardian.email }}
+              <span v-if="Number(guardian.user_id) === Number(user.id)" class="family-tag">{{ t('you') }}</span>
+            </span>
+            <span class="family-list__meta">
+              {{ relationshipLabel(guardian.relationship) }}
+              · {{ guardian.user_id ? t('Joined') : t('Pending (no {:sitename} yet)') }}
+            </span>
+          </div>
         </li>
       </ul>
 
       <h3 class="family-sub">{{ t('Child') }}</h3>
-      <ul class="family-list">
-        <li v-for="child in (state.childrenByGroup[group.id] || [])" :key="child.user_id" class="family-child">
-          <span class="family-list__name">{{ child.username }}</span>
-          <span class="family-list__meta">{{ childAgeText(child) }} · {{ childStatusText(child) }}</span>
+      <ul class="family-list family-rows">
+        <li v-for="child in (state.childrenByGroup[group.id] || [])" :key="child.user_id" class="family-child family-row">
+          <span class="family-row__avatar" aria-hidden="true">{{ initialOf(child.username) }}</span>
+          <div class="family-row__main">
+            <span class="family-list__name">{{ child.username }}</span>
+            <span class="family-list__meta" :class="'is-' + childStatusClass(child)">
+              {{ childAgeText(child) }} · {{ childGenderText(child) }} · {{ childStatusText(child) }}
+            </span>
+          </div>
 
-          <div v-if="child.status === 'active'" class="family-actions">
+          <div v-if="child.status === 'active'" class="family-actions family-row__actions">
             <form
               v-if="Number(child.user_status) === 1"
               method="POST"
@@ -259,65 +304,97 @@ const resetForm = reactive({ code: '', new_password: '', confirm_password: '' })
             </div>
             <button type="submit" class="btn btn-primary btn-sm" :disabled="busy">{{ t('Reset') }}</button>
           </form>
+
+          <details class="family-child-edit family-edit">
+            <summary>{{ t('Edit date of birth and gender') }}</summary>
+            <form class="family-inline-form family-edit__form" @submit.prevent="saveChildProfile(child)">
+              <div class="family-edit__field">
+                <span class="family-edit__label">{{ t('Date of birth') }}</span>
+                <input
+                  type="date"
+                  required
+                  min="1920-01-01"
+                  :value="childEdit(child).birth_date"
+                  @input="childEdit(child).birth_date = $event.target.value"
+                >
+              </div>
+              <div class="family-edit__field">
+                <span class="family-edit__label">{{ t('Gender') }}</span>
+                <select
+                  required
+                  :value="childEdit(child).gender"
+                  @change="childEdit(child).gender = $event.target.value"
+                >
+                  <option v-for="option in genderOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-secondary btn-sm" :disabled="busy">{{ t('Save') }}</button>
+            </form>
+            <small class="form-hint family-edit__hint">{{ t('A parent manages these because the date of birth decides the account\'s age.') }}</small>
+          </details>
         </li>
-        <li v-if="!(state.childrenByGroup[group.id] || []).length">
+        <li v-if="!(state.childrenByGroup[group.id] || []).length" class="family-row family-row--empty">
           <span class="family-list__meta">{{ t('No child accounts in this family yet') }}</span>
         </li>
       </ul>
 
-      <h3 class="family-sub">{{ t('Invite another parent') }}</h3>
-      <form
-        method="POST"
-        action="/family/guardian/add"
-        class="family-inline-form"
-        @submit.prevent="post('/family/guardian/add', { group_id: group.id, guardian_email: guardianEmail, relationship: guardianRelation })"
-      >
-        <input v-model="guardianEmail" type="email" required :placeholder="t('Mom\'s or dad\'s email')">
-        <select v-model="guardianRelation">
-          <option v-for="(label, key) in relationships" :key="key" :value="key">{{ t(label) }}</option>
-        </select>
-        <button type="submit" class="btn btn-secondary">{{ t('Invite') }}</button>
-      </form>
-      <small class="form-hint">{{ t('Once they register or sign in to {:sitename} with that address, they can join from the Family page.') }}</small>
-
-      <h3 class="family-sub">{{ t('Create child account') }}</h3>
-      <form
-        method="POST"
-        action="/family/child/create"
-        class="family-create-form"
-        @submit.prevent="post('/family/child/create', { group_id: group.id, username: newChild.username, birth_date: newChild.birth_date, gender: newChild.gender, password: newChild.password, password_confirm: newChild.password_confirm })"
-      >
-        <div class="form-group">
-          <label>{{ t('Username') }}</label>
-          <input v-model="newChild.username" type="text" required pattern="[a-z0-9_]{3,32}" :placeholder="t('lowercase letters, digits, underscore')">
-        </div>
-        <div class="form-group">
-          <label>{{ t('Date of birth') }}</label>
-          <input v-model="newChild.birth_date" type="date" required>
-        </div>
-        <div class="form-group">
-          <label>{{ t('Gender') }}</label>
-          <select v-model="newChild.gender" required>
-            <option v-for="option in genderOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+      <div class="family-block">
+        <h3 class="family-sub">{{ t('Invite another parent') }}</h3>
+        <form
+          method="POST"
+          action="/family/guardian/add"
+          class="family-inline-form"
+          @submit.prevent="post('/family/guardian/add', { group_id: group.id, guardian_email: guardianEmail, relationship: guardianRelation })"
+        >
+          <input v-model="guardianEmail" type="email" required :placeholder="t('Mom\'s or dad\'s email')">
+          <select v-model="guardianRelation">
+            <option v-for="(label, key) in relationships" :key="key" :value="key">{{ t(label) }}</option>
           </select>
-        </div>
-        <div class="form-group">
-          <label>{{ t('Initial password') }}</label>
-          <div class="pw-wrap">
-            <input v-model="newChild.password" type="password" required minlength="8" :placeholder="t('8+ characters, letters and digits')">
+          <button type="submit" class="btn btn-secondary">{{ t('Invite') }}</button>
+        </form>
+        <small class="form-hint">{{ t('Once they register or sign in to {:sitename} with that address, they can join from the Family page.') }}</small>
+      </div>
+
+      <div class="family-block family-block--create">
+        <h3 class="family-sub">{{ t('Create child account') }}</h3>
+        <form
+          method="POST"
+          action="/family/child/create"
+          class="family-create-form"
+          @submit.prevent="post('/family/child/create', { group_id: group.id, username: newChild.username, birth_date: newChild.birth_date, gender: newChild.gender, password: newChild.password, password_confirm: newChild.password_confirm })"
+        >
+          <div class="form-group">
+            <label>{{ t('Username') }}</label>
+            <input v-model="newChild.username" type="text" required pattern="[a-z0-9_]{3,32}" :placeholder="t('lowercase letters, digits, underscore')">
           </div>
-        </div>
-        <div class="form-group">
-          <label>{{ t('Confirm password') }}</label>
-          <input v-model="newChild.password_confirm" type="password" required>
-        </div>
-        <button type="submit" class="btn btn-primary" :disabled="busy">{{ t('Create account') }}</button>
-        <small class="form-hint">{{ t('Hand the username and initial password to the child — they can change it after signing in.') }}</small>
-      </form>
+          <div class="form-group">
+            <label>{{ t('Date of birth') }}</label>
+            <input v-model="newChild.birth_date" type="date" required>
+          </div>
+          <div class="form-group">
+            <label>{{ t('Gender') }}</label>
+            <select v-model="newChild.gender" required>
+              <option v-for="option in genderOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>{{ t('Initial password') }}</label>
+            <div class="pw-wrap">
+              <input v-model="newChild.password" type="password" required minlength="8" :placeholder="t('8+ characters, letters and digits')">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>{{ t('Confirm password') }}</label>
+            <input v-model="newChild.password_confirm" type="password" required>
+          </div>
+          <button type="submit" class="btn btn-primary" :disabled="busy">{{ t('Create account') }}</button>
+          <small class="form-hint">{{ t('Hand the username and initial password to the child — they can change it after signing in.') }}</small>
+        </form>
+      </div>
     </div>
 
     <!-- 你是孩子 -->
-    <div v-if="isChild" class="settings-section">
+    <div v-if="isChild" class="settings-section family-card">
       <h2>{{ t('Your parents') }}</h2>
       <p class="family-status">
         {{ t('Current status: ') }}<strong>{{ statusLabels[state.membership.status] || state.membership.status }}</strong>
@@ -325,69 +402,78 @@ const resetForm = reactive({ code: '', new_password: '', confirm_password: '' })
         <template v-else-if="isActive"> · {{ t('Parents can reset your password or lock your account') }}</template>
       </p>
 
-      <ul class="family-list">
-        <li v-for="guardian in guardians" :key="guardian.email + guardian.user_id">
-          <span class="family-list__name">{{ guardian.username || guardian.email }}</span>
-          <span class="family-list__meta">
-            {{ relationshipLabel(guardian.relationship) }}
-            · {{ guardian.user_id ? t('Joined') : t('Pending (no {:sitename} yet)') }}
-          </span>
+      <ul class="family-list family-rows">
+        <li v-for="guardian in guardians" :key="guardian.email + guardian.user_id" class="family-row">
+          <span class="family-row__avatar" aria-hidden="true">{{ initialOf(guardian.username || guardian.email) }}</span>
+          <div class="family-row__main">
+            <span class="family-list__name">{{ guardian.username || guardian.email }}</span>
+            <span class="family-list__meta">
+              {{ relationshipLabel(guardian.relationship) }}
+              · {{ guardian.user_id ? t('Joined') : t('Pending (no {:sitename} yet)') }}
+            </span>
+          </div>
         </li>
-        <li v-if="!guardians.length"><span class="family-list__meta">{{ t('No parent invited yet') }}</span></li>
+        <li v-if="!guardians.length" class="family-row family-row--empty"><span class="family-list__meta">{{ t('No parent invited yet') }}</span></li>
       </ul>
 
       <template v-if="isActive">
-        <h3 class="family-sub">{{ t('What parents can do') }}</h3>
-        <ul class="family-perms">
-          <li class="is-can">{{ t('Reset your sign-in password for you') }}</li>
-          <li class="is-can">{{ t('Temporarily lock or unlock your account') }}</li>
-          <li class="is-cannot">{{ t('See your password') }}</li>
-          <li class="is-cannot">{{ t('Read your in-site messages or mail') }}</li>
-          <li class="is-cannot">{{ t('Sign in as you') }}</li>
-        </ul>
+        <div class="family-block">
+          <h3 class="family-sub">{{ t('What parents can do') }}</h3>
+          <ul class="family-perms">
+            <li class="is-can">{{ t('Reset your sign-in password for you') }}</li>
+            <li class="is-can">{{ t('Temporarily lock or unlock your account') }}</li>
+            <li class="is-cannot">{{ t('See your password') }}</li>
+            <li class="is-cannot">{{ t('Read your in-site messages or mail') }}</li>
+            <li class="is-cannot">{{ t('Sign in as you') }}</li>
+          </ul>
+        </div>
       </template>
 
       <template v-if="isPending || isActive">
-        <h3 class="family-sub">{{ t('Invite parent') }}</h3>
-        <form
-          method="POST"
-          action="/family/invite-parent"
-          class="family-inline-form"
-          @submit.prevent="post('/family/invite-parent', { guardian_email: inviteEmail, relationship: inviteRelation })"
-        >
-          <input v-model="inviteEmail" type="email" required :placeholder="t('Parent or guardian\'s email')">
-          <select v-model="inviteRelation">
-            <option v-for="(label, key) in relationships" :key="key" :value="key">{{ t(label) }}</option>
-          </select>
-          <button type="submit" class="btn btn-secondary">{{ t('Send invite') }}</button>
-        </form>
-        <small class="form-hint">{{ t('Once the parent registers or signs in with that address, they can join from the Family page.') }}</small>
+        <div class="family-block">
+          <h3 class="family-sub">{{ t('Invite parent') }}</h3>
+          <form
+            method="POST"
+            action="/family/invite-parent"
+            class="family-inline-form"
+            @submit.prevent="post('/family/invite-parent', { guardian_email: inviteEmail, relationship: inviteRelation })"
+          >
+            <input v-model="inviteEmail" type="email" required :placeholder="t('Parent or guardian\'s email')">
+            <select v-model="inviteRelation">
+              <option v-for="(label, key) in relationships" :key="key" :value="key">{{ t(label) }}</option>
+            </select>
+            <button type="submit" class="btn btn-secondary">{{ t('Send invite') }}</button>
+          </form>
+          <small class="form-hint">{{ t('Once the parent registers or signs in with that address, they can join from the Family page.') }}</small>
+        </div>
 
-        <h3 class="family-sub">{{ t('End supervision') }}</h3>
-        <ul class="family-checks">
-          <li v-for="check in checks" :key="check.label" :class="check.ok ? 'is-ok' : 'is-todo'">
-            <span class="family-checks__mark">{{ check.ok ? '✓' : '·' }}</span>
-            <span>
-              {{ check.label }}
-              <small v-if="!check.ok && check.note" class="form-hint">{{ check.note }}</small>
-              <a v-if="!check.ok && check.link" :href="check.link">{{ t('Go to settings') }}</a>
-            </span>
-          </li>
-        </ul>
+        <div class="family-block">
+          <h3 class="family-sub">{{ t('End supervision') }}</h3>
+          <ul class="family-checks">
+            <li v-for="check in checks" :key="check.label" :class="check.ok ? 'is-ok' : 'is-todo'">
+              <span class="family-checks__mark">{{ check.ok ? '✓' : '·' }}</span>
+              <span>
+                {{ check.label }}
+                <small v-if="!check.ok && check.note" class="form-hint">{{ check.note }}</small>
+                <a v-if="!check.ok && check.link" :href="check.link">{{ t('Go to settings') }}</a>
+              </span>
+            </li>
+          </ul>
 
-        <form method="POST" action="/family/release" @submit.prevent="post('/family/release', {}, {
-          confirm: {
-            title: t('End supervision'),
-            message: t('After this, parents can no longer reset your password or lock your account. Are you sure?'),
-            ok: t('End supervision'),
-          },
-        })">
-          <button type="submit" class="btn btn-primary" :disabled="busy || !releaseCheck.ok">{{ t('End supervision') }}</button>
-          <small v-if="!releaseCheck.ok" class="form-hint">{{ releaseReason }}</small>
-        </form>
+          <form method="POST" action="/family/release" @submit.prevent="post('/family/release', {}, {
+            confirm: {
+              title: t('End supervision'),
+              message: t('After this, parents can no longer reset your password or lock your account. Are you sure?'),
+              ok: t('End supervision'),
+            },
+          })">
+            <button type="submit" class="btn btn-primary" :disabled="busy || !releaseCheck.ok">{{ t('End supervision') }}</button>
+            <small v-if="!releaseCheck.ok" class="form-hint">{{ releaseReason }}</small>
+          </form>
+        </div>
       </template>
       <template v-else>
-        <form method="POST" action="/family/leave" @submit.prevent="post('/family/leave', {}, {
+        <form class="family-leave-form" method="POST" action="/family/leave" @submit.prevent="post('/family/leave', {}, {
           confirm: {
             title: t('Leave family'),
             message: t('After leaving, your parents can no longer see you. Are you sure?'),
@@ -401,7 +487,7 @@ const resetForm = reactive({ code: '', new_password: '', confirm_password: '' })
     </div>
 
     <!-- 家长入口（还没有家庭） -->
-    <div v-if="!state.groups.length" class="settings-section">
+    <div v-if="!state.groups.length" class="settings-section family-card">
       <h2>{{ t('For parents') }}</h2>
       <p v-if="state.invitations.length" class="form-hint">
         {{ t('Press Join on an invitation above. If it was sent to another address of yours, request the code on that mailbox and join here.') }}

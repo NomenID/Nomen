@@ -279,6 +279,44 @@ class FamilyHelper
         return $age < self::consentAgeFor($user['country'] ?? null);
     }
 
+    /**
+     * 这个账号在任何一个家庭里有成员记录（孩子或家长，未退出）。
+     * 导航栏用这个决定要不要显示「家庭」入口。
+     */
+    public static function hasMembership(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+
+        $stmt = self::db()->prepare(
+            'SELECT 1 FROM family_members WHERE user_id = :u AND status <> :removed LIMIT 1'
+        );
+        $stmt->execute([':u' => $userId, ':removed' => self::MEMBER_REMOVED]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    /**
+     * 性别 / 出生日期是不是由家长管理：家长真的加入了家庭才算。
+     *
+     * 邀请中的家庭还没有人能负责，孩子仍然自己改；家长加入后，
+     * 这两项只能由家长在家庭页修改 —— 出生日期会影响年龄与同意年龄判断。
+     */
+    public static function guardianManagesProfile(int $userId): bool
+    {
+        if ($userId <= 0 || !Features::guardians()) {
+            return false;
+        }
+
+        $membership = self::childMembership($userId);
+        if (!$membership || $membership['status'] !== self::MEMBER_ACTIVE) {
+            return false;
+        }
+
+        return self::isClaimed((int)$membership['group_id']);
+    }
+
     // ========== 收信地址 ==========
 
     /**
@@ -410,7 +448,7 @@ class FamilyHelper
     {
         $stmt = self::db()->prepare(
             'SELECT m.*, u.username, u.display_name, u.avatar, u.email AS own_email,
-                    u.email_verified, u.status AS user_status, u.birth_date, u.country, u.created_at
+                    u.email_verified, u.status AS user_status, u.birth_date, u.gender, u.country, u.created_at
                FROM family_members m
                LEFT JOIN users u ON u.id = m.user_id
               WHERE m.group_id = :g AND m.kind = :k

@@ -12,6 +12,6 @@
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | 站点默认皮肤（环境变量 DEFAULT_SKIN 优先） |
-| `enabled` | — | nomen-2027 | 站点启用的皮肤。站长想禁用某个，从列表里删掉即可；整个键不写表示不限制。 |
+| `default` | `DEFAULT_SKIN` | nomen-2026 | Site default skin (the DEFAULT_SKIN environment variable wins). |
+| `enabled` | — | nomen-2027 | Enabled skins. Remove an entry to disable that skin; omit the key to allow all. |
 

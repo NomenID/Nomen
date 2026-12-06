@@ -231,6 +231,24 @@ public static function quickSettings(mixed $url, int $userId, array $client): st
 
 只有 `oauth.authorize.quick` 批了快速登录、并且要渲染中间页时才会触发。核心里不写死任何插件的设置页地址。
 
+### `oauth.scopes`：插件补自己的 scope
+
+返回完整的「scope => 授权页描述」表。核心内置 `openid` / `profile` / `email` / `gender` / `birthdate` /
+`bot.keys`，插件加自己的条目即可；授权页、应用登记和 OIDC 发现文档会一起读到：
+
+```php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+```
+
+scope 只负责「能不能拿到」，数据要在 `userinfo.claims`（`/api/userinfo`）或 `oidc.claims`（id_token）里自己加。
+应用侧还要在登记时勾上这个 scope，否则授权请求里的它会被丢掉。
+
 ## 登录 / 注册风控：`auth.login.pre` / `auth.register.pre`
 
 这两个是「拦一下」的钩子，返回一个数组：

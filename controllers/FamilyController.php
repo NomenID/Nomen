@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AppData, Csrf, Database, Email, EmailTemplate, EmailPolicy, FamilyHelper, Gender, I18n, NotificationHelper, RateLimiter, RecoveryHelper, Response, Session, VerifyCode, Unid, Password};
+use Nomen\Src\{ActivityLog, AppData, Csrf, Database, Email, EmailTemplate, EmailPolicy, FamilyHelper, Gender, I18n, NotificationHelper, Profile, RateLimiter, RecoveryHelper, Response, Session, VerifyCode, Unid, Password};
 use PDO;
 
 /**
@@ -291,7 +291,85 @@ class FamilyController
         $this->back('', t('Child account {:username} created. Hand the username and initial password to them — they can change the password after signing in.', ['username' => $username]));
     }
 
-    // ========== 家长侧：对孩子的两个操作 ==========
+    // ========== 家长侧：对孩子的操作 ==========
+
+    /**
+     * 家长修改孩子的性别 / 出生日期。
+     *
+     * 这两项在孩子加入家庭后不能再自己改：出生日期会影响年龄与同意年龄判断，
+     * 由家长负责。改了记日志，并给孩子发一条站内通知。
+     */
+    public function childProfileUpdate(): void
+    {
+        $user = $this->currentUser();
+        $this->checkCsrf();
+
+        $childId = (int)($_POST['child_id'] ?? 0);
+        if (!FamilyHelper::childOfGuardian((int)$user['id'], $childId)) {
+            $this->back(t('You do not have permission to manage this account'));
+        }
+
+        $stmt = $this->db->prepare('SELECT id, username, gender, birth_date FROM users WHERE id = :id');
+        $stmt->execute([':id' => $childId]);
+        $child = $stmt->fetch() ?: [];
+        if (!$child) {
+            $this->back(t('This account no longer exists'));
+        }
+
+        $gender = trim((string)($_POST['gender'] ?? ''));
+        $birthDate = trim((string)($_POST['birth_date'] ?? ''));
+
+        if ($gender !== '' && !Gender::has($gender)) {
+            $this->back(t('Pick a gender'));
+        }
+        if ($birthDate !== '') {
+            $normalized = Profile::normalizeBirthDate($birthDate);
+            if ($normalized === null) {
+                $this->back(t('Enter a valid date of birth'));
+            }
+            $birthDate = $normalized;
+        }
+
+        $genderChanged = $gender !== (string)($child['gender'] ?? '');
+        $birthChanged = $birthDate !== (string)($child['birth_date'] ?? '');
+        if (!$genderChanged && !$birthChanged) {
+            $this->back('', t('Saved'));
+        }
+
+        $this->db->prepare('UPDATE users SET gender = :g, birth_date = :bd WHERE id = :id')
+            ->execute([
+                ':g'  => $gender !== '' ? $gender : null,
+                ':bd' => $birthDate !== '' ? $birthDate : null,
+                ':id' => $childId,
+            ]);
+
+        ActivityLog::record([
+            'action'   => 'family.child_profile_updated',
+            'category' => ActivityLog::CAT_FAMILY,
+            'actor_type' => 'user',
+            'actor_id' => (int)$user['id'],
+            'actor_username' => (string)$user['username'],
+            'target_type' => 'user',
+            'target_id' => $childId,
+            'target_name' => (string)($child['username'] ?? ''),
+            'changes'  => ActivityLog::diff(
+                $child,
+                ['gender' => $gender !== '' ? $gender : null, 'birth_date' => $birthDate !== '' ? $birthDate : null],
+                ['gender', 'birth_date']
+            ),
+            'summary'  => '家长更新孩子资料',
+        ]);
+
+        NotificationHelper::notify(
+            $childId,
+            NotificationHelper::TYPE_SYSTEM_GENERAL,
+            '资料已更新',
+            '家长 ' . $user['username'] . ' 更新了你的性别或出生日期，可以在设置里查看。',
+            ['link' => '/settings/profile']
+        );
+
+        $this->back('', t('Saved'));
+    }
 
     public function childStatus(): void
     {

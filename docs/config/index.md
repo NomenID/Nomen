@@ -5,7 +5,7 @@
 | 文件 | 配置项 |
 |---|---|
 | [activity.php](activity.md) | 3 |
-| [app.php](app.md) | 53 |
+| [app.php](app.md) | 55 |
 | [autoupdate.php](autoupdate.md) | 25 |
 | [brand.php](brand.md) | 18 |
 | [consent-age.php](consent-age.md) | 46 |
@@ -16,6 +16,7 @@
 | [passwords.php](passwords.md) | 3 |
 | [permissions.php](permissions.md) | 11 |
 | [plugins.php](plugins.md) | 1 |
+| [profile.php](profile.md) | 2 |
 | [recovery.php](recovery.md) | 3 |
 | [skins.php](skins.md) | 2 |
 | [time.php](time.md) | 4 |

@@ -1,12 +1,4 @@
 <?php
-/*
- * Copyright (c) 2025-2026 Yunyun (Wang Yaoze)
- * Licensed under the GNU General Public License, version 3 only.
- * Attribution requests are in the NOTICE file.
- * Source: https://github.com/NomenID/Nomen
- * Project: https://nomenid.org/
- */
-
 // Country/region codes (ISO 3166-1 alpha-2) with three searchable names:
 //   zh    - Chinese name (used in the register UI and guardian emails)
 //   en    - English short name

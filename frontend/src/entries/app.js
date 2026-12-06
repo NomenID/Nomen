@@ -10,6 +10,7 @@ import { createApp } from 'vue'
 import '../app/nomen.js'
 import AppRoot from '../app/AppRoot.vue'
 import { createAppRouter } from '../app/router'
+import '../../../public/css/family.css'
 
 const mountEl = document.getElementById('app-root')
 const propsEl = document.getElementById('app-props')

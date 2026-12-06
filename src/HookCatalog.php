@@ -379,6 +379,11 @@ return array (
     'type' => 'filter',
     'args' => '\'\', userId, client',
   ),
+  'oauth.scopes' => 
+  array (
+    'type' => 'filter',
+    'args' => 'scopes',
+  ),
   'oauth.token.issued' => 
   array (
     'type' => 'run',

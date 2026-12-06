@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AppData, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Skins, Password, Hooks, Time};
+use Nomen\Src\{ActivityLog, AppData, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Gender, Profile, Skins, Password, Hooks, Time};
 use Nomen\Controllers\DeviceController;
 use PDO;
 
@@ -62,32 +62,117 @@ class DashboardController
             Response::redirect('/settings/profile#sec-profile');
         }
 
-        $userId = Session::get('user_id');
-        $displayName = trim($_POST['display_name'] ?? '');
-        $bio = trim($_POST['bio'] ?? '');
+        $userId = (int)Session::get('user_id');
 
-        $stmt = $this->db->prepare('SELECT display_name, bio FROM users WHERE id = :id');
+        $stmt = $this->db->prepare(
+            'SELECT id, username, role, display_name, bio, gender, birth_date FROM users WHERE id = :id'
+        );
         $stmt->execute([':id' => $userId]);
         $before = $stmt->fetch() ?: [];
 
-        $stmt = $this->db->prepare(
-            'UPDATE users SET display_name = :d, bio = :b WHERE id = :id'
-        );
-        $stmt->execute([':d' => $displayName, ':b' => $bio, ':id' => $userId]);
+        $displayName = trim($_POST['display_name'] ?? '');
+        $bio = trim($_POST['bio'] ?? '');
 
+        // 性别 / 出生日期只在提交了才动；没提交就保留原值（旧客户端不受影响）。
+        $gender = array_key_exists('gender', $_POST)
+            ? trim((string)$_POST['gender'])
+            : (string)($before['gender'] ?? '');
+        $birthDate = array_key_exists('birth_date', $_POST)
+            ? trim((string)$_POST['birth_date'])
+            : (string)($before['birth_date'] ?? '');
+
+        $genderChanged = $gender !== (string)($before['gender'] ?? '');
+        $birthChanged = $birthDate !== (string)($before['birth_date'] ?? '');
+
+        $error = '';
+        if ($genderChanged) {
+            $reason = Profile::lockReason('gender', $before);
+            if ($reason === 'family') {
+                $error = t('Ask a parent to change this on the Family page.');
+            } elseif ($reason === 'site') {
+                $error = t('This site does not allow changing this field yourself.');
+            } elseif ($gender !== '' && !Gender::has($gender)) {
+                $error = t('Pick a gender');
+            }
+        }
+
+        if ($error === '' && $birthChanged) {
+            $reason = Profile::lockReason('birth_date', $before);
+            if ($reason === 'family') {
+                $error = t('Ask a parent to change this on the Family page.');
+            } elseif ($reason === 'site') {
+                $error = t('This site does not allow changing this field yourself.');
+            } elseif ($birthDate !== '') {
+                $normalized = Profile::normalizeBirthDate($birthDate);
+                if ($normalized === null) {
+                    $error = t('Enter a valid date of birth');
+                } else {
+                    $birthDate = $normalized;
+                }
+            }
+        }
+
+        if ($error !== '') {
+            if ($isAjax) Response::json(['success' => false, 'message' => $error]);
+            Session::flash('error', $error);
+            Response::redirect('/settings/profile#sec-profile');
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'UPDATE users SET display_name = :d, bio = :b, gender = :g, birth_date = :bd WHERE id = :id'
+        );
+        $stmt->execute([
+            ':d'  => $displayName,
+            ':b'  => $bio,
+            ':g'  => $gender !== '' ? $gender : null,
+            ':bd' => $birthDate !== '' ? $birthDate : null,
+            ':id' => $userId,
+        ]);
+
+        $targetName = (string)Session::get('username', '');
         ActivityLog::record([
             'action'   => 'profile.update',
             'category' => ActivityLog::CAT_PROFILE,
             'target_type' => 'user',
-            'target_id' => (int)$userId,
-            'target_name' => (string)Session::get('username', ''),
+            'target_id' => $userId,
+            'target_name' => $targetName,
             'changes'  => ActivityLog::diff($before, ['display_name' => $displayName, 'bio' => $bio], ['display_name', 'bio']),
             'summary'  => '更新个人资料',
         ]);
 
+        if ($genderChanged) {
+            ActivityLog::record([
+                'action'   => 'profile.gender_changed',
+                'category' => ActivityLog::CAT_PROFILE,
+                'target_type' => 'user',
+                'target_id' => $userId,
+                'target_name' => $targetName,
+                'changes'  => ['gender' => ['old' => $before['gender'] ?? null, 'new' => $gender !== '' ? $gender : null]],
+                'summary'  => '修改性别',
+            ]);
+        }
+
+        if ($birthChanged) {
+            ActivityLog::record([
+                'action'   => 'profile.birth_date_changed',
+                'category' => ActivityLog::CAT_PROFILE,
+                'target_type' => 'user',
+                'target_id' => $userId,
+                'target_name' => $targetName,
+                'changes'  => ['birth_date' => ['old' => $before['birth_date'] ?? null, 'new' => $birthDate !== '' ? $birthDate : null]],
+                'summary'  => '修改出生日期',
+            ]);
+        }
+
         Hooks::run('user.profile.changed', [
-            (int)$userId,
-            ['display_name' => $displayName, 'bio' => $bio],
+            $userId,
+            [
+                'display_name' => $displayName,
+                'bio' => $bio,
+                'gender' => $gender !== '' ? $gender : null,
+                'birth_date' => $birthDate !== '' ? $birthDate : null,
+            ],
             $before,
         ]);
 

@@ -34,6 +34,7 @@ family_members   成员：谁是谁的监护人、邀请状态、关系是否已
 | `POST /family/accept` | 接受邀请 |
 | `POST /family/guardian/add` | 加监护人 |
 | `POST /family/child/create` | 建孩子账号 |
+| `POST /family/child/profile` | 家长改孩子的性别 / 出生日期 |
 | `POST /family/claim`、`/claim/send` | 认领（把孩子账号绑到当前家庭） |
 | `POST /family/leave` | 退出家庭组 |
 | `POST /family/release` | 解除监护关系 |

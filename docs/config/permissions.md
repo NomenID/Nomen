@@ -10,20 +10,15 @@
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `groups.*.label` | — | Everyone | 所有请求者，含未登录 |
-
-## 隐式组
-
-| 键 | 环境变量 | 默认值 | 说明 |
-|---|---|---|---|
-| `groups.*.implicit` | — | true | 不出现在后台网格，也不可指派 |
+| `groups.*.label` | — | Everyone | every requester, including signed-out visitors |
+| `groups.*.implicit` | — | true | implicit group: hidden from the admin grid and cannot be assigned |
 | `groups.*.abilities` | — | 空数组 | — |
 
 ## user
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `groups.user.label` | — | Signed-in users | 已登录且状态正常的账号 |
+| `groups.user.label` | — | Signed-in users | signed-in, active accounts |
 | `groups.user.implicit` | — | true | — |
 | `groups.user.abilities` | — | 空数组 | — |
 
@@ -31,12 +26,12 @@
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `groups.administrator.label` | — | Administrators | 管理员组，旧版的 users.role = 'admin' |
-| `groups.administrator.abilities` | — | * | 全部能力。等价于旧版 users.role = 'admin' 的一切权限。 |
+| `groups.administrator.label` | — | Administrators | legacy users.role = 'admin' |
+| `groups.administrator.abilities` | — | * | every ability, equivalent to the old users.role = 'admin' |
 
-## 示例
+## Example
 
-建一个只能看用户和日志的客服组（要启用就取消注释，再用后台用户详情页或 `php bin/nomen group:assign` 把人加进来）
+a support group that can only view users and logs. Uncomment to use it, then assign people from the admin user page or `php bin/nomen group:assign`.
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|

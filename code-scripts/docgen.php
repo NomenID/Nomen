@@ -275,7 +275,7 @@ function buildConfig(): void
 {
     global $root, $pages, $drift;
 
-    $skip = ['countries.php', 'genders.php', 'consent-age-sources.php', 'installed.php', 'home-nomenid.php'];
+    $skip = ['countries.php', 'genders.php', 'consent-age-sources.php', 'installed.php', 'home-nomenid.php', 'NomenModification.php'];
     $files = glob($root . '/config/*.php') ?: [];
     sort($files);
 

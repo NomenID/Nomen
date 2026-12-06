@@ -8,7 +8,10 @@
  */
 
 use Nomen\Src\Brand;
+use Nomen\Src\Hooks;
+use Nomen\Src\OAuthClients;
 use Nomen\Src\Oidc;
+use Nomen\Src\Profile;
 use Nomen\Src\Db\Connection;
 use Nomen\Src\Db\Dialect;
 
@@ -32,6 +35,40 @@ test('OIDC 发现文档的端点和对齐路径', static function () use ($base6
     assertTrue(in_array('refresh_token', $doc['grant_types_supported'], true));
     assertTrue(in_array('S256', $doc['code_challenge_methods_supported'], true));
     assertTrue(count($doc['scopes_supported']) > 0, 'scopes 不能是空数组');
+    assertTrue(in_array('gender', $doc['scopes_supported'], true), 'gender scope 没有出现在发现文档里');
+    assertTrue(in_array('birthdate', $doc['scopes_supported'], true), 'birthdate scope 没有出现在发现文档里');
+    assertTrue(in_array('gender', $doc['claims_supported'], true));
+    assertTrue(in_array('birthdate', $doc['claims_supported'], true));
+});
+
+test('OAuth scope 表包含性别 / 出生日期，插件能用 oauth.scopes 补条目', static function (): void {
+    $scopes = OAuthClients::scopes();
+    assertTrue(isset($scopes['gender']), '缺少 gender scope');
+    assertTrue(isset($scopes['birthdate']), '缺少 birthdate scope');
+
+    $callback = static function (array $list): array {
+        $list['example.custom'] = 'Example scope';
+
+        return $list;
+    };
+    Hooks::add('oauth.scopes', $callback, 1, 'test');
+    try {
+        $withPlugin = OAuthClients::scopes();
+        assertSame('Example scope', $withPlugin['example.custom'] ?? null);
+    } finally {
+        Hooks::remove('oauth.scopes', $callback, 1);
+    }
+});
+
+test('Profile 的出生日期只收合法值', static function (): void {
+    assertSame('2000-02-29', Profile::normalizeBirthDate('2000-02-29'));
+    assertSame(null, Profile::normalizeBirthDate('2019-02-29'), '不存在的日期要拒');
+    assertSame(null, Profile::normalizeBirthDate('1899-12-31'), '太早的年份要拒');
+    assertSame(null, Profile::normalizeBirthDate('3010-01-01'), '未来年份要拒');
+    assertSame(null, Profile::normalizeBirthDate('2000/01/01'), '格式不对要拒');
+
+    assertTrue(Profile::editableByUser('gender', ['id' => 1, 'role' => 'admin']));
+    assertTrue(Profile::editableByUser('birth_date', ['id' => 1, 'role' => 'admin']));
 });
 
 test('OIDC JWKS 里的 kid 和公钥对得上', static function (): void {

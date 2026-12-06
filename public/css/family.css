@@ -8,6 +8,17 @@
 
 /* Nomen - 家庭组页面 */
 
+/* 2027 用的排版元素：2026 保持原来的行内排法 */
+.family-row__avatar,
+.family-edit__label {
+    display: none;
+}
+
+.family-row__main,
+.family-edit__field {
+    display: contents;
+}
+
 .family-status {
     margin: 0 0 18px;
     font-size: 14px;
@@ -122,6 +133,37 @@
     margin: 10px 0 0;
     padding-top: 12px;
     border-top: 1px solid var(--color-border);
+}
+
+.family-child-edit {
+    flex-basis: 100%;
+    margin: 10px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+}
+
+.family-child-edit summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.family-child-edit[open] summary {
+    margin-bottom: 10px;
+}
+
+.family-child-edit .family-inline-form input[type="date"] {
+    flex: 0 1 180px;
+}
+
+.family-child-edit .family-inline-form select {
+    flex: 0 1 200px;
+}
+
+.family-child-edit .form-hint {
+    display: block;
+    margin-top: 8px;
 }
 
 .family-create-form .form-group {

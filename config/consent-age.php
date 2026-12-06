@@ -1,12 +1,4 @@
 <?php
-/*
- * Copyright (c) 2025-2026 Yunyun (Wang Yaoze)
- * Licensed under the GNU General Public License, version 3 only.
- * Attribution requests are in the NOTICE file.
- * Source: https://github.com/NomenID/Nomen
- * Project: https://nomenid.org/
- */
-
 // Digital age of consent per country: below this age an account is treated as a child
 // and needs a guardian. Values come from the per-country legal sources in
 // config/consent-age-sources.php (checked 2026-10-11); countries whose law sets no age

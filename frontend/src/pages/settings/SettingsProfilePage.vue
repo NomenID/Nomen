@@ -24,7 +24,17 @@ const userInitial = computed(() => Array.from(user.value.displayName || user.val
 const profile = reactive({
   display_name: user.value.displayName || '',
   bio: user.value.bio || '',
+  gender: user.value.gender || '',
+  birth_date: user.value.birthDate || '',
 })
+
+const genderOptions = computed(() => user.value.genderOptions || [])
+
+function lockHint(reason) {
+  if (reason === 'family') return t('Ask a parent to change this on the Family page.')
+  if (reason === 'site') return t('This site does not allow changing this field yourself.')
+  return ''
+}
 
 // ---- 头像 ----
 const avatarUrl = ref(user.value.avatarUrl || '')
@@ -90,6 +100,8 @@ async function saveProfile() {
     const result = await apiPost('/settings/profile', {
       display_name: profile.display_name,
       bio: profile.bio,
+      gender: profile.gender,
+      birth_date: profile.birth_date,
     })
     toast(result.message || (result.success ? t('Saved') : t('Save failed')), result.success ? 'success' : 'error')
   } catch (err) {
@@ -142,12 +154,17 @@ async function saveProfile() {
         </template>
       </div>
       <div class="form-group">
-        <label>{{ t('Date of birth') }}</label>
-        <input type="text" :value="user.birthDateDisplay" disabled class="input-disabled">
+        <label for="birth_date">{{ t('Date of birth') }}</label>
+        <input id="birth_date" v-model="profile.birth_date" type="date" min="1920-01-01" :disabled="!user.canEditBirthDate">
+        <small v-if="!user.canEditBirthDate" class="form-hint">{{ lockHint(user.birthDateLockReason) }}</small>
       </div>
       <div class="form-group">
-        <label>{{ t('Gender') }}</label>
-        <input type="text" :value="user.genderDisplay" disabled class="input-disabled">
+        <label for="gender">{{ t('Gender') }}</label>
+        <select id="gender" v-model="profile.gender" :disabled="!user.canEditGender">
+          <option value="">{{ t('Not set') }}</option>
+          <option v-for="option in genderOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+        </select>
+        <small v-if="!user.canEditGender" class="form-hint">{{ lockHint(user.genderLockReason) }}</small>
       </div>
       <div v-if="features.country" class="form-group">
         <label>{{ t('Country / Region') }}</label>

@@ -1,13 +1,5 @@
 <?php
-/*
- * Copyright (c) 2025-2026 Yunyun (Wang Yaoze)
- * Licensed under the GNU General Public License, version 3 only.
- * Attribution requests are in the NOTICE file.
- * Source: https://github.com/NomenID/Nomen
- * Project: https://nomenid.org/
- */
-
-// 加载 .env 文件
+// Load the .env file
 $envFile = dirname(__DIR__) . '/.env';
 if (file_exists($envFile)) {
     foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
@@ -27,7 +19,7 @@ $dbConf = $installed['db'] ?? [];
 $redisConf = $installed['redis'] ?? [];
 $appConf = $installed['app'] ?? [];
 
-// 可选功能开关：环境变量优先，其次 installed.php 的 features 段，都没有就是关
+// Optional features: environment variable first, then the features section in installed.php, off otherwise
 $feature = static function (string $envKey, string $configKey) use ($appConf): bool {
     $env = getenv($envKey);
     if ($env !== false && $env !== '') {
@@ -37,82 +29,83 @@ $feature = static function (string $envKey, string $configKey) use ($appConf): b
 };
 
 return [
-    // 基本信息
+    // Basics
     'name'         => $brand['name'],
     'version'      => '1.16.0',
     'base_url'     => $brand['base_url'],
 
-    // 安全
-    // ⚠️ pepper 已参与全部密码哈希，一旦上线【绝不可更改】
-    //    更改后所有用户密码将永久无法验证，且无法回滚
+    // Security
+    // WARNING: the pepper is part of every password hash. Once live it must never change;
+    // changing it makes every existing password unverifiable, with no rollback.
     'pepper'       => getenv('APP_PEPPER') ?: ($installed['pepper'] ?? 'change-me-to-another-random-string'),
-    // 暂未被任何代码使用，保留待用
+    // Currently unused; kept for future use.
     'secret_key'   => getenv('APP_SECRET') ?: ($installed['secret'] ?? 'change-me-to-a-random-string'),
     'csrf_enabled' => true,
 
     // Session
-    'session_lifetime' => 7200, // 未登录访客的 cookie 有效期：2小时
+    'session_lifetime' => 7200, // cookie lifetime for signed-out visitors: 2 hours
     'session_name'     => $brand['session_name'],
-    // 登录后的默认有效期：30 天内没再来就重新登录，每次访问自动续期
+    // Default lifetime after sign-in: sign in again after 30 days of inactivity; each visit extends it.
     'login_ttl'        => 30 * 24 * 3600,
-    // 从登录那一刻起最长保留 90 天，到点必须重新登录
+    // Hard cap from the moment of sign-in: 90 days, then a new sign-in is required.
     'login_max_ttl'    => 90 * 24 * 3600,
 
-    // 登录防护
-    'login_captcha_threshold' => 5,  // 单 IP 每分钟登录尝试超过该值才要求图片验证码
-    'login_ip_hard_limit'     => 20, // 单 IP 每分钟登录尝试硬上限，超过直接拒绝
-    'two_factor_pending_ttl'  => 600, // 二验待验证会话有效期（秒）
-    // 登录页「本次已尝试」的记忆时长（秒）：超出这个时间就不再提醒，
-    // 免得用户隔天回来还看到「你刚才密码没登进去」
+    // Login protection
+    'login_captcha_threshold' => 5,  // per-IP login attempts per minute above which a captcha is required
+    'login_ip_hard_limit'     => 20, // per-IP login attempts per minute hard limit; above this, reject
+    'two_factor_pending_ttl'  => 600, // lifetime of a pending second-factor session (seconds)
+    // How long the sign-in page remembers "already tried this method" (seconds);
+    // after that the hint is dropped so returning the next day is not confusing.
     'login_failed_method_ttl' => 900,
 
-    // 对外联系方式（页面上给用户看的支持邮箱，别写成管理员私人信箱）
+    // Public contact address shown to users; do not use a personal admin mailbox here.
     'support_email' => $brand['support_email'],
 
-    // 管理员「新工单」提醒的收件人：管理员自己的信箱，与对外的 support_email 分开。
-    // 提醒本身按下面的 admin_notify_window 节流汇总，不会每单都发。
+    // Recipient for "new ticket" admin notices: the admin's own mailbox, separate from support_email.
+    // Notices are batched according to admin_notify_window below; not one mail per ticket.
     'admin_notify_email' => $brand['admin_notify_email'],
 
-    // 账号恢复
-    'recovery_ctx_ttl'         => 7200,        // 申诉页账号上下文有效期（秒）
-    'recovery_submit_limit'    => 5,           // 单 IP 申诉提交次数上限
-    'recovery_submit_window'   => 3600,        // 上面那条的统计窗口（秒）
-    'recovery_token_ttl'       => 7 * 24 * 3600, // 恢复登录链接有效期（秒）
-    'recovery_attach_max_bytes' => 1048576,      // 单张证明材料上限（1MB，超了后端直接拒收）
-    'recovery_attach_max_count' => 5,            // 单次申诉最多几张
-    'recovery_attach_tmp_ttl'   => 7200,         // 暂存区里没提交的图多久清掉（秒）
-    'recovery_upload_limit'     => 40,           // 单 IP 每小时上传次数上限
+    // Account recovery
+    'recovery_ctx_ttl'         => 7200,        // lifetime of the account context on the appeal page (seconds)
+    'recovery_submit_limit'    => 5,           // per-IP appeal submissions
+    'recovery_submit_window'   => 3600,        // window for the limit above (seconds)
+    'recovery_token_ttl'       => 7 * 24 * 3600, // lifetime of the recovery sign-in link (seconds)
+    'recovery_attach_max_bytes' => 1048576,      // per-image proof limit (1MB; larger files are rejected)
+    'recovery_attach_max_count' => 5,            // maximum images per appeal
+    'recovery_attach_tmp_ttl'   => 7200,         // how long unsubmitted staged images are kept (seconds)
+    'recovery_upload_limit'     => 40,           // per-IP uploads per hour
     'recovery_upload_window'    => 3600,
-    // 管理员「新工单」提醒的节流窗口（秒）。
-    // 全站共用一个窗口：窗口内第一个工单进来时立刻发一封汇总，
-    // 之后窗口内的工单只入库不发信，等下一个窗口开启时连带一起发过去。
-    // 86400 = 每天最多一封（用户要的档位）；想更及时就改小。
+    // Throttle window for "new ticket" admin notices (seconds).
+    // One window is shared site-wide: the first ticket in a window sends a summary mail immediately,
+    // later tickets in the same window are stored without mail and included in the next window.
+    // 86400 = at most one mail per day (the requested default); lower it for faster notices.
     'admin_notify_window'       => 86400,
 
     // OAuth
-    'auth_code_ttl'      => 600,    // 授权码有效期 10分钟
-    'access_token_ttl'   => 3600,   // 访问令牌有效期 1小时
-    'refresh_token_ttl'  => 15552000, // 刷新令牌有效期 180天
-    'token_hash_algorithm' => 'sha512', // Token 哈希算法（兼容旧的 SHA-256 记录）
+    'auth_code_ttl'      => 600,    // authorization code lifetime: 10 minutes
+    'access_token_ttl'   => 3600,   // access token lifetime: 1 hour
+    'refresh_token_ttl'  => 15552000, // refresh token lifetime: 180 days
+    'token_hash_algorithm' => 'sha512', // token hash algorithm (keeps old SHA-256 rows verifiable)
 
-    // 可选功能：默认全关，不需要的站长不用被迫接受
-    //   guardians  家庭与未成年监护（家长同意、家长邮箱、家庭页）
-    //   country    注册时填写国家 / 地区（含按 IP 预填）
-    // 安装向导的「扩展」一步可以勾选，装完后改 config/installed.php 的 features 段或环境变量
+    // Optional features: all off by default, so sites only opt in to what they need.
+    //   guardians  family and minor supervision (parental consent, parent email, family page)
+    //   country    ask for country / region at sign-up (with IP prefill)
+    // The installer's "Extensions" step can enable them; afterwards edit the features section
+    // in config/installed.php or use the environment variables.
     'features' => [
         'guardians' => $feature('FEATURE_GUARDIANS', 'guardians'),
         'country'   => $feature('FEATURE_COUNTRY', 'country'),
         'botkeys'   => $feature('FEATURE_BOTKEYS', 'botkeys'),
     ],
 
-    // 多语言
-    // 没登录、浏览器语言也匹配不上时用的语言；安装向导的「站点」一步可以选
+    // Languages
+    // Fallback when signed out and the browser language matches nothing; the installer's "Site" step sets it.
     'language_default'      => getenv('APP_LANGUAGE') ?: ($appConf['language_default'] ?? 'zh-hans'),
-    // 关掉后全站固定默认语言：语言选择器、?lang=、账号语言偏好全部停用
+    // When off, the site always uses the default language: language picker, ?lang=, and per-account preference stop working.
     'language_allow_switch' => filter_var($appConf['language_allow_switch'] ?? true, FILTER_VALIDATE_BOOLEAN),
 
-    // 数据库：driver 取 mysql / mariadb / sqlite
-    // SQLite 用 path，相对路径按项目根算；其余字段忽略
+    // Database: driver is mysql / mariadb / sqlite
+    // SQLite uses path, relative to the project root; the other fields are ignored.
     'db' => [
         'driver' => strtolower(getenv('DB_DRIVER') ?: ($dbConf['driver'] ?? 'mysql')),
         'host' => getenv('DB_HOST') ?: ($dbConf['host'] ?? '127.0.0.1'),
@@ -131,20 +124,22 @@ return [
         'password' => getenv('REDIS_PASSWORD') ?: ($redisConf['password'] ?? ''),
     ],
 
-    // 缓存
+    // Cache
     'cache' => [
-        // 文件缓存目录的上限；超了按最旧优先淘汰。0 = 不限
+        // File cache directory limit; oldest entries are evicted first. 0 = unlimited.
         'file_max_mb' => ($env = getenv('CACHE_FILE_MAX_MB')) !== false && $env !== '' ? (int)$env : (int)($appConf['cache']['file_max_mb'] ?? 64),
     ],
 
-    // 自动更新配置在 config/autoupdate.php（站点自己的文件，更新时不覆盖）
+    // Automatic update settings live in config/autoupdate.php (site-owned, not overwritten by updates)
 
-    // 可用的 OAuth scopes
+    // Available OAuth scopes
     'scopes' => [
-        'openid'  => 'Basic profile',
-        'profile' => 'username, display name, avatar',
-        'email'   => 'Verified email',
-        'bot.keys' => 'Create and manage bot keys for you',
+        'openid'    => 'Basic profile',
+        'profile'   => 'username, display name, avatar',
+        'email'     => 'Verified email',
+        'gender'    => 'Gender',
+        'birthdate' => 'Date of birth',
+        'bot.keys'  => 'Create and manage bot keys for you',
     ],
 
     'webauthn_origin' => $brand['base_url'],

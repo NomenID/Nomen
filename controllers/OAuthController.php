@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Hooks, Oidc};
+use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Hooks, Oidc, OAuthClients};
 use PDO;
 
 class OAuthController
@@ -50,9 +50,8 @@ class OAuthController
         $isFirstParty = $this->isFirstParty($client);
 
         // 验证 scopes（支持空格或逗号分隔）
-        $config = require __DIR__ . '/../config/app.php';
         $requestedScopes = preg_split('/[\s,]+/', trim($scope), -1, PREG_SPLIT_NO_EMPTY);
-        $validScopes = array_keys($config['scopes']);
+        $validScopes = array_keys(OAuthClients::scopes());
         // 应用注册时登记的 scopes 也是一道闸：只跟全局 scope 表求交集的话，一个只登记了
         // openid 的应用照样能把 profile / email 要走。老数据没填、或填了不认识的词时按最小集算。
         $clientScopes = preg_split('/[\s,]+/', trim((string) ($client['scopes'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
@@ -191,7 +190,7 @@ class OAuthController
         // 剩下的都是用户主动点登录点过来的（比如明确退出之后又点了一次登录），显示授权页面：
         // 快速登录但还没授权过走中间页（打勾动画 + 顶部进度条，自动提交），其余是普通授权页。
         $user = $this->getUser($userId);
-        $scopeDescriptions = $config['scopes'];
+        $scopeDescriptions = OAuthClients::scopes();
         $requestedScopeList = $grantedScopes;
 
         // 插件可以选择提供「在哪关掉快速登录」的页面地址；只收站内路径，避免插件塞外链。
@@ -316,8 +315,7 @@ class OAuthController
             return;
         }
 
-        $config = require __DIR__ . '/../config/app.php';
-        $validScopes = array_keys($config['scopes']);
+        $validScopes = array_keys(OAuthClients::scopes());
 
         // 只允许授予「应用本次请求的 scope」∩「用户勾选的 scope」
         // 勾选框没提交（用户取消勾选 / 应用只请求了 openid）时，只保留必需的 openid

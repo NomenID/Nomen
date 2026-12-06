@@ -1,58 +1,54 @@
 <?php
 /*
- * Copyright (c) 2025-2026 Yunyun (Wang Yaoze)
- * Licensed under the GNU General Public License, version 3 only.
- * Attribution requests are in the NOTICE file.
- * Source: https://github.com/NomenID/Nomen
- * Project: https://nomenid.org/
- */
-
-/*
- * 权限体系默认配置（学 MediaWiki 的 $wgGroupPermissions）。
+ * Default permission configuration (modeled on MediaWiki's $wgGroupPermissions).
  *
- * 这里定义「有哪些组、每个组默认有哪些能力」。能力（ability）由核心和插件
- * 在代码里注册，站长在这里决定把它们分给哪些组。
+ * This file defines which groups exist and which abilities they get by default.
+ * Abilities are registered by core and plugins; the site owner decides which
+ * groups receive them.
  *
- * 三条规矩：
- * 1. 一个用户可以同时在多个组，能力取所有组的并集（MediaWiki 式叠加）。
- * 2. 同一能力在多个组里冲突时：任一组写了 deny，一律拒绝——deny 盖过一切 allow。
- * 3. 后台「权限」页写进数据库的规则会覆盖这里的默认值；删掉后台规则就回落到这里。
+ * Three rules:
+ * 1. A user can belong to several groups; abilities are the union of all groups.
+ * 2. When an ability conflicts across groups, any `deny` wins: deny overrides every allow.
+ * 3. Rules saved from the admin Permissions page override these defaults; removing
+ *    the admin rules falls back to this file.
  *
- * 特殊组：
- * - '*'     隐式组，所有请求者都在内（含未登录）。别往这里放敏感能力。
- * - 'user'  隐式组，所有已登录且状态正常的账号自动在内。不可手动指派。
+ * Special groups:
+ * - '*'     implicit group containing every requester (including signed-out visitors).
+ *           Do not put sensitive abilities here.
+ * - 'user'  implicit group containing every signed-in, active account. Cannot be assigned manually.
  *
- * abilities 里可以写：
- * - 具体能力名，如 'users.manage'
- * - 前缀通配，如 'users.*'（匹配该前缀下所有能力）
- * - '*'（该组拥有全部能力，包括插件将来注册的）
+ * An ability entry may be:
+ * - a concrete name, such as 'users.manage'
+ * - a prefix wildcard, such as 'users.*' (matches every ability under that prefix)
+ * - '*' (the group has every ability, including ones plugins register later)
  *
- * 站长想加组就在 groups 里照抄一段；想把某个能力收回来，写 '组名' => [.., '能力名' => false]。
- * 升级不会覆盖这个文件；核心新增的内置能力默认只给 administrator 组（它写的是 '*'）。
+ * Add a group by copying a block under groups; revoke an ability by writing
+ * 'group' => [.., 'ability' => false]. Upgrades never overwrite this file.
+ * New core abilities go to the administrator group by default (it uses '*').
  */
 return [
     'groups' => [
         '*' => [
-            'label' => 'Everyone',          // 所有请求者，含未登录
-            // 隐式组：不出现在后台网格，也不可指派
+            'label' => 'Everyone',          // every requester, including signed-out visitors
+            // implicit group: hidden from the admin grid and cannot be assigned
             'implicit' => true,
             'abilities' => [],
         ],
 
         'user' => [
-            'label' => 'Signed-in users',   // 已登录且状态正常的账号
+            'label' => 'Signed-in users',   // signed-in, active accounts
             'implicit' => true,
             'abilities' => [],
         ],
 
         'administrator' => [
-            'label' => 'Administrators',    // 管理员组，旧版的 users.role = 'admin'
-            // 全部能力。等价于旧版 users.role = 'admin' 的一切权限。
+            'label' => 'Administrators',    // legacy users.role = 'admin'
+            // every ability, equivalent to the old users.role = 'admin'
             'abilities' => ['*'],
         ],
 
-        // 示例：建一个只能看用户和日志的客服组（要启用就取消注释，
-        // 再用后台用户详情页或 `php bin/nomen group:assign` 把人加进来）
+        // Example: a support group that can only view users and logs. Uncomment to use it,
+        // then assign people from the admin user page or `php bin/nomen group:assign`.
         /*
         'support' => [
             'label' => 'Support',

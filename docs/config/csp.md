@@ -13,5 +13,5 @@
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
 | `mode` | `NOMEN_CSP_MODE` | report | — |
-| `report_uri` | — | /csp-report | 违规上报地址；留空就不带 report-uri |
+| `report_uri` | — | /csp-report | Violation report URL. Empty = no report-uri. |
 

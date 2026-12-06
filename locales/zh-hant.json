@@ -2244,5 +2244,13 @@
     "Approve page change": "批准頁面變更",
     "Reject page change": "拒絕頁面變更",
     "Restore page version": "還原頁面版本",
-    "Viewed the New Year animation": "看了新年動畫"
+    "Viewed the New Year animation": "看了新年動畫",
+    "Ask a parent to change this on the Family page.": "請讓家長在「家庭」頁面修改。",
+    "This site does not allow changing this field yourself.": "本站不允許自行修改這一項。",
+    "Edit date of birth and gender": "修改出生日期與性別",
+    "A parent manages these because the date of birth decides the account's age.": "這一項由家長管理，因為出生日期決定帳號的年齡。",
+    "Change gender": "修改性別",
+    "Change date of birth": "修改出生日期",
+    "Update child profile": "更新孩子資料",
+    "This account no longer exists": "這個帳號已不存在"
 }

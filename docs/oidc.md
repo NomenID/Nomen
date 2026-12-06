@@ -114,6 +114,8 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `nonce` | 授权请求带了 `nonce` | 原样回写，客户端自己比对 |
 | `preferred_username` / `name` / `picture` | scope 含 `profile` | `picture` 是绝对地址 |
 | `email` / `email_verified` | scope 含 `email` | |
+| `gender` | scope 含 `gender` | 取值由 `config/genders.php` 决定 |
+| `birthdate` | scope 含 `birthdate` | `YYYY-MM-DD`，没填就不出这个 claim |
 
 **`sub` 是应用级的**：同一个人在不同应用拿到的 `sub` 不同，和 `/api/userinfo` 返回的是同一个值。想跨应用关联必须用别的手段。
 
@@ -154,7 +156,8 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-字段按 scope 给：`openid` 给 `sub`；`profile` 给 `username` / `display_name` / `avatar`；`email` 给 `email` / `email_verified`。
+字段按 scope 给：`openid` 给 `sub`；`profile` 给 `username` / `display_name` / `avatar`；`email` 给 `email` / `email_verified`；
+`gender` 给 `gender`；`birthdate` 给 `birthdate`（`YYYY-MM-DD`）。后两项没填时返回 `null`，接入方可以据此清掉旧值。
 
 - **`avatar` 可能是站内相对路径**，拼上站点地址再用。
 - **`sub` 是应用级的**，别用它跨应用识别同一个人。

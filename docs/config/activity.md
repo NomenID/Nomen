@@ -12,7 +12,7 @@
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `active_throttle` | `NOMEN_ACTIVITY_THROTTLE` | 30 | 已登录用户的最后活跃写入节流（秒）。0 = 每个请求都写；默认 30。 |
-| `online_list` | `NOMEN_ACTIVITY_ONLINE_LIST` | 1 | 后台概览是否显示「在线用户」卡片 |
-| `online_window` | `NOMEN_ACTIVITY_ONLINE_WINDOW` | 900 | 多久内有心跳算在线（秒），默认 900 = 15 分钟 |
+| `active_throttle` | `NOMEN_ACTIVITY_THROTTLE` | 30 | Seconds between last-active writes for signed-in users. 0 = every request; default 30. |
+| `online_list` | `NOMEN_ACTIVITY_ONLINE_LIST` | 1 | Show the "Online users" card on the admin dashboard. |
+| `online_window` | `NOMEN_ACTIVITY_ONLINE_WINDOW` | 900 | Seconds within which a heartbeat counts as online; default 900 = 15 minutes. |
 

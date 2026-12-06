@@ -10,16 +10,16 @@
 
 ## reserved_domains
 
-保留域（RFC 2606）：DNS 上永远收不到信，只可能是编的或者拿来占位的
+Reserved domains (RFC 2606): never deliverable, only used for made-up or placeholder addresses.
 
 - `example.com`
 - `example.net`
 - `example.org`
 - `example.edu`
 
-## 保留后缀
+## reserved_tlds
 
-整段顶级域 / 特殊用途后缀（RFC 2606 / 6761 / 7686）
+Reserved suffixes: entire TLDs / special-use suffixes (RFC 2606 / 6761 / 7686).
 
 - `test`
 - `example`
@@ -32,5 +32,5 @@
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `blocked_domains` | — | 空数组 | 以后要额外拦的域名往这里加，文案还是那一句 |
+| `blocked_domains` | — | 空数组 | Add extra blocked domains here; the message stays the same. |
 

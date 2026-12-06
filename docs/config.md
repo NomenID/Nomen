@@ -27,6 +27,25 @@
 `identity-providers.php`、`plugins.php`、`skins.php`、`brand.php`、`autoupdate.php`、`passwords.php`）
 **不在时用内置默认值**，不会报错；`config/app.php`（含数据库连接）和 `installed.php` 仍是必需的。
 
+## 站点本地修改：`config/NomenModification.php`
+
+不想为一点小改动写插件时，把代码写在这个文件里。它在插件加载完之后执行，可以直接用
+`Nomen\Src\Hooks::add()`、`Nomen\Src\Nav::add()`，钩子和导航的用法与插件里一样。
+升级不会覆盖它（和其他 `config/*.php` 一样保留站点版本）。
+
+```php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+```
+
+导航项在核心导航之前登记，和核心同名的会被核心接管；要改核心导航项的文案 / 可见性，用
+`nav.items` 钩子。这个文件在请求早期执行，别在里面放输出、重活或依赖登录态的逻辑。
+
 ## .env
 
 ```env

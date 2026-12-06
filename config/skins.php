@@ -1,16 +1,8 @@
 <?php
-/*
- * Copyright (c) 2025-2026 Yunyun (Wang Yaoze)
- * Licensed under the GNU General Public License, version 3 only.
- * Attribution requests are in the NOTICE file.
- * Source: https://github.com/NomenID/Nomen
- * Project: https://nomenid.org/
- */
-
 return [
-    // 站点默认皮肤（环境变量 DEFAULT_SKIN 优先）
+    // Site default skin (the DEFAULT_SKIN environment variable wins).
     'default' => getenv('DEFAULT_SKIN') ?: 'nomen-2026',
 
-    // 站点启用的皮肤。站长想禁用某个，从列表里删掉即可；整个键不写表示不限制。
+    // Enabled skins. Remove an entry to disable that skin; omit the key to allow all.
     'enabled' => ['nomen-2026', 'nomen-2027'],
 ];

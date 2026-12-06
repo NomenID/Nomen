@@ -73,6 +73,12 @@ Nav::add('settings', [
     'label' => 'Settings', 'href' => '/settings', 'icon' => 'sliders', 'order' => 30, 'group' => 'user',
     'spa' => true, 'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0,
 ]);
+Nav::add('family', [
+    'label' => 'Family', 'href' => '/family', 'icon' => 'family', 'order' => 25, 'group' => 'user',
+    'spa' => true,
+    'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0
+        && Features::guardians() && FamilyHelper::hasMembership($uid),
+]);
 Nav::add('admin', [
     'label' => Admin::label(), 'href' => '/admin', 'icon' => 'shield', 'order' => 40, 'group' => 'user',
     'visible' => static fn(?int $uid): bool => $uid !== null && $uid > 0 && AdminController::isAdminUser($uid),
@@ -398,6 +404,7 @@ if (Features::guardians()) {
     $router->post('/family/invite-parent',    [FamilyController::class, 'inviteParent'], ['auth']);
     $router->post('/family/guardian/add',     [FamilyController::class, 'guardianAdd'], ['auth']);
     $router->post('/family/child/create',     [FamilyController::class, 'childCreate'], ['auth']);
+    $router->post('/family/child/profile',    [FamilyController::class, 'childProfileUpdate'], ['auth']);
     $router->post('/family/child/status',     [FamilyController::class, 'childStatus'], ['auth']);
     $router->post('/family/child/reset/send', [FamilyController::class, 'childResetSend'], ['auth']);
     $router->post('/family/child/reset',      [FamilyController::class, 'childResetVerify'], ['auth']);

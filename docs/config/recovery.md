@@ -10,7 +10,7 @@
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `require_reset` | — | true | 恢复完成后必须改密码，或新增并验证一个邮箱；改成 false 就完全不拦。 |
-| `extra_methods` | — | off | 额外登录方式的要求，可写 off / advise / require / 数字 / 数组 / 闭包，详见上方说明。 |
-| `min_methods` | — | 3 | require 模式下的最少登录方式数（密码 / 邮箱 / 恢复码 / 验证器 APP）。 |
+| `require_reset` | — | true | Require a password change, or a newly added and verified email, after recovery. false disables. |
+| `extra_methods` | — | off | Requirement for extra sign-in methods; see above. |
+| `min_methods` | — | 3 | Minimum number of sign-in methods under require (password / email / recovery codes / authenticator). |
 

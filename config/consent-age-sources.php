@@ -1,12 +1,4 @@
 <?php
-/*
- * Copyright (c) 2025-2026 Yunyun (Wang Yaoze)
- * Licensed under the GNU General Public License, version 3 only.
- * Attribution requests are in the NOTICE file.
- * Source: https://github.com/NomenID/Nomen
- * Project: https://nomenid.org/
- */
-
 // Legal source per country for the digital age of consent (child = below this age,
 // guardian consent required). Collected 2026-10-11 against official gazettes, legislation
 // portals and data protection authorities; entries whose official text could not be read

@@ -68,8 +68,10 @@ class OAuthClients
     public static function scopes(): array
     {
         $config = require dirname(__DIR__) . '/config/app.php';
+        $scopes = (array)($config['scopes'] ?? []);
 
-        return (array)($config['scopes'] ?? []);
+        // 插件可以补自己的 scope：数组键是 scope 名，值是授权页上的描述。
+        return (array)Hooks::filter('oauth.scopes', $scopes);
     }
 
     /** @return string[] */

@@ -1,18 +1,10 @@
 <?php
-/*
- * Copyright (c) 2025-2026 Yunyun (Wang Yaoze)
- * Licensed under the GNU General Public License, version 3 only.
- * Attribution requests are in the NOTICE file.
- * Source: https://github.com/NomenID/Nomen
- * Project: https://nomenid.org/
- */
-
 /**
- * 自定义首页示例。
+ * Custom homepage example.
  *
- * 用法：复制成 config/home-<名字>.php，然后在后台「首页」里选它。
- * 这里输出的是页面主体，头部、页脚和样式由当前皮肤提供。
- * 可用变量：$home（首页设置）、$brand（站点信息）。
+ * Usage: copy this file to config/home-<name>.php, then select it under Admin -> Homepage.
+ * This file renders the page body only; the header, footer, and styles come from the active skin.
+ * Available variables: $home (homepage settings), $brand (site info).
  */
 ?>
 <section style="max-width: 820px; margin: 0 auto; padding: 64px 24px;">

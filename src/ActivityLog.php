@@ -64,6 +64,8 @@ class ActivityLog
         'auth.2fa_failed'                 => self::LEVEL_AMBER,
         'security.email_change_requested' => self::LEVEL_AMBER,
         'security.email_changed'          => self::LEVEL_AMBER,
+        'profile.birth_date_changed'      => self::LEVEL_AMBER,
+        'family.child_profile_updated'    => self::LEVEL_AMBER,
         'security.email_removed'          => self::LEVEL_AMBER,
         'security.totp_disable'           => self::LEVEL_AMBER,
         'security.recovery_code_used'     => self::LEVEL_AMBER,
@@ -131,6 +133,8 @@ class ActivityLog
 
         'profile.update'                  => 'Edit profile',
         'profile.avatar'                  => 'Change avatar',
+        'profile.gender_changed'          => 'Change gender',
+        'profile.birth_date_changed'      => 'Change date of birth',
 
         'pages.create'                    => 'Create page',
         'pages.update'                    => 'Edit page',
@@ -232,6 +236,7 @@ class ActivityLog
         'family.child_locked'             => 'Lock child account',
         'family.child_unlocked'           => 'Unlock child account',
         'family.child_password_reset'     => 'Reset child\'s password',
+        'family.child_profile_updated'    => 'Update child profile',
         'family.consent_given'            => 'Parent confirmation',
         'family.child_independent'        => 'Supervision ended (own request)',
         'family.child_independent_auto'   => 'Supervision ended (automatic at age)',

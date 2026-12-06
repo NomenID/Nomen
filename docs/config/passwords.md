@@ -12,7 +12,7 @@
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `algorithm` | — | auto | auto（默认，有 Argon2id 且内存够就用它）/ argon2id / bcrypt |
-| `options` | — | 空数组 | 传给 password_hash 的选项；留空用 PHP 默认（argon2id 64 MiB / 4 次 / 1 线程，bcrypt cost 12） |
-| `upgrade` | — | on_login | on_login（默认，登录成功时把老算法 / 老参数的哈希就地改写）/ off（不改写，等用户自己改密码） |
+| `algorithm` | — | auto | auto (default; use Argon2id when available and memory allows) / argon2id / bcrypt |
+| `options` | — | 空数组 | Options passed to password_hash. Empty = PHP defaults (argon2id 64 MiB / 4 passes / 1 thread, bcrypt cost 12). |
+| `upgrade` | — | on_login | on_login (default; rehash old algorithms/options on successful sign-in) / off (wait for a password change) |
 

@@ -36,7 +36,6 @@ final class Oidc
     public static function discovery(): array
     {
         $base = self::issuer();
-        $config = require dirname(__DIR__) . '/config/app.php';
 
         $doc = [
             'issuer'                                => $base,
@@ -48,10 +47,11 @@ final class Oidc
             'response_types_supported'              => ['code'],
             'grant_types_supported'                 => ['authorization_code', 'refresh_token'],
             'subject_types_supported'               => ['public'],
-            'scopes_supported'                      => array_keys($config['scopes']),
+            'scopes_supported'                      => array_keys(OAuthClients::scopes()),
             'claims_supported'                      => [
                 'iss', 'sub', 'aud', 'exp', 'iat', 'nonce',
                 'name', 'preferred_username', 'picture', 'email', 'email_verified',
+                'gender', 'birthdate',
             ],
             'token_endpoint_auth_methods_supported' => ['client_secret_basic', 'client_secret_post', 'none'],
             'code_challenge_methods_supported'      => ['S256'],
@@ -95,7 +95,8 @@ final class Oidc
     public static function claims(PDO $db, int $userId, string $clientId, array $scopes, ?string $nonce = null): ?array
     {
         $stmt = $db->prepare(
-            'SELECT id, username, email, display_name, avatar, email_verified FROM users WHERE id = :id AND status = 1'
+            'SELECT id, username, email, display_name, avatar, email_verified, gender, birth_date
+               FROM users WHERE id = :id AND status = 1'
         );
         $stmt->execute([':id' => $userId]);
         $user = $stmt->fetch();
@@ -130,6 +131,14 @@ final class Oidc
         if (in_array('email', $scopes, true)) {
             $claims['email'] = (string)$user['email'];
             $claims['email_verified'] = (bool)$user['email_verified'];
+        }
+
+        if (in_array('gender', $scopes, true) && (string)($user['gender'] ?? '') !== '') {
+            $claims['gender'] = (string)$user['gender'];
+        }
+
+        if (in_array('birthdate', $scopes, true) && !empty($user['birth_date'])) {
+            $claims['birthdate'] = (string)$user['birth_date'];
         }
 
         return Hooks::filter('oidc.claims', $claims, $user, $scopes);

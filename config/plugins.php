@@ -1,13 +1,5 @@
 <?php
-/*
- * Copyright (c) 2025-2026 Yunyun (Wang Yaoze)
- * Licensed under the GNU General Public License, version 3 only.
- * Attribution requests are in the NOTICE file.
- * Source: https://github.com/NomenID/Nomen
- * Project: https://nomenid.org/
- */
-
 return [
-    // plugins/ 下的目录名。装插件不用改代码，改这里就行。
+    // Directory names under plugins/. Installing a plugin only changes this list.
     'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
 ];

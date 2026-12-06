@@ -54,6 +54,15 @@ class ApiController
             $result['email_verified']  = (bool)$user['email_verified'];
         }
 
+        // 性别 / 出生日期是独立 scope：授权了才给，没填时给 null（应用据此清掉旧值）。
+        if (in_array('gender', $scopes, true)) {
+            $result['gender'] = (string)($user['gender'] ?? '') !== '' ? (string)$user['gender'] : null;
+        }
+
+        if (in_array('birthdate', $scopes, true)) {
+            $result['birthdate'] = !empty($user['birth_date']) ? (string)$user['birth_date'] : null;
+        }
+
         // 插件可以往 userinfo 里加自定义 claim
         $result = Hooks::filter('userinfo.claims', $result, $user, $scopes);
 
@@ -173,7 +182,8 @@ class ApiController
         if (!$tokenData) return null;
 
         $stmt = $this->db->prepare(
-            'SELECT id, username, email, display_name, avatar, bio, email_verified FROM users WHERE id = :id AND status = 1'
+            'SELECT id, username, email, display_name, avatar, bio, email_verified, gender, birth_date
+               FROM users WHERE id = :id AND status = 1'
         );
         $stmt->execute([':id' => $tokenData['user_id']]);
         return $stmt->fetch() ?: null;

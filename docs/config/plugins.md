@@ -12,5 +12,5 @@
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `enabled` | — | totp-qr | plugins/ 下的目录名。装插件不用改代码，改这里就行。 |
+| `enabled` | — | totp-qr | Directory names under plugins/. Installing a plugin only changes this list. |
 

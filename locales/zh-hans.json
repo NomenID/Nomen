@@ -2251,5 +2251,13 @@
     "Approve page change": "批准页面改动",
     "Reject page change": "拒绝页面改动",
     "Restore page version": "恢复页面版本",
-    "Viewed the New Year animation": "看了新年动画"
+    "Viewed the New Year animation": "看了新年动画",
+    "Ask a parent to change this on the Family page.": "请让家长在「家庭」页面修改。",
+    "This site does not allow changing this field yourself.": "本站不允许自行修改这一项。",
+    "Edit date of birth and gender": "修改出生日期与性别",
+    "A parent manages these because the date of birth decides the account's age.": "这一项由家长管理，因为出生日期决定账号的年龄。",
+    "Change gender": "修改性别",
+    "Change date of birth": "修改出生日期",
+    "Update child profile": "更新孩子资料",
+    "This account no longer exists": "这个账号已不存在"
 }

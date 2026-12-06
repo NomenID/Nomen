@@ -136,6 +136,9 @@ class Plugins
 
             self::$loaded[$slug] = $manifest;
         }
+
+        // 站点自己的修改放最后：插件已经就位，站长可以不写插件直接接钩子 / 加导航项。
+        Modifications::load();
     }
 
     /**

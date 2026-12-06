@@ -8,12 +8,12 @@
 
 共 4 项。
 
-## 站点时区
+## 配置项
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `timezone` | `NOMEN_TIME_ZONE` | UTC | 没登录的人、CLI、定时任务、维护窗口都按它算。 |
-| `user_timezone` | `NOMEN_TIME_USER_ZONE` | 1 | 允许每个用户在「设置 → 偏好」里选自己的时区；false = 全站统一用站点时区。 |
+| `timezone` | `NOMEN_TIME_ZONE` | UTC | Site zone: used for signed-out visitors, CLI, scheduled tasks, and maintenance windows. |
+| `user_timezone` | `NOMEN_TIME_USER_ZONE` | 1 | Let each user pick a zone under Settings -> Preferences; false = use the site zone everywhere. |
 | `legacy_timezone` | `NOMEN_TIME_LEGACY_ZONE` | null | 升级时把旧数据按这个时区一次性转成 UTC。老站升级前设成旧数据实际用的时区；新装站不用管。留空先用 `timezone`，仍是默认 UTC 时用 PHP 启动前的默认时区兜底；MySQL 服务器时区和 PHP 不一致时必须显式写。转换前会自动备份数据库，并在 `app_meta` 记标记，只跑一次。 |
 | `resolver` | — | null | 自定义时区规则：返回 `DateTimeZone` 或时区名 / 偏移字符串，参数是当前 UTC 时刻。适合按历史日期、特殊夏令时写逻辑；返回 null / 非法值时回退到 `timezone`。 |
 
