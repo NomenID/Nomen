@@ -340,5 +340,7 @@ test('outline 和标题锚点保持一致', static function (): void {
 test('NomenCode 版本', static function (): void {
     assertSame('3.0', NomenCode::LANGUAGE_VERSION);
     assertSame('3.0 (PHP Edition)', NomenCode::versionLabel());
+    // 没有配 binary 时不该去问 C 版要版本号
+    assertSame(null, \Nomen\Src\NomenCode\Engine::version());
 });
 

@@ -9,6 +9,7 @@
 
 namespace Nomen\Src\NomenCode;
 
+use Nomen\Src\Cache;
 use Nomen\Src\NomenCode;
 
 /**
@@ -38,7 +39,7 @@ final class Engine
         $engine = strtolower((string)($config['engine'] ?? 'php'));
         $binary = trim((string)($config['binary'] ?? ''));
 
-        if ($engine === 'php' || $binary === '' || !is_file($binary) || !function_exists('proc_open')) {
+        if ($engine === 'php' || $binary === '' || !@is_file($binary) || !function_exists('proc_open')) {
             return self::$active = false;
         }
 
@@ -48,6 +49,36 @@ final class Engine
         }
 
         return self::$active = true;
+    }
+
+    /**
+     * C 二进制自己的版本号（`nomencode version` 输出的 `3.4`）。
+     * 换二进制就变：缓存键里带路径 / 大小 / mtime，读不到返回 null。
+     */
+    public static function version(): ?string
+    {
+        if (!self::isActive()) {
+            return null;
+        }
+
+        $binary = (string)NomenCode::config()['binary'];
+        $stamp = (string)@filesize($binary) . ':' . (string)@filemtime($binary);
+        $key = 'nomencode:binary-version:' . sha1($binary . '|' . $stamp);
+
+        $cached = Cache::get($key);
+        if (is_string($cached)) {
+            return $cached !== '' ? $cached : null;
+        }
+
+        $out = self::run([$binary, 'version'], '', 2.0);
+        $version = null;
+        if (is_string($out) && preg_match('/\bnomencode\s+([0-9][0-9A-Za-z.+-]*)/i', $out, $match)) {
+            $version = $match[1];
+        }
+
+        Cache::put($key, $version ?? '', 86400);
+
+        return $version;
     }
 
     /**

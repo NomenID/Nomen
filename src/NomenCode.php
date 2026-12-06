@@ -212,10 +212,14 @@ class NomenCode
         ], is_array($config) ? $config : []);
     }
 
-    /** 版本页显示用：3.0 (PHP Edition) / 3.0 (C Edition)。 */
+    /** 版本页显示用：PHP 版是语言版本，C 版直接读二进制自己的版本。 */
     public static function versionLabel(): string
     {
-        return self::LANGUAGE_VERSION . ' (' . (Engine::isActive() ? 'C' : 'PHP') . ' Edition)';
+        if (!Engine::isActive()) {
+            return self::LANGUAGE_VERSION . ' (PHP Edition)';
+        }
+
+        return (Engine::version() ?? self::LANGUAGE_VERSION) . ' (C Edition)';
     }
 
     /**

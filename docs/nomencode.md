@@ -164,7 +164,10 @@ return [
 ];
 ::end
 
-- 版本页显示当前实现，例如 {code}3.0 (PHP Edition){/code} 或 {code}3.0 (C Edition){/code}。
+- 版本页显示当前实现：PHP 版写语言版本，如 {code}3.0 (PHP Edition){/code}；C 版直接读二进制自己的版本，
+  如 {code}3.4 (C Edition){/code}，换二进制就跟着变，结果缓存一天。
+- 宝塔这类把 {code}open_basedir{/code} 限制在站点目录的主机，要把二进制所在目录加进允许列表，
+  否则核心看不到文件、直接按 PHP 处理。
 - C 进程只用于解析和渲染；模板、链接解析、缓存仍由 PHP 负责。C 不可用或报错时当次回退 PHP。
 - 有插件注册了标签或函数时自动走 PHP，因为 C 进程执行不了 PHP 回调。
 - 裸 HTML 和 {code}::html{/code} 块始终由 PHP 处理，保证白名单过滤生效。
