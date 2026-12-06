@@ -359,6 +359,16 @@ return array (
     'type' => 'filter',
     'args' => 'tags',
   ),
+  'nomencode.template' => 
+  array (
+    'type' => 'filter',
+    'args' => 'template, name, context',
+  ),
+  'nomencode.template.signature' => 
+  array (
+    'type' => 'filter',
+    'args' => 'signature',
+  ),
   'notification.created' => 
   array (
     'type' => 'run',

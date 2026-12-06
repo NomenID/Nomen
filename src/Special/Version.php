@@ -66,6 +66,11 @@ class Version
             self::esc(self::plain($config['version'] ?? '')),
         ]];
 
+        $rows[] = [
+            self::esc('NomenCode'),
+            self::esc(\Nomen\Src\NomenCode::versionLabel()),
+        ];
+
         $build = Build::summary((string)($config['version'] ?? ''));
         if ($build !== null) {
             $rows[] = [t('Build'), self::esc('quickbuild · ' . $build)];

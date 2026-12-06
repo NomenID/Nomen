@@ -42,6 +42,8 @@
 | `nomencode.render.cache.key` | filter | key, text, context | NomenCode 渲染缓存键；上下文会影响输出时把它加进键里 |
 | `nomencode.render.cache.ttl` | filter | ttl, context | NomenCode 渲染缓存；返回秒数，0 表示这次不缓存 |
 | `nomencode.tags` | filter | tags | NomenCode 标签表组装时；返回 `name => callable`，插件可以补原生 `{name}...{/name}` 标签 |
+| `nomencode.template` | filter | template, name, context | 展开 `{{名称\|参数}}` 时取模板正文；参数是模板名和上下文，返回字符串作为正文源，返回 null 表示没有这个模板（保留原文） |
+| `nomencode.template.signature` | filter | signature | 模板正文变化后让旧解析 / 渲染缓存失效；返回能代表当前模板版本的字符串 |
 | `pages.admin.editor.extras` | filter | html, page | Pages 插件后台的 Markdown 编辑器下方，返回值原样输出，用来给编辑器加额外表单片段 |
 | `pages.content.before_save` | filter | data, existing, isNew | Pages 插件写库前，可改字段 |
 | `pages.content.deleted` | run | pageId, page, userId | Pages 插件删除前 |
@@ -338,6 +340,22 @@
 - 类型：filter
 - 参数：tags
 - 时机：NomenCode 标签表组装时；返回 `name => callable`，插件可以补原生 `{name}...{/name}` 标签
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.template
+
+- 类型：filter
+- 参数：template, name, context
+- 时机：展开 `{{名称|参数}}` 时取模板正文；参数是模板名和上下文，返回字符串作为正文源，返回 null 表示没有这个模板（保留原文）
+- 触发点：
+  - `src/NomenCode/Templates.php`（filter）
+
+### nomencode.template.signature
+
+- 类型：filter
+- 参数：signature
+- 时机：模板正文变化后让旧解析 / 渲染缓存失效；返回能代表当前模板版本的字符串
 - 触发点：
   - `src/NomenCode.php`（filter）
 

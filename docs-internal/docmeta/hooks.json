@@ -159,6 +159,16 @@
     "args": "functions",
     "when": "NomenCode 函数表组装时；返回 `name => callable`，插件可以补原生 `{name:arg|arg}` 函数"
   },
+  "nomencode.template": {
+    "type": "filter",
+    "args": "template, name, context",
+    "when": "展开 `{{名称|参数}}` 时取模板正文；参数是模板名和上下文，返回字符串作为正文源，返回 null 表示没有这个模板（保留原文）"
+  },
+  "nomencode.template.signature": {
+    "type": "filter",
+    "args": "signature",
+    "when": "模板正文变化后让旧解析 / 渲染缓存失效；返回能代表当前模板版本的字符串"
+  },
   "nomencode.link": {
     "type": "filter",
     "args": "url, target, context",

@@ -9,25 +9,31 @@
 
 namespace Nomen\Src;
 
+use Nomen\Src\NomenCode\Blocks;
+use Nomen\Src\NomenCode\Engine;
+use Nomen\Src\NomenCode\Templates;
+
 /**
- * NomenCode 1.0：控制行、原生行内 / 块级语法。
+ * NomenCode 2.0：控制行、原生行内 / 块级语法、模板展开。
  *
  * 控制行一行一条，`@name|key=value|...`；插件登记过的名字才会被当成指令，其余 @ 开头的
  * 文本原样保留。原生行内用 `{b}...{/b}` / `{link:...}`，块级用 `::` 开头。
+ * `{{Name|arg}}` 从 nomencode.template 钩子取正文展开，`{{{name|default}}}` 取调用参数。
  * Markdown / wikitext / HTML 兼容不在核心，由插件自己的渲染器处理。
  * `<offnomen>...</offnomen>` 里的内容不解析，标签本身从输出里去掉。
+ * 装了 NomenCode 可执行文件可以在 config/nomencode.php 里切到 C 解析，缓存和行为仍是这一层。
  */
 class NomenCode
 {
-    public const LANGUAGE_VERSION = '1.0';
+    public const LANGUAGE_VERSION = '2.0';
 
-    private const CACHE_VERSION = 2;
+    private const CACHE_VERSION = 3;
 
     private const DEFAULT_TTL = 3600;
 
     private const RENDER_TTL = 3600;
 
-    private const RENDER_CACHE_VERSION = 2;
+    private const RENDER_CACHE_VERSION = 3;
 
     private const LINK_TTL = 3600;
 
@@ -44,6 +50,9 @@ class NomenCode
 
     /** @var array<string, callable> */
     private static array $functions = [];
+
+    /** @var array<string, mixed>|null */
+    private static ?array $config = null;
 
     /**
      * @param array{bare?: bool, strip?: bool} $options bare 允许不带 @；strip 默认把控制行从正文移除
@@ -182,6 +191,31 @@ class NomenCode
         return self::$resolved = $map;
     }
 
+    /** @return array<string, mixed> */
+    public static function config(): array
+    {
+        if (self::$config !== null) {
+            return self::$config;
+        }
+
+        $file = dirname(__DIR__) . '/config/nomencode.php';
+        $config = is_file($file) ? require $file : [];
+
+        return self::$config = array_replace([
+            'engine'         => 'php',
+            'binary'         => '',
+            'templates'      => true,
+            'template_depth' => 16,
+            'timeout'        => 1.5,
+        ], is_array($config) ? $config : []);
+    }
+
+    /** 版本页显示用：2.0 PHP / 2.0 C。 */
+    public static function versionLabel(): string
+    {
+        return self::LANGUAGE_VERSION . ' ' . (Engine::isActive() ? 'C' : 'PHP');
+    }
+
     /**
      * 解析一条正文，结果会被缓存（默认一小时）；插件可以用
      * nomencode.cache.ttl / nomencode.cache.key / nomencode.parse 接管。
@@ -191,8 +225,10 @@ class NomenCode
      */
     public static function parse(string $text, array $context = []): array
     {
+        $text = self::expandTemplates($text, $context);
         $ttl = (int)Hooks::filter('nomencode.cache.ttl', self::DEFAULT_TTL, $context);
-        $key = 'nomencode:parse:v' . self::CACHE_VERSION . ':' . self::signature() . ':' . sha1($text);
+        $key = 'nomencode:parse:v' . self::CACHE_VERSION . ':' . self::signature() . ':'
+            . self::templateSignature() . ':' . sha1($text);
         $key = (string)Hooks::filter('nomencode.cache.key', $key, $text, $context);
 
         $parsed = $ttl > 0 ? Cache::get($key) : null;
@@ -231,17 +267,32 @@ class NomenCode
      */
     public static function render(string $text, array $context = []): string
     {
+        $text = self::expandTemplates($text, $context);
         $ttl = (int)Hooks::filter('nomencode.render.cache.ttl', self::RENDER_TTL, $context);
         $key = 'nomencode:render:v' . self::RENDER_CACHE_VERSION . ':' . self::LANGUAGE_VERSION . ':'
-            . self::extensionSignature() . ':' . I18n::locale() . ':'
+            . self::extensionSignature() . ':' . self::templateSignature() . ':'
+            . (Engine::isActive() ? 'c' : 'php') . ':' . I18n::locale() . ':'
             . sha1($text) . ':' . self::contextHash($context);
         $key = (string)Hooks::filter('nomencode.render.cache.key', $key, $text, $context);
 
         $html = $ttl > 0 ? Cache::get($key) : null;
         if (!is_string($html)) {
-            $parsed = self::parseNow($text, true);
-            $renderer = new \Nomen\Src\NomenCode\Blocks($context, (array)($parsed['escaped'] ?? []));
-            $html = $renderer->render((string)$parsed['text']);
+            $parsed = self::parseNow($text, !Engine::isActive(), Engine::isActive());
+            if (Engine::isActive() && !str_contains($text, '{{')) {
+                $html = Engine::render(
+                    (string)$parsed['text'],
+                    Engine::linkMap((string)$parsed['text'], $context)
+                );
+            }
+
+            if (!is_string($html)) {
+                if (Engine::isActive()) {
+                    $parsed = self::parseNow($text, true);
+                }
+                $renderer = new Blocks($context, (array)($parsed['escaped'] ?? []));
+                $html = $renderer->render((string)$parsed['text']);
+            }
+
             if ($ttl > 0) {
                 Cache::put($key, $html, $ttl);
             }
@@ -319,6 +370,30 @@ class NomenCode
         return $url;
     }
 
+    /** 模板正文变了，旧解析 / 渲染缓存就不该继续命中。 */
+    private static function templateSignature(): string
+    {
+        $signature = Hooks::filter('nomencode.template.signature', '');
+
+        return is_string($signature) && $signature !== '' ? substr(sha1($signature), 0, 10) : 'none';
+    }
+
+    /** @param array<string, mixed> $context */
+    private static function expandTemplates(string $text, array $context): string
+    {
+        if (!str_contains($text, '{{') || self::config()['templates'] === false) {
+            return $text;
+        }
+
+        try {
+            return (new Templates((int)self::config()['template_depth']))->expand($text, $context);
+        } catch (\Throwable $e) {
+            error_log('[nomencode] 模板展开失败：' . $e->getMessage());
+
+            return $text;
+        }
+    }
+
     /** 注册过的标签 / 函数变了，旧渲染缓存就不该继续命中。 */
     private static function extensionSignature(): string
     {
@@ -357,14 +432,14 @@ class NomenCode
     /**
      * @return array{text: string, directives: array<int, array{name: string, args: array<string, string>, positional: array<int, string>, raw: string, line: int}>, escaped: array<string, string>}
      */
-    private static function parseNow(string $text, bool $keepEscapes = false): array
+    private static function parseNow(string $text, bool $keepEscapes = false, bool $restoreTags = false): array
     {
         $escaped = [];
         $text = (string)preg_replace_callback(
             '/<offnomen\b[^>]*>(.*?)<\/offnomen>/is',
-            static function (array $m) use (&$escaped): string {
+            static function (array $m) use (&$escaped, $restoreTags): string {
                 $token = "\x02NOMENCODE" . count($escaped) . "\x03";
-                $escaped[$token] = $m[1];
+                $escaped[$token] = $restoreTags ? $m[0] : $m[1];
 
                 return $token;
             },

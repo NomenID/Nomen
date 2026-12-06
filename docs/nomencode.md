@@ -1,7 +1,8 @@
-# NomenCode 1.0
+# NomenCode 2.0
 
-NomenCode 是核心自带的内容语法，随核心发布，不能单独安装。核心只认下面的原生 `{}` / `::` 写法；
-Markdown、wikitext、HTML 兼容由 Pages 这类插件在自己的渲染器里做，不进核心。
+NomenCode 的 PHP 实现随核心发布，不能单独安装；C 解析器是可选的可执行文件。
+核心只认下面的原生 `{}` / `::` 写法；Markdown、wikitext、HTML 兼容由 Pages 这类插件在自己的渲染器里做，不进核心。
+2.0 加了模板展开；默认由 PHP 解析，站长也可以安装 NomenCode 可执行文件切到更快的 C 解析。
 
 ## 行内
 
@@ -66,6 +67,49 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 ```
 
 裸写只对明确登记过的名字生效；`redirect` 这类保持 `@`。
+
+## 模板
+
+模板用双花括号调用，参数按 `|` 分隔，可以写成 `键=值` 或位置参数：
+
+```text
+{{Notice|type=warning|正文}}
+```
+
+模板正文里的 `{{{name}}}` 取调用参数，`{{{name|默认值}}}` 在没传时用默认值：
+
+```text
+:: {{{title}}}
+
+{{{body|还没有正文。}}}
+```
+
+- 模板正文由 `nomencode.template` 钩子提供；核心本身不读文件、不执行任何东西。
+- Pages 插件把 `templates/` 下的已发布页面当模板：`{{Notice}}` 取 `templates/notice` 页面。
+- 模板可以再调用模板，但最多 16 层、单次展开 512 次；超了保留原文并写日志。
+- 模板参数在展开时求值，模板里写 `@redirect` 这类指令也会先生成再解析。
+- `{{{name}}}` 只在模板正文里有意义；正常正文里保持字面量。
+
+## 解析器
+
+默认用 PHP 解析。站长在 `config/nomencode.php` 里把 `engine` 改成 `c`、`binary` 指向本机安装的
+`nomencode` 可执行文件，就可以走 C 解析：
+
+```php
+return [
+    'engine' => 'c',
+    'binary' => '/usr/local/bin/nomencode',
+    'templates' => true,
+    'timeout' => 1.5,
+];
+```
+
+- 版本页显示当前实现，例如 `2.0 PHP` 或 `2.0 C`。
+- C 进程只用于解析和渲染；模板、链接解析、缓存仍由 PHP 负责。C 不可用或报错时当次回退 PHP。
+- 有插件注册了标签或函数时自动走 PHP，因为 C 进程执行不了 PHP 回调。
+- C 进程带 `--safe`：不读站点配置、不展开文件模板、不执行 Module。
+- 核心不提供 Module。需要 Module 的站点自己用 NomenCode 命令行，并在配置里写
+  `"modules_enabled": true`，或者运行时加 `--allow-modules`；两者都没有时 Module 不启动。
 
 ## 插件扩展
 
@@ -153,6 +197,8 @@ NomenCode::registerFunction('upper', static function (array $args, array $contex
 | 钩子 | 用途 |
 |---|---|
 | `nomencode.link` | 把内部链接目标解析成 URL；返回 `null` 表示没解析到 |
+| `nomencode.template` | 提供模板正文；参数是模板名和上下文，返回 `null` 表示没有这个模板 |
+| `nomencode.template.signature` | 模板内容版本；变了之后旧解析 / 渲染缓存失效 |
 | `nomencode.tags` | 补标签表，返回 `name => callable` |
 | `nomencode.functions` | 补函数表，返回 `name => callable` |
 | `nomencode.render` | 整段 HTML 输出前改结果 |
@@ -169,6 +215,6 @@ NomenCode::registerFunction('upper', static function (array $args, array $contex
 
 ## 缓存
 
-- 指令解析按正文哈希缓存，默认一小时。
+- 指令解析和模板展开结果按正文哈希缓存，默认一小时；模板版本会进缓存键。
 - 渲染结果和链接解析各自缓存，默认一小时；上下文会进缓存键。
 - 如果你的标签按用户 / 请求返回不同内容，把 `nomencode.render.cache.ttl` 返回 `0`，或者在 `nomencode.render.cache.key` 里把自己的上下文加进去。

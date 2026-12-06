@@ -161,3 +161,37 @@ test('插件能注册原生标签和函数', static function (): void {
     assertSame('<p>ABC</p>', NomenCode::render('{upper:abc}'));
 });
 
+test('NomenCode 2.0 模板展开', static function (): void {
+    Hooks::add('nomencode.template', static function ($value, string $name): ?string {
+        return match ($name) {
+            'Box' => ":: {{{title}}}\n\n{{{body|默认正文}}}",
+            'Redirect' => '@redirect|target=/start',
+            'Loop' => '{{Loop}}',
+            default => null,
+        };
+    });
+
+    try {
+        assertSame(
+            '<h2>标题</h2>' . "\n" . '<p>正文</p>',
+            NomenCode::render('{{Box|title=标题|body=正文}}')
+        );
+        assertSame(
+            '<h2>只有标题</h2>' . "\n" . '<p>默认正文</p>',
+            NomenCode::render('{{Box|title=只有标题}}')
+        );
+        assertSame('<p>{{Missing}}</p>', NomenCode::render('{{Missing}}'));
+        assertSame('<p>{{Loop}}</p>', NomenCode::render('{{Loop}}'));
+
+        $parsed = NomenCode::parse('{{Redirect}}');
+        assertSame('/start', NomenCode::first($parsed, 'redirect')['args']['target']);
+    } finally {
+        Hooks::removeAll('nomencode.template');
+    }
+});
+
+test('NomenCode 版本', static function (): void {
+    assertSame('2.0', NomenCode::LANGUAGE_VERSION);
+    assertSame('2.0 PHP', NomenCode::versionLabel());
+});
+

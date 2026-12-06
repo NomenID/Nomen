@@ -94,6 +94,8 @@
 | [nomencode.render.cache.key](content.md) | filter | 1 处 |
 | [nomencode.render.cache.ttl](content.md) | filter | 1 处 |
 | [nomencode.tags](content.md) | filter | 1 处 |
+| [nomencode.template](content.md) | filter | 1 处 |
+| [nomencode.template.signature](content.md) | filter | 1 处 |
 | [pages.admin.editor.extras](content.md) | filter | 扩展侧 |
 | [pages.content.before_save](content.md) | filter | 扩展侧 |
 | [pages.content.deleted](content.md) | run | 扩展侧 |
