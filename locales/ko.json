@@ -2244,5 +2244,13 @@
     "Writes run without approval": "쓰기 작업은 승인 없이 실행",
     "You can confirm now.": "이제 확인할 수 있습니다.",
     "Read for {:n}s": "{:n}초 동안 읽기",
-    "Confirm full access": "전체 접근 확인"
+    "Confirm full access": "전체 접근 확인",
+    "Ask a parent to change this on the Family page.": "Ask a parent to change this on the Family page.",
+    "This site does not allow changing this field yourself.": "This site does not allow changing this field yourself.",
+    "This account no longer exists": "This account no longer exists",
+    "Edit date of birth and gender": "Edit date of birth and gender",
+    "A parent manages these because the date of birth decides the account's age.": "A parent manages these because the date of birth decides the account's age.",
+    "Change gender": "Change gender",
+    "Change date of birth": "Change date of birth",
+    "Update child profile": "Update child profile"
 }

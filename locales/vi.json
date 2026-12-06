@@ -2244,5 +2244,13 @@
     "Writes run without approval": "Ghi không cần phê duyệt",
     "You can confirm now.": "Bạn có thể xác nhận ngay.",
     "Read for {:n}s": "Đọc trong {:n} giây",
-    "Confirm full access": "Xác nhận truy cập đầy đủ"
+    "Confirm full access": "Xác nhận truy cập đầy đủ",
+    "Ask a parent to change this on the Family page.": "Ask a parent to change this on the Family page.",
+    "This site does not allow changing this field yourself.": "This site does not allow changing this field yourself.",
+    "This account no longer exists": "This account no longer exists",
+    "Edit date of birth and gender": "Edit date of birth and gender",
+    "A parent manages these because the date of birth decides the account's age.": "A parent manages these because the date of birth decides the account's age.",
+    "Change gender": "Change gender",
+    "Change date of birth": "Change date of birth",
+    "Update child profile": "Update child profile"
 }

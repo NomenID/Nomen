@@ -2244,5 +2244,13 @@
     "Writes run without approval": "Scritture senza approvazione",
     "You can confirm now.": "Ora puoi confermare.",
     "Read for {:n}s": "Leggi per {:n} s",
-    "Confirm full access": "Conferma accesso completo"
+    "Confirm full access": "Conferma accesso completo",
+    "Ask a parent to change this on the Family page.": "Ask a parent to change this on the Family page.",
+    "This site does not allow changing this field yourself.": "This site does not allow changing this field yourself.",
+    "This account no longer exists": "This account no longer exists",
+    "Edit date of birth and gender": "Edit date of birth and gender",
+    "A parent manages these because the date of birth decides the account's age.": "A parent manages these because the date of birth decides the account's age.",
+    "Change gender": "Change gender",
+    "Change date of birth": "Change date of birth",
+    "Update child profile": "Update child profile"
 }

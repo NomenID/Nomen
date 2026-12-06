@@ -2244,5 +2244,13 @@
     "Writes run without approval": "نوشتن‌ها بدون تأیید اجرا می‌شوند",
     "You can confirm now.": "اکنون می‌توانی تأیید کنی.",
     "Read for {:n}s": "{:n} ثانیه بخوان",
-    "Confirm full access": "تأیید دسترسی کامل"
+    "Confirm full access": "تأیید دسترسی کامل",
+    "Ask a parent to change this on the Family page.": "Ask a parent to change this on the Family page.",
+    "This site does not allow changing this field yourself.": "This site does not allow changing this field yourself.",
+    "This account no longer exists": "This account no longer exists",
+    "Edit date of birth and gender": "Edit date of birth and gender",
+    "A parent manages these because the date of birth decides the account's age.": "A parent manages these because the date of birth decides the account's age.",
+    "Change gender": "Change gender",
+    "Change date of birth": "Change date of birth",
+    "Update child profile": "Update child profile"
 }
