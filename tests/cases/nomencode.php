@@ -25,6 +25,28 @@ test('NomenCode 解析 @ 指令和参数', static function (): void {
     assertSame("\nbody", $parsed['text']);
 });
 
+test('NomenCode 的 redirect 状态码按 C 版的写法归一', static function (): void {
+    $plain = NomenCode::redirect(NomenCode::parse("@redirect|target=/w/start"));
+    assertSame('/w/start', $plain['target']);
+    assertSame(301, $plain['status']);
+
+    $positional = NomenCode::redirect(NomenCode::parse("@redirect|/w/old|302"));
+    assertSame('/w/old', $positional['target']);
+    assertSame(302, $positional['status']);
+
+    assertSame(301, NomenCode::redirect(NomenCode::parse("@redirect|target=/a|code=301"))['status']);
+    assertSame(302, NomenCode::redirect(NomenCode::parse("@redirect|target=/a|status=302"))['status']);
+    assertSame(301, NomenCode::redirect(NomenCode::parse("@redirect|target=/a|permanent"))['status']);
+    assertSame(302, NomenCode::redirect(NomenCode::parse("@redirect|target=/a|temporary"))['status']);
+    assertSame(302, NomenCode::redirect(NomenCode::parse("@redirect|way=temporary|target=/a"))['status']);
+    assertSame(302, NomenCode::redirect(NomenCode::parse("@redirect|target=/a"), 302)['status']);
+
+    // 认不出的取值不改变结果，空目标当没写
+    assertSame(301, NomenCode::redirect(NomenCode::parse("@redirect|target=/a|code=307"))['status']);
+    assertSame(null, NomenCode::redirect(NomenCode::parse("@redirect|code=302")));
+    assertSame(null, NomenCode::redirect(NomenCode::parse("plain body")));
+});
+
 test('NomenCode 的 offnomen 和代码块不解析', static function (): void {
     $off = NomenCode::parse("<offnomen>@redirect|target=/x</offnomen>\n\nbody");
     assertSame([], $off['directives']);

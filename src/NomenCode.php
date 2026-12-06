@@ -18,7 +18,8 @@ use Nomen\Src\NomenCode\Templates;
  * NomenCode 3.0：控制行、原生行内 / 块级语法、模板展开、安全 HTML。
  *
  * 控制行一行一条，`@name|key=value|...`；插件登记过的名字才会被当成指令，其余 @ 开头的
- * 文本原样保留。原生行内用 `{b}...{/b}` / `{link:...}`，块级用 `::` 开头。
+ * 文本原样保留。`@redirect` 是核心自带的指令，状态码写法与 C 版一致，由 NomenCode::redirect() 归一。
+ * 原生行内用 `{b}...{/b}` / `{link:...}`，块级用 `::` 开头。
  * `{{Name|arg}}` 从 nomencode.template 钩子取正文展开，`{{{name|default}}}` 取调用参数。
  * Markdown / wikitext 兼容不在核心，由插件自己的渲染器处理；HTML 按白名单过滤后可以写。
  * `<offnomen>...</offnomen>` 里的内容不解析，标签本身从输出里去掉。
@@ -162,7 +163,7 @@ class NomenCode
             return self::$resolved;
         }
 
-        $map = self::$registered;
+        $map = ['redirect' => ['bare' => false, 'strip' => true]] + self::$registered;
         $extra = Hooks::filter('nomencode.directives', []);
 
         foreach ((array)$extra as $key => $value) {
@@ -203,12 +204,13 @@ class NomenCode
         $config = is_file($file) ? require $file : [];
 
         return self::$config = array_replace([
-            'engine'         => 'php',
-            'binary'         => '',
-            'templates'      => true,
-            'template_depth' => 16,
-            'timeout'        => 1.5,
-            'html'           => true,
+            'engine'          => 'php',
+            'binary'          => '',
+            'templates'       => true,
+            'template_depth'  => 16,
+            'timeout'         => 1.5,
+            'html'            => true,
+            'redirect_status' => 301,
         ], is_array($config) ? $config : []);
     }
 
@@ -263,6 +265,65 @@ class NomenCode
         }
 
         return null;
+    }
+
+    /**
+     * 取 `@redirect` 的目标和状态码，写法与 C 版一致。
+     *
+     * target 写成 `target=` 或第一个位置参数；状态码认 `code=` / `status=` /
+     * `permanent` / `temporary`，位置参数里的 301 / 302 也算；`way=` 是 Pages 早期的写法，
+     * 仍然认。都没写时用 $default，再退回 config/nomencode.php 的 redirect_status（默认 301）。
+     *
+     * @param array{text?: string, directives?: array} $parsed
+     * @return array{target: string, status: int}|null
+     */
+    public static function redirect(array $parsed, ?int $default = null): ?array
+    {
+        $directive = self::first($parsed, 'redirect');
+        if ($directive === null) {
+            return null;
+        }
+
+        $args = (array)($directive['args'] ?? []);
+        $positional = array_values((array)($directive['positional'] ?? []));
+
+        $target = trim((string)($args['target'] ?? ''));
+        if ($target === '' && $positional !== []) {
+            $target = trim((string)array_shift($positional));
+        }
+
+        if ($target === '') {
+            return null;
+        }
+
+        $status = null;
+        foreach ($args as $key => $value) {
+            if (strtolower((string)$key) === 'target') {
+                continue;
+            }
+            $status = self::redirectCode($value) ?? $status;
+        }
+        foreach ($positional as $value) {
+            $status = self::redirectCode($value) ?? $status;
+        }
+
+        $status ??= $default ?? (int)(self::config()['redirect_status'] ?? 301);
+        if (!in_array($status, [301, 302], true)) {
+            $status = 301;
+        }
+
+        return ['target' => $target, 'status' => $status];
+    }
+
+    private static function redirectCode(mixed $value): ?int
+    {
+        $value = is_string($value) ? strtolower(trim($value)) : $value;
+
+        return match ($value) {
+            '301', 'permanent', 301 => 301,
+            '302', 'temporary', 302 => 302,
+            default => null,
+        };
     }
 
     /**

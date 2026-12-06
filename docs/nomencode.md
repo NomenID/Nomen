@@ -114,6 +114,21 @@ HTML 可以直接写在正文里，输出前会过一遍白名单。块级标签
 @redirect|target=/w/start
 ::end
 
+{code}@redirect{/code} 是核心自带的指令，写在单独一行，决定这个地址怎么交付，正文里不留痕迹。
+目标可以写成 {code}target={/code} 或第一个位置参数；状态码认这几种写法：
+
+::code text
+@redirect|target=/w/old|code=301
+@redirect|target=/w/old|status=302
+@redirect|target=/w/old|permanent
+@redirect|target=/w/old|temporary
+@redirect|/w/old|301
+::end
+
+都没写状态码时用 {code}config/nomencode.php{/code} 里的 {code}redirect_status{/code}，默认 301。
+Pages 页面用 {code}NomenCode::redirect(){/code} 拿归一后的目标与状态，目标不合法就当没写；
+早期页面里的 {code}way=temporary{/code} 仍然认。
+
 容易和正文混淆的指令必须带 {code}@{/code}。没有歧义的指令可以在注册时打开裸写：
 
 ::code php
@@ -151,7 +166,10 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 :: 解析器
 
-默认用 PHP 解析。站长在 {code}config/nomencode.php{/code} 里把 {code}engine{/code} 改成 {code}c{/code}、
+默认用 PHP 解析，装好就能用。**建议再装一份 C 解析器**：同一套语法，解析和渲染快得多，
+文档站这种整页都是 NomenCode 的站点最明显；核心在 C 不可用或报错时当次回退 PHP，不影响出页面。
+
+站长在 {code}config/nomencode.php{/code} 里把 {code}engine{/code} 改成 {code}c{/code}、
 {code}binary{/code} 指向本机安装的 {code}nomencode{/code} 可执行文件，就可以走 C 解析：
 
 ::code php

@@ -4,16 +4,19 @@
 >
 > 来源：`config/nomencode.php`
 
-共 6 项。
+NomenCode 解析器的设置：用 PHP 还是本机装的 C 可执行文件、要不要展开文件模板、HTML 白名单开关，以及 `@redirect` 没写状态码时用的默认值。
+
+共 7 项。
 
 ## 配置项
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `engine` | — | php | — |
-| `binary` | — | '' | — |
-| `templates` | — | true | — |
-| `template_depth` | — | 16 | — |
-| `html` | — | true | — |
-| `timeout` | — | 1 | — |
+| `engine` | — | php | 解析器：`php` 用核心自带的实现（默认），`c` 用 `binary` 指的 NomenCode 可执行文件，`auto` 有二进制就用 C。 |
+| `binary` | — | '' | C 解析器的绝对路径，留空等于不用 C。宝塔主机要把这个目录加进 `open_basedir`。 |
+| `templates` | — | true | 是否通过 `nomencode.template` 钩子展开 `{{Name\|arg}}`。核心自己不读文件，模板由 Pages 提供。 |
+| `template_depth` | — | 16 | 模板最多嵌套几层，超了保留原文并写日志。 |
+| `html` | — | true | 是否允许裸 HTML 和 `::html` 块。关掉后两种写法都按代码显示，内容一律转义。 |
+| `timeout` | — | 1 | 单次 C 渲染最多等多少秒，超了当次回退 PHP。 |
+| `redirect_status` | — | 301 | `@redirect` 没写 `code=` / `status=` / `permanent` / `temporary` 时用的状态码，只能是 301 或 302。Pages 默认 301；想和命令行 C 版一致就写 302。 |
 
