@@ -17,7 +17,9 @@
 
 ```json
 {
-    "base_path": "/w"
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
 }
 ```
 
@@ -44,18 +46,23 @@
 `/w/sitemap`（别名 `/w/sitemap.xml`）按库里的已发布页面生成，新建、修改、删除页面后不用
 手动更新。草稿不会出现；目录的 `index` 页按目录地址输出（`/w/local-docs`），只有目录本身也存在
 同名页面时才保留 `/w/local-docs/index`。页面条目带 `lastmod`，响应带 `ETag` 和
-`Cache-Control: public, max-age=3600`。
+`Cache-Control: public, max-age=...`（最长 3600 秒）。
 
-站点配了[定时任务](../ops/schedule.md)的话，`pages.sitemap` 每 10 分钟预生成一份放进缓存；
-没配 cron 的站在请求时现算，顺手缓存 5 分钟。两条路出来的内容一样。
+`sitemap` 默认打开；`sitemap_interval` 是重新生成的间隔（秒，60–86400，默认 3600）。
+页面新建、修改、删除、导入后缓存键会跟着换，下一次请求就会重新生成，不会继续拿旧 sitemap。
+
+站点配了[定时任务](../ops/schedule.md)的话，`pages.sitemap` 按 `sitemap_interval` 预生成；
+没配 cron 的站在请求时现算，缓存同样时长。`sitemap` 设成 `false` 后 `/w/sitemap` 返回 404，
+核心的 `/sitemap.xml` 也输出一个空的 `urlset`。
 
 站点根部的 `/sitemap.xml` 由核心提供，是指向这份文档 sitemap 的索引；`/robots.txt` 也已经指向它。
 
 ## 缓存
 
-页面列表缓存 10 分钟，正文 HTML 和本页目录按正文哈希缓存 7 天，sitemap 缓存 15 分钟（由定时任务刷新，
-请求里发现没有就现算并缓存 5 分钟）。新建、编辑、删除、导入、改目录菜单都会
-让代次号 +1，旧键立刻不再命中；正文改一个字就是新的哈希。后台「设置 → 缓存 → 清空缓存」可以整体清掉。
+页面列表缓存 10 分钟，正文 HTML 和本页目录按正文哈希缓存 7 天，sitemap 缓存
+`sitemap_interval`（默认 1 小时，由定时任务刷新，请求里发现没有就现算并缓存同样时长）。
+新建、编辑、删除、导入、改目录菜单都会让代次号 +1，旧键立刻不再命中；正文改一个字就是新的哈希。
+后台「设置 → 缓存 → 清空缓存」可以整体清掉。
 
 ## 数据
 
