@@ -2,7 +2,7 @@
 namespace Nomen\Controllers;
 
 use InvalidArgumentException;
-use Nomen\Src\{ActivityLog, Admin, Csrf, IconUpload, IdentityProviders, LoginMethods, Response, Settings};
+use Nomen\Src\{ActivityLog, Admin, Csrf, IconUpload, IdentityProviders, LoginMethods, Response, SecondFactors, Settings};
 
 class AdminIdentityController
 {
@@ -27,7 +27,35 @@ class AdminIdentityController
             'default_method'    => LoginMethods::default(),
             'extra_methods'     => LoginMethods::extra(),
             'providers_enabled' => count(IdentityProviders::all(true)),
+            'second_factors'    => self::secondFactorRows(),
+            'second_factors_any' => SecondFactors::hasAnyEnabled(),
         ]);
+    }
+
+    /** @return array<int, array<string, mixed>> 后台「两步验证方式」表格 */
+    private static function secondFactorRows(): array
+    {
+        $rows = [];
+        foreach (SecondFactors::METHODS as $key) {
+            $rows[] = [
+                'key'     => $key,
+                'kind'    => 'builtin',
+                'enabled' => SecondFactors::on($key),
+            ];
+        }
+        foreach (IdentityProviders::all(true) as $provider) {
+            $key = 'oauth:' . (string)$provider['slug'];
+            $rows[] = [
+                'key'     => $key,
+                'kind'    => 'oauth',
+                'enabled' => SecondFactors::on($key),
+                'name'    => (string)$provider['name'],
+                'slug'    => (string)$provider['slug'],
+                'logo'    => (string)$provider['logo'],
+            ];
+        }
+
+        return $rows;
     }
 
     private static function methodName(string $method): string
@@ -131,6 +159,49 @@ class AdminIdentityController
             'success' => true,
             'message' => ($on ? '已开启' : '已关闭') . '：' . ($labels[$method] ?? $method),
             'methods' => LoginMethods::all(),
+        ]);
+    }
+
+    public function toggleFactor(): void
+    {
+        $admin = Admin::requireAdmin();
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => '请求无效，请重试'], 422);
+        }
+
+        $key = (string)($_POST['key'] ?? '');
+        if (!SecondFactors::exists($key)) {
+            Response::json(['success' => false, 'message' => '两步验证方式不存在'], 404);
+        }
+
+        $on = !empty($_POST['on']);
+        $next = SecondFactors::all();
+        $next[$key] = $on;
+
+        if (!SecondFactors::hasAnyEnabled($next)) {
+            Response::json([
+                'success' => false,
+                'message' => '这样会没有任何可用的两步验证方式；至少留一种',
+            ], 422);
+        }
+
+        Settings::set(SecondFactors::settingKey($key), $on ? '1' : '0');
+
+        ActivityLog::record([
+            'action'         => 'admin.2fa_method_toggle',
+            'category'       => ActivityLog::CAT_ADMIN,
+            'actor_type'     => 'admin',
+            'actor_id'       => (int)$admin['id'],
+            'actor_username' => (string)$admin['username'],
+            'summary'        => ($on ? '开启' : '关闭') . '两步验证方式：' . SecondFactors::label($key),
+        ]);
+
+        Response::json([
+            'success'        => true,
+            'message'        => ($on ? '已开启' : '已关闭') . '：' . SecondFactors::label($key),
+            'second_factors' => self::secondFactorRows(),
+            'any_enabled'    => SecondFactors::hasAnyEnabled(),
         ]);
     }
 

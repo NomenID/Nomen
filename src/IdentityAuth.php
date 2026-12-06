@@ -20,7 +20,7 @@ class IdentityAuth
     private const SESSION_KEY = 'identity_oauth';
     private const STATE_TTL = 600;
 
-    public static function begin(array $provider, bool $link = false, string $redirect = '/dashboard', bool $temporary = false): string
+    public static function begin(array $provider, bool $link = false, string $redirect = '/dashboard', bool $temporary = false, bool $secondFactor = false): string
     {
         $state = bin2hex(random_bytes(24));
         $verifier = bin2hex(random_bytes(32));
@@ -33,6 +33,7 @@ class IdentityAuth
             'link'     => $link,
             'redirect' => $redirect,
             'temporary' => $temporary,
+            'second_factor' => $secondFactor,
             'at'       => time(),
         ]);
 

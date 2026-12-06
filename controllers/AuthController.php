@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Email, EmailTemplate, Captcha, GeoIP, Gender, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailPolicy, EmailSet, Settings, Skins, Hooks, Features, LoginMethods, Unid, Password, Oidc};
+use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Email, EmailTemplate, Captcha, GeoIP, Gender, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailPolicy, EmailSet, Settings, Skins, Hooks, Features, LoginMethods, Unid, Password, Oidc, SecondFactors};
 use Nomen\Controllers\{DeviceController, DashboardController};
 use PDO;
 use Throwable;
@@ -725,8 +725,10 @@ class AuthController
         }
 
         // 候选 = 该账号真实拥有的、且与第一因素不同的方式
-        $factors = (new TwoFactorController())->getUserFactors($userId);
-        unset($factors[$firstFactor]);
+        $factors = SecondFactors::withoutFirstFactor(
+            (new TwoFactorController())->getUserFactors($userId),
+            $firstFactor
+        );
 
         // 一个可用的第二因素都没有就放行，否则用户会被彻底锁在门外
         if (empty($factors)) {

@@ -4777,6 +4777,14 @@ body.mobile-menu-open {
     line-height: 1;
 }
 
+.factor-option .factor-logo {
+    display: block;
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    border-radius: 4px;
+}
+
 .factor-option .factor-label {
     font-size: 14px;
     font-weight: 500;

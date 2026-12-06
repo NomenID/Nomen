@@ -149,6 +149,7 @@ return [
 | `api.nomen_api` | 站点 API 总开关 |
 | `homepage.*` | 首页模式、标题、按钮、链接 |
 | `login.method_*` | 五种登录方式的开关 |
+| `security.2fa_method_*` | 两步验证方式的开关（`oauth_<slug>` 对应第三方提供方） |
 
 后台改动**立刻生效**（下一次请求就读库），不用 reload PHP。
 

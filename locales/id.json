@@ -2252,5 +2252,15 @@
     "A parent manages these because the date of birth decides the account's age.": "A parent manages these because the date of birth decides the account's age.",
     "Change gender": "Change gender",
     "Change date of birth": "Change date of birth",
-    "Update child profile": "Update child profile"
+    "Update child profile": "Update child profile",
+    "Two-step verification methods": "Metode verifikasi dua langkah",
+    "Which methods can be used as the second step. Whichever method the account used for its first step is not offered again. Recovery codes always stay available as a last resort.": "Metode mana yang boleh dipakai sebagai langkah kedua. Metode yang dipakai akun pada langkah pertama tidak akan ditawarkan lagi. Kode pemulihan selalu tersedia sebagai upaya terakhir.",
+    "Third-party account": "Akun pihak ketiga",
+    "Built in": "Bawaan",
+    "No two-step verification method is on: accounts with none available will skip the second step.": "Tidak ada metode verifikasi dua langkah yang aktif: akun tanpa metode yang tersedia akan melewati langkah kedua.",
+    "Third-party accounts appear only for users who have linked them. A method used as the first step is never offered again.": "Akun pihak ketiga hanya muncul bagi pengguna yang sudah menautkannya. Metode yang dipakai pada langkah pertama tidak akan pernah ditawarkan lagi.",
+    "You will be taken to {:name} to confirm, then brought back here.": "Anda akan diarahkan ke {:name} untuk mengonfirmasi, lalu kembali ke sini.",
+    "This third-party account is not linked to the account being verified": "Akun pihak ketiga ini tidak tertaut ke akun yang sedang diverifikasi",
+    "This verification method is not available for this account": "Metode verifikasi ini tidak tersedia untuk akun ini",
+    "Turn a two-step verification method on or off": "Menyalakan atau mematikan metode verifikasi dua langkah"
 }

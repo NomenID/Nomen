@@ -294,6 +294,7 @@ $router->post('/settings/identities/unlink', [IdentityController::class, 'unlink
 $router->get('/2fa/verify',              [TwoFactorController::class, 'verifyPage']);
 $router->post('/2fa/verify',             [TwoFactorController::class, 'verifyComplete']);
 $router->post('/2fa/verify/send-code',   [TwoFactorController::class, 'sendCode']);
+$router->get('/2fa/oauth/{slug}',        [TwoFactorController::class, 'oauthStart']);
 $router->get('/2fa/totp/setup',          [TwoFactorController::class, 'totpSetup']);
 $router->post('/2fa/totp/verify',        [TwoFactorController::class, 'totpVerify']);
 $router->post('/2fa/totp/disable',       [TwoFactorController::class, 'totpDisable']);
@@ -520,6 +521,7 @@ $router->post('/admin/identities/save',     [AdminIdentityController::class, 'sa
 $router->post('/admin/identities/delete',   [AdminIdentityController::class, 'delete'], ['can:identities.manage']);
 $router->post('/admin/identities/toggle',   [AdminIdentityController::class, 'toggle'], ['can:identities.manage']);
 $router->post('/admin/identities/toggle-method', [AdminIdentityController::class, 'toggleMethod'], ['can:identities.manage']);
+$router->post('/admin/identities/toggle-factor', [AdminIdentityController::class, 'toggleFactor'], ['can:identities.manage']);
 $router->post('/admin/identities/default-method', [AdminIdentityController::class, 'defaultMethod'], ['can:identities.manage']);
 
 // 开放平台

@@ -26,6 +26,7 @@ const data = ref(null)
 const busyId = ref(0)
 const methodBusy = ref('')
 const defaultBusy = ref(false)
+const secondFactorBusy = ref('')
 
 const methodRows = [
   { key: 'password', label: 'Password sign-in', desc: 'Username or email plus a password. Turning it off also disables password registration.', defaultable: true },
@@ -108,6 +109,34 @@ async function toggleMethod(row) {
   }
 }
 
+function secondFactorLabel(row) {
+  if (row.kind === 'oauth') return row.name
+  return {
+    password: t('Account password'),
+    email_code: t('Email code'),
+    totp: t('Authenticator app (TOTP)'),
+  }[row.key] || row.key
+}
+
+async function toggleSecondFactor(row) {
+  secondFactorBusy.value = row.key
+  try {
+    const result = await apiPost('/admin/identities/toggle-factor', {
+      key: row.key,
+      on: row.enabled ? '0' : '1',
+    })
+    if (result.success) {
+      data.value.second_factors = result.second_factors
+      data.value.second_factors_any = result.any_enabled
+      window.Nomen.toast(result.message, 'success')
+    } else {
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
+    }
+  } finally {
+    secondFactorBusy.value = ''
+  }
+}
+
 async function toggle(provider) {
   busyId.value = provider.id
   try {
@@ -115,6 +144,7 @@ async function toggle(provider) {
     if (result.success) {
       provider.enabled = result.enabled
       window.Nomen.toast(result.message, 'success')
+      await load()
     } else {
       window.Nomen.toast(result.message || t('Operation failed'), 'error')
     }
@@ -186,6 +216,39 @@ onMounted(load)
           </table>
         </div>
         <p class="a-text a-text--muted" style="margin-top:10px">{{ t('The third-party buttons also need at least one enabled provider; each provider can be turned on or off below.') }}</p>
+      </AdminCard>
+
+      <AdminCard
+        :title="t('Two-step verification methods')"
+        :description="t('Which methods can be used as the second step. Whichever method the account used for its first step is not offered again. Recovery codes always stay available as a last resort.')"
+      >
+        <div class="a-table-wrap">
+          <table class="a-table">
+            <thead><tr><th>{{ t('Method') }}</th><th>{{ t('Type') }}</th><th>{{ t('Status') }}</th><th class="a-td-actions">{{ t('Actions') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="row in data.second_factors || []" :key="row.key">
+                <td class="a-strong">
+                  <span class="a-appcell">
+                    <img v-if="row.logo" :src="row.logo" alt="" class="a-provider-logo">
+                    <span>{{ secondFactorLabel(row) }}</span>
+                  </span>
+                </td>
+                <td>{{ row.kind === 'oauth' ? t('Third-party account') : t('Built in') }}</td>
+                <td>
+                  <AdminBadge :tone="row.enabled ? 'success' : 'muted'">{{ row.enabled ? t('On') : t('Off') }}</AdminBadge>
+                </td>
+                <td class="a-td-actions">
+                  <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="secondFactorBusy === row.key" @click="toggleSecondFactor(row)">
+                    {{ row.enabled ? t('Turn off') : t('Turn on') }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="a-text a-text--muted" style="margin-top:10px">
+          {{ data.second_factors_any ? t('Third-party accounts appear only for users who have linked them. A method used as the first step is never offered again.') : t('No two-step verification method is on: accounts with none available will skip the second step.') }}
+        </p>
       </AdminCard>
 
       <AdminCard

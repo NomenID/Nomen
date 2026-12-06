@@ -2252,5 +2252,15 @@
     "A parent manages these because the date of birth decides the account's age.": "A parent manages these because the date of birth decides the account's age.",
     "Change gender": "Change gender",
     "Change date of birth": "Change date of birth",
-    "Update child profile": "Update child profile"
+    "Update child profile": "Update child profile",
+    "Two-step verification methods": "Metody weryfikacji dwuetapowej",
+    "Which methods can be used as the second step. Whichever method the account used for its first step is not offered again. Recovery codes always stay available as a last resort.": "Które metody mogą być drugim krokiem. Metoda użyta przez konto w pierwszym kroku nie będzie ponownie proponowana. Kody odzyskiwania zawsze pozostają dostępne jako ostatnia deska ratunku.",
+    "Third-party account": "Konto zewnętrznego dostawcy",
+    "Built in": "Wbudowana",
+    "No two-step verification method is on: accounts with none available will skip the second step.": "Żadna metoda weryfikacji dwuetapowej nie jest włączona: konta bez dostępnej metody pominą drugi krok.",
+    "Third-party accounts appear only for users who have linked them. A method used as the first step is never offered again.": "Konta zewnętrznych dostawców są widoczne tylko dla użytkowników, którzy je połączyli. Metoda użyta w pierwszym kroku nigdy nie jest ponownie proponowana.",
+    "You will be taken to {:name} to confirm, then brought back here.": "Zostaniesz przeniesiony do {:name} w celu potwierdzenia, a następnie wrócisz tutaj.",
+    "This third-party account is not linked to the account being verified": "To konto zewnętrznego dostawcy nie jest połączone z weryfikowanym kontem",
+    "This verification method is not available for this account": "Ta metoda weryfikacji nie jest dostępna dla tego konta",
+    "Turn a two-step verification method on or off": "Włącz lub wyłącz metodę weryfikacji dwuetapowej"
 }

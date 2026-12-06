@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, TOTP, Email, EmailTemplate, RateLimiter, GeoIP, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailSet, Password, Time};
+use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, TOTP, Email, EmailTemplate, RateLimiter, GeoIP, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailSet, Password, Time, SecondFactors, IdentityProviders, IdentityAuth};
 use Nomen\Controllers\DeviceController;
 use PDO;
 
@@ -48,7 +48,7 @@ class TwoFactorController
     private function loadActiveUser(int $userId): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, username, email, role, status, email_verified, two_factor_policy FROM users WHERE id = :id LIMIT 1'
+            'SELECT id, username, email, role, status, email_verified, two_factor_policy, locale, skin FROM users WHERE id = :id LIMIT 1'
         );
         $stmt->execute([':id' => $userId]);
         $user = $stmt->fetch();
@@ -86,10 +86,7 @@ class TwoFactorController
         $firstFactor = $pending['first_factor'] ?? null;
 
         // 去掉已使用过的第一因素
-        $factors = $this->getUserFactors($userId);
-        if ($firstFactor && isset($factors[$firstFactor])) {
-            unset($factors[$firstFactor]);
-        }
+        $factors = SecondFactors::withoutFirstFactor($this->getUserFactors($userId), (string)($firstFactor ?? ''));
 
         // 一个可用的第二因素都没有：不把用户锁在门外，直接完成登录
         if (empty($factors)) {
@@ -155,8 +152,7 @@ class TwoFactorController
         }
 
         // 只能选该账号真实拥有、且不同于第一因素的方式
-        $factors = $this->getUserFactors($userId);
-        unset($factors[$firstFactor]);
+        $factors = SecondFactors::withoutFirstFactor($this->getUserFactors($userId), (string)$firstFactor);
         if (!isset($factors[$secondFactor])) {
             Response::json(['success' => false, 'message' => t('Invalid verification method')]);
         }
@@ -173,41 +169,7 @@ class TwoFactorController
             Response::json(['success' => false, 'message' => t('Verification failed — check your input')]);
         }
 
-        // 用第二因素通过后，再确认一次账号当前状态
-        $user = $this->loadActiveUser($userId);
-        Session::remove('2fa_pending');
-        if (!$user) {
-            Session::destroy();
-            Response::json(['success' => false, 'message' => t('Account state looks off — sign in again')]);
-        }
-
-        // 设备信任：新设备才发通知、才记日志，every_login 场景只顺延信任期
-        $deviceId  = DeviceController::ensureDeviceId();
-        $wasTrusted = DeviceController::isTrustedDevice($userId);
-        DeviceController::trustDevice($userId, $deviceId, $wasTrusted);
-        if (!$wasTrusted) {
-            DeviceController::notifyNewDevice($userId);
-        }
-
-        ActivityLog::record([
-            'action'   => 'auth.2fa_passed',
-            'category' => ActivityLog::CAT_AUTH,
-            'actor_type' => 'user',
-            'actor_id' => $userId,
-            'actor_username' => (string)$user['username'],
-            'summary'  => '两步验证通过（方式：' . $secondFactor . '）',
-        ]);
-
-        AuthController::finishLogin(
-            $user,
-            self::safeRedirect($pending['redirect_to'] ?? '/dashboard'),
-            !empty($pending['temporary']),
-            true,
-            [],
-            '2fa',
-            // 日志里记「两步验证」，但浏览器该记住的是他实际用的第一因素
-            $firstFactor
-        );
+        $this->finishSecondFactor($pending, (string)$secondFactor, true);
     }
 
     /**
@@ -228,8 +190,7 @@ class TwoFactorController
         $firstFactor = $pending['first_factor'] ?? '';
 
         // 必须确实是该账号可用的候选，且不同于第一因素
-        $factors = $this->getUserFactors($userId);
-        unset($factors[$firstFactor]);
+        $factors = SecondFactors::withoutFirstFactor($this->getUserFactors($userId), (string)$firstFactor);
         if (!isset($factors['email_code'])) {
             Response::json(['success' => false, 'message' => t('Email code verification is unavailable right now')]);
         }
@@ -269,6 +230,83 @@ class TwoFactorController
         } else {
             Response::json(['success' => false, 'message' => t('Email failed to send')]);
         }
+    }
+
+    /**
+     * GET /2fa/oauth/{slug} - 用已绑定的第三方账号完成第二步
+     */
+    public function oauthStart(string $slug): void
+    {
+        $pending = $this->loadPending();
+        if (!$pending) {
+            Session::flash('error', t('Verification session expired — sign in again'));
+            Response::redirect('/login');
+        }
+
+        $provider = IdentityProviders::find($slug);
+        if ($provider === null || (int)$provider['enabled'] !== 1) {
+            Session::flash('error', t('This sign-in method is not enabled'));
+            Response::redirect('/2fa/verify');
+        }
+
+        $key = 'oauth:' . (string)$provider['slug'];
+        $factors = SecondFactors::withoutFirstFactor(
+            $this->getUserFactors((int)$pending['user_id']),
+            (string)($pending['first_factor'] ?? '')
+        );
+        if (!isset($factors[$key])) {
+            Session::flash('error', t('This verification method is not available for this account'));
+            Response::redirect('/2fa/verify');
+        }
+
+        Response::redirect(IdentityAuth::begin(
+            $provider,
+            false,
+            '/2fa/verify',
+            !empty($pending['temporary']),
+            true
+        ));
+    }
+
+    /**
+     * 第三方回调里的二验分支：只认已经绑在 pending 账号上的身份，不建号、不自动绑定
+     */
+    public function completeOAuthSecondFactor(array $provider, string $subject): void
+    {
+        $pending = $this->loadPending();
+        if (!$pending) {
+            Session::flash('error', t('Verification session expired — sign in again'));
+            Response::redirect('/login');
+        }
+
+        $userId = (int)$pending['user_id'];
+        $key = 'oauth:' . (string)$provider['slug'];
+
+        $stmt = $this->db->prepare(
+            'SELECT user_id FROM user_identities WHERE provider_id = :p AND subject = :s LIMIT 1'
+        );
+        $stmt->execute([':p' => (int)$provider['id'], ':s' => $subject]);
+        $ownerId = (int)$stmt->fetchColumn();
+
+        $factors = SecondFactors::withoutFirstFactor(
+            $this->getUserFactors($userId),
+            (string)($pending['first_factor'] ?? '')
+        );
+
+        if ($ownerId !== $userId || !isset($factors[$key])) {
+            ActivityLog::record([
+                'action'   => 'auth.2fa_failed',
+                'category' => ActivityLog::CAT_AUTH,
+                'actor_type' => 'user',
+                'actor_id' => $userId,
+                'actor_username' => (string)($pending['username'] ?? ''),
+                'summary'  => '两步验证失败（方式：' . $key . '）',
+            ]);
+            Session::flash('error', t('This third-party account is not linked to the account being verified'));
+            Response::redirect('/2fa/verify');
+        }
+
+        $this->finishSecondFactor($pending, $key, false);
     }
 
     // ========== TOTP管理 ==========
@@ -634,18 +672,20 @@ class TwoFactorController
     {
         $factors = [];
 
-        // 密码（总是可用）
-        $factors['password'] = [
-            'type' => 'password',
-            'label' => 'Account password',
-            'icon' => 'key',
-            'input_type' => 'password',
-            'placeholder' => 'Enter your password',
-        ];
+        // 密码
+        if (SecondFactors::on('password')) {
+            $factors['password'] = [
+                'type' => 'password',
+                'label' => 'Account password',
+                'icon' => 'key',
+                'input_type' => 'password',
+                'placeholder' => 'Enter your password',
+            ];
+        }
 
         // 邮箱验证码（账号有任意一个已验证邮箱、且站点配了 SMTP 才算）
         // 没配 SMTP 时不能把它当可用因素：验证码根本寄不出去，用户会卡死在二验页
-        if (Email::isConfigured()) {
+        if (SecondFactors::on('email_code') && Email::isConfigured()) {
             $stmt = $this->db->prepare('SELECT email_verified FROM users WHERE id = :id');
             $stmt->execute([':id' => $userId]);
             $user = $stmt->fetch();
@@ -661,19 +701,47 @@ class TwoFactorController
         }
 
         // TOTP（如果已启用）
-        $stmt = $this->db->prepare('SELECT id FROM user_totp_secrets WHERE user_id = :u AND verified = 1');
+        if (SecondFactors::on('totp')) {
+            $stmt = $this->db->prepare('SELECT id FROM user_totp_secrets WHERE user_id = :u AND verified = 1');
+            $stmt->execute([':u' => $userId]);
+            if ($stmt->fetch()) {
+                $factors['totp'] = [
+                    'type' => 'totp',
+                    'label' => 'Authenticator app (TOTP)',
+                    'icon' => 'phone',
+                    'input_type' => 'text',
+                    'placeholder' => 'Enter the 6-digit code',
+                ];
+            }
+        }
+
+        // 已绑定、且站点允许的第三方账号可以作为第二步
+        $stmt = $this->db->prepare(
+            'SELECT p.slug, p.name, p.logo
+             FROM user_identities i
+             JOIN identity_providers p ON p.id = i.provider_id
+             WHERE i.user_id = :u AND p.enabled = 1
+             ORDER BY p.sort_order ASC, p.id ASC'
+        );
         $stmt->execute([':u' => $userId]);
-        if ($stmt->fetch()) {
-            $factors['totp'] = [
-                'type' => 'totp',
-                'label' => 'Authenticator app (TOTP)',
-                'icon' => 'phone',
-                'input_type' => 'text',
-                'placeholder' => 'Enter the 6-digit code',
+        foreach ($stmt->fetchAll() as $row) {
+            $key = 'oauth:' . (string)$row['slug'];
+            if (!SecondFactors::on($key)) {
+                continue;
+            }
+            $factors[$key] = [
+                'type' => $key,
+                'label' => (string)$row['name'],
+                'icon' => 'link',
+                'logo' => (string)$row['logo'],
+                'oauth' => true,
+                'provider' => (string)$row['slug'],
+                'input_type' => '',
+                'placeholder' => '',
             ];
         }
 
-        // 恢复码（如果有未使用的）
+        // 恢复码（如果有未使用的）—— 永远是兜底，不受开关控制
         $stmt = $this->db->prepare(
             'SELECT COUNT(*) FROM user_recovery_codes WHERE user_id = :u AND used_at IS NULL'
         );
@@ -750,6 +818,56 @@ class TwoFactorController
             default:
                 return false;
         }
+    }
+
+    /**
+     * 第二因素通过后的收尾：设备信任、日志、建立登录会话。
+     * $json 区分验证页的 JSON 响应和第三方回调的整页跳转。
+     */
+    private function finishSecondFactor(array $pending, string $secondFactor, bool $json): void
+    {
+        $userId = (int)$pending['user_id'];
+
+        // 再确认一次账号当前状态，别用第一因素通过时的旧快照完成登录
+        $user = $this->loadActiveUser($userId);
+        Session::remove('2fa_pending');
+        if (!$user) {
+            Session::destroy();
+            $message = t('Account state looks off — sign in again');
+            if ($json) {
+                Response::json(['success' => false, 'message' => $message]);
+            }
+            Session::flash('error', $message);
+            Response::redirect('/login');
+        }
+
+        // 设备信任：新设备才发通知、才记日志，every_login 场景只顺延信任期
+        $deviceId  = DeviceController::ensureDeviceId();
+        $wasTrusted = DeviceController::isTrustedDevice($userId);
+        DeviceController::trustDevice($userId, $deviceId, $wasTrusted);
+        if (!$wasTrusted) {
+            DeviceController::notifyNewDevice($userId);
+        }
+
+        ActivityLog::record([
+            'action'   => 'auth.2fa_passed',
+            'category' => ActivityLog::CAT_AUTH,
+            'actor_type' => 'user',
+            'actor_id' => $userId,
+            'actor_username' => (string)$user['username'],
+            'summary'  => '两步验证通过（方式：' . $secondFactor . '）',
+        ]);
+
+        AuthController::finishLogin(
+            $user,
+            self::safeRedirect($pending['redirect_to'] ?? '/dashboard'),
+            !empty($pending['temporary']),
+            $json,
+            [],
+            '2fa',
+            // 日志里记「两步验证」，但浏览器该记住的是他实际用的第一因素
+            (string)($pending['first_factor'] ?? '')
+        );
     }
 
     /**

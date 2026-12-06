@@ -754,6 +754,13 @@ body:has(.auth-container) .site-boat {
     color: var(--color-text-muted);
 }
 
+.factor-option .factor-logo {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    border-radius: 4px;
+}
+
 .factor-option.selected .factor-icon {
     color: var(--color-primary);
 }

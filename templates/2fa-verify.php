@@ -20,8 +20,11 @@ $firstFactorLabels = [
     'password'   => 'Password',
     'email_code' => 'Email code',
     'biometric'  => 'Biometric',
+    'temp_key'   => 'Temp key',
+    'social'     => 'Third-party sign-in',
 ];
-$firstLabel = t($firstFactorLabels[$firstFactor ?? ''] ?? 'First step verification');
+$firstKey = (string)($firstFactor ?? '');
+$firstLabel = t($firstFactorLabels[str_starts_with($firstKey, 'social:') ? 'social' : $firstKey] ?? 'First step verification');
 
 $props = [
     'csrf' => \Nomen\Src\Csrf::getToken(),

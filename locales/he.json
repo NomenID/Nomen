@@ -2252,5 +2252,15 @@
     "A parent manages these because the date of birth decides the account's age.": "A parent manages these because the date of birth decides the account's age.",
     "Change gender": "Change gender",
     "Change date of birth": "Change date of birth",
-    "Update child profile": "Update child profile"
+    "Update child profile": "Update child profile",
+    "Two-step verification methods": "שיטות אימות דו-שלבי",
+    "Which methods can be used as the second step. Whichever method the account used for its first step is not offered again. Recovery codes always stay available as a last resort.": "אילו שיטות יכולות לשמש כשלב השני. השיטה שהחשבון השתמש בה בשלב הראשון לא תוצע שוב. קודי השחזור תמיד נשארים זמינים כמוצא אחרון.",
+    "Third-party account": "חשבון צד שלישי",
+    "Built in": "מובנה",
+    "No two-step verification method is on: accounts with none available will skip the second step.": "לא פועלת שום שיטת אימות דו-שלבי: חשבונות ללא שיטה זמינה ידלגו על השלב השני.",
+    "Third-party accounts appear only for users who have linked them. A method used as the first step is never offered again.": "חשבונות צד שלישי מוצגים רק למשתמשים שקישרו אותם. שיטה ששימשה בשלב הראשון לא תוצע שוב לעולם.",
+    "You will be taken to {:name} to confirm, then brought back here.": "תועברו אל {:name} לאישור, ואז תחזרו לכאן.",
+    "This third-party account is not linked to the account being verified": "חשבון הצד השלישי הזה אינו מקושר לחשבון שמאומת",
+    "This verification method is not available for this account": "שיטת האימות הזו אינה זמינה לחשבון הזה",
+    "Turn a two-step verification method on or off": "הפעלה או השבתה של שיטת אימות דו-שלבי"
 }

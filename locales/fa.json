@@ -2252,5 +2252,15 @@
     "A parent manages these because the date of birth decides the account's age.": "A parent manages these because the date of birth decides the account's age.",
     "Change gender": "Change gender",
     "Change date of birth": "Change date of birth",
-    "Update child profile": "Update child profile"
+    "Update child profile": "Update child profile",
+    "Two-step verification methods": "روش‌های تأیید دو مرحله‌ای",
+    "Which methods can be used as the second step. Whichever method the account used for its first step is not offered again. Recovery codes always stay available as a last resort.": "کدام روش‌ها می‌توانند مرحلهٔ دوم باشند. روشی که حساب در مرحلهٔ اول استفاده کرده دوباره پیشنهاد نمی‌شود. کدهای بازیابی همیشه به‌عنوان آخرین راه در دسترس می‌مانند.",
+    "Third-party account": "حساب سرویس ثالث",
+    "Built in": "توکار",
+    "No two-step verification method is on: accounts with none available will skip the second step.": "هیچ روش تأیید دو مرحله‌ای روشن نیست: حساب‌هایی که هیچ روشی ندارند از مرحلهٔ دوم عبور می‌کنند.",
+    "Third-party accounts appear only for users who have linked them. A method used as the first step is never offered again.": "حساب‌های سرویس ثالث فقط برای کاربرانی نمایش داده می‌شوند که آن را متصل کرده‌اند. روشی که در مرحلهٔ اول استفاده شده هرگز دوباره پیشنهاد نمی‌شود.",
+    "You will be taken to {:name} to confirm, then brought back here.": "برای تأیید به {:name} منتقل می‌شوید و سپس به اینجا بازمی‌گردید.",
+    "This third-party account is not linked to the account being verified": "این حساب سرویس ثالث به حسابی که در حال تأیید است متصل نیست",
+    "This verification method is not available for this account": "این روش تأیید برای این حساب در دسترس نیست",
+    "Turn a two-step verification method on or off": "روشن یا خاموش کردن یک روش تأیید دو مرحله‌ای"
 }

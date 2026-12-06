@@ -41,8 +41,13 @@ let countdownTimer = null
 const primaryEmail = props.emailChoices.find((choice) => choice.is_primary) || props.emailChoices[0]
 const emailTarget = ref(primaryEmail?.email || '')
 
+const selectedFactor = computed(() => (selected.value ? props.factors[selected.value] : null))
+
 const verifyLabel = computed(() => {
   if (!selected.value) return t('Verify and sign in')
+  if (selectedFactor.value?.oauth) {
+    return t('Continue with {:method}', { method: selectedFactor.value.label })
+  }
   return {
     password: t('Verify password'),
     email_code: t('Verify email'),
@@ -105,6 +110,11 @@ async function sendCode() {
 async function verify() {
   if (!selected.value) {
     toast(t('Pick a verification method'), 'warning')
+    return
+  }
+
+  if (selectedFactor.value?.oauth) {
+    window.location.href = '/2fa/oauth/' + encodeURIComponent(selectedFactor.value.provider)
     return
   }
 
@@ -177,56 +187,64 @@ onBeforeUnmount(() => {
             :class="{ selected: selected === type }"
           >
             <input v-model="selected" type="radio" name="factor_type" :value="type">
-            <span class="factor-icon"><Icon :name="factor.icon || 'lock'" /></span>
+            <span class="factor-icon">
+              <img v-if="factor.logo" :src="factor.logo" alt="" width="20" height="20" class="factor-logo">
+              <Icon v-else :name="factor.icon || 'lock'" />
+            </span>
             <span class="factor-label">{{ t(factor.label) }}</span>
           </label>
         </div>
       </div>
 
-      <div
-        v-for="(factor, type) in factors"
-        :key="'input-' + type"
-        v-show="selected === type"
-        class="form-group factor-input"
-        :id="'factor-input-' + type"
-      >
-        <label :for="'factor-value-' + type">{{ t(factor.label) }}</label>
+      <template v-for="(factor, type) in factors" :key="'input-' + type">
+        <div
+          v-if="!factor.oauth"
+          v-show="selected === type"
+          class="form-group factor-input"
+          :id="'factor-input-' + type"
+        >
+          <label :for="'factor-value-' + type">{{ t(factor.label) }}</label>
 
-        <div v-if="type === 'email_code'" class="input-with-button">
+          <div v-if="type === 'email_code'" class="input-with-button">
+            <input
+              :id="'factor-value-' + type"
+              v-model="values[type]"
+              :type="factor.input_type"
+              :placeholder="t(factor.placeholder)"
+              maxlength="6"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+            >
+            <button
+              type="button"
+              id="send-2fa-code-btn"
+              class="btn btn-secondary"
+              :disabled="sending || countdown > 0"
+              @click="sendCode"
+            >{{ sendText }}</button>
+          </div>
+
           <input
+            v-else
             :id="'factor-value-' + type"
             v-model="values[type]"
             :type="factor.input_type"
             :placeholder="t(factor.placeholder)"
-            maxlength="6"
-            inputmode="numeric"
-            autocomplete="one-time-code"
+            autocomplete="off"
           >
-          <button
-            type="button"
-            id="send-2fa-code-btn"
-            class="btn btn-secondary"
-            :disabled="sending || countdown > 0"
-            @click="sendCode"
-          >{{ sendText }}</button>
+
+          <template v-if="type === 'email_code' && emailChoices.length > 1">
+            <select id="twofa-email-target" v-model="emailTarget" class="email-target-select">
+              <option v-for="choice in emailChoices" :key="choice.email" :value="choice.email">{{ choice.email }}{{ choice.is_primary ? t('(primary)') : '' }}</option>
+            </select>
+            <p class="form-hint">{{ t('The code goes to the address above — switch it in the dropdown') }}</p>
+          </template>
         </div>
+      </template>
 
-        <input
-          v-else
-          :id="'factor-value-' + type"
-          v-model="values[type]"
-          :type="factor.input_type"
-          :placeholder="t(factor.placeholder)"
-          autocomplete="off"
-        >
-
-        <template v-if="type === 'email_code' && emailChoices.length > 1">
-          <select id="twofa-email-target" v-model="emailTarget" class="email-target-select">
-            <option v-for="choice in emailChoices" :key="choice.email" :value="choice.email">{{ choice.email }}{{ choice.is_primary ? t('(primary)') : '' }}</option>
-          </select>
-          <p class="form-hint">{{ t('The code goes to the address above — switch it in the dropdown') }}</p>
-        </template>
-      </div>
+      <p v-if="selectedFactor && selectedFactor.oauth" class="form-hint">
+        {{ t('You will be taken to {:name} to confirm, then brought back here.', { name: selectedFactor.label }) }}
+      </p>
 
       <PluginSlot name="auth.2fa.before_submit" />
 

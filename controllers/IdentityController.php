@@ -71,6 +71,11 @@ class IdentityController
 
         IdentityAuth::clear();
 
+        if (!empty($pending['second_factor'])) {
+            (new TwoFactorController())->completeOAuthSecondFactor($provider, (string)$profile['subject']);
+            return;
+        }
+
         if (!empty($pending['link'])) {
             $this->linkToCurrentUser($provider, $profile);
             return;
@@ -90,7 +95,7 @@ class IdentityController
 
         $temporary = !empty($pending['temporary']);
 
-        if (AuthController::beginSecondFactorIfNeeded($user, 'social', $redirectTo, $temporary)) {
+        if (AuthController::beginSecondFactorIfNeeded($user, 'social:' . $provider['slug'], $redirectTo, $temporary)) {
             Response::redirect('/2fa/verify');
             return;
         }
@@ -404,6 +409,9 @@ class IdentityController
     private function fail(string $message): void
     {
         Session::flash('error', $message);
+        if (Session::get('2fa_pending')) {
+            Response::redirect('/2fa/verify');
+        }
         $target = Session::get('user_id') ? '/settings/access#sec-identities' : '/login';
         Response::redirect($target);
     }
