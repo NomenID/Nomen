@@ -6,7 +6,7 @@
  *            for rendering and falls back to PHP on any failure.
  * binary:    absolute path to the nomencode executable. Empty disables C.
  * templates: expand {{Name|arg}} through the nomencode.template hook.
- * html:      allow ::html blocks; content is filtered through a tag/attribute allowlist.
+ * html:      allow HTML blocks and inline tags; content is filtered through a tag/attribute allowlist.
  * timeout:   seconds one C render may take before PHP takes over.
  *
  * The C parser runs with --safe: it never reads site configuration, never

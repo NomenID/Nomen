@@ -8,11 +8,12 @@
 
 ```json
 // config/plugins/pages.json
-{"base_path": "/w", "history": "public"}
+{"base_path": "/w", "history": "public", "html": true}
 ```
 
 后台「接入点」能改。`history` 是 `public`、`editors` 或 `admin`；设成 `admin` 时只有管理员能看页面历史，
-普通访客（包括能编辑的人）打开历史地址会拿到 404。
+普通访客（包括能编辑的人）打开历史地址会拿到 404。`html` 默认打开，页面正文里的 HTML 走白名单过滤；
+设成 `false` 就全部按文本转义。
 
 ## 写页面
 
@@ -24,6 +25,9 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 ```
 
 - 页面默认按 Markdown 渲染。第一行单独写 `@nomencode`，整页改用 NomenCode 渲染，标题和右侧目录照常生成。
+- 正文可以直接写 HTML：块级标签（`<div>`、`<table>`、`<details>` 等）读到空行结束，行内标签（`<b>`、`<span>`、`<a>` 等）
+  照常混在文字里。标签和属性都过白名单，脚本、事件属性、`javascript:` 地址会被丢掉。
+- `@nomencode` 页面和 `templates/` 模板同样能用 HTML；模板参数展开后仍然会再过一遍过滤。
 - `--prefix` 决定站内路径（`local-docs/install`）。
 - `--update` 覆盖已有页面；不加只补缺。
 - 目录**递归**，别把内部笔记放在被导入的目录下。

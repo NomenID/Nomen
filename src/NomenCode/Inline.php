@@ -12,9 +12,9 @@ namespace Nomen\Src\NomenCode;
 use Nomen\Src\NomenCode;
 
 /**
- * 行内：只认 NomenCode 原生 {tag} / {function:...}。
+ * 行内：NomenCode 原生 {tag} / {function:...}，外加经过白名单过滤的 HTML 标签。
  *
- * Markdown、wikitext 和 HTML 标签都不在这里处理；需要兼容层的是插件自己的事。
+ * Markdown、wikitext 不在这里处理；需要兼容层的是插件自己的事。
  */
 final class Inline
 {
@@ -45,8 +45,16 @@ final class Inline
         $text = $this->protectOffnomen($text);
         $text = $this->protectBackslash($text);
         $text = $this->protectNative($text);
+        $stack = [];
+        if ((bool)(NomenCode::config()['html'] ?? true)) {
+            $text = $this->protectHtml($text, $stack);
+        }
         $text = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $text = str_replace("\n", ' ', $text);
+
+        foreach (array_reverse($stack) as $tag) {
+            $text .= '</' . $tag . '>';
+        }
 
         return strtr($text, $this->tokens);
     }
@@ -63,8 +71,46 @@ final class Inline
     private function protectBackslash(string $text): string
     {
         return (string)preg_replace_callback(
-            '/\\\\([\\\\`*_{}\[\]()#+\-.!~|])(?!\n)/',
+            '/\\\\([\\\\`*_{}\[\]()#+\-.!~|<>])(?!\n)/',
             fn(array $m): string => $this->token(htmlspecialchars($m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')),
+            $text
+        );
+    }
+
+    /** @param array<int, string> $stack 当前还没闭合的行内标签 */
+    private function protectHtml(string $text, array &$stack): string
+    {
+        $pattern = '/<!-->|<!--->|<!--.*?-->|<\?.*?\?>|<!\[CDATA\[.*?\]\]>'
+            . '|<![A-Za-z][^>]*>|<\/[A-Za-z][A-Za-z0-9-]*\s*>'
+            . '|<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*'
+            . '(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+))?)*\s*\/?>/s';
+
+        return (string)preg_replace_callback(
+            $pattern,
+            function (array $m) use (&$stack): string {
+                $raw = $m[0];
+
+                // 注释、声明、处理指令和 CDATA 直接丢掉
+                if ($raw[1] === '!' || $raw[1] === '?') {
+                    return '';
+                }
+
+                $info = Html::tag($raw);
+                if ($info === null) {
+                    return $this->token(htmlspecialchars($raw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+                }
+
+                if ($info['kind'] === 'close') {
+                    if (end($stack) !== $info['name']) {
+                        return $this->token(htmlspecialchars($raw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+                    }
+                    array_pop($stack);
+                } elseif ($info['kind'] === 'open') {
+                    $stack[] = $info['name'];
+                }
+
+                return $this->token($info['html']);
+            },
             $text
         );
     }
@@ -347,8 +393,9 @@ final class Inline
 
     private function url(string $url): ?string
     {
-        $url = trim(html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        if ($url === '' || str_starts_with($url, '//')) {
+        $url = html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $url = trim((string)preg_replace('/[\x00-\x1F\x7F]/', '', $url));
+        if ($url === '' || preg_match('#^[\\\\/]{2}#', $url) === 1) {
             return null;
         }
 

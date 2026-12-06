@@ -228,6 +228,100 @@ test('::html 过滤脚本、事件和危险地址', static function (): void {
     );
 });
 
+test('行内 HTML 走白名单，脚本和事件属性丢掉', static function (): void {
+    $html = NomenCode::render(
+        '前 <b>粗</b> <a href="javascript:alert(1)" onclick="alert(1)">链</a>'
+        . ' <img src="/x.png" onerror="alert(1)"> 后 <svg onload="alert(1)"></svg>'
+    );
+
+    assertSame(
+        '<p>前 <b>粗</b> <a>链</a> <img src="/x.png" loading="lazy"> 后'
+        . ' &lt;svg onload=&quot;alert(1)&quot;&gt;&lt;/svg&gt;</p>',
+        $html
+    );
+});
+
+test('裸块级 HTML 与 details / summary', static function (): void {
+    $html = NomenCode::render(
+        '<details open ontoggle="alert(1)">' . "\n"
+        . '<summary>更多</summary>' . "\n"
+        . '<b>正文</b><script>alert(1)</script>' . "\n"
+        . '</details>'
+    );
+
+    assertSame(
+        "<div class=\"nc-html\"><details open>\n<summary>更多</summary>\n<b>正文</b>\n</details></div>",
+        $html
+    );
+});
+
+test('模板正文里的 HTML 也过滤，参数注入不会留下事件属性', static function (): void {
+    Hooks::add('nomencode.template', static function ($value, string $name): ?string {
+        return match ($name) {
+            'Panel' => '<div class="panel {{{class}}}">{{{body}}}</div>',
+            default => null,
+        };
+    });
+
+    try {
+        assertSame(
+            '<div class="nc-html"><div class="panel wide">正文</div></div>',
+            NomenCode::render('{{Panel|class=wide|body=正文}}')
+        );
+        assertSame(
+            '<div class="nc-html"><div class="panel wide">正文</div></div>',
+            NomenCode::render('{{Panel|class=wide" onclick="alert(1)|body=正文}}')
+        );
+    } finally {
+        Hooks::removeAll('nomencode.template');
+    }
+});
+
+test('HTML 块里的指令和 :: 标题不当成语法', static function (): void {
+    $parsed = NomenCode::parse("<div>\n@redirect|target=/x\n:: 不是标题\n</div>\n\n正文");
+    assertSame([], $parsed['directives']);
+    assertSame("<div>\n@redirect|target=/x\n:: 不是标题\n</div>\n\n正文", $parsed['text']);
+    assertSame([['level' => 2, 'id' => '真标题', 'text' => '真标题']], NomenCode::outline(
+        "<div>\n:: 不是标题\n</div>\n\n:: 真标题"
+    ));
+});
+
+test('Html 标签级过滤与块识别', static function (): void {
+    assertSame(
+        ['name' => 'span', 'kind' => 'open', 'html' => '<span class="x">'],
+        \Nomen\Src\NomenCode\Html::tag('<span class="x">')
+    );
+    assertSame(
+        ['name' => 'img', 'kind' => 'void', 'html' => '<img src="/x.png" loading="lazy">'],
+        \Nomen\Src\NomenCode\Html::tag('<img src="/x.png" onerror="alert(1)">')
+    );
+    assertSame(
+        ['name' => 'details', 'kind' => 'open', 'html' => '<details open>'],
+        \Nomen\Src\NomenCode\Html::tag('<details open ontoggle="alert(1)">')
+    );
+    assertSame(null, \Nomen\Src\NomenCode\Html::tag('<script>alert(1)</script>'));
+    assertSame(
+        ['name' => 'a', 'kind' => 'open', 'html' => '<a>'],
+        \Nomen\Src\NomenCode\Html::tag('<a href="&#12;javascript:alert(1)">')
+    );
+    assertSame(
+        ['name' => 'a', 'kind' => 'open', 'html' => '<a>'],
+        \Nomen\Src\NomenCode\Html::tag('<a href="\\\\evil.example">')
+    );
+    assertSame(
+        ['name' => 'a', 'kind' => 'open', 'html' => '<a href="/ok" rel="noopener nofollow">'],
+        \Nomen\Src\NomenCode\Html::tag('<a href="/ok">')
+    );
+    assertSame(['tag' => 'div', 'end' => 'blank'], \Nomen\Src\NomenCode\Html::block('<div class="x">'));
+    assertSame(['tag' => 'pre', 'end' => 'pre'], \Nomen\Src\NomenCode\Html::block('<pre>'));
+    assertSame(['tag' => 'hr', 'end' => 'line'], \Nomen\Src\NomenCode\Html::block('<hr>'));
+    assertSame(null, \Nomen\Src\NomenCode\Html::block('<span>'));
+});
+
+test('反斜杠可以转义行内 HTML', static function (): void {
+    assertSame('<p>&lt;b&gt;粗&lt;/b&gt;</p>', NomenCode::render('\<b>粗\</b>'));
+});
+
 test('outline 和标题锚点保持一致', static function (): void {
     $text = ":: 一\n\n::: 二\n\n::code\n:: 不算\n::end\n\n:: 一";
 

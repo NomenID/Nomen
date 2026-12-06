@@ -11,6 +11,7 @@ namespace Nomen\Src;
 
 use Nomen\Src\NomenCode\Blocks;
 use Nomen\Src\NomenCode\Engine;
+use Nomen\Src\NomenCode\Html;
 use Nomen\Src\NomenCode\Templates;
 
 /**
@@ -27,13 +28,13 @@ class NomenCode
 {
     public const LANGUAGE_VERSION = '2.0';
 
-    private const CACHE_VERSION = 3;
+    private const CACHE_VERSION = 4;
 
     private const DEFAULT_TTL = 3600;
 
     private const RENDER_TTL = 3600;
 
-    private const RENDER_CACHE_VERSION = 5;
+    private const RENDER_CACHE_VERSION = 7;
 
     private const LINK_TTL = 3600;
 
@@ -279,8 +280,9 @@ class NomenCode
         $html = $ttl > 0 ? Cache::get($key) : null;
         if (!is_string($html)) {
             $parsed = self::parseNow($text, !Engine::isActive(), Engine::isActive());
-            // ::html 必须走 PHP 的白名单过滤，C 进程只负责转义
-            $needsPhp = str_contains($text, '::html');
+            // 裸 HTML / ::html 必须走 PHP 的白名单过滤，C 进程只负责转义
+            $needsPhp = str_contains($text, '::html')
+                || preg_match('/<\/?[A-Za-z][A-Za-z0-9-]*(?:\s|\/?>)/', $text) === 1;
             if (!$needsPhp && Engine::isActive() && !str_contains($text, '{{')) {
                 $html = Engine::render(
                     (string)$parsed['text'],
@@ -332,9 +334,19 @@ class NomenCode
         $anchors = [];
         $inCode = false;
         $inHtml = false;
+        $rawEnd = null;
 
         foreach ($lines as $line) {
             $trimmed = trim($line);
+
+            if ($rawEnd !== null) {
+                if (($rawEnd === 'blank' && $trimmed === '')
+                    || ($rawEnd === 'pre' && preg_match('/<\/pre\s*>/i', $line) === 1)
+                    || ($rawEnd === 'comment' && str_contains($line, '-->'))) {
+                    $rawEnd = null;
+                }
+                continue;
+            }
 
             if ($inCode || $inHtml) {
                 if (preg_match('/^::end\s*$/', $trimmed)) {
@@ -349,6 +361,10 @@ class NomenCode
             }
             if (preg_match('/^::html\s*$/', $trimmed)) {
                 $inHtml = true;
+                continue;
+            }
+            if ((bool)(self::config()['html'] ?? true) && ($block = Html::block($line)) !== null) {
+                $rawEnd = $block['end'] === 'line' ? null : $block['end'];
                 continue;
             }
             if (!preg_match('/^(:{2,6})\s+(.+?)\s*$/', $trimmed, $match)) {
@@ -511,9 +527,21 @@ class NomenCode
         $defs = self::directives();
         $inFence = false;
         $inCode = false;
+        $inHtml = null;
 
         foreach (preg_split('/\R/u', $text) ?: [] as $index => $line) {
             $trimmed = trim($line);
+
+            // 裸 HTML 块里的 @ 也是内容，不当指令
+            if ($inHtml !== null) {
+                if (($inHtml === 'blank' && $trimmed === '')
+                    || ($inHtml === 'pre' && preg_match('/<\/pre\s*>/i', $line) === 1)
+                    || ($inHtml === 'comment' && str_contains($line, '-->'))) {
+                    $inHtml = null;
+                }
+                $out[] = $line;
+                continue;
+            }
 
             // 原生代码块里的 @ 只是代码，不当指令
             if ($inCode) {
@@ -537,6 +565,12 @@ class NomenCode
             }
 
             if ($inFence) {
+                $out[] = $line;
+                continue;
+            }
+
+            if ((bool)(self::config()['html'] ?? true) && ($block = Html::block($line)) !== null) {
+                $inHtml = $block['end'] === 'line' ? null : $block['end'];
                 $out[] = $line;
                 continue;
             }

@@ -15,7 +15,8 @@ use Nomen\Src\NomenCode;
  * 块级：只认 NomenCode 原生 `::` 开头。
  *
  * 表格用 `::table` … `::end` 包住 `|` 分隔的行；HTML 用 `::html` … `::end`，
- * 只保留白名单里的标签和属性。围栏代码、定义列表这些兼容写法不在核心。
+ * 也可以直接写块级标签，两者都只保留白名单里的标签和属性。
+ * 围栏代码、定义列表这些兼容写法不在核心。
  */
 final class Blocks
 {
@@ -98,6 +99,11 @@ final class Blocks
 
             if (preg_match('/^\s*::html\s*$/', $line)) {
                 $out[] = $this->htmlBlock($lines, $i);
+                continue;
+            }
+
+            if ((bool)(NomenCode::config()['html'] ?? true) && ($block = Html::block($line)) !== null) {
+                $out[] = $this->rawHtmlBlock($lines, $i, $block);
                 continue;
             }
 
@@ -231,6 +237,48 @@ final class Blocks
         return $html === '' ? '' : '<div class="nc-html">' . $html . '</div>';
     }
 
+    /**
+     * @param array<int, string> $lines
+     * @param array{tag: string, end: string} $block
+     */
+    private function rawHtmlBlock(array $lines, int &$i, array $block): string
+    {
+        $raw = [];
+        $n = count($lines);
+
+        if ($block['end'] === 'line') {
+            $raw[] = $lines[$i];
+            $i++;
+        } elseif ($block['end'] === 'pre') {
+            while ($i < $n) {
+                $raw[] = $lines[$i];
+                $done = preg_match('/<\/pre\s*>/i', $lines[$i]) === 1;
+                $i++;
+                if ($done) {
+                    break;
+                }
+            }
+        } elseif ($block['end'] === 'comment') {
+            while ($i < $n) {
+                $raw[] = $lines[$i];
+                $done = str_contains($lines[$i], '-->');
+                $i++;
+                if ($done) {
+                    break;
+                }
+            }
+        } else {
+            while ($i < $n && trim($lines[$i]) !== '') {
+                $raw[] = $lines[$i];
+                $i++;
+            }
+        }
+
+        $html = Html::sanitize(implode("\n", $raw));
+
+        return $html === '' ? '' : '<div class="nc-html">' . $html . '</div>';
+    }
+
     /** @return array<int, string> */
     private static function tableCells(string $line): array
     {
@@ -316,6 +364,7 @@ final class Blocks
     /** 标题的纯文本：去掉行内标签和链接目标，给锚点和目录用 */
     public static function headingText(string $text): string
     {
+        $text = strip_tags($text);
         $text = preg_replace('/\{code\}(.*?)\{\/code\}/su', '$1', $text) ?? $text;
         $text = preg_replace('/\{(?:link|url|img):([^|{}]+)\|([^{}]*)\}/u', '$2', $text) ?? $text;
         $text = preg_replace('/\{(?:link|url|img):([^{}]+)\}/u', '$1', $text) ?? $text;
@@ -363,6 +412,7 @@ final class Blocks
             || preg_match('/^\s*::code(?:\s|$)/', $line)
             || preg_match('/^\s*::table\s*$/', $line)
             || preg_match('/^\s*::html\s*$/', $line)
+            || ((bool)(NomenCode::config()['html'] ?? true) && Html::block($line) !== null)
         );
     }
 

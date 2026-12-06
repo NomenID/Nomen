@@ -60,7 +60,7 @@ NomenCode 的 PHP 实现随核心发布，不能单独安装；C 解析器是可
 | 键 | 说明 |
 | :--- | ---: |
 | {code}engine{/code} | 解析器实现 |
-| {code}html{/code} | 是否允许 {code}::html{/code} 块 |
+| {code}html{/code} | 是否允许 HTML（{code}::html{/code} 与裸标签） |
 ::end
 
 - 单元格里的 {code}{link:...|...}{/code}、{code}{code}...{/code}{/code} 里的 {code}|{/code} 不会拆列。
@@ -69,8 +69,21 @@ NomenCode 的 PHP 实现随核心发布，不能单独安装；C 解析器是可
 
 :: 安全 HTML
 
-{code}::html{/code} 块允许写 HTML，输出前会过一遍白名单。用 {code}::html{/code} 和 {code}::end{/code}
-包住下面这段结构即可：
+HTML 可以直接写在正文里，输出前会过一遍白名单。块级标签单独占一行就算一个 HTML 块：
+
+::code text
+<div class="infobox" style="border:1px solid #ccc;padding:8px">
+<b>Infobox</b>
+</div>
+::end
+
+行内标签照常夹在文字里，模板正文也一样：
+
+::code text
+温度 <b>26°C</b>，适合出门。
+::end
+
+也可以用 {code}::html{/code} 和 {code}::end{/code} 明确包住一段结构，适合里面有空行或想写清楚的场合：
 
 ::html
 <pre><code>&lt;div class="infobox" style="border:1px solid #ccc;padding:8px"&gt;
@@ -80,14 +93,17 @@ NomenCode 的 PHP 实现随核心发布，不能单独安装；C 解析器是可
 ::end
 
 - 保留的标签包括段落、标题、列表、表格、{code}div{/code}、{code}span{/code}、{code}a{/code}、{code}img{/code}、
-  {code}figure{/code}、{code}blockquote{/code}、{code}code{/code}、{code}pre{/code} 这些。
+  {code}figure{/code}、{code}details{/code}、{code}summary{/code}、{code}blockquote{/code}、{code}code{/code}、
+  {code}pre{/code}、{code}kbd{/code}、{code}time{/code} 这些。
 - {code}script{/code}、{code}style{/code}、{code}iframe{/code}、{code}object{/code}、表单控件、SVG、MathML 会被丢掉；
   事件属性（{code}onclick{/code} 这类）和 {code}javascript:{/code}、{code}data:{/code} 地址也不会保留。
 - 内联样式只放行颜色、边框、留白、宽高、对齐这些属性；带 {code}url(){/code}、{code}expression{/code} 的值会被丢掉。
-- 站点在 {code}config/nomencode.php{/code} 里把 {code}html{/code} 设为 {code}false{/code} 可以关掉这个块，
-  关掉后 HTML 按代码显示。
+- 裸 HTML 块读到空行结束；{code}pre{/code} 读到 {code}</pre>{/code}，注释读到 {code}-->{/code}。
+  里面的内容原样交给白名单，不再按 Markdown 或 NomenCode 解析。
+- 站点在 {code}config/nomencode.php{/code} 里把 {code}html{/code} 设为 {code}false{/code} 可以关掉 HTML，
+  关掉后 {code}::html{/code} 和裸标签都按代码显示。
 - 命令行 C 解析器默认也把 {code}::html{/code} 当代码转义；处理自己写的本地文件时才可以加 {code}--allow-html{/code}
-  原样输出，不要把不可信内容交给这个开关。
+  原样输出，不要把不可信内容交给这个开关。Nomen 里走 C 引擎时，带 HTML 的正文会交给 PHP 过滤。
 
 :: 指令
 
@@ -150,7 +166,7 @@ return [
 - 版本页显示当前实现，例如 {code}2.0 (PHP Edition){/code} 或 {code}2.0 (C Edition){/code}。
 - C 进程只用于解析和渲染；模板、链接解析、缓存仍由 PHP 负责。C 不可用或报错时当次回退 PHP。
 - 有插件注册了标签或函数时自动走 PHP，因为 C 进程执行不了 PHP 回调。
-- {code}::html{/code} 块始终由 PHP 处理，保证白名单过滤生效。
+- 裸 HTML 和 {code}::html{/code} 块始终由 PHP 处理，保证白名单过滤生效。
 - C 进程带 {code}--safe{/code}：不读站点配置、不展开文件模板、不执行 Module。
 - 核心不提供 Module。需要 Module 的站点自己用 NomenCode 命令行，并在配置里写
   {code}"modules_enabled": true{/code}，或者运行时加 {code}--allow-modules{/code}；两者都没有时 Module 不启动。
