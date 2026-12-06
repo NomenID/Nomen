@@ -33,7 +33,7 @@ class NomenCode
 
     private const RENDER_TTL = 3600;
 
-    private const RENDER_CACHE_VERSION = 3;
+    private const RENDER_CACHE_VERSION = 5;
 
     private const LINK_TTL = 3600;
 
@@ -207,6 +207,7 @@ class NomenCode
             'templates'      => true,
             'template_depth' => 16,
             'timeout'        => 1.5,
+            'html'           => true,
         ], is_array($config) ? $config : []);
     }
 
@@ -278,7 +279,9 @@ class NomenCode
         $html = $ttl > 0 ? Cache::get($key) : null;
         if (!is_string($html)) {
             $parsed = self::parseNow($text, !Engine::isActive(), Engine::isActive());
-            if (Engine::isActive() && !str_contains($text, '{{')) {
+            // ::html 必须走 PHP 的白名单过滤，C 进程只负责转义
+            $needsPhp = str_contains($text, '::html');
+            if (!$needsPhp && Engine::isActive() && !str_contains($text, '{{')) {
                 $html = Engine::render(
                     (string)$parsed['text'],
                     Engine::linkMap((string)$parsed['text'], $context)
@@ -313,6 +316,63 @@ class NomenCode
         $plain = (string)preg_replace('/\n{3,}/', "\n\n", $plain);
 
         return trim($plain);
+    }
+
+    /**
+     * 二三级标题。id 和 Blocks 渲染出来的一致，Pages 之类的文档渲染器可以直接做目录。
+     *
+     * @param array<string, mixed> $context
+     * @return array<int, array{level: int, id: string, text: string}>
+     */
+    public static function outline(string $text, array $context = []): array
+    {
+        $parsed = self::parse($text, $context);
+        $lines = explode("\n", (string)($parsed['text'] ?? ''));
+        $toc = [];
+        $anchors = [];
+        $inCode = false;
+        $inHtml = false;
+
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+
+            if ($inCode || $inHtml) {
+                if (preg_match('/^::end\s*$/', $trimmed)) {
+                    $inCode = false;
+                    $inHtml = false;
+                }
+                continue;
+            }
+            if (preg_match('/^::code(?:\s|$)/', $trimmed)) {
+                $inCode = true;
+                continue;
+            }
+            if (preg_match('/^::html\s*$/', $trimmed)) {
+                $inHtml = true;
+                continue;
+            }
+            if (!preg_match('/^(:{2,6})\s+(.+?)\s*$/', $trimmed, $match)) {
+                continue;
+            }
+
+            $level = strlen($match[1]);
+            if ($level < 2 || $level > 3) {
+                continue;
+            }
+
+            $plain = Blocks::headingText($match[2]);
+            $base = Blocks::slug($plain);
+            $id = $base;
+            $index = 0;
+            while (isset($anchors[$id])) {
+                $index++;
+                $id = $base . '-' . $index;
+            }
+            $anchors[$id] = true;
+            $toc[] = ['level' => $level, 'id' => $id, 'text' => $plain];
+        }
+
+        return $toc;
     }
 
     /**

@@ -100,7 +100,7 @@ test('NomenCode 1.0 原生块级', static function (): void {
     $html = NomenCode::render(":: 标题\n\n::* one\n::* two\n::# first\n::# second\n\n::> quote\n\n::---");
 
     assertSame(
-        '<h2>标题</h2>' . "\n"
+        '<h2 id="标题">标题</h2>' . "\n"
         . '<ul><li>one</li><li>two</li></ul><ol><li>first</li><li>second</li></ol>' . "\n"
         . '<blockquote><p>quote</p></blockquote>' . "\n"
         . '<hr>',
@@ -173,11 +173,11 @@ test('NomenCode 2.0 模板展开', static function (): void {
 
     try {
         assertSame(
-            '<h2>标题</h2>' . "\n" . '<p>正文</p>',
+            '<h2 id="标题">标题</h2>' . "\n" . '<p>正文</p>',
             NomenCode::render('{{Box|title=标题|body=正文}}')
         );
         assertSame(
-            '<h2>只有标题</h2>' . "\n" . '<p>默认正文</p>',
+            '<h2 id="只有标题">只有标题</h2>' . "\n" . '<p>默认正文</p>',
             NomenCode::render('{{Box|title=只有标题}}')
         );
         assertSame('<p>{{Missing}}</p>', NomenCode::render('{{Missing}}'));
@@ -188,6 +188,59 @@ test('NomenCode 2.0 模板展开', static function (): void {
     } finally {
         Hooks::removeAll('nomencode.template');
     }
+});
+
+test('原生表格、对齐与单元格里的竖线', static function (): void {
+    $html = NomenCode::render(
+        "::table\n"
+        . "| 键 | 说明 |\n"
+        . "| :--- | ---: |\n"
+        . "| {code}{link:/w/start|开始}{/code} | {b}通过{/b} |\n"
+        . "::end"
+    );
+
+    assertSame(
+        '<div class="nc-table"><table><thead><tr>'
+        . '<th style="text-align:left">键</th><th style="text-align:right">说明</th>'
+        . '</tr></thead><tbody><tr>'
+        . '<td style="text-align:left"><code>{link:/w/start|开始}</code></td>'
+        . '<td style="text-align:right"><strong>通过</strong></td>'
+        . '</tr></tbody></table></div>',
+        $html
+    );
+});
+
+test('::html 过滤脚本、事件和危险地址', static function (): void {
+    $html = NomenCode::render(
+        "::html\n"
+        . '<div class="infobox" style="border:1px solid #ccc;background:url(x)" onclick="alert(1)">'
+        . '<a href="javascript:alert(1)">坏</a>'
+        . '<a href="https://example.com">好</a>'
+        . '<script>alert(1)</script>'
+        . '</div>'
+        . "\n::end"
+    );
+
+    assertSame(
+        '<div class="nc-html"><div class="infobox" style="border:1px solid #ccc">'
+        . '<a>坏</a><a href="https://example.com" rel="noopener nofollow">好</a></div></div>',
+        $html
+    );
+});
+
+test('outline 和标题锚点保持一致', static function (): void {
+    $text = ":: 一\n\n::: 二\n\n::code\n:: 不算\n::end\n\n:: 一";
+
+    assertSame([
+        ['level' => 2, 'id' => '一', 'text' => '一'],
+        ['level' => 3, 'id' => '二', 'text' => '二'],
+        ['level' => 2, 'id' => '一-1', 'text' => '一'],
+    ], NomenCode::outline($text));
+
+    $html = NomenCode::render($text);
+    assertTrue(str_contains($html, '<h2 id="一">'));
+    assertTrue(str_contains($html, '<h3 id="二">'));
+    assertTrue(str_contains($html, '<h2 id="一-1">'));
 });
 
 test('NomenCode 版本', static function (): void {

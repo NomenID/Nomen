@@ -4,7 +4,7 @@
 >
 > 来源：`config/nomencode.php`
 
-共 5 项。
+共 6 项。
 
 ## 配置项
 
@@ -14,5 +14,6 @@
 | `binary` | — | '' | — |
 | `templates` | — | true | — |
 | `template_depth` | — | 16 | — |
+| `html` | — | true | — |
 | `timeout` | — | 1 | — |
 

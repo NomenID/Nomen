@@ -9,10 +9,13 @@
 
 namespace Nomen\Src\NomenCode;
 
+use Nomen\Src\NomenCode;
+
 /**
  * 块级：只认 NomenCode 原生 `::` 开头。
  *
- * 表格、定义列表、围栏代码这些兼容写法不在核心；需要的话由插件自己的渲染器处理。
+ * 表格用 `::table` … `::end` 包住 `|` 分隔的行；HTML 用 `::html` … `::end`，
+ * 只保留白名单里的标签和属性。围栏代码、定义列表这些兼容写法不在核心。
  */
 final class Blocks
 {
@@ -21,6 +24,9 @@ final class Blocks
 
     /** @var array<string, string> */
     private array $escapes;
+
+    /** @var array<string, true> */
+    private array $anchors = [];
 
     /**
      * @param array<string, mixed> $context
@@ -34,6 +40,7 @@ final class Blocks
 
     public function render(string $text): string
     {
+        $this->anchors = [];
         $text = str_replace(["\r\n", "\r", "\x00"], ["\n", "\n", ''], $text);
         $html = $this->blocks(explode("\n", $text));
 
@@ -84,9 +91,21 @@ final class Blocks
                 continue;
             }
 
+            if (preg_match('/^\s*::table\s*$/', $line)) {
+                $out[] = $this->tableBlock($lines, $i);
+                continue;
+            }
+
+            if (preg_match('/^\s*::html\s*$/', $line)) {
+                $out[] = $this->htmlBlock($lines, $i);
+                continue;
+            }
+
             if (preg_match('/^\s*(:{2,6})\s+(.+?)\s*$/', $line, $m)) {
                 $level = min(6, strlen($m[1]));
-                $out[] = '<h' . $level . '>' . $this->inline($m[2]) . '</h' . $level . '>';
+                $inline = $this->inline($m[2]);
+                $id = $this->anchor(self::headingText($m[2]));
+                $out[] = '<h' . $level . ' id="' . $id . '">' . $inline . '</h' . $level . '>';
                 $i++;
                 continue;
             }
@@ -130,6 +149,208 @@ final class Blocks
     }
 
     /** @param array<int, string> $lines */
+    private function tableBlock(array $lines, int &$i): string
+    {
+        $i++;
+        $rows = [];
+        $align = [];
+
+        while ($i < count($lines)) {
+            $line = $lines[$i];
+            $i++;
+            if (preg_match('/^\s*::end\s*$/', $line)) {
+                break;
+            }
+
+            $trimmed = trim($line);
+            if ($trimmed === '' || !str_starts_with($trimmed, '|')) {
+                continue;
+            }
+
+            $cells = self::tableCells($trimmed);
+            if ($cells === []) {
+                continue;
+            }
+
+            if (self::tableSeparator($cells)) {
+                if ($align === []) {
+                    $align = self::tableAlign($cells);
+                }
+                continue;
+            }
+
+            $rows[] = $cells;
+        }
+
+        if ($rows === []) {
+            return '';
+        }
+
+        $head = array_shift($rows);
+        $width = count($head);
+        $html = '<div class="nc-table"><table><thead><tr>';
+        foreach ($head as $index => $cell) {
+            $html .= '<th' . self::alignStyle($align[$index] ?? '') . '>' . $this->inline($cell) . '</th>';
+        }
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr>';
+            for ($index = 0; $index < $width; $index++) {
+                $html .= '<td' . self::alignStyle($align[$index] ?? '') . '>'
+                    . $this->inline($row[$index] ?? '') . '</td>';
+            }
+            $html .= '</tr>';
+        }
+
+        return $html . '</tbody></table></div>';
+    }
+
+    /** @param array<int, string> $lines */
+    private function htmlBlock(array $lines, int &$i): string
+    {
+        $i++;
+        $raw = [];
+
+        while ($i < count($lines)) {
+            $line = $lines[$i];
+            $i++;
+            if (preg_match('/^\s*::end\s*$/', $line)) {
+                break;
+            }
+            $raw[] = $line;
+        }
+
+        $source = implode("\n", $raw);
+        if (!(bool)(NomenCode::config()['html'] ?? true)) {
+            return '<pre><code>' . htmlspecialchars($source, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</code></pre>';
+        }
+
+        $html = Html::sanitize($source);
+
+        return $html === '' ? '' : '<div class="nc-html">' . $html . '</div>';
+    }
+
+    /** @return array<int, string> */
+    private static function tableCells(string $line): array
+    {
+        $line = trim($line);
+        if (str_starts_with($line, '|')) {
+            $line = substr($line, 1);
+        }
+        if (str_ends_with($line, '|')) {
+            $line = substr($line, 0, -1);
+        }
+
+        $cells = [];
+        $current = '';
+        $length = strlen($line);
+
+        for ($index = 0; $index < $length; $index++) {
+            $char = $line[$index];
+            if ($char === '\\' && $index + 1 < $length && $line[$index + 1] === '|') {
+                $current .= '|';
+                $index++;
+                continue;
+            }
+            if ($char === '{') {
+                if (substr($line, $index, 6) === '{code}') {
+                    $close = strpos($line, '{/code}', $index + 6);
+                    if ($close !== false) {
+                        $current .= substr($line, $index, $close + 7 - $index);
+                        $index = $close + 6;
+                        continue;
+                    }
+                }
+                $close = strpos($line, '}', $index + 1);
+                if ($close !== false) {
+                    $current .= substr($line, $index, $close + 1 - $index);
+                    $index = $close;
+                    continue;
+                }
+            }
+            if ($char === '|') {
+                $cells[] = trim($current);
+                $current = '';
+                continue;
+            }
+            $current .= $char;
+        }
+        $cells[] = trim($current);
+
+        return $cells;
+    }
+
+    /** @param array<int, string> $cells */
+    private static function tableSeparator(array $cells): bool
+    {
+        foreach ($cells as $cell) {
+            if (preg_match('/^:?-{3,}:?$/', $cell) !== 1) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @param array<int, string> $cells */
+    private static function tableAlign(array $cells): array
+    {
+        $align = [];
+        foreach ($cells as $cell) {
+            $left = str_starts_with($cell, ':');
+            $right = str_ends_with($cell, ':');
+            $align[] = $left && $right ? 'center' : ($right ? 'right' : ($left ? 'left' : ''));
+        }
+
+        return $align;
+    }
+
+    private static function alignStyle(string $align): string
+    {
+        return in_array($align, ['left', 'center', 'right'], true)
+            ? ' style="text-align:' . $align . '"'
+            : '';
+    }
+
+    /** 标题的纯文本：去掉行内标签和链接目标，给锚点和目录用 */
+    public static function headingText(string $text): string
+    {
+        $text = preg_replace('/\{code\}(.*?)\{\/code\}/su', '$1', $text) ?? $text;
+        $text = preg_replace('/\{(?:link|url|img):([^|{}]+)\|([^{}]*)\}/u', '$2', $text) ?? $text;
+        $text = preg_replace('/\{(?:link|url|img):([^{}]+)\}/u', '$1', $text) ?? $text;
+        $text = preg_replace('/\{\/[a-z][^{}]*\}/ui', '', $text) ?? $text;
+        $text = preg_replace('/\{[a-z][^{}]*\}/ui', '', $text) ?? $text;
+        $text = str_replace(['{', '}'], '', $text);
+
+        return trim(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    public static function slug(string $text): string
+    {
+        $id = mb_strtolower($text, 'UTF-8');
+        $id = preg_replace('/[^\p{L}\p{N}\s_-]+/u', '', $id) ?? $id;
+        $id = preg_replace('/[\s_-]+/u', '-', $id) ?? $id;
+        $id = trim($id, '-');
+
+        return $id === '' ? 'section' : $id;
+    }
+
+    private function anchor(string $text): string
+    {
+        $base = self::slug($text);
+        $id = $base;
+        $index = 0;
+        while (isset($this->anchors[$id])) {
+            $index++;
+            $id = $base . '-' . $index;
+        }
+        $this->anchors[$id] = true;
+
+        return $id;
+    }
+
+    /** @param array<int, string> $lines */
     private function startsBlock(array $lines, int $i): bool
     {
         $line = $lines[$i];
@@ -140,6 +361,8 @@ final class Blocks
             || preg_match('/^\s*::[*#]+\s+/', $line)
             || preg_match('/^\s*:{2,6}\s+/', $line)
             || preg_match('/^\s*::code(?:\s|$)/', $line)
+            || preg_match('/^\s*::table\s*$/', $line)
+            || preg_match('/^\s*::html\s*$/', $line)
         );
     }
 

@@ -8,10 +8,11 @@
 
 ```json
 // config/plugins/pages.json
-{"base_path": "/w"}
+{"base_path": "/w", "history": "public"}
 ```
 
-后台「接入点」能改。
+后台「接入点」能改。`history` 是 `public`、`editors` 或 `admin`；设成 `admin` 时只有管理员能看页面历史，
+普通访客（包括能编辑的人）打开历史地址会拿到 404。
 
 ## 写页面
 
@@ -22,10 +23,18 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ```
 
+- 页面默认按 Markdown 渲染。第一行单独写 `@nomencode`，整页改用 NomenCode 渲染，标题和右侧目录照常生成。
 - `--prefix` 决定站内路径（`local-docs/install`）。
 - `--update` 覆盖已有页面；不加只补缺。
 - 目录**递归**，别把内部笔记放在被导入的目录下。
 - 相对 `.md` 链接会被改写成站内地址；跨目录引用要写绝对地址。
+
+页面地址后面加 `?view=nomenpagesraw` 可以看未渲染的正文，输出是 `text/plain`。草稿只有能编辑的人拿得到。
+
+## 历史
+
+每次保存都会留一条版本，页面右上角的「历史」可以对比和恢复。管理员在历史页能删单条版本，也能清空整页历史；
+页面正文不受影响。删除版本会写进活动日志。
 
 ## 侧边栏
 
