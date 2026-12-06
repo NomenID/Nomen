@@ -8,12 +8,13 @@
 
 ```json
 // config/plugins/pages.json
-{"base_path": "/w", "history": "public", "html": true}
+{"base_path": "/w", "history": "public", "html": true, "sitemap": true, "sitemap_interval": 3600}
 ```
 
 后台「接入点」能改。`history` 是 `public`、`editors` 或 `admin`；设成 `admin` 时只有管理员能看页面历史，
 普通访客（包括能编辑的人）打开历史地址会拿到 404。`html` 默认打开，页面正文里的 HTML 走白名单过滤；
-设成 `false` 就全部按文本转义。
+设成 `false` 就全部按文本转义。`sitemap` 默认打开，`sitemap_interval` 是重新生成的间隔（秒，
+60–86400，默认 3600）；页面一改缓存键就换，下一次请求会立即重新生成。
 
 ## 写页面
 

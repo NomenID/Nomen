@@ -102,6 +102,7 @@ HTML 可以直接写在正文里，输出前会过一遍白名单。块级标签
   里面的内容原样交给白名单，不再按 Markdown 或 NomenCode 解析。
 - 站点在 {code}config/nomencode.php{/code} 里把 {code}html{/code} 设为 {code}false{/code} 可以关掉 HTML，
   关掉后 {code}::html{/code} 和裸标签都按代码显示。
+- 完整的标签、属性、取值和示例见 {url:https://nomenid.org/w/nomencode/html|NomenCode 的 HTML 文档}。
 - 命令行 C 解析器同样走白名单过滤；处理自己写的本地文件时加 {code}--allow-html{/code} 才会把 {code}::html{/code}
   内容原样输出。Nomen 里走 C 引擎时，带 HTML 的正文仍交给 PHP 过滤，保证和 Pages 页面的输出一致。
 
