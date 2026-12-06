@@ -1,9 +1,9 @@
 @nomencode
 :: NomenCode 3.0
 
-NomenCode 的 PHP 实现随核心发布，不能单独安装；C 解析器是可选的可执行文件。
+NomenCode 的 PHP 实现随核心发布，不能单独安装；C 解析器是可选的守护进程或可执行文件。
 核心只认下面的原生 `{}` / `::` 写法；Markdown 兼容由 Pages 插件处理，HTML 按白名单过滤后可以直接写。
-2.0 加了模板展开和原生表格，3.0 加了安全 HTML；默认由 PHP 解析，站长也可以安装 NomenCode 可执行文件切到更快的 C 解析。
+2.0 加了模板展开和原生表格，3.0 加了安全 HTML；默认由 PHP 解析，站长也可以安装 NomenCode 守护进程或可执行文件切到更快的 C 解析。
 
 :: 行内
 
@@ -169,8 +169,20 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 默认用 PHP 解析，装好就能用。**建议再装一份 C 解析器**：同一套语法，解析和渲染快得多，
 文档站这种整页都是 NomenCode 的站点最明显；核心在 C 不可用或报错时当次回退 PHP，不影响出页面。
 
-站长在 {code}config/nomencode.php{/code} 里把 {code}engine{/code} 改成 {code}c{/code}、
-{code}binary{/code} 指向本机安装的 {code}nomencode{/code} 可执行文件，就可以走 C 解析：
+最快的方式是让 {code}nomencode daemon{/code} 常驻：进程活着、配置早就读好了，一次渲染只剩一次本地往返。
+把它交给 systemd 之类的服务管理器，然后让 Nomen 连 Unix socket：
+
+::code php
+return [
+    'engine' => 'c',
+    'socket' => '/run/nomencode/render.sock',
+    'templates' => true,
+    'html' => true,
+    'timeout' => 1.5,
+];
+::end
+
+没有守护进程时，也可以每次起一个 {code}nomencode{/code} 子进程：
 
 ::code php
 return [
@@ -182,16 +194,20 @@ return [
 ];
 ::end
 
-- 版本页显示当前实现：PHP 版写语言版本，如 {code}3.0 (PHP Edition){/code}；C 版直接读二进制自己的版本，
-  如 {code}3.4 (C Edition){/code}，换二进制就跟着变，结果缓存一天。
-- 宝塔这类把 {code}open_basedir{/code} 限制在站点目录的主机，要把二进制所在目录加进允许列表，
+Windows 或守护进程在另一台机器上时，用 {code}endpoint{/code} 写 {code}host:port{/code}；{code}socket{/code} 优先。
+{code}engine{/code} 是 {code}auto{/code} 时，有 {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} 任意一种就走 C。
+
+- 版本页显示当前实现：PHP 版写语言版本，如 {code}3.0 (PHP Edition){/code}；C 版直接读守护进程或二进制的版本，
+  如 {code}3.4 (C Edition){/code}，换了就跟着变，结果缓存一天。
+- 守护进程连不上，或返回 status 1（正文有解析错误），当次改用 {code}binary{/code}；再不行回退 PHP。
+- 宝塔这类把 {code}open_basedir{/code} 限制在站点目录的主机，要把 socket 所在目录或二进制目录加进允许列表，
   否则核心看不到文件、直接按 PHP 处理。
-- C 进程只用于解析和渲染；模板、链接解析、缓存仍由 PHP 负责。C 不可用或报错时当次回退 PHP。
+- C 进程只用于解析和渲染；模板、链接解析、缓存仍由 PHP 负责。
 - 有插件注册了标签或函数时自动走 PHP，因为 C 进程执行不了 PHP 回调。
-- 裸 HTML 和 {code}::html{/code} 块始终由 PHP 处理，保证白名单过滤生效。
-- C 进程带 {code}--safe{/code}：不读站点配置、不展开文件模板、不执行 Module。
+- 裸 HTML 和 `::html` 块始终由 PHP 处理，保证白名单过滤生效。
+- 守护进程和子进程都带 `--safe`：不读站点配置、不展开文件模板、不执行 Module。
 - 核心不提供 Module。需要 Module 的站点自己用 NomenCode 命令行，并在配置里写
-  {code}"modules_enabled": true{/code}，或者运行时加 {code}--allow-modules{/code}；两者都没有时 Module 不启动。
+  `"modules_enabled": true`，或者运行时加 `--allow-modules`；两者都没有时 Module 不启动。
 
 :: 插件扩展
 

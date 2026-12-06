@@ -205,6 +205,8 @@ class NomenCode
 
         return self::$config = array_replace([
             'engine'          => 'php',
+            'socket'          => '',
+            'endpoint'        => '',
             'binary'          => '',
             'templates'       => true,
             'template_depth'  => 16,
