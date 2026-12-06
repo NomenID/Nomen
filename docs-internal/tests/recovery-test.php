@@ -592,8 +592,9 @@ if ($ONLY === '') {
     $pdo3->exec('CREATE TABLE user_authorizations (user_id INTEGER, client_id TEXT)');
     $pdo3->exec('CREATE TABLE oauth_clients (client_id TEXT, name TEXT)');
     $pdo3->exec('CREATE TABLE activity_logs (id INTEGER PRIMARY KEY AUTOINCREMENT,
-        actor_type TEXT, actor_id INTEGER, actor_username TEXT,
-        action TEXT, category TEXT, target_type TEXT, target_id TEXT, target_name TEXT,
+        unid TEXT, actor_type TEXT, actor_id INTEGER, actor_username TEXT,
+        action TEXT, category TEXT, level TEXT NOT NULL DEFAULT \'blue\',
+        target_type TEXT, target_id TEXT, target_name TEXT,
         summary TEXT, changes TEXT, ip_address TEXT, user_agent TEXT, device_name TEXT,
         created_at TEXT)');
     $pdo3->exec("INSERT INTO oauth_clients (client_id, name) VALUES
@@ -635,27 +636,40 @@ if ($ONLY === '') {
         (int)$pdo3->query("SELECT COUNT(*) FROM activity_logs WHERE action = 'oauth.revoke'")->fetchColumn(), 2);
 
     echo "\n---- 仪表盘「最近活动」 ----\n";
-    // 一次两步验证登录在库里是两条（auth.2fa_passed + auth.login），
-    // 用户视图只留后者，所以要多取一些再滤，且滤完仍要凑满 10 条
+    // 白档（文档重定向）和登录过程里的 2FA 通过都不进用户视图，
+    // 所以要多取一些再滤，且滤完仍要凑满 10 条
     $pdo3->exec('DELETE FROM activity_logs');
     $seed = $pdo3->prepare("INSERT INTO activity_logs
-        (actor_type, actor_id, action, category, summary, device_name, created_at)
-        VALUES ('user', 7, :a, 'auth', :sm, 'Windows 10 · Chrome', :ts)");
+        (actor_type, actor_id, action, category, level, summary, device_name, created_at)
+        VALUES ('user', 7, :a, 'auth', :lv, :sm, 'Windows 10 · Chrome', :ts)");
     for ($i = 1; $i <= 12; $i++) {
-        // 最新的两条（第 11、12 天）是一次「两步验证通过」，应当被滤掉
-        $action = $i >= 11 ? 'auth.2fa_passed' : 'auth.login';
-        $seed->execute([':a' => $action, ':sm' => $action, ':ts' => sprintf('2026-10-%02d 10:00:00', $i)]);
+        // 最新的两条：一次白档重定向、一次 2FA 通过，都应当被滤掉
+        if ($i === 12) {
+            $action = 'pages.redirect';
+            $level = 'white';
+        } elseif ($i === 11) {
+            $action = 'auth.2fa_passed';
+            $level = 'blue';
+        } else {
+            $action = 'auth.login';
+            $level = 'blue';
+        }
+        $seed->execute([':a' => $action, ':lv' => $level, ':sm' => $action,
+            ':ts' => sprintf('2026-10-%02d 10:00:00', $i)]);
     }
 
     // 2026-11-05 起「最近活动」的过滤逻辑挪到公开静态方法 activityFeedFor（真 SPA 数据源）
     $list = \Nomen\Controllers\DashboardController::activityFeedFor(7, 10);
 
-    $check('滤掉两条 2FA 后仍凑满 10 条', count($list), 10);
-    $check('列表里没有 auth.2fa_passed',
+    $check('滤掉白档与 2FA 后仍凑满 10 条', count($list), 10);
+    $check('列表里没有 2FA 通过',
         in_array('auth.2fa_passed', array_column($list, 'action'), true), false);
-    $check('两条 2FA 都滤掉了', count(array_filter($list, fn($r) => $r['action'] !== 'auth.login')), 0);
-    $check('最新的 2FA 被滤掉后，时间倒序最新是第 10 天',
-        (string)$list[0]['created_at'], '2026-10-10 10:00:00');
+    $check('列表里没有白档的文档重定向',
+        in_array('pages.redirect', array_column($list, 'action'), true), false);
+    $check('留下的都是普通登录',
+        count(array_filter($list, fn($r) => $r['action'] !== 'auth.login')), 0);
+    $check('最新的噪音被滤掉后，时间倒序最新是第 10 天',
+        (string)$list[0]['created_at'], '2026-10-10 10:00');
 
     echo "\n---- 源码不变量 ----\n";
     $recoverySrc = file_get_contents(PROJ . '/controllers/RecoveryController.php');

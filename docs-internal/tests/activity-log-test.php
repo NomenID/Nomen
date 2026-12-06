@@ -54,8 +54,10 @@ function makePdo(): PDO
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $pdo->exec('CREATE TABLE activity_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        unid TEXT,
         actor_type TEXT DEFAULT "user", actor_id INTEGER, actor_username TEXT,
-        action TEXT, category TEXT, target_type TEXT, target_id TEXT,
+        action TEXT, category TEXT, level TEXT NOT NULL DEFAULT "blue",
+        target_type TEXT, target_id TEXT,
         target_name TEXT, summary TEXT, changes TEXT,
         ip_address TEXT, user_agent TEXT, device_name TEXT,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP)');
@@ -171,7 +173,7 @@ if ($ONLY === '') {
         count(ActivityLog::diff(['icon' => 'a.png'], ['icon' => 'b.png'], ['icon'])), 1);
 
     // ------------------------------------------------------------ 3) 动作登记
-    echo "\n==== 3) 开放平台的动作与分类已登记 ====\n";
+    echo "\n==== 3) 动作登记与等级分档 ====\n";
     $check('「开放平台」分类存在', ActivityLog::CATEGORIES[ActivityLog::CAT_DEV] ?? null, 'Open Platform');
     $check('分类图标存在', ActivityLog::iconFor(ActivityLog::CAT_DEV) !== '•', true);
     foreach ([
@@ -180,6 +182,21 @@ if ($ONLY === '') {
     ] as $action) {
         $check("动作有中文名 {$action}", ActivityLog::actionLabel($action) !== $action, true);
     }
+
+    // 白档只给纯噪音；登录 / 授权 / 更新带安全或状态信息，走蓝档
+    $check('登录是蓝档', ActivityLog::levelFor('auth.login'), 'blue');
+    $check('登出是蓝档', ActivityLog::levelFor('auth.logout'), 'blue');
+    $check('注册是蓝档', ActivityLog::levelFor('auth.register'), 'blue');
+    $check('2FA 通过是蓝档', ActivityLog::levelFor('auth.2fa_passed'), 'blue');
+    $check('静默授权是蓝档', ActivityLog::levelFor('oauth.authorize_silent'), 'blue');
+    $check('令牌签发是蓝档', ActivityLog::levelFor('oauth.token_issued'), 'blue');
+    $check('自动更新成功是蓝档', ActivityLog::levelFor('system.update_success'), 'blue');
+    $check('手动更新成功是蓝档', ActivityLog::levelFor('system.update_manual_success'), 'blue');
+    $check('家庭邀请过期是蓝档', ActivityLog::levelFor('family.invite_expired'), 'blue');
+    $check('文档重定向是白档', ActivityLog::levelFor('pages.redirect'), 'white');
+    $check('彩蛋看过是白档', ActivityLog::levelFor('newyear.seen'), 'white');
+    $check('登录失败是琥珀档', ActivityLog::levelFor('auth.login_failed'), 'amber');
+    $check('删用户是红档', ActivityLog::levelFor('admin.user_delete'), 'red');
 }
 
 // ---------------------------------------------------------------- 4) 头像端到端

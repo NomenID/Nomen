@@ -51,18 +51,13 @@ class ActivityLog
         self::LEVEL_RED   => 'Nomen Red',
     ];
 
-    /** 没列出来的动作按 blue；插件可以用 activity.levels 钩子补自己的动作 */
+    /**
+     * 没列出来的动作按 blue。白色只给纯噪音（文档重定向命中、彩蛋看过）；
+     * 登录 / 授权 / 更新这类带安全或状态信息的动作走蓝档。
+     * 插件可以用 activity.levels 钩子补自己的动作。
+     */
     private const ACTION_LEVELS = [
-        'auth.login'                      => self::LEVEL_WHITE,
-        'auth.logout'                     => self::LEVEL_WHITE,
-        'auth.register'                   => self::LEVEL_WHITE,
-        'auth.2fa_passed'                 => self::LEVEL_WHITE,
-        'oauth.authorize_silent'          => self::LEVEL_WHITE,
-        'oauth.token_issued'              => self::LEVEL_WHITE,
         'pages.redirect'                  => self::LEVEL_WHITE,
-        'system.update_success'           => self::LEVEL_WHITE,
-        'system.update_manual_success'    => self::LEVEL_WHITE,
-        'family.invite_expired'           => self::LEVEL_WHITE,
         'newyear.seen'                    => self::LEVEL_WHITE,
 
         'auth.login_failed'               => self::LEVEL_AMBER,
@@ -593,12 +588,27 @@ class ActivityLog
         return $row ?: null;
     }
 
-    public static function recentFor(int $userId, int $limit = 10): array
+    /**
+     * 某个用户最近的日志。$excludeLevels 用于用户可见的视图滤掉噪音档。
+     */
+    public static function recentFor(int $userId, int $limit = 10, array $excludeLevels = []): array
     {
-        $stmt = self::db()->prepare(
-            'SELECT * FROM activity_logs WHERE actor_id = :u ORDER BY created_at DESC, id DESC LIMIT :lim'
-        );
+        $sql = 'SELECT * FROM activity_logs WHERE actor_id = :u';
+        $levels = array_values(array_unique(array_map('strval', $excludeLevels)));
+        $placeholders = [];
+        foreach ($levels as $i => $level) {
+            $placeholders[] = ':l' . $i;
+        }
+        if ($placeholders) {
+            $sql .= ' AND level NOT IN (' . implode(', ', $placeholders) . ')';
+        }
+        $sql .= ' ORDER BY created_at DESC, id DESC LIMIT :lim';
+
+        $stmt = self::db()->prepare($sql);
         $stmt->bindValue(':u', $userId, PDO::PARAM_INT);
+        foreach ($levels as $i => $level) {
+            $stmt->bindValue(':l' . $i, $level, PDO::PARAM_STR);
+        }
         $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();

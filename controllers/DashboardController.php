@@ -363,8 +363,10 @@ class DashboardController
 
     public static function activityFeedFor(int $userId, int $limit = 10): array
     {
+        // 用户自己的「最近活动」不展示白档噪音（文档重定向、彩蛋），
+        // 登录过程里的 2FA 通过和令牌交换也不展示
         $hidden = ['auth.2fa_passed', 'oauth.token_issued'];
-        $rows = ActivityLog::recentFor($userId, $limit * 2);
+        $rows = ActivityLog::recentFor($userId, $limit * 2, [ActivityLog::LEVEL_WHITE]);
         $rows = array_filter($rows, static fn(array $row) => !in_array($row['action'], $hidden, true));
 
         return array_map(static function (array $row): array {
