@@ -2232,5 +2232,17 @@
     "Approve page change": "Luluskan perubahan halaman",
     "Reject page change": "Tolak perubahan halaman",
     "Restore page version": "Pulihkan versi halaman",
-    "Viewed the New Year animation": "Menonton animasi Tahun Baru"
+    "Viewed the New Year animation": "Menonton animasi Tahun Baru",
+    "Requirements": "Keperluan",
+    "No plugin prerequisites.": "Tiada prasyarat pemalam.",
+    "Not installed": "Tidak dipasang",
+    "Version too low": "Versi terlalu rendah",
+    "Failed to load": "Gagal dimuatkan",
+    "Allow full access": "Benarkan akses penuh",
+    "Write actions from this key will run without asking you.": "Tindakan tulis daripada kunci ini akan berjalan tanpa bertanya kepadamu.",
+    "Full access": "Akses penuh",
+    "Writes run without approval": "Tulisan berjalan tanpa kelulusan",
+    "You can confirm now.": "Kamu boleh sahkan sekarang.",
+    "Read for {:n}s": "Baca selama {:n} saat",
+    "Confirm full access": "Sahkan akses penuh"
 }

@@ -2232,5 +2232,17 @@
     "Approve page change": "Zatwierdź zmianę strony",
     "Reject page change": "Odrzuć zmianę strony",
     "Restore page version": "Przywróć wersję strony",
-    "Viewed the New Year animation": "Obejrzano animację noworoczną"
+    "Viewed the New Year animation": "Obejrzano animację noworoczną",
+    "Requirements": "Wymagania",
+    "No plugin prerequisites.": "Brak wymaganych wtyczek.",
+    "Not installed": "Nie zainstalowano",
+    "Version too low": "Wersja zbyt niska",
+    "Failed to load": "Nie udało się wczytać",
+    "Allow full access": "Zezwól na pełny dostęp",
+    "Write actions from this key will run without asking you.": "Operacje zapisu z tego klucza będą wykonywane bez pytania.",
+    "Full access": "Pełny dostęp",
+    "Writes run without approval": "Zapisy bez zatwierdzenia",
+    "You can confirm now.": "Możesz teraz potwierdzić.",
+    "Read for {:n}s": "Czytaj przez {:n} s",
+    "Confirm full access": "Potwierdź pełny dostęp"
 }

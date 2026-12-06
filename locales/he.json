@@ -2232,5 +2232,17 @@
     "Approve page change": "אישור שינוי בדף",
     "Reject page change": "דחיית שינוי בדף",
     "Restore page version": "שחזור גרסת דף",
-    "Viewed the New Year animation": "צפה באנימציית השנה החדשה"
+    "Viewed the New Year animation": "צפה באנימציית השנה החדשה",
+    "Requirements": "דרישות",
+    "No plugin prerequisites.": "אין דרישות מוקדמות לתוספים.",
+    "Not installed": "לא מותקן",
+    "Version too low": "גרסה נמוכה מדי",
+    "Failed to load": "הטעינה נכשלה",
+    "Allow full access": "אפשר גישה מלאה",
+    "Write actions from this key will run without asking you.": "פעולות כתיבה ממפתח זה ירוצו בלי לשאול אותך.",
+    "Full access": "גישה מלאה",
+    "Writes run without approval": "כתיבות רצות בלי אישור",
+    "You can confirm now.": "אפשר לאשר עכשיו.",
+    "Read for {:n}s": "קרא במשך {:n} שניות",
+    "Confirm full access": "אישור גישה מלאה"
 }

@@ -2232,5 +2232,17 @@
     "Approve page change": "الموافقة على تغيير الصفحة",
     "Reject page change": "رفض تغيير الصفحة",
     "Restore page version": "استعادة إصدار الصفحة",
-    "Viewed the New Year animation": "شاهد رسوم السنة الجديدة"
+    "Viewed the New Year animation": "شاهد رسوم السنة الجديدة",
+    "Requirements": "المتطلبات",
+    "No plugin prerequisites.": "لا توجد متطلبات إضافية.",
+    "Not installed": "غير مثبت",
+    "Version too low": "الإصدار قديم",
+    "Failed to load": "فشل التحميل",
+    "Allow full access": "السماح بالوصول الكامل",
+    "Write actions from this key will run without asking you.": "عمليات الكتابة من هذا المفتاح ستُنفَّذ دون سؤالك.",
+    "Full access": "وصول كامل",
+    "Writes run without approval": "عمليات الكتابة تُنفَّذ دون موافقة",
+    "You can confirm now.": "يمكنك التأكيد الآن.",
+    "Read for {:n}s": "اقرأ لمدة {:n} ثانية",
+    "Confirm full access": "تأكيد الوصول الكامل"
 }

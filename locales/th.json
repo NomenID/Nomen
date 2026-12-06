@@ -2232,5 +2232,17 @@
     "Approve page change": "อนุมัติการเปลี่ยนแปลงหน้า",
     "Reject page change": "ปฏิเสธการเปลี่ยนแปลงหน้า",
     "Restore page version": "คืนค่ารุ่นของหน้า",
-    "Viewed the New Year animation": "ดูแอนิเมชันปีใหม่"
+    "Viewed the New Year animation": "ดูแอนิเมชันปีใหม่",
+    "Requirements": "ข้อกำหนดเบื้องต้น",
+    "No plugin prerequisites.": "ไม่มีปลั๊กอินที่ต้องมีก่อน",
+    "Not installed": "ยังไม่ได้ติดตั้ง",
+    "Version too low": "เวอร์ชันต่ำเกินไป",
+    "Failed to load": "โหลดไม่สำเร็จ",
+    "Allow full access": "อนุญาตการเข้าถึงเต็มรูปแบบ",
+    "Write actions from this key will run without asking you.": "การเขียนจากคีย์นี้จะทำงานโดยไม่ถามคุณ",
+    "Full access": "การเข้าถึงเต็มรูปแบบ",
+    "Writes run without approval": "เขียนได้โดยไม่ต้องอนุมัติ",
+    "You can confirm now.": "ยืนยันได้เลยตอนนี้",
+    "Read for {:n}s": "อ่าน {:n} วินาที",
+    "Confirm full access": "ยืนยันการเข้าถึงเต็มรูปแบบ"
 }

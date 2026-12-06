@@ -2232,5 +2232,17 @@
     "Approve page change": "पृष्ठ परिवर्तन स्वीकृत करें",
     "Reject page change": "पृष्ठ परिवर्तन अस्वीकृत करें",
     "Restore page version": "पृष्ठ संस्करण पुनर्स्थापित करें",
-    "Viewed the New Year animation": "नए साल का एनिमेशन देखा"
+    "Viewed the New Year animation": "नए साल का एनिमेशन देखा",
+    "Requirements": "आवश्यकताएँ",
+    "No plugin prerequisites.": "कोई प्लगइन पूर्वापेक्षा नहीं।",
+    "Not installed": "इंस्टॉल नहीं है",
+    "Version too low": "संस्करण बहुत पुराना है",
+    "Failed to load": "लोड नहीं हो सका",
+    "Allow full access": "पूरी पहुँच की अनुमति दें",
+    "Write actions from this key will run without asking you.": "इस कुंजी की लेखन क्रियाएँ बिना पूछे चलेंगी।",
+    "Full access": "पूरी पहुँच",
+    "Writes run without approval": "लेखन बिना स्वीकृति के चलते हैं",
+    "You can confirm now.": "अब आप पुष्टि कर सकते हैं।",
+    "Read for {:n}s": "{:n} सेकंड पढ़ें",
+    "Confirm full access": "पूरी पहुँच की पुष्टि करें"
 }

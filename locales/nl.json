@@ -2232,5 +2232,17 @@
     "Approve page change": "Paginawijziging goedkeuren",
     "Reject page change": "Paginawijziging afwijzen",
     "Restore page version": "Pagina versie herstellen",
-    "Viewed the New Year animation": "Nieuwjaarsanimatie bekeken"
+    "Viewed the New Year animation": "Nieuwjaarsanimatie bekeken",
+    "Requirements": "Vereisten",
+    "No plugin prerequisites.": "Geen plug-invereisten.",
+    "Not installed": "Niet geïnstalleerd",
+    "Version too low": "Versie te oud",
+    "Failed to load": "Laden mislukt",
+    "Allow full access": "Volledige toegang toestaan",
+    "Write actions from this key will run without asking you.": "Schrijfacties van deze sleutel worden uitgevoerd zonder het je te vragen.",
+    "Full access": "Volledige toegang",
+    "Writes run without approval": "Schrijfacties zonder goedkeuring",
+    "You can confirm now.": "Je kunt nu bevestigen.",
+    "Read for {:n}s": "Lees {:n} s",
+    "Confirm full access": "Volledige toegang bevestigen"
 }

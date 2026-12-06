@@ -2232,5 +2232,17 @@
     "Approve page change": "Έγκριση αλλαγής σελίδας",
     "Reject page change": "Απόρριψη αλλαγής σελίδας",
     "Restore page version": "Επαναφορά έκδοσης σελίδας",
-    "Viewed the New Year animation": "Προβλήθηκε το κινούμενο σχέδιο της Πρωτοχρονιάς"
+    "Viewed the New Year animation": "Προβλήθηκε το κινούμενο σχέδιο της Πρωτοχρονιάς",
+    "Requirements": "Απαιτήσεις",
+    "No plugin prerequisites.": "Δεν υπάρχουν προαπαιτούμενα πρόσθετα.",
+    "Not installed": "Δεν έχει εγκατασταθεί",
+    "Version too low": "Πολύ παλιά έκδοση",
+    "Failed to load": "Αποτυχία φόρτωσης",
+    "Allow full access": "Να επιτρέπεται η πλήρης πρόσβαση",
+    "Write actions from this key will run without asking you.": "Οι ενέργειες εγγραφής από αυτό το κλειδί εκτελούνται χωρίς ερώτηση.",
+    "Full access": "Πλήρης πρόσβαση",
+    "Writes run without approval": "Οι εγγραφές εκτελούνται χωρίς έγκριση",
+    "You can confirm now.": "Μπορείς να επιβεβαιώσεις τώρα.",
+    "Read for {:n}s": "Διάβασε για {:n} δευτ.",
+    "Confirm full access": "Επιβεβαίωση πλήρους πρόσβασης"
 }

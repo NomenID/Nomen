@@ -2232,5 +2232,17 @@
     "Approve page change": "تأیید تغییر صفحه",
     "Reject page change": "رد تغییر صفحه",
     "Restore page version": "بازگرداندن نسخه صفحه",
-    "Viewed the New Year animation": "انیمیشن سال نو را دید"
+    "Viewed the New Year animation": "انیمیشن سال نو را دید",
+    "Requirements": "پیش‌نیازها",
+    "No plugin prerequisites.": "هیچ افزونه پیش‌نیازی وجود ندارد.",
+    "Not installed": "نصب نشده",
+    "Version too low": "نسخه خیلی قدیمی است",
+    "Failed to load": "بارگذاری ناموفق بود",
+    "Allow full access": "اجازه دسترسی کامل",
+    "Write actions from this key will run without asking you.": "عملیات نوشتن این کلید بدون پرسیدن از تو اجرا می‌شود.",
+    "Full access": "دسترسی کامل",
+    "Writes run without approval": "نوشتن‌ها بدون تأیید اجرا می‌شوند",
+    "You can confirm now.": "اکنون می‌توانی تأیید کنی.",
+    "Read for {:n}s": "{:n} ثانیه بخوان",
+    "Confirm full access": "تأیید دسترسی کامل"
 }

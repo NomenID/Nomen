@@ -2232,5 +2232,17 @@
     "Approve page change": "Duyệt thay đổi trang",
     "Reject page change": "Từ chối thay đổi trang",
     "Restore page version": "Khôi phục phiên bản trang",
-    "Viewed the New Year animation": "Đã xem hoạt ảnh năm mới"
+    "Viewed the New Year animation": "Đã xem hoạt ảnh năm mới",
+    "Requirements": "Yêu cầu",
+    "No plugin prerequisites.": "Không có yêu cầu plugin nào.",
+    "Not installed": "Chưa cài đặt",
+    "Version too low": "Phiên bản quá cũ",
+    "Failed to load": "Tải không thành công",
+    "Allow full access": "Cho phép truy cập đầy đủ",
+    "Write actions from this key will run without asking you.": "Thao tác ghi từ khóa này sẽ chạy mà không hỏi bạn.",
+    "Full access": "Truy cập đầy đủ",
+    "Writes run without approval": "Ghi không cần phê duyệt",
+    "You can confirm now.": "Bạn có thể xác nhận ngay.",
+    "Read for {:n}s": "Đọc trong {:n} giây",
+    "Confirm full access": "Xác nhận truy cập đầy đủ"
 }

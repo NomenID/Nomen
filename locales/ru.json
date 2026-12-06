@@ -2232,5 +2232,17 @@
     "Approve page change": "Одобрить изменение страницы",
     "Reject page change": "Отклонить изменение страницы",
     "Restore page version": "Восстановить версию страницы",
-    "Viewed the New Year animation": "Просмотрел новогоднюю анимацию"
+    "Viewed the New Year animation": "Просмотрел новогоднюю анимацию",
+    "Requirements": "Требования",
+    "No plugin prerequisites.": "Нет обязательных плагинов.",
+    "Not installed": "Не установлен",
+    "Version too low": "Слишком старая версия",
+    "Failed to load": "Не удалось загрузить",
+    "Allow full access": "Разрешить полный доступ",
+    "Write actions from this key will run without asking you.": "Операции записи этого ключа будут выполняться без вопросов.",
+    "Full access": "Полный доступ",
+    "Writes run without approval": "Запись без подтверждения",
+    "You can confirm now.": "Теперь можно подтвердить.",
+    "Read for {:n}s": "Прочитайте {:n} с",
+    "Confirm full access": "Подтвердить полный доступ"
 }

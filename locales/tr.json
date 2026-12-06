@@ -2232,5 +2232,17 @@
     "Approve page change": "Sayfa değişikliğini onayla",
     "Reject page change": "Sayfa değişikliğini reddet",
     "Restore page version": "Sayfa sürümünü geri yükle",
-    "Viewed the New Year animation": "Yılbaşı animasyonunu izledi"
+    "Viewed the New Year animation": "Yılbaşı animasyonunu izledi",
+    "Requirements": "Ön koşullar",
+    "No plugin prerequisites.": "Eklenti ön koşulu yok.",
+    "Not installed": "Kurulu değil",
+    "Version too low": "Sürüm çok düşük",
+    "Failed to load": "Yüklenemedi",
+    "Allow full access": "Tam erişime izin ver",
+    "Write actions from this key will run without asking you.": "Bu anahtarın yazma işlemleri sana sorulmadan çalışır.",
+    "Full access": "Tam erişim",
+    "Writes run without approval": "Yazmalar onaysız çalışır",
+    "You can confirm now.": "Artık onaylayabilirsin.",
+    "Read for {:n}s": "{:n} sn oku",
+    "Confirm full access": "Tam erişimi onayla"
 }

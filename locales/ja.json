@@ -2232,5 +2232,17 @@
     "Approve page change": "ページの変更を承認",
     "Reject page change": "ページの変更を却下",
     "Restore page version": "ページの版を復元",
-    "Viewed the New Year animation": "新年のアニメーションを視聴"
+    "Viewed the New Year animation": "新年のアニメーションを視聴",
+    "Requirements": "前提条件",
+    "No plugin prerequisites.": "前提となるプラグインはありません。",
+    "Not installed": "未インストール",
+    "Version too low": "バージョンが古すぎます",
+    "Failed to load": "読み込みに失敗しました",
+    "Allow full access": "完全アクセスを許可",
+    "Write actions from this key will run without asking you.": "このキーの書き込みは確認なしで実行されます。",
+    "Full access": "完全アクセス",
+    "Writes run without approval": "書き込みは承認なしで実行",
+    "You can confirm now.": "確認できるようになりました。",
+    "Read for {:n}s": "{:n} 秒間お読みください",
+    "Confirm full access": "完全アクセスを確認"
 }
