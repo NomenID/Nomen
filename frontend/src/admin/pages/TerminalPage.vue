@@ -332,12 +332,7 @@ onBeforeUnmount(() => {
 
         <div v-if="closed" class="terminal__line is-dim">{{ t('Session closed.') }}</div>
 
-        <div v-else-if="waiting" class="terminal__waiting">
-          <span>{{ t('Waiting for verification…') }}</span>
-          <span class="terminal__hint">{{ t('Press Ctrl+C to cancel.') }}</span>
-        </div>
-
-        <div v-else class="terminal__inputline">
+        <div v-else-if="!waiting" class="terminal__inputline">
           <span :class="['terminal__prompt', { 'is-sudo': sudoActive }]">
             {{ mode === 'normal' ? promptText : (promptLabel || promptText) }}
           </span>
@@ -478,19 +473,6 @@ onBeforeUnmount(() => {
 
 .terminal__prompt.is-sudo {
   color: #d29922;
-}
-
-.terminal__waiting {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-top: 4px;
-  color: #d29922;
-}
-
-.terminal__hint {
-  color: #8b949e;
-  font-size: 12px;
 }
 
 .terminal__input {

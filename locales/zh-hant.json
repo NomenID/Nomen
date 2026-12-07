@@ -2416,8 +2416,6 @@
     "Nomen Sudo Mode": "Nomen Sudo Mode",
     "Nomen Sudo Mode code": "Nomen Sudo Mode 驗證碼",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "您的 Nomen Sudo Mode 驗證碼是 {:code}，10 分鐘內有效。",
-    "Waiting for verification…": "等待驗證…",
-    "Press Ctrl+C to cancel.": "按 Ctrl+C 取消。",
     "Requested Nomen Sudo Mode": "請求 Nomen Sudo Mode",
     "Cancelled the Nomen Sudo Mode request": "取消了 Nomen Sudo Mode 請求",
     "Nomen Sudo Mode request expired": "Nomen Sudo Mode 請求已過期"

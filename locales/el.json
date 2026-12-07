@@ -2416,8 +2416,6 @@
     "Nomen Sudo Mode": "Nomen Sudo Mode",
     "Nomen Sudo Mode code": "Κωδικός Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Ο κωδικός Nomen Sudo Mode σου είναι {:code}. Ισχύει για 10 λεπτά.",
-    "Waiting for verification…": "Αναμονή επαλήθευσης…",
-    "Press Ctrl+C to cancel.": "Πάτησε Ctrl+C για ακύρωση.",
     "Requested Nomen Sudo Mode": "Ζητήθηκε Nomen Sudo Mode",
     "Cancelled the Nomen Sudo Mode request": "Το αίτημα Nomen Sudo Mode ακυρώθηκε",
     "Nomen Sudo Mode request expired": "Το αίτημα Nomen Sudo Mode έληξε"

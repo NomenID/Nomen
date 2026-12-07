@@ -2416,8 +2416,6 @@
     "Nomen Sudo Mode": "Nomen Sudo Mode",
     "Nomen Sudo Mode code": "Mã Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Mã Nomen Sudo Mode của bạn là {:code}. Có hiệu lực trong 10 phút.",
-    "Waiting for verification…": "Đang chờ xác minh…",
-    "Press Ctrl+C to cancel.": "Nhấn Ctrl+C để hủy.",
     "Requested Nomen Sudo Mode": "Đã yêu cầu Nomen Sudo Mode",
     "Cancelled the Nomen Sudo Mode request": "Đã hủy yêu cầu Nomen Sudo Mode",
     "Nomen Sudo Mode request expired": "Yêu cầu Nomen Sudo Mode đã hết hạn"

@@ -2416,8 +2416,6 @@
     "Nomen Sudo Mode": "Nomen Sudo Mode",
     "Nomen Sudo Mode code": "Kod Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Kod Nomen Sudo Mode anda ialah {:code}. Sah selama 10 minit.",
-    "Waiting for verification…": "Menunggu pengesahan…",
-    "Press Ctrl+C to cancel.": "Tekan Ctrl+C untuk membatalkan.",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode diminta",
     "Cancelled the Nomen Sudo Mode request": "Permintaan Nomen Sudo Mode dibatalkan",
     "Nomen Sudo Mode request expired": "Permintaan Nomen Sudo Mode tamat tempoh"

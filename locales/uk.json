@@ -2416,8 +2416,6 @@
     "Nomen Sudo Mode": "Nomen Sudo Mode",
     "Nomen Sudo Mode code": "Код Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Ваш код Nomen Sudo Mode: {:code}. Він дійсний 10 хвилин.",
-    "Waiting for verification…": "Очікування підтвердження…",
-    "Press Ctrl+C to cancel.": "Натисніть Ctrl+C, щоб скасувати.",
     "Requested Nomen Sudo Mode": "Запитано Nomen Sudo Mode",
     "Cancelled the Nomen Sudo Mode request": "Запит Nomen Sudo Mode скасовано",
     "Nomen Sudo Mode request expired": "Термін дії запиту Nomen Sudo Mode минув"

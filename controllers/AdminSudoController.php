@@ -320,8 +320,8 @@ class AdminSudoController
         $result = $commander->run((string)($_POST['command'] ?? ''));
         Sudo::setPending($commander->pending());
 
-        // `sudo` 本身只排队（sudoRequired 为 false），也要把验证链接发出去
-        $needsAuth = !empty($result['sudoRequired']) || ($commander->pending()['kind'] ?? '') === 'auth';
+        // 只有用户主动敲了 sudo 才发验证链接；直接敲需要提权的命令只提示先运行 sudo
+        $needsAuth = ($commander->pending()['kind'] ?? '') === 'auth';
         if ($needsAuth && !Sudo::active((int)$admin['id'])) {
             Sudo::requestAuthorize((int)$admin['id']);
         }

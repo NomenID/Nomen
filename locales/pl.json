@@ -2416,8 +2416,6 @@
     "Nomen Sudo Mode": "Nomen Sudo Mode",
     "Nomen Sudo Mode code": "Kod Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Twój kod Nomen Sudo Mode to {:code}. Jest ważny przez 10 minut.",
-    "Waiting for verification…": "Czekam na weryfikację…",
-    "Press Ctrl+C to cancel.": "Naciśnij Ctrl+C, aby anulować.",
     "Requested Nomen Sudo Mode": "Zażądano Nomen Sudo Mode",
     "Cancelled the Nomen Sudo Mode request": "Anulowano żądanie Nomen Sudo Mode",
     "Nomen Sudo Mode request expired": "Żądanie Nomen Sudo Mode wygasło"

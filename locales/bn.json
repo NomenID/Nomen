@@ -2416,8 +2416,6 @@
     "Nomen Sudo Mode": "Nomen Sudo Mode",
     "Nomen Sudo Mode code": "Nomen Sudo Mode কোড",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "আপনার Nomen Sudo Mode কোড {:code}। এটি 10 মিনিটের জন্য বৈধ।",
-    "Waiting for verification…": "যাচাইয়ের অপেক্ষা…",
-    "Press Ctrl+C to cancel.": "বাতিল করতে Ctrl+C চাপুন।",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode অনুরোধ করা হয়েছে",
     "Cancelled the Nomen Sudo Mode request": "Nomen Sudo Mode অনুরোধ বাতিল করা হয়েছে",
     "Nomen Sudo Mode request expired": "Nomen Sudo Mode অনুরোধের মেয়াদ শেষ হয়েছে"
