@@ -54,8 +54,10 @@ if ($probeCode !== 0) {
 }
 
 $sources = [];
-if (is_file($root . '/README.nomen')) {
-    $sources[] = 'README.nomen';
+foreach (['README.nomen', 'INSTALL.nomen', 'SECURITY.nomen'] as $name) {
+    if (is_file($root . '/' . $name)) {
+        $sources[] = $name;
+    }
 }
 $docsDir = $root . '/docs';
 if (is_dir($docsDir)) {

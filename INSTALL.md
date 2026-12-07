@@ -1,4 +1,4 @@
-# 安装
+<h1>安装</h1>
 
 Nomen 最后只需要一份配置文件：`config/installed.php`。里面有数据库密码和 pepper，**不要提交、不要外传**。
 
@@ -33,27 +33,22 @@ Apache：`public/.htaccess` 已经带了规则，确认 `mod_rewrite` 开了、�
 
 ### 加不了伪静态也能用
 
-虚拟主机不让改配置时，安装向导里不加伪静态也能装完：站点改用查询串地址
-（`index.php?page=login`、`index.php?page=admin`），功能一样，只是地址长一点。
+虚拟主机不让改配置时，安装向导里不加伪静态也能装完：站点改用查询串地址 （`index.php?page=login`、`index.php?page=admin`），功能一样，只是地址长一点。
 
-开关在 `config/installed.php` 的 `app.pretty_urls`：`false` 表示查询串模式，`true` 表示短地址。
-**没写这一项时按短地址处理**，所以老站升级不会因为少了这个键就整站换地址。
-以后配好伪静态，把这一项改成 `true` 即可。
+开关在 `config/installed.php` 的 `app.pretty_urls`：`false` 表示查询串模式，`true` 表示短地址。 **没写这一项时按短地址处理**，所以老站升级不会因为少了这个键就整站换地址。 以后配好伪静态，把这一项改成 `true` 即可。
 
-注意：OAuth 应用登记的授权地址要跟着变，查询串模式下是
-`https://你的域名/index.php?page=oauth/authorize`（回调地址不变）。
+注意：OAuth 应用登记的授权地址要跟着变，查询串模式下是 `https://你的域名/index.php?page=oauth/authorize`（回调地址不变）。
 
 ## 方式一：网页向导
 
 1. 把代码放到站点目录（发布 zip 解压即可，`vendor/` 和前端产物都在里面）
-2. 浏览器打开站点，没装过会自动跳到 `/nomen-install/`
-3. 七步：环境检查 → 数据库 → 站点 → 管理员 → 扩展 → 邮件（先问要不要现在配）→ 确认
-   站点一步可以填自己的图标 URL，留空就用 Nomen 图标；装完也能改 `config/installed.php` 的 `app.logo`
-4. 装完按页面提示收尾：
-   - PHP 能写 `config/` 时，页面会显示「进入网站」和「用管理员账号登录」两个按钮，`installed.php` 已经自己生成好了
-   - 不能写时，页面会给一份内容，下载成 `installed.php` 传到 `config/`
-   - **把 `public/nomen-install/` 删掉或改名**——留着等于把安装页开放给所有人
-5. 之后从站点首页或 `/login` 都能进，管理员账号就是向导里填的那个
+1. 浏览器打开站点，没装过会自动跳到 `/nomen-install/`
+1. 七步：环境检查 → 数据库 → 站点 → 管理员 → 扩展 → 邮件（先问要不要现在配）→ 确认 站点一步可以填自己的图标 URL，留空就用 Nomen 图标；装完也能改 `config/installed.php` 的 `app.logo`
+1. 装完按页面提示收尾：
+  - PHP 能写 `config/` 时，页面会显示「进入网站」和「用管理员账号登录」两个按钮，`installed.php` 已经自己生成好了
+  - 不能写时，页面会给一份内容，下载成 `installed.php` 传到 `config/`
+  - **把 `public/nomen-install/` 删掉或改名**——留着等于把安装页开放给所有人
+1. 之后从站点首页或 `/login` 都能进，管理员账号就是向导里填的那个
 
 ## 方式二：命令行
 
@@ -120,10 +115,7 @@ location ^~ /.well-known/ {
 
 宝塔用户：站点设置 → 伪静态，把这行填进去。**少了 `try_files` 就只有首页能开，`/login` 这些全是 404。**
 
-`/plugin-assets/` 那段是给插件静态资源用的：很多面板默认 vhost 带 `location ~ .*\.(js|css)?$`
-这种按后缀拦截的块，会抢在 PHP 前面去磁盘找 `/plugin-assets/**.css`，找不到就 404，插件的样式和脚本
-全部失效（页面能开但样式崩）。`^~` 前缀匹配优先于正则，保证这段路径一定进 PHP。
-没装带静态块的 vhost 就不加，也无副作用。
+`/plugin-assets/` 那段是给插件静态资源用的：很多面板默认 vhost 带 `location ~ .*\.(js|css)?$` 这种按后缀拦截的块，会抢在 PHP 前面去磁盘找 `/plugin-assets/**.css`，找不到就 404，插件的样式和脚本 全部失效（页面能开但样式崩）。`^~` 前缀匹配优先于正则，保证这段路径一定进 PHP。 没装带静态块的 vhost 就不加，也无副作用。
 
 ## 邮件
 
@@ -230,8 +222,7 @@ php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖哪些
 php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行，自动备份并跑迁移
 ```
 
-`--dry-run` 打印的「跳过」列表就是站点自己的东西：`config/installed.php`、`.env`、`data/`、上传目录、
-`config/plugins.php`、`config/skins.php` 这些都不会被碰。加 `--sha256=<值>` 可以顺带校验包来源。
+`--dry-run` 打印的「跳过」列表就是站点自己的东西：`config/installed.php`、`.env`、`data/`、上传目录、 `config/plugins.php`、`config/skins.php` 这些都不会被碰。加 `--sha256=<值>` 可以顺带校验包来源。
 
 下面的手工覆盖流程适用于更老的版本，或者需要自己控制文件的时候。
 
@@ -248,8 +239,7 @@ public/assets/recovery/ 恢复工单里的截图
 public/assets/develops/ 站点图标、应用图标、第三方登录图标
 ```
 
-用 rsync 这类带删除的同步方式覆盖时，上面这些目录都要排除；装了自定义皮肤的话
-`skins/` 和 `public/assets/skins/` 也一起排除。
+用 rsync 这类带删除的同步方式覆盖时，上面这些目录都要排除；装了自定义皮肤的话 `skins/` 和 `public/assets/skins/` 也一起排除。
 
 **下载 zip 的**：把新包里除上面几项以外的文件覆盖上去就行。**用 git 的**：`git pull`。然后跑：
 
@@ -260,8 +250,7 @@ php bin/nomen upgrade
 
 `upgrade` 就是核心迁移 + 插件迁移两条命令一起跑，跑完把库里的版本号更新成当前程序版本。
 
-- `migrate` 只跑 `database/migrations/` 下没跑过的 SQL，记录在 `schema_migrations` 表；
-  插件自己的迁移在 `plugins/<slug>/database/migrations/`，记录在 `plugin_migrations`。
+- `migrate` 只跑 `database/migrations/` 下没跑过的 SQL，记录在 `schema_migrations` 表； 插件自己的迁移在 `plugins/<slug>/database/migrations/`，记录在 `plugin_migrations`。
 - 方言专属的迁移按后缀区分：`.mysql.sql`、`.sqlite.sql`；不带后缀的 `.sql` 是通用写法。
 - 忘了跑升级时后台概览页会挂一条「数据库版本和程序不一致」，跑完自己消失。
 
@@ -271,20 +260,16 @@ php bin/nomen upgrade
 
 这个版本不需要手动改库，但**必须跑一次 `php bin/nomen upgrade`**（只覆盖文件不跑它，登录和日志会报错）：
 
-- 四张表会加对外编号列 `unid`：`users`、`activity_logs`、`account_recovery_requests`、`family_groups`，
-  老数据由 `upgrade` 自动补号。日志表大的站点这一步会慢一点（每批 500 行），别中途打断。
+- 四张表会加对外编号列 `unid`：`users`、`activity_logs`、`account_recovery_requests`、`family_groups`， 老数据由 `upgrade` 自动补号。日志表大的站点这一步会慢一点（每批 500 行），别中途打断。
 - 后台地址从 `/admin/users/3` 这类自增号换成 `/admin/users/01M7…`，旧书签会回到后台首页。
-- 登录行为变了：默认登录保持 30 天（每次访问续期，最长 90 天），登录页的「记住我」换成
-  「这是公共设备」。升级前已经登录的会话会在浏览器关闭后失效，重新登录一次就会拿到新的 30 天会话。
-- `config/app.php` 里 `remember_me_ttl` 换成了 `login_ttl`（30 天）和 `login_max_ttl`（90 天）；
-  自己改过这份文件的，把这两行合并进去。
-- 回滚：旧版程序配新库（多出的 `unid` 列可空）能继续跑；但**新装站**的 schema 里 `unid` 是
-  `NOT NULL`，不要直接降级到 1.3.x，老代码不会写这个列。
+- 登录行为变了：默认登录保持 30 天（每次访问续期，最长 90 天），登录页的「记住我」换成 「这是公共设备」。升级前已经登录的会话会在浏览器关闭后失效，重新登录一次就会拿到新的 30 天会话。
+- `config/app.php` 里 `remember_me_ttl` 换成了 `login_ttl`（30 天）和 `login_max_ttl`（90 天）； 自己改过这份文件的，把这两行合并进去。
+- 回滚：旧版程序配新库（多出的 `unid` 列可空）能继续跑；但**新装站**的 schema 里 `unid` 是 `NOT NULL`，不要直接降级到 1.3.x，老代码不会写这个列。
 
 ## 排错
 
 | 现象 | 原因 |
-|---|---|
+| --- | --- |
 | 首页只有一句「服务器内部错误，请稍后重试」 | 数据库连不上：看 `config/installed.php` 的 `db`，或者 `/www/wwwlogs/<域名>.error.log` |
 | 首页能开，其它路径全 404 | 伪静态没配：`/__rewrite_probe` 返回 404 就是它，加 `try_files` 或 .htaccess 规则 |
 | 页面能开但没样式 / 空白 | `public/assets/dist/` 没构建（发布 zip 里带了，源码部署要 `cd frontend && npm run build`） |
