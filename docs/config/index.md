@@ -13,13 +13,13 @@
 | [email-policy.php](email-policy.md) | 11 |
 | [email.php](email.md) | 7 |
 | [identity-providers.php](identity-providers.md) | 56 |
-| [install-report.php](install-report.md) | 2 |
 | [nomencode.php](nomencode.md) | 9 |
 | [passwords.php](passwords.md) | 3 |
 | [permissions.php](permissions.md) | 11 |
 | [plugins.php](plugins.md) | 1 |
 | [profile.php](profile.md) | 2 |
 | [recovery.php](recovery.md) | 3 |
+| [report.php](report.md) | 1 |
 | [skins.php](skins.md) | 2 |
 | [time.php](time.md) | 4 |
 

@@ -13,10 +13,10 @@ require __DIR__ . '/lib.php';
 
 use Nomen\Src\EmailPolicy;
 use Nomen\Src\IconUpload;
-use Nomen\Src\InstallReport;
 use Nomen\Src\Installer\ConfigFile;
 use Nomen\Src\Installer\Database;
 use Nomen\Src\Plugins;
+use Nomen\Src\Report;
 
 if (nomen_install_is_installed()) {
     nomen_install_json(['error' => nomen_install_t('This site is already installed. Delete config/installed.php to reinstall.')], 409);
@@ -436,7 +436,7 @@ try {
         if ($written) {
             session_regenerate_id(true);
 
-            InstallReport::send((string)$site['base_url']);
+            Report::install((string)$site['base_url']);
         }
 
         nomen_install_json(['ok' => true, 'done' => $done]);

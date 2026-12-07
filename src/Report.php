@@ -10,16 +10,16 @@
 namespace Nomen\Src;
 
 /**
- * 安装完成时的一次性上报：站点主机名 + 当前版本。
- * 只在上报失败不影响安装；本机、内网和保留地址不发。
+ * 出站上报。目前只有一条：安装完成后报一次站点主机名和当前版本。
+ * 上报放在响应之后执行，Web 请求不会等它；本机、内网和保留地址不发。
  */
-final class InstallReport
+final class Report
 {
     private const DEFAULT_ENDPOINT = 'https://nomenid.org/official-api/install';
 
     private static ?array $config = null;
 
-    public static function send(string $baseUrl): void
+    public static function install(string $baseUrl): void
     {
         try {
             $config = self::config();
@@ -41,27 +41,11 @@ final class InstallReport
                 return;
             }
 
-            $ch = curl_init($config['endpoint']);
-            if ($ch === false) {
-                return;
-            }
-
-            curl_setopt_array($ch, [
-                CURLOPT_POST              => true,
-                CURLOPT_POSTFIELDS        => $payload,
-                CURLOPT_HTTPHEADER        => ['Content-Type: application/json', 'Expect:'],
-                CURLOPT_RETURNTRANSFER    => true,
-                CURLOPT_CONNECTTIMEOUT_MS => 800,
-                CURLOPT_TIMEOUT_MS        => 1500,
-                CURLOPT_NOSIGNAL          => true,
-                CURLOPT_SSL_VERIFYPEER    => true,
-                CURLOPT_SSL_VERIFYHOST    => 2,
-                CURLOPT_USERAGENT         => 'Nomen-InstallReport/' . $version,
-            ]);
-            @curl_exec($ch);
-            curl_close($ch);
+            self::afterResponse(static function () use ($config, $payload, $version): void {
+                self::post($config['endpoint'], $payload, $version);
+            });
         } catch (\Throwable $e) {
-            // 上报是尽力而为，不因为网络问题让安装失败
+            // 上报失败不影响安装
         }
     }
 
@@ -77,6 +61,47 @@ final class InstallReport
         $host = rtrim(trim($host, '[]'), '.');
 
         return self::publicHost($host);
+    }
+
+    /** 响应发完之后再跑；FPM 下用 fastcgi_finish_request 先断开客户端。 */
+    private static function afterResponse(callable $task): void
+    {
+        register_shutdown_function(static function () use ($task): void {
+            @ignore_user_abort(true);
+
+            if (function_exists('fastcgi_finish_request')) {
+                @fastcgi_finish_request();
+            }
+
+            try {
+                $task();
+            } catch (\Throwable $e) {
+                // 出站上报失败不影响任何请求
+            }
+        });
+    }
+
+    private static function post(string $endpoint, string $payload, string $version): void
+    {
+        $ch = curl_init($endpoint);
+        if ($ch === false) {
+            return;
+        }
+
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Expect:'],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT        => 10,
+            CURLOPT_NOSIGNAL       => true,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_USERAGENT      => 'Nomen-Report/' . $version,
+        ]);
+        @curl_exec($ch);
+        curl_close($ch);
     }
 
     private static function publicHost(string $host): ?string
@@ -145,7 +170,7 @@ final class InstallReport
             return self::$config;
         }
 
-        $file = dirname(__DIR__) . '/config/install-report.php';
+        $file = dirname(__DIR__) . '/config/report.php';
         $loaded = [];
         if (is_file($file)) {
             try {
@@ -156,6 +181,7 @@ final class InstallReport
             }
         }
 
+        // 配置里不写 enabled 就是开；要关显式写 false
         $enabled = !array_key_exists('enabled', $loaded) || (bool)$loaded['enabled'];
         $endpoint = trim((string)($loaded['endpoint'] ?? self::DEFAULT_ENDPOINT));
         $scheme = strtolower((string)parse_url($endpoint, PHP_URL_SCHEME));

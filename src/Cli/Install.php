@@ -10,9 +10,9 @@
 namespace Nomen\Src\Cli;
 
 use Nomen\Src\EmailPolicy;
-use Nomen\Src\InstallReport;
 use Nomen\Src\Installer\ConfigFile;
 use Nomen\Src\Installer\Database as InstallDb;
+use Nomen\Src\Report;
 use PDO;
 use PDOException;
 
@@ -77,7 +77,7 @@ class Install
         self::writeConfig($root . '/config/installed.php', $db, $site, $pepper);
         self::writePluginsConfig($root . '/config/plugins.php', $plugins);
 
-        InstallReport::send((string)$site['base_url']);
+        Report::install((string)$site['base_url']);
 
         echo PHP_EOL, '装好了。', PHP_EOL, PHP_EOL;
         echo '  配置文件    config/installed.php（有数据库密码和 pepper，别提交）', PHP_EOL;
