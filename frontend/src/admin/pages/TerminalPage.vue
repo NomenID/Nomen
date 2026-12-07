@@ -7,7 +7,7 @@
 -->
 
 <script setup>
-import { computed, inject, nextTick, onMounted, ref } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { apiGet, apiPost } from '../../app/api'
 import { useT } from '../../composables/useT.js'
 import AdminPage from '../components/AdminPage.vue'
@@ -30,11 +30,18 @@ const closed = ref(false)
 const error = ref('')
 const history = ref([])
 const historyIndex = ref(-1)
+const lastLink = ref('')
+
+let pollTimer = 0
+let polling = false
+const POLL_DELAY = 1500
 
 const promptText = computed(() => `${user.value}@${host.value}:~${sudoActive.value ? '#' : '$'}`)
 
-function pushLine(text, cls = 'out') {
-  lines.value.push({ text, class: cls })
+function pushLine(text, cls = 'out', href = '') {
+  const line = { text, class: cls }
+  if (href) line.href = href
+  lines.value.push(line)
 }
 
 function pushLines(items) {
@@ -42,7 +49,7 @@ function pushLines(items) {
     if (typeof item === 'string') {
       pushLine(item)
     } else {
-      pushLine(String(item.text ?? ''), String(item.class || 'out'))
+      pushLine(String(item.text ?? ''), String(item.class || 'out'), String(item.href || ''))
     }
   }
 }
@@ -50,6 +57,59 @@ function pushLines(items) {
 async function scrollToEnd() {
   await nextTick()
   if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
+}
+
+function startPolling() {
+  if (polling) return
+  polling = true
+  pollTimer = window.setTimeout(poll, POLL_DELAY)
+}
+
+function stopPolling() {
+  polling = false
+  window.clearTimeout(pollTimer)
+  pollTimer = 0
+}
+
+async function poll() {
+  pollTimer = 0
+  if (!polling) return
+
+  try {
+    const data = await apiGet('/api/admin/sudo/state')
+    if (data.success && data.sudo?.active) {
+      sudoActive.value = true
+      stopPolling()
+      await resume()
+      return
+    }
+    if (data.success && !data.sudoRequest) {
+      stopPolling()
+      pushLine(t('The link expired. Run sudo again.'), 'warn')
+      scrollToEnd()
+      return
+    }
+  } catch (err) {
+    // 断网就下一轮再试，不等同于链接失效
+  }
+
+  if (polling) pollTimer = window.setTimeout(poll, POLL_DELAY)
+}
+
+async function resume() {
+  try {
+    const data = await apiPost('/admin/sudo/resume')
+    if (data.success) {
+      applyState(data)
+    } else {
+      pushLine(data.message || t('Command failed.'), 'err')
+    }
+  } catch (err) {
+    pushLine(t('Could not reach the server.'), 'err')
+  } finally {
+    focus()
+    scrollToEnd()
+  }
 }
 
 function applyState(data) {
@@ -69,13 +129,24 @@ function applyState(data) {
   if (Array.isArray(data.lines)) pushLines(data.lines)
   if (data.clear) lines.value = []
   if (data.close) closed.value = true
+
+  if (data.sudoRequest?.url) {
+    if (lastLink.value !== data.sudoRequest.url) {
+      lastLink.value = data.sudoRequest.url
+      pushLine(t('You are requesting Nomen Sudo Mode. Open this link:'), 'out')
+      pushLine(data.sudoRequest.url, 'out', data.sudoRequest.url)
+    }
+    startPolling()
+  } else if (!data.sudo?.active) {
+    stopPolling()
+  }
 }
 
 async function load() {
   try {
     const data = await apiGet('/api/admin/sudo/state')
     if (!data.success) {
-      error.value = data.message || t('This account cannot use sudo.')
+      error.value = data.message || t('This account cannot use Nomen Sudo Mode.')
       return
     }
     ready.value = true
@@ -83,32 +154,7 @@ async function load() {
     focus()
     scrollToEnd()
   } catch (err) {
-    error.value = t('Could not open the sudo terminal.')
-  }
-}
-
-async function sendAuth(password) {
-  busy.value = true
-  try {
-    const data = await apiPost('/admin/sudo/auth', { password })
-    if (!data.success) {
-      pushLines(data.lines)
-      if (data.prompt) {
-        mode.value = String(data.prompt.kind || 'password')
-        promptLabel.value = String(data.prompt.label || '')
-      }
-      if (data.sudo) {
-        sudoActive.value = !!data.sudo.active
-      }
-      return
-    }
-    applyState(data)
-  } catch (err) {
-    pushLine(t('Could not reach the server.'), 'err')
-  } finally {
-    busy.value = false
-    focus()
-    scrollToEnd()
+    error.value = t('Could not open the Nomen Sudo Mode terminal.')
   }
 }
 
@@ -134,7 +180,7 @@ async function submit() {
   if (busy.value || closed.value || !ready.value) return
 
   const value = input.value
-  const secret = mode.value === 'password' || mode.value === 'secret'
+  const secret = mode.value === 'secret'
 
   if (secret && value === '') return
   if (!secret && value.trim() === '') return
@@ -147,11 +193,6 @@ async function submit() {
       : `${promptLabel.value || promptText.value} ${value}`.trimEnd(),
     'dim'
   )
-
-  if (mode.value === 'password') {
-    await sendAuth(value)
-    return
-  }
 
   if (mode.value === 'normal') {
     history.value.push(value)
@@ -203,6 +244,7 @@ function onKeydown(event) {
 }
 
 onMounted(load)
+onBeforeUnmount(stopPolling)
 </script>
 
 <template>
@@ -215,7 +257,7 @@ onMounted(load)
     <div v-else class="terminal" @click="focus">
       <div class="terminal__bar">
         <span class="terminal__title">{{ user }}@{{ host || 'nomen' }}</span>
-        <span v-if="sudoActive" class="terminal__sudo">SUDO</span>
+        <span v-if="sudoActive" class="terminal__sudo">Nomen Sudo Mode</span>
       </div>
 
       <div ref="scroller" class="terminal__body" role="log" aria-live="polite">
@@ -225,7 +267,16 @@ onMounted(load)
           v-for="(line, index) in lines"
           :key="index"
           :class="['terminal__line', `is-${line.class || 'out'}`]"
-        >{{ line.text || '\u00a0' }}</div>
+        >
+          <a
+            v-if="line.href"
+            :href="line.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="terminal__link"
+          >{{ line.text }}</a>
+          <template v-else>{{ line.text || '\u00a0' }}</template>
+        </div>
 
         <div v-if="closed" class="terminal__line is-dim">{{ t('Session closed.') }}</div>
 
@@ -236,7 +287,7 @@ onMounted(load)
           <input
             ref="inputEl"
             v-model="input"
-            :type="mode === 'password' || mode === 'secret' ? 'password' : 'text'"
+            :type="mode === 'secret' ? 'password' : 'text'"
             class="terminal__input"
             :aria-label="t('Command')"
             autocomplete="off"
@@ -300,15 +351,14 @@ onMounted(load)
 
 .terminal__sudo {
   flex: none;
-  padding: 0 8px;
+  padding: 0 9px;
   border: 1px solid rgba(210, 153, 34, 0.4);
   border-radius: 999px;
   background: rgba(210, 153, 34, 0.12);
   color: #d29922;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 18px;
-  letter-spacing: 0.06em;
 }
 
 .terminal__body {
@@ -340,6 +390,16 @@ onMounted(load)
 .terminal__line.is-ok { color: #3fb950; }
 .terminal__line.is-err { color: #f85149; }
 .terminal__line.is-warn { color: #d29922; }
+
+.terminal__link {
+  color: #7aa2f7;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.terminal__link:hover {
+  color: #a5c0ff;
+}
 
 .terminal ::selection {
   background: rgba(47, 129, 247, 0.35);

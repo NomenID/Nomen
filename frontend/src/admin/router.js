@@ -27,6 +27,7 @@ import LogsPage from './pages/LogsPage.vue'
 import LogDetailPage from './pages/LogDetailPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
 import TerminalPage from './pages/TerminalPage.vue'
+import SudoAuthorizePage from './pages/SudoAuthorizePage.vue'
 import SiteHealthPage from './pages/SiteHealthPage.vue'
 import PluginPage from './pages/PluginPage.vue'
 
@@ -52,6 +53,7 @@ export const routes = [
   { path: '/admin/site-health', name: 'admin-site-health', component: SiteHealthPage, meta: { title: 'Site Health' } },
   { path: '/admin/settings', name: 'admin-settings', component: SettingsPage, meta: { title: 'Settings' } },
   { path: '/admin/terminal', name: 'admin-terminal', component: TerminalPage, meta: { title: 'Terminal' } },
+  { path: '/admin/sudo/authorize', name: 'admin-sudo-authorize', component: SudoAuthorizePage, meta: { title: 'Nomen Sudo Mode' } },
   { path: '/admin/:slug', name: 'admin-plugin', component: PluginPage, meta: { title: 'Plugin page' } },
   { path: '/admin/:pathMatch(.*)*', redirect: '/admin' },
 ]

@@ -72,7 +72,7 @@ final class Commander
         if (in_array($this->pending['kind'] ?? '', ['secret', 'confirm'], true) && !$this->active()) {
             $this->pending = null;
             return self::result(
-                [self::line(I18n::t('Sudo session expired. Run sudo again.'), 'warn')],
+                [self::line(I18n::t('Nomen Sudo Mode expired. Run sudo again.'), 'warn')],
                 ['sudoRequired' => true]
             );
         }
@@ -109,7 +109,14 @@ final class Commander
 
         if (($this->pending['kind'] ?? '') === 'auth') {
             $this->pending = null;
-            return self::result([self::line(I18n::t('Enter the password to continue.'), 'warn')]);
+
+            // 再敲一次 sudo 就是重新排队（可能换了命令）；别的输入算放弃这条待验证命令
+            if (!preg_match('/^sudo(?:\s|$)/i', trim($line))) {
+                return self::result(
+                    [self::line(I18n::t('Nomen Sudo Mode is required. Run sudo first.'), 'warn')],
+                    ['sudoRequired' => true]
+                );
+            }
         }
 
         $line = trim($line);
@@ -153,7 +160,7 @@ final class Commander
         $public = !empty($meta['public']) || in_array($name, self::PUBLIC_COMMANDS, true);
         if (!$public && !$this->active()) {
             return self::result(
-                [self::line(I18n::t('Sudo is required. Run sudo first.'), 'warn')],
+                [self::line(I18n::t('Nomen Sudo Mode is required. Run sudo first.'), 'warn')],
                 ['sudoRequired' => true]
             );
         }
@@ -270,14 +277,14 @@ final class Commander
 
         if (in_array($flag, ['-k', '-K', '--reset-timestamp'], true)) {
             Sudo::stop();
-            return self::result([self::line(I18n::t('Sudo session ended.'), 'dim')]);
+            return self::result([self::line(I18n::t('Nomen Sudo Mode ended.'), 'dim')]);
         }
 
         if ($this->active()) {
             Sudo::touch();
 
             if ($tokens === [] || in_array($flag, ['-v', '--validate'], true)) {
-                return self::result([self::line(I18n::t('Sudo session is already active.'), 'ok')]);
+                return self::result([self::line(I18n::t('Nomen Sudo Mode is already active.'), 'ok')]);
             }
 
             // 已提权：把 sudo 后面的命令原样再跑一遍
@@ -292,11 +299,11 @@ final class Commander
         $this->pending = ['kind' => 'auth', 'line' => $rest];
 
         $lines = [];
-        if (!Sudo::lectureSeen($this->actorId)) {
+        if (Sudo::shouldLecture($this->actorId)) {
             foreach (Sudo::lectureLines() as $text) {
                 $lines[] = self::line($text, 'dim');
             }
-            Sudo::markLectureSeen($this->actorId);
+            Sudo::markLectureShown($this->actorId);
         }
 
         return self::result(
@@ -312,7 +319,8 @@ final class Commander
         }
 
         return match ($this->pending['kind'] ?? '') {
-            'auth' => ['kind' => 'password', 'label' => I18n::t('[sudo] password for {:user}:', ['user' => $this->actorName])],
+            // Web 终端不用在这里收密码：验证走 /admin/sudo/authorize 的链接，CLI 进来时已经验过
+            'auth' => null,
             'secret' => ['kind' => 'secret', 'label' => (string)($this->pending['label'] ?? '')],
             'confirm' => ['kind' => 'confirm', 'label' => (string)($this->pending['label'] ?? I18n::t('Type yes to continue.'))],
             default => null,

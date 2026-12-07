@@ -14,7 +14,8 @@
     "csp.php": "内容安全策略：默认只上报（Content-Security-Policy-Report-Only），站长看过 `/csp-report` 的日志再切 enforce。enforce 会拦掉皮肤 / 插件里没带 nonce 的内联脚本和 `onclick` 属性。",
     "profile.php": "个人资料字段的编辑范围：普通用户能不能自己改性别 / 出生日期。管理员不受限制；家庭里由家长管理孩子的这两项。",
     "nomencode.php": "NomenCode 解析器的设置：用 PHP 还是常驻守护进程 / 本机装的 C 可执行文件、要不要展开文件模板、HTML 白名单开关，以及 `@redirect` 没写状态码时用的默认值。",
-    "report.php": "出站上报。目前只有一条：安装完成后报一次站点主机名和 Nomen 版本；本机、内网和保留地址不发。`enabled` 不写就是开，写 `false` 才关；`endpoint` 留空也关。"
+    "report.php": "出站上报。目前只有一条：安装完成后报一次站点主机名和 Nomen 版本；本机、内网和保留地址不发。`enabled` 不写就是开，写 `false` 才关；`endpoint` 留空也关。",
+    "sudo.php": "sudo 模式：会话空闲有效期、验证尝试限流，以及经典提示念几次。Web 终端用验证链接复核（TOTP 或密码），CLI 仍收密码。"
   },
   "sectionIntros": {
     "app.php": {
@@ -76,6 +77,12 @@
     },
     "report.php": {
       "endpoint": "接收上报的地址。留空或写成非法地址就不发；默认是官方站的 `/official-api/install`。"
+    },
+    "sudo.php": {
+      "ttl": "sudo 会话空闲多久后失效（秒），默认 900 = 15 分钟。每条 sudo 命令把窗口往后推；界面上不显示倒计时。",
+      "max_attempts": "`window` 秒内允许失败的密码 / 验证码次数，默认 5。",
+      "window": "限流窗口（秒），默认 600。",
+      "lecture": "经典 sudo 提示念几次：`until_success` 首次验证成功前每次都念（默认）、`once` 每个账户只在第一次运行 sudo 时念、`always` 每次都念、`off` 不念。"
     }
   },
   "keys": {

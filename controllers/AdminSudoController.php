@@ -11,23 +11,52 @@ use Nomen\Src\Sudo\Commander;
 /**
  * 后台 sudo 终端的数据接口。
  *
- * 页面只做输入输出，真正的权限、密码复核、命令解析和审计都在 Sudo / Commander 里。
+ * 页面只做输入输出，真正的权限、复核、命令解析和审计都在 Sudo / Commander 里。
+ * Web 终端不收密码：`sudo` 给一条 /admin/sudo/authorize 链接，验证页复核完，
+ * 终端轮询到 sudo 已开启再把排队的那条命令接着跑。
  * 这里的每个方法都要求 admin.access + sudo.access；普通管理员连菜单都看不到。
  */
 class AdminSudoController
 {
-    /** 首次打开终端：提示符、sudo 状态、未完成的二次输入。 */
+    /** 首次打开终端 / 轮询：提示符、sudo 状态、待验证的链接。 */
     public function state(): void
     {
         $admin = self::requireRoot();
         $commander = self::commander($admin);
-        $pending = $commander->pending();
 
-        Response::json(self::payload($admin, self::promptFor($pending, $admin)));
+        if (($commander->pending()['kind'] ?? '') === 'auth' && !Sudo::active((int)$admin['id'])) {
+            Sudo::requestAuthorize((int)$admin['id']);
+        }
+
+        Response::json(self::payload($admin, self::promptFor($commander->pending())));
     }
 
-    /** 输入 sudo 密码；成功后如果之前排了一条命令，顺手执行。 */
-    public function auth(): void
+    /** 验证链接打开时读状态：token 还有效吗、能用哪些方式。 */
+    public function authorizeState(): void
+    {
+        $admin = self::requireRoot();
+        $userId = (int)$admin['id'];
+
+        if (Sudo::active($userId)) {
+            Response::json(['success' => true, 'active' => true]);
+        }
+
+        $request = Sudo::authorizeRequest($userId);
+        if ($request === null || !hash_equals((string)$request['token'], (string)($_GET['t'] ?? ''))) {
+            Response::json(['success' => false, 'message' => I18n::t('The link expired. Run sudo again.')]);
+        }
+
+        Response::json([
+            'success' => true,
+            'active'  => false,
+            'user'    => (string)$admin['username'],
+            'host'    => Sudo::host(),
+            'methods' => Sudo::authorizeMethods($userId),
+        ]);
+    }
+
+    /** 验证页提交：TOTP 或密码。 */
+    public function authorizeSubmit(): void
     {
         $admin = self::requireRoot();
 
@@ -35,39 +64,58 @@ class AdminSudoController
             Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
         }
 
-        $result = Sudo::start(
+        $result = Sudo::verifyAuthorize(
             (int)$admin['id'],
-            (string)($_POST['password'] ?? ''),
+            (string)($_POST['t'] ?? ''),
+            (string)($_POST['method'] ?? ''),
+            (string)($_POST['secret'] ?? ''),
             (string)($_SERVER['REMOTE_ADDR'] ?? '')
         );
 
         if (empty($result['ok'])) {
-            $payload = self::payload($admin, self::passwordPrompt($admin));
-            $payload['success'] = false;
-            $payload['error'] = (string)($result['error'] ?? 'auth_failed');
-            $payload['message'] = (string)($result['message'] ?? '');
-            $payload['retryAfter'] = (int)($result['retry_after'] ?? 0);
-            $payload['lines'] = [['text' => (string)($result['message'] ?? ''), 'class' => 'err']];
+            Response::json([
+                'success'    => false,
+                'error'      => (string)($result['error'] ?? 'auth_failed'),
+                'message'    => (string)($result['message'] ?? ''),
+                'retryAfter' => (int)($result['retry_after'] ?? 0),
+            ]);
+        }
 
-            Response::json($payload);
+        Response::json(['success' => true]);
+    }
+
+    /** 终端轮询到验证通过后调用：把之前排队的 `sudo <command>` 接着跑。 */
+    public function resume(): void
+    {
+        $admin = self::requireRoot();
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $userId = (int)$admin['id'];
+        if (!Sudo::active($userId)) {
+            Response::json(['success' => false, 'message' => I18n::t('Nomen Sudo Mode is required. Run sudo first.')], 403);
         }
 
         $lines = [];
-
-        // `sudo <command>`：密码过了再跑那条命令
+        $prompt = null;
         $pending = Sudo::pending();
         Sudo::setPending(null);
-        $prompt = null;
 
         if (is_array($pending) && ($pending['kind'] ?? '') === 'auth') {
             $line = trim((string)($pending['line'] ?? ''));
             if ($line !== '') {
-                $commander = new Commander((int)$admin['id'], (string)$admin['username']);
+                $commander = new Commander($userId, (string)$admin['username']);
                 $run = $commander->run($line);
                 Sudo::setPending($commander->pending());
-                $lines = array_merge($lines, (array)$run['lines']);
+                $lines = (array)$run['lines'];
                 $prompt = $run['prompt'];
             }
+        }
+
+        if ($lines === []) {
+            $lines[] = ['text' => I18n::t('Nomen Sudo Mode: active'), 'class' => 'ok'];
         }
 
         $payload = self::payload($admin, $prompt);
@@ -88,6 +136,12 @@ class AdminSudoController
         $commander = self::commander($admin);
         $result = $commander->run((string)($_POST['command'] ?? ''));
         Sudo::setPending($commander->pending());
+
+        // `sudo` 本身只排队（sudoRequired 为 false），也要把验证链接发出去
+        $needsAuth = !empty($result['sudoRequired']) || ($commander->pending()['kind'] ?? '') === 'auth';
+        if ($needsAuth && !Sudo::active((int)$admin['id'])) {
+            Sudo::requestAuthorize((int)$admin['id']);
+        }
 
         $payload = self::payload($admin, $result['prompt']);
         $payload['lines'] = $result['lines'];
@@ -117,7 +171,7 @@ class AdminSudoController
     {
         $admin = Admin::requireAdmin();
         if (!Sudo::isRoot((int)$admin['id'])) {
-            Response::json(['success' => false, 'message' => I18n::t('This account cannot use sudo.')], 403);
+            Response::json(['success' => false, 'message' => I18n::t('This account cannot use Nomen Sudo Mode.')], 403);
         }
 
         return $admin;
@@ -133,34 +187,33 @@ class AdminSudoController
 
     private static function payload(array $admin, ?array $prompt): array
     {
+        $userId = (int)$admin['id'];
+        $active = Sudo::active($userId);
+        $request = $active ? null : Sudo::authorizeRequest($userId);
+
         return [
-            'success' => true,
-            'user'    => (string)$admin['username'],
-            'host'    => Sudo::host(),
-            'sudo'    => ['active' => Sudo::active((int)$admin['id'])],
-            'prompt'  => $prompt,
+            'success'     => true,
+            'user'        => (string)$admin['username'],
+            'host'        => Sudo::host(),
+            'sudo'        => ['active' => $active],
+            'sudoRequest' => $request === null ? null : [
+                'url'     => (string)$request['url'],
+                'expires' => (int)$request['expires'],
+            ],
+            'prompt'      => $prompt,
         ];
     }
 
-    private static function promptFor(?array $pending, array $admin): ?array
+    private static function promptFor(?array $pending): ?array
     {
         if (!is_array($pending)) {
             return null;
         }
 
         return match ($pending['kind'] ?? '') {
-            'auth' => self::passwordPrompt($admin),
             'secret' => ['kind' => 'secret', 'label' => (string)($pending['label'] ?? '')],
             'confirm' => ['kind' => 'confirm', 'label' => (string)($pending['label'] ?? '')],
             default => null,
         };
-    }
-
-    private static function passwordPrompt(array $admin): array
-    {
-        return [
-            'kind'  => 'password',
-            'label' => I18n::t('[sudo] password for {:user}:', ['user' => (string)$admin['username']]),
-        ];
     }
 }

@@ -71,16 +71,16 @@ class Sudo
             return 1;
         }
 
-        fwrite(STDOUT, 'Nomen sudo · ' . SudoMode::host() . PHP_EOL);
+        fwrite(STDOUT, 'Nomen Sudo Mode · ' . SudoMode::host() . PHP_EOL);
         fwrite(STDOUT, '账号：' . $user['username'] . PHP_EOL);
 
-        if (!SudoMode::lectureSeen((int)$user['id'])) {
+        if (SudoMode::shouldLecture((int)$user['id'])) {
             fwrite(STDOUT, PHP_EOL);
             foreach (SudoMode::lectureLines() as $text) {
                 fwrite(STDOUT, Terminal::color($text, 'dim') . PHP_EOL);
             }
             fwrite(STDOUT, PHP_EOL);
-            SudoMode::markLectureSeen((int)$user['id']);
+            SudoMode::markLectureShown((int)$user['id']);
         }
 
         $ok = false;
@@ -97,6 +97,8 @@ class Sudo
             fwrite(STDERR, '  三次都没过，已退出。' . PHP_EOL);
             return 1;
         }
+
+        SudoMode::markLectureSuccess((int)$user['id']);
 
         $commander = new Commander((int)$user['id'], (string)$user['username'], true);
 
@@ -121,7 +123,7 @@ class Sudo
                 break;
             }
             if (preg_match('/^sudo\s+-(k|K)$/', $trimmed) === 1) {
-                fwrite(STDOUT, 'Sudo session ended.' . PHP_EOL);
+                fwrite(STDOUT, 'Nomen Sudo Mode ended.' . PHP_EOL);
                 break;
             }
 

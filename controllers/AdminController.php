@@ -1052,7 +1052,7 @@ class AdminController
             return I18n::t('You cannot delete another administrator. Revoke their administrator role first.');
         }
 
-        return I18n::t('Only accounts you created within the last 3 days can be deleted here.') . ' ' . I18n::t('Use sudo to delete this account.');
+        return I18n::t('Only accounts you created within the last 3 days can be deleted here.') . ' ' . I18n::t('Use Nomen Sudo Mode to delete this account.');
     }
 
     private function sendPasswordResetEmail(array $user, string $password, string $to): bool

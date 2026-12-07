@@ -131,7 +131,7 @@ function tickStale(ts) {
 
 async function runTask(task) {
   if (!adminViewer.can?.['schedule.run']) {
-    window.Nomen.toast(t('Running scheduled tasks requires a super administrator. Use the sudo terminal.'), 'error')
+    window.Nomen.toast(t('Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.'), 'error')
     return
   }
   try {
@@ -170,7 +170,7 @@ function sleep(ms) {
 
 async function runUpdate() {
   if (!adminViewer.can?.['updates.install']) {
-    window.Nomen.toast(t('Installing updates requires a super administrator. Use the sudo terminal.'), 'error')
+    window.Nomen.toast(t('Installing updates requires a super administrator. Use the Nomen Sudo Mode terminal.'), 'error')
     return
   }
   const version = data.value?.autoUpdate?.pending
@@ -293,7 +293,7 @@ function compareVersion(a, b) {
 
 async function resetUpdate() {
   if (!adminViewer.can?.['updates.install']) {
-    window.Nomen.toast(t('Resetting updates requires a super administrator. Use the sudo terminal.'), 'error')
+    window.Nomen.toast(t('Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.'), 'error')
     return
   }
   const ok = await window.Nomen.confirm(
@@ -584,7 +584,7 @@ onMounted(load)
                       type="button"
                       @click="runTask(task)"
                     >{{ t('Run now') }}</button>
-                    <span v-else class="a-text--muted">{{ t('Requires sudo') }}</span>
+                    <span v-else class="a-text--muted">{{ t('Requires Nomen Sudo Mode') }}</span>
                   </td>
                 </tr>
               </tbody>

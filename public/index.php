@@ -488,7 +488,9 @@ $router->post('/admin/permissions/rule',    [AdminController::class, 'permission
 // sudo 终端：先过 admin.access，具体是不是 root 由控制器返回 JSON 403
 // （路由中间件的 Response::error 是 HTML 页面，AJAX 拿到会整页跳走）
 $router->get('/api/admin/sudo/state',       [AdminSudoController::class, 'state'], ['admin']);
-$router->post('/admin/sudo/auth',           [AdminSudoController::class, 'auth'], ['admin']);
+$router->get('/api/admin/sudo/authorize',   [AdminSudoController::class, 'authorizeState'], ['admin']);
+$router->post('/admin/sudo/authorize',      [AdminSudoController::class, 'authorizeSubmit'], ['admin']);
+$router->post('/admin/sudo/resume',         [AdminSudoController::class, 'resume'], ['admin']);
 $router->post('/admin/sudo/run',            [AdminSudoController::class, 'run'], ['admin']);
 $router->post('/admin/sudo/stop',           [AdminSudoController::class, 'stop'], ['admin']);
 $router->get('/api/admin/apps',             [AdminAppsController::class, 'index'], ['can:apps.manage']);

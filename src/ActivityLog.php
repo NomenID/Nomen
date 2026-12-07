@@ -90,6 +90,7 @@ class ActivityLog
         'admin.role_revoke'               => self::LEVEL_RED,
 
         'sudo.auth'                       => self::LEVEL_BLUE,
+        'sudo.authorize_requested'        => self::LEVEL_BLUE,
         'sudo.auth_failed'                => self::LEVEL_AMBER,
         'sudo.rate_limited'               => self::LEVEL_AMBER,
         'sudo.run'                        => self::LEVEL_AMBER,

@@ -223,10 +223,10 @@ final class Commands
         if ($topic === 'sudo') {
             return Commander::result([
                 Commander::line(I18n::t('sudo — enter or refresh sudo mode'), 'ok'),
-                Commander::line('  ' . self::pad('sudo', 34) . I18n::t('Ask for your password to start a sudo session'), 'out'),
+                Commander::line('  ' . self::pad('sudo', 34) . I18n::t('Start Nomen Sudo Mode'), 'out'),
                 Commander::line('  ' . self::pad('sudo -v', 34) . I18n::t('Refresh an active session'), 'out'),
                 Commander::line('  ' . self::pad('sudo -k', 34) . I18n::t('Leave sudo mode'), 'out'),
-                Commander::line('  ' . self::pad('sudo <command>', 34) . I18n::t('Run one command after the password check'), 'out'),
+                Commander::line('  ' . self::pad('sudo <command>', 34) . I18n::t('Run one command after verification'), 'out'),
             ]);
         }
 
@@ -274,9 +274,9 @@ final class Commands
             Commander::line(
                 $active
                     ? ($shell->elevated()
-                        ? I18n::t('sudo: active (CLI)')
-                        : I18n::t('sudo: active'))
-                    : I18n::t('sudo: not active'),
+                        ? I18n::t('Nomen Sudo Mode: active (CLI)')
+                        : I18n::t('Nomen Sudo Mode: active'))
+                    : I18n::t('Nomen Sudo Mode: not active'),
                 $active ? 'ok' : 'warn'
             ),
             Commander::line(
@@ -594,7 +594,7 @@ final class Commands
 
         return Commander::result(array_merge(
             [Commander::line(I18n::t('Permission groups'), 'ok')],
-            self::table([I18n::t('Group'), I18n::t('Label'), I18n::t('Users'), I18n::t('Sudo'), ''], $table)
+            self::table([I18n::t('Group'), I18n::t('Label'), I18n::t('Users'), I18n::t('Nomen Sudo Mode'), ''], $table)
         ));
     }
 

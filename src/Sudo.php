@@ -25,6 +25,10 @@ final class Sudo
     private const SESSION_UID = 'sudo_uid';
     private const SESSION_UNTIL = 'sudo_until';
     private const SESSION_PENDING = 'sudo_pending';
+    private const SESSION_AUTHORIZE = 'sudo_authorize';
+
+    /** 验证链接的有效期：够用户切个标签页，又不至于放着不管。 */
+    private const AUTHORIZE_TTL = 300;
 
     public const BOOTSTRAP_KEY = 'sudo_bootstrapped';
     public const LECTURE_PREFIX = 'sudo.lecture.';
@@ -36,6 +40,7 @@ final class Sudo
             'ttl'          => 900,
             'max_attempts' => 5,
             'window'       => 600,
+            'lecture'      => 'until_success',
         ];
 
         $file = dirname(__DIR__) . '/config/sudo.php';
@@ -45,6 +50,9 @@ final class Sudo
         $config['ttl'] = max(60, (int)$config['ttl']);
         $config['max_attempts'] = max(1, (int)$config['max_attempts']);
         $config['window'] = max(60, (int)$config['window']);
+        if (!in_array($config['lecture'], ['until_success', 'once', 'always', 'off'], true)) {
+            $config['lecture'] = 'until_success';
+        }
 
         return $config;
     }
@@ -130,7 +138,8 @@ final class Sudo
     }
 
     /**
-     * 第一次运行 sudo 时念一遍，照 Linux 的老规矩；只念一次，之后不再出现。
+     * 第一次运行 sudo 时念一遍，照 Linux 的老规矩。念几次由 config/sudo.php 的
+     * `lecture` 决定：until_success（默认）/ once / always / off。
      *
      * @return string[]
      */
@@ -144,6 +153,40 @@ final class Sudo
             I18n::t('#2) Think before you type.'),
             I18n::t('#3) With great power comes great responsibility.'),
         ];
+    }
+
+    public static function lectureMode(): string
+    {
+        return (string)self::config()['lecture'];
+    }
+
+    public static function shouldLecture(int $userId): bool
+    {
+        $mode = self::lectureMode();
+        if ($mode === 'off') {
+            return false;
+        }
+        if ($mode === 'always') {
+            return true;
+        }
+
+        return !self::lectureSeen($userId);
+    }
+
+    /** once：念过就算数，不再等成功。 */
+    public static function markLectureShown(int $userId): void
+    {
+        if (self::lectureMode() === 'once') {
+            self::markLectureSeen($userId);
+        }
+    }
+
+    /** until_success：第一次验证通过之后才不再念。 */
+    public static function markLectureSuccess(int $userId): void
+    {
+        if (self::lectureMode() === 'until_success') {
+            self::markLectureSeen($userId);
+        }
     }
 
     public static function lectureSeen(int $userId): bool
@@ -167,22 +210,90 @@ final class Sudo
     }
 
     /**
-     * 复核密码并开启 sudo 会话。
+     * 给 Web 终端发一条验证链接。没被用掉的链接原样复用，免得每敲一条命令就换一个。
      *
-     * @return array{ok: bool, error?: string, message?: string, retry_after?: int, until?: int}
+     * @return array{token: string, url: string, expires: int}
      */
-    public static function start(int $userId, string $password, string $client = ''): array
+    public static function requestAuthorize(int $userId): array
     {
-        if (!self::isRoot($userId)) {
-            self::audit('sudo.denied', $userId, 'sudo denied: account has no sudo.access');
-            return ['ok' => false, 'error' => 'not_root', 'message' => I18n::t('This account is not allowed to use sudo.')];
+        $current = self::authorizeRequest($userId);
+        if ($current !== null) {
+            return $current;
+        }
+
+        $token = bin2hex(random_bytes(16));
+        $expires = time() + self::AUTHORIZE_TTL;
+        Session::set(self::SESSION_AUTHORIZE, [
+            'user'    => $userId,
+            'token'   => $token,
+            'expires' => $expires,
+        ]);
+        self::audit('sudo.authorize_requested', $userId, 'sudo verification link issued');
+
+        return self::authorizePayload($token, $expires);
+    }
+
+    /** 当前会话里还没过期的验证请求。 */
+    public static function authorizeRequest(int $userId): ?array
+    {
+        $request = Session::get(self::SESSION_AUTHORIZE);
+        if (!is_array($request)) {
+            return null;
+        }
+        if ((int)($request['user'] ?? 0) !== $userId || (int)($request['expires'] ?? 0) <= time()) {
+            Session::remove(self::SESSION_AUTHORIZE);
+            return null;
+        }
+
+        $token = (string)($request['token'] ?? '');
+        if ($token === '') {
+            Session::remove(self::SESSION_AUTHORIZE);
+            return null;
+        }
+
+        return self::authorizePayload($token, (int)$request['expires']);
+    }
+
+    /**
+     * 验证页能用哪些方式：有已验证的 TOTP 就用它，密码永远兜底。
+     *
+     * @return string[]
+     */
+    public static function authorizeMethods(int $userId): array
+    {
+        $methods = [];
+        if (self::totpSecret($userId) !== '') {
+            $methods[] = 'totp';
+        }
+        $methods[] = 'password';
+
+        return $methods;
+    }
+
+    /**
+     * 验证链接上的复核：TOTP 或密码，成功就开 sudo 会话。
+     * 失败和 `sudo` 密码共用一套限流，别留第二条爆破通道。
+     *
+     * @return array{ok: bool, error?: string, message?: string, retry_after?: int}
+     */
+    public static function verifyAuthorize(int $userId, string $token, string $method, string $secret, string $client = ''): array
+    {
+        $request = self::authorizeRequest($userId);
+        if ($request === null || !hash_equals((string)$request['token'], $token)) {
+            return ['ok' => false, 'error' => 'no_request', 'message' => I18n::t('The link expired. Run sudo again.')];
+        }
+        if (!in_array($method, self::authorizeMethods($userId), true)) {
+            return ['ok' => false, 'error' => 'bad_method', 'message' => I18n::t('Sorry, try again.')];
         }
 
         $config = self::config();
-        $rateKey = 'sudo:' . $userId . ':' . ($client !== '' ? $client : 'web');
-        $rate = RateLimiter::check($rateKey, (int)$config['max_attempts'], (int)$config['window']);
+        $rate = RateLimiter::check(
+            self::rateKey($userId, $client),
+            (int)$config['max_attempts'],
+            (int)$config['window']
+        );
         if (empty($rate['allowed'])) {
-            self::audit('sudo.rate_limited', $userId, 'sudo password try rate limited');
+            self::audit('sudo.rate_limited', $userId, 'sudo verification try rate limited');
             return [
                 'ok'          => false,
                 'error'       => 'rate_limited',
@@ -191,18 +302,60 @@ final class Sudo
             ];
         }
 
-        if (!self::verifyPassword($userId, $password)) {
-            self::audit('sudo.auth_failed', $userId, 'sudo password check failed');
+        $totp = $method === 'totp' ? self::totpSecret($userId) : '';
+        $passed = $method === 'totp'
+            ? $totp !== '' && TOTP::verify($totp, trim($secret))
+            : self::verifyPassword($userId, $secret);
+
+        if (!$passed) {
+            self::audit('sudo.auth_failed', $userId, 'sudo verification check failed');
             return ['ok' => false, 'error' => 'bad_password', 'message' => I18n::t('Sorry, try again.')];
         }
 
-        $ttl = (int)$config['ttl'];
-        $until = time() + $ttl;
+        self::grant($userId, $method);
+
+        return ['ok' => true];
+    }
+
+    /** @return array{token: string, url: string, expires: int} */
+    private static function authorizePayload(string $token, int $expires): array
+    {
+        return [
+            'token'   => $token,
+            'url'     => Url::absolute('/admin/sudo/authorize?t=' . rawurlencode($token)),
+            'expires' => $expires,
+        ];
+    }
+
+    /** 复核通过后统一从这里开 sudo 会话。 */
+    private static function grant(int $userId, string $method): int
+    {
+        $until = time() + (int)self::config()['ttl'];
         Session::set(self::SESSION_UID, $userId);
         Session::set(self::SESSION_UNTIL, $until);
-        self::audit('sudo.auth', $userId, 'sudo session opened');
+        Session::remove(self::SESSION_AUTHORIZE);
+        self::markLectureSuccess($userId);
+        self::audit('sudo.auth', $userId, 'sudo session opened (' . $method . ')');
 
-        return ['ok' => true, 'until' => $until];
+        return $until;
+    }
+
+    private static function totpSecret(int $userId): string
+    {
+        try {
+            $stmt = Database::getInstance()->prepare(
+                'SELECT secret FROM user_totp_secrets WHERE user_id = :u AND verified = 1 LIMIT 1'
+            );
+            $stmt->execute([':u' => $userId]);
+            return (string)($stmt->fetchColumn() ?: '');
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+
+    private static function rateKey(int $userId, string $client): string
+    {
+        return 'sudo:' . $userId . ':' . ($client !== '' ? $client : 'web');
     }
 
     public static function verifyPassword(int $userId, string $password): bool
@@ -266,6 +419,7 @@ final class Sudo
         Session::remove(self::SESSION_UID);
         Session::remove(self::SESSION_UNTIL);
         Session::remove(self::SESSION_PENDING);
+        Session::remove(self::SESSION_AUTHORIZE);
     }
 
     public static function pending(): ?array

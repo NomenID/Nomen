@@ -21,6 +21,7 @@
 | [recovery.php](recovery.md) | 3 |
 | [report.php](report.md) | 1 |
 | [skins.php](skins.md) | 2 |
+| [sudo.php](sudo.md) | 4 |
 | [time.php](time.md) | 4 |
 
 数据类文件（`countries.php` / `genders.php` / `consent-age-sources.php`）是列表常量，不是可调项，直接在 `config/` 里看；`home-nomenid.php` 只给官方站用，不进发布包。

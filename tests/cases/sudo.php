@@ -13,6 +13,7 @@ use Nomen\Src\Password;
 use Nomen\Src\Permissions;
 use Nomen\Src\Sudo;
 use Nomen\Src\Sudo\Commander;
+use Nomen\Src\TOTP;
 
 /**
  * sudo 引导、密码复核、命令解析和命令闸门。
@@ -56,6 +57,12 @@ $sudoFixture = static function (array $users = []): PDO {
     $pdo->exec('CREATE TABLE app_meta (
         k TEXT PRIMARY KEY,
         v TEXT NOT NULL
+    )');
+    $pdo->exec('CREATE TABLE user_totp_secrets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        secret TEXT NOT NULL,
+        verified INTEGER NOT NULL DEFAULT 0
     )');
     $pdo->exec('CREATE TABLE activity_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -192,38 +199,79 @@ test('help 不需要 sudo，普通命令需要 sudo', static function () use ($s
     assertSame('ok', $elevated['lines'][0]['class']);
 });
 
-test('sudo 单独执行会请求密码；再输一次 sudo 是刷新', static function () use ($sudoFixture): void {
+test('sudo 单独执行只排队，终端不再收密码', static function () use ($sudoFixture): void {
     $sudoFixture([1 => ['alice', 1, 'admin']]);
 
     $commander = new Commander(1, 'alice', false);
     $result = $commander->run('sudo');
-    assertSame('password', $result['prompt']['kind'], '应请求密码');
-    assertSame('auth', $commander->pending()['kind'], '应记下等待认证');
+    assertSame(null, $result['prompt'], 'Web 终端不再请求密码');
+    assertSame('auth', $commander->pending()['kind'], '应记下等待验证');
 
     $elevated = new Commander(1, 'alice', true);
     $again = $elevated->run('sudo');
     assertSame('ok', $again['lines'][0]['class'], '已提权时应提示会话已开');
 });
 
-test('第一次 sudo 念一次经典提示，之后不再出现', static function () use ($sudoFixture): void {
+test('经典提示默认念到第一次验证成功为止', static function () use ($sudoFixture): void {
     $sudoFixture([1 => ['alice', 1, 'admin']]);
 
     $first = (new Commander(1, 'alice', false))->run('sudo');
     assertSame(6, count($first['lines']), '首次应带三句提示（含一个空行）');
-    assertSame('dim', $first['lines'][0]['class']);
-    assertTrue(Sudo::lectureSeen(1), '念过就记下');
+    assertTrue(!Sudo::lectureSeen(1), '只是显示过，不能算成功');
 
     $second = (new Commander(1, 'alice', false))->run('sudo');
-    assertSame(0, count($second['lines']), '第二次不再念');
+    assertSame(6, count($second['lines']), '还没验证成功就继续念');
+
+    Sudo::markLectureShown(1);
+    assertTrue(!Sudo::lectureSeen(1), 'until_success 模式下显示过不算数');
+
+    Sudo::markLectureSuccess(1);
+    $third = (new Commander(1, 'alice', false))->run('sudo');
+    assertSame(0, count($third['lines']), '成功之后不再念');
 });
 
-test('sudo -v 未提权时只请求密码，不会把 -v 当命令执行', static function () use ($sudoFixture): void {
+test('sudo -v 未提权时只排队，不会把 -v 当命令执行', static function () use ($sudoFixture): void {
     $sudoFixture([1 => ['alice', 1, 'admin']]);
 
     $commander = new Commander(1, 'alice', false);
     $result = $commander->run('sudo -v');
-    assertSame('password', $result['prompt']['kind']);
-    assertSame('', $commander->pending()['line'], '密码过了不应再执行 -v');
+    assertSame(null, $result['prompt'], 'Web 终端不再请求密码');
+    assertSame('', $commander->pending()['line'], '验证通过后不应再执行 -v');
+});
+
+test('验证链接：签发、复用，TOTP 或密码复核后开启会话', static function () use ($sudoFixture): void {
+    $pdo = $sudoFixture([1 => ['alice', 1, 'admin']]);
+    $_SESSION = [];
+
+    $request = Sudo::requestAuthorize(1);
+    assertTrue(strlen($request['token']) >= 32, '应签发随机 token');
+    assertTrue(str_contains($request['url'], '/admin/sudo/authorize'), '链接指向验证页');
+    assertSame($request['token'], Sudo::authorizeRequest(1)['token'], '没被用掉的链接应复用');
+    assertTrue(!Sudo::verifyAuthorize(1, 'wrong-token', 'password', 'x')['ok'], 'token 不对不通过');
+
+    $secret = TOTP::generateSecret();
+    $pdo->prepare('INSERT INTO user_totp_secrets (user_id, secret, verified) VALUES (1, :s, 1)')
+        ->execute([':s' => $secret]);
+    assertSame(['totp', 'password'], Sudo::authorizeMethods(1));
+
+    $code = TOTP::getCode($secret);
+    $wrong = $code === '000000' ? '111111' : '000000';
+    assertTrue(!Sudo::verifyAuthorize(1, $request['token'], 'totp', $wrong)['ok'], '错码不通过');
+
+    assertTrue(Sudo::verifyAuthorize(1, $request['token'], 'totp', $code)['ok'], '正确 TOTP 应通过');
+    assertTrue(Sudo::active(1), '通过后会话应激活');
+    assertSame(null, Sudo::authorizeRequest(1), '用过的链接作废');
+
+    $_SESSION = [];
+    $config = require dirname(__DIR__, 2) . '/config/app.php';
+    $hash = Password::hash('correct123', (string)($config['pepper'] ?? ''));
+    $pdo->prepare('UPDATE users SET password_hash = :h WHERE id = 1')->execute([':h' => $hash]);
+
+    $request = Sudo::requestAuthorize(1);
+    assertTrue(!Sudo::verifyAuthorize(1, $request['token'], 'password', 'nope')['ok'], '错密码不通过');
+    assertTrue(Sudo::verifyAuthorize(1, $request['token'], 'password', 'correct123')['ok'], '密码应能复核');
+
+    $_SESSION = [];
 });
 
 test('改密码分两步：第一遍只存哈希，第二遍不一致就作废', static function () use ($sudoFixture): void {
