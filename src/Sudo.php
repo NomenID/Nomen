@@ -30,6 +30,9 @@ final class Sudo
     /** 验证链接的有效期：够用户切个标签页，又不至于放着不管。 */
     private const AUTHORIZE_TTL = 300;
 
+    /** 终端多久没轮询就当作离线，链接作废；留够后台标签页被节流的余量。 */
+    private const AUTHORIZE_GRACE = 180;
+
     public const BOOTSTRAP_KEY = 'sudo_bootstrapped';
     public const LECTURE_PREFIX = 'sudo.lecture.';
 
@@ -218,6 +221,7 @@ final class Sudo
     {
         $current = self::authorizeRequest($userId);
         if ($current !== null) {
+            self::touchAuthorize($userId);
             return $current;
         }
 
@@ -227,13 +231,14 @@ final class Sudo
             'user'    => $userId,
             'token'   => $token,
             'expires' => $expires,
+            'seen'    => time(),
         ]);
         self::audit('sudo.authorize_requested', $userId, 'sudo verification link issued');
 
         return self::authorizePayload($token, $expires);
     }
 
-    /** 当前会话里还没过期的验证请求。 */
+    /** 当前会话里还没过期、终端也还在线的验证请求。 */
     public static function authorizeRequest(int $userId): ?array
     {
         $request = Session::get(self::SESSION_AUTHORIZE);
@@ -241,31 +246,75 @@ final class Sudo
             return null;
         }
         if ((int)($request['user'] ?? 0) !== $userId || (int)($request['expires'] ?? 0) <= time()) {
-            Session::remove(self::SESSION_AUTHORIZE);
-            return null;
+            return self::expireAuthorize($userId);
+        }
+
+        $seen = (int)($request['seen'] ?? 0);
+        if ($seen > 0 && time() - $seen > self::AUTHORIZE_GRACE) {
+            return self::expireAuthorize($userId);
         }
 
         $token = (string)($request['token'] ?? '');
         if ($token === '') {
-            Session::remove(self::SESSION_AUTHORIZE);
-            return null;
+            return self::expireAuthorize($userId);
         }
 
         return self::authorizePayload($token, (int)$request['expires']);
     }
 
+    /** 终端还在轮询：续上在线时间。 */
+    public static function touchAuthorize(int $userId): void
+    {
+        $request = Session::get(self::SESSION_AUTHORIZE);
+        if (!is_array($request) || (int)($request['user'] ?? 0) !== $userId) {
+            return;
+        }
+        if ((int)($request['expires'] ?? 0) <= time()) {
+            return;
+        }
+        $request['seen'] = time();
+        Session::set(self::SESSION_AUTHORIZE, $request);
+    }
+
+    /** 用户 Ctrl+C / 关页面：撤掉待验证请求并记一条。 */
+    public static function cancelAuthorize(int $userId): bool
+    {
+        $request = Session::get(self::SESSION_AUTHORIZE);
+        if (!is_array($request) || (int)($request['user'] ?? 0) !== $userId) {
+            return false;
+        }
+
+        Session::remove(self::SESSION_AUTHORIZE);
+        self::audit('sudo.authorize_cancelled', $userId, 'sudo verification cancelled');
+
+        return true;
+    }
+
     /**
-     * 验证页能用哪些方式：有已验证的 TOTP 就用它，密码永远兜底。
+     * 验证页能用哪些方式：生物验证 / TOTP / 邮箱验证码 / 密码，按强度排。
      *
      * @return string[]
      */
     public static function authorizeMethods(int $userId): array
     {
+        $user = self::userRow($userId);
+        if (!$user || (int)$user['status'] !== 1) {
+            return [];
+        }
+
         $methods = [];
+        if (self::hasWebAuthn($userId)) {
+            $methods[] = 'webauthn';
+        }
         if (self::totpSecret($userId) !== '') {
             $methods[] = 'totp';
         }
-        $methods[] = 'password';
+        if (self::emailCodeAvailable($user)) {
+            $methods[] = 'email_code';
+        }
+        if ((string)($user['password_hash'] ?? '') !== '') {
+            $methods[] = 'password';
+        }
 
         return $methods;
     }
@@ -282,7 +331,7 @@ final class Sudo
         if ($request === null || !hash_equals((string)$request['token'], $token)) {
             return ['ok' => false, 'error' => 'no_request', 'message' => I18n::t('The link expired. Run sudo again.')];
         }
-        if (!in_array($method, self::authorizeMethods($userId), true)) {
+        if (!in_array($method, self::authorizeMethods($userId), true) || $method === 'webauthn') {
             return ['ok' => false, 'error' => 'bad_method', 'message' => I18n::t('Sorry, try again.')];
         }
 
@@ -302,10 +351,12 @@ final class Sudo
             ];
         }
 
-        $totp = $method === 'totp' ? self::totpSecret($userId) : '';
-        $passed = $method === 'totp'
-            ? $totp !== '' && TOTP::verify($totp, trim($secret))
-            : self::verifyPassword($userId, $secret);
+        $passed = match ($method) {
+            'totp' => self::totpSecret($userId) !== ''
+                && TOTP::verify(self::totpSecret($userId), trim($secret)),
+            'email_code' => self::verifyEmailCode($userId, $secret),
+            default => self::verifyPassword($userId, $secret),
+        };
 
         if (!$passed) {
             self::audit('sudo.auth_failed', $userId, 'sudo verification check failed');
@@ -356,6 +407,76 @@ final class Sudo
     private static function rateKey(int $userId, string $client): string
     {
         return 'sudo:' . $userId . ':' . ($client !== '' ? $client : 'web');
+    }
+
+    /** WebAuthn 断言通过后由控制器调用。 */
+    public static function grantVerified(int $userId, string $method): void
+    {
+        self::grant($userId, $method);
+    }
+
+    private static function expireAuthorize(int $userId): ?array
+    {
+        Session::remove(self::SESSION_AUTHORIZE);
+        self::audit('sudo.authorize_expired', $userId, 'sudo verification link expired');
+
+        return null;
+    }
+
+    private static function userRow(int $userId): array
+    {
+        try {
+            $stmt = Database::getInstance()->prepare(
+                'SELECT id, username, email, password_hash, status FROM users WHERE id = :id LIMIT 1'
+            );
+            $stmt->execute([':id' => $userId]);
+
+            return (array)($stmt->fetch() ?: []);
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    private static function hasWebAuthn(int $userId): bool
+    {
+        if (!LoginMethods::on('biometric') || !class_exists(\lbuchs\WebAuthn\WebAuthn::class)) {
+            return false;
+        }
+
+        try {
+            $stmt = Database::getInstance()->prepare(
+                'SELECT COUNT(*) FROM user_biometrics WHERE user_id = :u AND revoked = 0'
+            );
+            $stmt->execute([':u' => $userId]);
+
+            return (int)$stmt->fetchColumn() > 0;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    private static function emailCodeAvailable(array $user): bool
+    {
+        if (!LoginMethods::on('email_code') || !Email::isConfigured()) {
+            return false;
+        }
+
+        try {
+            return EmailSet::resolveRecipient($user, null) !== null;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    private static function verifyEmailCode(int $userId, string $code): bool
+    {
+        if (VerifyCode::check(VerifyCode::SUDO, $userId, trim($code)) !== 'ok') {
+            return false;
+        }
+
+        VerifyCode::clear(VerifyCode::SUDO, $userId);
+
+        return true;
     }
 
     public static function verifyPassword(int $userId, string $password): bool

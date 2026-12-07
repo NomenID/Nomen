@@ -8,8 +8,9 @@
 
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { apiGet, apiPost } from '../../app/api'
+import { apiGet, apiPost, getCsrf } from '../../app/api'
 import { useT } from '../../composables/useT.js'
+import { url } from '../../lib/url.js'
 import AdminPage from '../components/AdminPage.vue'
 
 const { t } = useT()
@@ -31,6 +32,7 @@ const error = ref('')
 const history = ref([])
 const historyIndex = ref(-1)
 const lastLink = ref('')
+const waiting = ref(false)
 
 let pollTimer = 0
 let polling = false
@@ -85,7 +87,10 @@ async function poll() {
     }
     if (data.success && !data.sudoRequest) {
       stopPolling()
+      waiting.value = false
+      lastLink.value = ''
       pushLine(t('The link expired. Run sudo again.'), 'warn')
+      focus()
       scrollToEnd()
       return
     }
@@ -112,12 +117,48 @@ async function resume() {
   }
 }
 
+async function cancel() {
+  if (!waiting.value || sudoActive.value) return
+
+  waiting.value = false
+  lastLink.value = ''
+  stopPolling()
+  pushLine('^C', 'dim')
+  pushLine(t('Cancelled.'), 'dim')
+
+  try {
+    await apiPost('/admin/sudo/cancel')
+  } catch (err) {
+    // 本地已经退出等待，服务端下次轮询/超时会清掉
+  }
+
+  focus()
+  scrollToEnd()
+}
+
+function onWindowKeydown(event) {
+  if (!waiting.value || sudoActive.value) return
+  if (event.ctrlKey && (event.key === 'c' || event.key === 'C')) {
+    event.preventDefault()
+    cancel()
+  }
+}
+
+function onPageHide() {
+  if (!waiting.value || sudoActive.value) return
+
+  const body = new URLSearchParams()
+  body.set('_csrf', getCsrf())
+  navigator.sendBeacon?.(url('/admin/sudo/cancel'), body)
+}
+
 function applyState(data) {
   if (!data) return
   if (data.user) user.value = String(data.user)
   if (data.host) host.value = String(data.host)
   if (data.sudo) {
     sudoActive.value = !!data.sudo.active
+    if (data.sudo.active) waiting.value = false
   }
   if (data.prompt) {
     mode.value = String(data.prompt.kind || 'normal')
@@ -131,6 +172,7 @@ function applyState(data) {
   if (data.close) closed.value = true
 
   if (data.sudoRequest?.url) {
+    waiting.value = true
     if (lastLink.value !== data.sudoRequest.url) {
       lastLink.value = data.sudoRequest.url
       pushLine(t('You are requesting Nomen Sudo Mode. Open this link:'), 'out')
@@ -138,6 +180,7 @@ function applyState(data) {
     }
     startPolling()
   } else if (!data.sudo?.active) {
+    waiting.value = false
     stopPolling()
   }
 }
@@ -177,7 +220,7 @@ async function sendRun(command) {
 }
 
 async function submit() {
-  if (busy.value || closed.value || !ready.value) return
+  if (busy.value || closed.value || !ready.value || waiting.value) return
 
   const value = input.value
   const secret = mode.value === 'secret'
@@ -243,8 +286,17 @@ function onKeydown(event) {
   }
 }
 
-onMounted(load)
-onBeforeUnmount(stopPolling)
+onMounted(() => {
+  load()
+  window.addEventListener('keydown', onWindowKeydown)
+  window.addEventListener('pagehide', onPageHide)
+})
+
+onBeforeUnmount(() => {
+  stopPolling()
+  window.removeEventListener('keydown', onWindowKeydown)
+  window.removeEventListener('pagehide', onPageHide)
+})
 </script>
 
 <template>
@@ -279,6 +331,11 @@ onBeforeUnmount(stopPolling)
         </div>
 
         <div v-if="closed" class="terminal__line is-dim">{{ t('Session closed.') }}</div>
+
+        <div v-else-if="waiting" class="terminal__waiting">
+          <span>{{ t('Waiting for verification…') }}</span>
+          <span class="terminal__hint">{{ t('Press Ctrl+C to cancel.') }}</span>
+        </div>
 
         <div v-else class="terminal__inputline">
           <span :class="['terminal__prompt', { 'is-sudo': sudoActive }]">
@@ -421,6 +478,19 @@ onBeforeUnmount(stopPolling)
 
 .terminal__prompt.is-sudo {
   color: #d29922;
+}
+
+.terminal__waiting {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 4px;
+  color: #d29922;
+}
+
+.terminal__hint {
+  color: #8b949e;
+  font-size: 12px;
 }
 
 .terminal__input {

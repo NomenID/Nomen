@@ -2415,5 +2415,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "تتطلب إعادة تعيين التحديثات مسؤولاً فائقاً. استخدم طرفية Nomen Sudo Mode.",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "يتطلب تشغيل المهام المجدولة فوراً مسؤولاً فائقاً. استخدم طرفية Nomen Sudo Mode.",
     "Requires Nomen Sudo Mode": "يتطلب Nomen Sudo Mode",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "رمز Nomen Sudo Mode",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "رمز Nomen Sudo Mode الخاص بك هو {:code}. صالح لمدة 10 دقائق.",
+    "Waiting for verification…": "في انتظار التحقق…",
+    "Press Ctrl+C to cancel.": "اضغط Ctrl+C للإلغاء."
 }

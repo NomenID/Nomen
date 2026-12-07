@@ -2415,5 +2415,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "Đặt lại cập nhật cần siêu quản trị viên. Dùng terminal Nomen Sudo Mode.",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "Chạy tác vụ theo lịch ngay cần siêu quản trị viên. Dùng terminal Nomen Sudo Mode.",
     "Requires Nomen Sudo Mode": "Cần Nomen Sudo Mode",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "Mã Nomen Sudo Mode",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Mã Nomen Sudo Mode của bạn là {:code}. Có hiệu lực trong 10 phút.",
+    "Waiting for verification…": "Đang chờ xác minh…",
+    "Press Ctrl+C to cancel.": "Nhấn Ctrl+C để hủy."
 }

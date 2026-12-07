@@ -2415,5 +2415,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "การรีเซ็ตอัปเดตต้องใช้ผู้ดูแลระดับสูง ใช้เทอร์มินัล Nomen Sudo Mode",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "การรันงานกำหนดเวลาทันทีต้องใช้ผู้ดูแลระดับสูง ใช้เทอร์มินัล Nomen Sudo Mode",
     "Requires Nomen Sudo Mode": "ต้องใช้ Nomen Sudo Mode",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "รหัส Nomen Sudo Mode",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "รหัส Nomen Sudo Mode ของคุณคือ {:code} ใช้ได้ 10 นาที",
+    "Waiting for verification…": "กำลังรอการยืนยัน…",
+    "Press Ctrl+C to cancel.": "กด Ctrl+C เพื่อยกเลิก"
 }

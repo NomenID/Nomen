@@ -2415,5 +2415,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "अपडेट रीसेट करने के लिए सुपर प्रशासक चाहिए। Nomen Sudo Mode टर्मिनल का उपयोग करें।",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "निर्धारित कार्य तुरंत चलाने के लिए सुपर प्रशासक चाहिए। Nomen Sudo Mode टर्मिनल का उपयोग करें।",
     "Requires Nomen Sudo Mode": "Nomen Sudo Mode आवश्यक",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "Nomen Sudo Mode कोड",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "आपका Nomen Sudo Mode कोड {:code} है। यह 10 मिनट तक मान्य है।",
+    "Waiting for verification…": "सत्यापन की प्रतीक्षा…",
+    "Press Ctrl+C to cancel.": "रद्द करने के लिए Ctrl+C दबाएँ।"
 }

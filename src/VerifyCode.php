@@ -27,6 +27,8 @@ class VerifyCode
     public const FAMILY_CLAIM = 'family_claim';
     /** 家长帮孩子重置密码（键是孩子的账号） */
     public const FAMILY_RESET = 'family_reset';
+    /** Nomen Sudo Mode 的验证页（键是管理员账号） */
+    public const SUDO = 'sudo_code';
 
     /** 键活 30 分钟、码只认 10 分钟：超时的码还读得出来，才好区分「已过期」和「验证码错误」 */
     private const KEY_TTL = 1800;

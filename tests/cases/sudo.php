@@ -267,7 +267,7 @@ test('验证链接：签发、复用，TOTP 或密码复核后开启会话', sta
     $secret = TOTP::generateSecret();
     $pdo->prepare('INSERT INTO user_totp_secrets (user_id, secret, verified) VALUES (1, :s, 1)')
         ->execute([':s' => $secret]);
-    assertSame(['totp', 'password'], Sudo::authorizeMethods(1));
+    assertSame(['totp'], Sudo::authorizeMethods(1), '没设密码时只列 TOTP');
 
     $code = TOTP::getCode($secret);
     $wrong = $code === '000000' ? '111111' : '000000';
@@ -281,6 +281,7 @@ test('验证链接：签发、复用，TOTP 或密码复核后开启会话', sta
     $config = require dirname(__DIR__, 2) . '/config/app.php';
     $hash = Password::hash('correct123', (string)($config['pepper'] ?? ''));
     $pdo->prepare('UPDATE users SET password_hash = :h WHERE id = 1')->execute([':h' => $hash]);
+    assertTrue(in_array('password', Sudo::authorizeMethods(1), true), '设了密码就列密码');
 
     $request = Sudo::requestAuthorize(1);
     assertTrue(!Sudo::verifyAuthorize(1, $request['token'], 'password', 'nope')['ok'], '错密码不通过');

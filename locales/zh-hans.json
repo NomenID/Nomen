@@ -2422,5 +2422,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "重置更新需要超级管理员，去 Nomen Sudo Mode 终端操作。",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "立即运行计划任务需要超级管理员，去 Nomen Sudo Mode 终端操作。",
     "Requires Nomen Sudo Mode": "需要 Nomen Sudo Mode",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "Nomen Sudo Mode 验证码",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "您的 Nomen Sudo Mode 验证码是 {:code}，10 分钟内有效。",
+    "Waiting for verification…": "等待验证…",
+    "Press Ctrl+C to cancel.": "按 Ctrl+C 取消。"
 }

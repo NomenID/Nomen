@@ -2415,5 +2415,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "Η επαναφορά ενημερώσεων απαιτεί υπερδιαχειριστή. Χρησιμοποιήστε το τερματικό Nomen Sudo Mode.",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "Η άμεση εκτέλεση προγραμματισμένων εργασιών απαιτεί υπερδιαχειριστή. Χρησιμοποιήστε το τερματικό Nomen Sudo Mode.",
     "Requires Nomen Sudo Mode": "Απαιτεί Nomen Sudo Mode",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "Κωδικός Nomen Sudo Mode",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Ο κωδικός Nomen Sudo Mode σου είναι {:code}. Ισχύει για 10 λεπτά.",
+    "Waiting for verification…": "Αναμονή επαλήθευσης…",
+    "Press Ctrl+C to cancel.": "Πάτησε Ctrl+C για ακύρωση."
 }

@@ -91,6 +91,8 @@ class ActivityLog
 
         'sudo.auth'                       => self::LEVEL_BLUE,
         'sudo.authorize_requested'        => self::LEVEL_BLUE,
+        'sudo.authorize_cancelled'        => self::LEVEL_AMBER,
+        'sudo.authorize_expired'          => self::LEVEL_AMBER,
         'sudo.auth_failed'                => self::LEVEL_AMBER,
         'sudo.rate_limited'               => self::LEVEL_AMBER,
         'sudo.run'                        => self::LEVEL_AMBER,
@@ -268,6 +270,9 @@ class ActivityLog
         'admin.role_revoke'               => 'Revoke admin',
 
         'sudo.auth'                       => 'Sudo session opened',
+        'sudo.authorize_requested'        => 'Requested Nomen Sudo Mode',
+        'sudo.authorize_cancelled'        => 'Cancelled the Nomen Sudo Mode request',
+        'sudo.authorize_expired'          => 'Nomen Sudo Mode request expired',
         'sudo.auth_failed'                => 'Sudo password check failed',
         'sudo.rate_limited'               => 'Sudo password tries rate limited',
         'sudo.denied'                     => 'Sudo denied',

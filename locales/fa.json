@@ -2415,5 +2415,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "بازنشانی به‌روزرسانی‌ها به ابر مدیر نیاز دارد. از ترمینال Nomen Sudo Mode استفاده کنید.",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "اجرای فوری وظایف زمان‌بندی‌شده به ابر مدیر نیاز دارد. از ترمینال Nomen Sudo Mode استفاده کنید.",
     "Requires Nomen Sudo Mode": "نیاز به Nomen Sudo Mode",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "کد Nomen Sudo Mode",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "کد Nomen Sudo Mode شما {:code} است. تا 10 دقیقه معتبر است.",
+    "Waiting for verification…": "در انتظار تأیید…",
+    "Press Ctrl+C to cancel.": "برای لغو Ctrl+C را فشار دهید."
 }

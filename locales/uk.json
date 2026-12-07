@@ -2415,5 +2415,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "Скидання оновлень потребує суперадміністратора. Використовуйте термінал Nomen Sudo Mode.",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "Негайний запуск запланованих завдань потребує суперадміністратора. Використовуйте термінал Nomen Sudo Mode.",
     "Requires Nomen Sudo Mode": "Потрібен Nomen Sudo Mode",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "Код Nomen Sudo Mode",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Ваш код Nomen Sudo Mode: {:code}. Він дійсний 10 хвилин.",
+    "Waiting for verification…": "Очікування підтвердження…",
+    "Press Ctrl+C to cancel.": "Натисніть Ctrl+C, щоб скасувати."
 }

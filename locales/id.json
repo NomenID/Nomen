@@ -2415,5 +2415,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "Mengatur ulang pembaruan memerlukan super administrator. Gunakan terminal Nomen Sudo Mode.",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "Menjalankan tugas terjadwal memerlukan super administrator. Gunakan terminal Nomen Sudo Mode.",
     "Requires Nomen Sudo Mode": "Memerlukan Nomen Sudo Mode",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "Kode Nomen Sudo Mode",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Kode Nomen Sudo Mode Anda adalah {:code}. Berlaku selama 10 menit.",
+    "Waiting for verification…": "Menunggu verifikasi…",
+    "Press Ctrl+C to cancel.": "Tekan Ctrl+C untuk membatalkan."
 }

@@ -2415,5 +2415,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "업데이트 재설정에는 슈퍼 관리자가 필요합니다. Nomen Sudo Mode 터미널을 사용하세요.",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "예약 작업 즉시 실행에는 슈퍼 관리자가 필요합니다. Nomen Sudo Mode 터미널을 사용하세요.",
     "Requires Nomen Sudo Mode": "Nomen Sudo Mode 필요",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "Nomen Sudo Mode 코드",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Nomen Sudo Mode 코드는 {:code}입니다. 10분 동안 유효합니다.",
+    "Waiting for verification…": "확인을 기다리는 중…",
+    "Press Ctrl+C to cancel.": "Ctrl+C로 취소할 수 있습니다."
 }

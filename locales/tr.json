@@ -2415,5 +2415,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "Güncellemeleri sıfırlamak süper yönetici gerektirir. Nomen Sudo Mode terminalini kullanın.",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "Zamanlanmış görevleri hemen çalıştırmak süper yönetici gerektirir. Nomen Sudo Mode terminalini kullanın.",
     "Requires Nomen Sudo Mode": "Nomen Sudo Mode gerekli",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "Nomen Sudo Mode kodu",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Nomen Sudo Mode kodun {:code}. 10 dakika geçerlidir.",
+    "Waiting for verification…": "Doğrulama bekleniyor…",
+    "Press Ctrl+C to cancel.": "İptal için Ctrl+C'ye bas."
 }

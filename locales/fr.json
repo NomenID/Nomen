@@ -2415,5 +2415,9 @@
     "Resetting updates requires a super administrator. Use the Nomen Sudo Mode terminal.": "Réinitialiser les mises à jour nécessite un super-administrateur. Utilisez le terminal Nomen Sudo Mode.",
     "Running scheduled tasks requires a super administrator. Use the Nomen Sudo Mode terminal.": "Exécuter des tâches planifiées nécessite un super-administrateur. Utilisez le terminal Nomen Sudo Mode.",
     "Requires Nomen Sudo Mode": "Nécessite Nomen Sudo Mode",
-    "Nomen Sudo Mode": "Nomen Sudo Mode"
+    "Nomen Sudo Mode": "Nomen Sudo Mode",
+    "Nomen Sudo Mode code": "Code Nomen Sudo Mode",
+    "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Votre code Nomen Sudo Mode est {:code}. Il est valable 10 minutes.",
+    "Waiting for verification…": "En attente de vérification…",
+    "Press Ctrl+C to cancel.": "Appuyez sur Ctrl+C pour annuler."
 }
