@@ -108,15 +108,8 @@ final class Commander
         }
 
         if (($this->pending['kind'] ?? '') === 'auth') {
+            // 上次没验证完的命令作废；这次输入照常解析，sudo 会重新排队
             $this->pending = null;
-
-            // 再敲一次 sudo 就是重新排队（可能换了命令）；别的输入算放弃这条待验证命令
-            if (!preg_match('/^sudo(?:\s|$)/i', trim($line))) {
-                return self::result(
-                    [self::line(I18n::t('Nomen Sudo Mode is required. Run sudo first.'), 'warn')],
-                    ['sudoRequired' => true]
-                );
-            }
         }
 
         $line = trim($line);

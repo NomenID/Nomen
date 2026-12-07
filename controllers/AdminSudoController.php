@@ -18,17 +18,17 @@ use Nomen\Src\Sudo\Commander;
  */
 class AdminSudoController
 {
-    /** 首次打开终端 / 轮询：提示符、sudo 状态、待验证的链接。 */
+    /** 首次打开终端 / 轮询：提示符、sudo 状态；只有轮询时才回传待验证的链接。 */
     public function state(): void
     {
         $admin = self::requireRoot();
         $commander = self::commander($admin);
 
-        if (($commander->pending()['kind'] ?? '') === 'auth' && !Sudo::active((int)$admin['id'])) {
-            Sudo::requestAuthorize((int)$admin['id']);
-        }
-
-        Response::json(self::payload($admin, self::promptFor($commander->pending())));
+        Response::json(self::payload(
+            $admin,
+            self::promptFor($commander->pending()),
+            !empty($_GET['waiting'])
+        ));
     }
 
     /** 验证链接打开时读状态：token 还有效吗、能用哪些方式。 */
@@ -143,7 +143,7 @@ class AdminSudoController
             Sudo::requestAuthorize((int)$admin['id']);
         }
 
-        $payload = self::payload($admin, $result['prompt']);
+        $payload = self::payload($admin, $result['prompt'], $needsAuth);
         $payload['lines'] = $result['lines'];
         $payload['clear'] = $result['clear'];
         $payload['close'] = $result['close'];
@@ -185,11 +185,11 @@ class AdminSudoController
         return $commander;
     }
 
-    private static function payload(array $admin, ?array $prompt): array
+    private static function payload(array $admin, ?array $prompt, bool $withRequest = false): array
     {
         $userId = (int)$admin['id'];
         $active = Sudo::active($userId);
-        $request = $active ? null : Sudo::authorizeRequest($userId);
+        $request = $withRequest && !$active ? Sudo::authorizeRequest($userId) : null;
 
         return [
             'success'     => true,

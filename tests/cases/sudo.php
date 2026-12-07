@@ -239,6 +239,21 @@ test('sudo -v 未提权时只排队，不会把 -v 当命令执行', static func
     assertSame('', $commander->pending()['line'], '验证通过后不应再执行 -v');
 });
 
+test('有待验证的 sudo 请求时，公共命令照常执行', static function () use ($sudoFixture): void {
+    $sudoFixture([1 => ['alice', 1, 'admin']]);
+
+    $commander = new Commander(1, 'alice', false);
+    $commander->run('sudo');
+    assertSame('auth', $commander->pending()['kind']);
+
+    $help = $commander->run('help');
+    assertTrue(!$help['sudoRequired'], 'help 不该被待验证状态挡住');
+    assertSame(null, $commander->pending(), '待验证状态应被清掉');
+
+    $list = $commander->run('user list');
+    assertTrue($list['sudoRequired'], '普通命令仍要求验证');
+});
+
 test('验证链接：签发、复用，TOTP 或密码复核后开启会话', static function () use ($sudoFixture): void {
     $pdo = $sudoFixture([1 => ['alice', 1, 'admin']]);
     $_SESSION = [];

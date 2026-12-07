@@ -76,7 +76,7 @@ async function poll() {
   if (!polling) return
 
   try {
-    const data = await apiGet('/api/admin/sudo/state')
+    const data = await apiGet('/api/admin/sudo/state?waiting=1')
     if (data.success && data.sudo?.active) {
       sudoActive.value = true
       stopPolling()
