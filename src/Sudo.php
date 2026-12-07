@@ -36,7 +36,6 @@ final class Sudo
             'ttl'          => 900,
             'max_attempts' => 5,
             'window'       => 600,
-            'lecture_once' => true,
         ];
 
         $file = dirname(__DIR__) . '/config/sudo.php';
@@ -130,6 +129,23 @@ final class Sudo
         }
     }
 
+    /**
+     * 第一次运行 sudo 时念一遍，照 Linux 的老规矩；只念一次，之后不再出现。
+     *
+     * @return string[]
+     */
+    public static function lectureLines(): array
+    {
+        return [
+            I18n::t('We trust you have received the usual lecture from the site administrator.'),
+            I18n::t('It usually boils down to these three things:'),
+            '',
+            I18n::t('#1) Respect the privacy of others.'),
+            I18n::t('#2) Think before you type.'),
+            I18n::t('#3) With great power comes great responsibility.'),
+        ];
+    }
+
     public static function lectureSeen(int $userId): bool
     {
         try {
@@ -153,13 +169,13 @@ final class Sudo
     /**
      * 复核密码并开启 sudo 会话。
      *
-     * @return array{ok: bool, error?: string, message?: string, retry_after?: int, until?: int, remaining?: int}
+     * @return array{ok: bool, error?: string, message?: string, retry_after?: int, until?: int}
      */
     public static function start(int $userId, string $password, string $client = ''): array
     {
         if (!self::isRoot($userId)) {
             self::audit('sudo.denied', $userId, 'sudo denied: account has no sudo.access');
-            return ['ok' => false, 'error' => 'not_root', 'message' => 'This account is not allowed to use sudo.'];
+            return ['ok' => false, 'error' => 'not_root', 'message' => I18n::t('This account is not allowed to use sudo.')];
         }
 
         $config = self::config();
@@ -170,24 +186,23 @@ final class Sudo
             return [
                 'ok'          => false,
                 'error'       => 'rate_limited',
-                'message'     => 'Too many attempts. Try again later.',
+                'message'     => I18n::t('Too many attempts. Try again later.'),
                 'retry_after' => (int)($rate['retry_after'] ?? 60),
             ];
         }
 
         if (!self::verifyPassword($userId, $password)) {
             self::audit('sudo.auth_failed', $userId, 'sudo password check failed');
-            return ['ok' => false, 'error' => 'bad_password', 'message' => 'Sorry, try again.'];
+            return ['ok' => false, 'error' => 'bad_password', 'message' => I18n::t('Sorry, try again.')];
         }
 
         $ttl = (int)$config['ttl'];
         $until = time() + $ttl;
         Session::set(self::SESSION_UID, $userId);
         Session::set(self::SESSION_UNTIL, $until);
-        self::markLectureSeen($userId);
         self::audit('sudo.auth', $userId, 'sudo session opened');
 
-        return ['ok' => true, 'until' => $until, 'remaining' => $ttl];
+        return ['ok' => true, 'until' => $until];
     }
 
     public static function verifyPassword(int $userId, string $password): bool
@@ -235,11 +250,6 @@ final class Sudo
         }
 
         return true;
-    }
-
-    public static function remaining(): int
-    {
-        return max(0, (int)Session::get(self::SESSION_UNTIL, 0) - time());
     }
 
     /** 每执行一条命令就把窗口往后推，15 分钟无操作才过期。 */

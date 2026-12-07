@@ -223,7 +223,7 @@ final class Commands
         if ($topic === 'sudo') {
             return Commander::result([
                 Commander::line(I18n::t('sudo — enter or refresh sudo mode'), 'ok'),
-                Commander::line('  ' . self::pad('sudo', 34) . I18n::t('Ask for your password and open a 15-minute sudo session'), 'out'),
+                Commander::line('  ' . self::pad('sudo', 34) . I18n::t('Ask for your password to start a sudo session'), 'out'),
                 Commander::line('  ' . self::pad('sudo -v', 34) . I18n::t('Refresh an active session'), 'out'),
                 Commander::line('  ' . self::pad('sudo -k', 34) . I18n::t('Leave sudo mode'), 'out'),
                 Commander::line('  ' . self::pad('sudo <command>', 34) . I18n::t('Run one command after the password check'), 'out'),
@@ -275,7 +275,7 @@ final class Commands
                 $active
                     ? ($shell->elevated()
                         ? I18n::t('sudo: active (CLI)')
-                        : I18n::t('sudo: active, {:seconds}s left', ['seconds' => Sudo::remaining()]))
+                        : I18n::t('sudo: active'))
                     : I18n::t('sudo: not active'),
                 $active ? 'ok' : 'warn'
             ),
@@ -371,7 +371,7 @@ final class Commands
             $id = (int)$row['id'];
             $table[] = [
                 (string)$row['username'],
-                (int)$row['status'] === 1 ? I18n::t('Active') : I18n::t('Disabled'),
+                (int)$row['status'] === 1 ? I18n::t('Normal') : I18n::t('Disabled'),
                 self::roleLabel($row, $groups[$id] ?? []),
                 implode(', ', $groups[$id] ?? []) ?: '—',
                 self::fmtSqlTime((string)$row['created_at']),
@@ -380,7 +380,7 @@ final class Commands
 
         return Commander::result(array_merge(
             [Commander::line(I18n::t('Users'), 'ok')],
-            self::table([I18n::t('Username'), I18n::t('Status'), I18n::t('Role / status'), I18n::t('Groups'), I18n::t('{:label} (UTC)', ['label' => I18n::t('Created')])], $table)
+            self::table([I18n::t('Username'), I18n::t('Status'), I18n::t('Role'), I18n::t('Groups'), I18n::t('{:label} (UTC)', ['label' => I18n::t('Created')])], $table)
         ));
     }
 
@@ -403,7 +403,7 @@ final class Commands
             Commander::line('username: ' . $user['username'], 'ok'),
             Commander::line('unid: ' . $user['unid']),
             Commander::line('email: ' . (($user['email'] ?? '') !== '' ? $user['email'] : '—')),
-            Commander::line('status: ' . ((int)$user['status'] === 1 ? I18n::t('Active') : I18n::t('Disabled'))),
+            Commander::line('status: ' . ((int)$user['status'] === 1 ? I18n::t('Normal') : I18n::t('Disabled'))),
             Commander::line('role: ' . self::roleLabel($user, $groups)),
             Commander::line('groups: ' . (implode(', ', $groups) ?: '—')),
             Commander::line('created: ' . self::fmtSqlTime((string)$user['created_at'])),
@@ -878,10 +878,12 @@ final class Commands
 
             $newStatus = $enable ? 1 : 0;
             if ((int)$user['status'] === $newStatus) {
-                $lines[] = Commander::line(I18n::t('{:name} is already {:state}.', [
-                    'name'  => $name,
-                    'state' => $enable ? I18n::t('Active') : I18n::t('Disabled'),
-                ]), 'dim');
+                $lines[] = Commander::line(
+                    $enable
+                        ? I18n::t('{:name} is already enabled.', ['name' => $name])
+                        : I18n::t('{:name} is already disabled.', ['name' => $name]),
+                    'dim'
+                );
                 continue;
             }
 
@@ -892,10 +894,12 @@ final class Commands
             ]), ['status' => ['old' => $enable ? 0 : 1, 'new' => $newStatus]]);
             Hooks::run('admin.user.status_changed', [$id, $newStatus, $shell->actorId()]);
 
-            $lines[] = Commander::line(I18n::t('{:name} is now {:state}.', [
-                'name'  => $name,
-                'state' => $enable ? I18n::t('Active') : I18n::t('Disabled'),
-            ]), 'ok');
+            $lines[] = Commander::line(
+                $enable
+                    ? I18n::t('{:name} is now enabled.', ['name' => $name])
+                    : I18n::t('{:name} is now disabled.', ['name' => $name]),
+                'ok'
+            );
         }
 
         return Commander::result($lines);

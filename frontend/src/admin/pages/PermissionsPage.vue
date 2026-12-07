@@ -86,7 +86,7 @@ onMounted(load)
 </script>
 
 <template>
-  <AdminPage :title="t('Permissions')" :description="t('Which group can do what. Click a cell to cycle: default → allow → deny → default. Deny always wins over allow.')">
+  <AdminPage :title="t('Permissions')" :description="t('Click a cell to cycle: default → allow → deny. Deny wins.')">
     <template #actions>
       <router-link class="a-btn a-btn--ghost" to="/admin/users">{{ t('Users') }}</router-link>
     </template>
@@ -105,7 +105,6 @@ onMounted(load)
           <AdminBadge v-for="group in implicitGroups" :key="group.name" tone="muted">
             {{ group.label }} ({{ group.name }})
           </AdminBadge>
-          <span class="a-sub">{{ t('Everyone is in them; they cannot be assigned or overridden.') }}</span>
         </div>
 
         <AdminEmpty v-if="!editableGroups.length" :text="t('No assignable groups. Add one in config/permissions.php.')" />
@@ -126,8 +125,8 @@ onMounted(load)
                 <td class="perms-group-col">
                   <strong>{{ group.label }}</strong>
                   <span class="a-mono a-sub">{{ group.name }}</span>
-                  <AdminBadge v-if="group.fixed" tone="muted">{{ t(' (fixed)') }}</AdminBadge>
-                  <span v-if="group.members !== null" class="a-sub">{{ t('{:n} member(s)', { n: group.members }) }}</span>
+                  <span v-if="group.fixed" class="perms-fixed">{{ t('fixed') }}</span>
+                  <span v-if="group.members !== null" class="a-sub perms-members">{{ t('{:n} member(s)', { n: group.members }) }}</span>
                 </td>
                 <td v-for="ability in data.abilities" :key="ability.name" class="perms-cell">
                   <button
@@ -152,9 +151,6 @@ onMounted(load)
             </tbody>
           </table>
         </div>
-        <p class="a-sub perms-hint">
-          {{ t('A cell with a dot is overridden by the database; setting it back to default removes the override. Users are assigned to groups on their detail page or via the group:assign CLI command.') }}
-        </p>
       </AdminCard>
     </template>
   </AdminPage>
@@ -175,16 +171,29 @@ onMounted(load)
 .perms-group-col {
   position: sticky;
   left: 0;
-  background: var(--color-background-secondary, #fff);
+  background: var(--color-bg-secondary);
   z-index: 1;
   min-width: 190px;
+}
+.perms-table thead .perms-group-col {
+  background: var(--color-bg-tertiary);
+}
+.perms-table tbody tr:hover .perms-group-col {
+  background: var(--color-bg-tertiary);
 }
 .perms-group-col strong,
 .perms-group-col .a-mono,
 .perms-group-col .a-sub,
-.perms-group-col .a-badge {
+.perms-fixed {
   display: block;
   margin-top: 2px;
+}
+.perms-fixed {
+  font-size: 11px;
+  color: var(--color-text-subtle);
+}
+.perms-members {
+  margin-top: 4px;
 }
 .perms-ab-col {
   vertical-align: bottom;
@@ -202,31 +211,35 @@ onMounted(load)
 .perms-toggle {
   width: 34px;
   height: 30px;
-  border: 1px solid var(--color-border-tertiary, rgba(0, 0, 0, 0.15));
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   background: transparent;
   cursor: pointer;
   font-size: 13px;
   line-height: 1;
-  color: var(--color-text-tertiary, #888);
+  color: var(--color-text-muted);
 }
 .perms-toggle:hover {
-  border-color: var(--color-border-secondary, rgba(0, 0, 0, 0.3));
+  border-color: var(--color-border-hover);
+}
+.perms-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
 }
 .perms-toggle.is-locked {
   opacity: 0.55;
   cursor: not-allowed;
 }
 .perms-toggle.is-allow {
-  background: rgba(29, 158, 117, 0.12);
-  border-color: rgba(15, 110, 86, 0.4);
-  color: #0f6e56;
+  background: var(--color-success-light);
+  border-color: var(--color-success);
+  color: var(--color-success);
   font-weight: 500;
 }
 .perms-toggle.is-deny {
-  background: rgba(226, 75, 74, 0.12);
-  border-color: rgba(163, 45, 45, 0.4);
-  color: #a32d2d;
+  background: var(--color-danger-light);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
   font-weight: 500;
 }
 .perms-toggle {
@@ -240,10 +253,7 @@ onMounted(load)
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--color-text-secondary, #888);
-}
-.perms-hint {
-  margin-top: 10px;
+  background: var(--color-text-muted);
 }
 .perms-toast {
   position: sticky;
@@ -252,8 +262,8 @@ onMounted(load)
   margin-bottom: 10px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: var(--color-background-secondary, #f6f8fa);
-  border: 1px solid var(--color-border-tertiary, rgba(0, 0, 0, 0.15));
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
   font-size: 12px;
 }
 </style>

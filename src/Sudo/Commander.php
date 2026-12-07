@@ -286,11 +286,21 @@ final class Commander
         }
 
         // 还没提权：记下要跑的命令，密码验证通过后由控制器继续
-        $rest = trim(substr($originalLine, 4));
+        $rest = !empty($tokens) && in_array($flag, ['-v', '--validate'], true)
+            ? ''
+            : trim(substr($originalLine, 4));
         $this->pending = ['kind' => 'auth', 'line' => $rest];
 
+        $lines = [];
+        if (!Sudo::lectureSeen($this->actorId)) {
+            foreach (Sudo::lectureLines() as $text) {
+                $lines[] = self::line($text, 'dim');
+            }
+            Sudo::markLectureSeen($this->actorId);
+        }
+
         return self::result(
-            [],
+            $lines,
             ['prompt' => $this->pendingPrompt()]
         );
     }

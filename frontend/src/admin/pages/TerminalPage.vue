@@ -7,7 +7,7 @@
 -->
 
 <script setup>
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, nextTick, onMounted, ref } from 'vue'
 import { apiGet, apiPost } from '../../app/api'
 import { useT } from '../../composables/useT.js'
 import AdminPage from '../components/AdminPage.vue'
@@ -22,7 +22,6 @@ const scroller = ref(null)
 const mode = ref('normal')
 const promptLabel = ref('')
 const sudoActive = ref(false)
-const remaining = ref(0)
 const user = ref(String(viewer.username || ''))
 const host = ref('')
 const ready = ref(false)
@@ -32,14 +31,7 @@ const error = ref('')
 const history = ref([])
 const historyIndex = ref(-1)
 
-let timer = null
-
 const promptText = computed(() => `${user.value}@${host.value}:~${sudoActive.value ? '#' : '$'}`)
-
-const remainingLabel = computed(() => {
-  const seconds = Math.max(0, remaining.value)
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-})
 
 function pushLine(text, cls = 'out') {
   lines.value.push({ text, class: cls })
@@ -60,29 +52,13 @@ async function scrollToEnd() {
   if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
 }
 
-function startTimer() {
-  if (timer) clearInterval(timer)
-  timer = setInterval(() => {
-    if (remaining.value > 0) {
-      remaining.value -= 1
-    }
-    if (remaining.value <= 0) {
-      sudoActive.value = false
-    }
-  }, 1000)
-}
-
 function applyState(data) {
   if (!data) return
   if (data.user) user.value = String(data.user)
   if (data.host) host.value = String(data.host)
   if (data.sudo) {
     sudoActive.value = !!data.sudo.active
-    remaining.value = Number(data.sudo.remaining || 0)
-    startTimer()
   }
-  if (data.banner) pushLines(data.banner)
-  if (data.lecture && data.lectureLines) pushLines(data.lectureLines)
   if (data.prompt) {
     mode.value = String(data.prompt.kind || 'normal')
     promptLabel.value = String(data.prompt.label || '')
@@ -123,11 +99,10 @@ async function sendAuth(password) {
       }
       if (data.sudo) {
         sudoActive.value = !!data.sudo.active
-        remaining.value = Number(data.sudo.remaining || 0)
       }
       return
     }
-    applyState({ ...data, banner: null, lecture: false })
+    applyState(data)
   } catch (err) {
     pushLine(t('Could not reach the server.'), 'err')
   } finally {
@@ -145,7 +120,7 @@ async function sendRun(command) {
       pushLine(data.message || t('Command failed.'), 'err')
       return
     }
-    applyState({ ...data, banner: null, lecture: false })
+    applyState(data)
   } catch (err) {
     pushLine(t('Could not reach the server.'), 'err')
   } finally {
@@ -228,14 +203,10 @@ function onKeydown(event) {
 }
 
 onMounted(load)
-
-onBeforeUnmount(() => {
-  if (timer) clearInterval(timer)
-})
 </script>
 
 <template>
-  <AdminPage :title="t('Terminal')" :description="t('Run privileged commands as a super administrator.')">
+  <AdminPage :title="t('Terminal')">
     <div v-if="error" class="a-alert a-alert--danger terminal-error">
       <span>{{ error }}</span>
       <a class="a-btn a-btn--ghost a-btn--sm" href="/admin">{{ t('Back to dashboard') }}</a>
@@ -243,9 +214,8 @@ onBeforeUnmount(() => {
 
     <div v-else class="terminal" @click="focus">
       <div class="terminal__bar">
-        <span class="terminal__dots" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="terminal__title">{{ user }}@{{ host || 'nomen' }}</span>
-        <span v-if="sudoActive" class="terminal__sudo">SUDO · {{ remainingLabel }}</span>
+        <span v-if="sudoActive" class="terminal__sudo">SUDO</span>
       </div>
 
       <div ref="scroller" class="terminal__body" role="log" aria-live="polite">
@@ -290,38 +260,35 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 
+/* 终端固定用暗色：和后台的暗色令牌同一套灰阶，浅色主题下也是一块代码面板 */
 .terminal {
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: #0b0f14;
-  color: #d7dde7;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  background: #0d1117;
+  color: #e6edf3;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 13px;
   cursor: text;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.terminal:focus-within {
+  border-color: #484f58;
+  box-shadow: 0 0 0 3px rgba(47, 129, 247, 0.15);
 }
 
 .terminal__bar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  padding: 8px 12px;
-  border-bottom: 1px solid #1e2633;
-  background: #121821;
+  padding: 9px 14px;
+  border-bottom: 1px solid #21262d;
+  background: #161b22;
   font-size: 12px;
-  color: #8b95a6;
-}
-
-.terminal__dots {
-  display: inline-flex;
-  gap: 5px;
-}
-
-.terminal__dots i {
-  display: block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #2a3442;
+  color: #8b949e;
 }
 
 .terminal__title {
@@ -332,20 +299,36 @@ onBeforeUnmount(() => {
 }
 
 .terminal__sudo {
-  margin-left: auto;
-  color: #e3b341;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
+  flex: none;
+  padding: 0 8px;
+  border: 1px solid rgba(210, 153, 34, 0.4);
+  border-radius: 999px;
+  background: rgba(210, 153, 34, 0.12);
+  color: #d29922;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.06em;
 }
 
 .terminal__body {
-  height: min(62vh, 640px);
-  min-height: 360px;
+  height: clamp(360px, calc(100vh - 260px), 720px);
   overflow-y: auto;
   padding: 14px 16px;
-  font-size: 13px;
-  line-height: 1.65;
+  line-height: 1.7;
+  scrollbar-width: thin;
+  scrollbar-color: #30363d transparent;
+}
+
+.terminal__body::-webkit-scrollbar {
+  width: 10px;
+}
+
+.terminal__body::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: #30363d;
+  background-clip: content-box;
 }
 
 .terminal__line {
@@ -353,10 +336,14 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 
-.terminal__line.is-dim { color: #8b95a6; }
-.terminal__line.is-ok { color: #87d787; }
-.terminal__line.is-err { color: #ff7b72; }
-.terminal__line.is-warn { color: #e3b341; }
+.terminal__line.is-dim { color: #8b949e; }
+.terminal__line.is-ok { color: #3fb950; }
+.terminal__line.is-err { color: #f85149; }
+.terminal__line.is-warn { color: #d29922; }
+
+.terminal ::selection {
+  background: rgba(47, 129, 247, 0.35);
+}
 
 .terminal__inputline {
   display: flex;
@@ -373,7 +360,7 @@ onBeforeUnmount(() => {
 }
 
 .terminal__prompt.is-sudo {
-  color: #e3b341;
+  color: #d29922;
 }
 
 .terminal__input {

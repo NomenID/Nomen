@@ -275,7 +275,7 @@ onMounted(load)
           <h2>{{ data.user.display_name || data.user.username }}</h2>
           <p class="a-text a-text--muted">@{{ data.user.username }} · UNID {{ data.user.unid }}</p>
           <div class="a-badges">
-            <AdminBadge v-if="data.isSuperAdmin" tone="danger">{{ t('Super administrator') }}</AdminBadge>
+            <AdminBadge v-if="data.isSuperAdmin" tone="warning">{{ t('Super administrator') }}</AdminBadge>
             <AdminBadge :tone="data.user.role === 'admin' ? 'primary' : ''">{{ data.user.role === 'admin' ? t('Administrator') : t('Regular user') }}</AdminBadge>
             <AdminBadge :tone="Number(data.user.status) === 1 ? 'success' : 'danger'">{{ Number(data.user.status) === 1 ? t('Normal') : t('Disabled') }}</AdminBadge>
             <AdminBadge :tone="Number(data.user.email_verified) === 1 ? 'success' : 'muted'">
@@ -286,7 +286,7 @@ onMounted(load)
       </div>
 
       <div class="a-grid a-grid--2">
-        <AdminCard :title="t('Groups')" :description="t('Which permission groups this account belongs to. Abilities are the union of all groups.')">
+        <AdminCard :title="t('Groups')">
           <template v-if="data.groups !== undefined">
             <label v-for="group in data.assignableGroups" :key="group" class="perms-group-row">
               <input
@@ -297,7 +297,7 @@ onMounted(load)
               >
               <span class="a-mono">{{ group }}</span>
               <AdminBadge v-if="group === 'administrator'" tone="primary">{{ t('Administrators') }}</AdminBadge>
-              <AdminBadge v-if="group === 'superadmin'" tone="danger">{{ t('Super administrator') }}</AdminBadge>
+              <AdminBadge v-if="group === 'superadmin'" tone="warning">{{ t('Super administrator') }}</AdminBadge>
             </label>
             <div v-if="data.isSelf" class="a-sub">{{ t('You cannot change your own groups') }}</div>
             <div v-else-if="data.canManageGroups === false" class="a-sub">
@@ -478,7 +478,6 @@ onMounted(load)
       </AdminCard>
 
       <AdminCard v-if="data.canDelete" :title="t('Delete account')">
-        <p class="a-text a-text--muted">{{ t('Only accounts you created within the last 3 days can be deleted here.') }}</p>
         <button class="a-btn a-btn--danger" type="button" :disabled="busy" @click="deleteAccount">{{ t('Delete account') }}</button>
       </AdminCard>
     </template>
@@ -486,6 +485,10 @@ onMounted(load)
 </template>
 
 <style scoped>
+/* 两张卡的正文长短差很多，别硬拉成一样高 */
+.a-grid--2 {
+  align-items: start;
+}
 .perms-group-row {
   display: flex;
   align-items: center;

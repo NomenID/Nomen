@@ -76,12 +76,11 @@ class Sudo
 
         if (!SudoMode::lectureSeen((int)$user['id'])) {
             fwrite(STDOUT, PHP_EOL);
-            fwrite(STDOUT, '我们信任您已经从站点管理员那里了解了日常注意事项。' . PHP_EOL);
-            fwrite(STDOUT, '总结起来无外乎这三点：' . PHP_EOL);
-            fwrite(STDOUT, '  #1）尊重别人的隐私。' . PHP_EOL);
-            fwrite(STDOUT, '  #2）输入前要先考虑（后果和风险）。' . PHP_EOL);
-            fwrite(STDOUT, '  #3）权力越大，责任越大。' . PHP_EOL);
+            foreach (SudoMode::lectureLines() as $text) {
+                fwrite(STDOUT, Terminal::color($text, 'dim') . PHP_EOL);
+            }
             fwrite(STDOUT, PHP_EOL);
+            SudoMode::markLectureSeen((int)$user['id']);
         }
 
         $ok = false;
@@ -99,8 +98,6 @@ class Sudo
             return 1;
         }
 
-        SudoMode::markLectureSeen((int)$user['id']);
-
         $commander = new Commander((int)$user['id'], (string)$user['username'], true);
 
         if ($command !== null) {
@@ -108,7 +105,6 @@ class Sudo
         }
 
         $prompt = $user['username'] . '@' . SudoMode::host() . ':~# ';
-        fwrite(STDOUT, '输入 help 看命令，exit 退出。' . PHP_EOL);
 
         while (true) {
             $line = Terminal::readline($prompt);
@@ -214,7 +210,6 @@ class Sudo
         }
 
         if (!empty($result['sudoRequired'])) {
-            fwrite(STDOUT, Terminal::color('需要 sudo。先运行 sudo。', 'warn') . PHP_EOL);
             $failed = true;
         }
 

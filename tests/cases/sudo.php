@@ -205,6 +205,27 @@ test('sudo 单独执行会请求密码；再输一次 sudo 是刷新', static fu
     assertSame('ok', $again['lines'][0]['class'], '已提权时应提示会话已开');
 });
 
+test('第一次 sudo 念一次经典提示，之后不再出现', static function () use ($sudoFixture): void {
+    $sudoFixture([1 => ['alice', 1, 'admin']]);
+
+    $first = (new Commander(1, 'alice', false))->run('sudo');
+    assertSame(6, count($first['lines']), '首次应带三句提示（含一个空行）');
+    assertSame('dim', $first['lines'][0]['class']);
+    assertTrue(Sudo::lectureSeen(1), '念过就记下');
+
+    $second = (new Commander(1, 'alice', false))->run('sudo');
+    assertSame(0, count($second['lines']), '第二次不再念');
+});
+
+test('sudo -v 未提权时只请求密码，不会把 -v 当命令执行', static function () use ($sudoFixture): void {
+    $sudoFixture([1 => ['alice', 1, 'admin']]);
+
+    $commander = new Commander(1, 'alice', false);
+    $result = $commander->run('sudo -v');
+    assertSame('password', $result['prompt']['kind']);
+    assertSame('', $commander->pending()['line'], '密码过了不应再执行 -v');
+});
+
 test('改密码分两步：第一遍只存哈希，第二遍不一致就作废', static function () use ($sudoFixture): void {
     $sudoFixture([1 => ['alice', 1, 'admin']]);
 

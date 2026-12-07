@@ -16,27 +16,14 @@ use Nomen\Src\Sudo\Commander;
  */
 class AdminSudoController
 {
-    /** 首次打开终端：欢迎语、提示符、sudo 状态、未完成的二次输入。 */
+    /** 首次打开终端：提示符、sudo 状态、未完成的二次输入。 */
     public function state(): void
     {
         $admin = self::requireRoot();
         $commander = self::commander($admin);
         $pending = $commander->pending();
-        $active = Sudo::active((int)$admin['id']);
 
-        $payload = self::payload($admin, self::promptFor($pending, $admin));
-        $payload['banner'] = [
-            ['text' => I18n::t('Nomen sudo shell · {:host}', ['host' => Sudo::host()]), 'class' => 'dim'],
-            ['text' => I18n::t('Type help for commands. Run sudo to elevate.'), 'class' => 'dim'],
-        ];
-
-        $config = Sudo::config();
-        $payload['lecture'] = !$active && !empty($config['lecture_once']) && !Sudo::lectureSeen((int)$admin['id']);
-        if ($payload['lecture']) {
-            $payload['lectureLines'] = self::lectureLines();
-        }
-
-        Response::json($payload);
+        Response::json(self::payload($admin, self::promptFor($pending, $admin)));
     }
 
     /** 输入 sudo 密码；成功后如果之前排了一条命令，顺手执行。 */
@@ -65,10 +52,7 @@ class AdminSudoController
             Response::json($payload);
         }
 
-        $lines = [[
-            'text'  => I18n::t('Sudo session opened. You have {:seconds} seconds.', ['seconds' => (int)($result['remaining'] ?? 0)]),
-            'class' => 'ok',
-        ]];
+        $lines = [];
 
         // `sudo <command>`：密码过了再跑那条命令
         $pending = Sudo::pending();
@@ -88,7 +72,6 @@ class AdminSudoController
 
         $payload = self::payload($admin, $prompt);
         $payload['lines'] = $lines;
-        $payload['lecture'] = false;
 
         Response::json($payload);
     }
@@ -150,16 +133,11 @@ class AdminSudoController
 
     private static function payload(array $admin, ?array $prompt): array
     {
-        $active = Sudo::active((int)$admin['id']);
-
         return [
             'success' => true,
             'user'    => (string)$admin['username'],
             'host'    => Sudo::host(),
-            'sudo'    => [
-                'active'    => $active,
-                'remaining' => Sudo::remaining(),
-            ],
+            'sudo'    => ['active' => Sudo::active((int)$admin['id'])],
             'prompt'  => $prompt,
         ];
     }
@@ -183,18 +161,6 @@ class AdminSudoController
         return [
             'kind'  => 'password',
             'label' => I18n::t('[sudo] password for {:user}:', ['user' => (string)$admin['username']]),
-        ];
-    }
-
-    private static function lectureLines(): array
-    {
-        return [
-            ['text' => I18n::t('We trust you have received the usual lecture from the site administrator.'), 'class' => 'dim'],
-            ['text' => I18n::t('It usually boils down to these three things:'), 'class' => 'dim'],
-            ['text' => '', 'class' => 'dim'],
-            ['text' => I18n::t('#1) Respect the privacy of others.'), 'class' => 'dim'],
-            ['text' => I18n::t('#2) Think before you type.'), 'class' => 'dim'],
-            ['text' => I18n::t('#3) With great power comes great responsibility.'), 'class' => 'dim'],
         ];
     }
 }
