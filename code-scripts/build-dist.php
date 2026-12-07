@@ -116,8 +116,9 @@ $walk = static function (string $dir, string $rel) use (&$walk, &$files, $skip, 
         if ($name === '.git' || $name === 'node_modules') {
             continue;
         }
-        // 文档源文件不进包，只带 docs-build.php 生成的 .md
-        if (str_ends_with($name, '.nomen')) {
+        $path = $rel === '' ? $name : $rel . '/' . $name;
+        // docs/ 下的 .nomen 源和生成的 .md 一起进包；根目录的 README/INSTALL/SECURITY 源不进
+        if (str_ends_with($name, '.nomen') && !str_starts_with($path, 'docs/')) {
             continue;
         }
         // plugins/、skins/ 顶层只打清单内的，本地多 clone 的（如只在个别实例部署的插件）不进包
@@ -127,7 +128,6 @@ $walk = static function (string $dir, string $rel) use (&$walk, &$files, $skip, 
         if ($rel === 'skins' && $name !== 'README.md' && !in_array($name, $bundledSkins, true)) {
             continue;
         }
-        $path = $rel === '' ? $name : $rel . '/' . $name;
         if (in_array($path, $skip, true)) {
             continue;
         }
