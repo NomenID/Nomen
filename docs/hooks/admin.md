@@ -182,6 +182,7 @@
 - 参数：userId, role, adminId
 - 时机：管理员授予/撤销管理员之后
 - 触发点：
+  - `src/Sudo/Commands.php`（run）
   - `controllers/AdminController.php`（run）
 
 ### admin.user.status_changed
@@ -190,6 +191,7 @@
 - 参数：userId, status, adminId
 - 时机：管理员启用/禁用账户之后
 - 触发点：
+  - `src/Sudo/Commands.php`（run）
   - `controllers/AdminController.php`（run）
 
 ### admin.users.rows

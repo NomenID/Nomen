@@ -4,7 +4,7 @@
 >
 > 来源：`config/permissions.php`
 
-共 11 项。
+共 13 项。
 
 ## *
 
@@ -27,7 +27,14 @@
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
 | `groups.administrator.label` | — | Administrators | legacy users.role = 'admin' |
-| `groups.administrator.abilities` | — | * | every ability, equivalent to the old users.role = 'admin' |
+| `groups.administrator.abilities` | — | * | every ability, equivalent to the old users.role = 'admin'. Protected abilities (sudo.access, updates.install, schedule.run, logs.clear, users.delete.any) are the exception: a wildcard never grants them, and with no exact rule they stay denied. A super administrator can grant one to this group on purpose from the Permissions page or with `sudo group assign`. |
+
+## superadmin
+
+| 键 | 环境变量 | 默认值 | 说明 |
+|---|---|---|---|
+| `groups.superadmin.label` | — | Super administrators | can open the sudo terminal and grant protected abilities |
+| `groups.superadmin.abilities` | — | * | The group is fixed: it always has every ability and cannot be edited from the Permissions page. Membership is granted from a user's page (or `sudo user grant-superadmin`), never through the permission grid. |
 
 ## Example
 

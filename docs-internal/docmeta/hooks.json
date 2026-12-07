@@ -601,5 +601,10 @@
     "type": "run",
     "args": "event",
     "when": "BotKey 事件写入之后；`event` 是原始数组（不含原始密钥）"
+  },
+  "sudo.commands": {
+    "type": "filter",
+    "args": "commands, actorId",
+    "when": "sudo 终端命令表组装时（后台终端、`php bin/nomen sudo`）；返回「命令名 => 表项」补自己的命令，表项的 `run` 是 `(Commander $shell, array $args, array $flags)`，`actorId` 是当前账号"
   }
 }

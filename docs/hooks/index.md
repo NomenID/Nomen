@@ -55,8 +55,8 @@
 | [admin.user.created](admin.md) | run | 1 处 |
 | [admin.user.detail](admin.md) | filter | 1 处 |
 | [admin.user.groups_changed](admin.md) | run | 1 处 |
-| [admin.user.role_changed](admin.md) | run | 1 处 |
-| [admin.user.status_changed](admin.md) | run | 1 处 |
+| [admin.user.role_changed](admin.md) | run | 2 处 |
+| [admin.user.status_changed](admin.md) | run | 2 处 |
 | [admin.users.rows](admin.md) | filter | 1 处 |
 | [request.before](lifecycle.md) | run | 1 处 |
 | [route.not_found](lifecycle.md) | run | 1 处 |
@@ -118,6 +118,7 @@
 | [schedule.task.before](content.md) | run | 2 处 |
 | [schedule.tasks](content.md) | filter | 1 处 |
 | [sitemap.xml](content.md) | filter | 1 处 |
+| [sudo.commands](content.md) | filter | 1 处 |
 | [update.completed](content.md) | run | 1 处 |
 | [update.preflight](content.md) | filter | 1 处 |
 | [email.sending](notify.md) | filter | 1 处 |

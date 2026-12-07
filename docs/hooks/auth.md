@@ -88,8 +88,8 @@
 - 参数：userId, username, email
 - 时机：注销未验证账号、删库之前；拿到的是删前的快照
 - 触发点：
+  - `src/UserDeletion.php`（run）
   - `controllers/ActivationController.php`（run）
-  - `controllers/AdminController.php`（run）
 
 ### user.email.changed
 

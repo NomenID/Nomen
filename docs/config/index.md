@@ -15,7 +15,7 @@
 | [identity-providers.php](identity-providers.md) | 56 |
 | [nomencode.php](nomencode.md) | 9 |
 | [passwords.php](passwords.md) | 3 |
-| [permissions.php](permissions.md) | 11 |
+| [permissions.php](permissions.md) | 13 |
 | [plugins.php](plugins.md) | 1 |
 | [profile.php](profile.md) | 2 |
 | [recovery.php](recovery.md) | 3 |

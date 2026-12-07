@@ -39,6 +39,7 @@
 | `pending_email_token_expires_at` | DATETIME | 是 | NULL | 换邮箱令牌的过期时间 |
 | `status` | TINYINT(1) | 否 | 1 | 1 启用、0 禁用；禁用后登录一律拒绝 |
 | `role` | ENUM('USER','ADMIN') | 否 | user | `user` 或 `admin` |
+| `created_by` | INT | 是 | NULL | — |
 | `two_factor_policy` | ENUM('EVERY_LOGIN','NEW_DEVICE') | 否 | new_device | 二验策略：`every_login` 每次登录都要，`new_device` 只在新设备上要 |
 | `two_factor_disabled` | TINYINT(1) | 否 | 0 | — |
 | `last_login_at` | DATETIME | 是 | NULL | 最后登录时间，只在登录成功的入口写 |
@@ -48,7 +49,7 @@
 | `password_reset_code` | VARCHAR(6) | 是 | NULL | — |
 | `password_reset_code_expires_at` | DATETIME | 是 | NULL | 时间 |
 
-索引：唯一 `uk_unid`（unid）；主键 `PRIMARY`（id）；唯一 `username`（username）；唯一 `email`（email）；唯一 `uk_oauth_id`（oauth_id）；普通 `idx_email`（email）；普通 `idx_username`（username）；普通 `idx_email_verify_token`（email_verify_token）；普通 `idx_pending_email_token`（pending_email_token）
+索引：唯一 `uk_unid`（unid）；主键 `PRIMARY`（id）；唯一 `username`（username）；唯一 `email`（email）；唯一 `uk_oauth_id`（oauth_id）；普通 `idx_email`（email）；普通 `idx_username`（username）；普通 `idx_email_verify_token`（email_verify_token）；普通 `idx_pending_email_token`（pending_email_token）；普通 `idx_created_by`（created_by）
 
 ### user_activity
 

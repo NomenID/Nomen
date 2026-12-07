@@ -66,6 +66,7 @@
 | `schedule.task.before` | run | id, source, payload | 普通任务或队列任务执行前；`source` 是 `task` / `queue`，返回 false 跳过这次任务 |
 | `schedule.tasks` | filter | tasks | 定时任务清单组装时（`schedule run`、后台设置页）；返回条目注册插件自己的任务，id 用 `slug.name`，间隔写 `every`（秒）或 `daily_at`（HH:MM），`run` 是回调 |
 | `sitemap.xml` | filter | xml | `/sitemap.xml` 输出前；返回完整 XML |
+| `sudo.commands` | filter | commands, actorId | sudo 终端命令表组装时（后台终端、`php bin/nomen sudo`）；返回「命令名 => 表项」补自己的命令，表项的 `run` 是 `(Commander $shell, array $args, array $flags)`，`actorId` 是当前账号 |
 | `update.completed` | run | from, to, info | 自动更新成功后的第一次正常站点请求（插件已按新代码启动）；更新进程内不会触发，一次更新只触发一次 |
 | `update.preflight` | filter | reason, offer, current | 自动更新下载并校验完包、覆盖文件之前；返回非空字符串就中止这次更新（此时插件仍是旧代码，文件与数据库都完整，中止是安全的） |
 
@@ -531,6 +532,14 @@
 - 时机：`/sitemap.xml` 输出前；返回完整 XML
 - 触发点：
   - `public/index.php`（filter）
+
+### sudo.commands
+
+- 类型：filter
+- 参数：commands, actorId
+- 时机：sudo 终端命令表组装时（后台终端、`php bin/nomen sudo`）；返回「命令名 => 表项」补自己的命令，表项的 `run` 是 `(Commander $shell, array $args, array $flags)`，`actorId` 是当前账号
+- 触发点：
+  - `src/Sudo/Commands.php`（filter）
 
 ### update.completed
 

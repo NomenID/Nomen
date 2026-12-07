@@ -509,6 +509,11 @@ return array (
     'type' => 'filter',
     'args' => 'xml',
   ),
+  'sudo.commands' => 
+  array (
+    'type' => 'filter',
+    'args' => 'commands, actorId',
+  ),
   'update.completed' => 
   array (
     'type' => 'run',
