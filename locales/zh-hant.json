@@ -1524,7 +1524,6 @@
     "Routing and URL rewriting": "路由與偽靜態",
     "Run help <command> for details. Flags use --name=value.": "執行 help <命令> 看詳情。參數用 --name=value。",
     "Run now": "立即執行",
-    "Run one command after the password check": "密碼驗證後執行一條命令",
     "Run tests again": "重新檢查",
     "Running": "執行中",
     "SMTP host": "SMTP 主機",

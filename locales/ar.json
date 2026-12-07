@@ -1524,7 +1524,6 @@
     "Routing and URL rewriting": "التوجيه وإعادة كتابة العناوين",
     "Run help <command> for details. Flags use --name=value.": "نفّذ help <command> للتفاصيل. تستخدم العلامات --name=value.",
     "Run now": "Run now",
-    "Run one command after the password check": "تنفيذ أمر واحد بعد التحقق من كلمة المرور",
     "Run tests again": "Run tests again",
     "Running": "يعمل",
     "SMTP host": "مضيف SMTP",

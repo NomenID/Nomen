@@ -1524,7 +1524,6 @@
     "Routing and URL rewriting": "রাউটিং ও URL রিরাইটিং",
     "Run help <command> for details. Flags use --name=value.": "বিস্তারিতের জন্য help <কমান্ড> চালান। ফ্ল্যাগ --name=value ব্যবহার করে।",
     "Run now": "Run now",
-    "Run one command after the password check": "পাসওয়ার্ড যাচাইয়ের পরে একটি কমান্ড চালান",
     "Run tests again": "Run tests again",
     "Running": "চলছে",
     "SMTP host": "SMTP হোস্ট",

@@ -1524,7 +1524,6 @@
     "Routing and URL rewriting": "Yönlendirme ve URL yeniden yazma",
     "Run help <command> for details. Flags use --name=value.": "Ayrıntılar için help <komut> çalıştırın. Bayraklar --name=value kullanır.",
     "Run now": "Run now",
-    "Run one command after the password check": "Parola kontrolünden sonra bir komut çalıştır",
     "Run tests again": "Run tests again",
     "Running": "Çalışıyor",
     "SMTP host": "SMTP sunucusu",

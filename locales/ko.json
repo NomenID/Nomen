@@ -1524,7 +1524,6 @@
     "Routing and URL rewriting": "라우팅과 URL 재작성",
     "Run help <command> for details. Flags use --name=value.": "자세한 내용은 help <명령>을 실행하세요. 플래그는 --name=value를 사용합니다.",
     "Run now": "Run now",
-    "Run one command after the password check": "비밀번호 확인 후 명령 하나 실행",
     "Run tests again": "Run tests again",
     "Running": "실행 중",
     "SMTP host": "SMTP 호스트",

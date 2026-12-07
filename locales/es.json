@@ -1524,7 +1524,6 @@
     "Routing and URL rewriting": "Enrutamiento y reescritura de URL",
     "Run help <command> for details. Flags use --name=value.": "Ejecuta help <comando> para ver detalles. Los flags usan --name=value.",
     "Run now": "Run now",
-    "Run one command after the password check": "Ejecutar un comando tras comprobar la contraseña",
     "Run tests again": "Run tests again",
     "Running": "En funcionamiento",
     "SMTP host": "Host SMTP",

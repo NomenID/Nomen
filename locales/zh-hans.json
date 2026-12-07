@@ -1531,7 +1531,6 @@
     "Routing and URL rewriting": "路由与伪静态",
     "Run help <command> for details. Flags use --name=value.": "用 help <命令> 看详情，参数写成 --name=value。",
     "Run now": "立即运行",
-    "Run one command after the password check": "密码验证后执行一条命令",
     "Run tests again": "重新检查",
     "Running": "运行中",
     "SMTP host": "SMTP 主机",

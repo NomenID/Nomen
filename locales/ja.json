@@ -1524,7 +1524,6 @@
     "Routing and URL rewriting": "ルーティングと URL 書き換え",
     "Run help <command> for details. Flags use --name=value.": "詳細は help <コマンド> を実行してください。フラグは --name=value です。",
     "Run now": "Run now",
-    "Run one command after the password check": "パスワード確認後に 1 つのコマンドを実行",
     "Run tests again": "Run tests again",
     "Running": "実行中",
     "SMTP host": "SMTP ホスト",

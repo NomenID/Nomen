@@ -1524,7 +1524,6 @@
     "Routing and URL rewriting": "การกำหนดเส้นทางและการเขียน URL ใหม่",
     "Run help <command> for details. Flags use --name=value.": "รัน help <คำสั่ง> สำหรับรายละเอียด แฟล็กใช้ --name=value",
     "Run now": "Run now",
-    "Run one command after the password check": "รันคำสั่งหนึ่งรายการหลังตรวจรหัสผ่าน",
     "Run tests again": "Run tests again",
     "Running": "กำลังทำงาน",
     "SMTP host": "โฮสต์ SMTP",

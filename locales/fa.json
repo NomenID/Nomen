@@ -1524,7 +1524,6 @@
     "Routing and URL rewriting": "مسیریابی و بازنویسی نشانی",
     "Run help <command> for details. Flags use --name=value.": "برای جزئیات help <دستور> را اجرا کنید. پرچم‌ها از --name=value استفاده می‌کنند.",
     "Run now": "Run now",
-    "Run one command after the password check": "اجرای یک دستور پس از بررسی رمز عبور",
     "Run tests again": "Run tests again",
     "Running": "در حال اجرا",
     "SMTP host": "میزبان SMTP",

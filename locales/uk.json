@@ -1524,7 +1524,6 @@
     "Routing and URL rewriting": "Маршрутизація та перезапис URL",
     "Run help <command> for details. Flags use --name=value.": "Виконайте help <команда> для подробиць. Прапорці використовують --name=value.",
     "Run now": "Run now",
-    "Run one command after the password check": "Виконати одну команду після перевірки пароля",
     "Run tests again": "Run tests again",
     "Running": "Працює",
     "SMTP host": "SMTP-сервер",
