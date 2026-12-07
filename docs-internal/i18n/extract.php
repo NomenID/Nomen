@@ -309,6 +309,32 @@ function collectDynamicKeys(string $root): array
         }
     }
 
+    // 13) 后台侧栏的菜单标题和分组（public/index.php 的 Admin::menu()，AdminShell 输出时过 t()）
+    $index = file_get_contents($root . '/public/index.php');
+    if (preg_match_all(
+        "/Admin::menu\(\s*'(?:[^'\\\\]|\\\\.)*'\s*,\s*'(?:[^'\\\\]|\\\\.)*'\s*,\s*'((?:[^'\\\\]|\\\\.)*)'\s*,\s*\d+\s*,\s*'((?:[^'\\\\]|\\\\.)*)'/",
+        (string)$index,
+        $m,
+        PREG_SET_ORDER
+    )) {
+        foreach ($m as $call) {
+            foreach ([$call[1], $call[2]] as $raw) {
+                $k = unquote("'" . $raw . "'");
+                if ($k !== null && $k !== '') {
+                    addKey($keys, $k, 'Admin::menu');
+                }
+            }
+        }
+    }
+
+    // 14) 权限组的默认 label（config/permissions.php，后台输出时过 t()）
+    $permissions = require $root . '/config/permissions.php';
+    foreach (($permissions['groups'] ?? []) as $group) {
+        if (is_array($group) && is_string($group['label'] ?? null) && $group['label'] !== '') {
+            addKey($keys, $group['label'], 'config/permissions.php groups');
+        }
+    }
+
     return $keys;
 }
 
