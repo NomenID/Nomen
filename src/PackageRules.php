@@ -85,7 +85,12 @@ final class PackageRules
         'data',
         '.env',
         '.gitignore',
+        // 内部笔记：AGENTS.md 是单文件，AGENTS/ 是拆出来的分册目录。
+        // 只写 AGENTS.md 不管用 —— build-dist 遍历的是磁盘，不是 git，
+        // 全局 gitignore 只让它在 git status 里看不见，照样进包。
+        // 2026-12-07 发现 1.12.4 起的发布包都带着 AGENTS/。
         'AGENTS.md',
+        'AGENTS',
         'CLAUDE.md',
         'paths.local.php',
     ];
