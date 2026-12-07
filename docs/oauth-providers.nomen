@@ -1,0 +1,89 @@
+<h1>第三方登录</h1>
+
+用户可以用 GitHub、Google、Microsoft、CaelLabID 或任意兼容 OAuth2 / OIDC 的提供方登录。
+提供方存在数据库 {code}identity_providers{/code}，{code}config/identity-providers.php{/code} 只是「新建时的预设」。
+
+:: 新建一个
+
+后台 →「登录方式」→ 新增：
+
+::code json
+{
+  "slug": "github",
+  "name": "GitHub",
+  "type": "oauth2",
+  "authorize_url": "https://github.com/login/oauth/authorize",
+  "token_url": "https://github.com/login/oauth/access_token",
+  "userinfo_url": "https://api.github.com/user",
+  "emails_url": "https://api.github.com/user/emails",
+  "scopes": "read:user user:email",
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": "",
+  "token_auth": "post"
+}
+::end
+
+字段含义见 {link:integrate/oauth-provider.md|接入外部身份提供方}。
+
+{b}回调地址是固定的{/b}：{code}https://你的站点/auth/<slug>/callback{/code}，后台表单里实时显示并带复制按钮。
+填进对方后台时必须逐字节一致。
+
+:: 协议细节
+
+::* 授权码模式，{code}state{/code} 防 CSRF，{b}PKCE S256{/b}（对方支持就启用）。
+::* 请求方 IP 限流：{code}/auth/<slug>/redirect{/code} 每分钟 120 次。
+::* {code}type{/code} 取 {code}oauth2{/code} 或 {code}oidc{/code}；{code}oidc{/code} 会走发现文档拿端点（如果对方有）。
+::* {code}token_auth{/code} 取 {code}post{/code} 或 {code}basic{/code}，决定换 token 时凭据放哪。
+
+:: 账号绑定规则
+
+::table
+| 情况 | 行为 |
+| --- | --- |
+| 对方返回{b}已验证{/b}邮箱，站内已有同邮箱账号 | 自动绑定到该账号 |
+| 邮箱未验证 / 没给邮箱 | 创建一个新账号（用户名冲突自动加后缀） |
+| 同一个外部账号重复登录 | 走已有绑定 |
+::end
+
+{b}{code}email_verified_field{/code} 留空表示信任对方返回的邮箱{/b}。这是个安全取舍：留空时未验证邮箱也能合并到已有账号，
+可能被冒名。对方给验证标记就一定要填。
+
+:: 预设
+
+::table
+| 标识 | 类型 | 默认 scope | 备注 |
+| --- | --- | --- | --- |
+| {code}github{/code} | oauth2 | {code}read:user user:email{/code} | 用户信息里邮箱可能为空，会再查 {code}/user/emails{/code} |
+| {code}google{/code} | oidc | {code}openid profile email{/code} | 检查 {code}email_verified{/code} |
+| {code}microsoft{/code} | oidc | {code}openid profile email{/code} | 用 {code}sub{/code} 当 ID，不是 {code}id{/code} |
+| {code}caellabid{/code} | oidc | {code}openid profile{/code} | {code}avatar{/code} 是站内相对路径；邮箱 scope 默认没开 |
+::end
+
+:: 和登录方式总开关的关系
+
+::* 后台「登录方式」页的「第三方登录」是{b}总开关{/b}，关掉后所有 {code}/auth/*{/code} 回 404。
+::* 单个提供方的「启用」只控制按钮显不显示、能不能发起授权。
+::* 总开关关掉时，可用性校验不把第三方算作可用方式。
+
+:: 排查
+
+::table
+| 现象 | 原因 |
+| --- | --- |
+| 400 {code}invalid_client{/code} | client_id / secret 错，或 {code}token_auth{/code} 填错 |
+| 回调页 500 | 字段映射错、token 交换失败，看日志 |
+| 登录后没合并到已有账号 | 对方邮箱未验证 |
+| 按钮不显示 | 提供方没启用，或总开关关着 |
+| 一直跳回登录页 | {code}state{/code} 不匹配（cookie 被清？跨域？） |
+::end
+
+:: 检查清单
+
+::* [ ] 回调地址逐字节填进对方后台
+::* [ ] {code}subject_field{/code} 是稳定字段
+::* [ ] {code}email_verified_field{/code} 填了（对方提供的话）
+::* [ ] scope 里申请了邮箱
+::* [ ] 用一个新号完整登录过一次

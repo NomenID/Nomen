@@ -1,0 +1,224 @@
+<h1>页面与路由</h1>
+
+插件对外提供地址有三种方式，用途不同：
+
+::table
+| 方式 | 地址 | 适合 |
+| --- | --- | --- |
+| 特殊页 | {code}/special/<slug>{/code} | 状态页、说明页、给管理员看的检查页 |
+| 挂载点 + 路由 | 你自己定，默认 {code}/example{/code} | 插件的正经入口，站长可能会改路径 |
+| 只注册路由 | 固定路径 | 内部接口、资源出口、回调地址 |
+::end
+
+:: 特殊页
+
+清单里登记就行，不用写路由：
+
+::code json
+"specialPages": {
+    "example": {
+        "title": "Example status",
+        "access": "public",
+        "handler": ["Nomen\\Plugin\\Example\\Status", "render"],
+        "styles": ["/plugin-assets/example/status.css"]
+    }
+}
+::end
+
+slug 可以带斜杠，{code}"pages/allpages"{/code} 就是 {code}/special/pages/allpages{/code}，不要求用插件自己的前缀。
+
+::code php
+namespace Nomen\Plugin\Example;
+
+use Nomen\Src\Response;
+
+final class Status
+{
+    public static function render(): string
+    {
+        return Response::viewPartial('@example/status', [
+            'rows' => 42,
+        ]);
+    }
+}
+::end
+
+::* 处理函数返回 {b}HTML 字符串{/b}，核心把它放进 {code}templates/special.php{/code} 那个外壳里（标题、面包屑由外壳负责）。
+::* {code}access{/code} 是 {code}public{/code}、{code}auth{/code} 或 {code}admin{/code}。{code}auth{/code} 未登录会 302 到登录页并带回跳地址；{code}admin{/code} 还会挡掉非管理员。
+::* {code}styles{/code} 是额外样式表的地址列表，会出现在页面 head 里；样式文件自己用路由或挂载点发出去。
+::* {code}title{/code} 写成英文原句，渲染时过 {code}t(){/code}。
+
+特殊页的好处是啥都不用管：地址固定、导航不占位、外壳跟站点皮肤一致。{b}能用特殊页就别自己造路由。{/b}
+
+:: 挂载点 + 路由
+
+挂载点声明「这个插件占了哪个公开地址」，站长能在后台「接入点」页看到并改：
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Bookmarks and notes",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+{code}config{/code} 指的是 {code}config/plugins/<slug>.json{/code} 里的键名。站长改路径时写进那个文件，插件重新读：
+
+::code php
+public static function basePath(): string
+{
+    $path = \Nomen\Src\Plugins::mountUrl('example');
+
+    return $path ?? '/example';
+}
+::end
+
+{code}mountUrl(){/code} 在插件没装时返回 {code}null{/code}；自己站内用可以直接退回默认值。
+
+路由要在 {code}boot{/code} 里注册，路径从 {code}basePath(){/code} 取：
+
+::code php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Controller::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth']);
+    Plugins::route('GET', $base . '/assets/{path:.*}', [Controller::class, 'asset']);
+}
+::end
+
+::: 路径参数
+
+{code}{name}{/code} 匹配一段（不含 {code}/{/code}），{code}{path:.*}{/code} 匹配多段。参数按{b}名字{/b}传进处理函数：
+
+::code php
+final class Controller
+{
+    public function show(string $slug): void      // 对应 {slug}
+    {
+        // ...
+    }
+
+    public function asset(string $path): void     // 对应 {path:.*}
+    {
+        // ...
+    }
+}
+::end
+
+名字必须和 {code}{}{/code} 里的完全一致。写成 {code}$name{/code} 而路由里是 {code}{slug}{/code} 会报参数错误。
+
+写法两种：
+
+::code php
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+::end
+
+::: 中间件
+
+第三个参数是中间件数组，现有两个：
+
+::table
+| 名字 | 效果 |
+| --- | --- |
+| {code}auth{/code} | 未登录 302 到 {code}/login{/code}，带回跳地址 |
+| {code}admin{/code} | 在 {code}auth{/code} 之上再要求管理员，否则 403 |
+::end
+
+::code php
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+::end
+
+POST 处理函数里要自己校验 CSRF（{code}Csrf::verify(){/code}），路由层不做这件事。
+
+:: 两个全局闸
+
+未验证邮箱和「恢复模式」这两个闸在路由之前执行：
+
+::* 未验证邮箱的账号会被 302 到 {code}/activate{/code}。插件页面不在白名单里，{b}所以别指望给未验证用户提供页面{/b}。
+::* 恢复模式激活时，普通页面被拦住，但插件的 POST 接口仍然可达。真需要拦的地方自己判断：
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    Response::error(403);
+}
+::end
+
+:: 路由的顺序
+
+插件路由在核心路由{b}之前{/b}注册，同名精确路径会被核心覆盖。所以：
+
+::* 想盖掉一个地址，插件做不到（这是故意的）；
+::* 起一个特别宽的通配路由（比如 {code}/{path:.*}{/code}）会把核心地址全截走，别这么干。
+
+:: 静态资源
+
+两种：
+
+::# {code}assets/{/code} 目录 + {code}/plugin-assets/<slug>/<path>{/code}，核心已经注册好，只用登记样式：
+
+::code php
+Plugins::style('example', 'example.css');
+Plugins::script('example', 'example.js');
+::end
+
+::# 自己注册一条路由发文件（需要权限判断、或者文件不在 {code}assets/{/code} 下时）。核心的 {code}/plugin-assets/{/code} 只发白名单
+  类型（css、js、图片、字体、json），路径不能跳出 {code}assets/{/code}。
+
+细节见 {link:templates-and-assets.md|模板与资源}。
+
+:: 一个完整的例子
+
+::code php
+// plugin.json
+"mounts": {
+    "board": {"path": "/board", "title": "Board", "config": "base_path"}
+}
+::end
+
+::code php
+// src/Plugin.php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Board::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Board::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/reply', [Board::class, 'reply'], ['auth']);
+}
+::end
+
+::code php
+// src/Board.php
+final class Board
+{
+    public function index(): void
+    {
+        Response::view('@board/list', ['threads' => Threads::recent(20)], 'default');
+    }
+
+    public function show(string $slug): void
+    {
+        $thread = Threads::find($slug) ?? Response::error(404);
+
+        Response::view('@board/thread', ['thread' => $thread], 'default');
+    }
+
+    public function reply(string $slug): void
+    {
+        Csrf::verify();
+        // ... 写库
+        Response::redirect(self::basePath() . '/' . rawurlencode($slug));
+    }
+}
+::end
+
+{code}Response::view('@<slug>/<模板>', $数据, 'default'){/code} 用站点默认布局；想让插件自带布局就写
+{code}'@<slug>/<布局名>'{/code}，皮肤仍然能覆盖。

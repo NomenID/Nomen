@@ -1,8 +1,8 @@
-<p align="center">
-  <img src="public/assets/brand/nomen-icon.svg" alt="Nomen" width="96">
+<p>
+  <img src="public/assets/brand/nomen-icon.svg" alt="Nomen" width="96" loading="lazy">
 </p>
 
-# Nomen
+<h1>Nomen</h1>
 
 自由的账号星系。
 
@@ -38,8 +38,8 @@ Nomen 只管账号和身份，接入的站点各管各的业务。用户在站�
 ## 快速开始
 
 1. 从[发布包](https://dl.caellab.com/file/nomen/)下载对应版本，解压到站点目录
-2. 把 Web Root 指向 `public/`
-3. 访问站点，按安装向导走完
+1. 把 Web Root 指向 `public/`
+1. 访问站点，按安装向导走完
 
 也可以用命令行安装：`php bin/nomen install`。
 
@@ -66,7 +66,7 @@ Nginx 要加伪静态，服务器环境、定时任务和升级见下面的[部�
 **对外提供身份与接口**
 
 - OAuth 2.0 授权码流程，PKCE 只接受 S256
-- OpenID Connect：`/oidc/jwks.json`，id_token 带 nonce
+- OpenID Connect：`/oidc/jwks.json`，id\_token 带 nonce
 - `/api/userinfo` 按 scope 返回 `sub`、用户名、昵称、头像和邮箱
 - 开发者可以在开放平台上自己创建应用，配置回调地址和 scope
 - 只读的站点 API：`/nomen-api`
@@ -282,6 +282,8 @@ php tests/run.php
 - [Bot 密钥](docs/ops/bot-keys.md)：给脚本和外部站点签发受限密钥
 - [更新日志](https://nomenid.org/w/changelog)和 [GitHub Releases](https://github.com/NomenID/Nomen/releases)：每个版本改了什么，以及下载
 - [SECURITY.md](SECURITY.md)：安全漏洞报告
+
+文档源文件用 NomenCode 写（`README.nomen` 和 `docs/**/*.nomen`），仓库里的 `.md` 由 `php code-scripts/docs-build.php` 生成。
 
 ## 反馈与参与
 

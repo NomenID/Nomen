@@ -1,7 +1,6 @@
-# 插件
+<h1>插件</h1>
 
-插件是 `plugins/<slug>/` 目录加一份 `plugin.json`。装插件不改核心代码：目录放进 `plugins/`，
-名字写进 `config/plugins.php` 的 `enabled`。
+插件是 `plugins/<slug>/` 目录加一份 `plugin.json`。装插件不改核心代码：目录放进 `plugins/`， 名字写进 `config/plugins.php` 的 `enabled`。
 
 ```bash
 php bin/nomen plugins list          # 看装了哪些、加载成功没
@@ -10,7 +9,7 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ## 状态三态
 
 | 状态 | 意思 |
-|---|---|
+| --- | --- |
 | 启用 | 正常加载 |
 | 未启用 | 在 `plugins/` 里但不在 `enabled` 里 |
 | 启用但加载失败 | 在 `enabled` 里但被跳过了，上一行有原因（版本不满足 / 缺 PHP 扩展 / 类不可调用） |
@@ -27,10 +26,7 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 
 ## 核心保持通用
 
-Nomen 核心只放所有站点都会用到的东西。某个站特有的流程、页面、登录方式、验证组件，应该做成插件，
-而不是改核心——否则那个站每次升级都要维护一个分叉。第一方站点也按这个规矩来：核心是上游依赖，
-站点定制放在 `plugins/` 里。登录 / 注册 / 二验页的前端扩展点见
-[前端插槽](plugin-dev/ui-slots.md)。
+Nomen 核心只放所有站点都会用到的东西。某个站特有的流程、页面、登录方式、验证组件，应该做成插件， 而不是改核心——否则那个站每次升级都要维护一个分叉。第一方站点也按这个规矩来：核心是上游依赖， 站点定制放在 `plugins/` 里。登录 / 注册 / 二验页的前端扩展点见 [前端插槽](plugin-dev/ui-slots.md)。
 
 ## 配置文件放哪
 
@@ -44,10 +40,10 @@ Nomen 核心只放所有站点都会用到的东西。某个站特有的流程�
 
 ## 自己写
 
-从骨架开始：<https://github.com/NomenID/plugin-skeleton>
+从骨架开始：[https://github.com/NomenID/plugin-skeleton](https://github.com/NomenID/plugin-skeleton)
 
 | 主题 | 文档 |
-|---|---|
+| --- | --- |
 | 目录、清单、第一次改动 | [写一个插件](plugin-dev/index.md) |
 | 清单每个字段 | [清单字段](plugin-dev/manifest.md) |
 | 钩子 | [钩子](plugin-dev/hooks.md) |

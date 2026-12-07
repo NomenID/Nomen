@@ -1,9 +1,9 @@
-# 官方皮肤
+<h1>官方皮肤</h1>
 
 都是独立仓库、Apache-2.0。`nomen-2026` 随包分发；`nomen-ssr` 从 2026-11-25 起改为手动安装：
 
 | 皮肤 | 定位 | 安装 |
-|---|---|---|
+| --- | --- | --- |
 | [nomen-2026](nomen-2026.md) | 默认皮肤：星野背景、卡片式认证页 | 随包 |
 | [nomen-ssr](nomen-ssr.md) | 轻量：无星图、纯 PHP 输出、窄栏阅读 | 手动安装 |
 
@@ -40,5 +40,4 @@ i18n/                   皮肤特有词条
 
 ## 自己写一个
 
-见 [写一个皮肤](../skin-dev/index.md) 和骨架仓
-[NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton)。
+见 [写一个皮肤](../skin-dev/index.md) 和骨架仓 [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton)。

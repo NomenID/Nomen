@@ -1,7 +1,6 @@
-# 后台页面
+<h1>后台页面</h1>
 
-后台外壳是 Vue 单页应用，插件页面仍然是**服务端返回的 HTML**：前端去 `/api/admin/plugin/<slug>` 取
-`{title, description, tabs, body}`，把 `body` 塞进面板里。所以插件不用懂 Vue，只要输出 HTML。
+后台外壳是 Vue 单页应用，插件页面仍然是**服务端返回的 HTML**：前端去 `/api/admin/plugin/<slug>` 取 `{title, description, tabs, body}`，把 `body` 塞进面板里。所以插件不用懂 Vue，只要输出 HTML。
 
 ## 注册
 
@@ -34,7 +33,7 @@
 ```
 
 | 字段 | 说明 |
-|---|---|
+| --- | --- |
 | `title` | 页名，写成英文原句，渲染时过 `t()` |
 | `description` | 页名下面那行说明，同样过 `t()` |
 | `handler` | 返回 HTML 字符串 |
@@ -56,8 +55,7 @@ slug 只能用 `a-z`、`0-9` 和连字符，写错了日志里会有一条，页
 ]);
 ```
 
-有 `tabs` 的时候 `handler` 不再使用。前端切标签是换 `?tab=<id>` 重新拉一次 JSON，所以每个标签的
-handler 都要能独立渲染。
+有 `tabs` 的时候 `handler` 不再使用。前端切标签是换 `?tab=<id>` 重新拉一次 JSON，所以每个标签的 handler 都要能独立渲染。
 
 ## 表单
 
@@ -84,7 +82,7 @@ handler 都要能独立渲染。
 后台自带一套类，直接用，别另抄一份：
 
 | 类 | 用途 |
-|---|---|
+| --- | --- |
 | `a-card` | 白色卡片容器 |
 | `a-table` | 表格 |
 | `a-btn` / `a-btn--primary` / `a-btn--danger` | 按钮 |
@@ -107,7 +105,7 @@ handler 都要能独立渲染。
 后台的每个列表都开了 `filter`，插件能往数据里加东西（不能删核心字段的语义）：
 
 | 钩子 | 拿到什么 | 加什么 |
-|---|---|---|
+| --- | --- | --- |
 | `admin.menu.items` | 侧栏菜单项 | 自定义菜单项（不进 `pages` 注册表的那种） |
 | `admin.dashboard.cards` | 概览页统计卡 | 插件自己的计数卡 |
 | `admin.dashboard.site` | 概览页站点信息块 | 运行状态、版本之类的补充 |
@@ -140,8 +138,7 @@ handler 都要能独立渲染。
 
 `label` / `description` 由插件自己翻译；核心只负责归类和展示。
 
-概览页新闻项（`admin.dashboard.news`）用 `{id, title, date, url, priority, summary}`；
-`priority` 用 `security` / `critical` / `normal` / `feature`，只影响徽章颜色。
+概览页新闻项（`admin.dashboard.news`）用 `{id, title, date, url, priority, summary}`； `priority` 用 `security` / `critical` / `normal` / `feature`，只影响徽章颜色。
 
 往 `admin.users.rows` 加字段时注意：**别把敏感值放进去**，后台列表会导出 CSV。
 

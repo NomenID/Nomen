@@ -1,7 +1,6 @@
-# 账号恢复
+<h1>账号恢复</h1>
 
-密码、邮箱、二验全丢了之后的最后一条路。**是人工审核流程，不是自动重置**——这是有意设计，
-自动重置等于给社工留门。
+密码、邮箱、二验全丢了之后的最后一条路。**是人工审核流程，不是自动重置**——这是有意设计， 自动重置等于给社工留门。
 
 ## 流程
 
@@ -20,16 +19,16 @@
 入口：`/recovery`。
 
 1. 填账号信息（用户名、可能的邮箱、注册时填过的生日/性别等）。
-2. 留联系方式。
-3. 上传证明材料（可选，最多 5 张，单张 1MB）。
-4. 提交。
+1. 留联系方式。
+1. 上传证明材料（可选，最多 5 张，单张 1MB）。
+1. 提交。
 
 提交后到 `/recovery/sent`，**不管工单是否真的存在都显示同样的提示**——防止用来探测账号。
 
 相关接口：
 
 | 路径 | 作用 |
-|---|---|
+| --- | --- |
 | `POST /recovery` | 提交申诉 |
 | `POST /recovery/upload` | 上传证明材料（暂存） |
 | `GET /recovery/ticket` | 查自己的工单状态 |
@@ -54,8 +53,7 @@
 
 - 除修复所需的页面外，所有 **GET 页面**都被 302 到 `/recovery/secure`。
 - POST / AJAX 不拦（修复动作本身就是 POST）。
-- 放行名单：`/recovery*`、`/2fa/*`、`/biometric/*`、`/settings/biometrics`、`/settings/emails/verify`、
-  `/activate*`、`/logout`、`/captcha`。
+- 放行名单：`/recovery*`、`/2fa/*`、`/biometric/*`、`/settings/biometrics`、`/settings/emails/verify`、 `/activate*`、`/logout`、`/captcha`。
 
 在插件里判断这个状态：
 
@@ -72,7 +70,7 @@ if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
 `account_recovery_requests`：
 
 | 字段 | 说明 |
-|---|---|
+| --- | --- |
 | `unid` | 对外编号，后台 URL 用它 |
 | `status` | `pending` / `approved` / `rejected` / `completed` |
 | `birth_date_match` / `gender_match` | 用户填的和库里的比对结果 |
@@ -86,7 +84,7 @@ if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
 ## 限流
 
 | 项 | 默认 |
-|---|---|
+| --- | --- |
 | 单 IP 申诉提交 | 5 次 / 小时 |
 | 单 IP 上传 | 40 次 / 小时 |
 | 暂存图清理 | 2 小时没提交就删 |
@@ -98,8 +96,7 @@ if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
 
 - **证明材料目录要能写但不可执行**：`public/assets/recovery/` 里不接受 `.php`。
 - **邮件里别带工单详情**：邮件会转发。只发链接。
-- **一次性链接被邮件客户端预取**：有些企业邮箱会预取链接导致令牌被用掉。缓解办法是链接先到一个确认页，
-  点按钮才真正消费令牌。
+- **一次性链接被邮件客户端预取**：有些企业邮箱会预取链接导致令牌被用掉。缓解办法是链接先到一个确认页， 点按钮才真正消费令牌。
 - **管理员审核要两人**：单人审核的社工风险高，站点小也就那样，但要知道这个取舍。
 - **恢复完成后旧会话没清**：用户可能还有别的浏览器登着，恢复流程结束时要清掉其它会话。
 

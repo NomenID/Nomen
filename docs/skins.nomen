@@ -1,0 +1,57 @@
+<h1>皮肤</h1>
+
+皮肤决定站点长什么样，不碰路由、不碰数据。一个皮肤是 {code}skins/<slug>/{/code} 目录加一份 {code}skin.json{/code}。
+
+:: 启用与选择
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}：未登录访客看到的，{code}DEFAULT_SKIN{/code} 环境变量优先。
+::* {code}enabled{/code}：用户能在设置页里选的。整个键不写表示不限制。
+::* {code}default{/code} 指向不存在的皮肤时，自动落到列表里第一个可用的。
+::* 用户选择优先：账号设置 → cookie {code}nomen_skin{/code} → 站点默认。
+
+:: 三个布局必须都在
+
+::table
+| 布局 | 用在哪 |
+| --- | --- |
+| {code}default{/code} | 所有直出页面 |
+| {code}app{/code} | 登录后的应用区（Vue 外壳） |
+| {code}admin-app{/code} | 后台（Vue 外壳） |
+::end
+
+{b}核心没有布局兜底{/b}：缺一个只会回退到默认皮肤的同名布局；如果这个皮肤自己就是默认皮肤，那个页面直接 500。
+
+:: 官方皮肤
+
+::table
+| 皮肤 | 定位 | 安装 |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | 默认：星野背景、卡片式认证页 | 随包 |
+| {link:skins/nomen-ssr.md|nomen-ssr} | 轻量：无星图、文字优先、窄栏 | 手动安装 |
+::end
+
+{code}nomen-ssr{/code} 从 2026-11-25 起不再随发布包分发，需要的话手动 clone 到 {code}skins/nomen-ssr/{/code}。
+
+它们都用核心的 {code}public/css/style.css{/code}，皮肤本身不带样式表——改配色靠 CSS 变量。
+
+:: 自己写
+
+从骨架开始：{url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| 主题 | 文档 |
+| --- | --- |
+| 目录、安装、第一次改动 | {link:skin-dev/index.md|写一个皮肤} |
+| 布局的职责和必备调用 | {link:skin-dev/layouts.md|布局} |
+| 覆盖模板的查找顺序 | {link:skin-dev/templates.md|模板覆盖} |
+| CSS 变量、深浅色、RTL、{code}?v={/code} | {link:skin-dev/assets.md|静态资源} |
+| 发版与启用规则 | {link:skin-dev/release.md|发布皮肤} |
+::end

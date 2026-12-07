@@ -1,22 +1,16 @@
-# 安全策略
+<h1>安全策略</h1>
 
-这一页是「出厂设置里哪些是安全相关的、别乱动」。部署层面的（nginx、权限、备份）在
-[反向代理](integrate/reverse-proxy.md) 和 [备份恢复](integrate/backup-restore.md)。
+这一页是「出厂设置里哪些是安全相关的、别乱动」。部署层面的（nginx、权限、备份）在 [反向代理](integrate/reverse-proxy.md) 和 [备份恢复](integrate/backup-restore.md)。
 
 ## 密码哈希
 
-算法和参数在 `config/passwords.php`，默认 `auto`：主机有 Argon2id 且 `memory_limit` 放得下
-（PHP 默认要 64 MiB）就用 Argon2id，否则自动改用 bcrypt。
+算法和参数在 `config/passwords.php`，默认 `auto`：主机有 Argon2id 且 `memory_limit` 放得下 （PHP 默认要 64 MiB）就用 Argon2id，否则自动改用 bcrypt。
 
-- 低内存主机不必直接换 bcrypt：把 Argon2id 降到 OWASP 的最低参数
-  `'memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1` 更划算。
-  注意这只影响新哈希；已有 Argon2id 哈希验证时仍要按它自己的 `memory_cost` 分配内存。
-- 完全没编 Argon2 的 PHP 会退到 bcrypt，日志里有一条 `[SECURITY] 密码哈希配置已降级`；
-  站点健康会把它标成 `recommended`。
+- 低内存主机不必直接换 bcrypt：把 Argon2id 降到 OWASP 的最低参数 `'memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1` 更划算。 注意这只影响新哈希；已有 Argon2id 哈希验证时仍要按它自己的 `memory_cost` 分配内存。
+- 完全没编 Argon2 的 PHP 会退到 bcrypt，日志里有一条 `[SECURITY] 密码哈希配置已降级`； 站点健康会把它标成 `recommended`。
 - bcrypt 路径的 pepper 走 HMAC-SHA-384 预哈希，不会撞上 bcrypt 的 72 字节截断。
 - 换算法 / 换参数**不会让老用户登不上**：验证按库里那条哈希自己的算法走。
-- 老哈希在登录成功时自动改写（`upgrade => 'on_login'`）；无 pepper 的历史哈希也走这条路。
-  改成 `off` 就只等用户自己改密码。
+- 老哈希在登录成功时自动改写（`upgrade => 'on_login'`）；无 pepper 的历史哈希也走这条路。 改成 `off` 就只等用户自己改密码。
 - **别在控制器里直接调 `password_hash`**，统一走 `Nomen\Src\Password`，否则换算法时会有漏网的。
 
 ## pepper
@@ -38,7 +32,7 @@ pepper 拼在明文后面（Argon2id）或作为 HMAC 密钥（bcrypt），不�
 ## 登录防护
 
 | 配置 | 默认 | 作用 |
-|---|---|---|
+| --- | --- | --- |
 | `login_captcha_threshold` | 5 | 单 IP 每分钟登录尝试超过这个值才要验证码 |
 | `login_ip_hard_limit` | 20 | 单 IP 每分钟硬上限，超了直接拒 |
 | `login_failed_method_ttl` | 900 | 「刚才这个方式没成功」的提醒保留多久 |
@@ -49,7 +43,7 @@ pepper 拼在明文后面（Argon2id）或作为 HMAC 密钥（bcrypt），不�
 ## 接口限流
 
 | 端点 | 限制 |
-|---|---|
+| --- | --- |
 | `POST /oauth/token` | 30 次 / 分钟 / IP |
 | `GET /api/userinfo` | 60 次 / 分钟 / IP |
 | `GET /api/token-info` | 30 次 / 分钟 / IP |
@@ -61,7 +55,7 @@ pepper 拼在明文后面（Argon2id）或作为 HMAC 密钥（bcrypt），不�
 ## 会话
 
 | 项 | 值 |
-|---|---|
+| --- | --- |
 | 未登录访客 | `session_lifetime`（2 小时） |
 | 登录后滑动有效期 | `login_ttl`（30 天，每次访问续期） |
 | 登录后硬上限 | `login_max_ttl`（90 天，从登录时刻算） |
@@ -87,8 +81,7 @@ Referrer-Policy: strict-origin-when-cross-origin
 Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
 ```
 
-HSTS 交给 nginx 统一加，代码里不重复。**别把 CSP 收紧到禁止内联脚本**——布局里有防闪的内联脚本，
-会白屏。
+HSTS 交给 nginx 统一加，代码里不重复。**别把 CSP 收紧到禁止内联脚本**——布局里有防闪的内联脚本， 会白屏。
 
 ## 上传
 
@@ -109,21 +102,18 @@ grep -i '^APP_DEBUG' .env
 
 ## 插件和皮肤
 
-插件跑的是全权限 PHP，皮肤模板也是直接 `require`。**装第三方扩展等于把站点代码权限给它**，
-只装信得过的。核心的几个不变量（密码、二防、恢复审核）**不做成可改结果的钩子**。
+插件跑的是全权限 PHP，皮肤模板也是直接 `require`。**装第三方扩展等于把站点代码权限给它**， 只装信得过的。核心的几个不变量（密码、二防、恢复审核）**不做成可改结果的钩子**。
 
 ## 密码策略
 
-没有强制的复杂度规则（长度、字符种类）——这类规则实际收益低，还催生 `Password1!`。
-真正起作用的是：
+没有强制的复杂度规则（长度、字符种类）——这类规则实际收益低，还催生 `Password1!`。 真正起作用的是：
 
 - Argon2id（主机不支持时 bcrypt）+ pepper；
 - 登录限流 + 验证码；
 - 可选的两步验证；
 - 账号恢复流程要人工审核。
 
-要加自己的规则，在 `handleRegister` 里加校验；哈希统一走 `Nomen\Src\Password`，
-别在控制器里直接调 `password_hash`。
+要加自己的规则，在 `handleRegister` 里加校验；哈希统一走 `Nomen\Src\Password`， 别在控制器里直接调 `password_hash`。
 
 ## 自查清单
 

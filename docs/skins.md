@@ -1,4 +1,4 @@
-# 皮肤
+<h1>皮肤</h1>
 
 皮肤决定站点长什么样，不碰路由、不碰数据。一个皮肤是 `skins/<slug>/` 目录加一份 `skin.json`。
 
@@ -20,7 +20,7 @@ return [
 ## 三个布局必须都在
 
 | 布局 | 用在哪 |
-|---|---|
+| --- | --- |
 | `default` | 所有直出页面 |
 | `app` | 登录后的应用区（Vue 外壳） |
 | `admin-app` | 后台（Vue 外壳） |
@@ -30,7 +30,7 @@ return [
 ## 官方皮肤
 
 | 皮肤 | 定位 | 安装 |
-|---|---|---|
+| --- | --- | --- |
 | [nomen-2026](skins/nomen-2026.md) | 默认：星野背景、卡片式认证页 | 随包 |
 | [nomen-ssr](skins/nomen-ssr.md) | 轻量：无星图、文字优先、窄栏 | 手动安装 |
 
@@ -40,10 +40,10 @@ return [
 
 ## 自己写
 
-从骨架开始：<https://github.com/NomenID/skin-skeleton>
+从骨架开始：[https://github.com/NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton)
 
 | 主题 | 文档 |
-|---|---|
+| --- | --- |
 | 目录、安装、第一次改动 | [写一个皮肤](skin-dev/index.md) |
 | 布局的职责和必备调用 | [布局](skin-dev/layouts.md) |
 | 覆盖模板的查找顺序 | [模板覆盖](skin-dev/templates.md) |

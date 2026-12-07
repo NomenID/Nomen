@@ -1,0 +1,157 @@
+<h1>命令行</h1>
+
+{code}php bin/nomen{/code} 是唯一的入口。所有命令都在站点根目录跑，需要能读到 {code}config/installed.php{/code}。
+
+::code bash
+php bin/nomen help
+::end
+
+:: 全部命令
+
+::table
+| 命令 | 作用 |
+| --- | --- |
+| {code}install{/code} | 命令行安装（交互式） |
+| {code}upgrade{/code} | 跑核心迁移、补 UNID、更新版本记录 |
+| {code}migrate{/code} | 单独跑核心迁移（不更新版本号） |
+| {code}deploy <包.zip> [--dry-run]{/code} | 手工部署：装一个本地包，和自动更新同一套规则 |
+| {code}deploy:exclude{/code} | 打印 rsync 的排除参数（规则来自 {code}src/PackageRules.php{/code}） |
+| {code}update check\|run\|status\|reset{/code} | 自动更新：查、装、看状态、清失败记录 |
+| {code}doctor{/code} | 体检：数据库、目录权限、pepper、扩展、皮肤/插件目录 |
+| {code}plugins list{/code} | 列出插件三态和它们注册的命令 |
+| {code}plugins migrate [slug]{/code} | 跑插件的迁移 |
+| {code}plugins <命令>{/code} | 跑插件注册的命令（如 {code}pages:import{/code}） |
+| {code}schedule run{/code} | 跑这一分钟到点的定时任务（crontab 每分钟调用） |
+| {code}schedule list{/code} | 列出任务、上次 / 下次时间、要加的 crontab |
+| {code}user:passwd <用户>{/code} | 改密码 |
+| {code}user:promote <用户>{/code} | 设为管理员 |
+| {code}user:demote <用户>{/code} | 取消管理员 |
+| {code}group:assign <用户> <组>{/code} | 把用户加进权限组（可多个组，能力取并集） |
+| {code}group:remove <用户> <组>{/code} | 从组里移除 |
+| {code}group:list{/code} | 列出组、成员数、展开后的能力 |
+| {code}perms:list{/code} | 列出全部注册的能力（含插件注册的） |
+| {code}auth:reset{/code} | 把五种登录方式全部恢复开启（关到没路可走时的兜底） |
+| {code}backup [目录]{/code} | 备份数据库 |
+| {code}restore <文件> [--yes]{/code} | 恢复数据库 |
+::end
+
+:: 常用场景
+
+::: 装完先体检
+
+::code bash
+php bin/nomen doctor
+::end
+
+会报：数据库能不能连、目录权限、pepper 是不是默认值、密码哈希的算法（含自动降级）、可选扩展、
+皮肤和插件目录是否可读。
+{b}换机器、升级后、出怪事之前都先跑一次。{/b}
+
+::: 管理员把自己锁在门外
+
+::code bash
+# 密码忘了但有 SSH
+php bin/nomen user:passwd yunyun
+
+# 权限没了
+php bin/nomen user:promote yunyun
+
+# 五种登录方式全被关掉了
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} 会提示输入新密码，不回显。
+
+::: 升级
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} 是幂等的：跑过的迁移不会重跑，UNID 只补空的。
+
+::: 手工部署（装一个本地包）
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+::end
+
+和自动更新走同一套 {code}UpdatePackage{/code}：同一份「哪些文件不能碰」的规则（{code}src/PackageRules.php{/code}）、
+同一个预演、同一个文件备份。{code}--dry-run{/code} 打印的「跳过」列表就是站点自己的东西（{code}config/{/code}、{code}vendor/{/code}、
+上传目录……）。
+
+选项：{code}--yes{/code} 免确认（给脚本用），{code}--sha256=<值>{/code} 校验来源，{code}--no-backup{/code} / {code}--no-migrate{/code} 跳过对应步骤（不推荐）。
+
+非要用 rsync 的话，排除参数别手抄：
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+它输出一行现成的 rsync 参数，规则和装包逻辑同源。核心只有一条：{code}config/{/code} 整个排除，只放行 {code}config/app.php{/code}。
+
+::: 插件命令
+
+::code bash
+php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: 定时任务
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+服务器上由 crontab 每分钟调用 {code}schedule run{/code}。配完用 {code}schedule list{/code} 看心跳时间，
+没跑起来就照它打印的那行检查。细节见{link:ops/schedule.md|定时任务}。
+
+::: 备份
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+只处理数据库。文件（{code}config/installed.php{/code}、{code}.env{/code}、{code}data/{/code}、上传目录）要另外备，
+见 {link:integrate/backup-restore.md|备份与恢复}。
+
+:: 退出码
+
+::table
+| 码 | 含义 |
+| --- | --- |
+| 0 | 成功 |
+| 1 | 失败（看 stderr） |
+::end
+
+脚本里用 {code}&&{/code} 串起来之前先确认上一条真的返回 0——{code}doctor{/code} 发现问题时也是 1。
+
+:: 在 CI / 容器里
+
+::code bash
+php bin/nomen upgrade --yes     # 非交互
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} 是交互式的，容器里用环境变量 + 安装器写好的 {code}installed.php{/code} 更省事。
+
+:: 坑
+
+::* {b}在错误的目录跑{/b}：{code}bin/nomen{/code} 会按 {code}dirname(__DIR__){/code} 找配置，从别处 {code}php /path/bin/nomen{/code} 也能跑，
+  但要保证 {code}config/{/code} 在它旁边。
+::* {b}{code}upgrade{/code} 之前没备份{/b}：它改表结构，出问题只能靠备份。
+::* {b}{code}restore{/code} 不确认就覆盖{/b}：默认会问，{code}--yes{/code} 跳过；脚本里用 {code}--yes{/code} 要格外小心。
+::* {b}CLI 和 FPM 用的 PHP 不是同一个{/b}：扩展、版本可能不一样。用 {code}which php{/code} 和面板里 FPM 的版本对一下。
+
+:: 检查清单
+
+::* [ ] 装完跑过 {code}doctor{/code}
+::* [ ] 升级前备过份
+::* [ ] 脚本里检查了退出码
+::* [ ] {code}user:passwd{/code} 之后能登录

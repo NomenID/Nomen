@@ -1,7 +1,6 @@
-# 开放平台
+<h1>开放平台</h1>
 
-给第三方应用一个自助入口：开发者注册、建 OAuth 应用、改回调地址和 scope。**不装也能在后台建应用**，
-核心的 `OAuthClients` 不依赖插件。
+给第三方应用一个自助入口：开发者注册、建 OAuth 应用、改回调地址和 scope。**不装也能在后台建应用**， 核心的 `OAuthClients` 不依赖插件。
 
 ## 开在哪
 
@@ -16,7 +15,7 @@
 ## 开发者能做什么
 
 | 地址 | 干什么 |
-|---|---|
+| --- | --- |
 | `/open` | 门户首页 |
 | `/open/dashboard` | 我的应用 |
 | `/open/apps/create` | 新建应用 |
@@ -31,5 +30,4 @@
 
 ## 详细说明
 
-数据表、路由清单、坑：见 [官方插件 / Open Platform](plugins/open-platform.md)。
-接入方怎么用这些应用拿身份：见 [OpenID Connect](oidc.md)。
+数据表、路由清单、坑：见 [官方插件 / Open Platform](plugins/open-platform.md)。 接入方怎么用这些应用拿身份：见 [OpenID Connect](oidc.md)。

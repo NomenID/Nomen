@@ -1,0 +1,58 @@
+<h1>搜索</h1>
+
+搜索是随包插件（{code}plugins/search/{/code}），{b}默认不启用{/b}。搜的是 Pages 插件的已发布页面，草稿不出现。
+
+:: 打开
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} 是挂载点，后台「接入点」也能改。
+
+:: 引擎
+
+::table
+| {code}engine{/code} | 说明 |
+| --- | --- |
+| {code}db{/code}（默认） | 对 {code}pages{/code} 表做 {code}LIKE{/code}，标题命中排前面。不用装任何东西 |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | 同 OpenSearch，配置写在 {code}elasticsearch{/code} 段 |
+::end
+
+外部引擎连不上时{b}自动退回 {code}db{/code}{/b}，只往日志写一行，搜索框不会 500。
+
+:: 建索引
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} 不需要建索引。{code}--fresh{/code} 有窗口期（先清后填），大站怎么做到零中断见
+{link:integrate/search-backends.md|搜索后端}。
+
+:: 接口
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+返回 {code}query.search{/code} 里的 {code}total{/code}、{code}engine{/code}、{code}results{/code}（{code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}）。
+
+:: 详细说明
+
+配置项、缓存、中文分词、重建窗口期：见 {link:plugins/search.md|官方插件 / Search} 和
+{link:integrate/search-backends.md|搜索后端}。

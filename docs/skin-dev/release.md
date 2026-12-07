@@ -1,4 +1,4 @@
-# 发布皮肤
+<h1>发布皮肤</h1>
 
 皮肤是独立项目：自己的仓库、自己的版本号、自己的许可，跟核心发布节奏无关。
 
@@ -7,7 +7,7 @@
 `major.minor.patch`，写在 `skin.json` 的 `version`：
 
 | 位 | 什么时候动 |
-|---|---|
+| --- | --- |
 | `patch` | 改配色、修排版、换文案 |
 | `minor` | 加东西：新的模板覆盖、新的配置项、新的片段 |
 | `major` | 布局结构变了，或者不再支持旧版核心的某个布局 |
@@ -48,8 +48,7 @@ return [
 
 从 Release 下 zip，解压到站点的 `skins/`，确认 `skins/example/skin.json` 存在；再把 `example` 写进 `enabled`。
 
-CSS / JS 放在皮肤自己的 `assets/`，核心会从 `/skin-assets/example/` 发出，不用拷到 `public/`。布局里用
-`Skins::assetUrl($self, 'file.css')` 生成地址。
+CSS / JS 放在皮肤自己的 `assets/`，核心会从 `/skin-assets/example/` 发出，不用拷到 `public/`。布局里用 `Skins::assetUrl($self, 'file.css')` 生成地址。
 
 ## 发版前
 
@@ -82,14 +81,11 @@ git tag v1.0.0
 git push origin main --tags
 ```
 
-Release 说明写清楚**看到的变化**（「登录页改成左右两栏，窄屏下堆叠」），不要写 commit 标题。
-皮肤不需要单独的下载站，`git clone` 就是安装方式。
+Release 说明写清楚**看到的变化**（「登录页改成左右两栏，窄屏下堆叠」），不要写 commit 标题。 皮肤不需要单独的下载站，`git clone` 就是安装方式。
 
 ## 随核心包分发
 
-官方皮肤里目前只有 `nomen-2026` 随发布包发（`nomen-ssr` 从 2026-11-25 起改为手动安装）。第三方皮肤要进包得改核心的
-`code-scripts/build-dist.php` 的 `$bundledSkins`，并且接受「每个新站点都会带上它」。一般不建议——皮肤是外观选择，
-让站长自己 clone 更合适。
+官方皮肤里目前只有 `nomen-2026` 随发布包发（`nomen-ssr` 从 2026-11-25 起改为手动安装）。第三方皮肤要进包得改核心的 `code-scripts/build-dist.php` 的 `$bundledSkins`，并且接受「每个新站点都会带上它」。一般不建议——皮肤是外观选择， 让站长自己 clone 更合适。
 
 ## 核心升级后要复查
 

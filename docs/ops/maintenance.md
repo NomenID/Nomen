@@ -1,4 +1,4 @@
-# 日常运维
+<h1>日常运维</h1>
 
 按频率列。每一项都能用一条命令确认，不靠记忆。
 
@@ -29,14 +29,13 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-备份的判定标准是「能恢复」，不是「文件存在」。至少每月演练一次（见
-[备份与恢复](../integrate/backup-restore.md)）。
+备份的判定标准是「能恢复」，不是「文件存在」。至少每月演练一次（见 [备份与恢复](../integrate/backup-restore.md)）。
 
 ## 每月
 
 | 项 | 怎么查 |
-|---|---|
-| 证书有效期 | `echo \| openssl s_client -connect example.com:443 2>/dev/null \| openssl x509 -noout -dates` |
+| --- | --- |
+| 证书有效期 | `echo \\| openssl s_client -connect example.com:443 2>/dev/null \\| openssl x509 -noout -dates` |
 | GeoIP 库更新 | 重下 mmdb（GeoLite2 每周更新，不更新城市定位会飘） |
 | 活动日志增长 | `SELECT COUNT(*) FROM activity_logs;`，太大就按时间归档 |
 | 依赖安全 | `composer audit`（有 composer 的话） |
@@ -70,12 +69,12 @@ PHP-FPM 的错误日志和 nginx 的日志都要覆盖。**改完 `logrotate -d`
 ## 监控要盯什么
 
 | 指标 | 正常 | 告警阈值 |
-|---|---|---|
+| --- | --- | --- |
 | HTTP 状态码 | 2xx/3xx | 5xx 连续出现 |
-| 响应时间 | < 500ms | > 2s 持续 1 分钟 |
-| 内存压力 `full avg300` | < 5 | > 10 |
-| IO 压力 `full avg300` | < 10 | > 20 |
-| 磁盘使用 | < 80% | > 90% |
+| 响应时间 | \< 500ms | \> 2s 持续 1 分钟 |
+| 内存压力 `full avg300` | \< 5 | \> 10 |
+| IO 压力 `full avg300` | \< 10 | \> 20 |
+| 磁盘使用 | \< 80% | \> 90% |
 | 数据库连接数 | 稳定 | 接近上限 |
 
 外部探针建议打一个**会真渲染 PHP 的地址**（比如 `/special/version`），比打静态首页更能反映实际状态。
@@ -87,8 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-完整流程和排除项见 [安装 / 升级](../install.md) 和
-[兼容与升级](../internals/compatibility.md)。
+完整流程和排除项见 [安装 / 升级](../install.md) 和 [兼容与升级](../internals/compatibility.md)。
 
 ## 季节性的事
 

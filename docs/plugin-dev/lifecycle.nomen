@@ -1,0 +1,91 @@
+<h1>启用、停用、卸载、升级</h1>
+
+插件目录放进 {code}plugins/{/code} 只是「装上了」。什么时候跑安装逻辑、什么时候清配置，由下面四条命令决定：
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} 会改 {code}config/plugins.php{/code} 的 {code}enabled{/code} 数组，改之前留一份 {code}config/plugins.php.bak{/code}；
+文件里的注释和别的配置原样保留。手动改那个文件也能启用，但会跳过迁移和生命周期回调。
+
+:: enable 做了什么
+
+::# 检查 {code}requires{/code}：Nomen 版本、PHP 扩展、{code}requires.plugins{/code} 里的依赖必须已经启用。
+::# 跑 {code}plugins/<slug>/database/migrations/*.sql{/code}。
+::# 第一次启用时调清单的 {code}lifecycle.install{/code}，再调 {code}lifecycle.enable{/code}。
+::# 把 slug 写进 {code}config/plugins.php{/code}。
+::# 在 {code}config/plugins/state.json{/code} 记下安装版本和时间。
+
+任何一步失败都会中止，{code}enabled{/code} 不会被写进去。迁移失败会原样打印 SQL 错误，先修 SQL 再重试。
+
+:: disable 做了什么
+
+调 {code}lifecycle.disable{/code}，然后把 slug 从 {code}enabled{/code} 里摘掉。{b}数据和设置都留着{/b}，再 {code}enable{/code} 不会重跑
+{code}install{/code}（版本号还在 {code}state.json{/code} 里）。
+
+:: uninstall 做了什么
+
+必须先 {code}disable{/code}，否则拒绝执行。调 {code}lifecycle.uninstall($purge){/code}。命令{b}不删插件目录{/b}，
+代码目录由你自己删（或随部署 / 打包流程清掉）：
+
+::* 默认只删插件代码，{code}config/plugins/<slug>.json{/code} 和 {code}<slug>.settings.json{/code} 都保留。
+::* 加 {code}--purge{/code} 才删这两个本站配置文件，并从 {code}state.json{/code} 里去掉记录。
+::* {b}数据表永远不自动删。{/b} 误执行一次不该把几年的数据带走；要清表自己写 SQL。
+
+:: upgrade 做了什么
+
+逐个比较 {code}state.json{/code} 里记的版本和 {code}plugin.json{/code} 的 {code}version{/code}：
+
+::# 版本变高才处理，降级和同版本跳过。
+::# 跑新加的迁移。
+::# 调 {code}lifecycle.upgrade($from, $to){/code}。
+::# 更新 {code}state.json{/code}，触发 {code}plugin.upgraded{/code}。
+
+不带 slug 就升级所有已启用的插件。核心自动更新会顺手跑插件迁移，但不会调 {code}lifecycle.upgrade{/code} 回调；
+插件需要在自己的版本之间搬数据时，更新完补一条 {code}php bin/nomen plugins upgrade{/code}。
+
+:: 状态文件
+
+{code}config/plugins/state.json{/code}：
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+跟着站点走，不在插件目录里；插件被覆盖、重装都不会丢。删掉这个文件等于「忘了装过什么」，
+下次 {code}enable{/code} 会重新跑 {code}install{/code}。
+
+:: 生命周期钩子
+
+启用 / 停用这类动作对外也是事件，别的插件可以跟着做事：
+
+::table
+| 钩子 | 时机 | 参数 |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | 第一次启用、{code}install{/code} 回调之后 | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | 启用完成、{code}enabled{/code} 已写回 | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | 停用完成 | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | 卸载之后 | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | 版本升级完成 | {code}slug, from, to, manifest{/code} |
+::end
+
+写回调时注意：这些钩子只在命令行（或以后接的后台操作）里触发，不要假设有登录用户。
+
+:: 回滚
+
+::* 启用改坏了：{code}php bin/nomen plugins disable <slug>{/code}，或者把 {code}plugins.php.bak{/code} 覆盖回去。
+::* 迁移跑坏了：迁移文件已经记进 {code}plugin_migrations{/code} 表，改 SQL 不会重跑；先手动回滚表结构，
+  再删掉 {code}plugin_migrations{/code} 里对应那行，重新 {code}enable{/code}。
+::* 升级改坏了：换回旧版插件目录，把 {code}state.json{/code} 里的 {code}installed_version{/code} 改回旧版本号，
+  再跑一次 {code}plugins upgrade{/code}（旧版没有对应迁移时会直接跳过）。

@@ -1,0 +1,146 @@
+<h1>品牌与外观</h1>
+
+站点名、图标、版权、法律链接、页脚、首页，都从两处来：{code}config/brand.php{/code} 的默认值，和后台「设置」里的实际值。
+{b}布局和模板里不要写死这些东西{/b}，否则换站名要改一堆文件。
+
+:: brand.php 全部键
+
+::table
+| 键 | 环境变量 | 说明 |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | 站点名。标题、页头、页脚、邮件主题前缀都用它 |
+| {code}base_url{/code} | {code}APP_URL{/code} | 绝对地址（{code}https://example.com{/code}，末尾不带斜杠） |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | 对外支持邮箱，页面上显示 |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | 管理员工单提醒的收件人，和上面分开 |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | 会话 cookie 名 |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | 站点图标，页头 / favicon / 页脚都用；留空用包内图标 |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | 页脚版权行，留空不显示 |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | 各自环境变量 | 政策页，留空不显示 |
+| {code}policies{/code} | — | 最多三条政策，{code}role{/code} 取 {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | 附加条款，不限条数，单独一组展示 |
+| {code}legal_links{/code} | — | 认证页的法律声明链接列表 |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | 支持团队名，留空写「支持团队」 |
+| {code}footer_links{/code} | — | 页脚链接数组 |
+| {code}powered_by{/code} | — | 页脚 {code}Powered by Nomen{/code}，{code}false{/code} 关掉 |
+::end
+
+:: 版权行可以带链接
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[文字](链接){/code} 会被渲染成 {code}<a>{/code}，其余部分转义。只支持这一种语法，别塞 HTML。
+
+:: 三条法律链接的区别
+
+::table
+| 键 | 出现在哪 | 条数 |
+| --- | --- | --- |
+| {code}policies{/code} | 注册页勾选框、页脚 | 最多 3 条，{code}role{/code} 决定用途 |
+| {code}additional_terms{/code} | 单独一组 | 不限 |
+| {code}legal_links{/code} | 登录页 / 临时密钥页底部 | 不限，留空回退到 {code}privacy_url{/code} 那三条 |
+::end
+
+{code}policies{/code} 的 {code}label{/code} 留空时，{code}privacy{/code} / {code}terms{/code} 用词典键（会翻译），{code}other{/code} 必须自己写 label。
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}后台改过的以数据库为准{/b}，{code}brand.php{/code} 只是默认值。
+
+:: 图标
+
+两条路：
+
+::# 后台「设置」上传（135×135，2MB 上限，落 {code}public/assets/develops/{/code}）。
+::# 直接给地址：{code}BRAND_LOGO=/assets/brand/icon.svg{/code}。
+
+服务器缺 GD 或目录不可写时，上传会自动降级成「填链接」。{b}favicon 用的也是这个文件{/b}，
+所以它最好是个方形的 SVG 或 PNG。
+
+:: 首页三种模式
+
+后台「首页」里选：
+
+::table
+| 模式 | 渲染 | 什么时候用 |
+| --- | --- | --- |
+| 默认 | {code}templates/home.php{/code} | 大多数站点 |
+| 指定 Pages 页面 | {code}templates/home-page.php{/code} | 首页就是一篇文档 |
+| 自定义模板 | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | 要完全自定义版式 |
+::end
+
+自定义模板的例子（{code}config/home-example.php{/code}）：
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+模板文件返回的数组里，{code}sections{/code} 是 HTML 片段数组。{b}这里的 HTML 不会被转义{/b}，所以只能写自己控制的字符串。
+
+:: 首页的标题 / 副标题 / 按钮
+
+默认首页的这几样从后台读，留空时回退成词典里的默认值：
+
+::table
+| 设置项 | 留空时 |
+| --- | --- |
+| 标题 | 站点名 |
+| 副标题 | 「自由的账号星系」（按语言翻译） |
+| 主按钮 | 「下载」，指向 {code}/w/download{/code} |
+| 次按钮 | 「演示」，指向 {code}/login{/code} |
+::end
+
+底部那行链接（文档 / 版本信息 / GitHub）可以单独隐藏，也能加自定义链接。
+
+:: 页脚
+
+统一走 {code}Footer::render(){/code}：先找 {code}config/footer.php{/code}，没有就用当前皮肤的 {code}partials/footer.php{/code}。
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+片段里能用 {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}。插件用 {code}footer.links{/code} 加链接，{code}footer.html{/code} 改最终 HTML。
+
+{code}config/footer.php{/code} {b}不进 git{/b}（里面有站点自己的东西），升级时也不会被覆盖。
+
+:: 品牌前缀的其他地方
+
+{code}Brand{/code} 的取值还被这些地方用：
+
+::* 邮件主题前缀（{code}EmailTemplate::subjectPrefix(){/code}）
+::* TOTP 的 issuer（验证器里显示的名字）
+::* WebAuthn 的 RP name（生物识别弹窗里的名字）
+::* 站内通知的标题前缀
+
+改站名之后这些都跟着变，不用逐个改。
+
+:: 坑
+
+::* {b}{code}base_url{/code} 末尾带斜杠{/b}：拼出来的链接会变成 {code}//login{/code}，OAuth 回调也对不上。
+::* {b}后台改了站点名，邮件还是旧名字{/b}：邮件前缀读的是同一份品牌配置，检查 {code}installed.php{/code} 里的 {code}app.name{/code}。
+::* {b}版权行写了 HTML{/b}：只支持 {code}[文字](链接){/code}，{code}<br>{/code} 之类会原样显示成文字。
+::* {b}{code}powered_by{/code} 关掉之后{/b}：页脚不再有版本页入口，纯 HTML 里就没有通往 {code}/special/version{/code} 的链接了。
+
+:: 检查清单
+
+::* [ ] 站点名、{code}base_url{/code}、支持邮箱都填了
+::* [ ] 图标是方形的，favicon 显示正常
+::* [ ] 法律链接点开都是真页面
+::* [ ] 首页三种模式各切一次看过
+::* [ ] 页脚版权行和链接对
+::* [ ] 手机上打开看过

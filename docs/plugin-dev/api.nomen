@@ -1,0 +1,170 @@
+<h1>站点 API</h1>
+
+{code}/nomen-api{/code} 是给外部程序拉数据的只读接口，参数照 MediaWiki 的习惯：{code}action=query{/code} 加 {code}meta{/code} / {code}list{/code} / {code}titles{/code}。
+核心只提供站点信息，页面相关的模块由 Pages 插件自己注册——别的插件同样可以在 {code}boot{/code} 里挂自己的模块。
+
+:: 注册
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+四个注册方法签名一样：{code}(名字, 回调, 权限, 说明){/code}。权限有三个值：
+
+::table
+| 值 | 谁能读 |
+| --- | --- |
+| {code}public{/code} | 匿名就能读 |
+| {code}admin{/code} | 管理员会话，或带管理员 OAuth 令牌的 {code}Authorization: Bearer{/code} |
+| 能力名，如 {code}users.manage{/code} | 会话或令牌对应的账号拥有这个能力（先 {code}Permissions::register(){/code} 注册） |
+::end
+
+{b}写错权限名会直接 500{/b}，不会当成 public 放出去。这是故意的：权限判断的错误必须响亮。
+
+能力名在插件 {code}boot(){/code} 里注册，后台「权限」页就会多一列，由站长决定给哪个组：
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: 四种模块
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+返回的数组直接当响应体。
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+返回的数组合进 {code}query{/code}。带 {code}continue{/code} 键会被提到顶层（跟 MediaWiki 一样），客户端拿它翻页。
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+核心按 {code}titles{/code} 的顺序拼 {code}query.pages{/code}，返回里没有的标 {code}missing{/code}。{b}顺序由核心保证{/b}，你只管给数组。
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+并进 {code}query{/code} 的同一层，适合「站点级的小统计」。
+
+:: 参数
+
+{code}$params{/code} 是解析过的查询参数：除了 {code}action{/code} / {code}format{/code}，{code}limit{/code}、{code}offset{/code}、{code}titles{/code} 这些都会被拆好传进来，
+{code}titles{/code} 是数组（用 {code}|{/code} 分隔的）。{b}没传的键不要假设存在{/b}，都给默认值。
+
+{code}limit{/code} 自己夹上限。别让一次请求把整张表拉出来——API 是公开的，会被扫。
+
+:: 错误
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+输出统一：
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code} 会直接 {code}exit{/code}，所以不用再 {code}return{/code}。
+
+:: 写操作
+
+核心只负责{b}读{/b}权限。要提供写接口，自己校验：
+
+::* 会话 + CSRF：{code}Api::requireAdmin(){/code} 管权限，CSRF 自己 {code}Csrf::verify(){/code}
+::* Bearer 令牌：自己设计，别复用 {code}oauth_access_tokens{/code} 里别人的令牌
+
+写接口放在 {code}/nomen-api{/code} 上要慎重：它的总开关是给「只读数据」设计的，站长关掉时你的写接口也会一起消失。
+需要写操作一般另开一条普通路由更清楚。
+
+:: 总开关
+
+后台「设置」里有 {code}api.nomen_api{/code}，默认开。关掉后整个 {code}/nomen-api{/code} 回 404，包括你注册的模块。
+
+{code}action=help{/code} 会列出当前装着的全部模块——{b}说明文字（第四个参数）写清楚点{/b}，那是别人发现你模块的唯一途径。
+
+:: 试试
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+本地没伪静态时路径是 {code}/index.php?page=nomen-api&action=...{/code}（见 {link:../config.md|无伪静态模式}）。
+
+:: 检查清单
+
+::* [ ] 每个模块都写了说明，{code}action=help{/code} 里看得懂
+::* [ ] {code}limit{/code} 有上限
+::* [ ] {code}titles{/code} 一次给 200 个时不会崩（分批查）
+::* [ ] 公开模块里没有用户隐私（邮箱、IP、内部 id 都别露）

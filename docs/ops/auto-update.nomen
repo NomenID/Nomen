@@ -1,0 +1,371 @@
+<h1>自动更新</h1>
+
+自动更新默认开启：更新源指向官方发布源，后台总开关默认打开，后台调度器跑起来后每 12 小时检查一次。默认只自动装最后一位（patch）版本，第二位 / 第一位只提示。{code}config/autoupdate.php{/code} 属于站点自己，自动更新和升级包都不会覆盖已存在的版本。
+
+::> ⚠️ {b}有特殊需求时先关自动更新。{/b} 比如站点有自定义目录、非标准数据库、额外的上传目录、特殊备份要求：先在后台关掉总开关，改好 {code}config/autoupdate.php{/code}，跑 {code}php bin/nomen update check{/code} 确认能读到发布源，再决定要不要重新打开，或者改更新流程。不要一边跑自动更新一边改配置。
+
+:: 更新源
+
+{code}feed{/code} 留空就用官方发布源；填 {code}'off'{/code} 才是完全不检查更新：
+
+::code php
+// config/autoupdate.php
+return [
+    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    // ...
+];
+::end
+
+升级前的老站点如果文件里还是 {code}'feed' => ''{/code}，升级后也会按官方源检查，不需要手工改。
+
+也可以用环境变量覆盖：
+
+::code env
+NOMEN_UPDATE_FEED=https://nomenid.org/official-api/releases/latest
+NOMEN_UPDATE_SCOPE=patch
+::end
+
+{code}/api/version{/code} 只报本站实际在跑的版本。官方发布信息由 {code}official{/code} 插件在官方站提供 {code}/official-api/releases/latest{/code}，它读官方站 {code}data/releases.json{/code}；普通站点默认没有这个接口，只把 {code}feed{/code} 指向官方地址即可（也可以指向任何同格式的静态 JSON）。官方站要装并启用 {code}official{/code} 插件，普通站不需要。这个插件{b}不随核心发布包分发{/b}，接口和返回文件在官方站自己的 {code}config/plugins/official.json{/code} 里手写：
+
+::code json
+{
+    "base_path": "/official-api",
+    "routes": {
+        "releases/latest": "data/releases.json"
+    }
+}
+::end
+
+发版时只改 {code}data/releases.json{/code}，插件本身不用动。
+
+:: 允许自动更新的范围
+
+{code}scope{/code} 默认 {code}patch{/code}：{b}只允许最后一位变动{/b}（{code}1.7.0 → 1.7.1{/code}）。
+
+::table
+| 值 | 允许自动装 |
+| --- | --- |
+| {code}patch{/code}（默认） | 只允许 {code}x.y.z → x.y.z+1{/code} |
+| {code}minor{/code} | 第二位也允许（{code}1.7 → 1.8{/code}） |
+| {code}major{/code} | 第一位也允许（{code}1.x → 2.0{/code}） |
+::end
+
+第二位 / 第一位变动默认只提示、不自动装；要放开就在配置里显式改 {code}scope{/code}，或者设环境变量 {code}NOMEN_UPDATE_SCOPE{/code}。这跟 WordPress「安全 / 小版本默认自动，大版本 opt-in」是同一个思路，只是默认更保守。
+
+:: 优先级
+
+发布源给每次发布带一个 {code}priority{/code}：
+
+::table
+| 优先级 | 含义 | 行为 |
+| --- | --- | --- |
+| {code}security{/code} | 安全修复 | 绕过维护窗口，立即安装 |
+| {code}critical{/code} | 严重问题 | 绕过维护窗口，立即安装 |
+| {code}normal{/code}（默认） | 常规修复 | 在维护窗口内安装 |
+| {code}feature{/code} | 功能更新 | 默认只提示；{code}min_priority{/code} 设成 {code}feature{/code} 才自动装 |
+::end
+
+{code}min_priority{/code} 默认 {code}normal{/code}，所以 {code}feature{/code} 不会自动装。
+
+:: 每站自己的计划
+
+都写在 {code}config/autoupdate.php{/code}：
+
+::code php
+'interval' => 43200,      // 每 12 小时检查一次（秒）
+'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
+'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
+'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+::end
+
+{code}window{/code} 留空时两种模式都不限制安装时间（默认就是随时可装）。{code}window_mode{/code} 默认 {code}allow{/code}，
+想反过来用就写 {code}deny{/code}，例如 {code}window => '09:00-18:00', window_mode => 'deny'{/code} 表示上班时间不装。
+
+时间按 PHP 时区（{code}date_default_timezone_get(){/code}）算。{code}security{/code} / {code}critical{/code} 不受窗口限制。
+
+调度器本身每小时叫一次 {code}update.check{/code}，由它决定这次该不该真的去查；没配 cron 就不会自动跑，后台会提示。
+
+:: 备份：备份失败就不更新
+
+更新前会做两份备份，任何一份失败都直接中止，不动站点文件：
+
+::* {b}数据库{/b}：调用 {code}php bin/nomen backup{/code} 的逻辑（SQLite 用 {code}VACUUM INTO{/code}，MySQL 用 {code}mysqldump{/code}），文件落在 {code}data/backups/{/code}，权限 {code}0600{/code}。超时（默认 300 秒）也会中止。
+::* {b}文件{/b}：{code}data/updates/backup-<旧版本>-<时间>.zip{/code}，至少包含：
+::** 会被覆盖 / 删除的程序文件；
+::** 整个 {code}config/{/code}（含 {code}installed.php{/code}、{code}plugins.php{/code}、{code}skins.php{/code}、{code}autoupdate.php{/code}）；
+::** {code}.env{/code}、{code}public/.user.ini{/code}、{code}public/assets/brand/{/code}；
+::** {code}plugins/{/code}、{code}skins/{/code}、{code}templates/{/code}；
+::** 头像 / 证明材料 / 开发者图标（可在 {code}backup.uploads{/code} 关掉）；
+::** {code}data/oidc-key.json{/code}、{code}data/build.json{/code} 等。
+::* 备份包会重新打开做完整性校验，条目数和文件列表都要对得上；体积超过 {code}backup.max_mb{/code}（默认 512 MB）就中止，避免把磁盘写满。
+::* 站点自己的额外文件用 {code}backup.extra{/code} 加进来，用 {code}backup.exclude{/code} 排除。
+
+::: 保护站点自己的文件：{code}protect{/code}
+
+更新只认识两类文件：{b}程序文件{/b}跟着版本走，{b}站点私有文件{/b}永远不碰。后者在 {code}src/PackageRules.php{/code} 里定义，
+包括 {code}.env{/code}、{code}config/installed.php{/code}、{code}config/plugins.php{/code}、{code}config/skins.php{/code}、{code}data/{/code}、{code}config/plugins/{/code}、
+{code}public/nomen-install/{/code}、上传目录、{code}public/.user.ini{/code}。自动更新和 {code}bin/nomen deploy{/code} 用的是同一份规则。
+
+在这之外，如果你在站点上放了程序不知道的东西——自定义首页模板 {code}config/home-<slug>.php{/code}、手装的 PHP 依赖、
+自己写的静态页——{b}写进 {code}config/autoupdate.php{/code} 的 {code}protect{/code}{/b}：
+
+::code php
+'protect' => [
+    'config/home-acme.php',
+    'public/assets/enterprise',
+],
+::end
+
+写目录就整棵子树都受保护。{code}protect{/code} 里的路径更新时既不覆盖也不删除。
+
+{code}vendor/{/code}、{code}composer.json{/code}、{code}composer.lock{/code}、{code}config/{/code} 下的其他文件、{code}public/assets/brand/{/code} 属于「已存在就保留」，
+缺的才补——所以手装的依赖不会因为一次更新消失。唯一跟着新版走的是 {code}config/app.php{/code}（版本号和新配置键靠它下发）。
+
+{b}这些规则是给装包逻辑用的。{/b} 如果你绕过 {code}bin/nomen deploy{/code}、改用 {code}rsync --delete{/code}，它不认识 {code}protect{/code}，
+站点私有文件照样会被删。要么用 {code}bin/nomen deploy{/code}，要么用 {code}php bin/nomen deploy:exclude{/code} 生成 rsync 参数。
+
+{b}回滚只恢复程序文件。{/b} 数据库迁移是增量的，不会自动回退；迁移失败时从 {code}data/backups/{/code} 里更新前那份数据库备份恢复。备份里可能含密码哈希和密钥，不要放进 web root，也不要外传。数据库备份不会自动清理，定期手动清 {code}data/backups/{/code}。
+
+:: 一次更新做了什么
+
+::# 读 {code}config/autoupdate.php{/code} 和发布源，比较版本、范围、优先级。
+::# 拉一次更新策略（{code}policy_url{/code}，默认官方站），确认这个版本要不要签名、信哪几把公钥。
+::# 下载发布包到 {code}data/updates/{/code}，校验 SHA-256；没有可用哈希就拒绝。
+  需要签名的话，接着取同目录的 {code}.sig{/code} 验签，验不过就停在这一步。
+::# 安全解包（拒绝 {code}..{/code}、绝对路径、反斜杠、符号链接、超大包），核对包内版本。
+::# 打文件备份、导出数据库；任何一步失败就停在这里。
+::# 进入维护模式，访客看到 503；覆盖文件、跑核心和插件迁移、清缓存。
+::# 退出维护模式，回访 {code}/api/version{/code} 确认真新版本生效。
+::# 成功：写更新清单、记活动日志、发成功邮件；失败：自动回滚文件、发失败邮件。
+
+覆盖时会跳过站点自己的东西。完整清单在 {code}src/PackageRules.php{/code}，这里只给个轮廓——文档里再抄一份，就等于多一个会漂移的地方：
+
+::* {b}永远不覆盖、不删除{/b}：{code}.env{/code}、{code}config/installed.php{/code}、{code}config/plugins.php{/code}、{code}config/skins.php{/code}、{code}public/.user.ini{/code}、{code}data/{/code}、{code}config/plugins/{/code}、{code}public/nomen-install/{/code}、头像 / 证明材料 / 开发者图标目录
+::* {b}已存在就保留{/b}：{code}vendor/{/code}、{code}composer.json{/code}、{code}composer.lock{/code}、{code}config/{/code} 下除 {code}app.php{/code} 的其他文件、{code}public/assets/brand/{/code}
+::* {b}跟着新版走{/b}：{code}config/app.php{/code}，以及上面之外的其余程序文件
+
+:: 发布包签名
+
+发布包旁边可以放一个 {code}<包名>.sig{/code}，内容是 Ed25519 签名：
+
+::code json
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+::end
+
+签名覆盖的是包的 SHA-256 摘要，不是整份 zip。公钥两处来源：核心内置的官方公钥，和
+{code}config/autoupdate.php{/code} 的 {code}trusted_keys{/code}（{code}key_id => base64{/code} 的 32 字节公钥）。
+
+官方内置两把：{code}nomen-2026{/code}（主用，指纹 {code}9e806c401ddbb82a{/code}）、{code}nomen-2027{/code}（备用，指纹
+{code}a03b4a1b6818728c{/code}），指纹是公钥 SHA-256 的前 16 位。备用钥平时不用，主钥泄漏时按
+下一节「换钥 / 吊销」接手。
+
+::* 公钥一把都没配时跳过验签，只记一条日志——自建源不至于被卡住。
+::* 配了公钥但更新源没给 {code}.sig{/code}，或者验不过，这次更新中止，不动站点文件。
+::* 想彻底关掉：{code}verify_signature{/code} 设 {code}false{/code}（或环境变量 {code}NOMEN_UPDATE_VERIFY_SIGNATURE=0{/code}）。关了之后只看 SHA-256，等于把信任全交给更新源。
+::* 哪些版本必须带签名、哪些公钥算数，还可以由下一节的「更新策略」调整（策略也签名，改不了就是改不了）。
+
+发布方签名，两种方式：
+
+::code bash
+# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
+  php code-scripts/build-dist.php
+
+# 或者给已经打好的包补签
+php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
+::end
+
+{code}build-dist.php{/code} 没拿到 {code}NOMEN_SIGNING_KEY{/code} 时会提示“未签名”并继续打包；这样的包发出去，配了公钥的站点会拒绝更新。
+
+私钥走 {code}NOMEN_SIGNING_KEY{/code} 指的文件（base64 的 64 字节私钥），不要放进仓库和 CI。生成一对新密钥：
+
+::code bash
+php -r '$k = sodium_crypto_sign_keypair();
+echo "public: ", base64_encode(sodium_crypto_sign_publickey($k)), "\n";
+echo "secret: ", base64_encode(sodium_crypto_sign_secretkey($k)), "\n";'
+::end
+
+公钥填进 {code}trusted_keys{/code}（或核心内置），私钥存到 {code}NOMEN_SIGNING_KEY{/code} 指的文件里。
+
+:: 更新策略：要不要签名、信哪几把钥
+
+有些事不该等用户升级才能改：某个版本想放宽成「不要求签名」，或者某把私钥泄漏了要立刻停用。
+所以更新前会拉一份很小、{b}也签了名{/b}的策略：
+
+::code
+GET https://nomenid.org/api/update-policy
+::end
+
+返回的就是签好的那份文件，{code}Cache-Control: public, max-age=1800{/code}，带 ETag；站点没签过策略时返回 404，
+客户端按本地默认处理。换地址改 {code}config/autoupdate.php{/code} 的 {code}policy_url{/code}（留空或 {code}off{/code} = 不拉）。
+
+::: 策略里有什么
+
+{code}php bin/nomen policy:sign{/code} 读 {code}data/update-policy.source.json{/code}，写 {code}data/update-policy.json{/code}：
+
+::code json
+{
+  "signed_from": "1.11.3",
+  "unsigned": [],
+  "revoked_keys": [],
+  "add_keys": {},
+  "expires_at": "2027-12-02T00:00:00Z"
+}
+::end
+
+::table
+| 字段 | 作用 |
+| --- | --- |
+| {code}signed_from{/code} | 这个版本及以后必须带 {code}.sig{/code}；更低的老版本不追着要 |
+| {code}unsigned{/code} | 例外：明确允许不带签名的版本（比如没来得及签的快照版） |
+| {code}revoked_keys{/code} | 吊销的 {code}key_id{/code}，它签的包和策略都不再接受 |
+| {code}add_keys{/code} | 新增公钥 {code}key_id => base64{/code}，不用发新版就能加 |
+| {code}expires_at{/code} | 过期时间，不写默认一年；过期后按本地默认判断 |
+::end
+
+签名覆盖的是 {code}payload{/code}（一段 base64 的规范 JSON），外面套 {code}{"payload": "...", "sig": {...}}{/code}。
+验签只用{b}内置公钥 + {code}trusted_keys{/code}{/b}，不用策略自己新增的钥——信任不能自己给自己发。
+
+::: 站点怎么用它
+
+::* 拉到、验过、没过期：按 {code}signed_from{/code} / {code}unsigned{/code} 判这个版本要不要签名，公钥按 {code}add_keys{/code} / {code}revoked_keys{/code} 增减。
+::* 拉不到、验不过、过期：退回本地默认（配了公钥就要求签名），日志里留一条。{b}不会因为接口挂了就把校验关掉。{/b}
+::* 本地缓存 6 小时（{code}data/updates/policy.json{/code}），不会每次检查都连官方站。
+
+::: 换钥 / 吊销
+
+::# 生成新钥（见上一节），把新公钥写进 {code}add_keys{/code}，用{b}还没吊销的旧钥{/b}签一份新策略。
+::# 站点拉到之后，新钥就进信任列表了；下一个包可以用新钥签。
+::# 旧钥泄漏时，用新钥再签一份，把旧 {code}key_id{/code} 写进 {code}revoked_keys{/code}。旧钥签的包和策略从此都不认。
+
+顺序不能反：先加新钥、再发新钥签的包、最后吊销旧钥。反过来会让还停在旧策略的站点验不过新包。
+
+::: 自建源
+
+自建镜像用官方包，内置公钥就能验，什么都不用改。完全自己打包发布时，两种做法：
+
+::* 自己签策略：{code}policy_url{/code} 指向自己的站，{code}trusted_keys{/code} 填自己的公钥，用 {code}php bin/nomen policy:sign{/code} 签；
+::* 干脆不拉：{code}policy_url{/code} 设 {code}off{/code}，回到「有公钥就要求签名」的本地判断。
+
+:: 日志与状态
+
+都在 {code}data/updates/{/code}：
+
+::table
+| 文件 | 内容 |
+| --- | --- |
+| {code}state.json{/code} | 上次检查、待安装版本、失败记录、停更提醒、最近 10 次结果 |
+| {code}update.log{/code} | 每一步的 JSON 行日志，超过 2 MB 转成 {code}.1{/code} |
+| {code}manifest.json{/code} | 上一次自动更新装了哪些文件（下次据此清理旧文件） |
+| {code}backup-*.zip{/code} | 文件备份，默认保留最近 5 份 |
+| {code}update.lock{/code} | 同一时间只允许一个更新进程 |
+::end
+
+后台「设置 → 更新日志」是单独一张卡片：按 ERROR / WARNING / INFO 过滤（标签上带条数）、
+关键字搜索（同时搜步骤名和内容）、100 条一页、新的在最前；「Download」拿到的是原始
+{code}update.log{/code}（含轮转出去的 {code}.1{/code}），页面上筛不动的时候直接拿去 grep。更新正在跑时面板会
+自动刷新，日志两分钟没再写就停下，不会一直空转。
+
+CLI 用 {code}php bin/nomen update status{/code} 看最近 10 条。
+
+:: 停更提醒
+
+发布源可以带 {code}min_supported{/code}（对所有分支生效）和 {code}support{/code}（按分支标状态）。当前版本低于 {code}min_supported{/code}，或者它所在的分支被标成 {code}eol{/code}，后台设置卡和「站点健康」都会提示，{code}data/updates/state.json{/code} 里记一条 {code}eol{/code}。
+
+停更分支不是直接甩到最新版：
+
+::* 本分支还有更高的版本（通常是最后一版补丁）→ 先把那一版装上，装完下一次检查才提示跨分支。
+::* 跨分支的升级{b}永远不自动装{/b}，后台会给一条建议路径，比如 {code}1.7.3 → 1.8.5{/code}，由管理员点「立即更新」或跑 {code}php bin/nomen update run{/code}。
+
+:: 失败与重试
+
+::* {b}下载失败、哈希不对、解包失败、磁盘满{/b}：瞬时失败，第一次不发邮件，一小时后自动再试；连续两次失败才发失败邮件。
+::* {b}备份失败 / 备份过大 / 数据库导出失败{/b}：直接中止，不动文件。
+::* {b}覆盖失败、迁移失败、回访发现站点没起来{/b}：自动解压备份回滚，发失败邮件。
+::* {b}回滚也失败{/b}：发紧急邮件，后台保留失败记录并暂停同一版本的自动重试。
+::* 处理完可以在后台点「清除失败记录」，或执行 {code}php bin/nomen update reset{/code}。
+
+:: 手动操作
+
+后台「设置 → 自动更新」发现新版本后会显示「立即更新到 x.y.z」。点它只是{b}排队{/b}，由调度器在下一分钟执行（核心任务 {code}update.manual{/code}），页面会轮询进度。管理员手动安装会绕过自动开关、{code}scope{/code}、{code}min_priority{/code} 和维护窗口，但仍然走 preflight、文件 / 数据库备份和失败记忆；上次失败过的版本要先「清除失败记录」。排队请求 10 分钟没被调度器捡起来就作废。
+
+::code bash
+php bin/nomen update status   # 看状态、上次结果、最近日志
+php bin/nomen update check    # 只查版本，不安装
+php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
+php bin/nomen update reset    # 清除失败记录
+::end
+
+:: PHP 没有 CA / 服务器连不上更新源
+
+有些 PHP 环境没装 CA 证书，服务器自己请求发布源会失败（{code}update.log{/code} 里是 {code}更新源不可达{/code}）。后台「设置 → 自动更新」的「用浏览器检查」可以让浏览器直接读发布源：只发一个 GET，把版本号显示在页面上。{b}结果只留在页面内存里，不向本站写回任何内容，也不会启用「立即更新」{/b}——安装仍然需要服务器能访问更新源。要根治就修 PHP 的 CA：更新系统的 {code}ca-certificates{/code}，或在 {code}php.ini{/code} 里配 {code}openssl.cafile{/code} / {code}curl.cainfo{/code}。
+
+发布源（官方站的 {code}official{/code} 插件）对这条 GET 返回 {code}Access-Control-Allow-Origin: *{/code}；第三方发布源也要允许跨域，浏览器才读得到。
+
+:: 发布源格式
+
+两种形状都认，客户端看 {code}support{/code} 在不在决定用哪套规则。
+
+{b}单条{/b}（老格式，只有一个「最新版本」）：
+
+::code json
+{
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{b}按分支列{/b}（同时维护多个分支时用）：
+
+::code json
+{
+  "version": "1.9.0",
+  "min_supported": "1.8.0",
+  "support": {
+    "1.9": { "status": "active" },
+    "1.8": { "status": "maintenance", "until": "2027-03-01" },
+    "1.7": { "status": "eol", "last": "1.7.3" }
+  },
+  "releases": [
+    { "version": "1.9.0", "branch": "1.9", "download": "https://dl.caellab.com/file/nomen/nomen-1.9.0.zip", "sha256": "<64 位>", "priority": "feature" },
+    { "version": "1.8.5", "branch": "1.8", "download": "https://dl.caellab.com/file/nomen/nomen-1.8.5.zip", "sha256": "<64 位>", "priority": "security" }
+  ]
+}
+::end
+
+{code}status{/code} 只有三个值：{code}active{/code}（正常发版）、{code}maintenance{/code}（只收安全修复）、{code}eol{/code}（停止支持，可带 {code}last{/code} 指向最后一版）。没列出来的分支按 {code}eol{/code} 处理。
+
+客户端怎么挑：
+
+::table
+| 当前情况 | 装哪个 | 会不会自动装 |
+| --- | --- | --- |
+| 本分支有更高版本 | 本分支最高 | 按 {code}scope{/code} 判断（默认只装最后一位） |
+| 分支 {code}active{/code} / {code}maintenance{/code}，没有更高版本 | 不动 | — |
+| 分支 {code}eol{/code} 或不在 {code}support{/code} 里 | 最近的高一级受支持分支，附升级路径 | {b}不会{/b}，只提示 |
+| 没有 {code}support{/code} 表（老格式） | 全局最高版本 | 按 {code}scope{/code} 判断 |
+::end
+
+发版时：{code}php code-scripts/build-dist.php --priority=security --branch=1.8{/code} 生成的 {code}dist/release.json{/code} 会带 {code}branch{/code} 字段；把这一条{b}追加{/b}到官方站 {code}data/releases.json{/code} 的 {code}releases{/code} 数组里，别覆盖整份。分支从 {code}maintenance{/code} 转 {code}eol{/code} 时手改一次 {code}support{/code}。
+
+老客户端（1.9.0 及更早）读列表时只取版本最高的一条，行为和单条格式一样，不会被新格式带崩。
+
+:: 两个环境注意点
+
+::* {b}cron 用 root 跑也可以{/b}：覆盖出来的文件会按 {code}public/index.php{/code} 的属主自动改回去，不会变成 root 属主。
+::* {b}opcache 关了时间戳校验时{/b}（{code}opcache.validate_timestamps=0{/code}），文件更新后 FPM 还在跑旧代码，回访会看到旧版本并触发回滚。要么打开时间戳校验（推荐），要么在更新后手动 reload PHP-FPM。
+
+:: 排错
+
+::* {b}后台提示更新检查已关闭{/b}：{code}config/autoupdate.php{/code} 的 {code}feed{/code} 被设成了 {code}'off'{/code}，或填的地址不是 http(s) 地址。改回官方地址（或删掉 {code}feed{/code} 这一项）即可。
+::* {b}一直「已是最新」但官方已经发版{/b}：检查 feed 是否可达，或执行 {code}update check{/code} 看具体错误。
+::* {b}服务器报「更新源不可达」但浏览器能打开{/b}：PHP 缺 CA，先修 CA；临时可以用后台「用浏览器检查」看版本，但它只能提示，不能安装。
+::* {b}收不到邮件{/b}：后台「设置」里的邮件状态会显示是否配置；{code}update.log{/code} 里也有 {code}email{/code} 步骤。
+::* {b}更新后站点 503{/b}：先看 {code}data/maintenance.json{/code} 是否还在（正常更新结束会删掉，最多 15 分钟自动过期）；再看 PHP 错误日志和 {code}data/updates/update.log{/code}。
+::* {b}想彻底关掉{/b}：后台关总开关，或把 {code}feed{/code} 设成 {code}'off'{/code}；已经安装的版本不会回退。

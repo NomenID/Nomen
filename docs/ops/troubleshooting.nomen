@@ -1,0 +1,184 @@
+<h1>故障排查</h1>
+
+按现象查。每条都给「先看什么」和「怎么确认」，不要一上来就重启。
+
+:: 站点打不开
+
+先分清是{b}网络层{/b}还是{b}应用层{/b}。
+
+::code bash
+# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
+nc -zv example.com 443
+nc -zv example.com 22
+
+# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+::end
+
+::table
+| 结果 | 判断 |
+| --- | --- |
+| TCP 都不通 | 机器或网络的事，不是 Nomen |
+| TCP 通、HTTP 无响应 | 应用层堵了：PHP-FPM 打满、数据库连不上 |
+| HTTP 有响应但是 5xx | 看错误日志，见下面「500」 |
+::end
+
+{b}TCP 通但 SSH 认证卡住{/b}：机器可能被打满了（CPU 抢不到，sshd 自己都响应不了）。
+别再重试，隔一两分钟看一次，同时准备从面板 / 控制台进。
+
+:: 500
+
+::# 页面上有个 8 位编号（{code}[3f9a1c7e]{/code}），{code}grep{/code} 它。
+::# 日志里会有异常类型、文件、行号。
+
+::code bash
+grep '3f9a1c7e' /www/wwwlogs/example.com.error.log
+::end
+
+常见原因：
+
+::table
+| 日志里看到 | 原因 |
+| --- | --- |
+| {code}SQLSTATE{/code} | 数据库连不上 / 库不存在 / 权限 |
+| {code}Class "..." not found{/code} | 插件 autoload 前缀和 namespace 不一致 |
+| {code}Undefined variable{/code} / {code}null{/code} 上调用方法 | 模板变量少了（皮肤覆盖时最容易） |
+| {code}Allowed memory size exhausted{/code} | 内存不够，看是不是某个查询拉太多 |
+::end
+
+临时打开详细报错：{code}.env{/code} 里 {code}APP_DEBUG=1{/code}，{b}验完立刻改回 0{/b}。
+
+:: 404
+
+::table
+| 现象 | 原因 |
+| --- | --- |
+| 只有首页能开，其他全 404 | nginx 少了 {code}try_files{/code} |
+| 目录地址（{code}/w/{/code}）404 | {code}try_files{/code} 少了 {code}$uri/{/code} |
+| 插件页面 404 | 插件没启用，或路由没注册（{code}plugins list{/code} 看状态） |
+| {code}/special/*{/code} 404 | slug 拼错，或插件没加载 |
+| 页面有内容但状态 404 | 面板的敏感文件规则按结尾拦了，看 nginx 的拦截规则 |
+| 明明活着却测出 404 | 用 {code}curl -I{/code}（HEAD）测的：路由只注册 GET，HEAD 一律 404。验活用 {code}curl -s -o /dev/null -w '%{http_code}'{/code}；静态资源的缓存头才可以 {code}-I{/code} |
+::end
+
+:: 插件样式 / 脚本全丢
+
+现象：页面能开，但插件的 CSS、JS 都没加载（图标错位、交互失效）。
+
+原因：vhost 里有 {code}location ~ .*\.(js|css)?${/code} 这样的正则块，抢在 PHP 前面去磁盘找 {code}/plugin-assets/xxx.css{/code}，
+找不到就 404。
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{code}^~{/code} 前缀匹配优先于正则。加完 {code}nginx -t{/code} 再 {code}reload{/code}。
+
+:: 一直 302 到 /activate
+
+账号没有任何已验证的邮箱。
+
+::* 自己注册的：去收激活邮件，或者重发。
+::* 改了邮箱但没验证：{code}user_emails{/code} 里那条 {code}verified = 0{/code}。
+::* 孩子账号：家长确认（{code}consent_at{/code}）也算通过，检查 {code}family_members{/code}。
+
+:: 一直 302 到 /recovery/secure
+
+账号处于「恢复模式」（安全修复没完成）。
+
+::code sql
+SELECT id, status, recovery_token_used_at FROM account_recovery_requests
+WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
+::end
+
+修复流程走完（{code}status = completed{/code}）就会解除。卡住的话看是不是令牌用掉了但没走完。
+
+:: 登录不上
+
+::table
+| 现象 | 原因 |
+| --- | --- |
+| 密码对，提示错误 | pepper 变了（库和 {code}installed.php{/code} 不是一套） |
+| 密码对，反复跳回登录页 | cookie 被清、{code}session_name{/code} 变了、跨域 |
+| 二验输对又跳回来 | {code}two_factor_pending_ttl{/code} 太短，或者会话存储不可写 |
+| 管理员进不了后台 | {code}users.role{/code} 不是 {code}admin{/code}；{code}php bin/nomen user:promote <用户名>{/code} |
+| 五种方式全关 | {code}php bin/nomen auth:reset{/code} |
+::end
+
+:: 收不到邮件
+
+::# {code}smtp.host{/code} 是不是空的（空 = 不发信，且{b}页面照样提示成功{/b}）。
+::# 错误日志搜 {code}SMTP{/code}。
+::# 命令行单独试：{code}swaks ...{/code}（见 {link:../integrate/smtp.md|SMTP}）。
+::# 收件方垃圾箱：查 SPF / DKIM / DMARC。
+
+:: 改了内容但页面还是旧的
+
+按这个顺序排：
+
+::# {b}PHP 层{/b}：opcache 开着且关了时间戳校验 → reload PHP-FPM。
+::# {b}缓存{/b}：{code}data/cache/{/code} 或 Redis（版本页 60 秒、更新检查 30 分钟）。
+::# {b}CDN{/b}：{code}curl -skI -A 'Mozilla/5.0' <url>{/code} 看 {code}cf-cache-status{/code}。{code}HIT{/code} 就是缓存，加个没用的
+  {code}?v=1{/code} 绕开验证一下。
+::# {b}浏览器{/b}：强刷（Ctrl+F5）。
+
+静态资源（CSS/JS）改了要换 {code}?v={/code}，否则浏览器和 CDN 都不会来拿新的。
+
+:: 上传失败
+
+::table
+| 现象 | 原因 |
+| --- | --- |
+| 提示成功但文件没变 | {code}public/assets/...{/code} 不可写（属主不是 {code}www{/code}） |
+| 413 | nginx 的 {code}client_max_body_size{/code} 太小 |
+| 只有头像失败 | 缺 GD / fileinfo；上传会自动降级成「填链接」 |
+| 证明材料上传失败 | 单张 1MB、最多 5 张的上限 |
+::end
+
+::code bash
+chown -R www:www public/assets
+chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+:: 突然很慢
+
+::code bash
+uptime                 # 负载
+free -m                # 内存
+cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
+ps --sort=-rss | head   # 谁在吃内存
+::end
+
+::table
+| 指标 | 正常 | 紧张 |
+| --- | --- | --- |
+| {code}pressure/memory{/code} 的 {code}full avg300{/code} | < 5 | > 10 |
+| {code}pressure/io{/code} 的 {code}full avg300{/code} | < 10 | > 20 |
+| swap 的 {code}si{/code} / {code}so{/code} | 0 | 持续非 0 |
+::end
+
+{b}别用 {code}free{/code} 的 used 或 RSS 汇总判断内存{/b}：共享页会被重复计算。要看真实占用用
+{code}/proc/*/smaps_rollup{/code} 的 {code}Pss{/code} 累加。
+
+:: 磁盘满了
+
+::code bash
+df -h
+du -xh / --max-depth=1 | sort -h | tail
+::end
+
+先分类再删：一次性垃圾（旧日志、旧备份）、增长型缓存（日志、临时文件）、真数据。
+{b}别对着 GB 级文件做全量校验{/b}，慢盘上会很慢。
+
+日志轮转没配是最常见的「磁盘慢慢满」。
+
+:: 排查的基本顺序
+
+::# {b}只读{/b}：日志、状态码、{code}df{/code}/{code}free{/code}/{code}uptime{/code}。
+::# {b}确认{/b}：能不能复现，是不是所有人都有。
+::# {b}最小改动{/b}：先试 reload，再考虑重启。
+::# {b}回滚预案{/b}：动手前想好怎么退。
+
+「我判断它要崩」不是自己动手的理由——要停服务、改配置、搬数据，先说清楚改什么、为什么、怎么回滚。

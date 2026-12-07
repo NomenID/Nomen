@@ -116,6 +116,10 @@ $walk = static function (string $dir, string $rel) use (&$walk, &$files, $skip, 
         if ($name === '.git' || $name === 'node_modules') {
             continue;
         }
+        // 文档源文件不进包，只带 docs-build.php 生成的 .md
+        if (str_ends_with($name, '.nomen')) {
+            continue;
+        }
         // plugins/、skins/ 顶层只打清单内的，本地多 clone 的（如只在个别实例部署的插件）不进包
         if ($rel === 'plugins' && $name !== 'README.md' && !in_array($name, $bundledPlugins, true)) {
             continue;

@@ -1,0 +1,146 @@
+<h1>Nomen 文档</h1>
+
+这里写给部署和维护 Nomen 的人看：怎么装、每一项配置放在哪、各个功能怎么用。
+
+文档随发布包分发，放在部署根目录的 {code}docs/{/code}，不在 {code}public/{/code} 里，所以不会通过网址对外提供。
+
+:: 从哪看起
+
+刚拿到代码：先看 {link:install.md|安装与升级}，装完再按 {link:config.md|配置总览} 改站点信息。
+
+已经在跑、要找某个功能：下表按功能列。
+
+:: 目录
+
+::table
+| 文档 | 内容 |
+| --- | --- |
+| {link:install.md|安装与升级} | 环境要求、网页向导、命令行安装、目录权限、升级步骤 |
+| {link:config.md|配置总览} | {code}.env{/code}、{code}config/*.php{/code}、{code}installed.php{/code}、后台即时设置的优先级和全部配置项 |
+| {link:branding.md|品牌与外观} | 站点名、图标、版权、法律链接、页脚、首页 |
+| {link:accounts.md|账号与登录} | 注册、登录方式（含插件扩展）、会话、设备管理、邮箱管理 |
+| {link:two-factor.md|两步验证} | 站点策略、用户策略、TOTP、恢复码 |
+| {link:recovery.md|账号恢复} | 申诉流程、管理员审核、一次性恢复链接、强制安全修复 |
+| {link:family.md|家庭与监护} | 未成年账号、家长同意、家长邮箱、家庭页 |
+| {link:oauth-providers.md|第三方登录} | GitHub / Google / Microsoft / CaelLabID 与自定义 OAuth2 提供方 |
+| {link:open-platform.md|开放平台} | 开发者注册、自助创建 OAuth 应用、回调地址与 scope |
+| {link:oidc.md|OpenID Connect} | OAuth 2.0 / OIDC 接入：授权码、PKCE、令牌、id_token、错误码 |
+| {link:pages.md|站内页面} | Pages 插件：在站内写文档、Markdown 编辑器、挂载路径 |
+| {link:search.md|搜索} | 搜索插件：默认查数据库，也可接 Meilisearch / OpenSearch / Elasticsearch |
+| {link:api-code.md|API 发码登录} | api-code 插件：标识符绑定 + HTTP 接口发验证码登录 |
+| {link:api.md|站点 API} | {code}/nomen-api{/code} 的只读接口与权限 |
+| {link:ops/bot-keys.md|Bot 密钥} | {code}clbk_{/code} 密钥的签发、校验、审批和插件扩展 |
+| {link:plugins.md|插件开发} | 插件清单、钩子、路由、后台页面、资源、迁移、命令 |
+| {link:skins.md|皮肤开发} | 皮肤结构、模板覆盖顺序、静态资源、品牌变量 |
+| {link:i18n.md|多语言} | 语言判定顺序、切换入口、新增语言、词典规则 |
+| {link:email.md|邮件与通知} | SMTP、邮件模板、站内通知分类、发信队列、拒收域名 |
+| {link:security.md|安全策略} | pepper、调试开关、验证码与限流、OAuth 令牌、响应头 |
+| {link:cache.md|缓存} | Redis / 文件 / 数据库三种后端、回退顺序、插件自定义驱动 |
+| {link:admin.md|管理后台} | 后台每个页面的作用与操作 |
+| {link:geoip.md|GeoIP} | 按 IP 查国家与地点，注册页预填、活动日志显示 |
+| {link:cli.md|命令行} | {code}php bin/nomen{/code} 的全部命令与常见用法 |
+::end
+
+:: 参考手册
+
+下面四组是按代码生成的，比上面的功能文档更细：配置每一项、钩子每一个、模板变量、表字段。改完代码跑
+{code}php code-scripts/docgen.php{/code} 重新生成；{code}--check{/code} 会在 CI 里核对，手改会被覆盖。
+
+::table
+| 手册 | 内容 |
+| --- | --- |
+| {link:config/index.md|配置参考} | 每个 {code}config/*.php{/code} 一页：键、环境变量、默认值、说明 |
+| {link:hooks/index.md|钩子参考} | 按域分组，每个钩子的类型、参数、时机和触发文件 |
+| {link:templates/index.md|模板参考} | 核心模板的变量表，按登录 / 恢复 / 外壳 / 首页 / 片段分组 |
+| {link:database/index.md|数据结构} | 30 张表按域分组，字段、类型、默认值、索引 |
+::end
+
+:: 扩展开发
+
+写插件和皮肤从这里开始，两边都有可 clone 的骨架。
+
+::table
+| 文档 | 内容 |
+| --- | --- |
+| {link:plugin-dev/index.md|写一个插件} | 从骨架起步：目录、清单、第一次改动、调试 |
+| {link:nomencode.md|NomenCode} | 核心内容语法：原生 {code}{}{/code} / {code}::{/code}、{code}@{/code} 指令、标签 / 函数扩展 |
+| {link:plugin-dev/manifest.md|清单字段} | {code}plugin.json{/code} 每个字段，含 hooks / 特殊页 / 后台页 / 挂载点 |
+| {link:plugin-dev/hooks.md|钩子} | {code}run{/code} 与 {code}filter{/code} 的区别、优先级、返回值限制、常用示例 |
+| {link:plugin-dev/pages-and-routes.md|页面与路由} | 特殊页、挂载点、路由参数、中间件 |
+| {link:plugin-dev/admin-pages.md|后台页面} | 后台页注册、标签页、表单提交、{code}a-*{/code} 样式 |
+| {link:plugin-dev/templates-and-assets.md|模板与资源} | {code}@<slug>{/code} 模板、皮肤覆盖、{code}/plugin-assets/{/code} |
+| {link:plugin-dev/migrations.md|迁移与命令} | 插件建表、迁移文件命名、CLI 命令 |
+| {link:plugin-dev/api.md|站点 API} | 给 {code}/nomen-api{/code} 加 {code}action{/code} / {code}list{/code} / {code}prop{/code} / {code}meta{/code} 模块 |
+| {link:plugin-dev/i18n.md|多语言} | 英文母键、{code}i18n/{/code} 词典、{code}extract.php --check{/code} 的口径 |
+| {link:plugin-dev/release.md|发布插件} | 版本号、README 要求、随包分发 |
+| {link:skin-dev/index.md|写一个皮肤} | 从骨架起步：三个布局、第一次改动、验证清单 |
+| {link:skin-dev/layouts.md|布局} | {code}default{/code} / {code}app{/code} / {code}admin-app{/code} 的职责与必备调用 |
+| {link:skin-dev/templates.md|模板覆盖} | 覆盖顺序、变量来源、首页三种模式 |
+| {link:skin-dev/assets.md|静态资源} | CSS 变量表、深浅色、RTL、{code}?v={/code} 规则 |
+| {link:skin-dev/release.md|发布皮肤} | 启用规则、发版前清单、核心升级后要复查什么 |
+::end
+
+:: 架构与集成
+
+想知道「请求进来之后发生了什么」「接 Redis / Meili / SMTP / 反代怎么配」看这组。
+
+::table
+| 文档 | 内容 |
+| --- | --- |
+| {link:internals/lifecycle.md|一次请求走过的路} | 十四个阶段、两个全局闸、路由顺序、渲染链 |
+| {link:internals/data-model.md|数据模型} | 30 张表的关系、UNID 的取舍、哪些必须备份、两种数据库的差异 |
+| {link:internals/permissions.md|权限模型} | 组与能力、{code}Gate::can(){/code}、中间件、scope、插件怎么注册能力 |
+| {link:internals/error-handling.md|错误处理} | 报错页、500 编号、{code}APP_DEBUG{/code}、日志前缀 |
+| {link:internals/compatibility.md|兼容与升级} | 版本号两档、升级流程、什么算破坏性改动、无伪静态模式 |
+| {link:integrate/oauth-provider.md|接入外部身份提供方} | 后台配置、字段映射、已验证邮箱才合并 |
+| {link:integrate/smtp.md|邮件（SMTP）} | 配置、SPF/DKIM/DMARC、常见报错 |
+| {link:integrate/search-backends.md|搜索后端} | Meilisearch / OpenSearch / ES 配置、建索引、重建窗口期 |
+| {link:integrate/reverse-proxy.md|反向代理与 CDN} | nginx 必需片段、真实 IP、缓存、子路径 |
+| {link:integrate/backup-restore.md|备份与恢复} | 库和文件分别备什么、恢复顺序、演练方法 |
+::end
+
+:: 官方扩展
+
+::table
+| 文档 | 内容 |
+| --- | --- |
+| {link:plugins/index.md|官方插件} | 八个插件各干什么、哪些随包、默认是否启用 |
+| {link:plugins/pages.md|Pages} | 站内文档：目录、侧边栏、Markdown 导入 |
+| {link:plugins/open-platform.md|Open Platform} | 开发者门户、应用自助管理 |
+| {link:plugins/geoip.md|GeoIP} | 依赖要自己装、mmdb 放哪、CDN 下的真实 IP |
+| {link:plugins/totp-qr.md|TOTP QR} | 本地画二维码、降级行为 |
+| {link:plugins/search.md|Search} | 站内搜索、引擎切换 |
+| {link:api-code.md|API 发码登录} | 标识符绑定、HTTP 接口发验证码登录（随包分发，默认关闭） |
+| {link:plugins/quick-central-login.md|Quick Central Login} | 第一方免确认、{code}spicallogin{/code} |
+| {link:plugins/site-notice.md|Site Notice} | 登录页提示条（不随包） |
+| {link:skins/index.md|官方皮肤} | 两个皮肤的定位和启用规则（nomen-ssr 需手动安装） |
+| {link:skins/nomen-2026.md|nomen-2026} | 默认皮肤：星野、卡片式认证页（随包） |
+| {link:skins/nomen-ssr.md|nomen-ssr} | 轻量皮肤：无星图、文字优先（不随包） |
+::end
+
+:: 运维
+
+::table
+| 文档 | 内容 |
+| --- | --- |
+| {link:ops/troubleshooting.md|故障排查} | 按现象查：打不开、500、404、插件样式、登录、邮件、慢 |
+| {link:ops/performance.md|性能与容量} | opcache、Redis、索引、磁盘随机读、内存怎么看、规模参考 |
+| {link:ops/maintenance.md|日常运维} | 每天 / 每周 / 每月 / 每季各查什么 |
+| {link:ops/logs.md|日志与监控} | 日志在哪、前缀约定、怎么 grep、探针打哪个地址 |
+| {link:ops/schedule.md|定时任务} | crontab 一行、任务从哪来、没配会怎样 |
+| {link:ops/auto-update.md|自动更新} | 后台开关、通道、备份与回滚、日志、失败重试 |
+| {link:ops/site-health.md|站点健康} | 后台检查项、插件怎么追加、概览卡片顺序 |
+| {link:ops/upgrade-checklist.md|升级与发布检查清单} | 发布前、上传前、上传顺序、部署后验收、回滚 |
+::end
+
+:: 配置改了什么时候生效
+
+::* {code}.env{/code} 和 {code}config/*.php{/code}：PHP 每次请求都会重新读，保存后刷新页面即可。开了 opcache 且关闭了
+  时间戳校验的环境，需要 reload PHP-FPM。
+::* 后台「设置」页改的东西存在数据库里，保存后下一次请求生效。
+::* 改前端 {code}frontend/{/code} 下的文件需要重新构建（{code}cd frontend && npm run build{/code}）；从发布包部署的不用管，
+  产物已经在 {code}public/assets/dist/{/code} 里。
+
+:: 许可
+
+{code}docs/{/code} 下的文档与帮助文本以 {url:https://www.caellab.com/license/czs-v1|CaelLab Zero Subject License, Version 1}（CZS v1）授权。Nomen 软件本身按 GPL-3.0-only 授权；随包的插件和官方皮肤是独立项目，按 Apache-2.0 授权，各自的 {code}LICENSE{/code} 在它们自己的仓库里。

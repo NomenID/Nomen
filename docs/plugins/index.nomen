@@ -1,0 +1,40 @@
+<h1>官方插件</h1>
+
+随发布包发的是这六个：{code}pages{/code}、{code}open-platform{/code}、{code}geoip{/code}、{code}totp-qr{/code}、{code}search{/code}、{code}api-code{/code}。另外两个
+（{code}quick-central-login{/code}、{code}site-notice{/code}）不在包里，按需自己装。
+
+每个插件都是{b}独立仓库、Apache-2.0{/b}，跟核心的版本节奏无关。启用方式都一样：目录放进 {code}plugins/{/code}，
+名字写进 {code}config/plugins.php{/code} 的 {code}enabled{/code}。
+
+::table
+| 插件 | 默认启用 | 干什么 | 需要额外东西 |
+| --- | --- | --- | --- |
+| {link:pages.md|pages} | 是 | 站内文档：在站点里写 Markdown 页面 | 无 |
+| {link:open-platform.md|open-platform} | 是 | 开发者门户：让别人自助建 OAuth 应用 | 无 |
+| {link:geoip.md|geoip} | 是 | 按 IP 查国家 / 地点 | {b}要自己装 geoip2 和 mmdb{/b} |
+| {link:totp-qr.md|totp-qr} | 是 | 在浏览器里画两步验证二维码 | 无 |
+| {link:search.md|search} | {b}否{/b} | 站内搜索 | 可选外部引擎 |
+| {link:../api-code.md|api-code} | {b}否{/b} | 标识符绑定 + HTTP 接口发验证码登录 | 一个能发码的 HTTP 接口 |
+| {link:quick-central-login.md|quick-central-login} | 不随包 | 第一方应用免确认登录 | 核心 ≥ 1.3.2 |
+| {link:site-notice.md|site-notice} | 不随包 | 登录页的提示条 | 核心 ≥ 1.5.0 |
+::end
+
+:: 装一个不随包的
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+再写进 {code}enabled{/code}，然后：
+
+::code bash
+php bin/nomen plugins list      # 确认是「启用」不是「启用但加载失败」
+::end
+
+:: 排查通用三步
+
+::# {code}php bin/nomen plugins list{/code} —— 有没有加载、被什么条件跳过（版本 / PHP 扩展）。
+::# 看 {code}error_log{/code}，插件加载失败会写一行原因。
+::# 看这个插件的页面：清单里 {code}mounts{/code} 的路径、{code}specialPages{/code} 的 slug。
+
+被跳过最常见的原因是 {code}requires.Nomen{/code} 不满足。核心升级后如果某个插件突然「没反应」，先看这条。

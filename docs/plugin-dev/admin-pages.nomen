@@ -1,0 +1,214 @@
+<h1>后台页面</h1>
+
+后台外壳是 Vue 单页应用，插件页面仍然是{b}服务端返回的 HTML{/b}：前端去 {code}/api/admin/plugin/<slug>{/code} 取
+{code}{title, description, tabs, body}{/code}，把 {code}body{/code} 塞进面板里。所以插件不用懂 Vue，只要输出 HTML。
+
+:: 注册
+
+清单里写：
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+或者在 {code}boot{/code} 里写代码（等价）：
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| 字段 | 说明 |
+| --- | --- |
+| {code}title{/code} | 页名，写成英文原句，渲染时过 {code}t(){/code} |
+| {code}description{/code} | 页名下面那行说明，同样过 {code}t(){/code} |
+| {code}handler{/code} | 返回 HTML 字符串 |
+| {code}menu{/code} | 字符串 = 菜单文字；{code}false{/code} = 不进菜单，只能直接访问 {code}/admin/<slug>{/code} |
+| {code}group{/code} | 侧栏分组名，不写就跟核心页面平铺 |
+| {code}order{/code} | 越小越靠前，核心页面用的是 10～30 |
+::end
+
+slug 只能用 {code}a-z{/code}、{code}0-9{/code} 和连字符，写错了日志里会有一条，页面不注册。
+
+:: 分标签页
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+有 {code}tabs{/code} 的时候 {code}handler{/code} 不再使用。前端切标签是换 {code}?tab=<id>{/code} 重新拉一次 JSON，所以每个标签的
+handler 都要能独立渲染。
+
+:: 表单
+
+表单加 {code}data-admin-ajax{/code}，提交由外层接管：POST 到表单的 {code}action{/code}，成功后面板自动刷新。
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* 想先弹个确认框：{code}data-admin-confirm="Delete this bookmark?"{/code}（文字会被转义，直接写文案）。
+::* 处理完想跳回某个后台页：表单里带 {code}<input type="hidden" name="_return" value="admin">{/code}，控制器里自己判断。
+::* {b}CSRF 必须带{/b}，{code}Csrf::field(){/code} 会输出隐藏字段；处理函数里 {code}Csrf::verify(){/code}。
+::* 指向 {code}/admin/...{/code} 的链接会被 SPA 接管，外部链接加 {code}target="_blank"{/code}。
+
+:: 样式
+
+后台自带一套类，直接用，别另抄一份：
+
+::table
+| 类 | 用途 |
+| --- | --- |
+| {code}a-card{/code} | 白色卡片容器 |
+| {code}a-table{/code} | 表格 |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | 按钮 |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | 表单控件 |
+| {code}a-field{/code} | 标签 + 控件的包裹 |
+| {code}a-tabs{/code} | 标签栏 |
+| {code}a-empty{/code} | 空状态 |
+::end
+
+需要额外 CSS / JS：
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+两个都只在后台布局输出。路径是相对站点根的地址，不是插件目录。
+
+:: 改核心的后台页面
+
+后台的每个列表都开了 {code}filter{/code}，插件能往数据里加东西（不能删核心字段的语义）：
+
+::table
+| 钩子 | 拿到什么 | 加什么 |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | 侧栏菜单项 | 自定义菜单项（不进 {code}pages{/code} 注册表的那种） |
+| {code}admin.dashboard.cards{/code} | 概览页统计卡 | 插件自己的计数卡 |
+| {code}admin.dashboard.site{/code} | 概览页站点信息块 | 运行状态、版本之类的补充 |
+| {code}admin.dashboard.news{/code} | 概览页新闻卡 | 插件自己的公告 / 动态 |
+| {code}admin.site_health.tests{/code} | 站点健康测试列表 | 插件自己的健康检查 |
+| {code}admin.users.rows{/code} | 用户列表行 | 每个用户加一列数据 |
+| {code}admin.user.detail{/code} | 用户详情 payload | 详情页加一块 |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | 应用列表 / 详情 | 同上 |
+| {code}admin.logs.rows{/code} | 活动日志行 | 同上 |
+| {code}admin.settings.data{/code} | 设置页数据 | 设置页加分区 |
+| {code}admin.settings.saved{/code} | 保存后的设置值 | 跟着落库或清缓存 |
+| {code}admin.plugin.page.body{/code} | 插件后台页的 HTML | 在别人的插件页上加东西（少用） |
+::end
+
+::: 站点健康测试的格式
+
+往 {code}admin.site_health.tests{/code} 里追加的每一项：
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} 由插件自己翻译；核心只负责归类和展示。
+
+概览页新闻项（{code}admin.dashboard.news{/code}）用 {code}{id, title, date, url, priority, summary}{/code}；
+{code}priority{/code} 用 {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}，只影响徽章颜色。
+
+往 {code}admin.users.rows{/code} 加字段时注意：{b}别把敏感值放进去{/b}，后台列表会导出 CSV。
+
+:: 一个完整的例子
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+{code}save{/code} 的地址不是 {code}/admin/...{/code} 页面，而是一条普通 POST 路由，在 {code}boot{/code} 里注册：
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+后台表单的 POST 目标可以是任意地址，{code}data-admin-ajax{/code} 只要求返回 JSON。

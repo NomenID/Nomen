@@ -1,4 +1,4 @@
-# Bot 密钥
+<h1>Bot 密钥</h1>
 
 给脚本、CI 或 AI 工具用的受限密钥。密钥只在本站签发，资源站拿到密钥后回本站校验；本站不替资源站执行具体操作。
 
@@ -34,7 +34,7 @@
 核心只内置一组「本站操作」，不包含任何第三方站点的业务：
 
 | scope | 资源组 | 级别 | 能做什么 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `site.authorizations.read` | Authorized apps | 读 | 列出当前用户授权过的应用 |
 | `site.authorizations.revoke` | Authorized apps | 写 | 撤销某个应用的授权和令牌 |
 | `site.apps.read` | Developer apps | 读 | 列出自己名下的开放平台应用 |
@@ -49,7 +49,7 @@
 核心把「平台、权限、资源、审批」四件事都留了口子，插件不用改核心代码：
 
 | 钩子 | 类型 | 用途 |
-|---|---|---|
+| --- | --- | --- |
 | `bot.scopes` | filter | 追加生态平台的 audience / scope，或改 label / risk / group |
 | `bot.clients` | filter | 追加「OAuth 客户端 → 可签发平台」映射，不用改站点配置 |
 | `bot.resources` | filter | 接管某个平台的资源列表；返回 `null` 才走配置里的 provider |
@@ -166,19 +166,19 @@ Content-Type: application/json
 ## 资源站接入清单
 
 1. 在 Nomen / ID 后台给资源站的 OAuth 客户端加上 `bot.keys`。
-2. 在 `config/botkeys.php` 的 `audiences` 定义 scope 目录，`clients` 映射到 audience。
-3. 资源站保存 `client_id` / `client_secret`，只放在服务端配置里。
-4. 每次请求先调 `/bot-api/verify`，scope 和 resource 都带上。
-5. `user.sub` 映射到资源站的本地账号；没有本地账号就提示用户先登录一次。
-6. 建资源时把 `key.uid` 存成创建者；判断能不能改 / 删时，`scope_ok` 之外再看一眼「是不是这把密钥建的」。
-7. 写操作落队列，返回 `202` + 审批地址；执行前再校验一次 key 和 payload 哈希。
-8. 审批页显示操作摘要、来源 IP、key 前缀；批准前要求近期重新登录。
-9. 记录事件，但不要记录原始密钥。
+1. 在 `config/botkeys.php` 的 `audiences` 定义 scope 目录，`clients` 映射到 audience。
+1. 资源站保存 `client_id` / `client_secret`，只放在服务端配置里。
+1. 每次请求先调 `/bot-api/verify`，scope 和 resource 都带上。
+1. `user.sub` 映射到资源站的本地账号；没有本地账号就提示用户先登录一次。
+1. 建资源时把 `key.uid` 存成创建者；判断能不能改 / 删时，`scope_ok` 之外再看一眼「是不是这把密钥建的」。
+1. 写操作落队列，返回 `202` + 审批地址；执行前再校验一次 key 和 payload 哈希。
+1. 审批页显示操作摘要、来源 IP、key 前缀；批准前要求近期重新登录。
+1. 记录事件，但不要记录原始密钥。
 
 ## 排查
 
 | 现象 | 先看 |
-|---|---|
+| --- | --- |
 | `active:false` | 密钥过期、被吊销，或者这个平台不在密钥里 |
 | `scope_ok:false` | 请求的 scope 不在密钥的该平台权限里 |
 | `resource_ok:false` | 资源不在签发时勾选的白名单里，也不是这把密钥自己建的 |

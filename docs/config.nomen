@@ -1,0 +1,202 @@
+<h1>配置总览</h1>
+
+配置分三层，优先级从高到低：
+
+::code
+.env  →  config/installed.php  →  config/*.php 里的字面量
+::end
+
+{code}config/app.php{/code} 这类文件先读 {code}.env{/code}，没有再读 {code}installed.php{/code}，都没有才用文件里写的默认值。
+后台「设置」页改的东西进数据库 {code}site_settings{/code}，优先级{b}高于{/b}前三层（它是运行时覆盖）。
+
+:: 三处分别管什么
+
+::table
+| 位置 | 谁改 | 进不进 git |
+| --- | --- | --- |
+| {code}.env{/code} | 运维，手工 | 不进（{code}.gitignore{/code} 挡着） |
+| {code}config/installed.php{/code} | 安装器生成，之后手工改 | 不进（部署时排除） |
+| {code}config/*.php{/code} | 开发者 / 站长改默认值 | 进 |
+| {code}config/autoupdate.php{/code} | 站长配更新源 / 备份 / 计划 | 进模板，站点改过的版本升级时保留 |
+| {code}config/passwords.php{/code} | 密码哈希算法 / 参数 / 升级策略 | 进模板，站点改过的版本升级时保留 |
+| 后台「设置」 | 站长 | 进数据库 |
+::end
+
+{b}升级时排除 {code}config/installed.php{/code} 和 {code}.env{/code}{/b}，否则等于重新装一遍；改过 {code}config/autoupdate.php{/code} 的站点也
+把它排除（自动更新本身不会覆盖它）。
+
+可选配置文件（{code}genders.php{/code}、{code}countries.php{/code}、{code}consent-age*.php{/code}、{code}email-policy.php{/code}、
+{code}identity-providers.php{/code}、{code}plugins.php{/code}、{code}skins.php{/code}、{code}brand.php{/code}、{code}autoupdate.php{/code}、{code}passwords.php{/code}）
+{b}不在时用内置默认值{/b}，不会报错；{code}config/app.php{/code}（含数据库连接）和 {code}installed.php{/code} 仍是必需的。
+
+:: 站点本地修改：{code}config/NomenModification.php{/code}
+
+不想为一点小改动写插件时，把代码写在这个文件里。它在插件加载完之后执行，可以直接用
+{code}Nomen\Src\Hooks::add(){/code}、{code}Nomen\Src\Nav::add(){/code}，钩子和导航的用法与插件里一样。
+升级不会覆盖它（和其他 {code}config/*.php{/code} 一样保留站点版本）。
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+导航项在核心导航之前登记，和核心同名的会被核心接管；要改核心导航项的文案 / 可见性，用
+{code}nav.items{/code} 钩子。这个文件在请求早期执行，别在里面放输出、重活或依赖登录态的逻辑。
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 位随机>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<密码>
+# SQLite 用这一行，driver 写 sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<密码>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}{code}.env{/code} 是 CRLF 也没关系{/b}（解析时会 trim），但值里不要带引号以外的空格。
+
+:: installed.php
+
+安装器写的，长这样：
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 位随机>',
+    'secret' => '<随机>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+几个容易忽略的键：
+
+::table
+| 键 | 说明 |
+| --- | --- |
+| {code}app.base_url{/code} | canonical、OAuth {code}redirect_uri{/code}、邮件链接全用它，{b}改域名必须改这里{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} 走 {code}index.php?page={/code}，没配伪静态就设它 |
+| {code}app.features{/code} | {code}guardians{/code} / {code}country{/code} 两个可选功能，默认关 |
+| {code}pepper{/code} | 参与密码哈希，{b}有用户后绝不能改{/b} |
+| {code}redis.db{/code} | 同一个 Redis 上跑多个程序时，每个站分配不同的库 |
+::end
+
+:: config/*.php
+
+每个文件一页的逐项说明在 {link:config/index.md|配置参考}。这里只说怎么改：
+
+::code php
+// config/brand.php：改默认值
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+改这里的字面量只影响「前两层都没有」的情况。已经在后台设置过的值不会回头覆盖。
+
+:: 后台设置
+
+后台 →「设置」页，写进 {code}site_settings{/code}：
+
+::table
+| 键 | 说明 |
+| --- | --- |
+| {code}security.login_2fa{/code} | 站点范围的两步验证策略 |
+| {code}cache.backend{/code} | 缓存后端 |
+| {code}api.nomen_api{/code} | 站点 API 总开关 |
+| {code}homepage.*{/code} | 首页模式、标题、按钮、链接 |
+| {code}login.method_*{/code} | 五种登录方式的开关 |
+| {code}security.2fa_method_*{/code} | 两步验证方式的开关（{code}oauth_<slug>{/code} 对应第三方提供方） |
+::end
+
+后台改动{b}立刻生效{/b}（下一次请求就读库），不用 reload PHP。
+
+:: 改完什么时候生效
+
+::table
+| 改了什么 | 生效方式 |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | 下一次请求。开了 opcache 且关时间戳校验的要 reload PHP-FPM |
+| 后台设置 | 下次请求 |
+| 前端 {code}frontend/{/code} | 重新构建（{code}npm run build{/code}）；从发布包部署的不用管 |
+| 皮肤 / 插件 | 下次请求 |
+| nginx | {code}nginx -t{/code} 过了再 {code}reload{/code} |
+::end
+
+:: 验证配置生效
+
+::code bash
+# 本站实际在跑的版本
+curl -s https://你的站点/api/version
+
+# 官方发布源（official 插件，只官方站有）
+curl -s https://nomenid.org/official-api/releases/latest
+
+# 版本页会显示站点名、皮肤、语言
+curl -s https://你的站点/special/version | grep -o '<title>[^<]*'
+::end
+
+配错了导致站点起不来时，把 {code}APP_DEBUG=1{/code} 临时打开（{b}验完立刻关{/b}），能看到具体哪个文件哪一行。
+
+:: 坑
+
+::* {b}改了 {code}config/app.php{/code} 却没生效{/b}：{code}.env{/code} 或 {code}installed.php{/code} 里有同名键，优先级更高。
+::* {b}换域名只改了 nginx{/b}：{code}base_url{/code} 没改，登录回调、邮件链接全是旧域名。
+::* {b}用 {code}config('app.pepper'){/code} 取不到{/b}：配置文件是整份 {code}require{/code} 进来的，取键用 {code}$config['pepper']{/code}。
+::* {b}{code}installed.php{/code} 被升级包覆盖{/b}：等于重新装一遍，库连不上、pepper 也变了。
+
+:: 检查清单
+
+::* [ ] {code}.env{/code} 和 {code}installed.php{/code} 都在备份里
+::* [ ] {code}base_url{/code} 和实际地址一致（含 https）
+::* [ ] {code}APP_PEPPER{/code} 记在安全的地方
+::* [ ] {code}APP_DEBUG{/code} 线上是关的
+::* [ ] 改完配置用 {code}/api/version{/code} 验过

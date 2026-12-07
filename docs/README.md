@@ -1,4 +1,4 @@
-# Nomen 文档
+<h1>Nomen 文档</h1>
 
 这里写给部署和维护 Nomen 的人看：怎么装、每一项配置放在哪、各个功能怎么用。
 
@@ -13,7 +13,7 @@
 ## 目录
 
 | 文档 | 内容 |
-|---|---|
+| --- | --- |
 | [安装与升级](install.md) | 环境要求、网页向导、命令行安装、目录权限、升级步骤 |
 | [配置总览](config.md) | `.env`、`config/*.php`、`installed.php`、后台即时设置的优先级和全部配置项 |
 | [品牌与外观](branding.md) | 站点名、图标、版权、法律链接、页脚、首页 |
@@ -23,7 +23,7 @@
 | [家庭与监护](family.md) | 未成年账号、家长同意、家长邮箱、家庭页 |
 | [第三方登录](oauth-providers.md) | GitHub / Google / Microsoft / CaelLabID 与自定义 OAuth2 提供方 |
 | [开放平台](open-platform.md) | 开发者注册、自助创建 OAuth 应用、回调地址与 scope |
-| [OpenID Connect](oidc.md) | OAuth 2.0 / OIDC 接入：授权码、PKCE、令牌、id_token、错误码 |
+| [OpenID Connect](oidc.md) | OAuth 2.0 / OIDC 接入：授权码、PKCE、令牌、id\_token、错误码 |
 | [站内页面](pages.md) | Pages 插件：在站内写文档、Markdown 编辑器、挂载路径 |
 | [搜索](search.md) | 搜索插件：默认查数据库，也可接 Meilisearch / OpenSearch / Elasticsearch |
 | [API 发码登录](api-code.md) | api-code 插件：标识符绑定 + HTTP 接口发验证码登录 |
@@ -41,11 +41,10 @@
 
 ## 参考手册
 
-下面四组是按代码生成的，比上面的功能文档更细：配置每一项、钩子每一个、模板变量、表字段。改完代码跑
-`php code-scripts/docgen.php` 重新生成；`--check` 会在 CI 里核对，手改会被覆盖。
+下面四组是按代码生成的，比上面的功能文档更细：配置每一项、钩子每一个、模板变量、表字段。改完代码跑 `php code-scripts/docgen.php` 重新生成；`--check` 会在 CI 里核对，手改会被覆盖。
 
 | 手册 | 内容 |
-|---|---|
+| --- | --- |
 | [配置参考](config/index.md) | 每个 `config/*.php` 一页：键、环境变量、默认值、说明 |
 | [钩子参考](hooks/index.md) | 按域分组，每个钩子的类型、参数、时机和触发文件 |
 | [模板参考](templates/index.md) | 核心模板的变量表，按登录 / 恢复 / 外壳 / 首页 / 片段分组 |
@@ -56,7 +55,7 @@
 写插件和皮肤从这里开始，两边都有可 clone 的骨架。
 
 | 文档 | 内容 |
-|---|---|
+| --- | --- |
 | [写一个插件](plugin-dev/index.md) | 从骨架起步：目录、清单、第一次改动、调试 |
 | [NomenCode](nomencode.md) | 核心内容语法：原生 `{}` / `::`、`@` 指令、标签 / 函数扩展 |
 | [清单字段](plugin-dev/manifest.md) | `plugin.json` 每个字段，含 hooks / 特殊页 / 后台页 / 挂载点 |
@@ -79,7 +78,7 @@
 想知道「请求进来之后发生了什么」「接 Redis / Meili / SMTP / 反代怎么配」看这组。
 
 | 文档 | 内容 |
-|---|---|
+| --- | --- |
 | [一次请求走过的路](internals/lifecycle.md) | 十四个阶段、两个全局闸、路由顺序、渲染链 |
 | [数据模型](internals/data-model.md) | 30 张表的关系、UNID 的取舍、哪些必须备份、两种数据库的差异 |
 | [权限模型](internals/permissions.md) | 组与能力、`Gate::can()`、中间件、scope、插件怎么注册能力 |
@@ -94,7 +93,7 @@
 ## 官方扩展
 
 | 文档 | 内容 |
-|---|---|
+| --- | --- |
 | [官方插件](plugins/index.md) | 八个插件各干什么、哪些随包、默认是否启用 |
 | [Pages](plugins/pages.md) | 站内文档：目录、侧边栏、Markdown 导入 |
 | [Open Platform](plugins/open-platform.md) | 开发者门户、应用自助管理 |
@@ -111,7 +110,7 @@
 ## 运维
 
 | 文档 | 内容 |
-|---|---|
+| --- | --- |
 | [故障排查](ops/troubleshooting.md) | 按现象查：打不开、500、404、插件样式、登录、邮件、慢 |
 | [性能与容量](ops/performance.md) | opcache、Redis、索引、磁盘随机读、内存怎么看、规模参考 |
 | [日常运维](ops/maintenance.md) | 每天 / 每周 / 每月 / 每季各查什么 |
@@ -123,11 +122,9 @@
 
 ## 配置改了什么时候生效
 
-- `.env` 和 `config/*.php`：PHP 每次请求都会重新读，保存后刷新页面即可。开了 opcache 且关闭了
-  时间戳校验的环境，需要 reload PHP-FPM。
+- `.env` 和 `config/*.php`：PHP 每次请求都会重新读，保存后刷新页面即可。开了 opcache 且关闭了 时间戳校验的环境，需要 reload PHP-FPM。
 - 后台「设置」页改的东西存在数据库里，保存后下一次请求生效。
-- 改前端 `frontend/` 下的文件需要重新构建（`cd frontend && npm run build`）；从发布包部署的不用管，
-  产物已经在 `public/assets/dist/` 里。
+- 改前端 `frontend/` 下的文件需要重新构建（`cd frontend && npm run build`）；从发布包部署的不用管， 产物已经在 `public/assets/dist/` 里。
 
 ## 许可
 

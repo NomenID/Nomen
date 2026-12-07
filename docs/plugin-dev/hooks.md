@@ -1,23 +1,19 @@
-# 钩子
+<h1>钩子</h1>
 
 钩子是核心主动开的口子，分两种：`run` 是「事情发生了，通知一下」，`filter` 是「这个值你还能改」。
 
-**密码校验、两步验证、恢复审核这些「能不能过」仍由核心决定**，插件不能替用户免验证通过。
-需要按 IP、设备、风险分决定「这次登录要不要先拦一下」时，用 `auth.login.pre` / `auth.register.pre`：
-它们只能放行、拒绝或要求补一次人机验证，拿不到密码，也不能绕过第二因素。
+**密码校验、两步验证、恢复审核这些「能不能过」仍由核心决定**，插件不能替用户免验证通过。 需要按 IP、设备、风险分决定「这次登录要不要先拦一下」时，用 `auth.login.pre` / `auth.register.pre`： 它们只能放行、拒绝或要求补一次人机验证，拿不到密码，也不能绕过第二因素。
 
 ## 两种语义
 
-| | 回调能拿到 | 回调返回 | 谁受影响 |
-|---|---|---|---|
+|  | 回调能拿到 | 回调返回 | 谁受影响 |
+| --- | --- | --- | --- |
 | `run` | 事件参数 | `null` / `true` 继续，`false` 中断 | 只影响后面的回调 |
 | `filter` | 当前值 + 上下文参数 | `null` 不改，其它值替换 | 核心拿到的结果 |
 
-`run` 的回调**只能返回 `null`、`true` 或 `false`**。返回数组、字符串这类别的值会抛
-`UnexpectedValueException`，整个请求 500——这是最容易踩的坑，`return $this->log(...)` 这种写法就是错的。
+`run` 的回调**只能返回 `null`、`true` 或 `false`**。返回数组、字符串这类别的值会抛 `UnexpectedValueException`，整个请求 500——这是最容易踩的坑，`return $this->log(...)` 这种写法就是错的。
 
-`run` 的事件默认可以中断（第一个返回 `false` 的回调停掉后面所有回调）。声明成 `abortable: false` 的事件里
-返回 `false` 会直接抛 `RuntimeException`。
+`run` 的事件默认可以中断（第一个返回 `false` 的回调停掉后面所有回调）。声明成 `abortable: false` 的事件里 返回 `false` 会直接抛 `RuntimeException`。
 
 ## 在清单里登记
 
@@ -67,8 +63,7 @@ Hooks::removeAll('homepage.sections');
 
 `remove()` 返回是否真的摘到了。别名（`Hooks::alias()`）注册的旧名字会一起算，不用两处都摘。
 
-替换核心行为就是在 `Hooks::EARLY` 上挂自己的实现，再 `remove()` 掉核心那个回调。核心回调的来源标成
-`core`，`php bin/nomen hooks` 能看到每个事件上有谁。
+替换核心行为就是在 `Hooks::EARLY` 上挂自己的实现，再 `remove()` 掉核心那个回调。核心回调的来源标成 `core`，`php bin/nomen hooks` 能看到每个事件上有谁。
 
 优先级常量：`Hooks::EARLY`（5）、`Hooks::DEFAULT_PRIORITY`（10）、`Hooks::LATE`（20）。数字照样能写。
 
@@ -103,8 +98,7 @@ Hooks::add('all', static function (string $event, array $args): void {
 }, 1);
 ```
 
-它在每个事件触发前调用，拿到事件名和参数数组。**返回值一律忽略**，也不能中断——想改值还是挂具体事件。
-`all` 本身不会再触发 `all`，不会递归。
+它在每个事件触发前调用，拿到事件名和参数数组。**返回值一律忽略**，也不能中断——想改值还是挂具体事件。 `all` 本身不会再触发 `all`，不会递归。
 
 ## filter 的写法
 
@@ -127,8 +121,7 @@ final class Hooks
 
 返回 `null` 表示不改。想「让别人先改、我最后收尾」就把 `priority` 写大一点。
 
-**`filter` 的返回值会被原样使用**，所以往 `meta.tags`、`layout.head` 这类钩子里塞字符串时，里面的用户输入
-必须自己转义：`htmlspecialchars()`。
+**`filter` 的返回值会被原样使用**，所以往 `meta.tags`、`layout.head` 这类钩子里塞字符串时，里面的用户输入 必须自己转义：`htmlspecialchars()`。
 
 ## 常用的几个
 
@@ -145,8 +138,7 @@ public static function notice(string $html): string
 }
 ```
 
-`auth.notice` 在登录页和注册页头部下方，PHP 和 Vue 两条渲染都生效，是「挂一条公告」最省事的位置。
-`homepage.sections` 是数组，返回 HTML 片段数组，会追加到默认首页正文。
+`auth.notice` 在登录页和注册页头部下方，PHP 和 Vue 两条渲染都生效，是「挂一条公告」最省事的位置。 `homepage.sections` 是数组，返回 HTML 片段数组，会追加到默认首页正文。
 
 ### `nav.items`：往导航里加链接
 
@@ -212,11 +204,9 @@ public static function quick(?string $decision, int $userId, array $client, arra
 }
 ```
 
-返回的字符串会被当成 `spicallogin` 参数发给接入方，所以别在里面放用户信息。判定逻辑必须自己写清楚，
-默认返回 `null` 是最安全的。
+返回的字符串会被当成 `spicallogin` 参数发给接入方，所以别在里面放用户信息。判定逻辑必须自己写清楚， 默认返回 `null` 是最安全的。
 
-已经授权过的应用会直接重定向（用户之前点过同意）；还没授权过的会先显示中间页（打勾动画）再自动提交，
-中间页不会带 `spicallogin`，免得接入方再弹一次提示。
+已经授权过的应用会直接重定向（用户之前点过同意）；还没授权过的会先显示中间页（打勾动画）再自动提交， 中间页不会带 `spicallogin`，免得接入方再弹一次提示。
 
 ### `oauth.authorize.quick.settings`：中间页的设置入口
 
@@ -233,8 +223,7 @@ public static function quickSettings(mixed $url, int $userId, array $client): st
 
 ### `oauth.scopes`：插件补自己的 scope
 
-返回完整的「scope => 授权页描述」表。核心内置 `openid` / `profile` / `email` / `gender` / `birthdate` /
-`bot.keys`，插件加自己的条目即可；授权页、应用登记和 OIDC 发现文档会一起读到：
+返回完整的「scope =\> 授权页描述」表。核心内置 `openid` / `profile` / `email` / `gender` / `birthdate` / `bot.keys`，插件加自己的条目即可；授权页、应用登记和 OIDC 发现文档会一起读到：
 
 ```php
 /** @param array<string,string> $scopes */
@@ -246,15 +235,14 @@ public static function scopes(array $scopes): array
 }
 ```
 
-scope 只负责「能不能拿到」，数据要在 `userinfo.claims`（`/api/userinfo`）或 `oidc.claims`（id_token）里自己加。
-应用侧还要在登记时勾上这个 scope，否则授权请求里的它会被丢掉。
+scope 只负责「能不能拿到」，数据要在 `userinfo.claims`（`/api/userinfo`）或 `oidc.claims`（id\_token）里自己加。 应用侧还要在登记时勾上这个 scope，否则授权请求里的它会被丢掉。
 
 ## 登录 / 注册风控：`auth.login.pre` / `auth.register.pre`
 
 这两个是「拦一下」的钩子，返回一个数组：
 
 | 键 | 说明 |
-|---|---|
+| --- | --- |
 | `decision` | `allow`（放行）、`block`（拒绝）、`challenge`（要求人机验证）、`degraded`（依赖的服务不可用） |
 | `message` | 显示给用户的成品文案；留空时核心用内置的兜底文案 |
 | `payload` | 只并入 AJAX 失败响应，给前端自己处理（比如触发工作量证明） |
@@ -278,18 +266,13 @@ public static function screenLogin(array $screen, array $context): array
 }
 ```
 
-`auth.login.pre` 覆盖密码、邮箱验证码和第三方登录；`auth.register.pre` 覆盖核心注册页和第三方首次建号。
-`context` 里给的是 `identifier`、`accounts`（只有 `id` / `username` / `email`）、`ip`、`user_agent`，
-**没有密码**。返回 `challenge` 会让这台客户端下一次尝试要求图片验证码。
+`auth.login.pre` 覆盖密码、邮箱验证码和第三方登录；`auth.register.pre` 覆盖核心注册页和第三方首次建号。 `context` 里给的是 `identifier`、`accounts`（只有 `id` / `username` / `email`）、`ip`、`user_agent`， **没有密码**。返回 `challenge` 会让这台客户端下一次尝试要求图片验证码。
 
-风控服务自己不可用时要明确选一种策略：返回 `allow`（放行）或 `degraded`（拒绝并提示服务不可用）。
-别让异常冒到钩子外面——那会把所有人的登录打成 500。
+风控服务自己不可用时要明确选一种策略：返回 `allow`（放行）或 `degraded`（拒绝并提示服务不可用）。 别让异常冒到钩子外面——那会把所有人的登录打成 500。
 
-要记录失败次数、报告风控结果，用 `auth.login.failed`（`message, userId, context`）。登录成功用
-`user.login.succeeded`，注册成功用 `user.registered`。
+要记录失败次数、报告风控结果，用 `auth.login.failed`（`message, userId, context`）。登录成功用 `user.login.succeeded`，注册成功用 `user.registered`。
 
-`auth.page`（`page, context`）在登录 / 注册 / 临时密钥页渲染前触发，适合放设备 cookie、预置挑战状态。
-它只在这些页面被真正渲染时跑，不是每个请求都跑。
+`auth.page`（`page, context`）在登录 / 注册 / 临时密钥页渲染前触发，适合放设备 cookie、预置挑战状态。 它只在这些页面被真正渲染时跑，不是每个请求都跑。
 
 ### 人机验证：`auth.human_check`
 
@@ -333,8 +316,7 @@ public static function robots(array $directives, string $layout, string $path): 
 }
 ```
 
-指令会拼成 `<meta name="robots" content="noindex, nofollow">`，空数组表示不输出这一条。
-`meta.tags` 也能改 `robots`，但 `meta.robots` 更明确，按路径判断时优先用它。
+指令会拼成 `<meta name="robots" content="noindex, nofollow">`，空数组表示不输出这一条。 `meta.tags` 也能改 `robots`，但 `meta.robots` 更明确，按路径判断时优先用它。
 
 ### `http.headers`：CSP、HSTS 这类响应头
 
@@ -362,23 +344,17 @@ public static function headers(array $headers, string $kind): array
 这几个钩子不管具体功能，给的是**请求本身**的接缝：
 
 | 钩子 | 类型 | 参数 | 用法 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `request.before` | run | `method, path` | 路由匹配之前；返回 `false` 表示你已经输出响应，不再匹配 |
 | `route.not_found` | run | `method, path` | 没有路由命中、统一 404 之前；返回 `false` 表示你处理了 |
 | `api.request` | filter | `params` | `/nomen-api` 参数合并之后、校验之前；可改参数 |
 | `api.response` | filter | `data` | `/nomen-api` 正常响应编码之前 |
 
-`request.before` 适合维护页、IP 拦截、整站跳转；`route.not_found` 适合自定义固定链接、旧地址跳转。
-两者返回 `false` 时**必须自己把响应发出去**（`Response::redirect()` / `Response::view()` / `echo` 都行），
-否则访客会看到一个空白 200。
+`request.before` 适合维护页、IP 拦截、整站跳转；`route.not_found` 适合自定义固定链接、旧地址跳转。 两者返回 `false` 时**必须自己把响应发出去**（`Response::redirect()` / `Response::view()` / `echo` 都行）， 否则访客会看到一个空白 200。
 
 ## 账号变更通知
 
-`user.password.changed`（`userId, source`）、`user.email.changed`（`userId, oldEmail, newEmail`）、
-`user.profile.changed`（`userId, profile, before`）、`user.avatar.changed`（`userId, oldAvatar, newAvatar`）、
-`user.deleted`（`userId, username, email`）在对应动作成功后触发。`source` 是 `settings` / `recovery` /
-`email_code`，需要区分改密来源时用它。头像钩子给的是文件名，不带 `/assets/avatars/` 前缀。
-这些钩子跑在数据库写入之后，删号的在删之前。
+`user.password.changed`（`userId, source`）、`user.email.changed`（`userId, oldEmail, newEmail`）、 `user.profile.changed`（`userId, profile, before`）、`user.avatar.changed`（`userId, oldAvatar, newAvatar`）、 `user.deleted`（`userId, username, email`）在对应动作成功后触发。`source` 是 `settings` / `recovery` / `email_code`，需要区分改密来源时用它。头像钩子给的是文件名，不带 `/assets/avatars/` 前缀。 这些钩子跑在数据库写入之后，删号的在删之前。
 
 ## 插件自己的钩子
 
@@ -421,9 +397,7 @@ Hooks::define('bookmarks.saved', [
 ```
 
 - 别的插件按普通钩子订阅，写在清单 `hooks` 里或 `boot` 里都行。
-- `php bin/nomen hooks` 会列出核心钩子目录（类型、参数）、**运行时**的监听者、插件声明了哪些钩子、
-  哪些已弃用；`php bin/nomen hooks bookmarks.saved` 看单个钩子的类型、参数和监听者。
-  核心目录由 `src/HookCatalog.php` 提供，docgen 从 `hooks.json` 生成，CI 会检查它是否过期。
+- `php bin/nomen hooks` 会列出核心钩子目录（类型、参数）、**运行时**的监听者、插件声明了哪些钩子、 哪些已弃用；`php bin/nomen hooks bookmarks.saved` 看单个钩子的类型、参数和监听者。 核心目录由 `src/HookCatalog.php` 提供，docgen 从 `hooks.json` 生成，CI 会检查它是否过期。
 
 ### 改名与弃用：`Hooks::alias()`
 
@@ -433,13 +407,11 @@ Hooks::define('bookmarks.saved', [
 Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
 ```
 
-两个方向都生效：触发新名字时旧监听者照跑，触发旧名字时新监听者也照跑，第一次用到旧名字会往
-`error_log` 写一条弃用提示。**参数必须保持兼容**，别名只换名字，不换参数顺序和含义。
+两个方向都生效：触发新名字时旧监听者照跑，触发旧名字时新监听者也照跑，第一次用到旧名字会往 `error_log` 写一条弃用提示。**参数必须保持兼容**，别名只换名字，不换参数顺序和含义。
 
 ## 全部钩子
 
-按域分组的完整清单（类型、参数、时机、触发文件）在 [钩子参考](../hooks/index.md)。那份是生成的，
-代码里删了钩子而文档没跟上时 CI 会报错。
+按域分组的完整清单（类型、参数、时机、触发文件）在 [钩子参考](../hooks/index.md)。那份是生成的， 代码里删了钩子而文档没跟上时 CI 会报错。
 
 ## 调试
 
@@ -457,5 +429,4 @@ error_log('[example] hook fired: ' . __FUNCTION__);
 
 `error_log` 写进服务器错误日志，不会出现在页面上。调试完记得删掉。
 
-如果钩子在 Vue 渲染的页面上没生效，先分清是哪条渲染路径：`auth.notice` 两条路径都走，
-`admin.*` 那批只影响 `/api/admin/*` 返回的数据，页面上的缓存或前端状态可能让你看成没生效。
+如果钩子在 Vue 渲染的页面上没生效，先分清是哪条渲染路径：`auth.notice` 两条路径都走， `admin.*` 那批只影响 `/api/admin/*` 返回的数据，页面上的缓存或前端状态可能让你看成没生效。

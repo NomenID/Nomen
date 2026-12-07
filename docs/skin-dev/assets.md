@@ -1,4 +1,4 @@
-# 静态资源
+<h1>静态资源</h1>
 
 皮肤的 CSS / JS 放在皮肤自己的 `assets/` 目录，由核心的 `/skin-assets/<slug>/` 路由发出，带内容哈希和 7 天缓存。不要再往 `public/assets/skins/` 拷文件。
 
@@ -29,8 +29,7 @@ skins/example/
 
 ## CSS 变量
 
-皮肤改配色就覆盖这些变量，别去改选择器里的颜色。核心 `public/css/style.css` 里定义了一套（深色是默认，
-`[data-theme="light"]` 下面是浅色），皮肤覆盖 `:root` 和 `[data-theme="light"]` 两处就够：
+皮肤改配色就覆盖这些变量，别去改选择器里的颜色。核心 `public/css/style.css` 里定义了一套（深色是默认， `[data-theme="light"]` 下面是浅色），皮肤覆盖 `:root` 和 `[data-theme="light"]` 两处就够：
 
 ```css
 :root {
@@ -90,8 +89,7 @@ skins/example/
 <?php endif; ?>
 ```
 
-皮肤自己的 CSS 里别写 `margin-left` / `padding-right` 这种方向性属性，用 `margin-inline-start`、
-`padding-inline-end`、`text-align: start`。写了方向性属性就得在 `rtl.css` 里再镜像一遍，容易漏。
+皮肤自己的 CSS 里别写 `margin-left` / `padding-right` 这种方向性属性，用 `margin-inline-start`、 `padding-inline-end`、`text-align: start`。写了方向性属性就得在 `rtl.css` 里再镜像一遍，容易漏。
 
 `<html dir="...">` 由布局输出（`I18n::dir()`），别写死成 `ltr`。
 
@@ -105,8 +103,7 @@ skins/example/
 }
 ```
 
-自带字体文件放 `assets/fonts/`，CSS 里用相对路径 `url("fonts/foo.woff2")`——CSS 是从 `/skin-assets/<slug>/skin.css` 发出的，相对路径就落在皮肤自己的 `assets/` 里。`.woff2` 优先，`.woff` 兜底。
-**别引外部字体 CDN**，有些地区直接加载不出来，页面会闪一下。
+自带字体文件放 `assets/fonts/`，CSS 里用相对路径 `url("fonts/foo.woff2")`——CSS 是从 `/skin-assets/<slug>/skin.css` 发出的，相对路径就落在皮肤自己的 `assets/` 里。`.woff2` 优先，`.woff` 兜底。 **别引外部字体 CDN**，有些地区直接加载不出来，页面会闪一下。
 
 ## 图片
 

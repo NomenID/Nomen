@@ -1,4 +1,4 @@
-# 配置总览
+<h1>配置总览</h1>
 
 配置分三层，优先级从高到低：
 
@@ -6,13 +6,12 @@
 .env  →  config/installed.php  →  config/*.php 里的字面量
 ```
 
-`config/app.php` 这类文件先读 `.env`，没有再读 `installed.php`，都没有才用文件里写的默认值。
-后台「设置」页改的东西进数据库 `site_settings`，优先级**高于**前三层（它是运行时覆盖）。
+`config/app.php` 这类文件先读 `.env`，没有再读 `installed.php`，都没有才用文件里写的默认值。 后台「设置」页改的东西进数据库 `site_settings`，优先级**高于**前三层（它是运行时覆盖）。
 
 ## 三处分别管什么
 
 | 位置 | 谁改 | 进不进 git |
-|---|---|---|
+| --- | --- | --- |
 | `.env` | 运维，手工 | 不进（`.gitignore` 挡着） |
 | `config/installed.php` | 安装器生成，之后手工改 | 不进（部署时排除） |
 | `config/*.php` | 开发者 / 站长改默认值 | 进 |
@@ -20,18 +19,13 @@
 | `config/passwords.php` | 密码哈希算法 / 参数 / 升级策略 | 进模板，站点改过的版本升级时保留 |
 | 后台「设置」 | 站长 | 进数据库 |
 
-**升级时排除 `config/installed.php` 和 `.env`**，否则等于重新装一遍；改过 `config/autoupdate.php` 的站点也
-把它排除（自动更新本身不会覆盖它）。
+**升级时排除 `config/installed.php` 和 `.env`**，否则等于重新装一遍；改过 `config/autoupdate.php` 的站点也 把它排除（自动更新本身不会覆盖它）。
 
-可选配置文件（`genders.php`、`countries.php`、`consent-age*.php`、`email-policy.php`、
-`identity-providers.php`、`plugins.php`、`skins.php`、`brand.php`、`autoupdate.php`、`passwords.php`）
-**不在时用内置默认值**，不会报错；`config/app.php`（含数据库连接）和 `installed.php` 仍是必需的。
+可选配置文件（`genders.php`、`countries.php`、`consent-age*.php`、`email-policy.php`、 `identity-providers.php`、`plugins.php`、`skins.php`、`brand.php`、`autoupdate.php`、`passwords.php`） **不在时用内置默认值**，不会报错；`config/app.php`（含数据库连接）和 `installed.php` 仍是必需的。
 
 ## 站点本地修改：`config/NomenModification.php`
 
-不想为一点小改动写插件时，把代码写在这个文件里。它在插件加载完之后执行，可以直接用
-`Nomen\Src\Hooks::add()`、`Nomen\Src\Nav::add()`，钩子和导航的用法与插件里一样。
-升级不会覆盖它（和其他 `config/*.php` 一样保留站点版本）。
+不想为一点小改动写插件时，把代码写在这个文件里。它在插件加载完之后执行，可以直接用 `Nomen\Src\Hooks::add()`、`Nomen\Src\Nav::add()`，钩子和导航的用法与插件里一样。 升级不会覆盖它（和其他 `config/*.php` 一样保留站点版本）。
 
 ```php
 use Nomen\Src\Hooks;
@@ -43,8 +37,7 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 });
 ```
 
-导航项在核心导航之前登记，和核心同名的会被核心接管；要改核心导航项的文案 / 可见性，用
-`nav.items` 钩子。这个文件在请求早期执行，别在里面放输出、重活或依赖登录态的逻辑。
+导航项在核心导航之前登记，和核心同名的会被核心接管；要改核心导航项的文案 / 可见性，用 `nav.items` 钩子。这个文件在请求早期执行，别在里面放输出、重活或依赖登录态的逻辑。
 
 ## .env
 
@@ -120,14 +113,14 @@ return [
 几个容易忽略的键：
 
 | 键 | 说明 |
-|---|---|
+| --- | --- |
 | `app.base_url` | canonical、OAuth `redirect_uri`、邮件链接全用它，**改域名必须改这里** |
 | `app.pretty_urls` | `false` 走 `index.php?page=`，没配伪静态就设它 |
 | `app.features` | `guardians` / `country` 两个可选功能，默认关 |
 | `pepper` | 参与密码哈希，**有用户后绝不能改** |
 | `redis.db` | 同一个 Redis 上跑多个程序时，每个站分配不同的库 |
 
-## config/*.php
+## config/\*.php
 
 每个文件一页的逐项说明在 [配置参考](config/index.md)。这里只说怎么改：
 
@@ -143,7 +136,7 @@ return [
 后台 →「设置」页，写进 `site_settings`：
 
 | 键 | 说明 |
-|---|---|
+| --- | --- |
 | `security.login_2fa` | 站点范围的两步验证策略 |
 | `cache.backend` | 缓存后端 |
 | `api.nomen_api` | 站点 API 总开关 |
@@ -156,7 +149,7 @@ return [
 ## 改完什么时候生效
 
 | 改了什么 | 生效方式 |
-|---|---|
+| --- | --- |
 | `.env` / `config/*.php` | 下一次请求。开了 opcache 且关时间戳校验的要 reload PHP-FPM |
 | 后台设置 | 下次请求 |
 | 前端 `frontend/` | 重新构建（`npm run build`）；从发布包部署的不用管 |

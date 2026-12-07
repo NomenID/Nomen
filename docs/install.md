@@ -1,23 +1,20 @@
-# 安装
+<h1>安装</h1>
 
 两种装法：网页向导（推荐）和命令行。装完之后有几件事必须做，跳过会留下隐患。
 
 ## 环境要求
 
 | 项 | 要求 | 检查命令 |
-|---|---|---|
+| --- | --- | --- |
 | PHP | 8.1 / 8.2 / 8.3 | `php -v` |
 | 扩展 | `openssl`、`pdo_mysql` 或 `pdo_sqlite` | `php -m` |
 | 可选扩展 | `gd`、`fileinfo`、`curl`、`redis` | 同上 |
 | 数据库 | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Web 服务器 | nginx（Apache 也行，样例给的是 nginx） | — |
 
-可选扩展缺了会**降级**，不报错：没有 `gd` 时头像上传变成填链接，没有 `fileinfo` 时按扩展名判断，
-没有 `redis` 时会话和缓存退回文件。`php bin/nomen doctor` 会把当前能力列出来。
+可选扩展缺了会**降级**，不报错：没有 `gd` 时头像上传变成填链接，没有 `fileinfo` 时按扩展名判断， 没有 `redis` 时会话和缓存退回文件。`php bin/nomen doctor` 会把当前能力列出来。
 
-Argon2 也是可选的：PHP 没编 Argon2 时密码会自动改用 bcrypt，日志里会有一条
-`[SECURITY] 密码哈希配置已降级`。内存很紧的主机可以在 `config/passwords.php` 里把
-`memory_cost` 调到 19456（19 MiB），继续用 Argon2id。
+Argon2 也是可选的：PHP 没编 Argon2 时密码会自动改用 bcrypt，日志里会有一条 `[SECURITY] 密码哈希配置已降级`。内存很紧的主机可以在 `config/passwords.php` 里把 `memory_cost` 调到 19456（19 MiB），继续用 Argon2id。
 
 ## 一、放文件
 
@@ -63,13 +60,12 @@ chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/dev
 浏览器打开站点根，会 302 到 `/nomen-install/`。步骤：
 
 1. **环境检测**：扩展、目录写权限、PHP 版本。有红的先修。
-2. **数据库**：填主机、库名、账号、密码。**用这个库自己的专用账号，别用 root**。
-3. **站点信息**：站点名、地址（`https://` 开头，末尾不带斜杠）、默认语言、是否允许切换语言。
-   这一步还有「短地址」开关——服务器没配伪静态就关掉。
-4. **管理员**：账号、邮箱、密码。
-5. **扩展**：勾选要启用的插件。
-6. **邮件**：SMTP。可以留空，之后在后台补。
-7. **确认**：检查一遍，点安装。
+1. **数据库**：填主机、库名、账号、密码。**用这个库自己的专用账号，别用 root**。
+1. **站点信息**：站点名、地址（`https://` 开头，末尾不带斜杠）、默认语言、是否允许切换语言。 这一步还有「短地址」开关——服务器没配伪静态就关掉。
+1. **管理员**：账号、邮箱、密码。
+1. **扩展**：勾选要启用的插件。
+1. **邮件**：SMTP。可以留空，之后在后台补。
+1. **确认**：检查一遍，点安装。
 
 装完把 `public/nomen-install/` 删掉或改名（可选，但公网站点建议删）。
 
@@ -85,9 +81,7 @@ APP_PEPPER=<64 位随机字符串>
 php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
 ```
 
-**pepper 一旦有用户就绝不能再改**：它参与全部密码哈希，改了所有人都登不进去，也回滚不了。
-安装器会生成一个，但**老站从别的程序迁过来时要确认设置**。没设的表现是错误日志里
-`[SECURITY] APP_PEPPER 未配置`。
+**pepper 一旦有用户就绝不能再改**：它参与全部密码哈希，改了所有人都登不进去，也回滚不了。 安装器会生成一个，但**老站从别的程序迁过来时要确认设置**。没设的表现是错误日志里 `[SECURITY] APP_PEPPER 未配置`。
 
 ### 2. 关掉调试
 
@@ -109,8 +103,7 @@ curl -s https://你的站点/api/version
 
 `doctor` 会报数据库连接、目录权限、pepper、可选扩展。
 
-GeoIP 和搜索这些插件要额外的依赖（geoip2 / mmdb、外部搜索引擎），不装也能跑，只是功能空转；
-装法见[官方插件](plugins/index.md)。
+GeoIP 和搜索这些插件要额外的依赖（geoip2 / mmdb、外部搜索引擎），不装也能跑，只是功能空转； 装法见[官方插件](plugins/index.md)。
 
 ## 五、命令行安装
 
@@ -185,10 +178,10 @@ require __DIR__ . '/public/index.php';
 ## 故障排查
 
 | 现象 | 原因 |
-|---|---|
+| --- | --- |
 | 所有页面 404，只有首页能开 | 少了 `try_files` |
 | 目录地址（`/w/`）404 | `try_files` 少了 `$uri/` |
-| 插件样式全丢、页面能开 | vhost 里有 `location ~ .*\.(js|css)?$` 抢在 PHP 前面，加 `^~ /plugin-assets/` |
+| 插件样式全丢、页面能开 | vhost 里有 `location ~ .*\.(js\|css)?$` 抢在 PHP 前面，加 `^~ /plugin-assets/` |
 | 500 且日志里有 `[nomen] [xxxxxxxx]` | 拿这个编号 grep 错误日志 |
 | 一直 302 到 `/nomen-install/` | 没生成 `config/installed.php`，安装没完成 |
 | 谁也登不进去 | pepper 变了，或者库和 `installed.php` 不是一套 |

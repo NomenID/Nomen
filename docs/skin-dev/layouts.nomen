@@ -1,0 +1,190 @@
+<h1>布局</h1>
+
+布局是页面的外壳：{code}<html>{/code}、head、页头、页脚、脚本。核心模板只负责正文，{code}Response::view(){/code} 把正文
+渲染成字符串塞进 {code}$content{/code}，再 {code}require{/code} 布局。
+
+三个布局的职责不一样，写法也不一样：
+
+::table
+| 布局 | 特点 |
+| --- | --- |
+| {code}default{/code} | 完整的 PHP 输出：页头导航、页脚、移动端抽屉、脚本都在这里 |
+| {code}app{/code} | 只有挂载点和资源，界面外壳由前端组件渲染 |
+| {code}admin-app{/code} | 同上，后台用的 |
+::end
+
+:: default 布局
+
+骨架版本（{code}layouts/default.php{/code}）的骨架结构：
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: 不能漏的四行
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} 负责输出核心的 generator / 版本 / 皮肤 / 语言 meta，还有插件的 head 内容。漏了这些标签就没了。
+::* {code}body.start{/code} / {code}body.end{/code} 是插件加脚本、加浮层的位置。
+::* 第三个参数是布局名（{code}default{/code} / {code}app{/code} / {code}admin{/code}），插件靠它区分「我这条只在 app 布局加」。
+
+{code}Csrf::field(){/code} 输出一个全局的 CSRF 隐藏字段，前端脚本靠它拿 token。{b}别省。{/b}
+
+::: 有哪些变量
+
+::table
+| 变量 | 说明 |
+| --- | --- |
+| {code}$content{/code} | 页面正文，必须输出 |
+| {code}$title{/code} | 页面标题，可能没设 |
+| {code}$extraCss{/code} | 额外的样式地址数组，可能没有 |
+| {code}$extraJs{/code} | 额外的脚本地址，可能没有 |
+::end
+
+{code}$title{/code} 的拼法跟核心一致：
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: 导航
+
+导航项由 {code}Nav::items($userId){/code} 给出，核心和插件都会往里加，别在布局里写死：
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+每项有 {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code}。{code}key{/code} 用来做特殊处理（比如 {code}notifications{/code} 加未读数）。
+
+::: 页脚
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+它会先找 {code}config/footer.php{/code}（站长自己改的），没有就用当前皮肤的 {code}partials/footer.php{/code}。
+所以{b}皮肤要带一个 {code}partials/footer.php{/code}{/b}，否则站长没配的时候页脚是空的。
+
+片段里能用的变量：{code}$brand{/code}、{code}$links{/code}、{code}$layout{/code}。
+
+::: 语言与 RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+RTL 语言要加载镜像样式：
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+语言选择器只在允许切换时出现：
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: 移动端抽屉
+
+{code}_mobile_menu{/code} 是核心片段，皮肤可以覆盖。用法：
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+不想要抽屉就整个不输出；核心没有别的地方依赖它。
+
+::: 主题切换
+
+核心的 {code}app.js{/code} 里有 {code}toggleTheme(){/code}，布局里加一个按钮就能用：
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+首屏别闪：在 CSS 之前用内联脚本设好 {code}data-theme{/code}（骨架和官方皮肤都有这段，照抄即可）。
+
+:: app / admin-app 布局
+
+这两个只输出文档骨架和资源，界面由前端渲染：
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} 负责从构建产物里找正确的哈希文件名，别手写 {code}/assets/dist/app-xxxx.js{/code}。
+::* 后台那份换成 {code}src/entries/admin.js{/code}，再把 {code}admin.css{/code} 加进 head。
+::* 这两个页面{b}不要{/b}输出 PHP 页头页脚，Vue 组件自己画；重复的导航会叠两层。
+::* 加 {code}<meta name="robots" content="noindex">{/code}，登录后的页面不该被索引。
+
+:: 检查清单
+
+::* [ ] 三个布局都在
+::* [ ] 三个 {code}layout.*{/code} 钩子都调了，第三个参数写对
+::* [ ] {code}$content{/code} 输出了
+::* [ ] {code}Csrf::field(){/code} 在 {code}</body>{/code} 前
+::* [ ] {code}Footer::render(){/code} 调了，{code}partials/footer.php{/code} 存在
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} 都遍历输出了（插件资源靠这个加载）
+::* [ ] RTL 样式接上了
+::* [ ] 手机上导航不会挤成一团

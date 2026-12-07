@@ -1,4 +1,4 @@
-# 迁移与命令
+<h1>迁移与命令</h1>
 
 插件要存数据就建**自己的表**。核心表结构不是插件 API，跟着版本改，插件不能碰。
 
@@ -13,7 +13,7 @@ plugins/example/database/migrations/
 命名规则：`<日期>_<做了什么>.sql`，需要区分数据库时用 `.mysql.sql` / `.sqlite.sql` 后缀。
 
 | 后缀 | 什么时候跑 |
-|---|---|
+| --- | --- |
 | `.mysql.sql` | MySQL / MariaDB（`mariadb` 当成 `mysql` 处理） |
 | `.sqlite.sql` | SQLite |
 | `.sql` | 两种都跑（SQL 得写成两边都认的形式） |
@@ -27,8 +27,7 @@ php bin/nomen plugins migrate            # 所有已启用的插件
 php bin/nomen plugins migrate example    # 只跑这一个
 ```
 
-跑过的文件记在 `plugin_migrations` 表（`plugin` + `filename` 主键）。已经发布的迁移文件**不要改**——它不会重跑，
-改了对已经跑过的站点没有任何效果，只会让新站点和旧站点的表结构不一样。要改就加一条新的。
+跑过的文件记在 `plugin_migrations` 表（`plugin` + `filename` 主键）。已经发布的迁移文件**不要改**——它不会重跑， 改了对已经跑过的站点没有任何效果，只会让新站点和旧站点的表结构不一样。要改就加一条新的。
 
 ## 写迁移的注意
 
@@ -62,8 +61,7 @@ CREATE INDEX idx_bookmarks_user ON bookmarks (user_id);
 
 - 表名不加前缀（核心也是裸表名）。
 - 要对外露编号就加 `unid`，用 `\Nomen\Src\Unid::generate()` 生成，别把自增 id 露给用户。
-- `user_id` 指核心的 `users.id` 是可以的（引用，不是修改），但**别加外键约束**：核心删用户时不希望被插件拦住，
-  插件自己在用户删除后清理，或者留着孤儿行。
+- `user_id` 指核心的 `users.id` 是可以的（引用，不是修改），但**别加外键约束**：核心删用户时不希望被插件拦住， 插件自己在用户删除后清理，或者留着孤儿行。
 - 时间统一 `datetime`，别用 `timestamp`（MySQL 的时区和 2038 问题）。
 - 索引按查询建，`user_id` 这类基本都要。
 
@@ -95,7 +93,7 @@ final class Commands
 返回值约定：
 
 | 返回 | 输出 |
-|---|---|
+| --- | --- |
 | 字符串 | 原样打印 |
 | 整数 | `完成（N）` |
 | `null` | 什么都不打印 |
@@ -105,13 +103,12 @@ php bin/nomen plugins list              # 插件 + 命令一起列出来
 php bin/nomen plugins example:prune
 ```
 
-命令名习惯 `<slug>:<动作>`。参数处理自己来：`$argv` 里能拿到整条命令，`php bin/nomen plugins example:sync --dry-run`
-这种写法需要自己在处理函数里解析 `$GLOBALS['argv']`。
+命令名习惯 `<slug>:<动作>`。参数处理自己来：`$argv` 里能拿到整条命令，`php bin/nomen plugins example:sync --dry-run` 这种写法需要自己在处理函数里解析 `$GLOBALS['argv']`。
 
 ## 和核心迁移的区别
 
-| | 核心 | 插件 |
-|---|---|---|
+|  | 核心 | 插件 |
+| --- | --- | --- |
 | 目录 | `database/migrations/` | `plugins/<slug>/database/migrations/` |
 | 命令 | `php bin/nomen upgrade` | `php bin/nomen plugins migrate` |
 | 记录表 | 版本记录在 `app_meta` | `plugin_migrations` |

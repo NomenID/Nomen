@@ -1,4 +1,4 @@
-# GeoIP
+<h1>GeoIP</h1>
 
 按 IP 查国家与地点，用在两处：注册页预填国家（要开 `country` 功能）、活动日志显示登录地点。
 
@@ -24,7 +24,7 @@ cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 ## 降级行为
 
 | 情况 | 表现 |
-|---|---|
+| --- | --- |
 | 插件没启用 | 不预填、日志显示「未知位置」 |
 | `geoip2` 没装 | 同上，`/special/geoip` 显示缺库 |
 | mmdb 缺失 / 损坏 | 同上，日志里有 `[GeoIP]` |

@@ -29,6 +29,7 @@ final class ReleasePrepare
         'syntax' => 'PHP 语法',
         'tests'  => '单元测试',
         'docgen' => '配置文档一致性',
+        'docs'   => '文档产物一致性',
         'i18n'   => '多语言键完整性',
     ];
 
@@ -105,6 +106,15 @@ final class ReleasePrepare
             return 1;
         }
         echo '  docs/config 已同步' . PHP_EOL;
+
+        [$code, $out] = self::exec(self::php() . ' code-scripts/docs-build.php', $root);
+        if ($code !== 0) {
+            fwrite(STDERR, $out . PHP_EOL);
+            fwrite(STDERR, 'docs-build 失败，停在这里' . PHP_EOL);
+
+            return 1;
+        }
+        echo '  README / docs 已同步' . PHP_EOL;
 
         // ---------- 3/6 自检 ----------
         if ($opt['skip_checks']) {
@@ -339,6 +349,9 @@ final class ReleasePrepare
         [$code, $out] = self::exec(self::php() . ' code-scripts/docgen.php --check', $root);
         $results['docgen'] = [$code === 0, $code === 0 ? '一致' : self::tail($out, 6)];
 
+        [$code, $out] = self::exec(self::php() . ' code-scripts/docs-build.php --check', $root);
+        $results['docs'] = [$code === 0, $code === 0 ? '一致' : self::tail($out, 6)];
+
         [$code, $out] = self::exec(self::php() . ' docs-internal/i18n/extract.php --check', $root);
         $results['i18n'] = [$code === 0, $code === 0 ? '齐全' : self::tail($out, 6)];
 
@@ -399,7 +412,7 @@ final class ReleasePrepare
             return false;
         }
 
-        $add = 'git add config/app.php docs/config/app.md';
+        $add = 'git add config/app.php docs/config/app.md docs README.md';
         self::exec($add, $root);
 
         [$code, $out] = self::exec(

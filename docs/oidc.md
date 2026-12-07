@@ -1,4 +1,4 @@
-# OpenID Connect
+<h1>OpenID Connect</h1>
 
 Nomen 同时提供 OAuth 2.0 和 OpenID Connect。接入方拿到的是「这个用户是谁」，不涉及站点的其它数据：
 
@@ -12,20 +12,20 @@ Nomen 同时提供 OAuth 2.0 和 OpenID Connect。接入方拿到的是「这个
 后台「应用」里新建，或者在开放平台（装了 `open-platform`）让开发者自助建。要填两样：
 
 | 字段 | 说明 |
-|---|---|
+| --- | --- |
 | 回调地址 | 授权码送到哪。**必须逐字节一致**，多一个斜杠都不行 |
 | scope | 允许申请的 scope 勾上 |
 
 建完拿到 `client_id` 和 `client_secret`。**secret 只显示一次**，丢了只能重置。需要 PKCE 的应用可以在应用上勾「强制 PKCE」（`oauth_clients.pkce_required`）。
 
-CaelLabID 是其中一个实例，开放平台在 <https://id.caellab.com/open>；其它 Nomen 实例把示例里的域名换成自己的。
+CaelLabID 是其中一个实例，开放平台在 [https://id.caellab.com/open](https://id.caellab.com/open)；其它 Nomen 实例把示例里的域名换成自己的。
 
 ## 端点
 
 | 地址 | 用途 |
-|---|---|
+| --- | --- |
 | `/.well-known/openid-configuration` | 发现文档：端点、scope、签名算法，标准客户端一般只读这一个 |
-| `/oidc/jwks.json` | id_token 的签名公钥（RS256），带 `kid` |
+| `/oidc/jwks.json` | id\_token 的签名公钥（RS256），带 `kid` |
 | `/oauth/authorize` | 授权页（OAuth 和 OIDC 共用） |
 | `/oauth/token` | 授权码换 token、刷新 token |
 | `/api/userinfo` | 读用户信息（Bearer） |
@@ -95,25 +95,25 @@ curl -s -X POST https://id.example.com/oauth/token \
 ## 令牌
 
 | 类型 | 有效期 |
-|---|---|
+| --- | --- |
 | 授权码 | 10 分钟 |
-| access_token | 1 小时 |
-| refresh_token | 180 天，**刷新一次旧的立刻失效** |
+| access\_token | 1 小时 |
+| refresh\_token | 180 天，**刷新一次旧的立刻失效** |
 
 令牌只存哈希，发出去之后站点自己也拿不到明文。撤销用 `POST /oauth/revoke`（`token` + 可选 `token_type_hint=access_token|refresh_token`），怎么都回 200。
 
-刷新时新的 refresh_token 有效期重新按 180 天算。
+刷新时新的 refresh\_token 有效期重新按 180 天算。
 
-## id_token
+## id\_token
 
 `id_token` 是 RS256 签名的 JWT，`kid` 对应 JWKS。
 
 | claim | 什么时候有 | 说明 |
-|---|---|---|
-| `iss` / `sub` / `aud` / `iat` / `exp` | 总是 | `aud` 是 client_id；`exp` 按 `access_token_ttl` |
+| --- | --- | --- |
+| `iss` / `sub` / `aud` / `iat` / `exp` | 总是 | `aud` 是 client\_id；`exp` 按 `access_token_ttl` |
 | `nonce` | 授权请求带了 `nonce` | 原样回写，客户端自己比对 |
 | `preferred_username` / `name` / `picture` | scope 含 `profile` | `picture` 是绝对地址 |
-| `email` / `email_verified` | scope 含 `email` | |
+| `email` / `email_verified` | scope 含 `email` |  |
 | `gender` | scope 含 `gender` | 取值由 `config/genders.php` 决定 |
 | `birthdate` | scope 含 `birthdate` | `YYYY-MM-DD`，没填就不出这个 claim |
 
@@ -125,11 +125,11 @@ curl -s -X POST https://id.example.com/oauth/token \
 
 第一次用到时生成 RSA 2048，存在 `data/oidc-key.json`（0600，不进仓库、不进发布包）。
 
-- **删掉这个文件等于换密钥**：缓存过 JWKS 的接入方要重新拉一次，已签发的 id_token 全部验不过。
+- **删掉这个文件等于换密钥**：缓存过 JWKS 的接入方要重新拉一次，已签发的 id\_token 全部验不过。
 - 多台机器共用密钥需要共享 `data/`。
 - 没有 openssl 时 `jwks.json` 返回空列表、`/oauth/token` 不发 `id_token`，其余流程照常。
 
-## 验证 id_token
+## 验证 id\_token
 
 ```php
 $jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
@@ -156,29 +156,28 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-字段按 scope 给：`openid` 给 `sub`；`profile` 给 `username` / `display_name` / `avatar`；`email` 给 `email` / `email_verified`；
-`gender` 给 `gender`；`birthdate` 给 `birthdate`（`YYYY-MM-DD`）。后两项没填时返回 `null`，接入方可以据此清掉旧值。
+字段按 scope 给：`openid` 给 `sub`；`profile` 给 `username` / `display_name` / `avatar`；`email` 给 `email` / `email_verified`； `gender` 给 `gender`；`birthdate` 给 `birthdate`（`YYYY-MM-DD`）。后两项没填时返回 `null`，接入方可以据此清掉旧值。
 
 - **`avatar` 可能是站内相对路径**，拼上站点地址再用。
 - **`sub` 是应用级的**，别用它跨应用识别同一个人。
 
-| | id_token | userinfo |
-|---|---|---|
+|  | id\_token | userinfo |
+| --- | --- | --- |
 | 形式 | 一次性签名令牌 | 每次要带 Bearer 去调 |
 | `picture` | 绝对地址 | `avatar` 是站内相对路径 |
 | claim 定制 | `oidc.claims` 钩子 | `userinfo.claims` 钩子 |
 
-两个钩子不互通：`oidc.claims` 只影响 id_token。
+两个钩子不互通：`oidc.claims` 只影响 id\_token。
 
 ## 限流
 
 | 端点 | 限制（按请求方 IP） |
-|---|---|
+| --- | --- |
 | `/oauth/token` | 30 次 / 分钟 |
 | `/api/userinfo` | 60 次 / 分钟 |
 | `/api/token-info` | 30 次 / 分钟 |
 
-超了回 429，响应头带 `Retry-After`。**服务端之间调用不要按每个用户去换 token**，缓存 access_token 到过期。
+超了回 429，响应头带 `Retry-After`。**服务端之间调用不要按每个用户去换 token**，缓存 access\_token 到过期。
 
 ## 错误
 
@@ -189,9 +188,9 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ```
 
 | error | 常见原因 |
-|---|---|
-| `invalid_client` | client_id / secret 错，或认证方式不对 |
-| `invalid_grant` | 码过期、用过、redirect_uri 不一致 |
+| --- | --- |
+| `invalid_client` | client\_id / secret 错，或认证方式不对 |
+| `invalid_grant` | 码过期、用过、redirect\_uri 不一致 |
 | `invalid_request` | 缺参数、`response_type` 不对 |
 | `invalid_scope` | 申请了没勾选的 scope |
 | `rate_limited` | 触发限流 |

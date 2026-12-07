@@ -1,0 +1,87 @@
+<h1>家庭与监护</h1>
+
+给未成年账号设计的：一个家庭组、若干监护人、被监护的账号。{b}默认关闭{/b}，要用先在
+{code}config/installed.php{/code} 的 {code}app.features{/code} 打开 {code}guardians{/code}（或 {code}FEATURE_GUARDIANS=1{/code}）。
+
+:: 打开之后多了什么
+
+::table
+| 能力 | 说明 |
+| --- | --- |
+| 同意年龄判定 | 注册时按国家判断是否未成年（{code}config/consent-age.php{/code}） |
+| 家长同意 | 未成年账号要么有已验证邮箱，要么家长确认（{code}consent_at{/code}） |
+| 家长邮箱 | 家长的地址可以替孩子收确认信 |
+| 家庭页 | {code}/family{/code}，管成员、邀请、解除关系 |
+::end
+
+年龄表按国家，没列到的国家用 {code}default{/code}（16）。值是产品策略，法规依据写在
+{code}config/consent-age-sources.php{/code}。
+
+:: 数据
+
+::code
+family_groups    家庭组（有 unid）
+family_members   成员：谁是谁的监护人、邀请状态、关系是否已解除
+::end
+
+一个未成年账号属于一个家庭组；一个监护人可以在多个组里。{b}关系解除不是删行{/b}，是标记时间，
+留审计痕迹。
+
+:: 页面与接口
+
+::table
+| 路径 | 作用 |
+| --- | --- |
+| {code}/family{/code} | 家庭页：成员列表、待处理的邀请 |
+| {code}POST /family/invite-parent{/code} | 邀请家长 |
+| {code}POST /family/accept{/code} | 接受邀请 |
+| {code}POST /family/guardian/add{/code} | 加监护人 |
+| {code}POST /family/child/create{/code} | 建孩子账号 |
+| {code}POST /family/child/profile{/code} | 家长改孩子的性别 / 出生日期 |
+| {code}POST /family/claim{/code}、{code}/claim/send{/code} | 认领（把孩子账号绑到当前家庭） |
+| {code}POST /family/leave{/code} | 退出家庭组 |
+| {code}POST /family/release{/code} | 解除监护关系 |
+| {code}POST /family/child/reset{/code}、{code}/reset/send{/code} | 重置孩子的密码 |
+| {code}GET /family/child/status{/code} | 孩子账号状态 |
+::end
+
+:: 和对验证闸的关系
+
+登录后的「邮箱验证闸」会放行两种情况：
+
+::# {code}users.email_verified = 1{/code}（自己的邮箱验证过）；
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} 为真（家长确认过）。
+
+所以孩子账号可以一个邮箱都没有，靠家长那条路进入正常使用。{b}这也意味着家长确认的账号能跳过邮箱验证{/b}
+——这是有意的，否则未成年的孩子没法用。
+
+:: 插件里判断监护关系
+
+别自己写 SQL：
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} 里还有 {code}childMembership(){/code}、{code}guardianConfirmed(){/code}、{code}createUnclaimedGroup(){/code}。
+
+:: 坑
+
+::* {b}功能开关只决定开不开，不改判定结果{/b}：打开之后同意年龄仍按 {code}consent-age.php{/code} 算，
+  不会因为开了功能就放宽。
+::* {b}孩子账号的「没有邮箱」是正常状态{/b}：别在插件里假设每个账号都有邮箱。
+::* {b}家长邮箱和家长账号不是一回事{/b}：家长可能没有账号，只是一个收信地址。
+::* {b}解除监护会立刻生效{/b}：解除之后孩子账号又回到「必须自己验证邮箱」的状态，可能被弹到激活页。
+::* {b}同意年龄表要维护{/b}：法规变了要跟着改，改了要重启（PHP 重新读配置文件）。
+
+:: 检查清单
+
+::* [ ] {code}features.guardians{/code} 打开了
+::* [ ] {code}consent-age.php{/code} 里有目标国家的年龄
+::* [ ] 家长能收到邀请邮件（SMTP 可用）
+::* [ ] 孩子账号能被家长确认，之后能正常用
+::* [ ] 解除监护后行为符合预期

@@ -1,4 +1,4 @@
-# 反向代理与 CDN
+<h1>反向代理与 CDN</h1>
 
 放在 nginx + Cloudflare 后面是最常见的部署。这一页是「必须配对的那几处」和「出了怪事查哪里」。
 
@@ -9,8 +9,7 @@ root /www/wwwroot/nomenid/public;
 index index.php;
 ```
 
-**root 必须是 `public/`**，不是项目根。项目根下有 `config/`、`docs/`、`data/`，指错了整个站点的密码和配置
-都能被下载。
+**root 必须是 `public/`**，不是项目根。项目根下有 `config/`、`docs/`、`data/`，指错了整个站点的密码和配置 都能被下载。
 
 ## 伪静态
 
@@ -38,12 +37,9 @@ location ^~ /.well-known/ {
 }
 ```
 
-**`/plugin-assets/`**：很多面板的 vhost 自带 `location ~ .*\.(js|css)?$`，会抢在 PHP 前面去磁盘找
-`/plugin-assets/xxx/portal.css`，找不到就 404。表现是「页面能开，但插件的样式和脚本全丢」。
-`^~` 前缀匹配优先于正则，保证它一定进 PHP。
+**`/plugin-assets/`**：很多面板的 vhost 自带 `location ~ .*\.(js|css)?$`，会抢在 PHP 前面去磁盘找 `/plugin-assets/xxx/portal.css`，找不到就 404。表现是「页面能开，但插件的样式和脚本全丢」。 `^~` 前缀匹配优先于正则，保证它一定进 PHP。
 
-**`/.well-known/`**：OIDC 的发现文档。不放行的表现是「发现文档 404，其它 OAuth 端点都正常」——接入方
-第一步就卡住，而且看着像没实现 OIDC。
+**`/.well-known/`**：OIDC 的发现文档。不放行的表现是「发现文档 404，其它 OAuth 端点都正常」——接入方 第一步就卡住，而且看着像没实现 OIDC。
 
 ## 真实 IP
 
@@ -54,15 +50,14 @@ set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
 real_ip_header CF-Connecting-IP;
 ```
 
-配完在日志里抽查一条，确认记的是访客 IP。**别信 `X-Forwarded-For` 的第一段**，那是客户端可以随便写的，
-Cloudflare 会把真实 IP 放在 `CF-Connecting-IP` 里。
+配完在日志里抽查一条，确认记的是访客 IP。**别信 `X-Forwarded-For` 的第一段**，那是客户端可以随便写的， Cloudflare 会把真实 IP 放在 `CF-Connecting-IP` 里。
 
 限流相关的坑：`login_ip_hard_limit` 是每分钟 20 次。CDN 没透传真实 IP 时，一个办公室的人同时登录就能触发。
 
 ## 缓存
 
 | 内容 | 该不该缓存 |
-|---|---|
+| --- | --- |
 | HTML 页面 | 不缓存（动态，带会话状态） |
 | `/css/*` `/js/*` `/assets/*` | 缓存，靠 `?v=` 换版本 |
 | `/plugin-assets/*` | 缓存，版本是文件修改时间 |
@@ -78,8 +73,7 @@ curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
 
 `BYPASS` 不是错误，意思是这次没走缓存、回源了；`DYNAMIC` 是动态内容不缓存。
 
-**404 也会被缓存**（源站 404 带 `Cache-Control` 时）。修好之后旧地址还 404，先看 `cf-cache-status`。
-绕开的办法是换 `?v=`，让 URL 变掉。
+**404 也会被缓存**（源站 404 带 `Cache-Control` 时）。修好之后旧地址还 404，先看 `cf-cache-status`。 绕开的办法是换 `?v=`，让 URL 变掉。
 
 静态资源带 `Set-Cookie`（有些 WAF 会加）时 CF 不缓存，这是面板 WAF 的行为，不是 Nomen 的问题。
 
@@ -100,8 +94,7 @@ location /nomen/ {
 }
 ```
 
-要同时改 `config/brand.php` 的 `base_url` 带上 `/nomen`，否则生成的链接、canonical、OAuth 回调都会指向
-根路径。很多地方拼的是绝对路径，子路径下容易漏一处；能上子域名就上子域名。
+要同时改 `config/brand.php` 的 `base_url` 带上 `/nomen`，否则生成的链接、canonical、OAuth 回调都会指向 根路径。很多地方拼的是绝对路径，子路径下容易漏一处；能上子域名就上子域名。
 
 ## 文件权限
 
@@ -111,14 +104,12 @@ find . -type d -exec chmod 755 {} \;
 find . -type f -exec chmod 644 {} \;
 ```
 
-要写的目录：`data/`、`public/assets/{avatars,recovery,develops}/`、`public/assets/skins/`。
-发布包里解出来的文件常常是 666，上线前统一改成 644。
+要写的目录：`data/`、`public/assets/{avatars,recovery,develops}/`、`public/assets/skins/`。 发布包里解出来的文件常常是 666，上线前统一改成 644。
 
 ## 面板的常见拦截
 
 - **`.user.ini` 被 `chattr +i`**：`rsync --delete` 会报 23 号错误，部署时排除它。
-- **敏感文件规则按结尾拦**：`/license`、`/w/changelog` 这种地址可能被规则命中，页面有内容但状态码 404。
-  放行写在站点的 extension conf 里。
+- **敏感文件规则按结尾拦**：`/license`、`/w/changelog` 这种地址可能被规则命中，页面有内容但状态码 404。 放行写在站点的 extension conf 里。
 - **面板重写 vhost**：在面板里改过站点设置之后，`grep` 一遍上面这几段还在不在。
 
 ## 检查清单

@@ -1,7 +1,6 @@
-# 站点 API
+<h1>站点 API</h1>
 
-`/nomen-api` 是给外部程序拉数据的只读接口，参数照 MediaWiki 的习惯：`action=query` 加 `meta` / `list` / `titles`。
-核心只提供站点信息，页面相关的模块由 Pages 插件自己注册——别的插件同样可以在 `boot` 里挂自己的模块。
+`/nomen-api` 是给外部程序拉数据的只读接口，参数照 MediaWiki 的习惯：`action=query` 加 `meta` / `list` / `titles`。 核心只提供站点信息，页面相关的模块由 Pages 插件自己注册——别的插件同样可以在 `boot` 里挂自己的模块。
 
 ## 注册
 
@@ -20,7 +19,7 @@ public static function boot(): void
 四个注册方法签名一样：`(名字, 回调, 权限, 说明)`。权限有三个值：
 
 | 值 | 谁能读 |
-|---|---|
+| --- | --- |
 | `public` | 匿名就能读 |
 | `admin` | 管理员会话，或带管理员 OAuth 令牌的 `Authorization: Bearer` |
 | 能力名，如 `users.manage` | 会话或令牌对应的账号拥有这个能力（先 `Permissions::register()` 注册） |
@@ -116,8 +115,7 @@ GET /nomen-api?action=query&meta=bookmarks
 
 ## 参数
 
-`$params` 是解析过的查询参数：除了 `action` / `format`，`limit`、`offset`、`titles` 这些都会被拆好传进来，
-`titles` 是数组（用 `|` 分隔的）。**没传的键不要假设存在**，都给默认值。
+`$params` 是解析过的查询参数：除了 `action` / `format`，`limit`、`offset`、`titles` 这些都会被拆好传进来， `titles` 是数组（用 `|` 分隔的）。**没传的键不要假设存在**，都给默认值。
 
 `limit` 自己夹上限。别让一次请求把整张表拉出来——API 是公开的，会被扫。
 
@@ -142,8 +140,7 @@ Api::error(400, 'badvalue', 'limit must be between 1 and 50');
 - 会话 + CSRF：`Api::requireAdmin()` 管权限，CSRF 自己 `Csrf::verify()`
 - Bearer 令牌：自己设计，别复用 `oauth_access_tokens` 里别人的令牌
 
-写接口放在 `/nomen-api` 上要慎重：它的总开关是给「只读数据」设计的，站长关掉时你的写接口也会一起消失。
-需要写操作一般另开一条普通路由更清楚。
+写接口放在 `/nomen-api` 上要慎重：它的总开关是给「只读数据」设计的，站长关掉时你的写接口也会一起消失。 需要写操作一般另开一条普通路由更清楚。
 
 ## 总开关
 

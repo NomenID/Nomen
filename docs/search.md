@@ -1,4 +1,4 @@
-# 搜索
+<h1>搜索</h1>
 
 搜索是随包插件（`plugins/search/`），**默认不启用**。搜的是 Pages 插件的已发布页面，草稿不出现。
 
@@ -24,7 +24,7 @@
 ## 引擎
 
 | `engine` | 说明 |
-|---|---|
+| --- | --- |
 | `db`（默认） | 对 `pages` 表做 `LIKE`，标题命中排前面。不用装任何东西 |
 | `meilisearch` | `meilisearch.host` / `api_key` / `index` |
 | `opensearch` | `opensearch.host` / `username` / `password` / `index` |
@@ -39,8 +39,7 @@ php bin/nomen plugins search:reindex            # 补新增
 php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ```
 
-`db` 不需要建索引。`--fresh` 有窗口期（先清后填），大站怎么做到零中断见
-[搜索后端](integrate/search-backends.md)。
+`db` 不需要建索引。`--fresh` 有窗口期（先清后填），大站怎么做到零中断见 [搜索后端](integrate/search-backends.md)。
 
 ## 接口
 
@@ -52,5 +51,4 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 ## 详细说明
 
-配置项、缓存、中文分词、重建窗口期：见 [官方插件 / Search](plugins/search.md) 和
-[搜索后端](integrate/search-backends.md)。
+配置项、缓存、中文分词、重建窗口期：见 [官方插件 / Search](plugins/search.md) 和 [搜索后端](integrate/search-backends.md)。

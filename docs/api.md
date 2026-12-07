@@ -1,7 +1,6 @@
-# 站点 API
+<h1>站点 API</h1>
 
-`/nomen-api` 是给程序读数据的只读接口，参数照 MediaWiki 的习惯：`action=query` 加 `meta` / `list` / `titles`。
-返回的永远是 JSON，形状固定成 `{...}`，不跟请求头协商。
+`/nomen-api` 是给程序读数据的只读接口，参数照 MediaWiki 的习惯：`action=query` 加 `meta` / `list` / `titles`。 返回的永远是 JSON，形状固定成 `{...}`，不跟请求头协商。
 
 ## 基本用法
 
@@ -20,19 +19,19 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | 参数 | 说明 |
-|---|---|
+| --- | --- |
 | `action` | `query` / `help` / 插件注册的 action；不传等于 `help` |
 | `format` | 只支持 `json`（别的值 400） |
 | `meta` | 站点级信息模块 |
 | `list` | 列表模块，支持 `limit` / `offset` |
-| `titles` / `prop` | 按标题取字段，多个用 `|` 分隔 |
+| `titles` / `prop` | 按标题取字段，多个用 `\|` 分隔 |
 
 **数组参数会被丢掉**（`?x[]=1` 这种），所有值按字符串处理。
 
 ## 核心模块
 
 | 模块 | 形状 | 内容 |
-|---|---|---|
+| --- | --- | --- |
 | `meta=siteinfo` | query | 站点名、地址、语言、版本、皮肤、插件清单 |
 | `meta=version` | query | 程序版本、PHP 版本、数据库类型 |
 | `list=allpages` | query | 已发布的 Pages 页面（需要 Pages 插件） |
@@ -60,7 +59,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | code | 含义 |
-|---|---|
+| --- | --- |
 | `badvalue` | 参数不合法（比如 `format=xml`） |
 | `nosuchaction` | 没有这个 action |
 | `ratelimited` | 触发限流 |
@@ -86,7 +85,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 这两个是独立于 `/nomen-api` 的小接口：
 
 | 端点 | 说明 |
-|---|---|
+| --- | --- |
 | `GET /api/version` | 本站实际在跑的版本（`product` / `version` / `url`） |
 | `GET /official-api/releases/latest` | 官方发布源，由官方站的 `official` 插件提供；普通站点默认没有 |
 
@@ -106,8 +105,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 }
 ```
 
-`priority` 是 `security` / `critical` / `normal` / `feature`。自动更新的规则见
-[自动更新](ops/auto-update.md)。
+`priority` 是 `security` / `critical` / `normal` / `feature`。自动更新的规则见 [自动更新](ops/auto-update.md)。
 
 ## 坑
 

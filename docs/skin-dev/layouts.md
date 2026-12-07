@@ -1,12 +1,11 @@
-# 布局
+<h1>布局</h1>
 
-布局是页面的外壳：`<html>`、head、页头、页脚、脚本。核心模板只负责正文，`Response::view()` 把正文
-渲染成字符串塞进 `$content`，再 `require` 布局。
+布局是页面的外壳：`<html>`、head、页头、页脚、脚本。核心模板只负责正文，`Response::view()` 把正文 渲染成字符串塞进 `$content`，再 `require` 布局。
 
 三个布局的职责不一样，写法也不一样：
 
 | 布局 | 特点 |
-|---|---|
+| --- | --- |
 | `default` | 完整的 PHP 输出：页头导航、页脚、移动端抽屉、脚本都在这里 |
 | `app` | 只有挂载点和资源，界面外壳由前端组件渲染 |
 | `admin-app` | 同上，后台用的 |
@@ -68,7 +67,7 @@
 ### 有哪些变量
 
 | 变量 | 说明 |
-|---|---|
+| --- | --- |
 | `$content` | 页面正文，必须输出 |
 | `$title` | 页面标题，可能没设 |
 | `$extraCss` | 额外的样式地址数组，可能没有 |
@@ -104,8 +103,7 @@ $navItems = \Nomen\Src\Nav::items($navUserId);
 <?php \Nomen\Src\Footer::render('default'); ?>
 ```
 
-它会先找 `config/footer.php`（站长自己改的），没有就用当前皮肤的 `partials/footer.php`。
-所以**皮肤要带一个 `partials/footer.php`**，否则站长没配的时候页脚是空的。
+它会先找 `config/footer.php`（站长自己改的），没有就用当前皮肤的 `partials/footer.php`。 所以**皮肤要带一个 `partials/footer.php`**，否则站长没配的时候页脚是空的。
 
 片段里能用的变量：`$brand`、`$links`、`$layout`。
 

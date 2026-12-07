@@ -1,22 +1,20 @@
-# 备份与恢复
+<h1>备份与恢复</h1>
 
-备份分两块：**数据库**和**文件**。少一样能恢复，但会丢东西——库没了账号全丢，文件没了头像、证明材料、
-站点配置全丢。
+备份分两块：**数据库**和**文件**。少一样能恢复，但会丢东西——库没了账号全丢，文件没了头像、证明材料、 站点配置全丢。
 
 ## 库里有什么
 
-必须备份的表：`users` / `user_emails` / `user_identities` / `user_biometrics` / `user_totp_secrets` /
-`user_recovery_codes` / `oauth_clients` / `site_settings`。
+必须备份的表：`users` / `user_emails` / `user_identities` / `user_biometrics` / `user_totp_secrets` / `user_recovery_codes` / `oauth_clients` / `site_settings`。
 
 可以重建的：`cache_items`（缓存）、`plugin_migrations`（迁移记录，丢了会重跑迁移）。
 
 ## 文件里有什么
 
 | 路径 | 丢了会怎样 |
-|---|---|
+| --- | --- |
 | `config/installed.php` | 安装信息、DB 凭据、pepper 全丢，站点直接不可用 |
 | `.env` | 环境覆盖没了，回落到默认值（可能看起来「配置被重置」） |
-| `data/` | OIDC 私钥、备份、缓存文件；**OIDC 私钥丢了等于换密钥**，已发出的 id_token 全部验不过 |
+| `data/` | OIDC 私钥、备份、缓存文件；**OIDC 私钥丢了等于换密钥**，已发出的 id\_token 全部验不过 |
 | `public/assets/avatars/` | 用户头像 |
 | `public/assets/recovery/` | 恢复工单的证明材料 |
 | `public/assets/develops/` | 站点图标、提供方图标 |
@@ -78,13 +76,12 @@ sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
 备份不做演练等于没有备份。**每季度挑一个测试环境跑一遍**：
 
 1. 新建一个空库，导入 `.sql`。
-2. 把 `config/installed.php` 的 `db` 段指过去（或者整站复制一份）。
-3. 打开首页，确认能开。
-4. 用一个已知账号登录一次——**这一步能发现 pepper 有没有对上**。pepper 不对时密码全部验证失败。
-5. 打开 `/special/version`，看版本号和备份那天是否一致。
+1. 把 `config/installed.php` 的 `db` 段指过去（或者整站复制一份）。
+1. 打开首页，确认能开。
+1. 用一个已知账号登录一次——**这一步能发现 pepper 有没有对上**。pepper 不对时密码全部验证失败。
+1. 打开 `/special/version`，看版本号和备份那天是否一致。
 
-第 4 步是最容易被忽略的：库备了、文件没备，或者 `installed.php` 里的 pepper 和库里密码哈希用的不是同一个，
-站能开但谁也登不进去。
+第 4 步是最容易被忽略的：库备了、文件没备，或者 `installed.php` 里的 pepper 和库里密码哈希用的不是同一个， 站能开但谁也登不进去。
 
 ## 恢复的顺序
 

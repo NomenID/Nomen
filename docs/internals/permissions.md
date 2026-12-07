@@ -1,4 +1,4 @@
-# 权限模型
+<h1>权限模型</h1>
 
 Nomen 里「谁能做什么」是一套**组 + 能力**体系，判定只问能力，不问角色。搞混了很容易以为「登录了就能看」或者「管理员页面插件也能随便碰」。
 
@@ -7,7 +7,7 @@ Nomen 里「谁能做什么」是一套**组 + 能力**体系，判定只问能�
 ## 三层结构
 
 | 层 | 存在哪 | 谁改 |
-|---|---|---|
+| --- | --- | --- |
 | 能力 ability | 代码里注册，如 `users.manage` | 核心与插件 |
 | 组 group | `config/permissions.php` 声明；后台规则覆盖写 `group_rules` 表 | 站长 |
 | 谁的组 | `user_groups` 表 | 后台用户详情页 / CLI |
@@ -32,9 +32,9 @@ Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI
 规则如下，按顺序：
 
 1. 用户的所有组求并集；**任一组显式 deny 该能力就拒绝**，否则任一组 allow 就通过。
-2. 没有任何组提到这个能力 → 默认拒绝。
-3. 注册了 checker 的能力，组判定通过后还要过 checker（「这条记录是不是我的」）。
-4. `gate.check` 过滤钩子最后再给插件一票。
+1. 没有任何组提到这个能力 → 默认拒绝。
+1. 注册了 checker 的能力，组判定通过后还要过 checker（「这条记录是不是我的」）。
+1. `gate.check` 过滤钩子最后再给插件一票。
 
 判定结果按请求缓存、不进 session：**改组或改规则，当前会话立刻生效**，不用重新登录。
 
@@ -55,7 +55,7 @@ Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 
 `Api::action/list/meta/prop` 的第三个参数：
 
 | access | 谁 |
-|---|---|
+| --- | --- |
 | `public` | 匿名可读 |
 | `admin` | `admin.access`：管理员会话，或**管理员**的 OAuth Bearer 令牌 |
 | 能力名，如 `users.manage` | 会话或令牌对应用户拥有该能力 |
@@ -65,7 +65,7 @@ Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 
 ## OAuth / OIDC 的 scope
 
 | scope | 给什么 |
-|---|---|
+| --- | --- |
 | `openid` | `sub`（应用级编号） |
 | `profile` | 昵称、头像 |
 | `email` | 已验证的邮箱 |

@@ -1,4 +1,4 @@
-# 缓存
+<h1>缓存</h1>
 
 缓存是加速层，不是数据存储。**缓存挂了页面不该报错，只是变慢。**
 
@@ -7,15 +7,13 @@
 后台「设置」→「缓存」：
 
 | 值 | 说明 |
-|---|---|
+| --- | --- |
 | `auto`（默认） | Redis 可用就用 Redis，否则文件 |
 | `redis` | 强制 Redis；不可用时回退文件 |
 | `file` | 文件，落 `data/cache/` |
 | `db` | 数据库表 `cache_items` |
 
-Redis 的库号走 `config/app.php` 的 `redis.db`，`.env` 的 `REDIS_DB` 可覆盖。同一个 Redis
-上跑多个程序时，**给每个站分配不同的库**：库号相同的话，键名再带前缀也只能避免误删，避免不了
-`SCAN`、`DBSIZE` 这些操作互相看见对方的键。
+Redis 的库号走 `config/app.php` 的 `redis.db`，`.env` 的 `REDIS_DB` 可覆盖。同一个 Redis 上跑多个程序时，**给每个站分配不同的库**：库号相同的话，键名再带前缀也只能避免误删，避免不了 `SCAN`、`DBSIZE` 这些操作互相看见对方的键。
 
 插件可以注册自己的驱动：
 
@@ -23,8 +21,7 @@ Redis 的库号走 `config/app.php` 的 `redis.db`，`.env` 的 `REDIS_DB` 可�
 \Nomen\Src\Cache::registerDriver('memcached', static fn() => new MyDriver());
 ```
 
-驱动实现 `Nomen\Src\Cache\Driver`（`get` / `put` / `forget`，未命中返回 `null`）。想支持后台一键清空，
-再实现 `Nomen\Src\Cache\Flushable` 的 `flush()`，**只删自己的键**。
+驱动实现 `Nomen\Src\Cache\Driver`（`get` / `put` / `forget`，未命中返回 `null`）。想支持后台一键清空， 再实现 `Nomen\Src\Cache\Flushable` 的 `flush()`，**只删自己的键**。
 
 ## 回退链
 
@@ -39,22 +36,20 @@ Redis 的库号走 `config/app.php` 的 `redis.db`，`.env` 的 `REDIS_DB` 可�
 ## 现在缓存了什么
 
 | 内容 | 键 | TTL |
-|---|---|---|
+| --- | --- | --- |
 | 版本页 `/special/version` | `special:version:<locale>` | 60 秒 |
 | 「最新正式版」检查 | `update_check.latest` | 30 分钟 |
-| Pages 页面列表 | `pages:v<代次>:all:<public\|drafts>` | 10 分钟 |
+| Pages 页面列表 | `pages:v<代次>:all:<public\\|drafts>` | 10 分钟 |
 | Pages 正文 HTML + 目录 | `pages:md:v<版本>:<正文哈希>` | 7 天 |
 | 搜索结果（装了 search 插件） | `search:<sha1>` | `cache_ttl`，默认 300 秒 |
 
-版本页要读插件 / 皮肤的清单和许可文件，缓存 60 秒够挡掉重复扫描。**键里带 locale**：
-以前漏了它，切语言时整页英文（1.3.5 修过）。
+版本页要读插件 / 皮肤的清单和许可文件，缓存 60 秒够挡掉重复扫描。**键里带 locale**： 以前漏了它，切语言时整页英文（1.3.5 修过）。
 
 Pages 的正文缓存按**正文哈希**做键：改一个字就是新键，旧条目到期自己走。
 
 ## 改内容时怎么失效
 
-Pages 的新建、编辑、删除、导入、改目录菜单都会 `Cache::bump('pages')`：代次号 +1，
-所有 `pages:v<代次>:*` 的旧键立刻不再命中，不用逐个找。TTL 只是兜底。
+Pages 的新建、编辑、删除、导入、改目录菜单都会 `Cache::bump('pages')`：代次号 +1， 所有 `pages:v<代次>:*` 的旧键立刻不再命中，不用逐个找。TTL 只是兜底。
 
 插件要缓存「一改就全失效」的一组数据，也照这个做：
 
@@ -97,20 +92,17 @@ redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<站点哈希>:*' | xargs 
 缓存不该因为「写满了」把站点拖垮。三层各自有上限：
 
 | 后端 | 回收方式 |
-|---|---|
+| --- | --- |
 | `file` | 每次写入有 1/50 概率整理：先删过期文件，超过 `file_max_mb` 再按最旧优先删到 80% |
 | `db` | 写入时清过期行；单条超过 8 MB 直接不缓存 |
 | `redis` | 每条都有 TTL，由 Redis 自己过期；单条超过 8 MB 直接不缓存 |
 
-**Redis 的 `maxmemory-policy` 是实例级参数，不看前缀也不看库。** 如果实例设成 `noeviction`，
-内存满时所有写入都会失败（缓存写不进是未命中，会话写不进就是掉登录）。前缀能保证「我们清的时候
-只删自己的」，但保证不了「满了只淘汰自己的」。共用实例时把策略设成 `volatile-lru`
-（只淘汰带 TTL 的键），或者给这个站单独起一个 Redis 实例。
+**Redis 的 `maxmemory-policy` 是实例级参数，不看前缀也不看库。** 如果实例设成 `noeviction`， 内存满时所有写入都会失败（缓存写不进是未命中，会话写不进就是掉登录）。前缀能保证「我们清的时候 只删自己的」，但保证不了「满了只淘汰自己的」。共用实例时把策略设成 `volatile-lru` （只淘汰带 TTL 的键），或者给这个站单独起一个 Redis 实例。
 
 ## 配置项
 
 | 项 | 位置 |
-|---|---|
+| --- | --- |
 | 后端选择 | `site_settings.cache.backend`，后台「设置」 |
 | 文件缓存上限 | `config/app.php` 的 `cache.file_max_mb`（默认 64），或环境变量 `CACHE_FILE_MAX_MB` |
 | Redis 连接 | `config/app.php` 的 `redis` 段，`.env` 的 `REDIS_*` |

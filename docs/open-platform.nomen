@@ -1,0 +1,37 @@
+<h1>开放平台</h1>
+
+给第三方应用一个自助入口：开发者注册、建 OAuth 应用、改回调地址和 scope。{b}不装也能在后台建应用{/b}，
+核心的 {code}OAuthClients{/code} 不依赖插件。
+
+:: 开在哪
+
+{code}config/plugins/open-platform.json{/code}：
+
+::code json
+{"base_path": "/open"}
+::end
+
+后台「接入点」能改。默认地址 {code}/open{/code}。
+
+:: 开发者能做什么
+
+::table
+| 地址 | 干什么 |
+| --- | --- |
+| {code}/open{/code} | 门户首页 |
+| {code}/open/dashboard{/code} | 我的应用 |
+| {code}/open/apps/create{/code} | 新建应用 |
+| {code}/open/apps/{clientId}{/code} | 详情、改配置、重置 secret、删除 |
+| {code}/open/settings{/code} | 开发者资料 |
+::end
+
+管理员在后台「应用」页能看到全部应用，在「开发者」页能启停开发者账号。
+
+:: 停用之后
+
+应用还在、还能授权，只是开发者看不到管理界面了。核心的授权和令牌流程完全不受影响。
+
+:: 详细说明
+
+数据表、路由清单、坑：见 {link:plugins/open-platform.md|官方插件 / Open Platform}。
+接入方怎么用这些应用拿身份：见 {link:oidc.md|OpenID Connect}。

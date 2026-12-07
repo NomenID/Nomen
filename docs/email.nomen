@@ -1,0 +1,108 @@
+<h1>邮件与通知</h1>
+
+邮件有两个用途：{b}账号相关{/b}（激活、找回、二验验证码）和{b}站内通知的邮件副本{/b}。
+SMTP 没配时两者都静默跳过——功能不坏，只是用户收不到。
+
+SMTP 怎么配、SPF/DKIM 怎么设，见 {link:integrate/smtp.md|邮件（SMTP）}。这一页讲站点内部的邮件和通知机制。
+
+:: 邮件模板
+
+::table
+| 邮件 | 触发 | 模板 |
+| --- | --- | --- |
+| 激活 | 注册后 | 内置，按钮指向 {code}/activate{/code} |
+| 换邮箱确认 | 用户加/改邮箱 | 内置 |
+| 重置密码 | 用户请求 | 内置 |
+| 二验验证码 | 登录需要第二因素且选邮箱 | 内置（短文本） |
+| 恢复工单通过 | 管理员批准 | 内置，按钮指向一次性链接 |
+| 管理员新工单提醒 | 有新申诉 | 内置，按窗口汇总 |
+| 通知邮件 | 站内通知入库后 | 按通知内容 |
+::end
+
+所有邮件都过 {code}EmailTemplate{/code}：统一页头（站点名、logo）、按钮样式、页脚（品牌 + 支持邮箱）。
+{b}站点名、logo、地址都从品牌配置取{/b}，不要写死在模板里。
+
+主题前缀是 {code}EmailTemplate::subjectPrefix(){/code}，内容形如 {code}[站点名] 主题{/code}。
+
+:: 用户能控制什么
+
+::table
+| 设置 | 存在哪 |
+| --- | --- |
+| 通知分类开关 | {code}user_notification_settings{/code} |
+| 邮箱地址 | {code}user_emails{/code}（主邮箱决定收信地址） |
+::end
+
+没有记录表示走默认（发）。用户在 {code}/settings/notifications{/code} 里改。
+
+:: 通知分类
+
+站内通知三类（{code}NotificationHelper::CATEGORY_LABELS{/code}）：
+
+::table
+| 类型 | 说明 |
+| --- | --- |
+| 重要系统通知 | 安全相关，{b}不受用户开关影响{/b} |
+| 一般系统通知 | 站点公告类 |
+| 系统交互 | 有人提到你、你的东西被处理了这类 |
+::end
+
+重要通知不能关——关掉就等于让人错过「你的密码被改了」这种信。
+
+:: 发信节流
+
+::table
+| 场景 | 节流 |
+| --- | --- |
+| 激活邮件重发 | {code}email_verify_last_sent_at{/code}，同一地址短时间只发一次 |
+| 管理员新工单提醒 | {code}admin_notify_window{/code}（默认 86400 秒 = 每天最多一封） |
+::end
+
+工单提醒的规则：窗口内{b}第一个{/b}工单进来时立刻发一封汇总，之后窗口内的只入库不发信，
+等下一个窗口开启时连带一起发。
+
+:: 拒收的地址
+
+{code}config/email-policy.php{/code} 拦掉保留域和保留 TLD（{code}example.com{/code}、{code}.test{/code}、{code}.invalid{/code} 这类）。
+拦下来统一回{b}同一句文案{/b}，不按域名分理由。
+
+加自己不想收的域名：
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: 发不出去的排查
+
+::# {code}.env{/code} / {code}installed.php{/code} 里 {code}smtp.host{/code} 是不是空的。
+::# 错误日志里搜 {code}SMTP{/code} 或 {code}mail{/code}，看连接结果和错误码。
+::# 用 {code}swaks{/code} 从命令行单独试一次（命令在 {link:integrate/smtp.md|SMTP} 里）。
+::# 收件方进垃圾箱？查 SPF / DKIM / DMARC。
+
+{b}页面上永远显示「已发送」{/b}，不管实际发没发——这是为了防止用「发信成功与否」探测邮箱是否存在。
+所以只能靠日志判断。
+
+:: 改邮件模板
+
+核心模板在 {code}src/EmailTemplate.php{/code}（结构）和各控制器的邮件正文里。改文案走 {code}t(){/code} 键，
+不要直接改字符串：邮件也要跟语言走。
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: 坑
+
+::* {b}{code}from_email{/code} 和 SMTP 账号不一致{/b}：被对方拒。
+::* {b}邮件里有相对链接{/b}：用户点开是 {code}http://localhost/...{/code}。链接一律用 {code}base_url{/code} 拼绝对地址。
+::* {b}大附件{/b}：证明材料不要塞邮件，只发链接。
+::* {b}通知邮件里放敏感信息{/b}：邮件会被转发，通知正文只写「发生了什么」，别写细节。
+
+:: 检查清单
+
+::* [ ] SMTP 配了，用真实邮箱收到过一封
+::* [ ] 主题前缀显示的是站点名，不是默认值
+::* [ ] 邮件里的链接是绝对地址且能打开
+::* [ ] 重要通知没被用户的开关关掉
+::* [ ] 拒收域名按需加过
+::* [ ] 错误日志里没有 SMTP 认证失败

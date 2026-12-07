@@ -1,0 +1,107 @@
+<h1>一次请求走过的路</h1>
+
+从访客点下链接到浏览器拿到 HTML，中间有固定的十来步。排查「为什么这里不生效」「为什么被弹到别的页」时，
+按这个顺序对一遍，比到处加 {code}var_dump{/code} 快。
+
+:: 阶段
+
+::table
+| # | 在哪 | 做什么 |
+| --- | --- | --- |
+| 1 | nginx | 静态文件直接发；{code}try_files{/code} 把其余请求交给 {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | 判断是否已安装，没装就 302 到 {code}/nomen-install/{/code} |
+| 3 | 同上 | 加载 {code}src/I18n.php{/code}，全局 {code}t(){/code} 从这里定义 |
+| 4 | 同上 | 输出安全响应头（nosniff / DENY / Referrer-Policy / CSP frame-ancestors） |
+| 5 | {code}Session::start(){/code} | 读 cookie、恢复会话、按 {code}login_ttl{/code} / {code}login_max_ttl{/code} 判断要不要续期 |
+| 6 | {code}I18n::init(){/code} | 定语言：{code}?lang{/code} > 账号偏好 > cookie > 浏览器 > 站点默认 |
+| 7 | {code}Plugins::boot(){/code} | 读 {code}config/plugins.php{/code}、校验 {code}requires{/code}、注册 autoload／钩子／特殊页／后台页／挂载点，再调各插件的 {code}boot{/code} |
+| 8 | 核心 {code}Nav::add(){/code} 等 | 注册核心导航、后台菜单 |
+| 9 | 两个闸 | 邮箱未验证 → {code}/activate{/code}；恢复模式 → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | 插件路由先灌，核心路由后灌（同名核心覆盖），后台插件页路由在核心之前 |
+| 11 | {code}Router::dispatch(){/code} | 精确匹配 → 带参数匹配 → 都没中给 404 |
+| 12 | 控制器 | 查库、校验 CSRF、准备数据 |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} 找模板 → 渲染成 {code}$content{/code} → {code}Skins::layoutFile(){/code} 找布局 → 输出 |
+| 14 | {code}Url::filterHtml(){/code} | 无伪静态模式下改写站内链接，再交给浏览器 |
+::end
+
+:: 两个闸（第 9 步）
+
+这两段在路由{b}之前{/b}执行，所以插件页面也在它们管辖范围内。
+
+{b}邮箱验证闸{/b}：已登录、但一个收信地址都没验证的账号，除了激活流程自己的页面，一律 302 到 {code}/activate{/code}。
+白名单是 {code}/activate*{/code}、{code}/logout{/code}、{code}/settings/emails/verify*{/code}。
+
+两个例外不拦：
+
+::* {code}/nomen-api*{/code}：站点 API 自己按令牌判权限，被弹去激活页就无法用程序访问。
+::* {code}/.well-known/openid-configuration{/code} 和 {code}/oidc/*{/code}：OIDC 的发现文档和公钥必须匿名可达。
+
+{b}恢复模式闸{/b}：账号进入安全修复流程后，{b}页面型 GET{/b} 全部拉回 {code}/recovery/secure{/code}，只放行
+{code}/recovery*{/code}、{code}/2fa/*{/code}、{code}/biometric/*{/code}、{code}/settings/biometrics{/code}、{code}/settings/emails/verify{/code}、{code}/activate*{/code}、{code}/logout{/code}、{code}/captcha{/code}。
+POST / AJAX 不拦——修复动作本身就是 POST，拦了接口就废了。
+
+自己在插件里判断这两个状态：
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: 路由顺序
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+插件路由先注册，但核心后注册会用{b}同名精确路径{/b}覆盖它。所以：
+
+::* 插件盖不掉 {code}/login{/code}、{code}/oauth/*{/code} 这类核心入口，这是故意的；
+::* 反过来，插件可以用一条很宽的通配路由截走大量地址，别这么干。
+
+:: 渲染
+
+{code}Response::view('login', $data, 'default'){/code}：
+
+::# {code}Skins::template('login'){/code}：当前皮肤 → 默认皮肤 → 核心 {code}templates/{/code}。
+::# {code}extract($data){/code} 后 {code}require{/code} 模板，缓冲成 {code}$content{/code}。
+::# {code}Skins::layoutFile('default'){/code}：当前皮肤 → {b}默认皮肤{/b}（没有核心兜底，所以皮肤必须自带三个布局）。
+::# 缓冲布局输出，整段过 {code}Url::filterHtml(){/code}——只在无伪静态模式下改站内链接。
+
+{code}Response::viewPartial(){/code} 走第一步和第二步，不套布局，直接返回字符串。插件给自己拼片段时用这个。
+
+:: 钩子在哪一步
+
+::table
+| 钩子 | 时机 |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | 控制器里，会话变动前后 |
+| {code}nav.items{/code} | 布局调 {code}Nav::items(){/code} 时 |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | 布局渲染时（由皮肤调用） |
+| {code}footer.links{/code} / {code}footer.html{/code} | {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | 首页渲染 |
+| {code}admin.*{/code} | {code}/api/admin/*{/code} 返回数据前 |
+| {code}meta.tags{/code} | head 里 meta 组装完 |
+::end
+
+完整清单看 {link:../hooks/index.md|钩子参考}。
+
+:: 排查用的顺序
+
+出问题先定位在哪一步：
+
+::table
+| 现象 | 大概在哪一步 |
+| --- | --- |
+| 一直 302 到 {code}/activate{/code} | 第 9 步邮箱闸 |
+| 一直 302 到 {code}/recovery/secure{/code} | 第 9 步恢复模式 |
+| 404 但地址是对的 | 第 11 步没匹配上（插件路由没注册？伪静态没配？） |
+| 500 且页面只有纯文本 | {code}ErrorPage{/code} 兜底，看错误日志 |
+| 样式没加载 | 第 1 步（nginx 把 {code}/plugin-assets/{/code} 拦了）或第 13 步（资源没登记） |
+| 站内链接全变成 {code}?page={/code} | 无伪静态模式开着，正常 |
+::end

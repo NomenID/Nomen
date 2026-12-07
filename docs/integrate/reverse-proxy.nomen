@@ -1,0 +1,134 @@
+<h1>反向代理与 CDN</h1>
+
+放在 nginx + Cloudflare 后面是最常见的部署。这一页是「必须配对的那几处」和「出了怪事查哪里」。
+
+:: root 指向 public
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+::end
+
+{b}root 必须是 {code}public/{/code}{/b}，不是项目根。项目根下有 {code}config/{/code}、{code}docs/{/code}、{code}data/{/code}，指错了整个站点的密码和配置
+都能被下载。
+
+:: 伪静态
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+::* 少了 {code}try_files{/code}：只有首页能开，{code}/login{/code} 全是 404。
+::* 少了 {code}$uri/{/code}：目录型地址（{code}/w/{/code}）会 404。
+::* 宝塔：站点设置 → 伪静态，贴这一段。
+
+不用伪静态的站点把 {code}config/installed.php{/code} 的 {code}app.pretty_urls{/code} 设成 {code}false{/code}，改用 {code}index.php?page={/code}。
+
+:: 两个必须放行的路径
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{b}{code}/plugin-assets/{/code}{/b}：很多面板的 vhost 自带 {code}location ~ .*\.(js|css)?${/code}，会抢在 PHP 前面去磁盘找
+{code}/plugin-assets/xxx/portal.css{/code}，找不到就 404。表现是「页面能开，但插件的样式和脚本全丢」。
+{code}^~{/code} 前缀匹配优先于正则，保证它一定进 PHP。
+
+{b}{code}/.well-known/{/code}{/b}：OIDC 的发现文档。不放行的表现是「发现文档 404，其它 OAuth 端点都正常」——接入方
+第一步就卡住，而且看着像没实现 OIDC。
+
+:: 真实 IP
+
+会话、限流、登录防护都按 IP 算。前面有 CDN 时，PHP 看到的都是 CDN 的 IP，等于全站共用一个限流桶。
+
+::code nginx
+set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+real_ip_header CF-Connecting-IP;
+::end
+
+配完在日志里抽查一条，确认记的是访客 IP。{b}别信 {code}X-Forwarded-For{/code} 的第一段{/b}，那是客户端可以随便写的，
+Cloudflare 会把真实 IP 放在 {code}CF-Connecting-IP{/code} 里。
+
+限流相关的坑：{code}login_ip_hard_limit{/code} 是每分钟 20 次。CDN 没透传真实 IP 时，一个办公室的人同时登录就能触发。
+
+:: 缓存
+
+::table
+| 内容 | 该不该缓存 |
+| --- | --- |
+| HTML 页面 | 不缓存（动态，带会话状态） |
+| {code}/css/*{/code} {code}/js/*{/code} {code}/assets/*{/code} | 缓存，靠 {code}?v={/code} 换版本 |
+| {code}/plugin-assets/*{/code} | 缓存，版本是文件修改时间 |
+| {code}/.well-known/*{/code} | 短缓存（5 分钟）即可 |
+| {code}/oauth/*{/code} {code}/api/*{/code} | 绝不缓存 |
+::end
+
+Cloudflare 默认会缓存扩展名像静态资源的响应。{b}判断某个地址是缓存还是回源{/b}：
+
+::code bash
+curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
+# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
+::end
+
+{code}BYPASS{/code} 不是错误，意思是这次没走缓存、回源了；{code}DYNAMIC{/code} 是动态内容不缓存。
+
+{b}404 也会被缓存{/b}（源站 404 带 {code}Cache-Control{/code} 时）。修好之后旧地址还 404，先看 {code}cf-cache-status{/code}。
+绕开的办法是换 {code}?v={/code}，让 URL 变掉。
+
+静态资源带 {code}Set-Cookie{/code}（有些 WAF 会加）时 CF 不缓存，这是面板 WAF 的行为，不是 Nomen 的问题。
+
+:: HTTPS
+
+::* 全站 HTTPS，HTTP 301 过去。{code}base_url{/code} 填 {code}https://{/code}。
+::* {code}webauthn_origin{/code} 必须和浏览器地址栏一致，否则生物识别注册会失败（{code}SecurityError{/code}）。
+::* OAuth 的 {code}redirect_uri{/code} 也必须是 https（除了 {code}localhost{/code}）。
+
+:: 子路径部署
+
+{b}不推荐{/b}，但能跑：
+
+::code nginx
+location /nomen/ {
+    alias /www/wwwroot/nomen/public/;
+    try_files $uri $uri/ /nomen/index.php$is_args$args;
+}
+::end
+
+要同时改 {code}config/brand.php{/code} 的 {code}base_url{/code} 带上 {code}/nomen{/code}，否则生成的链接、canonical、OAuth 回调都会指向
+根路径。很多地方拼的是绝对路径，子路径下容易漏一处；能上子域名就上子域名。
+
+:: 文件权限
+
+::code bash
+chown -R www:www /www/wwwroot/<站点>
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+::end
+
+要写的目录：{code}data/{/code}、{code}public/assets/{avatars,recovery,develops}/{/code}、{code}public/assets/skins/{/code}。
+发布包里解出来的文件常常是 666，上线前统一改成 644。
+
+:: 面板的常见拦截
+
+::* {b}{code}.user.ini{/code} 被 {code}chattr +i{/code}{/b}：{code}rsync --delete{/code} 会报 23 号错误，部署时排除它。
+::* {b}敏感文件规则按结尾拦{/b}：{code}/license{/code}、{code}/w/changelog{/code} 这种地址可能被规则命中，页面有内容但状态码 404。
+  放行写在站点的 extension conf 里。
+::* {b}面板重写 vhost{/b}：在面板里改过站点设置之后，{code}grep{/code} 一遍上面这几段还在不在。
+
+:: 检查清单
+
+::* [ ] root 指到 {code}public/{/code}
+::* [ ] {code}try_files{/code} 带 {code}$uri/{/code}
+::* [ ] {code}/plugin-assets/{/code} 和 {code}/.well-known/{/code} 放行
+::* [ ] CDN 透传真实 IP
+::* [ ] HTML 不缓存，静态资源带 {code}?v={/code}
+::* [ ] {code}base_url{/code} / {code}webauthn_origin{/code} 和实际地址一致
+::* [ ] 文件属主 {code}www:www{/code}，文件 644、目录 755

@@ -1,0 +1,93 @@
+<h1>前端插槽</h1>
+
+核心的登录 / 注册 / 二验页留了几个空插槽。插件把 HTML 挂进去就行，不用改核心 Vue 页面，也不用
+维护一个前端分叉。
+
+:: 可用插槽
+
+::table
+| 名称 | 位置 |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | 登录页主按钮上方（密码 / 邮箱验证码 / 生物识别三个面板共用） |
+| {code}auth.register.before_submit{/code} | 注册表单最后一步「完成注册」上方（只有最后一步渲染） |
+| {code}auth.2fa.before_submit{/code} | 两步验证主按钮上方 |
+::end
+
+:: 契约
+
+核心在页面上渲染一个空容器：
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+挂载和卸载时，在 {code}document{/code} 上派发两个事件：
+
+::table
+| 事件 | {code}detail{/code} | 什么时候 |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | 插槽进入 DOM 后 |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | 插槽移除前 |
+::end
+
+插件脚本用 {code}Plugins::script('<slug>', 'js/your-slot.js'){/code} 加载。脚本里：
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: 注意
+
+::* {b}登录页同一个名字有三个元素{/b}（密码 / 邮箱验证码 / 生物识别三个面板），但同时只会挂载当前面板。
+  切换面板会先发 {code}nomen:slot-unmount{/code}，再给新面板发 {code}nomen:slot{/code}；一定要在 unmount 里清理。
+::* {b}脚本可能比核心晚加载{/b}：后加载时先 {code}querySelectorAll('[data-nomen-slot="..."]'){/code} 扫一遍已有插槽。
+::* {b}插槽默认是空的{/b}：不要假设插件一定存在，核心不会因为插槽空着就报错。
+::* 插槽外层是 {code}display: contents{/code}，插件内容直接参与父级布局；不要依赖它是个块级盒子。
+::* 只挂自己的 UI，不要替换 / 删除核心的表单和按钮。
+
+新增插槽会写在这张表里；插件不要靠猜 {code}data-*{/code} 名字。

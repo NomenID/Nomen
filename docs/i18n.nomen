@@ -1,0 +1,92 @@
+<h1>多语言</h1>
+
+站点界面支持 {b}25 种语言{/b}（{code}locales/*.json{/code}），键就是英文原句。切语言不改 URL，走 cookie + 账号偏好。
+
+:: 语言是怎么定的
+
+优先级从高到低：
+
+::# {code}?lang=<code>{/code} 查询参数（兼容入口）
+::# 账号偏好（{code}users.locale{/code}）
+::# cookie
+::# 浏览器 {code}Accept-Language{/code}
+::# 站点默认（{code}app.language_default{/code}）
+
+{code}?lang={/code} 会写回 cookie，所以下一次不用带。
+
+:: 词条格式
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}键是英文原句{/b}，不是标识符。译者拿到句子就知道语境。
+::* {b}值缺了会回落{/b}：当前语言 → 英文 → 原句。
+::* {b}占位符用 {code}{:名字}{/code}{/b}，{code}--check{/code} 会核对原文和译文里的占位符一致。
+::* {code}{:sitename}{/code} 是全局占位符，自动替换成站点名，调用点不用传。
+
+:: 切换入口
+
+::table
+| 入口 | 行为 |
+| --- | --- |
+| 头部选择器（有 JS） | 下拉，选完跳 {code}/special/lang?select=<code>&rt=<当前页>{/code} |
+| 头部选择器（无 JS） | 普通链接指向 {code}/special/lang{/code} |
+| 移动端抽屉 | 只有 {code}/special/lang{/code} 一个入口，{b}首页不带 {code}rt{/code}{/b} |
+| {code}?lang=<code>{/code} | 直接生效并写 cookie |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code} 会设置语言然后 303 回 {code}/login{/code}。{code}rt{/code} 只接受站内路径。
+
+{b}页面源码里不出现 {code}?lang={/code} 链接{/b}（SEO 考虑），{code}?lang={/code} 只是兼容入口。
+
+:: 后台和邮件
+
+::* {b}后台固定中文{/b}：界面用 {code}tIn('zh-hans', ...){/code}，Vue 词典钉死 {code}zh-hans{/code}。这是有意设计，不是漏翻。
+::* {b}邮件跟随收件人的语言{/b}：{code}I18n::emailLocale(){/code} 按账号偏好 → 站点默认。别硬编码语言。
+
+:: 新增词条
+
+::code bash
+php docs-internal/i18n/extract.php          # 生成/补齐
+php docs-internal/i18n/extract.php --check  # 验收
+::end
+
+{code}--check{/code} 全绿才算完。它会报：
+
+::table
+| 提示 | 意思 |
+| --- | --- |
+| {code}[缺] 代码里有、en 没有{/code} | 新写的键没进词典 |
+| {code}[悬] en 里有、代码里扫不到{/code} | 改了文案但旧键还在，确认后删 |
+| {code}[缺条目] <语言> <键>{/code} | 这份语言文件少了这条 |
+| {code}[占位符不一致]{/code} | 原文和译文的 {code}{}{/code} 对不上 |
+::end
+
+{b}扫描只认字面量{/b}：{code}t('Sign in'){/code} 收得到，{code}t($label){/code} 收不到。所以文案别用变量拼。
+
+:: 加一门新语言
+
+::# 在 {code}locales/languages.php{/code} 里加语言定义（code、名称、是否 RTL）。
+::# 从 {code}en.json{/code} 复制一份成 {code}<code>.json{/code}，翻译。
+::# {code}php docs-internal/i18n/extract.php --check{/code}。
+::# RTL 语言要确认 {code}public/css/rtl.css{/code} 覆盖到了。
+
+:: 坑
+
+::* {b}改已有键的措辞 = 25 个语言文件全动{/b}。要改就新增键，旧的标悬空后删。
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b} 会让提取器把 {code}'zh-hans'{/code} 当成键，第二参保持纯变量。
+::* {b}{code}t(){/code} 的输出是当 HTML 拼的{/b}（有些键里带 {code}<a>{/code}），所以文案里的 {code}+{/code} 之类不会出问题，但插进去的参数要自己转义。
+::* {b}页面源码里的 {code}?lang={/code}{/b}：改成 {code}/special/lang{/code} 是为了 SEO，别再往模板里加回 {code}?lang={/code}。
+::* {b}翻译质量的顺序{/b}：先把中文和英文写对，其余语言机翻后人工过一遍术语。
+
+:: 检查清单
+
+::* [ ] {code}--check{/code} 全绿
+::* [ ] 新语言在 {code}languages.php{/code} 里
+::* [ ] RTL 语言布局镜像正确
+::* [ ] 邮件用的是收件人语言
+::* [ ] 没在模板里硬编码中文

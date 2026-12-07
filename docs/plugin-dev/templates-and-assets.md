@@ -1,7 +1,6 @@
-# 模板与资源
+<h1>模板与资源</h1>
 
-插件的 HTML 只有两条出路：`templates/` 里的 PHP 文件，或者处理函数里直接拼字符串。**超过二十行的 HTML 就别拼了**，
-放进模板，皮肤还能覆盖它。
+插件的 HTML 只有两条出路：`templates/` 里的 PHP 文件，或者处理函数里直接拼字符串。**超过二十行的 HTML 就别拼了**， 放进模板，皮肤还能覆盖它。
 
 ## 模板
 
@@ -48,11 +47,10 @@ $html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片�
 查找顺序（`Skins::template()`）：
 
 1. 当前皮肤 `skins/<skin>/templates/@example/list.php`
-2. 默认皮肤 `skins/<skin>/templates/@example/list.php`
-3. 插件自己 `plugins/example/templates/list.php`
+1. 默认皮肤 `skins/<skin>/templates/@example/list.php`
+1. 插件自己 `plugins/example/templates/list.php`
 
-插件自带布局同理，皮肤放在 `skins/<skin>/layouts/@example/wide.php`。所以插件管内容、皮肤管外观，
-站长换皮肤时插件页面跟着变。
+插件自带布局同理，皮肤放在 `skins/<skin>/layouts/@example/wide.php`。所以插件管内容、皮肤管外观， 站长换皮肤时插件页面跟着变。
 
 ### 公共片段别自己复制
 
@@ -112,7 +110,7 @@ public static function boot(): void
 ### 能发什么
 
 | 类型 | 扩展名 |
-|---|---|
+| --- | --- |
 | 样式 | css |
 | 脚本 | js |
 | 图片 | svg png jpg jpeg gif webp ico |
@@ -121,8 +119,7 @@ public static function boot(): void
 
 其它类型一律 404。`.php`、`.sql`、`.env` 这些永远发不出去，路径也不能跳出 `assets/`。
 
-资源响应带 `Cache-Control: public, max-age=604800`（7 天）。**改了文件但版本号没变时**，CDN 和浏览器可能还拿旧的；
-`assetUrl()` 的 mtime 版本号能解决这个，手写地址的话自己加 `?v=<8 位随机>`。
+资源响应带 `Cache-Control: public, max-age=604800`（7 天）。**改了文件但版本号没变时**，CDN 和浏览器可能还拿旧的； `assetUrl()` 的 mtime 版本号能解决这个，手写地址的话自己加 `?v=<8 位随机>`。
 
 ### CSS 用站点的变量
 
@@ -136,8 +133,7 @@ public static function boot(): void
 }
 ```
 
-`var()` 的第二个参数是兜底值，皮肤没定义这个变量时用它。完整的变量表见 [皮肤的静态资源](../skin-dev/assets.md)。
-品牌色只做点缀，别整块铺。
+`var()` 的第二个参数是兜底值，皮肤没定义这个变量时用它。完整的变量表见 [皮肤的静态资源](../skin-dev/assets.md)。 品牌色只做点缀，别整块铺。
 
 ## 给别的组件补东西
 
@@ -162,8 +158,7 @@ if (window.NomenQr && typeof window.NomenQr.render === 'function') {
 }
 ```
 
-现有的例子是 `totp-qr` 插件：它在浏览器里画两步验证的二维码，密钥不出站；没装这个插件时设置页只显示密钥文本。
-写这类插件记得**核心不知道你的存在也能跑**，别让缺了插件就白屏。
+现有的例子是 `totp-qr` 插件：它在浏览器里画两步验证的二维码，密钥不出站；没装这个插件时设置页只显示密钥文本。 写这类插件记得**核心不知道你的存在也能跑**，别让缺了插件就白屏。
 
 ## 检查清单
 

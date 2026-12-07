@@ -1,0 +1,135 @@
+<h1>写一个插件</h1>
+
+插件是一个目录 {code}plugins/<slug>/{/code}，里面有 {code}plugin.json{/code}。装插件不用改核心代码：放进 {code}plugins/{/code}，用
+{code}php bin/nomen plugins enable <slug>{/code} 启用（它会把目录名写进 {code}config/plugins.php{/code} 的 {code}enabled{/code}）。
+
+这篇从骨架仓库开始，一步一步改出一个能用的插件。后面几篇分别讲清单、钩子、页面、后台、模板、前端插槽、
+迁移、API 和多语言。
+
+:: 一、拿到骨架
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+或者直接复制一份目录。骨架里已经有一个特殊页、一个钩子和一份样式表：
+
+::code
+example/
+├── plugin.json            清单
+├── src/Plugin.php         boot + 钩子处理函数
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+启用它：
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+这一步会跑插件自己的迁移、调清单里的 {code}install{/code} / {code}enable{/code} 回调，然后写 {code}config/plugins.php{/code}。
+也可以直接改那个文件的 {code}enabled{/code} 数组，效果一样，只是跳过回调。
+
+访问 {code}/special/example{/code}，能看到骨架自带的那个小表格；登录页上方会多一行提示。
+
+::code bash
+php bin/nomen plugins list
+::end
+
+会列出所有插件和三态：{code}启用{/code} / {code}未启用{/code} / {code}启用但加载失败{/code}。加载失败的那行上面通常还有一行原因，比如
+{code}要求 Nomen >=1.5.0，当前 1.3.10{/code}。
+
+:: 二、请求进来时发生了什么
+
+::# {code}public/index.php{/code} 调 {code}Plugins::boot(){/code}。
+::# 读 {code}config/plugins.php{/code} 的 {code}enabled{/code}，按 {code}requires.plugins{/code} 排好先后，再逐个读 {code}plugins/<slug>/plugin.json{/code}。
+::# 校验 {code}requires{/code}（Nomen 版本、PHP 扩展、依赖的插件）。不满足就跳过，{code}error_log{/code} 里记一条，页面上什么都不显示。
+::# 注册 {code}autoload{/code} 的 PSR-4 前缀，挂 {code}hooks{/code}、{code}provides{/code}、{code}permissions{/code}、{code}settings{/code}、页面、挂载点、{code}assets{/code}、
+  {code}schedule{/code}，最后才调 {code}boot{/code}。
+::# 核心路由注册在插件路由之后，所以插件盖不掉 {code}/login{/code}、{code}/oauth/*{/code} 这些入口。
+
+{code}boot{/code} 只跑一次，适合注册路由、后台页面、CLI 命令。{b}不要{/b}在 {code}boot{/code} 里查库、发信、写日志——每个请求都会跑它。
+
+:: 三、第一次改动：换个 slug
+
+骨架里的 slug 是 {code}example{/code}，换成你自己的名字（比如 {code}bookmarks{/code}）要动四处：
+
+::table
+| 位置 | 改什么 |
+| --- | --- |
+| 目录名 | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}、{code}description{/code}，{code}autoload{/code} 的前缀、{code}boot{/code} 和钩子里的类名 |
+| {code}src/Plugin.php{/code} | {code}namespace Nomen\Plugin\Bookmarks;{/code} |
+| {code}Assets{/code} 的登记 | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}，资源文件名一起改 |
+::end
+
+命名空间前缀习惯是 {code}Nomen\Plugin\<首字母大写的 slug>{/code}，目录是 {code}src/{/code}。类名和文件名要对上，PSR-4 才找得到。
+
+:: 四、改这一页
+
+{code}src/Plugin.php{/code} 的 {code}renderStatus(){/code} 返回 HTML 字符串，核心把它放进特殊页外壳里：
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<模板>', $数据){/code} 渲染 {code}templates/status.php{/code} 并把结果当字符串返回。数据用关联数组传，
+模板里直接当变量用（{code}extract(){/code} 过的）。
+
+模板里所有输出都要转义，这是硬要求：
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 五、改文案要改词典
+
+{code}t(){/code} 的键是{b}英文原句{/b}，不是一个短标识。{code}t('Bookmarks'){/code} 在英文站原样输出，在中文站去
+{code}i18n/zh-hans.json{/code} 找 {code}"Bookmarks"{/code} 对应的译文；找不到就回落到英文原句。
+
+所以新加一句文案要做两件事：代码里写 {code}t('English sentence.'){/code}，然后把这一句加到 {code}i18n/en.json{/code}（键=值）和
+{code}i18n/zh-hans.json{/code}（键=中文译文）。其余语言缺了只会回落成英文，不会报错。
+
+:: 六、调试
+
+::* {b}页面白屏 / 500{/b}：看 PHP 错误日志（{code}/www/wwwlogs/<域名>.error.log{/code}，本地看 {code}php -S{/code} 的输出）。插件加载失败
+  不一定是致命错误，{code}plugins list{/code} 里会标出来。
+::* {b}改了没反应{/b}：opcache 开着且关了时间戳校验时要 reload PHP-FPM；纯 PHP 文件保存后刷新通常就生效。
+::* {b}路由 404{/b}：{code}Plugins::route(){/code} 只在 {code}boot{/code} 里有效；挂载点在 {code}plugin.json{/code} 里声明了也要自己注册路由。
+::* {b}钩子没跑{/b}：先用 {code}php bin/nomen plugins list{/code} 确认插件是 {code}启用{/code}，再看清单里 {code}hooks{/code} 的类名和方法名是否拼对。
+
+:: 七、别做的事
+
+::* {b}不要 ALTER 核心表。{/b} 核心表结构不是插件 API，升级时会变。要存数据就用插件自己的表（见
+  {link:migrations.md|迁移与命令}）。
+::* {b}不要把 {code}vendor/{/code} 塞进插件目录。{/b} 依赖装到项目根，插件直接用自动加载。
+::* {b}不要把密钥、Token、密码写进 {code}ActivityLog{/code} 或通知正文。{/b} 后台和 CSV 都会把它们导出来。
+::* {b}插件跑的是全权限 PHP{/b}，等于站点代码权限。只装信得过的插件。
+
+:: 接下来
+
+::table
+| 想看什么 | 去哪 |
+| --- | --- |
+| {code}plugin.json{/code} 每个字段 | {link:manifest.md|清单字段} |
+| 写说明文字、注册语法 | {link:../nomencode.md|NomenCode} |
+| 挂钩子改行为 | {link:hooks.md|钩子} |
+| 加页面、加路由、加公开入口 | {link:pages-and-routes.md|页面与路由} |
+| 加后台页面 | {link:admin-pages.md|后台页面} |
+| 往前端页面里挂 UI | {link:ui-slots.md|前端插槽} |
+| 模板与静态资源 | {link:templates-and-assets.md|模板与资源} |
+| 建表、跑迁移、注册命令 | {link:migrations.md|迁移与命令} |
+| 启用、停用、卸载、升级 | {link:lifecycle.md|生命周期} |
+| 给 {code}/nomen-api{/code} 加模块 | {link:api.md|站点 API} |
+| 多语言 | {link:i18n.md|多语言} |
+| 发版 | {link:release.md|发布} |
+::end

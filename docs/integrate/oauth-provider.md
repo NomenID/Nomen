@@ -1,14 +1,13 @@
-# 接入外部身份提供方
+<h1>接入外部身份提供方</h1>
 
-除了自带的 GitHub / Google / Microsoft / CaelLabID，还能接任何标准 OAuth2 提供方。配置在后台
-「登录方式」里改，不写进代码。
+除了自带的 GitHub / Google / Microsoft / CaelLabID，还能接任何标准 OAuth2 提供方。配置在后台 「登录方式」里改，不写进代码。
 
 ## 在后台建
 
 后台 →「登录方式」→ 新建提供方。字段：
 
 | 字段 | 说明 |
-|---|---|
+| --- | --- |
 | slug | 地址里用，`/auth/<slug>/redirect` |
 | 名称 | 按钮上的文字，写英文原句（会过 `t()`） |
 | 类型 | 目前只有 `oauth2` |
@@ -30,11 +29,10 @@ https://你的站点/auth/<slug>/callback
 
 ## 预设
 
-`config/identity-providers.php` 里预置了四家的地址和字段映射，后台新建时会带出来。改这份文件只影响
-**新建时**的初始值，已经在后台建过的以数据库为准。
+`config/identity-providers.php` 里预置了四家的地址和字段映射，后台新建时会带出来。改这份文件只影响 **新建时**的初始值，已经在后台建过的以数据库为准。
 
 | 预设 | 字段映射要点 |
-|---|---|
+| --- | --- |
 | GitHub | `subject_field: id`，邮箱要单独查 `emails_url` |
 | Google | 有 `email_verified` |
 | Microsoft | 用 `sub` 当 ID，不是 `id` |
@@ -67,8 +65,7 @@ https://你的站点/auth/<slug>/callback
 ```
 
 - `subject_field` 是**唯一 ID**，必须稳定不变。用邮箱当 ID 是错的——邮箱会改。
-- `email_verified_field` 留空表示**信任对方返回的邮箱**。对方有验证标记（比如 `email_verified: true`）就填上，
-  否则未验证邮箱也能自动合并到已有账号，等于给了冒名入口。
+- `email_verified_field` 留空表示**信任对方返回的邮箱**。对方有验证标记（比如 `email_verified: true`）就填上， 否则未验证邮箱也能自动合并到已有账号，等于给了冒名入口。
 - 字段是**点号路径**时按嵌套取（`user.email` 这种），具体看管理页的提示。
 
 ## 已验证邮箱才合并
@@ -99,7 +96,7 @@ https://你的站点/auth/<slug>/callback
 登录链路上卡住时，先看浏览器停在哪个域名：
 
 | 停在哪 | 说明 |
-|---|---|
+| --- | --- |
 | 对方的域名 | 对方那边的事：账号没登录、应用没授权、回调地址没登记 |
 | 本站 `/auth/<slug>/callback` 但 500 | 字段映射或 token 交换出错，看错误日志 |
 | 本站 `/login` 又回来了，没登录成功 | 回调里 `state` 不匹配，或者创建用户的逻辑拒了（邮箱被策略拦下） |

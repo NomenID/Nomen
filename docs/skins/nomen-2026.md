@@ -1,4 +1,4 @@
-# nomen-2026（默认皮肤）
+<h1>nomen-2026（默认皮肤）</h1>
 
 星野背景 + 卡片式认证页。默认皮肤，新装站开箱就是这个。
 
@@ -18,8 +18,7 @@ nomen-2026/
 
 ## 特点
 
-- **星野背景**：`require Skins::template('_site_sky')` 引入核心片段，铺在页面底层。
-  不想要就覆盖 `_site_sky` 成空文件——这也是「皮肤能覆盖公共片段」的示例。
+- **星野背景**：`require Skins::template('_site_sky')` 引入核心片段，铺在页面底层。 不想要就覆盖 `_site_sky` 成空文件——这也是「皮肤能覆盖公共片段」的示例。
 - **深浅色**：`data-theme` 挂在 `<html>` 上，`style.css` 里两套变量。首屏有内联脚本防闪。
 - **卡片式认证页**：登录 / 注册 / 两步验证都是居中卡片，样式来自核心 CSS，皮肤只负责布局。
 - **移动端抽屉**：`_mobile_menu` 片段，登录后带通知角标。
@@ -33,7 +32,7 @@ nomen-2026/
 ## 定制建议
 
 | 想改 | 改哪 |
-|---|---|
+| --- | --- |
 | 配色 | 覆盖 CSS 变量 `:root` 和 `[data-theme="light"]` 两处 |
 | 首页文案 / 按钮 | 后台「首页」，不用碰皮肤 |
 | 去掉星空 | 覆盖 `_site_sky` 模板 |
@@ -42,11 +41,10 @@ nomen-2026/
 
 ## 坑
 
-- **别把 `landing.php` 和 `home.php` 搞混**：前者是这个皮肤自带的落地页模板，后者是核心的默认首页。
-  后台把首页切成「默认模式」时用的是 `home.php`。
+- **别把 `landing.php` 和 `home.php` 搞混**：前者是这个皮肤自带的落地页模板，后者是核心的默认首页。 后台把首页切成「默认模式」时用的是 `home.php`。
 - **`app.php` / `admin-app.php` 不要加 PHP 页头**：Vue 组件自己画导航，加了会叠两层。
 - **改完 CSS 记得换 `?v=`**：`style.css` 的版本号在布局里写死，改了文件不换版本，浏览器和 CDN 还拿旧的。
 
 ## 源码
 
-<https://github.com/NomenID/skin-nomen-2026>（Apache-2.0）
+[https://github.com/NomenID/skin-nomen-2026](https://github.com/NomenID/skin-nomen-2026)（Apache-2.0）

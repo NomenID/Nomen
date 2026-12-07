@@ -1,7 +1,6 @@
-# 清单字段
+<h1>清单字段</h1>
 
-`plugin.json` 是一个严格 JSON（不能写 `//` 注释，写一行整个插件就加载不了）。最少要有 `name`、`version`、
-`autoload` 和 `boot` 里的至少一项，其余按需要加。
+`plugin.json` 是一个严格 JSON（不能写 `//` 注释，写一行整个插件就加载不了）。最少要有 `name`、`version`、 `autoload` 和 `boot` 里的至少一项，其余按需要加。
 
 骨架里的清单：
 
@@ -35,7 +34,7 @@
 ## 字段一览
 
 | 字段 | 类型 | 说明 |
-|---|---|---|
+| --- | --- | --- |
 | `name` | 字符串 | 显示名，`/special/version` 里列出来 |
 | `version` | 字符串 | 插件自己的版本号，跟核心版本无关 |
 | `description` | 字符串 | **写成英文原句**，渲染时会过 `t()`；译文放 `i18n/<语言>.json` |
@@ -69,11 +68,9 @@
 }
 ```
 
-版本比较用 PHP 的 `version_compare`，`>=`、`<`、`^` 这些写法都认。快速构建版本号（`1.5.0+qb.20261112`）比较时
-会先去掉 `+` 后面的部分，所以对着 qb 版本开发不用改约束。
+版本比较用 PHP 的 `version_compare`，`>=`、`<`、`^` 这些写法都认。快速构建版本号（`1.5.0+qb.20261112`）比较时 会先去掉 `+` 后面的部分，所以对着 qb 版本开发不用改约束。
 
-**不满足要求时插件不会报错页面**，只在 `error_log` 里写一行，`php bin/nomen plugins list` 里显示
-`未启用` 或 `启用但加载失败`。排查插件「为什么没反应」先看这里。
+**不满足要求时插件不会报错页面**，只在 `error_log` 里写一行，`php bin/nomen plugins list` 里显示 `未启用` 或 `启用但加载失败`。排查插件「为什么没反应」先看这里。
 
 ## autoload
 
@@ -83,8 +80,7 @@
 }
 ```
 
-前缀必须以 `\\` 结尾（JSON 里转义过的反斜杠）。类 `Nomen\Plugin\Example\Hooks` 对应 `src/Hooks.php`。
-文件名和类名必须完全一致，大小写也一样——Linux 上大小写敏感，Windows 上的小写测试会骗人。
+前缀必须以 `\\` 结尾（JSON 里转义过的反斜杠）。类 `Nomen\Plugin\Example\Hooks` 对应 `src/Hooks.php`。 文件名和类名必须完全一致，大小写也一样——Linux 上大小写敏感，Windows 上的小写测试会骗人。
 
 一个插件可以注册多个前缀，也可以只写一个不需要 `src/` 目录的插件（纯钩子函数写在 `boot` 里）。
 
@@ -94,11 +90,9 @@
 "boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
 ```
 
-注册顺序是：`autoload` → `hooks` → `provides`（只登记） → `specialPages` → `adminPages` → `mounts` → **`boot`**。
-所以 `boot` 里能直接用已经注册好的东西，但钩子里的代码不能假设 `boot` 已经跑过（`boot` 最后才跑）。
+注册顺序是：`autoload` → `hooks` → `provides`（只登记） → `specialPages` → `adminPages` → `mounts` → **`boot`**。 所以 `boot` 里能直接用已经注册好的东西，但钩子里的代码不能假设 `boot` 已经跑过（`boot` 最后才跑）。
 
-`boot` 适合做：注册路由（`Plugins::route()`）、注册后台页面（`Admin::page()`）、注册命令（`Plugins::command()`）、
-注册缓存驱动（`Cache::registerDriver()`）。
+`boot` 适合做：注册路由（`Plugins::route()`）、注册后台页面（`Admin::page()`）、注册命令（`Plugins::command()`）、 注册缓存驱动（`Cache::registerDriver()`）。
 
 不适合做：查库、发邮件、写日志。每个请求都会执行 `boot`。
 
@@ -156,8 +150,7 @@
 }
 ```
 
-挂载点是**公开入口的声明**，不是路由。它的作用是：后台「接入点」页能列出插件占了哪个地址、站长能改路径；
-改完写回 `config/plugins/<slug>.json`，插件用 `Plugins::config()` 重新读。
+挂载点是**公开入口的声明**，不是路由。它的作用是：后台「接入点」页能列出插件占了哪个地址、站长能改路径； 改完写回 `config/plugins/<slug>.json`，插件用 `Plugins::config()` 重新读。
 
 ```php
 $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
@@ -185,8 +178,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 
 ## requires.message
 
-可选，一段 NomenCode，用来说明为什么需要这些插件。后台 `/special/plugins` 会把它渲染成说明文字；
-不写时：有依赖就列出状态标签（已启用 / 未安装 / 版本过低 / 加载失败），没有依赖就显示「没有前置插件」。
+可选，一段 NomenCode，用来说明为什么需要这些插件。后台 `/special/plugins` 会把它渲染成说明文字； 不写时：有依赖就列出状态标签（已启用 / 未安装 / 版本过低 / 加载失败），没有依赖就显示「没有前置插件」。
 
 ```json
 "requires": {
@@ -198,8 +190,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ```
 
-`message` 按英文原句写，渲染前会过 `t()`；要翻译就把整句（包括 `{}` 语法）抄进插件自己的
-`i18n/<语言>.json`。语法见 [NomenCode](../nomencode.md)。
+`message` 按英文原句写，渲染前会过 `t()`；要翻译就把整句（包括 `{}` 语法）抄进插件自己的 `i18n/<语言>.json`。语法见 [NomenCode](../nomencode.md)。
 
 ## nomenCode
 
@@ -223,8 +214,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - `functions`：`{references}` / `{references:参数|参数}`，回调 `($args, $context)`。
 - `directives`：`@cite|...`，值和 `NomenCode::registerDirective()` 的选项一样；要裸写就写 `"bare": true`。
 - 回调返回字符串按纯文本转义；返回 `['html' => ...]` 原样输出。
-- 也可以在 `boot` 里直接调 `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()`，
-  效果一样。语法见 [NomenCode](../nomencode.md)。
+- 也可以在 `boot` 里直接调 `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()`， 效果一样。语法见 [NomenCode](../nomencode.md)。
 
 ## permissions
 
@@ -240,8 +230,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 
 - 能力名用小写字母、数字和点，建议带插件前缀（`bookmarks.`），免得和核心或别的插件撞名。
 - `label` / `description` 是词典键，渲染时过 `t()`。
-- `defaults` 只填「谁都没规定过」的空档：后台写的规则和 `config/permissions.php` 都压得住它。
-  插件升级改了默认值，不会把站长改过的站悄悄改回去。
+- `defaults` 只填「谁都没规定过」的空档：后台写的规则和 `config/permissions.php` 都压得住它。 插件升级改了默认值，不会把站长改过的站悄悄改回去。
 - 判定仍然只认能力：路由中间件写 `['can:bookmarks.manage']`，或者代码里 `Gate::can('bookmarks.manage')`。
 
 ## settings
@@ -261,7 +250,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ```
 
 | 键 | 说明 |
-|---|---|
+| --- | --- |
 | `type` | `string` / `text` / `bool` / `int` / `float` / `enum` / `list` / `url` / `email` |
 | `default` | 没存过值时用它；不合法会退回类型默认值并记日志 |
 | `label` / `description` | 词典键 |
@@ -357,14 +346,13 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ## 常见错误
 
 | 现象 | 原因 |
-|---|---|
+| --- | --- |
 | 插件列表里显示 `启用但加载失败`，日志说「不可调用」 | `hooks` 里的类名或方法名拼错，或者 `autoload` 前缀和 `namespace` 不一致 |
 | 改了东西没生效 | 文件在，但 `enabled` 里没加；或者 opcache 没刷新 |
 | `plugin.json` 明明写了 `specialPages` 却 404 | 键名大小写没问题的话，看 `handler` 是否可调用；特殊页 slug 是小写匹配的 |
 | 描述在中文站还是英文 | `i18n/zh-hans.json` 缺这一条；`description` 的键就是英文原句本身 |
 
-读配置 / 环境变量时，0 是合法值的键（开关上限之类）**别用 `?:` 兜底**——PHP 里 `"0"` 是 falsy，
-用户设了 0 会被静默跳回默认值，报错都看不到。用 `??` 读数组，环境变量用显式判空：
+读配置 / 环境变量时，0 是合法值的键（开关上限之类）**别用 `?:` 兜底**——PHP 里 `"0"` 是 falsy， 用户设了 0 会被静默跳回默认值，报错都看不到。用 `??` 读数组，环境变量用显式判空：
 
 ```php
 // 错：设 0 会被吞掉，永远拿到 64

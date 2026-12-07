@@ -1,0 +1,46 @@
+<h1>官方皮肤</h1>
+
+都是独立仓库、Apache-2.0。{code}nomen-2026{/code} 随包分发；{code}nomen-ssr{/code} 从 2026-11-25 起改为手动安装：
+
+::table
+| 皮肤 | 定位 | 安装 |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | 默认皮肤：星野背景、卡片式认证页 | 随包 |
+| {link:nomen-ssr.md|nomen-ssr} | 轻量：无星图、纯 PHP 输出、窄栏阅读 | 手动安装 |
+::end
+
+{code}nomen-ssr{/code} 安装：clone 到 {code}skins/nomen-ssr/{/code}，再把 {code}nomen-ssr{/code} 加进 {code}config/skins.php{/code} 的 {code}enabled{/code}。
+
+:: 启用与切换
+
+{code}config/skins.php{/code}：
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}：未登录访客看到的皮肤，{code}DEFAULT_SKIN{/code} 环境变量优先。
+::* {code}enabled{/code}：用户能在设置页里选的那些。整个键不写表示不限制。
+::* {code}default{/code} 指向不存在的皮肤时自动落到列表里第一个可用的。
+
+用户的选择优先于站点默认：账号设置 → cookie {code}nomen_skin{/code} → 站点默认。所以换默认皮肤{b}不影响已有用户{/b}。
+
+:: 共同结构
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+样式都复用核心的 {code}public/css/style.css{/code}，皮肤本身不带 CSS 文件——改配色靠 CSS 变量，不靠覆盖样式表。
+
+:: 自己写一个
+
+见 {link:../skin-dev/index.md|写一个皮肤} 和骨架仓
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}。

@@ -1,0 +1,133 @@
+<h1>站点 API</h1>
+
+{code}/nomen-api{/code} 是给程序读数据的只读接口，参数照 MediaWiki 的习惯：{code}action=query{/code} 加 {code}meta{/code} / {code}list{/code} / {code}titles{/code}。
+返回的永远是 JSON，形状固定成 {code}{...}{/code}，不跟请求头协商。
+
+:: 基本用法
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| 参数 | 说明 |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / 插件注册的 action；不传等于 {code}help{/code} |
+| {code}format{/code} | 只支持 {code}json{/code}（别的值 400） |
+| {code}meta{/code} | 站点级信息模块 |
+| {code}list{/code} | 列表模块，支持 {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | 按标题取字段，多个用 {code}|{/code} 分隔 |
+::end
+
+{b}数组参数会被丢掉{/b}（{code}?x[]=1{/code} 这种），所有值按字符串处理。
+
+:: 核心模块
+
+::table
+| 模块 | 形状 | 内容 |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | 站点名、地址、语言、版本、皮肤、插件清单 |
+| {code}meta=version{/code} | query | 程序版本、PHP 版本、数据库类型 |
+| {code}list=allpages{/code} | query | 已发布的 Pages 页面（需要 Pages 插件） |
+| {code}prop=info{/code} | titles | 页面元信息 |
+| {code}prop=content{/code} | titles | 页面正文（Markdown） |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} 是 Pages 插件注册的，没装 Pages 就没有这三个。
+
+:: 限流与权限
+
+::* {b}全站 120 次 / 分钟 / IP{/b}，超了 429 + {code}Retry-After{/code}。
+::* 模块两级权限：{code}public{/code}（匿名）和 {code}admin{/code}（管理员会话，或管理员 OAuth Bearer 令牌）。
+::* 写错权限名的插件模块会{b}直接 500{/b}，不会默认放行。
+
+:: 总开关
+
+后台「设置」里的 {code}api.nomen_api{/code}，默认开。关掉后整个 {code}/nomen-api{/code} 回 404——包括插件注册的模块。
+
+如果站点在用外部程序对接这个接口，关之前先确认。
+
+:: 错误
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | 含义 |
+| --- | --- |
+| {code}badvalue{/code} | 参数不合法（比如 {code}format=xml{/code}） |
+| {code}nosuchaction{/code} | 没有这个 action |
+| {code}ratelimited{/code} | 触发限流 |
+| {code}api-disabled{/code} | 总开关关着 |
+| {code}permissiondenied{/code} | 需要管理员 |
+::end
+
+:: 自己加模块
+
+见 {link:plugin-dev/api.md|插件开发 / 站点 API}。
+
+:: 在无伪静态的站点上
+
+地址变成：
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+{code}page=nomen-api{/code} 这一段是路由，后面的参数和正常模式一样。
+
+:: 版本与发布源
+
+这两个是独立于 {code}/nomen-api{/code} 的小接口：
+
+::table
+| 端点 | 说明 |
+| --- | --- |
+| {code}GET /api/version{/code} | 本站实际在跑的版本（{code}product{/code} / {code}version{/code} / {code}url{/code}） |
+| {code}GET /official-api/releases/latest{/code} | 官方发布源，由官方站的 {code}official{/code} 插件提供；普通站点默认没有 |
+::end
+
+发布源返回：
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} 是 {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}。自动更新的规则见
+{link:ops/auto-update.md|自动更新}。
+
+:: 坑
+
+::* {b}{code}formatversion{/code}{/b}：返回形状固定是 {code}formatversion=2{/code} 的风格（对象数组），不认 {code}formatversion{/code} 参数。
+::* {b}{code}continue{/code}{/b}：列表放不下时会带 {code}continue{/code}，客户端拿它翻页，别自己算 offset。
+::* {b}{code}titles{/code} 一次给太多{/b}：几十个没问题，上千个会超时——分批。
+::* {b}{code}admin{/code} 模块用 OAuth 令牌{/b}：令牌必须是管理员账号签发的，普通用户的令牌一样 403。
+
+:: 检查清单
+
+::* [ ] {code}action=help{/code} 能列出模块
+::* [ ] 外部程序用的是 {code}/nomen-api{/code} 而不是直接读库
+::* [ ] 限流够不够用（120 次/分钟/IP）
+::* [ ] 关掉总开关之前沟通过
+::* [ ] 私有数据的模块都标了 {code}admin{/code}

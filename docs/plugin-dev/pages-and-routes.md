@@ -1,9 +1,9 @@
-# 页面与路由
+<h1>页面与路由</h1>
 
 插件对外提供地址有三种方式，用途不同：
 
 | 方式 | 地址 | 适合 |
-|---|---|---|
+| --- | --- | --- |
 | 特殊页 | `/special/<slug>` | 状态页、说明页、给管理员看的检查页 |
 | 挂载点 + 路由 | 你自己定，默认 `/example` | 插件的正经入口，站长可能会改路径 |
 | 只注册路由 | 固定路径 | 内部接口、资源出口、回调地址 |
@@ -124,7 +124,7 @@ Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静�
 第三个参数是中间件数组，现有两个：
 
 | 名字 | 效果 |
-|---|---|
+| --- | --- |
 | `auth` | 未登录 302 到 `/login`，带回跳地址 |
 | `admin` | 在 `auth` 之上再要求管理员，否则 403 |
 
@@ -165,8 +165,7 @@ Plugins::style('example', 'example.css');
 Plugins::script('example', 'example.js');
 ```
 
-2. 自己注册一条路由发文件（需要权限判断、或者文件不在 `assets/` 下时）。核心的 `/plugin-assets/` 只发白名单
-   类型（css、js、图片、字体、json），路径不能跳出 `assets/`。
+1. 自己注册一条路由发文件（需要权限判断、或者文件不在 `assets/` 下时）。核心的 `/plugin-assets/` 只发白名单 类型（css、js、图片、字体、json），路径不能跳出 `assets/`。
 
 细节见 [模板与资源](templates-and-assets.md)。
 
@@ -216,5 +215,4 @@ final class Board
 }
 ```
 
-`Response::view('@<slug>/<模板>', $数据, 'default')` 用站点默认布局；想让插件自带布局就写
-`'@<slug>/<布局名>'`，皮肤仍然能覆盖。
+`Response::view('@<slug>/<模板>', $数据, 'default')` 用站点默认布局；想让插件自带布局就写 `'@<slug>/<布局名>'`，皮肤仍然能覆盖。

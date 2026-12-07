@@ -1,4 +1,4 @@
-# 自动更新
+<h1>自动更新</h1>
 
 自动更新默认开启：更新源指向官方发布源，后台总开关默认打开，后台调度器跑起来后每 12 小时检查一次。默认只自动装最后一位（patch）版本，第二位 / 第一位只提示。`config/autoupdate.php` 属于站点自己，自动更新和升级包都不会覆盖已存在的版本。
 
@@ -43,7 +43,7 @@ NOMEN_UPDATE_SCOPE=patch
 `scope` 默认 `patch`：**只允许最后一位变动**（`1.7.0 → 1.7.1`）。
 
 | 值 | 允许自动装 |
-|---|---|
+| --- | --- |
 | `patch`（默认） | 只允许 `x.y.z → x.y.z+1` |
 | `minor` | 第二位也允许（`1.7 → 1.8`） |
 | `major` | 第一位也允许（`1.x → 2.0`） |
@@ -55,7 +55,7 @@ NOMEN_UPDATE_SCOPE=patch
 发布源给每次发布带一个 `priority`：
 
 | 优先级 | 含义 | 行为 |
-|---|---|---|
+| --- | --- | --- |
 | `security` | 安全修复 | 绕过维护窗口，立即安装 |
 | `critical` | 严重问题 | 绕过维护窗口，立即安装 |
 | `normal`（默认） | 常规修复 | 在维护窗口内安装 |
@@ -74,8 +74,7 @@ NOMEN_UPDATE_SCOPE=patch
 'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
 ```
 
-`window` 留空时两种模式都不限制安装时间（默认就是随时可装）。`window_mode` 默认 `allow`，
-想反过来用就写 `deny`，例如 `window => '09:00-18:00', window_mode => 'deny'` 表示上班时间不装。
+`window` 留空时两种模式都不限制安装时间（默认就是随时可装）。`window_mode` 默认 `allow`， 想反过来用就写 `deny`，例如 `window => '09:00-18:00', window_mode => 'deny'` 表示上班时间不装。
 
 时间按 PHP 时区（`date_default_timezone_get()`）算。`security` / `critical` 不受窗口限制。
 
@@ -98,12 +97,9 @@ NOMEN_UPDATE_SCOPE=patch
 
 ### 保护站点自己的文件：`protect`
 
-更新只认识两类文件：**程序文件**跟着版本走，**站点私有文件**永远不碰。后者在 `src/PackageRules.php` 里定义，
-包括 `.env`、`config/installed.php`、`config/plugins.php`、`config/skins.php`、`data/`、`config/plugins/`、
-`public/nomen-install/`、上传目录、`public/.user.ini`。自动更新和 `bin/nomen deploy` 用的是同一份规则。
+更新只认识两类文件：**程序文件**跟着版本走，**站点私有文件**永远不碰。后者在 `src/PackageRules.php` 里定义， 包括 `.env`、`config/installed.php`、`config/plugins.php`、`config/skins.php`、`data/`、`config/plugins/`、 `public/nomen-install/`、上传目录、`public/.user.ini`。自动更新和 `bin/nomen deploy` 用的是同一份规则。
 
-在这之外，如果你在站点上放了程序不知道的东西——自定义首页模板 `config/home-<slug>.php`、手装的 PHP 依赖、
-自己写的静态页——**写进 `config/autoupdate.php` 的 `protect`**：
+在这之外，如果你在站点上放了程序不知道的东西——自定义首页模板 `config/home-<slug>.php`、手装的 PHP 依赖、 自己写的静态页——**写进 `config/autoupdate.php` 的 `protect`**：
 
 ```php
 'protect' => [
@@ -114,25 +110,22 @@ NOMEN_UPDATE_SCOPE=patch
 
 写目录就整棵子树都受保护。`protect` 里的路径更新时既不覆盖也不删除。
 
-`vendor/`、`composer.json`、`composer.lock`、`config/` 下的其他文件、`public/assets/brand/` 属于「已存在就保留」，
-缺的才补——所以手装的依赖不会因为一次更新消失。唯一跟着新版走的是 `config/app.php`（版本号和新配置键靠它下发）。
+`vendor/`、`composer.json`、`composer.lock`、`config/` 下的其他文件、`public/assets/brand/` 属于「已存在就保留」， 缺的才补——所以手装的依赖不会因为一次更新消失。唯一跟着新版走的是 `config/app.php`（版本号和新配置键靠它下发）。
 
-**这些规则是给装包逻辑用的。** 如果你绕过 `bin/nomen deploy`、改用 `rsync --delete`，它不认识 `protect`，
-站点私有文件照样会被删。要么用 `bin/nomen deploy`，要么用 `php bin/nomen deploy:exclude` 生成 rsync 参数。
+**这些规则是给装包逻辑用的。** 如果你绕过 `bin/nomen deploy`、改用 `rsync --delete`，它不认识 `protect`， 站点私有文件照样会被删。要么用 `bin/nomen deploy`，要么用 `php bin/nomen deploy:exclude` 生成 rsync 参数。
 
 **回滚只恢复程序文件。** 数据库迁移是增量的，不会自动回退；迁移失败时从 `data/backups/` 里更新前那份数据库备份恢复。备份里可能含密码哈希和密钥，不要放进 web root，也不要外传。数据库备份不会自动清理，定期手动清 `data/backups/`。
 
 ## 一次更新做了什么
 
 1. 读 `config/autoupdate.php` 和发布源，比较版本、范围、优先级。
-2. 拉一次更新策略（`policy_url`，默认官方站），确认这个版本要不要签名、信哪几把公钥。
-3. 下载发布包到 `data/updates/`，校验 SHA-256；没有可用哈希就拒绝。
-   需要签名的话，接着取同目录的 `.sig` 验签，验不过就停在这一步。
-4. 安全解包（拒绝 `..`、绝对路径、反斜杠、符号链接、超大包），核对包内版本。
-5. 打文件备份、导出数据库；任何一步失败就停在这里。
-6. 进入维护模式，访客看到 503；覆盖文件、跑核心和插件迁移、清缓存。
-7. 退出维护模式，回访 `/api/version` 确认真新版本生效。
-8. 成功：写更新清单、记活动日志、发成功邮件；失败：自动回滚文件、发失败邮件。
+1. 拉一次更新策略（`policy_url`，默认官方站），确认这个版本要不要签名、信哪几把公钥。
+1. 下载发布包到 `data/updates/`，校验 SHA-256；没有可用哈希就拒绝。 需要签名的话，接着取同目录的 `.sig` 验签，验不过就停在这一步。
+1. 安全解包（拒绝 `..`、绝对路径、反斜杠、符号链接、超大包），核对包内版本。
+1. 打文件备份、导出数据库；任何一步失败就停在这里。
+1. 进入维护模式，访客看到 503；覆盖文件、跑核心和插件迁移、清缓存。
+1. 退出维护模式，回访 `/api/version` 确认真新版本生效。
+1. 成功：写更新清单、记活动日志、发成功邮件；失败：自动回滚文件、发失败邮件。
 
 覆盖时会跳过站点自己的东西。完整清单在 `src/PackageRules.php`，这里只给个轮廓——文档里再抄一份，就等于多一个会漂移的地方：
 
@@ -148,12 +141,9 @@ NOMEN_UPDATE_SCOPE=patch
 {"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
 ```
 
-签名覆盖的是包的 SHA-256 摘要，不是整份 zip。公钥两处来源：核心内置的官方公钥，和
-`config/autoupdate.php` 的 `trusted_keys`（`key_id => base64` 的 32 字节公钥）。
+签名覆盖的是包的 SHA-256 摘要，不是整份 zip。公钥两处来源：核心内置的官方公钥，和 `config/autoupdate.php` 的 `trusted_keys`（`key_id => base64` 的 32 字节公钥）。
 
-官方内置两把：`nomen-2026`（主用，指纹 `9e806c401ddbb82a`）、`nomen-2027`（备用，指纹
-`a03b4a1b6818728c`），指纹是公钥 SHA-256 的前 16 位。备用钥平时不用，主钥泄漏时按
-下一节「换钥 / 吊销」接手。
+官方内置两把：`nomen-2026`（主用，指纹 `9e806c401ddbb82a`）、`nomen-2027`（备用，指纹 `a03b4a1b6818728c`），指纹是公钥 SHA-256 的前 16 位。备用钥平时不用，主钥泄漏时按 下一节「换钥 / 吊销」接手。
 
 - 公钥一把都没配时跳过验签，只记一条日志——自建源不至于被卡住。
 - 配了公钥但更新源没给 `.sig`，或者验不过，这次更新中止，不动站点文件。
@@ -185,15 +175,13 @@ echo "secret: ", base64_encode(sodium_crypto_sign_secretkey($k)), "\n";'
 
 ## 更新策略：要不要签名、信哪几把钥
 
-有些事不该等用户升级才能改：某个版本想放宽成「不要求签名」，或者某把私钥泄漏了要立刻停用。
-所以更新前会拉一份很小、**也签了名**的策略：
+有些事不该等用户升级才能改：某个版本想放宽成「不要求签名」，或者某把私钥泄漏了要立刻停用。 所以更新前会拉一份很小、**也签了名**的策略：
 
 ```
 GET https://nomenid.org/api/update-policy
 ```
 
-返回的就是签好的那份文件，`Cache-Control: public, max-age=1800`，带 ETag；站点没签过策略时返回 404，
-客户端按本地默认处理。换地址改 `config/autoupdate.php` 的 `policy_url`（留空或 `off` = 不拉）。
+返回的就是签好的那份文件，`Cache-Control: public, max-age=1800`，带 ETag；站点没签过策略时返回 404， 客户端按本地默认处理。换地址改 `config/autoupdate.php` 的 `policy_url`（留空或 `off` = 不拉）。
 
 ### 策略里有什么
 
@@ -210,15 +198,14 @@ GET https://nomenid.org/api/update-policy
 ```
 
 | 字段 | 作用 |
-|---|---|
+| --- | --- |
 | `signed_from` | 这个版本及以后必须带 `.sig`；更低的老版本不追着要 |
 | `unsigned` | 例外：明确允许不带签名的版本（比如没来得及签的快照版） |
 | `revoked_keys` | 吊销的 `key_id`，它签的包和策略都不再接受 |
 | `add_keys` | 新增公钥 `key_id => base64`，不用发新版就能加 |
 | `expires_at` | 过期时间，不写默认一年；过期后按本地默认判断 |
 
-签名覆盖的是 `payload`（一段 base64 的规范 JSON），外面套 `{"payload": "...", "sig": {...}}`。
-验签只用**内置公钥 + `trusted_keys`**，不用策略自己新增的钥——信任不能自己给自己发。
+签名覆盖的是 `payload`（一段 base64 的规范 JSON），外面套 `{"payload": "...", "sig": {...}}`。 验签只用**内置公钥 + `trusted_keys`**，不用策略自己新增的钥——信任不能自己给自己发。
 
 ### 站点怎么用它
 
@@ -229,8 +216,8 @@ GET https://nomenid.org/api/update-policy
 ### 换钥 / 吊销
 
 1. 生成新钥（见上一节），把新公钥写进 `add_keys`，用**还没吊销的旧钥**签一份新策略。
-2. 站点拉到之后，新钥就进信任列表了；下一个包可以用新钥签。
-3. 旧钥泄漏时，用新钥再签一份，把旧 `key_id` 写进 `revoked_keys`。旧钥签的包和策略从此都不认。
+1. 站点拉到之后，新钥就进信任列表了；下一个包可以用新钥签。
+1. 旧钥泄漏时，用新钥再签一份，把旧 `key_id` 写进 `revoked_keys`。旧钥签的包和策略从此都不认。
 
 顺序不能反：先加新钥、再发新钥签的包、最后吊销旧钥。反过来会让还停在旧策略的站点验不过新包。
 
@@ -246,17 +233,14 @@ GET https://nomenid.org/api/update-policy
 都在 `data/updates/`：
 
 | 文件 | 内容 |
-|---|---|
+| --- | --- |
 | `state.json` | 上次检查、待安装版本、失败记录、停更提醒、最近 10 次结果 |
 | `update.log` | 每一步的 JSON 行日志，超过 2 MB 转成 `.1` |
 | `manifest.json` | 上一次自动更新装了哪些文件（下次据此清理旧文件） |
 | `backup-*.zip` | 文件备份，默认保留最近 5 份 |
 | `update.lock` | 同一时间只允许一个更新进程 |
 
-后台「设置 → 更新日志」是单独一张卡片：按 ERROR / WARNING / INFO 过滤（标签上带条数）、
-关键字搜索（同时搜步骤名和内容）、100 条一页、新的在最前；「Download」拿到的是原始
-`update.log`（含轮转出去的 `.1`），页面上筛不动的时候直接拿去 grep。更新正在跑时面板会
-自动刷新，日志两分钟没再写就停下，不会一直空转。
+后台「设置 → 更新日志」是单独一张卡片：按 ERROR / WARNING / INFO 过滤（标签上带条数）、 关键字搜索（同时搜步骤名和内容）、100 条一页、新的在最前；「Download」拿到的是原始 `update.log`（含轮转出去的 `.1`），页面上筛不动的时候直接拿去 grep。更新正在跑时面板会 自动刷新，日志两分钟没再写就停下，不会一直空转。
 
 CLI 用 `php bin/nomen update status` 看最近 10 条。
 
@@ -336,7 +320,7 @@ php bin/nomen update reset    # 清除失败记录
 客户端怎么挑：
 
 | 当前情况 | 装哪个 | 会不会自动装 |
-|---|---|---|
+| --- | --- | --- |
 | 本分支有更高版本 | 本分支最高 | 按 `scope` 判断（默认只装最后一位） |
 | 分支 `active` / `maintenance`，没有更高版本 | 不动 | — |
 | 分支 `eol` 或不在 `support` 里 | 最近的高一级受支持分支，附升级路径 | **不会**，只提示 |

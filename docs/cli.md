@@ -1,4 +1,4 @@
-# 命令行
+<h1>命令行</h1>
 
 `php bin/nomen` 是唯一的入口。所有命令都在站点根目录跑，需要能读到 `config/installed.php`。
 
@@ -9,13 +9,13 @@ php bin/nomen help
 ## 全部命令
 
 | 命令 | 作用 |
-|---|---|
+| --- | --- |
 | `install` | 命令行安装（交互式） |
 | `upgrade` | 跑核心迁移、补 UNID、更新版本记录 |
 | `migrate` | 单独跑核心迁移（不更新版本号） |
 | `deploy <包.zip> [--dry-run]` | 手工部署：装一个本地包，和自动更新同一套规则 |
 | `deploy:exclude` | 打印 rsync 的排除参数（规则来自 `src/PackageRules.php`） |
-| `update check\|run\|status\|reset` | 自动更新：查、装、看状态、清失败记录 |
+| `update check\\|run\\|status\\|reset` | 自动更新：查、装、看状态、清失败记录 |
 | `doctor` | 体检：数据库、目录权限、pepper、扩展、皮肤/插件目录 |
 | `plugins list` | 列出插件三态和它们注册的命令 |
 | `plugins migrate [slug]` | 跑插件的迁移 |
@@ -41,9 +41,7 @@ php bin/nomen help
 php bin/nomen doctor
 ```
 
-会报：数据库能不能连、目录权限、pepper 是不是默认值、密码哈希的算法（含自动降级）、可选扩展、
-皮肤和插件目录是否可读。
-**换机器、升级后、出怪事之前都先跑一次。**
+会报：数据库能不能连、目录权限、pepper 是不是默认值、密码哈希的算法（含自动降级）、可选扩展、 皮肤和插件目录是否可读。 **换机器、升级后、出怪事之前都先跑一次。**
 
 ### 管理员把自己锁在门外
 
@@ -76,9 +74,7 @@ php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、
 php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
 ```
 
-和自动更新走同一套 `UpdatePackage`：同一份「哪些文件不能碰」的规则（`src/PackageRules.php`）、
-同一个预演、同一个文件备份。`--dry-run` 打印的「跳过」列表就是站点自己的东西（`config/`、`vendor/`、
-上传目录……）。
+和自动更新走同一套 `UpdatePackage`：同一份「哪些文件不能碰」的规则（`src/PackageRules.php`）、 同一个预演、同一个文件备份。`--dry-run` 打印的「跳过」列表就是站点自己的东西（`config/`、`vendor/`、 上传目录……）。
 
 选项：`--yes` 免确认（给脚本用），`--sha256=<值>` 校验来源，`--no-backup` / `--no-migrate` 跳过对应步骤（不推荐）。
 
@@ -106,8 +102,7 @@ php bin/nomen schedule list
 php bin/nomen schedule run
 ```
 
-服务器上由 crontab 每分钟调用 `schedule run`。配完用 `schedule list` 看心跳时间，
-没跑起来就照它打印的那行检查。细节见[定时任务](ops/schedule.md)。
+服务器上由 crontab 每分钟调用 `schedule run`。配完用 `schedule list` 看心跳时间， 没跑起来就照它打印的那行检查。细节见[定时任务](ops/schedule.md)。
 
 ### 备份
 
@@ -116,13 +111,12 @@ php bin/nomen backup /tmp
 php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ```
 
-只处理数据库。文件（`config/installed.php`、`.env`、`data/`、上传目录）要另外备，
-见 [备份与恢复](integrate/backup-restore.md)。
+只处理数据库。文件（`config/installed.php`、`.env`、`data/`、上传目录）要另外备， 见 [备份与恢复](integrate/backup-restore.md)。
 
 ## 退出码
 
 | 码 | 含义 |
-|---|---|
+| --- | --- |
 | 0 | 成功 |
 | 1 | 失败（看 stderr） |
 
@@ -139,8 +133,7 @@ php bin/nomen doctor || exit 1
 
 ## 坑
 
-- **在错误的目录跑**：`bin/nomen` 会按 `dirname(__DIR__)` 找配置，从别处 `php /path/bin/nomen` 也能跑，
-  但要保证 `config/` 在它旁边。
+- **在错误的目录跑**：`bin/nomen` 会按 `dirname(__DIR__)` 找配置，从别处 `php /path/bin/nomen` 也能跑， 但要保证 `config/` 在它旁边。
 - **`upgrade` 之前没备份**：它改表结构，出问题只能靠备份。
 - **`restore` 不确认就覆盖**：默认会问，`--yes` 跳过；脚本里用 `--yes` 要格外小心。
 - **CLI 和 FPM 用的 PHP 不是同一个**：扩展、版本可能不一样。用 `which php` 和面板里 FPM 的版本对一下。

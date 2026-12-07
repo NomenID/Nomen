@@ -1,0 +1,116 @@
+<h1>多语言</h1>
+
+站点的界面文案走同一套机制：{b}键就是英文原句{/b}，运行时按访客语言查词典，查不到就显示原句。
+核心有 25 种语言（{code}locales/*.json{/code}），插件的词条放自己的 {code}i18n/{/code}。
+
+:: 代码里怎么写
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+模板里：
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+三条规矩：
+
+::# {b}键是完整的英文句子{/b}，不是一个标识符。写 {code}'Bookmarks'{/code}，不写 {code}'bookmarks.title'{/code}。
+  译者拿到的是句子本身，脱离代码也知道在说什么。
+::# {b}占位符用 {code}{:名字}{/code}{/b}，参数用关联数组传。{code}--check{/code} 会核对原文和译文里的占位符是否一致，不一致就报错。
+::# {b}词典内容要转义{/b}。{code}t(){/code} 返回的是原文，有些键里带 {code}<a>{/code}（核心就有），所以别整体 {code}htmlspecialchars(){/code} 掉；
+  要转义的是插进去的参数和用户输入。
+
+{code}{:sitename}{/code} 会自动换成站点名，调用点不用传，翻译时也别把它翻掉。
+
+:: 插件的词典
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+格式是扁平的 JSON：
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+运行时的查找顺序：当前语言的{b}核心词典{/b} → 当前语言的{b}插件词典{/b} → 英文核心词典 → 英文插件词典 → 原句。
+所以插件的键不会盖掉核心的同名键，也不用重复核心已有的词条。
+
+:: 清单里的文案也算键
+
+{code}plugin.json{/code} 的 {code}description{/code}、{code}specialPages.title{/code}、{code}adminPages.title{/code} / {code}description{/code} 渲染时都过 {code}t(){/code}，
+所以它们也是键，也要进词典：
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: 25 份文件，缺一份就红
+
+{code}extract.php{/code} 会扫插件目录里的 {code}t('...'){/code} 调用和清单文案，然后要求 {code}i18n/{/code} 下{b}每种语言都有一份文件、每个键都在{/b}。
+没翻译的语言可以先填英文，但不能缺文件。
+
+新加一条文案的最小流程：
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} 输出 {code}检查通过：N 个域、M 个键，每个语言文件都齐全。{/code} 才算过。它同时会报：
+
+::table
+| 提示 | 意思 |
+| --- | --- |
+| {code}[缺] 代码里有、核心en 没有{/code} | 新写的键没进 {code}en.json{/code} |
+| {code}[悬] 核心en 有、代码里扫不到{/code} | 改了文案但旧键还留着；确认后删掉 |
+| {code}[缺条目] <语言> <键>{/code} | 这份语言文件少了这一条 |
+| {code}[占位符不一致]{/code} | 原文有 {code}{:name}{/code}，译文里没有（或反过来） |
+::end
+
+{b}旧的键别顺手改措辞。{/b} 改一个键等于 25 个语言文件全动一遍，而且译文的对应关系会断。要改就在新键上改，
+旧的标成悬空后删。
+
+:: 扫描的边界
+
+{code}extract.php{/code} 只认{b}字面量参数{/b}：
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+所以文案别用变量拼，直接写字面量。后台那种固定中文的界面用 {code}tIn('zh-hans', ...){/code} 时，第二个参数保持纯变量。
+
+:: 前端和独立入口
+
+::* 前端词典走 {code}/i18n/<语言>{/code}，核心会把插件 {code}i18n/{/code} 里的词条一并给出去，Vue / JS 里照常 {code}t(){/code}。
+::* 安装向导那种独立入口用 {code}nomen_install_t(){/code}，键同样是英文原句。
+::* 邮件模板的键在 {code}src/EmailTemplate.php{/code} 里单独收，不按普通调用点扫。
+
+:: 别做的事
+
+::* {b}别在插件里读 {code}locales/{/code}。{/b} 那是核心文件，路径和格式都可能变；用 {code}t(){/code}。
+::* {b}别按语言分支写逻辑。{/b} 想要「中文站显示 A，英文站显示 B」就用不同的键加 {code}t(){/code}，不要 {code}if (locale === 'zh-hans'){/code}。
+::* {b}别把用户输入直接塞进键。{/b} 键是固定的，参数走 {code}{}{/code}。

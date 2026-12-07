@@ -1,7 +1,6 @@
-# 数据模型
+<h1>数据模型</h1>
 
-30 张表，中心是 `users`。表之间**没有外键约束**，靠应用层维护引用关系——这样删用户、搬库、灌测试数据都不会被
-约束拦住，代价是孤儿行得自己清。
+30 张表，中心是 `users`。表之间**没有外键约束**，靠应用层维护引用关系——这样删用户、搬库、灌测试数据都不会被 约束拦住，代价是孤儿行得自己清。
 
 ## 账号
 
@@ -17,8 +16,7 @@ users ─┬─ user_emails            一个账号多个邮箱，主邮箱标�
        └─ user_identities ─────── identity_providers   第三方身份绑定
 ```
 
-权限还有一张 `group_rules`：后台「权限」页写下的覆盖授权（组 × 能力 = 允许 / 拒绝），按组名和 `user_groups` 关联，
-不挂在具体用户下。
+权限还有一张 `group_rules`：后台「权限」页写下的覆盖授权（组 × 能力 = 允许 / 拒绝），按组名和 `user_groups` 关联， 不挂在具体用户下。
 
 几条容易踩的：
 
@@ -35,8 +33,7 @@ user_identities       谁绑了哪个提供方的哪个外部 ID
 user_app_subjects     某个账号在某个 OAuth 应用里的 sub
 ```
 
-`user_app_subjects` 是 OIDC 的关键：**`sub` 按应用生成**，同一个用户在不同应用拿到的 sub 不同，应用之间没法
-拿 sub 串号。别把 `users.id` 发给接入方。
+`user_app_subjects` 是 OIDC 的关键：**`sub` 按应用生成**，同一个用户在不同应用拿到的 sub 不同，应用之间没法 拿 sub 串号。别把 `users.id` 发给接入方。
 
 已验证邮箱的第三方身份会自动合并到同邮箱账号；未验证或没给邮箱就建新号。
 
@@ -61,8 +58,7 @@ family_members                 成员与监护关系（谁是谁的监护人、�
 account_recovery_requests      找回账号的申诉工单
 ```
 
-`account_recovery_requests` 里有一次性的恢复令牌（哈希）和证明材料路径。工单审核通过后发一条
-7 天有效的一次性链接，用掉即作废。
+`account_recovery_requests` 里有一次性的恢复令牌（哈希）和证明材料路径。工单审核通过后发一条 7 天有效的一次性链接，用掉即作废。
 
 ## 站点运行
 
@@ -76,13 +72,12 @@ cache_items                   数据库缓存驱动的存储
 plugin_migrations             插件迁移执行记录
 ```
 
-`cache_items` 和 `plugin_migrations` 是**可以丢的**：清缓存不影响业务，迁移记录丢了下一次
-`plugins migrate` 会重跑（所以迁移脚本要能重复执行，或者确认自己没跑过）。
+`cache_items` 和 `plugin_migrations` 是**可以丢的**：清缓存不影响业务，迁移记录丢了下一次 `plugins migrate` 会重跑（所以迁移脚本要能重复执行，或者确认自己没跑过）。
 
 ## 哪些必须备份
 
 | 表 | 丢了会怎样 |
-|---|---|
+| --- | --- |
 | `users` / `user_emails` / `user_identities` | 账号全没 |
 | `user_biometrics` / `user_totp_secrets` / `user_recovery_codes` | 用户的二验和生物识别全失效，只能走恢复流程 |
 | `oauth_clients` | 所有接入方立刻失效 |
@@ -99,25 +94,22 @@ plugin_migrations             插件迁移执行记录
 - 老站升级走迁移加**可空**列，`php bin/nomen upgrade` 里 `Unid::backfill()` 分批补（每批 500 行）。
 - 后台的 URL、日志、CSV 用 UNID；插件拿到的仍然是 int。
 
-哪些表有 `unid`：`users`、`activity_logs`、`account_recovery_requests`、`family_groups`。
-其它表不对外露号，不加。
+哪些表有 `unid`：`users`、`activity_logs`、`account_recovery_requests`、`family_groups`。 其它表不对外露号，不加。
 
 ## 两种数据库
 
-`database/schema.sql`（MySQL/MariaDB）和 `database/schema.sqlite.sql`（SQLite）是**并列维护**的，
-迁移脚本也是成对的（`*.mysql.sql` / `*.sqlite.sql`）。
+`database/schema.sql`（MySQL/MariaDB）和 `database/schema.sqlite.sql`（SQLite）是**并列维护**的， 迁移脚本也是成对的（`*.mysql.sql` / `*.sqlite.sql`）。
 
 写 SQL 时注意两边的差异：
 
 | MySQL | SQLite |
-|---|---|
+| --- | --- |
 | `AUTO_INCREMENT` | `INTEGER PRIMARY KEY AUTOINCREMENT` |
 | `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4` | 没有 |
 | `datetime DEFAULT CURRENT_TIMESTAMP` | `TEXT NOT NULL DEFAULT (datetime('now','localtime'))` |
 | `enum('a','b')` | `TEXT` + 应用层校验 |
 
-改表结构时**两份都要改**，本地两种都跑过一遍再交付。CI 只跑 SQLite（`tests/run.php`），MySQL 的语法错误
-要自己本地验。
+改表结构时**两份都要改**，本地两种都跑过一遍再交付。CI 只跑 SQLite（`tests/run.php`），MySQL 的语法错误 要自己本地验。
 
 ## 查询
 

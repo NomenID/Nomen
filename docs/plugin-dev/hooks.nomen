@@ -1,0 +1,467 @@
+<h1>钩子</h1>
+
+钩子是核心主动开的口子，分两种：{code}run{/code} 是「事情发生了，通知一下」，{code}filter{/code} 是「这个值你还能改」。
+
+{b}密码校验、两步验证、恢复审核这些「能不能过」仍由核心决定{/b}，插件不能替用户免验证通过。
+需要按 IP、设备、风险分决定「这次登录要不要先拦一下」时，用 {code}auth.login.pre{/code} / {code}auth.register.pre{/code}：
+它们只能放行、拒绝或要求补一次人机验证，拿不到密码，也不能绕过第二因素。
+
+:: 两种语义
+
+::table
+|  | 回调能拿到 | 回调返回 | 谁受影响 |
+| --- | --- | --- | --- |
+| {code}run{/code} | 事件参数 | {code}null{/code} / {code}true{/code} 继续，{code}false{/code} 中断 | 只影响后面的回调 |
+| {code}filter{/code} | 当前值 + 上下文参数 | {code}null{/code} 不改，其它值替换 | 核心拿到的结果 |
+::end
+
+{code}run{/code} 的回调{b}只能返回 {code}null{/code}、{code}true{/code} 或 {code}false{/code}{/b}。返回数组、字符串这类别的值会抛
+{code}UnexpectedValueException{/code}，整个请求 500——这是最容易踩的坑，{code}return $this->log(...){/code} 这种写法就是错的。
+
+{code}run{/code} 的事件默认可以中断（第一个返回 {code}false{/code} 的回调停掉后面所有回调）。声明成 {code}abortable: false{/code} 的事件里
+返回 {code}false{/code} 会直接抛 {code}RuntimeException{/code}。
+
+:: 在清单里登记
+
+三种写法，优先级默认 10，数字越小越先跑：
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+也可以写在代码里（{code}boot{/code} 里）：
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+清单里能表达的就不用写代码：代码里的注册更难发现，排查时得翻两处。
+
+:: 摘掉、替换别人的回调
+
+插件之间不用改对方代码，谁后加载谁就能把对方挂的东西摘掉：
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} 返回是否真的摘到了。别名（{code}Hooks::alias(){/code}）注册的旧名字会一起算，不用两处都摘。
+
+替换核心行为就是在 {code}Hooks::EARLY{/code} 上挂自己的实现，再 {code}remove(){/code} 掉核心那个回调。核心回调的来源标成
+{code}core{/code}，{code}php bin/nomen hooks{/code} 能看到每个事件上有谁。
+
+优先级常量：{code}Hooks::EARLY{/code}（5）、{code}Hooks::DEFAULT_PRIORITY{/code}（10）、{code}Hooks::LATE{/code}（20）。数字照样能写。
+
+:: 回调里判断上下文
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}：当前请求里的触发次数，含被中断的那次。
+::* {code}Hooks::doing($event){/code}：是不是正在这个事件的回调栈里（嵌套触发时有用）。
+::* {code}Hooks::current(){/code}：当前执行的事件名，不在回调里返回 {code}null{/code}。
+
+:: all：一个看所有事件的钩子
+
+排错、埋点、统计时不用挨个事件挂：
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+它在每个事件触发前调用，拿到事件名和参数数组。{b}返回值一律忽略{/b}，也不能中断——想改值还是挂具体事件。
+{code}all{/code} 本身不会再触发 {code}all{/code}，不会递归。
+
+:: filter 的写法
+
+第一个参数是当前值，后面的参数是上下文：
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+返回 {code}null{/code} 表示不改。想「让别人先改、我最后收尾」就把 {code}priority{/code} 写大一点。
+
+{b}{code}filter{/code} 的返回值会被原样使用{/b}，所以往 {code}meta.tags{/code}、{code}layout.head{/code} 这类钩子里塞字符串时，里面的用户输入
+必须自己转义：{code}htmlspecialchars(){/code}。
+
+:: 常用的几个
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}：往页面里塞东西
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} 在登录页和注册页头部下方，PHP 和 Vue 两条渲染都生效，是「挂一条公告」最省事的位置。
+{code}homepage.sections{/code} 是数组，返回 HTML 片段数组，会追加到默认首页正文。
+
+::: {code}nav.items{/code}：往导航里加链接
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+PHP 布局和 Vue 外壳共用这份结果，加一次两边都有。{code}href{/code} 必须是站内地址或者完整的绝对地址。
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}：记自己的一份
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+{code}run{/code} 的回调{b}没有返回值{/b}就是返回 {code}null{/code}，别写 {code}return true;{/code} 以外的表达式。
+
+::: {code}meta.tags{/code}：加 meta 标签
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+{code}og:{/code} 开头的按 {code}property{/code} 输出，其余按 {code}name{/code}。值会被转义一次。
+
+::: {code}oauth.authorize.quick{/code}：跳过确认页
+
+这是产品策略钩子，拿到的第一个参数是 {code}null{/code}：
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+返回的字符串会被当成 {code}spicallogin{/code} 参数发给接入方，所以别在里面放用户信息。判定逻辑必须自己写清楚，
+默认返回 {code}null{/code} 是最安全的。
+
+已经授权过的应用会直接重定向（用户之前点过同意）；还没授权过的会先显示中间页（打勾动画）再自动提交，
+中间页不会带 {code}spicallogin{/code}，免得接入方再弹一次提示。
+
+::: {code}oauth.authorize.quick.settings{/code}：中间页的设置入口
+
+中间页上有一句「可以随时在设置里关掉快速登录」，这个钩子决定链接指向哪里：
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+只有 {code}oauth.authorize.quick{/code} 批了快速登录、并且要渲染中间页时才会触发。核心里不写死任何插件的设置页地址。
+
+::: {code}oauth.scopes{/code}：插件补自己的 scope
+
+返回完整的「scope => 授权页描述」表。核心内置 {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} /
+{code}bot.keys{/code}，插件加自己的条目即可；授权页、应用登记和 OIDC 发现文档会一起读到：
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+scope 只负责「能不能拿到」，数据要在 {code}userinfo.claims{/code}（{code}/api/userinfo{/code}）或 {code}oidc.claims{/code}（id_token）里自己加。
+应用侧还要在登记时勾上这个 scope，否则授权请求里的它会被丢掉。
+
+:: 登录 / 注册风控：{code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+这两个是「拦一下」的钩子，返回一个数组：
+
+::table
+| 键 | 说明 |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code}（放行）、{code}block{/code}（拒绝）、{code}challenge{/code}（要求人机验证）、{code}degraded{/code}（依赖的服务不可用） |
+| {code}message{/code} | 显示给用户的成品文案；留空时核心用内置的兜底文案 |
+| {code}payload{/code} | 只并入 AJAX 失败响应，给前端自己处理（比如触发工作量证明） |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} 覆盖密码、邮箱验证码和第三方登录；{code}auth.register.pre{/code} 覆盖核心注册页和第三方首次建号。
+{code}context{/code} 里给的是 {code}identifier{/code}、{code}accounts{/code}（只有 {code}id{/code} / {code}username{/code} / {code}email{/code}）、{code}ip{/code}、{code}user_agent{/code}，
+{b}没有密码{/b}。返回 {code}challenge{/code} 会让这台客户端下一次尝试要求图片验证码。
+
+风控服务自己不可用时要明确选一种策略：返回 {code}allow{/code}（放行）或 {code}degraded{/code}（拒绝并提示服务不可用）。
+别让异常冒到钩子外面——那会把所有人的登录打成 500。
+
+要记录失败次数、报告风控结果，用 {code}auth.login.failed{/code}（{code}message, userId, context{/code}）。登录成功用
+{code}user.login.succeeded{/code}，注册成功用 {code}user.registered{/code}。
+
+{code}auth.page{/code}（{code}page, context{/code}）在登录 / 注册 / 临时密钥页渲染前触发，适合放设备 cookie、预置挑战状态。
+它只在这些页面被真正渲染时跑，不是每个请求都跑。
+
+::: 人机验证：{code}auth.human_check{/code}
+
+如果站点想用 PoW、第三方挑战这类方案替代核心的算术验证码，用这个 filter：
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}：这次要不要验证码；{code}false{/code} 时页面不显示输入框。
+::* {code}verified{/code}：插件已经完成人机验证；{code}true{/code} 时核心不再校验验证码。
+::* {code}context.page{/code} 是 {code}login{/code} / {code}register{/code}，{code}context.stage{/code} 是 {code}render{/code}（渲染页面）/ {code}verify{/code}（提交时）。
+::* 默认值是核心原来的行为：登录按 IP 频率决定，注册始终要求。返回非数组或异常都按默认值处理。
+
+:: SEO 与响应头
+
+::: {code}meta.robots{/code}：控制 noindex
+
+返回指令数组。后台布局默认已经是 {code}noindex, nofollow{/code}；其它页面可按路径决定：
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+指令会拼成 {code}<meta name="robots" content="noindex, nofollow">{/code}，空数组表示不输出这一条。
+{code}meta.tags{/code} 也能改 {code}robots{/code}，但 {code}meta.robots{/code} 更明确，按路径判断时优先用它。
+
+::: {code}http.headers{/code}：CSP、HSTS 这类响应头
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} 是 {code}view{/code} / {code}json{/code} / {code}redirect{/code}。值的数组会发成多条同名头；头名和值里的换行会被清掉。
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code}（{code}html, layout{/code}）：整页 HTML 输出前，适合注入分析脚本、统一改链接。
+::* {code}robots.txt{/code}（{code}body{/code}）：返回完整正文，可以追加 {code}Disallow{/code}。
+::* {code}sitemap.xml{/code}（{code}xml{/code}）：返回完整 XML。
+
+:: 请求生命周期
+
+这几个钩子不管具体功能，给的是{b}请求本身{/b}的接缝：
+
+::table
+| 钩子 | 类型 | 参数 | 用法 |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | 路由匹配之前；返回 {code}false{/code} 表示你已经输出响应，不再匹配 |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | 没有路由命中、统一 404 之前；返回 {code}false{/code} 表示你处理了 |
+| {code}api.request{/code} | filter | {code}params{/code} | {code}/nomen-api{/code} 参数合并之后、校验之前；可改参数 |
+| {code}api.response{/code} | filter | {code}data{/code} | {code}/nomen-api{/code} 正常响应编码之前 |
+::end
+
+{code}request.before{/code} 适合维护页、IP 拦截、整站跳转；{code}route.not_found{/code} 适合自定义固定链接、旧地址跳转。
+两者返回 {code}false{/code} 时{b}必须自己把响应发出去{/b}（{code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} 都行），
+否则访客会看到一个空白 200。
+
+:: 账号变更通知
+
+{code}user.password.changed{/code}（{code}userId, source{/code}）、{code}user.email.changed{/code}（{code}userId, oldEmail, newEmail{/code}）、
+{code}user.profile.changed{/code}（{code}userId, profile, before{/code}）、{code}user.avatar.changed{/code}（{code}userId, oldAvatar, newAvatar{/code}）、
+{code}user.deleted{/code}（{code}userId, username, email{/code}）在对应动作成功后触发。{code}source{/code} 是 {code}settings{/code} / {code}recovery{/code} /
+{code}email_code{/code}，需要区分改密来源时用它。头像钩子给的是文件名，不带 {code}/assets/avatars/{/code} 前缀。
+这些钩子跑在数据库写入之后，删号的在删之前。
+
+:: 插件自己的钩子
+
+插件也可以开自己的钩子，让别的插件接。先在 {code}plugin.json{/code} 里声明：
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+值写字符串就是一句说明；写对象可以带上 {code}type{/code}（{code}run{/code} / {code}filter{/code}）、{code}args{/code}、{code}since{/code}。
+
+规则：
+
+::* 钩子名必须以插件 slug 加点开头（{code}bookmarks.{/code}），核心会给不合规的名字记一条日志并跳过。
+::* 声明只是登记，真正触发还是调用 {code}Hooks::run(){/code} / {code}Hooks::filter(){/code}：
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* 也可以在 {code}boot{/code} 里用代码登记，效果一样：
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* 别的插件按普通钩子订阅，写在清单 {code}hooks{/code} 里或 {code}boot{/code} 里都行。
+::* {code}php bin/nomen hooks{/code} 会列出核心钩子目录（类型、参数）、{b}运行时{/b}的监听者、插件声明了哪些钩子、
+  哪些已弃用；{code}php bin/nomen hooks bookmarks.saved{/code} 看单个钩子的类型、参数和监听者。
+  核心目录由 {code}src/HookCatalog.php{/code} 提供，docgen 从 {code}hooks.json{/code} 生成，CI 会检查它是否过期。
+
+::: 改名与弃用：{code}Hooks::alias(){/code}
+
+钩子名要改时，别直接把旧名字删掉——老插件会静默失效。加一条别名：
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+两个方向都生效：触发新名字时旧监听者照跑，触发旧名字时新监听者也照跑，第一次用到旧名字会往
+{code}error_log{/code} 写一条弃用提示。{b}参数必须保持兼容{/b}，别名只换名字，不换参数顺序和含义。
+
+:: 全部钩子
+
+按域分组的完整清单（类型、参数、时机、触发文件）在 {link:../hooks/index.md|钩子参考}。那份是生成的，
+代码里删了钩子而文档没跟上时 CI 会报错。
+
+:: 调试
+
+先确认插件加载了：
+
+::code bash
+php bin/nomen plugins list
+::end
+
+再看钩子有没有登记上。最快的办法是临时在自己回调的第一行写：
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} 写进服务器错误日志，不会出现在页面上。调试完记得删掉。
+
+如果钩子在 Vue 渲染的页面上没生效，先分清是哪条渲染路径：{code}auth.notice{/code} 两条路径都走，
+{code}admin.*{/code} 那批只影响 {code}/api/admin/*{/code} 返回的数据，页面上的缓存或前端状态可能让你看成没生效。

@@ -1,0 +1,110 @@
+<h1>管理后台</h1>
+
+{code}/admin{/code} 是后台入口。界面是 Vue 单页，数据走 {code}/api/admin/*{/code}，但{b}插件页面仍然是服务端返回 HTML{/b}，
+由外壳塞进面板里。
+
+:: 侧栏
+
+::table
+| 菜单 | 地址 | 干什么 |
+| --- | --- | --- |
+| 概览 | {code}/admin{/code} | 统计、版本、最近活动、插件状态 |
+| 权限 | {code}/admin/permissions{/code} | 组 × 能力网格，三态切换允许 / 拒绝 / 默认 |
+| 首页 | {code}/admin/homepage{/code} | 首页模式、标题、按钮、底部链接 |
+| 用户 | {code}/admin/users{/code} | 列表、搜索、启停、改角色、分配组、看详情 |
+| 应用 | {code}/admin/apps{/code} | OAuth 应用：建、改、重置 secret、删 |
+| 登录方式 | {code}/admin/identities{/code} | 五种登录开关、默认登录方式、两步验证方式、第三方提供方管理 |
+| 接入点 | {code}/admin/mounts{/code} | 插件占的公开地址，能改路径 |
+| 恢复工单 | {code}/admin/recovery{/code} | 申诉审核 |
+| 活动日志 | {code}/admin/logs{/code} | 登录与操作记录，可导出 CSV |
+| 设置 | {code}/admin/settings{/code} | 两步验证策略、缓存后端与清空、站点 API 开关 |
+| 插件自带 | {code}/admin/<slug>{/code} | 插件注册的页面，挂在「内容」这类分组下 |
+::end
+
+插件页由 {code}adminPages{/code} 或 {code}Admin::page(){/code} 注册，菜单文字和分组由插件给。
+
+菜单只在有对应能力时出现（如没有 {code}users.manage{/code} 就看不到「用户」），但真正的拦截在接口上：每个
+{code}/api/admin/*{/code} 都挂了自己的 {code}can:<能力>{/code} 中间件。详见{link:internals/permissions.md|权限模型}。
+
+:: 权限页
+
+组与能力的网格。行是组，列是能力（核心的在内，插件注册的自动出现）。
+
+::* 单元格三态循环：默认 → 允许 → 拒绝 → 默认。{b}拒绝总是盖过允许{/b}，多组并存时也一样。
+::* 「默认」来自 {code}config/permissions.php{/code}；点出来的规则写进 {code}group_rules{/code} 表，带圆点的单元格就是被数据库规则覆盖了。
+::* 隐式组（{code}*{/code} / {code}user{/code}）只展示，不能指派、不能改规则。
+::* 把 {code}administrator{/code} 组改成什么都不许也能保存——那是站长的自由，之后只能用
+  {code}php bin/nomen group:assign <账号> administrator{/code} 救回来。
+
+:: 用户页
+
+::* 列表按 UNID 展示——{b}界面上不出现自增 id{/b}。
+::* 能搜用户名 / 邮箱 / UNID。
+::* 「新建用户」直接建号：用户名、邮箱、显示名、密码（留空自动生成），国家 / 地区、出生日期、性别都可以选填。
+  管理员建的账号视为已激活，不需要再收验证邮件。
+::* 邮箱留空时用 {code}用户名@0user.nomenid.org{/code} 作占位地址（OAuth 的 email 字段不能空着），
+  这个地址自动按「永不发件」处理。
+::* 建号时可以勾「此邮箱视为已激活，但永不发件到此邮箱」。勾上后 {code}users.email_send_disabled = 1{/code}，
+  {b}全站任何邮件都不会再投递到这个地址{/b}（{code}Email::sendDetailed(){/code} 统一拦截），适合不存在的测试地址。
+  用户自己换成并验证了新邮箱时标记会自动清掉；管理员也可以在详情页手动开关。
+::* 单行操作：禁用 / 启用、设为管理员 / 取消管理员。这两个动作会发 {code}admin.user.status_changed{/code} 和
+  {code}admin.user.role_changed{/code} 钩子。
+::* 详情页：资料、邮箱列表、设备、二验状态、第三方绑定、{b}权限组{/b}（勾选保存，发 {code}admin.user.groups_changed{/code}）、最近活动。
+::* 详情页可以{b}重置密码{/b}：填新密码或留空自动生成，可勾「把新密码发到 Ta 的邮箱」。邮箱被标成永不发件、
+  或者账号没有可用地址时不发，界面会说明原因。重置会撤销该账号的全部 OAuth 令牌和其他会话。
+::* 详情页的{b}两步验证{/b}下拉可以选「始终不启用」（{code}users.two_factor_disabled = 1{/code}）。
+  这一项会压过站点策略，适合邮箱是占位地址、收不到验证码的账号；用户自己在设置里改策略就取消这个覆盖。
+::* {b}删除账户{/b}只在详情页出现，且只对创建后 7 天内的普通账号开放（不能删自己、不能删其他管理员）。
+  删前把用户名、邮箱、国家、生日、性别写进活动日志（{code}admin.user_delete{/code}），再按注销流程清掉
+  无外键的运行期表；{code}user.deleted{/code} 钩子照常触发。
+::* 导出 CSV 的列名用的是「编号 / 操作者编号 / 目标编号」，值都是 UNID。
+
+:: 应用页
+
+建应用要填：名称、回调地址（多个用换行）、scopes、是否强制 PKCE。
+
+::* {code}client_secret{/code} {b}只显示一次{/b}，之后只能重置。
+::* 重置 secret 会让旧 secret 立刻失效。
+::* 删应用{b}不撤销已发出的令牌{/b}（令牌到期自然失效）。
+
+:: 活动日志
+
+记录登录、改密码、后台操作、二验变动这些。可以按动作、分类、时间筛。
+
+{b}不要往里写敏感值{/b}：密码、令牌、密钥都不行，日志会被导出和备份。{code}ActivityLog{/code} 里有一份字段黑名单，
+插件写日志时也要避开这些。
+
+:: 设置页
+
+::table
+| 分区 | 能改什么 |
+| --- | --- |
+| 登录两步验证 | {code}off{/code} / {code}new_device{/code} / {code}every_login{/code} |
+| 缓存 | {code}auto{/code} / {code}redis{/code} / {code}file{/code} / {code}db{/code}，以及「清空缓存」（只清本站前缀） |
+| 站点 API | 总开关 |
+| 首页 | 模式、标题、副标题、按钮、链接 |
+| 登录方式 | 五种方式的开关、默认登录方式、两步验证方式 |
+::end
+
+改动立刻生效（存 {code}site_settings{/code}，下一次请求就读库）。
+
+:: 恢复工单
+
+审核页能看到用户填的资料、证明材料、和库里的比对结果、账号现有可用因素。通过后发一次性链接。
+
+细节见 {link:recovery.md|账号恢复}。
+
+:: 盲区
+
+::* {b}后台不显示自增 id{/b}：排查时要用 UNID，别在数据库里拿 id 对。
+::* {b}插件页的样式{/b}：用 {code}a-*{/code} 那套类，别自己写一套（会和后台主题打架）。
+::* {b}后台不做移动端适配{/b}：手机上勉强能用，正经操作还是桌面。
+::* {b}后台的多语言{/b}：界面固定中文（{code}tIn('zh-hans', ...){/code}）。这是有意设计，不是漏翻。
+::* {b}后台缓存{/b}：{code}/api/admin/*{/code} 不缓存，每次都是实时数据。
+
+:: 检查清单
+
+::* [ ] 管理员账号至少两个（一个锁死还有另一个）
+::* [ ] 恢复工单有明确的审核流程（谁审、多快）
+::* [ ] 活动日志有保留策略（别无限涨）
+::* [ ] 插件页在后台能正常显示

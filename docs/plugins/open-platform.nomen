@@ -1,0 +1,77 @@
+<h1>Open Platform：开发者门户</h1>
+
+给第三方应用一个自助入口：注册开发者、建 OAuth 应用、看自己的应用、改回调地址和 scope。
+不开这个插件，管理员仍然可以在后台「应用」里建应用——核心的 {code}OAuthClients{/code} 不依赖插件。
+
+:: 装上
+
+随包自带、默认启用。不想要就把它从 {code}enabled{/code} 里删掉，{code}/open{/code} 立刻消失，已有应用照常能授权。
+
+:: 配
+
+{code}config/plugins/open-platform.json{/code}：
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+后台「接入点」页能改。
+
+:: 开了哪些地址
+
+::table
+| 地址 | 谁 | 干什么 |
+| --- | --- | --- |
+| {code}GET /open{/code} | 公开 | 门户首页，介绍能做什么 |
+| {code}GET /open/dashboard{/code} | 登录 | 我的应用列表 |
+| {code}GET /open/settings{/code} | 登录 | 开发者资料 |
+| {code}POST /open/register{/code} | 登录 | 注册成开发者 |
+| {code}POST /open/profile{/code} | 登录 | 改开发者资料 |
+| {code}GET/POST /open/apps/create{/code} | 登录 | 新建应用 |
+| {code}GET /open/apps/{clientId}{/code} | 登录 | 应用详情 |
+| {code}POST /open/apps/{clientId}/update{/code} | 登录 | 改回调地址、scope、名称 |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | 登录 | 重置 secret（旧的立刻失效） |
+| {code}POST /open/apps/{clientId}/delete{/code} | 登录 | 删应用 |
+::end
+
+后台还有「开发者」页（{code}/admin/developers{/code}），管理员能看全部开发者、启停某个账号。
+
+:: 数据
+
+::table
+| 表 | 存什么 |
+| --- | --- |
+| {code}developers{/code} | 开发者档案：所属账号、名称、图标、API 令牌哈希、状态 |
+| {code}oauth_clients{/code} | 应用本身（核心表），{code}developer_id{/code} 指回开发者 |
+::end
+
+开发者只能看到 {code}developer_id{/code} 是自己的应用。{b}这条归属判断在插件里{/b}，核心不管。
+
+:: 和核心的分工
+
+::table
+| 事 | 谁做 |
+| --- | --- |
+| 建 / 改 / 删应用 | 插件（后台也能做） |
+| 授权页、发码、换 token | 核心 {code}OAuthController{/code} |
+| 用户的授权记录 | 核心 {code}user_authorizations{/code} |
+| 应用列表的「开发者」列 | 插件通过 {code}admin.apps.list{/code} 钩子补 |
+::end
+
+所以停用插件之后，应用还在、还能授权，只是开发者自己看不到管理界面了。
+
+:: 坑
+
+::* {b}secret 只显示一次{/b}。重置之后旧 secret 立刻失效，接入方会掉线——重置前提醒用户。
+::* {b}回调地址逐字节一致{/b}。门户里改完要通知接入方同步改，否则 {code}invalid_grant{/code}。
+::* {b}开发者 ≠ 管理员{/b}。开发者能建应用，但进不了后台；管理员能给任何应用改配置。
+::* {b}删除应用不撤销已发出的令牌{/b}。删了应用，用户手里已经换到的 access_token 还能用到过期为止。
+
+:: 检查清单
+
+::* [ ] {code}base_path{/code} 没和别的路由撞
+::* [ ] 门户首页能开
+::* [ ] 用一个普通账号走完「注册开发者 → 建应用 → 拿 secret」
+::* [ ] 新应用的授权页能正常确认

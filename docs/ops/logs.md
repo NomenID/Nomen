@@ -1,11 +1,11 @@
-# 日志与监控
+<h1>日志与监控</h1>
 
 出问题时最值钱的是日志。Nomen 的日志分三层：nginx、PHP-FPM、应用。
 
 ## 在哪
 
 | 日志 | 位置（宝塔） | 内容 |
-|---|---|---|
+| --- | --- | --- |
 | nginx 访问 | `/www/wwwlogs/<域名>.log` | 每个请求：IP、UA、状态码、耗时 |
 | nginx 错误 | `/www/wwwlogs/<域名>.error.log` | 上游超时、PHP 崩溃 |
 | PHP-FPM | 同上（`error_log` 指向它） | `[nomen]` / `[Plugins]` / `[SECURITY]` |
@@ -16,7 +16,7 @@
 ## 前缀约定
 
 | 前缀 | 来源 | 该不该管 |
-|---|---|---|
+| --- | --- | --- |
 | `[nomen]` | 核心报错，500 带 8 位编号 | 要看 |
 | `[Plugins]` | 插件加载 / 钩子注册失败 | 要看 |
 | `[SECURITY]` | pepper 没配这类 | **必须看** |
@@ -57,23 +57,22 @@ awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
 awk '{print $NF, $7}' <域名>.log | sort -rn | head
 ```
 
-**注意 nginx 的 log_format**：默认格式里没有耗时，要自己在 vhost 里加 `$request_time`。
+**注意 nginx 的 log\_format**：默认格式里没有耗时，要自己在 vhost 里加 `$request_time`。
 
 ## 别指望日志里的东西
 
-- **PHP 的错误日志可能不开**：`display_errors=Off` 且 `log_errors=Off` 时什么都不写。检查
-  `php -i | grep log_errors`。
+- **PHP 的错误日志可能不开**：`display_errors=Off` 且 `log_errors=Off` 时什么都不写。检查 `php -i | grep log_errors`。
 - **CLI 和 FPM 的日志不是一个地方**：`php bin/nomen` 的错误打到 stderr，不在 nginx 日志里。
-- **`error_log()` 写的是 PHP 的 error_log**，不是应用自己的文件。想分离就用 `error_log($msg, 3, '/path')`。
+- **`error_log()` 写的是 PHP 的 error\_log**，不是应用自己的文件。想分离就用 `error_log($msg, 3, '/path')`。
 
 ## 监控
 
 外部探针够了就别装一堆 agent。建议至少：
 
 1. **HTTP 探针**：打一个真渲染 PHP 的地址（`/special/version`），1 分钟一次，连续 3 次失败告警。
-2. **磁盘**：> 85% 告警。
-3. **证书**：到期前 14 天告警。
-4. **备份**：文件超过 26 小时没更新告警。
+1. **磁盘**：\> 85% 告警。
+1. **证书**：到期前 14 天告警。
+1. **备份**：文件超过 26 小时没更新告警。
 
 自建 Uptime Kuma 的话，心跳数据在 MySQL 里（不在 SQLite），查最近一次状态：
 

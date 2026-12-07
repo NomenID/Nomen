@@ -1,0 +1,73 @@
+<h1>插件</h1>
+
+插件是 {code}plugins/<slug>/{/code} 目录加一份 {code}plugin.json{/code}。装插件不改核心代码：目录放进 {code}plugins/{/code}，
+名字写进 {code}config/plugins.php{/code} 的 {code}enabled{/code}。
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: 状态三态
+
+::table
+| 状态 | 意思 |
+| --- | --- |
+| 启用 | 正常加载 |
+| 未启用 | 在 {code}plugins/{/code} 里但不在 {code}enabled{/code} 里 |
+| 启用但加载失败 | 在 {code}enabled{/code} 里但被跳过了，上一行有原因（版本不满足 / 缺 PHP 扩展 / 类不可调用） |
+::end
+
+加载失败{b}不会让站点报错{/b}，只在 {code}error_log{/code} 里记一行。插件「突然没反应」先看这个状态。
+
+:: 随包与独立
+
+::* 随包六个：{code}pages{/code}、{code}open-platform{/code}、{code}geoip{/code}、{code}totp-qr{/code}、{code}search{/code}、{code}api-code{/code}（{code}search{/code} 和 {code}api-code{/code} 装好默认关闭）。
+::* 不随包：{code}quick-central-login{/code}、{code}site-notice{/code}，自己 clone。
+::* 每个都是独立仓库、Apache-2.0，跟核心版本节奏无关。
+
+清单见 {link:plugins/index.md|官方插件}。
+
+:: 核心保持通用
+
+Nomen 核心只放所有站点都会用到的东西。某个站特有的流程、页面、登录方式、验证组件，应该做成插件，
+而不是改核心——否则那个站每次升级都要维护一个分叉。第一方站点也按这个规矩来：核心是上游依赖，
+站点定制放在 {code}plugins/{/code} 里。登录 / 注册 / 二验页的前端扩展点见
+{link:plugin-dev/ui-slots.md|前端插槽}。
+
+:: 配置文件放哪
+
+插件配置在 {code}config/plugins/<slug>.json{/code}，不在插件目录里。升级插件不会覆盖站长的设置。
+
+::code json
+{"base_path": "/w"}
+::end
+
+读的时候合并到默认值上，文件不存在就用默认值。后台「接入点」改路径时写的就是这个文件。
+
+:: 自己写
+
+从骨架开始：{url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| 主题 | 文档 |
+| --- | --- |
+| 目录、清单、第一次改动 | {link:plugin-dev/index.md|写一个插件} |
+| 清单每个字段 | {link:plugin-dev/manifest.md|清单字段} |
+| 钩子 | {link:plugin-dev/hooks.md|钩子} |
+| 页面与路由 | {link:plugin-dev/pages-and-routes.md|页面与路由} |
+| 后台页面 | {link:plugin-dev/admin-pages.md|后台页面} |
+| 模板与资源 | {link:plugin-dev/templates-and-assets.md|模板与资源} |
+| 建表与命令 | {link:plugin-dev/migrations.md|迁移与命令} |
+| 站点 API | {link:plugin-dev/api.md|站点 API} |
+| 多语言 | {link:plugin-dev/i18n.md|多语言} |
+| 发版 | {link:plugin-dev/release.md|发布插件} |
+::end
+
+钩子的完整清单在 {link:hooks/index.md|钩子参考}（那份是生成的，代码里删了钩子而文档没跟上时 CI 会报错）。
+
+:: 别做的事
+
+::* {b}不要 ALTER 核心表{/b}。核心表结构不是插件 API，升级会变。
+::* {b}不要把 {code}vendor/{/code} 塞进插件目录{/b}。依赖装到项目根。
+::* {b}不要把密钥、令牌写进活动日志或通知正文{/b}。
+::* {b}插件跑的是全权限 PHP{/b}。只装信得过的。

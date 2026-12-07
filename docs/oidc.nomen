@@ -1,0 +1,244 @@
+<h1>OpenID Connect</h1>
+
+Nomen 同时提供 OAuth 2.0 和 OpenID Connect。接入方拿到的是「这个用户是谁」，不涉及站点的其它数据：
+
+::* 只需要身份、愿意自己调 {code}/api/userinfo{/code}：走 OAuth 2.0 授权码流程。
+::* 标准 OIDC 客户端：读发现文档，从 {code}id_token{/code} 直接拿身份，不用再调一次接口。
+
+{b}不需要开关{/b}：PHP 有 openssl 扩展就一直可用；没有 openssl 时只提供普通 OAuth，不发 {code}id_token{/code}。
+
+:: 先建应用
+
+后台「应用」里新建，或者在开放平台（装了 {code}open-platform{/code}）让开发者自助建。要填两样：
+
+::table
+| 字段 | 说明 |
+| --- | --- |
+| 回调地址 | 授权码送到哪。{b}必须逐字节一致{/b}，多一个斜杠都不行 |
+| scope | 允许申请的 scope 勾上 |
+::end
+
+建完拿到 {code}client_id{/code} 和 {code}client_secret{/code}。{b}secret 只显示一次{/b}，丢了只能重置。需要 PKCE 的应用可以在应用上勾「强制 PKCE」（{code}oauth_clients.pkce_required{/code}）。
+
+CaelLabID 是其中一个实例，开放平台在 {url:https://id.caellab.com/open|https://id.caellab.com/open}；其它 Nomen 实例把示例里的域名换成自己的。
+
+:: 端点
+
+::table
+| 地址 | 用途 |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | 发现文档：端点、scope、签名算法，标准客户端一般只读这一个 |
+| {code}/oidc/jwks.json{/code} | id_token 的签名公钥（RS256），带 {code}kid{/code} |
+| {code}/oauth/authorize{/code} | 授权页（OAuth 和 OIDC 共用） |
+| {code}/oauth/token{/code} | 授权码换 token、刷新 token |
+| {code}/api/userinfo{/code} | 读用户信息（Bearer） |
+| {code}/api/token-info{/code} | 校验令牌是否有效 |
+| {code}/oauth/revoke{/code} | 撤销 token |
+::end
+
+发现文档的 {code}issuer{/code} 取 {code}base_url{/code}，接入方校验 {code}iss{/code} 以它为准。
+
+{b}nginx 必须放行 {code}/.well-known/{/code}{/b}：
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+漏了的表现是「发现文档 404，其余端点都正常」——很容易被误判成没实现 OIDC。
+
+:: 授权码流程
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+用户确认后跳回：
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}{code}state{/code} 必须校验{/b}，不然是 CSRF。
+::* {b}{code}spicallogin{/code} 只是「快速登录」标记{/b}，值别比对（站点之间不一样），看到就当提示用。
+::* {code}code{/code} 有效期 {b}10 分钟{/b}，用一次立刻作废。
+
+换 token：
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+也可以把 {code}client_id{/code} / {code}client_secret{/code} 放表单里，两种都支持。返回：
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: 令牌
+
+::table
+| 类型 | 有效期 |
+| --- | --- |
+| 授权码 | 10 分钟 |
+| access_token | 1 小时 |
+| refresh_token | 180 天，{b}刷新一次旧的立刻失效{/b} |
+::end
+
+令牌只存哈希，发出去之后站点自己也拿不到明文。撤销用 {code}POST /oauth/revoke{/code}（{code}token{/code} + 可选 {code}token_type_hint=access_token|refresh_token{/code}），怎么都回 200。
+
+刷新时新的 refresh_token 有效期重新按 180 天算。
+
+:: id_token
+
+{code}id_token{/code} 是 RS256 签名的 JWT，{code}kid{/code} 对应 JWKS。
+
+::table
+| claim | 什么时候有 | 说明 |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | 总是 | {code}aud{/code} 是 client_id；{code}exp{/code} 按 {code}access_token_ttl{/code} |
+| {code}nonce{/code} | 授权请求带了 {code}nonce{/code} | 原样回写，客户端自己比对 |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | scope 含 {code}profile{/code} | {code}picture{/code} 是绝对地址 |
+| {code}email{/code} / {code}email_verified{/code} | scope 含 {code}email{/code} |  |
+| {code}gender{/code} | scope 含 {code}gender{/code} | 取值由 {code}config/genders.php{/code} 决定 |
+| {code}birthdate{/code} | scope 含 {code}birthdate{/code} | {code}YYYY-MM-DD{/code}，没填就不出这个 claim |
+::end
+
+{b}{code}sub{/code} 是应用级的{/b}：同一个人在不同应用拿到的 {code}sub{/code} 不同，和 {code}/api/userinfo{/code} 返回的是同一个值。想跨应用关联必须用别的手段。
+
+刷新令牌时也会重新发 {code}id_token{/code}，但不再回写 {code}nonce{/code}（规范只要求授权码那一步带）。
+
+:: 签名密钥
+
+第一次用到时生成 RSA 2048，存在 {code}data/oidc-key.json{/code}（0600，不进仓库、不进发布包）。
+
+::* {b}删掉这个文件等于换密钥{/b}：缓存过 JWKS 的接入方要重新拉一次，已签发的 id_token 全部验不过。
+::* 多台机器共用密钥需要共享 {code}data/{/code}。
+::* 没有 openssl 时 {code}jwks.json{/code} 返回空列表、{code}/oauth/token{/code} 不发 {code}id_token{/code}，其余流程照常。
+
+:: 验证 id_token
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}别只看 payload 不验签{/b}：{code}id_token{/code} 是 JWT，payload 是 base64，谁都能改。
+
+:: 用户信息
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+字段按 scope 给：{code}openid{/code} 给 {code}sub{/code}；{code}profile{/code} 给 {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}；{code}email{/code} 给 {code}email{/code} / {code}email_verified{/code}；
+{code}gender{/code} 给 {code}gender{/code}；{code}birthdate{/code} 给 {code}birthdate{/code}（{code}YYYY-MM-DD{/code}）。后两项没填时返回 {code}null{/code}，接入方可以据此清掉旧值。
+
+::* {b}{code}avatar{/code} 可能是站内相对路径{/b}，拼上站点地址再用。
+::* {b}{code}sub{/code} 是应用级的{/b}，别用它跨应用识别同一个人。
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| 形式 | 一次性签名令牌 | 每次要带 Bearer 去调 |
+| {code}picture{/code} | 绝对地址 | {code}avatar{/code} 是站内相对路径 |
+| claim 定制 | {code}oidc.claims{/code} 钩子 | {code}userinfo.claims{/code} 钩子 |
+::end
+
+两个钩子不互通：{code}oidc.claims{/code} 只影响 id_token。
+
+:: 限流
+
+::table
+| 端点 | 限制（按请求方 IP） |
+| --- | --- |
+| {code}/oauth/token{/code} | 30 次 / 分钟 |
+| {code}/api/userinfo{/code} | 60 次 / 分钟 |
+| {code}/api/token-info{/code} | 30 次 / 分钟 |
+::end
+
+超了回 429，响应头带 {code}Retry-After{/code}。{b}服务端之间调用不要按每个用户去换 token{/b}，缓存 access_token 到过期。
+
+:: 错误
+
+统一格式：
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | 常见原因 |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret 错，或认证方式不对 |
+| {code}invalid_grant{/code} | 码过期、用过、redirect_uri 不一致 |
+| {code}invalid_request{/code} | 缺参数、{code}response_type{/code} 不对 |
+| {code}invalid_scope{/code} | 申请了没勾选的 scope |
+| {code}rate_limited{/code} | 触发限流 |
+::end
+
+{code}redirect_uri{/code} 不一致是最常见的一类。调试时把两边的地址各打印一份逐字符比，注意末尾斜杠、http/https、端口号。
+
+:: 测试
+
+不用真账号能验一大半：
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+结构对、{code}kid{/code} 和公钥对得上，签名链路就是通的。真跑一次登录仍然要用户点授权（可能还有两步验证）。
+
+:: 坑
+
+::* {b}反代只放行了 {code}/oauth/*{/code}{/b}：发现文档 404。
+::* {b}CF 缓存了 {code}/.well-known/*{/code}{/b}：密钥轮换后接入方还拿旧的。给这个路径短缓存。
+::* {b}{code}iss{/code} 和 {code}base_url{/code} 不一致{/b}：换了域名没改 {code}base_url{/code}，所有接入方的 {code}iss{/code} 校验都会失败。
+::* {b}私钥文件权限{/b}：{code}data/oidc-key.json{/code} 必须是 0600 且属主是 {code}www{/code}。
+::* {b}{code}redirect_uri{/code} 多一个斜杠{/b}：授权码换 token 时直接 {code}invalid_grant{/code}。
+
+:: 检查清单
+
+::* [ ] 发现文档 200，{code}issuer{/code} 是正确地址
+::* [ ] {code}jwks.json{/code} 有 {code}kid{/code}
+::* [ ] nginx 放行了 {code}/.well-known/{/code}
+::* [ ] {code}data/oidc-key.json{/code} 在备份里
+::* [ ] 校验了 {code}state{/code}
+::* [ ] 验签并校验了 {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code}
+::* [ ] {code}sub{/code} 当用户主键，不是邮箱
+::* [ ] 存了 {code}refresh_token{/code} 并处理「旧的失效」
+::* [ ] 令牌缓存到过期，不是每次请求都换一次

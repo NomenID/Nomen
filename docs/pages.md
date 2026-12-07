@@ -1,4 +1,4 @@
-# 站内页面（Pages）
+<h1>站内页面（Pages）</h1>
 
 在站点里写 Markdown 页面，不用另起文档站。默认挂 `/w`。
 
@@ -11,10 +11,7 @@
 {"base_path": "/w", "history": "public", "html": true, "sitemap": true, "sitemap_interval": 3600}
 ```
 
-后台「接入点」能改。`history` 是 `public`、`editors` 或 `admin`；设成 `admin` 时只有管理员能看页面历史，
-普通访客（包括能编辑的人）打开历史地址会拿到 404。`html` 默认打开，页面正文里的 HTML 走白名单过滤；
-设成 `false` 就全部按文本转义。`sitemap` 默认打开，`sitemap_interval` 是重新生成的间隔（秒，
-60–86400，默认 3600）；页面一改缓存键就换，下一次请求会立即重新生成。
+后台「接入点」能改。`history` 是 `public`、`editors` 或 `admin`；设成 `admin` 时只有管理员能看页面历史， 普通访客（包括能编辑的人）打开历史地址会拿到 404。`html` 默认打开，页面正文里的 HTML 走白名单过滤； 设成 `false` 就全部按文本转义。`sitemap` 默认打开，`sitemap_interval` 是重新生成的间隔（秒， 60–86400，默认 3600）；页面一改缓存键就换，下一次请求会立即重新生成。
 
 ## 写页面
 
@@ -26,8 +23,7 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 ```
 
 - 页面默认按 Markdown 渲染。第一行单独写 `@nomencode`，整页改用 NomenCode 渲染，标题和右侧目录照常生成。
-- 正文可以直接写 HTML：块级标签（`<div>`、`<table>`、`<details>` 等）读到空行结束，行内标签（`<b>`、`<span>`、`<a>` 等）
-  照常混在文字里。标签和属性都过白名单，脚本、事件属性、`javascript:` 地址会被丢掉。
+- 正文可以直接写 HTML：块级标签（`<div>`、`<table>`、`<details>` 等）读到空行结束，行内标签（`<b>`、`<span>`、`<a>` 等） 照常混在文字里。标签和属性都过白名单，脚本、事件属性、`javascript:` 地址会被丢掉。
 - `@nomencode` 页面和 `templates/` 模板同样能用 HTML；模板参数展开后仍然会再过一遍过滤。
 - `--prefix` 决定站内路径（`local-docs/install`）。
 - `--update` 覆盖已有页面；不加只补缺。
@@ -38,8 +34,7 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 
 ## 历史
 
-每次保存都会留一条版本，页面右上角的「历史」可以对比和恢复。管理员在历史页能删单条版本，也能清空整页历史；
-页面正文不受影响。删除版本会写进活动日志。
+每次保存都会留一条版本，页面右上角的「历史」可以对比和恢复。管理员在历史页能删单条版本，也能清空整页历史； 页面正文不受影响。删除版本会写进活动日志。
 
 ## 侧边栏
 
@@ -50,10 +45,8 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 
 ## 数据
 
-两张表，插件自己建（`CREATE TABLE IF NOT EXISTS`，不用跑迁移）：`pages`、`page_menus`。
-老站升级后第一次访问会自动补 `page_menus` 的新列。
+两张表，插件自己建（`CREATE TABLE IF NOT EXISTS`，不用跑迁移）：`pages`、`page_menus`。 老站升级后第一次访问会自动补 `page_menus` 的新列。
 
 ## 详细说明
 
-地址清单、导入细节、模板与皮肤的边界、Markdown 能力的限制：见
-[官方插件 / Pages](plugins/pages.md)。
+地址清单、导入细节、模板与皮肤的边界、Markdown 能力的限制：见 [官方插件 / Pages](plugins/pages.md)。

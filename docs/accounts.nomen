@@ -1,0 +1,137 @@
+<h1>账号与登录</h1>
+
+一个账号从注册到注销，中间涉及的所有入口和数据结构。运维要知道的都在这里。
+
+:: 注册流程
+
+::code
+填表 → 存 pending_registrations → 发激活邮件 → 点链接 → 建 users 行 → 自动登录
+::end
+
+::* 表单先过邮箱策略（{code}config/email-policy.php{/code}），保留域和保留 TLD 直接拒。
+::* 同意年龄按 {code}config/consent-age.php{/code} 判定，低于门槛的账号需要监护人。
+::* 账号在 {code}pending_registrations{/code} 里最多留 {code}pending_registrations{/code} 的过期时间，过期自动清。
+::* {b}激活链接里是一次性令牌{/b}，验证通过才建账号。
+
+激活页是 {code}/activate{/code}，重发是 {code}POST /activate/send{/code}。
+
+:: 登录方式
+
+五种核心方式，后台「登录方式」页可以逐项开关，存在 {code}site_settings{/code} 的 {code}login.method_*{/code}：
+
+::table
+| 方式 | 入口 | 依赖 |
+| --- | --- | --- |
+| 密码 | {code}POST /login{/code} | 无 |
+| 邮箱验证码 | {code}POST /login/send-code{/code} → {code}/login/code{/code} | SMTP + 已验证邮箱 |
+| 临时密钥 | {code}GET /fast-pass{/code}、{code}POST /login/temp-key{/code} | 用户先在自己的设置页生成 |
+| 生物识别 | {code}/biometric/auth/options{/code} → {code}verify{/code} | 浏览器支持 WebAuthn，用户注册过凭据 |
+| 第三方 | {code}/auth/<slug>/redirect{/code} | 后台建了提供方 |
+::end
+
+插件也能注册新的登录方式（{code}login.methods{/code} 钩子，比如 api-code 的接口发码登录）。插件方式出现在登录页的「更多登录选项」里，和核心方式一样可以被设为默认；插件没配置好入口时不会注册，不会留一个点不动的选项。
+
+{b}默认登录方式{/b}：后台「登录方式」页可以指定（{code}site_settings{/code} 的 {code}login.default{/code}），登录页优先推荐它。值失效时（方式被关、提供方停用、插件停用）按「开启的核心方式 → 插件方式」自动兜底。
+
+{b}至少留一种可用方式{/b}：关到没有可用方式时，保存会 422。第三方登录要算「可用」，
+必须至少有一个已启用的提供方。
+
+被关掉的方式：页面上不显示，接口直接拒绝，不会绕道。
+
+:: 会话
+
+::table
+| 场景 | 有效期 |
+| --- | --- |
+| 未登录访客 | 2 小时（{code}session_lifetime{/code}） |
+| 正常登录 | 30 天滑动，每次访问续期（{code}login_ttl{/code}） |
+| 从登录算起 | 最多 90 天（{code}login_max_ttl{/code}） |
+| 勾了「这是公共设备」 | 浏览器会话 cookie，关浏览器失效 |
+::end
+
+{b}没有「记住我」这个选项{/b}（1.4.1 起）。默认就是长期会话，公共设备才降级——这样所有登录方式行为一致。
+
+{code}last_login_at{/code} 只在登录成功的入口写（{code}AuthController::touchLogin(){/code}），后台显示的「从未登录」就是没写过。
+
+:: 设置页
+
+{code}/settings{/code} 会跳到 {code}/settings/profile{/code}，一共四个子页，登录后可达：
+
+::table
+| 子页 | 放什么 |
+| --- | --- |
+| {code}/settings/profile{/code} | 资料、头像、账号信息、家庭 |
+| {code}/settings/security{/code} | 邮箱、密码、验证码重置、两步验证、TOTP、恢复码、生物识别 |
+| {code}/settings/access{/code} | 第三方登录绑定、活跃设备、临时密钥、所有设备 |
+| {code}/settings/prefs{/code} | 语言、外观、通知 |
+::end
+
+老的 {code}/settings#sec-xxx{/code} 会映射到对应子页的锚点；OAuth 绑定回来落在 {code}/settings/access#sec-identities{/code}。
+
+接口还是原来那些，按功能分：
+
+::table
+| 功能 | 地址 |
+| --- | --- |
+| 资料（显示名、简介） | {code}POST /settings/profile{/code} |
+| 头像 | {code}POST /settings/avatar{/code} |
+| 密码 | {code}POST /settings/password{/code}（可发验证码代替旧密码） |
+| 邮箱管理 | {code}/settings/emails/{add,primary,remove,resend,verify}{/code} |
+| 设备 | {code}POST /settings/devices/revoke{/code}、{code}revoke-all{/code} |
+| 生物识别 | {code}/settings/biometrics{/code}、{code}/delete{/code} |
+| 临时密钥 | {code}/settings/temp-keys{/code}、{code}/generate{/code}、{code}/delete{/code} |
+| 两步验证 | {code}/settings/two-factor/policy{/code}、{code}/2fa/*{/code} |
+| 通知开关 | {code}POST /settings/notifications{/code} |
+| 语言 | {code}POST /settings/locale{/code} |
+| 皮肤 | {code}POST /settings/skin{/code} |
+| 第三方绑定 | {code}POST /settings/identities/unlink{/code} |
+::end
+
+:: 多邮箱
+
+一个账号可以挂多个邮箱，其中一个是主邮箱：
+
+::* 主邮箱决定登录、通知的默认地址。
+::* {code}users.email{/code} 是{b}旧字段{/b}，真实数据在 {code}user_emails{/code}。
+::* 换主邮箱要验证新地址，验证通过才切。
+::* 改邮箱分两步：{code}pending_email{/code} 暂存新地址，验证通过后写进 {code}user_emails{/code}。
+
+{b}判断「有没有验证过的邮箱」两边都要看{/b}：{code}users.email_verified{/code} 只管主邮箱，孩子账号可能一个都没有。
+
+:: 设备
+
+登录过的设备记在 {code}user_devices{/code}：{code}device_id{/code}、名称、IP、UA、首次/最后出现时间、是否被信任。
+
+::* 用户可以在设置页撤销单台或全部设备。
+::* {code}trusted_at{/code} 非空表示信任过——两步验证策略是 {code}new_device{/code} 时，可信设备不要求第二因素。
+
+:: 注销账号
+
+{code}POST /activate/delete-account{/code}：删账号、清会话。{b}关联数据按表分别处理{/b}：
+
+::* 邮箱、设备、二验、恢复码、临时密钥：一起删。
+::* 活动日志、通知：保留（审计需要），但不再关联具体人。
+::* 第三方绑定：删。
+::* 插件自己的表：插件自己处理（核心不知道）。
+
+要「彻底清」的站点，删完还要清插件表里的 {code}user_id{/code} 引用。
+
+:: 排查
+
+::table
+| 现象 | 原因 |
+| --- | --- |
+| 登录后立刻被弹到 {code}/activate{/code} | 没有任何已验证的邮箱 |
+| 密码对但登录失败 | pepper 变了（库和 {code}installed.php{/code} 不是一套） |
+| 收不到验证码 | SMTP 没配，或邮箱被策略拦了 |
+| 设备列表里同一个浏览器出现多次 | {code}device_id{/code} 存在 cookie 里，清过 cookie 就是新设备 |
+| 后台显示「从未登录」 | 该账号从没走过 {code}touchLogin(){/code}（注册后直接登录、点激活链接的路径也会写） |
+::end
+
+:: 检查清单
+
+::* [ ] 至少一种登录方式开着
+::* [ ] SMTP 可用（邮箱验证码和激活都靠它）
+::* [ ] 未验证邮箱的账号会被拦到激活页（不是直接可用）
+::* [ ] 公共设备的会话不会长期留着
+::* [ ] 注销流程清掉了二验和恢复码

@@ -1,0 +1,141 @@
+<h1>Pages：站内文档</h1>
+
+在站点里写 Markdown 页面，不用另起一个文档站。默认挂在 {code}/w{/code}。
+
+:: 装上
+
+随包自带、默认启用：
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: 配
+
+{code}config/plugins/pages.json{/code}：
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code} 是挂载点。后台「接入点」页也能改（改的是同一个文件）。插件会把 {code}/{/code} 和空值兜底成 {code}/w{/code}，
+所以别指望用它把文档放到根路径——那会和首页撞。
+
+:: 开了哪些地址
+
+::table
+| 地址 | 谁 | 干什么 |
+| --- | --- | --- |
+| {code}GET /w{/code} | 公开 | 目录首页，按目录分组列出页面 |
+| {code}GET /w/{slug}{/code} | 公开 | 单页，slug 支持层级（{code}local-docs/install{/code}） |
+| {code}GET /w/{slug}/edit{/code} | 管理员 | Markdown 编辑器（旧的直出表单，后台现在是 SPA） |
+| {code}POST /w/{slug}/edit{/code} | 管理员 | 保存 |
+| {code}POST /w/{slug}/delete{/code} | 管理员 | 删除 |
+| {code}POST /w/-/nav{/code} | 管理员 | 保存侧边栏 |
+| {code}GET /w/sitemap{/code} | 公开 | 文档的 sitemap（自动生成；{code}/w/sitemap.xml{/code} 同义） |
+| {code}GET /w/assets/pages{/code} | 公开 | 文档样式表 |
+::end
+
+后台在「内容」下面：「全部 / 已发布 / 草稿」三个标签页，加一个「目录」页管侧边栏和目录记录。
+
+:: Sitemap
+
+{code}/w/sitemap{/code}（别名 {code}/w/sitemap.xml{/code}）按库里的已发布页面生成，新建、修改、删除页面后不用
+手动更新。草稿不会出现；目录的 {code}index{/code} 页按目录地址输出（{code}/w/local-docs{/code}），只有目录本身也存在
+同名页面时才保留 {code}/w/local-docs/index{/code}。页面条目带 {code}lastmod{/code}，响应带 {code}ETag{/code} 和
+{code}Cache-Control: public, max-age=...{/code}（最长 3600 秒）。
+
+{code}sitemap{/code} 默认打开；{code}sitemap_interval{/code} 是重新生成的间隔（秒，60–86400，默认 3600）。
+页面新建、修改、删除、导入后缓存键会跟着换，下一次请求就会重新生成，不会继续拿旧 sitemap。
+
+站点配了{link:../ops/schedule.md|定时任务}的话，{code}pages.sitemap{/code} 按 {code}sitemap_interval{/code} 预生成；
+没配 cron 的站在请求时现算，缓存同样时长。{code}sitemap{/code} 设成 {code}false{/code} 后 {code}/w/sitemap{/code} 返回 404，
+核心的 {code}/sitemap.xml{/code} 也输出一个空的 {code}urlset{/code}。
+
+站点根部的 {code}/sitemap.xml{/code} 由核心提供，是指向这份文档 sitemap 的索引；{code}/robots.txt{/code} 也已经指向它。
+
+:: 缓存
+
+页面列表缓存 10 分钟，正文 HTML 和本页目录按正文哈希缓存 7 天，sitemap 缓存
+{code}sitemap_interval{/code}（默认 1 小时，由定时任务刷新，请求里发现没有就现算并缓存同样时长）。
+新建、编辑、删除、导入、改目录菜单都会让代次号 +1，旧键立刻不再命中；正文改一个字就是新的哈希。
+后台「设置 → 缓存 → 清空缓存」可以整体清掉。
+
+:: 数据
+
+两张表，插件自己建（{code}CREATE TABLE IF NOT EXISTS{/code}，不需要跑迁移）：
+
+::table
+| 表 | 存什么 |
+| --- | --- |
+| {code}pages{/code} | 页面：slug、标题、正文（Markdown）、状态、排序、摘要、更新时间 |
+| {code}page_menus{/code} | 目录记录：路径、标题、摘要、排序、{code}mode{/code}（{code}auto{/code} / {code}manual{/code}） |
+::end
+
+{code}page_menus{/code} 的列是{b}自动补的{/b}：老站升级到 1.2.0 之后第一次访问，插件自己 {code}ALTER TABLE{/code} 补
+{code}title{/code} / {code}summary{/code} / {code}sort_order{/code} / {code}mode{/code}，不用手动跑迁移。
+
+:: 侧边栏两种模式
+
+::* {code}manual{/code}：后台手写一份条目列表，老站默认这个，行为没变。
+::* {code}auto{/code}：按 slug 树现场生成。子目录成一组，{b}只有当前页所在的那条链展开{/b}，其余收起；
+  叶子按 {code}sort_order{/code} 再标题排。组标题是指向组内第一个文档（优先 {code}index{/code}）的链接 —— 没有 JS
+  时直接跳转，有 JS 时点击只展开收起，Ctrl / 中键点照常开新标签页。
+
+改成 auto 之后新加的页面会自动出现在侧边栏，不用每次手工加一条。
+
+:: 阅读导航
+
+::* {b}本页目录{/b}：正文的 h2 / h3 生成目录，宽屏时挂在右侧，窄屏收成正文上方一块可折叠的
+  「本页目录」；没有 h2 / h3 的页面不显示。标题都带锚点（{code}## 安装{/code} → {code}#安装{/code}），
+  可以直接链到某一节。
+::* {b}面包屑{/b}：正文上方一行 {code}文档 / 目录 / 子目录 / 当前页{/code}。目录名取目录记录里的标题，
+  没有就用该目录 {code}index{/code} 页的标题，再没有就把 slug 的连字符换成空格。
+::* {b}上一页 / 下一页{/b}：按当前侧边栏的顺序排（auto 和手写菜单一样），没挂侧边栏的页面
+  按同目录的 {code}sort_order{/code} 排。
+::* {b}收起侧栏{/b}：宽屏时左边栏和右边目录各有一个「隐藏」，收走后正文顶上留一个小按钮可以展开；
+  折叠状态记在 cookie 里（{code}nomen_docs_panes{/code}），翻页和刷新都保持。1080px 以下不显示这两个按钮。
+
+:: 导入 Markdown
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code} 是导入到站内的路径前缀，决定 slug（{code}local-docs/install{/code}）。
+::* 标题先看 frontmatter 的 {code}title{/code}，没有再取正文第一个 H1（并从正文里删掉那一行），都没有才用文件名。
+::* {code}--update{/code} 覆盖已存在的页面；不加就只补缺，站内改过的不会被盖。文件里没写 {code}sort:{/code} 时保留站内排好的顺序。
+::* 目录是{b}递归{/b}的：别把不想导入的目录放进被导入的目录里（比如把内部笔记放在 {code}docs/{/code} 下面）。
+::* 相对 {code}.md{/code} 链接会被自动改写成 {code}/w/<前缀>/xxx{/code}；跨出目录的引用要写绝对地址，不然是死链。
+
+:: 模板与皮肤
+
+正文模板（{code}templates/page.php{/code}、{code}templates/index.php{/code}）在插件自己的目录里，{b}直接 {code}require{/code}，皮肤覆盖不了{/b}。
+外面那层用的是核心的 {code}templates/special.php{/code}，皮肤可以覆盖它，所以页头页脚跟站点一致。
+
+想改文档页的版式：
+
+::* 改样式表：{code}GET /w/assets/pages{/code} 那支 CSS（插件自带），或者在自己的皮肤里加覆盖规则。
+::* 改外壳：覆盖核心的 {code}special{/code} 模板，注意它会带 {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code} 三个变量。
+
+:: 坑
+
+::* {b}slug 里的 {code}README{/code}{/b}：Pages 的 {code}/w/*{/code} 有 nginx 白名单（{code}pages-mount.conf{/code}），敏感词当 slug 不会 404；
+  但别用 {code}..{/code} 之类的路径穿越尝试。
+::* {b}改了 {code}base_path{/code} 旧地址不跳转{/b}：旧链接直接 404，站内链接会被改写，外部的自己处理。
+::* {b}正文只存在库里{/b}：{code}/w/readme{/code}、{code}/w/download{/code} 这些页在后台改，不在仓库里；仓库里的 {code}docs/{/code} 只是导入源。
+::* {b}Markdown 不支持裸 HTML{/b}：先 {code}htmlspecialchars{/code} 再渲染，写 {code}<div>{/code} 会原样显示成文字。
+
+:: 检查清单
+
+::* [ ] {code}base_path{/code} 没和别的路由撞
+::* [ ] 导入用了对的 {code}--prefix{/code}
+::* [ ] 侧边栏模式选对了（新站建议 auto）
+::* [ ] 站内链接点过一遍，没有 {code}/w/../{/code} 这种
