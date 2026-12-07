@@ -13,7 +13,8 @@
     "skins.php": "皮肤：站点默认用哪个、允许用户选哪些。用户自己的选择存在 `users.skin`，未登录设备用 `default`。",
     "csp.php": "内容安全策略：默认只上报（Content-Security-Policy-Report-Only），站长看过 `/csp-report` 的日志再切 enforce。enforce 会拦掉皮肤 / 插件里没带 nonce 的内联脚本和 `onclick` 属性。",
     "profile.php": "个人资料字段的编辑范围：普通用户能不能自己改性别 / 出生日期。管理员不受限制；家庭里由家长管理孩子的这两项。",
-    "nomencode.php": "NomenCode 解析器的设置：用 PHP 还是常驻守护进程 / 本机装的 C 可执行文件、要不要展开文件模板、HTML 白名单开关，以及 `@redirect` 没写状态码时用的默认值。"
+    "nomencode.php": "NomenCode 解析器的设置：用 PHP 还是常驻守护进程 / 本机装的 C 可执行文件、要不要展开文件模板、HTML 白名单开关，以及 `@redirect` 没写状态码时用的默认值。",
+    "install-report.php": "安装完成时的一次性上报：站点主机名和 Nomen 版本，只在安装器跑完时发一次。本机、内网和保留地址不发；不想上报就把 `enabled` 关掉，或者把 `endpoint` 留空。"
   },
   "sectionIntros": {
     "app.php": {
@@ -72,6 +73,10 @@
       "html": "是否允许裸 HTML 和 `::html` 块。关掉后两种写法都按代码显示，内容一律转义。",
       "timeout": "单次 C 渲染（守护进程或子进程）最多等多少秒，超了当次回退 PHP。",
       "redirect_status": "`@redirect` 没写 `code=` / `status=` / `permanent` / `temporary` 时用的状态码，只能是 301 或 302。Pages 默认 301；想和命令行 C 版一致就写 302。"
+    },
+    "install-report.php": {
+      "enabled": "是否在安装完成后发送一次性上报，默认开。",
+      "endpoint": "接收上报的地址。留空或写成非法地址就不发；默认是官方站的 `/official-api/install`。"
     }
   },
   "keys": {

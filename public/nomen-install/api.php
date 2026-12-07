@@ -13,6 +13,7 @@ require __DIR__ . '/lib.php';
 
 use Nomen\Src\EmailPolicy;
 use Nomen\Src\IconUpload;
+use Nomen\Src\InstallReport;
 use Nomen\Src\Installer\ConfigFile;
 use Nomen\Src\Installer\Database;
 use Nomen\Src\Plugins;
@@ -434,6 +435,8 @@ try {
 
         if ($written) {
             session_regenerate_id(true);
+
+            InstallReport::send((string)$site['base_url']);
         }
 
         nomen_install_json(['ok' => true, 'done' => $done]);

@@ -13,6 +13,7 @@
 | [email-policy.php](email-policy.md) | 11 |
 | [email.php](email.md) | 7 |
 | [identity-providers.php](identity-providers.md) | 56 |
+| [install-report.php](install-report.md) | 2 |
 | [nomencode.php](nomencode.md) | 9 |
 | [passwords.php](passwords.md) | 3 |
 | [permissions.php](permissions.md) | 11 |
