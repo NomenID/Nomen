@@ -2392,8 +2392,6 @@
     "{:total} users": "{:total} kullanıcı",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» bu listeden kaldırılacak. Etkinlik kayıtları kalır.",
-    "Use your password": "Parolanı kullan",
-    "Use the authenticator code": "Doğrulayıcı kodunu kullan",
     "Approved.": "Onaylandı.",
     "Back to terminal": "Terminale dön",
     "The link expired. Run sudo again.": "Bağlantının süresi doldu. Terminalde sudo'yu yeniden çalıştır.",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "Nomen Sudo Mode kodu",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Nomen Sudo Mode kodun {:code}. 10 dakika geçerlidir.",
     "Waiting for verification…": "Doğrulama bekleniyor…",
-    "Press Ctrl+C to cancel.": "İptal için Ctrl+C'ye bas."
+    "Press Ctrl+C to cancel.": "İptal için Ctrl+C'ye bas.",
+    "Requested Nomen Sudo Mode": "Nomen Sudo Mode istendi",
+    "Cancelled the Nomen Sudo Mode request": "Nomen Sudo Mode isteği iptal edildi",
+    "Nomen Sudo Mode request expired": "Nomen Sudo Mode isteğinin süresi doldu"
 }

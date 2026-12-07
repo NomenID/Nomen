@@ -2392,8 +2392,6 @@
     "{:total} users": "{:total} utilisateurs",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "« {:name} » sera retiré de cette liste. L'historique d'activité est conservé.",
-    "Use your password": "Utiliser votre mot de passe",
-    "Use the authenticator code": "Utiliser le code de l'application d'authentification",
     "Approved.": "Approuvé.",
     "Back to terminal": "Retour au terminal",
     "The link expired. Run sudo again.": "Le lien a expiré. Relancez sudo dans le terminal.",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "Code Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Votre code Nomen Sudo Mode est {:code}. Il est valable 10 minutes.",
     "Waiting for verification…": "En attente de vérification…",
-    "Press Ctrl+C to cancel.": "Appuyez sur Ctrl+C pour annuler."
+    "Press Ctrl+C to cancel.": "Appuyez sur Ctrl+C pour annuler.",
+    "Requested Nomen Sudo Mode": "Nomen Sudo Mode demandé",
+    "Cancelled the Nomen Sudo Mode request": "Demande Nomen Sudo Mode annulée",
+    "Nomen Sudo Mode request expired": "Demande Nomen Sudo Mode expirée"
 }

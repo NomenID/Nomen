@@ -2392,8 +2392,6 @@
     "{:total} users": "{:total} משתמשים",
     "»": "\"",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» יוסר מהרשימה הזו. רשומות הפעילות יישארו.",
-    "Use your password": "השתמש בסיסמה שלך",
-    "Use the authenticator code": "השתמש בקוד של אפליקציית האימות",
     "Approved.": "אושר.",
     "Back to terminal": "חזרה למסוף",
     "The link expired. Run sudo again.": "הקישור פג. הפעל שוב sudo במסוף.",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "קוד Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "קוד Nomen Sudo Mode שלך הוא {:code}. הוא תקף ל-10 דקות.",
     "Waiting for verification…": "ממתין לאימות…",
-    "Press Ctrl+C to cancel.": "לחץ Ctrl+C לביטול."
+    "Press Ctrl+C to cancel.": "לחץ Ctrl+C לביטול.",
+    "Requested Nomen Sudo Mode": "Nomen Sudo Mode התבקש",
+    "Cancelled the Nomen Sudo Mode request": "בקשת Nomen Sudo Mode בוטלה",
+    "Nomen Sudo Mode request expired": "תוקף בקשת Nomen Sudo Mode פג"
 }

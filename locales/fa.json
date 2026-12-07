@@ -2392,8 +2392,6 @@
     "{:total} users": "{:total} کاربر",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» از این فهرست حذف می‌شود. سوابق فعالیت باقی می‌ماند.",
-    "Use your password": "از گذرواژه خود استفاده کنید",
-    "Use the authenticator code": "از کد برنامه احراز هویت استفاده کنید",
     "Approved.": "تأیید شد.",
     "Back to terminal": "بازگشت به پایانه",
     "The link expired. Run sudo again.": "پیوند منقضی شد. sudo را دوباره در پایانه اجرا کنید.",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "کد Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "کد Nomen Sudo Mode شما {:code} است. تا 10 دقیقه معتبر است.",
     "Waiting for verification…": "در انتظار تأیید…",
-    "Press Ctrl+C to cancel.": "برای لغو Ctrl+C را فشار دهید."
+    "Press Ctrl+C to cancel.": "برای لغو Ctrl+C را فشار دهید.",
+    "Requested Nomen Sudo Mode": "Nomen Sudo Mode درخواست شد",
+    "Cancelled the Nomen Sudo Mode request": "درخواست Nomen Sudo Mode لغو شد",
+    "Nomen Sudo Mode request expired": "درخواست Nomen Sudo Mode منقضی شد"
 }

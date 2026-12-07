@@ -2392,8 +2392,6 @@
     "{:total} users": "{:total} مستخدمًا",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "سيُزال «{:name}» من هذه القائمة. سيبقى سجل النشاط.",
-    "Use your password": "استخدم كلمة المرور",
-    "Use the authenticator code": "استخدم رمز تطبيق المصادقة",
     "Approved.": "تمت الموافقة.",
     "Back to terminal": "العودة إلى الطرفية",
     "The link expired. Run sudo again.": "انتهت صلاحية الرابط. شغّل sudo مرة أخرى في الطرفية.",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "رمز Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "رمز Nomen Sudo Mode الخاص بك هو {:code}. صالح لمدة 10 دقائق.",
     "Waiting for verification…": "في انتظار التحقق…",
-    "Press Ctrl+C to cancel.": "اضغط Ctrl+C للإلغاء."
+    "Press Ctrl+C to cancel.": "اضغط Ctrl+C للإلغاء.",
+    "Requested Nomen Sudo Mode": "تم طلب Nomen Sudo Mode",
+    "Cancelled the Nomen Sudo Mode request": "تم إلغاء طلب Nomen Sudo Mode",
+    "Nomen Sudo Mode request expired": "انتهت صلاحية طلب Nomen Sudo Mode"
 }

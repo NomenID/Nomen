@@ -2392,8 +2392,6 @@
     "{:total} users": "{:total} pengguna",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» akan dihapus dari daftar ini. Catatan aktivitas tetap disimpan.",
-    "Use your password": "Gunakan kata sandi Anda",
-    "Use the authenticator code": "Gunakan kode aplikasi autentikator",
     "Approved.": "Disetujui.",
     "Back to terminal": "Kembali ke terminal",
     "The link expired. Run sudo again.": "Tautan sudah kedaluwarsa. Jalankan sudo lagi di terminal.",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "Kode Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Kode Nomen Sudo Mode Anda adalah {:code}. Berlaku selama 10 menit.",
     "Waiting for verification…": "Menunggu verifikasi…",
-    "Press Ctrl+C to cancel.": "Tekan Ctrl+C untuk membatalkan."
+    "Press Ctrl+C to cancel.": "Tekan Ctrl+C untuk membatalkan.",
+    "Requested Nomen Sudo Mode": "Nomen Sudo Mode diminta",
+    "Cancelled the Nomen Sudo Mode request": "Permintaan Nomen Sudo Mode dibatalkan",
+    "Nomen Sudo Mode request expired": "Permintaan Nomen Sudo Mode kedaluwarsa"
 }

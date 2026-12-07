@@ -2392,8 +2392,6 @@
     "{:total} users": "ユーザー {:total} 人",
     "»": "』",
     "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」はこの一覧から削除されます。アクティビティ記録は残ります。",
-    "Use your password": "パスワードを使う",
-    "Use the authenticator code": "認証アプリのコードを使う",
     "Approved.": "承認しました。",
     "Back to terminal": "ターミナルに戻る",
     "The link expired. Run sudo again.": "リンクの有効期限が切れました。ターミナルで sudo を再実行してください。",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "Nomen Sudo Mode の確認コード",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Nomen Sudo Mode の確認コードは {:code} です。10 分間有効です。",
     "Waiting for verification…": "確認を待っています…",
-    "Press Ctrl+C to cancel.": "Ctrl+C でキャンセルできます。"
+    "Press Ctrl+C to cancel.": "Ctrl+C でキャンセルできます。",
+    "Requested Nomen Sudo Mode": "Nomen Sudo Mode を要求しました",
+    "Cancelled the Nomen Sudo Mode request": "Nomen Sudo Mode のリクエストを取り消しました",
+    "Nomen Sudo Mode request expired": "Nomen Sudo Mode のリクエストが期限切れになりました"
 }

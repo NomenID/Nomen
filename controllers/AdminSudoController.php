@@ -140,7 +140,7 @@ class AdminSudoController
         }
 
         $locale = I18n::locale();
-        $subject = EmailTemplate::subjectPrefix() . I18n::tIn($locale, 'Nomen Sudo Mode code');
+        $subject = EmailTemplate::subjectPrefix() . I18n::t('Nomen Sudo Mode code');
         if (!Email::send($contact, $subject, self::codeEmail($code, (string)$user['username'], $locale))) {
             Response::json(['success' => false, 'message' => I18n::t('Email failed to send')]);
         }
@@ -418,7 +418,7 @@ class AdminSudoController
     private static function codeEmail(string $code, string $username, string $locale): string
     {
         return EmailTemplate::render([
-            'preheader' => I18n::tIn($locale, 'Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.', ['code' => $code]),
+            'preheader' => I18n::t('Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.', ['code' => $code]),
             'badge'     => ['text' => 'Security verification', 'tone' => 'general'],
             'title'     => 'Nomen Sudo Mode',
             'subtitle'  => I18n::tIn($locale, 'A terminal is requesting Nomen Sudo Mode.'),

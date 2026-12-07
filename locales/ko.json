@@ -2392,8 +2392,6 @@
     "{:total} users": "사용자 {:total}명",
     "»": "'",
     "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」이 목록에서 빠져요. 활동 기록은 남아 있어요.",
-    "Use your password": "비밀번호 사용",
-    "Use the authenticator code": "인증 앱 코드 사용",
     "Approved.": "승인되었습니다.",
     "Back to terminal": "터미널로 돌아가기",
     "The link expired. Run sudo again.": "링크가 만료되었습니다. 터미널에서 sudo를 다시 실행하세요.",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "Nomen Sudo Mode 코드",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Nomen Sudo Mode 코드는 {:code}입니다. 10분 동안 유효합니다.",
     "Waiting for verification…": "확인을 기다리는 중…",
-    "Press Ctrl+C to cancel.": "Ctrl+C로 취소할 수 있습니다."
+    "Press Ctrl+C to cancel.": "Ctrl+C로 취소할 수 있습니다.",
+    "Requested Nomen Sudo Mode": "Nomen Sudo Mode를 요청했습니다",
+    "Cancelled the Nomen Sudo Mode request": "Nomen Sudo Mode 요청을 취소했습니다",
+    "Nomen Sudo Mode request expired": "Nomen Sudo Mode 요청이 만료되었습니다"
 }

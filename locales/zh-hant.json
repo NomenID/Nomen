@@ -2392,8 +2392,6 @@
     "{:total} users": "共 {:total} 個使用者",
     "»": "》",
     "“{:name}” will be removed from this list. Activity records stay.": "“{:name}」會從清單中移除，活動紀錄保留。",
-    "Use your password": "改用密碼",
-    "Use the authenticator code": "改用驗證器代碼",
     "Approved.": "已通過。",
     "Back to terminal": "回到終端",
     "The link expired. Run sudo again.": "連結已過期，回終端重新執行 sudo。",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "Nomen Sudo Mode 驗證碼",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "您的 Nomen Sudo Mode 驗證碼是 {:code}，10 分鐘內有效。",
     "Waiting for verification…": "等待驗證…",
-    "Press Ctrl+C to cancel.": "按 Ctrl+C 取消。"
+    "Press Ctrl+C to cancel.": "按 Ctrl+C 取消。",
+    "Requested Nomen Sudo Mode": "請求 Nomen Sudo Mode",
+    "Cancelled the Nomen Sudo Mode request": "取消了 Nomen Sudo Mode 請求",
+    "Nomen Sudo Mode request expired": "Nomen Sudo Mode 請求已過期"
 }

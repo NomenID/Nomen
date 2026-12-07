@@ -2392,8 +2392,6 @@
     "{:total} users": "Користувачів: {:total}",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» буде видалено з цього списку. Журнал активності залишиться.",
-    "Use your password": "Використати пароль",
-    "Use the authenticator code": "Використати код застосунку-автентифікатора",
     "Approved.": "Підтверджено.",
     "Back to terminal": "Повернутися до термінала",
     "The link expired. Run sudo again.": "Термін дії посилання минув. Запустіть sudo в терміналі ще раз.",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "Код Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Ваш код Nomen Sudo Mode: {:code}. Він дійсний 10 хвилин.",
     "Waiting for verification…": "Очікування підтвердження…",
-    "Press Ctrl+C to cancel.": "Натисніть Ctrl+C, щоб скасувати."
+    "Press Ctrl+C to cancel.": "Натисніть Ctrl+C, щоб скасувати.",
+    "Requested Nomen Sudo Mode": "Запитано Nomen Sudo Mode",
+    "Cancelled the Nomen Sudo Mode request": "Запит Nomen Sudo Mode скасовано",
+    "Nomen Sudo Mode request expired": "Термін дії запиту Nomen Sudo Mode минув"
 }

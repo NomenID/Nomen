@@ -2392,8 +2392,6 @@
     "{:total} users": "ผู้ใช้ {:total} คน",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» จะถูกนำออกจากรายการนี้ บันทึกกิจกรรมยังอยู่",
-    "Use your password": "ใช้รหัสผ่านของคุณ",
-    "Use the authenticator code": "ใช้รหัสจากแอปยืนยันตัวตน",
     "Approved.": "อนุมัติแล้ว",
     "Back to terminal": "กลับไปที่เทอร์มินัล",
     "The link expired. Run sudo again.": "ลิงก์หมดอายุแล้ว รัน sudo อีกครั้งในเทอร์มินัล",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "รหัส Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "รหัส Nomen Sudo Mode ของคุณคือ {:code} ใช้ได้ 10 นาที",
     "Waiting for verification…": "กำลังรอการยืนยัน…",
-    "Press Ctrl+C to cancel.": "กด Ctrl+C เพื่อยกเลิก"
+    "Press Ctrl+C to cancel.": "กด Ctrl+C เพื่อยกเลิก",
+    "Requested Nomen Sudo Mode": "ขอ Nomen Sudo Mode แล้ว",
+    "Cancelled the Nomen Sudo Mode request": "ยกเลิกคำขอ Nomen Sudo Mode แล้ว",
+    "Nomen Sudo Mode request expired": "คำขอ Nomen Sudo Mode หมดอายุแล้ว"
 }

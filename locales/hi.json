@@ -2392,8 +2392,6 @@
     "{:total} users": "{:total} उपयोगकर्ता",
     "»": "”",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» इस सूची से हटा दिया जाएगा। गतिविधि रिकॉर्ड रहेंगे।",
-    "Use your password": "अपना पासवर्ड इस्तेमाल करें",
-    "Use the authenticator code": "ऑथेंटिकेटर कोड इस्तेमाल करें",
     "Approved.": "स्वीकृत।",
     "Back to terminal": "टर्मिनल पर वापस जाएँ",
     "The link expired. Run sudo again.": "लिंक की अवधि खत्म हो गई। टर्मिनल में sudo फिर चलाएँ।",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "Nomen Sudo Mode कोड",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "आपका Nomen Sudo Mode कोड {:code} है। यह 10 मिनट तक मान्य है।",
     "Waiting for verification…": "सत्यापन की प्रतीक्षा…",
-    "Press Ctrl+C to cancel.": "रद्द करने के लिए Ctrl+C दबाएँ।"
+    "Press Ctrl+C to cancel.": "रद्द करने के लिए Ctrl+C दबाएँ।",
+    "Requested Nomen Sudo Mode": "Nomen Sudo Mode का अनुरोध किया गया",
+    "Cancelled the Nomen Sudo Mode request": "Nomen Sudo Mode का अनुरोध रद्द किया गया",
+    "Nomen Sudo Mode request expired": "Nomen Sudo Mode के अनुरोध की अवधि समाप्त हो गई"
 }

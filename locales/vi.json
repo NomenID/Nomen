@@ -2392,8 +2392,6 @@
     "{:total} users": "{:total} người dùng",
     "»": "»",
     "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» sẽ bị xóa khỏi danh sách này. Nhật ký hoạt động vẫn được giữ.",
-    "Use your password": "Dùng mật khẩu của bạn",
-    "Use the authenticator code": "Dùng mã từ ứng dụng xác thực",
     "Approved.": "Đã duyệt.",
     "Back to terminal": "Quay lại terminal",
     "The link expired. Run sudo again.": "Liên kết đã hết hạn. Chạy lại sudo trong terminal.",
@@ -2419,5 +2417,8 @@
     "Nomen Sudo Mode code": "Mã Nomen Sudo Mode",
     "Your Nomen Sudo Mode code is {:code}. It is valid for 10 minutes.": "Mã Nomen Sudo Mode của bạn là {:code}. Có hiệu lực trong 10 phút.",
     "Waiting for verification…": "Đang chờ xác minh…",
-    "Press Ctrl+C to cancel.": "Nhấn Ctrl+C để hủy."
+    "Press Ctrl+C to cancel.": "Nhấn Ctrl+C để hủy.",
+    "Requested Nomen Sudo Mode": "Đã yêu cầu Nomen Sudo Mode",
+    "Cancelled the Nomen Sudo Mode request": "Đã hủy yêu cầu Nomen Sudo Mode",
+    "Nomen Sudo Mode request expired": "Yêu cầu Nomen Sudo Mode đã hết hạn"
 }
