@@ -19,6 +19,9 @@ final class AdminShell
     {
         $userId = (int)Session::get('user_id');
 
+        // 覆盖文件却没跑 migrate 时的兜底：至少把 superadmin 引导出来
+        Sudo::bootstrap(Database::getInstance());
+
         $stmt = Database::getInstance()->prepare(
             'SELECT id, username, display_name, avatar, role FROM users WHERE id = :id LIMIT 1'
         );
@@ -43,6 +46,13 @@ final class AdminShell
                 'avatarUrl'   => \Nomen\Controllers\DashboardController::avatarUrlForUser($userId) ?? '',
                 'role'        => (string)($user['role'] ?? ''),
                 'timeZone'    => self::timeZone($userId),
+                'canSudo'     => Sudo::isRoot($userId),
+                'can'         => [
+                    'updates.install'  => Gate::userCan($userId, 'updates.install'),
+                    'schedule.run'     => Gate::userCan($userId, 'schedule.run'),
+                    'logs.clear'       => Gate::userCan($userId, 'logs.clear'),
+                    'users.delete.any' => Gate::userCan($userId, 'users.delete.any'),
+                ],
             ],
             'brand' => [
                 'name' => (string)Brand::get('name'),

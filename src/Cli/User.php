@@ -11,6 +11,7 @@ namespace Nomen\Src\Cli;
 
 use Nomen\Src\Database;
 use Nomen\Src\Password;
+use Nomen\Src\Permissions;
 use PDO;
 
 /**
@@ -32,6 +33,7 @@ class User
 
         try {
             $db = Database::connect($config['db']);
+            Database::setInstance($db);
         } catch (\Throwable $e) {
             fwrite(STDERR, '连不上数据库：' . $e->getMessage() . PHP_EOL);
             return 1;
@@ -50,6 +52,10 @@ class User
                 return self::setRole($db, $user, 'admin');
             case 'demote':
                 return self::setRole($db, $user, 'user');
+            case 'grant-superadmin':
+                return self::setSuper($db, $user, true);
+            case 'revoke-superadmin':
+                return self::setSuper($db, $user, false);
             default:
                 fwrite(STDERR, '未知动作：' . $action . PHP_EOL);
                 return 1;
@@ -84,26 +90,75 @@ class User
 
     private static function setRole(PDO $db, array $user, string $role): int
     {
-        if ($user['role'] === $role) {
-            echo $user['username'], ' 已经是 ', $role, '。', PHP_EOL;
+        $userId = (int)$user['id'];
+        $isAdmin = in_array(Permissions::ADMIN_GROUP, Permissions::assignedGroups($userId), true);
+
+        if ($role === 'admin') {
+            if ($isAdmin) {
+                echo $user['username'], ' 已经是管理员。', PHP_EOL;
+                return 0;
+            }
+            if (!Permissions::assignGroup($userId, Permissions::ADMIN_GROUP, 0, true)) {
+                fwrite(STDERR, '  授予失败，检查数据库。' . PHP_EOL);
+                return 1;
+            }
+            echo '  已把 ', $user['username'], ' 设为管理员。', PHP_EOL;
             return 0;
         }
 
-        $db->prepare('UPDATE users SET role = :r WHERE id = :id')
-            ->execute([':r' => $role, ':id' => $user['id']]);
-
-        // 权限判定以组为准，role 只是兼容快照：两处一起改才一致
-        if ($role === 'admin') {
-            $upsert = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
-                ? 'INSERT INTO user_groups (user_id, grp) VALUES (:u, :g) ON DUPLICATE KEY UPDATE grp = grp'
-                : 'INSERT INTO user_groups (user_id, grp) VALUES (:u, :g) ON CONFLICT(user_id, grp) DO NOTHING';
-            $db->prepare($upsert)->execute([':u' => (int)$user['id'], ':g' => 'administrator']);
-        } else {
-            $db->prepare('DELETE FROM user_groups WHERE user_id = :u AND grp = :g')
-                ->execute([':u' => (int)$user['id'], ':g' => 'administrator']);
+        if (!$isAdmin) {
+            echo $user['username'], ' 不是管理员。', PHP_EOL;
+            return 0;
+        }
+        if (!Permissions::removeGroup($userId, Permissions::ADMIN_GROUP, 0, true)) {
+            fwrite(STDERR, '  不能撤：这会让站点失去最后一名能开 sudo 的账号。' . PHP_EOL);
+            return 1;
         }
 
-        echo '  已把 ', $user['username'], ' 设为 ', $role, '。', PHP_EOL;
+        $hasSuper = in_array(Permissions::SUPERADMIN_GROUP, Permissions::assignedGroups($userId), true);
+        echo $hasSuper
+            ? '  已移出 administrator 组；superadmin 身份保留。' . PHP_EOL
+            : '  已把 ' . $user['username'] . ' 降回普通用户。' . PHP_EOL;
+
+        return 0;
+    }
+
+    /**
+     * 超级管理员开关。CLI 本来就有服务器权限，这里用 force 绕过「只有 root 能授予」
+     * 的界面闸门；「最后一名 root」的保护仍然生效。
+     */
+    private static function setSuper(PDO $db, array $user, bool $grant): int
+    {
+        $userId = (int)$user['id'];
+        $has = in_array(Permissions::SUPERADMIN_GROUP, Permissions::assignedGroups($userId), true);
+
+        if ($grant && $has) {
+            echo $user['username'], ' 已经是超级管理员。', PHP_EOL;
+            return 0;
+        }
+        if (!$grant && !$has) {
+            echo $user['username'], ' 不是超级管理员。', PHP_EOL;
+            return 0;
+        }
+
+        if ($grant) {
+            if (!Permissions::assignGroup($userId, Permissions::SUPERADMIN_GROUP, 0, true)) {
+                fwrite(STDERR, '  授予失败，检查数据库。' . PHP_EOL);
+                return 1;
+            }
+            echo '  已把 ', $user['username'], ' 设为超级管理员。', PHP_EOL;
+            return 0;
+        }
+
+        if (Permissions::isLastRootUser($userId)) {
+            fwrite(STDERR, '  这是最后一名还能开 sudo 的活跃账号，不能撤销。' . PHP_EOL);
+            return 1;
+        }
+        if (!Permissions::removeGroup($userId, Permissions::SUPERADMIN_GROUP, 0, true)) {
+            fwrite(STDERR, '  撤销失败，检查数据库。' . PHP_EOL);
+            return 1;
+        }
+        echo '  已撤销 ', $user['username'], ' 的超级管理员。', PHP_EOL;
         return 0;
     }
 
@@ -120,24 +175,6 @@ class User
 
     private static function askHidden(string $label): string
     {
-        echo $label, ': ';
-
-        $canHide = PHP_OS_FAMILY !== 'Windows' && function_exists('shell_exec');
-        $restore = $canHide ? @shell_exec('stty -g 2>/dev/null') : null;
-        if ($restore) {
-            @shell_exec('stty -echo 2>/dev/null');
-        }
-
-        $value = fgets(STDIN);
-        if ($value === false) {
-            $value = '';
-        }
-
-        if ($restore) {
-            @shell_exec('stty ' . escapeshellarg(trim($restore)) . ' 2>/dev/null');
-            echo PHP_EOL;
-        }
-
-        return trim($value, " \t\r\n");
+        return Terminal::hidden($label);
     }
 }

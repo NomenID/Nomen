@@ -40,6 +40,23 @@ final class Permissions
     private const GROUP_RE = '/^[a-z][a-z0-9-]{0,63}$/';
     public const IMPLICIT_GROUPS = ['*', 'user'];
     public const ADMIN_GROUP = 'administrator';
+    public const SUPERADMIN_GROUP = 'superadmin';
+
+    /**
+     * 只有精确规则能给这些能力，通配 * 不算。
+     *
+     * 这样 administrator 的 * 不会顺手拿到它们；超级管理员（或拿到 sudo.access 的人）
+     * 仍然可以在权限网格里精确授予某个组，站长想放宽就放宽。
+     *
+     * @var string[]
+     */
+    public const PROTECTED_ABILITIES = [
+        'sudo.access',
+        'updates.install',
+        'schedule.run',
+        'logs.clear',
+        'users.delete.any',
+    ];
 
     /**
      * 插件注册一个能力（boot() 里调）。
@@ -122,6 +139,18 @@ final class Permissions
         return isset(self::abilities()[$ability]);
     }
 
+    /** 受保护能力：只有精确规则能给，通配符不算。 */
+    public static function isProtectedAbility(string $ability): bool
+    {
+        return in_array($ability, self::PROTECTED_ABILITIES, true);
+    }
+
+    /** 当前操作者能不能改受保护能力的授权（有 sudo.access 就行）。 */
+    public static function canManageProtected(int $actorId): bool
+    {
+        return $actorId > 0 && Gate::userCan($actorId, 'sudo.access');
+    }
+
     /** 某能力注册过的动态判定回调；没注册返回 null。 */
     public static function checker(string $ability): ?callable
     {
@@ -141,6 +170,17 @@ final class Permissions
             self::ADMIN_GROUP => ['label' => 'Administrators', 'abilities' => ['*']],
         ];
 
+        // 超级管理员组是固定角色：始终全通，不走权限网格，站点配置也覆盖不了。
+        // 老站点的 config 里没有这一段，这里补上；升级后第一次进后台就能用。
+        $groups[self::SUPERADMIN_GROUP] = [
+            'label'     => 'Super administrators',
+            'implicit'  => false,
+            'abilities' => ['*'],
+        ];
+
+        // 受保护能力不在这里补 deny：groupAbility() 对它们只认精确规则，
+        // 通配 * 本来就不给，Gate 再按「没有组允许 = 拒绝」兜底。
+        // 补显式 false 反而会变成 deny，把同时属于 superadmin 的人也一起挡掉。
         return ['groups' => $groups];
     }
 
@@ -185,6 +225,31 @@ final class Permissions
      */
     public static function groupAbility(string $group, string $ability): ?bool
     {
+        // 受保护能力只认精确规则：administrator 的 * 拿不到，插件默认值也不算。
+        // superadmin 组例外，它始终全通。
+        if (self::isProtectedAbility($ability)) {
+            if ($group === self::SUPERADMIN_GROUP) {
+                return true;
+            }
+
+            $db = self::dbRules()[$group] ?? [];
+            if (array_key_exists($ability, $db)) {
+                return $db[$ability];
+            }
+
+            $def = self::config()['groups'][$group] ?? null;
+            if ($def !== null) {
+                $abilities = self::normalizeAbilities($def['abilities'] ?? []);
+                if (array_key_exists($ability, $abilities)) {
+                    return $abilities[$ability];
+                }
+            }
+
+            // 不写 = 没表态，交给 Gate 的默认拒绝；不能返回 false，
+            // 否则「deny 盖过一切」会把同一用户其它组的 allow 也压掉。
+            return null;
+        }
+
         $db = self::dbRules()[$group] ?? [];
 
         // 数据库里有这条就听数据库的（覆盖 config，后台是显式操作）
@@ -231,12 +296,20 @@ final class Permissions
      * 后台网格写一条规则；$allowed 传 null 表示删掉规则、回落到 config 默认。
      * 隐式组（* / user）不可写：它们表达的是「谁都在 / 已登录」，不是可指派的身份。
      */
-    public static function setRule(string $group, string $ability, ?bool $allowed): bool
+    public static function setRule(string $group, string $ability, ?bool $allowed, int $actorId = 0): bool
     {
         if (!self::validGroupName($group) || in_array($group, self::IMPLICIT_GROUPS, true)) {
             return false;
         }
+        if ($group === self::SUPERADMIN_GROUP) {
+            // 固定组：不改规则，成员靠用户页或 sudo 命令指派
+            return false;
+        }
         if (!preg_match('/^[a-z][a-z0-9.*]*$/', $ability) || strlen($ability) > 128) {
+            return false;
+        }
+        if (self::isProtectedAbility($ability) && !self::canManageProtected($actorId)) {
+            // 没拿到 sudo.access 的人不能把受保护能力发给任何组（包括自己）
             return false;
         }
 
@@ -286,7 +359,18 @@ final class Permissions
             static fn(string $g): bool => self::validGroupName($g) && !in_array($g, self::IMPLICIT_GROUPS, true)
         )));
 
-        $isAdmin = in_array(self::ADMIN_GROUP, $groups, true);
+        $hasSuper = in_array(self::SUPERADMIN_GROUP, $groups, true);
+        if ($hasSuper && !self::canManageProtected($grantedBy)) {
+            // 只有已经拿到 sudo.access 的人才能把 superadmin 发出去
+            return false;
+        }
+
+        // 最后一名能开 sudo 的活跃账号不能因为改组而失去这个身份
+        if (!self::groupsHaveRoot($groups) && self::isLastRootUser($userId)) {
+            return false;
+        }
+
+        $isAdmin = in_array(self::ADMIN_GROUP, $groups, true) || $hasSuper;
 
         $db = Database::getInstance();
         $db->beginTransaction();
@@ -317,9 +401,12 @@ final class Permissions
      * 单独加一个组。只加这一行，**不重算 role**（除非加的就是 administrator）——
      * 否则「给管理员加个客服组」会顺手把他降级。
      */
-    public static function assignGroup(int $userId, string $group, int $grantedBy = 0): bool
+    public static function assignGroup(int $userId, string $group, int $grantedBy = 0, bool $force = false): bool
     {
         if (!self::validGroupName($group) || in_array($group, self::IMPLICIT_GROUPS, true)) {
+            return false;
+        }
+        if ($group === self::SUPERADMIN_GROUP && !$force && !self::canManageProtected($grantedBy)) {
             return false;
         }
 
@@ -327,7 +414,7 @@ final class Permissions
             $db = Database::getInstance();
             self::insertGroupRow($db, $userId, $group, $grantedBy);
 
-            if ($group === self::ADMIN_GROUP) {
+            if ($group === self::ADMIN_GROUP || $group === self::SUPERADMIN_GROUP) {
                 $db->prepare('UPDATE users SET role = :r WHERE id = :u')
                     ->execute([':r' => 'admin', ':u' => $userId]);
             }
@@ -339,17 +426,36 @@ final class Permissions
         return true;
     }
 
-    /** 单独移出一个组；只有移出 administrator 时才把 role 快照降回 user。 */
-    public static function removeGroup(int $userId, string $group): bool
+    /** 单独移出一个组；只有移出 administrator / superadmin 时才重算 role 快照。 */
+    public static function removeGroup(int $userId, string $group, int $actorId = 0, bool $force = false): bool
     {
+        $current = self::assignedGroups($userId);
+
+        if ($group === self::SUPERADMIN_GROUP) {
+            if (!in_array($group, $current, true)) {
+                return true;
+            }
+            if (!$force && !self::canManageProtected($actorId)) {
+                return false;
+            }
+        }
+
+        $remaining = array_values(array_diff($current, [$group]));
+        if (!self::groupsHaveRoot($remaining) && self::isLastRootUser($userId)) {
+            // 移出以后没人能开 sudo 了，拒绝
+            return false;
+        }
+
         try {
             $db = Database::getInstance();
             $db->prepare('DELETE FROM user_groups WHERE user_id = :u AND grp = :g')
                 ->execute([':u' => $userId, ':g' => $group]);
 
-            if ($group === self::ADMIN_GROUP) {
+            if ($group === self::ADMIN_GROUP || $group === self::SUPERADMIN_GROUP) {
+                $stillAdmin = in_array(self::ADMIN_GROUP, $remaining, true)
+                    || in_array(self::SUPERADMIN_GROUP, $remaining, true);
                 $db->prepare('UPDATE users SET role = :r WHERE id = :u')
-                    ->execute([':r' => 'user', ':u' => $userId]);
+                    ->execute([':r' => $stillAdmin ? 'admin' : 'user', ':u' => $userId]);
             }
         } catch (\Throwable $e) {
             return false;
@@ -357,6 +463,74 @@ final class Permissions
 
         Gate::flush();
         return true;
+    }
+
+    /** 这些组里有没有能开 sudo 的（组名任一命中即算）。 */
+    public static function groupsHaveRoot(array $groups): bool
+    {
+        foreach ($groups as $group) {
+            if (self::groupAbility((string)$group, 'sudo.access') === true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** 当前配置下能拿到 sudo.access 的组（含默认的 superadmin）。 */
+    public static function rootCapableGroups(): array
+    {
+        $out = [];
+        foreach (self::groups() as $name => $_) {
+            if (self::groupAbility((string)$name, 'sudo.access') === true) {
+                $out[] = (string)$name;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * 还能登录、且拿得到 sudo.access 的用户 id。
+     * 用来保护「最后一名 root」——superadmin 被全体移除、或者被停用之前先问这里。
+     *
+     * @return int[]
+     */
+    public static function activeRootUserIds(): array
+    {
+        $groups = self::rootCapableGroups();
+        if ($groups === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($groups), '?'));
+        $sql = 'SELECT DISTINCT u.id FROM users u LEFT JOIN user_groups g ON g.user_id = u.id '
+            . 'WHERE u.status = 1 AND (g.grp IN (' . $placeholders . ')';
+        $params = $groups;
+
+        // role=admin 的旧库兜底也算 administrator 组
+        if (in_array(self::ADMIN_GROUP, $groups, true)) {
+            $sql .= " OR u.role = 'admin'";
+        }
+        $sql .= ')';
+
+        try {
+            $stmt = Database::getInstance()->prepare($sql);
+            $stmt->execute($params);
+            return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /** 这个人是不是最后一个还能开 sudo 的活跃账号。 */
+    public static function isLastRootUser(int $userId): bool
+    {
+        if ($userId <= 0 || !Gate::userCan($userId, 'sudo.access')) {
+            return false;
+        }
+
+        return count(self::activeRootUserIds()) <= 1;
     }
 
     /** @return string[] 数据库里被指派过的组名（网格与 groups() 用） */
@@ -407,16 +581,22 @@ final class Permissions
         $core = [
             'admin.access'      => ['Access the admin panel'],
             'users.manage'      => ['Manage users: list, details, enable, disable and roles'],
+            'users.delete'      => ['Delete accounts you created within the last 3 days'],
+            'users.delete.any'  => ['Delete any account, regardless of who created it or when'],
             'apps.manage'       => ['Manage OAuth apps'],
             'identities.manage' => ['Manage sign-in methods'],
             'mounts.manage'     => ['Manage endpoint paths'],
             'recovery.review'   => ['Review recovery requests'],
             'logs.view'         => ['View and export activity logs'],
+            'logs.clear'        => ['Delete activity log entries'],
             'site-health.view'  => ['View site health'],
-            'settings.manage'   => ['Change site settings, clear cache and run scheduled tasks'],
-            'updates.manage'    => ['Check, install and reset updates'],
+            'settings.manage'   => ['Change site settings and clear cache'],
+            'schedule.run'      => ['Run scheduled tasks immediately'],
+            'updates.manage'    => ['Check for updates and view update status'],
+            'updates.install'   => ['Install updates and reset failed update records'],
             'homepage.manage'   => ['Edit the home page'],
             'plugins.manage'    => ['Manage plugins'],
+            'sudo.access'       => ['Open the sudo terminal and approve privileged operations'],
         ];
 
         foreach ($core as $name => [$description]) {

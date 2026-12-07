@@ -15,6 +15,7 @@ use Nomen\Src\Upgrade as AppUpgrade;
 use Nomen\Src\Db\Dialect;
 use Nomen\Src\Database as AppDatabase;
 use Nomen\Src\Password;
+use Nomen\Src\Sudo;
 use Nomen\Src\Time;
 use PDO;
 use PDOException;
@@ -113,6 +114,12 @@ class Database
         // 管理员同时进 administrator 组，权限判定从此以组为准（role 只是兼容快照）
         $pdo->prepare('INSERT INTO user_groups (user_id, grp) VALUES (?, ?)')
             ->execute([$userId, 'administrator']);
+
+        // 全新安装：第一个管理员直接是超级管理员，不再跑一次引导
+        $pdo->prepare('INSERT INTO user_groups (user_id, grp) VALUES (?, ?)')
+            ->execute([$userId, 'superadmin']);
+        $pdo->prepare('INSERT INTO app_meta (k, v) VALUES (?, ?)')
+            ->execute([Sudo::BOOTSTRAP_KEY, gmdate('c')]);
 
         $pdo->commit();
     }

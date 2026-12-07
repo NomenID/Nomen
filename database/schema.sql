@@ -465,6 +465,7 @@ CREATE TABLE `users` (
   `pending_email_token_expires_at` datetime DEFAULT NULL,
   `status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1=active, 0=disabled, -1=banned',
   `role` enum('user','admin') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'user',
+  `created_by` int unsigned DEFAULT NULL COMMENT '后台建号的管理员 id；自注册为空',
   `two_factor_policy` enum('every_login','new_device') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'new_device' COMMENT '两步验证强度: every_login=每次登录都验证; new_device=仅新设备首次验证',
   `two_factor_disabled` tinyint(1) NOT NULL DEFAULT '0',
   `last_login_at` datetime DEFAULT NULL,
@@ -481,7 +482,8 @@ CREATE TABLE `users` (
   KEY `idx_email` (`email`),
   KEY `idx_username` (`username`),
   KEY `idx_email_verify_token` (`email_verify_token`),
-  KEY `idx_pending_email_token` (`pending_email_token`)
+  KEY `idx_pending_email_token` (`pending_email_token`),
+  KEY `idx_created_by` (`created_by`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `user_activity`;

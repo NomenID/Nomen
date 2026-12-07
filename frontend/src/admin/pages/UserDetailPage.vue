@@ -275,6 +275,7 @@ onMounted(load)
           <h2>{{ data.user.display_name || data.user.username }}</h2>
           <p class="a-text a-text--muted">@{{ data.user.username }} · UNID {{ data.user.unid }}</p>
           <div class="a-badges">
+            <AdminBadge v-if="data.isSuperAdmin" tone="danger">{{ t('Super administrator') }}</AdminBadge>
             <AdminBadge :tone="data.user.role === 'admin' ? 'primary' : ''">{{ data.user.role === 'admin' ? t('Administrator') : t('Regular user') }}</AdminBadge>
             <AdminBadge :tone="Number(data.user.status) === 1 ? 'success' : 'danger'">{{ Number(data.user.status) === 1 ? t('Normal') : t('Disabled') }}</AdminBadge>
             <AdminBadge :tone="Number(data.user.email_verified) === 1 ? 'success' : 'muted'">
@@ -292,16 +293,20 @@ onMounted(load)
                 v-model="selectedGroups"
                 type="checkbox"
                 :value="group"
-                :disabled="busy || data.isSelf"
+                :disabled="busy || data.isSelf || data.canManageGroups === false"
               >
               <span class="a-mono">{{ group }}</span>
               <AdminBadge v-if="group === 'administrator'" tone="primary">{{ t('Administrators') }}</AdminBadge>
+              <AdminBadge v-if="group === 'superadmin'" tone="danger">{{ t('Super administrator') }}</AdminBadge>
             </label>
             <div v-if="data.isSelf" class="a-sub">{{ t('You cannot change your own groups') }}</div>
+            <div v-else-if="data.canManageGroups === false" class="a-sub">
+              {{ t('Only a super administrator can change another super administrator') }}
+            </div>
             <button
               class="a-btn a-btn--sm"
               type="button"
-              :disabled="busy || data.isSelf"
+              :disabled="busy || data.isSelf || data.canManageGroups === false"
               @click="saveGroups"
             >{{ t('Save groups') }}</button>
           </template>
@@ -473,7 +478,7 @@ onMounted(load)
       </AdminCard>
 
       <AdminCard v-if="data.canDelete" :title="t('Delete account')">
-        <p class="a-text a-text--muted">{{ t('Only accounts created within the last 7 days can be deleted. The deletion is written to the activity log.') }}</p>
+        <p class="a-text a-text--muted">{{ t('Only accounts you created within the last 3 days can be deleted here.') }}</p>
         <button class="a-btn a-btn--danger" type="button" :disabled="busy" @click="deleteAccount">{{ t('Delete account') }}</button>
       </AdminCard>
     </template>

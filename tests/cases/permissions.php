@@ -178,6 +178,59 @@ test('无效组名与隐式组不能写规则', static function () use ($permFix
     assertTrue(Permissions::setRule('support', 'users.manage', true), '合法组名应通过');
 });
 
+test('受保护能力只认精确规则，superadmin 组始终全通', static function () use ($permFixture): void {
+    $permFixture();
+
+    assertSame(null, Permissions::groupAbility('administrator', 'updates.install'), 'administrator 的 * 不该给受保护能力');
+    assertSame(null, Permissions::groupAbility('administrator', 'sudo.access'), 'administrator 默认没有 sudo.access');
+    assertSame(true, Permissions::groupAbility('superadmin', 'sudo.access'), 'superadmin 组始终有 sudo.access');
+    assertSame(true, Permissions::groupAbility('superadmin', 'updates.install'), 'superadmin 组始终全通');
+
+    assertTrue(!Gate::userCan(2, 'updates.install'), 'role=admin 也拿不到受保护能力');
+    assertTrue(Gate::userCan(2, 'updates.manage'), '普通能力不受影响');
+});
+
+test('受保护能力的授权只有拿到 sudo.access 的人能改', static function () use ($permFixture): void {
+    $permFixture();
+
+    assertTrue(!Permissions::setRule('administrator', 'updates.install', true, 0), '没有操作者时不能改');
+    assertTrue(!Permissions::setRule('administrator', 'updates.install', true, 2), '普通管理员不能改');
+    assertTrue(!Permissions::setRule('superadmin', 'users.manage', true, 2), 'superadmin 组固定，不能改规则');
+
+    Permissions::assignGroup(1, 'superadmin', 0, true);
+    Gate::flush();
+    assertTrue(Permissions::setRule('administrator', 'updates.install', true, 1), 'root 可以精确授予受保护能力');
+    assertTrue(Gate::userCan(2, 'updates.install'), '精确规则生效');
+});
+
+test('最后一名能开 sudo 的活跃账号不能被撤组', static function () use ($permFixture): void {
+    $permFixture();
+
+    Permissions::assignGroup(1, 'superadmin', 0, true);
+    Gate::flush();
+    assertSame([1], Permissions::activeRootUserIds(), '只有一名 root');
+    assertTrue(Permissions::isLastRootUser(1), '应判定为最后一名');
+    assertTrue(!Permissions::removeGroup(1, 'superadmin', 0, true), '最后一名不能被撤');
+    assertSame(['superadmin'], Permissions::assignedGroups(1), '失败的撤组不能落库');
+
+    Permissions::assignGroup(2, 'superadmin', 0, true);
+    Gate::flush();
+    assertSame(2, count(Permissions::activeRootUserIds()), '两名 root');
+    assertTrue(Permissions::removeGroup(1, 'superadmin', 0, true), '有第二名 root 时允许撤');
+});
+
+test('普通管理员不能授予 superadmin，root 可以', static function () use ($permFixture): void {
+    $pdo = $permFixture();
+
+    assertTrue(!Permissions::assignGroups(1, ['superadmin'], 2), '普通管理员不能把 superadmin 发出去');
+    assertTrue(!Permissions::assignGroup(1, 'superadmin', 2), '单加也不行');
+
+    Permissions::assignGroup(2, 'superadmin', 0, true);
+    Gate::flush();
+    assertTrue(Permissions::assignGroup(1, 'superadmin', 2), 'root 操作者可以授予');
+    assertSame('admin', $pdo->query('SELECT role FROM users WHERE id = 1')->fetchColumn(), 'superadmin 要同步 role 快照');
+});
+
 test('插件默认授权只在 config / 数据库都没写时生效', static function () use ($permFixture): void {
     $permFixture();
 

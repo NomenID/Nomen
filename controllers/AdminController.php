@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Response, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity};
+use Nomen\Src\{ActivityLog, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Response, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity, UserDeletion};
 use PDO;
 
 /**
@@ -12,8 +12,8 @@ class AdminController
 {
     private const PER_PAGE = 20;
 
-    /** 后台删号的时间窗：只允许删创建后 7 天内的账号 */
-    private const DELETE_WINDOW = 7 * 86400;
+    /** 后台删号的时间窗：只允许删当前管理员手动创建、且创建后 3 天内的账号 */
+    private const DELETE_WINDOW = 3 * 86400;
 
     /** 管理员建号没填邮箱时的占位地址后缀（域名不存在，永不发件） */
     private const PLACEHOLDER_EMAIL_SUFFIX = '@0user.nomenid.org';
@@ -556,7 +556,7 @@ class AdminController
             'SELECT users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
                     users.email_send_disabled, users.two_factor_disabled,
                     users.role, users.status, users.country, users.birth_date, users.gender,
-                    users.created_at, users.last_login_at, users.last_login_ip, users.two_factor_policy,
+                    users.created_at, users.created_by, users.last_login_at, users.last_login_ip, users.two_factor_policy,
                     ua.last_active_at, ua.last_active_ip
              FROM users LEFT JOIN user_activity ua ON ua.user_id = users.id
              WHERE users.unid = :unid LIMIT 1'
@@ -568,12 +568,9 @@ class AdminController
         }
         $userId = (int)$user['id'];
 
-        // 删号只给「刚建的新账号」开：创建 7 天内、不是管理员、不是自己
-        $createdTs = strtotime((string)$user['created_at'] . ' UTC');
-        $canDelete = $userId !== (int)$admin['id']
-            && !self::isAdminUser($userId)
-            && $createdTs !== false
-            && $createdTs >= time() - self::DELETE_WINDOW;
+        $actorIsRoot = Permissions::canManageProtected((int)$admin['id']);
+        $targetIsRoot = Gate::userCan($userId, 'sudo.access');
+        $canDelete = self::canDeleteTarget($admin, $user);
 
         $groups = RecoveryHelper::groupedMethods($userId);
 
@@ -607,6 +604,15 @@ class AdminController
         $authorizations = Time::localizeRows($authorizations);
         $recoveryHistory = Time::localizeRows($recoveryHistory);
 
+        // 普通管理员看不到、也发不出 superadmin；超级管理员可以
+        $assignableGroups = array_values(array_filter(
+            array_keys(Permissions::groups()),
+            static fn(string $g): bool => !in_array($g, Permissions::IMPLICIT_GROUPS, true)
+        ));
+        if (!$actorIsRoot) {
+            $assignableGroups = array_values(array_diff($assignableGroups, [Permissions::SUPERADMIN_GROUP]));
+        }
+
         Response::json(Hooks::filter('admin.user.detail', [
             'success'             => true,
             'user'                => $user,
@@ -614,10 +620,10 @@ class AdminController
             'assistMethods'       => $groups['assist'],
             // 权限组：已指派的 + 站点里可指派的（隐式组除外）
             'groups'              => Permissions::assignedGroups($userId),
-            'assignableGroups'    => array_values(array_filter(
-                array_keys(Permissions::groups()),
-                static fn(string $g): bool => !in_array($g, Permissions::IMPLICIT_GROUPS, true)
-            )),
+            'assignableGroups'    => $assignableGroups,
+            'isSuperAdmin'        => $targetIsRoot,
+            'canManageGroups'     => $actorIsRoot || !$targetIsRoot,
+            'canManageProtected'  => $actorIsRoot,
             'authorizations'      => $authorizations,
             'recoveryHistory'     => $recoveryHistory,
             'membership'          => $membership,
@@ -735,8 +741,8 @@ class AdminController
 
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO users (unid, username, email, password_hash, display_name, email_verified, email_send_disabled, locale, country, gender, birth_date)
-                 VALUES (:unid, :u, :e, :p, :d, 1, :nd, NULL, :c, :g, :bd)'
+                'INSERT INTO users (unid, username, email, password_hash, display_name, email_verified, email_send_disabled, locale, country, gender, birth_date, created_by)
+                 VALUES (:unid, :u, :e, :p, :d, 1, :nd, NULL, :c, :g, :bd, :cb)'
             );
             $stmt->execute([
                 ':unid' => $unid,
@@ -748,6 +754,7 @@ class AdminController
                 ':c'    => $country !== '' ? $country : null,
                 ':g'    => $gender !== '' ? $gender : null,
                 ':bd'   => $birthDate !== '' ? $birthDate : null,
+                ':cb'   => (int)$admin['id'],
             ]);
         } catch (\PDOException $e) {
             // 并发下唯一索引兜底，别把 SQL 细节抛给前端
@@ -971,7 +978,8 @@ class AdminController
     }
 
     /**
-     * 删号：只允许删创建后 7 天内的普通账号，详情页才有入口。
+     * 删号：普通管理员只能删自己手动创建、3 天内的账号；
+     * 其他账号要 users.delete.any（默认只有拿到 sudo.access 的人有），走 sudo。
      */
     public function deleteUser(): void
     {
@@ -982,7 +990,8 @@ class AdminController
         }
 
         $stmt = $this->db->prepare(
-            'SELECT id, username, email, role, created_at, country, birth_date, gender FROM users WHERE unid = :unid LIMIT 1'
+            'SELECT id, username, email, role, created_at, created_by, country, birth_date, gender
+             FROM users WHERE unid = :unid LIMIT 1'
         );
         $stmt->execute([':unid' => (string)($_POST['user_unid'] ?? '')]);
         $target = $stmt->fetch();
@@ -990,55 +999,60 @@ class AdminController
             Response::json(['success' => false, 'message' => I18n::t('User not found')]);
         }
 
-        $userId = (int)$target['id'];
-        if ($userId === (int)$admin['id']) {
-            Response::json(['success' => false, 'message' => I18n::t('You cannot delete your own account')]);
-        }
-        if (self::isAdminUser($userId)) {
-            Response::json(['success' => false, 'message' => I18n::t('You cannot delete another administrator. Revoke their administrator role first.')]);
+        if (!self::canDeleteTarget($admin, $target)) {
+            Response::json(['success' => false, 'message' => self::deleteDeniedMessage($admin, $target)]);
         }
 
-        $createdTs = strtotime((string)$target['created_at'] . ' UTC');
-        if ($createdTs === false || $createdTs < time() - self::DELETE_WINDOW) {
-            Response::json(['success' => false, 'message' => I18n::t('Only accounts created within the last 7 days can be deleted here')]);
-        }
-
-        // 删前留快照：日志里只剩一个不存在的 userId 就没法追溯了
-        ActivityLog::record([
-            'action'   => 'admin.user_delete',
-            'category' => ActivityLog::CAT_ADMIN,
-            'target_type' => 'user',
-            'target_id' => $userId,
-            'target_name' => $target['username'],
-            'summary'  => I18n::t('Deleted the account {:name}', ['name' => $target['username']]),
-            'changes'  => [
-                'username'   => ['old' => $target['username'], 'new' => null],
-                'email'      => ['old' => $target['email'], 'new' => null],
-                'country'    => ['old' => $target['country'], 'new' => null],
-                'birth_date' => ['old' => $target['birth_date'], 'new' => null],
-                'gender'     => ['old' => $target['gender'], 'new' => null],
-            ],
-        ]);
-
-        // 家庭组成员行和几张运行期表没有外键，删主表不会连带清掉
-        if (Features::guardians()) {
-            FamilyHelper::removeChildMember($userId);
-        }
-        foreach (AuthController::ORPHAN_TABLES as $table) {
-            $this->db->prepare("DELETE FROM {$table} WHERE user_id = :id")->execute([':id' => $userId]);
-        }
-
-        Hooks::run('user.deleted', [$userId, (string)$target['username'], (string)$target['email']]);
-
-        $this->db->prepare('DELETE FROM users WHERE id = :id')->execute([':id' => $userId]);
-
-        // 还在登录状态的其他会话一并踢掉
-        Session::destroyOtherSessionsFor($userId);
+        UserDeletion::delete($this->db, $target, (int)$admin['id'], (string)$admin['username']);
 
         Response::json([
             'success' => true,
             'message' => I18n::t('Account deleted'),
         ]);
+    }
+
+    /** 后台删号的授权：sudo 权限、创建人、3 天窗口、最后一名 root。 */
+    private static function canDeleteTarget(array $admin, array $target): bool
+    {
+        $userId = (int)$target['id'];
+        if ($userId === (int)$admin['id']) {
+            return false;
+        }
+        if (Permissions::isLastRootUser($userId)) {
+            return false;
+        }
+        if (Gate::userCan((int)$admin['id'], 'users.delete.any')) {
+            return true;
+        }
+        if (!Gate::userCan((int)$admin['id'], 'users.delete')) {
+            return false;
+        }
+        if (self::isAdminUser($userId)) {
+            return false;
+        }
+        if ((int)($target['created_by'] ?? 0) !== (int)$admin['id']) {
+            return false;
+        }
+
+        $createdTs = strtotime((string)$target['created_at'] . ' UTC');
+
+        return $createdTs !== false && $createdTs >= time() - self::DELETE_WINDOW;
+    }
+
+    private static function deleteDeniedMessage(array $admin, array $target): string
+    {
+        $userId = (int)$target['id'];
+        if ($userId === (int)$admin['id']) {
+            return I18n::t('You cannot delete your own account');
+        }
+        if (Permissions::isLastRootUser($userId)) {
+            return I18n::t('The last super administrator cannot be deleted.');
+        }
+        if (!Gate::userCan((int)$admin['id'], 'users.delete.any') && self::isAdminUser($userId)) {
+            return I18n::t('You cannot delete another administrator. Revoke their administrator role first.');
+        }
+
+        return I18n::t('Only accounts you created within the last 3 days can be deleted here.') . ' ' . I18n::t('Use sudo to delete this account.');
     }
 
     private function sendPasswordResetEmail(array $user, string $password, string $to): bool
@@ -1083,8 +1097,17 @@ class AdminController
         if ((int)$target['id'] === (int)$admin['id']) {
             Response::json(['success' => false, 'message' => I18n::t('You cannot disable your own account')]);
         }
-        if (self::isAdminUser($userId) && (int)$target['status'] === 1) {
+
+        $actorIsRoot = Permissions::canManageProtected((int)$admin['id']);
+        $targetIsRoot = Gate::userCan($userId, 'sudo.access');
+        if ($targetIsRoot && !$actorIsRoot) {
+            Response::json(['success' => false, 'message' => I18n::t('Only a super administrator can change another super administrator')]);
+        }
+        if ((int)$target['status'] === 1 && self::isAdminUser($userId) && !$actorIsRoot) {
             Response::json(['success' => false, 'message' => I18n::t('You cannot disable another administrator. Revoke their administrator role first.')]);
+        }
+        if ((int)$target['status'] === 1 && Permissions::isLastRootUser($userId)) {
+            Response::json(['success' => false, 'message' => I18n::t('The last super administrator cannot be disabled.')]);
         }
 
         $newStatus = (int)$target['status'] === 1 ? 0 : 1;
@@ -1133,6 +1156,11 @@ class AdminController
             Response::json(['success' => false, 'message' => I18n::t('You cannot change your own administrator role')]);
         }
 
+        $actorIsRoot = Permissions::canManageProtected((int)$admin['id']);
+        if (Gate::userCan($userId, 'sudo.access') && !$actorIsRoot) {
+            Response::json(['success' => false, 'message' => I18n::t('Only a super administrator can change another super administrator')]);
+        }
+
         // 判定看组与能力的现状，不看 users.role 快照（迁移前后行为一致）
         $isAdmin = self::isAdminUser($userId);
         $newRole = $isAdmin ? 'user' : 'admin';
@@ -1170,7 +1198,8 @@ class AdminController
     /** GET /api/admin/permissions：能力清单 + 组 × 能力矩阵（后台「权限」页首屏） */
     public function permissions(): void
     {
-        $this->requireAdmin();
+        $admin = $this->requireAdmin();
+        $actorIsRoot = Permissions::canManageProtected((int)$admin['id']);
 
         $abilities = [];
         foreach (Permissions::abilities() as $name => $meta) {
@@ -1179,17 +1208,24 @@ class AdminController
                 'label'       => I18n::t($meta['label']),
                 'description' => I18n::t($meta['description']),
                 'core'        => $meta['core'],
+                'protected'   => Permissions::isProtectedAbility($name),
             ];
         }
         usort($abilities, static fn(array $a, array $b): int => [$a['core'] ? 0 : 1, $a['name']] <=> [$b['core'] ? 0 : 1, $b['name']]);
 
         $groups = [];
         foreach (Permissions::groups() as $group) {
+            // superadmin 组只给拿到 sudo.access 的人看；普通管理员连选项都不该有
+            if ($group['name'] === Permissions::SUPERADMIN_GROUP && !$actorIsRoot) {
+                continue;
+            }
+
             $row = [
                 'name'      => $group['name'],
                 'label'     => I18n::t($group['label']),
                 'implicit'  => $group['implicit'],
                 'members'   => $group['implicit'] ? null : Permissions::groupMemberCount($group['name']),
+                'fixed'     => $group['name'] === Permissions::SUPERADMIN_GROUP,
                 'abilities' => [],
             ];
 
@@ -1206,9 +1242,10 @@ class AdminController
         }
 
         Response::json(Hooks::filter('admin.permissions.grid', [
-            'success'   => true,
-            'abilities' => $abilities,
-            'groups'    => $groups,
+            'success'            => true,
+            'abilities'          => $abilities,
+            'groups'             => $groups,
+            'canManageProtected' => $actorIsRoot,
         ]));
     }
 
@@ -1232,7 +1269,13 @@ class AdminController
             default   => null,
         };
 
-        if (!Permissions::setRule($group, $ability, $allowed)) {
+        if ($group === Permissions::SUPERADMIN_GROUP) {
+            Response::json(['success' => false, 'message' => I18n::t('The super administrator group is fixed')], 422);
+        }
+        if (Permissions::isProtectedAbility($ability) && !Permissions::canManageProtected((int)$admin['id'])) {
+            Response::json(['success' => false, 'message' => I18n::t('Only a super administrator can change this ability')], 403);
+        }
+        if (!Permissions::setRule($group, $ability, $allowed, (int)$admin['id'])) {
             Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 422);
         }
 
@@ -1281,15 +1324,25 @@ class AdminController
             Response::json(['success' => false, 'message' => I18n::t('You cannot change your own groups')]);
         }
 
+        $actorIsRoot = Permissions::canManageProtected((int)$admin['id']);
+        $oldGroups = Permissions::assignedGroups($userId);
+        if (Gate::userCan($userId, 'sudo.access') && !$actorIsRoot) {
+            Response::json(['success' => false, 'message' => I18n::t('Only a super administrator can change another super administrator')]);
+        }
+
         $groups = array_values(array_filter(
             (array)($_POST['groups'] ?? []),
             static fn($g): bool => is_string($g) && Permissions::validGroupName($g)
         ));
-
-        $oldGroups = Permissions::assignedGroups($userId);
+        if (in_array(Permissions::SUPERADMIN_GROUP, $groups, true) && !$actorIsRoot) {
+            Response::json(['success' => false, 'message' => I18n::t('Only a super administrator can grant super administrator')]);
+        }
 
         if (!Permissions::assignGroups($userId, $groups, (int)$admin['id'])) {
-            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 500);
+            Response::json([
+                'success' => false,
+                'message' => I18n::t('Could not save these groups: the last super administrator must keep sudo access.'),
+            ], 422);
         }
 
         ActivityLog::record([
@@ -1310,7 +1363,8 @@ class AdminController
         Response::json([
             'success' => true,
             'groups'  => $groups,
-            'role'    => in_array(Permissions::ADMIN_GROUP, $groups, true) ? 'admin' : 'user',
+            'role'    => (in_array(Permissions::ADMIN_GROUP, $groups, true)
+                || in_array(Permissions::SUPERADMIN_GROUP, $groups, true)) ? 'admin' : 'user',
         ]);
     }
 

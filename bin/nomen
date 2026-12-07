@@ -35,12 +35,17 @@ switch ($cmd) {
     case 'update':
         exit(Nomen\Src\Cli\Update::run(array_slice($args, 2)));
 
+    case 'sudo':
+        exit(Nomen\Src\Cli\Sudo::run(array_slice($args, 2)));
+
     case 'auth:reset':
         exit(Nomen\Src\Cli\AuthReset::run(array_slice($args, 2)));
 
     case 'user:passwd':
     case 'user:promote':
     case 'user:demote':
+    case 'user:grant-superadmin':
+    case 'user:revoke-superadmin':
         exit(Nomen\Src\Cli\User::run(array_merge([substr($cmd, 5)], array_slice($args, 2))));
 
     case 'group:assign':
@@ -101,6 +106,9 @@ switch ($cmd) {
         echo '  user:passwd <账号>   直接改密码（忘了管理员密码、发不出邮件时用），令牌一起撤销', PHP_EOL;
         echo '  user:promote <账号>  把账号提成管理员', PHP_EOL;
         echo '  user:demote <账号>   把管理员降回普通用户', PHP_EOL;
+        echo '  user:grant-superadmin <账号>   直接授予超级管理员（没有 root 时的恢复口）', PHP_EOL;
+        echo '  user:revoke-superadmin <账号>  撤销超级管理员（不能撤最后一名）', PHP_EOL;
+        echo '  sudo [--as 账号] [--command "命令"]  进入 sudo REPL，命令和后台终端一致', PHP_EOL;
         echo '  group:assign <账号> <组>  把用户加进权限组', PHP_EOL;
         echo '  group:remove <账号> <组>  把用户移出权限组', PHP_EOL;
         echo '  group:list [账号]     列组与授权；给账号时列它所在的组', PHP_EOL;

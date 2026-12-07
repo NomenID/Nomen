@@ -32,6 +32,12 @@ function cellFor(group, ability) {
   return group.abilities?.[ability] || { allowed: null, override: false }
 }
 
+// fixed 组和受保护能力只有拿到 sudo.access 的人能改；普通管理员看得到锁
+function locked(group, ability) {
+  if (group.fixed) return true
+  return ability.protected === true && data.value?.canManageProtected !== true
+}
+
 // 三态循环：默认 → allow → deny → 回默认（删规则）
 function nextState(cell) {
   if (!cell.override) return 'allow'
@@ -40,18 +46,20 @@ function nextState(cell) {
 }
 
 async function toggle(group, ability) {
-  const cell = cellFor(group, ability)
+  if (group.fixed || (ability.protected === true && data.value?.canManageProtected !== true)) return
+
+  const cell = cellFor(group, ability.name)
   const state = nextState(cell)
-  saving.value = `${group.name}:${ability}`
+  saving.value = `${group.name}:${ability.name}`
   try {
     const result = await apiPost('/admin/permissions/rule', {
       group: group.name,
-      ability,
+      ability: ability.name,
       state,
     })
     if (result.success) {
-      group.abilities[ability] = { allowed: result.allowed, override: result.override }
-      toast.value = `${ability}: ${
+      group.abilities[ability.name] = { allowed: result.allowed, override: result.override }
+      toast.value = `${ability.name}: ${
         result.allowed === null ? t('default') : result.allowed ? t('allowed') : t('denied')
       }`
       window.clearTimeout(toastTimer)
@@ -109,6 +117,7 @@ onMounted(load)
                 <th v-for="ability in data.abilities" :key="ability.name" class="perms-ab-col">
                   <span class="perms-ab-name a-mono" :title="ability.description">{{ ability.label }}</span>
                   <AdminBadge v-if="!ability.core" tone="muted">{{ t('plugin') }}</AdminBadge>
+                  <AdminBadge v-if="ability.protected" tone="muted">{{ t('protected') }}</AdminBadge>
                 </th>
               </tr>
             </thead>
@@ -117,6 +126,7 @@ onMounted(load)
                 <td class="perms-group-col">
                   <strong>{{ group.label }}</strong>
                   <span class="a-mono a-sub">{{ group.name }}</span>
+                  <AdminBadge v-if="group.fixed" tone="muted">{{ t(' (fixed)') }}</AdminBadge>
                   <span v-if="group.members !== null" class="a-sub">{{ t('{:n} member(s)', { n: group.members }) }}</span>
                 </td>
                 <td v-for="ability in data.abilities" :key="ability.name" class="perms-cell">
@@ -127,10 +137,11 @@ onMounted(load)
                       'is-allow': cellFor(group, ability.name).allowed === true,
                       'is-deny': cellFor(group, ability.name).allowed === false,
                       'is-override': cellFor(group, ability.name).override,
+                      'is-locked': locked(group, ability),
                     }"
-                    :disabled="saving === `${group.name}:${ability.name}`"
-                    :title="ability.description"
-                    @click="toggle(group, ability.name)"
+                    :disabled="locked(group, ability) || saving === `${group.name}:${ability.name}`"
+                    :title="locked(group, ability) ? t('Only a super administrator can change this') : ability.description"
+                    @click="toggle(group, ability)"
                   >
                     <span v-if="cellFor(group, ability.name).allowed === true">✓</span>
                     <span v-else-if="cellFor(group, ability.name).allowed === false">✕</span>
@@ -166,7 +177,14 @@ onMounted(load)
   left: 0;
   background: var(--color-background-secondary, #fff);
   z-index: 1;
-  min-width: 150px;
+  min-width: 190px;
+}
+.perms-group-col strong,
+.perms-group-col .a-mono,
+.perms-group-col .a-sub,
+.perms-group-col .a-badge {
+  display: block;
+  margin-top: 2px;
 }
 .perms-ab-col {
   vertical-align: bottom;
@@ -194,6 +212,10 @@ onMounted(load)
 }
 .perms-toggle:hover {
   border-color: var(--color-border-secondary, rgba(0, 0, 0, 0.3));
+}
+.perms-toggle.is-locked {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .perms-toggle.is-allow {
   background: rgba(29, 158, 117, 0.12);

@@ -88,6 +88,19 @@ class ActivityLog
         'admin.user_delete'               => self::LEVEL_RED,
         'admin.role_grant'                => self::LEVEL_RED,
         'admin.role_revoke'               => self::LEVEL_RED,
+
+        'sudo.auth'                       => self::LEVEL_BLUE,
+        'sudo.auth_failed'                => self::LEVEL_AMBER,
+        'sudo.rate_limited'               => self::LEVEL_AMBER,
+        'sudo.run'                        => self::LEVEL_AMBER,
+        'sudo.bootstrap'                  => self::LEVEL_BLUE,
+
+        'sudo.denied'                     => self::LEVEL_RED,
+        'sudo.bootstrap_skipped'          => self::LEVEL_RED,
+        'sudo.logs_clear'                 => self::LEVEL_RED,
+        'sudo.user_delete'                => self::LEVEL_RED,
+        'sudo.superadmin_grant'           => self::LEVEL_RED,
+        'sudo.superadmin_revoke'          => self::LEVEL_RED,
     ];
 
 
@@ -252,6 +265,18 @@ class ActivityLog
         'admin.user_2fa_policy'           => 'Changed an account\'s two-step verification',
         'admin.role_grant'                => 'Make admin',
         'admin.role_revoke'               => 'Revoke admin',
+
+        'sudo.auth'                       => 'Sudo session opened',
+        'sudo.auth_failed'                => 'Sudo password check failed',
+        'sudo.rate_limited'               => 'Sudo password tries rate limited',
+        'sudo.denied'                     => 'Sudo denied',
+        'sudo.run'                        => 'Ran a sudo command',
+        'sudo.bootstrap'                  => 'Bootstrapped a super administrator',
+        'sudo.bootstrap_skipped'          => 'No administrator available for the super administrator bootstrap',
+        'sudo.logs_clear'                 => 'Cleared activity logs from sudo',
+        'sudo.user_delete'                => 'Deleted an account from sudo',
+        'sudo.superadmin_grant'           => 'Granted super administrator from sudo',
+        'sudo.superadmin_revoke'          => 'Revoked super administrator from sudo',
     ];
 
     /**
@@ -644,6 +669,33 @@ class ActivityLog
         );
         $stmt->execute($params);
         return (bool)$stmt->fetch();
+    }
+
+    /** 删掉某天（UTC）之前的日志，返回删除行数。 */
+    public static function purgeBefore(string $beforeUtc): int
+    {
+        $stmt = self::db()->prepare('DELETE FROM activity_logs WHERE created_at < :at');
+        $stmt->execute([':at' => $beforeUtc . ' 00:00:00']);
+
+        return $stmt->rowCount();
+    }
+
+    /** 清空全部日志，返回删除行数。 */
+    public static function purgeAll(): int
+    {
+        $count = (int)self::db()->query('SELECT COUNT(*) FROM activity_logs')->fetchColumn();
+        self::db()->exec('DELETE FROM activity_logs');
+
+        return $count;
+    }
+
+    /** 按 UNID 删一条日志。 */
+    public static function deleteByUnid(string $unid): bool
+    {
+        $stmt = self::db()->prepare('DELETE FROM activity_logs WHERE unid = :unid');
+        $stmt->execute([':unid' => $unid]);
+
+        return $stmt->rowCount() > 0;
     }
 
     public static function actionLabel(string $action): string

@@ -11,6 +11,7 @@ namespace Nomen\Src\Cli;
 
 use Nomen\Src\Database;
 use Nomen\Src\Installer\Database as InstallDb;
+use Nomen\Src\Sudo;
 use Nomen\Src\Time;
 use Nomen\Src\Unid;
 use Nomen\Src\Upgrade as AppUpgrade;
@@ -33,6 +34,7 @@ class Migrate
 
         try {
             $pdo = Database::connect($config['db']);
+            Database::setInstance($pdo);
         } catch (\Throwable $e) {
             fwrite(STDERR, '连不上数据库：' . $e->getMessage() . PHP_EOL);
             return 1;
@@ -111,6 +113,16 @@ class Migrate
 
         echo $applied === 0 ? '没有待应用的迁移。' : '应用了 ' . $applied . ' 个迁移。', PHP_EOL;
         echo '库记录的应用版本已更新为 ', AppUpgrade::codeVersion(), '。', PHP_EOL;
+
+        // 没有超级管理员就把 id 最小的活跃管理员提上来；没有管理员只 warning，不拦住升级
+        $sudo = Sudo::bootstrap($pdo);
+        if ($sudo['status'] === 'promoted') {
+            echo '  超级管理员：把 ', $sudo['promoted']['username'], ' 提成了 superadmin。', PHP_EOL;
+        } elseif ($sudo['status'] === 'no_admin') {
+            echo '  警告：没有可用的管理员账号，超级管理员未创建。先 promote 一个管理员，再跑一次 migrate。', PHP_EOL;
+        } elseif ($sudo['status'] === 'error') {
+            echo '  警告：超级管理员引导失败：', (string)($sudo['error'] ?? 'unknown'), PHP_EOL;
+        }
 
         return 0;
     }

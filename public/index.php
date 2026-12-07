@@ -36,7 +36,7 @@ if (\Nomen\Src\Maintenance::active()) {
 require_once __DIR__ . '/../src/I18n.php';
 
 use Nomen\Src\{Api, Router, Session, Response, Database, RecoveryHelper, FamilyHelper, Features, AppData, Nav, Admin, Plugins, Skins, Oidc, Csp};
-use Nomen\Controllers\{AuthController, OAuthController, DashboardController, ApiController, ActivationController, BiometricController, TwoFactorController, NotificationController, RecoveryController, AdminController, AdminAppsController, AdminMountsController, AdminSettingsController, AdminHomepageController, AdminIdentityController, IdentityController, FamilyController, EmailController, SiteHealthController, BotController, BotApiController};
+use Nomen\Controllers\{AuthController, OAuthController, DashboardController, ApiController, ActivationController, BiometricController, TwoFactorController, NotificationController, RecoveryController, AdminController, AdminSudoController, AdminAppsController, AdminMountsController, AdminSettingsController, AdminHomepageController, AdminIdentityController, IdentityController, FamilyController, EmailController, SiteHealthController, BotController, BotApiController};
 
 // 全局安全响应头（HSTS 由 nginx 统一设置，此处不重复）
 header('X-Content-Type-Options: nosniff');
@@ -96,6 +96,7 @@ Admin::menu('recovery', '/admin/recovery', 'Recovery requests', 50, 'Security', 
 Admin::menu('logs', '/admin/logs', 'Activity log', 60, 'Security', 'logs.view');
 Admin::menu('site-health', '/admin/site-health', 'Site Health', 65, 'System', 'site-health.view');
 Admin::menu('settings', '/admin/settings', 'Settings', 70, 'System', 'settings.manage');
+Admin::menu('terminal', '/admin/terminal', 'Terminal', 80, 'System', 'sudo.access');
 
 // 核心自带的特殊页面。注册在插件之后，插件不能顶掉它。
 // title 存键原文，渲染时才翻译 —— 插件在清单里写的标题同样吃这套
@@ -484,6 +485,12 @@ $router->post('/admin/users/toggle-admin',  [AdminController::class, 'toggleAdmi
 $router->post('/admin/users/groups',        [AdminController::class, 'userGroups'], ['can:users.manage']);
 $router->get('/api/admin/permissions',      [AdminController::class, 'permissions'], ['admin']);
 $router->post('/admin/permissions/rule',    [AdminController::class, 'permissionRule'], ['admin']);
+// sudo 终端：先过 admin.access，具体是不是 root 由控制器返回 JSON 403
+// （路由中间件的 Response::error 是 HTML 页面，AJAX 拿到会整页跳走）
+$router->get('/api/admin/sudo/state',       [AdminSudoController::class, 'state'], ['admin']);
+$router->post('/admin/sudo/auth',           [AdminSudoController::class, 'auth'], ['admin']);
+$router->post('/admin/sudo/run',            [AdminSudoController::class, 'run'], ['admin']);
+$router->post('/admin/sudo/stop',           [AdminSudoController::class, 'stop'], ['admin']);
 $router->get('/api/admin/apps',             [AdminAppsController::class, 'index'], ['can:apps.manage']);
 $router->get('/api/admin/apps/create',      [AdminAppsController::class, 'create'], ['can:apps.manage']);
 $router->get('/api/admin/apps/{clientId}',  [AdminAppsController::class, 'show'], ['can:apps.manage']);
@@ -510,10 +517,10 @@ $router->post('/admin/site-health/ignore',   [SiteHealthController::class, 'igno
 $router->post('/admin/site-health/unignore', [SiteHealthController::class, 'unignore'], ['can:site-health.view']);
 $router->post('/admin/settings',            [AdminSettingsController::class, 'update'], ['can:settings.manage']);
 $router->post('/admin/settings/cache/clear', [AdminSettingsController::class, 'clearCache'], ['can:settings.manage']);
-$router->post('/admin/settings/schedule/run', [AdminSettingsController::class, 'scheduleRun'], ['can:settings.manage']);
+$router->post('/admin/settings/schedule/run', [AdminSettingsController::class, 'scheduleRun'], ['can:schedule.run']);
 $router->post('/admin/settings/update/check', [AdminSettingsController::class, 'checkUpdate'], ['can:updates.manage']);
-$router->post('/admin/settings/update/run',   [AdminSettingsController::class, 'runUpdate'], ['can:updates.manage']);
-$router->post('/admin/settings/update/reset', [AdminSettingsController::class, 'resetUpdate'], ['can:updates.manage']);
+$router->post('/admin/settings/update/run',   [AdminSettingsController::class, 'runUpdate'], ['can:updates.install']);
+$router->post('/admin/settings/update/reset', [AdminSettingsController::class, 'resetUpdate'], ['can:updates.install']);
 $router->get('/api/admin/homepage',         [AdminHomepageController::class, 'show'], ['can:homepage.manage']);
 $router->post('/admin/homepage',            [AdminHomepageController::class, 'update'], ['can:homepage.manage']);
 $router->get('/api/admin/identities',       [AdminIdentityController::class, 'index'], ['can:identities.manage']);

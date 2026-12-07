@@ -130,6 +130,10 @@ function tickStale(ts) {
 }
 
 async function runTask(task) {
+  if (!adminViewer.can?.['schedule.run']) {
+    window.Nomen.toast(t('Running scheduled tasks requires a super administrator. Use the sudo terminal.'), 'error')
+    return
+  }
   try {
     const result = await apiPost('/admin/settings/schedule/run', { task: task.id })
     if (result.success) {
@@ -165,6 +169,10 @@ function sleep(ms) {
 }
 
 async function runUpdate() {
+  if (!adminViewer.can?.['updates.install']) {
+    window.Nomen.toast(t('Installing updates requires a super administrator. Use the sudo terminal.'), 'error')
+    return
+  }
   const version = data.value?.autoUpdate?.pending
   if (!version) return
 
@@ -284,6 +292,10 @@ function compareVersion(a, b) {
 }
 
 async function resetUpdate() {
+  if (!adminViewer.can?.['updates.install']) {
+    window.Nomen.toast(t('Resetting updates requires a super administrator. Use the sudo terminal.'), 'error')
+    return
+  }
   const ok = await window.Nomen.confirm(
     t('Reset the failed update state'),
     t('The updater will try the same version again on the next check.'),
@@ -463,7 +475,7 @@ onMounted(load)
 
           <div class="a-form__actions">
             <button
-              v-if="data.autoUpdate.pending"
+              v-if="data.autoUpdate.pending && adminViewer.can?.['updates.install']"
               class="a-btn"
               type="button"
               :disabled="updating || data.autoUpdate.running || data.autoUpdate.manualQueued"
@@ -485,10 +497,19 @@ onMounted(load)
             >
               {{ browserChecking ? t('Checking…') : t('Check in the browser') }}
             </button>
-            <button v-if="data.autoUpdate.failed" class="a-btn a-btn--ghost" type="button" @click="resetUpdate">
+            <button
+              v-if="data.autoUpdate.failed && adminViewer.can?.['updates.install']"
+              class="a-btn a-btn--ghost"
+              type="button"
+              @click="resetUpdate"
+            >
               {{ t('Reset the failed update state') }}
             </button>
           </div>
+
+          <p v-if="data.autoUpdate.pending && !adminViewer.can?.['updates.install']" class="a-text a-text--muted">
+            {{ t('Installing updates requires a super administrator. Open Terminal from the sidebar and run update run.') }}
+          </p>
 
           <AdminAlert v-if="browserResult?.status === 'newer'" type="warning">
             {{ t('Your browser found version {:version}. The server could not check by itself; this notice is informational only and cannot install anything.', { version: browserResult.version }) }}
@@ -557,7 +578,13 @@ onMounted(load)
                     <AdminBadge v-if="task.status === 'error'" tone="danger">{{ t('Failed') }}</AdminBadge>
                     <AdminBadge v-else-if="task.status === 'running'" tone="primary">{{ t('Running') }}</AdminBadge>
                     <AdminBadge v-else-if="task.status === 'ok'" tone="success">{{ t('OK') }}</AdminBadge>
-                    <button class="a-btn a-btn--sm" type="button" @click="runTask(task)">{{ t('Run now') }}</button>
+                    <button
+                      v-if="adminViewer.can?.['schedule.run']"
+                      class="a-btn a-btn--sm"
+                      type="button"
+                      @click="runTask(task)"
+                    >{{ t('Run now') }}</button>
+                    <span v-else class="a-text--muted">{{ t('Requires sudo') }}</span>
                   </td>
                 </tr>
               </tbody>

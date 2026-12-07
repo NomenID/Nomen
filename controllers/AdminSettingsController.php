@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Admin, AutoUpdate, Brand, Cache, Csrf, Email, Hooks, Response, Schedule, Settings};
+use Nomen\Src\{ActivityLog, Admin, AutoUpdate, Brand, Cache, Csrf, Email, Gate, Hooks, Response, Schedule, Settings};
 use PDOException;
 
 class AdminSettingsController
@@ -23,6 +23,17 @@ class AdminSettingsController
     private static function cacheOptions(): array
     {
         return self::CACHE_OPTIONS + array_diff_key(Cache::available(), self::CACHE_OPTIONS);
+    }
+
+    /** 后台第二道闸：路由上的 can: 之外再按能力判一次。 */
+    private static function requireAbility(string $ability): array
+    {
+        $admin = Admin::requireAdmin();
+        if (!Gate::userCan((int)$admin['id'], $ability)) {
+            Response::json(['success' => false, 'message' => '这个操作需要超级管理员权限（sudo）'], 403);
+        }
+
+        return $admin;
     }
 
     public function index(): void
@@ -199,7 +210,7 @@ class AdminSettingsController
     /** POST /admin/settings/schedule/run - 把任务排到下一次心跳，不在这个请求里执行 */
     public function scheduleRun(): void
     {
-        $admin = Admin::requireAdmin();
+        $admin = self::requireAbility('schedule.run');
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => '请求无效，请重试'], 422);
@@ -225,7 +236,7 @@ class AdminSettingsController
     /** POST /admin/settings/update/check - 只查版本，不安装；结果直接回给后台 */
     public function checkUpdate(): void
     {
-        Admin::requireAdmin();
+        self::requireAbility('updates.manage');
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => '请求无效，请重试'], 422);
@@ -243,7 +254,7 @@ class AdminSettingsController
     /** POST /admin/settings/update/run - 管理员点「立即更新」：排队，由调度器在下一分钟执行 */
     public function runUpdate(): void
     {
-        $admin = Admin::requireAdmin();
+        $admin = self::requireAbility('updates.install');
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => '请求无效，请重试'], 422);
@@ -273,7 +284,7 @@ class AdminSettingsController
     /** POST /admin/settings/update/reset - 清掉失败记忆，让同一版本可以再试 */
     public function resetUpdate(): void
     {
-        $admin = Admin::requireAdmin();
+        $admin = self::requireAbility('updates.install');
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => '请求无效，请重试'], 422);

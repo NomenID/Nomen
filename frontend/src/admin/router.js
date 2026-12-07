@@ -26,6 +26,7 @@ import RecoveryDetailPage from './pages/RecoveryDetailPage.vue'
 import LogsPage from './pages/LogsPage.vue'
 import LogDetailPage from './pages/LogDetailPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
+import TerminalPage from './pages/TerminalPage.vue'
 import SiteHealthPage from './pages/SiteHealthPage.vue'
 import PluginPage from './pages/PluginPage.vue'
 
@@ -50,6 +51,7 @@ export const routes = [
   { path: '/admin/logs/:id([0-9A-HJKMNP-TV-Z]{26})', name: 'admin-log-detail', component: LogDetailPage, meta: { title: 'Log details' } },
   { path: '/admin/site-health', name: 'admin-site-health', component: SiteHealthPage, meta: { title: 'Site Health' } },
   { path: '/admin/settings', name: 'admin-settings', component: SettingsPage, meta: { title: 'Settings' } },
+  { path: '/admin/terminal', name: 'admin-terminal', component: TerminalPage, meta: { title: 'Terminal' } },
   { path: '/admin/:slug', name: 'admin-plugin', component: PluginPage, meta: { title: 'Plugin page' } },
   { path: '/admin/:pathMatch(.*)*', redirect: '/admin' },
 ]

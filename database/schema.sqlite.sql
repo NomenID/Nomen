@@ -395,6 +395,7 @@ CREATE TABLE users (
   pending_email_token_expires_at TEXT DEFAULT NULL,
   status INTEGER NOT NULL DEFAULT 1,
   role TEXT NOT NULL DEFAULT 'user',
+  created_by INTEGER DEFAULT NULL,
   two_factor_policy TEXT NOT NULL DEFAULT 'new_device',
   two_factor_disabled INTEGER NOT NULL DEFAULT 0,
   last_login_at TEXT DEFAULT NULL,
@@ -413,6 +414,7 @@ CREATE INDEX idx_users_email_2 ON users (email);
 CREATE INDEX idx_users_username_2 ON users (username);
 CREATE INDEX idx_users_email_verify_token ON users (email_verify_token);
 CREATE INDEX idx_users_pending_email_token ON users (pending_email_token);
+CREATE INDEX idx_users_created_by ON users (created_by);
 CREATE UNIQUE INDEX idx_users_unid ON users (unid);
 CREATE TABLE user_activity (
   user_id INTEGER PRIMARY KEY,
