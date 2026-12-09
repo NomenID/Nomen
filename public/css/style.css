@@ -1435,6 +1435,10 @@ body:not([data-theme]) .theme-toggle .icon-moon,
     color: var(--color-warning);
 }
 
+.scope-risk--high {
+    color: var(--color-danger);
+}
+
 .scope-hint--default {
     color: var(--color-warning);
     background: var(--color-warning-light);

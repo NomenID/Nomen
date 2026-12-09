@@ -19,6 +19,7 @@ const props = defineProps({
   scope: { type: String, default: 'openid' },
   state: { type: String, default: '' },
   scopeDescriptions: { type: Object, default: () => ({}) },
+  scopeRisks: { type: Object, default: () => ({}) },
   requestedScopeList: { type: Array, default: () => [] },
   redirectUri: { type: String, default: '' },
   clientId: { type: String, default: '' },
@@ -35,20 +36,28 @@ const urls = {
 }
 
 const formEl = ref(null)
-const checked = reactive({
-  profile: props.requestedScopeList.includes('profile'),
-  email: false,
-})
+// 每个 scope 一个勾：低风险默认勾上，中 / 高默认不勾，得用户自己点
+const checked = reactive({})
+for (const item of props.requestedScopeList) {
+  if (item !== 'openid') checked[item] = riskOf(item) === 'low'
+}
+
+function riskOf(scope) {
+  return props.scopeRisks[scope] || 'high'
+}
 
 const scopeValue = computed(() => {
   const scopes = ['openid']
-  if (props.requestedScopeList.includes('profile') && checked.profile) scopes.push('profile')
-  if (props.requestedScopeList.includes('email') && checked.email) scopes.push('email')
+  for (const item of props.requestedScopeList) {
+    if (item !== 'openid' && checked[item]) scopes.push(item)
+  }
   return scopes.join(' ')
 })
 
-const mediumRiskScopes = computed(() => (
-  props.requestedScopeList.includes('email') && checked.email ? [scopeLabel('email')] : []
+const riskyScopes = computed(() => (
+  props.requestedScopeList
+    .filter((item) => item !== 'openid' && checked[item] && riskOf(item) !== 'low')
+    .map(scopeLabel)
 ))
 
 const userInitial = computed(() => {
@@ -89,13 +98,37 @@ onBeforeUnmount(() => {
 })
 
 function scopeIcon(scope) {
-  return { openid: 'fingerprint', profile: 'user', email: 'mail' }[scope] || 'key'
+  return {
+    openid: 'fingerprint',
+    profile: 'user',
+    email: 'mail',
+    gender: 'user',
+    birthdate: 'user',
+    'bot.keys': 'key',
+  }[scope] || 'key'
 }
 
 function scopeLabel(scope) {
   if (scope === 'profile') return t('username, display name, avatar')
   if (scope === 'email') return t('Verified email')
   return props.scopeDescriptions[scope] ? t(props.scopeDescriptions[scope]) : scope
+}
+
+function riskHint(scope) {
+  const risk = riskOf(scope)
+  if (risk === 'low') {
+    return scope === 'profile'
+      ? t('Low risk: lets the app access your username, display name and avatar')
+      : t('Low risk: lets the app see basic profile information')
+  }
+  if (risk === 'medium') {
+    return scope === 'email'
+      ? t('Medium risk: lets the app access your verified email address')
+      : t('Medium risk: lets the app see personal details from your profile')
+  }
+  return scope === 'bot.keys'
+    ? t('High risk: lets the app create bot keys that can write on your behalf')
+    : t('High risk: lets the app act on your behalf. Only authorize apps you trust.')
 }
 
 function escapeHtml(value) {
@@ -140,8 +173,8 @@ function onSubmit(event) {
 
   if (props.quickLogin) return
 
-  if (mediumRiskScopes.value.length > 0) {
-    showConfirmModal(props.client.name, mediumRiskScopes.value).then((confirmed) => {
+  if (riskyScopes.value.length > 0) {
+    showConfirmModal(props.client.name, riskyScopes.value).then((confirmed) => {
       if (confirmed) submitForm()
     })
     return
@@ -216,29 +249,21 @@ function onSubmit(event) {
                 <span class="scope-hint scope-hint--required">{{ t('Required') }}</span>
               </li>
 
-              <li v-else-if="item === 'profile'" class="scope-item scope-item--has-checkbox" :class="{ denied: !checked.profile }">
+              <li
+                v-else
+                class="scope-item scope-item--has-checkbox"
+                :class="['scope-item--' + riskOf(item) + '-risk', { denied: !checked[item] }]"
+              >
                 <label class="scope-checkbox">
-                  <input v-model="checked.profile" type="checkbox" name="scopes[]" value="profile">
+                  <input v-model="checked[item]" type="checkbox" name="scopes[]" :value="item">
                   <span class="checkmark"></span>
-                  <span class="scope-icon icon icon-user"></span>
-                  <span class="scope-name">{{ t('username, display name, avatar') }}</span>
+                  <span :class="['scope-icon', 'icon', 'icon-' + scopeIcon(item)]"></span>
+                  <span class="scope-name">{{ scopeLabel(item) }}</span>
                 </label>
-                <span class="scope-risk scope-risk--low"><span class="icon icon-info"></span> {{ t('Low risk: lets the app access your username, display name and avatar') }}</span>
-              </li>
-
-              <li v-else-if="item === 'email'" class="scope-item scope-item--has-checkbox scope-item--medium-risk" :class="{ denied: !checked.email }">
-                <label class="scope-checkbox">
-                  <input v-model="checked.email" type="checkbox" name="scopes[]" value="email">
-                  <span class="checkmark"></span>
-                  <span class="scope-icon icon icon-mail"></span>
-                  <span class="scope-name">{{ t('Verified email') }}</span>
-                </label>
-                <span class="scope-risk scope-risk--medium"><span class="icon icon-warning"></span> {{ t('Medium risk: lets the app access your verified email address') }}</span>
-              </li>
-
-              <li v-else class="scope-item">
-                <span class="scope-icon icon icon-key"></span>
-                <span class="scope-name">{{ scopeLabel(item) }}</span>
+                <span :class="['scope-risk', 'scope-risk--' + riskOf(item)]">
+                  <span :class="['icon', riskOf(item) === 'low' ? 'icon-info' : 'icon-warning']"></span>
+                  {{ riskHint(item) }}
+                </span>
               </li>
             </template>
           </ul>

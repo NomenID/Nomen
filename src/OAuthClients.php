@@ -64,14 +64,90 @@ class OAuthClients
         return ($app && (int)$app['developer_id'] === $developerId) ? $app : null;
     }
 
+    /**
+     * scope 的默认风险档位：身份类低、联系方式和资料类中、能替用户动手的高。
+     * 配置和插件都没写的新 scope 按 high 算——宁可多提示一次，也别把写权限说成无害。
+     */
+    private const DEFAULT_RISKS = [
+        'openid'    => 'low',
+        'profile'   => 'low',
+        'email'     => 'medium',
+        'gender'    => 'medium',
+        'birthdate' => 'medium',
+        'bot.keys'  => 'high',
+    ];
+
+    public const RISK_LEVELS = ['low', 'medium', 'high'];
+
+    /**
+     * scope 目录：名字 => 描述 + 风险档位。
+     *
+     * 值写成字符串就是描述；写成 ['description' => …, 'risk' => 'high'] 可以顺带改档位。
+     * 集中改档位用 config/app.php 的 scope_risks，插件两处都能写。
+     *
+     * @return array<string, array{description: string, risk: string}>
+     */
+    public static function catalog(): array
+    {
+        $config = require dirname(__DIR__) . '/config/app.php';
+        $raw = (array)($config['scopes'] ?? []);
+
+        // 插件可以补自己的 scope：数组键是 scope 名，值是描述或描述 + 风险。
+        $raw = (array)Hooks::filter('oauth.scopes', $raw);
+        $risks = (array)($config['scope_risks'] ?? []);
+
+        $catalog = [];
+        foreach ($raw as $name => $meta) {
+            $name = (string)$name;
+            if ($name === '') {
+                continue;
+            }
+
+            $description = is_array($meta) ? (string)($meta['description'] ?? '') : (string)$meta;
+            $declared = is_array($meta) ? (string)($meta['risk'] ?? '') : '';
+            if ($declared === '' && isset($risks[$name]) && is_string($risks[$name])) {
+                $declared = $risks[$name];
+            }
+
+            $catalog[$name] = [
+                'description' => $description,
+                'risk'        => self::normalizeRisk($name, $declared),
+            ];
+        }
+
+        return $catalog;
+    }
+
     /** @return array<string, string> scope => 描述 */
     public static function scopes(): array
     {
-        $config = require dirname(__DIR__) . '/config/app.php';
-        $scopes = (array)($config['scopes'] ?? []);
+        $scopes = [];
+        foreach (self::catalog() as $name => $meta) {
+            $scopes[$name] = $meta['description'];
+        }
 
-        // 插件可以补自己的 scope：数组键是 scope 名，值是授权页上的描述。
-        return (array)Hooks::filter('oauth.scopes', $scopes);
+        return $scopes;
+    }
+
+    /** @return array<string, string> scope => low / medium / high，授权页按它排布 */
+    public static function risks(): array
+    {
+        $risks = [];
+        foreach (self::catalog() as $name => $meta) {
+            $risks[$name] = $meta['risk'];
+        }
+
+        return $risks;
+    }
+
+    private static function normalizeRisk(string $name, string $risk): string
+    {
+        $risk = strtolower(trim($risk));
+        if (in_array($risk, self::RISK_LEVELS, true)) {
+            return $risk;
+        }
+
+        return self::DEFAULT_RISKS[$name] ?? 'high';
     }
 
     /** @return string[] */

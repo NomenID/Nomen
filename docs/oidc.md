@@ -20,6 +20,23 @@ Nomen 同时提供 OAuth 2.0 和 OpenID Connect。接入方拿到的是「这个
 
 CaelLabID 是其中一个实例，开放平台在 [https://id.caellab.com/open](https://id.caellab.com/open)；其它 Nomen 实例把示例里的域名换成自己的。
 
+## scope 与风险
+
+授权页按风险档位排布：低风险默认勾上，中、高风险默认不勾，要用户自己点；勾了中或高风险的，提交前再弹一次确认。
+
+| scope | 风险 | 能给什么 |
+| --- | --- | --- |
+| `openid` | 低 | 必给，只给 `sub` |
+| `profile` | 低 | 用户名、昵称、头像 |
+| `email` | 中 | 已验证的邮箱 |
+| `gender` | 中 | 性别 |
+| `birthdate` | 中 | 出生日期，`YYYY-MM-DD` |
+| `bot.keys` | 高 | 以用户身份签发 Bot 密钥，密钥能代用户写 |
+
+档位在 `config/app.php` 的 `scope_risks` 里改，只认 `low` / `medium` / `high`；插件补的 scope 没声明风险时按 `high` 算。改完发现文档里的 scope 清单没跟上，就是这里漏了。
+
+装了 `quick-central-login` 的站，第一方应用会整页跳过确认——那是按「这个应用就是本站自己的」设计的，用户侧的提示只剩回调里的 `spicallogin`。
+
 ## 端点
 
 | 地址 | 用途 |

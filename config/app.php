@@ -142,6 +142,15 @@ return [
         'bot.keys'  => 'Create and manage bot keys for you',
     ],
 
+    // 授权页的风险档位（low / medium / high）。没写的走核心默认（见 OAuthClients）：
+    // 身份类低、联系方式和资料类中、能替用户动手的高。插件补的 scope 默认 high。
+    'scope_risks' => [
+        'email'     => 'medium',
+        'gender'    => 'medium',
+        'birthdate' => 'medium',
+        'bot.keys'  => 'high',
+    ],
+
     'webauthn_origin' => $brand['base_url'],
     'webauthn_rp_name' => $brand['name'],
 ];

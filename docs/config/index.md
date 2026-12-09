@@ -5,7 +5,7 @@
 | 文件 | 配置项 |
 |---|---|
 | [activity.php](activity.md) | 3 |
-| [app.php](app.md) | 55 |
+| [app.php](app.md) | 59 |
 | [autoupdate.php](autoupdate.md) | 25 |
 | [brand.php](brand.md) | 18 |
 | [consent-age.php](consent-age.md) | 46 |

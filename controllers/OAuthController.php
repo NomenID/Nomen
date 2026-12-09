@@ -191,6 +191,7 @@ class OAuthController
         // 快速登录但还没授权过走中间页（打勾动画 + 顶部进度条，自动提交），其余是普通授权页。
         $user = $this->getUser($userId);
         $scopeDescriptions = OAuthClients::scopes();
+        $scopeRisks = OAuthClients::risks();
         $requestedScopeList = $grantedScopes;
 
         // 插件可以选择提供「在哪关掉快速登录」的页面地址；只收站内路径，避免插件塞外链。
@@ -217,7 +218,7 @@ class OAuthController
 
         Response::view('authorize', compact(
             'client', 'scope', 'state', 'user',
-            'scopeDescriptions', 'requestedScopeList',
+            'scopeDescriptions', 'scopeRisks', 'requestedScopeList',
             'redirectUri', 'clientId', 'responseType', 'isFirstParty',
             'quickLogin', 'quickSettingsUrl'
         ));

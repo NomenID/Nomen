@@ -60,6 +60,32 @@ test('OAuth scope 表包含性别 / 出生日期，插件能用 oauth.scopes 补
     }
 });
 
+test('scope 带风险档位：bot.keys 高危，插件没声明时也按高危算', static function (): void {
+    $risks = OAuthClients::risks();
+    assertSame('low', $risks['openid'] ?? null);
+    assertSame('low', $risks['profile'] ?? null);
+    assertSame('medium', $risks['email'] ?? null);
+    assertSame('medium', $risks['gender'] ?? null);
+    assertSame('high', $risks['bot.keys'] ?? null, 'bot.keys 必须标成高危');
+
+    $callback = static function (array $list): array {
+        $list['example.write'] = 'Write things';
+        $list['example.read'] = ['description' => 'Read things', 'risk' => 'low'];
+
+        return $list;
+    };
+    Hooks::add('oauth.scopes', $callback, 1, 'test');
+    try {
+        $withPlugin = OAuthClients::catalog();
+        assertSame('Read things', $withPlugin['example.read']['description'] ?? null, '数组写法要取 description');
+        assertSame('low', $withPlugin['example.read']['risk'] ?? null, '插件可以自己声明档位');
+        assertSame('high', $withPlugin['example.write']['risk'] ?? null, '没声明的新 scope 默认高危');
+        assertSame('Write things', $withPlugin['example.write']['description'] ?? null);
+    } finally {
+        Hooks::remove('oauth.scopes', $callback, 1);
+    }
+});
+
 test('Profile 的出生日期只收合法值', static function (): void {
     assertSame('2000-02-29', Profile::normalizeBirthDate('2000-02-29'));
     assertSame(null, Profile::normalizeBirthDate('2019-02-29'), '不存在的日期要拒');

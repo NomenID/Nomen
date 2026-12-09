@@ -13,6 +13,7 @@
  * @var string $scope
  * @var string $state
  * @var array $scopeDescriptions
+ * @var array $scopeRisks scope => low / medium / high，授权页按它排布
  * @var array $requestedScopeList
  * @var string $redirectUri
  * @var string $clientId
@@ -40,6 +41,7 @@ $props = [
     'scope' => $scope,
     'state' => $state,
     'scopeDescriptions' => $scopeDescriptions,
+    'scopeRisks' => (array)$scopeRisks,
     'requestedScopeList' => array_values($requestedScopeList),
     'redirectUri' => $redirectUri,
     'clientId' => $clientId,

@@ -6,7 +6,7 @@
 
 框架主配置：版本号、安全参数、会话有效期、限流阈值、可选功能开关、数据库和 Redis 连接。大部分键可以由 `.env` 或安装器生成的 `config/installed.php` 覆盖，表里的「默认值」是这两者都没写时用的兜底。
 
-共 55 项。
+共 59 项。
 
 ## Basics
 
@@ -116,6 +116,17 @@ Available OAuth scopes
 | `scopes.gender` | — | Gender | — |
 | `scopes.birthdate` | — | Date of birth | — |
 | `scopes.bot.keys` | — | Create and manage bot keys for you | — |
+
+## scope_risks
+
+授权页的风险档位（low / medium / high）。没写的走核心默认（见 OAuthClients）：身份类低、联系方式和资料类中、能替用户动手的高。插件补的 scope 默认 high。
+
+| 键 | 环境变量 | 默认值 | 说明 |
+|---|---|---|---|
+| `scope_risks.email` | — | medium | — |
+| `scope_risks.gender` | — | medium | — |
+| `scope_risks.birthdate` | — | medium | — |
+| `scope_risks.bot.keys` | — | high | — |
 
 ## 其他
 
