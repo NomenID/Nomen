@@ -110,6 +110,38 @@ test('组规则支持前缀通配和全通配', static function () use ($permFix
     assertTrue(!Gate::userCan(1, 'apps.manage'), '通配不该外溢到别的命名空间');
 });
 
+test('owns helper：按字段判归属，可选管理权放行', static function () use ($permFixture): void {
+    $permFixture();
+
+    Permissions::register('docs.edit', ['label' => 'Edit docs'], Permissions::owns('author_id', 'docs.manage'));
+    Permissions::register('docs.manage', ['label' => 'Manage all docs']);
+    Permissions::setRule('writer', 'docs.edit', true);
+    Permissions::assignGroup(1, 'writer');
+    Gate::flush();
+
+    assertTrue(Gate::userCan(1, 'docs.edit', ['author_id' => 1]), '作者本人应通过');
+    assertTrue(!Gate::userCan(1, 'docs.edit', ['author_id' => 99]), '别人的应拒绝');
+    assertTrue(Permissions::checker('docs.edit') !== null, 'owns 注册后应有 checker');
+
+    Permissions::setRule('writer', 'docs.manage', true);
+    Gate::flush();
+    assertTrue(Gate::userCan(1, 'docs.edit', ['author_id' => 99]), '有管理权的应越过归属限制');
+});
+
+test('owns helper 支持对象资源', static function () use ($permFixture): void {
+    $permFixture();
+
+    Permissions::register('note.edit', ['label' => 'Edit note'], Permissions::owns());
+    Permissions::setRule('writer', 'note.edit', true);
+    Permissions::assignGroup(1, 'writer');
+    Gate::flush();
+
+    $mine = (object)['user_id' => 1];
+    $other = (object)['user_id' => 2];
+    assertTrue(Gate::userCan(1, 'note.edit', $mine), '对象字段命中应通过');
+    assertTrue(!Gate::userCan(1, 'note.edit', $other), '对象字段不命中应拒绝');
+});
+
 test('注册的 checker 只放行资源本人', static function () use ($permFixture): void {
     $permFixture();
 
@@ -249,4 +281,51 @@ test('插件默认授权只在 config / 数据库都没写时生效', static fun
 
     // 没声明默认的组仍然是拒绝
     assertSame(null, Permissions::groupAbility('editor', 'demo.bookmarks'));
+});
+
+test('角色套用：写入 allow 规则，可被单条覆盖，隐式组与固定组拒绝', static function () use ($permFixture): void {
+    $permFixture();
+
+    assertTrue(count(Permissions::roles()) > 0, 'config 里应有预设角色');
+    $role = array_key_first(Permissions::roles());
+
+    $written = Permissions::applyRole('support', $role, 0);
+    assertTrue($written > 0, '角色应写入若干能力');
+    Gate::flush();
+
+    $abilities = Permissions::roles()[$role]['abilities'];
+    foreach ($abilities as $ability => $_) {
+        assertSame(true, Permissions::groupAbility('support', $ability), '角色里的能力应为 allow');
+    }
+
+    // 套用后仍可单独改一条
+    $first = array_key_first($abilities);
+    Permissions::setRule('support', $first, false);
+    assertSame(false, Permissions::groupAbility('support', $first), '套用后应能单独拒绝某条');
+
+    assertSame(0, Permissions::applyRole('*', $role, 0), '隐式组不能套用');
+    assertSame(0, Permissions::applyRole('user', $role, 0), '隐式组不能套用');
+    assertSame(0, Permissions::applyRole('support', 'nonexistent-role', 0), '不存在的角色应返回 0');
+});
+
+test('abilitiesFor 只列用户拿到的能力，跳过受保护项，标注条件能力', static function () use ($permFixture): void {
+    $permFixture();
+
+    Permissions::register('docs.edit', ['label' => 'Edit docs'], Permissions::owns('author_id'));
+    Permissions::setRule('support', 'logs.view', true);
+    Permissions::setRule('support', 'docs.edit', true);
+    Permissions::assignGroup(1, 'support');
+    Gate::flush();
+
+    $list = Gate::abilitiesFor(1);
+    $byName = [];
+    foreach ($list as $row) {
+        $byName[$row['name']] = $row;
+    }
+
+    assert(isset($byName['logs.view']), '拿到的能力应出现在列表');
+    assert(!isset($byName['users.manage']), '没拿到的能力不该出现');
+    assert(!isset($byName['sudo.access']), '受保护能力不该露给用户');
+    assert($byName['docs.edit']['conditional'] === true, '带 checker 的能力应标注 conditional');
+    assert($byName['logs.view']['conditional'] === false, '普通能力不该标注 conditional');
 });

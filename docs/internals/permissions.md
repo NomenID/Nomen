@@ -90,6 +90,15 @@ Permissions::register('pages.edit', [...], static function (int $userId, array $
 });
 ```
 
+「只能操作自己的内容」用现成的 `Permissions::owns()`，不用自己写闭包。它按字段比对资源作者，也能给有管理权的人放行：
+
+```php
+Permissions::register('pages.manage', [...]);
+Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages.manage'));
+```
+
+第二个参数填了管理权能力名后，持有它的人编辑别人的内容也放行；不填就只认作者本人。`owns()` 既接受数组也接受对象。
+
 然后：
 
 ```php
@@ -120,6 +129,16 @@ public static function destroy(string $slug): void
 ```
 
 **越权最常见的写法**是先取 id 再删，不校验归属。上面这段的重点是 `$row['user_id'] !== $userId` 那一句。
+
+## 预设角色
+
+站长不用一格格勾能力。`config/permissions.php` 的 `roles` 段把常用组合起个名（如 `moderator` = 管用户 + 审恢复 + 看日志），后台「权限」页选组 + 选角色一键套用。
+
+套用就是把角色的能力逐条写成该组的 allow 规则，**只加不删**——套完还能单独改某条。它走和网格同一套校验：隐式组和 superadmin 组不适用，受保护能力仍要 sudo 权限才能给。改角色定义只影响下次套用，不会回头改已经套过的组。
+
+## 用户能看到什么
+
+用户在「设置 → 我能做什么」看到自己按组拿到的能力清单，知道账号在这站上能做什么。带归属判定的能力标成「仅限你自己的内容」，不展开判定细节；受保护能力不展示。
 
 ## 命令行
 

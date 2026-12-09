@@ -24,9 +24,15 @@ const saving = ref('')
 const toast = ref('')
 let toastTimer = 0
 
+const roleGroup = ref('')
+const roleName = ref('')
+const applyingRole = ref(false)
+
 // 显式可编辑的组（隐式组只展示，不可写规则）
 const editableGroups = computed(() => (data.value?.groups || []).filter(g => !g.implicit))
 const implicitGroups = computed(() => (data.value?.groups || []).filter(g => g.implicit))
+// 固定组（superadmin）全通，套用角色没意义
+const roleTargets = computed(() => editableGroups.value.filter(g => !g.fixed))
 
 function cellFor(group, ability) {
   return group.abilities?.[ability] || { allowed: null, override: false }
@@ -59,14 +65,42 @@ async function toggle(group, ability) {
     })
     if (result.success) {
       group.abilities[ability.name] = { allowed: result.allowed, override: result.override }
-      toast.value = `${ability.name}: ${
+      flash(`${ability.name}: ${
         result.allowed === null ? t('default') : result.allowed ? t('allowed') : t('denied')
-      }`
-      window.clearTimeout(toastTimer)
-      toastTimer = window.setTimeout(() => { toast.value = '' }, 2500)
+      }`)
     }
   } finally {
     saving.value = ''
+  }
+}
+
+function flash(message) {
+  toast.value = message
+  window.clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => { toast.value = '' }, 2500)
+}
+
+async function applyRole() {
+  if (!roleGroup.value || !roleName.value) return
+  applyingRole.value = true
+  try {
+    const result = await apiPost('/admin/permissions/role', {
+      group: roleGroup.value,
+      role: roleName.value,
+    })
+    if (result.success) {
+      const group = (data.value?.groups || []).find(g => g.name === roleGroup.value)
+      if (group) {
+        for (const [name, cell] of Object.entries(result.abilities || {})) {
+          group.abilities[name] = cell
+        }
+      }
+      flash(t('Applied {:role} to {:group} ({:n} abilities)', {
+        role: roleName.value, group: roleGroup.value, n: result.written,
+      }))
+    }
+  } finally {
+    applyingRole.value = false
   }
 }
 
@@ -75,6 +109,13 @@ async function load() {
   error.value = ''
   try {
     data.value = await apiGet('/api/admin/permissions')
+    const groups = roleTargets.value
+    if (groups.length && !groups.some(g => g.name === roleGroup.value)) {
+      roleGroup.value = groups[0].name
+    }
+    if ((data.value?.roles || []).length && !data.value.roles.some(r => r.name === roleName.value)) {
+      roleName.value = data.value.roles[0].name
+    }
   } catch (err) {
     error.value = t('Could not load the permission grid')
   } finally {
@@ -99,6 +140,30 @@ onMounted(load)
         <div v-if="toast" class="perms-toast a-mono">{{ toast }}</div>
       </transition>
 
+      <AdminCard
+        v-if="data.roles.length && roleTargets.length"
+        :title="t('Apply a role')"
+        :description="t('A role grants a bundle of abilities to a group. You can still change any cell afterwards.')"
+      >
+        <div class="perms-role">
+          <select v-model="roleGroup" class="a-input" :aria-label="t('Group')">
+            <option v-for="group in roleTargets" :key="group.name" :value="group.name">{{ group.label }}</option>
+          </select>
+          <select v-model="roleName" class="a-input" :aria-label="t('Role')">
+            <option v-for="role in data.roles" :key="role.name" :value="role.name">{{ role.label }}</option>
+          </select>
+          <button
+            type="button"
+            class="a-btn a-btn--ghost"
+            :disabled="applyingRole || !roleGroup || !roleName"
+            @click="applyRole"
+          >{{ t('Apply') }}</button>
+        </div>
+        <p v-if="roleName" class="a-text a-text--muted perms-role-hint">
+          {{ (data.roles.find(r => r.name === roleName)?.abilities || []).join(', ') }}
+        </p>
+      </AdminCard>
+
       <AdminCard :title="t('Group × ability grid')">
         <div v-if="implicitGroups.length" class="a-badges perms-implicit">
           <span class="a-text a-text--muted">{{ t('Implicit groups:') }}</span>
@@ -116,6 +181,7 @@ onMounted(load)
                 <th v-for="ability in data.abilities" :key="ability.name" class="perms-ab-col">
                   <span class="perms-ab-name a-mono" :title="ability.description">{{ ability.label }}</span>
                   <AdminBadge v-if="!ability.core" tone="muted">{{ t('plugin') }}</AdminBadge>
+                  <AdminBadge v-if="ability.conditional" tone="muted">{{ t('by owner') }}</AdminBadge>
                   <AdminBadge v-if="ability.protected" tone="muted">{{ t('protected') }}</AdminBadge>
                 </th>
               </tr>
@@ -160,6 +226,17 @@ onMounted(load)
 .perms-implicit {
   margin-bottom: 14px;
   align-items: center;
+}
+.perms-role {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.perms-role-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  word-break: break-word;
 }
 .perms-wrap {
   overflow-x: auto;

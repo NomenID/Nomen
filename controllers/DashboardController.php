@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AppData, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Gender, Profile, Skins, Password, Hooks, Time};
+use Nomen\Src\{ActivityLog, AppData, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Gender, Profile, Skins, Password, Hooks, Time, Gate};
 use Nomen\Controllers\DeviceController;
 use PDO;
 
@@ -46,6 +46,22 @@ class DashboardController
         // 真 SPA：壳只出挂载点 + props（AppData 与 /api/app 端点共用同一份构建）
         $appProps = AppData::shell($userId, AppData::settings($userId));
         Response::view('app-shell', ['appProps' => $appProps, 'title' => t('Settings')], 'app');
+    }
+
+    /** GET /api/me/abilities：当前用户能看到自己按组授权拿到的能力 */
+    public function myAbilities(): void
+    {
+        $userId = (int)Session::get('user_id');
+        $abilities = array_map(static function (array $row): array {
+            return [
+                'name'        => $row['name'],
+                'label'       => t($row['label']),
+                'description' => t($row['description']),
+                'conditional' => $row['conditional'],
+            ];
+        }, Gate::abilitiesFor($userId));
+
+        Response::json(['success' => true, 'abilities' => $abilities]);
     }
 
     /**

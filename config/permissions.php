@@ -25,8 +25,24 @@
  * Add a group by copying a block under groups; revoke an ability by writing
  * 'group' => [.., 'ability' => false]. Upgrades never overwrite this file.
  * New core abilities go to the administrator group by default (it uses '*').
+ *
+ * Roles are named ability bundles shown on the Permissions page for one-click
+ * apply. Applying a role writes its abilities to the target group as allow
+ * rules; it never removes existing rules. Protected abilities still require
+ * sudo access to apply. Edit these to match how your site is run.
  */
 return [
+    'roles' => [
+        'moderator' => [
+            'label' => 'Moderator',
+            'abilities' => ['users.manage', 'recovery.review', 'logs.view'],
+        ],
+        'support' => [
+            'label' => 'Support',
+            'abilities' => ['users.manage', 'logs.view', 'site-health.view'],
+        ],
+    ],
+
     'groups' => [
         '*' => [
             'label' => 'Everyone',          // every requester, including signed-out visitors

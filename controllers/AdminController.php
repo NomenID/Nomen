@@ -1209,6 +1209,7 @@ class AdminController
                 'description' => I18n::t($meta['description']),
                 'core'        => $meta['core'],
                 'protected'   => Permissions::isProtectedAbility($name),
+                'conditional' => $meta['checker'] !== null,
             ];
         }
         usort($abilities, static fn(array $a, array $b): int => [$a['core'] ? 0 : 1, $a['name']] <=> [$b['core'] ? 0 : 1, $b['name']]);
@@ -1241,10 +1242,20 @@ class AdminController
             $groups[] = $row;
         }
 
+        $roles = [];
+        foreach (Permissions::roles() as $name => $role) {
+            $roles[] = [
+                'name'      => $name,
+                'label'     => I18n::t($role['label']),
+                'abilities' => array_keys(array_filter($role['abilities'])),
+            ];
+        }
+
         Response::json(Hooks::filter('admin.permissions.grid', [
             'success'            => true,
             'abilities'          => $abilities,
             'groups'             => $groups,
+            'roles'              => $roles,
             'canManageProtected' => $actorIsRoot,
         ]));
     }
@@ -1299,6 +1310,50 @@ class AdminController
             'allowed' => Permissions::groupAbility($group, $ability),
             'override' => Permissions::hasDbRule($group, $ability),
         ]);
+    }
+
+    /** POST /admin/permissions/role：把一个预设角色的能力套用到组 */
+    public function permissionRole(): void
+    {
+        $admin = $this->requireAdmin();
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $group = (string)($_POST['group'] ?? '');
+        $role = (string)($_POST['role'] ?? '');
+
+        if ($group === Permissions::SUPERADMIN_GROUP) {
+            Response::json(['success' => false, 'message' => I18n::t('The super administrator group is fixed')], 422);
+        }
+        if (!in_array($group, array_column(Permissions::groups(), 'name'), true)) {
+            Response::json(['success' => false, 'message' => I18n::t('Unknown group')], 422);
+        }
+
+        $written = Permissions::applyRole($group, $role, (int)$admin['id']);
+        if ($written === 0) {
+            Response::json(['success' => false, 'message' => I18n::t('Unknown role')], 422);
+        }
+
+        ActivityLog::record([
+            'action'     => 'admin.permission_role',
+            'category'   => ActivityLog::CAT_ADMIN,
+            'target_type' => 'group',
+            'target_id'  => $group,
+            'target_name' => $group,
+            'summary'    => $role . ' → ' . $group . ' (' . $written . ')',
+        ]);
+
+        $abilities = [];
+        foreach (Permissions::abilities() as $name => $_meta) {
+            $abilities[$name] = [
+                'allowed'  => Permissions::groupAbility($group, $name),
+                'override' => Permissions::hasDbRule($group, $name),
+            ];
+        }
+
+        Response::json(['success' => true, 'written' => $written, 'abilities' => $abilities]);
     }
 
     /** POST /admin/users/groups：全量替换某用户的组（用户详情页「组」区块） */

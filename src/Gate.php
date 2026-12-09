@@ -113,6 +113,45 @@ final class Gate
         return self::$groupCache[$userId] = array_values(array_unique($groups));
     }
 
+    /**
+     * 用户自助视图：列出该用户按组授权拿到的能力，用来展示「你能做什么」。
+     *
+     * 只判组授权，不跑 checker（没有具体资源上下文），带 checker 的能力标
+     * conditional=true 表示「在你自己的内容上可用」。受保护能力不出现在列表里，
+     * 避免把 sudo、批量删号这类内部开关露给普通用户。
+     *
+     * @return array<int, array{name: string, label: string, description: string, conditional: bool}>
+     */
+    public static function abilitiesFor(int $userId): array
+    {
+        $out = [];
+        foreach (Permissions::abilities() as $name => $meta) {
+            if (Permissions::isProtectedAbility($name)) {
+                continue;
+            }
+            $allowed = false;
+            foreach (self::userGroups($userId) as $group) {
+                $verdict = Permissions::groupAbility($group, $name);
+                if ($verdict === false) {
+                    $allowed = false;
+                    break;
+                }
+                if ($verdict === true) {
+                    $allowed = true;
+                }
+            }
+            if ($allowed) {
+                $out[] = [
+                    'name'        => $name,
+                    'label'       => $meta['label'],
+                    'description' => $meta['description'],
+                    'conditional' => $meta['checker'] !== null,
+                ];
+            }
+        }
+        return $out;
+    }
+
     /** 清判定缓存（改组、改规则后调，单请求内也就几处）。 */
     public static function flush(): void
     {

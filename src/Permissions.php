@@ -80,6 +80,29 @@ final class Permissions
         ];
     }
 
+    /**
+     * 归属判定 checker：资源的某个字段等于当前用户时放行。
+     * 结果传给 register() 的第三个参数，判定时由 Gate 带资源回调。
+     *
+     * $overrideAbility 可选：持有该能力的人不受归属限制，例如能 manage all 的也能 edit any。
+     * 这个能力走完整判定，会再过一遍 gate.check；别让它指回自己。
+     */
+    public static function owns(string $field = 'user_id', ?string $overrideAbility = null): callable
+    {
+        return static function (int $userId, mixed $resource) use ($field, $overrideAbility): bool {
+            if ($overrideAbility !== null && Gate::userCan($userId, $overrideAbility)) {
+                return true;
+            }
+            if (is_array($resource)) {
+                return array_key_exists($field, $resource) && (int)$resource[$field] === $userId;
+            }
+            if (is_object($resource)) {
+                return isset($resource->$field) && (int)$resource->$field === $userId;
+            }
+            return false;
+        };
+    }
+
     /** @return array<string, array{label: string, description: string, checker: ?callable, core: bool}> */
     public static function abilities(): array
     {
@@ -181,7 +204,49 @@ final class Permissions
         // 受保护能力不在这里补 deny：groupAbility() 对它们只认精确规则，
         // 通配 * 本来就不给，Gate 再按「没有组允许 = 拒绝」兜底。
         // 补显式 false 反而会变成 deny，把同时属于 superadmin 的人也一起挡掉。
-        return ['groups' => $groups];
+        return ['groups' => $groups, 'roles' => (array)($config['roles'] ?? [])];
+    }
+
+    /**
+     * 后台「套用角色」用的预设能力包：role => {label, abilities}。
+     * 老站点 config 没有 roles 段就返回空数组，网格里不显示入口。
+     *
+     * @return array<string, array{name: string, label: string, abilities: array<string, bool>}>
+     */
+    public static function roles(): array
+    {
+        $out = [];
+        foreach (self::config()['roles'] as $name => $def) {
+            $name = (string)$name;
+            $def = (array)$def;
+            $out[$name] = [
+                'name'      => $name,
+                'label'     => (string)($def['label'] ?? $name),
+                'abilities' => self::normalizeAbilities($def['abilities'] ?? []),
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * 把一个角色的能力套用到组上：逐条写成 allow 规则。
+     * 只加不删，套用后站长仍可在网格里单独改；走 setRule 以复用隐式组、固定组、
+     * 受保护能力和操作者权限的校验。返回实际写入的条数。
+     */
+    public static function applyRole(string $group, string $role, int $actorId = 0): int
+    {
+        $abilities = self::roles()[$role]['abilities'] ?? null;
+        if ($abilities === null || !self::validGroupName($group) || in_array($group, self::IMPLICIT_GROUPS, true)) {
+            return 0;
+        }
+
+        $written = 0;
+        foreach ($abilities as $ability => $allowed) {
+            if ($allowed && self::setRule($group, $ability, true, $actorId)) {
+                $written++;
+            }
+        }
+        return $written;
     }
 
     /**

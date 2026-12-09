@@ -28,6 +28,7 @@ const navItems = computed(() => {
     { to: '/settings/profile', label: t('Profile'), icon: 'user' },
     { to: '/settings/security', label: t('Security'), icon: 'shield' },
     { to: '/settings/access', label: t('Sign-in and devices'), icon: 'monitor' },
+    { to: '/settings/abilities', label: t('What you can do'), icon: 'shield' },
     { to: '/settings/prefs', label: t('Preferences'), icon: 'sliders' },
   ]
   if (data.value?.features?.botkeys) {

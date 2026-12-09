@@ -14,6 +14,7 @@ import SettingsProfilePage from '../pages/settings/SettingsProfilePage.vue'
 import SettingsSecurityPage from '../pages/settings/SettingsSecurityPage.vue'
 import SettingsAccessPage from '../pages/settings/SettingsAccessPage.vue'
 import SettingsPreferencesPage from '../pages/settings/SettingsPreferencesPage.vue'
+import SettingsAbilitiesPage from '../pages/settings/SettingsAbilitiesPage.vue'
 import FamilyPage from './pages/FamilyPage.vue'
 import BotKeysPage from './pages/BotKeysPage.vue'
 import NotificationsPage from './pages/NotificationsPage.vue'
@@ -36,6 +37,7 @@ export const routes = [
       { path: 'security', name: 'settings-security', component: SettingsSecurityPage, meta: { title: t('Security') } },
       { path: 'access', name: 'settings-access', component: SettingsAccessPage, meta: { title: t('Sign-in and devices') } },
       { path: 'prefs', name: 'settings-prefs', component: SettingsPreferencesPage, meta: { title: t('Preferences') } },
+      { path: 'abilities', name: 'settings-abilities', component: SettingsAbilitiesPage, meta: { title: t('What you can do') } },
       { path: 'bot', name: 'settings-bot', component: BotKeysPage, meta: { title: t('Bot keys') } },
     ],
   },

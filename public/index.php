@@ -332,6 +332,7 @@ $router->get('/settings',           function () {
 $router->get('/settings/profile',  [DashboardController::class, 'settings'], ['auth']);
 $router->get('/settings/security', [DashboardController::class, 'settings'], ['auth']);
 $router->get('/settings/access',   [DashboardController::class, 'settings'], ['auth']);
+$router->get('/settings/abilities', [DashboardController::class, 'settings'], ['auth']);
 $router->get('/settings/prefs',    [DashboardController::class, 'settings'], ['auth']);
 $router->post('/settings/profile',  [DashboardController::class, 'updateProfile'], ['auth']);
 $router->post('/settings/avatar',  [DashboardController::class, 'uploadAvatar'], ['auth']);
@@ -368,6 +369,7 @@ $router->get('/api/app/settings', function () {
     $userId = (int)Session::get('user_id');
     Response::json(['ok' => true] + AppData::shell($userId, AppData::settings($userId)));
 }, ['auth']);
+$router->get('/api/me/abilities', [DashboardController::class, 'myAbilities'], ['auth']);
 if (Features::guardians()) {
     $router->get('/api/app/family', function () {
         $userId = (int)Session::get('user_id');
@@ -485,6 +487,7 @@ $router->post('/admin/users/toggle-admin',  [AdminController::class, 'toggleAdmi
 $router->post('/admin/users/groups',        [AdminController::class, 'userGroups'], ['can:users.manage']);
 $router->get('/api/admin/permissions',      [AdminController::class, 'permissions'], ['admin']);
 $router->post('/admin/permissions/rule',    [AdminController::class, 'permissionRule'], ['admin']);
+$router->post('/admin/permissions/role',    [AdminController::class, 'permissionRole'], ['admin']);
 // sudo 终端：先过 admin.access，具体是不是 root 由控制器返回 JSON 403
 // （路由中间件的 Response::error 是 HTML 页面，AJAX 拿到会整页跳走）
 $router->get('/api/admin/sudo/state',       [AdminSudoController::class, 'state'], ['admin']);
