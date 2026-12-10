@@ -13,7 +13,7 @@ import { t } from '../i18n'
 import { go, submit, wizard } from '../wizard'
 
 const defaults = wizard.plugins
-  .filter((plugin) => ['open-platform', 'pages', 'totp-qr'].includes(plugin.slug))
+  .filter((plugin) => ['open-platform', 'pages', 'totp-qr', 'qr-login'].includes(plugin.slug))
   .map((plugin) => plugin.slug)
 
 const savedPlugins = wizard.state.plugins

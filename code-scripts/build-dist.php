@@ -81,7 +81,7 @@ $localSkins = rtrim(str_replace('\\', '/', (string)($paths['skins'] ?? '')), '/'
 $pluginsDir = $localPlugins === '' ? $root . '/plugins' : $localPlugins;
 $skinsDir = $localSkins === '' ? $root . '/skins' : $localSkins;
 
-$bundledPlugins = ['pages', 'open-platform', 'geoip', 'totp-qr', 'search', 'api-code'];
+$bundledPlugins = ['pages', 'open-platform', 'geoip', 'totp-qr', 'search', 'api-code', 'qr-login'];
 $bundledSkins = ['nomen-2026', 'nomen-2027'];
 foreach ($bundledPlugins as $bundled) {
     if (!is_file($pluginsDir . '/' . $bundled . '/plugin.json')) {

@@ -206,7 +206,7 @@ class Install
             echo '  ', $slug, ' — ', ($manifest['description'] ?? ''), PHP_EOL;
         }
 
-        $input = self::ask('  启用哪些（逗号分隔）', 'open-platform,pages');
+        $input = self::ask('  启用哪些（逗号分隔）', 'open-platform,pages,qr-login');
         $list = array_values(array_filter(array_map('trim', explode(',', $input))));
         $selected = array_values(array_intersect($list, array_keys($available)));
 
