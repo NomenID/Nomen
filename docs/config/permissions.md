@@ -4,7 +4,21 @@
 >
 > 来源：`config/permissions.php`
 
-共 13 项。
+共 17 项。
+
+## moderator
+
+| 键 | 环境变量 | 默认值 | 说明 |
+|---|---|---|---|
+| `roles.moderator.label` | — | Moderator | — |
+| `roles.moderator.abilities` | — | logs.view | — |
+
+## support
+
+| 键 | 环境变量 | 默认值 | 说明 |
+|---|---|---|---|
+| `roles.support.label` | — | Support | — |
+| `roles.support.abilities` | — | site-health.view | — |
 
 ## *
 
