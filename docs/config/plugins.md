@@ -12,5 +12,5 @@
 
 | 键 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
-| `enabled` | — | totp-qr | Directory names under plugins/. Installing a plugin only changes this list. |
+| `enabled` | — | qr-login | Directory names under plugins/. Installing a plugin only changes this list. |
 
