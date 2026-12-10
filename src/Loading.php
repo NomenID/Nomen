@@ -117,7 +117,9 @@ final class Loading
             return '<link rel="stylesheet" href="' . $href . '">';
         }
 
-        $marker = $critical ? ' data-nomen-style="1"' : '';
+        // 所有 styleTag 都要进 data-nomen-style：插件样式同样得真的应用，
+        // 否则 SPA 壳里会一直停在 preload，导航图标这类样式永远不生效。
+        $marker = ' data-nomen-style="1"';
 
         // 不用 onload 内联事件把 preload 转成 stylesheet：CSP 会拦掉内联事件处理。
         // 交给一次性的外置脚本，脚本加载完就把 data-nomen-style 的链接换过来
