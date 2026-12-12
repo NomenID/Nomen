@@ -45,7 +45,7 @@ Nomen 只管账号和身份，接入的站点各管各的业务。用户在站�
 
 安装完成后会向 nomenid.org 上报一次站点主机名和版本号，本机或内网装的站点不发。不想报，就在装之前把 {code}config/report.php{/code} 里的 {code}enabled{/code} 设成 {code}false{/code}。
 
-Nginx 要加伪静态，服务器环境、定时任务和升级见下面的{link:#部署|部署}，其余细节在 {link:INSTALL.md|INSTALL.md}。
+Nginx 要加伪静态，服务器环境、定时任务和升级见下面的{link:#部署|部署}，其余细节在 {link:INSTALL.nomen|INSTALL.nomen}。
 
 :: 功能
 
@@ -138,7 +138,7 @@ location / {
 
 少了这条，一般就是只有首页能打开。服务器改不了伪静态的话，可以在安装向导里关掉「短地址」，改用 {code}index.php?page=…{/code} 形式的地址。
 
-数据库准备、目录权限、邮件、GeoIP 和排错，见 {link:INSTALL.md|INSTALL.md}。
+数据库准备、目录权限、邮件、GeoIP 和排错，见 {link:INSTALL.nomen|INSTALL.nomen}。
 
 ::: 定时任务
 
@@ -175,7 +175,7 @@ php bin/nomen upgrade
 php bin/nomen doctor
 ::end
 
-源码部署还要先跑一次 {code}composer install --no-dev{/code}。{code}upgrade{/code} 会执行核心和插件的数据库迁移，升级前的备份要求见{link:INSTALL.md#升级|升级文档}。
+源码部署还要先跑一次 {code}composer install --no-dev{/code}。{code}upgrade{/code} 会执行核心和插件的数据库迁移，升级前的备份要求见{link:INSTALL.nomen#升级|升级文档}。
 
 开了自动更新的站点，这些步骤后台会自己完成。
 
@@ -192,7 +192,7 @@ php bin/nomen doctor
 
 日期在发布时就定下来，只会顺延，不会提前。次版本大约每月一个。
 
-1.11 到 1.17 的功能支持已经结束，安全支持到各自发布后 6 个月；1.11 之前的版本已全部停止支持。每条线的日期见{link:docs/ops/version-lifecycle.md|版本支持周期}。
+1.11 到 1.17 的功能支持已经结束，安全支持到各自发布后 6 个月；1.11 之前的版本已全部停止支持。每条线的日期见{link:docs/ops/version-lifecycle.nomen|版本支持周期}。
 
 停在不再支持的版本上收不到安全修复。后台「站点健康」的「Nomen 支持」一项会显示当前版本的状态。
 
@@ -200,7 +200,7 @@ php bin/nomen doctor
 
 :: 运维
 
-{code}bin/nomen{/code} 是命令行入口，不依赖 Web 环境。完整说明见 {link:docs/cli.md|docs/cli.md}，下面是常用的几个：
+{code}bin/nomen{/code} 是命令行入口，不依赖 Web 环境。完整说明见 {link:docs/cli.nomen|docs/cli.nomen}，下面是常用的几个：
 
 ::table
 | 命令 | 作用 |
@@ -222,9 +222,9 @@ php bin/nomen doctor
 
 另外还有 {code}migrate{/code}、{code}user:grant-superadmin{/code} / {code}user:revoke-superadmin{/code}、{code}group:assign{/code} / {code}group:remove{/code}、{code}perms:list{/code} 等，见命令行文档。
 
-数据库用 {code}php bin/nomen backup{/code} 导出，文件直接备份站点目录，缓存和临时文件可以排除，完整流程见{link:docs/integrate/backup-restore.md|备份与恢复}。
+数据库用 {code}php bin/nomen backup{/code} 导出，文件直接备份站点目录，缓存和临时文件可以排除，完整流程见{link:docs/integrate/backup-restore.nomen|备份与恢复}。
 
-健康检查在后台「站点健康」页，也可以请求 {code}GET /api/admin/site-health{/code}。日志位置和探针地址见{link:docs/ops/maintenance.md|日常运维}与{link:docs/ops/logs.md|日志与监控}。
+健康检查在后台「站点健康」页，也可以请求 {code}GET /api/admin/site-health{/code}。日志位置和探针地址见{link:docs/ops/maintenance.nomen|日常运维}与{link:docs/ops/logs.nomen|日志与监控}。
 
 ::---
 
@@ -254,7 +254,7 @@ php bin/nomen doctor
 
 还有三个不随包分发，需要时自己装：{code}attribution{/code}（记录注册来源）、{code}quick-central-login{/code}（第一方应用免确认登录）、{code}site-notice{/code}（登录 / 注册页提示条）。
 
-开发文档：{link:docs/plugin-dev/index.md|插件开发}
+开发文档：{link:docs/plugin-dev/index.nomen|插件开发}
 
 ::: 皮肤
 
@@ -268,7 +268,7 @@ php bin/nomen doctor
 | {url:https://github.com/NomenID/skin-nomen-ssr|{code}nomen-ssr{/code}} | 轻量皮肤（需要手动安装） |
 ::end
 
-开发文档：{link:docs/skin-dev/index.md|皮肤开发}
+开发文档：{link:docs/skin-dev/index.nomen|皮肤开发}
 
 ::: 前端与测试
 
@@ -311,11 +311,11 @@ php tests/run.php
 :: 文档
 
 ::* {url:https://nomenid.org/w|站内文档}：安装、配置、扩展开发、运维
-::* {link:docs/README.md|docs/README.md}：随包文档的目录和阅读顺序
-::* {link:INSTALL.md|INSTALL.md}：安装、部署、升级
-::* {link:docs/ops/bot-keys.md|Bot 密钥}：给脚本和外部站点签发受限密钥
+::* {link:docs/README.nomen|docs/README.nomen}：随包文档的目录和阅读顺序
+::* {link:INSTALL.nomen|INSTALL.nomen}：安装、部署、升级
+::* {link:docs/ops/bot-keys.nomen|Bot 密钥}：给脚本和外部站点签发受限密钥
 ::* {url:https://nomenid.org/w/changelog|更新日志}和 {url:https://github.com/NomenID/Nomen/releases|GitHub Releases}：每个版本改了什么，以及下载
-::* {link:SECURITY.md|SECURITY.md}：安全漏洞报告
+::* {link:SECURITY.nomen|SECURITY.nomen}：安全漏洞报告
 
 文档源文件用 NomenCode 写（{code}README.nomen{/code} 和 {code}docs/**/*.nomen{/code}），仓库里的 {code}.md{/code} 由 {code}php code-scripts/docs-build.php{/code} 生成。
 
@@ -323,7 +323,7 @@ php tests/run.php
 
 问题、建议、文档纠错，可以直接提 Issue，也可以通过{url:https://caellab.org/who-we-are/contact/|这个页面}联系我们。
 
-如果是安全问题，请先看 {link:SECURITY.md|SECURITY.md}，不要公开发布。
+如果是安全问题，请先看 {link:SECURITY.nomen|SECURITY.nomen}，不要公开发布。
 
 ::---
 
