@@ -55,37 +55,13 @@ $props = [
     ],
 ];
 
-$denyUrl = '/oauth/deny?client_id=' . urlencode($clientId)
-    . '&state=' . urlencode($state)
-    . '&redirect_uri=' . urlencode($redirectUri);
-
 $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 require __DIR__ . '/_loading.php';
 ?>
 <div id="authorize-app" class="auth-container">
     <noscript>
         <div class="auth-card auth-card--wide">
-            <div class="authorize-header">
-                <div class="authorize-app-info">
-                    <h2><?= htmlspecialchars($client['name']) ?></h2>
-                </div>
-            </div>
-            <div class="authorize-body">
-                <p class="authorize-desc"><strong><?= htmlspecialchars($client['name']) ?></strong> <?= t('wants to access your {:sitename} account:') ?></p>
-                <form method="POST" action="/oauth/authorize" class="authorize-actions">
-                    <?= \Nomen\Src\Csrf::field() ?>
-                    <input type="hidden" name="client_id" value="<?= htmlspecialchars($clientId) ?>">
-                    <input type="hidden" name="redirect_uri" value="<?= htmlspecialchars($redirectUri) ?>">
-                    <input type="hidden" name="scope" value="<?= htmlspecialchars($scope) ?>">
-                    <input type="hidden" name="state" value="<?= htmlspecialchars($state) ?>">
-                    <input type="hidden" name="response_type" value="<?= htmlspecialchars($responseType) ?>">
-                    <input type="hidden" name="action" value="allow">
-                    <div class="authorize-buttons">
-                        <a href="<?= htmlspecialchars($denyUrl) ?>" class="btn btn-secondary"><?= t('Deny') ?></a>
-                        <button type="submit" class="btn btn-primary"><?= t('Authorize') ?></button>
-                    </div>
-                </form>
-            </div>
+            <p class="form-hint">The Nomen application area requires JavaScript to function properly.</p>
         </div>
     </noscript>
     <script type="application/json" id="authorize-props"><?= json_encode($props, $jsonFlags) ?></script>

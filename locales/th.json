@@ -1960,7 +1960,6 @@
     "This link can be used once — do not forward it to anyone. If it has expired, reply to this email and we will issue a new one.": "ลิงก์นี้ใช้ได้ครั้งเดียว — อย่าส่งต่อให้ใคร ถ้าหมดอายุแล้ว ตอบกลับอีเมลนี้แล้วเราจะออกลิงก์ใหม่ให้",
     "This module requires an administrator.": "โมดูลนี้ต้องการผู้ดูแล",
     "This page has expired. Refresh the page and try again.": "หน้าหมดอายุแล้ว รีเฟรชแล้วลองใหม่",
-    "This page requires JavaScript.": "หน้านี้ต้องเปิด JavaScript",
     "This pending registration expired — please register again": "การสมัครที่รอยืนยันหมดอายุแล้ว โปรดกรอกข้อมูลสมัครใหม่",
     "This prompt is no longer valid.": "ข้อความนี้ไม่ถูกต้องแล้ว",
     "This release needs a newer PHP version.": "This release needs a newer PHP version.",

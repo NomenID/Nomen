@@ -10,7 +10,7 @@
 
 - 文件：`templates/login.php`
 - 变量：`error`、`success`、`redirect_to`、`requireCaptcha`、`failedMethods`、`methods`
-- 注意：有 JS 时挂 `LoginApp` 岛屿接管整页；无 JS 时表单走服务端 POST，`noscript` 那段就是纯 HTML 版本。
+- 注意：挂 `LoginApp` 岛屿接管整页；没有 JavaScript 时只显示英文提示，不提供纯 HTML 登录表单。
 
 ### register
 
@@ -46,6 +46,7 @@ OAuth 授权确认页。列出应用名称、要的 scope 和当前登录账号�
 
 - 文件：`templates/authorize.php`
 - 变量：`client`、`scope`、`state`、`user`、`scopeDescriptions`、`scopeRisks`、`requestedScopeList`、`redirectUri`、`clientId`、`responseType`、`isFirstParty`、`quickLogin`、`quickSettingsUrl`
+- 注意：没有 JavaScript 时只显示英文提示，不渲染授权表单。
 
 ### fast-pass
 

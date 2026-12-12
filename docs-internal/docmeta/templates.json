@@ -2,7 +2,7 @@
   "login": {
     "file": "templates/login.php",
     "desc": "登录页。密码、邮箱验证码、临时密钥、生物识别、第三方登录五种方式在一页里切换，具体显示哪些由站长的「登录方式」开关决定。",
-    "note": "有 JS 时挂 `LoginApp` 岛屿接管整页；无 JS 时表单走服务端 POST，`noscript` 那段就是纯 HTML 版本。"
+    "note": "挂 `LoginApp` 岛屿接管整页；没有 JavaScript 时只显示英文提示，不提供纯 HTML 登录表单。"
   },
   "register": {
     "file": "templates/register.php",
@@ -22,7 +22,8 @@
   },
   "authorize": {
     "file": "templates/authorize.php",
-    "desc": "OAuth 授权确认页。列出应用名称、要的 scope 和当前登录账号；`prompt=none` 或已授权时不会渲染这一页。"
+    "desc": "OAuth 授权确认页。列出应用名称、要的 scope 和当前登录账号；`prompt=none` 或已授权时不会渲染这一页。",
+    "note": "没有 JavaScript 时只显示英文提示，不渲染授权表单。"
   },
   "fast-pass": {
     "file": "templates/fast-pass.php",

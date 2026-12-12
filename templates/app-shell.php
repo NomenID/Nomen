@@ -17,6 +17,6 @@ $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APO
 require __DIR__ . '/_loading.php';
 ?>
 <div id="app-root" class="app-root-host">
-    <noscript><p class="form-hint"><?= t('This page requires JavaScript.') ?></p></noscript>
+    <noscript><p class="form-hint">The Nomen application area requires JavaScript to function properly.</p></noscript>
     <script type="application/json" id="app-props"><?= json_encode($appProps, $jsonFlags) ?></script>
 </div>

@@ -55,62 +55,7 @@ require __DIR__ . '/_loading.php';
 <div id="login-app" class="auth-container">
     <noscript>
         <div class="auth-card">
-            <div class="auth-header">
-                <div class="auth-logo">
-                    <img src="<?= htmlspecialchars((string)\Nomen\Src\Brand::get('logo')) ?>" alt="" width="48" height="48">
-                </div>
-                <h1><?= t('Sign in to {:sitename}') ?></h1>
-                <p><?= t('Continue with your {:sitename} account') ?></p>
-            </div>
-            <?php if ($authNotice !== ''): ?>
-                <?= $authNotice ?>
-            <?php endif; ?>
-            <?php if ($error): ?>
-                <div class="nomen-alert nomen-alert--error"><?= htmlspecialchars($error) ?></div>
-            <?php endif; ?>
-            <?php if ($success): ?>
-                <div class="nomen-alert nomen-alert--success"><?= htmlspecialchars($success) ?></div>
-            <?php endif; ?>
-            <?php if (!$methods['password']): ?>
-                <p class="form-hint"><?= t('Password sign-in is turned off on this site.') ?></p>
-            <?php else: ?>
-            <form method="POST" action="/login" class="auth-form">
-                <?= \Nomen\Src\Csrf::field() ?>
-                <input type="hidden" name="redirect_to" value="<?= htmlspecialchars($redirect_to) ?>">
-                <div class="form-group">
-                    <label for="noscript-username"><?= t('Username or email') ?></label>
-                    <input type="text" id="noscript-username" name="username" required
-                           placeholder="<?= t('Enter a username or email address') ?>"
-                           value="<?= htmlspecialchars($_GET['username'] ?? '') ?>">
-                </div>
-                <div class="form-group">
-                    <label for="noscript-password"><?= t('Password') ?></label>
-                    <input type="password" id="noscript-password" name="password" required
-                           autocomplete="current-password" placeholder="<?= t('Enter the password') ?>">
-                </div>
-                <div class="form-group form-group--inline">
-                    <label class="checkbox-label">
-                        <input type="checkbox" name="temporary" value="1">
-                        <span class="checkmark"></span>
-                        <span><?= t('This is a public device') ?></span>
-                    </label>
-                </div>
-                <?php if ($requireCaptcha): ?>
-                <div class="form-group">
-                    <label><?= t('CAPTCHA') ?></label>
-                    <div class="input-with-button">
-                        <input type="text" name="captcha" required placeholder="<?= t('Enter the answer') ?>" maxlength="3" inputmode="numeric" autocomplete="off">
-                        <span class="captcha-question" dir="ltr"><?= htmlspecialchars(\Nomen\Src\Captcha::question()) ?></span>
-                    </div>
-                </div>
-                <?php endif; ?>
-                <button type="submit" class="btn btn-primary btn-block"><?= t('Sign in') ?></button>
-            </form>
-            <?php endif; ?>
-            <div class="auth-footer">
-                <?php $registerUrl = '/register' . ($redirect_to !== '/dashboard' ? '?redirect_to=' . urlencode($redirect_to) : ''); ?>
-                <p><a href="<?= $registerUrl ?>"><?= t('Create one') ?></a><?php if ($methods['temp_key']): ?> · <a href="/fast-pass"><?= t('Temp key sign-in') ?></a><?php endif; ?></p>
-            </div>
+            <p class="form-hint">The Nomen application area requires JavaScript to function properly.</p>
         </div>
     </noscript>
     <script type="application/json" id="login-props"><?= json_encode($props, $jsonFlags) ?></script>
