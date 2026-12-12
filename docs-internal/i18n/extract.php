@@ -335,6 +335,21 @@ function collectDynamicKeys(string $root): array
         }
     }
 
+    // 15) BotScopes::catalog 的 label / description / group 与 OWN_LABEL（AppData 输出点过 t()）
+    $bs = file_get_contents($root . '/src/BotScopes.php');
+    foreach (['label', 'description', 'group'] as $field) {
+        if (preg_match_all("/'" . $field . "'\s*=>\s*('(?:[^'\\\\]|\\\\.)*')/", $bs, $labels)) {
+            foreach ($labels[1] as $raw) {
+                $k = unquote($raw);
+                if ($k) addKey($keys, $k, 'BotScopes::' . $field);
+            }
+        }
+    }
+    if (preg_match("/OWN_LABEL\s*=\s*('(?:[^'\\\\]|\\\\.)*')/", $bs, $m)) {
+        $k = unquote($m[1]);
+        if ($k) addKey($keys, $k, 'BotScopes::OWN_LABEL');
+    }
+
     return $keys;
 }
 
