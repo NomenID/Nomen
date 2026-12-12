@@ -43,7 +43,7 @@ Nomen 只管账号和身份，接入的站点各管各的业务。用户在站�
 
 也可以用命令行安装：`php bin/nomen install`。
 
-安装完成后会向 nomenid.org 上报一次站点主机名和版本号，本机或内网装的站点不发。不想报，就在装之前把 `config/report.php` 里的 `enabled` 设成 `false`。
+安装完成和每次升级完成后，会向 nomenid.org 上报一次站点主机名、版本号和事件类型（安装 / 升级），本机或内网装的站点不发。不想报，就把 `config/report.php` 里的 `enabled` 设成 `false`，装之前或升级前设都行。
 
 Nginx 要加伪静态，服务器环境、定时任务和升级见下面的[部署](#部署)，其余细节在 [INSTALL.nomen](INSTALL.nomen)。
 

@@ -11,6 +11,7 @@ namespace Nomen\Src\Cli;
 
 use Nomen\Src\Database;
 use Nomen\Src\Installer\Database as InstallDb;
+use Nomen\Src\Report;
 use Nomen\Src\Sudo;
 use Nomen\Src\Time;
 use Nomen\Src\Unid;
@@ -39,6 +40,9 @@ class Migrate
             fwrite(STDERR, '连不上数据库：' . $e->getMessage() . PHP_EOL);
             return 1;
         }
+
+        // 升级前库里记的版本；新装站点这里是 null，安装器自己报过，不重复报
+        $previous = AppUpgrade::storedVersion($pdo);
 
         // 老版本存的是服务器本地墙钟，新版本统一 UTC：升级时一次性平移。
         // 必须在任何新写入之前做，否则新写的 UTC 会被再减一次时区偏移。
@@ -110,6 +114,11 @@ class Migrate
         }
 
         AppUpgrade::record($pdo, (string)($config['version'] ?? ''));
+
+        // 只有「库里记过一个更老的版本」才算升级；回退代码、原地重跑迁移都不报
+        if ($previous !== null && version_compare($previous, (string)($config['version'] ?? ''), '<')) {
+            Report::upgrade();
+        }
 
         echo $applied === 0 ? '没有待应用的迁移。' : '应用了 ' . $applied . ' 个迁移。', PHP_EOL;
         echo '库记录的应用版本已更新为 ', AppUpgrade::codeVersion(), '。', PHP_EOL;

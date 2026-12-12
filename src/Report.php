@@ -10,7 +10,7 @@
 namespace Nomen\Src;
 
 /**
- * 出站上报。目前只有一条：安装完成后报一次站点主机名和当前版本。
+ * 出站上报。安装完成和升级完成各报一次站点主机名、当前版本和事件类型。
  * 上报放在响应之后执行，Web 请求不会等它；本机、内网和保留地址不发。
  */
 final class Report
@@ -19,7 +19,19 @@ final class Report
 
     private static ?array $config = null;
 
+    /** 安装完成：地址由安装器传入。 */
     public static function install(string $baseUrl): void
+    {
+        self::send('install', $baseUrl);
+    }
+
+    /** 升级完成：地址取站点的 base_url。 */
+    public static function upgrade(): void
+    {
+        self::send('upgrade', (string)Brand::get('base_url', ''));
+    }
+
+    private static function send(string $event, string $baseUrl): void
     {
         try {
             $config = self::config();
@@ -36,6 +48,7 @@ final class Report
             $payload = json_encode([
                 'site'    => $host,
                 'version' => $version,
+                'event'   => $event,
             ], JSON_UNESCAPED_SLASHES);
             if ($payload === false) {
                 return;

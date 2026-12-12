@@ -4,7 +4,7 @@
 >
 > 来源：`config/report.php`
 
-出站上报。目前只有一条：安装完成后报一次站点主机名和 Nomen 版本；本机、内网和保留地址不发。`enabled` 不写就是开，写 `false` 才关；`endpoint` 留空也关。
+出站上报。安装完成和升级完成各报一次站点主机名、Nomen 版本和事件类型（`install` / `upgrade`）；本机、内网和保留地址不发。`enabled` 不写就是开，写 `false` 才关；`endpoint` 留空也关。
 
 共 1 项。
 
