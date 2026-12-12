@@ -43,6 +43,8 @@ Nomen 只管账号和身份，接入的站点各管各的业务。用户在站�
 
 也可以用命令行安装：`php bin/nomen install`。
 
+安装完成后会向 nomenid.org 上报一次站点主机名和版本号，本机或内网装的站点不发。不想报，就在装之前把 `config/report.php` 里的 `enabled` 设成 `false`。
+
 Nginx 要加伪静态，服务器环境、定时任务和升级见下面的[部署](#部署)，其余细节在 [INSTALL.md](INSTALL.md)。
 
 ## 功能
@@ -50,7 +52,7 @@ Nginx 要加伪静态，服务器环境、定时任务和升级见下面的[部�
 **账号**
 
 - 一个用户名可以绑最多 5 个邮箱，其中一个设为首选
-- 五种登录方式：密码、邮箱验证码、临时密钥、Passkey（WebAuthn）、第三方登录
+- 六种登录方式：密码、邮箱验证码、临时密钥、Passkey（WebAuthn）、第三方登录、扫码登录
 - 第三方登录支持 GitHub、Google、Microsoft、CaelLabID，也能接任意标准 OAuth 2.0 提供方
 - 登录状态默认保持 30 天，每次使用顺延，最长 90 天。勾选「这是公共设备」后只在浏览器会话内有效
 - 可以查看活跃设备，并单独踢掉某个会话
@@ -58,8 +60,8 @@ Nginx 要加伪静态，服务器环境、定时任务和升级见下面的[部�
 
 **安全**
 
-- TOTP、恢复码、邮件验证码二步验证，以及 Passkey 无密码登录
-- 每种登录方式都能单独开关，也可以给站点指定默认方式，插件还能注册新的登录方式
+- Passkey 无密码登录；二步验证可以用 TOTP、邮箱验证码、账号密码或已启用的第三方登录，恢复码始终可用
+- 登录方式和二步验证方式都能在后台逐个开关，也可以给站点指定默认登录方式，插件还能注册新的登录方式
 - 忘记凭据时走申诉流程：用户提交，管理员审核，通过后发一次性恢复链接
 - 算术验证码、登录和接口限流、CSP 等安全响应头
 
@@ -80,16 +82,18 @@ Nginx 要加伪静态，服务器环境、定时任务和升级见下面的[部�
 
 **文档与搜索**
 
-- 内置 Markdown 文档页，带目录、侧边栏、上一页/下一页，可导入文档，自动生成 sitemap
+- 内置文档页：正文可以写 Markdown，也可以写 NomenCode；带目录、页面树侧边栏和上一页/下一页，改动都留快照，可以逐行对比。可导入文档，自动生成 sitemap
 - 站内搜索默认查数据库，也可以换成 Meilisearch、OpenSearch 或 Elasticsearch
 - 站内通知
 
 **管理与运维**
 
-- Vue 单页的管理后台：用户、应用、接入点、恢复工单、权限、日志、站点设置和插件页面
-- 后台可以直接建号、重置密码，也能关掉某个账号的两步验证；建号 7 天内的普通账号可以删除
+- Vue 单页的管理后台：用户、应用、接入点、恢复工单、权限、日志、终端、站点设置和插件页面
 - 后台权限按组分配：在「权限」页给组配能力，用户详情里勾组，菜单和接口一起生效
-- 活动日志可按类型、执行者、目标筛选，能看字段前后对比，也能导出 CSV
+- 装更新、跑定时任务、清日志、删任意账号、开终端这几项能力，`*` 通配带不上，要单独勾给组；`superadmin` 组全都有，安装时建的管理员就在里面
+- 有终端权限的管理员，在后台「终端」页敲 `sudo` 进入 Nomen Sudo Mode：打开验证链接，Passkey、TOTP、邮箱验证码、密码都行。服务器上用 `php bin/nomen sudo` 进的是同一套命令
+- 后台可以直接建号、重置密码，也能关掉某个账号的两步验证；自己建、还没满 3 天的账号可以删，其余的在 Nomen Sudo Mode 里删
+- 活动日志按轻重分成四档，可按档位、类型、执行者、目标筛选，能看字段前后对比，也能导出 CSV
 - 站点健康检查：PHP 与扩展、数据库、目录权限、cron、邮件、缓存、更新、磁盘等，插件可以追加检查项
 - 概览页的活动 / 新闻卡片可以上下排序，按管理员保存
 - 定时任务只需要一条 cron。没配 cron 也不影响使用，只是定时任务不会按点跑
@@ -100,7 +104,7 @@ Nginx 要加伪静态，服务器环境、定时任务和升级见下面的[部�
 **界面与扩展**
 
 - 25 种界面语言，默认语言和是否允许用户切换由站长决定
-- 皮肤可替换，随包带默认皮肤，也可以自己写；用户可以在设置里选择启用哪个
+- 皮肤可替换，随包带两套，也可以自己写；用户可以在设置里选择用哪个
 - 功能以插件形式扩展
 - 站点名、图标、版权、页脚、法律链接都能配置
 
@@ -118,7 +122,7 @@ Nginx 要加伪静态，服务器环境、定时任务和升级见下面的[部�
 | 数据库 | MySQL 8+、MariaDB 10.6+ 或 SQLite 3.35+，三选一 |
 | Composer | 只有从源码部署时才需要，发布包已经带了 `vendor/` |
 | Redis | 可选，用于限流、缓存和多设备踢出会话 |
-| Node.js | 18+，只有改前端时才需要 |
+| Node.js | 20.19+ 或 22.12+，只有改前端时才需要 |
 
 ### Nginx
 
@@ -181,7 +185,7 @@ php bin/nomen doctor
 
 | 命令 | 作用 |
 | --- | --- |
-| `install` | 交互式安装：建库、导表、建管理员、写 `.env` |
+| `install` | 交互式安装：建库、导表、建管理员、写 `config/installed.php` |
 | `upgrade` | 覆盖新版本文件之后运行：核心迁移 + 插件迁移 |
 | `plugins enable <插件>` | 启用插件：跑迁移、执行安装回调、写 `config/plugins.php` |
 | `deploy <包.zip> [--dry-run]` | 装本地发布包：预演、备份、跳过站点私有文件、跑迁移 |
@@ -190,11 +194,12 @@ php bin/nomen doctor
 | `restore <文件>` | 从备份恢复，恢复前会先把当前库再备份一次 |
 | `user:passwd <账号>` | 直接改密码，同时撤销该用户的令牌 |
 | `auth:reset` | 登录方式全关、进不去后台时，用它恢复默认 |
+| `sudo [--as <账号>]` | 进 Nomen Sudo Mode 的命令行终端，和后台终端共用一套命令 |
 | `schedule run` / `schedule list` | 执行到点的任务 / 查看任务和下次运行时间 |
 | `hooks [事件]` | 看钩子被谁订阅、插件声明了哪些钩子 |
 | `update status` / `check` / `run` / `reset` | 自动更新：查状态、查新版、立即安装、清除失败记录 |
 
-另外还有 `migrate`、`group:assign` / `group:remove`、`perms:list` 等，见命令行文档。
+另外还有 `migrate`、`user:grant-superadmin` / `user:revoke-superadmin`、`group:assign` / `group:remove`、`perms:list` 等，见命令行文档。
 
 数据库用 `php bin/nomen backup` 导出，文件直接备份站点目录，缓存和临时文件可以排除，完整流程见[备份与恢复](docs/integrate/backup-restore.md)。
 
@@ -212,14 +217,15 @@ php bin/nomen doctor
 
 插件通过钩子接入核心，清单里可以声明权限、设置、静态资源、定时任务和生命周期回调；`php bin/nomen hooks` 能看当前订阅关系。
 
-发布包自带六个：
+发布包自带七个：
 
-| 插件 | 默认启用 | 用途 |
+| 插件 | 安装时默认勾选 | 用途 |
 | --- | --- | --- |
 | [`pages`](https://github.com/NomenID/plugin-pages) | 是 | 站内文档 |
 | [`open-platform`](https://github.com/NomenID/plugin-open-platform) | 是 | 开发者开放平台 |
-| [`geoip`](https://github.com/NomenID/plugin-geoip) | 是 | 按 IP 查国家和地点（需要自己装 geoip2 和 mmdb） |
-| [`totp-qr`](https://github.com/NomenID/plugin-totp-qr) | 是 | 在本地生成两步验证二维码 |
+| [`qr-login`](https://github.com/NomenID/plugin-qr-login) | 是 | 扫码登录：拿手机上已登录的账号，扫电脑上的二维码 |
+| [`totp-qr`](https://github.com/NomenID/plugin-totp-qr) | 是，命令行安装除外 | 在本地生成两步验证二维码 |
+| [`geoip`](https://github.com/NomenID/plugin-geoip) | 否 | 按 IP 查国家和地点（需要自己装 geoip2 和 mmdb） |
 | [`search`](https://github.com/NomenID/plugin-search) | 否 | 站内搜索 |
 | [`api-code`](https://github.com/NomenID/plugin-api-code) | 否 | 标识符绑定，通过 HTTP 接口发码登录 |
 
@@ -229,11 +235,12 @@ php bin/nomen doctor
 
 ### 皮肤
 
-皮肤放在 `skins/<slug>/`，用 `skin.json` 描述，可以覆盖任何模板，整个账号系统的外观都能换。官方皮肤单独发版，发布包里带了默认皮肤：
+皮肤放在 `skins/<slug>/`，用 `skin.json` 描述，可以覆盖任何模板，整个账号系统的外观都能换。官方皮肤单独发版，发布包里带了两套：
 
 | 皮肤 | 说明 |
 | --- | --- |
 | [`nomen-2026`](https://github.com/NomenID/skin-nomen-2026) | 默认皮肤（随包） |
+| [`nomen-2027`](https://github.com/NomenID/skin-nomen-2027) | 随包，装好就能在设置里选；浅色 / 深色跟随系统，带星空背景 |
 | [`nomen-ssr`](https://github.com/NomenID/skin-nomen-ssr) | 轻量皮肤（需要手动安装） |
 
 开发文档：[皮肤开发](docs/skin-dev/index.md)
