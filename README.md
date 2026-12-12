@@ -1,5 +1,5 @@
 <p>
-  <img src="public/assets/brand/nomen-icon.svg" alt="Nomen" width="96" loading="lazy">
+  <img src="https://nomenid.org/assets/brand/nomen-icon.svg" alt="Nomen" width="96" loading="lazy">
 </p>
 
 <h1>Nomen</h1>
