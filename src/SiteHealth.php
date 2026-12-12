@@ -79,6 +79,9 @@ final class SiteHealth
         [$updateStatus, $updateDescription] = self::updateTest();
         self::add($tests, 'updates', t('Automatic updates'), [$updateStatus, $updateDescription], '');
 
+        [$supportStatus, $supportDescription] = self::supportTest();
+        self::add($tests, 'support', t('Nomen support'), [$supportStatus, $supportDescription], self::version());
+
         [$opcacheStatus, $opcacheDescription] = self::opcacheTest();
         self::add($tests, 'opcache', t('Opcache'), [$opcacheStatus, $opcacheDescription], '');
 
@@ -534,15 +537,6 @@ final class SiteHealth
     {
         $status = AutoUpdate::status();
 
-        if (is_array($status['eol'])) {
-            return [
-                'critical',
-                sprintf(
-                    t('This version is no longer supported. Update to at least %s.'),
-                    (string)($status['eol']['min_supported'] ?? '')
-                ),
-            ];
-        }
         if (!$status['feedConfigured'] || !$status['autoSetting']) {
             // 默认是开的；走到这里说明站长自己关了（feed = off 或后台开关），不算问题
             return ['good', t('Automatic updates are turned off.')];
@@ -552,6 +546,59 @@ final class SiteHealth
         }
 
         return ['good', t('Automatic updates are enabled.')];
+    }
+
+    /**
+     * 当前版本处在哪个支持阶段。读更新器存下的发布源状态，不在打开页面时请求。
+     * 判断不了的一律 good：内网站、自建版本、关了更新源的站不该被标成有问题。
+     *
+     * @return array{0: string, 1: string}
+     */
+    private static function supportTest(): array
+    {
+        $status = AutoUpdate::status();
+        $current = self::version();
+        $stage = (string)($status['branchStatus'] ?? '');
+        $activeUntil = (string)($status['activeUntil'] ?? '');
+        $securityUntil = (string)($status['securityUntil'] ?? '');
+
+        if (is_array($status['eol'])) {
+            $min = (string)($status['eol']['min_supported'] ?? '');
+
+            return ['critical', $min !== ''
+                ? sprintf(t('This version is no longer supported. Update to at least %s.'), $min)
+                : t('This version is no longer supported.')];
+        }
+
+        if ($stage === 'eol') {
+            $target = (string)($status['latest'] ?? '');
+
+            return ['critical', $target !== ''
+                ? sprintf(t('This version is no longer supported. Update to at least %s.'), $target)
+                : t('This version is no longer supported.')];
+        }
+
+        if ($stage === 'maintenance') {
+            $text = sprintf(t('Nomen %s only receives security updates.'), $current);
+            if ($securityUntil !== '') {
+                $text .= ' ' . sprintf(t('Security updates until %s.'), $securityUntil);
+            }
+
+            return ['recommended', $text];
+        }
+
+        if ($stage === 'active') {
+            $text = sprintf(t('Nomen %s is in its feature support period.'), $current);
+            if ($activeUntil !== '' && $securityUntil !== '') {
+                $text .= ' ' . sprintf(t('Feature updates until %s, security updates until %s.'), $activeUntil, $securityUntil);
+            } elseif ($securityUntil !== '') {
+                $text .= ' ' . sprintf(t('Security updates until %s.'), $securityUntil);
+            }
+
+            return ['good', $text];
+        }
+
+        return ['good', t('The support status of this version cannot be determined.')];
     }
 
     /** @return array{0: string, 1: string} */

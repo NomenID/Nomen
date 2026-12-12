@@ -138,6 +138,9 @@ final class ReleasePrepare
         if ($opt['notes'] !== '') {
             $build .= ' --notes=' . escapeshellarg($opt['notes']);
         }
+        if ($opt['feed'] !== '') {
+            $build .= ' --feed=' . escapeshellarg($opt['feed']);
+        }
         if ($opt['skip_frontend']) {
             $build .= ' --skip-frontend';
         }
@@ -198,6 +201,7 @@ final class ReleasePrepare
             'priority'      => 'normal',
             'min_supported' => '',
             'notes'         => '',
+            'feed'          => '',
             'skip_frontend' => false,
             'skip_checks'   => false,
             'no_commit'     => false,
@@ -228,6 +232,9 @@ final class ReleasePrepare
                         break;
                     case 'notes':
                         $opt['notes'] = $value;
+                        break;
+                    case 'feed':
+                        $opt['feed'] = $value;
                         break;
                     case 'skip-frontend':
                         $opt['skip_frontend'] = true;
@@ -266,6 +273,7 @@ final class ReleasePrepare
             fwrite(STDERR, '  --priority=   security / critical / normal / feature' . PHP_EOL);
             fwrite(STDERR, '  --min-supported=x.y.z  低于它的站点会提示停更' . PHP_EOL);
             fwrite(STDERR, '  --notes=URL   更新说明链接，默认站内 changelog' . PHP_EOL);
+            fwrite(STDERR, '  --feed=文件   现有发布源 JSON，合并成列表格式并保留 support 表' . PHP_EOL);
             fwrite(STDERR, '  --skip-frontend  跳过前端构建（dist 已是最新时）' . PHP_EOL);
             fwrite(STDERR, '  --skip-checks    跳过自检（不建议）' . PHP_EOL);
             fwrite(STDERR, '  --no-commit      只改文件、打包，不 commit 不 tag' . PHP_EOL);

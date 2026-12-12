@@ -12,13 +12,14 @@ $root = dirname(__DIR__);
 $args = array_slice($argv, 1);
 
 if (in_array('--help', $args, true) || in_array('-h', $args, true)) {
-    echo '用法：php code-scripts/build-dist.php [--skip-frontend] [--priority=normal] [--min-supported=1.7.0] [--notes=URL]', PHP_EOL, PHP_EOL;
+    echo '用法：php code-scripts/build-dist.php [--skip-frontend] [--priority=normal] [--min-supported=1.7.0] [--notes=URL] [--feed=releases.json]', PHP_EOL, PHP_EOL;
     echo '  跑一次 vite build，再把发布用的文件打成 dist/nomen-<版本>.zip，并生成 dist/release.json', PHP_EOL;
     echo '  --skip-frontend      跳过前端构建', PHP_EOL;
     echo '  --priority           发布优先级：security / critical / normal / feature（默认 normal）', PHP_EOL;
     echo '  --min-supported      最低支持版本；低于它的站点会在后台看到停更提醒', PHP_EOL;
     echo '  --branch             这条发布属于哪个分支（默认取版本前两位，x.y）', PHP_EOL;
     echo '  --notes              更新说明链接（默认站内 /w/changelog）', PHP_EOL;
+    echo '  --feed               现有发布源 JSON；给了就合并成列表格式，保留 support 表', PHP_EOL;
     exit(0);
 }
 
@@ -232,7 +233,38 @@ if ($minSupported !== '') {
     $release['min_supported'] = $minSupported;
 }
 $releaseFile = $root . '/dist/release.json';
-$releaseJson = json_encode($release, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+$feedFile = $option('feed');
+$payload = $release;
+if ($feedFile !== '') {
+    $raw = is_file($feedFile) ? file_get_contents($feedFile) : false;
+    $existing = $raw === false ? null : json_decode((string)$raw, true);
+    if (!is_array($existing)) {
+        fwrite(STDERR, '读不了 --feed 给的发布源：' . $feedFile . PHP_EOL);
+        exit(1);
+    }
+    // 老格式只有一条；新格式是 {"releases": [...], "support": {...}}
+    $list = isset($existing['releases']) && is_array($existing['releases'])
+        ? array_values(array_filter($existing['releases'], 'is_array'))
+        : (isset($existing['version']) ? [$existing] : []);
+
+    // 同分支旧的发布条目换掉，其余分支保留；新的排最前面
+    $merged = [$release];
+    foreach ($list as $row) {
+        $rowBranch = trim((string)($row['branch'] ?? ''));
+        $rowVersion = trim((string)($row['version'] ?? ''));
+        if ($rowBranch === '' && preg_match('/^(\d+\.\d+)/', $rowVersion, $m) === 1) {
+            $rowBranch = $m[1];
+        }
+        if ($rowBranch !== $releaseBranch) {
+            $merged[] = $row;
+        }
+    }
+    $payload = ['releases' => $merged];
+    if (isset($existing['support']) && is_array($existing['support'])) {
+        $payload['support'] = $existing['support'];
+    }
+}
+$releaseJson = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 if ($releaseJson === false || @file_put_contents($releaseFile, $releaseJson . PHP_EOL) === false) {
     fwrite(STDERR, '生成 dist/release.json 失败' . PHP_EOL);
     exit(1);

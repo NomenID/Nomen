@@ -203,16 +203,55 @@ final class UpdateCheck
         return $nums;
     }
 
+    /**
+     * 按支持表判分支状态。日期优先于 status：到期日当天仍算支持，第二天起降级。
+     * 显式写 status = eol 是手动终止开关，不等到期日；没有日期时才用 status 兜底。
+     *
+     * @param array<string, array> $support
+     */
+    public static function supportStatus(string $branch, array $support, string $today = ''): string
+    {
+        return self::statusOf($support, $branch, $today);
+    }
+
     /** @param array<string, array> $support */
-    private static function statusOf(array $support, string $branch): string
+    private static function statusOf(array $support, string $branch, string $today = ''): string
     {
         if (!array_key_exists($branch, $support)) {
             return 'unknown';
         }
         $meta = $support[$branch];
-        $status = is_array($meta) ? strtolower(trim((string)($meta['status'] ?? ''))) : '';
+        if (!is_array($meta)) {
+            return 'unknown';
+        }
+
+        $status = strtolower(trim((string)($meta['status'] ?? '')));
+        if ($status === 'eol') {
+            return 'eol';
+        }
+
+        $today = $today !== '' ? $today : gmdate('Y-m-d');
+        $security = self::dateOnly($meta['security_until'] ?? '') ?: self::dateOnly($meta['until'] ?? '');
+        $active = self::dateOnly($meta['active_until'] ?? '');
+        if ($security !== '' && $security < $today) {
+            return 'eol';
+        }
+        if ($active !== '' && $active < $today) {
+            return 'maintenance';
+        }
+        if ($active !== '' || $security !== '') {
+            return 'active';
+        }
 
         return in_array($status, self::BRANCH_STATUSES, true) ? $status : 'unknown';
+    }
+
+    /** @param mixed $value 只取 YYYY-MM-DD 部分，别的都当没写 */
+    private static function dateOnly($value): string
+    {
+        $value = trim((string)$value);
+
+        return preg_match('/^(\d{4}-\d{2}-\d{2})/', $value, $m) === 1 ? $m[1] : '';
     }
 
     /**
@@ -394,10 +433,13 @@ final class UpdateCheck
                 continue;
             }
             $name = (string)$branch;
+            $securityUntil = self::dateOnly($meta['security_until'] ?? '') ?: self::dateOnly($meta['until'] ?? '');
             $support[$name] = [
-                'status' => self::statusOf([$name => $meta], $name),
-                'until'  => trim((string)($meta['until'] ?? '')),
-                'last'   => trim((string)($meta['last'] ?? '')),
+                'status'         => self::statusOf([$name => $meta], $name),
+                'until'          => $securityUntil,
+                'active_until'   => self::dateOnly($meta['active_until'] ?? ''),
+                'security_until' => $securityUntil,
+                'last'           => trim((string)($meta['last'] ?? '')),
             ];
         }
 

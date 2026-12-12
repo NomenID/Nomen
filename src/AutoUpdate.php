@@ -169,6 +169,13 @@ final class AutoUpdate
         $pending = (string)($state['pending'] ?? '');
         $offer = (array)($state['offer'] ?? []);
         $manual = (array)($state['manual'] ?? []);
+        $branch = (string)($state['branch'] ?? UpdateCheck::branch($current));
+        $support = (array)($state['support'] ?? []);
+        $meta = (array)($support[$branch] ?? []);
+        // 状态按日期现算：上次检查之后到期，也不用等下一次检查
+        $branchStatus = $support === []
+            ? (string)($state['branch_status'] ?? '')
+            : UpdateCheck::supportStatus($branch, $support);
 
         return [
             'feed'                 => self::feed(),
@@ -192,9 +199,11 @@ final class AutoUpdate
             'latestUrl'            => (string)($offer['url'] ?? ''),
             'latestPriority'       => (string)($offer['priority'] ?? ''),
             'latestReleasedAt'     => (string)($offer['released_at'] ?? ''),
-            'branch'               => (string)($state['branch'] ?? UpdateCheck::branch($current)),
-            'branchStatus'         => (string)($state['branch_status'] ?? ''),
-            'support'              => (array)($state['support'] ?? []),
+            'branch'               => $branch,
+            'branchStatus'         => $branchStatus,
+            'support'              => $support,
+            'activeUntil'          => (string)($meta['active_until'] ?? ''),
+            'securityUntil'        => (string)($meta['security_until'] ?? ($meta['until'] ?? '')),
             'upgradePath'          => (array)($state['upgrade_path'] ?? []),
             'upgradeReason'        => (string)($state['upgrade_reason'] ?? ''),
             'pending'              => $pending,

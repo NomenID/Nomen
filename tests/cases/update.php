@@ -182,3 +182,50 @@ test('老格式单条发布源行为不变', static function (): void {
     $pick = UpdateCheck::select($payload, '1.9.0');
     assertSame('up_to_date', $pick['reason']);
 });
+
+test('支持表按日期判阶段：功能期 / 安全期 / 停止支持', static function (): void {
+    $support = [
+        '1.18' => ['status' => 'active', 'active_until' => '2026-12-20', 'security_until' => '2027-04-20'],
+        '1.17' => ['status' => 'maintenance', 'active_until' => '2026-11-20', 'security_until' => '2027-03-20'],
+        '1.16' => ['status' => 'active', 'active_until' => '2026-10-01', 'security_until' => '2027-02-01'],
+    ];
+
+    assertSame('active', UpdateCheck::supportStatus('1.18', $support, '2026-12-13'));
+    assertSame('maintenance', UpdateCheck::supportStatus('1.18', $support, '2026-12-21'), '功能期过了降为安全支持');
+    assertSame('maintenance', UpdateCheck::supportStatus('1.17', $support, '2026-12-13'));
+    assertSame('maintenance', UpdateCheck::supportStatus('1.16', $support, '2027-02-01'), '到期日当天仍算支持');
+    assertSame('eol', UpdateCheck::supportStatus('1.16', $support, '2027-02-02'), '安全期过了停止支持');
+    assertSame('unknown', UpdateCheck::supportStatus('1.10', $support, '2026-12-13'), '不在表里就是 unknown');
+});
+
+test('支持表：显式 eol 优先于日期，没日期时用 status 兜底', static function (): void {
+    $support = [
+        '1.18' => ['status' => 'eol', 'active_until' => '2099-01-01', 'security_until' => '2099-06-01'],
+        '1.17' => ['status' => 'maintenance'],
+        '1.16' => ['status' => 'weird'],
+    ];
+
+    assertSame('eol', UpdateCheck::supportStatus('1.18', $support, '2026-12-13'), '手动终止不等到期日');
+    assertSame('maintenance', UpdateCheck::supportStatus('1.17', $support, '2026-12-13'), '老格式只有 status');
+    assertSame('unknown', UpdateCheck::supportStatus('1.16', $support, '2026-12-13'), '不认识的 status 当 unknown');
+});
+
+test('支持表按日期判状态后，停更分支给出升级目标', static function (): void {
+    $payload = [
+        'releases' => [
+            ['version' => '1.19.0', 'branch' => '1.19'],
+            ['version' => '1.18.3', 'branch' => '1.18'],
+        ],
+        'support' => [
+            '1.19' => ['status' => 'active', 'active_until' => '2099-01-01', 'security_until' => '2099-06-01'],
+            // 安全期已过，但 status 还写着 active：日期说了算
+            '1.18' => ['status' => 'active', 'active_until' => '2000-01-01', 'security_until' => '2000-06-01'],
+        ],
+    ];
+
+    $pick = UpdateCheck::select($payload, '1.18.3');
+    assertSame('eol', $pick['branchStatus']);
+    assertSame('eol_branch', $pick['reason']);
+    assertSame('1.19.0', $pick['offer']['version']);
+    assertSame(['1.19.0'], $pick['path']);
+});
