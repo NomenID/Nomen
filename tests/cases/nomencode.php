@@ -109,7 +109,7 @@ test('NomenCode 1.0 原生链接和红链', static function (): void {
         $html = NomenCode::render('{link:start|开始} {link:missing|没有} {url:https://example.com|官网}');
         assertSame(
             '<p><a href="/w/start" class="nc-internal">开始</a> '
-            . '<span class="nc-redlink">没有</span> '
+            . '<a href="missing?nc-redlink=1" class="nc-redlink">没有</a> '
             . '<a href="https://example.com" rel="noopener">官网</a></p>',
             $html
         );
@@ -170,7 +170,7 @@ test('未登记的 {} 原样保留，HTML 被转义', static function (): void {
 
 test('危险 URL 不会变成链接', static function (): void {
     assertSame('<p>{url:javascript:alert(1)|x}</p>', NomenCode::render('{url:javascript:alert(1)|x}'));
-    assertSame('<p><span class="nc-redlink">x</span></p>', NomenCode::render('{link://evil.example|x}'));
+    assertSame('<p><a href="?nc-redlink=1" class="nc-redlink">x</a></p>', NomenCode::render('{link://evil.example|x}'));
 });
 
 test('插件能注册原生标签和函数', static function (): void {

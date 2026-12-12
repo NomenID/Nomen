@@ -319,7 +319,8 @@ final class Inline
             $url = NomenCode::resolveLink($target, $this->context);
 
             if ($url === null) {
-                return '<span class="nc-redlink">' . $label . '</span>';
+                return '<a href="' . htmlspecialchars($this->redLinkHref($target), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                    . '" class="nc-redlink">' . $label . '</a>';
             }
 
             return '<a href="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
@@ -358,6 +359,20 @@ final class Inline
             error_log('[nomencode] 函数 ' . $name . ' 渲染失败：' . $e->getMessage());
             return null;
         }
+    }
+
+    /** 红链保留目标作为 href（照 MediaWiki），加标记便于识别；协议相对目标只给标记。 */
+    private function redLinkHref(string $target): string
+    {
+        if ($target === '' || str_starts_with($target, '/') || str_starts_with($target, '\\')) {
+            return '?nc-redlink=1';
+        }
+        $hash = strpos($target, '#');
+        if ($hash !== false) {
+            return substr($target, 0, $hash) . '?nc-redlink=1' . substr($target, $hash);
+        }
+
+        return $target . (str_contains($target, '?') ? '&' : '?') . 'nc-redlink=1';
     }
 
     private function isNativeTag(string $name): bool
