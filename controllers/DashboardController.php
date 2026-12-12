@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AppData, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Gender, Profile, Skins, Password, Hooks, Time, Gate};
+use Nomen\Src\{ActivityLog, AppData, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Gender, Profile, Skins, Password, Hooks, Time, Gate, SecurityScreen};
 use Nomen\Controllers\DeviceController;
 use PDO;
 
@@ -239,7 +239,7 @@ class DashboardController
             Response::redirect($fallback);
         }
 
-        $stmt = $this->db->prepare('SELECT password_hash FROM users WHERE id = :id');
+        $stmt = $this->db->prepare('SELECT username, password_hash FROM users WHERE id = :id');
         $stmt->execute([':id' => $userId]);
         $user = $stmt->fetch();
 
@@ -257,6 +257,25 @@ class DashboardController
         if (Password::verify($newPassword, (string)$user['password_hash'], $pepper)) {
             if ($isAjax) Response::json(['success' => false, 'message' => t('New password must differ from the current one')]);
             Session::flash('error', t('New password must differ from the current one'));
+            Response::redirect($fallback);
+        }
+
+        // 核心校验都过了，交给插件做最后一道决策（弱密码、泄露库比对、二次确认……）。
+        // new_password 是明文，插件拿它做比对，别写日志。
+        $screen = SecurityScreen::check('user.password.change.pre', [
+            'user_id'      => (int)$userId,
+            'username'     => (string)($user['username'] ?? ''),
+            'source'       => $recoveryMode ? 'recovery' : 'settings',
+            'new_password' => $newPassword,
+            'ip'           => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+            'user_agent'   => (string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
+        ]);
+        if ($screen !== null) {
+            $message = SecurityScreen::message($screen, t('Blocked by a security policy'));
+            if ($isAjax) {
+                Response::json(['success' => false, 'message' => $message] + $screen['payload']);
+            }
+            Session::flash('error', $message);
             Response::redirect($fallback);
         }
 
@@ -1278,7 +1297,7 @@ class DashboardController
 
         // 查找用户验证码
         $stmt = $this->db->prepare(
-            'SELECT id, password_hash, password_reset_code, password_reset_code_expires_at FROM users WHERE id = :id'
+            'SELECT id, username, password_hash, password_reset_code, password_reset_code_expires_at FROM users WHERE id = :id'
         );
         $stmt->execute([':id' => $userId]);
         $user = $stmt->fetch();
@@ -1304,6 +1323,23 @@ class DashboardController
         if (Password::verify($newPassword, (string)$user['password_hash'], $pepper)) {
             if ($isAjax) Response::json(['success' => false, 'message' => t('New password must differ from the current one')]);
             Session::flash('error', t('New password must differ from the current one'));
+            Response::redirect('/settings/security#sec-reset-code');
+        }
+
+        $screen = SecurityScreen::check('user.password.change.pre', [
+            'user_id'      => (int)$userId,
+            'username'     => (string)($user['username'] ?? ''),
+            'source'       => 'email_code',
+            'new_password' => $newPassword,
+            'ip'           => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+            'user_agent'   => (string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
+        ]);
+        if ($screen !== null) {
+            $message = SecurityScreen::message($screen, t('Blocked by a security policy'));
+            if ($isAjax) {
+                Response::json(['success' => false, 'message' => $message] + $screen['payload']);
+            }
+            Session::flash('error', $message);
             Response::redirect('/settings/security#sec-reset-code');
         }
 

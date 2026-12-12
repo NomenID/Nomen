@@ -442,13 +442,15 @@ PHP;
     foreach ($dirs as $dir) {
         foreach (walkFiles($dir, ['.php']) as $file) {
             $source = file_get_contents($file) ?: '';
-            if (!preg_match_all('/Hooks::(emit|filter|run)\(\s*[\'"]([a-z0-9_.]+)[\'"]/', $source, $m, PREG_OFFSET_CAPTURE)) {
+            if (!preg_match_all('/(?:Hooks::(emit|filter|run)|SecurityScreen::check)\(\s*[\'"]([a-z0-9_.]+)[\'"]/', $source, $m, PREG_OFFSET_CAPTURE)) {
                 continue;
             }
             foreach ($m[2] as $i => $hit) {
                 $offset = $hit[1];
                 $line = substr_count(substr($source, 0, $offset), "\n") + 1;
-                $sites[$hit[0]][] = ['kind' => $m[1][$i][0], 'file' => rel($file), 'line' => $line];
+                // SecurityScreen::check 只是 Hooks::filter 的带决策解析包装
+                $kind = $m[1][$i][0] !== '' ? $m[1][$i][0] : 'filter';
+                $sites[$hit[0]][] = ['kind' => $kind, 'file' => rel($file), 'line' => $line];
             }
         }
     }

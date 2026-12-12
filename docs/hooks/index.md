@@ -15,6 +15,7 @@
 | [user.email.changed](auth.md) | run | 1 处 |
 | [user.login.succeeded](auth.md) | run | 1 处 |
 | [user.logout](auth.md) | run | 1 处 |
+| [user.password.change.pre](auth.md) | filter | 3 处 |
 | [user.password.changed](auth.md) | run | 3 处 |
 | [user.profile.changed](auth.md) | run | 1 处 |
 | [user.registered](auth.md) | run | 3 处 |
@@ -114,6 +115,8 @@
 | [plugin.settings.saved](content.md) | run | 1 处 |
 | [plugin.uninstalled](content.md) | run | 1 处 |
 | [plugin.upgraded](content.md) | run | 1 处 |
+| [recovery.review.pre](content.md) | filter | 1 处 |
+| [recovery.submit.pre](content.md) | filter | 1 处 |
 | [response.html](content.md) | filter | 1 处 |
 | [response.minify](content.md) | filter | 1 处 |
 | [robots.txt](content.md) | filter | 1 处 |

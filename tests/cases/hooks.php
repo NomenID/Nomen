@@ -12,6 +12,7 @@ require_once dirname(__DIR__, 2) . '/src/I18n.php';
 use Nomen\Controllers\AuthController;
 use Nomen\Src\Hooks;
 use Nomen\Src\Plugins;
+use Nomen\Src\SecurityScreen;
 
 test('auth.login.pre 返回 block / challenge / allow 时的约定', function (): void {
     Hooks::add('auth.login.pre', static function (array $screen, array $context): array {
@@ -216,4 +217,34 @@ test('all 钩子观察每个事件，但不能改值或中断', static function 
     assertSame(['value', ['ctx']], $observed['demo.all_filter'] ?? null);
 
     Hooks::removeAll('all');
+});
+
+test('SecurityScreen：密码 / 恢复钩子只认 allow / block / degraded', function (): void {
+    Hooks::add('user.password.change.pre', static function (array $screen, array $context): array {
+        return match ($context['source']) {
+            'blocked'  => ['decision' => 'block', 'message' => 'nope', 'payload' => ['reason' => 'weak']],
+            'degraded' => ['decision' => 'degraded'],
+            'challenge' => ['decision' => 'challenge'],
+            'weird'    => ['decision' => 'whatever'],
+            default    => $screen,
+        };
+    }, 1);
+
+    $blocked = SecurityScreen::check('user.password.change.pre', ['source' => 'blocked']);
+    assertSame('block', $blocked['decision']);
+    assertSame('nope', $blocked['message']);
+    assertSame(['reason' => 'weak'], $blocked['payload']);
+
+    $degraded = SecurityScreen::check('user.password.change.pre', ['source' => 'degraded']);
+    assertSame('degraded', $degraded['decision']);
+    assertSame('', $degraded['message'], 'message 留空，由调用方给兜底文案');
+
+    assertSame(null, SecurityScreen::check('user.password.change.pre', ['source' => 'fine']));
+    assertSame(null, SecurityScreen::check('user.password.change.pre', ['source' => 'challenge']), '密码流程不支持 challenge');
+    assertSame(null, SecurityScreen::check('user.password.change.pre', ['source' => 'weird']), '未知 decision 按放行处理');
+
+    assertSame('nope', SecurityScreen::message(['message' => 'nope'], 'fallback'));
+    assertSame('fallback', SecurityScreen::message(['message' => ''], 'fallback'));
+
+    Hooks::removeAll('user.password.change.pre');
 });

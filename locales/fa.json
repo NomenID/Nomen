@@ -2439,5 +2439,6 @@
     "You have no special permissions.": "You have no special permissions.",
     "by owner": "by owner",
     "{:count} authorizations so far#one": "{:count} authorization so far",
-    "{:count} more lines not shown#one": "{:count} more line not shown"
+    "{:count} more lines not shown#one": "{:count} more line not shown",
+    "Blocked by a security policy": "توسط یک سیاست امنیتی مسدود شد"
 }

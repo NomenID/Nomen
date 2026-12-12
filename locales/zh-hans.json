@@ -2446,5 +2446,6 @@
     "Unknown role": "未知角色",
     "What you can do": "你能做什么",
     "You have no special permissions.": "你没有任何特殊权限。",
-    "by owner": "按归属人"
+    "by owner": "按归属人",
+    "Blocked by a security policy": "已被安全策略拦截"
 }

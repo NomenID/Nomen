@@ -2445,5 +2445,6 @@
     "{:total} in total": "{:total} in total",
     "{:total} users": "{:total} users",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "“{:name}” will be removed from this list. Activity records stay."
+    "“{:name}” will be removed from this list. Activity records stay.": "“{:name}” will be removed from this list. Activity records stay.",
+    "Blocked by a security policy": "Blocked by a security policy"
 }

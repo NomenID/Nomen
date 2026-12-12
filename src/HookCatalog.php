@@ -479,6 +479,16 @@ return array (
     'type' => 'run',
     'args' => 'slug, from, to, manifest',
   ),
+  'recovery.review.pre' => 
+  array (
+    'type' => 'filter',
+    'args' => 'screen, context',
+  ),
+  'recovery.submit.pre' => 
+  array (
+    'type' => 'filter',
+    'args' => 'screen, context',
+  ),
   'request.before' => 
   array (
     'type' => 'run',
@@ -588,6 +598,11 @@ return array (
   array (
     'type' => 'run',
     'args' => 'userId, username',
+  ),
+  'user.password.change.pre' => 
+  array (
+    'type' => 'filter',
+    'args' => 'screen, context',
   ),
   'user.password.changed' => 
   array (

@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Email, EmailTemplate, Captcha, GeoIP, Gender, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailPolicy, EmailSet, Settings, Skins, Hooks, Features, LoginMethods, Unid, Password, Oidc, SecondFactors};
+use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Email, EmailTemplate, Captcha, GeoIP, Gender, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailPolicy, EmailSet, Settings, Skins, Hooks, Features, LoginMethods, Unid, Password, Oidc, SecondFactors, SecurityScreen};
 use Nomen\Controllers\{DeviceController, DashboardController};
 use PDO;
 use Throwable;
@@ -585,25 +585,7 @@ class AuthController
      */
     private static function normalizeScreen(string $event, mixed $result): ?array
     {
-        if (!is_array($result)) {
-            error_log('[Hooks] ' . $event . ' 的返回值不是数组，按放行处理');
-            return null;
-        }
-
-        $decision = strtolower(trim((string)($result['decision'] ?? 'allow')));
-        if (!in_array($decision, ['allow', 'block', 'challenge', 'degraded'], true)) {
-            error_log('[Hooks] ' . $event . ' 返回了未知的 decision：' . $decision);
-            return null;
-        }
-        if ($decision === 'allow') {
-            return null;
-        }
-
-        return [
-            'decision' => $decision,
-            'message'  => trim((string)($result['message'] ?? '')),
-            'payload'  => is_array($result['payload'] ?? null) ? $result['payload'] : [],
-        ];
+        return SecurityScreen::normalize($event, $result);
     }
 
     /**

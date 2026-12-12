@@ -69,6 +69,21 @@
     "args": "screen, context",
     "when": "核心注册页和第三方建号写库之前；`screen` 形状同 `auth.login.pre`，`context` 有 username、email、ip、user_agent、data"
   },
+  "user.password.change.pre": {
+    "type": "filter",
+    "args": "screen, context",
+    "when": "密码写入新哈希之前（设置页改密、恢复流程改密、邮箱验证码重置、管理员重置）。`screen` 是 `decision`（`allow` / `block` / `degraded`）/ `message` / `payload`；`context` 有 user_id、username、source（`settings` / `recovery` / `email_code` / `admin`）、new_password（明文新密码）、ip、user_agent，管理员重置时还有 admin_id / admin_username。block 会中止写入并返回失败响应"
+  },
+  "recovery.submit.pre": {
+    "type": "filter",
+    "args": "screen, context",
+    "when": "恢复申诉写库、发通知之前；`context` 有 user_id、username、account_email、contact_email、description、birth_match / gender_match、attachments、ip、user_agent。block 会回到申诉页并保留已填内容"
+  },
+  "recovery.review.pre": {
+    "type": "filter",
+    "args": "screen, context",
+    "when": "管理员审核恢复工单时（通过 / 拒绝 / 重发链接）执行动作之前；`context` 有 action（`approve` / `reject` / `resend`）、request、user、admin_id、admin_username、note、ip、user_agent"
+  },
   "plugin.installed": {
     "type": "run",
     "args": "slug, manifest",

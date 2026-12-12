@@ -19,6 +19,7 @@
 | `user.email.changed` | run | userId, oldEmail, newEmail | 首选邮箱切换成功之后 |
 | `user.login.succeeded` | run | userId, username | 会话建立之后 |
 | `user.logout` | run | userId, username | 清会话之前 |
+| `user.password.change.pre` | filter | screen, context | 密码写入新哈希之前（设置页改密、恢复流程改密、邮箱验证码重置、管理员重置）。`screen` 是 `decision`（`allow` / `block` / `degraded`）/ `message` / `payload`；`context` 有 user_id、username、source（`settings` / `recovery` / `email_code` / `admin`）、new_password（明文新密码）、ip、user_agent，管理员重置时还有 admin_id / admin_username。block 会中止写入并返回失败响应 |
 | `user.password.changed` | run | userId, source | 密码写入新哈希之后；`source` 是 `settings`（设置页改密）/ `recovery`（恢复流程）/ `email_code`（邮箱验证码重置） |
 | `user.profile.changed` | run | userId, profile, before | 个人资料（显示名 / 简介）保存之后；`profile` 是新值，`before` 是旧值 |
 | `user.registered` | run | userId, username, email（可能为 null） | 注册成功、邮箱记录同步之后 |
@@ -114,6 +115,15 @@
 - 时机：清会话之前
 - 触发点：
   - `controllers/AuthController.php`（run）
+
+### user.password.change.pre
+
+- 类型：filter
+- 参数：screen, context
+- 时机：密码写入新哈希之前（设置页改密、恢复流程改密、邮箱验证码重置、管理员重置）。`screen` 是 `decision`（`allow` / `block` / `degraded`）/ `message` / `payload`；`context` 有 user_id、username、source（`settings` / `recovery` / `email_code` / `admin`）、new_password（明文新密码）、ip、user_agent，管理员重置时还有 admin_id / admin_username。block 会中止写入并返回失败响应
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+  - `controllers/DashboardController.php`（filter，2 处）
 
 ### user.password.changed
 

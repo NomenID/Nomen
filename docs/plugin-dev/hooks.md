@@ -274,7 +274,35 @@ public static function screenLogin(array $screen, array $context): array
 
 `auth.page`（`page, context`）在登录 / 注册 / 临时密钥页渲染前触发，适合放设备 cookie、预置挑战状态。 它只在这些页面被真正渲染时跑，不是每个请求都跑。
 
-### 人机验证：`auth.human_check`
+## 密码 / 恢复流程的拦截：`user.password.change.pre` / `recovery.submit.pre` / `recovery.review.pre`
+
+这三个钩子跟登录风控用同一套决策形状，但**没有 `challenge`**——密码和恢复流程没有人机验证入口。 `decision` 只能是 `allow`（放行）、`block`（中止这次操作）、`degraded`（依赖的服务不可用）， `message` 是成品文案，`payload` 只并入 AJAX 失败响应。
+
+`user.password.change.pre` 在密码写入新哈希之前触发，覆盖四个入口，看 `context.source` 区分： `settings`（设置页改密）、`recovery`（恢复流程改密）、`email_code`（邮箱验证码重置）、 `admin`（管理员重置，另外给 `admin_id` / `admin_username`）。 `context.new_password` 是**明文新密码**，适合做弱密码 / 泄露库比对；插件自己注意别把它写进日志。 核心的长度、确认密码、旧密码校验都在这之前跑完，插件拦的是「校验通过但策略不允许」的情况。
+
+`recovery.submit.pre` 在恢复申诉写库、发通知之前触发，`context` 有 `user_id`、`username`、 `account_email`、`contact_email`、`description`、`birth_match` / `gender_match`、 `attachments`、`ip`、`user_agent`。拦下来会回到申诉页并保留已填内容，不产生工单。
+
+`recovery.review.pre` 在管理员通过 / 拒绝 / 重发恢复链接之前触发，`context.action` 是 `approve` / `reject` / `resend`，另外给 `request`（工单行）、`user`（账号行）、 `admin_id`、`admin_username`、`note`。适合做「高危工单必须双人复核」这类站点策略。
+
+```php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+```
+
+## 人机验证：`auth.human_check`
 
 如果站点想用 PoW、第三方挑战这类方案替代核心的算术验证码，用这个 filter：
 

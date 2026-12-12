@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Response, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity, UserDeletion};
+use Nomen\Src\{ActivityLog, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Response, SecurityScreen, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity, UserDeletion};
 use PDO;
 
 /**
@@ -900,7 +900,7 @@ class AdminController
      */
     public function resetUserPassword(): void
     {
-        $this->requireAdmin();
+        $admin = $this->requireAdmin();
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
@@ -923,6 +923,23 @@ class AdminController
             $generated = true;
         } elseif (strlen($password) < 8 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
             Response::json(['success' => false, 'message' => I18n::t('New password needs 8+ characters with letters and digits')]);
+        }
+
+        $screen = SecurityScreen::check('user.password.change.pre', [
+            'user_id'        => $userId,
+            'username'       => (string)$target['username'],
+            'source'         => 'admin',
+            'new_password'   => $password,
+            'admin_id'       => (int)($admin['id'] ?? 0),
+            'admin_username' => (string)($admin['username'] ?? ''),
+            'ip'             => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+            'user_agent'     => (string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
+        ]);
+        if ($screen !== null) {
+            Response::json([
+                'success' => false,
+                'message' => SecurityScreen::message($screen, I18n::t('Blocked by a security policy')),
+            ] + $screen['payload']);
         }
 
         $config = require __DIR__ . '/../config/app.php';
@@ -1663,6 +1680,25 @@ class AdminController
             $this->reviewFail($isAjax, I18n::t('Request not found'));
         }
         $requestId = (int)$request['id'];
+
+        // 审核动作交给插件复核：可疑工单可以在这里被拦下，避免管理员误批。
+        $stmt = $this->db->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => (int)$request['user_id']]);
+        $requestUser = $stmt->fetch() ?: [];
+
+        $screen = SecurityScreen::check('recovery.review.pre', [
+            'action'         => $mode,
+            'request'        => $request,
+            'user'           => $requestUser,
+            'admin_id'       => (int)($admin['id'] ?? 0),
+            'admin_username' => (string)($admin['username'] ?? ''),
+            'note'           => $note,
+            'ip'             => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+            'user_agent'     => (string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
+        ]);
+        if ($screen !== null) {
+            $this->reviewFail($isAjax, SecurityScreen::message($screen, I18n::t('Blocked by a security policy')));
+        }
 
         if ($mode === 'reject') {
             if ($note === '') {

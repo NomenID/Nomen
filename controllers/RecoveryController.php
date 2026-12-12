@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Csrf, Database, Email, EmailTemplate, EmailPolicy, EmailSet, Gender, I18n, RateLimiter, RecoveryHelper, Response, Session, FamilyHelper, Features, Unid, Time};
+use Nomen\Src\{ActivityLog, Csrf, Database, Email, EmailTemplate, EmailPolicy, EmailSet, Gender, I18n, RateLimiter, RecoveryHelper, Response, SecurityScreen, Session, FamilyHelper, Features, Unid, Time};
 use PDO;
 
 /**
@@ -230,6 +230,23 @@ class RecoveryController
         // 静默比对：结果只入库，页面上不做任何提示
         $birthMatch = $this->compare($old['birth_date'], $account['birth_date'] ?? null);
         $genderMatch = $this->compare($old['gender'], $account['gender'] ?? null);
+
+        // 入库前交给插件复核：可疑申诉可以直接拦下，不产生工单和通知。
+        $screen = SecurityScreen::check('recovery.submit.pre', [
+            'user_id'       => $userId,
+            'username'      => (string)$ctx['username'],
+            'account_email' => (string)($ctx['email'] ?? ''),
+            'contact_email' => $contactEmail,
+            'description'   => $old['description'],
+            'birth_match'   => $birthMatch,
+            'gender_match'  => $genderMatch,
+            'attachments'   => is_array($_POST['upload_tokens'] ?? null) ? count($_POST['upload_tokens']) : 0,
+            'ip'            => (string)$ip,
+            'user_agent'    => (string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
+        ]);
+        if ($screen !== null) {
+            $fail(SecurityScreen::message($screen, t('Blocked by a security policy')));
+        }
 
         $this->db->prepare(
             'INSERT INTO account_recovery_requests

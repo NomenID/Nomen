@@ -295,7 +295,45 @@ public static function screenLogin(array $screen, array $context): array
 {code}auth.page{/code}（{code}page, context{/code}）在登录 / 注册 / 临时密钥页渲染前触发，适合放设备 cookie、预置挑战状态。
 它只在这些页面被真正渲染时跑，不是每个请求都跑。
 
-::: 人机验证：{code}auth.human_check{/code}
+:: 密码 / 恢复流程的拦截：{code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+这三个钩子跟登录风控用同一套决策形状，但{b}没有 {code}challenge{/code}{/b}——密码和恢复流程没有人机验证入口。
+{code}decision{/code} 只能是 {code}allow{/code}（放行）、{code}block{/code}（中止这次操作）、{code}degraded{/code}（依赖的服务不可用），
+{code}message{/code} 是成品文案，{code}payload{/code} 只并入 AJAX 失败响应。
+
+{code}user.password.change.pre{/code} 在密码写入新哈希之前触发，覆盖四个入口，看 {code}context.source{/code} 区分：
+{code}settings{/code}（设置页改密）、{code}recovery{/code}（恢复流程改密）、{code}email_code{/code}（邮箱验证码重置）、
+{code}admin{/code}（管理员重置，另外给 {code}admin_id{/code} / {code}admin_username{/code}）。
+{code}context.new_password{/code} 是{b}明文新密码{/b}，适合做弱密码 / 泄露库比对；插件自己注意别把它写进日志。
+核心的长度、确认密码、旧密码校验都在这之前跑完，插件拦的是「校验通过但策略不允许」的情况。
+
+{code}recovery.submit.pre{/code} 在恢复申诉写库、发通知之前触发，{code}context{/code} 有 {code}user_id{/code}、{code}username{/code}、
+{code}account_email{/code}、{code}contact_email{/code}、{code}description{/code}、{code}birth_match{/code} / {code}gender_match{/code}、
+{code}attachments{/code}、{code}ip{/code}、{code}user_agent{/code}。拦下来会回到申诉页并保留已填内容，不产生工单。
+
+{code}recovery.review.pre{/code} 在管理员通过 / 拒绝 / 重发恢复链接之前触发，{code}context.action{/code} 是
+{code}approve{/code} / {code}reject{/code} / {code}resend{/code}，另外给 {code}request{/code}（工单行）、{code}user{/code}（账号行）、
+{code}admin_id{/code}、{code}admin_username{/code}、{code}note{/code}。适合做「高危工单必须双人复核」这类站点策略。
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: 人机验证：{code}auth.human_check{/code}
 
 如果站点想用 PoW、第三方挑战这类方案替代核心的算术验证码，用这个 filter：
 

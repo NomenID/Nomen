@@ -54,6 +54,8 @@
 | `plugin.settings.saved` | run | slug, changed, before | 插件设置写入成功之后；`changed` 只含真正变了的键，`before` 是保存前的完整值 |
 | `plugin.uninstalled` | run | slug, purge | 插件卸载之后；`purge` 为 true 表示本站配置文件已被删除 |
 | `plugin.upgraded` | run | slug, from, to, manifest | 插件版本号变化、迁移和 upgrade 回调跑完之后（`plugins upgrade`） |
+| `recovery.review.pre` | filter | screen, context | 管理员审核恢复工单时（通过 / 拒绝 / 重发链接）执行动作之前；`context` 有 action（`approve` / `reject` / `resend`）、request、user、admin_id、admin_username、note、ip、user_agent |
+| `recovery.submit.pre` | filter | screen, context | 恢复申诉写库、发通知之前；`context` 有 user_id、username、account_email、contact_email、description、birth_match / gender_match、attachments、ip、user_agent。block 会回到申诉页并保留已填内容 |
 | `response.html` | filter | html, layout | 页面布局渲染完、`Url::filterHtml` 之后、输出之前；适合注入分析脚本、改全站链接这类整页处理 |
 | `response.minify` | filter | enabled, layout | 页面 HTML 输出前；返回 false 跳过标签之间空白和缩进的压缩，`pre` / `textarea` / `script` / `style` 里的内容不受影响 |
 | `robots.txt` | filter | body | `/robots.txt` 输出前；返回完整正文 |
@@ -436,6 +438,22 @@
 - 时机：插件版本号变化、迁移和 upgrade 回调跑完之后（`plugins upgrade`）
 - 触发点：
   - `src/PluginLifecycle.php`（run）
+
+### recovery.review.pre
+
+- 类型：filter
+- 参数：screen, context
+- 时机：管理员审核恢复工单时（通过 / 拒绝 / 重发链接）执行动作之前；`context` 有 action（`approve` / `reject` / `resend`）、request、user、admin_id、admin_username、note、ip、user_agent
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+
+### recovery.submit.pre
+
+- 类型：filter
+- 参数：screen, context
+- 时机：恢复申诉写库、发通知之前；`context` 有 user_id、username、account_email、contact_email、description、birth_match / gender_match、attachments、ip、user_agent。block 会回到申诉页并保留已填内容
+- 触发点：
+  - `controllers/RecoveryController.php`（filter）
 
 ### response.html
 
