@@ -107,17 +107,29 @@ slug 只能用 `a-z`、`0-9` 和连字符，写错了日志里会有一条，页
 | 钩子 | 拿到什么 | 加什么 |
 | --- | --- | --- |
 | `admin.menu.items` | 侧栏菜单项 | 自定义菜单项（不进 `pages` 注册表的那种） |
+| `admin.dashboard.stats` | 概览页统计数字 | 按站点口径扣掉特殊账号 |
 | `admin.dashboard.cards` | 概览页统计卡 | 插件自己的计数卡 |
+| `admin.dashboard.online` | 在线用户 | 过滤在线列表 |
+| `admin.dashboard.recent_logs` | 最近活动 | 过滤最近日志 |
 | `admin.dashboard.site` | 概览页站点信息块 | 运行状态、版本之类的补充 |
 | `admin.dashboard.news` | 概览页新闻卡 | 插件自己的公告 / 动态 |
+| `admin.dashboard.data` | 概览整包数据 | 最后兜底，改字段或分页 |
 | `admin.site_health.tests` | 站点健康测试列表 | 插件自己的健康检查 |
+| `admin.users.query` | 用户列表查询 | 追加 `where` / `from` / `order` |
+| `admin.users.filters` | 用户列表筛选器选项 | 追加筛选项 |
+| `admin.users.sorts` | 用户列表排序项 | 追加排序方式 |
 | `admin.users.rows` | 用户列表行 | 每个用户加一列数据 |
+| `admin.users.data` | 用户列表整包数据 | 最后兜底，改字段或分页 |
 | `admin.user.detail` | 用户详情 payload | 详情页加一块 |
 | `admin.apps.list` / `admin.apps.detail` | 应用列表 / 详情 | 同上 |
 | `admin.logs.rows` | 活动日志行 | 同上 |
 | `admin.settings.data` | 设置页数据 | 设置页加分区 |
 | `admin.settings.saved` | 保存后的设置值 | 跟着落库或清缓存 |
 | `admin.plugin.page.body` | 插件后台页的 HTML | 在别人的插件页上加东西（少用） |
+
+### 用户列表查询
+
+`admin.users.query` 收到 `select`、`from`、`where`、`params`、`order`、 `limit`、`offset` 和 `search` / `filter` / `sort` / `page`，返回同样的结构。 `where` 是 SQL 片段数组，`params` 是命名占位符；`from` 和 `order` 原样拼进 SQL，插件自己保证安全。 按关联表过滤用 `EXISTS`，别 JOIN 一对多，否则分页总数会重复。 筛选项在 `admin.users.filters` 里追加，查询里按 `filter` 加对应的 `where`。
 
 ### 站点健康测试的格式
 

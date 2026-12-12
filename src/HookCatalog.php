@@ -29,15 +29,35 @@ return array (
     'type' => 'filter',
     'args' => 'cards, stats',
   ),
+  'admin.dashboard.data' => 
+  array (
+    'type' => 'filter',
+    'args' => 'data, admin',
+  ),
   'admin.dashboard.news' => 
   array (
     'type' => 'filter',
     'args' => 'items, context',
   ),
+  'admin.dashboard.online' => 
+  array (
+    'type' => 'filter',
+    'args' => 'online',
+  ),
+  'admin.dashboard.recent_logs' => 
+  array (
+    'type' => 'filter',
+    'args' => 'rows',
+  ),
   'admin.dashboard.site' => 
   array (
     'type' => 'filter',
     'args' => 'site',
+  ),
+  'admin.dashboard.stats' => 
+  array (
+    'type' => 'filter',
+    'args' => 'stats, context',
   ),
   'admin.logs.rows' => 
   array (
@@ -114,10 +134,30 @@ return array (
     'type' => 'run',
     'args' => 'userId, status, adminId',
   ),
+  'admin.users.data' => 
+  array (
+    'type' => 'filter',
+    'args' => 'data, admin',
+  ),
+  'admin.users.filters' => 
+  array (
+    'type' => 'filter',
+    'args' => 'filters, context',
+  ),
+  'admin.users.query' => 
+  array (
+    'type' => 'filter',
+    'args' => 'query, admin',
+  ),
   'admin.users.rows' => 
   array (
     'type' => 'filter',
     'args' => 'rows',
+  ),
+  'admin.users.sorts' => 
+  array (
+    'type' => 'filter',
+    'args' => 'sorts, context',
   ),
   'api.request' => 
   array (

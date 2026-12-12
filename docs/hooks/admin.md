@@ -11,8 +11,12 @@
 | `admin.apps.detail` | filter | app, clientId | 应用详情返回前 |
 | `admin.apps.list` | filter | apps | 应用列表返回前 |
 | `admin.dashboard.cards` | filter | cards, stats | 概览页统计卡 |
+| `admin.dashboard.data` | filter | data, admin | 概览页整包数据返回前 |
 | `admin.dashboard.news` | filter | items, context | 概览页新闻卡 |
+| `admin.dashboard.online` | filter | online | 概览页在线用户 |
+| `admin.dashboard.recent_logs` | filter | rows | 概览页最近活动 |
 | `admin.dashboard.site` | filter | site | 概览页站点信息块 |
+| `admin.dashboard.stats` | filter | stats, context | 概览页统计数字组装完（context.today 是站点时区的今天 00:00 UTC） |
 | `admin.logs.rows` | filter | rows | 活动日志列表返回前 |
 | `admin.menu.items` | filter | items | 后台侧栏菜单组装完 |
 | `admin.mounts.list` | filter | mounts | 挂载点列表返回前 |
@@ -28,7 +32,11 @@
 | `admin.user.groups_changed` | run | userId, groups, oldGroups, actorId | 后台改完某用户的组之后；`groups` 是新的组名列表，`oldGroups` 是改之前的 |
 | `admin.user.role_changed` | run | userId, role, adminId | 管理员授予/撤销管理员之后 |
 | `admin.user.status_changed` | run | userId, status, adminId | 管理员启用/禁用账户之后 |
+| `admin.users.data` | filter | data, admin | 用户列表整包数据返回前 |
+| `admin.users.filters` | filter | filters, context | 用户列表筛选器选项 |
+| `admin.users.query` | filter | query, admin | 用户列表查询前（select / from / where / params / order / limit / offset） |
 | `admin.users.rows` | filter | rows | 用户列表返回前 |
+| `admin.users.sorts` | filter | sorts, context | 用户列表排序项 |
 
 ## 触发点
 
@@ -56,6 +64,14 @@
 - 触发点：
   - `controllers/AdminController.php`（filter）
 
+### admin.dashboard.data
+
+- 类型：filter
+- 参数：data, admin
+- 时机：概览页整包数据返回前
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+
 ### admin.dashboard.news
 
 - 类型：filter
@@ -64,11 +80,35 @@
 - 触发点：
   - `controllers/AdminController.php`（filter）
 
+### admin.dashboard.online
+
+- 类型：filter
+- 参数：online
+- 时机：概览页在线用户
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+
+### admin.dashboard.recent_logs
+
+- 类型：filter
+- 参数：rows
+- 时机：概览页最近活动
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+
 ### admin.dashboard.site
 
 - 类型：filter
 - 参数：site
 - 时机：概览页站点信息块
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+
+### admin.dashboard.stats
+
+- 类型：filter
+- 参数：stats, context
+- 时机：概览页统计数字组装完（context.today 是站点时区的今天 00:00 UTC）
 - 触发点：
   - `controllers/AdminController.php`（filter）
 
@@ -194,11 +234,43 @@
   - `src/Sudo/Commands.php`（run）
   - `controllers/AdminController.php`（run）
 
+### admin.users.data
+
+- 类型：filter
+- 参数：data, admin
+- 时机：用户列表整包数据返回前
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+
+### admin.users.filters
+
+- 类型：filter
+- 参数：filters, context
+- 时机：用户列表筛选器选项
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+
+### admin.users.query
+
+- 类型：filter
+- 参数：query, admin
+- 时机：用户列表查询前（select / from / where / params / order / limit / offset）
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+
 ### admin.users.rows
 
 - 类型：filter
 - 参数：rows
 - 时机：用户列表返回前
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+
+### admin.users.sorts
+
+- 类型：filter
+- 参数：sorts, context
+- 时机：用户列表排序项
 - 触发点：
   - `controllers/AdminController.php`（filter）
 

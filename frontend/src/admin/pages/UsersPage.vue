@@ -25,6 +25,9 @@ const error = ref('')
 const data = ref(null)
 const busyId = ref(0)
 const filters = reactive({ q: '', filter: '', sort: 'created' })
+// 插件追加的筛选项 / 排序项；核心选项还是写在这里，插件只补缺
+const extraFilters = ref([])
+const extraSorts = ref([])
 
 // 列表列。user / actions 固定在两端，不允许关闭；最后登录默认不显示，可在「列」里打开
 const COLUMNS = [
@@ -55,6 +58,8 @@ async function load(page = 1) {
   try {
     data.value = await apiGet('/api/admin/users' + (params.toString() ? '?' + params : ''))
     if (Array.isArray(data.value.columns)) visibleColumns.value = data.value.columns
+    if (Array.isArray(data.value.filters)) extraFilters.value = data.value.filters
+    if (Array.isArray(data.value.sorts)) extraSorts.value = data.value.sorts
     router.replace({ path: '/admin/users', query: Object.fromEntries(params) })
   } catch (err) {
     error.value = t('Could not load the user list')
@@ -170,11 +175,13 @@ onMounted(() => load(1))
           <option value="admin">{{ t('Administrators') }}</option>
           <option value="disabled">{{ t('Disabled') }}</option>
           <option value="unverified">{{ t('Email unverified') }}</option>
+          <option v-for="item in extraFilters" :key="'filter-' + item.value" :value="item.value">{{ item.label }}</option>
         </select>
         <select v-model="filters.sort" class="a-input" :aria-label="t('Sort by')">
           <option value="created">{{ t('Newest registered') }}</option>
           <option value="active">{{ t('Last active') }}</option>
           <option value="login">{{ t('Last sign-in') }}</option>
+          <option v-for="item in extraSorts" :key="'sort-' + item.value" :value="item.value">{{ item.label }}</option>
         </select>
         <button class="a-btn a-btn--primary" type="submit">{{ t('Filter') }}</button>
         <button class="a-btn a-btn--ghost" type="button" @click="reset">{{ t('Reset') }}</button>

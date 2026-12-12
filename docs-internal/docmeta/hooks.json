@@ -347,10 +347,30 @@
     "args": "props, adminId",
     "when": "后台 SPA 首屏数据"
   },
+  "admin.dashboard.stats": {
+    "type": "filter",
+    "args": "stats, context",
+    "when": "概览页统计数字组装完（context.today 是站点时区的今天 00:00 UTC）"
+  },
   "admin.dashboard.cards": {
     "type": "filter",
     "args": "cards, stats",
     "when": "概览页统计卡"
+  },
+  "admin.dashboard.online": {
+    "type": "filter",
+    "args": "online",
+    "when": "概览页在线用户"
+  },
+  "admin.dashboard.recent_logs": {
+    "type": "filter",
+    "args": "rows",
+    "when": "概览页最近活动"
+  },
+  "admin.dashboard.data": {
+    "type": "filter",
+    "args": "data, admin",
+    "when": "概览页整包数据返回前"
   },
   "admin.dashboard.site": {
     "type": "filter",
@@ -366,6 +386,26 @@
     "type": "filter",
     "args": "tests, context",
     "when": "站点健康测试列表"
+  },
+  "admin.users.query": {
+    "type": "filter",
+    "args": "query, admin",
+    "when": "用户列表查询前（select / from / where / params / order / limit / offset）"
+  },
+  "admin.users.filters": {
+    "type": "filter",
+    "args": "filters, context",
+    "when": "用户列表筛选器选项"
+  },
+  "admin.users.sorts": {
+    "type": "filter",
+    "args": "sorts, context",
+    "when": "用户列表排序项"
+  },
+  "admin.users.data": {
+    "type": "filter",
+    "args": "data, admin",
+    "when": "用户列表整包数据返回前"
   },
   "admin.users.rows": {
     "type": "filter",

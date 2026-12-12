@@ -81,7 +81,8 @@ class AdminController
         $admin = $this->requireAdmin();
 
         // 「今天」按站点时区的 00:00 算，再换成 UTC 去比库里的 created_at
-        $today = $this->db->quote(Time::siteDayStartUtc());
+        $todayStart = Time::siteDayStartUtc();
+        $today = $this->db->quote($todayStart);
         $stats = $this->db->query(
             'SELECT
                 (SELECT COUNT(*) FROM users) AS total_users,
@@ -98,22 +99,29 @@ class AdminController
                 (SELECT COUNT(*) FROM user_authorizations) AS total_authorizations'
         )->fetch();
 
-        Response::json([
+        $filtered = Hooks::filter('admin.dashboard.stats', $stats, ['today' => $todayStart]);
+        if (is_array($filtered)) {
+            $stats = $filtered;
+        }
+
+        $payload = [
             'success'          => true,
             'stats'            => $stats,
             'cards'            => Hooks::filter('admin.dashboard.cards', self::statCards($stats), $stats),
             'redis'            => self::redisHealth(),
-            'recentLogs'       => self::logRows(ActivityLog::listFor([], 1, 10)['items']),
+            'recentLogs'       => Hooks::filter('admin.dashboard.recent_logs', self::logRows(ActivityLog::listFor([], 1, 10)['items'])),
             'upgradePending'   => Upgrade::mismatch($this->db),
             'plugins'          => self::pluginSummary(),
             'health'           => self::healthSummary(),
-            'online'           => UserActivity::onlineSummary(),
+            'online'           => Hooks::filter('admin.dashboard.online', UserActivity::onlineSummary()),
             'news'             => Hooks::filter('admin.dashboard.news', self::newsItems(), []),
             'dashboardOrder'   => self::dashboardOrder((int)$admin['id']),
             'site'             => Hooks::filter('admin.dashboard.site', [
                 'version' => (string)(self::config()['version'] ?? ''),
             ]),
-        ]);
+        ];
+
+        Response::json(Hooks::filter('admin.dashboard.data', $payload, $admin));
     }
 
     /** 概览页可上下移动的卡片；数字统计固定在最上面 */
@@ -402,6 +410,41 @@ class AdminController
         ));
     }
 
+    /** 用户列表内置排序；插件可以在 admin.users.sorts 里追加，再用 admin.users.query 处理 order */
+    private const USER_SORTS = ['created', 'active', 'login'];
+
+    /**
+     * 插件提供的筛选项 / 排序项：只收 value + label，value 限定成安全字符。
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    private static function optionList(mixed $options): array
+    {
+        if (!is_array($options)) {
+            return [];
+        }
+
+        $seen = [];
+        $out = [];
+        foreach ($options as $option) {
+            if (!is_array($option)) {
+                continue;
+            }
+            $value = $option['value'] ?? null;
+            $label = $option['label'] ?? null;
+            if (!is_string($value) || !is_string($label) || $value === '' || $label === '') {
+                continue;
+            }
+            if (!preg_match('/^[a-z0-9._-]{1,32}$/i', $value) || isset($seen[$value])) {
+                continue;
+            }
+            $seen[$value] = true;
+            $out[] = ['value' => $value, 'label' => $label];
+        }
+
+        return $out;
+    }
+
     /** @return string[] 当前管理员选中的列，永远包含 user / actions */
     private function userColumns(int $userId): array
     {
@@ -471,14 +514,26 @@ class AdminController
         $sort   = (string)($_GET['sort'] ?? 'created');
         $page   = max(1, (int)($_GET['page'] ?? 1));
 
+        // 插件追加的筛选项 / 排序项：服务端只负责列出来，具体查询由插件在 admin.users.query 里改
+        $extraFilters = array_values(array_filter(
+            self::optionList(Hooks::filter('admin.users.filters', [], ['filter' => $filter])),
+            static fn(array $item): bool => !in_array($item['value'], ['admin', 'disabled', 'unverified'], true)
+        ));
+        $extraSorts = array_values(array_filter(
+            self::optionList(Hooks::filter('admin.users.sorts', [], ['sort' => $sort])),
+            static fn(array $item): bool => !in_array($item['value'], self::USER_SORTS, true)
+        ));
+
+        $allowedSorts = array_merge(self::USER_SORTS, array_column($extraSorts, 'value'));
+        if (!in_array($sort, $allowedSorts, true)) {
+            $sort = 'created';
+        }
+
         $orderBy = match ($sort) {
             'active' => 'ua.last_active_at DESC, users.created_at DESC',
             'login'  => 'users.last_login_at DESC, users.created_at DESC',
             default  => 'users.created_at DESC',
         };
-        if (!in_array($sort, ['created', 'active', 'login'], true)) {
-            $sort = 'created';
-        }
 
         $where = ['1=1'];
         $params = [];
@@ -496,29 +551,67 @@ class AdminController
         } elseif ($filter === 'unverified') {
             $where[] = 'email_verified = 0';
         }
-        $whereSql = implode(' AND ', $where);
 
-        $stmt = $this->db->prepare("SELECT COUNT(*) FROM users WHERE {$whereSql}");
-        $stmt->execute($params);
-        $total = (int)$stmt->fetchColumn();
-
-        $offset = ($page - 1) * self::PER_PAGE;
-        $stmt = $this->db->prepare(
-            "SELECT users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
+        $select = "users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
                     users.role, users.status, users.country, users.birth_date, users.gender,
                     users.created_at, users.last_login_at, users.last_login_ip, ua.last_active_at,
                     (SELECT COUNT(*) FROM user_biometrics b WHERE b.user_id = users.id AND b.revoked = 0) AS biometric_count,
                     (SELECT COUNT(*) FROM user_totp_secrets t WHERE t.user_id = users.id AND t.verified = 1) AS totp_count,
                     (SELECT COUNT(*) FROM user_recovery_codes c WHERE c.user_id = users.id AND c.used_at IS NULL) AS recovery_code_count,
-                    (SELECT COUNT(*) FROM user_authorizations a WHERE a.user_id = users.id) AS app_count
-             FROM users LEFT JOIN user_activity ua ON ua.user_id = users.id
+                    (SELECT COUNT(*) FROM user_authorizations a WHERE a.user_id = users.id) AS app_count";
+        $from = 'users LEFT JOIN user_activity ua ON ua.user_id = users.id';
+        $offset = ($page - 1) * self::PER_PAGE;
+
+        $query = Hooks::filter('admin.users.query', [
+            'select' => $select,
+            'from'   => $from,
+            'where'  => $where,
+            'params' => $params,
+            'order'  => $orderBy,
+            'limit'  => self::PER_PAGE,
+            'offset' => $offset,
+            'search' => $search,
+            'filter' => $filter,
+            'sort'   => $sort,
+            'page'   => $page,
+        ], $admin);
+
+        if (!is_array($query)) {
+            $query = [];
+        }
+        $select = is_string($query['select'] ?? null) && trim($query['select']) !== '' ? $query['select'] : $select;
+        $from = is_string($query['from'] ?? null) && trim($query['from']) !== '' ? $query['from'] : $from;
+        if (is_array($query['where'] ?? null)) {
+            $where = array_values(array_filter($query['where'], 'is_string'));
+            if ($where === []) {
+                $where = ['1=1'];
+            }
+        }
+        if (is_array($query['params'] ?? null)) {
+            $params = $query['params'];
+        }
+        if (is_string($query['order'] ?? null) && trim($query['order']) !== '') {
+            $orderBy = $query['order'];
+        }
+        $perPage = max(1, min(200, (int)($query['limit'] ?? self::PER_PAGE)));
+        $offset = max(0, (int)($query['offset'] ?? $offset));
+
+        $whereSql = implode(' AND ', $where);
+
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM {$from} WHERE {$whereSql}");
+        $stmt->execute($params);
+        $total = (int)$stmt->fetchColumn();
+
+        $stmt = $this->db->prepare(
+            "SELECT {$select}
+             FROM {$from}
              WHERE {$whereSql}
              ORDER BY {$orderBy} LIMIT :lim OFFSET :off"
         );
         foreach ($params as $key => $value) {
             $stmt->bindValue($key, $value);
         }
-        $stmt->bindValue(':lim', self::PER_PAGE, PDO::PARAM_INT);
+        $stmt->bindValue(':lim', $perPage, PDO::PARAM_INT);
         $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
         $stmt->execute();
         $users = $stmt->fetchAll();
@@ -536,16 +629,20 @@ class AdminController
 
         $users = Time::localizeRows($users);
 
-        Response::json([
+        $payload = [
             'success'    => true,
             'users'      => Hooks::filter('admin.users.rows', $users),
             'search'     => $search,
             'filter'     => $filter,
             'sort'       => $sort,
             'columns'    => $this->userColumns((int)$admin['id']),
-            'pagination' => ['page' => $page, 'pages' => max(1, (int)ceil($total / self::PER_PAGE)), 'total' => $total],
+            'filters'    => $extraFilters,
+            'sorts'      => $extraSorts,
+            'pagination' => ['page' => $page, 'pages' => max(1, (int)ceil($total / $perPage)), 'total' => $total],
             'query'      => array_filter(['q' => $search, 'filter' => $filter, 'sort' => $sort === 'created' ? '' : $sort]),
-        ]);
+        ];
+
+        Response::json(Hooks::filter('admin.users.data', $payload, $admin));
     }
 
     public function userDetail(string $id): void

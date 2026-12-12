@@ -114,11 +114,19 @@ handler 都要能独立渲染。
 | 钩子 | 拿到什么 | 加什么 |
 | --- | --- | --- |
 | {code}admin.menu.items{/code} | 侧栏菜单项 | 自定义菜单项（不进 {code}pages{/code} 注册表的那种） |
+| {code}admin.dashboard.stats{/code} | 概览页统计数字 | 按站点口径扣掉特殊账号 |
 | {code}admin.dashboard.cards{/code} | 概览页统计卡 | 插件自己的计数卡 |
+| {code}admin.dashboard.online{/code} | 在线用户 | 过滤在线列表 |
+| {code}admin.dashboard.recent_logs{/code} | 最近活动 | 过滤最近日志 |
 | {code}admin.dashboard.site{/code} | 概览页站点信息块 | 运行状态、版本之类的补充 |
 | {code}admin.dashboard.news{/code} | 概览页新闻卡 | 插件自己的公告 / 动态 |
+| {code}admin.dashboard.data{/code} | 概览整包数据 | 最后兜底，改字段或分页 |
 | {code}admin.site_health.tests{/code} | 站点健康测试列表 | 插件自己的健康检查 |
+| {code}admin.users.query{/code} | 用户列表查询 | 追加 {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | 用户列表筛选器选项 | 追加筛选项 |
+| {code}admin.users.sorts{/code} | 用户列表排序项 | 追加排序方式 |
 | {code}admin.users.rows{/code} | 用户列表行 | 每个用户加一列数据 |
+| {code}admin.users.data{/code} | 用户列表整包数据 | 最后兜底，改字段或分页 |
 | {code}admin.user.detail{/code} | 用户详情 payload | 详情页加一块 |
 | {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | 应用列表 / 详情 | 同上 |
 | {code}admin.logs.rows{/code} | 活动日志行 | 同上 |
@@ -126,6 +134,14 @@ handler 都要能独立渲染。
 | {code}admin.settings.saved{/code} | 保存后的设置值 | 跟着落库或清缓存 |
 | {code}admin.plugin.page.body{/code} | 插件后台页的 HTML | 在别人的插件页上加东西（少用） |
 ::end
+
+::: 用户列表查询
+
+{code}admin.users.query{/code} 收到 {code}select{/code}、{code}from{/code}、{code}where{/code}、{code}params{/code}、{code}order{/code}、
+{code}limit{/code}、{code}offset{/code} 和 {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code}，返回同样的结构。
+{code}where{/code} 是 SQL 片段数组，{code}params{/code} 是命名占位符；{code}from{/code} 和 {code}order{/code} 原样拼进 SQL，插件自己保证安全。
+按关联表过滤用 {code}EXISTS{/code}，别 JOIN 一对多，否则分页总数会重复。
+筛选项在 {code}admin.users.filters{/code} 里追加，查询里按 {code}filter{/code} 加对应的 {code}where{/code}。
 
 ::: 站点健康测试的格式
 

@@ -40,8 +40,12 @@
 | [admin.apps.detail](admin.md) | filter | 1 处 |
 | [admin.apps.list](admin.md) | filter | 1 处 |
 | [admin.dashboard.cards](admin.md) | filter | 1 处 |
+| [admin.dashboard.data](admin.md) | filter | 1 处 |
 | [admin.dashboard.news](admin.md) | filter | 1 处 |
+| [admin.dashboard.online](admin.md) | filter | 1 处 |
+| [admin.dashboard.recent_logs](admin.md) | filter | 1 处 |
 | [admin.dashboard.site](admin.md) | filter | 1 处 |
+| [admin.dashboard.stats](admin.md) | filter | 1 处 |
 | [admin.logs.rows](admin.md) | filter | 1 处 |
 | [admin.menu.items](admin.md) | filter | 1 处 |
 | [admin.mounts.list](admin.md) | filter | 1 处 |
@@ -57,7 +61,11 @@
 | [admin.user.groups_changed](admin.md) | run | 1 处 |
 | [admin.user.role_changed](admin.md) | run | 2 处 |
 | [admin.user.status_changed](admin.md) | run | 2 处 |
+| [admin.users.data](admin.md) | filter | 1 处 |
+| [admin.users.filters](admin.md) | filter | 1 处 |
+| [admin.users.query](admin.md) | filter | 1 处 |
 | [admin.users.rows](admin.md) | filter | 1 处 |
+| [admin.users.sorts](admin.md) | filter | 1 处 |
 | [request.before](lifecycle.md) | run | 1 处 |
 | [route.not_found](lifecycle.md) | run | 1 处 |
 | [activity.levels](content.md) | filter | 1 处 |
