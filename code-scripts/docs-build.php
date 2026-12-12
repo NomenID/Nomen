@@ -75,26 +75,31 @@ $changed = [];
 foreach ($sources as $rel) {
     $source = $root . '/' . $rel;
     $target = preg_replace('/\.nomen$/', '.md', $source);
-    $tmp = $target . '.docs-build.tmp';
-    $output = [];
-    exec(escapeshellarg($bin) . ' md ' . escapeshellarg($source) . ' -o ' . escapeshellarg($tmp) . ' 2>&1', $output, $code);
-    if ($code !== 0) {
+    $sourceContent = (string)file_get_contents($source);
+    if (str_starts_with($sourceContent, '<!-- docgen: plain markdown')) {
+        // docgen 生成的参考手册是纯 markdown 内容（源是代码注释），原样复制成 .md，去掉标记行
+        $md = preg_replace('/^<!-- docgen: plain markdown.*\R/', '', $sourceContent, 1);
+    } else {
+        $tmp = $target . '.docs-build.tmp';
+        $output = [];
+        exec(escapeshellarg($bin) . ' md ' . escapeshellarg($source) . ' -o ' . escapeshellarg($tmp) . ' 2>&1', $output, $code);
+        if ($code !== 0) {
+            @unlink($tmp);
+            fwrite(STDERR, '转换失败：' . $rel . PHP_EOL . implode(PHP_EOL, $output) . PHP_EOL);
+            exit(1);
+        }
+        $md = (string)file_get_contents($tmp);
+        // nomencode md 会把任务列表的 [ ] 转义成 \[ \]，GitHub 上就不再渲染勾选框
+        $md = preg_replace('/^([ \t]*[-*+] )\\\\\[([ xX])\\\\\]/m', '$1[$2]', $md);
         @unlink($tmp);
-        fwrite(STDERR, '转换失败：' . $rel . PHP_EOL . implode(PHP_EOL, $output) . PHP_EOL);
-        exit(1);
     }
-    $md = (string)file_get_contents($tmp);
-    // nomencode md 会把任务列表的 [ ] 转义成 \[ \]，GitHub 上就不再渲染勾选框
-    $md = preg_replace('/^([ \t]*[-*+] )\\\\\[([ xX])\\\\\]/m', '$1[$2]', $md);
     if (is_file($target) && (string)file_get_contents($target) === $md) {
-        @unlink($tmp);
         continue;
     }
     $changed[] = substr($target, strlen($root) + 1);
     if (!$check) {
         file_put_contents($target, $md);
     }
-    @unlink($tmp);
 }
 
 if ($changed) {

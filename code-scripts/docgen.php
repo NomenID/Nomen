@@ -377,7 +377,7 @@ function buildConfig(): void
             $out .= "\n";
         }
 
-        $pages['config/' . str_replace('.php', '.md', $name)] = $out;
+        $pages['config/' . str_replace('.php', '.nomen', $name)] = $out;
         $index[] = '| [' . $name . '](' . str_replace('.php', '.md', $name) . ') | ' . $count . " |\n";
         $total += $count;
     }
@@ -390,7 +390,7 @@ function buildConfig(): void
 
     $index[] = "\n数据类文件（`countries.php` / `genders.php` / `consent-age-sources.php`）是列表常量，不是可调项，直接在 `config/` 里看；"
         . "`home-nomenid.php` 只给官方站用，不进发布包。\n";
-    $pages['config/index.md'] = implode('', $index);
+    $pages['config/index.nomen'] = implode('', $index);
     $GLOBALS['notes'][] = "配置：{$total} 项";
 }
 
@@ -561,11 +561,11 @@ PHP;
             $out .= "\n";
         }
 
-        $pages['hooks/' . $slug . '.md'] = $out;
+        $pages['hooks/' . $slug . '.nomen'] = $out;
         $total += count($hooks);
     }
 
-    $pages['hooks/index.md'] = implode('', $index);
+    $pages['hooks/index.nomen'] = implode('', $index);
     $GLOBALS['notes'][] = "钩子：{$total} 个";
 }
 
@@ -720,10 +720,10 @@ function buildTemplates(): void
             $index[] = '| ' . $group['title'] . ' | [' . $name . '](' . $slug . ".md) |\n";
             $total++;
         }
-        $pages['templates/' . $slug . '.md'] = $out;
+        $pages['templates/' . $slug . '.nomen'] = $out;
     }
 
-    $pages['templates/index.md'] = implode('', $index);
+    $pages['templates/index.nomen'] = implode('', $index);
     $GLOBALS['notes'][] = "模板：{$total} 个";
 }
 
@@ -878,10 +878,10 @@ function buildDatabase(): void
             $out .= "\n";
             $index[] = '| ' . $group['title'] . ' | [' . $name . '](' . $slug . '.md) | ' . cell((string)($info['desc'] ?? '')) . " |\n";
         }
-        $pages['database/' . $slug . '.md'] = $out;
+        $pages['database/' . $slug . '.nomen'] = $out;
     }
 
-    $pages['database/index.md'] = implode('', $index);
+    $pages['database/index.nomen'] = implode('', $index);
     $GLOBALS['notes'][] = '表：' . count($tables) . ' 张';
 }
 
@@ -905,15 +905,20 @@ $isQuickbuild = (bool)preg_match(
     (string)file_get_contents($root . '/config/app.php')
 );
 
+// docgen 输出的是纯 markdown 内容（源是代码注释），存成 .nomen 时加一行标记，
+// docs-build 看到这个标记就原样复制成 .md，不走 nomencode 转换。
+const DOCGEN_PLAIN_MARKER = '<!-- docgen: plain markdown -->';
+
 $changed = [];
 foreach ($pages as $relPath => $content) {
     $target = $docsDir . '/' . $relPath;
+    $stored = DOCGEN_PLAIN_MARKER . "\n" . $content;
     $current = is_file($target) ? (string)file_get_contents($target) : null;
-    if ($current === $content) {
+    if ($current === $stored) {
         continue;
     }
-    if ($isQuickbuild && $relPath === 'config/app.md' && $current !== null
-        && preg_replace('/^\| `version` \|.*$/m', '', $content)
+    if ($isQuickbuild && $relPath === 'config/app.nomen' && $current !== null
+        && preg_replace('/^\| `version` \|.*$/m', '', $stored)
             === preg_replace('/^\| `version` \|.*$/m', '', $current)
     ) {
         continue;
@@ -924,7 +929,7 @@ foreach ($pages as $relPath => $content) {
         if (!is_dir($dir)) {
             mkdir($dir, 0775, true);
         }
-        file_put_contents($target, $content);
+        file_put_contents($target, $stored);
     }
 }
 
