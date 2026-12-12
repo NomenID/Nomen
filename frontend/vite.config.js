@@ -19,6 +19,7 @@ export default defineConfig(({ command }) => ({
         install: fileURLToPath(new URL('src/entries/install.js', import.meta.url)),
         register: fileURLToPath(new URL('src/entries/register.js', import.meta.url)),
         login: fileURLToPath(new URL('src/entries/login.js', import.meta.url)),
+        fastPass: fileURLToPath(new URL('src/entries/fast-pass.js', import.meta.url)),
         twofa: fileURLToPath(new URL('src/entries/twofa.js', import.meta.url)),
         authorize: fileURLToPath(new URL('src/entries/authorize.js', import.meta.url)),
         activate: fileURLToPath(new URL('src/entries/activate.js', import.meta.url)),

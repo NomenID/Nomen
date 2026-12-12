@@ -27,7 +27,8 @@
   },
   "fast-pass": {
     "file": "templates/fast-pass.php",
-    "desc": "临时密钥（快速通行）页。生成一次性凭据给不方便输密码的场景用。"
+    "desc": "临时密钥（快速通行）页。生成一次性凭据给不方便输密码的场景用。",
+    "note": "挂 `FastPassApp` 岛屿；没有 JavaScript 时只显示英文提示，不提供纯 HTML 表单。"
   },
   "recovery": {
     "file": "templates/recovery.php",

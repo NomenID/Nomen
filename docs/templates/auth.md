@@ -54,4 +54,5 @@ OAuth 授权确认页。列出应用名称、要的 scope 和当前登录账号�
 
 - 文件：`templates/fast-pass.php`
 - 变量：`error`、`success`、`redirect_to`
+- 注意：挂 `FastPassApp` 岛屿；没有 JavaScript 时只显示英文提示，不提供纯 HTML 表单。
 
