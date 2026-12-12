@@ -259,6 +259,24 @@ if ($feedFile !== '') {
             $merged[] = $row;
         }
     }
+
+    // 最低支持版本是全局底线：每条发布条目都带上，各分支的站点才都能读到
+    $floor = $minSupported;
+    if ($floor === '') {
+        foreach ($merged as $row) {
+            $candidate = trim((string)($row['min_supported'] ?? ''));
+            if (preg_match('/^\d+(\.\d+){1,3}$/', $candidate) === 1) {
+                $floor = $candidate;
+                break;
+            }
+        }
+    }
+    if ($floor !== '') {
+        foreach ($merged as $i => $row) {
+            $merged[$i]['min_supported'] = $floor;
+        }
+    }
+
     $payload = ['releases' => $merged];
     if (isset($existing['support']) && is_array($existing['support'])) {
         $payload['support'] = $existing['support'];
