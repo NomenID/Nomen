@@ -246,7 +246,7 @@ CLI 用 `php bin/nomen update status` 看最近 10 条。
 
 ## 停更提醒
 
-发布源可以带 `min_supported`（对所有分支生效）和 `support`（按分支标状态）。当前版本低于 `min_supported`，或者它所在的分支被标成 `eol`，后台设置卡和「站点健康」都会提示，`data/updates/state.json` 里记一条 `eol`。
+发布源可以带 `min_supported`（全局底线）、`support`（按分支）和 `active_until` / `security_until`（功能支持、安全支持截止日）。当前版本低于 `min_supported`，或者它所在的分支到了 `eol`，后台设置卡和「站点健康」都会提示。安全支持期的分支在「站点健康」的「Nomen 支持」一项里显示为黄色，并带上截止日期；功能支持期是绿色；更新源连不上、自建版本或站长关了更新源时显示「无法判断」，不会标红。
 
 停更分支不是直接甩到最新版：
 
@@ -304,8 +304,8 @@ php bin/nomen update reset    # 清除失败记录
   "version": "1.9.0",
   "min_supported": "1.8.0",
   "support": {
-    "1.9": { "status": "active" },
-    "1.8": { "status": "maintenance", "until": "2027-03-01" },
+    "1.9": { "active_until": "2027-01-08", "security_until": "2027-06-08" },
+    "1.8": { "active_until": "2026-12-20", "security_until": "2027-05-20", "last": "1.8.5" },
     "1.7": { "status": "eol", "last": "1.7.3" }
   },
   "releases": [
@@ -315,7 +315,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ```
 
-`status` 只有三个值：`active`（正常发版）、`maintenance`（只收安全修复）、`eol`（停止支持，可带 `last` 指向最后一版）。没列出来的分支按 `eol` 处理。
+`status` 只有三个值：`active`（正常发版）、`maintenance`（只收安全修复）、`eol`（停止支持，可带 `last` 指向最后一版）。从 1.18 起，分支可以只写 `active_until` / `security_until`（`YYYY-MM-DD`），客户端按日期现算阶段：安全期过了算 `eol`，功能期过了算 `maintenance`，到期日当天仍算支持。显式写 `status: eol` 可以提前终止；没有日期时才用 `status`。`until` 等同于 `security_until`，留给旧客户端。没列出来的分支按 `eol` 处理。
 
 客户端怎么挑：
 
@@ -326,7 +326,7 @@ php bin/nomen update reset    # 清除失败记录
 | 分支 `eol` 或不在 `support` 里 | 最近的高一级受支持分支，附升级路径 | **不会**，只提示 |
 | 没有 `support` 表（老格式） | 全局最高版本 | 按 `scope` 判断 |
 
-发版时：`php code-scripts/build-dist.php --priority=security --branch=1.8` 生成的 `dist/release.json` 会带 `branch` 字段；把这一条**追加**到官方站 `data/releases.json` 的 `releases` 数组里，别覆盖整份。分支从 `maintenance` 转 `eol` 时手改一次 `support`。
+发版时用 `build-dist.php --feed=<现有 releases.json>`：它会把这一条合并进 `releases`、保留 `support`，并给每条发布带上 `min_supported`。日期过了不用改文件，客户端按日期降级；要提前终止分支就手写 `status: eol`。
 
 老客户端（1.9.0 及更早）读列表时只取版本最高的一条，行为和单条格式一样，不会被新格式带崩。
 
