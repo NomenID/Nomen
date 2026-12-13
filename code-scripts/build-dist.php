@@ -65,6 +65,11 @@ if (!is_file($manifest)) {
     exit(1);
 }
 
+if (!is_file($root . '/public/assets/dist/editor/editor.js')) {
+    fwrite(STDERR, '没有编辑器产物，先在 frontend/ 跑 npm run build:editor' . PHP_EOL);
+    exit(1);
+}
+
 if (!preg_match("/'version'\s*=>\s*'([^']+)'/", (string)file_get_contents($root . '/config/app.php'), $m)) {
     fwrite(STDERR, 'config/app.php 里找不到 version' . PHP_EOL);
     exit(1);
