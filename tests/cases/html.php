@@ -24,3 +24,14 @@ test('HTML 压缩保护 pre / textarea / 脚本', static function (): void {
 test('HTML 压缩去掉注释', static function (): void {
     assertSame('<div>x</div>', Html::minify('<div><!-- internal -->x</div>'));
 });
+
+test('HTML 压缩折叠标签内部的属性缩进，引号里的值原样保留', static function (): void {
+    $src = "<a class=\"lang-option\"\n                       data-lang=\"en\"\n                       data-search=\"english  english  en en\">English</a>";
+    $out = Html::minify($src);
+
+    assertSame('<a class="lang-option" data-lang="en" data-search="english  english  en en">English</a>', $out);
+});
+
+test('HTML 压缩折叠闭合标签里的换行', static function (): void {
+    assertSame('<div>x</div>', Html::minify("<div\n>x</div\n>"));
+});
