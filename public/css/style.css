@@ -1942,7 +1942,7 @@ form[data-submitting="1"] button:not([type]) {
 
 .settings-nav__link.is-active {
     background: var(--color-primary-light);
-    color: var(--color-primary);
+    color: var(--color-primary-hover);
     font-weight: 600;
 }
 
