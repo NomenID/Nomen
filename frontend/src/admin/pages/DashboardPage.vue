@@ -154,7 +154,7 @@ onMounted(() => {
       </AdminAlert>
 
       <div class="a-statgrid">
-        <div v-for="card in data.cards" :key="card.label" class="a-stat" :class="{ 'a-stat--alert': card.alert }">
+        <div v-for="card in data.cards" :key="card.label" class="a-stat" :class="{ 'a-stat--alert': card.alert, 'a-stat--zero': !Number(card.value) }">
           <div class="a-stat__value">{{ card.value }}</div>
           <div class="a-stat__label">{{ card.label }}</div>
           <div class="a-stat__hint">{{ card.hint }}</div>
