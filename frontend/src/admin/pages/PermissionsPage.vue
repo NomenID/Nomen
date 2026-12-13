@@ -208,8 +208,8 @@ onMounted(load)
                     :title="locked(group, ability) ? t('Only a super administrator can change this') : ability.description"
                     @click="toggle(group, ability)"
                   >
-                    <span v-if="cellFor(group, ability.name).allowed === true">✓</span>
-                    <span v-else-if="cellFor(group, ability.name).allowed === false">✕</span>
+                    <span v-if="cellFor(group, ability.name).allowed === true" class="icon icon-check" aria-hidden="true"></span>
+                    <span v-else-if="cellFor(group, ability.name).allowed === false" class="icon icon-close" aria-hidden="true"></span>
                     <span v-else>—</span>
                   </button>
                 </td>

@@ -339,6 +339,8 @@ body:not([data-theme]) .theme-toggle .icon-moon,
 .icon-close { --icon: url("/assets/icons/close.svg"); }
 .icon-arrow-left { --icon: url("/assets/icons/arrow-left.svg"); }
 .icon-arrow-right { --icon: url("/assets/icons/arrow-right.svg"); }
+.icon-chevron-up { --icon: url("/assets/icons/chevron-up.svg"); }
+.icon-chevron-down { --icon: url("/assets/icons/chevron-down.svg"); }
 .icon-check { --icon: url("/assets/icons/check.svg"); }
 .icon-check-square { --icon: url("/assets/icons/check-square.svg"); }
 .icon-square { --icon: url("/assets/icons/square.svg"); }

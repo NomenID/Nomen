@@ -166,8 +166,8 @@ onMounted(() => {
           <AdminCard v-if="id === 'health'" :title="t('Site Health')">
             <template #actions>
               <router-link class="a-link" to="/admin/site-health">{{ t('Details') }}</router-link>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)">↑</button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)">↓</button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
             </template>
             <p class="a-text">
               {{ t('Overall status:') }}
@@ -183,8 +183,8 @@ onMounted(() => {
               <AdminBadge v-if="!data.redis.ok" tone="danger">{{ t('Unavailable') }}</AdminBadge>
               <AdminBadge v-else-if="data.redis.warning" tone="warning">{{ t('Memory is tight') }}</AdminBadge>
               <AdminBadge v-else tone="success">{{ t('Normal') }}</AdminBadge>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)">↑</button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)">↓</button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
             </template>
 
             <dl v-if="!data.redis.ok" class="a-kv">
@@ -203,8 +203,8 @@ onMounted(() => {
           <AdminCard v-else-if="id === 'plugins'" :title="t('Plugin')">
             <template #actions>
               <a class="a-link" href="/special/plugins">{{ t('Details') }}</a>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)">↑</button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)">↓</button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
             </template>
             <p class="a-text">
               {{ t('{:loaded} enabled, {:bundled} bundled with the release: {:list}', { loaded: data.plugins.loaded, bundled: data.plugins.bundled.length, list: data.plugins.bundled.join(', ') }) }}
@@ -228,8 +228,8 @@ onMounted(() => {
           <AdminCard v-else-if="id === 'online' && data.online?.enabled" :title="t('Online users')">
             <template #actions>
               <span class="a-count">{{ t('{:count} online', { count: data.online.count }) }}</span>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)">↑</button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)">↓</button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
             </template>
             <p class="a-text a-text--muted">
               {{ t('Active in the last {:minutes} minutes.', { minutes: Math.max(1, Math.round(data.online.window / 60)) }) }}
@@ -255,8 +255,8 @@ onMounted(() => {
 
           <AdminCard v-else-if="id === 'news'" :title="t('News')">
             <template #actions>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)">↑</button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)">↓</button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
             </template>
             <AdminEmpty v-if="!newsItems.length" :text="t('No news right now.')" />
             <div v-else>
@@ -274,8 +274,8 @@ onMounted(() => {
           <AdminCard v-else-if="id === 'activity'" class="a-span-2" :title="t('Activity')">
             <template #actions>
               <router-link class="a-link" to="/admin/logs">{{ t('View all') }}</router-link>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)">↑</button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)">↓</button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
+              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
             </template>
 
             <AdminEmpty v-if="!data.recentLogs.length" :text="t('Nothing has been recorded yet.')" />

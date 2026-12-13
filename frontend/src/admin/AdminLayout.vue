@@ -137,7 +137,7 @@ const userInitial = computed(() => {
           <span></span><span></span><span></span>
         </button>
         <div class="a-topbar__right">
-          <button class="a-iconbtn" type="button" :title="t('Switch theme')" @click="toggleTheme">
+          <button class="a-iconbtn" type="button" :title="t('Switch theme')" :aria-label="t('Switch theme')" @click="toggleTheme">
             <span :class="['icon', currentTheme === 'dark' ? 'icon-sun' : 'icon-moon']"></span>
           </button>
           <div class="a-user">
