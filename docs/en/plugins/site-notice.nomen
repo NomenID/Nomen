@@ -1,0 +1,59 @@
+<h1>Site Notice: a notice bar on the sign-in page</h1>
+
+Shows a notice bar below the header of the sign-in and registration pages. The official demo site uses it to say
+"accounts on this site belong to this site only, not CaelLabID".
+
+{b}Not distributed with the release package{/b}. The copy lives in the code and is meant for the demo site; if another
+site wants it, change the copy or write your own.
+
+:: Installing
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'site-notice'],
+::end
+
+Requires core {b}≥ 1.5.0{/b}.
+
+:: What it does
+
+Hooks {code}auth.notice{/code}: outputs a block of HTML below the header of the sign-in / registration pages. If
+something already wrote content it doesn't overwrite it (returns the original).
+
+It also registers the {code}homepage.notice{/code} hook, but {b}the core doesn't emit this event yet{/b}, so it's
+dormant — the homepage notice is a different path (a "Home" setting in the backend); don't expect this plugin to show
+anything on the homepage.
+
+:: Changing the copy
+
+The copy is in {code}src/Plugin.php{/code}, as a {code}t(){/code} key:
+
+::code php
+t('This is a demo site. Accounts created here belong to this site only, not to CaelLabID.')
+::end
+
+Changing it means editing all 25 entries under {code}i18n/{/code} too (the key is that same English sentence). Then run:
+
+::code bash
+php docs-internal/i18n/extract.php --check
+::end
+
+:: Styling
+
+{code}assets/notice.css{/code}, which picks colors from the site variables and follows both light and dark themes. Want
+a different look, edit this file; want different pages to look different, the classes passed are {code}site-notice{/code}
+and {code}site-notice--plain{/code}.
+
+:: Pitfalls
+
+::* {b}Don't use it as a real announcement system{/b}. It only appears on the sign-in / registration pages, has no dismiss button and doesn't track read state. For announcements, write your own with the {code}auth.notice{/code} hook, or use the homepage settings item in the backend.
+::* {b}The notice disappears immediately when the plugin is disabled{/b}; no cache clearing needed.
+::* {b}The domain in the copy{/b} ({code}id.caellab.com{/code}) is hard-coded; change it when the site moves to a different domain.
+
+:: Using it as a template
+
+If you want to write your own notice plugin, this one is the smallest complete example: one hook + one CSS file + 25
+locale entries, no routes, no tables. Copying it and changing the copy is faster than starting from a skeleton.

@@ -1,0 +1,73 @@
+<h1>Plugins</h1>
+
+A plugin is a {code}plugins/<slug>/{/code} directory plus a {code}plugin.json{/code}. Installing a plugin does not change core code: put the directory in {code}plugins/{/code},
+and write the name into {code}enabled{/code} in {code}config/plugins.php{/code}.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: The three states
+
+::table
+| State | Meaning |
+| --- | --- |
+| Enabled | Loads normally |
+| Not enabled | In {code}plugins/{/code} but not in {code}enabled{/code} |
+| Enabled but failed to load | In {code}enabled{/code} but skipped, with the reason on the previous line (version not satisfied / missing PHP extension / class not callable) |
+::end
+
+A load failure{b}does not make the site error{/b}; it only writes one line to {code}error_log{/code}. When a plugin "suddenly stops responding", check this state first.
+
+:: Bundled and standalone
+
+::* Six are bundled: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code} and {code}api-code{/code} ({code}search{/code} and {code}api-code{/code} are off by default after installation).
+::* Not bundled: {code}quick-central-login{/code} and {code}site-notice{/code}; clone them yourself.
+::* Each is an independent repository, Apache-2.0, and not tied to the core's version cadence.
+
+The list is in {link:plugins/index.md|Official plugins}.
+
+:: The core stays generic
+
+The Nomen core only contains what every site needs. Site-specific flows, pages, sign-in methods and verification components should be plugins,
+not core changes — otherwise that site maintains a fork on every upgrade. First-party sites follow the same rule: the core is an upstream dependency,
+and site customization lives in {code}plugins/{/code}. The front-end extension points of the sign-in / registration / two-step verification pages are in
+{link:plugin-dev/ui-slots.md|Front-end slots}.
+
+:: Where configuration files live
+
+Plugin configuration lives in {code}config/plugins/<slug>.json{/code}, not inside the plugin directory. Upgrading a plugin never overwrites the site owner's settings.
+
+::code json
+{"base_path": "/w"}
+::end
+
+When read, it is merged onto the defaults; if the file does not exist, the defaults are used. This is the file the admin "Mount points" page writes when changing a path.
+
+:: Writing your own
+
+Start from the skeleton: {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| Topic | Documentation |
+| --- | --- |
+| Directory, manifest, first changes | {link:plugin-dev/index.md|Writing a plugin} |
+| Every manifest field | {link:plugin-dev/manifest.md|Manifest fields} |
+| Hooks | {link:plugin-dev/hooks.md|Hooks} |
+| Pages and routes | {link:plugin-dev/pages-and-routes.md|Pages and routes} |
+| Admin pages | {link:plugin-dev/admin-pages.md|Admin pages} |
+| Templates and assets | {link:plugin-dev/templates-and-assets.md|Templates and assets} |
+| Migrations and commands | {link:plugin-dev/migrations.md|Migrations and commands} |
+| Site API | {link:plugin-dev/api.md|Site API} |
+| Localization | {link:plugin-dev/i18n.md|Localization} |
+| Releasing | {link:plugin-dev/release.md|Releasing a plugin} |
+::end
+
+The full hook list is in {link:hooks/index.md|the hooks reference} (generated; CI fails when a hook is removed from the code but the documentation does not follow).
+
+:: Things not to do
+
+::* {b}Do not ALTER core tables{/b}. Core table structure is not a plugin API and changes on upgrades.
+::* {b}Do not stuff {code}vendor/{/code} into the plugin directory{/b}. Dependencies go into the project root.
+::* {b}Do not write secrets or tokens into the activity log or notification bodies{/b}.
+::* {b}Plugins run with full-privilege PHP{/b}. Only install ones you trust.

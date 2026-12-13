@@ -1,0 +1,58 @@
+<h1>Search</h1>
+
+Search is a bundled plugin ({code}plugins/search/{/code}) that is{b}not enabled by default{/b}. It searches the published pages of the Pages plugin; drafts never appear.
+
+:: Enabling
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} is the mount point; the admin "Mount points" page can change it too.
+
+:: Engines
+
+::table
+| {code}engine{/code} | Description |
+| --- | --- |
+| {code}db{/code} (default) | Runs {code}LIKE{/code} against the {code}pages{/code} table; title hits rank first. Nothing to install |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | Same as OpenSearch; configuration goes in the {code}elasticsearch{/code} section |
+::end
+
+When an external engine cannot be reached, it{b}automatically falls back to {code}db{/code}{/b}, writing only one log line; the search box never 500s.
+
+:: Building the index
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} does not need an index. {code}--fresh{/code} has a window (clear first, then fill); how large sites achieve zero downtime is covered in
+{link:integrate/search-backends.md|Search backends}.
+
+:: API
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+Returns {code}total{/code}, {code}engine{/code} and {code}results{/code} in {code}query.search{/code} ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: Details
+
+Configuration options, caching, Chinese tokenization and the rebuild window: see {link:plugins/search.md|Official plugin / Search} and
+{link:integrate/search-backends.md|Search backends}.

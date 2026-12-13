@@ -1,0 +1,232 @@
+<h1>Admin pages</h1>
+
+The admin shell is a Vue single-page application, but plugin pages are still {b}server-rendered HTML{/b}: the front end fetches
+{code}{title, description, tabs, body}{/code} from {code}/api/admin/plugin/<slug>{/code} and drops the {code}body{/code} into the panel. So a plugin doesn't need to know Vue — it only needs to output HTML.
+
+:: Registering
+
+Declare it in the manifest:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+Or register it in code in {code}boot{/code} (equivalent):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| Field | Description |
+| --- | --- |
+| {code}title{/code} | Page name, written as an English source sentence, passed through {code}t(){/code} when rendered |
+| {code}description{/code} | The description line under the page name, also passed through {code}t(){/code} |
+| {code}handler{/code} | Returns an HTML string |
+| {code}menu{/code} | String = menu label; {code}false{/code} = not in the menu, reachable only directly at {code}/admin/<slug>{/code} |
+| {code}group{/code} | Sidebar group name; omit to keep it flat alongside core pages |
+| {code}order{/code} | Smaller appears earlier; core pages use 10–30 |
+::end
+
+Slugs may only contain {code}a-z{/code}, {code}0-9{/code} and hyphens; an invalid slug is logged and the page is not registered.
+
+:: Tabs
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+When {code}tabs{/code} is present, {code}handler{/code} is ignored. Switching tabs in the front end refetches the JSON with
+a different {code}?tab=<id>{/code}, so each tab's handler must be able to render independently.
+
+:: Forms
+
+Add {code}data-admin-ajax{/code} to the form; the shell takes over submission: it POSTs to the form's {code}action{/code}
+and refreshes the panel on success.
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* Want a confirmation dialog first: {code}data-admin-confirm="Delete this bookmark?"{/code} (the text is escaped, write the copy directly).
+::* To return to an admin page after handling: include {code}<input type="hidden" name="_return" value="admin">{/code} in the form and handle it in your controller.
+::* {b}CSRF is mandatory{/b}: {code}Csrf::field(){/code} outputs the hidden field; call {code}Csrf::verify(){/code} in the handler.
+::* Links to {code}/admin/...{/code} are handled by the SPA; add {code}target="_blank"{/code} to external links.
+
+:: Styling
+
+The admin area ships a set of CSS classes — use them as-is, don't roll your own:
+
+::table
+| Class | Purpose |
+| --- | --- |
+| {code}a-card{/code} | White card container |
+| {code}a-table{/code} | Tables |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | Buttons |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | Form controls |
+| {code}a-field{/code} | Wrapper for a label + control |
+| {code}a-tabs{/code} | Tab bar |
+| {code}a-empty{/code} | Empty state |
+::end
+
+Need extra CSS / JS:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+Both are only output in the admin layout. Paths are relative to the site root, not the plugin directory.
+
+:: Extending core admin pages
+
+Every admin list exposes a {code}filter{/code} that lets plugins add to the data (the semantics of core fields can't be removed):
+
+::table
+| Hook | What you get | What you can add |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | Sidebar menu items | Custom menu items (the kind that don't go through the {code}pages{/code} registry) |
+| {code}admin.dashboard.stats{/code} | Dashboard statistics | Subtract special accounts per the site's definition |
+| {code}admin.dashboard.cards{/code} | Dashboard stat cards | Your own counter cards |
+| {code}admin.dashboard.online{/code} | Online users | Filter the online list |
+| {code}admin.dashboard.recent_logs{/code} | Recent activity | Filter the recent logs |
+| {code}admin.dashboard.site{/code} | The site info block on the dashboard | Additions like runtime status, version |
+| {code}admin.dashboard.news{/code} | The news card on the dashboard | Your own announcements / updates |
+| {code}admin.dashboard.data{/code} | The whole dashboard payload | Last-resort fallback: change fields or pagination |
+| {code}admin.site_health.tests{/code} | Site health test list | Your own health checks |
+| {code}admin.users.query{/code} | User list query | Append {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | User list filter options | Append filter options |
+| {code}admin.users.sorts{/code} | User list sort items | Append sort options |
+| {code}admin.users.rows{/code} | User list rows | Add a column of data per user |
+| {code}admin.users.data{/code} | The whole user list payload | Last-resort fallback: change fields or pagination |
+| {code}admin.user.detail{/code} | User detail payload | Add a block to the detail page |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | App list / detail | Same as above |
+| {code}admin.logs.rows{/code} | Activity log rows | Same as above |
+| {code}admin.settings.data{/code} | Settings page data | Add a section to the settings page |
+| {code}admin.settings.saved{/code} | Saved settings values | Persist or clear caches with them |
+| {code}admin.plugin.page.body{/code} | Plugin admin page HTML | Add things to other plugins' pages (rarely) |
+::end
+
+::: The user list query
+
+{code}admin.users.query{/code} receives {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code},
+{code}limit{/code}, {code}offset{/code} plus {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code} and returns the same shape.
+{code}where{/code} is an array of SQL fragments and {code}params{/code} holds named placeholders; {code}from{/code} and {code}order{/code} are
+spliced into the SQL verbatim — the plugin is responsible for their safety. Filter by related tables with {code}EXISTS{/code}; don't JOIN
+a one-to-many, or the pagination total doubles up. Append filter options in {code}admin.users.filters{/code} and add the matching
+{code}where{/code} in the query based on {code}filter{/code}.
+
+::: Site health test format
+
+Each item appended to {code}admin.site_health.tests{/code}:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} are translated by the plugin itself; the core only groups and displays them.
+
+Dashboard news items ({code}admin.dashboard.news{/code}) use {code}{id, title, date, url, priority, summary}{/code};
+{code}priority{/code} is one of {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} and only affects the badge color.
+
+When adding fields to {code}admin.users.rows{/code}, note: {b}don't put sensitive values in{/b} — admin lists are exported to CSV.
+
+:: A complete example
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+The {code}save{/code} endpoint isn't a {code}/admin/...{/code} page but an ordinary POST route registered in {code}boot{/code}:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+An admin form can POST to any address; {code}data-admin-ajax{/code} only requires a JSON response.

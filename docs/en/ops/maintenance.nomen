@@ -1,0 +1,99 @@
+<h1>Day-to-day operations</h1>
+
+Listed by frequency. Every item can be confirmed with one command — no relying on memory.
+
+:: Daily (or when alerts fire)
+
+::code bash
+# 站点活着
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+
+# 错误日志有没有新的
+tail -50 /www/wwwlogs/example.com.error.log | grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]'
+
+# 磁盘
+df -h /
+::end
+
+:: Weekly
+
+::code bash
+# 备份有没有真的生成（不是看脚本退出码，是看文件大小）
+ls -lh /backup/nomen-*.sql.gz | tail -3
+
+# 数据库大小
+mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS mb
+          FROM information_schema.tables WHERE table_schema='<库>' GROUP BY 1;"
+
+# 日志目录
+du -sh /www/wwwlogs/
+::end
+
+The bar for a backup is "restorable", not "file exists". Drill it at least once a month (see {link:../integrate/backup-restore.md|Backup and restore}).
+
+:: Monthly
+
+::table
+| Item | How to check |
+| --- | --- |
+| Certificate validity | {code}echo \| openssl s_client -connect example.com:443 2>/dev/null \| openssl x509 -noout -dates{/code} |
+| GeoIP library updates | Re-download the mmdb (GeoLite2 updates weekly; without updates, city lookups drift) |
+| Activity log growth | {code}SELECT COUNT(*) FROM activity_logs;{/code}; archive by time if it gets too big |
+| Dependency security | {code}composer audit{/code} (if composer is present) |
+| Slow queries | Check {code}slow_query_log{/code} for new ones |
+::end
+
+:: Quarterly
+
+::* {b}Restore drill{/b}: restore a backup into a test environment; it only passes if you can sign in.
+::* {b}Permission review{/b}: {code}SELECT id, unid, username, role FROM users WHERE role='admin';{/code} — revoke what should be revoked.
+::* {b}Token cleanup{/b}: expired {code}oauth_access_tokens{/code} / {code}oauth_refresh_tokens{/code} can be deleted.
+::* {b}Plugin updates{/b}: run {code}php bin/nomen plugins list{/code} to see if anything was skipped by version requirements.
+
+:: Log rotation
+
+Without rotation, logs will eventually fill the disk.
+
+::code
+/www/wwwlogs/*.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 640 www www
+}
+::end
+
+Both the PHP-FPM error log and the nginx logs must be covered. {b}After editing, dry-run {code}logrotate -d{/code} once{/b} to confirm it matches the files.
+
+:: What monitoring should watch
+
+::table
+| Metric | Normal | Alert threshold |
+| --- | --- | --- |
+| HTTP status codes | 2xx/3xx | 5xx in a row |
+| Response time | < 500ms | > 2s for a minute |
+| Memory pressure {code}full avg300{/code} | < 5 | > 10 |
+| IO pressure {code}full avg300{/code} | < 10 | > 20 |
+| Disk usage | < 80% | > 90% |
+| Database connections | Stable | Near the limit |
+::end
+
+Point your external probe at an address that {b}really renders PHP{/b} (e.g. {code}/special/version{/code}) — it reflects the real state better than a static home page.
+
+:: Updating the software
+
+::code bash
+git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
+# 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
+::end
+
+The full flow and exclusions are in {link:../install.md|Installation / upgrade} and {link:../internals/compatibility.md|Compatibility and upgrades}.
+
+:: Seasonal things
+
+::* Check capacity before the school year / events start — don't scale up on the day.
+::* Put domain and certificate expiry dates on the calendar.
+::* Before handing over operations (including to your own memory three months from now), write down which machine, which directory, and where the backups are.

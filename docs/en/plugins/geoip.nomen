@@ -1,0 +1,72 @@
+<h1>GeoIP: country lookup by IP</h1>
+
+The registration page pre-fills the country from the IP, and the activity log shows the sign-in location. It uses
+MaxMind's GeoLite2 database; {b}you have to install both the database and the PHP dependency yourself{/b} — they
+aren't in the release package.
+
+:: Installing
+
+It ships with the package and is enabled by default, but {b}without the dependency it idles{/b}:
+
+::* {code}class_exists(\GeoIp2\Database\Reader::class){/code} is false → it just shows "database not installed" and doesn't error.
+::* The mmdb file is missing → same as above.
+
+So "installed but nothing happens" is normal behavior, not breakage.
+
+:: Installing the dependency
+
+::code bash
+cd /www/wwwroot/<站点>
+composer require geoip2/geoip2:^3.4
+::end
+
+::* {b}Don't install 2.x{/b}: with 2.x, when {code}names{/code} is null it throws a {code}TypeError{/code} and fatals outright.
+::* A domestic mirror is much faster: {code}composer config repos.packagist composer https://mirrors.tencent.com/composer/{/code}.
+::* {b}Sites without composer{/b}: download the three packages {code}geoip2/geoip2{/code}, {code}maxmind-db/reader{/code} and
+  {code}maxmind/web-service-common{/code} from GitHub and drop them into {code}vendor/{/code} by hand, or just skip this
+  plugin — it isn't required.
+
+Then download the database (a MaxMind account is required; GeoLite2 is free):
+
+::code bash
+mkdir -p data
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<你的key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+::end
+
+{b}Put it in {code}data/{/code}{/b} (that's the default location), not in {code}public/{/code} — that's paid data and
+shouldn't be publicly downloadable.
+
+:: Checking the status
+
+Admins visit {code}/special/geoip{/code}: it lists whether the PHP library is present, the mmdb path, file size,
+database version and copyright date.
+
+:: What it actually changes
+
+::table
+| Behavior | Description |
+| --- | --- |
+| Pre-fill the country on registration | Only affects sites with the {code}country{/code} optional feature ({code}features.country{/code}) |
+| Show a location in the activity log | Adds a country / city column to sign-in records |
+| Doesn't block sign-in | A failed lookup is just empty; a broken database never locks users out |
+::end
+
+{b}It doesn't change the account's country field{/b} — users can still change it by hand; the pre-fill is just convenience.
+
+:: Pitfalls
+
+::* {b}Keep the database up to date{/b}. GeoLite2 updates weekly; left alone, city-level lookups drift after six months. Set up a cron job to pull it monthly.
+::* {b}Behind a CDN every IP is the CDN's{/b}. If Cloudflare sits in front, you must set {code}real_ip_header CF-Connecting-IP{/code},
+  or all visitors show up as Cloudflare's datacenter location.
+::* {b}IPv6{/b}: the mmdb supports it, but the {code}ip_address{/code} column in the log table is {code}varchar(45){/code} — don't change it to 15.
+::* {b}Privacy{/b}: IP-based geolocation counts as personal data in some jurisdictions; mention it in the privacy policy.
+
+:: Checklist
+
+::* [ ] Ran {code}composer require geoip2/geoip2:^3.4{/code}
+::* [ ] {code}data/GeoLite2-City.mmdb{/code} exists and isn't 0 bytes
+::* [ ] {code}/special/geoip{/code} shows "ready"
+::* [ ] The CDN passes through the real IP
+::* [ ] A way to update the database regularly

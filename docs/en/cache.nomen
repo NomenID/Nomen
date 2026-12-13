@@ -1,0 +1,158 @@
+<h1>Cache</h1>
+
+The cache is an acceleration layer, not data storage. {b}When the cache is down, pages should not error — they just get slower.{/b}
+
+:: The four backends
+
+Admin "Settings" → "Cache":
+
+::table
+| Value | Description |
+| --- | --- |
+| {code}auto{/code} (default) | Redis when available, otherwise files |
+| {code}redis{/code} | force Redis; falls back to files when unavailable |
+| {code}file{/code} | files, in {code}data/cache/{/code} |
+| {code}db{/code} | the {code}cache_items{/code} database table |
+::end
+
+The Redis database number comes from {code}redis.db{/code} in {code}config/app.php{/code}; {code}REDIS_DB{/code} in {code}.env{/code} overrides it. When several programs share one Redis,
+{b}give each site its own database{/b}: with the same database number, even prefixing the keys only prevents accidental deletes — it can't stop
+{code}SCAN{/code} / {code}DBSIZE{/code} from seeing each other's keys.
+
+Plugins can register their own drivers:
+
+::code php
+\Nomen\Src\Cache::registerDriver('memcached', static fn() => new MyDriver());
+::end
+
+A driver implements {code}Nomen\Src\Cache\Driver{/code} ({code}get{/code} / {code}put{/code} / {code}forget{/code}; a miss returns {code}null{/code}). To support one-click flush from the admin,
+also implement {code}flush(){/code} from {code}Nomen\Src\Cache\Flushable{/code} — {b}deleting only your own keys{/b}.
+
+:: Fallback chain
+
+::code
+selected backend → file → none
+::end
+
+Every fallback writes a {code}[cache] ... unavailable{/code} line to the error log. {code}none{/code} is not an error state: everything works, it just does a real lookup every time.
+
+{b}Why fall back to files instead of giving up{/b}: file cache has no external dependencies and almost never dies. When Redis goes down, the site shouldn't go down with it.
+
+:: What is cached right now
+
+::table
+| Content | Key | TTL |
+| --- | --- | --- |
+| Version page {code}/special/version{/code} | {code}special:version:<locale>{/code} | 60 seconds |
+| "Latest stable" check | {code}update_check.latest{/code} | 30 minutes |
+| Pages page list | {code}pages:v<generation>:all:<public\|drafts>{/code} | 10 minutes |
+| Pages content HTML + table of contents | {code}pages:md:v<version>:<content hash>{/code} | 7 days |
+| Search results (with the search plugin) | {code}search:<sha1>{/code} | {code}cache_ttl{/code}, 300 seconds by default |
+::end
+
+The version page has to read plugin / skin manifests and license files; caching for 60 seconds is enough to block repeated scans. {b}The key carries the locale{/b}:
+it was missing before, and switching language turned the whole page English (fixed in 1.3.5).
+
+Pages content cache is keyed by the {b}content hash{/b}: changing one character makes a new key, and the old entry expires on its own.
+
+:: Invalidating when content changes
+
+Every Pages create, edit, delete, import and directory-menu change calls {code}Cache::bump('pages'){/code}: the generation number goes up by one, and
+every old key matching {code}pages:v<generation>:*{/code} stops hitting immediately — no need to find them one by one. TTL is only a safety net.
+
+Plugins that cache "a set of data that all dies on one change" should do the same:
+
+::code php
+$key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
+$items = Cache::remember($key, 600, static fn(): array => Store::items($id));
+
+// After the data changes
+Cache::bump('bookmarks');
+::end
+
+:: Flushing the cache
+
+Admin "Settings" → "Cache" → "Flush cache". Only keys under {b}this site's prefix{/b} are cleared:
+
+::* Files: delete {code}data/cache/*.cache{/code}
+::* Database: empty {code}cache_items{/code}
+::* Redis: {code}SCAN{/code} out {code}nomen:cache:<site hash>:*{/code} and delete those — {b}not {code}FLUSHDB{/code}{/b}, other programs may share the same database
+
+If a plugin driver's backend doesn't implement {code}Flushable{/code}, the admin says it's unsupported instead of pretending it flushed.
+
+Equivalent command-line operations:
+
+::code bash
+# File cache
+rm -rf data/cache/*
+
+# Redis: only this site's prefix (the database number is in REDIS_DB in .env)
+redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<site hash>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
+::end
+
+When do you need to flush:
+
+::* After an upgrade the version page still shows the old number (waiting 60 seconds also works).
+::* Plugin / skin manifests changed but the version page didn't.
+::* Switched the cache backend; the old file cache is no longer read (you can manually delete {code}data/cache/{/code}).
+
+:: Size and reclamation
+
+The cache should never drag the site down because it "filled up". Each layer has its own cap:
+
+::table
+| Backend | Reclamation |
+| --- | --- |
+| {code}file{/code} | every write has a 1/50 chance to tidy up: expired files go first; if over {code}file_max_mb{/code}, delete oldest-first down to 80% |
+| {code}db{/code} | expired rows are cleared on write; single entries over 8 MB are simply not cached |
+| {code}redis{/code} | every entry has a TTL and Redis expires it; single entries over 8 MB are simply not cached |
+::end
+
+{b}Redis's {code}maxmemory-policy{/code} is an instance-level setting: it doesn't look at prefixes or databases.{/b} If the instance is set to {code}noeviction{/code},
+every write fails once memory is full (a cache write missing is a miss; a session write failing is being signed out). The prefix guarantees "when we flush,
+we only delete our own", but not "when it's full, it only evicts ours". On a shared instance set the policy to {code}volatile-lru{/code}
+(only evict keys with TTLs), or give this site its own Redis instance.
+
+:: Configuration
+
+::table
+| Item | Where |
+| --- | --- |
+| Backend choice | {code}site_settings.cache.backend{/code}, admin "Settings" |
+| File cache cap | {code}cache.file_max_mb{/code} in {code}config/app.php{/code} (default 64), or the {code}CACHE_FILE_MAX_MB{/code} environment variable |
+| Redis connection | the {code}redis{/code} section of {code}config/app.php{/code}, {code}REDIS_*{/code} in {code}.env{/code} |
+| File cache directory | {code}data/cache/{/code} |
+::end
+
+When the Redis connection fails, sessions also fall back ({code}[Session] Redis unavailable, falling back to file storage{/code}); those two are judged independently.
+
+:: Using it in plugins
+
+::code php
+use Nomen\Src\Cache;
+
+$value = Cache::remember('bookmarks:top', 300, static fn() => Store::top(10));
+::end
+
+Four rules:
+
+::* {b}Give keys enough prefix and dimension{/b} ({code}bookmarks:top{/code}, not {code}top{/code}). Several plugins share one cache space.
+::* {b}Set the TTL by "how old can the data be"{/b}, not "the longer the better".
+::* {b}Don't cache things that must be live{/b}: balances, permission checks and rate-limit counters must not go through the cache.
+::* {b}When a set dies together, use {code}generation{/code} / {code}bump{/code}{/b}; don't {code}forget{/code} one by one on save — missing one means long-lived dirty data.
+
+:: Pitfalls
+
+::* {b}Locale missing in the key{/b}: multilingual sites get "whole page in English" bugs of this class, and they're hard to reproduce (you have to switch language to see it).
+::* {b}Mixing Redis and files{/b}: after switching backends old keys aren't read; don't expect "switching back still hits".
+::* {b}Treating the cache as storage{/b}: if a flush wipes it, don't use it as a data source.
+::* {b}Two caches each writing a copy{/b}: don't cache the same data once in the core and once in a plugin — the invalidation logic will drift apart.
+
+:: Checklist
+
+::* [ ] Production uses Redis or {code}auto{/code}
+::* [ ] Each program on one Redis uses a different database
+::* [ ] A shared Redis instance's policy is not {code}noeviction{/code}
+::* [ ] Flushing only clears this site's prefix
+::* [ ] Plugin-written keys all have prefixes and TTLs
+::* [ ] The cache directory is monitored (the file cache has a cap, but the disk itself needs watching too)

@@ -1,0 +1,52 @@
+<h1>nomen-2026 (default skin)</h1>
+
+A starfield background plus card-style auth pages. It is the default skin; freshly installed sites get it out of the box.
+
+:: Directory
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: Features
+
+::* {b}Starfield background{/b}: {code}require Skins::template('_site_sky'){/code} pulls in the core partial and lays it under the page. If you do not want it, override {code}_site_sky{/code} with an empty file — this is also the example of "a skin can override public partials".
+::* {b}Light / dark{/b}: {code}data-theme{/code} sits on {code}<html>{/code} with two variable sets in {code}style.css{/code}. An inline script prevents the first-screen flash.
+::* {b}Card-style auth pages{/b}: sign-in, registration and two-factor verification are all centered cards; the styles come from the core CSS and the skin only handles the layout.
+::* {b}Mobile drawer{/b}: the {code}_mobile_menu{/code} partial, with a notification badge after signing in.
+
+:: What users see
+
+::* Home page: a title + subtitle + two buttons + body sections (the sections come from the {code}homepage.sections{/code} hook).
+::* Header: logo, navigation ({code}Nav::items(){/code}), the language switcher (when switching is allowed), theme switching and a notification icon.
+::* Footer: a copyright line (the {code}[text](link){/code} form is supported), policy links and {code}Powered by Nomen{/code}.
+
+:: Customization tips
+
+::table
+| What to change | Where to change it |
+| --- | --- |
+| Colors | Override the CSS variables in both {code}:root{/code} and {code}[data-theme="light"]{/code} |
+| Home page copy / buttons | The admin "Home" page; no need to touch the skin |
+| Remove the starfield | Override the {code}_site_sky{/code} template |
+| Footer | Copy {code}config/footer.example.php{/code} to {code}config/footer.php{/code} |
+| Header navigation items | The {code}nav.items{/code} hook; do not edit the layout |
+::end
+
+:: Pitfalls
+
+::* {b}Do not mix up {code}landing.php{/code} and {code}home.php{/code}{/b}: the former is this skin's own landing page template, the latter is the core's default home page. When the admin area switches the home page to "default mode", it uses {code}home.php{/code}.
+::* {b}Do not add a PHP header to {code}app.php{/code} / {code}admin-app.php{/code}{/b}: the Vue components draw the navigation themselves; adding one stacks it twice.
+::* {b}Remember to bump {code}?v={/code} after changing CSS{/b}: the version number of {code}style.css{/code} is hard-coded in the layout; if you change the file but not the version, browsers and CDNs still serve the old one.
+
+:: Source
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026} (Apache-2.0)

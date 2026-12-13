@@ -1,0 +1,118 @@
+<h1>Search backends</h1>
+
+The search plugin ({code}search{/code}) queries the database directly by default and works right after installation. Once there are many pages you can switch to Meilisearch, OpenSearch or Elasticsearch.
+
+{b}Confirm you really need it before switching engines{/b}: the database engine still works at the scale of tens of thousands of pages ({code}LIKE{/code} queries + indexes), while switching to an external engine means one more
+service to maintain, to back up and that can go down.
+
+:: Configuration
+
+{code}config/plugins/search.json{/code}:
+
+::code json
+{
+    "engine": "meilisearch",
+    "per_page": 10,
+    "cache_ttl": 300,
+    "meilisearch": {
+        "host": "http://127.0.0.1:7700",
+        "api_key": "<search-key>",
+        "index": "nomen_pages"
+    }
+}
+::end
+
+::table
+| Key | Description |
+| --- | --- |
+| {code}engine{/code} | {code}db{/code} / {code}meilisearch{/code} / {code}opensearch{/code} / {code}elasticsearch{/code} |
+| {code}per_page{/code} | Results per page, 1–50, default 10 |
+| {code}cache_ttl{/code} | Result cache in seconds, default 300; {code}0{/code} disables the cache |
+| {code}<engine>{/code} | Connection parameters for the matching engine |
+::end
+
+Parameters per engine:
+
+::table
+| Engine | Keys |
+| --- | --- |
+| {code}meilisearch{/code} | {code}host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+::end
+
+{code}host{/code} without a trailing slash is fine; the code handles it. {code}index{/code} defaults to {code}nomen_pages{/code}.
+
+{b}If the engine is misconfigured or unreachable, it automatically falls back to the database{/b}; the search page does not error, it is just slower. So when "Meili is configured but seems to have no effect", check the error log first.
+
+:: Building the index
+
+::code bash
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::* Without {code}--fresh{/code}: only new documents are added (written over by slug).
+::* With {code}--fresh{/code}: {b}first clears every document in the same-named index{/b}, then pushes the full set.
+
+When {code}engine{/code} is {code}db{/code}, this command does nothing and simply tells you no index needs to be built.
+
+:: The window of a full rebuild
+
+{code}--fresh{/code} is "clear in place, then refill": between clearing and finishing, search returns nothing. With only a few hundred pages it takes seconds; with tens of thousands it can take tens of seconds.
+
+{b}If the site is large and you do not want an interruption{/b}, do not use {code}--fresh{/code}; do it in two steps:
+
+::# Create a new index name by hand in Meilisearch (e.g. {code}nomen_pages_new{/code}), point the {code}index{/code} in {code}config/plugins/search.json{/code} at it, and run a {code}search:reindex{/code} without
+  {code}--fresh{/code} (the new index starts empty anyway).
+::# After it finishes, change {code}index{/code} back to the real name, swap atomically with Meilisearch's {code}POST /swap-indexes{/code}, then delete the old index.
+
+{b}Sites whose disk cannot hold both "old + new" copies have to decide for themselves{/b}: {code}--fresh{/code} leaves a gap, while swap needs extra space.
+
+:: Where Meilisearch lives
+
+On a machine with HDDs, {b}the index must go on a fast disk{/b}. Measured: putting Meilisearch's LMDB index on a slow disk took search latency from 60 ms to 9.6 seconds. Logs and backups with sequential access are fine on a slow disk; random-read-heavy data is not.
+
+::code bash
+# confirm the data directory
+grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
+::end
+
+In production, give Meilisearch at least its own process and a {code}master_key{/code}; use a read-only search key for {code}api_key{/code} and never put the admin key in the plugin config — the plugin only needs to write documents and search.
+
+:: What goes into the index
+
+The plugin pushes {b}published Pages pages{/b}: title, summary, plain-text body, slug and updated time. If nothing at all can be found on the search page
+after {code}--fresh{/code}, check in this order:
+
+::# Whether the page is {code}published{/code} (drafts never enter the index).
+::# Whether the row count in {code}search:reindex{/code} output matches the page count in the admin area.
+::# Whether the {code}index{/code} name in the engine matches the config (case, and whether an extra space slipped in).
+
+:: The search page
+
+The mount point defaults to {code}/search{/code} and can be changed in the admin "Endpoints". The query string is {code}?q={/code} and the page number is {code}?page={/code}.
+
+You can also use the site API:
+
+::code
+GET /nomen-api?action=query&list=search&srsearch=<keyword>
+::end
+
+The results carry an {code}engine{/code} field that shows which engine answered this time — useful when troubleshooting.
+
+:: Caching
+
+{code}cache_ttl{/code} defaults to 300 seconds. Search results are cached by "engine + keyword + page + per-page count", so:
+
+::* After editing page content, search only reflects it within at most 5 minutes; clear the cache to see it immediately.
+::* The cache backend is the site-wide one (Redis / files / database); without Redis it lands in files.
+
+:: Checklist
+
+::* [ ] {code}engine{/code} is spelled correctly
+::* [ ] {code}host{/code} is reachable from this site ({code}curl http://127.0.0.1:7700/health{/code})
+::* [ ] {code}api_key{/code} is a search key, not the master key
+::* [ ] {code}search:reindex{/code} was run and the counts match
+::* [ ] For a large site, the disk headroom and the empty window were confirmed acceptable before rebuilding
+::* [ ] The cache time was tuned to the content update frequency

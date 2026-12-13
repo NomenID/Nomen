@@ -1,0 +1,127 @@
+<h1>Writing a plugin</h1>
+
+A plugin is a directory {code}plugins/<slug>/{/code} containing a {code}plugin.json{/code}. Installing one doesn't touch core code: drop it into
+{code}plugins/{/code} and enable it with {code}php bin/nomen plugins enable <slug>{/code} (which writes the directory name into {code}config/plugins.php{/code}'s {code}enabled{/code}).
+
+This page starts from the skeleton repo and turns it into a working plugin step by step. The following pages cover the manifest, hooks, pages,
+admin pages, templates, front-end slots, migrations, the API and multilingual support.
+
+:: 1. Get the skeleton
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+Or just copy the directory. The skeleton already ships one special page, one hook and one stylesheet:
+
+::code
+example/
+├── plugin.json            清单
+├── src/Plugin.php         boot + 钩子处理函数
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+Enable it:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+This step runs the plugin's own migrations, calls the manifest's {code}install{/code} / {code}enable{/code} callbacks, then writes {code}config/plugins.php{/code}. You can also edit the {code}enabled{/code} array in that file directly — same effect, only the callbacks are skipped.
+
+Visit {code}/special/example{/code} to see the little table the skeleton ships with; the sign-in page gains a notice line at the top.
+
+::code bash
+php bin/nomen plugins list
+::end
+
+lists all plugins and their three states: {code}enabled{/code} / {code}not enabled{/code} / {code}enabled but failed to load{/code}. A failed row usually has a reason line above it, like {code}requires Nomen >=1.5.0, current 1.3.10{/code}.
+
+:: 2. What happens when a request comes in
+
+::# {code}public/index.php{/code} calls {code}Plugins::boot(){/code}.
+::# Reads {code}enabled{/code} from {code}config/plugins.php{/code}, sorts the order by {code}requires.plugins{/code}, then reads each {code}plugins/<slug>/plugin.json{/code}.
+::# Validates {code}requires{/code} (the Nomen version, PHP extensions, depended-on plugins). Anything unmet and the plugin is skipped, a line goes to {code}error_log{/code} and nothing shows on the page.
+::# Registers the {code}autoload{/code} PSR-4 prefix, attaches {code}hooks{/code}, {code}provides{/code}, {code}permissions{/code}, {code}settings{/code}, pages, mount points, {code}assets{/code} and {code}schedule{/code}, and calls {code}boot{/code} last.
+::# Core routes are registered after plugin routes, so plugins can't override entries like {code}/login{/code} or {code}/oauth/*{/code}.
+
+{code}boot{/code} runs once per process and suits registering routes, admin pages and CLI commands. {b}Don't{/b} query the database, send mail or write logs in {code}boot{/code} — it runs on every request.
+
+:: 3. First change: rename the slug
+
+The skeleton's slug is {code}example{/code}; renaming it to your own (say {code}bookmarks{/code}) touches four places:
+
+::table
+| Place | What to change |
+| --- | --- |
+| The directory name | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}, {code}description{/code}, the {code}autoload{/code} prefix, and the class names in {code}boot{/code} and hooks |
+| {code}src/Plugin.php{/code} | The {code}namespace Nomen\Plugin\Bookmarks;{/code} line |
+| The {code}Assets{/code} registration | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}, plus the asset file name |
+::end
+
+The conventional namespace prefix is {code}Nomen\Plugin\<capitalized slug>{/code}, with the directory {code}src/{/code}. Class names and file names must match, otherwise PSR-4 can't find them.
+
+:: 4. Change this page
+
+{code}src/Plugin.php{/code}'s {code}renderStatus(){/code} returns an HTML string and the core drops it into the special-page shell:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<template>', $data){/code} renders {code}templates/status.php{/code} and returns the result as a string. Data is passed as an associative array and used as variables directly in the template (it's {code}extract(){/code}ed).
+
+Every output in templates must be escaped — that's a hard requirement:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. Changing copy means changing the dictionary
+
+{code}t(){/code} keys are {b}English source sentences{/b}, not short identifiers. {code}t('Bookmarks'){/code} outputs as-is on an English site; on a Chinese site it looks up the translation for {code}"Bookmarks"{/code} in {code}i18n/zh-hans.json{/code}, falling back to the English sentence when there is none.
+
+So adding a new string means two things: write {code}t('English sentence.'){/code} in code, then add the sentence to {code}i18n/en.json{/code} (key = value) and {code}i18n/zh-hans.json{/code} (key = Chinese translation). Missing languages just fall back to English, no error.
+
+:: 6. Debugging
+
+::* {b}White screen / 500{/b}: check the PHP error log ({code}/www/wwwlogs/<domain>.error.log{/code}; locally, watch {code}php -S{/code}'s output). A plugin failing to load isn't necessarily a fatal error; {code}plugins list{/code} flags it.
+::* {b}Changes don't take effect{/b}: with opcache on and timestamp checks off, reload PHP-FPM; plain PHP files usually work after a save and refresh.
+::* {b}Route 404s{/b}: {code}Plugins::route(){/code} only works inside {code}boot{/code}; even with a mount point declared in {code}plugin.json{/code} you still register the routes yourself.
+::* {b}Hooks don't run{/b}: first confirm the plugin is {code}enabled{/code} with {code}php bin/nomen plugins list{/code}, then check the class and method names in the manifest's {code}hooks{/code}.
+
+:: 7. Don'ts
+
+::* {b}Don't ALTER core tables.{/b} Core table structures aren't a plugin API and change between upgrades. To store data, use your own tables (see {link:migrations.md|Migrations and commands}).
+::* {b}Don't stuff {code}vendor/{/code} into the plugin directory.{/b} Install dependencies at the project root; the plugin just uses the autoloader.
+::* {b}Don't write secrets, tokens or passwords into {code}ActivityLog{/code} or notification bodies.{/b} The admin area and CSV exports will both carry them out.
+::* {b}Plugins run full-privilege PHP{/b}, equivalent to site code. Only install plugins you trust.
+
+:: What's next
+
+::table
+| I want to see | Go to |
+| --- | --- |
+| Every field of {code}plugin.json{/code} | {link:manifest.md|Manifest fields} |
+| Write descriptions, register syntax | {link:../nomencode.md|NomenCode} |
+| Hook in and change behavior | {link:hooks.md|Hooks} |
+| Add pages, routes and public entry points | {link:pages-and-routes.md|Pages and routes} |
+| Add admin pages | {link:admin-pages.md|Admin pages} |
+| Attach UI to front-end pages | {link:ui-slots.md|Front-end slots} |
+| Templates and static assets | {link:templates-and-assets.md|Templates and assets} |
+| Create tables, run migrations, register commands | {link:migrations.md|Migrations and commands} |
+| Enable, disable, uninstall, upgrade | {link:lifecycle.md|Lifecycle} |
+| Add modules to {code}/nomen-api{/code} | {link:api.md|Site API} |
+| Multilingual support | {link:i18n.md|Multilingual support} |
+| Releasing | {link:release.md|Release} |
+::end

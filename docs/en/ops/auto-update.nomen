@@ -1,0 +1,356 @@
+<h1>Automatic updates</h1>
+
+Automatic updates are enabled by default: the feed points at the official release source, the master switch in the admin is on, and once the scheduler is running, the site checks once every 12 hours. By default only the last component (patch) is installed automatically; the second / first component only gets a notice. {code}config/autoupdate.php{/code} belongs to the site itself — neither automatic updates nor upgrade packages overwrite an existing copy.
+
+::> ⚠️ {b}Turn automatic updates off first if you have special requirements.{/b} For example, a site with custom directories, a non-standard database, extra upload directories, or special backup requirements: first turn off the master switch in the admin, edit {code}config/autoupdate.php{/code}, run {code}php bin/nomen update check{/code} to confirm the feed is reachable, then decide whether to turn it back on or change the update flow. Don't edit configuration while automatic updates are running.
+
+:: Update feed
+
+Leave {code}feed{/code} empty to use the official release source; set it to {code}'off'{/code} only if you want to stop checking for updates entirely:
+
+::code php
+// config/autoupdate.php
+return [
+    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    // ...
+];
+::end
+
+Older sites that upgraded with {code}'feed' => ''{/code} in the file will check against the official source after the upgrade too — no manual change needed.
+
+Environment variables can also override it:
+
+::code env
+NOMEN_UPDATE_FEED=https://nomenid.org/official-api/releases/latest
+NOMEN_UPDATE_SCOPE=patch
+::end
+
+{code}/api/version{/code} reports only the version this site is actually running. The official release information is served by the {code}official{/code} plugin on the official site at {code}/official-api/releases/latest{/code}, which reads the official site's {code}data/releases.json{/code}. A normal site does not have this endpoint by default — just point {code}feed{/code} at the official address (or at any static JSON in the same format). The official site needs the {code}official{/code} plugin installed and enabled; normal sites don't. This plugin is {b}not distributed with the core release package{/b}; the endpoint and the file it returns are written by hand in the official site's own {code}config/plugins/official.json{/code}:
+
+::code json
+{
+    "base_path": "/official-api",
+    "routes": {
+        "releases/latest": "data/releases.json"
+    }
+}
+::end
+
+At release time you only edit {code}data/releases.json{/code}; the plugin itself stays untouched.
+
+:: What automatic updates are allowed to do
+
+{code}scope{/code} defaults to {code}patch{/code}: {b}only the last component may change{/b} ({code}1.7.0 → 1.7.1{/code}).
+
+::table
+| Value | Allowed to install automatically |
+| --- | --- |
+| {code}patch{/code} (default) | Only {code}x.y.z → x.y.z+1{/code} |
+| {code}minor{/code} | Second component also allowed ({code}1.7 → 1.8{/code}) |
+| {code}major{/code} | First component also allowed ({code}1.x → 2.0{/code}) |
+::end
+
+Second / first component changes are only announced, not installed automatically; to allow them, explicitly change {code}scope{/code} in the configuration, or set the {code}NOMEN_UPDATE_SCOPE{/code} environment variable. This is the same idea as WordPress — security / minor versions automatic by default, majors opt-in — just more conservative by default.
+
+:: Priority
+
+The feed carries a {code}priority{/code} for every release:
+
+::table
+| Priority | Meaning | Behavior |
+| --- | --- | --- |
+| {code}security{/code} | Security fix | Bypasses the maintenance window, installed immediately |
+| {code}critical{/code} | Critical issue | Bypasses the maintenance window, installed immediately |
+| {code}normal{/code} (default) | Regular fix | Installed within the maintenance window |
+| {code}feature{/code} | Feature update | Notice only by default; installed automatically only when {code}min_priority{/code} is set to {code}feature{/code} |
+::end
+
+{code}min_priority{/code} defaults to {code}normal{/code}, so {code}feature{/code} releases are never installed automatically.
+
+:: Per-site schedule
+
+All of it lives in {code}config/autoupdate.php{/code}:
+
+::code php
+'interval' => 43200,      // 每 12 小时检查一次（秒）
+'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
+'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
+'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+::end
+
+When {code}window{/code} is empty, neither mode restricts the install time (by default it can install any time). {code}window_mode{/code} defaults to {code}allow{/code}; to invert it, write {code}deny{/code} — for example {code}window => '09:00-18:00', window_mode => 'deny'{/code} means no installs during office hours.
+
+Times are computed in the PHP timezone ({code}date_default_timezone_get(){/code}). {code}security{/code} / {code}critical{/code} releases are not limited by the window.
+
+The scheduler itself calls {code}update.check{/code} once an hour, and that task decides whether a real check should happen this time; without cron nothing runs automatically, and the admin shows a notice.
+
+:: Backup: no update if the backup fails
+
+Two backups are made before an update; if either fails the update stops outright and site files stay untouched:
+
+::* {b}Database{/b}: uses the same logic as {code}php bin/nomen backup{/code} ({code}VACUUM INTO{/code} for SQLite, {code}mysqldump{/code} for MySQL); the file lands in {code}data/backups/{/code} with permissions {code}0600{/code}. A timeout (default 300 seconds) also aborts.
+::* {b}Files{/b}: {code}data/updates/backup-<old-version>-<timestamp>.zip{/code}, containing at least:
+::** program files that would be overwritten / deleted;
+::** the whole {code}config/{/code} directory (including {code}installed.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}autoupdate.php{/code});
+::** {code}.env{/code}, {code}public/.user.ini{/code}, {code}public/assets/brand/{/code};
+::** {code}plugins/{/code}, {code}skins/{/code}, {code}templates/{/code};
+::** avatars / proof materials / developer icons (can be disabled with {code}backup.uploads{/code});
+::** {code}data/oidc-key.json{/code}, {code}data/build.json{/code}, etc.
+::* The backup archive is reopened for an integrity check — both the entry count and the file list must match; if the size exceeds {code}backup.max_mb{/code} (default 512 MB) the update aborts to avoid filling the disk.
+::* Use {code}backup.extra{/code} to add extra site-owned files, and {code}backup.exclude{/code} to leave them out.
+
+::: Protecting the site's own files: {code}protect{/code}
+
+Updates only know two kinds of files: {b}program files{/b} follow the version, and {b}site-private files{/b} are never touched. The latter are defined in {code}src/PackageRules.php{/code} and include {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, the upload directories, and {code}public/.user.ini{/code}. Automatic updates and {code}bin/nomen deploy{/code} use the same rules.
+
+Beyond that, if you put things on the site that the program doesn't know about — a custom home template {code}config/home-<slug>.php{/code}, manually installed PHP dependencies, your own static pages — {b}list them in {code}protect{/code} in {code}config/autoupdate.php{/code}{/b}:
+
+::code php
+'protect' => [
+    'config/home-acme.php',
+    'public/assets/enterprise',
+],
+::end
+
+Listing a directory protects the whole subtree. Paths in {code}protect{/code} are neither overwritten nor deleted during an update.
+
+{code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, the other files under {code}config/{/code}, and {code}public/assets/brand/{/code} are "keep if present" — missing ones are only filled in — so manually installed dependencies won't vanish in an update. The only file that follows the new version is {code}config/app.php{/code} (that's how the version number and new config keys are delivered).
+
+{b}These rules are for the package-install logic.{/b} If you bypass {code}bin/nomen deploy{/code} and use {code}rsync --delete{/code} instead, it doesn't know about {code}protect{/code}, and site-private files will still be deleted. Either use {code}bin/nomen deploy{/code}, or generate rsync arguments with {code}php bin/nomen deploy:exclude{/code}.
+
+{b}Rollback only restores program files.{/b} Database migrations are incremental and are not automatically rolled back; if a migration fails, restore the pre-update database backup from {code}data/backups/{/code}. Backups may contain password hashes and keys — keep them out of the web root and don't share them. Database backups are not cleaned up automatically; clear {code}data/backups/{/code} manually from time to time.
+
+:: What one update does
+
+::# Read {code}config/autoupdate.php{/code} and the feed; compare version, scope, and priority.
+::# Fetch the update policy once ({code}policy_url{/code}, the official site by default) to determine whether this version must be signed and which public keys are trusted.
+::# Download the release package to {code}data/updates/{/code} and verify its SHA-256; refuse if no usable hash is available.
+   If a signature is required, fetch the {code}.sig{/code} from the same directory and verify it; stop at this step if it fails.
+::# Extract safely (reject {code}..{/code}, absolute paths, backslashes, symbolic links, and oversized packages); check the version inside the package.
+::# Take the file backup and export the database; stop here if either fails.
+::# Enter maintenance mode — visitors see 503; overwrite files, run core and plugin migrations, clear caches.
+::# Leave maintenance mode and revisit {code}/api/version{/code} to confirm the new version is live.
+::# On success: write the update manifest, log to the activity log, send a success email. On failure: roll back files automatically, send a failure email.
+
+Overwrites skip the site's own things. The full list lives in {code}src/PackageRules.php{/code}; here's just an outline — duplicating it in the docs would only add a place that drifts:
+
+::* {b}Never overwritten or deleted{/b}: {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}public/.user.ini{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, avatar / proof material / developer icon directories
+::* {b}Keep if present{/b}: {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, files under {code}config/{/code} other than {code}app.php{/code}, {code}public/assets/brand/{/code}
+::* {b}Follow the new version{/b}: {code}config/app.php{/code} plus the remaining program files not covered above
+
+:: Release package signatures
+
+A {code}<package-name>.sig{/code} file can sit next to the release package, holding an Ed25519 signature:
+
+::code json
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+::end
+
+The signature covers the package's SHA-256 digest, not the whole zip. Public keys come from two places: the official key built into the core, and {code}trusted_keys{/code} in {code}config/autoupdate.php{/code} (32-byte public keys as {code}key_id => base64{/code}).
+
+Two keys are built in: {code}nomen-2026{/code} (primary, fingerprint {code}9e806c401ddbb82a{/code}) and {code}nomen-2027{/code} (backup, fingerprint {code}a03b4a1b6818728c{/code}); the fingerprint is the first 16 hex chars of the public key's SHA-256. The backup key is unused in normal operation; if the primary leaks, follow "Key rotation / revocation" in the next section.
+
+::* With no public key configured at all, signature verification is skipped and a log line is written — self-hosted feeds aren't blocked.
+::* With keys configured but no {code}.sig{/code} from the feed, or a failed verification, this update aborts without touching site files.
+::* To turn it off entirely: set {code}verify_signature{/code} to {code}false{/code} (or the environment variable {code}NOMEN_UPDATE_VERIFY_SIGNATURE=0{/code}). With it off, only SHA-256 is checked — trust goes entirely to the feed.
+::* Which versions must be signed and which keys count can also be adjusted by the "update policy" in the next section (the policy is signed too — if it can't be changed, it can't be changed).
+
+The publisher signs in two ways:
+
+::code bash
+# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
+  php code-scripts/build-dist.php
+
+# 或者给已经打好的包补签
+php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
+::end
+
+If {code}build-dist.php{/code} doesn't get {code}NOMEN_SIGNING_KEY{/code} it prints "unsigned" and keeps packaging; a package like that, once published, will be refused by sites that have public keys configured.
+
+The private key comes from the file {code}NOMEN_SIGNING_KEY{/code} points to (a base64 64-byte private key); keep it out of the repository and CI. To generate a new pair:
+
+::code bash
+php -r '$k = sodium_crypto_sign_keypair();
+echo "public: ", base64_encode(sodium_crypto_sign_publickey($k)), "\n";
+echo "secret: ", base64_encode(sodium_crypto_sign_secretkey($k)), "\n";'
+::end
+
+Put the public key into {code}trusted_keys{/code} (or have it built into the core), and store the private key in the file {code}NOMEN_SIGNING_KEY{/code} points to.
+
+:: Update policy: whether to sign, which keys to trust
+
+Some things shouldn't have to wait for a user to upgrade: a version you want to relax to "signature not required", or a leaked private key that must be disabled immediately. So before each update, a small — {b}also signed{/b} — policy is fetched:
+
+::code
+GET https://nomenid.org/api/update-policy
+::end
+
+What comes back is the signed file itself, with {code}Cache-Control: public, max-age=1800{/code} and an ETag; sites that have never signed a policy get a 404 and fall back to the local default. To change the address, edit {code}policy_url{/code} in {code}config/autoupdate.php{/code} (empty or {code}off{/code} = don't fetch).
+
+::: What's in the policy
+
+{code}php bin/nomen policy:sign{/code} reads {code}data/update-policy.source.json{/code} and writes {code}data/update-policy.json{/code}:
+
+::code json
+{
+  "signed_from": "1.11.3",
+  "unsigned": [],
+  "revoked_keys": [],
+  "add_keys": {},
+  "expires_at": "2027-12-02T00:00:00Z"
+}
+::end
+
+::table
+| Field | Purpose |
+| --- | --- |
+| {code}signed_from{/code} | This version and later must carry a {code}.sig{/code}; older versions below it aren't chased |
+| {code}unsigned{/code} | Exceptions: versions explicitly allowed without a signature (e.g. snapshot builds that didn't get signed in time) |
+| {code}revoked_keys{/code} | Revoked {code}key_id{/code}s — packages and policies signed by them are no longer accepted |
+| {code}add_keys{/code} | Additional public keys {code}key_id => base64{/code}, usable without shipping a new version |
+| {code}expires_at{/code} | Expiry time; defaults to one year when omitted; after expiry the local default applies |
+::end
+
+The signature covers {code}payload{/code} (a canonical JSON blob in base64), wrapped in {code}{"payload": "...", "sig": {...}}{/code}. Verification only uses {b}the built-in keys plus {code}trusted_keys{/code}{/b}, never keys the policy adds itself — trust can't be issued to itself.
+
+::: How the site uses it
+
+::* Fetched, verified, not expired: decide whether this version must be signed from {code}signed_from{/code} / {code}unsigned{/code}, and adjust the key set with {code}add_keys{/code} / {code}revoked_keys{/code}.
+::* Unreachable, unverifiable, or expired: fall back to the local default (with keys configured, a signature is required), leaving a line in the log. {b}Verification is never disabled just because the endpoint is down.{/b}
+::* Cached locally for 6 hours ({code}data/updates/policy.json{/code}); not every check hits the official site.
+
+::: Key rotation / revocation
+
+::# Generate a new key (see the previous section), add the new public key to {code}add_keys{/code}, and sign a new policy with {b}the old key that isn't revoked yet{/b}.
+::# Once sites fetch it, the new key joins the trust list; the next package can be signed with the new key.
+::# When the old key leaks, sign another policy with the new key and put the old {code}key_id{/code} into {code}revoked_keys{/code}. Packages and policies signed with the old key are rejected from then on.
+
+The order can't be reversed: add the new key first, then publish packages signed with it, and revoke the old key last. Doing it the other way leaves sites still holding the old policy unable to verify the new packages.
+
+::: Self-hosted feeds
+
+A self-hosted mirror using official packages verifies with the built-in keys — nothing to change. If you package and publish everything yourself, two options:
+
+::* Sign your own policy: point {code}policy_url{/code} at your own site, put your public key in {code}trusted_keys{/code}, and sign with {code}php bin/nomen policy:sign{/code};
+::* Or skip it entirely: set {code}policy_url{/code} to {code}off{/code} and fall back to the local rule "a signature is required when keys are configured".
+
+:: Logs and status
+
+All under {code}data/updates/{/code}:
+
+::table
+| File | Contents |
+| --- | --- |
+| {code}state.json{/code} | Last check, pending version, failure records, end-of-support notice, last 10 results |
+| {code}update.log{/code} | One JSON line per step; rotated to {code}.1{/code} past 2 MB |
+| {code}manifest.json{/code} | Which files the last automatic update installed (used to clean up old files next time) |
+| {code}backup-*.zip{/code} | File backups; the last 5 are kept by default |
+| {code}update.lock{/code} | Only one update process at a time |
+::end
+
+The admin's "Settings → Update log" is a separate card: filter by ERROR / WARNING / INFO (the labels show counts), keyword search (over both step names and contents), 100 rows per page, newest first; "Download" returns the raw {code}update.log{/code} (including the rotated {code}.1{/code}), handy for grep when the page filters aren't enough. The panel auto-refreshes while an update is running and stops once the log hasn't been written for two minutes — no idle spinning.
+
+From the CLI, {code}php bin/nomen update status{/code} shows the last 10 entries.
+
+:: End-of-support notices
+
+The feed can carry {code}min_supported{/code} (the global floor), {code}support{/code} (per branch), and {code}active_until{/code} / {code}security_until{/code} (feature-support and security-support end dates). When the current version is below {code}min_supported{/code}, or its branch has reached {code}eol{/code}, both the admin settings card and Site Health show a notice. A branch in its security-support period shows yellow in Site Health's "Nomen support" item, with the end date; feature support is green; "cannot determine" (not red) is shown when the feed is unreachable, the version is self-built, or the admin turned the feed off.
+
+End-of-support branches aren't pushed straight to the newest version:
+
+::* The current branch still has a higher version (usually the last patch) → install that one first; only the check after that suggests crossing branches.
+::* Cross-branch upgrades are {b}never installed automatically{/b}; the admin shows a suggested path, e.g. {code}1.7.3 → 1.8.5{/code}, and the administrator clicks "Update now" or runs {code}php bin/nomen update run{/code}.
+
+:: Failures and retries
+
+::* {b}Download failed, hash mismatch, extraction failed, disk full{/b}: transient failures — no email the first time, retried automatically after an hour; a failure email goes out only after two consecutive failures.
+::* {b}Backup failed / backup too large / database export failed{/b}: abort outright, files untouched.
+::* {b}Overwrite failed, migration failed, or the revisit shows the site didn't come back{/b}: automatically extract the backup and roll back, send a failure email.
+::* {b}Rollback also failed{/b}: send an urgent email; the admin keeps the failure record and pauses automatic retries of the same version.
+::* Afterwards you can click "Clear failure records" in the admin, or run {code}php bin/nomen update reset{/code}.
+
+:: Manual operations
+
+After the admin's "Settings → Automatic updates" finds a new version it shows "Update to x.y.z now". Clicking it only {b}queues{/b} the job — the scheduler executes it in the next minute (core task {code}update.manual{/code}) and the page polls progress. A manual install bypasses the master switch, {code}scope{/code}, {code}min_priority{/code} and the maintenance window, but still goes through preflight, file / database backups, and the failure memory; a version that failed last time needs "Clear failure records" first. A queued request that the scheduler doesn't pick up within 10 minutes is discarded.
+
+::code bash
+php bin/nomen update status   # 看状态、上次结果、最近日志
+php bin/nomen update check    # 只查版本，不安装
+php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
+php bin/nomen update reset    # 清除失败记录
+::end
+
+:: PHP without CA / the server can't reach the feed
+
+Some PHP environments don't ship CA certificates, so the server's own requests to the feed fail ({code}update.log{/code} shows {code}feed unreachable{/code}). "Check in the browser" on the admin's "Settings → Automatic updates" lets the browser read the feed directly: it sends a single GET and displays the version number on the page. {b}The result only lives in the page's memory — nothing is written back to this site and "Update now" is not enabled{/b} — installing still requires the server to reach the feed. To fix it properly, repair PHP's CA setup: update the system's {code}ca-certificates{/code}, or set {code}openssl.cafile{/code} / {code}curl.cainfo{/code} in {code}php.ini{/code}.
+
+The feed (the official site's {code}official{/code} plugin) responds to this GET with {code}Access-Control-Allow-Origin: *{/code}; third-party feeds must allow cross-origin requests too, otherwise the browser can't read them.
+
+:: Feed format
+
+Both shapes are accepted; the client decides which rules to use by whether {code}support{/code} is present.
+
+{b}Single entry{/b} (old format, just one "latest version"):
+
+::code json
+{
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{b}Per-branch listing{/b} (when maintaining several branches at once):
+
+::code json
+{
+  "version": "1.9.0",
+  "min_supported": "1.8.0",
+  "support": {
+    "1.9": { "active_until": "2027-01-08", "security_until": "2027-06-08" },
+    "1.8": { "active_until": "2026-12-20", "security_until": "2027-05-20", "last": "1.8.5" },
+    "1.7": { "status": "eol", "last": "1.7.3" }
+  },
+  "releases": [
+    { "version": "1.9.0", "branch": "1.9", "download": "https://dl.caellab.com/file/nomen/nomen-1.9.0.zip", "sha256": "<64 位>", "priority": "feature" },
+    { "version": "1.8.5", "branch": "1.8", "download": "https://dl.caellab.com/file/nomen/nomen-1.8.5.zip", "sha256": "<64 位>", "priority": "security" }
+  ]
+}
+::end
+
+{code}status{/code} has only three values: {code}active{/code} (releases continue normally), {code}maintenance{/code} (security fixes only), and {code}eol{/code} (no longer supported; may carry {code}last{/code} pointing at the final version). Since 1.18, a branch can be described with just {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}); the client computes the phase from the dates: past the security date means {code}eol{/code}, past the feature date means {code}maintenance{/code}, and the expiry day itself still counts as supported. An explicit {code}status: eol{/code} ends support early; {code}status{/code} is only used when there are no dates. {code}until{/code} is equivalent to {code}security_until{/code}, kept for older clients. Branches not listed are treated as {code}eol{/code}.
+
+How the client picks:
+
+::table
+| Current state | What gets installed | Automatic? |
+| --- | --- | --- |
+| The current branch has a higher version | The highest in the current branch | Decided by {code}scope{/code} (only the last component by default) |
+| Branch {code}active{/code} / {code}maintenance{/code} with no higher version | Nothing | — |
+| Branch {code}eol{/code} or not in {code}support{/code} | The nearest supported branch at the next level up, with an upgrade path | {b}No{/b} — notice only |
+| No {code}support{/code} table (old format) | The global highest version | Decided by {code}scope{/code} |
+::end
+
+At release time, use {code}build-dist.php --feed=<existing releases.json>{/code}: it merges this entry into {code}releases{/code}, keeps {code}support{/code}, and stamps every release with {code}min_supported{/code}. Once dates pass you don't edit the file — the client downgrades by date; to end a branch early, write {code}status: eol{/code} by hand.
+
+Older clients (1.9.0 and earlier) read the list and take only the highest-versioned entry, behaving exactly as with the single-entry format — the new format won't break them.
+
+:: Two environment gotchas
+
+::* {b}Running cron as root is fine{/b}: files written by the overwrite are automatically changed back to the owner of {code}public/index.php{/code} — they don't end up owned by root.
+::* {b}When opcache has timestamp validation off{/b} ({code}opcache.validate_timestamps=0{/code}), FPM keeps running the old code after files update, and the revisit sees the old version and triggers a rollback. Either turn timestamp validation on (recommended), or reload PHP-FPM manually after an update.
+
+:: Troubleshooting
+
+::* {b}The admin says update checks are off{/b}: {code}feed{/code} in {code}config/autoupdate.php{/code} is set to {code}'off'{/code}, or the address isn't an http(s) address. Change it back to the official address (or remove the {code}feed{/code} entry).
+::* {b}Always "already up to date" though the official site has released{/b}: check whether the feed is reachable, or run {code}update check{/code} to see the exact error.
+::* {b}The server reports "feed unreachable" but the browser opens it fine{/b}: PHP is missing CA certificates — fix the CA setup first; temporarily, "Check in the browser" in the admin can show the version, but it can only notify, not install.
+::* {b}No email arrives{/b}: the mail status in the admin "Settings" shows whether it's configured; {code}update.log{/code} also has an {code}email{/code} step.
+::* {b}The site is 503 after an update{/b}: first check whether {code}data/maintenance.json{/code} still exists (a normal update deletes it; it self-expires after at most 15 minutes); then look at the PHP error log and {code}data/updates/update.log{/code}.
+::* {b}Want to turn it off entirely{/b}: switch off the master switch in the admin, or set {code}feed{/code} to {code}'off'{/code}; already-installed versions are not rolled back.

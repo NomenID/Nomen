@@ -1,0 +1,122 @@
+<h1>Integrating external identity providers</h1>
+
+Besides the built-in GitHub / Google / Microsoft / CaelLabID, you can integrate any standard OAuth2 provider. Configuration is changed in the admin
+"Sign-in methods" and is not written into code.
+
+:: Creating one in the admin area
+
+Admin → "Sign-in methods" → New provider. Fields:
+
+::table
+| Field | Description |
+| --- | --- |
+| slug | Used in URLs, {code}/auth/<slug>/redirect{/code} |
+| Name | Text on the button; write the original English phrase (it goes through {code}t(){/code}) |
+| Type | Currently only {code}oauth2{/code} |
+| Authorization URL | Where the browser is redirected to |
+| Token URL | Where tokens are exchanged |
+| User info URL | Where the profile is fetched |
+| Emails URL | Optional; used when fetching multiple emails |
+| scopes | Space-separated, e.g. {code}read:user user:email{/code} |
+| Field mapping | Which key of their JSON is the unique ID / email / display name / avatar |
+| Token auth method | {code}post{/code} (default) or {code}basic{/code} |
+::end
+
+{b}The callback URL has a fixed in-site format{/b}; it is displayed live on the management page with a copy button:
+
+::code
+https://your-site/auth/<slug>/callback
+::end
+
+Enter it in the other app's admin. It must match {b}byte for byte{/b}, including http/https and the trailing slash.
+
+:: Presets
+
+The URLs and field mappings of the four providers are preset in {code}config/identity-providers.php{/code} and are filled in when you create one in the admin area. Editing this file only affects the initial values
+{b}at creation time{/b}; what was already created in the admin area follows the database.
+
+::table
+| Preset | Field-mapping notes |
+| --- | --- |
+| GitHub | {code}subject_field: id{/code}; the email has to be looked up separately via {code}emails_url{/code} |
+| Google | Provides {code}email_verified{/code} |
+| Microsoft | Uses {code}sub{/code} as the ID, not {code}id{/code} |
+| CaelLabID | {code}avatar{/code} is an in-site relative path; a prefix has to be added |
+::end
+
+:: What field mapping actually means
+
+The JSON they return looks like this (for example):
+
+::code json
+{
+  "id": 12345,
+  "login": "someone",
+  "name": "Someone",
+  "email": "someone@example.com",
+  "avatar_url": "https://..."
+}
+::end
+
+The mapping would be:
+
+::code json
+{
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": ""
+}
+::end
+
+::* {code}subject_field{/code} is the {b}unique ID{/b} and must be stable. Using the email as the ID is wrong — emails change.
+::* Leaving {code}email_verified_field{/code} empty means {b}trusting the email they return{/b}. If they have a verification flag (e.g. {code}email_verified: true{/code}), fill it in — otherwise an unverified email can also be
+  auto-merged into an existing account, which is an impersonation hole.
+::* When a field is a {b}dotted path{/b}, it is read nested (like {code}user.email{/code}); see the hints on the management page.
+
+:: Only verified emails are merged
+
+When the provider's email is {b}verified{/b} and matches the verified email of an account on the site, it merges into that account; otherwise a new one is created.
+
+This rule decides whether an email can be used as a cross-site identity:
+
+::* Verified → same person, merge.
+::* Not verified → someone else may have registered it, create a separate account, do not merge.
+
+:: Unbinding and conflicts
+
+Users can unbind a third-party identity in "Settings". After unbinding the account stays, it just can no longer sign in through that entry point.
+
+An account can be bound to several providers. If two identities point to the same email but one of them was never verified, each gets its own account — this is expected behavior.
+
+:: Pitfalls with custom providers
+
+::* {b}PKCE{/b}: if the provider requires PKCE ({code}S256{/code}), tick it when creating in the admin area; Nomen generates and verifies the verifier itself.
+::* {b}Token auth method{/b}: GitHub uses {code}post{/code}; some services only accept {code}Authorization: Basic{/code}. If it is wrong, you get {code}invalid_client{/code}.
+::* {b}Scope separator{/b}: almost all use spaces. A few services want commas; those need a custom implementation.
+::* {b}The user info URL needs a token{/b}: Nomen automatically sends {code}Authorization: Bearer <token>{/code}.
+::* {b}The response is not JSON{/b}: some services return a form format or need a specific {code}Accept{/code} header; those need a separate adapter.
+
+:: Troubleshooting
+
+When the sign-in flow gets stuck, first check which domain the browser is stuck on:
+
+::table
+| Where it stops | Meaning |
+| --- | --- |
+| Their domain | Their side of things: the account is not signed in, the app is not authorized, or the callback URL was not registered |
+| Your site's {code}/auth/<slug>/callback{/code} with a 500 | The field mapping or token exchange is wrong; check the error log |
+| Back at your site's {code}/login{/code}, sign-in not successful | The {code}state{/code} in the callback does not match, or the account-creation logic rejected it (the email was blocked by a policy) |
+::end
+
+The log contains the status code and error body they returned; it {b}never contains tokens{/b}.
+
+:: Checklist
+
+::* [ ] The callback URL was entered byte for byte in their admin
+::* [ ] {code}subject_field{/code} uses a stable field
+::* [ ] {code}email_verified_field{/code} was filled in (if they provide it)
+::* [ ] The scopes request the email (otherwise you will not get it)
+::* [ ] The provider is enabled in the admin area
+::* [ ] Signed in once with a new account through them; confirmed both account creation and sign-in work

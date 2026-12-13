@@ -1,0 +1,68 @@
+<h1>Quick Central Login: first-party skip-consent</h1>
+
+Authorization requests from first-party apps ({code}developer_id = 1{/code}) get the code issued directly without a
+consent page; the callback URL carries a {code}spicallogin{/code} marker, which integrators use to show "quick sign-in
+successful".
+
+{b}Not distributed with the release package{/b}; clone it yourself if you need it. This plugin is essentially the
+implementation of CaelLabID's central sign-in; installing it on other sites is pointless.
+
+:: Installing
+
+::code bash
+git clone https://github.com/NomenID/plugin-quick-central-login plugins/quick-central-login
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr', 'quick-central-login'],
+::end
+
+Requires core {b}≥ 1.10.2{/b} ({code}oauth.authorize.quick{/code} exists since 1.3.2; the
+{code}oauth.authorize.quick.settings{/code} the plugin has used since 1.1.0 exists since 1.10.2).
+
+:: What it does
+
+::# Hooks {code}oauth.authorize.quick{/code}: decides whether the request is from a first-party app and the user hasn't turned off quick sign-in.
+::# If so, returns a marker string and the core skips the per-scope consent list:
+::** The app {b}has already authorized{/b}: the code is issued directly and the callback carries {code}spicallogin=<标记>{/code};
+::** {b}Hasn't authorized yet{/b}: an intermediate page is shown (checkmark animation + auto-submit), the user is brought right back, and the callback {b}doesn't carry{/b} {code}spicallogin{/code}.
+::# Hooks {code}oauth.authorize.quick.settings{/code}: tells the intermediate page that the "turn off quick sign-in" entry is {code}/special/quick-login{/code}.
+::# Gives the user a toggle page at {code}/special/quick-login{/code}.
+
+User preferences live in the plugin's own table {code}quick_login_prefs{/code}; {b}no record means enabled{/b} (on by
+default).
+
+:: What users see
+
+::* On, app already authorized: signing in from a first-party app returns you directly, with no page flash.
+::* On, first use: you first see the checkmark intermediate page, which returns you to the app automatically after 1.2 seconds.
+::* Off: the consent page shows normally.
+::* Users can change it at {code}/special/quick-login{/code}; the intermediate page has an entry too.
+
+:: What integrators need to do
+
+When the callback carries {code}spicallogin{/code}, show a "quick sign-in successful" message — because on this path
+{b}the authorization page may never have rendered at all{/b}; the user comes back without noticing, and without a hint
+they'd think nothing happened.
+
+::code php
+$quick = isset($_GET['spicallogin']);
+::end
+
+{b}Only check whether the parameter is present; never compare its value{/b}: the value is a product marker
+({code}caellab-launch-plan-sister-project-quick-login{/code}) that changes, and differs between instances.
+
+:: Pitfalls
+
+::* {b}{code}developer_id = 1{/code} is the hard-coded first-party check{/b}. If your site's own app isn't id 1, fix its {code}developer_id{/code} in the backend first, otherwise it always goes through the consent flow.
+::* {b}The core removed its built-in quick sign-in{/b} (as of 1.3.2). Old core versions had this capability built in; don't enable both it and the plugin at once.
+::* {b}Showing the consent page is the secure default{/b}. Don't install this plugin on every site just to make the flow "smoother" — it assumes "this app belongs to this very site".
+::* {b}After a user turns it off{/b}, {code}quick_login_prefs{/code} holds a {code}0{/code} row; deleting that row turns it back on.
+
+:: Checklist
+
+::* [ ] Core ≥ 1.3.2
+::* [ ] The first-party app's {code}developer_id{/code} is 1
+::* [ ] {code}/special/quick-login{/code} opens and the toggle saves
+::* [ ] Signing in from a first-party app: no consent page, callback carries {code}spicallogin{/code}
+::* [ ] After turning it off, the consent page shows again

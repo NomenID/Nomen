@@ -1,0 +1,92 @@
+<h1>Multilingual support</h1>
+
+The site interface supports {b}25 languages{/b} ({code}locales/*.json{/code}), with keys being the English source sentence. Switching language doesn't change the URL; it goes through cookies plus account preference.
+
+:: How the language is decided
+
+Priority, highest first:
+
+::# the {code}?lang=<code>{/code} query parameter (compatibility entry)
+::# account preference ({code}users.locale{/code})
+::# cookie
+::# the browser's {code}Accept-Language{/code}
+::# the site default ({code}app.language_default{/code})
+
+{code}?lang={/code} is written back into the cookie, so the next visit doesn't need it.
+
+:: Entry format
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}Keys are English source sentences{/b}, not identifiers. Translators get the context from the sentence itself.
+::* {b}Missing values fall back{/b}: current language → English → the source sentence.
+::* {b}Placeholders use {code}{:name}{/code}{/b}; {code}--check{/code} verifies that placeholders in the source and translation match.
+::* {code}{:sitename}{/code} is a global placeholder, replaced automatically with the site name; call sites don't pass it.
+
+:: Switching entry points
+
+::table
+| Entry | Behavior |
+| --- | --- |
+| Header selector (with JS) | dropdown; after picking, goes to {code}/special/lang?select=<code>&rt=<current page>{/code} |
+| Header selector (no JS) | plain links to {code}/special/lang{/code} |
+| Mobile drawer | only the {code}/special/lang{/code} entry, {b}the homepage carries no {code}rt{/code}{/b} |
+| {code}?lang=<code>{/code} | takes effect directly and writes the cookie |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code} sets the language then 303s back to {code}/login{/code}. {code}rt{/code} only accepts in-site paths.
+
+{b}No {code}?lang={/code} links appear in the page source{/b} (SEO consideration); {code}?lang={/code} is only a compatibility entry.
+
+:: Admin and email
+
+::* {b}The admin is fixed Chinese{/b}: the interface uses {code}tIn('zh-hans', ...){/code} and the Vue dictionaries are pinned to {code}zh-hans{/code}. Deliberate, not a missing translation.
+::* {b}Email follows the recipient's language{/b}: {code}I18n::emailLocale(){/code} goes account preference → site default. Don't hard-code a language.
+
+:: Adding entries
+
+::code bash
+php docs-internal/i18n/extract.php          # generate / top up
+php docs-internal/i18n/extract.php --check  # accept
+::end
+
+Only a fully green {code}--check{/code} counts as done. It reports:
+
+::table
+| Message | Meaning |
+| --- | --- |
+| {code}[missing] present in code, absent from en{/code} | a newly written key isn't in the dictionary |
+| {code}[dangling] present in en, absent from code{/code} | wording changed but the old key remains; delete it after confirming |
+| {code}[missing entry] <language> <key>{/code} | this language file lacks that entry |
+| {code}[placeholder mismatch]{/code} | the {code}{}{/code} in source and translation don't line up |
+::end
+
+{b}Scanning only recognizes literals{/b}: {code}t('Sign in'){/code} is picked up, {code}t($label){/code} is not. So don't compose labels from variables.
+
+:: Adding a new language
+
+::# Add the language definition (code, name, RTL or not) in {code}locales/languages.php{/code}.
+::# Copy {code}en.json{/code} into {code}<code>.json{/code} and translate.
+::# {code}php docs-internal/i18n/extract.php --check{/code}.
+::# For RTL languages confirm that {code}public/css/rtl.css{/code} covers them.
+
+:: Pitfalls
+
+::* {b}Rewording an existing key touches all 25 language files{/b}. To change wording, add a new key and delete the old one once it's dangling.
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b} makes the extractor treat {code}'zh-hans'{/code} as a key; keep the second argument a plain variable.
+::* {b}{code}t(){/code}'s output is composed as HTML{/b} (some keys carry {code}<a>{/code}), so characters like {code}+{/code} in the wording are fine, but interpolated arguments must be escaped yourself.
+::* {b}{code}?lang={/code} in the page source{/b}: it was changed to {code}/special/lang{/code} for SEO; don't add {code}?lang={/code} back into templates.
+::* {b}Translation-quality order{/b}: get the Chinese and English right first; the other languages are machine-translated and then a human passes over the terminology.
+
+:: Checklist
+
+::* [ ] {code}--check{/code} is all green
+::* [ ] The new language is in {code}languages.php{/code}
+::* [ ] RTL languages mirror the layout correctly
+::* [ ] Email uses the recipient's language
+::* [ ] No Chinese hard-coded in templates

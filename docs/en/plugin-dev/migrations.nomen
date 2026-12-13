@@ -1,0 +1,141 @@
+<h1>Migrations and commands</h1>
+
+A plugin that stores data creates {b}its own tables{/b}. Core table structures aren't a plugin API — they change with versions and plugins must not touch them.
+
+:: Migration files
+
+::code
+plugins/example/database/migrations/
+├── 20261113_create_bookmarks.mysql.sql
+└── 20261113_create_bookmarks.sqlite.sql
+::end
+
+Naming rule: {code}<date>_<what>.sql{/code}; use {code}.mysql.sql{/code} / {code}.sqlite.sql{/code} suffixes when the database matters.
+
+::table
+| Suffix | When it runs |
+| --- | --- |
+| {code}.mysql.sql{/code} | MySQL / MariaDB ({code}mariadb{/code} is treated as {code}mysql{/code}) |
+| {code}.sqlite.sql{/code} | SQLite |
+| {code}.sql{/code} | Runs on both (the SQL must be written in a form both accept) |
+::end
+
+They run in {b}dictionary order of file names{/b}, so the date prefix must be a fixed-width format like {code}YYYYMMDD{/code} — not {code}2026-1-3{/code}.
+
+Run:
+
+::code bash
+php bin/nomen plugins migrate            # 所有已启用的插件
+php bin/nomen plugins migrate example    # 只跑这一个
+::end
+
+Ran files are recorded in the {code}plugin_migrations{/code} table (primary key {code}plugin{/code} + {code}filename{/code}). {b}Never edit{/b} a published migration file — it won't rerun, so editing does nothing for sites that already ran it and only makes new sites' schema differ from old ones. Make changes in a new file.
+
+:: Writing migrations — notes
+
+::code sql
+-- MySQL
+CREATE TABLE `bookmarks` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `url` varchar(2048) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_unid` (`unid`),
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+::end
+
+::code sql
+-- SQLite
+CREATE TABLE bookmarks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  unid TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX idx_bookmarks_user ON bookmarks (user_id);
+::end
+
+A few lessons:
+
+::* No prefix on table names (the core uses bare names too).
+::* To expose an ID externally, add a {code}unid{/code} generated with {code}\Nomen\Src\Unid::generate(){/code}; don't expose auto-increment ids to users.
+::* A {code}user_id{/code} pointing at the core's {code}users.id{/code} is fine (a reference, not a modification), but {b}don't add foreign key constraints{/b}: the core doesn't want plugin tables blocking user deletion — clean up after user deletion yourself, or leave orphan rows.
+::* Use {code}datetime{/code} for times, not {code}timestamp{/code} (MySQL timezone and 2038 problems).
+::* Build indexes for your queries; things like {code}user_id{/code} almost always need one.
+
+:: Commands
+
+A plugin can register CLI commands for backfilling data, rebuilding indexes or running one-off fixes:
+
+::code php
+public static function boot(): void
+{
+    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+}
+::end
+
+::code php
+final class Commands
+{
+    public static function prune(): int
+    {
+        $db = \Nomen\Src\Database::getInstance();
+        $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
+        $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
+
+        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+    }
+}
+::end
+
+Return value conventions:
+
+::table
+| Return | Output |
+| --- | --- |
+| String | Printed as-is |
+| Integer | {code}Done (N){/code} |
+| {code}null{/code} | Nothing printed |
+::end
+
+::code bash
+php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins example:prune
+::end
+
+Command names conventionally look like {code}<slug>:<action>{/code}. Argument handling is yours: {code}$argv{/code} carries the whole command line; something like {code}php bin/nomen plugins example:sync --dry-run{/code} requires parsing {code}$GLOBALS['argv']{/code} in your handler.
+
+:: Differences from core migrations
+
+::table
+| | Core | Plugin |
+| --- | --- | --- |
+| Directory | {code}database/migrations/{/code} | {code}plugins/<slug>/database/migrations/{/code} |
+| Command | {code}php bin/nomen upgrade{/code} | {code}php bin/nomen plugins migrate{/code} |
+| Records table | Versions recorded in {code}app_meta{/code} | {code}plugin_migrations{/code} |
+| Who maintains | Core maintainers | Plugin authors |
+::end
+
+{code}upgrade{/code} also handles version recording and data backfills (like filling in UNIDs) — plugins don't manage those.
+
+:: Backup
+
+Back up the database before migrating — common sense, but worth putting in the plugin's README:
+
+::code bash
+mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+::end
+
+{b}Don't keep backups in the web root{/b} — {code}.sql{/code} files get downloaded directly.
+
+:: Checklist
+
+::* [ ] Both {code}.mysql.sql{/code} and {code}.sqlite.sql{/code} written, both run locally
+::* [ ] File names start with {code}YYYYMMDD_{/code}
+::* [ ] No ALTER on core tables
+::* [ ] No foreign keys pointing at core tables
+::* [ ] Commands end with readable output (a number or a sentence)

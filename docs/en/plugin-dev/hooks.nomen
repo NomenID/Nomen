@@ -1,0 +1,474 @@
+<h1>Hooks</h1>
+
+Hooks are seams the core opens deliberately, in two kinds: {code}run{/code} means "something happened — notify listeners", and {code}filter{/code} means "you can still change this value".
+
+{b}Whether someone passes — password checks, two-factor, recovery review — is still decided by the core{/b}; a plugin can't wave a user through verification.
+When you want to decide "should this sign-in be screened first" by IP, device or risk score, use {code}auth.login.pre{/code} / {code}auth.register.pre{/code}:
+they can only allow, reject, or require an extra human check — they never see the password and can't bypass the second factor.
+
+:: The two semantics
+
+::table
+| | Callback receives | Callback returns | Who it affects |
+| --- | --- | --- | --- |
+| {code}run{/code} | Event arguments | {code}null{/code} / {code}true{/code} continues, {code}false{/code} aborts | Only the callbacks after it |
+| {code}filter{/code} | The current value + context arguments | {code}null{/code} leaves it, anything else replaces | The result the core receives |
+::end
+
+{code}run{/code} callbacks {b}may only return {code}null{/code}, {code}true{/code} or {code}false{/code}{/b}. Any other value — an array, a string — throws
+{code}UnexpectedValueException{/code} and 500s the whole request. This is the easiest trap to fall into; something like {code}return $this->log(...){/code}
+is simply wrong.
+
+{code}run{/code} events are abortable by default (the first callback returning {code}false{/code} stops all the rest). Returning {code}false{/code} in an
+event declared {code}abortable: false{/code} throws {code}RuntimeException{/code} instead.
+
+:: Registering in the manifest
+
+Three forms; priority defaults to 10, smaller numbers run first:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+You can also register in code (inside {code}boot{/code}):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+If the manifest can express it, don't write code: registrations in code are harder to find, and debugging means checking two places.
+
+:: Removing and replacing other callbacks
+
+Plugins don't need to change each other's code; whichever loads later can remove what the other attached:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} reports whether it actually removed anything. Old names registered via aliases ({code}Hooks::alias(){/code}) count as well — you don't need to remove in two places.
+
+To replace core behavior, attach your own implementation at {code}Hooks::EARLY{/code} and then {code}remove(){/code} the core callback. Core callbacks are marked with source {code}core{/code}; {code}php bin/nomen hooks{/code} shows who's on each event.
+
+Priority constants: {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIORITY{/code} (10), {code}Hooks::LATE{/code} (20). Plain numbers still work.
+
+:: Inspecting context inside a callback
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: how many times the event fired in the current request, including aborted runs.
+::* {code}Hooks::doing($event){/code}: whether you're inside this event's callback stack right now (useful with nested triggering).
+::* {code}Hooks::current(){/code}: the name of the event currently running; returns {code}null{/code} outside a callback.
+
+:: all: one hook for every event
+
+For debugging, tracing or metrics you don't need to attach to events one by one:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+It runs before every event and receives the event name and the argument array. {b}Return values are always ignored{/b} and it can't abort anything — to change values, attach to the specific event. {code}all{/code} itself never triggers {code}all{/code} again, so there's no recursion.
+
+:: Writing a filter
+
+The first argument is the current value, the rest is context:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+Returning {code}null{/code} means "don't change it". To let others run first and tidy up last, set a larger {code}priority{/code}.
+
+{b}A {code}filter{/code}'s return value is used as-is{/b}, so when you inject strings into hooks like {code}meta.tags{/code} or {code}layout.head{/code}, escape any user input inside them yourself: {code}htmlspecialchars(){/code}.
+
+:: A few common ones
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: injecting content into pages
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} sits below the header on the sign-in and registration pages and works in both the PHP and Vue render paths — the easiest place to post an announcement. {code}homepage.sections{/code} is an array; return an array of HTML fragments that get appended to the default home page body.
+
+::: {code}nav.items{/code}: adding links to the navigation
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+The PHP layout and the Vue shell share this result, so adding once covers both. {code}href{/code} must be an in-site path or a full absolute URL.
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: keeping your own record
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+A {code}run{/code} callback with {b}no return value{/b} returns {code}null{/code}; don't write expressions other than {code}return true;{/code}.
+
+::: {code}meta.tags{/code}: adding meta tags
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+Keys starting with {code}og:{/code} are output as {code}property{/code}, the rest as {code}name{/code}. Values are escaped once.
+
+::: {code}oauth.authorize.quick{/code}: skipping the consent page
+
+This is a product-policy hook; its first argument is {code}null{/code}:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+The returned string is sent to the integrating party as the {code}spicallogin{/code} parameter, so don't put user information in it. Write your decision logic clearly; returning {code}null{/code} by default is the safest.
+
+Apps already authorized redirect straight away (the user agreed before); apps not yet authorized show an intermediate page first (a checkmark animation) then submit automatically. The intermediate page doesn't carry {code}spicallogin{/code}, so the integrating party won't pop another prompt.
+
+::: {code}oauth.authorize.quick.settings{/code}: the settings entry on the intermediate page
+
+The intermediate page says quick sign-in "can be turned off anytime in settings"; this hook decides where that link points:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+It only fires when {code}oauth.authorize.quick{/code} granted quick sign-in and the intermediate page is being rendered. The core hardcodes no plugin's settings-page address.
+
+::: {code}oauth.scopes{/code}: adding your own scopes
+
+Return the complete "scope => consent-page description" map. The core ships {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} /
+{code}bot.keys{/code}; add your own entries and they're picked up by the consent page, app registration and the OIDC discovery document alike:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+A scope only controls "can it be obtained"; add the actual data yourself in {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) or {code}oidc.claims{/code} (id_token). The app must also check the scope when registering, otherwise it's dropped from authorization requests.
+
+:: Sign-in / registration risk control: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+These two are "screen it" hooks that return an array:
+
+::table
+| Key | Description |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (let through), {code}block{/code} (reject), {code}challenge{/code} (require a human check), {code}degraded{/code} (a dependency is unavailable) |
+| {code}message{/code} | The finished message shown to the user; when empty, the core uses its built-in fallback |
+| {code}payload{/code} | Only merged into AJAX failure responses for the front end to handle (e.g. trigger a proof-of-work) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} covers password, email-code and third-party sign-in; {code}auth.register.pre{/code} covers the core registration page and third-party first-time account creation. {code}context{/code} provides {code}identifier{/code}, {code}accounts{/code} (only {code}id{/code} / {code}username{/code} / {code}email{/code}), {code}ip{/code} and {code}user_agent{/code} — {b}no password{/b}. Returning {code}challenge{/code} makes that client require an image captcha on its next attempt.
+
+When your risk service itself is unavailable, pick a policy explicitly: return {code}allow{/code} (let through) or {code}degraded{/code} (reject and say the service is unavailable). Don't let exceptions escape the hook — that would 500 everyone's sign-in.
+
+To record failure counts or report risk results, use {code}auth.login.failed{/code} ({code}message, userId, context{/code}). Use {code}user.login.succeeded{/code} for successful sign-ins and {code}user.registered{/code} for successful registrations.
+
+{code}auth.page{/code} ({code}page, context{/code}) fires before the sign-in / registration / temporary-key pages render — good for setting device cookies or pre-seeding challenge state. It only runs when those pages actually render, not on every request.
+
+:: Intercepting password / recovery flows: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+These three hooks share the same decision shape as sign-in risk control, but there's {b}no {code}challenge{/code}{/b} — password and recovery flows have no human-check entry. {code}decision{/code} can only be {code}allow{/code} (let through), {code}block{/code} (stop this operation) or {code}degraded{/code} (a dependency is unavailable); {code}message{/code} is the finished message and {code}payload{/code} only merges into AJAX failure responses.
+
+{code}user.password.change.pre{/code} fires before a new password hash is written and covers four entry points, distinguished by {code}context.source{/code}: {code}settings{/code} (change password in settings), {code}recovery{/code} (change password through recovery), {code}email_code{/code} (email-code reset) and {code}admin{/code} (admin reset, which additionally provides {code}admin_id{/code} / {code}admin_username{/code}). {code}context.new_password{/code} is the {b}new password in plaintext{/b} — good for weak-password or breach-database checks; be careful not to log it. The core's length, confirmation and old-password checks all run before this; what the plugin screens is "passed validation but the policy forbids it".
+
+{code}recovery.submit.pre{/code} fires before a recovery request is written to the database or notifications are sent; {code}context{/code} holds {code}user_id{/code}, {code}username{/code}, {code}account_email{/code}, {code}contact_email{/code}, {code}description{/code}, {code}birth_match{/code} / {code}gender_match{/code}, {code}attachments{/code}, {code}ip{/code} and {code}user_agent{/code}. When blocked, the user returns to the request page with their entries kept and no ticket is created.
+
+{code}recovery.review.pre{/code} fires before an admin approves, rejects or resends a recovery link; {code}context.action{/code} is {code}approve{/code} / {code}reject{/code} / {code}resend{/code}, with {code}request{/code} (the ticket row), {code}user{/code} (the account row), {code}admin_id{/code}, {code}admin_username{/code} and {code}note{/code} also provided. Good for site policies like "high-risk tickets must be double-checked by two admins".
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: Human check: {code}auth.human_check{/code}
+
+If your site wants to replace the core's arithmetic captcha with something like proof-of-work or a third-party challenge, use this filter:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: whether a captcha is needed this time; {code}false{/code} hides the input field on the page.
+::* {code}verified{/code}: the plugin has already completed the human check; {code}true{/code} makes the core skip verifying the captcha.
+::* {code}context.page{/code} is {code}login{/code} / {code}register{/code}; {code}context.stage{/code} is {code}render{/code} (rendering the page) / {code}verify{/code} (on submit).
+::* The defaults are the core's original behavior: sign-in decides by IP frequency, registration always requires it. Non-array returns or exceptions fall back to the defaults.
+
+:: SEO and response headers
+
+::: {code}meta.robots{/code}: controlling noindex
+
+Return an array of directives. The admin layout is already {code}noindex, nofollow{/code} by default; other pages can decide per path:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+The directives are joined into {code}<meta name="robots" content="noindex, nofollow">{/code}; an empty array means don't output this tag. {code}meta.tags{/code} can also change {code}robots{/code}, but {code}meta.robots{/code} is more explicit — prefer it for per-path decisions.
+
+::: {code}http.headers{/code}: response headers like CSP, HSTS
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} is {code}view{/code} / {code}json{/code} / {code}redirect{/code}. An array of values sends multiple headers with the same name; newlines in header names and values are stripped.
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): before the full-page HTML is output; good for injecting analytics scripts or rewriting links site-wide.
+::* {code}robots.txt{/code} ({code}body{/code}): return the complete body; you can append {code}Disallow{/code}.
+::* {code}sitemap.xml{/code} ({code}xml{/code}): return the complete XML.
+
+:: Request lifecycle
+
+These hooks don't serve a specific feature; they're seams into {b}the request itself{/b}:
+
+::table
+| Hook | Type | Arguments | Use |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | Before route matching; return {code}false{/code} to say you've already output a response and no further matching happens |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | Before the catch-all 404 when no route matched; return {code}false{/code} to say you handled it |
+| {code}api.request{/code} | filter | {code}params{/code} | After {code}/nomen-api{/code} parameters are merged, before validation; can change parameters |
+| {code}api.response{/code} | filter | {code}data{/code} | Before a normal {code}/nomen-api{/code} response is encoded |
+::end
+
+{code}request.before{/code} suits maintenance pages, IP blocks and whole-site redirects; {code}route.not_found{/code} suits custom permalinks and old-URL redirects. When either returns {code}false{/code}, {b}you must send the response yourself{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} all work) — otherwise visitors get a blank 200.
+
+:: Account change notifications
+
+{code}user.password.changed{/code} ({code}userId, source{/code}), {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code}), {code}user.profile.changed{/code} ({code}userId, profile, before{/code}), {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code}) and {code}user.deleted{/code} ({code}userId, username, email{/code}) fire after the corresponding action succeeds. {code}source{/code} is {code}settings{/code} / {code}recovery{/code} / {code}email_code{/code}; use it when you need to distinguish where a password change came from. The avatar hook passes a file name without the {code}/assets/avatars/{/code} prefix. These hooks run after the database write; the deletion hook runs before deletion.
+
+:: Hooks of your own
+
+A plugin can also open its own hooks for other plugins to plug into. Declare them in {code}plugin.json{/code} first:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+A string value is just a description; an object can carry {code}type{/code} ({code}run{/code} / {code}filter{/code}), {code}args{/code} and {code}since{/code}.
+
+Rules:
+
+::* Hook names must start with the plugin slug plus a dot ({code}bookmarks.{/code}); the core logs non-conforming names and skips them.
+::* Declaration is only registration; actually firing still means calling {code}Hooks::run(){/code} / {code}Hooks::filter(){/code}:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* You can also register in code inside {code}boot{/code}; same effect:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* Other plugins subscribe like any normal hook, either in the manifest's {code}hooks{/code} or in {code}boot{/code}.
+::* {code}php bin/nomen hooks{/code} lists the core hook catalog (types and arguments), {b}runtime{/b} listeners, which hooks plugins declared and
+   which are deprecated; {code}php bin/nomen hooks bookmarks.saved{/code} shows a single hook's type, arguments and listeners.
+   The core catalog comes from {code}src/HookCatalog.php{/code}; docgen generates it from {code}hooks.json{/code} and CI checks it for staleness.
+
+::: Renaming and deprecating: {code}Hooks::alias(){/code}
+
+When renaming a hook, don't just delete the old name — older plugins would silently stop working. Add an alias:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+Both directions work: firing the new name still runs old listeners, and firing the old name runs new ones; the first use of the old name writes a deprecation notice to {code}error_log{/code}. {b}Arguments must stay compatible{/b} — an alias only changes the name, not the order or meaning of the arguments.
+
+:: All hooks
+
+The complete list grouped by domain (types, arguments, timing, triggering files) is in {link:../hooks/index.md|Hooks reference}. It's generated; when a hook is removed from the code and the docs lag behind, CI reports an error.
+
+:: Debugging
+
+First confirm the plugin is loaded:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+Then check whether the hook is registered. The fastest way is to temporarily put this at the first line of your callback:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} writes to the server error log, not to the page. Remove it after debugging.
+
+If a hook doesn't seem to work on Vue-rendered pages, first sort out which render path it is: {code}auth.notice{/code} runs on both paths, while the {code}admin.*{/code} batch only affects the data returned by {code}/api/admin/*{/code} — page caches or front-end state can make it look dead.

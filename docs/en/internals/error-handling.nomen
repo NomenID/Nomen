@@ -1,0 +1,107 @@
+<h1>Error handling</h1>
+
+There is only one principle: {b}the error-reporting step itself must not blow up again{/b}. So the error page does not read the language pack, does not read the skin and does not query the database — if any of those three is broken, you still see a human sentence instead of a blank screen.
+
+:: The error page
+
+{code}src/ErrorPage.php{/code} handles every exit:
+
+::table
+| Entry | Trigger |
+| --- | --- |
+| {code}Response::error($code, $message){/code} | A controller reports an error on its own |
+| {code}set_exception_handler{/code} | An uncaught exception |
+| {code}register_shutdown_function{/code} | A real fatal error (out of memory, parse error) |
+::end
+
+It first discards whatever half-rendered HTML sits in the buffer and then renders, so you never see "a page rendered halfway + a block of red text underneath".
+
+{code}Response::error(){/code} supports these codes: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Call it directly from plugins:
+
+::code php
+Response::error(404);                                  // 最常用：不告诉对方这条存不存在
+Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+::end
+
+{b}Always return 404 for unauthorized access, not 403{/b}: 403 is equivalent to confirming "this record exists", which can be used for probing.
+
+:: The 500 error code
+
+500 and above generate an 8-digit hexadecimal code that is written both into the error log and onto the page:
+
+::code
+[nomen] [3f9a1c7e] error 500 @ /admin/users
+[nomen] [3f9a1c7e] RuntimeException: ... in /www/wwwroot/x/src/Foo.php:42 @ /admin/users
+::end
+
+Have the user report this code to you; {code}grep 3f9a1c7e{/code} locates that occurrence. 4xx responses do not generate a code (they are normal refusals, not failures).
+
+:: APP_DEBUG
+
+With {code}APP_DEBUG=1{/code} in {code}.env{/code}, the 500 page includes the exception type, message, file and line, and the stack trace; with it off, only the code is shown.
+
+{b}Never enable it in production.{/b} It exposes file paths and internal structure. It is handy for local debugging; check once before delivery:
+
+::code bash
+grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+::end
+
+:: Logging
+
+Everything goes through {code}error_log(){/code} into the PHP-FPM error log (on BaoTa setups, {code}/www/wwwlogs/<domain>.error.log{/code}). Prefixes in square brackets make grepping easy:
+
+::table
+| Prefix | Source |
+| --- | --- |
+| {code}[nomen]{/code} | Core errors |
+| {code}[Plugins]{/code} | Plugin loading, hook registration |
+| {code}[SECURITY]{/code} | Configuration problems like a missing pepper |
+| {code}[Session]{/code} / {code}[redis]{/code} | Session backend fallback |
+::end
+
+For debugging inside plugins, write the same way:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{b}Do not write user data into logs{/b}: emails, privacy beyond IPs, tokens and password hashes all stay out. Logs are seen by operators, get backed up and get pasted around.
+
+:: Common error codes
+
+::table
+| Code | When to use |
+| --- | --- |
+| 400 | Invalid arguments (not a missing CSRF — that one follows whatever 419/403 semantics you decide) |
+| 403 | We clearly know who the requester is, but they lack permission |
+| 404 | The resource does not exist, or you do not want to reveal whether it exists |
+| 405 | Wrong method (a GET endpoint hit by POST) |
+| 429 | Rate limited (the response header carries {code}Retry-After{/code}) |
+| 500 | A problem in code / configuration |
+| 503 | Maintenance, or a dependency is unavailable |
+::end
+
+:: Blank / half pages
+
+::table
+| Symptom | What to check first |
+| --- | --- |
+| Pure white, no output at all | The PHP fatal error was caught by the shutdown handler, but the log should have a {code}[nomen] [xxxx]{/code} entry |
+| Half a page, then it stops | A template {code}require{/code}d a file that does not exist, or {code}exit{/code} terminated early |
+| 500 but no {code}[nomen]{/code} in the log | Likely an error at the nginx / php-fpm layer (502, connection refused), not PHP |
+| Chinese characters all turn into question marks | The database connection is not set to utf8mb4, or the file itself is not UTF-8 |
+::end
+
+{code}php -l{/code} only checks syntax; runtime errors (calling a method that does not exist, type mismatches) rely on the logs. PHP 8 is strict about types, so fallbacks like {code}$x ?? ''{/code} must be present when they should be.
+
+:: Customizing the error page
+
+The styles and copy of {code}ErrorPage{/code} are built in and {b}do not go through the skin{/b} (it displays even when the skin is broken). To change it you can only edit {code}src/ErrorPage.php{/code} — not recommended in a publicly released project, since upgrades overwrite it. If you really want to brand it, change the static strings there; do not hook in a database.
+
+:: Checklist
+
+::* [ ] {code}APP_DEBUG{/code} is off in production
+::* [ ] New {code}Response::error(){/code} calls use an appropriate code (not 500 for everything)
+::* [ ] Unauthorized access returns 404
+::* [ ] The 500 code can be found in the logs
+::* [ ] No passwords, tokens or private keys in the logs

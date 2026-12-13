@@ -1,0 +1,49 @@
+<h1>TOTP QR: drawing the QR code locally</h1>
+
+The QR code on the two-step verification settings page is drawn {b}in the browser{/b} by this plugin. Without it, the
+settings page only shows the key text and users enter it manually.
+
+Why a separate plugin: before, the {code}otpauth://{/code} address was concatenated into a third-party QR service's URL,
+which handed the two-step secret to someone else. Now the secret never leaves your site.
+
+:: Installing
+
+Ships with the package and is enabled by default; {b}needs no configuration{/b} and no tables.
+
+:: How it works
+
+The plugin provides a global object:
+
+::code js
+window.NomenQr = {
+    render: function (uri) { return { size: 200, path: 'M...' }; }
+};
+::end
+
+The core's settings page (Vue component {code}TotpSection{/code}) draws a {code}<svg>{/code} when it gets
+{code}{size, path}{/code}; without it, it degrades to "cannot load the QR code; enter the key manually". Hence:
+
+::* Plugin disabled → the feature degrades, no error.
+::* Plugin failed to load → same.
+::* Want to swap the implementation (say, a WebAssembly QR library) → just keep this interface.
+
+It's registered to load only on {code}/settings{/code} and {code}/recovery/secure{/code}; nowhere else.
+
+:: Implementation notes
+
+The encoder is bundled ({code}assets/qr.js{/code}): byte mode, error correction level M, versions 1–10, automatic mask
+selection. No external dependencies, no network requests, and it reads nothing outside {code}window{/code}.
+
+:: Pitfalls
+
+::* {b}Don't load {code}qr.js{/code} manually on other pages{/b}: it registers a global object, and loading it again is pointless.
+::* {b}Don't log the key into {code}console.log{/code}{/b}: it's the easiest mistake when debugging QR codes, and the browser console can be screenshotted and read by browser extensions.
+::* {b}Dark theme{/b}: QR codes are scanned on a white background, and the core already handles the background color; when styling it yourself, don't make the background dark.
+::* {b}The key length determines the version{/b}: oversized keys (>32 bytes) use higher versions; {code}qr.js{/code} supports up to version 10; anything longer can't be drawn.
+
+:: Checklist
+
+::* [ ] {code}/settings{/code} shows a QR code
+::* [ ] Scanning with a phone adds it to an authenticator
+::* [ ] No error after disabling the plugin (it degrades to manual entry)
+::* [ ] Nothing on the page prints the key to the console

@@ -1,0 +1,103 @@
+<h1>The path of a single request</h1>
+
+From the moment a visitor clicks a link until the browser gets the HTML, there are a fixed dozen or so steps. When debugging "why does this not take effect" or "why was I bounced to another page", walking through them in order beats sprinkling {code}var_dump{/code} everywhere.
+
+:: The stages
+
+::table
+| # | Where | What happens |
+| --- | --- | --- |
+| 1 | nginx | Static files are served directly; {code}try_files{/code} hands everything else to {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | Checks whether the site is installed; if not, 302 to {code}/nomen-install/{/code} |
+| 3 | Same as above | Loads {code}src/I18n.php{/code}; the global {code}t(){/code} is defined here |
+| 4 | Same as above | Outputs the security response headers (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | Reads cookies, restores the session, decides whether to renew based on {code}login_ttl{/code} / {code}login_max_ttl{/code} |
+| 6 | {code}I18n::init(){/code} | Settles the language: {code}?lang{/code} > account preference > cookie > browser > site default |
+| 7 | {code}Plugins::boot(){/code} | Reads {code}config/plugins.php{/code}, validates {code}requires{/code}, registers autoload / hooks / special pages / admin pages / mount points, then calls each plugin's {code}boot{/code} |
+| 8 | Core {code}Nav::add(){/code} etc. | Registers core navigation and admin menus |
+| 9 | The two gates | Email not verified → {code}/activate{/code}; recovery mode → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | Plugin routes are loaded first, core routes after (same-name core routes win); admin plugin-page routes come before the core ones |
+| 11 | {code}Router::dispatch(){/code} | Exact match → parameterized match → 404 if neither hits |
+| 12 | Controller | Queries the database, verifies CSRF, prepares data |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} finds a template → renders into {code}$content{/code} → {code}Skins::layoutFile(){/code} finds a layout → outputs |
+| 14 | {code}Url::filterHtml(){/code} | Rewrites in-site links in no-pretty-URLs mode, then hands to the browser |
+::end
+
+:: The two gates (step 9)
+
+Both run {b}before{/b} routing, so plugin pages are also under their jurisdiction.
+
+{b}The email verification gate{/b}: an account that is signed in but has not verified a single delivery address gets 302'd to {code}/activate{/code}, except for pages belonging to the activation flow itself. The allow-list is {code}/activate*{/code}, {code}/logout{/code}, {code}/settings/emails/verify*{/code}.
+
+Two exceptions are not blocked:
+
+::* {code}/nomen-api*{/code}: the site API decides permissions by token itself; bounced to the activation page it could no longer be accessed programmatically.
+::* {code}/.well-known/openid-configuration{/code} and {code}/oidc/*{/code}: the OIDC discovery document and public keys must be reachable anonymously.
+
+{b}The recovery mode gate{/b}: once an account enters the secure-recovery flow, every {b}page-type GET{/b} is pulled back to {code}/recovery/secure{/code}; only {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code} and {code}/captcha{/code} pass. POST / AJAX are not blocked — the recovery actions themselves are POSTs; blocking them would break the endpoints.
+
+To check these two states inside a plugin yourself:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: Route order
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+Plugin routes register first, but the core's later registration overrides them with {b}exact same-name paths{/b}. So:
+
+::* Plugins cannot override core entries like {code}/login{/code} and {code}/oauth/*{/code} — that is intentional;
+::* Conversely, a plugin could use one very broad wildcard route to swallow a large share of addresses — do not do that.
+
+:: Rendering
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: current skin → default skin → core {code}templates/{/code}.
+::# After {code}extract($data){/code}, the template is {code}require{/code}d and buffered into {code}$content{/code}.
+::# {code}Skins::layoutFile('default'){/code}: current skin → {b}default skin{/b} (there is no core fallback, so a skin must ship all three layouts).
+::# The buffered layout output passes as a whole through {code}Url::filterHtml(){/code} — it only rewrites in-site links in no-pretty-URLs mode.
+
+{code}Response::viewPartial(){/code} goes through steps one and two, wraps no layout, and returns a string directly. Plugins use it to assemble their own partials.
+
+:: Where the hooks run
+
+::table
+| Hook | When |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | In the controller, around session changes |
+| {code}nav.items{/code} | When the layout calls {code}Nav::items(){/code} |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | While the layout renders (called by the skin) |
+| {code}footer.links{/code} / {code}footer.html{/code} | In {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | Home page rendering |
+| {code}admin.*{/code} | Before {code}/api/admin/*{/code} returns data |
+| {code}meta.tags{/code} | After the meta in the head is assembled |
+::end
+
+For the full list see {link:../hooks/index.md|Hook reference}.
+
+:: The order to debug in
+
+When something goes wrong, first locate the step:
+
+::table
+| Symptom | Roughly which step |
+| --- | --- |
+| Keeps 302'ing to {code}/activate{/code} | Step 9, the email gate |
+| Keeps 302'ing to {code}/recovery/secure{/code} | Step 9, recovery mode |
+| 404 but the address is right | Step 11 did not match (plugin route not registered? pretty URLs not configured?) |
+| 500 and the page is plain text only | {code}ErrorPage{/code} fallback; look at the error log |
+| Styles did not load | Step 1 (nginx blocked {code}/plugin-assets/{/code}) or step 13 (assets not registered) |
+| All in-site links turned into {code}?page={/code} | No-pretty-URLs mode is on; that is normal |
+::end

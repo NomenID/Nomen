@@ -1,0 +1,147 @@
+<h1>Compatibility and upgrades</h1>
+
+:: Where the version number lives
+
+There is exactly one: {code}version{/code} in {code}config/app.php{/code}. {code}build-dist.php{/code} takes the package name from it, {code}/special/version{/code} displays it and {code}/api/version{/code} reports it.
+
+{code}/api/version{/code} {b}only reports the version actually running on this site{/b} (the {code}+qb{/code} suffix of a quickbuild is returned verbatim too); it no longer splits into "latest stable / this site's version" tiers.
+
+To tell whether a newer version exists, look at the release feed: on the official site the {code}official{/code} plugin serves {code}/official-api/releases/latest{/code} (reading {code}data/releases.json{/code}); normal sites have no such endpoint by default — you only point {code}feed{/code} in {code}config/autoupdate.php{/code} at the official address. The release feed carries the download URL, SHA-256, priority and minimum supported version.
+
+:: Upgrade procedure
+
+The safest way is to let the program install itself — it knows the site's private files, backs itself up and runs migrations itself:
+
+::code bash
+# 1. 备份（库 + 文件），备份别放 web root
+mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
+
+# 2. 装包：先预演，再执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+
+# 3. 验版本
+curl -s https://<域名>/api/version
+::end
+
+{code}deploy{/code} and the auto-updater share the same {code}UpdatePackage{/code}: the same rules, the same dry run, the same file backup. The "skipped" list printed by {code}--dry-run{/code} is exactly the site's own stuff; not one byte of it is touched.
+
+{code}upgrade{/code} does four things: run the core migrations, backfill UNIDs (in batches of 500 rows), update the version record and clear temporary caches. It {b}will not{/b} change anything under {code}config/{/code} and will not touch plugins.
+
+Plugins run separately:
+
+::code bash
+php bin/nomen plugins migrate
+::end
+
+::: When replacing files by hand
+
+Do not copy the exclusion list by hand; generate it with a command:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+It outputs a ready-made one-line rsync argument; the rules share their source with the package-install logic.
+
+:: Files fall into three classes
+
+When installing a package, every file is handled according to three classes; the rules are written once, in {code}src/PackageRules.php{/code}:
+
+::table
+| Class | Examples | On package install |
+| --- | --- | --- |
+| Site-private | {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, upload directories, {code}public/.user.ini{/code} | Never overwritten, never deleted |
+| Keep if present | {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, other files under {code}config/{/code} except {code}app.php{/code}, {code}public/assets/brand/{/code} | Missing ones are added, existing ones are left alone |
+| Program files | {code}src/{/code}, {code}controllers/{/code}, {code}templates/{/code}, {code}locales/{/code}, {code}public/{/code}, {code}plugins/{/code}, {code}skins/{/code}... | Overwritten; ones the new version no longer wants are deleted per the manifest |
+::end
+
+{code}config/app.php{/code} is the one exception: it follows the new version — the version number and new config keys are delivered through it.
+
+If the site has files the program does not know about (a custom home template, hand-installed dependencies), add them to {code}protect{/code} in {code}config/autoupdate.php{/code} and package installs will not touch them either.
+
+{b}Why this lives in code rather than in documentation{/b}: previously the packaging script, the deploy command and the ops docs each had their own exclusion list, so adding a site-private file meant editing three places. Miss one and the file gets deleted at the next deploy — it was not undocumented; it was documented three times, and then the copies drifted.
+
+:: What counts as a breaking change
+
+::table
+| Change | Breaking | Why |
+| --- | --- | --- |
+| Adding a table / column (nullable) | No | Old data does not need touching |
+| Adding a hook / argument (appended at the end) | No | Old callbacks ignore the extra arguments |
+| Reordering hook arguments / removing a hook | Yes | Plugin callbacks receive misaligned data |
+| Changing core table structure (dropping a column, changing a type) | Yes | Plugins may read that column |
+| Changing required {code}plugin.json{/code} fields | Yes | Old plugins can no longer load |
+| Renaming a template variable | Yes | Templates overridden by skins get undefined |
+| Adding a template variable | No (but skins do not use it) | Old templates ignore the new variable |
+| Renaming {code}config/{/code} keys | Yes | Old site config stops working and silently falls back to defaults |
+::end
+
+Breaking changes belong in the {code}major{/code} position and the upgrade docs must spell out how to migrate.
+
+:: Silent differences when upgrading old sites
+
+More troublesome than a crash is "no error, but behavior changed":
+
+::* New keys missing from {code}config/installed.php{/code} take default values. Usually fine, but watch out for keys like {code}pretty_urls{/code} where {b}omitting it means true{/b}.
+::* When a plugin's {code}requires.Nomen{/code} is not satisfied it is {b}silently skipped{/b}, with only a line in {code}error_log{/code}. After an upgrade always run {code}php bin/nomen plugins list{/code} and check for any that are {code}未启用{/code}.
+::* When a skin lacks a layout, it falls back to the default skin, looking "styles are off" rather than erroring.
+::* {code}data/build.json{/code} is the marker of a quick build; official packages do not carry it. When switching from a quick build to an official package, delete it, otherwise the version page keeps showing build info.
+
+:: No-pretty-URLs mode
+
+{code}app.pretty_urls{/code} in {code}config/installed.php{/code}:
+
+::table
+| Value | Behavior |
+| --- | --- |
+| {code}true{/code} / omitted | Normal paths ({code}/login{/code}) |
+| {code}false{/code} | Query-string mode ({code}index.php?page=login{/code}) |
+::end
+
+On sites without pretty URLs, {code}Router{/code} takes the path from {code}$_GET['page']{/code}, and {code}Response::redirect(){/code} plus in-template site links are rewritten by {code}Url::filterHtml(){/code}. {b}Plugins and skins do not need to change code for this{/b}, but hand-written absolute addresses should go through {code}Url::to(){/code}:
+
+::code php
+$url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
+::end
+
+A hand-written {code}<a href="/example">{/code} is rewritten by {code}filterHtml(){/code} in query-string mode (only addresses that do not correspond to a real file under {code}public/{/code}), so usually there is nothing to worry about; but addresses assembled in JS cannot be rewritten — call {code}window.Nomen.url(){/code} yourself.
+
+:: Runtime environment
+
+::table
+| Item | Requirement |
+| --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 (CI runs all three) |
+| Extensions | {code}openssl{/code}, {code}pdo_mysql{/code} or {code}pdo_sqlite{/code}; optional {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
+| SQLite | 3.35+ |
+::end
+
+Without {code}openssl{/code}, OIDC only issues plain OAuth (no id_token); without {code}gd{/code}, avatar uploads degrade to entering a link; without {code}fileinfo{/code}, uploads fall back to extension-based detection; without {code}redis{/code}, sessions and cache fall back to files / the database.
+
+{b}All these degradations are silent{/b}; {code}php bin/nomen doctor{/code} lists what the current environment supports.
+
+:: Compatibility patterns for migrations
+
+When writing a migration, assume "this site's version may be very old":
+
+::code sql
+-- 好：可空列，老数据不用回填
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
+
+-- 坏：非空列没有默认值，老数据直接违反约束
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
+::end
+
+Irreversible changes (dropping a column, changing a type) need their own version: first make every piece of code that reads it stop reading it, then delete it.
+
+:: Checklist
+
+::* [ ] Database and files were backed up before the upgrade, and the backup is not in the web root
+::* [ ] Both {code}upgrade{/code} and {code}plugins migrate{/code} were run
+::* [ ] {code}plugins list{/code} shows no silently skipped plugins
+::* [ ] {code}/api/version{/code} reports the new version
+::* [ ] No leftover {code}data/build.json{/code} on the version page
+::* [ ] Spot-checked in-site links on the no-pretty-URLs site

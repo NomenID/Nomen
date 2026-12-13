@@ -1,0 +1,81 @@
+<h1>Open Platform: developer portal</h1>
+
+Gives third-party apps a self-service entry: register as a developer, create OAuth apps, view your own apps, and edit
+callback URLs and scopes. Without this plugin, admins can still create apps in the "Apps" page of the backend — the
+core's {code}OAuthClients{/code} doesn't depend on the plugin.
+
+:: Installing
+
+It ships with the package and is enabled by default. If you don't want it, remove it from {code}enabled{/code};
+{code}/open{/code} disappears immediately and existing apps can still authorize.
+
+:: Configuration
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+The Mount points page in the backend can change it.
+
+:: Routes it opens
+
+::table
+| Route | Who | What it does |
+| --- | --- | --- |
+| {code}GET /open{/code} | Public | The portal homepage, explaining what you can do |
+| {code}GET /open/dashboard{/code} | Signed in | My apps list |
+| {code}GET /open/settings{/code} | Signed in | Developer profile |
+| {code}POST /open/register{/code} | Signed in | Register as a developer |
+| {code}POST /open/profile{/code} | Signed in | Edit the developer profile |
+| {code}GET/POST /open/apps/create{/code} | Signed in | Create an app |
+| {code}GET /open/apps/{clientId}{/code} | Signed in | App details |
+| {code}POST /open/apps/{clientId}/update{/code} | Signed in | Edit the callback URL, scope and name |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | Signed in | Reset the secret (the old one stops working immediately) |
+| {code}POST /open/apps/{clientId}/delete{/code} | Signed in | Delete the app |
+::end
+
+The backend also has a "Developers" page ({code}/admin/developers{/code}) where admins can see all developers and enable
+or disable any account.
+
+:: Data
+
+::table
+| Table | What it stores |
+| --- | --- |
+| {code}developers{/code} | Developer profiles: owning account, name, icon, API token hash, status |
+| {code}oauth_clients{/code} | The apps themselves (a core table); {code}developer_id{/code} points back to the developer |
+::end
+
+Developers can only see apps whose {code}developer_id{/code} is their own. {b}That ownership check lives in the plugin{/b};
+the core doesn't care.
+
+:: Division of labor with the core
+
+::table
+| Task | Who does it |
+| --- | --- |
+| Create / edit / delete apps | The plugin (the backend can too) |
+| Consent page, code issuance, token exchange | Core {code}OAuthController{/code} |
+| The user's authorization records | Core {code}user_authorizations{/code} |
+| The "Developer" column in the app list | The plugin fills it in via the {code}admin.apps.list{/code} hook |
+::end
+
+So after disabling the plugin the apps remain and can still authorize; developers just lose the management UI.
+
+:: Pitfalls
+
+::* {b}The secret is shown only once{/b}. After a reset the old secret stops working immediately and integrators get disconnected — warn users before resetting.
+::* {b}The callback URL must match byte for byte{/b}. After editing it in the portal, tell integrators to update in sync, or you get {code}invalid_grant{/code}.
+::* {b}Developers are not admins{/b}. Developers can create apps but can't enter the backend; admins can change any app's configuration.
+::* {b}Deleting an app doesn't revoke issued tokens{/b}. Even after the app is deleted, access tokens users already received keep working until they expire.
+
+:: Checklist
+
+::* [ ] {code}base_path{/code} doesn't conflict with other routes
+::* [ ] The portal homepage opens
+::* [ ] A normal account completes "register as a developer → create an app → get the secret"
+::* [ ] A new app's consent page confirms properly

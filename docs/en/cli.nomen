@@ -1,0 +1,157 @@
+<h1>Command line</h1>
+
+{code}php bin/nomen{/code} is the only entry point. All commands run from the site root and need to read {code}config/installed.php{/code}.
+
+::code bash
+php bin/nomen help
+::end
+
+:: All commands
+
+::table
+| Command | Purpose |
+| --- | --- |
+| {code}install{/code} | command-line installation (interactive) |
+| {code}upgrade{/code} | run core migrations, backfill UNIDs, update the version record |
+| {code}migrate{/code} | run core migrations alone (no version bump) |
+| {code}deploy <package.zip> [--dry-run]{/code} | manual deployment: install a local package with the same rules as auto-update |
+| {code}deploy:exclude{/code} | print the rsync exclude arguments (rules from {code}src/PackageRules.php{/code}) |
+| {code}update check\|run\|status\|reset{/code} | auto-update: check, install, show status, clear failed records |
+| {code}doctor{/code} | health check: database, directory permissions, pepper, extensions, skin/plugin directories |
+| {code}plugins list{/code} | list the plugin three states and the commands they register |
+| {code}plugins migrate [slug]{/code} | run plugin migrations |
+| {code}plugins <command>{/code} | run plugin-registered commands (for example {code}pages:import{/code}) |
+| {code}schedule run{/code} | run the scheduled tasks due this minute (crontab calls it every minute) |
+| {code}schedule list{/code} | list tasks, last / next times and the crontab line to add |
+| {code}user:passwd <user>{/code} | change a password |
+| {code}user:promote <user>{/code} | make an administrator |
+| {code}user:demote <user>{/code} | remove administrator |
+| {code}group:assign <user> <group>{/code} | add a user to permission groups (several groups allowed; abilities union) |
+| {code}group:remove <user> <group>{/code} | remove from a group |
+| {code}group:list{/code} | list groups, member counts and the expanded abilities |
+| {code}perms:list{/code} | list every registered ability (including plugin-registered ones) |
+| {code}auth:reset{/code} | restore all five sign-in methods to enabled (the safety net when everything is switched off) |
+| {code}backup [directory]{/code} | back up the database |
+| {code}restore <file> [--yes]{/code} | restore the database |
+::end
+
+:: Common scenarios
+
+::: Health check first after install
+
+::code bash
+php bin/nomen doctor
+::end
+
+It reports: database connectivity, directory permissions, whether pepper is the default, the password hashing algorithm (including automatic downgrades), optional extensions,
+and whether the skin and plugin directories are readable.
+{b}Run it after moving machines, after upgrades, and before weird things happen.{/b}
+
+::: An admin locked themselves out
+
+::code bash
+# Password forgotten but SSH available
+php bin/nomen user:passwd yunyun
+
+# Permissions gone
+php bin/nomen user:promote yunyun
+
+# All five sign-in methods switched off
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} prompts for the new password without echoing.
+
+::: Upgrading
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} is idempotent: already-run migrations don't re-run, and UNIDs only backfill blanks.
+
+::: Manual deployment (installing a local package)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # first look: what's overwritten, skipped, deleted
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # run after confirming; migrations run automatically
+::end
+
+It goes through the same {code}UpdatePackage{/code} as auto-update: the same "which files must not be touched" rules ({code}src/PackageRules.php{/code}),
+the same dry run, the same file backup. The "skipped" list {code}--dry-run{/code} prints is exactly the site's own stuff ({code}config/{/code}, {code}vendor/{/code},
+upload directories...).
+
+Options: {code}--yes{/code} skips confirmation (for scripts), {code}--sha256=<value>{/code} verifies the source, {code}--no-backup{/code} / {code}--no-migrate{/code} skip the matching steps (not recommended).
+
+If you insist on rsync, don't hand-copy the exclude arguments:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+It prints a ready-made rsync argument line; the rules share one source with the package-install logic. The core rule is one line: exclude {code}config/{/code} entirely, only allowing {code}config/app.php{/code} through.
+
+::: Plugin commands
+
+::code bash
+php bin/nomen plugins list                       # see what's there first
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: Scheduled tasks
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+On the server a crontab calls {code}schedule run{/code} every minute. After setting it up, use {code}schedule list{/code} to check the heartbeat time;
+if it hasn't run, check the line it prints. Details in {link:ops/schedule.md|scheduled tasks}.
+
+::: Backup
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+Only the database is handled. Files ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, the upload directory) are backed up separately,
+see {link:integrate/backup-restore.md|backup and restore}.
+
+:: Exit codes
+
+::table
+| Code | Meaning |
+| --- | --- |
+| 0 | success |
+| 1 | failure (see stderr) |
+::end
+
+Before chaining commands with {code}&&{/code} in scripts, confirm the previous one really returned 0 — {code}doctor{/code} also exits 1 when it finds problems.
+
+:: In CI / containers
+
+::code bash
+php bin/nomen upgrade --yes     # non-interactive
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} is interactive; in containers it's easier to use environment variables plus the {code}installed.php{/code} the installer wrote.
+
+:: Pitfalls
+
+::* {b}Running in the wrong directory{/b}: {code}bin/nomen{/code} finds the config via {code}dirname(__DIR__){/code}; {code}php /path/bin/nomen{/code} from elsewhere also works,
+  as long as {code}config/{/code} sits next to it.
+::* {b}No backup before {code}upgrade{/code}{/b}: it changes table structures; if something breaks, only the backup saves you.
+::* {b}{code}restore{/code} overwrites without confirming{/b}: it asks by default, {code}--yes{/code} skips; using {code}--yes{/code} in scripts needs extra care.
+::* {b}CLI and FPM use different PHPs{/b}: extensions and versions can differ. Compare {code}which php{/code} with the FPM version in the panel.
+
+:: Checklist
+
+::* [ ] Ran {code}doctor{/code} after install
+::* [ ] Backed up before upgrading
+::* [ ] Scripts check exit codes
+::* [ ] Can sign in after {code}user:passwd{/code}

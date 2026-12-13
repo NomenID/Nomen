@@ -1,0 +1,108 @@
+<h1>Email and notifications</h1>
+
+Email has two purposes: {b}account-related{/b} (activation, recovery, two-step verification codes) and {b}email copies of in-site notifications{/b}.
+When SMTP isn't configured both are silently skipped — nothing breaks, users just don't receive them.
+
+How to set up SMTP and SPF/DKIM is covered in {link:integrate/smtp.md|email (SMTP)}. This page is about the site's internal email and notification machinery.
+
+:: Email templates
+
+::table
+| Email | Trigger | Template |
+| --- | --- | --- |
+| Activation | after registration | built-in; button points to {code}/activate{/code} |
+| Email change confirmation | user adds/changes an email | built-in |
+| Password reset | user requests it | built-in |
+| Two-step verification code | sign-in needs a second factor and email is chosen | built-in (short text) |
+| Recovery request approved | an admin approves | built-in; button points to a one-time link |
+| New admin ticket notification | a new request arrives | built-in, summarized per window |
+| Notification email | after an in-site notification is stored | by notification content |
+::end
+
+All emails go through {code}EmailTemplate{/code}: a uniform header (site name, logo), button styling and footer (brand + support email).
+{b}Site name, logo and address all come from the brand config{/b} — don't hard-code them in templates.
+
+The subject prefix is {code}EmailTemplate::subjectPrefix(){/code}, with content like {code}[site name] subject{/code}.
+
+:: What users can control
+
+::table
+| Setting | Where it lives |
+| --- | --- |
+| Notification category toggles | {code}user_notification_settings{/code} |
+| Email address | {code}user_emails{/code} (the primary email decides the receiving address) |
+::end
+
+No record means the default applies (send). Users change it at {code}/settings/notifications{/code}.
+
+:: Notification categories
+
+Three categories of in-site notification ({code}NotificationHelper::CATEGORY_LABELS{/code}):
+
+::table
+| Type | Description |
+| --- | --- |
+| Important system notifications | security-related; {b}not affected by user toggles{/b} |
+| General system notifications | site announcements |
+| System interactions | someone mentioned you, something of yours was handled, that kind of thing |
+::end
+
+Important notifications can't be switched off — switching them off would let people miss messages like "your password was changed".
+
+:: Send throttling
+
+::table
+| Scenario | Throttle |
+| --- | --- |
+| Activation email resend | {code}email_verify_last_sent_at{/code}; only once per address in a short window |
+| New admin ticket notification | {code}admin_notify_window{/code} (default 86400 seconds = at most one per day) |
+::end
+
+The ticket-notification rule: when the {b}first{/b} ticket of a window arrives, one digest is sent immediately; later tickets in the window are only stored, not sent,
+and get sent together when the next window opens.
+
+:: Blocked addresses
+
+{code}config/email-policy.php{/code} blocks reserved domains and reserved TLDs (things like {code}example.com{/code}, {code}.test{/code}, {code}.invalid{/code}).
+Everything blocked returns the {b}same message{/b}; no per-domain reasons.
+
+Add domains you don't want to receive:
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: Troubleshooting undelivered mail
+
+::# Is {code}smtp.host{/code} empty in {code}.env{/code} / {code}installed.php{/code}?
+::# Search {code}SMTP{/code} or {code}mail{/code} in the error log and look at the connection result and error codes.
+::# Try once from the command line with {code}swaks{/code} (the command is in {link:integrate/smtp.md|SMTP}).
+::# Landed in the recipient's spam? Check SPF / DKIM / DMARC.
+
+{b}The page always shows "sent"{/b}, whether it actually went out or not — that's to stop people probing whether an email exists via "did the send succeed".
+So you can only judge from the logs.
+
+:: Changing email templates
+
+The core templates live in {code}src/EmailTemplate.php{/code} (structure) and in the controllers' email bodies. Change wording through {code}t(){/code} keys,
+don't edit strings directly: email follows language too.
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: Pitfalls
+
+::* {b}{code}from_email{/code} doesn't match the SMTP account{/b}: rejected by the recipient.
+::* {b}Relative links in emails{/b}: users click them and get {code}http://localhost/...{/code}. Always assemble absolute links from {code}base_url{/code}.
+::* {b}Large attachments{/b}: don't stuff supporting documents into emails; send links only.
+::* {b}Sensitive info in notification emails{/b}: emails get forwarded; notification bodies should only say "what happened", not the details.
+
+:: Checklist
+
+::* [ ] SMTP configured; received one mail on a real address
+::* [ ] The subject prefix shows the site name, not a default
+::* [ ] Links in emails are absolute and open
+::* [ ] Important notifications aren't switched off by user toggles
+::* [ ] Blocked domains added as needed
+::* [ ] No SMTP auth failures in the error log

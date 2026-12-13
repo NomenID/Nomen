@@ -1,0 +1,107 @@
+<h1>Logs and monitoring</h1>
+
+When something breaks, logs are worth the most. Nomen's logs come in three layers: nginx, PHP-FPM, and the application.
+
+:: Where they live
+
+::table
+| Log | Location (BT panel) | Contents |
+| --- | --- | --- |
+| nginx access | {code}/www/wwwlogs/<domain>.log{/code} | Per request: IP, UA, status code, time taken |
+| nginx error | {code}/www/wwwlogs/<domain>.error.log{/code} | Upstream timeouts, PHP crashes |
+| PHP-FPM | Same ({code}error_log{/code} points at it) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| Application | Same | Output of {code}error_log(){/code} |
+::end
+
+Without the BT panel: look at {code}error_log{/code} in {code}php.ini{/code} and nginx's {code}access_log{/code} / {code}error_log{/code} directives.
+
+:: Prefix conventions
+
+::table
+| Prefix | Source | Worth acting on? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | Core errors; 500s carry an 8-character code | Yes |
+| {code}[Plugins]{/code} | Plugin loading / hook registration failures | Yes |
+| {code}[SECURITY]{/code} | Things like an unset pepper | {b}Must{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | Backend fallbacks | Occasionally |
+| {code}[GeoIP]{/code} | Missing library / parse failures | Ignore |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: Looking up a user's error
+
+The user gives you an 8-character code (the one shown on the page):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+Codes only exist for errors above 500; 4xx doesn't produce one (that's a normal rejection).
+
+No code? Give a time point plus the page address:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: What the access log shows
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}Watch out for nginx's log_format{/b}: the default format has no timing; add {code}$request_time{/code} yourself in the vhost.
+
+:: What not to expect from logs
+
+::* {b}PHP's error log may be off{/b}: with {code}display_errors=Off{/code} and {code}log_errors=Off{/code} nothing gets written. Check with
+  {code}php -i | grep log_errors{/code}.
+::* {b}CLI and FPM logs aren't the same place{/b}: {code}php bin/nomen{/code} errors go to stderr, not to the nginx logs.
+::* {b}{code}error_log(){/code} writes to PHP's error_log{/b}, not an application-owned file. To separate them, use {code}error_log($msg, 3, '/path'){/code}.
+
+:: Monitoring
+
+If external probes are enough, don't install a pile of agents. At minimum:
+
+::# {b}HTTP probe{/b}: hit an address that really renders PHP ({code}/special/version{/code}), once a minute, alert after 3 consecutive failures.
+::# {b}Disk{/b}: alert above 85%.
+::# {b}Certificates{/b}: alert 14 days before expiry.
+::# {b}Backups{/b}: alert when a file hasn't been updated in over 26 hours.
+
+If you self-host Uptime Kuma, the heartbeat data lives in MySQL (not SQLite). To query the latest status:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+When something goes down, look at the {b}timeline{/b} first (when, which sites, why) — more reliable than sampling yourself over and over.
+
+:: Retention and privacy
+
+::* Access logs contain IPs and UAs — personal information; write the retention period into the privacy policy.
+::* {b}Don't log tokens, passwords, or email codes{/b}. After debugging, remember to remove the {code}error_log{/code} line.
+::* Compressed logs kept for 14 days are enough to find recent problems; watch long-term trends in monitoring, not logs.
+
+:: Checklist
+
+::* [ ] {code}log_errors{/code} is on and errors have somewhere to land
+::* [ ] Log rotation is configured and {code}logrotate -d{/code} has been dry-run
+::* [ ] 500 codes can be found in the logs
+::* [ ] An HTTP probe exists and hits a dynamic page
+::* [ ] No sensitive values in the logs

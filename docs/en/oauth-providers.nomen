@@ -1,0 +1,89 @@
+<h1>Third-party sign-in</h1>
+
+Users can sign in with GitHub, Google, Microsoft, CaelLabID or any provider that is compatible with OAuth2 / OIDC.
+Providers live in the {code}identity_providers{/code} database table; {code}config/identity-providers.php{/code} only holds the presets used when creating new ones.
+
+:: Creating one
+
+Admin → "Sign-in methods" → add:
+
+::code json
+{
+  "slug": "github",
+  "name": "GitHub",
+  "type": "oauth2",
+  "authorize_url": "https://github.com/login/oauth/authorize",
+  "token_url": "https://github.com/login/oauth/access_token",
+  "userinfo_url": "https://api.github.com/user",
+  "emails_url": "https://api.github.com/user/emails",
+  "scopes": "read:user user:email",
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": "",
+  "token_auth": "post"
+}
+::end
+
+See {link:integrate/oauth-provider.md|Integrating an external identity provider} for what the fields mean.
+
+{b}The callback address is fixed{/b}: {code}https://你的站点/auth/<slug>/callback{/code}, shown live in the admin form with a copy button.
+It must match byte-for-byte when entered into the provider's admin panel.
+
+:: Protocol details
+
+::* Authorization code flow, {code}state{/code} against CSRF, {b}PKCE S256{/b} (enabled when the provider supports it).
+::* Per-request-IP rate limit: {code}/auth/<slug>/redirect{/code} 120 times per minute.
+::* {code}type{/code} is {code}oauth2{/code} or {code}oidc{/code}; {code}oidc{/code} uses the discovery document to fetch endpoints (when the provider has one).
+::* {code}token_auth{/code} is {code}post{/code} or {code}basic{/code}, deciding where the credentials go when exchanging the token.
+
+:: Account linking rules
+
+::table
+| Case | Behavior |
+| --- | --- |
+| The provider returns a{b}verified{/b} email and a site account already uses that email | Links to that account automatically |
+| Email not verified / no email given | Creates a new account (a username conflict automatically gets a suffix) |
+| The same external account signs in again | Uses the existing link |
+::end
+
+{b}Leaving {code}email_verified_field{/code} empty means you trust the email the provider returns{/b}. This is a security trade-off: when empty, an unverified email can also be merged into an existing account,
+which can be impersonated. If the provider provides a verification flag, fill it in.
+
+:: Presets
+
+::table
+| ID | Type | Default scope | Notes |
+| --- | --- | --- | --- |
+| {code}github{/code} | oauth2 | {code}read:user user:email{/code} | The email in the user info may be empty; {code}/user/emails{/code} is queried as a fallback |
+| {code}google{/code} | oidc | {code}openid profile email{/code} | Checks {code}email_verified{/code} |
+| {code}microsoft{/code} | oidc | {code}openid profile email{/code} | Uses {code}sub{/code} as the ID, not {code}id{/code} |
+| {code}caellabid{/code} | oidc | {code}openid profile{/code} | {code}avatar{/code} is a site-relative path; the email scope is not enabled by default |
+::end
+
+:: Relationship to the sign-in methods master switch
+
+::* The "Third-party sign-in" toggle on the admin "Sign-in methods" page is the{b}master switch{/b}; turning it off makes all {code}/auth/*{/code} return 404.
+::* "Enable" on an individual provider only controls whether the button is shown and whether authorization can be started.
+::* When the master switch is off, availability checks do not count third-party sign-in as an available method.
+
+:: Troubleshooting
+
+::table
+| Symptom | Cause |
+| --- | --- |
+| 400 {code}invalid_client{/code} | client_id / secret wrong, or {code}token_auth{/code} filled in incorrectly |
+| Callback page 500 | Wrong field mapping or token exchange failure; check the logs |
+| Not merged into the existing account after sign-in | The provider email is not verified |
+| Button not shown | The provider is not enabled, or the master switch is off |
+| Keeps bouncing back to the sign-in page | {code}state{/code} mismatch (cookies cleared? cross-domain?) |
+::end
+
+:: Checklist
+
+::* [ ] Enter the callback address byte-for-byte into the provider's admin panel
+::* [ ] {code}subject_field{/code} is a stable field
+::* [ ] {code}email_verified_field{/code} is filled in (when the provider offers it)
+::* [ ] The email scope is requested
+::* [ ] Complete one full sign-in with a fresh account

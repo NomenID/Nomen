@@ -1,0 +1,113 @@
+<h1>Email (SMTP)</h1>
+
+The site runs fine without SMTP configured; it just does not send email: registration activation, password recovery and notification emails are all skipped silently and no page errors appear.
+{b}So the first thing to check when "no email arrives after registering" is whether SMTP is configured.{/b}
+
+:: Configuration
+
+{code}config/email.php{/code} (or the {code}SMTP_*{/code} entries in {code}.env{/code}, or the {code}smtp{/code} section the installer writes into {code}config/installed.php{/code}):
+
+::code php
+return [
+    'host'       => getenv('SMTP_HOST') ?: ($smtp['host'] ?? ''),
+    'port'       => (int)(getenv('SMTP_PORT') ?: ($smtp['port'] ?? 587)),
+    'username'   => getenv('SMTP_USERNAME') ?: ($smtp['username'] ?? ''),
+    'password'   => getenv('SMTP_PASSWORD') ?: ($smtp['password'] ?? ''),
+    'from_email' => getenv('SMTP_FROM_EMAIL') ?: ($smtp['from_email'] ?? ''),
+    'from_name'  => getenv('SMTP_FROM_NAME') ?: ($smtp['from_name'] ?? $brand['name']),
+    'encryption' => getenv('SMTP_ENCRYPTION') ?: ($smtp['encryption'] ?? 'tls'),
+];
+::end
+
+Priority: {code}.env{/code} → {code}installed.php{/code} → the literals here. An empty {code}host{/code} means no email is sent.
+
+Common combinations:
+
+::table
+| Port | encryption | Description |
+| --- | --- | --- |
+| 587 | {code}tls{/code} | Standard submission port; plaintext first, then STARTTLS. {b}Preferred{/b} |
+| 465 | {code}ssl{/code} | TLS from the start; common with older providers |
+| 25 | empty | Delivery between servers; many cloud providers block outbound 25 |
+::end
+
+{code}from_email{/code} must match the domain of {code}host{/code}, otherwise the other side rejects it. {code}from_name{/code} is the display name; when empty, the site name is used.
+
+:: The three DNS records of the sending domain
+
+SMTP configured only means "it can be sent"; whether it reaches the inbox depends on these three:
+
+::table
+| Record | Purpose |
+| --- | --- |
+| SPF | Declares which servers may send mail on your behalf. {code}v=spf1 include:... ~all{/code} |
+| DKIM | Signs the email to prove it was not altered. The provider gives you a TXT record; just add it |
+| DMARC | Tells the other side what to do when SPF/DKIM fail. {code}v=DMARC1; p=none; rua=mailto:...{/code} |
+::end
+
+Start with {code}p=none{/code}, watch for a while and collect reports, then tighten to {code}quarantine{/code} / {code}reject{/code}. {b}If you skip SPF and just send, Gmail will basically drop it straight into spam.{/b}
+
+:: Email policy
+
+{code}config/email-policy.php{/code} blocks addresses that are obviously made up:
+
+::code php
+'reserved_domains' => ['example.com', 'example.net', 'example.org', 'example.edu'],
+'reserved_tlds'    => ['test', 'example', 'invalid', 'localhost', 'local', 'onion'],
+'blocked_domains'  => [],
+::end
+
+::* The reserved domains and reserved TLDs come from RFC 2606 / 6761 / 7686; mail to them can never be delivered.
+::* {code}blocked_domains{/code} is for the site admin to add domains they dislike.
+::* Blocked addresses all get {b}the same message{/b} ({code}EmailPolicy::REJECT_MESSAGE{/code}); reasons are not split per domain — giving them separately is the same as telling the caller
+  "you are one domain away from getting through".
+
+:: Throttling notification emails
+
+The admin's "new ticket" alert is batched by {code}admin_notify_window{/code}: when the first ticket of a window arrives one email is sent, the rest only go into the database
+and are sent together at the next window. Default 86400 seconds (at most one per day).
+
+The user-side per-category notification switches live in {code}user_notification_settings{/code}; no row means the default (send).
+
+:: Testing
+
+The quickest way is to go through "Forgot password":
+
+::# Enter an email address that {b}can actually receive mail{/b}.
+::# Check whether the page reports success (whether or not it was sent, the page always reports success — to prevent probing whether an address exists).
+::# Collect it in the inbox; if it does not arrive, check the error log.
+
+The log contains SMTP connection results and error codes. Common ones:
+
+::table
+| Error | Cause |
+| --- | --- |
+| {code}Connection refused{/code} | Wrong host / port, or outbound is blocked |
+| {code}Authentication failed{/code} | Wrong username or password, or an "authorization code" is required instead of the sign-in password |
+| {code}Sender address rejected{/code} | The domain of {code}from_email{/code} is not one this SMTP account may use |
+| {code}Certificate verify failed{/code} | Connected with {code}ssl{/code} to a service that does not support it, or the server clock is wrong |
+::end
+
+Quick verification on the command line (without going through Nomen):
+
+::code bash
+swaks --to you@example.com --from noreply@example.com \
+      --server smtp.example.com:587 --auth LOGIN \
+      --auth-user "<username>" --auth-password "<password>" --tls
+::end
+
+:: What not to do
+
+::* {b}Do not put a user's email in {code}from_email{/code}{/b}. It is treated as forged and goes straight to spam.
+::* {b}Do not resend the same email repeatedly{/b}. Activation mail is throttled ({code}email_verify_last_sent_at{/code}); bypassing it is asking for rate limits.
+::* {b}Do not put any private data other than the token in the email body{/b}. Emails get forwarded and archived.
+::* {b}Do not commit the SMTP password to the repository{/b}. {code}config/email.php{/code} is a file distributed with the package; put the password in {code}.env{/code} or {code}installed.php{/code}.
+
+:: Checklist
+
+::* [ ] {code}host{/code} is not empty
+::* [ ] The port and encryption go together (587+tls / 465+ssl)
+::* [ ] The domain of {code}from_email{/code} matches the SMTP account
+::* [ ] SPF / DKIM / DMARC are all configured
+::* [ ] Received a real email once
+::* [ ] No authentication failures in the error log

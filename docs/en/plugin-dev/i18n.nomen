@@ -1,0 +1,112 @@
+<h1>Multilingual support</h1>
+
+The site's interface copy goes through one mechanism: {b}the key is the English source sentence{/b}; at runtime it looks up the dictionary for the
+visitor's language and falls back to the sentence itself when nothing is found. The core ships 25 languages ({code}locales/*.json{/code}); a plugin
+keeps its entries in its own {code}i18n/{/code}.
+
+:: In code
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+In templates:
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+Three rules:
+
+::# {b}Keys are complete English sentences{/b}, not identifiers. Write {code}'Bookmarks'{/code}, not {code}'bookmarks.title'{/code}.
+   Translators receive the sentence itself and know what it means without the code.
+::# {b}Placeholders use {code}{:name}{/code}{/b} and arguments are passed as an associative array. {code}--check{/code} verifies that placeholders in the source and translation match and errors out when they don't.
+::# {b}Dictionary content must be escaped{/b}. {code}t(){/code} returns the source text, and some keys contain {code}<a>{/code} (the core does this), so don't {code}htmlspecialchars(){/code} the whole thing; what needs escaping is the interpolated arguments and user input.
+
+{code}{:sitename}{/code} is replaced with the site name automatically; call sites don't pass it, and don't translate it either.
+
+:: The plugin's dictionary
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+The format is flat JSON:
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+The lookup order at runtime: the {b}core dictionary{/b} of the current language → the {b}plugin dictionary{/b} of the current language → the English core dictionary → the English plugin dictionary → the source sentence. So a plugin's keys never override same-named core keys, and you don't need to duplicate entries the core already has.
+
+:: Manifest copy counts as keys too
+
+{code}plugin.json{/code}'s {code}description{/code}, {code}specialPages.title{/code} and {code}adminPages.title{/code} / {code}description{/code} all pass through {code}t(){/code} when rendered, so they're keys too and must go into the dictionary:
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: All 25 files: one missing and the check goes red
+
+{code}extract.php{/code} scans the plugin directory for {code}t('...'){/code} calls and manifest copy, then requires that {code}i18n/{/code} has {b}a file for every language and every key in each{/b}. Untranslated languages can be filled with English for now, but files can't be missing.
+
+The minimal workflow for adding a new string:
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} only passes when it prints {code}Check passed: N domains, M keys, every language file complete.{/code} It also reports:
+
+::table
+| Message | Meaning |
+| --- | --- |
+| {code}[missing] in code but not in core en{/code} | A new key hasn't been added to {code}en.json{/code} |
+| {code}[dangling] in core en but not found in code{/code} | Copy changed but the old key remains; delete it once confirmed |
+| {code}[missing entry] <language> <key>{/code} | This language file is missing that entry |
+| {code}[placeholder mismatch]{/code} | The source has {code}{:name}{/code} but the translation doesn't (or the reverse) |
+::end
+
+{b}Don't tweak wording on old keys{/b}. Changing a key means touching all 25 language files, and it breaks the mapping with existing translations. Make changes on new keys; mark old ones as dangling and delete them.
+
+:: The scan's boundaries
+
+{code}extract.php{/code} only recognizes {b}literal arguments{/b}:
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+So don't build copy from variables; write literals directly. When an admin UI that's fixed in Chinese uses {code}tIn('zh-hans', ...){/code}, keep the second argument a plain variable.
+
+:: Front end and standalone entry points
+
+::* The front-end dictionary comes from {code}/i18n/<language>{/code}; the core includes the plugin's {code}i18n/{/code} entries too, and {code}t(){/code} works as usual in Vue / JS.
+::* Standalone entry points like the installer use {code}nomen_install_t(){/code}; keys are still English source sentences.
+::* Email template keys are collected separately in {code}src/EmailTemplate.php{/code}, not scanned as ordinary call sites.
+
+:: Don'ts
+
+::* {b}Don't read {code}locales/{/code} in a plugin.{/b} Those are core files whose paths and format may change; use {code}t(){/code}.
+::* {b}Don't branch logic on language.{/b} To show "A on the Chinese site, B on the English site", use different keys with {code}t(){/code}, not {code}if (locale === 'zh-hans'){/code}.
+::* {b}Don't stuff user input straight into keys.{/b} Keys are fixed; arguments go through {code}{}{/code}.

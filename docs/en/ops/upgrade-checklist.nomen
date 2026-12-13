@@ -1,0 +1,126 @@
+<h1>Upgrade and release checklist</h1>
+
+Code done, package built — the step where things actually go wrong is "deployment". Work through this checklist in order and it will stop most incidents.
+
+:: 1. Before releasing
+
+::* [ ] {code}git status{/code} is clean, no unfamiliar temp files ({code}.tmp_*{/code}, debug scripts)
+::* [ ] The version number was changed in exactly one place: {code}version{/code} in {code}config/app.php{/code}
+::* [ ] {code}php code-scripts/docgen.php --check{/code} passes
+::* [ ] {code}php docs-internal/i18n/extract.php --check{/code} passes
+::* [ ] {code}find . -name '*.php' -not -path './vendor/*' -exec php -l {} \;{/code} reports no syntax errors
+::* [ ] If the frontend changed, it was built ({code}npm run build{/code}) and the output is in {code}public/assets/dist/{/code}
+::* [ ] Packaged: {code}php code-scripts/build-dist.php --priority=normal --min-supported=<minimum supported version>{/code} (add {code}--skip-frontend{/code} when the frontend didn't change)
+::* [ ] {code}dist/release.json{/code} has been placed as {code}data/releases.json{/code} on the official site (the automatic-update feed reads it)
+::* [ ] The package contains {code}vendor/{/code} and {code}public/assets/dist/{/code} (missing them makes the package much smaller, obvious at a glance)
+::* [ ] The package contains {code}.nomen-package.json{/code} (automatic updates use it to verify the file manifest)
+::* [ ] Package size is close to the previous version (a big difference means something's missing)
+
+:: 2. Uploading
+
+::: Preferred: let the program install it (recommended)
+
+::code bash
+# 传包到服务器任意位置，然后：
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
+php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+::end
+
+It goes through the same {code}UpdatePackage{/code} as automatic updates: the same "which files may not be touched" rules, the same dry run, the same backup and rollback. The "skipped" list that {code}--dry-run{/code} prints is exactly the site's own stuff ({code}config/{/code}, {code}vendor/{/code}, upload directories…), not a single byte touched. This path {b}doesn't require you to remember an exclusion list{/b}.
+
+Add {code}--sha256=<value>{/code} to also verify the package's origin; without it, the locally computed value is used and only integrity is guaranteed.
+
+::: Alternative: rsync (only for fine-grained control)
+
+The one trap with manual rsync is that {code}--delete{/code} handles both "in the package and on the site but a different version" and "on the site but not in the package" the same way. {b}Don't hand-copy the exclusion list{/b} — generate it with a command:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+The output includes one line of ready-to-use rsync arguments. The rules come from {code}src/PackageRules.php{/code}, shared with automatic updates, so they can't drift. The core is one rule: exclude {code}config/{/code} entirely, only letting {code}config/app.php{/code} through (that's how the version number and new config keys are delivered).
+
+Whichever path you take, before uploading:
+
+::* [ ] Back up the live site: database + files, {b}backup in {code}/tmp{/code}, not in the web root{/b}
+::* [ ] If the site has automatic updates on, first confirm {code}data/updates/{/code} has no update in progress ({code}update.lock{/code} / {code}maintenance.json{/code}), or temporarily turn off the master switch, so a manual deploy and automatic updates don't collide
+::* [ ] Compare md5 of the live files to confirm nobody else is editing (parallel changes are common)
+
+:: 3. Upload order
+
+::# {b}Assets first, then templates{/b}. Upload all CSS/JS, and only at the end upload the templates that reference the new {code}?v={/code}. The reverse produces "template references the new version, assets still old", and visitors get the old bytes.
+::# Files extracted from the package are 666; after uploading, set them uniformly:
+
+::code bash
+find . -type f ! -perm 644 -exec chmod 644 {} \;
+chown -R www:www .
+::end
+
+::# After uploading, verify md5 file by file — don't trust rsync's exit code alone.
+
+:: 4. After deploying
+
+::code bash
+# 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 版本
+curl -s https://example.com/api/version
+
+# 页面
+for u in / /login /w/download /special/version; do
+  printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
+done
+
+# 错误日志
+tail -30 /www/wwwlogs/example.com.error.log
+::end
+
+::* [ ] {code}/api/version{/code} shows the new version
+::* [ ] Home / sign-in / docs / version page all return 200
+::* [ ] Plugin assets return 200 ({code}/plugin-assets/<slug>/...{/code})
+::* [ ] No new {code}[nomen]{/code} / {code}[Plugins]{/code} in the error log
+::* [ ] Sign in once (really get in), not just see the page open
+::* [ ] The admin area opens and the dashboard data looks right
+
+:: 5. CDN
+
+::* [ ] The static assets' {code}?v={/code} changed and {code}cf-cache-status{/code} isn't an old {code}HIT{/code}
+::* [ ] HTML pages are {code}DYNAMIC{/code} (not cached)
+::* [ ] After overwriting a same-named file (e.g. {code}nomen-x.y.z.zip{/code}), the public sha256 matches the origin; if it doesn't, have the user clear that URL in the CF panel
+
+:: 6. Rollback
+
+Think it through before touching anything:
+
+::code bash
+# 文件回滚
+tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
+
+# 库回滚
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+::end
+
+::* {b}Migrations may not be rollback-able{/b} (adding a column is tolerable; dropping one isn't). So destructive migrations get their own version — ship a round of "add only, no drops" first.
+::* After a rollback, run {code}php bin/nomen upgrade{/code} to realign the recorded version, otherwise {code}/api/version{/code} reports the wrong number.
+
+:: 7. Release notes
+
+The changelog for users is grouped by "Added / Improved / Fixed", each item one plain sentence about {b}a change the user can feel{/b} — no commit titles, no internal module names.
+
+End with the artifact facts: file name, size, SHA-256, download address.
+
+:: Common incidents and prevention
+
+::table
+| Incident | Prevention |
+| --- | --- |
+| Site-private files deleted ({code}config/home-*.php{/code}, manually installed dependencies in {code}vendor/{/code}) | Preview with {code}php bin/nomen deploy --dry-run{/code}; don't pair {code}rsync --delete{/code} with a hand-copied list |
+| Upload directories deleted by {code}--delete{/code} | If you must use rsync: generate the arguments with {code}php bin/nomen deploy:exclude{/code} and check "would delete" in {code}--dry-run{/code} first |
+| {code}config/installed.php{/code} / {code}config/plugins.php{/code} overwritten | These two are in {code}PackageRules::PROTECTED_FILES{/code}; package installs never touch them |
+| Styles all gone after deploying | Assets before templates; check that {code}/plugin-assets/{/code} is allowed through |
+| A migration fails halfway | Back up first; write migrations re-entrant |
+| Only looks new in your own browser | Check the CDN and {code}?v={/code} |
+| Forgot to run migrations | {code}bin/nomen deploy{/code} runs them automatically; for manual uploads, always add them, then curl the version |
+::end

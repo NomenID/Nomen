@@ -1,0 +1,99 @@
+<h1>Writing a skin</h1>
+
+A skin decides what the site looks like; it does not touch routing or data. A skin is a directory {code}skins/<slug>/{/code} containing {code}skin.json{/code}.
+
+This article starts from the skeleton. The following articles cover layouts, template overrides, static assets and releases.
+
+:: 1. Get the skeleton
+
+::code bash
+git clone https://github.com/NomenID/skin-skeleton skins/example
+::end
+
+The skeleton has all three layouts; the footer partial and two i18n phrase files are there too:
+
+::code
+example/
+├── skin.json
+├── layouts/
+│   ├── default.php     普通页面（首页、登录、文档、特殊页）
+│   ├── app.php         登录后的应用区（Vue 单页外壳）
+│   └── admin-app.php   后台（Vue 单页外壳）
+├── partials/footer.php
+├── i18n/               25 份词条
+└── LICENSE
+::end
+
+Enable it:
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+To make it the default look for new sites, also change {code}default{/code} to {code}example{/code}. A user's personal choice is stored in {code}users.skin{/code}; signed-out visitors use {code}default{/code}.
+
+:: 2. All three layouts are required
+
+::table
+| Layout | Used by |
+| --- | --- |
+| {code}default{/code} | All "server-rendered" pages: home, sign-in, registration, docs, special pages, plugin pages |
+| {code}app{/code} | The application area after signing in (dashboard, settings, messages); the content is the mount point for the Vue single-page app |
+| {code}admin-app{/code} | The admin area, also a Vue single-page app |
+::end
+
+{b}Missing one does not fall back to the core{/b} (the core has no layouts); it only falls back to the same-named layout of the {b}default skin{/b}. If this skin is itself the default skin, that page returns a plain 500. So write all three, even if {code}app{/code} / {code}admin-app{/code} are just copied from the skeleton.
+
+:: 3. What a skin may touch
+
+::table
+| May | May not |
+| --- | --- |
+| Change layouts, colors and typography | Change routing or POST handling logic |
+| Override any core template | Bypass CSRF |
+| Override plugin templates so plugins follow the site's look | Assume a plugin is always installed |
+| Add its own CSS / JS | Write business data into templates |
+::end
+
+Skin templates are PHP files {code}require{/code}d directly, so a skin {b}has the same permissions as site code{/b}. Installing a third-party skin deserves the same caution as installing a third-party plugin.
+
+:: 4. Your first change
+
+Editing the {code}<header>{/code} section in {code}layouts/default.php{/code} shows the effect immediately; save and refresh — no cache clearing needed.
+
+Start colors from the CSS variables, not one-by-one color edits:
+
+::code css
+:root {
+    --color-bg: #fbfaf7;
+    --color-bg-secondary: #f3f0e9;
+    --color-text: #23262d;
+    --color-border: #e5e1d8;
+    --color-primary: #2f6b5f;
+}
+::end
+
+Variable names follow the core's {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} / {code}--color-border{/code} / {code}--color-primary{/code} and so on; see {link:assets.md|Static assets} for the full list). {b}Do not modify core CSS files{/b} — they are shared by all skins.
+
+:: 5. Verification
+
+::* Open the home page, {code}/login{/code}, {code}/register{/code}, {code}/w/*{/code} (only if Pages is installed) and {code}/special/version{/code}, once each.
+::* After signing in, go to {code}/dashboard{/code} and {code}/settings{/code} — these use the {code}app{/code} layout.
+::* Go to {code}/admin{/code} — this uses the {code}admin-app{/code} layout.
+::* Open it once on a phone; navigation and tables are the most fragile.
+::* Switch to Arabic once to check whether the RTL mirroring is off.
+
+:: 6. Read these three before you start
+
+::table
+| What you want | Where to look |
+| --- | --- |
+| Which hooks to call in a layout and which variables are available | {link:layouts.md|Layouts} |
+| The lookup order for template overrides | {link:templates.md|Template overrides} |
+| Where CSS / JS go and how asset URLs are generated | {link:assets.md|Static assets} |
+| The rules for releasing and enabling | {link:release.md|Releases} |
+::end

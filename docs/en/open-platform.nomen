@@ -1,0 +1,37 @@
+<h1>Open Platform</h1>
+
+A self-service entry for third-party apps: developers register, create OAuth apps, and change callback URLs and scopes. {b}Apps can also be created in the admin without it{/b};
+the core's {code}OAuthClients{/code} does not depend on the plugin.
+
+:: Where it lives
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{"base_path": "/open"}
+::end
+
+The admin "Mount points" page can change it. The default address is {code}/open{/code}.
+
+:: What developers can do
+
+::table
+| Path | What it does |
+| --- | --- |
+| {code}/open{/code} | Portal home page |
+| {code}/open/dashboard{/code} | My apps |
+| {code}/open/apps/create{/code} | Create an app |
+| {code}/open/apps/{clientId}{/code} | Details, changing configuration, resetting the secret, deleting |
+| {code}/open/settings{/code} | Developer profile |
+::end
+
+Administrators see all apps on the admin "Apps" page and can enable or disable developer accounts on the "Developers" page.
+
+:: After disabling
+
+The apps stay and can still authorize; only the developer loses the management interface. The core's authorization and token flows are entirely unaffected.
+
+:: Details
+
+Tables, route list and pitfalls: see {link:plugins/open-platform.md|Official plugin / Open Platform}.
+How integrators use these apps to get identity: see {link:oidc.md|OpenID Connect}.

@@ -1,0 +1,87 @@
+<h1>Family and guardianship</h1>
+
+Built for underage accounts: one family group, several guardians, and the supervised accounts. {b}Off by default{/b}; to use it, turn on {code}guardians{/code}
+under {code}app.features{/code} in {code}config/installed.php{/code} (or {code}FEATURE_GUARDIANS=1{/code}).
+
+:: What appears once it's on
+
+::table
+| Capability | Description |
+| --- | --- |
+| Age-of-consent check | registration decides whether the account is a minor by country ({code}config/consent-age.php{/code}) |
+| Parental consent | a minor account either has a verified email or a parent confirms ({code}consent_at{/code}) |
+| Parent email | a parent's address can receive confirmation mail for the child |
+| Family page | {code}/family{/code}: manage members, invitations, and removing relationships |
+::end
+
+The age table is per country; countries not listed use {code}default{/code} (16). The values are a product decision; the legal basis is written in
+{code}config/consent-age-sources.php{/code}.
+
+:: Data
+
+::code
+family_groups    family groups (have a unid)
+family_members   members: who is whose guardian, invitation state, whether the relationship was removed
+::end
+
+A minor account belongs to one family group; a guardian can be in several groups. {b}Removing a relationship isn't deleting a row{/b} — a time is marked,
+leaving an audit trail.
+
+:: Pages and endpoints
+
+::table
+| Path | Purpose |
+| --- | --- |
+| {code}/family{/code} | family page: member list, pending invitations |
+| {code}POST /family/invite-parent{/code} | invite a parent |
+| {code}POST /family/accept{/code} | accept an invitation |
+| {code}POST /family/guardian/add{/code} | add a guardian |
+| {code}POST /family/child/create{/code} | create a child account |
+| {code}POST /family/child/profile{/code} | parent changes the child's gender / date of birth |
+| {code}POST /family/claim{/code}, {code}/claim/send{/code} | claim (bind the child account to the current family) |
+| {code}POST /family/leave{/code} | leave the family group |
+| {code}POST /family/release{/code} | end a guardianship relationship |
+| {code}POST /family/child/reset{/code}, {code}/reset/send{/code} | reset the child's password |
+| {code}GET /family/child/status{/code} | child account status |
+::end
+
+:: Relationship to the verification gate
+
+After sign-in, the "email verification gate" lets two cases through:
+
+::# {code}users.email_verified = 1{/code} (the account's own email is verified);
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} is true (a parent confirmed).
+
+So a child account can have no email at all and still get to normal use through the parent path. {b}This also means parent-confirmed accounts skip email verification{/b}
+— deliberately, otherwise underage children couldn't use the service.
+
+:: Checking guardianship in plugins
+
+Don't write your own SQL:
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // Allow the guardian to view some of the child's data
+}
+::end
+
+{code}FamilyHelper{/code} also has {code}childMembership(){/code}, {code}guardianConfirmed(){/code} and {code}createUnclaimedGroup(){/code}.
+
+:: Pitfalls
+
+::* {b}The feature toggle only turns it on or off, it doesn't change the verdict{/b}: once on, the age of consent is still computed per {code}consent-age.php{/code};
+  enabling the feature doesn't loosen it.
+::* {b}A child account having "no email" is normal{/b}: don't assume every account has an email in plugins.
+::* {b}Parent email and parent account are different things{/b}: a parent may have no account, just a receiving address.
+::* {b}Ending guardianship takes effect immediately{/b}: afterwards the child account is back to "must verify its own email" and may be bounced to the activation page.
+::* {b}The age-of-consent table needs maintenance{/b}: follow changes in the law, and restart after editing (PHP re-reads config files).
+
+:: Checklist
+
+::* [ ] {code}features.guardians{/code} enabled
+::* [ ] {code}consent-age.php{/code} has the ages for the target countries
+::* [ ] Parents can receive invitation mail (SMTP works)
+::* [ ] A child account can be confirmed by a parent and then used normally
+::* [ ] Behavior after ending guardianship matches expectations

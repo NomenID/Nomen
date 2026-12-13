@@ -1,0 +1,57 @@
+<h1>Skins</h1>
+
+A skin decides how the site looks; it does not touch routing or data. A skin is a {code}skins/<slug>/{/code} directory plus a {code}skin.json{/code}.
+
+:: Enabling and choosing
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: what signed-out visitors see; the {code}DEFAULT_SKIN{/code} environment variable takes precedence.
+::* {code}enabled{/code}: what users can choose in the settings page. Omitting the whole key means no restriction.
+::* When {code}default{/code} points to a skin that does not exist, it falls back to the first usable skin in the list.
+::* The user's choice wins: account settings → the {code}nomen_skin{/code} cookie → the site default.
+
+:: All three layouts must exist
+
+::table
+| Layout | Used for |
+| --- | --- |
+| {code}default{/code} | All directly rendered pages |
+| {code}app{/code} | The application area after sign-in (Vue shell) |
+| {code}admin-app{/code} | The admin area (Vue shell) |
+::end
+
+{b}The core has no layout fallback{/b}: a missing layout only falls back to the same-named layout of the default skin; if this skin is itself the default skin, that page 500s outright.
+
+:: Official skins
+
+::table
+| Skin | Positioning | Installation |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | Default: starfield background, card-style auth pages | Bundled |
+| {link:skins/nomen-ssr.md|nomen-ssr} | Lightweight: no starfield, text-first, narrow column | Manual install |
+::end
+
+Since 2026-11-25, {code}nomen-ssr{/code} is no longer distributed with the release package; if needed, clone it manually into {code}skins/nomen-ssr/{/code}.
+
+Both use the core's {code}public/css/style.css{/code}; the skins ship no stylesheet of their own — colors are changed through CSS variables.
+
+:: Writing your own
+
+Start from the skeleton: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| Topic | Documentation |
+| --- | --- |
+| Directory, installation, first changes | {link:skin-dev/index.md|Writing a skin} |
+| Layout responsibilities and required calls | {link:skin-dev/layouts.md|Layouts} |
+| Lookup order for overriding templates | {link:skin-dev/templates.md|Template overrides} |
+| CSS variables, light/dark, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Static assets} |
+| Releasing and enabling rules | {link:skin-dev/release.md|Releasing a skin} |
+::end

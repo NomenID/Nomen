@@ -1,0 +1,59 @@
+<h1>Site pages (Pages)</h1>
+
+Write Markdown pages right on the site, without spinning up a separate documentation site. It mounts at {code}/w{/code} by default.
+
+:: Enabling
+
+Bundled with the package and enabled by default. Mount point:
+
+::code json
+// config/plugins/pages.json
+{"base_path": "/w", "history": "public", "html": true, "sitemap": true, "sitemap_interval": 3600}
+::end
+
+The admin "Mount points" page can change it. {code}history{/code} is {code}public{/code}, {code}editors{/code} or {code}admin{/code}; when set to {code}admin{/code}, only administrators can see page history,
+and ordinary visitors (including people who can edit) get a 404 at history addresses. {code}html{/code} is on by default and HTML in page bodies goes through the whitelist filter;
+setting it to {code}false{/code} escapes everything as text. {code}sitemap{/code} is on by default and {code}sitemap_interval{/code} is the regeneration interval (seconds,
+60–86400, default 3600); the cache key changes whenever a page changes, so the next request regenerates immediately.
+
+:: Writing pages
+
+Admin → "Content" → create, or import a directory:
+
+::code bash
+php bin/nomen plugins pages:sync                                        # 插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+::end
+
+::* Pages render as Markdown by default. Write {code}@nomencode{/code} alone on the first line and the whole page renders with NomenCode; headings and the table of contents on the right are generated as usual.
+::* The body can contain HTML directly: block-level tags ({code}<div>{/code}, {code}<table>{/code}, {code}<details>{/code}, etc.) run until a blank line, and inline tags ({code}<b>{/code}, {code}<span>{/code}, {code}<a>{/code}, etc.)
+  mix into the text as usual. Both tags and attributes pass the whitelist; scripts, event attributes and {code}javascript:{/code} URLs are dropped.
+::* {code}@nomencode{/code} pages and {code}templates/{/code} templates can use HTML too; after template arguments are expanded, the content still passes through the filter again.
+::* {code}--prefix{/code} decides the on-site path ({code}local-docs/install{/code}).
+::* {code}--update{/code} overwrites existing pages; without it, only missing ones are added.
+::* Directory traversal is{b}recursive{/b}; do not keep internal notes in the imported directory.
+::* Relative {code}.md{/code} links are rewritten to on-site addresses; cross-directory references must be absolute.
+
+Appending {code}?view=nomenpagesraw{/code} to a page address shows the unrendered body, output as {code}text/plain{/code}. Drafts are only available to people who can edit.
+
+:: History
+
+Every save keeps a version; "History" in the top-right of a page lets you compare and restore. On the history page, administrators can delete single versions or clear the whole page's history;
+the page body is unaffected. Deleting versions is recorded in the activity log.
+
+:: Sidebar
+
+{code}page_menus{/code} has two modes:
+
+::* {code}manual{/code}: entries written by hand in the admin (the default for older sites).
+::* {code}auto{/code}: generated from the slug tree, subdirectories form a group, and the group containing the current page is expanded. New pages appear automatically.
+
+:: Data
+
+Two tables, created by the plugin itself ({code}CREATE TABLE IF NOT EXISTS{/code}, no migration needed): {code}pages{/code} and {code}page_menus{/code}.
+After an older site upgrades, the first visit automatically adds the new columns of {code}page_menus{/code}.
+
+:: Details
+
+Route list, import details, the boundary between templates and skins, and the limits of Markdown: see
+{link:plugins/pages.md|Official plugin / Pages}.

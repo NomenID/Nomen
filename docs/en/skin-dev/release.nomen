@@ -1,0 +1,100 @@
+<h1>Releasing a skin</h1>
+
+A skin is an independent project: its own repository, its own version number, its own license, unrelated to the core's release cadence.
+
+:: Version numbers
+
+{code}major.minor.patch{/code}, written into {code}version{/code} in {code}skin.json{/code}:
+
+::table
+| Digit | When to bump |
+| --- | --- |
+| {code}patch{/code} | Color tweaks, layout fixes, copy changes |
+| {code}minor{/code} | Adding things: new template overrides, new config options, new partials |
+| {code}major{/code} | The layout structure changed, or a layout supported by an older core is no longer supported |
+::end
+
+:: The manifest
+
+::code json
+{
+    "name": "Example",
+    "version": "1.0.0",
+    "description": "A calm paper-like skin with a narrow column",
+    "license": "Apache-2.0",
+    "author": ["Your Name"]
+}
+::end
+
+::* {code}description{/code} holds the {b}original English sentence{/b}; it passes through {code}t(){/code} when rendered, and translations live in {code}i18n/<language>.json{/code}.
+::* {code}license{/code} is an SPDX identifier and must match the full text of the {code}LICENSE{/code} in the directory.
+::* {code}slug{/code} is just the directory name; it does not go into the manifest.
+
+:: Enabling rules
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'example',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+::* {code}default{/code} is the site's default skin; the {code}DEFAULT_SKIN{/code} environment variable takes precedence.
+::* {code}enabled{/code} is the list of skins allowed for use; the user settings page only lists these. Omitting the whole key means no restriction.
+::* When {b}{code}default{/code} points to a skin that does not exist, it automatically falls back to the first usable one in the list{/b}, so the site does not go blank.
+::* A user's own choice takes precedence: account settings → cookie → site default. So when the site owner changes the default skin, existing users still see the one they picked.
+
+:: Installing
+
+Download the zip from the Release, extract it into the site's {code}skins/{/code}, make sure {code}skins/example/skin.json{/code} exists, then add {code}example{/code} to {code}enabled{/code}.
+
+CSS / JS live in the skin's own {code}assets/{/code}; the core serves them from {code}/skin-assets/example/{/code}, no copying into {code}public/{/code} needed. Generate the URLs in the layout with {code}Skins::assetUrl($self, 'file.css'){/code}.
+
+:: Before releasing
+
+::code bash
+# 1. 清单能读
+php bin/nomen doctor
+
+# 2. 25 份词条齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find skins/example -name '*.php' -exec php -l {} \;
+::end
+
+Then click through this checklist by hand:
+
+::* [ ] Home page (once for each of the three modes)
+::* [ ] {code}/login{/code} {code}/register{/code} (forms can submit)
+::* [ ] {code}/special/version{/code} {code}/special/lang{/code}
+::* [ ] {code}/dashboard{/code} {code}/settings{/code} after signing in ({code}app{/code} layout)
+::* [ ] {code}/admin{/code} ({code}admin-app{/code} layout)
+::* [ ] Look at both light and dark
+::* [ ] Check RTL once in Arabic
+::* [ ] Check once at phone width
+
+:: Committing and releasing
+
+::code bash
+git tag v1.0.0
+git push origin main --tags
+::end
+
+Write the Release notes in terms of the {b}visible changes{/b} ("the sign-in page became two columns that stack on narrow screens"), not commit titles. Skins do not need a separate download site; {code}git clone{/code} is the installation method.
+
+:: Bundling with the core package
+
+Among the official skins, only {code}nomen-2026{/code} currently ships with the release package ({code}nomen-ssr{/code} switched to manual installation on 2026-11-25). For a third-party skin to enter the package you would have to edit {code}$bundledSkins{/code} in the core's {code}code-scripts/build-dist.php{/code} and accept that "every new site will carry it". Generally not recommended — a skin is a look-and-feel choice; letting site owners clone it themselves fits better.
+
+:: Re-check after a core upgrade
+
+When the core adds new layout variables, hooks or templates, skins may need to follow. After an upgrade, run the manual checklist above, focusing on:
+
+::* Whether the meta tags in the page head are still there (was the {code}layout.head{/code} hook changed)
+::* Whether plugin pages still render properly (did the plugin template lookup chain change)
+::* Whether the admin area still opens (asset paths in the {code}admin-app{/code} layout)
+
+{b}A broken skin usually looks scary{/b} (a site-wide 500 or all styles gone), so the official skins must be tested together with a core upgrade.

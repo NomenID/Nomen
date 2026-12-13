@@ -1,0 +1,45 @@
+<h1>Official skins</h1>
+
+All are independent repositories under Apache-2.0. {code}nomen-2026{/code} ships with the package; {code}nomen-ssr{/code} switched to manual installation on 2026-11-25:
+
+::table
+| Skin | Role | Installation |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | Default skin: starfield background, card-style auth pages | Bundled |
+| {link:nomen-ssr.md|nomen-ssr} | Lightweight: no starfield, pure PHP output, narrow-column reading | Manual |
+::end
+
+Installing {code}nomen-ssr{/code}: clone it into {code}skins/nomen-ssr/{/code}, then add {code}nomen-ssr{/code} to {code}enabled{/code} in {code}config/skins.php{/code}.
+
+:: Enabling and switching
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: the skin seen by signed-out visitors; the {code}DEFAULT_SKIN{/code} environment variable takes precedence.
+::* {code}enabled{/code}: the ones users can choose in the settings page. Omitting the whole key means no restriction.
+::* When {code}default{/code} points to a skin that does not exist, it automatically falls back to the first usable one in the list.
+
+A user's choice outranks the site default: account settings → the {code}nomen_skin{/code} cookie → site default. So changing the default skin {b}does not affect existing users{/b}.
+
+:: Shared structure
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+Both reuse the core's {code}public/css/style.css{/code}; the skins ship no CSS files of their own — colors change through CSS variables, not by overriding stylesheets.
+
+:: Writing your own
+
+See {link:../skin-dev/index.md|Writing a skin} and the skeleton repository {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

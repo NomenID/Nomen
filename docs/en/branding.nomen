@@ -1,0 +1,146 @@
+<h1>Branding and appearance</h1>
+
+Site name, logo, copyright, legal links, footer and homepage all come from two places: the defaults in {code}config/brand.php{/code} and the actual values in the admin "Settings".
+{b}Don't hard-code these in layouts and templates{/b} — otherwise changing the site name means editing a pile of files.
+
+:: All brand.php keys
+
+::table
+| Key | Environment variable | Description |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | site name; used for titles, header, footer and the email subject prefix |
+| {code}base_url{/code} | {code}APP_URL{/code} | absolute address ({code}https://example.com{/code}, no trailing slash) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | public support email, shown on pages |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | recipient for admin ticket notifications, separate from the above |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | the session cookie name |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | site logo, used by the header / favicon / footer; empty falls back to the bundled icon |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | footer copyright line; empty hides it |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | their own environment variables | policy pages; empty hides them |
+| {code}policies{/code} | — | at most three policies; {code}role{/code} is {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | extra terms, unlimited, shown as their own group |
+| {code}legal_links{/code} | — | the legal-statement link list on the authentication pages |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | support team name; empty writes "support team" |
+| {code}footer_links{/code} | — | footer link array |
+| {code}powered_by{/code} | — | the footer {code}Powered by Nomen{/code}; {code}false{/code} turns it off |
+::end
+
+:: The copyright line can carry a link
+
+::code php
+'copyright' => '© 2026 [CaelLab](https://www.caellab.com)',
+::end
+
+{code}[text](link){/code} renders into a {code}<a>{/code}; the rest is escaped. Only this one syntax is supported — don't stuff HTML in.
+
+:: The three kinds of legal links
+
+::table
+| Key | Where it appears | Count |
+| --- | --- | --- |
+| {code}policies{/code} | the registration checkbox, the footer | at most 3, {code}role{/code} decides the purpose |
+| {code}additional_terms{/code} | its own group | unlimited |
+| {code}legal_links{/code} | bottom of the sign-in / temporary-key pages | unlimited; empty falls back to the {code}privacy_url{/code} trio |
+::end
+
+When a {code}policies{/code} entry's {code}label{/code} is empty, {code}privacy{/code} / {code}terms{/code} use dictionary keys (which get translated), and {code}other{/code} must write its own label.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}What the admin changed wins{/b}; {code}brand.php{/code} only holds defaults.
+
+:: Logo
+
+Two ways:
+
+::# Upload it in the admin "Settings" (135×135, 2 MB limit, lands in {code}public/assets/develops/{/code}).
+::# Give an address directly: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+When the server lacks GD or the directory isn't writable, the upload degrades into "enter a link". {b}The favicon uses this same file{/b},
+so it's best as a square SVG or PNG.
+
+:: The three homepage modes
+
+Chosen in the admin "Homepage":
+
+::table
+| Mode | Renders | When to use |
+| --- | --- | --- |
+| Default | {code}templates/home.php{/code} | most sites |
+| A Pages page | {code}templates/home-page.php{/code} | the homepage is a document |
+| Custom template | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | fully custom layout |
+::end
+
+Example of a custom template ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => 'A sentence explaining what this is for',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+In the array the template file returns, {code}sections{/code} is an array of HTML fragments. {b}This HTML is not escaped{/b}, so only write strings you control.
+
+:: Homepage title / subtitle / buttons
+
+These on the default homepage are read from the admin; when empty they fall back to dictionary defaults:
+
+::table
+| Setting | When empty |
+| --- | --- |
+| Title | the site name |
+| Subtitle | "A galaxy of free accounts" (translated per language) |
+| Primary button | "Download", pointing to {code}/w/download{/code} |
+| Secondary button | "Demo", pointing to {code}/login{/code} |
+::end
+
+The bottom link row (docs / version info / GitHub) can be hidden individually, and custom links can be added.
+
+:: Footer
+
+Everything goes through {code}Footer::render(){/code}: it looks for {code}config/footer.php{/code} first, and falls back to the current skin's {code}partials/footer.php{/code}.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+The fragment can use {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}. Plugins add links with {code}footer.links{/code} and change the final HTML with {code}footer.html{/code}.
+
+{code}config/footer.php{/code} is {b}not in git{/b} (it holds site-specific things) and is not overwritten on upgrades.
+
+:: Elsewhere that uses the brand
+
+{code}Brand{/code}'s values are also used by:
+
+::* the email subject prefix ({code}EmailTemplate::subjectPrefix(){/code})
+::* the TOTP issuer (the name shown in authenticator apps)
+::* the WebAuthn RP name (the name in the biometric prompt)
+::* the in-site notification title prefix
+
+After a site name change all of these follow along; no need to edit each one.
+
+:: Pitfalls
+
+::* {b}{code}base_url{/code} with a trailing slash{/b}: assembled links become {code}//login{/code}, and OAuth callbacks stop matching too.
+::* {b}Site name changed in the admin but emails still show the old name{/b}: the email prefix reads the same brand config — check {code}app.name{/code} in {code}installed.php{/code}.
+::* {b}HTML in the copyright line{/b}: only {code}[text](link){/code} is supported; things like {code}<br>{/code} display literally as text.
+::* {b}After {code}powered_by{/code} is switched off{/b}: the footer no longer has the version-page entry, so plain HTML has no link to {code}/special/version{/code}.
+
+:: Checklist
+
+::* [ ] Site name, {code}base_url{/code} and support email are all filled in
+::* [ ] The logo is square and the favicon renders correctly
+::* [ ] The legal links all open real pages
+::* [ ] Each of the three homepage modes has been tried once
+::* [ ] Footer copyright line and links are right
+::* [ ] Opened on a phone

@@ -1,0 +1,219 @@
+<h1>Bot keys</h1>
+
+Restricted keys for scripts, CI jobs, or AI tools. Keys are only issued on this site; when a resource site receives a key, it verifies it back here. This site doesn't execute the actual operations on the resource site's behalf.
+
+This is an optional feature, off by default. To enable it: add {code}'botkeys' => true{/code} to {code}features{/code} in {code}config/installed.php{/code}, or set {code}FEATURE_BOTKEYS=1{/code}. New installs can tick it in the "Extensions" step of the installer.
+
+:: Keys
+
+::* Format: {code}clbk_{/code} plus a 43-character random string; shown only once at creation, and only the SHA-256 hash is stored in the database.
+::* Each key belongs to one user and can cover several platforms at once (this site / ecosystem sites); each platform carries its own set of scopes and an optional resource allowlist.
+::* The validity is fixed at issuance and can only be viewed afterwards: by days (default 30, options 1 / 7 / 30 / 90), by a specific end date, or without expiry (that option disappears when the site config {code}ttl.allow_never{/code} is off). The default cap is 90 days; {code}ttl.max_days{/code} can be raised up to 365.
+::* Expired keys are revoked automatically: the scheduler marks keys past their expiry as {code}expired{/code} every hour; the verify endpoint already rejects expired keys, so this step only keeps the list status accurate.
+::* After issuance you can change the name, platforms, permissions, resource allowlist, and the "Full access" switch; already revoked or expired keys can only have their name changed.
+::* Full access is a per-key switch: once on, write operations within the key's scope execute directly without per-operation approval (destructive actions too). Both at issuance and at edit you must read through a 5-second risk warning; the countdown only lives in the frontend.
+::* Revocation takes effect immediately. After revocation or expiry you can "Delete" it on the page — that removes the key's row; activity-log and approval records stay.
+::* Entry point: {b}Settings → Bot keys{/b} ({code}/settings/bot{/code}). {code}/bot{/code} redirects to the new address; the approval page still lives at {code}/bot/approvals/{uid}{/code}.
+
+The web pages for issuing and managing keys require {code}features.botkeys{/code} to be on; for an OAuth app to issue keys to users, {code}bot.keys{/code} must be registered in the app's client scopes and mapped to the matching audience in {code}clients{/code} in {code}config/botkeys.php{/code} (plugins can also register through the {code}bot.clients{/code} hook — see "Extension points" below). Keys issued by an app can only stay on that app's own platform, and users can't move them to another platform on the page either.
+
+{code}bot.keys{/code} is listed as {b}high risk{/b} on the authorization page: unchecked by default, and checking it requires one more confirmation before submitting. The risk tiers are in {link:oidc.md|OpenID Connect}, under "Scopes and risk". On sites with the quick-login plugin, first-party apps skip the whole confirmation page, so users never see this notice.
+
+:: How users use it
+
+Open {b}Settings → Bot keys{/b}, enter a name, tick the platforms, pick permissions per platform by "resource → level" (none / read / write, write includes read), tick the site allowlist if needed, then choose the validity. To have this key's write operations skip approval, turn on "Allow full access" and confirm after reading the 5-second warning. The key is shown only once.
+
+Below each platform's permission table there's a fixed row, "Content created by this BotKey", always checked and un-uncheckable. It only widens the resources this key can reach, without granting extra permissions: with read-only selected, even your own creations are read-only; with write permission, your own creations aren't restricted by the site allowlist.
+
+The list shows each key's status (active / expired / revoked), platforms, a permission summary, creation time, expiry time, and last use time. Active keys can be edited or revoked; expired and revoked ones can be deleted.
+
+By default, a bot's write calls are not executed directly: it receives {code}202{/code} and an approval address, the user reviews the summary at {code}/bot/approvals/{uid}{/code} and approves, then the server executes the stored input and the bot polls for the result. With full access on the key, this step is skipped.
+
+Approvals require the person to confirm who they are: with 2FA enabled, they must have verified within the last 10 minutes; without it, they must have signed in again within the last 10 minutes.
+
+:: This site's example scopes
+
+The core only ships one set of "this-site operations" — no third-party site business:
+
+::table
+| Scope | Resource group | Level | What it can do |
+| --- | --- | --- | --- |
+| {code}site.authorizations.read{/code} | Authorized apps | Read | List the apps the current user has authorized |
+| {code}site.authorizations.revoke{/code} | Authorized apps | Write | Revoke an app's authorization and tokens |
+| {code}site.apps.read{/code} | Developer apps | Read | List the open-platform apps you own |
+| {code}site.apps.write{/code} | Developer apps | Write | Create / modify / delete open-platform apps you own |
+::end
+
+Every write goes through approval: the bot calls {code}POST /bot-api/v1/actions{/code}, gets {code}202{/code} and an approval address; after the user approves, the server executes the stored input and the bot polls {code}GET /bot-api/v1/operations/{uid}{/code}.
+
+Open-platform apps created through a key record the key's uid in {code}oauth_clients.created_by_bot_key{/code}; in the {code}apps.list{/code} response, {code}owned_by_key{/code} marks which apps this key created itself.
+
+:: Extension points
+
+The core leaves hooks for all four concerns — platforms, permissions, resources, approvals — so plugins never touch core code:
+
+::table
+| Hook | Type | Purpose |
+| --- | --- | --- |
+| {code}bot.scopes{/code} | filter | Add audiences / scopes for ecosystem platforms, or change label / risk / group |
+| {code}bot.clients{/code} | filter | Add "OAuth client → issueable platform" mappings without touching site config |
+| {code}bot.resources{/code} | filter | Take over a platform's resource list; only a {code}null{/code} return falls through to the provider in the config |
+| {code}bot.resource.allowed{/code} | filter | Validate resource types other than {code}sites{/code} (projects / repositories / channels) |
+| {code}bot.key.create{/code} | filter | Inspect / modify the {code}plan{/code} before creation (name, platforms, validity, {code}full_access{/code}), or throw to refuse |
+| {code}bot.action{/code} | filter | Register, replace, or remove this site's actions |
+| {code}bot.action.approval{/code} | filter | Decide whether an action needs approval this time |
+| {code}bot.approval.ttl{/code} | filter | Adjust the approval validity (60–3600 seconds) |
+| {code}bot.verify{/code} | filter | Change the verdict before the verify response goes back to the resource site |
+::end
+
+A few conventions:
+
+::* {b}Resource lists{/b}: {code}bot.resources{/code} starts as {code}null{/code}. A plugin returning an array takes over (an empty array means the platform has no selectable resources and the provider won't be asked); only a {code}null{/code} return falls through to {code}provider{/code} in {code}config/botkeys.php{/code}. A plugin's new platform just needs {code}resources.label{/code} in {code}bot.scopes{/code} for the issuance page to render that block.
+::* {b}Non-sites resources{/b}: {code}bot.resource.allowed{/code} receives the core-computed boolean and can allow or deny. The resource site still only passes one {code}resource{/code} string when calling {code}/bot-api/verify{/code}; how it's interpreted is agreed between the plugin and the resource site.
+::* {b}Pre-creation checks{/b}: the {code}plan{/code} returned by {code}bot.key.create{/code} is re-validated by the core — a plugin can't use it to add nonexistent scopes, attach other platforms to a client, or stretch the validity past the site's cap.
+::* {b}Approval policy{/b}: the 6th argument of {code}BotActions::register(){/code} can be {code}'always'{/code} / {code}'never'{/code} / a callback. The default follows risk (reads execute directly; writes and destructive actions need approval). {code}bot.action.approval{/code} is the last gate — a {code}false{/code} return lets even destructive actions execute directly, so think before hooking it.
+::* {b}Full access{/b}: with {code}full_access{/code} on the key, the default approval is skipped entirely (destructive included); a plugin can still return {code}true{/code} from {code}bot.action.approval{/code} to send an action back through approval. This switch doesn't widen the key's scopes — it just stops asking a human each time.
+::* {b}Event retention{/b}: the scheduler prunes {code}bot_events{/code} hourly according to {code}events.retention_days{/code} (90 days by default; {code}0{/code} means never prune).
+
+:: Configuration for resource sites
+
+A site-private file, {code}config/botkeys.php{/code} (not overwritten by upgrades):
+
+::code php
+<?php
+return [
+    'audiences' => [
+        'space' => [
+            'label' => 'CaelLab Space',
+            'site' => 'https://space.caellab.com',
+            'client_id' => 'app_xxx', // Space 在本站的 OAuth 客户端
+            'scopes' => [
+                'space.sites.read' => [
+                    'label' => 'Read sites',
+                    'description' => 'List and inspect sites.',
+                    'risk' => 'read',
+                    'group' => 'Sites',
+                    'level' => 'read',
+                ],
+                'space.sites.deploy' => [
+                    'label' => 'Deploy edits',
+                    'description' => 'Publish file changes to a site.',
+                    'risk' => 'write',
+                    'group' => 'Sites',
+                    'level' => 'write',
+                ],
+            ],
+            'resources' => [
+                'label' => 'Sites',
+                'provider' => 'https://space.caellab.com/api/internal/bot-sites',
+                'provider_key_env' => 'SPACE_INTERNAL_KEY',
+            ],
+        ],
+    ],
+    'clients' => [
+        'app_xxx' => ['audience' => 'space', 'allow_key_creation' => true],
+    ],
+    'ttl' => [
+        'default_days' => 30,
+        'max_days' => 90,
+        'options' => [1, 7, 30, 90],
+        'allow_never' => true,
+    ],
+    'approval' => [
+        // 审批有效期（秒），限制在 60–3600
+        'ttl' => 600,
+    ],
+    'events' => [
+        // bot_events 保留天数；0 = 不清理
+        'retention_days' => 90,
+    ],
+];
+::end
+
+::* The keys of {code}scopes{/code} are the scopes the resource site understands; the resource site keeps a matching catalog, and both sides defer to this site's {code}/bot-api/scopes?audience=...{/code} response.
+::* {code}group{/code} / {code}level{/code} are optional: when set, they merge into one row of the permission table, with {code}level{/code} being {code}read{/code} or {code}write{/code}; when unset, each scope gets its own row, the old layout. {code}own{/code} is added automatically by the core — no need to declare it here.
+::* {code}resources{/code} is only written for audiences that need "per-site selection". {code}provider{/code} is the resource site's read-only list endpoint; requests carry {code}X-Bot-Key{/code} (whose value comes from the environment variable {code}provider_key_env{/code} points to).
+::* {code}clients{/code} decides which OAuth app may issue keys for which audience; unregistered clients never get {code}bot.keys{/code}.
+
+:: Verify endpoint
+
+The resource site authenticates with its own OAuth {code}client_id{/code} / {code}client_secret{/code} over Basic auth:
+
+::code http
+POST /bot-api/verify
+Authorization: Basic base64(client_id:client_secret)
+Content-Type: application/json
+
+{"key":"clbk_...","scope":"space.sites.deploy","resource":"my-site"}
+::end
+
+Response:
+
+::code json
+{
+  "active": true,
+  "user": {"sub": "...", "id": "...", "username": "...", "display_name": "..."},
+  "key": {
+    "uid": "...",
+    "name": "...",
+    "audiences": ["local", "space"],
+    "scopes": ["space.sites.deploy", "own"],
+    "resources": {"sites": ["my-site"]},
+    "can_manage_own": true,
+    "expires_at": "2027-01-03 08:00:00"
+  },
+  "scope_ok": true,
+  "resource_ok": true
+}
+::end
+
+{code}key.scopes{/code} and {code}key.resources{/code} only contain the caller's platform; {code}key.uid{/code} is how the resource site records "which key built this", and {code}can_manage_own{/code} is simply whether {code}own{/code} is in the list. An invalid / expired / revoked key returns {code}200{/code} + {code}{"active": false}{/code}; wrong client credentials return {code}401{/code}. Both {code}sub{/code} and {code}id{/code} are app-scoped subjects generated per calling client, consistent with {code}/api/userinfo{/code}.
+
+:: Resource site integration checklist
+
+::# In the Nomen / ID admin, add {code}bot.keys{/code} to the resource site's OAuth client.
+::# Define the scope catalog under {code}audiences{/code} in {code}config/botkeys.php{/code}, and map the client to an audience in {code}clients{/code}.
+::# The resource site stores {code}client_id{/code} / {code}client_secret{/code} only in its server-side configuration.
+::# Call {code}/bot-api/verify{/code} first on every request, with both scope and resource.
+::# Map {code}user.sub{/code} to the resource site's local account; if there's no local account, ask the user to sign in once.
+::# Store {code}key.uid{/code} as the creator when creating resources; when deciding whether it can be modified / deleted, check "was it built by this key" alongside {code}scope_ok{/code}.
+::# Queue write operations, return {code}202{/code} + the approval address; re-validate the key and the payload hash before executing.
+::# The approval page shows the operation summary, source IP, and key prefix; require a recent sign-in before approving.
+::# Log events, but never log the raw key.
+
+:: Troubleshooting
+
+::table
+| Symptom | Check |
+| --- | --- |
+| {code}active:false{/code} | The key is expired or revoked, or this platform isn't on the key |
+| {code}scope_ok:false{/code} | The requested scope isn't in the key's permissions for that platform |
+| {code}resource_ok:false{/code} | The resource isn't in the allowlist ticked at issuance, nor created by this key |
+| 401 | The resource site's {code}client_id{/code} / {code}client_secret{/code} are wrong |
+| 503 | The resource site can't reach the verify endpoint, or its own config isn't filled in |
+| User mismatch | The user never signed in on the resource site, or the {code}sub{/code} mapping is missing |
+| Wrong status in the list | The scheduler isn't running: crontab should call {code}php bin/nomen schedule run{/code} every minute |
+::end
+
+:: Plugin hooks
+
+::* {code}bot.scopes{/code}: add or modify audiences / scopes.
+::* {code}bot.clients{/code}: add OAuth client → platform mappings.
+::* {code}bot.resources{/code}: take over the issuance page's resource list; a {code}null{/code} return falls through to the provider.
+::* {code}bot.resource.allowed{/code}: validate resource types other than {code}sites{/code}.
+::* {code}bot.key.create{/code}: validate / tighten before creation; may throw to refuse.
+::* {code}bot.key.created{/code} / {code}bot.key.updated{/code} / {code}bot.key.revoked{/code} / {code}bot.key.deleted{/code}: after issuance, edit, revocation, or deletion.
+::* {code}bot.verify{/code}: may change the verdict before the verify response is returned.
+::* {code}bot.action{/code}: register or replace this site's actions.
+::* {code}bot.action.approval{/code}: decide whether this action needs approval.
+::* {code}bot.approval.ttl{/code}: adjust the approval validity.
+::* {code}bot.approval.decide{/code}: after the user approves or rejects.
+::* {code}bot.event{/code}: after an event is written.
+
+:: Security boundaries
+
+::* The raw key appears exactly once; it's never logged in logs or activity records.
+::* A BotKey is not an OAuth token; {code}/api/userinfo{/code}, password changes, 2FA, and admin endpoints don't accept it.
+::* Platforms, permissions, and the resource allowlist can be tightened after issuance; the validity can't be extended — issue a new key.
+::* All write operations require approval, and an approval is bound to the SHA-256 hash of the input; swapping the content after approval does nothing.
+::* Give each AI tool its own key, issued with the smallest scope and shortest validity, and revoke it when done.

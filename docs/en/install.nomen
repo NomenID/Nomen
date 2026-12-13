@@ -1,0 +1,210 @@
+<h1>Installation</h1>
+
+Two ways to install: the web wizard (recommended) and the command line. After installing, a few things are mandatory; skipping them leaves problems behind.
+
+:: Requirements
+
+::table
+| Item | Requirement | Check command |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| Extensions | {code}openssl{/code}, {code}pdo_mysql{/code} or {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| Optional extensions | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | same as above |
+| Database | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| Web server | nginx (Apache works too; the samples are nginx) | — |
+::end
+
+Missing optional extensions {b}degrade{/b}, not error: without {code}gd{/code} avatar upload becomes entering a link; without {code}fileinfo{/code} the file extension decides; without {code}redis{/code}
+sessions and cache fall back to files. {code}php bin/nomen doctor{/code} lists what's currently available.
+
+Argon2 is optional too: when PHP wasn't built with Argon2, passwords automatically switch to bcrypt, with a
+{code}[SECURITY] password hashing config downgraded{/code} line in the log. On hosts tight on memory you can set
+{code}memory_cost{/code} to 19456 (19 MiB) in {code}config/passwords.php{/code} and keep using Argon2id.
+
+:: 1. Put the files
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<version>.zip -d nomenid
+::end
+
+{b}Point the web root at {code}public/{/code}, not the project root.{/b} Pointed wrong, {code}config/{/code} and {code}data/{/code} are all downloadable.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Missing {code}try_files{/code} and only the homepage opens; missing {code}/plugin-assets/{/code} and all plugin styles vanish; missing {code}/.well-known/{/code} and the OIDC discovery document 404s.
+
+:: 2. Permissions
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+Files extracted from the release package are often 666; {b}they must be 644{/b}, otherwise the panel and scripts can't change them and they may be treated as executable.
+
+:: 3. Run the install wizard
+
+Open the site root in a browser; it 302s to {code}/nomen-install/{/code}. The steps:
+
+::# {b}Environment check{/b}: extensions, directory write permissions, PHP version. Fix the red ones first.
+::# {b}Database{/b}: enter host, database name, account, password. {b}Use a dedicated account for this database, not root{/b}.
+::# {b}Site information{/b}: site name, address (starting with {code}https://{/code}, no trailing slash), default language, whether language switching is allowed.
+   This step also has a "short addresses" toggle — turn it off when the server has no pretty-URL rewrite.
+::# {b}Administrator{/b}: account, email, password.
+::# {b}Extensions{/b}: tick the plugins to enable.
+::# {b}Email{/b}: SMTP. Can be left empty and filled in later in the admin.
+::# {b}Confirm{/b}: review, then click install.
+
+After installing, delete or rename {code}public/nomen-install/{/code} (optional, but recommended for public sites).
+
+:: 4. Mandatory after install
+
+::: 1. Set pepper
+
+::code env
+APP_PEPPER=<64 random characters>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}Once users exist, pepper must never change{/b}: it participates in every password hash — changing it locks everyone out with no way back.
+The installer generates one, but {b}when migrating an old site from another program, confirm it's set{/b}. If it isn't, the error log shows
+{code}[SECURITY] APP_PEPPER not configured{/code}.
+
+::: 2. Turn off debugging
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. Configure SMTP
+
+It works without it, just doesn't send (registration activation, password recovery and notifications are all silently skipped).
+
+::: 4. Check everything
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://your-site.example/api/version
+::end
+
+{code}doctor{/code} reports the database connection, directory permissions, pepper and optional extensions.
+
+Plugins like GeoIP and search need extra dependencies (geoip2 / mmdb, an external search engine); they run without them, just idling on features;
+how to install them is in {link:plugins/index.md|official plugins}.
+
+:: 5. Command-line installation
+
+Don't want the web wizard:
+
+::code bash
+php bin/nomen install
+::end
+
+It asks the same questions interactively. Suited to scripted deployments; afterwards the same four things above apply.
+
+:: 6. Upgrading
+
+Since 1.9.1, {code}bin/nomen deploy{/code} is recommended: it shares the rules with auto-update — dry run first, then automatic backup, skipping site-private files, running migrations on confirmation.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<version>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<version>.zip
+::end
+
+Overwriting manually:
+
+::code bash
+# 1. Backup
+mysqldump --single-transaction -u<user> -p <db> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. Replace files, excluding these
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini (locked by chattr +i)
+#    config/autoupdate.php (if you changed the update source / backups / schedule)
+#
+#    The enabled lists in plugins.php and skins.php are site configuration, not release templates —
+#    being overwritten by the package resets your enabled plugins / skins to the defaults.
+
+# 3. Migrate
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. Verify
+curl -s https://your-site.example/api/version
+::end
+
+The site can also run {link:ops/auto-update.md|auto-update} itself: it backs up the database and files first, then overwrites, migrates and revisits.
+
+Upgrade details and "what counts as a breaking change" are in {link:internals/compatibility.md|compatibility and upgrades}.
+
+:: 7. Running one locally
+
+It runs without nginx; PHP's built-in server is enough:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} simulates nginx's {code}try_files{/code}:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// PHP's built-in server sets SCRIPT_NAME to the requested path itself for addresses with extensions;
+// under real nginx it's /index.php. Without this fix, /plugin-assets/*.css and /sitemap.xml 404.
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: Troubleshooting
+
+::table
+| Symptom | Cause |
+| --- | --- |
+| Every page 404, only the homepage opens | {code}try_files{/code} missing |
+| Directory addresses ({code}/w/{/code}) 404 | {code}try_files{/code} missing {code}$uri/{/code} |
+| All plugin styles gone, pages open | the vhost has {code}location ~ .*\.(js|css)?${/code} grabbing ahead of PHP; add {code}^~ /plugin-assets/{/code} |
+| 500 with {code}[nomen] [xxxxxxxx]{/code} in the log | grep the error log with that number |
+| Keeps 302ing to {code}/nomen-install/{/code} | {code}config/installed.php{/code} not generated; installation didn't finish |
+| Nobody can sign in | the pepper changed, or the database and {code}installed.php{/code} don't match |
+| Chinese becomes question marks | the database connection isn't utf8mb4 |
+::end
+
+:: Checklist
+
+::* [ ] root points at {code}public/{/code}
+::* [ ] {code}try_files{/code} carries {code}$uri/{/code}; {code}/plugin-assets/{/code} and {code}/.well-known/{/code} pass through
+::* [ ] File owner {code}www:www{/code}, 644; writable directories 775
+::* [ ] {code}APP_PEPPER{/code} is a random value stored somewhere safe
+::* [ ] {code}APP_DEBUG{/code} is off
+::* [ ] SMTP configured (or deliberately not sending)
+::* [ ] {code}/api/version{/code} responds
+::* [ ] Backup script scheduled

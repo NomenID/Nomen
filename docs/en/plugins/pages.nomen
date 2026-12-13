@@ -1,0 +1,153 @@
+<h1>Pages: on-site documentation</h1>
+
+Write Markdown pages inside your site, without spinning up a separate documentation site. It's mounted at {code}/w{/code}
+by default.
+
+:: Installing
+
+Ships with the package and is enabled by default:
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: Configuration
+
+{code}config/plugins/pages.json{/code}:
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code} is the mount point. The Mount points page in the backend can change it too (it edits the same
+file). The plugin falls back to {code}/w{/code} for both {code}/{/code} and an empty value, so don't try to mount the
+docs at the site root with it — that would collide with the homepage.
+
+:: Routes it opens
+
+::table
+| Route | Who | What it does |
+| --- | --- | --- |
+| {code}GET /w{/code} | Public | Directory index, listing pages grouped by directory |
+| {code}GET /w/{slug}{/code} | Public | A single page; slugs support nesting ({code}local-docs/install{/code}) |
+| {code}GET /w/{slug}/edit{/code} | Admin | Markdown editor (an old server-rendered form; the backend is now a SPA) |
+| {code}POST /w/{slug}/edit{/code} | Admin | Save |
+| {code}POST /w/{slug}/delete{/code} | Admin | Delete |
+| {code}POST /w/-/nav{/code} | Admin | Save the sidebar |
+| {code}GET /w/sitemap{/code} | Public | The docs sitemap (auto-generated; {code}/w/sitemap.xml{/code} is an alias) |
+| {code}GET /w/assets/pages{/code} | Public | The docs stylesheet |
+::end
+
+In the backend it lives under "Content": three tabs "All / Published / Draft", plus a "Directories" page that manages
+the sidebar and directory entries.
+
+:: Sitemap
+
+{code}/w/sitemap{/code} (alias {code}/w/sitemap.xml{/code}) is generated from the published pages in the database, so
+there's no manual updating after creating, editing or deleting pages. Drafts never appear; a directory's {code}index{/code}
+page is output at the directory's address ({code}/w/local-docs{/code}), and {code}/w/local-docs/index{/code} is kept only
+when the directory itself also has a page of that name. Page entries carry {code}lastmod{/code}; the response has
+{code}ETag{/code} and {code}Cache-Control: public, max-age=...{/code} (capped at 3600 seconds).
+
+{code}sitemap{/code} is on by default; {code}sitemap_interval{/code} is the regeneration interval (seconds, 60–86400,
+default 3600). After pages are created, edited, deleted or imported the cache key changes with it, so the next request
+regenerates the sitemap — the old one is never served stale.
+
+If the site has {link:../ops/schedule.md|scheduled tasks} configured, {code}pages.sitemap{/code} pre-generates it on the
+{code}sitemap_interval{/code}; sites without cron compute it on demand and cache it for the same duration. Setting
+{code}sitemap{/code} to {code}false{/code} makes {code}/w/sitemap{/code} return 404, and the core's {code}/sitemap.xml{/code}
+also outputs an empty {code}urlset{/code}.
+
+The {code}/sitemap.xml{/code} at the site root is provided by the core and is an index pointing to this docs sitemap;
+{code}/robots.txt{/code} already points to it as well.
+
+:: Caching
+
+The page list is cached for 10 minutes; the body HTML and on-page contents are cached by body hash for 7 days; the sitemap
+is cached for {code}sitemap_interval{/code} (default 1 hour, refreshed by the scheduled task, computed on demand with the
+same caching when a request finds none). Creating, editing, deleting, importing or changing the directory menu bumps the
+generation number, so old keys stop hitting immediately; changing a single character in the body is a new hash. "Settings
+→ Cache → Clear cache" in the backend clears it all.
+
+:: Data
+
+Two tables, created by the plugin itself ({code}CREATE TABLE IF NOT EXISTS{/code}; no migration needed):
+
+::table
+| Table | What it stores |
+| --- | --- |
+| {code}pages{/code} | Pages: slug, title, body (Markdown), status, sort order, summary, updated time |
+| {code}page_menus{/code} | Directory entries: path, title, summary, sort order, {code}mode{/code} ({code}auto{/code} / {code}manual{/code}) |
+::end
+
+The {code}page_menus{/code} columns are {b}backfilled automatically{/b}: on the first visit after an old site upgrades to
+1.2.0, the plugin runs its own {code}ALTER TABLE{/code} to add {code}title{/code} / {code}summary{/code} / {code}sort_order{/code} /
+{code}mode{/code} — no manual migration.
+
+:: Two sidebar modes
+
+::* {code}manual{/code}: a list of entries written by hand in the backend; old sites default to this and behavior is unchanged.
+::* {code}auto{/code}: generated on the fly from the slug tree. Subdirectories form a group, {b}only the chain containing
+  the current page is expanded{/b}, the rest are collapsed; leaves are ordered by {code}sort_order{/code} then title. The
+  group heading links to the first document in the group (the {code}index{/code} is preferred) — without JS it navigates
+  directly, with JS a click only expands or collapses, and Ctrl / middle-click still opens a new tab.
+
+After switching to auto, newly added pages show up in the sidebar automatically; no more adding each one by hand.
+
+:: Reading navigation
+
+::* {b}On-page contents{/b}: the body's h2 / h3 headings generate a table of contents, shown in the right column on wide
+  screens and folded into a collapsible "On this page" block above the body on narrow ones; pages without h2 / h3 show
+  nothing. Every heading has an anchor ({code}## 安装{/code} → {code}#安装{/code}), so you can link straight to a section.
+::* {b}Breadcrumb{/b}: a line above the body, {code}文档 / 目录 / 子目录 / 当前页{/code}. The directory name comes from the
+  title in its directory entry; if there is none, the title of the directory's {code}index{/code} page is used, and if
+  there is still none, the hyphens in the slug become spaces.
+::* {b}Previous / Next{/b}: ordered by the current sidebar (same for auto and handwritten menus); pages without a sidebar
+  entry are ordered by {code}sort_order{/code} within their directory.
+::* {b}Collapse the sidebar{/b}: on wide screens the left sidebar and the right contents column each get a "Hide"; once
+  collapsed, a small button above the body expands them again. The collapsed state lives in a cookie
+  ({code}nomen_docs_panes{/code}) and survives paging and refreshes. Below 1080px the two buttons aren't shown.
+
+:: Importing Markdown
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code} is the path prefix for the import inside the site and determines the slug ({code}local-docs/install{/code}).
+::* For the title, {code}title{/code} in the frontmatter wins; otherwise the first H1 of the body (that line is removed from the body); if neither exists, the file name is used.
+::* {code}--update{/code} overwrites existing pages; without it only missing pages are added and pages edited on the site are never overwritten. When a file has no {code}sort:{/code}, the order set on the site is kept.
+::* Directories are {b}recursive{/b}: don't put directories you don't want imported inside an imported one (for example, don't place internal notes under {code}docs/{/code}).
+::* Relative {code}.md{/code} links are rewritten automatically to {code}/w/<前缀>/xxx{/code}; references that cross out of the directory need absolute addresses, otherwise they're dead links.
+
+:: Templates and skins
+
+The body templates ({code}templates/page.php{/code} and {code}templates/index.php{/code}) live in the plugin's own
+directory and are {b}loaded with a direct {code}require{/code}, so skins can't override them{/b}. The outer shell uses the
+core's {code}templates/special.php{/code}, which skins can override, so headers and footers match the rest of the site.
+
+To change the layout of documentation pages:
+
+::* Change the stylesheet: the CSS served at {code}GET /w/assets/pages{/code} (shipped with the plugin), or add override rules in your own skin.
+::* Change the shell: override the core's {code}special{/code} template; note it carries three variables, {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code}.
+
+:: Pitfalls
+
+::* {b}{code}README{/code} in a slug{/b}: Pages' {code}/w/*{/code} has an nginx whitelist ({code}pages-mount.conf{/code}), so sensitive words used as slugs don't 404; but don't try path traversal with things like {code}..{/code}.
+::* {b}Old addresses don't redirect after changing {code}base_path{/code}{/b}: old links just 404, in-site links get rewritten, and external ones are your problem.
+::* {b}Page bodies live only in the database{/b}: pages like {code}/w/readme{/code} and {code}/w/download{/code} are edited in the backend, not in the repository; the {code}docs/{/code} in the repository is only an import source.
+::* {b}Markdown doesn't support raw HTML{/b}: it runs {code}htmlspecialchars{/code} before rendering, so writing {code}<div>{/code} shows up literally as text.
+
+:: Checklist
+
+::* [ ] {code}base_path{/code} doesn't conflict with other routes
+::* [ ] The import used the right {code}--prefix{/code}
+::* [ ] The sidebar mode is right (auto is recommended for new sites)
+::* [ ] In-site links were clicked through; nothing like {code}/w/../{/code}

@@ -1,0 +1,171 @@
+<h1>Templates and assets</h1>
+
+A plugin's HTML has only two ways out: a PHP file in {code}templates/{/code}, or string concatenation straight in the handler. {b}Don't concatenate HTML longer than about twenty lines{/b} — put it in a template, and skins can still override it.
+
+:: Templates
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        面板正文
+│   └── list.php          列表页
+├── layouts/
+│   └── wide.php          插件自带的布局（可选）
+└── assets/
+    └── example.css
+::end
+
+Rendering:
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+::end
+
+After {code}@{/code} comes the plugin slug. The variables available in a template are the keys of the second argument's array (it's {code}extract(){/code}ed), so:
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+
+The {code}@var{/code} comment at the top of the file is for humans and not required, but PHP editors use it for autocompletion — worth writing.
+
+{b}Every output must be escaped.{/b} Templates are plain PHP with no auto-escaping layer; {code}<?= $row['title'] ?>{/code} is XSS.
+
+::: Skins can override
+
+Lookup order ({code}Skins::template(){/code}):
+
+::# The current skin's {code}skins/<skin>/templates/@example/list.php{/code}
+::# The default skin's {code}skins/<skin>/templates/@example/list.php{/code}
+::# The plugin's own {code}plugins/example/templates/list.php{/code}
+
+The plugin's own layouts work the same way; a skin puts them at {code}skins/<skin>/layouts/@example/wide.php{/code}. So plugins own the content and skins own the look; when the site owner switches skins, plugin pages follow.
+
+::: Don't copy shared partials
+
+Use the core's provided partials instead of copying them into your plugin:
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+::end
+
+{code}Skins::template(){/code} returns a path; {code}require{/code} it in and the variables come from the current scope. Skins can override these partials too.
+
+:: Static assets
+
+Put them in {code}plugins/example/assets/{/code}; they're served through the core's registered {code}/plugin-assets/<slug>/<path>{/code}.
+
+Prefer declaring in the manifest: the layout outputs them automatically and you can spell out dependencies and which pages load them:
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+
+{code}when{/code} is a path wildcard; empty means the whole site. Field details in {link:manifest.md#assets|Manifest fields}.
+
+To decide what loads by runtime values, register in {code}boot{/code} instead:
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+
+Both approaches merge and dedupe; manifest-declared ones come first.
+
+To get an asset's URL (when writing {code}<img>{/code} by hand in a template):
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+
+{code}assetUrl(){/code} generates {code}/plugin-assets/example/icon.svg?v=<first 8 chars of the content hash>{/code} — change the file and the URL changes, no manual {code}?v={/code} swaps.
+
+::: What can be served
+
+::table
+| Type | Extensions |
+| --- | --- |
+| Styles | css |
+| Scripts | js |
+| Images | svg png jpg jpeg gif webp ico |
+| Fonts | woff woff2 ttf |
+| Data | json |
+::end
+
+Everything else is a 404. {code}.php{/code}, {code}.sql{/code}, {code}.env{/code} and such can never be served, and paths can't escape {code}assets/{/code}.
+
+Asset responses carry {code}Cache-Control: public, max-age=604800{/code} (7 days). {b}When you change a file but the version doesn't change{/b}, CDNs and browsers may still hold the old one; {code}assetUrl(){/code}'s mtime-based version solves this — for hand-written URLs add your own {code}?v=<8 random chars>{/code}.
+
+::: CSS with the site's variables
+
+Plugin styles should follow the site's light/dark colors — don't hardcode them:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+
+The second argument of {code}var(){/code} is the fallback used when the skin doesn't define that variable. The full variable table is in {link:../skin-dev/assets.md|Skin assets}. Brand colors are accents only — don't paint whole blocks with them.
+
+:: Augmenting other components
+
+One case has a plugin not outputting a page but augmenting some core component. The convention is {b}a global object + capability probing{/b}, and the core degrades when it's absent:
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+    }
+};
+::end
+
+On the core side:
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // 用插件给的能力
+} else {
+    // 降级：显示文字让用户手动输
+}
+::end
+
+The existing example is the {code}totp-qr{/code} plugin: it draws the two-factor QR code in the browser and the secret never leaves the site; without it, the settings page just shows the secret text. When writing such plugins, remember {b}the core must run without knowing you exist{/b} — don't white-screen when the plugin is missing.
+
+:: Checklist
+
+::* [ ] Every {code}<?={/code} in templates has {code}htmlspecialchars(){/code}
+::* [ ] {code}@<slug>{/code} matches the directory name
+::* [ ] Assets all registered via {code}Plugins::style(){/code} / {code}script(){/code}, no hand-written {code}<link>{/code} in templates
+::* [ ] Colors go through CSS variables; both light and dark tried
+::* [ ] Opened on a phone (plugin list pages overflow horizontally the easiest)
