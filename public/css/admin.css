@@ -124,7 +124,7 @@
 
 .a-nav__item.is-active {
     background: var(--color-primary-light);
-    color: var(--color-primary-hover);
+    color: var(--color-link, var(--color-primary));
     font-weight: 600;
 }
 
