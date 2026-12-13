@@ -361,20 +361,29 @@
 
 .a-statgrid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-    gap: 10px;
-    margin-bottom: 16px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
 }
 
+/* 卡片数量少时不要把最后一格拉满整行 */
 .a-statgrid--compact {
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 }
 
 .a-stat {
-    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 16px 13px;
     background: var(--color-bg-secondary);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-xl);
+    transition: border-color var(--dur) var(--ease);
+}
+
+.a-stat:hover {
+    border-color: var(--color-border-hover);
 }
 
 .a-stat--alert {
@@ -384,19 +393,20 @@
 .a-stat__value {
     font-size: var(--text-2xl);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 1.15;
     letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
 
 .a-stat__label {
-    margin-top: 3px;
     font-size: var(--text-sm);
     color: var(--color-text-muted);
 }
 
 .a-stat__hint {
-    margin-top: 6px;
+    margin-top: auto;
+    padding-top: 6px;
     font-size: var(--text-xs);
     color: var(--color-text-subtle);
 }
@@ -1531,6 +1541,10 @@
         grid-template-columns: 1fr;
     }
 
+    .a-statgrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .a-page__head {
         align-items: flex-start;
         flex-direction: column;
@@ -1546,6 +1560,10 @@
 
     .a-user__name {
         display: none;
+    }
+
+    .a-statgrid {
+        grid-template-columns: 1fr;
     }
 
     /* 13px 在 iOS 上聚焦会自动放大页面 */
