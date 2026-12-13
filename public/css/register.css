@@ -18,13 +18,13 @@
 }
 
 .auth-card--register .auth-header h1 {
-    font-size: 18px;
+    font-size: var(--text-lg);
     letter-spacing: -0.01em;
 }
 
 .auth-card--register .auth-header p {
     margin-top: 4px;
-    font-size: 13px;
+    font-size: var(--text-sm);
 }
 
 .auth-card--register .auth-logo {
@@ -51,7 +51,7 @@
 .register-progress__bar {
     flex: 1;
     height: 3px;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     background: var(--color-border);
     overflow: hidden;
 }
@@ -60,13 +60,13 @@
     display: block;
     width: 20%;
     height: 100%;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     background: var(--color-primary);
     transition: width 0.3s ease;
 }
 
 .register-progress__count {
-    font-size: 11px;
+    font-size: var(--text-2xs);
     color: var(--color-text-subtle);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.4px;
@@ -98,7 +98,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 14px;
+    font-size: var(--text-base);
     font-weight: 600;
     transition: all 0.3s ease;
 }
@@ -115,7 +115,7 @@
 }
 
 .step-label {
-    font-size: 12px;
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
     transition: color 0.3s ease;
 }
@@ -168,7 +168,7 @@
 .step-icon-wrapper {
     width: 64px;
     height: 64px;
-    border-radius: 18px;
+    border-radius: var(--radius-xl);
     background: var(--color-primary-light);
     display: flex;
     align-items: center;
@@ -177,13 +177,13 @@
 }
 
 .step-icon {
-    font-size: 30px;
+    font-size: var(--text-3xl);
     line-height: 1;
     color: var(--color-primary);
 }
 
 .step-title {
-    font-size: 22px;
+    font-size: var(--text-2xl);
     font-weight: 600;
     margin-bottom: 6px;
     color: var(--color-text);
@@ -192,7 +192,7 @@
 }
 
 .step-desc {
-    font-size: 14px;
+    font-size: var(--text-base);
     color: var(--color-text-muted);
     line-height: 1.5;
 }
@@ -205,11 +205,11 @@
 /* 大输入框 */
 .input-wrapper--large input {
     height: 52px;
-    font-size: 18px;
+    font-size: var(--text-lg);
     padding: 0 48px 0 16px;
-    border-radius: 12px;
+    border-radius: var(--radius-xl);
     border: 2px solid var(--color-border);
-    transition: all 0.2s ease;
+    transition: all var(--dur) var(--ease);
     width: 100%;
     box-sizing: border-box;
 }
@@ -222,12 +222,12 @@
 
 .input-wrapper--large .input-status {
     right: 16px;
-    font-size: 20px;
+    font-size: var(--text-xl);
 }
 
 /* 表单提示 */
 .form-hint {
-    font-size: 13px;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
     margin-top: 8px;
     display: flex;
@@ -236,7 +236,7 @@
 }
 
 .form-hint .hint-icon {
-    font-size: 14px;
+    font-size: var(--text-base);
 }
 
 .form-hint.success {
@@ -257,7 +257,7 @@
     right: 12px;
     top: 50%;
     transform: translateY(-50%);
-    font-size: 16px;
+    font-size: var(--text-md);
 }
 
 .input-status[data-state="ok"] {
@@ -286,10 +286,10 @@
     height: 44px;
     padding: 0 36px 0 14px;
     border: 2px solid var(--color-border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: var(--color-bg, #fff);
     color: var(--color-text, #333);
-    font-size: 15px;
+    font-size: var(--text-md);
     font-family: inherit;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
@@ -321,7 +321,7 @@
     list-style: none;
     background: var(--color-bg, #fff);
     border: 2px solid var(--color-border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
     box-sizing: border-box;
 }
@@ -332,8 +332,8 @@
     justify-content: space-between;
     gap: 10px;
     padding: 9px 10px;
-    border-radius: 7px;
-    font-size: 15px;
+    border-radius: var(--radius-md);
+    font-size: var(--text-md);
     color: var(--color-text);
     cursor: pointer;
 }
@@ -344,14 +344,14 @@
 }
 
 .country-picker__code {
-    font-size: 12px;
+    font-size: var(--text-xs);
     color: var(--color-text-subtle);
     letter-spacing: 0.5px;
 }
 
 .country-picker__empty {
     padding: 12px 10px;
-    font-size: 14px;
+    font-size: var(--text-base);
     color: var(--color-text-subtle);
     text-align: center;
 }
@@ -359,7 +359,7 @@
 /* 儿童年龄的法律依据（第五步，家长邮箱下面） */
 .consent-source {
     margin: 10px 0 0;
-    font-size: 12px;
+    font-size: var(--text-xs);
     line-height: 1.7;
     color: var(--color-text-subtle);
 }
@@ -379,10 +379,10 @@ input[type="date"] {
     height: 44px;
     padding: 0 14px;
     border: 2px solid var(--color-border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: var(--color-bg, #fff);
     color: var(--color-text, #333);
-    font-size: 15px;
+    font-size: var(--text-md);
     font-family: inherit;
     cursor: pointer;
     transition: border-color 0.2s, box-shadow 0.2s;
@@ -406,7 +406,7 @@ input[type="date"]:focus {
     display: flex;
     align-items: center;
     padding: 10px 14px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     transition: background 0.15s;
     cursor: pointer;
 }
@@ -440,7 +440,7 @@ input[type="date"]:focus {
 }
 
 .gender-radio-row label {
-    font-size: 15px;
+    font-size: var(--text-md);
     color: var(--color-text, #333);
     cursor: pointer;
     user-select: none;
@@ -450,16 +450,16 @@ input[type="date"]:focus {
 /* 家长同意区 */
 .parent-consent-box {
     background: var(--color-bg-secondary, #f7f8fa);
-    border-radius: 12px;
+    border-radius: var(--radius-xl);
     padding: 20px;
     margin-bottom: 20px;
-    font-size: 14px;
+    font-size: var(--text-base);
     color: var(--color-text, #333);
     line-height: 1.7;
 }
 
 .consent-greeting {
-    font-size: 16px;
+    font-size: var(--text-md);
     font-weight: 600;
     margin-bottom: 8px;
 }
@@ -493,8 +493,8 @@ input[type="date"]:focus {
     padding: 12px 28px;
     background: var(--color-primary);
     color: #fff;
-    border-radius: 24px;
-    font-size: 15px;
+    border-radius: var(--radius-xl);
+    font-size: var(--text-md);
     font-weight: 600;
     transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
     user-select: none;
@@ -515,7 +515,7 @@ input[type="date"]:focus {
 }
 
 .consent-links {
-    font-size: 13px;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
 }
 
@@ -524,7 +524,7 @@ input[type="date"]:focus {
 }
 
 .consent-note {
-    font-size: 13px;
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
     margin: 6px 0;
 }
@@ -552,14 +552,14 @@ input[type="date"]:focus {
     border: none;
     cursor: pointer;
     padding: 4px;
-    font-size: 16px;
+    font-size: var(--text-md);
 }
 
 /* 协议区域 */
 .agreement-section {
     background: var(--color-bg);
     border: 1px solid var(--color-border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     padding: 10px 14px;
     margin-top: 8px;
 }
@@ -592,12 +592,12 @@ input[type="date"]:focus {
 
     .input-wrapper--large input {
         height: 46px;
-        font-size: 16px;
+        font-size: var(--text-md);
     }
 
     .country-picker__input {
         height: 40px;
-        font-size: 14px;
+        font-size: var(--text-base);
     }
 
     .country-picker__list {
@@ -606,7 +606,7 @@ input[type="date"]:focus {
 
     input[type="date"] {
         height: 40px;
-        font-size: 14px;
+        font-size: var(--text-base);
     }
 
     .gender-radio-row {
@@ -614,7 +614,7 @@ input[type="date"]:focus {
     }
 
     .gender-radio-row label {
-        font-size: 14px;
+        font-size: var(--text-base);
     }
 }
 
