@@ -98,7 +98,7 @@
 
 .np-section h2 {
     margin: 0 0 24px;
-    font-size: 20px;
+    font-size: var(--text-xl);
     font-weight: 600;
 }
 
@@ -116,13 +116,13 @@
 }
 
 .np-feature dt {
-    font-size: 14px;
+    font-size: var(--text-base);
     font-weight: 600;
 }
 
 .np-feature dd {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-base);
     line-height: 1.7;
     color: var(--color-text-muted);
 }
@@ -137,7 +137,7 @@
 }
 
 .np-links a {
-    font-size: 14px;
+    font-size: var(--text-base);
     color: var(--color-text);
     text-decoration: none;
 }

@@ -10,7 +10,7 @@
 
 .rc-hint {
     margin: 0 0 12px;
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 1.9;
     color: var(--color-text-muted);
 }
@@ -45,13 +45,13 @@
 }
 
 .rc-uploads__plus {
-    font-size: 26px;
+    font-size: var(--text-2xl);
     line-height: 1;
     font-weight: 300;
 }
 
 .rc-uploads__addtext {
-    font-size: 11px;
+    font-size: var(--text-2xs);
 }
 
 .rc-upload {
@@ -85,7 +85,7 @@
     right: 0;
     bottom: 0;
     padding: 3px 5px;
-    font-size: 10px;
+    font-size: var(--text-2xs);
     line-height: 1.4;
     color: #fff;
     background: rgba(0, 0, 0, 0.55);
@@ -106,7 +106,7 @@
     border-radius: 50%;
     background: rgba(0, 0, 0, 0.6);
     color: #fff;
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 20px;
     font-family: inherit;
     cursor: pointer;
@@ -118,7 +118,7 @@
 
 .rc-uploads__status {
     margin-top: 10px;
-    font-size: 12px;
+    font-size: var(--text-xs);
     line-height: 1.7;
     color: var(--color-text-subtle);
 }
