@@ -50,25 +50,11 @@
     background: var(--color-bg-secondary);
     border-inline-end: 1px solid var(--color-border);
     overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-border) transparent;
+    scrollbar-width: none;
 }
 
 .a-sidebar::-webkit-scrollbar {
-    width: 6px;
-}
-
-.a-sidebar::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.a-sidebar::-webkit-scrollbar-thumb {
-    background: var(--color-border);
-    border-radius: 999px;
-}
-
-.a-sidebar::-webkit-scrollbar-thumb:hover {
-    background: var(--color-border-hover);
+    display: none;
 }
 
 .a-brand {
@@ -302,7 +288,7 @@
 }
 
 .a-page__heading p {
-    margin: 4px 0 0;
+    margin: 6px 0 0;
     font-size: var(--text-base);
     color: var(--color-text-muted);
 }
@@ -836,6 +822,21 @@
     min-height: var(--a-control-h-sm);
 }
 
+/* 卡片右上角的次要操作（上移/下移）不该和真正的按钮一样重 */
+.a-card__actions .a-btn--ghost {
+    border-color: transparent;
+    background: transparent;
+}
+
+.a-card__actions .a-btn--ghost:hover:not(:disabled) {
+    border-color: var(--color-border);
+    background: var(--color-bg-tertiary);
+}
+
+.a-card__actions .a-btn--ghost:disabled {
+    opacity: 0.35;
+}
+
 .a-link:hover {
     text-decoration: underline;
 }
@@ -1282,14 +1283,22 @@
 }
 
 .a-alert {
-    margin: 0 0 14px;
-    padding: 11px 14px;
+    margin: 0 0 10px;
+    padding: 8px 12px;
     border: 1px solid var(--color-border);
     border-inline-start-width: 3px;
     border-radius: var(--radius-lg);
     background: var(--color-bg-secondary);
     font-size: var(--text-sm);
-    line-height: 1.65;
+    line-height: 1.5;
+}
+
+.a-alert p {
+    margin: 0;
+}
+
+.a-alert p + p {
+    margin-top: 4px;
 }
 
 .a-alert--info {
