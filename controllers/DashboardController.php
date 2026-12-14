@@ -1454,6 +1454,15 @@ class DashboardController
         }
 
         $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+        $uploadContext = ['user_id' => (int)Session::get('user_id')];
+        $filteredTypes = Hooks::filter('upload.allowed_mimes', $allowedTypes, 'avatars', $uploadContext);
+        $normalizedTypes = is_array($filteredTypes) ? array_values(array_filter($filteredTypes, 'is_string')) : [];
+        if ($normalizedTypes !== []) {
+            $allowedTypes = $normalizedTypes;
+        } else {
+            error_log('[Hooks] upload.allowed_mimes 的返回值不是非空数组，按默认类型处理');
+        }
+
         if (!function_exists('finfo_open')) {
             error_log('Avatar upload error: fileinfo extension missing');
             return null;
@@ -1462,12 +1471,20 @@ class DashboardController
         $mimeType = finfo_file($finfo, $file['tmp_name']);
         finfo_close($finfo);
 
-        if (!in_array($mimeType, $allowedTypes)) {
+        if (!in_array($mimeType, $allowedTypes, true)) {
             error_log("Avatar upload error: invalid mime type " . $mimeType);
             return null;
         }
 
-        if ($file['size'] > 2 * 1024 * 1024) {
+        $maxBytes = 2 * 1024 * 1024;
+        $filteredMax = Hooks::filter('upload.max_bytes', $maxBytes, 'avatars', $uploadContext);
+        if (is_numeric($filteredMax) && (int)$filteredMax > 0) {
+            $maxBytes = (int)$filteredMax;
+        } else {
+            error_log('[Hooks] upload.max_bytes 的返回值不是正整数，按默认上限处理');
+        }
+
+        if ((int)$file['size'] > $maxBytes) {
             error_log("Avatar upload error: file too large " . $file['size']);
             return null;
         }

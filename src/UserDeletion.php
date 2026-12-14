@@ -28,6 +28,18 @@ final class UserDeletion
         $userId = (int)$target['id'];
         $username = (string)$target['username'];
 
+        $screen = SecurityScreen::check('user.delete.pre', [
+            'user_id'        => $userId,
+            'username'       => $username,
+            'email'          => (string)($target['email'] ?? ''),
+            'actor_id'       => $actorId,
+            'actor_username' => $actorName,
+            'source'         => 'admin',
+        ]);
+        if ($screen !== null) {
+            throw new UserDeletionBlocked(SecurityScreen::message($screen, I18n::t('Operation failed')));
+        }
+
         // 删前留快照：日志里只剩一个不存在的 userId 就没法追溯了
         ActivityLog::record([
             'action'        => 'admin.user_delete',

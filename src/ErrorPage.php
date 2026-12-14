@@ -150,7 +150,16 @@ final class ErrorPage
         }
 
         try {
-            echo Url::filterHtml(self::html($code, $message, $e, $id));
+            $html = Url::filterHtml(self::html($code, $message, $e, $id));
+            try {
+                $filtered = Hooks::filter('error.page', $html, $code, $message, $id);
+                if (is_string($filtered)) {
+                    $html = $filtered;
+                }
+            } catch (\Throwable $hookError) {
+                error_log('[Hooks] error.page 执行失败: ' . $hookError->getMessage());
+            }
+            echo $html;
         } catch (\Throwable) {
             // 报错页自己也坏了：退回一行纯文本，至少把状态码和原因留下
             echo '<!doctype html><meta charset="utf-8"><p>' . $code . ' error.</p>';

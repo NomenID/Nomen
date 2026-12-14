@@ -174,6 +174,11 @@ return array (
     'type' => 'filter',
     'args' => 'info, siprops, params',
   ),
+  'app.shell.props' => 
+  array (
+    'type' => 'filter',
+    'args' => 'props, userId, page',
+  ),
   'asset.base_url' => 
   array (
     'type' => 'filter',
@@ -203,6 +208,21 @@ return array (
   array (
     'type' => 'filter',
     'args' => 'check, context',
+  ),
+  'auth.login.accounts' => 
+  array (
+    'type' => 'filter',
+    'args' => 'accounts, identifier',
+  ),
+  'auth.login.addresses' => 
+  array (
+    'type' => 'filter',
+    'args' => 'options, userId, context',
+  ),
+  'auth.login.candidates' => 
+  array (
+    'type' => 'filter',
+    'args' => 'options, accounts, context',
   ),
   'auth.login.failed' => 
   array (
@@ -304,6 +324,16 @@ return array (
     'type' => 'filter',
     'args' => 'result, key, client',
   ),
+  'brand.data' => 
+  array (
+    'type' => 'filter',
+    'args' => 'data',
+  ),
+  'email.recipients' => 
+  array (
+    'type' => 'filter',
+    'args' => 'to, subject',
+  ),
   'email.sending' => 
   array (
     'type' => 'filter',
@@ -313,6 +343,16 @@ return array (
   array (
     'type' => 'run',
     'args' => 'to, subject, ok, error',
+  ),
+  'email.template.data' => 
+  array (
+    'type' => 'filter',
+    'args' => 'opts, locale',
+  ),
+  'error.page' => 
+  array (
+    'type' => 'filter',
+    'args' => 'html, code, message, id',
   ),
   'footer.html' => 
   array (
@@ -439,6 +479,11 @@ return array (
     'type' => 'run',
     'args' => 'userId, category, title, body, notificationId',
   ),
+  'notification.recipient' => 
+  array (
+    'type' => 'filter',
+    'args' => 'to, userId, context',
+  ),
   'oauth.authorize.approved' => 
   array (
     'type' => 'run',
@@ -524,10 +569,20 @@ return array (
     'type' => 'filter',
     'args' => 'html, layout',
   ),
+  'response.json' => 
+  array (
+    'type' => 'filter',
+    'args' => 'data, status, context',
+  ),
   'response.minify' => 
   array (
     'type' => 'filter',
     'args' => 'enabled, layout',
+  ),
+  'response.redirect' => 
+  array (
+    'type' => 'filter',
+    'args' => 'url, status, context',
   ),
   'robots.txt' => 
   array (
@@ -579,6 +634,11 @@ return array (
     'type' => 'filter',
     'args' => 'tasks',
   ),
+  'site.settings.get' => 
+  array (
+    'type' => 'filter',
+    'args' => 'value, key, default',
+  ),
   'sitemap.xml' => 
   array (
     'type' => 'filter',
@@ -599,10 +659,25 @@ return array (
     'type' => 'filter',
     'args' => 'reason, offer, current',
   ),
+  'upload.allowed_mimes' => 
+  array (
+    'type' => 'filter',
+    'args' => 'mimes, kind, context',
+  ),
+  'upload.max_bytes' => 
+  array (
+    'type' => 'filter',
+    'args' => 'bytes, kind, context',
+  ),
   'user.avatar.changed' => 
   array (
     'type' => 'run',
     'args' => 'userId, oldAvatar, newAvatar',
+  ),
+  'user.delete.pre' => 
+  array (
+    'type' => 'filter',
+    'args' => 'screen, context',
   ),
   'user.deleted' => 
   array (
@@ -648,6 +723,11 @@ return array (
   array (
     'type' => 'filter',
     'args' => 'claims, user, scopes',
+  ),
+  'view.data' => 
+  array (
+    'type' => 'filter',
+    'args' => 'data, template, layout',
   ),
   'viewer.props' => 
   array (

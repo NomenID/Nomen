@@ -50,11 +50,8 @@ final class Captcha
     /** GET /captcha：前端拿题面用。 */
     public static function generate(): void
     {
-        header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
-
-        echo json_encode(['question' => self::question()], JSON_UNESCAPED_UNICODE);
-        exit;
+        Response::json(['question' => self::question()]);
     }
 
     /** 校验答案，顺便把这道题作废。 */

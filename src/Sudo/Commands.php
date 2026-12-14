@@ -567,7 +567,12 @@ final class Commands
                 continue;
             }
 
-            UserDeletion::delete(Database::getInstance(), $user, $shell->actorId(), $shell->actorName());
+            try {
+                UserDeletion::delete(Database::getInstance(), $user, $shell->actorId(), $shell->actorName());
+            } catch (\Nomen\Src\UserDeletionBlocked $e) {
+                $lines[] = Commander::line($e->getMessage(), 'err');
+                continue;
+            }
             $lines[] = Commander::line(I18n::t('Deleted {:name}.', ['name' => $user['username']]), 'ok');
         }
 

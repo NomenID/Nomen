@@ -243,7 +243,7 @@ class AuthController
             $stmt = $this->db->prepare('SELECT ' . $columns . ' FROM users WHERE username = :v LIMIT 1');
             $stmt->execute([':v' => $identifier]);
             $row = $stmt->fetch();
-            return $row ? [$row] : [];
+            return $row ? $this->filterLoginAccounts([$row], $identifier) : [];
         }
 
         // 邮箱：候选 id 由 EmailSet 给（主邮箱持有者 + 已验证备选的持有者），再换成完整行
@@ -273,7 +273,62 @@ class AuthController
             $out[] = $byId[$id];
         }
 
-        return $out;
+        return $this->filterLoginAccounts($out, $identifier);
+    }
+
+    /**
+     * 候选账号过滤点：只把公开字段交给插件（不传 password_hash），
+     * 插件可以删掉 / 重排候选；核心按 id 回填原始行，插件不能注入或篡改密码哈希。
+     *
+     * @param array<int, array> $accounts
+     * @return array<int, array>
+     */
+    private function filterLoginAccounts(array $accounts, string $identifier): array
+    {
+        if ($accounts === []) {
+            return [];
+        }
+
+        $public = [];
+        $byId = [];
+        foreach ($accounts as $account) {
+            $id = (int)($account['id'] ?? 0);
+            $byId[$id] = $account;
+            $public[] = [
+                'id'                  => $id,
+                'username'            => (string)($account['username'] ?? ''),
+                'display_name'        => (string)($account['display_name'] ?? ''),
+                'email'               => (string)($account['email'] ?? ''),
+                'avatar'              => $account['avatar'] ?? null,
+                'status'              => (int)($account['status'] ?? 1),
+                'role'                => (string)($account['role'] ?? ''),
+                'email_verified'      => !empty($account['email_verified']),
+                'two_factor_policy'   => (string)($account['two_factor_policy'] ?? ''),
+                'two_factor_disabled' => !empty($account['two_factor_disabled']),
+                'locale'              => (string)($account['locale'] ?? ''),
+                'skin'                => (string)($account['skin'] ?? ''),
+                'as_primary'          => !empty($account['as_primary']),
+            ];
+        }
+
+        $filtered = Hooks::filter('auth.login.accounts', $public, $identifier);
+        if (!is_array($filtered)) {
+            error_log('[Hooks] auth.login.accounts 的返回值不是数组，按原候选处理');
+            return $accounts;
+        }
+
+        $result = [];
+        foreach ($filtered as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $id = (int)($row['id'] ?? 0);
+            if (isset($byId[$id]) && !isset($result[$id])) {
+                $result[$id] = $byId[$id];
+            }
+        }
+
+        return array_values($result);
     }
 
     /**
@@ -291,6 +346,13 @@ class AuthController
                 'masked'     => (string)$address['masked'],
                 'is_primary' => !empty($address['is_primary']),
             ];
+        }
+
+        $filtered = Hooks::filter('auth.login.addresses', $options, (int)$user['id'], ['is_ajax' => $isAjax]);
+        if (is_array($filtered)) {
+            $options = array_values(array_filter($filtered, 'is_array'));
+        } else {
+            error_log('[Hooks] auth.login.addresses 的返回值不是数组，按原列表处理');
         }
 
         if ($isAjax) {
@@ -312,7 +374,7 @@ class AuthController
      *
      * 不挑就只能静默落到某一个账号上，而落哪个取决于 SQL 返回顺序。
      */
-    private function offerAccountChoice(array $accounts, string $loginUrl, bool $isAjax): void
+    private function offerAccountChoice(array $accounts, string $loginUrl, bool $isAjax, string $identifier = ''): void
     {
         $options = [];
         foreach ($accounts as $candidate) {
@@ -323,6 +385,16 @@ class AuthController
                 'avatar'       => DashboardController::resolveAvatarUrl($candidate['avatar'] ?? null),
                 'as_primary'   => !empty($candidate['as_primary']),
             ];
+        }
+
+        $filtered = Hooks::filter('auth.login.candidates', $options, $accounts, [
+            'identifier' => $identifier,
+            'is_ajax'    => $isAjax,
+        ]);
+        if (is_array($filtered)) {
+            $options = array_values(array_filter($filtered, 'is_array'));
+        } else {
+            error_log('[Hooks] auth.login.candidates 的返回值不是数组，按原列表处理');
         }
 
         if ($isAjax) {
@@ -1063,7 +1135,7 @@ class AuthController
                 }
             }
             if ($picked === null) {
-                $this->offerAccountChoice($accounts, $loginUrl, $isAjax);
+                $this->offerAccountChoice($accounts, $loginUrl, $isAjax, $identifier);
                 return;
             }
             $user = $picked;

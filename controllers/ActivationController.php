@@ -387,6 +387,20 @@ class ActivationController
         $stmt->execute([':id' => $userId]);
         $snapshot = $stmt->fetch() ?: [];
 
+        $screen = \Nomen\Src\SecurityScreen::check('user.delete.pre', [
+            'user_id'        => (int)$userId,
+            'username'       => (string)($snapshot['username'] ?? ''),
+            'email'          => (string)($snapshot['email'] ?? ''),
+            'actor_id'       => (int)$userId,
+            'actor_username' => (string)($snapshot['username'] ?? ''),
+            'source'         => 'self',
+        ]);
+        if ($screen !== null) {
+            Session::flash('error', \Nomen\Src\SecurityScreen::message($screen, t('Operation failed')));
+            Response::redirect('/activate');
+            return;
+        }
+
         ActivityLog::record([
             'action'   => 'account.delete',
             'category' => ActivityLog::CAT_ACCOUNT,

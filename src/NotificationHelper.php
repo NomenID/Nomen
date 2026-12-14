@@ -171,6 +171,17 @@ class NotificationHelper
             return false;
         }
 
+        $filteredTo = Hooks::filter('notification.recipient', $to, $userId, [
+            'category' => $category,
+            'title'    => $title,
+            'email'    => (string)($user['email'] ?? ''),
+        ]);
+        if (is_string($filteredTo) && trim($filteredTo) !== '') {
+            $to = trim($filteredTo);
+        } elseif (!is_string($filteredTo)) {
+            error_log('[Hooks] notification.recipient 的返回值不是字符串，按原收件地址处理');
+        }
+
         // 外壳/按钮按收件人语言出；通知正文是存库内容（中文数据），保持原样
         $html = EmailTemplate::notification($category, $title, $body, $link, I18n::emailLocale((int)$user['id']));
         $subject = self::deriveSubject($title);

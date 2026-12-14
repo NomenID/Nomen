@@ -1117,7 +1117,11 @@ class AdminController
             Response::json(['success' => false, 'message' => self::deleteDeniedMessage($admin, $target)]);
         }
 
-        UserDeletion::delete($this->db, $target, (int)$admin['id'], (string)$admin['username']);
+        try {
+            UserDeletion::delete($this->db, $target, (int)$admin['id'], (string)$admin['username']);
+        } catch (\Nomen\Src\UserDeletionBlocked $e) {
+            Response::json(['success' => false, 'message' => $e->getMessage()]);
+        }
 
         Response::json([
             'success' => true,

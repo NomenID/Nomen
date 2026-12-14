@@ -18,7 +18,7 @@ final class AppData
     /** 组装 SPA 首屏的完整 props：viewer + csrf + 语言表 + 当前页数据 */
     public static function shell(int $userId, array $page): array
     {
-        return [
+        $props = [
             'viewer' => self::viewer($userId),
             'brand' => [
                 'name'      => (string)Brand::get('name'),
@@ -38,6 +38,14 @@ final class AppData
             ], I18n::registry()),
             'page' => $page,
         ];
+
+        $filtered = Hooks::filter('app.shell.props', $props, $userId, $page);
+        if (!is_array($filtered)) {
+            error_log('[Hooks] app.shell.props 的返回值不是数组，按原始 props 处理');
+            return $props;
+        }
+
+        return $filtered;
     }
 
     /** 头部 / 导航要用的当前用户信息 */

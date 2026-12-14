@@ -91,6 +91,12 @@ class EmailTemplate
     public static function render(array $opts, ?string $locale = null): string
     {
         $locale = $locale ?? I18n::locale();
+        $filtered = Hooks::filter('email.template.data', $opts, $locale);
+        if (is_array($filtered)) {
+            $opts = $filtered;
+        } else {
+            error_log('[Hooks] email.template.data 的返回值不是数组，按原始数据渲染');
+        }
         // 静态文案字段按收件语言翻译（tIn 对缺翻译/非中文的值原样返回，幂等）；
         // 数据字段（info 的 value、code 的 value、各种 url）不翻
         $x = static fn(?string $k): string => $k === null ? '' : I18n::tIn($locale, $k);

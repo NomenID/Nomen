@@ -13,6 +13,7 @@ class Response
 {
     public static function json($data, int $status = 200): void
     {
+        $data = Hooks::filter('response.json', $data, $status, self::requestContext());
         self::hookHeaders('json');
         http_response_code($status);
         header('Content-Type: application/json; charset=utf-8');
@@ -22,9 +23,17 @@ class Response
 
     public static function redirect(string $url, int $status = 302): void
     {
+        $target = Url::to($url);
+        $filtered = Hooks::filter('response.redirect', $target, $status, self::requestContext());
+        if (is_string($filtered) && trim($filtered) !== '') {
+            $target = $filtered;
+        } elseif (!is_string($filtered)) {
+            error_log('[Hooks] response.redirect 的返回值不是字符串，按原跳转地址处理');
+        }
+
         self::hookHeaders('redirect');
         http_response_code($status);
-        header('Location: ' . Url::to($url));
+        header('Location: ' . $target);
         exit;
     }
 
@@ -32,6 +41,12 @@ class Response
     {
         if (!function_exists('t')) {
             require_once __DIR__ . '/I18n.php';
+        }
+        $filtered = Hooks::filter('view.data', $data, $template, $layout);
+        if (is_array($filtered)) {
+            $data = $filtered;
+        } else {
+            error_log('[Hooks] view.data 的返回值不是数组，按原始数据渲染');
         }
         extract($data);
         $templatePath = Skins::template($template);
@@ -144,5 +159,22 @@ class Response
         }
 
         return trim(str_replace(["\r", "\n"], '', (string)$value));
+    }
+
+    /** 给出口钩子的稳定上下文：只放请求方法与路径，不塞路由 / 控制器内部对象 */
+    private static function requestContext(): array
+    {
+        $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
+        $method = (string)($_SERVER['REQUEST_METHOD'] ?? '');
+        if ($method === '') {
+            $method = PHP_SAPI === 'cli' ? 'CLI' : 'GET';
+        }
+
+        return [
+            'method' => strtoupper($method),
+            'path'   => (string)(parse_url($uri, PHP_URL_PATH) ?: '/'),
+            'ajax'   => !empty($_SERVER['HTTP_X_REQUESTED_WITH'])
+                && strtolower((string)$_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest',
+        ];
     }
 }

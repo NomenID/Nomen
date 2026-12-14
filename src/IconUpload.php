@@ -22,6 +22,15 @@ class IconUpload
         }
 
         $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+        $uploadContext = ['file_name' => (string)($file['name'] ?? '')];
+        $filteredTypes = Hooks::filter('upload.allowed_mimes', $allowedTypes, 'develops', $uploadContext);
+        $normalizedTypes = is_array($filteredTypes) ? array_values(array_filter($filteredTypes, 'is_string')) : [];
+        if ($normalizedTypes !== []) {
+            $allowedTypes = $normalizedTypes;
+        } else {
+            error_log('[Hooks] upload.allowed_mimes 的返回值不是非空数组，按默认类型处理');
+        }
+
         if (!function_exists('finfo_open')) {
             error_log('Icon upload error: fileinfo extension missing');
             return null;
@@ -35,7 +44,15 @@ class IconUpload
             return null;
         }
 
-        if ((int)$file['size'] > 2 * 1024 * 1024) {
+        $maxBytes = 2 * 1024 * 1024;
+        $filteredMax = Hooks::filter('upload.max_bytes', $maxBytes, 'develops', $uploadContext);
+        if (is_numeric($filteredMax) && (int)$filteredMax > 0) {
+            $maxBytes = (int)$filteredMax;
+        } else {
+            error_log('[Hooks] upload.max_bytes 的返回值不是正整数，按默认上限处理');
+        }
+
+        if ((int)$file['size'] > $maxBytes) {
             error_log('Icon upload error: file too large ' . (int)$file['size']);
             return null;
         }

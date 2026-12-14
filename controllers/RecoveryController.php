@@ -353,13 +353,29 @@ class RecoveryController
             Response::json(['success' => false, 'message' => t($messages[$error] ?? '上传失败，请重试')]);
         }
 
+        $uploadContext = ['stage' => 'upload'];
         $maxBytes = (int)($config['recovery_attach_max_bytes'] ?? 1048576);
+        $filteredMax = Hooks::filter('upload.max_bytes', $maxBytes, 'recovery', $uploadContext);
+        if (is_numeric($filteredMax) && (int)$filteredMax > 0) {
+            $maxBytes = (int)$filteredMax;
+        } else {
+            error_log('[Hooks] upload.max_bytes 的返回值不是正整数，按配置上限处理');
+        }
         if ((int)$file['size'] > $maxBytes) {
             Response::json([
                 'success' => false,
                 'too_large' => true,
                 'message' => t('Each image can\'t exceed {:size}. Compress it and retry', ['size' => RecoveryHelper::formatBytes($maxBytes)]),
             ]);
+        }
+
+        $allowedMimes = array_keys(RecoveryHelper::ATTACH_MIME_EXT);
+        $filteredMimes = Hooks::filter('upload.allowed_mimes', $allowedMimes, 'recovery', $uploadContext);
+        $normalizedMimes = is_array($filteredMimes) ? array_values(array_filter($filteredMimes, 'is_string')) : [];
+        if ($normalizedMimes !== []) {
+            $allowedMimes = $normalizedMimes;
+        } else {
+            error_log('[Hooks] upload.allowed_mimes 的返回值不是非空数组，按默认类型处理');
         }
 
         $maxCount = (int)($config['recovery_attach_max_count'] ?? 5);
@@ -382,7 +398,7 @@ class RecoveryController
         $imageMime = is_array($info) ? ($info['mime'] ?? null) : null;
         $ext = RecoveryHelper::ATTACH_MIME_EXT[$mime ?? ''] ?? null;
 
-        if ($ext === null || !is_array($info) || $imageMime !== $mime) {
+        if ($ext === null || !in_array($mime, $allowedMimes, true) || !is_array($info) || $imageMime !== $mime) {
             Response::json(['success' => false, 'message' => t('Only real PNG / JPG / WebP images are accepted')]);
         }
 

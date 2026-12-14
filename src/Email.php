@@ -92,6 +92,13 @@ class Email
             $htmlBody = (string)($payload['body'] ?? $htmlBody);
         }
 
+        $filteredTo = Hooks::filter('email.recipients', $to, $subject);
+        if (is_string($filteredTo) && trim($filteredTo) !== '') {
+            $to = trim($filteredTo);
+        } elseif (!is_string($filteredTo)) {
+            error_log('[Hooks] email.recipients 的返回值不是字符串，按原收件地址处理');
+        }
+
         if (self::isSuppressed($to)) {
             error_log('[Email] 收件地址被标记为永不发件，跳过: ' . $to);
             return self::notifySent($to, $subject, ['ok' => false, 'code' => 0, 'error' => '收件地址被标记为永不发件']);

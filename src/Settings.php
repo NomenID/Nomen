@@ -34,8 +34,9 @@ class Settings
     public static function get(string $key, mixed $default = null): mixed
     {
         $all = self::all();
+        $value = array_key_exists($key, $all) ? $all[$key] : $default;
 
-        return array_key_exists($key, $all) ? $all[$key] : $default;
+        return Hooks::filter('site.settings.get', $value, $key, $default);
     }
 
     public static function set(string $key, string $value): void

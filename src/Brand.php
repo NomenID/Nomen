@@ -20,11 +20,19 @@ final class Brand
     {
         if (self::$data === null) {
             $file = dirname(__DIR__) . '/config/brand.php';
-            self::$data = is_file($file) ? require $file : [
+            $loaded = is_file($file) ? require $file : [
                 'name'     => getenv('BRAND_NAME') ?: 'Nomen',
                 'base_url' => rtrim(getenv('APP_URL') ?: 'http://localhost:8080', '/'),
                 'logo'     => getenv('BRAND_LOGO') ?: '/assets/brand/nomen-icon.svg',
             ];
+            self::$data = is_array($loaded) ? $loaded : [];
+
+            $filtered = Hooks::filter('brand.data', self::$data);
+            if (is_array($filtered)) {
+                self::$data = $filtered;
+            } else {
+                error_log('[Hooks] brand.data 的返回值不是数组，按原品牌配置处理');
+            }
         }
 
         return self::$data;
