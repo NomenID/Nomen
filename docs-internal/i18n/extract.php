@@ -350,6 +350,17 @@ function collectDynamicKeys(string $root): array
         if ($k) addKey($keys, $k, 'BotScopes::OWN_LABEL');
     }
 
+    // 16) NomenCode\Editor::STRINGS（编辑器界面英文母键，宿主 I18n::t 逐条翻译后传给编辑器）
+    $editor = file_get_contents($root . '/src/NomenCode/Editor.php');
+    if (preg_match('/const STRINGS = \[(.*?)\];/s', (string)$editor, $m)) {
+        if (preg_match_all("/'((?:[^'\\\\]|\\\\.)*)'/", $m[1], $strs)) {
+            foreach ($strs[1] as $raw) {
+                $k = unquote("'" . $raw . "'");
+                if ($k) addKey($keys, $k, 'NomenCode\Editor::STRINGS');
+            }
+        }
+    }
+
     return $keys;
 }
 
