@@ -1,0 +1,118 @@
+<h1>Sandaran dan pemulihan</h1>
+
+Sandaran terbahagi kepada dua bahagian: {b}pangkalan data{/b} dan {b}fail{/b}. Dengan hanya satu daripadanya pun anda boleh memulihkan, tetapi ada yang akan hilang — tanpa pangkalan data semua akaun hilang; tanpa fail, avatar, bahan bukti
+dan konfigurasi tapak semuanya hilang.
+
+:: Apakah yang ada dalam pangkalan data
+
+Jadual yang mesti disandarkan: {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}.
+
+Yang boleh dibina semula: {code}cache_items{/code} (cache) dan {code}plugin_migrations{/code} (rekod migrasi; jika hilang, migrasi akan dijalankan semula).
+
+:: Apakah yang ada dalam fail
+
+::table
+| Laluan | Apakah akibatnya jika hilang |
+| --- | --- |
+| {code}config/installed.php{/code} | Maklumat pemasangan, bukti kelayakan DB dan pepper semuanya hilang; tapak terus tidak dapat digunakan |
+| {code}.env{/code} | Ganti-ikut persekitaran hilang dan kembali kepada nilai lalai (mungkin kelihatan seperti "konfigurasi telah ditetapkan semula") |
+| {code}data/{/code} | Kunci peribadi OIDC, sandaran dan fail cache; {b}kehilangan kunci peribadi OIDC sama seperti menukar kunci{/b} — semua id_token yang telah diterbitkan gagal pengesahan |
+| {code}public/assets/avatars/{/code} | Avatar pengguna |
+| {code}public/assets/recovery/{/code} | Bahan bukti untuk tiket pemulihan |
+| {code}public/assets/develops/{/code} | Ikon tapak dan ikon pembekal |
+| {code}config/plugins/*.json{/code} | Konfigurasi plugin (laluan titik lekap, dsb.) |
+| {code}config/skins.php{/code} | Pemilihan kulit |
+::end
+
+{code}vendor/{/code} dan {code}public/assets/dist/{/code} tidak perlu disandarkan — sudah ada dalam pakej keluaran.
+
+:: Menggunakan CLI
+
+::code bash
+php bin/nomen backup                  # lalai: menulis ke data/backups/
+php bin/nomen backup /tmp/nomen-bak    # tentukan direktori
+::end
+
+Hanya pangkalan data yang dieksport: MySQL menghasilkan fail {code}.sql{/code} dan SQLite fail {code}.sqlite{/code}. Fail itu akan memberi amaran bahawa "ia mengandungi semua akaun dan cincang kata laluan tapak — jangan letak dalam direktori web".
+
+Pemulihan:
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <fail> --yes      # tidak lagi bertanya pengesahan
+::end
+
+Pemulihan akan{b}menimpa data sedia ada{/b}, jadi hentikan tapak dahulu — atau sekurang-kurangnya hentikan penulisan.
+
+:: Sandaran manual (lebih selamat)
+
+CLI hanya mengendalikan pangkalan data; ini set yang lebih biasa digunakan pada hos:
+
+::code bash
+# 1. pangkalan data
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<pengguna> -p<pw> <nama pangkalan data> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. fail (mengecualikan yang tidak perlu disandarkan)
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code} membolehkan InnoDB mengeksport snapshot yang konsisten tanpa mengunci jadual — {b}jangan buangnya{/b}.
+::* Fail sandaran{b}tidak boleh sesekali diletakkan dalam web root{/b} — fail {code}.sql{/code} boleh dimuat turun terus.
+::* Periksa saiz sejurus selepas mengeksport: fail {code}.sql{/code} yang beberapa KB itu pada dasarnya kosong (salah bukti kelayakan atau nama pangkalan data).
+
+:: Tapak SQLite
+
+{code}database/nomen.sqlite{/code} ialah{b}satu fail tunggal{/b} — salin sahaja, tetapi pastikan tiada penulisan sedang berlaku:
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+Gunakan {code}.backup{/code} dan bukan {code}cp{/code} — menyalin pangkalan data yang sedang ditulis dengan {code}cp{/code} boleh menghasilkan hasil yang tidak konsisten.
+
+:: Latihan pemulihan
+
+Sandaran tanpa latihan sama seperti tiada sandaran. {b}Jalankan sekali pada persekitaran ujian setiap suku tahun{/b}:
+
+::# Cipta pangkalan data kosong baharu dan import fail {code}.sql{/code}.
+::# Halakan bahagian {code}db{/code} dalam {code}config/installed.php{/code} kepadanya (atau salin keseluruhan tapak).
+::# Buka halaman utama dan sahkan ia boleh dibuka.
+::# Log masuk sekali dengan akaun yang diketahui — {b}langkah ini dapat mendedahkan sama ada pepper sepadan{/b}. Jika pepper tidak sepadan, semua kata laluan gagal pengesahan.
+::# Buka {code}/special/version{/code} dan semak nombor versi sepadan dengan hari sandaran.
+
+Langkah 4 ialah yang paling kerap diabaikan: pangkalan data disandarkan tetapi fail tidak, atau pepper dalam {code}installed.php{/code} bukan yang digunakan untuk cincang kata laluan dalam pangkalan data — tapak boleh dibuka tetapi tiada sesiapa dapat log masuk.
+
+:: Urutan pemulihan
+
+::code
+1. Hentikan tapak (atau mod penyelenggaraan)
+2. Pulihkan fail (jangan sentuh config/installed.php dahulu, kecuali ia juga dipulihkan daripada sandaran)
+3. Pulihkan pangkalan data
+4. Kosongkan cache (data/cache/ atau melalui bahagian pentadbiran)
+5. php bin/nomen upgrade        # sandaran mungkin lebih lama daripada kod; jalankan migrasi
+6. Mulakan tapak; sahkan halaman utama / log masuk / halaman versi
+::end
+
+Langkah 5 tidak boleh ditinggalkan: sandaran itu dari minggu lepas, kod itu dari hari ini, dan mungkin ada migrasi baharu di antaranya. {code}upgrade{/code} akan menampalnya.
+
+:: Salinan luar tapak dan pengekalan
+
+::* Simpan sekurang-kurangnya tiga salinan: setempat, mesin lain dan storan objek.
+::* Tetapkan polisi pengekalan mengikut "berapa lama masa yang diambil dalam kes terburuk untuk menyedarinya"; susunan biasa ialah 7 sandaran harian + 4 mingguan + 12 bulanan.
+::* {b}Sandaran mesti disulitkan{/b}. Ia mengandungi semua akaun dan cincang kata laluan tapak; walaupun cincang kata laluan itu hanyalah cincang, jika bocor bersama pepper ia adalah bencana.
+::* Letakkan tarikh dalam nama fail sandaran; jangan timpa salinan yang sama.
+
+:: Senarai semak
+
+::* [ ] Pangkalan data dan fail kedua-duanya disandarkan
+::* [ ] {code}config/installed.php{/code} dan {code}.env{/code} ada dalam sandaran
+::* [ ] {code}data/{/code} (termasuk kunci peribadi OIDC) ada dalam sandaran
+::* [ ] Direktori muat naik ada dalam sandaran
+::* [ ] Sandaran tidak berada dalam web root
+::* [ ] Latihan pemulihan telah dijalankan dan log masuk berfungsi
+::* [ ] Sandaran mempunyai salinan luar tapak

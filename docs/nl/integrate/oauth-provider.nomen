@@ -1,0 +1,122 @@
+<h1>Externe identiteitsproviders koppelen</h1>
+
+Naast de ingebouwde GitHub / Google / Microsoft / CaelLabID kun je elke standaard OAuth2-provider koppelen. De configuratie wijzig je in het admin-gedeelte
+"Aanmeldmethoden", niet in code.
+
+:: Aanmaken in het admin-gedeelte
+
+Admin-gedeelte → "Aanmeldmethoden" → Nieuwe provider. Velden:
+
+::table
+| Veld | Beschrijving |
+| --- | --- |
+| slug | Gebruikt in de URL. {code}/auth/<slug>/redirect{/code} |
+| Naam | Tekst op de knop; schrijf de originele Engelse frase (die gaat door {code}t(){/code}) |
+| Type | Momenteel alleen {code}oauth2{/code} |
+| Autorisatie-URL | Waar de browser naartoe wordt gestuurd |
+| Token-URL | Waar tokens worden uitgewisseld |
+| URL gebruikersgegevens | Waar het profiel wordt opgehaald |
+| URL e-maillijst | Optioneel; gebruikt bij het ophalen van meerdere e-mails |
+| scopes | Door spaties gescheiden, bijv. {code}read:user user:email{/code} |
+| Veldmapping | Welke sleutel van hun JSON de unieke ID / e-mail / weergavenaam / avatar is |
+| Token-authenticatiemethode | {code}post{/code} (standaard) of {code}basic{/code} |
+::end
+
+{b}De callback-URL heeft een vaste vorm binnen de site{/b}; hij wordt live op de beheerpagina getoond met een kopieerknop:
+
+::code
+https://jouw-site/auth/<slug>/callback
+::end
+
+Vul hem in bij het admin-gedeelte van de andere app. Hij moet {b}byte voor byte{/b} overeenkomen, inclusief http/https en de schuine streep aan het eind.
+
+:: Voorinstellingen
+
+De URL's en veldmapping van de vier providers staan vooraf ingesteld in {code}config/identity-providers.php{/code} en worden ingevuld wanneer je in het admin-gedeelte een nieuwe aanmaakt. Dit bestand bewerken heeft alleen invloed op de beginwaarden
+  {b}bij het aanmaken{/b}; wat al in het admin-gedeelte is aangemaakt, volgt de database.
+
+::table
+| Voorinstelling | Opmerkingen over veldmapping |
+| --- | --- |
+| GitHub | {code}subject_field: id{/code}; de e-mail moet apart worden opgehaald via {code}emails_url{/code} |
+| Google | Biedt {code}email_verified{/code} |
+| Microsoft | Gebruikt {code}sub{/code} als ID, niet {code}id{/code} |
+| CaelLabID | {code}avatar{/code} is een relatief pad binnen de site; er moet een voorvoegsel worden toegevoegd |
+::end
+
+:: Wat veldmapping in de praktijk betekent
+
+De JSON die zij teruggeven, ziet er zo uit (voorbeeld):
+
+::code json
+{
+  "id": 12345,
+  "login": "someone",
+  "name": "Someone",
+  "email": "someone@example.com",
+  "avatar_url": "https://..."
+}
+::end
+
+De mapping vul je zo in:
+
+::code json
+{
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": ""
+}
+::end
+
+::* {code}subject_field{/code} is de {b}unieke ID{/b} en moet stabiel blijven. De e-mail als ID gebruiken is verkeerd — e-mails veranderen.
+::* {code}email_verified_field{/code} leeg laten betekent dat je de e-mail die zij teruggeven {b}vertrouwt{/b}. Als zij een verificatiemarkering hebben (bijv. {code}email_verified: true{/code}), vul die dan in — anders
+   kan een niet-geverifieerde e-mail automatisch worden samengevoegd met een bestaand account, wat een opening voor identiteitsdiefstal oplevert.
+::* Wanneer een veld een {b}pad met punten{/b} is, wordt het genest uitgelezen (zoals {code}user.email{/code}); zie de hints op de beheerpagina.
+
+:: Alleen geverifieerde e-mails worden samengevoegd
+
+Wanneer de e-mail van de koppeling {b}geverifieerd{/b} is en overeenkomt met de geverifieerde e-mail van een account op de site, wordt hij samengevoegd met dat account; anders wordt er een nieuw account aangemaakt.
+
+Deze regel bepaalt of je een e-mail als identiteit over sites heen kunt gebruiken:
+
+::* Geverifieerd → zelfde persoon, samenvoegen.
+::* Niet geverifieerd → mogelijk door iemand anders aangemeld; maak een apart account, niet samenvoegen.
+
+:: Ontkoppelen en conflicten
+
+Gebruikers kunnen een externe identiteit ontkoppelen in "Instellingen". Na het ontkoppelen blijft het account bestaan; je kunt er alleen niet meer via die ingang inloggen.
+
+Eén account kan aan meerdere providers zijn gekoppeld. Als twee identiteiten naar dezelfde e-mail verwijzen maar een daarvan nooit is geverifieerd, krijgt elk een eigen account — dat is verwacht gedrag.
+
+:: Valkuilen bij aangepaste providers
+
+::* {b}PKCE{/b}: als de provider PKCE vereist ({code}S256{/code}), vink dat aan bij het aanmaken in het admin-gedeelte; Nomen genereert en controleert de verifier zelf.
+::* {b}Token-authenticatiemethode{/b}: GitHub gebruikt {code}post{/code}; sommige services accepteren alleen {code}Authorization: Basic{/code}. Bij een verkeerde instelling krijg je {code}invalid_client{/code}.
+::* {b}Scheidingsteken voor scopes{/b}: de overgrote meerderheid gebruikt spaties. Een paar services willen komma's; die moeten naar een aangepaste implementatie.
+::* {b}De URL voor gebruikersgegevens heeft een token nodig{/b}: Nomen stuurt automatisch {code}Authorization: Bearer <token>{/code} mee.
+::* {b}De terugkeer is geen JSON{/b}: sommige services geven een formulierindeling terug of vereisen een specifieke {code}Accept{/code}-header; daarvoor moet je een aparte adapter schrijven.
+
+:: Problemen oplossen
+
+Als de aanmeldstroom vastloopt, kijk eerst op welk domein de browser blijft hangen:
+
+::table
+| Waar het stopt | Betekenis |
+| --- | --- |
+| Hun domein | Hun kant: het account is niet aangemeld, de app is niet geautoriseerd, of de callback-URL is niet geregistreerd |
+| De {code}/auth/<slug>/callback{/code} van jouw site maar 500 | Veldmapping of token-uitwisseling klopt niet; controleer het foutenlogboek |
+| Terug bij de {code}/login{/code} van jouw site, aanmelding niet geslaagd | De {code}state{/code} in de callback komt niet overeen, of de logica voor het aanmaken van gebruikers heeft geweigerd (de e-mail is geblokkeerd door een beleid) |
+::end
+
+Het logboek bevat de statuscode en foutinhoud die zij teruggeven; het {b}bevat nooit tokens{/b}.
+
+:: Checklist
+
+::* [ ] De callback-URL is byte voor byte ingevuld in hun admin-gedeelte
+::* [ ] {code}subject_field{/code} gebruikt een stabiel veld
+::* [ ] {code}email_verified_field{/code} is ingevuld (als zij het leveren)
+::* [ ] De scopes vragen de e-mail aan (anders krijg je de email niet)
+::* [ ] Deze provider is ingeschakeld in het admin-gedeelte
+::* [ ] Eenmalig ingelogd met een nieuw account via hen; bevestigd dat zowel accountaanmaak als aanmelden werkt

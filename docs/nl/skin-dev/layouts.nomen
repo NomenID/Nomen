@@ -1,0 +1,190 @@
+<h1>Indelingen</h1>
+
+De layout is de schil van de pagina: {code}<html>{/code}, head, header, footer en scripts. De kerntemplate zorgt alleen voor de inhoud; {code}Response::view(){/code} rendert de inhoud
+tot een string die in {code}$content{/code} wordt gestopt, waarna {code}require{/code} de layout laadt.
+
+De drie layouts hebben elk een andere taak en worden ook anders geschreven:
+
+::table
+| Layout | Kenmerken |
+| --- | --- |
+| {code}default{/code} | Volledige PHP-output: kopnavigatie, footer, mobiel menu en scripts zitten hier |
+| {code}app{/code} | Enkel de mountpunten en assets; de UI-schil wordt door de frontend-componenten gerenderd |
+| {code}admin-app{/code} | Hetzelfde, voor het beheerpaneel |
+::end
+
+:: De default-layout
+
+De skeletstructuur van de skeletversie ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: Vier regels die je niet mag missen
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} zorgt voor de meta van generator / versie / skin / taal van de core, plus de head-inhoud van plugins. Zonder deze regels zijn die tags weg.
+::* {code}body.start{/code} / {code}body.end{/code} zijn de plekken waar plugins scripts en overlays toevoegen.
+::* Het derde argument is de naam van de layout ({code}default{/code} / {code}app{/code} / {code}admin{/code}); plugins gebruiken dat om te bepalen "dit voeg ik alleen in de app-layout toe".
+
+{code}Csrf::field(){/code} geeft een globaal verborgen CSRF-veld uit; de frontend-scripts halen er hun token uit. {b}Laat het niet weg.{/b}
+
+::: Welke variabelen zijn er
+
+::table
+| Variabele | Beschrijving |
+| --- | --- |
+| {code}$content{/code} | Pagina-inhoud, moet worden uitgevoerd |
+| {code}$title{/code} | Paginatitel, kan ongespecificeerd zijn |
+| {code}$extraCss{/code} | Array met extra stylesheet-URL's, kan ontbreken |
+| {code}$extraJs{/code} | Extra script-URL's, kunnen ontbreken |
+::end
+
+De opbouw van {code}$title{/code} is dezelfde als in de core:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: Navigatie
+
+De navigatie-items komen uit {code}Nav::items($userId){/code}; zowel de core als plugins voegen eraan toe, dus hardcode ze niet in de layout:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+Elk item heeft {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code}. {code}key{/code} wordt gebruikt voor speciale afhandeling (bijvoorbeeld het aantal ongelezen berichten bij {code}notifications{/code}).
+
+::: Voettekst
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+Er wordt eerst gezocht naar {code}config/footer.php{/code} (door de site-eigenaar aangepast); als dat er niet is, wordt {code}partials/footer.php{/code} van de huidige skin gebruikt.
+Daarom {b}moet een skin een {code}partials/footer.php{/code} bevatten{/b}, anders is de voettekst leeg wanneer de site-eigenaar niets heeft geconfigureerd.
+
+Variabelen die in het fragment gebruikt kunnen worden: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}.
+
+::: Taal en RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+Voor RTL-talen moet de gespiegelde stylesheet worden geladen:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+De taalselector verschijnt alleen als het schakelen is toegestaan:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: Mobiele drawer
+
+{code}_mobile_menu{/code} is een kernfragment dat de skin kan overschrijven. Gebruik:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+Wil je geen drawer, laat dan het hele fragment weg; de core heeft er nergens anders een afhankelijkheid van.
+
+::: Thema schakelen
+
+In {code}app.js{/code} van de core zit {code}toggleTheme(){/code}; voeg een knop toe in de layout en je kunt het gebruiken:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+Voorkom flitsen bij het eerste scherm: zet {code}data-theme{/code} al met een inline script voor de CSS (het skelet en de officiële skins hebben dit; kopieer het gewoon).
+
+:: De layouts app / admin-app
+
+Deze twee geven alleen het documentskelet en de assets uit; de interface wordt door de frontend gerenderd:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} zoekt de juiste gehashte bestandsnaam in de build-output; schrijf {code}/assets/dist/app-xxxx.js{/code} niet zelf.
+::* Voor het beheerpaneel vervang je dit door {code}src/entries/admin.js{/code} en voeg je {code}admin.css{/code} toe aan de head.
+::* Op deze twee pagina's mag je {b}geen{/b} PHP-header en -footer uitvoeren; de Vue-componenten tekenen zichzelf; dubbele navigatie stapelt zich op.
+::* Voeg {code}<meta name="robots" content="noindex">{/code} toe; pagina's na het inloggen zouden niet geïndexeerd moeten worden.
+
+:: Checklist
+
+::* [ ] Alle drie de layouts zijn aanwezig
+::* [ ] Alle drie de {code}layout.*{/code}-hooks worden aangeroepen met het juiste derde argument
+::* [ ] {code}$content{/code} wordt uitgevoerd
+::* [ ] {code}Csrf::field(){/code} staat voor {code}</body>{/code}
+::* [ ] {code}Footer::render(){/code} wordt aangeroepen en {code}partials/footer.php{/code} bestaat
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} worden allebei doorlopen en uitgevoerd (plugin-assets laden hierdoor)
+::* [ ] De RTL-stylesheet is aangesloten
+::* [ ] De navigatie op mobiel vormt geen klomp

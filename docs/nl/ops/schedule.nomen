@@ -1,0 +1,58 @@
+<h1>Geplande taken</h1>
+
+Eén crontab-regel op de server roept elke minuut de core aan; wat er werkelijk draait, wordt bepaald door het interval dat elke taak voor zichzelf declareert.
+
+:: Instellen
+
+Voeg een regel toe aan crontab en vervang het pad door de site-root:
+
+::code bash
+* * * * * php /www/wwwroot/example.org/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+BT-paneel: Geplande taken → Shell-script → één keer per minuut, opdracht {code}php /www/wwwroot/.../bin/nomen schedule run{/code}.
+De in het paneel gekozene PHP-versie moet overeenkomen met die van de site; als de opdracht {code}php{/code} niet in het PATH staat, schrijf dan het volledige pad
+({code}/www/server/php/83/bin/php{/code}).
+
+Na het instellen een minuut wachten — in het beheerscherm, "Instellingen → Geplande taken", is de heartbeat-tijd te zien; als het niet heeft gedraaid, toont het wanneer de laatste heartbeat was.
+
+:: Wat gebeurt er zonder instellen
+
+De site blijft gewoon werken. Zonder cron draaien taken niet op tijd: de sitemap van Pages valt terug op berekening bij de aanvraag, en door plugins geregistreerde taken vereisen dat de site-eigenaar
+in het beheerscherm op "Nu uitvoeren" klikt. Functionaliteit verdwijnt niet zonder cron — ze wordt alleen verouderd.
+
+:: Waar taken vandaan komen
+
+::* Core: {code}core.tick{/code}, één keer per minuut, doet zelf niets — zijn {code}last_run_at{/code} is het gezondheidssignaal voor cron.
+::* Core: {code}update.check{/code} wordt elk uur aangeroepen, maar of er werkelijk wordt gecontroleerd, bepaalt {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) in {link:auto-update.md|Automatische updates}; met de beheerschakelaar uit wordt er alleen gecontroleerd, niet geïnstalleerd.
+::* Plugins: registreren een {code}schedule.tasks{/code}-hook; zie {link:../hooks/index.md|Hook-referentie}.
+
+Taak-id's bevatten punten ({code}pages.sitemap{/code}); bij dezelfde id geldt de eerst geregistreerde, en core-taken kunnen niet door plugins worden verdrongen.
+
+:: Status bekijken / handmatig uitvoeren
+
+::code bash
+php bin/nomen schedule list
+::end
+
+Het vermeldt het interval van elke taak, de laatste / volgende uitvoeringstijd, het aantal fouten en de toe te voegen crontab-regel.
+Het beheerscherm "Instellingen → Geplande taken" toont dezelfde gegevens; "Nu uitvoeren" zet de taak alleen in de wachtrij voor de volgende heartbeat — het voert de taak niet uit binnen de webaanvraag.
+
+:: Gedrag
+
+::* Voordat het draait, neemt het een slotregel in {code}scheduled_tasks{/code}, maximaal 10 minuten vastgehouden; als er twee processen in dezelfde minuut starten, voert er maar één uit.
+::* Eén {code}schedule run{/code} draait maximaal 45 seconden; resterende taken wachten op de volgende minuut ({code}NOMEN_SCHEDULE_BUDGET{/code} is aanpasbaar).
+::* Een mislukte taak registreert alleen {code}last_error{/code} en het aantal fouten — hij wordt niet automatisch uitgeschakeld en laat de site geen fout vertonen.
+::* Gemiste taken worden niet ingehaald: na een dag stilstand draait een taak één keer en rekent dan opnieuw af volgens het eigen interval.
+::* {code}daily_at{/code} wordt berekend in de PHP-tijdzone ({code}date_default_timezone_get(){/code}), niet in UTC.
+
+:: De tabel
+
+{code}scheduled_tasks{/code}, aangemaakt door {code}php bin/nomen upgrade{/code}. De tijdkolommen zijn Unix-tijdstempels.
+Om een taak tijdelijk te stoppen, zet je zijn {code}next_run_at{/code} ver in de toekomst (zeg een jaar) — de heartbeat vult alleen ontbrekende rijen in en verandert deze waarde niet;
+als je de hele rij verwijderd, maakt de volgende heartbeat hem opnieuw aan, behandeld als "nu vervallen".
+
+:: Relatie met de e-mailwachtrij
+
+Retries van notificatie-e-mails verlopen nog steeds via het residente proces {code}scripts/mail-drain.php{/code} (zie de sectie "E-mail" van {link:../install.md|de installatiedocumentatie}),
+niet via deze planner.

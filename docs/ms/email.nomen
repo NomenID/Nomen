@@ -1,0 +1,108 @@
+<h1>E-mel dan Notifikasi</h1>
+
+E-mel mempunyai dua kegunaan: {b}berkaitan akaun{/b} (pengaktifan, pemulihan, kod pengesahan dua faktor) dan {b}salinan e-mel untuk notifikasi dalam tapak{/b}.
+Apabila SMTP tidak dikonfigurasikan, kedua-duanya dilangkau secara senyap——fungsi tidak rosak, cuma pengguna tidak menerimanya.
+
+Cara mengonfigurasi SMTP dan menyediakan SPF/DKIM, lihat {link:integrate/smtp.md|E-mel (SMTP)}. Halaman ini menerangkan mekanisme e-mel dan notifikasi dalaman tapak.
+
+:: Templat e-mel
+
+::table
+| E-mel | Pencetus | Templat |
+| --- | --- | --- |
+| Pengaktifan | Selepas pendaftaran | Terbina dalam, butang menunjuk ke {code}/activate{/code} |
+| Pengesahan pertukaran e-mel | Pengguna menambah/menukar e-mel | Terbina dalam |
+| Tetapan semula kata laluan | Permintaan pengguna | Terbina dalam |
+| Kod pengesahan dua faktor | Log masuk memerlukan faktor kedua dan e-mel dipilih | Terbina dalam (teks pendek) |
+| Tiket pemulihan diluluskan | Diluluskan oleh admin | Terbina dalam, butang menunjuk ke pautan sekali guna |
+| Peringatan tiket baharu untuk admin | Ada aduan baharu | Terbina dalam, dirumus mengikut tetingkap |
+| E-mel notifikasi | Selepas notifikasi dalam tapak disimpan | Mengikut kandungan notifikasi |
+::end
+
+Semua e-mel melalui {code}EmailTemplate{/code}: pengepala seragam (nama tapak, logo), gaya butang, pengaki (jenama + e-mel sokongan).
+{b}Nama tapak, logo dan alamat semuanya diambil daripada konfigurasi jenama{/b}, jangan tulis mati dalam templat.
+
+Awalan subjek ialah {code}EmailTemplate::subjectPrefix(){/code}, dengan format {code}[Nama tapak] subjek{/code}.
+
+:: Apa yang boleh dikawal oleh pengguna
+
+::table
+| Tetapan | Disimpan di mana |
+| --- | --- |
+| Suis kategori notifikasi | {code}user_notification_settings{/code} |
+| Alamat e-mel | {code}user_emails{/code} (e-mel utama menentukan alamat penerima) |
+::end
+
+Tiada rekod bermakna mengikut lalai (hantar). Pengguna mengubahnya di {code}/settings/notifications{/code}.
+
+:: Kategori notifikasi
+
+Notifikasi dalam tapak terbahagi kepada tiga kategori ({code}NotificationHelper::CATEGORY_LABELS{/code}):
+
+::table
+| Jenis | Penerangan |
+| --- | --- |
+| Notifikasi sistem penting | Berkaitan keselamatan, {b}tidak dipengaruhi oleh suis pengguna{/b} |
+| Notifikasi sistem umum | Jenis pengumuman tapak |
+| Interaksi sistem | Seseorang menyebut anda, perkara anda diproses, dsb. |
+::end
+
+Notifikasi penting tidak boleh dimatikan——mematikannya bermakna pengguna akan terlepas mesej seperti「kata laluan anda telah ditukar」.
+
+:: Kawalan kadar penghantaran
+
+::table
+| Senario | Kawalan kadar |
+| --- | --- |
+| Penghantaran semula e-mel pengaktifan | {code}email_verify_last_sent_at{/code}, alamat yang sama hanya dihantar sekali dalam masa singkat |
+| Peringatan tiket baharu untuk admin | {code}admin_notify_window{/code} (lalai 86400 saat = maksimum satu setiap hari) |
+::end
+
+Peraturan peringatan tiket: apabila {b}tiket pertama{/b} masuk dalam tetingkap, satu ringkasan dihantar serta-merta; tiket berikutnya dalam tetingkap hanya disimpan tanpa dihantar,
+dan dihantar bersama apabila tetingkap seterusnya dibuka.
+
+:: Alamat yang diblokir
+
+{code}config/email-policy.php{/code} menyekat domain rizab dan TLD rizab ({code}example.com{/code}, {code}.test{/code}, {code}.invalid{/code} dan seumpamanya).
+Semua yang diblokir menerima {b}mesej yang sama{/b}, tanpa membezakan sebab mengikut domain.
+
+Untuk menambah domain yang anda tidak mahu terima:
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: Menyelesaikan masalah e-mel tidak terhantar
+
+::# Periksa sama ada {code}smtp.host{/code} dalam {code}.env{/code} / {code}installed.php{/code} kosong.
+::# Cari {code}SMTP{/code} atau {code}mail{/code} dalam log ralat, lihat hasil sambungan dan kod ralat.
+::# Cuba sekali secara berasingan dari baris arahan dengan {code}swaks{/code} (perintahnya ada dalam {link:integrate/smtp.md|SMTP}).
+::# Penerima masuk ke folder spam? Periksa SPF / DKIM / DMARC.
+
+{b}Halaman sentiasa memaparkan「Dihantar」{/b}, tidak kira sama ada ia benar-benar dihantar——ini untuk mengelakkan penggunaan「kejayaan penghantaran」untuk mengesan sama ada e-mel wujud.
+Jadi hanya boleh dinilai melalui log.
+
+:: Mengubah templat e-mel
+
+Templat teras berada dalam {code}src/EmailTemplate.php{/code} (struktur) dan badan e-mel setiap pengawal. Untuk mengubah teks, gunakan kekunci {code}t(){/code},
+jangan ubah string secara langsung: e-mel juga perlu mengikut bahasa.
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: Perangkap
+
+::* {b}{code}from_email{/code} tidak sepadan dengan akaun SMTP{/b}: ditolak oleh pihak penerima.
+::* {b}Pautan relatif dalam e-mel{/b}: pengguna membukanya menjadi {code}http://localhost/...{/code}. Sentiasa gunakan {code}base_url{/code} untuk membina alamat mutlak.
+::* {b}Lampiran besar{/b}: jangan masukkan bahan bukti dalam e-mel, hantar pautan sahaja.
+::* {b}Maklumat sensitif dalam e-mel notifikasi{/b}: e-mel boleh diteruskan; badan notifikasi hanya tulis「apa yang berlaku」, jangan tulis butiran.
+
+:: Senarai semak
+
+::* [ ] SMTP dikonfigurasikan dan satu e-mel diterima melalui alamat sebenar
+::* [ ] Awalan subjek menunjukkan nama tapak, bukan nilai lalai
+::* [ ] Pautan dalam e-mel adalah alamat mutlak dan boleh dibuka
+::* [ ] Notifikasi penting tidak dimatikan oleh suis pengguna
+::* [ ] Domain yang diblokir ditambah mengikut keperluan
+::* [ ] Tiada kegagalan pengesahan SMTP dalam log ralat

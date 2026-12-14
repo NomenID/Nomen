@@ -1,0 +1,51 @@
+<h1>Site Notice: pasek komunikatu strony logowania</h1>
+
+Wiesza komunikat pod nagłówkiem strony logowania i strony rejestracji. Oficjalna witryna demonstracyjna używa go, aby wyjaśnić, że «konta na tej witrynie należą tylko do tej witryny, a nie do CaelLabID».
+
+{b}Nie jest dystrybuowany z pakietem wydania{/b}. Tekst jest zapisany w kodzie i przeznaczony dla witryny demonstracyjnej; inne witryny powinny zmienić tekst lub napisać własny.
+
+:: Instalacja
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'site-notice'],
+::end
+
+Wymaga rdzenia {b}≥ 1.5.0{/b}.
+
+:: Co robi
+
+Podczepia się do {code}auth.notice{/code}: wypisuje fragment HTML pod nagłówkiem stron logowania / rejestracji. Jeśli ktoś już napisał treść, nie nadpisuje (zwraca pierwotną wartość).
+
+Rejestruje też hak {code}homepage.notice{/code}, ale {b}rdzeń obecnie nie wysyła tego zdarzenia{/b}, więc jest uśpiony — komunikat na stronie głównej idzie inną drogą (element ustawień «Strona główna» w panelu administracyjnym); nie oczekuj, że ta wtyczka cokolwiek pokaże na stronie głównej.
+
+:: Zmiana tekstu
+
+Tekst jest w {code}src/Plugin.php{/code}, jako klucz {code}t(){/code}:
+
+::code php
+t('This is a demo site. Accounts created here belong to this site only, not to CaelLabID.')
+::end
+
+Aby go zmienić, trzeba zmienić też 25 wpisów pod {code}i18n/{/code} (kluczem jest dokładnie to angielskie zdanie). Po zmianie uruchom:
+
+::code bash
+php docs-internal/i18n/extract.php --check
+::end
+
+:: Styl
+
+{code}assets/notice.css{/code}: bierze kolory ze zmiennych witryny i podąża za motywami jasnym i ciemnym. Aby zmienić wygląd, zmień ten plik; dla różnego wyglądu na różnych stronach przekazywane klasy to {code}site-notice{/code} i {code}site-notice--plain{/code}.
+
+:: Pułapki
+
+::* {b}Nie używaj tego jako prawdziwego systemu ogłoszeń{/b}. Pojawia się tylko na stronach logowania / rejestracji, nie ma przycisku «zamknij» ani śledzenia «przeczytano». Do ogłoszeń napisz własny hak {code}auth.notice{/code} lub użyj ustawienia strony głównej w panelu administracyjnym.
+::* {b}Po wyłączeniu wtyczki komunikat znika natychmiast{/b}, bez czyszczenia cache.
+::* {b}Domena w tekście{/b} ({code}id.caellab.com{/code}) jest zaszyta na stałe; jeśli witryna zmieni domenę, trzeba ją zmienić.
+
+:: Użycie jako szablonu
+
+Jeśli chcesz napisać własną wtyczkę komunikatu: ta wtyczka to najmniejszy kompletny przykład — jeden hak + jeden CSS + 25 wpisów, bez tras, bez tabel. Skopiowanie jej i zmiana tekstu jest szybsze niż zaczynanie od szkieletu.

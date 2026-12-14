@@ -1,0 +1,113 @@
+<h1>E-mail (SMTP)</h1>
+
+Witryna działa bez problemu bez skonfigurowanego SMTP; po prostu nie wysyła e-maili: aktywacja rejestracji, odzyskiwanie hasła i e-maile z powiadomieniami są po cichu pomijane, a na stronie nie pojawiają się żadne błędy.
+{b}Więc pierwszą rzeczą do sprawdzenia, gdy "po rejestracji nie przychodzi e-mail", jest to, czy SMTP jest skonfigurowane.{/b}
+
+:: Konfiguracja
+
+{code}config/email.php{/code} (lub wpisy {code}SMTP_*{/code} w {code}.env{/code}, albo sekcja {code}smtp{/code}, którą instalator zapisuje do {code}config/installed.php{/code}):
+
+::code php
+return [
+    'host'       => getenv('SMTP_HOST') ?: ($smtp['host'] ?? ''),
+    'port'       => (int)(getenv('SMTP_PORT') ?: ($smtp['port'] ?? 587)),
+    'username'   => getenv('SMTP_USERNAME') ?: ($smtp['username'] ?? ''),
+    'password'   => getenv('SMTP_PASSWORD') ?: ($smtp['password'] ?? ''),
+    'from_email' => getenv('SMTP_FROM_EMAIL') ?: ($smtp['from_email'] ?? ''),
+    'from_name'  => getenv('SMTP_FROM_NAME') ?: ($smtp['from_name'] ?? $brand['name']),
+    'encryption' => getenv('SMTP_ENCRYPTION') ?: ($smtp['encryption'] ?? 'tls'),
+];
+::end
+
+Priorytet: {code}.env{/code} → {code}installed.php{/code} → literały tutaj. Pusty {code}host{/code} oznacza, że e-mail nie jest wysyłany.
+
+Typowe kombinacje:
+
+::table
+| Port | encryption | Opis |
+| --- | --- | --- |
+| 587 | {code}tls{/code} | Standardowy port wysyłki; najpierw plaintext, potem STARTTLS. {b}Zalecany{/b} |
+| 465 | {code}ssl{/code} | TLS od początku; częste u starszych dostawców |
+| 25 | pusty | Dostarczanie między serwerami; wielu dostawców chmurowych blokuje wychodzący 25 |
+::end
+
+{code}from_email{/code} musi zgadzać się z domeną {code}host{/code}, w przeciwnym razie druga strona go odrzuci. {code}from_name{/code} to nazwa wyświetlana; gdy jest pusta, używana jest nazwa witryny.
+
+:: Trzy rekordy DNS domeny nadawcy
+
+Skonfigurowane SMTP oznacza tylko "można wysłać"; czy trafi do skrzynki odbiorczej, zależy od tych trzech rzeczy:
+
+::table
+| Rekord | Cel |
+| --- | --- |
+| SPF | Deklaruje, które serwery mogą wysyłać pocztę w Twoim imieniu. {code}v=spf1 include:... ~all{/code} |
+| DKIM | Podpisuje e-mail, aby udowodnić, że nie został zmieniony. Dostawca daje Ci rekord TXT; wystarczy go dodać |
+| DMARC | Mówi drugiej stronie, co zrobić, gdy SPF/DKIM zawiodą. {code}v=DMARC1; p=none; rua=mailto:...{/code} |
+::end
+
+Zacznij od {code}p=none{/code}, obserwuj przez jakiś czas i zbieraj raporty, a następnie zacieśnij do {code}quarantine{/code} / {code}reject{/code}. {b}Jeśli pominiesz SPF i po prostu wyślesz, Gmail niemal na pewno wrzuci to od razu do spamu.{/b}
+
+:: Polityka e-mail
+
+{code}config/email-policy.php{/code} blokuje adresy, które są oczywiście zmyślone:
+
+::code php
+'reserved_domains' => ['example.com', 'example.net', 'example.org', 'example.edu'],
+'reserved_tlds'    => ['test', 'example', 'invalid', 'localhost', 'local', 'onion'],
+'blocked_domains'  => [],
+::end
+
+::* Zarezerwowane domeny i zarezerwowane TLD pochodzą z RFC 2606 / 6761 / 7686; poczta do nich nigdy nie może zostać dostarczona.
+::* {code}blocked_domains{/code} służy administratorowi witryny do dodawania domen, których nie lubi.
+::* Zablokowane adresy dostają {b}tę samą wiadomość{/b} ({code}EmailPolicy::REJECT_MESSAGE{/code}); powody nie są dzielone per domena — podawanie ich osobno to to samo, co powiedzenie dzwoniącemu
+  "brakuje Ci tylko jednej domeny, żeby się przebić".
+
+:: Ograniczanie e-maili z powiadomieniami
+
+Powiadomienie "nowy bilet" dla administratora jest grupowane przez {code}admin_notify_window{/code}: gdy pojawia się pierwszy bilet w oknie, wysyłany jest jeden e-mail, reszta tylko trafia do bazy danych
+i jest wysyłana razem przy następnym oknie. Domyślnie 86400 sekund (maksymalnie jeden dziennie).
+
+Przełączniki powiadomień per kategoria po stronie użytkownika znajdują się w {code}user_notification_settings{/code}; brak wiersza oznacza wartość domyślną (wyślij).
+
+:: Testowanie
+
+Najszybszy sposób to przejście przez "Nie pamiętasz hasła":
+
+::# Wpisz adres e-mail, który {b}może faktycznie odbierać pocztę{/b}.
+::# Sprawdź, czy strona zgłasza sukces (wysłane czy nie, strona zawsze zgłasza sukces — aby uniemożliwić sprawdzanie, czy adres istnieje).
+::# Odbierz w skrzynce; jeśli nie dotrze, sprawdź dziennik błędów.
+
+Dziennik zawiera wyniki połączenia SMTP i kody błędów. Typowe:
+
+::table
+| Błąd | Przyczyna |
+| --- | --- |
+| {code}Connection refused{/code} | Zły host / port lub zablokowany ruch wychodzący |
+| {code}Authentication failed{/code} | Zła nazwa użytkownika lub hasło, albo potrzebny jest "kod autoryzacyjny" zamiast hasła logowania |
+| {code}Sender address rejected{/code} | Domena {code}from_email{/code} nie jest jedną z dozwolonych dla tego konta SMTP |
+| {code}Certificate verify failed{/code} | Połączono z {code}ssl{/code} z usługą, która tego nie obsługuje, albo zegar serwera jest zły |
+::end
+
+Szybka weryfikacja w wierszu poleceń (bez przechodzenia przez Nomen):
+
+::code bash
+swaks --to you@example.com --from noreply@example.com \
+      --server smtp.example.com:587 --auth LOGIN \
+      --auth-user "<用户名>" --auth-password "<密码>" --tls
+::end
+
+:: Czego nie robić
+
+::* {b}Nie umieszczaj e-maila użytkownika w {code}from_email{/code}{/b}. Zostanie potraktowany jako sfałszowany i pójdzie prosto do spamu.
+::* {b}Nie wysyłaj ponownie tego samego e-maila wielokrotnie{/b}. Poczta aktywacyjna ma ogranicznik ({code}email_verify_last_sent_at{/code}); ominięcie go to proszenie się o limity.
+::* {b}Nie umieszczaj żadnych prywatnych danych poza tokenem w treści e-maila{/b}. E-maile są przekazywane dalej i archiwizowane.
+::* {b}Nie commituj hasła SMTP do repozytorium{/b}. {code}config/email.php{/code} to plik rozpowszechniany z pakietem; umieść hasło w {code}.env{/code} lub {code}installed.php{/code}.
+
+:: Lista kontrolna
+
+::* [ ] {code}host{/code} nie jest pusty
+::* [ ] Port i encryption do siebie pasują (587+tls / 465+ssl)
+::* [ ] Domena {code}from_email{/code} zgadza się z kontem SMTP
+::* [ ] SPF / DKIM / DMARC są wszystkie skonfigurowane
+::* [ ] Odebrano raz prawdziwy e-mail
+::* [ ] Brak błędów uwierzytelniania w dzienniku błędów

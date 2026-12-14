@@ -1,0 +1,132 @@
+<h1>Upgrade- en release-checklist</h1>
+
+Code klaar, pakket gebouwd — de stap waar het echt mis kan gaan is 'deployment'. Doorloop deze checklist in volgorde en je voorkomt de meeste incidenten.
+
+:: 1. Voor de release
+
+::* [ ] {code}git status{/code} is clean, geen onbekende tijdelijke bestanden ({code}.tmp_*{/code}, debugscripts)
+::* [ ] Het versienummer is op maar één plek gezet: {code}version{/code} in {code}config/app.php{/code}
+::* [ ] {code}php code-scripts/docgen.php --check{/code} slaagt
+::* [ ] {code}php docs-internal/i18n/extract.php --check{/code} slaagt
+::* [ ] {code}find . -name '*.php' -not -path './vendor/*' -exec php -l {} \;{/code} meldt geen syntaxfouten
+::* [ ] Als de frontend is veranderd, is er gebouwd ({code}npm run build{/code}) en staan de outputs in {code}public/assets/dist/{/code}
+::* [ ] Pakket maken: {code}php code-scripts/build-dist.php --priority=normal --min-supported=<minimaal ondersteunde versie>{/code} (voeg {code}--skip-frontend{/code} toe als de frontend niet is veranderd)
+::* [ ] {code}dist/release.json{/code} is op {code}data/releases.json{/code} van de officiële site geplaatst (de automatische-updatefeed leest dit)
+::* [ ] Het pakket bevat {code}vendor/{/code} en {code}public/assets/dist/{/code} (als ze ontbreken is het pakket veel kleiner, dat zie je in één oogopslag)
+::* [ ] Het pakket bevat {code}.nomen-package.json{/code} (automatische updates gebruiken dit om het bestandsmanifest te verifiëren)
+::* [ ] De pakketgrootte ligt dicht bij de vorige versie (een te groot verschil betekent dat er iets ontbreekt)
+
+:: 2. Uploaden
+
+::: Voorkeur: laat het programma het zelf installeren (aanbevolen)
+
+::code bash
+# 传包到服务器任意位置，然后：
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
+php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+::end
+
+Het gaat door dezelfde {code}UpdatePackage{/code} als automatische updates: dezelfde regels over 'welke bestanden je niet mag aanraken', dezelfde dry run, dezelfde backup en rollback.
+De 'overgeslagen'-lijst die {code}--dry-run{/code} print, is precies de eigen spullen van de site ({code}config/{/code}, {code}vendor/{/code}, uploadmappen…); geen enkele byte wordt aangeraakt. Deze weg {b}hoeft geen uitsluitingslijst te worden gememoriseerd{/b}.
+
+Voeg {code}--sha256=<waarde>{/code} toe om ook de herkomst van het pakket te verifiëren; zonder wordt de lokale berekende waarde gebruikt en is alleen de integriteit van het pakket gegarandeerd.
+
+::: Alternatief: rsync (alleen bij fijnmazige controle)
+
+De enige valkuil van handmatige rsync is dat {code}--delete{/code} zowel 'in het pakket en op de site maar een andere versie' als 'op de site maar niet in het pakket' op dezelfde manier afhandelt.
+{b}Schrijf de uitsluitingslijst niet met de hand over{/b} — genereer hem met een opdracht:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+De output bevat één regel met direct bruikbare rsync-argumenten. De regels komen uit {code}src/PackageRules.php{/code}, worden met automatische updates gedeeld,
+zodat ze niet kunnen divergeren. De kern is één regel: {code}config/{/code} volledig uitsluiten, alleen {code}config/app.php{/code} doorlaten (daarmee worden versienummer en nieuwe configuratiesleutels afgehandeld).
+
+Welke weg je ook neemt, upload vooraf:
+
+::* [ ] Backup de live-site: database + bestanden, {b}backup in {code}/tmp{/code}, niet in de web root{/b}
+::* [ ] Als de site automatische updates aan heeft, controleer eerst of er in {code}data/updates/{/code} geen update loopt ({code}update.lock{/code} / {code}maintenance.json{/code}),
+   of zet de hoofdschakelaar er even uit, zodat handmatige deployment en automatische updates niet botsen
+::* [ ] Vergelijk de md5 van de live-bestanden om te bevestigen dat niemand anders aan het wijzigen is (parallelle wijzigingen komen vaak voor)
+
+:: 3. Uploadvolgorde
+
+::# {b}Eerst assets, dan templates{/b}. Upload alle CSS/JS en pas als laatste de templates die de nieuwe {code}?v={/code} refereren. Andersom krijg je 'template refereert de nieuwe versie,
+   assets zijn nog oud', en krijgen bezoekers de oude bytes.
+::# Bestanden die uit het pakket worden uitgepakt zijn 666; zet ze na het uploaden allemaal gelijk:
+
+::code bash
+find . -type f ! -perm 644 -exec chmod 644 {} \;
+chown -R www:www .
+::end
+
+::# Verifieer na het uploaden md5 per bestand — vertrouw niet alleen op de exitcode van rsync.
+
+:: 4. Na de deployment
+
+::code bash
+# 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 版本
+curl -s https://example.com/api/version
+
+# 页面
+for u in / /login /w/download /special/version; do
+  printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
+done
+
+# 错误日志
+tail -30 /www/wwwlogs/example.com.error.log
+::end
+
+::* [ ] {code}/api/version{/code} toont het nieuwe versienummer
+::* [ ] Home / aanmelden / documentatie / versiepagina geven allemaal 200
+::* [ ] Plugin-assets geven 200 ({code}/plugin-assets/<slug>/...{/code})
+::* [ ] Geen nieuwe {code}[nomen]{/code} / {code}[Plugins]{/code} in het foutenlogboek
+::* [ ] Meld je een keer aan (kom er echt in), niet alleen zien dat de pagina opent
+::* [ ] De admin-omgeving opent en de dashboardgegevens zien er goed uit
+
+:: 5. CDN
+
+::* [ ] De {code}?v={/code} van statische assets is gewijzigd en {code}cf-cache-status{/code} is geen oude {code}HIT{/code}
+::* [ ] HTML-pagina's zijn {code}DYNAMIC{/code} (niet gecachet)
+::* [ ] Na het overschrijven van een bestand met dezelfde naam (bijv. {code}nomen-x.y.z.zip{/code}) matcht de publieke sha256 met de origin; zo niet, laat de gebruiker die URL in het CF-paneel legen
+
+:: 6. Rollback
+
+Denk er eerst over na voordat je iets aanraakt:
+
+::code bash
+# 文件回滚
+tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
+
+# 库回滚
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+::end
+
+::* {b}Migraties zijn misschien niet terug te draaien{/b} (een kolom toevoegen kan, een kolom verwijderen niet). Dus destructieve migraties krijgen een eigen versie — release eerst een ronde 'alleen toevoegen, geen verwijderingen'.
+::* Na een rollback, voer {code}php bin/nomen upgrade{/code} uit om het versierecord te herstellen, anders rapporteert {code}/api/version{/code} het verkeerde nummer.
+
+:: 7. Release-opmerkingen
+
+De changelog voor gebruikers is gegroepeerd op 'Toegevoegd / Verbeterd / Gecorrigeerd', elk item één simpele zin over {b}een verandering die de gebruiker kan voelen{/b} —
+geen commit-titels, geen interne modulenamen.
+
+Sluit af met de artefactfeiten: bestandsnaam, grootte, SHA-256, downloadadres.
+
+:: Vaak voorkomende incidenten en preventie
+
+::table
+| Incident | Preventie |
+| --- | --- |
+| Site-private bestanden verwijderd ({code}config/home-*.php{/code}, handmatig geïnstalleerde dependencies in {code}vendor/{/code}) | Bekijk eerst met {code}php bin/nomen deploy --dry-run{/code}; combineer {code}rsync --delete{/code} niet met een handmatig overgeschreven lijst |
+| Uploadmappen verwijderd door {code}--delete{/code} | Als rsync echt moet: genereer de argumenten met {code}php bin/nomen deploy:exclude{/code} en check eerst 'would delete' in {code}--dry-run{/code} |
+| {code}config/installed.php{/code} / {code}config/plugins.php{/code} overschreven | Deze twee staan in {code}PackageRules::PROTECTED_FILES{/code}; pakketinstallaties raken ze nooit aan |
+| Alle stijlen weg na deployment | Eerst assets, dan templates; controleer dat {code}/plugin-assets/{/code} wordt doorgelaten |
+| Een migratie mislukt halverwege | Backup eerst; schrijf migraties re-entrant |
+| Enkel in je eigen browser nieuw te zien | Check de CDN en {code}?v={/code} |
+| Migraties vergaten te draaien | {code}bin/nomen deploy{/code} draait ze automatisch; bij handmatige uploads ze altijd toevoegen, dan curl het versienummer |
+::end

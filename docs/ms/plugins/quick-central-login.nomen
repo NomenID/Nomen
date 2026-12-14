@@ -1,0 +1,69 @@
+<h1>Quick Central Login: pihak pertama tanpa pengesahan</h1>
+
+Permintaan kebenaran daripada aplikasi pihak pertama ({code}developer_id = 1{/code}) mengeluarkan kod secara langsung tanpa memaparkan
+halaman pengesahan; URL panggil balik membawa penanda {code}spicallogin{/code}, yang menjadi asas bagi pihak penyepadu untuk memaparkan
+«Log masuk pantas berjaya».
+
+{b}Tidak diedarkan bersama pakej keluaran{/b}; klon sendiri jika perlu. Plugin ini pada dasarnya ialah pelaksanaan «log masuk pusat
+CaelLabID»; memasangnya di tapak lain tidak bermakna.
+
+:: Pemasangan
+
+::code bash
+git clone https://github.com/NomenID/plugin-quick-central-login plugins/quick-central-login
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr', 'quick-central-login'],
+::end
+
+Memerlukan teras {b}≥ 1.10.2{/b} ({code}oauth.authorize.quick{/code} tersedia sejak 1.3.2; {code}oauth.authorize.quick.settings{/code}
+yang digunakan sejak plugin 1.1.0 tersedia sejak 1.10.2).
+
+:: Apa yang dilakukannya
+
+::# Mencangkuk {code}oauth.authorize.quick{/code}: menentukan sama ada permintaan ini daripada aplikasi pihak pertama dan pengguna belum mematikan log masuk pantas.
+::# Jika ya, memulangkan rentetan penanda dan teras melangkau senarai kebenaran satu demi satu:
+::** Aplikasi {b}sudah diberi kebenaran{/b}: terus mengeluarkan kod, panggil balik membawa {code}spicallogin=<标记>{/code};
+::** {b}Belum diberi kebenaran{/b}: memaparkan halaman perantara (animasi tanda semak + hantar automatik), pengguna terus kembali selepas melihatnya, dan panggil balik {b}tidak membawa{/b} {code}spicallogin{/code}.
+::# Mencangkuk {code}oauth.authorize.quick.settings{/code}: memberitahu halaman perantara bahawa pintu masuk untuk «mematikan log masuk pantas» ialah {code}/special/quick-login{/code}.
+::# Memberi pengguna halaman suis di {code}/special/quick-login{/code}.
+
+Keutamaan pengguna disimpan dalam jadual milik plugin itu sendiri {code}quick_login_prefs{/code}; {b}tiada rekod = aktif{/b}
+(aktif secara lalai).
+
+:: Apa yang dilihat pengguna
+
+::* Aktif dan aplikasi sudah diberi kebenaran: menekan log masuk daripada aplikasi pihak pertama terus membawa anda kembali, halaman tidak berkelip.
+::* Aktif, penggunaan pertama: anda melihat halaman perantara tanda semak dahulu, lalu automatik kembali ke aplikasi selepas 1.2 saat.
+::* Mati: halaman pengesahan dipaparkan seperti biasa.
+::* Pengguna boleh mengubahnya di {code}/special/quick-login{/code}; halaman perantara juga ada pintu masuk.
+
+:: Yang perlu dilakukan pihak penyepadu
+
+Jika panggil balik membawa {code}spicallogin{/code}, paparkan mesej «Log masuk pantas berjaya» — kerana di laluan ini {b}halaman
+kebenaran mungkin tidak pernah dirender langsung{/b}; pengguna kembali tanpa sedar, dan tanpa mesej itu dia akan menyangka ia tidak
+berkesan.
+
+::code php
+$quick = isset($_GET['spicallogin']);
+::end
+
+{b}Hanya semak sama ada parameter wujud; jangan sekali-kali membandingkan nilainya{/b}: nilai itu ialah penanda produk
+({code}caellab-launch-plan-sister-project-quick-login{/code}) yang boleh berubah dan berbeza antara instans.
+
+:: Perangkap
+
+::* {b}{code}developer_id = 1{/code} ialah pemeriksaan pihak pertama yang dikodkan keras{/b}. Jika aplikasi tapak sendiri bukan id 1,
+   betulkan dahulu {code}developer_id{/code} dalam panel admin; jika tidak, ia akan sentiasa melalui aliran pengesahan.
+::* {b}Teras telah mengeluarkan log masuk pantas terbina dalam{/b} (sejak 1.3.2). Versi teras lama ada kebolehan ini secara terbina; jangan aktifkan bersama-sama dengan plugin.
+::* {b}Pergi ke halaman pengesahan ialah lalai yang selamat{/b}. Jangan pasang plugin ini di semua tapak hanya untuk menjadikan aliran «lebih lancar» — prasyaratnya ialah «aplikasi ini milik tapak ini sendiri».
+::* {b}Selepas pengguna mematikannya{/b}, {code}quick_login_prefs{/code} akan mengandungi satu baris {code}0{/code}; memadam baris itu sama dengan mengaktifkannya semula.
+
+:: Senarai semak
+
+::* [ ] Teras ≥ 1.3.2
+::* [ ] {code}developer_id{/code} aplikasi pihak pertama ialah 1
+::* [ ] {code}/special/quick-login{/code} boleh dibuka dan suis disimpan
+::* [ ] Log masuk daripada aplikasi pihak pertama: tiada halaman pengesahan, panggil balik membawa {code}spicallogin{/code}
+::* [ ] Selepas dimatikan, halaman pengesahan muncul semula

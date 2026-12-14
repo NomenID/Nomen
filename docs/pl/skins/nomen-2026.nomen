@@ -1,0 +1,54 @@
+<h1>nomen-2026 (motyw domyślny)</h1>
+
+Tło z gwiaździstym niebem + strony uwierzytelniania w stylu kart. To domyślny motyw; świeżo zainstalowana strona ma go od razu.
+
+:: Spis treści
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: Cechy
+
+::* {b}Tło z gwiaździstym niebem{/b}: {code}require Skins::template('_site_sky'){/code} dołącza fragment z rdzenia i układa go w dolnej warstwie strony.
+   Jeśli nie chcesz go mieć, nadpisz {code}_site_sky{/code} pustym plikiem — to także przykład, że „motyw może nadpisywać współdzielone fragmenty”.
+::* {b}Jasny/ciemny{/b}: {code}data-theme{/code} wisi na tagu {code}<html>{/code}, a w {code}style.css{/code} są dwa zestawy zmiennych. Skrypt inline przy pierwszym ekranie zapobiega migotaniu.
+::* {b}Strony uwierzytelniania w stylu kart{/b}: logowanie / rejestracja / weryfikacja dwuetapowa to wyśrodkowane karty; style pochodzą z CSS rdzenia, a motyw odpowiada tylko za układ.
+::* {b}Szufelka mobilna{/b}: fragment {code}_mobile_menu{/code}, po zalogowaniu z plakietką powiadomień.
+
+:: Co widzi użytkownik
+
+::* Strona główna: tytuł + podtytuł + dwa przyciski + bloki treści (bloki pochodzą z haka {code}homepage.sections{/code}).
+::* Nagłówek: logo, nawigacja ({code}Nav::items(){/code}), przełącznik języka (gdy przełączanie jest dozwolone), przełącznik motywu, ikona powiadomień.
+::* Stopka: wiersz praw autorskich (obsługuje {code}[tekst](link){/code}), linki do polityk, {code}Powered by Nomen{/code}.
+
+:: Sugestie dostosowania
+
+::table
+| Co zmienić | Gdzie |
+| --- | --- |
+| Kolory | Nadpisz zmienne CSS w dwóch miejscach: {code}:root{/code} i {code}[data-theme="light"]{/code} |
+| Teksty / przyciski strony głównej | Panel administracyjny „Strona główna”, bez dotykania motywu |
+| Usunięcie gwiaździstego nieba | Nadpisz szablon {code}_site_sky{/code} |
+| Stopka | Skopiuj {code}config/footer.example.php{/code} do {code}config/footer.php{/code} |
+| Elementy nawigacji w nagłówku | Hak {code}nav.items{/code}, nie zmieniaj układu |
+::end
+
+:: Pułapki
+
+::* {b}Nie myl {code}landing.php{/code} z {code}home.php{/code}{/b}: pierwszy to własny szablon strony docelowej tego motywu, drugi to domyślna strona główna rdzenia.
+   Gdy panel administracyjny przełącza stronę główną na „tryb domyślny”, używany jest {code}home.php{/code}.
+::* {b}Nie dodawaj nagłówka PHP do {code}app.php{/code} / {code}admin-app.php{/code}{/b}: komponenty Vue rysują własną nawigację; dodanie go ułoży dwie warstwy.
+::* {b}Po zmianach CSS pamiętaj o zmianie {code}?v={/code}{/b}: numer wersji {code}style.css{/code} jest zaszyty w układzie; jeśli zmienisz plik bez zmiany wersji, przeglądarka i CDN nadal będą serwować starą wersję.
+
+:: Kod źródłowy
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026}（Apache-2.0）

@@ -1,0 +1,54 @@
+<h1>nomen-2026 (standaardskin)</h1>
+
+Sterrenhemelachtergrond + kaartstijl-authenticatiepagina's. Het is de standaardskin; een vers geïnstalleerde site heeft dit direct meegeleverd.
+
+:: Inhoudsopgave
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: Kenmerken
+
+::* {b}Sterrenhemelachtergrond{/b}: {code}require Skins::template('_site_sky'){/code} neemt het kerndeelelement (partial) op en legt het onderaan de pagina.
+   Wil je het niet, overschrijf {code}_site_sky{/code} dan met een leeg bestand — dit is ook het voorbeeld dat "een skin gedeelde partials kan overschrijven".
+::* {b}Licht/donker{/b}: {code}data-theme{/code} hangt aan de {code}<html>{/code}-tag, met twee sets variabelen in {code}style.css{/code}. Een inline script bij het eerste scherm voorkomt flikkeren.
+::* {b}Kaartstijl-authenticatiepagina's{/b}: inloggen / registreren / verificatie in twee stappen zijn allemaal gecentreerde kaarten; de stijlen komen uit de kern-CSS en de skin zorgt alleen voor de layout.
+::* {b}Mobiele lade{/b}: de partial {code}_mobile_menu{/code}, na het inloggen met een meldingsbadge.
+
+:: Wat gebruikers zien
+
+::* Startpagina: titel + ondertitel + twee knoppen + inhoudsblokken (de blokken komen uit de hook {code}homepage.sections{/code}).
+::* Kop: logo, navigatie ({code}Nav::items(){/code}), taalselector (wanneer wisselen is toegestaan), themaomschakelaar, meldingspictogram.
+::* Voettekst: copyrightregel (ondersteunt {code}[tekst](link){/code}), beleidslinks, {code}Powered by Nomen{/code}.
+
+:: Aanpassingssuggesties
+
+::table
+| Wat aanpassen | Waar |
+| --- | --- |
+| Kleuren | Overschrijf de CSS-variabelen op beide plekken {code}:root{/code} en {code}[data-theme="light"]{/code} |
+| Startpaginatekst / knoppen | Beheer "Startpagina", de skin hoeft niet aangeraakt te worden |
+| Sterrenhemel verwijderen | Overschrijf het template {code}_site_sky{/code} |
+| Voettekst | Kopieer {code}config/footer.example.php{/code} naar {code}config/footer.php{/code} |
+| Navigatie-items in de kop | De hook {code}nav.items{/code}, verander de layout niet |
+::end
+
+:: Valkuilen
+
+::* {b}Verwar {code}landing.php{/code} en {code}home.php{/code} niet{/b}: eerstgenoemde is het eigen landingspagina-template van deze skin, laatstgenoemde de standaard startpagina van de kern.
+   Wanneer het beheer de startpagina op "standaardmodus" zet, wordt {code}home.php{/code} gebruikt.
+::* {b}Voeg geen PHP-header toe aan {code}app.php{/code} / {code}admin-app.php{/code}{/b}: de Vue-componenten tekenen hun eigen navigatie; een extra header stapelt twee lagen.
+::* {b}Denk er na CSS-wijzigingen aan {code}?v={/code} te wijzigen{/b}: het versienummer van {code}style.css{/code} staat vast in de layout; als je het bestand wijzigt zonder de versie te wijzigen, leveren browser en CDN nog steeds de oude op.
+
+:: Broncode
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026}（Apache-2.0）

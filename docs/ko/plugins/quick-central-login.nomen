@@ -1,0 +1,66 @@
+<h1>Quick Central Login: 퍼스트파티 확인 없음</h1>
+
+퍼스트파티 앱({code}developer_id = 1{/code})의 인가 요청은 확인 페이지를 띄우지 않고 바로 코드를 발급합니다. 콜백 주소에는
+{code}spicallogin{/code} 표시가 붙으며, 연동 측은 이를 바탕으로 «빠른 로그인 성공»을 안내합니다.
+
+{b}릴리스 패키지에 포함되지 않습니다{/b}. 필요하면 직접 clone 하세요. 이 플러그인은 본질적으로 «CaelLabID의 중앙 로그인» 구현이며,
+다른 사이트에 설치해도 의미가 없습니다.
+
+:: 설치
+
+::code bash
+git clone https://github.com/NomenID/plugin-quick-central-login plugins/quick-central-login
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr', 'quick-central-login'],
+::end
+
+코어 {b}≥ 1.10.2{/b} 필요({code}oauth.authorize.quick{/code}는 1.3.2부터 있고, 플러그인 1.1.0부터 사용하는
+{code}oauth.authorize.quick.settings{/code}는 1.10.2부터 있습니다).
+
+:: 하는 일
+
+::# {code}oauth.authorize.quick{/code}에 훅: 이 요청이 퍼스트파티 앱인지 + 사용자가 빠른 로그인을 끄지 않았는지 판단합니다.
+::# 맞으면 마커 문자열을 반환하고, 코어는 권한 항목별 확인을 건너뜁니다:
+::** 앱이{b}이미 인가된 경우{/b}: 바로 code를 발급하고, 콜백에 {code}spicallogin=<标记>{/code}를 붙입니다;
+::** {b}아직 인가되지 않은 경우{/b}: 중간 페이지(체크 애니메이션 + 자동 제출)를 표시하고, 사용자가 본 뒤 바로 돌아오며 콜백에는 {code}spicallogin{/code}을{b}붙이지{/b} 않습니다.
+::# {code}oauth.authorize.quick.settings{/code}에 훅: 중간 페이지에 «빠른 로그인 끄기» 진입점이 {code}/special/quick-login{/code}임을 알려줍니다.
+::# {code}/special/quick-login{/code}에 사용자용 스위치 페이지를 제공합니다.
+
+사용자 선호는 플러그인 자체 테이블 {code}quick_login_prefs{/code}에 저장되며, {b}기록이 없으면 = 켜짐{/b}(기본 켜짐)입니다.
+
+:: 사용자에게 보이는 것
+
+::* 켜져 있고 앱이 인가됨: 퍼스트파티 앱에서 로그인을 누르면 바로 돌아오며 페이지가 깜빡이지 않습니다.
+::* 켜져 있고 처음 사용: 먼저 체크 중간 페이지를 보고, 1.2초 후 자동으로 앱으로 돌아갑니다.
+::* 꺼져 있음: 평소대로 확인 페이지가 표시됩니다.
+::* 사용자는 {code}/special/quick-login{/code}에서 변경할 수 있고, 중간 페이지에도 진입점이 있습니다.
+
+:: 연동 측이 할 일
+
+콜백에 {code}spicallogin{/code}이 있으면 «빠른 로그인 성공» 안내를 표시하세요. 이 경로에서는 {b}인가 페이지가 아예 렌더링되지
+않았을 수도 있어서{/b} 사용자가 무감각하게 돌아오므로, 안내가 없으면 적용되지 않은 것으로 오해할 수 있습니다.
+
+::code php
+$quick = isset($_GET['spicallogin']);
+::end
+
+{b}파라미터 존재 여부만 판단하고 값을 절대 비교하지 마세요{/b}. 값은 제품 마커({code}caellab-launch-plan-sister-project-quick-login{/code})로
+바뀔 수 있고 인스턴스마다 다릅니다.
+
+:: 함정
+
+::* {b}{code}developer_id = 1{/code}은 하드코딩된 퍼스트파티 판단입니다{/b}. 사이트 자체 앱이 id 1이 아니면 먼저 관리자 화면에서
+   {code}developer_id{/code}를 올바르게 고치세요. 그렇지 않으면 항상 확인 절차를 거치게 됩니다.
+::* {b}코어가 내장 빠른 로그인을 제거했습니다{/b}(1.3.2부터). 구버전 코어에는 이 기능이 내장되어 있으므로 플러그인과 동시에 켜지 마세요.
+::* {b}확인 페이지로 넘어가는 것이 안전한 기본값입니다{/b}. 흐름을 «순조롭게» 만들기 위해 이 플러그인을 모든 사이트에 설치하지 마세요. 전제는 «이 앱이 바로 이 사이트 자신의 것»이라는 점입니다.
+::* {b}사용자가 끈 뒤{/b} {code}quick_login_prefs{/code}에 {code}0{/code} 행이 생깁니다. 그 행을 삭제하면 다시 켠 것과 같습니다.
+
+:: 체크리스트
+
+::* [ ] 코어 ≥ 1.3.2
+::* [ ] 퍼스트파티 앱의 {code}developer_id{/code}가 1
+::* [ ] {code}/special/quick-login{/code}을 열 수 있고 스위치가 저장됨
+::* [ ] 퍼스트파티 앱에서 로그인: 확인 페이지 없음, 콜백에 {code}spicallogin{/code} 포함
+::* [ ] 끈 뒤에는 확인 페이지가 표시됨

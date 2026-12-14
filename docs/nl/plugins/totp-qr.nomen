@@ -1,0 +1,45 @@
+<h1>TOTP QR: QR-code lokaal tekenen</h1>
+
+De QR-code op de pagina voor tweestapsverificatie wordt door deze plugin {b}in de browser{/b} getekend. Zonder installatie toont de instellingenpagina alleen de sleuteltekst en moet de gebruiker deze handmatig invoeren.
+
+Waarom een aparte plugin: vroeger werd het {code}otpauth://{/code}-adres in de URL van een QR-dienst van een derde partij geplaatst — de verificatiesleutel werd dus naar die partij gestuurd. Nu verlaat de sleutel de site niet.
+
+:: Installeren
+
+Bij het pakket inbegrepen en standaard ingeschakeld; {b}geen enkele configuratie nodig{/b}, ook geen tabel.
+
+:: Hoe het werkt
+
+De plugin biedt een globaal object:
+
+::code js
+window.NomenQr = {
+    render: function (uri) { return { size: 200, path: 'M...' }; }
+};
+::end
+
+De instellingenpagina van de kern (Vue-component {code}TotpSection{/code}) tekent een {code}<svg>{/code} wanneer ze {code}{size, path}{/code} ontvangt; anders valt ze terug op 'QR-code kon niet worden geladen, voer de sleutel handmatig in'. Dus:
+
+::* Plugin uitgeschakeld → functie valt terug, geen fout.
+::* Plugin kon niet worden geladen → hetzelfde.
+::* Andere implementatie gewenst (bijv. een WebAssembly-QR-bibliotheek) → behoud alleen deze interface.
+
+Hij wordt alleen voor het laden geregistreerd op de twee pagina's {code}/settings{/code} en {code}/recovery/secure{/code}; nergens anders.
+
+:: Implementatienotities
+
+De encoder is ingebouwd ({code}assets/qr.js{/code}): bytemodus, correctieniveau M, versies 1–10, automatische maskerkeuze. Geen externe afhankelijkheden, geen netwerkverzoeken, en leest niets buiten {code}window{/code}.
+
+:: Valkuilen
+
+::* {b}Laad {code}qr.js{/code} niet handmatig op andere pagina's{/b}: het registreert een globaal object; herhaald laden is zinloos.
+::* {b}Schrijf de sleutel niet naar {code}console.log{/code}{/b}: de meest voorkomende fout bij het debuggen van QR-codes; de browserconsole kan worden vastgelegd en door plugins worden gelezen.
+::* {b}Donker thema{/b}: de QR-code moet op een witte achtergrond worden gescand; de kern zorgt al voor de achtergrondkleur; maak bij eigen styling de ondergrond niet donker.
+::* {b}De sleutellengte bepaalt de versie{/b}: zeer lange sleutels (>32 bytes) gebruiken hogere versies; {code}qr.js{/code} ondersteunt tot versie 10; langer kan niet worden getekend.
+
+:: Checklist
+
+::* [ ] Op {code}/settings{/code} verschijnt een QR-code
+::* [ ] Scannen met de telefoon voegt hem toe aan de authenticator-app
+::* [ ] Na uitschakeling van de plugin geeft de pagina geen fout (terugval op handmatige invoer)
+::* [ ] De sleutel wordt vanaf de pagina niet naar de console geschreven

@@ -1,0 +1,57 @@
+<h1>Skórki</h1>
+
+Skórka decyduje, jak wygląda witryna; nie dotyka routingu ani danych. Skórka to katalog {code}skins/<slug>/{/code} plus plik {code}skin.json{/code}.
+
+:: Włączanie i wybór
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: to, co widzą niezalogowani goście; zmienna środowiskowa {code}DEFAULT_SKIN{/code} ma pierwszeństwo.
+::* {code}enabled{/code}: to, co użytkownicy mogą wybrać na stronie ustawień. Pominięcie całego klucza oznacza brak ograniczeń.
+::* Gdy {code}default{/code} wskazuje nieistniejącą skórkę, automatycznie pada na pierwszą użyteczną skórkę z listy.
+::* Wybór użytkownika wygrywa: ustawienia konta → ciasteczko {code}nomen_skin{/code} → domyślna witryny.
+
+:: Wszystkie trzy layouty muszą istnieć
+
+::table
+| Layout | Używany do |
+| --- | --- |
+| {code}default{/code} | Wszystkich stron renderowanych bezpośrednio |
+| {code}app{/code} | Obszaru aplikacji po zalogowaniu (powłoka Vue) |
+| {code}admin-app{/code} | Obszar administracyjny (powłoka Vue) |
+::end
+
+{b}Rdzeń nie ma zapasowego layoutu{/b}: brakujący layout spada tylko na layout o tej samej nazwie skórki domyślnej; jeśli ta skórka jest sama skórką domyślną, strona zwraca bezpośrednio 500.
+
+:: Oficjalne skórki
+
+::table
+| Skórka | Pozycjonowanie | Instalacja |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | Domyślna: tło z gwiazdami, strony uwierzytelniania w stylu karty | W pakiecie |
+| {link:skins/nomen-ssr.md|nomen-ssr} | Lekka: bez mapy gwiazd, tekst najpierw, wąska kolumna | Ręczna instalacja |
+::end
+
+Od 2026-11-25 {code}nomen-ssr{/code} nie jest już dystrybuowana z pakietem wydania; w razie potrzeby sklonuj ją ręcznie do {code}skins/nomen-ssr/{/code}.
+
+Obie używają {code}public/css/style.css{/code} rdzenia; skórki nie mają własnego arkusza stylów — kolory zmienia się przez zmienne CSS.
+
+:: Pisanie własnej
+
+Zacznij od szkieletu: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| Temat | Dokumentacja |
+| --- | --- |
+| Katalog, instalacja, pierwsze zmiany | {link:skin-dev/index.md|Napisanie skórki} |
+| Obowiązki layoutów i wymagane wywołania | {link:skin-dev/layouts.md|Layouty} |
+| Kolejność wyszukiwania przy nadpisywaniu szablonów | {link:skin-dev/templates.md|Nadpisywanie szablonów} |
+| Zmienne CSS, jasny/ciemny, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Statyczne zasoby} |
+| Zasady wydawania i włączania | {link:skin-dev/release.md|Wydanie skórki} |
+::end

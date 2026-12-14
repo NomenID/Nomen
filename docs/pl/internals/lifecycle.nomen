@@ -1,0 +1,106 @@
+<h1>Ścieżka, którą pokonuje żądanie</h1>
+
+Od kliknięcia linku przez odwiedzającego do otrzymania HTML-a przez przeglądarkę mija kilkanaście stałych kroków. Podczas szukania odpowiedzi na pytania „dlaczego to tu nie działa" albo „dlaczego jestem przekierowywany na inną stronę" sprawdzenie po kolei według tej kolejności jest szybsze niż rozstawianie {code}var_dump{/code} wszędzie.
+
+:: Etapy
+
+::table
+| # | Gdzie | Co robi |
+| --- | --- | --- |
+| 1 | nginx | Pliki statyczne są wysyłane bezpośrednio; {code}try_files{/code} przekazuje pozostałe żądania do {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | Sprawdza, czy jest zainstalowany; jeśli nie, 302 do {code}/nomen-install/{/code} |
+| 3 | Jw. | Ładuje {code}src/I18n.php{/code}; globalna {code}t(){/code} jest definiowana tutaj |
+| 4 | Jw. | Wysyła nagłówki odpowiedzi związane z bezpieczeństwem (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | Czyta cookies, przywraca sesję, na podstawie {code}login_ttl{/code} / {code}login_max_ttl{/code} decyduje, czy przedłużyć |
+| 6 | {code}I18n::init(){/code} | Ustala język: {code}?lang{/code} > preferencje konta > cookie > przeglądarka > domyślny witryny |
+| 7 | {code}Plugins::boot(){/code} | Czyta {code}config/plugins.php{/code}, waliduje {code}requires{/code}, rejestruje autoload / haki / specjalne strony / strony admina / punkty montowania, a następnie wywołuje {code}boot{/code} każdego pluginu |
+| 8 | {code}Nav::add(){/code} rdzenia itd. | Rejestruje nawigację rdzenia i menu admina |
+| 9 | Dwie bramki | E-mail niezweryfikowany → {code}/activate{/code}; tryb odzyskiwania → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | Najpierw ładowane są trasy pluginów, potem trasy rdzenia (rdzeń o tej samej nazwie nadpisuje); trasy stron admina pluginów przed rdzeniem |
+| 11 | {code}Router::dispatch(){/code} | Dokładne dopasowanie → dopasowanie z parametrami → jeśli żadne nie pasuje, 404 |
+| 12 | Kontroler | Odpytuje bazę, waliduje CSRF, przygotowuje dane |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} znajduje szablon → renderuje do {code}$content{/code} → {code}Skins::layoutFile(){/code} znajduje layout → wyjście |
+| 14 | {code}Url::filterHtml(){/code} | Przepisuje wewnętrzne linki w trybie bez przepisywania URL-i, po czym przekazuje je przeglądarce |
+::end
+
+:: Dwie bramki (krok 9)
+
+Te dwa fragmenty wykonują się {b}przed{/b} routingiem, więc strony pluginów również podlegają ich działaniu.
+
+{b}Bramka weryfikacji e-maila{/b}: konto zalogowane, które nie zweryfikowało jeszcze żadnego adresu odbiorczego, jest zawsze przekierowywane 302 do {code}/activate{/code}, z wyjątkiem stron samego procesu aktywacji.
+Biała lista to {code}/activate*{/code}, {code}/logout{/code}, {code}/settings/emails/verify*{/code}.
+
+Dwa wyjątki nie są blokowane:
+
+::* {code}/nomen-api*{/code}: API witryny samo ocenia uprawnienia na podstawie tokena; jeśli zostanie przekierowane na stronę aktywacji, dostęp programowy przestanie działać.
+::* {code}/.well-known/openid-configuration{/code} i {code}/oidc/*{/code}: dokument discovery i klucze publiczne OIDC muszą być osiągalne anonimowo.
+
+{b}Bramka trybu odzyskiwania{/b}: gdy konto wchodzi w proces naprawy bezpieczeństwa, wszystkie {b}GET-y typu strona{/b} są ściągane z powrotem do {code}/recovery/secure{/code}; przepuszczane są tylko
+{code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+POST / AJAX nie są blokowane — sama czynność naprawy jest POST-em; zablokowanie ich unieruchomiłoby interfejs.
+
+Jak samemu sprawdzić te dwa stany w pluginie:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: Kolejność tras
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+Trasy pluginów są rejestrowane jako pierwsze, ale rdzeń rejestrowany później nadpisuje je {b}dokładnymi ścieżkami o tej samej nazwie{/b}. Więc:
+
+::* plugin nie może nadpisać wejść rdzenia takich jak {code}/login{/code}, {code}/oauth/*{/code} — to zamierzone;
+::* odwrotnie, plugin może jedną bardzo szeroką trasą wildcard przechwycić mnóstwo adresów — nie rób tego.
+
+:: Renderowanie
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: obecny skin → domyślny skin → {code}templates/{/code} rdzenia.
+::# Po {code}extract($data){/code} szablon jest {code}require{/code}owany i buforowany do {code}$content{/code}.
+::# {code}Skins::layoutFile('default'){/code}: obecny skin → {b}domyślny skin{/b} (nie ma fallbacku rdzenia, więc skin musi mieć trzy layouty).
+::# Layout jest buforowany i wypisywany; całość przechodzi przez {code}Url::filterHtml(){/code} — tylko w trybie bez przepisywania URL-i zmienia wewnętrzne linki.
+
+{code}Response::viewPartial(){/code} przechodzi tylko pierwszy i drugi krok, nie nakłada layoutu i bezpośrednio zwraca string. Używaj tego, gdy plugin składa dla siebie fragmenty.
+
+:: W którym kroku są haki
+
+::table
+| Hak | Moment |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | W kontrolerze, przed/po zmianie sesji |
+| {code}nav.items{/code} | Gdy layout wywołuje {code}Nav::items(){/code} |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | Podczas renderowania layoutu (wywoływane przez skin) |
+| {code}footer.links{/code} / {code}footer.html{/code} | {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | Renderowanie strony głównej |
+| {code}admin.*{/code} | Zanim {code}/api/admin/*{/code} zwróci dane |
+| {code}meta.tags{/code} | Gdy meta w sekcji head jest już złożona |
+::end
+
+Pełna lista: {link:../hooks/index.md|referencja haków}.
+
+:: Kolejność przydatna przy diagnozowaniu
+
+Gdy coś nie działa, najpierw ustal, w którym kroku jest problem:
+
+::table
+| Objaw | Mniej więcej w którym kroku |
+| --- | --- |
+| Ciągłe 302 do {code}/activate{/code} | Krok 9, bramka e-maila |
+| Ciągłe 302 do {code}/recovery/secure{/code} | Krok 9, tryb odzyskiwania |
+| 404, ale adres jest poprawny | Krok 11 nie dopasowuje (trasa pluginu niezarejestrowana? przepisywanie URL-i nieskonfigurowane?) |
+| 500 i strona zawiera tylko czysty tekst | Fallback {code}ErrorPage{/code}; zajrzyj do logu błędów |
+| Style się nie ładują | Krok 1 (nginx blokuje {code}/plugin-assets/{/code}) lub krok 13 (zasób niezarejestrowany) |
+| Wszystkie wewnętrzne linki zmieniają się w {code}?page={/code} | Tryb bez przepisywania URL-i jest włączony — to normalne |
+::end

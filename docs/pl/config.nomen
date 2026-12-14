@@ -1,0 +1,202 @@
+<h1>Przegląd konfiguracji</h1>
+
+Konfiguracja ma trzy poziomy, od najwyższego priorytetu do najniższego:
+
+::code
+.env  →  config/installed.php  →  wartości literałowe w config/*.php
+::end
+
+Pliki takie jak {code}config/app.php{/code} czytają najpierw {code}.env{/code}, potem {code}installed.php{/code}, a wartości domyślne zapisane w pliku używane są tylko wtedy, gdy żaden z nich nie istnieje.
+To, co zmienia strona «Ustawienia» w panelu administracyjnym, trafia do tabeli {code}site_settings{/code} w bazie danych, z {b}wyższym{/b} priorytetem niż trzy poziomy powyżej (to nadpisanie w czasie działania).
+
+:: Co zarządza każde z trzech miejsc
+
+::table
+| Miejsce | Kto zmienia | Czy trafia do git |
+| --- | --- | --- |
+| {code}.env{/code} | operacje (ops), ręcznie | nie (blokuje {code}.gitignore{/code}) |
+| {code}config/installed.php{/code} | tworzy instalator, później ręczne zmiany | nie (wykluczane przy wdrożeniu) |
+| {code}config/*.php{/code} | deweloperzy / administratorzy witryny zmieniają wartości domyślne | tak |
+| {code}config/autoupdate.php{/code} | administrator witryny konfiguruje źródło aktualizacji / kopie zapasowe / harmonogram | szablon tak; wersja zmieniona przez witrynę jest zachowywana przy aktualizacji |
+| {code}config/passwords.php{/code} | algorytm haszowania haseł / parametry / polityka aktualizacji | szablon tak; wersja zmieniona przez witrynę jest zachowywana przy aktualizacji |
+| «Ustawienia» w panelu administracyjnym | administrator witryny | do bazy danych |
+::end
+
+{b}Przy aktualizacji wyklucz {code}config/installed.php{/code} i {code}.env{/code}{/b}, inaczej to jak ponowna instalacja; witryny, które zmieniły {code}config/autoupdate.php{/code}, powinny
+też je wykluczyć (automatyczna aktualizacja sama go nie nadpisuje).
+
+Opcjonalne pliki konfiguracyjne ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}przy braku używają wbudowanych wartości domyślnych{/b} bez błędu; {code}config/app.php{/code} (wraz z połączeniem z bazą) i {code}installed.php{/code} pozostają wymagane.
+
+:: Lokalne modyfikacje witryny: {code}config/NomenModification.php{/code}
+
+Gdy nie chcesz pisać wtyczki dla drobnej zmiany, umieść kod w tym pliku. Wykonywany jest po załadowaniu wtyczek i może bezpośrednio używać
+{code}Nomen\Src\Hooks::add(){/code} i {code}Nomen\Src\Nav::add(){/code} — haki i nawigacja działają dokładnie tak jak we wtyczkach.
+Aktualizacje go nie nadpisują (jak inne pliki {code}config/*.php{/code}, wersja witryny jest zachowywana).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+Pozycje nawigacji są rejestrowane przed nawigacją rdzenia; pozycje o tej samej nazwie co pozycje rdzenia przejmuje rdzeń. Aby zmienić tekst / widoczność pozycji nawigacji rdzenia, użyj
+haka {code}nav.items{/code}. Ten plik działa wcześnie w żądaniu; nie umieszczaj w nim wyników, ciężkich prac ani logiki zależnej od stanu logowania.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 losowe znaki>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<hasło>
+# Dla SQLite użyj tej linii, ustaw driver na sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<hasło>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}{code}.env{/code} w formacie CRLF jest w porządku{/b} (przycinany podczas parsowania), ale nie umieszczaj spacji w wartościach poza cudzysłowami.
+
+:: installed.php
+
+Co pisze instalator, mniej więcej:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 losowe znaki>',
+    'secret' => '<losowy>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+Kilka kluczy, które łatwo przeoczyć:
+
+::table
+| Klucz | Opis |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, {code}redirect_uri{/code} OAuth i linki mailowe wszystkie go używają — {b}zmiana domeny wymaga zmiany tutaj{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} używa {code}index.php?page={/code}; ustaw to, gdy przyjazne adresy URL nie są skonfigurowane |
+| {code}app.features{/code} | opcjonalne funkcje {code}guardians{/code} / {code}country{/code}, domyślnie wyłączone |
+| {code}pepper{/code} | uczestniczy w haszowaniu haseł; {b}nigdy nie zmieniaj, gdy istnieją już użytkownicy{/b} |
+| {code}redis.db{/code} | gdy kilka programów dzieli jeden Redis, daj każdej witrynie własną bazę |
+::end
+
+:: config/*.php
+
+Szczegółowe wyjaśnienie każdego klucza każdego pliku ma własne strony w {link:config/index.md|referencji konfiguracji}. Tutaj tylko jak je zmieniać:
+
+::code php
+// config/brand.php: zmiana wartości domyślnych
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+Zmiana literałów tutaj wpływa tylko na przypadek «żaden z dwóch pierwszych poziomów nie istnieje». Wartości już ustawione w panelu administracyjnym nie są nadpisywane wstecz.
+
+:: Ustawienia administracyjne
+
+Administracja → strona «Ustawienia», zapisywane w {code}site_settings{/code}:
+
+::table
+| Klucz | Opis |
+| --- | --- |
+| {code}security.login_2fa{/code} | polityka weryfikacji dwustopniowej dla całej witryny |
+| {code}cache.backend{/code} | backend pamięci podręcznej |
+| {code}api.nomen_api{/code} | główny przełącznik API witryny |
+| {code}homepage.*{/code} | tryb strony głównej, tytuł, przyciski, linki |
+| {code}login.method_*{/code} | przełączniki pięciu metod logowania |
+| {code}security.2fa_method_*{/code} | przełączniki metod weryfikacji dwustopniowej ({code}oauth_<slug>{/code} odpowiada dostawcom zewnętrznym) |
+::end
+
+Zmiany administracyjne działają {b}natychmiast{/b} (następne żądanie czyta bazę); nie trzeba przeładowywać PHP.
+
+:: Kiedy zmiany działają
+
+::table
+| Co zmieniono | Jak działa |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | następne żądanie. Przy aktywnym opcache i wyłączonej kontroli znacznika czasu przeładuj PHP-FPM |
+| Ustawienia administracyjne | następne żądanie |
+| Frontend {code}frontend/{/code} | przebuduj ({code}npm run build{/code}); nic nie trzeba przy wdrożeniu z pakietu wydania |
+| Skórka / wtyczka | następne żądanie |
+| nginx | najpierw {code}nginx -t{/code}, potem {code}reload{/code} |
+::end
+
+:: Weryfikacja działania konfiguracji
+
+::code bash
+# Wersja faktycznie działająca na tej witrynie
+curl -s https://your-site.example/api/version
+
+# Oficjalne źródło wydań (wtyczka official; tylko oficjalna witryna je ma)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# Strona wersji pokazuje nazwę witryny, skórkę i język
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+Gdy błędna konfiguracja uniemożliwia uruchomienie witryny, włącz tymczasowo {code}APP_DEBUG=1{/code} ({b}wyłącz natychmiast po weryfikacji{/b}), aby zobaczyć dokładnie, który plik i która linia.
+
+:: Pułapki
+
+::* {b}Zmieniłem {code}config/app.php{/code}, ale nie działa{/b}: klucz o tej samej nazwie istnieje w {code}.env{/code} lub {code}installed.php{/code} (wyższy priorytet).
+::* {b}Zmieniłem domenę tylko w nginx{/b}: {code}base_url{/code} nietknięty, więc callbacki logowania i linki mailowe wskazują starą domenę.
+::* {b}{code}config('app.pepper'){/code} nic nie zwraca{/b}: pliki konfiguracji są dołączane w całości przez {code}require{/code}; czytaj klucze przez {code}$config['pepper']{/code}.
+::* {b}{code}installed.php{/code} nadpisany pakietem aktualizacji{/b}: to ponowna instalacja — baza się nie łączy, a {code}pepper{/code} się zmienił.
+
+:: Lista kontrolna
+
+::* [ ] {code}.env{/code} i {code}installed.php{/code} są oba w kopiach zapasowych
+::* [ ] {code}base_url{/code} zgadza się z rzeczywistym adresem (wraz z https)
+::* [ ] {code}APP_PEPPER{/code} zapisany w bezpiecznym miejscu
+::* [ ] {code}APP_DEBUG{/code} wyłączony na produkcji
+::* [ ] Po zmianach konfiguracji zweryfikowane przez {code}/api/version{/code}

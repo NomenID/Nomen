@@ -1,0 +1,39 @@
+<h1>GeoIP</h1>
+
+Mencari negara dan lokasi mengikut IP, digunakan di dua tempat: pra-isi negara di halaman pendaftaran (perlu mengaktifkan ciri {code}country{/code}) dan memaparkan lokasi log masuk dalam log aktiviti.
+
+{b}Kebergantungan dan pangkalan data tiada dalam pakej keluaran{/b} — anda perlu memasangnya sendiri. Tanpa keduanya, ciri ini merosot secara senyap; halaman berfungsi seperti biasa.
+
+:: Tiga langkah
+
+::code bash
+# 1. 装库（别装 2.x，names 为 null 时会 fatal）
+composer require geoip2/geoip2:^3.4
+
+# 2. 下 mmdb（要 MaxMind 账号，GeoLite2 免费）
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+
+# 3. 看状态
+# 管理员打开 /special/geoip
+::end
+
+Plugin aktif dalam {code}enabled{/code} secara lalai. Letakkan mmdb dalam {code}data/{/code}, {b}bukan dalam {code}public/{/code}{/b}.
+
+:: Perilaku kemerosotan
+
+::table
+| Situasi | Perilaku |
+| --- | --- |
+| Plugin tidak diaktifkan | tiada pra-isi; log menunjukkan «lokasi tidak diketahui» |
+| {code}geoip2{/code} tidak dipasang | sama; {code}/special/geoip{/code} menunjukkan pustaka hilang |
+| mmdb tiada / rosak | sama; terdapat {code}[GeoIP]{/code} dalam log |
+| Intranet / IP setempat | «setempat» atau «lokasi tidak diketahui» |
+::end
+
+{b}Pendaftaran dan log masuk tidak terjejas{/b}; cuma satu ciri kemudahan yang kurang.
+
+:: Butiran
+
+Versi kebergantungan, kemas kini mmdb, IP sebenar di belakang CDN, nota privasi: lihat {link:plugins/geoip.md|plugin rasmi / GeoIP}.

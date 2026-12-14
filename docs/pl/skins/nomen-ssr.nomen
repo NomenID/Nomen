@@ -1,0 +1,61 @@
+<h1>nomen-ssr (lekka skórka)</h1>
+
+Bez rozgwieżdżonego nieba, bez stosów kart — najpierw tekst, czytanie w wąskiej kolumnie. Strona główna i dokumentacja są generowane bezpośrednio przez PHP.
+
+::> {b}Od 2026-11-25 nie jest już dołączane do pakietu wydania.{/b} W razie potrzeby zainstaluj je ręcznie:
+::> {code}git clone https://github.com/NomenID/skin-nomen-ssr.git skins/nomen-ssr{/code},
+::> a następnie dodaj {code}nomen-ssr{/code} do {code}enabled{/code} w {code}config/skins.php{/code}.
+::> Jeśli witryna została uaktualniona ze starszego pakietu, aktualizacja usunie starą kopię dołączoną do pakietu; jeśli nadal chcesz z niej korzystać, zainstaluj ją najpierw i dodaj
+::> {code}skins/nomen-ssr{/code} do {code}protect{/code} w {code}config/autoupdate.php{/code}.
+
+:: Struktura
+
+::code
+nomen-ssr/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：极简页头、窄栏正文、朴素页脚
+│   ├── app.php            应用区（仍然要 Vue 外壳）
+│   └── admin-app.php      后台
+├── partials/footer.php
+├── templates/home.php     覆盖核心首页，改成文字优先的版式
+└── i18n/
+::end
+
+:: Cechy
+
+::* {b}{code}templates/home.php{/code}{/b} zastępuje domyślną stronę główną rdzenia: tytuł, jeden akapit opisu i kilka linków — bez kart możliwości i grup przycisków.
+::* {b}Bez rozgwieżdżonego nieba{/b}: nie wykonuje {code}require{/code} na {code}_site_sky{/code}, więc tło strony to po prostu {code}--color-bg{/code}.
+::* {b}Wąska kolumna{/b}: {code}max-width{/code} jest zwężony, a odstępy między wierszami większe — dobre do długich tekstów.
+::* {b}Nadal używa CSS rdzenia{/b}: nie pisze osobnego arkusza stylów; przejście na nią zmienia tylko układ i wygląd strony głównej.
+
+:: Kiedy ją wybrać
+
+::* Witryna służy głównie do pisania dokumentacji (wraz z wtyczką Pages), a odwiedzający przychodzą czytać.
+::* Serwer jest słaby i chcesz ładować mniej (jej układ nie ma zbędnych ozdób).
+::* Nie podoba ci się ciemne rozgwieżdżone niebo.
+
+:: Różnice względem domyślnej skórki
+
+::table
+|  | nomen-2026 | nomen-ssr |
+| --- | --- | --- |
+| Tło z gwiazdami | Tak | Nie |
+| Strona główna | Domyślna strona rdzenia (tytuł + przyciski + sekcje) | Zastąpiona układem stawiającym tekst na pierwszym miejscu |
+| Strony logowania | Karty na środku | Te same style rdzenia, wąska kolumna |
+| Stopka | Copyright + linki + Powered by | Te same trzy rzeczy, skromniej |
+| Artefakty frontendu | Wymagane | {b}Wymagane{/b} (obszar aplikacji i panel to Vue; tej części nie da się pominąć) |
+::end
+
+{b}To nie jest skórka „bez JS”{/b}: {code}/dashboard{/code}, {code}/settings{/code} i {code}/admin{/code} to nadal aplikacje Vue typu single-page. Oszczędza się dekoracje pierwszego ekranu,
+a nie framework frontendu.
+
+:: Pułapki
+
+::* {b}Zastępuje {code}home.php{/code}{/b}: gdy administrator przełączy stronę główną na „stronę Pages” lub „niestandardowy szablon” z poziomu panelu, to zastąpienie przestaje działać.
+::* {b}Wąska kolumna + szerokie tabele{/b}: duże tabele w dokumentacji przelewają się w poziomie; style Pages już to obsługują, ale przy własnych szablonach pamiętaj o {code}overflow-x: auto{/code}.
+::* {b}Nie usuwaj {code}app.php{/code}{/b}: ktoś uznał, że „skórka SSR nie potrzebuje Vue”, i ją usunął, przez co {code}/dashboard{/code} zaczął zwracać 500.
+
+:: Źródło
+
+{url:https://github.com/NomenID/skin-nomen-ssr|https://github.com/NomenID/skin-nomen-ssr} (Apache-2.0)

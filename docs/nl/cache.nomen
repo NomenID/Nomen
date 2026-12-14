@@ -1,0 +1,158 @@
+<h1>Cache</h1>
+
+Cache is een versnellingslaag, geen gegevensopslag. {b}Als de cache uitvalt, mag de pagina niet in fout gaan — hij wordt alleen maar langzamer.{/b}
+
+:: De vier backends
+
+Beheer "Instellingen" → "Cache":
+
+::table
+| Waarde | Toelichting |
+| --- | --- |
+| {code}auto{/code} (standaard) | Redis indien beschikbaar, anders bestanden |
+| {code}redis{/code} | Dwingt Redis af; valt terug op bestanden als Redis niet beschikbaar is |
+| {code}file{/code} | Bestanden, in {code}data/cache/{/code} |
+| {code}db{/code} | Databasetabel {code}cache_items{/code} |
+::end
+
+Het databasenummer van Redis komt uit {code}redis.db{/code} in {code}config/app.php{/code}; {code}REDIS_DB{/code} in {code}.env{/code} kan dit overschrijven. Als er meerdere programma's op dezelfde Redis
+draaien, {b}geef elke site dan een eigen databasenummer{/b}: bij hetzelfde databasenummer kan een sleutelvoorvoegsel alleen maar voorkomen dat er bij vergissingen wordt
+verwijderd — het voorkomt niet dat bewerkingen als {code}SCAN{/code} en {code}DBSIZE{/code} elkaars sleutels zien.
+
+Plugins kunnen hun eigen driver registreren:
+
+::code php
+\Nomen\Src\Cache::registerDriver('memcached', static fn() => new MyDriver());
+::end
+
+De driver implementeert {code}Nomen\Src\Cache\Driver{/code} ({code}get{/code} / {code}put{/code} / {code}forget{/code}; bij een miss wordt {code}null{/code} teruggegeven). Om het eenmalig wissen vanuit de backend te ondersteunen,
+implementeer je ook {code}flush(){/code} van {code}Nomen\Src\Cache\Flushable{/code} — {b}verwijder alleen je eigen sleutels{/b}.
+
+:: Fallback-keten
+
+::code
+geselecteerde backend → file → none
+::end
+
+Bij elke fallback wordt een regel {code}[cache] ... niet beschikbaar{/code} naar het foutenlogboek geschreven. {code}none{/code} is geen foutstatus: alles werkt gewoon, het wordt alleen elke keer echt opgevraagd.
+
+{b}Waarom terugvallen op bestanden in plaats van direct opgeven{/b}: de bestandscache heeft geen externe afhankelijkheden en gaat bijna nooit uit. Als Redis uitvalt, mag de site niet meteen mee uitvallen.
+
+:: Wat er nu in de cache zit
+
+::table
+| Inhoud | Sleutel | TTL |
+| --- | --- | --- |
+| Versiepagina {code}/special/version{/code} | {code}special:version:<locale>{/code} | 60 seconden |
+| "Nieuwste stabiele versie"-controle | {code}update_check.latest{/code} | 30 minuten |
+| Pages-paginastructuur | {code}pages:v<generatie>:all:<public\|drafts>{/code} | 10 minuten |
+| Pages-inhoud HTML + inhoudsopgave | {code}pages:md:v<versie>:<inhouds-hash>{/code} | 7 dagen |
+| Zoekresultaten (met de search-plugin) | {code}search:<sha1>{/code} | {code}cache_ttl{/code}, standaard 300 seconden |
+::end
+
+De versiepagina moet de manifesten en licentiebepalingen van plugins en skins lezen; een cache van 60 seconden is genoeg om herhaalde scans te voorkomen. {b}De sleutel bevat de locale{/b}:
+vroeger ontbrak die, en dan stond de hele pagina in het Engels bij het schakelen van taal (gefixt in 1.3.5).
+
+De inhoudscache van Pages gebruikt de {b}inhouds-hash{/b} als sleutel: één letter anders is al een nieuwe sleutel, en oude items vervallen vanzelf.
+
+:: Hoe invalidatie werkt bij het wijzigen van inhoud
+
+Bij nieuw aanmaken, bewerken, verwijderen, importeren en het wijzigen van het menu van Pages wordt {code}Cache::bump('pages'){/code} aangeroepen: het generatienummer gaat +1 omhoog,
+en alle oude sleutels van {code}pages:v<generatie>:*{/code} worden meteen niet meer geraakt — je hoeft ze niet een voor een te zoeken. TTL is alleen een vangnet.
+
+Wil een plugin een set gegevens cachen die bij één wijziging allemaal vervalt, doe dan hetzelfde:
+
+::code php
+$key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
+$items = Cache::remember($key, 600, static fn(): array => Store::items($id));
+
+// na een gegevenswijziging
+Cache::bump('bookmarks');
+::end
+
+:: Cache wissen
+
+Beheer "Instellingen" → "Cache" → "Cache wissen". Er worden alleen sleutels onder de {b}prefix van deze site{/b} gewist:
+
+::* Bestanden: verwijder {code}data/cache/*.cache{/code}
+::* Database: leeg {code}cache_items{/code}
+::* Redis: zoek via {code}SCAN{/code} de sleutels {code}nomen:cache:<site hash>:*{/code} op en verwijder ze — {b}niet {code}FLUSHDB{/code}{/b}: in dezelfde database kunnen nog andere programma's staan
+
+Als de backend van een plugin-driver {code}Flushable{/code} niet implementeert, meldt het beheer dat dit niet wordt ondersteund — er wordt niet gedaan alsof er gewist is.
+
+De equivalente commando's:
+
+::code bash
+# bestandscache
+rm -rf data/cache/*
+
+# Redis: alleen de prefix van deze site wissen (db-nummer in REDIS_DB in .env)
+redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<site hash>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
+::end
+
+Wanneer moet je wissen:
+
+::* Na een upgrade staat de versiepagina nog op het oude nummer (60 seconden wachten kan ook).
+::* De manifesten van plugins/skins zijn gewijzigd, maar de versiepagina is niet veranderd.
+::* De cache-backend is gewijzigd en de oude bestandscache wordt niet meer gelezen (je kunt {code}data/cache/{/code} handmatig verwijderen).
+
+:: Capaciteit en opruiming
+
+De cache mag de site niet platleggen omdat hij "vol" is. Elk van de drie lagen heeft een eigen limiet:
+
+::table
+| Backend | Opruimmethode |
+| --- | --- |
+| {code}file{/code} | Bij elke schrijfactie is er 1/50 kans op opschonen: eerst vervallen bestanden verwijderen; boven {code}file_max_mb{/code} oudste eerst verwijderen tot 80% |
+| {code}db{/code} | Vervallen rijen worden bij het schrijven opgeruimd; items groter dan 8 MB worden niet gecachet |
+| {code}redis{/code} | Elk item heeft een TTL en vervalt via Redis zelf; items groter dan 8 MB worden niet gecachet |
+::end
+
+{b}De {code}maxmemory-policy{/code} van Redis is een parameter op instantieniveau; hij kijkt niet naar prefix of database.{/b} Als de instantie op {code}noeviction{/code} staat,
+mislukken alle schrijfacties wanneer het geheugen vol is (cache-schrijffouten zijn alleen missen, maar sessie-schrijffouten betekenen dat je uitgelogd raakt). De prefix garandeert dat "we bij het wissen
+alleen de onze verwijderen", maar niet dat "bij volheid alleen de onze worden verwijderd". Zet bij een gedeelde instantie de policy op {code}volatile-lru{/code}
+(verwijder alleen sleutels met TTL), of start een aparte Redis-instantie voor deze site.
+
+:: Configuratie-items
+
+::table
+| Item | Locatie |
+| --- | --- |
+| Backendkeuze | {code}site_settings.cache.backend{/code}, beheer "Instellingen" |
+| Maximale bestandscache | {code}cache.file_max_mb{/code} in {code}config/app.php{/code} (standaard 64), of omgevingsvariabele {code}CACHE_FILE_MAX_MB{/code} |
+| Redis-verbinding | de {code}redis{/code}-sectie in {code}config/app.php{/code}, {code}REDIS_*{/code} in {code}.env{/code} |
+| Map van de bestandscache | {code}data/cache/{/code} |
+::end
+
+Als de Redis-verbinding mislukt, valt ook de sessie terug ({code}[Session] Redis niet beschikbaar, terugval naar bestandsopslag{/code}); dit zijn twee onafhankelijke beslissingen.
+
+:: Gebruik in plugins
+
+::code php
+use Nomen\Src\Cache;
+
+$value = Cache::remember('bookmarks:top', 300, static fn() => Store::top(10));
+::end
+
+Vier regels:
+
+::* {b}Geef sleutels genoeg prefix en dimensie{/b} ({code}bookmarks:top{/code} in plaats van {code}top{/code}). Meerdere plugins delen één cacheruimte.
+::* {b}Bepaal de TTL op basis van "hoe lang oude gegevens nog acceptabel zijn"{/b}, niet "hoe langer hoe beter".
+::* {b}Zet niets dat "real-time moet zijn" in de cache{/b}: saldo, rechtencontroles en rate-limit-tellers horen niet in de cache.
+::* {b}Gebruik {code}generation{/code} / {code}bump{/code} als een hele set tegelijk vervalt{/b}; doe niet bij het opslaan per item {code}forget{/code} — één overslaan betekent blijvend verouderde gegevens.
+
+:: Valkuilen
+
+::* {b}Locale weggelaten in de sleutel{/b}: op meertalige sites verschijnt "de hele pagina in het Engels" — zo'n bug is moeilijk te reproduceren (je moet eerst van taal schakelen).
+::* {b}Redis en bestanden door elkaar{/b}: na een backendwijziging worden oude sleutels niet meer gelezen; reken niet op "als ik terugschakel raak ik ze weer".
+::* {b}Cache als opslag gebruiken{/b}: wat na één keer wissen weg is, moet geen gegevensbron zijn.
+::* {b}Dezelfde gegevens twee keer cachen{/b}: cache dezelfde data niet één keer in de core en één keer in de plugin — de invalidatielogica raakt vroeg of laat uit de pas.
+
+:: Checklist
+
+::* [ ] Productie gebruikt Redis of {code}auto{/code}
+::* [ ] Elk programma op dezelfde Redis gebruikt een eigen database
+::* [ ] De policy is bij een gedeelde Redis-instantie niet {code}noeviction{/code}
+::* [ ] Bij het wissen van de cache wordt alleen de prefix van deze site gewist
+::* [ ] Plugin-sleutels hebben allemaal een prefix en TTL
+::* [ ] De cachemap wordt gemonitord (de bestandscache heeft een limiet, maar de schijf zelf moet je ook in de gaten houden)

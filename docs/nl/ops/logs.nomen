@@ -1,0 +1,107 @@
+<h1>Logs en bewaking</h1>
+
+Als er iets misgaat, zijn logs het meest waardevol. De logs van Nomen bestaan uit drie lagen: nginx, PHP-FPM en de applicatie.
+
+:: Waar ze staan
+
+::table
+| Log | Locatie (BT-paneel) | Inhoud |
+| --- | --- | --- |
+| nginx-toegang | {code}/www/wwwlogs/<域名>.log{/code} | Per verzoek: IP, UA, statuscode, duur |
+| nginx-fout | {code}/www/wwwlogs/<域名>.error.log{/code} | Upstream-timeouts, PHP-crashes |
+| PHP-FPM | Zelfde ({code}error_log{/code} wijst ernaar) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| Applicatie | Zelfde | Uitvoer van {code}error_log(){/code} |
+::end
+
+Zonder het BT-paneel: kijk naar {code}error_log{/code} in {code}php.ini{/code} en de {code}access_log{/code}- en {code}error_log{/code}-richtlijnen van nginx.
+
+:: Prefixconventies
+
+::table
+| Prefix | Bron | De moeite waard om op te reageren? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | Kernfouten; 500s dragen een code van 8 tekens | Ja |
+| {code}[Plugins]{/code} | Fouten bij laden van plugins / registreren van hooks | Ja |
+| {code}[SECURITY]{/code} | Dingen zoals een niet ingestelde pepper | {b}Moet{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | Backend-fallbacks | Af en toe |
+| {code}[GeoIP]{/code} | Ontbrekende bibliotheek / parseerfouten | Negeer |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: Een fout van een gebruiker opzoeken
+
+De gebruiker geeft je een code van 8 tekens (die op de pagina wordt getoond):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+Codes bestaan alleen voor fouten boven 500; 4xx levert er geen op (dat is een normale afwijzing).
+
+Geen code? Geef dan een tijdstip plus het pagina-adres:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: Wat de toegangslog laat zien
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}Let op de log_format van nginx{/b}: de standaardindeling bevat geen tijdsduur; voeg {code}$request_time{/code} zelf toe in de vhost.
+
+:: Wat je niet van logs moet verwachten
+
+::* {b}PHP's foutlog kan uit staan{/b}: met {code}display_errors=Off{/code} en {code}log_errors=Off{/code} wordt er niets geschreven. Controleer met
+  {code}php -i | grep log_errors{/code}.
+::* {b}CLI- en FPM-logs staan niet op dezelfde plek{/b}: fouten van {code}php bin/nomen{/code} gaan naar stderr, niet naar de nginx-logs.
+::* {b}{code}error_log(){/code} schrijft naar PHP's error_log{/b}, niet naar een bestand van de applicatie zelf. Gebruik {code}error_log($msg, 3, '/path'){/code} om ze te scheiden.
+
+:: Bewaking
+
+Als externe probes genoeg zijn, installeer dan geen stapel agents. Minimaal:
+
+::# {b}HTTP-probe{/b}: sla een adres aan dat echt PHP rendert ({code}/special/version{/code}), één keer per minuut, waarschuwing na 3 opeenvolgende fouten.
+::# {b}Schijf{/b}: waarschuwen boven 85%.
+::# {b}Certificaten{/b}: waarschuwen 14 dagen voor vervaldatum.
+::# {b}Back-ups{/b}: waarschuwen als een bestand langer dan 26 uur niet is bijgewerkt.
+
+Als je Uptime Kuma zelf host, staat de heartbeat-data in MySQL (niet in SQLite). Om de laatste status op te vragen:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+Kijk bij een storing eerst naar de {b}tijdlijn{/b} (wanneer, welke sites, waardoor) — betrouwbaarder dan zelf keer op keer samplen.
+
+:: Bewaartermijn en privacy
+
+::* Toegangslogs bevatten IP's en UA's — persoonlijke gegevens; zet de bewaartermijn in het privacybeleid.
+::* {b}Log geen tokens, wachtwoorden of e-mailcodes{/b}. Verwijder na het debuggen de {code}error_log{/code}-regel.
+::* Gecomprimeerde logs 14 dagen bewaren is genoeg om recente problemen te vinden; volg lange-termijntrends in bewaking, niet in logs.
+
+:: Checklist
+
+::* [ ] {code}log_errors{/code} staat aan en fouten hebben een plek om te landen
+::* [ ] Logrotatie is geconfigureerd en {code}logrotate -d{/code} is drooggedraaid
+::* [ ] 500-codes zijn terug te vinden in de logs
+::* [ ] Er is een HTTP-probe die een dynamische pagina raakt
+::* [ ] Geen gevoelige waarden in de logs

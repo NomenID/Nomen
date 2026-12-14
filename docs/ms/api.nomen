@@ -1,0 +1,133 @@
+<h1>API Tapak</h1>
+
+{code}/nomen-api{/code} ialah antara muka baca sahaja untuk program membaca data; parameter mengikut kebiasaan MediaWiki: {code}action=query{/code} dengan {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Nilai pulangan sentiasa JSON, bentuknya tetap {code}{...}{/code}, tidak berunding dengan header permintaan.
+
+:: Penggunaan asas
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| Parameter | Keterangan |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / action yang didaftarkan pemalam; jika tidak dihantar, sama dengan {code}help{/code} |
+| {code}format{/code} | hanya menyokong {code}json{/code} (nilai lain 400) |
+| {code}meta{/code} | modul maklumat peringkat tapak |
+| {code}list{/code} | modul senarai, menyokong {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | ambil medan mengikut tajuk; berbilang dipisahkan dengan {code}|{/code} |
+::end
+
+{b}Parameter tatasusunan akan dibuang{/b} (seperti {code}?x[]=1{/code}); semua nilai diproses sebagai rentetan.
+
+:: Modul teras
+
+::table
+| Modul | Bentuk | Kandungan |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | nama tapak, alamat, bahasa, versi, kulit, senarai pemalam |
+| {code}meta=version{/code} | query | versi program, versi PHP, jenis pangkalan data |
+| {code}list=allpages{/code} | query | halaman Pages yang diterbitkan (memerlukan pemalam Pages) |
+| {code}prop=info{/code} | titles | maklumat meta halaman |
+| {code}prop=content{/code} | titles | isi halaman (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} didaftarkan oleh pemalam Pages; tanpa Pages dipasang, ketiga-tiganya tiada.
+
+:: Had kadar dan kebenaran
+
+::* {b}120 kali / minit / IP untuk seluruh tapak{/b}; jika melebihi, 429 + {code}Retry-After{/code}.
+::* Modul mempunyai dua tahap kebenaran: {code}public{/code} (tanpa nama) dan {code}admin{/code} (sesi pentadbir, atau token OAuth Bearer pentadbir).
+::* Modul pemalam yang tersilap menulis nama kebenaran akan{b}terus 500{/b}, tidak diluluskan secara lalai.
+
+:: Suis utama
+
+{code}api.nomen_api{/code} dalam "Tetapan" di backend, diaktifkan secara lalai. Jika dimatikan, keseluruhan {code}/nomen-api{/code} akan mengembalikan 404——termasuk modul yang didaftarkan pemalam.
+
+Jika tapak disambungkan dengan program luaran untuk antara muka ini, sahkan dahulu sebelum mematikannya.
+
+:: Ralat
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | Maksud |
+| --- | --- |
+| {code}badvalue{/code} | parameter tidak sah (contohnya {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | tiada action sedemikian |
+| {code}ratelimited{/code} | had kadar dicetuskan |
+| {code}api-disabled{/code} | suis utama dimatikan |
+| {code}permissiondenied{/code} | memerlukan pentadbir |
+::end
+
+:: Tambah modul sendiri
+
+Lihat {link:plugin-dev/api.md|Pembangunan pemalam / API tapak}.
+
+:: Pada tapak tanpa penulisan semula URL
+
+Alamat menjadi:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+Bahagian {code}page=nomen-api{/code} ialah laluan; parameter selepasnya sama seperti mod biasa.
+
+:: Versi dan sumber keluaran
+
+Kedua-duanya ialah antara muka kecil yang bebas daripada {code}/nomen-api{/code}:
+
+::table
+| Titik akhir | Keterangan |
+| --- | --- |
+| {code}GET /api/version{/code} | versi yang sebenarnya dijalankan oleh tapak ini ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | sumber keluaran rasmi, disediakan oleh pemalam {code}official{/code} tapak rasmi; tapak biasa tiada secara lalai |
+::end
+
+Sumber keluaran mengembalikan:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} ialah {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Peraturan kemas kini automatik lihat
+{link:ops/auto-update.md|Kemas kini automatik}.
+
+:: Perangkap
+
+::* {b}{code}formatversion{/code}{/b}: bentuk yang dikembalikan sentiasa gaya {code}formatversion=2{/code} (tatasusunan objek) dan tidak mengenali parameter {code}formatversion{/code}.
+::* {b}{code}continue{/code}{/b}: apabila senarai tidak muat, {code}continue{/code} akan disertakan; klien menggunakannya untuk menukar halaman——jangan kira offset sendiri.
+::* {b}memberi terlalu banyak {code}titles{/code} sekaligus{/b}: berpuluh-puluh tidak mengapa, beribu-ribu akan tamat masa——hantar secara berkelompok.
+::* {b}modul {code}admin{/code} menggunakan token OAuth{/b}: token mesti dikeluarkan oleh akaun pentadbir; token pengguna biasa juga akan menerima 403.
+
+:: Senarai semak
+
+::* [ ] {code}action=help{/code} dapat menyenaraikan modul
+::* [ ] program luaran menggunakan {code}/nomen-api{/code} dan bukannya membaca pangkalan data secara langsung
+::* [ ] had kadar mencukupi (120 kali / minit / IP)
+::* [ ] telah berbincang sebelum mematikan suis utama
+::* [ ] modul dengan data peribadi semuanya ditanda {code}admin{/code}

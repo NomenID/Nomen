@@ -1,0 +1,37 @@
+<h1>Platform terbuka</h1>
+
+Pintu layan diri untuk aplikasi pihak ketiga: pemaju mendaftar, mencipta aplikasi OAuth, menukar alamat callback dan skop. {b}Aplikasi boleh dicipta dalam panel pentadbiran walaupun tanpa memasangnya{/b}; 
+{code}OAuthClients{/code} teras tidak bergantung pada pemalam.
+
+:: Di mana ia diaktifkan
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{"base_path": "/open"}
+::end
+
+Boleh diubah dari halaman «Titik akses» dalam panel pentadbiran. Alamat lalai {code}/open{/code}.
+
+:: Apa yang pemaju boleh buat
+
+::table
+| Alamat | Fungsi |
+| --- | --- |
+| {code}/open{/code} | Laman utama portal |
+| {code}/open/dashboard{/code} | Aplikasi saya |
+| {code}/open/apps/create{/code} | Cipta aplikasi |
+| {code}/open/apps/{clientId}{/code} | Butiran, ubah konfigurasi, tetapkan semula secret, padam |
+| {code}/open/settings{/code} | Profil pemaju |
+::end
+
+Pentadbir melihat semua aplikasi dalam halaman «Aplikasi» panel pentadbiran, dan boleh mengaktifkan/menyahaktifkan akaun pemaju dalam halaman «Pemaju».
+
+:: Selepas penyahaktifan
+
+Aplikasi kekal dan masih boleh memberi kebenaran; cuma pemaju tidak melihat antara muka pengurusan lagi. Aliran kebenaran dan token teras tidak terjejas langsung.
+
+:: Butiran lanjut
+
+Jadual data, senarai laluan, perangkap: lihat {link:plugins/open-platform.md|Pemalam rasmi / Open Platform}.
+Cara pihak yang bersambung menggunakan aplikasi ini untuk mendapatkan identiti: lihat {link:oidc.md|OpenID Connect}.

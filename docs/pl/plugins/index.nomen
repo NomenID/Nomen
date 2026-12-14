@@ -1,0 +1,42 @@
+<h1>Oficjalne wtyczki</h1>
+
+Sześć jest dołączonych do pakietu wydania: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}
+i {code}api-code{/code}. Pozostałe dwie ({code}quick-central-login{/code} i {code}site-notice{/code}) nie są w pakiecie; zainstaluj je samodzielnie w razie potrzeby.
+
+Każda wtyczka jest {b}osobnym repozytorium, Apache-2.0{/b}, we własnym rytmie wydań niezależnym od rdzenia. Włączanie działa tak samo
+dla wszystkich: umieść katalog w {code}plugins/{/code} i dodaj nazwę do {code}enabled{/code} w
+{code}config/plugins.php{/code}.
+
+::table
+| Wtyczka | Włączona domyślnie | Co robi | Dodatkowe wymagania |
+| --- | --- | --- | --- |
+| {link:pages.md|pages} | Tak | Dokumentacja w witrynie: pisanie stron Markdown wewnątrz witryny | Brak |
+| {link:open-platform.md|open-platform} | Tak | Portal deweloperów: pozwól innym samodzielnie tworzyć aplikacje OAuth | Brak |
+| {link:geoip.md|geoip} | Tak | Wyszukiwanie kraju / lokalizacji po IP | {b}Musisz samodzielnie zainstalować geoip2 i mmdb{/b} |
+| {link:totp-qr.md|totp-qr} | Tak | Rysuje kod QR weryfikacji dwustopniowej w przeglądarce | Brak |
+| {link:search.md|search} | {b}Nie{/b} | Wyszukiwanie w witrynie | Opcjonalna zewnętrzna wyszukiwarka |
+| {link:../api-code.md|api-code} | {b}Nie{/b} | Wiązanie identyfikatora + logowanie kodem przez punkt końcowy HTTP | Punkt końcowy HTTP zdolny wysyłać kody |
+| {link:quick-central-login.md|quick-central-login} | Nie w pakiecie | Logowanie bez zgody dla aplikacji pierwszej strony | Rdzeń ≥ 1.3.2 |
+| {link:site-notice.md|site-notice} | Nie w pakiecie | Pasek komunikatu na stronie logowania | Rdzeń ≥ 1.5.0 |
+::end
+
+:: Instalacja wtyczki spoza pakietu
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+Następnie dodaj ją do {code}enabled{/code} i uruchom:
+
+::code bash
+php bin/nomen plugins list      # potwierdź, że jest «włączona», a nie «włączona, ale ładowanie nieudane»
+::end
+
+:: Trzy ogólne kroki rozwiązywania problemów
+
+::# {code}php bin/nomen plugins list{/code} — czy się załadowała, i jaki warunek ją pominął (wersja / rozszerzenie PHP).
+::# Sprawdź {code}error_log{/code}; nieudane ładowanie wtyczki zapisuje linię z powodem.
+::# Sprawdź strony wtyczki: ścieżki {code}mounts{/code} i slugi {code}specialPages{/code} w manifeście.
+
+Najczęstszym powodem pominięcia jest niespełnienie {code}requires.Nomen{/code}. Jeśli wtyczka nagle «przestaje reagować»
+po aktualizacji rdzenia, najpierw sprawdź to.

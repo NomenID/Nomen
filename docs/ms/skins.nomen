@@ -1,0 +1,57 @@
+<h1>Kulit</h1>
+
+Kulit menentukan rupa tapak; ia tidak menyentuh routing atau data. Kulit ialah direktori {code}skins/<slug>/{/code} serta satu {code}skin.json{/code}.
+
+:: Mengaktifkan dan memilih
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: yang dilihat pelawat yang belum log masuk; pemboleh ubah persekitaran {code}DEFAULT_SKIN{/code} diutamakan.
+::* {code}enabled{/code}: yang boleh dipilih pengguna dalam halaman tetapan. Meninggalkan keseluruhan kunci bermaksud tiada sekatan.
+::* Apabila {code}default{/code} menunjuk ke kulit yang tidak wujud, ia jatuh secara automatik ke kulit pertama yang boleh digunakan dalam senarai.
+::* Pilihan pengguna menang: tetapan akaun → kuki {code}nomen_skin{/code} → lalai tapak.
+
+:: Ketiga-tiga layout mesti wujud
+
+::table
+| Layout | Digunakan untuk |
+| --- | --- |
+| {code}default{/code} | Semua halaman yang dirender terus |
+| {code}app{/code} | Kawasan aplikasi selepas log masuk (cangkang Vue) |
+| {code}admin-app{/code} | Kawasan pentadbir (cangkang Vue) |
+::end
+
+{b}Teras tiada fallback layout{/b}: layout yang tiada hanya jatuh ke layout bernama sama bagi kulit lalai; jika kulit ini sendiri kulit lalai, halaman itu terus memberi 500.
+
+:: Kulit rasmi
+
+::table
+| Kulit | Kedudukan | Pemasangan |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | Lalai: latar langit berbintang, halaman pengesahan gaya kad | Sertai pakej |
+| {link:skins/nomen-ssr.md|nomen-ssr} | Ringan: tanpa peta bintang, teks dahulu, ruang sempit | Pemasangan manual |
+::end
+
+Sejak 2026-11-25, {code}nomen-ssr{/code} tidak lagi diedarkan dengan pakej keluaran; jika perlu, klon secara manual ke {code}skins/nomen-ssr/{/code}.
+
+Kedua-duanya menggunakan {code}public/css/style.css{/code} teras; kulit tidak membawa helaian gaya sendiri — warna diubah melalui pemboleh ubah CSS.
+
+:: Menulis sendiri
+
+Mulakan dari rangka: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| Topik | Dokumentasi |
+| --- | --- |
+| Direktori, pemasangan, perubahan pertama | {link:skin-dev/index.md|Menulis kulit} |
+| Tanggungjawab layout dan panggilan wajib | {link:skin-dev/layouts.md|Layout} |
+| Urutan carian apabila menimpa templat | {link:skin-dev/templates.md|Timpaan templat} |
+| Pemboleh ubah CSS, terang/gelap, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Aset statik} |
+| Peraturan keluaran dan pengaktifan | {link:skin-dev/release.md|Menerbitkan kulit} |
+::end

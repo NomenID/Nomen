@@ -1,0 +1,46 @@
+<h1>Oficjalne skórki</h1>
+
+Wszystkie są niezależnymi repozytoriami na licencji Apache-2.0. {code}nomen-2026{/code} jest dołączany do pakietu; {code}nomen-ssr{/code} od 2026-11-25 wymaga ręcznej instalacji:
+
+::table
+| Skórka | Rola | Instalacja |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | Domyślna skórka: gwiezdne tło, strony uwierzytelniania w stylu kart | Dołączony do pakietu |
+| {link:nomen-ssr.md|nomen-ssr} | Lekki: bez gwiazd, czysty wynik PHP, czytanie w wąskiej kolumnie | Instalacja ręczna |
+::end
+
+Instalacja {code}nomen-ssr{/code}: sklonuj do {code}skins/nomen-ssr/{/code}, a następnie dodaj {code}nomen-ssr{/code} do {code}enabled{/code} w {code}config/skins.php{/code}.
+
+:: Włączanie i przełączanie
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: skórka widziana przez niezalogowanych gości; zmienna środowiskowa {code}DEFAULT_SKIN{/code} ma pierwszeństwo.
+::* {code}enabled{/code}: te, które użytkownicy mogą wybrać na stronie ustawień. Pominięcie całego klucza oznacza brak ograniczeń.
+::* Gdy {code}default{/code} wskazuje nieistniejącą skórkę, automatycznie wybierana jest pierwsza dostępna z listy.
+
+Wybór użytkownika ma pierwszeństwo przed domyślnym ustawieniem witryny: ustawienia konta → cookie {code}nomen_skin{/code} → ustawienie domyślne witryny. Dlatego zmiana domyślnej skórki {b}nie wpływa na istniejących użytkowników{/b}.
+
+:: Wspólna struktura
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+Wszystkie style korzystają z {code}public/css/style.css{/code} rdzenia; skórka sama nie zawiera plików CSS — kolory zmienia się przez zmienne CSS, a nie przez nadpisywanie arkuszy stylów.
+
+:: Stworzenie własnej
+
+Zobacz {link:../skin-dev/index.md|Pisanie skórki} i repozytorium szkieletowe
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

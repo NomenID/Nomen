@@ -1,0 +1,114 @@
+<h1>Wiele języków</h1>
+
+Teksty interfejsu witryny korzystają z tego samego mechanizmu: {b}klucz to oryginalne zdanie angielskie{/b}, a w czasie działania słownik jest sprawdzany według języka odwiedzającego; jeśli nie ma wpisu, wyświetlane jest oryginalne zdanie.
+Rdzeń ma 25 języków ({code}locales/*.json{/code}), a wpisy wtyczki trafiają do jej własnego {code}i18n/{/code}.
+
+:: Jak to zapisać w kodzie
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+W szablonie:
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+Trzy zasady:
+
+::# {b}Klucz to pełne zdanie angielskie{/b}, a nie identyfikator. Pisz {code}'Bookmarks'{/code}, nie {code}'bookmarks.title'{/code}.
+   Tłumacz dostaje samo zdanie i wie, o czym jest mowa, nawet bez kodu.
+::# {b}Symbole zastępcze zapisujesz jako {code}{:名字}{/code}{/b}, a parametry przekazujesz w tablicy asocjacyjnej. {code}--check{/code} sprawdza, czy symbole zastępcze w oryginale i tłumaczeniu są zgodne; jeśli nie, zgłasza błąd.
+::# {b}Zawartość słownika trzeba escapować{/b}. {code}t(){/code} zwraca tekst oryginalny, a niektóre klucze zawierają {code}<a>{/code} (są też w rdzeniu), więc nie opakowuj całości w {code}htmlspecialchars(){/code};
+   escapować należy wstawiane parametry i dane od użytkownika.
+
+{code}{:sitename}{/code} jest automatycznie zamieniany na nazwę witryny; nie musisz go przekazywać w miejscu wywołania i nie tłumacz go podczas tłumaczenia.
+
+:: Słownik wtyczki
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+Format to płaski JSON:
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+Kolejność wyszukiwania w czasie działania: {b}słownik rdzenia{/b} w bieżącym języku → {b}słownik wtyczki{/b} w bieżącym języku → angielski słownik rdzenia → angielski słownik wtyczki → oryginalne zdanie.
+Dlatego klucze wtyczki nie nadpisują kluczy rdzenia o tej samej nazwie i nie trzeba powielać wpisów, które rdzeń już ma.
+
+:: Teksty w manifeście też są kluczami
+
+{code}description{/code}, {code}specialPages.title{/code} oraz {code}adminPages.title{/code} / {code}description{/code} z {code}plugin.json{/code} przechodzą podczas renderowania przez {code}t(){/code}, więc też są kluczami i muszą trafić do słownika:
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: 25 plików, jeden brakuje i jest czerwono
+
+{code}extract.php{/code} skanuje wywołania {code}t('...'){/code} i teksty manifestu w katalogu wtyczki, a następnie wymaga, aby w {code}i18n/{/code}{b}dla każdego języka był plik i każdy klucz był obecny{/b}.
+Języki, które nie są przetłumaczone, mogą na razie zawierać angielski, ale plik nie może brakować.
+
+Minimalna procedura dodania jednego nowego tekstu:
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} przechodzi dopiero, gdy wypisze {code}检查通过：N 个域、M 个键，每个语言文件都齐全。{/code}. Jednocześnie zgłasza:
+
+::table
+| Komunikat | Znaczenie |
+| --- | --- |
+| {code}[缺] 代码里有、核心en 没有{/code} | Nowo napisany klucz nie trafił do {code}en.json{/code} |
+| {code}[悬] 核心en 有、代码里扫不到{/code} | Tekst zmieniony, ale stary klucz został; usuń go po potwierdzeniu |
+| {code}[缺条目] <语言> <键>{/code} | W tym pliku językowym brakuje tego wpisu |
+| {code}[占位符不一致]{/code} | Oryginał ma {code}{:name}{/code}, a tłumaczenie nie (lub odwrotnie) |
+::end
+
+{b}Nie zmieniaj mimochodem sformułowań starych kluczy.{/b} Zmiana jednego klucza oznacza ruszanie wszystkich 25 plików językowych, a powiązania tłumaczeń się rozrywają. Jeśli trzeba coś zmienić, zrób to na nowym kluczu; stary oznacz jako wiszący i usuń.
+
+:: Granice skanowania
+
+{code}extract.php{/code} rozpoznaje tylko {b}argumenty literałowe{/b}:
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+Dlatego nie składaj tekstów ze zmiennych — pisz wprost literał. W interfejsach panelu administracyjnego, które są na stałe po chińsku, przy {code}tIn('zh-hans', ...){/code} trzymaj drugi argument jako czystą zmienną.
+
+:: Frontend i samodzielne punkty wejścia
+
+::* Słownik frontendu idzie przez {code}/i18n/<语言>{/code}; rdzeń przekazuje też wpisy z {code}i18n/{/code} wtyczki, więc w Vue / JS używasz {code}t(){/code} jak zwykle.
+::* Samodzielne punkty wejścia, takie jak kreator instalacji, używają {code}nomen_install_t(){/code}; kluczem jest również oryginalne zdanie angielskie.
+::* Klucze szablonów e-mail są zbierane osobno w {code}src/EmailTemplate.php{/code} i nie są skanowane jak zwykłe miejsca wywołań.
+
+:: Czego nie robić
+
+::* {b}Nie czytaj {code}locales/{/code} we wtyczce.{/b} To pliki rdzenia — ścieżka i format mogą się zmienić; używaj {code}t(){/code}.
+::* {b}Nie pisz logiki rozgałęzionej według języka.{/b} Jeśli chcesz, żeby «chińska witryna pokazywała A, a angielska B», użyj różnych kluczy z {code}t(){/code}, a nie {code}if (locale === 'zh-hans'){/code}.
+::* {b}Nie wstawiaj danych od użytkownika bezpośrednio do kluczy.{/b} Klucze są stałe; parametry idą przez {code}{}{/code}.

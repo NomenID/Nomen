@@ -1,0 +1,133 @@
+<h1>Site-API</h1>
+
+{code}/nomen-api{/code} is een interface voor alleen-lezen waarmee programma's gegevens lezen; de parameters volgen de MediaWiki-conventie: {code}action=query{/code} met {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+De terugkeerwaarde is altijd JSON, de vorm is vast {code}{...}{/code} en wordt niet onderhandeld met de requestheaders.
+
+:: Basisgebruik
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| Parameter | Beschrijving |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / door plug-ins geregistreerde acties; niet doorgeven is gelijk aan {code}help{/code} |
+| {code}format{/code} | ondersteunt alleen {code}json{/code} (andere waarden geven 400) |
+| {code}meta{/code} | module met site-informatie |
+| {code}list{/code} | lijstmodule, ondersteunt {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | velden op titel ophalen; meerdere scheiden met {code}|{/code} |
+::end
+
+{b}Arrayparameters worden weggegooid{/b} (zoals {code}?x[]=1{/code}); alle waarden worden als strings behandeld.
+
+:: Kernmodules
+
+::table
+| Module | Vorm | Inhoud |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | sitenaam, adres, taal, versie, skin, plug-inlijst |
+| {code}meta=version{/code} | query | programmaversie, PHP-versie, databasetype |
+| {code}list=allpages{/code} | query | gepubliceerde Pages-pagina's (vereist de Pages-plug-in) |
+| {code}prop=info{/code} | titles | paginametadata |
+| {code}prop=content{/code} | titles | paginainhoud (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} worden door de Pages-plug-in geregistreerd; zonder Pages zijn deze drie er niet.
+
+:: Limieten en machtigingen
+
+::* {b}120 keer per minuut per IP voor de hele site{/b}; daarboven 429 + {code}Retry-After{/code}.
+::* Modules hebben twee niveaus van machtiging: {code}public{/code} (anoniem) en {code}admin{/code} (beheerderssessie of een OAuth Bearer-token van een beheerder).
+::* Plug-inmodules met een fout geschreven machtigingsnaam geven{b}meteen 500{/b}; ze worden niet standaard doorgelaten.
+
+:: Hoofdschakelaar
+
+{code}api.nomen_api{/code} in "Instellingen" van de backend; standaard ingeschakeld. Staat het uit, dan retourneert de hele {code}/nomen-api{/code} een 404 — inclusief modules die door plug-ins zijn geregistreerd.
+
+Als de site met externe programma's op deze interface aansluit, overleg dan eerst voordat je hem uitzet.
+
+:: Fouten
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | Betekenis |
+| --- | --- |
+| {code}badvalue{/code} | ongeldige parameter (bijvoorbeeld {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | deze actie bestaat niet |
+| {code}ratelimited{/code} | limiet overschreden |
+| {code}api-disabled{/code} | hoofdschakelaar staat uit |
+| {code}permissiondenied{/code} | vereist een beheerder |
+::end
+
+:: Zelf modules toevoegen
+
+Zie {link:plugin-dev/api.md|Plug-inontwikkeling / Site-API}.
+
+:: Op sites zonder URL-herschrijving
+
+Het adres wordt:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+Het deel {code}page=nomen-api{/code} is de route; de parameters daarna zijn hetzelfde als in de normale modus.
+
+:: Versie en releasebron
+
+Deze twee zijn kleine interfaces die losstaan van {code}/nomen-api{/code}:
+
+::table
+| Eindpunt | Beschrijving |
+| --- | --- |
+| {code}GET /api/version{/code} | de versie die deze site daadwerkelijk draait ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | officiële releasebron, geleverd door de {code}official{/code}-plug-in van de officiële site; gewone sites hebben die standaard niet |
+::end
+
+De releasebron retourneert:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} is {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. De regels voor automatische updates vind je in
+{link:ops/auto-update.md|Automatische updates}.
+
+:: Valkuilen
+
+::* {b}{code}formatversion{/code}{/b}: de geretourneerde vorm is altijd in de stijl van {code}formatversion=2{/code} (array van objecten) en de parameter {code}formatversion{/code} wordt niet herkend.
+::* {b}{code}continue{/code}{/b}: als de lijst niet volledig past, wordt {code}continue{/code} meegestuurd; de client gebruikt dat om te pagineren — bereken offset niet zelf.
+::* {b}te veel {code}titles{/code} in één keer{/b}: tientallen is geen probleem, duizenden zorgen voor een time-out — doe het in batches.
+::* {b}{code}admin{/code}-modules met OAuth-tokens{/b}: het token moet zijn afgegeven door een beheerdersaccount; tokens van gewone gebruikers krijgen ook 403.
+
+:: Checklist
+
+::* [ ] {code}action=help{/code} kan modules oplijsten
+::* [ ] externe programma's gebruiken {code}/nomen-api{/code} in plaats van direct de database te lezen
+::* [ ] de limiet volstaat (120 per minuut per IP)
+::* [ ] er is gecommuniceerd voordat de hoofdschakelaar wordt uitgezet
+::* [ ] modules met privégegevens zijn allemaal als {code}admin{/code} gemarkeerd

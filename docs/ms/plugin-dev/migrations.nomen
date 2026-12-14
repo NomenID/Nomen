@@ -1,0 +1,144 @@
+<h1>Migrasi dan arahan</h1>
+
+Jika pemalam perlu menyimpan data, bina {b}jadual sendiri{/b}. Struktur jadual teras bukan API pemalam; ia berubah mengikut versi dan pemalam tidak boleh menyentuhnya.
+
+:: Fail migrasi
+
+::code
+plugins/example/database/migrations/
+├── 20261113_create_bookmarks.mysql.sql
+└── 20261113_create_bookmarks.sqlite.sql
+::end
+
+Peraturan penamaan: {code}<tarikh>_<apa yang dibuat>.sql{/code}; jika perlu membezakan pangkalan data, gunakan akhiran {code}.mysql.sql{/code} / {code}.sqlite.sql{/code}.
+
+::table
+| Akhiran | Bila dijalankan |
+| --- | --- |
+| {code}.mysql.sql{/code} | MySQL / MariaDB ({code}mariadb{/code} dilayan sebagai {code}mysql{/code}) |
+| {code}.sqlite.sql{/code} | SQLite |
+| {code}.sql{/code} | Dijalankan pada kedua-duanya (SQL mesti ditulis dalam bentuk yang kedua-duanya faham) |
+::end
+
+Fail dijalankan mengikut {b}susunan kamus nama fail{/b}, jadi awalan tarikh mesti dalam format panjang tetap seperti {code}YYYYMMDD{/code} — jangan tulis {code}2026-1-3{/code}.
+
+Jalankan:
+
+::code bash
+php bin/nomen plugins migrate            # 所有已启用的插件
+php bin/nomen plugins migrate example    # 只跑这一个
+::end
+
+Fail yang sudah dijalankan direkod dalam jadual {code}plugin_migrations{/code} (kunci utama {code}plugin{/code} + {code}filename{/code}). Fail migrasi yang sudah diterbitkan {b}jangan ubah{/b} — ia tidak akan dijalankan semula.
+Mengubahnya tiada kesan pada tapak yang sudah menjalankannya, cuma menjadikan struktur jadual tapak baharu berbeza daripada tapak lama. Nak ubah, tambah fail baharu.
+
+:: Nota semasa menulis migrasi
+
+::code sql
+-- MySQL
+CREATE TABLE `bookmarks` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `url` varchar(2048) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_unid` (`unid`),
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+::end
+
+::code sql
+-- SQLite
+CREATE TABLE bookmarks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  unid TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX idx_bookmarks_user ON bookmarks (user_id);
+::end
+
+Beberapa pengalaman:
+
+::* Nama jadual tanpa awalan (teras pun guna nama kosong).
+::* Nak dedah nombor kepada luar, tambah {code}unid{/code} dan jana dengan {code}\Nomen\Src\Unid::generate(){/code}; jangan dedah id auto-inkremen kepada pengguna.
+::* {code}user_id{/code} boleh merujuk {code}users.id{/code} teras (rujukan, bukan ubah suai), tetapi {b}jangan tambah kekangan kunci asing{/b}: teras tidak mahu disekat pemalam semasa memadam pengguna,
+  jadi pemalam bersihkan sendiri selepas pengguna dipadam, atau biarkan baris yatim.
+::* Masa sentiasa {code}datetime{/code}, jangan {code}timestamp{/code} (masalah zon waktu dan 2038 dalam MySQL).
+::* Indeks bina mengikut pertanyaan; yang macam {code}user_id{/code} hampir selalu perlu.
+
+:: Arahan
+
+Pemalam boleh mendaftar arahan CLI untuk mengisi data, membina semula indeks, atau menjalankan pembaikan sekali sahaja:
+
+::code php
+public static function boot(): void
+{
+    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+}
+::end
+
+::code php
+final class Commands
+{
+    public static function prune(): int
+    {
+        $db = \Nomen\Src\Database::getInstance();
+        $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
+        $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
+
+        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+    }
+}
+::end
+
+Konvensyen nilai pulangan:
+
+::table
+| Pulangan | Output |
+| --- | --- |
+| Rentetan | Dicetak seadanya |
+| Integer | {code}完成（N）{/code} |
+| {code}null{/code} | Tiada apa-apa dicetak |
+::end
+
+::code bash
+php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins example:prune
+::end
+
+Nama arahan lazimnya {code}<slug>:<tindakan>{/code}. Pemprosesan parameter terpulang kepada anda: {code}$argv{/code} mengandungi keseluruhan arahan; bentuk seperti {code}php bin/nomen plugins example:sync --dry-run{/code}
+memerlukan anda menghurai {code}$GLOBALS['argv']{/code} sendiri dalam fungsi pemprosesan.
+
+:: Perbezaan daripada migrasi teras
+
+::table
+|  | Teras | Pemalam |
+| --- | --- | --- |
+| Direktori | {code}database/migrations/{/code} | {code}plugins/<slug>/database/migrations/{/code} |
+| Arahan | {code}php bin/nomen upgrade{/code} | {code}php bin/nomen plugins migrate{/code} |
+| Jadual rekod | Versi direkod dalam {code}app_meta{/code} | {code}plugin_migrations{/code} |
+| Siapa yang bertanggungjawab | Penyelenggara teras | Pengarang pemalam |
+::end
+
+{code}upgrade{/code} juga melakukan perkara seperti merekod nombor versi dan mengisi semula data (misalnya melengkapkan nombor UNID); pemalam tidak perlu risau.
+
+:: Sandaran
+
+Sandarkan pangkalan data sebelum migrasi — ini perkara asas tetapi wajar ditulis dalam README pemalam:
+
+::code bash
+mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+::end
+
+{b}Jangan letak sandaran dalam web root{/b}; fail {code}.sql{/code} boleh dimuat turun terus.
+
+:: Senarai semak
+
+::* [ ] Kedua-dua {code}.mysql.sql{/code} dan {code}.sqlite.sql{/code} ditulis, dan kedua-duanya dijalankan di tempatan
+::* [ ] Nama fail bermula dengan {code}YYYYMMDD_{/code}
+::* [ ] Tiada ALTER pada jadual teras
+::* [ ] Tiada kunci asing yang menunjuk ke jadual teras
+::* [ ] Arahan memberi output yang boleh difahami selepas selesai (nombor atau satu ayat)

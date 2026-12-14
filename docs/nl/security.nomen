@@ -1,0 +1,142 @@
+<h1>Beveiligingsbeleid</h1>
+
+Deze pagina gaat over "welke fabrieksinstellingen beveiligingsrelevant zijn en niet aangeraakt mogen worden". Zaken op implementatieniveau (nginx, rechten, back-ups) staan in
+{link:integrate/reverse-proxy.md|Reverse proxy} en {link:integrate/backup-restore.md|Back-up en herstel}.
+
+:: Wachtwoord-hashing
+
+Het algoritme en de parameters staan in {code}config/passwords.php{/code}, standaard {code}auto{/code}: als de host Argon2id heeft en {code}memory_limit{/code} het aankan
+(PHP heeft standaard 64 MiB nodig), wordt Argon2id gebruikt; anders valt het automatisch terug op bcrypt.
+
+::* Hosts met weinig geheugen hoeven niet meteen over te stappen op bcrypt: Argon2id verlagen naar OWASP's minimumparameters,
+  {code}'memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1{/code}, is goedkoper.
+  Let op: dit geldt alleen voor nieuwe hashes; bestaande Argon2id-hashes reserveren bij verificatie nog steeds geheugen op basis van hun eigen {code}memory_cost{/code}.
+::* PHP dat volledig zonder Argon2 is gebouwd, valt terug op bcrypt, met een {code}[SECURITY] 密码哈希配置已降级{/code}-regel in het logboek;
+  sitemonitoring markeert dit als {code}recommended{/code}.
+::* Op het bcrypt-traject wordt de pepper door een HMAC-SHA-384 pre-hash gehaald, waardoor de 72-byte-afkapping van bcrypt wordt vermeden.
+::* Het algoritme / de parameters wijzigen{b}sluit bestaande gebruikers niet buiten{/b}: verificatie volgt het algoritme van de opgeslagen hash in de database.
+::* Oude hashes worden bij een geslaagde aanmelding automatisch herschreven ({code}upgrade => 'on_login'{/code}); oudere hashes zonder pepper volgen hetzelfde traject.
+  Op {code}off{/code} zetten wacht gewoon tot gebruikers zelf hun wachtwoord wijzigen.
+::* {b}Roep {code}password_hash{/code} niet direct aan in controllers{/b}; ga altijd uniform via {code}Nomen\Src\Password{/code}, anders worden sommige hashes gemist wanneer het algoritme wijzigt.
+
+:: Pepper
+
+De pepper wordt achter de plaintext geplaatst (Argon2id) of gebruikt als HMAC-sleutel (bcrypt); hij wordt nooit in de database opgeslagen.
+
+::* Hij staat in {code}APP_PEPPER{/code} in {code}.env{/code} (of {code}pepper{/code} in {code}installed.php{/code}).
+::* {b}Wijzig hem nooit meer zodra er gebruikers zijn{/b}: wijzigen laat elke wachtwoordcontrole falen en kan niet ongedaan worden gemaakt.
+::* Is hij niet ingesteld, dan schrijft het opstarten {code}[SECURITY] APP_PEPPER 未配置{/code} naar het logboek.
+
+:: CSRF
+
+Elk POST-formulier draagt een token, gegenereerd door {code}Csrf::field(){/code} en gecontroleerd door {code}Csrf::verify(){/code}.
+
+::* De eigen POST-handlers van een plugin moeten zelf {code}Csrf::verify(){/code} aanroepen; de routinglaag doet dat niet.
+::* Ook de schrijfmodules van de site-API moeten valideren (de kern handhaaft alleen leesrechten).
+::* Wanneer beheerdersformulieren {code}data-admin-ajax{/code} gebruiken, neemt de buitenste laag het token over, maar{b}het formulier heeft {code}Csrf::field(){/code} nog steeds nodig{/b}.
+
+:: Aanmeldbeveiliging
+
+::table
+| Instelling | Standaard | Doel |
+| --- | --- | --- |
+| {code}login_captcha_threshold{/code} | 5 | Captcha vereist zodra de aanmeldpogingen van één IP per minuut deze waarde overschrijden |
+| {code}login_ip_hard_limit{/code} | 20 | Harde limiet per IP per minuut; daarboven worden verzoeken zonder meer geweigerd |
+| {code}login_failed_method_ttl{/code} | 900 | Hoe lang de herinnering "die methode is net mislukt" wordt bewaard |
+| {code}two_factor_pending_ttl{/code} | 600 | Geldigheidsduur van de lopende sessie voor verificatie in twee stappen |
+::end
+
+Rate limiting geldt per{b}IP{/b}. Staat er een CDN voor, dan moet het echte IP worden doorgegeven; anders deelt een heel kantoor één rate-limit-emmer.
+
+:: API-rate limits
+
+::table
+| Eindpunt | Limiet |
+| --- | --- |
+| {code}POST /oauth/token{/code} | 30 per minuut per IP |
+| {code}GET /api/userinfo{/code} | 60 per minuut per IP |
+| {code}GET /api/token-info{/code} | 30 per minuut per IP |
+| {code}GET /api/version{/code} | 60 per minuut per IP |
+| {code}GET /auth/<slug>/redirect{/code} | 120 per minuut per IP |
+::end
+
+Boven de limiet wordt 429 teruggegeven met {code}Retry-After{/code}.
+
+:: Sessies
+
+::table
+| Onderdeel | Waarde |
+| --- | --- |
+| Niet-ingelogde bezoekers | {code}session_lifetime{/code} (2 uur) |
+| Schuivende geldigheid na aanmelding | {code}login_ttl{/code} (30 dagen, verlengd bij elk bezoek) |
+| Harde limiet na aanmelding | {code}login_max_ttl{/code} (90 dagen, gerekend vanaf het moment van aanmelding) |
+| Openbare apparaten | Browsersessiecookie, ongeldig wanneer de browser wordt gesloten |
+::end
+
+PHP's {code}gc_maxlifetime{/code} is verhoogd naar 90 dagen (PHP kan het alleen globaal instellen), dus ook server-side data voor anonieme sessies wordt 90 dagen bewaard.
+
+:: Tokens
+
+::* Access-/refresh-tokens worden{b}alleen als hash opgeslagen{/b}; de plaintext wordt alleen op het enige moment van uitgifte teruggegeven.
+::* Autorisatiecodes 10 minuten, access 1 uur, refresh 180 dagen.
+::* Eén refresh maakt het oude token direct ongeldig (rotatie).
+::* {code}sub{/code} wordt per applicatie gegenereerd; accounts kunnen niet tussen applicaties worden gekruist.
+
+:: Response headers
+
+Globaal ingesteld in {code}public/index.php{/code}:
+
+::code
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+::end
+
+HSTS wordt uniform door nginx toegevoegd en niet herhaald in de code. {b}Zet de CSP niet zo strak dat inline scripts worden verboden{/b} — de layout bevat inline scripts die flikkering voorkomen,
+en ze blokkeren veroorzaakt een witte pagina.
+
+:: Uploads
+
+::* Avatars: 135×135, limiet 2MB, komen terecht in {code}public/assets/avatars/{/code}.
+::* Ondersteunende documenten komen terecht in {code}public/assets/recovery/{/code}, 1MB per stuk, maximaal 5.
+::* Statische assets van plugins bedienen alleen whitelist-types (css/js/afbeeldingen/fonts/json) en paden kunnen {code}assets/{/code} niet verlaten.
+::* {b}Uploadmappen mogen geen PHP uitvoeren{/b}: {code}.php{/code} onder {code}public/assets/*{/code} moet door nginx worden geweigerd.
+
+:: Debugschakelaar
+
+{code}APP_DEBUG{/code} in {code}.env{/code}: staat hij aan, dan bevatten 500-pagina's het uitzonderingstype, de bestandsregel en de stacktrace.
+
+{b}Houd hem in productie uit. Altijd.{/b} Controleer vóór oplevering:
+
+::code bash
+grep -i '^APP_DEBUG' .env
+::end
+
+:: Plugins en skins
+
+Plugins draaien met PHP met volledige rechten, en skintemplates worden direct ge-{code}require{/code}d. {b}Een extensie van een derde partij installeren betekent dat je de code-niveau rechten van de site overdraagt{/b};
+installeer alleen wat je vertrouwt. De invarianten van de kern (wachtwoord, verificatie in twee stappen, herstelbeoordeling){b}worden niet als hooks aangeboden die de uitkomst kunnen veranderen{/b}.
+
+:: Wachtwoordbeleid
+
+Er is geen afgedwongen complexiteitsregel (lengte, karakterklassen) — zulke regels leveren weinig echt voordeel op en kweken {code}Password1!{/code}.
+Wat er echt toe doet:
+
+::* Argon2id (bcrypt wanneer de host het niet ondersteunt) + een pepper;
+::* rate limiting bij aanmelding + captcha;
+::* optionele verificatie in twee stappen;
+::* het accounthersteltraject vereist handmatige beoordeling.
+
+Om eigen regels toe te voegen, voeg validatie toe in {code}handleRegister{/code}; hashing gaat uniform via {code}Nomen\Src\Password{/code},
+roep {code}password_hash{/code} niet direct aan in controllers.
+
+:: Zelfcontrolelijst
+
+::* [ ] {code}APP_PEPPER{/code} is willekeurig, heeft een back-up en is nooit gewijzigd
+::* [ ] {code}APP_DEBUG{/code} staat uit in productie
+::* [ ] De CDN geeft het echte IP door (zodat rate limiting betekenis heeft)
+::* [ ] Uploadmappen voeren geen PHP uit
+::* [ ] Er zijn alleen vertrouwde plugins / skins geïnstalleerd
+::* [ ] Verificatie in twee stappen is waar nodig ingeschakeld en SMTP werkt
+::* [ ] Back-upbestanden staan niet in de web root

@@ -1,0 +1,132 @@
+<h1>Lista kontrolna aktualizacji i wydania</h1>
+
+Kod gotowy, pakiet zbudowany — krokiem, na którym naprawdę dochodzi do awarii, jest 'wdrożenie' (deployment). Przejdź tę listę kontrolną po kolei, a powstrzymasz większość incydentów.
+
+:: 1. Przed wydaniem
+
+::* [ ] {code}git status{/code} czyste, bez obcych plików tymczasowych ({code}.tmp_*{/code}, skrypty debug)
+::* [ ] Numer wersji zmieniony tylko w jednym miejscu: {code}version{/code} w {code}config/app.php{/code}
+::* [ ] {code}php code-scripts/docgen.php --check{/code} przechodzi
+::* [ ] {code}php docs-internal/i18n/extract.php --check{/code} przechodzi
+::* [ ] {code}find . -name '*.php' -not -path './vendor/*' -exec php -l {} \;{/code} nie zgłasza błędów składni
+::* [ ] Jeśli zmieniono frontend, został zbudowany ({code}npm run build{/code}), a wynik jest w {code}public/assets/dist/{/code}
+::* [ ] Pakowanie: {code}php code-scripts/build-dist.php --priority=normal --min-supported=<minimalna wspierana wersja>{/code} (dodaj {code}--skip-frontend{/code}, jeśli frontend się nie zmienił)
+::* [ ] {code}dist/release.json{/code} umieszczony jako {code}data/releases.json{/code} na oficjalnej stronie (czyta to kanał automatycznych aktualizacji)
+::* [ ] Pakiet zawiera {code}vendor/{/code} i {code}public/assets/dist/{/code} (gdy ich brak, pakiet jest znacznie mniejszy — widać to od razu)
+::* [ ] Pakiet zawiera {code}.nomen-package.json{/code} (automatyczne aktualizacje używają go do weryfikacji manifestu plików)
+::* [ ] Rozmiar pakietu zbliżony do poprzedniej wersji (zbyt duża różnica oznacza, że czegoś brakuje)
+
+:: 2. Wgrywanie
+
+::: Preferowane: niech program zainstaluje sam (zalecane)
+
+::code bash
+# 传包到服务器任意位置，然后：
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
+php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+::end
+
+Przechodzi przez ten sam {code}UpdatePackage{/code} co automatyczne aktualizacje: te same zasady 'których plików nie wolno dotykać', ten sam dry run, ta sama kopia zapasowa i rollback.
+Lista 'pominięte', którą wypisuje {code}--dry-run{/code}, to dokładnie rzeczy należące do witryny ({code}config/{/code}, {code}vendor/{/code}, katalogi wgrywania…); ani jeden bajt nie zostanie ruszony. Ta ścieżka {b}nie wymaga zapamiętywania listy wykluczeń{/b}.
+
+Dodaj {code}--sha256=<wartość>{/code}, aby przy okazji zweryfikować pochodzenie pakietu; bez tego używana jest wartość policzona lokalnie i gwarantowana jest tylko spójność pakietu.
+
+::: Alternatywa: rsync (tylko przy potrzebie precyzyjnej kontroli)
+
+Jedyną pułapką ręcznego rsync jest to, że {code}--delete{/code} traktuje jednocześnie 'jest w pakiecie i na stronie, ale inna wersja' oraz 'jest na stronie, ale nie ma go w pakiecie'.
+{b}Nie przepisuj listy wykluczeń ręcznie{/b} — wygeneruj ją poleceniem:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Wyjście zawiera jeden wiersz gotowych argumentów rsync. Zasady pochodzą z {code}src/PackageRules.php{/code}, są współdzielone z automatycznymi aktualizacjami,
+więc nie mogą się rozjechać. Sedno jest jedno: {code}config/{/code} wykluczyć w całości, przepuścić tylko {code}config/app.php{/code} (to tędy trafiają numer wersji i nowe klucze konfiguracji).
+
+Jakąkolwiek ścieżkę wybierzesz, przed wgraniem:
+
+::* [ ] Zrób kopię zapasową wersji produkcyjnej: baza + pliki, {b}kopia w {code}/tmp{/code}, nie w web root{/b}
+::* [ ] Jeśli strona ma włączone automatyczne aktualizacje, najpierw upewnij się, że w {code}data/updates/{/code} nie ma trwającej aktualizacji ({code}update.lock{/code} / {code}maintenance.json{/code}),
+   albo tymczasowo wyłącz główny przełącznik, żeby ręczne wdrożenie i automatyczne aktualizacje się nie zderzyły
+::* [ ] Porównaj md5 plików produkcyjnych, aby potwierdzić, że nikt inny nie wprowadza zmian (równoległe zmiany są częste)
+
+:: 3. Kolejność wgrywania
+
+::# {b}Najpierw zasoby, potem szablony{/b}. Wgraj wszystkie CSS/JS, a na końcu dopiero szablony odwołujące się do nowego {code}?v={/code}. Odwrotnie powstanie sytuacja 'szablon odwołuje się do nowej wersji,
+   zasoby są jeszcze stare', a odwiedzający dostaną stare bajty.
+::# Pliki rozpakowane z pakietu mają uprawnienia 666; po wgraniu ujednolić wszystkie:
+
+::code bash
+find . -type f ! -perm 644 -exec chmod 644 {} \;
+chown -R www:www .
+::end
+
+::# Po wgraniu weryfikuj md5 plik po pliku — nie polegaj tylko na kodzie wyjścia rsync.
+
+:: 4. Po wdrożeniu
+
+::code bash
+# 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 版本
+curl -s https://example.com/api/version
+
+# 页面
+for u in / /login /w/download /special/version; do
+  printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
+done
+
+# 错误日志
+tail -30 /www/wwwlogs/example.com.error.log
+::end
+
+::* [ ] {code}/api/version{/code} pokazuje nowy numer wersji
+::* [ ] Strona główna / logowanie / dokumentacja / strona wersji — wszystko 200
+::* [ ] Zasoby wtyczek 200 ({code}/plugin-assets/<slug>/...{/code})
+::* [ ] W logu błędów nie ma nowych {code}[nomen]{/code} / {code}[Plugins]{/code}
+::* [ ] Zaloguj się raz (naprawdę wejść), nie tylko zobaczyć, że strona się otwiera
+::* [ ] Panel administracyjny się otwiera, a dane pulpitu wyglądają poprawnie
+
+:: 5. CDN
+
+::* [ ] {code}?v={/code} zasobów statycznych się zmienił, a {code}cf-cache-status{/code} nie jest starym {code}HIT{/code}
+::* [ ] Strony HTML są {code}DYNAMIC{/code} (nie cache'owane)
+::* [ ] Po nadpisaniu pliku o tej samej nazwie (np. {code}nomen-x.y.z.zip{/code}) publiczny sha256 zgadza się z originem; jeśli nie, poproś użytkownika o wyczyszczenie tego URL w panelu CF
+
+:: 6. Rollback
+
+Pomyśl o tym, zanim cokolwiek ruszysz:
+
+::code bash
+# 文件回滚
+tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
+
+# 库回滚
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+::end
+
+::* {b}Migracje mogą nie dać się cofnąć{/b} (dodanie kolumny da się znieść, usunięcie nie). Dlatego destrukcyjne migracje idą w osobnej wersji — najpierw wyślij rundę 'tylko dodawanie, bez usuwania'.
+::* Po rollbacku uruchom {code}php bin/nomen upgrade{/code}, aby wyrównać zapis wersji; inaczej {code}/api/version{/code} poda zły numer.
+
+:: 7. Notatki do wydania
+
+Dziennik zmian dla użytkowników jest grupowany według 'Dodano / Ulepszono / Naprawiono', każdy wpis to jedno proste zdanie o {b}zmianie, którą użytkownik może odczuć{/b} —
+bez tytułów commitów, bez nazw wewnętrznych modułów.
+
+Na końcu dołącz fakty o artefakcie: nazwa pliku, rozmiar, SHA-256, adres pobierania.
+
+:: Częste incydenty i zapobieganie
+
+::table
+| Incydent | Zapobieganie |
+| --- | --- |
+| Usunięto prywatne pliki witryny ({code}config/home-*.php{/code}, ręcznie zainstalowane zależności w {code}vendor/{/code}) | Najpierw sprawdź przez {code}php bin/nomen deploy --dry-run{/code}; nie łącz {code}rsync --delete{/code} z ręcznie przepisaną listą |
+| Katalogi wgrywania usunięte przez {code}--delete{/code} | Jeśli koniecznie rsync: wygeneruj argumenty przez {code}php bin/nomen deploy:exclude{/code} i najpierw sprawdź 'would delete' w {code}--dry-run{/code} |
+| {code}config/installed.php{/code} / {code}config/plugins.php{/code} nadpisane | Oba są w {code}PackageRules::PROTECTED_FILES{/code}; instalacja pakietu nigdy ich nie dotyka |
+| Po wdrożeniu zniknęły wszystkie style | Najpierw zasoby, potem szablony; sprawdź, czy {code}/plugin-assets/{/code} jest przepuszczany |
+| Migracja zawiodła w połowie | Najpierw kopia zapasowa; pisz migracje jako re-entrant |
+| Tylko we własnej przeglądarce widać nowość | Sprawdź CDN i {code}?v={/code} |
+| Zapomniano uruchomić migracje | {code}bin/nomen deploy{/code} uruchomi je automatycznie; przy ręcznym wgrywaniu zawsze je dodaj, a na koniec curl numer wersji |
+::end

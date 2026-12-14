@@ -1,0 +1,51 @@
+<h1>Site Notice: bar notis halaman log masuk</h1>
+
+Menggantungkan satu bar notis di bawah pengepala halaman log masuk dan halaman pendaftaran. Situs demo rasmi menggunakannya untuk menjelaskan bahawa «akaun di situs ini hanya milik situs ini, bukan CaelLabID».
+
+{b}Tidak diedarkan dengan pakej keluaran{/b}. Teks ditulis dalam kod dan untuk situs demo; situs lain hendaklah menukar teks atau menulis sendiri.
+
+:: Memasang
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'site-notice'],
+::end
+
+Memerlukan teras {b}≥ 1.5.0{/b}.
+
+:: Apa yang dilakukannya
+
+Memasang pada {code}auth.notice{/code}: mengeluarkan serpihan HTML di bawah pengepala halaman log masuk / pendaftaran. Jika seseorang sudah menulis kandungan, ia tidak ditimpa (nilai asal dipulangkan).
+
+Ia juga mendaftarkan cangkuk {code}homepage.notice{/code}, tetapi {b}teras kini tidak menghantar peristiwa ini{/b}, iaitu tidur — notis halaman utama melalui jalan lain (item tetapan «Halaman utama» di kawasan pentadbiran); jangan harap pemalam ini memaparkan apa-apa di halaman utama.
+
+:: Menukar teks
+
+Teks berada dalam {code}src/Plugin.php{/code}, sebagai kunci {code}t(){/code}:
+
+::code php
+t('This is a demo site. Accounts created here belong to this site only, not to CaelLabID.')
+::end
+
+Untuk menukarnya, 25 entri di bawah {code}i18n/{/code} juga perlu ditukar bersama (kuncinya ialah ayat Inggeris itu). Selepas menukar, jalankan:
+
+::code bash
+php docs-internal/i18n/extract.php --check
+::end
+
+:: Gaya
+
+{code}assets/notice.css{/code}, mengambil warna daripada pemboleh ubah situs, mengikut mod terang dan gelap. Untuk mengubah rupa, ubah fail ini; untuk rupa berbeza bagi halaman berbeza, kelas yang dihantar ialah {code}site-notice{/code} dan {code}site-notice--plain{/code}.
+
+:: Perangkap
+
+::* {b}Jangan gunakannya sebagai sistem pengumuman sebenar{/b}. Ia hanya muncul di halaman log masuk / pendaftaran, tiada butang «tutup», dan tidak menjejak «sudah dibaca». Untuk pengumuman, tulis sendiri cangkuk {code}auth.notice{/code}, atau gunakan item tetapan halaman utama di kawasan pentadbiran.
+::* {b}Selepas pemalam dinyahtifkan, notis hilang serta-merta{/b}, tanpa perlu membersihkan cache.
+::* {b}Domain dalam teks{/b} ({code}id.caellab.com{/code}) ditulis tetap; jika situs menukar domain, ia perlu diubah.
+
+:: Menggunakannya sebagai templat
+
+Jika ingin menulis pemalam notis sendiri, pemalam ini ialah contoh lengkap terkecil: satu cangkuk + satu CSS + 25 entri, tiada laluan, tiada jadual. Menyalinnya dan menukar teks lebih cepat daripada bermula daripada rangka.

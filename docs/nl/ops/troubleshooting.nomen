@@ -1,0 +1,184 @@
+<h1>Problemen oplossen</h1>
+
+Zoek op symptoom. Elke regel geeft aan «waar je eerst naar kijkt» en «hoe je het bevestigt» — niet meteen opnieuw opstarten.
+
+:: De site is niet bereikbaar
+
+Eerst bepalen of het de {b}netwerklaag{/b} of de {b}toepassingslaag{/b} is.
+
+::code bash
+# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
+nc -zv example.com 443
+nc -zv example.com 22
+
+# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+::end
+
+::table
+| Resultaat | Oordeel |
+| --- | --- |
+| TCP werkt nergens | Het is een kwestie van de machine of het netwerk, niet van Nomen |
+| TCP werkt, HTTP reageert niet | De toepassingslaag zit verstopt: PHP-FPM is vol, database niet bereikbaar |
+| HTTP reageert maar met 5xx | Bekijk de foutlogboeken, zie «500» hieronder |
+::end
+
+{b}TCP werkt maar SSH-authenticatie blijft hangen{/b}: de machine kan overbelast zijn (de CPU is niet meer te krijgen, zelfs sshd kan niet reageren).
+Niet opnieuw proberen; kijk elke minuut of twee, en bereid intussen voor om via het paneel / de console binnen te komen.
+
+:: 500
+
+::# Er staat een 8-cijferige code op de pagina ({code}[3f9a1c7e]{/code}), {code}grep{/code} die.
+::# In de logboeken staan het uitzonderingstype, het bestand en het regelnummer.
+
+::code bash
+grep '3f9a1c7e' /www/wwwlogs/example.com.error.log
+::end
+
+Veelvoorkomende oorzaken:
+
+::table
+| Wat je in het logboek ziet | Oorzaak |
+| --- | --- |
+| {code}SQLSTATE{/code} | Database niet bereikbaar / database bestaat niet / rechten |
+| {code}Class "..." not found{/code} | Het autoload-voorvoegsel van de plugin en de namespace komen niet overeen |
+| {code}Undefined variable{/code} / methode aanroepen op {code}null{/code} | Er ontbreekt een templatevariabele (gebeurt het makkelijkst bij een skin-override) |
+| {code}Allowed memory size exhausted{/code} | Niet genoeg geheugen; kijk of een query te veel ophaalt |
+::end
+
+Tijdelijk gedetailleerde foutmeldingen aanzetten: {code}APP_DEBUG=1{/code} in {code}.env{/code}, en {b}meteen terugzetten naar 0 na het testen{/b}.
+
+:: 404
+
+::table
+| Symptoom | Oorzaak |
+| --- | --- |
+| Alleen de startpagina werkt, al het andere is 404 | nginx mist {code}try_files{/code} |
+| Adres van een directory ({code}/w/{/code}) is 404 | {code}try_files{/code} mist {code}$uri/{/code} |
+| Pluginpagina is 404 | Plugin niet ingeschakeld, of route niet geregistreerd (status via {code}plugins list{/code}) |
+| {code}/special/*{/code} is 404 | slug verkeerd gespeld, of plugin niet geladen |
+| Pagina heeft inhoud maar status 404 | De regel voor gevoelige bestanden van het paneel blokkeert op basis van de extensie; bekijk de blokkeerregels van nginx |
+| Test geeft 404 terwijl de site leeft | Getest met {code}curl -I{/code} (HEAD): de route registreert alleen GET, HEAD is altijd 404. Gebruik voor het verifiëren {code}curl -s -o /dev/null -w '%{http_code}'{/code}; {code}-I{/code} mag alleen voor de cache-headers van statische bestanden |
+::end
+
+:: Stylesheets / scripts van plugins allemaal weg
+
+Symptoom: de pagina werkt, maar de CSS en JS van de plugin worden niet geladen (pictogrammen staan scheef, interactie werkt niet).
+
+Oorzaak: de vhost bevat een regex-blok zoals {code}location ~ .*\.(js|css)?${/code} dat vóór PHP op de schijf naar {code}/plugin-assets/xxx.css{/code} zoekt;
+als het het niet vindt, geeft het 404.
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+De prefix-match {code}^~{/code} gaat vóór regex. Na het toevoegen eerst {code}nginx -t{/code} en dan {code}reload{/code}.
+
+:: Altijd 302 naar /activate
+
+Het account heeft geen enkel geverifieerd e-mailadres.
+
+::* Zelf geregistreerd: ga naar de activeringsmail, of verstuur hem opnieuw.
+::* E-mailadres gewijzigd maar niet geverifieerd: de rij in {code}user_emails{/code} heeft {code}verified = 0{/code}.
+::* Kinderaccount: ouderlijke bevestiging ({code}consent_at{/code}) geldt ook als goedgekeurd; controleer {code}family_members{/code}.
+
+:: Altijd 302 naar /recovery/secure
+
+Het account staat in de «herstelmodus» (de beveiligingsherstelprocedure is niet afgerond).
+
+::code sql
+SELECT id, status, recovery_token_used_at FROM account_recovery_requests
+WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
+::end
+
+Het wordt opgeheven zodra de herstelprocedure is doorlopen ({code}status = completed{/code}). Blijft het hangen, kijk dan of de token is verbruikt maar de procedure niet is afgerond.
+
+:: Kan niet inloggen
+
+::table
+| Symptoom | Oorzaak |
+| --- | --- |
+| Wachtwoord klopt, maar melding zegt fout | De pepper is veranderd (database en {code}installed.php{/code} zijn niet één geheel) |
+| Wachtwoord klopt, maar het springt steeds terug naar de inlogpagina | Cookies gewist, {code}session_name{/code} veranderd, cross-domein |
+| Tweestapsverificatie klopt, maar springt weer terug | {code}two_factor_pending_ttl{/code} is te kort, of de sessieopslag is niet beschrijfbaar |
+| Beheerder kan de adminomgeving niet in | {code}users.role{/code} is niet {code}admin{/code}; {code}php bin/nomen user:promote <用户名>{/code} |
+| Alle vijf methoden uitgeschakeld | {code}php bin/nomen auth:reset{/code} |
+::end
+
+:: Geen e-mails ontvangen
+
+::# Is {code}smtp.host{/code} leeg (leeg = er wordt niets verzonden, en {b}de pagina meldt toch succes{/b}).
+::# Zoek in de foutlogboeken naar {code}SMTP{/code}.
+::# Test apart vanaf de commandoregel: {code}swaks ...{/code} (zie {link:../integrate/smtp.md|SMTP}).
+::# Spam van de ontvanger: controleer SPF / DKIM / DMARC.
+
+:: Inhoud gewijzigd maar de pagina is nog steeds oud
+
+Doorzoek in deze volgorde:
+
+::# {b}PHP-laag{/b}: opcache aan met timestamp-controle uit → reload PHP-FPM.
+::# {b}Cache{/b}: {code}data/cache/{/code} of Redis (versiepagina 60 seconden, updatecontrole 30 minuten).
+::# {b}CDN{/b}: {code}curl -skI -A 'Mozilla/5.0' <url>{/code} en kijk naar {code}cf-cache-status{/code}. {code}HIT{/code} betekent cache; voeg een waardeloze
+  {code}?v=1{/code} toe om het te omzeilen en te verifiëren.
+::# {b}Browser{/b}: harde verversing (Ctrl+F5).
+
+Statische bestanden (CSS/JS) die gewijzigd zijn, moeten een andere {code}?v={/code} krijgen, anders halen browser én CDN de nieuwe niet op.
+
+:: Upload mislukt
+
+::table
+| Symptoom | Oorzaak |
+| --- | --- |
+| Melding succes maar bestand ongewijzigd | {code}public/assets/...{/code} niet beschrijfbaar (eigenaar is niet {code}www{/code}) |
+| 413 | {code}client_max_body_size{/code} van nginx is te klein |
+| Alleen de avatar mislukt | GD / fileinfo ontbreekt; upload degradeert automatisch naar «link invullen» |
+| Upload van bewijsstukken mislukt | Limiet van 1 MB per stuk, maximaal 5 stuks |
+::end
+
+::code bash
+chown -R www:www public/assets
+chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+:: Opeens heel traag
+
+::code bash
+uptime                 # 负载
+free -m                # 内存
+cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
+ps --sort=-rss | head   # 谁在吃内存
+::end
+
+::table
+| Metriek | Normaal | Krap |
+| --- | --- | --- |
+| {code}full avg300{/code} van {code}pressure/memory{/code} | < 5 | > 10 |
+| {code}full avg300{/code} van {code}pressure/io{/code} | < 10 | > 20 |
+| {code}si{/code} / {code}so{/code} van swap | 0 | aanhoudend niet 0 |
+::end
+
+{b}Beoordeel geheugen niet aan de hand van de used- of RSS-totalen van {code}free{/code}{/b}: gedeelde pagina's worden dubbel geteld. Gebruik voor het werkelijke verbruik de
+opgetelde {code}Pss{/code} van {code}/proc/*/smaps_rollup{/code}.
+
+:: Schijf vol
+
+::code bash
+df -h
+du -xh / --max-depth=1 | sort -h | tail
+::end
+
+Eerst categoriseren, dan pas verwijderen: eenmalig afval (oude logboeken, oude back-ups), groeiende caches (logboeken, tijdelijke bestanden), echte gegevens.
+{b}Doe geen volledige controle over GB-grote bestanden{/b}; dat is op langzame schijven erg traag.
+
+Geen logrotatie ingesteld is de meest voorkomende oorzaak van een «langzaam voller wordende schijf».
+
+:: Basisvolgorde van het uitzoeken
+
+::# {b}Alleen lezen{/b}: logboeken, statuscodes, {code}df{/code}/{code}free{/code}/{code}uptime{/code}.
+::# {b}Bevestigen{/b}: is het reproduceerbaar, heeft iedereen er last van.
+::# {b}Minimale wijziging{/b}: eerst reload proberen, pas daarna herstarten overwegen.
+::# {b}Rollback-plan{/b}: bedenk vóór je iets doet hoe je teruggaat.
+
+«Ik denk dat het gaat crashen» is geen reden om zelf in te grijpen — als je een service wilt stoppen, configuratie wilt wijzigen of gegevens wilt verplaatsen, zeg dan eerst duidelijk wat je wijzigt, waarom en hoe je terugrolt.

@@ -1,0 +1,17 @@
+<!-- docgen: plain markdown -->
+# config/skins.php
+
+> 이 페이지는 `code-scripts/docgen.php`가 생성합니다. 코드를 변경한 후 다시 생성하면 됩니다 — 수동 변경은 덮어써집니다.
+>
+> 소스: `config/skins.php`
+
+스킨: 사이트가 기본으로 사용하는 스킨과 사용자가 선택할 수 있는 스킨. 사용자 자신의 선택은 `users.skin`에 저장되며, 로그인하지 않은 기기는 `default`를 사용합니다.
+
+총 2개 항목.
+
+## 구성 항목
+
+| 키 | 환경 변수 | 기본값 | 설명 |
+|---|---|---|---|
+| `default` | `DEFAULT_SKIN` | nomen-2026 | 사이트 기본 스킨 (DEFAULT_SKIN 환경 변수가 우선합니다). |
+| `enabled` | — | nomen-2027 | 활성화된 스킨. 항목을 제거하면 해당 스킨이 비활성화되고, 키를 생략하면 모두 허용됩니다. |

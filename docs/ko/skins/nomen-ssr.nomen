@@ -1,0 +1,61 @@
+<h1>nomen-ssr（가벼운 스킨）</h1>
+
+별하늘 배경도 없고, 카드 쌓기도 없습니다. 텍스트 우선, 좁은 단으로 읽습니다. 홈페이지와 문서는 모두 PHP가 직접 출력합니다.
+
+::> {b}2026-11-25부터 릴리스 패키지에 더 이상 포함되지 않습니다.{/b} 필요할 때 수동으로 설치하세요:
+::> {code}git clone https://github.com/NomenID/skin-nomen-ssr.git skins/nomen-ssr{/code},
+::> 그런 다음 {code}config/skins.php{/code}의 {code}enabled{/code}에 {code}nomen-ssr{/code}을 추가하세요.
+::> 사이트가 이전 패키지에서 업그레이드된 경우, 업그레이드는 패키지에 들어 있던 이전 사본을 삭제합니다. 계속 사용하려면 먼저 설치하고
+::> {code}config/autoupdate.php{/code}의 {code}protect{/code}에 {code}skins/nomen-ssr{/code}을 추가하세요.
+
+:: 디렉터리
+
+::code
+nomen-ssr/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：极简页头、窄栏正文、朴素页脚
+│   ├── app.php            应用区（仍然要 Vue 外壳）
+│   └── admin-app.php      后台
+├── partials/footer.php
+├── templates/home.php     覆盖核心首页，改成文字优先的版式
+└── i18n/
+::end
+
+:: 특징
+
+::* {b}{code}templates/home.php{/code}{/b}이 코어의 기본 홈페이지를 덮어씁니다: 제목, 설명 한 단락, 몇 개의 링크 — 능력 카드나 버튼 그룹은 없습니다.
+::* {b}별하늘 배경 없음{/b}: {code}_site_sky{/code}를 {code}require{/code}하지 않으므로 페이지 배경은 그냥 {code}--color-bg{/code}입니다.
+::* {b}좁은 단{/b}: {code}max-width{/code}를 좁히고 줄 간격을 넉넉히 둡니다. 긴 글에 적합합니다.
+::* {b}여전히 코어 CSS를 사용{/b}: 별도의 스타일시트를 작성하지 않습니다. 바꿔도 달라지는 것은 레이아웃과 홈페이지 구성뿐입니다.
+
+:: 언제 선택할까
+
+::* 사이트가 주로 문서를 작성하는 용도이고(Pages 플러그인과 함께), 방문자는 읽으러 오는 경우.
+::* 서버가 약하고 로드할 것을 줄이고 싶은 경우(이 레이아웃에는 군더더기 장식이 없습니다).
+::* 어두운 별하늘 배경의 느낌이 마음에 들지 않는 경우.
+
+:: 기본 스킨과의 차이
+
+::table
+|  | nomen-2026 | nomen-ssr |
+| --- | --- | --- |
+| 별하늘 배경 | 있음 | 없음 |
+| 홈페이지 | 코어 기본 홈페이지 (제목 + 버튼 + 섹션) | 텍스트 우선 구성으로 덮어씀 |
+| 인증 페이지 | 중앙 카드 | 코어와 같은 스타일, 좁은 단 |
+| 푸터 | 저작권 + 링크 + Powered by | 같은 세 가지, 더 수수하게 |
+| 프런트엔드 산출물 | 필요 | {b}필요{/b} (앱 영역과 관리자 화면은 Vue라서 이 부분은 생략할 수 없습니다) |
+::end
+
+{b}이것은 «JS 없음» 스킨이 아닙니다{/b}: {code}/dashboard{/code}, {code}/settings{/code}, {code}/admin{/code}은 여전히 Vue 단일 페이지 앱입니다. 절약되는 것은 첫 화면의 장식이지,
+프런트엔드 프레임워크가 아닙니다.
+
+:: 함정
+
+::* {b}{code}home.php{/code}을 덮어씀{/b}: 관리자가 관리자 영역에서 홈페이지를 «Pages 페이지»나 «커스텀 템플릿»으로 바꾸면 이 덮어쓰기는 더 이상 적용되지 않습니다.
+::* {b}좁은 단 + 넓은 표{/b}: 문서의 큰 표가 가로로 넘칩니다. Pages의 스타일이 이미 처리하고 있지만, 직접 템플릿을 작성할 때 {code}overflow-x: auto{/code}에 유의하세요.
+::* {b}{code}app.php{/code}을 삭제하지 마세요{/b}: «SSR 스킨은 Vue가 필요 없다»고 생각해 삭제한 사람이 있었는데, {code}/dashboard{/code}가 바로 500을 반환하게 되었습니다.
+
+:: 소스
+
+{url:https://github.com/NomenID/skin-nomen-ssr|https://github.com/NomenID/skin-nomen-ssr}（Apache-2.0）

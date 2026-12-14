@@ -1,0 +1,37 @@
+<h1>Otwarta platforma</h1>
+
+Samoobsługowe wejście dla aplikacji stron trzecich: deweloperzy rejestrują się, tworzą aplikacje OAuth, zmieniają adres zwrotny i zakresy. {b}Aplikacje można tworzyć w panelu nawet bez jego instalacji{/b}; 
+rdzeń {code}OAuthClients{/code} nie zależy od wtyczek.
+
+:: Gdzie się włącza
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{"base_path": "/open"}
+::end
+
+Można zmienić na stronie „Punkt dostępu" w panelu. Domyślny adres {code}/open{/code}.
+
+:: Co mogą robić deweloperzy
+
+::table
+| Adres | Funkcja |
+| --- | --- |
+| {code}/open{/code} | Strona główna portalu |
+| {code}/open/dashboard{/code} | Moje aplikacje |
+| {code}/open/apps/create{/code} | Utwórz aplikację |
+| {code}/open/apps/{clientId}{/code} | Szczegóły, zmiana konfiguracji, reset secret, usunięcie |
+| {code}/open/settings{/code} | Profil dewelopera |
+::end
+
+Administratorzy widzą wszystkie aplikacje na stronie „Aplikacje" w panelu i mogą włączać lub wyłączać konta deweloperów na stronie „Deweloperzy".
+
+:: Po wyłączeniu
+
+Aplikacje pozostają i mogą nadal autoryzować; tylko deweloperzy nie widzą już interfejsu zarządzania. Przepływy autoryzacji i tokenów w rdzeniu pozostają całkowicie nietknięte.
+
+:: Szczegóły
+
+Tabele danych, lista tras, pułapki: zobacz {link:plugins/open-platform.md|Oficjalna wtyczka / Open Platform}.
+Jak podmioty integrujące się używają tych aplikacji do uzyskania tożsamości: zobacz {link:oidc.md|OpenID Connect}.

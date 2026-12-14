@@ -1,0 +1,39 @@
+<h1>GeoIP</h1>
+
+Wyszukuje kraj i lokalizację na podstawie IP; używane w dwóch miejscach: wstępne wypełnianie kraju na stronie rejestracji (wymaga włączenia funkcji {code}country{/code}) i wyświetlanie lokalizacji logowania w dzienniku aktywności.
+
+{b}Zależność i baza danych nie są w pakiecie wydania{/b} — musisz je zainstalować samodzielnie. Bez nich funkcja po cichu ulega degradacji; strony działają normalnie.
+
+:: Trzy kroki
+
+::code bash
+# 1. 装库（别装 2.x，names 为 null 时会 fatal）
+composer require geoip2/geoip2:^3.4
+
+# 2. 下 mmdb（要 MaxMind 账号，GeoLite2 免费）
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+
+# 3. 看状态
+# 管理员打开 /special/geoip
+::end
+
+Plugin domyślnie jest w {code}enabled{/code}. Umieść mmdb w {code}data/{/code}, {b}nie w {code}public/{/code}{/b}.
+
+:: Zachowanie przy degradacji
+
+::table
+| Sytuacja | Zachowanie |
+| --- | --- |
+| Plugin nieaktywny | brak wstępnego wypełniania; dziennik pokazuje «nieznana lokalizacja» |
+| {code}geoip2{/code} nie zainstalowany | tak samo; {code}/special/geoip{/code} pokazuje brak biblioteki |
+| mmdb brakuje / uszkodzony | tak samo; w dzienniku jest {code}[GeoIP]{/code} |
+| Intranet / lokalne IP | «lokalna» lub «nieznana lokalizacja» |
+::end
+
+{b}Rejestracja i logowanie nie są dotknięte{/b}; to tylko jedna funkcja wygody mniej.
+
+:: Szczegóły
+
+Wersje zależności, aktualizacje mmdb, prawdziwe IP za CDN, uwagi o prywatności: zobacz {link:plugins/geoip.md|oficjalny plugin / GeoIP}.

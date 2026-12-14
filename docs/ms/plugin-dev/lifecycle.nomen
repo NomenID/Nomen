@@ -1,0 +1,90 @@
+<h1>Dayakan, nyahdayakan, nyahpasang, naik taraf</h1>
+
+Meletakkan direktori plugin ke dalam {code}plugins/{/code} hanya bermaksud "sudah dipasang". Bila logik pemasangan dijalankan dan bila konfigurasi dibersihkan ditentukan oleh empat arahan berikut:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} akan mengubah tatasusunan {code}enabled{/code} dalam {code}config/plugins.php{/code}; sebelum mengubah, ia menyimpan satu salinan {code}config/plugins.php.bak{/code}. Komen dan konfigurasi lain dalam fail kekal seperti asal. Mengedit fail itu secara manual juga boleh mendayakan plugin, tetapi migrasi dan panggil balik kitaran hayat akan dilangkau.
+
+:: Apa yang dilakukan oleh enable
+
+::# Menyemak {code}requires{/code}: versi Nomen, sambungan PHP, dan kebergantungan dalam {code}requires.plugins{/code} mesti sudah didayakan.
+::# Menjalankan {code}plugins/<slug>/database/migrations/*.sql{/code}.
+::# Pada pendayaan pertama, panggil {code}lifecycle.install{/code} daripada manifes, kemudian panggil {code}lifecycle.enable{/code}.
+::# Menulis slug ke dalam {code}config/plugins.php{/code}.
+::# Mencatat versi pemasangan dan masa dalam {code}config/plugins/state.json{/code}.
+
+Jika mana-mana langkah gagal, proses dihentikan dan {code}enabled{/code} tidak akan ditulis. Jika migrasi gagal, ralat SQL akan dicetak seperti asal; betulkan SQL dahulu kemudian cuba semula.
+
+:: Apa yang dilakukan oleh disable
+
+Panggil {code}lifecycle.disable{/code}, kemudian keluarkan slug daripada {code}enabled{/code}. {b}Data dan tetapan semuanya dikekalkan{/b}; {code}enable{/code} semula
+tidak akan menjalankan {code}install{/code} sekali lagi (nombor versi masih ada dalam {code}state.json{/code}).
+
+:: Apa yang dilakukan oleh uninstall
+
+Mesti {code}disable{/code} dahulu, jika tidak arahan akan ditolak. Panggil {code}lifecycle.uninstall($purge){/code}. Arahan ini {b}tidak memadam direktori plugin{/b};
+direktori kod dipadam sendiri oleh anda (atau dibersihkan melalui proses penggelaran/pembungkusan):
+
+::* Secara lalai hanya kod plugin dipadam; {code}config/plugins/<slug>.json{/code} dan {code}<slug>.settings.json{/code} kedua-duanya dikekalkan.
+::* Hanya dengan menambah {code}--purge{/code} kedua-dua fail konfigurasi tapak ini dipadam, dan rekodnya dikeluarkan daripada {code}state.json{/code}.
+::* {b}Jadual data tidak akan pernah dipadam secara automatik.{/b} Satu pelaksanaan tersilap tidak sepatutnya membawa pergi data bertahun-tahun; untuk membersihkan jadual, tulis SQL sendiri.
+
+:: Apa yang dilakukan oleh upgrade
+
+Bandingkan satu per satu versi yang dicatat dalam {code}state.json{/code} dengan {code}version{/code} dalam {code}plugin.json{/code}:
+
+::# Hanya diproses jika versi lebih tinggi; penurunan versi dan versi yang sama dilangkau.
+::# Menjalankan migrasi yang baru ditambah.
+::# Panggil {code}lifecycle.upgrade($from, $to){/code}.
+::# Kemas kini {code}state.json{/code} dan cetuskan {code}plugin.upgraded{/code}.
+
+Tanpa slug, semua plugin yang didayakan akan dinaik taraf. Kemas kini automatik teras turut menjalankan migrasi plugin, tetapi tidak memanggil panggil balik {code}lifecycle.upgrade{/code};
+apabila plugin perlu memindahkan data antara versinya sendiri, jalankan {code}php bin/nomen plugins upgrade{/code} sekali lagi selepas kemas kini.
+
+:: Fail keadaan
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+Fail ini mengikuti tapak, bukan dalam direktori plugin; plugin tidak akan kehilangannya walaupun ditimpa atau dipasang semula. Memadam fail ini sama dengan "melupakan apa yang telah dipasang";
+pada {code}enable{/code} berikutnya, {code}install{/code} akan dijalankan semula.
+
+:: Cangkuk kitaran hayat
+
+Tindakan seperti mendayakan/nyahdayakan juga merupakan peristiwa kepada dunia luar; plugin lain boleh bertindak mengikutinya:
+
+::table
+| Cangkuk | Bila | Parameter |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | Selepas pendayaan pertama, selepas panggil balik {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | Pendayaan selesai, {code}enabled{/code} telah ditulis semula | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | Nyahdaya selesai | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | Selepas nyahpasang | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | Naik taraf versi selesai | {code}slug, from, to, manifest{/code} |
+::end
+
+Perhatian semasa menulis panggil balik: cangkuk ini hanya dicetuskan dalam baris arahan (atau operasi latar belakang yang akan disambungkan kemudian); jangan andaikan ada pengguna yang log masuk.
+
+:: Guling balik
+
+::* Pendayaan merosakkan sesuatu: jalankan {code}php bin/nomen plugins disable <slug>{/code}, atau timpa semula dengan {code}plugins.php.bak{/code}.
+::* Migrasi merosakkan sesuatu: fail migrasi sudah direkodkan dalam jadual {code}plugin_migrations{/code}, jadi mengubah SQL tidak akan menjalankannya semula. Guling balik struktur jadual secara manual dahulu,
+   kemudian padam baris yang sepadan dalam {code}plugin_migrations{/code} dan jalankan {code}enable{/code} semula.
+::* Naik taraf merosakkan sesuatu: tukar semula ke direktori plugin versi lama, ubah {code}installed_version{/code} dalam {code}state.json{/code} kembali ke nombor versi lama,
+   kemudian jalankan {code}plugins upgrade{/code} sekali lagi (ia akan dilangkau terus jika versi lama tiada migrasi yang sepadan).

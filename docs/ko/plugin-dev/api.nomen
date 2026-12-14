@@ -1,0 +1,169 @@
+<h1>사이트 API</h1>
+
+{code}/nomen-api{/code}는 외부 프로그램이 데이터를 가져오는 읽기 전용 인터페이스이며, 매개변수는 MediaWiki 관례를 따릅니다: {code}action=query{/code}에 {code}meta{/code} / {code}list{/code} / {code}titles{/code}를 붙입니다.
+코어는 사이트 정보만 제공하고, 페이지 관련 모듈은 Pages 플러그인이 스스로 등록합니다——다른 플러그인도 {code}boot{/code}에서 자신의 모듈을 등록할 수 있습니다.
+
+:: 등록
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+네 가지 등록 메서드의 시그니처는 동일합니다: {code}(이름, 콜백, 권한, 설명){/code}. 권한에는 세 가지 값이 있습니다:
+
+::table
+| 값 | 누가 읽을 수 있는가 |
+| --- | --- |
+| {code}public{/code} | 익명으로 읽을 수 있음 |
+| {code}admin{/code} | 관리자 세션, 또는 관리자 OAuth 토큰이 있는 {code}Authorization: Bearer{/code} |
+| 능력 이름(예: {code}users.manage{/code}) | 세션 또는 토큰에 해당하는 계정이 이 능력을 가짐(먼저 {code}Permissions::register(){/code}로 등록) |
+::end
+
+{b}권한 이름을 잘못 쓰면 바로 500이 납니다{/b}, public으로 처리되지 않습니다. 의도적인 설계입니다: 권한 판단의 오류는 크게 울려야 합니다.
+
+능력 이름은 플러그인 {code}boot(){/code}에서 등록하며, 관리자 패널의 「권한」 페이지에 열이 하나 늘어나고 어떤 그룹에 줄지는 사이트 관리자가 정합니다:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: 네 가지 모듈 유형
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+반환한 배열이 그대로 응답 본문이 됩니다.
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+반환한 배열은 {code}query{/code}에 합쳐집니다. {code}continue{/code} 키가 있으면 최상위로 끌어올려지고(MediaWiki와 동일), 클라이언트가 이를 이용해 페이지를 넘깁니다.
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+코어는 {code}titles{/code}의 순서대로 {code}query.pages{/code}를 조립하며, 반환에 없는 항목은 {code}missing{/code}으로 표시합니다. {b}순서는 코어가 보장합니다{/b}, 배열만 넘겨주면 됩니다.
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+{code}query{/code}와 같은 계층에 합쳐지며, 「사이트 차원의 작은 통계」에 적합합니다.
+
+:: 매개변수
+
+{code}$params{/code}는 파싱된 쿼리 매개변수입니다: {code}action{/code} / {code}format{/code} 외에도 {code}limit{/code}, {code}offset{/code}, {code}titles{/code} 등이 분해되어 전달됩니다. {code}titles{/code}는 배열입니다({code}|{/code}로 구분됨). {b}전달되지 않은 키가 있다고 가정하지 마세요{/b}, 모두 기본값을 주세요.
+
+{code}limit{/code}는 스스로 상한을 걸어두세요. 한 번의 요청으로 테이블 전체를 끌어내지 마세요——API는 공개되어 있어 스캔당합니다.
+
+:: 오류
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+출력은 통일:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code}는 바로 {code}exit{/code}하므로 {code}return{/code}은 필요 없습니다.
+
+:: 쓰기 작업
+
+코어는 {b}읽기{/b} 권한만 담당합니다. 쓰기 인터페이스를 제공하려면 스스로 검증하세요:
+
+::* 세션 + CSRF: {code}Api::requireAdmin(){/code}가 권한을 담당, CSRF는 {code}Csrf::verify(){/code}로 스스로 검증
+::* Bearer 토큰: 스스로 설계하고, {code}oauth_access_tokens{/code}에 있는 남의 토큰을 재사용하지 말 것
+
+쓰기 인터페이스를 {code}/nomen-api{/code}에 두는 것은 신중해야 합니다: 그 총 스위치는 「읽기 전용 데이터」를 위해 설계되었고, 관리자가 끄면 당신의 쓰기 인터페이스도 함께 사라집니다.
+쓰기 작업이 필요하다면 보통 별도의 일반 라우트를 여는 편이 더 명확합니다.
+
+:: 총 스위치
+
+관리자 패널의 「설정」에 {code}api.nomen_api{/code}가 있으며 기본으로 켜져 있습니다. 끄면 {code}/nomen-api{/code} 전체가 404를 반환합니다, 등록한 모듈을 포함해서요.
+
+{code}action=help{/code}는 현재 설치된 모든 모듈을 나열합니다——{b}설명문(네 번째 매개변수)을 명확히 쓰세요{/b}, 그게 다른 사람이 당신의 모듈을 발견하는 유일한 경로입니다.
+
+:: 시도해 보기
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+로컬에 URL 재작성이 없으면 경로는 {code}/index.php?page=nomen-api&action=...{/code}입니다({link:../config.md|URL 재작성 없는 모드} 참조).
+
+:: 체크리스트
+
+::* [ ] 모든 모듈에 설명이 있고 {code}action=help{/code}에서 읽을 수 있음
+::* [ ] {code}limit{/code}에 상한이 있음
+::* [ ] {code}titles{/code}에 200개를 한 번에 넘겨도 크래시하지 않음(분할 조회)
+::* [ ] 공개 모듈에 사용자 프라이버시가 없음(이메일, IP, 내부 id 노출 금지)

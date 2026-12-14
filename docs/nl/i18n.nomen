@@ -1,0 +1,92 @@
+<h1>Meertaligheid</h1>
+
+De site-interface ondersteunt {b}25 talen{/b} ({code}locales/*.json{/code}); de sleutel is de oorspronkelijke Engelse zin. Taal wisselen verandert de URL niet; het werkt via cookie + accountvoorkeur.
+
+:: Hoe de taal wordt bepaald
+
+Prioriteit van hoog naar laag:
+
+::# {code}?lang=<code>{/code} queryparameter (compatibele ingang)
+::# Accountvoorkeur ({code}users.locale{/code})
+::# cookie
+::# {code}Accept-Language{/code} van de browser
+::# Site-standaard ({code}app.language_default{/code})
+
+{code}?lang={/code} wordt teruggeschreven naar de cookie, dus de volgende keer hoef je het niet mee te geven.
+
+:: Formaat van trefwoorden
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}De sleutel is de oorspronkelijke Engelse zin{/b}, geen identificatiecode. De vertaler ziet meteen de context in de zin.
+::* {b}Bij een ontbrekende waarde wordt teruggevallen{/b}: huidige taal → Engels → oorspronkelijke zin.
+::* {b}Plaatshouders gebruiken {code}{:名字}{/code}{/b}; {code}--check{/code} controleert of de plaatshouders in bron en vertaling overeenkomen.
+::* {code}{:sitename}{/code} is een globale plaatshouder die automatisch wordt vervangen door de sitenaam; de aanroepende plek hoeft hem niet door te geven.
+
+:: Ingangen voor het wisselen
+
+::table
+| Ingang | Gedrag |
+| --- | --- |
+| Koptekstkiezer (met JS) | Dropdown; na selectie springt hij naar {code}/special/lang?select=<code>&rt=<当前页>{/code} |
+| Koptekstkiezer (zonder JS) | Gewone link naar {code}/special/lang{/code} |
+| Mobiel paneel | Slechts één ingang {code}/special/lang{/code}; {b}de startpagina draagt geen {code}rt{/code}{/b} |
+| {code}?lang=<code>{/code} | Werkt direct en schrijft een cookie |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code} stelt de taal in en geeft dan een 303 terug naar {code}/login{/code}. {code}rt{/code} accepteert alleen paden binnen de site.
+
+{b}In de paginabron komen geen {code}?lang={/code}-links voor{/b} (met het oog op SEO); {code}?lang={/code} is slechts een compatibele ingang.
+
+:: Beheer en e-mail
+
+::* {b}Het beheer is vast Chinees{/b}: de interface gebruikt {code}tIn('zh-hans', ...){/code} en het Vue-woordenboek is vastgepind op {code}zh-hans{/code}. Dit is een bewust ontwerp, geen gemiste vertaling.
+::* {b}E-mail volgt de taal van de ontvanger{/b}: {code}I18n::emailLocale(){/code} gebruikt accountvoorkeur → site-standaard. Hardcode de taal niet.
+
+:: Nieuwe trefwoorden toevoegen
+
+::code bash
+php docs-internal/i18n/extract.php          # 生成/补齐
+php docs-internal/i18n/extract.php --check  # 验收
+::end
+
+{code}--check{/code} moet volledig groen zijn om klaar te zijn. Het meldt:
+
+::table
+| Melding | Betekenis |
+| --- | --- |
+| {code}[缺] 代码里有、en 没有{/code} | Nieuw geschreven sleutels staan niet in het woordenboek |
+| {code}[悬] en 里有、代码里扫不到{/code} | Tekst gewijzigd maar de oude sleutel bestaat nog; verwijderen na bevestiging |
+| {code}[缺条目] <语言> <键>{/code} | Dit taalbestand mist dit item |
+| {code}[占位符不一致]{/code} | De {code}{}{/code} in bron en vertaling komen niet overeen |
+::end
+
+{b}De scan herkent alleen letterlijke waarden{/b}: {code}t('Sign in'){/code} wordt opgepikt, {code}t($label){/code} niet. Bouw teksten dus niet op uit variabelen.
+
+:: Een nieuwe taal toevoegen
+
+::# Voeg een taaldeclaratie toe in {code}locales/languages.php{/code} (code, naam, of het RTL is).
+::# Kopieer {code}en.json{/code} naar {code}<code>.json{/code} en vertaal het.
+::# {code}php docs-internal/i18n/extract.php --check{/code}.
+::# Controleer voor RTL-talen dat {code}public/css/rtl.css{/code} ze dekt.
+
+:: Valkuilen
+
+::* {b}De bewoording van een bestaande sleutel wijzigen = alle 25 taalbestanden wijzigen{/b}. Wijzig liever door een nieuwe sleutel toe te voegen; markeer de oude als verweesd en verwijder hem.
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b} zorgt ervoor dat de extractor {code}'zh-hans'{/code} als sleutel ziet; houd het tweede argument een pure variabele.
+::* {b}De uitvoer van {code}t(){/code} wordt als HTML samengesteld{/b} (sommige sleutels bevatten {code}<a>{/code}), dus dingen als {code}+{/code} in teksten geven geen problemen, maar ingevoegde parameters moet je zelf escapen.
+::* {b}{code}?lang={/code} in de paginabron{/b}: dit is om SEO-redenen veranderd in {code}/special/lang{/code}; voeg {code}?lang={/code} niet weer toe aan templates.
+::* {b}Volgorde van vertaalkwaliteit{/b}: zorg eerst dat Chinees en Engels kloppen; bij de andere talen loop je na de machinevertaling handmatig de terminologie na.
+
+:: Checklist
+
+::* [ ] {code}--check{/code} volledig groen
+::* [ ] Nieuwe taal staat in {code}languages.php{/code}
+::* [ ] RTL-taallayout correct gespiegeld
+::* [ ] E-mail gebruikt de taal van de ontvanger
+::* [ ] Geen Chinees hardgecodeerd in templates

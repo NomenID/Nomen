@@ -1,0 +1,106 @@
+<h1>Laluan yang dilalui sesuatu permintaan</h1>
+
+Dari pengunjung mengklik pautan hingga pelayar menerima HTML, terdapat lebih kurang sepuluh langkah tetap di antaranya. Semasa menyiasat "mengapa ini tidak berkesan" atau "mengapa dialihkan ke halaman lain", semak mengikut urutan ini — lebih cepat daripada menabur {code}var_dump{/code} di merata tempat.
+
+:: Tahap
+
+::table
+| # | Di mana | Apa yang dilakukan |
+| --- | --- | --- |
+| 1 | nginx | Fail statik dihantar terus; {code}try_files{/code} menyerahkan permintaan lain kepada {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | Menentukan sama ada sudah dipasang; jika belum, 302 ke {code}/nomen-install/{/code} |
+| 3 | Sama seperti di atas | Memuatkan {code}src/I18n.php{/code}; fungsi {code}t(){/code} global ditakrifkan di sini |
+| 4 | Sama seperti di atas | Mengeluarkan header respons keselamatan (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | Membaca kuki, memulihkan sesi, memutuskan sama ada perlu diperbaharui mengikut {code}login_ttl{/code} / {code}login_max_ttl{/code} |
+| 6 | {code}I18n::init(){/code} | Menentukan bahasa: {code}?lang{/code} > keutamaan akaun > kuki > pelayar > lalai tapak |
+| 7 | {code}Plugins::boot(){/code} | Membaca {code}config/plugins.php{/code}, mengesahkan {code}requires{/code}, mendaftarkan autoload / hook / halaman khas / halaman admin / titik pelekap, kemudian memanggil {code}boot{/code} setiap plugin |
+| 8 | {code}Nav::add(){/code} teras, dsb. | Mendaftarkan navigasi teras dan menu admin |
+| 9 | Dua pintu | E-mel belum disahkan → {code}/activate{/code}; mod pemulihan → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | Laluan plugin dimuat dahulu, laluan teras kemudian (teras dengan nama sama menimpa); laluan halaman admin plugin mendahului teras |
+| 11 | {code}Router::dispatch(){/code} | Padanan tepat → padanan dengan parameter → jika tiada yang padan, 404 |
+| 12 | Pengawal | Menyoal pangkalan data, mengesahkan CSRF, menyediakan data |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} mencari templat → dirender menjadi {code}$content{/code} → {code}Skins::layoutFile(){/code} mencari reka letak → output |
+| 14 | {code}Url::filterHtml(){/code} | Menulis semula pautan dalam tapak dalam mod tanpa penulisan semula URL, kemudian menyerahkannya kepada pelayar |
+::end
+
+:: Dua pintu (langkah 9)
+
+Kedua-dua bahagian ini dijalankan {b}sebelum{/b} penghalaan, jadi halaman plugin juga berada di bawah bidang kuasanya.
+
+{b}Pintu pengesahan e-mel{/b}: akaun yang telah log masuk tetapi belum mengesahkan satu pun alamat penerima akan sentiasa diarahkan 302 ke {code}/activate{/code}, kecuali halaman aliran pengaktifan itu sendiri.
+Senarai putih ialah {code}/activate*{/code}, {code}/logout{/code}, {code}/settings/emails/verify*{/code}.
+
+Dua pengecualian tidak disekat:
+
+::* {code}/nomen-api*{/code}: API tapak menentukan kebenaran sendiri berdasarkan token; jika dialihkan ke halaman pengaktifan, akses secara program tidak akan berfungsi.
+::* {code}/.well-known/openid-configuration{/code} dan {code}/oidc/*{/code}: dokumen discovery dan kunci awam OIDC mesti boleh dicapai tanpa nama.
+
+{b}Pintu mod pemulihan{/b}: apabila akaun memasuki aliran pembaikan keselamatan, semua {b}GET berbentuk halaman{/b} ditarik semula ke {code}/recovery/secure{/code}, hanya yang dibenarkan
+{code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+POST / AJAX tidak disekat — tindakan pembaikan itu sendiri ialah POST; jika disekat, antara muka itu menjadi tidak berguna.
+
+Untuk menentukan kedua-dua keadaan ini sendiri dalam plugin anda:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: Urutan laluan
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+Laluan plugin didaftarkan dahulu, tetapi laluan teras yang didaftarkan kemudian akan menimpanya dengan {b}laluan tepat yang sama nama{/b}. Maka:
+
+::* plugin tidak boleh menimpa pintu masuk teras seperti {code}/login{/code}, {code}/oauth/*{/code} — ini disengajakan;
+::* sebaliknya, plugin boleh memintas banyak alamat dengan satu laluan wildcard yang sangat luas — jangan buat begitu.
+
+:: Rendering
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: kulit semasa → kulit lalai → {code}templates/{/code} teras.
+::# Selepas {code}extract($data){/code}, {code}require{/code} templat dan bufferkannya menjadi {code}$content{/code}.
+::# {code}Skins::layoutFile('default'){/code}: kulit semasa → {b}kulit lalai{/b} (tiada sandaran teras, jadi kulit mesti membawa tiga reka letak).
+::# Buffer reka letak dan output; keseluruhannya melalui {code}Url::filterHtml(){/code} — hanya mengubah pautan dalam tapak dalam mod tanpa penulisan semula URL.
+
+{code}Response::viewPartial(){/code} melalui langkah pertama dan kedua sahaja, tanpa membalut reka letak, dan terus memulangkan rentetan. Gunakan ini apabila plugin menyusun serpihan untuk dirinya sendiri.
+
+:: Hook berada di langkah mana
+
+::table
+| Hook | Masa |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | Dalam pengawal, sebelum/selepas perubahan sesi |
+| {code}nav.items{/code} | Apabila reka letak memanggil {code}Nav::items(){/code} |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | Semasa reka letak dirender (dipanggil oleh kulit) |
+| {code}footer.links{/code} / {code}footer.html{/code} | {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | Rendering halaman utama |
+| {code}admin.*{/code} | Sebelum {code}/api/admin/*{/code} memulangkan data |
+| {code}meta.tags{/code} | Selepas meta dalam head selesai dipasang |
+::end
+
+Senarai lengkap lihat {link:../hooks/index.md|rujukan hook}.
+
+:: Urutan untuk menyiasat masalah
+
+Apabila berlaku masalah, tentukan dahulu di langkah mana:
+
+::table
+| Gejala | Kira-kira di langkah mana |
+| --- | --- |
+| Sentiasa 302 ke {code}/activate{/code} | Langkah 9, pintu e-mel |
+| Sentiasa 302 ke {code}/recovery/secure{/code} | Langkah 9, mod pemulihan |
+| 404 tetapi alamatnya betul | Langkah 11 tidak padan (laluan plugin tidak didaftarkan? penulisan semula URL tidak dikonfigurasi?) |
+| 500 dan halaman hanya teks kosong | Sandaran {code}ErrorPage{/code}, lihat log ralat |
+| Gaya tidak dimuatkan | Langkah 1 (nginx menyekat {code}/plugin-assets/{/code}) atau langkah 13 (sumber tidak didaftarkan) |
+| Semua pautan dalam tapak menjadi {code}?page={/code} | Mod tanpa penulisan semula URL dihidupkan, itu normal |
+::end

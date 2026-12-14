@@ -1,0 +1,320 @@
+<h1>NomenCode 3.0</h1>
+
+Implementacja PHP NomenCode jest dostarczana wraz z rdzeniem (core) i nie można jej zainstalować osobno; parser C to opcjonalny demon lub plik wykonywalny.
+Rdzeń rozumie tylko natywne formy {code}{}{/code} / {code}::{/code}; zgodność z Markdown obsługuje wtyczka Pages, a HTML można pisać bezpośrednio po przejściu przez filtr listy białej.
+Wersja 2.0 dodała rozwijanie szablonów i natywne tabele; wersja 3.0 dodała bezpieczny HTML. Domyślnie parsowanie wykonuje PHP, a administratorzy witryny mogą także zainstalować demon lub plik wykonywalny NomenCode, aby przełączyć się na szybszy parser C.
+
+:: W tekście
+
+::table
+| Zapis | Wynik |
+| --- | --- |
+| {code}{b}pogrubienie{/b}{/code} | {b}pogrubienie{/b} |
+| {code}{i}kursywa{/i}{/code} | {i}kursywa{/i} |
+| {code}{u}podkreślenie{/u}{/code} | {u}podkreślenie{/u} |
+| {code}{s}przekreślenie{/s}{/code} | {s}przekreślenie{/s} |
+| {code}{sub}2{/sub}{/code} / {code}{sup}2{/sup}{/code} | indeks dolny / indeks górny |
+| {code}{mark}wyróżnienie{/mark}{/code} | {mark}wyróżnienie{/mark} |
+| {code}{small}mały tekst{/small}{/code} | {small}mały tekst{/small} |
+| {code}{link:/w/start|Start}{/code} | {link:/w/start|Start} |
+| {code}{url:https://example.com|Witryna}{/code} | {url:https://example.com|Witryna} |
+| {code}{img:https://example.com/a.png|Ilustracja}{/code} | {img:https://example.com/a.png|Ilustracja} |
+| {code}{br}{/code} | Przerwanie wiersza |
+::end
+
+- Tagi można zagnieżdżać: {code}{b}pogrubienie z {i}kursywą{/i}{/b}{/code}.
+- Niezarejestrowane {code}{...}{/code} są wyświetlane dosłownie; nie powodują błędu i nie są wykonywane.
+- Aby wyświetlić dosłowny {code}{b}{/code}, postaw backslash przed nawiasami klamrowymi, aby je zmaskować (escape); zawartość bloków {code}::code{/code} nie jest parsowana.
+- Cele linków obsługują {code}plugin:slug{/code}, {code}/ścieżka{/code}, {code}#kotwica{/code} i {code}?zapytanie{/code}; inne cele
+  rozwiązuje hak (hook) {code}nomencode.link{/code}, a nierozwiązane są wyświetlane jako czerwone linki.
+
+:: Bloki
+
+Natywne konstrukcje na poziomie bloku zaczynają się wszystkie od {code}::{/code}:
+
+::code text
+:: 二级标题
+::: 三级标题
+
+::* 无序项
+::** 嵌套项
+::# 有序项
+
+::> 引用
+
+::---
+::end
+
+- Poziom zagnieżdżenia listy zależy od liczby {code}*{/code} / {code}#{/code}.
+- Blok kodu zapisuje się w trzech częściach: {code}::code php{/code}, treść i {code}::end{/code}; tagi NomenCode wewnątrz treści nie są parsowane.
+
+:: Tabele
+
+Tabela jest otoczona przez {code}::table{/code} i {code}::end{/code}, a wiersze są oddzielane przez {code}|{/code}.
+Pierwszy wiersz to nagłówek; drugi wiersz może być wierszem wyrównania: {code}:---{/code} wyrównuje do lewej, {code}---:{/code} wyrównuje do prawej,
+{code}:---:{/code} centruje. Wiersze wyrównania nie są wyświetlane na stronie.
+
+::table
+| Klucz | Opis |
+| :--- | ---: |
+| {code}engine{/code} | Implementacja parsera |
+| {code}html{/code} | Czy HTML jest dozwolony ({code}::html{/code} i nagie tagi) |
+::end
+
+- {code}{link:...|...}{/code} w komórce lub {code}|{/code} wewnątrz tagu kodu nie dzieli kolumny.
+- W przypadku dosłownej pionowej kreski zmaskuj ją backslashem z przodu; parser tabeli przywraca ją jako pionową kreskę.
+- Wiersze tabeli muszą być zapisane wewnątrz bloku {code}::table{/code}; wiersz zaczynający się od {code}|{/code} poza takim blokiem pozostaje zwykłym akapitem.
+
+:: Bezpieczny HTML
+
+HTML można pisać bezpośrednio w treści; przed wyjściem przechodzi przez listę białą. Tag na poziomie bloku w osobnym wierszu liczy się jako blok HTML:
+
+::code text
+<div class="infobox" style="border:1px solid #ccc;padding:8px">
+<b>Infobox</b>
+</div>
+::end
+
+Tagi w tekście są osadzane w treści jak zwykle; tak samo treść szablonów:
+
+::code text
+温度 <b>26°C</b>，适合出门。
+::end
+
+Możesz także jawnie owinąć strukturę za pomocą {code}::html{/code} i {code}::end{/code}, co sprawdza się, gdy wewnątrz są puste wiersze lub chcesz być jednoznaczny:
+
+::html
+<pre><code>&lt;div class="infobox" style="border:1px solid #ccc;padding:8px"&gt;
+&lt;h3&gt;Infobox&lt;/h3&gt;
+&lt;p&gt;常用结构标签和属性保留。&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+::end
+
+- Zachowywane tagi obejmują akapity, nagłówki, listy, tabele, {code}div{/code}, {code}span{/code}, {code}a{/code}, {code}img{/code},
+  {code}figure{/code}, {code}details{/code}, {code}summary{/code}, {code}blockquote{/code}, {code}code{/code},
+  {code}pre{/code}, {code}kbd{/code} i {code}time{/code}.
+- {code}script{/code}, {code}style{/code}, {code}iframe{/code}, {code}object{/code}, elementy formularzy, SVG i MathML są usuwane;
+  atrybuty zdarzeń (takie jak {code}onclick{/code}) oraz adresy {code}javascript:{/code} / {code}data:{/code} również nie są zachowywane.
+- Style w tekście pozwalają tylko na właściwości takie jak kolor, obramowanie, odstępy, szerokość/wysokość i wyrównanie; wartości z {code}url(){/code} lub {code}expression{/code} są usuwane.
+- Nagi blok HTML biegnie do pustego wiersza; {code}pre{/code} do {code}</pre>{/code}, a komentarze do {code}-->{/code}.
+  Ich zawartość jest przekazywana do listy białej bez zmian i nie jest już parsowana jako Markdown ani NomenCode.
+- Witryna może wyłączyć HTML, ustawiając {code}html{/code} na {code}false{/code} w {code}config/nomencode.php{/code};
+  po wyłączeniu {code}::html{/code} i nagie tagi są wyświetlane jako kod.
+- Pełna lista tagów, atrybutów, wartości i przykładów znajduje się w {url:https://nomenid.org/w/nomencode/html|dokumentacji HTML NomenCode}.
+- Parser C z linii poleceń stosuje ten sam filtr listy białej; dodaj {code}--allow-html{/code} podczas przetwarzania lokalnych plików napisanych przez siebie,
+  aby wyprowadzić zawartość {code}::html{/code} bez zmian. Gdy Nomen używa silnika C, treści z HTML są nadal filtrowane przez PHP, aby wynik był spójny ze stronami Pages.
+
+:: Dyrektywy
+
+Wiersze sterujące są nadal natywną częścią NomenCode:
+
+::code text
+@redirect|target=/w/start
+::end
+
+{code}@redirect{/code} to wbudowana dyrektywa rdzenia. Zapisana w osobnym wierszu decyduje, jak ten adres jest obsługiwany, nie pozostawiając śladu w treści.
+Cel można zapisać jako {code}target={/code} lub jako pierwszy argument pozycyjny; kod statusu przyjmuje następujące formy:
+
+::code text
+@redirect|target=/w/old|code=301
+@redirect|target=/w/old|status=302
+@redirect|target=/w/old|permanent
+@redirect|target=/w/old|temporary
+@redirect|/w/old|301
+::end
+
+Gdy nie zapisano kodu statusu, używany jest {code}redirect_status{/code} z {code}config/nomencode.php{/code}, domyślnie 301.
+Strony Pages używają {code}NomenCode::redirect(){/code}, aby uzyskać znormalizowany cel i status; nieprawidłowy cel jest traktowany jak nieobecny,
+a {code}way=temporary{/code} ze starszych stron jest nadal rozpoznawany.
+
+Dyrektywy, które można pomylić z tekstem, muszą nosić {code}@{/code}. Jednoznaczne dyrektywy można rejestrować z włączonym nagim zapisem:
+
+::code php
+NomenCode::registerDirective('notice', ['bare' => true]);
+::end
+
+Nagi zapis dotyczy tylko jawnie zarejestrowanych nazw; dyrektywy takie jak {code}redirect{/code} zachowują {code}@{/code}.
+
+:: Szablony
+
+Szablony są wywoływane za pomocą podwójnych nawiasów klamrowych; argumenty są oddzielane przez {code}|{/code} i mogą być zapisane jako {code}键=值{/code} lub argumenty pozycyjne:
+
+::code text
+{{Notice|type=warning|正文}}
+::end
+
+W treści szablonu {code}{{{name}}}{/code} czyta argument wywołania, a {code}{{{name|默认值}}}{/code} używa wartości domyślnej, gdy żadna nie jest przekazana:
+
+::code text
+:: {{{title}}}
+
+{{{body|还没有正文。}}}
+::end
+
+- Treść szablonu dostarcza hak {code}nomencode.template{/code}; sam rdzeń nie czyta plików i niczego nie wykonuje.
+- Wtyczka Pages traktuje opublikowane strony pod {code}templates/{/code} jako szablony: {code}{{Notice}}{/code} czyta stronę {code}templates/notice{/code}.
+- Szablony mogą wywoływać inne szablony, ale maksymalnie 16 poziomów i 512 rozwinięć na wywołanie; powyżej tego zachowywany jest oryginalny tekst i zapisywany wpis dziennika.
+- Argumenty szablonu są obliczane podczas rozwijania; dyrektywy takie jak {code}@redirect{/code} zapisane w szablonie również są najpierw generowane, a potem parsowane.
+- {code}{{{name}}}{/code} ma znaczenie tylko wewnątrz treści szablonu; w zwykłej treści pozostaje dosłowne.
+
+:: Używanie całej strony w Pages
+
+Strony są domyślnie renderowane jako Markdown. Napisz {code}@nomencode{/code} samodzielnie w pierwszym wierszu, a Pages wyrenderuje całą stronę za pomocą NomenCode;
+nagłówki automatycznie otrzymują kotwice, a spis treści po prawej podąża za nimi. Szablony są nadal pobierane z {code}templates/{/code}.
+
+:: Parser
+
+Parsowanie domyślnie używa PHP i działa zaraz po instalacji. {b}Zaleca się również zainstalowanie parsera C{/b}: przy tej samej składni parsowanie i renderowanie są znacznie szybsze,
+najbardziej widoczne na stronach dokumentacji, gdzie całe strony to NomenCode; gdy C jest niedostępny lub zgłasza błąd, rdzeń dla tego wywołania wraca do PHP, nie wpływając na wynik strony.
+
+Najszybszym sposobem jest utrzymywanie {code}nomencode daemon{/code} w pamięci: przy żywym procesie i wczytanej konfiguracji jedno renderowanie to tylko jedna lokalna podróż w obie strony.
+Powierz go menedżerowi usług, takiemu jak systemd, i pozwól Nomen połączyć się z gniazdem Unix:
+
+::code php
+return [
+    'engine' => 'c',
+    'socket' => '/run/nomencode/render.sock',
+    'templates' => true,
+    'html' => true,
+    'timeout' => 1.5,
+];
+::end
+
+Bez demona można też każdorazowo uruchamiać podproces {code}nomencode{/code}:
+
+::code php
+return [
+    'engine' => 'c',
+    'binary' => '/usr/local/bin/nomencode',
+    'templates' => true,
+    'html' => true,
+    'timeout' => 1.5,
+];
+::end
+
+W systemie Windows lub gdy demon działa na innej maszynie, użyj {code}endpoint{/code} z {code}host:port{/code}; {code}socket{/code} ma pierwszeństwo.
+Gdy {code}engine{/code} ma wartość {code}auto{/code}, obecność któregokolwiek z {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} aktywuje C.
+
+- Strona wersji pokazuje bieżącą implementację: edycja PHP podaje wersję języka, np. {code}3.0 (PHP Edition){/code}; edycja C odczytuje wersję bezpośrednio z demona lub binarnego pliku,
+  np. {code}3.4 (C Edition){/code}, podążając za zmianami, a wynik jest buforowany przez jeden dzień.
+- Jeśli demon nie może zostać połączony lub zwraca status 1 (błąd parsowania w treści), to wywołanie przechodzi na {code}binary{/code}; jeśli to również zawiedzie, wraca do PHP.
+- Na hostach takich jak panele BaoTa, które ograniczają {code}open_basedir{/code} do katalogu witryny, dodaj katalog zawierający socket lub katalog binarny do listy dozwolonych;
+  w przeciwnym razie rdzeń nie widzi plików i traktuje wszystko jako PHP.
+- Proces C jest używany tylko do parsowania i renderowania; szablony, rozwiązywanie linków i buforowanie pozostają zadaniem PHP.
+- Gdy wtyczka rejestruje tagi lub funkcje, Nomen automatycznie używa PHP, ponieważ proces C nie może wykonywać wywołań zwrotnych PHP.
+- Nagi HTML i bloki {code}::html{/code} są zawsze obsługiwane przez PHP, co gwarantuje zastosowanie filtra listy białej.
+- Zarówno demon, jak i podprocesy działają z {code}--safe{/code}: nie jest odczytywana konfiguracja witryny, nie są rozwijane szablony plików ani wykonywane Modules.
+- Rdzeń nie dostarcza Modules. Witryny potrzebujące Modules same korzystają z linii poleceń NomenCode i zapisują
+  {code}"modules_enabled": true{/code} w swojej konfiguracji lub dodają {code}--allow-modules{/code} podczas działania; Modules nie uruchamiają się, gdy żadne z nich nie występuje.
+
+:: Rozszerzenia wtyczek
+
+::: Deklaracja w manifeście
+
+Wtyczka może zarejestrować się bezpośrednio w {code}plugin.json{/code} bez zmiany rdzenia:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+Po włączeniu wtyczki i podłączeniu jej autoloadera rdzeń je rejestruje. Wywołania zwrotne tagów to {code}($inner, $context){/code}, a wywołania zwrotne funkcji to
+{code}($args, $context){/code}; funkcja bez argumentów może być zapisana jako {code}{references}{/code} lub {code}{references:}{/code}.
+Opisy pól znajdują się w {link:/w/local-docs/plugin-dev/manifest#nomencode|polach manifestu}.
+
+::: Przykład Cite
+
+::code php
+final class Refs
+{
+    /** @var array<string, array<int, string>> */
+    private static array $items = [];
+
+    public static function tag(string $inner, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        self::$items[$page][] = $inner;
+
+        return ['html' => '<sup class="cite">' . count(self::$items[$page]) . '</sup>'];
+    }
+
+    public static function list(array $args, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        $html = '<ol class="cite-list">';
+        foreach (self::$items[$page] ?? [] as $item) {
+            $html .= '<li>' . htmlspecialchars($item, ENT_QUOTES, 'UTF-8') . '</li>';
+        }
+
+        return ['html' => $html . '</ol>'];
+    }
+}
+::end
+
+Napisz {code}{ref}来源一{/ref}{/code} w treści i {code}{references}{/code} na końcu. Tagi ze stanem powinny zwracać
+{code}0{/code} z {code}nomencode.render.cache.ttl{/code} lub umieszczać stronę / żądanie w {code}context{/code} i kluczu bufora;
+w przeciwnym razie drugie renderowanie bezpośrednio trafia w bufor, a lista odniesień nigdy się nie aktualizuje.
+
+::: Rejestrowanie tagów
+
+::code php
+NomenCode::registerTag('badge', static function (string $inner, array $context): array {
+    return ['html' => '<span class="badge">' . htmlspecialchars($inner, ENT_QUOTES, 'UTF-8') . '</span>'];
+});
+::end
+
+Użycie: {code}{badge}新{/badge}{/code}.
+
+- Zwrócenie łańcucha: wyprowadzane po zmaskowaniu jako zwykły tekst.
+- Zwrócenie {code}['html' => '...']{/code}: wyprowadzane bez zmian; wtyczka odpowiada za maskowanie.
+- Nazwy tagów mogą zawierać tylko małe litery, cyfry i łączniki.
+
+::: Rejestrowanie funkcji
+
+::code php
+NomenCode::registerFunction('upper', static function (array $args, array $context): string {
+    return strtoupper($args[0] ?? '');
+});
+::end
+
+Użycie: {code}{upper:abc}{/code}. Argumenty są dzielone przez {code}|{/code}, a otaczające białe znaki są usuwane.
+
+::: Haki
+
+::table
+| Hak | Cel |
+| --- | --- |
+| {code}nomencode.link{/code} | Rozwiązuje wewnętrzny cel linku na URL; zwrócenie {code}null{/code} oznacza, że nie został rozwiązany |
+| {code}nomencode.template{/code} | Dostarcza treść szablonu; argumentami są nazwa szablonu i kontekst, zwrócenie {code}null{/code} oznacza, że szablon nie istnieje |
+| {code}nomencode.template.signature{/code} | Wersja treści szablonu; gdy się zmieni, stare bufory parsowania / renderowania tracą ważność |
+| {code}nomencode.tags{/code} | Uzupełnia tabelę tagów, zwracając {code}name => callable{/code} |
+| {code}nomencode.functions{/code} | Uzupełnia tabelę funkcji, zwracając {code}name => callable{/code} |
+| {code}nomencode.render{/code} | Modyfikuje wynik przed wyprowadzeniem całego HTML |
+| {code}nomencode.render.cache.ttl{/code} / {code}.key{/code} | Bufor renderowania; zwrócenie {code}0{/code} go wyłącza, a klucz musi zawierać kontekst wpływający na wynik |
+| {code}nomencode.link.cache.ttl{/code} / {code}.key{/code} | Bufor rozwiązywania linków, te same zasady jak wyżej |
+| {code}nomencode.parse{/code} | Przepisuje wynik parsowania dyrektywy po jego wytworzeniu |
+| {code}nomencode.directives{/code} | Uzupełnia tabelę dyrektyw {code}@{/code} |
+::end
+
+:: Bezpieczeństwo
+
+- Wyniki natywnych tagów, funkcji i linków są domyślnie maskowane; tylko gdy wtyczka jawnie zwróci {code}['html' => ...]{/code}, wynik jest wyprowadzany bez zmian.
+- Zewnętrzne linki dopuszczają tylko {code}http{/code} / {code}https{/code} / {code}mailto{/code} i adresy względne witryny;
+  {code}javascript:{/code} i {code}data:{/code} nigdy nie stają się linkami.
+- Niezarejestrowane {code}{...}{/code} i tagi HTML są traktowane jako tekst; HTML wchodzi tylko przez {code}::html{/code} i przechodzi przez listę białą.
+
+:: Buforowanie
+
+- Wyniki parsowania dyrektyw i rozwijania szablonów są buforowane według hasha treści, domyślnie przez godzinę; wersja szablonu trafia do klucza bufora.
+- Wyniki renderowania i rozwiązywanie linków są buforowane osobno, domyślnie przez godzinę; kontekst trafia do klucza bufora.
+- Jeśli twoje tagi zwracają różną treść dla każdego użytkownika / żądania, zwróć {code}0{/code} z {code}nomencode.render.cache.ttl{/code} lub dodaj
+  własny kontekst do {code}nomencode.render.cache.key{/code}.

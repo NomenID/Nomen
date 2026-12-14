@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Nomen menyediakan kedua-dua OAuth 2.0 dan OpenID Connect. Yang diterima pihak penyepadu ialah "siapa pengguna ini", tanpa melibatkan data lain tapak:
+
+::* Hanya perlukan identiti dan bersedia memanggil {code}/api/userinfo{/code} sendiri: gunakan aliran kod kebenaran OAuth 2.0.
+::* Klien OIDC piawai: baca dokumen penemuan dan ambil identiti terus daripada {code}id_token{/code}, tanpa memanggil antara muka sekali lagi.
+
+{b}Tiada suis diperlukan{/b}: ia sentiasa tersedia jika PHP ada sambungan openssl; tanpa openssl hanya OAuth biasa disediakan dan tiada {code}id_token{/code} diterbitkan.
+
+:: Cipta aplikasi dahulu
+
+Cipta dalam bahagian "Aplikasi" panel pentadbir, atau pada platform terbuka (dengan {code}open-platform{/code} dipasang) biarkan pembangun mencipta sendiri. Dua perkara perlu diisi:
+
+::table
+| Medan | Keterangan |
+| --- | --- |
+| Alamat panggil balik | Ke mana kod kebenaran dihantar. {b}Mesti padan bait demi bait{/b}, satu garis miring lebih pun tidak boleh |
+| scope | Tandakan scope yang dibenarkan |
+::end
+
+Selepas dicipta anda mendapat {code}client_id{/code} dan {code}client_secret{/code}. {b}secret hanya dipaparkan sekali{/b}; jika hilang, hanya boleh set semula. Aplikasi yang memerlukan PKCE boleh menandakan "Paksa PKCE" pada aplikasi ({code}oauth_clients.pkce_required{/code}).
+
+CaelLabID ialah salah satu contohnya, platform terbukanya di {url:https://id.caellab.com/open|https://id.caellab.com/open}; contoh Nomen lain menggantikan domain dalam contoh dengan domain sendiri.
+
+:: scope dan risiko
+
+Halaman kebenaran disusun mengikut tahap risiko: scope berisiko rendah ditandakan secara lalai, yang sederhana dan tinggi tidak, dan pengguna perlu menandakannya sendiri; jika risiko sederhana atau tinggi ditandakan, satu pengesahan lagi muncul sebelum dihantar.
+
+::table
+| scope | Risiko | Apa yang diberi |
+| --- | --- | --- |
+| {code}openid{/code} | rendah | Sentiasa diberi, hanya {code}sub{/code} |
+| {code}profile{/code} | rendah | Nama pengguna, nama paparan, avatar |
+| {code}email{/code} | sederhana | E-mel yang disahkan |
+| {code}gender{/code} | sederhana | Jantina |
+| {code}birthdate{/code} | sederhana | Tarikh lahir, {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | tinggi | Menerbitkan kunci Bot bagi pihak pengguna; kunci boleh menulis bagi pihaknya |
+::end
+
+Tahap diubah dalam {code}scope_risks{/code} di {code}config/app.php{/code}, hanya {code}low{/code} / {code}medium{/code} / {code}high{/code} diterima; scope yang ditambah plugin dikira {code}high{/code} jika tidak mengisytiharkan risiko. Jika selepas perubahan senarai scope dalam dokumen penemuan tidak turut dikemas kini, kekurangannya di sini.
+
+Di tapak dengan {code}quick-central-login{/code} dipasang, aplikasi pihak pertama melangkau pengesahan sepenuhnya — itu direka atas dasar "aplikasi ini milik tapak itu sendiri"; satu-satunya petunjuk untuk pengguna tinggal {code}spicallogin{/code} dalam panggil balik.
+
+:: Titik akhir
+
+::table
+| Alamat | Kegunaan |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | Dokumen penemuan: titik akhir, scope, algoritma tandatangan; klien piawai biasanya membaca ini sahaja |
+| {code}/oidc/jwks.json{/code} | Kunci awam tandatangan {code}id_token{/code} (RS256), dengan {code}kid{/code} |
+| {code}/oauth/authorize{/code} | Halaman kebenaran (dikongsi antara OAuth dan OIDC) |
+| {code}/oauth/token{/code} | Menukar kod kebenaran dengan token, memperbaharui token |
+| {code}/api/userinfo{/code} | Membaca maklumat pengguna (Bearer) |
+| {code}/api/token-info{/code} | Memeriksa sama ada token sah |
+| {code}/oauth/revoke{/code} | Membatalkan token |
+::end
+
+{code}issuer{/code} dalam dokumen penemuan diambil daripada {code}base_url{/code}; pihak penyepadu mengesahkan {code}iss{/code} berdasarkan itu.
+
+{b}nginx mesti membenarkan {code}/.well-known/{/code} melalui{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Simptom kekurangannya: "dokumen penemuan memberi 404, titik akhir lain normal" — mudah disilap sebagai OIDC tidak dilaksanakan.
+
+:: Aliran kod kebenaran
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+Selepas pengguna mengesahkan, dihalakan semula:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}{code}state{/code} mesti disahkan{/b}, jika tidak ia CSRF.
+::* {b}{code}spicallogin{/code} hanyalah tanda "log masuk pantas"{/b}; jangan bandingkan nilainya (berbeza antara tapak), anggap sebagai petunjuk apabila melihatnya.
+::* {code}code{/code} sah selama {b}10 minit{/b} dan terbatal serta-merta selepas satu penggunaan.
+
+Menukar dengan token:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+Anda juga boleh meletakkan {code}client_id{/code} / {code}client_secret{/code} dalam borang; kedua-duanya disokong. Respons:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: Token
+
+::table
+| Jenis | Tempoh sah |
+| --- | --- |
+| Kod kebenaran | 10 minit |
+| access_token | 1 jam |
+| refresh_token | 180 hari; {b}sekali diperbaharui, yang lama terus terbatal{/b} |
+::end
+
+Token hanya disimpan sebagai hash; selepas diterbitkan, tapak sendiri pun tidak dapat mendapatkan teks asal. Pembatalan menggunakan {code}POST /oauth/revoke{/code} ({code}token{/code} + pilihan {code}token_type_hint=access_token|refresh_token{/code}), sentiasa membalas 200.
+
+Apabila diperbaharui, tempoh sah {code}refresh_token{/code} baharu dikira semula dari 180 hari.
+
+:: id_token
+
+{code}id_token{/code} ialah JWT ditandatangani RS256, {code}kid{/code}-nya sepadan dengan JWKS.
+
+::table
+| claim | Bila wujud | Keterangan |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | sentiasa | {code}aud{/code} ialah client_id; {code}exp{/code} mengikut {code}access_token_ttl{/code} |
+| {code}nonce{/code} | apabila permintaan kebenaran membawa {code}nonce{/code} | Ditulis semula seperti asal; klien membandingkannya sendiri |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | apabila scope mengandungi {code}profile{/code} | {code}picture{/code} ialah alamat mutlak |
+| {code}email{/code} / {code}email_verified{/code} | apabila scope mengandungi {code}email{/code} |  |
+| {code}gender{/code} | apabila scope mengandungi {code}gender{/code} | Nilai ditentukan oleh {code}config/genders.php{/code} |
+| {code}birthdate{/code} | apabila scope mengandungi {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; jika tidak diisi, claim ini tidak keluar |
+::end
+
+{b}{code}sub{/code} adalah pada peringkat aplikasi{/b}: orang yang sama mendapat {code}sub{/code} berbeza dalam aplikasi berbeza, dan ia nilai yang sama yang dikembalikan {code}/api/userinfo{/code}. Untuk mengaitkan merentas aplikasi perlu cara lain.
+
+Apabila token diperbaharui, {code}id_token{/code} turut diterbitkan semula, tetapi {code}nonce{/code} tidak ditulis lagi (spesifikasi hanya memintanya pada langkah kod kebenaran).
+
+:: Kunci tandatangan
+
+RSA 2048 dijana pada penggunaan pertama dan disimpan dalam {code}data/oidc-key.json{/code} (0600, tidak masuk repositori, tidak masuk pakej keluaran).
+
+::* {b}Memadam fail ini sama dengan menukar kunci{/b}: pihak penyepadu yang menyimpan cache JWKS perlu mengambilnya semula, dan setiap id_token yang telah diterbitkan gagal pengesahan.
+::* Berkongsi kunci merentas beberapa mesin memerlukan perkongsian {code}data/{/code}.
+::* Tanpa openssl, {code}jwks.json{/code} mengembalikan senarai kosong dan {code}/oauth/token{/code} tidak menerbitkan {code}id_token{/code}; selebihnya berjalan normal.
+
+:: Mengesahkan id_token
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}Jangan hanya membaca payload tanpa mengesahkan tandatangan{/b}: {code}id_token{/code} ialah JWT, payloadnya base64 — sesiapa pun boleh mengubahnya.
+
+:: Maklumat pengguna
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+Medan diberi mengikut scope: {code}openid{/code} memberi {code}sub{/code}; {code}profile{/code} memberi {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} memberi {code}email{/code} / {code}email_verified{/code};
+{code}gender{/code} memberi {code}gender{/code}; {code}birthdate{/code} memberi {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Jika dua yang terakhir tidak diisi, {code}null{/code} dikembalikan dan pihak penyepadu boleh membersihkan nilai lama berdasarkan itu.
+
+::* {b}{code}avatar{/code} mungkin laluan relatif dalam tapak{/b}; tambahkan alamat tapak di hadapannya sebelum digunakan.
+::* {b}{code}sub{/code} adalah pada peringkat aplikasi{/b}; jangan gunakannya untuk mengenal pasti orang yang sama merentas aplikasi.
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| Bentuk | Token bertandatangan sekali guna | Perlu dipanggil dengan Bearer setiap kali |
+| {code}picture{/code} | Alamat mutlak | {code}avatar{/code} ialah laluan relatif dalam tapak |
+| Penyesuaian claim | Hook {code}oidc.claims{/code} | Hook {code}userinfo.claims{/code} |
+::end
+
+Dua hook tidak berkaitan: {code}oidc.claims{/code} hanya mempengaruhi id_token.
+
+:: Had kadar
+
+::table
+| Titik akhir | Had (setiap IP peminta) |
+| --- | --- |
+| {code}/oauth/token{/code} | 30 kali / minit |
+| {code}/api/userinfo{/code} | 60 kali / minit |
+| {code}/api/token-info{/code} | 30 kali / minit |
+::end
+
+Melebihi had membalas 429, dengan pengepala respons {code}Retry-After{/code}. {b}Untuk panggilan antara pelayan, jangan tukar token untuk setiap pengguna{/b}; cache access_token sehingga tamat tempoh.
+
+:: Ralat
+
+Format seragam:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | Punca biasa |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret salah, atau kaedah pengesahan tidak betul |
+| {code}invalid_grant{/code} | Kod tamat, telah digunakan, atau redirect_uri tidak sepadan |
+| {code}invalid_request{/code} | Parameter kurang, atau {code}response_type{/code} salah |
+| {code}invalid_scope{/code} | Meminta scope yang tidak ditandakan |
+| {code}rate_limited{/code} | Had kadar tercetus |
+::end
+
+{code}redirect_uri{/code} tidak sepadan ialah kes paling biasa. Semasa menyahpepijat, cetak kedua-dua alamat dan bandingkan aksara demi aksara, beri perhatian kepada garis miring akhir, http/https dan nombor port.
+
+:: Ujian
+
+Tanpa akaun sebenar sebahagian besar boleh disahkan:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+Jika struktur betul dan {code}kid{/code} sepadan dengan kunci awam, rantaian tandatangan berfungsi. Log masuk sebenar masih memerlukan pengguna meluluskan kebenaran (mungkin juga pengesahan dua langkah).
+
+:: Perangkap
+
+::* {b}Proksi songsang hanya membenarkan {code}/oauth/*{/code}{/b}: dokumen penemuan memberi 404.
+::* {b}Cloudflare menyimpan cache {code}/.well-known/*{/code}{/b}: selepas penggiliran kunci, pihak penyepadu masih mendapat yang lama. Beri laluan ini cache pendek.
+::* {b}{code}iss{/code} dan {code}base_url{/code} tidak sepadan{/b}: domain ditukar tetapi {code}base_url{/code} tidak, jadi pengesahan {code}iss{/code} semua pihak penyepadu gagal.
+::* {b}Kebenaran fail kunci persendirian{/b}: {code}data/oidc-key.json{/code} mesti 0600 dan pemiliknya {code}www{/code}.
+::* {b}Satu garis miring lebih dalam {code}redirect_uri{/code}{/b}: menukar kod kebenaran dengan token terus gagal dengan {code}invalid_grant{/code}.
+
+:: Senarai semak
+
+::* [ ] Dokumen penemuan membalas 200 dan {code}issuer{/code} ialah alamat yang betul
+::* [ ] {code}jwks.json{/code} mempunyai {code}kid{/code}
+::* [ ] nginx membenarkan {code}/.well-known/{/code} melalui
+::* [ ] {code}data/oidc-key.json{/code} ada dalam sandaran
+::* [ ] {code}state{/code} telah disahkan
+::* [ ] Tandatangan disahkan dan {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code} telah disemak
+::* [ ] {code}sub{/code} digunakan sebagai kunci utama pengguna, bukan e-mel
+::* [ ] {code}refresh_token{/code} disimpan dan "yang lama terbatal" dikendalikan
+::* [ ] Token dicache sehingga tamat tempoh, tidak ditukar pada setiap permintaan

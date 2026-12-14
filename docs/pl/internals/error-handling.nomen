@@ -1,0 +1,110 @@
+<h1>Obsługa błędów</h1>
+
+Zasada jest tylko jedna: {b}sam krok zgłaszania błędu nie może się wyłożyć{/b}. Dlatego strona błędu nie czyta pakietu językowego, nie czyta skórki i nie odpytuje bazy danych — jeśli cokolwiek z tych trzech się zepsuje,
+nadal zobaczysz czytelne zdanie, a nie biały ekran.
+
+:: Strona błędu
+
+{code}src/ErrorPage.php{/code} obsługuje wszystkie wyjścia:
+
+::table
+| Punkt wejścia | Wyzwalacz |
+| --- | --- |
+| {code}Response::error($code, $message){/code} | Kontroler sam zgłasza błąd |
+| {code}set_exception_handler{/code} | Nieprzechwycony wyjątek |
+| {code}register_shutdown_function{/code} | Prawdziwy błąd krytyczny (brak pamięci, błąd parsowania) |
+::end
+
+Najpierw wyrzuca cały niedokończony HTML z bufora, a potem renderuje, więc nie pojawi się „strona wyrenderowana w połowie + pod spodem czerwony tekst".
+
+{code}Response::error(){/code} obsługuje kody: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Wystarczy wywołać je w pluginie:
+
+::code php
+Response::error(404);                                  // 最常用：不告诉对方这条存不存在
+Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+::end
+
+{b}Przekroczenie uprawnień zawsze zwracaj 404, nie 403{/b}: 403 potwierdza, że „ten rekord istnieje", i może być wykorzystane do sondowania.
+
+:: Numer dla 500
+
+Przy 500 i wyżej generowany jest 8-cyfrowy numer szesnastkowy, zapisywany jednocześnie do logu błędów i na stronie:
+
+::code
+[nomen] [3f9a1c7e] error 500 @ /admin/users
+[nomen] [3f9a1c7e] RuntimeException: ... in /www/wwwroot/x/src/Foo.php:42 @ /admin/users
+::end
+
+Niech użytkownik przekaże ci ten numer; {code}grep 3f9a1c7e{/code} pozwala namierzyć ten konkretny przypadek. 4xx nie generuje numeru (to normalna odmowa, nie awaria).
+
+:: APP_DEBUG
+
+Gdy w {code}.env{/code} jest {code}APP_DEBUG=1{/code}, strona 500 pokazuje typ wyjątku, komunikat, numer linii w pliku i stos wywołań; po wyłączeniu pokazuje tylko numer.
+
+{b}Nigdy nie włączaj tego na produkcji.{/b} Ujawnia ścieżki plików i wewnętrzną strukturę. Lokalnie debugowanie z nim jest wygodne, ale przed wydaniem sprawdź:
+
+::code bash
+grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+::end
+
+:: Log
+
+Wszystko idzie przez {code}error_log(){/code} i trafia do logu błędów PHP-FPM (przy 宝塔 jest to {code}/www/wwwlogs/<域名>.error.log{/code}). Z prefiksem w nawiasach kwadratowych,
+żeby łatwo było grepować:
+
+::table
+| Prefiks | Źródło |
+| --- | --- |
+| {code}[nomen]{/code} | Błąd rdzenia |
+| {code}[Plugins]{/code} | Ładowanie pluginów, rejestracja hooków |
+| {code}[SECURITY]{/code} | Problemy konfiguracyjne, np. nie ustawionego pepper |
+| {code}[Session]{/code} / {code}[redis]{/code} | Fallback backendu sesji |
+::end
+
+Debugowanie w pluginie też pisz w tym formacie:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{b}Nie zapisuj danych użytkownika do logu{/b}: e-mail, prywatne dane poza IP, tokeny i hashe haseł — nic z tego. Logi zobaczy admin, bywają backupowane i mogą zostać wklejone publicznie.
+
+:: Typowe kody błędów
+
+::table
+| Kod | Kiedy używać |
+| --- | --- |
+| 400 | Parametry niepoprawne (nie chodzi o brak CSRF; tam ustal semantykę 419/403 sam) |
+| 403 | Wiadomo, kto to jest, ale nie ma uprawnień |
+| 404 | Zasób nie istnieje albo nie chcesz zdradzić, czy istnieje |
+| 405 | Zła metoda (interfejs GET wywołany przez POST) |
+| 429 | Limit żądań (nagłówek odpowiedzi z {code}Retry-After{/code}) |
+| 500 | Problem z kodem/konfiguracją |
+| 503 | Konserwacja, zależność niedostępna |
+::end
+
+:: Biały ekran / ucięta strona
+
+::table
+| Objaw | Na co patrzeć najpierw |
+| --- | --- |
+| Całkiem biało, zero wyniku | Błąd krytyczny PHP przechwycony przez shutdown, ale w logu powinno być {code}[nomen] [xxxx]{/code} |
+| Pół strony + dalej urwane | Szablon {code}require{/code}uje nieistniejący plik albo {code}exit{/code} przerywa działanie przedwcześnie |
+| 500, ale w logu brak {code}[nomen]{/code} | Może być błąd na poziomie nginx / php-fpm (502, odrzucone połączenie), nie PHP |
+| Znaki zamieniają się w znaki zapytania | Połączenie z bazą nie ma ustawionego utf8mb4 albo sam plik nie jest UTF-8 |
+::end
+
+{code}php -l{/code} sprawdza tylko składnię; błędy runtime (wywołanie nieistniejącej metody, niezgodność typów) trzeba namierzyć przez log. PHP 8 jest surowy jeśli chodzi o typy,
+więc fallback w rodzaju {code}$x ?? ''{/code} musi być tam, gdzie jest potrzebny.
+
+:: Modyfikacja strony błędu
+
+Styl i tekst {code}ErrorPage{/code} są wbudowane i {b}nie przechodzą przez skórkę{/b} (pokazują się nawet gdy skórka jest zepsuta). Zmienić można je tylko w {code}src/ErrorPage.php{/code} — w publicznie wydawanych projektach to niezalecane, bo aktualizacja nadpisze zmiany. Jeśli naprawdę chcesz branding, zmień statyczne stringi w tym miejscu, nie podpinaj bazy danych.
+
+:: Lista kontrolna
+
+::* [ ] {code}APP_DEBUG{/code} na produkcji wyłączony
+::* [ ] Nowe {code}Response::error(){/code} używa właściwego kodu (nie wszędzie 500)
+::* [ ] Przekroczenie uprawnień zwraca 404
+::* [ ] Numer 500 da się znaleźć w logu
+::* [ ] W logu nie ma haseł, tokenów ani kluczy prywatnych

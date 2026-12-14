@@ -1,0 +1,110 @@
+<h1>Foutafhandeling</h1>
+
+Er geldt maar één principe: {b}de foutmelding zelf mag nooit meer crashen{/b}. Daarom leest de foutpagina geen taalpakket, geen skin en geen database — als een van deze drie stuk is,
+zie je nog steeds een leesbare zin in plaats van een wit scherm.
+
+:: Foutpagina
+
+{code}src/ErrorPage.php{/code} verzorgt alle uitgangen:
+
+::table
+| Ingang | Trigger |
+| --- | --- |
+| {code}Response::error($code, $message){/code} | Controller meldt zelf een fout |
+| {code}set_exception_handler{/code} | Niet-afgevangen uitzondering |
+| {code}register_shutdown_function{/code} | Echte fatale fout (geheugen uitgeput, parsefout) |
+::end
+
+Het gooit eerst alle halve HTML in de buffer weg en rendert dan pas, dus je krijgt nooit "pagina half gerenderd + daaronder rode tekst".
+
+{code}Response::error(){/code} ondersteunt deze codes: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Roep het gewoon aan vanuit een plugin:
+
+::code php
+Response::error(404);                                  // 最常用：不告诉对方这条存不存在
+Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+::end
+
+{b}Toegang buiten je rechten is altijd 404, niet 403{/b}: 403 bevestigt dat "dit record bestaat", en kan worden gebruikt om te sonderen.
+
+:: Nummer voor 500
+
+Bij 500 en hoger wordt een 8-cijferig hexadecimaal nummer gegenereerd, dat zowel in het foutlogboek als op de pagina terechtkomt:
+
+::code
+[nomen] [3f9a1c7e] error 500 @ /admin/users
+[nomen] [3f9a1c7e] RuntimeException: ... in /www/wwwroot/x/src/Foo.php:42 @ /admin/users
+::end
+
+Laat de gebruiker dit nummer aan jou doorgeven; met {code}grep 3f9a1c7e{/code} kun je die ene keer terugvinden. 4xx genereert geen nummer (dat is een normale weigering, geen storing).
+
+:: APP_DEBUG
+
+Wanneer {code}APP_DEBUG=1{/code} in {code}.env{/code} staat, toont de 500-pagina het uitzonderingstype, het bericht, het regelnummer in het bestand en de call stack; uitgeschakeld toont hij alleen het nummer.
+
+{b}Nooit aanzetten in productie.{/b} Het stelt bestandspaden en interne structuur bloot. Lokaal debuggen is er prettig mee, maar controleer vóór oplevering:
+
+::code bash
+grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+::end
+
+:: Logboek
+
+Alles loopt via {code}error_log(){/code} en wordt geschreven naar het foutlogboek van PHP-FPM (bij 宝塔 is dat {code}/www/wwwlogs/<域名>.error.log{/code}). Met een prefix tussen vierkante haken,
+handig voor grep:
+
+::table
+| Prefix | Bron |
+| --- | --- |
+| {code}[nomen]{/code} | Kernfout |
+| {code}[Plugins]{/code} | Plugin laden, hook registreren |
+| {code}[SECURITY]{/code} | Configuratieproblemen zoals pepper niet ingesteld |
+| {code}[Session]{/code} / {code}[redis]{/code} | Fallback van de sessie-backend |
+::end
+
+Schrijf je debug in een plugin ook op deze manier:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{b}Schrijf geen gebruikersgegevens naar het logboek{/b}: e-mail, privacy naast IP, tokens en wachtwoordhashes allemaal niet. Logs worden door beheerders gezien, worden geback-upt en kunnen worden rondgestuurd.
+
+:: Veelvoorkomende foutcodes
+
+::table
+| Code | Wanneer gebruiken |
+| --- | --- |
+| 400 | Parameters ongeldig (niet het ontbreken van CSRF; dat heeft zijn eigen 419/403-semantiek) |
+| 403 | Duidelijk wie de tegenpartij is, maar geen rechten |
+| 404 | Resource bestaat niet, of je wilt niet laten weten of die bestaat |
+| 405 | Verkeerde methode (GET-interface met POST aangeroepen) |
+| 429 | Rate limiting (responsheader met {code}Retry-After{/code}) |
+| 500 | Probleem met code/configuratie |
+| 503 | In onderhoud, afhankelijkheid niet beschikbaar |
+::end
+
+:: Wit scherm / halve pagina
+
+::table
+| Symptoom | Waar eerst naar kijken |
+| --- | --- |
+| Helemaal wit, geen enkele output | Fatale PHP-fout is door shutdown opgevangen, maar er hoort {code}[nomen] [xxxx]{/code} in het logboek te staan |
+| Halve pagina + daarna afgebroken | De template {code}require{/code}t een niet-bestaand bestand, of {code}exit{/code} beëindigt het script vroegtijdig |
+| 500 maar geen {code}[nomen]{/code} in het logboek | Mogelijk een fout op nginx / php-fpm-niveau (502, verbinding geweigerd), niet PHP |
+| Tekens worden allemaal vraagtekens | De databaseverbinding heeft geen utf8mb4, of het bestand zelf is geen UTF-8 |
+::end
+
+{code}php -l{/code} controleert alleen de syntax; runtimefouten (een niet-bestaande methode aanroepen, type mismatch) moet je via het logboek opsporen. PHP 8 is streng op types,
+dus een fallback als {code}$x ?? ''{/code} moet er staan waar dat nodig is.
+
+:: Aanpassen van de foutpagina
+
+De stijl en tekst van {code}ErrorPage{/code} zijn ingebouwd en gaan {b}niet via de skin{/b} (hij wordt ook getoond als de skin kapot is). Wil je het veranderen, dan kan dat alleen in {code}src/ErrorPage.php{/code} — in publiek uitgebrachte projecten is dat af te raden, want een upgrade overschrijft het. Voor echte branding pas je de statische strings daar aan; koppel geen database aan.
+
+:: Controlelijst
+
+::* [ ] {code}APP_DEBUG{/code} staat uit in productie
+::* [ ] Nieuwe {code}Response::error(){/code} gebruikt een passende code (niet overal 500)
+::* [ ] Toegang buiten je rechten geeft 404
+::* [ ] Het 500-nummer is terug te vinden in het logboek
+::* [ ] Geen wachtwoorden, tokens of privésleutels in het logboek

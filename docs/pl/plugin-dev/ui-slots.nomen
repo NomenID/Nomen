@@ -1,0 +1,91 @@
+<h1>Sloty interfejsu</h1>
+
+Strony logowania, rejestracji i weryfikacji dwuetapowej rdzenia zostawiają kilka pustych slotów. Wtyczka wystarczy, że wstawi tam HTML — nie trzeba edytować stron Vue rdzenia ani utrzymywać fork frontendu.
+
+:: Dostępne sloty
+
+::table
+| Nazwa | Położenie |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | Nad głównym przyciskiem strony logowania (wspólny dla trzech paneli: hasła, kodu e-mail i biometrii) |
+| {code}auth.register.before_submit{/code} | Nad przyciskiem «Zakończ rejestrację» w ostatnim kroku formularza rejestracji (renderowany tylko w tym kroku) |
+| {code}auth.2fa.before_submit{/code} | Nad głównym przyciskiem strony weryfikacji dwuetapowej |
+::end
+
+:: Kontrakt
+
+Rdzeń renderuje na stronie pusty kontener:
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+Podczas montowania i odmontowywania na {code}document{/code} wysyłane są dwa zdarzenia:
+
+::table
+| Zdarzenie | {code}detail{/code} | Kiedy |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | Gdy slot trafi do DOM |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | Przed usunięciem slotu |
+::end
+
+Skrypt wtyczki ładuje się przez {code}Plugins::script('<slug>', 'js/your-slot.js'){/code}. W skrypcie:
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: Uwagi
+
+::* {b}Strona logowania ma trzy elementy o tej samej nazwie{/b} (panele hasła, kodu e-mail i biometrii), ale jednocześnie montowany jest tylko bieżący panel. Przełączenie panelu najpierw wysyła {code}nomen:slot-unmount{/code}, a potem {code}nomen:slot{/code} dla nowego panelu — zawsze sprzątaj w unmount.
+::* {b}Skrypt może załadować się później niż rdzeń{/b}: jeśli tak się stanie, najpierw przeskanuj istniejące sloty przez {code}querySelectorAll('[data-nomen-slot="..."]'){/code}.
+::* {b}Sloty są domyślnie puste{/b}: nie zakładaj, że wtyczka na pewno istnieje; rdzeń nie zgłasza błędu z powodu pustego slotu.
+::* Zewnętrzna warstwa slotu ma {code}display: contents{/code}, więc zawartość wtyczki uczestniczy bezpośrednio w układzie rodzica; nie polegaj na tym, że to blokowy box.
+::* Montuj tylko własny interfejs; nie zastępuj ani nie usuwaj formularzy i przycisków rdzenia.
+
+Nowe sloty dopisywane są do tej tabeli; wtyczki nie powinny zgadywać nazw {code}data-*{/code}.

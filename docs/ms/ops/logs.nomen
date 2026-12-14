@@ -1,0 +1,107 @@
+<h1>Log dan pemantauan</h1>
+
+Apabila masalah timbul, log adalah perkara yang paling berharga. Log Nomen terbahagi kepada tiga lapisan: nginx, PHP-FPM, dan aplikasi.
+
+:: Di mana ia berada
+
+::table
+| Log | Lokasi (panel BT) | Kandungan |
+| --- | --- | --- |
+| akses nginx | {code}/www/wwwlogs/<域名>.log{/code} | Setiap permintaan: IP, UA, kod status, masa diambil |
+| ralat nginx | {code}/www/wwwlogs/<域名>.error.log{/code} | Time out upstream, ranap PHP |
+| PHP-FPM | Sama ({code}error_log{/code} menunjuk ke situ) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| Aplikasi | Sama | Output {code}error_log(){/code} |
+::end
+
+Tanpa panel BT: lihat {code}error_log{/code} dalam {code}php.ini{/code} dan arahan {code}access_log{/code} / {code}error_log{/code} nginx.
+
+:: Konvensyen awalan
+
+::table
+| Awalan | Sumber | Perlu diambil tindakan? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | Ralat teras; ralat 500 membawa kod 8 aksara | Perlu dilihat |
+| {code}[Plugins]{/code} | Kegagalan pemuatan plugin / pendaftaran hook | Perlu dilihat |
+| {code}[SECURITY]{/code} | Perkara seperti pepper tidak ditetapkan | {b}Mesti dilihat{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | Fallback backend | Kadang-kadang |
+| {code}[GeoIP]{/code} | Pustaka hilang / kegagalan menghurai | Abaikan |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: Cara menyiasat ralat pengguna
+
+Pengguna memberi anda kod 8 aksara (yang dipaparkan pada halaman):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+Kod hanya wujud untuk ralat di atas 500; 4xx tidak menjananya (itu ialah penolakan biasa).
+
+Tiada kod? Berikan satu titik masa dan alamat halaman:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: Apa yang log akses perlihatkan
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}Perhatikan log_format nginx{/b}: format lalai tidak mengandungi masa; anda perlu menambah {code}$request_time{/code} sendiri dalam vhost.
+
+:: Jangan harap perkara berikut daripada log
+
+::* {b}Log ralat PHP mungkin dimatikan{/b}: dengan {code}display_errors=Off{/code} dan {code}log_errors=Off{/code} tiada apa-apa yang ditulis. Semak dengan
+  {code}php -i | grep log_errors{/code}.
+::* {b}Log CLI dan FPM bukan di tempat yang sama{/b}: ralat {code}php bin/nomen{/code} pergi ke stderr, bukan ke log nginx.
+::* {b}{code}error_log(){/code} menulis ke error_log PHP{/b}, bukan fail milik aplikasi. Untuk memisahkannya, gunakan {code}error_log($msg, 3, '/path'){/code}.
+
+:: Pemantauan
+
+Jika prob luaran sudah mencukupi, jangan pasang sekumpulan agen. Sekurang-kurangnya:
+
+::# {b}Prob HTTP{/b}: lawati alamat yang benar-benar merender PHP ({code}/special/version{/code}), sekali seminit, amaran selepas 3 kegagalan berturut-turut.
+::# {b}Cakera{/b}: amaran melebihi 85%.
+::# {b}Sijil{/b}: amaran 14 hari sebelum tamat tempoh.
+::# {b}Sandaran{/b}: amaran apabila fail tidak dikemas kini selama lebih 26 jam.
+
+Jika anda mengehos sendiri Uptime Kuma, data degupan jantung berada dalam MySQL (bukan SQLite). Untuk menyemak status terakhir:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+Apabila berlaku gangguan, lihat {b}garis masa{/b} dahulu (bila, laman mana, sebab apa) — lebih tepat daripada persampelan berulang sendiri.
+
+:: Penyimpanan dan privasi
+
+::* Log akses mengandungi IP dan UA, yang merupakan maklumat peribadi; tulis tempoh penyimpanan dalam dasar privasi.
+::* {b}Jangan log token, kata laluan, atau kod e-mel{/b}. Selepas nyahpepijat, ingat untuk membuang baris {code}error_log{/code} itu.
+::* Log yang dimampatkan disimpan selama 14 hari cukup untuk mencari masalah terkini; untuk trend jangka panjang lihat pemantauan, bukan log.
+
+:: Senarai semak
+
+::* [ ] {code}log_errors{/code} dihidupkan dan ralat ada tempat untuk mendarat
+::* [ ] Rotasi log telah dikonfigurasi dan {code}logrotate -d{/code} telah dijalankan secara dry-run
+::* [ ] kod 500 boleh dicari dalam log
+::* [ ] ada prob HTTP dan ia menyasarkan halaman dinamik
+::* [ ] tiada nilai sensitif dalam log

@@ -1,0 +1,37 @@
+<h1>Open platform</h1>
+
+Een selfservice-ingang voor apps van derden: ontwikkelaars registreren zich, maken OAuth-apps aan en wijzigen callback-adres en scopes. {b}Apps kunnen ook zonder installatie in het beheerpaneel worden aangemaakt{/b}; 
+de {code}OAuthClients{/code} van de kern hangt niet af van plugins.
+
+:: Waar hij wordt ingeschakeld
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{"base_path": "/open"}
+::end
+
+Wijzigbaar vanaf de pagina «Toegangspunt» in het beheerpaneel. Standaardadres {code}/open{/code}.
+
+:: Wat ontwikkelaars kunnen doen
+
+::table
+| Adres | Functie |
+| --- | --- |
+| {code}/open{/code} | Startpagina van het portaal |
+| {code}/open/dashboard{/code} | Mijn apps |
+| {code}/open/apps/create{/code} | App maken |
+| {code}/open/apps/{clientId}{/code} | Details, configuratie wijzigen, secret resetten, verwijderen |
+| {code}/open/settings{/code} | Ontwikkelaarsprofiel |
+::end
+
+Beheerders zien alle apps op de pagina «Apps» in het beheerpaneel en kunnen ontwikkelaarsaccounts op de pagina «Ontwikkelaars» activeren of deactiveren.
+
+:: Na het uitschakelen
+
+De apps blijven bestaan en kunnen nog steeds autoriseren; ontwikkelaars zien alleen de beheerinterface niet meer. De autorisatie- en tokenstromen van de kern worden helemaal niet beïnvloed.
+
+:: Details
+
+Datatabellen, routenlijst, valkuilen: zie {link:plugins/open-platform.md|Officieel plugin / Open Platform}.
+Hoe aangesloten partijen deze apps gebruiken om identiteit te verkrijgen: zie {link:oidc.md|OpenID Connect}.

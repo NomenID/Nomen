@@ -1,0 +1,144 @@
+<h1>Migracje i polecenia</h1>
+
+Jeśli wtyczka ma przechowywać dane, utwórz {b}własne tabele{/b}. Struktura tabel rdzenia nie jest API dla wtyczek — zmienia się wraz z wersjami i wtyczki nie powinny jej dotykać.
+
+:: Pliki migracji
+
+::code
+plugins/example/database/migrations/
+├── 20261113_create_bookmarks.mysql.sql
+└── 20261113_create_bookmarks.sqlite.sql
+::end
+
+Zasada nazewnictwa: {code}<data>_<co zrobiono>.sql{/code}; jeśli trzeba odróżnić bazy danych, użyj przyrostków {code}.mysql.sql{/code} / {code}.sqlite.sql{/code}.
+
+::table
+| Przyrostek | Kiedy jest uruchamiany |
+| --- | --- |
+| {code}.mysql.sql{/code} | MySQL / MariaDB ({code}mariadb{/code} traktowane jak {code}mysql{/code}) |
+| {code}.sqlite.sql{/code} | SQLite |
+| {code}.sql{/code} | Uruchamiany na obu (SQL musi być napisany w formie, którą obie rozpoznają) |
+::end
+
+Pliki są wykonywane w {b}porządku alfabetycznym nazw plików{/b}, więc prefiks daty musi mieć stałą długość, np. {code}YYYYMMDD{/code} — nie pisz {code}2026-1-3{/code}.
+
+Uruchamianie:
+
+::code bash
+php bin/nomen plugins migrate            # 所有已启用的插件
+php bin/nomen plugins migrate example    # 只跑这一个
+::end
+
+Wykonane pliki są zapisywane w tabeli {code}plugin_migrations{/code} (klucz główny {code}plugin{/code} + {code}filename{/code}). Opublikowanych plików migracji {b}nie zmieniaj{/b} — nie zostaną uruchomione ponownie.
+Zmiana nie ma żadnego wpływu na strony, które już je wykonały, a tylko sprawia, że struktura tabel nowych stron różni się od starych. Chcesz coś zmienić — dodaj nowy plik.
+
+:: Uwagi przy pisaniu migracji
+
+::code sql
+-- MySQL
+CREATE TABLE `bookmarks` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `url` varchar(2048) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_unid` (`unid`),
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+::end
+
+::code sql
+-- SQLite
+CREATE TABLE bookmarks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  unid TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX idx_bookmarks_user ON bookmarks (user_id);
+::end
+
+Kilka rad:
+
+::* Bez prefiksu w nazwach tabel (rdzeń też używa gołych nazw).
+::* Jeśli chcesz wystawić numer na zewnątrz, dodaj {code}unid{/code} generowany przez {code}\Nomen\Src\Unid::generate(){/code}; nie wystawiaj użytkownikom id z autoinkrementacją.
+::* {code}user_id{/code} może wskazywać {code}users.id{/code} rdzenia (odniesienie, nie modyfikacja), ale {b}nie dodawaj kluczy obcych{/b}: rdzeń nie chce być blokowany przez wtyczki przy usuwaniu użytkowników,
+  więc wtyczka sama sprząta po usunięciu użytkownika albo zostawia osierocone wiersze.
+::* Czas zawsze jako {code}datetime{/code}, nie {code}timestamp{/code} (problem stref czasowych i roku 2038 w MySQL).
+::* Indeksy buduj pod zapytania; takie jak {code}user_id{/code} są prawie zawsze potrzebne.
+
+:: Polecenia
+
+Wtyczki mogą rejestrować polecenia CLI do uzupełniania danych, przebudowy indeksów lub jednorazowych napraw:
+
+::code php
+public static function boot(): void
+{
+    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+}
+::end
+
+::code php
+final class Commands
+{
+    public static function prune(): int
+    {
+        $db = \Nomen\Src\Database::getInstance();
+        $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
+        $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
+
+        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+    }
+}
+::end
+
+Umowa co do wartości zwracanej:
+
+::table
+| Zwracane | Wynik |
+| --- | --- |
+| Ciąg znaków | Drukowany dosłownie |
+| Liczba całkowita | {code}完成（N）{/code} |
+| {code}null{/code} | Nic nie jest drukowane |
+::end
+
+::code bash
+php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins example:prune
+::end
+
+Nazwy poleceń zwykle mają postać {code}<slug>:<akcja>{/code}. Obsługę parametrów robisz sam: {code}$argv{/code} zawiera całe polecenie; zapis taki jak {code}php bin/nomen plugins example:sync --dry-run{/code}
+wymaga, abyś sam sparsował {code}$GLOBALS['argv']{/code} w funkcji obsługującej.
+
+:: Różnica względem migracji rdzenia
+
+::table
+|  | Rdzeń | Wtyczka |
+| --- | --- | --- |
+| Katalog | {code}database/migrations/{/code} | {code}plugins/<slug>/database/migrations/{/code} |
+| Polecenie | {code}php bin/nomen upgrade{/code} | {code}php bin/nomen plugins migrate{/code} |
+| Tabela zapisu | Wersja zapisywana w {code}app_meta{/code} | {code}plugin_migrations{/code} |
+| Kto odpowiada | Opiekunowie rdzenia | Autor wtyczki |
+::end
+
+{code}upgrade{/code} robi też inne rzeczy — zapis numeru wersji, dopełnianie danych (np. numerów UNID) — wtyczka nie musi się tym zajmować.
+
+:: Backup
+
+Przed migracją zrób backup bazy danych; to oczywistość, ale warto zapisać to w README wtyczki:
+
+::code bash
+mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+::end
+
+{b}Nie umieszczaj backupu w web root{/b}; pliki {code}.sql{/code} mogą zostać pobrane bezpośrednio.
+
+:: Lista kontrolna
+
+::* [ ] Napisane zarówno {code}.mysql.sql{/code}, jak i {code}.sqlite.sql{/code}, i oba uruchomione lokalnie
+::* [ ] Nazwa pliku zaczyna się od {code}YYYYMMDD_{/code}
+::* [ ] Brak ALTER na tabelach rdzenia
+::* [ ] Brak kluczy obcych wskazujących tabele rdzenia
+::* [ ] Polecenie po zakończeniu daje zrozumiały wynik (liczbę lub jedno zdanie)

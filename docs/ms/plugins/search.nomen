@@ -1,0 +1,83 @@
+<h1>Search：carian dalam laman</h1>
+
+Mencari halaman dokumentasi yang telah diterbitkan mengikut kata kunci. Secara lalai ia menyemak pangkalan data dan berfungsi sebaik sahaja dipasang; apabila halaman bertambah, anda boleh sambungkan Meilisearch / OpenSearch / Elasticsearch.
+
+{b}Disertakan dalam pakej tetapi dilumpuhkan secara lalai{/b} — bukan semua laman perlu meletakkan kotak carian di halaman utama.
+
+:: Pemasangan
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+Tanpa plugin Pages, ia tidak dapat mencari apa-apa (yang dicari ialah jadual {code}pages{/code}).
+
+:: Konfigurasi
+
+{code}config/plugins/search.json{/code} (jika fail ini tidak dibuat, enjin pangkalan data digunakan):
+
+::code json
+{
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+Konfigurasi penuh untuk bertukar ke enjin luaran ada dalam {link:../integrate/search-backends.md|backend carian}.
+
+:: Alamat yang dibuka
+
+::table
+| Alamat | Kegunaan |
+| --- | --- |
+| {code}GET /search?q=<词>&page=<页>{/code} | Halaman carian |
+| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | Bentuk API |
+::end
+
+Titik pelekap lalai ialah {code}/search{/code}; ia boleh diubah dalam panel melalui « Titik Akses ».
+
+:: Perintah
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增的页面
+php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+::end
+
+Dengan enjin {code}db{/code}, perintah ini tidak melakukan apa-apa (pangkalan data tidak memerlukan indeks).
+
+:: Cara ia mencari
+
+::table
+| Enjin | Perilaku |
+| --- | --- |
+| {code}db{/code} | Mencari tajuk dan isi {code}pages{/code} dengan {code}LIKE '%词%'{/code}, lengkap dengan indeks dan penomboran halaman |
+| {code}meilisearch{/code} | Mendorong dokumen masuk dan menyusun mengikut kerelevanan Meilisearch |
+| {code}opensearch{/code} / {code}elasticsearch{/code} | Sama, melalui API HTTP masing-masing |
+::end
+
+{b}Apabila enjin luaran tidak dapat dihubungi, ia automatik kembali ke pangkalan data{/b}; halaman carian tidak memaparkan ralat, hanya hasil dan kelajuan mengikut pangkalan data. Jadi jika anda « mengonfigurasi Meili tetapi terasa tidak berkesan »,
+semak dahulu log ralat.
+
+:: Cache
+
+Hasil dicache selama {code}cache_ttl{/code} saat berdasarkan « enjin + kata kunci + nombor halaman + jumlah setiap halaman » (lalai 300). Selepas mengubah isi halaman, carian akan memaparkannya selewat-lewatnya 5 minit kemudian.
+Set {code}0{/code} untuk melumpuhkan cache.
+
+:: Perangkap
+
+::* {b}Draf tidak masuk indeks{/b}. Hanya halaman {code}published{/code} yang didorong masuk, jadi kandungan yang baharu ditulis tidak dijumpai adalah perkara biasa.
+::* {b}Pembahagian perkataan Cina{/b}: enjin pangkalan data ialah {code}LIKE{/code} yang memadankan bahasa Cina secara literal, tanpa perlu pembahagian perkataan; untuk bahasa Cina, Meilisearch perlu memilih tokenizer yang betul,
+   jika tidak hasilnya menjadi lebih buruk.
+::* {b}{code}--fresh{/code} ada jurang kosong{/b}: ia mengosongkan dahulu kemudian mengisi, dan dalam tempoh itu carian kosong. Laman besar yang mahu sifar gangguan jangan gunakan {code}--fresh{/code};
+  lihat kaedah pertukaran indeks dalam {link:../integrate/search-backends.md|backend carian}.
+::* {b}Halaman carian perlu dimasukkan ke navigasi sendiri{/b}. Plugin tidak meletakkan entri dalam navigasi utama; tambahkannya dengan hook {code}nav.items{/code}, atau tidak perlu dimasukkan ke menu panel pun tiada masalah.
+
+:: Senarai semak
+
+::* [ ] Ditambah ke {code}enabled{/code}
+::* [ ] Plugin Pages juga dalam keadaan diaktifkan
+::* [ ] {code}/search?q=测试{/code} ada hasil
+::* [ ] Enjin luaran telah menjalankan {code}search:reindex{/code} dan bilangannya sepadan
+::* [ ] Navigasi ada entri (jika diingini)

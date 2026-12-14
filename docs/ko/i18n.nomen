@@ -1,0 +1,92 @@
+<h1>다국어</h1>
+
+사이트 인터페이스는 {b}25개 언어{/b}를 지원합니다（{code}locales/*.json{/code}）。키는 영어 원문 그대로입니다. 언어를 바꿔도 URL은 바뀌지 않으며, 쿠키 + 계정 설정을 사용합니다.
+
+:: 언어가 결정되는 방식
+
+우선순위는 높은 순서부터:
+
+::# {code}?lang=<code>{/code} 쿼리 파라미터(호환용 진입점)
+::# 계정 설정({code}users.locale{/code})
+::# 쿠키
+::# 브라우저의 {code}Accept-Language{/code}
+::# 사이트 기본값({code}app.language_default{/code})
+
+{code}?lang={/code}은 쿠키에 다시 기록되므로, 다음에는 붙이지 않아도 됩니다.
+
+:: 항목 형식
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}키는 영어 원문{/b}이며 식별자가 아닙니다. 번역가는 문장만 봐도 맥락을 알 수 있습니다.
+::* {b}값이 없으면 폴백됩니다{/b}: 현재 언어 → 영어 → 원문.
+::* {b}플레이스홀더는 {code}{:名字}{/code} 형식으로 씁니다{/b}. {code}--check{/code}는 원문과 번역의 플레이스홀더가 일치하는지 확인합니다.
+::* {code}{:sitename}{/code}은 전역 플레이스홀더로, 사이트 이름으로 자동 치환됩니다. 호출하는 쪽에서 전달할 필요가 없습니다.
+
+:: 언어 전환 진입점
+
+::table
+| 진입점 | 동작 |
+| --- | --- |
+| 헤더 선택기(JS 있음) | 드롭다운. 선택하면 {code}/special/lang?select=<code>&rt=<当前页>{/code}로 이동 |
+| 헤더 선택기(JS 없음) | {code}/special/lang{/code}로 가는 일반 링크 |
+| 모바일 드로어 | 진입점은 {code}/special/lang{/code} 하나뿐이며, {b}홈페이지에는 {code}rt{/code}를 붙이지 않음{/b} |
+| {code}?lang=<code>{/code} | 즉시 적용되고 쿠키를 기록함 |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code}은 언어를 설정한 뒤 303으로 {code}/login{/code}에 돌아갑니다. {code}rt{/code}는 사이트 내부 경로만 받습니다.
+
+{b}페이지 소스에는 {code}?lang={/code} 링크를 넣지 않습니다{/b}(SEO 고려). {code}?lang={/code}은 호환용 진입점일 뿐입니다.
+
+:: 관리자 화면과 메일
+
+::* {b}관리자 화면은 중국어로 고정{/b}: 화면은 {code}tIn('zh-hans', ...){/code}을 사용하고 Vue 사전은 {code}zh-hans{/code}로 고정되어 있습니다. 이는 의도된 설계이며 번역 누락이 아닙니다.
+::* {b}메일은 수신자의 언어를 따릅니다{/b}: {code}I18n::emailLocale(){/code}은 계정 설정 → 사이트 기본값 순으로 사용합니다. 언어를 하드코딩하지 마세요.
+
+:: 새 항목 추가
+
+::code bash
+php docs-internal/i18n/extract.php          # 生成/补齐
+php docs-internal/i18n/extract.php --check  # 验收
+::end
+
+{code}--check{/code}가 모두 초록색이어야 완료입니다. 다음을 보고합니다:
+
+::table
+| 표시 | 의미 |
+| --- | --- |
+| {code}[缺] 代码里有、en 没有{/code} | 새로 작성한 키가 사전에 들어가지 않음 |
+| {code}[悬] en 里有、代码里扫不到{/code} | 문구는 바꿨지만 옛 키가 남아 있음. 확인 후 삭제 |
+| {code}[缺条目] <语言> <键>{/code} | 이 언어 파일에 이 항목이 없음 |
+| {code}[占位符不一致]{/code} | 원문과 번역의 {code}{}{/code}가 일치하지 않음 |
+::end
+
+{b}스캔은 리터럴만 인식합니다{/b}: {code}t('Sign in'){/code}은 잡히지만 {code}t($label){/code}은 잡히지 않습니다. 그러니 문구를 변수로 조립하지 마세요.
+
+:: 새 언어 추가
+
+::# {code}locales/languages.php{/code}에 언어 정의를 추가합니다(code, 이름, RTL 여부).
+::# {code}en.json{/code}을 {code}<code>.json{/code}으로 복사해서 번역합니다.
+::# {code}php docs-internal/i18n/extract.php --check{/code}.
+::# RTL 언어는 {code}public/css/rtl.css{/code}가 적용되는지 확인합니다.
+
+:: 함정
+
+::* {b}기존 키의 표현을 바꾸면 25개 언어 파일이 모두 바뀝니다{/b}. 바꿔야 하면 새 키를 추가하고, 옛 키는 미사용 표시 후 삭제합니다.
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b}는 추출기가 {code}'zh-hans'{/code}를 키로 보게 만듭니다. 두 번째 인자는 순수 변수로 유지하세요.
+::* {b}{code}t(){/code}의 출력은 HTML로 조립됩니다{/b}(일부 키에는 {code}<a>{/code}가 포함됨). 문구의 {code}+{/code} 같은 것은 문제가 되지 않지만, 삽입하는 파라미터는 직접 이스케이프해야 합니다.
+::* {b}페이지 소스의 {code}?lang={/code}{/b}: {code}/special/lang{/code}로 바꾼 것은 SEO 때문입니다. 템플릿에 {code}?lang={/code}을 다시 넣지 마세요.
+::* {b}번역 품질의 순서{/b}: 먼저 중국어와 영어를 올바르게 쓰고, 나머지 언어는 기계 번역 후 용어를 수동으로 점검합니다.
+
+:: 체크리스트
+
+::* [ ] {code}--check{/code} 모두 초록색
+::* [ ] 새 언어가 {code}languages.php{/code}에 있음
+::* [ ] RTL 언어 레이아웃 미러링이 올바름
+::* [ ] 메일이 수신자의 언어를 사용함
+::* [ ] 템플릿에 중국어를 하드코딩하지 않음

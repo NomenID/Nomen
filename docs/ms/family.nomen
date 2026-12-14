@@ -1,0 +1,86 @@
+<h1>Keluarga dan Penjagaan</h1>
+
+Direka untuk akaun bawah umur: satu kumpulan keluarga, beberapa penjaga, dan akaun yang dijaga. {b}Dimatikan secara lalai{/b}; untuk menggunakannya, hidupkan dahulu
+{code}guardians{/code} dalam {code}app.features{/code} pada {code}config/installed.php{/code} (atau {code}FEATURE_GUARDIANS=1{/code}).
+
+:: Apa yang bertambah selepas dihidupkan
+
+::table
+| Keupayaan | Keterangan |
+| --- | --- |
+| Penentuan umur persetujuan | Menentukan sama ada pendaftar di bawah umur mengikut negara semasa pendaftaran ({code}config/consent-age.php{/code}) |
+| Persetujuan ibu bapa | Akaun bawah umur sama ada mempunyai e-mel yang disahkan atau pengesahan ibu bapa ({code}consent_at{/code}) |
+| E-mel ibu bapa | Alamat ibu bapa boleh menerima e-mel pengesahan bagi pihak anak |
+| Halaman keluarga | {code}/family{/code}, untuk mengurus ahli, jemputan, dan pemutusan hubungan |
+::end
+
+Jadual umur adalah mengikut negara; negara yang tidak disenaraikan menggunakan {code}default{/code} (16). Nilai-nilai itu ialah dasar produk; asas undang-undang ditulis dalam
+{code}config/consent-age-sources.php{/code}.
+
+:: Data
+
+::code
+family_groups    家庭组（有 unid）
+family_members   成员：谁是谁的监护人、邀请状态、关系是否已解除
+::end
+
+Satu akaun bawah umur tergolong dalam satu kumpulan keluarga; seorang penjaga boleh berada dalam beberapa kumpulan. {b}Memutuskan hubungan bukan memadam baris{/b}, tetapi menandakan masa, meninggalkan jejak audit.
+
+:: Halaman dan antara muka
+
+::table
+| Laluan | Fungsi |
+| --- | --- |
+| {code}/family{/code} | Halaman keluarga: senarai ahli, jemputan yang belum diproses |
+| {code}POST /family/invite-parent{/code} | Menjemput ibu bapa |
+| {code}POST /family/accept{/code} | Menerima jemputan |
+| {code}POST /family/guardian/add{/code} | Menambah penjaga |
+| {code}POST /family/child/create{/code} | Mencipta akaun anak |
+| {code}POST /family/child/profile{/code} | Ibu bapa menukar jantina / tarikh lahir anak |
+| {code}POST /family/claim{/code}、{code}/claim/send{/code} | Menuntut (mengikat akaun anak kepada keluarga semasa) |
+| {code}POST /family/leave{/code} | Meninggalkan kumpulan keluarga |
+| {code}POST /family/release{/code} | Memutuskan hubungan penjagaan |
+| {code}POST /family/child/reset{/code}、{code}/reset/send{/code} | Menetapkan semula kata laluan anak |
+| {code}GET /family/child/status{/code} | Status akaun anak |
+::end
+
+:: Hubungan dengan pintu pengesahan
+
+«Pintu pengesahan e-mel» selepas log masuk membenarkan dua keadaan:
+
+::# {code}users.email_verified = 1{/code} (e-mel sendiri telah disahkan);
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} benar (ibu bapa telah mengesahkan).
+
+Jadi akaun anak boleh tidak mempunyai e-mel langsung dan tetap mencapai penggunaan biasa melalui laluan ibu bapa. {b}Ini juga bermaksud akaun yang disahkan oleh ibu bapa boleh melangkau pengesahan e-mel{/b}
+—ini disengajakan; jika tidak, kanak-kanak bawah umur tidak dapat menggunakan perkhidmatan ini.
+
+:: Menyemak hubungan penjagaan dalam pemalam
+
+Jangan tulis SQL sendiri:
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} juga mempunyai {code}childMembership(){/code}, {code}guardianConfirmed(){/code}, dan {code}createUnclaimedGroup(){/code}.
+
+:: Perangkap
+
+::* {b}Suis ciri hanya menentukan hidup/mati, tidak mengubah hasil penilaian{/b}: selepas dihidupkan, umur persetujuan masih dikira mengikut {code}consent-age.php{/code}
+   dan tidak dilonggarkan hanya kerana ciri dihidupkan.
+::* {b}Akaun anak «tiada e-mel» ialah keadaan normal{/b}: jangan andaikan dalam pemalam bahawa setiap akaun mempunyai e-mel.
+::* {b}E-mel ibu bapa dan akaun ibu bapa bukan perkara yang sama{/b}: ibu bapa mungkin tidak mempunyai akaun, hanya alamat penerima surat.
+::* {b}Pemutusan penjagaan berkuat kuasa serta-merta{/b}: selepas diputuskan, akaun anak kembali kepada keadaan «mesti mengesahkan e-mel sendiri» dan mungkin diarahkan ke halaman pengaktifan.
+::* {b}Jadual umur persetujuan perlu diselenggara{/b}: ubah apabila undang-undang berubah, dan mulakan semula selepas perubahan (PHP membaca semula fail konfigurasi).
+
+:: Senarai semak
+
+::* [ ] {code}features.guardians{/code} dihidupkan
+::* [ ] {code}consent-age.php{/code} mengandungi umur untuk negara sasaran
+::* [ ] Ibu bapa boleh menerima e-mel jemputan (SMTP berfungsi)
+::* [ ] Ibu bapa boleh mengesahkan akaun anak, selepas itu ia berfungsi seperti biasa
+::* [ ] Tingkah laku selepas pemutusan penjagaan mengikut jangkaan

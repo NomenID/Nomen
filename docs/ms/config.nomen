@@ -1,0 +1,202 @@
+<h1>Ringkasan Konfigurasi</h1>
+
+Konfigurasi terdiri daripada tiga lapisan, mengikut keutamaan tertinggi hingga terendah:
+
+::code
+.env  →  config/installed.php  →  nilai literal dalam config/*.php
+::end
+
+Fail seperti {code}config/app.php{/code} membaca {code}.env{/code} dahulu, kemudian {code}installed.php{/code}, dan hanya menggunakan nilai lalai yang tertulis dalam fail jika kedua-duanya tiada.
+Apa yang diubah pada halaman «Tetapan» dalam panel pentadbir disimpan ke jadual {code}site_settings{/code} dalam pangkalan data, dengan keutamaan {b}lebih tinggi{/b} daripada tiga lapisan di atas (ini adalah tindihan masa jalan).
+
+:: Apa yang diuruskan oleh setiap tiga tempat
+
+::table
+| Tempat | Siapa yang mengubah | Masuk git atau tidak |
+| --- | --- | --- |
+| {code}.env{/code} | operasi (ops), manual | tidak (disekat oleh {code}.gitignore{/code}) |
+| {code}config/installed.php{/code} | dijana pemasang, kemudian diubah manual | tidak (dikecualikan semasa penggunaan) |
+| {code}config/*.php{/code} | pembangun / pentadbir tapak mengubah nilai lalai | ya |
+| {code}config/autoupdate.php{/code} | pentadbir tapak mengonfigurasi sumber kemas kini / sandaran / jadual | templat ya; versi yang diubah tapak dikekalkan semasa naik taraf |
+| {code}config/passwords.php{/code} | algoritma hash kata laluan / parameter / polisi naik taraf | templat ya; versi yang diubah tapak dikekalkan semasa naik taraf |
+| «Tetapan» panel pentadbir | pentadbir tapak | ke dalam pangkalan data |
+::end
+
+{b}Kecualikan {code}config/installed.php{/code} dan {code}.env{/code} semasa naik taraf{/b}, jika tidak ia sama seperti memasang semula; tapak yang mengubah {code}config/autoupdate.php{/code} juga
+patut mengecualikannya (kemas kini automatik tidak menimpa fail itu sendiri).
+
+Fail konfigurasi pilihan ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}apabila tiada menggunakan nilai lalai terbina{/b} tanpa ralat; {code}config/app.php{/code} (termasuk sambungan pangkalan data) dan {code}installed.php{/code} tetap wajib.
+
+:: Pengubahsuaian setempat tapak: {code}config/NomenModification.php{/code}
+
+Jika tidak mahu menulis pemalam untuk perubahan kecil, letakkan kod dalam fail ini. Ia berjalan selepas pemalam dimuat dan boleh menggunakan
+{code}Nomen\Src\Hooks::add(){/code} dan {code}Nomen\Src\Nav::add(){/code} terus — cangkuk dan navigasi berfungsi sama seperti dalam pemalam.
+Naik taraf tidak menimpanya (seperti fail {code}config/*.php{/code} lain, versi tapak dikekalkan).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+Item navigasi didaftarkan sebelum navigasi teras; item yang sama nama dengan item teras diambil alih oleh teras. Untuk mengubah teks / keterlihatan item navigasi teras, gunakan
+cangkuk {code}nav.items{/code}. Fail ini berjalan pada awal permintaan; jangan letak output, kerja berat, atau logik yang bergantung pada status log masuk di dalamnya.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 aksara rawak>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<kata laluan>
+# Untuk SQLite gunakan baris ini, driver diisi sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<kata laluan>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}{code}.env{/code} dalam CRLF tidak menjadi masalah{/b} (dipotong semasa menghurai), tetapi jangan letak ruang dalam nilai di luar tanda petik.
+
+:: installed.php
+
+Apa yang ditulis pemasang, lebih kurang:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 aksara rawak>',
+    'secret' => '<rawak>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+Beberapa kunci yang mudah terlepas pandang:
+
+::table
+| Kunci | Keterangan |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, {code}redirect_uri{/code} OAuth dan pautan mel semuanya menggunakannya — {b}menukar domain wajib menukar di sini{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} menggunakan {code}index.php?page={/code}; setkan ini apabila URL cantik belum dikonfigurasi |
+| {code}app.features{/code} | dua ciri pilihan {code}guardians{/code} / {code}country{/code}, mati secara lalai |
+| {code}pepper{/code} | mengambil bahagian dalam hashing kata laluan; {b}jangan sekali-kali menukarnya selepas wujud pengguna{/b} |
+| {code}redis.db{/code} | apabila beberapa program berkongsi satu Redis, beri setiap tapak pangkalan data sendiri |
+::end
+
+:: config/*.php
+
+Penjelasan terperinci setiap kunci setiap fail ada di halamannya sendiri dalam {link:config/index.md|rujukan konfigurasi}. Di sini hanya cara mengubahnya:
+
+::code php
+// config/brand.php: ubah nilai lalai
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+Mengubah literal di sini hanya mempengaruhi kes «kedua-dua lapisan pertama tidak wujud». Nilai yang sudah ditetapkan dalam panel pentadbir tidak ditimpa semula.
+
+:: Tetapan pentadbir
+
+Panel pentadbir ← halaman «Tetapan», ditulis ke {code}site_settings{/code}:
+
+::table
+| Kunci | Keterangan |
+| --- | --- |
+| {code}security.login_2fa{/code} | polisi pengesahan dua langkah seluruh tapak |
+| {code}cache.backend{/code} | backend cache |
+| {code}api.nomen_api{/code} | suis utama API tapak |
+| {code}homepage.*{/code} | mod laman utama, tajuk, butang, pautan |
+| {code}login.method_*{/code} | suis untuk lima kaedah log masuk |
+| {code}security.2fa_method_*{/code} | suis untuk kaedah pengesahan dua langkah ({code}oauth_<slug>{/code} sepadan dengan penyedia pihak ketiga) |
+::end
+
+Perubahan pentadbir berkuat kuasa {b}serta-merta{/b} (permintaan berikutnya membaca pangkalan data); tiada reload PHP diperlukan.
+
+:: Bila perubahan berkuat kuasa
+
+::table
+| Apa yang diubah | Cara berkuat kuasa |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | permintaan berikutnya. Jika opcache aktif dan semakan cap masa mati, reload PHP-FPM |
+| Tetapan pentadbir | permintaan berikutnya |
+| Frontend {code}frontend/{/code} | bina semula ({code}npm run build{/code}); tiada apa perlu dilakukan jika digunakan dari pakej keluaran |
+| Kulit / pemalam | permintaan berikutnya |
+| nginx | {code}nginx -t{/code} dahulu, kemudian {code}reload{/code} |
+::end
+
+:: Mengesahkan konfigurasi berkuat kuasa
+
+::code bash
+# Versi yang sebenarnya berjalan di tapak ini
+curl -s https://your-site.example/api/version
+
+# Sumber keluaran rasmi (pemalam official; hanya tapak rasmi yang ada)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# Halaman versi memaparkan nama tapak, kulit dan bahasa
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+Apabila konfigurasi yang salah menyebabkan tapak tidak dapat dimulakan, aktifkan {code}APP_DEBUG=1{/code} buat sementara ({b}matikan sebaik selesai mengesahkan{/b}) untuk melihat fail dan baris yang mana.
+
+:: Perangkap
+
+::* {b}Menukar {code}config/app.php{/code} tetapi tiada kesan{/b}: ada kunci dengan nama sama dalam {code}.env{/code} atau {code}installed.php{/code} (keutamaan lebih tinggi).
+::* {b}Menukar domain hanya dalam nginx{/b}: {code}base_url{/code} tidak diubah, jadi panggil balik log masuk dan pautan mel semuanya menunjuk ke domain lama.
+::* {b}{code}config('app.pepper'){/code} tidak memulangkan apa-apa{/b}: fail konfigurasi disertakan sepenuhnya dengan {code}require{/code}; baca kunci dengan {code}$config['pepper']{/code}.
+::* {b}{code}installed.php{/code} ditimpa pakej naik taraf{/b}: ia sama seperti memasang semula — pangkalan data tidak bersambung dan {code}pepper{/code} berubah.
+
+:: Senarai semak
+
+::* [ ] {code}.env{/code} dan {code}installed.php{/code} kedua-duanya dalam sandaran
+::* [ ] {code}base_url{/code} sepadan dengan alamat sebenar (termasuk https)
+::* [ ] {code}APP_PEPPER{/code} disimpan di tempat selamat
+::* [ ] {code}APP_DEBUG{/code} mati dalam pengeluaran
+::* [ ] Selepas mengubah konfigurasi, disahkan dengan {code}/api/version{/code}

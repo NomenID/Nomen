@@ -1,0 +1,160 @@
+<h1>Compatibiliteit en upgrades</h1>
+
+:: Waar staat het versienummer
+
+Er is maar één plek: {code}version{/code} in {code}config/app.php{/code}. {code}build-dist.php{/code} haalt daar de pakketnaam vandaan, {code}/special/version{/code} toont hem en
+{code}/api/version{/code} meldt hem.
+
+{code}/api/version{/code} {b}meldt alleen de versie die deze site werkelijk draait{/b} (het {code}+qb{/code}-achtervoegsel van quickbuild wordt ook ongewijzigd teruggegeven); er is geen tweedeling meer in “nieuwste officiële versie / versie van deze site”.
+
+Of er een nieuwe versie is, zie je aan de release-feed: op de officiële site biedt de {code}official{/code}-plug-in {code}/official-api/releases/latest{/code} aan (leest {code}data/releases.json{/code}),
+gewone sites hebben dit eindpunt standaard niet; alleen als {code}feed{/code} in {code}config/autoupdate.php{/code} naar het officiële adres wijst. De release-feed bevat het downloadadres,
+de SHA-256, de prioriteit en de minimaal ondersteunde versie.
+
+:: Upgrade-procedure
+
+De meest zekere manier is om het programma het zelf te laten installeren — het kent de site-private bestanden, maakt zelf een back-up en draait zelf de migraties:
+
+::code bash
+# 1. 备份（库 + 文件），备份别放 web root
+mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
+
+# 2. 装包：先预演，再执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+
+# 3. 验版本
+curl -s https://<域名>/api/version
+::end
+
+{code}deploy{/code} en automatische updates gebruiken dezelfde {code}UpdatePackage{/code}: dezelfde regels, dezelfde proefrun, dezelfde bestandsback-up.
+De “overgeslagen”-lijst die {code}--dry-run{/code} afdrukt, is de eigen inhoud van de site — geen byte ervan wordt aangeraakt.
+
+{code}upgrade{/code} doet vier dingen: kernmigraties draaien, UNID aanvullen (in batches van 500 rijen), de versieregistratie bijwerken en tijdelijke caches opruimen.
+{b}Het verandert{/b} niets in {code}config/{/code} en raakt ook geen plug-ins aan.
+
+Plug-ins draai je apart:
+
+::code bash
+php bin/nomen plugins migrate
+::end
+
+::: Bij het handmatig vervangen van bestanden
+
+De uitsluitingslijst niet met de hand overtypen, maar met een opdracht genereren:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Er komt één kant-en-klare regel rsync-argumenten uit; de regels komen uit dezelfde bron als de logica van de pakketinstallatie.
+
+:: Bestanden vallen in drie categorieën
+
+Bij het installeren van een pakket wordt elk bestand volgens een van drie categorieën behandeld; de regels staan op maar één plek, in {code}src/PackageRules.php{/code}:
+
+::table
+| Categorie | Voorbeeld | Bij installatie |
+| --- | --- | --- |
+| Site-privaat | {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, uploadmap, {code}public/.user.ini{/code} | Niet overschrijven, niet verwijderen |
+| Bestaand behouden | {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, de overige bestanden in {code}config/{/code} behalve {code}app.php{/code}, {code}public/assets/brand/{/code} | Ontbrekende aanvullen, bestaande laten staan |
+| Programmabestanden | {code}src/{/code}, {code}controllers/{/code}, {code}templates/{/code}, {code}locales/{/code}, {code}public/{/code}, {code}plugins/{/code}, {code}skins/{/code}… | Overschrijven; wat de nieuwe versie niet meer nodig heeft, wordt volgens de lijst verwijderd |
+::end
+
+{code}config/app.php{/code} is de enige uitzondering: het volgt de nieuwe versie; het versienummer en de nieuwe configuratiesleutels worden er via uitgedeeld.
+
+Als de site bestanden heeft die het programma niet kent (een zelfgemaakte startpagina-template, met de hand geïnstalleerde afhankelijkheden), zet ze in {code}protect{/code} van {code}config/autoupdate.php{/code},
+ook die worden bij installatie niet aangeraakt.
+
+{b}Waarom dit in code staat in plaats van in documentatie{/b}: vroeger hadden het pakkeerscript, de deploy-opdracht en de operationele documentatie elk een eigen uitsluitingslijst;
+voor één site-privaat bestand erbij moest je drie plekken aanpassen. Mis je er één, dan wordt het bestand bij de volgende deployment verwijderd — niet dat er geen registratie was: er stond drie keer een registratie, en daarna zijn ze uit elkaar gedrift.
+
+:: Wat geldt als een brekende wijziging
+
+::table
+| Wijziging | Brekend | Waarom |
+| --- | --- | --- |
+| Tabel / kolom toevoegen (nullable) | Nee | Oude data hoeft niet te veranderen |
+| Hook / parameter toevoegen (achteraan toegevoegd) | Nee | Oude callbacks negeren de extra parameters |
+| Volgorde van hookparameters wijzigen / hook verwijderen | Ja | Plugin-callbacks krijgen verschoven data |
+| Structuur van kerntabellen wijzigen (kolom verwijderen, type wijzigen) | Ja | Een plug-in kan die kolom lezen |
+| Verplichte velden van {code}plugin.json{/code} wijzigen | Ja | Oude plug-ins laden niet meer |
+| Naam van templatevariabelen wijzigen | Ja | Door skins overschreven templates krijgen undefined |
+| Templatevariabele toevoegen | Nee (maar skins gebruiken hem niet) | Oude templates negeren de nieuwe variabele |
+| Naam van {code}config/{/code}-sleutels wijzigen | Ja | De configuratie van oude sites werkt niet meer en valt stil terug op de standaardwaarden |
+::end
+
+Brekende wijzigingen moeten in de {code}major{/code}-positie terechtkomen, en in de upgrade-documentatie moet duidelijk staan hoe je migreert.
+
+:: Stille verschillen bij het upgraden van oude sites
+
+Lastiger dan een crash is “geen foutmelding, maar ander gedrag”:
+
+::* Een nieuwe sleutel die in {code}config/installed.php{/code} ontbreekt, gebruikt de standaardwaarde. Meestal geen probleem, maar let op sleutels als {code}pretty_urls{/code}, waar {b}niet schrijven gelijk is aan true{/b};
+   dat is er zo een om in de gaten te houden.
+::* Een plug-in waarvan {code}requires.Nomen{/code} niet voldoet, wordt {b}stil overgeslagen{/b}; er wordt maar één regel in {code}error_log{/code} geschreven. Draai na de upgrade altijd
+   {code}php bin/nomen plugins list{/code} en kijk of er {code}未启用{/code} tussen zit.
+::* Een skin zonder de benodigde layout valt terug op de standaardskin; dat oogt als “vreemde styling” in plaats van een foutmelding.
+::* {code}data/build.json{/code} is de markering van een quickbuild-versie; officiële pakketten bevatten hem niet. Bij de overstap van quickbuild naar een officieel pakket moet je hem verwijderen,
+   anders blijft de versiepagina bouwinformatie tonen.
+
+:: Modus zonder pretty URLs
+
+{code}app.pretty_urls{/code} in {code}config/installed.php{/code}:
+
+::table
+| Waarde | Gedrag |
+| --- | --- |
+| {code}true{/code} / niet geschreven | Normale paden ({code}/login{/code}) |
+| {code}false{/code} | Query-stringmodus ({code}index.php?page=login{/code}) |
+::end
+
+Op sites zonder pretty URLs haalt {code}Router{/code} het pad uit {code}$_GET['page']{/code}; {code}Response::redirect(){/code} en de interne links in templates worden door
+{code}Url::filterHtml(){/code} herschreven. {b}Plug-ins en skins hoeven hier geen code voor aan te passen{/b}, maar met de hand geschreven absolute adressen moeten door {code}Url::to(){/code}:
+
+::code php
+$url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
+::end
+
+Een zelfgeschreven {code}<a href="/example">{/code} wordt in de query-stringmodus door {code}filterHtml(){/code} veranderd (alleen adressen zonder bestaand echt bestand onder {code}public/{/code}),
+dus meestal hoef je je daar geen zorgen over te maken; maar met JS samengestelde adressen kunnen niet worden veranderd — die moet je zelf via {code}window.Nomen.url(){/code} opbouwen.
+
+:: Runtime-omgeving
+
+::table
+| Onderdeel | Vereiste |
+| --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 (CI draait alle drie) |
+| Extensies | {code}openssl{/code}, {code}pdo_mysql{/code} of {code}pdo_sqlite{/code}; optioneel {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
+| SQLite | 3.35+ |
+::end
+
+Zonder {code}openssl{/code} stuurt OIDC alleen gewone OAuth (geen id_token); zonder {code}gd{/code} valt het uploaden van een avatar terug op het invullen van een link;
+zonder {code}fileinfo{/code} gaat uploaden via de bestandsextensie; zonder {code}redis{/code} vallen sessie en cache terug op bestanden / database.
+
+{b}Deze terugvallen zijn allemaal stil{/b}; {code}php bin/nomen doctor{/code} zet de mogelijkheden van de huidige omgeving op een rij.
+
+:: Compatibele schrijfwijze voor migraties
+
+Schrijf een migratie vanuit de aanname dat “de versie van deze site misschien heel oud is”:
+
+::code sql
+-- 好：可空列，老数据不用回填
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
+
+-- 坏：非空列没有默认值，老数据直接违反约束
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
+::end
+
+Onomkeerbare wijzigingen (kolom verwijderen, type wijzigen) horen in een aparte versie; laat eerst alle code die de kolom leest ermee stoppen, en verwijder hem dan pas.
+
+:: Checklist
+
+::* [ ] Voor de upgrade een back-up van database en bestanden gemaakt; de back-up staat niet in de web root
+::* [ ] Zowel {code}upgrade{/code} als {code}plugins migrate{/code} gedraaid
+::* [ ] In {code}plugins list{/code} geen stilletjes overgeslagen plug-ins
+::* [ ] {code}/api/version{/code} toont het nieuwe nummer
+::* [ ] Op de versiepagina geen restant van {code}data/build.json{/code}
+::* [ ] Op een site zonder pretty URLs steekproefsgewijs de interne links gecontroleerd

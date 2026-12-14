@@ -1,0 +1,132 @@
+<h1>Senarai semak naik taraf dan keluaran</h1>
+
+Kod selesai, pakej dibina — langkah yang benar-benar mudah jadi masalah ialah 'penggunaan' (deployment). Ikuti senarai semak ini mengikut urutan dan ia akan menghalang kebanyakan insiden.
+
+:: 1. Sebelum keluaran
+
+::* [ ] {code}git status{/code} bersih, tiada fail sementara yang tidak dikenali ({code}.tmp_*{/code}, skrip debug)
+::* [ ] Nombor versi hanya diubah di satu tempat: {code}version{/code} dalam {code}config/app.php{/code}
+::* [ ] {code}php code-scripts/docgen.php --check{/code} lulus
+::* [ ] {code}php docs-internal/i18n/extract.php --check{/code} lulus
+::* [ ] {code}find . -name '*.php' -not -path './vendor/*' -exec php -l {} \;{/code} tiada ralat sintaks
+::* [ ] Jika frontend diubah, ia telah dibina ({code}npm run build{/code}) dan hasilnya berada dalam {code}public/assets/dist/{/code}
+::* [ ] Pembungkusan: {code}php code-scripts/build-dist.php --priority=normal --min-supported=<versi minimum yang disokong>{/code} (tambah {code}--skip-frontend{/code} jika frontend tidak diubah)
+::* [ ] {code}dist/release.json{/code} telah diletakkan pada {code}data/releases.json{/code} di laman rasmi (suapan kemas kini automatik membacanya)
+::* [ ] Pakej mengandungi {code}vendor/{/code} dan {code}public/assets/dist/{/code} (jika tiada, pakej jauh lebih kecil, jelas kelihatan)
+::* [ ] Pakej mengandungi {code}.nomen-package.json{/code} (kemas kini automatik menggunakannya untuk menyemak manifes fail)
+::* [ ] Saiz pakej hampir sama dengan versi sebelumnya (beza terlalu besar bermakna ada yang tertinggal)
+
+:: 2. Memuat naik
+
+::: Pilihan utama: biar program memasangnya sendiri (disyorkan)
+
+::code bash
+# 传包到服务器任意位置，然后：
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
+php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+::end
+
+Ia melalui {code}UpdatePackage{/code} yang sama seperti kemas kini automatik: peraturan 'fail mana yang tidak boleh disentuh' yang sama, dry run yang sama, sandaran dan rollback yang sama.
+Senarai 'dilangkau' yang dicetak oleh {code}--dry-run{/code} ialah barang milik laman itu sendiri ({code}config/{/code}, {code}vendor/{/code}, direktori muat naik…), satu bait pun tidak disentuh. Laluan ini {b}tidak memerlukan anda mengingati senarai pengecualian{/b}.
+
+Tambahkan {code}--sha256=<nilai>{/code} untuk turut mengesahkan asal usul pakej; jika tidak diberikan, nilai yang dikira setempat digunakan dan hanya keutuhan pakej yang dijamin.
+
+::: Alternatif: rsync (hanya apabila kawalan halus diperlukan)
+
+Satu-satunya perangkap rsync manual ialah {code}--delete{/code} mengendalikan 'ada dalam pakej dan di laman tetapi versi berbeza' serta 'ada di laman tetapi tiada dalam pakej' sekaligus.
+{b}Jangan salin senarai pengecualian dengan tangan{/b} — janakan dengan arahan:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Outputnya mengandungi satu baris argumen rsync yang sedia digunakan. Peraturan datang daripada {code}src/PackageRules.php{/code}, dikongsi dengan kemas kini automatik,
+jadi ia tidak akan terpesong. Terasnya satu sahaja: {code}config/{/code} dikecualikan sepenuhnya, hanya {code}config/app.php{/code} yang dibenarkan lalu (di situlah nombor versi dan kunci konfigurasi baharu dihantar).
+
+Mana-mana laluan yang dipilih, sebelum memuat naik:
+
+::* [ ] Sandarkan laman langsung: pangkalan data + fail, {b}sandaran dalam {code}/tmp{/code}, bukan dalam web root{/b}
+::* [ ] Jika laman menghidupkan kemas kini automatik, sahkan dahulu {code}data/updates/{/code} tiada kemas kini yang sedang berjalan ({code}update.lock{/code} / {code}maintenance.json{/code}),
+   atau matikan buat sementara suis utama, supaya penggunaan manual dan kemas kini automatik tidak bertembung
+::* [ ] Bandingkan md5 fail langsung untuk mengesahkan tiada orang lain sedang mengubah (perubahan selari adalah biasa)
+
+:: 3. Urutan muat naik
+
+::# {b}Aset dahulu, kemudian templat{/b}. Muat naik semua CSS/JS, dan pada akhirnya sahaja muat naik templat yang merujuk {code}?v={/code} baharu. Sebaliknya akan berlaku 'templat merujuk versi baharu,
+   aset masih lama', dan pelawat mendapat bait lama.
+::# Fail yang dikeluarkan daripada pakej ialah 666; selepas muat naik, samakan semuanya:
+
+::code bash
+find . -type f ! -perm 644 -exec chmod 644 {} \;
+chown -R www:www .
+::end
+
+::# Selepas muat naik, sahkan md5 fail demi fail — jangan hanya percayakan kod keluar rsync.
+
+:: 4. Selepas penggunaan
+
+::code bash
+# 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 版本
+curl -s https://example.com/api/version
+
+# 页面
+for u in / /login /w/download /special/version; do
+  printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
+done
+
+# 错误日志
+tail -30 /www/wwwlogs/example.com.error.log
+::end
+
+::* [ ] {code}/api/version{/code} menunjukkan nombor versi baharu
+::* [ ] Laman utama / log masuk / dokumen / halaman versi semuanya 200
+::* [ ] Aset pemalam 200 ({code}/plugin-assets/<slug>/...{/code})
+::* [ ] Tiada {code}[nomen]{/code} / {code}[Plugins]{/code} baharu dalam log ralat
+::* [ ] Log masuk sekali (benar-benar masuk), bukan sekadar melihat halaman terbuka
+::* [ ] Kawasan admin boleh dibuka dan data papan pemuka kelihatan betul
+
+:: 5. CDN
+
+::* [ ] {code}?v={/code} aset statik berubah dan {code}cf-cache-status{/code} bukan {code}HIT{/code} lama
+::* [ ] Halaman HTML ialah {code}DYNAMIC{/code} (tidak dicache)
+::* [ ] Selepas menimpa fail bernama sama (cth. {code}nomen-x.y.z.zip{/code}), sha256 awam sepadan dengan asal; jika tidak, minta pengguna membersihkan URL itu dalam panel CF
+
+:: 6. Rollback
+
+Fikirkan dahulu sebelum menyentuh apa-apa:
+
+::code bash
+# 文件回滚
+tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
+
+# 库回滚
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+::end
+
+::* {b}Migrasi mungkin tidak boleh di-rollback{/b} (menambah lajur boleh diterima, memadam lajur tidak). Jadi migrasi yang merosakkan dibuat versi berasingan — hantar dahulu pusingan 'hanya tambah, tiada padam'.
+::* Selepas rollback, jalankan {code}php bin/nomen upgrade{/code} untuk menyelaraskan rekod versi, jika tidak {code}/api/version{/code} akan melaporkan nombor yang salah.
+
+:: 7. Nota keluaran
+
+Log perubahan untuk pengguna dikumpulkan mengikut 'Ditambah / Diperbaiki / Dibetulkan', setiap item satu ayat mudah yang menerangkan {b}perubahan yang boleh dirasai pengguna{/b} —
+tiada tajuk commit, tiada nama modul dalaman.
+
+Tamat dengan fakta artefak: nama fail, saiz, SHA-256, alamat muat turun.
+
+:: Insiden biasa dan pencegahannya
+
+::table
+| Insiden | Pencegahan |
+| --- | --- |
+| Fail peribadi laman dipadam ({code}config/home-*.php{/code}, kebergantungan yang dipasang manual dalam {code}vendor/{/code}) | Lihat dahulu dengan {code}php bin/nomen deploy --dry-run{/code}; jangan gabungkan {code}rsync --delete{/code} dengan senarai salinan tangan |
+| Direktori muat naik dipadam oleh {code}--delete{/code} | Jika terpaksa guna rsync: janakan argumen dengan {code}php bin/nomen deploy:exclude{/code} dan semak 'would delete' dahulu dalam {code}--dry-run{/code} |
+| {code}config/installed.php{/code} / {code}config/plugins.php{/code} ditimpa | Kedua-duanya dalam {code}PackageRules::PROTECTED_FILES{/code}; pemasangan pakej tidak akan pernah menyentuhnya |
+| Semua gaya hilang selepas penggunaan | Aset dahulu, templat kemudian; pastikan {code}/plugin-assets/{/code} dibenarkan lalu |
+| Migrasi gagal separuh jalan | Sandarkan dahulu; tulis migrasi yang boleh masuk semula (re-entrant) |
+| Hanya kelihatan baharu dalam pelayar sendiri | Semak CDN dan {code}?v={/code} |
+| Lupa menjalankan migrasi | {code}bin/nomen deploy{/code} menjalankannya secara automatik; untuk muat naik manual, sentiasa tambahkan, kemudian curl nombor versi |
+::end

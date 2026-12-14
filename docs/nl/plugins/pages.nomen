@@ -1,0 +1,141 @@
+<h1>Pages: Documentatie in de site</h1>
+
+Schrijf Markdown-pagina's binnen de site, zonder een aparte documentatiesite op te zetten. Standaard hangt het aan {code}/w{/code}.
+
+:: Installeren
+
+Wordt meegeleverd met het pakket en standaard ingeschakeld:
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: Configureren
+
+{code}config/plugins/pages.json{/code}:
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code} is het mountpunt. Het is ook aan te passen via de pagina "Ingangspunten" in het beheerpaneel (het wijzigt hetzelfde bestand). De plug-in valt {code}/{/code} en lege waarden terug op {code}/w{/code}, dus reken er niet op dat je hiermee documentatie op het rootpad kunt zetten —
+dat botst met de startpagina.
+
+:: Welke adressen zijn er
+
+::table
+| Adres | Toegang | Functie |
+| --- | --- | --- |
+| {code}GET /w{/code} | Openbaar | Directory-startpagina, toont pagina's gegroepeerd per directory |
+| {code}GET /w/{slug}{/code} | Openbaar | Enkele pagina; slug ondersteunt hiërarchie ({code}local-docs/install{/code}) |
+| {code}GET /w/{slug}/edit{/code} | Beheerder | Markdown-editor (oude directe formulier; beheerpaneel is nu SPA) |
+| {code}POST /w/{slug}/edit{/code} | Beheerder | Opslaan |
+| {code}POST /w/{slug}/delete{/code} | Beheerder | Verwijderen |
+| {code}POST /w/-/nav{/code} | Beheerder | Zijbalk opslaan |
+| {code}GET /w/sitemap{/code} | Openbaar | Sitemap van de documentatie (automatisch gegenereerd; {code}/w/sitemap.xml{/code} is synoniem) |
+| {code}GET /w/assets/pages{/code} | Openbaar | Stylesheet van de documentatie |
+::end
+
+In het beheerpaneel, onder "Inhoud": drie tabbladen "Alles / Gepubliceerd / Concept", plus een pagina "Directory" voor het beheren van de zijbalk en directoryrecords.
+
+:: Sitemap
+
+{code}/w/sitemap{/code} (alias {code}/w/sitemap.xml{/code}) wordt gegenereerd uit de gepubliceerde pagina's in de database; na het aanmaken, wijzigen of verwijderen van pagina's
+hoef je het niet handmatig bij te werken. Concepten verschijnen niet; de {code}index{/code}-pagina van een directory wordt geleverd op het directoryadres
+({code}/w/local-docs{/code}), en {code}/w/local-docs/index{/code} blijft alleen behouden als de directory zelf ook een pagina met dezelfde naam heeft. Pagina-items
+dragen {code}lastmod{/code}, en de respons draagt {code}ETag{/code} en {code}Cache-Control: public, max-age=...{/code} (maximaal 3600 seconden).
+
+{code}sitemap{/code} staat standaard aan; {code}sitemap_interval{/code} is het interval voor hergeneratie (seconden, 60–86400, standaard 3600).
+Na het aanmaken, wijzigen, verwijderen of importeren van pagina's wisselt de cachesleutel mee, zodat de volgende aanvraag opnieuw genereert en de oude sitemap niet langer wordt gebruikt.
+
+Als de site {link:../ops/schedule.md|geplande taken} configureert, wordt {code}pages.sitemap{/code} vooraf gegenereerd volgens {code}sitemap_interval{/code};
+sites zonder cron berekenen het bij de aanvraag, met dezelfde cacheduur. Zodra {code}sitemap{/code} op {code}false{/code} is gezet, geeft {code}/w/sitemap{/code} een 404 terug
+en levert de core-{code}/sitemap.xml{/code} ook een lege {code}urlset{/code} op.
+
+{code}/sitemap.xml{/code} aan de sitewortel wordt door de core geleverd en is een index die naar deze documentatiesitemap wijst; {code}/robots.txt{/code} wijst er ook al naar.
+
+:: Cache
+
+De paginalijst wordt 10 minuten gecachet, de HTML van de inhoud en de inhoudsopgave van deze pagina worden 7 dagen gecachet op basis van de inhoudshash, en de sitemap wordt gecachet gedurende
+{code}sitemap_interval{/code} (standaard 1 uur, ververst door geplande taken; als een aanvraag er geen vindt, wordt het ter plekke berekend en voor dezelfde duur gecachet).
+Het aanmaken, bewerken, verwijderen of importeren van pagina's, of het wijzigen van het directorymenu, verhoogt het generatienummer met +1, waardoor oude sleutels meteen niet meer matchen; één gewijzigd teken in de inhoud betekent al een nieuwe hash.
+Het kan volledig worden gewist via "Instellingen → Cache → Cache legen" in het beheerpaneel.
+
+:: Gegevens
+
+Twee tabellen, door de plug-in zelf aangemaakt ({code}CREATE TABLE IF NOT EXISTS{/code}; er hoeft geen migratie te draaien):
+
+::table
+| Tabel | Inhoud |
+| --- | --- |
+| {code}pages{/code} | Pagina's: slug, titel, inhoud (Markdown), status, volgorde, samenvatting, updatedatum |
+| {code}page_menus{/code} | Directoryrecords: pad, titel, samenvatting, volgorde, {code}mode{/code} ({code}auto{/code} / {code}manual{/code}) |
+::end
+
+De kolommen van {code}page_menus{/code} worden {b}automatisch aangevuld{/b}: bij het eerste bezoek nadat een bestaande site naar 1.2.0 is geüpgraded, voegt de plug-in zelf via {code}ALTER TABLE{/code}
+{code}title{/code} / {code}summary{/code} / {code}sort_order{/code} / {code}mode{/code} toe; er hoeft geen handmatige migratie te draaien.
+
+:: Twee modi voor de zijbalk
+
+::* {code}manual{/code}: je schrijft handmatig een lijst met items in het beheerpaneel; dit is de standaard voor bestaande sites en het gedrag is ongewijzigd.
+::* {code}auto{/code}: ter plekke gegenereerd op basis van de slug-boom. Subdirectories vormen een groep; {b}alleen de keten waarin de huidige pagina zit wordt uitgeklapt{/b}, de rest blijft ingeklapt.
+  Bladeren worden gesorteerd op {code}sort_order{/code}, daarna op titel. Een groepstitel is een link naar het eerste document in de groep (bij voorkeur {code}index{/code}) — zonder JS springt hij direct door,
+  met JS klapt een klik alleen uit of in, en Ctrl / middelste klik opent gewoon een nieuw tabblad.
+
+Nadat je naar auto bent overgeschakeld, verschijnen nieuw toegevoegde pagina's automatisch in de zijbalk, zonder telkens handmatig een item toe te voegen.
+
+:: Leesnavigatie
+
+::* {b}Inhoudsopgave van deze pagina{/b}: de h2 / h3 van de inhoud genereren een inhoudsopgave; op brede schermen zit hij rechts, op smalle schermen klapt hij samen tot een inklapbaar blok
+  "Inhoudsopgave van deze pagina" boven de inhoud; pagina's zonder h2 / h3 tonen hem niet. Alle titels hebben ankers ({code}## 安装{/code} → {code}#安装{/code}),
+  dus je kunt direct naar een bepaalde sectie linken.
+::* {b}Breadcrumb{/b}: een regel boven de inhoud: {code}文档 / 目录 / 子目录 / 当前页{/code}. De directorynaam komt uit de titel in de directoryrecord;
+  als die er niet is, gebruik je de titel van de {code}index{/code}-pagina van die directory; als die er ook niet is, vervang je de koppeltekens van de slug door spaties.
+::* {b}Vorige / Volgende{/b}: gesorteerd volgens de volgorde van de huidige zijbalk (auto en het handgeschreven menu zijn gelijk); pagina's die niet in de zijbalk hangen,
+  worden gesorteerd op {code}sort_order{/code} binnen dezelfde directory.
+::* {b}Zijbalk inklappen{/b}: op brede schermen hebben de linkerzijbalk en de rechter inhoudsopgave elk een "Verbergen"; na het inklappen blijft er een klein knopje boven de inhoud om hem weer uit te klappen.
+  De ingeklapte toestand staat in een cookie ({code}nomen_docs_panes{/code}) en blijft behouden bij paginawisselingen en herladen. Onder 1080px worden deze twee knoppen niet getoond.
+
+:: Markdown importeren
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code} is het padprefix voor de import in de site en bepaalt de slug ({code}local-docs/install{/code}).
+::* Voor de titel wordt eerst {code}title{/code} uit de frontmatter bekeken; als die er niet is, wordt de eerste H1 van de inhoud genomen (en die regel uit de inhoud verwijderd); als beide ontbreken, wordt de bestandsnaam gebruikt.
+::* {code}--update{/code} overschrijft bestaande pagina's; zonder deze vlag worden alleen ontbrekende aangevuld en wordt in de site bewerkte inhoud niet overschreven. Als het bestand geen {code}sort:{/code} bevat, blijft de in de site ingedeelde volgorde behouden.
+::* Directories zijn {b}recursief{/b}: leg geen directory die je niet wilt importeren binnen een directory die je wel importeert (bijvoorbeeld interne notities onder {code}docs/{/code}).
+::* Relatieve {code}.md{/code}-links worden automatisch herschreven naar {code}/w/<前缀>/xxx{/code}; verwijzingen die de directory uitgaan, moeten een absoluut adres krijgen, anders zijn het dode links.
+
+:: Templates en skins
+
+De inhoudtemplates ({code}templates/page.php{/code}, {code}templates/index.php{/code}) zitten in de eigen directory van de plug-in en worden {b}rechtstreeks met {code}require{/code} ingeladen, dus een skin kan ze niet overschrijven{/b}.
+De buitenste laag gebruikt de core-{code}templates/special.php{/code}, die een skin wel kan overschrijven, waardoor kop- en voettekst overeenkomen met de site.
+
+Wil je de opmaak van documentatiepagina's aanpassen:
+
+::* Stylesheet aanpassen: de CSS die {code}GET /w/assets/pages{/code} serveert (meegeleverd met de plug-in), of overschrijvingsregels in je eigen skin toevoegen.
+::* Omhulsel aanpassen: de core-template {code}special{/code} overschrijven; let op dat deze drie variabelen meebrengt: {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code}.
+
+:: Valkuilen
+
+::* {b}{code}README{/code} in een slug{/b}: de {code}/w/*{/code} van Pages heeft een nginx-whitelist ({code}pages-mount.conf{/code}), dus een gevoelig woord als slug geeft geen 404;
+  maar probeer geen pad-traversal zoals {code}..{/code}.
+::* {b}Na het wijzigen van {code}base_path{/code} worden oude adressen niet omgeleid{/b}: oude links geven direct 404, links in de site worden herschreven en externe moet je zelf regelen.
+::* {b}De inhoud bestaat alleen in de database{/b}: pagina's als {code}/w/readme{/code} en {code}/w/download{/code} worden in het beheerpaneel bewerkt en staan niet in de repository; de {code}docs/{/code} in de repository is alleen een importbron.
+::* {b}Markdown ondersteunt geen kale HTML{/b}: eerst gaat het door {code}htmlspecialchars{/code} en daarna wordt gerenderd; een {code}<div>{/code} wordt dus letterlijk als tekst getoond.
+
+:: Checklist
+
+::* [ ] {code}base_path{/code} botst niet met andere routes
+::* [ ] De import gebruikt de juiste {code}--prefix{/code}
+::* [ ] De zijbalkmodus is goed gekozen (voor nieuwe sites wordt auto aangeraden)
+::* [ ] De links in de site zijn allemaal aangeklikt; er is geen {code}/w/../{/code} of iets dergelijks

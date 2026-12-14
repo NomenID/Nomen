@@ -1,0 +1,169 @@
+<h1>Site-API</h1>
+
+{code}/nomen-api{/code} is een alleen-lezeninterface waarmee externe programma's gegevens kunnen opvragen; de parameters volgen de MediaWiki-conventie: {code}action=query{/code} plus {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+De core levert alleen site-informatie; de paginagerelateerde modules worden door de Pages-plugin zelf geregistreerd—andere plugins kunnen in {code}boot{/code} ook hun eigen modules aanmelden.
+
+:: Registratie
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+De vier registratiemethoden hebben dezelfde handtekening: {code}(naam, callback, rechten, omschrijving){/code}. Het rechten-argument kent drie waarden:
+
+::table
+| Waarde | Wie kan lezen |
+| --- | --- |
+| {code}public{/code} | Voor iedereen leesbaar, ook zonder account |
+| {code}admin{/code} | Administratorsessie, of {code}Authorization: Bearer{/code} met een admin-OAuth-token |
+| Naam van een capability, bijv. {code}users.manage{/code} | Het account achter de sessie of het token heeft deze capability (eerst registreren met {code}Permissions::register(){/code}) |
+::end
+
+{b}Een verkeerde rechtennaam levert direct een 500 op{/b} en wordt niet als public behandeld. Dat is bewust: fouten in de rechtencontrole moeten klinken.
+
+Capability-namen worden in de plugin-{code}boot(){/code} geregistreerd; de pagina «Rechten» in het beheerspaneel krijgt dan een kolom extra, en de sitebeheerder bepaalt welke groep hem krijgt:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: De vier modulestypen
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+De teruggegeven array dient direct als response-body.
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+De teruggegeven array wordt in {code}query{/code} verwerkt. Een {code}continue{/code}-sleutel wordt naar het hoogste niveau gehesen (net als bij MediaWiki); de client gebruikt hem om verder te bladeren.
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+De core bouwt {code}query.pages{/code} op in de volgorde van {code}titles{/code}; items die niet in de terugkeer zitten worden gemarkeerd met {code}missing{/code}. {b}De volgorde garandeert de core{/b}; jij hoeft alleen de array aan te leveren.
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+Gaat in dezelfde laag als {code}query{/code} zitten; geschikt voor «kleine statistieken op siteniveau».
+
+:: Parameters
+
+{code}$params{/code} zijn de al verwerkte query-parameters: behalve {code}action{/code} / {code}format{/code} worden ook {code}limit{/code}, {code}offset{/code}, {code}titles{/code} enz. al opgeknipt meegegeven; {code}titles{/code} is een array (gescheiden door {code}|{/code}). {b}Neem niet aan dat niet-meegegeven sleutels bestaan{/b}; geef alles een standaardwaarde.
+
+Voor {code}limit{/code} leg je zelf een maximum op. Laat één aanvraag niet de hele tabel wegslepen—de API is openbaar en wordt gescand.
+
+:: Fouten
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+Uniforme uitvoer:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code} doet direct {code}exit{/code}, dus je hoeft niet meer te {code}return{/code}en.
+
+:: Schrijfoperaties
+
+De core verzorgt alleen {b}lees{/b}-rechten. Wil je een schrijfinterface aanbieden, valideer dan zelf:
+
+::* Sessie + CSRF: {code}Api::requireAdmin(){/code} regelt de rechten; CSRF verifieer je zelf met {code}Csrf::verify(){/code}
+::* Bearer-tokens: ontwerp ze zelf, gebruik niet de tokens van anderen uit {code}oauth_access_tokens{/code}
+
+Een schrijfinterface op {code}/nomen-api{/code} zetten verdient overleg: de hoofdschakelaar ervan is ontworpen voor «alleen-lezen data», en als de beheerder hem uit zet verdwijnt ook jouw schrijfinterface.
+Voor schrijfoperaties is meestal een aparte, gewone route duidelijker.
+
+:: Hoofdschakelaar
+
+In «Instellingen» van het beheerspaneel staat {code}api.nomen_api{/code}, standaard aan. Als hij uit gaat, geeft de hele {code}/nomen-api{/code} een 404, ook de modules die jij hebt aangemeld.
+
+{code}action=help{/code} zet alle op dit moment geïnstalleerde modules op een rij—{b}schrijf de omschrijving (het vierde argument) duidelijk{/b}, dat is de enige manier waarop anderen jouw module kunnen vinden.
+
+:: Probeer
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+Zonder modus voor URL-rewriting is het pad {code}/index.php?page=nomen-api&action=...{/code} (zie {link:../config.md|modus zonder URL-rewriting}).
+
+:: Checklist
+
+::* [ ] Elke module heeft een omschrijving die in {code}action=help{/code} te begrijpen is
+::* [ ] {code}limit{/code} heeft een maximum
+::* [ ] {code}titles{/code} overleeft 200 items tegelijk (in delen opvragen)
+::* [ ] Openbare modules bevatten geen gebruikersprivacy (e-mail, IP en interne id's niet lekken)

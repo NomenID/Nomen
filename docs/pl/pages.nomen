@@ -1,0 +1,59 @@
+<h1>Strony w witrynie (Pages)</h1>
+
+Pisz strony Markdown bezpośrednio w witrynie, bez zakładania osobnego serwisu dokumentacji. Domyślnie dostępne pod {code}/w{/code}.
+
+:: Włączanie
+
+Dostarczane z pakietem i domyślnie włączone. Punkt montowania:
+
+::code json
+// config/plugins/pages.json
+{"base_path": "/w", "history": "public", "html": true, "sitemap": true, "sitemap_interval": 3600}
+::end
+
+Punkt montowania można zmienić w panelu administracyjnym. {code}history{/code} może mieć wartość {code}public{/code}, {code}editors{/code} lub {code}admin{/code}; przy {code}admin{/code} historię stron widzą tylko administratorzy,
+a zwykli goście (w tym osoby z uprawnieniami do edycji) po otwarciu adresu historii otrzymają 404. {code}html{/code} jest domyślnie włączony; HTML w treści strony przechodzi przez filtr białej listy;
+przy {code}false{/code} wszystko jest zamieniane na tekst. {code}sitemap{/code} jest domyślnie włączony, a {code}sitemap_interval{/code} to odstęp między ponownymi generowaniami (w sekundach,
+60–86400, domyślnie 3600); gdy tylko strona się zmieni, zmienia się klucz pamięci podręcznej, a następne żądanie natychmiast generuje ją ponownie.
+
+:: Tworzenie stron
+
+Panel administracyjny → „Treść" → Nowa, albo zaimportuj katalog:
+
+::code bash
+php bin/nomen plugins pages:sync                                        # 插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+::end
+
+::* Strony są domyślnie renderowane jako Markdown. Jeśli w pierwszej linii znajduje się samo {code}@nomencode{/code}, cała strona jest renderowana w NomenCode; nagłówki i spis treści po prawej są nadal generowane.
+::* W treści można pisać HTML bezpośrednio: elementy blokowe ({code}<div>{/code}, {code}<table>{/code}, {code}<details>{/code} itd.) kończą się przy pustej linii, a znaczniki liniowe ({code}<b>{/code}, {code}<span>{/code}, {code}<a>{/code} itd.)
+  zwykle mieszają się z tekstem. Znaczniki i atrybuty przechodzą przez białą listę; skrypty, atrybuty zdarzeń i adresy {code}javascript:{/code} są odrzucane.
+::* Strony {code}@nomencode{/code} i szablony z {code}templates/{/code} również mogą używać HTML; po rozwinięciu parametrów szablonu treść ponownie przechodzi przez filtr.
+::* {code}--prefix{/code} określa ścieżkę w witrynie ({code}local-docs/install{/code}).
+::* {code}--update{/code} nadpisuje istniejące strony; bez tej opcji dodawane są tylko brakujące.
+::* Katalog jest odczytywany {b}rekurencyjnie{/b}; nie umieszczaj wewnętrznych notatek w importowanym katalogu.
+::* Względne linki {code}.md{/code} są przepisywane na adresy wewnętrzne; odwołania między katalogami wymagają adresów bezwzględnych.
+
+Dodanie {code}?view=nomenpagesraw{/code} do adresu strony pozwala zobaczyć nieprzetworzoną treść; wynik jest typu {code}text/plain{/code}. Wersje robocze są dostępne tylko dla osób z uprawnieniami do edycji.
+
+:: Historia
+
+Każde zapisanie pozostawia jedną wersję; przycisk „Historia" w prawym górnym rogu strony pozwala porównywać i przywracać. Na stronie historii administratorzy mogą usuwać pojedyncze wersje, a także wyczyścić całą historię strony;
+treść strony pozostaje nietknięta. Usuwanie wersji jest zapisywane w dzienniku aktywności.
+
+:: Pasek boczny
+
+{code}page_menus{/code} ma dwa tryby:
+
+::* {code}manual{/code}: wpisy pisane ręcznie w panelu (domyślnie w starszych witrynach).
+::* {code}auto{/code}: generowany z drzewa slugów; podkatalogi tworzą grupę, a grupa bieżącej strony jest rozwinięta. Nowe strony pojawiają się automatycznie.
+
+:: Dane
+
+Dwie tabele, które wtyczka tworzy sama ({code}CREATE TABLE IF NOT EXISTS{/code}, bez uruchamiania migracji): {code}pages{/code}, {code}page_menus{/code}.
+Po aktualizacji starsza witryna przy pierwszej wizycie automatycznie uzupełnia nowe kolumny tabeli {code}page_menus{/code}.
+
+:: Szczegółowe wyjaśnienia
+
+Lista adresów, szczegóły importu, granica między szablonami a skórkami oraz ograniczenia możliwości Markdown: zobacz
+{link:plugins/pages.md|Oficjalna wtyczka / Pages}.

@@ -1,0 +1,113 @@
+<h1>E-mel (SMTP)</h1>
+
+Laman web berjalan dengan baik tanpa SMTP dikonfigurasikan; cuma tidak menghantar e-mel: pengaktifan pendaftaran, pemulihan kata laluan dan e-mel pemberitahuan semuanya dilangkau secara senyap dan tiada ralat muncul pada halaman.
+{b}Jadi perkara pertama yang perlu disemak apabila "tiada e-mel sampai selepas mendaftar" ialah sama ada SMTP telah dikonfigurasikan.{/b}
+
+:: Konfigurasi
+
+{code}config/email.php{/code} (atau entri {code}SMTP_*{/code} dalam {code}.env{/code}, atau bahagian {code}smtp{/code} yang ditulis oleh pemasang ke dalam {code}config/installed.php{/code}):
+
+::code php
+return [
+    'host'       => getenv('SMTP_HOST') ?: ($smtp['host'] ?? ''),
+    'port'       => (int)(getenv('SMTP_PORT') ?: ($smtp['port'] ?? 587)),
+    'username'   => getenv('SMTP_USERNAME') ?: ($smtp['username'] ?? ''),
+    'password'   => getenv('SMTP_PASSWORD') ?: ($smtp['password'] ?? ''),
+    'from_email' => getenv('SMTP_FROM_EMAIL') ?: ($smtp['from_email'] ?? ''),
+    'from_name'  => getenv('SMTP_FROM_NAME') ?: ($smtp['from_name'] ?? $brand['name']),
+    'encryption' => getenv('SMTP_ENCRYPTION') ?: ($smtp['encryption'] ?? 'tls'),
+];
+::end
+
+Keutamaan: {code}.env{/code} → {code}installed.php{/code} → nilai literal di sini. {code}host{/code} kosong bermakna tiada e-mel dihantar.
+
+Gabungan biasa:
+
+::table
+| Port | encryption | Penerangan |
+| --- | --- | --- |
+| 587 | {code}tls{/code} | Port penyerahan standard; teks biasa dahulu, kemudian STARTTLS. {b}Pilihan utama{/b} |
+| 465 | {code}ssl{/code} | TLS dari awal; biasa dengan pembekal lama |
+| 25 | kosong | Penghantaran antara pelayan; ramai pembekal awan menyekat 25 keluar |
+::end
+
+{code}from_email{/code} mesti padan dengan domain {code}host{/code}, jika tidak pihak lain akan menolaknya. {code}from_name{/code} ialah nama paparan; apabila kosong, nama laman web digunakan.
+
+:: Tiga rekod DNS domain penghantar
+
+SMTP dikonfigurasikan hanya bermakna "ia boleh dihantar"; sama ada ia sampai ke peti masuk bergantung pada tiga perkara ini:
+
+::table
+| Rekod | Tujuan |
+| --- | --- |
+| SPF | Menyatakan pelayan mana yang boleh menghantar mel bagi pihak anda. {code}v=spf1 include:... ~all{/code} |
+| DKIM | Menandatangani e-mel untuk membuktikan ia tidak diubah. Pembekal memberi anda rekod TXT; cuma tambah sahaja |
+| DMARC | Memberitahu pihak lain apa yang perlu dilakukan apabila SPF/DKIM gagal. {code}v=DMARC1; p=none; rua=mailto:...{/code} |
+::end
+
+Mula dengan {code}p=none{/code}, perhatikan seketika dan kumpul laporan, kemudian ketatkan kepada {code}quarantine{/code} / {code}reject{/code}. {b}Jika anda langkau SPF dan terus hantar, Gmail akan hampir pasti buang terus ke spam.{/b}
+
+:: Polisi e-mel
+
+{code}config/email-policy.php{/code} menyekat alamat yang jelas direka-cipta:
+
+::code php
+'reserved_domains' => ['example.com', 'example.net', 'example.org', 'example.edu'],
+'reserved_tlds'    => ['test', 'example', 'invalid', 'localhost', 'local', 'onion'],
+'blocked_domains'  => [],
+::end
+
+::* Domain terpelihara dan TLD terpelihara datang daripada RFC 2606 / 6761 / 7686; mel kepadanya tidak akan pernah dapat dihantar.
+::* {code}blocked_domains{/code} untuk pentadbir laman menambah domain yang tidak mereka sukai.
+::* Alamat yang disekat semua menerima {b}mesej yang sama{/b} ({code}EmailPolicy::REJECT_MESSAGE{/code}); sebab tidak diasingkan mengikut domain — memberinya secara berasingan sama dengan memberitahu pemanggil
+  "anda tinggal satu domain sahaja untuk berjaya".
+
+:: Menghadkan e-mel pemberitahuan
+
+Amaran "tiket baharu" pentadbir dikumpulkan mengikut {code}admin_notify_window{/code}: apabila tiket pertama tiba, satu e-mel dihantar, yang lain hanya masuk ke pangkalan data
+dan dihantar bersama pada tetingkap seterusnya. Lalai 86400 saat (paling banyak satu sehari).
+
+Suis pemberitahuan mengikut kategori di pihak pengguna terletak dalam {code}user_notification_settings{/code}; tiada baris bermakna lalai (hantar).
+
+:: Ujian
+
+Cara terpantas ialah mencuba "Lupa kata laluan":
+
+::# Masukkan alamat e-mel yang {b}benar-benar boleh menerima mel{/b}.
+::# Semak sama ada halaman melaporkan kejayaan (sama ada dihantar atau tidak, halaman sentiasa melaporkan kejayaan — untuk mengelakkan penyiasatan sama ada alamat wujud).
+::# Kumpul dalam peti masuk; jika tidak sampai, semak log ralat.
+
+Log mengandungi hasil sambungan SMTP dan kod ralat. Yang biasa:
+
+::table
+| Ralat | Punca |
+| --- | --- |
+| {code}Connection refused{/code} | host / port salah, atau laluan keluar disekat |
+| {code}Authentication failed{/code} | Nama pengguna atau kata laluan salah, atau "kod kebenaran" diperlukan dan bukannya kata laluan log masuk |
+| {code}Sender address rejected{/code} | Domain {code}from_email{/code} bukan domain yang dibenarkan untuk akaun SMTP ini |
+| {code}Certificate verify failed{/code} | Bersambung dengan {code}ssl{/code} ke perkhidmatan yang tidak menyokongnya, atau jam pelayan salah |
+::end
+
+Pengesahan pantas pada baris arahan (tanpa melalui Nomen):
+
+::code bash
+swaks --to you@example.com --from noreply@example.com \
+      --server smtp.example.com:587 --auth LOGIN \
+      --auth-user "<用户名>" --auth-password "<密码>" --tls
+::end
+
+:: Perkara yang tidak patut dilakukan
+
+::* {b}Jangan letak e-mel pengguna dalam {code}from_email{/code}{/b}. Ia dianggap sebagai palsu dan terus masuk ke spam.
+::* {b}Jangan hantar semula e-mel yang sama berulang kali{/b}. Mel pengaktifan dihadkan ({code}email_verify_last_sent_at{/code}); memintasnya bermakna meminta had kadar.
+::* {b}Jangan letak data peribadi selain token dalam badan e-mel{/b}. E-mel akan dipindahkan dan diarkibkan.
+::* {b}Jangan komit kata laluan SMTP ke repositori{/b}. {code}config/email.php{/code} ialah fail yang diedarkan bersama pakej; letak kata laluan dalam {code}.env{/code} atau {code}installed.php{/code}.
+
+:: Senarai semak
+
+::* [ ] {code}host{/code} tidak kosong
+::* [ ] Port dan encryption padan (587+tls / 465+ssl)
+::* [ ] Domain {code}from_email{/code} padan dengan akaun SMTP
+::* [ ] SPF / DKIM / DMARC semuanya dikonfigurasikan
+::* [ ] Menerima e-mel sebenar sekali
+::* [ ] Tiada kegagalan pengesahan dalam log ralat

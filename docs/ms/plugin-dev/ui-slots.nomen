@@ -1,0 +1,91 @@
+<h1>Slot antara muka</h1>
+
+Halaman log masuk, pendaftaran dan pengesahan dua langkah teras menyediakan beberapa slot kosong. Pemalam hanya perlu meletakkan HTML ke dalamnya — tiada halaman Vue teras yang perlu diubah, tiada fork bahagian hadapan yang perlu diselenggara.
+
+:: Slot tersedia
+
+::table
+| Nama | Lokasi |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | Di atas butang utama halaman log masuk (dikongsi oleh tiga panel: kata laluan, kod e-mel dan biometrik) |
+| {code}auth.register.before_submit{/code} | Di atas «Selesaikan pendaftaran» pada langkah terakhir borang pendaftaran (hanya dirender pada langkah terakhir itu) |
+| {code}auth.2fa.before_submit{/code} | Di atas butang utama halaman pengesahan dua langkah |
+::end
+
+:: Kontrak
+
+Teras merender kontena kosong pada halaman:
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+Apabila dipasang dan dicabut, dua peristiwa dihantar pada {code}document{/code}:
+
+::table
+| Peristiwa | {code}detail{/code} | Bila |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | Selepas slot masuk ke DOM |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | Sebelum slot dialih keluar |
+::end
+
+Skrip pemalam dimuatkan dengan {code}Plugins::script('<slug>', 'js/your-slot.js'){/code}. Dalam skrip:
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: Nota
+
+::* {b}Halaman log masuk mempunyai tiga elemen dengan nama yang sama{/b} (panel kata laluan, kod e-mel dan biometrik), tetapi hanya panel semasa yang dipasang pada satu masa. Menukar panel akan menghantar {code}nomen:slot-unmount{/code} dahulu, kemudian {code}nomen:slot{/code} untuk panel baharu — sentiasa bersihkan dalam unmount.
+::* {b}Skrip mungkin dimuatkan lewat daripada teras{/b}: jika begitu, imbas dahulu slot sedia ada dengan {code}querySelectorAll('[data-nomen-slot="..."]'){/code}.
+::* {b}Slot kosong secara lalai{/b}: jangan andaikan pemalam semestinya wujud; teras tidak melaporkan ralat untuk slot yang kosong.
+::* Lapisan luar slot ialah {code}display: contents{/code}, jadi kandungan pemalam turut serta terus dalam susun atur induk; jangan harap ia kotak peringkat blok.
+::* Pasang hanya UI anda sendiri; jangan ganti atau padam borang dan butang teras.
+
+Slot baharu akan ditulis dalam jadual ini; pemalam tidak sepatutnya meneka nama {code}data-*{/code}.

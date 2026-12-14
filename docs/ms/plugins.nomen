@@ -1,0 +1,73 @@
+<h1>Pemalam</h1>
+
+Pemalam ialah direktori {code}plugins/<slug>/{/code} ditambah satu fail {code}plugin.json{/code}. Memasang pemalam tidak mengubah kod teras: direktori diletakkan dalam {code}plugins/{/code},
+dan nama ditulis ke dalam {code}enabled{/code} dalam {code}config/plugins.php{/code}.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: Tiga keadaan
+
+::table
+| Keadaan | Maksud |
+| --- | --- |
+| Diaktifkan | Dimuat secara normal |
+| Tidak diaktifkan | Ada dalam {code}plugins/{/code} tetapi tidak dalam {code}enabled{/code} |
+| Diaktifkan tetapi gagal dimuat | Ada dalam {code}enabled{/code} tetapi diskip; baris di atas menyatakan sebabnya (versi tidak dipenuhi / sambungan PHP tiada / kelas tidak boleh dipanggil) |
+::end
+
+Kegagalan memuat{b} tidak menyebabkan laman ralat{/b}; hanya mencatat satu baris dalam {code}error_log{/code}. Jika pemalam "tiba-tiba tidak berfungsi", semak keadaan ini dahulu.
+
+:: Dibungkus dan berdiri sendiri
+
+::* Enam dibungkus: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code} ({code}search{/code} dan {code}api-code{/code} dimatikan secara lalai selepas pemasangan).
+::* Tidak dibungkus: {code}quick-central-login{/code}, {code}site-notice{/code} – clone sendiri.
+::* Setiap satu ialah repositori berasingan, Apache-2.0, dan tidak terikat dengan rentak versi teras.
+
+Senarainya ada dalam {link:plugins/index.md|pemalam rasmi}.
+
+:: Teras kekal generik
+
+Teras Nomen hanya mengandungi perkara yang digunakan oleh semua laman. Aliran, halaman, kaedah log masuk, dan komponen pengesahan khusus sesebuah laman sepatutnya dijadikan pemalam,
+bukan dengan mengubah teras – jika tidak, laman itu terpaksa menyelenggara fork pada setiap naik taraf. Laman pihak pertama juga mengikut peraturan ini: teras ialah kebergantungan huluan,
+dan penyesuaian laman diletakkan dalam {code}plugins/{/code}. Titik sambungan front-end untuk halaman log masuk / daftar / pengesahan dua langkah ada dalam
+{link:plugin-dev/ui-slots.md|slot front-end}.
+
+:: Tempat fail konfigurasi
+
+Konfigurasi pemalam ada dalam {code}config/plugins/<slug>.json{/code}, bukan dalam direktori pemalam. Naik taraf pemalam tidak menimpa tetapan admin laman.
+
+::code json
+{"base_path": "/w"}
+::end
+
+Semasa dibaca, ia digabungkan di atas nilai lalai; jika fail tiada, nilai lalai digunakan. Fail inilah yang ditulis oleh tetapan "titik akses" dalam panel admin apabila laluan diubah.
+
+:: Menulis sendiri
+
+Mulakan daripada rangka: {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| Topik | Dokumentasi |
+| --- | --- |
+| Direktori, manifest, perubahan pertama | {link:plugin-dev/index.md|Menulis pemalam} |
+| Setiap medan manifest | {link:plugin-dev/manifest.md|Medan manifest} |
+| Hook | {link:plugin-dev/hooks.md|Hook} |
+| Halaman dan laluan | {link:plugin-dev/pages-and-routes.md|Halaman dan laluan} |
+| Halaman admin | {link:plugin-dev/admin-pages.md|Halaman admin} |
+| Templat dan aset | {link:plugin-dev/templates-and-assets.md|Templat dan aset} |
+| Jadual dan arahan | {link:plugin-dev/migrations.md|Migrasi dan arahan} |
+| API laman | {link:plugin-dev/api.md|API laman} |
+| Pelbagai bahasa | {link:plugin-dev/i18n.md|Pelbagai bahasa} |
+| Keluaran | {link:plugin-dev/release.md|Menerbitkan pemalam} |
+::end
+
+Senarai lengkap hook ada dalam {link:hooks/index.md|rujukan hook} (dokumen itu dijana; CI akan melaporkan ralat jika hook dibuang daripada kod tetapi dokumentasi tidak dikemas kini).
+
+:: Perkara yang tidak boleh dilakukan
+
+::* {b}Jangan ALTER jadual teras{/b}. Struktur jadual teras bukan API pemalam dan berubah apabila naik taraf.
+::* {b}Jangan masukkan {code}vendor/{/code} ke dalam direktori pemalam{/b}. Kebergantungan dipasang di akar projek.
+::* {b}Jangan tulis kunci atau token ke dalam log aktiviti atau ke dalam badan notifikasi{/b}.
+::* {b}Pemalam berjalan dengan PHP berkuasa penuh{/b}. Pasang hanya yang boleh dipercayai.

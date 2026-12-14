@@ -1,0 +1,169 @@
+<h1>API Tapak</h1>
+
+{code}/nomen-api{/code} ialah antara muka baca sahaja untuk program luaran mengambil data; parameternya mengikut kebiasaan MediaWiki: {code}action=query{/code} ditambah {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Teras hanya menyediakan maklumat tapak; modul berkaitan halaman didaftarkan sendiri oleh plugin Pages—plugin lain juga boleh mendaftarkan modul sendiri dalam {code}boot{/code}.
+
+:: Pendaftaran
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+Keempat-empat kaedah pendaftaran mempunyai tandatangan yang sama: {code}(nama, panggilan balik, kebenaran, keterangan){/code}. Kebenaran mempunyai tiga nilai:
+
+::table
+| Nilai | Siapa yang boleh baca |
+| --- | --- |
+| {code}public{/code} | Boleh dibaca tanpa log masuk |
+| {code}admin{/code} | Sesi pentadbir, atau {code}Authorization: Bearer{/code} dengan token OAuth pentadbir |
+| Nama keupayaan, cth. {code}users.manage{/code} | Akaun yang sepadan dengan sesi atau token memiliki keupayaan ini (daftar dahulu dengan {code}Permissions::register(){/code}) |
+::end
+
+{b}Nama kebenaran yang salah akan terus menyebabkan 500{/b}, tidak akan dianggap public. Ini disengajakan: ralat semakan kebenaran mesti berbunyi lantang.
+
+Nama keupayaan didaftarkan dalam {code}boot(){/code} plugin; halaman «Kebenaran» di panel pentadbir akan bertambah satu lajur, dan pentadbir tapak yang menentukan kumpulan mana yang diberi:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: Empat jenis modul
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+Array yang dipulangkan terus menjadi badan respons.
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+Array yang dipulangkan digabungkan ke dalam {code}query{/code}. Kunci {code}continue{/code} akan diangkat ke lapisan teratas (sama seperti MediaWiki), dan klien menggunakannya untuk menukar halaman.
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+Teras menyusun {code}query.pages{/code} mengikut urutan {code}titles{/code}; yang tiada dalam hasil ditandai {code}missing{/code}. {b}Urutan dijamin oleh teras{/b}, anda hanya perlu memberikan array.
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+Digabungkan ke lapisan yang sama dengan {code}query{/code}, sesuai untuk «statistik kecil peringkat tapak».
+
+:: Parameter
+
+{code}$params{/code} ialah parameter pertanyaan yang telah dihuraikan: selain {code}action{/code} / {code}format{/code}, {code}limit{/code}, {code}offset{/code}, {code}titles{/code} dan sebagainya telah dipecahkan dan dihantar; {code}titles{/code} ialah array (dipisahkan dengan {code}|{/code}). {b}Jangan andaikan kunci yang tidak dihantar itu wujud{/b}, berikan nilai lalai untuk semuanya.
+
+{code}limit{/code} hadkan sendiri had atasnya. Jangan biarkan satu permintaan menarik keluar seluruh jadual—API ini awam, akan diimbas.
+
+:: Ralat
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+Output seragam:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code} terus memanggil {code}exit{/code}, jadi tidak perlu lagi {code}return{/code}.
+
+:: Operasi tulis
+
+Teras hanya mengurus kebenaran {b}baca{/b}. Untuk menyediakan antara muka tulis, sahkan sendiri:
+
+::* Sesi + CSRF: {code}Api::requireAdmin(){/code} mengurus kebenaran; CSRF sahkan sendiri dengan {code}Csrf::verify(){/code}
+::* Token Bearer: reka sendiri, jangan guna semula token orang lain dalam {code}oauth_access_tokens{/code}
+
+Meletakkan antara muka tulis di {code}/nomen-api{/code} perlu difikirkan masak-masak: suis utamanya direka untuk «data baca sahaja», dan apabila pentadbir mematikannya antara muka tulis anda turut hilang.
+Operasi tulis biasanya lebih jelas jika dibuka sebagai laluan biasa yang berasingan.
+
+:: Suis utama
+
+Dalam «Tetapan» panel pentadbir ada {code}api.nomen_api{/code}, lalai dihidupkan. Setelah dimatikan, keseluruhan {code}/nomen-api{/code} mengembalikan 404, termasuk modul yang anda daftarkan.
+
+{code}action=help{/code} akan menyenaraikan semua modul yang sedang dipasang—{b}tulis teks keterangan (parameter keempat) dengan jelas{/b}, itulah satu-satunya cara orang lain menemui modul anda.
+
+:: Cuba
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+Jika tiada mod URL mesra di tempatan, laluannya ialah {code}/index.php?page=nomen-api&action=...{/code} (lihat {link:../config.md|mod tanpa URL mesra}).
+
+:: Senarai semak
+
+::* [ ] Setiap modul ada keterangan, boleh difahami dalam {code}action=help{/code}
+::* [ ] {code}limit{/code} ada had atas
+::* [ ] {code}titles{/code} tidak ranap apabila diberi 200 sekali gus (kueri berperingkat)
+::* [ ] Modul awam tidak mendedahkan privasi pengguna (e-mel, IP, id dalaman jangan dibocorkan)

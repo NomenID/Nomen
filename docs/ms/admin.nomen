@@ -1,0 +1,110 @@
+<h1>Panel Pentadbiran</h1>
+
+{code}/admin{/code} ialah pintu masuk panel pentadbiran. Antara mukanya ialah aplikasi satu halaman Vue, data melalui {code}/api/admin/*{/code}, tetapi {b}halaman pemalam masih dikembalikan sebagai HTML oleh pelayan{/b},
+dan disisipkan ke dalam panel oleh shell.
+
+:: Bar sisi
+
+::table
+| Menu | Alamat | Fungsinya |
+| --- | --- | --- |
+| Ringkasan | {code}/admin{/code} | Statistik, versi, aktiviti terkini, status pemalam |
+| Kebenaran | {code}/admin/permissions{/code} | Grid kumpulan × keupayaan, togol tiga keadaan: benarkan / tolak / lalai |
+| Laman utama | {code}/admin/homepage{/code} | Mod laman utama, tajuk, butang, pautan bawah |
+| Pengguna | {code}/admin/users{/code} | Senarai, carian, aktif/tidak aktif, ubah peranan, tetapkan kumpulan, lihat butiran |
+| Apl | {code}/admin/apps{/code} | Apl OAuth: cipta, ubah, tetapkan semula secret, padam |
+| Kaedah log masuk | {code}/admin/identities{/code} | Suis lima kaedah log masuk, kaedah log masuk lalai, kaedah pengesahan dua langkah, pengurusan pembekal pihak ketiga |
+| Titik mount | {code}/admin/mounts{/code} | Alamat awam yang diduduki pemalam, laluan boleh diubah |
+| Permintaan pemulihan | {code}/admin/recovery{/code} | Semakan permintaan |
+| Log aktiviti | {code}/admin/logs{/code} | Rekod log masuk dan tindakan, boleh dieksport ke CSV |
+| Tetapan | {code}/admin/settings{/code} | Dasar pengesahan dua langkah, backend cache dan pembersihan, suis API tapak |
+| Dari pemalam | {code}/admin/<slug>{/code} | Halaman yang didaftarkan pemalam, digantung di bawah kumpulan seperti "Kandungan" |
+::end
+
+Halaman pemalam didaftarkan melalui {code}adminPages{/code} atau {code}Admin::page(){/code}; teks menu dan kumpulan disediakan oleh pemalam.
+
+Menu hanya muncul apabila keupayaan yang sepadan wujud (contohnya tanpa {code}users.manage{/code} "Pengguna" tidak kelihatan), tetapi sekatan sebenar ada pada API: setiap
+{code}/api/admin/*{/code} memasang middleware {code}can:<keupayaan>{/code} sendiri. Lihat {link:internals/permissions.md|Model kebenaran}.
+
+:: Halaman kebenaran
+
+Grid kumpulan dan keupayaan. Barisnya kumpulan, kolomnya keupayaan (yang teras sudah ada, yang didaftarkan pemalam muncul automatik).
+
+::* Kitaran tiga keadaan dalam sel: lalai → benarkan → tolak → lalai. {b}Tolak sentiasa mengatasi benarkan{/b}, walaupun beberapa kumpulan wujud serentak.
+::* "Lalai" datang daripada {code}config/permissions.php{/code}; peraturan yang diklik ditulis ke jadual {code}group_rules{/code}; sel bertitik bermakna telah ditindih peraturan pangkalan data.
+::* Kumpulan tersirat ({code}*{/code} / {code}user{/code}) hanya dipaparkan; tidak boleh ditetapkan atau diubah peraturannya.
+::* Mengubah kumpulan {code}administrator{/code} menjadi "semua tidak dibenarkan" pun boleh disimpan — itu kebebasan pemilik tapak; selepas itu hanya
+  {code}php bin/nomen group:assign <akaun> administrator{/code} yang boleh menyelamatkannya.
+
+:: Halaman pengguna
+
+::* Senarai dipaparkan mengikut UNID — {b}id auto-increment tidak muncul pada antara muka{/b}.
+::* Boleh mencari nama pengguna / e-mel / UNID.
+::* "Pengguna baharu" terus mencipta akaun: nama pengguna, e-mel, nama paparan, kata laluan (dikosongkan = dijana automatik); negara / wilayah, tarikh lahir, jantina semuanya pilihan.
+   Akaun yang dicipta pentadbir dianggap aktif, tidak perlu lagi menerima e-mel pengesahan.
+::* Jika e-mel dikosongkan, {code}nama pengguna@0user.nomenid.org{/code} digunakan sebagai alamat ganti (medan email OAuth tidak boleh kosong),
+   dan alamat ini automatik dianggap "tidak pernah menghantar".
+::* Semasa mencipta akaun boleh menandakan "e-mel ini dianggap aktif, tetapi tidak akan pernah dihantar mel ke alamat ini". Selepas ditandakan {code}users.email_send_disabled = 1{/code},
+   {b}sebarang mel di seluruh tapak tidak akan dihantar lagi ke alamat ini{/b} ({code}Email::sendDetailed(){/code} menyekatnya secara berpusat), sesuai untuk alamat ujian yang tidak wujud.
+   Apabila pengguna menukar dan mengesahkan e-mel baharu sendiri, tanda ini automatik hilang; pentadbir juga boleh menukarnya secara manual di halaman butiran.
+::* Tindakan satu baris: tidak aktif / aktifkan, jadikan pentadbir / batalkan pentadbir. Kedua-dua tindakan ini mencetuskan hook {code}admin.user.status_changed{/code} dan
+  {code}admin.user.role_changed{/code}.
+::* Halaman butiran: profil, senarai e-mel, peranti, status dua langkah, ikatan pihak ketiga, {b}kumpulan kebenaran{/b} (tanda lalu simpan, mencetuskan {code}admin.user.groups_changed{/code}), aktiviti terkini.
+::* Di halaman butiran boleh {b}menetapkan semula kata laluan{/b}: isi kata laluan baharu atau kosongkan untuk penjanaan automatik, dan boleh menandakan "hantar kata laluan baharu ke e-melnya". Jika e-mel ditandakan tidak pernah dihantar,
+   atau akaun tiada alamat yang tersedia, ia tidak dihantar — antara muka menerangkan sebabnya. Tetapan semula mencabut semua token OAuth akaun dan sesi lain.
+::* Juntai bawah {b}pengesahan dua langkah{/b} di halaman butiran boleh memilih "jangan sekali-kali aktifkan" ({code}users.two_factor_disabled = 1{/code}).
+   Ini mengatasi dasar tapak, sesuai untuk akaun yang e-melnya ialah alamat ganti dan tidak dapat menerima kod pengesahan; apabila pengguna menukar dasar dalam tetapan, tindihan ini dibatalkan.
+::* {b}Padam akaun{/b} hanya muncul di halaman butiran, dan hanya untuk akaun biasa dalam 7 hari selepas dicipta (tidak boleh memadam diri sendiri atau pentadbir lain).
+   Sebelum memadam, nama pengguna, e-mel, negara, tarikh lahir, jantina ditulis ke log aktiviti ({code}admin.user_delete{/code}), kemudian mengikut aliran pemadaman dibersihkan
+   jadual runtime tanpa kunci asing; hook {code}user.deleted{/code} tetap dicetuskan seperti biasa.
+::* Nama kolum eksport CSV ialah "ID / ID pengendali / ID sasaran", dan nilainya semua UNID.
+
+:: Halaman apl
+
+Mencipta apl perlu diisi: nama, alamat callback (lebih daripada satu, setiap satu baris baharu), scopes, dan sama ada PKCE dipaksa.
+
+::* {code}client_secret{/code} {b}hanya dipaparkan sekali{/b}; selepas itu hanya boleh ditetapkan semula.
+::* Menetapkan semula secret menjadikan secret lama serta-merta tidak sah.
+::* Memadam apl {b}tidak mencabut token yang telah diterbitkan{/b} (token luput dengan sendirinya).
+
+:: Log aktiviti
+
+Merekod log masuk, tukar kata laluan, tindakan pentadbiran, perubahan pengesahan dua langkah dan sebagainya. Boleh ditapis mengikut tindakan, kategori dan masa.
+
+{b}Jangan tulis nilai sensitif ke dalamnya{/b}: kata laluan, token, kunci semuanya tidak dibenarkan; log akan dieksport dan disandarkan. {code}ActivityLog{/code} mempunyai senarai hitam medan,
+pemalam juga perlu mengelakkannya semasa menulis log.
+
+:: Halaman tetapan
+
+::table
+| Bahagian | Yang boleh diubah |
+| --- | --- |
+| Pengesahan dua langkah semasa log masuk | {code}off{/code} / {code}new_device{/code} / {code}every_login{/code} |
+| Cache | {code}auto{/code} / {code}redis{/code} / {code}file{/code} / {code}db{/code}, dan "bersihkan cache" (hanya prefix tapak ini) |
+| API tapak | Suis utama |
+| Laman utama | Mod, tajuk, subtajuk, butang, pautan |
+| Kaedah log masuk | Suis lima kaedah, kaedah log masuk lalai, kaedah pengesahan dua langkah |
+::end
+
+Perubahan berkuat kuasa serta-merta (disimpan dalam {code}site_settings{/code}, dibaca daripada pangkalan data pada permintaan seterusnya).
+
+:: Permintaan pemulihan
+
+Halaman semakan memaparkan data yang diisi pengguna, bahan bukti, hasil perbandingan dengan pangkalan data, dan faktor sedia ada akaun. Selepas diluluskan, pautan sekali guna dihantar.
+
+Butiran di {link:recovery.md|Pemulihan akaun}.
+
+:: Titik buta
+
+::* {b}Panel tidak memaparkan id auto-increment{/b}: semasa menyiasat masalah gunakan UNID, jangan padankan id dalam pangkalan data.
+::* {b}Gaya halaman pemalam{/b}: gunakan kelas {code}a-*{/code}, jangan cipta gaya sendiri (akan bertembung dengan tema panel).
+::* {b}Panel tidak disesuaikan untuk mudah alih{/b}: di telefon sekadar boleh digunakan; operasi serius tetap di desktop.
+::* {b}Pelbagai bahasa panel{/b}: antara muka tetap dalam bahasa Cina ({code}tIn('zh-hans', ...){/code}). Ini reka bentuk yang disengajakan, bukan kekurangan terjemahan.
+::* {b}Cache panel{/b}: {code}/api/admin/*{/code} tidak dicache, setiap kali data masa nyata.
+
+:: Senarai semak
+
+::* [ ] Sekurang-kurangnya dua akaun pentadbir (satu terkunci masih ada satu lagi)
+::* [ ] Permintaan pemulihan mempunyai aliran semakan yang jelas (siapa menyemak, seberapa pantas)
+::* [ ] Log aktiviti mempunyai dasar penyimpanan (jangan membesar tanpa had)
+::* [ ] Halaman pemalam dipaparkan dengan normal dalam panel

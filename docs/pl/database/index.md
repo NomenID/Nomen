@@ -1,0 +1,42 @@
+# Struktura danych
+
+Struktura tabel jest oparta na `database/schema.sql`; ta strona jest z niego generowana. Wersja SQLite znajduje się w `database/schema.sqlite.sql`, a aktualizacje korzystają ze skryptów przyrostowych w `database/migrations/` (wykonywanych przez `php bin/nomen upgrade`).
+
+| Grupa | Tabela | Opis |
+|---|---|---|
+| Konta i tożsamość | [users](account.md) | Główna tabela kont. Jeden wiersz to jedno konto; hash hasła, status, role i przełącznik TOTP są tutaj. |
+| Konta i tożsamość | [user_activity](account.md) | Ostatni czas aktywności i adres IP. Zalogowane żądania są zapisywane zgodnie z interwałem ograniczania w `config/activity.php`; lista online w panelu administracyjnym również czyta tę tabelę i nie zmienia `users.updated_at`. |
+| Konta i tożsamość | [user_emails](account.md) | Adresy e-mail konta. Jedno konto może mieć wiele adresów e-mail, z których jeden jest głównym; logowanie, powiadomienia i odzyskiwanie są oceniane na podstawie statusu weryfikacji tutaj. |
+| Konta i tożsamość | [pending_registrations](account.md) | Rejestracje oczekujące na aktywację. Po wypełnieniu formularza rejestracyjnego, zanim użytkownik kliknie link aktywacyjny, dane są tymczasowo przechowywane tutaj; usuwane po aktywacji lub wygaśnięciu. |
+| Konta i tożsamość | [user_devices](account.md) | Urządzenia, z których logowano się. Rozróżniane na podstawie `device_id`, rejestrują adres IP i UA; niepusty `trusted_at` oznacza, że właściciel witryny lub użytkownik zaufał temu urządzeniu. |
+| Konta i tożsamość | [user_biometrics](account.md) | Poświadczenia WebAuthn / biometryczne. Klucz publiczny jest tutaj, klucz prywatny znajduje się na urządzeniu użytkownika; podczas logowania wykonywana jest jedna weryfikacja podpisu. |
+| Konta i tożsamość | [user_totp_secrets](account.md) | Klucz i status włączenia weryfikacji dwuetapowej (TOTP). Klucz znajduje się w osobnej tabeli; usunięcie jednego wiersza oznacza wyłączenie weryfikacji dwuetapowej tego konta. |
+| Konta i tożsamość | [user_recovery_codes](account.md) | Zapasowe kody odzyskiwania. Każdy kod jest używany tylko raz; po użyciu oznaczany jest czasem; gdy wszystkie się wyczerpią, należy je wygenerować ponownie. |
+| Konta i tożsamość | [user_temp_keys](account.md) | Klucze tymczasowe. Poświadczenia jednorazowe dla sytuacji, w których wpisanie hasła jest niewygodne; po wygaśnięciu tracą ważność. |
+| Konta i tożsamość | [user_groups](account.md) | Przynależność użytkowników i grup uprawnień. Jeden użytkownik może należeć do wielu grup jednocześnie; uprawnienia są sumą (unią); grupy niejawne (`*` / `user`) nie są tutaj zapisywane. |
+| Konta i tożsamość | [group_rules](account.md) | Reguły nadpisania zapisane na stronie "Uprawnienia" w panelu administracyjnym, mające pierwszeństwo przed wartościami domyślnymi `config/permissions.php`; usunięcie wiersza powoduje powrót do konfiguracji. |
+| OAuth i otwarta platforma | [oauth_clients](oauth.md) | Aplikacje OAuth. `client_id` / `client_secret`, lista dozwolonych callbacków, dozwolone scope'y i właściciel-deweloper są w tej tabeli. |
+| OAuth i otwarta platforma | [oauth_authorization_codes](oauth.md) | Jednorazowe kody autoryzacyjne. Ważne 10 minut; natychmiast tracą ważność przy wymianie na token; jeden kod można wymienić tylko raz. |
+| OAuth i otwarta platforma | [oauth_access_tokens](oauth.md) | Wyemitowane tokeny dostępu. Tabela zawiera tylko hashe; jawny tekst jest zwracany aplikacji tylko raz, podczas emisji. |
+| OAuth i otwarta platforma | [oauth_refresh_tokens](oauth.md) | Tokeny odświeżania. Również przechowują tylko hashe; jedno odświeżenie natychmiast unieważnia stary token i emituje nowy. |
+| OAuth i otwarta platforma | [developers](oauth.md) | Profile deweloperów aplikacji. Na otwartej platformie jeden deweloper może posiadać wiele aplikacji; aplikacje odwołują się wstecz przez `developer_id`. |
+| OAuth i otwarta platforma | [user_authorizations](oauth.md) | Rekordy autoryzacji użytkowników dla aplikacji. Służą do ustalenia, że "raz autoryzowane nie wymaga ponownego potwierdzenia", oraz do umożliwienia użytkownikowi cofnięcia autoryzacji na stronie ustawień. |
+| OAuth i otwarta platforma | [user_app_subjects](oauth.md) | Mapowanie sub na poziomie aplikacji. `sub` OIDC jest generowane per aplikacja; ta sama osoba otrzymuje różne wartości w różnych aplikacjach. |
+| Klucze Bot | [bot_keys](bot.md) | Główna tabela BotKey. Przechowywany jest tylko hash SHA-256 oryginalnego klucza; platforma, scope'y, lista dozwolonych zasobów i czas wygaśnięcia są tutaj. Jeden klucz może obejmować wiele platform jednocześnie. |
+| Klucze Bot | [bot_approvals](bot.md) | Zdarzenia zatwierdzania BotKey w tej witrynie. payload i hash są ustalane podczas tworzenia; po zatwierdzeniu wykonywana jest właśnie ta wersja. |
+| Klucze Bot | [bot_events](bot.md) | Lekki dziennik zdarzeń BotKey. Rejestruje wywołania kluczy, zatwierdzenia, wyniki wykonania i źródłowy adres IP; oryginalny klucz nie trafia do bazy danych. |
+| Logowanie przez strony trzecie | [identity_providers](identity.md) | Konfiguracja dostawców logowania przez strony trzecie. GitHub / Google / Microsoft / CaelLabID są wbudowane; można też dodać własnego dostawcę OAuth2. |
+| Logowanie przez strony trzecie | [user_identities](identity.md) | Powiązania między użytkownikami a tożsamościami stron trzecich. Jedno konto może być powiązane z wieloma dostawcami; tylko te ze zweryfikowanym adresem e-mail są automatycznie łączone z kontem o tym samym adresie e-mail. |
+| Odzyskiwanie konta i rodzina | [account_recovery_requests](recovery.md) | Wnioski o odzyskanie konta. Wypełnione przez użytkownika dane, przesłane materiały dowodowe, wynik weryfikacji administratora i jednorazowy token odzyskiwania są tutaj. |
+| Odzyskiwanie konta i rodzina | [family_groups](recovery.md) | Grupy rodzinne. Używane tylko po włączeniu opcjonalnej funkcji `guardians`; jedno konto niepełnoletniego należy do jednej grupy rodzinnej. |
+| Odzyskiwanie konta i rodzina | [family_members](recovery.md) | Członkowie rodziny i relacje opieki. Rejestruje, kto jest opiekunem kogo, czy zaproszenie zostało przyjęte i czy relacja została rozwiązana. |
+| Witryna i treści | [site_settings](site.md) | Ustawienia witryny, które można zmienić na stronie "Ustawienia" w panelu administracyjnym. Przechowywane jako pary klucz-wartość; nadpisują domyślne wartości o tej samej nazwie w `config/`. |
+| Witryna i treści | [app_meta](site.md) | Metainformacje witryny. Rejestrują zainstalowaną wersję i status aktualizacji; `php bin/nomen upgrade` na tej podstawie określa, czy są migracje do wykonania. |
+| Witryna i treści | [activity_logs](site.md) | Dziennik aktywności. Logowanie, zmiana hasła i operacje administracyjne są tutaj rejestrowane; panel administracyjny wyświetla je według UNID, a wtyczki zapisują przez `ActivityLog::record`. |
+| Witryna i treści | [notifications](site.md) | Powiadomienia w witrynie. `notification.created` jest wyzwalane dopiero po zapisaniu do bazy danych; czy e-mail zostanie wysłany, decyduje przełącznik kategorii użytkownika. |
+| Witryna i treści | [user_notification_settings](site.md) | Przełączniki kategorii powiadomień. Brak rekordu oznacza, że wszystko idzie domyślnie; zapisywany jest tylko wiersz kategorii zmienionych przez użytkownika. |
+| Witryna i treści | [cache_items](site.md) | Tabela używana przez sterownik pamięci podręcznej w bazie danych. Gdy Redis nie jest skonfigurowany, pamięć podręczna trafia tutaj; czas wygaśnięcia i zserializowana wartość są przechowywane według klucza. |
+| Witryna i treści | [scheduled_tasks](site.md) | Status działania zaplanowanych zadań. Jeden wiersz na zadanie; rejestruje interwał, następny czas uruchomienia, trzymaną blokadę i ostatni wynik; kolumny czasu to znaczniki czasu Unix. |
+| Witryna i treści | [scheduled_queue](site.md) | Kolejka zadań jednorazowych. `Schedule::soon()` zapisuje tutaj id zadania, payload i czas wygaśnięcia; wykonanie następuje przy następnym biciu serca; callbacki są rejestrowane w `schedule.handlers`; domknięcia (closure) nie są przechowywane. |
+| Witryna i treści | [scheduled_runs](site.md) | Co ostatnio wykonał planista. Zwykłe zadania i zadania z kolejki są rejestrowane po jednym wierszu; `Schedule::recentRuns()` i `Schedule::running()` czytają tę tabelę; rekordy starsze niż 7 dni są usuwane przez bicie serca. |
+| Witryna i treści | [plugin_migrations](site.md) | Rekordy wykonania migracji wtyczek. `php bin/nomen plugins migrate` na podstawie tabeli i nazwy pliku określa, które już zostały wykonane. |

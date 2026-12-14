@@ -1,0 +1,114 @@
+<h1>Pelbagai Bahasa</h1>
+
+Teks antara muka laman menggunakan mekanisme yang sama: {b}kunci ialah ayat Inggeris asal{/b}, semasa runtime kamus dicari mengikut bahasa pelawat, dan jika tidak ditemui, ayat asal dipaparkan.
+Teras menyokong 25 bahasa ({code}locales/*.json{/code}), dan entri pemalam diletakkan dalam {code}i18n/{/code} pemalam itu sendiri.
+
+:: Cara menulis dalam kod
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+Dalam templat:
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+Tiga peraturan:
+
+::# {b}Kunci ialah ayat Inggeris yang lengkap{/b}, bukan pengecam. Tulis {code}'Bookmarks'{/code}, bukan {code}'bookmarks.title'{/code}.
+   Penterjemah menerima ayat itu sendiri, jadi dapat memahami maksudnya walaupun tanpa kod.
+::# {b}Pemegang tempat menggunakan {code}{:名字}{/code}{/b} dan parameter dihantar melalui array asosiatif. {code}--check{/code} akan menyemak sama ada pemegang tempat dalam teks asal dan terjemahan sepadan; jika tidak, ia akan melaporkan ralat.
+::# {b}Kandungan kamus perlu diekap{/b}. {code}t(){/code} mengembalikan teks asal, dan sesetengah kunci mengandungi {code}<a>{/code} (ada dalam teras), jadi jangan balut semuanya dengan {code}htmlspecialchars(){/code};
+   yang perlu diekap ialah parameter yang dimasukkan dan input pengguna.
+
+{code}{:sitename}{/code} akan diganti secara automatik dengan nama laman; tidak perlu dihantar di titik panggilan, dan jangan diterjemahkan semasa menterjemah.
+
+:: Kamus pemalam
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+Formatnya ialah JSON rata:
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+Urutan carian semasa runtime: {b}kamus teras{/b} bahasa semasa → {b}kamus pemalam{/b} bahasa semasa → kamus teras Inggeris → kamus pemalam Inggeris → ayat asal.
+Jadi kunci pemalam tidak akan menimpa kunci teras yang sama nama, dan tidak perlu mengulangi entri yang sudah ada dalam teras.
+
+:: Teks dalam manifes juga dikira kunci
+
+{code}description{/code}, {code}specialPages.title{/code}, dan {code}adminPages.title{/code} / {code}description{/code} dalam {code}plugin.json{/code} semuanya melalui {code}t(){/code} semasa render, jadi ia juga kunci dan perlu dimasukkan ke dalam kamus:
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: 25 fail, jika satu hilang ia merah
+
+{code}extract.php{/code} akan mengimbas panggilan {code}t('...'){/code} dan teks manifes dalam direktori pemalam, kemudian menuntut bahawa di bawah {code}i18n/{/code}{b}setiap bahasa ada satu fail dan setiap kunci ada di dalamnya{/b}.
+Bahasa yang belum diterjemah boleh diisi dengan Inggeris buat sementara, tetapi fail tidak boleh hilang.
+
+Prosedur minimum untuk menambah satu teks baharu:
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} dianggap lulus hanya apabila ia mengeluarkan {code}检查通过：N 个域、M 个键，每个语言文件都齐全。{/code}. Ia juga melaporkan:
+
+::table
+| Petunjuk | Maksud |
+| --- | --- |
+| {code}[缺] 代码里有、核心en 没有{/code} | Kunci yang baru ditulis belum masuk {code}en.json{/code} |
+| {code}[悬] 核心en 有、代码里扫不到{/code} | Teks telah diubah tetapi kunci lama masih ada; padam selepas disahkan |
+| {code}[缺条目] <语言> <键>{/code} | Fail bahasa ini tiada entri ini |
+| {code}[占位符不一致]{/code} | Teks asal ada {code}{:name}{/code} tetapi terjemahan tiada (atau sebaliknya) |
+::end
+
+{b}Jangan ubah susun kata kunci lama dengan sambil lewa.{/b} Mengubah satu kunci bermaksud menyentuh kesemua 25 fail bahasa, dan padanan terjemahan akan terputus. Jika perlu diubah, ubahlah pada kunci baharu; yang lama ditanda sebagai tergantung sebelum dipadam.
+
+:: Sempadan imbasan
+
+{code}extract.php{/code} hanya mengenali {b}hujah literal{/b}:
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+Jadi jangan susun teks dengan pemboleh ubah; tulis literal secara terus. Untuk antara muka panel admin yang tetap dalam bahasa Cina, apabila menggunakan {code}tIn('zh-hans', ...){/code}, kekalkan hujah kedua sebagai pemboleh ubah tulen.
+
+:: Frontend dan pintu masuk bebas
+
+::* Kamus frontend melalui {code}/i18n/<语言>{/code}; teras akan turut memberikan entri dalam {code}i18n/{/code} pemalam, jadi dalam Vue / JS anda boleh terus menggunakan {code}t(){/code} seperti biasa.
+::* Pintu masuk bebas seperti pembantu pemasangan menggunakan {code}nomen_install_t(){/code}; kuncinya juga ayat Inggeris asal.
+::* Kunci templat e-mel dikumpul secara berasingan dalam {code}src/EmailTemplate.php{/code} dan tidak diimbas seperti titik panggilan biasa.
+
+:: Perkara yang tidak boleh dilakukan
+
+::* {b}Jangan baca {code}locales/{/code} dalam pemalam.{/b} Itu fail teras; laluan dan format boleh berubah; gunakan {code}t(){/code}.
+::* {b}Jangan tulis logik yang bercabang mengikut bahasa.{/b} Jika mahu «laman Cina memaparkan A, laman Inggeris memaparkan B», gunakan kunci berbeza dengan {code}t(){/code}, bukan {code}if (locale === 'zh-hans'){/code}.
+::* {b}Jangan masukkan input pengguna terus ke dalam kunci.{/b} Kunci adalah tetap; parameter melalui {code}{}{/code}.

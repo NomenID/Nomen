@@ -1,0 +1,123 @@
+<h1>Zasoby statyczne</h1>
+
+CSS / JS skórki znajdują się w katalogu {code}assets/{/code} skórki i są serwowane przez trasę rdzenia {code}/skin-assets/<slug>/{/code}, z hashem treści i 7-dniowym cache. Nie kopiuj więcej plików do {code}public/assets/skins/{/code}.
+
+CSS rdzenia jest w {code}public/css/{/code} i jest współdzielone przez wszystkie skórki. {b}Skórki nie powinny modyfikować plików rdzenia{/b} — zostaną nadpisane przy aktualizacji.
+
+:: Jako pliki
+
+::code
+skins/example/
+├── skin.json
+├── layouts/default.php
+└── assets/
+    ├── skin.css
+    └── skin.js
+::end
+
+W układzie generuj adres za pomocą {code}Skins::assetUrl(){/code}:
+
+::code php
+<?php $self = basename(dirname(__DIR__)); ?>
+<link rel="stylesheet" href="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.css') ?>">
+<script src="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.js') ?>"></script>
+::end
+
+{code}?v={/code} to pierwsze 8 znaków md5 treści pliku — zmienia się automatycznie po zmianie pliku, nie trzeba pisać ręcznie. Zasoby są serwowane tylko, gdy skórka jest zainstalowana (istnieje {code}skins/<slug>/skin.json{/code}); path traversal i rozszerzenia spoza białej listy są odrzucane. Ta funkcja wymaga Nomen 1.14.3+.
+
+Drobne poprawki na kilkadziesiąt linii można też wstawić bezpośrednio inline w układzie, ale nie są cache'owane, a każda zmiana powiększa całą stronę; poważne skórki używają powyższego {code}assets/{/code}.
+
+:: Zmienne CSS
+
+Aby zmienić kolory skórki, nadpisz te zmienne — nie zmieniaj kolorów w selektorach. Rdzeń definiuje zestaw w {code}public/css/style.css{/code} (ciemny jest domyślny,
+poniżej {code}[data-theme="light"]{/code} jest jasny); skórce wystarczy nadpisać {code}:root{/code} i {code}[data-theme="light"]{/code}:
+
+::code css
+:root {
+    --color-bg: #0d1117;              /* 页面底色 */
+    --color-bg-secondary: #161b22;    /* 卡片、面板 */
+    --color-bg-tertiary: #21262d;     /* 更浅一层 */
+    --color-border: #30363d;
+    --color-border-hover: #484f58;
+    --color-text: #e6edf3;
+    --color-text-muted: #8b949e;      /* 次要文字 */
+    --color-text-subtle: #6e7681;     /* 更弱的说明 */
+    --color-primary: #2f81f7;         /* 品牌色 / 主按钮 */
+    --color-primary-hover: #1f6feb;
+    --color-primary-light: rgba(47, 129, 247, 0.15);
+    --color-danger: #f85149;
+    --color-success: #3fb950;
+    --color-warning: #d29922;
+    --color-radius: 8px;
+    --color-radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+::end
+
+Dla jasnego motywu napisz {code}[data-theme="light"] { --color-bg: #ffffff; ... }{/code}; {b}trzeba dać oba zestawy{/b}, inaczej przy zmianie motywu połowa kolorów nie nadąży.
+
+Użycie w komponentach:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--color-radius);
+}
+
+.example-card__hint {
+    color: var(--color-text-muted);
+}
+::end
+
+Dodanie wartości zapasowej {code}var(--color-bg-secondary, #161b22){/code} jest bezpieczniejsze: jeśli skórka zapomni definicji, nie stanie się przezroczysta.
+
+:: Ciemny / jasny
+
+::* Napisanie tylko jednego zestawu kolorów = wsparcie tylko jednego motywu. Albo napisz oba, albo wszystko przez zmienne.
+::* Ostateczną wartość motywu zapisuje układ w {code}<html data-theme>{/code}: bez preferencji użytkownika podąża za systemem, a użytkownik może też ustalić jasny / ciemny. CSS komponentów rozpoznaje tylko {code}[data-theme="light"]{/code}; nie nasłuchuj sam {code}prefers-color-scheme{/code}, bo będzie kłócić się z lokalną preferencją witryny.
+::* Ochrona przed migotaniem przy pierwszym ekranie: w układzie, przed CSS, ustaw {code}data-theme{/code} skryptem inline (ten fragment jest w szkielecie).
+
+:: RTL
+
+Arabski, hebrajski i perski wymagają odbicia lustrzanego. Rdzeń ma {code}public/css/rtl.css{/code}, ładowany dla języków RTL:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+We własnym CSS skórki nie pisz właściwości kierunkowych typu {code}margin-left{/code} / {code}padding-right{/code}; używaj {code}margin-inline-start{/code},
+{code}padding-inline-end{/code},{code}text-align: start{/code}. Jeśli napiszesz właściwości kierunkowe, trzeba je odbić ponownie w {code}rtl.css{/code} — łatwo o tym zapomnieć.
+
+{code}<html dir="...">{/code} jest wypisywane przez układ ({code}I18n::dir(){/code}); nie zapisuj na sztywno {code}ltr{/code}.
+
+:: Fonty
+
+{code}--font{/code} zawiera już fallback dla chińskiego ({code}Noto Sans SC{/code}). Jeśli skórka chce zmienić fonty:
+
+::code css
+:root {
+    --font: "Inter", -apple-system, "Noto Sans SC", sans-serif;
+}
+::end
+
+Własne pliki fontów umieść w {code}assets/fonts/{/code}, a w CSS używaj względnej ścieżki {code}url("fonts/foo.woff2"){/code} — CSS jest serwowany z {code}/skin-assets/<slug>/skin.css{/code}, więc względna ścieżka ląduje we własnym {code}assets/{/code} skórki. {code}.woff2{/code} ma pierwszeństwo, {code}.woff{/code} jako fallback.
+{b}Nie korzystaj z zewnętrznych CDN-ów fontów{/b}; w niektórych regionach nie wczytają się wcale, a strona mignie.
+
+:: Obrazy
+
+::* Ikony używane przez skórkę — preferuj SVG, umieszczaj w {code}assets/{/code}.
+::* W CSS używaj względnej ścieżki {code}url("images/foo.svg"){/code}, albo w PHP generuj absolutny adres przez {code}Skins::assetUrl($self, 'images/foo.svg'){/code}.
+::* Do obrazów dekoracyjnych dodaj {code}alt=""{/code}; obrazy niosące informację opisuj jasnym {code}alt{/code}.
+
+:: Lista kontrolna
+
+::* [ ] Zasoby generowane przez {code}Skins::assetUrl(){/code}, bez ręcznie wpisanych ścieżek {code}/assets/skins/{/code}
+::* [ ] Sprawdzone w jasnym motywie (nie tylko test ciemnego)
+::* [ ] Sprawdzone w języku RTL
+::* [ ] Otwierane na telefonie, brak poziomego paska przewijania
+::* [ ] Nie zmodyfikowano żadnego pliku w {code}public/css/{/code}

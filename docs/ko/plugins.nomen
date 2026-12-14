@@ -1,0 +1,72 @@
+<h1>플러그인</h1>
+
+플러그인은 {code}plugins/<slug>/{/code} 디렉터리와 {code}plugin.json{/code} 한 개로 구성됩니다. 플러그인을 설치해도 코어 코드는 바뀌지 않습니다. 디렉터리를 {code}plugins/{/code}에 넣고,
+이름을 {code}config/plugins.php{/code}의 {code}enabled{/code}에 적습니다.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: 상태 3가지
+
+::table
+| 상태 | 의미 |
+| --- | --- |
+| 활성화됨 | 정상적으로 로드됨 |
+| 비활성화됨 | {code}plugins/{/code}에는 있지만 {code}enabled{/code}에는 없음 |
+| 활성화됐지만 로드 실패 | {code}enabled{/code}에는 있지만 건너뛰어짐. 위 줄에 이유가 있음(버전 미충족 / PHP 확장 누락 / 클래스를 호출할 수 없음) |
+::end
+
+로드에 실패해도{b} 사이트에 오류가 발생하지 않습니다{/b}. {code}error_log{/code}에 한 줄만 기록됩니다. 플러그인이「갑자기 반응이 없을 때」는 먼저 이 상태를 확인하세요.
+
+:: 함께 제공되는 것과 별도
+
+::* 함께 제공되는 6개: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code}({code}search{/code}와 {code}api-code{/code}는 설치 후 기본적으로 꺼져 있음).
+::* 함께 제공되지 않음: {code}quick-central-login{/code}, {code}site-notice{/code}는 스스로 clone.
+::* 각각 독립된 저장소이며, Apache-2.0, 코어 버전 주기와 무관합니다.
+
+목록은 {link:plugins/index.md|공식 플러그인}을 참고하세요.
+
+:: 코어는 범용을 유지
+
+Nomen 코어에는 모든 사이트가 쓰는 것만 넣습니다. 특정 사이트만의 흐름, 페이지, 로그인 방식, 검증 구성 요소는 코어를 고치는 대신 플러그인으로 만들어야 합니다. 그렇지 않으면 그 사이트는 업그레이드할 때마다 포크를 관리해야 합니다. 퍼스트파티 사이트도 이 규칙을 따릅니다. 코어는 업스트림 의존성이며,
+사이트 맞춤 설정은 {code}plugins/{/code}에 둡니다. 로그인 / 회원가입 / 2차 인증 페이지의 프런트엔드 확장 지점은
+{link:plugin-dev/ui-slots.md|프런트엔드 슬롯}을 참고하세요.
+
+:: 설정 파일 위치
+
+플러그인 설정은 {code}config/plugins/<slug>.json{/code}에 있으며, 플러그인 디렉터리에 있지 않습니다. 플러그인을 업그레이드해도 사이트 관리자의 설정은 덮어쓰지 않습니다.
+
+::code json
+{"base_path": "/w"}
+::end
+
+읽을 때 기본값 위에 병합되며, 파일이 없으면 기본값을 사용합니다. 관리자 페이지의「액세스 포인트」에서 경로를 바꿀 때 쓰는 파일이 바로 이것입니다.
+
+:: 스스로 작성
+
+스켈레톤에서 시작합니다: {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| 주제 | 문서 |
+| --- | --- |
+| 디렉터리, 매니페스트, 첫 변경 | {link:plugin-dev/index.md|플러그인 작성} |
+| 매니페스트의 각 필드 | {link:plugin-dev/manifest.md|매니페스트 필드} |
+| 훅 | {link:plugin-dev/hooks.md|훅} |
+| 페이지와 라우트 | {link:plugin-dev/pages-and-routes.md|페이지와 라우트} |
+| 관리자 페이지 | {link:plugin-dev/admin-pages.md|관리자 페이지} |
+| 템플릿과 리소스 | {link:plugin-dev/templates-and-assets.md|템플릿과 리소스} |
+| 테이블과 명령 | {link:plugin-dev/migrations.md|마이그레이션과 명령} |
+| 사이트 API | {link:plugin-dev/api.md|사이트 API} |
+| 다국어 | {link:plugin-dev/i18n.md|다국어} |
+| 릴리스 | {link:plugin-dev/release.md|플러그인 공개} |
+::end
+
+훅 전체 목록은 {link:hooks/index.md|훅 레퍼런스}에 있습니다(거기는 생성된 문서라서, 코드에서 훅을 지웠는데 문서가 따라가지 못하면 CI가 오류를 냅니다).
+
+:: 하지 말아야 할 일
+
+::* {b}코어 테이블에 ALTER를 쓰지 마세요{/b}. 코어 테이블 구조는 플러그인 API가 아니며 업그레이드할 때 바뀝니다.
+::* {b}{code}vendor/{/code}를 플러그인 디렉터리에 넣지 마세요{/b}. 의존성은 프로젝트 루트에 설치합니다.
+::* {b}키나 토큰을 활동 로그나 알림 본문에 적지 마세요{/b}.
+::* {b}플러그인은 전체 권한 PHP로 실행됩니다{/b}. 신뢰할 수 있는 것만 설치하세요.

@@ -1,0 +1,116 @@
+<h1>Pengesahan dua langkah</h1>
+
+Dua peringkat: dasar tapak (pentadbir) dan dasar pengguna (halaman tetapan).{b}Kedua-duanya berkuat kuasa, yang lebih ketat yang menang{/b}.
+
+:: Dasar tapak
+
+Pentadbir → "Tetapan" → "Pengesahan dua langkah semasa log masuk", disimpan dalam {code}security.login_2fa{/code} pada {code}site_settings{/code}:
+
+::table
+| Nilai | Perilaku |
+| --- | --- |
+| {code}off{/code} (lalai) | Tiada langkah faktor kedua |
+| {code}new_device{/code} | Faktor kedua diperlukan hanya apabila peranti semasa bukan peranti dipercayai |
+| {code}every_login{/code} | Diperlukan pada setiap log masuk |
+::end
+
+{b}Sahkan sebelum menghidupkannya{/b}: tapak telah mengkonfigurasi SMTP, pengguna sudah menyediakan TOTP, atau sudah memautkan akaun pihak ketiga. Jika tidak, pengguna mungkin tiada langsung faktor kedua yang boleh digunakan —
+dalam keadaan itu sistem membenarkan laluan mereka (lihat "Degradasi" di bawah), yang bermakna sia-sia sahaja.
+
+:: Dasar pengguna
+
+Halaman tetapan menawarkan pilihan "Peranti baharu sahaja" atau "Sahkan setiap log masuk" ({code}POST /settings/two-factor/policy{/code}).
+
+Apabila memilih "Sahkan setiap log masuk", akaun mesti mempunyai sekurang-kurangnya satu faktor kedua yang boleh digunakan; jika tidak, {b}backend menolak untuk menyimpannya{/b} — untuk mengelakkan anda terkunci di luar.
+
+Apabila dasar tapak ialah {code}off{/code}, dasar pengguna tidak berkuat kuasa.
+
+:: Faktor kedua
+
+Melalui "Kaedah log masuk" → "Kaedah pengesahan dua langkah" dalam pentadbir, anda boleh mematikan satu kategori untuk seluruh tapak; semuanya dihidupkan secara lalai. Faktor hanya muncul apabila akaun benar-benar memilikinya. Kod pemulihan tidak terjejas oleh suis dan sentiasa kekal sebagai sandaran.
+
+Jenis yang telah digunakan sebagai faktor pertama tidak akan muncul lagi (log masuk dengan kata laluan tidak akan meminta kata laluan pada langkah kedua; log masuk dengan GitHub
+tidak akan menawarkan GitHub lagi).
+
+::table
+| Faktor | Syarat | Lokasi |
+| --- | --- | --- |
+| Kod e-mel | SMTP tersedia + akaun mempunyai e-mel disahkan | Tiada (kod sementara melalui sesi) |
+| Aplikasi pengesah (TOTP) | Diaktifkan oleh pengguna di halaman tetapan | {code}user_totp_secrets{/code} |
+| Kod pemulihan | Telah dijana dan masih ada yang belum digunakan | {code}user_recovery_codes{/code} |
+| Kata laluan | Hanya tersedia apabila faktor pertama bukan kata laluan | {code}users.password_hash{/code} |
+| Akaun pihak ketiga | Penyedia diaktifkan + akaun dipautkan + tidak dimatikan dalam pentadbir | {code}user_identities{/code} |
+::end
+
+::: Akaun pihak ketiga sebagai faktor kedua
+
+Selepas memilih pilihan ini, pengguna diarahkan ke kebenaran penyedia; apabila kembali, hanya identiti yang {b}sudah dipautkan ke akaun semasa{/b} diterima; akaun tidak dicipta dan tiada pautan automatik.
+Kekuatan keselamatan penyedia itu sendiri menentukan kekuatan langkah ini.
+
+::: Degradasi: membenarkan laluan apabila tiada faktor yang boleh digunakan
+
+Ini ialah {b}reka bentuk yang disengajakan{/b}, bukan pepijat: jika tapak mengaktifkan {code}every_login{/code} tetapi pengguna tiada TOTP, tiada e-mel, tiada kod pemulihan,
+dan tiada akaun pihak ketiga dipautkan, menyekat dengan paksa akan mengunci orang itu di luar. Jadi dalam keadaan ini ia terus dibenarkan laluan.
+
+Kosnya: {b}menghidupkan pengesahan dua langkah peringkat tapak tidak bermakna semua orang dilindungi{/b}. Untuk perlindungan sebenar, gunakan TOTP atau wajibkan pengesahan e-mel.
+
+:: Menyediakan TOTP
+
+Halaman tetapan → "Pengesahan dua langkah" → "Aplikasi pengesah":
+
+::# Pelayan menjana kunci rahsia dan pautan {code}otpauth://{/code} ({code}/2fa/totp/setup{/code}).
+::# Halaman memaparkan kod QR (dilukis dalam pelayar jika plugin {code}totp-qr{/code} dipasang) dan kunci rahsia untuk kemasukan manual.
+::# Pengguna memasukkan kod 6 digit; selepas {code}/2fa/totp/verify{/code} mengesahkannya dan menetapkan {code}verified = 1{/code}, TOTP diaktifkan secara rasmi.
+::# Menyahaktifkan ({code}/2fa/totp/disable{/code}) juga memerlukan pengesahan identiti.
+
+Hanya satu rekod disimpan bagi setiap akaun. Kunci rahsia terletak dalam {code}user_totp_secrets{/code}; {b}memadam baris itu sama dengan menutup pengesahan dua langkah{/b}.
+
+:: Kod pemulihan
+
+::code bash
+# 生成（需要密码确认）
+curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
+::end
+
+::* 8 pada satu masa, 12 digit setiap satu, {b}hanya dipaparkan sekali{/b}.
+::* Menjana kumpulan baharu akan memadam kumpulan lama.
+::* Setiap kod hanya boleh digunakan sekali; selepas digunakan, {code}used_at{/code} ditulis.
+::* Menjana dan memadam kedua-duanya memerlukan memasukkan kata laluan; dalam mod pemulihan akaun ini dilangkau (kata laluan lama itulah masalahnya).
+
+Kod pemulihan {b}hanyalah faktor kedua untuk log masuk{/b}, bukan pemulihan akaun. Apabila akaun benar-benar tidak dapat diakses, gunakan {link:recovery.md|Pemulihan akaun}.
+
+:: Sesi tertunda
+
+Apabila faktor pertama lulus dan faktor kedua diperlukan, sesi {code}2fa_pending{/code} ditulis, sah selama {code}two_factor_pending_ttl{/code} (lalai 600 saat). Masa tamat atau menukar pelayar kedua-duanya memerlukan log masuk semula.
+
+Sesi ini juga membawa snapshot akaun: mengklik "tidak dapat mengesahkan" pada halaman pengesahan dua langkah akan membawanya ke aliran rayuan, supaya pengguna tidak perlu mengisi semula nama pengguna dan e-mel.
+
+:: Rangkaian log masuk yang lengkap
+
+::code
+POST /login
+  ├─ 密码正确、站点策略 off        → 建会话，完成
+  ├─ 需要第二因素
+  │    ├─ 有 TOTP        → /2fa/verify（输码）
+  │    ├─ 有邮箱         → /2fa/verify（发码）
+  │    ├─ 有第三方账号   → 跳提供方确认后回来完成
+  │    ├─ 有恢复码       → /2fa/verify（输恢复码）
+  │    └─ 一个都没有     → 放行
+  └─ 密码错误            → 记一次失败，超阈值要验证码
+::end
+
+:: Perangkap
+
+::* {b}Tapak menghidupkan {code}every_login{/code} tetapi tiada siapa menyediakan TOTP{/b}: sama seperti tidak dihidupkan.
+::* {b}Pentadbir mematikan salah satu kategori dan akaun tiada faktor lain yang boleh digunakan{/b}: ia akan melalui laluan degradasi di atas.
+::* {b}SMTP gagal dan laluan kod e-mel terputus{/b}: pengguna hanya tinggal TOTP, kod pemulihan, atau akaun pihak ketiga yang telah dipautkan.
+::* {b}Kod pemulihan dipaparkan sekali sahaja{/b}: jika pengguna tidak menyimpannya, satu-satunya pilihan ialah menjana semula, dan menjana semula memerlukan log masuk — terkunci sepenuhnya.
+::* {b}{code}two_factor_pending_ttl{/code} terlalu pendek{/b}: jika pengguna agak lambat memasukkan kod, masa tamat dan gejalanya ialah "kod betul tetapi halaman log masuk muncul semula".
+
+:: Senarai semak
+
+::* [ ] Sebelum menghidupkan dasar tapak, pastikan SMTP berfungsi atau ada pengguna yang menyediakan TOTP
+::* [ ] Sekurang-kurangnya satu akaun pentadbir menyediakan TOTP dan menyimpan kod pemulihannya
+::* [ ] Halaman {code}/2fa/verify{/code} dapat memaparkan kod QR dengan betul
+::* [ ] Simpan kod pemulihan sebaik sahaja dijana (hanya dipaparkan sekali)
+::* [ ] Menutup pengesahan dua langkah memerlukan pengesahan identiti

@@ -1,0 +1,54 @@
+<h1>nomen-2026（기본 스킨）</h1>
+
+별이 빛나는 하늘 배경 + 카드형 인증 페이지. 기본 스킨으로, 새로 설치한 사이트는 처음부터 이것이 적용됩니다.
+
+:: 목차
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: 특징
+
+::* {b}별빛 하늘 배경{/b}: {code}require Skins::template('_site_sky'){/code}로 코어 파셜을 불러와 페이지 맨 아래 레이어에 깝니다.
+   원하지 않으면 {code}_site_sky{/code}를 빈 파일로 덮어쓰세요 — 이것이 바로 «스킨이 공용 파셜을 덮어쓸 수 있다»의 예시이기도 합니다.
+::* {b}라이트/다크{/b}: {code}data-theme{/code}을 {code}<html>{/code} 태그에 걸고, {code}style.css{/code}에 변수 세트 두 벌이 있습니다. 첫 화면에서 인라인 스크립트가 깜빡임을 막습니다.
+::* {b}카드형 인증 페이지{/b}: 로그인 / 회원가입 / 2단계 인증이 모두 중앙 정렬 카드입니다. 스타일은 코어 CSS에서 오고, 스킨은 레이아웃만 담당합니다.
+::* {b}모바일 드로어{/b}: {code}_mobile_menu{/code} 파셜, 로그인 후 알림 배지가 붙습니다.
+
+:: 사용자가 보는 것
+
+::* 홈: 제목 + 부제목 + 버튼 2개 + 콘텐츠 블록(블록은 {code}homepage.sections{/code} 훅에서 옵니다).
+::* 헤더: 로고, 내비게이션({code}Nav::items(){/code}), 언어 선택기(전환이 허용된 경우), 테마 전환, 알림 아이콘.
+::* 푸터: 저작권 줄({code}[텍스트](링크){/code} 지원), 정책 링크, {code}Powered by Nomen{/code}.
+
+:: 커스터마이징 제안
+
+::table
+| 바꾸고 싶은 것 | 어디서 |
+| --- | --- |
+| 색상 | {code}:root{/code}와 {code}[data-theme="light"]{/code} 두 곳의 CSS 변수 덮어쓰기 |
+| 홈 문구 / 버튼 | 관리자 «홈»에서, 스킨은 건드릴 필요 없음 |
+| 별빛 하늘 제거 | {code}_site_sky{/code} 템플릿 덮어쓰기 |
+| 푸터 | {code}config/footer.example.php{/code}를 복사해 {code}config/footer.php{/code}로 |
+| 헤더 내비게이션 항목 | {code}nav.items{/code} 훅, 레이아웃은 바꾸지 말 것 |
+::end
+
+:: 함정
+
+::* {b}{code}landing.php{/code}와 {code}home.php{/code}를 헷갈리지 마세요{/b}: 전자는 이 스킨 자체의 랜딩 템플릿이고, 후자는 코어의 기본 홈입니다.
+   관리자가 홈을 «기본 모드»로 전환할 때 사용하는 것은 {code}home.php{/code}입니다.
+::* {b}{code}app.php{/code} / {code}admin-app.php{/code}에 PHP 헤더를 넣지 마세요{/b}: Vue 컴포넌트가 자체적으로 내비게이션을 그리므로, 넣으면 두 레이어가 겹칩니다.
+::* {b}CSS를 수정한 뒤에는 {code}?v={/code}를 바꾸는 것을 잊지 마세요{/b}: {code}style.css{/code}의 버전 번호는 레이아웃에 고정되어 있습니다. 파일을 바꿔도 버전을 올리지 않으면 브라우저와 CDN이 여전히 옛 버전을 서빙합니다.
+
+:: 소스 코드
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026}（Apache-2.0）

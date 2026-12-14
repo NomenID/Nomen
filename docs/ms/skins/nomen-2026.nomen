@@ -1,0 +1,54 @@
+<h1>nomen-2026 (tema lalai)</h1>
+
+Latar langit berbintang + halaman pengesahan gaya kad. Ini tema lalai; tapak yang baru dipasang terus mendapat ini.
+
+:: Kandungan
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: Ciri-ciri
+
+::* {b}Latar langit berbintang{/b}: {code}require Skins::template('_site_sky'){/code} menyertakan fragmen teras dan meletakkannya pada lapisan dasar halaman.
+   Jika tidak mahu, gantikan {code}_site_sky{/code} dengan fail kosong — ini juga contoh bahawa "tema boleh menggantikan fragmen kongsi".
+::* {b}Cerah/gelap{/b}: {code}data-theme{/code} dipasang pada teg {code}<html>{/code}, dengan dua set pemboleh ubah dalam {code}style.css{/code}. Skrip sebaris pada skrin pertama menghalang kelipan.
+::* {b}Halaman pengesahan gaya kad{/b}: log masuk / daftar / pengesahan dua langkah semuanya kad di tengah; gaya datang daripada CSS teras dan tema hanya menguruskan susun atur.
+::* {b}Laci mudah alih{/b}: fragmen {code}_mobile_menu{/code}, dengan lencana pemberitahuan selepas log masuk.
+
+:: Apa yang dilihat pengguna
+
+::* Laman utama: tajuk + subtajuk + dua butang + blok kandungan (blok datang daripada cangkuk {code}homepage.sections{/code}).
+::* Kepala: logo, navigasi ({code}Nav::items(){/code}), pemilih bahasa (apabila pertukaran dibenarkan), suis tema, ikon pemberitahuan.
+::* Kaki: baris hak cipta (menyokong {code}[teks](pautan){/code}), pautan dasar, {code}Powered by Nomen{/code}.
+
+:: Cadangan penyesuaian
+
+::table
+| Ingin ubah | Di mana |
+| --- | --- |
+| Warna | Gantikan pemboleh ubah CSS di dua tempat: {code}:root{/code} dan {code}[data-theme="light"]{/code} |
+| Teks / butang laman utama | Admin "Laman utama", tidak perlu sentuh tema |
+| Buang langit berbintang | Gantikan templat {code}_site_sky{/code} |
+| Kaki | Salin {code}config/footer.example.php{/code} menjadi {code}config/footer.php{/code} |
+| Item navigasi kepala | Cangkuk {code}nav.items{/code}, jangan ubah susun atur |
+::end
+
+:: Perangkap
+
+::* {b}Jangan keliru antara {code}landing.php{/code} dan {code}home.php{/code}{/b}: yang pertama templat pendaratan milik tema ini, yang kedua halaman utama lalai teras.
+   Apabila admin menukar halaman utama ke "mod lalai", yang digunakan ialah {code}home.php{/code}.
+::* {b}Jangan tambah kepala PHP pada {code}app.php{/code} / {code}admin-app.php{/code}{/b}: komponen Vue melukis navigasi sendiri; jika ditambah, akan bertindih dua lapis.
+::* {b}Selepas mengubah CSS, ingat tukar {code}?v={/code}{/b}: nombor versi {code}style.css{/code} ditulis tetap dalam susun atur; jika fail diubah tanpa menukar versi, pelayar dan CDN masih menghidangkan yang lama.
+
+:: Kod sumber
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026}（Apache-2.0）

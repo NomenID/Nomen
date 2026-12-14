@@ -1,0 +1,144 @@
+<h1>Migraties en opdrachten</h1>
+
+Als een plugin gegevens wil opslaan, maak dan {b}je eigen tabellen{/b}. De tabellenstructuur van de core is geen plugin-API; die verandert per versie en plugins mogen er niet aan zitten.
+
+:: Migratiebestanden
+
+::code
+plugins/example/database/migrations/
+├── 20261113_create_bookmarks.mysql.sql
+└── 20261113_create_bookmarks.sqlite.sql
+::end
+
+Naamgevingsregel: {code}<datum>_<wat er is gedaan>.sql{/code}; als je databases moet onderscheiden, gebruik je de achtervoegsels {code}.mysql.sql{/code} / {code}.sqlite.sql{/code}.
+
+::table
+| Achtervoegsel | Wanneer uitgevoerd |
+| --- | --- |
+| {code}.mysql.sql{/code} | MySQL / MariaDB ({code}mariadb{/code} wordt als {code}mysql{/code} behandeld) |
+| {code}.sqlite.sql{/code} | SQLite |
+| {code}.sql{/code} | Op beide uitgevoerd (de SQL moet in een vorm worden geschreven die beide herkennen) |
+::end
+
+Bestanden worden in {b}alfabetische volgorde van de bestandsnaam{/b} uitgevoerd, dus het datumvoorvoegsel moet een vaste lengte hebben, zoals {code}YYYYMMDD{/code} — schrijf niet {code}2026-1-3{/code}.
+
+Uitvoeren:
+
+::code bash
+php bin/nomen plugins migrate            # 所有已启用的插件
+php bin/nomen plugins migrate example    # 只跑这一个
+::end
+
+Uitgevoerde bestanden worden geregistreerd in de tabel {code}plugin_migrations{/code} (primariesleutel {code}plugin{/code} + {code}filename{/code}). Al gepubliceerde migratiebestanden {b}pas je niet meer aan{/b} — ze worden niet opnieuw uitgevoerd.
+Aanpassen heeft geen enkel effect op sites die ze al hebben uitgevoerd; het zorgt er alleen voor dat nieuwe sites een andere tabellenstructuur krijgen dan oude sites. Wil je iets wijzigen, voeg dan een nieuw bestand toe.
+
+:: Let op bij het schrijven van migraties
+
+::code sql
+-- MySQL
+CREATE TABLE `bookmarks` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `url` varchar(2048) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_unid` (`unid`),
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+::end
+
+::code sql
+-- SQLite
+CREATE TABLE bookmarks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  unid TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX idx_bookmarks_user ON bookmarks (user_id);
+::end
+
+Een paar vuistregels:
+
+::* Geen voorvoegsel bij tabelnamen (de core gebruikt ook kale tabelnamen).
+::* Moet je een nummer naar buiten tonen, voeg dan {code}unid{/code} toe en genereer dat met {code}\Nomen\Src\Unid::generate(){/code}; stel het auto-increment-id niet bloot aan gebruikers.
+::* {code}user_id{/code} mag naar {code}users.id{/code} van de core verwijzen (een referentie, geen wijziging), maar {b}voeg geen foreign key-constraints toe{/b}: de core wil bij het verwijderen van gebruikers niet door plugins worden geblokkeerd,
+  dus ruimt de plugin zelf op nadat een gebruiker is verwijderd, of laat verweesde rijen staan.
+::* Tijd altijd als {code}datetime{/code}, niet {code}timestamp{/code} (tijdzone- en 2038-probleem in MySQL).
+::* Indexen bouw je op basis van je queries; die zoals {code}user_id{/code} zijn vrijwel altijd nodig.
+
+:: Opdrachten
+
+Plugins kunnen CLI-opdrachten registreren voor het aanvullen van gegevens, herbouwen van indexen of eenmalige reparaties:
+
+::code php
+public static function boot(): void
+{
+    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+}
+::end
+
+::code php
+final class Commands
+{
+    public static function prune(): int
+    {
+        $db = \Nomen\Src\Database::getInstance();
+        $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
+        $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
+
+        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+    }
+}
+::end
+
+Afspraak over de retourwaarde:
+
+::table
+| Retour | Output |
+| --- | --- |
+| String | Letterlijk afgedrukt |
+| Geheel getal | {code}完成（N）{/code} |
+| {code}null{/code} | Er wordt niets afgedrukt |
+::end
+
+::code bash
+php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins example:prune
+::end
+
+De naam van een opdracht is gewoonlijk {code}<slug>:<actie>{/code}. De parameterafhandeling doe je zelf: in {code}$argv{/code} staat de hele opdracht; een schrijfwijze als {code}php bin/nomen plugins example:sync --dry-run{/code}
+vereist dat je {code}$GLOBALS['argv']{/code} zelf parseert in de afhandelfunctie.
+
+:: Verschil met core-migraties
+
+::table
+|  | Core | Plugin |
+| --- | --- | --- |
+| Directory | {code}database/migrations/{/code} | {code}plugins/<slug>/database/migrations/{/code} |
+| Opdracht | {code}php bin/nomen upgrade{/code} | {code}php bin/nomen plugins migrate{/code} |
+| Registratietabel | Versie wordt geregistreerd in {code}app_meta{/code} | {code}plugin_migrations{/code} |
+| Wie is verantwoordelijk | Core-onderhouders | De pluginauteur |
+::end
+
+{code}upgrade{/code} doet ook andere dingen — het versienummer registreren, gegevens terugvullen (bijvoorbeeld UNID-nummers aanvullen) — daar hoeft de plugin niets voor te doen.
+
+:: Back-up
+
+Maak vóór de migratie een back-up van de database; dat is vanzelfsprekend, maar het is de moeite waard om het in de README van de plugin te zetten:
+
+::code bash
+mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+::end
+
+{b}Zet de back-up niet in de web root{/b}; {code}.sql{/code}-bestanden kunnen dan direct worden gedownload.
+
+:: Controlelijst
+
+::* [ ] Zowel {code}.mysql.sql{/code} als {code}.sqlite.sql{/code} geschreven en beide lokaal uitgevoerd
+::* [ ] De bestandsnaam begint met {code}YYYYMMDD_{/code}
+::* [ ] Geen ALTER op core-tabellen
+::* [ ] Geen foreign key die naar core-tabellen verwijst
+::* [ ] De opdracht geeft na afloop begrijpelijke output (een getal of een zin)

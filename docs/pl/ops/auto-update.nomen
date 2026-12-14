@@ -1,0 +1,356 @@
+<h1>Aktualizacje automatyczne</h1>
+
+Aktualizacje automatyczne są domyślnie włączone: kanał wskazuje oficjalne źródło wydań, główny przełącznik w panelu administracyjnym jest włączony, a gdy działa scheduler, witryna sprawdza co 12 godzin. Domyślnie automatycznie instalowany jest tylko ostatni człon (patch); zmiana drugiego / pierwszego członu tylko wyświetla komunikat. {code}config/autoupdate.php{/code} należy do samej witryny — ani aktualizacje automatyczne, ani pakiety aktualizacji nie nadpisują istniejącej kopii.
+
+::> ⚠️ {b}Przy specjalnych wymaganiach najpierw wyłącz aktualizacje automatyczne.{/b} Na przykład witryna z niestandardowymi katalogami, niestandardową bazą danych, dodatkowymi katalogami przesyłania lub specjalnymi wymaganiami dotyczącymi kopii zapasowych: najpierw wyłącz główny przełącznik w panelu administracyjnym, popraw {code}config/autoupdate.php{/code}, uruchom {code}php bin/nomen update check{/code}, aby potwierdzić, że kanał jest osiągalny, a potem zdecyduj, czy włączyć go ponownie, czy zmienić proces aktualizacji. Nie zmieniaj konfiguracji podczas działania aktualizacji automatycznych.
+
+:: Kanał aktualizacji
+
+Pozostaw {code}feed{/code} puste, aby użyć oficjalnego źródła wydań; ustaw go na {code}'off'{/code} tylko wtedy, gdy chcesz całkowicie przestać sprawdzać aktualizacje:
+
+::code php
+// config/autoupdate.php
+return [
+    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    // ...
+];
+::end
+
+Starsze witryny, które zaktualizowały się z {code}'feed' => ''{/code} w pliku, po aktualizacji również będą sprawdzać względem oficjalnego źródła — ręczna zmiana nie jest potrzebna.
+
+Można to też nadpisać zmiennymi środowiskowymi:
+
+::code env
+NOMEN_UPDATE_FEED=https://nomenid.org/official-api/releases/latest
+NOMEN_UPDATE_SCOPE=patch
+::end
+
+{code}/api/version{/code} zgłasza tylko wersję, którą faktycznie uruchomiono na tej witrynie. Oficjalne informacje o wydaniach udostępnia wtyczka {code}official{/code} na oficjalnej stronie pod adresem {code}/official-api/releases/latest{/code}, która czyta {code}data/releases.json{/code} oficjalnej strony. Zwykła witryna domyślnie nie ma tego punktu końcowego — po prostu wskaż {code}feed{/code} na oficjalny adres (albo na dowolny statyczny JSON w tym samym formacie). Oficjalna strona wymaga zainstalowanej i włączonej wtyczki {code}official{/code}; zwykłe witryny nie. Ta wtyczka {b}nie jest dołączana do pakietu wydania rdzenia{/b}; punkt końcowy i zwracany plik są pisane ręcznie w {code}config/plugins/official.json{/code} samej oficjalnej strony:
+
+::code json
+{
+    "base_path": "/official-api",
+    "routes": {
+        "releases/latest": "data/releases.json"
+    }
+}
+::end
+
+Przy wydaniu edytujesz tylko {code}data/releases.json{/code}; sama wtyczka pozostaje nietknięta.
+
+:: Co mogą robić aktualizacje automatyczne
+
+{code}scope{/code} domyślnie ma wartość {code}patch{/code}: {b}może zmienić się tylko ostatni człon{/b} ({code}1.7.0 → 1.7.1{/code}).
+
+::table
+| Wartość | Dozwolona automatyczna instalacja |
+| --- | --- |
+| {code}patch{/code} (domyślnie) | Tylko {code}x.y.z → x.y.z+1{/code} |
+| {code}minor{/code} | Dozwolony też drugi człon ({code}1.7 → 1.8{/code}) |
+| {code}major{/code} | Dozwolony też pierwszy człon ({code}1.x → 2.0{/code}) |
+::end
+
+Zmiany drugiego / pierwszego członu są tylko komunikowane, nie instalowane automatycznie; aby je dopuścić, jawnie zmień {code}scope{/code} w konfiguracji albo ustaw zmienną środowiskową {code}NOMEN_UPDATE_SCOPE{/code}. To ten sam pomysł co w WordPressie — wersje bezpieczeństwa / drobne domyślnie automatycznie, większe opt-in — tylko domyślnie bardziej zachowawczo.
+
+:: Priorytet
+
+Kanał niesie {code}priority{/code} dla każdego wydania:
+
+::table
+| Priorytet | Znaczenie | Zachowanie |
+| --- | --- | --- |
+| {code}security{/code} | Poprawka bezpieczeństwa | Omija okno konserwacji, instalacja natychmiastowa |
+| {code}critical{/code} | Poważny problem | Omija okno konserwacji, instalacja natychmiastowa |
+| {code}normal{/code} (domyślnie) | Zwykła poprawka | Instalacja w oknie konserwacji |
+| {code}feature{/code} | Aktualizacja funkcji | Domyślnie tylko komunikat; automatyczna instalacja tylko gdy {code}min_priority{/code} ma wartość {code}feature{/code} |
+::end
+
+{code}min_priority{/code} domyślnie ma wartość {code}normal{/code}, więc wydania {code}feature{/code} nigdy nie instalują się automatycznie.
+
+:: Harmonogram witryny
+
+Wszystko to mieszka w {code}config/autoupdate.php{/code}:
+
+::code php
+'interval' => 43200,      // 每 12 小时检查一次（秒）
+'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
+'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
+'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+::end
+
+Gdy {code}window{/code} jest puste, żaden z trybów nie ogranicza czasu instalacji (domyślnie można instalować o każdej porze). {code}window_mode{/code} domyślnie ma wartość {code}allow{/code}; aby odwrócić, wpisz {code}deny{/code} — na przykład {code}window => '09:00-18:00', window_mode => 'deny'{/code} oznacza: brak instalacji w godzinach pracy.
+
+Czasy są liczone w strefie czasowej PHP ({code}date_default_timezone_get(){/code}). Wydania {code}security{/code} / {code}critical{/code} nie są ograniczane oknem.
+
+Sam scheduler wywołuje {code}update.check{/code} raz na godzinę, a to zadanie decyduje, czy tym razem powinno nastąpić prawdziwe sprawdzenie; bez crona nic nie działa automatycznie, a panel administracyjny pokazuje komunikat.
+
+:: Kopia zapasowa: bez aktualizacji, gdy kopia się nie powiedzie
+
+Przed aktualizacją wykonywane są dwie kopie zapasowe; jeśli któraś się nie powiedzie, aktualizacja natychmiast się zatrzymuje, a pliki witryny pozostają nietknięte:
+
+::* {b}Baza danych{/b}: używa tej samej logiki co {code}php bin/nomen backup{/code} ({code}VACUUM INTO{/code} dla SQLite, {code}mysqldump{/code} dla MySQL); plik ląduje w {code}data/backups/{/code} z uprawnieniami {code}0600{/code}. Przekroczenie czasu (domyślnie 300 sekund) również przerywa.
+::* {b}Pliki{/b}: {code}data/updates/backup-<stara wersja>-<znacznik czasu>.zip{/code}, zawierający co najmniej:
+::** pliki programu, które zostałyby nadpisane / usunięte;
+::** cały katalog {code}config/{/code} (w tym {code}installed.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}autoupdate.php{/code});
+::** {code}.env{/code}, {code}public/.user.ini{/code}, {code}public/assets/brand/{/code};
+::** {code}plugins/{/code}, {code}skins/{/code}, {code}templates/{/code};
+::** awatary / materiały weryfikacyjne / ikony programisty (można wyłączyć przez {code}backup.uploads{/code});
+::** {code}data/oidc-key.json{/code}, {code}data/build.json{/code} itd.
+::* Archiwum kopii jest ponownie otwierane do kontroli spójności — musi się zgadzać zarówno liczba wpisów, jak i lista plików; jeśli rozmiar przekroczy {code}backup.max_mb{/code} (domyślnie 512 MB), aktualizacja przerywa się, aby nie zapełnić dysku.
+::* Użyj {code}backup.extra{/code}, aby dodać dodatkowe pliki należące do witryny, a {code}backup.exclude{/code}, aby je pominąć.
+
+::: Ochrona własnych plików witryny: {code}protect{/code}
+
+Aktualizacje znają tylko dwa rodzaje plików: {b}pliki programu{/b} podążają za wersją, a {b}prywatne pliki witryny{/b} nie są nigdy ruszane. Te drugie są zdefiniowane w {code}src/PackageRules.php{/code} i obejmują {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, katalogi przesyłania i {code}public/.user.ini{/code}. Aktualizacje automatyczne i {code}bin/nomen deploy{/code} używają tych samych reguł.
+
+Poza tym, jeśli umieszczasz na witrynie rzeczy, których program nie zna — niestandardowy szablon strony głównej {code}config/home-<slug>.php{/code}, ręcznie zainstalowane zależności PHP, własne strony statyczne — {b}wpisz je w {code}protect{/code} w {code}config/autoupdate.php{/code}{/b}:
+
+::code php
+'protect' => [
+    'config/home-acme.php',
+    'public/assets/enterprise',
+],
+::end
+
+Wpisanie katalogu chroni całe poddrzewo. Ścieżki w {code}protect{/code} nie są ani nadpisywane, ani usuwane podczas aktualizacji.
+
+{code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, pozostałe pliki pod {code}config/{/code} oraz {code}public/assets/brand/{/code} są "zachowywane, jeśli istnieją" — brakujące są tylko uzupełniane — więc ręcznie zainstalowane zależności nie znikną przy aktualizacji. Jedynym plikiem, który podąża za nową wersją, jest {code}config/app.php{/code} (tak przekazywane są numer wersji i nowe klucze konfiguracji).
+
+{b}Te reguły dotyczą logiki instalacji pakietów.{/b} Jeśli ominiesz {code}bin/nomen deploy{/code} i użyjesz zamiast tego {code}rsync --delete{/code}, nie zna on {code}protect{/code} i prywatne pliki witryny i tak zostaną usunięte. Użyj {code}bin/nomen deploy{/code} albo wygeneruj argumenty rsync poleceniem {code}php bin/nomen deploy:exclude{/code}.
+
+{b}Wycofanie przywraca tylko pliki programu.{/b} Migracje bazy danych są przyrostowe i nie są automatycznie cofane; jeśli migracja się nie powiedzie, przywróć kopię bazy danych sprzed aktualizacji z {code}data/backups/{/code}. Kopie mogą zawierać hashe haseł i klucze — trzymaj je z dala od web root i nie udostępniaj. Kopie bazy danych nie są czyszczone automatycznie; od czasu do czasu ręcznie opróżniaj {code}data/backups/{/code}.
+
+:: Co robi jedna aktualizacja
+
+::# Odczytaj {code}config/autoupdate.php{/code} i kanał; porównaj wersję, zakres i priorytet.
+::# Pobierz politykę aktualizacji raz ({code}policy_url{/code}, domyślnie oficjalna strona), aby ustalić, czy ta wersja musi być podpisana i którym kluczom publicznym ufać.
+::# Pobierz pakiet wydania do {code}data/updates/{/code} i zweryfikuj jego SHA-256; odmów, jeśli nie ma użytecznego hasha.
+   Jeśli wymagany jest podpis, pobierz {code}.sig{/code} z tego samego katalogu i zweryfikuj go; zatrzymaj się na tym kroku, jeśli to nie zadziała.
+::# Rozpakuj bezpiecznie (odrzuć {code}..{/code}, ścieżki bezwzględne, odwrotne ukośniki, dowiązania symboliczne i zbyt duże pakiety); sprawdź wersję wewnątrz pakietu.
+::# Zrób kopię zapasową plików i wyeksportuj bazę danych; zatrzymaj się tutaj, jeśli któreś się nie powiedzie.
+::# Wejdź w tryb konserwacji — odwiedzający widzą 503; nadpisz pliki, uruchom migracje rdzenia i wtyczek, wyczyść pamięci podręczne.
+::# Wyjdź z trybu konserwacji i ponownie odwiedź {code}/api/version{/code}, aby potwierdzić, że nowa wersja działa.
+::# Przy sukcesie: zapisz manifest aktualizacji, wpisz wpis w dzienniku aktywności, wyślij e-mail o sukcesie. Przy porażce: automatycznie wycofaj pliki i wyślij e-mail o błędzie.
+
+Nadpisywanie pomija rzeczy należące do witryny. Pełna lista mieszka w {code}src/PackageRules.php{/code}; tutaj tylko zarys — powielenie go w dokumentacji dodałoby tylko miejsce, które się rozjeżdża:
+
+::* {b}Nigdy nie nadpisywane ani nie usuwane{/b}: {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}public/.user.ini{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, katalogi awatarów / materiałów weryfikacyjnych / ikon programisty
+::* {b}Zachowywane, jeśli istnieją{/b}: {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, pliki pod {code}config/{/code} inne niż {code}app.php{/code}, {code}public/assets/brand/{/code}
+::* {b}Podążają za nową wersją{/b}: {code}config/app.php{/code} plus pozostałe pliki programu niewymienione powyżej
+
+:: Podpisy pakietu wydania
+
+Obok pakietu wydania może leżeć plik {code}<nazwa pakietu>.sig{/code} z podpisem Ed25519:
+
+::code json
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+::end
+
+Podpis obejmuje skrót SHA-256 pakietu, nie cały plik zip. Klucze publiczne pochodzą z dwóch miejsc: oficjalnego klucza wbudowanego w rdzeń oraz {code}trusted_keys{/code} w {code}config/autoupdate.php{/code} (32-bajtowe klucze publiczne jako {code}key_id => base64{/code}).
+
+Wbudowane są dwa klucze: {code}nomen-2026{/code} (główny, odcisk {code}9e806c401ddbb82a{/code}) i {code}nomen-2027{/code} (zapasowy, odcisk {code}a03b4a1b6818728c{/code}); odcisk to pierwsze 16 znaków szesnastkowych SHA-256 klucza publicznego. Klucz zapasowy nie jest używany w normalnym działaniu; jeśli główny wycieknie, postępuj zgodnie z "Zmiana klucza / unieważnienie" w następnej sekcji.
+
+::* Bez skonfigurowanego klucza publicznego weryfikacja podpisu jest pomijana i zapisywana jest linia logu — własne kanały nie są blokowane.
+::* Przy skonfigurowanych kluczach, ale bez {code}.sig{/code} z kanału albo przy nieudanej weryfikacji ta aktualizacja przerywa się bez dotykania plików witryny.
+::* Aby całkowicie wyłączyć: ustaw {code}verify_signature{/code} na {code}false{/code} (lub zmienną środowiskową {code}NOMEN_UPDATE_VERIFY_SIGNATURE=0{/code}). Po wyłączeniu sprawdzane jest tylko SHA-256 — zaufanie idzie w całości do kanału.
+::* Które wersje muszą być podpisane i które klucze się liczą, może też regulować "polityka aktualizacji" z następnej sekcji (polityka też jest podpisana — jeśli nie da się jej zmienić, nie da się jej zmienić).
+
+Wydawca podpisuje na dwa sposoby:
+
+::code bash
+# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
+  php code-scripts/build-dist.php
+
+# 或者给已经打好的包补签
+php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
+::end
+
+Jeśli {code}build-dist.php{/code} nie dostanie {code}NOMEN_SIGNING_KEY{/code}, wypisze "unsigned" i będzie pakował dalej; taki pakiet, raz opublikowany, zostanie odrzucony przez witryny ze skonfigurowanymi kluczami publicznymi.
+
+Klucz prywatny pochodzi z pliku wskazywanego przez {code}NOMEN_SIGNING_KEY{/code} (prywatny klucz 64-bajtowy w base64); trzymaj go z dala od repozytorium i CI. Aby wygenerować nową parę:
+
+::code bash
+php -r '$k = sodium_crypto_sign_keypair();
+echo "public: ", base64_encode(sodium_crypto_sign_publickey($k)), "\n";
+echo "secret: ", base64_encode(sodium_crypto_sign_secretkey($k)), "\n";'
+::end
+
+Wpisz klucz publiczny do {code}trusted_keys{/code} (albo wbuduj go w rdzeń) i przechowuj klucz prywatny w pliku wskazywanym przez {code}NOMEN_SIGNING_KEY{/code}.
+
+:: Polityka aktualizacji: czy podpisywać, którym kluczom ufać
+
+Niektóre rzeczy nie powinny czekać, aż użytkownik zaktualizuje: wersja, którą chcesz złagodzić do "podpis niewymagany", albo wyciekły klucz prywatny, który trzeba natychmiast wyłączyć. Dlatego przed każdą aktualizacją pobierana jest niewielka — {b}również podpisana{/b} — polityka:
+
+::code
+GET https://nomenid.org/api/update-policy
+::end
+
+Wraca dokładnie podpisany plik, z {code}Cache-Control: public, max-age=1800{/code} i ETag; witryny, które nigdy nie podpisały polityki, dostają 404 i wracają do lokalnej wartości domyślnej. Aby zmienić adres, edytuj {code}policy_url{/code} w {code}config/autoupdate.php{/code} (puste lub {code}off{/code} = nie pobieraj).
+
+::: Co jest w polityce
+
+{code}php bin/nomen policy:sign{/code} czyta {code}data/update-policy.source.json{/code} i zapisuje {code}data/update-policy.json{/code}:
+
+::code json
+{
+  "signed_from": "1.11.3",
+  "unsigned": [],
+  "revoked_keys": [],
+  "add_keys": {},
+  "expires_at": "2027-12-02T00:00:00Z"
+}
+::end
+
+::table
+| Pole | Cel |
+| --- | --- |
+| {code}signed_from{/code} | Ta wersja i późniejsze muszą nieść {code}.sig{/code}; starsze niższe wersje nie są ścigane |
+| {code}unsigned{/code} | Wyjątki: wersje jawnie dopuszczone bez podpisu (np. buildy snapshot, które nie zdążyły zostać podpisane) |
+| {code}revoked_keys{/code} | Unieważnione {code}key_id{/code} — pakiety i polityki przez nie podpisane nie są już akceptowane |
+| {code}add_keys{/code} | Dodatkowe klucze publiczne {code}key_id => base64{/code}, do użycia bez wydawania nowej wersji |
+| {code}expires_at{/code} | Czas wygaśnięcia; domyślnie rok, gdy pominięty; po wygaśnięciu obowiązuje lokalna wartość domyślna |
+::end
+
+Podpis obejmuje {code}payload{/code} (kanoniczny blob JSON w base64), owinięty w {code}{"payload": "...", "sig": {...}}{/code}. Weryfikacja używa tylko {b}kluczy wbudowanych plus {code}trusted_keys{/code}{/b}, nigdy kluczy, które polityka dodaje sama — zaufanie nie może być nadawane samemu sobie.
+
+::: Jak witryna tego używa
+
+::* Pobrana, zweryfikowana, niewygasła: zdecyduj na podstawie {code}signed_from{/code} / {code}unsigned{/code}, czy ta wersja musi być podpisana, i dostosuj zestaw kluczy przez {code}add_keys{/code} / {code}revoked_keys{/code}.
+::* Nieosiągalna, nie do zweryfikowania albo wygasła: wróć do lokalnej wartości domyślnej (przy skonfigurowanych kluczach podpis jest wymagany), zostawiając linijkę w logu. {b}Weryfikacja nigdy nie jest wyłączana tylko dlatego, że punkt końcowy leży.{/b}
+::* Buforowana lokalnie przez 6 godzin ({code}data/updates/policy.json{/code}); nie każde sprawdzenie trafia w oficjalną stronę.
+
+::: Zmiana klucza / unieważnienie
+
+::# Wygeneruj nowy klucz (patrz poprzednia sekcja), dodaj nowy klucz publiczny do {code}add_keys{/code} i podpisz nową politykę {b}starym, jeszcze nieunieważnionym kluczem{/b}.
+::# Gdy witryny go pobiorą, nowy klucz dołącza do listy zaufania; następny pakiet można podpisać nowym kluczem.
+::# Gdy stary klucz wycieknie, podpisz kolejną politykę nowym kluczem i wpisz stary {code}key_id{/code} do {code}revoked_keys{/code}. Pakiety i polityki podpisane starym kluczem są odtąd odrzucane.
+
+Kolejności nie można odwrócić: najpierw dodaj nowy klucz, potem publikuj podpisane nim pakiety, a na końcu unieważnij stary klucz. W przeciwnym razie witryny wciąż trzymające starą politykę nie będą mogły zweryfikować nowych pakietów.
+
+::: Własne kanały
+
+Własne lustro używające oficjalnych pakietów weryfikuje wbudowanymi kluczami — nic do zmiany. Jeśli pakujesz i publikujesz wszystko sam, dwie opcje:
+
+::* Podpisuj własną politykę: wskaż {code}policy_url{/code} na własną witrynę, wpisz swój klucz publiczny do {code}trusted_keys{/code} i podpisuj poleceniem {code}php bin/nomen policy:sign{/code};
+::* Albo pomiń to całkiem: ustaw {code}policy_url{/code} na {code}off{/code} i wróć do lokalnej reguły "podpis jest wymagany, gdy skonfigurowano klucze".
+
+:: Logi i status
+
+Wszystko pod {code}data/updates/{/code}:
+
+::table
+| Plik | Zawartość |
+| --- | --- |
+| {code}state.json{/code} | Ostatnie sprawdzenie, oczekująca wersja, rekordy niepowodzeń, powiadomienie o końcu wsparcia, ostatnie 10 wyników |
+| {code}update.log{/code} | Jedna linia JSON na krok; powyżej 2 MB rotowany do {code}.1{/code} |
+| {code}manifest.json{/code} | Które pliki zainstalowała ostatnia aktualizacja automatyczna (używane do sprzątania starych plików następnym razem) |
+| {code}backup-*.zip{/code} | Kopie zapasowe plików; domyślnie zachowywane jest 5 ostatnich |
+| {code}update.lock{/code} | Tylko jeden proces aktualizacji naraz |
+::end
+
+"Ustawienia → Dziennik aktualizacji" w panelu administracyjnym to osobna karta: filtruj według ERROR / WARNING / INFO (etykiety pokazują liczby), szukaj po słowie kluczowym (zarówno po nazwach kroków, jak i treści), 100 wierszy na stronę, najnowsze pierwsze; "Download" zwraca surowy {code}update.log{/code} (w tym zrotowany {code}.1{/code}), przydatny do grepa, gdy filtry na stronie nie wystarczą. Panel odświeża się automatycznie podczas trwającej aktualizacji i zatrzymuje się, gdy log nie był zapisywany przez dwie minuty — bez bezczynnego kręcenia.
+
+Z poziomu CLI polecenie {code}php bin/nomen update status{/code} pokazuje ostatnie 10 wpisów.
+
+:: Powiadomienia o końcu wsparcia
+
+Kanał może nieść {code}min_supported{/code} (globalna dolna granica), {code}support{/code} (per gałąź) oraz {code}active_until{/code} / {code}security_until{/code} (daty końca wsparcia funkcji i wsparcia bezpieczeństwa). Gdy bieżąca wersja jest poniżej {code}min_supported{/code} albo gałąź osiągnęła {code}eol{/code}, zarówno karta ustawień w panelu administracyjnym, jak i Site Health pokazują powiadomienie. Gałąź w okresie wsparcia bezpieczeństwa pokazywana jest na żółto w pozycji "Wsparcie Nomen" w Site Health, z datą końca; wsparcie funkcji jest zielone; "nie można określić" (nie czerwone) jest pokazywane, gdy kanał jest nieosiągalny, wersja jest zbudowana samodzielnie albo administrator wyłączył kanał.
+
+Gałęzie z końcem wsparcia nie są od razu przepychane do najnowszej wersji:
+
+::* Bieżąca gałąź ma jeszcze wyższą wersję (zwykle ostatni patch) → najpierw zainstaluj tę; dopiero kontrola po niej sugeruje przechodzenie między gałęziami.
+::* Aktualizacje między gałęziami {b}nigdy nie instalują się automatycznie{/b}; panel administracyjny pokazuje sugerowaną ścieżkę, np. {code}1.7.3 → 1.8.5{/code}, a administrator klika "Aktualizuj teraz" albo uruchamia {code}php bin/nomen update run{/code}.
+
+:: Niepowodzenia i ponawianie
+
+::* {b}Pobieranie nieudane, niezgodność hasha, rozpakowanie nieudane, pełny dysk{/b}: chwilowe niepowodzenia — pierwszy raz bez e-maila, automatyczna ponowna próba po godzinie; e-mail o błędzie wychodzi dopiero po dwóch niepowodzeniach z rzędu.
+::* {b}Kopia zapasowa nieudana / kopia za duża / eksport bazy nieudany{/b}: natychmiastowe przerwanie, pliki nietknięte.
+::* {b}Nadpisanie nieudane, migracja nieudana albo ponowne odwiedzenie pokazuje, że witryna nie wstała{/b}: automatycznie rozpakuj kopię i wycofaj, wyślij e-mail o błędzie.
+::* {b}Wycofanie też się nie powiodło{/b}: wyślij pilny e-mail; panel administracyjny zachowuje rekord niepowodzenia i wstrzymuje automatyczne ponawianie tej samej wersji.
+::* Potem możesz kliknąć "Wyczyść rekordy nieudanych aktualizacji" w panelu administracyjnym albo uruchomić {code}php bin/nomen update reset{/code}.
+
+:: Operacje ręczne
+
+Gdy "Ustawienia → Aktualizacje automatyczne" w panelu administracyjnym znajdzie nową wersję, pokazuje "Aktualizuj teraz do x.y.z". Kliknięcie tylko {b}kolejkuje{/b} zadanie — scheduler wykonuje je w następnej minucie (zadanie rdzenia {code}update.manual{/code}), a strona odpytuje postęp. Instalacja ręczna omija główny przełącznik, {code}scope{/code}, {code}min_priority{/code} i okno konserwacji, ale nadal przechodzi preflight, kopie plików / bazy i pamięć niepowodzeń; wersja, która nie udała się ostatnim razem, najpierw wymaga "Wyczyść rekordy nieudanych aktualizacji". Żądanie w kolejce, którego scheduler nie podejmie w ciągu 10 minut, jest odrzucane.
+
+::code bash
+php bin/nomen update status   # 看状态、上次结果、最近日志
+php bin/nomen update check    # 只查版本，不安装
+php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
+php bin/nomen update reset    # 清除失败记录
+::end
+
+:: PHP bez CA / serwer nie sięga kanału
+
+Niektóre środowiska PHP nie dostarczają certyfikatów CA, więc własne żądania serwera do kanału zawodzą ({code}update.log{/code} pokazuje {code}kanał nieosiągalny{/code}). "Sprawdź w przeglądarce" przy "Ustawienia → Aktualizacje automatyczne" w panelu administracyjnym pozwala przeglądarce czytać kanał bezpośrednio: wysyła pojedynczy GET i wyświetla numer wersji na stronie. {b}Wynik żyje tylko w pamięci strony — nic nie jest zapisywane z powrotem na tę witrynę i "Aktualizuj teraz" nie zostaje włączone{/b} — instalacja nadal wymaga, by serwer sięgał kanału. Aby naprawić to porządnie, napraw konfigurację CA w PHP: zaktualizuj {code}ca-certificates{/code} systemu albo ustaw {code}openssl.cafile{/code} / {code}curl.cainfo{/code} w {code}php.ini{/code}.
+
+Kanał (wtyczka {code}official{/code} oficjalnej strony) odpowiada na ten GET nagłówkiem {code}Access-Control-Allow-Origin: *{/code}; zewnętrzne kanały też muszą zezwalać na żądania cross-origin, inaczej przeglądarka ich nie odczyta.
+
+:: Format kanału
+
+Obie postacie są akceptowane; klient decyduje, których reguł użyć, na podstawie obecności {code}support{/code}.
+
+{b}Pojedynczy wpis{/b} (stary format, tylko jedna "najnowsza wersja"):
+
+::code json
+{
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{b}Lista per gałąź{/b} (gdy utrzymywanych jest kilka gałęzi naraz):
+
+::code json
+{
+  "version": "1.9.0",
+  "min_supported": "1.8.0",
+  "support": {
+    "1.9": { "active_until": "2027-01-08", "security_until": "2027-06-08" },
+    "1.8": { "active_until": "2026-12-20", "security_until": "2027-05-20", "last": "1.8.5" },
+    "1.7": { "status": "eol", "last": "1.7.3" }
+  },
+  "releases": [
+    { "version": "1.9.0", "branch": "1.9", "download": "https://dl.caellab.com/file/nomen/nomen-1.9.0.zip", "sha256": "<64 位>", "priority": "feature" },
+    { "version": "1.8.5", "branch": "1.8", "download": "https://dl.caellab.com/file/nomen/nomen-1.8.5.zip", "sha256": "<64 位>", "priority": "security" }
+  ]
+}
+::end
+
+{code}status{/code} ma tylko trzy wartości: {code}active{/code} (wydania idą normalnie dalej), {code}maintenance{/code} (tylko poprawki bezpieczeństwa) i {code}eol{/code} (nie jest już wspierany; może nieść {code}last{/code} wskazujące ostatnią wersję). Od 1.18 gałąź można opisać samymi {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}); klient oblicza fazę z dat: po dacie bezpieczeństwa to {code}eol{/code}, po dacie funkcji {code}maintenance{/code}, a sam dzień wygaśnięcia wciąż liczy się jako wspierany. Jawne {code}status: eol{/code} kończy wsparcie wcześniej; {code}status{/code} jest używany tylko wtedy, gdy nie ma dat. {code}until{/code} jest równoważny {code}security_until{/code}, zachowany dla starszych klientów. Gałęzie niewymienione są traktowane jako {code}eol{/code}.
+
+Jak wybiera klient:
+
+::table
+| Obecny stan | Co jest instalowane | Automatycznie? |
+| --- | --- | --- |
+| Bieżąca gałąź ma wyższą wersję | Najwyższa w bieżącej gałęzi | Decyduje {code}scope{/code} (domyślnie tylko ostatni człon) |
+| Gałąź {code}active{/code} / {code}maintenance{/code} bez wyższej wersji | Nic | — |
+| Gałąź {code}eol{/code} albo nieobecna w {code}support{/code} | Najbliższa wspierana gałąź o poziom wyżej, ze ścieżką aktualizacji | {b}Nie{/b} — tylko komunikat |
+| Brak tabeli {code}support{/code} (stary format) | Globalnie najwyższa wersja | Decyduje {code}scope{/code} |
+::end
+
+Przy wydaniu użyj {code}build-dist.php --feed=<istniejący releases.json>{/code}: scala on ten wpis do {code}releases{/code}, zachowuje {code}support{/code} i stempluje każde wydanie polem {code}min_supported{/code}. Gdy daty miną, nie edytujesz pliku — klient obniża wersję po dacie; aby zakończyć gałąź wcześniej, wpisz ręcznie {code}status: eol{/code}.
+
+Starsi klienci (1.9.0 i wcześniej) czytają listę i biorą tylko wpis o najwyższej wersji, zachowując się dokładnie jak przy formacie pojedynczego wpisu — nowy format ich nie złamie.
+
+:: Dwa pułapki środowiska
+
+::* {b}Uruchamianie crona jako root jest w porządku{/b}: pliki zapisane przez nadpisanie są automatycznie zmieniane z powrotem na właściciela {code}public/index.php{/code} — nie kończą jako własność roota.
+::* {b}Gdy opcache ma wyłączoną walidację znaczników czasu{/b} ({code}opcache.validate_timestamps=0{/code}), FPM po aktualizacji plików nadal uruchamia stary kod, a ponowne odwiedzenie widzi starą wersję i wywołuje wycofanie. Albo włącz walidację znaczników czasu (zalecane), albo ręcznie przeładuj PHP-FPM po aktualizacji.
+
+:: Rozwiązywanie problemów
+
+::* {b}Panel mówi, że sprawdzanie aktualizacji jest wyłączone{/b}: {code}feed{/code} w {code}config/autoupdate.php{/code} jest ustawiony na {code}'off'{/code} albo adres nie jest adresem http(s). Zmień go z powrotem na oficjalny adres (albo usuń wpis {code}feed{/code}).
+::* {b}Ciągle "już aktualna", a oficjalna strona wydała nową wersję{/b}: sprawdź, czy kanał jest osiągalny, albo uruchom {code}update check{/code}, aby zobaczyć dokładny błąd.
+::* {b}Serwer zgłasza "kanał nieosiągalny", ale przeglądarka otwiera go bez problemu{/b}: PHP nie ma certyfikatów CA — najpierw napraw konfigurację CA; tymczasowo "Sprawdź w przeglądarce" w panelu administracyjnym może pokazać wersję, ale tylko powiadamia, nie instaluje.
+::* {b}Żaden e-mail nie przychodzi{/b}: status poczty w "Ustawieniach" panelu administracyjnego pokazuje, czy jest skonfigurowana; {code}update.log{/code} ma też krok {code}email{/code}.
+::* {b}Witryna po aktualizacji zwraca 503{/b}: najpierw sprawdź, czy {code}data/maintenance.json{/code} nadal istnieje (normalna aktualizacja go usuwa; sam wygasa po maksymalnie 15 minutach); potem zajrzyj do logu błędów PHP i {code}data/updates/update.log{/code}.
+::* {b}Chcesz to całkiem wyłączyć{/b}: wyłącz główny przełącznik w panelu administracyjnym albo ustaw {code}feed{/code} na {code}'off'{/code}; już zainstalowane wersje nie są wycofywane.

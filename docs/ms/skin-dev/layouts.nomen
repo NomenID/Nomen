@@ -1,0 +1,188 @@
+<h1>Tata Letak</h1>
+
+Tata letak ialah kerangka halaman: {code}<html>{/code}, head, pengepala, pengaki, dan skrip. Templat teras hanya mengurus kandungan utama; {code}Response::view(){/code} merender kandungan utama menjadi rentetan, memasukkannya ke {code}$content{/code}, kemudian {code}require{/code} tata letak.
+
+Ketiga-tiga tata letak berbeza tanggungjawabnya, dan cara penulisannya juga berbeza:
+
+::table
+| Tata Letak | Ciri-ciri |
+| --- | --- |
+| {code}default{/code} | Output PHP penuh: navigasi pengepala, pengaki, laci mudah alih, dan skrip — semuanya di sini |
+| {code}app{/code} | Hanya titik pemasangan dan sumber; kerangka antara muka dirender oleh komponen frontend |
+| {code}admin-app{/code} | Sama seperti di atas, untuk kawasan admin |
+::end
+
+:: Tata letak default
+
+Struktur rangka versi skeleton ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: Empat baris yang tidak boleh terlepas
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} bertanggungjawab mengeluarkan meta teras — generator / versi / skin / bahasa — serta kandungan head daripada pemalam. Jika terlepas, tag-tag ini akan hilang.
+::* {code}body.start{/code} / {code}body.end{/code} ialah tempat pemalam menambah skrip dan lapisan tindih.
+::* Parameter ketiga ialah nama tata letak ({code}default{/code} / {code}app{/code} / {code}admin{/code}); pemalam menggunakannya untuk membezakan — "baris ini hanya saya tambah dalam tata letak app".
+
+{code}Csrf::field(){/code} mengeluarkan satu medan tersembunyi CSRF global; skrip frontend mengambil token daripadanya. {b}Jangan tinggalkan.{/b}
+
+::: Apakah pemboleh ubah yang ada
+
+::table
+| Pemboleh ubah | Keterangan |
+| --- | --- |
+| {code}$content{/code} | Kandungan utama halaman, wajib dikeluarkan |
+| {code}$title{/code} | Tajuk halaman, mungkin tidak ditetapkan |
+| {code}$extraCss{/code} | Tatasusunan alamat gaya tambahan, mungkin tiada |
+| {code}$extraJs{/code} | Alamat skrip tambahan, mungkin tiada |
+::end
+
+Cara menyusun {code}$title{/code} sama seperti teras:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: Navigasi
+
+Item navigasi diberikan oleh {code}Nav::items($userId){/code}; teras dan pemalam sama-sama menambah ke dalamnya — jangan hardcode dalam tata letak:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+Setiap item mempunyai {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code}. {code}key{/code} digunakan untuk pemprosesan khas (contohnya {code}notifications{/code} untuk menambah bilangan belum dibaca).
+
+::: Pengaki
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+Ia mencari {code}config/footer.php{/code} dahulu (yang diubah sendiri oleh admin laman); jika tiada, menggunakan {code}partials/footer.php{/code} daripada skin semasa. Jadi {b}skin mesti menyertakan {code}partials/footer.php{/code}{/b}; jika tidak, pengaki akan kosong apabila admin belum mengonfigurasikannya.
+
+Pemboleh ubah yang tersedia dalam serpihan: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}.
+
+::: Bahasa dan RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+Bahasa RTL perlu memuat gaya cermin:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+Pemilih bahasa hanya muncul apabila pertukaran bahasa dibenarkan:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: Laci mudah alih
+
+{code}_mobile_menu{/code} ialah serpihan teras; skin boleh mengatasi (override) ia. Penggunaan:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+Jika tidak mahu laci, jangan keluarkan langsung; tiada tempat lain dalam teras yang bergantung kepadanya.
+
+::: Penukaran tema
+
+Dalam {code}app.js{/code} teras ada {code}toggleTheme(){/code}; tambah satu butang dalam tata letak dan terus boleh digunakan:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+Elakkan kelipan pada skrin pertama: tetapkan {code}data-theme{/code} dengan skrip inline sebelum CSS (skeleton dan skin rasmi sama-sama ada bahagian ini; salin sahaja).
+
+:: Tata letak app / admin-app
+
+Kedua-duanya hanya mengeluarkan rangka dokumen dan sumber; antara muka dirender oleh frontend:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} bertanggungjawab mencari nama fail ber-hash yang betul daripada hasil binaan — jangan tulis {code}/assets/dist/app-xxxx.js{/code} dengan tangan.
+::* Untuk versi admin, tukar kepada {code}src/entries/admin.js{/code} dan tambah {code}admin.css{/code} ke dalam head.
+::* Kedua-dua halaman ini {b}jangan{/b} keluarkan pengepala/pengaki PHP — komponen Vue melukis sendiri; navigasi berulang akan bertindih dua lapis.
+::* Tambah {code}<meta name="robots" content="noindex">{/code} — halaman selepas log masuk tidak sepatutnya diindeks.
+
+:: Senarai semak
+
+::* [ ] Ketiga-tiga tata letak wujud
+::* [ ] Ketiga-tiga hook {code}layout.*{/code} dipanggil, parameter ketiga ditulis dengan betul
+::* [ ] {code}$content{/code} dikeluarkan
+::* [ ] {code}Csrf::field(){/code} sebelum {code}</body>{/code}
+::* [ ] {code}Footer::render(){/code} dipanggil, {code}partials/footer.php{/code} wujud
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} kedua-duanya diulang dan dikeluarkan (sumber pemalam dimuatkan melalui ini)
+::* [ ] Gaya RTL disambungkan
+::* [ ] Pada telefon mudah alih navigasi tidak sesak menjadi satu gumpalan

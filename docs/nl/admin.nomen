@@ -1,0 +1,110 @@
+<h1>Beheerpaneel</h1>
+
+{code}/admin{/code} is de ingang van het beheerpaneel. De interface is een Vue single-page-app, de gegevens lopen via {code}/api/admin/*{/code}, maar {b}plug-inpagina's worden nog steeds als HTML door de server gerenderd{/b},
+en door de shell in het paneel geplaatst.
+
+:: Zijbalk
+
+::table
+| Menu | Adres | Waarvoor |
+| --- | --- | --- |
+| Overzicht | {code}/admin{/code} | statistieken, versie, recente activiteit, plug-instatus |
+| Rechten | {code}/admin/permissions{/code} | groep × capaciteitsraster, drie standen: toestaan / weigeren / standaard |
+| Startpagina | {code}/admin/homepage{/code} | startpaginamodus, titel, knoppen, links onderaan |
+| Gebruikers | {code}/admin/users{/code} | lijst, zoeken, in-/uitschakelen, rol wijzigen, groepen toewijzen, details bekijken |
+| Apps | {code}/admin/apps{/code} | OAuth-apps: aanmaken, wijzigen, secret resetten, verwijderen |
+| Aanmeldmethoden | {code}/admin/identities{/code} | schakelaars voor vijf aanmeldmethoden, standaard aanmeldmethode, methode voor tweestapsverificatie, beheer van externe providers |
+| Koppelpunten | {code}/admin/mounts{/code} | openbare adressen die plug-ins bezetten, pad is wijzigbaar |
+| Herstelverzoeken | {code}/admin/recovery{/code} | beoordeling van bezwaarschriften |
+| Activiteitenlog | {code}/admin/logs{/code} | aanmeldingen en acties, exporteren naar CSV |
+| Instellingen | {code}/admin/settings{/code} | beleid voor tweestapsverificatie, cache-backend en legen, schakelaar voor de site-API |
+| Plug-inpagina's | {code}/admin/<slug>{/code} | pagina's die plug-ins registreren, onder groepen als 'Content' |
+::end
+
+Plug-inpagina's worden geregistreerd via {code}adminPages{/code} of {code}Admin::page(){/code}; de menutekst en de groep levert de plug-in.
+
+Het menu verschijnt alleen als de bijbehorende capaciteit bestaat (zonder {code}users.manage{/code} zie je bijvoorbeeld geen 'Gebruikers'), maar de echte afscherming zit op de API: elke
+{code}/api/admin/*{/code} heeft zijn eigen {code}can:<能力>{/code}-middleware. Zie {link:internals/permissions.md|Rechtenmodel} voor details.
+
+:: Rechtenpagina
+
+Raster van groepen en capaciteiten. Rijen zijn groepen, kolommen zijn capaciteiten (die van de kern zitten erin, door plug-ins geregistreerde verschijnen automatisch).
+
+::* De drie standen van een cel wisselen door: standaard → toestaan → weigeren → standaard. {b}Weigeren gaat altijd boven toestaan{/b}, ook bij meerdere groepen tegelijk.
+::* 'Standaard' komt uit {code}config/permissions.php{/code}; regels die je aanklikt worden weggeschreven naar de {code}group_rules{/code}-tabel; cellen met een stip zijn overschreven door een databaseregel.
+::* Impliciete groepen ({code}*{/code} / {code}user{/code}) zijn alleen ter weergave: niet toe te wijzen, geen regels te wijzigen.
+::* Ook als je de {code}administrator{/code}-groep op 'niets toegestaan' zet, wordt dat opgeslagen — dat is de vrijheid van de sitebeheerder; terugkomen kan daarna alleen met
+  {code}php bin/nomen group:assign <账号> administrator{/code}.
+
+:: Gebruikerspagina
+
+::* De lijst toont UNID — {b}autoincrement-ids verschijnen niet in de interface{/b}.
+::* Zoeken op gebruikersnaam / e-mail / UNID is mogelijk.
+::* 'Nieuwe gebruiker' maakt direct een account aan: gebruikersnaam, e-mail, weergavenaam, wachtwoord (leeg laten genereert automatisch); land / regio, geboortedatum en geslacht zijn optioneel.
+  Accounts die een beheerder aanmaakt gelden als geactiveerd; er hoeft geen verificatie-e-mail te komen.
+::* Bij een leeg e-mailveld wordt {code}用户名@0user.nomenid.org{/code} als tijdelijke adres gebruikt (het e-mailveld van OAuth mag niet leeg zijn),
+  en dit adres wordt automatisch als 'nooit verzenden' behandeld.
+::* Bij het aanmaken kun je 'beschouw dit e-mailadres als geactiveerd, maar verstuur er nooit naar' aanvinken. Staat het aan, dan geldt {code}users.email_send_disabled = 1{/code};
+  {b}er wordt dan sitebreed geen enkele e-mail meer naar dit adres bezorgd{/b} ({code}Email::sendDetailed(){/code} vangt het overal af); geschikt voor niet-bestaande testadressen.
+  Zodra de gebruiker zelf een nieuw adres instelt en verifieert, wordt de markering automatisch gewist; een beheerder kan hem ook handmatig op de detailpagina omzetten.
+::* Acties per rij: uitschakelen / inschakelen, beheerder maken / beheerder afnemen. Deze twee acties sturen de hooks {code}admin.user.status_changed{/code} en
+  {code}admin.user.role_changed{/code}.
+::* Detailpagina: profiel, e-maillijst, apparaten, tweestapsstatus, externe koppelingen, {b}rechten groepen{/b} (aanvinken en opslaan stuurt {code}admin.user.groups_changed{/code}), recente activiteit.
+::* Op de detailpagina kun je het {b}wachtwoord resetten{/b}: nieuw wachtwoord invullen of leeg laten voor automatische generatie, met de optie 'stuur het nieuwe wachtwoord naar diens e-mail'. Wordt er niet verzonden omdat het adres als 'nooit verzenden' is gemarkeerd,
+  of omdat het account geen bruikbaar adres heeft, dan legt de interface de reden uit. Een reset trekt alle OAuth-tokens en andere sessies van dat account in.
+::* Het {b}tweestapsverificatie{/b}-keuzemenu op de detailpagina biedt 'nooit inschakelen' ({code}users.two_factor_disabled = 1{/code}).
+  Deze optie gaat boven het sitebeleid; geschikt voor accounts waarvan het e-mailadres een tijdelijke is en er geen codes aankomen; wijzigt de gebruiker zelf het beleid in zijn instellingen, dan vervalt deze overschrijving.
+::* {b}Account verwijderen{/b} staat alleen op de detailpagina en alleen voor gewone accounts binnen 7 dagen na aanmaak (jezelf verwijderen kan niet, andere beheerders ook niet).
+  Voor het verwijderen worden gebruikersnaam, e-mail, land, geboortedatum en geslacht in het activiteitenlog geschreven ({code}admin.user_delete{/code}); daarna worden runtime-tabellen zonder foreign keys volgens de afmeldprocedure leeggehaald;
+  de hook {code}user.deleted{/code} werkt zoals altijd.
+::* De kolomnamen van de CSV-export zijn '编号 / 操作者编号 / 目标编号'; de waarden zijn allemaal UNID's.
+
+:: Appspagina
+
+Een app aanmaken vraagt: naam, callback-URL's (meerdere op eigen regels), scopes, en of PKCE verplicht is.
+
+::* {code}client_secret{/code} wordt {b}maar één keer getoond{/b}; daarna kan je alleen resetten.
+::* Een secret resetten maakt het oude secret direct ongeldig.
+::* Een app verwijderen {b}trekt al uitgegeven tokens niet in{/b} (tokens vervallen vanzelf).
+
+:: Activiteitenlog
+
+Legt aanmeldingen, wachtwoordwijzigingen, beheeracties en tweestapsveranderingen vast. Filteren kan op actie, categorie en tijd.
+
+{b}Schrijf er geen gevoelige waarden in{/b}: geen wachtwoorden, tokens of secrets — het log wordt geëxporteerd en geback-upt. {code}ActivityLog{/code} heeft een zwarte lijst van velden;
+ook plug-ins moeten die velden vermijden wanneer ze loggen.
+
+:: Instellingenpagina
+
+::table
+| Onderdeel | Wat je kunt wijzigen |
+| --- | --- |
+| Tweestapsverificatie bij aanmelden | {code}off{/code} / {code}new_device{/code} / {code}every_login{/code} |
+| Cache | {code}auto{/code} / {code}redis{/code} / {code}file{/code} / {code}db{/code}, plus 'cache legen' (alleen de prefix van deze site) |
+| Site-API | hoofdschakelaar |
+| Startpagina | modus, titel, ondertitel, knoppen, links |
+| Aanmeldmethoden | schakelaars voor vijf methoden, standaard aanmeldmethode, tweestapsmethode |
+::end
+
+Wijzigingen gelden direct (opgeslagen in {code}site_settings{/code}; het volgende verzoek leest al uit de database).
+
+:: Herstelverzoeken
+
+Op de beoordelingspagina zie je de door de gebruiker ingevulde gegevens, bewijsstukken, de vergelijking met de database en de factoren die op het account beschikbaar zijn. Na goedkeuring wordt een eenmalige link verstuurd.
+
+Details in {link:recovery.md|Accountherstel}.
+
+:: Blinde vlekken
+
+::* {b}Het beheerpaneel toont geen autoincrement-ids{/b}: gebruik bij het opsporen UNID's, reken niet af op id in de database.
+::* {b}Opmaak van plug-inpagina's{/b}: gebruik de {code}a-*{/code}-klassen, bedenk geen eigen set (die botst met het thema van het beheerpaneel).
+::* {b}Het beheerpaneel is niet voor mobiel gemaakt{/b}: op de telefoon is het net te gebruiken; serieus werk doe je op de desktop.
+::* {b}Meertaligheid van het beheerpaneel{/b}: de interface is vast Chinees ({code}tIn('zh-hans', ...){/code}). Dat is bewust zo ontworpen, geen ontbrekende vertaling.
+::* {b}Cache van het beheerpaneel{/b}: {code}/api/admin/*{/code} wordt niet gecachet; het zijn altijd live gegevens.
+
+:: Checklist
+
+::* [ ] Minstens twee beheerdersaccounts (als er één op slot zit, is er nog een)
+::* [ ] Herstelverzoeken hebben een duidelijke beoordelingsprocedure (wie beoordeelt, hoe snel)
+::* [ ] Het activiteitenlog heeft een bewaarbeleid (laat het niet eindeloos groeien)
+::* [ ] Plug-inpagina's worden correct weergegeven in het beheerpaneel

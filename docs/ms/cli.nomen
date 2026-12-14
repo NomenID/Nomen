@@ -1,0 +1,157 @@
+<h1>Baris Arahan</h1>
+
+{code}php bin/nomen{/code} ialah satu-satunya pintu masuk. Semua arahan dijalankan dalam direktori akar laman dan perlu dapat membaca {code}config/installed.php{/code}.
+
+::code bash
+php bin/nomen help
+::end
+
+:: Semua arahan
+
+::table
+| Arahan | Fungsi |
+| --- | --- |
+| {code}install{/code} | Pemasangan baris arahan (interaktif) |
+| {code}upgrade{/code} | Menjalankan migrasi teras, mengisi UNID, mengemas kini rekod versi |
+| {code}migrate{/code} | Menjalankan migrasi teras sahaja (tanpa mengemas kini nombor versi) |
+| {code}deploy <包.zip> [--dry-run]{/code} | Deploy manual: memasang pakej tempatan, peraturan yang sama dengan kemas kini automatik |
+| {code}deploy:exclude{/code} | Mencetak parameter pengecualian rsync (peraturan daripada {code}src/PackageRules.php{/code}) |
+| {code}update check\|run\|status\|reset{/code} | Kemas kini automatik: semak, pasang, lihat status, padam rekod kegagalan |
+| {code}doctor{/code} | Pemeriksaan: pangkalan data, kebenaran direktori, pepper, sambungan, direktori skin/plugin |
+| {code}plugins list{/code} | Menyenaraikan tiga keadaan plugin dan arahan yang didaftarkan olehnya |
+| {code}plugins migrate [slug]{/code} | Menjalankan migrasi plugin |
+| {code}plugins <命令>{/code} | Menjalankan arahan yang didaftarkan plugin (cth. {code}pages:import{/code}) |
+| {code}schedule run{/code} | Menjalankan tugas berjadual yang sampai masa pada minit ini (crontab memanggil setiap minit) |
+| {code}schedule list{/code} | Menyenaraikan tugas, masa terakhir/berikutnya, crontab yang perlu ditambah |
+| {code}user:passwd <用户>{/code} | Menukar kata laluan |
+| {code}user:promote <用户>{/code} | Menetapkan sebagai pentadbir |
+| {code}user:demote <用户>{/code} | Membuang pentadbir |
+| {code}group:assign <用户> <组>{/code} | Menambah pengguna ke kumpulan kebenaran (boleh berbilang kumpulan; kebolehan diambil sebagai kesatuan) |
+| {code}group:remove <用户> <组>{/code} | Mengeluarkan daripada kumpulan |
+| {code}group:list{/code} | Menyenaraikan kumpulan, bilangan ahli, kebolehan yang dikembangkan |
+| {code}perms:list{/code} | Menyenaraikan semua kebolehan yang didaftarkan (termasuk yang didaftarkan plugin) |
+| {code}auth:reset{/code} | Memulihkan kelima-lima kaedah log masuk kepada aktif (sandaran apabila semuanya dimatikan) |
+| {code}backup [目录]{/code} | Mencadangkan pangkalan data |
+| {code}restore <文件> [--yes]{/code} | Memulihkan pangkalan data |
+::end
+
+:: Senario biasa
+
+::: Pemeriksaan dahulu selepas pemasangan
+
+::code bash
+php bin/nomen doctor
+::end
+
+Ia akan melaporkan: sama ada pangkalan data dapat disambung, kebenaran direktori, sama ada pepper ialah nilai lalai, algoritma cincang kata laluan (termasuk penurunan automatik), sambungan pilihan,
+dan sama ada direktori skin dan plugin boleh dibaca.
+{b}Jalankan sekali selepas menukar mesin, selepas naik taraf, dan sebelum perkara pelik berlaku.{/b}
+
+::: Pentadbir mengunci diri di luar
+
+::code bash
+# 密码忘了但有 SSH
+php bin/nomen user:passwd yunyun
+
+# 权限没了
+php bin/nomen user:promote yunyun
+
+# 五种登录方式全被关掉了
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} akan meminta kata laluan baharu tanpa memaparkannya (tiada gema).
+
+::: Naik taraf
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} bersifat idempoten: migrasi yang sudah dijalankan tidak akan dijalankan semula; UNID hanya mengisi yang kosong.
+
+::: Deploy manual (memasang pakej tempatan)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+::end
+
+Menggunakan {code}UpdatePackage{/code} yang sama dengan kemas kini automatik: peraturan "fail mana yang tidak boleh disentuh" yang sama ({code}src/PackageRules.php{/code}),
+pratonton yang sama, sandaran fail yang sama. Senarai "dilangkau" yang dicetak {code}--dry-run{/code} ialah barang milik laman sendiri ({code}config/{/code}, {code}vendor/{/code},
+direktori muat naik…).
+
+Pilihan: {code}--yes{/code} menghilangkan pengesahan (untuk skrip), {code}--sha256=<值>{/code} mengesahkan sumber, {code}--no-backup{/code} / {code}--no-migrate{/code} melangkau langkah berkenaan (tidak disyorkan).
+
+Jika benar-benar mahu menggunakan rsync, jangan salin parameter pengecualian dengan tangan:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Ia mencetak satu baris parameter rsync sedia untuk digunakan; peraturannya sepunca dengan logik pemasangan pakej. Inti hanya satu: seluruh {code}config/{/code} dikecualikan, hanya {code}config/app.php{/code} dibenarkan.
+
+::: Arahan plugin
+
+::code bash
+php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: Tugas berjadual
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+Di pelayan, crontab memanggil {code}schedule run{/code} setiap minit. Selepas dikonfigurasi, gunakan {code}schedule list{/code} untuk melihat masa degupan jantung;
+jika tidak berjalan, semak mengikut baris yang dicetaknya. Butiran lihat{link:ops/schedule.md|Tugas berjadual}.
+
+::: Sandaran
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+Hanya mengendalikan pangkalan data. Fail ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, direktori muat naik) perlu dicadangkan secara berasingan;
+lihat {link:integrate/backup-restore.md|Sandaran dan pemulihan}.
+
+:: Kod keluar
+
+::table
+| Kod | Maksud |
+| --- | --- |
+| 0 | Berjaya |
+| 1 | Gagal (lihat stderr) |
+::end
+
+Sebelum merangkaikan dengan {code}&&{/code} dalam skrip, sahkan dahulu arahan sebelumnya benar-benar mengembalikan 0 — {code}doctor{/code} juga mengembalikan 1 apabila menemui masalah.
+
+:: Dalam CI / kontena
+
+::code bash
+php bin/nomen upgrade --yes     # 非交互
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} bersifat interaktif; dalam kontena, lebih mudah menggunakan pemboleh ubah persekitaran + {code}installed.php{/code} yang ditulis oleh pemasang.
+
+:: Perangkap
+
+::* {b}Dijalankan dalam direktori yang salah{/b}: {code}bin/nomen{/code} mencari konfigurasi berdasarkan {code}dirname(__DIR__){/code}; {code}php /path/bin/nomen{/code} daripada tempat lain juga boleh berjalan,
+   tetapi pastikan {code}config/{/code} berada di sebelahnya.
+::* {b}Tidak mencadangkan sebelum {code}upgrade{/code}{/b}: ia mengubah struktur jadual; jika berlaku masalah, hanya sandaran yang boleh diharapkan.
+::* {b}{code}restore{/code} menimpa tanpa pengesahan{/b}: secara lalai ia akan bertanya; {code}--yes{/code} melangkauinya. Berhati-hati terutamanya apabila menggunakan {code}--yes{/code} dalam skrip.
+::* {b}PHP yang digunakan CLI dan FPM bukan yang sama{/b}: sambungan dan versi mungkin berbeza. Padankan dengan {code}which php{/code} dan versi FPM dalam panel.
+
+:: Senarai semak
+
+::* [ ] Menjalankan {code}doctor{/code} selepas pemasangan
+::* [ ] Mencadangkan sebelum naik taraf
+::* [ ] Memeriksa kod keluar dalam skrip
+::* [ ] Dapat log masuk selepas {code}user:passwd{/code}

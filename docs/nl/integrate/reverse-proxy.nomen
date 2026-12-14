@@ -1,0 +1,134 @@
+<h1>Reverse proxy en CDN</h1>
+
+Het achter nginx + Cloudflare plaatsen is de meest voorkomende deployment. Deze pagina gaat over "de paar plekken die je zeker moet afstemmen" en "waar je moet kijken als er iets vreemds gebeurt".
+
+:: root wijst naar public
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+::end
+
+{b}root moet {code}public/{/code} zijn{/b}, niet de projectroot. In de projectroot staan {code}config/{/code}, {code}docs/{/code}, {code}data/{/code}; als je er verkeerd naartoe wijst, kunnen de wachtwoorden en configuratie
+van de hele site worden gedownload.
+
+:: Pretty URL
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+::* Zonder {code}try_files{/code}: alleen de homepage werkt, {code}/login{/code} geeft overal 404.
+::* Zonder {code}$uri/{/code}: directory-achtige adressen ({code}/w/{/code}) geven 404.
+::* 宝塔：Site-instellingen → Pretty URL, plak dit gedeelte hier.
+
+Sites die geen Pretty URL gebruiken, zetten {code}app.pretty_urls{/code} in {code}config/installed.php{/code} op {code}false{/code} en gebruiken {code}index.php?page={/code}.
+
+:: Twee paden die je zeker moet doorlaten
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{b}{code}/plugin-assets/{/code}{/b}: het vhost van veel panels bevat standaard {code}location ~ .*\.(js|css)?${/code}, dat vóór PHP op de schijf
+{code}/plugin-assets/xxx/portal.css{/code} zoekt; als het niet wordt gevonden, geeft het 404. Het symptoom is: "de pagina laadt, maar alle styles en scripts van plugins zijn weg".
+Prefix-matching met {code}^~{/code} heeft voorrang op regex, dus het komt altijd bij PHP terecht.
+
+{b}{code}/.well-known/{/code}{/b}: het discovery-document van OIDC. Als je dit niet doorlaat, is het symptoom "discovery-document 404, andere OAuth-endpoints werken gewoon" — de integrerende partij
+loopt al bij de eerste stap vast, en het lijkt of OIDC niet is geïmplementeerd.
+
+:: Echt IP-adres
+
+Sessies, rate limiting en login-bescherming worden allemaal op basis van het IP berekend. Als er een CDN voor staat, ziet PHP alleen CDN-IP's, dus deelt de hele site één rate-limitbucket.
+
+::code nginx
+set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+real_ip_header CF-Connecting-IP;
+::end
+
+Controleer na het configureren één regel in de logs om te bevestigen dat het IP van de bezoeker wordt gelogd. {b}Vertrouw het eerste segment van {code}X-Forwarded-For{/code} niet{/b}; dat kan de client zelf invullen,
+Cloudflare zet het echte IP in {code}CF-Connecting-IP{/code}.
+
+Valstrik rond rate limiting: {code}login_ip_hard_limit{/code} is 20 keer per minuut. Als de CDN het echte IP niet doorgeeft, kan één kantoor vol mensen die tegelijk inloggen het al triggeren.
+
+:: Cache
+
+::table
+| Inhoud | Wel of niet cachen? |
+| --- | --- |
+| HTML-pagina's | Niet cachen (dynamisch, met sessiestatus) |
+| {code}/css/*{/code} {code}/js/*{/code} {code}/assets/*{/code} | Cachen, versie wijzigen via {code}?v={/code} |
+| {code}/plugin-assets/*{/code} | Cachen, versie is de wijzigingstijd van het bestand |
+| {code}/.well-known/*{/code} | Korte cache (5 minuten) is genoeg |
+| {code}/oauth/*{/code} {code}/api/*{/code} | Nooit cachen |
+::end
+
+Cloudflare cached standaard responses waarvan de extensie op een statische asset lijkt. {b}Om te bepalen of een adres wordt gecached of naar de origin gaat{/b}:
+
+::code bash
+curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
+# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
+::end
+
+{code}BYPASS{/code} is geen fout; het betekent dat er deze keer niet via de cache is gegaan maar direct naar de origin; {code}DYNAMIC{/code} betekent dynamische inhoud, niet gecached.
+
+{b}404 wordt ook gecached{/b} (als de origin 404 met {code}Cache-Control{/code} teruggeeft). Als het oude adres na de fix nog steeds 404 geeft, kijk dan eerst naar {code}cf-cache-status{/code}.
+De manier om het te omzeilen is {code}?v={/code} te wijzigen zodat de URL verandert.
+
+Als statische assets {code}Set-Cookie{/code} meegeven (sommige WAF's voegen dat toe), cached CF niet — dat is gedrag van de WAF van het panel, geen probleem van Nomen.
+
+:: HTTPS
+
+::* Hele site op HTTPS, HTTP 301 naar HTTPS. {code}base_url{/code} invullen met {code}https://{/code}.
+::* {code}webauthn_origin{/code} moet overeenkomen met de adresbalk van de browser, anders mislukt biometrische registratie ({code}SecurityError{/code}).
+::* Ook {code}redirect_uri{/code} van OAuth moet https zijn (behalve {code}localhost{/code}).
+
+:: Deployment op een subpad
+
+{b}Af te raden{/b}, maar het werkt wel:
+
+::code nginx
+location /nomen/ {
+    alias /www/wwwroot/nomen/public/;
+    try_files $uri $uri/ /nomen/index.php$is_args$args;
+}
+::end
+
+Je moet ook {code}base_url{/code} in {code}config/brand.php{/code} aanpassen zodat {code}/nomen{/code} erin zit; anders wijzen gegenereerde links, canonical en OAuth-callbacks allemaal naar de
+root. Op veel plekken wordt een absoluut pad opgebouwd, dus bij een subpad wordt er snel één gemist; als je een subdomein kunt gebruiken, gebruik dan een subdomein.
+
+:: Bestandsrechten
+
+::code bash
+chown -R www:www /www/wwwroot/<站点>
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+::end
+
+Directory's die beschrijfbaar moeten zijn: {code}data/{/code}, {code}public/assets/{avatars,recovery,develops}/{/code}, {code}public/assets/skins/{/code}.
+Bestanden die uit het releasepakket worden geëxtraheerd zijn vaak 666; zet ze voor de livegang allemaal op 644.
+
+:: Vaak voorkomende blokkades van het panel
+
+::* {b}{code}.user.ini{/code} vergrendeld met {code}chattr +i{/code}{/b}: {code}rsync --delete{/code} meldt fout 23; sluit het uit bij deployment.
+::* {b}Regels voor gevoelige bestanden blokkeren op de extensie{/b}: adressen zoals {code}/license{/code}, {code}/w/changelog{/code} kunnen door de regels worden getroffen; de pagina heeft inhoud maar de statuscode is 404.
+  De doorgang schrijf je in de extension conf van de site.
+::* {b}Het panel herschrijft het vhost{/b}: nadat je de site-instellingen in het panel hebt gewijzigd, doe je een {code}grep{/code} om te checken of de bovenstaande blokken er nog staan.
+
+:: Checklist
+
+::* [ ] root wijst naar {code}public/{/code}
+::* [ ] {code}try_files{/code} bevat {code}$uri/{/code}
+::* [ ] {code}/plugin-assets/{/code} en {code}/.well-known/{/code} worden doorgelaten
+::* [ ] CDN geeft het echte IP door
+::* [ ] HTML niet cachen, statische assets met {code}?v={/code}
+::* [ ] {code}base_url{/code} / {code}webauthn_origin{/code} komen overeen met het echte adres
+::* [ ] bestandseigenaar {code}www:www{/code}, bestanden 644, directory's 755

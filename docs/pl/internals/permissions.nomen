@@ -1,0 +1,186 @@
+<h1>Model uprawnień</h1>
+
+W Nomen „kto może co zrobić" to system {b}grup + zdolności{/b}: sprawdzanie pyta tylko o zdolność, nie o rolę. Kto to pomyli, łatwo uwierzy, że „zalogowanie wystarczy, żeby widzieć" albo że „strony administracyjne są dostępne dla każdej wtyczki".
+
+Z każdego z trzech systemów referencyjnych po jednym punkcie: sprawdzanie zdolności na wzór WordPressa ({code}current_user_can{/code}), nakładanie grup na wzór MediaWiki ({code}$wgGroupPermissions{/code}) i deklaracja wtyczek na wzór Flarum (rozszerzenie samo rejestruje swoje ability).
+
+:: Struktura trzech warstw
+
+::table
+| Warstwa | Gdzie istnieje | Kto ją zmienia |
+| --- | --- | --- |
+| Zdolność ability | zarejestrowana w kodzie, np. {code}users.manage{/code} | rdzeń i wtyczki |
+| Grupa group | zadeklarowana w {code}config/permissions.php{/code}; reguły z panelu administracyjnego nadpisują tabelę {code}group_rules{/code} | administrator witryny |
+| Grupy użytkownika | tabela {code}user_groups{/code} | strona szczegółów użytkownika w panelu / CLI |
+::end
+
+Użytkownik może należeć do kilku grup jednocześnie; zdolności są sumowane. Grupy domyślne znajdują się w {code}config/permissions.php{/code}:
+
+::* {code}*{/code}: grupa niejawna, wszyscy żądający (w tym niezalogowani). Nie umieszczaj tu wrażliwych zdolności.
+::* {code}user{/code}: grupa niejawna; każde zalogowane konto w normalnym stanie jest w niej automatycznie.
+::* {code}administrator{/code}: administratorzy, domyślnie {code}*{/code} (wszystkie zdolności, w tym te, które wtyczki zarejestrują w przyszłości).
+
+{code}users.role{/code} nadal istnieje, ale tylko jako migawka zgodności: sprawdzanie opiera się na grupach; {code}role = 'admin'{/code} w starej bazie bez migracji traktowane jest jak przynależność do grupy {code}administrator{/code}. {code}user:promote{/code} / {code}user:demote{/code} oraz „Nadanie uprawnień administratora" w panelu zmieniają obie strony naraz.
+
+:: Sprawdzanie
+
+::code php
+Gate::can('users.manage');                  // 当前会话
+Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
+Gate::allows('logs.view');                  // 模板友好别名
+Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+::end
+
+Zasady, w kolejności:
+
+::# Wszystkie grupy użytkownika są sumowane; {b}jeśli jakakolwiek grupa jawnie odmówi zdolności, następuje odmowa{/b}; w przeciwnym razie przechodzi, jeśli pozwala na nią jakakolwiek grupa.
+::# Żadna grupa nie wspomina tej zdolności → domyślna odmowa.
+::# Zdolności z zarejestrowanym checkerem, po przejściu sprawdzania grup, przechodzą również przez checker („czy ten rekord jest mój?").
+::# Hak filtrujący {code}gate.check{/code} daje wtyczkom ostatni głos.
+
+Wynik sprawdzania jest buforowany per żądanie, nie w sesji: {b}zmiana grup lub reguł działa natychmiast w bieżącej sesji{/b}, bez ponownego logowania.
+
+:: Middleware tras
+
+::code php
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+::end
+
+Trasy bez middleware są publiczne i dostępne anonimowo. Błędna nazwa middleware daje 500, nigdy domyślne przepuszczenie.
+
+Własne endpointy panelu administracyjnego są podzielone według zdolności: strona użytkowników wymaga {code}users.manage{/code}, strona logów {code}logs.view{/code}, strona ustawień {code}settings.manage{/code}… powłoka {code}/admin{/code} wymaga tylko {code}admin.access{/code}. Grupa {code}administrator{/code} to {code}*{/code}, więc administratorzy widzą to samo co wcześniej.
+
+:: API witryny
+
+Trzeci parametr {code}Api::action/list/meta/prop{/code}:
+
+::table
+| access | kto |
+| --- | --- |
+| {code}public{/code} | czytelne anonimowo |
+| {code}admin{/code} | {code}admin.access{/code}: sesja administratora lub token OAuth Bearer {b}administratora{/b} |
+| nazwa zdolności, np. {code}users.manage{/code} | użytkownik sesji lub tokenu posiada tę zdolność |
+::end
+
+Błędna nazwa access daje 500, nigdy domyślne przepuszczenie.
+
+:: Zakresy OAuth / OIDC
+
+::table
+| scope | co daje |
+| --- | --- |
+| {code}openid{/code} | {code}sub{/code} (identyfikator na poziomie aplikacji) |
+| {code}profile{/code} | pseudonim, awatar |
+| {code}email{/code} | zweryfikowany e-mail |
+::end
+
+{b}Zakres jest do wglądu dla aplikacji, nie jest uprawnieniem widocznym dla użytkownika{/b}; to wymiar ortogonalny względem tego systemu zdolności. Na stronie potwierdzenia użytkownik widzi dokładnie te pozycje; sprawy typu „czy użytkownik może zmienić hasło" nie należą do zakresu.
+
+{code}sub{/code} jest generowany per aplikacja ({code}user_app_subjects{/code}), więc ten sam użytkownik w różnych aplikacjach jest inną tożsamością — aplikacje nie mogą za jego pomocą łączyć kont.
+
+:: Wtyczki: deklaruj zdolności, nie oceniaj sam administratorów
+
+Wtyczki rejestrują własne zdolności (wywoływane w {code}boot(){/code}):
+
+::code php
+Permissions::register('pages.manage', [
+    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'description' => 'Create and edit documentation pages',
+]);
+
+// 带归属判定的能力：组授权通过后，还要过这个闭包
+Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
+    return (int)$page['author_id'] === $userId;
+});
+::end
+
+Do „operowania tylko na własnej treści" użyj gotowego {code}Permissions::owns(){/code} zamiast pisać własne closure. Porównuje ono autora zasobu po polu i może też przepuszczać osoby z prawem zarządzania:
+
+::code php
+Permissions::register('pages.manage', [...]);
+Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages.manage'));
+::end
+
+Gdy drugi parametr zawiera nazwę zdolności zarządzania, jej posiadacz może edytować także cudzą treść; gdy jest pusty, uznawany jest tylko sam autor. {code}owns(){/code} przyjmuje zarówno tablice, jak i obiekty.
+
+Następnie:
+
+::code php
+Gate::can('pages.edit', $page)   // false：不是作者
+::end
+
+Ta kolumna pojawia się automatycznie na stronie „Uprawnienia" w panelu; administrator witryny przyznaje ją dowolnej grupie i tylko ta grupa może jej używać — {b}wtyczka nie musi zmieniać rdzenia ani dodawać przełącznika w panelu{/b}.
+
+Wtyczki nadal muszą same weryfikować przynależność swoich zasobów. {code}Gate{/code} odpowiada „czy można dotykać tego rodzaju rzeczy", nie „czy ten rekord jest twój" — to drugie albo przez checker, albo w zapytaniu przez {code}WHERE user_id = :me{/code}:
+
+::code php
+public static function destroy(string $slug): void
+{
+    Csrf::verify();
+
+    $userId = (int)Session::get('user_id');
+    $row = Store::find($slug);
+
+    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
+    if ($row === null || (int)$row['user_id'] !== $userId) {
+        Response::error(404);
+        return;
+    }
+
+    Store::delete($slug);
+    Response::json(['success' => true]);
+}
+::end
+
+{b}Najczęstszy wzorzec przekraczania uprawnień{/b} to pobranie id, a potem usunięcie bez weryfikacji przynależności. Istotą powyższego kodu jest linia {code}$row['user_id'] !== $userId{/code}.
+
+:: Role wstępnie zdefiniowane
+
+Administrator witryny nie musi zaznaczać zdolności pole po polu. Sekcja {code}roles{/code} w {code}config/permissions.php{/code} nadaje nazwy typowym kombinacjom (np. {code}moderator{/code} = zarządzanie użytkownikami + przegląd odzyskiwań + podgląd logów); na stronie „Uprawnienia" w panelu wybierasz grupę + rolę i stosujesz jednym kliknięciem.
+
+Zastosowanie zapisuje zdolności roli pojedynczo jako reguły allow tej grupy, {b}tylko dodaje, nigdy nie usuwa{/b} — po zastosowaniu można jeszcze zmienić konkretną pozycję. Przechodzi przez tę samą weryfikację co tabela: grupy niejawne i grupa superadmin nie mają zastosowania, zdolności chronione nadal wymagają sudo do nadania. Zmiana definicji roli wpływa tylko na kolejne zastosowania, nie cofa się do już zastosowanych grup.
+
+:: Co widzi użytkownik
+
+W „Ustawienia → Co mogę zrobić" użytkownik widzi listę zdolności otrzymywanych według grup i wie, co jego konto może zrobić na tej witrynie. Zdolności z weryfikacją przynależności są oznaczone jako „tylko twoja treść" bez rozwijania szczegółów; zdolności chronione nie są wyświetlane.
+
+:: Wiersz poleceń
+
+::code bash
+php bin/nomen group:list                       # 组、成员数、各组生效能力
+php bin/nomen group:list alice                 # 某人在哪些组
+php bin/nomen group:assign alice support       # 加进组
+php bin/nomen group:remove alice support       # 移出组
+php bin/nomen perms:list                       # 全部已注册能力
+php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+::end
+
+Tabela w panelu pozwala ustawić grupę {code}administrator{/code} na „nic nie wolno" — to swoboda administratora witryny. Jeśli naprawdę się zablokujesz, ratuj się ostatnim poleceniem.
+
+:: Rodziny i nieletni
+
+Włączenie funkcji {code}guardians{/code} dodaje warstwę {b}relacji{/b}, która nie jest zdolnością:
+
+::* Konta nieletnich należą do grupy rodzinnej; opiekunowie mogą widzieć część informacji o dziecku i wyrażać zgodę w jego imieniu.
+::* Gdy konto dziecka nie ma własnego e-maila weryfikacyjnego, potwierdzenie rodzica ({code}consent_at{/code}) również liczy się jako przejście bramy weryfikacji.
+::* Relacje te żyją w {code}family_members{/code}; {code}FamilyHelper{/code} ma gotowe funkcje sprawdzające.
+
+Do tego, co w wtyczce ma być „widoczne tylko dla opiekunów", użyj {code}FamilyHelper{/code}, nie pisz własnego SQL do ustalania relacji.
+
+:: Czym to nie jest
+
+::* {b}Haki nie są uprawnieniami{/b}. Hak {code}run{/code} zwracający {code}false{/code} może przerwać kolejne callbacki, ale nie służy do rozstrzygania „czy ta osoba może się zalogować".
+::* {b}Skórki nie są uprawnieniami{/b}. Skórka decyduje tylko o wyglądzie; dane w szablonie daje kontroler; skórka może ukryć przycisk, ale nie endpoint.
+::* {b}Ukrycie menu nie jest uprawnieniem{/b}. {code}menu => false{/code} tylko nie pokazuje go na pasku bocznym; adres pozostaje dostępny; aby zablokować, potrzeba middleware lub {code}access{/code}.
+::* {b}{code}users.role{/code} nie jest źródłem uprawnień{/b}. To migawka zgodności; sprawdzanie patrzy na grupy; przy rozbieżności liczy się suma grup i {code}role{/code}.
+
+:: Lista kontrolna
+
+::* [ ] Każda trasa zmieniająca dane ma {code}auth{/code} (lub surowsze)
+::* [ ] Każdy POST wywołuje {code}Csrf::verify(){/code}
+::* [ ] Każde pobranie danych po id weryfikuje przynależność
+::* [ ] Endpointy zarządzania używają middleware ({code}can:xxx{/code} / {code}admin{/code}), a nie ręcznie napisanego {code}if (!isAdmin()) return 404;{/code} w funkcjach
+::* [ ] Nowe funkcje wtyczek rejestrują zdolności, zamiast zostawiać konfigurację administratorowi witryny
+::* [ ] Nieuprawniony dostęp do prywatnego zasobu zwraca 404, nie 403

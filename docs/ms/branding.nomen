@@ -1,0 +1,146 @@
+<h1>Jenama dan penampilan</h1>
+
+Nama laman, ikon, hak cipta, pautan undang-undang, pengaki, dan halaman utama semuanya datang dari dua tempat: nilai lalai dalam {code}config/brand.php{/code} dan nilai sebenar dalam "Tetapan" pentadbir.
+{b}Jangan tulis kekal perkara ini dalam susun atur dan templat{/b} — jika tidak, menukar nama laman bermakna mengedit banyak fail.
+
+:: Semua kunci brand.php
+
+::table
+| Kunci | Pemboleh ubah persekitaran | Keterangan |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | nama laman; digunakan untuk tajuk, pengepala, pengaki, dan awalan subjek e-mel |
+| {code}base_url{/code} | {code}APP_URL{/code} | alamat mutlak ({code}https://example.com{/code}, tanpa garis condong di hujung) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | e-mel sokongan awam, dipaparkan pada halaman |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | penerima notifikasi tiket pentadbir, berasingan daripada yang di atas |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | nama kuki sesi |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | logo laman; digunakan oleh pengepala / favicon / pengaki; kosong bermaksud guna ikon dalam pakej |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | baris hak cipta pengaki; kosong bermaksud tidak dipaparkan |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | pemboleh ubah persekitaran masing-masing | halaman dasar; kosong bermaksud tidak dipaparkan |
+| {code}policies{/code} | — | paling banyak tiga dasar; {code}role{/code} mengambil nilai {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | syarat tambahan, tanpa had bilangan, dipaparkan sebagai kumpulan berasingan |
+| {code}legal_links{/code} | — | senarai pautan penyata undang-undang pada halaman pengesahan |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | nama pasukan sokongan; kosong bermaksud menulis "pasukan sokongan" |
+| {code}footer_links{/code} | — | tatasusunan pautan pengaki |
+| {code}powered_by{/code} | — | {code}Powered by Nomen{/code} dalam pengaki; {code}false{/code} mematikannya |
+::end
+
+:: Baris hak cipta boleh membawa pautan
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[teks](pautan){/code} akan dirender menjadi {code}<a>{/code}; selebihnya di-escape. Hanya sintaks ini satu-satunya yang disokong — jangan masukkan HTML.
+
+:: Perbezaan tiga jenis pautan undang-undang
+
+::table
+| Kunci | Muncul di mana | Bilangan |
+| --- | --- | --- |
+| {code}policies{/code} | kotak semak halaman pendaftaran, pengaki | paling banyak 3, {code}role{/code} menentukan kegunaan |
+| {code}additional_terms{/code} | kumpulan berasingan | tanpa had |
+| {code}legal_links{/code} | bahagian bawah halaman log masuk / halaman kunci sementara | tanpa had; kosong bermaksud jatuh balik kepada tiga pautan {code}privacy_url{/code} |
+::end
+
+Apabila {code}label{/code} sesuatu entri {code}policies{/code} kosong, {code}privacy{/code} / {code}terms{/code} menggunakan kunci kamus (yang akan diterjemahkan), manakala {code}other{/code} mesti menulis label sendiri.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}Apa yang diubah dalam pentadbir itulah yang terpakai{/b}; {code}brand.php{/code} hanyalah nilai lalai.
+
+:: Logo
+
+Dua cara:
+
+::# Muat naik dalam "Tetapan" pentadbir (135×135, had 2MB, jatuh ke {code}public/assets/develops/{/code}).
+::# Berikan alamat terus: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+Apabila pelayan kekurangan GD atau direktori tidak boleh ditulis, muat naik akan turun taraf secara automatik kepada "isi pautan". {b}favicon juga menggunakan fail yang sama ini{/b},
+jadi sebaiknya ia ialah SVG atau PNG berbentuk segi empat sama.
+
+:: Tiga mod halaman utama
+
+Pilih dalam "Halaman utama" pentadbir:
+
+::table
+| Mod | Hasil render | Bila digunakan |
+| --- | --- | --- |
+| Lalai | {code}templates/home.php{/code} | kebanyakan laman |
+| Halaman Pages tertentu | {code}templates/home-page.php{/code} | apabila halaman utama ialah satu dokumen |
+| Templat tersuai | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | apabila perlu susun atur tersuai sepenuhnya |
+::end
+
+Contoh templat tersuai ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+Dalam tatasusunan yang dipulangkan fail templat, {code}sections{/code} ialah tatasusunan serpihan HTML. {b}HTML di sini tidak di-escape{/b}, jadi tulis hanya rentetan yang anda kawal.
+
+:: Tajuk / subtajuk / butang halaman utama
+
+Perkara-perkara ini pada halaman utama lalai dibaca daripada pentadbir; apabila kosong ia jatuh balik kepada nilai lalai kamus:
+
+::table
+| Tetapan | Apabila kosong |
+| --- | --- |
+| Tajuk | nama laman |
+| Subtajuk | "Galaksi akaun bebas" (diterjemahkan mengikut bahasa) |
+| Butang utama | "Muat turun", menunjuk ke {code}/w/download{/code} |
+| Butang kedua | "Demo", menunjuk ke {code}/login{/code} |
+::end
+
+Baris pautan di bawah (dokumen / maklumat versi / GitHub) boleh disembunyikan satu demi satu, dan pautan tersuai juga boleh ditambah.
+
+:: Pengaki
+
+Semuanya melalui {code}Footer::render(){/code}: ia mencari {code}config/footer.php{/code} dahulu, dan jika tiada, jatuh balik kepada {code}partials/footer.php{/code} kulit semasa.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+Serpihan boleh menggunakan {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}. Palam menambah pautan dengan {code}footer.links{/code} dan mengubah HTML akhir dengan {code}footer.html{/code}.
+
+{code}config/footer.php{/code} {b}tidak masuk git{/b} (mengandungi perkara khusus laman) dan tidak akan ditimpa semasa naik taraf.
+
+:: Tempat lain yang menggunakan jenama
+
+Nilai {code}Brand{/code} juga digunakan oleh:
+
+::* awalan subjek e-mel ({code}EmailTemplate::subjectPrefix(){/code})
+::* issuer TOTP (nama yang dipaparkan dalam apl pengesah)
+::* nama RP WebAuthn (nama dalam dialog biometrik)
+::* awalan tajuk notifikasi dalam laman
+
+Selepas nama laman ditukar, semuanya ini turut berubah; tidak perlu mengedit satu demi satu.
+
+:: Perangkap
+
+::* {b}{code}base_url{/code} dengan garis condong di hujung{/b}: pautan yang dirangkai menjadi {code}//login{/code}, dan panggil balik OAuth juga tidak sepadan.
+::* {b}Nama laman ditukar dalam pentadbir tetapi e-mel masih nama lama{/b}: awalan e-mel membaca konfigurasi jenama yang sama — periksa {code}app.name{/code} dalam {code}installed.php{/code}.
+::* {b}HTML dalam baris hak cipta{/b}: hanya {code}[teks](pautan){/code} disokong; perkara seperti {code}<br>{/code} akan dipaparkan sebagai teks seadanya.
+::* {b}Selepas {code}powered_by{/code} dimatikan{/b}: pengaki tidak lagi mempunyai pintu masuk halaman versi, jadi HTML tulen tiada pautan ke {code}/special/version{/code}.
+
+:: Senarai semak
+
+::* [ ] Nama laman, {code}base_url{/code}, dan e-mel sokongan semuanya diisi
+::* [ ] Logo berbentuk segi empat sama dan favicon dipaparkan dengan normal
+::* [ ] Semua pautan undang-undang membuka halaman sebenar
+::* [ ] Ketiga-tiga mod halaman utama masing-masing pernah dicuba sekali
+::* [ ] Baris hak cipta dan pautan pengaki betul
+::* [ ] Dibuka pada telefon

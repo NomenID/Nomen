@@ -1,0 +1,73 @@
+<h1>Plugins</h1>
+
+Een plugin is een map {code}plugins/<slug>/{/code} plus een {code}plugin.json{/code}. Een plugin installeren wijzigt geen kerncode: de map wordt in {code}plugins/{/code} geplaatst,
+en de naam wordt in {code}enabled{/code} van {code}config/plugins.php{/code} geschreven.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: Drie statussen
+
+::table
+| Status | Betekenis |
+| --- | --- |
+| Ingeschakeld | Wordt normaal geladen |
+| Niet ingeschakeld | Staat in {code}plugins/{/code} maar niet in {code}enabled{/code} |
+| Ingeschakeld maar laden mislukt | Staat in {code}enabled{/code} maar wordt overgeslagen; de regel hierboven vermeldt de reden (versie niet gehaald / PHP-extensie ontbreekt / klasse niet aanroepbaar) |
+::end
+
+Een laadfout{b} laat de site niet in foutmodus gaan{/b}; er wordt alleen een regel in {code}error_log{/code} geschreven. Als een plugin „plotseling niet meer reageert", check dan eerst deze status.
+
+:: Gebundeld en zelfstandig
+
+::* Zes zijn gebundeld: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code} ({code}search{/code} en {code}api-code{/code} zijn na installatie standaard uitgeschakeld).
+::* Niet gebundeld: {code}quick-central-login{/code}, {code}site-notice{/code} – zelf clonen.
+::* Elk is een eigen repository, Apache-2.0, en volgt het release-tempo van de kern niet.
+
+De lijst staat in {link:plugins/index.md|officiële plugins}.
+
+:: De kern blijft generiek
+
+De Nomen-kern bevat alleen wat elke site nodig heeft. Sitespecifieke flows, pagina's, inlogmethoden en verificatiecomponenten moeten als plugin worden gebouwd,
+niet door de kern te wijzigen – anders moet die site bij elke upgrade een fork onderhouden. Ook first-party-sites houden zich hieraan: de kern is een upstream-afhankelijkheid,
+en sitespecifieke aanpassingen leven in {code}plugins/{/code}. De front-end-extensiepunten voor de inlog-, registratie- en tweestapsverificatiepagina's vind je in
+{link:plugin-dev/ui-slots.md|front-end-slots}.
+
+:: Waar het configuratiebestand komt
+
+De pluginconfiguratie staat in {code}config/plugins/<slug>.json{/code}, niet in de pluginmap. Een plugin upgraden overschrijft de instellingen van de sitebeheerder niet.
+
+::code json
+{"base_path": "/w"}
+::end
+
+Bij het lezen wordt ze over de standaardwaarden gelegd; bestaat het bestand niet, dan gelden de standaardwaarden. Dit is het bestand dat de vermelding „toegangspunt" in het beheerpaneel schrijft wanneer het pad wordt gewijzigd.
+
+:: Zelf schrijven
+
+Begint met het skelet: {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| Onderwerp | Documentatie |
+| --- | --- |
+| Map, manifest, eerste wijziging | {link:plugin-dev/index.md|Een plugin schrijven} |
+| Elk manifest-veld | {link:plugin-dev/manifest.md|Manifest-velden} |
+| Hooks | {link:plugin-dev/hooks.md|Hooks} |
+| Pagina's en routes | {link:plugin-dev/pages-and-routes.md|Pagina's en routes} |
+| Beheerpagina's | {link:plugin-dev/admin-pages.md|Beheerpagina's} |
+| Sjablonen en resources | {link:plugin-dev/templates-and-assets.md|Sjablonen en resources} |
+| Tabellen en opdrachten | {link:plugin-dev/migrations.md|Migraties en opdrachten} |
+| Site-API | {link:plugin-dev/api.md|Site-API} |
+| Meertalig | {link:plugin-dev/i18n.md|Meertalig} |
+| Publiceren | {link:plugin-dev/release.md|Een plugin publiceren} |
+::end
+
+De volledige lijst van hooks staat in {link:hooks/index.md|de hooks-referentie} (die wordt gegenereerd; de CI geeft een fout als een hook uit de code wordt verwijderd zonder dat de documentatie wordt aangepast).
+
+:: Wat je niet moet doen
+
+::* {b}Gebruik geen ALTER op kerntabellen{/b}. De structuur van kerntabellen is geen plugin-API en verandert bij upgrades.
+::* {b}Stop {code}vendor/{/code} niet in de pluginmap{/b}. Afhankelijkheden installeer je in de projectroot.
+::* {b}Schrijf geen sleutels of tokens in het activiteitenlogboek of in de inhoud van meldingen{/b}.
+::* {b}Plugins draaien met PHP met volledige rechten{/b}. Installeer alleen wat je vertrouwt.

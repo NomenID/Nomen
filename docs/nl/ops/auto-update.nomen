@@ -1,0 +1,356 @@
+<h1>Automatische updates</h1>
+
+Automatische updates zijn standaard ingeschakeld: de feed wijst naar de officiële releasebron, de hoofdschakelaar in het beheerpaneel staat aan, en zodra de scheduler draait, controleert de site elke 12 uur. Standaard wordt alleen het laatste onderdeel (patch) automatisch geïnstalleerd; bij een wijziging van het tweede / eerste onderdeel komt alleen een melding. {code}config/autoupdate.php{/code} hoort bij de site zelf — noch automatische updates, noch upgradepakketten overschrijven een bestaande kopie.
+
+::> ⚠️ {b}Zet automatische updates eerst uit als je speciale wensen hebt.{/b} Bijvoorbeeld een site met aangepaste mappen, een niet-standaard database, extra uploadmappen of speciale back-upvereisten: zet eerst de hoofdschakelaar in het beheerpaneel uit, pas {code}config/autoupdate.php{/code} aan, draai {code}php bin/nomen update check{/code} om te bevestigen dat de feed bereikbaar is, en beslis dan pas of je hem weer aanzet of het updateproces wijzigt. Bewerk de configuratie niet terwijl automatische updates draaien.
+
+:: Updatefeed
+
+Laat {code}feed{/code} leeg om de officiële releasebron te gebruiken; zet hem alleen op {code}'off'{/code} als je helemaal wilt stoppen met controleren op updates:
+
+::code php
+// config/autoupdate.php
+return [
+    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    // ...
+];
+::end
+
+Oudere sites die met {code}'feed' => ''{/code} in het bestand zijn geüpgraded, controleren na de upgrade ook tegen de officiële bron — handmatig aanpassen is niet nodig.
+
+Omgevingsvariabelen kunnen het ook overschrijven:
+
+::code env
+NOMEN_UPDATE_FEED=https://nomenid.org/official-api/releases/latest
+NOMEN_UPDATE_SCOPE=patch
+::end
+
+{code}/api/version{/code} meldt alleen de versie die deze site daadwerkelijk draait. De officiële release-informatie wordt aangeboden door de {code}official{/code}-plugin op de officiële site onder {code}/official-api/releases/latest{/code}, die de {code}data/releases.json{/code} van de officiële site leest. Een gewone site heeft dit eindpunt standaard niet — wijs {code}feed{/code} gewoon naar het officiële adres (of naar elke statische JSON in hetzelfde formaat). De officiële site heeft de {code}official{/code}-plugin geïnstalleerd en ingeschakeld nodig; gewone sites niet. Deze plugin {b}wordt niet met het kernreleasepakket meegeleverd{/b}; het eindpunt en het bestand dat het teruggeeft, worden met de hand geschreven in {code}config/plugins/official.json{/code} van de officiële site zelf:
+
+::code json
+{
+    "base_path": "/official-api",
+    "routes": {
+        "releases/latest": "data/releases.json"
+    }
+}
+::end
+
+Bij een release bewerk je alleen {code}data/releases.json{/code}; de plugin zelf blijft ongemoeid.
+
+:: Wat automatische updates mogen doen
+
+{code}scope{/code} staat standaard op {code}patch{/code}: {b}alleen het laatste onderdeel mag veranderen{/b} ({code}1.7.0 → 1.7.1{/code}).
+
+::table
+| Waarde | Mag automatisch worden geïnstalleerd |
+| --- | --- |
+| {code}patch{/code} (standaard) | Alleen {code}x.y.z → x.y.z+1{/code} |
+| {code}minor{/code} | Tweede onderdeel ook ({code}1.7 → 1.8{/code}) |
+| {code}major{/code} | Eerste onderdeel ook ({code}1.x → 2.0{/code}) |
+::end
+
+Wijzigingen van het tweede / eerste onderdeel worden alleen aangekondigd, niet automatisch geïnstalleerd; om ze toe te staan, zet je {code}scope{/code} expliciet in de configuratie, of stel je de omgevingsvariabele {code}NOMEN_UPDATE_SCOPE{/code} in. Dit is hetzelfde idee als WordPress — beveiligings- / minorversies standaard automatisch, majors opt-in — alleen hier standaard conservatiever.
+
+:: Prioriteit
+
+De feed draagt voor elke release een {code}priority{/code} mee:
+
+::table
+| Prioriteit | Betekenis | Gedrag |
+| --- | --- | --- |
+| {code}security{/code} | Beveiligingsfix | Omzeilt het onderhoudsvenster, direct geïnstalleerd |
+| {code}critical{/code} | Kritiek probleem | Omzeilt het onderhoudsvenster, direct geïnstalleerd |
+| {code}normal{/code} (standaard) | Gewone fix | Geïnstalleerd binnen het onderhoudsvenster |
+| {code}feature{/code} | Feature-update | Standaard alleen melding; alleen automatisch geïnstalleerd als {code}min_priority{/code} op {code}feature{/code} staat |
+::end
+
+{code}min_priority{/code} staat standaard op {code}normal{/code}, dus {code}feature{/code}-releases worden nooit automatisch geïnstalleerd.
+
+:: Schema per site
+
+Het staat allemaal in {code}config/autoupdate.php{/code}:
+
+::code php
+'interval' => 43200,      // 每 12 小时检查一次（秒）
+'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
+'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
+'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+::end
+
+Als {code}window{/code} leeg is, beperkt geen van beide modi de installatietijd (standaard kan er op elk moment worden geïnstalleerd). {code}window_mode{/code} staat standaard op {code}allow{/code}; om het om te keren schrijf je {code}deny{/code} — bijvoorbeeld {code}window => '09:00-18:00', window_mode => 'deny'{/code} betekent: geen installs tijdens kantooruren.
+
+De tijden worden berekend in de PHP-tijdzone ({code}date_default_timezone_get(){/code}). {code}security{/code} / {code}critical{/code}-releases worden niet door het venster beperkt.
+
+De scheduler zelf roept {code}update.check{/code} één keer per uur aan, en die taak beslist of er deze keer echt gecontroleerd moet worden; zonder cron draait er niets automatisch en toont het beheerpaneel een melding.
+
+:: Back-up: geen update als de back-up mislukt
+
+Vóór een update worden twee back-ups gemaakt; mislukt een van beide, dan stopt de update meteen en blijven de sitebestanden onaangeraakt:
+
+::* {b}Database{/b}: gebruikt dezelfde logica als {code}php bin/nomen backup{/code} ({code}VACUUM INTO{/code} voor SQLite, {code}mysqldump{/code} voor MySQL); het bestand komt in {code}data/backups/{/code} terecht met rechten {code}0600{/code}. Een time-out (standaard 300 seconden) breekt ook af.
+::* {b}Bestanden{/b}: {code}data/updates/backup-<oude versie>-<tijdstempel>.zip{/code}, met ten minste:
+::** programmabestanden die zouden worden overschreven / verwijderd;
+::** de hele {code}config/{/code}-map (inclusief {code}installed.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}autoupdate.php{/code});
+::** {code}.env{/code}, {code}public/.user.ini{/code}, {code}public/assets/brand/{/code};
+::** {code}plugins/{/code}, {code}skins/{/code}, {code}templates/{/code};
+::** avatars / bewijsstukken / ontwikkelaarspictogrammen (uit te schakelen met {code}backup.uploads{/code});
+::** {code}data/oidc-key.json{/code}, {code}data/build.json{/code}, enz.
+::* Het back-uparchief wordt opnieuw geopend voor een integriteitscontrole — zowel het aantal items als de bestandslijst moeten kloppen; overschrijdt de omvang {code}backup.max_mb{/code} (standaard 512 MB), dan breekt de update af om te voorkomen dat de schijf vol raakt.
+::* Gebruik {code}backup.extra{/code} om extra bestanden van de site toe te voegen, en {code}backup.exclude{/code} om ze buiten te laten.
+
+::: De eigen bestanden van de site beschermen: {code}protect{/code}
+
+Updates kennen maar twee soorten bestanden: {b}programmabestanden{/b} volgen de versie, en {b}site-privébestanden{/b} worden nooit aangeraakt. De laatste zijn gedefinieerd in {code}src/PackageRules.php{/code} en omvatten {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, de uploadmappen en {code}public/.user.ini{/code}. Automatische updates en {code}bin/nomen deploy{/code} gebruiken dezelfde regels.
+
+Daarbuiten: als je dingen op de site zet waar het programma niets van weet — een aangepaste home-sjabloon {code}config/home-<slug>.php{/code}, handmatig geïnstalleerde PHP-afhankelijkheden, eigen statische pagina's — {b}zet ze in {code}protect{/code} in {code}config/autoupdate.php{/code}{/b}:
+
+::code php
+'protect' => [
+    'config/home-acme.php',
+    'public/assets/enterprise',
+],
+::end
+
+Een map in de lijst beschermt de hele subtree. Paden in {code}protect{/code} worden tijdens een update niet overschreven en niet verwijderd.
+
+{code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, de andere bestanden onder {code}config/{/code} en {code}public/assets/brand/{/code} zijn "bewaren als aanwezig" — ontbrekende worden alleen aangevuld — dus handmatig geïnstalleerde afhankelijkheden verdwijnen niet door een update. Het enige bestand dat de nieuwe versie volgt is {code}config/app.php{/code} (zo worden het versienummer en nieuwe configuratiesleutels afgeleverd).
+
+{b}Deze regels gelden voor de pakketinstallatielogica.{/b} Omzeil je {code}bin/nomen deploy{/code} en gebruik je in plaats daarvan {code}rsync --delete{/code}, dan kent dat {code}protect{/code} niet en worden de site-privébestanden alsnog verwijderd. Gebruik {code}bin/nomen deploy{/code}, of laat {code}php bin/nomen deploy:exclude{/code} de rsync-argumenten genereren.
+
+{b}Een rollback herstelt alleen programmabestanden.{/b} Databasemigraties zijn incrementeel en worden niet automatisch teruggedraaid; mislukt een migratie, herstel dan de databaseback-up van vóór de update uit {code}data/backups/{/code}. Back-ups kunnen wachtwoord-hashes en sleutels bevatten — houd ze buiten de web root en deel ze niet. Databaseback-ups worden niet automatisch opgeruimd; ruim {code}data/backups/{/code} van tijd tot tijd handmatig op.
+
+:: Wat één update doet
+
+::# Lees {code}config/autoupdate.php{/code} en de feed; vergelijk versie, scope en prioriteit.
+::# Haal de updatepolicy één keer op ({code}policy_url{/code}, standaard de officiële site) om te bepalen of deze versie ondertekend moet zijn en welke openbare sleutels worden vertrouwd.
+::# Download het releasepakket naar {code}data/updates/{/code} en verifieer de SHA-256; weiger als er geen bruikbare hash beschikbaar is.
+   Moet er een handtekening zijn, haal dan de {code}.sig{/code} uit dezelfde map op en verifieer die; mislukt dat, stop dan bij deze stap.
+::# Pak veilig uit (wijs {code}..{/code}, absolute paden, backslashes, symbolische links en overmaatse pakketten af); controleer de versie in het pakket.
+::# Maak de bestandsback-up en exporteer de database; stop hier als een van beide mislukt.
+::# Ga in onderhoudsmodus — bezoekers zien 503; overschrijf bestanden, draai kern- en pluginmigraties, wis caches.
+::# Verlaat de onderhoudsmodus en bezoek {code}/api/version{/code} opnieuw om te bevestigen dat de nieuwe versie live is.
+::# Bij succes: schrijf het updatemanifest, log in het activiteitenlogboek, stuur een succesmail. Bij mislukking: rol bestanden automatisch terug, stuur een faalmail.
+
+Overschrijven slaat de eigen dingen van de site over. De volledige lijst staat in {code}src/PackageRules.php{/code}; hier alleen een overzicht — het in de docs dupliceren levert alleen een plek op die kan verouderen:
+
+::* {b}Nooit overschreven of verwijderd{/b}: {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}public/.user.ini{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, de mappen met avatars / bewijsstukken / ontwikkelaarspictogrammen
+::* {b}Bewaren als aanwezig{/b}: {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, bestanden onder {code}config/{/code} anders dan {code}app.php{/code}, {code}public/assets/brand/{/code}
+::* {b}Volgen de nieuwe versie{/b}: {code}config/app.php{/code} plus de overige programmabestanden die hierboven niet worden gedekt
+
+:: Handtekeningen van het releasepakket
+
+Naast het releasepakket kan een {code}<pakketnaam>.sig{/code}-bestand liggen met een Ed25519-handtekening:
+
+::code json
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+::end
+
+De handtekening dekt de SHA-256-digest van het pakket, niet de hele zip. Openbare sleutels komen uit twee bronnen: de officiële sleutel die in de kern is ingebouwd, en {code}trusted_keys{/code} in {code}config/autoupdate.php{/code} (32-byte openbare sleutels als {code}key_id => base64{/code}).
+
+Er zijn twee sleutels ingebouwd: {code}nomen-2026{/code} (primair, vingerafdruk {code}9e806c401ddbb82a{/code}) en {code}nomen-2027{/code} (back-up, vingerafdruk {code}a03b4a1b6818728c{/code}); de vingerafdruk is de eerste 16 hex-tekens van de SHA-256 van de openbare sleutel. De back-upsleutel wordt in normaal gebruik niet gebruikt; lekt de primaire sleutel, volg dan "Sleutelwissel / intrekking" in de volgende sectie.
+
+::* Zonder enige geconfigureerde openbare sleutel wordt de handtekeningcontrole overgeslagen en wordt een logregel geschreven — eigen feeds worden niet geblokkeerd.
+::* Zijn er sleutels geconfigureerd maar geeft de feed geen {code}.sig{/code}, of mislukt de verificatie, dan breekt deze update af zonder sitebestanden aan te raken.
+::* Helemaal uitzetten: zet {code}verify_signature{/code} op {code}false{/code} (of de omgevingsvariabele {code}NOMEN_UPDATE_VERIFY_SIGNATURE=0{/code}). Uitgeschakeld telt alleen SHA-256 nog — het vertrouwen gaat volledig naar de feed.
+::* Welke versies ondertekend moeten zijn en welke sleutels meetellen, kan ook worden aangepast door de "updatepolicy" in de volgende sectie (de policy is ook ondertekend — wat niet veranderd kan worden, kan niet veranderd worden).
+
+De uitgever ondertekent op twee manieren:
+
+::code bash
+# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
+  php code-scripts/build-dist.php
+
+# 或者给已经打好的包补签
+php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
+::end
+
+Krijgt {code}build-dist.php{/code} geen {code}NOMEN_SIGNING_KEY{/code}, dan print het "unsigned" en blijft het inpakken; zo'n pakket wordt, eenmaal gepubliceerd, geweigerd door sites die openbare sleutels hebben geconfigureerd.
+
+De privésleutel komt uit het bestand waar {code}NOMEN_SIGNING_KEY{/code} naar wijst (een base64 64-byte privésleutel); houd hem buiten de repository en CI. Een nieuw paar genereren:
+
+::code bash
+php -r '$k = sodium_crypto_sign_keypair();
+echo "public: ", base64_encode(sodium_crypto_sign_publickey($k)), "\n";
+echo "secret: ", base64_encode(sodium_crypto_sign_secretkey($k)), "\n";'
+::end
+
+Zet de openbare sleutel in {code}trusted_keys{/code} (of laat hem in de kern inbouwen) en bewaar de privésleutel in het bestand waar {code}NOMEN_SIGNING_KEY{/code} naar wijst.
+
+:: Updatepolicy: wel of niet ondertekenen, welke sleutels te vertrouwen
+
+Sommige dingen zouden niet hoeven wachten tot een gebruiker upgradet: een versie die je wilt versoepelen naar "handtekening niet vereist", of een gelekte privésleutel die direct moet worden uitgeschakeld. Daarom wordt vóór elke update een kleine — {b}ook ondertekende{/b} — policy opgehaald:
+
+::code
+GET https://nomenid.org/api/update-policy
+::end
+
+Wat terugkomt is het ondertekende bestand zelf, met {code}Cache-Control: public, max-age=1800{/code} en een ETag; sites die nooit een policy hebben ondertekend krijgen een 404 en vallen terug op de lokale standaard. Het adres wijzig je via {code}policy_url{/code} in {code}config/autoupdate.php{/code} (leeg of {code}off{/code} = niet ophalen).
+
+::: Wat zit er in de policy
+
+{code}php bin/nomen policy:sign{/code} leest {code}data/update-policy.source.json{/code} en schrijft {code}data/update-policy.json{/code}:
+
+::code json
+{
+  "signed_from": "1.11.3",
+  "unsigned": [],
+  "revoked_keys": [],
+  "add_keys": {},
+  "expires_at": "2027-12-02T00:00:00Z"
+}
+::end
+
+::table
+| Veld | Doel |
+| --- | --- |
+| {code}signed_from{/code} | Deze versie en later moeten een {code}.sig{/code} dragen; oudere lagere versies worden niet achtervolgd |
+| {code}unsigned{/code} | Uitzonderingen: versies die expliciet zonder handtekening mogen (bijv. snapshot-builds die niet op tijd zijn ondertekend) |
+| {code}revoked_keys{/code} | Ingetrokken {code}key_id{/code}s — pakketten en policies die ermee zijn ondertekend worden niet meer geaccepteerd |
+| {code}add_keys{/code} | Extra openbare sleutels {code}key_id => base64{/code}, bruikbaar zonder een nieuwe versie uit te geven |
+| {code}expires_at{/code} | Verlooptijd; weggelaten standaard één jaar; na verloop geldt de lokale standaard |
+::end
+
+De handtekening dekt {code}payload{/code} (een canonieke JSON-blob in base64), gewikkeld in {code}{"payload": "...", "sig": {...}}{/code}. Verificatie gebruikt alleen {b}de ingebouwde sleutels plus {code}trusted_keys{/code}{/b}, nooit sleutels die de policy zelf toevoegt — vertrouwen kan zichzelf geen vertrouwen geven.
+
+::: Hoe de site het gebruikt
+
+::* Opgehaald, geverifieerd, niet verlopen: bepaal uit {code}signed_from{/code} / {code}unsigned{/code} of deze versie ondertekend moet zijn, en pas de sleutelset aan met {code}add_keys{/code} / {code}revoked_keys{/code}.
+::* Onbereikbaar, niet te verifiëren of verlopen: terugvallen op de lokale standaard (met geconfigureerde sleutels is een handtekening vereist), met een regel in het log. {b}Verificatie wordt nooit uitgeschakeld alleen omdat het eindpunt ligt.{/b}
+::* Lokaal 6 uur gecachet ({code}data/updates/policy.json{/code}); niet elke controle raakt de officiële site.
+
+::: Sleutelwissel / intrekking
+
+::# Genereer een nieuwe sleutel (zie de vorige sectie), voeg de nieuwe openbare sleutel toe aan {code}add_keys{/code} en onderteken een nieuwe policy met {b}de oude sleutel die nog niet is ingetrokken{/b}.
+::# Zodra sites hem ophalen, komt de nieuwe sleutel op de vertrouwenslijst; het volgende pakket kan met de nieuwe sleutel worden ondertekend.
+::# Lekt de oude sleutel, onderteken dan nog een policy met de nieuwe sleutel en zet de oude {code}key_id{/code} in {code}revoked_keys{/code}. Pakketten en policies die met de oude sleutel zijn ondertekend, worden vanaf dan afgewezen.
+
+De volgorde kan niet worden omgedraaid: voeg eerst de nieuwe sleutel toe, publiceer daarna pakketten die ermee zijn ondertekend en trek de oude sleutel als laatste in. Anders kunnen sites die nog de oude policy vasthouden de nieuwe pakketten niet verifiëren.
+
+::: Eigen feeds
+
+Een zelf gehoste mirror die officiële pakketten gebruikt, verifieert met de ingebouwde sleutels — niets te wijzigen. Pak en publiceer je alles zelf, dan zijn er twee opties:
+
+::* Onderteken je eigen policy: wijs {code}policy_url{/code} naar je eigen site, zet je openbare sleutel in {code}trusted_keys{/code} en onderteken met {code}php bin/nomen policy:sign{/code};
+::* Of sla het helemaal over: zet {code}policy_url{/code} op {code}off{/code} en val terug op de lokale regel "een handtekening is vereist als er sleutels zijn geconfigureerd".
+
+:: Logs en status
+
+Alles onder {code}data/updates/{/code}:
+
+::table
+| Bestand | Inhoud |
+| --- | --- |
+| {code}state.json{/code} | Laatste controle, wachtende versie, mislukkingsrecords, melding einde ondersteuning, laatste 10 resultaten |
+| {code}update.log{/code} | Eén JSON-regel per stap; boven 2 MB geroteerd naar {code}.1{/code} |
+| {code}manifest.json{/code} | Welke bestanden de laatste automatische update heeft geïnstalleerd (gebruikt om de volgende keer oude bestanden op te ruimen) |
+| {code}backup-*.zip{/code} | Bestandsback-ups; standaard worden de laatste 5 bewaard |
+| {code}update.lock{/code} | Slechts één updateproces tegelijk |
+::end
+
+De "Instellingen → Updatelog" van het beheerpaneel is een aparte kaart: filter op ERROR / WARNING / INFO (de labels tonen tellingen), zoek op trefwoord (zowel op stappenamen als op inhoud), 100 rijen per pagina, nieuwste eerst; "Download" geeft de ruwe {code}update.log{/code} terug (inclusief de geroteerde {code}.1{/code}), handig om te greppen als de filteropties op de pagina niet volstaan. Het paneel ververst automatisch terwijl een update draait en stopt zodra het log twee minuten niet meer is beschreven — geen nutteloos gespin.
+
+Vanaf de CLI toont {code}php bin/nomen update status{/code} de laatste 10 items.
+
+:: Meldingen einde ondersteuning
+
+De feed kan {code}min_supported{/code} (de globale ondergrens), {code}support{/code} (per branch) en {code}active_until{/code} / {code}security_until{/code} (einddatums van de functionele en beveiligingsondersteuning) meedragen. Zit de huidige versie onder {code}min_supported{/code}, of heeft de branch {code}eol{/code} bereikt, dan tonen zowel de instellingenkaart in het beheerpaneel als Site Health een melding. Een branch in de beveiligingsondersteuningsperiode toont geel in het item "Nomen-ondersteuning" van Site Health, met de einddatum; functionele ondersteuning is groen; "niet te bepalen" (niet rood) wordt getoond als de feed onbereikbaar is, de versie zelf is gebouwd of de beheerder de feed heeft uitgezet.
+
+Branches met einde ondersteuning worden niet direct naar de nieuwste versie geduwd:
+
+::* De huidige branch heeft nog een hogere versie (meestal de laatste patch) → installeer die eerst; pas de controle daarna stelt overstappen tussen branches voor.
+::* Upgrades tussen branches worden {b}nooit automatisch geïnstalleerd{/b}; het beheerpaneel toont een voorgesteld pad, bijv. {code}1.7.3 → 1.8.5{/code}, en de beheerder klikt op "Nu bijwerken" of draait {code}php bin/nomen update run{/code}.
+
+:: Mislukkingen en nieuwe pogingen
+
+::* {b}Download mislukt, hash-mismatch, uitpakken mislukt, schijf vol{/b}: tijdelijke mislukkingen — de eerste keer geen e-mail, automatisch opnieuw geprobeerd na een uur; een faalmail gaat er pas uit na twee mislukkingen op rij.
+::* {b}Back-up mislukt / back-up te groot / database-export mislukt{/b}: meteen afbreken, bestanden onaangeraakt.
+::* {b}Overschrijven mislukt, migratie mislukt, of het terugbezoek laat zien dat de site niet terugkwam{/b}: automatisch de back-up uitpakken en terugrollen, een faalmail sturen.
+::* {b}Ook de rollback mislukt{/b}: een urgente e-mail sturen; het beheerpaneel bewaart het mislukkingsrecord en pauzeert automatische nieuwe pogingen van dezelfde versie.
+::* Daarna kun je in het beheerpaneel op "Mislukte pogingen wissen" klikken, of {code}php bin/nomen update reset{/code} draaien.
+
+:: Handmatige handelingen
+
+Zodra de "Instellingen → Automatische updates" van het beheerpaneel een nieuwe versie vindt, toont het "Nu bijwerken naar x.y.z". Klikken zet de taak alleen {b}in de wachtrij{/b} — de scheduler voert hem in de volgende minuut uit (kern-taak {code}update.manual{/code}) en de pagina pollt de voortgang. Een handmatige installatie omzeilt de hoofdschakelaar, {code}scope{/code}, {code}min_priority{/code} en het onderhoudsvenster, maar gaat nog steeds door de preflight, bestands-/databaseback-ups en het mislukkingsgeheugen; een versie die de vorige keer faalde, vereist eerst "Mislukte pogingen wissen". Een verzoek in de wachtrij dat de scheduler binnen 10 minuten niet oppikt, wordt weggegooid.
+
+::code bash
+php bin/nomen update status   # 看状态、上次结果、最近日志
+php bin/nomen update check    # 只查版本，不安装
+php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
+php bin/nomen update reset    # 清除失败记录
+::end
+
+:: PHP zonder CA / de server kan de feed niet bereiken
+
+Sommige PHP-omgevingen leveren geen CA-certificaten mee, dus falen de eigen verzoeken van de server aan de feed ({code}update.log{/code} toont {code}feed onbereikbaar{/code}). "Controleren in de browser" bij "Instellingen → Automatische updates" van het beheerpaneel laat de browser de feed direct lezen: er wordt één GET verstuurd en het versienummer wordt op de pagina getoond. {b}Het resultaat leeft alleen in het geheugen van de pagina — er wordt niets naar deze site teruggeschreven en "Nu bijwerken" wordt niet ingeschakeld{/b} — installeren vereist nog steeds dat de server de feed kan bereiken. Los het goed op door de CA-installatie van PHP te repareren: werk de {code}ca-certificates{/code} van het systeem bij, of zet {code}openssl.cafile{/code} / {code}curl.cainfo{/code} in {code}php.ini{/code}.
+
+De feed (de {code}official{/code}-plugin van de officiële site) antwoordt op deze GET met {code}Access-Control-Allow-Origin: *{/code}; ook externe feeds moeten cross-origin-verzoeken toestaan, anders kan de browser ze niet lezen.
+
+:: Feedformaat
+
+Beide vormen worden geaccepteerd; de client bepaalt aan de hand van de aanwezigheid van {code}support{/code} welke regels hij gebruikt.
+
+{b}Enkele vermelding{/b} (oud formaat, net één "nieuwste versie"):
+
+::code json
+{
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{b}Per-branch-lijst{/b} (bij het tegelijk onderhouden van meerdere branches):
+
+::code json
+{
+  "version": "1.9.0",
+  "min_supported": "1.8.0",
+  "support": {
+    "1.9": { "active_until": "2027-01-08", "security_until": "2027-06-08" },
+    "1.8": { "active_until": "2026-12-20", "security_until": "2027-05-20", "last": "1.8.5" },
+    "1.7": { "status": "eol", "last": "1.7.3" }
+  },
+  "releases": [
+    { "version": "1.9.0", "branch": "1.9", "download": "https://dl.caellab.com/file/nomen/nomen-1.9.0.zip", "sha256": "<64 位>", "priority": "feature" },
+    { "version": "1.8.5", "branch": "1.8", "download": "https://dl.caellab.com/file/nomen/nomen-1.8.5.zip", "sha256": "<64 位>", "priority": "security" }
+  ]
+}
+::end
+
+{code}status{/code} heeft maar drie waarden: {code}active{/code} (releases gaan normaal door), {code}maintenance{/code} (alleen beveiligingsfixes) en {code}eol{/code} (niet langer ondersteund; mag {code}last{/code} dragen dat naar de laatste versie wijst). Sinds 1.18 kan een branch worden beschreven met alleen {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}); de client berekent de fase uit de datums: na de beveiligingsdatum is het {code}eol{/code}, na de functionele datum {code}maintenance{/code}, en de vervaldag zelf telt nog als ondersteund. Een expliciet {code}status: eol{/code} beëindigt de ondersteuning vroeg; {code}status{/code} wordt alleen gebruikt als er geen datums zijn. {code}until{/code} is gelijk aan {code}security_until{/code}, bewaard voor oudere clients. Niet vermelde branches worden als {code}eol{/code} behandeld.
+
+Hoe kiest de client:
+
+::table
+| Huidige toestand | Wat wordt geïnstalleerd | Automatisch? |
+| --- | --- | --- |
+| De huidige branch heeft een hogere versie | De hoogste in de huidige branch | Bepaald door {code}scope{/code} (standaard alleen het laatste onderdeel) |
+| Branch {code}active{/code} / {code}maintenance{/code} zonder hogere versie | Niets | — |
+| Branch {code}eol{/code} of niet in {code}support{/code} | De dichtstbijzijnde ondersteunde branch op het volgende niveau, met een upgradepad | {b}Nee{/b} — alleen melding |
+| Geen {code}support{/code}-tabel (oud formaat) | De wereldwijd hoogste versie | Bepaald door {code}scope{/code} |
+::end
+
+Gebruik bij een release {code}build-dist.php --feed=<bestaande releases.json>{/code}: het voegt deze vermelding samen in {code}releases{/code}, houdt {code}support{/code} en stempelt elke release met {code}min_supported{/code}. Zijn de datums voorbij, dan bewerk je het bestand niet — de client degradeert op datum; om een branch vroeg te beëindigen, schrijf je met de hand {code}status: eol{/code}.
+
+Oudere clients (1.9.0 en eerder) lezen de lijst en nemen alleen de vermelding met de hoogste versie, precies zoals bij het enkelvoudige formaat — het nieuwe formaat breekt ze niet.
+
+:: Twee valkuilen van de omgeving
+
+::* {b}cron als root draaien is prima{/b}: bestanden die door het overschrijven worden geschreven, worden automatisch teruggezet naar de eigenaar van {code}public/index.php{/code} — ze eindigen niet als eigendom van root.
+::* {b}Als opcache tijdstempelvalidatie uit heeft{/b} ({code}opcache.validate_timestamps=0{/code}), draait FPM na de bestandsupdate nog de oude code, en het terugbezoek ziet de oude versie en triggert een rollback. Zet tijdstempelvalidatie aan (aanbevolen), of herlaad PHP-FPM handmatig na een update.
+
+:: Problemen oplossen
+
+::* {b}Het beheerpaneel zegt dat updatecontroles uit staan{/b}: {code}feed{/code} in {code}config/autoupdate.php{/code} staat op {code}'off'{/code}, of het adres is geen http(s)-adres. Zet hem terug naar het officiële adres (of verwijder de {code}feed{/code}-vermelding).
+::* {b}Altijd "al up-to-date" terwijl de officiële site heeft uitgebracht{/b}: controleer of de feed bereikbaar is, of draai {code}update check{/code} om de exacte fout te zien.
+::* {b}De server meldt "feed onbereikbaar" maar de browser opent hem prima{/b}: PHP mist CA-certificaten — repareer eerst de CA-installatie; tijdelijk kan "Controleren in de browser" in het beheerpaneel de versie tonen, maar het kan alleen melden, niet installeren.
+::* {b}Er komt geen e-mail binnen{/b}: de mailstatus in "Instellingen" van het beheerpaneel toont of het is geconfigureerd; {code}update.log{/code} heeft ook een {code}email{/code}-stap.
+::* {b}De site geeft 503 na een update{/b}: controleer eerst of {code}data/maintenance.json{/code} nog bestaat (een normale update verwijdert het; het vervalt vanzelf na maximaal 15 minuten); kijk daarna naar het PHP-foutlog en {code}data/updates/update.log{/code}.
+::* {b}Helemaal uitzetten{/b}: zet de hoofdschakelaar in het beheerpaneel uit, of zet {code}feed{/code} op {code}'off'{/code}; al geïnstalleerde versies worden niet teruggerold.

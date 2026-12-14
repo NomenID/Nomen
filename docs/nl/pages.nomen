@@ -1,0 +1,59 @@
+<h1>Site-pagina's (Pages)</h1>
+
+Schrijf Markdown-pagina's binnen de site zelf, zonder een aparte documentatiesite op te zetten. Standaard bereikbaar op {code}/w{/code}.
+
+:: Activeren
+
+Wordt meegeleverd met het pakket en is standaard ingeschakeld. Koppelpunt:
+
+::code json
+// config/plugins/pages.json
+{"base_path": "/w", "history": "public", "html": true, "sitemap": true, "sitemap_interval": 3600}
+::end
+
+Het koppelpunt kan worden gewijzigd in het beheerpaneel. {code}history{/code} is {code}public{/code}, {code}editors{/code} of {code}admin{/code}; bij {code}admin{/code} kunnen alleen beheerders de paginageschiedenis bekijken,
+gewone bezoekers (ook wie kan bewerken) krijgen een 404 bij het openen van het geschiedenisadres. {code}html{/code} staat standaard aan; HTML in de paginainhoud wordt gefilterd via een whitelist;
+bij {code}false{/code} wordt alles als tekst geëscaped. {code}sitemap{/code} staat standaard aan, en {code}sitemap_interval{/code} is het interval voor opnieuw genereren (seconden,
+60–86400, standaard 3600); zodra een pagina verandert, verandert de cachesleutel en genereert het volgende verzoek onmiddellijk opnieuw.
+
+:: Pagina's maken
+
+Beheerpaneel → 'Inhoud' → Nieuw, of importeer een map:
+
+::code bash
+php bin/nomen plugins pages:sync                                        # 插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+::end
+
+::* Pagina's worden standaard als Markdown weergegeven. Staat in de eerste regel alleen {code}@nomencode{/code}, dan wordt de hele pagina met NomenCode weergegeven; koppen en de inhoudsopgave rechts worden gewoon gegenereerd.
+::* In de inhoud kan direct HTML worden geschreven: blokelementen ({code}<div>{/code}, {code}<table>{/code}, {code}<details>{/code}, enz.) eindigen bij een lege regel, en inline-tags ({code}<b>{/code}, {code}<span>{/code}, {code}<a>{/code}, enz.)
+  staan zoals gewoonlijk door de tekst heen. Tags en attributen gaan door een whitelist; scripts, gebeurtenisattributen en {code}javascript:{/code}-adressen worden verwijderd.
+::* {code}@nomencode{/code}-pagina's en {code}templates/{/code}-sjablonen kunnen ook HTML gebruiken; na het uitvouwen van sjabloonparameters loopt de inhoud opnieuw door de filter.
+::* {code}--prefix{/code} bepaalt het pad binnen de site ({code}local-docs/install{/code}).
+::* {code}--update{/code} overschrijft bestaande pagina's; zonder de optie worden alleen ontbrekende toegevoegd.
+::* De map wordt {b}recursief{/b} gelezen; zet geen interne notities in de geïmporteerde map.
+::* Relatieve {code}.md{/code}-links worden herschreven naar interne adressen; verwijzingen tussen mappen vereisen absolute adressen.
+
+Voeg {code}?view=nomenpagesraw{/code} toe aan het pagina-adres om de niet-gerenderde inhoud te bekijken; de uitvoer is {code}text/plain{/code}. Concepten zijn alleen beschikbaar voor wie kan bewerken.
+
+:: Geschiedenis
+
+Elke opslag laat een versie achter; met 'Geschiedenis' rechtsboven op de pagina kun je vergelijken en herstellen. Beheerders kunnen op de geschiedenispagina afzonderlijke versies verwijderen en ook de hele paginageschiedenis wissen;
+de paginainhoud blijft onaangetast. Het verwijderen van versies wordt in het activiteitenlogboek vastgelegd.
+
+:: Zijbalk
+
+{code}page_menus{/code} heeft twee modi:
+
+::* {code}manual{/code}: handmatig geschreven items in het beheerpaneel (standaard bij oudere sites).
+::* {code}auto{/code}: gegenereerd uit de slug-boom; submappen vormen een groep, en de groep van de huidige pagina wordt uitgevouwen. Nieuwe pagina's verschijnen automatisch.
+
+:: Gegevens
+
+Twee tabellen die de plugin zelf aanmaakt ({code}CREATE TABLE IF NOT EXISTS{/code}, geen migratie nodig): {code}pages{/code}, {code}page_menus{/code}.
+Na een upgrade vult een oudere site bij het eerste bezoek automatisch de nieuwe kolommen van {code}page_menus{/code} aan.
+
+:: Gedetailleerde toelichting
+
+De adreslijst, importdetails, de grens tussen sjablonen en skins en de beperkingen van de Markdown-mogelijkheden: zie
+{link:plugins/pages.md|Officiële plugin / Pages}.

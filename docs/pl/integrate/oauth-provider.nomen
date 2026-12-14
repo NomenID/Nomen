@@ -1,0 +1,122 @@
+<h1>Integracja zewnętrznych dostawców tożsamości</h1>
+
+Oprócz wbudowanych GitHub / Google / Microsoft / CaelLabID można podłączyć dowolnego standardowego dostawcę OAuth2. Konfigurację zmienia się w sekcji admina
+"Metody logowania", a nie w kodzie.
+
+:: Tworzenie w sekcji admina
+
+Sekcja admina → "Metody logowania" → Nowy dostawca. Pola:
+
+::table
+| Pole | Opis |
+| --- | --- |
+| slug | Używany w adresie URL. {code}/auth/<slug>/redirect{/code} |
+| Nazwa | Tekst na przycisku; wpisz oryginalną frazę angielską (przejdzie przez {code}t(){/code}) |
+| Typ | Na razie tylko {code}oauth2{/code} |
+| Adres autoryzacji | Dokąd przeglądarka jest przekierowywana |
+| Adres tokena | Gdzie wymieniany jest token |
+| Adres danych użytkownika | Skąd pobierany jest profil |
+| Adres listy e-maili | Opcjonalne; używane przy pobieraniu wielu e-maili |
+| scopes | Oddzielone spacjami, np. {code}read:user user:email{/code} |
+| Mapowanie pól | Który klucz ich JSON-a jest unikalnym ID / e-mailem / nazwą wyświetlaną / awatarem |
+| Metoda uwierzytelniania tokena | {code}post{/code} (domyślnie) lub {code}basic{/code} |
+::end
+
+{b}Adres zwrotny ma stały format obowiązujący w obrębie witryny{/b}; jest wyświetlany na żywo na stronie administracyjnej, z przyciskiem kopiowania:
+
+::code
+https://twoja-strona/auth/<slug>/callback
+::end
+
+Wpisz go w sekcji admina aplikacji drugiej strony. Musi być zgodny {b}bajt po bajcie{/b}, łącznie z http/https i ukośnikiem na końcu.
+
+:: Presety
+
+Adresy i mapowanie pól czterech dostawców są wstępnie skonfigurowane w {code}config/identity-providers.php{/code} i wypełniają się przy tworzeniu w sekcji admina. Edycja tego pliku wpływa tylko na wartości początkowe
+  {b}przy tworzeniu{/b}; to, co już utworzono w sekcji admina, pochodzi z bazy danych.
+
+::table
+| Preset | Uwagi o mapowaniu pól |
+| --- | --- |
+| GitHub | {code}subject_field: id{/code}; e-mail trzeba pobrać osobno przez {code}emails_url{/code} |
+| Google | Ma {code}email_verified{/code} |
+| Microsoft | Używa {code}sub{/code} jako ID, a nie {code}id{/code} |
+| CaelLabID | {code}avatar{/code} to względna ścieżka wewnątrz witryny; trzeba dodać prefiks |
+::end
+
+:: Co właściwie oznacza mapowanie pól
+
+JSON, który zwracają, wygląda mniej więcej tak (przykład):
+
+::code json
+{
+  "id": 12345,
+  "login": "someone",
+  "name": "Someone",
+  "email": "someone@example.com",
+  "avatar_url": "https://..."
+}
+::end
+
+Mapowanie wypełnij tak:
+
+::code json
+{
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": ""
+}
+::end
+
+::* {code}subject_field{/code} to {b}unikalny ID{/b} i musi pozostać stabilny. Używanie e-maila jako ID to błąd — e-maile się zmieniają.
+::* Pozostawienie {code}email_verified_field{/code} pustego oznacza {b}zaufanie e-mailowi zwróconemu przez dostawcę{/b}. Jeśli mają znacznik weryfikacji (np. {code}email_verified: true{/code}), wpisz go — w przeciwnym razie
+   niezweryfikowany e-mail może zostać automatycznie scalony z istniejącym kontem, co daje furtkę do podszywania się.
+::* Gdy pole jest {b}ścieżką z kropkami{/b}, jest odczytywane zagnieżdżone (jak {code}user.email{/code}); szczegóły znajdziesz we wskazówkach na stronie administracyjnej.
+
+:: Scalanie tylko zweryfikowanych e-maili
+
+Gdy e-mail dostawcy jest {b}zweryfikowany{/b} i zgadza się ze zweryfikowanym e-mailem konta w witrynie, jest scalany z tym kontem; w przeciwnym razie tworzone jest nowe.
+
+Ta reguła decyduje o tym, czy e-mail może być używany jako tożsamość między witrynami:
+
+::* Zweryfikowany → ta sama osoba, scal.
+::* Niezweryfikowany → mógł go zarejestrować ktoś inny; załóż osobne konto, nie scalaj.
+
+:: Odpinanie i konflikty
+
+Użytkownik może odpiąć tożsamość strony trzeciej w "Ustawieniach". Po odpięciu konto zostaje; po prostu nie można już logować się przez ten punkt wejścia.
+
+Jedno konto może być przypięte do kilku dostawców. Jeśli dwie tożsamości wskazują ten sam e-mail, ale jedna z nich nigdy nie została zweryfikowana, każda dostaje własne konto — to oczekiwane zachowanie.
+
+:: Pułapki przy niestandardowych dostawcach
+
+::* {b}PKCE{/b}: jeśli dostawca wymaga PKCE ({code}S256{/code}), zaznacz to przy tworzeniu w sekcji admina; Nomen sam generuje i weryfikuje verifier.
+::* {b}Metoda uwierzytelniania tokena{/b}: GitHub używa {code}post{/code}; niektóre usługi akceptują tylko {code}Authorization: Basic{/code}. Przy błędzie zobaczysz {code}invalid_client{/code}.
+::* {b}Separator zakresów (scope){/b}: zdecydowana większość używa spacji. Nieliczne usługi chcą przecinków; te wymagają własnej implementacji.
+::* {b}Adres danych użytkownika wymaga tokena{/b}: Nomen automatycznie dołącza {code}Authorization: Bearer <token>{/code}.
+::* {b}Odpowiedź nie jest JSON-em{/b}: niektóre usługi zwracają format formularza albo wymagają konkretnego nagłówka {code}Accept{/code}; dla nich trzeba napisać osobny adapter.
+
+:: Rozwiązywanie problemów
+
+Gdy przepływ logowania się zatnie, najpierw sprawdź, na której domenie zatrzymuje się przeglądarka:
+
+::table
+| Gdzie się zatrzymuje | Znaczenie |
+| --- | --- |
+| Ich domena | Sprawa po ich stronie: konto nie jest zalogowane, aplikacja nie ma autoryzacji lub adres zwrotny nie został zarejestrowany |
+| {code}/auth/<slug>/callback{/code} Twojej witryny, ale 500 | Błąd w mapowaniu pól lub wymianie tokena; sprawdź dziennik błędów |
+| Powrót na {code}/login{/code} Twojej witryny, logowanie nieudane | {code}state{/code} w adresie zwrotnym nie pasuje albo logika tworzenia użytkownika odrzuciła (e-mail zablokowany przez politykę) |
+::end
+
+W dzienniku znajduje się kod statusu i treść błędu zwrócone przez nich; {b}nie zawiera tokenów{/b}.
+
+:: Lista kontrolna
+
+::* [ ] Adres zwrotny wpisany bajt po bajcie w sekcji admina po stronie dostawcy
+::* [ ] {code}subject_field{/code} używa stabilnego, niezmiennego pola
+::* [ ] {code}email_verified_field{/code} wypełnione (jeśli dostawca je udostępnia)
+::* [ ] scopes obejmują e-mail (inaczej nie uda się pobrać email)
+::* [ ] Ten dostawca jest włączony w sekcji admina
+::* [ ] Zalogowano się raz nowym kontem przez dostawcę; potwierdzono, że działa zarówno tworzenie konta, jak i logowanie

@@ -1,0 +1,137 @@
+<h1>Konta i logowanie</h1>
+
+Wszystkie punkty wejścia i struktury danych, przez które przechodzi konto od rejestracji do usunięcia. Wszystko, co powinni wiedzieć administratorzy, jest tutaj.
+
+:: Przepływ rejestracji
+
+::code
+Wypełnij formularz → zapisz do pending_registrations → wyślij e-mail aktywacyjny → kliknij link → utwórz wiersz users → automatyczne logowanie
+::end
+
+::* Formularz najpierw przechodzi przez politykę e-mail ({code}config/email-policy.php{/code}); zarezerwowane domeny i zarezerwowane TLD są odrzucane od razu.
+::* Wiek wyrażenia zgody jest ustalany przez {code}config/consent-age.php{/code}; konta poniżej progu potrzebują opiekuna.
+::* Konto pozostaje w {code}pending_registrations{/code} najwyżej przez czas wygaśnięcia tabeli {code}pending_registrations{/code}; wygasłe wiersze są czyszczone automatycznie.
+::* {b}Link aktywacyjny zawiera jednorazowy token{/b}; konto jest tworzone dopiero po pomyślnej weryfikacji.
+
+Strona aktywacji to {code}/activate{/code}; ponowne wysłanie to {code}POST /activate/send{/code}.
+
+:: Metody logowania
+
+Pięć metod podstawowych; strona „Metody logowania" w panelu administracyjnym może włączać i wyłączać każdą z osobna. Żyją one w {code}site_settings{/code} jako {code}login.method_*{/code}:
+
+::table
+| Metoda | Punkt wejścia | Zależność |
+| --- | --- | --- |
+| Hasło | {code}POST /login{/code} | brak |
+| Kod e-mail | {code}POST /login/send-code{/code} → {code}/login/code{/code} | SMTP + zweryfikowany e-mail |
+| Klucz tymczasowy | {code}GET /fast-pass{/code}, {code}POST /login/temp-key{/code} | użytkownik najpierw generuje go na swojej stronie ustawień |
+| Biometria | {code}/biometric/auth/options{/code} → {code}verify{/code} | przeglądarka obsługuje WebAuthn, a użytkownik zarejestrował poświadczenie |
+| Strony trzecie | {code}/auth/<slug>/redirect{/code} | dostawca utworzony w panelu administracyjnym |
+::end
+
+Wtyczki mogą również rejestrować nowe metody logowania (hak {code}login.methods{/code} — na przykład logowanie kodem przez punkt końcowy api-code). Metody wtyczek pojawiają się w sekcji „Więcej opcji logowania" na stronie logowania i, podobnie jak metody podstawowe, mogą być ustawione jako domyślne; wtyczka, która nie skonfigurowała swojego punktu wejścia, nie zostanie zarejestrowana, więc nie zostaje nieużywalna opcja.
+
+{b}Domyślna metoda logowania{/b}: strona „Metody logowania" w panelu administracyjnym może wskazać jedną ({code}login.default{/code} w {code}site_settings{/code}), a strona logowania poleca ją jako pierwszą. Gdy wartość przestaje być ważna (metoda wyłączona, dostawca zatrzymany, wtyczka wyłączona), automatycznie wraca do „włączone metody podstawowe → metody wtyczek".
+
+{b}Zostaw co najmniej jedną użyteczną metodę{/b}: jeśli wszystko wyłączysz, zapisanie zwróci 422. Logowanie przez strony trzecie liczy się jako „użyteczne" tylko wtedy, gdy
+istnieje co najmniej jeden włączony dostawca.
+
+Metody wyłączone: nie są pokazywane na stronie, punkty końcowe odrzucają je od razu, bez obejść.
+
+:: Sesje
+
+::table
+| Scenariusz | Ważność |
+| --- | --- |
+| Niezalogowany gość | 2 godziny ({code}session_lifetime{/code}) |
+| Normalne logowanie | 30 dni przesuwane, odnawiane przy każdej wizycie ({code}login_ttl{/code}) |
+| Od momentu logowania | maksymalnie 90 dni ({code}login_max_ttl{/code}) |
+| Zaznaczone «to jest urządzenie publiczne» | cookie sesji przeglądarki, znika po zamknięciu przeglądarki |
+::end
+
+{b}Nie ma opcji «Zapamiętaj mnie»{/b} (od 1.4.1). Domyślnie sesje są długotrwałe; tylko urządzenia publiczne są degradowane — dzięki temu wszystkie metody logowania zachowują się tak samo.
+
+{code}last_login_at{/code} jest zapisywany tylko przez udany punkt wejścia logowania ({code}AuthController::touchLogin(){/code}); «Nigdy nie zalogowano» w panelu oznacza po prostu, że nigdy nie został zapisany.
+
+:: Strony ustawień
+
+{code}/settings{/code} przekierowuje do {code}/settings/profile{/code}. Łącznie cztery podstrony, dostępne po zalogowaniu:
+
+::table
+| Podstrona | Co zawiera |
+| --- | --- |
+| {code}/settings/profile{/code} | profil, awatar, informacje o koncie, rodzina |
+| {code}/settings/security{/code} | e-mail, hasło, reset kodu weryfikacyjnego, weryfikacja dwustopniowa, TOTP, kody odzyskiwania, biometria |
+| {code}/settings/access{/code} | powiązania logowania przez strony trzecie, aktywne urządzenia, klucze tymczasowe, wszystkie urządzenia |
+| {code}/settings/prefs{/code} | język, wygląd, powiadomienia |
+::end
+
+Stare linki {code}/settings#sec-xxx{/code} są mapowane na kotwicę odpowiadającej podstrony; powiązanie OAuth wraca do {code}/settings/access#sec-identities{/code}.
+
+Punkty końcowe są wciąż te same, pogrupowane według funkcji:
+
+::table
+| Funkcja | Adres |
+| --- | --- |
+| Profil (nazwa wyświetlana, bio) | {code}POST /settings/profile{/code} |
+| Awatar | {code}POST /settings/avatar{/code} |
+| Hasło | {code}POST /settings/password{/code} (można wysłać kod weryfikacyjny zamiast starego hasła) |
+| Zarządzanie e-mailami | {code}/settings/emails/{add,primary,remove,resend,verify}{/code} |
+| Urządzenia | {code}POST /settings/devices/revoke{/code}, {code}revoke-all{/code} |
+| Biometria | {code}/settings/biometrics{/code}, {code}/delete{/code} |
+| Klucze tymczasowe | {code}/settings/temp-keys{/code}, {code}/generate{/code}, {code}/delete{/code} |
+| Weryfikacja dwustopniowa | {code}/settings/two-factor/policy{/code}, {code}/2fa/*{/code} |
+| Przełączniki powiadomień | {code}POST /settings/notifications{/code} |
+| Język | {code}POST /settings/locale{/code} |
+| Skórka | {code}POST /settings/skin{/code} |
+| Powiązania stron trzecich | {code}POST /settings/identities/unlink{/code} |
+::end
+
+:: Wiele e-maili
+
+Jedno konto może mieć kilka e-maili, z których jeden jest główny:
+
+::* Główny e-mail decyduje o domyślnym adresie do logowania i powiadomień.
+::* {code}users.email{/code} to {b}pole legacy{/b}; prawdziwe dane żyją w {code}user_emails{/code}.
+::* Zmiana głównego e-maila wymaga zweryfikowania nowego adresu; przełączenie następuje dopiero po weryfikacji.
+::* Zmiana e-maila odbywa się w dwóch krokach: {code}pending_email{/code} tymczasowo przechowuje nowy adres, a po weryfikacji jest zapisywany do {code}user_emails{/code}.
+
+{b}Przy ocenie, czy konto ma zweryfikowany e-mail, trzeba patrzeć na oba{/b}: {code}users.email_verified{/code} obejmuje tylko główny e-mail — konto dziecka może nie mieć żadnego.
+
+:: Urządzenia
+
+Urządzenia, z których się logowano, są zapisywane w {code}user_devices{/code}: {code}device_id{/code}, nazwa, IP, UA, czas pierwszego/ostatniego pojawienia się oraz to, czy są zaufane.
+
+::* Użytkownicy mogą unieważnić pojedyncze urządzenie lub wszystkie ze strony ustawień.
+::* Niepusty {code}trusted_at{/code} oznacza, że urządzenie było zaufane — gdy polityka weryfikacji dwustopniowej to {code}new_device{/code}, zaufane urządzenia nie są proszone o drugi czynnik.
+
+:: Usuwanie konta
+
+{code}POST /activate/delete-account{/code}: usuwa konto i czyści sesje. {b}Powiązane dane są obsługiwane tabela po tabeli{/b}:
+
+::* E-maile, urządzenia, weryfikacja dwustopniowa, kody odzyskiwania, klucze tymczasowe: usuwane razem.
+::* Dziennik aktywności, powiadomienia: zachowywane (potrzebne do audytu), ale nie są już powiązane z konkretną osobą.
+::* Powiązania stron trzecich: usuwane.
+::* Własne tabele wtyczek: obsługiwane przez wtyczkę (rdzeń ich nie zna).
+
+Serwisy, które chcą «całkowitego wyczyszczenia», muszą po usunięciu wyczyścić także odwołania {code}user_id{/code} w tabelach wtyczek.
+
+:: Rozwiązywanie problemów
+
+::table
+| Objaw | Przyczyna |
+| --- | --- |
+| Natychmiast po zalogowaniu odsyłany na {code}/activate{/code} | brak jakiegokolwiek zweryfikowanego e-maila |
+| Hasło poprawne, ale logowanie nie działa | zmienił się pepper (baza danych i {code}installed.php{/code} nie są jedną parą) |
+| Kod weryfikacyjny nie dociera | SMTP nieskonfigurowany albo e-mail zablokowany przez politykę |
+| Ta sama przeglądarka pojawia się kilka razy na liście urządzeń | {code}device_id{/code} mieszka w cookie; wyczyszczenie cookie czyni je nowym urządzeniem |
+| Panel pokazuje «nigdy nie zalogowano» | konto nigdy nie przeszło przez {code}touchLogin(){/code} (ścieżki logujące od razu po rejestracji oraz kliknięcie linku aktywacyjnego zapisują go) |
+::end
+
+:: Lista kontrolna
+
+::* [ ] Co najmniej jedna metoda logowania włączona
+::* [ ] SMTP działa (kody e-mail i aktywacja oba na nim polegają)
+::* [ ] Konta bez zweryfikowanego e-maila są zatrzymywane na stronie aktywacji (nie od razu użyteczne)
+::* [ ] Sesje urządzeń publicznych nie zostają na długo
+::* [ ] Przepływ usuwania czyści weryfikację dwustopniową i kody odzyskiwania

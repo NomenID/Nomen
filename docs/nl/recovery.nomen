@@ -1,0 +1,119 @@
+<h1>Accountherstel</h1>
+
+De laatste uitweg nadat wachtwoord, e-mailadres en twee-stapsverificatie allemaal verloren zijn. {b}Dit is een handmatig beoordelingsproces, geen automatische reset{/b}——dat is een bewuste keuze,
+want een automatische reset is een open deur voor social engineering.
+
+:: Werkwijze
+
+::code
+Gebruiker dient beroep in  →  Ticket pending  →  Beheerder beoordeelt
+                                 ├─ Afwijzen → rejected (gebruiker krijgt alleen een uniform antwoord, reden wordt niet vermeld)
+                                 └─ Goedkeuren → approved, eenmalige herstellink verzonden (7 dagen)
+                                             ↓
+                                       Gebruiker klikt link → verplichte beveiligingsreparatie
+                                             ↓
+                                      completed (nieuw wachtwoord + nieuwe twee-stapsverificatie)
+::end
+
+:: Gebruikerszijde
+
+Ingang: {code}/recovery{/code}.
+
+::# Vul accountgegevens in (gebruikersnaam, mogelijk e-mailadres, bij registratie opgegeven geboortedatum/geslacht enz.).
+::# Laat contactgegevens achter.
+::# Upload bewijsstukken (optioneel, maximaal 5 stuks, 1 MB per stuk).
+::# Verzenden.
+
+Na het verzenden kom je op {code}/recovery/sent{/code}; {b}er wordt altijd dezelfde melding getoond, of het ticket nu echt bestaat of niet{/b}——om te voorkomen dat dit gebruikt wordt om accounts te verifiëren.
+
+Relevante interfaces:
+
+::table
+| Pad | Functie |
+| --- | --- |
+| {code}POST /recovery{/code} | Beroep indienen |
+| {code}POST /recovery/upload{/code} | Bewijsstukken uploaden (tijdelijk opgeslagen) |
+| {code}GET /recovery/ticket{/code} | Eigen ticketstatus opvragen |
+| {code}GET /recovery/secure{/code} | Beveiligingsreparatiepagina die je via eenmalige link betreedt |
+| {code}POST /recovery/secure/finish{/code} | Nieuw wachtwoord / nieuwe twee-stapsverificatie indienen en herstelmodus beëindigen |
+::end
+
+:: Beheerderszijde
+
+De pagina "Herstel" in het beheerspaneel toont de tickets; je kunt zien:
+
+::* De gegevens die de gebruiker heeft ingevuld en {b}de vergelijkingsresultaten met de database{/b} (of geboortedatum/geslacht overeenkomen, {code}birth_date_match{/code} / {code}gender_match{/code}).
+::* De geüploade bewijsstukken.
+::* Welke factoren er nog beschikbaar zijn voor dit account (is er een wachtwoord, een verifieerd e-mailadres, een TOTP) — de basis voor het beoordelen van de betrouwbaarheid.
+
+Beoordelingsacties verlopen via {code}POST /admin/recovery/{unid}/{approve,reject}{/code} enz.; tickets worden geïdentificeerd via UNID, het auto-increment-id wordt niet getoond.
+
+Na goedkeuring stuurt het systeem een e-mail met een eenmalige link; de link bevat de hash van het token, en {b}vervalt na één keer gebruiken{/b}.
+
+:: Herstelmodus
+
+Zodra de gebruiker de link opent, komt het account in de "herstelmodus":
+
+::* Alle {b}GET-pagina's{/b} behalve de pagina's die nodig zijn voor de reparatie worden per 302 omgeleid naar {code}/recovery/secure{/code}.
+::* POST / AJAX wordt niet geblokkeerd (de reparatieactie zelf is immers POST).
+::* Toegestane lijst: {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code},
+  {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+
+Om deze status in een plugin te bepalen:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // Dit account wordt verplicht gecorrigeerd. Moet de eigen API van de plugin geweigerd worden?
+}
+::end
+
+Als de reparatie is afgerond wordt het {code}completed{/code} en wordt de herstelmodus opgeheven.
+
+:: Gegevens
+
+{code}account_recovery_requests{/code}:
+
+::table
+| Veld | Omschrijving |
+| --- | --- |
+| {code}unid{/code} | Extern nummer, gebruikt in de beheer-URL's |
+| {code}status{/code} | {code}pending{/code} / {code}approved{/code} / {code}rejected{/code} / {code}completed{/code} |
+| {code}birth_date_match{/code} / {code}gender_match{/code} | Vergelijkingsresultaat tussen opgegeven waarden en database |
+| {code}recovery_token_hash{/code} | De token-hash van de eenmalige link |
+| {code}recovery_token_expires_at{/code} | 7 dagen |
+| {code}recovery_token_used_at{/code} | Tijdstip waarop het token gebruikt is |
+| {code}admin_note{/code} / {code}reviewed_by{/code} / {code}reviewed_at{/code} | Beoordelingsrecord |
+::end
+
+Bewijsstukken worden opgeslagen in {code}public/assets/recovery/{/code}; {b}alleen beheerders hebben toegang{/b}, plaats ze niet in een openbare map.
+
+:: Snelheidslimiet
+
+::table
+| Onderdeel | Standaard |
+| --- | --- |
+| Beroep indienen per IP | 5 keer / uur |
+| Uploaden per IP | 40 keer / uur |
+| Opruimen van tempafbeeldingen | Verwijderen als er binnen 2 uur niet is ingediend |
+| Eenmalige link | 7 dagen |
+::end
+
+Alles staat in de {code}recovery_*{/code}-sleutels in {code}config/app.php{/code}.
+
+:: Valkuilen
+
+::* {b}De map met bewijsstukken moet schrijfbaar maar niet uitvoerbaar zijn{/b}: {code}public/assets/recovery/{/code} accepteert geen {code}.php{/code}.
+::* {b}Zet geen ticketdetails in de e-mail{/b}: e-mails kunnen worden doorgestuurd. Stuur alleen de link.
+::* {b}Eenmalige link wordt door e-mailclients geprefetchd{/b}: sommige zakelijke e-mails prefetchen de link waardoor het token wordt verbruikt. Oplossing: laat de link eerst naar een bevestigingspagina gaan,
+  pas bij het klikken op de knop wordt het token daadwerkelijk verbruikt.
+::* {b}Beoordeling door beheerders vereist twee personen{/b}: beoordeling door één persoon heeft een hoog social-engineeringrisico. Bij een kleine site is het niet anders, maar weet wel deze afweging.
+::* {b}Oude sessies worden niet opgeruimd na herstel{/b}: de gebruiker kan nog ingelogd zijn in een andere browser; ruim andere sessies op wanneer het hersteltraject eindigt.
+
+:: Checklist
+
+::* [ ] De beroepspagina kan worden verzonden en bewijsstukken kunnen worden geüpload
+::* [ ] Het ticket is te zien in het beheerspaneel en de vergelijkingsresultaten kloppen
+::* [ ] Na goedkeuring komt de e-mail aan en kan de link één keer worden gebruikt
+::* [ ] Gewone pagina's worden in de herstelmodus daadwerkelijk geblokkeerd
+::* [ ] De herstelmodus wordt opgeheven na afronding van de reparatie
+::* [ ] De map met bewijsstukken is niet openbaar

@@ -1,0 +1,202 @@
+<h1>Configuratieoverzicht</h1>
+
+De configuratie kent drie lagen, van hoogste prioriteit naar laagste:
+
+::code
+.env  →  config/installed.php  →  letterlijke waarden in config/*.php
+::end
+
+Bestanden zoals {code}config/app.php{/code} lezen eerst {code}.env{/code}, daarna {code}installed.php{/code}, en gebruiken alleen de in het bestand geschreven standaardwaarden als geen van beide bestaat.
+Wat de pagina 'Instellingen' in het beheerpaneel verandert, gaat naar de tabel {code}site_settings{/code} in de database, met {b}hoger{/b} prioriteit dan de drie lagen hierboven (het is een runtime-override).
+
+:: Wat elk van de drie plekken beheert
+
+::table
+| Plek | Wie verandert het | Gaat in git |
+| --- | --- | --- |
+| {code}.env{/code} | beheer (ops), handmatig | niet (geblokkeerd door {code}.gitignore{/code}) |
+| {code}config/installed.php{/code} | gegenereerd door de installatie, daarna handmatig bewerkt | niet (uitgesloten bij implementatie) |
+| {code}config/*.php{/code} | ontwikkelaars / sitebeheerders bewerken standaardwaarden | wel |
+| {code}config/autoupdate.php{/code} | sitebeheerder configureert updatesource / back-ups / planning | het sjabloon wel; de door de site gewijzigde versie blijft bij upgrade behouden |
+| {code}config/passwords.php{/code} | wachtwoord-hashalgoritme / parameters / upgradebeleid | het sjabloon wel; de door de site gewijzigde versie blijft bij upgrade behouden |
+| 'Instellingen' in het beheerpaneel | sitebeheerder | in de database |
+::end
+
+{b}Sluit {code}config/installed.php{/code} en {code}.env{/code} uit bij upgrade{/b}, anders is het een herinstallatie; sites die {code}config/autoupdate.php{/code} hebben gewijzigd, moeten
+het ook uitsluiten (automatische updates overschrijven het zelf niet).
+
+Optionele configuratiebestanden ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}gebruiken bij afwezigheid ingebouwde standaardwaarden{/b} zonder foutmelding; {code}config/app.php{/code} (inclusief de databaseverbinding) en {code}installed.php{/code} blijven verplicht.
+
+:: Site-lokale wijzigingen: {code}config/NomenModification.php{/code}
+
+Wanneer je voor een kleine wijziging geen plugin wilt schrijven, zet de code dan in dit bestand. Het draait na het laden van de plugins en kan direct
+{code}Nomen\Src\Hooks::add(){/code} en {code}Nomen\Src\Nav::add(){/code} gebruiken — hooks en navigatie werken precies zoals in plugins.
+Upgrades overschrijven het niet (net als bij andere {code}config/*.php{/code}-bestanden blijft de siteversie behouden).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+Navigatie-items worden geregistreerd vóór de kernnavigatie; items met dezelfde naam als kernitems worden overgenomen door de kern. Om label / zichtbaarheid van een kernnavigatie-item te wijzigen, gebruik je
+de {code}nav.items{/code}-hook. Dit bestand draait vroeg in de request; zet er geen output, zwaar werk of logica in die afhangt van de aanmeldstatus.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 willekeurige tekens>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<wachtwoord>
+# Gebruik deze regel voor SQLite, met driver ingesteld op sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<wachtwoord>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}Een {code}.env{/code} met CRLF is prima{/b} (wordt getrimd bij het parsen), maar zet geen spaties in waarden buiten de aanhalingstekens.
+
+:: installed.php
+
+Wat de installatie schrijft, ongeveer:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 willekeurige tekens>',
+    'secret' => '<willekeurig>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+Een paar sleutels die snel over het hoofd worden gezien:
+
+::table
+| Sleutel | Beschrijving |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, {code}redirect_uri{/code} van OAuth en e-maillinks gebruiken het allemaal — {b}bij een domeinwissel moet dit hier worden gewijzigd{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} gebruikt {code}index.php?page={/code}; zet dit aan wanneer geen nette URL's zijn geconfigureerd |
+| {code}app.features{/code} | de optionele functies {code}guardians{/code} / {code}country{/code}, standaard uit |
+| {code}pepper{/code} | doet mee aan wachtwoord-hashing; {b}nooit wijzigen zodra er gebruikers zijn{/b} |
+| {code}redis.db{/code} | wanneer meerdere programma's één Redis delen, geef elke site een eigen database |
+::end
+
+:: config/*.php
+
+De sleutel-voor-sleutel uitleg van elk bestand heeft eigen pagina's in {link:config/index.md|configuratiereferentie}. Hier alleen hoe je ze wijzigt:
+
+::code php
+// config/brand.php: standaardwaarden bewerken
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+De letterlijke waarden hier bewerken heeft alleen effect op het geval 'geen van beide eerste twee lagen bestaat'. Waarden die al in het beheerpaneel zijn ingesteld, worden niet terug overschreven.
+
+:: Beheerinstellingen
+
+Beheer → pagina 'Instellingen', geschreven in {code}site_settings{/code}:
+
+::table
+| Sleutel | Beschrijving |
+| --- | --- |
+| {code}security.login_2fa{/code} | sitebreed beleid voor verificatie in twee stappen |
+| {code}cache.backend{/code} | cache-backend |
+| {code}api.nomen_api{/code} | hoofdschakelaar van de site-API |
+| {code}homepage.*{/code} | modus van de homepagina, titel, knoppen, links |
+| {code}login.method_*{/code} | schakelaars voor de vijf aanmeldmethoden |
+| {code}security.2fa_method_*{/code} | schakelaars voor verificatiemethoden in twee stappen ({code}oauth_<slug>{/code} komt overeen met externe providers) |
+::end
+
+Beheerwijzigingen werken {b}meteen{/b} (de volgende request leest de database); geen PHP-reload nodig.
+
+:: Wanneer wijzigingen werken
+
+::table
+| Wat gewijzigd | Hoe het werkt |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | volgende request. Bij actief opcache en uitgeschakelde tijdstempelcontrole PHP-FPM herladen |
+| Beheerinstellingen | volgende request |
+| Frontend {code}frontend/{/code} | herbouwen ({code}npm run build{/code}); niets nodig bij implementatie vanuit een releasepakket |
+| Skin / plugin | volgende request |
+| nginx | eerst {code}nginx -t{/code}, daarna {code}reload{/code} |
+::end
+
+:: Controleren dat de configuratie werkt
+
+::code bash
+# De versie die op deze site daadwerkelijk draait
+curl -s https://your-site.example/api/version
+
+# De officiële releasebron (official-plugin; alleen de officiële site heeft hem)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# De versiepagina toont de sitenaam, skin en taal
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+Wanneer een verkeerde configuratie de site verhindert te starten, zet {code}APP_DEBUG=1{/code} tijdelijk aan ({b}direct weer uit na de controle{/b}) om precies te zien welk bestand en welke regel.
+
+:: Valkuilen
+
+::* {b}{code}config/app.php{/code} gewijzigd maar geen effect{/b}: er staat een sleutel met dezelfde naam in {code}.env{/code} of {code}installed.php{/code} (hogere prioriteit).
+::* {b}Domein alleen in nginx gewijzigd{/b}: {code}base_url{/code} ongemoeid, dus aanmeld-callbacks en e-maillinks wijzen allemaal naar het oude domein.
+::* {b}{code}config('app.pepper'){/code} levert niets op{/b}: de configuratiebestanden worden integraal met {code}require{/code} ingeladen; lees sleutels met {code}$config['pepper']{/code}.
+::* {b}{code}installed.php{/code} overschreven door een upgradepakket{/b}: dat is een herinstallatie — de database verbindt niet en de {code}pepper{/code} is veranderd.
+
+:: Checklist
+
+::* [ ] {code}.env{/code} en {code}installed.php{/code} staan beide in de back-ups
+::* [ ] {code}base_url{/code} komt overeen met het echte adres (inclusief https)
+::* [ ] {code}APP_PEPPER{/code} op een veilige plek bewaard
+::* [ ] {code}APP_DEBUG{/code} uit in productie
+::* [ ] Na configuratiewijzigingen gecontroleerd met {code}/api/version{/code}

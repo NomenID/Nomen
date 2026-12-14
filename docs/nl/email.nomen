@@ -1,0 +1,108 @@
+<h1>E-mail en meldingen</h1>
+
+E-mail heeft twee doelen: {b}accountgerelateerd{/b} (activering, herstel, verificatiecode voor tweestapsverificatie) en {b}e-mailkopieën van meldingen binnen de site{/b}.
+Als SMTP niet is geconfigureerd, worden beide stilzwijgend overgeslagen——de functie is niet kapot, de gebruiker krijgt het alleen niet binnen.
+
+Hoe SMTP wordt ingesteld en SPF/DKIM wordt geconfigureerd, zie {link:integrate/smtp.md|E-mail (SMTP)}. Deze pagina behandelt het interne e-mail- en meldingenmechanisme van de site.
+
+:: E-mailsjablonen
+
+::table
+| E-mail | Trigger | Sjabloon |
+| --- | --- | --- |
+| Activering | Na registratie | Ingebouwd, knop verwijst naar {code}/activate{/code} |
+| Bevestiging e-mailwijziging | Gebruiker voegt e-mail toe of wijzigt deze | Ingebouwd |
+| Wachtwoord resetten | Verzoek van gebruiker | Ingebouwd |
+| Verificatiecode voor tweestapsverificatie | Login vereist tweede factor en e-mail is gekozen | Ingebouwd (korte tekst) |
+| Herstelticket goedgekeurd | Goedgekeurd door beheerder | Ingebouwd, knop verwijst naar eenmalige link |
+| Melding nieuw ticket voor beheerder | Er is een nieuw beroep | Ingebouwd, samengevat per venster |
+| Meldingse-mail | Nadat een melding in de site is opgeslagen | Afhankelijk van de meldingsinhoud |
+::end
+
+Alle e-mails gaan door {code}EmailTemplate{/code}: uniforme koptekst (sitenaam, logo), knopstijl, voettekst (merk + ondersteunings-e-mail).
+{b}Sitenaam, logo en adres komen allemaal uit de merkconfiguratie{/b}, niet hardcoded in het sjabloon.
+
+Het onderwerpsvoorvoegsel is {code}EmailTemplate::subjectPrefix(){/code}, met de vorm {code}[Sitenaam] onderwerp{/code}.
+
+:: Wat de gebruiker kan beheren
+
+::table
+| Instelling | Waar het staat |
+| --- | --- |
+| Schakelaar meldingcategorieën | {code}user_notification_settings{/code} |
+| E-mailadres | {code}user_emails{/code} (het primaire e-mailadres bepaalt het afleveradres) |
+::end
+
+Geen record betekent: standaard (verzenden). De gebruiker wijzigt dit in {code}/settings/notifications{/code}.
+
+:: Meldingcategorieën
+
+Meldingen binnen de site zijn er in drie categorieën ({code}NotificationHelper::CATEGORY_LABELS{/code}):
+
+::table
+| Type | Toelichting |
+| --- | --- |
+| Belangrijke systeemmeldingen | Beveiligingsgerelateerd, {b}niet beïnvloed door de schakelaar van de gebruiker{/b} |
+| Algemene systeemmeldingen | Type site-aankondiging |
+| Systeeminteracties | Iemand noemt je, iets van jou wordt afgehandeld, enz. |
+::end
+
+Belangrijke meldingen kunnen niet worden uitgeschakeld——uitzetten betekent dat gebruikers berichten zoals「je wachtwoord is gewijzigd」missen.
+
+:: Verzendbeperking
+
+::table
+| Scenario | Beperking |
+| --- | --- |
+| Opnieuw verzenden activerings-e-mail | {code}email_verify_last_sent_at{/code}, hetzelfde adres wordt in korte tijd slechts één keer verzonden |
+| Melding nieuw ticket voor beheerder | {code}admin_notify_window{/code} (standaard 86400 seconden = maximaal één per dag) |
+::end
+
+Regel voor ticketmeldingen: wanneer {b}het eerste{/b} ticket in het venster binnenkomt, wordt er meteen één samenvatting verzonden; tickets daarna in het venster worden alleen opgeslagen en niet verzonden,
+en worden samen verzonden zodra het volgende venster opent.
+
+:: Afgewezen adressen
+
+{code}config/email-policy.php{/code} blokkeert reservoirdomeinen en reservoirdomeinnamen op het hoogste niveau (TLD's) ({code}example.com{/code}, {code}.test{/code}, {code}.invalid{/code} enz.).
+Geblokkeerde adressen krijgen {b}dezelfde tekst{/b}, zonder per domein verschillende redenen.
+
+Extra domeinen die je niet wilt ontvangen:
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: Problemen met niet-verzonden e-mail oplossen
+
+::# Controleer of {code}smtp.host{/code} in {code}.env{/code} / {code}installed.php{/code} niet leeg is.
+::# Zoek in het foutenlogboek naar {code}SMTP{/code} of {code}mail{/code} en bekijk het verbindingsresultaat en de foutcode.
+::# Probeer het één keer los van de opdrachtregel met {code}swaks{/code} (de opdracht staat in {link:integrate/smtp.md|SMTP}).
+::# Komt de ontvanger in de spammap terecht? Controleer SPF / DKIM / DMARC.
+
+{b}De pagina toont altijd「Verzonden」{/b}, ongeacht of het werkelijk is verzonden——dit voorkomt dat het bestaan van een e-mailadres wordt gepolst via「wel of niet verzonden」.
+Je kunt het dus alleen aan de hand van logboeken beoordelen.
+
+:: E-mailsjablonen wijzigen
+
+De kernsjablonen staan in {code}src/EmailTemplate.php{/code} (structuur) en in de e-mailtekst van de controllers. Wijzig teksten via {code}t(){/code}-sleutels,
+verander de strings niet direct: e-mails moeten de taal volgen.
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: Valkuilen
+
+::* {b}{code}from_email{/code} komt niet overeen met het SMTP-account{/b}: door de ontvanger geweigerd.
+::* {b}Relatieve links in e-mails{/b}: gebruikers openen dan {code}http://localhost/...{/code}. Bouw links altijd met {code}base_url{/code} tot absolute adressen.
+::* {b}Grote bijlagen{/b}: stop bewijsstukken niet in e-mails, stuur alleen links.
+::* {b}Gevoelige informatie in meldingse-mails{/b}: e-mails kunnen worden doorgestuurd; schrijf in de meldingstekst alleen「wat er is gebeurd」, niet de details.
+
+:: Checklist
+
+::* [ ] SMTP is geconfigureerd en er is een e-mail ontvangen op een echt adres
+::* [ ] Het onderwerpsvoorvoegsel toont de sitenaam, niet de standaardwaarde
+::* [ ] Links in e-mails zijn absolute adressen en openen correct
+::* [ ] Belangrijke meldingen zijn niet uitgeschakeld door de schakelaar van de gebruiker
+::* [ ] Geweigerde domeinen zijn naar behoefte toegevoegd
+::* [ ] Er is geen SMTP-authenticatiefout in het foutenlogboek

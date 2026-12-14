@@ -1,0 +1,141 @@
+<h1>Pages：사이트 내 문서</h1>
+
+사이트 안에서 Markdown 페이지를 작성할 수 있으며, 별도의 문서 사이트를 만들 필요가 없습니다. 기본적으로 {code}/w{/code}에 마운트됩니다.
+
+:: 설치
+
+패키지에 포함되어 있으며 기본으로 활성화되어 있습니다:
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: 설정
+
+{code}config/plugins/pages.json{/code}:
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code}는 마운트 지점입니다. 관리자 패널의 「진입점」 페이지에서도 바꿀 수 있습니다(같은 파일을 수정합니다). 플러그인은 {code}/{/code}와 빈 값을 {code}/w{/code}로 대체하므로, 이 값으로 문서를 루트 경로에 두는 건 기대하지 마세요 —
+그러면 홈페이지와 충돌합니다.
+
+:: 어떤 주소가 제공되나
+
+::table
+| 주소 | 대상 | 용도 |
+| --- | --- | --- |
+| {code}GET /w{/code} | 공개 | 디렉터리 홈: 디렉터리별로 페이지를 그룹으로 나열 |
+| {code}GET /w/{slug}{/code} | 공개 | 단일 페이지, slug는 계층 구조 지원 ({code}local-docs/install{/code}) |
+| {code}GET /w/{slug}/edit{/code} | 관리자 | Markdown 편집기 (옛 직접 출력 폼, 관리자 패널은 이제 SPA) |
+| {code}POST /w/{slug}/edit{/code} | 관리자 | 저장 |
+| {code}POST /w/{slug}/delete{/code} | 관리자 | 삭제 |
+| {code}POST /w/-/nav{/code} | 관리자 | 사이드바 저장 |
+| {code}GET /w/sitemap{/code} | 공개 | 문서 sitemap (자동 생성; {code}/w/sitemap.xml{/code}과 동일) |
+| {code}GET /w/assets/pages{/code} | 공개 | 문서 스타일시트 |
+::end
+
+관리자 패널의 「콘텐츠」 아래에 「전체 / 게시됨 / 초안」 세 개의 탭과, 사이드바와 디렉터리 기록을 관리하는 「디렉터리」 페이지가 있습니다.
+
+:: Sitemap
+
+{code}/w/sitemap{/code}(별칭 {code}/w/sitemap.xml{/code})은 데이터베이스의 게시된 페이지로 생성되며, 페이지를 새로 만들거나 수정하거나 삭제한 뒤
+수동으로 업데이트할 필요가 없습니다. 초안은 나타나지 않습니다. 디렉터리의 {code}index{/code} 페이지는 디렉터리 주소로 출력되며
+({code}/w/local-docs{/code}), 디렉터리 자체에도 같은 이름의 페이지가 있을 때만 {code}/w/local-docs/index{/code}가 유지됩니다. 페이지 항목에는
+{code}lastmod{/code}가 포함되고, 응답에는 {code}ETag{/code}와 {code}Cache-Control: public, max-age=...{/code}가 붙습니다(최대 3600초).
+
+{code}sitemap{/code}은 기본으로 켜져 있습니다. {code}sitemap_interval{/code}은 다시 생성하는 간격입니다(초, 60–86400, 기본 3600).
+페이지를 새로 만들거나 수정하거나 삭제하거나 가져온 뒤에는 캐시 키도 함께 바뀌므로, 다음 요청에서 다시 생성되고 이전 sitemap을 계속 사용하지 않습니다.
+
+사이트에서 {link:../ops/schedule.md|예약 작업}을 설정했다면 {code}pages.sitemap{/code}은 {code}sitemap_interval{/code}에 따라 미리 생성됩니다.
+cron을 설정하지 않은 사이트는 요청 시점에 계산하며, 캐시도 같은 시간 동안 유지됩니다. {code}sitemap{/code}을 {code}false{/code}로 설정하면 {code}/w/sitemap{/code}은 404를 반환하고,
+코어의 {code}/sitemap.xml{/code}도 빈 {code}urlset{/code}을 출력합니다.
+
+사이트 루트의 {code}/sitemap.xml{/code}은 코어가 제공하며, 이 문서 sitemap을 가리키는 인덱스입니다. {code}/robots.txt{/code}도 이미 그쪽을 가리킵니다.
+
+:: 캐시
+
+페이지 목록은 10분 동안 캐시되고, 본문 HTML과 이 페이지의 목차는 본문 해시 기준으로 7일 동안 캐시되며, sitemap은
+{code}sitemap_interval{/code}만큼 캐시됩니다(기본 1시간, 예약 작업이 새로 고침, 요청 시 캐시가 없으면 그 자리에서 계산하고 같은 시간 동안 캐시).
+페이지를 새로 만들거나 편집하거나 삭제하거나 가져오거나 디렉터리 메뉴를 바꾸면 세대 번호가 +1되어 이전 키는 즉시 더 이상 맞지 않습니다. 본문에서 한 글자만 바꿔도 새 해시가 됩니다.
+관리자 패널의 「설정 → 캐시 → 캐시 비우기」에서 전체를 비울 수 있습니다.
+
+:: 데이터
+
+테이블 두 개, 플러그인이 직접 생성합니다({code}CREATE TABLE IF NOT EXISTS{/code}, 마이그레이션을 실행할 필요 없음):
+
+::table
+| 테이블 | 저장 내용 |
+| --- | --- |
+| {code}pages{/code} | 페이지: slug, 제목, 본문(Markdown), 상태, 정렬, 요약, 업데이트 시간 |
+| {code}page_menus{/code} | 디렉터리 기록: 경로, 제목, 요약, 정렬, {code}mode{/code}({code}auto{/code} / {code}manual{/code}) |
+::end
+
+{code}page_menus{/code}의 열은 {b}자동으로 채워집니다{/b}: 기존 사이트가 1.2.0으로 업그레이드한 뒤 첫 방문 시 플러그인이 직접 {code}ALTER TABLE{/code}로
+{code}title{/code} / {code}summary{/code} / {code}sort_order{/code} / {code}mode{/code}를 추가하며, 마이그레이션을 직접 실행할 필요가 없습니다.
+
+:: 사이드바의 두 가지 모드
+
+::* {code}manual{/code}: 관리자 패널에서 항목 목록을 직접 작성합니다. 기존 사이트의 기본값이며 동작은 변하지 않습니다.
+::* {code}auto{/code}: slug 트리를 기준으로 그 자리에서 생성합니다. 하위 디렉터리는 하나의 그룹이 되고, {b}현재 페이지가 속한 체인만 펼쳐지고{/b} 나머지는 접힙니다.
+  잎(leaf)은 {code}sort_order{/code} 다음 제목 순으로 정렬됩니다. 그룹 제목은 그룹의 첫 번째 문서(우선 {code}index{/code})를 가리키는 링크입니다 — JS가 없으면 바로 이동하고,
+  JS가 있으면 클릭 시 펼치거나 접기만 하며, Ctrl / 가운데 버튼 클릭은 평소처럼 새 탭에서 엽니다.
+
+auto로 바꾸면 새로 추가한 페이지가 자동으로 사이드바에 나타나므로, 매번 수동으로 항목을 추가할 필요가 없습니다.
+
+:: 읽기 내비게이션
+
+::* {b}이 페이지의 목차{/b}: 본문의 h2 / h3로 목차를 생성합니다. 넓은 화면에서는 오른쪽에 붙고, 좁은 화면에서는 본문 위에 접을 수 있는
+  「이 페이지의 목차」 블록으로 접힙니다. h2 / h3가 없는 페이지에는 표시되지 않습니다. 모든 제목에는 앵커가 붙으므로({code}## 安装{/code} → {code}#安装{/code}),
+  특정 절로 바로 연결할 수 있습니다.
+::* {b}브레드크럼{/b}: 본문 위 한 줄: {code}文档 / 目录 / 子目录 / 当前页{/code}. 디렉터리 이름은 디렉터리 기록의 제목을 사용하고,
+  없으면 해당 디렉터리의 {code}index{/code} 페이지 제목을 사용하며, 그것도 없으면 slug의 하이픈을 공백으로 바꿉니다.
+::* {b}이전 페이지 / 다음 페이지{/b}: 현재 사이드바 순서를 따릅니다(auto와 수동 메뉴가 같음). 사이드바에 없는 페이지는
+  같은 디렉터리의 {code}sort_order{/code} 순서로 정렬됩니다.
+::* {b}사이드바 접기{/b}: 넓은 화면에서 왼쪽 사이드바와 오른쪽 목차에 각각 「숨기기」가 있습니다. 접은 뒤에는 본문 위에 작은 버튼이 남아 다시 펼칠 수 있습니다.
+  접힌 상태는 cookie에 저장되며({code}nomen_docs_panes{/code}), 페이지 이동과 새로 고침 후에도 유지됩니다. 1080px 이하에서는 이 두 버튼이 표시되지 않습니다.
+
+:: Markdown 가져오기
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code}는 사이트 안으로 가져올 경로 접두사이며, slug를 결정합니다({code}local-docs/install{/code}).
+::* 제목은 먼저 frontmatter의 {code}title{/code}을 보고, 없으면 본문의 첫 번째 H1을 가져옵니다(그리고 그 줄은 본문에서 삭제됩니다). 둘 다 없으면 파일 이름을 사용합니다.
+::* {code}--update{/code}는 이미 존재하는 페이지를 덮어씁니다. 붙이지 않으면 빠진 것만 채우며, 사이트에서 수정한 내용은 덮이지 않습니다. 파일에 {code}sort:{/code}가 없으면 사이트에서 정렬한 순서를 유지합니다.
+::* 디렉터리는 {b}재귀적{/b}입니다. 가져오고 싶지 않은 디렉터리를 가져올 디렉터리 안에 넣지 마세요(예: 내부 메모를 {code}docs/{/code} 아래에 두지 말 것).
+::* 상대 {code}.md{/code} 링크는 자동으로 {code}/w/<前缀>/xxx{/code}로 다시 쓰여집니다. 디렉터리 밖으로 나가는 참조는 절대 주소로 작성해야 하며, 그렇지 않으면 깨진 링크가 됩니다.
+
+:: 템플릿과 스킨
+
+본문 템플릿({code}templates/page.php{/code}, {code}templates/index.php{/code})은 플러그인 자신의 디렉터리에 있으며, {b}직접 {code}require{/code}하므로 스킨이 덮어쓸 수 없습니다{/b}.
+바깥 껍데기는 코어의 {code}templates/special.php{/code}를 사용하며 스킨이 덮어쓸 수 있으므로, 머리말과 바닥말이 사이트와 일치합니다.
+
+문서 페이지의 레이아웃을 바꾸려면:
+
+::* 스타일시트 바꾸기: {code}GET /w/assets/pages{/code}가 내려주는 CSS(플러그인 포함)를 수정하거나, 자신의 스킨에 재정의 규칙을 추가합니다.
+::* 껍데기 바꾸기: 코어의 {code}special{/code} 템플릿을 덮어씁니다. {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code} 세 가지 변수가 전달된다는 점에 주의하세요.
+
+:: 함정
+
+::* {b}slug 안의 {code}README{/code}{/b}: Pages의 {code}/w/*{/code}에는 nginx 화이트리스트({code}pages-mount.conf{/code})가 있으므로, 민감한 단어를 slug로 써도 404가 나지 않습니다.
+  하지만 {code}..{/code} 같은 경로 트래버설을 시도하지 마세요.
+::* {b}{code}base_path{/code}를 바꾸면 이전 주소는 리다이렉트되지 않습니다{/b}: 이전 링크는 그냥 404가 되고, 사이트 내부 링크는 다시 쓰여지며, 외부 링크는 직접 처리해야 합니다.
+::* {b}본문은 데이터베이스에만 있습니다{/b}: {code}/w/readme{/code}, {code}/w/download{/code} 같은 페이지는 관리자 패널에서 수정하며, 코드 저장소에 있지 않습니다. 저장소의 {code}docs/{/code}는 가져오기 원본일 뿐입니다.
+::* {b}Markdown은 날 HTML을 지원하지 않습니다{/b}: {code}htmlspecialchars{/code}를 거친 뒤 렌더링하므로, {code}<div>{/code}를 쓰면 그대로 텍스트로 표시됩니다.
+
+:: 체크리스트
+
+::* [ ] {code}base_path{/code}가 다른 라우트와 충돌하지 않음
+::* [ ] 가져오기에 올바른 {code}--prefix{/code}를 사용했음
+::* [ ] 사이드바 모드를 올바르게 선택했음(새 사이트는 auto 권장)
+::* [ ] 사이트 내 링크를 모두 눌러보고 {code}/w/../{/code} 같은 것이 없음

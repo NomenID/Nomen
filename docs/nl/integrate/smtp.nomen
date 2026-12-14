@@ -1,0 +1,113 @@
+<h1>E-mail (SMTP)</h1>
+
+De site draait prima zonder SMTP-configuratie; hij verstuurt alleen geen e-mail: registratie-activering, wachtwoordherstel en notificatie-e-mails worden allemaal stil overgeslagen en er verschijnen geen fouten op de pagina.
+{b}Dus het eerste dat je moet controleren als er "na het registreren geen e-mail binnenkomt", is of SMTP is geconfigureerd.{/b}
+
+:: Configuratie
+
+{code}config/email.php{/code} (of de {code}SMTP_*{/code}-items in {code}.env{/code}, of het {code}smtp{/code}-gedeelte dat de installer in {code}config/installed.php{/code} schrijft):
+
+::code php
+return [
+    'host'       => getenv('SMTP_HOST') ?: ($smtp['host'] ?? ''),
+    'port'       => (int)(getenv('SMTP_PORT') ?: ($smtp['port'] ?? 587)),
+    'username'   => getenv('SMTP_USERNAME') ?: ($smtp['username'] ?? ''),
+    'password'   => getenv('SMTP_PASSWORD') ?: ($smtp['password'] ?? ''),
+    'from_email' => getenv('SMTP_FROM_EMAIL') ?: ($smtp['from_email'] ?? ''),
+    'from_name'  => getenv('SMTP_FROM_NAME') ?: ($smtp['from_name'] ?? $brand['name']),
+    'encryption' => getenv('SMTP_ENCRYPTION') ?: ($smtp['encryption'] ?? 'tls'),
+];
+::end
+
+Prioriteit: {code}.env{/code} → {code}installed.php{/code} → de letterlijke waarden hier. Een lege {code}host{/code} betekent dat er geen e-mail wordt verzonden.
+
+Veelvoorkomende combinaties:
+
+::table
+| Poort | encryption | Omschrijving |
+| --- | --- | --- |
+| 587 | {code}tls{/code} | Standaard verzendpoort; eerst plaintext, dan STARTTLS. {b}Aanbevolen{/b} |
+| 465 | {code}ssl{/code} | Direct TLS; gebruikelijk bij oudere providers |
+| 25 | leeg | Levering tussen servers; veel cloudproviders blokkeren uitgaand 25 |
+::end
+
+{code}from_email{/code} moet overeenkomen met het domein van {code}host{/code}, anders wijst de andere kant het af. {code}from_name{/code} is de weergavenaam; als die leeg is, wordt de sitenaam gebruikt.
+
+:: De drie DNS-records van het verzenddomein
+
+Een geconfigureerde SMTP betekent alleen "er kan worden verzonden"; of het in de inbox terechtkomt, hangt af van deze drie dingen:
+
+::table
+| Record | Doel |
+| --- | --- |
+| SPF | Verklaart welke servers namens jou e-mail mogen versturen. {code}v=spf1 include:... ~all{/code} |
+| DKIM | Ondertekent de e-mail om te bewijzen dat hij niet is gewijzigd. De provider geeft je een TXT-record; voeg het gewoon toe |
+| DMARC | Vertelt de andere kant wat te doen als SPF/DKIM falen. {code}v=DMARC1; p=none; rua=mailto:...{/code} |
+::end
+
+Begin met {code}p=none{/code}, kijk een tijdje en verzamel rapporten, en draai daarna aan naar {code}quarantine{/code} / {code}reject{/code}. {b}Als je SPF overslaat en gewoon verstuurt, gooit Gmail het vrijwel zeker regelrecht in de spam.{/b}
+
+:: E-mailbeleid
+
+{code}config/email-policy.php{/code} blokkeert adressen die duidelijk verzonnen zijn:
+
+::code php
+'reserved_domains' => ['example.com', 'example.net', 'example.org', 'example.edu'],
+'reserved_tlds'    => ['test', 'example', 'invalid', 'localhost', 'local', 'onion'],
+'blocked_domains'  => [],
+::end
+
+::* De gereserveerde domeinen en gereserveerde TLD's komen uit RFC 2606 / 6761 / 7686; e-mail daarnaartoe kan nooit worden bezorgd.
+::* {code}blocked_domains{/code} is voor de sitebeheerder om domeinen toe te voegen die hij niet wil.
+::* Geblokkeerde adressen krijgen allemaal {b}dezelfde melding{/b} ({code}EmailPolicy::REJECT_MESSAGE{/code}); de redenen worden niet per domein gesplitst — ze apart geven is hetzelfde als tegen de beller zeggen
+  "je zit nog één domein verwijderd van doorkomen".
+
+:: Notificatie-e-mails beperken
+
+De melding "nieuw ticket" voor de beheerder wordt gebundeld via {code}admin_notify_window{/code}: wanneer het eerste ticket van een venster binnenkomt, wordt één e-mail verzonden, de rest gaat alleen de database in
+en wordt samen verzonden bij het volgende venster. Standaard 86400 seconden (maximaal één per dag).
+
+De categorie-schakelaars voor notificaties aan gebruikerszijde staan in {code}user_notification_settings{/code}; geen rij betekent de standaard (verzenden).
+
+:: Testen
+
+De snelste manier is om "Wachtwoord vergeten" te doorlopen:
+
+::# Voer een e-mailadres in dat {b}daadwerkelijk post kan ontvangen{/b}.
+::# Controleer of de pagina succes meldt (of het nu is verzonden of niet, de pagina meldt altijd succes — om te voorkomen dat wordt nagegaan of een adres bestaat).
+::# Haal het op in de inbox; als het niet aankomt, controleer het foutenlogboek.
+
+Het logboek bevat SMTP-verbindingsresultaten en foutcodes. Veelvoorkomende:
+
+::table
+| Fout | Oorzaak |
+| --- | --- |
+| {code}Connection refused{/code} | Verkeerde host / poort, of uitgaand verkeer is geblokkeerd |
+| {code}Authentication failed{/code} | Verkeerde gebruikersnaam of wachtwoord, of er is een "autorisatiecode" nodig in plaats van het inlogwachtwoord |
+| {code}Sender address rejected{/code} | Het domein van {code}from_email{/code} is niet een dat dit SMTP-account mag gebruiken |
+| {code}Certificate verify failed{/code} | Verbonden met {code}ssl{/code} naar een dienst die het niet ondersteunt, of de serverklok staat verkeerd |
+::end
+
+Snelle controle op de commandoregel (zonder via Nomen te gaan):
+
+::code bash
+swaks --to you@example.com --from noreply@example.com \
+      --server smtp.example.com:587 --auth LOGIN \
+      --auth-user "<用户名>" --auth-password "<密码>" --tls
+::end
+
+:: Wat je niet moet doen
+
+::* {b}Zet geen e-mailadres van een gebruiker in {code}from_email{/code}{/b}. Het wordt als vervalst behandeld en gaat regelrecht naar de spam.
+::* {b}Stuur dezelfde e-mail niet herhaaldelijk opnieuw{/b}. Activeringsmail heeft een beperking ({code}email_verify_last_sent_at{/code}); het omzeilen ervan is vragen om rate limits.
+::* {b}Zet geen privégegevens behalve de token in de e-mailtekst{/b}. E-mails worden doorgestuurd en gearchiveerd.
+::* {b}Commit het SMTP-wachtwoord niet naar de repository{/b}. {code}config/email.php{/code} is een bestand dat met het pakket wordt verspreid; zet het wachtwoord in {code}.env{/code} of {code}installed.php{/code}.
+
+:: Checklist
+
+::* [ ] {code}host{/code} is niet leeg
+::* [ ] Poort en encryption passen bij elkaar (587+tls / 465+ssl)
+::* [ ] Het domein van {code}from_email{/code} komt overeen met het SMTP-account
+::* [ ] SPF / DKIM / DMARC zijn allemaal geconfigureerd
+::* [ ] Een keer een echte e-mail ontvangen
+::* [ ] Geen authenticatiefouten in het foutenlogboek

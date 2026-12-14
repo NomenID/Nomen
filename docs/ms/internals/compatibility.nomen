@@ -1,0 +1,160 @@
+<h1>Keserasian dan Naik Taraf</h1>
+
+:: Di mana nombor versi berada
+
+Hanya ada satu tempat: kunci {code}version{/code} dalam {code}config/app.php{/code}. {code}build-dist.php{/code} mengambil nama pakej daripadanya, {code}/special/version{/code} memaparkannya,
+{code}/api/version{/code} melaporkannya.
+
+{code}/api/version{/code} {b}hanya melaporkan versi yang sebenarnya berjalan di tapak ini{/b} (akhiran {code}+qb{/code} bagi quickbuild juga dikembalikan seadanya), dan tidak lagi membezakan "versi rasmi terkini / versi tapak ini" kepada dua peringkat.
+
+Untuk mengetahui sama ada ada versi baharu, lihat suapan keluaran: tapak rasmi menyediakan {code}/official-api/releases/latest{/code} melalui plugin {code}official{/code} (yang membaca {code}data/releases.json{/code});
+tapak biasa tiada titik akhir ini secara lalai — hanya menunjuk {code}feed{/code} ke alamat rasmi dalam {code}config/autoupdate.php{/code}. Suapan keluaran membawa alamat muat turun, SHA-256, keutamaan,
+dan versi sokongan minimum.
+
+:: Proses naik taraf
+
+Cara paling stabil ialah membiarkan program memasang sendiri — ia mengenali fail peribadi tapak, membuat sandaran sendiri, dan menjalankan migrasi sendiri:
+
+::code bash
+# 1. 备份（库 + 文件），备份别放 web root
+mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
+
+# 2. 装包：先预演，再执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+
+# 3. 验版本
+curl -s https://<域名>/api/version
+::end
+
+{code}deploy{/code} dan kemas kini automatik menggunakan {code}UpdatePackage{/code} yang sama: peraturan yang sama, dry-run yang sama, sandaran fail yang sama. Senarai "langkau" yang dicetak oleh {code}--dry-run{/code}
+ialah tepat barang peribadi tapak itu — satu bait pun tidak disentuh.
+
+{code}upgrade{/code} melakukan empat perkara: menjalankan migrasi teras, melengkapkan UNID (dalam kelompok 500 baris), mengemas kini rekod versi, dan membersihkan cache sementara.
+Ia {b}tidak akan{/b} mengubah apa-apa dalam {code}config/{/code}, dan tidak akan menyentuh plugin.
+
+Plugin dijalankan secara berasingan:
+
+::code bash
+php bin/nomen plugins migrate
+::end
+
+::: Apabila menggantikan fail secara manual
+
+Jangan salin senarai pengecualian dengan tangan — jana dengan arahan:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Ia mengeluarkan satu baris argumen rsync yang sedia digunakan; peraturan berkongsi sumber yang sama dengan logik pemasangan pakej.
+
+:: Fail terbahagi kepada tiga kategori
+
+Apabila memasang pakej, setiap fail dikendalikan mengikut tiga kategori; peraturan ditulis hanya sekali, dalam {code}src/PackageRules.php{/code}:
+
+::table
+| Kategori | Contoh | Semasa pemasangan pakej |
+| --- | --- | --- |
+| Peribadi tapak | {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, direktori muat naik, {code}public/.user.ini{/code} | Tidak ditimpa, tidak dipadam |
+| Kekalkan jika sudah wujud | {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, fail lain di bawah {code}config/{/code} selain {code}app.php{/code}, {code}public/assets/brand/{/code} | Yang tiada ditambah, yang ada dibiarkan |
+| Fail program | {code}src/{/code}, {code}controllers/{/code}, {code}templates/{/code}, {code}locales/{/code}, {code}public/{/code}, {code}plugins/{/code}, {code}skins/{/code}... | Ditimpa; fail yang tidak diperlukan lagi oleh versi baharu dipadam mengikut senarai |
+::end
+
+{code}config/app.php{/code} ialah satu-satunya pengecualian: ia mengikuti versi baharu — nombor versi dan kunci konfigurasi baharu dihantar melaluinya.
+
+Jika tapak ada fail yang tidak diketahui program (templat laman utama tersuai, kebergantungan yang dipasang manual), tuliskannya ke dalam {code}protect{/code} dalam {code}config/autoupdate.php{/code},
+dan pemasangan pakej tidak akan menyentuhnya juga.
+
+{b}Mengapa ini ditulis ke dalam kod dan bukan ke dalam dokumentasi{/b}: dahulu skrip pembungkusan, arahan deploy, dan dokumentasi operasi masing-masing ada senarai pengecualian sendiri, dan menambah fail peribadi tapak bermakna mengubah tiga tempat.
+Terlepas satu tempat bermakna fail itu akan dipadam pada deploy berikutnya — bukan kerana tidak direkod; ia direkod di tiga tempat, lalu salinannya menyimpang antara satu sama lain.
+
+:: Apa yang dikira perubahan memecahkan (breaking)
+
+::table
+| Perubahan | Memecahkan? | Mengapa |
+| --- | --- | --- |
+| Tambah jadual / tambah lajur (boleh nul) | Tidak | Data lama tidak perlu diubah |
+| Tambah hook / tambah parameter (ditambah di hujung) | Tidak | Callback lama mengabaikan parameter tambahan |
+| Ubah susunan parameter hook / padam hook | Ya | Callback plugin akan menerima data yang tidak sejajar |
+| Ubah struktur jadual teras (buang lajur, ubah jenis) | Ya | Plugin mungkin membaca lajur itu |
+| Ubah medan wajib dalam {code}plugin.json{/code} | Ya | Plugin lama tidak boleh dimuatkan |
+| Ubah nama pemboleh ubah templat | Ya | Templat yang ditimpa kulit akan menerima undefined |
+| Tambah pemboleh ubah templat | Tidak (tetapi kulit tidak akan menggunakannya) | Templat lama mengabaikan pemboleh ubah baharu |
+| Ubah nama kunci dalam {code}config/{/code} | Ya | Konfigurasi tapak lama menjadi tidak sah dan senyap jatuh ke nilai lalai |
+::end
+
+Perubahan yang memecahkan mesti jatuh pada kedudukan {code}major{/code}, dan dokumentasi naik taraf mesti menulis dengan jelas cara bermigrasi.
+
+:: Perbezaan senyap semasa menaik taraf tapak lama
+
+Lebih menyusahkan daripada ranap ialah "tiada ralat, tetapi tingkah laku berubah":
+
+::* Kunci baharu yang tiada dalam {code}config/installed.php{/code} akan menggunakan nilai lalainya. Kebanyakan kes tiada masalah, tetapi berhati-hati dengan kunci seperti {code}pretty_urls{/code},
+   yang mana {b}tidak menulisnya bermaksud true{/b}.
+::* Apabila {code}requires.Nomen{/code} plugin tidak dipenuhi, plugin itu {b}dilangkau secara senyap{/b}, hanya satu baris direkod dalam {code}error_log{/code}. Selepas naik taraf, pastikan
+   menjalankan {code}php bin/nomen plugins list{/code} dan periksa sama ada ada yang berstatus {code}未启用{/code}.
+::* Apabila kulit tiada layout, ia jatuh balik ke kulit lalai — kelihatan "gaya pelik" dan bukannya ralat.
+::* {code}data/build.json{/code} ialah penanda quickbuild; pakej rasmi tidak membawanya. Apabila bertukar dari quickbuild ke pakej rasmi, padamkannya,
+   jika tidak halaman versi akan terus memaparkan maklumat binaan.
+
+:: Mod tanpa pretty URL
+
+{code}app.pretty_urls{/code} dalam {code}config/installed.php{/code}:
+
+::table
+| Nilai | Tingkah laku |
+| --- | --- |
+| {code}true{/code} / tidak ditulis | Laluan biasa ({code}/login{/code}) |
+| {code}false{/code} | Mod rentetan pertanyaan ({code}index.php?page=login{/code}) |
+::end
+
+Pada tapak tanpa pretty URL, {code}Router{/code} mengambil laluan daripada {code}$_GET['page']{/code}, dan {code}Response::redirect(){/code} serta pautan dalam tapak dalam templat ditulis semula oleh
+{code}Url::filterHtml(){/code}. {b}Plugin dan kulit tidak perlu mengubah kod untuk ini{/b}, tetapi alamat mutlak yang ditulis tangan mesti melalui {code}Url::to(){/code}:
+
+::code php
+$url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
+::end
+
+{code}<a href="/example">{/code} yang ditulis tangan akan diubah oleh {code}filterHtml(){/code} dalam mod rentetan pertanyaan (hanya alamat yang tiada fail sebenar di bawah {code}public/{/code} diubah),
+jadi biasanya tidak perlu diuruskan; tetapi alamat yang disusun dengan JS tidak boleh diubah, jadi anda perlu memanggil {code}window.Nomen.url(){/code} sendiri.
+
+:: Persekitaran runtime
+
+::table
+| Perkara | Keperluan |
+| --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 (CI menjalankan ketiga-tiganya) |
+| Sambungan | {code}openssl{/code}, {code}pdo_mysql{/code} atau {code}pdo_sqlite{/code}; pilihan {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
+| SQLite | 3.35+ |
+::end
+
+Tanpa {code}openssl{/code}, OIDC hanya mengeluarkan OAuth biasa (tanpa id_token); tanpa {code}gd{/code}, muat naik avatar merosot kepada mengisi pautan;
+tanpa {code}fileinfo{/code}, muat naik menggunakan pengesanan berdasarkan sambungan fail; tanpa {code}redis{/code}, sesi dan cache jatuh balik ke fail / pangkalan data.
+
+{b}Semua kemerosotan ini adalah senyap{/b}; {code}php bin/nomen doctor{/code} akan menyenaraikan keupayaan persekitaran semasa.
+
+:: Cara penulisan migrasi yang serasi
+
+Apabila menulis migrasi, anggapkan "versi tapak ini mungkin sangat lama":
+
+::code sql
+-- 好：可空列，老数据不用回填
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
+
+-- 坏：非空列没有默认值，老数据直接违反约束
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
+::end
+
+Perubahan yang tidak boleh diterbalikkan (buang lajur, ubah jenis) memerlukan versi berasingan, dan mula-mula buat semua kod yang membaca perkara itu berhenti membacanya, kemudian padam.
+
+:: Senarai semak
+
+::* [ ] Sandaran pangkalan data dan fail sebelum naik taraf; sandaran tidak berada dalam web root
+::* [ ] Kedua-dua {code}upgrade{/code} dan {code}plugins migrate{/code} telah dijalankan
+::* [ ] Tiada plugin yang dilangkau secara senyap dalam {code}plugins list{/code}
+::* [ ] {code}/api/version{/code} mengembalikan nombor baharu
+::* [ ] Halaman versi tiada baki {code}data/build.json{/code}
+::* [ ] Pautan dalam tapak pada tapak tanpa pretty URL telah diperiksa secara sampel

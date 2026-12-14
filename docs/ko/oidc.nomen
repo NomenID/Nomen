@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Nomen은 OAuth 2.0과 OpenID Connect를 모두 제공합니다. 연동하는 쪽이 받는 것은 "이 사용자가 누구인가"이며, 사이트의 다른 데이터에는 일절 관여하지 않습니다:
+
+::* 신원만 필요하고 직접 {code}/api/userinfo{/code}를 호출할 수 있다면: OAuth 2.0 권한 부여 코드 플로우를 사용하세요.
+::* 표준 OIDC 클라이언트: 발견 문서를 읽고 {code}id_token{/code}에서 신원을 직접 가져옵니다. 인터페이스를 다시 호출할 필요가 없습니다.
+
+{b}스위치가 필요 없습니다{/b}: PHP에 openssl 확장이 있으면 항상 사용할 수 있습니다. openssl이 없으면 일반 OAuth만 제공되고 {code}id_token{/code}은 발급되지 않습니다.
+
+:: 먼저 앱을 만드세요
+
+관리자 패널의 "앱" 섹션에서 만들거나, 개방형 플랫폼({code}open-platform{/code} 설치 시)에서 개발자가 직접 만들게 할 수 있습니다. 채워야 할 것이 두 가지입니다:
+
+::table
+| 필드 | 설명 |
+| --- | --- |
+| 콜백 주소 | 권한 부여 코드가 전달되는 곳. {b}바이트 단위로 일치해야 하며{/b}, 슬래시 하나만 더 있어도 안 됩니다 |
+| scope | 신청을 허용할 scope에 체크 |
+::end
+
+만든 뒤 {code}client_id{/code}와 {code}client_secret{/code}을 받습니다. {b}secret은 한 번만 표시됩니다{/b}. 잃어버리면 재설정뿐입니다. PKCE가 필요한 앱은 앱에서 "PKCE 강제"를 체크할 수 있습니다({code}oauth_clients.pkce_required{/code}).
+
+CaelLabID도 그중 하나의 인스턴스이며, 개방형 플랫폼은 {url:https://id.caellab.com/open|https://id.caellab.com/open}에 있습니다. 다른 Nomen 인스턴스는 예제의 도메인을 자신의 것으로 바꾸면 됩니다.
+
+:: scope와 위험
+
+권한 부여 페이지는 위험 등급별로 배치됩니다: 낮은 위험은 기본적으로 체크되어 있고, 중간·높은 위험은 기본적으로 체크되지 않아 사용자가 직접 체크해야 합니다. 중간 또는 높은 위험을 체크하면 제출 전에 한 번 더 확인이 뜹니다.
+
+::table
+| scope | 위험 | 부여되는 것 |
+| --- | --- | --- |
+| {code}openid{/code} | 낮음 | 항상 부여되며 {code}sub{/code}만 |
+| {code}profile{/code} | 낮음 | 사용자 이름, 표시 이름, 아바타 |
+| {code}email{/code} | 중간 | 검증된 이메일 |
+| {code}gender{/code} | 중간 | 성별 |
+| {code}birthdate{/code} | 중간 | 생년월일, {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | 높음 | 사용자를 대신해 Bot 키를 발급하며, 키가 사용자를 대신해 쓸 수 있음 |
+::end
+
+등급은 {code}config/app.php{/code}의 {code}scope_risks{/code}에서 변경하며 {code}low{/code} / {code}medium{/code} / {code}high{/code}만 인정합니다. 플러그인이 추가한 scope가 위험을 선언하지 않으면 {code}high{/code}로 계산됩니다. 변경 후 발견 문서의 scope 목록이 따라가지 않는다면 여기가 빠진 것입니다.
+
+{code}quick-central-login{/code}이 설치된 사이트에서는 퍼스트파티 앱이 확인을 통째로 건너뜁니다 — "이 앱은 이 사이트 자신의 것"이라는 설계이며, 사용자 측에 남는 힌트는 콜백 안의 {code}spicallogin{/code}뿐입니다.
+
+:: 엔드포인트
+
+::table
+| 주소 | 용도 |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | 발견 문서: 엔드포인트, scope, 서명 알고리즘. 표준 클라이언트는 보통 이것만 읽습니다 |
+| {code}/oidc/jwks.json{/code} | {code}id_token{/code}의 서명 공개 키(RS256), {code}kid{/code} 포함 |
+| {code}/oauth/authorize{/code} | 권한 부여 페이지(OAuth와 OIDC 공용) |
+| {code}/oauth/token{/code} | 권한 부여 코드를 토큰으로 교환, 토큰 갱신 |
+| {code}/api/userinfo{/code} | 사용자 정보 읽기(Bearer) |
+| {code}/api/token-info{/code} | 토큰이 유효한지 확인 |
+| {code}/oauth/revoke{/code} | 토큰 취소 |
+::end
+
+발견 문서의 {code}issuer{/code}는 {code}base_url{/code}에서 가져오며, 연동하는 쪽은 {code}iss{/code}를 이를 기준으로 검증합니다.
+
+{b}nginx는 {code}/.well-known/{/code}을 통과시켜야 합니다{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+빠뜨렸을 때의 증상: "발견 문서만 404, 나머지 엔드포인트는 정상" — OIDC를 구현하지 않은 것으로 오인되기 쉽습니다.
+
+:: 권한 부여 코드 플로우
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+사용자가 확인하면 돌아옵니다:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}{code}state{/code}는 반드시 검증{/b}해야 합니다. 안 하면 CSRF입니다.
+::* {b}{code}spicallogin{/code}은 "빠른 로그인" 표시에 불과합니다{/b}. 값을 비교하지 마세요(사이트마다 다릅니다). 보이면 힌트로 취급하세요.
+::* {code}code{/code}는 {b}10분{/b} 동안 유효하며 한 번 쓰면 즉시 무효화됩니다.
+
+토큰으로 교환:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+{code}client_id{/code} / {code}client_secret{/code}을 폼에 넣는 방법도 있으며 둘 다 지원합니다. 응답:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: 토큰
+
+::table
+| 종류 | 유효 기간 |
+| --- | --- |
+| 권한 부여 코드 | 10분 |
+| access_token | 1시간 |
+| refresh_token | 180일. {b}한 번 갱신하면 이전 것은 즉시 무효{/b} |
+::end
+
+토큰은 해시로만 저장됩니다. 발급된 후에는 사이트 자신도 원문을 얻을 수 없습니다. 취소는 {code}POST /oauth/revoke{/code}({code}token{/code} + 선택적 {code}token_type_hint=access_token|refresh_token{/code})로 하며 항상 200을 반환합니다.
+
+갱신 시 새 {code}refresh_token{/code}의 유효 기간은 다시 180일부터 계산됩니다.
+
+:: id_token
+
+{code}id_token{/code}은 RS256으로 서명된 JWT이며 {code}kid{/code}가 JWKS와 대응합니다.
+
+::table
+| claim | 언제 있는가 | 설명 |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | 항상 | {code}aud{/code}는 client_id. {code}exp{/code}는 {code}access_token_ttl{/code}에 따름 |
+| {code}nonce{/code} | 권한 부여 요청에 {code}nonce{/code}가 있었을 때 | 그대로 되받아 쓰며, 비교는 클라이언트가 직접 |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | scope에 {code}profile{/code}이 포함될 때 | {code}picture{/code}는 절대 주소 |
+| {code}email{/code} / {code}email_verified{/code} | scope에 {code}email{/code}이 포함될 때 |  |
+| {code}gender{/code} | scope에 {code}gender{/code}가 포함될 때 | 값은 {code}config/genders.php{/code}가 결정 |
+| {code}birthdate{/code} | scope에 {code}birthdate{/code}가 포함될 때 | {code}YYYY-MM-DD{/code}. 입력하지 않으면 이 claim은 나오지 않음 |
+::end
+
+{b}{code}sub{/code}는 앱 단위{/b}입니다: 같은 사람도 앱이 다르면 {code}sub{/code}가 다르며, {code}/api/userinfo{/code}가 반환하는 값과 같습니다. 앱을 넘어 연결하려면 다른 수단이 필요합니다.
+
+토큰을 갱신하면 {code}id_token{/code}도 다시 발급되지만 {code}nonce{/code}는 되받아 쓰지 않습니다(규격이 요구하는 것은 권한 부여 코드 단계뿐).
+
+:: 서명 키
+
+첫 사용 시 RSA 2048이 생성되어 {code}data/oidc-key.json{/code}에 저장됩니다(0600, 저장소에도 릴리스 패키지에도 들어가지 않음).
+
+::* {b}이 파일을 지우면 키를 바꾼 것과 같습니다{/b}: JWKS를 캐시했던 연동 쪽은 다시 가져와야 하며, 이미 발급된 id_token은 전부 검증에 실패합니다.
+::* 여러 머신에서 키를 공유하려면 {code}data/{/code}를 공유해야 합니다.
+::* openssl이 없으면 {code}jwks.json{/code}은 빈 목록을 반환하고 {code}/oauth/token{/code}은 {code}id_token{/code}을 발급하지 않습니다. 나머지는 정상적으로 진행됩니다.
+
+:: id_token 검증
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}payload만 읽고 서명을 검증하지 않는 것은 금물{/b}: {code}id_token{/code}은 JWT이고 payload는 base64 — 누구나 바꿀 수 있습니다.
+
+:: 사용자 정보
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+필드는 scope에 따라 부여됩니다: {code}openid{/code}는 {code}sub{/code}, {code}profile{/code}은 {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}, {code}email{/code}은 {code}email{/code} / {code}email_verified{/code},
+{code}gender{/code}는 {code}gender{/code}, {code}birthdate{/code}는 {code}birthdate{/code}({code}YYYY-MM-DD{/code})를 줍니다. 마지막 두 개를 입력하지 않으면 {code}null{/code}이 반환되며, 연동하는 쪽은 그에 따라 이전 값을 지울 수 있습니다.
+
+::* {b}{code}avatar{/code}는 사이트 내부 상대 경로일 수 있습니다{/b}. 사용하기 전에 사이트 주소를 앞에 붙이세요.
+::* {b}{code}sub{/code}는 앱 단위{/b}입니다. 앱을 넘어 같은 사람을 식별하는 데 쓰지 마세요.
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| 형태 | 한 번 쓰는 서명 토큰 | 매번 Bearer로 호출해야 함 |
+| {code}picture{/code} | 절대 주소 | {code}avatar{/code}는 사이트 내부 상대 경로 |
+| claim 커스터마이즈 | {code}oidc.claims{/code} 훅 | {code}userinfo.claims{/code} 훅 |
+::end
+
+두 훅은 서로 통하지 않습니다: {code}oidc.claims{/code}는 id_token에만 영향을 줍니다.
+
+:: 속도 제한
+
+::table
+| 엔드포인트 | 제한(요청하는 IP별) |
+| --- | --- |
+| {code}/oauth/token{/code} | 분당 30회 |
+| {code}/api/userinfo{/code} | 분당 60회 |
+| {code}/api/token-info{/code} | 분당 30회 |
+::end
+
+초과하면 429를 반환하고 응답 헤더에 {code}Retry-After{/code}가 붙습니다. {b}서버 간 호출에서는 사용자별로 토큰을 교환하지 마세요{/b}. access_token을 만료까지 캐시하세요.
+
+:: 오류
+
+통일된 형식:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | 흔한 원인 |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret이 틀림, 또는 인증 방식이 잘못됨 |
+| {code}invalid_grant{/code} | 코드 만료, 이미 사용됨, 또는 redirect_uri 불일치 |
+| {code}invalid_request{/code} | 파라미터 누락, 또는 {code}response_type{/code} 오류 |
+| {code}invalid_scope{/code} | 체크하지 않은 scope를 신청함 |
+| {code}rate_limited{/code} | 속도 제한에 걸림 |
+::end
+
+{code}redirect_uri{/code} 불일치가 가장 흔한 경우입니다. 디버깅할 때 양쪽 주소를 각각 출력해 한 글자씩 비교하고, 끝의 슬래시, http/https, 포트 번호에 주의하세요.
+
+:: 테스트
+
+실제 계정 없이도 대부분 검증할 수 있습니다:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+구조가 맞고 {code}kid{/code}가 공개 키와 일치하면 서명 체인이 통하는 것입니다. 실제 로그인은 여전히 사용자가 권한 부여를 승인해야 합니다(두 단계 검증이 더해질 수도 있습니다).
+
+:: 함정
+
+::* {b}리버스 프록시가 {code}/oauth/*{/code}만 통과시킴{/b}: 발견 문서가 404.
+::* {b}Cloudflare가 {code}/.well-known/*{/code}을 캐시함{/b}: 키를 교체해도 연동하는 쪽은 여전히 옛것을 받습니다. 이 경로에는 짧은 캐시를 주세요.
+::* {b}{code}iss{/code}와 {code}base_url{/code} 불일치{/b}: 도메인은 바꿨는데 {code}base_url{/code}을 안 바꿔서, 모든 연동 쪽의 {code}iss{/code} 검증이 실패합니다.
+::* {b}개인 키 파일 권한{/b}: {code}data/oidc-key.json{/code}은 0600이어야 하고 소유자는 {code}www{/code}여야 합니다.
+::* {b}{code}redirect_uri{/code}에 슬래시 하나가 많음{/b}: 권한 부여 코드를 토큰으로 교환할 때 즉시 {code}invalid_grant{/code}가 됩니다.
+
+:: 체크리스트
+
+::* [ ] 발견 문서가 200을 반환하고 {code}issuer{/code}가 올바른 주소
+::* [ ] {code}jwks.json{/code}에 {code}kid{/code}가 있음
+::* [ ] nginx가 {code}/.well-known/{/code}을 통과시킴
+::* [ ] {code}data/oidc-key.json{/code}이 백업에 있음
+::* [ ] {code}state{/code}를 검증함
+::* [ ] 서명을 검증하고 {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code}를 확인함
+::* [ ] {code}sub{/code}를 사용자 기본 키로 사용(이메일 아님)
+::* [ ] {code}refresh_token{/code}을 저장하고 "이전 것 무효화"를 처리함
+::* [ ] 토큰을 만료까지 캐시하고 요청마다 교환하지 않음

@@ -1,0 +1,58 @@
+<h1>검색</h1>
+
+검색은 패키지에 포함된 플러그인({code}plugins/search/{/code})이며 {b}기본적으로 활성화되어 있지 않습니다{/b}. Pages 플러그인의 발행된 페이지를 검색하며, 초안은 나타나지 않습니다.
+
+:: 켜기
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code}는 마운트 지점입니다. 관리 영역의 «연결 지점»에서도 바꿀 수 있습니다.
+
+:: 엔진
+
+::table
+| {code}engine{/code} | 설명 |
+| --- | --- |
+| {code}db{/code}(기본) | {code}pages{/code} 테이블에 {code}LIKE{/code}를 실행합니다. 제목 일치가 앞에 옵니다. 아무것도 설치할 필요 없음 |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | OpenSearch와 동일. 설정은 {code}elasticsearch{/code} 섹션에 작성 |
+::end
+
+외부 엔진에 연결할 수 없으면 {b}자동으로 {code}db{/code}로 폴백{/b}하고, 로그에 한 줄만 남깁니다. 검색창이 500을 내지는 않습니다.
+
+:: 인덱스 구축
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code}는 인덱스 구축이 필요 없습니다. {code}--fresh{/code}에는 창이 있습니다(먼저 비우고 채우기). 대형 사이트가 무중단을 어떻게 실현하는지는
+{link:integrate/search-backends.md|검색 백엔드} 참조.
+
+:: API
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+{code}query.search{/code}의 {code}total{/code}, {code}engine{/code}, {code}results{/code}를 반환합니다({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: 상세
+
+설정 항목, 캐시, 중국어 형태소 분석, 재구축 창: {link:plugins/search.md|공식 플러그인 / Search} 및
+{link:integrate/search-backends.md|검색 백엔드} 참조.

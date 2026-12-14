@@ -1,0 +1,112 @@
+<h1>Nadpisywanie szablonów</h1>
+
+Sposobem skórki na zmianę wyglądu jest {b}umieszczenie pliku o tej samej nazwie{/b}. Gdy rdzeń renderuje {code}login{/code}, najpierw szuka w katalogu skórki; jeśli znajdzie, używa Twojego, jeśli nie, używa rdzenia.
+
+:: Kolejność wyszukiwania
+
+{code}Response::view('login', $data){/code}:
+
+::# {code}skins/<skin>/templates/login.php{/code} bieżącej skórki
+::# {code}skins/<default>/templates/login.php{/code} domyślnej skórki
+::# {code}templates/login.php{/code} rdzenia
+
+Szablony wtyczek ({code}@<slug>/<name>{/code}) mają dodatkowy poziom:
+
+::# Bieżąca skórka {code}skins/<skin>/templates/@example/list.php{/code}
+::# Domyślna skórka {code}skins/<default>/templates/@example/list.php{/code}
+::# Własny szablon wtyczki {code}plugins/example/templates/list.php{/code}
+
+Dzięki temu {b}szablony wtyczek też mogą uzyskać spójny wygląd dzięki skórce{/b} — to klucz do tego, że wtyczki i skórki można utrzymywać osobno.
+
+:: Co nadpisywać
+
+::table
+| Co zmienić | Nadpisanie | Opis |
+| --- | --- | --- |
+| Układ strony logowania | {code}templates/login.php{/code} | Nazw pól formularza i {code}action{/code} nie można zmieniać; po zmianie logowanie przestanie działać |
+| Strona rejestracji | {code}templates/register.php{/code} | Jak wyżej |
+| Strona główna | {code}templates/home.php{/code} | Jeśli chodzi tylko o układ, tytuł i przyciski łatwiej zmienić w „Stronie głównej" w panelu administracyjnym |
+| Powłoka stron specjalnych | {code}templates/special.php{/code} | Używają jej zarówno strony wersji, jak i strony licencji |
+| Cztery strony odzyskiwania konta | {code}templates/recovery*.php{/code} | Cztery strony to jedna grupa; zmieniasz jedną, zmieniasz wszystkie |
+::end
+
+Których zmiennych może używać każdy szablon, sprawdź w {link:../templates/index.md|referencji szablonów} — ten dokument jest generowany ze wszystkich miejsc wywołania {code}Response::view(){/code} i jest bardziej wiarygodny niż lista pisana ręcznie.
+
+:: Zmienne pochodzą od wywołującego
+
+Zmienne w szablonie pochodzą z tablicy w {code}Response::view('login', [...]){/code}; skórka nie może ot tak zażądać dodatkowej. Żeby szablon miał dodatkową zmienną, trzeba zmienić kod rdzenia — dlatego {b}nadpisując szablon, używaj oryginalnych zmiennych{/b}, nie dodawaj własnych.
+
+Konkretny przykład (zmienne {code}templates/login.php{/code}):
+
+::code php
+/**
+ * @var string $error
+ * @var bool $success
+ * @var string $redirect_to
+ * @var bool $requireCaptcha
+ * @var array $failedMethods
+ * @var array $methods
+ */
+::end
+
+Zmieniając wygląd, zachowaj wszystkie te zmienne i ruszaj tylko strukturę HTML oraz klasy.
+
+:: Powłoka strony i hierarchia treści
+
+Layouty ({code}layouts/{/code}) odpowiadają za powłokę, szablony ({code}templates/{/code}) za treść. Te dwie rzeczy są rozdzielone:
+
+::* Zmieniasz tylko nagłówek/stopkę → ruszasz layout
+::* Zmieniasz tylko wnętrze jednej strony → ruszasz szablon
+::* Zmieniasz kolorystykę → ruszasz zmienne CSS (zobacz {link:assets.md|Zasoby statyczne})
+
+Skopiowanie całego HTML strony do szablonu i zostawienie layoutowi tylko {code}$content{/code} też zadziała, ale wtedy gdy rdzeń zaktualizuje layout (np. doda nowy meta), zostaniesz w tyle. {b}Jeśli możesz zmienić tylko layout, nie kopiuj szablonu.{/b}
+
+:: Trzy tryby strony głównej
+
+Strona główna nie ma jednego stałego szablonu; zależy od tego, jak skonfigurujesz „Stronę główną" w panelu administracyjnym:
+
+::table
+| Tryb | Renderowanie |
+| --- | --- |
+| Domyślny | {code}templates/home.php{/code} |
+| Wskazana strona Pages | {code}templates/home-page.php{/code} (treść pochodzi z zawartości strony) |
+| {code}config/home-*.php{/code} | {code}templates/home-custom.php{/code} (powłoka; treść zwraca ten plik) |
+::end
+
+Nadpisanie {code}home.php{/code} wpływa tylko na pierwszy tryb. Gdy administrator zmieni tryb, Twoje nadpisanie przestaje działać — to zamierzone zachowanie, nie błąd.
+
+:: Własne fragmenty skórki
+
+Skórka może mieć własny katalog {code}partials/{/code}, a layout może je bezpośrednio {code}require{/code}ować:
+
+::code php
+<?php require __DIR__ . '/../partials/header-ad.php'; ?>
+::end
+
+{b}Fragmenty, których nie zamierzasz nadpisywać, możesz tak pisać bez problemu{/b}; jeśli chcesz, żeby ten fragment też mógł być zastąpiony przez inną skórkę zamiast „bieżącej skórki" (np. zrobiłeś rodzinę skórek), umieść go w {code}templates/{/code} i pobieraj przez {code}Skins::template(){/code}:
+
+::code php
+<?php require \Nomen\Src\Skins::template('_site_sky'); ?>
+::end
+
+Dwa publiczne fragmenty rdzenia ({code}_lang_picker{/code}, {code}_mobile_menu{/code}) działają właśnie w ten sposób; skórki mogą je nadpisywać, a wtyczki wykorzystywać ponownie.
+
+:: Nie zmieniaj plików rdzenia
+
+{code}templates/{/code} i {code}public/css/{/code} należą do rdzenia; jeśli skórka je zmieni, następna aktualizacja nadpisze zmiany. Wszystkie zmiany umieszczaj w katalogu skórki:
+
+::code
+skins/example/
+├── layouts/
+├── templates/
+├── partials/
+├── i18n/
+└── assets/          由 /skin-assets/example/ 发出
+::end
+
+:: Lista kontrolna
+
+::* [ ] W nadpisanym szablonie nie brakuje żadnej zmiennej
+::* [ ] {code}method{/code} / {code}action{/code} / nazwy pól / pole CSRF formularza są nietknięte
+::* [ ] Wszystkie trzy tryby strony głównej przełączono po razie i sprawdzono
+::* [ ] Po powrocie do domyślnej skórki strona nadal działa (dowód, że nadpisanie nie zanieczyszcza rdzenia)

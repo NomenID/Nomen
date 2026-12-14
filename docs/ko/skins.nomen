@@ -1,0 +1,57 @@
+<h1>스킨</h1>
+
+스킨은 사이트의 모습을 결정하며 라우팅이나 데이터에는 손대지 않습니다. 스킨은 {code}skins/<slug>/{/code} 디렉터리와 {code}skin.json{/code} 하나로 구성됩니다.
+
+:: 활성화와 선택
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: 로그인하지 않은 방문자가 보는 것. {code}DEFAULT_SKIN{/code} 환경 변수가 우선합니다.
+::* {code}enabled{/code}: 사용자가 설정 페이지에서 고를 수 있는 것. 키 전체를 쓰지 않으면 제한이 없습니다.
+::* {code}default{/code}가 존재하지 않는 스킨을 가리키면 목록의 첫 번째 사용 가능한 스킨으로 자동 넘어갑니다.
+::* 사용자의 선택이 우선: 계정 설정 → {code}nomen_skin{/code} 쿠키 → 사이트 기본값.
+
+:: 세 가지 레이아웃이 모두 있어야 함
+
+::table
+| 레이아웃 | 사용처 |
+| --- | --- |
+| {code}default{/code} | 직접 렌더링되는 모든 페이지 |
+| {code}app{/code} | 로그인 후의 앱 영역(Vue 셸) |
+| {code}admin-app{/code} | 관리 영역(Vue 셸) |
+::end
+
+{b}코어에는 레이아웃 폴백이 없습니다{/b}: 레이아웃이 하나 빠지면 기본 스킨의 같은 이름 레이아웃으로만 넘어가며, 이 스킨이 바로 기본 스킨이라면 그 페이지는 곧바로 500을 냅니다.
+
+:: 공식 스킨
+
+::table
+| 스킨 | 위치 | 설치 |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | 기본: 별이 빛나는 배경, 카드형 인증 페이지 | 패키지 동봉 |
+| {link:skins/nomen-ssr.md|nomen-ssr} | 경량: 별지도 없음, 텍스트 우선, 좁은 컬럼 | 수동 설치 |
+::end
+
+2026-11-25부터 {code}nomen-ssr{/code}는 릴리스 패키지에 더 이상 동봉되지 않습니다. 필요하면 {code}skins/nomen-ssr/{/code}에 수동으로 clone하세요.
+
+둘 다 코어의 {code}public/css/style.css{/code}를 사용합니다. 스킨 자체에는 스타일시트가 없으며, 색상은 CSS 변수로 바꿉니다.
+
+:: 직접 작성하기
+
+스켈레톤에서 시작하세요: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| 주제 | 문서 |
+| --- | --- |
+| 디렉터리, 설치, 첫 변경 | {link:skin-dev/index.md|스킨 작성} |
+| 레이아웃의 역할과 필수 호출 | {link:skin-dev/layouts.md|레이아웃} |
+| 템플릿 덮어쓰기의 검색 순서 | {link:skin-dev/templates.md|템플릿 덮어쓰기} |
+| CSS 변수, 밝음/어두움, RTL, {code}?v={/code} | {link:skin-dev/assets.md|정적 리소스} |
+| 릴리스 및 활성화 규칙 | {link:skin-dev/release.md|스킨 출시} |
+::end

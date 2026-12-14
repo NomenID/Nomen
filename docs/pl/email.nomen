@@ -1,0 +1,108 @@
+<h1>E-mail i powiadomienia</h1>
+
+E-mail służy do dwóch celów: {b}związane z kontem{/b} (aktywacja, odzyskiwanie, kod weryfikacji dwuetapowej) oraz {b}kopie powiadomień wewnętrznych witryny{/b}.
+Gdy SMTP nie jest skonfigurowane, oba są po cichu pomijane——funkcja nie jest zepsuta, po prostu użytkownik ich nie otrzymuje.
+
+Jak skonfigurować SMTP i ustawić SPF/DKIM, zobacz {link:integrate/smtp.md|E-mail (SMTP)}. Ta strona opisuje wewnętrzny mechanizm e-maili i powiadomień witryny.
+
+:: Szablony e-maili
+
+::table
+| E-mail | Wyzwalacz | Szablon |
+| --- | --- | --- |
+| Aktywacja | Po rejestracji | Wbudowany, przycisk prowadzi do {code}/activate{/code} |
+| Potwierdzenie zmiany e-maila | Użytkownik dodaje/zmienia e-mail | Wbudowany |
+| Resetowanie hasła | Prośba użytkownika | Wbudowany |
+| Kod weryfikacji dwuetapowej | Logowanie wymaga drugiego czynnika i wybrano e-mail | Wbudowany (krótki tekst) |
+| Zgłoszenie odzyskiwania zatwierdzone | Zatwierdzone przez administratora | Wbudowany, przycisk prowadzi do jednorazowego linku |
+| Powiadomienie administratora o nowym zgłoszeniu | Jest nowe odwołanie | Wbudowany, podsumowanie w oknie |
+| E-mail powiadomienia | Po zapisaniu powiadomienia wewnętrznego | Zgodnie z treścią powiadomienia |
+::end
+
+Wszystkie e-maile przechodzą przez {code}EmailTemplate{/code}: ujednolicony nagłówek (nazwa witryny, logo), styl przycisków, stopka (marka + e-mail wsparcia).
+{b}Nazwa witryny, logo i adres pochodzą z konfiguracji marki{/b}, nie wpisuj ich na sztywno w szablonie.
+
+Prefiks tematu to {code}EmailTemplate::subjectPrefix(){/code}, a treść ma postać {code}[Nazwa witryny] temat{/code}.
+
+:: Co może kontrolować użytkownik
+
+::table
+| Ustawienie | Gdzie się znajduje |
+| --- | --- |
+| Przełącznik kategorii powiadomień | {code}user_notification_settings{/code} |
+| Adres e-mail | {code}user_emails{/code} (główny e-mail decyduje o adresie odbiorcy) |
+::end
+
+Brak rekordu oznacza ustawienie domyślne (wyślij). Użytkownik zmienia to w {code}/settings/notifications{/code}.
+
+:: Kategorie powiadomień
+
+Powiadomienia wewnętrzne dzielą się na trzy kategorie ({code}NotificationHelper::CATEGORY_LABELS{/code}):
+
+::table
+| Typ | Opis |
+| --- | --- |
+| Ważne powiadomienia systemowe | Związane z bezpieczeństwem, {b}niezależne od przełącznika użytkownika{/b} |
+| Ogólne powiadomienia systemowe | Typ ogłoszeń witryny |
+| Interakcje systemowe | Ktoś cię wspomniał, coś twojego zostało obsłużone, itp. |
+::end
+
+Ważnych powiadomień nie można wyłączyć——wyłączenie oznaczałoby, że użytkownik przegapi wiadomości typu „twoje hasło zostało zmienione".
+
+:: Ograniczanie wysyłki
+
+::table
+| Scenariusz | Ograniczenie |
+| --- | --- |
+| Ponowne wysłanie e-maila aktywacyjnego | {code}email_verify_last_sent_at{/code}, ten sam adres wysyłany tylko raz w krótkim czasie |
+| Powiadomienie administratora o nowym zgłoszeniu | {code}admin_notify_window{/code} (domyślnie 86400 sekund = maks. jeden dziennie) |
+::end
+
+Zasada powiadomień o zgłoszeniach: gdy w oknie pojawi się {b}pierwsze{/b} zgłoszenie, natychmiast wysyłane jest jedno podsumowanie; kolejne zgłoszenia w oknie są tylko zapisywane, nie wysyłane,
+i wysyłane razem po otwarciu następnego okna.
+
+:: Odrzucane adresy
+
+{code}config/email-policy.php{/code} blokuje zarezerwowane domeny i zarezerwowane TLD ({code}example.com{/code}, {code}.test{/code}, {code}.invalid{/code} itp.).
+Zablokowane adresy otrzymują {b}ten sam komunikat{/b}, bez rozróżniania powodów według domeny.
+
+Dodawanie domen, z których nie chcesz otrzymywać e-maili:
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: Rozwiązywanie problemów z niewysłanymi e-mailami
+
+::# Sprawdź, czy {code}smtp.host{/code} w {code}.env{/code} / {code}installed.php{/code} nie jest pusty.
+::# Poszukaj {code}SMTP{/code} lub {code}mail{/code} w dzienniku błędów, sprawdź wynik połączenia i kod błędu.
+::# Spróbuj raz osobno z wiersza poleceń za pomocą {code}swaks{/code} (polecenie jest w {link:integrate/smtp.md|SMTP}).
+::# Odbiorca trafia do spamu? Sprawdź SPF / DKIM / DMARC.
+
+{b}Strona zawsze pokazuje „Wysłano"{/b}, niezależnie od tego, czy faktycznie wysłano——to zapobiega wykrywaniu istnienia adresu e-mail na podstawie „czy wysłano pomyślnie".
+Więc można oceniać tylko na podstawie logów.
+
+:: Zmiana szablonów e-maili
+
+Główne szablony znajdują się w {code}src/EmailTemplate.php{/code} (struktura) oraz w treści e-maili kontrolerów. Teksty zmieniaj przez klucze {code}t(){/code},
+nie edytuj bezpośrednio stringów: e-maile też muszą podążać za językiem.
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: Pułapki
+
+::* {b}{code}from_email{/code} nie zgadza się z kontem SMTP{/b}: odrzucone przez odbiorcę.
+::* {b}Względne linki w e-mailu{/b}: użytkownik otwiera {code}http://localhost/...{/code}. Linki zawsze buduj jako adresy bezwzględne za pomocą {code}base_url{/code}.
+::* {b}Duże załączniki{/b}: nie wrzucaj dokumentów do e-maila, wysyłaj tylko linki.
+::* {b}Wrażliwe dane w e-mailach powiadomień{/b}: e-maile mogą być przekazywane dalej; w treści powiadomienia pisz tylko „co się stało", nie szczegóły.
+
+:: Lista kontrolna
+
+::* [ ] SMTP skonfigurowany, na prawdziwy adres e-mail przyszła jedna wiadomość
+::* [ ] Prefiks tematu pokazuje nazwę witryny, nie wartość domyślną
+::* [ ] Linki w e-mailu są adresami bezwzględnymi i da się je otworzyć
+::* [ ] Ważne powiadomienia nie są wyłączane przełącznikiem użytkownika
+::* [ ] Zablokowane domeny dodane w razie potrzeby
+::* [ ] W dzienniku błędów nie ma błędu uwierzytelniania SMTP

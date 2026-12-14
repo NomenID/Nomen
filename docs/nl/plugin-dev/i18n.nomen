@@ -1,0 +1,114 @@
+<h1>Meertaligheid</h1>
+
+De interface-teksten van de site gebruiken hetzelfde mechanisme: {b}de sleutel is de Engelse originele zin{/b}; tijdens runtime wordt het woordenboek geraadpleegd op basis van de taal van de bezoeker, en als de sleutel niet gevonden wordt, wordt de originele zin getoond.
+De core heeft 25 talen ({code}locales/*.json{/code}); de termen van een plugin staan in zijn eigen {code}i18n/{/code}.
+
+:: Hoe je het in code schrijft
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+In de template:
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+Drie regels:
+
+::# {b}De sleutel is een volledige Engelse zin{/b}, geen identifier. Schrijf {code}'Bookmarks'{/code}, niet {code}'bookmarks.title'{/code}.
+   De vertaler krijgt de zin zelf en begrijpt ook zonder de code waar het over gaat.
+::# {b}Plaatshouders gebruik je met {code}{:名字}{/code}{/b} en parameters geef je door met een associatieve array. {code}--check{/code} controleert of de plaatshouders in origineel en vertaling overeenkomen; als ze niet overeenkomen, meldt het een fout.
+::# {b}De inhoud van het woordenboek moet geëscaped worden{/b}. {code}t(){/code} geeft de originele tekst terug en sommige sleutels bevatten {code}<a>{/code} (ook in de core), dus ontsnap niet het hele stuk met {code}htmlspecialchars(){/code};
+   wat geëscaped moet worden, zijn de ingevoegde parameters en de gebruikersinvoer.
+
+{code}{:sitename}{/code} wordt automatisch vervangen door de sitenaam; je hoeft het niet door te geven op de aanroepplaats en je moet het ook niet vertalen.
+
+:: Het woordenboek van de plugin
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+Het formaat is een platte JSON:
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+De zoekvolgorde tijdens runtime is: {b}woordenboek van de core{/b} in de huidige taal → {b}woordenboek van de plugin{/b} in de huidige taal → Engels woordenboek van de core → Engels woordenboek van de plugin → originele zin.
+Daardoor overschrijven sleutels van de plugin nooit sleutels met dezelfde naam in de core, en hoef je termen die de core al heeft niet te herhalen.
+
+:: Ook teksten in het manifest zijn sleutels
+
+{code}description{/code}, {code}specialPages.title{/code} en {code}adminPages.title{/code} / {code}description{/code} van {code}plugin.json{/code} gaan bij het renderen allemaal door {code}t(){/code}, dus het zijn ook sleutels en ze horen in het woordenboek:
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: 25 bestanden, ontbreekt er één, dan wordt het rood
+
+{code}extract.php{/code} scant de {code}t('...'){/code}-aanroepen en manifestteksten in de pluginmap en eist vervolgens dat er onder {code}i18n/{/code}{b}voor elke taal een bestand is en elke sleutel aanwezig is{/b}.
+Talen die nog niet vertaald zijn, mogen voorlopig Engels bevatten, maar een bestand mag niet ontbreken.
+
+Minimale procedure om één nieuwe tekst toe te voegen:
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} is pas geslaagd als het {code}检查通过：N 个域、M 个键，每个语言文件都齐全。{/code} uitvoert. Het meldt ook:
+
+::table
+| Melding | Betekenis |
+| --- | --- |
+| {code}[缺] 代码里有、核心en 没有{/code} | Een nieuw geschreven sleutel staat niet in {code}en.json{/code} |
+| {code}[悬] 核心en 有、代码里扫不到{/code} | Tekst is gewijzigd maar de oude sleutel staat er nog; verwijder hem na controle |
+| {code}[缺条目] <语言> <键>{/code} | Dit taalbestand mist deze term |
+| {code}[占位符不一致]{/code} | Het origineel heeft {code}{:name}{/code} maar de vertaling niet (of omgekeerd) |
+::end
+
+{b}Verander niet zomaar de formulering van oude sleutels.{/b} Eén sleutel wijzigen betekent dat alle 25 taalbestanden aangepast moeten worden en de koppeling met de vertalingen breekt. Moet er iets veranderen, doe dat dan op een nieuwe sleutel; markeer de oude als zwevend en verwijder hem daarna.
+
+:: Grenzen van de scan
+
+{code}extract.php{/code} herkent alleen {b}letterlijke argumenten{/b}:
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+Stel teksten dus niet samen met variabelen; schrijf direct het letterlijke argument. Voor interfaces van het beheerpaneel die vast Chinees zijn, houd je bij {code}tIn('zh-hans', ...){/code} het tweede argument een pure variabele.
+
+:: Frontend en zelfstandige ingangen
+
+::* Het frontend-woordenboek loopt via {code}/i18n/<语言>{/code}; de core levert ook de termen uit de {code}i18n/{/code} van de plugin mee, dus in Vue / JS gebruik je {code}t(){/code} gewoon zoals altijd.
+::* Zelfstandige ingangen zoals de installatiewizard gebruiken {code}nomen_install_t(){/code}; de sleutel is ook hier de Engelse originele zin.
+::* De sleutels van e-mailsjablonen worden apart verzameld in {code}src/EmailTemplate.php{/code} en worden niet gescand als normale aanroepplaatsen.
+
+:: Wat je niet moet doen
+
+::* {b}Lees {code}locales/{/code} niet in de plugin.{/b} Dat zijn core-bestanden; pad en formaat kunnen veranderen; gebruik {code}t(){/code}.
+::* {b}Schrijf geen logica die per taal vertakt.{/b} Wil je «de Chinese site toont A, de Engelse site toont B», gebruik dan verschillende sleutels met {code}t(){/code}, niet {code}if (locale === 'zh-hans'){/code}.
+::* {b}Stop gebruikersinvoer niet direct in sleutels.{/b} Sleutels zijn vast; parameters lopen via {code}{}{/code}.

@@ -1,0 +1,92 @@
+<h1>Wielojęzyczność</h1>
+
+Interfejs witryny obsługuje {b}25 języków{/b} ({code}locales/*.json{/code}); klucz to oryginalne zdanie angielskie. Zmiana języka nie zmienia URL-a — działa przez cookie + preferencje konta.
+
+:: Jak ustalany jest język
+
+Priorytet od najwyższego do najniższego:
+
+::# {code}?lang=<code>{/code} parametr zapytania (wejście zgodności)
+::# Preferencje konta ({code}users.locale{/code})
+::# cookie
+::# {code}Accept-Language{/code} przeglądarki
+::# Domyślny język witryny ({code}app.language_default{/code})
+
+{code}?lang={/code} zapisuje się do cookie, więc następnym razem nie trzeba go podawać.
+
+:: Format wpisów
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}Kluczem jest oryginalne zdanie angielskie{/b}, a nie identyfikator. Tłumacz od razu widzi kontekst w zdaniu.
+::* {b}Brakująca wartość powoduje wycofanie{/b}: bieżący język → angielski → oryginalne zdanie.
+::* {b}Symbole zastępcze mają formę {code}{:名字}{/code}{/b}; {code}--check{/code} sprawdza, czy symbole zastępcze w oryginale i tłumaczeniu są zgodne.
+::* {code}{:sitename}{/code} to symbol zastępczy globalny, automatycznie zastępowany nazwą witryny; w miejscu wywołania nie trzeba go przekazywać.
+
+:: Punkty wejścia przełączania
+
+::table
+| Punkt wejścia | Zachowanie |
+| --- | --- |
+| Selektor w nagłówku (z JS) | Lista rozwijana; po wybraniu przechodzi do {code}/special/lang?select=<code>&rt=<当前页>{/code} |
+| Selektor w nagłówku (bez JS) | Zwykły link prowadzący do {code}/special/lang{/code} |
+| Panel mobilny | Tylko jeden punkt wejścia {code}/special/lang{/code}; {b}strona główna nie zawiera {code}rt{/code}{/b} |
+| {code}?lang=<code>{/code} | Działa od razu i zapisuje cookie |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code} ustawia język i zwraca 303 do {code}/login{/code}. {code}rt{/code} przyjmuje tylko ścieżki wewnątrz witryny.
+
+{b}W źródle strony nie występują linki {code}?lang={/code}{/b} (ze względu na SEO); {code}?lang={/code} to tylko wejście zgodności.
+
+:: Panel administracyjny i e-maile
+
+::* {b}Panel administracyjny jest na stałe po chińsku{/b}: interfejs używa {code}tIn('zh-hans', ...){/code}, a słownik Vue jest przypięty do {code}zh-hans{/code}. To zamierzone, nie brakujące tłumaczenie.
+::* {b}E-maile podążają za językiem odbiorcy{/b}: {code}I18n::emailLocale(){/code} używa preferencji konta → domyślnego języka witryny. Nie koduj języka na sztywno.
+
+:: Dodawanie wpisów
+
+::code bash
+php docs-internal/i18n/extract.php          # 生成/补齐
+php docs-internal/i18n/extract.php --check  # 验收
+::end
+
+{code}--check{/code} musi być w całości zielone, by uznać sprawę za zakończoną. Zgłasza:
+
+::table
+| Komunikat | Znaczenie |
+| --- | --- |
+| {code}[缺] 代码里有、en 没有{/code} | Nowo napisane klucze nie trafiły do słownika |
+| {code}[悬] en 里有、代码里扫不到{/code} | Tekst zmieniony, ale stary klucz został; usuń po potwierdzeniu |
+| {code}[缺条目] <语言> <键>{/code} | Tego wpisu brakuje w pliku językowym |
+| {code}[占位符不一致]{/code} | {code}{}{/code} w oryginale i tłumaczeniu się nie zgadzają |
+::end
+
+{b}Skaner rozpoznaje tylko literały{/b}: {code}t('Sign in'){/code} zostanie wykryty, {code}t($label){/code} nie. Dlatego nie buduj tekstów ze zmiennych.
+
+:: Dodawanie nowego języka
+
+::# Dodaj definicję języka w {code}locales/languages.php{/code} (code, nazwa, czy RTL).
+::# Skopiuj {code}en.json{/code} jako {code}<code>.json{/code} i przetłumacz.
+::# {code}php docs-internal/i18n/extract.php --check{/code}.
+::# Dla języków RTL sprawdź, czy {code}public/css/rtl.css{/code} je obejmuje.
+
+:: Pułapki
+
+::* {b}Zmiana sformułowania istniejącego klucza = zmiana wszystkich 25 plików językowych{/b}. Jeśli trzeba zmienić, dodaj nowy klucz; stary oznacz jako osierocony i usuń.
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b} sprawi, że ekstraktor potraktuje {code}'zh-hans'{/code} jako klucz; drugi argument pozostaw jako czystą zmienną.
+::* {b}Wyjście {code}t(){/code} jest składane jako HTML{/b} (niektóre klucze zawierają {code}<a>{/code}), więc znaki typu {code}+{/code} w tekstach nie stanowią problemu, ale wstawiane parametry musisz samodzielnie escapować.
+::* {b}{code}?lang={/code} w źródle strony{/b}: zmieniono na {code}/special/lang{/code} ze względu na SEO; nie dodawaj {code}?lang={/code} z powrotem do szablonów.
+::* {b}Kolejność jakości tłumaczeń{/b}: najpierw popraw chiński i angielski; przy pozostałych językach po tłumaczeniu maszynowym przejrzyj terminologię ręcznie.
+
+:: Lista kontrolna
+
+::* [ ] {code}--check{/code} w całości zielone
+::* [ ] Nowy język jest w {code}languages.php{/code}
+::* [ ] Układ języka RTL poprawnie odbity
+::* [ ] E-maile używają języka odbiorcy
+::* [ ] Brak chińskiego zaszytego w szablonach

@@ -1,0 +1,76 @@
+<h1>Open Platform: Portal Pembangun</h1>
+
+Pintu masuk layan diri untuk aplikasi pihak ketiga: daftar sebagai pembangun, cipta aplikasi OAuth, lihat aplikasi anda, ubah URL panggil balik dan skop. Walaupun tanpa mengaktifkan pemalam ini, pentadbir masih boleh mencipta aplikasi di halaman «Aplikasi» dalam panel pentadbir — teras {code}OAuthClients{/code} tidak bergantung pada pemalam.
+
+:: Pemasangan
+
+Disertakan dalam pakej dan aktif secara lalai. Jika tidak mahu, keluarkannya daripada {code}enabled{/code} — {code}/open{/code} terus hilang, dan aplikasi sedia ada tetap boleh membuat kebenaran seperti biasa.
+
+:: Konfigurasi
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+Boleh diubah daripada halaman «Titik akses» dalam panel pentadbir.
+
+:: Alamat yang dibukanya
+
+::table
+| Alamat | Untuk siapa | Fungsinya |
+| --- | --- | --- |
+| {code}GET /open{/code} | Awam | Laman utama portal, memperkenalkan apa yang boleh dilakukan |
+| {code}GET /open/dashboard{/code} | Log masuk | Senarai aplikasi saya |
+| {code}GET /open/settings{/code} | Log masuk | Profil pembangun |
+| {code}POST /open/register{/code} | Log masuk | Mendaftar sebagai pembangun |
+| {code}POST /open/profile{/code} | Log masuk | Mengubah profil pembangun |
+| {code}GET/POST /open/apps/create{/code} | Log masuk | Mencipta aplikasi baharu |
+| {code}GET /open/apps/{clientId}{/code} | Log masuk | Butiran aplikasi |
+| {code}POST /open/apps/{clientId}/update{/code} | Log masuk | Mengubah URL panggil balik, skop dan nama |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | Log masuk | Menetapkan semula secret (yang lama terus tidak sah) |
+| {code}POST /open/apps/{clientId}/delete{/code} | Log masuk | Memadam aplikasi |
+::end
+
+Dalam panel pentadbir juga ada halaman «Pembangun» ({code}/admin/developers{/code}), tempat pentadbir boleh melihat semua pembangun serta mengaktifkan atau menyahaktifkan mana-mana akaun.
+
+:: Data
+
+::table
+| Jadual | Menyimpan apa |
+| --- | --- |
+| {code}developers{/code} | Profil pembangun: akaun pemilik, nama, ikon, hash token API, status |
+| {code}oauth_clients{/code} | Aplikasi itu sendiri (jadual teras); {code}developer_id{/code} menunjuk kepada pembangun |
+::end
+
+Pembangun hanya boleh melihat aplikasi yang {code}developer_id{/code}-nya milik mereka. {b}Semakan pemilikan ini berlaku dalam pemalam{/b}, teras tidak campur tangan.
+
+:: Pembahagian tugas dengan teras
+
+::table
+| Urusan | Siapa yang buat |
+| --- | --- |
+| Mencipta / mengubah / memadam aplikasi | Pemalam (boleh juga dari panel pentadbir) |
+| Halaman kebenaran, mengeluarkan kod, menukar dengan token | Teras {code}OAuthController{/code} |
+| Rekod kebenaran pengguna | Teras {code}user_authorizations{/code} |
+| Lajur «Pembangun» dalam senarai aplikasi | Pemalam menambahkannya melalui cangkuk {code}admin.apps.list{/code} |
+::end
+
+Jadi selepas menyahaktifkan pemalam, aplikasi tetap wujud dan boleh memberi kebenaran; cuma pembangun sendiri tidak lagi melihat antara muka pengurusan.
+
+:: Perangkap
+
+::* {b}secret hanya dipaparkan sekali{/b}. Selepas ditetapkan semula, secret lama terus tidak sah dan pihak yang bersambung akan terputus — ingatkan pengguna sebelum menetapkan semula.
+::* {b}URL panggil balik mesti padan bait demi bait{/b}. Selepas diubah di portal, maklumkan pihak yang bersambung supaya mengubahnya juga; jika tidak, {code}invalid_grant{/code}.
+::* {b}Pembangun ≠ pentadbir{/b}. Pembangun boleh mencipta aplikasi tetapi tidak boleh masuk ke panel pentadbir; pentadbir boleh mengubah konfigurasi mana-mana aplikasi.
+::* {b}Memadam aplikasi tidak menarik balik token yang telah dikeluarkan{/b}. Walaupun aplikasi dipadam, access_token yang telah diperoleh pengguna kekal berguna sehingga tamat tempoh.
+
+:: Senarai semak
+
+::* [ ] {code}base_path{/code} tidak bertembung dengan laluan lain
+::* [ ] Laman utama portal boleh dibuka
+::* [ ] Dengan akaun biasa, jalani «Mendaftar sebagai pembangun → Mencipta aplikasi → Mendapatkan secret»
+::* [ ] Halaman kebenaran aplikasi baharu mengesahkan dengan normal

@@ -1,0 +1,357 @@
+<h1>Kemas Kini Automatik</h1>
+
+Kemas kini automatik diaktifkan secara lalai: sumber kemas kini menunjuk ke sumber keluaran rasmi, suis utama dalam pentadbiran diaktifkan secara lalai, dan pemeriksaan dijalankan setiap 12 jam selepas penjadual pentadbiran berjalan. Secara lalai hanya versi digit terakhir (patch) dipasang secara automatik; digit kedua / pertama hanya dipaparkan sebagai makluman. {code}config/autoupdate.php{/code} adalah milik laman itu sendiri; kemas kini automatik dan pakej naik taraf tidak akan menimpa versi yang sudah ada.
+
+::> ⚠️ {b}Jika ada keperluan khas, matikan dahulu kemas kini automatik.{/b} Contohnya jika laman mempunyai direktori tersuai, pangkalan data bukan piawai, direktori muat naik tambahan, atau keperluan sandaran khas: matikan dahulu suis utama dalam pentadbiran, ubah suai {code}config/autoupdate.php{/code}, jalankan {code}php bin/nomen update check{/code} untuk mengesahkan bahawa sumber keluaran boleh dibaca, kemudian tentukan sama ada mahu menghidupkannya semula atau mengubah aliran kemas kini. Jangan ubah konfigurasi semasa kemas kini automatik sedang berjalan.
+
+:: Sumber kemas kini
+
+Jika {code}feed{/code} dibiarkan kosong, sumber keluaran rasmi digunakan; hanya dengan mengisi {code}'off'{/code} maka kemas kini tidak diperiksa sama sekali:
+
+::code php
+// config/autoupdate.php
+return [
+    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    // ...
+];
+::end
+
+Laman lama yang sebelum naik taraf masih mempunyai {code}'feed' => ''{/code} dalam fail akan tetap diperiksa mengikut sumber rasmi selepas naik taraf; tidak perlu diubah secara manual.
+
+Boleh juga diganti dengan pemboleh ubah persekitaran:
+
+::code env
+NOMEN_UPDATE_FEED=https://nomenid.org/official-api/releases/latest
+NOMEN_UPDATE_SCOPE=patch
+::end
+
+{code}/api/version{/code} hanya melaporkan versi yang sebenarnya berjalan di laman ini. Maklumat keluaran rasmi disediakan oleh plugin {code}official{/code} di laman rasmi melalui {code}/official-api/releases/latest{/code}, yang membaca {code}data/releases.json{/code} di laman rasmi; laman biasa tiada antara muka ini secara lalai, cuma arahkan {code}feed{/code} ke alamat rasmi sahaja (boleh juga menunjuk ke mana-mana JSON statik dengan format yang sama). Laman rasmi perlu memasang dan mengaktifkan plugin {code}official{/code}; laman biasa tidak perlu. Plugin ini{b}tidak diedarkan bersama pakej keluaran teras{/b}; antara muka dan fail yang dikembalikan ditulis secara manual dalam {code}config/plugins/official.json{/code} milik laman rasmi itu sendiri:
+
+::code json
+{
+    "base_path": "/official-api",
+    "routes": {
+        "releases/latest": "data/releases.json"
+    }
+}
+::end
+
+Apabila mengeluarkan versi, hanya ubah {code}data/releases.json{/code}; plugin itu sendiri tidak perlu disentuh.
+
+:: Skop kemas kini automatik yang dibenarkan
+
+{code}scope{/code} lalai kepada {code}patch{/code}: {b}hanya digit terakhir boleh berubah{/b} ({code}1.7.0 → 1.7.1{/code}).
+
+::table
+| Nilai | Pemasangan automatik yang dibenarkan |
+| --- | --- |
+| {code}patch{/code} (lalai) | Hanya {code}x.y.z → x.y.z+1{/code} |
+| {code}minor{/code} | Digit kedua juga dibenarkan ({code}1.7 → 1.8{/code}) |
+| {code}major{/code} | Digit pertama juga dibenarkan ({code}1.x → 2.0{/code}) |
+::end
+
+Perubahan pada digit kedua / pertama hanya dipaparkan sebagai makluman secara lalai, tidak dipasang automatik; untuk membenarkannya, ubah {code}scope{/code} secara eksplisit dalam konfigurasi, atau tetapkan pemboleh ubah persekitaran {code}NOMEN_UPDATE_SCOPE{/code}. Ini idea yang sama dengan WordPress — "keselamatan / versi kecil automatik secara lalai, versi besar opt-in" — hanya lalainya lebih konservatif.
+
+:: Keutamaan
+
+Sumber keluaran memberikan {code}priority{/code} pada setiap keluaran:
+
+::table
+| Keutamaan | Maksud | Tindakan |
+| --- | --- | --- |
+| {code}security{/code} | Pembetulan keselamatan | Mengabaikan tetingkap penyelenggaraan, dipasang serta-merta |
+| {code}critical{/code} | Masalah kritikal | Mengabaikan tetingkap penyelenggaraan, dipasang serta-merta |
+| {code}normal{/code} (lalai) | Pembetulan biasa | Dipasang dalam tetingkap penyelenggaraan |
+| {code}feature{/code} | Kemas kini ciri | Makluman sahaja secara lalai; dipasang automatik hanya jika {code}min_priority{/code} ditetapkan kepada {code}feature{/code} |
+::end
+
+{code}min_priority{/code} lalai kepada {code}normal{/code}, jadi {code}feature{/code} tidak dipasang secara automatik.
+
+:: Jadual tersendiri setiap laman
+
+Semuanya ditulis dalam {code}config/autoupdate.php{/code}:
+
+::code php
+'interval' => 43200,      // 每 12 小时检查一次（秒）
+'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
+'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
+'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+::end
+
+Apabila {code}window{/code} dibiarkan kosong, kedua-dua mod tidak menghadkan masa pemasangan (secara lalai boleh dipasang pada bila-bila masa). {code}window_mode{/code} lalai kepada {code}allow{/code}; untuk sebaliknya, tulis {code}deny{/code}, contohnya {code}window => '09:00-18:00', window_mode => 'deny'{/code} bermaksud tidak dipasang pada waktu kerja.
+
+Masa dikira mengikut zon waktu PHP ({code}date_default_timezone_get(){/code}). {code}security{/code} / {code}critical{/code} tidak terikat dengan tetingkap.
+
+Penjadual sendiri memanggil {code}update.check{/code} sekali setiap jam, dan ia menentukan sama ada pemeriksaan sebenar perlu dijalankan pada kali ini; tanpa cron ia tidak akan berjalan automatik dan pentadbiran akan memaparkan makluman.
+
+:: Sandaran: sandaran gagal, tiada kemas kini
+
+Sebelum kemas kini, dua sandaran dibuat; jika mana-mana satu gagal, proses terus dihentikan dan fail laman tidak disentuh:
+
+::* {b}Pangkalan data{/b}: memanggil logik {code}php bin/nomen backup{/code} (SQLite menggunakan {code}VACUUM INTO{/code}, MySQL menggunakan {code}mysqldump{/code}); fail diletakkan di {code}data/backups/{/code} dengan kebenaran {code}0600{/code}. Kelewatan masa (lalai 300 saat) juga menyebabkan pemberhentian.
+::* {b}Fail{/b}: {code}data/updates/backup-<旧版本>-<时间>.zip{/code}, sekurang-kurangnya mengandungi:
+::** Fail program yang akan ditimpa / dipadam;
+::** Keseluruhan {code}config/{/code} (termasuk {code}installed.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}autoupdate.php{/code});
+::** {code}.env{/code}, {code}public/.user.ini{/code}, {code}public/assets/brand/{/code};
+::** {code}plugins/{/code}, {code}skins/{/code}, {code}templates/{/code};
+::** Avatar / bahan pengesahan / ikon pembangun (boleh dimatikan dalam {code}backup.uploads{/code});
+::** {code}data/oidc-key.json{/code}, {code}data/build.json{/code}, dan lain-lain.
+::* Pakej sandaran dibuka semula untuk pengesahan integriti; bilangan item dan senarai fail mesti sepadan. Jika saiz melebihi {code}backup.max_mb{/code} (lalai 512 MB), proses dihentikan untuk mengelakkan cakera penuh.
+::* Fail tambahan milik laman sendiri boleh dimasukkan dengan {code}backup.extra{/code} dan dikecualikan dengan {code}backup.exclude{/code}.
+
+::: Melindungi fail milik laman: {code}protect{/code}
+
+Kemas kini hanya mengenali dua jenis fail: {b}fail program{/b} mengikut versi, manakala {b}fail peribadi laman{/b} tidak akan disentuh. Yang terakhir ditakrifkan dalam {code}src/PackageRules.php{/code},
+termasuk {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, direktori muat naik, dan {code}public/.user.ini{/code}. Kemas kini automatik dan {code}bin/nomen deploy{/code} menggunakan peraturan yang sama.
+
+Selain itu, jika anda meletakkan perkara yang tidak diketahui oleh program di laman — templat halaman utama tersuai {code}config/home-<slug>.php{/code}, kebergantungan PHP yang dipasang manual, halaman statik yang anda tulis sendiri — {b}tuliskan ke dalam {code}protect{/code} dalam {code}config/autoupdate.php{/code}{/b}:
+
+::code php
+'protect' => [
+    'config/home-acme.php',
+    'public/assets/enterprise',
+],
+::end
+
+Jika direktori ditulis, keseluruhan subpokok dilindungi. Laluan dalam {code}protect{/code} tidak ditimpa mahupun dipadam semasa kemas kini.
+
+{code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, fail lain di bawah {code}config/{/code}, dan {code}public/assets/brand/{/code} tergolong dalam kategori "kekal jika sudah wujud"; hanya yang tiada akan ditambah — jadi kebergantungan yang dipasang manual tidak hilang kerana satu kemas kini. Satu-satunya yang mengikut versi baharu ialah {code}config/app.php{/code} (nombor versi dan kekunci konfigurasi baharu dihantar melaluinya).
+
+{b}Peraturan ini adalah untuk logik pemasangan pakej.{/b} Jika anda memintas {code}bin/nomen deploy{/code} dan menggunakan {code}rsync --delete{/code}, ia tidak mengenali {code}protect{/code}, maka fail peribadi laman tetap akan dipadam. Gunakan sama ada {code}bin/nomen deploy{/code}, atau {code}php bin/nomen deploy:exclude{/code} untuk menjana parameter rsync.
+
+{b}Pemulihan hanya memulihkan fail program.{/b} Migrasi pangkalan data adalah inkremental dan tidak akan dipulihkan semula secara automatik; apabila migrasi gagal, pulihkan daripada sandaran pangkalan data sebelum kemas kini dalam {code}data/backups/{/code}. Sandaran mungkin mengandungi hash kata laluan dan kunci — jangan letakkan dalam web root dan jangan sebarkan ke luar. Sandaran pangkalan data tidak dibersihkan secara automatik; bersihkan {code}data/backups/{/code} secara manual secara berkala.
+
+:: Apa yang dilakukan oleh satu kemas kini
+
+::# Membaca {code}config/autoupdate.php{/code} dan sumber keluaran, membandingkan versi, skop, dan keutamaan.
+::# Mengambil sekali polisi kemas kini ({code}policy_url{/code}, lalai laman rasmi) untuk mengesahkan sama ada versi ini perlu ditandatangani dan kunci awam yang mana dipercayai.
+::# Memuat turun pakej keluaran ke {code}data/updates/{/code} dan mengesahkan SHA-256; jika tiada hash yang tersedia, ia ditolak.
+   Jika perlu ditandatangani, ambil {code}.sig{/code} dalam direktori yang sama untuk pengesahan; jika gagal, berhenti pada langkah ini.
+::# Membongkar dengan selamat (menolak {code}..{/code}, laluan mutlak, garis condong songsang, pautan simbolik, pakej terlalu besar) dan menyemak versi dalam pakej.
+::# Membuat sandaran fail dan mengeksport pangkalan data; jika mana-mana langkah gagal, berhenti di sini.
+::# Memasuki mod penyelenggaraan, pelawat melihat 503; menimpa fail, menjalankan migrasi teras dan plugin, membersihkan cache.
+::# Keluar dari mod penyelenggaraan, melawat semula {code}/api/version{/code} untuk mengesahkan versi baharu berkuat kuasa.
+::# Berjaya: menulis manifest kemas kini, merekod log aktiviti, menghantar e-mel kejayaan; gagal: memulihkan fail secara automatik dan menghantar e-mel kegagalan.
+
+Apabila menimpa, perkara milik laman itu sendiri akan dilangkau. Senarai penuh ada dalam {code}src/PackageRules.php{/code}; di sini hanya diberikan gambaran ringkas — menyalinnya sekali lagi ke dalam dokumentasi sama sahaja dengan menambah satu lagi tempat yang boleh terpesong:
+
+::* {b}Tidak pernah ditimpa, tidak pernah dipadam{/b}: {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}public/.user.ini{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, direktori avatar / bahan pengesahan / ikon pembangun
+::* {b}Kekal jika sudah wujud{/b}: {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, fail lain di bawah {code}config/{/code} kecuali {code}app.php{/code}, {code}public/assets/brand/{/code}
+::* {b}Mengikut versi baharu{/b}: {code}config/app.php{/code} dan fail program lain di luar yang disebut di atas
+
+:: Tandatangan pakej keluaran
+
+Di sebelah pakej keluaran boleh diletakkan {code}<包名>.sig{/code}, yang kandungannya ialah tandatangan Ed25519:
+
+::code json
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+::end
+
+Tandatangan meliputi ringkasan SHA-256 pakej, bukan keseluruhan zip. Kunci awam datang dari dua sumber: kunci awam rasmi yang dibina dalam teras, dan {code}trusted_keys{/code} dalam {code}config/autoupdate.php{/code} (kunci awam 32 bait dalam bentuk {code}key_id => base64{/code}).
+
+Dua kunci disertakan secara rasmi: {code}nomen-2026{/code} (utama, cap jari {code}9e806c401ddbb82a{/code}), {code}nomen-2027{/code} (sandaran, cap jari {code}a03b4a1b6818728c{/code}). Cap jari ialah 16 digit pertama SHA-256 kunci awam. Kunci sandaran tidak digunakan dalam keadaan biasa; apabila kunci utama bocor, ikuti bahagian seterusnya "Tukar kunci / Tarik balik".
+
+::* Jika tiada kunci awam dikonfigur, pengesahan tandatangan dilangkau dan hanya satu baris log direkod — supaya sumber binaan sendiri tidak tersekat.
+::* Jika kunci awam dikonfigur tetapi sumber kemas kini tidak memberikan {code}.sig{/code}, atau pengesahan gagal, kemas kini ini dihentikan dan fail laman tidak disentuh.
+::* Untuk mematikannya sepenuhnya: tetapkan {code}verify_signature{/code} kepada {code}false{/code} (atau pemboleh ubah persekitaran {code}NOMEN_UPDATE_VERIFY_SIGNATURE=0{/code}). Selepas dimatikan, hanya SHA-256 yang diperiksa, bermakna semua kepercayaan diserahkan kepada sumber kemas kini.
+::* Versi mana yang mesti ditandatangani dan kunci awam mana yang sah boleh lagi diselaraskan oleh "Polisi kemas kini" di bahagian seterusnya (polisi juga ditandatangani; jika tidak boleh diubah, memang tidak boleh diubah).
+
+Pihak yang mengeluarkan menandatangani dengan dua cara:
+
+::code bash
+# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
+  php code-scripts/build-dist.php
+
+# 或者给已经打好的包补签
+php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
+::end
+
+Jika {code}build-dist.php{/code} tidak menerima {code}NOMEN_SIGNING_KEY{/code}, ia menunjukkan "tidak ditandatangani" dan meneruskan pembungkusan; jika pakej sedemikian dikeluarkan, laman yang mengkonfigur kunci awam akan menolak kemas kini.
+
+Kunci persendirian disalurkan melalui fail yang ditunjuk oleh {code}NOMEN_SIGNING_KEY{/code} (kunci persendirian 64 bait dalam base64); jangan masukkan ke dalam repositori dan CI. Untuk menjana sepasang kunci baharu:
+
+::code bash
+php -r '$k = sodium_crypto_sign_keypair();
+echo "public: ", base64_encode(sodium_crypto_sign_publickey($k)), "\n";
+echo "secret: ", base64_encode(sodium_crypto_sign_secretkey($k)), "\n";'
+::end
+
+Kunci awam diisi ke dalam {code}trusted_keys{/code} (atau dibina dalam teras), dan kunci persendirian disimpan ke dalam fail yang ditunjuk oleh {code}NOMEN_SIGNING_KEY{/code}.
+
+:: Polisi kemas kini: sama ada menandatangani, kunci mana yang dipercayai
+
+Sesetengah perkara tidak sepatutnya menunggu pengguna menaik taraf untuk diubah: mahu melonggarkan versi tertentu menjadi "tidak perlu tandatangan", atau kunci persendirian bocor dan perlu dilumpuhkan dengan segera. Maka sebelum kemas kini, satu polisi yang sangat kecil dan {b}turut ditandatangani{/b} akan diambil:
+
+::code
+GET https://nomenid.org/api/update-policy
+::end
+
+Yang dikembalikan ialah fail yang telah ditandatangani itu, dengan {code}Cache-Control: public, max-age=1800{/code} dan ETag; jika laman belum pernah menandatangani polisi, 404 dikembalikan dan klien memproses mengikut lalai tempatan. Untuk menukar alamat, ubah {code}policy_url{/code} dalam {code}config/autoupdate.php{/code} (biarkan kosong atau {code}off{/code} = tidak diambil).
+
+::: Apa yang ada dalam polisi
+
+{code}php bin/nomen policy:sign{/code} membaca {code}data/update-policy.source.json{/code} dan menulis {code}data/update-policy.json{/code}:
+
+::code json
+{
+  "signed_from": "1.11.3",
+  "unsigned": [],
+  "revoked_keys": [],
+  "add_keys": {},
+  "expires_at": "2027-12-02T00:00:00Z"
+}
+::end
+
+::table
+| Medan | Peranan |
+| --- | --- |
+| {code}signed_from{/code} | Versi ini dan selepasnya mesti disertakan {code}.sig{/code}; versi lama yang lebih rendah tidak dikejar |
+| {code}unsigned{/code} | Pengecualian: versi yang jelas dibenarkan tanpa tandatangan (cth. versi pantas yang belum sempat ditandatangani) |
+| {code}revoked_keys{/code} | {code}key_id{/code} yang ditarik balik; pakej dan polisi yang ditandatanganinya tidak lagi diterima |
+| {code}add_keys{/code} | Kunci awam baharu {code}key_id => base64{/code}; boleh ditambah tanpa mengeluarkan versi baharu |
+| {code}expires_at{/code} | Masa tamat tempoh; jika tidak diisi, lalai satu tahun; selepas tamat, dinilai mengikut lalai tempatan |
+::end
+
+Tandatangan meliputi {code}payload{/code} (sebahagian JSON piawai dalam base64), dibungkus luar dengan {code}{"payload": "...", "sig": {...}}{/code}. Pengesahan hanya menggunakan {b}kunci awam terbina dalam + {code}trusted_keys{/code}{/b}, bukan kunci yang ditambah oleh polisi itu sendiri — kepercayaan tidak boleh mengeluarkan sijil kepada dirinya sendiri.
+
+::: Cara laman menggunakannya
+
+::* Diambil, disahkan, belum tamat: tentukan sama ada versi ini perlu tandatangan mengikut {code}signed_from{/code} / {code}unsigned{/code}; kunci awam ditambah atau dikurangkan mengikut {code}add_keys{/code} / {code}revoked_keys{/code}.
+::* Tidak dapat diambil, gagal disahkan, tamat tempoh: kembali kepada lalai tempatan (jika kunci awam dikonfigur, tandatangan diperlukan), tinggalkan satu baris dalam log. {b}Pengesahan tidak dimatikan hanya kerana antara muka mati.{/b}
+::* Dicache tempatan selama 6 jam ({code}data/updates/policy.json{/code}); tidak akan menyambung ke laman rasmi pada setiap pemeriksaan.
+
+::: Tukar kunci / Tarik balik
+
+::# Jana kunci baharu (lihat bahagian sebelumnya), tulis kunci awam baharu ke dalam {code}add_keys{/code}, dan tandatangani polisi baharu dengan {b}kunci lama yang belum ditarik balik{/b}.
+::# Selepas laman mengambilnya, kunci baharu memasuki senarai kepercayaan; pakej seterusnya boleh ditandatangani dengan kunci baharu.
+::# Apabila kunci lama bocor, tandatangani sekali lagi dengan kunci baharu dan tulis {code}key_id{/code} lama ke dalam {code}revoked_keys{/code}. Pakej dan polisi yang ditandatangani kunci lama tidak lagi diiktiraf.
+
+Urutan tidak boleh diterbalikkan: tambah kunci baharu dahulu, kemudian keluarkan pakej yang ditandatangani kunci baharu, akhir sekali tarik balik kunci lama. Jika diterbalikkan, laman yang masih berada pada polisi lama akan gagal mengesahkan pakej baharu.
+
+::: Sumber binaan sendiri
+
+Cermin binaan sendiri yang menggunakan pakej rasmi boleh mengesahkan dengan kunci awam terbina dalam; tiada apa yang perlu diubah. Apabila membungkus dan mengeluarkan sepenuhnya sendiri, ada dua cara:
+
+::* Tandatangani polisi sendiri: arahkan {code}policy_url{/code} ke laman anda sendiri, isi {code}trusted_keys{/code} dengan kunci awam anda, dan tandatangani dengan {code}php bin/nomen policy:sign{/code};
+::* Langsung tidak mengambil: tetapkan {code}policy_url{/code} kepada {code}off{/code}, kembali kepada penilaian tempatan "ada kunci awam bermakna perlu tandatangan".
+
+:: Log dan status
+
+Semuanya dalam {code}data/updates/{/code}:
+
+::table
+| Fail | Kandungan |
+| --- | --- |
+| {code}state.json{/code} | Pemeriksaan terakhir, versi yang menunggu pemasangan, rekod kegagalan, peringatan sokongan tamat, 10 hasil terakhir |
+| {code}update.log{/code} | Log baris JSON setiap langkah; apabila melebihi 2 MB, diputar menjadi {code}.1{/code} |
+| {code}manifest.json{/code} | Fail yang dipasang oleh kemas kini automatik terakhir (digunakan untuk membersihkan fail lama pada kali berikutnya) |
+| {code}backup-*.zip{/code} | Sandaran fail; 5 salinan terbaru dikekalkan secara lalai |
+| {code}update.lock{/code} | Hanya satu proses kemas kini dibenarkan pada satu masa |
+::end
+
+"Tetapan → Log Kemas Kini" dalam pentadbiran ialah kad berasingan: penapis mengikut ERROR / WARNING / INFO (label membawa kiraan), carian kata kunci (mencari nama langkah dan kandungan serentak), 100 item setiap halaman, yang terbaru di hadapan; "Download" mengambil {code}update.log{/code} asal (termasuk {code}.1{/code} yang telah diputar). Apabila penapisan di halaman tidak mencukupi, terus gunakannya untuk grep. Panel akan muat semula secara automatik semasa kemas kini berjalan; ia berhenti apabila log tidak lagi ditulis selama dua minit, supaya tidak berputar kosong.
+
+CLI menggunakan {code}php bin/nomen update status{/code} untuk melihat 10 item terakhir.
+
+:: Peringatan sokongan tamat
+
+Sumber keluaran boleh membawa {code}min_supported{/code} (paras minimum global), {code}support{/code} (mengikut cawangan), dan {code}active_until{/code} / {code}security_until{/code} (tarikh akhir sokongan ciri, sokongan keselamatan). Jika versi semasa lebih rendah daripada {code}min_supported{/code}, atau cawangan yang diduduki telah sampai {code}eol{/code}, kad tetapan dalam pentadbiran dan "Kesihatan Laman" akan menunjukkan makluman. Cawangan dalam tempoh sokongan keselamatan dipaparkan kuning dalam item "Sokongan Nomen" di "Kesihatan Laman", bersama tarikh akhir; tempoh sokongan ciri berwarna hijau; apabila sumber kemas kini tidak dapat disambung, versi binaan sendiri, atau pentadbir laman mematikan sumber kemas kini, ia memaparkan "Tidak dapat ditentukan" dan tidak ditanda merah.
+
+Cawangan yang telah berhenti dikemas kini tidak terus dilontarkan ke versi terbaru:
+
+::* Jika cawangan semasa masih mempunyai versi yang lebih tinggi (biasanya patch terakhir) → pasang dahulu versi tersebut; selepas dipasang, pemeriksaan seterusnya baharulah menunjukkan makluman lintas cawangan.
+::* Naik taraf lintas cawangan {b}tidak pernah dipasang automatik{/b}; pentadbiran memberikan laluan cadangan, contohnya {code}1.7.3 → 1.8.5{/code}, dan pentadbir klik "Kemas kini Sekarang" atau jalankan {code}php bin/nomen update run{/code}.
+
+:: Kegagalan dan percubaan semula
+
+::* {b}Muat turun gagal, hash tidak sepadan, pembongkaran gagal, cakera penuh{/b}: kegagalan sementara; tiada e-mel pada kali pertama, dicuba semula automatik selepas satu jam; e-mel kegagalan dihantar hanya selepas dua kegagalan berturut-turut.
+::* {b}Sandaran gagal / sandaran terlalu besar / eksport pangkalan data gagal{/b}: terus dihentikan, fail tidak disentuh.
+::* {b}Penimpaan gagal, migrasi gagal, lawatan semula mendapati laman tidak berjalan{/b}: secara automatik unzip sandaran untuk pemulihan dan hantar e-mel kegagalan.
+::* {b}Pemulihan turut gagal{/b}: hantar e-mel kecemasan; pentadbiran mengekalkan rekod kegagalan dan menghentikan percubaan semula automatik untuk versi yang sama.
+::* Selepas selesai, boleh klik "Kosongkan rekod kegagalan" dalam pentadbiran, atau jalankan {code}php bin/nomen update reset{/code}.
+
+:: Operasi manual
+
+Apabila "Tetapan → Kemas Kini Automatik" dalam pentadbiran menemui versi baharu, ia memaparkan "Kemas kini ke x.y.z sekarang". Mengkliknya hanyalah {b}meletakkan dalam baris gilir{/b}; penjadual akan melaksanakannya pada minit seterusnya (tugas teras {code}update.manual{/code}), dan halaman akan mengundi (poll) kemajuan. Pemasangan manual oleh pentadbir memintas suis automatik, {code}scope{/code}, {code}min_priority{/code}, dan tetingkap penyelenggaraan, tetapi tetap melalui preflight, sandaran fail / pangkalan data, dan memori kegagalan; versi yang pernah gagal perlu "Kosongkan rekod kegagalan" dahulu. Permintaan dalam baris gilir terbatal jika penjadual tidak mengambilnya dalam masa 10 minit.
+
+::code bash
+php bin/nomen update status   # 看状态、上次结果、最近日志
+php bin/nomen update check    # 只查版本，不安装
+php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
+php bin/nomen update reset    # 清除失败记录
+::end
+
+:: PHP tanpa CA / pelayan tidak dapat menyambung ke sumber kemas kini
+
+Sesetengah persekitaran PHP tidak memasang sijil CA, maka permintaan pelayan sendiri ke sumber keluaran akan gagal (dalam {code}update.log{/code} ialah {code}更新源不可达{/code}). "Semak dalam penyemak imbas" di bawah "Tetapan → Kemas Kini Automatik" dalam pentadbiran membolehkan penyemak imbas membaca sumber keluaran secara terus: hanya menghantar satu GET dan memaparkan nombor versi pada halaman. {b}Hasilnya hanya kekal dalam memori halaman; tiada apa-apa ditulis semula ke laman ini, dan "Kemas Kini Sekarang" tidak diaktifkan{/b} — pemasangan masih memerlukan pelayan dapat mengakses sumber kemas kini. Untuk menyelesaikan secara menyeluruh, baiki CA PHP: kemas kini {code}ca-certificates{/code} sistem, atau konfigur {code}openssl.cafile{/code} / {code}curl.cainfo{/code} dalam {code}php.ini{/code}.
+
+Sumber keluaran (plugin {code}official{/code} di laman rasmi) mengembalikan {code}Access-Control-Allow-Origin: *{/code} untuk GET ini; sumber keluaran pihak ketiga juga perlu membenarkan lintas asal supaya penyemak imbas dapat membacanya.
+
+:: Format sumber keluaran
+
+Kedua-dua bentuk diterima; klien melihat sama ada {code}support{/code} wujud untuk menentukan set peraturan yang digunakan.
+
+{b}Entri tunggal{/b} (format lama, hanya ada satu "versi terkini"):
+
+::code json
+{
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{b}Disenaraikan mengikut cawangan{/b} (digunakan apabila beberapa cawangan diselenggara serentak):
+
+::code json
+{
+  "version": "1.9.0",
+  "min_supported": "1.8.0",
+  "support": {
+    "1.9": { "active_until": "2027-01-08", "security_until": "2027-06-08" },
+    "1.8": { "active_until": "2026-12-20", "security_until": "2027-05-20", "last": "1.8.5" },
+    "1.7": { "status": "eol", "last": "1.7.3" }
+  },
+  "releases": [
+    { "version": "1.9.0", "branch": "1.9", "download": "https://dl.caellab.com/file/nomen/nomen-1.9.0.zip", "sha256": "<64 位>", "priority": "feature" },
+    { "version": "1.8.5", "branch": "1.8", "download": "https://dl.caellab.com/file/nomen/nomen-1.8.5.zip", "sha256": "<64 位>", "priority": "security" }
+  ]
+}
+::end
+
+{code}status{/code} hanya mempunyai tiga nilai: {code}active{/code} (keluaran normal), {code}maintenance{/code} (hanya menerima pembetulan keselamatan), {code}eol{/code} (sokongan tamat, boleh membawa {code}last{/code} menunjuk ke versi terakhir). Mulai 1.18, cawangan boleh hanya menulis {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}); klien mengira fasa berdasarkan tarikh dengan serta-merta: selepas tempoh keselamatan tamat dikira {code}eol{/code}, selepas tempoh ciri tamat dikira {code}maintenance{/code}, dan hari tarikh tamat masih dianggap disokong. Menulis {code}status: eol{/code} secara eksplisit boleh menamatkan lebih awal; {code}status{/code} hanya digunakan apabila tiada tarikh. {code}until{/code} bersamaan dengan {code}security_until{/code}, ditinggalkan untuk klien lama. Cawangan yang tidak disenaraikan dikendalikan sebagai {code}eol{/code}.
+
+Bagaimana klien memilih:
+
+::table
+| Keadaan semasa | Yang dipasang | Adakah dipasang automatik |
+| --- | --- | --- |
+| Cawangan semasa mempunyai versi lebih tinggi | Versi tertinggi cawangan semasa | Dinilai mengikut {code}scope{/code} (lalai hanya digit terakhir) |
+| Cawangan {code}active{/code} / {code}maintenance{/code}, tiada versi lebih tinggi | Tiada tindakan | — |
+| Cawangan {code}eol{/code} atau tiada dalam {code}support{/code} | Cawangan disokong tahap lebih tinggi yang terdekat, dengan laluan naik taraf | {b}Tidak{/b}, hanya makluman |
+| Tiada jadual {code}support{/code} (format lama) | Versi tertinggi global | Dinilai mengikut {code}scope{/code} |
+::end
+
+Apabila mengeluarkan versi, gunakan {code}build-dist.php --feed=<现有 releases.json>{/code}: ia menggabungkan entri ini ke dalam {code}releases{/code}, mengekalkan {code}support{/code}, dan memberikan {code}min_supported{/code} pada setiap keluaran. Apabila tarikh sudah berlalu, fail tidak perlu diubah; klien menurunkan fasa mengikut tarikh. Untuk menamatkan cawangan lebih awal, tulis {code}status: eol{/code} secara manual.
+
+Klien lama (1.9.0 dan lebih awal) hanya mengambil entri dengan versi tertinggi apabila membaca senarai; tingkah lakunya sama dengan format entri tunggal, jadi ia tidak akan rosak oleh format baharu.
+
+:: Dua perkara persekitaran yang perlu diberi perhatian
+
+::* {b}cron boleh dijalankan sebagai root{/b}: fail yang ditimpa akan dipulihkan semula secara automatik mengikut pemilik {code}public/index.php{/code}, jadi ia tidak akan menjadi milik root.
+::* {b}Apabila opcache mematikan pengesahan cap masa{/b} ({code}opcache.validate_timestamps=0{/code}), FPM masih menjalankan kod lama selepas fail dikemas kini; lawatan semula akan melihat versi lama dan mencetuskan pemulihan. Sama ada hidupkan pengesahan cap masa (disyorkan), atau muat semula PHP-FPM secara manual selepas kemas kini.
+
+:: Penyelesaian masalah
+
+::* {b}Pentadbiran menunjukkan semakan kemas kini dimatikan{/b}: {code}feed{/code} dalam {code}config/autoupdate.php{/code} ditetapkan kepada {code}'off'{/code}, atau alamat yang diisi bukan alamat http(s). Kembalikan ke alamat rasmi (atau padam item {code}feed{/code}) sahaja.
+::* {b}Sentiasa "sudah terkini" tetapi pihak rasmi telah mengeluarkan versi{/b}: semak sama ada feed boleh diakses, atau jalankan {code}update check{/code} untuk melihat ralat khusus.
+::* {b}Pelayan melaporkan "sumber kemas kini tidak dapat dicapai" tetapi penyemak imbas boleh membukanya{/b}: PHP kekurangan CA; baiki CA dahulu; buat sementara boleh guna "Semak dalam penyemak imbas" dalam pentadbiran untuk melihat versi, tetapi ia hanya boleh memberi makluman, bukan memasang.
+::* {b}Tidak menerima e-mel{/b}: status e-mel dalam "Tetapan" pentadbiran akan menunjukkan sama ada dikonfigur; {code}update.log{/code} juga mempunyai langkah {code}email{/code}.
+::* {b}Laman 503 selepas kemas kini{/b}: semak dahulu sama ada {code}data/maintenance.json{/code} masih wujud (kemas kini normal akan memadamkannya; ia tamat automatik dalam masa paling lama 15 minit); kemudian semak log ralat PHP dan {code}data/updates/update.log{/code}.
+::* {b}Mahu mematikan sepenuhnya{/b}: matikan suis utama dalam pentadbiran, atau tetapkan {code}feed{/code} kepada {code}'off'{/code}; versi yang telah dipasang tidak akan dipulihkan.

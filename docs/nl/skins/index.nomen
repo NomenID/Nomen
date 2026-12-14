@@ -1,0 +1,46 @@
+<h1>Officiële skins</h1>
+
+Alle zijn onafhankelijke repositories onder Apache-2.0. {code}nomen-2026{/code} wordt met het pakket meegeleverd; {code}nomen-ssr{/code} vereist sinds 2026-11-25 handmatige installatie:
+
+::table
+| Skin | Rol | Installatie |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | Standaard-skin: sterrenhemel-achtergrond, kaartvormige authenticatiepagina's | In het pakket meegeleverd |
+| {link:nomen-ssr.md|nomen-ssr} | Lichtgewicht: zonder sterrenhemel, pure PHP-uitvoer, lezen in een smalle kolom | Handmatige installatie |
+::end
+
+{code}nomen-ssr{/code} installeren: clone naar {code}skins/nomen-ssr/{/code} en voeg {code}nomen-ssr{/code} toe aan {code}enabled{/code} in {code}config/skins.php{/code}.
+
+:: Activeren en wisselen
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: de skin die bezoekers zien die niet zijn ingelogd; de omgevingsvariabele {code}DEFAULT_SKIN{/code} heeft voorrang.
+::* {code}enabled{/code}: de skins die gebruikers kunnen kiezen op de instellingenpagina. De hele sleutel weglaten betekent geen beperking.
+::* Wanneer {code}default{/code} naar een niet-bestaande skin verwijst, wordt automatisch teruggevallen op de eerste beschikbare in de lijst.
+
+De keuze van de gebruiker gaat boven de standaard van de site: accountinstellingen → cookie {code}nomen_skin{/code} → standaard van de site. Het wijzigen van de standaard-skin {b}heeft dus geen invloed op bestaande gebruikers{/b}.
+
+:: Gemeenschappelijke structuur
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+Alle stijlen hergebruiken de {code}public/css/style.css{/code} van de kern; de skin levert zelf geen CSS-bestanden mee — kleuren wijzig je via CSS-variabelen, niet door stylesheets te overschrijven.
+
+:: Zelf een skin maken
+
+Zie {link:../skin-dev/index.md|Een skin schrijven} en de skeleton-repository
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

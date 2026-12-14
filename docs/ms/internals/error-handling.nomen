@@ -1,0 +1,110 @@
+<h1>Pengendalian Ralat</h1>
+
+Prinsipnya hanya satu: {b}langkah memaparkan ralat ini sendiri tidak boleh gagal lagi{/b}. Sebab itu halaman ralat tidak membaca pakej bahasa, tidak membaca kulit (skin), dan tidak menyentuh pangkalan data — walaupun mana-mana satu daripada tiga perkara ini rosak,
+anda masih dapat melihat ayat yang boleh dibaca, bukan skrin putih.
+
+:: Halaman Ralat
+
+{code}src/ErrorPage.php{/code} mengendalikan semua jalan keluar:
+
+::table
+| Titik masuk | Pencetus |
+| --- | --- |
+| {code}Response::error($code, $message){/code} | Pengawal melaporkan ralat secara langsung |
+| {code}set_exception_handler{/code} | Pengecualian yang tidak ditangkap |
+| {code}register_shutdown_function{/code} | Ralat maut sebenar (kehabisan memori, ralat penghuraian) |
+::end
+
+Ia membuang semua HTML separa yang ada dalam penimbal dahulu sebelum merender, jadi tidak akan muncul "halaman terender separuh + teks merah di bawah".
+
+{code}Response::error(){/code} menyokong kod berikut: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Panggil terus daripada pemalam:
+
+::code php
+Response::error(404);                                  // 最常用：不告诉对方这条存不存在
+Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+::end
+
+{b}Akses melebihi hak sentiasa 404, bukan 403{/b}: 403 bermaksud mengesahkan "rekod ini wujud", yang boleh digunakan untuk cuba meneka.
+
+:: Nombor untuk 500
+
+Ralat 500 ke atas menjana nombor heksadesimal 8 digit, ditulis serentak ke dalam log ralat dan pada halaman:
+
+::code
+[nomen] [3f9a1c7e] error 500 @ /admin/users
+[nomen] [3f9a1c7e] RuntimeException: ... in /www/wwwroot/x/src/Foo.php:42 @ /admin/users
+::end
+
+Minta pengguna melaporkan nombor ini kepada anda, {code}grep 3f9a1c7e{/code} dapat mencari kejadian itu. 4xx tidak menjana nombor (itu penolakan normal, bukan kegagalan).
+
+:: APP_DEBUG
+
+Apabila {code}APP_DEBUG=1{/code} dalam {code}.env{/code}, halaman 500 akan memaparkan jenis pengecualian, mesej, nombor baris fail dan jejak panggilan; jika dimatikan, hanya nombor yang dipaparkan.
+
+{b}Jangan sekali-kali menghidupkannya di persekitaran pengeluaran.{/b} Ia akan mendedahkan laluan fail dan struktur dalaman. Hidupkannya memudahkan penyahpepijatan setempat, tetapi semak sekali sebelum diserahkan:
+
+::code bash
+grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+::end
+
+:: Log
+
+Semua melalui {code}error_log(){/code}, ditulis ke dalam log ralat PHP-FPM (dengan 宝塔 ia adalah {code}/www/wwwlogs/<域名>.error.log{/code}). Gunakan awalan kurungan segi empat supaya
+mudah digrep:
+
+::table
+| Awalan | Sumber |
+| --- | --- |
+| {code}[nomen]{/code} | Ralat teras |
+| {code}[Plugins]{/code} | Pemuatan pemalam, pendaftaran hook |
+| {code}[SECURITY]{/code} | Masalah konfigurasi seperti pepper tidak diset |
+| {code}[Session]{/code} / {code}[redis]{/code} | Fallback backend sesi |
+::end
+
+Apabila menyahpepijat dalam pemalam, ikut format yang sama:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{b}Jangan tulis data pengguna ke dalam log{/b}: e-mel, privasi selain IP, token, dan hash kata laluan semuanya tidak boleh. Log akan dilihat oleh pentadbir, akan dibackup, dan mungkin disiarkan.
+
+:: Kod Ralat Lazim
+
+::table
+| Kod | Bila digunakan |
+| --- | --- |
+| 400 | Parameter tidak sah (bukan kekurangan CSRF; itu gunakan semantik 419/403 sendiri) |
+| 403 | Tahu siapa pihak lawan, tetapi tiada kebenaran |
+| 404 | Sumber tidak wujud, atau tidak mahu pihak lawan tahu sama ada ia wujud |
+| 405 | Kaedah salah (antara muka GET dipanggil dengan POST) |
+| 429 | Had kadar (header respons membawa {code}Retry-After{/code}) |
+| 500 | Masalah kod/konfigurasi |
+| 503 | Dalam penyelenggaraan, kebergantungan tidak tersedia |
+::end
+
+:: Skrin Putih / Halaman Separa
+
+::table
+| Simptom | Periksa dahulu |
+| --- | --- |
+| Putih sepenuhnya, tiada sebarang output | Ralat maut PHP ditangkap oleh shutdown, tetapi sepatutnya ada {code}[nomen] [xxxx]{/code} dalam log |
+| Halaman separa + terputus selepasnya | Templat {code}require{/code} fail yang tidak wujud, atau {code}exit{/code} keluar lebih awal |
+| 500 tetapi tiada {code}[nomen]{/code} dalam log | Mungkin ralat pada lapisan nginx / php-fpm (502, sambungan ditolak), bukan PHP |
+| Teks bertukar menjadi tanda soal | Sambungan pangkalan data tidak menetapkan utf8mb4, atau fail itu sendiri bukan UTF-8 |
+::end
+
+{code}php -l{/code} hanya menyemak sintaks; ralat masa jalan (memanggil kaedah yang tidak wujud, jenis tidak padan) perlu dikesan melalui log. PHP 8 sangat ketat tentang jenis,
+jadi fallback seperti {code}$x ?? ''{/code} mesti ada di tempat yang sepatutnya.
+
+:: Penyesuaian Halaman Ralat
+
+Gaya dan teks {code}ErrorPage{/code} adalah terbina dalam dan {b}tidak melalui kulit{/b} (tetap dipaparkan walaupun kulit rosak). Untuk mengubahnya, anda hanya boleh ubah {code}src/ErrorPage.php{/code} — ini tidak disyorkan dalam projek yang diterbitkan secara terbuka kerana peningkatan akan menimpa. Jika benar-benar mahu jenama, ubah rentetan statik di situ, jangan sambung ke pangkalan data.
+
+:: Senarai Semak
+
+::* [ ] {code}APP_DEBUG{/code} dimatikan di persekitaran pengeluaran
+::* [ ] {code}Response::error(){/code} yang baru ditambah menggunakan kod yang sesuai (jangan semua 500)
+::* [ ] Akses melebihi hak mengembalikan 404
+::* [ ] Nombor 500 dapat dicari dalam log
+::* [ ] Tiada kata laluan, token atau kunci peribadi dalam log

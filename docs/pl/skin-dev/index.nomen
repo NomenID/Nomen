@@ -1,0 +1,102 @@
+<h1>Tworzenie skórki</h1>
+
+Skórka decyduje o tym, jak wygląda strona — nie dotyka tras ani danych. Skórka to katalog {code}skins/<slug>/{/code}, w którym znajduje się {code}skin.json{/code}.
+
+Ten artykuł zaczyna się od szkieletu. Następne opisują układy, nadpisywanie szablonów, zasoby statyczne i publikowanie wersji.
+
+:: 1. Pobranie szkieletu
+
+::code bash
+git clone https://github.com/NomenID/skin-skeleton skins/example
+::end
+
+Szkielet zawiera wszystkie trzy układy, a także fragment stopki i dwa pliki językowe:
+
+::code
+example/
+├── skin.json
+├── layouts/
+│   ├── default.php     普通页面（首页、登录、文档、特殊页）
+│   ├── app.php         登录后的应用区（Vue 单页外壳）
+│   └── admin-app.php   后台（Vue 单页外壳）
+├── partials/footer.php
+├── i18n/               25 份词条
+└── LICENSE
+::end
+
+Włączanie:
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+Aby stała się domyślnym wyglądem nowej strony, zmień także {code}default{/code} na {code}example{/code}. Osobisty wybór użytkownika jest przechowywany w {code}users.skin{/code},
+a niezalogowani goście otrzymują {code}default{/code}.
+
+:: 2. Wszystkie trzy układy są obowiązkowe
+
+::table
+| Układ | Kto używa |
+| --- | --- |
+| {code}default{/code} | Wszystkie strony renderowane bezpośrednio: strona główna, logowanie, rejestracja, dokumentacja, strony specjalne i strony wtyczek |
+| {code}app{/code} | Obszar aplikacji po zalogowaniu (panel, ustawienia, wiadomości); zawartość jest punktem montażowym aplikacji Vue typu single-page |
+| {code}admin-app{/code} | Panel administracyjny, również aplikacja typu single-page (Vue) |
+::end
+
+{b}Brakujący układ nie jest zastępowany przez rdzeń{/b} (rdzeń nie ma układów), tylko przez układ o tej samej nazwie z {b}domyślnej skórki{/b}. Jeśli ta skórka sama jest domyślna,
+ta strona zwróci po prostu 500. Napisz więc wszystkie trzy, nawet jeśli {code}app{/code} / {code}admin-app{/code} są tylko skopiowane ze szkieletu.
+
+:: 3. Do czego skórka ma dostęp
+
+::table
+| Można | Nie można |
+| --- | --- |
+| Zmiana układów, kolorów i typografii | Zmiana tras i logiki przetwarzania POST |
+| Nadpisywanie dowolnego szablonu rdzenia | Omijanie CSRF |
+| Nadpisywanie szablonów wtyczek, aby wtyczki pasowały do wyglądu strony | Zakładanie, że wtyczka na pewno jest zainstalowana |
+| Dodawanie własnych CSS / JS | Wpisywanie danych biznesowych do szablonów |
+::end
+
+Szablony skórki to PHP ładowane bezpośrednio przez {code}require{/code} — {b}to jak uprawnienia do kodu strony{/b}. Instalowanie skórki innej firmy wymaga takiej samej ostrożności jak instalowanie wtyczki innej firmy.
+
+:: 4. Pierwsza zmiana
+
+Zmiana sekcji {code}<header>{/code} w {code}layouts/default.php{/code} od razu pokazuje efekt — wystarczy zapisać i odświeżyć, nie trzeba czyścić pamięci podręcznej.
+
+Kolory ustawiaj przez zmienne CSS, nie zmieniaj każdego koloru osobno:
+
+::code css
+:root {
+    --color-bg: #fbfaf7;
+    --color-bg-secondary: #f3f0e9;
+    --color-text: #23262d;
+    --color-border: #e5e1d8;
+    --color-primary: #2f6b5f;
+}
+::end
+
+Nazwy zmiennych biorą wzór z rdzenia — {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
+{code}--color-border{/code} / {code}--color-primary{/code} itd.; pełna lista znajduje się w {link:assets.md|Zasoby statyczne}). {b}Nie zmieniaj plików CSS rdzenia{/b} — są wspólne dla wszystkich skórek.
+
+:: 5. Weryfikacja
+
+::* Otwórz raz każdą z tych stron: stronę główną, {code}/login{/code}, {code}/register{/code}, {code}/w/*{/code} (tylko gdy zainstalowano Pages) i {code}/special/version{/code}.
+::* Po zalogowaniu wejdź na {code}/dashboard{/code} i {code}/settings{/code} — korzystają z układu {code}app{/code}.
+::* Wejdź na {code}/admin{/code} — korzysta z układu {code}admin-app{/code}.
+::* Otwórz stronę raz na telefonie — nawigacja i tabele najłatwiej się tam psują.
+::* Przełącz raz na arabski i sprawdź, czy RTL nie odwraca czegoś błędnie.
+
+:: 6. Najpierw przeczytaj te trzy artykuły
+
+::table
+| Czego szukasz | Gdzie |
+| --- | --- |
+| Które haki wywołać w układzie i jakie są zmienne | {link:layouts.md|Układy} |
+| Kolejność wyszukiwania przy nadpisywaniu szablonów | {link:templates.md|Nadpisywanie szablonów} |
+| Gdzie umieścić CSS / JS i jak generowane są adresy zasobów | {link:assets.md|Zasoby statyczne} |
+| Zasady publikowania wersji i włączania | {link:release.md|Publikowanie wersji} |
+::end

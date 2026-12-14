@@ -1,0 +1,146 @@
+<h1>Merk en uiterlijk</h1>
+
+Sitenaam, logo, copyright, juridische links, footer en startpagina komen allemaal uit twee plaatsen: de standaardwaarden in {code}config/brand.php{/code} en de werkelijke waarden in "Instellingen" in het beheergedeelte.
+{b}Zet deze dingen niet vast in layouts en templates{/b} — anders moet je een hoop bestanden aanpassen als de sitenaam verandert.
+
+:: Alle brand.php-sleutels
+
+::table
+| Sleutel | Omgevingsvariabele | Beschrijving |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | sitenaam; gebruikt voor de titel, kop, footer en het e-mailonderwerpprefix |
+| {code}base_url{/code} | {code}APP_URL{/code} | absoluut adres ({code}https://example.com{/code}, zonder schuine streep aan het eind) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | openbaar ondersteuningsadres, getoond op pagina's |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | ontvanger voor beheerticketmeldingen, gescheiden van bovenstaande |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | de naam van het sessiecookie |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | sitelogo, gebruikt door kop / favicon / footer; leeg valt terug op het bijgeleverde icoon |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | copyrightregel in de footer; leeg toont niets |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | hun eigen omgevingsvariabelen | beleidspagina's; leeg toont ze niet |
+| {code}policies{/code} | — | maximaal drie beleidsregels; {code}role{/code} is {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | extra voorwaarden, onbeperkt aantal, als eigen groep getoond |
+| {code}legal_links{/code} | — | de lijst met juridische-verklaringlinks op de authenticatiepagina's |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | naam van het ondersteuningsteam; leeg schrijft "ondersteuningsteam" |
+| {code}footer_links{/code} | — | array met footerlinks |
+| {code}powered_by{/code} | — | {code}Powered by Nomen{/code} in de footer; {code}false{/code} zet het uit |
+::end
+
+:: De copyrightregel kan een link bevatten
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[tekst](link){/code} wordt gerenderd als {code}<a>{/code}; de rest wordt geëscaped. Alleen deze ene syntax wordt ondersteund — plak er geen HTML in.
+
+:: Het verschil tussen de drie soorten juridische links
+
+::table
+| Sleutel | Waar verschijnt het | Aantal |
+| --- | --- | --- |
+| {code}policies{/code} | het aanvinkvakje op de registratiepagina, de footer | maximaal 3, {code}role{/code} bepaalt het doel |
+| {code}additional_terms{/code} | als eigen groep | onbeperkt |
+| {code}legal_links{/code} | onderaan de aanmeld- / tijdelijke-sleutelpagina's | onbeperkt; leeg valt terug op de drie van {code}privacy_url{/code} |
+::end
+
+Als het {code}label{/code} van een {code}policies{/code}-item leeg is, gebruiken {code}privacy{/code} / {code}terms{/code} woordenboek-sleutels (die vertaald worden) en moet {code}other{/code} een eigen label krijgen.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}Wat in het beheergedeelte is gewijzigd, wint{/b}; {code}brand.php{/code} bevat alleen standaardwaarden.
+
+:: Logo
+
+Twee manieren:
+
+::# Upload het in "Instellingen" in het beheergedeelte (135×135, limiet 2 MB, komt terecht in {code}public/assets/develops/{/code}).
+::# Geef direct een adres: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+Als de server GD mist of de map niet beschrijfbaar is, vervalt het uploaden automatisch tot "een link invullen". {b}De favicon gebruikt ditzelfde bestand{/b},
+dus het kan het beste een vierkant SVG- of PNG-bestand zijn.
+
+:: De drie startpaginamodi
+
+Te kiezen in "Startpagina" in het beheergedeelte:
+
+::table
+| Modus | Rendering | Wanneer gebruiken |
+| --- | --- | --- |
+| Standaard | {code}templates/home.php{/code} | de meeste sites |
+| Een opgegeven Pages-pagina | {code}templates/home-page.php{/code} | wanneer de startpagina één document is |
+| Eigen template | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | voor een volledig eigen layout |
+::end
+
+Voorbeeld van een eigen template ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+In de array die het templatebestand teruggeeft, is {code}sections{/code} een array van HTML-fragmenten. {b}Deze HTML wordt niet geëscaped{/b}, dus schrijf alleen strings waar jij controle over hebt.
+
+:: Titel / ondertitel / knoppen van de startpagina
+
+Deze onderdelen van de standaard startpagina worden uit het beheergedeelte gelezen; als ze leeg zijn vallen ze terug op de standaardwaarden uit het woordenboek:
+
+::table
+| Instelling | Bij leeg |
+| --- | --- |
+| Titel | de sitenaam |
+| Ondertitel | "Een sterrenstelsel van vrije accounts" (per taal vertaald) |
+| Primaire knop | "Downloaden", verwijzend naar {code}/w/download{/code} |
+| Secundaire knop | "Demo", verwijzend naar {code}/login{/code} |
+::end
+
+De onderste linkrij (documentatie / versie-info / GitHub) kan per onderdeel verborgen worden en er kunnen eigen links worden toegevoegd.
+
+:: Footer
+
+Alles gaat via {code}Footer::render(){/code}: die zoekt eerst {code}config/footer.php{/code} en valt anders terug op {code}partials/footer.php{/code} van de huidige skin.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+Het fragment kan {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code} gebruiken. Plugins voegen links toe met {code}footer.links{/code} en veranderen de uiteindelijke HTML met {code}footer.html{/code}.
+
+{code}config/footer.php{/code} {b}gaat niet in git{/b} (er staat site-specifieks in) en wordt ook niet overschreven bij upgrades.
+
+:: Andere plekken die het merk gebruiken
+
+De waarden van {code}Brand{/code} worden ook gebruikt door:
+
+::* het e-mailonderwerpprefix ({code}EmailTemplate::subjectPrefix(){/code})
+::* de TOTP-issuer (de naam die in authenticator-apps wordt getoond)
+::* de WebAuthn RP-name (de naam in de biometrische prompt)
+::* het titelprefix van meldingen binnen de site
+
+Na een naamsverandering van de site veranderen al deze dingen mee; je hoeft ze niet stuk voor stuk aan te passen.
+
+:: Valkuilen
+
+::* {b}{code}base_url{/code} met een schuine streep aan het eind{/b}: samengestelde links worden {code}//login{/code} en OAuth-callbacks matchen ook niet meer.
+::* {b}Sitenaam veranderd in het beheergedeelte maar e-mails tonen nog de oude naam{/b}: het e-mailprefix leest dezelfde merkconfiguratie — controleer {code}app.name{/code} in {code}installed.php{/code}.
+::* {b}HTML in de copyrightregel{/b}: alleen {code}[tekst](link){/code} wordt ondersteund; dingen als {code}<br>{/code} worden letterlijk als tekst getoond.
+::* {b}Nadat {code}powered_by{/code} is uitgezet{/b}: de footer heeft geen ingang naar de versiepagina meer, dus puur HTML heeft geen link naar {code}/special/version{/code}.
+
+:: Controlelijst
+
+::* [ ] Sitenaam, {code}base_url{/code} en ondersteuningsadres zijn allemaal ingevuld
+::* [ ] Het logo is vierkant en de favicon wordt goed weergegeven
+::* [ ] De juridische links openen allemaal echte pagina's
+::* [ ] Alle drie startpaginamodi zijn elk een keer bekeken
+::* [ ] De copyrightregel en links in de footer kloppen
+::* [ ] Geopend op een telefoon

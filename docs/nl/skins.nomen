@@ -1,0 +1,57 @@
+<h1>Skins</h1>
+
+Een skin bepaalt hoe de site eruitziet; hij raakt routing of data niet. Een skin is een map {code}skins/<slug>/{/code} plus een {code}skin.json{/code}.
+
+:: Inschakelen en kiezen
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: wat afgemelde bezoekers zien; de omgevingsvariabele {code}DEFAULT_SKIN{/code} heeft voorrang.
+::* {code}enabled{/code}: wat gebruikers kunnen kiezen op de instellingenpagina. De hele sleutel weglaten betekent geen beperking.
+::* Wanneer {code}default{/code} naar een niet-bestaande skin verwijst, valt het terug op de eerste bruikbare skin in de lijst.
+::* De keuze van de gebruiker wint: accountinstellingen → {code}nomen_skin{/code}-cookie → site-standaard.
+
+:: Alle drie de layouts moeten bestaan
+
+::table
+| Layout | Gebruikt voor |
+| --- | --- |
+| {code}default{/code} | Alle direct gerenderde pagina's |
+| {code}app{/code} | Het applicatiegebied na aanmelding (Vue-shell) |
+| {code}admin-app{/code} | Het beheergebied (Vue-shell) |
+::end
+
+{b}De kern heeft geen layout-fallback{/b}: een ontbrekende layout valt alleen terug op de gelijknamige layout van de standaardskin; is deze skin zelf de standaardskin, dan geeft die pagina direct 500.
+
+:: Officiële skins
+
+::table
+| Skin | Positionering | Installatie |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | Standaard: sterrenhemel-achtergrond, authenticatiepagina's in kaartstijl | Gebundeld |
+| {link:skins/nomen-ssr.md|nomen-ssr} | Lichtgewicht: geen sterrenkaart, tekst eerst, smalle kolom | Handmatige installatie |
+::end
+
+Sinds 2026-11-25 wordt {code}nomen-ssr{/code} niet meer met het releasepakket meegeleverd; klonen indien nodig handmatig naar {code}skins/nomen-ssr/{/code}.
+
+Beide gebruiken het {code}public/css/style.css{/code} van de kern; de skins leveren geen eigen stylesheet mee — kleuren worden via CSS-variabelen gewijzigd.
+
+:: Zelf schrijven
+
+Begin met het skelet: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| Onderwerp | Documentatie |
+| --- | --- |
+| Map, installatie, eerste wijzigingen | {link:skin-dev/index.md|Een skin schrijven} |
+| Verantwoordelijkheden van de layouts en vereiste aanroepen | {link:skin-dev/layouts.md|Layouts} |
+| Zoekvolgorde bij het overschrijven van templates | {link:skin-dev/templates.md|Template-overrides} |
+| CSS-variabelen, licht/donker, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Statische assets} |
+| Regels voor release en inschakelen | {link:skin-dev/release.md|Een skin uitbrengen} |
+::end

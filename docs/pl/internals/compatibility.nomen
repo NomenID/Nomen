@@ -1,0 +1,160 @@
+<h1>Zgodność i aktualizacje</h1>
+
+:: Gdzie jest numer wersji
+
+Tylko w jednym miejscu: {code}version{/code} w {code}config/app.php{/code}. {code}build-dist.php{/code} bierze stamtąd nazwę pakietu, {code}/special/version{/code} go wyświetla, a
+{code}/api/version{/code} go zgłasza.
+
+{code}/api/version{/code} {b}zgłasza tylko wersję faktycznie uruchomioną na tej witrynie{/b} (sufiks {code}+qb{/code} wersji quickbuild też jest zwracany bez zmian); nie ma już podziału na dwie kategorie „najnowsza wersja oficjalna / wersja witryny”.
+
+To sprawdzić, czy jest nowa wersja, patrzysz na źródło wydań: na oficjalnej witrynie wtyczka {code}official{/code} udostępnia {code}/official-api/releases/latest{/code} (czyta {code}data/releases.json{/code});
+zwykłe witryny domyślnie nie mają tego endpointu, tylko gdy {code}feed{/code} w {code}config/autoupdate.php{/code} wskazuje oficjalny adres. Źródło wydań niesie adres pobierania,
+SHA-256, priorytet i minimalną wspieraną wersję.
+
+:: Proces aktualizacji
+
+Najpewniejszy sposób to pozwolić programowi zainstalować się samemu — zna prywatne pliki witryny, sam zrobi kopię zapasową i sam uruchomi migracje:
+
+::code bash
+# 1. 备份（库 + 文件），备份别放 web root
+mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
+
+# 2. 装包：先预演，再执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+
+# 3. 验版本
+curl -s https://<域名>/api/version
+::end
+
+{code}deploy{/code} i automatyczne aktualizacje używają tego samego {code}UpdatePackage{/code}: te same reguły, ta sama próba, ta sama kopia plików.
+Lista „pominięte”, którą drukuje {code}--dry-run{/code}, to własne rzeczy witryny — ani jeden bajt z niej nie zostanie ruszony.
+
+{code}upgrade{/code} robi cztery rzeczy: uruchamia migracje rdzenia, uzupełnia UNID (partiami po 500 wierszy), aktualizuje rekord wersji i czyści tymczasowe pamięci podręczne.
+{b}Nie zmieni{/b} niczego w {code}config/{/code} ani nie ruszy wtyczek.
+
+Wtyczki uruchamia się osobno:
+
+::code bash
+php bin/nomen plugins migrate
+::end
+
+::: Przy ręcznym zastępowaniu plików
+
+Listy wykluczeń nie przepisuj ręcznie — wygeneruj ją komendą:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Wypisuje gotową linię argumentów rsync; reguły pochodzą z tego samego źródła co logika instalacji pakietu.
+
+:: Pliki dzielą się na trzy kategorie
+
+Podczas instalacji pakietu każdy plik jest traktowany według jednej z trzech kategorii; reguły są zapisane tylko w jednym miejscu, w {code}src/PackageRules.php{/code}:
+
+::table
+| Kategoria | Przykład | Przy instalacji |
+| --- | --- | --- |
+| Prywatne dla witryny | {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, katalog przesyłania, {code}public/.user.ini{/code} | Nie nadpisuj, nie usuwaj |
+| Zachowaj, jeśli istnieje | {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, pozostałe pliki w {code}config/{/code} oprócz {code}app.php{/code}, {code}public/assets/brand/{/code} | Braki uzupełnij, istniejących nie ruszaj |
+| Pliki programu | {code}src/{/code}, {code}controllers/{/code}, {code}templates/{/code}, {code}locales/{/code}, {code}public/{/code}, {code}plugins/{/code}, {code}skins/{/code}… | Nadpisuj; to, czego nowa wersja już nie potrzebuje, usuń według listy |
+::end
+
+{code}config/app.php{/code} to jedyny wyjątek: idzie za nową wersją; to przez niego przekazywane są numer wersji i nowe klucze konfiguracji.
+
+Jeśli na witrynie są pliki, których program nie zna (własny szablon strony głównej, ręcznie zainstalowane zależności), wpisz je do {code}protect{/code} w {code}config/autoupdate.php{/code},
+przy instalacji ich też nie tkniemy.
+
+{b}Dlaczego to jest zapisane w kodzie, a nie w dokumentacji{/b}: kiedyś skrypt pakowania, komenda deploy i dokumentacja operacyjna miały każdy własną listę wykluczeń;
+dodanie jednego prywatnego pliku witryny oznaczało poprawki w trzech miejscach. Jeśli jedno przeoczysz, plik zostanie usunięty przy następnym wdrożeniu — nie chodziło o brak zapisu, tylko o zapisanie go trzy razy, a potem rozjazd wersji.
+
+:: Co liczy się jako zmiana łamiąca
+
+::table
+| Zmiana | Łamiąca | Dlaczego |
+| --- | --- | --- |
+| Dodanie tabeli / kolumny (nullable) | Nie | Stare dane nie wymagają zmian |
+| Dodanie haka / parametru (dopisanego na końcu) | Nie | Stare callbacki ignorują dodatkowe parametry |
+| Zmiana kolejności parametrów haka / usunięcie haka | Tak | Callbacki wtyczek dostaną przesunięte dane |
+| Zmiana struktury tabel rdzenia (usunięcie kolumny, zmiana typu) | Tak | Wtyczka może czytać tę kolumnę |
+| Zmiana pól wymaganych w {code}plugin.json{/code} | Tak | Stare wtyczki się nie załadują |
+| Zmiana nazw zmiennych szablonu | Tak | Szablony nadpisane przez skórki dostaną undefined |
+| Dodanie zmiennej szablonu | Nie (ale skórki jej nie używają) | Stare szablony ignorują nową zmienną |
+| Zmiana nazw kluczy w {code}config/{/code} | Tak | Konfiguracja starej witryny przestaje działać, cicho spada do wartości domyślnych |
+::end
+
+Zmiany łamiące muszą trafić na pozycję {code}major{/code}, a w dokumentacji aktualizacji musi być jasno opisane, jak migrować.
+
+:: Ciche różnice przy aktualizacji starych witryn
+
+Bardziej kłopotliwe niż awaria jest „bez błędu, ale inne zachowanie”:
+
+::* Brakujący nowy klucz w {code}config/installed.php{/code} użyje swojej wartości domyślnej. Zwykle nie ma problemu, ale uważaj na klucze takie jak {code}pretty_urls{/code}, gdzie {b}niezapisanie równa się true{/b};
+   to taki klucz, na który warto zwrócić uwagę.
+::* Wtyczka, której {code}requires.Nomen{/code} nie jest spełniony, zostanie {b}po cichu pominięta{/b}; w {code}error_log{/code} zapisze się tylko jeden wiersz. Po aktualizacji zawsze uruchom
+   {code}php bin/nomen plugins list{/code} i sprawdź, czy nie ma {code}未启用{/code}.
+::* Skórka bez potrzebnego layoutu wraca do skórki domyślnej; wygląda to jak „dziwna stylizacja”, a nie jak błąd.
+::* {code}data/build.json{/code} to znacznik wersji quickbuild; oficjalne pakiety go nie mają. Przy przejściu z quickbuild na oficjalny pakiet trzeba go usunąć,
+   inaczej strona wersji będzie ciągle pokazywać informacje o buildzie.
+
+:: Tryb bez przyjaznych adresów URL
+
+{code}app.pretty_urls{/code} w {code}config/installed.php{/code}:
+
+::table
+| Wartość | Zachowanie |
+| --- | --- |
+| {code}true{/code} / nie zapisane | Zwykłe ścieżki ({code}/login{/code}) |
+| {code}false{/code} | Tryb query string ({code}index.php?page=login{/code}) |
+::end
+
+Na witrynach bez przyjaznych adresów {code}Router{/code} bierze ścieżkę z {code}$_GET['page']{/code}; {code}Response::redirect(){/code} i wewnętrzne linki w szablonach są przepisywane przez
+{code}Url::filterHtml(){/code}. {b}Wtyczki i skórki nie muszą zmieniać kodu z tego powodu{/b}, ale ręcznie napisane adresy absolutne muszą przejść przez {code}Url::to(){/code}:
+
+::code php
+$url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
+::end
+
+Samodzielnie napisany {code}<a href="/example">{/code} w trybie query string zostanie zmieniony przez {code}filterHtml(){/code} (zmieniane są tylko adresy, pod którymi w {code}public/{/code} nie ma prawdziwego pliku),
+więc zwykle nie musisz się tym przejmować; ale adresów składanych w JS nie da się zmienić — trzeba je samemu zbudować przez {code}window.Nomen.url(){/code}.
+
+:: Środowisko uruchomieniowe
+
+::table
+| Element | Wymaganie |
+| --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 (CI uruchamia wszystkie trzy) |
+| Rozszerzenia | {code}openssl{/code}, {code}pdo_mysql{/code} lub {code}pdo_sqlite{/code}; opcjonalnie {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
+| SQLite | 3.35+ |
+::end
+
+Bez {code}openssl{/code} OIDC wysyła tylko zwykły OAuth (bez id_token); bez {code}gd{/code} przesyłanie awatara spada do podania linku;
+bez {code}fileinfo{/code} przesyłanie idzie po rozszerzeniu pliku; bez {code}redis{/code} sesja i pamięć podręczna wracają do plików / bazy danych.
+
+{b}Wszystkie te degradacje są ciche{/b}; {code}php bin/nomen doctor{/code} wypisze możliwości bieżącego środowiska.
+
+:: Zgodny sposób pisania migracji
+
+Pisząc migrację, zakładaj, że „wersja tej witryny może być bardzo stara”:
+
+::code sql
+-- 好：可空列，老数据不用回填
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
+
+-- 坏：非空列没有默认值，老数据直接违反约束
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
+::end
+
+Zmiany nieodwracalne (usunięcie kolumny, zmiana typu) wymagają osobnej wersji; najpierw cały kod czytający tę kolumnę ma przestać ją czytać, a dopiero potem ją usuń.
+
+:: Lista kontrolna
+
+::* [ ] Przed aktualizacją zrobiono kopię bazy i plików; kopia nie jest w web root
+::* [ ] Uruchomiono i {code}upgrade{/code}, i {code}plugins migrate{/code}
+::* [ ] W {code}plugins list{/code} nie ma cicho pominiętych wtyczek
+::* [ ] {code}/api/version{/code} pokazuje nowy numer
+::* [ ] Na stronie wersji nie ma pozostałości {code}data/build.json{/code}
+::* [ ] Na witrynie bez przyjaznych adresów wyrywkowo sprawdzono linki wewnętrzne

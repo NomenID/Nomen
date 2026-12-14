@@ -1,0 +1,110 @@
+<h1>Panel administracyjny</h1>
+
+{code}/admin{/code} to wejście do panelu administracyjnego. Interfejs to aplikacja Vue typu single-page (SPA), dane chodzą przez {code}/api/admin/*{/code}, ale {b}strony wtyczek wciąż są renderowane po stronie serwera jako HTML{/b},
+a powłoka wstawia je do panelu.
+
+:: Pasek boczny
+
+::table
+| Menu | Adres | Do czego służy |
+| --- | --- | --- |
+| Przegląd | {code}/admin{/code} | statystyki, wersja, ostatnia aktywność, status wtyczek |
+| Uprawnienia | {code}/admin/permissions{/code} | siatka grup × możliwości, przełącznik trójstanowy: zezwól / odmów / domyślnie |
+| Strona główna | {code}/admin/homepage{/code} | tryb strony głównej, tytuł, przyciski, linki w stopce |
+| Użytkownicy | {code}/admin/users{/code} | lista, wyszukiwanie, włączanie/wyłączanie, zmiana roli, przydzielanie grup, podgląd szczegółów |
+| Aplikacje | {code}/admin/apps{/code} | aplikacje OAuth: tworzenie, edycja, resetowanie secret, usuwanie |
+| Metody logowania | {code}/admin/identities{/code} | przełączniki pięciu metod, domyślna metoda logowania, metoda weryfikacji dwuetapowej, zarządzanie zewnętrznymi dostawcami |
+| Punkty podłączenia | {code}/admin/mounts{/code} | publiczne adresy zajmowane przez wtyczki, można zmieniać ścieżkę |
+| Wnioski o odzyskanie | {code}/admin/recovery{/code} | weryfikacja odwołań |
+| Dziennik aktywności | {code}/admin/logs{/code} | rejestr logowań i operacji, eksport do CSV |
+| Ustawienia | {code}/admin/settings{/code} | polityka weryfikacji dwuetapowej, backend pamięci podręcznej i czyszczenie, przełącznik API witryny |
+| Strony wtyczek | {code}/admin/<slug>{/code} | strony rejestrowane przez wtyczki, w grupach takich jak „Treść” |
+::end
+
+Strony wtyczek rejestruje się przez {code}adminPages{/code} lub {code}Admin::page(){/code}; tekst menu i grupę podaje wtyczka.
+
+Menu pojawia się tylko wtedy, gdy istnieje odpowiadająca możliwość (np. bez {code}users.manage{/code} nie zobaczysz „Użytkownicy”), ale prawdziwa blokada siedzi na API: każdy
+{code}/api/admin/*{/code} ma własny middleware {code}can:<能力>{/code}. Szczegóły w {link:internals/permissions.md|Model uprawnień}.
+
+:: Strona uprawnień
+
+Siatka grup i możliwości. Wiersze to grupy, kolumny to możliwości (rdzenne w środku, rejestrowane przez wtyczki pojawiają się automatycznie).
+
+::* Cykl trzech stanów komórki: domyślnie → zezwól → odmów → domyślnie. {b}Odmowa zawsze przeważa nad zezwoleniem{/b}, także przy wielu grupach naraz.
+::* „Domyślnie” pochodzi z {code}config/permissions.php{/code}; kliknięte reguły trafiają do tabeli {code}group_rules{/code}; komórki z kropką są nadpisane regułą z bazy.
+::* Grupy niejawne ({code}*{/code} / {code}user{/code}) są tylko do wyświetlenia: nie można ich przypisać ani zmienić ich reguł.
+::* Ustawienie grupie {code}administrator{/code} „nic nie wolno” też się zapisze — to wolność właściciela witryny; potem można to odzyskać tylko poleceniem
+  {code}php bin/nomen group:assign <账号> administrator{/code}.
+
+:: Strona użytkowników
+
+::* Lista pokazuje UNID — {b}autoinkrementowane id nie pojawiają się w interfejsie{/b}.
+::* Można szukać po nazwie użytkownika / e-mailu / UNID.
+::* „Nowy użytkownik” zakłada konto od razu: nazwa użytkownika, e-mail, nazwa wyświetlana, hasło (puste = wygenerowane automatycznie); kraj / region, data urodzenia i płeć są opcjonalne.
+  Konta zakładane przez administratora są uznawane za aktywowane i nie wymagają e-maila weryfikacyjnego.
+::* Gdy e-mail pozostaje pusty, jako adres zastępczy używany jest {code}用户名@0user.nomenid.org{/code} (pole email w OAuth nie może być puste),
+  a ten adres automatycznie traktowany jest jako „nigdy nie wysyłaj”.
+::* Przy zakładaniu konta można zaznaczyć „e-mail uznany za aktywowany, ale nigdy na niego nie wysyłaj”. Po zaznaczeniu {code}users.email_send_disabled = 1{/code}
+  i {b}żadna wiadomość nie zostanie już dostarczona na ten adres w całej witrynie{/b} ({code}Email::sendDetailed(){/code} przechwytuje wszystko); nadaje się do nieistniejących adresów testowych.
+  Gdy użytkownik sam ustawi i zweryfikuje nowy e-mail, znacznik jest automatycznie kasowany; administrator może go też przełączyć ręcznie na stronie szczegółów.
+::* Operacje w wierszu: wyłącz / włącz, ustaw administratora / zdejmij administratora. Te dwie akcje wyzwalają hooki {code}admin.user.status_changed{/code} i
+  {code}admin.user.role_changed{/code}.
+::* Strona szczegółów: profil, lista e-maili, urządzenia, stan weryfikacji dwuetapowej, powiązania zewnętrzne, {b}grupy uprawnień{/b} (zaznaczenie i zapis wyzwala {code}admin.user.groups_changed{/code}), ostatnia aktywność.
+::* Na stronie szczegółów można {b}zresetować hasło{/b}: wpisz nowe lub zostaw puste do automatycznego wygenerowania; można zaznaczyć „wyślij nowe hasło na e-mail tego konta”. Gdy adres jest oznaczony jako „nigdy nie wysyłaj”,
+  albo konto nie ma żadnego użytecznego adresu, wiadomość nie poleci — interfejs poda powód. Reset cofa wszystkie tokeny OAuth i inne sesje tego konta.
+::* Rozwijana lista {b}weryfikacji dwuetapowej{/b} na stronie szczegółów pozwala wybrać „nigdy nie włączaj” ({code}users.two_factor_disabled = 1{/code}).
+  Ta opcja przeważa nad polityką witryny; nadaje się do kont, których e-mail jest adresem zastępczym i kody nie docierają; gdy użytkownik sam zmieni politykę w ustawieniach, nadpisanie znika.
+::* {b}Usunięcie konta{/b} występuje tylko na stronie szczegółów i tylko dla zwykłych kont w 7 dni od utworzenia (nie można usunąć siebie ani innych administratorów).
+  Przed usunięciem nazwa użytkownika, e-mail, kraj, data urodzenia i płeć trafiają do dziennika aktywności ({code}admin.user_delete{/code}); potem tabele runtime bez kluczy obcych są czyszczone zgodnie z procedurą rezygnacji;
+  hook {code}user.deleted{/code} działa jak zwykle.
+::* Kolumny eksportu CSV nazywają się „编号 / 操作者编号 / 目标编号”, a wartościami są UNID.
+
+:: Strona aplikacji
+
+Utworzenie aplikacji wymaga: nazwy, adresów zwrotnych (wiele, po jednym w linii), scopes oraz decyzji, czy PKCE jest wymuszony.
+
+::* {code}client_secret{/code} jest {b}pokazywany tylko raz{/b}; potem można go tylko zresetować.
+::* Reset sekretu natychmiast unieważnia stary sekret.
+::* Usunięcie aplikacji {b}nie cofa wydanych tokenów{/b} (tokeny wygasają naturalnie).
+
+:: Dziennik aktywności
+
+Zapisuje logowania, zmiany haseł, operacje w panelu i zmiany weryfikacji dwuetapowej. Można filtrować po akcji, kategorii i czasie.
+
+{b}Nie wpisuj do niego wartości wrażliwych{/b}: haseł, tokenów ani sekretów — dziennik jest eksportowany i archiwizowany. {code}ActivityLog{/code} ma czarną listę pól;
+wtyczki też powinny ich unikać przy zapisie.
+
+:: Strona ustawień
+
+::table
+| Sekcja | Co można zmienić |
+| --- | --- |
+| Weryfikacja dwuetapowa logowania | {code}off{/code} / {code}new_device{/code} / {code}every_login{/code} |
+| Pamięć podręczna | {code}auto{/code} / {code}redis{/code} / {code}file{/code} / {code}db{/code} oraz „wyczyść pamięć podręczną” (tylko prefiks tej witryny) |
+| API witryny | główny przełącznik |
+| Strona główna | tryb, tytuł, podtytuł, przyciski, linki |
+| Metody logowania | przełączniki pięciu metod, domyślna metoda logowania, metoda dwuetapowa |
+::end
+
+Zmiany działają od razu (zapisywane w {code}site_settings{/code}; następne żądanie czyta już z bazy).
+
+:: Wnioski o odzyskanie
+
+Na stronie weryfikacji widać dane wypełnione przez użytkownika, dowody, wynik porównania z bazą i czynniki aktualnie dostępne na koncie. Po zatwierdzeniu wysyłany jest jednorazowy link.
+
+Szczegóły w {link:recovery.md|Odzyskiwanie konta}.
+
+:: Ślepe punkty
+
+::* {b}Panel nie pokazuje autoinkrementowanych id{/b}: przy diagnozowaniu używaj UNID, nie porównuj id w bazie.
+::* {b}Styl stron wtyczek{/b}: używaj klas {code}a-*{/code}, nie pisz własnego zestawu (będzie gryzł się z motywem panelu).
+::* {b}Panel nie jest przystosowany do urządzeń mobilnych{/b}: na telefonie ledwo działa; poważne operacje robi się na desktopie.
+::* {b}Języki panelu{/b}: interfejs jest na stałe po chińsku ({code}tIn('zh-hans', ...){/code}). To celowy projekt, nie brak tłumaczenia.
+::* {b}Pamięć podręczna panelu{/b}: {code}/api/admin/*{/code} nie jest cache'owane; dane zawsze na żywo.
+
+:: Lista kontrolna
+
+::* [ ] Co najmniej dwa konta administratora (jak jedno zablokują, jest drugie)
+::* [ ] Wnioski o odzyskanie mają jasną procedurę weryfikacji (kto weryfikuje, jak szybko)
+::* [ ] Dziennik aktywności ma politykę przechowywania (niech nie rośnie w nieskończoność)
+::* [ ] Strony wtyczek wyświetlają się poprawnie w panelu

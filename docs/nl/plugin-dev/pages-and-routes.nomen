@@ -1,0 +1,224 @@
+<h1>Pagina's en routes</h1>
+
+Een plugin kan op drie manieren adressen aan de buitenwereld aanbieden, elk met een ander doel:
+
+::table
+| Manier | Adres | Geschikt voor |
+| --- | --- | --- |
+| Speciale pagina | {code}/special/<slug>{/code} | Statuspagina's, uitlegpagina's, controlepagina's voor beheerders |
+| Mountpunt + routes | Bepaal je zelf, standaard {code}/example{/code} | De echte ingang van de plugin; de sitebeheerder kan het pad wijzigen |
+| Alleen routes registreren | Vast pad | Interne endpoints, uitvoer van assets, callback-adressen |
+::end
+
+:: Speciale pagina
+
+Registreren in het manifest is genoeg; routes schrijven hoeft niet:
+
+::code json
+"specialPages": {
+    "example": {
+        "title": "Example status",
+        "access": "public",
+        "handler": ["Nomen\\Plugin\\Example\\Status", "render"],
+        "styles": ["/plugin-assets/example/status.css"]
+    }
+}
+::end
+
+Een slug mag slashes bevatten: {code}"pages/allpages"{/code} is dan {code}/special/pages/allpages{/code}. Een eigen prefix van de plugin is niet vereist.
+
+::code php
+namespace Nomen\Plugin\Example;
+
+use Nomen\Src\Response;
+
+final class Status
+{
+    public static function render(): string
+    {
+        return Response::viewPartial('@example/status', [
+            'rows' => 42,
+        ]);
+    }
+}
+::end
+
+::* De handler geeft een {b}HTML-string{/b} terug; de core plaatst die in de shell {code}templates/special.php{/code} (de shell zorgt voor titel en breadcrumbs).
+::* {code}access{/code} is {code}public{/code}, {code}auth{/code} of {code}admin{/code}. Bij {code}auth{/code} krijgt een niet-ingelogde bezoeker een 302 naar de inlogpagina met een terugkeerlink; {code}admin{/code} blokkeert daarnaast niet-beheerders.
+::* {code}styles{/code} is een lijst met URL's van extra stylesheets die in de head van de pagina verschijnen; de stylesheetbestanden serveer je zelf via routes of mountpunten.
+::* {code}title{/code} schrijf je als originele Engelse zin; bij het renderen gaat hij door {code}t(){/code}.
+
+Het mooie van een speciale pagina is dat je nergens om hoeft te denken: het adres is vast, de navigatie neemt niets in beslag en de shell past bij de skin van de site. {b}Gebruik een speciale pagina wanneer je kunt, in plaats van zelf routes te bouwen.{/b}
+
+:: Mountpunten + routes
+
+Een mountpunt geeft aan welk openbaar adres deze plugin inneemt; de sitebeheerder ziet en wijzigt het op de pagina 'Mountpunten' in de backend:
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Bookmarks and notes",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+{code}config{/code} verwijst naar een sleutelnaam in {code}config/plugins/<slug>.json{/code}. Wanneer de sitebeheerder het pad wijzigt, wordt dat in dat bestand geschreven en leest de plugin het opnieuw:
+
+::code php
+public static function basePath(): string
+{
+    $path = \Nomen\Src\Plugins::mountUrl('example');
+
+    return $path ?? '/example';
+}
+::end
+
+{code}mountUrl(){/code} geeft {code}null{/code} terug als de plugin niet is geïnstalleerd; voor eigen gebruik binnen je site kun je gewoon terugvallen op de standaardwaarde.
+
+Routes worden geregistreerd in {code}boot{/code}; het pad komt uit {code}basePath(){/code}:
+
+::code php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Controller::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth']);
+    Plugins::route('GET', $base . '/assets/{path:.*}', [Controller::class, 'asset']);
+}
+::end
+
+::: Padparameters
+
+{code}{name}{/code} komt overeen met één segment (zonder {code}/{/code}); {code}{path:.*}{/code} komt overeen met meerdere. Argumenten worden op {b}naam{/b} aan de handler doorgegeven:
+
+::code php
+final class Controller
+{
+    public function show(string $slug): void      // 对应 {slug}
+    {
+        // ...
+    }
+
+    public function asset(string $path): void     // 对应 {path:.*}
+    {
+        // ...
+    }
+}
+::end
+
+De naam moet exact overeenkomen met wat er in {code}{}{/code} staat. Schrijf je {code}$name{/code} terwijl de route {code}{slug}{/code} is, dan krijg je een argumentfout.
+
+Twee vormen:
+
+::code php
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+::end
+
+::: Middleware
+
+Het derde argument is een middleware-array; er zijn er twee:
+
+::table
+| Naam | Effect |
+| --- | --- |
+| {code}auth{/code} | Niet-ingelogde bezoekers krijgen een 302 naar {code}/login{/code} met een terugkeerlink |
+| {code}admin{/code} | Eist naast {code}auth{/code} ook een beheerder, anders 403 |
+::end
+
+::code php
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+::end
+
+POST-handlers moeten de CSRF zelf verifiëren ({code}Csrf::verify(){/code}); de routelaag doet dat niet.
+
+:: De twee globale poorten
+
+De twee poorten — ongeverifieerd e-mailadres en 'recoverymodus' — draaien vóór de routes:
+
+::* Accounts met een ongeverifieerd e-mailadres krijgen een 302 naar {code}/activate{/code}. Pluginpagina's staan niet op de whitelist, {b}reken er dus niet op dat je pagina's aan ongeverifieerde gebruikers aanbiedt{/b}.
+::* Wanneer de recoverymodus actief is, worden gewone pagina's geblokkeerd, maar blijven de POST-endpoints van je plugin bereikbaar. Waar blokkeren echt nodig is, bepaal je zelf:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    Response::error(403);
+}
+::end
+
+:: Volgorde van routes
+
+Pluginroutes worden {b}vóór{/b} de routes van de core geregistreerd; een identiek exact pad wordt daardoor door de core overschreven. Daarom:
+
+::* Een adres overschrijven kan een plugin niet (dat is bewust zo);
+::* Een heel brede wildcardroute (zoals {code}/{path:.*}{/code}) onderschept alle core-adressen — doe dat niet.
+
+:: Statische assets
+
+Twee soorten:
+
+::# De map {code}assets/{/code} + {code}/plugin-assets/<slug>/<path>{/code}; de core heeft dit al geregistreerd, je hoeft alleen stijlen aan te melden:
+
+::code php
+Plugins::style('example', 'example.css');
+Plugins::script('example', 'example.js');
+::end
+
+::# Registreer zelf een route om bestanden te serveren (als je rechten moet controleren, of als de bestanden niet onder {code}assets/{/code} staan). De {code}/plugin-assets/{/code} van de core serveert alleen whitelist-typen
+   (css, js, afbeeldingen, lettertypen, json); paden kunnen niet buiten {code}assets/{/code} uitbreken.
+
+Details in {link:templates-and-assets.md|Sjablonen en assets}.
+
+:: Een volledig voorbeeld
+
+::code php
+// plugin.json
+"mounts": {
+    "board": {"path": "/board", "title": "Board", "config": "base_path"}
+}
+::end
+
+::code php
+// src/Plugin.php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Board::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Board::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/reply', [Board::class, 'reply'], ['auth']);
+}
+::end
+
+::code php
+// src/Board.php
+final class Board
+{
+    public function index(): void
+    {
+        Response::view('@board/list', ['threads' => Threads::recent(20)], 'default');
+    }
+
+    public function show(string $slug): void
+    {
+        $thread = Threads::find($slug) ?? Response::error(404);
+
+        Response::view('@board/thread', ['thread' => $thread], 'default');
+    }
+
+    public function reply(string $slug): void
+    {
+        Csrf::verify();
+        // ... 写库
+        Response::redirect(self::basePath() . '/' . rawurlencode($slug));
+    }
+}
+::end
+
+{code}Response::view('@<slug>/<模板>', $数据, 'default'){/code} gebruikt de standaardlayout van de site; wil je dat de plugin een eigen layout meebrengt, schrijf dan
+{code}'@<slug>/<布局名>'{/code} — de skin kan die nog steeds overschrijven.

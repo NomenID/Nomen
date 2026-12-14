@@ -1,0 +1,176 @@
+<h1>Szablony i zasoby</h1>
+
+HTML wtyczki ma tylko dwie drogi: plik PHP w {code}templates/{/code} albo sklejanie stringów bezpośrednio w funkcji obsługi. {b}HTML dłuższy niż dwadzieścia linii nie powinien być sklejany{/b} —
+włóż go do szablonu, a skórka będzie mogła go nadpisać.
+
+:: Szablony
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        treść panelu
+│   └── list.php          strona listy
+├── layouts/
+│   └── wide.php          własny układ wtyczki (opcjonalnie)
+└── assets/
+    └── example.css
+::end
+
+Renderowanie:
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // użyj domyślnego układu serwisu
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // użyj własnego układu wtyczki
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // tylko fragment, bez układu
+::end
+
+Po {code}@{/code} jest slug wtyczki. Zmienne dostępne w szablonie to klucze tablicy z drugiego parametru (przepuszczonej przez {code}extract(){/code}), więc:
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+
+Komentarz {code}@var{/code} na początku pliku jest dla ludzi — nie jest wymagany, ale edytory PHP używają go do podpowiadania, więc warto go pisać.
+
+{b}Cały wynik musi być escapowany.{/b} Szablon to czysty PHP, bez automatycznego escapowania; {code}<?= $row['title'] ?>{/code} to XSS.
+
+::: Skórka może nadpisać
+
+Kolejność wyszukiwania ({code}Skins::template(){/code}):
+
+::# Aktualna skórka {code}skins/<skin>/templates/@example/list.php{/code}
+::# Skórka domyślna {code}skins/<skin>/templates/@example/list.php{/code}
+::# Sama wtyczka {code}plugins/example/templates/list.php{/code}
+
+Własny układ wtyczki działa tak samo; skórka umieszcza go w {code}skins/<skin>/layouts/@example/wide.php{/code}. Więc wtyczka odpowiada za treść, a skórka za wygląd;
+gdy administrator zmieni skórkę, strony wtyczki zmienią się razem z nią.
+
+::: Nie kopiuj wspólnych fragmentów
+
+Fragmenty, które już są w serwisie, bierz z rdzenia, nie kopiuj własnej wersji do wtyczki:
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // wybór języka
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // szuflada mobilna
+::end
+
+{code}Skins::template(){/code} zwraca ścieżkę; zrób {code}require{/code} i zmienne są brane z bieżącego zakresu. Skórka też może nadpisać te fragmenty.
+
+:: Zasoby statyczne
+
+Umieść je w {code}plugins/example/assets/{/code}; są serwowane przez {code}/plugin-assets/<slug>/<ścieżka>{/code}, który rdzeń już zarejestrował.
+
+Najpierw zadeklaruj je w manifeście — układ wypisze je automatycznie, a przy okazji można podać zależności i strony, na których mają być ładowane:
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+
+{code}when{/code} to wildcard ścieżek; puste oznacza cały serwis. Szczegóły pól znajdziesz w {link:manifest.md#assets|polach manifestu}.
+
+Jeśli musisz decydować o ładowaniu na podstawie wartości w czasie działania, zarejestruj to w {code}boot{/code}:
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+
+Oba sposoby są łączone i deduplikowane; te zadeklarowane w manifeście są pierwsze.
+
+Pobranie adresu zasobu (gdy piszesz {code}<img>{/code} ręcznie w szablonie):
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+
+{code}assetUrl(){/code} generuje {code}/plugin-assets/example/icon.svg?v=<pierwsze 8 znaków hasha treści>{/code} — zmiana pliku zmienia adres, więc nie trzeba ręcznie podmieniać {code}?v={/code}.
+
+::: Co można serwować
+
+::table
+| Typ | Rozszerzenie |
+| --- | --- |
+| Style | css |
+| Skrypty | js |
+| Obrazy | svg png jpg jpeg gif webp ico |
+| Czcionki | woff woff2 ttf |
+| Dane | json |
+::end
+
+Każdy inny typ zawsze daje 404. {code}.php{/code}, {code}.sql{/code}, {code}.env{/code} i tym podobne nigdy nie zostaną wysłane, a ścieżka nie może wyjść poza {code}assets/{/code}.
+
+Odpowiedź zasobu ma nagłówek {code}Cache-Control: public, max-age=604800{/code} (7 dni). {b}Jeśli zmienisz plik, ale numer wersji się nie zmieni{/b}, CDN i przeglądarka mogą dalej pobierać stary;
+numer wersji mtime z {code}assetUrl(){/code} rozwiązuje ten problem — przy ręcznie wpisanym adresie dodaj własne {code}?v=<8 losowych znaków>{/code}.
+
+::: CSS z użyciem zmiennych serwisu
+
+Styl wtyczki ma podążać za jasnym/ciemnym trybem serwisu, nie wpisuj kolorów na sztywno:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+
+Drugi parametr {code}var(){/code} to wartość zapasowa, używana, gdy skórka nie definiuje tej zmiennej. Pełną tabelę zmiennych znajdziesz w {link:../skin-dev/assets.md|zasobach statycznych skórek}.
+Kolor marki tylko jako akcent, nie na całe bloki.
+
+:: Dodawanie możliwości innym komponentom
+
+Zdarza się, że wtyczka nie wypisuje strony, tylko dodaje możliwość jakiemuś komponentowi rdzenia. Konwencja to {b}obiekt globalny + wykrywanie możliwości{/b}; jeśli rdzeń go nie dostanie, degradacja:
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // rdzeń rysuje <svg> na podstawie tych dwóch pól
+    }
+};
+::end
+
+Strona rdzenia:
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // użyj możliwości dostarczonej przez wtyczkę
+} else {
+    // degradacja: pokaż tekst, żeby użytkownik wpisał ręcznie
+}
+::end
+
+Istniejącym przykładem jest wtyczka {code}totp-qr{/code}: rysuje w przeglądarce kod QR weryfikacji dwustopniowej; sekret nie opuszcza serwisu; bez tej wtyczki strona ustawień pokazuje tylko tekst sekretu.
+Pisząc takie wtyczki, pamiętaj: {b}rdzeń musi działać nawet, gdy nie wie, że istniejesz{/b} — nie dopuść, by brak wtyczki zostawiał biały ekran.
+
+:: Lista kontrolna
+
+::* [ ] Każde {code}<?={/code} w szablonie ma {code}htmlspecialchars(){/code}
+::* [ ] {code}@<slug>{/code} zgadza się z nazwą katalogu
+::* [ ] Wszystkie zasoby zarejestrowane przez {code}Plugins::style(){/code} / {code}script(){/code}, bez ręcznego {code}<link>{/code} w szablonach
+::* [ ] Kolory używają zmiennych CSS; sprawdzone w trybie jasnym i ciemnym
+::* [ ] Otworzone na telefonie (strony list wtyczek najłatwiej wychodzą poza ekran w poziomie)

@@ -1,0 +1,184 @@
+<h1>Rozwiązywanie problemów</h1>
+
+Szukaj po objawie. Każda pozycja podaje «czego najpierw poszukać» i «jak to potwierdzić» — nie restartuj od razu.
+
+:: Strona się nie otwiera
+
+Najpierw rozstrzygnij, czy to {b}warstwa sieciowa{/b} czy {b}warstwa aplikacji{/b}.
+
+::code bash
+# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
+nc -zv example.com 443
+nc -zv example.com 22
+
+# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+::end
+
+::table
+| Wynik | Ocena |
+| --- | --- |
+| TCP w ogóle nie działa | To sprawa maszyny lub sieci, nie Nomen |
+| TCP działa, HTTP nie odpowiada | Warstwa aplikacji jest zapchana: PHP-FPM na 100%, baza nieosiągalna |
+| HTTP odpowiada, ale 5xx | Zobacz logi błędów, patrz «500» poniżej |
+::end
+
+{b}TCP działa, ale uwierzytelnianie SSH się zawiesza{/b}: maszyna może być przeciążona (CPU nie do zdobycia, nawet sshd nie odpowiada).
+Nie próbuj ponownie; sprawdzaj co minutę lub dwie i przygotuj wejście przez panel / konsolę.
+
+:: 500
+
+::# Na stronie jest 8-znakowy kod ({code}[3f9a1c7e]{/code}), {code}grep{/code} go.
+::# W logach będą typ wyjątku, plik i numer linii.
+
+::code bash
+grep '3f9a1c7e' /www/wwwlogs/example.com.error.log
+::end
+
+Częste przyczyny:
+
+::table
+| Widzisz w logach | Przyczyna |
+| --- | --- |
+| {code}SQLSTATE{/code} | Baza nieosiągalna / baza nie istnieje / uprawnienia |
+| {code}Class "..." not found{/code} | Prefiks autoload wtyczki nie zgadza się z namespace |
+| {code}Undefined variable{/code} / wywołanie metody na {code}null{/code} | Brakuje zmiennej szablonu (najłatwiej przy nadpisywaniu przez skórkę) |
+| {code}Allowed memory size exhausted{/code} | Za mało pamięci; sprawdź, czy któreś zapytanie nie pobiera za dużo |
+::end
+
+Tymczasowo włącz szczegółowe błędy: {code}APP_DEBUG=1{/code} w {code}.env{/code}, {b}zaraz po weryfikacji wróć do 0{/b}.
+
+:: 404
+
+::table
+| Objaw | Przyczyna |
+| --- | --- |
+| Działa tylko strona główna, reszta 404 | W nginx brakuje {code}try_files{/code} |
+| Adres katalogu ({code}/w/{/code}) daje 404 | W {code}try_files{/code} brakuje {code}$uri/{/code} |
+| Strona wtyczki daje 404 | Wtyczka nie włączona albo trasa niezarejestrowana (status przez {code}plugins list{/code}) |
+| {code}/special/*{/code} daje 404 | Slug źle napisany albo wtyczka niezaładowana |
+| Strona ma treść, ale status 404 | Reguła wrażliwych plików panelu blokuje po rozszerzeniu; sprawdź reguły blokowania nginx |
+| Test pokazuje 404, choć strona żyje | Test {code}curl -I{/code} (HEAD): trasa rejestruje tylko GET, HEAD zawsze 404. Do weryfikacji użyj {code}curl -s -o /dev/null -w '%{http_code}'{/code}; {code}-I{/code} tylko do nagłówków cache statycznych plików |
+::end
+
+:: Style / skrypty wtyczki wszystkie zniknęły
+
+Objaw: strona się otwiera, ale CSS i JS wtyczki się nie ładują (ikonki się rozjechały, interakcje nie działają).
+
+Przyczyna: w vhoście jest blok regexp taki jak {code}location ~ .*\.(js|css)?${/code}, który przed PHP szuka na dysku {code}/plugin-assets/xxx.css{/code};
+jak nie znajdzie, zwraca 404.
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Dopasowanie prefiksu {code}^~{/code} ma pierwszeństwo przed regexp. Po dodaniu najpierw {code}nginx -t{/code}, potem {code}reload{/code}.
+
+:: Ciągłe 302 do /activate
+
+Konto nie ma żadnego zweryfikowanego adresu e-mail.
+
+::* Rejestracja własna: odbierz e-mail aktywacyjny albo wyślij go ponownie.
+::* Zmieniono e-mail bez weryfikacji: ten rekord w {code}user_emails{/code} ma {code}verified = 0{/code}.
+::* Konto dziecka: zgoda rodzica ({code}consent_at{/code}) też się liczy jako przejście; sprawdź {code}family_members{/code}.
+
+:: Ciągłe 302 do /recovery/secure
+
+Konto jest w «trybie odzyskiwania» (naprawa bezpieczeństwa nie została dokończona).
+
+::code sql
+SELECT id, status, recovery_token_used_at FROM account_recovery_requests
+WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
+::end
+
+Zostanie zdjęte, gdy procedura odzyskiwania dobiegnie końca ({code}status = completed{/code}). Jak się zawiesza, sprawdź, czy token został zużyty, ale procedura nie została dokończona.
+
+:: Nie można się zalogować
+
+::table
+| Objaw | Przyczyna |
+| --- | --- |
+| Hasło dobre, a komunikat mówi błąd | Pepper się zmienił (baza i {code}installed.php{/code} to nie ta sama para) |
+| Hasło dobre, ale ciągle wraca do logowania | Cookie wyczyszczone, {code}session_name{/code} zmienione, cross-domain |
+| Kod dwustopniowy dobry, ale wraca | {code}two_factor_pending_ttl{/code} za krótki albo magazyn sesji nie jest zapisywalny |
+| Administrator nie wejdzie do panelu | {code}users.role{/code} to nie {code}admin{/code}; {code}php bin/nomen user:promote <用户名>{/code} |
+| Wszystkie pięć metod wyłączone | {code}php bin/nomen auth:reset{/code} |
+::end
+
+:: Brak e-maili
+
+::# Czy {code}smtp.host{/code} jest pusty (pusty = nic nie wysyła, a {b}strona i tak pokazuje sukces{/b}).
+::# W logach błędów szukaj {code}SMTP{/code}.
+::# Spróbuj osobno z linii poleceń: {code}swaks ...{/code} (patrz {link:../integrate/smtp.md|SMTP}).
+::# Spam odbiorcy: sprawdź SPF / DKIM / DMARC.
+
+:: Treść zmieniona, a strona wciąż stara
+
+Sprawdzaj w tej kolejności:
+
+::# {b}Warstwa PHP{/b}: opcache włączony i kontrola znaczników czasu wyłączona → reload PHP-FPM.
+::# {b}Cache{/b}: {code}data/cache/{/code} albo Redis (strona wersji 60 sekund, sprawdzanie aktualizacji 30 minut).
+::# {b}CDN{/b}: {code}curl -skI -A 'Mozilla/5.0' <url>{/code} i patrz na {code}cf-cache-status{/code}. {code}HIT{/code} to cache; dorzuć bezużyteczny
+  {code}?v=1{/code}, żeby to ominąć i sprawdzić.
+::# {b}Przeglądarka{/b}: twarde odświeżenie (Ctrl+F5).
+
+Statyczne pliki (CSS/JS), które się zmieniły, wymagają nowego {code}?v={/code}, inaczej ani przeglądarka, ani CDN nie pobiorą nowej wersji.
+
+:: Upload nie działa
+
+::table
+| Objaw | Przyczyna |
+| --- | --- |
+| Komunikat sukcesu, ale plik bez zmian | {code}public/assets/...{/code} niezapisywalny (właścicielem nie jest {code}www{/code}) |
+| 413 | {code}client_max_body_size{/code} w nginx za mały |
+| Nie działa tylko awatar | Brak GD / fileinfo; upload automatycznie degraduje do «wklejenia linku» |
+| Nie działa upload dokumentów | Limit 1 MB na sztukę, maksymalnie 5 sztuk |
+::end
+
+::code bash
+chown -R www:www public/assets
+chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+:: Nagłe spowolnienie
+
+::code bash
+uptime                 # 负载
+free -m                # 内存
+cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
+ps --sort=-rss | head   # 谁在吃内存
+::end
+
+::table
+| Metryka | Normalnie | Napięcie |
+| --- | --- | --- |
+| {code}full avg300{/code} z {code}pressure/memory{/code} | < 5 | > 10 |
+| {code}full avg300{/code} z {code}pressure/io{/code} | < 10 | > 20 |
+| {code}si{/code} / {code}so{/code} swap | 0 | ciągle niezerowe |
+::end
+
+{b}Nie oceniaj pamięci po sumach used lub RSS z {code}free{/code}{/b}: strony współdzielone są liczone podwójnie. Do rzeczywistego użycia sumuj
+{code}Pss{/code} z {code}/proc/*/smaps_rollup{/code}.
+
+:: Dysk pełny
+
+::code bash
+df -h
+du -xh / --max-depth=1 | sort -h | tail
+::end
+
+Najpierw posegreguj, potem usuń: jednorazowe śmieci (stare logi, stare kopie zapasowe), rosnące cache (logi, pliki tymczasowe), prawdziwe dane.
+{b}Nie rób pełnej weryfikacji plików GB-owych{/b}; na wolnym dysku to bardzo wolne.
+
+Brak skonfigurowanej rotacji logów to najczęstszy powód «dysku powoli się zapełniającego».
+
+:: Podstawowa kolejność diagnozowania
+
+::# {b}Tylko do odczytu{/b}: logi, kody statusu, {code}df{/code}/{code}free{/code}/{code}uptime{/code}.
+::# {b}Potwierdzenie{/b}: czy da się to odtworzyć, czy dotyczy wszystkich.
+::# {b}Minimalna zmiana{/b}: najpierw reload, restart dopiero w ostateczności.
+::# {b}Plan wycofania{/b}: przed działaniem pomyśl, jak się wycofać.
+
+«Myślę, że to zaraz padnie» nie jest powodem, żeby działać na własną rękę — żeby zatrzymać usługę, zmienić konfigurację albo przenieść dane, najpierw powiedz, co zmieniasz, dlaczego i jak się wycofasz.

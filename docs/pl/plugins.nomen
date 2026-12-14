@@ -1,0 +1,73 @@
+<h1>Wtyczki</h1>
+
+Wtyczka to katalog {code}plugins/<slug>/{/code} plus plik {code}plugin.json{/code}. Instalacja wtyczki nie zmienia kodu rdzenia: katalog trafia do {code}plugins/{/code},
+a nazwa jest wpisywana do {code}enabled{/code} w {code}config/plugins.php{/code}.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: Trzy stany
+
+::table
+| Stan | Znaczenie |
+| --- | --- |
+| Włączona | Ładowana normalnie |
+| Niewłączona | Jest w {code}plugins/{/code}, ale nie ma jej w {code}enabled{/code} |
+| Włączona, ale ładowanie nieudane | Jest w {code}enabled{/code}, ale została pominięta; powyższy wiersz podaje przyczynę (niespełniona wersja / brak rozszerzenia PHP / klasa nie jest wywoływalna) |
+::end
+
+Nieudane ładowanie{b} nie powoduje błędu strony{/b}; zapisywany jest tylko jeden wiersz w {code}error_log{/code}. Jeśli wtyczka „nagle nie reaguje", najpierw sprawdź ten stan.
+
+:: Dołączone i samodzielne
+
+::* Sześć jest dołączonych: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code} ({code}search{/code} i {code}api-code{/code} są domyślnie wyłączone po instalacji).
+::* Niedołączone: {code}quick-central-login{/code}, {code}site-notice{/code} – sklonuj je samodzielnie.
+::* Każda jest niezależnym repozytorium na licencji Apache-2.0, niezwiązanym z rytmem wersji rdzenia.
+
+Lista znajduje się w {link:plugins/index.md|oficjalne wtyczki}.
+
+:: Rdzeń pozostaje uniwersalny
+
+Rdzeń Nomen zawiera tylko to, czego używają wszystkie strony. Specyficzne dla danej strony procesy, strony, metody logowania i komponenty weryfikacji należy robić jako wtyczki,
+a nie modyfikując rdzeń – inaczej ta strona będzie musiała utrzymywać fork przy każdej aktualizacji. Strony first-party również się tym kierują: rdzeń jest zależnością upstream,
+a dostosowania strony znajdują się w {code}plugins/{/code}. Punkty rozszerzeń front-end dla stron logowania, rejestracji i weryfikacji dwuetapowej znajdziesz w
+{link:plugin-dev/ui-slots.md|slotach front-end}.
+
+:: Gdzie umieścić plik konfiguracyjny
+
+Konfiguracja wtyczki znajduje się w {code}config/plugins/<slug>.json{/code}, a nie w katalogu wtyczki. Aktualizacja wtyczki nie nadpisuje ustawień administratora strony.
+
+::code json
+{"base_path": "/w"}
+::end
+
+Podczas odczytu jest scalana z wartościami domyślnymi; jeśli plik nie istnieje, używane są wartości domyślne. To ten plik zapisuje wpis „punkt dostępu" w panelu administracyjnym, gdy zmienia się ścieżkę.
+
+:: Pisanie własnej
+
+Zacznij od szkieletu: {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| Temat | Dokumentacja |
+| --- | --- |
+| Katalog, manifest, pierwsza zmiana | {link:plugin-dev/index.md|Pisanie wtyczki} |
+| Każde pole manifestu | {link:plugin-dev/manifest.md|Pola manifestu} |
+| Hooks | {link:plugin-dev/hooks.md|Hooks} |
+| Strony i trasy | {link:plugin-dev/pages-and-routes.md|Strony i trasy} |
+| Strony administracyjne | {link:plugin-dev/admin-pages.md|Strony administracyjne} |
+| Szablony i zasoby | {link:plugin-dev/templates-and-assets.md|Szablony i zasoby} |
+| Tabele i polecenia | {link:plugin-dev/migrations.md|Migracje i polecenia} |
+| API strony | {link:plugin-dev/api.md|API strony} |
+| Wielojęzyczność | {link:plugin-dev/i18n.md|Wielojęzyczność} |
+| Wydanie | {link:plugin-dev/release.md|Publikowanie wtyczki} |
+::end
+
+Pełna lista hooków znajduje się w {link:hooks/index.md|dokumentacji hooks} (jest ona generowana; CI zgłosi błąd, jeśli hook zostanie usunięty z kodu, a dokumentacja nie nadąży).
+
+:: Czego nie robić
+
+::* {b}Nie używaj ALTER na tabelach rdzenia{/b}. Struktura tabel rdzenia nie jest API wtyczek i zmienia się przy aktualizacjach.
+::* {b}Nie wkładaj {code}vendor/{/code} do katalogu wtyczki{/b}. Zależności instaluj w katalogu głównym projektu.
+::* {b}Nie zapisuj kluczy ani tokenów w dzienniku aktywności ani w treści powiadomień{/b}.
+::* {b}Wtyczki działają z pełnymi uprawnieniami PHP{/b}. Instaluj tylko takie, którym ufasz.

@@ -1,0 +1,141 @@
+<h1>Pages: Dokumentacja w witrynie</h1>
+
+Pisz strony Markdown bezpośrednio w witrynie, bez zakładania osobnej strony dokumentacji. Domyślnie jest zamontowane pod {code}/w{/code}.
+
+:: Instalacja
+
+Dołączone do pakietu i domyślnie włączone:
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: Konfiguracja
+
+{code}config/plugins/pages.json{/code}:
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code} to punkt montowania. Można go też zmienić na stronie „Punkty wejścia” w panelu administracyjnym (modyfikowany jest ten sam plik). Wtyczka zastępuje {code}/{/code} i puste wartości wartością {code}/w{/code}, więc nie licz na umieszczenie w ten sposób dokumentacji w ścieżce głównej —
+kolidowałoby to ze stroną główną.
+
+:: Jakie adresy są udostępniane
+
+::table
+| Adres | Dostęp | Przeznaczenie |
+| --- | --- | --- |
+| {code}GET /w{/code} | Publiczny | Strona główna katalogów, listuje strony pogrupowane według katalogów |
+| {code}GET /w/{slug}{/code} | Publiczny | Pojedyncza strona; slug obsługuje hierarchię ({code}local-docs/install{/code}) |
+| {code}GET /w/{slug}/edit{/code} | Administrator | Edytor Markdown (stary formularz bezpośredni; panel administracyjny jest teraz SPA) |
+| {code}POST /w/{slug}/edit{/code} | Administrator | Zapis |
+| {code}POST /w/{slug}/delete{/code} | Administrator | Usunięcie |
+| {code}POST /w/-/nav{/code} | Administrator | Zapis paska bocznego |
+| {code}GET /w/sitemap{/code} | Publiczny | Sitemap dokumentacji (generowany automatycznie; {code}/w/sitemap.xml{/code} to synonim) |
+| {code}GET /w/assets/pages{/code} | Publiczny | Arkusz stylów dokumentacji |
+::end
+
+W panelu administracyjnym, pod „Treść”: trzy zakładki „Wszystkie / Opublikowane / Wersje robocze” oraz strona „Katalog” do zarządzania paskiem bocznym i rekordami katalogów.
+
+:: Sitemap
+
+{code}/w/sitemap{/code} (alias {code}/w/sitemap.xml{/code}) jest generowany na podstawie opublikowanych stron w bazie; po utworzeniu, zmodyfikowaniu lub usunięciu strony
+nie trzeba aktualizować go ręcznie. Wersje robocze się nie pojawiają; strona {code}index{/code} katalogu jest udostępniana pod adresem katalogu
+({code}/w/local-docs{/code}), a {code}/w/local-docs/index{/code} pozostaje tylko wtedy, gdy sam katalog również ma stronę o tej samej nazwie. Wpisy stron
+mają {code}lastmod{/code}, a odpowiedź ma {code}ETag{/code} oraz {code}Cache-Control: public, max-age=...{/code} (maksymalnie 3600 sekund).
+
+{code}sitemap{/code} jest domyślnie włączony; {code}sitemap_interval{/code} to odstęp ponownego generowania (sekundy, 60–86400, domyślnie 3600).
+Po utworzeniu, zmodyfikowaniu, usunięciu lub zaimportowaniu strony klucz pamięci podręcznej również się zmienia, więc następne żądanie generuje go od nowa i stary sitemap nie będzie dalej używany.
+
+Jeśli witryna ma skonfigurowane {link:../ops/schedule.md|zaplanowane zadania}, {code}pages.sitemap{/code} jest generowany z wyprzedzeniem według {code}sitemap_interval{/code};
+witryny bez cron liczą go na bieżąco przy żądaniu, z pamięcią podręczną przez ten sam czas. Po ustawieniu {code}sitemap{/code} na {code}false{/code}, {code}/w/sitemap{/code} zwraca 404,
+a główny {code}/sitemap.xml{/code} również generuje pusty {code}urlset{/code}.
+
+{code}/sitemap.xml{/code} w katalogu głównym witryny jest dostarczany przez rdzeń i jest indeksem wskazującym na sitemap tej dokumentacji; {code}/robots.txt{/code} również już na niego wskazuje.
+
+:: Pamięć podręczna
+
+Lista stron jest buforowana przez 10 minut, HTML treści i spis treści tej strony są buforowane przez 7 dni według hasha treści, a sitemap jest buforowany przez
+{code}sitemap_interval{/code} (domyślnie 1 godzina, odświeżany przez zaplanowane zadania; jeśli żądanie go nie znajdzie, jest liczony na bieżąco i buforowany na ten sam czas).
+Utworzenie, edycja, usunięcie lub import strony oraz zmiana menu katalogów zwiększają numer generacji o +1, przez co stare klucze natychmiast przestają być trafiane; zmiana jednego znaku w treści to już nowy hash.
+Całość można wyczyścić przez „Ustawienia → Pamięć podręczna → Wyczyść pamięć podręczną” w panelu administracyjnym.
+
+:: Dane
+
+Dwie tabele, tworzone przez samą wtyczkę ({code}CREATE TABLE IF NOT EXISTS{/code}, nie trzeba uruchamiać migracji):
+
+::table
+| Tabela | Przechowuje |
+| --- | --- |
+| {code}pages{/code} | Strony: slug, tytuł, treść (Markdown), status, sortowanie, streszczenie, czas aktualizacji |
+| {code}page_menus{/code} | Rekordy katalogów: ścieżka, tytuł, streszczenie, sortowanie, {code}mode{/code} ({code}auto{/code} / {code}manual{/code}) |
+::end
+
+Kolumny {code}page_menus{/code} są {b}uzupełniane automatycznie{/b}: przy pierwszej wizycie po zaktualizowaniu starej witryny do wersji 1.2.0 wtyczka sama wykonuje {code}ALTER TABLE{/code},
+dodając {code}title{/code} / {code}summary{/code} / {code}sort_order{/code} / {code}mode{/code}; nie trzeba uruchamiać migracji ręcznie.
+
+:: Dwa tryby paska bocznego
+
+::* {code}manual{/code}: lista wpisów pisana ręcznie w panelu administracyjnym; dla starych witryn to tryb domyślny, zachowanie bez zmian.
+::* {code}auto{/code}: generowany na bieżąco z drzewa slug. Podkatalogi tworzą grupę; {b}rozwija się tylko łańcuch, w którym znajduje się bieżąca strona{/b}, pozostałe są zwinięte.
+  Liście są sortowane według {code}sort_order{/code}, a następnie według tytułu. Tytuł grupy to link do pierwszego dokumentu w grupie (najpierw {code}index{/code}) — bez JS przechodzi bezpośrednio,
+  z JS kliknięcie tylko rozwija lub zwija, a kliknięcie Ctrl / środkowym przyciskiem otwiera nową kartę jak zwykle.
+
+Po przełączeniu na auto nowo dodane strony automatycznie pojawiają się na pasku bocznym, bez ręcznego dodawania wpisu za każdym razem.
+
+:: Nawigacja czytania
+
+::* {b}Spis treści tej strony{/b}: h2 / h3 treści generują spis treści; na szerokich ekranach jest po prawej stronie, na wąskich zwija się do składanej sekcji
+  „Spis treści tej strony” nad treścią; strony bez h2 / h3 go nie pokazują. Wszystkie nagłówki mają kotwice ({code}## 安装{/code} → {code}#安装{/code}),
+  więc można linkować bezpośrednio do konkretnej sekcji.
+::* {b}Breadcrumb{/b}: jeden wiersz nad treścią: {code}文档 / 目录 / 子目录 / 当前页{/code}. Nazwa katalogu pochodzi z tytułu w rekordzie katalogu;
+  jeśli go nie ma, używa się tytułu strony {code}index{/code} tego katalogu; jeśli i tego nie ma, łączniki w slug zastępuje się spacjami.
+::* {b}Poprzednia / Następna{/b}: sortowane według kolejności bieżącego paska bocznego (auto i menu pisane ręcznie są takie same); strony nieobecne na pasku bocznym
+  są sortowane według {code}sort_order{/code} w tym samym katalogu.
+::* {b}Zwijanie paska bocznego{/b}: na szerokich ekranach lewy pasek boczny i prawy spis treści mają przycisk „Ukryj”; po zwinięciu nad treścią zostaje mały przycisk umożliwiający ponowne rozwinięcie.
+  Stan zwinięcia jest zapisywany w cookie ({code}nomen_docs_panes{/code}) i utrzymuje się przy zmianie strony oraz odświeżaniu. Poniżej 1080px te dwa przyciski nie są wyświetlane.
+
+:: Import Markdown
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code} to prefiks ścieżki importu do witryny; określa slug ({code}local-docs/install{/code}).
+::* Tytuł: najpierw {code}title{/code} z frontmatter; jeśli go nie ma, bierze się pierwszy H1 z treści (i usuwa ten wiersz z treści); jeśli nie ma obu, używa się nazwy pliku.
+::* {code}--update{/code} nadpisuje istniejące strony; bez niego uzupełniane są tylko braki, a treści zmienione w witrynie nie są nadpisywane. Jeśli plik nie zawiera {code}sort:{/code}, zachowana zostaje kolejność ustalona w witrynie.
+::* Katalogi są {b}rekurencyjne{/b}: nie wkładaj katalogu, którego nie chcesz importować, do katalogu importowanego (np. nie umieszczaj notatek wewnętrznych pod {code}docs/{/code}).
+::* Względne linki {code}.md{/code} są automatycznie przepisywane na {code}/w/<前缀>/xxx{/code}; odwołania wychodzące poza katalog trzeba podawać jako adresy bezwzględne, inaczej będą martwymi linkami.
+
+:: Szablony i skórki
+
+Szablony treści ({code}templates/page.php{/code}, {code}templates/index.php{/code}) znajdują się we własnym katalogu wtyczki i są {b}dołączane bezpośrednio przez {code}require{/code}, więc skórka nie może ich nadpisać{/b}.
+Zewnętrzna warstwa używa rdzeniowego {code}templates/special.php{/code}, który skórka może nadpisać, dzięki czemu nagłówek i stopka strony są spójne z witryną.
+
+Chcesz zmienić układ stron dokumentacji:
+
+::* Zmień arkusz stylów: CSS serwowany przez {code}GET /w/assets/pages{/code} (dołączony do wtyczki) albo dodaj reguły nadpisujące we własnej skórce.
+::* Zmień powłokę: nadpisz szablon rdzeniowy {code}special{/code}; pamiętaj, że przekazuje trzy zmienne: {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code}.
+
+:: Pułapki
+
+::* {b}{code}README{/code} w slug{/b}: {code}/w/*{/code} Pages ma białą listę nginx ({code}pages-mount.conf{/code}), więc wrażliwe słowo jako slug nie da 404;
+  nie próbuj jednak obejścia ścieżek w rodzaju {code}..{/code}.
+::* {b}Zmiana {code}base_path{/code} nie przekierowuje starych adresów{/b}: stare linki zwracają po prostu 404, linki w witrynie są przepisywane, a zewnętrznymi zajmij się sam.
+::* {b}Treść istnieje tylko w bazie{/b}: strony takie jak {code}/w/readme{/code}, {code}/w/download{/code} są edytowane w panelu administracyjnym, nie ma ich w repozytorium; {code}docs/{/code} w repozytorium to tylko źródło importu.
+::* {b}Markdown nie obsługuje surowego HTML{/b}: najpierw przechodzi przez {code}htmlspecialchars{/code}, a potem jest renderowany, więc wpisanie {code}<div>{/code} wyświetli się dosłownie jako tekst.
+
+:: Lista kontrolna
+
+::* [ ] {code}base_path{/code} nie koliduje z innymi trasami
+::* [ ] Import użył właściwego {code}--prefix{/code}
+::* [ ] Tryb paska bocznego dobrany poprawnie (dla nowych witryn zalecany auto)
+::* [ ] Linki w witrynie sprawdzone jeden po drugim; nie ma czegoś takiego jak {code}/w/../{/code}

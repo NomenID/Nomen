@@ -1,0 +1,118 @@
+<h1>Kopia zapasowa i przywracanie</h1>
+
+Kopia zapasowa obejmuje dwie części: {b}bazę danych{/b} i {b}pliki{/b}. Przywrócić można nawet mając tylko jedną z nich, ale coś się straci — bez bazy danych znikną wszystkie konta; bez plików znikną awatary, materiały dowodowe
+i cała konfiguracja witryny.
+
+:: Co jest w bazie danych
+
+Tabele, które należy kopiować: {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}.
+
+Można odtworzyć: {code}cache_items{/code} (pamięć podręczna) i {code}plugin_migrations{/code} (rekordy migracji; jeśli zginą, migracje zostaną uruchomione ponownie).
+
+:: Co jest w plikach
+
+::table
+| Ścieżka | Co się stanie, jeśli zginie |
+| --- | --- |
+| {code}config/installed.php{/code} | Informacje o instalacji, dane logowania do DB i pepper przepadną; witryna staje się od razu nieużywalna |
+| {code}.env{/code} | Nadpisania środowiskowe znikną i nastąpi powrót do wartości domyślnych (może wyglądać jak „zresetowana konfiguracja”) |
+| {code}data/{/code} | Klucz prywatny OIDC, kopie zapasowe i pliki pamięci podręcznej; {b}utrata klucza prywatnego OIDC równa się wymianie klucza{/b} — wszystkie wydane id_tokeny nie przejdą weryfikacji |
+| {code}public/assets/avatars/{/code} | Awatary użytkowników |
+| {code}public/assets/recovery/{/code} | Materiały dowodowe do zgłoszeń odzyskiwania |
+| {code}public/assets/develops/{/code} | Ikony witryny i ikony dostawców |
+| {code}config/plugins/*.json{/code} | Konfiguracja wtyczek (ścieżki punktów montowania itd.) |
+| {code}config/skins.php{/code} | Wybór skórki |
+::end
+
+{code}vendor/{/code} i {code}public/assets/dist/{/code} nie wymagają kopii — są w pakiecie wydania.
+
+:: Korzystanie z CLI
+
+::code bash
+php bin/nomen backup                  # domyślnie zapisuje do data/backups/
+php bin/nomen backup /tmp/nomen-bak    # wskazanie katalogu
+::end
+
+Eksportowana jest tylko baza danych: MySQL daje plik {code}.sql{/code}, a SQLite plik {code}.sqlite{/code}. Plik ostrzeże, że „zawiera wszystkie konta i hasła-hashe całej witryny — nie umieszczaj go w katalogu web”.
+
+Przywracanie:
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <plik> --yes      # nie pyta już o potwierdzenie
+::end
+
+Przywracanie{b}nadpisuje istniejące dane{/b}, więc najpierw zatrzymaj witrynę — albo przynajmniej wstrzymaj zapisy.
+
+:: Ręczna kopia zapasowa (bezpieczniejsza)
+
+CLI obsługuje tylko bazę danych; na hoście częściej używa się tego zestawu:
+
+::code bash
+# 1. baza danych
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<użytkownik> -p<pw> <nazwa bazy> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. pliki (z wyłączeniem tych, których nie trzeba kopiować)
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code} sprawia, że InnoDB eksportuje spójny snapshot bez blokowania tabel — {b}nie usuwaj go{/b}.
+::* Plików kopii{b}nie wolno nigdy umieszczać w web root{/b} — plik {code}.sql{/code} może zostać pobrany bezpośrednio.
+::* Zaraz po eksporcie sprawdź rozmiar: plik {code}.sql{/code} o wielkości kilku KB jest praktycznie pusty (błędne dane logowania lub nazwa bazy).
+
+:: Witryny SQLite
+
+{code}database/nomen.sqlite{/code} to{b}pojedynczy plik{/b} — wystarczy go skopiować, ale upewnij się, że nic nie zapisuje:
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+Użyj {code}.backup{/code} zamiast {code}cp{/code} — skopiowanie za pomocą {code}cp{/code} bazy, do której właśnie się zapisuje, może dać niespójny wynik.
+
+:: Ćwiczenia przywracania
+
+Kopia bez ćwiczenia to brak kopii. {b}Raz na kwartał przeprowadź je w środowisku testowym{/b}:
+
+::# Utwórz nową pustą bazę danych i zaimportuj plik {code}.sql{/code}.
+::# Wskaż na nią sekcję {code}db{/code} w {code}config/installed.php{/code} (albo skopiuj całą witrynę).
+::# Otwórz stronę główną i potwierdź, że działa.
+::# Zaloguj się raz znanym kontem — {b}ten krok pokaże, czy pepper się zgadza{/b}. Przy złym pepper wszystkie hasła nie przejdą weryfikacji.
+::# Otwórz {code}/special/version{/code} i sprawdź, czy numer wersji zgadza się z dniem kopii.
+
+Krok 4 jest najczęściej pomijany: baza została skopiowana, a pliki nie, albo pepper w {code}installed.php{/code} nie jest tym użytym do hashy haseł w bazie — witryna się otwiera, ale nikt nie może się zalogować.
+
+:: Kolejność przywracania
+
+::code
+1. Zatrzymaj witrynę (lub tryb konserwacji)
+2. Przywróć pliki (na razie nie ruszaj config/installed.php, chyba że też przywracasz go z kopii)
+3. Przywróć bazę danych
+4. Wyczyść pamięć podręczną (data/cache/ lub z panelu administracyjnego)
+5. php bin/nomen upgrade        # kopia może być starsza niż kod; uruchom migracje
+6. Uruchom witrynę; sprawdź stronę główną / logowanie / stronę wersji
+::end
+
+Krok 5 jest nie do pominięcia: kopia jest z zeszłego tygodnia, kod z dzisiaj, a między nimi mogą być nowe migracje. {code}upgrade{/code} je uzupełni.
+
+:: Kopie poza maszyną i przechowywanie
+
+::* Trzymaj co najmniej trzy kopie: lokalną, na innym komputerze i w magazynie obiektowym.
+::* Politykę przechowywania ustal według „jak długo w najgorszym wypadku zajęłoby zauważenie problemu”; typowy układ to 7 kopii dziennych + 4 tygodniowe + 12 miesięcznych.
+::* {b}Kopie należy szyfrować{/b}. Zawierają wszystkie konta i hashe haseł całej witryny; hashe haseł są co prawda hashami, ale wyciek razem z pepper to katastrofa.
+::* Umieść datę w nazwie pliku kopii; nie nadpisuj tej samej kopii.
+
+:: Lista kontrolna
+
+::* [ ] Skopiowane są i baza danych, i pliki
+::* [ ] {code}config/installed.php{/code} i {code}.env{/code} są w kopii
+::* [ ] {code}data/{/code} (wraz z kluczem prywatnym OIDC) jest w kopii
+::* [ ] Katalogi przesyłania są w kopii
+::* [ ] Kopia nie jest w web root
+::* [ ] Przeprowadzono ćwiczenie przywracania i można się zalogować
+::* [ ] Kopia ma egzemplarz poza maszyną

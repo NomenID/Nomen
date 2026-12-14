@@ -1,0 +1,87 @@
+<h1>Familie en voogdij</h1>
+
+Ontworpen voor minderjarige accounts: één familiegroep, meerdere voogden en de accounts die onder toezicht staan. {b}Standaard uitgeschakeld{/b}; om het te gebruiken zet u {code}guardians{/code} aan
+onder {code}app.features{/code} in {code}config/installed.php{/code} (of {code}FEATURE_GUARDIANS=1{/code}).
+
+:: Wat verschijnt er als het aan staat
+
+::table
+| Mogelijkheid | Beschrijving |
+| --- | --- |
+| Toestemmingsleeftijd bepalen | bij registratie wordt per land bepaald of het account minderjarig is ({code}config/consent-age.php{/code}) |
+| Toestemming van de ouder | een minderjarig account heeft ofwel een geverifieerd e-mailadres, ofwel bevestiging van een ouder ({code}consent_at{/code}) |
+| E-mail van de ouder | het adres van een ouder kan bevestigingsmails voor het kind ontvangen |
+| Familiepagina | {code}/family{/code}: leden beheren, uitnodigingen en relaties beëindigen |
+::end
+
+De leeftijdstabel is per land; landen die niet zijn opgenomen gebruiken {code}default{/code} (16). De waarden zijn een productbeslissing; de wettelijke grondslag staat in
+{code}config/consent-age-sources.php{/code}.
+
+:: Gegevens
+
+::code
+family_groups    familiegroepen (hebben een unid)
+family_members   leden: wie is wiens voogd, uitnodigingsstatus, of de relatie is beëindigd
+::end
+
+Een minderjarig account hoort bij één familiegroep; een voogd kan in meerdere groepen zitten. {b}Een relatie beëindigen is geen rij verwijderen{/b} — er wordt een tijdstip gemarkeerd,
+zodat er een auditspoor overblijft.
+
+:: Pagina's en eindpunten
+
+::table
+| Pad | Doel |
+| --- | --- |
+| {code}/family{/code} | familiepagina: ledenlijst, openstaande uitnodigingen |
+| {code}POST /family/invite-parent{/code} | een ouder uitnodigen |
+| {code}POST /family/accept{/code} | een uitnodiging accepteren |
+| {code}POST /family/guardian/add{/code} | een voogd toevoegen |
+| {code}POST /family/child/create{/code} | een kinderaccount aanmaken |
+| {code}POST /family/child/profile{/code} | de ouder wijzigt het geslacht / de geboortedatum van het kind |
+| {code}POST /family/claim{/code}, {code}/claim/send{/code} | claimen (het kinderaccount aan de huidige familie koppelen) |
+| {code}POST /family/leave{/code} | de familiegroep verlaten |
+| {code}POST /family/release{/code} | de voogdijrelatie beëindigen |
+| {code}POST /family/child/reset{/code}, {code}/reset/send{/code} | het wachtwoord van het kind resetten |
+| {code}GET /family/child/status{/code} | status van het kinderaccount |
+::end
+
+:: Relatie met de verificatiepoort
+
+Na het aanmelden laat de “e-mailverificatiepoort” twee gevallen door:
+
+::# {code}users.email_verified = 1{/code} (de eigen e-mail van het account is geverifieerd);
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} is waar (een ouder heeft bevestigd).
+
+Een kinderaccount kan dus helemaal geen e-mailadres hebben en komt via de ouderroute toch in normaal gebruik terecht. {b}Dit betekent ook dat accounts die door een ouder zijn bevestigd de e-mailverificatie overslaan{/b}
+— dat is bewust zo, anders zouden minderjarige kinderen de dienst niet kunnen gebruiken.
+
+:: Voogdijrelaties controleren in plugins
+
+Schrijf geen eigen SQL:
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} bevat ook {code}childMembership(){/code}, {code}guardianConfirmed(){/code} en {code}createUnclaimedGroup(){/code}.
+
+:: Valkuilen
+
+::* {b}De functieschakelaar bepaalt alleen of iets aan of uit staat, niet de uitkomst van de beoordeling{/b}: zodra het aan staat wordt de toestemmingsleeftijd nog steeds berekend volgens {code}consent-age.php{/code};
+  het aanzetten van de functie versoepelt niets.
+::* {b}Een kinderaccount zonder e-mailadres is een normale toestand{/b}: neem in plugins niet aan dat elk account een e-mailadres heeft.
+::* {b}E-mail van de ouder en account van de ouder zijn niet hetzelfde{/b}: een ouder heeft misschien geen account, alleen een adres waar berichten binnenkomen.
+::* {b}Het beëindigen van de voogdij gaat onmiddellijk in{/b}: daarna is het kinderaccount weer “moet zelf de e-mail verifiëren” en kan het naar de activatiepagina worden gestuurd.
+::* {b}De tabel met toestemmingsleeftijden moet worden onderhouden{/b}: volg wetswijzigingen, en herstart na een wijziging (PHP leest configuratiebestanden opnieuw).
+
+:: Controlelijst
+
+::* [ ] {code}features.guardians{/code} is ingeschakeld
+::* [ ] {code}consent-age.php{/code} bevat de leeftijden voor de doellanden
+::* [ ] Ouders kunnen uitnodigingsmails ontvangen (SMTP werkt)
+::* [ ] Een kinderaccount kan door een ouder worden bevestigd en daarna normaal worden gebruikt
+::* [ ] Het gedrag na het beëindigen van de voogdij is zoals verwacht

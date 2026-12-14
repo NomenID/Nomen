@@ -1,0 +1,68 @@
+<h1>GeoIP: semak lokasi mengikut IP</h1>
+
+Halaman pendaftaran mengisi negara secara automatik berdasarkan IP, dan log aktiviti menunjukkan lokasi log masuk. Ia menggunakan pangkalan data GeoLite2 daripada MaxMind; {b}pangkalan data dan kebergantungan PHP kedua-duanya perlu dipasang sendiri{/b} —
+kedua-duanya tidak masuk dalam pakej keluaran.
+
+:: Pemasangan
+
+Disertakan dengan pakej dan diaktifkan secara lalai, tetapi {b}tanpa kebergantungan ia berputar tanpa hasil{/b}:
+
+::* {code}class_exists(\GeoIp2\Database\Reader::class){/code} bernilai false → hanya papar «pangkalan data tidak dipasang», tiada ralat.
+::* Fail mmdb tidak wujud → sama seperti di atas.
+
+Jadi «dipasang tetapi tiada apa-apa berlaku» ialah tingkah laku biasa, bukan kerosakan.
+
+:: Memasang kebergantungan
+
+::code bash
+cd /www/wwwroot/<站点>
+composer require geoip2/geoip2:^3.4
+::end
+
+::* {b}Jangan pasang 2.x{/b}: dalam 2.x, apabila {code}names{/code} bernilai null, ia melontar {code}TypeError{/code} dan terus fatal.
+::* Dengan cermin tempatan ia jauh lebih pantas: {code}composer config repos.packagist composer https://mirrors.tencent.com/composer/{/code}.
+::* {b}Laman tanpa composer{/b}: muat turun tiga pakej {code}geoip2/geoip2{/code}, {code}maxmind-db/reader{/code} dan {code}maxmind/web-service-common{/code} daripada GitHub
+  dan letakkan secara manual dalam {code}vendor/{/code}, atau terus jangan pasang plugin ini — ia tidak wajib.
+
+Kemudian muat turun pangkalan data (perlu akaun MaxMind; GeoLite2 percuma):
+
+::code bash
+mkdir -p data
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<你的key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+::end
+
+{b}Letakkan dalam {code}data/{/code}{/b} (itulah lokasi lalai), jangan dalam {code}public/{/code} — itu data berbayar, tidak sepatutnya boleh dimuat turun secara awam.
+
+:: Melihat status
+
+Pentadbir melawat {code}/special/geoip{/code}: ia menyenaraikan sama ada pustaka PHP wujud, laluan mmdb, saiz fail, versi pangkalan data dan tarikh hak cipta.
+
+:: Apa yang sebenarnya diubahnya
+
+::table
+| Tingkah laku | Keterangan |
+| --- | --- |
+| Mengisi negara pada pendaftaran | Hanya mempengaruhi laman dengan ciri pilihan {code}country{/code} ({code}features.country{/code}) |
+| Papar lokasi dalam log aktiviti | Menambah lajur negara / bandar pada rekod log masuk |
+| Tidak menghalang log masuk | Jika carian gagal, kekal kosong; pangkalan data rosak pun tidak mengunci sesiapa |
+::end
+
+{b}Ia tidak mengubah medan negara akaun{/b} — pengguna masih boleh menukarnya secara manual; praisi hanyalah kemudahan.
+
+:: Perangkap
+
+::* {b}Kemas kini pangkalan data secara berkala{/b}. GeoLite2 dikemas kini setiap minggu; jika dibiarkan, penentuan lokasi peringkat bandar mula tersasar selepas enam bulan. Tulis cron untuk menariknya setiap bulan.
+::* {b}Apabila IP melalui CDN, semua alamat ialah alamat CDN{/b}. Jika Cloudflare berada di hadapan, anda mesti tetapkan {code}real_ip_header CF-Connecting-IP{/code},
+  jika tidak semua pelawat akan dipaparkan di lokasi pusat data Cloudflare.
+::* {b}IPv6{/b}: mmdb menyokongnya, tetapi lajur {code}ip_address{/code} dalam jadual log ialah {code}varchar(45){/code} — jangan tukar kepada 15.
+::* {b}Privasi{/b}: penentuan lokasi mengikut IP dianggap data peribadi di sesetengah bidang kuasa; sebutkan dalam dasar privasi.
+
+:: Senarai semak
+
+::* [ ] {code}composer require geoip2/geoip2:^3.4{/code} telah dijalankan
+::* [ ] {code}data/GeoLite2-City.mmdb{/code} wujud dan bukan 0 bait
+::* [ ] {code}/special/geoip{/code} memaparkan «Sedia»
+::* [ ] CDN menghantar IP sebenar
+::* [ ] Ada cara untuk mengemas kini pangkalan data secara berkala

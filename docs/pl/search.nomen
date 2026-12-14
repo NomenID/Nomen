@@ -1,0 +1,58 @@
+<h1>Szukaj</h1>
+
+Szukaj to wtyczka dołączona do pakietu ({code}plugins/search/{/code}) i {b}domyślnie niewłączona{/b}. Przeszukuje opublikowane strony wtyczki Pages; szkice nie są widoczne.
+
+:: Włączanie
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} to punkt montowania; można go też zmienić z «Punktów dostępu» w panelu administracyjnym.
+
+:: Silniki
+
+::table
+| {code}engine{/code} | Opis |
+| --- | --- |
+| {code}db{/code} (domyślny) | Wykonuje {code}LIKE{/code} na tabeli {code}pages{/code}; trafienia w tytule są na początku. Nie trzeba nic instalować |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | Jak OpenSearch; konfiguracja zapisywana w sekcji {code}elasticsearch{/code} |
+::end
+
+Gdy silnik zewnętrzny jest niedostępny, {b}automatycznie wraca do {code}db{/code}{/b}; do logu trafia tylko jedna linia, a pole wyszukiwania nie zwraca 500.
+
+:: Budowanie indeksu
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} nie wymaga budowania indeksu. {code}--fresh{/code} ma okno (najpierw czyszczenie, potem wypełnianie); jak duże witryny osiągają zero przestojów, zobacz
+{link:integrate/search-backends.md|Backendy wyszukiwania}.
+
+:: Interfejs
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+Zwraca {code}total{/code}, {code}engine{/code}, {code}results{/code} z {code}query.search{/code} ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: Szczegóły
+
+Opcje konfiguracji, cache, segmentacja słów chińskich, okno przebudowy: zobacz {link:plugins/search.md|Oficjalna wtyczka / Search} i
+{link:integrate/search-backends.md|Backendy wyszukiwania}.

@@ -1,0 +1,371 @@
+<h1>Medan manifest</h1>
+
+{code}plugin.json{/code} ialah JSON yang ketat (komen {code}//{/code} tidak dibenarkan — satu baris sahaja yang salah dan keseluruhan pemalam tidak akan dimuatkan). Sekurang-kurangnya anda perlukan {code}name{/code}, {code}version{/code} dan
+sekurang-kurangnya satu daripada {code}autoload{/code} / {code}boot{/code}; selebihnya tambah mengikut keperluan.
+
+Manifest daripada kerangka (skeleton):
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: Gambaran keseluruhan medan
+
+::table
+| Medan | Jenis | Penerangan |
+| --- | --- | --- |
+| {code}name{/code} | Rentetan | Nama paparan, disenaraikan pada {code}/special/version{/code} |
+| {code}version{/code} | Rentetan | Nombor versi pemalam sendiri, tidak berkaitan dengan versi teras |
+| {code}description{/code} | Rentetan | {b}Tulis sebagai ayat sumber Inggeris{/b}; semasa dirender ia melalui {code}t(){/code}; terjemahan diletak dalam {code}i18n/<bahasa>.json{/code} |
+| {code}license{/code} | Rentetan | Pengecam SPDX, contohnya {code}Apache-2.0{/code}, {code}GPL-3.0-only{/code} |
+| {code}author{/code} | Array | Nama pengarang, satu atau lebih |
+| {code}homepage{/code} | Rentetan | URL halaman pengenalan pemalam, dipautkan dari {code}/special/version{/code} |
+| {code}requires.Nomen{/code} | Rentetan | Kekangan versi seperti {code}>=1.2.0{/code}, {code}>=1.5{/code}; jika tidak dipenuhi, keseluruhan pemalam dilangkau |
+| {code}requires.php{/code} | Array | Ekstensi PHP yang diperlukan; kurang satu pun dilangkau, contohnya {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | Objek | PSR-4: awalan ruang nama → direktori, relatif kepada akar pemalam |
+| {code}boot{/code} | Array | {code}[kelas, kaedah]{/code}, dipanggil sekali selepas semua pendaftaran selesai |
+| {code}hooks{/code} | Objek | Nama peristiwa → callback, lihat {link:hooks.md|Hook} |
+| {code}nomenCode{/code} | Objek | Mendaftar tag / fungsi / direktif NomenCode dalam manifest |
+| {code}provides{/code} | Objek | Hook yang anda akan picu → penerangan; mesti bermula dengan slug pemalam ditambah titik; lihat {link:hooks.md#hook-sendiri|Hook sendiri} |
+| {code}specialPages{/code} | Objek | Halaman {code}/special/<slug>{/code} |
+| {code}adminPages{/code} | Objek | Halaman {code}/admin/<slug>{/code} |
+| {code}mounts{/code} | Objek | Pengisytiharan titik pelekap awam; halaman «Titik lekap pemalam» dalam panel admin boleh melihat dan mengubah laluan |
+| {code}requires.plugins{/code} | Objek | Pemalam lain yang anda sandarkan, menentukan susunan pemuatan; tiada bermakna tidak dimuat |
+| {code}requires.message{/code} | Rentetan | Terangkan prasyarat dalam NomenCode; jika tidak ditulis, panel admin menyenaraikan status secara automatik daripada kebergantungan |
+| {code}permissions{/code} | Objek | Mengisytiharkan kebolehan (ability) dan pemberian lalai |
+| {code}settings{/code} | Objek | Mengisytiharkan medan tetapan; teras yang mengesahkan dan menyimpannya |
+| {code}assets{/code} | Objek | Mengisytiharkan gaya / skrip dengan kebergantungan dan syarat halaman |
+| {code}schedule{/code} | Objek | Mengisytiharkan tugas berjadual |
+| {code}lifecycle{/code} | Objek | Callback dayakan / nyahdayakan / naik taraf / nyahpasang |
+::end
+
+:: Dua jenis requires
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+Perbandingan versi menggunakan {code}version_compare{/code} PHP; semua bentuk seperti {code}>={/code}, {code}<{/code} dan {code}^{/code} dikenali. Pada nombor versi quick-build ({code}1.5.0+qb.20261112{/code}) bahagian selepas {code}+{/code} dibuang sebelum perbandingan, jadi membangun terhadap versi qb tidak perlu mengubah kekangan.
+
+{b}Keperluan yang tidak dipenuhi tidak menghasilkan halaman ralat{/b} — hanya satu baris dalam {code}error_log{/code}, dan {code}php bin/nomen plugins list{/code} menunjukkan {code}tidak didayakan{/code} atau {code}didayakan tetapi gagal dimuat{/code}. Jika tertanya-tanya mengapa pemalam tidak beraksi, mula dari sini.
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+Awalan mesti berakhir dengan {code}\\{/code} (garis condong ke belakang yang di-escape dalam JSON). Kelas {code}Nomen\Plugin\Example\Hooks{/code} sepadan dengan {code}src/Hooks.php{/code}. Nama fail dan nama kelas mesti sama tepat, termasuk huruf besar/kecil — Linux peka terhadap huruf besar/kecil, dan ujian huruf kecil pada Windows memperdaya.
+
+Satu pemalam boleh mendaftar beberapa awalan, atau menulis satu yang langsung tidak memerlukan direktori {code}src/{/code} (fungsi hook tulen ditulis dalam {code}boot{/code}).
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+Urutan pendaftaran: {code}autoload{/code} → {code}hooks{/code} → {code}provides{/code} (hanya didaftar) → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b}. Jadi {code}boot{/code} boleh terus menggunakan semua yang telah didaftar, tetapi kod dalam hook tidak boleh menganggap {code}boot{/code} sudah berjalan ({code}boot{/code} berjalan paling akhir).
+
+{code}boot{/code} sesuai untuk: mendaftar laluan ({code}Plugins::route(){/code}), mendaftar halaman admin ({code}Admin::page(){/code}), mendaftar arahan ({code}Plugins::command(){/code}), mendaftar pemacu cache ({code}Cache::registerDriver(){/code}).
+
+Tidak sesuai untuk: pertanyaan pangkalan data, menghantar e-mel, menulis log. {code}boot{/code} dilaksanakan pada setiap permintaan.
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* Alamatnya ialah {code}/special/<slug>{/code}; slug itulah kunci di sini.
+::* {code}title{/code} ditulis sebagai ayat sumber Inggeris dan melalui {code}t(){/code} semasa dirender.
+::* {code}access{/code} hanya {code}public{/code} dan {code}admin{/code}. {code}admin{/code} memerlukan pentadbir yang telah log masuk; jika tidak, 302 ke halaman log masuk atau 403.
+::* {code}handler{/code} mengembalikan rentetan HTML; teras meletakkannya ke dalam kerangka halaman khas ({code}templates/special.php{/code}).
+
+Butiran dalam {link:pages-and-routes.md|Halaman dan laluan}.
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} jika rentetan ialah teks menu; jika {code}false{/code}, halaman tidak masuk menu (hanya boleh diakses terus di {code}/admin/<slug>{/code}).
+::* {code}group{/code} ialah nama kumpulan bar sisi; tidak ditulis bermakna halaman rata bersebelahan dengan halaman teras.
+::* Semakin kecil {code}order{/code}, semakin ke hadapan.
+
+Butiran dalam {link:admin-pages.md|Halaman admin}.
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+Titik pelekap ialah {b}isytihar pintu masuk awam{/b}, bukan laluan. Fungsinya: halaman «Titik lekap pemalam» dalam panel admin menyenaraikan alamat yang diduduki pemalam dan pemilik laman boleh mengubah laluan; selepas diubah, ia ditulis semula ke {code}config/plugins/<slug>.json{/code} dan pemalam membacanya semula dengan {code}Plugins::config(){/code}.
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+Laluan sebenar tetap didaftarkan dalam {code}boot{/code} dengan {code}Plugins::route(){/code}, laluannya diambil daripada {code}mountUrl(){/code} — jangan hardcode.
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* Semasa permulaan, susunan diisih mengikut jadual ini; pemalam yang disandarkan dimuat dahulu.
+::* Kebergantungan yang tidak dipasang, tidak didayakan atau tidak memenuhi versi bermakna {b}pemalam ini langsung tidak dimuat{/b}; sebabnya kelihatan dalam {code}error_log{/code} dan {code}plugins list{/code}.
+::* Penulisan kekangan sama seperti {code}requires.Nomen{/code}: {code}>=1.4{/code}, {code}^1.4{/code}, {code}~1.4.2{/code}; rentetan kosong bermakna sebarang versi.
+::* Integrasi yang «ada digunakan, tiada pun berjalan» tidak ditulis di sini; tentukan dengan {code}class_exists{/code} / hook.
+
+:: requires.message
+
+Pilihan, sekeping NomenCode untuk menerangkan mengapa pemalam ini diperlukan. Halaman {code}/special/plugins{/code} dalam panel admin merendernya sebagai teks penerangan; jika tidak ditulis: jika ada kebergantungan, label status disenaraikan (didayakan / belum dipasang / versi terlalu lama / gagal dimuat), jika tiada kebergantungan, papar «Tiada prasyarat pemalam».
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} ditulis sebagai ayat sumber Inggeris dan melalui {code}t(){/code} sebelum dirender; untuk menterjemah, salin keseluruhan ayat (termasuk sintaks {code}{}{/code}) ke dalam {code}i18n/<bahasa>.json{/code} pemalam sendiri. Sintaks lihat {link:../nomencode.md|NomenCode}.
+
+:: nomenCode
+
+Pemalam boleh mendaftar sintaks NomenCode sendiri tanpa menyentuh teras. Selepas dipasang, didayakan dan autoload disambung, teras mendaftarkannya daripada jadual ini:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}, callback {code}($inner, $context){/code}.
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:arg|arg}{/code}, callback {code}($args, $context){/code}.
+::* {code}directives{/code}: {code}@cite|...{/code}, nilai sama dengan pilihan {code}NomenCode::registerDirective(){/code}; untuk kegunaan tanpa bingkai tulis {code}"bare": true{/code}.
+::* Callback yang mengembalikan rentetan di-escape sebagai teks biasa; mengembalikan {code}['html' => ...]{/code} dikeluarkan seadanya.
+::* Anda juga boleh memanggil {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} terus dalam {code}boot{/code}; kesannya sama. Sintaks lihat {link:../nomencode.md|NomenCode}.
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* Nama kebolehan menggunakan huruf kecil, angka dan titik; awalan pemalam ({code}bookmarks.{/code}) disyorkan supaya tidak bertembung dengan teras atau pemalam lain.
+::* {code}label{/code} / {code}description{/code} ialah kunci kamus, melalui {code}t(){/code} semasa dirender.
+::* {code}defaults{/code} hanya mengisi ruang kosong yang belum ditetapkan sesiapa: peraturan yang ditulis dalam panel admin dan {code}config/permissions.php{/code} kedua-duanya mengatasinya. Naik taraf pemalam yang mengubah nilai lalai tidak akan mengembalikan secara senyap pilihan pemilik laman.
+::* Pemeriksaan tetap hanya melihat kebolehan: middleware laluan menerima {code}['can:bookmarks.manage']{/code}, atau dalam kod {code}Gate::can('bookmarks.manage'){/code}.
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| Kunci | Penerangan |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | Digunakan apabila tiada nilai disimpan; nilai tidak sah kembali kepada lalai jenis dan dicatat log |
+| {code}label{/code} / {code}description{/code} | Kunci kamus |
+| {code}required{/code} | Menolak penyimpanan apabila dihantar kosong |
+| {code}secret{/code} | Tidak dipaparkan semula semasa eksport daripada panel admin; hanya topeng yang muncul |
+| {code}min{/code} / {code}max{/code} | Julat untuk medan angka |
+| {code}max_length{/code} | Panjang pemotongan untuk rentetan |
+| {code}pattern{/code} | Regex yang perlu dipadankan oleh rentetan, contohnya {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | Nilai calon untuk {code}enum{/code} |
+::end
+
+Nilai disimpan dalam {code}config/plugins/<slug>.settings.json{/code}, bukan dalam direktori pemalam, jadi naik taraf pemalam tidak menimpanya. Membaca dan menulis:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+Baris arahan juga boleh mengubahnya:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* Laluan relatif kepada direktori {code}assets/{/code} pemalam; {code}styles{/code} hanya menerima {code}.css{/code} dan {code}scripts{/code} hanya {code}.js{/code}.
+::* {code}deps{/code} menjamin susunan dengan menunjuk fail lain yang sejenis; salah tulis hanya dicatat log, sumber tidak hilang.
+::* {code}when{/code} ialah wildcard laluan, {code}*{/code} sepadan dengan sebarang aksara; tidak ditulis bermakna dimuat di seluruh laman. {code}/admin*{/code} sepadan dengan kedua-dua {code}/admin{/code} dan {code}/admin/users{/code}.
+::* Semakin kecil {code}priority{/code}, semakin awal dikeluarkan; perbandingan hanya antara sumber yang tiada hubungan kebergantungan.
+::* Anda masih boleh mendaftar secara dinamik dalam {code}boot{/code} dengan {code}Plugins::style(){/code} / {code}Plugins::script(){/code}; kedua-dua digabung dan pendua dibuang.
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* id tugas tanpa titik mendapat awalan {code}<slug>.{/code} secara automatik; {code}every{/code} dalam saat, minimum 30.
+::* {code}daily_at{/code} menggunakan {code}HH:MM{/code} zon waktu laman; pilih sama ada ini atau {code}every{/code}.
+::* Tugas muncul dalam senarai tugas pada halaman tetapan admin dan juga dilaksanakan oleh {code}php bin/nomen schedule run{/code}.
+::* Untuk kawalan lebih (pendaftaran dinamik, tugas bersyarat), hook {code}schedule.tasks{/code} masih tersedia.
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* Hanya berjalan daripada {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code}; permintaan biasa tidak menyentuhnya.
+::* Urutan: migrasi → {code}install{/code} (hanya kali pertama) → {code}enable{/code}. {code}enable{/code} menerima satu hujah yang menunjukkan sama ada ini pemasangan pertama.
+::* {code}upgrade($from, $to){/code} hanya dipanggil apabila versi manifest berubah; {code}$purge{/code} pada {code}uninstall($purge){/code} bermakna pemilik laman meminta konfigurasi laman dibersihkan.
+::* Jika callback melempar pengecualian, pendayaan / penyahdayaan terbatal; senarai {code}enabled{/code} tidak ditulis.
+::* Butiran dan cara rollback dalam {link:lifecycle.md|Kitaran hayat}.
+
+:: Kesilapan biasa
+
+::table
+| Gejala | Punca |
+| --- | --- |
+| Senarai pemalam menunjukkan {code}didayakan tetapi gagal dimuat{/code} dan log berkata «tidak boleh dipanggil» | Nama kelas atau kaedah dalam {code}hooks{/code} salah eja, atau awalan {code}autoload{/code} tidak sepadan dengan {code}namespace{/code} |
+| Perubahan tidak berkesan | Fail wujud tetapi tidak ditambah ke {code}enabled{/code}; atau opcache belum disegarkan |
+| {code}plugin.json{/code} menulis {code}specialPages{/code} tetapi 404 | Jika huruf besar/kecil kunci betul, lihat sama ada {code}handler{/code} boleh dipanggil; slug halaman khas dipadankan dengan huruf kecil |
+| Penerangan masih Inggeris di laman Cina | {code}i18n/zh-hans.json{/code} tiada entri ini; kunci {code}description{/code} ialah ayat sumber Inggeris itu sendiri |
+::end
+
+Semasa membaca konfigurasi / pemboleh ubah persekitaran, untuk kunci yang 0 ialah nilai sah (seperti had atas suis) {b}jangan gunakan {code}?:{/code} sebagai fallback{/b} — dalam PHP, {code}"0"{/code} ialah falsy, jadi 0 yang ditetapkan pengguna akan kembali secara senyap kepada nilai lalai tanpa sebarang ralat kelihatan. Gunakan {code}??{/code} untuk tatasusunan, dan semakan kosong eksplisit untuk pemboleh ubah persekitaran:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

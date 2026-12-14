@@ -1,0 +1,58 @@
+<h1>Zaplanowane zadania</h1>
+
+Jeden wiersz crontab na serwerze wywołuje rdzeń co minutę; to, co faktycznie się wykonuje, określa interwał, który każde zadanie deklaruje dla siebie.
+
+:: Konfiguracja
+
+Dodaj jeden wiersz do crontab, zastępując ścieżkę katalogiem głównym witryny:
+
+::code bash
+* * * * * php /www/wwwroot/example.org/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+Panel BT: Zaplanowane zadania → Skrypt Shell → raz na minutę, polecenie {code}php /www/wwwroot/.../bin/nomen schedule run{/code}.
+Wersja PHP wybrana w panelu musi być zgodna z wersją witryny; gdy polecenie {code}php{/code} nie jest w PATH, podaj pełną ścieżkę
+({code}/www/server/php/83/bin/php{/code}).
+
+Po skonfigurowaniu poczekaj minutę — w panelu administracyjnym, „Ustawienia → Zaplanowane zadania“, widać czas sygnału; jeśli nie wystartował, pokazuje, kiedy był ostatni sygnał.
+
+:: Co się stanie bez konfiguracji
+
+Witryna działa normalnie dalej. Bez cron zadania nie uruchamiają się o czasie: sitemap Pages wraca do obliczania na żądanie, a zadania zarejestrowane przez wtyczki wymagają, aby właściciel witryny
+kliknął „Uruchom teraz“ w panelu administracyjnym. Funkcje nie znikają bez cron — po prostu się starzeją.
+
+:: Skąd pochodzą zadania
+
+::* Rdzeń: {code}core.tick{/code}, raz na minutę, sam nic nie robi — jego {code}last_run_at{/code} jest sygnałem zdrowia cron.
+::* Rdzeń: {code}update.check{/code} jest wywoływany co godzinę, ale to, czy faktycznie sprawdzi, określa {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) w {link:auto-update.md|Automatyczna aktualizacja}; przy wyłączonym przełączniku administracyjnym tylko sprawdza, nie instaluje.
+::* Wtyczki: rejestrują hook {code}schedule.tasks{/code}; zobacz {link:../hooks/index.md|Dokumentacja hooków}.
+
+Identyfikatory zadań zawierają kropki ({code}pages.sitemap{/code}); dla tego samego identyfikatora liczy się pierwszy zarejestrowany, a zadań rdzenia nie da się wyprzeć wtyczkami.
+
+:: Podgląd stanu / uruchamianie ręczne
+
+::code bash
+php bin/nomen schedule list
+::end
+
+Wymienia interwał każdego zadania, czas ostatniego / następnego uruchomienia, liczbę niepowodzeń oraz wiersz crontab do dodania.
+Panel administracyjny „Ustawienia → Zaplanowane zadania“ pokazuje te same dane; „Uruchom teraz“ tylko kolejkuje zadanie do następnego sygnału — nie wykonuje go w żądaniu sieciowym.
+
+:: Zachowanie
+
+::* Przed uruchomieniem pobiera wiersz blokady w {code}scheduled_tasks{/code}, trzymany najwyżej 10 minut; jeśli dwa procesy wystartują w tej samej minucie, wykona się tylko jeden.
+::* Jedno {code}schedule run{/code} działa najwyżej 45 sekund; pozostałe zadania czekają na następną minutę ({code}NOMEN_SCHEDULE_BUDGET{/code} można zmienić).
+::* Zadanie, które nie powiodło się, zapisuje tylko {code}last_error{/code} i liczbę niepowodzeń — nie jest automatycznie wyłączane ani nie powoduje błędu witryny.
+::* Pominięte zadania nie są nadrabiane: po dniu przestoju zadanie uruchamia się raz, a następnie odmierza czas na nowo według własnego interwału.
+::* {code}daily_at{/code} jest obliczany w strefie czasowej PHP ({code}date_default_timezone_get(){/code}), a nie UTC.
+
+:: Tabela
+
+{code}scheduled_tasks{/code}, tworzona przez {code}php bin/nomen upgrade{/code}. Kolumny czasu to znaczniki czasu Unix.
+Aby tymczasowo zatrzymać zadanie, ustaw jego {code}next_run_at{/code} daleko w przyszłości (na przykład za rok) — sygnał tylko uzupełnia brakujące wiersze, nie zmienia tej wartości;
+usunięcie całego wiersza sprawia, że następny sygnał utworzy go ponownie, traktowany jako „wymagalny teraz“.
+
+:: Związek z kolejką e-mail
+
+Ponowne wysyłki e-maili powiadamiających nadal przechodzą przez proces rezydentny {code}scripts/mail-drain.php{/code} (zobacz sekcję „E-mail“ w {link:../install.md|dokumentacji instalacji}),
+a nie przez ten harmonogram.

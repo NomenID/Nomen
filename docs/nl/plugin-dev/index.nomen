@@ -1,0 +1,134 @@
+<h1>Een plugin schrijven</h1>
+
+Een plugin is een map {code}plugins/<slug>/{/code} met daarin een {code}plugin.json{/code}. Een plugin installeren vereist geen wijzigingen aan de kerncode: zet hem in {code}plugins/{/code} en
+activeer hem met {code}php bin/nomen plugins enable <slug>{/code} (dat schrijft de mapnaam in de {code}enabled{/code} van {code}config/plugins.php{/code}).
+
+Deze pagina begint bij de skelet-repository en bouwt die stap voor stap om tot een werkende plugin. De volgende pagina's behandelen achtereenvolgens het manifest, hooks, pagina's, beheerpagina's, templates, front-end-slots,
+migraties, de API en meertalige ondersteuning.
+
+:: 1. Het skelet ophalen
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+Of kopieer de map gewoon. Het skelet bevat al één speciale pagina, één hook en één stylesheet:
+
+::code
+example/
+├── plugin.json            清單
+├── src/Plugin.php         boot + 鉤子處理函數
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+Activeer hem:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+Deze stap voert de eigen migraties van de plugin uit, roept de {code}install{/code} / {code}enable{/code} callbacks uit het manifest aan en schrijft daarna {code}config/plugins.php{/code}.
+Je kunt ook direct de {code}enabled{/code}-array in dat bestand aanpassen — zelfde effect, alleen worden de callbacks overgeslagen.
+
+Bezoek {code}/special/example{/code} en je ziet het kleine tabelletje dat het skelet meelevert; boven aan de aanmeldpagina verschijnt een extra meldingsregel.
+
+::code bash
+php bin/nomen plugins list
+::end
+
+toont alle plugins met hun drie toestanden: {code}ingeschakeld{/code} / {code}niet ingeschakeld{/code} / {code}ingeschakeld maar laden mislukt{/code}. Boven een regel die niet laadt staat meestal nog een regel met de reden, bijvoorbeeld
+{code}vereist Nomen >=1.5.0, huidige 1.3.10{/code}.
+
+:: 2. Wat gebeurt er als een verzoek binnenkomt
+
+::# {code}public/index.php{/code} roept {code}Plugins::boot(){/code} aan.
+::# Leest {code}enabled{/code} uit {code}config/plugins.php{/code}, sorteert de volgorde op {code}requires.plugins{/code} en leest daarna elk {code}plugins/<slug>/plugin.json{/code}.
+::# Controleert {code}requires{/code} (de Nomen-versie, PHP-extensies, afhankelijke plugins). Is er iets niet voldaan, dan wordt de plugin overgeslagen, komt er een regel in {code}error_log{/code} en verschijnt er niets op de pagina.
+::# Registreert het PSR-4-voorvoegsel van {code}autoload{/code}, koppelt {code}hooks{/code}, {code}provides{/code}, {code}permissions{/code}, {code}settings{/code}, pagina's, koppelpunten, {code}assets{/code},
+  {code}schedule{/code} en roept als laatste {code}boot{/code} aan.
+::# Kernenroutes worden ná pluginroutes geregistreerd, dus plugins kunnen ingangen als {code}/login{/code} of {code}/oauth/*{/code} niet overschrijven.
+
+{code}boot{/code} draait slechts één keer en is geschikt voor het registreren van routes, beheerpagina's en CLI-opdrachten. {b}Doe geen{/b} databasequery's, verstuur geen e-mail en schrijf geen logs in {code}boot{/code} — hij draait bij elk verzoek.
+
+:: 3. Eerste wijziging: de slug hernoemen
+
+De slug van het skelet is {code}example{/code}; hem hernoemen naar je eigen naam (bijvoorbeeld {code}bookmarks{/code}) raakt vier plekken:
+
+::table
+| Plek | Wat te wijzigen |
+| --- | --- |
+| De mapnaam | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}, {code}description{/code}, het {code}autoload{/code}-voorvoegsel en de klassennamen in {code}boot{/code} en hooks |
+| {code}src/Plugin.php{/code} | De regel {code}namespace Nomen\Plugin\Bookmarks;{/code} |
+| De {code}Assets{/code}-registratie | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}, plus de naam van het assetbestand |
+::end
+
+Het gebruikelijke namespace-voorvoegsel is {code}Nomen\Plugin\<slug met een hoofdletter>{/code}, met als map {code}src/{/code}. Klassenaam en bestandsnaam moeten overeenkomen, anders kan PSR-4 ze niet vinden.
+
+:: 4. Deze pagina wijzigen
+
+{code}renderStatus(){/code} van {code}src/Plugin.php{/code} geeft een HTML-string terug en de kern plaatst die in de schil van de speciale pagina:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<template>', $data){/code} rendert {code}templates/status.php{/code} en geeft het resultaat als string terug. De data wordt als associatieve array meegegeven en
+in de template direct als variabele gebruikt (via {code}extract(){/code}).
+
+Alle uitvoer in templates moet geëscaped worden — dat is een harde eis:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. Tekst wijzigen betekent het woordenboek wijzigen
+
+De sleutels van {code}t(){/code} zijn {b}Engelse brontaalzinnen{/b}, geen korte id's. {code}t('Bookmarks'){/code} wordt op een Engelse site ongewijzigd weergegeven; op een Chinese site
+zoekt hij de vertaling voor {code}"Bookmarks"{/code} op in {code}i18n/zh-hans.json{/code}; is die er niet, dan valt hij terug op de Engelse zin.
+
+Een nieuwe tekst toevoegen betekent dus twee dingen: schrijf in de code {code}t('English sentence.'){/code} en voeg de zin daarna toe aan {code}i18n/en.json{/code} (sleutel = waarde) en
+{code}i18n/zh-hans.json{/code} (sleutel = Chinese vertaling). Ontbrekende talen vallen gewoon terug op het Engels, zonder foutmelding.
+
+:: 6. Debuggen
+
+::* {b}Wit scherm / 500{/b}: bekijk het PHP-foutenlogboek ({code}/www/wwwlogs/<domein>.error.log{/code}; lokaal de uitvoer van {code}php -S{/code}). Een plugin die niet laadt is niet per se een fatale fout; {code}plugins list{/code} markeert hem.
+::* {b}Wijzigingen hebben geen effect{/b}: als opcache aanstaat en tijdscontrole uit is, herlaad je PHP-FPM; gewone PHP-bestanden werken meestal meteen na opslaan en verversen.
+::* {b}Route geeft 404{/b}: {code}Plugins::route(){/code} werkt alleen binnen {code}boot{/code}; zelfs als het koppelpunt in {code}plugin.json{/code} staat, moet je de routes zelf registreren.
+::* {b}Hooks draaien niet{/b}: controleer eerst met {code}php bin/nomen plugins list{/code} dat de plugin {code}ingeschakeld{/code} is en kijk dan of de klasse- en methodenamen in {code}hooks{/code} van het manifest correct gespeld zijn.
+
+:: 7. Wat je niet moet doen
+
+::* {b}Alter geen kerntabellen.{/b} De structuur van kerntabellen is geen plugin-API en verandert bij upgrades. Wil je gegevens opslaan, gebruik dan je eigen tabellen (zie
+  {link:migrations.md|Migraties en opdrachten}).
+::* {b}Stop {code}vendor/{/code} niet in de pluginmap.{/b} Installeer afhankelijkheden in de projectroot; de plugin gebruikt gewoon de autoloader.
+::* {b}Schrijf geheimen, tokens of wachtwoorden niet in {code}ActivityLog{/code} of in meldingsteksten.{/b} Zowel de beheeromgeving als CSV-export voert ze uit.
+::* {b}Plugins draaien PHP met volledige rechten{/b}, gelijk aan sitecode. Installeer alleen plugins die je vertrouwt.
+
+:: Verder
+
+::table
+| Wat wil je zien | Waar naartoe |
+| --- | --- |
+| Elk veld van {code}plugin.json{/code} | {link:manifest.md|Manifestvelden} |
+| Beschrijvingen schrijven, syntaxis registreren | {link:../nomencode.md|NomenCode} |
+| Hooks koppelen om gedrag te wijzigen | {link:hooks.md|Hooks} |
+| Pagina's, routes en publieke ingangen toevoegen | {link:pages-and-routes.md|Pagina's en routes} |
+| Beheerpagina's toevoegen | {link:admin-pages.md|Beheerpagina's} |
+| UI aan front-endpagina's koppelen | {link:ui-slots.md|Front-end-slots} |
+| Templates en statische assets | {link:templates-and-assets.md|Templates en assets} |
+| Tabellen maken, migraties draaien, opdrachten registreren | {link:migrations.md|Migraties en opdrachten} |
+| Inschakelen, uitschakelen, verwijderen, upgraden | {link:lifecycle.md|Levenscyclus} |
+| Modules toevoegen aan {code}/nomen-api{/code} | {link:api.md|Site-API} |
+| Meertaligheid | {link:i18n.md|Meertaligheid} |
+| Uitbrengen | {link:release.md|Release} |
+::end

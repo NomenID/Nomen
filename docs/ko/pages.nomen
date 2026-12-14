@@ -1,0 +1,59 @@
+<h1>사이트 내 페이지 (Pages)</h1>
+
+별도의 문서 사이트를 만들지 않고 사이트 안에서 Markdown 페이지를 작성할 수 있습니다. 기본적으로 {code}/w{/code}에 마운트됩니다.
+
+:: 활성화
+
+패키지에 포함되어 있으며 기본적으로 활성화되어 있습니다. 마운트 지점:
+
+::code json
+// config/plugins/pages.json
+{"base_path": "/w", "history": "public", "html": true, "sitemap": true, "sitemap_interval": 3600}
+::end
+
+마운트 지점은 관리자 패널에서 변경할 수 있습니다. {code}history{/code}는 {code}public{/code}, {code}editors{/code}, {code}admin{/code} 중 하나입니다. {code}admin{/code}으로 설정하면 관리자만 페이지 기록을 볼 수 있고,
+일반 방문자(편집할 수 있는 사람 포함)는 기록 주소를 열면 404가 표시됩니다. {code}html{/code}은 기본적으로 켜져 있으며, 페이지 본문의 HTML은 화이트리스트로 필터링됩니다.
+{code}false{/code}로 설정하면 모두 텍스트로 이스케이프됩니다. {code}sitemap{/code}은 기본적으로 켜져 있고, {code}sitemap_interval{/code}은 다시 생성하는 간격(초,
+60–86400, 기본값 3600)입니다. 페이지가 변경되면 캐시 키가 바뀌고, 다음 요청에서 즉시 다시 생성됩니다.
+
+:: 페이지 작성
+
+관리자 패널 → '콘텐츠' → 새로 만들기, 또는 디렉터리 가져오기:
+
+::code bash
+php bin/nomen plugins pages:sync                                        # 插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+::end
+
+::* 페이지는 기본적으로 Markdown으로 렌더링됩니다. 첫 줄에 {code}@nomencode{/code}만 쓰면 페이지 전체가 NomenCode로 렌더링되며, 제목과 오른쪽 목차는 평소대로 생성됩니다.
+::* 본문에 HTML을 직접 쓸 수 있습니다. 블록 수준 태그({code}<div>{/code}, {code}<table>{/code}, {code}<details>{/code} 등)는 빈 줄까지 읽히고, 인라인 태그({code}<b>{/code}, {code}<span>{/code}, {code}<a>{/code} 등)는
+  평소대로 텍스트에 섞입니다. 태그와 속성은 모두 화이트리스트를 거치며, 스크립트, 이벤트 속성, {code}javascript:{/code} 주소는 제거됩니다.
+::* {code}@nomencode{/code} 페이지와 {code}templates/{/code} 템플릿도 동일하게 HTML을 사용할 수 있습니다. 템플릿 매개변수가 전개된 후에도 필터를 한 번 더 거칩니다.
+::* {code}--prefix{/code}는 사이트 내 경로를 결정합니다({code}local-docs/install{/code}).
+::* {code}--update{/code}는 기존 페이지를 덮어씁니다. 붙이지 않으면 빠진 것만 추가합니다.
+::* 디렉터리는 {b}재귀적으로{/b} 읽힙니다. 가져온 디렉터리에 내부 메모를 두지 마세요.
+::* 상대 {code}.md{/code} 링크는 사이트 내 주소로 다시 작성됩니다. 디렉터리를 넘나드는 참조는 절대 주소를 써야 합니다.
+
+페이지 주소 뒤에 {code}?view=nomenpagesraw{/code}를 붙이면 렌더링되지 않은 본문을 볼 수 있습니다. 출력은 {code}text/plain{/code}입니다. 초안은 편집할 수 있는 사람만 가져갈 수 있습니다.
+
+:: 기록
+
+저장할 때마다 버전이 하나 남습니다. 페이지 오른쪽 위의 '기록'에서 비교하고 복원할 수 있습니다. 관리자는 기록 페이지에서 개별 버전을 삭제할 수 있고, 페이지 기록 전체를 비울 수도 있습니다.
+페이지 본문에는 영향을 주지 않습니다. 버전 삭제는 활동 로그에 기록됩니다.
+
+:: 사이드바
+
+{code}page_menus{/code}에는 두 가지 모드가 있습니다:
+
+::* {code}manual{/code}: 관리자 패널에서 직접 작성한 항목(이전 사이트의 기본값).
+::* {code}auto{/code}: slug 트리에서 생성됩니다. 하위 디렉터리가 하나의 그룹이 되고, 현재 페이지가 속한 그룹이 펼쳐집니다. 새 페이지는 자동으로 나타납니다.
+
+:: 데이터
+
+플러그인이 직접 만드는 테이블 두 개({code}CREATE TABLE IF NOT EXISTS{/code}, 마이그레이션 실행 불필요): {code}pages{/code}, {code}page_menus{/code}.
+이전 사이트는 업그레이드 후 첫 방문 시 {code}page_menus{/code}의 새 열을 자동으로 보완합니다.
+
+:: 자세한 설명
+
+주소 목록, 가져오기 세부 사항, 템플릿과 스킨의 경계, Markdown 기능의 제한: 다음 참조
+{link:plugins/pages.md|공식 플러그인 / Pages}.

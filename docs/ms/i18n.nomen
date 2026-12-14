@@ -1,0 +1,92 @@
+<h1>Pelbagai bahasa</h1>
+
+Antara muka laman menyokong {b}25 bahasa{/b} ({code}locales/*.json{/code}); kekunci ialah ayat Inggeris asal. Menukar bahasa tidak mengubah URL — ia melalui cookie + keutamaan akaun.
+
+:: Bagaimana bahasa ditentukan
+
+Keutamaan dari tertinggi ke terendah:
+
+::# {code}?lang=<code>{/code} parameter pertanyaan (entri keserasian)
+::# Keutamaan akaun ({code}users.locale{/code})
+::# cookie
+::# {code}Accept-Language{/code} pelayar
+::# Lalai laman ({code}app.language_default{/code})
+
+{code}?lang={/code} akan ditulis semula ke cookie, jadi tidak perlu dibawa pada kali berikutnya.
+
+:: Format entri
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}Kekunci ialah ayat Inggeris asal{/b}, bukan pengecam. Penterjemah dapat memahami konteks daripada ayat tersebut.
+::* {b}Jika nilai tiada, ia akan jatuh balik{/b}: bahasa semasa → Inggeris → ayat asal.
+::* {b}Pemegang tempat menggunakan {code}{:名字}{/code}{/b}; {code}--check{/code} akan menyemak pemegang tempat dalam teks asal dan terjemahan sepadan.
+::* {code}{:sitename}{/code} ialah pemegang tempat global yang diganti secara automatik dengan nama laman; tidak perlu dihantar di titik panggilan.
+
+:: Pintu masuk penukaran
+
+::table
+| Pintu masuk | Tingkah laku |
+| --- | --- |
+| Pemilih pengepala (dengan JS) | Menu juntai bawah; selepas memilih, pergi ke {code}/special/lang?select=<code>&rt=<当前页>{/code} |
+| Pemilih pengepala (tanpa JS) | Pautan biasa menunjuk ke {code}/special/lang{/code} |
+| Laci mudah alih | Hanya satu pintu masuk {code}/special/lang{/code}; {b}halaman utama tidak membawa {code}rt{/code}{/b} |
+| {code}?lang=<code>{/code} | Berkuat kuasa serta-merta dan menulis cookie |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code} menetapkan bahasa kemudian 303 kembali ke {code}/login{/code}. {code}rt{/code} hanya menerima laluan dalam laman.
+
+{b}Pautan {code}?lang={/code} tidak muncul dalam sumber halaman{/b} (atas pertimbangan SEO); {code}?lang={/code} hanyalah pintu masuk keserasian.
+
+:: Pentadbir dan e-mel
+
+::* {b}Pentadbir tetap dalam bahasa Cina{/b}: antara muka menggunakan {code}tIn('zh-hans', ...){/code}, dan kamus Vue dipaku pada {code}zh-hans{/code}. Ini reka bentuk yang disengajakan, bukan terjemahan yang terlepas.
+::* {b}E-mel mengikut bahasa penerima{/b}: {code}I18n::emailLocale(){/code} mengikut keutamaan akaun → lalai laman. Jangan kod keras bahasa.
+
+:: Menambah entri baru
+
+::code bash
+php docs-internal/i18n/extract.php          # 生成/补齐
+php docs-internal/i18n/extract.php --check  # 验收
+::end
+
+{code}--check{/code} mesti semua hijau untuk selesai. Ia melaporkan:
+
+::table
+| Mesej | Maksud |
+| --- | --- |
+| {code}[缺] 代码里有、en 没有{/code} | Kekunci yang baru ditulis belum masuk ke kamus |
+| {code}[悬] en 里有、代码里扫不到{/code} | Teks diubah tetapi kekunci lama masih ada; padam selepas disahkan |
+| {code}[缺条目] <语言> <键>{/code} | Fail bahasa ini tiada entri ini |
+| {code}[占位符不一致]{/code} | {code}{}{/code} dalam teks asal dan terjemahan tidak padan |
+::end
+
+{b}Imbasan hanya mengenali literal{/b}: {code}t('Sign in'){/code} dikesan, {code}t($label){/code} tidak. Jadi jangan bina teks daripada pemboleh ubah.
+
+:: Menambah bahasa baru
+
+::# Tambah definisi bahasa dalam {code}locales/languages.php{/code} (code, nama, sama ada RTL).
+::# Salin {code}en.json{/code} sebagai {code}<code>.json{/code}, kemudian terjemahkan.
+::# {code}php docs-internal/i18n/extract.php --check{/code}.
+::# Untuk bahasa RTL, sahkan {code}public/css/rtl.css{/code} meliputinya.
+
+:: Perangkap
+
+::* {b}Menukar perkataan kekunci sedia ada = semua 25 fail bahasa terjejas{/b}. Jika perlu ubah, tambah kekunci baru; tandai yang lama sebagai tergantung kemudian padam.
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b} akan menyebabkan pengekstrak menganggap {code}'zh-hans'{/code} sebagai kekunci; pastikan parameter kedua kekal sebagai pemboleh ubah tulen.
+::* {b}Output {code}t(){/code} disusun sebagai HTML{/b} (sesetengah kekunci mengandungi {code}<a>{/code}), jadi perkara seperti {code}+{/code} dalam teks tidak menjadi masalah, tetapi parameter yang dimasukkan mesti di-escape sendiri.
+::* {b}{code}?lang={/code} dalam sumber halaman{/b}: ditukar kepada {code}/special/lang{/code} demi SEO; jangan tambah {code}?lang={/code} kembali ke dalam templat.
+::* {b}Urutan kualiti terjemahan{/b}: tulis dahulu bahasa Cina dan Inggeris dengan betul; untuk bahasa lain, semak istilah secara manual selepas terjemahan mesin.
+
+:: Senarai semak
+
+::* [ ] {code}--check{/code} semua hijau
+::* [ ] Bahasa baru ada dalam {code}languages.php{/code}
+::* [ ] Susun atur bahasa RTL dicerminkan dengan betul
+::* [ ] E-mel menggunakan bahasa penerima
+::* [ ] Tiada bahasa Cina yang dikod keras dalam templat

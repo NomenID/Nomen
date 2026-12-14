@@ -1,0 +1,141 @@
+<h1>Pages: Dokumentasi dalam tapak</h1>
+
+Tulis halaman Markdown di dalam tapak anda tanpa perlu menyediakan tapak dokumentasi berasingan. Secara lalai ia dipasang di {code}/w{/code}.
+
+:: Pasang
+
+Disertakan dalam pakej dan diaktifkan secara lalai:
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: Konfigurasi
+
+{code}config/plugins/pages.json{/code}:
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code} ialah titik lekap. Ia juga boleh diubah dari halaman "Titik Masuk" di panel admin (fail yang sama diubah). Pemalam akan menggantikan {code}/{/code} dan nilai kosong dengan {code}/w{/code}, jadi jangan harap dapat meletakkan dokumentasi di laluan akar dengannya —
+itu akan bercanggah dengan halaman utama.
+
+:: Alamat yang disediakan
+
+::table
+| Alamat | Akses | Fungsi |
+| --- | --- | --- |
+| {code}GET /w{/code} | Awam | Halaman indeks direktori, menyenaraikan halaman mengikut kumpulan direktori |
+| {code}GET /w/{slug}{/code} | Awam | Halaman tunggal, slug menyokong hierarki ({code}local-docs/install{/code}) |
+| {code}GET /w/{slug}/edit{/code} | Pentadbir | Editor Markdown (borang terus lama; panel admin kini SPA) |
+| {code}POST /w/{slug}/edit{/code} | Pentadbir | Simpan |
+| {code}POST /w/{slug}/delete{/code} | Pentadbir | Padam |
+| {code}POST /w/-/nav{/code} | Pentadbir | Simpan sidebar |
+| {code}GET /w/sitemap{/code} | Awam | Sitemap dokumentasi (dijana automatik; {code}/w/sitemap.xml{/code} ialah sinonim) |
+| {code}GET /w/assets/pages{/code} | Awam | Helaian gaya dokumentasi |
+::end
+
+Di panel admin, di bawah "Kandungan": tiga tab "Semua / Diterbitkan / Draf", serta satu halaman "Direktori" untuk mengurus sidebar dan rekod direktori.
+
+:: Sitemap
+
+{code}/w/sitemap{/code} (alias {code}/w/sitemap.xml{/code}) dijana daripada halaman yang telah diterbitkan dalam pangkalan data; selepas mencipta, mengubah atau memadam halaman,
+anda tidak perlu mengemas kininya secara manual. Draf tidak akan muncul; halaman {code}index{/code} bagi direktori dikeluarkan pada alamat direktori
+({code}/w/local-docs{/code}), dan {code}/w/local-docs/index{/code} hanya dikekalkan jika direktori itu sendiri turut mempunyai halaman dengan nama yang sama. Entri halaman
+membawa {code}lastmod{/code}, dan respons membawa {code}ETag{/code} serta {code}Cache-Control: public, max-age=...{/code} (maksimum 3600 saat).
+
+{code}sitemap{/code} diaktifkan secara lalai; {code}sitemap_interval{/code} ialah selang penjanaan semula (saat, 60–86400, lalai 3600).
+Selepas halaman dicipta, diubah, dipadam atau diimport, kunci cache turut bertukar, jadi ia akan dijana semula pada permintaan berikutnya dan sitemap lama tidak akan terus digunakan.
+
+Jika tapak mengkonfigurasikan {link:../ops/schedule.md|tugas berjadual}, {code}pages.sitemap{/code} dijana lebih awal mengikut {code}sitemap_interval{/code};
+tapak tanpa cron akan mengiranya semasa permintaan, dengan cache pada tempoh yang sama. Setelah {code}sitemap{/code} ditetapkan kepada {code}false{/code}, {code}/w/sitemap{/code} akan mengembalikan 404,
+dan {code}/sitemap.xml{/code} teras turut mengeluarkan {code}urlset{/code} kosong.
+
+{code}/sitemap.xml{/code} di akar tapak disediakan oleh teras dan merupakan indeks yang menunjuk kepada sitemap dokumentasi ini; {code}/robots.txt{/code} juga telah menunjuk kepadanya.
+
+:: Cache
+
+Senarai halaman dicache selama 10 minit, HTML kandungan dan senarai kandungan halaman ini dicache selama 7 hari mengikut hash kandungan, dan sitemap dicache selama
+{code}sitemap_interval{/code} (lalai 1 jam, disegarkan oleh tugas berjadual; jika tiada dalam permintaan, ia dikira semasa permintaan dan dicache pada tempoh yang sama).
+Mencipta, mengedit, memadam atau mengimport halaman, serta menukar menu direktori, akan menambah nombor generasi sebanyak +1, dan kunci lama serta-merta tidak lagi padan; menukar satu aksara dalam kandungan menghasilkan hash baharu.
+Ia boleh dikosongkan sepenuhnya melalui "Tetapan → Cache → Kosongkan Cache" di panel admin.
+
+:: Data
+
+Dua jadual, dicipta sendiri oleh pemalam ({code}CREATE TABLE IF NOT EXISTS{/code}, tiada migrasi perlu dijalankan):
+
+::table
+| Jadual | Kandungan |
+| --- | --- |
+| {code}pages{/code} | Halaman: slug, tajuk, kandungan (Markdown), status, susunan, ringkasan, masa kemas kini |
+| {code}page_menus{/code} | Rekod direktori: laluan, tajuk, ringkasan, susunan, {code}mode{/code} ({code}auto{/code} / {code}manual{/code}) |
+::end
+
+Lajur {code}page_menus{/code} {b}ditambah secara automatik{/b}: pada lawatan pertama selepas tapak lama dinaik taraf ke 1.2.0, pemalam sendiri menjalankan {code}ALTER TABLE{/code} untuk menambah
+{code}title{/code} / {code}summary{/code} / {code}sort_order{/code} / {code}mode{/code}; tiada migrasi manual perlu dijalankan.
+
+:: Dua mod sidebar
+
+::* {code}manual{/code}: senarai entri ditulis tangan di panel admin; ini lalai untuk tapak lama dan tingkah laku tidak berubah.
+::* {code}auto{/code}: dijana serta-merta daripada pokok slug. Subdirektori menjadi satu kumpulan, {b}hanya rantai yang mengandungi halaman semasa dikembangkan{/b}, selebihnya dilipat;
+  daun diisih mengikut {code}sort_order{/code} kemudian tajuk. Tajuk kumpulan ialah pautan kepada dokumen pertama dalam kumpulan (keutamaan kepada {code}index{/code}) — tanpa JS ia terus melompat,
+  dengan JS klik hanya mengembangkan atau melipat, dan klik Ctrl / butang tengah tetap membuka tab baharu seperti biasa.
+
+Selepas bertukar kepada auto, halaman yang baharu ditambah akan muncul secara automatik dalam sidebar, tanpa perlu menambah satu entri secara manual setiap kali.
+
+:: Navigasi membaca
+
+::* {b}Senarai kandungan halaman ini{/b}: h2 / h3 kandungan menjana senarai kandungan; pada skrin lebar ia dilekatkan di sebelah kanan, pada skrin sempit ia dilipat menjadi satu blok boleh lipat
+  bernama "Senarai Kandungan Halaman Ini" di atas kandungan; halaman tanpa h2 / h3 tidak memaparkannya. Semua tajuk membawa sauh ({code}## 安装{/code} → {code}#安装{/code}),
+  jadi anda boleh terus memaut ke satu bahagian tertentu.
+::* {b}Breadcrumb{/b}: satu baris di atas kandungan: {code}文档 / 目录 / 子目录 / 当前页{/code}. Nama direktori diambil daripada tajuk dalam rekod direktori;
+  jika tiada, gunakan tajuk halaman {code}index{/code} direktori itu; jika masih tiada, gantikan sempang slug dengan ruang.
+::* {b}Sebelum / Seterusnya{/b}: diisih mengikut susunan sidebar semasa (auto dan menu tulisan tangan adalah sama); halaman yang tiada dalam sidebar
+  diisih mengikut {code}sort_order{/code} dalam direktori yang sama.
+::* {b}Lipat sidebar{/b}: pada skrin lebar, sidebar kiri dan senarai kandungan kanan masing-masing mempunyai butang "Sembunyi"; selepas dilipat, satu butang kecil kekal di atas kandungan untuk mengembangkannya semula.
+  Keadaan lipatan disimpan dalam cookie ({code}nomen_docs_panes{/code}) dan kekal merentas halaman serta muat semula. Kedua-dua butang ini tidak dipaparkan di bawah 1080px.
+
+:: Import Markdown
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code} ialah awalan laluan untuk import ke dalam tapak dan menentukan slug ({code}local-docs/install{/code}).
+::* Tajuk: pertama lihat {code}title{/code} dalam frontmatter; jika tiada, ambil H1 pertama kandungan (dan buang baris itu daripada kandungan); jika kedua-duanya tiada, gunakan nama fail.
+::* {code}--update{/code} menimpa halaman yang sedia ada; tanpa ia, hanya yang kurang diisi dan halaman yang diubah dalam tapak tidak akan ditimpa. Jika fail tidak menulis {code}sort:{/code}, susunan yang telah diatur dalam tapak dikekalkan.
+::* Direktori adalah {b}rekursif{/b}: jangan letak direktori yang tidak mahu diimport di dalam direktori yang diimport (misalnya jangan letak nota dalaman di bawah {code}docs/{/code}).
+::* Pautan {code}.md{/code} relatif akan ditulis semula secara automatik kepada {code}/w/<前缀>/xxx{/code}; rujukan yang keluar dari direktori mesti ditulis dengan alamat mutlak, jika tidak ia menjadi pautan mati.
+
+:: Templat dan kulit
+
+Templat kandungan ({code}templates/page.php{/code}, {code}templates/index.php{/code}) berada dalam direktori pemalam sendiri dan {b}terus {code}require{/code}, jadi kulit tidak boleh menimpa{/b}.
+Lapisan luar menggunakan {code}templates/special.php{/code} teras, yang boleh ditimpa oleh kulit, jadi pengepala dan pengaki halaman kekal sepadan dengan tapak.
+
+Untuk mengubah susun atur halaman dokumentasi:
+
+::* Ubah helaian gaya: CSS yang dihidangkan oleh {code}GET /w/assets/pages{/code} (disertakan dengan pemalam), atau tambah peraturan timpa dalam kulit sendiri.
+::* Ubah cangkang: timpa templat {code}special{/code} teras; perhatikan ia membawa tiga pemboleh ubah {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code}.
+
+:: Perangkap
+
+::* {b}{code}README{/code} dalam slug{/b}: {code}/w/*{/code} Pages mempunyai senarai putih nginx ({code}pages-mount.conf{/code}), jadi kata sensitif sebagai slug tidak akan 404;
+  tetapi jangan cuba traversal laluan seperti {code}..{/code}.
+::* {b}Menukar {code}base_path{/code} tidak mengalihkan alamat lama{/b}: pautan lama terus 404, pautan dalam tapak akan ditulis semula, dan yang luaran perlu diurus sendiri.
+::* {b}Kandungan hanya wujud dalam pangkalan data{/b}: halaman seperti {code}/w/readme{/code}, {code}/w/download{/code} diubah di panel admin, tidak wujud dalam repositori; {code}docs/{/code} dalam repositori hanyalah sumber import.
+::* {b}Markdown tidak menyokong HTML mentah{/b}: ia melalui {code}htmlspecialchars{/code} dahulu sebelum dirender, jadi menulis {code}<div>{/code} akan dipaparkan sebagai teks apa adanya.
+
+:: Senarai semak
+
+::* [ ] {code}base_path{/code} tidak bercanggah dengan laluan lain
+::* [ ] Import menggunakan {code}--prefix{/code} yang betul
+::* [ ] Mod sidebar dipilih dengan betul (tapak baharu disyorkan auto)
+::* [ ] Pautan dalam tapak telah diklik satu per satu, tiada yang seperti {code}/w/../{/code}

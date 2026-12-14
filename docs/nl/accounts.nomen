@@ -1,0 +1,137 @@
+<h1>Accounts en aanmelden</h1>
+
+Alles wat een account van registratie tot verwijdering aanraakt: alle betrokken toegangspunten en datastructuren. Wat beheerders moeten weten, staat allemaal hier.
+
+:: Registratieproces
+
+::code
+Formulier invullen → opslaan in pending_registrations → activeringsmail versturen → op de link klikken → users-rij aanmaken → automatisch aanmelden
+::end
+
+::* Het formulier gaat eerst door het e-mailbeleid ({code}config/email-policy.php{/code}); gereserveerde domeinen en gereserveerde TLD's worden direct afgewezen.
+::* De leeftijd van toestemming wordt bepaald door {code}config/consent-age.php{/code}; accounts onder de drempel hebben een voogd nodig.
+::* Een account blijft maximaal de vervaltijd van de tabel {code}pending_registrations{/code} in {code}pending_registrations{/code}; verlopen rijen worden automatisch opgeruimd.
+::* {b}De activeringslink bevat een eenmalig token{/b}; het account wordt pas aangemaakt na verificatie.
+
+De activeringspagina is {code}/activate{/code}; opnieuw verzenden is {code}POST /activate/send{/code}.
+
+:: Aanmeldmethoden
+
+Vijf kernmethoden; de pagina 'Aanmeldmethoden' in het beheer kan elke methode afzonderlijk in- en uitschakelen. Ze staan in {code}site_settings{/code} als {code}login.method_*{/code}:
+
+::table
+| Methode | Toegangspunt | Afhankelijkheid |
+| --- | --- | --- |
+| Wachtwoord | {code}POST /login{/code} | geen |
+| E-mailcode | {code}POST /login/send-code{/code} → {code}/login/code{/code} | SMTP + een geverifieerd e-mailadres |
+| Tijdelijke sleutel | {code}GET /fast-pass{/code}, {code}POST /login/temp-key{/code} | de gebruiker genereert die eerst op zijn eigen instellingenpagina |
+| Biometrie | {code}/biometric/auth/options{/code} → {code}verify{/code} | de browser ondersteunt WebAuthn en de gebruiker heeft een referentie geregistreerd |
+| Derden | {code}/auth/<slug>/redirect{/code} | een provider ingesteld in het beheer |
+::end
+
+Plugins kunnen ook nieuwe aanmeldmethoden registreren (de {code}login.methods{/code}-hook — bijvoorbeeld de codeaanmelding via de endpoint van api-code). Plugin-methoden verschijnen onder 'Meer aanmeldopties' op de aanmeldpagina en kunnen, net als de kernmethoden, als standaard worden ingesteld; een plugin die zijn toegangspunt niet heeft geconfigureerd wordt niet geregistreerd, dus er blijft geen dode optie achter.
+
+{b}Standaard aanmeldmethode{/b}: de pagina 'Aanmeldmethoden' in het beheer kan er één aanwijzen ({code}login.default{/code} in {code}site_settings{/code}), en de aanmeldpagina beveelt die als eerste aan. Wordt de waarde ongeldig (methode uitgeschakeld, provider gestopt, plugin uitgeschakeld), dan valt het automatisch terug op 'ingeschakelde kernmethoden → plugin-methoden'.
+
+{b}Houd ten minste één bruikbare methode over{/b}: als alles wordt uitgeschakeld, geeft opslaan 422 terug. Aanmelding via derden telt als 'bruikbaar' alleen als,
+er ten minste één ingeschakelde provider bestaat.
+
+Uitgeschakelde methoden: niet getoond op de pagina, rechtstreeks afgewezen door de eindpunten, geen omwegen.
+
+:: Sessies
+
+::table
+| Scenario | Geldigheid |
+| --- | --- |
+| Niet-aangemelde bezoeker | 2 uur ({code}session_lifetime{/code}) |
+| Normale aanmelding | 30 dagen, schuivend; verlengd bij elk bezoek ({code}login_ttl{/code}) |
+| Vanaf de aanmelding | maximaal 90 dagen ({code}login_max_ttl{/code}) |
+| 'Dit is een openbaar apparaat' aangevinkt | browsersessie-cookie, vervalt bij het sluiten van de browser |
+::end
+
+{b}Er is geen optie 'Onthoud me'{/b} (sinds 1.4.1). Langlevende sessies zijn de standaard; alleen openbare apparaten worden gedegradeerd — zo gedragen alle aanmeldmethoden zich hetzelfde.
+
+{code}last_login_at{/code} wordt alleen geschreven door het succesvolle aanmeldpunt ({code}AuthController::touchLogin(){/code}); 'Nooit aangemeld' in het beheer betekent simpelweg dat het nooit is geschreven.
+
+:: Instellingenpagina's
+
+{code}/settings{/code} verwijst door naar {code}/settings/profile{/code}. In totaal vier subpagina's, bereikbaar na aanmelding:
+
+::table
+| Subpagina | Wat erin staat |
+| --- | --- |
+| {code}/settings/profile{/code} | profiel, avatar, accountgegevens, familie |
+| {code}/settings/security{/code} | e-mail, wachtwoord, verificatiecode-reset, verificatie in twee stappen, TOTP, herstelcodes, biometrie |
+| {code}/settings/access{/code} | koppelingen van aanmeldingen via derden, actieve apparaten, tijdelijke sleutels, alle apparaten |
+| {code}/settings/prefs{/code} | taal, uiterlijk, meldingen |
+::end
+
+Oude {code}/settings#sec-xxx{/code}-links worden afgebeeld op het anker van de bijbehorende subpagina; een OAuth-koppeling komt terug op {code}/settings/access#sec-identities{/code}.
+
+De eindpunten zijn nog steeds dezelfde, gegroepeerd per functie:
+
+::table
+| Functie | Adres |
+| --- | --- |
+| Profiel (weergavenaam, bio) | {code}POST /settings/profile{/code} |
+| Avatar | {code}POST /settings/avatar{/code} |
+| Wachtwoord | {code}POST /settings/password{/code} (er kan een verificatiecode worden verstuurd in plaats van het oude wachtwoord) |
+| E-mailbeheer | {code}/settings/emails/{add,primary,remove,resend,verify}{/code} |
+| Apparaten | {code}POST /settings/devices/revoke{/code}, {code}revoke-all{/code} |
+| Biometrie | {code}/settings/biometrics{/code}, {code}/delete{/code} |
+| Tijdelijke sleutels | {code}/settings/temp-keys{/code}, {code}/generate{/code}, {code}/delete{/code} |
+| Verificatie in twee stappen | {code}/settings/two-factor/policy{/code}, {code}/2fa/*{/code} |
+| Meldingsschakelaars | {code}POST /settings/notifications{/code} |
+| Taal | {code}POST /settings/locale{/code} |
+| Skin | {code}POST /settings/skin{/code} |
+| Koppelingen van derden | {code}POST /settings/identities/unlink{/code} |
+::end
+
+:: Meerdere e-mailadressen
+
+Een account kan meerdere e-mailadressen bevatten, waarvan één primair:
+
+::* De primaire e-mail bepaalt het standaardadres voor aanmelding en meldingen.
+::* {code}users.email{/code} is het {b}legacy-veld{/b}; de echte gegevens leven in {code}user_emails{/code}.
+::* Het wijzigen van de primaire e-mail vereist verificatie van het nieuwe adres; de omschakeling gebeurt pas na verificatie.
+::* Een e-mail wijzigen gebeurt in twee stappen: {code}pending_email{/code} houdt het nieuwe adres vast, en na verificatie wordt het in {code}user_emails{/code} geschreven.
+
+{b}Bij het beoordelen van 'heeft een geverifieerd e-mailadres' moet je naar beide kijken{/b}: {code}users.email_verified{/code} dekt alleen de primaire e-mail — een kindaccount kan er helemaal geen hebben.
+
+:: Apparaten
+
+Apparaten waarmee is aangemeld worden vastgelegd in {code}user_devices{/code}: {code}device_id{/code}, naam, IP, UA, eerste/laatste keer gezien, en of het wordt vertrouwd.
+
+::* Gebruikers kunnen vanaf de instellingenpagina een enkel apparaat of alle apparaten intrekken.
+::* Een niet-leeg {code}trusted_at{/code} betekent dat het apparaat is vertrouwd — wanneer het beleid voor verificatie in twee stappen {code}new_device{/code} is, wordt aan vertrouwde apparaten geen tweede factor gevraagd.
+
+:: Account verwijderen
+
+{code}POST /activate/delete-account{/code}: verwijdert het account en wist sessies. {b}Gerelateerde gegevens worden per tabel behandeld{/b}:
+
+::* E-mailadressen, apparaten, verificatie in twee stappen, herstelcodes, tijdelijke sleutels: samen verwijderd.
+::* Activiteitenlogboek, meldingen: bewaard (nodig voor audits), maar niet meer aan een specifiek persoon gekoppeld.
+::* Koppelingen van derden: verwijderd.
+::* De eigen tabellen van plugins: door de plugin zelf behandeld (de kern kent ze niet).
+
+Sites die een volledige opschoning willen, moeten na het verwijderen ook de {code}user_id{/code}-referenties in plugintabellen opschonen.
+
+:: Probleemoplossing
+
+::table
+| Symptoom | Oorzaak |
+| --- | --- |
+| Meteen teruggekaatst naar {code}/activate{/code} na aanmelding | helemaal geen geverifieerd e-mailadres |
+| Wachtwoord klopt maar aanmelden mislukt | de pepper is veranderd (de database en {code}installed.php{/code} matchen niet) |
+| Geen verificatiecode ontvangen | SMTP niet geconfigureerd, of de e-mail is door het beleid geblokkeerd |
+| Dezelfde browser verschijnt meerdere keren in de apparaatlijst | {code}device_id{/code} leeft in een cookie; cookies wissen maakt er een nieuw apparaat van |
+| Het beheer toont 'nooit aangemeld' | het account heeft nooit {code}touchLogin(){/code} doorlopen (de paden die direct na registratie aanmelden en dat via de activeringslink schrijven het wel) |
+::end
+
+:: Checklist
+
+::* [ ] Ten minste één aanmeldmethode ingeschakeld
+::* [ ] SMTP werkt (e-mailcodes en activering zijn er beide van afhankelijk)
+::* [ ] Accounts zonder geverifieerd e-mailadres worden tegengehouden bij de activeringspagina (niet direct bruikbaar)
+::* [ ] Sessies van openbare apparaten blijven niet lang bestaan
+::* [ ] De verwijderingsstroom wist verificatie in twee stappen en herstelcodes

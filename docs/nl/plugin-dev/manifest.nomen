@@ -1,0 +1,371 @@
+<h1>Manifestvelden</h1>
+
+{code}plugin.json{/code} is strikt JSON (geen {code}//{/code}-commentaar mogelijk — één foutieve regel en het hele plug-in laadt niet meer). Je hebt minimaal {code}name{/code}, {code}version{/code} en
+minimaal één van {code}autoload{/code} / {code}boot{/code} nodig; de rest voeg je naar behoefte toe.
+
+Het manifest van de skeleton:
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: Veldoverzicht
+
+::table
+| Veld | Type | Beschrijving |
+| --- | --- | --- |
+| {code}name{/code} | Tekenreeks | Weergavenaam, vermeld op {code}/special/version{/code} |
+| {code}version{/code} | Tekenreeks | De eigen versie van het plug-in, los van de kernversie |
+| {code}description{/code} | Tekenreeks | {b}Schrijf het als een Engelse bronzin{/b}; bij rendering gaat het door {code}t(){/code}; vertalingen staan in {code}i18n/<taal>.json{/code} |
+| {code}license{/code} | Tekenreeks | SPDX-identificatie, bijv. {code}Apache-2.0{/code}, {code}GPL-3.0-only{/code} |
+| {code}author{/code} | Array | Naam/namen van de auteur, een of meer |
+| {code}homepage{/code} | Tekenreeks | URL van de introductiepagina van het plug-in, gelinkt vanaf {code}/special/version{/code} |
+| {code}requires.Nomen{/code} | Tekenreeks | Versiebeperking zoals {code}>=1.2.0{/code}, {code}>=1.5{/code}; als deze niet wordt vervuld, wordt het hele plug-in overgeslagen |
+| {code}requires.php{/code} | Array | Benodigde PHP-extensies; ontbreekt er een, dan wordt overgeslagen, bijv. {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | Object | PSR-4: naamruimtevoorvoegsel → map, relatief ten opzichte van de plug-inroot |
+| {code}boot{/code} | Array | {code}[klasse, methode]{/code}, wordt één keer aangeroepen nadat alle registraties zijn gedaan |
+| {code}hooks{/code} | Object | Gebeurtenisnaam → callback, zie {link:hooks.md|Hooks} |
+| {code}nomenCode{/code} | Object | NomenCode-tags / -functies / -directives in het manifest registreren |
+| {code}provides{/code} | Object | Hooks die je zelf afvuurt → beschrijving; moeten beginnen met de plug-inslug plus een punt; zie {link:hooks.md#je-eigen-hooks|Je eigen hooks} |
+| {code}specialPages{/code} | Object | {code}/special/<slug>{/code}-pagina's |
+| {code}adminPages{/code} | Object | {code}/admin/<slug>{/code}-pagina's |
+| {code}mounts{/code} | Object | Declaraties van publieke koppelpunten; de pagina «Koppelpunten van plug-ins» in het beheer toont en wijzigt de paden |
+| {code}requires.plugins{/code} | Object | Andere plug-ins waar je afhankelijk van bent, bepalen de laadvolgorde; ontbreken ze, dan wordt er niet geladen |
+| {code}requires.message{/code} | Tekenreeks | Vereisten uitleggen in NomenCode; zonder wordt de status door het beheer automatisch uit de afhankelijkheden vermeld |
+| {code}permissions{/code} | Object | Vaardigheden (abilities) en standaardrechten declareren |
+| {code}settings{/code} | Object | Instellingsvelden declareren; de kern valideert en slaat ze op |
+| {code}assets{/code} | Object | Stijlen / scripts declareren met afhankelijkheden en pagina-voorwaarden |
+| {code}schedule{/code} | Object | Geplande taken declareren |
+| {code}lifecycle{/code} | Object | Callbacks voor inschakelen / uitschakelen / upgraden / verwijderen |
+::end
+
+:: De twee soorten requires
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+Versievergelijking gebruikt PHP's {code}version_compare{/code}; schrijfwijzen als {code}>={/code}, {code}<{/code} en {code}^{/code} worden allemaal herkend. Bij quick-build-versienummers ({code}1.5.0+qb.20261112{/code}) wordt het deel na {code}+{/code} vóór de vergelijking verwijderd, dus ontwikkelen tegen een qb-versie vereist geen gewijzigde beperkingen.
+
+{b}Een niet vervulde vereiste levert geen foutpagina op{/b} — alleen een regel in {code}error_log{/code}, en {code}php bin/nomen plugins list{/code} toont {code}niet ingeschakeld{/code} of {code}ingeschakeld maar laden mislukt{/code}. Begin hier als je je afvraagt waarom een plug-in niet reageert.
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+Het voorvoegsel moet eindigen op {code}\\{/code} (een escaped backslash in JSON). De klasse {code}Nomen\Plugin\Example\Hooks{/code} komt overeen met {code}src/Hooks.php{/code}. Bestandsnaam en klassenaam moeten exact overeenkomen, inclusief hoofd- en kleine letters — Linux is hoofdlettergevoelig, en kleine-lettertests op Windows misleiden.
+
+Een plug-in kan meerdere voorvoegsels registreren, of er één schrijven die helemaal geen {code}src/{/code}-map nodig heeft (pure hookfuncties geschreven in {code}boot{/code}).
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+Registratievolgorde: {code}autoload{/code} → {code}hooks{/code} → {code}provides{/code} (alleen registreren) → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b}. Dus {code}boot{/code} kan alles wat al is geregistreerd direct gebruiken, maar code in hooks mag niet aannemen dat {code}boot{/code} al is uitgevoerd ({code}boot{/code} loopt als laatste).
+
+{code}boot{/code} is geschikt voor: routes registreren ({code}Plugins::route(){/code}), beheerpagina's registreren ({code}Admin::page(){/code}), commando's registreren ({code}Plugins::command(){/code}) en cache-drivers registreren ({code}Cache::registerDriver(){/code}).
+
+Niet geschikt voor: database-query's, e-mail sturen, logs schrijven. {code}boot{/code} wordt bij elke aanvraag uitgevoerd.
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* Het adres is {code}/special/<slug>{/code}, waarbij de slug de sleutel hier is.
+::* {code}title{/code} wordt als Engelse bronzin geschreven en gaat bij rendering door {code}t(){/code}.
+::* {code}access{/code} kent alleen {code}public{/code} en {code}admin{/code}. {code}admin{/code} vereist een aangemelde beheerder; anders 302 naar de aanmeldingspagina of 403.
+::* {code}handler{/code} geeft een HTML-string terug; de kern plaatst die in de omhulling van de speciale pagina ({code}templates/special.php{/code}).
+
+Details in {link:pages-and-routes.md|Pagina's en routes}.
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} als string is de menutekst; als {code}false{/code} blijft de pagina buiten het menu (alleen direct bereikbaar op {code}/admin/<slug>{/code}).
+::* {code}group{/code} is de naam van de zijbalkgroep; zonder blijft de pagina plat naast de kernpagina's.
+::* Hoe kleiner {code}order{/code}, hoe eerder het verschijnt.
+
+Details in {link:admin-pages.md|Beheerpagina's}.
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+Een koppelpunt is een {b}declaratie van een publiek toegangspunt{/b}, geen route. Zijn functie: de pagina «Koppelpunten van plug-ins» in het beheer toont welk adres het plug-in bezet en de site-eigenaar kan het pad wijzigen; de wijziging wordt teruggeschreven naar {code}config/plugins/<slug>.json{/code} en het plug-in leest het opnieuw met {code}Plugins::config(){/code}.
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+De echte routes worden nog steeds in {code}boot{/code} geregistreerd met {code}Plugins::route(){/code}, waarbij het pad uit {code}mountUrl(){/code} komt — hardcode het niet.
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* Bij de start wordt er gesorteerd volgens deze tabel; plug-ins waar je afhankelijk van bent, laden eerst.
+::* Een afhankelijkheid die niet is geïnstalleerd, niet is ingeschakeld of niet aan de versie voldoet, betekent: {b}dit plug-in laadt helemaal niet{/b}; de reden is te zien in {code}error_log{/code} en {code}plugins list{/code}.
+::* Beperkingen schrijf je net als {code}requires.Nomen{/code}: {code}>=1.4{/code}, {code}^1.4{/code}, {code}~1.4.2{/code}; een lege string betekent elke versie.
+::* Integraties die «aanwezig = meewerken, afwezig = prima werken» horen hier niet; beslis met {code}class_exists{/code} / hooks.
+
+:: requires.message
+
+Optioneel, een stuk NomenCode dat uitlegt waarom deze plug-ins nodig zijn. De pagina {code}/special/plugins{/code} in het beheer rendert het als beschrijvende tekst; zonder: bij afhankelijkheden worden statuslabels vermeld (ingeschakeld / niet geïnstalleerd / versie te oud / laden mislukt), en zonder afhankelijkheden verschijnt «Geen plug-invereisten».
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} wordt als Engelse bronzin geschreven en gaat vóór de rendering door {code}t(){/code}; om te vertalen, kopieer je de hele zin (inclusief de {code}{}{/code}-syntax) naar het eigen {code}i18n/<taal>.json{/code} van het plug-in. De syntax staat in {link:../nomencode.md|NomenCode}.
+
+:: nomenCode
+
+Een plug-in kan zijn eigen NomenCode-syntax registreren zonder de kern aan te raken. Zodra het is geïnstalleerd, ingeschakeld en de autoload is aangesloten, registreert de kern het vanuit deze tabel:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}, callback {code}($inner, $context){/code}.
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:arg|arg}{/code}, callback {code}($args, $context){/code}.
+::* {code}directives{/code}: {code}@cite|...{/code}, waarden gelijk aan de opties van {code}NomenCode::registerDirective(){/code}; voor kale toepassing schrijf je {code}"bare": true{/code}.
+::* Een callback die een string teruggeeft, wordt als platte tekst ge-escaped; {code}['html' => ...]{/code} teruggeven voert het ongewijzigd uit.
+::* Je kunt {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} ook direct in {code}boot{/code} aanroepen;zelfde effect. De syntax staat in {link:../nomencode.md|NomenCode}.
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* Vaardigheidsnamen gebruiken kleine letters, cijfers en punten; een plug-invoorvoegsel ({code}bookmarks.{/code}) wordt aanbevolen zodat ze niet botsen met de kern of andere plug-ins.
+::* {code}label{/code} / {code}description{/code} zijn woordenboeksleutels, die bij rendering door {code}t(){/code} gaan.
+::* {code}defaults{/code} vult alleen de gaten waar niemand iets heeft bepaald: regels in het beheer en {code}config/permissions.php{/code} winnen beide van hem. Een plug-in-upgrade die de standaardwaarden wijzigt, zal de keuzes van de site-eigenaar niet stil terugdraaien.
+::* Controles kijken nog steeds alleen naar vaardigheden: routemiddleware neemt {code}['can:bookmarks.manage']{/code}, of in code {code}Gate::can('bookmarks.manage'){/code}.
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| Sleutel | Beschrijving |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | Gebruikt wanneer er geen waarde is opgeslagen; een ongeldige waarde valt terug op de standaard van het type en wordt gelogd |
+| {code}label{/code} / {code}description{/code} | Woordenboeksleutels |
+| {code}required{/code} | Weigert opslaan wanneer leeg ingediend |
+| {code}secret{/code} | Wordt bij export uit het beheer niet teruggetoond; alleen een masker verschijnt |
+| {code}min{/code} / {code}max{/code} | Bereik voor numerieke velden |
+| {code}max_length{/code} | Afkappingslengte voor strings |
+| {code}pattern{/code} | De regex waaraan de string moet voldoen, bijv. {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | Kandidaatwaarden voor {code}enum{/code} |
+::end
+
+Waarden staan in {code}config/plugins/<slug>.settings.json{/code}, niet in de plug-inmap, dus een plug-in-upgrade overschrijft ze niet. Lezen en schrijven:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+De CLI kan ze ook wijzigen:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* Paden zijn relatief ten opzichte van de {code}assets/{/code}-map van het plug-in; {code}styles{/code} neemt alleen {code}.css{/code} en {code}scripts{/code} alleen {code}.js{/code}.
+::* {code}deps{/code} garandeert de volgorde door naar een ander bestand van hetzelfde type te wijzen; een tikfout wordt alleen gelogd, het bestand gaat niet verloren.
+::* {code}when{/code} is een padwildcard, {code}*{/code} komt overeen met willekeurige tekens; zonder wordt op de hele site geladen. {code}/admin*{/code} komt overeen met zowel {code}/admin{/code} als {code}/admin/users{/code}.
+::* Hoe kleiner {code}priority{/code}, hoe eerder de output; vergeleken wordt alleen tussen assets zonder afhankelijkheidsrelatie.
+::* Je kunt nog steeds dynamisch registreren in {code}boot{/code} met {code}Plugins::style(){/code} / {code}Plugins::script(){/code}; beide worden samengevoegd en gededupliceerd.
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* Taak-id's zonder punt krijgen automatisch een {code}<slug>.{/code}-voorvoegsel; {code}every{/code} is in seconden, minimaal 30.
+::* {code}daily_at{/code} gebruikt de {code}HH:MM{/code} van de tijdzone van de site; kies of dit of {code}every{/code}.
+::* Taken verschijnen in de takenlijst op de beheerinstellingenpagina en worden ook uitgevoerd door {code}php bin/nomen schedule run{/code}.
+::* Voor meer controle (dynamische registratie, voorwaardelijke taken) blijft de hook {code}schedule.tasks{/code} beschikbaar.
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* Lopen alleen via {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code}; normale aanvragen raken ze niet.
+::* Volgorde: migraties → {code}install{/code} (alleen de eerste keer) → {code}enable{/code}. {code}enable{/code} ontvangt een argument dat zegt of het de eerste installatie is.
+::* {code}upgrade($from, $to){/code} wordt alleen aangeroepen wanneer de manifestversie is gewijzigd; de {code}$purge{/code} van {code}uninstall($purge){/code} betekent dat de site-eigenaar vroeg om de siteconfiguratie te wissen.
+::* Een uitzondering in een callback breekt de inschakeling / uitschakeling af; de {code}enabled{/code}-lijst wordt niet geschreven.
+::* Details en rollback in {link:lifecycle.md|Levenscyclus}.
+
+:: Veelvoorkomende fouten
+
+::table
+| Symptoom | Oorzaak |
+| --- | --- |
+| De plug-inlijst toont {code}ingeschakeld maar laden mislukt{/code} en het logboek zegt «niet aanroepbaar» | Een klasse- of methodenaam in {code}hooks{/code} is verkeerd gespeld, of het {code}autoload{/code}-voorvoegsel komt niet overeen met de {code}namespace{/code} |
+| Wijzigingen hebben geen effect | De bestanden bestaan maar zijn niet toegevoegd aan {code}enabled{/code}; of opcache is niet ververst |
+| {code}plugin.json{/code} declareert {code}specialPages{/code} en toch 404 | Als de hoofdletters van de sleutel kloppen, controleer dan of {code}handler{/code} aanroepbaar is; speciale-pagina-slugs matchen in kleine letters |
+| De beschrijving is op de Chinese site nog Engels | {code}i18n/zh-hans.json{/code} mist deze invoer; de sleutel van {code}description{/code} is de Engelse bronzin zelf |
+::end
+
+Bij het lezen van configuratie / omgevingsvariabelen: voor sleutels waar 0 een legitieme waarde is (zoals een bovengrens voor een schakelaar) {b}geen {code}?:{/code}-fallback gebruiken{/b} — in PHP is {code}"0"{/code} falsy, dus een door de gebruiker ingestelde 0 valt stil terug op de standaardwaarde zonder dat er een fout te zien is. Gebruik {code}??{/code} voor arrays en een expliciete leegtecontrole voor omgevingsvariabelen:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

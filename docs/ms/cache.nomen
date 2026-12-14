@@ -1,0 +1,158 @@
+<h1>Cache</h1>
+
+Cache ialah lapisan pecutan, bukan storan data. {b}Jika cache gagal, halaman tidak sepatutnya menunjukkan ralat, cuma menjadi lebih perlahan.{/b}
+
+:: Empat backend
+
+Di panel admin: “Tetapan” → “Cache”:
+
+::table
+| Nilai | Keterangan |
+| --- | --- |
+| {code}auto{/code} (lalai) | Guna Redis jika tersedia, jika tidak guna fail |
+| {code}redis{/code} | Paksa Redis; jika tidak tersedia, fallback ke fail |
+| {code}file{/code} | Fail, disimpan dalam {code}data/cache/{/code} |
+| {code}db{/code} | Jadual pangkalan data {code}cache_items{/code} |
+::end
+
+Nombor pangkalan data Redis diambil daripada {code}redis.db{/code} dalam {code}config/app.php{/code}; {code}REDIS_DB{/code} dalam {code}.env{/code} boleh menimpanya. Apabila beberapa program berjalan pada Redis yang sama,
+{b}berikan pangkalan data berbeza kepada setiap tapak{/b}: jika nombor pangkalan data sama, menambah awalan pada nama kunci hanya dapat mengelakkan pemadaman silap, tetapi tidak dapat mengelakkan
+operasi seperti {code}SCAN{/code} dan {code}DBSIZE{/code} daripada melihat kunci pihak lain.
+
+Plugin boleh mendaftar pemacu sendiri:
+
+::code php
+\Nomen\Src\Cache::registerDriver('memcached', static fn() => new MyDriver());
+::end
+
+Pemacu melaksanakan {code}Nomen\Src\Cache\Driver{/code} ({code}get{/code} / {code}put{/code} / {code}forget{/code}; jika tidak kena, pulangkan {code}null{/code}). Untuk menyokong pembersihan sekali klik dari panel admin,
+laksanakan juga {code}flush(){/code} daripada {code}Nomen\Src\Cache\Flushable{/code}; {b}padam hanya kunci sendiri{/b}.
+
+:: Rantai fallback
+
+::code
+选中的后端 → file → none
+::end
+
+Setiap fallback menulis satu baris {code}[cache] ... 不可用{/code} ke log ralat. {code}none{/code} bukan status ralat: semua fungsi berjalan normal, cuma setiap kali benar-benar membuat kueri.
+
+{b}Kenapa fallback ke fail dan bukan terus menyerah{/b}: cache fail tiada kebergantungan luaran, hampir tidak pernah gagal. Redis gagal, tapak tidak sepatutnya ikut gagal.
+
+:: Apa yang sedang di-cache
+
+::table
+| Kandungan | Kunci | TTL |
+| --- | --- | --- |
+| Halaman versi {code}/special/version{/code} | {code}special:version:<locale>{/code} | 60 saat |
+| Semakan “versi stabil terkini” | {code}update_check.latest{/code} | 30 minit |
+| Senarai halaman Pages | {code}pages:v<代次>:all:<public\|drafts>{/code} | 10 minit |
+| HTML isi Pages + senarai isi | {code}pages:md:v<版本>:<正文哈希>{/code} | 7 hari |
+| Hasil carian (jika plugin search dipasang) | {code}search:<sha1>{/code} | {code}cache_ttl{/code}, lalai 300 saat |
+::end
+
+Halaman versi perlu membaca manifest dan fail lesen plugin / skin; cache 60 saat cukup untuk menghalang pengimbasan berulang. {b}Kunci membawa locale{/b}:
+dahulu locale ini tertinggal, maka apabila menukar bahasa seluruh halaman menjadi bahasa Inggeris (dibaiki dalam 1.3.5).
+
+Cache isi Pages menggunakan {b}hash isi{/b} sebagai kunci: menukar satu aksara sahaja bermakna kunci baharu, dan entri lama luput dengan sendirinya.
+
+:: Cara invalidasikan apabila kandungan berubah
+
+Penciptaan, penyuntingan, pemadaman, pengimportan, dan perubahan menu senarai isi Pages semuanya memanggil {code}Cache::bump('pages'){/code}: nombor generasi bertambah 1,
+dan semua kunci lama {code}pages:v<代次>:*{/code} terus tidak kena lagi, tanpa perlu dicari satu per satu. TTL hanyalah jaring keselamatan.
+
+Jika plugin ingin me-cache sekumpulan data yang “sekali diubah semuanya tidak sah”, lakukan juga seperti ini:
+
+::code php
+$key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
+$items = Cache::remember($key, 600, static fn(): array => Store::items($id));
+
+// 数据改动后
+Cache::bump('bookmarks');
+::end
+
+:: Membersihkan cache
+
+Di panel admin: “Tetapan” → “Cache” → “Kosongkan cache”. Hanya kunci di bawah {b}awalan tapak ini{/b} yang dibersihkan:
+
+::* Fail: padam {code}data/cache/*.cache{/code}
+::* Pangkalan data: kosongkan {code}cache_items{/code}
+::* Redis: cari dengan {code}SCAN{/code} kunci {code}nomen:cache:<站点哈希>:*{/code} lalu padam; {b}bukan {code}FLUSHDB{/code}{/b}——dalam pangkalan data yang sama mungkin ada program lain
+
+Jika backend pemacu plugin tidak melaksanakan {code}Flushable{/code}, panel admin akan memberitahu bahawa ia tidak disokong, tidak berpura-pura sudah membersihkan.
+
+Operasi setara dari baris arahan:
+
+::code bash
+# 文件缓存
+rm -rf data/cache/*
+
+# Redis：只清本站前缀（库编号在 .env 的 REDIS_DB）
+redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<站点哈希>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
+::end
+
+Bila perlu membersihkan:
+
+::* Selepas naik taraf, halaman versi masih menunjukkan nombor lama (menunggu 60 saat pun boleh).
+::* Manifest plugin / skin diubah tetapi halaman versi tidak berubah.
+::* Backend cache ditukar dan fail cache lama tidak dibaca lagi (boleh padam {code}data/cache/{/code} secara manual).
+
+:: Kapasiti dan peremajaan
+
+Cache tidak sepatutnya menjatuhkan tapak kerana “penuh”. Ketiga-tiga lapisan masing-masing ada had:
+
+::table
+| Backend | Cara peremajaan |
+| --- | --- |
+| {code}file{/code} | Setiap penulisan ada kebarangkalian 1/50 untuk mengemaskan: mula-mula padam fail luput; jika melebihi {code}file_max_mb{/code}, padam daripada yang paling lama sehingga 80% |
+| {code}db{/code} | Semasa menulis, padam baris luput; entri tunggal melebihi 8 MB tidak di-cache |
+| {code}redis{/code} | Setiap entri ada TTL, luput dikendalikan oleh Redis sendiri; entri tunggal melebihi 8 MB tidak di-cache |
+::end
+
+{b}{code}maxmemory-policy{/code} Redis ialah parameter peringkat instans: ia tidak melihat awalan mahupun pangkalan data.{/b} Jika instans ditetapkan kepada {code}noeviction{/code},
+apabila memori penuh semua penulisan gagal (penulisan cache gagal hanya miss, tetapi sesi yang gagal ditulis bermakna keluar log masuk). Awalan menjamin “apabila kita membersihkan, hanya kunci kita yang dipadam”,
+tetapi tidak menjamin “apabila penuh, hanya kunci kita yang disingkirkan”. Pada instans kongsi, tetapkan dasar kepada {code}volatile-lru{/code}
+(hanya menyingkirkan kunci ber-TTL), atau jalankan instans Redis berasingan untuk tapak ini.
+
+:: Item konfigurasi
+
+::table
+| Item | Lokasi |
+| --- | --- |
+| Pilihan backend | {code}site_settings.cache.backend{/code}, “Tetapan” di panel admin |
+| Had cache fail | {code}cache.file_max_mb{/code} dalam {code}config/app.php{/code} (lalai 64), atau pemboleh ubah persekitaran {code}CACHE_FILE_MAX_MB{/code} |
+| Sambungan Redis | bahagian {code}redis{/code} dalam {code}config/app.php{/code}, {code}REDIS_*{/code} dalam {code}.env{/code} |
+| Direktori cache fail | {code}data/cache/{/code} |
+::end
+
+Jika sambungan Redis gagal, sesi turut fallback ({code}[Session] Redis 不可用，回退文件存储{/code}); kedua-duanya dinilai secara bebas.
+
+:: Penggunaan dalam plugin
+
+::code php
+use Nomen\Src\Cache;
+
+$value = Cache::remember('bookmarks:top', 300, static fn() => Store::top(10));
+::end
+
+Empat peraturan:
+
+::* {b}Kunci mempunyai awalan dan dimensi yang mencukupi{/b} ({code}bookmarks:top{/code}, bukan {code}top{/code}). Banyak plugin berkongsi ruang cache yang sama.
+::* {b}TTL ditentukan daripada “berapa lama data lama masih boleh diterima”{/b}, bukan semakin lama semakin baik.
+::* {b}Jangan letak perkara yang “mesti masa nyata” ke dalam cache{/b}: baki, semakan kebenaran, dan kiraan had kadar tidak sepatutnya melalui cache.
+::* {b}Apabila sekumpulan data tidak sah serentak, guna {code}generation{/code} / {code}bump{/code}{/b}, jangan buat {code}forget{/code} satu per satu semasa menyimpan——terlepas satu sahaja bermakna data kotor berpanjangan.
+
+:: Perangkap
+
+::* {b}locale tertinggal daripada kunci{/b}: di tapak pelbagai bahasa muncul “seluruh halaman berbahasa Inggeris”; bug macam ini sukar direproduksi (perlu tukar bahasa untuk melihatnya).
+::* {b}Redis dan fail dicampur{/b}: selepas menukar backend, kunci lama tidak dibaca; jangan harap “tukar balik masih kena”.
+::* {b}Memperlakukan cache sebagai storan{/b}: perkara yang hilang sekali dibersihkan jangan dijadikan sumber data.
+::* {b}Dua cache masing-masing menulis satu salinan{/b}: data yang sama jangan di-cache dua kali, sekali dalam teras dan sekali dalam plugin; logik invalidasikan lambat laun pasti tidak sepadan.
+
+:: Senarai semak
+
+::* [ ] Di pengeluaran guna Redis atau {code}auto{/code}
+::* [ ] Setiap program pada Redis yang sama memakai pangkalan data berbeza
+::* [ ] Pada instans Redis kongsi, dasar bukan {code}noeviction{/code}
+::* [ ] Semasa membersihkan cache, hanya awalan tapak ini yang dipadam
+::* [ ] Kunci yang ditulis plugin semuanya ada awalan dan TTL
+::* [ ] Direktori cache dipantau (cache fail ada had, tetapi cakera itu sendiri juga perlu diperhatikan)

@@ -1,0 +1,223 @@
+<h1>Halaman pentadbiran</h1>
+
+Cangkerang pentadbiran ialah aplikasi Vue satu halaman; halaman pemalam masih {b}HTML yang dikembalikan oleh pelayan{/b}: bahagian hadapan mengambil {code}{title, description, tabs, body}{/code} daripada {code}/api/admin/plugin/<slug>{/code} dan memasukkan {code}body{/code} ke dalam panel. Jadi pemalam tidak perlu faham Vue; cukup sekadar mengeluarkan HTML.
+
+:: Pendaftaran
+
+Tulis dalam manifest:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+Atau tulis kod dalam {code}boot{/code} (setara):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| Medan | Keterangan |
+| --- | --- |
+| {code}title{/code} | Nama halaman, ditulis sebagai ayat Inggeris asal; semasa render melalui {code}t(){/code} |
+| {code}description{/code} | Baris keterangan di bawah nama halaman; turut melalui {code}t(){/code} |
+| {code}handler{/code} | Mengembalikan rentetan HTML |
+| {code}menu{/code} | Rentetan = teks menu; {code}false{/code} = tidak masuk menu, hanya boleh diakses terus di {code}/admin/<slug>{/code} |
+| {code}group{/code} | Nama kumpulan bar sisi; jika tidak ditulis, dipaparkan sebaris dengan halaman teras |
+| {code}order{/code} | Semakin kecil semakin ke hadapan; halaman teras menggunakan 10–30 |
+::end
+
+slug hanya boleh mengandungi {code}a-z{/code}, {code}0-9{/code} dan tanda sempang; jika salah, akan ada satu entri dalam log dan halaman tidak didaftarkan.
+
+:: Tab
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+Apabila ada {code}tabs{/code}, {code}handler{/code} tidak digunakan lagi. Bahagian hadapan menukar tab dengan menukar {code}?tab=<id>{/code} dan mengambil semula JSON, jadi handler setiap tab mesti boleh merender secara bebas.
+
+:: Borang
+
+Tambahkan {code}data-admin-ajax{/code} pada borang; penghantaran diuruskan oleh cangkerang: ia POST ke {code}action{/code} borang, dan selepas berjaya panel disegarkan secara automatik.
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* Jika ingin memaparkan kotak pengesahan dahulu: {code}data-admin-confirm="Delete this bookmark?"{/code} (teks akan di-escape, jadi tulis teks terus).
+::* Jika ingin kembali ke halaman pentadbiran selepas diproses: bawa {code}<input type="hidden" name="_return" value="admin">{/code} dalam borang; nilailah sendiri dalam pengawal.
+::* {b}CSRF wajib dibawa{/b}: {code}Csrf::field(){/code} mengeluarkan medan tersembunyi; dalam fungsi pemprosesan gunakan {code}Csrf::verify(){/code}.
+::* Pautan yang menuju ke {code}/admin/...{/code} diambil alih oleh SPA; pautan luaran tambahkan {code}target="_blank"{/code}.
+
+:: Gaya
+
+Pentadbiran menyediakan satu set kelas; gunakan terus, jangan salin set lain:
+
+::table
+| Kelas | Kegunaan |
+| --- | --- |
+| {code}a-card{/code} | Bekas kad putih |
+| {code}a-table{/code} | Jadual |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | Butang |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | Kawalan borang |
+| {code}a-field{/code} | Pembungkus label + kawalan |
+| {code}a-tabs{/code} | Bar tab |
+| {code}a-empty{/code} | Keadaan kosong |
+::end
+
+Perlukan CSS / JS tambahan:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+Kedua-duanya hanya dikeluarkan dalam reka letak pentadbiran. Laluan adalah relatif kepada akar laman, bukan direktori pemalam.
+
+:: Mengubah halaman pentadbiran teras
+
+Setiap senarai dalam pentadbiran membuka {code}filter{/code}; pemalam boleh menambah data (tanpa membuang semantik medan teras):
+
+::table
+| Cangkuk | Menerima | Menambah |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | Item menu bar sisi | Item menu tersuai (jenis yang tidak masuk daftar {code}pages{/code}) |
+| {code}admin.dashboard.stats{/code} | Angka statistik halaman ringkasan | Menolak akaun khas mengikut kriteria laman |
+| {code}admin.dashboard.cards{/code} | Kad statistik halaman ringkasan | Kad pembilang sendiri pemalam |
+| {code}admin.dashboard.online{/code} | Pengguna dalam talian | Menapis senarai dalam talian |
+| {code}admin.dashboard.recent_logs{/code} | Aktiviti terkini | Menapis log terkini |
+| {code}admin.dashboard.site{/code} | Blok maklumat laman dalam ringkasan | Pelengkap seperti status berjalan, versi |
+| {code}admin.dashboard.news{/code} | Kad berita halaman ringkasan | Pengumuman / berita sendiri pemalam |
+| {code}admin.dashboard.data{/code} | Keseluruhan data ringkasan | Jaring terakhir: ubah medan atau penomboran halaman |
+| {code}admin.site_health.tests{/code} | Senarai ujian kesihatan laman | Pemeriksaan kesihatan sendiri pemalam |
+| {code}admin.users.query{/code} | Kueri senarai pengguna | Menambah {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | Pilihan penapis senarai pengguna | Menambah pilihan penapis |
+| {code}admin.users.sorts{/code} | Pilihan susunan senarai pengguna | Menambah cara penyusunan |
+| {code}admin.users.rows{/code} | Baris senarai pengguna | Satu lajur data untuk setiap pengguna |
+| {code}admin.users.data{/code} | Keseluruhan data senarai pengguna | Jaring terakhir: ubah medan atau penomboran halaman |
+| {code}admin.user.detail{/code} | Payload butiran pengguna | Menambah satu blok pada halaman butiran |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | Senarai / butiran aplikasi | Sama seperti di atas |
+| {code}admin.logs.rows{/code} | Baris log aktiviti | Sama seperti di atas |
+| {code}admin.settings.data{/code} | Data halaman tetapan | Menambah bahagian pada halaman tetapan |
+| {code}admin.settings.saved{/code} | Nilai tetapan yang disimpan | Menyimpan atau membersihkan cache sewajarnya |
+| {code}admin.plugin.page.body{/code} | HTML halaman pentadbiran pemalam | Menambah sesuatu pada halaman pemalam lain (jarang digunakan) |
+::end
+
+::: Kueri senarai pengguna
+
+{code}admin.users.query{/code} menerima {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code}, {code}limit{/code}, {code}offset{/code} dan {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code}, lalu mengembalikan struktur yang sama. {code}where{/code} ialah tatasusunan serpihan SQL, {code}params{/code} ialah placeholder bernama; {code}from{/code} dan {code}order{/code} disisipkan ke dalam SQL seadanya, pemalam sendiri yang menjamin keselamatan. Untuk menapis melalui jadual berkaitan gunakan {code}EXISTS{/code}, jangan JOIN satu-ke-banyak, jika tidak jumlah penomboran halaman akan berganda. Tambahkan pilihan penapis dalam {code}admin.users.filters{/code}, dan dalam kueri tambahkan {code}where{/code} yang sepadan berdasarkan {code}filter{/code}.
+
+::: Format ujian kesihatan laman
+
+Setiap item yang ditambahkan ke {code}admin.site_health.tests{/code}:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} diterjemahkan oleh pemalam sendiri; teras hanya mengkategorikan dan memaparkan.
+
+Item berita halaman ringkasan ({code}admin.dashboard.news{/code}) menggunakan {code}{id, title, date, url, priority, summary}{/code}; {code}priority{/code} menggunakan {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}, hanya mempengaruhi warna lencana.
+
+Apabila menambah medan pada {code}admin.users.rows{/code} ambil perhatian: {b}jangan letakkan nilai sensitif{/b}; senarai pentadbiran dieksport ke CSV.
+
+:: Contoh lengkap
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+Alamat {code}save{/code} bukan halaman {code}/admin/...{/code}, tetapi laluan POST biasa, didaftarkan dalam {code}boot{/code}:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+Sasaran POST borang pentadbiran boleh jadi sebarang alamat; {code}data-admin-ajax{/code} hanya memerlukan JSON dikembalikan.

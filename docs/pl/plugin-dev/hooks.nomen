@@ -1,0 +1,504 @@
+<h1>Hooki</h1>
+
+Hooki to aktywne otwarcia, które rdzeń udostępnia z własnej inicjatywy; są dwa rodzaje: {code}run{/code} to "coś się wydarzyło, zawiadom", a {code}filter{/code} to "tę wartość możesz jeszcze zmienić".
+
+{b}To, czy kontrola hasła, weryfikacja dwuetapowa i weryfikacja odzyskiwania mogą przejść, nadal decyduje rdzeń{/b}; wtyczka nie może zwolnić użytkownika z weryfikacji.
+Jeśli chcesz na podstawie adresu IP, urządzenia lub oceny ryzyka zdecydować, czy to logowanie należy najpierw zablokować, użyj {code}auth.login.pre{/code} / {code}auth.register.pre{/code}:
+mogą one tylko przepuścić, odrzucić lub zażądać dodatkowej weryfikacji człowieka; nie otrzymują hasła i nie mogą ominąć drugiego czynnika.
+
+:: Dwie semantyki
+
+::table
+|  | Co otrzymuje funkcja zwrotna | Co zwraca funkcja zwrotna | Kogo to dotyczy |
+| --- | --- | --- | --- |
+| {code}run{/code} | Parametry zdarzenia | {code}null{/code} / {code}true{/code} kontynuuje, {code}false{/code} przerywa | Tylko późniejsze funkcje zwrotne |
+| {code}filter{/code} | Bieżąca wartość + parametry kontekstu | {code}null{/code} nie zmienia, inne wartości zastępują | Wynik, który otrzymuje rdzeń |
+::end
+
+Funkcja zwrotna {code}run{/code} {b}może zwracać tylko {code}null{/code}, {code}true{/code} lub {code}false{/code}{/b}. Zwrócenie innej wartości, np. tablicy lub ciągu znaków, spowoduje wyrzucenie wyjątku
+{code}UnexpectedValueException{/code} i całe żądanie zakończy się kodem 500 — to najczęstszy błąd; zapis w stylu {code}return $this->log(...){/code} jest po prostu błędny.
+
+Zdarzenia {code}run{/code} można domyślnie przerwać (pierwsza funkcja zwrotna zwracająca {code}false{/code} zatrzymuje wszystkie kolejne). W zdarzeniu zadeklarowanym jako {code}abortable: false{/code}
+zwrócenie {code}false{/code} spowoduje natychmiastowe wyrzucenie wyjątku {code}RuntimeException{/code}.
+
+:: Rejestrowanie w manifeście
+
+Trzy sposoby zapisu; priorytet domyślnie wynosi 10, im mniejsza liczba, tym wcześniej wykonywane:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+Można je też zapisać w kodzie (w {code}boot{/code}):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+To, co da się wyrazić w manifeście, nie wymaga kodu: rejestracje w kodzie są trudniejsze do znalezienia, a przy debugowaniu trzeba zaglądać w dwa miejsca.
+
+:: Usuwanie i zastępowanie funkcji zwrotnych innych
+
+Wtyczki nie muszą zmieniać cudzego kodu: ta, która ładuje się później, może usunąć to, co podpięła inna:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} zwraca informację, czy faktycznie coś usunięto. Stare nazwy zarejestrowane przez alias ({code}Hooks::alias(){/code}) są uwzględniane razem; nie trzeba usuwać w dwóch miejscach.
+
+Zastąpienie zachowania rdzenia polega na podpięciu własnej implementacji na {code}Hooks::EARLY{/code}, a następnie usunięciu funkcji zwrotnej rdzenia przez {code}remove(){/code}. Funkcje zwrotne rdzenia mają źródło oznaczone jako
+{code}core{/code}; {code}php bin/nomen hooks{/code} pokazuje, kto jest podpięty do każdego zdarzenia.
+
+Stałe priorytetów: {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIORITY{/code} (10), {code}Hooks::LATE{/code} (20). Liczby też można po prostu wpisywać.
+
+:: Sprawdzanie kontekstu w funkcji zwrotnej
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: liczba wywołań w bieżącym żądaniu, łącznie z tym przerwanym.
+::* {code}Hooks::doing($event){/code}: czy znajdujesz się w stosie funkcji zwrotnych tego zdarzenia (przydatne przy zagnieżdżonych wywołaniach).
+::* {code}Hooks::current(){/code}: nazwa aktualnie wykonywanego zdarzenia; poza funkcją zwrotną zwraca {code}null{/code}.
+
+:: all: hook widzący wszystkie zdarzenia
+
+Przy debugowaniu, śledzeniu zdarzeń czy zbieraniu statystyk nie trzeba podpinać się do każdego zdarzenia osobno:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+Jest wywoływany przed każdym zdarzeniem i otrzymuje nazwę zdarzenia oraz tablicę parametrów. {b}Wartość zwrotna jest zawsze ignorowana{/b} i nie można też przerwać zdarzenia — aby zmienić wartość, podepnij się do konkretnego zdarzenia.
+Sam {code}all{/code} nie wyzwala ponownie {code}all{/code}; nie ma rekurencji.
+
+:: Jak napisać filter
+
+Pierwszy argument to bieżąca wartość, kolejne argumenty to kontekst:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+Zwrócenie {code}null{/code} oznacza brak zmian. Jeśli chcesz "pozwolić innym zmienić najpierw, a samemu posprzątać na końcu", ustaw wyższy {code}priority{/code}.
+
+{b}Wartość zwracana przez {code}filter{/code} jest używana bez zmian{/b}, więc wkładając ciągi znaków do hooków takich jak {code}meta.tags{/code} czy {code}layout.head{/code}, musisz samodzielnie escapować zawarte w nich dane użytkownika:
+{code}htmlspecialchars(){/code}.
+
+:: Kilka często używanych
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: wstawianie treści do strony
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} znajduje się pod nagłówkiem strony logowania i rejestracji i działa zarówno w renderowaniu PHP, jak i Vue; to najprostsze miejsce, aby "wywiesić ogłoszenie".
+{code}homepage.sections{/code} to tablica — zwracasz tablicę fragmentów HTML, która zostanie dołączona do domyślnej treści strony głównej.
+
+::: {code}nav.items{/code}: dodawanie linków do nawigacji
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+Layout PHP i powłoka Vue korzystają z tego samego wyniku — dodaj raz, a pojawi się w obu. {code}href{/code} musi być adresem wewnątrz witryny lub pełnym adresem bezwzględnym.
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: prowadzenie własnego rejestru
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+Funkcja zwrotna {code}run{/code} {b}bez wartości zwrotnej{/b} po prostu zwraca {code}null{/code}; nie pisz wyrażeń innych niż {code}return true;{/code}.
+
+::: {code}meta.tags{/code}: dodawanie tagów meta
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+Tagi zaczynające się od {code}og:{/code} są wyprowadzane jako {code}property{/code}, pozostałe jako {code}name{/code}. Wartości są escapowane raz.
+
+::: {code}oauth.authorize.quick{/code}: pomijanie strony potwierdzenia
+
+To hook strategii produktu; pierwszy argument ma wartość {code}null{/code}:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+Zwrócony ciąg znaków jest wysyłany do strony integrującej jako parametr {code}spicallogin{/code}, więc nie umieszczaj w nim danych użytkownika. Logikę decyzji musisz napisać samodzielnie i jasno;
+domyślnie najbezpieczniej jest zwracać {code}null{/code}.
+
+Aplikacje już autoryzowane są przekierowywane bezpośrednio (użytkownik wcześniej wyraził zgodę); te, które nie zostały jeszcze autoryzowane, najpierw pokazują stronę pośrednią (animację znacznika), a następnie wysyłają się automatycznie.
+Strona pośrednia nie zawiera {code}spicallogin{/code}, aby strona integrująca nie musiała ponownie wyświetlać komunikatu.
+
+::: {code}oauth.authorize.quick.settings{/code}: wejście do ustawień na stronie pośredniej
+
+Na stronie pośredniej znajduje się zdanie "szybkie logowanie można w każdej chwili wyłączyć w ustawieniach"; ten hook decyduje, dokąd prowadzi link:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+Jest wywoływany tylko wtedy, gdy {code}oauth.authorize.quick{/code} zatwierdzi szybkie logowanie i ma zostać wyrenderowana strona pośrednia. Rdzeń nie zapisuje na stałe adresów stron ustawień żadnej wtyczki.
+
+::: {code}oauth.scopes{/code}: wtyczka dodaje własne scopes
+
+Zwróć pełną tabelę "scope => opis na stronie autoryzacji". Rdzeń ma wbudowane {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} /
+{code}bot.keys{/code}; wtyczka po prostu dodaje własne pozycje. Strona autoryzacji, rejestracja aplikacji i dokument odkrywania OIDC czytają to wspólnie:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+Scope decyduje tylko o tym, czy dane można otrzymać; same dane musisz dodać w {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) lub {code}oidc.claims{/code} (id_token).
+Po stronie aplikacji ten scope trzeba też zaznaczyć podczas rejestracji, w przeciwnym razie zostanie odrzucony z żądania autoryzacji.
+
+:: Kontrola ryzyka logowania / rejestracji: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+To hooki typu "najpierw zablokuj"; zwracają tablicę:
+
+::table
+| Klucz | Opis |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (przepuść), {code}block{/code} (odrzuć), {code}challenge{/code} (zażądaj weryfikacji człowieka), {code}degraded{/code} (zależna usługa niedostępna) |
+| {code}message{/code} | Gotowy komunikat wyświetlany użytkownikowi; jeśli pozostawisz go pusty, rdzeń użyje wbudowanego komunikatu zapasowego |
+| {code}payload{/code} | Dołączany tylko do odpowiedzi błędu AJAX, do samodzielnego obsłużenia przez frontend (np. wywołanie proof-of-work) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} obejmuje hasło, kod weryfikacyjny e-mail i logowanie przez strony trzecie; {code}auth.register.pre{/code} obejmuje centralną stronę rejestracji i pierwsze utworzenie konta przez strony trzecie.
+{code}context{/code} zawiera {code}identifier{/code}, {code}accounts{/code} (tylko {code}id{/code} / {code}username{/code} / {code}email{/code}), {code}ip{/code} i {code}user_agent{/code},
+{b}nie ma hasła{/b}. Zwrócenie {code}challenge{/code} sprawi, że przy następnej próbie ten klient otrzyma CAPTCHĘ z obrazem.
+
+Gdy sama usługa kontroli ryzyka jest niedostępna, musisz jawnie wybrać strategię: zwróć {code}allow{/code} (przepuść) lub {code}degraded{/code} (odrzuć i poinformuj, że usługa jest niedostępna).
+Nie pozwól, aby wyjątki wydostały się poza hook — spowodowałoby to błąd 500 przy logowaniu dla wszystkich.
+
+Do rejestrowania liczby nieudanych prób lub raportowania wyniku kontroli ryzyka użyj {code}auth.login.failed{/code} ({code}message, userId, context{/code}). Po udanym logowaniu użyj
+{code}user.login.succeeded{/code}, a po udanej rejestracji {code}user.registered{/code}.
+
+{code}auth.page{/code} ({code}page, context{/code}) jest wywoływany przed wyrenderowaniem strony logowania, rejestracji lub klucza tymczasowego; dobrze nadaje się do ustawiania cookie urządzenia lub wstępnego ustawienia stanu wyzwania.
+Jest wykonywany tylko wtedy, gdy te strony są faktycznie renderowane, nie przy każdym żądaniu.
+
+:: Przechwytywanie w procesach hasła / odzyskiwania: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+Te trzy hooki używają tej samej struktury decyzji co kontrola ryzyka logowania, ale {b}nie mają {code}challenge{/code}{/b} — procesy hasła i odzyskiwania nie mają punktu weryfikacji człowieka.
+{code}decision{/code} może być tylko {code}allow{/code} (przepuść), {code}block{/code} (przerwij tę operację) lub {code}degraded{/code} (zależna usługa niedostępna);
+{code}message{/code} to gotowy komunikat, a {code}payload{/code} jest dołączany tylko do odpowiedzi błędu AJAX.
+
+{code}user.password.change.pre{/code} jest wywoływany przed zapisaniem nowego hasha hasła i obejmuje cztery wejścia, rozróżniane po {code}context.source{/code}:
+{code}settings{/code} (zmiana hasła ze strony ustawień), {code}recovery{/code} (zmiana hasła w procesie odzyskiwania), {code}email_code{/code} (reset kodem weryfikacyjnym e-mail) oraz
+{code}admin{/code} (reset przez administratora; dodatkowo {code}admin_id{/code} / {code}admin_username{/code}). {code}context.new_password{/code} to {b}nowe hasło w postaci jawnej{/b}, nadaje się do porównania ze słabymi hasłami / bazą wyciekłych haseł; jako wtyczka pamiętaj, aby nie zapisywać go w logach.
+Kontrole rdzenia dotyczące długości, potwierdzenia hasła i starego hasła zostały już zakończone przed tym momentem; wtyczka przechwytuje sytuację "kontrola przeszła, ale polityka na to nie pozwala".
+
+{code}recovery.submit.pre{/code} jest wywoływany przed zapisaniem zgłoszenia odzyskiwania do bazy danych i wysłaniem powiadomienia; {code}context{/code} zawiera {code}user_id{/code}, {code}username{/code},
+{code}account_email{/code}, {code}contact_email{/code}, {code}description{/code}, {code}birth_match{/code} / {code}gender_match{/code},
+{code}attachments{/code}, {code}ip{/code} i {code}user_agent{/code}. Przechwycenie powoduje powrót na stronę zgłoszenia z zachowaniem wypełnionej treści i nie powstaje żadne zgłoszenie obsługi.
+
+{code}recovery.review.pre{/code} jest wywoływany zanim administrator zatwierdzi, odrzuci lub prześle ponownie link odzyskiwania; {code}context.action{/code} to
+{code}approve{/code} / {code}reject{/code} / {code}resend{/code}, a dodatkowo otrzymujesz {code}request{/code} (wiersz zgłoszenia), {code}user{/code} (wiersz konta),
+{code}admin_id{/code}, {code}admin_username{/code} i {code}note{/code}. Nadaje się do polityk witryny typu "zgłoszenia wysokiego ryzyka muszą być weryfikowane przez dwie osoby".
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: Weryfikacja człowieka: {code}auth.human_check{/code}
+
+Jeśli witryna chce użyć PoW, wyzwań od stron trzecich itp. zamiast arytmetycznej CAPTCHA rdzenia, użyj tego filtra:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: czy tym razem CAPTCHA jest wymagana; przy {code}false{/code} strona nie pokazuje pola wprowadzania.
+::* {code}verified{/code}: wtyczka zakończyła już weryfikację człowieka; przy {code}true{/code} rdzeń nie sprawdza już CAPTCHA.
+::* {code}context.page{/code} to {code}login{/code} / {code}register{/code}; {code}context.stage{/code} to {code}render{/code} (renderowanie strony) / {code}verify{/code} (przy wysyłaniu).
+::* Wartość domyślna to pierwotne zachowanie rdzenia: przy logowaniu decyduje częstotliwość adresów IP, przy rejestracji zawsze wymagana. Zwrócenie czegoś innego niż tablica lub wyrzucenie wyjątku jest traktowane jak wartość domyślna.
+
+:: SEO i nagłówki odpowiedzi
+
+::: {code}meta.robots{/code}: sterowanie noindex
+
+Zwróć tablicę dyrektyw. Układ panelu administracyjnego ma domyślnie już {code}noindex, nofollow{/code}; w przypadku innych stron możesz decydować na podstawie ścieżki:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+Dyrektywy są składane w {code}<meta name="robots" content="noindex, nofollow">{/code}; pusta tablica oznacza, że ten wiersz nie jest wyprowadzany.
+{code}meta.tags{/code} również może zmienić {code}robots{/code}, ale {code}meta.robots{/code} jest bardziej jednoznaczny; przy decyzjach zależnych od ścieżki lepiej używać jego.
+
+::: {code}http.headers{/code}: nagłówki odpowiedzi, takie jak CSP i HSTS
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} to {code}view{/code} / {code}json{/code} / {code}redirect{/code}. Tablica wartości jest wysyłana jako wiele nagłówków o tej samej nazwie; znaki nowej linii w nazwach i wartościach nagłówków są usuwane.
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): przed wyprowadzeniem całej strony HTML; nadaje się do wstrzykiwania skryptów analitycznych lub jednolitej zmiany linków.
+::* {code}robots.txt{/code} ({code}body{/code}): zwróć pełną treść; możesz dodać wpisy {code}Disallow{/code}.
+::* {code}sitemap.xml{/code} ({code}xml{/code}): zwróć pełny XML.
+
+:: Cykl życia żądania
+
+Te hooki nie dotyczą konkretnych funkcji; dają punkty zaczepienia {b}samego żądania{/b}:
+
+::table
+| Hook | Typ | Parametry | Zastosowanie |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | Przed dopasowaniem tras; zwrócenie {code}false{/code} oznacza, że już wysłałeś odpowiedź i dopasowanie nie jest kontynuowane |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | Gdy żadna trasa nie pasuje, przed wspólnym kodem 404; zwrócenie {code}false{/code} oznacza, że sam to obsłużyłeś |
+| {code}api.request{/code} | filter | {code}params{/code} | Po połączeniu parametrów {code}/nomen-api{/code} i przed walidacją; parametry można modyfikować |
+| {code}api.response{/code} | filter | {code}data{/code} | Przed zakodowaniem normalnej odpowiedzi {code}/nomen-api{/code} |
+::end
+
+{code}request.before{/code} nadaje się do stron konserwacji, blokowania IP i przekierowań całej witryny; {code}route.not_found{/code} do własnych permalinków i przekierowań starych adresów.
+Gdy oba zwracają {code}false{/code}, {b}musisz samodzielnie wysłać odpowiedź{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} — wszystko działa),
+w przeciwnym razie odwiedzający zobaczy pustą stronę z kodem 200.
+
+:: Powiadomienia o zmianach konta
+
+{code}user.password.changed{/code} ({code}userId, source{/code}), {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code}),
+{code}user.profile.changed{/code} ({code}userId, profile, before{/code}), {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code}) i
+{code}user.deleted{/code} ({code}userId, username, email{/code}) są wywoływane po pomyślnym wykonaniu odpowiedniej akcji. {code}source{/code} to {code}settings{/code} / {code}recovery{/code} /
+{code}email_code{/code}; użyj go, gdy trzeba odróżnić źródło zmiany hasła. Hook awatara podaje tylko nazwę pliku, bez prefiksu {code}/assets/avatars/{/code}.
+Te hooki działają po zapisie do bazy danych; hook usuwania konta — przed usunięciem.
+
+:: Własne hooki wtyczki
+
+Wtyczka może również udostępniać własne hooki, na które mogą się podpinać inne wtyczki. Najpierw zadeklaruj je w {code}plugin.json{/code}:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+Wartość jako ciąg znaków to po prostu opis; przy obiekcie można podać {code}type{/code} ({code}run{/code} / {code}filter{/code}), {code}args{/code} i {code}since{/code}.
+
+Zasady:
+
+::* Nazwa hooka musi zaczynać się od sluga wtyczki i kropki ({code}bookmarks.{/code}); rdzeń zapisze do logu nazwy niezgodne z wymogami i je pominie.
+::* Deklaracja to tylko rejestracja; faktyczne wywołanie to nadal {code}Hooks::run(){/code} / {code}Hooks::filter(){/code}:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* Można je też zarejestrować kodem w {code}boot{/code}; efekt jest taki sam:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* Inne wtyczki subskrybują go jak zwykły hook — można to zapisać w sekcji {code}hooks{/code} manifestu lub w {code}boot{/code}.
+::* {code}php bin/nomen hooks{/code} wypisuje katalog hooków rdzenia (typy, parametry), słuchaczy {b}w czasie działania{/b}, które hooki zadeklarowały wtyczki oraz
+   które są przestarzałe; {code}php bin/nomen hooks bookmarks.saved{/code} pokazuje typ, parametry i słuchaczy pojedynczego hooka.
+   Katalog rdzenia dostarcza {code}src/HookCatalog.php{/code}, docgen generuje go z {code}hooks.json{/code}, a CI sprawdza, czy nie jest nieaktualny.
+
+::: Zmiana nazwy i oznaczanie jako przestarzałe: {code}Hooks::alias(){/code}
+
+Gdy trzeba zmienić nazwę hooka, nie usuwaj po prostu starej nazwy — stare wtyczki przestaną działać po cichu. Dodaj alias:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+Działa w obie strony: wywołanie nowej nazwy uruchamia starych słuchaczy, a wywołanie starej nazwy uruchamia też nowych; pierwsze użycie starej nazwy zapisze do
+{code}error_log{/code} komunikat o przestarzałości. {b}Parametry muszą pozostać kompatybilne{/b} — alias zmienia tylko nazwę, nie kolejność ani znaczenie parametrów.
+
+:: Wszystkie hooki
+
+Pełna lista pogrupowana według domen (typy, parametry, moment i plik wyzwalający) znajduje się w {link:../hooks/index.md|Referencja hooków}. Jest ona generowana;
+jeśli hook zostanie usunięty z kodu, a dokumentacja nie zostanie zaktualizowana, CI zgłosi błąd.
+
+:: Debugowanie
+
+Najpierw sprawdź, czy wtyczka została załadowana:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+Następnie sprawdź, czy hook został zarejestrowany. Najszybszym sposobem jest tymczasowe wpisanie w pierwszej linii własnej funkcji zwrotnej:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} zapisuje do logu błędów serwera i nie pojawia się na stronie. Po zakończeniu debugowania pamiętaj o usunięciu go.
+
+Jeśli hook nie działa na stronie renderowanej przez Vue, najpierw ustal, która ścieżka renderowania jest używana: {code}auth.notice{/code} działa na obu ścieżkach,
+grupa {code}admin.*{/code} wpływa tylko na dane zwracane przez {code}/api/admin/*{/code}; pamięć podręczna lub stan frontendu na stronie mogą sprawić, że hook będzie wydawał się nie działać.

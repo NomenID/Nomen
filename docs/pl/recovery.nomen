@@ -1,0 +1,119 @@
+<h1>Odzyskiwanie konta</h1>
+
+Ostatnia droga, gdy hasło, adres e-mail i weryfikacja dwuskładnikowa zostały utracone. {b}To proces ręcznej weryfikacji, a nie automatyczny reset{/b}——to celowy projekt,
+bo automatyczny reset oznacza otwarte drzwi dla socjotechnik.
+
+:: Przebieg
+
+::code
+Użytkownik składa odwołanie  →  Zgłoszenie pending  →  Administrator weryfikuje
+                                 ├─ Odrzuć → rejected (użytkownik widzi tylko jednolitą odpowiedź, powód nie jest ujawniany)
+                                 └─ Zatwierdź → approved, wysyłka jednorazowego linku odzyskiwania (7 dni)
+                                             ↓
+                                       Użytkownik klika link → wymuszona naprawa zabezpieczeń
+                                             ↓
+                                      completed (nowe hasło + nowa weryfikacja dwuskładnikowa)
+::end
+
+:: Strona użytkownika
+
+Wejście: {code}/recovery{/code}.
+
+::# Wypełnij dane konta (nazwa użytkownika, możliwy adres e-mail, data urodzenia/płeć podane przy rejestracji itd.).
+::# Zostaw dane kontaktowe.
+::# Prześlij materiały dowodowe (opcjonalnie, maks. 5 plików, 1 MB każdy).
+::# Wyślij.
+
+Po wysłaniu trafiasz na {code}/recovery/sent{/code}; {b}niezależnie od tego, czy zgłoszenie faktycznie istnieje, wyświetlany jest ten sam komunikat{/b}——aby nie można było użyć tego do wykrywania kont.
+
+Powiązane interfejsy:
+
+::table
+| Ścieżka | Działanie |
+| --- | --- |
+| {code}POST /recovery{/code} | Złożenie odwołania |
+| {code}POST /recovery/upload{/code} | Przesłanie materiałów dowodowych (przechowywane tymczasowo) |
+| {code}GET /recovery/ticket{/code} | Sprawdzenie statusu własnego zgłoszenia |
+| {code}GET /recovery/secure{/code} | Strona naprawy zabezpieczeń dostępna przez jednorazowy link |
+| {code}POST /recovery/secure/finish{/code} | Wysłanie nowego hasła / nowej weryfikacji dwuskładnikowej, zakończenie trybu odzyskiwania |
+::end
+
+:: Strona administratora
+
+Strona "Odzyskiwanie" w panelu administracyjnym listuje zgłoszenia; można zobaczyć:
+
+::* Dane wypełnione przez użytkownika oraz {b}wynik porównania z bazą danych{/b} (czy data urodzenia/płeć się zgadzają, {code}birth_date_match{/code} / {code}gender_match{/code}).
+::* Przesłane materiały dowodowe.
+::* Jakie czynniki są jeszcze dostępne dla tego konta (czy jest hasło, zweryfikowany e-mail, TOTP) — podstawa oceny wiarygodności.
+
+Akcje weryfikacji wykonuje się przez {code}POST /admin/recovery/{unid}/{approve,reject}{/code} itp.; zgłoszenia są identyfikowane po UNID, nie ujawnia się auto-inkrementowanego id.
+
+Po zatwierdzeniu system wysyła e-mail z jednorazowym linkiem; link zawiera hash tokenu, który {b}traci ważność po jednorazowym użyciu{/b}.
+
+:: Tryb odzyskiwania
+
+Gdy użytkownik otworzy link, konto przechodzi w "tryb odzyskiwania":
+
+::* Wszystkie {b}strony GET{/b} poza stronami potrzebnymi do naprawy są przekierowywane kodem 302 na {code}/recovery/secure{/code}.
+::* POST / AJAX nie jest blokowany (sama akcja naprawy to POST).
+::* Lista dozwolonych: {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code},
+  {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+
+Aby sprawdzić ten status w wtyczce:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // To konto jest w trakcie wymuszonej naprawy. Czy własne API wtyczki ma odmówić?
+}
+::end
+
+Po zakończeniu naprawy status zmienia się na {code}completed{/code} i tryb odzyskiwania zostaje zdjęty.
+
+:: Dane
+
+{code}account_recovery_requests{/code}:
+
+::table
+| Pole | Opis |
+| --- | --- |
+| {code}unid{/code} | Zewnętrzny numer, używany w adresach URL panelu |
+| {code}status{/code} | {code}pending{/code} / {code}approved{/code} / {code}rejected{/code} / {code}completed{/code} |
+| {code}birth_date_match{/code} / {code}gender_match{/code} | Wynik porównania tego, co podał użytkownik, z bazą danych |
+| {code}recovery_token_hash{/code} | Hash tokenu jednorazowego linku |
+| {code}recovery_token_expires_at{/code} | 7 dni |
+| {code}recovery_token_used_at{/code} | Czas wykorzystania tokenu |
+| {code}admin_note{/code} / {code}reviewed_by{/code} / {code}reviewed_at{/code} | Rekord weryfikacji |
+::end
+
+Pliki materiałów dowodowych trafiają do {code}public/assets/recovery/{/code}; {b}do których dostęp mają tylko administratorzy{/b}, nie umieszczaj ich w katalogu publicznym.
+
+:: Limit częstotliwości
+
+::table
+| Pozycja | Domyślnie |
+| --- | --- |
+| Składanie odwołań na IP | 5 razy / godz. |
+| Przesyłanie na IP | 40 razy / godz. |
+| Czyszczenie tymczasowych obrazów | Usunięcie, gdy nie złożono wniosku przez 2 godziny |
+| Link jednorazowy | 7 dni |
+::end
+
+Wszystko znajduje się w kluczach {code}recovery_*{/code} w {code}config/app.php{/code}.
+
+:: Pułapki
+
+::* {b}Katalog materiałów dowodowych musi być zapisywalny, ale niewykonywalny{/b}: {code}public/assets/recovery/{/code} nie przyjmuje {code}.php{/code}.
+::* {b}Nie umieszczaj szczegółów zgłoszenia w e-mailu{/b}: e-mail może być przekazany dalej. Wyślij tylko link.
+::* {b}Link jednorazowy prefetchowany przez klienty poczty{/b}: niektóre firmowe skrzynki prefetchują linki, przez co token zostaje zużyty. Złagodzenie: link prowadzi najpierw na stronę potwierdzenia,
+  a token jest faktycznie zużywany dopiero po kliknięciu przycisku.
+::* {b}Weryfikacja przez administratorów wymaga dwóch osób{/b}: weryfikacja przez jedną osobę niesie wysokie ryzyko socjotechniczne; na małej stronie trudno inaczej, ale trzeba znać ten kompromis.
+::* {b}Stare sesje nie są czyszczone po zakończeniu odzyskiwania{/b}: użytkownik może być nadal zalogowany w innej przeglądarce; po zakończeniu procesu odzyskiwania wyczyść pozostałe sesje.
+
+:: Lista kontrolna
+
+::* [ ] Strona odwołania da się wysłać, materiały dowodowe da się przesłać
+::* [ ] Zgłoszenie widać w panelu, wyniki porównania wyświetlają się poprawnie
+::* [ ] Po zatwierdzeniu e-mail dociera, link działa tylko raz
+::* [ ] W trybie odzyskiwania zwykłe strony faktycznie są blokowane
+::* [ ] Po naprawie tryb odzyskiwania zostaje zdjęty
+::* [ ] Katalog materiałów dowodowych nie jest publiczny

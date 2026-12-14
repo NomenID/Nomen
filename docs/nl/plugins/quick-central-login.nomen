@@ -1,0 +1,68 @@
+<h1>Quick Central Login: first party zonder bevestiging</h1>
+
+Autorisatieverzoeken van first-party-apps ({code}developer_id = 1{/code}) geven de code direct af, zonder een bevestigingspagina te
+tonen; de callback-URL draagt een {code}spicallogin{/code}-markering, op basis waarvan de integrerende partij «Snel aanmelden gelukt»
+toont.
+
+{b}Wordt niet meegeleverd met het releasepakket{/b}; clone het zelf als je het nodig hebt. Deze plugin is in wezen een implementatie
+van de «centrale aanmelding van CaelLabID»; hem op andere sites installeren heeft geen zin.
+
+:: Installatie
+
+::code bash
+git clone https://github.com/NomenID/plugin-quick-central-login plugins/quick-central-login
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr', 'quick-central-login'],
+::end
+
+Vereist core {b}≥ 1.10.2{/b} ({code}oauth.authorize.quick{/code} bestaat sinds 1.3.2; {code}oauth.authorize.quick.settings{/code},
+dat de plugin sinds 1.1.0 gebruikt, bestaat sinds 1.10.2).
+
+:: Wat het doet
+
+::# Haakt in op {code}oauth.authorize.quick{/code}: bepaalt of het verzoek van een first-party-app komt en de gebruiker snel aanmelden niet heeft uitgeschakeld.
+::# Zo ja, geeft een markeerreeks terug en de core slaat het per-item machtigingsoverzicht over:
+::** De app {b}is al geautoriseerd{/b}: de code wordt direct afgegeven en de callback draagt {code}spicallogin=<标记>{/code};
+::** {b}Nog niet geautoriseerd{/b}: er verschijnt een tussenpagina (vinkanimatie + automatisch verzenden), de gebruiker komt direct terug na het bekijken, en de callback {b}draagt niet{/b} {code}spicallogin{/code}.
+::# Haakt in op {code}oauth.authorize.quick.settings{/code}: vertelt de tussenpagina dat de ingang voor «snel aanmelden uitzetten» {code}/special/quick-login{/code} is.
+::# Biedt de gebruiker een schakelpagina op {code}/special/quick-login{/code}.
+
+De voorkeur van de gebruiker staat in de eigen tabel van de plugin {code}quick_login_prefs{/code}; {b}geen record = ingeschakeld{/b}
+(standaard aan).
+
+:: Wat gebruikers zien
+
+::* Aan en app al geautoriseerd: aanmelden via de first-party-app brengt je direct terug, de pagina flikkert niet.
+::* Aan, eerste gebruik: je ziet eerst de vink-tussenpagina, die je na 1,2 seconden automatisch terugbrengt naar de app.
+::* Uit: de bevestigingspagina verschijnt zoals gewoonlijk.
+::* Gebruikers kunnen het wijzigen op {code}/special/quick-login{/code}; ook de tussenpagina heeft een ingang.
+
+:: Wat de integrerende partij moet doen
+
+Draagt de callback {code}spicallogin{/code}, toon dan een melding «Snel aanmelden gelukt» — want op dit pad {b}is er misschien nooit
+een autorisatiepagina gerenderd{/b}; de gebruiker komt ongemerkt terug en zonder melding denkt hij dat het niet heeft gewerkt.
+
+::code php
+$quick = isset($_GET['spicallogin']);
+::end
+
+{b}Controleer alleen of de parameter aanwezig is; vergelijk de waarde er nooit van{/b}: de waarde is een productmarkering
+({code}caellab-launch-plan-sister-project-quick-login{/code}) die kan wijzigen en per instantie verschillend is.
+
+:: Valkuilen
+
+::* {b}{code}developer_id = 1{/code} is de hardcoded first-party-controle{/b}. Als de eigen app van de site geen id 1 is, corrigeer dan
+   eerst de {code}developer_id{/code} in het beheerspaneel; anders doorloopt hij altijd het bevestigingsproces.
+::* {b}De core heeft de ingebouwde snelle aanmelding verwijderd{/b} (sinds 1.3.2). Oudere core-versies hadden deze mogelijkheid ingebouwd; zet ze niet samen met de plugin aan.
+::* {b}Via de bevestigingspagina gaan is de veilige standaard{/b}. Installeer deze plugin niet op elke site alleen om het proces «vloeiender» te maken — de vooronderstelling is dat «deze app van deze site zelf is».
+::* {b}Nadat de gebruiker het uit heeft geset{/b}, bevat {code}quick_login_prefs{/code} een rij {code}0{/code}; die rij verwijderen staat gelijk aan weer inschakelen.
+
+:: Checklist
+
+::* [ ] Core ≥ 1.3.2
+::* [ ] De {code}developer_id{/code} van de first-party-app is 1
+::* [ ] {code}/special/quick-login{/code} opent en de schakelaar wordt opgeslagen
+::* [ ] Aanmelden via de first-party-app: geen bevestigingspagina, de callback draagt {code}spicallogin{/code}
+::* [ ] Na het uitzetten verschijnt de bevestigingspagina weer

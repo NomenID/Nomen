@@ -1,0 +1,223 @@
+<h1>Strony administracyjne</h1>
+
+Powłoka panelu administracyjnego to aplikacja Vue typu single-page; strony wtyczek nadal są {b}HTML-em zwracanym przez serwer{/b}: frontend pobiera {code}{title, description, tabs, body}{/code} z {code}/api/admin/plugin/<slug>{/code} i wstawia {code}body{/code} do panelu. Wtyczka nie musi więc znać Vue; wystarczy, że zwróci HTML.
+
+:: Rejestracja
+
+Zapisz w manifeście:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+Albo napisz kod w {code}boot{/code} (odpowiednik):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| Pole | Opis |
+| --- | --- |
+| {code}title{/code} | Nazwa strony, zapisana jako angielskie oryginalne zdanie; podczas renderowania przechodzi przez {code}t(){/code} |
+| {code}description{/code} | Linia opisu pod nazwą strony; również przechodzi przez {code}t(){/code} |
+| {code}handler{/code} | Zwraca ciąg HTML |
+| {code}menu{/code} | Ciąg = tekst menu; {code}false{/code} = nie trafia do menu, dostępna tylko bezpośrednio pod {code}/admin/<slug>{/code} |
+| {code}group{/code} | Nazwa grupy paska bocznego; jeśli nie podana, strona jest wyświetlana płasko razem ze stronami rdzenia |
+| {code}order{/code} | Im mniejszy, tym bliżej początku; strony rdzenia używają 10–30 |
+::end
+
+slug może zawierać tylko {code}a-z{/code}, {code}0-9{/code} i łączniki; jeśli jest błędny, w logu pojawi się wpis, a strona nie zostanie zarejestrowana.
+
+:: Zakładki
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+Gdy jest {code}tabs{/code}, {code}handler{/code} nie jest już używany. Frontend przełącza zakładki, zmieniając {code}?tab=<id>{/code} i ponownie pobierając JSON, więc handler każdej zakładki musi umieć renderować niezależnie.
+
+:: Formularze
+
+Dodaj {code}data-admin-ajax{/code} do formularza; wysyłanie przejmuje powłoka: wysyła POST do {code}action{/code} formularza, a po sukcesie panel odświeża się automatycznie.
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* Jeśli najpierw ma się pojawić okno potwierdzenia: {code}data-admin-confirm="Delete this bookmark?"{/code} (tekst jest escapowany, więc napisz tekst wprost).
+::* Jeśli po przetworzeniu chcesz wrócić na stronę administracyjną: umieść w formularzu {code}<input type="hidden" name="_return" value="admin">{/code} i sam oceń to w kontrolerze.
+::* {b}CSRF jest obowiązkowy{/b}: {code}Csrf::field(){/code} wyprowadza ukryte pole; w funkcji przetwarzającej {code}Csrf::verify(){/code}.
+::* Linki prowadzące do {code}/admin/...{/code} przejmuje SPA; linkom zewnętrznym dodaj {code}target="_blank"{/code}.
+
+:: Style
+
+Panel administracyjny ma gotowy zestaw klas; używaj ich bezpośrednio, nie kopiuj własnego zestawu:
+
+::table
+| Klasa | Zastosowanie |
+| --- | --- |
+| {code}a-card{/code} | Biały kontener karty |
+| {code}a-table{/code} | Tabela |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | Przyciski |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | Elementy formularza |
+| {code}a-field{/code} | Opakowanie etykiety + elementu |
+| {code}a-tabs{/code} | Pasek zakładek |
+| {code}a-empty{/code} | Stan pusty |
+::end
+
+Potrzebujesz dodatkowego CSS / JS:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+Oba są wyprowadzane tylko w układzie administracyjnym. Ścieżki są względne do katalogu głównego witryny, a nie do katalogu wtyczki.
+
+:: Modyfikowanie stron rdzenia w panelu
+
+Każda lista w panelu otwiera {code}filter{/code}; wtyczki mogą dodawać coś do danych (bez usuwania semantyki pól rdzenia):
+
+::table
+| Hak | Otrzymuje | Dodaje |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | Pozycje menu paska bocznego | Własne pozycje menu (takie, które nie wchodzą do rejestru {code}pages{/code}) |
+| {code}admin.dashboard.stats{/code} | Liczby statystyk strony podsumowania | Odejmowanie specjalnych kont według kryteriów witryny |
+| {code}admin.dashboard.cards{/code} | Karty statystyk strony podsumowania | Własne karty liczników wtyczki |
+| {code}admin.dashboard.online{/code} | Użytkownicy online | Filtrowanie listy online |
+| {code}admin.dashboard.recent_logs{/code} | Ostatnia aktywność | Filtrowanie ostatnich logów |
+| {code}admin.dashboard.site{/code} | Blok informacji o witrynie na stronie podsumowania | Uzupełnienia, np. status działania, wersja |
+| {code}admin.dashboard.news{/code} | Karta wiadomości na stronie podsumowania | Własne ogłoszenia / aktualności wtyczki |
+| {code}admin.dashboard.data{/code} | Cały pakiet danych podsumowania | Ostatnia siatka bezpieczeństwa: zmiana pól lub paginacji |
+| {code}admin.site_health.tests{/code} | Lista testów zdrowia witryny | Własne testy zdrowia wtyczki |
+| {code}admin.users.query{/code} | Zapytanie listy użytkowników | Dodanie {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | Opcje filtrów listy użytkowników | Dodanie opcji filtrów |
+| {code}admin.users.sorts{/code} | Opcje sortowania listy użytkowników | Dodanie sposobów sortowania |
+| {code}admin.users.rows{/code} | Wiersze listy użytkowników | Kolumna danych dla każdego użytkownika |
+| {code}admin.users.data{/code} | Cały pakiet danych listy użytkowników | Ostatnia siatka bezpieczeństwa: zmiana pól lub paginacji |
+| {code}admin.user.detail{/code} | Payload szczegółów użytkownika | Dodanie bloku do strony szczegółów |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | Lista / szczegóły aplikacji | Jak wyżej |
+| {code}admin.logs.rows{/code} | Wiersze dziennika aktywności | Jak wyżej |
+| {code}admin.settings.data{/code} | Dane strony ustawień | Dodanie sekcji do strony ustawień |
+| {code}admin.settings.saved{/code} | Zapisane wartości ustawień | Odpowiednio zapisanie lub wyczyszczenie cache |
+| {code}admin.plugin.page.body{/code} | HTML strony administracyjnej wtyczki | Dodawanie rzeczy do stron innych wtyczek (rzadko używane) |
+::end
+
+::: Zapytanie listy użytkowników
+
+{code}admin.users.query{/code} otrzymuje {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code}, {code}limit{/code}, {code}offset{/code} oraz {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code} i zwraca tę samą strukturę. {code}where{/code} to tablica fragmentów SQL, {code}params{/code} to nazwane placeholdery; {code}from{/code} i {code}order{/code} są wstawiane do SQL bez zmian, bezpieczeństwo zapewnia sama wtyczka. Do filtrowania po powiązanej tabeli użyj {code}EXISTS{/code}, nie stosuj JOIN jeden-do-wielu, inaczej suma paginacji się zduplikuje. Dodaj opcje filtrów w {code}admin.users.filters{/code}, a w zapytaniu dodaj odpowiedni {code}where{/code} na podstawie {code}filter{/code}.
+
+::: Format testów zdrowia witryny
+
+Każdy element dodawany do {code}admin.site_health.tests{/code}:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} tłumaczy sama wtyczka; rdzeń tylko kategoryzuje i wyświetla.
+
+Elementy wiadomości na stronie podsumowania ({code}admin.dashboard.news{/code}) używają {code}{id, title, date, url, priority, summary}{/code}; {code}priority{/code} używa {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}, co wpływa tylko na kolor odznaki.
+
+Dodając pola do {code}admin.users.rows{/code}, uważaj: {b}nie umieszczaj wrażliwych wartości{/b}; listy w panelu są eksportowane do CSV.
+
+:: Kompletny przykład
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+Adres {code}save{/code} nie jest stroną {code}/admin/...{/code}, tylko zwykłą trasą POST, rejestrowaną w {code}boot{/code}:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+Cel POST formularza administracyjnego może być dowolnym adresem; {code}data-admin-ajax{/code} wymaga jedynie zwrócenia JSON.

@@ -1,0 +1,133 @@
+<h1>API witryny</h1>
+
+{code}/nomen-api{/code} to interfejs tylko do odczytu, przez który programy pobierają dane; parametry zgodnie z konwencją MediaWiki: {code}action=query{/code} plus {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Zwracane jest zawsze JSON o stałym kształcie {code}{...}{/code}; nie podlega negocjacji z nagłówkami żądania.
+
+:: Podstawowe użycie
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| Parametr | Opis |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / akcje zarejestrowane przez wtyczki; brak wartości oznacza {code}help{/code} |
+| {code}format{/code} | obsługuje tylko {code}json{/code} (inne wartości dają 400) |
+| {code}meta{/code} | moduł informacji na poziomie witryny |
+| {code}list{/code} | moduł listy, obsługuje {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | pobiera pola po tytule; wiele wartości rozdziel {code}|{/code} |
+::end
+
+{b}Parametry tablicowe są odrzucane{/b} (np. {code}?x[]=1{/code}); wszystkie wartości są traktowane jako ciągi znaków.
+
+:: Moduły podstawowe
+
+::table
+| Moduł | Kształt | Zawartość |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | nazwa witryny, adres, język, wersja, skórka, lista wtyczek |
+| {code}meta=version{/code} | query | wersja programu, wersja PHP, typ bazy danych |
+| {code}list=allpages{/code} | query | opublikowane strony Pages (wymaga wtyczki Pages) |
+| {code}prop=info{/code} | titles | metadane strony |
+| {code}prop=content{/code} | titles | treść strony (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} są rejestrowane przez wtyczkę Pages; bez Pages tych trzech nie ma.
+
+:: Ograniczenia i uprawnienia
+
+::* {b}120 razy / minutę / IP dla całej witryny{/b}; powyżej — 429 + {code}Retry-After{/code}.
+::* Moduły mają dwa poziomy uprawnień: {code}public{/code} (anonimowy) i {code}admin{/code} (sesja administratora lub token OAuth Bearer administratora).
+::* Moduł wtyczki z błędnie wpisaną nazwą uprawnienia{b}zwróci 500{/b} i nie zostanie domyślnie przepuszczony.
+
+:: Główny przełącznik
+
+{code}api.nomen_api{/code} w „Ustawienia" w backendzie; domyślnie włączony. Po wyłączeniu cały {code}/nomen-api{/code} zwraca 404 — łącznie z modułami zarejestrowanymi przez wtyczki.
+
+Jeśli witryna łączy się z tym interfejsem za pomocą programów zewnętrznych, najpierw to potwierdź.
+
+:: Błędy
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | Znaczenie |
+| --- | --- |
+| {code}badvalue{/code} | nieprawidłowy parametr (np. {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | brak takiej akcji |
+| {code}ratelimited{/code} | przekroczono limit |
+| {code}api-disabled{/code} | główny przełącznik wyłączony |
+| {code}permissiondenied{/code} | wymaga administratora |
+::end
+
+:: Dodawanie własnych modułów
+
+Zobacz {link:plugin-dev/api.md|Tworzenie wtyczek / API witryny}.
+
+:: Na witrynach bez przepisywania adresów URL
+
+Adres przybiera postać:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+Fragment {code}page=nomen-api{/code} to trasa; parametry po nim są takie same jak w trybie normalnym.
+
+:: Wersja i źródło wydań
+
+Te dwa to małe interfejsy niezależne od {code}/nomen-api{/code}:
+
+::table
+| Punkt końcowy | Opis |
+| --- | --- |
+| {code}GET /api/version{/code} | wersja faktycznie działająca na tej witrynie ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | oficjalne źródło wydań, dostarczane przez wtyczkę {code}official{/code} oficjalnej witryny; zwykłe witryny nie mają go domyślnie |
+::end
+
+Źródło wydań zwraca:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} ma wartość {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Zasady automatycznej aktualizacji znajdziesz w
+{link:ops/auto-update.md|Automatyczna aktualizacja}.
+
+:: Pułapki
+
+::* {b}{code}formatversion{/code}{/b}: zwracany kształt jest zawsze w stylu {code}formatversion=2{/code} (tablica obiektów) i parametr {code}formatversion{/code} nie jest rozpoznawany.
+::* {b}{code}continue{/code}{/b}: gdy lista się nie mieści, zwracane jest {code}continue{/code}; klient używa go do przewijania stron — nie licz offsetu samodzielnie.
+::* {b}podawanie zbyt wielu {code}titles{/code} naraz{/b}: kilkadziesiąt jest w porządku, tysiące spowodują przekroczenie limitu czasu — wysyłaj partiami.
+::* {b}moduły {code}admin{/code} z tokenami OAuth{/b}: token musi być wydany przez konto administratora; token zwykłego użytkownika również zwróci 403.
+
+:: Lista kontrolna
+
+::* [ ] {code}action=help{/code} potrafi wypisać moduły
+::* [ ] programy zewnętrzne korzystają z {code}/nomen-api{/code}, a nie czytają bazy danych bezpośrednio
+::* [ ] limit jest wystarczający (120 razy / minutę / IP)
+::* [ ] uzgodniono przed wyłączeniem głównego przełącznika
+::* [ ] moduły z danymi prywatnymi są oznaczone jako {code}admin{/code}

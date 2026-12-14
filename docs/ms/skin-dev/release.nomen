@@ -1,0 +1,102 @@
+<h1>Menerbitkan skin</h1>
+
+Skin ialah projek bebas: repositori sendiri, nombor versi sendiri, lesen sendiri, dan tidak terikat dengan rentak keluaran teras.
+
+:: Nombor versi
+
+{code}major.minor.patch{/code}, ditulis dalam {code}version{/code} pada {code}skin.json{/code}:
+
+::table
+| Digit | Bila perlu dinaikkan |
+| --- | --- |
+| {code}patch{/code} | Tukar warna, baiki susun atur, tukar teks |
+| {code}minor{/code} | Menambah sesuatu: override templat baharu, pilihan konfigurasi baharu, coretan baharu |
+| {code}major{/code} | Struktur susun atur berubah, atau susun atur yang disokong oleh teras lama tidak lagi disokong |
+::end
+
+:: Manifes
+
+::code json
+{
+    "name": "Example",
+    "version": "1.0.0",
+    "description": "A calm paper-like skin with a narrow column",
+    "license": "Apache-2.0",
+    "author": ["Your Name"]
+}
+::end
+
+::* {code}description{/code} ialah {b}ayat asal dalam bahasa Inggeris{/b}; semasa dipaparkan ia melalui {code}t(){/code}, dan terjemahan diletakkan dalam {code}i18n/<bahasa>.json{/code}.
+::* {code}license{/code} ditulis sebagai pengecam SPDX dan perlu sepadan dengan teks penuh {code}LICENSE{/code} dalam direktori.
+::* {code}slug{/code} hanyalah nama direktori; tidak perlu ditulis dalam manifes.
+
+:: Peraturan pengaktifan
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'example',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+::* {code}default{/code} ialah skin lalai laman; pemboleh ubah persekitaran {code}DEFAULT_SKIN{/code} diutamakan.
+::* {code}enabled{/code} ialah senarai skin yang dibenarkan; halaman tetapan pengguna hanya menyenaraikan ini. Jika keseluruhan kunci tidak ditulis, tiada had.
+::* Apabila {b}{code}default{/code} merujuk skin yang tidak wujud, ia secara automatik jatuh kepada skin pertama yang boleh digunakan dalam senarai{/b}, jadi laman tidak menjadi skrin putih.
+::* Pilihan pengguna sendiri diutamakan: tetapan akaun → cookie → lalai laman. Jadi apabila pentadbir laman menukar skin lalai, pengguna lama masih melihat skin pilihan mereka.
+
+:: Memasang
+
+Muat turun zip daripada Release, nyahmampat ke {code}skins/{/code} laman, pastikan {code}skins/example/skin.json{/code} wujud; kemudian tulis {code}example{/code} ke dalam {code}enabled{/code}.
+
+CSS / JS diletakkan dalam {code}assets/{/code} skin itu sendiri; teras akan menyajikannya dari {code}/skin-assets/example/{/code}, tidak perlu menyalin ke {code}public/{/code}. Dalam susun atur gunakan
+{code}Skins::assetUrl($self, 'file.css'){/code} untuk menjana alamat.
+
+:: Sebelum menerbitkan
+
+::code bash
+# 1. 清单能读
+php bin/nomen doctor
+
+# 2. 25 份词条齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find skins/example -name '*.php' -exec php -l {} \;
+::end
+
+Kemudian klik melalui senarai semak ini secara manual:
+
+::* [ ] Laman utama (sekali bagi setiap tiga mod)
+::* [ ] {code}/login{/code} {code}/register{/code} (borang boleh dihantar)
+::* [ ] {code}/special/version{/code} {code}/special/lang{/code}
+::* [ ] {code}/dashboard{/code} {code}/settings{/code} selepas log masuk (susun atur {code}app{/code})
+::* [ ] {code}/admin{/code} (susun atur {code}admin-app{/code})
+::* [ ] Lihat sekali untuk mod terang dan mod gelap
+::* [ ] Semak RTL sekali dalam bahasa Arab
+::* [ ] Semak sekali pada lebar telefon
+
+:: Komit dan terbitkan
+
+::code bash
+git tag v1.0.0
+git push origin main --tags
+::end
+
+Tulis nota Release dalam bentuk {b}perubahan yang kelihatan{/b} ("halaman log masuk diubah menjadi dua lajur yang bertindan pada skrin sempit"), jangan tulis tajuk commit.
+Skin tidak memerlukan laman muat turun berasingan; {code}git clone{/code} ialah cara pemasangannya.
+
+:: Diedarkan bersama pakej teras
+
+Antara skin rasmi, hanya {code}nomen-2026{/code} kini diedarkan bersama pakej keluaran ({code}nomen-ssr{/code} bertukar kepada pemasangan manual mulai 2026-11-25). Untuk skin pihak ketiga masuk ke dalam pakej, anda perlu mengubah {code}$bundledSkins{/code} dalam {code}code-scripts/build-dist.php{/code} teras dan menerima bahawa "setiap laman baharu akan membawanya". Lazimnya tidak digalakkan — skin ialah pilihan rupa; membiarkan pemilik laman clone sendiri lebih sesuai.
+
+:: Semak semula selepas peningkatan teras
+
+Apabila teras menambah pemboleh ubah susun atur, cangkuk atau templat baharu, skin mungkin perlu diubah. Selepas peningkatan, jalankan senarai semak manual di atas, fokus pada:
+
+::* Meta di bahagian atas halaman masih ada atau tidak (adakah cangkuk {code}layout.head{/code} diubah)
+::* Halaman pemalam masih boleh dipaparkan dengan betul atau tidak (adakah rantai carian templat pemalam berubah)
+::* Bahagian admin masih boleh diakses atau tidak (laluan aset dalam susun atur {code}admin-app{/code})
+
+{b}Skin yang rosak biasanya kelihatan menakutkan{/b} (ralat 500 di seluruh laman atau semua gaya hilang), jadi skin rasmi perlu diuji bersama-sama dengan peningkatan teras.

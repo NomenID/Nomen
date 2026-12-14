@@ -1,0 +1,223 @@
+<h1>Adminpagina's</h1>
+
+De admin-shell is een Vue-applicatie met één pagina; plug-inpagina's zijn nog steeds {b}HTML die door de server wordt teruggegeven{/b}: de frontend haalt {code}{title, description, tabs, body}{/code} op van {code}/api/admin/plugin/<slug>{/code} en zet {code}body{/code} in het paneel. Een plug-in hoeft dus geen Vue te kennen; het volstaat om HTML te produceren.
+
+:: Registratie
+
+Schrijf in het manifest:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+Of schrijf code in {code}boot{/code} (gelijkwaardig):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| Veld | Beschrijving |
+| --- | --- |
+| {code}title{/code} | Paginanaam, geschreven als de Engelse originele zin; wordt bij het renderen door {code}t(){/code} gehaald |
+| {code}description{/code} | De beschrijvingsregel onder de paginanaam; gaat ook door {code}t(){/code} |
+| {code}handler{/code} | Geeft een HTML-string terug |
+| {code}menu{/code} | String = menutext; {code}false{/code} = niet in het menu, alleen rechtstreeks toegankelijk op {code}/admin/<slug>{/code} |
+| {code}group{/code} | Naam van de zijbalkgroep; als het niet wordt ingevuld, wordt de pagina plat weergegeven samen met de kernpagina's |
+| {code}order{/code} | Hoe kleiner, hoe hoger; kernpagina's gebruiken 10–30 |
+::end
+
+De slug mag alleen {code}a-z{/code}, {code}0-9{/code} en koppeltekens bevatten; bij een fout verschijnt er een vermelding in het log en wordt de pagina niet geregistreerd.
+
+:: Tabbladen
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+Als er {code}tabs{/code} is, wordt {code}handler{/code} niet meer gebruikt. De frontend schakelt tabbladen door {code}?tab=<id>{/code} te wijzigen en de JSON opnieuw op te halen; de handler van elk tabblad moet dus onafhankelijk kunnen renderen.
+
+:: Formulieren
+
+Voeg {code}data-admin-ajax{/code} toe aan het formulier; het indienen wordt door de shell overgenomen: hij POST naar de {code}action{/code} van het formulier en bij succes wordt het paneel automatisch vernieuwd.
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* Om eerst een bevestigingsdialoog te tonen: {code}data-admin-confirm="Delete this bookmark?"{/code} (de tekst wordt escaped, schrijf de tekst dus direct).
+::* Om na afhandeling terug te springen naar een adminpagina: neem {code}<input type="hidden" name="_return" value="admin">{/code} op in het formulier; beoordeel dit zelf in de controller.
+::* {b}CSRF is verplicht{/b}: {code}Csrf::field(){/code} geeft een verborgen veld uit; gebruik in de afhandelfunctie {code}Csrf::verify(){/code}.
+::* Links die naar {code}/admin/...{/code} wijzen worden door de SPA overgenomen; voeg {code}target="_blank"{/code} toe aan externe links.
+
+:: Stijlen
+
+De admin bevat een set klassen; gebruik die direct, kopieer geen eigen set:
+
+::table
+| Klasse | Doel |
+| --- | --- |
+| {code}a-card{/code} | Witte kaartcontainer |
+| {code}a-table{/code} | Tabel |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | Knoppen |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | Formulierbesturingselementen |
+| {code}a-field{/code} | Wrapper van label + besturingselement |
+| {code}a-tabs{/code} | Tabbladbalk |
+| {code}a-empty{/code} | Lege toestand |
+::end
+
+Extra CSS / JS nodig:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+Beide worden alleen in de admin-layout uitvoer. De paden zijn relatief ten opzichte van de sitewortel, niet de plug-inmap.
+
+:: Kernadminpagina's wijzigen
+
+Elke lijst in de admin opent een {code}filter{/code}; plug-ins kunnen iets aan de gegevens toevoegen (zonder de semantiek van kernvelden te verwijderen):
+
+::table
+| Hook | Ontvangt | Voegt toe |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | Zijbalkmenuitems | Eigen menuitems (het soort dat niet in het {code}pages{/code}-register komt) |
+| {code}admin.dashboard.stats{/code} | Statistiekcijfers van de overzichtspagina | Speciale accounts volgens de normen van de site aftrekken |
+| {code}admin.dashboard.cards{/code} | Statistiekkaarten van de overzichtspagina | Eigen tellerkaarten van de plug-in |
+| {code}admin.dashboard.online{/code} | Online gebruikers | De online-lijst filteren |
+| {code}admin.dashboard.recent_logs{/code} | Recente activiteit | Recente logs filteren |
+| {code}admin.dashboard.site{/code} | Site-infoblok op de overzichtspagina | Aanvullingen zoals status, versie |
+| {code}admin.dashboard.news{/code} | Nieuwskaart op de overzichtspagina | Eigen aankondigingen / nieuws van de plug-in |
+| {code}admin.dashboard.data{/code} | Het hele pakket van de overzichtspagina | Laatste vangnet: velden of paginering wijzigen |
+| {code}admin.site_health.tests{/code} | Lijst van sitehealthtests | Eigen healthchecks van de plug-in |
+| {code}admin.users.query{/code} | Query van de gebruikerslijst | {code}where{/code} / {code}from{/code} / {code}order{/code} toevoegen |
+| {code}admin.users.filters{/code} | Filteropties van de gebruikerslijst | Filteropties toevoegen |
+| {code}admin.users.sorts{/code} | Sorteeropties van de gebruikerslijst | Manieren van sorteren toevoegen |
+| {code}admin.users.rows{/code} | Rijen van de gebruikerslijst | Eén gegevenskolom per gebruiker |
+| {code}admin.users.data{/code} | Het hele pakket van de gebruikerslijst | Laatste vangnet: velden of paginering wijzigen |
+| {code}admin.user.detail{/code} | Payload van gebruikersdetails | Een blok toevoegen aan de detailpagina |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | App-lijst / -details | Als hierboven |
+| {code}admin.logs.rows{/code} | Rijen van het activiteitenlog | Als hierboven |
+| {code}admin.settings.data{/code} | Gegevens van de instellingenpagina | Een sectie toevoegen aan de instellingenpagina |
+| {code}admin.settings.saved{/code} | Opgeslagen instellingswaarden | Deze opslaan of de cache legen naar gelang |
+| {code}admin.plugin.page.body{/code} | HTML van de adminpagina van de plug-in | Dingen toevoegen aan pagina's van andere plug-ins (zelden gebruikt) |
+::end
+
+::: Query van de gebruikerslijst
+
+{code}admin.users.query{/code} ontvangt {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code}, {code}limit{/code}, {code}offset{/code} en {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code} en geeft dezelfde structuur terug. {code}where{/code} is een array van SQL-fragmenten en {code}params{/code} zijn benoemde placeholders; {code}from{/code} en {code}order{/code} worden ongewijzigd in de SQL opgenomen, de plug-in zorgt zelf voor de veiligheid. Filter op een gerelateerde tabel met {code}EXISTS{/code}, gebruik geen JOIN één-op-veel, anders wordt het totaal van de paginering gedupliceerd. Voeg filteropties toe in {code}admin.users.filters{/code} en voeg in de query het bijbehorende {code}where{/code} toe op basis van {code}filter{/code}.
+
+::: Formaat van sitehealthtests
+
+Elk item dat aan {code}admin.site_health.tests{/code} wordt toegevoegd:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} vertaalt de plug-in zelf; de kern zorgt alleen voor indeling en weergave.
+
+Nieuwsitems op de overzichtspagina ({code}admin.dashboard.news{/code}) gebruiken {code}{id, title, date, url, priority, summary}{/code}; {code}priority{/code} gebruikt {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}, wat alleen de badgekleur beïnvloedt.
+
+Let op bij het toevoegen van velden aan {code}admin.users.rows{/code}: {b}plaats geen gevoelige waarden{/b}; de lijsten in de admin worden als CSV geëxporteerd.
+
+:: Een volledig voorbeeld
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+Het adres van {code}save{/code} is geen {code}/admin/...{/code}-pagina maar een gewone POST-route, geregistreerd in {code}boot{/code}:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+Het POST-doel van een adminformulier kan elk adres zijn; {code}data-admin-ajax{/code} vereist alleen dat er JSON wordt teruggegeven.

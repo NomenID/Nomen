@@ -1,0 +1,93 @@
+<h1>플러그인 배포</h1>
+
+플러그인의 버전 번호, README, 라이선스, 배포 절차는 코어와 별개의 일입니다. 코어 업그레이드가 플러그인까지 함께 올라가도록 강제되어서는 안 되고, 플러그인도 항상 코어와 같은 시기에 배포된다고 가정해서는 안 됩니다.
+
+:: 버전 번호
+
+{code}major.minor.patch{/code} 형식이며, {code}plugin.json{/code}의 {code}version{/code}에 작성합니다:
+
+::table
+| 자리 | 언제 바꾸나 |
+| --- | --- |
+| {code}patch{/code} | 버그 수정, 문구 변경, 라이선스 교체뿐일 때 |
+| {code}minor{/code} | 기능이 추가되었을 때(새 훅, 새 페이지, 새 명령) |
+| {code}major{/code} | 호환되지 않는 변경: 설정 키 삭제, 테이블 구조 변경, 더 높은 코어 버전 요구 |
+::end
+
+{code}requires.Nomen{/code}도 함께 바꿉니다: 새 코어에만 있는 인터페이스를 쓴다면 하한을 올리세요. {b}하한을 낮게 잡아도 나쁠 게 없습니다{/b} — 너무 높이 잡으면 아직 쓸 수 있는 옛 사이트를 막아버립니다.
+
+:: 배포 전
+
+::code bash
+# 1. 清单能读、插件能加载
+php bin/nomen plugins list
+
+# 2. 多语言齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find plugins/example -name '*.php' -exec php -l {} \;
+
+# 4. 两种数据库都试过迁移
+php bin/nomen plugins migrate example
+::end
+
+4번 항목은 놓치기 쉽습니다: {code}.mysql.sql{/code}이 아무리 맞게 작성되어도 SQLite 버전에는 문법 차이가 있을 수 있으니, 로컬에서 시도하지 않으면 사용자가 신고할 때까지 기다려야 합니다.
+
+:: 패키지에 무엇을 담을까
+
+::code
+example/
+├── plugin.json        必须
+├── src/
+├── templates/         有页面就带
+├── layouts/           插件自带布局
+├── assets/            CSS / JS / 图片
+├── i18n/              25 份
+├── database/migrations/
+├── README.md          必须：写清这个插件干什么、装在哪、开了哪些地址
+├── LICENSE            必须：协议全文
+└── .git/              不要带进发布包
+::end
+
+{code}LICENSE{/code}의 첫 단락에는 작성자 자신의 선언을 쓰고, 한 줄 비운 뒤 라이선스 전문을 이어 붙입니다; {code}plugin.json{/code}의 {code}license{/code}에는 SPDX 식별자를 쓰고, 양쪽을 일치시킵니다. 소스 파일 머리말도 같은 규칙을 따릅니다(이 저장소의 관례는 일곱 줄: 저작권, 라이선스, LICENSE 안내, Source, Project).
+
+:: README에 반드시 써야 할 것
+
+::* 플러그인이 무엇을 하는지, 어디에 설치되는지({code}config/plugins.php{/code}의 {code}enabled{/code})
+::* 열어 둔 주소: 특수 페이지, 마운트 지점, 관리자 페이지, 라우트
+::* 테이블을 만들었는지, 어떤 마이그레이션을 실행했는지
+::* 등록한 명령들
+::* 필요한 PHP 확장, 요구하는 코어 버전
+::* 라이선스
+
+{b}다음에 유지보수할 사람이 추측하게 두지 마세요.{/b} 이 항목은 플러그인 계약에서 자동으로 검사할 수는 없지만 장기 유지보수에 가장 큰 영향을 주는 부분입니다.
+
+:: 배포
+
+::code bash
+git tag v1.2.0
+git push origin main --tags
+::end
+
+GitHub Release에 이번 버전에서 무엇이 바뀌었는지(사용자가 체감할 수 있는 변화지, 커밋 제목이 아닙니다) 적고, zip 또는 소스 패키지를 첨부하세요. 플러그인은 보통 별도의 다운로드 사이트가 필요 없습니다: {code}git clone{/code}이 곧 설치 방식입니다.
+
+:: 코어 패키지와 함께 배포
+
+플러그인이 코어 배포 패키지와 함께 나간다면(현재 여섯 개: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code}), 세 가지를 해야 합니다:
+
+::# 코어 저장소 {code}code-scripts/build-dist.php{/code}의 {code}$bundledPlugins{/code}에 slug를 추가합니다;
+::# {code}config/plugins.php{/code}의 {code}enabled{/code} 기본 목록이 설치 후 기본 활성화 여부를 결정합니다—{b}신중해야 합니다{/b}, 기본 활성화는 모든 새 사이트에 공격 표면과 유지보수 부담이 하나 더 늘어난다는 뜻이니까요; {code}search{/code}가 바로 패키지에 포함되지만 기본 비활성인 예입니다;
+::# {code}docs/plugins/index.md{/code}의 공식 플러그인 표에 한 줄을 추가합니다.
+
+패키징 스크립트는 먼저 이 플러그인들을 {code}plugins/{/code}에 clone한 뒤 패키징하며, 하나라도 빠지면 바로 오류를 내고 종료합니다.
+
+:: 패키지에 포함하지 않고 배포
+
+플러그인은 여전히 자기 저장소에서만 배포할 수 있으며, 사용자가 {code}plugins/<slug>{/code}에 clone한 뒤 활성화합니다. 이렇게 하면 코어 패키지는 플러그인 때문에 커지지 않습니다. 공식 {code}quick-central-login{/code}이 바로 이런 방식입니다.
+
+:: 업그레이드할 때 사용자 데이터를 잃지 않기
+
+::* 마이그레이션은 앞으로만 추가하고, 이미 배포된 파일은 고치지 않습니다.
+::* 설정 키 이름을 바꿀 때는 옛 키도 계속 읽습니다({code}Plugins::config(){/code}가 파일을 기본값 위에 병합하므로 옛 키가 남아 있으면 읽을 수 있습니다), 다음 메이저 버전에서 삭제합니다.
+::* 플러그인 제거는{b}테이블 삭제와 같지 않습니다{/b}. 사용자가 디렉터리를 지워도 데이터가 데이터베이스에 남아 있는 것이 좋습니다; 정말 정리해야 한다면 {code}example:uninstall{/code} 명령을 제공해서 사용자가 직접 결정하게 하세요.

@@ -1,0 +1,357 @@
+<p align="center">
+  <img src="https://nomenid.org/assets/brand/nomen-icon.svg" alt="Nomen" width="96">
+</p>
+
+<h1>Nomen</h1>
+
+Wolna galaktyka kont.
+
+Nomen to wolne oprogramowanie, które zapewnia system kont dla Twoich witryn: rejestracja, logowanie i autoryzacja — wszystkim się zajmuje. Wdrożysz jedną instancję, a kilka Twoich witryn może korzystać z tych samych kont — użytkownicy zachowują jedną tożsamość i nigdy nie muszą rejestrować się ponownie na każdej witrynie.
+
+Dane kont są przechowywane na Twoim własnym serwerze i nigdy nie przechodzą przez podmiot trzeci. Kod jest wydawany na licencji GPL-3.0-only, więc możesz go samodzielnie wdrażać, modyfikować i rozpowszechniać.
+
+Stos technologiczny to PHP + MySQL / MariaDB / SQLite.
+
+:: Oficjalne instancje
+
+::* {url:https://nomenid.org/|nomenid.org}: oficjalna witryna z dokumentacją na miejscu ({code}/w{/code}), plikami do pobrania i informacjami o wersjach
+::* {url:https://id.caellab.com/|id.caellab.com}
+
+Obie instancje działają na tym samym rdzeniu.
+
+:: Jak to działa
+
+Nomen zajmuje się tylko kontami i tożsamością; każda podłączona witryna prowadzi własną działalność. Gdy użytkownik loguje się na witrynie A, jest przekierowywany do Nomen, aby dokończyć uwierzytelnianie, po czym wraca na witrynę A z wynikiem; na witrynie B tożsamość, z którą już się zalogował, działa od razu.
+
+Witryny łączą się z Nomen przez OAuth 2.0. Standardowy klient OIDC również może połączyć się bezpośrednio, czytając dokument wykrywania ({code}/.well-known/openid-configuration{/code}).
+
+::code
+            Nomen
+        （账号 / 身份）
+             │
+     ┌───────┼───────┐
+   站点 A   站点 B   应用 C
+::end
+
+To, czy witryna korzysta z Nomen i czy udostępnia konta innym witrynom, decyduje administrator tej witryny.
+
+:: Szybki start
+
+::# Pobierz odpowiednią wersję z {url:https://dl.caellab.com/file/nomen/|pakietu wydaniowego} i rozpakuj ją do katalogu swojej witryny
+::# Ustaw katalog główny (Web Root) na {code}public/{/code}
+::# Otwórz witrynę i ukończ kreatora instalacji
+
+Można też zainstalować z wiersza poleceń: {code}php bin/nomen install{/code}.
+
+Po zakończeniu instalacji, a także po każdej aktualizacji, nazwa hosta witryny, wersja i typ zdarzenia (instalacja / aktualizacja) są jednorazowo raportowane do nomenid.org; witryny zainstalowane na lokalnej maszynie lub w sieci prywatnej nie wysyłają raportów. Jeśli nie chcesz raportowania, ustaw {code}enabled{/code} na {code}false{/code} w {code}config/report.php{/code} — przed instalacją lub przed aktualizacją, obie opcje działają.
+
+Nginx wymaga dodania reguły przepisywania adresów; środowisko serwera, zadania cron i aktualizacje opisano w sekcji {link:#wdrozenie|Wdrożenie} poniżej. Pozostałe szczegóły znajdują się w {link:INSTALL.nomen|INSTALL.nomen}.
+
+:: Funkcje
+
+{b}Konta{/b}
+
+::* Do jednej nazwy użytkownika można przypisać maksymalnie 5 adresów e-mail, z których jeden jest ustawiany jako preferowany
+::* Sześć metod logowania: hasło, kod weryfikacyjny e-mail, klucz tymczasowy, Passkey (WebAuthn), logowanie przez zewnętrznych dostawców i logowanie kodem QR
+::* Logowanie przez zewnętrznych dostawców obsługuje GitHub, Google, Microsoft i CaelLabID oraz może łączyć się z dowolnym standardowym dostawcą OAuth 2.0
+::* Sesja logowania pozostaje aktywna domyślnie przez 30 dni, przedłużana przy każdym użyciu, maksymalnie do 90 dni. Gdy zaznaczono „To urządzenie publiczne”, sesja działa tylko przez czas sesji przeglądarki
+::* Przeglądaj aktywne urządzenia i wylogowuj pojedynczą sesję
+::* Awatar, preferencje języka i skórki, zarządzanie adresami e-mail, zmiana hasła i usuwanie konta
+
+{b}Bezpieczeństwo{/b}
+
+::* Logowanie bez hasła za pomocą Passkey; do weryfikacji dwuetapowej można użyć TOTP, kodu weryfikacyjnego e-mail, hasła konta lub włączonego logowania przez zewnętrznych dostawców, a kody odzyskiwania są zawsze dostępne
+::* Metody logowania i metody weryfikacji dwuetapowej można włączać i wyłączać pojedynczo w panelu administracyjnym; można też ustawić domyślną metodę logowania dla witryny, a wtyczki mogą rejestrować nowe metody
+::* Gdy poświadczenia zostaną utracone, działa procedura wniosków o odzyskanie: użytkownik składa wniosek, administrator go weryfikuje, a po zatwierdzeniu wysyłany jest jednorazowy link do odzyskania
+::* Arytmetyczna CAPTCHA, ograniczanie tempa logowania i interfejsów API oraz nagłówki bezpieczeństwa odpowiedzi, takie jak CSP
+
+{b}Tożsamość i interfejsy API dla podmiotów zewnętrznych{/b}
+
+::* Przepływ kodu autoryzacyjnego OAuth 2.0, z PKCE ograniczonym do S256
+::* OpenID Connect: {code}/oidc/jwks.json{/code}, z nonce w id_token
+::* {code}/api/userinfo{/code} zwraca zgodnie z przyznanym zakresem (scope) {code}sub{/code}, nazwę użytkownika, nazwę wyświetlaną, awatar i adres e-mail
+::* Deweloperzy mogą tworzyć własne aplikacje na otwartej platformie oraz konfigurować adresy zwrotne i zakresy
+::* Tylko do odczytu API witryny: {code}/nomen-api{/code}
+::* Klucze bota (opcjonalnie): wydawaj ograniczone klucze skryptom, CI i podłączonym witrynom, autoryzowane według platformy i zakresu, z opcjonalnymi listami dozwolonych witryn i datami ważności; można je cofnąć w dowolnym momencie
+
+{b}Rodzina i ochrona nieletnich (opcjonalnie){/b}
+
+::* Mechanizm zgody rodzica wymagający adresu e-mail rodzica
+::* Rodzice mogą zresetować hasło dziecka i tymczasowo zablokować konto, ale nie widzą innych danych osobowych dziecka
+::* Zasady wieku zgody są stosowane zgodnie z krajem lub regionem wybranym podczas rejestracji
+
+{b}Dokumentacja i wyszukiwanie{/b}
+
+::* Wbudowane strony dokumentacji: treść można pisać w Markdown lub NomenCode; dostępny jest spis treści, pasek boczny z drzewem stron oraz nawigacja poprzednia/następna; każda zmiana zachowuje migawkę z porównaniem wiersz po wierszu. Dokumenty można importować, a mapa witryny (sitemap) jest generowana automatycznie
+::* Wyszukiwanie w witrynie domyślnie korzysta z bazy danych i można je przełączyć na Meilisearch, OpenSearch lub Elasticsearch
+::* Powiadomienia w witrynie
+
+{b}Zarządzanie i utrzymanie{/b}
+
+::* Panel administracyjny jako aplikacja Vue single-page: strony użytkowników, aplikacji, punktów końcowych, wniosków o odzyskanie, uprawnień, dzienników, terminala, ustawień witryny i wtyczek
+::* Uprawnienia administracyjne są przypisywane grupami: skonfiguruj możliwości grupy na stronie „Uprawnienia” i zaznacz grupy w danych użytkownika — menu i interfejsy API działają wtedy razem
+::* Możliwości instalowania aktualizacji, uruchamiania zadań cron, czyszczenia dzienników, usuwania dowolnego konta i otwierania terminala nie można przyznać za pomocą symbolu wieloznacznego {code}*{/code} — trzeba je zaznaczyć grupie osobno; grupa {code}superadmin{/code} ma je wszystkie, a administrator utworzony podczas instalacji jest jej członkiem
+::* Administratorzy z uprawnieniem do terminala mogą wpisać {code}sudo{/code} na stronie „Terminal” w panelu administracyjnym, aby wejść do Nomen Sudo Mode: otwórz link weryfikacyjny i zweryfikuj się za pomocą Passkey, TOTP, kodu weryfikacyjnego e-mail lub hasła. {code}php bin/nomen sudo{/code} na serwerze otwiera ten sam zestaw poleceń
+::* Panel administracyjny może tworzyć konta, resetować hasła i wyłączać weryfikację dwuetapową konta; konta utworzone przez siebie w ciągu ostatnich 3 dni można usunąć, a wszystko inne usuwa się w Nomen Sudo Mode
+::* Dziennik aktywności jest podzielony na cztery poziomy ważności, z filtrowaniem według poziomu, typu, wykonawcy i celu, z porównaniem pól przed/po oraz eksportem do CSV
+::* Kontrola stanu witryny: PHP i rozszerzenia, baza danych, uprawnienia do katalogów, cron, e-mail, pamięć podręczna, aktualizacje, dysk i inne; wtyczki mogą dodawać własne kontrole
+::* Karty aktywności / wiadomości na pulpicie można sortować w górę i w dół, a zapis jest przechowywany per administrator
+::* Zadania cron wymagają tylko jednego wpisu. Brak skonfigurowanego cron nie wpływa na normalne użytkowanie — zadania po prostu nie będą uruchamiane o czasie
+::* Automatyczne aktualizacje w panelu administracyjnym: domyślnie włączone, a automatycznie instalowane są tylko wersje patch; przed aktualizacją baza danych i pliki są archiwizowane, nieudane aktualizacje są automatycznie wycofywane, a oficjalne pakiety wydaniowe są weryfikowane pod kątem podpisów
+::* Pamięć podręczna obsługuje Redis, pliki i bazę danych, z automatycznym degradowaniem, gdy Redis jest niedostępny
+::* Tytuł, przyciski i szablony strony głównej można edytować w panelu administracyjnym, a dowolną stronę witryny można wyznaczyć jako stronę główną
+
+{b}Interfejs i rozszerzenia{/b}
+
+::* 25 języków interfejsu; język domyślny oraz to, czy użytkownicy mogą go zmieniać, ustala właściciel witryny
+::* Skórki można wymieniać — dwie są dołączone do pakietu, a własną można napisać samemu; użytkownicy mogą wybrać, której używać, w swoich ustawieniach
+::* Funkcje są rozszerzane przez wtyczki
+::* Nazwa witryny, ikona, prawa autorskie, stopka i linki prawne są konfigurowalne
+
+Niektóre funkcje są domyślnie wyłączone; możesz je wybrać podczas instalacji lub edytować {code}config/installed.php{/code} po instalacji.
+
+::---
+
+:: Wdrożenie
+
+::: Środowisko
+
+::table
+| Komponent | Wymaganie |
+| --- | --- |
+| PHP | 8.1+ |
+| Baza danych | MySQL 8+, MariaDB 10.6+ lub SQLite 3.35+ — do wyboru jedno |
+| Composer | Potrzebny tylko przy wdrażaniu ze źródeł; pakiet wydaniowy zawiera już {code}vendor/{/code} |
+| Redis | Opcjonalnie, do ograniczania tempa, pamięci podręcznej i wylogowywania sesji na innych urządzeniach |
+| Node.js | 20.19+ lub 22.12+, tylko gdy pracujesz nad frontendem |
+::end
+
+::: Nginx
+
+Wymagana jest reguła przepisywania adresów:
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+Bez niej zwykle otwiera się tylko strona główna. Jeśli serwer nie obsługuje przepisywania adresów, możesz wyłączyć „krótkie adresy” w kreatorze instalacji i używać adresów w formie {code}index.php?page=…{/code}.
+
+Przygotowanie bazy danych, uprawnienia do katalogów, e-mail, GeoIP i rozwiązywanie problemów opisano w {link:INSTALL.nomen|INSTALL.nomen}.
+
+::: Zadania cron
+
+Nomen działa bez cron, ale wstępne generowanie mapy witryny przez Pages, zadania cron wtyczek i sprawdzanie automatycznych aktualizacji są od niego zależne. Wystarczy jedna linia:
+
+::code cron
+* * * * * php /path/to/nomen/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+W panelu BaoTa dodajesz je w „Zadania cron → Skrypt powłoki” i wybierasz okres co minutę.
+
+Bez cron mapa witryny jest obliczana na żądanie, a zadania wtyczek można uruchamiać ręcznie w panelu administracyjnym.
+
+::: Aktualizacje
+
+Od wersji 1.9.1 zaleca się instalowanie lokalnego pakietu za pomocą {code}bin/nomen deploy{/code}: najpierw wykonuje próbne uruchomienie (dry-run), a po potwierdzeniu automatycznie wykonuje kopię zapasową, pomija prywatne pliki witryny i uruchamia migracje.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+::end
+
+Ręczne nadpisywanie też działa — pamiętaj, aby zachować następujące elementy:
+
+::* {code}config/installed.php{/code}
+::* {code}.env{/code}
+::* {code}data/{/code}
+::* Katalog przesyłania plików
+
+Przy wdrażaniu przez Git wystarczy {code}git pull{/code}. Po zaktualizowaniu kodu wykonaj:
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen doctor
+::end
+
+Wdrożenie ze źródeł wymaga dodatkowo jednorazowego uruchomienia {code}composer install --no-dev{/code}. {code}upgrade{/code} wykonuje migracje bazy danych rdzenia i wtyczek; wymagania dotyczące kopii zapasowej przed aktualizacją opisano w {link:INSTALL.nomen#upgrades|dokumentacji aktualizacji}.
+
+Na witrynach z włączonymi automatycznymi aktualizacjami panel administracyjny wykonuje te kroki sam.
+
+::: Wsparcie wersji
+
+Od wersji 1.18 każda wersja pomocnicza (x.y) ma stały okres wsparcia, liczony od dnia wydania x.y.0:
+
+::table
+| Etap | Co obejmuje | Czas trwania |
+| --- | --- | --- |
+| Wsparcie funkcji | Poprawki, drobne funkcje, poprawki bezpieczeństwa | 1 miesiąc |
+| Wsparcie bezpieczeństwa | Tylko poprawki bezpieczeństwa | Do 6 miesięcy po wydaniu |
+::end
+
+Daty są ustalane w momencie wydania i mogą być tylko przesuwane, nigdy przyspieszane. Wersje pomocnicze ukazują się mniej więcej raz w miesiącu.
+
+Wsparcie funkcji dla wersji 1.11–1.17 już się zakończyło; ich wsparcie bezpieczeństwa trwa do 6 miesięcy po wydaniu. Wersje sprzed 1.11 w pełni osiągnęły koniec życia. Daty dla każdej linii znajdują się w dokumencie {link:docs/ops/version-lifecycle.nomen|Cykl życia wersji}.
+
+Pozostanie na wersji, która nie jest już wspierana, oznacza brak poprawek bezpieczeństwa. Pozycja „Wsparcie Nomen” w sekcji „Stan witryny” w panelu administracyjnym pokazuje status bieżącej wersji.
+
+::---
+
+:: Operacje
+
+{code}bin/nomen{/code} to punkt wejścia wiersza poleceń, niezależny od środowiska webowego. Pełna dokumentacja znajduje się w {link:docs/cli.nomen|docs/cli.nomen}; poniżej najczęściej używane polecenia:
+
+::table
+| Polecenie | Przeznaczenie |
+| --- | --- |
+| {code}install{/code} | Instalacja interaktywna: utworzenie bazy danych, import tabel, utworzenie administratora, zapisanie {code}config/installed.php{/code} |
+| {code}upgrade{/code} | Uruchom po nadpisaniu plików nową wersją: migracje rdzenia + migracje wtyczek |
+| {code}plugins enable <插件>{/code} | Włącz wtyczkę: uruchom migracje, wykonaj callbacki instalacyjne, zapisz {code}config/plugins.php{/code} |
+| {code}deploy <包.zip> [--dry-run]{/code} | Zainstaluj lokalny pakiet wydaniowy: próbne uruchomienie, kopia zapasowa, pominięcie prywatnych plików witryny, uruchomienie migracji |
+| {code}doctor{/code} | Samokontrola: rozszerzenia, katalogi do zapisu, konfiguracja, połączenie z bazą danych, oczekujące migracje |
+| {code}backup [目录]{/code} | Kopia zapasowa bazy danych, domyślnie w {code}data/backups/{/code} |
+| {code}restore <文件>{/code} | Przywracanie z kopii zapasowej; przed przywróceniem bieżąca baza danych jest jeszcze raz archiwizowana |
+| {code}user:passwd <账号>{/code} | Bezpośrednia zmiana hasła oraz cofnięcie tokenów tego użytkownika |
+| {code}auth:reset{/code} | Gdy wszystkie metody logowania są wyłączone i nie można wejść do panelu administracyjnego, użyj go, aby przywrócić ustawienia domyślne |
+| {code}sudo [--as <账号>]{/code} | Wejście do terminala wiersza poleceń Nomen Sudo Mode; współdzieli jeden zestaw poleceń z terminalem panelu |
+| {code}schedule run{/code} / {code}schedule list{/code} | Uruchom zadania, które są w terminie / wyświetl zadania i ich następne czasy uruchomienia |
+| {code}hooks [事件]{/code} | Zobacz, kto subskrybuje hak, oraz jakie haki deklaruje wtyczka |
+| {code}update status{/code} / {code}check{/code} / {code}run{/code} / {code}reset{/code} | Automatyczne aktualizacje: sprawdź status, sprawdź nowe wersje, zainstaluj teraz, wyczyść rekordy niepowodzeń |
+::end
+
+Są też {code}migrate{/code}, {code}user:grant-superadmin{/code} / {code}user:revoke-superadmin{/code}, {code}group:assign{/code} / {code}group:remove{/code}, {code}perms:list{/code} i inne; zobacz dokumentację wiersza poleceń.
+
+Bazę danych eksportujesz poleceniem {code}php bin/nomen backup{/code}; pliki archiwizujesz, kopiując bezpośrednio katalog witryny, a pliki pamięci podręcznej i pliki tymczasowe można pominąć; pełna procedura jest opisana w dokumencie {link:docs/integrate/backup-restore.nomen|Kopia zapasowa i przywracanie}.
+
+Kontrole stanu znajdują się na stronie „Stan witryny” w panelu administracyjnym; można je też wywołać pod adresem {code}GET /api/admin/site-health{/code}. Lokalizacje dzienników i adresy sond opisano w dokumentach {link:docs/ops/maintenance.nomen|Codzienna obsługa} i {link:docs/ops/logs.nomen|Dzienniki i monitorowanie}.
+
+::---
+
+:: Rozwój i rozszerzenia
+
+Funkcje dodaje się za pomocą wtyczek, a wygląd interfejsu zmienia się za pomocą skórek — żadne z nich nie wymaga dotykania kodu rdzenia.
+
+::: Wtyczki
+
+Wtyczki znajdują się w {code}plugins/<slug>/{/code} i są opisane przez {code}plugin.json{/code}. Po umieszczeniu katalogu uruchom {code}php bin/nomen plugins enable <slug>{/code}; uruchomi to migracje, wykona callbacki instalacyjne i zapisze do {code}config/plugins.php{/code}. {code}plugins list{/code}, {code}plugins disable{/code} i {code}plugins uninstall{/code} działają analogicznie.
+
+Wtyczki łączą się z rdzeniem przez haki; manifest może deklarować uprawnienia, ustawienia, zasoby statyczne, zadania cron i callbacki cyklu życia; {code}php bin/nomen hooks{/code} pokazuje bieżące subskrypcje.
+
+Pakiet wydaniowy zawiera siedem:
+
+::table
+| Wtyczka | Zaznaczona domyślnie podczas instalacji | Przeznaczenie |
+| --- | --- | --- |
+| {url:https://github.com/NomenID/plugin-pages|{code}pages{/code}} | Tak | Dokumentacja w witrynie |
+| {url:https://github.com/NomenID/plugin-open-platform|{code}open-platform{/code}} | Tak | Otwarta platforma dla deweloperów |
+| {url:https://github.com/NomenID/plugin-qr-login|{code}qr-login{/code}} | Tak | Logowanie kodem QR: użyj konta już zalogowanego na telefonie, aby zeskanować kod QR na komputerze |
+| {url:https://github.com/NomenID/plugin-totp-qr|{code}totp-qr{/code}} | Tak, z wyjątkiem instalacji z wiersza poleceń | Lokalne generowanie kodów QR do weryfikacji dwuetapowej |
+| {url:https://github.com/NomenID/plugin-geoip|{code}geoip{/code}} | Nie | Wyszukiwanie kraju i lokalizacji na podstawie IP (wymaga samodzielnej instalacji geoip2 i pliku mmdb) |
+| {url:https://github.com/NomenID/plugin-search|{code}search{/code}} | Nie | Wyszukiwanie w witrynie |
+| {url:https://github.com/NomenID/plugin-api-code|{code}api-code{/code}} | Nie | Wiązanie identyfikatorów, logowanie kodem przez interfejs HTTP API |
+::end
+
+Trzy kolejne nie są dołączane do pakietu i instalujesz je sam, gdy są potrzebne: {code}attribution{/code} (rejestruje źródło rejestracji), {code}quick-central-login{/code} (logowanie bez potwierdzania dla aplikacji pierwszej strony) i {code}site-notice{/code} (pasek informacyjny na stronach logowania / rejestracji).
+
+Dokumentacja deweloperska: {link:docs/plugin-dev/index.nomen|rozwój wtyczek}
+
+::: Skórki
+
+Skórki znajdują się w {code}skins/<slug>/{/code} i są opisane przez {code}skin.json{/code}; mogą nadpisywać dowolny szablon, więc cały wygląd systemu kont można zmienić. Oficjalne skórki są wydawane osobno, a pakiet wydaniowy zawiera dwie:
+
+::table
+| Skórka | Opis |
+| --- | --- |
+| {url:https://github.com/NomenID/skin-nomen-2026|{code}nomen-2026{/code}} | Skórka domyślna (dołączona) |
+| {url:https://github.com/NomenID/skin-nomen-2027|{code}nomen-2027{/code}} | Dołączona, do wyboru w ustawieniach zaraz po instalacji; jasny / ciemny motyw podąża za systemem, z tłem gwiezdnym |
+| {url:https://github.com/NomenID/skin-nomen-ssr|{code}nomen-ssr{/code}} | Lekka skórka (wymaga ręcznej instalacji) |
+::end
+
+Dokumentacja deweloperska: {link:docs/skin-dev/index.nomen|rozwój skórek}
+
+::: Frontend i testowanie
+
+Frontend używa Vue 3 + Vite; źródła znajdują się w {code}frontend/{/code}, a wynik budowania trafia do {code}public/assets/dist/{/code}. Przy wdrażaniu z pakietu wydaniowego nie musisz budować sam.
+
+::code bash
+cd frontend
+npm install
+npm run build
+::end
+
+Testy nie wymagają instalowania zależności Composer i obejmują logikę rdzenia, taką jak TOTP, UNID, kody weryfikacyjne i OIDC:
+
+::code bash
+php tests/run.php
+::end
+
+::: Struktura katalogów
+
+::table
+| Ścieżka | Zawartość |
+| --- | --- |
+| {code}src/{/code} | Klasy rdzenia: routing, sesje, baza danych, e-mail, i18n, pamięć podręczna, dziennik aktywności |
+| {code}controllers/{/code} {code}templates/{/code} | Obsługa żądań i szablony PHP |
+| {code}frontend/{/code} | Źródła frontendu Vue + Vite |
+| {code}public/{/code} | Katalog główny webu |
+| {code}bin/nomen{/code} | Narzędzie wiersza poleceń |
+| {code}database/{/code} | Schematy tabel, migracje, dane początkowe |
+| {code}config/{/code} | Konfiguracja aplikacji, marki, e-maila, otwartej platformy i inne |
+| {code}locales/{/code} | 25 plików językowych rdzenia (komunikaty wtyczek i skórek znajdują się w ich własnych katalogach {code}i18n/{/code}) |
+| {code}plugins/{/code} {code}skins/{/code} | Wtyczki i skórki |
+| {code}docs/{/code} | Dołączona dokumentacja |
+| {code}tests/{/code} | Testy |
+| {code}code-scripts/{/code} | Skrypty budowania i generowania dokumentacji (nie są dołączane do pakietu wydaniowego) |
+| {code}scripts/{/code} | Skrypty tła: kolejka powiadomień e-mail, uzupełnianie indeksu sesji |
+::end
+
+::---
+
+:: Dokumentacja
+
+::* {url:https://nomenid.org/w|Dokumentacja w witrynie}: instalacja, konfiguracja, rozwój rozszerzeń i utrzymanie
+::* {link:docs/README.nomen|docs/README.nomen}: indeks i kolejność czytania dołączonej dokumentacji
+::* {link:INSTALL.nomen|INSTALL.nomen}: instalacja, wdrażanie i aktualizacje
+::* {link:docs/ops/bot-keys.nomen|Klucze bota}: wydawanie ograniczonych kluczy skryptom i zewnętrznym witrynom
+::* {url:https://nomenid.org/w/changelog|Dziennik zmian} i {url:https://github.com/NomenID/Nomen/releases|GitHub Releases}: co zmieniło się w każdej wersji oraz pliki do pobrania
+::* {link:SECURITY.nomen|SECURITY.nomen}: zgłaszanie luk bezpieczeństwa
+
+Pliki źródłowe dokumentacji są pisane w NomenCode ({code}README.nomen{/code} i {code}docs/**/*.nomen{/code}); pliki {code}.md{/code} w repozytorium są generowane przez {code}php code-scripts/docs-build.php{/code}.
+
+:: Opinie i udział
+
+Pytania, sugestie i poprawki do dokumentacji można zgłaszać bezpośrednio jako Issue lub skontaktować się z nami przez {url:https://caellab.org/who-we-are/contact/|tę stronę}.
+
+Jeśli to kwestia bezpieczeństwa, najpierw przeczytaj {link:SECURITY.nomen|SECURITY.nomen} i nie publikuj jej publicznie.
+
+::---
+
+:: Licencja
+
+::table
+| Zakres | Licencja |
+| --- | --- |
+| Kod, szablony, konfiguracja i komunikaty językowe (repozytorium rdzenia i pakiety wydaniowe) | {link:LICENSE|GPL-3.0-only} |
+| Dokumentacja i teksty pomocy ({code}docs/{/code}, {code}README.md{/code}, {code}INSTALL.md{/code} i inne) | {link:LICENSES/CZS-v1.txt|CZS v1} |
+| Treść stron oficjalnej witryny {url:https://nomenid.org/|nomenid.org} (chyba że zaznaczono inaczej) | {url:https://creativecommons.org/licenses/by-sa/4.0/|CC BY-SA 4.0} |
+::end
+
+Oprogramowanie jest licencjonowane na GPL-3.0-only — tylko wersja 3, bez klauzuli „lub dowolna wersja późniejsza”. Dokumentacja i teksty pomocy są licencjonowane na CaelLab Zero Subject License, Version 1 (CZS v1), a dokumentacja na miejscu oficjalnej witryny ({code}/w{/code}) również podlega tej licencji.
+
+Kod, wtyczki, skórki, dokumentacja i komunikaty językowe są wspólnym dziełem zespołu NomenID Team i innych współtwórców. Linia praw autorskich wymienia posiadacza praw, a nie pełną listę autorów.
+
+::: O dokumencie NOTICE
+
+{link:NOTICE|NOTICE} nie jest licencją i nie dodaje żadnych warunków — to tylko zestaw sugestii:
+
+::* Zachowaj informację o prawach autorskich, informację o licencji i atrybucję autorów. GPLv3 już tego wymaga przy rozpowszechnianiu; przy wdrażaniu dla siebie jest to tylko sugestia.
+::* Zachowaj stronę wersji {code}/special/version{/code}, która zawiera atrybucje programu, PHP, bazy danych, bibliotek zależnych, wtyczek i skórek. Licencje wtyczek i skórek mogą wymagać wyświetlania informacji — musisz to sprawdzić sam.
+::* Niezmodyfikowany Nomen może nadal nosić nazwę Nomen; forkowi, który zmienia kod, zaleca się wybranie innej nazwy. Nazwa i logo nie są objęte udzielonymi uprawnieniami GPLv3 — to prośba, a nie licencja na znak towarowy.
+::* Gdy rozpowszechniasz, wszystkie wymagania GPLv3 wchodzą ponownie w życie: udostępnij źródła, zachowaj informacje o prawach autorskich i licencji oraz oznacz swoje zmiany. Zmiana nazwy nie jest rozpowszechnianiem i nie zwalnia cię z tych obowiązków.
+
+Informację „Powered by Nomen” na stronach można wyłączyć w {code}config/brand.php{/code} — decyzja należy do ciebie.
+
+::---
+
+Copyright (C) 2025–2026 Yunyun (Wang Yaoze)

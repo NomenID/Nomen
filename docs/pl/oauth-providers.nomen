@@ -1,0 +1,89 @@
+<h1>Logowanie przez zewnętrznych dostawców</h1>
+
+Użytkownicy mogą logować się przez GitHub, Google, Microsoft, CaelLabID lub dowolnego dostawcę zgodnego z OAuth2 / OIDC.
+Dostawcy są przechowywani w bazie danych {code}identity_providers{/code}; {code}config/identity-providers.php{/code} to tylko „preset dla nowych rekordów".
+
+:: Utwórz nowego
+
+Panel administracyjny → „Metody logowania" → Dodaj:
+
+::code json
+{
+  "slug": "github",
+  "name": "GitHub",
+  "type": "oauth2",
+  "authorize_url": "https://github.com/login/oauth/authorize",
+  "token_url": "https://github.com/login/oauth/access_token",
+  "userinfo_url": "https://api.github.com/user",
+  "emails_url": "https://api.github.com/user/emails",
+  "scopes": "read:user user:email",
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": "",
+  "token_auth": "post"
+}
+::end
+
+Znaczenie pól: zobacz {link:integrate/oauth-provider.md|podłączanie zewnętrznego dostawcy tożsamości}.
+
+{b}Adres zwrotny (callback) jest stały{/b}: {code}https://你的站点/auth/<slug>/callback{/code}; jest wyświetlany na żywo w formularzu panelu administracyjnego z przyciskiem kopiowania.
+Podczas wypełniania go w panelu dostawcy musi być zgodny co do bajtu.
+
+:: Szczegóły protokołu
+
+::* Przepływ z kodem autoryzacyjnym; {code}state{/code} chroni przed CSRF, {b}PKCE S256{/b} (włączane, jeśli dostawca to obsługuje).
+::* Limitowanie po adresie IP żądającego: {code}/auth/<slug>/redirect{/code} 120 razy na minutę.
+::* {code}type{/code} to {code}oauth2{/code} lub {code}oidc{/code}; przy {code}oidc{/code} punkty końcowe są pobierane z dokumentu discovery (jeśli dostawca go udostępnia).
+::* {code}token_auth{/code} to {code}post{/code} lub {code}basic{/code}; decyduje, gdzie trafiają poświadczenia przy wymianie tokena.
+
+:: Zasady powiązywania kont
+
+::table
+| Sytuacja | Zachowanie |
+| --- | --- |
+| Dostawca zwraca {b}zweryfikowany{/b} e-mail, a w serwisie istnieje już konto z tym e-mailem | Automatyczne powiązanie z tym kontem |
+| E-mail niezweryfikowany / brak e-maila | Utworzenie nowego konta (konflikt nazwy użytkownika automatycznie dodaje przyrostek) |
+| To samo zewnętrzne konto loguje się ponownie | Użycie istniejącego powiązania |
+::end
+
+{b}Pozostawienie {code}email_verified_field{/code} pustego oznacza zaufanie do e-maila zwróconego przez dostawcę{/b}. To kompromis bezpieczeństwa: przy pustym polu niezweryfikowany e-mail może zostać scalony z istniejącym kontem,
+co umożliwia podszywanie się. Jeśli dostawca udostępnia znacznik weryfikacji, pole trzeba wypełnić.
+
+:: Presety
+
+::table
+| Identyfikator | Typ | Domyślny zakres (scope) | Uwagi |
+| --- | --- | --- | --- |
+| {code}github{/code} | oauth2 | {code}read:user user:email{/code} | E-mail w danych użytkownika może być pusty; wtedy dodatkowo sprawdzane jest {code}/user/emails{/code} |
+| {code}google{/code} | oidc | {code}openid profile email{/code} | Sprawdza {code}email_verified{/code} |
+| {code}microsoft{/code} | oidc | {code}openid profile email{/code} | Używa {code}sub{/code} jako ID, nie {code}id{/code} |
+| {code}caellabid{/code} | oidc | {code}openid profile{/code} | {code}avatar{/code} to względna ścieżka w serwisie; zakres e-maila nie jest domyślnie włączony |
+::end
+
+:: Relacja z głównym przełącznikiem metod logowania
+
+::* „Logowanie przez zewnętrznych dostawców" na stronie „Metody logowania" to {b}główny przełącznik{/b}; po wyłączeniu wszystkie {code}/auth/*{/code} zwracają 404.
+::* „Włącz" pojedynczego dostawcy kontroluje tylko, czy przycisk jest widoczny i czy można rozpocząć autoryzację.
+::* Gdy główny przełącznik jest wyłączony, kontrola dostępności nie liczy logowania przez zewnętrznych dostawców jako dostępnej metody.
+
+:: Rozwiązywanie problemów
+
+::table
+| Objaw | Przyczyna |
+| --- | --- |
+| 400 {code}invalid_client{/code} | Błędny client_id / secret lub błędny {code}token_auth{/code} |
+| 500 na stronie zwrotnej | Błąd mapowania pól lub nieudana wymiana tokena; sprawdź logi |
+| Brak scalenia z istniejącym kontem po zalogowaniu | E-mail dostawcy nie jest zweryfikowany |
+| Przycisk się nie wyświetla | Dostawca nie jest włączony lub główny przełącznik jest wyłączony |
+| Ciągłe przekierowanie z powrotem do strony logowania | {code}state{/code} się nie zgadza (wyczyszczone ciasteczka? inna domena?) |
+::end
+
+:: Lista kontrolna
+
+::* [ ] Wpisanie adresu zwrotnego co do bajtu w panelu dostawcy
+::* [ ] {code}subject_field{/code} to stabilne pole
+::* [ ] {code}email_verified_field{/code} wypełnione (jeśli dostawca go udostępnia)
+::* [ ] E-mail zażądany w zakresie (scope)
+::* [ ] Jedno pełne logowanie wykonane nowym kontem

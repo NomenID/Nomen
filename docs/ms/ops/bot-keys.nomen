@@ -1,0 +1,219 @@
+<h1>Kunci Bot</h1>
+
+Kunci terhad untuk skrip, kerja CI atau alat AI. Kunci hanya dikeluarkan di tapak ini; apabila tapak sumber menerima kunci, ia mengesahkannya semula di sini. Tapak ini tidak melaksanakan operasi sebenar bagi pihak tapak sumber.
+
+Ini ialah ciri pilihan, dimatikan secara lalai. Cara mengaktifkannya: tambah {code}'botkeys' => true{/code} pada {code}features{/code} dalam {code}config/installed.php{/code}, atau tetapkan {code}FEATURE_BOTKEYS=1{/code}. Tapak yang baru dipasang boleh menandakannya pada langkah «Sambungan» dalam wizard pemasangan.
+
+:: Kunci
+
+::* Format: {code}clbk_{/code} ditambah rentetan rawak 43 aksara; hanya dipaparkan sekali semasa penciptaan, dan hanya hash SHA-256 yang disimpan dalam pangkalan data.
+::* Setiap kunci kepunyaan seorang pengguna dan boleh meliputi beberapa platform sekaligus (tapak ini / tapak ekosistem); setiap platform membawa set skop sendiri dan senarai sumber dibenarkan yang pilihan.
+::* Tempoh sah ditetapkan semasa penerbitan dan selepas itu hanya boleh dilihat: mengikut hari (lalai 30, pilihan 1 / 7 / 30 / 90), dengan tarikh tamat tertentu, atau tanpa tamat (pilihan itu hilang apabila konfigurasi tapak {code}ttl.allow_never{/code} dimatikan). Had atas lalai ialah 90 hari; {code}ttl.max_days{/code} boleh dinaikkan sehingga 365.
+::* Kunci yang tamat tempoh ditarik balik secara automatik: penjadual (scheduler) menandakan setiap jam kunci yang melepasi tempoh tamatnya sebagai {code}expired{/code}; titik akhir pengesahan memang menolak kunci tamat tempoh, jadi langkah ini hanya memastikan status senarai tepat.
+::* Selepas penerbitan, nama, platform, kebenaran, senarai sumber dibenarkan dan suis «Akses penuh» boleh diubah; kunci yang sudah ditarik balik atau tamat tempoh hanya boleh diubah namanya.
+::* Akses penuh ialah suis khusus setiap kunci: apabila dihidupkan, operasi tulis dalam skop kunci dilaksanakan terus, tanpa kelulusan untuk setiap operasi (termasuk tindakan destruktif). Semasa penerbitan dan penyuntingan, anda perlu membaca amaran risiko 5 saat; kiraan detik hanya wujud di frontend.
+::* Penarikan balik berkuat kuasa serta-merta. Selepas ditarik balik atau tamat tempoh, anda boleh «padam» kunci di halaman — hanya baris kunci yang dipadam; log aktiviti dan rekod kelulusan kekal.
+::* Titik masuk: {b}Tetapan → Bot keys{/b} ({code}/settings/bot{/code}). {code}/bot{/code} mengalihkan ke alamat baharu; halaman kelulusan masih berada di {code}/bot/approvals/{uid}{/code}.
+
+Halaman web penerbitan dan pengurusan kunci memerlukan {code}features.botkeys{/code} dihidupkan; untuk aplikasi OAuth mengeluarkan kunci kepada pengguna, {code}bot.keys{/code} mesti didaftarkan dalam skop klien aplikasi dan dipetakan kepada audience yang sepadan dalam {code}clients{/code} di {code}config/botkeys.php{/code} (plugin juga boleh mendaftar melalui hook {code}bot.clients{/code} — lihat «Titik sambungan» di bawah). Kunci yang dikeluarkan oleh aplikasi hanya boleh kekal di platform aplikasi itu sendiri, dan pengguna juga tidak boleh memindahkannya ke platform lain dari halaman.
+
+{code}bot.keys{/code} disenaraikan sebagai {b}berisiko tinggi{/b} di halaman kebenaran: tidak ditanda secara lalai, dan menandakannya memerlukan satu pengesahan lagi sebelum menghantar. Tahap risiko ada dalam {link:oidc.md|OpenID Connect}, di bawah «skop dan risiko». Di tapak yang memasang plugin log masuk pantas, aplikasi pihak pertama melangkau keseluruhan halaman pengesahan, jadi pengguna tidak akan melihat notis ini.
+
+:: Cara pengguna menggunakannya
+
+Buka {b}Tetapan → Bot keys{/b}, isi nama, tandakan platform, pilih dalam setiap platform kebenaran mengikut «sumber → tahap» (tiada / baca / tulis, tulis termasuk baca), tandakan senarai tapak dibenarkan jika perlu, kemudian pilih tempoh sah. Untuk operasi tulis kunci ini dikecualikan daripada kelulusan, hidupkan «Benarkan akses penuh» dan sahkan selepas membaca amaran 5 saat. Kunci hanya dipaparkan sekali.
+
+Di bawah jadual kebenaran setiap platform terdapat baris tetap, «Kandungan yang dicipta oleh BotKey ini», sentiasa ditanda dan tidak boleh dinyah-tanda. Ia hanya meluaskan sumber yang boleh dicapai oleh kunci ini, tanpa memberi kebenaran tambahan: jika hanya baca dipilih, walaupun ciptaan sendiri hanya boleh dibaca; dengan kebenaran tulis, ciptaan sendiri tidak dihadkan oleh senarai tapak dibenarkan.
+
+Senarai memaparkan untuk setiap kunci status (aktif / tamat tempoh / ditarik balik), platform, ringkasan kebenaran, masa ciptaan, masa tamat dan masa penggunaan terakhir. Kunci aktif boleh disunting atau ditarik balik; kunci tamat tempoh dan ditarik balik boleh dipadam.
+
+Secara lalai, panggilan tulis bot tidak dilaksanakan terus: ia menerima {code}202{/code} dan alamat kelulusan, pengguna menyemak ringkasan di {code}/bot/approvals/{uid}{/code} lalu meluluskan, kemudian pelayan melaksanakan input yang disimpan dan bot membuat tinjauan (poll) pada hasilnya. Dengan akses penuh pada kunci, langkah ini dilangkau.
+
+Kelulusan memerlukan orang itu mengesahkan identitinya: dengan 2FA dihidupkan, dia mesti telah disahkan dalam 10 minit terakhir; tanpanya, dia mesti telah log masuk semula dalam 10 minit terakhir.
+
+:: Contoh skop tapak ini
+
+Teras hanya membekalkan satu set «operasi tapak ini» — tiada perniagaan tapak pihak ketiga:
+
+::table
+| Skop | Kumpulan sumber | Tahap | Apa yang boleh dilakukan |
+| --- | --- | --- | --- |
+| {code}site.authorizations.read{/code} | Aplikasi dibenarkan | Baca | Menyenaraikan aplikasi yang telah dibenarkan oleh pengguna semasa |
+| {code}site.authorizations.revoke{/code} | Aplikasi dibenarkan | Tulis | Menarik balik kebenaran dan token sesebuah aplikasi |
+| {code}site.apps.read{/code} | Aplikasi pembangun | Baca | Menyenaraikan aplikasi platform terbuka milik sendiri |
+| {code}site.apps.write{/code} | Aplikasi pembangun | Tulis | Mencipta / mengubah / memadam aplikasi platform terbuka milik sendiri |
+::end
+
+Setiap tulis melalui kelulusan: bot memanggil {code}POST /bot-api/v1/actions{/code}, menerima {code}202{/code} dan alamat kelulusan; selepas pengguna meluluskan, pelayan melaksanakan input yang disimpan dan bot membuat tinjauan pada {code}GET /bot-api/v1/operations/{uid}{/code}.
+
+Aplikasi platform terbuka yang dicipta melalui kunci merekodkan uid kunci dalam {code}oauth_clients.created_by_bot_key{/code}; dalam respons {code}apps.list{/code}, {code}owned_by_key{/code} menandakan aplikasi mana yang dicipta oleh kunci ini sendiri.
+
+:: Titik sambungan
+
+Teras meninggalkan hook untuk keempat-empat perkara — platform, kebenaran, sumber, kelulusan — jadi plugin tidak perlu menyentuh kod teras:
+
+::table
+| Hook | Jenis | Kegunaan |
+| --- | --- | --- |
+| {code}bot.scopes{/code} | filter | Menambah audience / skop untuk platform ekosistem, atau mengubah label / risk / group |
+| {code}bot.clients{/code} | filter | Menambah pemetaan «klien OAuth → platform boleh terbit» tanpa menyentuh konfigurasi tapak |
+| {code}bot.resources{/code} | filter | Mengambil alih senarai sumber sesebuah platform; hanya pulangan {code}null{/code} jatuh kepada provider dalam konfigurasi |
+| {code}bot.resource.allowed{/code} | filter | Mengesahkan jenis sumber selain {code}sites{/code} (projek / repositori / saluran) |
+| {code}bot.key.create{/code} | filter | Memeriksa / mengubah {code}plan{/code} sebelum penciptaan (nama, platform, tempoh sah, {code}full_access{/code}), atau membuang pengecualian untuk menolak |
+| {code}bot.action{/code} | filter | Mendaftar, mengganti atau membuang operasi tapak ini |
+| {code}bot.action.approval{/code} | filter | Menentukan sama ada operasi memerlukan kelulusan kali ini |
+| {code}bot.approval.ttl{/code} | filter | Melaraskan tempoh sah kelulusan (60–3600 saat) |
+| {code}bot.verify{/code} | filter | Mengubah keputusan sebelum respons pengesahan kembali kepada tapak sumber |
+::end
+
+Beberapa konvensyen:
+
+::* {b}Senarai sumber{/b}: nilai awal {code}bot.resources{/code} ialah {code}null{/code}. Plugin yang memulangkan tatasusunan mengambil alih (tatasusunan kosong bermakna platform tiada sumber boleh dipilih dan provider tidak akan diminta); hanya pulangan {code}null{/code} jatuh kepada {code}provider{/code} dalam {code}config/botkeys.php{/code}. Platform baharu plugin hanya perlu {code}resources.label{/code} dalam {code}bot.scopes{/code} untuk halaman penerbitan memaparkan blok itu.
+::* {b}Sumber bukan sites{/b}: {code}bot.resource.allowed{/code} menerima boolean yang dikira oleh teras dan boleh membenarkan atau menolak. Tapak sumber tetap hanya menghantar satu rentetan {code}resource{/code} apabila memanggil {code}/bot-api/verify{/code}; cara mentafsirkannya dipersetujui antara plugin dan tapak sumber.
+::* {b}Pemeriksaan sebelum penciptaan{/b}: {code}plan{/code} yang dipulangkan oleh {code}bot.key.create{/code} disahkan semula oleh teras — plugin tidak boleh menggunakannya untuk menambah skop yang tidak wujud, melampirkan platform lain kepada klien, atau memanjangkan tempoh sah melebihi had tapak.
+::* {b}Dasar kelulusan{/b}: hujah ke-6 {code}BotActions::register(){/code} boleh berupa {code}'always'{/code} / {code}'never'{/code} / panggil balik (callback). Secara lalai ia mengikut risiko (baca dilaksanakan terus; tulis dan tindakan destruktif memerlukan kelulusan). {code}bot.action.approval{/code} ialah pintu terakhir — pulangan {code}false{/code} membolehkan tindakan destruktif pun dilaksanakan terus, jadi fikir dahulu sebelum menyambungkannya.
+::* {b}Akses penuh{/b}: dengan {code}full_access{/code} pada kunci, kelulusan lalai dilangkau sepenuhnya (termasuk destruktif); plugin masih boleh memulangkan {code}true{/code} daripada {code}bot.action.approval{/code} untuk menghantar operasi semula kepada kelulusan. Suis ini tidak meluaskan skop kunci — ia hanya berhenti bertanya kepada manusia setiap kali.
+::* {b}Pengekalan peristiwa{/b}: penjadual membersihkan {code}bot_events{/code} setiap jam mengikut {code}events.retention_days{/code} (lalai 90 hari; {code}0{/code} bermaksud tidak pernah dibersihkan).
+
+:: Konfigurasi untuk tapak sumber
+
+Fail khusus tapak, {code}config/botkeys.php{/code} (tidak ditimpa oleh naik taraf):
+
+::code php
+<?php
+return [
+    'audiences' => [
+        'space' => [
+            'label' => 'CaelLab Space',
+            'site' => 'https://space.caellab.com',
+            'client_id' => 'app_xxx', // Space 在本站的 OAuth 客户端
+            'scopes' => [
+                'space.sites.read' => [
+                    'label' => 'Read sites',
+                    'description' => 'List and inspect sites.',
+                    'risk' => 'read',
+                    'group' => 'Sites',
+                    'level' => 'read',
+                ],
+                'space.sites.deploy' => [
+                    'label' => 'Deploy edits',
+                    'description' => 'Publish file changes to a site.',
+                    'risk' => 'write',
+                    'group' => 'Sites',
+                    'level' => 'write',
+                ],
+            ],
+            'resources' => [
+                'label' => 'Sites',
+                'provider' => 'https://space.caellab.com/api/internal/bot-sites',
+                'provider_key_env' => 'SPACE_INTERNAL_KEY',
+            ],
+        ],
+    ],
+    'clients' => [
+        'app_xxx' => ['audience' => 'space', 'allow_key_creation' => true],
+    ],
+    'ttl' => [
+        'default_days' => 30,
+        'max_days' => 90,
+        'options' => [1, 7, 30, 90],
+        'allow_never' => true,
+    ],
+    'approval' => [
+        // 审批有效期（秒），限制在 60–3600
+        'ttl' => 600,
+    ],
+    'events' => [
+        // bot_events 保留天数；0 = 不清理
+        'retention_days' => 90,
+    ],
+];
+::end
+
+::* Kunci {code}scopes{/code} ialah skop yang difahami oleh tapak sumber; tapak sumber menyimpan katalog yang sama, dan kedua-dua pihak berpandukan respons {code}/bot-api/scopes?audience=...{/code} tapak ini.
+::* {code}group{/code} / {code}level{/code} ialah pilihan: jika ditulis, ia bergabung menjadi satu baris jadual kebenaran, dengan {code}level{/code} sama ada {code}read{/code} atau {code}write{/code}; jika tidak ditulis, setiap skop mendapat baris sendiri — susunan lama. {code}own{/code} ditambah secara automatik oleh teras, tidak perlu diisytiharkan di sini.
+::* {code}resources{/code} hanya ditulis untuk audience yang memerlukan «pemilihan mengikut tapak». {code}provider{/code} ialah titik akhir senarai baca-sahaja tapak sumber; permintaan membawa {code}X-Bot-Key{/code} (nilainya daripada pemboleh ubah persekitaran yang ditunjuk oleh {code}provider_key_env{/code}).
+::* {code}clients{/code} menentukan aplikasi OAuth mana yang boleh mengeluarkan kunci untuk audience mana; klien yang tidak didaftarkan tidak akan mendapat {code}bot.keys{/code}.
+
+:: Titik akhir pengesahan
+
+Tapak sumber mengesahkan identiti dengan {code}client_id{/code} / {code}client_secret{/code} OAuth sendiri melalui autentikasi Basic:
+
+::code http
+POST /bot-api/verify
+Authorization: Basic base64(client_id:client_secret)
+Content-Type: application/json
+
+{"key":"clbk_...","scope":"space.sites.deploy","resource":"my-site"}
+::end
+
+Respons:
+
+::code json
+{
+  "active": true,
+  "user": {"sub": "...", "id": "...", "username": "...", "display_name": "..."},
+  "key": {
+    "uid": "...",
+    "name": "...",
+    "audiences": ["local", "space"],
+    "scopes": ["space.sites.deploy", "own"],
+    "resources": {"sites": ["my-site"]},
+    "can_manage_own": true,
+    "expires_at": "2027-01-03 08:00:00"
+  },
+  "scope_ok": true,
+  "resource_ok": true
+}
+::end
+
+{code}key.scopes{/code} dan {code}key.resources{/code} hanya mengandungi platform pemanggil; {code}key.uid{/code} ialah asas untuk tapak sumber merekodkan «kunci mana yang membina ini», dan {code}can_manage_own{/code} hanyalah sama ada {code}own{/code} berada dalam senarai. Kunci tidak sah / tamat tempoh / ditarik balik memulangkan {code}200{/code} + {code}{"active": false}{/code}; kelayakan klien salah memulangkan {code}401{/code}. {code}sub{/code} dan {code}id{/code} kedua-duanya ialah subjek terhad aplikasi yang dijana bagi setiap klien pemanggil, selaras dengan {code}/api/userinfo{/code}.
+
+:: Senarai semakan integrasi tapak sumber
+
+::# Dalam pentadbiran Nomen / ID, tambah {code}bot.keys{/code} kepada klien OAuth tapak sumber.
+::# Takrifkan katalog skop di bawah {code}audiences{/code} dalam {code}config/botkeys.php{/code}, dan petakan klien kepada audience dalam {code}clients{/code}.
+::# Tapak sumber menyimpan {code}client_id{/code} / {code}client_secret{/code} hanya dalam konfigurasi sisi pelayan.
+::# Panggil {code}/bot-api/verify{/code} dahulu pada setiap permintaan, dengan skop dan sumber.
+::# Petakan {code}user.sub{/code} kepada akaun setempat tapak sumber; jika tiada akaun setempat, minta pengguna log masuk sekali.
+::# Simpan {code}key.uid{/code} sebagai pencipta semasa mencipta sumber; semasa menentukan sama ada boleh diubah / dipadam, semak «adakah ia dibina oleh kunci ini» di samping {code}scope_ok{/code}.
+::# Masukkan operasi tulis ke dalam baris gilir dan pulangkan {code}202{/code} + alamat kelulusan; sahkan semula kunci dan hash muatan sebelum melaksanakan.
+::# Halaman kelulusan memaparkan ringkasan operasi, IP sumber dan awalan kunci; wajibkan log masuk baru-baru ini sebelum meluluskan.
+::# Catat peristiwa, tetapi jangan sekali-kali mencatat kunci mentah.
+
+:: Penyelesaian masalah
+
+::table
+| Simptom | Periksa dahulu |
+| --- | --- |
+| {code}active:false{/code} | Kunci tamat tempoh atau ditarik balik, atau platform ini tiada pada kunci |
+| {code}scope_ok:false{/code} | Skop yang diminta tiada dalam kebenaran kunci untuk platform itu |
+| {code}resource_ok:false{/code} | Sumber tiada dalam senarai dibenarkan yang ditanda semasa penerbitan, dan tidak dicipta oleh kunci ini |
+| 401 | {code}client_id{/code} / {code}client_secret{/code} tapak sumber salah |
+| 503 | Tapak sumber tidak dapat mencapai titik akhir pengesahan, atau konfigurasinya sendiri tidak lengkap |
+| Pengguna tidak padan | Pengguna tidak pernah log masuk ke tapak sumber, atau pemetaan {code}sub{/code} tiada |
+| Status senarai salah | Penjadual tidak berjalan: crontab sepatutnya memanggil {code}php bin/nomen schedule run{/code} setiap minit |
+::end
+
+:: Hook plugin
+
+::* {code}bot.scopes{/code}: menambah atau mengubah audience / skop.
+::* {code}bot.clients{/code}: menambah pemetaan klien OAuth → platform.
+::* {code}bot.resources{/code}: mengambil alih senarai sumber halaman penerbitan; pulangan {code}null{/code} jatuh kepada provider.
+::* {code}bot.resource.allowed{/code}: mengesahkan jenis sumber selain {code}sites{/code}.
+::* {code}bot.key.create{/code}: mengesahkan / memperketat sebelum penciptaan; boleh menolak dengan membuang pengecualian.
+::* {code}bot.key.created{/code} / {code}bot.key.updated{/code} / {code}bot.key.revoked{/code} / {code}bot.key.deleted{/code}: selepas penerbitan, penyuntingan, penarikan balik atau pemadaman.
+::* {code}bot.verify{/code}: boleh mengubah keputusan sebelum respons pengesahan dipulangkan.
+::* {code}bot.action{/code}: mendaftar atau mengganti operasi tapak ini.
+::* {code}bot.action.approval{/code}: menentukan sama ada operasi ini memerlukan kelulusan.
+::* {code}bot.approval.ttl{/code}: melaraskan tempoh sah kelulusan.
+::* {code}bot.approval.decide{/code}: selepas pengguna meluluskan atau menolak.
+::* {code}bot.event{/code}: selepas peristiwa dicatat.
+
+:: Sempadan keselamatan
+
+::* Kunci mentah muncul tepat sekali; ia tidak pernah dicatat dalam log atau rekod aktiviti.
+::* BotKey bukan token OAuth; {code}/api/userinfo{/code}, perubahan kata laluan, 2FA dan titik akhir pentadbiran tidak menerimanya.
+::* Platform, kebenaran dan senarai sumber dibenarkan boleh diperketat selepas penerbitan; tempoh sah tidak boleh dipanjangkan — keluarkan kunci baharu.
+::* Semua operasi tulis memerlukan kelulusan, dan kelulusan terikat pada hash SHA-256 input; menukar kandungan selepas kelulusan tidak memberi kesan.
+::* Beri setiap alat AI kunci sendiri, keluarkan dengan skop terkecil dan tempoh sah terpendek, dan tarik balik apabila selesai.

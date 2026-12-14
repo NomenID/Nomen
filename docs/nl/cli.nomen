@@ -1,0 +1,157 @@
+<h1>Commandoregel</h1>
+
+{code}php bin/nomen{/code} is het enige toegangspunt. Alle opdrachten worden uitgevoerd in de hoofdmap van de site en moeten {code}config/installed.php{/code} kunnen lezen.
+
+::code bash
+php bin/nomen help
+::end
+
+:: Alle opdrachten
+
+::table
+| Opdracht | Functie |
+| --- | --- |
+| {code}install{/code} | Installatie via de commandoregel (interactief) |
+| {code}upgrade{/code} | Kernmigraties uitvoeren, UNID aanvullen, versierecord bijwerken |
+| {code}migrate{/code} | Alleen kernmigraties uitvoeren (zonder het versienummer bij te werken) |
+| {code}deploy <包.zip> [--dry-run]{/code} | Handmatige deploy: een lokaal pakket installeren, dezelfde regels als automatische updates |
+| {code}deploy:exclude{/code} | De uitsluitingsparameters voor rsync weergeven (regels uit {code}src/PackageRules.php{/code}) |
+| {code}update check\|run\|status\|reset{/code} | Automatische updates: controleren, installeren, status bekijken, mislukkingsrecords wissen |
+| {code}doctor{/code} | Controle: database, maprechten, pepper, extensies, skin-/plug-inmappen |
+| {code}plugins list{/code} | De drie statussen van plug-ins en de door hen geregistreerde opdrachten weergeven |
+| {code}plugins migrate [slug]{/code} | De migraties van plug-ins uitvoeren |
+| {code}plugins <命令>{/code} | Door plug-ins geregistreerde opdrachten uitvoeren (bijv. {code}pages:import{/code}) |
+| {code}schedule run{/code} | De geplande taken uitvoeren die deze minuut aan de beurt zijn (crontab roept dit elke minuut aan) |
+| {code}schedule list{/code} | Taken weergeven, vorige/volgende tijd, de toe te voegen crontab |
+| {code}user:passwd <用户>{/code} | Wachtwoord wijzigen |
+| {code}user:promote <用户>{/code} | Als beheerder instellen |
+| {code}user:demote <用户>{/code} | Beheerder intrekken |
+| {code}group:assign <用户> <组>{/code} | Gebruiker aan een of meer machtigingsgroepen toevoegen (rechten zijn de vereniging) |
+| {code}group:remove <用户> <组>{/code} | Uit de groep verwijderen |
+| {code}group:list{/code} | Groepen, ledenaantallen en uitgevouwen rechten weergeven |
+| {code}perms:list{/code} | Alle geregistreerde rechten weergeven (inclusief die van plug-ins) |
+| {code}auth:reset{/code} | Alle vijf inlogmethoden weer inschakelen (redmiddel als alles is uitgeschakeld) |
+| {code}backup [目录]{/code} | Database back-uppen |
+| {code}restore <文件> [--yes]{/code} | Database herstellen |
+::end
+
+:: Veelvoorkomende scenario's
+
+::: Eerst controleren na de installatie
+
+::code bash
+php bin/nomen doctor
+::end
+
+Het meldt: of de database bereikbaar is, de maprechten, of pepper de standaardwaarde is, het hash-algoritme voor wachtwoorden (inclusief automatische downgrade), optionele extensies
+en of de skin- en plug-inmappen leesbaar zijn.
+{b}Voer het uit na een machinewissel, na een upgrade en voordat er vreemde dingen gebeuren.{/b}
+
+::: Beheerder sluit zichzelf buiten
+
+::code bash
+# 密码忘了但有 SSH
+php bin/nomen user:passwd yunyun
+
+# 权限没了
+php bin/nomen user:promote yunyun
+
+# 五种登录方式全被关掉了
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} vraagt om een nieuw wachtwoord in te voeren, zonder echo.
+
+::: Upgrade
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} is idempotent: reeds uitgevoerde migraties worden niet opnieuw uitgevoerd en UNID vult alleen lege waarden aan.
+
+::: Handmatige deploy (een lokaal pakket installeren)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+::end
+
+Het gebruikt dezelfde {code}UpdatePackage{/code} als automatische updates: dezelfde regel over "welke bestanden niet aangeraakt mogen worden" ({code}src/PackageRules.php{/code}),
+dezelfde preview en dezelfde bestandsback-up. De "overgeslagen"-lijst die {code}--dry-run{/code} afdrukt, is eigen spul van de site ({code}config/{/code}, {code}vendor/{/code},
+uploadmap…).
+
+Opties: {code}--yes{/code} slaat de bevestiging over (voor scripts), {code}--sha256=<值>{/code} verifieert de herkomst, {code}--no-backup{/code} / {code}--no-migrate{/code} slaan de betreffende stappen over (niet aanbevolen).
+
+Als rsync echt nodig is, kopieer de uitsluitingsparameters dan niet met de hand:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Het drukt een kant-en-klare regel rsync-parameters af; de regels delen dezelfde oorsprong als de pakketinstallatielogica. De kern is één regel: heel {code}config/{/code} uitsluiten en alleen {code}config/app.php{/code} toestaan.
+
+::: Plug-inopdrachten
+
+::code bash
+php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: Geplande taken
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+Op de server roept crontab elke minuut {code}schedule run{/code} aan. Gebruik na het instellen {code}schedule list{/code} om de heartbeat-tijd te bekijken;
+als het niet draait, controleer dan aan de hand van de afgedrukte regel. Details staan in{link:ops/schedule.md|Geplande taken}.
+
+::: Back-up
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+Het behandelt alleen de database. Bestanden ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, uploadmap) moeten apart worden geback-upt;
+zie {link:integrate/backup-restore.md|Back-up en herstel}.
+
+:: Afsluitcodes
+
+::table
+| Code | Betekenis |
+| --- | --- |
+| 0 | Succes |
+| 1 | Mislukt (zie stderr) |
+::end
+
+Controleer in scripts voordat je met {code}&&{/code} koppelt eerst of de vorige opdracht echt 0 retourneert — {code}doctor{/code} retourneert ook 1 als het problemen vindt.
+
+:: In CI / containers
+
+::code bash
+php bin/nomen upgrade --yes     # 非交互
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} is interactief; in containers is het handiger om omgevingsvariabelen + de door de installer geschreven {code}installed.php{/code} te gebruiken.
+
+:: Valkuilen
+
+::* {b}In de verkeerde map uitgevoerd{/b}: {code}bin/nomen{/code} zoekt de configuratie op basis van {code}dirname(__DIR__){/code}; {code}php /path/bin/nomen{/code} vanaf een andere locatie werkt ook,
+   maar zorg dat {code}config/{/code} ernaast staat.
+::* {b}Geen back-up vóór {code}upgrade{/code}{/b}: het wijzigt de tabelstructuur; bij problemen kun je alleen op de back-up vertrouwen.
+::* {b}{code}restore{/code} overschrijft zonder bevestiging{/b}: standaard vraagt het; {code}--yes{/code} slaat dat over. Wees extra voorzichtig met {code}--yes{/code} in scripts.
+::* {b}CLI en FPM gebruiken niet dezelfde PHP{/b}: extensies en versies kunnen verschillen. Vergelijk met {code}which php{/code} en de FPM-versie in het paneel.
+
+:: Checklist
+
+::* [ ] {code}doctor{/code} uitgevoerd na installatie
+::* [ ] Back-up gemaakt vóór de upgrade
+::* [ ] Afsluitcodes gecontroleerd in scripts
+::* [ ] Inloggen werkt na {code}user:passwd{/code}

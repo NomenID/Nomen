@@ -1,0 +1,90 @@
+<h1>Włączanie, wyłączanie, odinstalowywanie, aktualizowanie</h1>
+
+Umieszczenie katalogu wtyczki w {code}plugins/{/code} oznacza tylko „zainstalowano". To, kiedy wykonywana jest logika instalacji i kiedy czyszczona jest konfiguracja, określają następujące cztery polecenia:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} modyfikuje tablicę {code}enabled{/code} w {code}config/plugins.php{/code} i przed zmianą zostawia kopię {code}config/plugins.php.bak{/code}. Komentarze i inne ustawienia w pliku pozostają bez zmian. Ręczna edycja tego pliku również włącza wtyczkę, ale pomija migracje i wywołania zwrotne cyklu życia.
+
+:: Co robi enable
+
+::# Sprawdza {code}requires{/code}: wersja Nomen, rozszerzenia PHP i zależności w {code}requires.plugins{/code} muszą być już włączone.
+::# Uruchamia {code}plugins/<slug>/database/migrations/*.sql{/code}.
+::# Przy pierwszym włączeniu wywołuje {code}lifecycle.install{/code} z manifestu, a następnie {code}lifecycle.enable{/code}.
+::# Zapisuje slug w {code}config/plugins.php{/code}.
+::# Odnotowuje zainstalowaną wersję i czas w {code}config/plugins/state.json{/code}.
+
+Niepowodzenie któregokolwiek kroku przerywa proces i {code}enabled{/code} nie zostanie zapisane. Przy nieudanej migracji błąd SQL jest wypisywany bez zmian; najpierw popraw SQL, potem spróbuj ponownie.
+
+:: Co robi disable
+
+Wywołuje {code}lifecycle.disable{/code}, a następnie usuwa slug z {code}enabled{/code}. {b}Dane i ustawienia zostają zachowane{/b}; ponowne {code}enable{/code}
+nie uruchomi {code}install{/code} ponownie (numer wersji nadal jest w {code}state.json{/code}).
+
+:: Co robi uninstall
+
+Najpierw trzeba wykonać {code}disable{/code}, inaczej polecenie zostanie odrzucone. Wywołuje {code}lifecycle.uninstall($purge){/code}. Polecenie {b}nie usuwa katalogu wtyczki{/b};
+katalog z kodem usuwasz sam (albo czyści go proces wdrażania/pakowania):
+
+::* Domyślnie usuwany jest tylko kod wtyczki; {code}config/plugins/<slug>.json{/code} i {code}<slug>.settings.json{/code} zostają zachowane.
+::* Dopiero z {code}--purge{/code} te dwa pliki konfiguracji witryny zostają usunięte, a wpis znika z {code}state.json{/code}.
+::* {b}Tabele danych nigdy nie są usuwane automatycznie.{/b} Jedno pomyłkowe wykonanie nie powinno zabrać lat danych; żeby wyczyścić tabele, napisz własny SQL.
+
+:: Co robi upgrade
+
+Porównuje po kolei wersję zapisaną w {code}state.json{/code} z {code}version{/code} w {code}plugin.json{/code}:
+
+::# Przetwarzana jest tylko wyższa wersja; downgrade i ta sama wersja są pomijane.
+::# Uruchamia nowo dodane migracje.
+::# Wywołuje {code}lifecycle.upgrade($from, $to){/code}.
+::# Aktualizuje {code}state.json{/code} i wyzwala {code}plugin.upgraded{/code}.
+
+Bez podania slug aktualizowane są wszystkie włączone wtyczki. Automatyczna aktualizacja rdzenia przy okazji uruchamia migracje wtyczek, ale nie wywołuje zwrotnego {code}lifecycle.upgrade{/code};
+gdy wtyczka musi przenosić dane między własnymi wersjami, po aktualizacji wykonaj dodatkowe {code}php bin/nomen plugins upgrade{/code}.
+
+:: Plik stanu
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+Plik podąża za witryną, nie leży w katalogu wtyczki; nie ginie przy nadpisaniu ani ponownej instalacji wtyczki. Usunięcie tego pliku jest równoznaczne z „zapomnieniem, co zostało zainstalowane";
+następne {code}enable{/code} uruchomi {code}install{/code} ponownie.
+
+:: Haki cyklu życia
+
+Akcje takie jak włączanie/wyłączanie są także zdarzeniami na zewnątrz; inne wtyczki mogą na nie reagować:
+
+::table
+| Hak | Kiedy | Parametry |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | Po pierwszym włączeniu, po wywołaniu zwrotnym {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | Włączenie zakończone, {code}enabled{/code} zapisane | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | Wyłączenie zakończone | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | Po odinstalowaniu | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | Uaktualnienie wersji zakończone | {code}slug, from, to, manifest{/code} |
+::end
+
+Uwaga przy pisaniu wywołań zwrotnych: te haki są wyzwalane tylko w wierszu poleceń (lub w podłączonych później operacjach w tle); nie zakładaj, że istnieje zalogowany użytkownik.
+
+:: Wycofywanie zmian
+
+::* Włączenie zepsuło coś: wykonaj {code}php bin/nomen plugins disable <slug>{/code} albo przywróć {code}plugins.php.bak{/code}.
+::* Migracja zepsuła coś: plik migracji jest już odnotowany w tabeli {code}plugin_migrations{/code}, więc zmiana SQL nie uruchomi go ponownie. Najpierw ręcznie cofnij strukturę tabeli,
+   potem usuń odpowiedni wiersz z {code}plugin_migrations{/code} i wykonaj {code}enable{/code} ponownie.
+::* Aktualizacja zepsuła coś: przywróć katalog wtyczki starszej wersji, zmień {code}installed_version{/code} w {code}state.json{/code} z powrotem na stary numer wersji
+   i wykonaj jeszcze raz {code}plugins upgrade{/code} (gdy starsza wersja nie ma odpowiadającej migracji, zostanie po prostu pominięta).

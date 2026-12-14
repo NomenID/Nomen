@@ -1,0 +1,158 @@
+<h1>Pamięć podręczna</h1>
+
+Pamięć podręczna to warstwa przyspieszająca, a nie magazyn danych. {b}Gdy pamięć podręczna zawiedzie, strona nie powinna zgłaszać błędu — po prostu działa wolniej.{/b}
+
+:: Cztery backendy
+
+Panel "Ustawienia" → "Pamięć podręczna":
+
+::table
+| Wartość | Opis |
+| --- | --- |
+| {code}auto{/code} (domyślnie) | Redis, jeśli dostępny; w przeciwnym razie pliki |
+| {code}redis{/code} | Wymusza Redis; w razie niedostępności przechodzi na pliki |
+| {code}file{/code} | Pliki, zapisywane w {code}data/cache/{/code} |
+| {code}db{/code} | Tabela bazy danych {code}cache_items{/code} |
+::end
+
+Numer bazy Redis pochodzi z {code}redis.db{/code} w {code}config/app.php{/code}; {code}REDIS_DB{/code} w {code}.env{/code} może go nadpisać. Gdy na tym samym Redisie działa wiele programów,
+{b}przydziel każdej witrynie inną bazę{/b}: przy tej samej bazie przedrostek klucza może co najwyżej zapobiec przypadkowemu usunięciu,
+ale nie uchroni przed tym, że operacje takie jak {code}SCAN{/code} czy {code}DBSIZE{/code} będą widzieć klucze innych programów.
+
+Wtyczki mogą rejestrować własny sterownik:
+
+::code php
+\Nomen\Src\Cache::registerDriver('memcached', static fn() => new MyDriver());
+::end
+
+Sterownik implementuje {code}Nomen\Src\Cache\Driver{/code} ({code}get{/code} / {code}put{/code} / {code}forget{/code}; przy braku trafienia zwraca {code}null{/code}). Aby obsłużyć czyszczenie jednym kliknięciem z panelu,
+zaimplementuj także {code}flush(){/code} z {code}Nomen\Src\Cache\Flushable{/code} — {b}usuwaj tylko własne klucze{/b}.
+
+:: Łańcuch powrotu
+
+::code
+wybrany backend → file → none
+::end
+
+Każde przejście awaryjne zapisuje do dziennika błędów wpis {code}[cache] ... niedostępny{/code}. {code}none{/code} nie jest stanem błędu: wszystko działa normalnie, tyle że za każdym razem następuje prawdziwe odczytanie.
+
+{b}Dlaczego powrót na pliki, a nie rezygnacja{/b}: pamięć podręczna plikowa nie ma zależności zewnętrznych i prawie nigdy nie zawodzi. Gdy Redis padnie, witryna nie powinna paść razem z nim.
+
+:: Co jest teraz w pamięci podręcznej
+
+::table
+| Zawartość | Klucz | TTL |
+| --- | --- | --- |
+| Strona wersji {code}/special/version{/code} | {code}special:version:<locale>{/code} | 60 sekund |
+| Sprawdzanie "najnowszej stabilnej wersji" | {code}update_check.latest{/code} | 30 minut |
+| Lista stron Pages | {code}pages:v<generacja>:all:<public\|drafts>{/code} | 10 minut |
+| HTML treści Pages + spis treści | {code}pages:md:v<wersja>:<hash treści>{/code} | 7 dni |
+| Wyniki wyszukiwania (z wtyczką search) | {code}search:<sha1>{/code} | {code}cache_ttl{/code}, domyślnie 300 sekund |
+::end
+
+Strona wersji musi odczytywać manifesty i pliki licencji wtyczek i skórek; 60 sekund pamięci podręcznej wystarczy, by uniknąć wielokrotnych skanów. {b}Klucz zawiera locale{/b}:
+wcześniej go brakowało i po zmianie języka cała strona była po angielsku (naprawione w 1.3.5).
+
+Pamięć podręczna treści Pages używa jako klucza {b}hasha treści{/b}: zmiana jednego znaku oznacza nowy klucz, a stare wpisy same wygasną.
+
+:: Jak unieważnić przy zmianie treści
+
+Tworzenie, edycja, usuwanie, import i zmiana menu stron Pages wywołują {code}Cache::bump('pages'){/code}: numer generacji rośnie o 1,
+a wszystkie stare klucze {code}pages:v<generacja>:*{/code} natychmiast przestają być trafiane — nie trzeba ich szukać pojedynczo. TTL to tylko siatka bezpieczeństwa.
+
+Gdy wtyczka chce buforować grupę danych, która unieważnia się cała przy jednej zmianie, rób tak samo:
+
+::code php
+$key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
+$items = Cache::remember($key, 600, static fn(): array => Store::items($id));
+
+// po zmianie danych
+Cache::bump('bookmarks');
+::end
+
+:: Czyszczenie pamięci podręcznej
+
+Panel "Ustawienia" → "Pamięć podręczna" → "Wyczyść pamięć podręczną". Czyszczone są tylko klucze pod {b}przedrostkiem tej witryny{/b}:
+
+::* Pliki: usuń {code}data/cache/*.cache{/code}
+::* Baza danych: opróżnij {code}cache_items{/code}
+::* Redis: znajdź przez {code}SCAN{/code} klucze {code}nomen:cache:<hash witryny>:*{/code} i usuń je — {b}nie {code}FLUSHDB{/code}{/b}: w tej samej bazie mogą być jeszcze inne programy
+
+Jeśli backend sterownika wtyczki nie implementuje {code}Flushable{/code}, panel poinformuje, że czyszczenie nie jest obsługiwane — nie będzie udawał, że wyczyścił.
+
+Odpowiednik w wierszu poleceń:
+
+::code bash
+# pamięć podręczna plikowa
+rm -rf data/cache/*
+
+# Redis: wyczyść tylko przedrostek tej witryny (numer bazy w REDIS_DB w .env)
+redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<hash witryny>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
+::end
+
+Kiedy trzeba czyścić:
+
+::* Po aktualizacji strona wersji pokazuje jeszcze stary numer (albo poczekaj 60 sekund).
+::* Zmieniono manifesty wtyczek / skórek, ale strona wersji się nie zmieniła.
+::* Zmieniono backend pamięci podręcznej, a stara pamięć plikowa nie jest już odczytywana (można ręcznie usunąć {code}data/cache/{/code}).
+
+:: Pojemność i odzysk
+
+Pamięć podręczna nie powinna kłaść witryny z powodu "zapchania". Każda z trzech warstw ma własny limit:
+
+::table
+| Backend | Sposób odzysku |
+| --- | --- |
+| {code}file{/code} | Każdy zapis ma 1/50 szansy na porządki: najpierw usuwanie wygasłych plików; powyżej {code}file_max_mb{/code} usuwanie najstarszych, aż do 80% |
+| {code}db{/code} | Przy zapisie usuwane są wygasłe wiersze; pojedynczy wpis powyżej 8 MB w ogóle nie jest buforowany |
+| {code}redis{/code} | Każdy wpis ma TTL i wygasa sam przez Redis; pojedynczy wpis powyżej 8 MB w ogóle nie jest buforowany |
+::end
+
+{b}{code}maxmemory-policy{/code} w Redis to parametr poziomu instancji — nie patrzy na przedrostki ani bazy.{/b} Jeśli instancja ma ustawione {code}noeviction{/code},
+przy pełnej pamięci wszystkie zapisy kończą się niepowodzeniem (nieudany zapis cache to tylko brak trafienia, ale nieudany zapis sesji oznacza wylogowanie). Przedrostek gwarantuje, że "przy czyszczeniu
+usuwamy tylko swoje", ale nie gwarantuje, że "przy przepełnieniu usuwane są tylko nasze". We wspólnej instancji ustaw politykę na {code}volatile-lru{/code}
+(usuwaj tylko klucze z TTL) albo uruchom dla tej witryny osobną instancję Redis.
+
+:: Elementy konfiguracji
+
+::table
+| Element | Miejsce |
+| --- | --- |
+| Wybór backendu | {code}site_settings.cache.backend{/code}, panel "Ustawienia" |
+| Limit pamięci plikowej | {code}cache.file_max_mb{/code} w {code}config/app.php{/code} (domyślnie 64) albo zmienna środowiskowa {code}CACHE_FILE_MAX_MB{/code} |
+| Połączenie Redis | sekcja {code}redis{/code} w {code}config/app.php{/code}, {code}REDIS_*{/code} w {code}.env{/code} |
+| Katalog pamięci plikowej | {code}data/cache/{/code} |
+::end
+
+Gdy połączenie z Redis zawiedzie, również sesja przechodzi awaryjnie ({code}[Session] Redis niedostępny, powrót do magazynu plikowego{/code}) — to dwie niezależne decyzje.
+
+:: Użycie we wtyczce
+
+::code php
+use Nomen\Src\Cache;
+
+$value = Cache::remember('bookmarks:top', 300, static fn() => Store::top(10));
+::end
+
+Cztery zasady:
+
+::* {b}Klucz niech ma odpowiedni przedrostek i wymiar{/b} ({code}bookmarks:top{/code} zamiast {code}top{/code}). Wiele wtyczek dzieli jedną przestrzeń pamięci podręcznej.
+::* {b}TTL ustalaj według tego, "jak długo stare dane są do przyjęcia"{/b}, a nie "im dłużej, tym lepiej".
+::* {b}Nie buforuj rzeczy, które "muszą być na bieżąco"{/b}: salda, sprawdzanie uprawnień i liczniki rate-limit nie powinny iść do pamięci podręcznej.
+::* {b}Gdy cała grupa danych unieważnia się razem, używaj {code}generation{/code} / {code}bump{/code}{/b}; nie wołaj przy zapisie pojedynczo {code}forget{/code} — jedno przeoczenie oznacza trwałe nieaktualne dane.
+
+:: Pułapki
+
+::* {b}Brak locale w kluczu{/b}: na stronach wielojęzycznych pojawia się "cała strona po angielsku" — takie błędy trudno odtworzyć (trzeba najpierw zmienić język).
+::* {b}Mieszanie Redis i plików{/b}: po zmianie backendu stare klucze nie są odczytywane; nie licz na "po powrocie znów trafię".
+::* {b}Traktowanie pamięci podręcznej jak magazynu{/b}: to, co znika po jednym czyszczeniu, nie może być źródłem danych.
+::* {b}Dwie kopie tej samej pamięci{/b}: nie buforuj tych samych danych osobno w rdzeniu i we wtyczce — prędzej czy później logika unieważniania się rozjedzie.
+
+:: Lista kontrolna
+
+::* [ ] Środowisko produkcyjne używa Redis lub {code}auto{/code}
+::* [ ] Każdy program na tym samym Redisie używa innej bazy
+::* [ ] W wspólnej instancji Redis polityka nie jest {code}noeviction{/code}
+::* [ ] Przy czyszczeniu pamięci podręcznej czyści się tylko przedrostek tej witryny
+::* [ ] Klucze pisane przez wtyczki mają przedrostek i TTL
+::* [ ] Katalog pamięci podręcznej jest monitorowany (pamięć plikowa ma limit, ale sam dysk też trzeba pilnować)

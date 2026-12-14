@@ -1,0 +1,87 @@
+<h1>Rodzina i opieka</h1>
+
+Przeznaczone dla kont nieletnich: jedna grupa rodzinna, kilku opiekunów i konta pod opieką. {b}Domyślnie wyłączone{/b}; aby z tego korzystać, włącz {code}guardians{/code}
+w {code}app.features{/code} w pliku {code}config/installed.php{/code} (lub {code}FEATURE_GUARDIANS=1{/code}).
+
+:: Co się pojawia po włączeniu
+
+::table
+| Możliwość | Opis |
+| --- | --- |
+| Sprawdzanie wieku zgody | przy rejestracji ustala się według kraju, czy konto należy do nieletniego ({code}config/consent-age.php{/code}) |
+| Zgoda rodzica | konto nieletniego ma albo zweryfikowany e-mail, albo potwierdzenie rodzica ({code}consent_at{/code}) |
+| E-mail rodzica | adres rodzica może odbierać e-maile potwierdzające dla dziecka |
+| Strona rodziny | {code}/family{/code}: zarządzanie członkami, zaproszeniami i rozwiązywaniem relacji |
+::end
+
+Tabela wieku jest ustalana per kraj; kraje nieuwzględnione używają {code}default{/code} (16). Wartości to decyzja produktowa; podstawa prawna jest zapisana w
+{code}config/consent-age-sources.php{/code}.
+
+:: Dane
+
+::code
+family_groups    grupy rodzinne (mają unid)
+family_members   członkowie: kto jest czyim opiekunem, status zaproszenia, czy relacja została rozwiązana
+::end
+
+Konto nieletniego należy do jednej grupy rodzinnej; opiekun może być w kilku grupach. {b}Rozwiązanie relacji nie jest usuwaniem wiersza{/b} — oznacza się czas,
+zostaje ślad do audytu.
+
+:: Strony i punkty końcowe
+
+::table
+| Ścieżka | Działanie |
+| --- | --- |
+| {code}/family{/code} | strona rodziny: lista członków, oczekujące zaproszenia |
+| {code}POST /family/invite-parent{/code} | zaproszenie rodzica |
+| {code}POST /family/accept{/code} | przyjęcie zaproszenia |
+| {code}POST /family/guardian/add{/code} | dodanie opiekuna |
+| {code}POST /family/child/create{/code} | utworzenie konta dziecka |
+| {code}POST /family/child/profile{/code} | rodzic zmienia płeć / datę urodzenia dziecka |
+| {code}POST /family/claim{/code}, {code}/claim/send{/code} | przejęcie (powiązanie konta dziecka z bieżącą rodziną) |
+| {code}POST /family/leave{/code} | opuszczenie grupy rodzinnej |
+| {code}POST /family/release{/code} | rozwiązanie stosunku opieki |
+| {code}POST /family/child/reset{/code}, {code}/reset/send{/code} | zresetowanie hasła dziecka |
+| {code}GET /family/child/status{/code} | status konta dziecka |
+::end
+
+:: Związek z bramką weryfikacji
+
+Po zalogowaniu „bramka weryfikacji e-mail” przepuszcza dwa przypadki:
+
+::# {code}users.email_verified = 1{/code} (własny e-mail konta jest zweryfikowany);
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} jest prawdziwe (rodzic potwierdził).
+
+Konto dziecka może więc w ogóle nie mieć e-maila i dzięki ścieżce rodzica trafia do normalnego użytkowania. {b}Oznacza to też, że konta potwierdzone przez rodzica pomijają weryfikację e-mail{/b}
+— to zamierzone, inaczej nieletnie dzieci nie mogłyby korzystać z usługi.
+
+:: Sprawdzanie opieki we wtyczkach
+
+Nie pisz własnego SQL:
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} ma też {code}childMembership(){/code}, {code}guardianConfirmed(){/code} i {code}createUnclaimedGroup(){/code}.
+
+:: Pułapki
+
+::* {b}Przełącznik funkcji decyduje tylko, czy jest włączona, nie zmienia wyniku oceny{/b}: po włączeniu wiek zgody nadal liczy się według {code}consent-age.php{/code};
+  włączenie funkcji niczego nie rozluźnia.
+::* {b}Konto dziecka bez e-maila to stan normalny{/b}: nie zakładaj we wtyczkach, że każde konto ma e-mail.
+::* {b}E-mail rodzica a konto rodzica to nie to samo{/b}: rodzic może nie mieć konta, tylko adres do odbierania wiadomości.
+::* {b}Rozwiązanie opieki działa natychmiast{/b}: po rozwiązaniu konto dziecka wraca do stanu „musi samodzielnie zweryfikować e-mail” i może zostać przekierowane na stronę aktywacji.
+::* {b}Tabelę wieku zgody trzeba utrzymywać{/b}: podążaj za zmianami przepisów, a po zmianie zrestartuj (PHP ponownie czyta pliki konfiguracyjne).
+
+:: Lista kontrolna
+
+::* [ ] {code}features.guardians{/code} jest włączone
+::* [ ] {code}consent-age.php{/code} ma wiek dla krajów docelowych
+::* [ ] Rodzice mogą otrzymywać e-maile z zaproszeniem (SMTP działa)
+::* [ ] Konto dziecka może zostać potwierdzone przez rodzica, a potem normalnie używane
+::* [ ] Zachowanie po rozwiązaniu opieki jest zgodne z oczekiwaniami

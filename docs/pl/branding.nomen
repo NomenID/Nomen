@@ -1,0 +1,146 @@
+<h1>Marka i wygląd</h1>
+
+Nazwa witryny, logo, prawa autorskie, linki prawne, stopka i strona główna pochodzą z dwóch miejsc: wartości domyślnych w {code}config/brand.php{/code} oraz rzeczywistych wartości w "Ustawieniach" panelu administracyjnego.
+{b}Nie zapisuj tych rzeczy na sztywno w layoutach i szablonach{/b} — inaczej zmiana nazwy witryny oznacza edycję mnóstwa plików.
+
+:: Wszystkie klucze brand.php
+
+::table
+| Klucz | Zmienna środowiskowa | Opis |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | nazwa witryny; używana w tytule, nagłówku, stopce i prefiksie tematu wiadomości |
+| {code}base_url{/code} | {code}APP_URL{/code} | adres bezwzględny ({code}https://example.com{/code}, bez ukośnika na końcu) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | publiczny adres e-mail pomocy, pokazywany na stronach |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | odbiorca powiadomień o zgłoszeniach administracyjnych, oddzielny od powyższego |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | nazwa ciasteczka sesji |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | logo witryny; używane w nagłówku / favicon / stopce; puste oznacza ikonę z pakietu |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | linia praw autorskich w stopce; pusta nie jest wyświetlana |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | odpowiednie zmienne środowiskowe | strony polityki; puste nie są wyświetlane |
+| {code}policies{/code} | — | maksymalnie trzy polityki; {code}role{/code} przyjmuje {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | dodatkowe warunki, bez limitu liczby, pokazywane jako osobna grupa |
+| {code}legal_links{/code} | — | lista linków do oświadczeń prawnych na stronach uwierzytelniania |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | nazwa zespołu wsparcia; pusta wpisuje "zespół wsparcia" |
+| {code}footer_links{/code} | — | tablica linków stopki |
+| {code}powered_by{/code} | — | {code}Powered by Nomen{/code} w stopce; {code}false{/code} wyłącza |
+::end
+
+:: Linia praw autorskich może zawierać link
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[tekst](link){/code} jest renderowane jako {code}<a>{/code}; reszta jest escapowana. Obsługiwana jest tylko ta jedna składnia — nie wkładaj tu HTML-a.
+
+:: Różnica między trzema rodzajami linków prawnych
+
+::table
+| Klucz | Gdzie się pojawia | Liczba |
+| --- | --- | --- |
+| {code}policies{/code} | pole wyboru na stronie rejestracji, stopka | maksymalnie 3, {code}role{/code} decyduje o przeznaczeniu |
+| {code}additional_terms{/code} | osobna grupa | bez limitu |
+| {code}legal_links{/code} | dół stron logowania / klucza tymczasowego | bez limitu; puste przechodzi na trzy z {code}privacy_url{/code} |
+::end
+
+Gdy {code}label{/code} pozycji {code}policies{/code} jest puste, {code}privacy{/code} / {code}terms{/code} używają kluczy słownikowych (które są tłumaczone), a {code}other{/code} musi mieć własny label.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}Liczy się to, co zmieniono w panelu administracyjnym{/b}; {code}brand.php{/code} zawiera tylko wartości domyślne.
+
+:: Logo
+
+Dwie drogi:
+
+::# Wgraj je w "Ustawieniach" panelu administracyjnego (135×135, limit 2 MB, ląduje w {code}public/assets/develops/{/code}).
+::# Podaj adres bezpośrednio: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+Gdy serwerowi brakuje GD lub katalog nie jest zapisywalny, wgrywanie automatycznie degraduje do "wypełnienia linkiem". {b}favicon również używa tego samego pliku{/b},
+więc najlepiej, by był to kwadratowy SVG lub PNG.
+
+:: Trzy tryby strony głównej
+
+Wybiera się je w "Stronie głównej" panelu administracyjnego:
+
+::table
+| Tryb | Renderowanie | Kiedy użyć |
+| --- | --- | --- |
+| Domyślny | {code}templates/home.php{/code} | większość witryn |
+| Wskazana strona Pages | {code}templates/home-page.php{/code} | gdy strona główna jest jednym dokumentem |
+| Własny szablon | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | gdy układ ma być w pełni własny |
+::end
+
+Przykład własnego szablonu ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+W tablicy zwracanej przez plik szablonu {code}sections{/code} jest tablicą fragmentów HTML. {b}Ten HTML nie jest escapowany{/b}, więc pisz tylko ciągi, nad którymi masz kontrolę.
+
+:: Tytuł / podtytuł / przyciski strony głównej
+
+Te elementy domyślnej strony głównej są odczytywane z panelu; gdy są puste, przechodzą na wartości domyślne ze słownika:
+
+::table
+| Ustawienie | Gdy puste |
+| --- | --- |
+| Tytuł | nazwa witryny |
+| Podtytuł | "Galaktyka wolnych kont" (tłumaczone per język) |
+| Główny przycisk | "Pobierz", prowadzący do {code}/w/download{/code} |
+| Drugi przycisk | "Demo", prowadzący do {code}/login{/code} |
+::end
+
+Dolny rząd linków (dokumentacja / informacje o wersji / GitHub) można ukrywać pojedynczo, można też dodać własne linki.
+
+:: Stopka
+
+Wszystko przechodzi przez {code}Footer::render(){/code}: najpierw szuka {code}config/footer.php{/code}, a jeśli go nie ma, używa {code}partials/footer.php{/code} bieżącej skórki.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+Fragment może używać {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}. Wtyczki dodają linki przez {code}footer.links{/code} i zmieniają końcowy HTML przez {code}footer.html{/code}.
+
+{code}config/footer.php{/code} {b}nie trafia do gita{/b} (zawiera rzeczy specyficzne dla witryny) i nie jest nadpisywany podczas aktualizacji.
+
+:: Inne miejsca używające marki
+
+Wartości {code}Brand{/code} są również używane przez:
+
+::* prefiks tematu wiadomości ({code}EmailTemplate::subjectPrefix(){/code})
+::* issuer TOTP (nazwa pokazywana w aplikacjach uwierzytelniających)
+::* nazwę RP WebAuthn (nazwę w oknie biometrycznym)
+::* prefiks tytułu powiadomień w witrynie
+
+Po zmianie nazwy witryny wszystko to zmienia się razem; nie trzeba edytować każdego osobno.
+
+:: Pułapki
+
+::* {b}{code}base_url{/code} z ukośnikiem na końcu{/b}: składane linki stają się {code}//login{/code}, a callbacki OAuth również przestają się zgadzać.
+::* {b}Nazwa witryny zmieniona w panelu, a e-maile wciąż pokazują starą{/b}: prefiks wiadomości czyta tę samą konfigurację marki — sprawdź {code}app.name{/code} w {code}installed.php{/code}.
+::* {b}HTML w linii praw autorskich{/b}: obsługiwane jest tylko {code}[tekst](link){/code}; rzeczy takie jak {code}<br>{/code} wyświetlą się dosłownie jako tekst.
+::* {b}Po wyłączeniu {code}powered_by{/code}{/b}: stopka nie ma już wejścia do strony wersji, więc czysty HTML nie ma linku do {code}/special/version{/code}.
+
+:: Lista kontrolna
+
+::* [ ] Nazwa witryny, {code}base_url{/code} i adres pomocy są wypełnione
+::* [ ] Logo jest kwadratowe, a favicon wyświetla się poprawnie
+::* [ ] Wszystkie linki prawne otwierają prawdziwe strony
+::* [ ] Każdy z trzech trybów strony głównej został raz wypróbowany
+::* [ ] Linia praw autorskich i linki w stopce są poprawne
+::* [ ] Otworzono na telefonie

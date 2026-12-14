@@ -1,0 +1,112 @@
+<h1>Penggantian Templat</h1>
+
+Cara kulit mengubah rupa ialah {b}meletakkan fail dengan nama yang sama{/b}. Apabila teras merender {code}login{/code}, ia mencari direktori kulit dahulu; jika dijumpai, fail anda digunakan; jika tidak, fail teras digunakan.
+
+:: Susunan carian
+
+{code}Response::view('login', $data){/code}:
+
+::# {code}skins/<skin>/templates/login.php{/code} milik kulit semasa
+::# {code}skins/<default>/templates/login.php{/code} milik kulit lalai
+::# {code}templates/login.php{/code} milik teras
+
+Templat plugin ({code}@<slug>/<name>{/code}) mempunyai satu lapisan lagi:
+
+::# Kulit semasa {code}skins/<skin>/templates/@example/list.php{/code}
+::# Kulit lalai {code}skins/<default>/templates/@example/list.php{/code}
+::# Plugin sendiri {code}plugins/example/templates/list.php{/code}
+
+Jadi {b}templat plugin juga boleh diseragamkan penampilannya oleh kulit{/b} — inilah kunci yang membolehkan plugin dan kulit diselenggara secara berasingan.
+
+:: Apa yang perlu diganti
+
+::table
+| Yang ingin diubah | Penggantian | Keterangan |
+| --- | --- | --- |
+| Susun atur halaman log masuk | {code}templates/login.php{/code} | Nama medan borang dan {code}action{/code} tidak boleh diubah; jika diubah, log masuk akan rosak |
+| Halaman pendaftaran | {code}templates/register.php{/code} | Sama seperti di atas |
+| Halaman utama | {code}templates/home.php{/code} | Jika hanya susun atur, lebih mudah menukar tajuk dan butang di "Halaman Utama" dalam bahagian belakang |
+| Kulit halaman khas | {code}templates/special.php{/code} | Halaman versi dan halaman lesen kedua-duanya menggunakannya |
+| Empat halaman pemulihan akaun | {code}templates/recovery*.php{/code} | Keempat-empatnya satu kumpulan; ubah satu, ubah semuanya |
+::end
+
+Untuk melihat pemboleh ubah yang boleh digunakan setiap templat, rujuk {link:../templates/index.md|Rujukan Templat} — dokumen itu dijana daripada semua titik panggilan {code}Response::view(){/code}, lebih boleh dipercayai daripada senarai tulisan tangan.
+
+:: Pemboleh ubah diberikan oleh pemanggil
+
+Pemboleh ubah dalam templat datang daripada tatasusunan dalam {code}Response::view('login', [...]){/code}; kulit tidak boleh menuntut satu lagi tanpa sebab. Untuk menambah pemboleh ubah pada templat, hanya kod teras yang boleh diubah — jadi {b}apabila menggantikan templat, gunakan pemboleh ubah asal seperti sedia ada{/b}, jangan tambah sendiri.
+
+Satu contoh sebenar (pemboleh ubah {code}templates/login.php{/code}):
+
+::code php
+/**
+ * @var string $error
+ * @var bool $success
+ * @var string $redirect_to
+ * @var bool $requireCaptcha
+ * @var array $failedMethods
+ * @var array $methods
+ */
+::end
+
+Apabila mengubah rupa, kekalkan semua pemboleh ubah ini; hanya sentuh struktur HTML dan class.
+
+:: Kulit halaman dan hierarki kandungan
+
+Susun atur ({code}layouts/{/code}) bertanggungjawab untuk kulit, manakala templat ({code}templates/{/code}) untuk kandungan. Kedua-duanya dipisahkan:
+
+::* Hanya menukar pengepala/kaki halaman → sentuh susun atur
+::* Hanya menukar bahagian dalam sesebuah halaman → sentuh templat
+::* Menukar warna → sentuh pemboleh ubah CSS (lihat {link:assets.md|Aset Statik})
+
+Menyalin semua HTML halaman ke dalam templat dan meninggalkan susun atur dengan hanya {code}$content{/code} juga boleh berfungsi, tetapi apabila teras mengemas kini susun atur (misalnya menambah meta baharu), anda akan ketinggalan. {b}Jika anda boleh mengubah hanya susun atur, jangan salin templat.{/b}
+
+:: Tiga mod halaman utama
+
+Halaman utama bukan templat tetap; ia bergantung pada cara "Halaman Utama" dikonfigurasikan di bahagian belakang:
+
+::table
+| Mod | Render |
+| --- | --- |
+| Lalai | {code}templates/home.php{/code} |
+| Menentukan halaman Pages | {code}templates/home-page.php{/code} (kandungan datang daripada kandungan halaman) |
+| {code}config/home-*.php{/code} | {code}templates/home-custom.php{/code} (kulit; kandungan dipulangkan oleh fail itu) |
+::end
+
+Menggantikan {code}home.php{/code} hanya mempengaruhi mod pertama. Jika pemilik tapak menukar mod, penggantian anda tidak lagi berkuat kuasa — ini adalah tingkah laku yang dijangka, bukan pepijat.
+
+:: Serpihan khas kulit
+
+Kulit boleh mempunyai {code}partials/{/code} sendiri, dan {code}require{/code} terus dalam susun atur:
+
+::code php
+<?php require __DIR__ . '/../partials/header-ad.php'; ?>
+::end
+
+{b}Serpihan yang tidak bertujuan untuk diganti boleh ditulis begini tanpa masalah{/b}; jika serpihan ini juga ingin membolehkan "kulit semasa" diganti oleh kulit lain (misalnya anda membuat keluarga kulit), letakkannya dalam {code}templates/{/code} dan ambil dengan {code}Skins::template(){/code}:
+
+::code php
+<?php require \Nomen\Src\Skins::template('_site_sky'); ?>
+::end
+
+Dua serpihan awam teras ({code}_lang_picker{/code}, {code}_mobile_menu{/code}) menggunakan cara ini; kulit boleh menggantikannya dan plugin juga boleh menggunakannya semula.
+
+:: Jangan ubah fail teras
+
+{code}templates/{/code} dan {code}public/css/{/code} adalah milik teras; jika kulit mengubahnya, naik taraf seterusnya akan menimpa perubahan itu. Letakkan semua perubahan dalam direktori kulit:
+
+::code
+skins/example/
+├── layouts/
+├── templates/
+├── partials/
+├── i18n/
+└── assets/          由 /skin-assets/example/ 发出
+::end
+
+:: Senarai semak
+
+::* [ ] Tiada satu pun pemboleh ubah dalam templat yang diganti hilang
+::* [ ] {code}method{/code} / {code}action{/code} / nama medan / medan CSRF borang semuanya tidak disentuh
+::* [ ] Ketiga-tiga mod halaman utama masing-masing telah ditukar sekali dan diperiksa
+::* [ ] Kembali ke kulit lalai, tapak masih berfungsi (menunjukkan penggantian tidak mencemarkan teras)

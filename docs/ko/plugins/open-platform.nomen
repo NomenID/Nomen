@@ -1,0 +1,76 @@
+<h1>Open Platform: 개발자 포털</h1>
+
+타사 애플리케이션을 위한 셀프서비스 진입점: 개발자 등록, OAuth 앱 만들기, 내 앱 보기, 콜백 주소와 scope 변경. 이 플러그인을 켜지 않아도 관리자는 관리 패널의 «앱» 페이지에서 앱을 만들 수 있습니다 — 코어 {code}OAuthClients{/code}는 플러그인에 의존하지 않습니다.
+
+:: 설치
+
+패키지에 포함되어 기본적으로 활성화되어 있습니다. 필요 없으면 {code}enabled{/code}에서 제거하면 {code}/open{/code}이 즉시 사라지고, 기존 앱은 그대로 인증(authorize)할 수 있습니다.
+
+:: 설정
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+관리 패널의 «연결 지점» 페이지에서 변경할 수 있습니다.
+
+:: 여는 주소
+
+::table
+| 주소 | 대상 | 용도 |
+| --- | --- | --- |
+| {code}GET /open{/code} | 공개 | 포털 홈페이지, 할 수 있는 일 소개 |
+| {code}GET /open/dashboard{/code} | 로그인 | 내 앱 목록 |
+| {code}GET /open/settings{/code} | 로그인 | 개발자 프로필 |
+| {code}POST /open/register{/code} | 로그인 | 개발자 등록 |
+| {code}POST /open/profile{/code} | 로그인 | 개발자 프로필 변경 |
+| {code}GET/POST /open/apps/create{/code} | 로그인 | 새 앱 만들기 |
+| {code}GET /open/apps/{clientId}{/code} | 로그인 | 앱 상세 |
+| {code}POST /open/apps/{clientId}/update{/code} | 로그인 | 콜백 주소, scope, 이름 변경 |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | 로그인 | secret 재설정 (기존 것은 즉시 무효) |
+| {code}POST /open/apps/{clientId}/delete{/code} | 로그인 | 앱 삭제 |
+::end
+
+관리 패널에는 «개발자» 페이지({code}/admin/developers{/code})도 있으며, 관리자는 모든 개발자를 보고 아무 계정이나 활성화하거나 비활성화할 수 있습니다.
+
+:: 데이터
+
+::table
+| 테이블 | 저장 내용 |
+| --- | --- |
+| {code}developers{/code} | 개발자 프로필: 소속 계정, 이름, 아이콘, API 토큰 해시, 상태 |
+| {code}oauth_clients{/code} | 앱 자체(코어 테이블). {code}developer_id{/code}가 개발자를 가리킵니다 |
+::end
+
+개발자는 {code}developer_id{/code}가 자신인 앱만 볼 수 있습니다. {b}이 소유 판단은 플러그인 안에서 이루어지며{/b}, 코어는 관여하지 않습니다.
+
+:: 코어와의 역할 분담
+
+::table
+| 작업 | 담당 |
+| --- | --- |
+| 앱 만들기 / 수정 / 삭제 | 플러그인 (관리 패널에서도 가능) |
+| 인증 페이지, 코드 발급, 토큰 교환 | 코어 {code}OAuthController{/code} |
+| 사용자의 인증 기록 | 코어 {code}user_authorizations{/code} |
+| 앱 목록의 «개발자» 열 | 플러그인이 {code}admin.apps.list{/code} 훅으로 추가 |
+::end
+
+따라서 플러그인을 비활성화해도 앱은 남아 인증할 수 있고, 개발자 자신이 관리 인터페이스를 보지 못할 뿐입니다.
+
+:: 함정
+
+::* {b}secret은 한 번만 표시됩니다{/b}. 재설정 후 기존 secret은 즉시 무효가 되어 연결 측이 끊깁니다 — 재설정 전에 사용자에게 알려 주세요.
+::* {b}콜백 주소는 바이트 단위로 일치해야 합니다{/b}. 포털에서 바꾼 뒤 연결 측에도 같은 변경을 알려야 하며, 그렇지 않으면 {code}invalid_grant{/code}입니다.
+::* {b}개발자 ≠ 관리자{/b}. 개발자는 앱을 만들 수 있지만 관리 패널에는 들어갈 수 없습니다. 관리자는 어떤 앱의 설정이든 변경할 수 있습니다.
+::* {b}앱을 삭제해도 이미 발급된 토큰은 취소되지 않습니다{/b}. 앱을 삭제해도 사용자가 이미 받은 access_token은 만료까지 계속 사용할 수 있습니다.
+
+:: 체크리스트
+
+::* [ ] {code}base_path{/code}가 다른 라우트와 충돌하지 않음
+::* [ ] 포털 홈페이지가 열림
+::* [ ] 일반 계정으로 «개발자 등록 → 앱 만들기 → secret 받기»를 끝까지 진행
+::* [ ] 새 앱의 인증 페이지가 정상적으로 확인됨

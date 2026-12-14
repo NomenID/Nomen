@@ -1,0 +1,219 @@
+<h1>Bot-sleutels</h1>
+
+Beperkte sleutels voor scripts, CI-taken of AI-tools. Sleutels worden alleen op deze site uitgegeven; wanneer een bronsite een sleutel ontvangt, verifieert die deze hier. Deze site voert de daadwerkelijke bewerkingen niet uit namens de bronsite.
+
+Dit is een optionele functie, standaard uitgeschakeld. Zo schakel je hem in: voeg {code}'botkeys' => true{/code} toe aan {code}features{/code} in {code}config/installed.php{/code}, of stel {code}FEATURE_BOTKEYS=1{/code} in. Nieuw geïnstalleerde sites kunnen hem aanvinken in de stap «Extensies» van de installatiewizard.
+
+:: Sleutels
+
+::* Formaat: {code}clbk_{/code} plus een willekeurige reeks van 43 tekens; slechts één keer getoond bij het aanmaken, en in de database wordt alleen de SHA-256-hash opgeslagen.
+::* Elke sleutel hoort bij één gebruiker en kan meerdere platforms tegelijk dekken (deze site / ecosysteemsites); elk platform draagt zijn eigen set scopes en een optionele bronnen-allowlist.
+::* De geldigheid wordt bij uitgifte vastgelegd en kan daarna alleen worden bekeken: in dagen (standaard 30, opties 1 / 7 / 30 / 90), met een specifieke einddatum, of zonder vervaldatum (die optie verdwijnt wanneer de siteconfiguratie {code}ttl.allow_never{/code} uit staat). Het standaardmaximum is 90 dagen; {code}ttl.max_days{/code} kan tot 365 worden verhoogd.
+::* Verlopen sleutels worden automatisch ingetrokken: de planner (scheduler) markeert elk uur sleutels die hun vervaldatum zijn gepasseerd als {code}expired{/code}; het verificatie-eindpunt weigert verlopen sleutels toch al, dus deze stap houdt alleen de status in de lijst kloppend.
+::* Na uitgifte kunnen naam, platforms, rechten, de bronnen-allowlist en de schakelaar «Volledige toegang» worden gewijzigd; reeds ingetrokken of verlopen sleutels kunnen alleen van naam veranderen.
+::* Volledige toegang is een schakelaar per sleutel: staat hij aan, dan worden schrijfbewerkingen binnen het bereik van de sleutel direct uitgevoerd, zonder goedkeuring per bewerking (ook destructieve acties). Zowel bij uitgifte als bij bewerken moet een risicowaarschuwing van 5 seconden worden gelezen; de aftelling bestaat alleen in de frontend.
+::* Intrekking gaat onmiddellijk in. Na intrekking of verval kan de sleutel op de pagina worden «verwijderd» — alleen de rij van de sleutel wordt verwijderd; het activiteitenlogboek en goedkeuringsregistraties blijven behouden.
+::* Toegangspunt: {b}Instellingen → Bot keys{/b} ({code}/settings/bot{/code}). {code}/bot{/code} verwijst door naar het nieuwe adres; de goedkeuringspagina staat nog steeds op {code}/bot/approvals/{uid}{/code}.
+
+De webpagina's voor uitgifte en beheer van sleutels vereisen dat {code}features.botkeys{/code} aan staat; om een OAuth-app sleutels aan gebruikers te laten uitgeven, moet {code}bot.keys{/code} worden geregistreerd in de client-scopes van de app en in {code}clients{/code} van {code}config/botkeys.php{/code} aan het bijbehorende audience worden gekoppeld (plugins kunnen zich ook via de {code}bot.clients{/code}-hook registreren — zie «Uitbreidingspunten» hieronder). Sleutels die door een app zijn uitgegeven, kunnen alleen op het platform van die app zelf blijven, en gebruikers kunnen ze vanaf de pagina ook niet naar een ander platform verplaatsen.
+
+{code}bot.keys{/code} staat op de autorisatiepagina vermeld als {b}hoog risico{/b}: standaard niet aangevinkt, en het aanvinken vereist nog een extra bevestiging vóór het verzenden. De risiconiveaus staan in {link:oidc.md|OpenID Connect}, onder «Scopes en risico». Op sites met de plug-in voor snel inloggen slaan first-party-apps de hele bevestigingspagina over, dus gebruikers zien deze melding nooit.
+
+:: Hoe gebruikers het gebruiken
+
+Open {b}Instellingen → Bot keys{/b}, voer een naam in, vink de platforms aan, kies in elk platform de rechten per «bron → niveau» (geen / lezen / schrijven, schrijven omvat lezen), vink indien nodig de site-allowlist aan en kies daarna de geldigheid. Om de schrijfbewerkingen van deze sleutel van goedkeuring vrij te stellen, zet je «Volledige toegang toestaan» aan en bevestig je na het lezen van de waarschuwing van 5 seconden. De sleutel wordt maar één keer getoond.
+
+Onder de rechttabel van elk platform staat een vaste rij, «Inhoud gemaakt door deze BotKey», altijd aangevinkt en niet uit te vinken. Ze verruimt alleen de bronnen die deze sleutel kan bereiken, zonder extra rechten te verlenen: is alleen lezen geselecteerd, dan is zelfs wat je zelf maakt alleen-lezen; met schrijfrechten wordt wat je zelf maakt niet beperkt door de site-allowlist.
+
+De lijst toont per sleutel de status (actief / verlopen / ingetrokken), de platforms, een rechtenoverzicht, aanmaaktijd, vervaltijd en laatste gebruikstijd. Actieve sleutels kunnen worden bewerkt of ingetrokken; verlopen en ingetrokken sleutels kunnen worden verwijderd.
+
+Standaard worden schrijfaanroepen van een bot niet direct uitgevoerd: hij ontvangt {code}202{/code} en een goedkeuringsadres, de gebruiker bekijkt het overzicht op {code}/bot/approvals/{uid}{/code} en keurt goed, waarna de server de opgeslagen invoer uitvoert en de bot naar het resultaat peilt. Met volledige toegang op de sleutel wordt deze stap overgeslagen.
+
+Goedkeuringen vereisen dat de persoon bevestigt wie hij is: met 2FA aan moet hij binnen de laatste 10 minuten zijn geverifieerd; zonder 2FA moet hij binnen de laatste 10 minuten opnieuw zijn aangemeld.
+
+:: Voorbeeld-scopes van deze site
+
+De kern levert slechts één set «bewerkingen van deze site» — geen zaken van derde sites:
+
+::table
+| Scope | Bronnengroep | Niveau | Wat hij kan doen |
+| --- | --- | --- | --- |
+| {code}site.authorizations.read{/code} | Geautoriseerde apps | Lezen | De apps weergeven die de huidige gebruiker heeft geautoriseerd |
+| {code}site.authorizations.revoke{/code} | Geautoriseerde apps | Schrijven | De autorisatie en tokens van een app intrekken |
+| {code}site.apps.read{/code} | Ontwikkelaarsapps | Lezen | De open-platform-apps weergeven die je bezit |
+| {code}site.apps.write{/code} | Ontwikkelaarsapps | Schrijven | Open-platform-apps maken / wijzigen / verwijderen die je bezit |
+::end
+
+Elke schrijfbewerking loopt langs goedkeuring: de bot roept {code}POST /bot-api/v1/actions{/code} aan, ontvangt {code}202{/code} en een goedkeuringsadres; nadat de gebruiker heeft goedgekeurd, voert de server de opgeslagen invoer uit en peilt de bot {code}GET /bot-api/v1/operations/{uid}{/code}.
+
+Open-platform-apps die via een sleutel zijn gemaakt, registreren de uid van de sleutel in {code}oauth_clients.created_by_bot_key{/code}; in de respons van {code}apps.list{/code} markeert {code}owned_by_key{/code} welke apps door deze sleutel zelf zijn gemaakt.
+
+:: Uitbreidingspunten
+
+De kern laat voor alle vier de zaken — platforms, rechten, bronnen, goedkeuringen — hooks open, dus plugins hoeven de kerncode niet aan te raken:
+
+::table
+| Hook | Type | Doel |
+| --- | --- | --- |
+| {code}bot.scopes{/code} | filter | Audiences / scopes toevoegen voor ecosysteemplatforms, of label / risk / group wijzigen |
+| {code}bot.clients{/code} | filter | «OAuth-client → uitgeefbaar platform»-koppelingen toevoegen zonder de siteconfiguratie aan te raken |
+| {code}bot.resources{/code} | filter | De bronnenlijst van een platform overnemen; alleen een retour van {code}null{/code} valt terug op de provider uit de configuratie |
+| {code}bot.resource.allowed{/code} | filter | Andere brontypen dan {code}sites{/code} valideren (projecten / repositories / kanalen) |
+| {code}bot.key.create{/code} | filter | De {code}plan{/code} vóór het aanmaken bekijken / wijzigen (naam, platforms, geldigheid, {code}full_access{/code}), of een uitzondering gooien om te weigeren |
+| {code}bot.action{/code} | filter | Bewerkingen van deze site registreren, vervangen of verwijderen |
+| {code}bot.action.approval{/code} | filter | Beslissen of een bewerking deze keer goedkeuring nodig heeft |
+| {code}bot.approval.ttl{/code} | filter | De geldigheid van de goedkeuring aanpassen (60–3600 seconden) |
+| {code}bot.verify{/code} | filter | Het oordeel wijzigen voordat de verificatierespons naar de bronsite teruggaat |
+::end
+
+Een paar afspraken:
+
+::* {b}Bronnenlijsten{/b}: de beginwaarde van {code}bot.resources{/code} is {code}null{/code}. Een plugin die een array retourneert, neemt over (een lege array betekent dat het platform geen selecteerbare bronnen heeft en de provider niet wordt gevraagd); alleen een retour van {code}null{/code} valt terug op {code}provider{/code} in {code}config/botkeys.php{/code}. Een nieuw platform van een plugin heeft alleen {code}resources.label{/code} in {code}bot.scopes{/code} nodig om die blok op de uitgiftespagina te laten renderen.
+::* {b}Niet-sites-bronnen{/b}: {code}bot.resource.allowed{/code} ontvangt de door de kern berekende boolean en kan toestaan of weigeren. De bronsite geeft bij het aanroepen van {code}/bot-api/verify{/code} nog steeds maar één {code}resource{/code}-reeks door; hoe die wordt geïnterpreteerd, spreken plugin en bronsite met elkaar af.
+::* {b}Controles vóór aanmaak{/b}: de door {code}bot.key.create{/code} geretourneerde {code}plan{/code} wordt door de kern opnieuw gevalideerd — een plugin kan er geen niet-bestaande scopes mee toevoegen, andere platforms aan een client koppelen of de geldigheid voorbij de limiet van de site verlengen.
+::* {b}Goedkeuringsbeleid{/b}: het 6e argument van {code}BotActions::register(){/code} kan {code}'always'{/code} / {code}'never'{/code} / een callback zijn. Standaard volgt het het risico (lezen wordt direct uitgevoerd; schrijven en destructieve acties vereisen goedkeuring). {code}bot.action.approval{/code} is de laatste poort — een retour van {code}false{/code} laat zelfs destructieve acties direct uitvoeren, dus denk na voordat je het aansluit.
+::* {b}Volledige toegang{/b}: met {code}full_access{/code} op de sleutel wordt de standaardgoedkeuring volledig overgeslagen (destructief ook); een plugin kan nog steeds {code}true{/code} uit {code}bot.action.approval{/code} retourneren om een bewerking terug naar goedkeuring te sturen. Deze schakelaar verruimt de scopes van de sleutel niet — hij stopt alleen met het telkens vragen aan een mens.
+::* {b}Gebeurtenisbehoud{/b}: de planner ruimt {code}bot_events{/code} elk uur op volgens {code}events.retention_days{/code} (standaard 90 dagen; {code}0{/code} betekent nooit opruimen).
+
+:: Configuratie voor bronsites
+
+Een site-privébestand, {code}config/botkeys.php{/code} (wordt niet overschreven door upgrades):
+
+::code php
+<?php
+return [
+    'audiences' => [
+        'space' => [
+            'label' => 'CaelLab Space',
+            'site' => 'https://space.caellab.com',
+            'client_id' => 'app_xxx', // Space 在本站的 OAuth 客户端
+            'scopes' => [
+                'space.sites.read' => [
+                    'label' => 'Read sites',
+                    'description' => 'List and inspect sites.',
+                    'risk' => 'read',
+                    'group' => 'Sites',
+                    'level' => 'read',
+                ],
+                'space.sites.deploy' => [
+                    'label' => 'Deploy edits',
+                    'description' => 'Publish file changes to a site.',
+                    'risk' => 'write',
+                    'group' => 'Sites',
+                    'level' => 'write',
+                ],
+            ],
+            'resources' => [
+                'label' => 'Sites',
+                'provider' => 'https://space.caellab.com/api/internal/bot-sites',
+                'provider_key_env' => 'SPACE_INTERNAL_KEY',
+            ],
+        ],
+    ],
+    'clients' => [
+        'app_xxx' => ['audience' => 'space', 'allow_key_creation' => true],
+    ],
+    'ttl' => [
+        'default_days' => 30,
+        'max_days' => 90,
+        'options' => [1, 7, 30, 90],
+        'allow_never' => true,
+    ],
+    'approval' => [
+        // 审批有效期（秒），限制在 60–3600
+        'ttl' => 600,
+    ],
+    'events' => [
+        // bot_events 保留天数；0 = 不清理
+        'retention_days' => 90,
+    ],
+];
+::end
+
+::* De sleutels van {code}scopes{/code} zijn de scopes die de bronsite kent; de bronsite houdt een overeenkomstige catalogus bij, en beide partijen volgen de respons van {code}/bot-api/scopes?audience=...{/code} van deze site.
+::* {code}group{/code} / {code}level{/code} zijn optioneel: staan ze ingevuld, dan vloeien ze samen in één rij van de rechttabel, waarbij {code}level{/code} {code}read{/code} of {code}write{/code} is; staan ze niet ingevuld, dan krijgt elke scope zijn eigen rij, de oude indeling. {code}own{/code} wordt automatisch door de kern toegevoegd — hier niet nodig om te declareren.
+::* {code}resources{/code} wordt alleen geschreven voor audiences die «selectie per site» nodig hebben. {code}provider{/code} is het alleen-lezen lijst-eindpunt van de bronsite; aanvragen dragen {code}X-Bot-Key{/code} (de waarde komt van de omgevingsvariabele waarnaar {code}provider_key_env{/code} verwijst).
+::* {code}clients{/code} bepaalt welke OAuth-app voor welk audience sleutels mag uitgeven; niet geregistreerde clients krijgen {code}bot.keys{/code} nooit.
+
+:: Verificatie-eindpunt
+
+De bronsite authenticeert met zijn eigen OAuth-{code}client_id{/code} / {code}client_secret{/code} via Basic-authenticatie:
+
+::code http
+POST /bot-api/verify
+Authorization: Basic base64(client_id:client_secret)
+Content-Type: application/json
+
+{"key":"clbk_...","scope":"space.sites.deploy","resource":"my-site"}
+::end
+
+Respons:
+
+::code json
+{
+  "active": true,
+  "user": {"sub": "...", "id": "...", "username": "...", "display_name": "..."},
+  "key": {
+    "uid": "...",
+    "name": "...",
+    "audiences": ["local", "space"],
+    "scopes": ["space.sites.deploy", "own"],
+    "resources": {"sites": ["my-site"]},
+    "can_manage_own": true,
+    "expires_at": "2027-01-03 08:00:00"
+  },
+  "scope_ok": true,
+  "resource_ok": true
+}
+::end
+
+{code}key.scopes{/code} en {code}key.resources{/code} bevatten alleen het platform van de aanroeper; {code}key.uid{/code} is de basis waarop de bronsite vastlegt «welke sleutel dit heeft gebouwd», en {code}can_manage_own{/code} is simpelweg of {code}own{/code} in de lijst staat. Een ongeldige / verlopen / ingetrokken sleutel retourneert {code}200{/code} + {code}{"active": false}{/code}; verkeerde clientgegevens retourneren {code}401{/code}. Zowel {code}sub{/code} als {code}id{/code} zijn app-gebonden subjects die per aanroepende client worden gegenereerd, consistent met {code}/api/userinfo{/code}.
+
+:: Integratiechecklist voor bronsites
+
+::# Voeg in de Nomen / ID-beheeromgeving {code}bot.keys{/code} toe aan de OAuth-client van de bronsite.
+::# Definieer de scope-catalogus onder {code}audiences{/code} in {code}config/botkeys.php{/code} en koppel de client in {code}clients{/code} aan een audience.
+::# De bronsite slaat {code}client_id{/code} / {code}client_secret{/code} alleen op in zijn serverzijde configuratie.
+::# Roep bij elke aanvraag eerst {code}/bot-api/verify{/code} aan, met zowel scope als resource.
+::# Koppel {code}user.sub{/code} aan het lokale account van de bronsite; is er geen lokaal account, vraag de gebruiker dan één keer in te loggen.
+::# Sla {code}key.uid{/code} als maker op bij het aanmaken van bronnen; bij de beslissing of iets kan worden gewijzigd / verwijderd, kijk je naast {code}scope_ok{/code} ook naar «is het door deze sleutel gebouwd».
+::# Zet schrijfbewerkingen in een wachtrij en retourneer {code}202{/code} + het goedkeuringsadres; valideer vóór uitvoering de sleutel en de payload-hash opnieuw.
+::# De goedkeuringspagina toont de bewerkingssamenvatting, bron-IP en sleutelvoorvoegsel; vereis een recente aanmelding vóór goedkeuring.
+::# Leg gebeurtenissen vast, maar leg nooit de ruwe sleutel vast.
+
+:: Problemen oplossen
+
+::table
+| Symptoom | Bekijk |
+| --- | --- |
+| {code}active:false{/code} | De sleutel is verlopen of ingetrokken, of dit platform staat niet op de sleutel |
+| {code}scope_ok:false{/code} | De aangevraagde scope staat niet in de rechten van de sleutel voor dat platform |
+| {code}resource_ok:false{/code} | De bron staat niet in de bij uitgifte aangevinkte allowlist en is niet door deze sleutel gemaakt |
+| 401 | De {code}client_id{/code} / {code}client_secret{/code} van de bronsite kloppen niet |
+| 503 | De bronsite bereikt het verificatie-eindpunt niet, of zijn eigen configuratie is niet ingevuld |
+| Gebruiker komt niet overeen | De gebruiker is nooit op de bronsite ingelogd, of de {code}sub{/code}-koppeling ontbreekt |
+| Verkeerde status in de lijst | De planner draait niet: crontab zou {code}php bin/nomen schedule run{/code} elke minuut moeten aanroepen |
+::end
+
+:: Plugin-hooks
+
+::* {code}bot.scopes{/code}: audiences / scopes toevoegen of wijzigen.
+::* {code}bot.clients{/code}: OAuth-client → platform-koppelingen toevoegen.
+::* {code}bot.resources{/code}: de bronnenlijst van de uitgiftespagina overnemen; een {code}null{/code}-retour valt terug op de provider.
+::* {code}bot.resource.allowed{/code}: andere brontypen dan {code}sites{/code} valideren.
+::* {code}bot.key.create{/code}: vóór aanmaak valideren / aanscherpen; kan weigeren met een uitzondering.
+::* {code}bot.key.created{/code} / {code}bot.key.updated{/code} / {code}bot.key.revoked{/code} / {code}bot.key.deleted{/code}: na uitgifte, bewerking, intrekking of verwijdering.
+::* {code}bot.verify{/code}: kan het oordeel wijzigen voordat de verificatierespons wordt teruggegeven.
+::* {code}bot.action{/code}: bewerkingen van deze site registreren of vervangen.
+::* {code}bot.action.approval{/code}: beslissen of deze bewerking goedkeuring nodig heeft.
+::* {code}bot.approval.ttl{/code}: de geldigheid van de goedkeuring aanpassen.
+::* {code}bot.approval.decide{/code}: nadat de gebruiker heeft goedgekeurd of geweigerd.
+::* {code}bot.event{/code}: nadat een gebeurtenis is vastgelegd.
+
+:: Beveiligingsgrenzen
+
+::* De ruwe sleutel verschijnt precies één keer; hij wordt nooit vastgelegd in logs of activiteitenregistraties.
+::* Een BotKey is geen OAuth-token; {code}/api/userinfo{/code}, wachtwoordwijzigingen, 2FA en beheer-eindpunten accepteren hem niet.
+::* Platforms, rechten en de bronnen-allowlist kunnen na uitgifte worden aangescherpt; de geldigheid kan niet worden verlengd — geef een nieuwe sleutel uit.
+::* Alle schrijfbewerkingen vereisen goedkeuring, en een goedkeuring is gekoppeld aan de SHA-256-hash van de invoer; de inhoud verwisselen na goedkeuring heeft geen effect.
+::* Geef elk AI-tool zijn eigen sleutel, geef die uit met de kleinste scope en de kortste geldigheid, en trek hem in wanneer hij klaar is.

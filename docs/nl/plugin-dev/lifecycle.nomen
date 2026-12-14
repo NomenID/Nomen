@@ -1,0 +1,90 @@
+<h1>Inschakelen, uitschakelen, verwijderen, upgraden</h1>
+
+Een plugindirectory in {code}plugins/{/code} plaatsen betekent alleen maar "geïnstalleerd". Wanneer de installatielogica draait en wanneer configuratie wordt opgeruimd, bepalen de volgende vier commando's:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} wijzigt de array {code}enabled{/code} in {code}config/plugins.php{/code} en laat vóór de wijziging een kopie {code}config/plugins.php.bak{/code} achter. Opmerkingen en andere configuratie in het bestand blijven ongewijzigd. Het bestand handmatig bewerken kan ook inschakelen, maar slaat migraties en levenscyclus-callbacks over.
+
+:: Wat enable doet
+
+::# Controleert {code}requires{/code}: de Nomen-versie, PHP-extensies en de afhankelijkheden in {code}requires.plugins{/code} moeten al zijn ingeschakeld.
+::# Voert {code}plugins/<slug>/database/migrations/*.sql{/code} uit.
+::# Roept bij de eerste inschakeling {code}lifecycle.install{/code} van het manifest aan en daarna {code}lifecycle.enable{/code}.
+::# Schrijft de slug in {code}config/plugins.php{/code}.
+::# Noteert de geïnstalleerde versie en het tijdstip in {code}config/plugins/state.json{/code}.
+
+Als een stap faalt, wordt het proces afgebroken en wordt {code}enabled{/code} niet weggeschreven. Bij een mislukte migratie wordt de SQL-fout letterlijk afgedrukt; herstel eerst de SQL en probeer dan opnieuw.
+
+:: Wat disable doet
+
+Roept {code}lifecycle.disable{/code} aan en haalt de slug vervolgens uit {code}enabled{/code}. {b}Gegevens en instellingen blijven behouden{/b}; opnieuw {code}enable{/code}
+draait {code}install{/code} niet opnieuw (het versienummer staat nog in {code}state.json{/code}).
+
+:: Wat uninstall doet
+
+Eerst moet {code}disable{/code} worden uitgevoerd, anders wordt geweigerd. Roept {code}lifecycle.uninstall($purge){/code} aan. Het commando {b}verwijdert de plugindirectory niet{/b};
+de codedirectory moet je zelf verwijderen (of via het deploy-/pakketproces opruimen):
+
+::* Standaard wordt alleen de plugincode verwijderd; {code}config/plugins/<slug>.json{/code} en {code}<slug>.settings.json{/code} blijven beide behouden.
+::* Alleen met {code}--purge{/code} worden deze twee siteconfiguratiebestanden verwijderd en wordt de vermelding uit {code}state.json{/code} gehaald.
+::* {b}Datatabellen worden nooit automatisch verwijderd.{/b} Eén verkeerde uitvoering mag niet jaren aan gegevens meenemen; schrijf zelf SQL om tabellen op te schonen.
+
+:: Wat upgrade doet
+
+Vergelijkt één voor één de versie in {code}state.json{/code} met {code}version{/code} in {code}plugin.json{/code}:
+
+::# Alleen een hogere versie wordt verwerkt; downgrades en dezelfde versie worden overgeslagen.
+::# Voert de nieuw toegevoegde migraties uit.
+::# Roept {code}lifecycle.upgrade($from, $to){/code} aan.
+::# Werkt {code}state.json{/code} bij en activeert {code}plugin.upgraded{/code}.
+
+Zonder slug worden alle ingeschakelde plugins geüpgraded. De automatische kernupdate voert pluginmigraties mee uit, maar roept de callback {code}lifecycle.upgrade{/code} niet aan;
+als een plugin gegevens tussen zijn eigen versies moet verplaatsen, voer dan na de update een extra {code}php bin/nomen plugins upgrade{/code} uit.
+
+:: Statusbestand
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+Dit bestand volgt de site en staat niet in de plugindirectory; het gaat niet verloren als de plugin wordt overschreven of opnieuw geïnstalleerd. Dit bestand verwijderen staat gelijk aan "vergeten wat er is geïnstalleerd";
+de volgende {code}enable{/code} draait {code}install{/code} opnieuw.
+
+:: Levenscyclus-hooks
+
+Acties zoals inschakelen/uitschakelen zijn ook gebeurtenissen naar buiten toe; andere plugins kunnen hierop reageren:
+
+::table
+| Hook | Moment | Parameters |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | Na de eerste inschakeling, na de callback {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | Inschakelen voltooid, {code}enabled{/code} teruggeschreven | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | Uitschakelen voltooid | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | Na verwijdering | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | Versie-upgrade voltooid | {code}slug, from, to, manifest{/code} |
+::end
+
+Let op bij het schrijven van callbacks: deze hooks worden alleen op de commandoregel (of in later aangesloten achtergrondbewerkingen) geactiveerd; ga niet uit van een ingelogde gebruiker.
+
+:: Rollback
+
+::* Inschakelen is mislukt: voer {code}php bin/nomen plugins disable <slug>{/code} uit, of zet {code}plugins.php.bak{/code} terug.
+::* Migratie is mislukt: het migratiebestand is al in de tabel {code}plugin_migrations{/code} genoteerd; SQL aanpassen laat het niet opnieuw draaien. Rol eerst de tablestructuur handmatig terug,
+   verwijder dan de betreffende rij uit {code}plugin_migrations{/code} en voer {code}enable{/code} opnieuw uit.
+::* Upgrade is mislukt: zet de plugindirectory terug naar de oude versie, verander {code}installed_version{/code} in {code}state.json{/code} terug naar het oude versienummer
+   en voer {code}plugins upgrade{/code} opnieuw uit (bij de oude versie wordt direct overgeslagen als er geen overeenkomstige migratie is).

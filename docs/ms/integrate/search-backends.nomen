@@ -1,0 +1,122 @@
+<h1>Backend carian</h1>
+
+Pemalam carian ({code}search{/code}) menyemak pangkalan data secara langsung secara lalai dan terus boleh digunakan selepas pemasangan. Apabila halaman bertambah, anda boleh bertukar kepada Meilisearch, OpenSearch atau
+Elasticsearch.
+
+{b}Sebelum menukar enjin, sahkan dahulu bahawa ia benar-benar diperlukan{/b}: enjin pangkalan data masih boleh digunakan pada skala berpuluh ribu halaman (kueri {code}LIKE{/code} + indeks); bertukar kepada enjin luaran bermakna satu lagi
+perkhidmatan yang perlu diselenggara, disandarkan, dan boleh rosak.
+
+:: Konfigurasi
+
+{code}config/plugins/search.json{/code}:
+
+::code json
+{
+    "engine": "meilisearch",
+    "per_page": 10,
+    "cache_ttl": 300,
+    "meilisearch": {
+        "host": "http://127.0.0.1:7700",
+        "api_key": "<kunci carian>",
+        "index": "nomen_pages"
+    }
+}
+::end
+
+::table
+| Kunci | Penerangan |
+| --- | --- |
+| {code}engine{/code} | {code}db{/code} / {code}meilisearch{/code} / {code}opensearch{/code} / {code}elasticsearch{/code} |
+| {code}per_page{/code} | Bilangan setiap halaman, 1–50, lalai 10 |
+| {code}cache_ttl{/code} | Tempoh cache hasil dalam saat, lalai 300; {code}0{/code} mematikan cache |
+| {code}<engine>{/code} | Parameter sambungan untuk enjin yang sepadan |
+::end
+
+Parameter setiap enjin:
+
+::table
+| Enjin | Kunci |
+| --- | --- |
+| {code}meilisearch{/code} | {code}host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+::end
+
+{code}host{/code} boleh tanpa garis miring di hujung; kod akan mengendalikannya. {code}index{/code} lalai {code}nomen_pages{/code}.
+
+{b}Jika enjin salah diisi atau tidak dapat disambungkan, ia akan jatuh balik ke pangkalan data secara automatik{/b}; halaman carian tidak akan memaparkan ralat, cuma lebih perlahan. Jadi jika anda «mengonfigurasi Meili tetapi rasanya tidak berkesan»,
+lihat dahulu log ralat.
+
+:: Membina indeks
+
+::code bash
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::* Tanpa {code}--fresh{/code}: hanya menambah dokumen baharu (tulis ganti mengikut slug).
+::* Dengan {code}--fresh{/code}: {b}kosongkan dahulu semua dokumen dalam indeks dengan nama yang sama{/b}, kemudian tolak semuanya.
+
+Apabila {code}engine{/code} ialah {code}db{/code}, arahan ini tidak melakukan apa-apa dan terus memberitahu anda bahawa tiada indeks perlu dibina.
+
+:: Tetingkap pembinaan semula penuh
+
+{code}--fresh{/code} ialah «kosongkan di tempat dan isi semula»: antara pengosongan dan pengisian, carian adalah kosong. Beberapa saat jika halaman hanya beratus-ratus; mungkin berpuluh saat jika berpuluh ribu.
+
+{b}Jika tapak besar dan anda tidak mahu gangguan{/b}, jangan gunakan {code}--fresh{/code}; lakukan sebaliknya dalam dua langkah:
+
+::# Bina nama indeks baharu secara manual dalam Meilisearch (contohnya {code}nomen_pages_new{/code}), halakan {code}index{/code} dalam
+  {code}config/plugins/search.json{/code} kepadanya, jalankan {code}search:reindex{/code} sekali tanpa {code}--fresh{/code} (indeks baharu sememangnya kosong).
+::# Selepas selesai menolak, tukar {code}index{/code} kembali kepada nama rasmi, tukar secara atomik menggunakan {code}POST /swap-indexes{/code} Meilisearch, kemudian padam indeks lama.
+
+{b}Bagi tapak yang cakera tidak muat untuk dua salinan «lama + baharu», anda sendiri perlu membuat keputusan ini{/b}: {code}--fresh{/code} akan ada tempoh kosong, swap memerlukan ruang untuk satu salinan lagi.
+
+:: Di mana Meilisearch dipasang
+
+Jika mesin menggunakan cakera mekanikal, {b}indeks mesti diletakkan pada cakera pantas{/b}. Dalam ujian, meletakkan indeks LMDB Meilisearch pada cakera perlahan menjadikan kependaman carian daripada 60ms menjadi 9.6 saat.
+Log dan sandaran dengan baca/tulis berjujukan tidak mengapa pada cakera perlahan; data yang padat dengan bacaan rawak tidak boleh.
+
+::code bash
+# sahkan direktori data
+grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
+::end
+
+Dalam persekitaran pengeluaran, berikan Meilisearch sekurang-kurangnya satu proses berasingan dan satu {code}master_key{/code}; gunakan kunci carian baca sahaja sebagai {code}api_key{/code}, jangan isikan admin key ke dalam konfigurasi pemalam,
+pemalam hanya perlu menulis dokumen dan mencari.
+
+:: Apa yang dimasukkan ke dalam indeks
+
+Yang ditolak oleh pemalam ialah {b}halaman Pages yang telah diterbitkan{/b}: tajuk, ringkasan, teks biasa badan, slug, masa kemas kini. Jika selepas {code}--fresh{/code} halaman carian langsung tidak menjumpai sebarang hasil,
+semak mengikut urutan ini:
+
+::# Adakah halaman itu {code}published{/code} (draf tidak masuk ke indeks).
+::# Adakah bilangan output {code}search:reindex{/code} sepadan dengan bilangan halaman di panel admin.
+::# Adakah nama {code}index{/code} dalam enjin sepadan dengan konfigurasi (huruf besar/kecil, sama ada ada ruang tambahan).
+
+:: Halaman carian
+
+Titik pelekap lalai ialah {code}/search{/code}; ia boleh diubah di panel admin di bawah «Titik sambungan». Rentetan kueri ialah {code}?q={/code}, nombor halaman ialah {code}?page={/code}.
+
+Anda juga boleh melalui API tapak:
+
+::code
+GET /nomen-api?action=query&list=search&srsearch=<kata kunci>
+::end
+
+Hasil yang dikembalikan mengandungi medan {code}engine{/code}, yang menunjukkan enjin mana yang menjawab kali ini, berguna semasa menyelesaikan masalah.
+
+:: Cache
+
+{code}cache_ttl{/code} lalai 300 saat. Hasil carian dicache mengikut «enjin + kata kunci + nombor halaman + bilangan setiap halaman», jadi:
+
+::* Selepas mengubah kandungan halaman, carian hanya memaparkannya selewat-lewatnya 5 minit kemudian; untuk kesan serta-merta, kosongkan cache.
+::* Backend cache ialah yang disatukan tapak (Redis / fail / pangkalan data); jika Redis tidak dikonfigurasi, ia jatuh ke fail.
+
+:: Senarai semak
+
+::* [ ] Ejaan {code}engine{/code} betul
+::* [ ] {code}host{/code} boleh disambungkan dari tapak ini ({code}curl http://127.0.0.1:7700/health{/code})
+::* [ ] {code}api_key{/code} ialah kunci carian, bukan master key
+::* [ ] {code}search:reindex{/code} telah dijalankan, bilangan sepadan
+::* [ ] Untuk tapak besar, sahkan dahulu ruang cakera dan tempoh kosong yang boleh diterima sebelum pembinaan semula
+::* [ ] Masa cache telah dilaraskan mengikut «kekerapan kemas kini kandungan»

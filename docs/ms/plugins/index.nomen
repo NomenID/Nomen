@@ -1,0 +1,42 @@
+<h1>Pemalam Rasmi</h1>
+
+Enam disertakan dalam pakej keluaran: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}
+dan {code}api-code{/code}. Dua lagi ({code}quick-central-login{/code} dan {code}site-notice{/code}) tiada dalam pakej; pasang sendiri mengikut keperluan.
+
+Setiap pemalam ialah {b}repositori sendiri, Apache-2.0{/b}, dengan rentak keluaran sendiri bebas daripada teras. Cara mengaktifkan adalah sama
+untuk semua: letakkan direktori ke {code}plugins/{/code}, dan tambah nama ke {code}enabled{/code} dalam
+{code}config/plugins.php{/code}.
+
+::table
+| Pemalam | Aktif secara lalai | Fungsinya | Keperluan tambahan |
+| --- | --- | --- | --- |
+| {link:pages.md|pages} | Ya | Dokumentasi dalam tapak: menulis halaman Markdown dalam tapak | Tiada |
+| {link:open-platform.md|open-platform} | Ya | Portal pembangun: membenarkan orang lain mencipta aplikasi OAuth sendiri | Tiada |
+| {link:geoip.md|geoip} | Ya | Mencari negara / lokasi mengikut IP | {b}Anda perlu memasang geoip2 dan mmdb sendiri{/b} |
+| {link:totp-qr.md|totp-qr} | Ya | Melukis kod QR pengesahan dua langkah dalam pelayar | Tiada |
+| {link:search.md|search} | {b}Tidak{/b} | Carian dalam tapak | Enjin luaran pilihan |
+| {link:../api-code.md|api-code} | {b}Tidak{/b} | Pengikatan pengecam + log masuk kod melalui titik akhir HTTP | Titik akhir HTTP yang boleh menghantar kod |
+| {link:quick-central-login.md|quick-central-login} | Tiada dalam pakej | Log masuk tanpa persetujuan untuk aplikasi pihak pertama | Teras ≥ 1.3.2 |
+| {link:site-notice.md|site-notice} | Tiada dalam pakej | Bar notis pada halaman log masuk | Teras ≥ 1.5.0 |
+::end
+
+:: Memasang yang tiada dalam pakej
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+Kemudian tambah ke {code}enabled{/code} dan jalankan:
+
+::code bash
+php bin/nomen plugins list      # pastikan ia «aktif», bukan «aktif tetapi gagal dimuat»
+::end
+
+:: Tiga langkah umum menyelesaikan masalah
+
+::# {code}php bin/nomen plugins list{/code} — adakah ia dimuat, dan syarat apa yang melangkaunya (versi / sambungan PHP).
+::# Lihat {code}error_log{/code}; pemuatan pemalam yang gagal menulis satu baris sebab.
+::# Lihat halaman pemalam itu: laluan {code}mounts{/code} dan slug {code}specialPages{/code} dalam manifesnya.
+
+Sebab paling biasa dilangkau ialah {code}requires.Nomen{/code} tidak dipenuhi. Jika pemalam tiba-tiba «tidak bertindak balas»
+selepas naik taraf teras, periksa ini dahulu.

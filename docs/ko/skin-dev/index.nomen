@@ -1,0 +1,102 @@
+<h1>스킨 작성하기</h1>
+
+스킨은 사이트의 모양을 결정하며 라우팅이나 데이터에는 손대지 않습니다. 스킨은 {code}skins/<slug>/{/code} 디렉터리이며 그 안에 {code}skin.json{/code}이 있습니다.
+
+이 글은 스켈레톤에서 시작합니다. 다음 글들에서는 레이아웃, 템플릿 오버라이드, 정적 리소스, 릴리스에 대해 각각 다룹니다.
+
+:: 1. 스켈레톤 가져오기
+
+::code bash
+git clone https://github.com/NomenID/skin-skeleton skins/example
+::end
+
+스켈레톤에는 세 레이아웃이 모두 들어 있고, 푸터 부분 파일과 두 항목도 있습니다:
+
+::code
+example/
+├── skin.json
+├── layouts/
+│   ├── default.php     普通页面（首页、登录、文档、特殊页）
+│   ├── app.php         登录后的应用区（Vue 单页外壳）
+│   └── admin-app.php   后台（Vue 单页外壳）
+├── partials/footer.php
+├── i18n/               25 份词条
+└── LICENSE
+::end
+
+활성화:
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+새 사이트의 기본 모양으로 만들려면 {code}default{/code}도 {code}example{/code}로 바꾸세요. 사용자의 개인 선택은 {code}users.skin{/code}에 저장되고,
+로그인하지 않은 방문자는 {code}default{/code}를 사용합니다.
+
+:: 2. 세 레이아웃이 모두 있어야 한다
+
+::table
+| 레이아웃 | 사용처 |
+| --- | --- |
+| {code}default{/code} | 「직접 렌더링」되는 모든 페이지: 홈, 로그인, 회원가입, 문서, 특수 페이지, 플러그인 페이지 |
+| {code}app{/code} | 로그인 후의 앱 영역(대시보드, 설정, 메시지). 내용은 Vue 단일 페이지의 마운트 지점 |
+| {code}admin-app{/code} | 관리자 영역. 역시 Vue 단일 페이지 |
+::end
+
+{b}하나라도 빠지면 코어로 폴백하지 않습니다{/b}(코어에는 레이아웃이 없습니다). 폴백되는 것은 {b}기본 스킨{/b}의 동명 레이아웃뿐입니다. 이 스킨 자체가 기본 스킨이라면
+그 페이지는 바로 500이 됩니다. 그러니 세 개를 모두 작성하세요. {code}app{/code} / {code}admin-app{/code}이 스켈레톤을 그대로 베낀 것이라도 괜찮습니다.
+
+:: 3. 스킨이 건드릴 수 있는 것
+
+::table
+| 할 수 있는 것 | 할 수 없는 것 |
+| --- | --- |
+| 레이아웃, 색상, 타이포그래피 변경 | 라우팅이나 POST 처리 로직 변경 |
+| 임의의 코어 템플릿 오버라이드 | CSRF 우회 |
+| 플러그인 템플릿을 오버라이드해 플러그인이 사이트 모양을 따르게 하기 | 플러그인이 반드시 설치되어 있다고 가정 |
+| 자체 CSS / JS 추가 | 템플릿에 업무 데이터를 넣어 계산 |
+::end
+
+스킨 템플릿은 직접 {code}require{/code}되는 PHP로, {b}사이트 코드 권한과 같습니다{/b}. 서드파티 스킨을 설치할 때는 서드파티 플러그인을 설치할 때와 똑같이 주의해야 합니다.
+
+:: 4. 첫 번째 변경
+
+{code}layouts/default.php{/code}에서 {code}<header>{/code} 부분을 바꾸면 효과를 확인할 수 있습니다. 저장하고 새로고침하면 되며, 캐시를 비울 필요는 없습니다.
+
+색상은 CSS 변수로 다루세요. 한 군데씩 색을 바꾸지 마세요:
+
+::code css
+:root {
+    --color-bg: #fbfaf7;
+    --color-bg-secondary: #f3f0e9;
+    --color-text: #23262d;
+    --color-border: #e5e1d8;
+    --color-primary: #2f6b5f;
+}
+::end
+
+변수 이름은 코어의 {code}public/css/style.css{/code}에 있는 것을 기준으로 합니다({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
+{code}--color-border{/code} / {code}--color-primary{/code} 등. 전체 목록은 {link:assets.md|정적 리소스}에 있습니다). {b}코어 CSS 파일은 수정하지 마세요{/b}. 모든 스킨이 공유하는 파일입니다.
+
+:: 5. 검증
+
+::* 홈, {code}/login{/code}, {code}/register{/code}, {code}/w/*{/code}(Pages가 설치된 경우에만), {code}/special/version{/code}을 각각 한 번씩 열기.
+::* 로그인 후 {code}/dashboard{/code}와 {code}/settings{/code}에 들어가기 — {code}app{/code} 레이아웃을 사용합니다.
+::* {code}/admin{/code}에 들어가기 — {code}admin-app{/code} 레이아웃을 사용합니다.
+::* 휴대폰에서 한 번 열기. 내비게이션과 테이블이 가장 쉽게 깨집니다.
+::* 아랍어로 한 번 전환해 RTL 미러링이 잘못되지는 않는지 확인하기.
+
+:: 6. 작업을 시작하기 전에 먼저 이 세 글을 읽으세요
+
+::table
+| 보고 싶은 것 | 어디로 |
+| --- | --- |
+| 레이아웃에서 어떤 훅을 호출해야 하는지, 어떤 변수가 있는지 | {link:layouts.md|레이아웃} |
+| 템플릿 오버라이드의 검색 순서 | {link:templates.md|템플릿 오버라이드} |
+| CSS / JS를 어디에 둘지, 리소스 URL을 어떻게 생성하는지 | {link:assets.md|정적 리소스} |
+| 릴리스와 활성화 규칙 | {link:release.md|릴리스} |
+::end

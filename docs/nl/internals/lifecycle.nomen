@@ -1,0 +1,106 @@
+<h1>Het pad dat een verzoek aflegt</h1>
+
+Van het moment dat een bezoeker op een link klikt totdat de browser de HTML ontvangt, zitten er een tiental vaste stappen tussen. Bij het uitzoeken van "waarom werkt dit hier niet" of "waarom word ik naar een andere pagina gestuurd", is het sneller om deze volgorde na te lopen dan overal {code}var_dump{/code} neer te zetten.
+
+:: Fasen
+
+::table
+| # | Waar | Wat gebeurt er |
+| --- | --- | --- |
+| 1 | nginx | Statische bestanden worden direct verzonden; {code}try_files{/code} geeft de overige verzoeken door aan {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | Controleert of het is geïnstalleerd; zo niet, 302 naar {code}/nomen-install/{/code} |
+| 3 | Idem | Laadt {code}src/I18n.php{/code}; de globale {code}t(){/code} wordt hier gedefinieerd |
+| 4 | Idem | Stuurt beveiligingsresponsheaders (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | Leest cookies, herstelt de sessie en bepaalt op basis van {code}login_ttl{/code} / {code}login_max_ttl{/code} of verlenging nodig is |
+| 6 | {code}I18n::init(){/code} | Bepaalt de taal: {code}?lang{/code} > accountvoorkeur > cookie > browser > standaard van de site |
+| 7 | {code}Plugins::boot(){/code} | Leest {code}config/plugins.php{/code}, valideert {code}requires{/code}, registreert autoload / hooks / speciale pagina's / adminpagina's / mountpoints en roept daarna de {code}boot{/code} van elke plugin aan |
+| 8 | Kern-{code}Nav::add(){/code} enz. | Registreert de kernnavigatie en adminmenu's |
+| 9 | De twee poorten | E-mail niet geverifieerd → {code}/activate{/code}; herstelmodus → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | Pluginroutes worden eerst geladen, kernroutes daarna (kern met dezelfde naam overschrijft); pluginroutes van adminpagina's komen vóór de kern |
+| 11 | {code}Router::dispatch(){/code} | Exacte match → match met parameters → als niets matcht, 404 |
+| 12 | Controller | Raadpleegt de database, valideert CSRF, bereidt gegevens voor |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} zoekt een template → rendert naar {code}$content{/code} → {code}Skins::layoutFile(){/code} zoekt een layout → output |
+| 14 | {code}Url::filterHtml(){/code} | Herschrijft interne links in modus zonder URL-herschrijving en geeft ze dan aan de browser |
+::end
+
+:: De twee poorten (stap 9)
+
+Deze twee blokken worden {b}vóór{/b} het routen uitgevoerd, dus pluginpagina's vallen ook onder hun bereik.
+
+{b}E-mailverificatiepoort{/b}: een account dat is ingelogd maar nog geen enkel ontvangstadres heeft geverifieerd, wordt altijd met 302 naar {code}/activate{/code} gestuurd, behalve de pagina's van het activatieproces zelf.
+De whitelist is {code}/activate*{/code}, {code}/logout{/code}, {code}/settings/emails/verify*{/code}.
+
+Twee uitzonderingen worden niet geblokkeerd:
+
+::* {code}/nomen-api*{/code}: de site-API beoordeelt zelf de rechten op basis van tokens; als je naar de activatiepagina wordt gestuurd, is programmatische toegang niet meer mogelijk.
+::* {code}/.well-known/openid-configuration{/code} en {code}/oidc/*{/code}: het discovery-document en de publieke sleutels van OIDC moeten anoniem bereikbaar blijven.
+
+{b}Herstelmoduspoort{/b}: zodra een account het beveiligingsherstelproces ingaat, worden alle {b}GET-verzoeken van het paginatype{/b} teruggetrokken naar {code}/recovery/secure{/code}; er gaan alleen door:
+{code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+POST / AJAX wordt niet geblokkeerd — de herstelactie zelf is een POST; als je die blokkeert, is de interface waardeloos.
+
+Om deze twee toestanden zelf in je plugin te beoordelen:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: Routevolgorde
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+Pluginroutes worden eerst geregistreerd, maar de kern overschrijft ze bij latere registratie met {b}gelijknamige exacte paden{/b}. Dus:
+
+::* een plugin kan kern-ingangen zoals {code}/login{/code}, {code}/oauth/*{/code} niet overschrijven — dat is bewust zo;
+::* omgekeerd kan een plugin met één heel brede wildcard-route heel veel adressen onderscheppen: doe dat niet.
+
+:: Rendering
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: huidige skin → standaardskin → de {code}templates/{/code} van de kern.
+::# Na {code}extract($data){/code} wordt de template {code}require{/code}d en gebufferd tot {code}$content{/code}.
+::# {code}Skins::layoutFile('default'){/code}: huidige skin → {b}standaardskin{/b} (er is geen kern-valback, dus een skin moet drie layouts meebrengen).
+::# De layout wordt gebufferd en uitgevoerd; het geheel gaat door {code}Url::filterHtml(){/code} — alleen in de modus zonder URL-herschrijving worden interne links aangepast.
+
+{code}Response::viewPartial(){/code} doorloopt alleen de eerste en tweede stap, zonder layout, en geeft direct de string terug. Gebruik dit wanneer een plugin voor zichzelf fragmenten samenstelt.
+
+:: In welke stap zitten de hooks
+
+::table
+| Hook | Moment |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | In de controller, rond de sessiewijziging |
+| {code}nav.items{/code} | Wanneer de layout {code}Nav::items(){/code} aanroept |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | Tijdens het renderen van de layout (aangeroepen door de skin) |
+| {code}footer.links{/code} / {code}footer.html{/code} | {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | Rendering van de homepage |
+| {code}admin.*{/code} | Voordat {code}/api/admin/*{/code} gegevens teruggeeft |
+| {code}meta.tags{/code} | Nadat de meta in de head is opgebouwd |
+::end
+
+De volledige lijst staat in {link:../hooks/index.md|hookreferentie}.
+
+:: Volgorde voor het opsporen van problemen
+
+Bij een probleem eerst bepalen in welke stap het zit:
+
+::table
+| Verschijnsel | Waarschijnlijk in welke stap |
+| --- | --- |
+| Steeds 302 naar {code}/activate{/code} | Stap 9, e-mailpoort |
+| Steeds 302 naar {code}/recovery/secure{/code} | Stap 9, herstelmodus |
+| 404 maar het adres klopt | Stap 11 matcht niet (pluginroute niet geregistreerd? URL-herschrijving niet geconfigureerd?) |
+| 500 en de pagina bevat alleen platte tekst | {code}ErrorPage{/code}-valback; bekijk het foutenlogboek |
+| Stijlen worden niet geladen | Stap 1 (nginx blokkeert {code}/plugin-assets/{/code}) of stap 13 (resource niet geregistreerd) |
+| Alle interne links worden {code}?page={/code} | De modus zonder URL-herschrijving staat aan; dat is normaal |
+::end

@@ -1,0 +1,204 @@
+<h1>Installatie</h1>
+
+Er zijn twee manieren om te installeren: de webwizard (aanbevolen) en de opdrachtregel. Na de installatie moet je een aantal dingen doen; sla je ze over, dan blijven er risico's bestaan.
+
+:: Systeemvereisten
+
+::table
+| Onderdeel | Vereiste | Controleopdracht |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| Extensies | {code}openssl{/code}, {code}pdo_mysql{/code} of {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| Optionele extensies | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | Zelfde als hierboven |
+| Database | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| Webserver | nginx (Apache kan ook; de voorbeelden zijn voor nginx) | — |
+::end
+
+Als een optionele extensie ontbreekt, wordt de functionaliteit {b}gedegradeerd{/b} zonder foutmelding: zonder {code}gd{/code} wordt het uploaden van avatars vervangen door het invoeren van een link, zonder {code}fileinfo{/code} wordt er op de bestandsextensie beoordeeld en zonder {code}redis{/code} vallen sessies en cache terug op bestanden. {code}php bin/nomen doctor{/code} geeft de huidige mogelijkheden weer.
+
+Argon2 is ook optioneel: als PHP zonder Argon2 is gecompileerd, schakelen wachtwoorden automatisch over op bcrypt en verschijnt er een regel in het logboek: {code}[SECURITY] 密码哈希配置已降级{/code}. Op hosts met weinig geheugen kun je in {code}config/passwords.php{/code} de {code}memory_cost{/code} aanpassen naar 19456 (19 MiB) en Argon2id blijven gebruiken.
+
+:: 1. Bestanden plaatsen
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<版本>.zip -d nomenid
+::end
+
+{b}De webroot moet naar {code}public/{/code} wijzen, niet naar de projectroot.{/b} Wijs je het verkeerd aan, dan zijn {code}config/{/code} en {code}data/{/code} allemaal te downloaden.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Zonder {code}try_files{/code} werkt alleen de startpagina; zonder {code}/plugin-assets/{/code} zijn alle pluginstijlen weg; zonder {code}/.well-known/{/code} geeft het OIDC-discoverydocument een 404.
+
+:: 2. Rechten
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+Bestanden die uit het releasepakket worden uitgepakt, hebben vaak 666 als rechten; {b}die moeten naar 644 worden gezet{/b}, anders kunnen het paneel en scripts ze niet wijzigen en kunnen ze ook als uitvoerbaar bestand worden behandeld.
+
+:: 3. De installatiewizard uitvoeren
+
+Open de site-root in de browser; er wordt een 302-omleiding naar {code}/nomen-install/{/code} gemaakt. Stappen:
+
+::# {b}Omgevingscontrole{/b}: extensies, schrijfrechten op mappen, PHP-versie. Los eerst op wat rood is gemarkeerd.
+::# {b}Database{/b}: vul host, databasenaam, gebruikersnaam en wachtwoord in. {b}Gebruik een dedicated account voor deze database, niet root{/b}.
+::# {b}Sitegegevens{/b}: sitenaam, adres (begint met {code}https://{/code}, geen slash aan het einde), standaardtaal en of het wisselen van taal is toegestaan.
+   Er is hier ook een schakelaar voor „korte adressen" — zet die uit als de server geen pseudo-statische regels heeft.
+::# {b}Beheerder{/b}: gebruikersnaam, e-mailadres, wachtwoord.
+::# {b}Extensies{/b}: vink de plugins aan die je wilt inschakelen.
+::# {b}E-mail{/b}: SMTP. Mag leeg blijven; je kunt het later in het beheerpaneel invullen.
+::# {b}Bevestiging{/b}: controleer alles en klik op installeren.
+
+Verwijder of hernoem {code}public/nomen-install/{/code} na de installatie (optioneel, maar bij publieke sites wordt verwijderen aanbevolen).
+
+:: 4. Verplicht na de installatie
+
+::: 1. Stel pepper in
+
+::code env
+APP_PEPPER=<64 位随机字符串>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}Zodra er gebruikers zijn, mag pepper nooit meer worden gewijzigd{/b}: het is betrokken bij alle wachtwoord-hashes; wijzig je het, dan kan niemand meer inloggen en is er geen terugdraaien mogelijk. De installatiewizard genereert er een, maar {b}bij een oude site die vanaf een ander programma is gemigreerd, moet je de instelling controleren{/b}. Als het niet is ingesteld, staat er in het foutenlogboek: {code}[SECURITY] APP_PEPPER 未配置{/code}.
+
+::: 2. Debug uitschakelen
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. SMTP configureren
+
+Het werkt ook zonder configuratie, alleen worden er geen e-mails verzonden (registratie-activering, wachtwoordherstel en meldingen worden stil overgeslagen).
+
+::: 4. Controleer alles
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://你的站点/api/version
+::end
+
+{code}doctor{/code} rapporteert de databaseverbinding, maprechten, pepper en optionele extensies.
+
+Plugins als GeoIP en zoeken vereisen extra afhankelijkheden (geoip2 / mmdb, externe zoekmachine); zonder installatie werken ze wel, maar doen ze niets; hoe je ze installeert, staat in {link:plugins/index.md|Officiële plugins}.
+
+:: 5. Installatie via opdrachtregel
+
+Als je de webwizard niet wilt gebruiken:
+
+::code bash
+php bin/nomen install
+::end
+
+Interactief worden dezelfde vragen gesteld. Geschikt voor scriptmatige implementatie; na de installatie geldt nog steeds hetzelfde: de vier dingen hierboven.
+
+:: 6. Upgraden
+
+Vanaf 1.9.1 wordt {code}bin/nomen deploy{/code} aanbevolen; het gebruikt dezelfde regels als automatische updates: eerst een proefrun, na bevestiging automatische back-up, site-privébestanden overslaan en migraties uitvoeren.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+::end
+
+Bij handmatig overschrijven:
+
+::code bash
+# 1. 备份
+mysqldump --single-transaction -u<用户> -p <库> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. 替换文件，排除这些
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini（被 chattr +i 锁着）
+#    config/autoupdate.php（改过更新源 / 备份 / 计划的话）
+#
+#    plugins.php 和 skins.php 里的 enabled 列表是站点配置，不是发行包模板——
+#    被包覆盖会把你启用的插件 / 皮肤重置回默认。
+
+# 3. 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. 验证
+curl -s https://你的站点/api/version
+::end
+
+Je kunt de site ook zelf {link:ops/auto-update.md|automatische updates} laten uitvoeren; die maakt eerst een back-up van de database en bestanden en overschrijft, migreert en keert daarna terug.
+
+Upgradedetails en „wat geldt als een destructieve wijziging" staan in {link:internals/compatibility.md|Compatibiliteit en upgrades}.
+
+:: 7. Lokaal draaien
+
+Je kunt het ook zonder nginx draaien; de ingebouwde PHP-server is genoeg:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} simuleert de {code}try_files{/code} van nginx:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// PHP 内置服务器对带扩展名的地址会把 SCRIPT_NAME 设成请求路径本身，
+// 真实 nginx 下是 /index.php。不修正的话 /plugin-assets/*.css、/sitemap.xml 会 404。
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: Probleemoplossing
+
+::table
+| Symptoom | Oorzaak |
+| --- | --- |
+| Alle pagina's geven 404, alleen de startpagina opent | Er ontbreekt een {code}try_files{/code} |
+| Mapadressen ({code}/w/{/code}) geven 404 | In {code}try_files{/code} ontbreekt {code}$uri/{/code} |
+| Pluginstijlen zijn allemaal weg, pagina's openen wel | In de vhost staat een {code}location ~ .*\.(js|css)?${/code} die aanvragen vóór PHP afvangt; voeg {code}^~ /plugin-assets/{/code} toe |
+| 500 en in het logboek staat {code}[nomen] [xxxxxxxx]{/code} | Grep met dit nummer door het foutenlogboek |
+| Blijft 302 omleiden naar {code}/nomen-install/{/code} | {code}config/installed.php{/code} is niet gegenereerd; de installatie is niet afgerond |
+| Niemand kan inloggen | Pepper is gewijzigd, of database en {code}installed.php{/code} horen niet bij elkaar |
+| Chinese tekens worden vraagtekens | De databaseverbinding gebruikt geen utf8mb4 |
+::end
+
+:: Checklist
+
+::* [ ] root wijst naar {code}public/{/code}
+::* [ ] {code}try_files{/code} bevat {code}$uri/{/code}; {code}/plugin-assets/{/code} en {code}/.well-known/{/code} worden doorgelaten
+::* [ ] Bestandseigenaar {code}www:www{/code}, 644; beschrijfbare mappen 775
+::* [ ] {code}APP_PEPPER{/code} is een random waarde en op een veilige plek bewaard
+::* [ ] {code}APP_DEBUG{/code} staat uit
+::* [ ] SMTP is geconfigureerd (of je hebt bewust besloten geen e-mail te versturen)
+::* [ ] {code}/api/version{/code} geeft een antwoord
+::* [ ] Het back-upscript is ingepland

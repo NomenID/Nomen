@@ -1,0 +1,58 @@
+<h1>Carian</h1>
+
+Carian ialah pemalam yang disertakan dalam pakej ({code}plugins/search/{/code}) dan {b}tidak diaktifkan secara lalai{/b}. Ia mencari dalam halaman yang diterbitkan pemalam Pages; draf tidak muncul.
+
+:: Mengaktifkan
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} ialah titik pemasangan; ia juga boleh diubah daripada «Titik akses» di kawasan pentadbiran.
+
+:: Enjin
+
+::table
+| {code}engine{/code} | Keterangan |
+| --- | --- |
+| {code}db{/code} (lalai) | Menjalankan {code}LIKE{/code} pada jadual {code}pages{/code}; padanan tajuk diletakkan di hadapan. Tidak perlu memasang apa-apa |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | Seperti OpenSearch, konfigurasi ditulis dalam bahagian {code}elasticsearch{/code} |
+::end
+
+Apabila enjin luaran tidak dapat dihubungi, {b}ia kembali secara automatik kepada {code}db{/code}{/b}, hanya satu baris ditulis ke log; kotak carian tidak memberi 500.
+
+:: Membina indeks
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} tidak perlu membina indeks. {code}--fresh{/code} ada tetingkap (bersih dahulu, kemudian isi); bagaimana situs besar mencapai sifar gangguan, lihat
+{link:integrate/search-backends.md|Backend carian}.
+
+:: Antara muka
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+Memulangkan {code}total{/code}, {code}engine{/code}, {code}results{/code} daripada {code}query.search{/code} ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: Butiran
+
+Item konfigurasi, cache, pembahagian perkataan Cina, tetingkap pembinaan semula: lihat {link:plugins/search.md|Pemalam rasmi / Search} dan
+{link:integrate/search-backends.md|Backend carian}.

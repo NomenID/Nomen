@@ -1,0 +1,76 @@
+<h1>Open Platform: portal dla deweloperów</h1>
+
+Samodzielne wejście dla aplikacji zewnętrznych: zarejestruj się jako deweloper, twórz aplikacje OAuth, przeglądaj swoje aplikacje oraz zmieniaj adres zwrotny i zakresy (scopes). Nawet bez włączenia tej wtyczki administrator może tworzyć aplikacje na stronie «Aplikacje» w panelu administracyjnym — rdzeń {code}OAuthClients{/code} nie zależy od wtyczki.
+
+:: Instalacja
+
+Dostarczana razem z pakietem, domyślnie włączona. Jeśli jej nie chcesz, usuń ją z {code}enabled{/code} — {code}/open{/code} natychmiast znika, a istniejące aplikacje mogą dalej autoryzować jak zwykle.
+
+:: Konfiguracja
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+Można zmienić na stronie «Punkty dostępu» w panelu administracyjnym.
+
+:: Jakie adresy otwiera
+
+::table
+| Adres | Dla kogo | Do czego służy |
+| --- | --- | --- |
+| {code}GET /open{/code} | Publiczny | Strona główna portalu, przedstawia, co można robić |
+| {code}GET /open/dashboard{/code} | Zalogowany | Lista moich aplikacji |
+| {code}GET /open/settings{/code} | Zalogowany | Profil dewelopera |
+| {code}POST /open/register{/code} | Zalogowany | Rejestracja jako deweloper |
+| {code}POST /open/profile{/code} | Zalogowany | Zmiana profilu dewelopera |
+| {code}GET/POST /open/apps/create{/code} | Zalogowany | Utworzenie nowej aplikacji |
+| {code}GET /open/apps/{clientId}{/code} | Zalogowany | Szczegóły aplikacji |
+| {code}POST /open/apps/{clientId}/update{/code} | Zalogowany | Zmiana adresu zwrotnego, zakresów i nazwy |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | Zalogowany | Reset secret (stary traci ważność natychmiast) |
+| {code}POST /open/apps/{clientId}/delete{/code} | Zalogowany | Usunięcie aplikacji |
+::end
+
+W panelu administracyjnym jest też strona «Deweloperzy» ({code}/admin/developers{/code}), na której administrator widzi wszystkich deweloperów i może włączać lub wyłączać dowolne konto.
+
+:: Dane
+
+::table
+| Tabela | Co przechowuje |
+| --- | --- |
+| {code}developers{/code} | Profile deweloperów: konto właściciela, nazwa, ikona, hash tokenu API, status |
+| {code}oauth_clients{/code} | Sama aplikacja (tabela rdzenia); {code}developer_id{/code} wskazuje dewelopera |
+::end
+
+Deweloperzy widzą tylko aplikacje, których {code}developer_id{/code} należy do nich. {b}To sprawdzenie własności żyje we wtyczce{/b}, rdzeń się tym nie zajmuje.
+
+:: Podział zadań z rdzeniem
+
+::table
+| Zadanie | Kto to robi |
+| --- | --- |
+| Tworzenie / zmiana / usuwanie aplikacji | Wtyczka (możliwe też z panelu administracyjnego) |
+| Strona autoryzacji, wydawanie kodu, wymiana na token | Rdzeń {code}OAuthController{/code} |
+| Rejestr autoryzacji użytkownika | Rdzeń {code}user_authorizations{/code} |
+| Kolumna «Deweloper» na liście aplikacji | Wtyczka dodaje ją przez hook {code}admin.apps.list{/code} |
+::end
+
+Więc po wyłączeniu wtyczki aplikacje zostają i nadal mogą autoryzować — tylko deweloperzy nie widzą już interfejsu zarządzania.
+
+:: Pułapki
+
+::* {b}Secret jest pokazywany tylko raz{/b}. Po resecie stary secret traci ważność natychmiast i podłączona strona traci połączenie — uprzedź użytkownika przed resetem.
+::* {b}Adres zwrotny musi się zgadzać bajt po bajcie{/b}. Po zmianie w portalu powiadom podłączoną stronę, by zmieniła go tak samo; w przeciwnym razie {code}invalid_grant{/code}.
+::* {b}Deweloper ≠ administrator{/b}. Deweloper może tworzyć aplikacje, ale nie wchodzi do panelu administracyjnego; administrator może zmienić konfigurację dowolnej aplikacji.
+::* {b}Usunięcie aplikacji nie unieważnia już wydanych tokenów{/b}. Nawet po usunięciu aplikacji access_token, które użytkownicy już otrzymali, pozostają ważne do wygaśnięcia.
+
+:: Lista kontrolna
+
+::* [ ] {code}base_path{/code} nie koliduje z innymi trasami
+::* [ ] Strona główna portalu się otwiera
+::* [ ] Zwykłym kontem przejść «Rejestracja jako deweloper → Utworzenie aplikacji → Pobranie secret»
+::* [ ] Strona autoryzacji nowej aplikacji potwierdza normalnie

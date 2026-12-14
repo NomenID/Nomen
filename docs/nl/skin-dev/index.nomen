@@ -1,0 +1,102 @@
+<h1>Een skin schrijven</h1>
+
+Een skin bepaalt hoe een site eruitziet; hij raakt de routes en de gegevens niet aan. Een skin is een map {code}skins/<slug>/{/code} met daarin {code}skin.json{/code}.
+
+Dit artikel begint bij het skelet. De volgende artikelen behandelen achtereenvolgens indelingen, sjabloonoverschrijvingen, statische assets en releases.
+
+:: 1. Het skelet opzetten
+
+::code bash
+git clone https://github.com/NomenID/skin-skeleton skins/example
+::end
+
+Het skelet bevat alle drie de indelingen, plus het footer-fragment en de twee taalbestanden:
+
+::code
+example/
+├── skin.json
+├── layouts/
+│   ├── default.php     普通页面（首页、登录、文档、特殊页）
+│   ├── app.php         登录后的应用区（Vue 单页外壳）
+│   └── admin-app.php   后台（Vue 单页外壳）
+├── partials/footer.php
+├── i18n/               25 份词条
+└── LICENSE
+::end
+
+Inschakelen:
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+Om dit de standaardweergave van een nieuwe site te maken, zet je {code}default{/code} ook op {code}example{/code}. De persoonlijke keuze van gebruikers staat in {code}users.skin{/code},
+bezoekers die niet zijn ingelogd krijgen {code}default{/code}.
+
+:: 2. Alle drie de indelingen zijn verplicht
+
+::table
+| Indeling | Gebruikt door |
+| --- | --- |
+| {code}default{/code} | Alle direct gerenderde pagina's: startpagina, inloggen, registreren, documentatie, speciale pagina's en plug-inpagina's |
+| {code}app{/code} | Het toepassingsgedeelte na het inloggen (dashboard, instellingen, berichten); de inhoud is het montagepunt van de Vue single-page-app |
+| {code}admin-app{/code} | De admin-app, ook een Vue single-page-app |
+::end
+
+{b}Als er een indeling ontbreekt, wordt er niet teruggevallen op de core{/b} (die heeft geen indelingen), maar alleen op de gelijknamige indeling van de {b}standaardskin{/b}. Als deze skin zelf de standaardskin is,
+geeft die pagina direct een 500. Schrijf dus alle drie, ook al zijn {code}app{/code} / {code}admin-app{/code} alleen maar uit het skelet gekopieerd.
+
+:: 3. Waar een skin aan mag zitten
+
+::table
+| Kan | Kan niet |
+| --- | --- |
+| Indelingen, kleuren en typografie aanpassen | Routes en POST-verwerkingslogica wijzigen |
+| Elke core-sjabloon overschrijven | CSRF omzeilen |
+| Plug-in-sjablonen overschrijven zodat plug-ins de sitehuisstijl volgen | Ervan uitgaan dat een plug-in zeker is geïnstalleerd |
+| Eigen CSS / JS toevoegen | Bedrijfsgegevens in sjablonen verwerken |
+::end
+
+Skinsjablonen zijn PHP die direct via {code}require{/code} worden geladen — {b}dat komt overeen met rechten op de sitecode{/b}. Wees bij het installeren van een skin van derden net zo voorzichtig als bij een plug-in van derden.
+
+:: 4. Eerste wijziging
+
+Wijzig de {code}<header>{/code}-sectie in {code}layouts/default.php{/code} en je ziet het effect meteen; opslaan en verversen is genoeg, je hoeft de cache niet te wissen.
+
+Kleuren regel je via CSS-variabelen, niet door elke kleur apart aan te passen:
+
+::code css
+:root {
+    --color-bg: #fbfaf7;
+    --color-bg-secondary: #f3f0e9;
+    --color-text: #23262d;
+    --color-border: #e5e1d8;
+    --color-primary: #2f6b5f;
+}
+::end
+
+De variabelenamen volgen die van de core in {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
+{code}--color-border{/code} / {code}--color-primary{/code} enz.; de volledige lijst staat in {link:assets.md|Statische assets}). {b}Pas de CSS-bestanden van de core niet aan{/b} — die worden door alle skins gebruikt.
+
+:: 5. Verifiëren
+
+::* Open elk van deze pagina's een keer: de startpagina, {code}/login{/code}, {code}/register{/code}, {code}/w/*{/code} (alleen als Pages is geïnstalleerd) en {code}/special/version{/code}.
+::* Ga na het inloggen naar {code}/dashboard{/code} en {code}/settings{/code} — die gebruiken de {code}app{/code}-indeling.
+::* Ga naar {code}/admin{/code} — die gebruikt de {code}admin-app{/code}-indeling.
+::* Open de site een keer op een mobiele telefoon; navigatie en tabellen breken daar het snelst.
+::* Schakel een keer naar het Arabisch en controleer of RTL niet iets verkeerd spiegelt.
+
+:: 6. Lees eerst deze drie artikelen
+
+::table
+| Wat je zoekt | Waar |
+| --- | --- |
+| Welke hooks je in een indeling moet aanroepen en welke variabelen er zijn | {link:layouts.md|Indelingen} |
+| De zoekvolgorde voor het overschrijven van sjablonen | {link:templates.md|Sjablonen overschrijven} |
+| Waar CSS / JS moeten staan en hoe asset-URL's worden gegenereerd | {link:assets.md|Statische assets} |
+| De regels voor publiceren en inschakelen | {link:release.md|Publiceren} |
+::end

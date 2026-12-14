@@ -1,0 +1,118 @@
+<h1>Back-up en terugzetten</h1>
+
+Back-up bestaat uit twee delen: {b}de database{/b} en {b}de bestanden{/b}. Met maar één van beide kun je terugzetten, maar dan gaat er iets verloren — zonder database zijn alle accounts weg; zonder bestanden zijn avatars, bewijsmateriaal
+en de siteconfiguratie allemaal weg.
+
+:: Wat zit er in de database
+
+Tabellen die verplicht geback-upt moeten worden: {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}.
+
+Opnieuw op te bouwen: {code}cache_items{/code} (cache) en {code}plugin_migrations{/code} (migratieregistratie; als die verloren gaat, worden migraties opnieuw uitgevoerd).
+
+:: Wat zit er in de bestanden
+
+::table
+| Pad | Wat gebeurt er als het verloren gaat |
+| --- | --- |
+| {code}config/installed.php{/code} | Installatiegegevens, DB-referenties en de pepper zijn allemaal weg; de site is direct onbruikbaar |
+| {code}.env{/code} | Omgevingsoverschrijvingen zijn weg en er wordt teruggevallen op standaardwaarden (het kan eruitzien als "de configuratie is reset") |
+| {code}data/{/code} | OIDC-privésleutel, back-ups en cachebestanden; {b}de OIDC-privésleutel verliezen is hetzelfde als de sleutel verversen{/b} — alle al uitgeven id_tokens doorstaan de verificatie niet meer |
+| {code}public/assets/avatars/{/code} | Gebruikersavatars |
+| {code}public/assets/recovery/{/code} | Bewijsmateriaal voor terugzettickets |
+| {code}public/assets/develops/{/code} | Site-iconen en provider-iconen |
+| {code}config/plugins/*.json{/code} | Pluginconfiguratie (mountpoint-paden, enz.) |
+| {code}config/skins.php{/code} | Skinselectie |
+::end
+
+{code}vendor/{/code} en {code}public/assets/dist/{/code} hoeven niet geback-upt te worden — ze zitten in het releasepakket.
+
+:: De CLI gebruiken
+
+::code bash
+php bin/nomen backup                  # standaard: schrijft naar data/backups/
+php bin/nomen backup /tmp/nomen-bak    # map opgeven
+::end
+
+Er wordt alleen de database geëxporteerd: MySQL produceert een {code}.sql{/code}-bestand en SQLite een {code}.sqlite{/code}-bestand. Het bestand waarschuwt dat "het alle accounts en wachtwoord-hashes van de hele site bevat — zet het niet in de webmap".
+
+Terugzetten:
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <bestand> --yes      # vraagt geen bevestiging meer
+::end
+
+Terugzetten{b}overschrijft bestaande gegevens{/b}, dus zet eerst de site stil — of stop in elk geval het schrijven.
+
+:: Handmatige back-up (zekerder)
+
+De CLI behandelt alleen de database; dit is de set die op de host meer gebruikt wordt:
+
+::code bash
+# 1. de database
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<gebruiker> -p<pw> <databasenaam> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. de bestanden (uitzonderingen die niet geback-upt hoeven te worden)
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code} laat InnoDB een consistente snapshot exporteren zonder tabellen te vergrendelen — {b}haal het er niet af{/b}.
+::* Back-upbestanden{b}moeten nooit in de web root staan{/b} — een {code}.sql{/code}-bestand kan direct worden gedownload.
+::* Controleer meteen na het exporteren de grootte: een {code}.sql{/code}-bestand van een paar KB is in feite leeg (verkeerde referenties of databasenaam).
+
+:: SQLite-sites
+
+{code}database/nomen.sqlite{/code} is {b}een enkel bestand{/b} — kopieer het gewoon, maar zorg dat er niet wordt geschreven:
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+Gebruik {code}.backup{/code} in plaats van {code}cp{/code} — een database die wordt beschreven met {code}cp{/code} kopiëren kan een inconsistent resultaat opleveren.
+
+:: Restore-oefeningen
+
+Een back-up zonder oefening is geen back-up. {b}Voer elk kwartaal één keer een oefening uit op een testomgeving{/b}:
+
+::# Maak een nieuwe lege database en importeer het {code}.sql{/code}-bestand.
+::# Wijs het {code}db{/code}-gedeelte van {code}config/installed.php{/code} daarheen (of kopieer de hele site).
+::# Open de startpagina en bevestig dat hij werkt.
+::# Log één keer in met een bekend account — {b}aan deze stap zie je of de pepper overeenkomt{/b}. Bij een verkeerde pepper failt iedere wachtwoordverificatie.
+::# Open {code}/special/version{/code} en controleer of het versienummer overeenkomt met de dag van de back-up.
+
+Stap 4 wordt het vaakst overgeslagen: de database is geback-upt maar de bestanden niet, of de pepper in {code}installed.php{/code} is niet dezelfde als die voor de wachtwoord-hashes in de database — de site opent wel, maar niemand kan inloggen.
+
+:: De volgorde van terugzetten
+
+::code
+1. Zet de site stil (of onderhoudsmodus)
+2. Zet de bestanden terug (raak config/installed.php eerst niet aan, tenzij die ook uit de back-up wordt teruggezet)
+3. Zet de database terug
+4. Leeg de cache (data/cache/ of via het beheergedeelte)
+5. php bin/nomen upgrade        # de back-up kan ouder zijn dan de code; voer de migraties uit
+6. Start de site; controleer startpagina / login / versiepagina
+::end
+
+Stap 5 is niet weg te laten: de back-up is van vorige week, de code van vandaag, en daartussen kunnen nieuwe migraties zitten. {code}upgrade{/code} vult ze aan.
+
+:: Externe kopieën en bewaarbeleid
+
+::* Houd minstens drie kopieën aan: lokale, op een andere machine en in objectopslag.
+::* Bepaal het bewaarbeleid aan de hand van "hoe lang het in het slechtste geval duurt voordat je het merkt"; een gangbare opzet is 7 dagelijkse back-ups + 4 wekelijkse + 12 maandelijkse.
+::* {b}Back-ups moeten worden geëncrypt{/b}. Ze bevatten alle accounts en wachtwoord-hashes van de site; wachtwoord-hashes zijn dan wel hashes, maar samen met de pepper lekken is een ramp.
+::* Zet een datum in de naam van het back-upbestand; overschrijf niet dezelfde kopie.
+
+:: Checklist
+
+::* [ ] De database en de bestanden zijn beide geback-upt
+::* [ ] {code}config/installed.php{/code} en {code}.env{/code} zitten in de back-up
+::* [ ] {code}data/{/code} (inclusief de OIDC-privésleutel) zit in de back-up
+::* [ ] De uploadmappen zitten in de back-up
+::* [ ] De back-up staat niet in de web root
+::* [ ] Er is een restore-oefening gedaan en inloggen werkt
+::* [ ] De back-up heeft een externe kopie

@@ -1,0 +1,134 @@
+<h1>Pisanie wtyczki</h1>
+
+Wtyczka to katalog {code}plugins/<slug>/{/code} zawierający {code}plugin.json{/code}. Instalacja wtyczki nie wymaga zmian w kodzie rdzenia: wrzuć ją do {code}plugins/{/code} i włącz poleceniem
+{code}php bin/nomen plugins enable <slug>{/code} (zapisuje ono nazwę katalogu w polu {code}enabled{/code} pliku {code}config/plugins.php{/code}).
+
+Ta strona zaczyna od repozytorium szkieletu i krok po kroku przerabia je na działającą wtyczkę. Kolejne strony omawiają odpowiednio manifest, hooki, strony, strony administracyjne, szablony, sloty front-endowe,
+migracje, API i obsługę wielu języków.
+
+:: 1. Pobierz szkielet
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+Albo po prostu skopiuj katalog. Szkielet zawiera już jedną stronę specjalną, jeden hook i jeden arkusz stylów:
+
+::code
+example/
+├── plugin.json            清單
+├── src/Plugin.php         boot + 鉤子處理函數
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+Włącz ją:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+Ten krok uruchamia migracje samej wtyczki, wywołuje callbacki {code}install{/code} / {code}enable{/code} z manifestu, a następnie zapisuje {code}config/plugins.php{/code}.
+Możesz też bezpośrednio edytować tablicę {code}enabled{/code} w tym pliku — efekt ten sam, tylko callbacki są pomijane.
+
+Wejdź na {code}/special/example{/code}, a zobaczysz małą tabelkę dołączoną do szkieletu; nad stroną logowania pojawi się dodatkowy wiersz komunikatu.
+
+::code bash
+php bin/nomen plugins list
+::end
+
+wypisuje wszystkie wtyczki i ich trzy stany: {code}włączona{/code} / {code}nie włączona{/code} / {code}włączona, ale nie udało się załadować{/code}. Nad wierszem, który się nie załadował, zwykle jest wiersz z przyczyną, np.
+{code}wymaga Nomen >=1.5.0, obecnie 1.3.10{/code}.
+
+:: 2. Co się dzieje, gdy nadchodzi żądanie
+
+::# {code}public/index.php{/code} wywołuje {code}Plugins::boot(){/code}.
+::# Czyta {code}enabled{/code} z {code}config/plugins.php{/code}, sortuje kolejność według {code}requires.plugins{/code}, po czym czyta każdy plik {code}plugins/<slug>/plugin.json{/code}.
+::# Weryfikuje {code}requires{/code} (wersję Nomen, rozszerzenia PHP, zależne wtyczki). Jeśli coś nie jest spełnione, wtyczka jest pomijana, do {code}error_log{/code} trafia jeden wiersz, a na stronie nic się nie wyświetla.
+::# Rejestruje prefiks PSR-4 dla {code}autoload{/code}, podpina {code}hooks{/code}, {code}provides{/code}, {code}permissions{/code}, {code}settings{/code}, strony, punkty podpięcia, {code}assets{/code},
+  {code}schedule{/code}, a na końcu wywołuje {code}boot{/code}.
+::# Trasy rdzenia są rejestrowane po trasach wtyczek, więc wtyczka nie może nadpisać takich wejść jak {code}/login{/code} czy {code}/oauth/*{/code}.
+
+{code}boot{/code} wykonuje się tylko raz i nadaje się do rejestrowania tras, stron administracyjnych i poleceń CLI. {b}Nie{/b} odpytuj bazy, nie wysyłaj maili ani nie pisz logów w {code}boot{/code} — wykonuje się przy każdym żądaniu.
+
+:: 3. Pierwsza zmiana: zmiana sluga
+
+Slug szkieletu to {code}example{/code}; zmiana na własną nazwę (np. {code}bookmarks{/code}) wymaga zmian w czterech miejscach:
+
+::table
+| Miejsce | Co zmienić |
+| --- | --- |
+| Nazwa katalogu | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}, {code}description{/code}, prefiks {code}autoload{/code} oraz nazwy klas w {code}boot{/code} i hookach |
+| {code}src/Plugin.php{/code} | Wiersz {code}namespace Nomen\Plugin\Bookmarks;{/code} |
+| Rejestracja {code}Assets{/code} | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}, razem z nazwą pliku zasobów |
+::end
+
+Prefiks przestrzeni nazw zwykle wygląda tak: {code}Nomen\Plugin\<slug z wielkiej litery>{/code}, a katalog to {code}src/{/code}. Nazwa klasy i nazwa pliku muszą się zgadzać, inaczej PSR-4 ich nie znajdzie.
+
+:: 4. Zmiana tej strony
+
+{code}renderStatus(){/code} z {code}src/Plugin.php{/code} zwraca ciąg HTML, a rdzeń wkłada go do otoczki strony specjalnej:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<szablon>', $dane){/code} renderuje {code}templates/status.php{/code} i zwraca wynik jako ciąg znaków. Dane przekazuje się jako tablicę asocjacyjną i
+w szablonie używa się ich bezpośrednio jako zmiennych (po {code}extract(){/code}).
+
+Cała zawartość generowana przez szablon musi być escapowana — to twardy wymóg:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. Zmiana tekstu oznacza zmianę słownika
+
+Klucze {code}t(){/code} to{b}oryginalne zdania angielskie{/b}, a nie krótkie identyfikatory. {code}t('Bookmarks'){/code} na angielskiej stronie wyświetla się bez zmian; na chińskiej stronie
+szuka tłumaczenia {code}"Bookmarks"{/code} w pliku {code}i18n/zh-hans.json{/code}; jeśli go nie ma, wraca do oryginalnego zdania angielskiego.
+
+Dlatego dodanie jednego tekstu wymaga dwóch rzeczy: napisz w kodzie {code}t('English sentence.'){/code}, a następnie dodaj to zdanie do {code}i18n/en.json{/code} (klucz = wartość) i
+{code}i18n/zh-hans.json{/code} (klucz = tłumaczenie chińskie). Brakujące języki po prostu wracają do angielskiego, bez błędu.
+
+:: 6. Debugowanie
+
+::* {b}Biały ekran / 500{/b}: sprawdź log błędów PHP ({code}/www/wwwlogs/<domena>.error.log{/code}; lokalnie wyjście {code}php -S{/code}). Wtyczka, która się nie załadowała, niekoniecznie oznacza błąd krytyczny; {code}plugins list{/code} to oznaczy.
+::* {b}Zmiany nie działają{/b}: jeśli opcache jest włączony, a sprawdzanie znaczników czasu wyłączone, przeładuj PHP-FPM; zwykłe pliki PHP zwykle działają od razu po zapisaniu i odświeżeniu.
+::* {b}Trasa zwraca 404{/b}: {code}Plugins::route(){/code} działa tylko wewnątrz {code}boot{/code}; nawet jeśli punkt podpięcia jest zadeklarowany w {code}plugin.json{/code}, trasy i tak trzeba rejestrować samodzielnie.
+::* {b}Hooki nie działają{/b}: najpierw potwierdź poleceniem {code}php bin/nomen plugins list{/code}, że wtyczka jest {code}włączona{/code}, potem sprawdź, czy nazwy klas i metod w {code}hooks{/code} manifestu są poprawnie zapisane.
+
+:: 7. Czego nie robić
+
+::* {b}Nie rób ALTER na tabelach rdzenia.{/b} Struktura tabel rdzenia nie jest API wtyczek i zmienia się przy aktualizacjach. Jeśli chcesz przechowywać dane, użyj własnych tabel (zobacz
+  {link:migrations.md|Migracje i polecenia}).
+::* {b}Nie wkładaj {code}vendor/{/code} do katalogu wtyczki.{/b} Zależności instaluj w katalogu głównym projektu; wtyczka po prostu korzysta z autoloadera.
+::* {b}Nie zapisuj sekretów, tokenów ani haseł w {code}ActivityLog{/code} ani w treści powiadomień.{/b} Zarówno panel administracyjny, jak i eksport CSV je wyprowadzą.
+::* {b}Wtyczki działają z PHP o pełnych uprawnieniach{/b}, czyli na poziomie kodu strony. Instaluj tylko wtyczki, którym ufasz.
+
+:: Co dalej
+
+::table
+| Co chcesz zobaczyć | Gdzie |
+| --- | --- |
+| Każde pole {code}plugin.json{/code} | {link:manifest.md|Pola manifestu} |
+| Pisanie opisów, rejestrowanie składni | {link:../nomencode.md|NomenCode} |
+| Podpinanie hooków do zmiany zachowania | {link:hooks.md|Hooki} |
+| Dodawanie stron, tras i publicznych wejść | {link:pages-and-routes.md|Strony i trasy} |
+| Dodawanie stron administracyjnych | {link:admin-pages.md|Strony administracyjne} |
+| Doczepianie UI do stron front-endowych | {link:ui-slots.md|Sloty front-endowe} |
+| Szablony i zasoby statyczne | {link:templates-and-assets.md|Szablony i zasoby} |
+| Tworzenie tabel, migracje, rejestrowanie poleceń | {link:migrations.md|Migracje i polecenia} |
+| Włączanie, wyłączanie, odinstalowywanie, aktualizacja | {link:lifecycle.md|Cykl życia} |
+| Dodawanie modułów do {code}/nomen-api{/code} | {link:api.md|API strony} |
+| Wiele języków | {link:i18n.md|Wiele języków} |
+| Wydanie | {link:release.md|Wydanie} |
+::end

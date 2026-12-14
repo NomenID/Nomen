@@ -1,0 +1,58 @@
+<h1>Tugas berjadual</h1>
+
+Satu baris crontab pada pelayan memanggil teras setiap minit; apa yang sebenarnya dijalankan ditentukan oleh selang yang diisytiharkan oleh setiap tugas untuk dirinya sendiri.
+
+:: Persediaan
+
+Tambahkan satu baris pada crontab, gantikan laluan dengan akar laman:
+
+::code bash
+* * * * * php /www/wwwroot/example.org/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+Panel BT: Tugas berjadual → Skrip Shell → sekali setiap minit, arahan {code}php /www/wwwroot/.../bin/nomen schedule run{/code}.
+Versi PHP yang dipilih dalam panel mesti sepadan dengan laman; apabila arahan {code}php{/code} tiada dalam PATH, tulis laluan penuh
+({code}/www/server/php/83/bin/php{/code}).
+
+Selepas persediaan, tunggu satu minit — dalam panel pentadbir, «Tetapan → Tugas berjadual», masa denyutan dapat dilihat; jika tidak berjalan, ia menunjukkan bila denyutan terakhir berlaku.
+
+:: Apa yang berlaku tanpa persediaan
+
+Laman terus berfungsi seperti biasa. Tanpa cron, tugas tidak berjalan mengikut masa: sitemap Pages kembali dikira semasa permintaan, dan tugas yang didaftarkan oleh pemalam memerlukan pemilik laman
+mengklik «Jalankan sekarang» dalam panel pentadbir. Fungsi tidak hilang tanpa cron — hanya menjadi basi.
+
+:: Dari mana tugas datang
+
+::* Teras: {code}core.tick{/code}, sekali setiap minit, tidak melakukan apa-apa sendiri — {code}last_run_at{/code}nya ialah isyarat kesihatan cron.
+::* Teras: {code}update.check{/code} dipanggil setiap jam, tetapi sama ada ia benar-benar menyemak ditentukan oleh {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) dalam {link:auto-update.md|Kemas kini automatik}; apabila suis pentadbir dimatikan, ia hanya menyemak, tidak memasang.
+::* Pemalam: mendaftarkan hook {code}schedule.tasks{/code}; lihat {link:../hooks/index.md|Rujukan hook}.
+
+Id tugas mengandungi titik ({code}pages.sitemap{/code}); untuk id yang sama, yang didaftarkan dahulu yang berkuat kuasa, dan tugas teras tidak boleh diganti oleh pemalam.
+
+:: Melihat status / menjalankan secara manual
+
+::code bash
+php bin/nomen schedule list
+::end
+
+Ia menyenaraikan selang setiap tugas, masa terakhir / masa seterusnya, bilangan kegagalan, dan baris crontab yang perlu ditambah.
+Panel pentadbir «Tetapan → Tugas berjadual» memaparkan data yang sama; «Jalankan sekarang» hanya meletakkan tugas dalam baris gilir untuk denyutan seterusnya — tidak menjalankannya dalam permintaan web.
+
+:: Kelakuan
+
+::* Sebelum berjalan, ia mengambil satu baris kunci dalam {code}scheduled_tasks{/code}, dipegang paling lama 10 minit; jika dua proses bermula pada minit yang sama, hanya satu yang berjalan.
+::* Satu {code}schedule run{/code} berjalan paling lama 45 saat; tugas yang tinggal menunggu minit seterusnya ({code}NOMEN_SCHEDULE_BUDGET{/code} boleh diubah).
+::* Tugas yang gagal hanya merekod {code}last_error{/code} dan bilangan kegagalan — tidak dinyahaktifkan secara automatik dan tidak membuat laman memaparkan ralat.
+::* Tugas yang terlepas tidak dikejar: selepas perkhidmatan berhenti sehari lalu hidup semula, tugas berjalan sekali dan kemudian mengira semula masa mengikut selangnya sendiri.
+::* {code}daily_at{/code} dikira dalam zon waktu PHP ({code}date_default_timezone_get(){/code}), bukan UTC.
+
+:: Jadual
+
+{code}scheduled_tasks{/code}, dicipta oleh {code}php bin/nomen upgrade{/code}. Lajur masa ialah cap masa Unix.
+Untuk menghentikan sementara sesuatu tugas, tetapkan {code}next_run_at{/code}nya jauh ke masa hadapan (katakan setahun) — denyutan hanya mengisi baris yang hilang, ia tidak mengubah nilai ini;
+memadam keseluruhan baris membuat denyutan seterusnya mencipta semula, dianggap «genap masa sekarang».
+
+:: Hubungan dengan baris gilir e-mel
+
+Percubaan semula e-mel pemberitahuan masih melalui proses bermastautin {code}scripts/mail-drain.php{/code} (lihat bahagian «E-mel» dalam {link:../install.md|dokumentasi pemasangan}),
+bukan dalam penjadual ini.

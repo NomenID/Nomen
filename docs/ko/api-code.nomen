@@ -1,0 +1,66 @@
+<h1>API 코드 로그인</h1>
+
+API 코드 로그인은 번들 플러그인({code}plugins/api-code/{/code})이며, {b}기본적으로 활성화되어 있지 않습니다{/b}. 이 플러그인은 새로운 로그인 방식을 등록합니다. 사용자가
+식별자(전화번호, 이메일, 또는 API가 도달할 수 있는 모든 것)를 바인딩하고, 로그인 시 사이트는 구성한 HTTP 엔드포인트를 통해 인증 코드를 보냅니다.
+코드를 입력하면 로그인됩니다. SMS 게이트웨이, API 메일 발송 서비스, 자체 호스팅 웹훅 모두 사용할 수 있습니다.
+
+:: 활성화
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr', 'api-code'],
+::end
+
+플러그인이 설치되어 있어도 발송 엔드포인트가 구성되지 않으면 로그인 페이지에 이 방식은 {b}표시되지 않습니다{/b}. {code}/api-code{/code} 페이지 하나만 차지할 뿐입니다. 구성은
+{code}config/plugins/api-code.json{/code}에 작성합니다:
+
+::code json
+{
+    "url": "https://sms.example.com/send",
+    "method": "POST",
+    "headers": { "Content-Type": "application/json", "X-Token": "你的密钥" },
+    "body": "{\"to\":\"{{identifier}}\",\"code\":\"{{code}}\"}",
+    "timeout": 5,
+    "label": "短信验证码",
+    "base_path": "/api-code"
+}
+::end
+
+::table
+| 키 | 설명 |
+| --- | --- |
+| {code}url{/code} | {b}필수{/b}. 비어 있지 않을 때만 로그인 페이지에 이 방식이 표시됩니다. 비우면 비활성화됩니다 |
+| {code}method{/code} | {code}POST{/code}(기본값) 또는 {code}GET{/code}. GET 모드에서는 {code}{{identifier}}{/code} / {code}{{code}}{/code}를 직접 URL에 넣습니다. 값은 URL 인코딩됩니다 |
+| {code}headers{/code} | 그대로 전송됩니다. 비밀 키는 여기에 작성하고, 저장소에 커밋하지 마세요 |
+| {code}body{/code} | POST 본문 템플릿. {code}{{identifier}}{/code}와 {code}{{code}}{/code}는 그대로 치환됩니다. Content-Type은 headers에서 직접 선언합니다 |
+| {code}timeout{/code} | 초, 1–15, 기본값 5 |
+| {code}label{/code} | 로그인 페이지에 표시되는 이름. 기본값은 사전의 "API 인증 코드" |
+| {code}base_path{/code} | 플러그인 페이지 주소. 기본값은 {code}/api-code{/code}. 관리자 패널의 "마운트"에서도 변경할 수 있습니다 |
+::end
+
+인터페이스가 2xx를 반환하면 전송 성공으로 간주합니다. 플러그인은 게이트웨이의 응답 본문을 파싱하지 않습니다. {b}요청 서명이 있는 클라우드 제공업체 API{/b}(Alibaba Cloud나
+Tencent Cloud의 HMAC 서명 SMS 같은 것)는 이 범용 템플릿에 맞지 않습니다. 자체 전달 서비스를 하나 앞에 두면 됩니다.
+
+:: 바인딩
+
+로그인 후 사용자는 {code}/api-code{/code}를 방문합니다: 식별자 추가 → 코드 수신 후 확인 → 바인딩 성공. 바인딩 자체도 인증 코드를 한 번 통과해야 하므로,
+실제로 도달 가능한 식별자만 바인딩됩니다. 계정당 최대 5개까지 바인딩할 수 있으며, 첫 번째가 자동으로 기본 식별자가 됩니다.
+기본 식별자는 변경할 수 있고, 삭제하면 남은 것 중 가장 오래된 것이 자동으로 승계됩니다.
+
+식별자는 전역적으로 고유하며 정확히 하나의 계정만 가리킵니다. 로그인 시 "계정 선택"의 모호함이 없습니다.
+
+:: 로그인
+
+로그인 페이지에 "API 인증 코드"(또는 구성한 이름) 옵션이 표시됩니다. 들어가면: 식별자 입력 → 코드 수신 → 코드 입력 → 로그인.
+흐름은 이메일 코드 로그인과 동일합니다. 필요한 경우 2단계 인증이 적용되고, 활성화되지 않은 계정도 활성화 페이지로 진행됩니다.
+
+:: 보안 동작
+
+::* 코드는 해시로만 저장되며 10분간 유효하고, 5번 틀리면 무효화됩니다. 재전송하면 이전 코드가 교체됩니다.
+::* 전송 제한: 동일 식별자는 60초에 1개, 동일 IP는 시간당 10개(Redis에 의존합니다. Redis를 사용할 수 없으면 통과를 허용하며, 코어 기준과 동일합니다).
+::* 로그인 페이지는 "식별자 존재 여부"를 구분하지 않습니다. 바인딩되지 않은 식별자에도 동일한 "전송됨" 메시지를 보여 계정 열거를 방지합니다.
+::* 전송 실패는 로그에만 기록하며, 인터페이스에 게이트웨이 상태를 절대 노출하지 않습니다.
+
+:: License
+
+Apache-2.0. 플러그인 저장소의 {url:https://github.com/NomenID/plugin-api-code/LICENSE|LICENSE}를 참조하세요.

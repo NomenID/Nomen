@@ -1,0 +1,45 @@
+<h1>TOTP QR: rysowanie kodu QR lokalnie</h1>
+
+Kod QR na stronie ustawień weryfikacji dwuetapowej rysuje ta wtyczka {b}w przeglądarce{/b}. Bez instalacji strona ustawień pokazuje tylko tekst klucza i użytkownik wprowadza go ręcznie.
+
+Dlaczego osobna wtyczka: kiedyś adres {code}otpauth://{/code} był wstawiany do adresu URL usługi QR strony trzeciej — czyli klucz weryfikacyjny był wysyłany drugiej stronie. Teraz klucz nie opuszcza witryny.
+
+:: Instalacja
+
+Dołączona do pakietu i domyślnie włączona; {b}nie wymaga żadnej konfiguracji{/b} ani tworzenia tabel.
+
+:: Jak działa
+
+Wtyczka udostępnia obiekt globalny:
+
+::code js
+window.NomenQr = {
+    render: function (uri) { return { size: 200, path: 'M...' }; }
+};
+::end
+
+Strona ustawień rdzenia (komponent Vue {code}TotpSection{/code}) rysuje {code}<svg>{/code}, gdy otrzyma {code}{size, path}{/code}; w przeciwnym razie przechodzi do «nie udało się załadować kodu QR, wprowadź klucz ręcznie». Czyli:
+
+::* Wtyczka wyłączona → degradacja funkcji, bez błędu.
+::* Wtyczka nie ładuje się → jak wyżej.
+::* Chcesz zmienić implementację (np. bibliotekę QR opartą na WebAssembly) → wystarczy zachować ten interfejs.
+
+Jest zarejestrowana do ładowania tylko na dwóch stronach: {code}/settings{/code} i {code}/recovery/secure{/code}; nigdzie indziej.
+
+:: Uwagi o implementacji
+
+Koder jest wbudowany ({code}assets/qr.js{/code}): tryb bajtowy, poziom korekcji M, wersje 1–10, automatyczny wybór maski. Zero zależności zewnętrznych, zero żądań sieciowych, nie czyta niczego poza {code}window{/code}.
+
+:: Pułapki
+
+::* {b}Nie ładuj {code}qr.js{/code} ręcznie na innych stronach{/b}: rejestruje obiekt globalny; wielokrotne ładowanie nie ma sensu.
+::* {b}Nie zapisuj klucza w {code}console.log{/code}{/b}: najczęstszy błąd przy debugowaniu QR; konsola przeglądarki może być zrzucona do obrazu i odczytana przez wtyczki.
+::* {b}Ciemny motyw{/b}: kod QR musi być skanowany na białym tle; rdzeń już zajmuje się kolorem tła; przy własnych stylach nie ściemniaj tła.
+::* {b}Długość klucza określa wersję{/b}: bardzo długie klucze (>32 bajty) używają wyższych wersji; {code}qr.js{/code} obsługuje do wersji 10; dłuższe nie dadzą się narysować.
+
+:: Lista kontrolna
+
+::* [ ] W {code}/settings{/code} pojawia się kod QR
+::* [ ] Zeskanowanie telefonem dodaje go do aplikacji uwierzytelniającej
+::* [ ] Po wyłączeniu wtyczki strona nie zgłasza błędu (przejście na ręczne wprowadzanie)
+::* [ ] Klucz nie jest wypisywany do konsoli ze strony

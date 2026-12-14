@@ -1,0 +1,45 @@
+<h1>TOTP QR: melukis kod QR secara tempatan</h1>
+
+Kod QR di halaman tetapan pengesahan dua langkah dilukis oleh pemalam ini {b}dalam pelayar{/b}. Jika tidak dipasang, halaman tetapan hanya memaparkan teks kunci dan pengguna memasukkannya secara manual.
+
+Mengapa dijadikan pemalam berasingan: dahulu alamat {code}otpauth://{/code} digabungkan ke URL perkhidmatan QR pihak ketiga — bermakna kunci pengesahan dihantar kepada pihak lain. Kini kunci tidak keluar dari situs.
+
+:: Memasang
+
+Disertakan dalam pakej dan diaktifkan secara lalai; {b}tidak memerlukan sebarang konfigurasi{/b}, juga tidak perlu mencipta jadual.
+
+:: Cara ia berfungsi
+
+Pemalam menyediakan objek global:
+
+::code js
+window.NomenQr = {
+    render: function (uri) { return { size: 200, path: 'M...' }; }
+};
+::end
+
+Halaman tetapan teras (komponen Vue {code}TotpSection{/code}) melukis {code}<svg>{/code} apabila menerima {code}{size, path}{/code}; jika tidak, ia turun kepada «tidak dapat memuatkan kod QR, sila masukkan kunci secara manual». Jadi:
+
+::* Pemalam dinyahtifkan → fungsi turun tahap, tiada ralat.
+::* Pemalam gagal dimuatkan → sama seperti di atas.
+::* Ingin menukar pelaksanaan (mis. pustaka QR WebAssembly) → kekalkan antara muka ini sahaja.
+
+Ia didaftarkan untuk dimuatkan hanya di dua halaman {code}/settings{/code} dan {code}/recovery/secure{/code}; tidak dimuatkan di tempat lain.
+
+:: Nota pelaksanaan
+
+Pengekod adalah bawaan ({code}assets/qr.js{/code}): mod bait, tahap pembetulan M, versi 1–10, pemilihan topeng automatik. Tiada kebergantungan luaran, tiada permintaan rangkaian, dan tidak membaca apa-apa di luar {code}window{/code}.
+
+:: Perangkap
+
+::* {b}Jangan muatkan {code}qr.js{/code} secara manual di halaman lain{/b}: ia mendaftarkan objek global; memuatkan berulang kali tidak bermakna.
+::* {b}Jangan tulis kunci ke dalam {code}console.log{/code}{/b}: kesilapan paling mudah berlaku semasa menyahpepijat QR; konsol pelayar boleh ditangkap skrin dan dibaca oleh pemalam.
+::* {b}Tema gelap{/b}: kod QR perlu diimbas pada latar putih; teras telah mengendalikan warna latar; apabila mengubah gaya, jangan jadikan latar gelap.
+::* {b}Panjang kunci menentukan versi{/b}: kunci yang sangat panjang (>32 bait) menggunakan versi lebih tinggi; {code}qr.js{/code} menyokong sehingga versi 10; lebih panjang tidak dapat dilukis.
+
+:: Senarai semak
+
+::* [ ] Di {code}/settings{/code} muncul kod QR
+::* [ ] Mengimbas dengan telefon menambahnya ke aplikasi pengesah
+::* [ ] Selepas pemalam dinyahtifkan halaman tidak memberi ralat (turun ke input manual)
+::* [ ] Kunci tidak dicetak ke konsol dari halaman

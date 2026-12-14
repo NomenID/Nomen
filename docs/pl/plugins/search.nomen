@@ -1,0 +1,83 @@
+<h1>Search：wyszukiwanie na stronie</h1>
+
+Wyszukuje opublikowane strony dokumentacji według słów kluczowych. Domyślnie odpytuje bazę danych i działa od razu po instalacji; gdy stron jest dużo, można podłączyć Meilisearch / OpenSearch / Elasticsearch.
+
+{b}Dołączony do pakietu, ale domyślnie wyłączony{/b} — nie każda strona potrzebuje pola wyszukiwania na stronie głównej.
+
+:: Instalacja
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+Bez wtyczki Pages nic nie znajdzie (przeszukuje tabelę {code}pages{/code}).
+
+:: Konfiguracja
+
+{code}config/plugins/search.json{/code} (jeśli nie utworzysz tego pliku, używany jest silnik bazodanowy):
+
+::code json
+{
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+Pełna konfiguracja przejścia na zewnętrzny silnik jest w {link:../integrate/search-backends.md|backends wyszukiwania}.
+
+:: Otwierane trasy
+
+::table
+| Trasa | Co robi |
+| --- | --- |
+| {code}GET /search?q=<词>&page=<页>{/code} | Strona wyszukiwania |
+| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | Forma API |
+::end
+
+Punkt montażu domyślnie to {code}/search{/code}; w panelu można go zmienić w « Punkty dostępu ».
+
+:: Polecenia
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增的页面
+php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+::end
+
+Przy silniku {code}db{/code} to polecenie nic nie robi (baza danych nie potrzebuje indeksu).
+
+:: Jak wyszukuje
+
+::table
+| Silnik | Zachowanie |
+| --- | --- |
+| {code}db{/code} | Szuka w tytułach i treści {code}pages{/code} przez {code}LIKE '%词%'{/code}, z indeksami i paginacją |
+| {code}meilisearch{/code} | Wrzuca dokumenty i sortuje wg trafności Meilisearch |
+| {code}opensearch{/code} / {code}elasticsearch{/code} | Tak samo, przez własne API HTTP |
+::end
+
+{b}Gdy zewnętrzny silnik jest nieosiągalny, automatycznie wraca do bazy danych{/b}; strona wyszukiwania nie zgłasza błędu, tylko wyniki i szybkość są jak dla bazy danych. Więc jeśli „skonfigurowałeś Meili, ale wydaje się, że nie działa”,
+najpierw sprawdź logi błędów.
+
+:: Cache
+
+Wyniki są buforowane przez {code}cache_ttl{/code} sekund według „silnik + słowo kluczowe + numer strony + liczba na stronę” (domyślnie 300). Po zmianie treści strony wyszukiwanie
+odzwierciedli ją maksymalnie po 5 minutach. Ustawienie {code}0{/code} wyłącza cache.
+
+:: Pułapki
+
+::* {b}Wersje robocze nie trafiają do indeksu{/b}. Wysyłane są tylko strony {code}published{/code}, więc to normalne, że świeżo napisana treść nie jest znajdowana.
+::* {b}Segmentacja chińskiego{/b}: silnik bazodanowy to {code}LIKE{/code}, dopasowuje chiński dosłownie, bez potrzeby segmentacji; przy Meilisearch trzeba dla chińskiego wybrać właściwy tokenizer,
+   inaczej wyniki są gorsze.
+::* {b}{code}--fresh{/code} ma lukę{/b}: najpierw czyści, potem wypełnia; w tym czasie wyszukiwanie jest puste. Duże strony wymagające zerowych przerw nie powinny używać {code}--fresh{/code};
+  zobacz metodę wymiany indeksów w {link:../integrate/search-backends.md|backends wyszukiwania}.
+::* {b}Stronę wyszukiwania trzeba samemu dodać do nawigacji{/b}. Wtyczka nie wstawia wpisu do głównej nawigacji; dodaj go hookiem {code}nav.items{/code} albo po prostu pomiń go w menu panelu.
+
+:: Lista kontrolna
+
+::* [ ] Dodane do {code}enabled{/code}
+::* [ ] Wtyczka Pages też jest włączona
+::* [ ] {code}/search?q=测试{/code} daje wyniki
+::* [ ] Zewnętrzny silnik uruchomił {code}search:reindex{/code} i liczba się zgadza
+::* [ ] W nawigacji jest wpis (jeśli chcesz)

@@ -1,0 +1,123 @@
+<h1>Aset statik</h1>
+
+CSS / JS skin berada dalam direktori {code}assets/{/code} skin itu sendiri, disampaikan melalui laluan {code}/skin-assets/<slug>/{/code} teras, dengan hash kandungan dan cache 7 hari. Jangan salin fail ke {code}public/assets/skins/{/code} lagi.
+
+CSS teras berada dalam {code}public/css/{/code}, dikongsi oleh semua skin. {b}Skin tidak boleh mengubah fail teras{/b}; ia akan ditimpa apabila naik taraf.
+
+:: Letakkan sebagai fail
+
+::code
+skins/example/
+├── skin.json
+├── layouts/default.php
+└── assets/
+    ├── skin.css
+    └── skin.js
+::end
+
+Dalam susun atur, gunakan {code}Skins::assetUrl(){/code} untuk menjana alamat:
+
+::code php
+<?php $self = basename(dirname(__DIR__)); ?>
+<link rel="stylesheet" href="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.css') ?>">
+<script src="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.js') ?>"></script>
+::end
+
+{code}?v={/code} ialah 8 aksara pertama md5 kandungan fail; ia berubah sendiri apabila fail diubah, tidak perlu ditulis manual. Aset hanya disampaikan jika skin dipasang ({code}skins/<slug>/skin.json{/code} wujud); traversal laluan dan sambungan yang tidak dalam senarai putih akan ditolak. Keupayaan ini memerlukan Nomen 1.14.3+.
+
+Pelarasan kecil berpuluh-puluh baris juga boleh diletak inline terus dalam susun atur, tetapi tidak boleh dicache dan setiap perubahan menjadikan seluruh halaman lebih besar; skin yang serius gunakan {code}assets/{/code} di atas.
+
+:: Pemboleh ubah CSS
+
+Untuk menukar warna skin, timpa pemboleh ubah ini; jangan ubah warna dalam pemilih. Teras mentakrifkan satu set dalam {code}public/css/style.css{/code} (gelap ialah lalai,
+di bawah {code}[data-theme="light"]{/code} ialah cerah); skin cukup menimpa {code}:root{/code} dan {code}[data-theme="light"]{/code}:
+
+::code css
+:root {
+    --color-bg: #0d1117;              /* 页面底色 */
+    --color-bg-secondary: #161b22;    /* 卡片、面板 */
+    --color-bg-tertiary: #21262d;     /* 更浅一层 */
+    --color-border: #30363d;
+    --color-border-hover: #484f58;
+    --color-text: #e6edf3;
+    --color-text-muted: #8b949e;      /* 次要文字 */
+    --color-text-subtle: #6e7681;     /* 更弱的说明 */
+    --color-primary: #2f81f7;         /* 品牌色 / 主按钮 */
+    --color-primary-hover: #1f6feb;
+    --color-primary-light: rgba(47, 129, 247, 0.15);
+    --color-danger: #f85149;
+    --color-success: #3fb950;
+    --color-warning: #d29922;
+    --color-radius: 8px;
+    --color-radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+::end
+
+Tema cerah tulis {code}[data-theme="light"] { --color-bg: #ffffff; ... }{/code}; {b}kedua-dua set mesti diberi{/b}, jika tidak apabila pengguna menukar tema separuh warna tidak mengikut.
+
+Penggunaan dalam komponen:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--color-radius);
+}
+
+.example-card__hint {
+    color: var(--color-text-muted);
+}
+::end
+
+Menambah nilai sandaran {code}var(--color-bg-secondary, #161b22){/code} lebih stabil: jika skin terlupa mentakrifkannya, ia tidak menjadi telus.
+
+:: Gelap / cerah
+
+::* Menulis satu set warna sahaja = hanya menyokong satu tema. Sama ada tulis kedua-dua set, atau semuanya melalui pemboleh ubah.
+::* Nilai akhir tema ditulis oleh susun atur dalam {code}<html data-theme>{/code}: tanpa keutamaan pengguna ia mengikut sistem, dan pengguna juga boleh menetapkan cerah / gelap. CSS komponen hanya mengenali {code}[data-theme="light"]{/code}; jangan dengar {code}prefers-color-scheme{/code} sendiri, jika tidak ia akan bertembung dengan keutamaan tempatan tapak.
+::* Elakkan kelipan skrin pertama: dalam susun atur, tetapkan {code}data-theme{/code} dengan skrip inline sebelum CSS (coretan ini ada dalam rangka).
+
+:: RTL
+
+Bahasa Arab, Ibrani dan Parsi perlu dicerminkan. Teras ada {code}public/css/rtl.css{/code}, dimuatkan untuk bahasa RTL:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+Dalam CSS skin sendiri jangan tulis sifat berarah seperti {code}margin-left{/code} / {code}padding-right{/code}; gunakan {code}margin-inline-start{/code},
+{code}padding-inline-end{/code},{code}text-align: start{/code}. Jika menulis sifat berarah, ia perlu dicerminkan semula dalam {code}rtl.css{/code}, mudah terlepas.
+
+{code}<html dir="...">{/code} dikeluarkan oleh susun atur ({code}I18n::dir(){/code}); jangan tulis mati sebagai {code}ltr{/code}.
+
+:: Fon
+
+{code}--font{/code} sudah mengandungi sandaran Cina ({code}Noto Sans SC{/code}). Jika skin mahu menukar fon:
+
+::code css
+:root {
+    --font: "Inter", -apple-system, "Noto Sans SC", sans-serif;
+}
+::end
+
+Fail fon sendiri letak dalam {code}assets/fonts/{/code}, dan dalam CSS gunakan laluan relatif {code}url("fonts/foo.woff2"){/code} — CSS disampaikan dari {code}/skin-assets/<slug>/skin.css{/code}, jadi laluan relatif jatuh dalam {code}assets/{/code} skin sendiri. {code}.woff2{/code} diutamakan, {code}.woff{/code} sebagai sandaran.
+{b}Jangan gunakan CDN fon luaran{/b}; di sesetengah kawasan ia tidak dapat dimuatkan langsung dan halaman akan berkelip.
+
+:: Imej
+
+::* Ikon yang digunakan skin utamakan SVG, letak dalam {code}assets/{/code}.
+::* Dalam CSS gunakan laluan relatif {code}url("images/foo.svg"){/code}, atau dalam PHP gunakan {code}Skins::assetUrl($self, 'images/foo.svg'){/code} untuk menjana alamat mutlak.
+::* Imej hiasan tambah {code}alt=""{/code}; imej yang membawa maklumat tulis {code}alt{/code} dengan jelas.
+
+:: Senarai semak
+
+::* [ ] Aset dijana dengan {code}Skins::assetUrl(){/code}, tiada laluan {code}/assets/skins/{/code} ditulis manual
+::* [ ] Disemak dalam tema cerah (bukan hanya menguji gelap)
+::* [ ] Disemak dalam bahasa RTL
+::* [ ] Dibuka pada telefon, tiada bar skrol mendatar
+::* [ ] Tiada fail dalam {code}public/css/{/code} yang diubah

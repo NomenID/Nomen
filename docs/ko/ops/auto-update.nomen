@@ -1,0 +1,357 @@
+<h1>자동 업데이트</h1>
+
+자동 업데이트는 기본적으로 켜져 있습니다. 업데이트 소스는 공식 배포 소스를 가리키고, 관리 영역의 전체 스위치는 기본으로 켜져 있으며, 관리 영역 스케줄러가 실행되면 12시간마다 한 번씩 확인합니다. 기본적으로 마지막 자리(patch) 버전만 자동 설치하고, 두 번째 / 첫 번째 자리는 알림만 표시합니다. {code}config/autoupdate.php{/code}는 사이트 소유이므로, 자동 업데이트와 업그레이드 패키지 모두 이미 존재하는 버전을 덮어쓰지 않습니다.
+
+::> ⚠️ {b}특별한 요구 사항이 있으면 먼저 자동 업데이트를 끄세요.{/b} 예를 들어 사이트에 사용자 지정 디렉터리, 비표준 데이터베이스, 추가 업로드 디렉터리, 특별한 백업 요구 사항이 있는 경우: 먼저 관리 영역에서 전체 스위치를 끄고, {code}config/autoupdate.php{/code}를 수정한 다음, {code}php bin/nomen update check{/code}를 실행해 배포 소스를 읽을 수 있는지 확인한 후, 다시 켤지 아니면 업데이트 절차를 바꿀지 결정하세요. 자동 업데이트를 실행하면서 설정을 변경하지 마세요.
+
+:: 업데이트 소스
+
+{code}feed{/code}를 비워 두면 공식 배포 소스를 사용합니다. {code}'off'{/code}를 입력해야 업데이트를 전혀 확인하지 않습니다:
+
+::code php
+// config/autoupdate.php
+return [
+    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    // ...
+];
+::end
+
+업그레이드 전의 기존 사이트에서 파일에 여전히 {code}'feed' => ''{/code}가 있다면, 업그레이드 후에도 공식 소스 기준으로 확인하므로 수동으로 고칠 필요가 없습니다.
+
+환경 변수로 덮어쓸 수도 있습니다:
+
+::code env
+NOMEN_UPDATE_FEED=https://nomenid.org/official-api/releases/latest
+NOMEN_UPDATE_SCOPE=patch
+::end
+
+{code}/api/version{/code}는 이 사이트에서 실제로 실행 중인 버전만 보고합니다. 공식 배포 정보는 {code}official{/code} 플러그인이 공식 사이트에서 {code}/official-api/releases/latest{/code}로 제공하며, 이는 공식 사이트의 {code}data/releases.json{/code}을 읽습니다. 일반 사이트에는 기본적으로 이 인터페이스가 없으며, {code}feed{/code}를 공식 주소로 가리키기만 하면 됩니다(같은 형식의 정적 JSON이면 어디든 가리킬 수 있습니다). 공식 사이트에는 {code}official{/code} 플러그인을 설치하고 활성화해야 하지만, 일반 사이트에는 필요 없습니다. 이 플러그인은{b}코어 배포 패키지에 포함되지 않습니다{/b}. 인터페이스와 반환 파일은 공식 사이트 자체의 {code}config/plugins/official.json{/code}에 직접 작성합니다:
+
+::code json
+{
+    "base_path": "/official-api",
+    "routes": {
+        "releases/latest": "data/releases.json"
+    }
+}
+::end
+
+발표할 때는 {code}data/releases.json{/code}만 수정하면 되고, 플러그인 자체는 건드릴 필요가 없습니다.
+
+:: 자동 업데이트 허용 범위
+
+{code}scope{/code}의 기본값은 {code}patch{/code}입니다: {b}마지막 자리만 변경을 허용{/b}합니다({code}1.7.0 → 1.7.1{/code}).
+
+::table
+| 값 | 자동 설치 허용 |
+| --- | --- |
+| {code}patch{/code}（기본값） | {code}x.y.z → x.y.z+1{/code}만 허용 |
+| {code}minor{/code} | 두 번째 자리도 허용（{code}1.7 → 1.8{/code}） |
+| {code}major{/code} | 첫 번째 자리도 허용（{code}1.x → 2.0{/code}） |
+::end
+
+두 번째 / 첫 번째 자리 변경은 기본적으로 알림만 표시하고 자동 설치하지 않습니다. 허용하려면 설정에서 {code}scope{/code}를 명시적으로 변경하거나 환경 변수 {code}NOMEN_UPDATE_SCOPE{/code}를 설정하면 됩니다. 이는 WordPress의「보안 / 마이너 버전은 기본 자동, 메이저 버전은 opt-in」과 같은 생각이지만, 기본값이 더 보수적입니다.
+
+:: 우선순위
+
+배포 소스는 각 발표에 {code}priority{/code}를 붙입니다:
+
+::table
+| 우선순위 | 의미 | 동작 |
+| --- | --- | --- |
+| {code}security{/code} | 보안 수정 | 유지 관리 시간대를 무시하고 즉시 설치 |
+| {code}critical{/code} | 심각한 문제 | 유지 관리 시간대를 무시하고 즉시 설치 |
+| {code}normal{/code}（기본값） | 일반 수정 | 유지 관리 시간대 안에 설치 |
+| {code}feature{/code} | 기능 업데이트 | 기본적으로 알림만 표시; {code}min_priority{/code}를 {code}feature{/code}로 설정해야 자동 설치 |
+::end
+
+{code}min_priority{/code}의 기본값은 {code}normal{/code}이므로 {code}feature{/code}는 자동으로 설치되지 않습니다.
+
+:: 사이트별 자체 일정
+
+모두 {code}config/autoupdate.php{/code}에 작성합니다:
+
+::code php
+'interval' => 43200,      // 每 12 小时检查一次（秒）
+'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
+'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
+'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+::end
+
+{code}window{/code}를 비워 두면 두 모드 모두 설치 시간을 제한하지 않습니다(기본적으로 언제든 설치할 수 있습니다). {code}window_mode{/code}의 기본값은 {code}allow{/code}이며, 반대로 사용하려면 {code}deny{/code}를 쓰면 됩니다. 예를 들어 {code}window => '09:00-18:00', window_mode => 'deny'{/code}는 업무 시간에는 설치하지 않음을 뜻합니다.
+
+시간은 PHP 시간대({code}date_default_timezone_get(){/code}) 기준으로 계산합니다. {code}security{/code} / {code}critical{/code}는 시간대 제한을 받지 않습니다.
+
+스케줄러 자체는 매시간 {code}update.check{/code}를 한 번씩 호출하며, 이번에 실제로 확인할지 여부를 판단합니다. cron을 구성하지 않으면 자동으로 실행되지 않고, 관리 영역에 안내가 표시됩니다.
+
+:: 백업: 백업 실패 시 업데이트 안 함
+
+업데이트 전에 두 가지 백업을 만듭니다. 어느 하나라도 실패하면 바로 중단하고 사이트 파일을 건드리지 않습니다:
+
+::* {b}데이터베이스{/b}: {code}php bin/nomen backup{/code}의 로직을 호출합니다(SQLite는 {code}VACUUM INTO{/code}, MySQL은 {code}mysqldump{/code} 사용). 파일은 {code}data/backups/{/code}에 저장되며 권한은 {code}0600{/code}입니다. 시간 초과(기본 300초)도 중단을 유발합니다.
+::* {b}파일{/b}: {code}data/updates/backup-<旧版本>-<时间>.zip{/code}이며, 최소한 다음을 포함합니다:
+::** 덮어쓰거나 삭제될 프로그램 파일;
+::** {code}config/{/code} 전체({code}installed.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}autoupdate.php{/code} 포함);
+::** {code}.env{/code}, {code}public/.user.ini{/code}, {code}public/assets/brand/{/code};
+::** {code}plugins/{/code}, {code}skins/{/code}, {code}templates/{/code};
+::** 아바타 / 증빙 자료 / 개발자 아이콘({code}backup.uploads{/code}에서 끌 수 있음);
+::** {code}data/oidc-key.json{/code}, {code}data/build.json{/code} 등.
+::* 백업 패키지는 다시 열어 무결성 검증을 하며, 항목 수와 파일 목록이 모두 일치해야 합니다. 크기가 {code}backup.max_mb{/code}(기본 512 MB)를 넘으면 중단하여 디스크가 가득 차는 것을 막습니다.
+::* 사이트 자체의 추가 파일은 {code}backup.extra{/code}로 포함하고, {code}backup.exclude{/code}로 제외할 수 있습니다.
+
+::: 사이트 자체 파일 보호: {code}protect{/code}
+
+업데이트는 두 종류의 파일만 인식합니다: {b}프로그램 파일{/b}은 버전을 따라가고, {b}사이트 프라이빗 파일{/b}은 절대 건드리지 않습니다. 후자는 {code}src/PackageRules.php{/code}에 정의되어 있으며,
+여기에는 {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, 업로드 디렉터리, {code}public/.user.ini{/code}가 포함됩니다. 자동 업데이트와 {code}bin/nomen deploy{/code}는 동일한 규칙을 사용합니다.
+
+그 외에 사이트에 프로그램이 알지 못하는 것을 넣었다면 — 사용자 지정 홈페이지 템플릿 {code}config/home-<slug>.php{/code}, 수동으로 설치한 PHP 의존성, 직접 작성한 정적 페이지 — {b}{code}config/autoupdate.php{/code}의 {code}protect{/code}에 작성하세요{/b}:
+
+::code php
+'protect' => [
+    'config/home-acme.php',
+    'public/assets/enterprise',
+],
+::end
+
+디렉터리를 쓰면 하위 트리 전체가 보호됩니다. {code}protect{/code}에 있는 경로는 업데이트 시 덮어쓰지도 삭제하지도 않습니다.
+
+{code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, {code}config/{/code} 아래의 다른 파일, {code}public/assets/brand/{/code}는「이미 있으면 유지」에 속하며, 없는 것만 채워집니다 — 그래서 수동으로 설치한 의존성은 한 번의 업데이트로 사라지지 않습니다. 새 버전을 따라가는 유일한 파일은 {code}config/app.php{/code}입니다(버전 번호와 새 구성 키가 이를 통해 배포됩니다).
+
+{b}이 규칙은 패키지 설치 로직을 위한 것입니다.{/b} {code}bin/nomen deploy{/code}를 건너뛰고 {code}rsync --delete{/code}를 사용하면, rsync는 {code}protect{/code}를 알지 못하므로 사이트 프라이빗 파일도 그대로 삭제됩니다. {code}bin/nomen deploy{/code}를 사용하거나, {code}php bin/nomen deploy:exclude{/code}로 rsync 매개변수를 생성하세요.
+
+{b}롤백은 프로그램 파일만 복원합니다.{/b} 데이터베이스 마이그레이션은 증분 방식이라 자동으로 되돌리지 않습니다. 마이그레이션 실패 시 {code}data/backups/{/code}에 있는 업데이트 전의 데이터베이스 백업으로 복원합니다. 백업에는 비밀번호 해시와 키가 포함될 수 있으므로 web root에 넣지 말고 외부로 유출하지도 마세요. 데이터베이스 백업은 자동으로 정리되지 않으므로 {code}data/backups/{/code}를 주기적으로 수동으로 정리하세요.
+
+:: 한 번의 업데이트가 하는 일
+
+::# {code}config/autoupdate.php{/code}와 배포 소스를 읽고 버전, 범위, 우선순위를 비교합니다.
+::# 업데이트 정책({code}policy_url{/code}, 기본은 공식 사이트)을 한 번 가져와 이 버전에 서명이 필요한지, 어떤 공개 키를 신뢰할지 확인합니다.
+::# 발표 패키지를 {code}data/updates/{/code}에 다운로드하고 SHA-256을 검증합니다. 사용 가능한 해시가 없으면 거부합니다.
+   서명이 필요한 경우, 같은 디렉터리의 {code}.sig{/code}를 가져와 검증하며, 검증에 실패하면 이 단계에서 멈춥니다.
+::# 안전하게 압축을 풉니다({code}..{/code}, 절대 경로, 백슬래시, 심볼릭 링크, 초대형 패키지 거부)하고 패키지 내부의 버전을 확인합니다.
+::# 파일 백업을 만들고 데이터베이스를 내보냅니다. 어느 단계라도 실패하면 여기서 멈춥니다.
+::# 유지 관리 모드로 전환하면 방문자에게 503이 표시됩니다. 파일을 덮어쓰고, 코어 및 플러그인 마이그레이션을 실행하고, 캐시를 지웁니다.
+::# 유지 관리 모드를 종료하고 {code}/api/version{/code}를 다시 방문해 새 버전이 적용되었는지 확인합니다.
+::# 성공: 업데이트 매니페스트를 작성하고, 활동 로그를 기록하고, 성공 메일을 보냅니다. 실패: 파일을 자동으로 롤백하고 실패 메일을 보냅니다.
+
+덮어쓸 때 사이트 자체의 것은 건너뜁니다. 전체 목록은 {code}src/PackageRules.php{/code}에 있으며, 여기서는 개요만 제공합니다 — 문서에 다시 옮겨 적는 것은 곧 표류할 지점을 하나 더 만드는 것과 같습니다:
+
+::* {b}절대 덮어쓰지 않고, 절대 삭제하지 않음{/b}: {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}public/.user.ini{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, 아바타 / 증빙 자료 / 개발자 아이콘 디렉터리
+::* {b}이미 있으면 유지{/b}: {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, {code}config/{/code} 아래의 {code}app.php{/code}를 제외한 다른 파일, {code}public/assets/brand/{/code}
+::* {b}새 버전을 따라감{/b}: {code}config/app.php{/code} 및 위에서 제외한 나머지 프로그램 파일
+
+:: 발표 패키지 서명
+
+발표 패키지 옆에 {code}<包名>.sig{/code} 파일을 둘 수 있으며, 내용은 Ed25519 서명입니다:
+
+::code json
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+::end
+
+서명은 패키지의 SHA-256 다이제스트를 대상으로 하며, zip 전체가 아닙니다. 공개 키의 출처는 두 곳입니다: 코어에 내장된 공식 공개 키와, {code}config/autoupdate.php{/code}의 {code}trusted_keys{/code}({code}key_id => base64{/code} 형식의 32바이트 공개 키)입니다.
+
+공식으로 내장된 키는 두 개입니다: {code}nomen-2026{/code}(주 사용, 지문 {code}9e806c401ddbb82a{/code}), {code}nomen-2027{/code}(예비용, 지문 {code}a03b4a1b6818728c{/code}). 지문은 공개 키 SHA-256의 앞 16자리입니다. 예비 키는 평소에 사용하지 않으며, 주 키가 유출되면 다음 절「키 교체 / 폐기」에 따라 대응합니다.
+
+::* 공개 키가 하나도 구성되지 않으면 검증을 건너뛰고 로그 한 줄만 남깁니다 — 자체 구축 소스가 막히지 않도록 하기 위해서입니다.
+::* 공개 키를 구성했지만 업데이트 소스가 {code}.sig{/code}를 주지 않았거나, 검증에 실패하면 이번 업데이트는 중단되고 사이트 파일을 건드리지 않습니다.
+::* 완전히 끄려면: {code}verify_signature{/code}를 {code}false{/code}로 설정합니다(또는 환경 변수 {code}NOMEN_UPDATE_VERIFY_SIGNATURE=0{/code}). 끄면 SHA-256만 확인하므로, 신뢰를 전적으로 업데이트 소스에 맡기는 것과 같습니다.
+::* 어떤 버전이 반드시 서명을 가져야 하는지, 어떤 공개 키가 유효한지는 다음 절의「업데이트 정책」으로 조정할 수도 있습니다(정책도 서명되므로, 바꿀 수 없으면 바꿀 수 없는 것입니다).
+
+발표 측이 서명하는 방법은 두 가지입니다:
+
+::code bash
+# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
+  php code-scripts/build-dist.php
+
+# 或者给已经打好的包补签
+php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
+::end
+
+{code}build-dist.php{/code}는 {code}NOMEN_SIGNING_KEY{/code}를 받지 못하면 "미서명" 안내를 표시하고 계속 패키징합니다. 이런 패키지가 배포되면 공개 키를 구성한 사이트는 업데이트를 거부합니다.
+
+개인 키는 {code}NOMEN_SIGNING_KEY{/code}가 가리키는 파일을 통해 전달됩니다(base64로 된 64바이트 개인 키). 저장소와 CI에 넣지 마세요. 새 키 쌍을 생성하려면:
+
+::code bash
+php -r '$k = sodium_crypto_sign_keypair();
+echo "public: ", base64_encode(sodium_crypto_sign_publickey($k)), "\n";
+echo "secret: ", base64_encode(sodium_crypto_sign_secretkey($k)), "\n";'
+::end
+
+공개 키는 {code}trusted_keys{/code}에 넣고(또는 코어에 내장), 개인 키는 {code}NOMEN_SIGNING_KEY{/code}가 가리키는 파일에 저장합니다.
+
+:: 업데이트 정책: 서명할지, 어떤 키를 신뢰할지
+
+어떤 일은 사용자가 업그레이드할 때까지 기다려서는 바꿀 수 없습니다: 어떤 버전을「서명 불요」로 완화하고 싶거나, 어떤 개인 키가 유출되어 즉시 사용 중지해야 하는 경우입니다. 그래서 업데이트 전에 아주 작고 {b}서명도 되어 있는{/b} 정책을 가져옵니다:
+
+::code
+GET https://nomenid.org/api/update-policy
+::end
+
+반환되는 것은 바로 서명된 그 파일이며, {code}Cache-Control: public, max-age=1800{/code}에 ETag가 붙습니다. 사이트가 정책을 서명한 적이 없으면 404를 반환하고, 클라이언트는 로컬 기본값에 따라 처리합니다. 주소를 바꾸려면 {code}config/autoupdate.php{/code}의 {code}policy_url{/code}을 수정하면 됩니다(비워 두거나 {code}off{/code} = 가져오지 않음).
+
+::: 정책에는 무엇이 있나
+
+{code}php bin/nomen policy:sign{/code}는 {code}data/update-policy.source.json{/code}을 읽고 {code}data/update-policy.json{/code}을 작성합니다:
+
+::code json
+{
+  "signed_from": "1.11.3",
+  "unsigned": [],
+  "revoked_keys": [],
+  "add_keys": {},
+  "expires_at": "2027-12-02T00:00:00Z"
+}
+::end
+
+::table
+| 필드 | 역할 |
+| --- | --- |
+| {code}signed_from{/code} | 이 버전부터는 반드시 {code}.sig{/code}가 있어야 함; 더 낮은 구버전에는 요구하지 않음 |
+| {code}unsigned{/code} | 예외: 서명 없이도 명시적으로 허용되는 버전(예: 미처 서명하지 못한 스냅샷 버전) |
+| {code}revoked_keys{/code} | 폐기된 {code}key_id{/code}; 이 키가 서명한 패키지와 정책 모두 더 이상 수락하지 않음 |
+| {code}add_keys{/code} | 새 공개 키 {code}key_id => base64{/code}; 새 버전을 배포하지 않고도 추가 가능 |
+| {code}expires_at{/code} | 만료 시간, 작성하지 않으면 기본 1년; 만료 후에는 로컬 기본값에 따라 판단 |
+::end
+
+서명이 대상으로 하는 것은 {code}payload{/code}(base64로 된 규범 JSON 한 조각)이며, 바깥에는 {code}{"payload": "...", "sig": {...}}{/code}로 감쌉니다. 검증에는{b}내장 공개 키 + {code}trusted_keys{/code}{/b}만 사용하며, 정책이 스스로 추가한 키는 사용하지 않습니다 — 신뢰는 스스로 자신에게 발급할 수 없습니다.
+
+::: 사이트가 어떻게 사용하나
+
+::* 가져오고, 검증하고, 만료되지 않음: {code}signed_from{/code} / {code}unsigned{/code}에 따라 이 버전에 서명이 필요한지 판단하고, 공개 키는 {code}add_keys{/code} / {code}revoked_keys{/code}에 따라 추가하거나 제거합니다.
+::* 가져오지 못함, 검증 실패, 만료됨: 로컬 기본값으로 돌아가고(공개 키를 구성했다면 서명을 요구), 로그에 한 줄을 남깁니다. {b}인터페이스가 죽었다고 해서 검증을 끄지 않습니다.{/b}
+::* 로컬에 6시간 동안 캐시됩니다({code}data/updates/policy.json{/code}). 확인할 때마다 공식 사이트에 연결하지는 않습니다.
+
+::: 키 교체 / 폐기
+
+::# 새 키를 생성하고(이전 절 참조), 새 공개 키를 {code}add_keys{/code}에 작성한 다음, {b}아직 폐기되지 않은 이전 키{/b}로 새 정책을 서명합니다.
+::# 사이트가 이를 가져온 후, 새 키는 신뢰 목록에 들어갑니다. 다음 패키지는 새 키로 서명할 수 있습니다.
+::# 이전 키가 유출되면 새 키로 다시 서명하고, 이전 {code}key_id{/code}를 {code}revoked_keys{/code}에 작성합니다. 이전 키가 서명한 패키지와 정책은 이제부터 인정되지 않습니다.
+
+순서는 뒤집으면 안 됩니다: 먼저 새 키를 추가하고, 새 키로 서명한 패키지를 배포한 다음, 마지막으로 이전 키를 폐기합니다. 반대로 하면 아직 이전 정책에 머물러 있는 사이트가 새 패키지를 검증하지 못하게 됩니다.
+
+::: 자체 구축 소스
+
+자체 구축 미러가 공식 패키지를 사용하면 내장 공개 키로 검증할 수 있고, 아무것도 바꿀 필요가 없습니다. 완전히 직접 패키징하여 배포할 때는 두 가지 방법이 있습니다:
+
+::* 직접 정책을 서명: {code}policy_url{/code}을 자신의 사이트로 가리키고, {code}trusted_keys{/code}에 자신의 공개 키를 넣은 다음, {code}php bin/nomen policy:sign{/code}으로 서명합니다.
+::* 아예 가져오지 않기: {code}policy_url{/code}을 {code}off{/code}로 설정하고, 「공개 키가 있으면 서명을 요구」하는 로컬 판단으로 돌아갑니다.
+
+:: 로그와 상태
+
+모두 {code}data/updates/{/code}에 있습니다:
+
+::table
+| 파일 | 내용 |
+| --- | --- |
+| {code}state.json{/code} | 마지막 확인, 대기 중인 설치 버전, 실패 기록, 지원 종료 알림, 최근 10회 결과 |
+| {code}update.log{/code} | 각 단계의 JSON 행 로그, 2 MB 초과 시 {code}.1{/code}로 회전 |
+| {code}manifest.json{/code} | 마지막 자동 업데이트에서 설치된 파일(다음에 이를 기준으로 오래된 파일 정리) |
+| {code}backup-*.zip{/code} | 파일 백업, 기본적으로 최근 5개 유지 |
+| {code}update.lock{/code} | 동시에 하나의 업데이트 프로세스만 허용 |
+::end
+
+관리 영역의「설정 → 업데이트 로그」는 별도의 카드입니다: ERROR / WARNING / INFO로 필터링하고(라벨에 건수가 표시됨), 키워드 검색(단계 이름과 내용을 동시에 검색), 100개씩 한 페이지, 최신이 맨 앞에 옵니다. 「Download」는 원본 {code}update.log{/code}를 가져옵니다(회전된 {code}.1{/code} 포함). 페이지에서 필터가 안 될 때는 그대로 가져다 grep 하면 됩니다. 업데이트가 실행 중일 때 패널은 자동으로 새로고침되며, 로그가 2분간 더 이상 기록되지 않으면 멈추므로 계속 빙글빙글 돌지 않습니다.
+
+CLI에서는 {code}php bin/nomen update status{/code}로 최근 10건을 확인합니다.
+
+:: 지원 종료 알림
+
+배포 소스는 {code}min_supported{/code}(전체 최소 기준), {code}support{/code}(분기별)와 {code}active_until{/code} / {code}security_until{/code}(기능 지원, 보안 지원 종료일)을 실을 수 있습니다. 현재 버전이 {code}min_supported{/code}보다 낮거나, 속한 분기가 {code}eol{/code}에 도달하면 관리 영역의 설정 카드와「사이트 상태」모두 안내를 표시합니다. 보안 지원 기간의 분기는「사이트 상태」의「Nomen 지원」항목에서 노란색으로 표시되고 종료일이 함께 표시됩니다. 기능 지원 기간은 초록색입니다. 업데이트 소스를 연결할 수 없거나, 자체 구축 버전이거나, 관리자가 업데이트 소스를 껐을 때는「판단할 수 없음」으로 표시하며 빨간색으로 표시하지 않습니다.
+
+지원이 종료된 분기를 바로 최신 버전으로 건너뛰지는 않습니다:
+
+::* 현재 분기에 더 높은 버전이 남아 있으면(보통 마지막 패치 버전) → 먼저 그 버전을 설치하고, 설치 후 다음 확인 때 분기 이동을 안내합니다.
+::* 분기 간 업그레이드는{b}절대 자동 설치되지 않습니다{/b}. 관리 영역에서 예를 들어 {code}1.7.3 → 1.8.5{/code}와 같은 권장 경로를 제시하며, 관리자가「지금 업데이트」를 클릭하거나 {code}php bin/nomen update run{/code}을 실행합니다.
+
+:: 실패와 재시도
+
+::* {b}다운로드 실패, 해시 불일치, 압축 풀기 실패, 디스크 가득 참{/b}: 일시적 실패입니다. 처음에는 메일을 보내지 않고 한 시간 후 자동으로 다시 시도합니다. 연속 두 번 실패해야 실패 메일을 보냅니다.
+::* {b}백업 실패 / 백업이 너무 큼 / 데이터베이스 내보내기 실패{/b}: 바로 중단하고 파일을 건드리지 않습니다.
+::* {b}덮어쓰기 실패, 마이그레이션 실패, 재방문 시 사이트가 뜨지 않음{/b}: 백업을 자동으로 풀어 롤백하고 실패 메일을 보냅니다.
+::* {b}롤백도 실패{/b}: 긴급 메일을 보내고, 관리 영역에 실패 기록을 남긴 채 같은 버전의 자동 재시도를 중지합니다.
+::* 처리가 끝나면 관리 영역에서「실패 기록 지우기」를 클릭하거나 {code}php bin/nomen update reset{/code}을 실행할 수 있습니다.
+
+:: 수동 작업
+
+관리 영역의「설정 → 자동 업데이트」에서 새 버전이 발견되면「x.y.z로 지금 업데이트」가 표시됩니다. 클릭하면{b}대기열에 들어갈{/b} 뿐이며, 스케줄러가 다음 1분 안에 실행합니다(코어 작업 {code}update.manual{/code}). 페이지는 진행 상황을 폴링합니다. 관리자의 수동 설치는 자동 스위치, {code}scope{/code}, {code}min_priority{/code}, 유지 관리 시간대를 건너뛰지만, 여전히 preflight, 파일 / 데이터베이스 백업, 실패 기억을 거칩니다. 이전에 실패한 버전은 먼저「실패 기록 지우기」를 해야 합니다. 대기열에 넣은 요청은 10분 안에 스케줄러가 집어 올리지 않으면 무효화됩니다.
+
+::code bash
+php bin/nomen update status   # 看状态、上次结果、最近日志
+php bin/nomen update check    # 只查版本，不安装
+php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
+php bin/nomen update reset    # 清除失败记录
+::end
+
+:: PHP에 CA가 없음 / 서버가 업데이트 소스에 연결할 수 없음
+
+일부 PHP 환경에는 CA 인증서가 설치되어 있지 않아서 서버가 직접 배포 소스를 요청하면 실패합니다({code}update.log{/code}에 {code}更新源不可达{/code}로 기록됩니다). 관리 영역「설정 → 자동 업데이트」의「브라우저로 확인」을 사용하면 브라우저가 배포 소스를 직접 읽을 수 있습니다. GET을 하나만 보내고 버전 번호를 페이지에 표시합니다. {b}결과는 페이지 메모리에만 남으며, 이 사이트에 아무것도 기록하지 않고, 「지금 업데이트」도 활성화하지 않습니다{/b} — 설치에는 여전히 서버가 업데이트 소스에 접근할 수 있어야 합니다. 근본적으로 해결하려면 PHP의 CA를 고치면 됩니다: 시스템의 {code}ca-certificates{/code}를 업데이트하거나, {code}php.ini{/code}에서 {code}openssl.cafile{/code} / {code}curl.cainfo{/code}를 구성합니다.
+
+배포 소스(공식 사이트의 {code}official{/code} 플러그인)는 이 GET에 대해 {code}Access-Control-Allow-Origin: *{/code}를 반환합니다. 타사 배포 소스도 교차 출처를 허용해야 브라우저가 읽을 수 있습니다.
+
+:: 배포 소스 형식
+
+두 가지 형태 모두 인식합니다. 클라이언트는 {code}support{/code}가 있는지 보고 어떤 규칙을 쓸지 결정합니다.
+
+{b}단일 항목{/b}(구형식, 「최신 버전」 하나만 있음):
+
+::code json
+{
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{b}분기별로 나열{/b}(여러 분기를 동시에 유지 관리할 때 사용):
+
+::code json
+{
+  "version": "1.9.0",
+  "min_supported": "1.8.0",
+  "support": {
+    "1.9": { "active_until": "2027-01-08", "security_until": "2027-06-08" },
+    "1.8": { "active_until": "2026-12-20", "security_until": "2027-05-20", "last": "1.8.5" },
+    "1.7": { "status": "eol", "last": "1.7.3" }
+  },
+  "releases": [
+    { "version": "1.9.0", "branch": "1.9", "download": "https://dl.caellab.com/file/nomen/nomen-1.9.0.zip", "sha256": "<64 位>", "priority": "feature" },
+    { "version": "1.8.5", "branch": "1.8", "download": "https://dl.caellab.com/file/nomen/nomen-1.8.5.zip", "sha256": "<64 位>", "priority": "security" }
+  ]
+}
+::end
+
+{code}status{/code}에는 세 가지 값만 있습니다: {code}active{/code}(정상 발표), {code}maintenance{/code}(보안 수정만 받음), {code}eol{/code}(지원 종료, {code}last{/code}로 마지막 버전을 가리킬 수 있음). 1.18부터 분기는 {code}active_until{/code} / {code}security_until{/code}({code}YYYY-MM-DD{/code})만 쓸 수 있으며, 클라이언트가 날짜에 따라 단계를 그때 계산합니다: 보안 기간이 지나면 {code}eol{/code}, 기능 기간이 지나면 {code}maintenance{/code}로 계산하고, 만료일 당일은 여전히 지원 중으로 봅니다. {code}status: eol{/code}을 명시적으로 쓰면 일찍 종료할 수 있습니다. 날짜가 없을 때만 {code}status{/code}를 사용합니다. {code}until{/code}은 {code}security_until{/code}과 동일하며, 이전 클라이언트를 위해 남겨둔 것입니다. 나열되지 않은 분기는 {code}eol{/code}로 처리합니다.
+
+클라이언트는 어떻게 고르나:
+
+::table
+| 현재 상황 | 설치할 것 | 자동 설치 여부 |
+| --- | --- | --- |
+| 현재 분기에 더 높은 버전이 있음 | 현재 분기의 최고 버전 | {code}scope{/code}에 따라 판단(기본은 마지막 자리만 설치) |
+| 분기가 {code}active{/code} / {code}maintenance{/code}이고 더 높은 버전이 없음 | 변경 없음 | — |
+| 분기가 {code}eol{/code}이거나 {code}support{/code}에 없음 | 가장 가까운 상위 지원 분기, 업그레이드 경로 포함 | {b}아니요{/b}, 알림만 표시 |
+| {code}support{/code} 표가 없음(구형식) | 전체 최고 버전 | {code}scope{/code}에 따라 판단 |
+::end
+
+발표할 때 {code}build-dist.php --feed=<现有 releases.json>{/code}를 사용합니다. 이 명령은 해당 항목을 {code}releases{/code}에 병합하고, {code}support{/code}를 유지하며, 각 발표에 {code}min_supported{/code}를 붙입니다. 날짜가 지나면 파일을 고칠 필요 없이 클라이언트가 날짜에 따라 단계를 낮춥니다. 분기를 일찍 종료하려면 {code}status: eol{/code}을 직접 작성하면 됩니다.
+
+이전 클라이언트(1.9.0 이하)는 목록을 읽을 때 버전이 가장 높은 한 항목만 가져오며, 동작은 단일 항목 형식과 같으므로 새 형식 때문에 망가지지 않습니다.
+
+:: 환경 관련 주의점 두 가지
+
+::* {b}cron을 root로 실행해도 됩니다{/b}: 덮어쓴 파일은 {code}public/index.php{/code}의 소유자에 맞춰 자동으로 되돌려지므로 root 소유자가 되지 않습니다.
+::* {b}opcache에서 타임스탬프 검증을 껐을 때{/b}({code}opcache.validate_timestamps=0{/code}), 파일이 업데이트되어도 FPM이 여전히 이전 코드를 실행 중이므로, 재방문 시 이전 버전이 보이고 롤백이 촉발됩니다. 타임스탬프 검증을 켜거나(권장), 업데이트 후 PHP-FPM을 수동으로 reload 하세요.
+
+:: 문제 해결
+
+::* {b}관리 영역에 업데이트 확인이 꺼져 있다고 표시됨{/b}: {code}config/autoupdate.php{/code}의 {code}feed{/code}가 {code}'off'{/code}로 설정되었거나, 입력한 주소가 http(s) 주소가 아닙니다. 공식 주소로 되돌리거나({code}feed{/code} 항목 삭제) 하면 됩니다.
+::* {b}계속「최신 버전」인데 공식은 이미 발표했음{/b}: feed에 접근할 수 있는지 확인하거나, {code}update check{/code}를 실행해 구체적인 오류를 봅니다.
+::* {b}서버가「업데이트 소스에 연결할 수 없음」을 보고하지만 브라우저에서는 열림{/b}: PHP에 CA가 없으므로 먼저 CA를 고치세요. 임시로 관리 영역의「브라우저로 확인」으로 버전을 볼 수 있지만, 알림만 표시할 뿐 설치할 수 없습니다.
+::* {b}메일을 받지 못함{/b}: 관리 영역「설정」의 메일 상태에 구성 여부가 표시됩니다. {code}update.log{/code}에도 {code}email{/code} 단계가 있습니다.
+::* {b}업데이트 후 사이트가 503{/b}: 먼저 {code}data/maintenance.json{/code}이 남아 있는지 확인합니다(정상 업데이트가 끝나면 삭제되며, 최대 15분 후 자동으로 만료됩니다). 그다음 PHP 오류 로그와 {code}data/updates/update.log{/code}를 확인합니다.
+::* {b}완전히 끄고 싶음{/b}: 관리 영역에서 전체 스위치를 끄거나, {code}feed{/code}를 {code}'off'{/code}로 설정합니다. 이미 설치된 버전은 되돌리지 않습니다.

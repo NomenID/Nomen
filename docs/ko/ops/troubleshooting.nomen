@@ -1,0 +1,183 @@
+<h1>문제 해결</h1>
+
+증상별로 찾는다. 각 항목에 «먼저 볼 것»과 «확인 방법»이 있다. 처음부터 재시작하지 말 것.
+
+:: 사이트가 열리지 않음
+
+먼저 {b}네트워크 계층{/b}인지 {b}애플리케이션 계층{/b}인지 구분한다.
+
+::code bash
+# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
+nc -zv example.com 443
+nc -zv example.com 22
+
+# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+::end
+
+::table
+| 결과 | 판단 |
+| --- | --- |
+| TCP 모두 안 통함 | 머신 또는 네트워크 문제. Nomen 문제가 아님 |
+| TCP는 통하는데 HTTP 응답 없음 | 애플리케이션 계층이 막힘: PHP-FPM 포화, DB 연결 불가 |
+| HTTP 응답은 오는데 5xx | 오류 로그 확인. 아래 «500» 참조 |
+::end
+
+{b}TCP는 통하는데 SSH 인증이 멈춤{/b}: 머신이 포화 상태일 수 있음(CPU를 못 가져가 sshd 자신도 응답하지 못함). 다시 시도하지 말고 1~2분 간격으로 확인하며, 동시에 패널/콘솔에서 들어갈 준비를 한다.
+
+:: 500
+
+::# 페이지에 8자리 번호({code}[3f9a1c7e]{/code})가 있으니 그걸 {code}grep{/code}한다.
+::# 로그에 예외 유형, 파일, 줄 번호가 있다.
+
+::code bash
+grep '3f9a1c7e' /www/wwwlogs/example.com.error.log
+::end
+
+흔한 원인:
+
+::table
+| 로그에서 보이는 것 | 원인 |
+| --- | --- |
+| {code}SQLSTATE{/code} | DB 연결 불가 / DB 없음 / 권한 |
+| {code}Class "..." not found{/code} | 플러그인 autoload 접두사와 namespace가 일치하지 않음 |
+| {code}Undefined variable{/code} / {code}null{/code}에서 메서드 호출 | 템플릿 변수 누락(스킨 오버라이드에서 가장 흔함) |
+| {code}Allowed memory size exhausted{/code} | 메모리 부족. 어떤 쿼리가 너무 많이 가져오는지 확인 |
+::end
+
+임시로 상세 오류 켜기: {code}.env{/code}의 {code}APP_DEBUG=1{/code}. {b}확인 후 즉시 0으로 되돌릴 것{/b}.
+
+:: 404
+
+::table
+| 증상 | 원인 |
+| --- | --- |
+| 홈페이지만 열리고 나머지는 전부 404 | nginx에 {code}try_files{/code}가 없음 |
+| 디렉터리 주소({code}/w/{/code})가 404 | {code}try_files{/code}에 {code}$uri/{/code}가 없음 |
+| 플러그인 페이지 404 | 플러그인이 활성화되지 않았거나 라우트가 등록되지 않음({code}plugins list{/code}로 상태 확인) |
+| {code}/special/*{/code} 404 | slug 오타, 또는 플러그인이 로드되지 않음 |
+| 페이지에 내용이 있는데 상태가 404 | 패널의 민감 파일 규칙이 확장자로 차단함. nginx 차단 규칙 확인 |
+| 분명 살아 있는데 404로 측정됨 | {code}curl -I{/code}(HEAD)로 테스트한 경우: 라우트는 GET만 등록하므로 HEAD는 무조건 404. 확인은 {code}curl -s -o /dev/null -w '%{http_code}'{/code}로; 정적 리소스의 캐시 헤더만 {code}-I{/code}를 써도 됨 |
+::end
+
+:: 플러그인 스타일/스크립트 전부 사라짐
+
+증상: 페이지는 열리는데 플러그인의 CSS, JS가 모두 로드되지 않음(아이콘 어긋남, 상호작용 안 됨).
+
+원인: vhost에 {code}location ~ .*\.(js|css)?${/code} 같은 정규식 블록이 있어서 PHP보다 먼저 디스크에서 {code}/plugin-assets/xxx.css{/code}를 찾고,
+없으면 404.
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{code}^~{/code} 접두사 매칭은 정규식보다 우선한다. 추가한 뒤 {code}nginx -t{/code}를 하고 {code}reload{/code}.
+
+:: 계속 /activate로 302
+
+계정에 검증된 이메일이 하나도 없음.
+
+::* 직접 가입한 경우: 활성화 메일을 받거나 다시 보낸다.
+::* 이메일을 바꿨지만 검증 안 함: {code}user_emails{/code}의 해당 행이 {code}verified = 0{/code}.
+::* 아동 계정: 부모 확인({code}consent_at{/code})도 통과로 인정됨. {code}family_members{/code} 확인.
+
+:: 계속 /recovery/secure로 302
+
+계정이 «복구 모드»(보안 수정이 완료되지 않음) 상태.
+
+::code sql
+SELECT id, status, recovery_token_used_at FROM account_recovery_requests
+WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
+::end
+
+복구 절차를 끝까지 완료({code}status = completed{/code})하면 풀린다. 멈춰 있다면 토큰이 사용됐는데 절차를 마치지 못했는지 확인.
+
+:: 로그인 안 됨
+
+::table
+| 증상 | 원인 |
+| --- | --- |
+| 비밀번호가 맞는데 오류 표시 | pepper가 바뀜(DB와 {code}installed.php{/code}가 한 쌍이 아님) |
+| 비밀번호가 맞는데 로그인 페이지로 계속 돌아감 | 쿠키 삭제, {code}session_name{/code} 변경, 크로스 도메인 |
+| 2단계 인증을 맞게 입력해도 다시 돌아감 | {code}two_factor_pending_ttl{/code}가 너무 짧거나 세션 저장소에 쓰기 불가 |
+| 관리자가 관리자 페이지에 못 들어감 | {code}users.role{/code}이 {code}admin{/code}이 아님; {code}php bin/nomen user:promote <사용자 이름>{/code} |
+| 다섯 가지 방식이 전부 꺼짐 | {code}php bin/nomen auth:reset{/code} |
+::end
+
+:: 메일을 받지 못함
+
+::# {code}smtp.host{/code}가 비어 있는지(비어 있음 = 발송 안 함. 그리고{b}페이지는 그래도 성공이라고 표시{/b}).
+::# 오류 로그에서 {code}SMTP{/code} 검색.
+::# 명령줄에서 단독 테스트: {code}swaks ...{/code}({link:../integrate/smtp.md|SMTP} 참조).
+::# 받는 쪽 스팸함: SPF / DKIM / DMARC 확인.
+
+:: 내용을 바꿨는데 페이지가 여전히 옛것
+
+이 순서로 확인:
+
+::# {b}PHP 계층{/b}: opcache가 켜져 있고 타임스탬프 검증이 꺼져 있음 → PHP-FPM reload.
+::# {b}캐시{/b}: {code}data/cache/{/code} 또는 Redis(버전 페이지 60초, 업데이트 확인 30분).
+::# {b}CDN{/b}: {code}curl -skI -A 'Mozilla/5.0' <url>{/code}로 {code}cf-cache-status{/code} 확인. {code}HIT{/code}면 캐시이므로 의미 없는 {code}?v=1{/code}을 붙여
+  우회해서 확인.
+::# {b}브라우저{/b}: 강력 새로고침(Ctrl+F5).
+
+정적 리소스(CSS/JS)를 바꿨으면 {code}?v={/code}를 바꿔야 한다. 안 바꾸면 브라우저와 CDN 모두 새 파일을 가져오지 않는다.
+
+:: 업로드 실패
+
+::table
+| 증상 | 원인 |
+| --- | --- |
+| 성공이라고 나오는데 파일이 안 바뀜 | {code}public/assets/...{/code} 쓰기 불가(소유자가 {code}www{/code}가 아님) |
+| 413 | nginx의 {code}client_max_body_size{/code}가 너무 작음 |
+| 아바타만 실패 | GD / fileinfo 부족; 업로드가 자동으로 «링크 입력»으로 대체됨 |
+| 증빙 자료 업로드 실패 | 한 장 1MB, 최대 5장 제한 |
+::end
+
+::code bash
+chown -R www:www public/assets
+chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+:: 갑자기 매우 느려짐
+
+::code bash
+uptime                 # 负载
+free -m                # 内存
+cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
+ps --sort=-rss | head   # 谁在吃内存
+::end
+
+::table
+| 지표 | 정상 | 주의 |
+| --- | --- | --- |
+| {code}pressure/memory{/code}의 {code}full avg300{/code} | < 5 | > 10 |
+| {code}pressure/io{/code}의 {code}full avg300{/code} | < 10 | > 20 |
+| swap의 {code}si{/code} / {code}so{/code} | 0 | 계속 0 아님 |
+::end
+
+{b}{code}free{/code}의 used나 RSS 합계로 메모리를 판단하지 말 것{/b}: 공유 페이지가 중복 계산된다. 실제 점유는
+{code}/proc/*/smaps_rollup{/code}의 {code}Pss{/code}를 누적한다.
+
+:: 디스크 가득 참
+
+::code bash
+df -h
+du -xh / --max-depth=1 | sort -h | tail
+::end
+
+분류한 뒤 삭제한다: 일회성 쓰레기(오래된 로그, 오래된 백업), 계속 늘어나는 캐시(로그, 임시 파일), 진짜 데이터.
+{b}GB 단위 파일에 전체 검증을 걸지 말 것{/b}, 느린 디스크에서는 매우 느리다.
+
+로그 로테이션이 설정되지 않은 것이 «디스크가 서서히 가득 차는» 가장 흔한 원인.
+
+:: 조사 기본 순서
+
+::# {b}읽기 전용{/b}: 로그, 상태 코드, {code}df{/code}/{code}free{/code}/{code}uptime{/code}.
+::# {b}확인{/b}: 재현되는지, 모두에게 해당하는지.
+::# {b}최소 변경{/b}: 먼저 reload를 시도하고, 그다음 재시작을 고려.
+::# {b}롤백 대비{/b}: 손대기 전에 되돌릴 방법을 생각해 둔다.
+
+«이대로 죽겠다»는 혼자 손댈 이유가 되지 않는다 — 서비스 중지, 설정 변경, 데이터 이동은 무엇을, 왜, 어떻게 되돌릴지 먼저 설명해야 한다.

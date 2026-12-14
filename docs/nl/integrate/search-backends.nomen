@@ -1,0 +1,122 @@
+<h1>Zoekback-ends</h1>
+
+De zoekplug-in ({code}search{/code}) doorzoekt standaard rechtstreeks de database en is na installatie direct bruikbaar. Wanneer er veel pagina's zijn, kun je overstappen naar Meilisearch, OpenSearch of
+Elasticsearch.
+
+{b}Bevestig eerst dat je het echt nodig hebt voordat je van engine wisselt{/b}: de database-engine werkt nog op een schaal van tienduizenden pagina's ({code}LIKE{/code}-query's + indexen); overstappen naar een externe engine betekent een extra
+dienst die je moet onderhouden, waarvan je een back-up moet maken en die kan uitvallen.
+
+:: Configuratie
+
+{code}config/plugins/search.json{/code}:
+
+::code json
+{
+    "engine": "meilisearch",
+    "per_page": 10,
+    "cache_ttl": 300,
+    "meilisearch": {
+        "host": "http://127.0.0.1:7700",
+        "api_key": "<zoeksleutel>",
+        "index": "nomen_pages"
+    }
+}
+::end
+
+::table
+| Sleutel | Beschrijving |
+| --- | --- |
+| {code}engine{/code} | {code}db{/code} / {code}meilisearch{/code} / {code}opensearch{/code} / {code}elasticsearch{/code} |
+| {code}per_page{/code} | Resultaten per pagina, 1–50, standaard 10 |
+| {code}cache_ttl{/code} | Seconden resultaatcache, standaard 300; {code}0{/code} schakelt cache uit |
+| {code}<engine>{/code} | Verbindingsparameters voor de betreffende engine |
+::end
+
+Parameters per engine:
+
+::table
+| Engine | Sleutels |
+| --- | --- |
+| {code}meilisearch{/code} | {code}host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+::end
+
+{code}host{/code} mag zonder slash aan het einde; de code handelt dat af. {code}index{/code} standaard {code}nomen_pages{/code}.
+
+{b}Als de engine verkeerd is ingevuld of niet bereikbaar is, valt het automatisch terug op de database{/b}; de zoekpagina geeft geen fout, alleen is hij trager. Dus als je «Meili hebt geconfigureerd maar het lijkt niet te werken»,
+kijk dan eerst in het foutenlogboek.
+
+:: Index bouwen
+
+::code bash
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::* Zonder {code}--fresh{/code}: voegt alleen nieuwe documenten toe (overschrijft op basis van slug).
+::* Met {code}--fresh{/code}: {b}maakt eerst alle documenten in de index met dezelfde naam leeg{/b}, en duwt dan alles opnieuw.
+
+Als {code}engine{/code} {code}db{/code} is, doet dit commando niets en vertelt het je gewoon dat er geen index hoeft te worden gebouwd.
+
+:: Venster voor volledige herbouw
+
+{code}--fresh{/code} is «op zijn plaats leegmaken en opnieuw vullen»: tussen het leegmaken en het vullen is de zoekopdracht leeg. Een paar seconden bij slechts een paar honderd pagina's; misschien tientallen seconden bij tienduizenden.
+
+{b}Als je site groot is en je geen onderbreking wilt{/b}, gebruik dan geen {code}--fresh{/code}; doe het in plaats daarvan in twee stappen:
+
+::# Maak handmatig een nieuwe indexnaam aan in Meilisearch (bijvoorbeeld {code}nomen_pages_new{/code}), wijs {code}index{/code} in
+  {code}config/plugins/search.json{/code} ernaar toe, voer {code}search:reindex{/code} één keer uit zonder {code}--fresh{/code} (de nieuwe index is toch leeg).
+::# Zet na het duwen {code}index{/code} terug naar de officiële naam, wissel atomisch met Meilisearch's {code}POST /swap-indexes{/code}, en verwijder daarna de oude index.
+
+{b}Voor sites waar de schijf geen twee kopieën «oud + nieuw» kan bevatten, moet je deze afweging zelf maken{/b}: {code}--fresh{/code} heeft een leeg venster, swap heeft één kopie ruimte extra nodig.
+
+:: Waar Meilisearch installeren
+
+Als de machine een mechanische schijf heeft, {b}moet de index op een snelle schijf{/b}. In tests veranderde de zoeklatentie van 60 ms in 9,6 seconden toen de LMDB-index van Meilisearch op een langzame schijf stond.
+Logs en back-ups met sequentieel lezen/schrijven kunnen prima op een langzame schijf; gegevens met veel willekeurig lezen niet.
+
+::code bash
+# bevestig de gegevensdirectory
+grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
+::end
+
+Geef Meilisearch in productie ten minste een eigen proces en een {code}master_key{/code}; gebruik een alleen-lezen zoeksleutel als {code}api_key{/code} en zet de admin key niet in de plug-inconfiguratie,
+de plug-in hoeft alleen documenten te schrijven en te zoeken.
+
+:: Wat er in de index komt
+
+De plug-in duwt {b}gepubliceerde Pages-pagina's{/b}: titel, samenvatting, platte tekst van de inhoud, slug, updatetijd. Als de zoekpagina na {code}--fresh{/code} helemaal niets vindt,
+controleer dan in deze volgorde:
+
+::# Is de pagina {code}published{/code} (concepten komen niet in de index).
+::# Komt het aantal uitvoerregels van {code}search:reindex{/code} overeen met het aantal pagina's in het beheerpaneel.
+::# Komt de {code}index{/code}-naam in de engine overeen met de configuratie (hoofdlettergevoeligheid, of er extra spaties zijn).
+
+:: Zoekpagina
+
+Het mountpunt is standaard {code}/search{/code}; je kunt het wijzigen in het beheerpaneel onder «Toegangspunten». De querystring is {code}?q={/code}; het paginanummer is {code}?page={/code}.
+
+Je kunt ook de site-API gebruiken:
+
+::code
+GET /nomen-api?action=query&list=search&srsearch=<zoekwoord>
+::end
+
+Het resultaat bevat een {code}engine{/code}-veld, waaraan je kunt zien welke engine deze keer heeft geantwoord, handig bij het oplossen van problemen.
+
+:: Cache
+
+{code}cache_ttl{/code} standaard 300 seconden. Zoekresultaten worden gecachet per «engine + zoekwoord + paginanummer + resultaten per pagina», dus:
+
+::* Na het wijzigen van pagina-inhoud duurt het maximaal 5 minuten voordat de zoekopdracht het weergeeft; voor onmiddellijke werking, leeg de cache.
+::* De cache-backend is die van de site zelf (Redis / bestand / database); zonder Redis-configuratie valt het terug op bestanden.
+
+:: Checklist
+
+::* [ ] {code}engine{/code} correct gespeld
+::* [ ] {code}host{/code} bereikbaar vanaf deze site ({code}curl http://127.0.0.1:7700/health{/code})
+::* [ ] {code}api_key{/code} is een zoeksleutel, geen master key
+::* [ ] {code}search:reindex{/code} uitgevoerd, aantal klopt
+::* [ ] Bij grote sites: schijfruimte en acceptabel leeg venster bevestigd vóór herbouw
+::* [ ] Cachetijd afgesteld op de «updatefrequentie van content»

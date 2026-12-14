@@ -1,0 +1,219 @@
+<h1>Klucze bota</h1>
+
+Ograniczone klucze dla skryptów, zadań CI lub narzędzi AI. Klucze są wydawane tylko na tej stronie; gdy witryna zasobów otrzyma klucz, weryfikuje go tutaj. Ta strona nie wykonuje rzeczywistych operacji w imieniu witryny zasobów.
+
+To funkcja opcjonalna, domyślnie wyłączona. Sposób włączenia: dodaj {code}'botkeys' => true{/code} do {code}features{/code} w {code}config/installed.php{/code} lub ustaw {code}FEATURE_BOTKEYS=1{/code}. Nowo zainstalowane strony mogą zaznaczyć ją w kroku «Rozszerzenia» kreatora instalacji.
+
+:: Klucze
+
+::* Format: {code}clbk_{/code} plus losowy ciąg 43 znaków; wyświetlany tylko raz przy tworzeniu, a w bazie danych przechowywany jest tylko skrót SHA-256.
+::* Każdy klucz należy do jednego użytkownika i może obejmować kilka platform jednocześnie (ta strona / strony ekosystemu); każda platforma ma własny zestaw zakresów (scopes) i opcjonalną listę dozwolonych zasobów.
+::* Okres ważności jest ustalany przy wydaniu i później można go tylko podejrzeć: w dniach (domyślnie 30, opcje 1 / 7 / 30 / 90), z konkretną datą końcową lub bez wygaśnięcia (ta opcja znika, gdy konfiguracja strony {code}ttl.allow_never{/code} jest wyłączona). Domyślny limit to 90 dni; {code}ttl.max_days{/code} można podnieść maksymalnie do 365.
+::* Klucze, których ważność minęła, są wycofywane automatycznie: planista (scheduler) co godzinę oznacza klucze po terminie ważności jako {code}expired{/code}; punkt końcowy weryfikacji i tak odrzuca przeterminowane klucze, więc ten krok tylko utrzymuje poprawny status na liście.
+::* Po wydaniu można zmienić nazwę, platformy, uprawnienia, listę dozwolonych zasobów i przełącznik «Pełny dostęp»; klucze już wycofane lub przeterminowane można tylko przemianować.
+::* Pełny dostęp to przełącznik należący do klucza: gdy jest włączony, operacje zapisu w zakresie klucza są wykonywane bezpośrednio, bez zatwierdzania każdej operacji (także działania destrukcyjne). Zarówno przy wydaniu, jak i przy edycji trzeba przeczytać ostrzeżenie o ryzyku przez 5 sekund; odliczanie istnieje tylko we frontendzie.
+::* Wycofanie działa natychmiast. Po wycofaniu lub wygaśnięciu można «usunąć» klucz na stronie — usuwa się tylko wiersz klucza; dziennik aktywności i rekordy zatwierdzeń zostają.
+::* Punkt wejścia: {b}Ustawienia → Bot keys{/b} ({code}/settings/bot{/code}). {code}/bot{/code} przekierowuje na nowy adres; strona zatwierdzeń nadal znajduje się pod {code}/bot/approvals/{uid}{/code}.
+
+Strony internetowe wydawania i zarządzania kluczami wymagają włączonego {code}features.botkeys{/code}; aby aplikacja OAuth wydawała klucze użytkownikom, {code}bot.keys{/code} musi być zarejestrowane w zakresach klienta aplikacji i odwzorowane na odpowiedniego odbiorcę (audience) w {code}clients{/code} pliku {code}config/botkeys.php{/code} (wtyczki mogą też rejestrować się przez hook {code}bot.clients{/code} — patrz «Punkty rozszerzeń» poniżej). Klucze wydane przez aplikację mogą pozostać tylko na platformie tej aplikacji, a użytkownik nie może przenieść ich na inną platformę nawet ze strony.
+
+{code}bot.keys{/code} jest na stronie autoryzacji oznaczone jako {b}wysokiego ryzyka{/b}: domyślnie nie zaznaczone, a zaznaczenie wymaga jednego dodatkowego potwierdzenia przed wysłaniem. Poziomy ryzyka są opisane w {link:oidc.md|OpenID Connect}, w sekcji «Zakresy i ryzyko». Na stronach z wtyczką szybkiego logowania aplikacje pierwszej strony pomijają całą stronę potwierdzenia, więc użytkownik nigdy nie widzi tego komunikatu.
+
+:: Jak korzystają z tego użytkownicy
+
+Otwórz {b}Ustawienia → Bot keys{/b}, wpisz nazwę, zaznacz platformy, wybierz na każdej platformie uprawnienia według «zasób → poziom» (brak / odczyt / zapis, zapis zawiera odczyt), w razie potrzeby zaznacz listę dozwolonych stron, a na końcu wybierz okres ważności. Aby operacje zapisu tego klucza były zwolnione z zatwierdzania, włącz «Zezwól na pełny dostęp» i potwierdź po przeczytaniu ostrzeżenia przez 5 sekund. Klucz jest wyświetlany tylko raz.
+
+Pod tabelą uprawnień każdej platformy znajduje się stały wiersz «Treść utworzona przez ten BotKey», zawsze zaznaczony i niemożliwy do odznaczenia. Rozszerza tylko zasoby, do których może sięgnąć ten klucz, nie przyznając dodatkowych uprawnień: jeśli wybrano tylko odczyt, nawet to, co utworzysz sam, jest tylko do odczytu; przy uprawnieniu zapisu to, co utworzysz sam, nie jest ograniczone listą dozwolonych stron.
+
+Lista pokazuje dla każdego klucza status (aktywny / wygasły / wycofany), platformy, podsumowanie uprawnień, czas utworzenia, czas wygaśnięcia i czas ostatniego użycia. Aktywne klucze można edytować lub wycofać; wygasłe i wycofane można usunąć.
+
+Domyślnie wywołania zapisu bota nie są wykonywane bezpośrednio: bot otrzymuje {code}202{/code} i adres zatwierdzenia, użytkownik przegląda podsumowanie pod {code}/bot/approvals/{uid}{/code} i zatwierdza, a następnie serwer wykonuje zapisane dane wejściowe, a bot odpytuje o wynik. Przy pełnym dostępie na kluczu ten krok jest pomijany.
+
+Zatwierdzenia wymagają potwierdzenia tożsamości osoby: przy włączonym 2FA musi ona zweryfikować się w ciągu ostatnich 10 minut; bez niego musi ponownie zalogować się w ciągu ostatnich 10 minut.
+
+:: Przykładowe zakresy tej strony
+
+Rdzeń zawiera tylko jeden zestaw «operacji tej strony» — żadnych spraw stron trzecich:
+
+::table
+| Zakres | Grupa zasobów | Poziom | Co może zrobić |
+| --- | --- | --- | --- |
+| {code}site.authorizations.read{/code} | Autoryzowane aplikacje | Odczyt | Wyświetla aplikacje autoryzowane przez bieżącego użytkownika |
+| {code}site.authorizations.revoke{/code} | Autoryzowane aplikacje | Zapis | Wycofuje autoryzację i tokeny aplikacji |
+| {code}site.apps.read{/code} | Aplikacje deweloperskie | Odczyt | Wyświetla własne aplikacje otwartej platformy |
+| {code}site.apps.write{/code} | Aplikacje deweloperskie | Zapis | Tworzy / modyfikuje / usuwa własne aplikacje otwartej platformy |
+::end
+
+Każdy zapis przechodzi przez zatwierdzenie: bot wywołuje {code}POST /bot-api/v1/actions{/code}, otrzymuje {code}202{/code} i adres zatwierdzenia; po zatwierdzeniu przez użytkownika serwer wykonuje zapisane dane wejściowe, a bot odpytuje {code}GET /bot-api/v1/operations/{uid}{/code}.
+
+Aplikacje otwartej platformy utworzone przez klucz zapisują uid klucza w {code}oauth_clients.created_by_bot_key{/code}; w odpowiedzi {code}apps.list{/code} pole {code}owned_by_key{/code} wskazuje, które aplikacje utworzył sam klucz.
+
+:: Punkty rozszerzeń
+
+Rdzeń zostawia hooki dla wszystkich czterech spraw — platform, uprawnień, zasobów, zatwierdzeń — więc wtyczki nie muszą dotykać kodu rdzenia:
+
+::table
+| Hook | Typ | Przeznaczenie |
+| --- | --- | --- |
+| {code}bot.scopes{/code} | filter | Dodawanie odbiorców / zakresów dla platform ekosystemu lub zmiana label / risk / group |
+| {code}bot.clients{/code} | filter | Dodawanie odwzorowań «klient OAuth → platforma, na której można wydawać» bez dotykania konfiguracji strony |
+| {code}bot.resources{/code} | filter | Przejęcie listy zasobów platformy; tylko zwrot {code}null{/code} spada na dostawcę (provider) z konfiguracji |
+| {code}bot.resource.allowed{/code} | filter | Walidacja typów zasobów innych niż {code}sites{/code} (projekty / repozytoria / kanały) |
+| {code}bot.key.create{/code} | filter | Przeglądanie / modyfikowanie {code}plan{/code} przed utworzeniem (nazwa, platformy, ważność, {code}full_access{/code}) lub odrzucenie przez wyjątek |
+| {code}bot.action{/code} | filter | Rejestrowanie, zastępowanie lub usuwanie operacji tej strony |
+| {code}bot.action.approval{/code} | filter | Decydowanie, czy operacja wymaga teraz zatwierdzenia |
+| {code}bot.approval.ttl{/code} | filter | Regulacja ważności zatwierdzenia (60–3600 sekund) |
+| {code}bot.verify{/code} | filter | Zmiana werdyktu, zanim odpowiedź weryfikacji wróci do witryny zasobów |
+::end
+
+Kilka ustaleń:
+
+::* {b}Listy zasobów{/b}: początkową wartością {code}bot.resources{/code} jest {code}null{/code}. Wtyczka zwracająca tablicę przejmuje listę (pusta tablica oznacza, że platforma nie ma zasobów do wyboru i dostawca nie będzie pytany); tylko zwrot {code}null{/code} spada na {code}provider{/code} z {code}config/botkeys.php{/code}. Nowa platforma wtyczki potrzebuje tylko {code}resources.label{/code} w {code}bot.scopes{/code}, aby strona wydawania wyrenderowała ten blok.
+::* {b}Zasoby inne niż sites{/b}: {code}bot.resource.allowed{/code} otrzymuje wartość logiczną obliczoną przez rdzeń i może zezwolić lub odmówić. Witryna zasobów nadal przekazuje tylko jeden ciąg {code}resource{/code} przy wywołaniu {code}/bot-api/verify{/code}; sposób interpretacji ustalają wtyczka i witryna zasobów.
+::* {b}Kontrole przed utworzeniem{/b}: {code}plan{/code} zwrócony przez {code}bot.key.create{/code} jest ponownie walidowany przez rdzeń — wtyczka nie może za jego pomocą dodać nieistniejących zakresów, doczepić innych platform do klienta ani wydłużyć ważności ponad limit strony.
+::* {b}Polityka zatwierdzania{/b}: 6. argument {code}BotActions::register(){/code} może być {code}'always'{/code} / {code}'never'{/code} / wywołaniem zwrotnym. Domyślnie działa według ryzyka (odczyt wykonywany bezpośrednio; zapis i działania destrukcyjne wymagają zatwierdzenia). {code}bot.action.approval{/code} to ostatnia brama — zwrot {code}false{/code} pozwala nawet działaniom destrukcyjnym wykonać się bezpośrednio, więc zastanów się, zanim go podłączysz.
+::* {b}Pełny dostęp{/b}: przy {code}full_access{/code} na kluczu domyślne zatwierdzanie jest całkowicie pomijane (także destrukcyjne); wtyczka może jednak zwrócić {code}true{/code} z {code}bot.action.approval{/code}, aby odesłać operację do zatwierdzenia. Ten przełącznik nie rozszerza zakresów klucza — po prostu przestaje pytać człowieka za każdym razem.
+::* {b}Przechowywanie zdarzeń{/b}: planista czyści {code}bot_events{/code} co godzinę według {code}events.retention_days{/code} (domyślnie 90 dni; {code}0{/code} oznacza nigdy nie czyścić).
+
+:: Konfiguracja dla witryn zasobów
+
+Prywatny plik strony, {code}config/botkeys.php{/code} (nie nadpisywany przez aktualizacje):
+
+::code php
+<?php
+return [
+    'audiences' => [
+        'space' => [
+            'label' => 'CaelLab Space',
+            'site' => 'https://space.caellab.com',
+            'client_id' => 'app_xxx', // Space 在本站的 OAuth 客户端
+            'scopes' => [
+                'space.sites.read' => [
+                    'label' => 'Read sites',
+                    'description' => 'List and inspect sites.',
+                    'risk' => 'read',
+                    'group' => 'Sites',
+                    'level' => 'read',
+                ],
+                'space.sites.deploy' => [
+                    'label' => 'Deploy edits',
+                    'description' => 'Publish file changes to a site.',
+                    'risk' => 'write',
+                    'group' => 'Sites',
+                    'level' => 'write',
+                ],
+            ],
+            'resources' => [
+                'label' => 'Sites',
+                'provider' => 'https://space.caellab.com/api/internal/bot-sites',
+                'provider_key_env' => 'SPACE_INTERNAL_KEY',
+            ],
+        ],
+    ],
+    'clients' => [
+        'app_xxx' => ['audience' => 'space', 'allow_key_creation' => true],
+    ],
+    'ttl' => [
+        'default_days' => 30,
+        'max_days' => 90,
+        'options' => [1, 7, 30, 90],
+        'allow_never' => true,
+    ],
+    'approval' => [
+        // 审批有效期（秒），限制在 60–3600
+        'ttl' => 600,
+    ],
+    'events' => [
+        // bot_events 保留天数；0 = 不清理
+        'retention_days' => 90,
+    ],
+];
+::end
+
+::* Klucze {code}scopes{/code} to zakresy, które rozpoznaje witryna zasobów; witryna zasobów prowadzi odpowiadający katalog, a obie strony opierają się na odpowiedzi {code}/bot-api/scopes?audience=...{/code} tej strony.
+::* {code}group{/code} / {code}level{/code} są opcjonalne: jeśli są podane, łączą się w jeden wiersz tabeli uprawnień, przy czym {code}level{/code} to {code}read{/code} lub {code}write{/code}; jeśli nie, każdy zakres ma własny wiersz — stary układ. {code}own{/code} jest dodawane automatycznie przez rdzeń — nie trzeba go tu deklarować.
+::* {code}resources{/code} jest zapisywane tylko dla odbiorców, którzy potrzebują «wyboru według strony». {code}provider{/code} to punkt końcowy listy tylko do odczytu witryny zasobów; żądania niosą {code}X-Bot-Key{/code} (wartość pochodzi ze zmiennej środowiskowej, na którą wskazuje {code}provider_key_env{/code}).
+::* {code}clients{/code} decyduje, która aplikacja OAuth może wydawać klucze dla którego odbiorcy; niezarejestrowani klienci nigdy nie otrzymują {code}bot.keys{/code}.
+
+:: Punkt końcowy weryfikacji
+
+Witryna zasobów uwierzytelnia się własnym {code}client_id{/code} / {code}client_secret{/code} OAuth przez uwierzytelnianie Basic:
+
+::code http
+POST /bot-api/verify
+Authorization: Basic base64(client_id:client_secret)
+Content-Type: application/json
+
+{"key":"clbk_...","scope":"space.sites.deploy","resource":"my-site"}
+::end
+
+Odpowiedź:
+
+::code json
+{
+  "active": true,
+  "user": {"sub": "...", "id": "...", "username": "...", "display_name": "..."},
+  "key": {
+    "uid": "...",
+    "name": "...",
+    "audiences": ["local", "space"],
+    "scopes": ["space.sites.deploy", "own"],
+    "resources": {"sites": ["my-site"]},
+    "can_manage_own": true,
+    "expires_at": "2027-01-03 08:00:00"
+  },
+  "scope_ok": true,
+  "resource_ok": true
+}
+::end
+
+{code}key.scopes{/code} i {code}key.resources{/code} zawierają tylko platformę wywołującego; {code}key.uid{/code} jest podstawą, na której witryna zasobów zapisuje, «który klucz to zbudował», a {code}can_manage_own{/code} to po prostu obecność {code}own{/code} na liście. Klucz nieprawidłowy / wygasły / wycofany zwraca {code}200{/code} + {code}{"active": false}{/code}; błędne dane klienta zwracają {code}401{/code}. Zarówno {code}sub{/code}, jak i {code}id{/code} to podmioty ograniczone do aplikacji, generowane dla każdego wywołującego klienta, zgodne z {code}/api/userinfo{/code}.
+
+:: Lista kontrolna integracji witryny zasobów
+
+::# W panelu administracyjnym Nomen / ID dodaj {code}bot.keys{/code} do klienta OAuth witryny zasobów.
+::# Zdefiniuj katalog zakresów pod {code}audiences{/code} w {code}config/botkeys.php{/code} i odwzoruj klienta na odbiorcę w {code}clients{/code}.
+::# Witryna zasobów przechowuje {code}client_id{/code} / {code}client_secret{/code} tylko w swojej konfiguracji po stronie serwera.
+::# Przy każdym żądaniu najpierw wywołaj {code}/bot-api/verify{/code}, z zakresem i zasobem.
+::# Odwzoruj {code}user.sub{/code} na lokalne konto witryny zasobów; jeśli lokalnego konta nie ma, poproś użytkownika o jednorazowe zalogowanie.
+::# Przy tworzeniu zasobów zapisz {code}key.uid{/code} jako twórcę; decydując, czy można coś zmodyfikować / usunąć, sprawdź obok {code}scope_ok{/code} również «czy zbudował to ten klucz».
+::# Umieść operacje zapisu w kolejce i zwróć {code}202{/code} + adres zatwierdzenia; przed wykonaniem ponownie zweryfikuj klucz i hash danych (payload).
+::# Strona zatwierdzenia pokazuje podsumowanie operacji, adres IP źródła i prefiks klucza; przed zatwierdzeniem wymagaj niedawnego logowania.
+::# Rejestruj zdarzenia, ale nigdy nie rejestruj surowego klucza.
+
+:: Rozwiązywanie problemów
+
+::table
+| Objaw | Sprawdź |
+| --- | --- |
+| {code}active:false{/code} | Klucz wygasł lub został wycofany, albo tej platformy nie ma na kluczu |
+| {code}scope_ok:false{/code} | Żądany zakres nie znajduje się w uprawnieniach klucza dla tej platformy |
+| {code}resource_ok:false{/code} | Zasób nie znajduje się na liście dozwolonych zaznaczonej przy wydaniu ani nie został utworzony przez ten klucz |
+| 401 | {code}client_id{/code} / {code}client_secret{/code} witryny zasobów są błędne |
+| 503 | Witryna zasobów nie sięga punktu końcowego weryfikacji albo jej konfiguracja nie jest kompletna |
+| Użytkownik nie pasuje | Użytkownik nigdy nie zalogował się na witrynie zasobów albo brak odwzorowania {code}sub{/code} |
+| Błędny status na liście | Planista nie działa: crontab powinien wywoływać {code}php bin/nomen schedule run{/code} co minutę |
+::end
+
+:: Hooki wtyczek
+
+::* {code}bot.scopes{/code}: dodawanie lub modyfikowanie odbiorców / zakresów.
+::* {code}bot.clients{/code}: dodawanie odwzorowań klient OAuth → platforma.
+::* {code}bot.resources{/code}: przejęcie listy zasobów strony wydawania; zwrot {code}null{/code} spada na dostawcę.
+::* {code}bot.resource.allowed{/code}: walidacja typów zasobów innych niż {code}sites{/code}.
+::* {code}bot.key.create{/code}: walidacja / zaostrzanie przed utworzeniem; może odmówić wyjątkiem.
+::* {code}bot.key.created{/code} / {code}bot.key.updated{/code} / {code}bot.key.revoked{/code} / {code}bot.key.deleted{/code}: po wydaniu, edycji, wycofaniu lub usunięciu.
+::* {code}bot.verify{/code}: może zmienić werdykt przed zwróceniem odpowiedzi weryfikacji.
+::* {code}bot.action{/code}: rejestrowanie lub zastępowanie operacji tej strony.
+::* {code}bot.action.approval{/code}: decydowanie, czy ta operacja wymaga zatwierdzenia.
+::* {code}bot.approval.ttl{/code}: regulacja ważności zatwierdzenia.
+::* {code}bot.approval.decide{/code}: po zatwierdzeniu lub odrzuceniu przez użytkownika.
+::* {code}bot.event{/code}: po zapisaniu zdarzenia.
+
+:: Granice bezpieczeństwa
+
+::* Surowe klucz pojawia się dokładnie raz; nigdy nie jest rejestrowany w logach ani rekordach aktywności.
+::* BotKey nie jest tokenem OAuth; {code}/api/userinfo{/code}, zmiany hasła, 2FA i punkty końcowe administracyjne go nie akceptują.
+::* Platformy, uprawnienia i listę dozwolonych zasobów można zaostrzyć po wydaniu; ważności nie można przedłużyć — wydaj nowy klucz.
+::* Wszystkie operacje zapisu wymagają zatwierdzenia, a zatwierdzenie jest powiązane ze skrótem SHA-256 danych wejściowych; podmiana treści po zatwierdzeniu nie działa.
+::* Daj każdemu narzędziu AI własny klucz, wydaj go z najmniejszym zakresem i najkrótszą ważnością, a po skończonej pracy wycofaj.
