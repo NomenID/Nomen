@@ -1,0 +1,92 @@
+<h1>Đa ngôn ngữ</h1>
+
+Giao diện trang hỗ trợ {b}25 ngôn ngữ{/b} ({code}locales/*.json{/code}); key chính là câu tiếng Anh gốc. Đổi ngôn ngữ không đổi URL — dùng cookie + tùy chọn tài khoản.
+
+:: Ngôn ngữ được xác định như thế nào
+
+Ưu tiên từ cao xuống thấp:
+
+::# {code}?lang=<code>{/code} tham số truy vấn (lối vào tương thích)
+::# Tùy chọn tài khoản ({code}users.locale{/code})
+::# cookie
+::# {code}Accept-Language{/code} của trình duyệt
+::# Ngôn ngữ mặc định của trang ({code}app.language_default{/code})
+
+{code}?lang={/code} sẽ được ghi ngược vào cookie, nên lần sau không cần mang theo.
+
+:: Định dạng mục từ
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}Key là câu tiếng Anh gốc{/b}, không phải mã định danh. Người dịch thấy câu là hiểu ngữ cảnh.
+::* {b}Thiếu giá trị sẽ rơi về{/b}: ngôn ngữ hiện tại → tiếng Anh → câu gốc.
+::* {b}Placeholder dùng dạng {code}{:名字}{/code}{/b}; {code}--check{/code} sẽ đối chiếu placeholder trong bản gốc và bản dịch có khớp không.
+::* {code}{:sitename}{/code} là placeholder toàn cục, tự động thay bằng tên trang; chỗ gọi không cần truyền.
+
+:: Lối vào đổi ngôn ngữ
+
+::table
+| Lối vào | Hành vi |
+| --- | --- |
+| Bộ chọn ở đầu trang (có JS) | Menu thả xuống; chọn xong sẽ chuyển đến {code}/special/lang?select=<code>&rt=<当前页>{/code} |
+| Bộ chọn ở đầu trang (không JS) | Liên kết thường trỏ đến {code}/special/lang{/code} |
+| Ngăn kéo trên di động | Chỉ có một lối vào {code}/special/lang{/code}; {b}trang chủ không kèm {code}rt{/code}{/b} |
+| {code}?lang=<code>{/code} | Có hiệu lực ngay và ghi cookie |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code} sẽ đặt ngôn ngữ rồi 303 về {code}/login{/code}. {code}rt{/code} chỉ nhận đường dẫn trong trang.
+
+{b}Mã nguồn trang không có liên kết {code}?lang={/code}{/b} (vì SEO); {code}?lang={/code} chỉ là lối vào tương thích.
+
+:: Bảng điều khiển và email
+
+::* {b}Bảng điều khiển cố định tiếng Trung{/b}: giao diện dùng {code}tIn('zh-hans', ...){/code}, từ điển Vue ghim chặt vào {code}zh-hans{/code}. Đây là thiết kế có chủ đích, không phải bỏ sót bản dịch.
+::* {b}Email theo ngôn ngữ của người nhận{/b}: {code}I18n::emailLocale(){/code} dùng tùy chọn tài khoản → mặc định của trang. Đừng hard-code ngôn ngữ.
+
+:: Thêm mục từ mới
+
+::code bash
+php docs-internal/i18n/extract.php          # 生成/补齐
+php docs-internal/i18n/extract.php --check  # 验收
+::end
+
+{code}--check{/code} phải xanh toàn bộ mới coi là xong. Nó sẽ báo:
+
+::table
+| Thông báo | Ý nghĩa |
+| --- | --- |
+| {code}[缺] 代码里有、en 没有{/code} | Key mới viết chưa vào từ điển |
+| {code}[悬] en 里有、代码里扫不到{/code} | Đã đổi văn bản nhưng key cũ vẫn còn; xác nhận rồi xóa |
+| {code}[缺条目] <语言> <键>{/code} | Tệp ngôn ngữ này thiếu mục này |
+| {code}[占位符不一致]{/code} | {code}{}{/code} trong bản gốc và bản dịch không khớp |
+::end
+
+{b}Quét chỉ nhận giá trị literal{/b}: {code}t('Sign in'){/code} sẽ bắt được, {code}t($label){/code} thì không. Vậy nên đừng ghép văn bản từ biến.
+
+:: Thêm một ngôn ngữ mới
+
+::# Thêm định nghĩa ngôn ngữ vào {code}locales/languages.php{/code} (code, tên, có phải RTL không).
+::# Sao chép {code}en.json{/code} thành {code}<code>.json{/code} rồi dịch.
+::# {code}php docs-internal/i18n/extract.php --check{/code}.
+::# Với ngôn ngữ RTL, xác nhận {code}public/css/rtl.css{/code} đã bao phủ.
+
+:: Cạm bẫy
+
+::* {b}Đổi cách diễn đạt của key đã có = đụng cả 25 tệp ngôn ngữ{/b}. Cần đổi thì thêm key mới, đánh dấu key cũ là mồ côi rồi xóa.
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b} sẽ khiến bộ trích xuất xem {code}'zh-hans'{/code} là key; tham số thứ hai hãy giữ là biến thuần.
+::* {b}Đầu ra của {code}t(){/code} được ráp như HTML{/b} (một số key có chứa {code}<a>{/code}), nên những thứ như {code}+{/code} trong văn bản không sao, nhưng tham số chèn vào phải tự escape.
+::* {b}{code}?lang={/code} trong mã nguồn trang{/b}: đổi thành {code}/special/lang{/code} vì SEO; đừng thêm {code}?lang={/code} trở lại vào template.
+::* {b}Thứ tự chất lượng dịch{/b}: viết đúng tiếng Trung và tiếng Anh trước; các ngôn ngữ còn lại sau khi dịch máy thì rà lại thuật ngữ bằng tay.
+
+:: Danh sách kiểm tra
+
+::* [ ] {code}--check{/code} xanh toàn bộ
+::* [ ] Ngôn ngữ mới có trong {code}languages.php{/code}
+::* [ ] Bố cục ngôn ngữ RTL được lật gương đúng
+::* [ ] Email dùng ngôn ngữ của người nhận
+::* [ ] Không hard-code tiếng Trung trong template

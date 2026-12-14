@@ -1,0 +1,106 @@
+<h1>Hành trình của một yêu cầu</h1>
+
+Từ lúc khách truy cập bấm vào liên kết đến khi trình duyệt nhận được HTML, giữa chừng có khoảng hơn mười bước cố định. Khi truy tìm vấn đề kiểu «tại sao chỗ này không có tác dụng» hay «tại sao bị chuyển hướng sang trang khác», đối chiếu theo thứ tự này sẽ nhanh hơn việc rải {code}var_dump{/code} khắp nơi.
+
+:: Các giai đoạn
+
+::table
+| # | Ở đâu | Làm gì |
+| --- | --- | --- |
+| 1 | nginx | Tệp tĩnh được gửi trực tiếp; {code}try_files{/code} chuyển các yêu cầu còn lại cho {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | Kiểm tra xem đã cài đặt chưa; chưa cài thì 302 sang {code}/nomen-install/{/code} |
+| 3 | Như trên | Tải {code}src/I18n.php{/code}; hàm {code}t(){/code} toàn cục được định nghĩa ở đây |
+| 4 | Như trên | Xuất các header an toàn của phản hồi (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | Đọc cookie, khôi phục phiên, căn cứ vào {code}login_ttl{/code} / {code}login_max_ttl{/code} để quyết định có gia hạn hay không |
+| 6 | {code}I18n::init(){/code} | Xác định ngôn ngữ: {code}?lang{/code} > tùy chọn tài khoản > cookie > trình duyệt > mặc định của site |
+| 7 | {code}Plugins::boot(){/code} | Đọc {code}config/plugins.php{/code}, kiểm tra {code}requires{/code}, đăng ký autoload / hook / trang đặc biệt / trang khu quản trị / điểm gắn kết, rồi gọi {code}boot{/code} của từng plugin |
+| 8 | Lõi {code}Nav::add(){/code} v.v. | Đăng ký thanh điều hướng lõi, menu quản trị |
+| 9 | Hai cổng chặn | Email chưa xác minh → {code}/activate{/code}; chế độ khôi phục → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | Route của plugin được nạp trước, route của lõi nạp sau (route lõi trùng tên sẽ ghi đè); route trang plugin ở khu quản trị nằm trước route của lõi |
+| 11 | {code}Router::dispatch(){/code} | Khớp chính xác → khớp có tham số → không khớp thì trả 404 |
+| 12 | Controller | Truy vấn cơ sở dữ liệu, kiểm tra CSRF, chuẩn bị dữ liệu |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} tìm template → render thành {code}$content{/code} → {code}Skins::layoutFile(){/code} tìm layout → xuất ra |
+| 14 | {code}Url::filterHtml(){/code} | Ở chế độ không dùng pseudo-static, viết lại các liên kết nội bộ rồi giao cho trình duyệt |
+::end
+
+:: Hai cổng chặn (bước 9)
+
+Hai đoạn này chạy {b}trước{/b} khi định tuyến, nên trang của plugin cũng nằm trong phạm vi quản lý của chúng.
+
+{b}Cổng xác minh email{/b}: tài khoản đã đăng nhập nhưng chưa xác minh địa chỉ nhận thư nào, trừ trang của chính luồng kích hoạt, đều bị 302 sang {code}/activate{/code}.
+Danh sách trắng là {code}/activate*{/code}, {code}/logout{/code} và {code}/settings/emails/verify*{/code}.
+
+Hai trường hợp ngoại lệ không bị chặn:
+
+::* {code}/nomen-api*{/code}: API của site tự xét quyền theo token; nếu bị đẩy sang trang kích hoạt thì không thể truy cập bằng chương trình được.
+::* {code}/.well-known/openid-configuration{/code} và {code}/oidc/*{/code}: tài liệu discovery và khóa công khai của OIDC phải truy cập được ẩn danh.
+
+{b}Cổng chế độ khôi phục{/b}: sau khi tài khoản vào luồng sửa chữa an toàn, mọi {b}GET dạng trang{/b} đều bị kéo về {code}/recovery/secure{/code}, chỉ cho phép
+{code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+POST / AJAX không bị chặn — bản thân thao tác sửa chữa là POST; chặn thì API sẽ hỏng.
+
+Tự kiểm tra hai trạng thái này trong plugin:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: Thứ tự route
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+Route của plugin được đăng ký trước, nhưng lõi đăng ký sau sẽ dùng{b}đường dẫn chính xác trùng tên{/b} để ghi đè. Vì vậy:
+
+::* Plugin không ghi đè được các lối vào lõi như {code}/login{/code}, {code}/oauth/*{/code} — điều này là cố ý;
+::* Ngược lại, plugin có thể dùng một route wildcard rất rộng để chặn một lượng lớn địa chỉ — đừng làm vậy.
+
+:: Render
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: skin hiện tại → skin mặc định → {code}templates/{/code} của lõi.
+::# Sau khi {code}extract($data){/code}, {code}require{/code} template và đệm thành {code}$content{/code}.
+::# {code}Skins::layoutFile('default'){/code}: skin hiện tại → {b}skin mặc định{/b} (không có dự phòng từ lõi, nên skin phải tự mang đủ ba layout).
+::# Đệm đầu ra của layout, cho cả đoạn đi qua {code}Url::filterHtml(){/code} — chỉ viết lại liên kết nội bộ ở chế độ không dùng pseudo-static.
+
+{code}Response::viewPartial(){/code} thực hiện bước một và bước hai, không bọc layout, trả về chuỗi trực tiếp. Plugin dùng nó khi tự ghép các mảnh cho mình.
+
+:: Hook chạy ở bước nào
+
+::table
+| Hook | Thời điểm |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | Trong controller, trước và sau khi phiên thay đổi |
+| {code}nav.items{/code} | Khi layout gọi {code}Nav::items(){/code} |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | Khi layout đang render (do skin gọi) |
+| {code}footer.links{/code} / {code}footer.html{/code} | {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | Khi render trang chủ |
+| {code}admin.*{/code} | Trước khi {code}/api/admin/*{/code} trả dữ liệu |
+| {code}meta.tags{/code} | Sau khi meta trong head được lắp ráp xong |
+::end
+
+Danh sách đầy đủ xem {link:../hooks/index.md|tham chiếu hook}.
+
+:: Thứ tự truy tìm vấn đề
+
+Gặp vấn đề, trước tiên xác định nó nằm ở bước nào:
+
+::table
+| Hiện tượng | Khoảng ở bước nào |
+| --- | --- |
+| Cứ 302 sang {code}/activate{/code} | Bước 9, cổng email |
+| Cứ 302 sang {code}/recovery/secure{/code} | Bước 9, chế độ khôi phục |
+| 404 nhưng địa chỉ đúng | Bước 11 không khớp (route plugin chưa đăng ký? chưa cấu hình pseudo-static?) |
+| 500 và trang chỉ có văn bản thuần | {code}ErrorPage{/code} xử lý cuối cùng; xem nhật ký lỗi |
+| Kiểu không tải được | Bước 1 (nginx chặn {code}/plugin-assets/{/code}) hoặc bước 13 (tài nguyên chưa đăng ký) |
+| Liên kết nội bộ toàn biến thành {code}?page={/code} | Chế độ không dùng pseudo-static đang bật; bình thường |
+::end

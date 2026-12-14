@@ -1,0 +1,59 @@
+<h1>Tác vụ theo lịch</h1>
+
+Một crontab trên máy chủ gọi nhân (core) mỗi phút một lần; việc thực sự chạy gì do khoảng thời gian mà mỗi tác vụ tự khai báo quyết định.
+
+:: Cấu hình
+
+Thêm một dòng vào crontab, đổi đường dẫn thành thư mục gốc của site:
+
+::code bash
+* * * * * php /www/wwwroot/example.org/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+BaoTa: Tác vụ theo lịch → Shell Script → mỗi phút một lần, nhập lệnh {code}php /www/wwwroot/.../bin/nomen schedule run{/code}.
+Phiên bản PHP chọn trong bảng điều khiển phải trùng với site; nếu lệnh {code}php{/code} không nằm trong PATH thì ghi đường dẫn đầy đủ
+({code}/www/server/php/83/bin/php{/code}).
+
+Sau khi cấu hình xong chờ một phút, trong bảng quản trị ("Cài đặt → Tác vụ theo lịch") sẽ thấy thời gian heartbeat; nếu chưa chạy thì sẽ hiển thị thời điểm heartbeat lần trước.
+
+:: Không cấu hình thì sao
+
+Site vẫn hoạt động bình thường. Không có cron thì tác vụ không chạy đúng giờ: sitemap của Pages được tính ngay lúc có yêu cầu, còn tác vụ do plugin đăng ký thì chủ site phải
+bấm "Chạy ngay" trong bảng quản trị. Chức năng không biến mất chỉ vì thiếu cron, chỉ là dữ liệu không còn mới.
+
+:: Tác vụ từ đâu ra
+
+::* Nhân: {code}core.tick{/code}, mỗi phút một lần, bản thân nó không làm gì — {code}last_run_at{/code} của nó chính là tín hiệu sức khỏe của cron.
+::* Nhân: {code}update.check{/code}, được gọi mỗi giờ một lần, nhưng có thực sự kiểm tra hay không do {link:auto-update.md|cập nhật tự động} và
+  {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) quyết định; khi công tắc trong bảng quản trị tắt thì chỉ kiểm tra chứ không cài.
+::* Plugin: đăng ký hook {code}schedule.tasks{/code}, xem {link:../hooks/index.md|tài liệu tham khảo hook}.
+
+Id của tác vụ có dấu chấm ({code}pages.sitemap{/code}); với cùng một id, tác vụ đăng ký trước sẽ có hiệu lực, và của nhân không bị plugin chiếm chỗ.
+
+:: Xem trạng thái / chạy thủ công
+
+::code bash
+php bin/nomen schedule list
+::end
+
+Lệnh này liệt kê khoảng thời gian, thời điểm lần trước / lần sau, số lần thất bại của từng tác vụ, và dòng crontab cần thêm.
+"Cài đặt → Tác vụ theo lịch" trong bảng quản trị là cùng một dữ liệu; "Chạy ngay" chỉ xếp tác vụ vào lần heartbeat kế tiếp, không thực thi trong yêu cầu trang web.
+
+:: Hành vi
+
+::* Trước khi chạy, tác vụ chiếm một dòng khóa trong {code}scheduled_tasks{/code}, tối đa 10 phút; dù cùng một phút có hai tiến trình khởi động thì chỉ một cái được thực thi.
+::* Một lần {code}schedule run{/code} chạy tối đa 45 giây, các tác vụ còn lại để cho phút tiếp theo ({code}NOMEN_SCHEDULE_BUDGET{/code} có thể thay đổi).
+::* Tác vụ thất bại chỉ ghi {code}last_error{/code} và số lần thất bại, không tự tắt, cũng không làm site báo lỗi.
+::* Tác vụ bị bỏ lỡ không chạy bù: dịch vụ dừng một ngày rồi quay lại, tác vụ chỉ chạy một lần, sau đó đếm lại theo khoảng thời gian của chính nó.
+::* {code}daily_at{/code} tính theo múi giờ PHP ({code}date_default_timezone_get(){/code}), không phải UTC.
+
+:: Bảng
+
+Bảng {code}scheduled_tasks{/code} được tạo khi chạy {code}php bin/nomen upgrade{/code}. Các cột thời gian đều là Unix timestamp.
+Muốn tạm dừng một tác vụ, hãy đổi {code}next_run_at{/code} của nó sang rất xa (ví dụ một năm sau) — heartbeat chỉ bù các dòng thiếu, không đổi giá trị này;
+xóa hẳn dòng thì lần heartbeat kế tiếp sẽ tạo lại và xử lý như "đã đến hạn ngay lập tức".
+
+:: Quan hệ với hàng đợi email
+
+Việc gửi bù email thông báo vẫn thuộc về tiến trình thường trực {code}scripts/mail-drain.php{/code} (xem mục "Email" trong {link:../install.md|tài liệu cài đặt}),
+không nằm trong bộ lập lịch này.

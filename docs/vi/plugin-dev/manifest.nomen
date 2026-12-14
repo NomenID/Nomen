@@ -1,0 +1,371 @@
+<h1>Các trường trong manifest</h1>
+
+{code}plugin.json{/code} là JSON nghiêm ngặt (không được viết chú thích {code}//{/code} — chỉ cần một dòng sai là toàn bộ plugin không tải được). Tối thiểu bạn cần {code}name{/code}, {code}version{/code} và
+ít nhất một trong {code}autoload{/code} / {code}boot{/code}; phần còn lại thêm tùy theo nhu cầu.
+
+Manifest của bộ khung (skeleton):
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: Tổng quan các trường
+
+::table
+| Trường | Kiểu | Mô tả |
+| --- | --- | --- |
+| {code}name{/code} | Chuỗi | Tên hiển thị, được liệt kê trong {code}/special/version{/code} |
+| {code}version{/code} | Chuỗi | Số phiên bản riêng của plugin, không liên quan đến phiên bản lõi |
+| {code}description{/code} | Chuỗi | {b}Viết dưới dạng câu gốc tiếng Anh{/b}; khi render sẽ đi qua {code}t(){/code}; bản dịch đặt trong {code}i18n/<ngôn ngữ>.json{/code} |
+| {code}license{/code} | Chuỗi | Định danh SPDX, ví dụ {code}Apache-2.0{/code}, {code}GPL-3.0-only{/code} |
+| {code}author{/code} | Mảng | Tên tác giả, một hoặc nhiều |
+| {code}homepage{/code} | Chuỗi | Địa chỉ trang giới thiệu plugin, được liên kết từ {code}/special/version{/code} |
+| {code}requires.Nomen{/code} | Chuỗi | Ràng buộc phiên bản như {code}>=1.2.0{/code}, {code}>=1.5{/code}; nếu không thỏa, toàn bộ plugin bị bỏ qua |
+| {code}requires.php{/code} | Mảng | Các extension PHP cần thiết; thiếu một là bỏ qua, ví dụ {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | Đối tượng | PSR-4: tiền tố không gian tên → thư mục, tương đối với gốc plugin |
+| {code}boot{/code} | Mảng | {code}[lớp, phương thức]{/code}, được gọi một lần sau khi mọi đăng ký hoàn tất |
+| {code}hooks{/code} | Đối tượng | Tên sự kiện → callback, xem {link:hooks.md|Hook} |
+| {code}nomenCode{/code} | Đối tượng | Đăng ký tag / hàm / directive NomenCode trong manifest |
+| {code}provides{/code} | Đối tượng | Hook bạn sẽ kích hoạt → mô tả; phải bắt đầu bằng slug của plugin cộng dấu chấm; xem {link:hooks.md#hook-cua-rieng-ban|Hook của riêng bạn} |
+| {code}specialPages{/code} | Đối tượng | Trang {code}/special/<slug>{/code} |
+| {code}adminPages{/code} | Đối tượng | Trang {code}/admin/<slug>{/code} |
+| {code}mounts{/code} | Đối tượng | Khai báo điểm gắn công khai; trang «Điểm gắn plugin» trong bảng quản trị xem và đổi được đường dẫn |
+| {code}requires.plugins{/code} | Đối tượng | Plugin khác mà bạn phụ thuộc, quyết định thứ tự tải; thiếu là không tải |
+| {code}requires.message{/code} | Chuỗi | Giải thích điều kiện tiên quyết bằng NomenCode; không viết thì bảng quản trị tự động liệt kê trạng thái theo phụ thuộc |
+| {code}permissions{/code} | Đối tượng | Khai báo năng lực (ability) và cấp quyền mặc định |
+| {code}settings{/code} | Đối tượng | Khai báo các trường cài đặt; lõi chịu trách nhiệm kiểm tra và lưu trữ |
+| {code}assets{/code} | Đối tượng | Khai báo style / script kèm phụ thuộc và điều kiện trang |
+| {code}schedule{/code} | Đối tượng | Khai báo tác vụ định kỳ |
+| {code}lifecycle{/code} | Đối tượng | Callback kích hoạt / vô hiệu hóa / nâng cấp / gỡ cài đặt |
+::end
+
+:: Hai loại requires
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+So sánh phiên bản dùng {code}version_compare{/code} của PHP; mọi dạng như {code}>={/code}, {code}<{/code}, {code}^{/code} đều được nhận. Với số phiên bản quick-build ({code}1.5.0+qb.20261112{/code}), phần sau {code}+{/code} bị loại bỏ trước khi so sánh, nên phát triển dựa trên phiên bản qb không cần đổi ràng buộc.
+
+{b}Không thỏa yêu cầu sẽ không tạo ra trang lỗi{/b} — chỉ một dòng trong {code}error_log{/code}, và {code}php bin/nomen plugins list{/code} hiển thị {code}chưa kích hoạt{/code} hoặc {code}đã kích hoạt nhưng tải thất bại{/code}. Nếu thắc mắc vì sao plugin không phản hồi, hãy bắt đầu từ đây.
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+Tiền tố phải kết thúc bằng {code}\\{/code} (dấu gạch chéo ngược được escape trong JSON). Lớp {code}Nomen\Plugin\Example\Hooks{/code} tương ứng với {code}src/Hooks.php{/code}. Tên tệp và tên lớp phải khớp chính xác, kể cả chữ hoa/thường — Linux phân biệt chữ hoa/thường, còn các thử nghiệm chữ thường trên Windows đánh lừa bạn.
+
+Một plugin có thể đăng ký nhiều tiền tố, hoặc viết một plugin không cần thư mục {code}src/{/code} nào cả (hàm hook thuần viết trong {code}boot{/code}).
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+Thứ tự đăng ký: {code}autoload{/code} → {code}hooks{/code} → {code}provides{/code} (chỉ đăng ký) → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b}. Vì vậy {code}boot{/code} có thể dùng trực tiếp mọi thứ đã đăng ký, nhưng mã trong hook không được giả định rằng {code}boot{/code} đã chạy ({code}boot{/code} chạy cuối cùng).
+
+{code}boot{/code} phù hợp để: đăng ký route ({code}Plugins::route(){/code}), đăng ký trang quản trị ({code}Admin::page(){/code}), đăng ký lệnh ({code}Plugins::command(){/code}) và đăng ký driver cache ({code}Cache::registerDriver(){/code}).
+
+Không phù hợp để: truy vấn cơ sở dữ liệu, gửi email, ghi log. {code}boot{/code} chạy ở mọi yêu cầu.
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* Địa chỉ là {code}/special/<slug>{/code}; slug chính là khóa ở đây.
+::* {code}title{/code} được viết dưới dạng câu gốc tiếng Anh và đi qua {code}t(){/code} khi render.
+::* {code}access{/code} chỉ có {code}public{/code} và {code}admin{/code}. {code}admin{/code} yêu cầu quản trị viên đã đăng nhập; nếu không sẽ 302 đến trang đăng nhập hoặc 403.
+::* {code}handler{/code} trả về chuỗi HTML; lõi đặt nó vào khung của trang đặc biệt ({code}templates/special.php{/code}).
+
+Chi tiết trong {link:pages-and-routes.md|Trang và tuyến}.
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} nếu là chuỗi thì là chữ trong menu; nếu là {code}false{/code} thì trang không vào menu (chỉ truy cập trực tiếp tại {code}/admin/<slug>{/code}).
+::* {code}group{/code} là tên nhóm ở thanh bên; không viết thì trang nằm phẳng cạnh các trang của lõi.
+::* {code}order{/code} càng nhỏ càng xuất hiện trước.
+
+Chi tiết trong {link:admin-pages.md|Trang quản trị}.
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+Điểm gắn là {b}sự khai báo một điểm vào công khai{/b}, không phải route. Vai trò của nó: trang «Điểm gắn plugin» trong bảng quản trị liệt kê plugin chiếm địa chỉ nào và chủ sở hữu trang web có thể đổi đường dẫn; sau khi đổi sẽ được ghi lại vào {code}config/plugins/<slug>.json{/code} và plugin đọc lại bằng {code}Plugins::config(){/code}.
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+Route thực tế vẫn phải đăng ký trong {code}boot{/code} bằng {code}Plugins::route(){/code}, lấy đường dẫn từ {code}mountUrl(){/code} — đừng viết cứng.
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* Khi khởi động, thứ tự được sắp xếp theo bảng này; plugin được phụ thuộc tải trước.
+::* Phụ thuộc chưa cài, chưa kích hoạt hoặc không thỏa phiên bản nghĩa là {b}plugin này hoàn toàn không tải{/b}; lý do thấy trong {code}error_log{/code} và {code}plugins list{/code}.
+::* Cách viết ràng buộc giống {code}requires.Nomen{/code}: {code}>=1.4{/code}, {code}^1.4{/code}, {code}~1.4.2{/code}; chuỗi rỗng nghĩa là phiên bản bất kỳ.
+::* Các tích hợp kiểu «có thì dùng, không có cũng chạy» không nên viết ở đây; quyết định bằng {code}class_exists{/code} / hook.
+
+:: requires.message
+
+Tùy chọn, một đoạn NomenCode giải thích vì sao cần các plugin này. Trang {code}/special/plugins{/code} trong bảng quản trị render nó thành văn bản mô tả; nếu không viết: có phụ thuộc thì liệt kê nhãn trạng thái (đã kích hoạt / chưa cài đặt / phiên bản quá cũ / tải thất bại), không có phụ thuộc thì hiển thị «Không có yêu cầu plugin nào».
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} được viết dưới dạng câu gốc tiếng Anh và đi qua {code}t(){/code} trước khi render; để dịch, hãy sao chép toàn bộ câu (bao gồm cú pháp {code}{}{/code}) vào {code}i18n/<ngôn ngữ>.json{/code} của riêng plugin. Cú pháp xem trong {link:../nomencode.md|NomenCode}.
+
+:: nomenCode
+
+Plugin có thể đăng ký cú pháp NomenCode riêng mà không đụng đến lõi. Sau khi cài, kích hoạt và kết nối autoload, lõi đăng ký nó từ bảng này:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}, callback {code}($inner, $context){/code}.
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:đối số|đối số}{/code}, callback {code}($args, $context){/code}.
+::* {code}directives{/code}: {code}@cite|...{/code}, giá trị giống các tùy chọn của {code}NomenCode::registerDirective(){/code}; muốn dùng trần thì viết {code}"bare": true{/code}.
+::* Callback trả về chuỗi sẽ được escape dưới dạng văn bản thuần; trả về {code}['html' => ...]{/code} thì xuất nguyên văn.
+::* Bạn cũng có thể gọi {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} trực tiếp trong {code}boot{/code}; hiệu quả như nhau. Cú pháp xem trong {link:../nomencode.md|NomenCode}.
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* Tên năng lực dùng chữ thường, số và dấu chấm; nên có tiền tố plugin ({code}bookmarks.{/code}) để không trùng với lõi hoặc plugin khác.
+::* {code}label{/code} / {code}description{/code} là khóa từ điển, đi qua {code}t(){/code} khi render.
+::* {code}defaults{/code} chỉ lấp khoảng trống chưa ai quy định: quy tắc viết trong bảng quản trị và {code}config/permissions.php{/code} đều đè được nó. Bản nâng cấp plugin đổi giá trị mặc định sẽ không âm thầm hoàn nguyên lựa chọn của chủ sở hữu.
+::* Việc kiểm tra vẫn chỉ nhìn năng lực: middleware route nhận {code}['can:bookmarks.manage']{/code}, hoặc trong mã {code}Gate::can('bookmarks.manage'){/code}.
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| Khóa | Mô tả |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | Dùng khi chưa lưu giá trị nào; giá trị không hợp lệ sẽ quay về mặc định của kiểu và được ghi log |
+| {code}label{/code} / {code}description{/code} | Khóa từ điển |
+| {code}required{/code} | Từ chối lưu khi gửi giá trị rỗng |
+| {code}secret{/code} | Không hiển thị lại khi xuất từ bảng quản trị; chỉ hiện mặt nạ |
+| {code}min{/code} / {code}max{/code} | Phạm vi cho trường số |
+| {code}max_length{/code} | Độ dài cắt bớt cho chuỗi |
+| {code}pattern{/code} | Regex mà chuỗi phải khớp, ví dụ {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | Giá trị ứng viên cho {code}enum{/code} |
+::end
+
+Giá trị nằm trong {code}config/plugins/<slug>.settings.json{/code}, không nằm trong thư mục plugin, nên nâng cấp plugin không ghi đè chúng. Đọc và ghi:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+Dòng lệnh cũng đổi được:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* Đường dẫn tương đối với thư mục {code}assets/{/code} của plugin; {code}styles{/code} chỉ nhận {code}.css{/code} và {code}scripts{/code} chỉ nhận {code}.js{/code}.
+::* {code}deps{/code} đảm bảo thứ tự bằng cách trỏ đến tệp khác cùng loại; viết sai chỉ bị ghi log, tài nguyên không mất.
+::* {code}when{/code} là ký tự đại diện đường dẫn, {code}*{/code} khớp với ký tự bất kỳ; không viết thì tải trên toàn trang web. {code}/admin*{/code} khớp cả {code}/admin{/code} lẫn {code}/admin/users{/code}.
+::* {code}priority{/code} càng nhỏ xuất càng sớm; chỉ so sánh giữa các tài nguyên không có quan hệ phụ thuộc.
+::* Bạn vẫn có thể đăng ký động trong {code}boot{/code} bằng {code}Plugins::style(){/code} / {code}Plugins::script(){/code}; cả hai được gộp lại và loại bỏ trùng lặp.
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* id tác vụ không có dấu chấm sẽ tự động được thêm tiền tố {code}<slug>.{/code}; {code}every{/code} tính bằng giây, tối thiểu 30.
+::* {code}daily_at{/code} dùng {code}HH:MM{/code} theo múi giờ của trang web; chọn hoặc nó hoặc {code}every{/code}.
+::* Tác vụ xuất hiện trong danh sách tác vụ ở trang cài đặt của bảng quản trị và cũng được chạy bằng {code}php bin/nomen schedule run{/code}.
+::* Cần kiểm soát nhiều hơn (đăng ký động, thêm tác vụ có điều kiện) thì hook {code}schedule.tasks{/code} vẫn có thể dùng.
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* Chỉ chạy từ {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code}; yêu cầu thông thường không đụng đến.
+::* Thứ tự: migration → {code}install{/code} (chỉ lần đầu) → {code}enable{/code}. {code}enable{/code} nhận một đối số cho biết có phải lần cài đầu tiên không.
+::* {code}upgrade($from, $to){/code} chỉ được gọi khi số phiên bản manifest thay đổi; {code}$purge{/code} trong {code}uninstall($purge){/code} nghĩa là chủ sở hữu trang web yêu cầu xóa cấu hình trang web.
+::* Nếu callback ném exception, việc kích hoạt / vô hiệu hóa sẽ dừng; danh sách {code}enabled{/code} không được ghi.
+::* Chi tiết và cách khôi phục trong {link:lifecycle.md|Vòng đời}.
+
+:: Lỗi thường gặp
+
+::table
+| Triệu chứng | Nguyên nhân |
+| --- | --- |
+| Danh sách plugin hiển thị {code}đã kích hoạt nhưng tải thất bại{/code} và log nói «không gọi được» | Tên lớp hoặc phương thức trong {code}hooks{/code} viết sai, hoặc tiền tố {code}autoload{/code} không khớp với {code}namespace{/code} |
+| Đổi rồi mà không có tác dụng | Tệp có nhưng chưa thêm vào {code}enabled{/code}; hoặc opcache chưa làm mới |
+| {code}plugin.json{/code} khai báo {code}specialPages{/code} mà vẫn 404 | Nếu chữ hoa/thường của khóa đúng, hãy xem {code}handler{/code} có gọi được không; slug của trang đặc biệt khớp theo chữ thường |
+| Mô tả trên trang web tiếng Trung vẫn là tiếng Anh | {code}i18n/zh-hans.json{/code} thiếu mục này; khóa của {code}description{/code} chính là câu gốc tiếng Anh |
+::end
+
+Khi đọc cấu hình / biến môi trường, với khóa mà 0 là giá trị hợp lệ (như giới hạn trên của một công tắc) {b}đừng dùng {code}?:{/code} làm fallback{/b} — trong PHP, {code}"0"{/code} là falsy, nên 0 do người dùng đặt sẽ âm thầm quay về giá trị mặc định mà không thấy lỗi nào. Dùng {code}??{/code} cho mảng, và kiểm tra rỗng tường minh cho biến môi trường:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

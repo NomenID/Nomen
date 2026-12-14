@@ -1,0 +1,503 @@
+<h1>Hook</h1>
+
+Hook là những điểm nối do phần lõi chủ động mở ra, gồm hai loại: {code}run{/code} là «sự việc đã xảy ra, thông báo một tiếng», còn {code}filter{/code} là «giá trị này bạn vẫn có thể sửa».
+
+{b}Các «được hay không được» — kiểm tra mật khẩu, xác thực hai yếu tố, xét duyệt khôi phục — vẫn do phần lõi quyết định{/b}, plugin không thể cho người dùng vượt qua xác thực.
+Khi cần quyết định theo IP, thiết bị, mức rủi ro xem «lần đăng nhập này có nên chặn lại trước không», hãy dùng {code}auth.login.pre{/code} / {code}auth.register.pre{/code}:
+chúng chỉ có thể cho phép, từ chối hoặc yêu cầu thêm một lần captcha; không lấy được mật khẩu, cũng không thể bỏ qua yếu tố thứ hai.
+
+:: Hai ngữ nghĩa
+
+::table
+|  | Callback nhận được gì | Callback trả về gì | Ai bị ảnh hưởng |
+| --- | --- | --- | --- |
+| {code}run{/code} | Tham số sự kiện | {code}null{/code} / {code}true{/code} — tiếp tục, {code}false{/code} — dừng lại | Chỉ ảnh hưởng các callback phía sau |
+| {code}filter{/code} | Giá trị hiện tại + tham số bối cảnh | {code}null{/code} — không đổi, giá trị khác thay thế | Kết quả mà phần lõi nhận được |
+::end
+
+Callback của {code}run{/code} {b}chỉ được trả về {code}null{/code}, {code}true{/code} hoặc {code}false{/code}{/b}. Trả về giá trị khác — mảng, chuỗi… — sẽ ném {code}UnexpectedValueException{/code} và cả yêu cầu bị lỗi 500; đây là cái bẫy dễ dính nhất, cách viết như {code}return $this->log(...){/code} là sai.
+
+Sự kiện của {code}run{/code} mặc định có thể dừng giữa chừng (callback đầu tiên trả về {code}false{/code} sẽ chặn tất cả callback phía sau). Trong sự kiện khai báo {code}abortable: false{/code},
+trả về {code}false{/code} sẽ ném thẳng {code}RuntimeException{/code}.
+
+:: Khai báo trong manifest
+
+Ba cách viết; ưu tiên mặc định là 10, số càng nhỏ chạy càng trước:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+Cũng có thể khai báo trong mã (trong {code}boot{/code}):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+Những gì manifest thể hiện được thì không cần viết mã: khai báo trong mã khó phát hiện hơn, lúc gỡ lỗi phải xem hai chỗ.
+
+:: Gỡ bỏ, thay thế callback của plugin khác
+
+Giữa các plugin không cần sửa mã của nhau: plugin nạp sau có thể gỡ bỏ thứ plugin kia đã treo vào:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} trả về việc có thực sự gỡ được không. Các tên cũ đăng ký qua bí danh ({code}Hooks::alias(){/code}) được tính chung, không cần gỡ ở cả hai chỗ.
+
+Thay thế hành vi của phần lõi nghĩa là treo bản triển khai của mình vào {code}Hooks::EARLY{/code} rồi gỡ bằng {code}remove(){/code} callback của phần lõi. Nguồn của callback phần lõi được đánh dấu
+{code}core{/code}; {code}php bin/nomen hooks{/code} cho thấy mỗi sự kiện có những ai.
+
+Hằng số ưu tiên: {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIORITY{/code} (10), {code}Hooks::LATE{/code} (20). Số vẫn viết được.
+
+:: Xác định bối cảnh trong callback
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: số lần kích hoạt trong yêu cầu hiện tại, kể cả lần bị dừng.
+::* {code}Hooks::doing($event){/code}: có đang trong ngăn xếp callback của sự kiện này không (hữu ích khi kích hoạt lồng nhau).
+::* {code}Hooks::current(){/code}: tên sự kiện đang thực thi; ngoài callback trả về {code}null{/code}.
+
+:: all: hook xem tất cả sự kiện
+
+Khi gỡ lỗi, theo dõi, thống kê thì không cần treo từng sự kiện một:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+Nó được gọi trước mỗi sự kiện kích hoạt, nhận tên sự kiện và mảng tham số. {b}Giá trị trả về luôn bị bỏ qua{/b}, cũng không dừng được — muốn đổi giá trị thì vẫn phải treo vào sự kiện cụ thể.
+Bản thân {code}all{/code} không kích hoạt lại {code}all{/code}, không bị đệ quy.
+
+:: Cách viết filter
+
+Tham số đầu tiên là giá trị hiện tại, các tham số sau là bối cảnh:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+Trả về {code}null{/code} nghĩa là không sửa. Muốn «để người khác sửa trước, mình chốt cuối» thì viết {code}priority{/code} lớn hơn một chút.
+
+{b}Giá trị trả về của {code}filter{/code} được dùng nguyên xi{/b}, nên khi nhét chuỗi vào các hook như {code}meta.tags{/code}, {code}layout.head{/code}, dữ liệu người dùng bên trong phải tự escape:
+{code}htmlspecialchars(){/code}.
+
+:: Một vài hook hay dùng
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: nhét nội dung vào trang
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} nằm dưới phần đầu của trang đăng nhập và đăng ký, hiệu lực trên cả hai đường render PHP và Vue; là chỗ tiện nhất để «treo một thông báo».
+{code}homepage.sections{/code} là mảng: trả về mảng các đoạn HTML, sẽ được nối thêm vào nội dung trang chủ mặc định.
+
+::: {code}nav.items{/code}: thêm liên kết vào điều hướng
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+Bố cục PHP và khung Vue dùng chung kết quả này, thêm một lần là có ở cả hai. {code}href{/code} phải là địa chỉ nội bộ của trang hoặc địa chỉ tuyệt đối đầy đủ.
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: ghi lại một bản riêng
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+Callback {code}run{/code} {b}không có giá trị trả về{/b} tức là trả về {code}null{/code}; đừng viết biểu thức nào ngoài {code}return true;{/code}.
+
+::: {code}meta.tags{/code}: thêm thẻ meta
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+Các khóa bắt đầu bằng {code}og:{/code} được xuất theo {code}property{/code}, còn lại theo {code}name{/code}. Giá trị sẽ được escape một lần.
+
+::: {code}oauth.authorize.quick{/code}: bỏ qua trang xác nhận
+
+Đây là hook chính sách sản phẩm; tham số đầu tiên nhận được là {code}null{/code}:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+Chuỗi trả về sẽ được gửi cho bên tích hợp như tham số {code}spicallogin{/code}, nên đừng đưa thông tin người dùng vào đó. Logic quyết định phải tự viết rõ ràng;
+mặc định trả về {code}null{/code} là an toàn nhất.
+
+Ứng dụng đã được ủy quyền sẽ chuyển hướng thẳng (người dùng từng bấm đồng ý); ứng dụng chưa ủy quyền sẽ hiện trang trung gian (hiệu ứng đánh dấu) rồi tự động gửi.
+Trang trung gian không kèm {code}spicallogin{/code}, để bên tích hợp khỏi hiện thêm một lần nhắc.
+
+::: {code}oauth.authorize.quick.settings{/code}: lối vào cài đặt từ trang trung gian
+
+Trên trang trung gian có câu «có thể tắt đăng nhập nhanh bất cứ lúc nào trong cài đặt»; hook này quyết định liên kết trỏ đến đâu:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+Chỉ kích hoạt khi {code}oauth.authorize.quick{/code} đã duyệt đăng nhập nhanh và cần render trang trung gian. Phần lõi không cứng hóa địa chỉ trang cài đặt của bất kỳ plugin nào.
+
+::: {code}oauth.scopes{/code}: plugin bổ sung scope riêng
+
+Trả về bảng đầy đủ «scope => mô tả trên trang ủy quyền». Phần lõi có sẵn {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} /
+{code}bot.keys{/code}; plugin chỉ cần thêm mục của mình — trang ủy quyền, đăng ký ứng dụng và tài liệu discovery OIDC đều đọc chung bảng này:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+Scope chỉ lo «có lấy được hay không»; dữ liệu phải tự thêm vào {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) hoặc {code}oidc.claims{/code} (id_token).
+Phía ứng dụng còn phải tích chọn scope này lúc đăng ký, nếu không nó sẽ bị vứt đi trong yêu cầu ủy quyền.
+
+:: Kiểm soát rủi ro đăng nhập / đăng ký: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+Đây là các hook «chặn lại một nhịp», trả về một mảng:
+
+::table
+| Khóa | Ý nghĩa |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (cho phép), {code}block{/code} (từ chối), {code}challenge{/code} (yêu cầu captcha), {code}degraded{/code} (dịch vụ phụ thuộc không khả dụng) |
+| {code}message{/code} | Thông báo hoàn chỉnh hiển thị cho người dùng; để trống thì phần lõi dùng văn bản dự phòng có sẵn |
+| {code}payload{/code} | Chỉ gộp vào phản hồi AJAX thất bại, cho frontend tự xử lý (ví dụ kích hoạt proof-of-work) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} bao phủ đăng nhập bằng mật khẩu, mã email và đăng nhập bên thứ ba; {code}auth.register.pre{/code} bao phủ trang đăng ký của phần lõi và lần tạo tài khoản đầu tiên qua bên thứ ba.
+{code}context{/code} cung cấp {code}identifier{/code}, {code}accounts{/code} (chỉ {code}id{/code} / {code}username{/code} / {code}email{/code}), {code}ip{/code}, {code}user_agent{/code} —
+{b}không có mật khẩu{/b}. Trả về {code}challenge{/code} sẽ buộc client này lần thử tiếp theo phải nhập captcha hình ảnh.
+
+Khi bản thân dịch vụ kiểm soát rủi ro không khả dụng, phải chọn rõ một chiến lược: trả về {code}allow{/code} (cho phép) hoặc {code}degraded{/code} (từ chối và báo dịch vụ không khả dụng).
+Đừng để ngoại lệ tràn ra ngoài hook — nó sẽ đánh sập đăng nhập của tất cả mọi người thành 500.
+
+Muốn ghi số lần thất bại, báo cáo kết quả kiểm soát rủi ro thì dùng {code}auth.login.failed{/code} ({code}message, userId, context{/code}). Đăng nhập thành công dùng
+{code}user.login.succeeded{/code}, đăng ký thành công dùng {code}user.registered{/code}.
+
+{code}auth.page{/code} ({code}page, context{/code}) kích hoạt trước khi render trang đăng nhập / đăng ký / khóa tạm thời — thích hợp để đặt cookie thiết bị, chuẩn bị sẵn trạng thái thử thách.
+Nó chỉ chạy khi các trang này thực sự được render, không phải mỗi yêu cầu.
+
+:: Chặn trong quy trình mật khẩu / khôi phục: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+Ba hook này dùng cùng một hình dạng quyết định với kiểm soát rủi ro đăng nhập, nhưng {b}không có {code}challenge{/code}{/b} — quy trình mật khẩu và khôi phục không có cửa captcha.
+{code}decision{/code} chỉ có thể là {code}allow{/code} (cho phép), {code}block{/code} (dừng thao tác này), {code}degraded{/code} (dịch vụ phụ thuộc không khả dụng);
+{code}message{/code} là thông báo hoàn chỉnh, {code}payload{/code} chỉ gộp vào phản hồi AJAX thất bại.
+
+{code}user.password.change.pre{/code} kích hoạt trước khi ghi hash mới của mật khẩu, bao phủ bốn lối vào, phân biệt qua {code}context.source{/code}:
+{code}settings{/code} (đổi mật khẩu ở trang cài đặt), {code}recovery{/code} (đổi mật khẩu trong quy trình khôi phục), {code}email_code{/code} (đặt lại bằng mã email),
+{code}admin{/code} (quản trị viên đặt lại; ngoài ra còn cho {code}admin_id{/code} / {code}admin_username{/code}).
+{code}context.new_password{/code} là {b}mật khẩu mới dạng văn bản thuần{/b}, tiện để so mật khẩu yếu / đối chiếu cơ sở dữ liệu rò rỉ; plugin phải tự chú ý đừng ghi nó vào log.
+Phần lõi đã chạy xong các kiểm tra độ dài, xác nhận mật khẩu và mật khẩu cũ; plugin chặn trường hợp «kiểm tra đạt nhưng chính sách không cho phép».
+
+{code}recovery.submit.pre{/code} kích hoạt trước khi ghi đơn khôi phục vào cơ sở dữ liệu và gửi thông báo; {code}context{/code} có {code}user_id{/code}, {code}username{/code},
+{code}account_email{/code}, {code}contact_email{/code}, {code}description{/code}, {code}birth_match{/code} / {code}gender_match{/code},
+{code}attachments{/code}, {code}ip{/code}, {code}user_agent{/code}. Bị chặn sẽ quay lại trang đơn và giữ nguyên nội dung đã điền, không tạo phiếu.
+
+{code}recovery.review.pre{/code} kích hoạt trước khi quản trị viên duyệt / từ chối / gửi lại liên kết khôi phục; {code}context.action{/code} là
+{code}approve{/code} / {code}reject{/code} / {code}resend{/code}; ngoài ra còn cho {code}request{/code} (dòng phiếu), {code}user{/code} (dòng tài khoản),
+{code}admin_id{/code}, {code}admin_username{/code}, {code}note{/code}. Thích hợp cho các chính sách trang như «phiếu rủi ro cao phải hai người xét duyệt».
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: Captcha: {code}auth.human_check{/code}
+
+Nếu trang muốn thay captcha số học của phần lõi bằng PoW, thử thách bên thứ ba… hãy dùng filter này:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: lần này có cần captcha không; khi {code}false{/code} trang không hiển thị ô nhập.
+::* {code}verified{/code}: plugin đã hoàn tất xác minh con người; khi {code}true{/code} phần lõi không kiểm tra captcha nữa.
+::* {code}context.page{/code} là {code}login{/code} / {code}register{/code}; {code}context.stage{/code} là {code}render{/code} (render trang) / {code}verify{/code} (lúc gửi).
+::* Giá trị mặc định là hành vi gốc của phần lõi: đăng nhập quyết theo tần suất IP, đăng ký luôn yêu cầu. Trả về không phải mảng hoặc ném ngoại lệ đều xử lý theo giá trị mặc định.
+
+:: SEO và tiêu đề phản hồi
+
+::: {code}meta.robots{/code}: kiểm soát noindex
+
+Trả về mảng chỉ thị. Bố cục trang quản trị mặc định đã là {code}noindex, nofollow{/code}; các trang khác có thể quyết theo đường dẫn:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+Các chỉ thị được ghép thành {code}<meta name="robots" content="noindex, nofollow">{/code}; mảng rỗng nghĩa là không xuất ra thẻ này.
+{code}meta.tags{/code} cũng có thể sửa {code}robots{/code}, nhưng {code}meta.robots{/code} rõ ràng hơn; khi quyết theo đường dẫn hãy ưu tiên dùng nó.
+
+::: {code}http.headers{/code}: các tiêu đề phản hồi như CSP, HSTS
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} là {code}view{/code} / {code}json{/code} / {code}redirect{/code}. Mảng giá trị sẽ gửi thành nhiều tiêu đề cùng tên; ký tự xuống dòng trong tên và giá trị tiêu đề bị loại bỏ.
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): trước khi xuất toàn bộ HTML của trang, thích hợp để chèn tập lệnh phân tích, đổi liên kết đồng loạt.
+::* {code}robots.txt{/code} ({code}body{/code}): trả về toàn bộ nội dung; có thể thêm {code}Disallow{/code}.
+::* {code}sitemap.xml{/code} ({code}xml{/code}): trả về toàn bộ XML.
+
+:: Vòng đời yêu cầu
+
+Các hook này không lo chức năng cụ thể, chúng cho các điểm nối của {b}bản thân yêu cầu{/b}:
+
+::table
+| Hook | Loại | Tham số | Cách dùng |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | Trước khi khớp route; trả về {code}false{/code} nghĩa là bạn đã xuất phản hồi, không khớp nữa |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | Không route nào trúng, trước khi 404 thống nhất; trả về {code}false{/code} nghĩa là bạn đã xử lý |
+| {code}api.request{/code} | filter | {code}params{/code} | Sau khi gộp tham số {code}/nomen-api{/code}, trước khi kiểm tra; có thể sửa tham số |
+| {code}api.response{/code} | filter | {code}data{/code} | Trước khi mã hóa phản hồi bình thường của {code}/nomen-api{/code} |
+::end
+
+{code}request.before{/code} thích hợp cho trang bảo trì, chặn theo IP, chuyển hướng toàn trang; {code}route.not_found{/code} thích hợp cho liên kết cố định tùy chỉnh, chuyển hướng địa chỉ cũ.
+Khi cả hai trả về {code}false{/code} thì {b}bạn phải tự gửi phản hồi đi{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} đều được), không thì khách truy cập sẽ thấy một trang 200 trống.
+
+:: Thông báo thay đổi tài khoản
+
+{code}user.password.changed{/code} ({code}userId, source{/code}), {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code}),
+{code}user.profile.changed{/code} ({code}userId, profile, before{/code}), {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code}),
+{code}user.deleted{/code} ({code}userId, username, email{/code}) kích hoạt sau khi hành động tương ứng thành công. {code}source{/code} là {code}settings{/code} / {code}recovery{/code} /
+{code}email_code{/code}, dùng nó khi cần phân biệt nguồn đổi mật khẩu. Hook avatar đưa tên tệp, không kèm tiền tố {code}/assets/avatars/{/code}.
+Các hook này chạy sau khi ghi vào cơ sở dữ liệu; hook xóa tài khoản chạy trước khi xóa.
+
+:: Hook của riêng plugin
+
+Plugin cũng có thể mở hook riêng cho plugin khác bắt. Trước tiên khai báo trong {code}plugin.json{/code}:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+Giá trị viết dạng chuỗi là một câu mô tả; viết dạng đối tượng có thể kèm {code}type{/code} ({code}run{/code} / {code}filter{/code}), {code}args{/code}, {code}since{/code}.
+
+Quy tắc:
+
+::* Tên hook phải bắt đầu bằng slug của plugin cộng dấu chấm ({code}bookmarks.{/code}); phần lõi sẽ ghi log và bỏ qua những tên không hợp lệ.
+::* Khai báo chỉ là đăng ký; kích hoạt thực sự vẫn là gọi {code}Hooks::run(){/code} / {code}Hooks::filter(){/code}:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* Cũng có thể đăng ký bằng mã trong {code}boot{/code}, hiệu quả tương tự:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* Plugin khác đăng ký như hook thường, viết trong manifest {code}hooks{/code} hoặc trong {code}boot{/code} đều được.
+::* {code}php bin/nomen hooks{/code} liệt kê danh mục hook của phần lõi (loại, tham số), các listener ở {b}thời điểm chạy{/b}, plugin đã khai báo những hook nào, hook nào đã không dùng nữa;
+   {code}php bin/nomen hooks bookmarks.saved{/code} xem loại, tham số và listener của một hook.
+   Danh mục phần lõi do {code}src/HookCatalog.php{/code} cung cấp; docgen sinh ra từ {code}hooks.json{/code}, CI sẽ kiểm tra nó có quá hạn không.
+
+::: Đổi tên và không dùng nữa: {code}Hooks::alias(){/code}
+
+Khi cần đổi tên hook, đừng xóa tên cũ thẳng tay — plugin cũ sẽ âm thầm hỏng. Thêm một bí danh:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+Hiệu lực cả hai chiều: kích hoạt tên mới thì listener cũ vẫn chạy, kích hoạt tên cũ thì listener mới cũng chạy; lần đầu dùng tên cũ sẽ ghi một
+thông báo không dùng nữa vào {code}error_log{/code}. {b}Tham số phải giữ tương thích{/b} — bí danh chỉ đổi tên, không đổi thứ tự và ý nghĩa tham số.
+
+:: Tất cả các hook
+
+Danh sách đầy đủ nhóm theo lĩnh vực (loại, tham số, thời điểm, tệp kích hoạt) nằm ở {link:../hooks/index.md|tham khảo hook}. Bản đó được sinh tự động; nếu xóa hook trong mã mà tài liệu chưa theo kịp,
+CI sẽ báo lỗi.
+
+:: Gỡ lỗi
+
+Trước tiên xác nhận plugin đã được nạp:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+Rồi xem hook đã được đăng ký chưa. Cách nhanh nhất là tạm thời viết ở dòng đầu callback của mình:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} ghi vào log lỗi của máy chủ, không xuất hiện trên trang. Gỡ lỗi xong nhớ xóa.
+
+Nếu hook không có hiệu lực trên trang do Vue render, trước tiên phân biệt đường render nào: {code}auth.notice{/code} chạy cả hai đường,
+{code}admin.*{/code} chỉ ảnh hưởng dữ liệu mà {code}/api/admin/*{/code} trả về; bộ nhớ đệm trên trang hoặc trạng thái frontend có thể khiến bạn tưởng là không có hiệu lực.

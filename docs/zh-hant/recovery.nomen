@@ -1,0 +1,119 @@
+<h1>帳號恢復</h1>
+
+密碼、電子郵件、雙重驗證全丟了之後的最後一條路。{b}這是人工審核流程，不是自動重置{/b}——這是刻意設計，
+自動重置等於給社交工程留後門。
+
+:: 流程
+
+::code
+用戶填申訴  →  工單 pending  →  管理員審核
+                                 ├─ 駁回 → rejected（用戶看到統一回覆，不透露原因）
+                                 └─ 通過 → approved，發一次性恢復連結（7 天）
+                                            ↓
+                                      用戶點連結 → 強制安全修復
+                                            ↓
+                                     completed（新密碼 + 新雙重驗證）
+::end
+
+:: 用戶側
+
+入口：{code}/recovery{/code}。
+
+::# 填帳號資訊（用戶名稱、可能的電子郵件、註冊時填過的生日/性別等）。
+::# 留聯絡方式。
+::# 上傳證明文件（選填，最多 5 張，單張 1MB）。
+::# 提交。
+
+提交後到 {code}/recovery/sent{/code}，{b}不管工單是否真的存在都顯示同樣的提示{/b}——防止用來探查帳號。
+
+相關介面：
+
+::table
+| 路徑 | 用途 |
+| --- | --- |
+| {code}POST /recovery{/code} | 提交申訴 |
+| {code}POST /recovery/upload{/code} | 上傳證明文件（暫存） |
+| {code}GET /recovery/ticket{/code} | 查詢自己的工單狀態 |
+| {code}GET /recovery/secure{/code} | 憑一次性連結進入的安全修復頁 |
+| {code}POST /recovery/secure/finish{/code} | 提交新密碼 / 新雙重驗證，結束恢復模式 |
+::end
+
+:: 管理員側
+
+後台的「恢復」頁面列出工單，可以看到：
+
+::* 用戶填的資料，以及{b}和資料庫的比對結果{/b}（生日/性別是否相符，{code}birth_date_match{/code} / {code}gender_match{/code}）。
+::* 上傳的證明文件。
+::* 這個帳號還有哪些可用因素（有沒有密碼、有沒有已驗證的電子郵件、有沒有 TOTP）——判斷可信度的依據。
+
+審核動作透過 {code}POST /admin/recovery/{unid}/{approve,reject}{/code} 這類端點，工單以 UNID 定位，不暴露自增 id。
+
+通過後系統會寄一封帶一次性連結的電子郵件，連結裡是令牌的雜湊，{b}用一次即作廢{/b}。
+
+:: 恢復模式
+
+用戶點開連結後，帳號進入「恢復模式」：
+
+::* 除了修復所需的頁面外，所有 {b}GET 頁面{/b}都會被 302 到 {code}/recovery/secure{/code}。
+::* POST / AJAX 不攔（修復動作本身就是 POST）。
+::* 放行清單：{code}/recovery*{/code}、{code}/2fa/*{/code}、{code}/biometric/*{/code}、{code}/settings/biometrics{/code}、{code}/settings/emails/verify{/code}、
+  {code}/activate*{/code}、{code}/logout{/code}、{code}/captcha{/code}。
+
+在外掛裡判斷這個狀態：
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在强制修复，插件自己的接口要不要拒？
+}
+::end
+
+修復完成後 {code}completed{/code}，恢復模式解除。
+
+:: 資料
+
+{code}account_recovery_requests{/code}：
+
+::table
+| 欄位 | 說明 |
+| --- | --- |
+| {code}unid{/code} | 對外編號，後台 URL 使用它 |
+| {code}status{/code} | {code}pending{/code} / {code}approved{/code} / {code}rejected{/code} / {code}completed{/code} |
+| {code}birth_date_match{/code} / {code}gender_match{/code} | 用戶填的和資料庫的比對結果 |
+| {code}recovery_token_hash{/code} | 一次性連結的令牌雜湊 |
+| {code}recovery_token_expires_at{/code} | 7 天 |
+| {code}recovery_token_used_at{/code} | 使用掉的時間 |
+| {code}admin_note{/code} / {code}reviewed_by{/code} / {code}reviewed_at{/code} | 審核紀錄 |
+::end
+
+證明文件放在 {code}public/assets/recovery/{/code}，{b}只有管理員能存取{/b}，別放在公開目錄。
+
+:: 限流
+
+::table
+| 項目 | 預設 |
+| --- | --- |
+| 單一 IP 申訴提交 | 5 次 / 小時 |
+| 單一 IP 上傳 | 40 次 / 小時 |
+| 暫存圖片清理 | 超過 2 小時未提交就刪除 |
+| 一次性連結 | 7 天 |
+::end
+
+都在 {code}config/app.php{/code} 的 {code}recovery_*{/code} 裡。
+
+:: 雷點
+
+::* {b}證明文件目錄要能寫但不可執行{/b}：{code}public/assets/recovery/{/code} 裡不接受 {code}.php{/code}。
+::* {b}電子郵件裡別帶工單詳情{/b}：電子郵件會被轉寄。只發連結。
+::* {b}一次性連結被郵件用戶端預先擷取{/b}：有些企業信箱會預先擷取連結，導致令牌被用掉。緩解方式是連結先到一個確認頁面，
+  點按鈕才真正消耗令牌。
+::* {b}管理員審核要兩人{/b}：單人審核的社交工程風險高，站點小也就那樣，但要知道這個取捨。
+::* {b}恢復完成後舊會話沒清{/b}：用戶可能還有其他瀏覽器保持登入，恢復流程結束時要清除其他會話。
+
+:: 檢查清單
+
+::* [ ] 申訴頁面能提交，證明文件能上傳
+::* [ ] 工單在後台看得到，比對結果顯示正確
+::* [ ] 通過後電子郵件收得到，連結能用一次
+::* [ ] 恢復模式下一般頁面確實被攔住
+::* [ ] 修復完成後恢復模式解除
+::* [ ] 證明文件目錄不公開

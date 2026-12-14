@@ -1,0 +1,118 @@
+<h1>Sao lưu và phục hồi</h1>
+
+Sao lưu gồm hai phần: {b}cơ sở dữ liệu{/b} và {b}tệp tin{/b}. Chỉ có một trong hai vẫn phục hồi được, nhưng sẽ mất thứ gì đó — không có cơ sở dữ liệu thì mất hết tài khoản; không có tệp tin thì mất hết ảnh đại diện, tài liệu chứng minh
+và cấu hình trang.
+
+:: Trong cơ sở dữ liệu có gì
+
+Các bảng bắt buộc phải sao lưu: {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}.
+
+Có thể dựng lại: {code}cache_items{/code} (bộ nhớ đệm) và {code}plugin_migrations{/code} (bản ghi migration; nếu mất, các migration sẽ chạy lại).
+
+:: Trong tệp tin có gì
+
+::table
+| Đường dẫn | Mất thì sẽ ra sao |
+| --- | --- |
+| {code}config/installed.php{/code} | Thông tin cài đặt, thông tin xác thực DB và pepper đều mất; trang không dùng được ngay lập tức |
+| {code}.env{/code} | Các ghi đè môi trường mất và quay về giá trị mặc định (có thể trông như "cấu hình đã bị đặt lại") |
+| {code}data/{/code} | Khóa riêng OIDC, bản sao lưu và tệp bộ nhớ đệm; {b}mất khóa riêng OIDC cũng giống như thay khóa{/b} — mọi id_token đã cấp đều không qua được xác minh |
+| {code}public/assets/avatars/{/code} | Ảnh đại diện người dùng |
+| {code}public/assets/recovery/{/code} | Tài liệu chứng minh của ticket phục hồi |
+| {code}public/assets/develops/{/code} | Biểu tượng trang và biểu tượng nhà cung cấp |
+| {code}config/plugins/*.json{/code} | Cấu hình plugin (đường dẫn điểm mount, v.v.) |
+| {code}config/skins.php{/code} | Chọn skin |
+::end
+
+{code}vendor/{/code} và {code}public/assets/dist/{/code} không cần sao lưu — chúng có sẵn trong gói phát hành.
+
+:: Dùng CLI
+
+::code bash
+php bin/nomen backup                  # mặc định: ghi vào data/backups/
+php bin/nomen backup /tmp/nomen-bak    # chỉ định thư mục
+::end
+
+Chỉ xuất cơ sở dữ liệu: MySQL tạo tệp {code}.sql{/code}, SQLite tạo tệp {code}.sqlite{/code}. Tệp sẽ cảnh báo rằng "bên trong chứa mọi tài khoản và mã băm mật khẩu của toàn trang — đừng đặt vào thư mục web".
+
+Phục hồi:
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <tệp> --yes      # không hỏi xác nhận nữa
+::end
+
+Phục hồi sẽ{b}ghi đè dữ liệu hiện có{/b}, nên hãy dừng trang trước — hoặc ít nhất dừng việc ghi.
+
+:: Sao lưu thủ công (an toàn hơn)
+
+CLI chỉ xử lý cơ sở dữ liệu; trên máy chủ, cách này thường dùng hơn:
+
+::code bash
+# 1. cơ sở dữ liệu
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<người dùng> -p<pw> <tên cơ sở dữ liệu> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. tệp tin (loại trừ những thứ không cần sao lưu)
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code} giúp InnoDB xuất một snapshot nhất quán mà không khóa bảng — {b}đừng bỏ nó đi{/b}.
+::* Tệp sao lưu{b}tuyệt đối không được đặt trong web root{/b} — tệp {code}.sql{/code} có thể bị tải trực tiếp.
+::* Ngay sau khi xuất, hãy xem kích thước: tệp {code}.sql{/code} chỉ vài KB về cơ bản là rỗng (sai thông tin xác thực hoặc tên cơ sở dữ liệu).
+
+:: Trang dùng SQLite
+
+{code}database/nomen.sqlite{/code} là{b}một tệp duy nhất{/b} — cứ copy là được, nhưng phải đảm bảo không có ghi nào đang diễn ra:
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+Dùng {code}.backup{/code} thay vì {code}cp{/code} — copy bằng {code}cp{/code} một cơ sở dữ liệu đang được ghi có thể cho kết quả không nhất quán.
+
+:: Diễn tập phục hồi
+
+Sao lưu mà không diễn tập thì khác gì không sao lưu. {b}Mỗi quý hãy chạy một lần trên một môi trường kiểm thử{/b}:
+
+::# Tạo một cơ sở dữ liệu trống mới và nhập tệp {code}.sql{/code}.
+::# Trỏ phần {code}db{/code} trong {code}config/installed.php{/code} sang đó (hoặc copy toàn bộ trang).
+::# Mở trang chủ và xác nhận mở được.
+::# Đăng nhập một lần bằng một tài khoản đã biết — {b}bước này cho biết pepper có khớp hay không{/b}. Pepper không khớp thì mọi mật khẩu đều không qua được xác minh.
+::# Mở {code}/special/version{/code} và xem số phiên bản có khớp với ngày sao lưu không.
+
+Bước 4 là bước dễ bị bỏ qua nhất: sao lưu được cơ sở dữ liệu nhưng không sao lưu tệp, hoặc pepper trong {code}installed.php{/code} không phải cái dùng cho mã băm mật khẩu trong cơ sở dữ liệu — trang mở được nhưng không ai đăng nhập được.
+
+:: Thứ tự phục hồi
+
+::code
+1. Dừng trang (hoặc chế độ bảo trì)
+2. Phục hồi tệp tin (đừng đụng config/installed.php trước, trừ khi nó cũng được phục hồi từ bản sao lưu)
+3. Phục hồi cơ sở dữ liệu
+4. Xóa bộ nhớ đệm (data/cache/ hoặc từ khu quản trị)
+5. php bin/nomen upgrade        # bản sao lưu có thể cũ hơn mã nguồn; chạy migration
+6. Khởi động trang; kiểm tra trang chủ / đăng nhập / trang phiên bản
+::end
+
+Bước 5 không thể bỏ: bản sao lưu là của tuần trước, mã nguồn là của hôm nay, giữa chừng có thể có migration mới. {code}upgrade{/code} sẽ bổ sung.
+
+:: Bản sao ngoài trang và giữ lại
+
+::* Giữ ít nhất ba bản: ở máy local, trên một máy khác và trong bộ lưu trữ đối tượng.
+::* Đặt chính sách giữ lại theo "trong trường hợp xấu nhất mất bao lâu mới phát hiện ra"; cách phổ biến là 7 bản sao lưu hằng ngày + 4 hằng tuần + 12 hằng tháng.
+::* {b}Bản sao lưu phải được mã hóa{/b}. Bên trong chứa mọi tài khoản và mã băm mật khẩu của toàn trang; mã băm mật khẩu dù là mã băm, nhưng rò rỉ cùng với pepper là thảm họa.
+::* Đưa ngày tháng vào tên tệp sao lưu; đừng ghi đè lên cùng một bản.
+
+:: Danh sách kiểm tra
+
+::* [ ] Đã sao lưu cả cơ sở dữ liệu lẫn tệp tin
+::* [ ] {code}config/installed.php{/code} và {code}.env{/code} có trong bản sao lưu
+::* [ ] {code}data/{/code} (gồm khóa riêng OIDC) có trong bản sao lưu
+::* [ ] Các thư mục tải lên có trong bản sao lưu
+::* [ ] Bản sao lưu không nằm trong web root
+::* [ ] Đã diễn tập phục hồi và đăng nhập được
+::* [ ] Bản sao lưu có bản sao ở nơi khác

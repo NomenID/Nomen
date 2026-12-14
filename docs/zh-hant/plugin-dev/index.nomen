@@ -1,0 +1,135 @@
+<h1>寫一個外掛</h1>
+
+外掛是一個目錄 {code}plugins/<slug>/{/code}，裡面有 {code}plugin.json{/code}。裝外掛不用改核心程式碼：放進 {code}plugins/{/code}，用
+{code}php bin/nomen plugins enable <slug>{/code} 啟用（它會把目錄名寫進 {code}config/plugins.php{/code} 的 {code}enabled{/code}）。
+
+這篇從骨架倉庫開始，一步一步改出一個能用的外掛。後面幾篇分別講清單、鉤子、頁面、後台、模板、前端插槽、
+遷移、API 和多語言。
+
+:: 一、取得骨架
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+或者直接複製一份目錄。骨架裡已經有一個特殊頁、一個鉤子和一份樣式表：
+
+::code
+example/
+├── plugin.json            清单
+├── src/Plugin.php         boot + 钩子处理函数
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+啟用它：
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+這一步會跑外掛自己的遷移、調用清單裡的 {code}install{/code} / {code}enable{/code} 回呼，然後寫 {code}config/plugins.php{/code}。
+也可以直接改那個檔案的 {code}enabled{/code} 陣列，效果一樣，只是跳過回呼。
+
+前往 {code}/special/example{/code}，能看到骨架自帶的那個小表格；登入頁上方會多一行提示。
+
+::code bash
+php bin/nomen plugins list
+::end
+
+會列出所有外掛和三態：{code}啟用{/code} / {code}未啟用{/code} / {code}啟用但載入失敗{/code}。載入失敗的那行上面通常還有一行原因，比如
+{code}需要 Nomen >=1.5.0，目前 1.3.10{/code}。
+
+:: 二、請求進來時發生了什麼
+
+::# {code}public/index.php{/code} 調 {code}Plugins::boot(){/code}。
+::# 讀 {code}config/plugins.php{/code} 的 {code}enabled{/code}，按 {code}requires.plugins{/code} 排好先後，再逐個讀 {code}plugins/<slug>/plugin.json{/code}。
+::# 校驗 {code}requires{/code}（Nomen 版本、PHP 擴充、依賴的外掛）。不滿足就跳過，{code}error_log{/code} 裡記一條，頁面上什麼都不顯示。
+::# 註冊 {code}autoload{/code} 的 PSR-4 前綴，掛 {code}hooks{/code}、{code}provides{/code}、{code}permissions{/code}、{code}settings{/code}、頁面、掛載點、{code}assets{/code}、
+  {code}schedule{/code}，最後才調 {code}boot{/code}。
+::# 核心路由註冊在外掛路由之後，所以外掛覆蓋不掉 {code}/login{/code}、{code}/oauth/*{/code} 這些入口。
+
+{code}boot{/code} 只跑一次，適合註冊路由、後台頁面、CLI 命令。{b}不要{/b}在 {code}boot{/code} 裡查資料庫、寄信、寫日誌——每個請求都會跑它。
+
+:: 三、第一次改動：換個 slug
+
+骨架裡的 slug 是 {code}example{/code}，換成你自己的名字（比如 {code}bookmarks{/code}）要動四處：
+
+::table
+| 位置 | 改什麼 |
+| --- | --- |
+| 目錄名 | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}、{code}description{/code}，{code}autoload{/code} 的前綴、{code}boot{/code} 和鉤子裡的類別名稱 |
+| {code}src/Plugin.php{/code} | {code}namespace Nomen\Plugin\Bookmarks;{/code} |
+| {code}Assets{/code} 的登記 | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}，資源檔名一起改 |
+::end
+
+命名空間前綴習慣是 {code}Nomen\Plugin\<首字母大寫的 slug>{/code}，目錄是 {code}src/{/code}。類別名稱和檔名要對上，PSR-4 才找得到。
+
+:: 四、改這一頁
+
+{code}src/Plugin.php{/code} 的 {code}renderStatus(){/code} 回傳 HTML 字串，核心把它放進特殊頁外殼裡：
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<模板>', $資料){/code} 渲染 {code}templates/status.php{/code} 並把結果當字串回傳。資料用關聯陣列傳，
+模板裡直接當變數用（{code}extract(){/code} 過的）。
+
+模板裡所有輸出都要轉義，這是硬性要求：
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 五、改文案要改詞典
+
+{code}t(){/code} 的鍵是{b}英文原句{/b}，不是一個短識別碼。{code}t('Bookmarks'){/code} 在英文站原樣輸出，在中文站去
+{code}i18n/zh-hans.json{/code} 找 {code}"Bookmarks"{/code} 對應的譯文；找不到就回退到英文原句。
+
+所以新加一句文案要做兩件事：程式碼裡寫 {code}t('English sentence.'){/code}，然後把這一句加到 {code}i18n/en.json{/code}（鍵=值）和
+{code}i18n/zh-hans.json{/code}（鍵=中文譯文）。其餘語言缺了只會回退成英文，不會報錯。
+
+:: 六、除錯
+
+::* {b}白畫面 / 500{/b}：看 PHP 錯誤日誌（{code}/www/wwwlogs/<網域>.error.log{/code}，本地看 {code}php -S{/code} 的輸出）。外掛載入失敗
+   不一定是致命錯誤，{code}plugins list{/code} 裡會標示出來。
+::* {b}改了沒反應{/b}：opcache 開著且關了時間戳校驗時要 reload PHP-FPM；純 PHP 檔案儲存後重新整理通常就生效。
+::* {b}路由 404{/b}：{code}Plugins::route(){/code} 只在 {code}boot{/code} 裡有效；掛載點在 {code}plugin.json{/code} 裡宣告了也要自己註冊路由。
+::* {b}鉤子沒跑{/b}：先用 {code}php bin/nomen plugins list{/code} 確認外掛是 {code}啟用{/code}，再看清單裡 {code}hooks{/code} 的類別名稱和方法名稱是否拼對。
+
+:: 七、別做的事
+
+::* {b}不要 ALTER 核心表。{/b} 核心表結構不是外掛 API，升級時會變。要存資料就用外掛自己的表（見
+  {link:migrations.md|遷移與命令}）。
+::* {b}不要把 {code}vendor/{/code} 塞進外掛目錄。{/b} 依賴裝到專案根，外掛直接用自動載入。
+::* {b}不要把金鑰、Token、密碼寫進 {code}ActivityLog{/code} 或通知內容。{/b} 後台和 CSV 匯出都會把它們帶出來。
+::* {b}外掛跑的是全權限 PHP{/b}，等於站點程式碼權限。只裝信得過的外掛。
+
+:: 接下來
+
+::table
+| 想看什麼 | 去哪 |
+| --- | --- |
+| {code}plugin.json{/code} 每個欄位 | {link:manifest.md|清單欄位} |
+| 寫說明文字、註冊語法 | {link:../nomencode.md|NomenCode} |
+| 掛鉤子改行為 | {link:hooks.md|鉤子} |
+| 加頁面、加路由、加公開入口 | {link:pages-and-routes.md|頁面與路由} |
+| 加後台頁面 | {link:admin-pages.md|後台頁面} |
+| 往前端頁面裡掛 UI | {link:ui-slots.md|前端插槽} |
+| 模板與靜態資源 | {link:templates-and-assets.md|模板與資源} |
+| 建表、跑遷移、註冊命令 | {link:migrations.md|遷移與命令} |
+| 啟用、停用、卸載、升級 | {link:lifecycle.md|生命週期} |
+| 給 {code}/nomen-api{/code} 加模組 | {link:api.md|站點 API} |
+| 多語言 | {link:i18n.md|多語言} |
+| 發佈 | {link:release.md|發佈} |
+::end

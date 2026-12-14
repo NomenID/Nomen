@@ -1,0 +1,140 @@
+<h1>Mô hình dữ liệu</h1>
+
+30 bảng, trung tâm là {code}users{/code}. Giữa các bảng {b}không có ràng buộc khóa ngoài{/b}, quan hệ tham chiếu do tầng ứng dụng duy trì — nhờ vậy xóa người dùng, di chuyển cơ sở dữ liệu hay nạp dữ liệu kiểm thử đều không
+bị ràng buộc cản lại, cái giá là các hàng mồ côi phải tự dọn.
+
+:: Tài khoản
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+Về quyền hạn, còn có một bảng {code}group_rules{/code}: các ủy quyền ghi đè được ghi trên trang «Quyền» của trang quản trị (nhóm × khả năng = cho phép / từ chối), liên kết theo tên nhóm với {code}user_groups{/code},
+không gắn vào người dùng cụ thể nào.
+
+Mấy điểm dễ vấp:
+
+::* {code}users.email{/code} là {b}trường cũ{/b}, dữ liệu thực của nhiều email nằm ở {code}user_emails{/code}. Muốn biết «có email đã xác minh hay không» phải xem cả hai bên.
+::* {code}users.unid{/code} là ULID 26 ký tự, {b}ra ngoài chỉ lộ mỗi cái này{/b}; {code}users.id{/code} vẫn là khóa chính tự tăng, trình cắm và hook đều thấy dạng int.
+::* {code}email_verified{/code} chỉ quản email chính. Khi tài khoản trẻ em không có email riêng, dùng xác nhận của phụ huynh ({code}FamilyHelper::guardianConfirmed(){/code}).
+::* Thiết bị là «gặp là ghi nhớ», không phải danh sách trắng: {code}trusted_at{/code} chỉ ảnh hưởng đến phán đoán chính sách của xác minh hai bước.
+
+:: Danh tính bên thứ ba và sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+{code}user_app_subjects{/code} là chìa khóa của OIDC: {b}{code}sub{/code} được sinh theo từng ứng dụng{/b}, cùng một người dùng ở các ứng dụng khác nhau nhận được sub khác nhau, các ứng dụng không thể
+dùng sub để khớp tài khoản với nhau. Đừng gửi {code}users.id{/code} cho bên tích hợp.
+
+Danh tính bên thứ ba đã xác minh email sẽ tự động gộp vào tài khoản cùng email; chưa xác minh hoặc không cung cấp email thì tạo tài khoản mới.
+
+:: Nền tảng mở
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+Trong bảng token {b}không có bản rõ{/b}. Bản rõ chỉ được trả về cho ứng dụng đúng lúc cấp phát, sau đó nếu mất thì chỉ còn cách ủy quyền lại.
+
+:: Gia đình và khôi phục
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+{code}account_recovery_requests{/code} chứa token khôi phục dùng một lần (đã băm) và đường dẫn tài liệu chứng minh. Sau khi yêu cầu được duyệt sẽ gửi
+một liên kết dùng một lần có hiệu lực 7 ngày, dùng rồi là hết.
+
+:: Vận hành trang
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+{code}cache_items{/code} và {code}plugin_migrations{/code} là {b}có thể bỏ được{/b}: xóa bộ nhớ đệm không ảnh hưởng đến nghiệp vụ, mất bản ghi migration thì lần
+sau {code}plugins migrate{/code} sẽ chạy lại (vì vậy script migration phải chạy lại được, hoặc tự kiểm tra xem mình đã chạy chưa).
+
+:: Những gì bắt buộc phải sao lưu
+
+::table
+| Bảng | Mất thì sao |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | Tài khoản mất hết |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | Xác minh hai bước và sinh trắc học của người dùng đều hỏng, chỉ còn cách đi theo quy trình khôi phục |
+| {code}oauth_clients{/code} | Mọi bên tích hợp lập tức mất hiệu lực |
+| {code}site_settings{/code} | Cài đặt của trang quản trị quay về giá trị mặc định trong {code}config/{/code} |
+| {code}activity_logs{/code} / {code}notifications{/code} | Mất lịch sử ghi lại, nghiệp vụ không bị ảnh hưởng |
+::end
+
+Mất {code}cache_items{/code} / {code}plugin_migrations{/code} thì gần như không nhận ra.
+
+:: Cân nhắc về UNID
+
+Khóa chính vẫn là int tự tăng: đổi khóa chính phải đụng vào mọi bảng liên quan, hợp đồng trình cắm và tham số hook, tính phá vỡ quá lớn. Vì vậy thêm riêng một cột {code}unid{/code}:
+
+::* Trong {code}schema.sql{/code} của trang mới cài là {code}NOT NULL{/code}, do mã chèn tạo ra một cách tường minh ({code}Unid::generate(){/code}).
+::* Trang cũ nâng cấp qua migration thêm cột {b}có thể để trống{/b}, trong {code}php bin/nomen upgrade{/code} thì {code}Unid::backfill(){/code} điền bù theo từng đợt (mỗi đợt 500 dòng).
+::* URL, nhật ký và CSV của trang quản trị dùng UNID; trình cắm vẫn nhận được int.
+
+Những bảng nào có {code}unid{/code}: {code}users{/code}, {code}activity_logs{/code}, {code}account_recovery_requests{/code}, {code}family_groups{/code}.
+Các bảng khác không lộ số ra ngoài, không thêm.
+
+:: Hai loại cơ sở dữ liệu
+
+{code}database/schema.sql{/code} (MySQL/MariaDB) và {code}database/schema.sqlite.sql{/code} (SQLite) được {b}duy trì song song{/b},
+script migration cũng đi thành cặp ({code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code}).
+
+Khi viết SQL hãy chú ý sự khác biệt giữa hai bên:
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | Không có |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + kiểm tra ở tầng ứng dụng |
+::end
+
+Khi đổi cấu trúc bảng thì {b}cả hai bản đều phải sửa{/b}, chạy cả hai loại trên máy local rồi mới bàn giao. CI chỉ chạy SQLite ({code}tests/run.php{/code}), lỗi cú pháp MySQL
+phải tự kiểm tra trên local.
+
+:: Truy vấn
+
+Trình cắm truy vấn bảng của mình dùng {code}Database::getInstance(){/code} để lấy PDO, đi theo driver của trang:
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+Ba quy tắc:
+
+::* {b}Luôn dùng prepared statement{/b}, đừng nối input của người dùng vào SQL.
+::* Đừng truy vấn cơ sở dữ liệu trong vòng lặp (kiểu chưa tra xong lần này lại tra tiếp lần kia), hoặc lấy một lượt bằng {code}IN (...){/code}, hoặc dùng bộ nhớ đệm.
+::* Bảng lớn phân trang dùng {code}WHERE id < :last ORDER BY id DESC LIMIT n{/code}, đừng dùng {code}LIMIT offset, n{/code} — lật về sau càng ngày càng chậm.

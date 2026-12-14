@@ -1,0 +1,68 @@
+<h1>GeoIP：依 IP 查詢歸屬地</h1>
+
+註冊頁依 IP 預填國家、活動記錄裡顯示登入地點。用的是 MaxMind 的 GeoLite2 資料庫，{b}資料庫和 PHP 依賴都要自己裝{/b}——
+它們不進發布套件。
+
+:: 安裝
+
+隨套件附帶、預設啟用，但{b}沒有依賴時它是空轉的{/b}：
+
+::* {code}class_exists(\GeoIp2\Database\Reader::class){/code} 為假 → 只顯示「資料庫未安裝」，不報錯。
+::* mmdb 檔案不存在 → 同上。
+
+所以「裝了但什麼都沒發生」是正常表現，不是壞了。
+
+:: 裝依賴
+
+::code bash
+cd /www/wwwroot/<站点>
+composer require geoip2/geoip2:^3.4
+::end
+
+::* {b}別裝 2.x{/b}：2.x 在 {code}names{/code} 為 null 時會拋出 {code}TypeError{/code} 直接 fatal。
+::* 走國內鏡像會快很多：{code}composer config repos.packagist composer https://mirrors.tencent.com/composer/{/code}。
+::* {b}沒有 composer 的站{/b}：去 GitHub 下載 {code}geoip2/geoip2{/code}、{code}maxmind-db/reader{/code}、{code}maxmind/web-service-common{/code} 三個套件
+  手工放進 {code}vendor/{/code}，或者乾脆不裝這個外掛——它不是必需的。
+
+然後下載資料庫（要 MaxMind 帳號，GeoLite2 免費）：
+
+::code bash
+mkdir -p data
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<你的key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+::end
+
+{b}放 {code}data/{/code}{/b}（預設就在這裡），別放 {code}public/{/code}——那是付費資料，不該公開下載。
+
+:: 查看狀態
+
+管理員造訪 {code}/special/geoip{/code}：會列出 PHP 函式庫在不在、mmdb 路徑、檔案大小、資料庫版本和版權日期。
+
+:: 它具體改了什麼
+
+::table
+| 行為 | 說明 |
+| --- | --- |
+| 註冊頁預填國家 | 只影響帶 {code}country{/code} 可選功能的站點（{code}features.country{/code}） |
+| 活動記錄顯示地點 | 登入記錄裡多一欄國家 / 城市 |
+| 不阻塞登入 | 查不到就是空，不會因為資料庫壞了登不進去 |
+::end
+
+{b}它不改帳號的國家欄位{/b}——使用者仍然可以手動改，預填只是省事。
+
+:: 陷阱
+
+::* {b}資料庫要定期更新{/b}。GeoLite2 每週更新，放著不管半年後城市級定位就飄了。寫個 cron 每月拉一次。
+::* {b}IP 走 CDN 時全是 CDN 的位址{/b}。前面有 Cloudflare 的話，必須設定 {code}real_ip_header CF-Connecting-IP{/code}，
+  否則所有訪客都會顯示成 Cloudflare 的機房位置。
+::* {b}IPv6{/b}：mmdb 支援，但日誌表的 {code}ip_address{/code} 欄位是 {code}varchar(45){/code}，別改成 15。
+::* {b}隱私{/b}：依 IP 定位在部分司法轄區算個人資料，隱私政策裡要提一句。
+
+:: 檢查清單
+
+::* [ ] {code}composer require geoip2/geoip2:^3.4{/code} 跑過
+::* [ ] {code}data/GeoLite2-City.mmdb{/code} 存在且不是 0 位元組
+::* [ ] {code}/special/geoip{/code} 顯示「已就緒」
+::* [ ] CDN 透傳真實 IP
+::* [ ] 有定期更新資料庫的辦法

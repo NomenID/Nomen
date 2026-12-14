@@ -1,0 +1,65 @@
+<h1>Quick Central Login: bên thứ nhất miễn xác nhận</h1>
+
+Yêu cầu cấp quyền từ ứng dụng bên thứ nhất ({code}developer_id = 1{/code}) phát code trực tiếp, không hiện trang xác nhận; địa chỉ callback có kèm dấu {code}spicallogin{/code},
+bên tích hợp dựa vào đó để hiện thông báo "đăng nhập nhanh thành công".
+
+{b}Không được phân phối kèm gói phát hành{/b}, cần thì tự clone. Bản chất plugin này là phần triển khai của "hệ thống đăng nhập trung tâm" của CaelLabID,
+cài lên site khác không có ý nghĩa.
+
+:: Cài đặt
+
+::code bash
+git clone https://github.com/NomenID/plugin-quick-central-login plugins/quick-central-login
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr', 'quick-central-login'],
+::end
+
+Yêu cầu phần lõi {b}≥ 1.10.2{/b} ({code}oauth.authorize.quick{/code} có từ 1.3.2; {code}oauth.authorize.quick.settings{/code} mà plugin dùng từ 1.1.0 có từ 1.10.2).
+
+:: Nó làm gì
+
+::# Gắn vào {code}oauth.authorize.quick{/code}: xác định yêu cầu này có phải từ ứng dụng bên thứ nhất + người dùng có tắt đăng nhập nhanh hay không.
+::# Nếu có, trả về một chuỗi dấu hiệu, phần lõi bỏ qua việc tích từng quyền:
+::** Ứng dụng {b}đã được cấp quyền{/b}: phát code trực tiếp, callback kèm {code}spicallogin=<dấu hiệu>{/code};
+::** {b}Chưa được cấp quyền{/b}: hiện trang trung gian (hiệu ứng dấu tick + tự động gửi), người dùng xem xong quay về ngay, callback {b}không kèm{/b} {code}spicallogin{/code}.
+::# Gắn vào {code}oauth.authorize.quick.settings{/code}: báo cho trang trung gian biết lối vào "tắt đăng nhập nhanh" là {code}/special/quick-login{/code}.
+::# Đưa cho người dùng một trang bật/tắt tại {code}/special/quick-login{/code}.
+
+Tùy chọn của người dùng được lưu trong bảng riêng của plugin {code}quick_login_prefs{/code}, {b}không có bản ghi = đang bật{/b} (bật mặc định).
+
+:: Người dùng thấy gì
+
+::* Đang bật, ứng dụng đã được cấp quyền: bấm đăng nhập từ ứng dụng bên thứ nhất, quay về ngay, trang không nhấp nháy.
+::* Đang bật, dùng lần đầu: thấy trang trung gian có dấu tick trước, sau 1,2 giây tự động quay về ứng dụng.
+::* Đã tắt: hiện trang xác nhận bình thường.
+::* Người dùng đổi được tại {code}/special/quick-login{/code}, trang trung gian cũng có lối vào.
+
+:: Bên tích hợp cần làm gì
+
+Thấy {code}spicallogin{/code} trong callback thì hiện thông báo "đăng nhập nhanh thành công" — vì trên đường này {b}trang cấp quyền có thể chưa từng được hiển thị{/b},
+người dùng quay về mà không hề hay biết, không thông báo sẽ tưởng chưa có hiệu lực.
+
+::code php
+$quick = isset($_GET['spicallogin']);
+::end
+
+{b}Chỉ kiểm tra tham số có tồn tại hay không, tuyệt đối không so sánh giá trị{/b}: giá trị là một dấu hiệu sản phẩm ({code}caellab-launch-plan-sister-project-quick-login{/code}),
+sẽ thay đổi và khác nhau giữa các instance.
+
+:: Cạm bẫy
+
+::* {b}{code}developer_id = 1{/code} là cách xác định bên thứ nhất cứng (hardcode){/b}. Nếu ứng dụng của chính site không phải id 1, phải sửa {code}developer_id{/code}
+   trong bảng điều khiển trước, nếu không sẽ luôn chạy quy trình xác nhận.
+::* {b}Phần lõi đã bỏ tính năng đăng nhập nhanh tích hợp sẵn{/b} (từ 1.3.2). Phần lõi bản cũ có sẵn khả năng này, đừng bật plugin và nó cùng lúc.
+::* {b}Hiện trang xác nhận là mặc định an toàn{/b}. Đừng cài plugin này lên mọi site chỉ để luồng "mượt mà" — tiền đề của nó là "ứng dụng này thuộc về chính site".
+::* {b}Sau khi người dùng tắt đi{/b} sẽ có một dòng {code}0{/code} trong {code}quick_login_prefs{/code}, xóa dòng đó tương đương với bật lại.
+
+:: Danh sách kiểm tra
+
+::* [ ] Phần lõi ≥ 1.3.2
+::* [ ] {code}developer_id{/code} của ứng dụng bên thứ nhất là 1
+::* [ ] {code}/special/quick-login{/code} mở được, nút bật/tắt lưu được
+::* [ ] Đăng nhập từ ứng dụng bên thứ nhất: không hiện trang xác nhận, callback kèm {code}spicallogin{/code}
+::* [ ] Sau khi tắt sẽ hiện trang xác nhận

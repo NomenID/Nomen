@@ -1,0 +1,370 @@
+<h1>Tự động cập nhật</h1>
+
+Tự động cập nhật được bật theo mặc định: nguồn cập nhật trỏ tới nguồn phát hành chính thức, công tắc tổng trong bảng điều khiển được bật sẵn, và sau khi bộ lập lịch chạy, cứ mỗi 12 giờ lại kiểm tra một lần. Theo mặc định chỉ tự động cài đặt phần cuối cùng (patch) của phiên bản; phần thứ hai / phần đầu tiên chỉ được thông báo. {code}config/autoupdate.php{/code} thuộc về chính trang web — cả tự động cập nhật lẫn gói cập nhật đều không ghi đè lên phiên bản đã tồn tại.
+
+::> ⚠️ {b}Nếu có nhu cầu đặc biệt, hãy tắt tự động cập nhật trước.{/b} Ví dụ trang web có thư mục tùy chỉnh, cơ sở dữ liệu không chuẩn, thư mục tải lên bổ sung, yêu cầu sao lưu đặc biệt: trước tiên tắt công tắc tổng trong bảng điều khiển, chỉnh xong {code}config/autoupdate.php{/code}, chạy {code}php bin/nomen update check{/code} để xác nhận đọc được nguồn phát hành, rồi mới quyết định có bật lại hay không, hoặc thay đổi quy trình cập nhật. Đừng vừa chạy tự động cập nhật vừa sửa cấu hình.
+
+:: Nguồn cập nhật
+
+{code}feed{/code} để trống sẽ dùng nguồn phát hành chính thức; chỉ khi điền {code}'off'{/code} mới hoàn toàn không kiểm tra cập nhật:
+
+::code php
+// config/autoupdate.php
+return [
+    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    // ...
+];
+::end
+
+Nếu trang web cũ trước khi nâng cấp vẫn còn {code}'feed' => ''{/code} trong tệp, thì sau khi nâng cấp cũng sẽ kiểm tra theo nguồn chính thức, không cần sửa tay.
+
+Cũng có thể ghi đè bằng biến môi trường:
+
+::code env
+NOMEN_UPDATE_FEED=https://nomenid.org/official-api/releases/latest
+NOMEN_UPDATE_SCOPE=patch
+::end
+
+{code}/api/version{/code} chỉ báo phiên bản thực sự đang chạy trên chính trang web này. Thông tin phát hành chính thức do plugin {code}official{/code} cung cấp trên trang chính thức tại {code}/official-api/releases/latest{/code}; nó đọc {code}data/releases.json{/code} của trang chính thức. Trang web thường theo mặc định không có giao diện này — chỉ cần trỏ {code}feed{/code} tới địa chỉ chính thức là được (cũng có thể trỏ tới bất kỳ JSON tĩnh nào cùng định dạng). Trang chính thức phải cài và bật plugin {code}official{/code}; trang thường không cần. Plugin này {b}không được phân phối kèm gói phát hành của lõi{/b}; giao diện và tệp trả về được viết tay trong {code}config/plugins/official.json{/code} của chính trang chính thức:
+
+::code json
+{
+    "base_path": "/official-api",
+    "routes": {
+        "releases/latest": "data/releases.json"
+    }
+}
+::end
+
+Khi phát hành chỉ cần sửa {code}data/releases.json{/code}; bản thân plugin không cần động vào.
+
+:: Phạm vi được phép tự động cập nhật
+
+{code}scope{/code} mặc định là {code}patch{/code}: {b}chỉ cho phép đổi phần cuối cùng{/b} ({code}1.7.0 → 1.7.1{/code}).
+
+::table
+| Giá trị | Được phép tự cài |
+| --- | --- |
+| {code}patch{/code} (mặc định) | chỉ cho phép {code}x.y.z → x.y.z+1{/code} |
+| {code}minor{/code} | phần thứ hai cũng được ({code}1.7 → 1.8{/code}) |
+| {code}major{/code} | phần đầu tiên cũng được ({code}1.x → 2.0{/code}) |
+::end
+
+Thay đổi phần thứ hai / phần đầu tiên theo mặc định chỉ được thông báo, không tự cài; muốn nới lỏng thì sửa tường minh {code}scope{/code} trong cấu hình, hoặc đặt biến môi trường {code}NOMEN_UPDATE_SCOPE{/code}. Đây cùng tư duy với WordPress — «bản bảo mật / bản nhỏ tự cài theo mặc định, bản lớn thì opt-in» — chỉ là mặc định ở đây thận trọng hơn.
+
+:: Mức ưu tiên
+
+Nguồn phát hành gắn cho mỗi bản phát hành một {code}priority{/code}:
+
+::table
+| Mức ưu tiên | Ý nghĩa | Hành vi |
+| --- | --- | --- |
+| {code}security{/code} | Sửa lỗi bảo mật | Bỏ qua cửa sổ bảo trì, cài đặt ngay |
+| {code}critical{/code} | Sự cố nghiêm trọng | Bỏ qua cửa sổ bảo trì, cài đặt ngay |
+| {code}normal{/code} (mặc định) | Sửa lỗi thông thường | Cài trong cửa sổ bảo trì |
+| {code}feature{/code} | Cập nhật tính năng | Mặc định chỉ thông báo; chỉ tự cài khi {code}min_priority{/code} đặt thành {code}feature{/code} |
+::end
+
+{code}min_priority{/code} mặc định là {code}normal{/code}, nên {code}feature{/code} không tự cài.
+
+:: Lịch trình riêng của từng trang
+
+Tất cả được ghi trong {code}config/autoupdate.php{/code}:
+
+::code php
+'interval' => 43200,      // 每 12 小时检查一次（秒）
+'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
+'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
+'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+::end
+
+{code}window{/code} để trống thì cả hai chế độ đều không giới hạn thời gian cài đặt (mặc định là cài bất cứ lúc nào). {code}window_mode{/code} mặc định là {code}allow{/code},
+muốn dùng ngược lại thì ghi {code}deny{/code}, ví dụ {code}window => '09:00-18:00', window_mode => 'deny'{/code} nghĩa là không cài trong giờ làm việc.
+
+Thời gian tính theo múi giờ PHP ({code}date_default_timezone_get(){/code}). {code}security{/code} / {code}critical{/code} không bị giới hạn bởi cửa sổ.
+
+Bản thân bộ lập lịch mỗi giờ gọi một lần {code}update.check{/code}, để nó quyết định lần này có thực sự nên kiểm tra hay không; không cấu hình cron thì sẽ không tự chạy, bảng điều khiển sẽ nhắc.
+
+:: Sao lưu: sao lưu thất bại thì không cập nhật
+
+Trước khi cập nhật sẽ tạo hai bản sao lưu; bất kỳ bản nào thất bại đều dừng ngay, không đụng tới tệp của trang web:
+
+::* {b}Cơ sở dữ liệu{/b}: dùng logic của {code}php bin/nomen backup{/code} (SQLite dùng {code}VACUUM INTO{/code}, MySQL dùng {code}mysqldump{/code}), tệp nằm trong {code}data/backups/{/code} với quyền {code}0600{/code}. Quá thời gian chờ (mặc định 300 giây) cũng sẽ dừng.
+::* {b}Tệp{/b}: {code}data/updates/backup-<旧版本>-<时间>.zip{/code}, ít nhất chứa:
+::** các tệp chương trình sẽ bị ghi đè / xóa;
+::** toàn bộ {code}config/{/code} (gồm {code}installed.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}autoupdate.php{/code});
+::** {code}.env{/code}, {code}public/.user.ini{/code}, {code}public/assets/brand/{/code};
+::** {code}plugins/{/code}, {code}skins/{/code}, {code}templates/{/code};
+::** ảnh đại diện / tài liệu xác minh / biểu tượng nhà phát triển (có thể tắt qua {code}backup.uploads{/code});
+::** {code}data/oidc-key.json{/code}, {code}data/build.json{/code}, v.v.
+::* Gói sao lưu được mở lại để kiểm tra tính toàn vẹn — số mục và danh sách tệp phải khớp nhau; dung lượng vượt {code}backup.max_mb{/code} (mặc định 512 MB) thì dừng, tránh làm đầy đĩa.
+::* Các tệp bổ sung riêng của trang web được thêm qua {code}backup.extra{/code}, và loại trừ qua {code}backup.exclude{/code}.
+
+::: Bảo vệ tệp riêng của trang: {code}protect{/code}
+
+Cập nhật chỉ nhận biết hai loại tệp: {b}tệp chương trình{/b} đi theo phiên bản, {b}tệp riêng của trang web{/b} thì không bao giờ đụng tới. Loại sau được định nghĩa trong {code}src/PackageRules.php{/code}:
+gồm {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code},
+{code}public/nomen-install/{/code}, thư mục tải lên và {code}public/.user.ini{/code}. Tự động cập nhật và {code}bin/nomen deploy{/code} dùng cùng một bộ quy tắc.
+
+Ngoài ra, nếu bạn đặt trên trang web những thứ chương trình không biết — mẫu trang chủ tùy chỉnh {code}config/home-<slug>.php{/code}, các phụ thuộc PHP cài tay,
+trang tĩnh tự viết — {b}hãy ghi vào {code}protect{/code} trong {code}config/autoupdate.php{/code}{/b}:
+
+::code php
+'protect' => [
+    'config/home-acme.php',
+    'public/assets/enterprise',
+],
+::end
+
+Ghi thư mục thì toàn bộ cây con được bảo vệ. Các đường dẫn trong {code}protect{/code} khi cập nhật sẽ không bị ghi đè cũng không bị xóa.
+
+{code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, các tệp khác trong {code}config/{/code} và {code}public/assets/brand/{/code} thuộc loại «có sẵn thì giữ lại»,
+thiếu mới bổ sung — vì vậy phụ thuộc cài tay không biến mất sau một lần cập nhật. Thứ duy nhất đi theo phiên bản mới là {code}config/app.php{/code} (nhờ nó mà số phiên bản và khóa cấu hình mới được truyền xuống).
+
+{b}Các quy tắc này dành cho logic cài gói.{/b} Nếu bạn bỏ qua {code}bin/nomen deploy{/code} mà dùng {code}rsync --delete{/code}, nó không biết {code}protect{/code},
+tệp riêng của trang web vẫn sẽ bị xóa. Hoặc dùng {code}bin/nomen deploy{/code}, hoặc dùng {code}php bin/nomen deploy:exclude{/code} để sinh tham số rsync.
+
+{b}Khôi phục chỉ phục hồi các tệp chương trình.{/b} Di trú cơ sở dữ liệu là dạng tăng dần, không tự lùi lại; khi di trú thất bại, khôi phục từ bản sao lưu cơ sở dữ liệu trước khi cập nhật trong {code}data/backups/{/code}. Bản sao lưu có thể chứa hash mật khẩu và khóa — đừng đặt vào web root, cũng đừng đưa ra ngoài. Bản sao lưu cơ sở dữ liệu không tự dọn, hãy định kỳ dọn {code}data/backups/{/code} bằng tay.
+
+:: Một lần cập nhật làm những gì
+
+::# Đọc {code}config/autoupdate.php{/code} và nguồn phát hành, so sánh phiên bản, phạm vi, mức ưu tiên.
+::# Tải một chính sách cập nhật ({code}policy_url{/code}, mặc định là trang chính thức), xác nhận bản này có cần ký không và tin những khóa công khai nào.
+::# Tải gói phát hành về {code}data/updates/{/code}, kiểm tra SHA-256; không có hash khả dụng thì từ chối.
+   Nếu cần chữ ký, tiếp đó lấy {code}.sig{/code} cùng thư mục để xác minh; xác minh không qua thì dừng ở bước này.
+::# Giải nén an toàn (từ chối {code}..{/code}, đường dẫn tuyệt đối, dấu gạch chéo ngược, liên kết tượng trưng, gói quá lớn), đối chiếu phiên bản bên trong gói.
+::# Tạo sao lưu tệp, xuất cơ sở dữ liệu; bất kỳ bước nào thất bại đều dừng ở đây.
+::# Vào chế độ bảo trì, khách truy cập thấy 503; ghi đè tệp, chạy di trú của lõi và plugin, xóa bộ nhớ đệm.
+::# Thoát chế độ bảo trì, gọi lại {code}/api/version{/code} để xác nhận phiên bản mới đã có hiệu lực.
+::# Thành công: ghi danh sách cập nhật, ghi nhật ký hoạt động, gửi email thành công; thất bại: tự động khôi phục tệp, gửi email thất bại.
+
+Khi ghi đè sẽ bỏ qua những thứ thuộc về trang web. Danh sách đầy đủ nằm trong {code}src/PackageRules.php{/code}; ở đây chỉ nêu khái quát — chép thêm một bản vào tài liệu chẳng khác nào tạo thêm một chỗ có thể lệch khỏi thực tế:
+
+::* {b}Không bao giờ ghi đè, không xóa{/b}: {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}public/.user.ini{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, thư mục ảnh đại diện / tài liệu xác minh / biểu tượng nhà phát triển
+::* {b}Có sẵn thì giữ lại{/b}: {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, các tệp khác trong {code}config/{/code} trừ {code}app.php{/code}, {code}public/assets/brand/{/code}
+::* {b}Đi theo phiên bản mới{/b}: {code}config/app.php{/code}, cùng các tệp chương trình còn lại ngoài những thứ kể trên
+
+:: Chữ ký của gói phát hành
+
+Bên cạnh gói phát hành có thể đặt một tệp {code}<包名>.sig{/code}, nội dung là chữ ký Ed25519:
+
+::code json
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+::end
+
+Chữ ký bao phủ bản tóm tắt SHA-256 của gói, không phải toàn bộ zip. Khóa công khai có hai nguồn: khóa công khai chính thức nhúng trong lõi, và
+{code}trusted_keys{/code} trong {code}config/autoupdate.php{/code} (khóa công khai 32 byte dạng {code}key_id => base64{/code}).
+
+Chính thức nhúng hai khóa: {code}nomen-2026{/code} (chính, vân tay {code}9e806c401ddbb82a{/code}), {code}nomen-2027{/code} (dự phòng, vân tay
+{code}a03b4a1b6818728c{/code}); vân tay là 16 ký tự đầu của SHA-256 khóa công khai. Khóa dự phòng bình thường không dùng; khi khóa chính bị lộ,
+làm theo mục «Đổi khóa / thu hồi» ở phần tiếp theo.
+
+::* Không cấu hình khóa công khai nào thì bỏ qua xác minh chữ ký, chỉ ghi một dòng nhật ký — nguồn tự dựng sẽ không bị kẹt.
+::* Đã cấu hình khóa công khai nhưng nguồn cập nhật không đưa {code}.sig{/code}, hoặc xác minh không qua, lần cập nhật này dừng lại, không đụng tới tệp của trang web.
+::* Muốn tắt hẳn: đặt {code}verify_signature{/code} thành {code}false{/code} (hoặc biến môi trường {code}NOMEN_UPDATE_VERIFY_SIGNATURE=0{/code}). Sau khi tắt chỉ còn xem SHA-256, nghĩa là giao toàn bộ niềm tin cho nguồn cập nhật.
+::* Những phiên bản nào bắt buộc phải ký, những khóa công khai nào có giá trị, còn có thể điều chỉnh qua «chính sách cập nhật» ở phần tiếp theo (chính sách cũng được ký — không đổi được thì là không đổi được).
+
+Bên phát hành ký, hai cách:
+
+::code bash
+# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
+  php code-scripts/build-dist.php
+
+# 或者给已经打好的包补签
+php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
+::end
+
+{code}build-dist.php{/code} không nhận được {code}NOMEN_SIGNING_KEY{/code} sẽ thông báo «chưa ký» và tiếp tục đóng gói; gói như vậy phát ra ngoài, trang web đã cấu hình khóa công khai sẽ từ chối cập nhật.
+
+Khóa riêng đi qua tệp mà {code}NOMEN_SIGNING_KEY{/code} chỉ tới (khóa riêng 64 byte dạng base64); đừng cho vào kho lưu trữ và CI. Để sinh một cặp khóa mới:
+
+::code bash
+php -r '$k = sodium_crypto_sign_keypair();
+echo "public: ", base64_encode(sodium_crypto_sign_publickey($k)), "\n";
+echo "secret: ", base64_encode(sodium_crypto_sign_secretkey($k)), "\n";'
+::end
+
+Khóa công khai điền vào {code}trusted_keys{/code} (hoặc nhúng vào lõi), khóa riêng lưu vào tệp mà {code}NOMEN_SIGNING_KEY{/code} chỉ tới.
+
+:: Chính sách cập nhật: có cần ký không, tin những khóa nào
+
+Có những việc không nên chờ người dùng nâng cấp mới sửa được: muốn nới lỏng một phiên bản nào đó thành «không yêu cầu chữ ký», hoặc một khóa riêng bị lộ
+cần ngừng dùng ngay. Vì vậy trước khi cập nhật sẽ tải một chính sách rất nhỏ, {b}cũng được ký{/b}:
+
+::code
+GET https://nomenid.org/api/update-policy
+::end
+
+Trả về chính là tệp đã ký đó, kèm {code}Cache-Control: public, max-age=1800{/code} và ETag; trang chưa từng ký chính sách thì trả về 404,
+máy khách xử lý theo mặc định cục bộ. Đổi địa chỉ thì sửa {code}policy_url{/code} trong {code}config/autoupdate.php{/code} (để trống hoặc {code}off{/code} = không tải).
+
+::: Trong chính sách có gì
+
+{code}php bin/nomen policy:sign{/code} đọc {code}data/update-policy.source.json{/code}, ghi {code}data/update-policy.json{/code}:
+
+::code json
+{
+  "signed_from": "1.11.3",
+  "unsigned": [],
+  "revoked_keys": [],
+  "add_keys": {},
+  "expires_at": "2027-12-02T00:00:00Z"
+}
+::end
+
+::table
+| Trường | Tác dụng |
+| --- | --- |
+| {code}signed_from{/code} | Từ phiên bản này trở đi bắt buộc có {code}.sig{/code}; các phiên bản cũ hơn không truy đòi |
+| {code}unsigned{/code} | Ngoại lệ: những phiên bản được phép rõ ràng không ký (ví dụ bản snapshot chưa kịp ký) |
+| {code}revoked_keys{/code} | Các {code}key_id{/code} đã thu hồi — gói và chính sách do chúng ký không còn được chấp nhận |
+| {code}add_keys{/code} | Thêm khóa công khai {code}key_id => base64{/code}, không cần phát hành bản mới vẫn thêm được |
+| {code}expires_at{/code} | Thời gian hết hạn; không ghi thì mặc định một năm; sau khi hết hạn xét theo mặc định cục bộ |
+::end
+
+Chữ ký bao phủ {code}payload{/code} (một đoạn JSON chuẩn hóa dạng base64), bên ngoài bọc {code}{"payload": "...", "sig": {...}}{/code}.
+Xác minh chữ ký chỉ dùng {b}khóa công khai nhúng + {code}trusted_keys{/code}{/b}, không dùng khóa do chính sách tự thêm — niềm tin không thể tự cấp cho mình.
+
+::: Trang dùng nó như thế nào
+
+::* Tải được, xác minh qua, chưa hết hạn: xét theo {code}signed_from{/code} / {code}unsigned{/code} xem phiên bản này có cần ký không; khóa công khai thêm/bớt theo {code}add_keys{/code} / {code}revoked_keys{/code}.
+::* Không tải được, xác minh không qua, hết hạn: quay về mặc định cục bộ (đã cấu hình khóa công khai thì yêu cầu chữ ký), để lại một dòng nhật ký. {b}Giao diện chết không khiến việc kiểm tra bị tắt.{/b}
+::* Bộ nhớ đệm cục bộ 6 giờ ({code}data/updates/policy.json{/code}) — không phải lần kiểm tra nào cũng nối tới trang chính thức.
+
+::: Đổi khóa / thu hồi
+
+::# Sinh khóa mới (xem phần trước), ghi khóa công khai mới vào {code}add_keys{/code}, ký một chính sách mới bằng {b}khóa cũ chưa bị thu hồi{/b}.
+::# Sau khi trang tải được, khóa mới vào danh sách tin cậy; gói tiếp theo có thể ký bằng khóa mới.
+::# Khi khóa cũ bị lộ, dùng khóa mới ký thêm một bản, ghi {code}key_id{/code} cũ vào {code}revoked_keys{/code}. Gói và chính sách do khóa cũ ký từ đó không được công nhận.
+
+Thứ tự không được đảo: thêm khóa mới trước, rồi phát gói do khóa mới ký, cuối cùng thu hồi khóa cũ. Làm ngược lại sẽ khiến trang còn giữ chính sách cũ không xác minh được gói mới.
+
+::: Tự dựng nguồn
+
+Máy nhân bản tự dựng dùng gói chính thức — khóa công khai nhúng sẵn là xác minh được, không cần đổi gì. Hoàn toàn tự đóng gói phát hành thì có hai cách:
+
+::* Tự ký chính sách: trỏ {code}policy_url{/code} tới trang của mình, điền {code}trusted_keys{/code} bằng khóa công khai của mình, ký bằng {code}php bin/nomen policy:sign{/code};
+::* Hoặc không tải luôn: đặt {code}policy_url{/code} thành {code}off{/code}, quay về phán đoán cục bộ «có khóa công khai thì yêu cầu chữ ký».
+
+:: Nhật ký và trạng thái
+
+Tất cả nằm trong {code}data/updates/{/code}:
+
+::table
+| Tệp | Nội dung |
+| --- | --- |
+| {code}state.json{/code} | Lần kiểm tra cuối, phiên bản chờ cài, ghi nhận thất bại, nhắc ngừng hỗ trợ, 10 kết quả gần nhất |
+| {code}update.log{/code} | Nhật ký từng dòng JSON của mỗi bước, quá 2 MB thì chuyển thành {code}.1{/code} |
+| {code}manifest.json{/code} | Lần tự động cập nhật trước đã cài những tệp nào (lần sau dựa vào đó dọn tệp cũ) |
+| {code}backup-*.zip{/code} | Sao lưu tệp, mặc định giữ 5 bản gần nhất |
+| {code}update.lock{/code} | Mỗi thời điểm chỉ cho phép một tiến trình cập nhật |
+::end
+
+«Cài đặt → Nhật ký cập nhật» trong bảng điều khiển là một thẻ riêng: lọc theo ERROR / WARNING / INFO (trên nhãn có số lượng), tìm theo từ khóa (tìm đồng thời cả tên bước và nội dung), mỗi trang 100 dòng, mới nhất ở trên cùng; nút «Download» lấy được bản gốc
+{code}update.log{/code} (kể cả bản {code}.1{/code} đã xoay vòng) — khi lọc không ra trên trang thì đem grep trực tiếp. Trong lúc cập nhật đang chạy, bảng điều khiển tự
+làm mới; nhật ký hai phút không ghi thêm thì dừng, không chạy rỗng.
+
+CLI dùng {code}php bin/nomen update status{/code} để xem 10 dòng gần nhất.
+
+:: Nhắc ngừng hỗ trợ
+
+Nguồn phát hành có thể kèm {code}min_supported{/code} (mức sàn toàn cục), {code}support{/code} (theo nhánh) và {code}active_until{/code} / {code}security_until{/code} (hạn hỗ trợ tính năng, hạn hỗ trợ bảo mật). Khi phiên bản hiện tại thấp hơn {code}min_supported{/code}, hoặc nhánh của nó đạt {code}eol{/code}, cả thẻ cài đặt trong bảng điều khiển lẫn «Sức khỏe trang web» đều nhắc. Nhánh trong giai đoạn hỗ trợ bảo mật hiển thị màu vàng ở mục «Hỗ trợ Nomen» của «Sức khỏe trang web», kèm ngày hết hạn; giai đoạn hỗ trợ tính năng là màu xanh; khi không nối được nguồn cập nhật, bản tự dựng hoặc quản trị viên tắt nguồn cập nhật thì hiển thị «không xác định được», không đánh dấu đỏ.
+
+Nhánh ngừng hỗ trợ không bị đẩy thẳng lên bản mới nhất:
+
+::* Nhánh hiện tại còn phiên bản cao hơn (thường là bản vá cuối) → cài bản đó trước, cài xong lần kiểm tra sau mới nhắc sang nhánh khác.
+::* Nâng cấp sang nhánh khác {b}không bao giờ tự cài{/b}; bảng điều khiển sẽ đưa ra một lộ trình gợi ý, ví dụ {code}1.7.3 → 1.8.5{/code}, để quản trị viên bấm «Cập nhật ngay» hoặc chạy {code}php bin/nomen update run{/code}.
+
+:: Thất bại và thử lại
+
+::* {b}Tải xuống thất bại, hash sai, giải nén thất bại, đĩa đầy{/b}: thất bại tức thời — lần đầu không gửi email, một giờ sau tự thử lại; thất bại liên tiếp hai lần mới gửi email thất bại.
+::* {b}Sao lưu thất bại / sao lưu quá lớn / xuất cơ sở dữ liệu thất bại{/b}: dừng ngay, không đụng tới tệp.
+::* {b}Ghi đè thất bại, di trú thất bại, gọi lại phát hiện trang chưa lên{/b}: tự giải nén bản sao lưu để khôi phục, gửi email thất bại.
+::* {b}Khôi phục cũng thất bại{/b}: gửi email khẩn cấp, bảng điều khiển giữ ghi nhận thất bại và tạm dừng tự thử lại cùng phiên bản đó.
+::* Xử lý xong có thể bấm «Xóa ghi nhận thất bại» trong bảng điều khiển, hoặc chạy {code}php bin/nomen update reset{/code}.
+
+:: Thao tác thủ công
+
+«Cài đặt → Tự động cập nhật» trong bảng điều khiển khi phát hiện phiên bản mới sẽ hiển thị «Cập nhật ngay lên x.y.z». Bấm vào chỉ là {b}xếp hàng{/b}: bộ lập lịch sẽ thực hiện vào phút tiếp theo (tác vụ lõi {code}update.manual{/code}), trang sẽ thăm dò tiến trình. Quản trị viên cài tay sẽ bỏ qua công tắc tự động, {code}scope{/code}, {code}min_priority{/code} và cửa sổ bảo trì, nhưng vẫn đi qua preflight, sao lưu tệp / cơ sở dữ liệu và ghi nhớ thất bại; phiên bản từng thất bại lần trước phải «Xóa ghi nhận thất bại» trước. Yêu cầu xếp hàng quá 10 phút chưa được bộ lập lịch nhặt lên thì hết hiệu lực.
+
+::code bash
+php bin/nomen update status   # 看状态、上次结果、最近日志
+php bin/nomen update check    # 只查版本，不安装
+php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
+php bin/nomen update reset    # 清除失败记录
+::end
+
+:: PHP thiếu CA / máy chủ không kết nối được nguồn cập nhật
+
+Một số môi trường PHP không cài chứng chỉ CA, máy chủ tự gọi nguồn phát hành sẽ thất bại (trong {code}update.log{/code} là {code}更新源不可达{/code}). Mục «Kiểm tra bằng trình duyệt» trong «Cài đặt → Tự động cập nhật» của bảng điều khiển cho phép trình duyệt đọc trực tiếp nguồn phát hành: chỉ gửi một GET, hiển thị số phiên bản trên trang. {b}Kết quả chỉ nằm trong bộ nhớ của trang, không ghi lại gì về trang web này, cũng không bật «Cập nhật ngay»{/b} — để cài đặt, máy chủ vẫn cần truy cập được nguồn cập nhật. Muốn trị tận gốc thì sửa CA của PHP: cập nhật gói {code}ca-certificates{/code} của hệ thống, hoặc cấu hình {code}openssl.cafile{/code} / {code}curl.cainfo{/code} trong {code}php.ini{/code}.
+
+Nguồn phát hành (plugin {code}official{/code} của trang chính thức) trả về cho GET này {code}Access-Control-Allow-Origin: *{/code}; nguồn phát hành của bên thứ ba cũng phải cho phép truy cập chéo nguồn, trình duyệt mới đọc được.
+
+:: Định dạng nguồn phát hành
+
+Cả hai dạng đều nhận; máy khách xem {code}support{/code} có hay không để quyết định dùng bộ quy tắc nào.
+
+{b}Một mục{/b} (định dạng cũ, chỉ có một «phiên bản mới nhất»):
+
+::code json
+{
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{b}Theo nhánh{/b} (dùng khi duy trì nhiều nhánh cùng lúc):
+
+::code json
+{
+  "version": "1.9.0",
+  "min_supported": "1.8.0",
+  "support": {
+    "1.9": { "active_until": "2027-01-08", "security_until": "2027-06-08" },
+    "1.8": { "active_until": "2026-12-20", "security_until": "2027-05-20", "last": "1.8.5" },
+    "1.7": { "status": "eol", "last": "1.7.3" }
+  },
+  "releases": [
+    { "version": "1.9.0", "branch": "1.9", "download": "https://dl.caellab.com/file/nomen/nomen-1.9.0.zip", "sha256": "<64 位>", "priority": "feature" },
+    { "version": "1.8.5", "branch": "1.8", "download": "https://dl.caellab.com/file/nomen/nomen-1.8.5.zip", "sha256": "<64 位>", "priority": "security" }
+  ]
+}
+::end
+
+{code}status{/code} chỉ có ba giá trị: {code}active{/code} (phát hành bình thường), {code}maintenance{/code} (chỉ nhận sửa lỗi bảo mật), {code}eol{/code} (ngừng hỗ trợ, có thể kèm {code}last{/code} trỏ tới phiên bản cuối). Từ 1.18 trở đi, nhánh có thể chỉ ghi {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}), máy khách tự tính giai đoạn theo ngày: hết hạn bảo mật tính là {code}eol{/code}, hết hạn tính năng tính là {code}maintenance{/code}, đúng ngày hết hạn vẫn tính là còn hỗ trợ. Ghi tường minh {code}status: eol{/code} có thể kết thúc sớm; chỉ khi không có ngày mới dùng {code}status{/code}. {code}until{/code} tương đương {code}security_until{/code}, để cho máy khách cũ. Nhánh không được liệt kê xử lý theo {code}eol{/code}.
+
+Máy khách chọn thế nào:
+
+::table
+| Tình huống hiện tại | Cài bản nào | Có tự cài không |
+| --- | --- | --- |
+| Nhánh hiện tại có phiên bản cao hơn | Cao nhất trong nhánh hiện tại | Xét theo {code}scope{/code} (mặc định chỉ cài phần cuối) |
+| Nhánh {code}active{/code} / {code}maintenance{/code}, không có phiên bản cao hơn | Không làm gì | — |
+| Nhánh {code}eol{/code} hoặc không nằm trong {code}support{/code} | Nhánh được hỗ trợ cao hơn gần nhất, kèm lộ trình nâng cấp | {b}Không{/b}, chỉ thông báo |
+| Không có bảng {code}support{/code} (định dạng cũ) | Phiên bản cao nhất toàn cục | Xét theo {code}scope{/code} |
+::end
+
+Khi phát hành dùng {code}build-dist.php --feed=<现有 releases.json>{/code}: nó sẽ gộp mục này vào {code}releases{/code}, giữ {code}support{/code}, và gắn {code}min_supported{/code} cho từng bản phát hành. Quá ngày không cần sửa tệp, máy khách tự hạ giai đoạn theo ngày; muốn kết thúc nhánh sớm thì viết tay {code}status: eol{/code}.
+
+Máy khách cũ (1.9.0 trở về trước) khi đọc danh sách chỉ lấy mục có phiên bản cao nhất, hành vi giống dạng một mục, không bị định dạng mới làm hỏng.
+
+:: Hai lưu ý về môi trường
+
+::* {b}cron chạy bằng root cũng được{/b}: các tệp bị ghi đè sẽ tự trả về chủ sở hữu của {code}public/index.php{/code}, không thành của root.
+::* {b}Khi opcache tắt kiểm tra dấu thời gian{/b} ({code}opcache.validate_timestamps=0{/code}), sau khi tệp được cập nhật FPM vẫn chạy mã cũ, gọi lại sẽ thấy phiên bản cũ và kích hoạt khôi phục. Hoặc bật kiểm tra dấu thời gian (khuyến nghị), hoặc thủ công reload PHP-FPM sau khi cập nhật.
+
+:: Xử lý sự cố
+
+::* {b}Bảng điều khiển nhắc kiểm tra cập nhật đã tắt{/b}: {code}feed{/code} trong {code}config/autoupdate.php{/code} bị đặt thành {code}'off'{/code}, hoặc địa chỉ điền không phải địa chỉ http(s). Đổi lại địa chỉ chính thức (hoặc xóa mục {code}feed{/code}) là được.
+::* {b}Cứ báo «đã là mới nhất» nhưng phía chính thức đã phát hành{/b}: kiểm tra feed có truy cập được không, hoặc chạy {code}update check{/code} để xem lỗi cụ thể.
+::* {b}Máy chủ báo «nguồn cập nhật không truy cập được» nhưng trình duyệt mở được{/b}: PHP thiếu CA, sửa CA trước; tạm thời có thể dùng «Kiểm tra bằng trình duyệt» trong bảng điều khiển để xem phiên bản, nhưng nó chỉ thông báo, không cài được.
+::* {b}Không nhận được email{/b}: trạng thái email trong «Cài đặt» của bảng điều khiển sẽ hiển thị đã cấu hình hay chưa; trong {code}update.log{/code} cũng có bước {code}email{/code}.
+::* {b}Sau cập nhật trang báo 503{/b}: trước tiên xem {code}data/maintenance.json{/code} còn không (cập nhật kết thúc bình thường sẽ xóa, tối đa 15 phút tự hết hạn); rồi xem nhật ký lỗi PHP và {code}data/updates/update.log{/code}.
+::* {b}Muốn tắt hẳn{/b}: tắt công tắc tổng trong bảng điều khiển, hoặc đặt {code}feed{/code} thành {code}'off'{/code}; phiên bản đã cài không bị lùi lại.

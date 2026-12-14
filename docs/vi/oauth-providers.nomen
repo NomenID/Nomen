@@ -1,0 +1,89 @@
+<h1>Đăng nhập qua bên thứ ba</h1>
+
+Người dùng có thể đăng nhập bằng GitHub, Google, Microsoft, CaelLabID hoặc bất kỳ nhà cung cấp nào tương thích với OAuth2 / OIDC.
+Nhà cung cấp được lưu trong cơ sở dữ liệu {code}identity_providers{/code}; {code}config/identity-providers.php{/code} chỉ là "cấu hình mặc định khi tạo mới".
+
+:: Tạo mới một nhà cung cấp
+
+Quản trị → "Phương thức đăng nhập" → Thêm mới:
+
+::code json
+{
+  "slug": "github",
+  "name": "GitHub",
+  "type": "oauth2",
+  "authorize_url": "https://github.com/login/oauth/authorize",
+  "token_url": "https://github.com/login/oauth/access_token",
+  "userinfo_url": "https://api.github.com/user",
+  "emails_url": "https://api.github.com/user/emails",
+  "scopes": "read:user user:email",
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": "",
+  "token_auth": "post"
+}
+::end
+
+Ý nghĩa các trường: xem {link:integrate/oauth-provider.md|kết nối nhà cung cấp danh tính bên ngoài}.
+
+{b}URL callback là cố định{/b}: {code}https://你的站点/auth/<slug>/callback{/code}; URL này hiển thị theo thời gian thực trong biểu mẫu quản trị kèm nút sao chép.
+Khi điền vào trang quản trị của nhà cung cấp, phải khớp từng byte một.
+
+:: Chi tiết giao thức
+
+::* Luồng mã ủy quyền; {code}state{/code} chống CSRF, {b}PKCE S256{/b} (bật nếu nhà cung cấp hỗ trợ).
+::* Giới hạn tần suất theo IP của bên yêu cầu: {code}/auth/<slug>/redirect{/code} 120 lần mỗi phút.
+::* {code}type{/code} nhận giá trị {code}oauth2{/code} hoặc {code}oidc{/code}; với {code}oidc{/code} sẽ lấy endpoint từ tài liệu discovery (nếu nhà cung cấp có).
+::* {code}token_auth{/code} nhận giá trị {code}post{/code} hoặc {code}basic{/code}, quyết định đặt thông tin xác thực ở đâu khi đổi token.
+
+:: Quy tắc liên kết tài khoản
+
+::table
+| Trường hợp | Hành vi |
+| --- | --- |
+| Nhà cung cấp trả về email {b}đã xác minh{/b} và trang đã có tài khoản cùng email đó | Tự động liên kết với tài khoản đó |
+| Email chưa xác minh / không cung cấp email | Tạo tài khoản mới (nếu trùng tên người dùng thì tự động thêm hậu tố) |
+| Cùng một tài khoản ngoài đăng nhập lại | Dùng liên kết đã có |
+::end
+
+{b}Để trống {code}email_verified_field{/code} nghĩa là tin tưởng email do nhà cung cấp trả về{/b}. Đây là một đánh đổi về bảo mật: khi để trống, email chưa xác minh vẫn có thể được gộp vào tài khoản đã có,
+có thể bị mạo danh. Nếu nhà cung cấp cung cấp cờ xác minh thì nhất định phải điền.
+
+:: Cấu hình mặc định
+
+::table
+| Định danh | Loại | scope mặc định | Ghi chú |
+| --- | --- | --- | --- |
+| {code}github{/code} | oauth2 | {code}read:user user:email{/code} | Email trong thông tin người dùng có thể trống; khi đó sẽ truy vấn thêm {code}/user/emails{/code} |
+| {code}google{/code} | oidc | {code}openid profile email{/code} | Kiểm tra {code}email_verified{/code} |
+| {code}microsoft{/code} | oidc | {code}openid profile email{/code} | Dùng {code}sub{/code} làm ID, không phải {code}id{/code} |
+| {code}caellabid{/code} | oidc | {code}openid profile{/code} | {code}avatar{/code} là đường dẫn tương đối trong trang; scope email không bật theo mặc định |
+::end
+
+:: Quan hệ với công tắc tổng của phương thức đăng nhập
+
+::* "Đăng nhập qua bên thứ ba" trên trang "Phương thức đăng nhập" là {b}công tắc tổng{/b}; khi tắt, tất cả {code}/auth/*{/code} trả về 404.
+::* "Bật" của từng nhà cung cấp chỉ kiểm soát việc hiển thị nút và có thể bắt đầu ủy quyền hay không.
+::* Khi công tắc tổng tắt, kiểm tra khả dụng không tính bên thứ ba là phương thức khả dụng.
+
+:: Xử lý sự cố
+
+::table
+| Hiện tượng | Nguyên nhân |
+| --- | --- |
+| 400 {code}invalid_client{/code} | client_id / secret sai, hoặc điền sai {code}token_auth{/code} |
+| Trang callback trả về 500 | Ánh xạ trường sai hoặc đổi token thất bại; xem log |
+| Sau khi đăng nhập không gộp vào tài khoản đã có | Email của nhà cung cấp chưa xác minh |
+| Nút không hiển thị | Nhà cung cấp chưa bật, hoặc công tắc tổng đang tắt |
+| Cứ quay về trang đăng nhập | {code}state{/code} không khớp (cookie bị xóa? khác miền?) |
+::end
+
+:: Danh sách kiểm tra
+
+::* [ ] Điền URL callback vào trang quản trị của nhà cung cấp từng byte một
+::* [ ] {code}subject_field{/code} là trường ổn định
+::* [ ] Đã điền {code}email_verified_field{/code} (nếu nhà cung cấp cung cấp)
+::* [ ] Đã yêu cầu email trong scope
+::* [ ] Đã đăng nhập đầy đủ một lần bằng tài khoản mới

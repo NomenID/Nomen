@@ -1,0 +1,371 @@
+<h1>Поля маніфесту</h1>
+
+{code}plugin.json{/code} — це строгий JSON (не можна писати коментарі {code}//{/code} — один зайвий рядок, і плагін цілком не завантажиться). Мінімум потрібні {code}name{/code}, {code}version{/code} і
+хоча б один з {code}autoload{/code} / {code}boot{/code}; решту додавайте за потреби.
+
+Маніфест із каркаса (skeleton):
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: Огляд полів
+
+::table
+| Поле | Тип | Опис |
+| --- | --- | --- |
+| {code}name{/code} | Рядок | Відображуване ім'я, перелічується в {code}/special/version{/code} |
+| {code}version{/code} | Рядок | Власний номер версії плагіна, не пов'язаний з версією ядра |
+| {code}description{/code} | Рядок | {b}Пишіть як вихідну англійську фразу{/b}; під час рендерингу проходить через {code}t(){/code}; переклади — у {code}i18n/<мова>.json{/code} |
+| {code}license{/code} | Рядок | Ідентифікатор SPDX, наприклад {code}Apache-2.0{/code}, {code}GPL-3.0-only{/code} |
+| {code}author{/code} | Масив | Ім'я автора, одне або кілька |
+| {code}homepage{/code} | Рядок | Адреса сторінки-представлення плагіна, на яку веде посилання з {code}/special/version{/code} |
+| {code}requires.Nomen{/code} | Рядок | Обмеження версії на кшталт {code}>=1.2.0{/code}, {code}>=1.5{/code}; якщо не виконано, весь плагін пропускається |
+| {code}requires.php{/code} | Масив | Потрібні розширення PHP; бракує одного — пропуск, наприклад {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | Об'єкт | PSR-4: префікс простору імен → каталог, відносно кореня плагіна |
+| {code}boot{/code} | Масив | {code}[клас, метод]{/code}, викликається один раз після всіх реєстрацій |
+| {code}hooks{/code} | Об'єкт | Ім'я події → колбек, див. {link:hooks.md|Хуки} |
+| {code}nomenCode{/code} | Об'єкт | Реєстрація тегів / функцій / директив NomenCode у маніфесті |
+| {code}provides{/code} | Об'єкт | Хуки, які ви самі викликатимете → опис; повинні починатися зі слага плагіна плюс крапка; див. {link:hooks.md#власні-хуки|Власні хуки} |
+| {code}specialPages{/code} | Об'єкт | Сторінки {code}/special/<slug>{/code} |
+| {code}adminPages{/code} | Об'єкт | Сторінки {code}/admin/<slug>{/code} |
+| {code}mounts{/code} | Об'єкт | Оголошення публічних точок підключення; сторінка «Точки підключення плагінів» в адмінпанелі показує та змінює шляхи |
+| {code}requires.plugins{/code} | Об'єкт | Інші плагіни, від яких ви залежите; визначають порядок завантаження; немає — не завантажується |
+| {code}requires.message{/code} | Рядок | Пояснити попередні умови мовою NomenCode; без нього адмінпанель автоматично виводить статус за залежностями |
+| {code}permissions{/code} | Об'єкт | Оголошення здібностей (abilities) і дозволів за замовчуванням |
+| {code}settings{/code} | Об'єкт | Оголошення полів налаштувань; ядро відповідає за перевірку та збереження |
+| {code}assets{/code} | Об'єкт | Оголошення стилів / скриптів із залежностями та умовами сторінок |
+| {code}schedule{/code} | Об'єкт | Оголошення запланованих завдань |
+| {code}lifecycle{/code} | Об'єкт | Колбеки ввімкнення / вимкнення / оновлення / видалення |
+::end
+
+:: Два види requires
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+Порівняння версій використовує функцію {code}version_compare{/code} з PHP; форми {code}>={/code}, {code}<{/code}, {code}^{/code} — усі розпізнаються. У номерах версій quick-build ({code}1.5.0+qb.20261112{/code}) перед порівнянням видаляється частина після {code}+{/code}, тому розробка під версію qb не потребує зміни обмежень.
+
+{b}Невиконана вимога не створює сторінку помилки{/b} — лише один рядок у {code}error_log{/code}, а {code}php bin/nomen plugins list{/code} показує {code}не ввімкнено{/code} або {code}увімкнено, але не завантажилося{/code}. Якщо плагін «не реагує», починайте звідси.
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+Префікс має закінчуватися на {code}\\{/code} (екранований зворотний слеш у JSON). Клас {code}Nomen\Plugin\Example\Hooks{/code} відповідає {code}src/Hooks.php{/code}. Ім'я файлу та ім'я класу мають збігатися точно, включно з регістром — Linux чутливий до регістру, а тести в нижньому регістрі на Windows обманюють.
+
+Плагін може реєструвати кілька префіксів або написати такий, якому взагалі не потрібен каталог {code}src/{/code} (чисті функції-хуки, записані всередині {code}boot{/code}).
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+Порядок реєстрації: {code}autoload{/code} → {code}hooks{/code} → {code}provides{/code} (лише реєстрація) → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b}. Тому {code}boot{/code} може напряму використовувати все вже зареєстроване, але код у хуках не може припускати, що {code}boot{/code} уже виконувався (він виконується останнім).
+
+{code}boot{/code} підходить для: реєстрації маршрутів ({code}Plugins::route(){/code}), реєстрації адмін-сторінок ({code}Admin::page(){/code}), реєстрації команд ({code}Plugins::command(){/code}) і реєстрації драйверів кешу ({code}Cache::registerDriver(){/code}).
+
+Не підходить для: запитів до бази, надсилання листів, запису логів. {code}boot{/code} виконується при кожному запиті.
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* Адреса — {code}/special/<slug>{/code}; slug тут і є ключем.
+::* {code}title{/code} пишеться як вихідна англійська фраза і проходить через {code}t(){/code} під час рендерингу.
+::* {code}access{/code} буває лише {code}public{/code} та {code}admin{/code}. {code}admin{/code} вимагає увійшовшого адміністратора; інакше 302 на сторінку входу або 403.
+::* {code}handler{/code} повертає рядок HTML; ядро поміщає його в оболонку службової сторінки ({code}templates/special.php{/code}).
+
+Деталі в {link:pages-and-routes.md|Сторінки та маршрути}.
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} як рядок — текст меню; як {code}false{/code} сторінка не потрапляє в меню (доступна лише напряму за {code}/admin/<slug>{/code}).
+::* {code}group{/code} — ім'я групи в бічній панелі; без нього сторінка лежить пласко поруч зі сторінками ядра.
+::* Чим менше {code}order{/code}, тим раніше вона з'являється.
+
+Деталі в {link:admin-pages.md|Адмін-сторінки}.
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+Точка підключення — це {b}оголошення публічної точки входу{/b}, а не маршрут. Її роль: сторінка «Точки підключення плагінів» в адмінпанелі показує, яку адресу займає плагін, а власник сайту може змінити шлях; зміна записується назад у {code}config/plugins/<slug>.json{/code}, і плагін перечитує її через {code}Plugins::config(){/code}.
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+Справжні маршрути все одно реєструються в {code}boot{/code} через {code}Plugins::route(){/code}, а шлях береться з {code}mountUrl(){/code} — не прописуйте його жорстко.
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* Під час запуску порядок сортується за цією таблицею; плагіни, від яких залежать, завантажуються першими.
+::* Залежність не встановлена, не ввімкнена або не відповідає версії — означає, що {b}цей плагін взагалі не завантажується{/b}; причина видна в {code}error_log{/code} і {code}plugins list{/code}.
+::* Обмеження пишуться як {code}requires.Nomen{/code}: {code}>=1.4{/code}, {code}^1.4{/code}, {code}~1.4.2{/code}; порожній рядок означає будь-яку версію.
+::* Інтеграціям, які «є — працює, немає — теж працює», тут не місце; вирішуйте через {code}class_exists{/code} / хуки.
+
+:: requires.message
+
+Необов'язково, шматок NomenCode, який пояснює, навіщо потрібні ці плагіни. Сторінка {code}/special/plugins{/code} в адмінпанелі рендерить його як пояснювальний текст; без нього: за наявності залежностей виводяться позначки статусу (увімкнено / не встановлено / версія занадто стара / не завантажилося), а без залежностей — «Немає обовʼязкових плагінів».
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} пишеться як вихідна англійська фраза і проходить через {code}t(){/code} перед рендерингом; для перекладу скопіюйте всю фразу (включно з синтаксисом {code}{}{/code}) у власний {code}i18n/<мова>.json{/code} плагіна. Синтаксис — у {link:../nomencode.md|NomenCode}.
+
+:: nomenCode
+
+Плагін може реєструвати власний синтаксис NomenCode, не чіпаючи ядро. Після встановлення, ввімкнення та підключення автозавантаження ядро реєструє його з цієї таблиці:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}, колбек {code}($inner, $context){/code}.
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:арг|арг}{/code}, колбек {code}($args, $context){/code}.
+::* {code}directives{/code}: {code}@cite|...{/code}, значення як в опціях {code}NomenCode::registerDirective(){/code}; для використання без обгортки напишіть {code}"bare": true{/code}.
+::* Колбек, що повертає рядок, екранується як звичайний текст; повернення {code}['html' => ...]{/code} виводиться як є.
+::* Можна також викликати {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} прямо в {code}boot{/code}; ефект той самий. Синтаксис — у {link:../nomencode.md|NomenCode}.
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* Імена здібностей використовують малі літери, цифри та крапки; рекомендується префікс плагіна ({code}bookmarks.{/code}), щоб не перетинатися з ядром або іншими плагінами.
+::* {code}label{/code} / {code}description{/code} — ключі словника, проходять через {code}t(){/code} під час рендерингу.
+::* {code}defaults{/code} заповнює лише прогалини, де ніхто не встановив правило: правила з адмінпанелі та {code}config/permissions.php{/code} обидва мають над ним пріоритет. Оновлення плагіна, яке змінює значення за замовчуванням, не відкотить мовчки зміни власника сайту.
+::* Перевірка, як і раніше, дивиться лише на здібності: middleware маршруту приймає {code}['can:bookmarks.manage']{/code}, а в коді — {code}Gate::can('bookmarks.manage'){/code}.
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| Ключ | Опис |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | Використовується, коли значення не зберігалося; недійсне значення відкочується до значення за замовчуванням типу і записується в лог |
+| {code}label{/code} / {code}description{/code} | Ключі словника |
+| {code}required{/code} | Відмовляє в збереженні, якщо надіслано порожнє значення |
+| {code}secret{/code} | Не відображається повторно під час експорту з адмінпанелі; показується лише маска |
+| {code}min{/code} / {code}max{/code} | Діапазон для числових полів |
+| {code}max_length{/code} | Довжина обрізання для рядків |
+| {code}pattern{/code} | Регулярний вираз, якому має відповідати рядок, наприклад {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | Значення-кандидати для {code}enum{/code} |
+::end
+
+Значення зберігаються в {code}config/plugins/<slug>.settings.json{/code}, а не в каталозі плагіна, тому оновлення плагіна їх не перезаписує. Читання та запис:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+Змінювати їх можна і з командного рядка:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* Шляхи відносні каталогу {code}assets/{/code} плагіна; {code}styles{/code} приймає лише {code}.css{/code}, а {code}scripts{/code} — лише {code}.js{/code}.
+::* {code}deps{/code} гарантує порядок, указуючи на інший файл того самого типу; помилка лише логується, ресурс не губиться.
+::* {code}when{/code} — символ підстановки шляху, {code}*{/code} відповідає будь-яким символам; без нього — завантаження на всьому сайті. {code}/admin*{/code} відповідає і {code}/admin{/code}, і {code}/admin/users{/code}.
+::* Чим менше {code}priority{/code}, тим раніше виведення; порівняння йде лише між ресурсами без відносин залежності.
+::* Можна продовжувати реєструвати динамічно в {code}boot{/code} через {code}Plugins::style(){/code} / {code}Plugins::script(){/code}; обидва способи об'єднуються та дедуплікуються.
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* Ідентифікатори завдань без крапки автоматично отримують префікс {code}<slug>.{/code}; {code}every{/code} — у секундах, мінімум 30.
+::* {code}daily_at{/code} використовує {code}HH:MM{/code} часового поясу сайту; вибирається або він, або {code}every{/code}.
+::* Завдання з'являються в списку завдань на сторінці налаштувань адмінпанелі та виконуються також через {code}php bin/nomen schedule run{/code}.
+::* Для більшого контролю (динамічна реєстрація, завдання за умовою) хук {code}schedule.tasks{/code} досі доступний.
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* Виконуються лише з {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code}; звичайні запити їх не чіпають.
+::* Порядок: міграції → {code}install{/code} (лише вперше) → {code}enable{/code}. {code}enable{/code} отримує аргумент, що повідомляє, чи це перше встановлення.
+::* {code}upgrade($from, $to){/code} викликається лише при зміні версії маніфесту; {code}$purge{/code} у {code}uninstall($purge){/code} означає, що власник сайту запросив очищення конфігурації сайту.
+::* Виняток у колбеку перериває ввімкнення / вимкнення; список {code}enabled{/code} не записується.
+::* Деталі та спосіб відкату — у {link:lifecycle.md|Життєвий цикл}.
+
+:: Поширені помилки
+
+::table
+| Симптом | Причина |
+| --- | --- |
+| У списку плагінів показано {code}увімкнено, але не завантажилося{/code}, а лог каже «не викликається» | Помилка в імені класу чи методу в {code}hooks{/code}, або префікс {code}autoload{/code} не збігається з {code}namespace{/code} |
+| Зміни не діють | Файли на місці, але не додані в {code}enabled{/code}; або opcache не оновився |
+| У {code}plugin.json{/code} вказано {code}specialPages{/code}, а все одно 404 | Якщо регістр імені ключа в порядку, перевірте, чи викликається {code}handler{/code}; слаги службових сторінок зіставляються в нижньому регістрі |
+| Опис на китайському сайті досі англійською | У {code}i18n/zh-hans.json{/code} немає цього запису; ключем {code}description{/code} є сама вихідна англійська фраза |
+::end
+
+Під час читання конфігурації / змінних середовища для ключів, де 0 — допустиме значення (наприклад, верхня межа перемикача), {b}не використовуйте {code}?:{/code} як запасний варіант{/b} — у PHP {code}"0"{/code} є falsy, тому встановлений користувачем 0 мовчки відкотиться до значення за замовчуванням, і жодної помилки не буде видно. Для масивів використовуйте {code}??{/code}, а для змінних середовища — явну перевірку на порожнечу:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

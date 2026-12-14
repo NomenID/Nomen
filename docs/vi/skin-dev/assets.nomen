@@ -1,0 +1,123 @@
+<h1>Tài nguyên tĩnh</h1>
+
+CSS/JS của giao diện nằm trong thư mục {code}assets/{/code} riêng của nó, được phân phát qua route {code}/skin-assets/<slug>/{/code} của lõi kèm mã băm nội dung và bộ nhớ đệm 7 ngày. Đừng copy tệp vào {code}public/assets/skins/{/code} nữa.
+
+CSS của lõi nằm trong {code}public/css/{/code}, dùng chung cho mọi giao diện. {b}Giao diện đừng sửa tệp của lõi{/b} — nâng cấp sẽ ghi đè mất.
+
+:: Đưa vào tệp
+
+::code
+skins/example/
+├── skin.json
+├── layouts/default.php
+└── assets/
+    ├── skin.css
+    └── skin.js
+::end
+
+Trong bố cục, dùng {code}Skins::assetUrl(){/code} để sinh địa chỉ:
+
+::code php
+<?php $self = basename(dirname(__DIR__)); ?>
+<link rel="stylesheet" href="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.css') ?>">
+<script src="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.js') ?>"></script>
+::end
+
+{code}?v={/code} là 8 ký tự đầu của md5 nội dung tệp; sửa tệp là tự đổi, không cần viết tay. Tài nguyên chỉ được phân phát khi giao diện đã cài đặt ({code}skins/<slug>/skin.json{/code} tồn tại); path traversal và phần mở rộng ngoài danh sách trắng đều bị từ chối. Tính năng này cần Nomen 1.14.3+.
+
+Vài chục dòng tinh chỉnh cũng có thể nhúng thẳng vào bố cục, nhưng không cache được và mỗi lần sửa là cả trang nặng thêm; giao diện chính thức hãy dùng {code}assets/{/code} như trên.
+
+:: Biến CSS
+
+Muốn đổi bảng màu, giao diện chỉ cần ghi đè các biến này, đừng sửa màu trong selector. Lõi định nghĩa sẵn một bộ trong {code}public/css/style.css{/code} (tối là mặc định,
+sáng nằm dưới {code}[data-theme="light"]{/code}); giao diện chỉ cần ghi đè {code}:root{/code} và {code}[data-theme="light"]{/code} là đủ:
+
+::code css
+:root {
+    --color-bg: #0d1117;              /* 页面底色 */
+    --color-bg-secondary: #161b22;    /* 卡片、面板 */
+    --color-bg-tertiary: #21262d;     /* 更浅一层 */
+    --color-border: #30363d;
+    --color-border-hover: #484f58;
+    --color-text: #e6edf3;
+    --color-text-muted: #8b949e;      /* 次要文字 */
+    --color-text-subtle: #6e7681;     /* 更弱的说明 */
+    --color-primary: #2f81f7;         /* 品牌色 / 主按钮 */
+    --color-primary-hover: #1f6feb;
+    --color-primary-light: rgba(47, 129, 247, 0.15);
+    --color-danger: #f85149;
+    --color-success: #3fb950;
+    --color-warning: #d29922;
+    --color-radius: 8px;
+    --color-radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+::end
+
+Chế độ sáng viết {code}[data-theme="light"] { --color-bg: #ffffff; ... }{/code} — {b}phải có đủ cả hai bộ{/b}, nếu không khi người dùng đổi chế độ sẽ thấy nửa số màu không theo kịp.
+
+Cách dùng trong thành phần:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--color-radius);
+}
+
+.example-card__hint {
+    color: var(--color-text-muted);
+}
+::end
+
+Thêm giá trị dự phòng {code}var(--color-bg-secondary, #161b22){/code} cho chắc: nếu giao diện quên định nghĩa, màu sẽ không thành trong suốt.
+
+:: Tối / Sáng
+
+::* Chỉ viết một bộ màu = chỉ hỗ trợ một chế độ. Hoặc viết đủ cả hai bộ, hoặc đưa hết qua biến.
+::* Giá trị cuối của chế độ do bố cục ghi vào {code}<html data-theme>{/code}: không có tùy chọn của người dùng thì theo hệ thống, người dùng cũng có thể cố định sáng / tối. CSS của thành phần chỉ nhận {code}[data-theme="light"]{/code}; đừng tự lắng nghe {code}prefers-color-scheme{/code}, nếu không sẽ xung đột với tùy chọn cục bộ của trang.
+::* Chống chớp màn hình lúc mở trang: trong bố cục, đặt {code}data-theme{/code} bằng script nhúng trước CSS (phần này đã có sẵn trong khung).
+
+:: RTL
+
+Tiếng Ả Rập, tiếng Do Thái, tiếng Ba Tư cần được phản chiếu. Lõi có {code}public/css/rtl.css{/code}, tải khi ngôn ngữ RTL:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+Trong CSS riêng của giao diện đừng viết thuộc tính định hướng như {code}margin-left{/code} / {code}padding-right{/code}; dùng {code}margin-inline-start{/code},
+{code}padding-inline-end{/code}, {code}text-align: start{/code}. Viết thuộc tính định hướng thì phải phản chiếu lại trong {code}rtl.css{/code}, rất dễ sót.
+
+{code}<html dir="...">{/code} do bố cục xuất ra ({code}I18n::dir(){/code}), đừng ghi cứng thành {code}ltr{/code}.
+
+:: Phông chữ
+
+{code}--font{/code} đã kèm phông dự phòng cho tiếng Trung ({code}Noto Sans SC{/code}). Muốn đổi phông:
+
+::code css
+:root {
+    --font: "Inter", -apple-system, "Noto Sans SC", sans-serif;
+}
+::end
+
+Tệp phông kèm theo đặt trong {code}assets/fonts/{/code}, trong CSS dùng đường dẫn tương đối {code}url("fonts/foo.woff2"){/code} — CSS được phát ra từ {code}/skin-assets/<slug>/skin.css{/code} nên đường dẫn tương đối rơi vào {code}assets/{/code} riêng của giao diện. Ưu tiên {code}.woff2{/code}, dự phòng {code}.woff{/code}.
+{b}Đừng trỏ đến CDN phông bên ngoài{/b} — một số khu vực tải không ra, trang sẽ chớp một cái.
+
+:: Hình ảnh
+
+::* Biểu tượng giao diện dùng ưu tiên SVG, đặt trong {code}assets/{/code}.
+::* Trong CSS dùng đường dẫn tương đối {code}url("images/foo.svg"){/code}, hoặc sinh địa chỉ tuyệt đối trong PHP bằng {code}Skins::assetUrl($self, 'images/foo.svg'){/code}.
+::* Ảnh trang trí thêm {code}alt=""{/code}, ảnh có thông tin thì viết rõ {code}alt{/code}.
+
+:: Danh sách kiểm tra
+
+::* [ ] Tài nguyên được sinh bằng {code}Skins::assetUrl(){/code}, không có đường dẫn {code}/assets/skins/{/code} viết tay
+::* [ ] Đã xem qua ở chế độ sáng (không chỉ test chế độ tối)
+::* [ ] Đã xem qua ở ngôn ngữ RTL
+::* [ ] Đã mở trên điện thoại, không có thanh cuộn ngang
+::* [ ] Không sửa tệp nào trong {code}public/css/{/code}

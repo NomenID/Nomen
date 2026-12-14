@@ -1,0 +1,160 @@
+<h1>Tương thích và nâng cấp</h1>
+
+:: Số phiên bản nằm ở đâu
+
+Chỉ có một nơi: {code}version{/code} trong {code}config/app.php{/code}. {code}build-dist.php{/code} lấy tên gói từ đó, {code}/special/version{/code} hiển thị nó,
+{code}/api/version{/code} trả về nó.
+
+{code}/api/version{/code} {b}chỉ trả về phiên bản thực sự đang chạy trên trang{/b} (hậu tố {code}+qb{/code} của bản quickbuild cũng được trả về nguyên dạng), không còn chia hai mức “phiên bản chính thức mới nhất / phiên bản của trang này”.
+
+Muốn biết có bản mới hay không thì xem nguồn phát hành: trang chính thức cung cấp {code}/official-api/releases/latest{/code} qua plugin {code}official{/code} (đọc {code}data/releases.json{/code}),
+các trang thường không có sẵn endpoint này, chỉ khi trong {code}config/autoupdate.php{/code} trỏ {code}feed{/code} về địa chỉ chính thức. Nguồn phát hành kèm địa chỉ tải xuống,
+SHA-256, mức ưu tiên và phiên bản hỗ trợ tối thiểu.
+
+:: Quy trình nâng cấp
+
+Cách chắc chắn nhất là để chương trình tự cài — nó nhận biết được các tệp riêng của trang, tự sao lưu, tự chạy migration:
+
+::code bash
+# 1. 备份（库 + 文件），备份别放 web root
+mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
+
+# 2. 装包：先预演，再执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+
+# 3. 验版本
+curl -s https://<域名>/api/version
+::end
+
+{code}deploy{/code} và tự động cập nhật dùng chung một {code}UpdatePackage{/code}: cùng một bộ quy tắc, cùng một bước diễn tập, cùng một bản sao lưu tệp.
+Danh sách “bỏ qua” mà {code}--dry-run{/code} in ra chính là những thứ riêng của trang, một byte cũng không động vào.
+
+{code}upgrade{/code} làm bốn việc: chạy migration phần lõi, bổ sung UNID (mỗi đợt 500 bản ghi), cập nhật bản ghi phiên bản, xóa bộ nhớ đệm tạm.
+{b}Nó sẽ không{/b} sửa những thứ trong {code}config/{/code}, cũng không động vào plugin.
+
+Plugin chạy riêng:
+
+::code bash
+php bin/nomen plugins migrate
+::end
+
+::: Khi thay tệp bằng tay
+
+Đừng gõ lại danh sách loại trừ bằng tay, hãy sinh nó bằng lệnh:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Lệnh in ra sẵn một dòng tham số rsync, cùng nguồn với quy tắc và logic đóng gói.
+
+:: Tệp được chia thành ba loại
+
+Khi đóng gói, mỗi tệp được xử lý theo một trong ba loại, quy tắc chỉ được viết một bản trong {code}src/PackageRules.php{/code}:
+
+::table
+| Loại | Ví dụ | Khi đóng gói |
+| --- | --- | --- |
+| Riêng của trang | {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, thư mục tải lên, {code}public/.user.ini{/code} | Không ghi đè, không xóa |
+| Đã tồn tại thì giữ nguyên | {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, các tệp khác trong {code}config/{/code} ngoài {code}app.php{/code}, {code}public/assets/brand/{/code} | Thiếu thì bổ sung, có thì không đụng |
+| Tệp chương trình | {code}src/{/code}, {code}controllers/{/code}, {code}templates/{/code}, {code}locales/{/code}, {code}public/{/code}, {code}plugins/{/code}, {code}skins/{/code}… | Ghi đè; thứ bản mới không cần sẽ bị xóa theo danh sách |
+::end
+
+{code}config/app.php{/code} là ngoại lệ duy nhất: nó đi theo bản mới, số phiên bản và các khóa cấu hình mới được phát hành qua nó.
+
+Nếu trên trang có thêm những tệp mà chương trình không biết (template trang chủ tùy chỉnh, dependency tự cài), hãy ghi chúng vào {code}protect{/code} trong {code}config/autoupdate.php{/code},
+khi đóng gói cũng sẽ không bị đụng đến.
+
+{b}Tại sao việc này phải viết vào mã nguồn thay vì viết vào tài liệu{/b}: trước đây script đóng gói, lệnh triển khai và tài liệu vận hành mỗi nơi giữ một bản danh sách loại trừ,
+thêm một tệp riêng của trang phải sửa ba chỗ. Lỡ một chỗ là lần triển khai kế tiếp sẽ xóa mất tệp — không phải không ghi lại, mà là ghi ba bản rồi chúng lệch nhau.
+
+:: Thế nào được tính là thay đổi phá vỡ
+
+::table
+| Thay đổi | Phá vỡ | Vì sao |
+| --- | --- | --- |
+| Thêm bảng / thêm cột (nullable) | Không | Dữ liệu cũ không cần động |
+| Thêm hook / thêm tham số (thêm vào cuối) | Không | Callback cũ bỏ qua các tham số thừa |
+| Đổi thứ tự tham số hook / xóa hook | Có | Callback của plugin sẽ nhận dữ liệu sai vị trí |
+| Đổi cấu trúc bảng phần lõi (xóa cột, đổi kiểu) | Có | Plugin có thể đọc cột đó |
+| Đổi trường bắt buộc của {code}plugin.json{/code} | Có | Plugin cũ không tải lên được |
+| Đổi tên biến template | Có | Template bị skin ghi đè sẽ nhận undefined |
+| Thêm biến template | Không (nhưng skin không dùng đến) | Template cũ bỏ qua biến mới |
+| Đổi tên khóa trong {code}config/{/code} | Có | Cấu hình trang cũ mất hiệu lực, âm thầm quay về giá trị mặc định |
+::end
+
+Thay đổi phá vỡ phải nằm ở vị trí {code}major{/code}, và trong tài liệu nâng cấp phải viết rõ cách migrate.
+
+:: Những khác biệt thầm lặng khi nâng cấp trang cũ
+
+Phiền phức hơn cả sập là “không báo lỗi nhưng hành vi đã đổi”:
+
+::* Các khóa mới còn thiếu trong {code}config/installed.php{/code} sẽ dùng giá trị mặc định. Đa số trường hợp không sao, nhưng loại khóa {b}không ghi tức là true{/b} như {code}pretty_urls{/code}
+   phải để ý.
+::* Khi {code}requires.Nomen{/code} của plugin không được thỏa, plugin sẽ bị {b}bỏ qua thầm lặng{/b}, chỉ ghi một dòng trong {code}error_log{/code}. Sau khi nâng cấp nhớ chạy
+  {code}php bin/nomen plugins list{/code} xem có plugin nào {code}未启用{/code} không.
+::* Khi skin thiếu layout, nó sẽ quay về skin mặc định, trông “kiểu dáng hơi kỳ lạ” thay vì báo lỗi.
+::* {code}data/build.json{/code} là dấu hiệu của bản quickbuild, gói chính thức không kèm nó; khi chuyển từ bản quickbuild sang gói chính thức phải xóa nó đi,
+   nếu không trang phiên bản sẽ luôn hiển thị thông tin bản build.
+
+:: Chế độ không dùng URL tĩnh
+
+{code}app.pretty_urls{/code} trong {code}config/installed.php{/code}:
+
+::table
+| Giá trị | Hành vi |
+| --- | --- |
+| {code}true{/code} / không ghi | Đường dẫn bình thường ({code}/login{/code}) |
+| {code}false{/code} | Chế độ chuỗi truy vấn ({code}index.php?page=login{/code}) |
+::end
+
+Với trang không bật URL tĩnh, {code}Router{/code} lấy đường dẫn từ {code}$_GET['page']{/code}, {code}Response::redirect(){/code} và các liên kết nội bộ trong template sẽ bị
+{code}Url::filterHtml(){/code} viết lại. {b}Plugin và skin không cần sửa code vì điều này{/b}, nhưng địa chỉ tuyệt đối viết tay phải đi qua {code}Url::to(){/code}:
+
+::code php
+$url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
+::end
+
+{code}<a href="/example">{/code} tự viết trong chế độ chuỗi truy vấn sẽ bị {code}filterHtml(){/code} đổi đi (chỉ đổi những địa chỉ không có tệp thực tồn tại dưới {code}public/{/code}),
+nên thường không cần bận tâm; nhưng địa chỉ ghép bằng JS thì không đổi được, phải tự gọi {code}window.Nomen.url(){/code}.
+
+:: Môi trường chạy
+
+::table
+| Mục | Yêu cầu |
+| --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 (CI chạy cả ba mức) |
+| Extension | {code}openssl{/code}, {code}pdo_mysql{/code} hoặc {code}pdo_sqlite{/code}; tùy chọn: {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
+| SQLite | 3.35+ |
+::end
+
+Không có {code}openssl{/code} thì OIDC chỉ phát OAuth thường (không phát id_token); không có {code}gd{/code} thì tải lên ảnh đại diện bị hạ cấp thành điền liên kết;
+không có {code}fileinfo{/code} thì tải lên dựa vào phần mở rộng tên tệp để nhận diện; không có {code}redis{/code} thì phiên và bộ nhớ đệm quay về tệp / cơ sở dữ liệu.
+
+{b}Các lần hạ cấp này đều thầm lặng{/b}, {code}php bin/nomen doctor{/code} sẽ liệt kê năng lực của môi trường hiện tại.
+
+:: Cách viết migration tương thích
+
+Khi viết migration, hãy giả định “phiên bản của trang này có thể rất cũ”:
+
+::code sql
+-- 好：可空列，老数据不用回填
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
+
+-- 坏：非空列没有默认值，老数据直接违反约束
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
+::end
+
+Những thay đổi không thể đảo ngược (xóa cột, đổi kiểu) phải nằm riêng một phiên bản, và trước hết cho mọi code đang đọc nó ngừng đọc, rồi mới xóa.
+
+:: Danh sách kiểm tra
+
+::* [ ] Trước khi nâng cấp đã sao lưu cơ sở dữ liệu và tệp, bản sao lưu không nằm trong web root
+::* [ ] Cả {code}upgrade{/code} và {code}plugins migrate{/code} đều đã chạy
+::* [ ] Trong {code}plugins list{/code} không có plugin bị bỏ qua thầm lặng
+::* [ ] {code}/api/version{/code} là số mới
+::* [ ] Trang phiên bản không còn {code}data/build.json{/code} sót lại
+::* [ ] Trang không dùng URL tĩnh đã kiểm tra thử các liên kết nội bộ

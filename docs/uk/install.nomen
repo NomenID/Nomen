@@ -1,0 +1,204 @@
+<h1>Встановлення</h1>
+
+Є два способи встановлення: веб-майстер (рекомендований) і командний рядок. Після встановлення потрібно зробити кілька речей — якщо їх пропустити, залишаться проблеми.
+
+:: Вимоги до середовища
+
+::table
+| Пункт | Вимога | Команда перевірки |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| Розширення | {code}openssl{/code}, {code}pdo_mysql{/code} або {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| Необов'язкові розширення | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | Те саме, що вище |
+| База даних | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| Веб-сервер | nginx (Apache теж підійде; у прикладах — nginx) | — |
+::end
+
+Відсутність необов'язкового розширення дає {b}деградацію{/b} без помилки: без {code}gd{/code} завантаження аватара перетворюється на вставлення посилання, без {code}fileinfo{/code} визначення йде за розширенням файлу, без {code}redis{/code} сесії та кеш відкочуються на файли. {code}php bin/nomen doctor{/code} перелічить поточні можливості.
+
+Argon2 теж необов'язковий: якщо PHP зібрано без Argon2, паролі автоматично переходять на bcrypt, а в журналі з'являється запис {code}[SECURITY] 密码哈希配置已降级{/code}. На хостах з обмеженою пам'яттю можна у {code}config/passwords.php{/code} знизити {code}memory_cost{/code} до 19456 (19 МіБ) і продовжувати використовувати Argon2id.
+
+:: 1. Розміщення файлів
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<版本>.zip -d nomenid
+::end
+
+{b}web root має вказувати на {code}public/{/code}, а не на корінь проєкту.{/b} Якщо вказати неправильно, {code}config/{/code} та {code}data/{/code} можна буде завантажити.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Без {code}try_files{/code} відкривається лише головна сторінка; без {code}/plugin-assets/{/code} зникнуть усі стилі плагінів; без {code}/.well-known/{/code} документ виявлення OIDC віддасть 404.
+
+:: 2. Права
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+Файли, розпаковані з релізного пакування, часто мають права 666; {b}їх обов'язково треба змінити на 644{/b}, інакше панель і скрипти не зможуть їх змінити, а файли можуть сприйматися як виконувані.
+
+:: 3. Запуск майстра встановлення
+
+Відкрийте корінь сайту в браузері — відбудеться редирект 302 на {code}/nomen-install/{/code}. Кроки:
+
+::# {b}Перевірка середовища{/b}: розширення, права на запис у каталоги, версія PHP. Спочатку виправте те, що позначено червоним.
+::# {b}База даних{/b}: вкажіть хост, назву бази, користувача та пароль. {b}Використовуйте окремий обліковий запис цієї бази, а не root{/b}.
+::# {b}Інформація про сайт{/b}: назва сайту, адреса (починається з {code}https://{/code}, без косої риски в кінці), мова за замовчуванням і чи дозволено перемикати мову.
+   На цьому кроці є й перемикач «короткі адреси» — вимкніть його, якщо на сервері не налаштовано псевдостатику.
+::# {b}Адміністратор{/b}: логін, e-mail, пароль.
+::# {b}Розширення{/b}: позначте плагіни, які потрібно ввімкнути.
+::# {b}Пошта{/b}: SMTP. Можна лишити порожнім, заповнити пізніше в панелі.
+::# {b}Підтвердження{/b}: перевірте все й натисніть «встановити».
+
+Після встановлення видаліть або перейменуйте {code}public/nomen-install/{/code} (необов'язково, але на публічних сайтах видаляти рекомендується).
+
+:: 4. Обов'язково після встановлення
+
+::: 1. Задати pepper
+
+::code env
+APP_PEPPER=<64 位随机字符串>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}Щойно з'явилися користувачі, pepper міняти не можна{/b}: він бере участь у всіх хешах паролів; якщо його змінити, ніхто не зможе ввійти, і відкотити це неможливо. Майстер встановлення згенерує його, але {b}під час перенесення старого сайту з іншої програми перевірте налаштування{/b}. Якщо він не заданий, у журналі помилок з'являється {code}[SECURITY] APP_PEPPER 未配置{/code}.
+
+::: 2. Вимкнути налагодження
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. Налаштувати SMTP
+
+Без налаштування теж працює, просто листи не надсилаються (активація після реєстрації, відновлення пароля та сповіщення мовчки пропускаються).
+
+::: 4. Усе перевірити
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://你的站点/api/version
+::end
+
+{code}doctor{/code} повідомить про підключення до бази, права каталогів, pepper та необов'язкові розширення.
+
+Плагіни на кшталт GeoIP і пошуку потребують додаткових залежностей (geoip2 / mmdb, зовнішня пошукова система); без них вони теж працюють, просто функції порожні; спосіб встановлення — у {link:plugins/index.md|Офіційні плагіни}.
+
+:: 5. Встановлення з командного рядка
+
+Якщо не хочете користуватися веб-майстром:
+
+::code bash
+php bin/nomen install
+::end
+
+Інтерактивно ставить ті самі запитання. Підходить для встановлення за скриптом; після встановлення — ті самі чотири пункти, що вище.
+
+:: 6. Оновлення
+
+Починаючи з 1.9.1 рекомендується використовувати {code}bin/nomen deploy{/code}: він працює за тими самими правилами, що й автоматичні оновлення — спочатку репетиція, після підтвердження автоматичне резервне копіювання, пропуск приватних файлів сайту та запуск міграцій.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+::end
+
+При ручній заміні:
+
+::code bash
+# 1. 备份
+mysqldump --single-transaction -u<用户> -p <库> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. 替换文件，排除这些
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini（被 chattr +i 锁着）
+#    config/autoupdate.php（改过更新源 / 备份 / 计划的话）
+#
+#    plugins.php 和 skins.php 里的 enabled 列表是站点配置，不是发行包模板——
+#    被包覆盖会把你启用的插件 / 皮肤重置回默认。
+
+# 3. 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. 验证
+curl -s https://你的站点/api/version
+::end
+
+Сайт також може сам пройти {link:ops/auto-update.md|автоматичне оновлення}: спочатку робить резервну копію бази та файлів, потім перезаписує, мігрує й повертається.
+
+Подробиці оновлення та «що вважається руйнівною зміною» — у {link:internals/compatibility.md|Сумісність та оновлення}.
+
+:: 7. Запуск локально
+
+Можна працювати і без nginx: вбудованого сервера PHP достатньо:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} імітує {code}try_files{/code} з nginx:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// PHP 内置服务器对带扩展名的地址会把 SCRIPT_NAME 设成请求路径本身，
+// 真实 nginx 下是 /index.php。不修正的话 /plugin-assets/*.css、/sitemap.xml 会 404。
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: Усунення неполадок
+
+::table
+| Симптом | Причина |
+| --- | --- |
+| Усі сторінки віддають 404, відкривається лише головна | Немає {code}try_files{/code} |
+| Адреси каталогів ({code}/w/{/code}) віддають 404 | У {code}try_files{/code} немає {code}$uri/{/code} |
+| Стилі плагінів зникли, сторінки відкриваються | У vhost є {code}location ~ .*\.(js|css)?${/code}, який перехоплює запити раніше за PHP; додайте {code}^~ /plugin-assets/{/code} |
+| 500, а в журналі є {code}[nomen] [xxxxxxxx]{/code} | Візьміть цей номер і виконайте grep по журналу помилок |
+| Постійний редирект 302 на {code}/nomen-install/{/code} | {code}config/installed.php{/code} не створено; встановлення не завершено |
+| Ніхто не може ввійти | Змінився pepper, або база й {code}installed.php{/code} не з одного комплекту |
+| Китайські символи перетворюються на знаки питання | Підключення до бази не використовує utf8mb4 |
+::end
+
+:: Контрольний список
+
+::* [ ] root вказує на {code}public/{/code}
+::* [ ] У {code}try_files{/code} є {code}$uri/{/code}; {code}/plugin-assets/{/code} та {code}/.well-known/{/code} пропускаються
+::* [ ] Власник файлів {code}www:www{/code}, 644; каталоги для запису 775
+::* [ ] {code}APP_PEPPER{/code} — випадкове значення, збережене в надійному місці
+::* [ ] {code}APP_DEBUG{/code} вимкнено
+::* [ ] SMTP налаштовано (або ви свідомо не збираєтеся надсилати листи)
+::* [ ] {code}/api/version{/code} відповідає
+::* [ ] Скрипт резервного копіювання підключено

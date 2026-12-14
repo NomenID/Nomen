@@ -1,0 +1,37 @@
+<h1>Nền tảng mở</h1>
+
+Một lối vào tự phục vụ cho ứng dụng của bên thứ ba: nhà phát triển đăng ký, tạo ứng dụng OAuth, đổi địa chỉ callback và phạm vi. {b}Có thể tạo ứng dụng trong trang quản trị ngay cả khi chưa cài đặt nó{/b}; 
+{code}OAuthClients{/code} của lõi không phụ thuộc vào trình cắm.
+
+:: Bật ở đâu
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{"base_path": "/open"}
+::end
+
+Có thể đổi từ trang «Điểm kết nối» trong trang quản trị. Địa chỉ mặc định {code}/open{/code}.
+
+:: Nhà phát triển làm được gì
+
+::table
+| Địa chỉ | Chức năng |
+| --- | --- |
+| {code}/open{/code} | Trang chủ của cổng thông tin |
+| {code}/open/dashboard{/code} | Ứng dụng của tôi |
+| {code}/open/apps/create{/code} | Tạo ứng dụng mới |
+| {code}/open/apps/{clientId}{/code} | Chi tiết, đổi cấu hình, đặt lại secret, xóa |
+| {code}/open/settings{/code} | Hồ sơ nhà phát triển |
+::end
+
+Quản trị viên thấy mọi ứng dụng trong trang «Ứng dụng» của trang quản trị và có thể bật/tắt tài khoản nhà phát triển trong trang «Nhà phát triển».
+
+:: Sau khi vô hiệu hóa
+
+Ứng dụng vẫn còn và vẫn ủy quyền được; chỉ là nhà phát triển không còn thấy giao diện quản lý. Luồng ủy quyền và token của lõi hoàn toàn không bị ảnh hưởng.
+
+:: Chi tiết
+
+Bảng dữ liệu, danh sách route, bẫy: xem {link:plugins/open-platform.md|Trình cắm chính thức / Open Platform}.
+Bên kết nối dùng các ứng dụng này để lấy danh tính như thế nào: xem {link:oidc.md|OpenID Connect}.

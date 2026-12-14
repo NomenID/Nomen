@@ -1,0 +1,140 @@
+<h1>資料模型</h1>
+
+30 張資料表，中心是 {code}users{/code}。資料表之間{b}沒有外鍵約束{/b}，引用關係靠應用層維護——這樣刪使用者、搬庫、灌測試資料都不會
+被約束擋住，代價是孤兒列得自己清。
+
+:: 帳號
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+權限還有一張 {code}group_rules{/code}：後台「權限」頁寫下的覆蓋授權（組 × 能力 = 允許 / 拒絕），按組名和 {code}user_groups{/code} 關聯，
+不掛在具體使用者下。
+
+幾個容易踩的坑：
+
+::* {code}users.email{/code} 是{b}舊欄位{/b}，多信箱的真實資料在 {code}user_emails{/code}。判斷「有沒有驗證過的信箱」要兩邊一起看。
+::* {code}users.unid{/code} 是 26 位 ULID，{b}對外只露出這個{/b}；{code}users.id{/code} 仍然是自增主鍵，外掛和鉤子看到的都是 int。
+::* {code}email_verified{/code} 只管主信箱。孩子帳號沒有自己的信箱時，走家長確認（{code}FamilyHelper::guardianConfirmed(){/code}）。
+::* 裝置是「見過就記」，不是白名單：{code}trusted_at{/code} 只影響兩步驟驗證的策略判斷。
+
+:: 第三方身分與 sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+{code}user_app_subjects{/code} 是 OIDC 的關鍵：{b}{code}sub{/code} 按應用生成{/b}，同一個使用者在不同應用拿到的 sub 不同，應用之間
+沒辦法拿 sub 串號。別把 {code}users.id{/code} 發給接入方。
+
+已驗證信箱的第三方身分會自動合併到同信箱的帳號；未驗證或沒給信箱就建立新帳號。
+
+:: 開放平台
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+令牌資料表裡{b}沒有明文{/b}。明文只在簽發那一次回傳給應用，之後弄丟就只能重新授權。
+
+:: 家庭與復原
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+{code}account_recovery_requests{/code} 裡有一次性的復原令牌（雜湊值）和證明材料路徑。工單審核通過後會發出一條
+7 天有效的一次性連結，用掉即作廢。
+
+:: 站台運行
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+{code}cache_items{/code} 和 {code}plugin_migrations{/code} 是{b}可以丟的{/b}：清快取不影響業務，遷移記錄丟了下一次
+{code}plugins migrate{/code} 會重跑（所以遷移腳本要能重複執行，或確認自己沒跑過）。
+
+:: 哪些必須備份
+
+::table
+| 資料表 | 弄丟了會怎樣 |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | 帳號全沒了 |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | 使用者的二驗和生物辨識全失效，只能走復原流程 |
+| {code}oauth_clients{/code} | 所有接入方立刻失效 |
+| {code}site_settings{/code} | 後台設定回到 {code}config/{/code} 預設值 |
+| {code}activity_logs{/code} / {code}notifications{/code} | 歷史紀錄丟失，業務不受影響 |
+::end
+
+{code}cache_items{/code} / {code}plugin_migrations{/code} 弄丟了基本無感。
+
+:: UNID 的取捨
+
+主鍵仍然是自增 int：改主鍵要動所有關聯資料表、外掛契約、鉤子參數，破壞性太大。所以另加一列 {code}unid{/code}：
+
+::* 新裝站的 {code}schema.sql{/code} 裡是 {code}NOT NULL{/code}，由插入程式碼顯式生成（{code}Unid::generate(){/code}）。
+::* 舊站升級走遷移加{b}可空{/b}欄，{code}php bin/nomen upgrade{/code} 裡 {code}Unid::backfill(){/code} 分批補（每批 500 列）。
+::* 後台的 URL、日誌、CSV 用 UNID；外掛拿到的仍然是 int。
+
+哪些資料表有 {code}unid{/code}：{code}users{/code}、{code}activity_logs{/code}、{code}account_recovery_requests{/code}、{code}family_groups{/code}。
+其他資料表不對外露號，不加。
+
+:: 兩種資料庫
+
+{code}database/schema.sql{/code}（MySQL/MariaDB）和 {code}database/schema.sqlite.sql{/code}（SQLite）是{b}並列維護{/b}的，
+遷移腳本也是成對的（{code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code}）。
+
+寫 SQL 時注意兩邊的差異：
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | 沒有 |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + 應用層校驗 |
+::end
+
+改資料表結構時{b}兩份都要改{/b}，本地兩種都跑過一遍再交付。CI 只跑 SQLite（{code}tests/run.php{/code}），MySQL 的語法錯誤
+要自己本地驗。
+
+:: 查詢
+
+外掛查自己的資料表用 {code}Database::getInstance(){/code} 拿 PDO，跟著站台的驅動走：
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+三條規矩：
+
+::* {b}一律預編譯{/b}，別把使用者輸入拼進 SQL。
+::* 別在迴圈裡查庫（那種一次沒查完又再來一次的那種），要嘛一次用 {code}IN (...){/code} 撈回來，要嘛用快取。
+::* 大資料表分頁用 {code}WHERE id < :last ORDER BY id DESC LIMIT n{/code}，別用 {code}LIMIT offset, n{/code} —— 翻到後面會越來越慢。

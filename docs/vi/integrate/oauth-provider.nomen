@@ -1,0 +1,122 @@
+<h1>Kết nối nhà cung cấp danh tính bên ngoài</h1>
+
+Ngoài GitHub / Google / Microsoft / CaelLabID có sẵn, bạn có thể kết nối bất kỳ nhà cung cấp OAuth2 tiêu chuẩn nào. Cấu hình được thay đổi trong
+phần「Phương thức đăng nhập」trên trang quản trị, không viết vào mã nguồn.
+
+:: Tạo trong trang quản trị
+
+Trang quản trị →「Phương thức đăng nhập」→ Tạo nhà cung cấp mới. Các trường:
+
+::table
+| Trường | Mô tả |
+| --- | --- |
+| slug | Được dùng trong URL. {code}/auth/<slug>/redirect{/code} |
+| Tên | Văn bản trên nút; viết cụm từ gốc tiếng Anh (nó sẽ đi qua {code}t(){/code}) |
+| Loại | Hiện chỉ có {code}oauth2{/code} |
+| URL ủy quyền | Nơi trình duyệt được chuyển hướng đến |
+| URL token | Nơi trao đổi token |
+| URL thông tin người dùng | Nơi lấy hồ sơ (profile) |
+| URL danh sách email | Tùy chọn; dùng khi lấy nhiều email |
+| scopes | Phân cách bằng khoảng trắng, ví dụ {code}read:user user:email{/code} |
+| Ánh xạ trường | Khóa nào trong JSON của bên kia là ID duy nhất / email / tên hiển thị / hình đại diện |
+| Phương thức xác thực token | {code}post{/code} (mặc định) hoặc {code}basic{/code} |
+::end
+
+{b}URL callback có định dạng cố định trong site{/b}; nó được hiển thị theo thời gian thực trên trang quản trị, kèm nút sao chép:
+
+::code
+https://trang-cua-ban/auth/<slug>/callback
+::end
+
+Nhập URL này vào trang quản trị của ứng dụng bên kia. Nó phải khớp {b}từng byte một{/b}, bao gồm cả http/https và dấu gạch chéo ở cuối.
+
+:: Preset
+
+URL và ánh xạ trường của bốn nhà cung cấp được cấu hình sẵn (preset) trong {code}config/identity-providers.php{/code} và sẽ tự động điền khi bạn tạo mới trong trang quản trị. Sửa tệp này chỉ ảnh hưởng đến giá trị khởi tạo
+  {b}khi tạo mới{/b}; những gì đã tạo trong trang quản trị sẽ theo cơ sở dữ liệu.
+
+::table
+| Preset | Ghi chú ánh xạ trường |
+| --- | --- |
+| GitHub | {code}subject_field: id{/code}; email phải được lấy riêng qua {code}emails_url{/code} |
+| Google | Có {code}email_verified{/code} |
+| Microsoft | Dùng {code}sub{/code} làm ID, không phải {code}id{/code} |
+| CaelLabID | {code}avatar{/code} là đường dẫn tương đối trong site, cần thêm tiền tố |
+::end
+
+:: Ý nghĩa thực tế của ánh xạ trường
+
+JSON mà bên kia trả về trông như thế này (ví dụ):
+
+::code json
+{
+  "id": 12345,
+  "login": "someone",
+  "name": "Someone",
+  "email": "someone@example.com",
+  "avatar_url": "https://..."
+}
+::end
+
+Ánh xạ trường điền như sau:
+
+::code json
+{
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": ""
+}
+::end
+
+::* {code}subject_field{/code} là {b}ID duy nhất{/b} và phải ổn định, không thay đổi. Dùng email làm ID là sai—email có thể thay đổi.
+::* Để trống {code}email_verified_field{/code} nghĩa là {b}tin tưởng email mà bên kia trả về{/b}. Nếu bên kia có cờ xác minh (ví dụ {code}email_verified: true{/code}) thì hãy điền vào; nếu không,
+   email chưa xác minh cũng có thể tự động gộp vào tài khoản hiện có, tức là mở đường cho kẻ mạo danh.
+::* Nếu trường là {b}đường dẫn chấm{/b} (dotted path) thì sẽ đọc theo kiểu lồng nhau (như {code}user.email{/code}); xem gợi ý trên trang quản trị.
+
+:: Chỉ gộp email đã xác minh
+
+Khi email của bên kết nối đã được{b}xác minh{/b} và trùng với email đã xác minh của một tài khoản trong site, nó sẽ được gộp vào tài khoản đó; nếu không sẽ tạo tài khoản mới.
+
+Quy tắc này quyết định xem「có thể dùng email làm danh tính xuyên site hay không」:
+
+::* Đã xác minh → là cùng một người, gộp.
+::* Chưa xác minh → có thể do người khác đăng ký; tạo tài khoản riêng, không gộp.
+
+:: Hủy liên kết và xung đột
+
+Người dùng có thể hủy liên kết danh tính bên thứ ba trong「Cài đặt」. Sau khi hủy liên kết, tài khoản vẫn còn; chỉ là không thể đăng nhập qua lối vào đó nữa.
+
+Một tài khoản có thể liên kết với nhiều nhà cung cấp. Nếu hai danh tính trỏ đến cùng một email nhưng một trong hai chưa từng được xác minh, mỗi danh tính sẽ có tài khoản riêng—đây là hành vi được mong đợi.
+
+:: Bẫy khi dùng nhà cung cấp tùy chỉnh
+
+::* {b}PKCE{/b}: nếu bên kia yêu cầu PKCE ({code}S256{/code}), hãy đánh dấu khi tạo trong trang quản trị; Nomen tự tạo và xác minh verifier.
+::* {b}Phương thức xác thực token{/b}: GitHub dùng {code}post{/code}; một số dịch vụ chỉ chấp nhận {code}Authorization: Basic{/code}. Nếu điền sai, triệu chứng là {code}invalid_client{/code}.
+::* {b}Dấu phân cách scope{/b}: hầu hết là khoảng trắng. Một số ít dịch vụ yêu cầu dấu phẩy; loại đó phải đổi sang triển khai tùy chỉnh.
+::* {b}URL thông tin người dùng cần token{/b}: Nomen tự động kèm theo {code}Authorization: Bearer <token>{/code}.
+::* {b}Dữ liệu trả về không phải JSON{/b}: một số dịch vụ trả về dạng biểu mẫu hoặc cần header {code}Accept{/code} cụ thể; loại đó phải viết bộ chuyển đổi (adapter) riêng.
+
+:: Xử lý sự cố
+
+Khi luồng đăng nhập bị kẹt, trước tiên hãy xem trình duyệt dừng ở tên miền nào:
+
+::table
+| Dừng ở đâu | Ý nghĩa |
+| --- | --- |
+| Tên miền của bên kia | Chuyện phía bên kia: tài khoản chưa đăng nhập, ứng dụng chưa được ủy quyền, URL callback chưa được đăng ký |
+| {code}/auth/<slug>/callback{/code} của site bạn nhưng lỗi 500 | Ánh xạ trường hoặc trao đổi token sai; xem nhật ký lỗi |
+| Quay lại {code}/login{/code} của site bạn, đăng nhập không thành công | {code}state{/code} trong callback không khớp, hoặc logic tạo người dùng từ chối (email bị chính sách chặn) |
+::end
+
+Nhật ký sẽ có mã trạng thái và nội dung lỗi mà bên kia trả về; {b}không bao gồm token{/b}.
+
+:: Danh sách kiểm tra
+
+::* [ ] URL callback đã được nhập từng byte một vào trang quản trị của bên kia
+::* [ ] {code}subject_field{/code} dùng trường ổn định, không thay đổi
+::* [ ] {code}email_verified_field{/code} đã điền (nếu bên kia cung cấp)
+::* [ ] scopes yêu cầu email (nếu không sẽ không lấy được email)
+::* [ ] Nhà cung cấp này đang ở trạng thái bật trong trang quản trị
+::* [ ] Đăng nhập một lần qua bên kia bằng tài khoản mới và xác nhận cả việc tạo tài khoản lẫn đăng nhập đều hoạt động

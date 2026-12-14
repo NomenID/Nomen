@@ -1,0 +1,102 @@
+<h1>Phát hành giao diện</h1>
+
+Giao diện là một dự án độc lập: kho riêng, số phiên bản riêng, giấy phép riêng, không liên quan đến nhịp phát hành của lõi.
+
+:: Số phiên bản
+
+{code}major.minor.patch{/code}, ghi vào trường {code}version{/code} trong {code}skin.json{/code}:
+
+::table
+| Vị trí | Khi nào tăng |
+| --- | --- |
+| {code}patch{/code} | Đổi màu sắc, sửa bố cục, đổi nội dung chữ |
+| {code}minor{/code} | Thêm thứ mới: ghi đè template mới, mục cấu hình mới, partial mới |
+| {code}major{/code} | Cấu trúc bố cục thay đổi, hoặc một bố cục mà lõi cũ hỗ trợ không còn được hỗ trợ |
+::end
+
+:: Bản kê khai
+
+::code json
+{
+    "name": "Example",
+    "version": "1.0.0",
+    "description": "A calm paper-like skin with a narrow column",
+    "license": "Apache-2.0",
+    "author": ["Your Name"]
+}
+::end
+
+::* {code}description{/code} chứa {b}câu tiếng Anh gốc{/b}; khi hiển thị nó đi qua {code}t(){/code}, còn bản dịch nằm trong {code}i18n/<ngôn ngữ>.json{/code}.
+::* {code}license{/code} là mã định danh SPDX, phải khớp với toàn bộ nội dung {code}LICENSE{/code} trong thư mục.
+::* {code}slug{/code} chỉ là tên thư mục; không cần viết vào bản kê khai.
+
+:: Quy tắc bật
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'example',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+::* {code}default{/code} là giao diện mặc định của trang; biến môi trường {code}DEFAULT_SKIN{/code} được ưu tiên.
+::* {code}enabled{/code} là danh sách giao diện được phép dùng; trang cài đặt của người dùng chỉ liệt kê các giao diện này. Không viết cả khóa nghĩa là không giới hạn.
+::* Khi {b}{code}default{/code} trỏ đến một giao diện không tồn tại, nó tự động rơi xuống giao diện dùng được đầu tiên trong danh sách{/b}, nên trang không bị trắng màn hình.
+::* Lựa chọn của chính người dùng được ưu tiên: cài đặt tài khoản → cookie → mặc định của trang. Vì vậy khi quản trị viên đổi giao diện mặc định, người dùng cũ vẫn thấy giao diện họ đã chọn.
+
+:: Cài đặt
+
+Tải zip từ Release, giải nén vào {code}skins/{/code} của trang, xác nhận {code}skins/example/skin.json{/code} tồn tại; rồi ghi {code}example{/code} vào {code}enabled{/code}.
+
+CSS / JS nằm trong {code}assets/{/code} riêng của giao diện; lõi sẽ phục vụ chúng từ {code}/skin-assets/example/{/code}, không cần sao chép vào {code}public/{/code}. Trong bố cục, dùng
+{code}Skins::assetUrl($self, 'file.css'){/code} để tạo địa chỉ.
+
+:: Trước khi phát hành
+
+::code bash
+# 1. 清单能读
+php bin/nomen doctor
+
+# 2. 25 份词条齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find skins/example -name '*.php' -exec php -l {} \;
+::end
+
+Sau đó bấm qua danh sách kiểm tra này bằng tay:
+
+::* [ ] Trang chủ (mỗi chế độ trong ba chế độ một lần)
+::* [ ] {code}/login{/code} {code}/register{/code} (biểu mẫu gửi được)
+::* [ ] {code}/special/version{/code} {code}/special/lang{/code}
+::* [ ] {code}/dashboard{/code} {code}/settings{/code} sau khi đăng nhập (bố cục {code}app{/code})
+::* [ ] {code}/admin{/code} (bố cục {code}admin-app{/code})
+::* [ ] Xem chế độ sáng và chế độ tối mỗi chế độ một lần
+::* [ ] Xem RTL một lần bằng tiếng Ả Rập
+::* [ ] Xem một lần ở bề rộng màn hình điện thoại
+
+:: Commit và phát hành
+
+::code bash
+git tag v1.0.0
+git push origin main --tags
+::end
+
+Viết ghi chú Release theo {b}những thay đổi nhìn thấy được{/b} ("trang đăng nhập đổi thành hai cột, xếp chồng trên màn hình hẹp"), đừng viết tiêu đề commit.
+Giao diện không cần trang tải xuống riêng; {code}git clone{/code} chính là cách cài đặt.
+
+:: Đi kèm với gói lõi
+
+Trong các giao diện chính thức, hiện chỉ có {code}nomen-2026{/code} đi kèm với gói phát hành ({code}nomen-ssr{/code} chuyển sang cài đặt thủ công từ 2026-11-25). Giao diện của bên thứ ba muốn vào gói thì phải sửa {code}$bundledSkins{/code} trong {code}code-scripts/build-dist.php{/code} của lõi, và chấp nhận rằng "mọi trang mới sẽ mang theo nó". Nhìn chung không nên — giao diện là lựa chọn về hình thức; để chủ trang tự clone thì phù hợp hơn.
+
+:: Kiểm tra lại sau khi nâng cấp lõi
+
+Khi lõi thêm biến bố cục, hook hoặc template mới, giao diện có thể phải thay đổi theo. Sau khi nâng cấp, chạy lại danh sách kiểm tra bằng tay ở trên, tập trung vào:
+
+::* Các thẻ meta ở đầu trang còn hay không (hook {code}layout.head{/code} có bị sửa không)
+::* Trang plugin còn hiển thị bình thường không (chuỗi tìm template của plugin có đổi không)
+::* Khu vực quản trị còn vào được không (đường dẫn tài nguyên trong bố cục {code}admin-app{/code})
+
+{b}Giao diện hỏng thường trông rất đáng sợ{/b} (cả trang báo 500 hoặc mất sạch style), nên giao diện chính thức phải được kiểm thử cùng với lần nâng cấp lõi.

@@ -1,0 +1,67 @@
+<h1>GeoIP: tra cứu vị trí theo IP</h1>
+
+Trang đăng ký tự điền quốc gia theo IP và nhật ký hoạt động hiển thị vị trí đăng nhập. Plugin dùng cơ sở dữ liệu GeoLite2 của MaxMind; {b}cả cơ sở dữ liệu lẫn dependency PHP đều phải tự cài{/b}——chúng không có trong gói phát hành.
+
+:: Cài đặt
+
+Đi kèm theo gói và bật mặc định, nhưng {b}nếu không có dependency thì nó chỉ chạy không{/b}:
+
+::* {code}class_exists(\GeoIp2\Database\Reader::class){/code} trả về false → chỉ hiển thị «chưa cài cơ sở dữ liệu», không báo lỗi.
+::* file mmdb không tồn tại → tương tự.
+
+Nên «đã cài nhưng không có gì xảy ra» là biểu hiện bình thường, không phải hỏng.
+
+:: Cài dependency
+
+::code bash
+cd /www/wwwroot/<站点>
+composer require geoip2/geoip2:^3.4
+::end
+
+::* {b}Đừng cài 2.x{/b}: 2.x sẽ ném {code}TypeError{/code} và fatal ngay khi {code}names{/code} là null.
+::* Dùng mirror trong nước sẽ nhanh hơn nhiều: {code}composer config repos.packagist composer https://mirrors.tencent.com/composer/{/code}.
+::* {b}Trang không có composer{/b}: tải ba gói {code}geoip2/geoip2{/code}, {code}maxmind-db/reader{/code}, {code}maxmind/web-service-common{/code} từ GitHub
+   rồi tự đặt vào {code}vendor/{/code}, hoặc cứ không cài plugin này——nó không bắt buộc.
+
+Sau đó tải cơ sở dữ liệu (cần tài khoản MaxMind; GeoLite2 miễn phí):
+
+::code bash
+mkdir -p data
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<你的key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+::end
+
+{b}Đặt vào {code}data/{/code}{/b} (mặc định là ở đó), đừng đặt vào {code}public/{/code}——đó là dữ liệu trả phí, không nên công khai cho tải về.
+
+:: Xem trạng thái
+
+Quản trị viên truy cập {code}/special/geoip{/code}: trang sẽ liệt kê thư viện PHP có hay không, đường dẫn mmdb, kích thước file, phiên bản cơ sở dữ liệu và ngày bản quyền.
+
+:: Nó thay đổi cụ thể những gì
+
+::table
+| Hành vi | Mô tả |
+| --- | --- |
+| Tự điền quốc gia ở trang đăng ký | Chỉ ảnh hưởng đến trang bật tính năng tùy chọn {code}country{/code} ({code}features.country{/code}) |
+| Hiển thị vị trí trong nhật ký hoạt động | Bản ghi đăng nhập thêm một cột quốc gia / thành phố |
+| Không chặn đăng nhập | Không tra được thì để trống; thư viện hỏng vẫn đăng nhập được |
+::end
+
+{b}Nó không sửa trường quốc gia của tài khoản{/b}——người dùng vẫn tự sửa được; tự điền chỉ để đỡ tốn công.
+
+:: Lưu ý
+
+::* {b}Cơ sở dữ liệu phải cập nhật định kỳ{/b}. GeoLite2 cập nhật hằng tuần; để mặc nửa năm thì định vị cấp thành phố sẽ lệch. Viết một cron kéo về mỗi tháng.
+::* {b}Khi IP qua CDN thì toàn là địa chỉ CDN{/b}. Nếu phía trước có Cloudflare, phải cấu hình {code}real_ip_header CF-Connecting-IP{/code};
+   không thì mọi khách truy cập đều hiện thành vị trí trung tâm dữ liệu của Cloudflare.
+::* {b}IPv6{/b}: mmdb hỗ trợ, nhưng trường {code}ip_address{/code} của bảng nhật ký là {code}varchar(45){/code}; đừng đổi thành 15.
+::* {b}Quyền riêng tư{/b}: định vị theo IP ở một số khu vực pháp lý được coi là dữ liệu cá nhân; nên nhắc đến trong chính sách quyền riêng tư.
+
+:: Danh sách kiểm tra
+
+::* [ ] Đã chạy {code}composer require geoip2/geoip2:^3.4{/code}
+::* [ ] {code}data/GeoLite2-City.mmdb{/code} tồn tại và không phải 0 byte
+::* [ ] {code}/special/geoip{/code} hiển thị «sẵn sàng»
+::* [ ] CDN truyền IP thật
+::* [ ] Có cách cập nhật cơ sở dữ liệu định kỳ

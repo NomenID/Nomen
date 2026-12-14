@@ -1,0 +1,123 @@
+<h1>Статичні ресурси</h1>
+
+CSS / JS теми оформлення лежать у її власному каталозі {code}assets/{/code}, а віддаються маршрутом ядра {code}/skin-assets/<slug>/{/code} з хешем вмісту й кешем на 7 днів. Не копіюйте більше файли в {code}public/assets/skins/{/code}.
+
+CSS ядра знаходиться у {code}public/css/{/code}, його використовують усі теми оформлення. {b}Тема оформлення не повинна змінювати файли ядра{/b} — під час оновлення їх буде перезаписано.
+
+:: Винесіть у файли
+
+::code
+skins/example/
+├── skin.json
+├── layouts/default.php
+└── assets/
+    ├── skin.css
+    └── skin.js
+::end
+
+У макеті адресу генеруйте через {code}Skins::assetUrl(){/code}:
+
+::code php
+<?php $self = basename(dirname(__DIR__)); ?>
+<link rel="stylesheet" href="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.css') ?>">
+<script src="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.js') ?>"></script>
+::end
+
+Значення {code}?v={/code} — це перші 8 символів md5 вмісту файлу; воно змінюється автоматично під час зміни файлу, тож вручну його писати не треба. Ресурси віддаються лише тоді, коли тему оформлення встановлено (існує {code}skins/<slug>/skin.json{/code}); обхід шляху (path traversal) і розширення поза білим списком відхиляються. Ця можливість потребує Nomen 1.14.3+.
+
+Мікроправки на кілька десятків рядків можна вбудувати прямо в макет, але їх не можна кешувати, і з кожною правкою вся сторінка зростає; для справжньої теми оформлення використовуйте {code}assets/{/code}, як описано вище.
+
+:: CSS-змінні
+
+Щоб змінити кольорову схему, тема оформлення просто перевизначає ці змінні — не змінюйте кольори всередині селекторів. У ядрі ({code}public/css/style.css{/code}) визначено набір (типова — темна тема,
+світла — у блоці {code}[data-theme="light"]{/code}); темі оформлення достатньо перевизначити {code}:root{/code} і {code}[data-theme="light"]{/code}:
+
+::code css
+:root {
+    --color-bg: #0d1117;              /* 页面底色 */
+    --color-bg-secondary: #161b22;    /* 卡片、面板 */
+    --color-bg-tertiary: #21262d;     /* 更浅一层 */
+    --color-border: #30363d;
+    --color-border-hover: #484f58;
+    --color-text: #e6edf3;
+    --color-text-muted: #8b949e;      /* 次要文字 */
+    --color-text-subtle: #6e7681;     /* 更弱的说明 */
+    --color-primary: #2f81f7;         /* 品牌色 / 主按钮 */
+    --color-primary-hover: #1f6feb;
+    --color-primary-light: rgba(47, 129, 247, 0.15);
+    --color-danger: #f85149;
+    --color-success: #3fb950;
+    --color-warning: #d29922;
+    --color-radius: 8px;
+    --color-radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+::end
+
+Для світлої теми напишіть {code}[data-theme="light"] { --color-bg: #ffffff; ... }{/code}. {b}Треба надати обидва набори{/b} — інакше під час перемикання теми користувач побачить, що половина кольорів не змінилася.
+
+Використання в компонентах:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--color-radius);
+}
+
+.example-card__hint {
+    color: var(--color-text-muted);
+}
+::end
+
+Додавання резервного значення {code}var(--color-bg-secondary, #161b22){/code} надійніше: якщо тема оформлення забуде визначити змінну, колір не стане прозорим.
+
+:: Темна / світла тема
+
+::* Лише один набір кольорів = підтримка лише однієї теми. Або напишіть обидва набори, або все переведіть на змінні.
+::* Фінальне значення теми макет записує в {code}<html data-theme>{/code}: без уподобання користувача воно слідує за системою, а користувач може закріпити світлу / темну. CSS компонентів розпізнає лише {code}[data-theme="light"]{/code}; не слухайте {code}prefers-color-scheme{/code} самостійно — це конфліктуватиме з локальним уподобанням сайту.
+::* Запобігання миготінню першого екрана: у макеті перед CSS вбудованим скриптом задайте {code}data-theme{/code} (цей код є в каркасі).
+
+:: RTL
+
+Арабська, іврит і перська потребують дзеркального відображення. У ядрі є {code}public/css/rtl.css{/code}; він завантажується для RTL-мов:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+У власному CSS теми оформлення не пишіть напрямлені властивості на кшталт {code}margin-left{/code} / {code}padding-right{/code}; використовуйте {code}margin-inline-start{/code},
+{code}padding-inline-end{/code}, {code}text-align: start{/code}. Якщо написати напрямлені властивості, їх доведеться дзеркалити ще й у {code}rtl.css{/code} — це легко пропустити.
+
+{code}<html dir="...">{/code} виводить макет ({code}I18n::dir(){/code}) — не зашивайте жорстко {code}ltr{/code}.
+
+:: Шрифти
+
+У {code}--font{/code} уже закладено резервний шрифт для китайської ({code}Noto Sans SC{/code}). Щоб змінити шрифт теми оформлення:
+
+::code css
+:root {
+    --font: "Inter", -apple-system, "Noto Sans SC", sans-serif;
+}
+::end
+
+Власні файли шрифтів кладіть у {code}assets/fonts/{/code}, а в CSS використовуйте відносний шлях {code}url("fonts/foo.woff2"){/code} — оскільки CSS віддається з {code}/skin-assets/<slug>/skin.css{/code}, відносний шлях розв'язується у власний каталог {code}assets/{/code} теми. {code}.woff2{/code} — пріоритетно, {code}.woff{/code} — як запасний варіант.
+{b}Не підключайте зовнішні CDN шрифтів{/b} — у деяких регіонах вони просто не завантажуються, і сторінка блиматиме.
+
+:: Зображення
+
+::* Для іконок теми оформлення віддавайте перевагу SVG; кладіть їх у {code}assets/{/code}.
+::* У CSS використовуйте відносний шлях {code}url("images/foo.svg"){/code} або генеруйте абсолютну адресу в PHP за допомогою {code}Skins::assetUrl($self, 'images/foo.svg'){/code}.
+::* Декоративним зображенням дайте {code}alt=""{/code}, а зображення, що несуть інформацію, опишіть у {code}alt{/code}.
+
+:: Контрольний список
+
+::* [ ] Ресурси генеруються через {code}Skins::assetUrl(){/code}, немає вручну написаних шляхів {code}/assets/skins/{/code}
+::* [ ] Переглянуто у світлій темі (а не лише в темній)
+::* [ ] Переглянуто з RTL-мовою
+::* [ ] Відкривалося на телефоні, немає горизонтальної смуги прокручування
+::* [ ] Жоден файл у {code}public/css/{/code} не змінено

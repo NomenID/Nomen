@@ -1,0 +1,184 @@
+<h1>故障排除</h1>
+
+按現象查。每一條都寫明「先看什麼」和「怎麼確認」，不要一上來就重啟。
+
+:: 網站打不開
+
+先分清楚是{b}網路層{/b}還是{b}應用層{/b}。
+
+::code bash
+# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
+nc -zv example.com 443
+nc -zv example.com 22
+
+# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+::end
+
+::table
+| 結果 | 判斷 |
+| --- | --- |
+| TCP 都不通 | 機器或網路的問題，不是 Nomen |
+| TCP 通、HTTP 無回應 | 應用層堵住了：PHP-FPM 跑滿、資料庫連不上 |
+| HTTP 有回應但是 5xx | 看錯誤記錄檔，見下面「500」 |
+::end
+
+{b}TCP 通但 SSH 認證卡住{/b}：機器可能被跑滿了（CPU 搶不到，連 sshd 自己都回應不了）。
+別再重試，隔一兩分鐘看一次，同時準備從主機面板／控制台進去。
+
+:: 500
+
+::# 頁面上有一個 8 位編號（{code}[3f9a1c7e]{/code}），{code}grep{/code} 它。
+::# 記錄檔裡會有例外類型、檔案、行號。
+
+::code bash
+grep '3f9a1c7e' /www/wwwlogs/example.com.error.log
+::end
+
+常見原因：
+
+::table
+| 記錄檔裡看到 | 原因 |
+| --- | --- |
+| {code}SQLSTATE{/code} | 資料庫連不上 / 資料庫不存在 / 權限 |
+| {code}Class "..." not found{/code} | 外掛的 autoload 前綴和 namespace 不一致 |
+| {code}Undefined variable{/code} / 在 {code}null{/code} 上呼叫方法 | 範本變數少了（外觀覆蓋時最容易發生） |
+| {code}Allowed memory size exhausted{/code} | 記憶體不夠，看看是不是某個查詢撈太多 |
+::end
+
+暫時打開詳細報錯：{code}.env{/code} 裡設 {code}APP_DEBUG=1{/code}，{b}驗完立刻改回 0{/b}。
+
+:: 404
+
+::table
+| 現象 | 原因 |
+| --- | --- |
+| 只有首頁打得開，其他全 404 | nginx 少了 {code}try_files{/code} |
+| 目錄網址（{code}/w/{/code}）404 | {code}try_files{/code} 少了 {code}$uri/{/code} |
+| 外掛頁面 404 | 外掛沒啟用，或路由沒註冊（用 {code}plugins list{/code} 看狀態） |
+| {code}/special/*{/code} 404 | slug 拼錯，或外掛沒載入 |
+| 頁面有內容但狀態 404 | 主機面板的敏感檔案規則按結尾攔了，看 nginx 的攔截規則 |
+| 明明活著卻測出 404 | 用 {code}curl -I{/code}（HEAD）測的：路由只註冊 GET，HEAD 一律 404。要驗活改用 {code}curl -s -o /dev/null -w '%{http_code}'{/code}；只有靜態資源的快取標頭才能用 {code}-I{/code} |
+::end
+
+:: 外掛樣式／腳本全沒了
+
+現象：頁面打得開，但外掛的 CSS、JS 都沒載入（圖示錯位、互動失效）。
+
+原因：vhost 裡有 {code}location ~ .*\.(js|css)?${/code} 這種正規表示式區塊，搶在 PHP 前面去磁碟找 {code}/plugin-assets/xxx.css{/code}，
+找不到就 404。
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{code}^~{/code} 前綴匹配優先於正規表示式。加完 {code}nginx -t{/code} 再 {code}reload{/code}。
+
+:: 一直 302 到 /activate
+
+帳號沒有任何已驗證的信箱。
+
+::* 自己註冊的：去收啟用郵件，或重發。
+::* 改了信箱但沒驗證：{code}user_emails{/code} 裡那一條是 {code}verified = 0{/code}。
+::* 孩子帳號：家長確認（{code}consent_at{/code}）也算通過，檢查 {code}family_members{/code}。
+
+:: 一直 302 到 /recovery/secure
+
+帳號處於「復原模式」（安全修復還沒完成）。
+
+::code sql
+SELECT id, status, recovery_token_used_at FROM account_recovery_requests
+WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
+::end
+
+修復流程跑完（{code}status = completed{/code}）就會解除。卡住的話，看看是不是權杖用掉了但流程沒跑完。
+
+:: 無法登入
+
+::table
+| 現象 | 原因 |
+| --- | --- |
+| 密碼對，卻提示錯誤 | pepper 變了（資料庫和 {code}installed.php{/code} 不是同一套） |
+| 密碼對，反覆跳回登入頁 | cookie 被清、{code}session_name{/code} 變了、跨網域 |
+| 二驗輸對又跳回來 | {code}two_factor_pending_ttl{/code} 太短，或工作階段儲存不可寫 |
+| 管理員進不了後台 | {code}users.role{/code} 不是 {code}admin{/code}；執行 {code}php bin/nomen user:promote <使用者>{/code} |
+| 五種登入方式全關 | 執行 {code}php bin/nomen auth:reset{/code} |
+::end
+
+:: 收不到郵件
+
+::# {code}smtp.host{/code} 是不是空的（空的 = 不發信，而且{b}頁面照樣顯示成功{/b}）。
+::# 錯誤記錄檔裡搜 {code}SMTP{/code}。
+::# 用命令列單獨試：{code}swaks ...{/code}（見 {link:../integrate/smtp.md|SMTP}）。
+::# 收件端垃圾郵件匣：查 SPF / DKIM / DMARC。
+
+:: 改了內容但頁面還是舊的
+
+按這個順序排：
+
+::# {b}PHP 層{/b}：opcache 開著且關了時間戳記校驗 → reload PHP-FPM。
+::# {b}快取{/b}：{code}data/cache/{/code} 或 Redis（版本頁 60 秒、更新檢查 30 分鐘）。
+::# {b}CDN{/b}：用 {code}curl -skI -A 'Mozilla/5.0' <url>{/code} 看 {code}cf-cache-status{/code}。{code}HIT{/code} 就是快取，加個沒用的
+  {code}?v=1{/code} 繞過去驗證一下。
+::# {b}瀏覽器{/b}：強制重新整理（Ctrl+F5）。
+
+靜態資源（CSS/JS）改了要換 {code}?v={/code}，否則瀏覽器和 CDN 都不會來抓新的。
+
+:: 上傳失敗
+
+::table
+| 現象 | 原因 |
+| --- | --- |
+| 顯示成功但檔案沒變 | {code}public/assets/...{/code} 不可寫（屬主不是 {code}www{/code}） |
+| 413 | nginx 的 {code}client_max_body_size{/code} 太小 |
+| 只有頭像失敗 | 缺 GD / fileinfo；上傳會自動降級成「填連結」 |
+| 證明資料上傳失敗 | 單張 1MB、最多 5 張的上限 |
+::end
+
+::code bash
+chown -R www:www public/assets
+chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+:: 突然變很慢
+
+::code bash
+uptime                 # 负载
+free -m                # 内存
+cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
+ps --sort=-rss | head   # 谁在吃内存
+::end
+
+::table
+| 指標 | 正常 | 緊張 |
+| --- | --- | --- |
+| {code}pressure/memory{/code} 的 {code}full avg300{/code} | < 5 | > 10 |
+| {code}pressure/io{/code} 的 {code}full avg300{/code} | < 10 | > 20 |
+| swap 的 {code}si{/code} / {code}so{/code} | 0 | 持續非 0 |
+::end
+
+{b}別用 {code}free{/code} 的 used 或 RSS 總和來判斷記憶體{/b}：共享頁會被重複計算。要看真實佔用，
+把 {code}/proc/*/smaps_rollup{/code} 的 {code}Pss{/code} 累加。
+
+:: 磁碟滿了
+
+::code bash
+df -h
+du -xh / --max-depth=1 | sort -h | tail
+::end
+
+先分類再刪：一次性垃圾（舊記錄檔、舊備份）、會增長的快取（記錄檔、暫存檔案）、真正的資料。
+{b}別對 GB 級檔案做全量校驗{/b}，在慢磁碟上會非常慢。
+
+沒設定記錄檔輪替是最常見的「磁碟慢慢滿」原因。
+
+:: 排查的基本順序
+
+::# {b}唯讀{/b}：記錄檔、狀態碼、{code}df{/code}/{code}free{/code}/{code}uptime{/code}。
+::# {b}確認{/b}：能不能重現，是不是所有人都遇到。
+::# {b}最小變更{/b}：先試 reload，再考慮重啟。
+::# {b}回滾預案{/b}：動手前先想好怎麼退。
+
+「我判斷它快掛了」不是自己動手的理由——要停服務、改設定、搬資料，先把改什麼、為什麼、怎麼回滾說清楚。

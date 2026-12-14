@@ -1,0 +1,224 @@
+<h1>Trang và route</h1>
+
+Plugin cung cấp địa chỉ cho bên ngoài theo ba cách, mỗi cách có mục đích khác nhau:
+
+::table
+| Cách | Địa chỉ | Phù hợp |
+| --- | --- | --- |
+| Trang đặc biệt | {code}/special/<slug>{/code} | Trang trạng thái, trang giới thiệu, trang kiểm tra dành cho quản trị viên |
+| Điểm gắn + route | Bạn tự quyết định, mặc định là {code}/example{/code} | Lối vào chính thức của plugin, chủ trang web có thể đổi đường dẫn |
+| Chỉ đăng ký route | Đường dẫn cố định | API nội bộ, nơi phát tài nguyên, địa chỉ callback |
+::end
+
+:: Trang đặc biệt
+
+Chỉ cần khai báo trong manifest là được, không cần viết route:
+
+::code json
+"specialPages": {
+    "example": {
+        "title": "Example status",
+        "access": "public",
+        "handler": ["Nomen\\Plugin\\Example\\Status", "render"],
+        "styles": ["/plugin-assets/example/status.css"]
+    }
+}
+::end
+
+slug có thể chứa dấu gạch chéo, {code}"pages/allpages"{/code} sẽ là {code}/special/pages/allpages{/code}, không bắt buộc dùng tiền tố riêng của plugin.
+
+::code php
+namespace Nomen\Plugin\Example;
+
+use Nomen\Src\Response;
+
+final class Status
+{
+    public static function render(): string
+    {
+        return Response::viewPartial('@example/status', [
+            'rows' => 42,
+        ]);
+    }
+}
+::end
+
+::* Hàm xử lý trả về {b}chuỗi HTML{/b}, phần lõi đặt nó vào khung ngoài {code}templates/special.php{/code} (tiêu đề, breadcrumb do khung ngoài đảm nhiệm).
+::* {code}access{/code} nhận một trong các giá trị {code}public{/code}, {code}auth{/code} hoặc {code}admin{/code}. Với {code}auth{/code}, người chưa đăng nhập sẽ bị 302 đến trang đăng nhập kèm địa chỉ quay lại; {code}admin{/code} còn chặn cả người không phải quản trị viên.
+::* {code}styles{/code} là danh sách địa chỉ của các bảng kiểu bổ sung, sẽ xuất hiện trong head của trang; bản thân tệp kiểu phải được phát ra qua route hoặc điểm gắn.
+::* {code}title{/code} viết bằng câu tiếng Anh gốc, khi hiển thị sẽ đi qua {code}t(){/code}.
+
+Lợi ích của trang đặc biệt là không phải lo gì cả: địa chỉ cố định, không chiếm chỗ trong thanh điều hướng, khung ngoài thống nhất với skin của trang web. {b}Nếu dùng được trang đặc biệt thì đừng tự tạo route.{/b}
+
+:: Điểm gắn + route
+
+Điểm gắn khai báo “plugin này chiếm địa chỉ công khai nào”; chủ trang web có thể xem và sửa tại trang “Điểm gắn” trong bảng quản trị:
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Bookmarks and notes",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+{code}config{/code} chỉ tên khóa trong {code}config/plugins/<slug>.json{/code}. Khi chủ trang web đổi đường dẫn, giá trị được ghi vào tệp đó và plugin sẽ đọc lại:
+
+::code php
+public static function basePath(): string
+{
+    $path = \Nomen\Src\Plugins::mountUrl('example');
+
+    return $path ?? '/example';
+}
+::end
+
+{code}mountUrl(){/code} trả về {code}null{/code} khi plugin chưa được cài; khi dùng nội bộ cho trang của mình có thể rơi về giá trị mặc định.
+
+Route phải được đăng ký trong {code}boot{/code}, đường dẫn lấy từ {code}basePath(){/code}:
+
+::code php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Controller::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth']);
+    Plugins::route('GET', $base . '/assets/{path:.*}', [Controller::class, 'asset']);
+}
+::end
+
+::: Tham số đường dẫn
+
+{code}{name}{/code} khớp một đoạn (không chứa {code}/{/code}), {code}{path:.*}{/code} khớp nhiều đoạn. Tham số được truyền vào hàm xử lý theo {b}tên{/b}:
+
+::code php
+final class Controller
+{
+    public function show(string $slug): void      // 对应 {slug}
+    {
+        // ...
+    }
+
+    public function asset(string $path): void     // 对应 {path:.*}
+    {
+        // ...
+    }
+}
+::end
+
+Tên phải khớp chính xác với tên trong {code}{}{/code}. Viết {code}$name{/code} trong khi route là {code}{slug}{/code} sẽ báo lỗi tham số.
+
+Có hai cách viết:
+
+::code php
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+::end
+
+::: Middleware
+
+Tham số thứ ba là mảng middleware, hiện có hai loại:
+
+::table
+| Tên | Tác dụng |
+| --- | --- |
+| {code}auth{/code} | Chưa đăng nhập thì 302 đến {code}/login{/code}, kèm địa chỉ quay lại |
+| {code}admin{/code} | Trên lớp {code}auth{/code} còn yêu cầu là quản trị viên, nếu không sẽ 403 |
+::end
+
+::code php
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+::end
+
+Trong hàm xử lý POST bạn phải tự kiểm tra CSRF ({code}Csrf::verify(){/code}), lớp route không làm việc này.
+
+:: Hai chốt chặn toàn cục
+
+Hai chốt chặn này — email chưa xác minh và “chế độ khôi phục” — được thực thi trước route:
+
+::* Tài khoản có email chưa xác minh sẽ bị 302 đến {code}/activate{/code}. Trang của plugin không nằm trong danh sách cho phép, {b}vì vậy đừng mong cung cấp trang cho người dùng chưa xác minh{/b}.
+::* Khi chế độ khôi phục được kích hoạt, các trang thông thường bị chặn, nhưng giao diện POST của plugin vẫn truy cập được. Chỗ nào thực sự cần chặn thì tự bạn quyết định:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    Response::error(403);
+}
+::end
+
+:: Thứ tự của route
+
+Route của plugin được đăng ký {b}trước{/b} route của phần lõi, đường dẫn chính xác trùng tên sẽ bị phần lõi đè lên. Vì vậy:
+
+::* Muốn đè lên một địa chỉ thì plugin không làm được (điều này là cố ý);
+::* Đăng ký một route đại diện quá rộng (ví dụ {code}/{path:.*}{/code}) sẽ chặn sạch mọi địa chỉ của phần lõi, đừng làm vậy.
+
+:: Tài nguyên tĩnh
+
+Có hai cách:
+
+::# Thư mục {code}assets/{/code} + {code}/plugin-assets/<slug>/<path>{/code}, phần lõi đã đăng ký sẵn, chỉ cần khai báo kiểu:
+
+::code php
+Plugins::style('example', 'example.css');
+Plugins::script('example', 'example.js');
+::end
+
+::# Tự đăng ký một route để phát tệp (khi cần kiểm tra quyền, hoặc khi tệp không nằm dưới {code}assets/{/code}). {code}/plugin-assets/{/code} của phần lõi chỉ phát các
+   loại nằm trong danh sách cho phép (css, js, hình ảnh, font, json), đường dẫn không được vượt ra ngoài {code}assets/{/code}.
+
+Chi tiết xem {link:templates-and-assets.md|Template và tài nguyên}.
+
+:: Một ví dụ hoàn chỉnh
+
+::code php
+// plugin.json
+"mounts": {
+    "board": {"path": "/board", "title": "Board", "config": "base_path"}
+}
+::end
+
+::code php
+// src/Plugin.php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Board::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Board::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/reply', [Board::class, 'reply'], ['auth']);
+}
+::end
+
+::code php
+// src/Board.php
+final class Board
+{
+    public function index(): void
+    {
+        Response::view('@board/list', ['threads' => Threads::recent(20)], 'default');
+    }
+
+    public function show(string $slug): void
+    {
+        $thread = Threads::find($slug) ?? Response::error(404);
+
+        Response::view('@board/thread', ['thread' => $thread], 'default');
+    }
+
+    public function reply(string $slug): void
+    {
+        Csrf::verify();
+        // ... 写库
+        Response::redirect(self::basePath() . '/' . rawurlencode($slug));
+    }
+}
+::end
+
+{code}Response::view('@<slug>/<模板>', $数据, 'default'){/code} dùng bố cục mặc định của trang web; muốn plugin tự mang bố cục riêng thì viết
+{code}'@<slug>/<布局名>'{/code}, skin vẫn có thể ghi đè.

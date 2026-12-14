@@ -1,0 +1,102 @@
+<h1>Viết một skin</h1>
+
+Skin quyết định giao diện của trang web; nó không đụng đến route, cũng không đụng đến dữ liệu. Một skin là một thư mục {code}skins/<slug>/{/code} chứa {code}skin.json{/code}.
+
+Bài này bắt đầu từ bộ khung. Các bài sau lần lượt nói về bố cục, ghi đè template, tài nguyên tĩnh và phát hành phiên bản.
+
+:: 1. Lấy bộ khung
+
+::code bash
+git clone https://github.com/NomenID/skin-skeleton skins/example
+::end
+
+Bộ khung có đủ cả ba bố cục, cùng với partial chân trang và hai tệp ngôn ngữ:
+
+::code
+example/
+├── skin.json
+├── layouts/
+│   ├── default.php     普通页面（首页、登录、文档、特殊页）
+│   ├── app.php         登录后的应用区（Vue 单页外壳）
+│   └── admin-app.php   后台（Vue 单页外壳）
+├── partials/footer.php
+├── i18n/               25 份词条
+└── LICENSE
+::end
+
+Bật lên:
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+Muốn nó trở thành giao diện mặc định của một trang mới, hãy đổi cả {code}default{/code} thành {code}example{/code}. Lựa chọn cá nhân của người dùng được lưu trong {code}users.skin{/code},
+còn khách chưa đăng nhập dùng {code}default{/code}.
+
+:: 2. Cả ba bố cục đều phải có
+
+::table
+| Bố cục | Ai dùng |
+| --- | --- |
+| {code}default{/code} | Mọi trang được dựng trực tiếp: trang chủ, đăng nhập, đăng ký, tài liệu, trang đặc biệt và trang plugin |
+| {code}app{/code} | Khu vực ứng dụng sau khi đăng nhập (bảng điều khiển, cài đặt, tin nhắn); nội dung là điểm gắn của Vue single-page |
+| {code}admin-app{/code} | Trang quản trị, cũng là Vue single-page |
+::end
+
+{b}Thiếu một bố cục sẽ không rơi về core{/b} (core không có bố cục), mà chỉ rơi về bố cục cùng tên của {b}skin mặc định{/b}. Nếu skin này chính là skin mặc định,
+trang đó sẽ trả về 500 ngay. Nên phải viết cả ba, dù {code}app{/code} / {code}admin-app{/code} chỉ là chép từ bộ khung.
+
+:: 3. Skin được đụng vào những gì
+
+::table
+| Được | Không được |
+| --- | --- |
+| Đổi bố cục, màu sắc và kiểu chữ | Đổi route và logic xử lý POST |
+| Ghi đè mọi template của core | Vòng qua CSRF |
+| Ghi đè template của plugin để plugin theo giao diện của trang | Cho rằng plugin chắc chắn đã được cài |
+| Thêm CSS / JS của riêng mình | Nhúng dữ liệu nghiệp vụ vào template để tính toán |
+::end
+
+Template của skin là PHP được {code}require{/code} trực tiếp — {b}ngang với quyền trên mã nguồn của trang{/b}. Cài skin của bên thứ ba cũng phải cẩn thận như cài plugin của bên thứ ba.
+
+:: 4. Thay đổi đầu tiên
+
+Sửa đoạn {code}<header>{/code} trong {code}layouts/default.php{/code} là thấy hiệu quả ngay; chỉ cần lưu và làm mới trang, không cần xóa bộ nhớ đệm.
+
+Màu sắc nên chỉnh qua biến CSS, đừng đổi từng màu một:
+
+::code css
+:root {
+    --color-bg: #fbfaf7;
+    --color-bg-secondary: #f3f0e9;
+    --color-text: #23262d;
+    --color-border: #e5e1d8;
+    --color-primary: #2f6b5f;
+}
+::end
+
+Tên biến theo đúng trong core {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
+{code}--color-border{/code} / {code}--color-primary{/code} v.v.; danh sách đầy đủ ở {link:assets.md|Tài nguyên tĩnh}). {b}Đừng sửa tệp CSS của core{/b} — chúng dùng chung cho mọi skin.
+
+:: 5. Kiểm tra
+
+::* Mở từng trang này một lần: trang chủ, {code}/login{/code}, {code}/register{/code}, {code}/w/*{/code} (chỉ khi đã cài Pages) và {code}/special/version{/code}.
+::* Sau khi đăng nhập, vào {code}/dashboard{/code} và {code}/settings{/code} — chúng dùng bố cục {code}app{/code}.
+::* Vào {code}/admin{/code} — nó dùng bố cục {code}admin-app{/code}.
+::* Mở trên điện thoại một lần; thanh điều hướng và bảng dễ vỡ nhất.
+::* Chuyển sang tiếng Ả Rập một lần, xem RTL có lộn ngược gì sai không.
+
+:: 6. Trước khi bắt tay, hãy đọc ba bài này
+
+::table
+| Muốn xem gì | Đi đâu |
+| --- | --- |
+| Trong bố cục nên gọi những hook nào, có những biến nào | {link:layouts.md|Bố cục} |
+| Thứ tự tìm kiếm khi ghi đè template | {link:templates.md|Ghi đè template} |
+| Đặt CSS / JS ở đâu, địa chỉ tài nguyên được sinh ra thế nào | {link:assets.md|Tài nguyên tĩnh} |
+| Quy tắc phát hành phiên bản và kích hoạt | {link:release.md|Phát hành} |
+::end

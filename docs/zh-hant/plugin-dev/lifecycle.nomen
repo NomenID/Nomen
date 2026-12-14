@@ -1,0 +1,90 @@
+<h1>啟用、停用、卸載、升級</h1>
+
+把外掛目錄放進 {code}plugins/{/code} 只是「裝上了」。什麼時候跑安裝邏輯、什麼時候清設定，由下面四條命令決定：
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} 會改 {code}config/plugins.php{/code} 的 {code}enabled{/code} 陣列，改之前留一份 {code}config/plugins.php.bak{/code}；檔案裡的註解和別的設定原樣保留。手動改那個檔案也能啟用，但會跳過遷移和生命週期回呼。
+
+:: enable 做了什麼
+
+::# 檢查 {code}requires{/code}：Nomen 版本、PHP 擴充、{code}requires.plugins{/code} 裡的依賴必須已經啟用。
+::# 跑 {code}plugins/<slug>/database/migrations/*.sql{/code}。
+::# 第一次啟用時呼叫清單的 {code}lifecycle.install{/code}，再呼叫 {code}lifecycle.enable{/code}。
+::# 把 slug 寫進 {code}config/plugins.php{/code}。
+::# 在 {code}config/plugins/state.json{/code} 記下安裝版本和時間。
+
+任何一步失敗都會中止，{code}enabled{/code} 不會被寫進去。遷移失敗會原樣印出 SQL 錯誤，先修 SQL 再重試。
+
+:: disable 做了什麼
+
+呼叫 {code}lifecycle.disable{/code}，然後把 slug 從 {code}enabled{/code} 裡摘掉。{b}資料和設定都留著{/b}，再 {code}enable{/code} 不會重跑
+{code}install{/code}（版本號還在 {code}state.json{/code} 裡）。
+
+:: uninstall 做了什麼
+
+必須先 {code}disable{/code}，否則拒絕執行。呼叫 {code}lifecycle.uninstall($purge){/code}。命令{b}不刪外掛目錄{/b}，
+程式碼目錄由你自己刪（或隨部署 / 打包流程清掉）：
+
+::* 預設只刪外掛程式碼，{code}config/plugins/<slug>.json{/code} 和 {code}<slug>.settings.json{/code} 都保留。
+::* 加 {code}--purge{/code} 才刪這兩個本站設定檔，並從 {code}state.json{/code} 裡去掉記錄。
+::* {b}資料表永遠不自動刪。{/b} 誤執行一次不該把幾年的資料帶走；要清表自己寫 SQL。
+
+:: upgrade 做了什麼
+
+逐個比較 {code}state.json{/code} 裡記的版本和 {code}plugin.json{/code} 的 {code}version{/code}：
+
+::# 版本變高才處理，降級和同版本跳過。
+::# 跑新加的遷移。
+::# 呼叫 {code}lifecycle.upgrade($from, $to){/code}。
+::# 更新 {code}state.json{/code}，觸發 {code}plugin.upgraded{/code}。
+
+不帶 slug 就升級所有已啟用的外掛。核心自動更新會順手跑外掛遷移，但不會呼叫 {code}lifecycle.upgrade{/code} 回呼；
+外掛需要在自己的版本之間搬資料時，更新完補一條 {code}php bin/nomen plugins upgrade{/code}。
+
+:: 狀態檔
+
+{code}config/plugins/state.json{/code}：
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+跟著站台走，不在外掛目錄裡；外掛被覆蓋、重裝都不會丟。刪掉這個檔案等於「忘了裝過什麼」，
+下次 {code}enable{/code} 會重新跑 {code}install{/code}。
+
+:: 生命週期鉤子
+
+啟用 / 停用這類動作對外也是事件，別的外掛可以跟著做事：
+
+::table
+| 鉤子 | 時機 | 參數 |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | 第一次啟用、{code}install{/code} 回呼之後 | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | 啟用完成、{code}enabled{/code} 已寫回 | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | 停用完成 | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | 卸載之後 | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | 版本升級完成 | {code}slug, from, to, manifest{/code} |
+::end
+
+寫回呼時注意：這些鉤子只在命令列（或以後接的後台操作）裡觸發，不要假設有登入的使用者。
+
+:: 回滾
+
+::* 啟用改壞了：{code}php bin/nomen plugins disable <slug>{/code}，或者把 {code}plugins.php.bak{/code} 覆蓋回去。
+::* 遷移跑壞了：遷移檔已經記進 {code}plugin_migrations{/code} 表，改 SQL 不會重跑；先手動回滾表結構，
+   再刪掉 {code}plugin_migrations{/code} 裡對應那行，重新 {code}enable{/code}。
+::* 升級改壞了：換回舊版外掛目錄，把 {code}state.json{/code} 裡的 {code}installed_version{/code} 改回舊版本號，
+   再跑一次 {code}plugins upgrade{/code}（舊版沒有對應遷移時會直接跳過）。

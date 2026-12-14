@@ -1,0 +1,54 @@
+<h1>nomen-2026 (skin mặc định)</h1>
+
+Nền bầu trời đầy sao + trang xác thực dạng thẻ. Đây là skin mặc định; các trang mới cài đặt sẽ có ngay skin này.
+
+:: Mục lục
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: Đặc điểm
+
+::* {b}Nền bầu trời đầy sao{/b}: {code}require Skins::template('_site_sky'){/code} nạp partial của phần lõi và trải nó ở lớp dưới cùng của trang.
+   Không muốn thì ghi đè {code}_site_sky{/code} bằng một file rỗng — đây cũng là ví dụ về việc “skin có thể ghi đè các partial dùng chung”.
+::* {b}Sáng / tối{/b}: {code}data-theme{/code} nằm trên {code}<html>{/code}, còn {code}style.css{/code} chứa hai bộ biến. Có script nội tuyến ở màn hình đầu để chống nhấp nháy.
+::* {b}Trang xác thực dạng thẻ{/b}: đăng nhập, đăng ký và xác minh hai yếu tố đều là các thẻ căn giữa; kiểu dáng lấy từ CSS của phần lõi, skin chỉ lo bố cục.
+::* {b}Ngăn kéo trên di động{/b}: partial {code}_mobile_menu{/code}, có huy hiệu thông báo sau khi đăng nhập.
+
+:: Người dùng sẽ thấy gì
+
+::* Trang chủ: tiêu đề + phụ đề + hai nút + các khối nội dung (các khối đến từ hook {code}homepage.sections{/code}).
+::* Đầu trang: logo, điều hướng ({code}Nav::items(){/code}), bộ chọn ngôn ngữ (khi được phép chuyển đổi), chuyển giao diện và biểu tượng thông báo.
+::* Chân trang: dòng bản quyền (hỗ trợ dạng {code}[văn bản](liên kết){/code}), liên kết chính sách và {code}Powered by Nomen{/code}.
+
+:: Gợi ý tùy chỉnh
+
+::table
+| Muốn đổi gì | Đổi ở đâu |
+| --- | --- |
+| Màu sắc | Ghi đè biến CSS ở cả hai chỗ {code}:root{/code} và {code}[data-theme="light"]{/code} |
+| Văn bản / nút trang chủ | Mục “Trang chủ” trong bảng quản trị, không cần đụng đến skin |
+| Bỏ nền bầu trời đầy sao | Ghi đè template {code}_site_sky{/code} |
+| Chân trang | Sao chép {code}config/footer.example.php{/code} thành {code}config/footer.php{/code} |
+| Mục điều hướng ở đầu trang | Hook {code}nav.items{/code}; đừng sửa bố cục |
+::end
+
+:: Cạm bẫy
+
+::* {b}Đừng nhầm {code}landing.php{/code} với {code}home.php{/code}{/b}: cái trước là template trang đích của riêng skin này, cái sau là trang chủ mặc định của phần lõi.
+   Khi bảng quản trị chuyển trang chủ sang “chế độ mặc định”, nó dùng {code}home.php{/code}.
+::* {b}Đừng thêm phần đầu PHP vào {code}app.php{/code} / {code}admin-app.php{/code}{/b}: các thành phần Vue tự vẽ điều hướng; thêm vào sẽ chồng thành hai lớp.
+::* {b}Sửa CSS xong nhớ đổi {code}?v={/code}{/b}: số phiên bản của {code}style.css{/code} được viết cứng trong bố cục; đổi file mà không đổi phiên bản thì trình duyệt và CDN vẫn lấy bản cũ.
+
+:: Mã nguồn
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026} (Apache-2.0)

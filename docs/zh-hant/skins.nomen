@@ -1,0 +1,57 @@
+<h1>皮膚</h1>
+
+皮膚決定站點長什麼樣，不碰路由、不碰資料。一個皮膚是 {code}skins/<slug>/{/code} 目錄加一份 {code}skin.json{/code}。
+
+:: 啟用與選擇
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}：未登入訪客看到的，{code}DEFAULT_SKIN{/code} 環境變數優先。
+::* {code}enabled{/code}：使用者能在設定頁裡選的。整個鍵不寫表示不限制。
+::* {code}default{/code} 指向不存在的皮膚時，自動落到清單裡第一個可用的。
+::* 使用者選擇優先：帳號設定 → cookie {code}nomen_skin{/code} → 站點預設。
+
+:: 三個佈局必須都在
+
+::table
+| 佈局 | 用在哪 |
+| --- | --- |
+| {code}default{/code} | 所有直出頁面 |
+| {code}app{/code} | 登入後的應用區（Vue 外殼） |
+| {code}admin-app{/code} | 後台（Vue 外殼） |
+::end
+
+{b}核心沒有佈局兜底{/b}：缺一個只會回退到預設皮膚的同名佈局；如果這個皮膚自己就是預設皮膚，那個頁面直接 500。
+
+:: 官方皮膚
+
+::table
+| 皮膚 | 定位 | 安裝 |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | 預設：星野背景、卡片式認證頁 | 隨包 |
+| {link:skins/nomen-ssr.md|nomen-ssr} | 輕量：無星圖、文字優先、窄欄 | 手動安裝 |
+::end
+
+{code}nomen-ssr{/code} 從 2026-11-25 起不再隨發布包分發，需要的話手動 clone 到 {code}skins/nomen-ssr/{/code}。
+
+它們都用核心的 {code}public/css/style.css{/code}，皮膚本身不帶樣式表——改配色靠 CSS 變數。
+
+:: 自己寫
+
+從骨架開始：{url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| 主題 | 文件 |
+| --- | --- |
+| 目錄、安裝、第一次改動 | {link:skin-dev/index.md|寫一個皮膚} |
+| 佈局的職責和必備呼叫 | {link:skin-dev/layouts.md|佈局} |
+| 覆蓋模板的查找順序 | {link:skin-dev/templates.md|模板覆蓋} |
+| CSS 變數、深淺色、RTL、{code}?v={/code} | {link:skin-dev/assets.md|靜態資源} |
+| 發版與啟用規則 | {link:skin-dev/release.md|發布皮膚} |
+::end

@@ -1,0 +1,137 @@
+<h1>帳號與登入</h1>
+
+一個帳號從註冊到註銷，中間涉及的所有入口和資料結構。維運要知道的都在這裡。
+
+:: 註冊流程
+
+::code
+填表 → 存 pending_registrations → 发激活邮件 → 点链接 → 建 users 行 → 自动登录
+::end
+
+::* 表單先過信箱策略（{code}config/email-policy.php{/code}），保留域名和保留 TLD 直接拒。
+::* 同意年齡按 {code}config/consent-age.php{/code} 判定，低於門檻的帳號需要監護人。
+::* 帳號在 {code}pending_registrations{/code} 裡最多留 {code}pending_registrations{/code} 的過期時間，過期自動清。
+::* {b}啟用連結裡是一次性 token{/b}，驗證通過才建帳號。
+
+啟用頁是 {code}/activate{/code}，重發是 {code}POST /activate/send{/code}。
+
+:: 登入方式
+
+五種核心方式，後台「登入方式」頁可以逐項開關，存在 {code}site_settings{/code} 的 {code}login.method_*{/code}：
+
+::table
+| 方式 | 入口 | 依賴 |
+| --- | --- | --- |
+| 密碼 | {code}POST /login{/code} | 無 |
+| 信箱驗證碼 | {code}POST /login/send-code{/code} → {code}/login/code{/code} | SMTP + 已驗證信箱 |
+| 臨時金鑰 | {code}GET /fast-pass{/code}、{code}POST /login/temp-key{/code} | 使用者先在自己的設定頁產生 |
+| 生物辨識 | {code}/biometric/auth/options{/code} → {code}verify{/code} | 瀏覽器支援 WebAuthn，使用者註冊過憑證 |
+| 第三方 | {code}/auth/<slug>/redirect{/code} | 後台建了提供者 |
+::end
+
+外掛也能註冊新的登入方式（{code}login.methods{/code} 鉤子，比如 api-code 的介面發碼登入）。外掛方式出現在登入頁的「更多登入選項」裡，和核心方式一樣可以被設為預設；外掛沒設定好入口時不會註冊，不會留一個點不動的選項。
+
+{b}預設登入方式{/b}：後台「登入方式」頁可以指定（{code}site_settings{/code} 的 {code}login.default{/code}），登入頁優先推薦它。值失效時（方式被關、提供者停用、外掛停用）按「開啟的核心方式 → 外掛方式」自動遞補。
+
+{b}至少留一種可用方式{/b}：關到沒有可用方式時，儲存會 422。第三方登入要算「可用」，
+必須至少有一個已啟用的提供者。
+
+被關掉的方式：頁面上不顯示，介面直接拒絕，不會繞道。
+
+:: 工作階段
+
+::table
+| 情境 | 有效期限 |
+| --- | --- |
+| 未登入訪客 | 2 小時（{code}session_lifetime{/code}） |
+| 正常登入 | 30 天滑動，每次造訪續期（{code}login_ttl{/code}） |
+| 從登入算起 | 最多 90 天（{code}login_max_ttl{/code}） |
+| 勾選「這是公共裝置」 | 瀏覽器工作階段 cookie，關瀏覽器失效 |
+::end
+
+{b}沒有「記住我」這個選項{/b}（1.4.1 起）。預設就是長期工作階段，公共裝置才降級——這樣所有登入方式行為一致。
+
+{code}last_login_at{/code} 只在登入成功的入口寫（{code}AuthController::touchLogin(){/code}），後台顯示的「從未登入」就是沒寫過。
+
+:: 設定頁
+
+{code}/settings{/code} 會跳到 {code}/settings/profile{/code}，一共四個子頁，登入後可達：
+
+::table
+| 子頁 | 放什麼 |
+| --- | --- |
+| {code}/settings/profile{/code} | 個人資料、頭像、帳號資訊、家庭 |
+| {code}/settings/security{/code} | 信箱、密碼、驗證碼重設、兩步驟驗證、TOTP、復原碼、生物辨識 |
+| {code}/settings/access{/code} | 第三方登入綁定、活躍裝置、臨時金鑰、所有裝置 |
+| {code}/settings/prefs{/code} | 語言、外觀、通知 |
+::end
+
+舊的 {code}/settings#sec-xxx{/code} 會對應到相應子頁的錨點；OAuth 綁定回來落在 {code}/settings/access#sec-identities{/code}。
+
+介面還是原來那些，按功能分：
+
+::table
+| 功能 | 地址 |
+| --- | --- |
+| 個人資料（顯示名稱、簡介） | {code}POST /settings/profile{/code} |
+| 頭像 | {code}POST /settings/avatar{/code} |
+| 密碼 | {code}POST /settings/password{/code}（可發驗證碼代替舊密碼） |
+| 信箱管理 | {code}/settings/emails/{add,primary,remove,resend,verify}{/code} |
+| 裝置 | {code}POST /settings/devices/revoke{/code}、{code}revoke-all{/code} |
+| 生物辨識 | {code}/settings/biometrics{/code}、{code}/delete{/code} |
+| 臨時金鑰 | {code}/settings/temp-keys{/code}、{code}/generate{/code}、{code}/delete{/code} |
+| 兩步驟驗證 | {code}/settings/two-factor/policy{/code}、{code}/2fa/*{/code} |
+| 通知開關 | {code}POST /settings/notifications{/code} |
+| 語言 | {code}POST /settings/locale{/code} |
+| 皮膚 | {code}POST /settings/skin{/code} |
+| 第三方綁定 | {code}POST /settings/identities/unlink{/code} |
+::end
+
+:: 多信箱
+
+一個帳號可以掛多個信箱，其中一個是主要信箱：
+
+::* 主要信箱決定登入、通知的預設地址。
+::* {code}users.email{/code} 是{b}舊欄位{/b}，真實資料在 {code}user_emails{/code}。
+::* 換主要信箱要驗證新地址，驗證通過才切。
+::* 改信箱分兩步：{code}pending_email{/code} 暫存新地址，驗證通過後寫進 {code}user_emails{/code}。
+
+{b}判斷「有沒有驗證過的信箱」兩邊都要看{/b}：{code}users.email_verified{/code} 只管主要信箱，兒童帳號可能一個都沒有。
+
+:: 裝置
+
+登入過的裝置記在 {code}user_devices{/code}：{code}device_id{/code}、名稱、IP、UA、首次／最後出現時間、是否被信任。
+
+::* 使用者可以在設定頁撤銷單台或全部裝置。
+::* {code}trusted_at{/code} 非空表示信任過——兩步驟驗證策略是 {code}new_device{/code} 時，可信裝置不要求第二因素。
+
+:: 註銷帳號
+
+{code}POST /activate/delete-account{/code}：刪帳號、清工作階段。{b}關聯資料按資料表分別處理{/b}：
+
+::* 信箱、裝置、兩步驟驗證、復原碼、臨時金鑰：一起刪。
+::* 活動紀錄、通知：保留（稽核需要），但不再關聯具體的人。
+::* 第三方綁定：刪。
+::* 外掛自己的表：外掛自己處理（核心不知道）。
+
+要「徹底清」的站點，刪完還要清外掛表裡的 {code}user_id{/code} 參照。
+
+:: 疑難排解
+
+::table
+| 現象 | 原因 |
+| --- | --- |
+| 登入後立刻被彈到 {code}/activate{/code} | 沒有任何已驗證的信箱 |
+| 密碼對但登入失敗 | pepper 變了（資料庫和 {code}installed.php{/code} 不是同一套） |
+| 收不到驗證碼 | SMTP 沒設定，或信箱被策略擋了 |
+| 裝置清單裡同一個瀏覽器出現多次 | {code}device_id{/code} 存在 cookie 裡，清過 cookie 就是新裝置 |
+| 後台顯示「從未登入」 | 該帳號從沒走過 {code}touchLogin(){/code}（註冊後直接登入、點啟用連結的路徑也會寫） |
+::end
+
+:: 檢查清單
+
+::* [ ] 至少一種登入方式開著
+::* [ ] SMTP 可用（信箱驗證碼和啟用都靠它）
+::* [ ] 未驗證信箱的帳號會被攔到啟用頁（不是直接可用）
+::* [ ] 公共裝置的工作階段不會長期留著
+::* [ ] 註銷流程清掉了兩步驟驗證和復原碼

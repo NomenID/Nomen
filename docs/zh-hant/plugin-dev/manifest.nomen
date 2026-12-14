@@ -1,0 +1,382 @@
+<h1>清單欄位</h1>
+
+{code}plugin.json{/code} 是嚴格 JSON（不能寫 {code}//{/code} 註解，寫一行整個外掛就載入不了）。最少要有 {code}name{/code}、{code}version{/code}、
+{code}autoload{/code} 和 {code}boot{/code} 裡的至少一項，其餘按需要加。
+
+骨架裡的清單：
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: 欄位一覽
+
+::table
+| 欄位 | 類型 | 說明 |
+| --- | --- | --- |
+| {code}name{/code} | 字串 | 顯示名稱，列在 {code}/special/version{/code} 裡 |
+| {code}version{/code} | 字串 | 外掛自己的版本號，跟核心版本無關 |
+| {code}description{/code} | 字串 | {b}寫成英文原句{/b}，渲染時會過 {code}t(){/code}；譯文放 {code}i18n/<語言>.json{/code} |
+| {code}license{/code} | 字串 | SPDX 標識，例如 {code}Apache-2.0{/code}、{code}GPL-3.0-only{/code} |
+| {code}author{/code} | 陣列 | 作者名稱，一個或多個 |
+| {code}homepage{/code} | 字串 | 外掛介紹頁網址，{code}/special/version{/code} 裡會連過去 |
+| {code}requires.Nomen{/code} | 字串 | 版本約束，{code}>=1.2.0{/code}、{code}>=1.5{/code} 這類；不滿足就整個外掛跳過 |
+| {code}requires.php{/code} | 陣列 | 需要的 PHP 擴充套件，缺一個就跳過，例如 {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | 物件 | PSR-4：命名空間前綴 → 目錄，相對外掛根目錄 |
+| {code}boot{/code} | 陣列 | {code}[類別, 方法]{/code}，所有註冊做完之後呼叫一次 |
+| {code}hooks{/code} | 物件 | 事件名稱 → 回呼，見 {link:hooks.md|鉤子} |
+| {code}nomenCode{/code} | 物件 | 在清單裡註冊 NomenCode 標籤 / 函式 / 指令 |
+| {code}provides{/code} | 物件 | 自己會觸發的鉤子 → 說明，必須以外掛 slug 加點開頭；見 {link:hooks.md#外掛自己的鉤子|外掛自己的鉤子} |
+| {code}specialPages{/code} | 物件 | {code}/special/<slug>{/code} 頁面 |
+| {code}adminPages{/code} | 物件 | {code}/admin/<slug>{/code} 頁面 |
+| {code}mounts{/code} | 物件 | 公開掛載點宣告，後台「外掛掛載點」頁能看能改路徑 |
+| {code}requires.plugins{/code} | 物件 | 依賴的其他外掛，決定載入順序；缺了就不載入 |
+| {code}requires.message{/code} | 字串 | 用 NomenCode 說明前置條件；不寫時後台按依賴自動列出狀態 |
+| {code}permissions{/code} | 物件 | 宣告能力（ability）和預設授權 |
+| {code}settings{/code} | 物件 | 宣告設定欄位，核心負責驗證和存檔 |
+| {code}assets{/code} | 物件 | 宣告樣式 / 腳本，帶依賴和頁面條件 |
+| {code}schedule{/code} | 物件 | 宣告排程任務 |
+| {code}lifecycle{/code} | 物件 | 啟用 / 停用 / 升級 / 卸載回呼 |
+::end
+
+:: requires 的兩種
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+版本比較用 PHP 的 {code}version_compare{/code}，{code}>={/code}、{code}<{/code}、{code}^{/code} 這些寫法都認。快速建置版本號（{code}1.5.0+qb.20261112{/code}）比較時
+會先去掉 {code}+{/code} 後面的部分，所以對着 qb 版本開發不用改約束。
+
+{b}不滿足要求時外掛不會顯示錯誤頁面{/b}，只在 {code}error_log{/code} 裡寫一行，{code}php bin/nomen plugins list{/code} 裡顯示
+{code}未啟用{/code} 或 {code}啟用但載入失敗{/code}。排查外掛「為什麼沒反應」先看這裡。
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+前綴必須以 {code}\\{/code} 結尾（JSON 裡跳脫過的反斜線）。類別 {code}Nomen\Plugin\Example\Hooks{/code} 對應 {code}src/Hooks.php{/code}。
+檔案名稱和類別名稱必須完全一致，大小寫也一樣——Linux 上大小寫敏感，Windows 上的小寫測試會騙人。
+
+一個外掛可以註冊多個前綴，也可以只寫一個不需要 {code}src/{/code} 目錄的外掛（純鉤子函式寫在 {code}boot{/code} 裡）。
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+註冊順序是：{code}autoload{/code} → {code}hooks{/code} → {code}provides{/code}（只登記） → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b}。
+所以 {code}boot{/code} 裡能直接用已經註冊好的東西，但鉤子裡的程式碼不能假設 {code}boot{/code} 已經跑過（{code}boot{/code} 最後才跑）。
+
+{code}boot{/code} 適合做：註冊路由（{code}Plugins::route(){/code}）、註冊後台頁面（{code}Admin::page(){/code}）、註冊命令（{code}Plugins::command(){/code}）、
+註冊快取驅動（{code}Cache::registerDriver(){/code}）。
+
+不適合做：查資料庫、發郵件、寫日誌。每個請求都會執行 {code}boot{/code}。
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* 位址是 {code}/special/<slug>{/code}，slug 就是這裡的鍵。
+::* {code}title{/code} 寫成英文原句，渲染時過 {code}t(){/code}。
+::* {code}access{/code} 只有 {code}public{/code} 和 {code}admin{/code}。{code}admin{/code} 要求已登入且是管理員，否則 302 到登入頁或 403。
+::* {code}handler{/code} 回傳 HTML 字串，核心把它放進特殊頁外殼（{code}templates/special.php{/code}）。
+
+細節見 {link:pages-and-routes.md|頁面與路由}。
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} 寫字串就是選單文字，寫 {code}false{/code} 就不進選單（只能直接訪問 {code}/admin/<slug>{/code}）。
+::* {code}group{/code} 是側欄分組名稱，不寫就跟核心頁面平鋪。
+::* {code}order{/code} 越小越靠前。
+
+細節見 {link:admin-pages.md|後台頁面}。
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+掛載點是{b}公開入口的宣告{/b}，不是路由。它的作用是：後台「外掛掛載點」頁能列出外掛佔了哪個位址、站長能改路徑；
+改完寫回 {code}config/plugins/<slug>.json{/code}，外掛用 {code}Plugins::config(){/code} 重新讀取。
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+真正的路由還是得在 {code}boot{/code} 裡用 {code}Plugins::route(){/code} 註冊，路徑從 {code}mountUrl(){/code} 取，別寫死。
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* 啟動時按這張表排序，被依賴的先載入。
+::* 依賴沒裝、沒啟用、版本不滿足，{b}這個外掛整個不載入{/b}，{code}error_log{/code} 和 {code}plugins list{/code} 裡能看到原因。
+::* 約束寫法同 {code}requires.Nomen{/code}：{code}>=1.4{/code}、{code}^1.4{/code}、{code}~1.4.2{/code}，空字串表示任意版本。
+::* 只是想「裝了就用、沒裝也能跑」的整合不要寫進這裡，用 {code}class_exists{/code} / 鉤子判斷。
+
+:: requires.message
+
+可選，一段 NomenCode，用來說明為什麼需要這些外掛。後台 {code}/special/plugins{/code} 會把它渲染成說明文字；
+不寫時：有依賴就列出狀態標籤（已啟用 / 未安裝 / 版本過低 / 載入失敗），沒有依賴就顯示「沒有前置外掛」。
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} 按英文原句寫，渲染前會過 {code}t(){/code}；要翻譯就把整句（包括 {code}{}{/code} 語法）抄進外掛自己的
+{code}i18n/<語言>.json{/code}。語法見 {link:../nomencode.md|NomenCode}。
+
+:: nomenCode
+
+外掛不用改核心就能註冊自己的 NomenCode 語法。裝了、啟用了、自動載入掛上之後，核心按這張表註冊：
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}：{code}{ref}...{/ref}{/code}，回呼 {code}($inner, $context){/code}。
+::* {code}functions{/code}：{code}{references}{/code} / {code}{references:參數|參數}{/code}，回呼 {code}($args, $context){/code}。
+::* {code}directives{/code}：{code}@cite|...{/code}，值和 {code}NomenCode::registerDirective(){/code} 的選項一樣；要裸寫就寫 {code}"bare": true{/code}。
+::* 回呼回傳字串按純文字跳脫；回傳 {code}['html' => ...]{/code} 原樣輸出。
+::* 也可以在 {code}boot{/code} 裡直接呼叫 {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code}，
+  效果一樣。語法見 {link:../nomencode.md|NomenCode}。
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* 能力名稱用小寫字母、數字和點，建議帶外掛前綴（{code}bookmarks.{/code}），免得和核心或別的外掛撞名。
+::* {code}label{/code} / {code}description{/code} 是辭典鍵，渲染時過 {code}t(){/code}。
+::* {code}defaults{/code} 只填「誰都沒規定過」的空檔：後台寫的規則和 {code}config/permissions.php{/code} 都壓得住它。
+  外掛升級改了預設值，不會把站長改過的站悄悄改回去。
+::* 判定仍然只認能力：路由中介軟體寫 {code}['can:bookmarks.manage']{/code}，或者程式碼裡 {code}Gate::can('bookmarks.manage'){/code}。
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| 鍵 | 說明 |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | 沒存過值時用它；不合法會退回類型預設值並記日誌 |
+| {code}label{/code} / {code}description{/code} | 辭典鍵 |
+| {code}required{/code} | 送出空值時拒絕儲存 |
+| {code}secret{/code} | 後台匯出時不回顯，只顯示遮罩 |
+| {code}min{/code} / {code}max{/code} | 數字欄位的範圍 |
+| {code}max_length{/code} | 字串截斷長度 |
+| {code}pattern{/code} | 字串要符合的正規表示式，例如 {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | {code}enum{/code} 的候選值 |
+::end
+
+值存在 {code}config/plugins/<slug>.settings.json{/code}，不在外掛目錄裡，升級外掛不會覆蓋。讀寫：
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+命令列也能改：
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* 路徑相對外掛的 {code}assets/{/code} 目錄；{code}styles{/code} 只收 {code}.css{/code}，{code}scripts{/code} 只收 {code}.js{/code}。
+::* {code}deps{/code} 保證順序，指向同類型裡的另一個檔案；寫錯只記日誌，不會把資源丟掉。
+::* {code}when{/code} 是路徑萬用字元，{code}*{/code} 匹配任意字元；不寫就是全站載入。{code}/admin*{/code} 同時匹配 {code}/admin{/code} 和 {code}/admin/users{/code}。
+::* {code}priority{/code} 數字小的先輸出，只在沒有依賴關係的資源之間比較。
+::* 也可以繼續在 {code}boot{/code} 裡用 {code}Plugins::style(){/code} / {code}Plugins::script(){/code} 動態註冊，兩種會合併去重。
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* 任務 id 不寫點號會自動加 {code}<slug>.{/code} 前綴；{code}every{/code} 是秒，最少 30。
+::* {code}daily_at{/code} 用站點時區的 {code}HH:MM{/code}，和 {code}every{/code} 二選一。
+::* 任務出現在後台設定頁的任務列表裡，也會被 {code}php bin/nomen schedule run{/code} 執行。
+::* 需要更多控制（動態註冊、按條件加任務）時，仍然可以用 {code}schedule.tasks{/code} 鉤子。
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* 只在 {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code} 時跑，正常請求不碰。
+::* 順序：遷移 → {code}install{/code}（只有第一次）→ {code}enable{/code}。{code}enable{/code} 拿到一個參數表示是不是第一次裝。
+::* {code}upgrade($from, $to){/code} 只在清單版本號變了時呼叫；{code}uninstall($purge){/code} 的 {code}$purge{/code} 表示站長要求清掉本站設定。
+::* 回呼拋例外時啟用 / 停用會中止，{code}enabled{/code} 列表不會寫進去。
+::* 細節和回滾方式見 {link:lifecycle.md|生命週期}。
+
+:: 常見錯誤
+
+::table
+| 現象 | 原因 |
+| --- | --- |
+| 外掛列表裡顯示 {code}啟用但載入失敗{/code}，日誌說「不可呼叫」 | {code}hooks{/code} 裡的類別名稱或方法名稱拼錯，或者 {code}autoload{/code} 前綴和 {code}namespace{/code} 不一致 |
+| 改了東西沒生效 | 檔案在，但 {code}enabled{/code} 裡沒加；或者 opcache 沒重新整理 |
+| {code}plugin.json{/code} 明明寫了 {code}specialPages{/code} 卻 404 | 鍵名大小寫沒問題的話，看 {code}handler{/code} 是否可呼叫；特殊頁 slug 是小寫匹配的 |
+| 描述在中文站還是英文 | {code}i18n/zh-hans.json{/code} 缺這一條；{code}description{/code} 的鍵就是英文原句本身 |
+::end
+
+讀設定 / 環境變數時，0 是合法值的鍵（開關上限之類）{b}別用 {code}?:{/code} 備援{/b}——PHP 裡 {code}"0"{/code} 是 falsy，
+使用者設了 0 會被靜默跳回預設值，連錯誤都看不到。用 {code}??{/code} 讀陣列，環境變數用顯式判空：
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

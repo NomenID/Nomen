@@ -1,0 +1,86 @@
+<h1>家庭與監護</h1>
+
+為未成年帳號設計的功能：一個家庭群組、若干監護人、被監護的帳號。{b}預設關閉{/b}，要使用需先在
+{code}config/installed.php{/code} 的 {code}app.features{/code} 開啟 {code}guardians{/code}（或 {code}FEATURE_GUARDIANS=1{/code}）。
+
+:: 開啟之後多了什麼
+
+::table
+| 能力 | 說明 |
+| --- | --- |
+| 同意年齡判定 | 註冊時依國家判斷是否未成年（{code}config/consent-age.php{/code}） |
+| 家長同意 | 未成年帳號必須有已驗證信箱，或經家長確認（{code}consent_at{/code}） |
+| 家長信箱 | 家長的地址可以代孩子接收確認信 |
+| 家庭頁 | {code}/family{/code}，管理成員、邀請、解除關係 |
+::end
+
+年齡表依國家區分，未列出的國家使用 {code}default{/code}（16）。數值屬產品策略，法規依據寫在
+{code}config/consent-age-sources.php{/code}。
+
+:: 資料
+
+::code
+family_groups    家庭组（有 unid）
+family_members   成员：谁是谁的监护人、邀请状态、关系是否已解除
+::end
+
+一個未成年帳號屬於一個家庭群組；一個監護人可以在多個群組中。{b}解除關係不是刪除資料列{/b}，而是標記時間，留下稽核痕跡。
+
+:: 頁面與介面
+
+::table
+| 路徑 | 作用 |
+| --- | --- |
+| {code}/family{/code} | 家庭頁：成員列表、待處理的邀請 |
+| {code}POST /family/invite-parent{/code} | 邀請家長 |
+| {code}POST /family/accept{/code} | 接受邀請 |
+| {code}POST /family/guardian/add{/code} | 新增監護人 |
+| {code}POST /family/child/create{/code} | 建立孩子帳號 |
+| {code}POST /family/child/profile{/code} | 家長修改孩子的性別 / 出生日期 |
+| {code}POST /family/claim{/code}、{code}/claim/send{/code} | 認領（把孩子帳號綁定到目前家庭） |
+| {code}POST /family/leave{/code} | 退出家庭群組 |
+| {code}POST /family/release{/code} | 解除監護關係 |
+| {code}POST /family/child/reset{/code}、{code}/reset/send{/code} | 重設孩子的密碼 |
+| {code}GET /family/child/status{/code} | 孩子帳號狀態 |
+::end
+
+:: 與驗證閘的關係
+
+登入後的「信箱驗證閘」會放行兩種情況：
+
+::# {code}users.email_verified = 1{/code}（自己的信箱驗證過）；
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} 為真（家長確認過）。
+
+所以孩子帳號可以完全沒有信箱，靠家長那條路徑進入正常使用。{b}這也表示經家長確認的帳號可以略過信箱驗證{/b}
+——這是有意的，否則未成年的孩子無法使用。
+
+:: 在插件中判斷監護關係
+
+別自己寫 SQL：
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} 中還有 {code}childMembership(){/code}、{code}guardianConfirmed(){/code}、{code}createUnclaimedGroup(){/code}。
+
+:: 常見坑
+
+::* {b}功能開關只決定開不開，不改變判定結果{/b}：開啟之後同意年齡仍按 {code}consent-age.php{/code} 計算，
+  不會因為開啟功能而放寬。
+::* {b}孩子帳號「沒有信箱」是正常狀態{/b}：別在插件中假設每個帳號都有信箱。
+::* {b}家長信箱與家長帳號不是一回事{/b}：家長可能沒有帳號，只是一個收信地址。
+::* {b}解除監護會立即生效{/b}：解除之後孩子帳號又回到「必須自己驗證信箱」的狀態，可能會被導向啟用頁。
+::* {b}同意年齡表需要維護{/b}：法規變了要跟著改，改完要重新啟動（PHP 會重新讀取設定檔）。
+
+:: 檢查清單
+
+::* [ ] {code}features.guardians{/code} 已開啟
+::* [ ] {code}consent-age.php{/code} 中有目標國家的年齡
+::* [ ] 家長能收到邀請郵件（SMTP 可用）
+::* [ ] 孩子帳號能被家長確認，之後能正常使用
+::* [ ] 解除監護後行為符合預期

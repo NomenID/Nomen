@@ -1,0 +1,77 @@
+<h1>Open Platform: cổng nhà phát triển</h1>
+
+Mở một lối vào tự phục vụ cho ứng dụng bên thứ ba: đăng ký nhà phát triển, tạo ứng dụng OAuth, xem ứng dụng của mình, sửa URL callback và scope.
+Kể cả không bật plugin này, quản trị viên vẫn tạo được ứng dụng trong mục «Ứng dụng» ở bảng điều khiển — lõi {code}OAuthClients{/code} không phụ thuộc vào plugin.
+
+:: Cài đặt
+
+Đi kèm trong gói và được bật mặc định. Không cần thì xóa nó khỏi {code}enabled{/code}, {code}/open{/code} sẽ biến mất ngay, còn các ứng dụng đang có vẫn cấp quyền bình thường.
+
+:: Cấu hình
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+Có thể sửa ở trang «Điểm truy cập» trong bảng điều khiển.
+
+:: Các địa chỉ được mở
+
+::table
+| Địa chỉ | Ai | Làm gì |
+| --- | --- | --- |
+| {code}GET /open{/code} | Công khai | Trang chủ cổng, giới thiệu làm được gì |
+| {code}GET /open/dashboard{/code} | Đã đăng nhập | Danh sách ứng dụng của tôi |
+| {code}GET /open/settings{/code} | Đã đăng nhập | Hồ sơ nhà phát triển |
+| {code}POST /open/register{/code} | Đã đăng nhập | Đăng ký làm nhà phát triển |
+| {code}POST /open/profile{/code} | Đã đăng nhập | Sửa hồ sơ nhà phát triển |
+| {code}GET/POST /open/apps/create{/code} | Đã đăng nhập | Tạo ứng dụng mới |
+| {code}GET /open/apps/{clientId}{/code} | Đã đăng nhập | Chi tiết ứng dụng |
+| {code}POST /open/apps/{clientId}/update{/code} | Đã đăng nhập | Sửa URL callback, scope và tên |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | Đã đăng nhập | Đặt lại secret (cái cũ hết hiệu lực ngay) |
+| {code}POST /open/apps/{clientId}/delete{/code} | Đã đăng nhập | Xóa ứng dụng |
+::end
+
+Bảng điều khiển còn có trang «Nhà phát triển» ({code}/admin/developers{/code}): quản trị viên xem được toàn bộ nhà phát triển và bật/tắt bất kỳ tài khoản nào.
+
+:: Dữ liệu
+
+::table
+| Bảng | Lưu gì |
+| --- | --- |
+| {code}developers{/code} | Hồ sơ nhà phát triển: tài khoản sở hữu, tên, biểu tượng, hash token API, trạng thái |
+| {code}oauth_clients{/code} | Bản thân ứng dụng (bảng của lõi), {code}developer_id{/code} trỏ về nhà phát triển |
+::end
+
+Nhà phát triển chỉ thấy được các ứng dụng có {code}developer_id{/code} là của mình. {b}Việc xác định quyền sở hữu này nằm trong plugin{/b}, lõi không xử lý.
+
+:: Phân công với lõi
+
+::table
+| Việc | Ai làm |
+| --- | --- |
+| Tạo / sửa / xóa ứng dụng | Plugin (bảng điều khiển cũng làm được) |
+| Trang cấp quyền, phát mã, đổi token | Lõi {code}OAuthController{/code} |
+| Bản ghi cấp quyền của người dùng | Lõi {code}user_authorizations{/code} |
+| Cột «Nhà phát triển» trong danh sách ứng dụng | Plugin bổ sung qua hook {code}admin.apps.list{/code} |
+::end
+
+Vì vậy sau khi tắt plugin, các ứng dụng vẫn còn và vẫn cấp quyền được, chỉ là bản thân nhà phát triển không còn thấy giao diện quản lý nữa.
+
+:: Lưu ý
+
+::* {b}secret chỉ hiển thị một lần{/b}. Sau khi đặt lại, secret cũ hết hiệu lực ngay và bên tích hợp sẽ bị ngắt — hãy nhắc người dùng trước khi đặt lại.
+::* {b}URL callback phải khớp từng ký tự{/b}. Sửa xong trên cổng phải báo bên tích hợp sửa theo, nếu không sẽ gặp {code}invalid_grant{/code}.
+::* {b}Nhà phát triển ≠ quản trị viên{/b}. Nhà phát triển tạo được ứng dụng nhưng không vào được bảng điều khiển; quản trị viên sửa được cấu hình của bất kỳ ứng dụng nào.
+::* {b}Xóa ứng dụng không thu hồi token đã cấp{/b}. Xóa ứng dụng rồi, access_token người dùng đã đổi được vẫn dùng được cho đến khi hết hạn.
+
+:: Danh sách kiểm tra
+
+::* [ ] {code}base_path{/code} không trùng với route khác
+::* [ ] Trang chủ cổng mở được
+::* [ ] Dùng một tài khoản thường đi trọn «đăng ký nhà phát triển → tạo ứng dụng → lấy secret»
+::* [ ] Trang cấp quyền của ứng dụng mới xác nhận bình thường

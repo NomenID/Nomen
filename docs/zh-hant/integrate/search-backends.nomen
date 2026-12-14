@@ -1,0 +1,122 @@
+<h1>搜尋後端</h1>
+
+搜尋外掛（{code}search{/code}）預設直接查資料庫，裝了就能用。頁面變多以後可以換成 Meilisearch、
+OpenSearch 或 Elasticsearch。
+
+{b}換引擎前先確認真的需要{/b}：資料庫引擎在幾萬頁的規模上還夠用（{code}LIKE{/code} 查詢 + 索引），
+換外部引擎代表多一個要維護、要備份、會掛掉的服務。
+
+:: 設定
+
+{code}config/plugins/search.json{/code}：
+
+::code json
+{
+    "engine": "meilisearch",
+    "per_page": 10,
+    "cache_ttl": 300,
+    "meilisearch": {
+        "host": "http://127.0.0.1:7700",
+        "api_key": "<搜索密钥>",
+        "index": "nomen_pages"
+    }
+}
+::end
+
+::table
+| 鍵 | 說明 |
+| --- | --- |
+| {code}engine{/code} | {code}db{/code} / {code}meilisearch{/code} / {code}opensearch{/code} / {code}elasticsearch{/code} |
+| {code}per_page{/code} | 每頁條數，1–50，預設 10 |
+| {code}cache_ttl{/code} | 結果快取秒數，預設 300；{code}0{/code} 關閉快取 |
+| {code}<engine>{/code} | 對應引擎的連線參數 |
+::end
+
+各引擎的參數：
+
+::table
+| 引擎 | 鍵 |
+| --- | --- |
+| {code}meilisearch{/code} | {code}host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+::end
+
+{code}host{/code} 不帶結尾斜線也行，程式會處理。{code}index{/code} 預設 {code}nomen_pages{/code}。
+
+{b}引擎填錯或連不上時會自動退回資料庫{/b}，搜尋頁不會報錯，只是慢一點。所以「配了 Meili 但感覺
+沒生效」先看錯誤日誌。
+
+:: 建立索引
+
+::code bash
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::* 不帶 {code}--fresh{/code}：只補新文件（按 slug 覆蓋寫入）。
+::* 帶 {code}--fresh{/code}：{b}先清空同名索引裡的所有文件{/b}，再全量推。
+
+{code}engine{/code} 是 {code}db{/code} 時這條命令什麼都不做，直接告訴你不需要建立索引。
+
+:: 全量重建的空窗期
+
+{code}--fresh{/code} 是「原地清空再填」：從清空到填完之間，搜尋是空的。頁面只有幾百條時幾秒鐘，幾萬條時可能要幾十秒。
+
+{b}站台大又不想中斷{/b}，就別用 {code}--fresh{/code}，改成兩步：
+
+::# 在 Meilisearch 裡手動建一個新索引名（例如 {code}nomen_pages_new{/code}），把 {code}config/plugins/search.json{/code} 的
+  {code}index{/code} 指過去，跑一次不帶 {code}--fresh{/code} 的 {code}search:reindex{/code}（新索引本來就是空的）。
+::# 推完把 {code}index{/code} 改回正式名稱，用 Meilisearch 的 {code}POST /swap-indexes{/code} 原子互換，再刪掉舊索引。
+
+{b}磁碟放不下「舊 + 新」兩份的站台，這個取捨要自己拍板{/b}：{code}--fresh{/code} 會有空窗，swap 要多一份空間。
+
+:: Meilisearch 裝在哪裡
+
+機器是機械式硬碟的話，{b}索引必須放在快的硬碟上{/b}。實測把 Meilisearch 的 LMDB 索引放到慢的
+硬碟，搜尋延遲從 60ms 變成 9.6 秒。循序讀寫的日誌、備份放慢的硬碟沒問題，隨機讀密集的不行。
+
+::code bash
+# 确认数据目录
+grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
+::end
+
+正式環境至少給 Meilisearch 單獨一個程序和一個 {code}master_key{/code}，{code}api_key{/code} 用唯讀的
+搜尋金鑰，別把 admin key 填進外掛設定檔——外掛只需要寫文件與搜尋。
+
+:: 索引裡放什麼
+
+外掛推的是{b}已發布的 Pages 頁面{/b}：標題、摘要、正文純文字、slug、更新時間。{code}--fresh{/code}
+之後如果搜尋頁一條都搜不到，按這個順序查：
+
+::# 頁面是不是 {code}published{/code}（草稿不進索引）。
+::# {code}search:reindex{/code} 的輸出條數是否和後台頁面數對得上。
+::# 引擎裡 {code}index{/code} 名稱是否和設定一致（大小寫、有沒有多空格）。
+
+:: 搜尋頁面
+
+掛載點預設 {code}/search{/code}，可以在後台「端點」改。查詢串 {code}?q={/code}，頁碼 {code}?page={/code}。
+
+也可以走站台 API：
+
+::code
+GET /nomen-api?action=query&list=search&srsearch=<关键词>
+::end
+
+回傳結果裡帶 {code}engine{/code} 欄位，可以看出這次是哪個引擎回答的——排查時有用。
+
+:: 快取
+
+{code}cache_ttl{/code} 預設 300 秒。搜尋結果按「引擎 + 關鍵字 + 頁碼 + 每頁條數」快取，所以：
+
+::* 改了頁面內容，最多 5 分鐘後搜尋才反映出來；要立刻生效就清快取。
+::* 快取後端是站台統一的那個（Redis / 檔案 / 資料庫），沒配 Redis 時落到檔案。
+
+:: 檢查清單
+
+::* [ ] {code}engine{/code} 拼寫正確
+::* [ ] {code}host{/code} 從本站能連通（{code}curl http://127.0.0.1:7700/health{/code}）
+::* [ ] {code}api_key{/code} 是搜尋金鑰，不是 master key
+::* [ ] {code}search:reindex{/code} 跑過，條數對得上
+::* [ ] 大站重建前確認了磁碟餘量和空窗可接受
+::* [ ] 快取時間按「內容更新頻率」調過

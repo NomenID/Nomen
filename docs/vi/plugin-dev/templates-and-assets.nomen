@@ -1,0 +1,176 @@
+<h1>Mẫu và tài nguyên</h1>
+
+HTML của plugin chỉ có hai đường đi: tệp PHP trong {code}templates/{/code}, hoặc nối chuỗi trực tiếp trong hàm xử lý. {b}HTML quá hai mươi dòng thì đừng nối{/b}
+hãy đưa vào mẫu, giao diện còn có thể ghi đè nó được.
+
+:: Mẫu
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        面板正文
+│   └── list.php          列表页
+├── layouts/
+│   └── wide.php          插件自带的布局（可选）
+└── assets/
+    └── example.css
+::end
+
+Kết xuất (render):
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+::end
+
+Sau {code}@{/code} là slug của plugin. Các biến dùng được trong mẫu chính là các khóa của mảng tham số thứ hai (đã qua {code}extract(){/code}), nên:
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+
+Đoạn chú thích {code}@var{/code} ở đầu tệp để cho người đọc, không bắt buộc, nhưng trình soạn thảo PHP dựa vào nó để gợi ý hoàn thiện mã, nên đáng để viết.
+
+{b}Tất cả đầu ra đều phải escape.{/b} Mẫu là PHP thuần, không có lớp escape tự động, nên {code}<?= $row['title'] ?>{/code} chính là XSS.
+
+::: Giao diện có thể ghi đè
+
+Thứ tự tra cứu ({code}Skins::template(){/code}):
+
+::# Giao diện hiện tại {code}skins/<skin>/templates/@example/list.php{/code}
+::# Giao diện mặc định {code}skins/<skin>/templates/@example/list.php{/code}
+::# Bản thân plugin {code}plugins/example/templates/list.php{/code}
+
+Bố cục riêng của plugin cũng vậy: giao diện đặt ở {code}skins/<skin>/layouts/@example/wide.php{/code}. Nghĩa là plugin lo nội dung, giao diện lo hình thức;
+khi quản trị viên đổi giao diện, trang của plugin đổi theo.
+
+::: Đoạn dùng chung đừng tự chép lại
+
+Với những đoạn đã có sẵn trên trang, hãy dùng thứ lõi cung cấp, đừng chép thêm một bản vào plugin:
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+::end
+
+{code}Skins::template(){/code} trả về một đường dẫn, {code}require{/code} nó vào là được, biến lấy từ phạm vi hiện tại. Giao diện cũng ghi đè được các đoạn này.
+
+:: Tài nguyên tĩnh
+
+Đặt trong {code}plugins/example/assets/{/code}, được phục vụ qua {code}/plugin-assets/<slug>/<path>{/code} mà lõi đã đăng ký sẵn.
+
+Tốt nhất là khai báo trong manifest — bố cục sẽ tự động đưa chúng ra, lại ghi rõ được cả phụ thuộc và chỉ tải ở những trang nào:
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+
+{code}when{/code} là ký tự đại diện (wildcard) cho đường dẫn; để trống nghĩa là toàn trang. Chi tiết các trường xem {link:manifest.md#assets|các trường trong manifest}.
+
+Nếu cần quyết định tải gì theo giá trị lúc chạy, thì đăng ký trong {code}boot{/code}:
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+
+Hai cách sẽ được gộp lại và loại trùng; những gì khai báo trong manifest được xếp trước.
+
+Lấy địa chỉ của một tài nguyên (dùng khi tự viết {code}<img>{/code} trong mẫu):
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+
+{code}assetUrl(){/code} sẽ sinh ra {code}/plugin-assets/example/icon.svg?v=<8 ký tự đầu của hash nội dung>{/code} — đổi tệp là địa chỉ đổi theo, không phải tự sửa {code}?v={/code}.
+
+::: Có thể phục vụ những loại nào
+
+::table
+| Loại | Phần mở rộng |
+| --- | --- |
+| Kiểu dáng | css |
+| Tập lệnh | js |
+| Hình ảnh | svg png jpg jpeg gif webp ico |
+| Phông chữ | woff woff2 ttf |
+| Dữ liệu | json |
+::end
+
+Mọi loại khác đều trả về 404. {code}.php{/code}, {code}.sql{/code}, {code}.env{/code}... không bao giờ được phục vụ, và đường dẫn cũng không thể thoát ra ngoài {code}assets/{/code}.
+
+Phản hồi tài nguyên kèm {code}Cache-Control: public, max-age=604800{/code} (7 ngày). {b}Khi đổi tệp mà số phiên bản không đổi{/b}, CDN và trình duyệt có thể vẫn lấy bản cũ;
+số phiên bản theo mtime của {code}assetUrl(){/code} giải quyết được điều này, còn nếu tự viết địa chỉ thì tự thêm {code}?v=<8 ký tự ngẫu nhiên>{/code}.
+
+::: CSS dùng biến của trang
+
+Kiểu của plugin phải theo chế độ sáng/tối của trang, đừng viết cứng màu:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+
+Tham số thứ hai của {code}var(){/code} là giá trị dự phòng, dùng khi giao diện chưa định nghĩa biến đó. Bảng biến đầy đủ xem tại {link:../skin-dev/assets.md|tài nguyên tĩnh của giao diện}.
+Màu thương hiệu chỉ để làm điểm nhấn, đừng phủ cả khối.
+
+:: Bổ sung cho thành phần khác
+
+Có một trường hợp plugin không xuất ra trang, mà bổ sung khả năng cho một thành phần nào đó của lõi. Quy ước là {b}đối tượng toàn cục + phát hiện khả năng{/b}; lõi không lấy được thì hạ cấp (degrade):
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+    }
+};
+::end
+
+Phía lõi:
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // 用插件给的能力
+} else {
+    // 降级：显示文字让用户手动输
+}
+::end
+
+Ví dụ hiện có là plugin {code}totp-qr{/code}: nó vẽ mã QR xác minh hai bước ngay trong trình duyệt, khóa bí mật không rời khỏi trang; khi chưa cài plugin này, trang cài đặt chỉ hiển thị văn bản khóa.
+Viết plugin dạng này nhớ rằng {b}lõi phải chạy được ngay cả khi không biết bạn tồn tại{/b}, đừng để thiếu plugin là màn hình trắng.
+
+:: Danh sách kiểm tra
+
+::* [ ] Mọi {code}<?={/code} trong mẫu đều có {code}htmlspecialchars(){/code}
+::* [ ] {code}@<slug>{/code} khớp với tên thư mục
+::* [ ] Tài nguyên đều được đăng ký qua {code}Plugins::style(){/code} / {code}script(){/code}, không viết tay {code}<link>{/code} trong mẫu
+::* [ ] Màu dùng biến CSS, đã thử cả chế độ sáng lẫn tối
+::* [ ] Đã mở trên điện thoại xem (trang danh sách của plugin dễ tràn ngang nhất)

@@ -1,0 +1,116 @@
+<h1>多語言</h1>
+
+站點的介面文案走同一套機制：{b}鍵就是英文原句{/b}，執行時依訪客語言查辭典，查不到就顯示原句。
+核心有 25 種語言（{code}locales/*.json{/code}），外掛的詞條放在自己的 {code}i18n/{/code}。
+
+:: 程式碼裡怎麼寫
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+範本裡：
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+三條規矩：
+
+::# {b}鍵是完整的英文句子{/b}，不是一個識別碼。寫 {code}'Bookmarks'{/code}，不寫 {code}'bookmarks.title'{/code}。
+   譯者拿到的是句子本身，脫離程式碼也知道在說什麼。
+::# {b}佔位符用 {code}{:名字}{/code}{/b}，參數用關聯陣列傳。{code}--check{/code} 會核對原文和譯文裡的佔位符是否一致，不一致就報錯。
+::# {b}辭典內容要跳脫{/b}。{code}t(){/code} 回傳的是原文，有些鍵裡帶 {code}<a>{/code}（核心就有），所以別整個 {code}htmlspecialchars(){/code} 掉；
+   要跳脫的是插進去的參數和使用者輸入。
+
+{code}{:sitename}{/code} 會自動換成站點名稱，呼叫點不用傳，翻譯時也別把它翻掉。
+
+:: 外掛的辭典
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+格式是扁平的 JSON：
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+執行時的查找順序：目前語言的{b}核心辭典{/b} → 目前語言的{b}外掛辭典{/b} → 英文核心辭典 → 英文外掛辭典 → 原句。
+所以外掛的鍵不會蓋掉核心的同名鍵，也不用重複核心已有的詞條。
+
+:: 清單裡的文案也算鍵
+
+{code}plugin.json{/code} 的 {code}description{/code}、{code}specialPages.title{/code}、{code}adminPages.title{/code} / {code}description{/code} 渲染時都會過 {code}t(){/code}，
+所以它們也是鍵，也要進辭典：
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: 25 份檔案，缺一份就紅
+
+{code}extract.php{/code} 會掃外掛目錄裡的 {code}t('...'){/code} 呼叫和清單文案，然後要求 {code}i18n/{/code} 底下{b}每種語言都有一份檔案、每個鍵都在{/b}。
+還沒翻譯的語言可以先填英文，但不能缺檔案。
+
+新增一條文案的最小流程：
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} 要輸出 {code}检查通过：N 个域、M 个键，每个语言文件都齐全。{/code} 才算過。它同時會報：
+
+::table
+| 提示 | 意思 |
+| --- | --- |
+| {code}[缺] 代码里有、核心en 没有{/code} | 新寫的鍵沒進 {code}en.json{/code} |
+| {code}[悬] 核心en 有、代码里扫不到{/code} | 改了文案但舊鍵還留著；確認後刪掉 |
+| {code}[缺条目] <语言> <键>{/code} | 這份語言檔案少了這一條 |
+| {code}[占位符不一致]{/code} | 原文有 {code}{:name}{/code}，譯文裡沒有（或反過來） |
+::end
+
+{b}舊的鍵別順手改措辭。{/b} 改一個鍵等於 25 個語言檔案全動一遍，而且譯文的對應關係會斷。要改就在新鍵上改，
+舊的標成懸空後刪。
+
+:: 掃描的邊界
+
+{code}extract.php{/code} 只認{b}字面值參數{/b}：
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+所以文案別用變數拼，直接寫字面值。後台那種固定中文的介面用 {code}tIn('zh-hans', ...){/code} 時，第二個參數保持純變數。
+
+:: 前端和獨立入口
+
+::* 前端辭典走 {code}/i18n/<语言>{/code}，核心會把外掛 {code}i18n/{/code} 裡的詞條一併給出去，Vue / JS 裡照常 {code}t(){/code}。
+::* 安裝精靈那種獨立入口用 {code}nomen_install_t(){/code}，鍵同樣是英文原句。
+::* 郵件範本的鍵在 {code}src/EmailTemplate.php{/code} 裡單獨收，不按一般呼叫點掃。
+
+:: 別做的事
+
+::* {b}別在外掛裡讀 {code}locales/{/code}。{/b} 那是核心檔案，路徑和格式都可能變；用 {code}t(){/code}。
+::* {b}別按語言分支寫邏輯。{/b} 想要「中文站顯示 A，英文站顯示 B」就用不同的鍵加 {code}t(){/code}，不要 {code}if (locale === 'zh-hans'){/code}。
+::* {b}別把使用者輸入直接塞進鍵。{/b} 鍵是固定的，參數走 {code}{}{/code}。

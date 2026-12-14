@@ -1,0 +1,133 @@
+<h1>站點 API</h1>
+
+{code}/nomen-api{/code} 是給程式讀資料的唯讀介面，參數照 MediaWiki 的習慣：{code}action=query{/code} 加 {code}meta{/code} / {code}list{/code} / {code}titles{/code}。
+回傳的永遠是 JSON，形狀固定成 {code}{...}{/code}，不跟請求標頭協商。
+
+:: 基本用法
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| 參數 | 說明 |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / 外掛註冊的 action；不傳等於 {code}help{/code} |
+| {code}format{/code} | 只支援 {code}json{/code}（別的值 400） |
+| {code}meta{/code} | 站點級資訊模組 |
+| {code}list{/code} | 列表模組，支援 {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | 依標題取欄位，多個用 {code}|{/code} 分隔 |
+::end
+
+{b}陣列參數會被丟掉{/b}（{code}?x[]=1{/code} 這種），所有值按字串處理。
+
+:: 核心模組
+
+::table
+| 模組 | 形狀 | 內容 |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | 站點名、位址、語言、版本、皮膚、外掛清單 |
+| {code}meta=version{/code} | query | 程式版本、PHP 版本、資料庫類型 |
+| {code}list=allpages{/code} | query | 已發佈的 Pages 頁面（需要 Pages 外掛） |
+| {code}prop=info{/code} | titles | 頁面中繼資料 |
+| {code}prop=content{/code} | titles | 頁面內文（Markdown） |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} 是 Pages 外掛註冊的，沒裝 Pages 就沒有這三個。
+
+:: 限流與權限
+
+::* {b}全站 120 次 / 分鐘 / IP{/b}，超過 429 + {code}Retry-After{/code}。
+::* 模組兩級權限：{code}public{/code}（匿名）和 {code}admin{/code}（管理員工作階段，或管理員 OAuth Bearer 令牌）。
+::* 寫錯權限名的外掛模組會{b}直接 500{/b}，不會預設放行。
+
+:: 總開關
+
+後台「設定」裡的 {code}api.nomen_api{/code}，預設開啟。關掉後整個 {code}/nomen-api{/code} 回 404——包括外掛註冊的模組。
+
+如果站點在用外部程式對接這個介面，關閉之前先確認。
+
+:: 錯誤
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | 含義 |
+| --- | --- |
+| {code}badvalue{/code} | 參數不合法（比如 {code}format=xml{/code}） |
+| {code}nosuchaction{/code} | 沒有這個 action |
+| {code}ratelimited{/code} | 觸發限流 |
+| {code}api-disabled{/code} | 總開關關著 |
+| {code}permissiondenied{/code} | 需要管理員 |
+::end
+
+:: 自己加模組
+
+見 {link:plugin-dev/api.md|外掛開發 / 站點 API}。
+
+:: 在無偽靜態的站點上
+
+位址變成：
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+{code}page=nomen-api{/code} 這一段是路由，後面的參數和正常模式一樣。
+
+:: 版本與發布源
+
+這兩個是獨立於 {code}/nomen-api{/code} 的小介面：
+
+::table
+| 端點 | 說明 |
+| --- | --- |
+| {code}GET /api/version{/code} | 本站實際在跑的版本（{code}product{/code} / {code}version{/code} / {code}url{/code}） |
+| {code}GET /official-api/releases/latest{/code} | 官方發布源，由官方站的 {code}official{/code} 外掛提供；普通站點預設沒有 |
+::end
+
+發布源回傳：
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} 是 {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}。自動更新的規則見
+{link:ops/auto-update.md|自動更新}。
+
+:: 坑
+
+::* {b}{code}formatversion{/code}{/b}：回傳形狀固定是 {code}formatversion=2{/code} 的風格（物件陣列），不認 {code}formatversion{/code} 參數。
+::* {b}{code}continue{/code}{/b}：列表放不下時會帶 {code}continue{/code}，用戶端拿它翻頁，別自己算 offset。
+::* {b}{code}titles{/code} 一次給太多{/b}：幾十個沒問題，上千個會逾時——分批。
+::* {b}{code}admin{/code} 模組用 OAuth 令牌{/b}：令牌必須是管理員帳號簽發的，一般使用者的令牌一樣 403。
+
+:: 檢查清單
+
+::* [ ] {code}action=help{/code} 能列出模組
+::* [ ] 外部程式用的是 {code}/nomen-api{/code} 而不是直接讀庫
+::* [ ] 限流夠不夠用（120 次/分鐘/IP）
+::* [ ] 關掉總開關之前溝通過
+::* [ ] 私有資料的模組都標了 {code}admin{/code}

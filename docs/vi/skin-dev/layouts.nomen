@@ -1,0 +1,190 @@
+<h1>Bố cục</h1>
+
+Bố cục là lớp vỏ của trang: {code}<html>{/code}, head, phần đầu trang, chân trang và tập lệnh. Mẫu (template) của phần lõi chỉ phụ trách phần thân trang, {code}Response::view(){/code} render
+thân trang thành chuỗi, nhét vào {code}$content{/code}, rồi {code}require{/code} bố cục.
+
+Ba bố cục có trách nhiệm khác nhau, cách viết cũng khác nhau:
+
+::table
+| Bố cục | Đặc điểm |
+| --- | --- |
+| {code}default{/code} | Đầy đủ đầu ra PHP: thanh điều hướng đầu trang, chân trang, ngăn kéo trên thiết bị di động và tập lệnh đều ở đây |
+| {code}app{/code} | Chỉ có điểm gắn kết và tài nguyên; lớp vỏ giao diện do các component frontend render |
+| {code}admin-app{/code} | Giống như trên, dùng cho bảng điều khiển (admin) |
+::end
+
+:: Bố cục default
+
+Cấu trúc khung của phiên bản skeleton ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: Bốn dòng không được thiếu
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} chịu trách nhiệm xuất các meta generator / phiên bản / skin / ngôn ngữ của phần lõi, cùng với nội dung head của plugin. Thiếu các dòng này là các thẻ đó biến mất.
+::* {code}body.start{/code} / {code}body.end{/code} là nơi plugin thêm tập lệnh và thêm lớp phủ (overlay).
+::* Tham số thứ ba là tên bố cục ({code}default{/code} / {code}app{/code} / {code}admin{/code}); plugin dựa vào nó để phân biệt «dòng này của tôi chỉ thêm vào bố cục app».
+
+{code}Csrf::field(){/code} xuất ra một trường ẩn CSRF toàn cục; tập lệnh frontend dựa vào nó để lấy token. {b}Đừng bỏ sót.{/b}
+
+::: Có những biến nào
+
+::table
+| Biến | Mô tả |
+| --- | --- |
+| {code}$content{/code} | Nội dung chính của trang, bắt buộc phải xuất ra |
+| {code}$title{/code} | Tiêu đề trang, có thể chưa được đặt |
+| {code}$extraCss{/code} | Mảng địa chỉ kiểu (CSS) bổ sung, có thể không có |
+| {code}$extraJs{/code} | Địa chỉ tập lệnh bổ sung, có thể không có |
+::end
+
+Cách ghép {code}$title{/code} giống với phần lõi:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: Điều hướng
+
+Các mục điều hướng do {code}Nav::items($userId){/code} cung cấp; phần lõi và plugin đều thêm vào đó, đừng viết cứng trong bố cục:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+Mỗi mục có {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code}. {code}key{/code} dùng để xử lý đặc biệt (ví dụ {code}notifications{/code} thêm số chưa đọc).
+
+::: Chân trang
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+Nó sẽ tìm {code}config/footer.php{/code} trước (do chủ site tự sửa); nếu không có thì dùng {code}partials/footer.php{/code} của skin hiện tại.
+Vì vậy {b}skin cần kèm theo một {code}partials/footer.php{/code}{/b}; nếu không, khi chủ site chưa cấu hình thì chân trang sẽ trống.
+
+Các biến dùng được trong đoạn (partial): {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}.
+
+::: Ngôn ngữ và RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+Ngôn ngữ RTL cần tải kiểu dáng phản chiếu (mirror):
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+Bộ chọn ngôn ngữ chỉ xuất hiện khi được phép chuyển đổi:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: Ngăn kéo trên thiết bị di động
+
+{code}_mobile_menu{/code} là đoạn (partial) của phần lõi; skin có thể ghi đè. Cách dùng:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+Không muốn ngăn kéo thì đừng xuất nó ra; phần lõi không có chỗ nào khác phụ thuộc vào nó.
+
+::: Chuyển đổi chủ đề
+
+Trong {code}app.js{/code} của phần lõi có {code}toggleTheme(){/code}; chỉ cần thêm một nút vào bố cục là dùng được:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+Tránh nhấp nháy ở màn hình đầu tiên: đặt sẵn {code}data-theme{/code} bằng tập lệnh nội tuyến trước CSS (phiên bản skeleton và skin chính thức đều có đoạn này, cứ chép theo là được).
+
+:: Bố cục app / admin-app
+
+Hai bố cục này chỉ xuất ra khung tài liệu và tài nguyên; giao diện do frontend render:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} chịu trách nhiệm tìm đúng tên tệp có hash từ đầu ra của bản build; đừng tự viết tay {code}/assets/dist/app-xxxx.js{/code}.
+::* Bản dành cho bảng điều khiển đổi thành {code}src/entries/admin.js{/code}, rồi thêm {code}admin.css{/code} vào head.
+::* Hai trang này {b}đừng{/b} xuất header/footer PHP; các component Vue tự vẽ; điều hướng lặp lại sẽ chồng thành hai lớp.
+::* Thêm {code}<meta name="robots" content="noindex">{/code}; các trang sau khi đăng nhập không nên bị lập chỉ mục.
+
+:: Danh sách kiểm tra
+
+::* [ ] Cả ba bố cục đều có
+::* [ ] Cả ba hook {code}layout.*{/code} đều được gọi, tham số thứ ba viết đúng
+::* [ ] {code}$content{/code} được xuất ra
+::* [ ] {code}Csrf::field(){/code} nằm trước {code}</body>{/code}
+::* [ ] {code}Footer::render(){/code} được gọi, {code}partials/footer.php{/code} tồn tại
+::* [ ] Cả {code}Plugins::styles(){/code} / {code}scripts(){/code} đều được duyệt và xuất ra (tài nguyên của plugin dựa vào đó để tải)
+::* [ ] Kiểu RTL đã được nối vào
+::* [ ] Trên điện thoại, điều hướng không bị dồn thành một cục

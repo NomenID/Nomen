@@ -1,0 +1,137 @@
+<h1>Tài khoản và đăng nhập</h1>
+
+Tất cả các điểm truy cập và cấu trúc dữ liệu liên quan đến một tài khoản, từ đăng ký đến hủy bỏ. Mọi điều người vận hành cần biết đều nằm ở đây.
+
+:: Quy trình đăng ký
+
+::code
+填表 → 存 pending_registrations → 发激活邮件 → 点链接 → 建 users 行 → 自动登录
+::end
+
+::* Biểu mẫu trước tiên phải qua chính sách email ({code}config/email-policy.php{/code}); tên miền dành riêng và TLD dành riêng bị từ chối ngay lập tức.
+::* Độ tuổi đồng ý được xác định theo {code}config/consent-age.php{/code}; tài khoản dưới ngưỡng cần có người giám hộ.
+::* Tài khoản chỉ có thể ở trong {code}pending_registrations{/code} tối đa bằng thời gian hết hạn của {code}pending_registrations{/code}; hết hạn sẽ tự động bị xóa.
+::* {b}Liên kết kích hoạt chứa mã thông báo dùng một lần{/b}; tài khoản chỉ được tạo sau khi xác minh thành công.
+
+Trang kích hoạt là {code}/activate{/code}; gửi lại là {code}POST /activate/send{/code}.
+
+:: Các cách đăng nhập
+
+Có năm cách chính; trang "Cách đăng nhập" trong trang quản trị có thể bật/tắt từng cách, giá trị nằm trong {code}login.method_*{/code} của {code}site_settings{/code}:
+
+::table
+| Cách | Điểm truy cập | Điều kiện |
+| --- | --- | --- |
+| Mật khẩu | {code}POST /login{/code} | Không |
+| Mã xác minh qua email | {code}POST /login/send-code{/code} → {code}/login/code{/code} | SMTP + email đã xác minh |
+| Khóa tạm thời | {code}GET /fast-pass{/code}, {code}POST /login/temp-key{/code} | Người dùng tạo trước trong trang cài đặt của mình |
+| Sinh trắc học | {code}/biometric/auth/options{/code} → {code}verify{/code} | Trình duyệt hỗ trợ WebAuthn và người dùng đã đăng ký thông tin xác thực |
+| Bên thứ ba | {code}/auth/<slug>/redirect{/code} | Đã tạo nhà cung cấp trong trang quản trị |
+::end
+
+Plugin cũng có thể đăng ký cách đăng nhập mới (hook {code}login.methods{/code}, ví dụ đăng nhập bằng mã gửi qua API của api-code). Cách của plugin xuất hiện trong "Các tùy chọn đăng nhập khác" trên trang đăng nhập và, giống như các cách chính, có thể được đặt làm mặc định; nếu plugin chưa cấu hình điểm truy cập thì nó sẽ không được đăng ký, không để lại tùy chọn bấm không được.
+
+{b}Cách đăng nhập mặc định{/b}: có thể chỉ định trong trang "Cách đăng nhập" của trang quản trị ({code}login.default{/code} trong {code}site_settings{/code}) và trang đăng nhập ưu tiên gợi ý nó. Khi giá trị hết hiệu lực (cách bị tắt, nhà cung cấp bị vô hiệu, plugin bị vô hiệu), sẽ tự động thay thế theo thứ tự "các cách chính đang bật → các cách của plugin".
+
+{b}Phải giữ ít nhất một cách khả dụng{/b}: nếu tắt đến mức không còn cách nào khả dụng, lưu sẽ trả về 422. Đăng nhập bên thứ ba muốn tính là "khả dụng",
+phải có ít nhất một nhà cung cấp đã kích hoạt.
+
+Các cách đã tắt: không hiển thị trên trang, API từ chối trực tiếp, không có đường vòng.
+
+:: Phiên
+
+::table
+| Tình huống | Thời hạn hiệu lực |
+| --- | --- |
+| Khách chưa đăng nhập | 2 giờ ({code}session_lifetime{/code}) |
+| Đăng nhập bình thường | 30 ngày trượt, gia hạn mỗi lần truy cập ({code}login_ttl{/code}) |
+| Tính từ lúc đăng nhập | Tối đa 90 ngày ({code}login_max_ttl{/code}) |
+| Đã chọn "đây là thiết bị công cộng" | Cookie phiên của trình duyệt; hết hạn khi đóng trình duyệt |
+::end
+
+{b}Không có tùy chọn "ghi nhớ tôi"{/b} (kể từ 1.4.1). Mặc định vốn đã là phiên dài hạn; chỉ bị hạ cấp trên thiết bị công cộng — như vậy mọi cách đăng nhập đều hoạt động nhất quán.
+
+{code}last_login_at{/code} chỉ được ghi ở các điểm truy cập khi đăng nhập thành công ({code}AuthController::touchLogin(){/code}); chỗ hiển thị "chưa từng đăng nhập" trong trang quản trị nghĩa là chưa từng ghi.
+
+:: Trang cài đặt
+
+{code}/settings{/code} chuyển hướng đến {code}/settings/profile{/code}; có tổng cộng bốn trang con, truy cập được sau khi đăng nhập:
+
+::table
+| Trang con | Nội dung |
+| --- | --- |
+| {code}/settings/profile{/code} | Hồ sơ, ảnh đại diện, thông tin tài khoản, gia đình |
+| {code}/settings/security{/code} | Email, mật khẩu, đặt lại bằng mã xác minh, xác minh hai bước, TOTP, mã khôi phục, sinh trắc học |
+| {code}/settings/access{/code} | Liên kết đăng nhập bên thứ ba, thiết bị đang hoạt động, khóa tạm thời, tất cả thiết bị |
+| {code}/settings/prefs{/code} | Ngôn ngữ, giao diện, thông báo |
+::end
+
+Các địa chỉ {code}/settings#sec-xxx{/code} cũ được ánh xạ tới điểm neo của trang con tương ứng; quay về sau khi liên kết OAuth sẽ rơi vào {code}/settings/access#sec-identities{/code}.
+
+API vẫn như cũ, được nhóm theo chức năng:
+
+::table
+| Chức năng | Địa chỉ |
+| --- | --- |
+| Hồ sơ (tên hiển thị, mô tả ngắn) | {code}POST /settings/profile{/code} |
+| Ảnh đại diện | {code}POST /settings/avatar{/code} |
+| Mật khẩu | {code}POST /settings/password{/code} (có thể gửi mã xác minh thay cho mật khẩu cũ) |
+| Quản lý email | {code}/settings/emails/{add,primary,remove,resend,verify}{/code} |
+| Thiết bị | {code}POST /settings/devices/revoke{/code}, {code}revoke-all{/code} |
+| Sinh trắc học | {code}/settings/biometrics{/code}, {code}/delete{/code} |
+| Khóa tạm thời | {code}/settings/temp-keys{/code}, {code}/generate{/code}, {code}/delete{/code} |
+| Xác minh hai bước | {code}/settings/two-factor/policy{/code}, {code}/2fa/*{/code} |
+| Công tắc thông báo | {code}POST /settings/notifications{/code} |
+| Ngôn ngữ | {code}POST /settings/locale{/code} |
+| Giao diện | {code}POST /settings/skin{/code} |
+| Liên kết bên thứ ba | {code}POST /settings/identities/unlink{/code} |
+::end
+
+:: Nhiều email
+
+Một tài khoản có thể gắn nhiều email, trong đó một email là email chính:
+
+::* Email chính quyết định địa chỉ mặc định cho đăng nhập và thông báo.
+::* {code}users.email{/code} là{b}trường cũ{/b}; dữ liệu thực nằm trong {code}user_emails{/code}.
+::* Đổi email chính phải xác minh địa chỉ mới; chỉ chuyển sau khi xác minh thành công.
+::* Đổi email gồm hai bước: {code}pending_email{/code} lưu tạm địa chỉ mới, sau khi xác minh thành công sẽ ghi vào {code}user_emails{/code}.
+
+{b}Muốn biết "có email đã xác minh hay không" phải xem cả hai phía{/b}: {code}users.email_verified{/code} chỉ quản lý email chính; tài khoản trẻ em có thể không có email nào.
+
+:: Thiết bị
+
+Các thiết bị đã đăng nhập được ghi trong {code}user_devices{/code}: {code}device_id{/code}, tên, IP, UA, thời điểm xuất hiện lần đầu/lần cuối và trạng thái tin cậy.
+
+::* Người dùng có thể thu hồi một thiết bị hoặc toàn bộ thiết bị trong trang cài đặt.
+::* {code}trusted_at{/code} không rỗng nghĩa là thiết bị từng được tin cậy — khi chiến lược xác minh hai bước là {code}new_device{/code}, thiết bị tin cậy không yêu cầu yếu tố thứ hai.
+
+:: Hủy tài khoản
+
+{code}POST /activate/delete-account{/code}: xóa tài khoản và xóa các phiên. {b}Dữ liệu liên quan được xử lý riêng theo từng bảng{/b}:
+
+::* Email, thiết bị, xác minh hai bước, mã khôi phục, khóa tạm thời: xóa cùng nhau.
+::* Nhật ký hoạt động và thông báo: giữ lại (phục vụ kiểm toán), nhưng không còn liên kết với một người cụ thể.
+::* Liên kết bên thứ ba: xóa.
+::* Bảng của riêng plugin: plugin tự xử lý (phần lõi không biết).
+
+Các trang web muốn "làm sạch triệt để" còn phải dọn các tham chiếu {code}user_id{/code} trong bảng của plugin sau khi xóa.
+
+:: Xử lý sự cố
+
+::table
+| Hiện tượng | Nguyên nhân |
+| --- | --- |
+| Ngay sau khi đăng nhập bị đưa đến {code}/activate{/code} | Không có email nào đã xác minh |
+| Mật khẩu đúng nhưng đăng nhập thất bại | Pepper đã thay đổi (cơ sở dữ liệu và {code}installed.php{/code} không cùng một bộ) |
+| Không nhận được mã xác minh | SMTP chưa được cấu hình, hoặc email bị chính sách chặn |
+| Cùng một trình duyệt xuất hiện nhiều lần trong danh sách thiết bị | {code}device_id{/code} được lưu trong cookie; xóa cookie thì nó là thiết bị mới |
+| Trang quản trị hiển thị "chưa từng đăng nhập" | Tài khoản đó chưa từng đi qua {code}touchLogin(){/code} (đường đăng nhập ngay sau đăng ký và đường bấm liên kết kích hoạt cũng ghi) |
+::end
+
+:: Danh sách kiểm tra
+
+::* [ ] Ít nhất một cách đăng nhập đang bật
+::* [ ] SMTP khả dụng (mã xác minh qua email và kích hoạt đều dựa vào nó)
+::* [ ] Tài khoản có email chưa xác minh sẽ bị chặn ở trang kích hoạt (không dùng được ngay)
+::* [ ] Phiên của thiết bị công cộng không được giữ lâu
+::* [ ] Quy trình hủy tài khoản đã xóa xác minh hai bước và mã khôi phục

@@ -1,0 +1,176 @@
+<h1>模板與資源</h1>
+
+外掛的 HTML 只有兩條出路：{code}templates/{/code} 裡的 PHP 檔案，或者在處理函式裡直接拼字串。{b}超過二十行的 HTML 就別拼了{/b}，
+放進模板，皮膚還能覆蓋它。
+
+:: 模板
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        面板正文
+│   └── list.php          列表页
+├── layouts/
+│   └── wide.php          插件自带的布局（可选）
+└── assets/
+    └── example.css
+::end
+
+渲染：
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+::end
+
+{code}@{/code} 後面是外掛的 slug。模板裡能用的變數就是第二個參數陣列裡的鍵（會被 {code}extract(){/code} 出來），所以：
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+
+檔案開頭那段 {code}@var{/code} 註解是寫給人看的，不是必須的，但 PHP 編輯器靠它自動補全，值得寫。
+
+{b}所有輸出都要跳脫。{/b} 模板是純 PHP，沒有自動跳脫這一層，{code}<?= $row['title'] ?>{/code} 就是 XSS。
+
+::: 皮膚能覆蓋
+
+查找順序（{code}Skins::template(){/code}）：
+
+::# 目前皮膚 {code}skins/<skin>/templates/@example/list.php{/code}
+::# 預設皮膚 {code}skins/<skin>/templates/@example/list.php{/code}
+::# 外掛自己的 {code}plugins/example/templates/list.php{/code}
+
+外掛自帶佈局同理，皮膚放在 {code}skins/<skin>/layouts/@example/wide.php{/code}。所以外掛管內容、皮膚管外觀，
+站長換皮膚時外掛頁面跟著變。
+
+::: 共用片段別自己複製
+
+站點裡現成的片段用核心提供的，別在外掛裡再抄一份：
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+::end
+
+{code}Skins::template(){/code} 回傳的是路徑，{code}require{/code} 進去，變數從目前作用域拿。皮膚同樣能覆蓋這些片段。
+
+:: 靜態資源
+
+放在 {code}plugins/example/assets/{/code}，走核心已經註冊好的 {code}/plugin-assets/<slug>/<路徑>{/code}。
+
+優先在外掛清單（manifest）裡宣告，佈局會自動輸出，還能寫清楚依賴和只在哪些頁面載入：
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+
+{code}when{/code} 是路徑萬用字元，空著就是全站。欄位細節見{link:manifest.md#assets|清單欄位}。
+
+需要依照執行時的值決定載入什麼，就在 {code}boot{/code} 裡登記：
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+
+兩種方式會合併去重，清單裡宣告的排在前。
+
+要取某個資源的網址（在模板裡手寫 {code}<img>{/code} 時用）：
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+
+{code}assetUrl(){/code} 會產生 {code}/plugin-assets/example/icon.svg?v=<內容雜湊前 8 位>{/code}——改了檔案網址就跟著變，不用手工換 {code}?v={/code}。
+
+::: 能發什麼
+
+::table
+| 類型 | 副檔名 |
+| --- | --- |
+| 樣式 | css |
+| 腳本 | js |
+| 圖片 | svg png jpg jpeg gif webp ico |
+| 字型 | woff woff2 ttf |
+| 資料 | json |
+::end
+
+其它類型一律 404。{code}.php{/code}、{code}.sql{/code}、{code}.env{/code} 這些永遠發不出去，路徑也不能跳出 {code}assets/{/code}。
+
+資源回應帶 {code}Cache-Control: public, max-age=604800{/code}（7 天）。{b}改了檔案但版本號沒變時{/b}，CDN 和瀏覽器可能還拿到舊的；
+{code}assetUrl(){/code} 的 mtime 版本號能解決這個，手寫網址的話自己加 {code}?v=<8 位隨機>{/code}。
+
+::: CSS 用站點的變數
+
+外掛樣式要跟著站點的深淺色走，別寫死顏色：
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+
+{code}var(){/code} 的第二個參數是後備值，皮膚沒定義這個變數時就用它。完整的變數表見 {link:../skin-dev/assets.md|皮膚的靜態資源}。
+品牌色只做點綴，別整塊鋪。
+
+:: 幫別的元件補東西
+
+有一種情況是外掛不輸出頁面，而是幫核心的某個元件補能力。約定是{b}全域物件 + 能力偵測{/b}，核心拿不到就降級：
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+    }
+};
+::end
+
+核心側：
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // 用插件给的能力
+} else {
+    // 降级：显示文字让用户手动输
+}
+::end
+
+現成的例子是 {code}totp-qr{/code} 外掛：它在瀏覽器裡畫兩步驟驗證的 QR code，金鑰不會離開站點；沒裝這個外掛時設定頁只顯示金鑰文字。
+寫這類外掛記得{b}核心不知道你的存在也能跑{/b}，別讓缺了外掛就白屏。
+
+:: 檢查清單
+
+::* [ ] 模板裡的每個 {code}<?={/code} 都有 {code}htmlspecialchars(){/code}
+::* [ ] {code}@<slug>{/code} 和目錄名稱一致
+::* [ ] 資源都登記了 {code}Plugins::style(){/code} / {code}script(){/code}，沒在模板裡手寫 {code}<link>{/code}
+::* [ ] 顏色走 CSS 變數，深淺色都試過
+::* [ ] 手機上打開看過（外掛的列表頁最容易水平溢出）

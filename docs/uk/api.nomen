@@ -1,0 +1,133 @@
+<h1>API сайту</h1>
+
+{code}/nomen-api{/code} — це інтерфейс лише для читання, через який програми отримують дані; параметри — за традицією MediaWiki: {code}action=query{/code} плюс {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Відповідь завжди JSON, форма фіксована — {code}{...}{/code}, із заголовками запиту не узгоджується.
+
+:: Базове використання
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| Параметр | Опис |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / дії, зареєстровані плагінами; якщо не передано — те саме, що {code}help{/code} |
+| {code}format{/code} | підтримується лише {code}json{/code} (інші значення — 400) |
+| {code}meta{/code} | модуль інформації рівня сайту |
+| {code}list{/code} | модуль списків, підтримує {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | отримання полів за назвою; кілька значень розділяються {code}|{/code} |
+::end
+
+{b}Параметри-масиви відкидаються{/b} (на кшталт {code}?x[]=1{/code}); усі значення обробляються як рядки.
+
+:: Основні модулі
+
+::table
+| Модуль | Форма | Вміст |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | назва сайту, адреса, мова, версія, скін, список плагінів |
+| {code}meta=version{/code} | query | версія програми, версія PHP, тип бази даних |
+| {code}list=allpages{/code} | query | опубліковані сторінки Pages (потрібен плагін Pages) |
+| {code}prop=info{/code} | titles | метаінформація сторінки |
+| {code}prop=content{/code} | titles | вміст сторінки (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} реєструються плагіном Pages; без установленого Pages цих трьох немає.
+
+:: Обмеження та права
+
+::* {b}120 разів / хвилину / IP для всього сайту{/b}; при перевищенні — 429 + {code}Retry-After{/code}.
+::* Модулі мають два рівні прав: {code}public{/code} (анонімно) і {code}admin{/code} (сеанс адміністратора або OAuth Bearer-токен адміністратора).
+::* Модуль плагіна з неправильно написаною назвою права{b}одразу повертає 500{/b} — за замовчуванням він не пропускається.
+
+:: Головний перемикач
+
+{code}api.nomen_api{/code} у «Налаштування» в бекенді; увімкнено за замовчуванням. Якщо вимкнути, весь {code}/nomen-api{/code} повертає 404 — включно з модулями, зареєстрованими плагінами.
+
+Якщо сайт під'єднаний до цього інтерфейсу через зовнішні програми, спочатку узгодьте вимкнення.
+
+:: Помилки
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | Значення |
+| --- | --- |
+| {code}badvalue{/code} | недопустимий параметр (наприклад, {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | немає такого action |
+| {code}ratelimited{/code} | спрацювало обмеження частоти |
+| {code}api-disabled{/code} | головний перемикач вимкнено |
+| {code}permissiondenied{/code} | потрібен адміністратор |
+::end
+
+:: Додавання власних модулів
+
+Див. {link:plugin-dev/api.md|Розробка плагінів / API сайту}.
+
+:: На сайтах без перезапису URL
+
+Адреса стає такою:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+Частина {code}page=nomen-api{/code} — це маршрут; параметри після неї такі самі, як у звичайному режимі.
+
+:: Версія та джерело релізів
+
+Ці два — невеликі інтерфейси, незалежні від {code}/nomen-api{/code}:
+
+::table
+| Кінцева точка | Опис |
+| --- | --- |
+| {code}GET /api/version{/code} | версія, яка реально працює на цьому сайті ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | офіційне джерело релізів, надається плагіном {code}official{/code} офіційного сайту; на звичайних сайтах його немає за замовчуванням |
+::end
+
+Джерело релізів повертає:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} — це {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Правила автоматичного оновлення див. у
+{link:ops/auto-update.md|Автоматичне оновлення}.
+
+:: Підводні камені
+
+::* {b}{code}formatversion{/code}{/b}: повернута форма завжди в стилі {code}formatversion=2{/code} (масив об'єктів), параметр {code}formatversion{/code} не розпізнається.
+::* {b}{code}continue{/code}{/b}: коли список не вміщується, повертається {code}continue{/code}; клієнт використовує його для гортання сторінок — не обчислюйте offset самостійно.
+::* {b}передача занадто великої кількості {code}titles{/code} за раз{/b}: десятки — нормально, тисячі — тайм-аут; надсилайте порціями.
+::* {b}модулі {code}admin{/code} з OAuth-токенами{/b}: токен має бути виданий обліковим записом адміністратора; токени звичайних користувачів теж дають 403.
+
+:: Контрольний список
+
+::* [ ] {code}action=help{/code} може перелічувати модулі
+::* [ ] зовнішні програми використовують {code}/nomen-api{/code}, а не читають базу даних напряму
+::* [ ] обмеження достатньо (120 разів / хвилину / IP)
+::* [ ] вимкнення головного перемикача узгоджено
+::* [ ] модулі з приватними даними позначені як {code}admin{/code}

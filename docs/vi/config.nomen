@@ -1,0 +1,202 @@
+<h1>Tổng quan cấu hình</h1>
+
+Cấu hình có ba lớp, từ ưu tiên cao nhất đến thấp nhất:
+
+::code
+.env  →  config/installed.php  →  giá trị literal trong config/*.php
+::end
+
+Các tệp như {code}config/app.php{/code} đọc {code}.env{/code} trước, rồi đến {code}installed.php{/code}, và chỉ dùng giá trị mặc định ghi trong tệp khi cả hai đều không tồn tại.
+Những gì thay đổi ở trang «Cài đặt» trong bảng quản trị sẽ được lưu vào bảng {code}site_settings{/code} trong cơ sở dữ liệu, với ưu tiên {b}cao hơn{/b} ba lớp phía trên (đây là ghi đè lúc chạy).
+
+:: Mỗi vị trí trong ba vị trí quản lý gì
+
+::table
+| Vị trí | Ai thay đổi | Có vào git không |
+| --- | --- | --- |
+| {code}.env{/code} | vận hành (ops), thủ công | không ({code}.gitignore{/code} chặn) |
+| {code}config/installed.php{/code} | trình cài đặt tạo, sau đó sửa thủ công | không (loại trừ khi triển khai) |
+| {code}config/*.php{/code} | nhà phát triển / quản trị viên trang thay đổi giá trị mặc định | có |
+| {code}config/autoupdate.php{/code} | quản trị viên trang cấu hình nguồn cập nhật / sao lưu / lịch trình | bản mẫu có; phiên bản do trang sửa được giữ khi nâng cấp |
+| {code}config/passwords.php{/code} | thuật toán băm mật khẩu / tham số / chính sách nâng cấp | bản mẫu có; phiên bản do trang sửa được giữ khi nâng cấp |
+| «Cài đặt» trong bảng quản trị | quản trị viên trang | vào cơ sở dữ liệu |
+::end
+
+{b}Khi nâng cấp hãy loại trừ {code}config/installed.php{/code} và {code}.env{/code}{/b}, nếu không thì chẳng khác gì cài lại; các trang đã sửa {code}config/autoupdate.php{/code} cũng nên
+loại trừ tệp đó (cập nhật tự động không tự ghi đè nó).
+
+Các tệp cấu hình tùy chọn ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}khi không có sẽ dùng giá trị mặc định tích hợp{/b} mà không báo lỗi; {code}config/app.php{/code} (bao gồm kết nối cơ sở dữ liệu) và {code}installed.php{/code} vẫn bắt buộc.
+
+:: Thay đổi cục bộ của trang: {code}config/NomenModification.php{/code}
+
+Nếu không muốn viết plugin cho một thay đổi nhỏ, hãy đặt mã trong tệp này. Tệp chạy sau khi plugin được tải và có thể dùng trực tiếp
+{code}Nomen\Src\Hooks::add(){/code} và {code}Nomen\Src\Nav::add(){/code} — hook và điều hướng hoạt động y hệt như trong plugin.
+Nâng cấp không ghi đè tệp này (giống các tệp {code}config/*.php{/code} khác, phiên bản của trang được giữ lại).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+Mục điều hướng được đăng ký trước điều hướng lõi; mục trùng tên với mục của lõi sẽ bị lõi tiếp quản. Để đổi văn bản / độ hiển thị của mục điều hướng lõi, hãy dùng
+hook {code}nav.items{/code}. Tệp này chạy sớm trong yêu cầu; đừng đặt output, việc nặng hay logic phụ thuộc trạng thái đăng nhập vào đó.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 ký tự ngẫu nhiên>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<mật khẩu>
+# Để dùng SQLite hãy dùng dòng này, driver để là sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<mật khẩu>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}{code}.env{/code} ở dạng CRLF cũng không sao{/b} (bị cắt khoảng trắng khi phân tích), nhưng đừng đặt khoảng trắng trong giá trị ngoài dấu ngoặc kép.
+
+:: installed.php
+
+Trình cài đặt viết ra gần như thế này:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 ký tự ngẫu nhiên>',
+    'secret' => '<ngẫu nhiên>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+Một vài khóa dễ bị bỏ sót:
+
+::table
+| Khóa | Mô tả |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, {code}redirect_uri{/code} của OAuth và liên kết trong email đều dùng nó — {b}đổi tên miền bắt buộc phải đổi ở đây{/b} |
+| {code}app.pretty_urls{/code} | giá trị {code}false{/code} dùng {code}index.php?page={/code}; bật nó khi chưa cấu hình URL đẹp |
+| {code}app.features{/code} | hai tính năng tùy chọn {code}guardians{/code} / {code}country{/code}, mặc định tắt |
+| {code}pepper{/code} | tham gia băm mật khẩu; {b}tuyệt đối không đổi sau khi đã có người dùng{/b} |
+| {code}redis.db{/code} | khi chạy nhiều chương trình trên cùng một Redis, hãy cấp db riêng cho từng trang |
+::end
+
+:: config/*.php
+
+Giải thích chi tiết từng khóa của từng tệp nằm ở các trang riêng trong {link:config/index.md|tài liệu tham khảo cấu hình}. Ở đây chỉ nói cách đổi:
+
+::code php
+// config/brand.php: sửa giá trị mặc định
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+Đổi literal ở đây chỉ ảnh hưởng đến trường hợp «cả hai lớp đầu đều không tồn tại». Giá trị đã đặt trong bảng quản trị sẽ không bị ghi đè ngược.
+
+:: Cài đặt quản trị
+
+Bảng quản trị ← trang «Cài đặt», được ghi vào {code}site_settings{/code}:
+
+::table
+| Khóa | Mô tả |
+| --- | --- |
+| {code}security.login_2fa{/code} | chính sách xác minh hai bước trên toàn trang |
+| {code}cache.backend{/code} | backend bộ nhớ đệm |
+| {code}api.nomen_api{/code} | công tắc chính của API trang |
+| {code}homepage.*{/code} | chế độ trang chủ, tiêu đề, nút, liên kết |
+| {code}login.method_*{/code} | công tắc của năm phương thức đăng nhập |
+| {code}security.2fa_method_*{/code} | công tắc của các phương thức xác minh hai bước ({code}oauth_<slug>{/code} tương ứng với nhà cung cấp bên thứ ba) |
+::end
+
+Thay đổi của quản trị viên có hiệu lực {b}ngay lập tức{/b} (yêu cầu tiếp theo đọc cơ sở dữ liệu); không cần reload PHP.
+
+:: Khi nào thay đổi có hiệu lực
+
+::table
+| Đã đổi gì | Cách có hiệu lực |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | yêu cầu tiếp theo. Nếu bật opcache và tắt kiểm tra dấu thời gian, hãy reload PHP-FPM |
+| Cài đặt quản trị | yêu cầu tiếp theo |
+| Frontend {code}frontend/{/code} | build lại ({code}npm run build{/code}); không cần làm gì nếu triển khai từ gói phát hành |
+| Skin / plugin | yêu cầu tiếp theo |
+| nginx | {code}nginx -t{/code} qua rồi mới {code}reload{/code} |
+::end
+
+:: Kiểm tra cấu hình có hiệu lực
+
+::code bash
+# Phiên bản thực sự đang chạy trên trang này
+curl -s https://your-site.example/api/version
+
+# Nguồn phát hành chính thức (plugin official; chỉ trang chính thức có)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# Trang phiên bản hiển thị tên trang, skin và ngôn ngữ
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+Khi cấu hình sai khiến trang không khởi động được, hãy bật {code}APP_DEBUG=1{/code} tạm thời ({b}tắt ngay sau khi kiểm tra xong{/b}) để thấy chính xác tệp và dòng nào.
+
+:: Cạm bẫy
+
+::* {b}Đã đổi {code}config/app.php{/code} nhưng không có hiệu lực{/b}: có khóa trùng tên trong {code}.env{/code} hoặc {code}installed.php{/code} (ưu tiên cao hơn).
+::* {b}Đổi tên miền chỉ trong nginx{/b}: {code}base_url{/code} không đổi nên callback đăng nhập và liên kết email đều trỏ về tên miền cũ.
+::* {b}{code}config('app.pepper'){/code} không trả về gì{/b}: các tệp cấu hình được {code}require{/code} trọn vẹn; hãy đọc khóa bằng {code}$config['pepper']{/code}.
+::* {b}{code}installed.php{/code} bị gói nâng cấp ghi đè{/b}: chẳng khác gì cài lại — cơ sở dữ liệu không kết nối được và {code}pepper{/code} đã đổi.
+
+:: Danh sách kiểm tra
+
+::* [ ] {code}.env{/code} và {code}installed.php{/code} đều có trong bản sao lưu
+::* [ ] {code}base_url{/code} khớp với địa chỉ thực (bao gồm https)
+::* [ ] {code}APP_PEPPER{/code} được lưu ở nơi an toàn
+::* [ ] {code}APP_DEBUG{/code} tắt trên môi trường production
+::* [ ] Sau khi đổi cấu hình, đã kiểm tra bằng {code}/api/version{/code}

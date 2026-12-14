@@ -1,0 +1,132 @@
+<h1>Danh sách kiểm tra nâng cấp và phát hành</h1>
+
+Sửa code xong, đóng gói xong, nhưng bước thực sự dễ xảy ra sự cố là «deploy» (triển khai). Làm theo danh sách này theo đúng thứ tự sẽ chặn được phần lớn các sự cố.
+
+:: 1. Trước khi phát hành
+
+::* [ ] {code}git status{/code} sạch, không có tệp tạm lạ ({code}.tmp_*{/code}, script debug)
+::* [ ] Số phiên bản chỉ sửa ở một chỗ: {code}version{/code} trong {code}config/app.php{/code}
+::* [ ] {code}php code-scripts/docgen.php --check{/code} đạt
+::* [ ] {code}php docs-internal/i18n/extract.php --check{/code} đạt
+::* [ ] {code}find . -name '*.php' -not -path './vendor/*' -exec php -l {} \;{/code} không có lỗi cú pháp
+::* [ ] Nếu đã sửa frontend thì đã build ({code}npm run build{/code}), kết quả nằm trong {code}public/assets/dist/{/code}
+::* [ ] Đóng gói: {code}php code-scripts/build-dist.php --priority=normal --min-supported=<最低支持版本>{/code} (nếu frontend không đổi có thể thêm {code}--skip-frontend{/code})
+::* [ ] {code}dist/release.json{/code} đã đưa lên {code}data/releases.json{/code} trên web chính thức (nguồn phát hành của auto-update đọc nó)
+::* [ ] Trong gói có {code}vendor/{/code} và {code}public/assets/dist/{/code} (thiếu thì gói nhỏ hơn hẳn — nhìn là thấy)
+::* [ ] Trong gói có {code}.nomen-package.json{/code} (auto-update dùng nó để đối chiếu danh sách tệp)
+::* [ ] Kích thước gói xấp xỉ bản trước (chênh nhiều nghĩa là thiếu thứ gì đó)
+
+:: 2. Tải lên
+
+::: Lựa chọn đầu tiên: để chương trình tự cài (khuyên dùng)
+
+::code bash
+# 传包到服务器任意位置，然后：
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
+php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+::end
+
+Nó dùng chung {code}UpdatePackage{/code} với auto-update: cùng một bộ quy tắc «những tệp nào không được đụng», cùng bản xem trước, cùng bản sao lưu và rollback.
+Danh sách «skip» mà {code}--dry-run{/code} in ra chính là những thứ thuộc về site ({code}config/{/code}, {code}vendor/{/code}, thư mục upload…),
+  không đụng một byte nào. Đường này {b}không cần bạn nhớ danh sách loại trừ{/b}.
+
+Thêm {code}--sha256=<值>{/code} để kiểm tra luôn nguồn gốc gói; không thêm thì dùng giá trị tính tại chỗ, chỉ đảm bảo gói nguyên vẹn.
+
+::: Phương án dự phòng: rsync (chỉ dùng khi cần kiểm soát chi tiết)
+
+Điểm bẫy duy nhất của rsync thủ công là {code}--delete{/code} sẽ xử lý luôn cả «có trong gói và có trên site nhưng khác phiên bản» lẫn «có trên site nhưng không có trong gói». {b}Đừng chép tay danh sách loại trừ{/b}, hãy tạo bằng lệnh:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Trong kết quả có một dòng tham số rsync dùng được ngay. Quy tắc lấy từ {code}src/PackageRules.php{/code}, dùng chung một bản với auto-update nên
+  không bị lệch. Cốt lõi chỉ một điều: loại trừ toàn bộ {code}config/{/code}, chỉ cho qua {code}config/app.php{/code} (nhờ nó mà số phiên bản và khóa cấu hình mới được phân phối).
+
+Dù đi đường nào, trước khi tải lên phải:
+
+::* [ ] Sao lưu site: database + tệp, {b}để bản sao lưu trong {code}/tmp{/code}, không để trong web root{/b}
+::* [ ] Nếu site bật auto-update, kiểm tra trước trong {code}data/updates/{/code} không có bản cập nhật đang chạy ({code}update.lock{/code} / {code}maintenance.json{/code})
+   hoặc tạm tắt công tắc tổng, tránh deploy tay va chạm với auto-update
+::* [ ] So sánh md5 của tệp trên site, xác nhận không có ai khác đang sửa (sửa song song rất thường gặp)
+
+:: 3. Thứ tự tải lên
+
+::# {b}Tài nguyên trước, template sau{/b}. Tải hết CSS/JS, cuối cùng mới tải template tham chiếu {code}?v={/code} mới. Làm ngược lại sẽ xảy ra «template tham chiếu bản mới
+  mà tài nguyên vẫn là bản cũ», khách truy cập sẽ nhận byte cũ.
+::# Tệp giải nén ra có quyền 666, tải xong thì đổi đồng loạt:
+
+::code bash
+find . -type f ! -perm 644 -exec chmod 644 {} \;
+chown -R www:www .
+::end
+
+::# Tải xong kiểm tra md5 từng tệp, đừng chỉ nhìn exit code của rsync.
+
+:: 4. Sau khi deploy
+
+::code bash
+# 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 版本
+curl -s https://example.com/api/version
+
+# 页面
+for u in / /login /w/download /special/version; do
+  printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
+done
+
+# 错误日志
+tail -30 /www/wwwlogs/example.com.error.log
+::end
+
+::* [ ] {code}/api/version{/code} là số phiên bản mới
+::* [ ] Trang chủ / đăng nhập / tài liệu / trang phiên bản đều 200
+::* [ ] Tài nguyên plugin 200 ({code}/plugin-assets/<slug>/...{/code})
+::* [ ] Log lỗi không có {code}[nomen]{/code} / {code}[Plugins]{/code} mới
+::* [ ] Đăng nhập một lần (đăng nhập thật sự), không chỉ xem trang mở được
+::* [ ] Vào được admin, dữ liệu trang tổng quan bình thường
+
+:: 5. CDN
+
+::* [ ] {code}?v={/code} của tài nguyên tĩnh đã đổi, {code}cf-cache-status{/code} không còn là {code}HIT{/code} cũ
+::* [ ] Trang HTML là {code}DYNAMIC{/code} (không cache)
+::* [ ] Sau khi ghi đè tệp trùng tên (ví dụ {code}nomen-x.y.z.zip{/code}), sha256 công khai phải khớp với máy chủ gốc; không khớp thì bảo người dùng vào bảng điều khiển CF xóa URL đó
+
+:: 6. Rollback
+
+Phải nghĩ trước khi bắt tay:
+
+::code bash
+# 文件回滚
+tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
+
+# 库回滚
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+::end
+
+::* {b}Migration không phải lúc nào cũng rollback được{/b} (thêm cột thì chịu được, xóa cột thì không). Vì vậy migration phá hoại phải để riêng một phiên bản — phát hành trước một đợt «chỉ thêm, không xóa».
+::* Sau rollback nhớ chạy {code}php bin/nomen upgrade{/code} để đồng bộ bản ghi phiên bản, không thì {code}/api/version{/code} sẽ báo sai số.
+
+:: 7. Ghi chú phát hành
+
+Changelog cho người dùng xem nhóm theo «Thêm mới / Cải thiện / Sửa lỗi», mỗi mục một câu đơn giản nói rõ {b}thay đổi mà họ cảm nhận được{/b},
+  không viết tiêu đề commit, không viết tên module nội bộ.
+
+Cuối cùng kèm thông tin thực tế của artifact: tên tệp, kích thước, SHA-256, địa chỉ tải.
+
+:: Sự cố thường gặp và cách phòng tránh
+
+::table
+| Sự cố | Cách phòng tránh |
+| --- | --- |
+| Tệp riêng của site bị xóa ({code}config/home-*.php{/code}, dependency cài tay trong {code}vendor/{/code}) | Xem trước bằng {code}php bin/nomen deploy --dry-run{/code}; đừng dùng {code}rsync --delete{/code} với danh sách chép tay |
+| Thư mục upload bị {code}--delete{/code} xóa | Nếu bắt buộc dùng rsync: tạo tham số bằng {code}php bin/nomen deploy:exclude{/code}, xem trước "would delete" trong {code}--dry-run{/code} |
+| {code}config/installed.php{/code} / {code}config/plugins.php{/code} bị ghi đè | Hai tệp này nằm trong {code}PackageRules::PROTECTED_FILES{/code}, khi cài gói không bao giờ bị đụng |
+| Sau deploy mất hết style | Tài nguyên trước, template sau; kiểm tra {code}/plugin-assets/{/code} được cho qua |
+| Migration chạy giữa chừng thì lỗi | Sao lưu trước; viết migration có thể chạy lại (reentrant) |
+| Chỉ thấy bản mới trong trình duyệt của mình | Kiểm tra CDN và {code}?v={/code} |
+| Quên chạy migration | {code}bin/nomen deploy{/code} tự chạy; tải tay thì nhớ thêm bước này, xong việc curl số phiên bản |
+::end

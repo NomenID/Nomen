@@ -1,0 +1,90 @@
+<h1>Bật, tắt, gỡ cài đặt, nâng cấp</h1>
+
+Đặt thư mục plugin vào {code}plugins/{/code} chỉ có nghĩa là "đã cài". Khi nào chạy logic cài đặt và khi nào dọn cấu hình do bốn lệnh dưới đây quyết định:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} sẽ sửa mảng {code}enabled{/code} trong {code}config/plugins.php{/code} và trước khi sửa sẽ để lại một bản {code}config/plugins.php.bak{/code}. Phần chú thích và các cấu hình khác trong tệp được giữ nguyên. Sửa tệp đó bằng tay cũng bật được plugin, nhưng sẽ bỏ qua migration và callback vòng đời.
+
+:: enable làm gì
+
+::# Kiểm tra {code}requires{/code}: phiên bản Nomen, phần mở rộng PHP và các phụ thuộc trong {code}requires.plugins{/code} phải đã được bật.
+::# Chạy {code}plugins/<slug>/database/migrations/*.sql{/code}.
+::# Lần đầu bật sẽ gọi {code}lifecycle.install{/code} trong manifest, rồi gọi {code}lifecycle.enable{/code}.
+::# Ghi slug vào {code}config/plugins.php{/code}.
+::# Ghi lại phiên bản đã cài và thời gian trong {code}config/plugins/state.json{/code}.
+
+Bất kỳ bước nào thất bại đều dừng lại và {code}enabled{/code} sẽ không được ghi vào. Nếu migration thất bại, lỗi SQL sẽ được in nguyên văn; hãy sửa SQL trước rồi thử lại.
+
+:: disable làm gì
+
+Gọi {code}lifecycle.disable{/code}, rồi gỡ slug khỏi {code}enabled{/code}. {b}Dữ liệu và cài đặt đều được giữ lại{/b}; {code}enable{/code} lại
+sẽ không chạy lại {code}install{/code} (số phiên bản vẫn còn trong {code}state.json{/code}).
+
+:: uninstall làm gì
+
+Phải {code}disable{/code} trước, nếu không sẽ từ chối thực thi. Gọi {code}lifecycle.uninstall($purge){/code}. Lệnh này {b}không xóa thư mục plugin{/b};
+thư mục mã do chính bạn xóa (hoặc được dọn trong quy trình triển khai/đóng gói):
+
+::* Mặc định chỉ xóa mã plugin; {code}config/plugins/<slug>.json{/code} và {code}<slug>.settings.json{/code} đều được giữ lại.
+::* Chỉ khi thêm {code}--purge{/code} thì hai tệp cấu hình của trang này mới bị xóa và bản ghi bị gỡ khỏi {code}state.json{/code}.
+::* {b}Bảng dữ liệu không bao giờ bị xóa tự động.{/b} Một lần thực thi nhầm không nên cuốn đi vài năm dữ liệu; muốn dọn bảng hãy tự viết SQL.
+
+:: upgrade làm gì
+
+So sánh từng phiên bản ghi trong {code}state.json{/code} với {code}version{/code} trong {code}plugin.json{/code}:
+
+::# Chỉ xử lý khi phiên bản cao hơn; hạ cấp và cùng phiên bản sẽ bị bỏ qua.
+::# Chạy các migration mới thêm.
+::# Gọi {code}lifecycle.upgrade($from, $to){/code}.
+::# Cập nhật {code}state.json{/code} và kích hoạt {code}plugin.upgraded{/code}.
+
+Không kèm slug sẽ nâng cấp toàn bộ plugin đã bật. Cập nhật tự động của lõi cũng chạy luôn migration của plugin, nhưng không gọi callback {code}lifecycle.upgrade{/code};
+khi plugin cần chuyển dữ liệu giữa các phiên bản của chính nó, sau khi cập nhật hãy chạy thêm một lệnh {code}php bin/nomen plugins upgrade{/code}.
+
+:: Tệp trạng thái
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+Tệp này đi theo trang, không nằm trong thư mục plugin; plugin bị ghi đè hay cài lại cũng không mất. Xóa tệp này đồng nghĩa với "quên đã cài gì";
+lần {code}enable{/code} sau sẽ chạy lại {code}install{/code}.
+
+:: Hook vòng đời
+
+Các thao tác như bật/tắt cũng là sự kiện với bên ngoài; plugin khác có thể làm theo:
+
+::table
+| Hook | Thời điểm | Tham số |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | Sau lần bật đầu tiên và sau callback {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | Bật xong, {code}enabled{/code} đã ghi lại | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | Tắt xong | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | Sau khi gỡ cài đặt | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | Nâng cấp phiên bản xong | {code}slug, from, to, manifest{/code} |
+::end
+
+Lưu ý khi viết callback: các hook này chỉ được kích hoạt trong dòng lệnh (hoặc các thao tác nền sẽ kết nối sau); đừng giả định có người dùng đã đăng nhập.
+
+:: Khôi phục
+
+::* Bật làm hỏng: chạy {code}php bin/nomen plugins disable <slug>{/code}, hoặc ghi đè {code}plugins.php.bak{/code} trở lại.
+::* Migration làm hỏng: tệp migration đã được ghi vào bảng {code}plugin_migrations{/code}, sửa SQL sẽ không chạy lại; trước tiên hãy tự khôi phục cấu trúc bảng,
+   rồi xóa dòng tương ứng trong {code}plugin_migrations{/code} và {code}enable{/code} lại.
+::* Nâng cấp làm hỏng: đổi lại thư mục plugin phiên bản cũ, sửa {code}installed_version{/code} trong {code}state.json{/code} về số phiên bản cũ,
+   rồi chạy lại {code}plugins upgrade{/code} (nếu bản cũ không có migration tương ứng sẽ bỏ qua luôn).

@@ -1,0 +1,107 @@
+<h1>Nhật ký và giám sát</h1>
+
+Khi có sự cố, thứ đáng giá nhất là nhật ký. Nhật ký của Nomen gồm ba tầng: nginx, PHP-FPM và ứng dụng.
+
+:: Nhật ký nằm ở đâu
+
+::table
+| Nhật ký | Vị trí (bảng điều khiển BT) | Nội dung |
+| --- | --- | --- |
+| truy cập nginx | {code}/www/wwwlogs/<域名>.log{/code} | Mỗi yêu cầu: IP, UA, mã trạng thái, thời gian |
+| lỗi nginx | {code}/www/wwwlogs/<域名>.error.log{/code} | Upstream hết thời gian, PHP sập |
+| PHP-FPM | Như trên ({code}error_log{/code} trỏ tới đó) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| Ứng dụng | Như trên | Đầu ra của {code}error_log(){/code} |
+::end
+
+Không có bảng điều khiển BT: xem {code}error_log{/code} trong {code}php.ini{/code} và các chỉ thị {code}access_log{/code} / {code}error_log{/code} của nginx.
+
+:: Quy ước tiền tố
+
+::table
+| Tiền tố | Nguồn | Có nên để ý? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | Lỗi lõi; 500 kèm mã 8 ký tự | Nên xem |
+| {code}[Plugins]{/code} | Tải plugin / đăng ký hook thất bại | Nên xem |
+| {code}[SECURITY]{/code} | Như chưa cấu hình pepper | {b}Phải xem{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | Dự phòng của backend | Thỉnh thoảng |
+| {code}[GeoIP]{/code} | Thiếu thư viện / phân tích thất bại | Bỏ qua |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: Cách tra lỗi người dùng báo
+
+Người dùng đưa cho bạn một mã 8 ký tự (mã hiển thị trên trang):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+Mã chỉ tồn tại cho lỗi trên 500; 4xx không tạo mã (đó là từ chối bình thường).
+
+Không có mã? Đưa một mốc thời gian cộng địa chỉ trang:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: Nhật ký truy cập cho thấy gì
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}Chú ý log_format của nginx{/b}: định dạng mặc định không có thời gian; bạn phải tự thêm {code}$request_time{/code} trong vhost.
+
+:: Đừng trông chờ gì ở nhật ký
+
+::* {b}Nhật ký lỗi PHP có thể đang tắt{/b}: khi {code}display_errors=Off{/code} và {code}log_errors=Off{/code} thì không ghi gì cả. Kiểm tra bằng
+  {code}php -i | grep log_errors{/code}
+::* {b}Nhật ký của CLI và FPM không phải cùng một chỗ{/b}: lỗi của {code}php bin/nomen{/code} đi vào stderr, không phải nhật ký nginx.
+::* {b}{code}error_log(){/code} ghi vào error_log của PHP{/b}, không phải file riêng của ứng dụng. Muốn tách ra thì dùng {code}error_log($msg, 3, '/path'){/code}.
+
+:: Giám sát
+
+Nếu probe bên ngoài là đủ thì đừng cài cả đống agent. Tối thiểu nên có:
+
+::# {b}Probe HTTP{/b}: gõ vào một địa chỉ thực sự render PHP ({code}/special/version{/code}), mỗi phút một lần, cảnh báo sau 3 lần thất bại liên tiếp.
+::# {b}Ổ đĩa{/b}: cảnh báo khi trên 85%.
+::# {b}Chứng chỉ{/b}: cảnh báo 14 ngày trước khi hết hạn.
+::# {b}Sao lưu{/b}: cảnh báo khi một file hơn 26 giờ chưa được cập nhật.
+
+Nếu tự chạy Uptime Kuma, dữ liệu heartbeat nằm trong MySQL (không phải SQLite). Để xem trạng thái mới nhất:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+Khi mất kết nối, hãy xem {b}dòng thời gian{/b} trước (mấy giờ, những site nào, nguyên nhân gì) — chuẩn hơn việc tự lấy mẫu lặp đi lặp lại.
+
+:: Lưu giữ và quyền riêng tư
+
+::* Nhật ký truy cập chứa IP và UA — đó là thông tin cá nhân; hãy ghi thời hạn lưu giữ vào chính sách quyền riêng tư.
+::* {b}Đừng ghi token, mật khẩu hay mã xác nhận email vào nhật ký{/b}. Gỡ lỗi xong nhớ xóa dòng {code}error_log{/code}.
+::* Giữ nhật ký nén trong 14 ngày là đủ để tìm sự cố gần đây; xu hướng dài hạn thì xem giám sát, không phải nhật ký.
+
+:: Danh sách kiểm tra
+
+::* [ ] {code}log_errors{/code} đang bật và lỗi có chỗ để ghi
+::* [ ] Đã cấu hình luân chuyển nhật ký và chạy thử {code}logrotate -d{/code}
+::* [ ] Mã 500 tìm thấy được trong nhật ký
+::* [ ] Có probe HTTP và nó gõ vào trang động
+::* [ ] Không có giá trị nhạy cảm trong nhật ký

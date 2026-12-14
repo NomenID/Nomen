@@ -1,0 +1,90 @@
+<h1>Увімкнення, вимкнення, видалення, оновлення</h1>
+
+Розміщення каталогу плагіна в {code}plugins/{/code} означає лише «встановлено». Коли виконується логіка встановлення та коли очищається конфігурація, визначають чотири команди нижче:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} змінює масив {code}enabled{/code} у {code}config/plugins.php{/code} і перед зміною залишає копію {code}config/plugins.php.bak{/code}. Коментарі та інша конфігурація у файлі зберігаються без змін. Ручне редагування цього файлу також вмикає плагін, але пропускає міграції та зворотні виклики життєвого циклу.
+
+:: Що робить enable
+
+::# Перевіряє {code}requires{/code}: версія Nomen, розширення PHP і залежності з {code}requires.plugins{/code} мають бути вже ввімкнені.
+::# Виконує {code}plugins/<slug>/database/migrations/*.sql{/code}.
+::# При першому ввімкненні викликає {code}lifecycle.install{/code} з маніфесту, а потім {code}lifecycle.enable{/code}.
+::# Записує slug у {code}config/plugins.php{/code}.
+::# Фіксує встановлену версію та час у {code}config/plugins/state.json{/code}.
+
+Збій будь-якого кроку перериває процес, і {code}enabled{/code} не буде записано. Якщо міграція не вдалася, помилка SQL друкується як є; спершу виправте SQL, потім повторіть спробу.
+
+:: Що робить disable
+
+Викликає {code}lifecycle.disable{/code}, а потім прибирає slug з {code}enabled{/code}. {b}Дані та налаштування зберігаються{/b}; повторний {code}enable{/code}
+не запустить {code}install{/code} знову (номер версії все ще у {code}state.json{/code}).
+
+:: Що робить uninstall
+
+Спершу потрібно виконати {code}disable{/code}, інакше виконання буде відхилено. Викликає {code}lifecycle.uninstall($purge){/code}. Команда {b}не видаляє каталог плагіна{/b};
+каталог із кодом ви видаляєте самі (або його очищає процес розгортання/пакування):
+
+::* За замовчуванням видаляється лише код плагіна; {code}config/plugins/<slug>.json{/code} і {code}<slug>.settings.json{/code} зберігаються.
+::* Лише з {code}--purge{/code} ці два файли конфігурації сайту видаляються, а запис прибирається з {code}state.json{/code}.
+::* {b}Таблиці даних ніколи не видаляються автоматично.{/b} Помилкове виконання не повинне забирати роки даних; щоб очистити таблиці, напишіть SQL самі.
+
+:: Що робить upgrade
+
+Порівнює по одному версію, записану в {code}state.json{/code}, з {code}version{/code} у {code}plugin.json{/code}:
+
+::# Обробляється лише вища версія; пониження версії та та сама версія пропускаються.
+::# Виконує щойно додані міграції.
+::# Викликає {code}lifecycle.upgrade($from, $to){/code}.
+::# Оновлює {code}state.json{/code} і запускає {code}plugin.upgraded{/code}.
+
+Без slug оновлюються всі ввімкнені плагіни. Автоматичне оновлення ядра заразом виконує міграції плагінів, але не викликає зворотний виклик {code}lifecycle.upgrade{/code};
+якщо плагіну потрібно перенести дані між власними версіями, після оновлення виконайте додатково {code}php bin/nomen plugins upgrade{/code}.
+
+:: Файл стану
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+Він супроводжує сайт і не лежить у каталозі плагіна; плагін не втратить його при перезапису чи перевстановленні. Видалення цього файлу рівносильне «забути, що було встановлено»;
+наступне {code}enable{/code} виконає {code}install{/code} заново.
+
+:: Хуки життєвого циклу
+
+Такі дії, як увімкнення/вимкнення, ззовні теж є подіями; інші плагіни можуть діяти відповідно:
+
+::table
+| Хук | Момент | Параметри |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | Після першого ввімкнення, після зворотного виклику {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | Увімкнення завершено, {code}enabled{/code} записано назад | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | Вимкнення завершено | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | Після видалення | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | Оновлення версії завершено | {code}slug, from, to, manifest{/code} |
+::end
+
+Пишучи зворотні виклики, зважте: ці хуки спрацьовують лише в командному рядку (або в підключених пізніше фонових операціях); не розраховуйте на увійшовшого користувача.
+
+:: Відкат
+
+::* Увімкнення щось зламало: виконайте {code}php bin/nomen plugins disable <slug>{/code} або поверніть {code}plugins.php.bak{/code} на місце.
+::* Міграція щось зламала: файл міграції вже записано в таблицю {code}plugin_migrations{/code}, тому правка SQL не запустить його знову. Спершу вручну відкотіть структуру таблиці,
+   потім видаліть відповідний рядок з {code}plugin_migrations{/code} і виконайте {code}enable{/code} знову.
+::* Оновлення щось зламало: поверніть каталог плагіна старої версії, змініть {code}installed_version{/code} у {code}state.json{/code} назад на старий номер версії
+   та виконайте {code}plugins upgrade{/code} ще раз (якщо в старої версії немає відповідної міграції, вона буде просто пропущена).

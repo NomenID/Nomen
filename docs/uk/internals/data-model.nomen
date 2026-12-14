@@ -1,0 +1,140 @@
+<h1>Модель даних</h1>
+
+Усього 30 таблиць, у центрі — {code}users{/code}. Між таблицями {b}немає обмежень зовнішніх ключів{/b}: посилання підтримуються на рівні застосунку — тож видалення користувачів, перенесення бази чи завантаження тестових даних нічим не блокується. Ціна
+цього — осиротілі рядки доводиться чистити вручну.
+
+:: Облікові записи
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+До прав належить і таблиця {code}group_rules{/code}: перевизначувальні авторизації, задані на сторінці «Права» в адмінці (група × можливість = дозволити / заборонити); зв'язується з {code}user_groups{/code} за іменем групи, а не з конкретним
+користувачем.
+
+Кілька моментів, на яких легко спіткнутися:
+
+::* {code}users.email{/code} — {b}застаріле поле{/b}; справжні дані про кілька адрес зберігаються в {code}user_emails{/code}. Щоб з'ясувати, чи є підтверджена адреса, треба дивитися в обидва місця.
+::* {code}users.unid{/code} — це ULID із 26 символів, і {b}назовні віддається лише він{/b}; {code}users.id{/code} залишається автозбільшуваним первинним ключем — плагіни та хуки завжди бачать int.
+::* {code}email_verified{/code} стосується лише основної адреси. Якщо в дитячого облікового запису немає власної адреси, підтвердження проходить через батька ({code}FamilyHelper::guardianConfirmed(){/code}).
+::* Пристрої «запам'ятовуються, щойно їх побачили» — це не білий список: {code}trusted_at{/code} впливає лише на вибір стратегії під час двоетапної перевірки.
+
+:: Сторонні ідентичності та sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+{code}user_app_subjects{/code} — ключ до OIDC: {b}{code}sub{/code} генерується для кожного застосунку{/b} — той самий користувач отримує в різних застосунках різні sub, тож застосунки не зможуть зв'язати обліковки
+через sub. Не надсилайте {code}users.id{/code} під'єднаним сторонам.
+
+Стороння ідентичність із підтвердженою адресою автоматично об'єднується з обліковкою на цю ж адресу; без підтвердження або без зазначеної адреси створюється новий обліковий запис.
+
+:: Відкрита платформа
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+У таблицях токенів {b}немає відкритого тексту{/b}. Відкритий текст повертається застосунку лише один раз — під час видачі; втратили його — лишається тільки авторизуватися заново.
+
+:: Сім'я та відновлення
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+У {code}account_recovery_requests{/code} зберігаються одноразовий токен відновлення (хеш) і шлях до підтверджувальних документів. Після схвалення заявки надсилається одноразове посилання, чинне
+7 днів; скористалися — воно згорає.
+
+:: Робота сайту
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+{code}cache_items{/code} та {code}plugin_migrations{/code} {b}можна втрачати{/b}: очищення кешу на бізнес не впливає, а якщо загубиться запис про міграцію, наступна
+{code}plugins migrate{/code} виконає її заново (тож скрипти міграцій мають бути повторюваними, або треба самому переконатися, що вони ще не запускалися).
+
+:: Що обов'язково резервувати
+
+::table
+| Таблиця | Що буде, якщо втратити |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | Усі обліковки зникнуть |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | Двоетапна перевірка та біометрія користувачів перестануть працювати, лишиться лише процес відновлення |
+| {code}oauth_clients{/code} | Усі під'єднані сторони одразу втрачають доступ |
+| {code}site_settings{/code} | Налаштування адмінки повернуться до значень за замовчуванням із {code}config/{/code} |
+| {code}activity_logs{/code} / {code}notifications{/code} | Історія загубиться, на бізнес не вплине |
+::end
+
+Втрата {code}cache_items{/code} / {code}plugin_migrations{/code} практично непомітна.
+
+:: Компроміс із UNID
+
+Первинний ключ лишається автозбільшуваним int: зміна ключа зачепила б усі пов'язані таблиці, контракти плагінів і параметри хуків — надто руйнівно. Тому додано окремий стовпець {code}unid{/code}:
+
+::* У {code}schema.sql{/code} свіжої інсталяції він {code}NOT NULL{/code} і генерується явно кодом вставки ({code}Unid::generate(){/code}).
+::* Старі сайти під час оновлення отримують{b}nullable{/b}-стовпець через міграцію; {code}Unid::backfill(){/code} у {code}php bin/nomen upgrade{/code} заповнює його партіями (по 500 рядків).
+::* В адмінці URL, логи та CSV використовують UNID; плагіни, як і раніше, отримують int.
+
+У яких таблицях є {code}unid{/code}: {code}users{/code}, {code}activity_logs{/code}, {code}account_recovery_requests{/code}, {code}family_groups{/code}.
+Інші таблиці назовні номерів не віддають — їм стовпець не додається.
+
+:: Дві бази даних
+
+{code}database/schema.sql{/code} (MySQL/MariaDB) і {code}database/schema.sqlite.sql{/code} (SQLite) {b}підтримуються паралельно{/b};
+скрипти міграцій теж парні ({code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code}).
+
+Пишучи SQL, зважайте на відмінності між двома сторонами:
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | немає |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + перевірка на рівні застосунку |
+::end
+
+Змінюючи структуру таблиці, {b}правити потрібно обидві версії{/b}; перед здаванням проганяйте обидві локально. CI ганяє лише SQLite ({code}tests/run.php{/code}); синтаксичні помилки MySQL перевіряйте локально
+самі.
+
+:: Запити
+
+Плагіни для запитів до своїх таблиць беруть PDO через {code}Database::getInstance(){/code} — він слідує драйверу сайту:
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+Три правила:
+
+::* {b}Завжди використовуйте підготовлені вирази{/b}; не склеюйте ввід користувача з SQL.
+::* Не робіть запити до бази в циклі (у такому, що питає знову, не дочекавшись попереднього): або витягніть усе разом через {code}IN (...){/code}, або кешуйте.
+::* Для пагінації великих таблиць використовуйте {code}WHERE id < :last ORDER BY id DESC LIMIT n{/code}, а не {code}LIMIT offset, n{/code} — що далі в списку, то повільніше.

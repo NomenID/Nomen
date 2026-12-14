@@ -1,0 +1,122 @@
+<h1>Backend tìm kiếm</h1>
+
+Plugin tìm kiếm ({code}search{/code}) mặc định truy vấn thẳng cơ sở dữ liệu, cài xong là dùng được. Khi trang
+nhiều lên, có thể chuyển sang Meilisearch, OpenSearch hoặc Elasticsearch.
+
+{b}Trước khi đổi bộ máy, hãy chắc chắn là thật sự cần{/b}: bộ máy cơ sở dữ liệu vẫn dùng tốt ở mức vài chục nghìn trang ({code}LIKE{/code} + chỉ mục), còn bộ máy ngoài nghĩa là thêm một dịch vụ phải
+bảo trì, sao lưu và có thể sập.
+
+:: Cấu hình
+
+{code}config/plugins/search.json{/code}:
+
+::code json
+{
+    "engine": "meilisearch",
+    "per_page": 10,
+    "cache_ttl": 300,
+    "meilisearch": {
+        "host": "http://127.0.0.1:7700",
+        "api_key": "<搜索密钥>",
+        "index": "nomen_pages"
+    }
+}
+::end
+
+::table
+| Khóa | Mô tả |
+| --- | --- |
+| {code}engine{/code} | {code}db{/code} / {code}meilisearch{/code} / {code}opensearch{/code} / {code}elasticsearch{/code} |
+| {code}per_page{/code} | Số kết quả mỗi trang, 1–50, mặc định 10 |
+| {code}cache_ttl{/code} | Số giây lưu bộ nhớ đệm kết quả, mặc định 300; {code}0{/code} tắt bộ nhớ đệm |
+| {code}<engine>{/code} | Tham số kết nối của bộ máy tương ứng |
+::end
+
+Tham số của từng bộ máy:
+
+::table
+| Bộ máy | Khóa |
+| --- | --- |
+| {code}meilisearch{/code} | {code}host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+::end
+
+{code}host{/code} có thể bỏ dấu gạch chéo cuối, mã sẽ tự xử lý. {code}index{/code} mặc định là {code}nomen_pages{/code}.
+
+{b}Nếu ghi sai bộ máy hoặc không kết nối được, sẽ tự động quay về cơ sở dữ liệu{/b}; trang tìm kiếm không báo lỗi, chỉ chậm hơn chút. Vì thế nếu “cấu hình Meili rồi mà như không có tác dụng”, hãy xem
+nhật ký lỗi trước.
+
+:: Tạo chỉ mục
+
+::code bash
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::* Không có {code}--fresh{/code}: chỉ bổ sung tài liệu mới (ghi đè theo slug).
+::* Có {code}--fresh{/code}: {b}xóa sạch mọi tài liệu trong chỉ mục cùng tên trước{/b}, rồi mới đẩy toàn bộ.
+
+Khi {code}engine{/code} là {code}db{/code}, lệnh này không làm gì cả, chỉ báo rằng không cần tạo chỉ mục.
+
+:: Cửa sổ xây dựng lại toàn bộ
+
+{code}--fresh{/code} là “xóa ngay tại chỗ rồi đổ lại”: từ lúc xóa đến lúc đổ xong, tìm kiếm trống rỗng. Chỉ vài trăm trang thì mất vài giây, còn vài chục nghìn trang có thể mất vài chục giây.
+
+{b}Nếu trang lớn và không muốn gián đoạn{/b}, đừng dùng {code}--fresh{/code}, mà làm theo hai bước:
+
+::# Tạo thủ công một chỉ mục mới trong Meilisearch (ví dụ {code}nomen_pages_new{/code}), trỏ {code}index{/code} trong {code}config/plugins/search.json{/code}
+  sang chỉ mục đó, rồi chạy {code}search:reindex{/code} không có {code}--fresh{/code} (chỉ mục mới vốn đã trống).
+::# Đẩy xong thì đổi {code}index{/code} về tên chính thức, dùng {code}POST /swap-indexes{/code} của Meilisearch để hoán đổi nguyên tử, rồi xóa chỉ mục cũ.
+
+{b}Trang nào không đủ chỗ chứa cả hai bản “cũ + mới” phải tự cân nhắc{/b}: {code}--fresh{/code} có khoảng trống không tìm được, còn swap cần thêm một bản dung lượng.
+
+:: Cài Meilisearch ở đâu
+
+Nếu máy dùng ổ cơ (HDD) thì {b}chỉ mục phải đặt trên ổ nhanh{/b}. Đo thực tế: đặt chỉ mục LMDB của Meilisearch lên ổ chậm, độ trễ tìm kiếm tăng từ 60ms lên 9,6 giây. Nhật ký và bản sao lưu đọc/ghi tuần tự
+thì để trên ổ chậm không sao, còn thứ đọc ngẫu nhiên nhiều thì không được.
+
+::code bash
+# 确认数据目录
+grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
+::end
+
+Trong môi trường production, hãy cho Meilisearch một tiến trình riêng và một {code}master_key{/code}; {code}api_key{/code} dùng khóa tìm kiếm chỉ đọc, đừng điền admin key vào cấu hình plugin — plugin chỉ
+cần ghi tài liệu và tìm kiếm.
+
+:: Chỉ mục chứa gì
+
+Plugin đẩy lên {b}các trang Pages đã xuất bản{/b}: tiêu đề, tóm tắt, nội dung dạng văn bản thuần, slug, thời gian cập nhật. Nếu sau {code}--fresh{/code} mà trang tìm kiếm không thấy kết quả nào, kiểm tra
+theo thứ tự này:
+
+::# Trang có phải {code}published{/code} không (bản nháp không vào chỉ mục).
+::# Số dòng đầu ra của {code}search:reindex{/code} có khớp với số trang trong bảng điều khiển không.
+::# Tên {code}index{/code} trong bộ máy có khớp với cấu hình không (chữ hoa/thường, có thừa khoảng trắng không).
+
+:: Trang tìm kiếm
+
+Điểm gắn mặc định là {code}/search{/code}, có thể đổi trong mục “Điểm cuối” ở bảng điều khiển. Chuỗi truy vấn là {code}?q={/code}, số trang là {code}?page={/code}.
+
+Cũng có thể dùng API của trang:
+
+::code
+GET /nomen-api?action=query&list=search&srsearch=<关键词>
+::end
+
+Kết quả trả về có trường {code}engine{/code}, cho biết lần này bộ máy nào trả lời — hữu ích khi gỡ lỗi.
+
+:: Bộ nhớ đệm
+
+{code}cache_ttl{/code} mặc định là 300 giây. Kết quả tìm kiếm được lưu đệm theo “bộ máy + từ khóa + số trang + số kết quả mỗi trang”, vì vậy:
+
+::* Đổi nội dung trang thì tìm kiếm phải chờ tối đa 5 phút mới phản ánh; muốn có ngay thì xóa bộ nhớ đệm.
+::* Backend bộ nhớ đệm dùng chung với toàn trang (Redis / tệp / cơ sở dữ liệu); chưa cấu hình Redis thì rơi vào tệp.
+
+:: Danh sách kiểm tra
+
+::* [ ] {code}engine{/code} viết đúng chính tả
+::* [ ] {code}host{/code} kết nối được từ trang này ({code}curl http://127.0.0.1:7700/health{/code})
+::* [ ] {code}api_key{/code} là khóa tìm kiếm, không phải master key
+::* [ ] Đã chạy {code}search:reindex{/code}, số lượng khớp nhau
+::* [ ] Với trang lớn, đã kiểm tra dung lượng ổ đĩa còn trống và chấp nhận được khoảng trống không tìm được
+::* [ ] Đã chỉnh thời gian bộ nhớ đệm theo “tần suất cập nhật nội dung”

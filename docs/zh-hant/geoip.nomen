@@ -1,0 +1,39 @@
+<h1>GeoIP</h1>
+
+依 IP 查詢國家與地點，用在兩處：註冊頁預先填入國家（要開啟 {code}country{/code} 功能）、活動記錄顯示登入地點。
+
+{b}依賴套件和資料庫都不進發布套件{/b}，要自己安裝。沒安裝時功能會靜默降級，頁面照常。
+
+:: 三步驟
+
+::code bash
+# 1. 装库（别装 2.x，names 为 null 时会 fatal）
+composer require geoip2/geoip2:^3.4
+
+# 2. 下 mmdb（要 MaxMind 账号，GeoLite2 免费）
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+
+# 3. 看状态
+# 管理员打开 /special/geoip
+::end
+
+外掛預設在 {code}enabled{/code} 裡。mmdb 放 {code}data/{/code}，{b}不要放 {code}public/{/code}{/b}。
+
+:: 降級行為
+
+::table
+| 情況 | 表現 |
+| --- | --- |
+| 外掛未啟用 | 不預填、記錄顯示「未知位置」 |
+| {code}geoip2{/code} 沒安裝 | 同上，{code}/special/geoip{/code} 顯示缺庫 |
+| mmdb 缺失 / 損壞 | 同上，記錄裡有 {code}[GeoIP]{/code} |
+| 內網 / 本機 IP | 「本機」或「未知位置」 |
+::end
+
+{b}不影響註冊和登入{/b}，只是少一個便利功能。
+
+:: 詳細說明
+
+依賴套件版本、mmdb 更新、CDN 後的真實 IP、隱私提示：見 {link:plugins/geoip.md|官方外掛 / GeoIP}。

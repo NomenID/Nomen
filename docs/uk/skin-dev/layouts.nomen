@@ -1,0 +1,190 @@
+<h1>Макети</h1>
+
+Макет — це оболонка сторінки: {code}<html>{/code}, head, шапка, підвал, скрипти. Базовий шаблон відповідає лише за вміст: {code}Response::view(){/code} рендерить вміст
+у рядок, який кладеться в {code}$content{/code}, а потім {code}require{/code} підключає макет.
+
+У трьох макетів різні завдання, і пишуться вони по-різному:
+
+::table
+| Макет | Особливості |
+| --- | --- |
+| {code}default{/code} | Повний вивід PHP: навігація в шапці, підвал, мобільна шторка та скрипти — усе тут |
+| {code}app{/code} | Лише точки монтування та ресурси; оболонку інтерфейсу рендерять фронтенд-компоненти |
+| {code}admin-app{/code} | Те саме, для адмінки |
+::end
+
+:: Макет default
+
+Скелетна структура скелетної версії ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: Чотири рядки, які не можна пропускати
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} відповідає за вивід meta генератора / версії / скіна / мови з ядра, а також head-вмісту плагінів. Пропустиш — цих тегів не буде.
+::* {code}body.start{/code} / {code}body.end{/code} — місця, куди плагіни додають скрипти та оверлеї.
+::* Третій аргумент — це назва макета ({code}default{/code} / {code}app{/code} / {code}admin{/code}); за ним плагін розрізняє, що додавати щось лише в макет app.
+
+{code}Csrf::field(){/code} виводить глобальне приховане CSRF-поле; фронтенд-скрипти беруть із нього токен. {b}Не пропускайте.{/b}
+
+::: Які є змінні
+
+::table
+| Змінна | Опис |
+| --- | --- |
+| {code}$content{/code} | Вміст сторінки, обов'язково виводити |
+| {code}$title{/code} | Заголовок сторінки, може бути не заданий |
+| {code}$extraCss{/code} | Масив адрес додаткових стилів, може бути відсутній |
+| {code}$extraJs{/code} | Адреси додаткових скриптів, можуть бути відсутні |
+::end
+
+Збірка {code}$title{/code} така сама, як у ядрі:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: Навігація
+
+Пункти навігації дає {code}Nav::items($userId){/code}; їх додають і ядро, і плагіни, тож не зашивайте їх у макет жорстко:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+У кожного пункту є {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code}. {code}key{/code} потрібен для особливої обробки (наприклад, лічильник непрочитаного в {code}notifications{/code}).
+
+::: Підвал
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+Спочатку шукається {code}config/footer.php{/code} (його править власник сайту); якщо його немає — береться {code}partials/footer.php{/code} поточного скіна.
+Тому {b}у скіні має бути {code}partials/footer.php{/code}{/b}, інакше підвал буде порожнім, коли власник нічого не налаштував.
+
+Доступні змінні у фрагменті: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}.
+
+::: Мова та RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+Для RTL-мов потрібно підключати дзеркальні стилі:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+Перемикач мови з'являється лише тоді, коли перемикання дозволене:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: Мобільна шторка
+
+{code}_mobile_menu{/code} — фрагмент ядра, скін може його перевизначити. Використання:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+Не потрібна шторка — просто не виводьте цей фрагмент; ядро ніде більше від нього не залежить.
+
+::: Перемикання теми
+
+У {code}app.js{/code} ядра є {code}toggleTheme(){/code}; додайте кнопку в макет — і готово:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+Не допускайте миготіння на першому екрані: задайте {code}data-theme{/code} інлайн-скриптом до CSS (у скелеті та офіційних скінах цей код є, просто скопіюйте).
+
+:: Макети app / admin-app
+
+Ці два виводять лише каркас документа та ресурси; інтерфейс рендерить фронтенд:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} знаходить правильну назву файлу з хешем у результатах збірки; не пишіть {code}/assets/dist/app-xxxx.js{/code} вручну.
+::* Для адмінки замініть його на {code}src/entries/admin.js{/code} і додайте {code}admin.css{/code} у head.
+::* На цих двох сторінках {b}не{/b} виводьте PHP-шапку та підвал: Vue-компоненти малюють їх самі; дубльована навігація складеться у два шари.
+::* Додайте {code}<meta name="robots" content="noindex">{/code} — сторінки після входу не мають індексуватися.
+
+:: Чек-лист
+
+::* [ ] Усі три макети на місці
+::* [ ] Усі три хуки {code}layout.*{/code} викликані, третій аргумент вказано правильно
+::* [ ] {code}$content{/code} виводиться
+::* [ ] {code}Csrf::field(){/code} стоїть перед {code}</body>{/code}
+::* [ ] {code}Footer::render(){/code} викликаний, {code}partials/footer.php{/code} існує
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} перебираються та виводяться (так завантажуються ресурси плагінів)
+::* [ ] RTL-стилі підключені
+::* [ ] На телефоні навігація не стискається в грудку

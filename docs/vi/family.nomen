@@ -1,0 +1,87 @@
+<h1>Gia đình và giám hộ</h1>
+
+Được thiết kế cho tài khoản của người chưa thành niên: một nhóm gia đình, nhiều người giám hộ và các tài khoản được giám hộ. {b}Tắt theo mặc định{/b}; muốn dùng, hãy bật {code}guardians{/code}
+trong {code}app.features{/code} tại {code}config/installed.php{/code} (hoặc {code}FEATURE_GUARDIANS=1{/code}).
+
+:: Có gì thêm sau khi bật
+
+::table
+| Khả năng | Mô tả |
+| --- | --- |
+| Xác định độ tuổi đồng ý | khi đăng ký, xét theo quốc gia xem tài khoản có phải của người chưa thành niên không ({code}config/consent-age.php{/code}) |
+| Phụ huynh đồng ý | tài khoản chưa thành niên phải có email đã xác minh hoặc được phụ huynh xác nhận ({code}consent_at{/code}) |
+| Email của phụ huynh | địa chỉ của phụ huynh có thể nhận thư xác nhận thay cho trẻ |
+| Trang gia đình | {code}/family{/code}: quản lý thành viên, lời mời và việc chấm dứt quan hệ |
+::end
+
+Bảng độ tuổi theo từng quốc gia; quốc gia không có trong bảng dùng {code}default{/code} (16). Giá trị là quyết định sản phẩm; căn cứ pháp lý được ghi trong
+{code}config/consent-age-sources.php{/code}.
+
+:: Dữ liệu
+
+::code
+family_groups    nhóm gia đình (có unid)
+family_members   thành viên: ai là người giám hộ của ai, trạng thái lời mời, quan hệ đã chấm dứt hay chưa
+::end
+
+Một tài khoản chưa thành niên thuộc về một nhóm gia đình; một người giám hộ có thể ở trong nhiều nhóm. {b}Chấm dứt quan hệ không phải là xóa dòng{/b} — chỉ đánh dấu thời điểm,
+để lại dấu vết cho việc kiểm toán.
+
+:: Trang và endpoint
+
+::table
+| Đường dẫn | Vai trò |
+| --- | --- |
+| {code}/family{/code} | trang gia đình: danh sách thành viên, lời mời đang chờ |
+| {code}POST /family/invite-parent{/code} | mời phụ huynh |
+| {code}POST /family/accept{/code} | chấp nhận lời mời |
+| {code}POST /family/guardian/add{/code} | thêm người giám hộ |
+| {code}POST /family/child/create{/code} | tạo tài khoản trẻ em |
+| {code}POST /family/child/profile{/code} | phụ huynh đổi giới tính / ngày sinh của trẻ |
+| {code}POST /family/claim{/code}, {code}/claim/send{/code} | nhận quyền (gắn tài khoản trẻ vào gia đình hiện tại) |
+| {code}POST /family/leave{/code} | rời nhóm gia đình |
+| {code}POST /family/release{/code} | chấm dứt quan hệ giám hộ |
+| {code}POST /family/child/reset{/code}, {code}/reset/send{/code} | đặt lại mật khẩu của trẻ |
+| {code}GET /family/child/status{/code} | trạng thái tài khoản trẻ |
+::end
+
+:: Mối quan hệ với cổng xác minh
+
+Sau khi đăng nhập, “cổng xác minh email” cho phép hai trường hợp đi qua:
+
+::# {code}users.email_verified = 1{/code} (email của chính tài khoản đã được xác minh);
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} là đúng (phụ huynh đã xác nhận).
+
+Vì vậy tài khoản trẻ có thể không có email nào cả và vẫn vào sử dụng bình thường qua đường của phụ huynh. {b}Điều này cũng có nghĩa là tài khoản được phụ huynh xác nhận có thể bỏ qua xác minh email{/b}
+— đây là chủ ý, nếu không trẻ vị thành niên sẽ không dùng được dịch vụ.
+
+:: Kiểm tra quan hệ giám hộ trong plugin
+
+Đừng tự viết SQL:
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} còn có {code}childMembership(){/code}, {code}guardianConfirmed(){/code} và {code}createUnclaimedGroup(){/code}.
+
+:: Cạm bẫy
+
+::* {b}Công tắc tính năng chỉ quyết định bật hay tắt, không thay đổi kết quả xét duyệt{/b}: sau khi bật, độ tuổi đồng ý vẫn tính theo {code}consent-age.php{/code};
+   bật tính năng không làm nới lỏng điều kiện.
+::* {b}Tài khoản trẻ “không có email” là trạng thái bình thường{/b}: đừng giả định trong plugin rằng mọi tài khoản đều có email.
+::* {b}Email của phụ huynh và tài khoản của phụ huynh không phải là một{/b}: phụ huynh có thể không có tài khoản, chỉ là một địa chỉ nhận thư.
+::* {b}Chấm dứt giám hộ có hiệu lực ngay lập tức{/b}: sau khi chấm dứt, tài khoản trẻ quay lại trạng thái “phải tự xác minh email” và có thể bị đưa đến trang kích hoạt.
+::* {b}Bảng độ tuổi đồng ý cần được bảo trì{/b}: luật thay đổi thì phải sửa theo, và sau khi sửa phải khởi động lại (PHP đọc lại các tệp cấu hình).
+
+:: Danh sách kiểm tra
+
+::* [ ] {code}features.guardians{/code} đã được bật
+::* [ ] trong {code}consent-age.php{/code} có độ tuổi của các quốc gia mục tiêu
+::* [ ] phụ huynh nhận được thư mời (SMTP hoạt động)
+::* [ ] tài khoản trẻ được phụ huynh xác nhận, sau đó dùng bình thường được
+::* [ ] hành vi sau khi chấm dứt giám hộ đúng như mong đợi

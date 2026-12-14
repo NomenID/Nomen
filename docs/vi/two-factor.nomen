@@ -1,0 +1,118 @@
+<h1>Xác minh hai bước</h1>
+
+Hai cấp độ: chính sách của trang web (khu quản trị) và chính sách của người dùng (trang Cài đặt).{b}Cả hai đều có hiệu lực, cấp độ nào nghiêm ngặt hơn sẽ được áp dụng{/b}.
+
+:: Chính sách của trang web
+
+Khu quản trị → "Cài đặt" → "Xác minh hai bước khi đăng nhập", nằm trong {code}security.login_2fa{/code} của {code}site_settings{/code}:
+
+::table
+| Giá trị | Hành vi |
+| --- | --- |
+| {code}off{/code} (mặc định) | Không thực hiện bước xác minh thứ hai |
+| {code}new_device{/code} | Chỉ cần yếu tố thứ hai khi thiết bị hiện tại không phải thiết bị đáng tin cậy |
+| {code}every_login{/code} | Cần cho mỗi lần đăng nhập |
+::end
+
+{b}Kiểm tra trước khi bật{/b}: trang web đã cấu hình SMTP, người dùng đã thiết lập TOTP hoặc đã liên kết tài khoản bên thứ ba. Nếu không, người dùng có thể không có
+yếu tố thứ hai nào dùng được — trong trường hợp đó hệ thống sẽ cho qua (xem "Hạ cấp" bên dưới), tức là bật cũng vô ích.
+
+:: Chính sách của người dùng
+
+Trang Cài đặt cho phép chọn "Chỉ với thiết bị mới" hoặc "Xác minh mỗi lần đăng nhập" ({code}POST /settings/two-factor/policy{/code}).
+
+Khi chọn "Xác minh mỗi lần đăng nhập", tài khoản phải có ít nhất một yếu tố thứ hai dùng được; nếu không{b}phía máy chủ sẽ từ chối lưu{/b} — để tránh tự khóa mình bên ngoài.
+
+Khi chính sách của trang web là {code}off{/code}, chính sách của người dùng không có hiệu lực.
+
+:: Các yếu tố thứ hai
+
+Khu quản trị → "Phương thức đăng nhập" → "Phương thức xác minh hai bước" có thể tắt từng loại theo từng trang; mặc định bật tất cả. Yếu tố chỉ xuất hiện khi tài khoản thực sự có nó.
+Mã khôi phục không bị ảnh hưởng bởi các công tắc này và luôn là phương án dự phòng.
+
+Loại đã dùng làm yếu tố thứ nhất sẽ không xuất hiện lại (đăng nhập bằng mật khẩu thì bước thứ hai sẽ không hỏi mật khẩu nữa; đăng nhập bằng GitHub
+thì bước thứ hai sẽ không hiện GitHub nữa).
+
+::table
+| Yếu tố | Điều kiện | Lưu ở đâu |
+| --- | --- | --- |
+| Mã xác minh email | SMTP khả dụng + tài khoản có email đã xác minh | Không có (mã tạm thời đi qua phiên) |
+| Ứng dụng xác thực (TOTP) | Người dùng bật trong trang Cài đặt | {code}user_totp_secrets{/code} |
+| Mã khôi phục | Đã tạo và còn mã chưa dùng | {code}user_recovery_codes{/code} |
+| Mật khẩu | Chỉ dùng được khi yếu tố thứ nhất không phải mật khẩu | {code}users.password_hash{/code} |
+| Tài khoản bên thứ ba | Nhà cung cấp đã bật + tài khoản đã liên kết + khu quản trị chưa tắt | {code}user_identities{/code} |
+::end
+
+::: Tài khoản bên thứ ba làm yếu tố thứ hai
+
+Sau khi chọn mục này, người dùng chuyển sang ủy quyền của nhà cung cấp; khi quay lại chỉ chấp nhận danh tính{b}đã liên kết với tài khoản hiện tại{/b}; không tạo tài khoản mới và không tự động liên kết.
+Độ mạnh của bước này do chính mức bảo mật của nhà cung cấp quyết định.
+
+::: Hạ cấp: không có yếu tố nào dùng được thì cho qua
+
+Đây là{b}cố ý thiết kế{/b}, không phải lỗ hổng: trang web bật {code}every_login{/code} nhưng người dùng không có TOTP, không có email, không có mã khôi phục
+và cũng chưa liên kết tài khoản bên thứ ba — chặn cứng thì chỉ khóa chết người dùng. Vì vậy trường hợp này được cho qua thẳng.
+
+Cái giá phải trả: {b}bật xác minh hai bước cấp trang không có nghĩa là ai cũng được bảo vệ{/b}. Muốn bảo vệ thực sự thì dùng TOTP hoặc buộc xác minh email.
+
+:: Thiết lập TOTP
+
+Trang Cài đặt → "Xác minh hai bước" → "Ứng dụng xác thực":
+
+::# Máy chủ tạo khóa bí mật và liên kết {code}otpauth://{/code} ({code}/2fa/totp/setup{/code}).
+::# Trang hiển thị mã QR (vẽ ngay trong trình duyệt nếu cài plugin {code}totp-qr{/code}) và khóa bí mật để nhập tay.
+::# Người dùng nhập mã 6 chữ số; sau khi {code}/2fa/totp/verify{/code} xác minh thành công và đặt {code}verified = 1{/code}, TOTP chính thức được bật.
+::# Tắt ({code}/2fa/totp/disable{/code}) cũng phải xác nhận danh tính.
+
+Mỗi tài khoản chỉ giữ một bản ghi. Khóa nằm trong {code}user_totp_secrets{/code};{b}xóa dòng đó tức là tắt xác minh hai bước{/b}.
+
+:: Mã khôi phục
+
+::code bash
+# 生成（需要密码确认）
+curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
+::end
+
+::* Mỗi lần 8 mã, mỗi mã 12 chữ số,{b}chỉ hiển thị một lần{/b}.
+::* Tạo lô mới sẽ xóa lô cũ.
+::* Mỗi mã chỉ dùng được một lần; sau khi dùng sẽ ghi {code}used_at{/code}.
+::* Cả tạo và xóa đều yêu cầu nhập mật khẩu; ở chế độ khôi phục tài khoản thì bỏ qua (mật khẩu cũ đúng là vấn đề).
+
+Mã khôi phục{b}chỉ là yếu tố thứ hai khi đăng nhập{/b}, không phải cách khôi phục tài khoản. Khi không vào được tài khoản, hãy dùng {link:recovery.md|Khôi phục tài khoản}.
+
+:: Phiên chờ xác minh
+
+Khi yếu tố thứ nhất đã qua nhưng cần yếu tố thứ hai, hệ thống ghi một phiên {code}2fa_pending{/code}, có hiệu lực {code}two_factor_pending_ttl{/code} (mặc định 600 giây).
+Hết thời gian hoặc đổi trình duyệt đều phải đăng nhập lại.
+
+Phiên này còn kèm ảnh chụp nhanh của tài khoản: bấm "không thể xác minh" trên trang xác minh hai bước sẽ mang nó vào quy trình khiếu nại, người dùng không phải điền lại tên đăng nhập và email.
+
+:: Toàn bộ chuỗi khi đăng nhập
+
+::code
+POST /login
+  ├─ 密码正确、站点策略 off        → 建会话，完成
+  ├─ 需要第二因素
+  │    ├─ 有 TOTP        → /2fa/verify（输码）
+  │    ├─ 有邮箱         → /2fa/verify（发码）
+  │    ├─ 有第三方账号   → 跳提供方确认后回来完成
+  │    ├─ 有恢复码       → /2fa/verify（输恢复码）
+  │    └─ 一个都没有     → 放行
+  └─ 密码错误            → 记一次失败，超阈值要验证码
+::end
+
+:: Cạm bẫy
+
+::* {b}Trang bật {code}every_login{/code} nhưng không ai thiết lập TOTP{/b}: coi như chưa bật.
+::* {b}Khu quản trị tắt một loại phương thức mà tài khoản không còn yếu tố nào dùng được{/b}: sẽ rơi vào hạ cấp cho qua ở trên.
+::* {b}SMTP hỏng là đường mã xác minh email đứt{/b}: người dùng chỉ còn TOTP, mã khôi phục hoặc tài khoản bên thứ ba đã liên kết.
+::* {b}Mã khôi phục hiển thị một lần{/b}: người dùng không lưu lại thì chỉ còn cách tạo mới, mà tạo mới lại cần đăng nhập — khóa chết.
+::* {b}{code}two_factor_pending_ttl{/code} quá ngắn{/b}: người dùng nhập mã chậm một chút là hết hạn, biểu hiện là "nhập đúng mà lại bị đẩy về trang đăng nhập".
+
+:: Danh sách kiểm tra
+
+::* [ ] Trước khi bật chính sách của trang web, xác nhận SMTP khả dụng hoặc có người dùng đã thiết lập TOTP
+::* [ ] Ít nhất một tài khoản quản trị viên đã thiết lập TOTP và lưu mã khôi phục
+::* [ ] Trang {code}/2fa/verify{/code} hiển thị mã QR bình thường
+::* [ ] Mã khôi phục được lưu ngay sau khi tạo (chỉ hiển thị một lần)
+::* [ ] Tắt xác minh hai bước cần xác nhận danh tính

@@ -1,0 +1,106 @@
+<h1>一次請求走過的路</h1>
+
+從訪客點下連結到瀏覽器拿到 HTML，中間有固定的十來步。排查「為什麼這裡不生效」「為什麼被彈到別的頁」時，按這個順序對一遍，比到處加 {code}var_dump{/code} 快。
+
+:: 階段
+
+::table
+| # | 在哪 | 做什麼 |
+| --- | --- | --- |
+| 1 | nginx | 靜態檔直接發；{code}try_files{/code} 把其餘請求交給 {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | 判斷是否已安裝，沒裝就 302 到 {code}/nomen-install/{/code} |
+| 3 | 同上 | 載入 {code}src/I18n.php{/code}，全域 {code}t(){/code} 從這裡定義 |
+| 4 | 同上 | 輸出安全回應標頭（nosniff / DENY / Referrer-Policy / CSP frame-ancestors） |
+| 5 | {code}Session::start(){/code} | 讀 cookie、恢復工作階段、按 {code}login_ttl{/code} / {code}login_max_ttl{/code} 判斷要不要續期 |
+| 6 | {code}I18n::init(){/code} | 定語言：{code}?lang{/code} > 帳號偏好 > cookie > 瀏覽器 > 網站預設 |
+| 7 | {code}Plugins::boot(){/code} | 讀 {code}config/plugins.php{/code}、校驗 {code}requires{/code}、註冊 autoload／鉤子／特殊頁／後台頁／掛載點，再呼叫各外掛的 {code}boot{/code} |
+| 8 | 核心 {code}Nav::add(){/code} 等 | 註冊核心導覽、後台選單 |
+| 9 | 兩個閘 | 信箱未驗證 → {code}/activate{/code}；恢復模式 → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | 外掛路由先灌，核心路由後灌（同名核心覆蓋），後台外掛頁路由在核心之前 |
+| 11 | {code}Router::dispatch(){/code} | 精確匹配 → 帶參數匹配 → 都沒中給 404 |
+| 12 | 控制器 | 查庫、校驗 CSRF、準備資料 |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} 找模板 → 渲染成 {code}$content{/code} → {code}Skins::layoutFile(){/code} 找佈局 → 輸出 |
+| 14 | {code}Url::filterHtml(){/code} | 無偽靜態模式下改寫站內連結，再交給瀏覽器 |
+::end
+
+:: 兩個閘（第 9 步）
+
+這兩段在路由{b}之前{/b}執行，所以外掛頁面也在它們管轄範圍內。
+
+{b}信箱驗證閘{/b}：已登入、但一個收信地址都沒驗證的帳號，除了啟用流程自己的頁面，一律 302 到 {code}/activate{/code}。
+白名單是 {code}/activate*{/code}、{code}/logout{/code}、{code}/settings/emails/verify*{/code}。
+
+兩個例外不攔：
+
+::* {code}/nomen-api*{/code}：網站 API 自己按令牌判斷權限，被彈去啟用頁就無法用程式存取。
+::* {code}/.well-known/openid-configuration{/code} 和 {code}/oidc/*{/code}：OIDC 的探索文件與公鑰必須匿名可達。
+
+{b}恢復模式閘{/b}：帳號進入安全修復流程後，{b}頁面型 GET{/b} 全部拉回 {code}/recovery/secure{/code}，只放行
+{code}/recovery*{/code}、{code}/2fa/*{/code}、{code}/biometric/*{/code}、{code}/settings/biometrics{/code}、{code}/settings/emails/verify{/code}、{code}/activate*{/code}、{code}/logout{/code}、{code}/captcha{/code}。
+POST / AJAX 不攔——修復動作本身就是 POST，攔了介面就廢了。
+
+自己在外掛裡判斷這兩個狀態：
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: 路由順序
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+外掛路由先註冊，但核心後註冊會用{b}同名精確路徑{/b}覆蓋它。所以：
+
+::* 外掛蓋不掉 {code}/login{/code}、{code}/oauth/*{/code} 這類核心入口，這是故意的；
+::* 反過來，外掛可以用一條很寬的萬用路由截走大量地址，別這麼幹。
+
+:: 渲染
+
+{code}Response::view('login', $data, 'default'){/code}：
+
+::# {code}Skins::template('login'){/code}：目前皮膚 → 預設皮膚 → 核心 {code}templates/{/code}。
+::# {code}extract($data){/code} 後 {code}require{/code} 模板，緩衝成 {code}$content{/code}。
+::# {code}Skins::layoutFile('default'){/code}：目前皮膚 → {b}預設皮膚{/b}（沒有核心兜底，所以皮膚必須自帶三個佈局）。
+::# 緩衝佈局輸出，整段過 {code}Url::filterHtml(){/code}——只在無偽靜態模式下改站內連結。
+
+{code}Response::viewPartial(){/code} 走第一步和第二步，不套佈局，直接回傳字串。外掛給自己拼片段時用這個。
+
+:: 鉤子在哪一步
+
+::table
+| 鉤子 | 時機 |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | 控制器裡，工作階段變動前後 |
+| {code}nav.items{/code} | 佈局呼叫 {code}Nav::items(){/code} 時 |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | 佈局渲染時（由皮膚呼叫） |
+| {code}footer.links{/code} / {code}footer.html{/code} | {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | 首頁渲染 |
+| {code}admin.*{/code} | {code}/api/admin/*{/code} 回傳資料前 |
+| {code}meta.tags{/code} | head 裡 meta 組裝完 |
+::end
+
+完整清單看 {link:../hooks/index.md|鉤子參考}。
+
+:: 排查用的順序
+
+出問題先定位在哪一步：
+
+::table
+| 現象 | 大概在哪一步 |
+| --- | --- |
+| 一直 302 到 {code}/activate{/code} | 第 9 步信箱閘 |
+| 一直 302 到 {code}/recovery/secure{/code} | 第 9 步恢復模式 |
+| 404 但地址是對的 | 第 11 步沒匹配上（外掛路由沒註冊？偽靜態沒配？） |
+| 500 且頁面只有純文字 | {code}ErrorPage{/code} 兜底，看錯誤日誌 |
+| 樣式沒載入 | 第 1 步（nginx 把 {code}/plugin-assets/{/code} 攔了）或第 13 步（資源沒登記） |
+| 站內連結全變成 {code}?page={/code} | 無偽靜態模式開著，正常 |
+::end

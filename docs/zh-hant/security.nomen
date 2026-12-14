@@ -1,0 +1,142 @@
+<h1>安全策略</h1>
+
+這一頁是「出廠設定裡哪些是安全相關的、別亂動」。部署層面的（nginx、權限、備份）在
+{link:integrate/reverse-proxy.md|反向代理} 和 {link:integrate/backup-restore.md|備份還原}。
+
+:: 密碼雜湊
+
+演算法和參數在 {code}config/passwords.php{/code}，預設 {code}auto{/code}：主機有 Argon2id 且 {code}memory_limit{/code} 放得下
+（PHP 預設要 64 MiB）就用 Argon2id，否則自動改用 bcrypt。
+
+::* 低記憶體主機不必直接換 bcrypt：把 Argon2id 降到 OWASP 的最低參數
+  {code}'memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1{/code} 更划算。
+  注意這只影響新雜湊；已有 Argon2id 雜湊驗證時仍要按它自己的 {code}memory_cost{/code} 分配記憶體。
+::* 完全沒編 Argon2 的 PHP 會退到 bcrypt，日誌裡有一條 {code}[SECURITY] 密码哈希配置已降级{/code}；
+  站點健康會把它標成 {code}recommended{/code}。
+::* bcrypt 路徑的 pepper 走 HMAC-SHA-384 預雜湊，不會撞上 bcrypt 的 72 位元組截斷。
+::* 換演算法 / 換參數{b}不會讓老用戶登不上{/b}：驗證按資料庫那條雜湊自己的演算法走。
+::* 老雜湊在登入成功時自動改寫（{code}upgrade => 'on_login'{/code}）；無 pepper 的歷史雜湊也走這條路。
+  改成 {code}off{/code} 就只等用戶自己改密碼。
+::* {b}別在控制器裡直接呼叫 {code}password_hash{/code}{/b}，統一走 {code}Nomen\Src\Password{/code}，否則換演算法時會有漏網的。
+
+:: pepper
+
+pepper 拼在明文後面（Argon2id）或作為 HMAC 金鑰（bcrypt），不存庫。
+
+::* 存在 {code}.env{/code} 的 {code}APP_PEPPER{/code}（或 {code}installed.php{/code} 的 {code}pepper{/code}）。
+::* {b}有用戶之後絕不能改{/b}：改了所有密碼都驗不過，而且無法回滾。
+::* 沒設定時啟動會往日誌寫 {code}[SECURITY] APP_PEPPER 未配置{/code}。
+
+:: CSRF
+
+所有 POST 表單都帶 token，{code}Csrf::field(){/code} 輸出，{code}Csrf::verify(){/code} 校驗。
+
+::* 外掛自己的 POST 處理函式要自己呼叫 {code}Csrf::verify(){/code}，路由層不做。
+::* 站點 API 的寫模組也要自己校驗（核心只管讀權限）。
+::* 後台的表單用 {code}data-admin-ajax{/code} 時，token 由外層接管，但{b}表單裡仍然要有 {code}Csrf::field(){/code}{/b}。
+
+:: 登入防護
+
+::table
+| 設定 | 預設 | 作用 |
+| --- | --- | --- |
+| {code}login_captcha_threshold{/code} | 5 | 單 IP 每分鐘登入嘗試超過這個值才要驗證碼 |
+| {code}login_ip_hard_limit{/code} | 20 | 單 IP 每分鐘硬上限，超過了直接拒 |
+| {code}login_failed_method_ttl{/code} | 900 | 「剛才這個方式沒成功」的提醒保留多久 |
+| {code}two_factor_pending_ttl{/code} | 600 | 二驗待驗證工作階段的有效期 |
+::end
+
+限流按 {b}IP{/b} 算。前面有 CDN 時必須透傳真實 IP，否則一個辦公室共用一個限流桶。
+
+:: API 限流
+
+::table
+| 端點 | 限制 |
+| --- | --- |
+| {code}POST /oauth/token{/code} | 30 次 / 分鐘 / IP |
+| {code}GET /api/userinfo{/code} | 60 次 / 分鐘 / IP |
+| {code}GET /api/token-info{/code} | 30 次 / 分鐘 / IP |
+| {code}GET /api/version{/code} | 60 次 / 分鐘 / IP |
+| {code}GET /auth/<slug>/redirect{/code} | 120 次 / 分鐘 / IP |
+::end
+
+超過了回 429，帶 {code}Retry-After{/code}。
+
+:: 工作階段
+
+::table
+| 項目 | 值 |
+| --- | --- |
+| 未登入訪客 | {code}session_lifetime{/code}（2 小時） |
+| 登入後滑動有效期 | {code}login_ttl{/code}（30 天，每次訪問續期） |
+| 登入後硬上限 | {code}login_max_ttl{/code}（90 天，從登入時刻算） |
+| 公共設備 | 瀏覽器工作階段 cookie，關瀏覽器即失效 |
+::end
+
+PHP 的 {code}gc_maxlifetime{/code} 提到 90 天（PHP 只能全域設定），所以匿名工作階段的伺服器端資料也留 90 天。
+
+:: 權杖
+
+::* access / refresh token {b}只存雜湊{/b}，明文只在簽發那一次返回。
+::* 授權碼 10 分鐘、access 1 小時、refresh 180 天。
+::* refresh 一次舊的立刻失效（輪換）。
+::* {code}sub{/code} 按應用程式生成，應用程式之間無法串號。
+
+:: 回應標頭
+
+{code}public/index.php{/code} 裡全域設定：
+
+::code
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+::end
+
+HSTS 交給 nginx 統一加，程式碼裡不重複。{b}別把 CSP 收緊到禁止內嵌指令碼{/b}——版型裡有防閃的內嵌指令碼，
+會白屏。
+
+:: 上傳
+
+::* 頭像 135×135、2MB 上限，落在 {code}public/assets/avatars/{/code}。
+::* 證明材料落在 {code}public/assets/recovery/{/code}，單張 1MB、最多 5 張。
+::* 外掛靜態資源只發白名單類型（css/js/圖片/字型/json），路徑不能跳出 {code}assets/{/code}。
+::* {b}上傳目錄不能執行 PHP{/b}：{code}public/assets/*{/code} 下的 {code}.php{/code} 應該由 nginx 拒絕執行。
+
+:: 除錯開關
+
+{code}.env{/code} 的 {code}APP_DEBUG{/code}：開著時 500 頁面帶例外類型、檔案行號和呼叫堆疊。
+
+{b}線上永遠關著。{/b} 交付前檢查：
+
+::code bash
+grep -i '^APP_DEBUG' .env
+::end
+
+:: 外掛和皮膚
+
+外掛跑的是全權限 PHP，皮膚模板也是直接 {code}require{/code}。{b}安裝第三方擴充等於把站點程式碼權限交給它{/b}，
+只裝信得過的。核心的幾個不變量（密碼、二防、恢復審核）{b}不做成可改結果的鉤子{/b}。
+
+:: 密碼策略
+
+沒有強制的複雜度規則（長度、字元種類）——這類規則實際收益低，還催生 {code}Password1!{/code}。
+真正起作用的是：
+
+::* Argon2id（主機不支援時 bcrypt）+ pepper；
+::* 登入限流 + 驗證碼；
+::* 可選的兩步驗證；
+::* 帳號恢復流程要人工審核。
+
+要加自己的規則，在 {code}handleRegister{/code} 裡加校驗；雜湊統一走 {code}Nomen\Src\Password{/code}，
+別在控制器裡直接呼叫 {code}password_hash{/code}。
+
+:: 自查清單
+
+::* [ ] {code}APP_PEPPER{/code} 是隨機的、備份過、從沒改過
+::* [ ] {code}APP_DEBUG{/code} 線上關閉
+::* [ ] CDN 透傳真實 IP（限流才有意義）
+::* [ ] 上傳目錄不執行 PHP
+::* [ ] 裝了外掛 / 皮膚的都是信得過的
+::* [ ] 兩步驗證按需開啟，且 SMTP 可用
+::* [ ] 備份檔案不在 web root

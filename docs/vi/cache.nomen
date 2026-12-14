@@ -1,0 +1,158 @@
+<h1>Bộ nhớ đệm</h1>
+
+Bộ nhớ đệm là lớp tăng tốc, không phải nơi lưu trữ dữ liệu. {b}Khi bộ nhớ đệm hỏng, trang không nên báo lỗi, chỉ chậm hơn.{/b}
+
+:: Bốn backend
+
+Bảng quản trị «Cài đặt» → «Bộ nhớ đệm»:
+
+::table
+| Giá trị | Mô tả |
+| --- | --- |
+| {code}auto{/code} (mặc định) | Dùng Redis nếu có, không thì dùng tệp |
+| {code}redis{/code} | Bắt buộc Redis; khi không dùng được thì quay lui tệp |
+| {code}file{/code} | Tệp, lưu vào {code}data/cache/{/code} |
+| {code}db{/code} | Bảng cơ sở dữ liệu {code}cache_items{/code} |
+::end
+
+Số cơ sở dữ liệu của Redis lấy từ {code}redis.db{/code} trong {code}config/app.php{/code}, có thể ghi đè bằng {code}REDIS_DB{/code} trong {code}.env{/code}. Khi chạy nhiều chương trình trên cùng một Redis,
+{b}hãy cấp cơ sở dữ liệu khác nhau cho từng trang{/b}: nếu trùng số cơ sở dữ liệu, dù tên khóa có thêm tiền tố cũng chỉ tránh được xóa nhầm, không tránh được
+{code}SCAN{/code}, {code}DBSIZE{/code} và các thao tác khác nhìn thấy khóa của nhau.
+
+Plugin có thể đăng ký driver của riêng mình:
+
+::code php
+\Nomen\Src\Cache::registerDriver('memcached', static fn() => new MyDriver());
+::end
+
+Driver triển khai {code}Nomen\Src\Cache\Driver{/code} ({code}get{/code} / {code}put{/code} / {code}forget{/code}, khi không trúng trả về {code}null{/code}). Muốn hỗ trợ xóa sạch bằng một nút ở bảng quản trị,
+hãy triển khai thêm {code}flush(){/code} của {code}Nomen\Src\Cache\Flushable{/code}, {b}chỉ xóa khóa của mình{/b}.
+
+:: Chuỗi quay lui
+
+::code
+选中的后端 → file → none
+::end
+
+Mỗi lần quay lui đều ghi một dòng {code}[cache] ... 不可用{/code} vào nhật ký lỗi. {code}none{/code} không phải trạng thái lỗi: mọi chức năng vẫn hoạt động bình thường, chỉ là mỗi lần đều thực sự truy vấn.
+
+{b}Tại sao quay lui về tệp thay vì bỏ luôn{/b}: bộ nhớ đệm tệp không phụ thuộc bên ngoài, gần như không bao giờ hỏng. Redis hỏng thì trang cũng không nên hỏng theo.
+
+:: Hiện đang đệm những gì
+
+::table
+| Nội dung | Khóa | TTL |
+| --- | --- | --- |
+| Trang phiên bản {code}/special/version{/code} | {code}special:version:<locale>{/code} | 60 giây |
+| Kiểm tra «bản chính thức mới nhất» | {code}update_check.latest{/code} | 30 phút |
+| Danh sách trang Pages | {code}pages:v<代次>:all:<public\|drafts>{/code} | 10 phút |
+| HTML nội dung Pages + mục lục | {code}pages:md:v<版本>:<正文哈希>{/code} | 7 ngày |
+| Kết quả tìm kiếm (khi cài plugin search) | {code}search:<sha1>{/code} | {code}cache_ttl{/code}, mặc định 300 giây |
+::end
+
+Trang phiên bản phải đọc danh sách plugin / skin và tệp giấy phép; đệm 60 giây là đủ để chặn các lần quét lặp lại. {b}Khóa có kèm locale{/b}:
+trước đây thiếu nó, đổi ngôn ngữ là cả trang hiện tiếng Anh (đã sửa ở 1.3.5).
+
+Bộ nhớ đệm nội dung của Pages lấy khóa theo {b}băm nội dung{/b}: đổi một chữ là một khóa mới, mục cũ hết hạn tự biến mất.
+
+:: Cách làm mất hiệu lực khi sửa nội dung
+
+Tạo mới, sửa, xóa, nhập, đổi menu mục lục của Pages đều gọi {code}Cache::bump('pages'){/code}: số thế hệ +1,
+mọi khóa cũ dạng {code}pages:v<代次>:*{/code} lập tức không còn trúng nữa, không cần tìm từng cái. TTL chỉ là lưới an toàn cuối.
+
+Plugin muốn đệm một nhóm dữ liệu «sửa một cái là mất hiệu lực toàn bộ», cũng làm theo cách này:
+
+::code php
+$key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
+$items = Cache::remember($key, 600, static fn(): array => Store::items($id));
+
+// 数据改动后
+Cache::bump('bookmarks');
+::end
+
+:: Xóa bộ nhớ đệm
+
+Bảng quản trị «Cài đặt» → «Bộ nhớ đệm» → «Xóa cache». Chỉ xóa các khóa dưới {b}tiền tố của trang này{/b}:
+
+::* Tệp: xóa {code}data/cache/*.cache{/code}
+::* Cơ sở dữ liệu: xóa sạch {code}cache_items{/code}
+::* Redis: {code}SCAN{/code} ra {code}nomen:cache:<站点哈希>:*{/code} rồi xóa, {b}không phải {code}FLUSHDB{/code}{/b}——trong cùng cơ sở dữ liệu có thể còn chương trình khác
+
+Backend do plugin cung cấp mà chưa triển khai {code}Flushable{/code} thì bảng quản trị sẽ báo không hỗ trợ, không giả vờ là đã xóa.
+
+Thao tác tương đương bằng dòng lệnh:
+
+::code bash
+# 文件缓存
+rm -rf data/cache/*
+
+# Redis：只清本站前缀（库编号在 .env 的 REDIS_DB）
+redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<站点哈希>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
+::end
+
+Khi nào cần xóa:
+
+::* Sau khi nâng cấp chương trình, trang phiên bản vẫn hiện số cũ (chờ 60 giây cũng được).
+::* Sửa danh sách plugin / skin nhưng trang phiên bản không đổi.
+::* Đổi backend bộ nhớ đệm, bộ nhớ đệm tệp cũ không còn được đọc (có thể tự xóa {code}data/cache/{/code}).
+
+:: Dung lượng và thu hồi
+
+Bộ nhớ đệm không nên kéo sập trang vì «bị viết đầy». Ba tầng mỗi tầng có giới hạn riêng:
+
+::table
+| Backend | Cách thu hồi |
+| --- | --- |
+| {code}file{/code} | Mỗi lần ghi có xác suất 1/50 dọn dẹp: xóa tệp hết hạn trước; vượt {code}file_max_mb{/code} thì xóa theo thứ tự cũ nhất cho đến khi còn 80% |
+| {code}db{/code} | Khi ghi thì xóa các dòng hết hạn; mục quá 8 MB thì không đệm |
+| {code}redis{/code} | Mỗi mục đều có TTL, do Redis tự hết hạn; mục quá 8 MB thì không đệm |
+::end
+
+{b}{code}maxmemory-policy{/code} của Redis là tham số cấp thể hiện, không nhìn tiền tố cũng không nhìn cơ sở dữ liệu.{/b} Nếu thể hiện đặt {code}noeviction{/code},
+khi bộ nhớ đầy mọi lần ghi đều thất bại (đệm không ghi được chỉ là không trúng; phiên không ghi được là rớt đăng nhập). Tiền tố đảm bảo «khi chúng ta dọn chỉ xóa của mình», nhưng không đảm bảo «khi đầy chỉ loại bỏ của mình».
+Khi dùng chung thể hiện, hãy đặt chiến lược {code}volatile-lru{/code}
+(chỉ loại bỏ các khóa có TTL), hoặc khởi riêng một thể hiện Redis cho trang này.
+
+:: Các mục cấu hình
+
+::table
+| Mục | Vị trí |
+| --- | --- |
+| Chọn backend | {code}site_settings.cache.backend{/code}, trong «Cài đặt» của bảng quản trị |
+| Giới hạn bộ nhớ đệm tệp | {code}cache.file_max_mb{/code} trong {code}config/app.php{/code} (mặc định 64), hoặc biến môi trường {code}CACHE_FILE_MAX_MB{/code} |
+| Kết nối Redis | Đoạn {code}redis{/code} trong {code}config/app.php{/code}, {code}REDIS_*{/code} trong {code}.env{/code} |
+| Thư mục bộ nhớ đệm tệp | {code}data/cache/{/code} |
+::end
+
+Khi kết nối Redis thất bại, phiên cũng quay lui ({code}[Session] Redis 不可用，回退文件存储{/code}), hai điều này được xét độc lập.
+
+:: Dùng trong plugin
+
+::code php
+use Nomen\Src\Cache;
+
+$value = Cache::remember('bookmarks:top', 300, static fn() => Store::top(10));
+::end
+
+Bốn quy tắc:
+
+::* {b}Khóa cần đủ tiền tố và chiều{/b} ({code}bookmarks:top{/code} thay vì {code}top{/code}). Nhiều plugin dùng chung một không gian bộ nhớ đệm.
+::* {b}TTL đặt theo «chấp nhận dữ liệu cũ bao lâu»{/b}, không phải càng dài càng tốt.
+::* {b}Đừng đưa thứ «bắt buộc phải tức thời» vào bộ nhớ đệm{/b}: số dư, xét quyền, bộ đếm giới hạn tần suất đều không nên đi qua bộ nhớ đệm.
+::* {b}Khi một nhóm dữ liệu cùng mất hiệu lực, hãy dùng {code}generation{/code} / {code}bump{/code}{/b}, đừng lần lượt {code}forget{/code} khi lưu——lỡ một cái là dữ liệu bẩn lâu dài.
+
+:: Cạm bẫy
+
+::* {b}Khóa thiếu locale{/b}: trang đa ngôn ngữ sẽ xuất hiện «cả trang tiếng Anh», loại bug này rất khó tái hiện (phải đổi ngôn ngữ mới thấy được).
+::* {b}Trộn Redis với tệp{/b}: sau khi đổi backend, các khóa cũ không được đọc, đừng mong «đổi lại là trúng tiếp».
+::* {b}Coi bộ nhớ đệm là nơi lưu trữ{/b}: thứ xóa một lần là mất, đừng lấy làm nguồn dữ liệu.
+::* {b}Hai bộ nhớ đệm mỗi nơi ghi một bản{/b}: cùng một dữ liệu đừng đệm một lần ở lõi và một lần trong plugin, logic mất hiệu lực sớm muộn sẽ lệch nhau.
+
+:: Danh sách kiểm tra
+
+::* [ ] Môi trường sản xuất dùng Redis hoặc {code}auto{/code}
+::* [ ] Trên cùng một Redis, mỗi chương trình dùng một cơ sở dữ liệu khác nhau
+::* [ ] Khi dùng chung thể hiện Redis, chiến lược không phải {code}noeviction{/code}
+::* [ ] Khi xóa bộ nhớ đệm chỉ xóa tiền tố của trang này
+::* [ ] Khóa do plugin ghi đều có tiền tố và TTL
+::* [ ] Thư mục bộ nhớ đệm có giám sát (bộ nhớ đệm tệp có giới hạn, nhưng bản thân ổ đĩa cũng phải để ý)

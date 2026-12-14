@@ -1,0 +1,119 @@
+<h1>Khôi phục tài khoản</h1>
+
+Con đường cuối cùng khi mất hết mật khẩu, email và xác thực hai yếu tố. {b}Đây là quy trình xét duyệt thủ công, không phải đặt lại tự động{/b}——điều này được thiết kế có chủ đích,
+vì đặt lại tự động khác nào mở cửa cho kỹ thuật xã hội.
+
+:: Quy trình
+
+::code
+Người dùng gửi đơn  →  Phiếu yêu cầu pending  →  Quản trị viên xét duyệt
+                                 ├─ Từ chối → rejected (người dùng chỉ thấy phản hồi chung, không tiết lộ lý do)
+                                 └─ Duyệt → approved, gửi liên kết khôi phục dùng một lần (7 ngày)
+                                             ↓
+                                       Người dùng bấm liên kết → sửa chữa bảo mật bắt buộc
+                                             ↓
+                                      completed (mật khẩu mới + xác thực hai yếu tố mới)
+::end
+
+:: Phía người dùng
+
+Lối vào: {code}/recovery{/code}.
+
+::# Điền thông tin tài khoản (tên người dùng, email có thể có, ngày sinh/giới tính đã khai khi đăng ký, v.v.).
+::# Để lại thông tin liên lạc.
+::# Tải lên tài liệu chứng minh (không bắt buộc, tối đa 5 tệp, mỗi tệp 1MB).
+::# Gửi.
+
+Sau khi gửi sẽ đến {code}/recovery/sent{/code}; {b}dù phiếu yêu cầu có thực sự tồn tại hay không, thông báo hiển thị vẫn giống nhau{/b}——để tránh bị dùng để dò tìm tài khoản.
+
+Các API liên quan:
+
+::table
+| Đường dẫn | Tác dụng |
+| --- | --- |
+| {code}POST /recovery{/code} | Gửi đơn |
+| {code}POST /recovery/upload{/code} | Tải lên tài liệu chứng minh (lưu tạm) |
+| {code}GET /recovery/ticket{/code} | Kiểm tra trạng thái phiếu của mình |
+| {code}GET /recovery/secure{/code} | Trang sửa chữa bảo mật vào qua liên kết dùng một lần |
+| {code}POST /recovery/secure/finish{/code} | Gửi mật khẩu mới / xác thực hai yếu tố mới, kết thúc chế độ khôi phục |
+::end
+
+:: Phía quản trị viên
+
+Trang "Khôi phục" trong bảng điều khiển quản trị liệt kê các phiếu; có thể thấy:
+
+::* Thông tin người dùng đã điền và {b}kết quả đối chiếu với cơ sở dữ liệu{/b} (ngày sinh/giới tính có khớp không, {code}birth_date_match{/code} / {code}gender_match{/code}).
+::* Tài liệu chứng minh đã tải lên.
+::* Tài khoản này còn những yếu tố khả dụng nào (có mật khẩu không, có email đã xác minh không, có TOTP không) — cơ sở để đánh giá độ tin cậy.
+
+Thao tác xét duyệt thực hiện qua {code}POST /admin/recovery/{unid}/{approve,reject}{/code} v.v.; phiếu được xác định theo UNID, không lộ id tự tăng.
+
+Sau khi duyệt, hệ thống gửi email chứa liên kết dùng một lần; liên kết chứa hàm băm (hash) của token, và {b}chỉ dùng được một lần{/b}.
+
+:: Chế độ khôi phục
+
+Khi người dùng mở liên kết, tài khoản bước vào "chế độ khôi phục":
+
+::* Mọi {b}trang GET{/b} trừ các trang cần cho việc sửa chữa đều bị 302 đến {code}/recovery/secure{/code}.
+::* POST / AJAX không bị chặn (bản thân thao tác sửa chữa là POST).
+::* Danh sách cho phép: {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code},
+  {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+
+Để kiểm tra trạng thái này trong plugin:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // Tài khoản này đang bị sửa chữa bắt buộc. API riêng của plugin có nên từ chối không?
+}
+::end
+
+Khi sửa chữa hoàn tất, trạng thái chuyển thành {code}completed{/code} và chế độ khôi phục được gỡ bỏ.
+
+:: Dữ liệu
+
+{code}account_recovery_requests{/code}:
+
+::table
+| Trường | Mô tả |
+| --- | --- |
+| {code}unid{/code} | Mã hiển thị bên ngoài, dùng trong URL của bảng điều khiển |
+| {code}status{/code} | {code}pending{/code} / {code}approved{/code} / {code}rejected{/code} / {code}completed{/code} |
+| {code}birth_date_match{/code} / {code}gender_match{/code} | Kết quả đối chiếu giữa thông tin người dùng điền và cơ sở dữ liệu |
+| {code}recovery_token_hash{/code} | Hàm băm token của liên kết dùng một lần |
+| {code}recovery_token_expires_at{/code} | 7 ngày |
+| {code}recovery_token_used_at{/code} | Thời điểm đã dùng |
+| {code}admin_note{/code} / {code}reviewed_by{/code} / {code}reviewed_at{/code} | Bản ghi xét duyệt |
+::end
+
+Tệp tài liệu chứng minh được đặt trong {code}public/assets/recovery/{/code}; {b}chỉ quản trị viên mới truy cập được{/b}, đừng để vào thư mục công khai.
+
+:: Giới hạn tần suất
+
+::table
+| Mục | Mặc định |
+| --- | --- |
+| Gửi đơn theo IP | 5 lần / giờ |
+| Tải lên theo IP | 40 lần / giờ |
+| Dọn ảnh tạm | Xóa nếu không gửi trong vòng 2 giờ |
+| Liên kết dùng một lần | 7 ngày |
+::end
+
+Tất cả nằm trong các khóa {code}recovery_*{/code} ở {code}config/app.php{/code}.
+
+:: Cạm bẫy
+
+::* {b}Thư mục tài liệu chứng minh phải ghi được nhưng không thực thi được{/b}: {code}public/assets/recovery/{/code} không chấp nhận {code}.php{/code}.
+::* {b}Đừng đưa chi tiết phiếu vào email{/b}: email có thể bị chuyển tiếp. Chỉ gửi liên kết.
+::* {b}Liên kết dùng một lần bị ứng dụng email tìm nạp trước{/b}: một số email doanh nghiệp tìm nạp trước liên kết khiến token bị tiêu hao. Giảm thiểu: cho liên kết đi đến trang xác nhận trước,
+  chỉ khi bấm nút token mới thực sự bị tiêu hao.
+::* {b}Việc xét duyệt của quản trị viên cần hai người{/b}: một người xét duyệt có rủi ro kỹ thuật xã hội cao; trang nhỏ thì đành chịu, nhưng phải biết sự đánh đổi này.
+::* {b}Sau khi khôi phục xong, phiên cũ không bị dọn{/b}: người dùng có thể vẫn đang đăng nhập ở trình duyệt khác; khi kết thúc quy trình khôi phục hãy dọn các phiên khác.
+
+:: Danh sách kiểm tra
+
+::* [ ] Trang đơn gửi được, tài liệu chứng minh tải lên được
+::* [ ] Phiếu hiển thị trong bảng điều khiển, kết quả đối chiếu hiển thị đúng
+::* [ ] Sau khi duyệt email nhận được, liên kết dùng được một lần
+::* [ ] Trong chế độ khôi phục, các trang thường thực sự bị chặn
+::* [ ] Sau khi sửa chữa xong, chế độ khôi phục được gỡ bỏ
+::* [ ] Thư mục tài liệu chứng minh không công khai

@@ -1,0 +1,146 @@
+<h1>Thương hiệu và giao diện</h1>
+
+Tên site, logo, bản quyền, liên kết pháp lý, chân trang và trang chủ đều đến từ hai nơi: giá trị mặc định trong {code}config/brand.php{/code} và giá trị thực tế trong "Cài đặt" của bảng quản trị.
+{b}Đừng viết cứng những thứ này trong bố cục và template{/b} — nếu không, đổi tên site sẽ phải sửa cả đống tệp.
+
+:: Tất cả các khóa của brand.php
+
+::table
+| Khóa | Biến môi trường | Mô tả |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | tên site; dùng cho tiêu đề, phần đầu trang, chân trang và tiền tố chủ đề email |
+| {code}base_url{/code} | {code}APP_URL{/code} | địa chỉ tuyệt đối ({code}https://example.com{/code}, không có dấu gạch chéo ở cuối) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | email hỗ trợ công khai, hiển thị trên các trang |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | người nhận thông báo ticket cho quản trị viên, tách riêng với mục trên |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | tên cookie phiên |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | logo site, dùng ở phần đầu trang / favicon / chân trang; để trống dùng icon trong gói |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | dòng bản quyền ở chân trang; để trống không hiển thị |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | biến môi trường riêng của từng mục | các trang chính sách; để trống không hiển thị |
+| {code}policies{/code} | — | tối đa ba chính sách; {code}role{/code} nhận {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | điều khoản bổ sung, không giới hạn số lượng, hiển thị thành một nhóm riêng |
+| {code}legal_links{/code} | — | danh sách liên kết tuyên bố pháp lý trên các trang xác thực |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | tên đội hỗ trợ; để trống ghi "đội hỗ trợ" |
+| {code}footer_links{/code} | — | mảng liên kết chân trang |
+| {code}powered_by{/code} | — | {code}Powered by Nomen{/code} ở chân trang; {code}false{/code} tắt |
+::end
+
+:: Dòng bản quyền có thể kèm liên kết
+
+::code php
+'copyright' => '© 2026 [CaelLab](https://www.caellab.com)',
+::end
+
+{code}[văn bản](liên kết){/code} sẽ được kết xuất thành {code}<a>{/code}; phần còn lại được thoát. Chỉ hỗ trợ cú pháp này — đừng nhét HTML vào.
+
+:: Ba loại liên kết pháp lý
+
+::table
+| Khóa | Xuất hiện ở đâu | Số lượng |
+| --- | --- | --- |
+| {code}policies{/code} | hộp chọn ở trang đăng ký, chân trang | tối đa 3, {code}role{/code} quyết định mục đích |
+| {code}additional_terms{/code} | một nhóm riêng | không giới hạn |
+| {code}legal_links{/code} | cuối trang đăng nhập / trang khóa tạm thời | không giới hạn; để trống quay về ba liên kết của {code}privacy_url{/code} |
+::end
+
+Khi {code}label{/code} của một mục {code}policies{/code} để trống, {code}privacy{/code} / {code}terms{/code} dùng khóa từ điển (sẽ được dịch), còn {code}other{/code} phải tự viết label.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}Những gì sửa trong bảng quản trị là quyết định{/b}; {code}brand.php{/code} chỉ chứa giá trị mặc định.
+
+:: Logo
+
+Hai cách:
+
+::# Tải lên trong "Cài đặt" của bảng quản trị (135×135, giới hạn 2 MB, rơi vào {code}public/assets/develops/{/code}).
+::# Cho địa chỉ trực tiếp: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+Khi máy chủ thiếu GD hoặc thư mục không ghi được, việc tải lên tự động hạ cấp thành "điền liên kết". {b}favicon cũng dùng chính tệp này{/b},
+nên tốt nhất là một SVG hoặc PNG vuông.
+
+:: Ba chế độ trang chủ
+
+Chọn trong "Trang chủ" của bảng quản trị:
+
+::table
+| Chế độ | Kết xuất | Khi nào dùng |
+| --- | --- | --- |
+| Mặc định | {code}templates/home.php{/code} | hầu hết các site |
+| Chỉ định trang Pages | {code}templates/home-page.php{/code} | trang chủ là một tài liệu |
+| Template tùy chỉnh | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | muốn bố cục tùy chỉnh hoàn toàn |
+::end
+
+Ví dụ template tùy chỉnh ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => 'Một câu giải thích thứ này dùng để làm gì',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+Trong mảng mà tệp template trả về, {code}sections{/code} là một mảng các đoạn HTML. {b}HTML ở đây không bị thoát{/b}, nên chỉ viết các chuỗi mà bạn kiểm soát.
+
+:: Tiêu đề / phụ đề / nút của trang chủ
+
+Những thứ này trên trang chủ mặc định được đọc từ bảng quản trị; khi để trống sẽ quay về giá trị mặc định trong từ điển:
+
+::table
+| Mục cài đặt | Khi để trống |
+| --- | --- |
+| Tiêu đề | tên site |
+| Phụ đề | "Thiên hà tài khoản tự do" (dịch theo ngôn ngữ) |
+| Nút chính | "Tải xuống", trỏ tới {code}/w/download{/code} |
+| Nút phụ | "Demo", trỏ tới {code}/login{/code} |
+::end
+
+Hàng liên kết ở cuối (tài liệu / thông tin phiên bản / GitHub) có thể ẩn từng mục, và có thể thêm liên kết tùy chỉnh.
+
+:: Chân trang
+
+Tất cả đi qua {code}Footer::render(){/code}: tìm {code}config/footer.php{/code} trước, không có thì dùng {code}partials/footer.php{/code} của skin hiện tại.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+Trong đoạn có thể dùng {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}. Plugin thêm liên kết bằng {code}footer.links{/code} và sửa HTML cuối cùng bằng {code}footer.html{/code}.
+
+{code}config/footer.php{/code} {b}không nằm trong git{/b} (bên trong có những thứ riêng của site) và sẽ không bị ghi đè khi nâng cấp.
+
+:: Những nơi khác dùng thương hiệu
+
+Giá trị của {code}Brand{/code} còn được dùng ở:
+
+::* tiền tố chủ đề email ({code}EmailTemplate::subjectPrefix(){/code})
+::* issuer của TOTP (tên hiển thị trong ứng dụng xác thực)
+::* tên RP của WebAuthn (tên trong cửa sổ sinh trắc học)
+::* tiền tố tiêu đề của thông báo trong site
+
+Sau khi đổi tên site, tất cả những thứ này đổi theo, không cần sửa từng cái.
+
+:: Cạm bẫy
+
+::* {b}{code}base_url{/code} có dấu gạch chéo ở cuối{/b}: các liên kết ghép ra sẽ thành {code}//login{/code}, và callback OAuth cũng không khớp.
+::* {b}Đổi tên site trong bảng quản trị nhưng email vẫn là tên cũ{/b}: tiền tố email đọc cùng một cấu hình thương hiệu — hãy kiểm tra {code}app.name{/code} trong {code}installed.php{/code}.
+::* {b}Viết HTML trong dòng bản quyền{/b}: chỉ hỗ trợ {code}[văn bản](liên kết){/code}; những thứ như {code}<br>{/code} sẽ hiển thị nguyên văn như chữ.
+::* {b}Sau khi tắt {code}powered_by{/code}{/b}: chân trang không còn lối vào trang phiên bản, nên HTML thuần sẽ không có liên kết tới {code}/special/version{/code}.
+
+:: Danh sách kiểm tra
+
+::* [ ] Tên site, {code}base_url{/code} và email hỗ trợ đều đã điền
+::* [ ] Logo là hình vuông và favicon hiển thị bình thường
+::* [ ] Các liên kết pháp lý đều mở ra trang thật
+::* [ ] Đã thử từng chế độ trong ba chế độ trang chủ
+::* [ ] Dòng bản quyền và liên kết ở chân trang đúng
+::* [ ] Đã mở xem trên điện thoại

@@ -1,0 +1,505 @@
+<h1>鉤子</h1>
+
+鉤子是核心主動開的口子，分兩種：{code}run{/code} 是「事情發生了，通知一下」，{code}filter{/code} 是「這個值你還能改」。
+
+{b}密碼驗證、兩步驗證、復原審核這些「能不能過」仍由核心決定{/b}，外掛不能替使用者免驗證通過。
+需要依 IP、裝置、風險分決定「這次登入要不要先攔一下」時，用 {code}auth.login.pre{/code} / {code}auth.register.pre{/code}：
+它們只能放行、拒絕或要求補一次人機驗證，拿不到密碼，也不能繞過第二因素。
+
+:: 兩種語意
+
+::table
+|  | 回呼能拿到 | 回呼返回 | 誰受影響 |
+| --- | --- | --- | --- |
+| {code}run{/code} | 事件參數 | {code}null{/code} / {code}true{/code} 繼續，{code}false{/code} 中斷 | 只影響後面的回呼 |
+| {code}filter{/code} | 目前值 + 上下文參數 | {code}null{/code} 不改，其他值替換 | 核心拿到的結果 |
+::end
+
+{code}run{/code} 的回呼{b}只能回傳 {code}null{/code}、{code}true{/code} 或 {code}false{/code}{/b}。回傳陣列、字串這類別的值會拋出
+{code}UnexpectedValueException{/code}，整個請求 500——這是最容易踩的坑，{code}return $this->log(...){/code} 這種寫法就是錯的。
+
+{code}run{/code} 的事件預設可以中斷（第一個回傳 {code}false{/code} 的回呼會停掉後面的所有回呼）。宣告成 {code}abortable: false{/code} 的事件裡
+回傳 {code}false{/code} 會直接拋出 {code}RuntimeException{/code}。
+
+:: 在清單裡登記
+
+三種寫法，優先級預設 10，數字越小越先跑：
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+也可以寫在程式碼裡（{code}boot{/code} 裡）：
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+清單裡能表達的就不用寫程式碼：程式碼裡的註冊更難發現，排查時得翻兩處。
+
+:: 摘掉、替換別人的回呼
+
+外掛之間不用改對方程式碼，誰後載入誰就能把對方掛的東西摘掉：
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} 會回傳是否真的摘到了。別名（{code}Hooks::alias(){/code}）註冊的舊名字會一起算，不用兩處都摘。
+
+替換核心行為就是在 {code}Hooks::EARLY{/code} 上掛自己的實作，再 {code}remove(){/code} 掉核心那個回呼。核心回呼的來源標成
+{code}core{/code}，{code}php bin/nomen hooks{/code} 能看到每個事件上有誰。
+
+優先級常數：{code}Hooks::EARLY{/code}（5）、{code}Hooks::DEFAULT_PRIORITY{/code}（10）、{code}Hooks::LATE{/code}（20）。數字照樣能寫。
+
+:: 回呼裡判斷上下文
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}：目前請求裡的觸發次數，含被中斷的那次。
+::* {code}Hooks::doing($event){/code}：是不是正在這個事件的回呼堆疊裡（巢狀觸發時有用）。
+::* {code}Hooks::current(){/code}：目前執行的事件名稱，不在回呼裡時回傳 {code}null{/code}。
+
+:: all：一個看所有事件的鉤子
+
+除錯、埋點、統計時不用挨個事件掛：
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+它在每個事件觸發前呼叫，拿到事件名稱和參數陣列。{b}回傳值一律忽略{/b}，也不能中斷——想改值還是掛具體事件。
+{code}all{/code} 本身不會再觸發 {code}all{/code}，不會遞迴。
+
+:: filter 的寫法
+
+第一個參數是目前值，後面的參數是上下文：
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+回傳 {code}null{/code} 表示不改。想「讓別人先改、我最後收尾」就把 {code}priority{/code} 寫大一點。
+
+{b}{code}filter{/code} 的回傳值會被原樣使用{/b}，所以往 {code}meta.tags{/code}、{code}layout.head{/code} 這類鉤子裡塞字串時，裡面的使用者輸入
+必須自己跳脫：{code}htmlspecialchars(){/code}。
+
+:: 常用的幾個
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}：往頁面裡塞東西
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} 在登入頁和註冊頁的頁首下方，PHP 和 Vue 兩條渲染都生效，是「掛一條公告」最省事的位置。
+{code}homepage.sections{/code} 是陣列，回傳 HTML 片段陣列，會附加到預設首頁內文。
+
+::: {code}nav.items{/code}：往導覽裡加連結
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+PHP 佈局和 Vue 外殼共用這份結果，加一次兩邊都有。{code}href{/code} 必須是站內地址或完整的絕對地址。
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}：記自己的一份
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+{code}run{/code} 的回呼{b}沒有回傳值{/b}就是回傳 {code}null{/code}，別寫 {code}return true;{/code} 以外的表達式。
+
+::: {code}meta.tags{/code}：加 meta 標籤
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+{code}og:{/code} 開頭的按 {code}property{/code} 輸出，其餘按 {code}name{/code}。值會被跳脫一次。
+
+::: {code}oauth.authorize.quick{/code}：跳過確認頁
+
+這是產品策略鉤子，拿到的第一個參數是 {code}null{/code}：
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+回傳的字串會被當成 {code}spicallogin{/code} 參數發給串接方，所以別在裡面放使用者資訊。判定邏輯必須自己寫清楚，
+預設回傳 {code}null{/code} 是最安全的。
+
+已經授權過的應用會直接重新導向（使用者之前點過同意）；還沒授權過的會先顯示中間頁（打勾動畫）再自動提交，
+中間頁不會帶 {code}spicallogin{/code}，免得串接方再彈一次提示。
+
+::: {code}oauth.authorize.quick.settings{/code}：中間頁的設定入口
+
+中間頁上有一句「可以隨時在設定裡關掉快速登入」，這個鉤子決定連結指向哪裡：
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+只有 {code}oauth.authorize.quick{/code} 批了快速登入、並且要渲染中間頁時才會觸發。核心裡不寫死任何外掛的設定頁地址。
+
+::: {code}oauth.scopes{/code}：外掛補自己的 scope
+
+回傳完整的「scope => 授權頁描述」表。核心內建 {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} /
+{code}bot.keys{/code}，外掛加自己的條目即可；授權頁、應用登記和 OIDC 探索文件會一起讀到：
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+scope 只負責「能不能拿到」，資料要在 {code}userinfo.claims{/code}（{code}/api/userinfo{/code}）或 {code}oidc.claims{/code}（id_token）裡自己加。
+應用側還要在登記時勾選這個 scope，否則授權請求裡的它會被丟掉。
+
+:: 登入 / 註冊風控：{code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+這兩個是「攔一下」的鉤子，回傳一個陣列：
+
+::table
+| 鍵 | 說明 |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code}（放行）、{code}block{/code}（拒絕）、{code}challenge{/code}（要求人機驗證）、{code}degraded{/code}（依賴的服務不可用） |
+| {code}message{/code} | 顯示給使用者的成品文案；留空時核心用內建的備用文案 |
+| {code}payload{/code} | 只併入 AJAX 失敗回應，給前端自己處理（例如觸發工作量證明） |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} 涵蓋密碼、信箱驗證碼和第三方登入；{code}auth.register.pre{/code} 涵蓋核心註冊頁和第三方首次建號。
+{code}context{/code} 裡給的是 {code}identifier{/code}、{code}accounts{/code}（只有 {code}id{/code} / {code}username{/code} / {code}email{/code}）、{code}ip{/code}、{code}user_agent{/code}，
+{b}沒有密碼{/b}。回傳 {code}challenge{/code} 會讓這台客戶端下一次嘗試要求圖片驗證碼。
+
+風控服務自己不可用時要明確選一種策略：回傳 {code}allow{/code}（放行）或 {code}degraded{/code}（拒絕並提示服務不可用）。
+別讓異常冒到鉤子外面——那會把所有人的登入打成 500。
+
+要記錄失敗次數、回報風控結果，用 {code}auth.login.failed{/code}（{code}message, userId, context{/code}）。登入成功用
+{code}user.login.succeeded{/code}，註冊成功用 {code}user.registered{/code}。
+
+{code}auth.page{/code}（{code}page, context{/code}）在登入 / 註冊 / 臨時金鑰頁渲染前觸發，適合放裝置 cookie、預置挑戰狀態。
+它只在這些頁面被真正渲染時跑，不是每個請求都跑。
+
+:: 密碼 / 復原流程的攔截：{code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+這三個鉤子跟登入風控用同一套決策形狀，但{b}沒有 {code}challenge{/code}{/b}——密碼和復原流程沒有人機驗證入口。
+{code}decision{/code} 只能是 {code}allow{/code}（放行）、{code}block{/code}（中止這次操作）、{code}degraded{/code}（依賴的服務不可用），
+{code}message{/code} 是成品文案，{code}payload{/code} 只併入 AJAX 失敗回應。
+
+{code}user.password.change.pre{/code} 在密碼寫入新雜湊之前觸發，涵蓋四個入口，看 {code}context.source{/code} 區分：
+{code}settings{/code}（設定頁改密）、{code}recovery{/code}（復原流程改密）、{code}email_code{/code}（信箱驗證碼重設）、
+{code}admin{/code}（管理員重設，另外給 {code}admin_id{/code} / {code}admin_username{/code}）。
+{code}context.new_password{/code} 是{b}明文新密碼{/b}，適合做弱密碼 / 外洩庫比對；外掛自己注意別把它寫進日誌。
+核心的長度、確認密碼、舊密碼驗證都在這之前跑完，外掛攔的是「驗證通過但策略不允許」的情況。
+
+{code}recovery.submit.pre{/code} 在復原申訴寫入資料庫、發通知之前觸發，{code}context{/code} 有 {code}user_id{/code}、{code}username{/code}、
+{code}account_email{/code}、{code}contact_email{/code}、{code}description{/code}、{code}birth_match{/code} / {code}gender_match{/code}、
+{code}attachments{/code}、{code}ip{/code}、{code}user_agent{/code}。攔下來會回到申訴頁並保留已填內容，不產生工單。
+
+{code}recovery.review.pre{/code} 在管理員通過 / 拒絕 / 重發復原連結之前觸發，{code}context.action{/code} 是
+{code}approve{/code} / {code}reject{/code} / {code}resend{/code}，另外給 {code}request{/code}（工單列）、{code}user{/code}（帳號列）、
+{code}admin_id{/code}、{code}admin_username{/code}、{code}note{/code}。適合做「高風險工單必須雙人複核」這類站台策略。
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: 人機驗證：{code}auth.human_check{/code}
+
+如果站台想用 PoW、第三方挑戰這類方案替代核心的算術驗證碼，用這個 filter：
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}：這次要不要驗證碼；{code}false{/code} 時頁面不顯示輸入框。
+::* {code}verified{/code}：外掛已經完成人機驗證；{code}true{/code} 時核心不再驗證驗證碼。
+::* {code}context.page{/code} 是 {code}login{/code} / {code}register{/code}，{code}context.stage{/code} 是 {code}render{/code}（渲染頁面）/ {code}verify{/code}（提交時）。
+::* 預設值是核心原來的行為：登入依 IP 頻率決定，註冊始終要求。回傳非陣列或異常都按預設值處理。
+
+:: SEO 與標頭
+
+::: {code}meta.robots{/code}：控制 noindex
+
+回傳指令陣列。後台佈局預設已經是 {code}noindex, nofollow{/code}；其他頁面可按路徑決定：
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+指令會拼成 {code}<meta name="robots" content="noindex, nofollow">{/code}，空陣列表示不輸出這一條。
+{code}meta.tags{/code} 也能改 {code}robots{/code}，但 {code}meta.robots{/code} 更明確，依路徑判斷時優先用它。
+
+::: {code}http.headers{/code}：CSP、HSTS 這類回應標頭
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} 是 {code}view{/code} / {code}json{/code} / {code}redirect{/code}。值的陣列會發成多條同名標頭；標頭名稱和值裡的換行會被清掉。
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code}（{code}html, layout{/code}）：整頁 HTML 輸出前，適合注入分析腳本、統一改連結。
+::* {code}robots.txt{/code}（{code}body{/code}）：回傳完整內文，可以追加 {code}Disallow{/code}。
+::* {code}sitemap.xml{/code}（{code}xml{/code}）：回傳完整 XML。
+
+:: 請求生命週期
+
+這幾個鉤子不管具體功能，給的是{b}請求本身{/b}的接縫：
+
+::table
+| 鉤子 | 類型 | 參數 | 用法 |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | 路由匹配之前；回傳 {code}false{/code} 表示你已經輸出回應，不再匹配 |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | 沒有路由命中、統一 404 之前；回傳 {code}false{/code} 表示你處理了 |
+| {code}api.request{/code} | filter | {code}params{/code} | {code}/nomen-api{/code} 參數合併之後、驗證之前；可改參數 |
+| {code}api.response{/code} | filter | {code}data{/code} | {code}/nomen-api{/code} 正常回應編碼之前 |
+::end
+
+{code}request.before{/code} 適合維護頁面、IP 攔截、全站跳轉；{code}route.not_found{/code} 適合自訂固定連結、舊地址跳轉。
+兩者回傳 {code}false{/code} 時{b}必須自己把回應發出去{/b}（{code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} 都行），
+否則訪客會看到一個空白 200。
+
+:: 帳號變更通知
+
+{code}user.password.changed{/code}（{code}userId, source{/code}）、{code}user.email.changed{/code}（{code}userId, oldEmail, newEmail{/code}）、
+{code}user.profile.changed{/code}（{code}userId, profile, before{/code}）、{code}user.avatar.changed{/code}（{code}userId, oldAvatar, newAvatar{/code}）、
+{code}user.deleted{/code}（{code}userId, username, email{/code}）在對應動作成功後觸發。{code}source{/code} 是 {code}settings{/code} / {code}recovery{/code} /
+{code}email_code{/code}，需要區分改密來源時用它。頭像鉤子給的是檔名，不帶 {code}/assets/avatars/{/code} 前綴。
+這些鉤子跑在資料庫寫入之後，刪帳號的在刪除之前。
+
+:: 外掛自己的鉤子
+
+外掛也可以開自己的鉤子，讓別的外掛接。先在 {code}plugin.json{/code} 裡宣告：
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+值寫字串就是一句說明；寫物件可以帶上 {code}type{/code}（{code}run{/code} / {code}filter{/code}）、{code}args{/code}、{code}since{/code}。
+
+規則：
+
+::* 鉤子名必須以外掛 slug 加點開頭（{code}bookmarks.{/code}），核心會給不合規的名字記一條日誌並跳過。
+::* 宣告只是登記，真正觸發還是呼叫 {code}Hooks::run(){/code} / {code}Hooks::filter(){/code}：
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* 也可以在 {code}boot{/code} 裡用程式碼登記，效果一樣：
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* 別的外掛按普通鉤子訂閱，寫在清單 {code}hooks{/code} 裡或 {code}boot{/code} 裡都行。
+::* {code}php bin/nomen hooks{/code} 會列出核心鉤子目錄（類型、參數）、{b}執行時{/b}的監聽者、外掛宣告了哪些鉤子、
+  哪些已棄用；{code}php bin/nomen hooks bookmarks.saved{/code} 看單個鉤子的類型、參數和監聽者。
+  核心目錄由 {code}src/HookCatalog.php{/code} 提供，docgen 從 {code}hooks.json{/code} 產生，CI 會檢查它是否過期。
+
+::: 改名與棄用：{code}Hooks::alias(){/code}
+
+鉤子名要改時，別直接把舊名字刪掉——老外掛會靜默失效。加一條別名：
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+兩個方向都生效：觸發新名字時舊監聽者照跑，觸發舊名字時新監聽者也照跑，第一次用到舊名字會往
+{code}error_log{/code} 寫一條棄用提示。{b}參數必須保持相容{/b}，別名只換名字，不換參數順序和含義。
+
+:: 全部鉤子
+
+依領域分組的完整清單（類型、參數、時機、觸發檔案）在 {link:../hooks/index.md|鉤子參考}。那份是產生的，
+程式碼裡刪了鉤子而文件沒跟上時 CI 會報錯。
+
+:: 除錯
+
+先確認外掛載入了：
+
+::code bash
+php bin/nomen plugins list
+::end
+
+再看鉤子有沒有登記上。最快的辦法是臨時在自己回呼的第一行寫：
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} 寫進伺服器錯誤日誌，不會出現在頁面上。除錯完記得刪掉。
+
+如果鉤子在 Vue 渲染的頁面上沒生效，先分清是哪條渲染路徑：{code}auth.notice{/code} 兩條路徑都走，
+{code}admin.*{/code} 那批只影響 {code}/api/admin/*{/code} 回傳的資料，頁面上的快取或前端狀態可能讓你看成沒生效。

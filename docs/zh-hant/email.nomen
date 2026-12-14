@@ -1,0 +1,108 @@
+<h1>郵件與通知</h1>
+
+郵件有兩個用途：{b}帳號相關{/b}（啟用、找回、二驗驗證碼）和{b}站內通知的郵件副本{/b}。
+SMTP 沒配時兩者都靜默略過——功能不壞，只是使用者收不到。
+
+SMTP 怎麼配、SPF/DKIM 怎麼設，見 {link:integrate/smtp.md|郵件（SMTP）}。這一頁講站點內部的郵件和通知機制。
+
+:: 郵件範本
+
+::table
+| 郵件 | 觸發 | 範本 |
+| --- | --- | --- |
+| 啟用 | 註冊後 | 內建，按鈕指向 {code}/activate{/code} |
+| 換信箱確認 | 使用者加/改信箱 | 內建 |
+| 重設密碼 | 使用者請求 | 內建 |
+| 二驗驗證碼 | 登入需要第二因素且選信箱 | 內建（短文字） |
+| 復原工單通過 | 管理員核准 | 內建，按鈕指向一次性連結 |
+| 管理員新工單提醒 | 有新申訴 | 內建，按視窗彙總 |
+| 通知郵件 | 站內通知入庫後 | 按通知內容 |
+::end
+
+所有郵件都過 {code}EmailTemplate{/code}：統一頁首（站點名、logo）、按鈕樣式、頁尾（品牌 + 支援信箱）。
+{b}站點名、logo、地址都從品牌設定取{/b}，不要寫死在範本裡。
+
+主旨前綴是 {code}EmailTemplate::subjectPrefix(){/code}，內容形如 {code}[站點名] 主旨{/code}。
+
+:: 使用者能控制什麼
+
+::table
+| 設定 | 存在哪 |
+| --- | --- |
+| 通知分類開關 | {code}user_notification_settings{/code} |
+| 信箱地址 | {code}user_emails{/code}（主信箱決定收信地址） |
+::end
+
+沒有記錄表示走預設（發）。使用者在 {code}/settings/notifications{/code} 裡改。
+
+:: 通知分類
+
+站內通知三類（{code}NotificationHelper::CATEGORY_LABELS{/code}）：
+
+::table
+| 類型 | 說明 |
+| --- | --- |
+| 重要系統通知 | 安全相關，{b}不受使用者開關影響{/b} |
+| 一般系統通知 | 站點公告類 |
+| 系統互動 | 有人提到你、你的東西被處理了這類 |
+::end
+
+重要通知不能關——關掉就等於讓人錯過「你的密碼被改了」這種信。
+
+:: 發信節流
+
+::table
+| 情境 | 節流 |
+| --- | --- |
+| 啟用郵件重發 | {code}email_verify_last_sent_at{/code}，同一地址短時間只發一次 |
+| 管理員新工單提醒 | {code}admin_notify_window{/code}（預設 86400 秒 = 每天最多一封） |
+::end
+
+工單提醒的規則：視窗內{b}第一個{/b}工單進來時立刻發一封彙總，之後視窗內的只入庫不發信，
+等下一個視窗開啟時連帶一起發。
+
+:: 拒收的地址
+
+{code}config/email-policy.php{/code} 攔掉保留域和保留 TLD（{code}example.com{/code}、{code}.test{/code}、{code}.invalid{/code} 這類）。
+攔下來統一回{b}同一句文案{/b}，不按網域分理由。
+
+加自己不想收的網域：
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: 發不出去的排查
+
+::# {code}.env{/code} / {code}installed.php{/code} 裡 {code}smtp.host{/code} 是不是空的。
+::# 錯誤紀錄裡搜 {code}SMTP{/code} 或 {code}mail{/code}，看連線結果和錯誤碼。
+::# 用 {code}swaks{/code} 從命令列單獨試一次（命令在 {link:integrate/smtp.md|SMTP} 裡）。
+::# 收件方進垃圾郵件匣？查 SPF / DKIM / DMARC。
+
+{b}頁面上永遠顯示「已傳送」{/b}，不管實際發沒發——這是為了防止用「發信成功與否」探測信箱是否存在。
+所以只能靠紀錄判斷。
+
+:: 改郵件範本
+
+核心範本在 {code}src/EmailTemplate.php{/code}（結構）和各控制器的郵件內文裡。改文案走 {code}t(){/code} 鍵，
+不要直接改字串：郵件也要跟語言走。
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: 坑
+
+::* {b}{code}from_email{/code} 和 SMTP 帳號不一致{/b}：被對方拒。
+::* {b}郵件裡有相對連結{/b}：使用者點開是 {code}http://localhost/...{/code}。連結一律用 {code}base_url{/code} 拼絕對地址。
+::* {b}大附件{/b}：證明材料不要塞郵件，只發連結。
+::* {b}通知郵件裡放敏感資訊{/b}：郵件會被轉發，通知內文只寫「發生了什麼」，別寫細節。
+
+:: 檢查清單
+
+::* [ ] SMTP 配了，用真實信箱收到過一封
+::* [ ] 主旨前綴顯示的是站點名，不是預設值
+::* [ ] 郵件裡的連結是絕對地址且能打開
+::* [ ] 重要通知沒被使用者的開關關掉
+::* [ ] 拒收網域按需加過
+::* [ ] 錯誤紀錄裡沒有 SMTP 認證失敗

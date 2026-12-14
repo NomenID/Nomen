@@ -1,0 +1,184 @@
+<h1>Khắc phục sự cố</h1>
+
+Tra theo hiện tượng. Mỗi mục đều ghi rõ «xem gì trước» và «xác nhận thế nào», đừng vội khởi động lại ngay.
+
+:: Trang không mở được
+
+Trước tiên phân biệt {b}tầng mạng{/b} và {b}tầng ứng dụng{/b}.
+
+::code bash
+# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
+nc -zv example.com 443
+nc -zv example.com 22
+
+# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+::end
+
+::table
+| Kết quả | Kết luận |
+| --- | --- |
+| TCP đều không thông | Là vấn đề của máy hoặc mạng, không phải Nomen |
+| TCP thông, HTTP không phản hồi | Tầng ứng dụng tắc: PHP-FPM chạy hết tài nguyên, không kết nối được cơ sở dữ liệu |
+| HTTP có phản hồi nhưng 5xx | Xem nhật ký lỗi, xem mục «500» bên dưới |
+::end
+
+{b}TCP thông nhưng xác thực SSH kẹt{/b}: máy có thể đã bị chạy hết tài nguyên (CPU không giành được, ngay cả sshd cũng không phản hồi được).
+Đừng thử lại, cách một hai phút xem một lần, đồng thời chuẩn bị vào qua bảng điều khiển / console.
+
+:: 500
+
+::# Trên trang có một mã số 8 ký tự ({code}[3f9a1c7e]{/code}); hãy {code}grep{/code} nó.
+::# Nhật ký sẽ có loại ngoại lệ, tên tệp và số dòng.
+
+::code bash
+grep '3f9a1c7e' /www/wwwlogs/example.com.error.log
+::end
+
+Nguyên nhân thường gặp:
+
+::table
+| Thấy trong nhật ký | Nguyên nhân |
+| --- | --- |
+| {code}SQLSTATE{/code} | Không kết nối được cơ sở dữ liệu / cơ sở dữ liệu không tồn tại / quyền |
+| {code}Class "..." not found{/code} | Tiền tố autoload của plugin không khớp với namespace |
+| {code}Undefined variable{/code} / gọi phương thức trên {code}null{/code} | Thiếu biến của template (dễ gặp nhất khi giao diện ghi đè) |
+| {code}Allowed memory size exhausted{/code} | Không đủ bộ nhớ; xem có truy vấn nào kéo quá nhiều không |
+::end
+
+Tạm thời bật báo lỗi chi tiết: đặt {code}APP_DEBUG=1{/code} trong {code}.env{/code}, {b}sau khi xác minh xong phải đổi ngay về 0{/b}.
+
+:: 404
+
+::table
+| Hiện tượng | Nguyên nhân |
+| --- | --- |
+| Chỉ mở được trang chủ, còn lại đều 404 | nginx thiếu {code}try_files{/code} |
+| Địa chỉ thư mục ({code}/w/{/code}) 404 | {code}try_files{/code} thiếu {code}$uri/{/code} |
+| Trang của plugin 404 | Plugin chưa bật, hoặc route chưa đăng ký (xem trạng thái bằng {code}plugins list{/code}) |
+| {code}/special/*{/code} 404 | Slug viết sai, hoặc plugin chưa được nạp |
+| Trang có nội dung nhưng trả về 404 | Quy tắc file nhạy cảm của bảng điều khiển chặn theo phần đuôi; xem quy tắc chặn của nginx |
+| Dịch vụ còn sống mà đo ra 404 | Do dùng {code}curl -I{/code} (HEAD) để đo: route chỉ đăng ký GET, HEAD luôn trả 404. Muốn kiểm tra còn sống thì dùng {code}curl -s -o /dev/null -w '%{http_code}'{/code}; chỉ header bộ nhớ đệm của tài nguyên tĩnh mới dùng được {code}-I{/code} |
+::end
+
+:: Mất hết style / script của plugin
+
+Hiện tượng: trang mở được, nhưng CSS, JS của plugin đều không nạp (icon lệch vị trí, tương tác hỏng).
+
+Nguyên nhân: trong vhost có khối regex như {code}location ~ .*\.(js|css)?${/code}, chạy trước PHP đi tìm {code}/plugin-assets/xxx.css{/code} trên đĩa,
+không tìm thấy thì trả 404.
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Khớp tiền tố {code}^~{/code} có ưu tiên cao hơn regex. Thêm xong chạy {code}nginx -t{/code} rồi {code}reload{/code}.
+
+:: Cứ bị 302 đến /activate
+
+Tài khoản không có email nào đã xác minh.
+
+::* Tự đăng ký: đi nhận email kích hoạt, hoặc gửi lại.
+::* Đã đổi email nhưng chưa xác minh: bản ghi đó trong {code}user_emails{/code} có {code}verified = 0{/code}.
+::* Tài khoản trẻ em: xác nhận của phụ huynh ({code}consent_at{/code}) cũng được tính là đạt; hãy kiểm tra {code}family_members{/code}.
+
+:: Cứ bị 302 đến /recovery/secure
+
+Tài khoản đang ở «chế độ khôi phục» (bản vá bảo mật chưa hoàn tất).
+
+::code sql
+SELECT id, status, recovery_token_used_at FROM account_recovery_requests
+WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
+::end
+
+Chạy xong quy trình sửa chữa ({code}status = completed{/code}) thì được gỡ. Nếu bị kẹt, xem có phải token đã dùng hết nhưng chưa chạy xong không.
+
+:: Không đăng nhập được
+
+::table
+| Hiện tượng | Nguyên nhân |
+| --- | --- |
+| Đúng mật khẩu vẫn báo lỗi | pepper đã đổi (cơ sở dữ liệu và {code}installed.php{/code} không cùng một bộ) |
+| Đúng mật khẩu nhưng cứ bị quay lại trang đăng nhập | cookie bị xóa, {code}session_name{/code} đổi, khác tên miền |
+| Nhập đúng mã xác thực hai lớp vẫn bị quay lại | {code}two_factor_pending_ttl{/code} quá ngắn, hoặc nơi lưu phiên không ghi được |
+| Quản trị viên không vào được trang quản trị | {code}users.role{/code} không phải {code}admin{/code}; chạy {code}php bin/nomen user:promote <người dùng>{/code} |
+| Năm cách đăng nhập đều bị tắt | chạy {code}php bin/nomen auth:reset{/code} |
+::end
+
+:: Không nhận được email
+
+::# {code}smtp.host{/code} có đang để trống không (trống = không gửi thư, mà {b}trang vẫn báo thành công{/b}).
+::# Tìm {code}SMTP{/code} trong nhật ký lỗi.
+::# Thử riêng bằng dòng lệnh: {code}swaks ...{/code} (xem {link:../integrate/smtp.md|SMTP}).
+::# Hộp thư rác phía người nhận: kiểm tra SPF / DKIM / DMARC.
+
+:: Đã sửa nội dung nhưng trang vẫn hiện bản cũ
+
+Xử lý theo thứ tự này:
+
+::# {b}Tầng PHP{/b}: opcache đang bật và tắt kiểm tra timestamp → reload PHP-FPM.
+::# {b}Bộ nhớ đệm{/b}: {code}data/cache/{/code} hoặc Redis (trang phiên bản 60 giây, kiểm tra cập nhật 30 phút).
+::# {b}CDN{/b}: chạy {code}curl -skI -A 'Mozilla/5.0' <url>{/code} xem {code}cf-cache-status{/code}. {code}HIT{/code} nghĩa là đang bị bộ nhớ đệm; thêm một
+  {code}?v=1{/code} vô dụng vào để vòng qua xác minh thử.
+::# {b}Trình duyệt{/b}: làm mới mạnh (Ctrl+F5).
+
+Tài nguyên tĩnh (CSS/JS) đổi rồi thì phải đổi luôn {code}?v={/code}, nếu không trình duyệt và CDN đều không tải bản mới.
+
+:: Tải lên thất bại
+
+::table
+| Hiện tượng | Nguyên nhân |
+| --- | --- |
+| Báo thành công nhưng tệp không đổi | {code}public/assets/...{/code} không ghi được (chủ sở hữu không phải {code}www{/code}) |
+| 413 | {code}client_max_body_size{/code} của nginx quá nhỏ |
+| Chỉ ảnh đại diện bị lỗi | Thiếu GD / fileinfo; tải lên tự hạ cấp thành «điền liên kết» |
+| Tải lên tài liệu chứng minh bị lỗi | Giới hạn mỗi ảnh 1MB, tối đa 5 ảnh |
+::end
+
+::code bash
+chown -R www:www public/assets
+chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+:: Đột nhiên rất chậm
+
+::code bash
+uptime                 # 负载
+free -m                # 内存
+cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
+ps --sort=-rss | head   # 谁在吃内存
+::end
+
+::table
+| Chỉ số | Bình thường | Báo động |
+| --- | --- | --- |
+| {code}full avg300{/code} của {code}pressure/memory{/code} | < 5 | > 10 |
+| {code}full avg300{/code} của {code}pressure/io{/code} | < 10 | > 20 |
+| {code}si{/code} / {code}so{/code} của swap | 0 | Liên tục khác 0 |
+::end
+
+{b}Đừng dùng used của {code}free{/code} hoặc tổng RSS để đánh giá bộ nhớ{/b}: các trang dùng chung sẽ bị tính trùng. Muốn xem mức chiếm thực tế thì
+cộng dồn {code}Pss{/code} trong {code}/proc/*/smaps_rollup{/code}.
+
+:: Ổ đĩa đầy
+
+::code bash
+df -h
+du -xh / --max-depth=1 | sort -h | tail
+::end
+
+Phân loại trước rồi mới xóa: rác dùng một lần (nhật ký cũ, bản sao lưu cũ), bộ nhớ đệm tăng dần (nhật ký, tệp tạm), dữ liệu thật.
+{b}Đừng chạy kiểm tra toàn bộ trên các tệp cỡ GB{/b}, trên ổ đĩa chậm sẽ rất lâu.
+
+Không cấu hình xoay vòng nhật ký là nguyên nhân phổ biến nhất của «ổ đĩa đầy dần».
+
+:: Trình tự cơ bản khi xử lý sự cố
+
+::# {b}Chỉ đọc{/b}: nhật ký, mã trạng thái, {code}df{/code}/{code}free{/code}/{code}uptime{/code}.
+::# {b}Xác nhận{/b}: có tái hiện được không, có phải ai cũng gặp không.
+::# {b}Thay đổi tối thiểu{/b}: thử reload trước, rồi mới cân nhắc khởi động lại.
+::# {b}Phương án rollback{/b}: trước khi động tay, nghĩ sẵn cách lùi lại.
+
+«Tôi đoán nó sắp sập» không phải lý do để tự ý động tay — muốn dừng dịch vụ, đổi cấu hình, di dời dữ liệu, trước tiên phải nói rõ đổi gì, tại sao, và cách rollback.

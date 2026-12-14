@@ -1,0 +1,357 @@
+<p align="center">
+  <img src="https://nomenid.org/assets/brand/nomen-icon.svg" alt="Nomen" width="96">
+</p>
+
+<h1>Nomen</h1>
+
+Thiên hà tài khoản tự do.
+
+Nomen là phần mềm tự do dùng để làm hệ thống tài khoản cho trang web của bạn: đăng ký, đăng nhập và cấp quyền đều do nó lo. Bạn triển khai một bản, vài trang web thuộc về bạn sẽ dùng chung một hệ tài khoản — người dùng chỉ cần nhớ một danh tính, không phải đăng ký lại ở từng trang.
+
+Dữ liệu tài khoản nằm trên máy chủ của chính bạn, không đi qua bên thứ ba. Mã nguồn được phát hành theo giấy phép GPL-3.0-only, bạn có thể tự triển khai, sửa đổi và phân phối.
+
+Công nghệ sử dụng là PHP + MySQL / MariaDB / SQLite.
+
+:: Phiên bản chính thức
+
+::* {url:https://nomenid.org/|nomenid.org}: trang chính thức, kèm tài liệu trên trang ({code}/w{/code}), tải xuống và thông tin phiên bản
+::* {url:https://id.caellab.com/|id.caellab.com}
+
+Hai phiên bản dùng chung một phần lõi.
+
+:: Cách hoạt động
+
+Nomen chỉ lo tài khoản và danh tính, các trang được kết nối tự quản lý việc riêng của mình. Khi người dùng bấm đăng nhập trên trang A, họ được chuyển sang Nomen để hoàn tất xác thực, rồi quay lại trang A kèm kết quả; khi sang trang B, danh tính đã đăng nhập trước đó dùng được ngay.
+
+Các trang kết nối với Nomen qua OAuth 2.0. Trình khách OIDC chuẩn chỉ cần đọc tài liệu khám phá ({code}/.well-known/openid-configuration{/code}) là kết nối được luôn.
+
+::code
+            Nomen
+        （账号 / 身份）
+             │
+     ┌───────┼───────┐
+   站点 A   站点 B   应用 C
+::end
+
+Việc có dùng Nomen hay không, có chia sẻ tài khoản với các trang khác hay không, đều do người quản lý của từng trang tự quyết.
+
+:: Bắt đầu nhanh
+
+::# Tải bản tương ứng từ {url:https://dl.caellab.com/file/nomen/|gói phát hành} và giải nén vào thư mục trang
+::# Trỏ Web Root vào {code}public/{/code}
+::# Truy cập trang và làm theo trình cài đặt
+
+Cũng có thể cài bằng dòng lệnh: {code}php bin/nomen install{/code}.
+
+Sau khi cài xong và sau mỗi lần nâng cấp, Nomen gửi một lần đến nomenid.org tên máy chủ, số phiên bản và loại sự kiện (cài đặt / nâng cấp); các bản cài trên máy cục bộ hoặc mạng nội bộ sẽ không gửi. Không muốn gửi thì đặt {code}enabled{/code} trong {code}config/report.php{/code} thành {code}false{/code} — đặt trước khi cài hoặc trước khi nâng cấp đều được.
+
+Nginx cần thêm quy tắc viết lại; môi trường máy chủ, tác vụ định kỳ và nâng cấp xem trong mục {link:#triển-khai|Triển khai} bên dưới, các chi tiết còn lại trong {link:INSTALL.nomen|INSTALL.nomen}.
+
+:: Tính năng
+
+{b}Tài khoản{/b}
+
+::* Một tên người dùng có thể gắn tối đa 5 email, một trong số đó được đặt làm email chính
+::* Sáu cách đăng nhập: mật khẩu, mã email, khóa tạm thời, Passkey (WebAuthn), đăng nhập bên thứ ba, đăng nhập bằng mã QR
+::* Đăng nhập bên thứ ba hỗ trợ GitHub, Google, Microsoft, CaelLabID và bất kỳ nhà cung cấp OAuth 2.0 chuẩn nào
+::* Trạng thái đăng nhập mặc định giữ 30 ngày, mỗi lần dùng lại được gia hạn, tối đa 90 ngày. Tích chọn “This is a public device” thì chỉ có hiệu lực trong phiên trình duyệt
+::* Xem được thiết bị đang hoạt động và đăng xuất riêng từng phiên
+::* Ảnh đại diện, ngôn ngữ, tùy chọn giao diện, quản lý email, đổi mật khẩu, xóa tài khoản
+
+{b}Bảo mật{/b}
+
+::* Đăng nhập không mật khẩu bằng Passkey; xác minh hai bước có thể dùng TOTP, mã email, mật khẩu tài khoản hoặc đăng nhập bên thứ ba đã bật; mã khôi phục luôn dùng được
+::* Cách đăng nhập và cách xác minh hai bước đều bật/tắt được từng cái một trong bảng quản trị; có thể chỉ định cách đăng nhập mặc định cho trang, plugin còn đăng ký được cách đăng nhập mới
+::* Khi quên thông tin xác thực thì đi theo quy trình khiếu nại: người dùng gửi đơn, quản trị viên xét duyệt, sau khi duyệt sẽ gửi một liên kết khôi phục dùng một lần
+::* Captcha số học, giới hạn tốc độ đăng nhập và API, các tiêu đề bảo mật phản hồi như CSP
+
+{b}Cung cấp danh tính và API{/b}
+
+::* Luồng mã ủy quyền OAuth 2.0, PKCE chỉ chấp nhận S256
+::* OpenID Connect: {code}/oidc/jwks.json{/code}, id_token kèm nonce
+::* {code}/api/userinfo{/code} trả về {code}sub{/code}, tên người dùng, biệt danh, ảnh đại diện và email theo scope
+::* Nhà phát triển có thể tự tạo ứng dụng trên nền tảng mở, cấu hình địa chỉ gọi lại và scope
+::* API trang chỉ đọc: {code}/nomen-api{/code}
+::* Khóa Bot (tùy chọn): cấp khóa giới hạn cho script, CI và các trang kết nối, ủy quyền theo nền tảng và scope, có thể đặt danh sách trắng trang và thời hạn, thu hồi bất cứ lúc nào
+
+{b}Gia đình và bảo vệ trẻ vị thành niên (tùy chọn){/b}
+
+::* Cơ chế đồng ý của phụ huynh, cần điền email phụ huynh
+::* Phụ huynh có thể đặt lại mật khẩu của con, khóa tài khoản tạm thời, nhưng không xem được thông tin cá nhân khác của con
+::* Theo quốc gia hoặc khu vực chọn lúc đăng ký, áp dụng quy tắc độ tuổi đồng ý của địa phương
+
+{b}Tài liệu và tìm kiếm{/b}
+
+::* Trang tài liệu tích hợp: nội dung viết được bằng Markdown hoặc NomenCode; có mục lục, thanh bên cây trang và nút trang trước/trang sau, mọi thay đổi đều lưu ảnh chụp, so sánh được từng dòng. Có thể nhập tài liệu, sitemap tự động sinh ra
+::* Tìm kiếm trên trang mặc định truy vấn cơ sở dữ liệu, có thể chuyển sang Meilisearch, OpenSearch hoặc Elasticsearch
+::* Thông báo trong trang
+
+{b}Quản trị và vận hành{/b}
+
+::* Bảng quản trị một trang bằng Vue: người dùng, ứng dụng, điểm kết nối, phiếu khôi phục, quyền, nhật ký, thiết bị đầu cuối, thiết lập trang và plugin
+::* Quyền trong bảng quản trị phân theo nhóm: trên trang “Permissions” gán năng lực cho nhóm, trong chi tiết người dùng tích chọn nhóm, menu và API cùng có hiệu lực
+::* Các năng lực cài bản cập nhật, chạy tác vụ định kỳ, xóa nhật ký, xóa bất kỳ tài khoản nào và mở thiết bị đầu cuối không nằm trong ký tự đại diện {code}*{/code} — phải tích riêng cho nhóm; nhóm {code}superadmin{/code} có tất cả, quản trị viên tạo lúc cài đặt nằm trong đó
+::* Quản trị viên có quyền thiết bị đầu cuối gõ {code}sudo{/code} trên trang “Terminal” trong bảng quản trị để vào Nomen Sudo Mode: mở liên kết xác minh, Passkey, TOTP, mã email hay mật khẩu đều được. Trên máy chủ, {code}php bin/nomen sudo{/code} vào cùng một bộ lệnh
+::* Trong bảng quản trị tạo tài khoản, đặt lại mật khẩu và tắt xác minh hai bước của một tài khoản; tài khoản do chính mình tạo chưa đủ 3 ngày thì xóa được, còn lại phải xóa trong Nomen Sudo Mode
+::* Nhật ký hoạt động chia bốn mức theo mức độ quan trọng, lọc được theo mức, loại, người thực hiện, đối tượng; xem được so sánh trước/sau của trường và xuất CSV
+::* Kiểm tra sức khỏe trang: PHP và extension, cơ sở dữ liệu, quyền thư mục, cron, email, bộ nhớ đệm, cập nhật, ổ đĩa…; plugin có thể thêm mục kiểm tra
+::* Thẻ hoạt động / tin tức trên trang tổng quan sắp xếp được lên xuống, lưu theo từng quản trị viên
+::* Tác vụ định kỳ chỉ cần một dòng cron. Không cấu hình cron vẫn dùng được, chỉ là tác vụ định kỳ không chạy đúng giờ
+::* Tự động cập nhật trong bảng quản trị: bật mặc định, chỉ tự cài bản vá; trước khi cập nhật sao lưu cơ sở dữ liệu và tệp, lỗi thì tự động khôi phục, gói phát hành chính thức có kiểm tra chữ ký
+::* Bộ nhớ đệm hỗ trợ Redis, tệp và cơ sở dữ liệu; mất kết nối Redis sẽ tự động hạ cấp
+::* Tiêu đề, nút và mẫu trang chủ đều đổi được trong bảng quản trị, cũng có thể chỉ định một trang nội bộ làm trang chủ
+
+{b}Giao diện và mở rộng{/b}
+
+::* 25 ngôn ngữ giao diện; ngôn ngữ mặc định và việc có cho người dùng đổi ngôn ngữ hay không do chủ trang quyết
+::* Giao diện thay được, theo gói có sẵn hai bộ, cũng có thể tự viết; người dùng chọn dùng cái nào trong phần thiết lập
+::* Tính năng mở rộng qua plugin
+::* Tên trang, biểu tượng, bản quyền, chân trang và liên kết pháp lý đều cấu hình được
+
+Một số tính năng tắt mặc định, có thể chọn lúc cài đặt hoặc sửa {code}config/installed.php{/code} sau khi cài.
+
+::---
+
+:: Triển khai
+
+::: Môi trường
+
+::table
+| Thành phần | Yêu cầu |
+| --- | --- |
+| PHP | 8.1+ |
+| Cơ sở dữ liệu | MySQL 8+, MariaDB 10.6+ hoặc SQLite 3.35+, chọn một trong ba |
+| Composer | Chỉ cần khi triển khai từ mã nguồn, gói phát hành đã kèm {code}vendor/{/code} |
+| Redis | Tùy chọn, dùng cho giới hạn tốc độ, bộ nhớ đệm và đăng xuất phiên đa thiết bị |
+| Node.js | 20.19+ hoặc 22.12+, chỉ cần khi sửa giao diện người dùng |
+::end
+
+::: Nginx
+
+Cần thêm quy tắc viết lại:
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+Thiếu dòng này thì thường chỉ mở được trang chủ. Nếu máy chủ không sửa được quy tắc viết lại, có thể tắt “địa chỉ ngắn” trong trình cài đặt và dùng địa chỉ dạng {code}index.php?page=…{/code}.
+
+Chuẩn bị cơ sở dữ liệu, quyền thư mục, email, GeoIP và xử lý sự cố — xem {link:INSTALL.nomen|INSTALL.nomen}.
+
+::: Tác vụ định kỳ
+
+Không cấu hình cron vẫn dùng được, nhưng việc sinh sẵn sitemap của Pages, tác vụ định kỳ của plugin và kiểm tra tự động cập nhật đều phụ thuộc vào nó. Chỉ cần thêm một dòng:
+
+::code cron
+* * * * * php /path/to/nomen/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+Trong bảng điều khiển BaoTa: thêm ở “Tác vụ định kỳ → Shell script”, chu kỳ chọn mỗi phút.
+
+Không có cron thì sitemap được tính ngay khi có yêu cầu, tác vụ plugin có thể chạy thủ công trong bảng quản trị.
+
+::: Nâng cấp
+
+Từ 1.9.1 trở đi nên dùng {code}bin/nomen deploy{/code} để cài gói cục bộ: nó diễn tập trước, sau khi xác nhận sẽ tự sao lưu, bỏ qua tệp riêng của trang và chạy migration.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+::end
+
+Tự ghi đè cũng được, hãy giữ lại những mục sau:
+
+::* {code}config/installed.php{/code}
+::* {code}.env{/code}
+::* {code}data/{/code}
+::* thư mục tải lên
+
+Nếu triển khai bằng Git thì chỉ cần {code}git pull{/code}. Sau khi cập nhật mã nguồn, chạy:
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen doctor
+::end
+
+Triển khai từ mã nguồn còn phải chạy {code}composer install --no-dev{/code} một lần. {code}upgrade{/code} thực hiện migration cơ sở dữ liệu của lõi và plugin; yêu cầu sao lưu trước khi nâng cấp xem ở {link:INSTALL.nomen#nâng-cấp|tài liệu nâng cấp}.
+
+Trên trang đã bật tự động cập nhật, các bước này bảng quản trị tự hoàn tất.
+
+::: Hỗ trợ phiên bản
+
+Từ 1.18, mỗi phiên bản phụ (x.y) có chu kỳ hỗ trợ cố định, tính từ ngày phát hành x.y.0:
+
+::table
+| Giai đoạn | Nhận cập nhật gì | Thời hạn |
+| --- | --- | --- |
+| Hỗ trợ tính năng | Bản sửa, tính năng nhỏ, bản vá bảo mật | 1 tháng |
+| Hỗ trợ bảo mật | Chỉ nhận bản vá bảo mật | Đến 6 tháng sau khi phát hành |
+::end
+
+Ngày tháng được chốt ngay lúc phát hành, chỉ lùi chứ không rút ngắn. Phiên bản phụ ra khoảng mỗi tháng một bản.
+
+Hỗ trợ tính năng của 1.11 đến 1.17 đã kết thúc, hỗ trợ bảo mật kéo dài đến 6 tháng sau khi từng bản phát hành; các phiên bản trước 1.11 đã ngừng hỗ trợ hoàn toàn. Ngày của từng dòng xem ở {link:docs/ops/version-lifecycle.nomen|vòng đời hỗ trợ phiên bản}.
+
+Ở lại phiên bản không còn hỗ trợ thì không nhận được bản vá bảo mật. Mục “Nomen support” trong “Site health” của bảng quản trị hiển thị trạng thái phiên bản hiện tại.
+
+::---
+
+:: Vận hành
+
+{code}bin/nomen{/code} là lối vào dòng lệnh, không phụ thuộc môi trường Web. Xem đầy đủ trong {link:docs/cli.nomen|docs/cli.nomen}, dưới đây là vài lệnh hay dùng:
+
+::table
+| Lệnh | Tác dụng |
+| --- | --- |
+| {code}install{/code} | Cài đặt tương tác: tạo cơ sở dữ liệu, nhập bảng, tạo quản trị viên, ghi {code}config/installed.php{/code} |
+| {code}upgrade{/code} | Chạy sau khi ghi đè tệp phiên bản mới: migration lõi + migration plugin |
+| {code}plugins enable <插件>{/code} | Bật plugin: chạy migration, gọi callback cài đặt, ghi {code}config/plugins.php{/code} |
+| {code}deploy <包.zip> [--dry-run]{/code} | Cài gói phát hành cục bộ: diễn tập, sao lưu, bỏ qua tệp riêng của trang, chạy migration |
+| {code}doctor{/code} | Tự kiểm tra: extension, thư mục ghi được, cấu hình, kết nối cơ sở dữ liệu, migration đang chờ |
+| {code}backup [目录]{/code} | Sao lưu cơ sở dữ liệu, mặc định đặt trong {code}data/backups/{/code} |
+| {code}restore <文件>{/code} | Khôi phục từ bản sao lưu; trước khi khôi phục sẽ sao lưu lại cơ sở dữ liệu hiện tại một lần |
+| {code}user:passwd <账号>{/code} | Đổi mật khẩu trực tiếp, đồng thời thu hồi token của người dùng đó |
+| {code}auth:reset{/code} | Khi mọi cách đăng nhập đều tắt và không vào được bảng quản trị, dùng lệnh này để khôi phục mặc định |
+| {code}sudo [--as <账号>]{/code} | Vào thiết bị đầu cuối dòng lệnh của Nomen Sudo Mode, dùng chung một bộ lệnh với thiết bị đầu cuối trong bảng quản trị |
+| {code}schedule run{/code} / {code}schedule list{/code} | Chạy tác vụ đến hạn / xem danh sách tác vụ và thời gian chạy tiếp theo |
+| {code}hooks [事件]{/code} | Xem ai đăng ký hook và plugin khai báo những hook nào |
+| {code}update status{/code} / {code}check{/code} / {code}run{/code} / {code}reset{/code} | Tự động cập nhật: xem trạng thái, tìm bản mới, cài ngay, xóa bản ghi lỗi |
+::end
+
+Ngoài ra còn có {code}migrate{/code}, {code}user:grant-superadmin{/code} / {code}user:revoke-superadmin{/code}, {code}group:assign{/code} / {code}group:remove{/code}, {code}perms:list{/code}…, xem tài liệu dòng lệnh.
+
+Xuất cơ sở dữ liệu bằng {code}php bin/nomen backup{/code}, tệp thì sao lưu trực tiếp thư mục trang, có thể loại bỏ bộ nhớ đệm và tệp tạm; quy trình đầy đủ xem ở {link:docs/integrate/backup-restore.nomen|sao lưu và khôi phục}.
+
+Kiểm tra sức khỏe ở trang “Site health” trong bảng quản trị, cũng có thể gọi {code}GET /api/admin/site-health{/code}. Vị trí nhật ký và địa chỉ probe xem ở {link:docs/ops/maintenance.nomen|vận hành hằng ngày} và {link:docs/ops/logs.nomen|nhật ký và giám sát}.
+
+::---
+
+:: Phát triển và mở rộng
+
+Thêm tính năng thì viết plugin, đổi giao diện thì viết skin, đều không cần đụng đến mã lõi.
+
+::: Plugin
+
+Plugin đặt trong {code}plugins/<slug>/{/code}, mô tả bằng {code}plugin.json{/code}. Đặt xong thư mục thì chạy {code}php bin/nomen plugins enable <slug>{/code}, nó sẽ chạy migration, gọi callback cài đặt và ghi vào {code}config/plugins.php{/code}; {code}plugins list{/code}, {code}plugins disable{/code}, {code}plugins uninstall{/code} cũng tương tự.
+
+Plugin nối vào lõi qua hook, trong tệp kê khai có thể khai báo quyền, thiết lập, tài nguyên tĩnh, tác vụ định kỳ và callback vòng đời; {code}php bin/nomen hooks{/code} xem được quan hệ đăng ký hiện tại.
+
+Gói phát hành kèm theo bảy plugin:
+
+::table
+| Plugin | Tích mặc định lúc cài | Công dụng |
+| --- | --- | --- |
+| {url:https://github.com/NomenID/plugin-pages|{code}pages{/code}} | Có | Tài liệu trên trang |
+| {url:https://github.com/NomenID/plugin-open-platform|{code}open-platform{/code}} | Có | Nền tảng mở cho nhà phát triển |
+| {url:https://github.com/NomenID/plugin-qr-login|{code}qr-login{/code}} | Có | Đăng nhập bằng mã QR: lấy tài khoản đã đăng nhập trên điện thoại, quét mã QR trên máy tính |
+| {url:https://github.com/NomenID/plugin-totp-qr|{code}totp-qr{/code}} | Có, trừ cài bằng dòng lệnh | Tạo mã QR xác minh hai bước ngay tại chỗ |
+| {url:https://github.com/NomenID/plugin-geoip|{code}geoip{/code}} | Không | Tra quốc gia và địa điểm theo IP (cần tự cài geoip2 và mmdb) |
+| {url:https://github.com/NomenID/plugin-search|{code}search{/code}} | Không | Tìm kiếm trên trang |
+| {url:https://github.com/NomenID/plugin-api-code|{code}api-code{/code}} | Không | Gắn định danh, đăng nhập bằng mã gửi qua giao diện HTTP |
+::end
+
+Còn ba plugin nữa không kèm theo gói, cần thì tự cài: {code}attribution{/code} (ghi nguồn đăng ký), {code}quick-central-login{/code} (đăng nhập ứng dụng bên thứ nhất không cần xác nhận), {code}site-notice{/code} (dải thông báo trên trang đăng nhập / đăng ký).
+
+Tài liệu phát triển: {link:docs/plugin-dev/index.nomen|phát triển plugin}
+
+::: Skin
+
+Skin đặt trong {code}skins/<slug>/{/code}, mô tả bằng {code}skin.json{/code}, có thể ghi đè bất kỳ mẫu nào — đổi được toàn bộ giao diện hệ thống tài khoản. Skin chính thức phát hành riêng, gói phát hành kèm hai bộ:
+
+::table
+| Skin | Mô tả |
+| --- | --- |
+| {url:https://github.com/NomenID/skin-nomen-2026|{code}nomen-2026{/code}} | Skin mặc định (kèm gói) |
+| {url:https://github.com/NomenID/skin-nomen-2027|{code}nomen-2027{/code}} | Kèm gói, cài xong là chọn được trong thiết lập; sáng / tối theo hệ thống, có nền sao |
+| {url:https://github.com/NomenID/skin-nomen-ssr|{code}nomen-ssr{/code}} | Skin nhẹ (cần cài thủ công) |
+::end
+
+Tài liệu phát triển: {link:docs/skin-dev/index.nomen|phát triển skin}
+
+::: Giao diện người dùng và kiểm thử
+
+Giao diện người dùng dùng Vue 3 + Vite, mã nguồn nằm trong {code}frontend/{/code}, kết quả build xuất ra {code}public/assets/dist/{/code}. Triển khai từ gói phát hành thì không cần tự build.
+
+::code bash
+cd frontend
+npm install
+npm run build
+::end
+
+Kiểm thử không cần cài dependency Composer, bao phủ các logic lõi như TOTP, UNID, captcha, OIDC:
+
+::code bash
+php tests/run.php
+::end
+
+::: Cấu trúc thư mục
+
+::table
+| Đường dẫn | Nội dung |
+| --- | --- |
+| {code}src/{/code} | Các lớp lõi: định tuyến, phiên, cơ sở dữ liệu, email, i18n, bộ nhớ đệm, nhật ký hoạt động |
+| {code}controllers/{/code} {code}templates/{/code} | Xử lý yêu cầu và mẫu PHP |
+| {code}frontend/{/code} | Mã nguồn giao diện Vue + Vite |
+| {code}public/{/code} | Thư mục gốc Web |
+| {code}bin/nomen{/code} | Công cụ dòng lệnh |
+| {code}database/{/code} | Cấu trúc bảng, migration, dữ liệu mẫu |
+| {code}config/{/code} | Cấu hình ứng dụng, thương hiệu, email, nền tảng mở… |
+| {code}locales/{/code} | Chuỗi ngôn ngữ của 25 ngôn ngữ trong lõi (chuỗi của plugin và skin nằm trong {code}i18n/{/code} riêng của chúng) |
+| {code}plugins/{/code} {code}skins/{/code} | Plugin và skin |
+| {code}docs/{/code} | Tài liệu kèm gói |
+| {code}tests/{/code} | Kiểm thử |
+| {code}code-scripts/{/code} | Script build và sinh tài liệu (không nằm trong gói phát hành) |
+| {code}scripts/{/code} | Script nền: hàng đợi email thông báo, ghi lại chỉ mục phiên |
+::end
+
+::---
+
+:: Tài liệu
+
+::* {url:https://nomenid.org/w|Tài liệu trên trang}: cài đặt, cấu hình, phát triển mở rộng, vận hành
+::* {link:docs/README.nomen|docs/README.nomen}: mục lục và thứ tự đọc của tài liệu kèm gói
+::* {link:INSTALL.nomen|INSTALL.nomen}: cài đặt, triển khai, nâng cấp
+::* {link:docs/ops/bot-keys.nomen|Khóa Bot}: cấp khóa giới hạn cho script và trang bên ngoài
+::* {url:https://nomenid.org/w/changelog|Nhật ký thay đổi} và {url:https://github.com/NomenID/Nomen/releases|GitHub Releases}: từng phiên bản thay đổi gì, cùng phần tải xuống
+::* {link:SECURITY.nomen|SECURITY.nomen}: báo cáo lỗ hổng bảo mật
+
+Tệp nguồn tài liệu viết bằng NomenCode ({code}README.nomen{/code} và {code}docs/**/*.nomen{/code}), các tệp {code}.md{/code} trong kho được sinh bởi {code}php code-scripts/docs-build.php{/code}.
+
+:: Phản hồi và tham gia
+
+Câu hỏi, góp ý, sửa lỗi tài liệu có thể gửi thẳng qua Issue, hoặc liên hệ với chúng tôi qua {url:https://caellab.org/who-we-are/contact/|trang này}.
+
+Nếu là vấn đề bảo mật, hãy xem trước {link:SECURITY.nomen|SECURITY.nomen}, đừng công khai phát tán.
+
+::---
+
+:: Giấy phép
+
+::table
+| Phạm vi | Giấy phép |
+| --- | --- |
+| Mã nguồn, mẫu, cấu hình và chuỗi ngôn ngữ (kho lõi và gói phát hành) | {link:LICENSE|GPL-3.0-only} |
+| Tài liệu và văn bản trợ giúp ({code}docs/{/code}, {code}README.md{/code}, {code}INSTALL.md{/code}…) | {link:LICENSES/CZS-v1.txt|CZS v1} |
+| Nội dung trang của trang chính thức {url:https://nomenid.org/|nomenid.org} (trừ những phần có tuyên bố riêng) | {url:https://creativecommons.org/licenses/by-sa/4.0/|CC BY-SA 4.0} |
+::end
+
+Phần mềm dùng GPL-3.0-only — chỉ bản 3, không kèm “hoặc bất kỳ phiên bản mới hơn”. Tài liệu và văn bản trợ giúp dùng CaelLab Zero Subject License, Version 1 (CZS v1), tài liệu nội bộ trên trang chính thức ({code}/w{/code}) cũng được cấp phép theo giấy phép này.
+
+Mã nguồn, plugin, skin, tài liệu và chuỗi ngôn ngữ do Nhóm NomenID Team và những người đóng góp khác cùng hoàn thành. Dòng bản quyền ghi chủ bản quyền, không phải danh sách tác giả đầy đủ.
+
+::: Về NOTICE
+
+{link:NOTICE|NOTICE} không phải giấy phép, cũng không kèm điều kiện nào, chỉ là một vài khuyến nghị:
+
+::* Giữ lại tuyên bố bản quyền, tuyên bố giấy phép và ghi công tác giả. Khi phân phối thì GPLv3 vốn đã yêu cầu; tự triển khai thì chỉ là khuyến nghị.
+::* Giữ lại trang phiên bản {code}/special/version{/code}, nó liệt kê ghi công của chương trình, PHP, cơ sở dữ liệu, thư viện phụ thuộc, plugin và skin. Giấy phép riêng của plugin và skin có thể yêu cầu hiển thị tuyên bố, điểm này cần bạn tự đối chiếu.
+::* Nomen chưa sửa đổi có thể tiếp tục gọi là Nomen; fork đã sửa mã nguồn nên đổi tên khác. Tên và logo không nằm trong phạm vi cấp phép của GPLv3, đây chỉ là đề nghị, không phải giấy phép nhãn hiệu.
+::* Một khi phân phối, mọi yêu cầu của GPLv3 lại có hiệu lực: cung cấp mã nguồn, giữ tuyên bố bản quyền và giấy phép, đánh dấu thay đổi. Đổi tên không tính là phân phối, cũng không miễn các nghĩa vụ này.
+
+Dòng “Powered by Nomen” trên trang có thể tắt trong {code}config/brand.php{/code}, tùy bạn.
+
+::---
+
+Copyright (C) 2025–2026 Yunyun (Wang Yaoze)

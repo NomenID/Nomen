@@ -1,0 +1,46 @@
+<h1>官方皮膚</h1>
+
+都是獨立倉庫、Apache-2.0。{code}nomen-2026{/code} 隨套件分發；{code}nomen-ssr{/code} 從 2026-11-25 起改為手動安裝：
+
+::table
+| 皮膚 | 定位 | 安裝 |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | 預設皮膚：星野背景、卡片式認證頁 | 隨套件 |
+| {link:nomen-ssr.md|nomen-ssr} | 輕量：無星圖、純 PHP 輸出、窄欄閱讀 | 手動安裝 |
+::end
+
+{code}nomen-ssr{/code} 安裝：clone 到 {code}skins/nomen-ssr/{/code}，再把 {code}nomen-ssr{/code} 加進 {code}config/skins.php{/code} 的 {code}enabled{/code}。
+
+:: 啟用與切換
+
+{code}config/skins.php{/code}：
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}：未登入訪客看到的皮膚，{code}DEFAULT_SKIN{/code} 環境變數優先。
+::* {code}enabled{/code}：使用者能在設定頁裡選的那些。整個鍵不寫表示不限制。
+::* {code}default{/code} 指向不存在的皮膚時自動落到清單裡第一個可用的。
+
+使用者的選擇優先於網站預設：帳號設定 → cookie {code}nomen_skin{/code} → 網站預設。所以換預設皮膚{b}不影響既有使用者{/b}。
+
+:: 共同結構
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+樣式都複用核心的 {code}public/css/style.css{/code}，皮膚本身不帶 CSS 檔案——改配色靠 CSS 變數，不靠覆蓋樣式表。
+
+:: 自己寫一個
+
+見 {link:../skin-dev/index.md|寫一個皮膚} 和骨架倉庫
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}。

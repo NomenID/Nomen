@@ -1,0 +1,141 @@
+<h1>Pages：Tài liệu trong site</h1>
+
+Viết trang Markdown ngay trong site, không cần tách riêng một site tài liệu. Mặc định phục vụ tại {code}/w{/code}.
+
+:: Cài đặt
+
+Kèm theo gói, bật sẵn theo mặc định:
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: Cấu hình
+
+{code}config/plugins/pages.json{/code}:
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code} là điểm gắn (mount). Trang “Điểm truy cập” trong bảng điều khiển cũng đổi được (sửa cùng một tệp). Plugin sẽ dùng {code}/w{/code} làm giá trị dự phòng cho {code}/{/code} và giá trị rỗng;
+nên đừng trông cậy vào nó để đặt tài liệu ở đường dẫn gốc——sẽ đụng với trang chủ.
+
+:: Các địa chỉ được mở
+
+::table
+| Địa chỉ | Ai dùng | Làm gì |
+| --- | --- | --- |
+| {code}GET /w{/code} | Công khai | Trang chủ của thư mục, liệt kê các trang nhóm theo thư mục |
+| {code}GET /w/{slug}{/code} | Công khai | Trang đơn, slug hỗ trợ phân cấp ({code}local-docs/install{/code}) |
+| {code}GET /w/{slug}/edit{/code} | Quản trị viên | Trình soạn thảo Markdown (trước đây là form hiển thị trực tiếp, giờ bảng điều khiển là SPA) |
+| {code}POST /w/{slug}/edit{/code} | Quản trị viên | Lưu |
+| {code}POST /w/{slug}/delete{/code} | Quản trị viên | Xóa |
+| {code}POST /w/-/nav{/code} | Quản trị viên | Lưu thanh bên |
+| {code}GET /w/sitemap{/code} | Công khai | Sitemap của tài liệu (tự động tạo; {code}/w/sitemap.xml{/code} tương đương) |
+| {code}GET /w/assets/pages{/code} | Công khai | Bảng định kiểu của tài liệu |
+::end
+
+Trong bảng điều khiển, dưới “Nội dung” có ba tab: “Tất cả / Đã xuất bản / Bản nháp”, cộng thêm trang “Thư mục” để quản lý thanh bên và bản ghi thư mục.
+
+:: Sitemap
+
+{code}/w/sitemap{/code} (bí danh {code}/w/sitemap.xml{/code}) được tạo từ các trang đã xuất bản trong cơ sở dữ liệu; không cần cập nhật tay sau khi tạo, sửa hay xóa trang.
+Bản nháp không xuất hiện; trang {code}index{/code} của thư mục được xuất ra theo địa chỉ thư mục ({code}/w/local-docs{/code}) và chỉ giữ
+{code}/w/local-docs/index{/code} khi bản thân thư mục đó cũng có một trang cùng tên. Mục trang mang {code}lastmod{/code}, phản hồi mang {code}ETag{/code} và
+{code}Cache-Control: public, max-age=...{/code} (tối đa 3600 giây).
+
+{code}sitemap{/code} bật theo mặc định; {code}sitemap_interval{/code} là khoảng thời gian tạo lại (giây, 60–86400, mặc định 3600).
+Sau khi tạo, sửa, xóa hay nhập trang, khóa bộ nhớ đệm sẽ đổi theo và lần yêu cầu kế tiếp sẽ tạo lại, không tiếp tục dùng sitemap cũ.
+
+Nếu site đã cấu hình {link:../ops/schedule.md|tác vụ định kỳ}, {code}pages.sitemap{/code} sẽ được tạo trước theo {code}sitemap_interval{/code};
+site không cấu hình cron sẽ tính ngay lúc có yêu cầu và lưu đệm cùng thời lượng đó. Khi đặt {code}sitemap{/code} thành {code}false{/code}, {code}/w/sitemap{/code} trả về 404
+và {code}/sitemap.xml{/code} của lõi cũng xuất ra một {code}urlset{/code} rỗng.
+
+{code}/sitemap.xml{/code} ở gốc site do lõi cung cấp, là chỉ mục trỏ tới sitemap của tài liệu này; {code}/robots.txt{/code} cũng đã trỏ tới nó.
+
+:: Bộ nhớ đệm
+
+Danh sách trang được lưu đệm 10 phút, HTML phần nội dung và mục lục của trang này được lưu đệm 7 ngày theo băm của nội dung, sitemap lưu đệm
+theo {code}sitemap_interval{/code} (mặc định 1 giờ, được làm mới bởi tác vụ định kỳ; nếu lúc yêu cầu không có thì tính ngay và lưu đệm cùng thời lượng).
+Tạo, sửa, xóa, nhập trang hay đổi menu thư mục đều khiến số thế hệ +1, khóa cũ lập tức không còn khớp; đổi một ký tự trong nội dung là một băm mới.
+Trong bảng điều khiển, “Cài đặt → Bộ nhớ đệm → Xóa bộ nhớ đệm” có thể xóa toàn bộ.
+
+:: Dữ liệu
+
+Hai bảng do plugin tự tạo ({code}CREATE TABLE IF NOT EXISTS{/code}, không cần chạy migration):
+
+::table
+| Bảng | Lưu gì |
+| --- | --- |
+| {code}pages{/code} | Trang: slug, tiêu đề, nội dung (Markdown), trạng thái, thứ tự, tóm tắt, thời gian cập nhật |
+| {code}page_menus{/code} | Bản ghi thư mục: đường dẫn, tiêu đề, tóm tắt, thứ tự, {code}mode{/code} ({code}auto{/code} / {code}manual{/code}) |
+::end
+
+Các cột của {code}page_menus{/code} được {b}tự động bổ sung{/b}: sau khi site cũ nâng cấp lên 1.2.0, ở lần truy cập đầu tiên plugin tự {code}ALTER TABLE{/code} thêm
+{code}title{/code} / {code}summary{/code} / {code}sort_order{/code} / {code}mode{/code}, không cần chạy migration bằng tay.
+
+:: Hai chế độ thanh bên
+
+::* {code}manual{/code}: viết tay một danh sách mục trong bảng điều khiển; site cũ mặc định chế độ này, hành vi không đổi.
+::* {code}auto{/code}: sinh trực tiếp theo cây slug. Các thư mục con thành một nhóm; {b}chỉ chuỗi chứa trang hiện tại được mở rộng{/b}, còn lại thu gọn;
+  nút lá xếp theo {code}sort_order{/code} rồi theo tiêu đề. Tiêu đề nhóm là liên kết trỏ tới tài liệu đầu tiên trong nhóm (ưu tiên {code}index{/code})——không có JS
+  thì chuyển thẳng; có JS thì bấm chỉ mở/thu gọn; bấm bằng Ctrl / nút giữa vẫn mở tab mới như thường.
+
+Sau khi chuyển sang auto, các trang mới thêm sẽ tự xuất hiện ở thanh bên, không cần thêm tay từng mục.
+
+:: Điều hướng khi đọc
+
+::* {b}Mục lục trang này{/b}: h2 / h3 trong nội dung tạo ra mục lục; màn hình rộng thì đặt bên phải, màn hình hẹp thì thu thành khối
+  “Mục lục trang này” gấp được ở phía trên nội dung; trang không có h2 / h3 thì không hiển thị. Tiêu đề nào cũng có neo ({code}## 安装{/code} → {code}#安装{/code}),
+  nên có thể liên kết thẳng tới một mục.
+::* {b}Đường dẫn mảnh (breadcrumb){/b}: một dòng phía trên nội dung {code}文档 / 目录 / 子目录 / 当前页{/code}. Tên thư mục lấy từ tiêu đề trong bản ghi thư mục;
+  không có thì dùng tiêu đề trang {code}index{/code} của thư mục đó; vẫn không có thì thay dấu gạch nối trong slug bằng khoảng trắng.
+::* {b}Trang trước / Trang sau{/b}: xếp theo thứ tự thanh bên hiện tại (auto giống menu viết tay); trang không gắn thanh bên
+  thì xếp theo {code}sort_order{/code} trong cùng thư mục.
+::* {b}Thu gọn thanh bên{/b}: màn hình rộng thì thanh trái và thư mục bên phải mỗi bên có một nút “Ẩn”; sau khi thu lại, phía trên nội dung còn một nút nhỏ để mở rộng;
+  trạng thái gấp được ghi trong cookie ({code}nomen_docs_panes{/code}), giữ nguyên khi chuyển trang và làm mới. Dưới 1080px không hiển thị hai nút này.
+
+:: Nhập Markdown
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code} là tiền tố đường dẫn khi nhập vào site, quyết định slug ({code}local-docs/install{/code}).
+::* Tiêu đề xem {code}title{/code} trong frontmatter trước; không có thì lấy H1 đầu tiên của nội dung (và xóa dòng đó khỏi nội dung); cả hai đều không có thì dùng tên tệp.
+::* {code}--update{/code} ghi đè trang đã tồn tại; không thêm thì chỉ bổ sung phần thiếu, trang đã sửa trong site sẽ không bị đè. Nếu tệp không ghi {code}sort:{/code} thì giữ nguyên thứ tự đã xếp trong site.
+::* Thư mục là {b}đệ quy{/b}: đừng đặt thư mục không muốn nhập vào trong thư mục sẽ được nhập (ví dụ để ghi chú nội bộ dưới {code}docs/{/code}).
+::* Liên kết {code}.md{/code} tương đối sẽ được viết lại tự động thành {code}/w/<前缀>/xxx{/code}; tham chiếu vượt ra ngoài thư mục phải viết địa chỉ tuyệt đối, nếu không sẽ thành liên kết chết.
+
+:: Mẫu và skin
+
+Mẫu nội dung ({code}templates/page.php{/code}, {code}templates/index.php{/code}) nằm trong thư mục riêng của plugin, {b}được {code}require{/code} trực tiếp, skin không ghi đè được{/b}.
+Lớp bên ngoài dùng {code}templates/special.php{/code} của lõi, skin có thể ghi đè nó, nên đầu trang và chân trang đồng nhất với site.
+
+Muốn đổi kiểu dáng trang tài liệu:
+
+::* Đổi bảng định kiểu: CSS do {code}GET /w/assets/pages{/code} phục vụ (kèm theo plugin), hoặc thêm quy tắc ghi đè trong skin của mình.
+::* Đổi lớp vỏ: ghi đè mẫu {code}special{/code} của lõi; lưu ý nó mang ba biến {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code}.
+
+:: Cạm bẫy
+
+::* {b}{code}README{/code} trong slug{/b}: {code}/w/*{/code} của Pages có danh sách trắng nginx ({code}pages-mount.conf{/code}); từ nhạy cảm làm slug sẽ không 404;
+  nhưng đừng thử kiểu vượt đường dẫn như {code}..{/code}.
+::* {b}Đổi {code}base_path{/code} thì địa chỉ cũ không chuyển hướng{/b}: liên kết cũ 404 thẳng; liên kết trong site được viết lại, còn bên ngoài tự xử lý.
+::* {b}Nội dung chỉ tồn tại trong cơ sở dữ liệu{/b}: các trang như {code}/w/readme{/code}, {code}/w/download{/code} sửa trong bảng điều khiển, không nằm trong kho; {code}docs/{/code} trong kho chỉ là nguồn nhập.
+::* {b}Markdown không hỗ trợ HTML thô{/b}: qua {code}htmlspecialchars{/code} trước rồi mới dựng; viết {code}<div>{/code} sẽ hiển thị nguyên văn dạng chữ.
+
+:: Danh sách kiểm tra
+
+::* [ ] {code}base_path{/code} không đụng với route khác
+::* [ ] Nhập đã dùng đúng {code}--prefix{/code}
+::* [ ] Chọn đúng chế độ thanh bên (site mới nên dùng auto)
+::* [ ] Đã bấm qua các liên kết trong site, không có kiểu {code}/w/../{/code}

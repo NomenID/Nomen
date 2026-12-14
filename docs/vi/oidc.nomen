@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Nomen cung cấp cả OAuth 2.0 và OpenID Connect. Bên tích hợp nhận được «người dùng này là ai», không liên quan đến bất kỳ dữ liệu nào khác của trang web:
+
+::* Chỉ cần danh tính và sẵn sàng tự gọi {code}/api/userinfo{/code}: dùng luồng mã ủy quyền OAuth 2.0.
+::* Trình khách OIDC tiêu chuẩn: đọc tài liệu discovery và lấy danh tính trực tiếp từ {code}id_token{/code}, không cần gọi lại giao diện.
+
+{b}Không cần công tắc{/b}: luôn khả dụng khi PHP có extension openssl; nếu không có openssl chỉ cung cấp OAuth thông thường và không phát hành {code}id_token{/code}.
+
+:: Tạo ứng dụng trước
+
+Tạo trong mục «Ứng dụng» của bảng quản trị, hoặc trên nền tảng mở (khi cài {code}open-platform{/code}) để nhà phát triển tự tạo. Hai thứ cần điền:
+
+::table
+| Trường | Mô tả |
+| --- | --- |
+| Địa chỉ callback | Mã ủy quyền được gửi đến đâu. {b}Phải khớp từng byte{/b}, thêm một dấu gạch chéo cũng không được |
+| scope | Tích chọn các scope được phép yêu cầu |
+::end
+
+Sau khi tạo xong bạn nhận được {code}client_id{/code} và {code}client_secret{/code}. {b}secret chỉ hiển thị một lần{/b}; nếu mất chỉ có thể đặt lại. Ứng dụng cần PKCE có thể tích chọn «Bắt buộc PKCE» trên ứng dụng ({code}oauth_clients.pkce_required{/code}).
+
+CaelLabID là một trong những phiên bản đó, nền tảng mở của nó tại {url:https://id.caellab.com/open|https://id.caellab.com/open}; các phiên bản Nomen khác thay tên miền trong ví dụ bằng tên miền của mình.
+
+:: Scope và rủi ro
+
+Trang ủy quyền được sắp xếp theo mức rủi ro: scope rủi ro thấp được tích mặc định, mức trung bình và cao thì không và người dùng phải tự tích; nếu tích mức trung bình hoặc cao, sẽ hiện thêm một xác nhận trước khi gửi.
+
+::table
+| scope | Rủi ro | Cấp gì |
+| --- | --- | --- |
+| {code}openid{/code} | thấp | Luôn được cấp, chỉ {code}sub{/code} |
+| {code}profile{/code} | thấp | Tên người dùng, tên hiển thị, ảnh đại diện |
+| {code}email{/code} | trung bình | Email đã xác minh |
+| {code}gender{/code} | trung bình | Giới tính |
+| {code}birthdate{/code} | trung bình | Ngày sinh, {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | cao | Cấp khóa Bot thay mặt người dùng; khóa có thể ghi thay mặt người dùng |
+::end
+
+Các mức được đổi trong {code}scope_risks{/code} của {code}config/app.php{/code} và chỉ chấp nhận {code}low{/code} / {code}medium{/code} / {code}high{/code}; scope do plugin thêm vào nếu không khai báo rủi ro sẽ tính là {code}high{/code}. Nếu sau khi đổi mà danh sách scope trong tài liệu discovery không theo kịp, thì thiếu sót nằm ở đây.
+
+Trên trang web cài {code}quick-central-login{/code}, ứng dụng bên thứ nhất bỏ qua hoàn toàn bước xác nhận — điều đó được thiết kế theo nguyên tắc «ứng dụng này thuộc về chính trang web»; gợi ý duy nhất còn lại cho người dùng là {code}spicallogin{/code} trong callback.
+
+:: Điểm cuối
+
+::table
+| Địa chỉ | Mục đích |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | Tài liệu discovery: điểm cuối, scope, thuật toán ký; trình khách tiêu chuẩn thường chỉ đọc cái này |
+| {code}/oidc/jwks.json{/code} | Khóa công khai ký {code}id_token{/code} (RS256), kèm {code}kid{/code} |
+| {code}/oauth/authorize{/code} | Trang ủy quyền (dùng chung cho OAuth và OIDC) |
+| {code}/oauth/token{/code} | Đổi mã ủy quyền lấy token, làm mới token |
+| {code}/api/userinfo{/code} | Đọc thông tin người dùng (Bearer) |
+| {code}/api/token-info{/code} | Kiểm tra token có hợp lệ không |
+| {code}/oauth/revoke{/code} | Thu hồi token |
+::end
+
+{code}issuer{/code} trong tài liệu discovery lấy từ {code}base_url{/code}; bên tích hợp xác thực {code}iss{/code} dựa trên giá trị đó.
+
+{b}nginx phải cho phép {code}/.well-known/{/code} đi qua{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Triệu chứng khi thiếu: «tài liệu discovery trả 404, các điểm cuối khác bình thường» — rất dễ bị chẩn đoán nhầm là chưa triển khai OIDC.
+
+:: Luồng mã ủy quyền
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+Sau khi người dùng xác nhận, sẽ được chuyển hướng trở lại:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}Phải xác thực {code}state{/code}{/b}, nếu không sẽ là CSRF.
+::* {b}{code}spicallogin{/code} chỉ là dấu hiệu «đăng nhập nhanh»{/b}; đừng so sánh giá trị (khác nhau giữa các trang web), thấy thì coi là gợi ý.
+::* {code}code{/code} có hiệu lực {b}10 phút{/b} và bị vô hiệu ngay sau một lần dùng.
+
+Đổi lấy token:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+Cũng có thể đặt {code}client_id{/code} / {code}client_secret{/code} trong biểu mẫu; cả hai cách đều được hỗ trợ. Phản hồi:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: Token
+
+::table
+| Loại | Thời hạn |
+| --- | --- |
+| Mã ủy quyền | 10 phút |
+| access_token | 1 giờ |
+| refresh_token | 180 ngày; {b}một lần làm mới khiến mã cũ vô hiệu ngay lập tức{/b} |
+::end
+
+Token chỉ được lưu dưới dạng hash; sau khi phát hành, ngay cả trang web cũng không lấy lại được văn bản gốc. Thu hồi dùng {code}POST /oauth/revoke{/code} ({code}token{/code} + tùy chọn {code}token_type_hint=access_token|refresh_token{/code}), luôn trả về 200.
+
+Khi làm mới, thời hạn của {code}refresh_token{/code} mới được tính lại từ 180 ngày.
+
+:: id_token
+
+{code}id_token{/code} là JWT được ký bằng RS256, {code}kid{/code} của nó tương ứng với JWKS.
+
+::table
+| claim | Khi nào có | Mô tả |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | luôn có | {code}aud{/code} là client_id; {code}exp{/code} theo {code}access_token_ttl{/code} |
+| {code}nonce{/code} | khi yêu cầu ủy quyền có {code}nonce{/code} | Ghi lại nguyên vẹn; trình khách tự so sánh |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | khi scope chứa {code}profile{/code} | {code}picture{/code} là địa chỉ tuyệt đối |
+| {code}email{/code} / {code}email_verified{/code} | khi scope chứa {code}email{/code} |  |
+| {code}gender{/code} | khi scope chứa {code}gender{/code} | Giá trị do {code}config/genders.php{/code} quyết định |
+| {code}birthdate{/code} | khi scope chứa {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; không điền thì claim này không xuất hiện |
+::end
+
+{b}{code}sub{/code} có phạm vi theo ứng dụng{/b}: cùng một người nhận được {code}sub{/code} khác nhau ở các ứng dụng khác nhau, và đó là giá trị mà {code}/api/userinfo{/code} trả về. Muốn liên kết giữa các ứng dụng phải dùng cách khác.
+
+Khi làm mới token, {code}id_token{/code} cũng được phát hành lại, nhưng {code}nonce{/code} không được ghi lại nữa (tiêu chuẩn chỉ yêu cầu ở bước mã ủy quyền).
+
+:: Khóa ký
+
+Tạo RSA 2048 ở lần dùng đầu tiên và lưu trong {code}data/oidc-key.json{/code} (0600, không vào repo, không vào gói phát hành).
+
+::* {b}Xóa tệp này tương đương với đổi khóa{/b}: bên tích hợp đã cache JWKS phải lấy lại, và mọi id_token đã phát hành đều không qua được xác thực.
+::* Dùng chung khóa giữa nhiều máy cần chia sẻ {code}data/{/code}.
+::* Không có openssl, {code}jwks.json{/code} trả về danh sách trống và {code}/oauth/token{/code} không phát hành {code}id_token{/code}; phần còn lại hoạt động bình thường.
+
+:: Xác thực id_token
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}Đừng chỉ đọc payload mà không xác minh chữ ký{/b}: {code}id_token{/code} là JWT, payload là base64 — ai cũng có thể sửa được.
+
+:: Thông tin người dùng
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+Các trường được cấp theo scope: {code}openid{/code} cấp {code}sub{/code}; {code}profile{/code} cấp {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} cấp {code}email{/code} / {code}email_verified{/code};
+{code}gender{/code} cấp {code}gender{/code}; {code}birthdate{/code} cấp {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Khi hai trường cuối không được điền, trả về {code}null{/code} và bên tích hợp có thể xóa giá trị cũ dựa trên đó.
+
+::* {b}{code}avatar{/code} có thể là đường dẫn tương đối trong trang web{/b}; trước khi dùng hãy thêm địa chỉ trang web vào phía trước.
+::* {b}{code}sub{/code} có phạm vi theo ứng dụng{/b}; đừng dùng nó để nhận diện cùng một người giữa các ứng dụng.
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| Hình thức | Token ký dùng một lần | Phải gọi bằng Bearer mỗi lần |
+| {code}picture{/code} | Địa chỉ tuyệt đối | {code}avatar{/code} là đường dẫn tương đối trong trang web |
+| Tùy chỉnh claim | Hook {code}oidc.claims{/code} | Hook {code}userinfo.claims{/code} |
+::end
+
+Hai hook không liên quan với nhau: {code}oidc.claims{/code} chỉ ảnh hưởng đến id_token.
+
+:: Giới hạn tần suất
+
+::table
+| Điểm cuối | Giới hạn (theo IP yêu cầu) |
+| --- | --- |
+| {code}/oauth/token{/code} | 30 lần / phút |
+| {code}/api/userinfo{/code} | 60 lần / phút |
+| {code}/api/token-info{/code} | 30 lần / phút |
+::end
+
+Vượt giới hạn sẽ trả 429, header phản hồi có {code}Retry-After{/code}. {b}Với lệnh gọi giữa máy chủ, đừng đổi token cho từng người dùng{/b}; cache access_token cho đến khi hết hạn.
+
+:: Lỗi
+
+Định dạng thống nhất:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | Nguyên nhân thường gặp |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret sai, hoặc cách xác thực không đúng |
+| {code}invalid_grant{/code} | Mã hết hạn, đã dùng, hoặc redirect_uri không khớp |
+| {code}invalid_request{/code} | Thiếu tham số, hoặc {code}response_type{/code} sai |
+| {code}invalid_scope{/code} | Yêu cầu scope chưa được tích chọn |
+| {code}rate_limited{/code} | Bị chạm giới hạn tần suất |
+::end
+
+{code}redirect_uri{/code} không khớp là trường hợp thường gặp nhất. Khi gỡ lỗi, in cả hai địa chỉ và so sánh từng ký tự, chú ý gạch chéo cuối, http/https và số cổng.
+
+:: Kiểm thử
+
+Không cần tài khoản thật vẫn kiểm tra được phần lớn:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+Nếu cấu trúc đúng và {code}kid{/code} khớp với khóa công khai, chuỗi ký hoạt động. Đăng nhập thật vẫn cần người dùng phê duyệt ủy quyền (có thể kèm xác minh hai bước).
+
+:: Bẫy
+
+::* {b}Proxy ngược chỉ cho phép {code}/oauth/*{/code} đi qua{/b}: tài liệu discovery trả 404.
+::* {b}Cloudflare đã cache {code}/.well-known/*{/code}{/b}: sau khi xoay khóa, bên tích hợp vẫn nhận bản cũ. Hãy đặt cache ngắn cho đường dẫn này.
+::* {b}{code}iss{/code} và {code}base_url{/code} không khớp{/b}: đổi tên miền nhưng không đổi {code}base_url{/code}, nên xác thực {code}iss{/code} của mọi bên tích hợp đều thất bại.
+::* {b}Quyền của tệp khóa riêng{/b}: {code}data/oidc-key.json{/code} phải là 0600 và chủ sở hữu là {code}www{/code}.
+::* {b}Thừa một dấu gạch chéo trong {code}redirect_uri{/code}{/b}: đổi mã ủy quyền lấy token sẽ lập tức báo {code}invalid_grant{/code}.
+
+:: Danh sách kiểm tra
+
+::* [ ] Tài liệu discovery trả 200 và {code}issuer{/code} là địa chỉ đúng
+::* [ ] {code}jwks.json{/code} có {code}kid{/code}
+::* [ ] nginx cho phép {code}/.well-known/{/code} đi qua
+::* [ ] {code}data/oidc-key.json{/code} có trong bản sao lưu
+::* [ ] Đã xác thực {code}state{/code}
+::* [ ] Đã xác minh chữ ký và xác thực {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code}
+::* [ ] Dùng {code}sub{/code} làm khóa chính của người dùng, không phải email
+::* [ ] Lưu {code}refresh_token{/code} và xử lý «bản cũ bị vô hiệu»
+::* [ ] Token được cache đến khi hết hạn, không đổi ở mỗi yêu cầu

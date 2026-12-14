@@ -1,0 +1,223 @@
+<h1>後台頁面</h1>
+
+後台外殼是 Vue 單頁應用程式，外掛頁面仍然是{b}伺服器端回傳的 HTML{/b}：前端去 {code}/api/admin/plugin/<slug>{/code} 取 {code}{title, description, tabs, body}{/code}，把 {code}body{/code} 塞進面板裡。所以外掛不用懂 Vue，只要輸出 HTML。
+
+:: 註冊
+
+在清單裡寫：
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+或者在 {code}boot{/code} 裡寫程式碼（等價）：
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| 欄位 | 說明 |
+| --- | --- |
+| {code}title{/code} | 頁名，寫成英文原句，渲染時過 {code}t(){/code} |
+| {code}description{/code} | 頁名下面那行說明，同樣過 {code}t(){/code} |
+| {code}handler{/code} | 回傳 HTML 字串 |
+| {code}menu{/code} | 字串 = 選單文字；{code}false{/code} = 不進選單，只能直接造訪 {code}/admin/<slug>{/code} |
+| {code}group{/code} | 側欄分組名稱，不寫就跟核心頁面平鋪 |
+| {code}order{/code} | 越小越靠前，核心頁面用的是 10～30 |
+::end
+
+slug 只能用 {code}a-z{/code}、{code}0-9{/code} 和連字號，寫錯了日誌裡會有一條，頁面不會註冊。
+
+:: 分標籤頁
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+有 {code}tabs{/code} 的時候 {code}handler{/code} 不再使用。前端切標籤是換 {code}?tab=<id>{/code} 重新拉一次 JSON，所以每個標籤的 handler 都要能獨立渲染。
+
+:: 表單
+
+表單加 {code}data-admin-ajax{/code}，提交由外層接管：POST 到表單的 {code}action{/code}，成功後面板自動重新整理。
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* 想先彈個確認框：{code}data-admin-confirm="Delete this bookmark?"{/code}（文字會被跳脫，直接寫文案）。
+::* 處理完想跳回某個後台頁：表單裡帶 {code}<input type="hidden" name="_return" value="admin">{/code}，控制器裡自己判斷。
+::* {b}CSRF 必須帶{/b}，{code}Csrf::field(){/code} 會輸出隱藏欄位；處理函式裡 {code}Csrf::verify(){/code}。
+::* 指向 {code}/admin/...{/code} 的連結會被 SPA 接管，外部連結加 {code}target="_blank"{/code}。
+
+:: 樣式
+
+後台自帶一套類，直接用，別另抄一份：
+
+::table
+| 類 | 用途 |
+| --- | --- |
+| {code}a-card{/code} | 白色卡片容器 |
+| {code}a-table{/code} | 表格 |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | 按鈕 |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | 表單控制項 |
+| {code}a-field{/code} | 標籤 + 控制項的包裹 |
+| {code}a-tabs{/code} | 標籤欄 |
+| {code}a-empty{/code} | 空狀態 |
+::end
+
+需要額外 CSS / JS：
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+兩個都只在後台佈局輸出。路徑是相對站台根的位址，不是外掛目錄。
+
+:: 改核心的後台頁面
+
+後台的每個清單都開了 {code}filter{/code}，外掛能往資料裡加東西（不能刪核心欄位的語意）：
+
+::table
+| 鉤子 | 拿到什麼 | 加什麼 |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | 側欄選單項目 | 自訂選單項目（不進 {code}pages{/code} 註冊表的那種） |
+| {code}admin.dashboard.stats{/code} | 概覽頁統計數字 | 依站台口徑扣掉特殊帳號 |
+| {code}admin.dashboard.cards{/code} | 概覽頁統計卡 | 外掛自己的計數卡 |
+| {code}admin.dashboard.online{/code} | 線上使用者 | 過濾線上清單 |
+| {code}admin.dashboard.recent_logs{/code} | 最近活動 | 過濾最近日誌 |
+| {code}admin.dashboard.site{/code} | 概覽頁站台資訊區塊 | 執行狀態、版本之類的補充 |
+| {code}admin.dashboard.news{/code} | 概覽頁新聞卡 | 外掛自己的公告 / 動態 |
+| {code}admin.dashboard.data{/code} | 概覽整包資料 | 最後兜底，改欄位或分頁 |
+| {code}admin.site_health.tests{/code} | 站台健康測試清單 | 外掛自己的健康檢查 |
+| {code}admin.users.query{/code} | 使用者清單查詢 | 追加 {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | 使用者清單篩選器選項 | 追加篩選項 |
+| {code}admin.users.sorts{/code} | 使用者清單排序項 | 追加排序方式 |
+| {code}admin.users.rows{/code} | 使用者清單列 | 每個使用者加一欄資料 |
+| {code}admin.users.data{/code} | 使用者清單整包資料 | 最後兜底，改欄位或分頁 |
+| {code}admin.user.detail{/code} | 使用者詳情 payload | 詳情頁加一塊 |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | 應用清單 / 詳情 | 同上 |
+| {code}admin.logs.rows{/code} | 活動日誌列 | 同上 |
+| {code}admin.settings.data{/code} | 設定頁資料 | 設定頁加分區 |
+| {code}admin.settings.saved{/code} | 儲存後的設定值 | 跟著落庫或清快取 |
+| {code}admin.plugin.page.body{/code} | 外掛後台頁的 HTML | 在別人的外掛頁上加東西（少用） |
+::end
+
+::: 使用者清單查詢
+
+{code}admin.users.query{/code} 收到 {code}select{/code}、{code}from{/code}、{code}where{/code}、{code}params{/code}、{code}order{/code}、{code}limit{/code}、{code}offset{/code} 和 {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code}，回傳同樣的結構。{code}where{/code} 是 SQL 片段陣列，{code}params{/code} 是具名佔位符；{code}from{/code} 和 {code}order{/code} 原樣拼進 SQL，外掛自己保證安全。按關聯表過濾用 {code}EXISTS{/code}，別 JOIN 一對多，否則分頁總數會重複。篩選項在 {code}admin.users.filters{/code} 裡追加，查詢裡按 {code}filter{/code} 加對應的 {code}where{/code}。
+
+::: 站台健康測試的格式
+
+往 {code}admin.site_health.tests{/code} 裡追加的每一項：
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} 由外掛自己翻譯；核心只負責歸類和展示。
+
+概覽頁新聞項（{code}admin.dashboard.news{/code}）用 {code}{id, title, date, url, priority, summary}{/code}；{code}priority{/code} 用 {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}，只影響徽章顏色。
+
+往 {code}admin.users.rows{/code} 加欄位時注意：{b}別把敏感值放進去{/b}，後台清單會匯出 CSV。
+
+:: 一個完整的例子
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+{code}save{/code} 的位址不是 {code}/admin/...{/code} 頁面，而是一條普通 POST 路由，在 {code}boot{/code} 裡註冊：
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+後台表單的 POST 目標可以是任意位址，{code}data-admin-ajax{/code} 只要求回傳 JSON。

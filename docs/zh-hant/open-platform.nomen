@@ -1,0 +1,37 @@
+<h1>開放平台</h1>
+
+給第三方應用程式一個自助入口：開發者註冊、建 OAuth 應用程式、改回呼位址和 scope。{b}不裝也能在後台建應用程式{/b}
+，核心的 {code}OAuthClients{/code} 不依賴外掛。
+
+:: 開在哪
+
+{code}config/plugins/open-platform.json{/code}：
+
+::code json
+{"base_path": "/open"}
+::end
+
+後台「接入點」能改。預設位址 {code}/open{/code}。
+
+:: 開發者能做什麼
+
+::table
+| 位址 | 幹什麼 |
+| --- | --- |
+| {code}/open{/code} | 入口首頁 |
+| {code}/open/dashboard{/code} | 我的應用程式 |
+| {code}/open/apps/create{/code} | 新建應用程式 |
+| {code}/open/apps/{clientId}{/code} | 詳情、改設定、重設 secret、刪除 |
+| {code}/open/settings{/code} | 開發者資料 |
+::end
+
+管理員在後台「應用程式」頁能看到全部應用程式，在「開發者」頁能啟停開發者帳號。
+
+:: 停用之後
+
+應用程式還在、還能授權，只是開發者看不到管理介面了。核心的授權和令牌流程完全不受影響。
+
+:: 詳細說明
+
+資料表、路由清單、坑：見 {link:plugins/open-platform.md|官方外掛 / Open Platform}。
+接入方怎麼用這些應用程式拿身分：見 {link:oidc.md|OpenID Connect}。

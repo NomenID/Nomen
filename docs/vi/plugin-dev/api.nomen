@@ -1,0 +1,170 @@
+<h1>API trang web</h1>
+
+{code}/nomen-api{/code} là giao diện chỉ đọc để các chương trình bên ngoài lấy dữ liệu; tham số theo thông lệ của MediaWiki: {code}action=query{/code} kèm {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Phần lõi chỉ cung cấp thông tin về trang web; các mô-đun liên quan đến trang do chính plugin Pages đăng ký — các plugin khác cũng có thể gắn mô-đun của mình trong {code}boot{/code} như vậy.
+
+:: Đăng ký
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+Bốn phương thức đăng ký có chữ ký giống nhau: {code}(tên, callback, quyền, mô tả){/code}. Quyền có ba giá trị:
+
+::table
+| Giá trị | Ai đọc được |
+| --- | --- |
+| {code}public{/code} | Ai cũng đọc được, kể cả khách ẩn danh |
+| {code}admin{/code} | Phiên quản trị viên, hoặc {code}Authorization: Bearer{/code} kèm token OAuth của quản trị viên |
+| Tên khả năng, ví dụ {code}users.manage{/code} | Tài khoản đứng sau phiên hoặc token sở hữu khả năng này (đăng ký trước bằng {code}Permissions::register(){/code}) |
+::end
+
+{b}Viết sai tên quyền sẽ trả 500 ngay lập tức{/b} — không bao giờ được ngầm coi là public cho qua. Đây là chủ ý: lỗi trong kiểm tra quyền phải thật rõ ràng.
+
+Tên khả năng được đăng ký trong {code}boot(){/code} của plugin; trang «Quyền» trong trang quản trị sẽ có thêm một cột, và quản trị viên trang quyết định cấp cho nhóm nào:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: Bốn loại mô-đun
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+Mảng trả về được dùng trực tiếp làm phần thân phản hồi.
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+Mảng trả về được hợp vào {code}query{/code}. Khóa {code}continue{/code} nếu có sẽ được nâng lên tầng cao nhất (giống MediaWiki) để máy khách dùng nó phân trang.
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+Phần lõi ghép {code}query.pages{/code} theo thứ tự của {code}titles{/code} và đánh dấu các mục không có trong kết quả của bạn là {code}missing{/code}. {b}Thứ tự được phần lõi đảm bảo{/b} — bạn chỉ cần trả về mảng.
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+Được hợp vào cùng tầng với {code}query{/code}, phù hợp cho «thống kê nhỏ cấp trang web».
+
+:: Tham số
+
+{code}$params{/code} chứa các tham số truy vấn đã được phân tích: ngoài {code}action{/code} / {code}format{/code}, {code}limit{/code}, {code}offset{/code} và {code}titles{/code} cũng được tách sẵn và truyền vào cho bạn —
+{code}titles{/code} đến dưới dạng mảng (tách bằng {code}|{/code}). {b}Đừng giả định khóa bị bỏ qua là tồn tại{/b}; hãy luôn cung cấp giá trị mặc định.
+
+Tự giới hạn {code}limit{/code}. Đừng để một yêu cầu đổ ra cả bảng — API là công khai và sẽ bị quét.
+
+:: Lỗi
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+Lỗi được trả về thống nhất:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code} gọi thẳng {code}exit{/code}, nên sau đó không cần {code}return{/code}.
+
+:: Thao tác ghi
+
+Phần lõi chỉ lo quyền {b}đọc{/b}. Muốn cung cấp endpoint ghi, hãy tự bảo vệ chúng:
+
+::* Phiên + CSRF: {code}Api::requireAdmin(){/code} lo quyền; CSRF tự xác minh bằng {code}Csrf::verify(){/code}
+::* Token Bearer: tự thiết kế; đừng tái sử dụng token của người khác trong {code}oauth_access_tokens{/code}
+
+Cân nhắc kỹ trước khi đặt endpoint ghi lên {code}/nomen-api{/code}: công tắc tổng của nó được thiết kế cho dữ liệu chỉ đọc, nên khi quản trị viên trang tắt nó, endpoint ghi của bạn cũng biến mất theo.
+Với thao tác ghi, thông thường mở một route thường riêng sẽ rõ ràng hơn.
+
+:: Công tắc tổng
+
+Trong «Cài đặt» của trang quản trị có {code}api.nomen_api{/code}, mặc định bật. Khi tắt, toàn bộ {code}/nomen-api{/code} trả về 404, kể cả các mô-đun bạn đã đăng ký.
+
+{code}action=help{/code} liệt kê mọi mô-đun hiện đang cài — {b}hãy viết rõ phần mô tả (tham số thứ tư){/b}; đó là con đường duy nhất để người khác tìm ra mô-đun của bạn.
+
+:: Thử nghiệm
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+Khi trang cục bộ không có URL tĩnh, đường dẫn là {code}/index.php?page=nomen-api&action=...{/code} (xem {link:../config.md|Chế độ không dùng URL tĩnh}).
+
+:: Danh sách kiểm tra
+
+::* [ ] Mỗi mô-đun đều có mô tả, đọc được trong {code}action=help{/code}
+::* [ ] {code}limit{/code} có giới hạn trên
+::* [ ] Truyền {code}titles{/code} 200 giá trị một lần không sập (truy vấn theo từng phần)
+::* [ ] Mô-đun công khai không lộ dữ liệu riêng tư của người dùng (không có email, IP hay id nội bộ)

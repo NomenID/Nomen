@@ -1,0 +1,157 @@
+<h1>Dòng lệnh</h1>
+
+{code}php bin/nomen{/code} là điểm vào duy nhất. Mọi lệnh đều chạy từ thư mục gốc của site và cần đọc được {code}config/installed.php{/code}.
+
+::code bash
+php bin/nomen help
+::end
+
+:: Tất cả lệnh
+
+::table
+| Lệnh | Tác dụng |
+| --- | --- |
+| {code}install{/code} | cài đặt qua dòng lệnh (tương tác) |
+| {code}upgrade{/code} | chạy migration lõi, bổ sung UNID, cập nhật bản ghi phiên bản |
+| {code}migrate{/code} | chỉ chạy migration lõi (không cập nhật số phiên bản) |
+| {code}deploy <gói.zip> [--dry-run]{/code} | triển khai thủ công: cài một gói cục bộ theo đúng bộ quy tắc của cập nhật tự động |
+| {code}deploy:exclude{/code} | in ra tham số loại trừ của rsync (quy tắc từ {code}src/PackageRules.php{/code}) |
+| {code}update check\|run\|status\|reset{/code} | cập nhật tự động: kiểm tra, cài đặt, xem trạng thái, xóa bản ghi lỗi |
+| {code}doctor{/code} | kiểm tra sức khỏe: cơ sở dữ liệu, quyền thư mục, pepper, phần mở rộng, thư mục giao diện/plugin |
+| {code}plugins list{/code} | liệt kê ba trạng thái của plugin và các lệnh chúng đăng ký |
+| {code}plugins migrate [slug]{/code} | chạy migration của plugin |
+| {code}plugins <lệnh>{/code} | chạy lệnh do plugin đăng ký (ví dụ {code}pages:import{/code}) |
+| {code}schedule run{/code} | chạy các tác vụ định kỳ đến hạn trong phút này (crontab gọi mỗi phút) |
+| {code}schedule list{/code} | liệt kê tác vụ, thời gian lần trước / lần tới và dòng crontab cần thêm |
+| {code}user:passwd <người dùng>{/code} | đổi mật khẩu |
+| {code}user:promote <người dùng>{/code} | đặt làm quản trị viên |
+| {code}user:demote <người dùng>{/code} | gỡ quyền quản trị viên |
+| {code}group:assign <người dùng> <nhóm>{/code} | thêm người dùng vào nhóm quyền (có thể nhiều nhóm; quyền hạn lấy theo phép hợp) |
+| {code}group:remove <người dùng> <nhóm>{/code} | xóa khỏi nhóm |
+| {code}group:list{/code} | liệt kê nhóm, số thành viên và quyền hạn sau khi mở rộng |
+| {code}perms:list{/code} | liệt kê mọi quyền hạn đã đăng ký (kể cả do plugin đăng ký) |
+| {code}auth:reset{/code} | khôi phục cả năm phương thức đăng nhập về trạng thái bật (phương án cứu cánh khi đã tắt hết) |
+| {code}backup [thư mục]{/code} | sao lưu cơ sở dữ liệu |
+| {code}restore <tệp> [--yes]{/code} | khôi phục cơ sở dữ liệu |
+::end
+
+:: Các tình huống thường gặp
+
+::: Kiểm tra sức khỏe ngay sau khi cài đặt
+
+::code bash
+php bin/nomen doctor
+::end
+
+Nó báo: cơ sở dữ liệu kết nối được không, quyền thư mục, pepper có phải giá trị mặc định không, thuật toán băm mật khẩu (kể cả tự động hạ cấp), phần mở rộng tùy chọn
+và thư mục giao diện/plugin có đọc được không.
+{b}Chạy một lần sau khi đổi máy, sau khi nâng cấp và trước khi có sự cố lạ xảy ra.{/b}
+
+::: Quản trị viên tự khóa mình ngoài cửa
+
+::code bash
+# Quên mật khẩu nhưng có SSH
+php bin/nomen user:passwd yunyun
+
+# Mất quyền
+php bin/nomen user:promote yunyun
+
+# Cả năm phương thức đăng nhập đều bị tắt
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} sẽ hỏi mật khẩu mới và không hiển thị lại trên màn hình.
+
+::: Nâng cấp
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} là idempotent: migration đã chạy sẽ không chạy lại và UNID chỉ bổ sung chỗ trống.
+
+::: Triển khai thủ công (cài một gói cục bộ)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # xem trước: ghi đè gì, bỏ qua gì, xóa gì
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # chạy sau khi xác nhận; migration tự chạy
+::end
+
+Nó đi qua cùng bộ {code}UpdatePackage{/code} như cập nhật tự động: cùng bộ quy tắc "những tệp nào không được động vào" ({code}src/PackageRules.php{/code}),
+cùng một lần diễn thử, cùng một bản sao lưu tệp. Danh sách "bỏ qua" mà {code}--dry-run{/code} in ra chính là dữ liệu riêng của site ({code}config/{/code}, {code}vendor/{/code},
+thư mục tải lên...).
+
+Tùy chọn: {code}--yes{/code} bỏ qua xác nhận (dành cho script), {code}--sha256=<giá trị>{/code} xác minh nguồn, {code}--no-backup{/code} / {code}--no-migrate{/code} bỏ qua bước tương ứng (không khuyến khích).
+
+Nếu bắt buộc phải dùng rsync, đừng tự gõ tay tham số loại trừ:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Nó in ra một dòng tham số rsync sẵn dùng; quy tắc cùng một nguồn với logic cài gói. Quy tắc cốt lõi chỉ một dòng: loại trừ toàn bộ {code}config/{/code}, chỉ cho phép {code}config/app.php{/code} đi qua.
+
+::: Lệnh plugin
+
+::code bash
+php bin/nomen plugins list                       # xem có những gì trước đã
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: Tác vụ định kỳ
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+Trên máy chủ, crontab gọi {code}schedule run{/code} mỗi phút. Sau khi cấu hình, dùng {code}schedule list{/code} để xem thời gian heartbeat;
+nếu không chạy thì kiểm tra theo dòng nó in ra. Chi tiết xem {link:ops/schedule.md|tác vụ định kỳ}.
+
+::: Sao lưu
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+Chỉ xử lý cơ sở dữ liệu. Các tệp ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, thư mục tải lên) phải sao lưu riêng,
+xem {link:integrate/backup-restore.md|sao lưu và khôi phục}.
+
+:: Mã thoát
+
+::table
+| Mã | Ý nghĩa |
+| --- | --- |
+| 0 | thành công |
+| 1 | thất bại (xem stderr) |
+::end
+
+Trước khi nối chuỗi lệnh bằng {code}&&{/code} trong script, hãy xác nhận lệnh trước thực sự trả về 0 — {code}doctor{/code} cũng trả về 1 khi phát hiện vấn đề.
+
+:: Trong CI / container
+
+::code bash
+php bin/nomen upgrade --yes     # không tương tác
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} có tính tương tác; trong container, dùng biến môi trường + {code}installed.php{/code} mà trình cài đặt đã viết sẽ tiện hơn.
+
+:: Cạm bẫy
+
+::* {b}Chạy ở thư mục sai{/b}: {code}bin/nomen{/code} tìm cấu hình qua {code}dirname(__DIR__){/code}; {code}php /path/bin/nomen{/code} từ nơi khác cũng chạy được,
+   nhưng phải đảm bảo {code}config/{/code} nằm cạnh nó.
+::* {b}Không sao lưu trước {code}upgrade{/code}{/b}: nó thay đổi cấu trúc bảng; gặp sự cố chỉ có bản sao lưu cứu được.
+::* {b}{code}restore{/code} ghi đè mà không xác nhận{/b}: mặc định nó hỏi, {code}--yes{/code} bỏ qua; dùng {code}--yes{/code} trong script phải hết sức cẩn thận.
+::* {b}CLI và FPM dùng PHP khác nhau{/b}: phần mở rộng và phiên bản có thể khác. Đối chiếu {code}which php{/code} với phiên bản FPM trong bảng điều khiển.
+
+:: Danh sách kiểm tra
+
+::* [ ] Đã chạy {code}doctor{/code} sau khi cài đặt
+::* [ ] Đã sao lưu trước khi nâng cấp
+::* [ ] Script có kiểm tra mã thoát
+::* [ ] Đăng nhập được sau {code}user:passwd{/code}

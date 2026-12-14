@@ -1,0 +1,133 @@
+<h1>API trang web</h1>
+
+{code}/nomen-api{/code} là giao diện chỉ đọc để chương trình đọc dữ liệu; tham số theo thói quen của MediaWiki: {code}action=query{/code} cộng với {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Kết quả trả về luôn là JSON, hình dạng cố định là {code}{...}{/code}, không thương lượng với header yêu cầu.
+
+:: Cách dùng cơ bản
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| Tham số | Mô tả |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / action do plugin đăng ký; không truyền tương đương {code}help{/code} |
+| {code}format{/code} | chỉ hỗ trợ {code}json{/code} (giá trị khác trả về 400) |
+| {code}meta{/code} | mô-đun thông tin cấp trang web |
+| {code}list{/code} | mô-đun danh sách, hỗ trợ {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | lấy trường theo tiêu đề; nhiều giá trị phân tách bằng {code}|{/code} |
+::end
+
+{b}Các tham số mảng sẽ bị loại bỏ{/b} (như {code}?x[]=1{/code}); mọi giá trị đều được xử lý dưới dạng chuỗi.
+
+:: Mô-đun lõi
+
+::table
+| Mô-đun | Hình dạng | Nội dung |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | tên trang web, địa chỉ, ngôn ngữ, phiên bản, giao diện, danh sách plugin |
+| {code}meta=version{/code} | query | phiên bản chương trình, phiên bản PHP, loại cơ sở dữ liệu |
+| {code}list=allpages{/code} | query | các trang Pages đã xuất bản (cần plugin Pages) |
+| {code}prop=info{/code} | titles | thông tin meta của trang |
+| {code}prop=content{/code} | titles | nội dung trang (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} do plugin Pages đăng ký; nếu chưa cài Pages thì không có ba thứ này.
+
+:: Giới hạn tần suất và quyền
+
+::* {b}120 lần / phút / IP cho toàn trang web{/b}; vượt quá sẽ trả về 429 + {code}Retry-After{/code}.
+::* Mô-đun có hai cấp quyền: {code}public{/code} (ẩn danh) và {code}admin{/code} (phiên quản trị viên hoặc token OAuth Bearer của quản trị viên).
+::* Mô-đun plugin viết sai tên quyền sẽ{b}trả về 500 ngay lập tức{/b}, không được cho qua theo mặc định.
+
+:: Công tắc tổng
+
+{code}api.nomen_api{/code} trong "Cài đặt" ở phần hậu trường, được bật theo mặc định. Nếu tắt, toàn bộ {code}/nomen-api{/code} sẽ trả về 404——kể cả các mô-đun do plugin đăng ký.
+
+Nếu trang web đang dùng chương trình bên ngoài để tích hợp giao diện này, hãy xác nhận trước khi tắt.
+
+:: Lỗi
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | Ý nghĩa |
+| --- | --- |
+| {code}badvalue{/code} | tham số không hợp lệ (ví dụ {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | không có action này |
+| {code}ratelimited{/code} | đã vượt giới hạn tần suất |
+| {code}api-disabled{/code} | công tắc tổng đang tắt |
+| {code}permissiondenied{/code} | cần quản trị viên |
+::end
+
+:: Tự thêm mô-đun
+
+Xem {link:plugin-dev/api.md|Phát triển plugin / API trang web}.
+
+:: Trên các trang web không có rewrite URL
+
+Địa chỉ trở thành:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+Phần {code}page=nomen-api{/code} là route; các tham số phía sau giống như chế độ bình thường.
+
+:: Phiên bản và nguồn phát hành
+
+Hai cái này là các giao diện nhỏ độc lập với {code}/nomen-api{/code}:
+
+::table
+| Điểm cuối | Mô tả |
+| --- | --- |
+| {code}GET /api/version{/code} | phiên bản mà trang web này thực sự đang chạy ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | nguồn phát hành chính thức, do plugin {code}official{/code} của trang web chính thức cung cấp; các trang web thông thường không có theo mặc định |
+::end
+
+Nguồn phát hành trả về:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} là {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Quy tắc cập nhật tự động xem tại
+{link:ops/auto-update.md|Cập nhật tự động}.
+
+:: Lưu ý
+
+::* {b}{code}formatversion{/code}{/b}: hình dạng trả về luôn theo kiểu {code}formatversion=2{/code} (mảng đối tượng) và không nhận tham số {code}formatversion{/code}.
+::* {b}{code}continue{/code}{/b}: khi danh sách không vừa, sẽ kèm theo {code}continue{/code}; máy khách dùng nó để phân trang——đừng tự tính offset.
+::* {b}truyền quá nhiều {code}titles{/code} cùng lúc{/b}: vài chục thì không sao, hàng nghìn sẽ hết thời gian chờ——hãy gửi theo từng đợt.
+::* {b}mô-đun {code}admin{/code} dùng token OAuth{/b}: token phải do tài khoản quản trị viên cấp; token của người dùng thường cũng bị 403.
+
+:: Danh sách kiểm tra
+
+::* [ ] {code}action=help{/code} có thể liệt kê các mô-đun
+::* [ ] chương trình bên ngoài dùng {code}/nomen-api{/code} thay vì đọc trực tiếp cơ sở dữ liệu
+::* [ ] giới hạn tần suất đủ dùng (120 lần / phút / IP)
+::* [ ] đã trao đổi trước khi tắt công tắc tổng
+::* [ ] các mô-đun có dữ liệu riêng tư đều được đánh dấu {code}admin{/code}

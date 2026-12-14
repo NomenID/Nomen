@@ -1,0 +1,224 @@
+<h1>頁面與路由</h1>
+
+外掛對外提供地址有三種方式，用途不同：
+
+::table
+| 方式 | 地址 | 適合 |
+| --- | --- | --- |
+| 特殊頁 | {code}/special/<slug>{/code} | 狀態頁、說明頁、給管理員看的檢查頁 |
+| 掛載點 + 路由 | 你自己定，預設 {code}/example{/code} | 外掛的正式入口，站長可能會改路徑 |
+| 只註冊路由 | 固定路徑 | 內部介面、資源出口、回撥地址 |
+::end
+
+:: 特殊頁
+
+清單裡登記就行，不用寫路由：
+
+::code json
+"specialPages": {
+    "example": {
+        "title": "Example status",
+        "access": "public",
+        "handler": ["Nomen\\Plugin\\Example\\Status", "render"],
+        "styles": ["/plugin-assets/example/status.css"]
+    }
+}
+::end
+
+slug 可以帶斜槓，{code}"pages/allpages"{/code} 就是 {code}/special/pages/allpages{/code}，不要求用外掛自己的前綴。
+
+::code php
+namespace Nomen\Plugin\Example;
+
+use Nomen\Src\Response;
+
+final class Status
+{
+    public static function render(): string
+    {
+        return Response::viewPartial('@example/status', [
+            'rows' => 42,
+        ]);
+    }
+}
+::end
+
+::* 處理函式回傳 {b}HTML 字串{/b}，核心把它放進 {code}templates/special.php{/code} 那個外殼裡（標題、麵包屑由外殼負責）。
+::* {code}access{/code} 是 {code}public{/code}、{code}auth{/code} 或 {code}admin{/code}。{code}auth{/code} 未登入會 302 到登入頁並帶回跳地址；{code}admin{/code} 還會擋掉非管理員。
+::* {code}styles{/code} 是額外樣式表的地址列表，會出現在頁面 head 裡；樣式檔案自己用路由或掛載點發出去。
+::* {code}title{/code} 寫成英文原句，渲染時會過 {code}t(){/code}。
+
+特殊頁的好處是什麼都不用管：地址固定、導覽不佔位、外殼跟網站皮膚一致。{b}能用特殊頁就別自己造路由。{/b}
+
+:: 掛載點 + 路由
+
+掛載點聲明「這個外掛佔了哪個公開地址」，站長能在後台「掛載點」頁看到並改：
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Bookmarks and notes",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+{code}config{/code} 指的是 {code}config/plugins/<slug>.json{/code} 裡的鍵名。站長改路徑時寫進那個檔案，外掛重新讀：
+
+::code php
+public static function basePath(): string
+{
+    $path = \Nomen\Src\Plugins::mountUrl('example');
+
+    return $path ?? '/example';
+}
+::end
+
+{code}mountUrl(){/code} 在外掛沒裝時回傳 {code}null{/code}；自己站內用可以直接退回預設值。
+
+路由要在 {code}boot{/code} 裡註冊，路徑從 {code}basePath(){/code} 取：
+
+::code php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Controller::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth']);
+    Plugins::route('GET', $base . '/assets/{path:.*}', [Controller::class, 'asset']);
+}
+::end
+
+::: 路徑參數
+
+{code}{name}{/code} 匹配一段（不含 {code}/{/code}），{code}{path:.*}{/code} 匹配多段。參數按{b}名字{/b}傳進處理函式：
+
+::code php
+final class Controller
+{
+    public function show(string $slug): void      // 对应 {slug}
+    {
+        // ...
+    }
+
+    public function asset(string $path): void     // 对应 {path:.*}
+    {
+        // ...
+    }
+}
+::end
+
+名字必須和 {code}{}{/code} 裡的完全一致。寫成 {code}$name{/code} 而路由裡是 {code}{slug}{/code} 會報參數錯誤。
+
+寫法兩種：
+
+::code php
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+::end
+
+::: 中介軟體
+
+第三個參數是中介軟體陣列，現有兩個：
+
+::table
+| 名稱 | 效果 |
+| --- | --- |
+| {code}auth{/code} | 未登入 302 到 {code}/login{/code}，帶回跳地址 |
+| {code}admin{/code} | 在 {code}auth{/code} 之上再要求管理員，否則 403 |
+::end
+
+::code php
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+::end
+
+POST 的處理函式裡要自己驗證 CSRF（{code}Csrf::verify(){/code}），路由層不做這件事。
+
+:: 兩個全局閘
+
+未驗證信箱和「恢復模式」這兩個閘在路由之前執行：
+
+::* 未驗證信箱的帳號會被 302 到 {code}/activate{/code}。外掛頁面不在白名單裡，{b}所以別指望給未驗證的使用者提供頁面{/b}。
+::* 恢復模式啟動時，普通頁面會被攔住，但外掛的 POST 介面仍然可達。真需要攔的地方自己判斷：
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    Response::error(403);
+}
+::end
+
+:: 路由的順序
+
+外掛路由在核心路由{b}之前{/b}註冊，同名精確路徑會被核心覆寫。所以：
+
+::* 想蓋掉一個地址，外掛做不到（這是故意的）；
+::* 起一個特別寬的萬用路由（例如 {code}/{path:.*}{/code}）會把核心地址全截走，別這麼做。
+
+:: 靜態資源
+
+兩種：
+
+::# {code}assets/{/code} 目錄 + {code}/plugin-assets/<slug>/<path>{/code}，核心已經註冊好，只要登記樣式：
+
+::code php
+Plugins::style('example', 'example.css');
+Plugins::script('example', 'example.js');
+::end
+
+::# 自己註冊一條路由來發檔案（需要權限判斷、或檔案不在 {code}assets/{/code} 底下時）。核心的 {code}/plugin-assets/{/code} 只發白名單
+   類型（css、js、圖片、字型、json），路徑不能跳出 {code}assets/{/code}。
+
+細節見 {link:templates-and-assets.md|模板與資源}。
+
+:: 一個完整的例子
+
+::code php
+// plugin.json
+"mounts": {
+    "board": {"path": "/board", "title": "Board", "config": "base_path"}
+}
+::end
+
+::code php
+// src/Plugin.php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Board::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Board::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/reply', [Board::class, 'reply'], ['auth']);
+}
+::end
+
+::code php
+// src/Board.php
+final class Board
+{
+    public function index(): void
+    {
+        Response::view('@board/list', ['threads' => Threads::recent(20)], 'default');
+    }
+
+    public function show(string $slug): void
+    {
+        $thread = Threads::find($slug) ?? Response::error(404);
+
+        Response::view('@board/thread', ['thread' => $thread], 'default');
+    }
+
+    public function reply(string $slug): void
+    {
+        Csrf::verify();
+        // ... 写库
+        Response::redirect(self::basePath() . '/' . rawurlencode($slug));
+    }
+}
+::end
+
+{code}Response::view('@<slug>/<模板>', $数据, 'default'){/code} 用網站預設佈局；想讓外掛自帶佈局就寫
+{code}'@<slug>/<布局名>'{/code}，皮膚仍然能覆寫。

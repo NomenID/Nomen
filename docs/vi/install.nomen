@@ -1,0 +1,209 @@
+<h1>Cài đặt</h1>
+
+Có hai cách cài đặt: trình hướng dẫn trên web (khuyến nghị) và dòng lệnh. Sau khi cài xong có vài việc bắt buộc phải làm, bỏ qua sẽ để lại rủi ro tiềm ẩn.
+
+:: Yêu cầu môi trường
+
+::table
+| Mục | Yêu cầu | Lệnh kiểm tra |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| Tiện ích mở rộng | {code}openssl{/code}, {code}pdo_mysql{/code} hoặc {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| Tiện ích mở rộng tùy chọn | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | Như trên |
+| Cơ sở dữ liệu | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| Máy chủ web | nginx (Apache cũng được, ví dụ dùng nginx) | — |
+::end
+
+Thiếu tiện ích mở rộng tùy chọn sẽ bị {b}hạ cấp{/b} chứ không báo lỗi: không có {code}gd{/code} thì tải ảnh đại diện lên sẽ thành điền liên kết, không có {code}fileinfo{/code} thì xét theo phần mở rộng tên tệp,
+không có {code}redis{/code} thì phiên và bộ nhớ đệm quay về dùng tệp. {code}php bin/nomen doctor{/code} sẽ liệt kê các khả năng hiện có.
+
+Argon2 cũng là tùy chọn: khi PHP không được biên dịch với Argon2, mật khẩu sẽ tự động chuyển sang bcrypt, trong nhật ký sẽ có một dòng
+{code}[SECURITY] 密码哈希配置已降级{/code}. Trên máy chủ bị thiếu bộ nhớ, có thể chỉnh {code}memory_cost{/code} xuống 19456 (19 MiB) trong {code}config/passwords.php{/code} để tiếp tục dùng Argon2id.
+
+:: 1. Đặt tệp
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<版本>.zip -d nomenid
+::end
+
+{b}web root phải trỏ tới {code}public/{/code}, không phải thư mục gốc của dự án.{/b} Trỏ sai thì {code}config/{/code}, {code}data/{/code} đều có thể bị tải về.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Thiếu {code}try_files{/code} thì chỉ trang chủ mở được; thiếu {code}/plugin-assets/{/code} thì mất hết kiểu dáng của plugin; thiếu {code}/.well-known/{/code} thì tài liệu khám phá OIDC bị 404.
+
+:: 2. Phân quyền
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+Các tệp giải nén từ gói phát hành thường là 666, {b}bắt buộc phải đổi thành 644{/b}, nếu không bảng điều khiển và kịch bản sẽ không sửa được, cũng có thể bị xử lý như tệp thực thi.
+
+:: 3. Chạy trình hướng dẫn cài đặt
+
+Mở thư mục gốc của trang web trong trình duyệt, sẽ được chuyển hướng 302 tới {code}/nomen-install/{/code}. Các bước:
+
+::# {b}Kiểm tra môi trường{/b}: tiện ích mở rộng, quyền ghi thư mục, phiên bản PHP. Có mục đỏ thì sửa trước.
+::# {b}Cơ sở dữ liệu{/b}: điền máy chủ, tên cơ sở dữ liệu, tài khoản, mật khẩu. {b}Dùng tài khoản riêng của cơ sở dữ liệu này, đừng dùng root{/b}.
+::# {b}Thông tin trang web{/b}: tên trang, địa chỉ (bắt đầu bằng {code}https://{/code}, cuối không có dấu gạch chéo), ngôn ngữ mặc định, có cho phép chuyển ngôn ngữ hay không.
+   Bước này còn có công tắc "địa chỉ ngắn" — máy chủ chưa cấu hình rewrite URL thì tắt đi.
+::# {b}Quản trị viên{/b}: tài khoản, email, mật khẩu.
+::# {b}Tiện ích mở rộng{/b}: tích chọn các plugin muốn bật.
+::# {b}Email{/b}: SMTP. Có thể để trống, bổ sung sau trong bảng điều khiển.
+::# {b}Xác nhận{/b}: kiểm tra lại một lượt, rồi bấm cài đặt.
+
+Sau khi cài xong hãy xóa hoặc đổi tên {code}public/nomen-install/{/code} (tùy chọn, nhưng trang web công khai nên xóa).
+
+:: 4. Việc bắt buộc làm sau khi cài đặt
+
+::: 1. Đặt pepper
+
+::code env
+APP_PEPPER=<64 位随机字符串>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}pepper một khi đã có người dùng thì tuyệt đối không được đổi nữa{/b}: nó tham gia vào toàn bộ quá trình băm mật khẩu, đổi thì không ai đăng nhập được, cũng không thể quay lại.
+Trình cài đặt sẽ tạo một cái, nhưng {b}trang web cũ chuyển từ chương trình khác sang cần xác nhận cấu hình{/b}. Biểu hiện khi chưa đặt là trong nhật ký lỗi có
+{code}[SECURITY] APP_PEPPER 未配置{/code}.
+
+::: 2. Tắt chế độ gỡ lỗi
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. Cấu hình SMTP
+
+Không cấu hình vẫn dùng được, chỉ là không gửi thư (kích hoạt đăng ký, lấy lại mật khẩu, thông báo đều bị bỏ qua âm thầm).
+
+::: 4. Kiểm tra một lượt
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://你的站点/api/version
+::end
+
+{code}doctor{/code} sẽ báo kết nối cơ sở dữ liệu, quyền thư mục, pepper, tiện ích mở rộng tùy chọn.
+
+Các plugin như GeoIP và tìm kiếm cần thêm phụ thuộc (geoip2 / mmdb, công cụ tìm kiếm bên ngoài), không cài vẫn chạy được, chỉ là tính năng chạy không hiệu quả;
+cách cài xem {link:plugins/index.md|plugin chính thức}.
+
+:: 5. Cài đặt bằng dòng lệnh
+
+Không muốn dùng trình hướng dẫn trên web:
+
+::code bash
+php bin/nomen install
+::end
+
+Hỏi tương tác các câu hỏi giống nhau. Phù hợp để triển khai bằng kịch bản, cài xong cũng là bốn việc ở trên.
+
+:: 6. Nâng cấp
+
+Từ 1.9.1 trở đi nên dùng {code}bin/nomen deploy{/code}, nó dùng chung một bộ quy tắc với tự động cập nhật: chạy thử trước, sau khi xác nhận sẽ tự động sao lưu, bỏ qua tệp riêng của trang web, chạy di trú.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+::end
+
+Nếu ghi đè thủ công:
+
+::code bash
+# 1. 备份
+mysqldump --single-transaction -u<用户> -p <库> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. 替换文件，排除这些
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini（被 chattr +i 锁着）
+#    config/autoupdate.php（改过更新源 / 备份 / 计划的话）
+#
+#    plugins.php 和 skins.php 里的 enabled 列表是站点配置，不是发行包模板——
+#    被包覆盖会把你启用的插件 / 皮肤重置回默认。
+
+# 3. 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. 验证
+curl -s https://你的站点/api/version
+::end
+
+Cũng có thể để trang web tự chạy {link:ops/auto-update.md|cập nhật tự động}, nó sẽ sao lưu cơ sở dữ liệu và tệp trước, rồi ghi đè, di trú, kiểm tra lại.
+
+Chi tiết nâng cấp và "thế nào là thay đổi phá vỡ" xem {link:internals/compatibility.md|tương thích và nâng cấp}.
+
+:: 7. Chạy một bản cục bộ
+
+Không cấu hình nginx vẫn chạy được, máy chủ tích hợp sẵn của PHP là đủ:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} mô phỏng {code}try_files{/code} của nginx:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// PHP 内置服务器对带扩展名的地址会把 SCRIPT_NAME 设成请求路径本身，
+// 真实 nginx 下是 /index.php。不修正的话 /plugin-assets/*.css、/sitemap.xml 会 404。
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: Xử lý sự cố
+
+::table
+| Hiện tượng | Nguyên nhân |
+| --- | --- |
+| Mọi trang 404, chỉ trang chủ mở được | Thiếu {code}try_files{/code} |
+| Địa chỉ thư mục ({code}/w/{/code}) 404 | {code}try_files{/code} thiếu {code}$uri/{/code} |
+| Mất hết kiểu dáng của plugin, trang vẫn mở được | Trong vhost có {code}location ~ .*\.(js|css)?${/code} chạy trước PHP, thêm {code}^~ /plugin-assets/{/code} |
+| 500 và trong nhật ký có {code}[nomen] [xxxxxxxx]{/code} | Lấy mã số này để grep nhật ký lỗi |
+| Cứ bị 302 tới {code}/nomen-install/{/code} | Chưa tạo {code}config/installed.php{/code}, cài đặt chưa hoàn tất |
+| Không ai đăng nhập được | pepper đã đổi, hoặc cơ sở dữ liệu và {code}installed.php{/code} không cùng một bộ |
+| Chữ Trung thành dấu chấm hỏi | Kết nối cơ sở dữ liệu không phải utf8mb4 |
+::end
+
+:: Danh sách kiểm tra
+
+::* [ ] root trỏ tới {code}public/{/code}
+::* [ ] {code}try_files{/code} có {code}$uri/{/code}, cho phép {code}/plugin-assets/{/code} và {code}/.well-known/{/code}
+::* [ ] Tệp thuộc sở hữu {code}www:www{/code}, 644, thư mục ghi được 775
+::* [ ] {code}APP_PEPPER{/code} là giá trị ngẫu nhiên và được ghi ở nơi an toàn
+::* [ ] {code}APP_DEBUG{/code} đã tắt
+::* [ ] SMTP đã cấu hình (hoặc xác định rõ không gửi thư)
+::* [ ] {code}/api/version{/code} trả về được
+::* [ ] Kịch bản sao lưu đã được gắn

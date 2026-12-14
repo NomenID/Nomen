@@ -1,0 +1,112 @@
+<h1>Ghi đè mẫu</h1>
+
+Cách để skin thay đổi giao diện là {b}đặt một tệp cùng tên{/b}. Khi lõi render {code}login{/code}, nó tìm trong thư mục skin trước; nếu tìm thấy thì dùng tệp của bạn, không thấy thì dùng tệp của lõi.
+
+:: Thứ tự tìm kiếm
+
+{code}Response::view('login', $data){/code}:
+
+::# {code}skins/<skin>/templates/login.php{/code} của skin hiện tại
+::# {code}skins/<default>/templates/login.php{/code} của skin mặc định
+::# {code}templates/login.php{/code} của lõi
+
+Mẫu của plugin ({code}@<slug>/<name>{/code}) có thêm một lớp:
+
+::# Skin hiện tại {code}skins/<skin>/templates/@example/list.php{/code}
+::# Skin mặc định {code}skins/<default>/templates/@example/list.php{/code}
+::# Riêng của plugin {code}plugins/example/templates/list.php{/code}
+
+Vì vậy {b}mẫu của plugin cũng có thể được skin thống nhất giao diện{/b} — đây chính là chìa khóa giúp plugin và skin có thể bảo trì riêng rẽ.
+
+:: Nên ghi đè những gì
+
+::table
+| Muốn đổi | Ghi đè | Ghi chú |
+| --- | --- | --- |
+| Bố cục trang đăng nhập | {code}templates/login.php{/code} | Tên trường của biểu mẫu và {code}action{/code} không được đổi; đổi là đăng nhập hỏng |
+| Trang đăng ký | {code}templates/register.php{/code} | Như trên |
+| Trang chủ | {code}templates/home.php{/code} | Nếu chỉ là bố cục, đổi tiêu đề và nút bấm ở mục "Trang chủ" trong bảng điều khiển sẽ tiện hơn |
+| Vỏ ngoài của trang đặc biệt | {code}templates/special.php{/code} | Trang phiên bản và trang giấy phép đều dùng tệp này |
+| Bốn trang khôi phục tài khoản | {code}templates/recovery*.php{/code} | Bốn trang là một nhóm; đổi một trang thì đổi luôn cả bốn |
+::end
+
+Mỗi mẫu dùng được những biến nào, xem {link:../templates/index.md|tham chiếu mẫu} — tài liệu đó được sinh ra từ tất cả điểm gọi {code}Response::view(){/code}, đáng tin hơn danh sách viết tay.
+
+:: Biến do bên gọi cung cấp
+
+Các biến trong mẫu đến từ mảng trong {code}Response::view('login', [...]){/code}; skin không thể tự nhiên đòi thêm một biến. Muốn mẫu có thêm biến thì chỉ còn cách sửa mã lõi — vì vậy {b}khi ghi đè mẫu hãy dùng đúng các biến gốc{/b}, đừng tự thêm.
+
+Một ví dụ thực tế (các biến của {code}templates/login.php{/code}):
+
+::code php
+/**
+ * @var string $error
+ * @var bool $success
+ * @var string $redirect_to
+ * @var bool $requireCaptcha
+ * @var array $failedMethods
+ * @var array $methods
+ */
+::end
+
+Khi thay đổi giao diện, giữ nguyên tất cả các biến này và chỉ sửa cấu trúc HTML cùng class.
+
+:: Vỏ ngoài trang và cấp bậc nội dung
+
+Layout ({code}layouts/{/code}) đảm nhiệm vỏ ngoài, mẫu ({code}templates/{/code}) đảm nhiệm nội dung. Hai việc tách bạch:
+
+::* Chỉ đổi đầu/cuối trang → sửa layout
+::* Chỉ đổi phần bên trong của một trang nào đó → sửa mẫu
+::* Đổi màu sắc → sửa biến CSS (xem {link:assets.md|Tài nguyên tĩnh})
+
+Chép toàn bộ HTML của trang vào mẫu và để layout chỉ còn {code}$content{/code} cũng chạy được, nhưng khi ấy lõi cập nhật layout (ví dụ thêm meta mới) thì bạn sẽ tụt lại phía sau. {b}Nếu chỉ cần sửa layout thì đừng chép mẫu.{/b}
+
+:: Ba chế độ của trang chủ
+
+Trang chủ không phải một mẫu cố định; nó tùy thuộc cách cấu hình "Trang chủ" trong bảng điều khiển:
+
+::table
+| Chế độ | Kết xuất |
+| --- | --- |
+| Mặc định | {code}templates/home.php{/code} |
+| Chỉ định trang Pages | {code}templates/home-page.php{/code} (nội dung đến từ nội dung trang) |
+| {code}config/home-*.php{/code} | {code}templates/home-custom.php{/code} (vỏ ngoài; nội dung do tệp đó trả về) |
+::end
+
+Ghi đè {code}home.php{/code} chỉ ảnh hưởng đến chế độ đầu tiên. Chủ trang web đổi chế độ thì phần ghi đè của bạn không còn tác dụng — đây là hành vi dự kiến, không phải lỗi.
+
+:: Mảnh riêng của skin
+
+Skin có thể có {code}partials/{/code} riêng, layout {code}require{/code} trực tiếp:
+
+::code php
+<?php require __DIR__ . '/../partials/header-ad.php'; ?>
+::end
+
+{b}Mảnh không định để bị ghi đè thì viết như vậy không sao{/b}; nếu cũng muốn mảnh này được skin khác thay thế cho "skin hiện tại" (ví dụ bạn làm một gia đình skin), hãy đặt nó vào {code}templates/{/code} và lấy bằng {code}Skins::template(){/code}:
+
+::code php
+<?php require \Nomen\Src\Skins::template('_site_sky'); ?>
+::end
+
+Hai mảnh công cộng của lõi ({code}_lang_picker{/code}, {code}_mobile_menu{/code}) đúng là cách dùng này; skin có thể ghi đè, plugin cũng có thể tái sử dụng.
+
+:: Đừng sửa tệp của lõi
+
+{code}templates/{/code} và {code}public/css/{/code} thuộc về lõi; skin sửa thì lần nâng cấp sau sẽ ghi đè. Mọi thay đổi hãy để trong thư mục skin:
+
+::code
+skins/example/
+├── layouts/
+├── templates/
+├── partials/
+├── i18n/
+└── assets/          由 /skin-assets/example/ 发出
+::end
+
+:: Danh sách kiểm tra
+
+::* [ ] Các biến trong mẫu bị ghi đè không thiếu biến nào
+::* [ ] {code}method{/code} / {code}action{/code} / tên trường / trường CSRF của biểu mẫu đều không bị đụng
+::* [ ] Đã chuyển lần lượt ba chế độ của trang chủ và xem qua
+::* [ ] Đổi về skin mặc định, trang vẫn hoạt động bình thường (cho thấy phần ghi đè không làm ô nhiễm lõi)

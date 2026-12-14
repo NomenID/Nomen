@@ -1,0 +1,176 @@
+<h1>Шаблони та ресурси</h1>
+
+HTML плагіна має лише два шляхи: PHP-файли в {code}templates/{/code} або пряме збирання рядка у функції-обробнику. {b}HTML довший за двадцять рядків не збирайте вручну{/b}
+кладіть його в шаблон — тоді тема оформлення зможе його замінити.
+
+:: Шаблони
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        面板正文
+│   └── list.php          列表页
+├── layouts/
+│   └── wide.php          插件自带的布局（可选）
+└── assets/
+    └── example.css
+::end
+
+Рендеринг:
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+::end
+
+Після {code}@{/code} іде slug плагіна. Змінні, доступні в шаблоні, — це ключі масиву другого параметра (він проходить через {code}extract(){/code}), тому:
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+
+Коментар {code}@var{/code} на початку файлу — для людей, він не обов'язковий, але PHP-редактор використовує його для автодоповнення, тож його варто писати.
+
+{b}Весь вивід потрібно екранувати.{/b} Шаблон — це чистий PHP, автоматичного екранування тут немає; {code}<?= $row['title'] ?>{/code} — це вже XSS.
+
+::: Тема оформлення може замінити
+
+Порядок пошуку ({code}Skins::template(){/code}):
+
+::# Поточна тема оформлення {code}skins/<skin>/templates/@example/list.php{/code}
+::# Типова тема оформлення {code}skins/<skin>/templates/@example/list.php{/code}
+::# Сам плагін {code}plugins/example/templates/list.php{/code}
+
+Власні макети плагіна працюють так само: тема кладе їх у {code}skins/<skin>/layouts/@example/wide.php{/code}. Тож плагін відповідає за вміст, тема — за вигляд,
+коли адміністратор сайту змінює тему, сторінки плагіна змінюються разом із нею.
+
+::: Спільні фрагменти не копіюйте самі
+
+Для готових фрагментів сайту використовуйте те, що надає ядро, не заводьте власну копію в плагіні:
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+::end
+
+{code}Skins::template(){/code} повертає шлях, його {code}require{/code}-ять, а змінні беруться з поточного контексту. Тема може замінювати й ці фрагменти.
+
+:: Статичні ресурси
+
+Кладіть їх у {code}plugins/example/assets/{/code}; роздаються вони через уже зареєстрований ядром маршрут {code}/plugin-assets/<slug>/<path>{/code}.
+
+Найкраще оголосити їх у маніфесті — макет додасть їх автоматично, до того ж можна вказати залежності та те, лише на яких сторінках вони завантажуються:
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+
+{code}when{/code} — це символ підстановки для шляхів; якщо порожній — значить увесь сайт. Деталі полів дивіться в {link:manifest.md#assets|полях маніфесту}.
+
+Якщо рішення про те, що завантажувати, залежить від значень під час виконання, реєструйте це в {code}boot{/code}:
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+
+Обидва способи об'єднуються з видаленням дублікатів, причому оголошені в маніфесті йдуть першими.
+
+Щоб отримати адресу ресурсу (коли вручну пишете {code}<img>{/code} у шаблоні):
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+
+{code}assetUrl(){/code} згенерує {code}/plugin-assets/example/icon.svg?v=<перші 8 символів хешу вмісту>{/code} — змінили файл, адреса змінилася, {code}?v={/code} правити вручну не доведеться.
+
+::: Що можна роздавати
+
+::table
+| Тип | Розширення |
+| --- | --- |
+| Стилі | css |
+| Скрипти | js |
+| Зображення | svg png jpg jpeg gif webp ico |
+| Шрифти | woff woff2 ttf |
+| Дані | json |
+::end
+
+Решта типів завжди віддає 404. {code}.php{/code}, {code}.sql{/code}, {code}.env{/code} та подібні не роздаються ніколи, а шлях не може вийти за межі {code}assets/{/code}.
+
+Відповіді ресурсів несуть заголовок {code}Cache-Control: public, max-age=604800{/code} (7 днів). {b}Коли файл змінили, а номер версії не змінився{/b}, CDN і браузер можуть досі тримати стару копію;
+номер версії на основі mtime у {code}assetUrl(){/code} це вирішує, а якщо пишете адресу вручну — додайте {code}?v=<8 випадкових символів>{/code} самі.
+
+::: CSS зі змінними сайту
+
+Стилі плагіна мають слідувати за світлою/темною темою сайту, не зашивайте кольори жорстко:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+
+Другий параметр {code}var(){/code} — це резервне значення; його використовують, коли тема не визначила цю змінну. Повну таблицю змінних дивіться в {link:../skin-dev/assets.md|статичних ресурсах теми оформлення}.
+Фірмовий колір — лише для акцентів, не заливайте ним суцільні блоки.
+
+:: Доповнення інших компонентів
+
+Буває, що плагін не виводить сторінку, а додає можливості якомусь компоненту ядра. Домовленість така: {b}глобальний об'єкт + виявлення можливостей{/b}; якщо ядро його не знаходить, воно деградує:
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+    }
+};
+::end
+
+На боці ядра:
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // 用插件给的能力
+} else {
+    // 降级：显示文字让用户手动输
+}
+::end
+
+Наявний приклад — плагін {code}totp-qr{/code}: він малює в браузері QR-код для двоетапної перевірки, секретний ключ не покидає сайт; коли плагін не встановлено, сторінка налаштувань показує лише текст ключа.
+Пишучи такі плагіни, пам'ятайте: {b}ядро має працювати, навіть не знаючи про ваше існування{/b}; не допускайте, щоб без плагіна був білий екран.
+
+:: Контрольний список
+
+::* [ ] Кожен {code}<?={/code} у шаблоні обгорнуто в {code}htmlspecialchars(){/code}
+::* [ ] {code}@<slug>{/code} збігається з назвою каталогу
+::* [ ] Ресурси зареєстровані через {code}Plugins::style(){/code} / {code}script(){/code}; у шаблоні немає вручну написаних {code}<link>{/code}
+::* [ ] Кольори беруться з CSS-змінних; перевірено і світлу, і темну теми
+::* [ ] Відкривали на телефоні (сторінки списків плагіна найчастіше виходять за межі по горизонталі)

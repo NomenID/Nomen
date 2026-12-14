@@ -1,0 +1,58 @@
+<h1>Tìm kiếm</h1>
+
+Tìm kiếm là plugin đi kèm gói ({code}plugins/search/{/code}) và {b}không bật theo mặc định{/b}. Nó tìm trong các trang đã xuất bản của plugin Pages; bản nháp không xuất hiện.
+
+:: Bật
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} là điểm gắn kết; cũng có thể đổi từ «Điểm truy cập» trong khu vực quản trị.
+
+:: Bộ máy
+
+::table
+| {code}engine{/code} | Mô tả |
+| --- | --- |
+| {code}db{/code} (mặc định) | Chạy {code}LIKE{/code} trên bảng {code}pages{/code}; kết quả khớp tiêu đề đứng trước. Không cần cài gì |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | Giống OpenSearch, cấu hình viết trong phần {code}elasticsearch{/code} |
+::end
+
+Khi không kết nối được bộ máy ngoài, {b}tự động quay về {code}db{/code}{/b}, chỉ ghi một dòng vào nhật ký; ô tìm kiếm không trả 500.
+
+:: Xây dựng chỉ mục
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} không cần xây chỉ mục. {code}--fresh{/code} có cửa sổ thời gian (xóa trước rồi mới điền); cách trang lớn đạt gián đoạn bằng không, xem
+{link:integrate/search-backends.md|Backend tìm kiếm}.
+
+:: Giao diện
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+Trả về {code}total{/code}, {code}engine{/code}, {code}results{/code} từ {code}query.search{/code} ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: Chi tiết
+
+Mục cấu hình, bộ đệm, tách từ tiếng Trung, cửa sổ xây lại: xem {link:plugins/search.md|Plugin chính thức / Search} và
+{link:integrate/search-backends.md|Backend tìm kiếm}.

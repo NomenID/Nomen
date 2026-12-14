@@ -1,0 +1,134 @@
+<h1>反向代理與 CDN</h1>
+
+放在 nginx + Cloudflare 後面是最常見的部署。這一頁是「必須配對的那幾處」和「出了怪事查哪裡」。
+
+:: root 指向 public
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+::end
+
+{b}root 必須是 {code}public/{/code}{/b}，不是專案根。專案根下有 {code}config/{/code}、{code}docs/{/code}、{code}data/{/code}，指錯了整個站點的密碼和設定
+都能被下載。
+
+:: 偽靜態
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+::* 少了 {code}try_files{/code}：只有首頁能開，{code}/login{/code} 全是 404。
+::* 少了 {code}$uri/{/code}：目錄型位址（{code}/w/{/code}）會 404。
+::* 寶塔：站點設定 → 偽靜態，貼這一段。
+
+不用偽靜態的站點把 {code}config/installed.php{/code} 的 {code}app.pretty_urls{/code} 設成 {code}false{/code}，改用 {code}index.php?page={/code}。
+
+:: 兩個必須放行的路徑
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{b}{code}/plugin-assets/{/code}{/b}：很多控制台的 vhost 自帶 {code}location ~ .*\.(js|css)?${/code}，會搶在 PHP 前面去磁碟找
+{code}/plugin-assets/xxx/portal.css{/code}，找不到就 404。表現是「頁面能開，但外掛程式的樣式和腳本全丟」。
+{code}^~{/code} 前綴匹配優先於正則，保證它一定進 PHP。
+
+{b}{code}/.well-known/{/code}{/b}：OIDC 的探索文件。不放行的表現是「探索文件 404，其它 OAuth 端點都正常」——對接方
+第一步就卡住，而且看起來像沒實作 OIDC。
+
+:: 真實 IP
+
+工作階段、限流、登入防護都按 IP 計算。前面有 CDN 時，PHP 看到的都是 CDN 的 IP，等於全站共用一個限流桶。
+
+::code nginx
+set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+real_ip_header CF-Connecting-IP;
+::end
+
+配好之後在日誌裡抽查一條，確認記的是訪客 IP。{b}別信 {code}X-Forwarded-For{/code} 的第一段{/b}，那是用戶端可以隨便寫的，
+Cloudflare 會把真實 IP 放在 {code}CF-Connecting-IP{/code} 裡。
+
+限流相關的坑：{code}login_ip_hard_limit{/code} 是每分鐘 20 次。CDN 沒透傳真實 IP 時，一個辦公室的人同時登入就能觸發。
+
+:: 快取
+
+::table
+| 內容 | 該不該快取 |
+| --- | --- |
+| HTML 頁面 | 不快取（動態，帶工作階段狀態） |
+| {code}/css/*{/code} {code}/js/*{/code} {code}/assets/*{/code} | 快取，靠 {code}?v={/code} 換版本 |
+| {code}/plugin-assets/*{/code} | 快取，版本是檔案修改時間 |
+| {code}/.well-known/*{/code} | 短快取（5 分鐘）即可 |
+| {code}/oauth/*{/code} {code}/api/*{/code} | 絕不快取 |
+::end
+
+Cloudflare 預設會快取副檔名像靜態資源的回應。{b}判斷某個位址是快取還是回源{/b}：
+
+::code bash
+curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
+# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
+::end
+
+{code}BYPASS{/code} 不是錯誤，意思是這次沒走快取、回源了；{code}DYNAMIC{/code} 是動態內容不快取。
+
+{b}404 也會被快取{/b}（源站 404 帶 {code}Cache-Control{/code} 時）。修好之後舊位址還 404，先看 {code}cf-cache-status{/code}。
+繞開的辦法是換 {code}?v={/code}，讓 URL 變掉。
+
+靜態資源帶 {code}Set-Cookie{/code}（有些 WAF 會加）時 CF 不快取，這是控制台 WAF 的行為，不是 Nomen 的問題。
+
+:: HTTPS
+
+::* 全站 HTTPS，HTTP 301 轉過去。{code}base_url{/code} 填 {code}https://{/code}。
+::* {code}webauthn_origin{/code} 必須和瀏覽器網址列一致，否則生物辨識註冊會失敗（{code}SecurityError{/code}）。
+::* OAuth 的 {code}redirect_uri{/code} 也必須是 https（除了 {code}localhost{/code}）。
+
+:: 子路徑部署
+
+{b}不推薦{/b}，但能跑：
+
+::code nginx
+location /nomen/ {
+    alias /www/wwwroot/nomen/public/;
+    try_files $uri $uri/ /nomen/index.php$is_args$args;
+}
+::end
+
+要同時改 {code}config/brand.php{/code} 的 {code}base_url{/code} 帶上 {code}/nomen{/code}，否則產生的連結、canonical、OAuth 回呼都會指向
+根路徑。很多地方組的是絕對路徑，子路徑下容易漏一處；能用子網域就用子網域。
+
+:: 檔案權限
+
+::code bash
+chown -R www:www /www/wwwroot/<站点>
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+::end
+
+要寫入的目錄：{code}data/{/code}、{code}public/assets/{avatars,recovery,develops}/{/code}、{code}public/assets/skins/{/code}。
+發布包裡解出來的檔案常常是 666，上線前統一改成 644。
+
+:: 控制台的常見攔截
+
+::* {b}{code}.user.ini{/code} 被 {code}chattr +i{/code}{/b}：{code}rsync --delete{/code} 會報 23 號錯誤，部署時排除它。
+::* {b}敏感檔案規則按結尾攔{/b}：{code}/license{/code}、{code}/w/changelog{/code} 這種位址可能被規則命中，頁面有內容但狀態碼 404。
+   放行寫在站點的 extension conf 裡。
+::* {b}控制台重寫 vhost{/b}：在控制台裡改過站點設定之後，{code}grep{/code} 一遍上面這幾段還在不在。
+
+:: 檢查清單
+
+::* [ ] root 指到 {code}public/{/code}
+::* [ ] {code}try_files{/code} 帶 {code}$uri/{/code}
+::* [ ] {code}/plugin-assets/{/code} 和 {code}/.well-known/{/code} 放行
+::* [ ] CDN 透傳真實 IP
+::* [ ] HTML 不快取，靜態資源帶 {code}?v={/code}
+::* [ ] {code}base_url{/code} / {code}webauthn_origin{/code} 和實際位址一致
+::* [ ] 檔案擁有者 {code}www:www{/code}，檔案 644、目錄 755

@@ -1,0 +1,73 @@
+<h1>外掛</h1>
+
+外掛是 {code}plugins/<slug>/{/code} 目錄加一份 {code}plugin.json{/code}。裝外掛不改核心程式碼：目錄放進 {code}plugins/{/code}，
+名字寫進 {code}config/plugins.php{/code} 的 {code}enabled{/code}。
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: 狀態三態
+
+::table
+| 狀態 | 意思 |
+| --- | --- |
+| 啟用 | 正常載入 |
+| 未啟用 | 在 {code}plugins/{/code} 裡但不在 {code}enabled{/code} 裡 |
+| 啟用但載入失敗 | 在 {code}enabled{/code} 裡但被跳過了，上一行有原因（版本不滿足 / 缺 PHP 擴充 / 類別不可呼叫） |
+::end
+
+載入失敗{b}不會讓站點報錯{/b}，只在 {code}error_log{/code} 裡記一行。外掛「突然沒反應」先看這個狀態。
+
+:: 隨包與獨立
+
+::* 隨包六個：{code}pages{/code}、{code}open-platform{/code}、{code}geoip{/code}、{code}totp-qr{/code}、{code}search{/code}、{code}api-code{/code}（{code}search{/code} 和 {code}api-code{/code} 裝好預設關閉）。
+::* 不隨包：{code}quick-central-login{/code}、{code}site-notice{/code}，自己 clone。
+::* 每個都是獨立倉庫、Apache-2.0，跟核心版本節奏無關。
+
+清單見 {link:plugins/index.md|官方外掛}。
+
+:: 核心保持通用
+
+Nomen 核心只放所有站點都會用到的東西。某個站特有的流程、頁面、登入方式、驗證元件，應該做成外掛，
+而不是改核心——否則那個站每次升級都要維護一個分叉。第一方站點也按這個規矩來：核心是上游依賴，
+站點定製放在 {code}plugins/{/code} 裡。登入 / 註冊 / 兩步驟驗證頁的前端擴充點見
+{link:plugin-dev/ui-slots.md|前端插槽}。
+
+:: 設定檔放哪
+
+外掛設定在 {code}config/plugins/<slug>.json{/code}，不在外掛目錄裡。升級外掛不會覆蓋站點管理員的設定。
+
+::code json
+{"base_path": "/w"}
+::end
+
+讀的時候合併到預設值上，檔案不存在就用預設值。後台「掛載點」改路徑時寫的就是這個檔案。
+
+:: 自己寫
+
+從骨架開始：{url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| 主題 | 文件 |
+| --- | --- |
+| 目錄、清單、第一次改動 | {link:plugin-dev/index.md|寫一個外掛} |
+| 清單每個欄位 | {link:plugin-dev/manifest.md|清單欄位} |
+| 鉤子 | {link:plugin-dev/hooks.md|鉤子} |
+| 頁面與路由 | {link:plugin-dev/pages-and-routes.md|頁面與路由} |
+| 後台頁面 | {link:plugin-dev/admin-pages.md|後台頁面} |
+| 模板與資源 | {link:plugin-dev/templates-and-assets.md|模板與資源} |
+| 建表與命令 | {link:plugin-dev/migrations.md|遷移與命令} |
+| 站點 API | {link:plugin-dev/api.md|站點 API} |
+| 多語言 | {link:plugin-dev/i18n.md|多語言} |
+| 發版 | {link:plugin-dev/release.md|發布外掛} |
+::end
+
+鉤子的完整清單在 {link:hooks/index.md|鉤子參考}（那份是生成的，程式碼裡刪了鉤子而文件沒跟上時 CI 會報錯）。
+
+:: 別做的事
+
+::* {b}不要 ALTER 核心表{/b}。核心表結構不是外掛 API，升級會變。
+::* {b}不要把 {code}vendor/{/code} 塞進外掛目錄{/b}。依賴裝到專案根目錄。
+::* {b}不要把金鑰、令牌寫進活動日誌或通知正文{/b}。
+::* {b}外掛跑的是全權限 PHP{/b}。只裝信得過的。
