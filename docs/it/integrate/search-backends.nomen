@@ -1,0 +1,122 @@
+<h1>Backend di ricerca</h1>
+
+Il plugin di ricerca ({code}search{/code}) interroga direttamente il database per impostazione predefinita e funziona subito dopo l'installazione. Quando le pagine aumentano, puoi passare a Meilisearch, OpenSearch o
+Elasticsearch.
+
+{b}Prima di cambiare motore, verifica che serva davvero{/b}: il motore del database funziona ancora su una scala di decine di migliaia di pagine (query {code}LIKE{/code} + indici), passare a un motore esterno significa avere un
+servizio in più da mantenere, da sottoporre a backup e che può andare giù.
+
+:: Configurazione
+
+{code}config/plugins/search.json{/code}:
+
+::code json
+{
+    "engine": "meilisearch",
+    "per_page": 10,
+    "cache_ttl": 300,
+    "meilisearch": {
+        "host": "http://127.0.0.1:7700",
+        "api_key": "<chiave-di-ricerca>",
+        "index": "nomen_pages"
+    }
+}
+::end
+
+::table
+| Chiave | Descrizione |
+| --- | --- |
+| {code}engine{/code} | {code}db{/code} / {code}meilisearch{/code} / {code}opensearch{/code} / {code}elasticsearch{/code} |
+| {code}per_page{/code} | Risultati per pagina, 1–50, predefinito 10 |
+| {code}cache_ttl{/code} | Secondi di cache dei risultati, predefinito 300; {code}0{/code} disattiva la cache |
+| {code}<engine>{/code} | Parametri di connessione del motore corrispondente |
+::end
+
+Parametri dei vari motori:
+
+::table
+| Motore | Chiavi |
+| --- | --- |
+| {code}meilisearch{/code} | {code}host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+::end
+
+{code}host{/code} può essere senza la barra finale; il codice la gestisce. {code}index{/code} predefinito {code}nomen_pages{/code}.
+
+{b}Se il motore è configurato male o non raggiungibile, si torna automaticamente al database{/b}: la pagina di ricerca non mostra errori, solo è più lenta. Quindi se «hai configurato Meili ma sembra non funzionare»,
+guarda prima i log degli errori.
+
+:: Creazione dell'indice
+
+::code bash
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::* Senza {code}--fresh{/code}: aggiunge solo i nuovi documenti (sovrascrive per slug).
+::* Con {code}--fresh{/code}: {b}prima cancella tutti i documenti nell'indice con lo stesso nome{/b}, poi invia tutto di nuovo.
+
+Quando {code}engine{/code} è {code}db{/code}, questo comando non fa nulla e ti dice direttamente che non serve creare un indice.
+
+:: Finestra della ricostruzione completa
+
+{code}--fresh{/code} è «svuota sul posto e riempi»: tra lo svuotamento e il riempimento, la ricerca è vuota. Con poche centinaia di pagine servono secondi; con decine di migliaia, forse decine di secondi.
+
+{b}Se il sito è grande e non vuoi interruzioni{/b}, non usare {code}--fresh{/code}; fai invece due passaggi:
+
+::# Crea manualmente un nuovo nome di indice in Meilisearch (per esempio {code}nomen_pages_new{/code}), punta {code}index{/code} in
+  {code}config/plugins/search.json{/code} a quel nome, esegui {code}search:reindex{/code} una volta senza {code}--fresh{/code} (il nuovo indice è comunque vuoto).
+::# Dopo l'invio, riporta {code}index{/code} al nome definitivo, scambia in modo atomico con {code}POST /swap-indexes{/code} di Meilisearch, poi elimina il vecchio indice.
+
+{b}Per i siti il cui disco non può contenere due copie «vecchia + nuova», la scelta spetta a te{/b}: {code}--fresh{/code} ha una finestra vuota, lo swap richiede uno spazio in più.
+
+:: Dove installare Meilisearch
+
+Se la macchina ha un disco meccanico, {b}l'indice deve stare su un disco veloce{/b}. Nei test, mettendo l'indice LMDB di Meilisearch su un disco lento, la latenza di ricerca è passata da 60 ms a 9,6 secondi.
+Log e backup con lettura/scrittura sequenziale vanno bene su un disco lento; i dati con letture casuali intense no.
+
+::code bash
+# verifica la directory dei dati
+grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
+::end
+
+In produzione, dai a Meilisearch almeno un processo dedicato e una {code}master_key{/code}; usa una chiave di ricerca in sola lettura come {code}api_key{/code} e non mettere la admin key nella configurazione del plugin,
+il plugin serve solo a scrivere documenti e cercare.
+
+:: Cosa va nell'indice
+
+Il plugin invia le {b}pagine Pages pubblicate{/b}: titolo, riassunto, testo del corpo in chiaro, slug, data di aggiornamento. Se dopo {code}--fresh{/code} la pagina di ricerca non trova nulla,
+controlla in questo ordine:
+
+::# La pagina è {code}published{/code} (le bozze non entrano nell'indice).
+::# Il numero di righe in output di {code}search:reindex{/code} corrisponde al numero di pagine nel pannello di amministrazione.
+::# Il nome {code}index{/code} nel motore corrisponde alla configurazione (maiuscole/minuscole, spazi in più).
+
+:: Pagina di ricerca
+
+Il punto di montaggio predefinito è {code}/search{/code}; puoi cambiarlo nel pannello di amministrazione, sezione «Punti di accesso». La stringa di query è {code}?q={/code}; il numero di pagina è {code}?page={/code}.
+
+Puoi anche usare l'API del sito:
+
+::code
+GET /nomen-api?action=query&list=search&srsearch=<parola-chiave>
+::end
+
+Il risultato include il campo {code}engine{/code}, che indica quale motore ha risposto questa volta, utile durante la risoluzione dei problemi.
+
+:: Cache
+
+{code}cache_ttl{/code} predefinito 300 secondi. I risultati di ricerca sono memorizzati in cache per «motore + parola chiave + numero di pagina + risultati per pagina», quindi:
+
+::* Dopo aver modificato il contenuto di una pagina, la ricerca lo riflette al massimo dopo 5 minuti; per un effetto immediato, svuota la cache.
+::* Il backend della cache è quello unificato del sito (Redis / file / database); senza Redis configurato, ricade sui file.
+
+:: Lista di controllo
+
+::* [ ] {code}engine{/code} è scritto correttamente
+::* [ ] {code}host{/code} è raggiungibile dal sito ({code}curl http://127.0.0.1:7700/health{/code})
+::* [ ] {code}api_key{/code} è una chiave di ricerca, non la master key
+::* [ ] {code}search:reindex{/code} è stato eseguito e i conteggi corrispondono
+::* [ ] Per i siti grandi, prima della ricostruzione hai verificato lo spazio su disco e che la finestra sia accettabile
+::* [ ] Il tempo di cache è stato regolato in base alla frequenza di aggiornamento dei contenuti

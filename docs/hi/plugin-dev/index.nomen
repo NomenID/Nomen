@@ -1,0 +1,134 @@
+<h1>प्लगइन लिखना</h1>
+
+प्लगइन एक निर्देशिका {code}plugins/<slug>/{/code} है जिसमें {code}plugin.json{/code} होता है। प्लगइन इंस्टॉल करने के लिए कोर कोड बदलने की ज़रूरत नहीं है: इसे {code}plugins/{/code} में रखें और
+{code}php bin/nomen plugins enable <slug>{/code} से सक्षम करें (यह निर्देशिका का नाम {code}config/plugins.php{/code} के {code}enabled{/code} में लिख देता है)।
+
+यह लेख स्केलेटन रिपॉज़िटरी से शुरू करके, कदम दर कदम एक काम करने वाला प्लगइन बनाता है। आगे के लेख क्रमशः मैनिफेस्ट, हुक, पेज, एडमिन पेज, टेम्पलेट, फ्रंट-एंड स्लॉट,
+माइग्रेशन, API और बहुभाषा समर्थन के बारे में बताते हैं।
+
+:: 1. स्केलेटन प्राप्त करें
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+या फिर निर्देशिका की एक प्रति बना लें। स्केलेटन में पहले से ही एक विशेष पेज, एक हुक और एक स्टाइलशीट है:
+
+::code
+example/
+├── plugin.json            清單
+├── src/Plugin.php         boot + 鉤子處理函數
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+इसे सक्षम करें:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+यह कदम प्लगइन के अपने माइग्रेशन चलाता है, मैनिफेस्ट के {code}install{/code} / {code}enable{/code} कॉलबैक को बुलाता है, फिर {code}config/plugins.php{/code} लिखता है।
+आप उस फ़ाइल के {code}enabled{/code} ऐरे को सीधे भी बदल सकते हैं — असर वही है, बस कॉलबैक छूट जाते हैं।
+
+{code}/special/example{/code} पर जाएँ — स्केलेटन के साथ आने वाली छोटी तालिका दिखेगी; साइन-इन पेज के ऊपर एक नोटिस की पंक्ति और जुड़ जाएगी।
+
+::code bash
+php bin/nomen plugins list
+::end
+
+सभी प्लगइन और उनकी तीन अवस्थाएँ सूचीबद्ध होती हैं: {code}सक्षम{/code} / {code}सक्षम नहीं{/code} / {code}सक्षम लेकिन लोड विफल{/code}। लोड में विफल पंक्ति के ऊपर आमतौर पर कारण की एक पंक्ति भी होती है, जैसे
+{code}Nomen >=1.5.0 आवश्यक, वर्तमान 1.3.10{/code}।
+
+:: 2. अनुरोध आने पर क्या होता है
+
+::# {code}public/index.php{/code} {code}Plugins::boot(){/code} को बुलाता है।
+::# {code}config/plugins.php{/code} का {code}enabled{/code} पढ़ता है, {code}requires.plugins{/code} के अनुसार क्रम लगाता है, फिर हर {code}plugins/<slug>/plugin.json{/code} पढ़ता है।
+::# {code}requires{/code} (Nomen संस्करण, PHP एक्सटेंशन, निर्भर प्लगइन) की जाँच करता है। पूरा न होने पर प्लगइन छोड़ दिया जाता है, {code}error_log{/code} में एक पंक्ति लिखी जाती है और पेज पर कुछ नहीं दिखता।
+::# {code}autoload{/code} का PSR-4 उपसर्ग पंजीकृत करता है, {code}hooks{/code}, {code}provides{/code}, {code}permissions{/code}, {code}settings{/code}, पेज, माउंट पॉइंट, {code}assets{/code},
+  {code}schedule{/code} जोड़ता है, और सबसे अंत में {code}boot{/code} को बुलाता है।
+::# कोर रूट प्लगइन रूट के बाद पंजीकृत होते हैं, इसलिए प्लगइन {code}/login{/code}, {code}/oauth/*{/code} जैसे प्रवेश बिंदुओं को ओवरराइड नहीं कर सकते।
+
+{code}boot{/code} केवल एक बार चलता है और रूट, एडमिन पेज और CLI कमांड पंजीकृत करने के लिए उपयुक्त है। {code}boot{/code} में डेटाबेस क्वेरी, मेल भेजना या लॉग लिखना{b}नहीं{/b} चाहिए — यह हर अनुरोध पर चलता है।
+
+:: 3. पहला बदलाव: स्लग बदलें
+
+स्केलेटन का स्लग {code}example{/code} है। इसे अपने नाम (जैसे {code}bookmarks{/code}) में बदलने के लिए चार जगह बदलनी होंगी:
+
+::table
+| जगह | क्या बदलें |
+| --- | --- |
+| निर्देशिका का नाम | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}, {code}description{/code}, {code}autoload{/code} का उपसर्ग, {code}boot{/code} और हुक में क्लास के नाम |
+| {code}src/Plugin.php{/code} | {code}namespace Nomen\Plugin\Bookmarks;{/code} वाली पंक्ति |
+| {code}Assets{/code} का पंजीकरण | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}, साथ ही रिसोर्स फ़ाइल का नाम |
+::end
+
+नेमस्पेस उपसर्ग का चलन है {code}Nomen\Plugin\<पहले अक्षर को कैपिटल किया हुआ स्लग>{/code}, और निर्देशिका {code}src/{/code} है। क्लास के नाम और फ़ाइल के नाम मेल खाने चाहिए, तभी PSR-4 उन्हें ढूँढ पाता है।
+
+:: 4. यह पेज बदलें
+
+{code}src/Plugin.php{/code} का {code}renderStatus(){/code} एक HTML स्ट्रिंग लौटाता है और कोर उसे विशेष पेज के शेल में रखता है:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<टेम्पलेट>', $डेटा){/code} {code}templates/status.php{/code} को रेंडर करता है और परिणाम को स्ट्रिंग के रूप में लौटाता है। डेटा एसोसिएटिव ऐरे के रूप में भेजा जाता है और
+टेम्पलेट में सीधे वेरिएबल की तरह इस्तेमाल होता है ({code}extract(){/code} किया हुआ)।
+
+टेम्पलेट में हर आउटपुट को एस्केप करना ज़रूरी है, यह कड़ी शर्त है:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. टेक्स्ट बदलने का मतलब शब्दकोश बदलना है
+
+{code}t(){/code} की कुंजी{b}अंग्रेज़ी का मूल वाक्य{/b} है, कोई छोटा पहचानकर्ता नहीं। {code}t('Bookmarks'){/code} अंग्रेज़ी साइट पर वैसा ही आउटपुट होता है; चीनी साइट पर
+{code}i18n/zh-hans.json{/code} में {code}"Bookmarks"{/code} के लिए अनुवाद ढूँढा जाता है; न मिले तो अंग्रेज़ी के मूल वाक्य पर वापस आ जाता है।
+
+इसलिए एक नया टेक्स्ट जोड़ने के लिए दो काम करने होते हैं: कोड में {code}t('English sentence.'){/code} लिखें, फिर उस वाक्य को {code}i18n/en.json{/code} (कुंजी=मान) और
+{code}i18n/zh-hans.json{/code} (कुंजी=चीनी अनुवाद) में जोड़ें। बाकी भाषाएँ न हों तो सिर्फ़ अंग्रेज़ी पर वापस आती हैं, कोई त्रुटि नहीं होती।
+
+:: 6. डिबगिंग
+
+::* {b}सफ़ेद स्क्रीन / 500{/b}: PHP एरर लॉग देखें ({code}/www/wwwlogs/<डोमेन>.error.log{/code}, लोकल में {code}php -S{/code} का आउटपुट)। प्लगइन का लोड विफल होना ज़रूरी नहीं कि घातक त्रुटि हो; {code}plugins list{/code} में यह चिह्नित होता है।
+::* {b}बदलाव असर नहीं कर रहा{/b}: opcache चालू है और टाइमस्टैम्प जाँच बंद है तो PHP-FPM को reload करें; शुद्ध PHP फ़ाइलें सेव करके रिफ्रेश करने पर आमतौर पर तुरंत असर करती हैं।
+::* {b}रूट 404{/b}: {code}Plugins::route(){/code} सिर्फ़ {code}boot{/code} के अंदर काम करता है; {code}plugin.json{/code} में माउंट पॉइंट घोषित होने पर भी रूट खुद पंजीकृत करने होते हैं।
+::* {b}हुक नहीं चल रहा{/b}: पहले {code}php bin/nomen plugins list{/code} से पक्का करें कि प्लगइन {code}सक्षम{/code} है, फिर मैनिफेस्ट के {code}hooks{/code} में क्लास और मेथड के नाम सही लिखे हैं या नहीं देखें।
+
+:: 7. क्या न करें
+
+::* {b}कोर टेबल को ALTER न करें।{/b} कोर टेबल की संरचना प्लगइन API नहीं है और अपग्रेड के समय बदलती है। डेटा रखना हो तो प्लगइन की अपनी टेबल इस्तेमाल करें (देखें
+  {link:migrations.md|माइग्रेशन और कमांड})।
+::* {b}{code}vendor/{/code} को प्लगइन निर्देशिका में न डालें।{/b} निर्भरताएँ प्रोजेक्ट रूट पर इंस्टॉल करें, प्लगइन सीधे ऑटोलोडर का उपयोग करता है।
+::* {b}सीक्रेट, टोकन या पासवर्ड {code}ActivityLog{/code} या नोटिफ़िकेशन के मुख्य भाग में न लिखें।{/b} एडमिन क्षेत्र और CSV दोनों उन्हें निर्यात कर देते हैं।
+::* {b}प्लगइन पूर्ण-अनुमति वाला PHP चलाता है{/b}, यानी साइट कोड जैसी ही अनुमति। सिर्फ़ भरोसेमंद प्लगइन ही इंस्टॉल करें।
+
+:: आगे क्या
+
+::table
+| क्या देखना है | कहाँ जाएँ |
+| --- | --- |
+| {code}plugin.json{/code} का हर फ़ील्ड | {link:manifest.md|मैनिफेस्ट के फ़ील्ड} |
+| विवरण लिखना, सिंटैक्स पंजीकृत करना | {link:../nomencode.md|NomenCode} |
+| हुक लगाकर व्यवहार बदलना | {link:hooks.md|हुक} |
+| पेज, रूट और सार्वजनिक प्रवेश बिंदु जोड़ना | {link:pages-and-routes.md|पेज और रूट} |
+| एडमिन पेज जोड़ना | {link:admin-pages.md|एडमिन पेज} |
+| फ्रंट-एंड पेजों में UI जोड़ना | {link:ui-slots.md|फ्रंट-एंड स्लॉट} |
+| टेम्पलेट और स्थिर रिसोर्स | {link:templates-and-assets.md|टेम्पलेट और रिसोर्स} |
+| टेबल बनाना, माइग्रेशन चलाना, कमांड पंजीकृत करना | {link:migrations.md|माइग्रेशन और कमांड} |
+| सक्षम, अक्षम, अनइंस्टॉल, अपग्रेड | {link:lifecycle.md|लाइफ़साइकिल} |
+| {code}/nomen-api{/code} में मॉड्यूल जोड़ना | {link:api.md|साइट API} |
+| बहुभाषा | {link:i18n.md|बहुभाषा} |
+| रिलीज़ | {link:release.md|रिलीज़} |
+::end

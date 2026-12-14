@@ -1,0 +1,371 @@
+<h1>मैनिफेस्ट फ़ील्ड</h1>
+
+{code}plugin.json{/code} सख्त JSON है (इसमें {code}//{/code} टिप्पणियाँ नहीं लिखी जा सकतीं — एक भी गलत लाइन और पूरा प्लगइन लोड नहीं होगा)। न्यूनतम रूप से {code}name{/code}, {code}version{/code} और
+{code}autoload{/code} / {code}boot{/code} में से कम से कम एक चाहिए; बाकी ज़रूरत के अनुसार जोड़ें।
+
+स्केलेटन का मैनिफेस्ट:
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: फ़ील्ड अवलोकन
+
+::table
+| फ़ील्ड | प्रकार | विवरण |
+| --- | --- | --- |
+| {code}name{/code} | स्ट्रिंग | प्रदर्शित नाम, {code}/special/version{/code} पर सूचीबद्ध |
+| {code}version{/code} | स्ट्रिंग | प्लगइन का अपना संस्करण, कोर संस्करण से असंबंधित |
+| {code}description{/code} | स्ट्रिंग | {b}इसे अंग्रेज़ी स्रोत वाक्य के रूप में लिखें{/b}; रेंडर होने पर यह {code}t(){/code} से गुज़रता है; अनुवाद {code}i18n/<भाषा>.json{/code} में रखें |
+| {code}license{/code} | स्ट्रिंग | SPDX पहचानकर्ता, जैसे {code}Apache-2.0{/code}, {code}GPL-3.0-only{/code} |
+| {code}author{/code} | ऐरे | लेखक का नाम, एक या अधिक |
+| {code}homepage{/code} | स्ट्रिंग | प्लगइन के परिचय पृष्ठ का URL, {code}/special/version{/code} से लिंक किया जाता है |
+| {code}requires.Nomen{/code} | स्ट्रिंग | संस्करण बाधा जैसे {code}>=1.2.0{/code}, {code}>=1.5{/code}; पूरी न होने पर पूरा प्लगइन छोड़ दिया जाता है |
+| {code}requires.php{/code} | ऐरे | आवश्यक PHP एक्सटेंशन; एक भी न होने पर छोड़ दिया जाता है, जैसे {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | ऑब्जेक्ट | PSR-4: नेमस्पेस उपसर्ग → निर्देशिका, प्लगइन रूट के सापेक्ष |
+| {code}boot{/code} | ऐरे | {code}[क्लास, मेथड]{/code}, सभी रजिस्ट्रेशन के बाद एक बार कॉल किया जाता है |
+| {code}hooks{/code} | ऑब्जेक्ट | इवेंट नाम → कॉलबैक, देखें {link:hooks.md|हुक} |
+| {code}nomenCode{/code} | ऑब्जेक्ट | मैनिफेस्ट में NomenCode टैग / फ़ंक्शन / डिरेक्टिव रजिस्टर करें |
+| {code}provides{/code} | ऑब्जेक्ट | आपके द्वारा ट्रिगर किए जाने वाले हुक → विवरण; प्लगइन slug और डॉट से शुरू होना चाहिए; देखें {link:hooks.md#अपने-हुक|अपने हुक} |
+| {code}specialPages{/code} | ऑब्जेक्ट | {code}/special/<slug>{/code} पृष्ठ |
+| {code}adminPages{/code} | ऑब्जेक्ट | {code}/admin/<slug>{/code} पृष्ठ |
+| {code}mounts{/code} | ऑब्जेक्ट | सार्वजनिक माउंट पॉइंट की घोषणाएँ; एडमिन पैनल का «प्लगइन माउंट पॉइंट» पृष्ठ पथ दिखाता और बदलता है |
+| {code}requires.plugins{/code} | ऑब्जेक्ट | अन्य प्लगइन जिन पर आप निर्भर हैं, लोड क्रम तय करते हैं; न होने पर लोड नहीं होता |
+| {code}requires.message{/code} | स्ट्रिंग | NomenCode में पूर्वापेक्षाएँ समझाएँ; न लिखने पर एडमिन पैनल निर्भरताओं से स्थिति स्वचालित रूप से सूचीबद्ध करता है |
+| {code}permissions{/code} | ऑब्जेक्ट | क्षमताएँ (abilities) और डिफ़ॉल्ट अनुदान घोषित करें |
+| {code}settings{/code} | ऑब्जेक्ट | सेटिंग फ़ील्ड घोषित करें; कोर उन्हें मान्य करता है और संग्रहीत करता है |
+| {code}assets{/code} | ऑब्जेक्ट | निर्भरताओं और पृष्ठ शर्तों के साथ स्टाइल / स्क्रिप्ट घोषित करें |
+| {code}schedule{/code} | ऑब्जेक्ट | अनुसूचित कार्य घोषित करें |
+| {code}lifecycle{/code} | ऑब्जेक्ट | सक्षम / अक्षम / अपग्रेड / अनइंस्टॉल कॉलबैक |
+::end
+
+:: requires के दो प्रकार
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+संस्करण तुलना PHP के {code}version_compare{/code} का उपयोग करती है; {code}>={/code}, {code}<{/code}, {code}^{/code} जैसी सभी लेखन शैलियाँ मान्य हैं। quick-build संस्करण संख्याओं ({code}1.5.0+qb.20261112{/code}) में तुलना से पहले {code}+{/code} के बाद का हिस्सा हटा दिया जाता है, इसलिए qb संस्करण के विरुद्ध विकास करने पर बाधाएँ बदलने की ज़रूरत नहीं है।
+
+{b}आवश्यकता पूरी न होने पर प्लगइन कोई त्रुटि पृष्ठ नहीं दिखाता{/b} — केवल {code}error_log{/code} में एक लाइन, और {code}php bin/nomen plugins list{/code} {code}सक्षम नहीं{/code} या {code}सक्षम किया गया लेकिन लोड विफल{/code} दिखाता है। यदि आप सोच रहे हैं कि प्लगइन प्रतिक्रिया क्यों नहीं दे रहा है, तो यहाँ से शुरू करें।
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+उपसर्ग {code}\\{/code} से समाप्त होना चाहिए (JSON में एस्केप की गई बैकस्लैश)। क्लास {code}Nomen\Plugin\Example\Hooks{/code} {code}src/Hooks.php{/code} से मेल खाती है। फ़ाइल नाम और क्लास नाम बिल्कुल एक जैसे होने चाहिए, केस सहित — Linux केस-संवेदी है, और Windows पर लोअरकेस परीक्षण धोखा देते हैं।
+
+एक प्लगइन कई उपसर्ग रजिस्टर कर सकता है, या ऐसा लिख सकता है जिसे {code}src/{/code} निर्देशिका की बिल्कुल ज़रूरत नहीं है (शुद्ध हुक फ़ंक्शन {code}boot{/code} के अंदर लिखे गए)।
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+रजिस्ट्रेशन क्रम: {code}autoload{/code} → {code}hooks{/code} → {code}provides{/code} (केवल पंजीकरण) → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b}। इसलिए {code}boot{/code} में पहले से रजिस्टर की गई हर चीज़ का सीधे उपयोग किया जा सकता है, लेकिन हुक के अंदर का कोड यह नहीं मान सकता कि {code}boot{/code} पहले ही चल चुका है ({code}boot{/code} सबसे अंत में चलता है)।
+
+{code}boot{/code} इनके लिए उपयुक्त है: रूट रजिस्टर करना ({code}Plugins::route(){/code}), एडमिन पृष्ठ रजिस्टर करना ({code}Admin::page(){/code}), कमांड रजिस्टर करना ({code}Plugins::command(){/code}), कैश ड्राइवर रजिस्टर करना ({code}Cache::registerDriver(){/code})।
+
+इनके लिए नहीं: डेटाबेस क्वेरी, मेल भेजना, लॉग लिखना। हर अनुरोध पर {code}boot{/code} चलता है।
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* पता {code}/special/<slug>{/code} है; यहाँ slug ही कुंजी है।
+::* {code}title{/code} अंग्रेज़ी स्रोत वाक्य के रूप में लिखा जाता है और रेंडर होने पर {code}t(){/code} से गुज़रता है।
+::* {code}access{/code} केवल {code}public{/code} और {code}admin{/code} है। {code}admin{/code} के लिए साइन इन किया हुआ एडमिन चाहिए; अन्यथा 302 साइन-इन पृष्ठ पर या 403।
+::* {code}handler{/code} एक HTML स्ट्रिंग लौटाता है; कोर इसे विशेष पृष्ठ के खोल में रखता है ({code}templates/special.php{/code})।
+
+विवरण देखें {link:pages-and-routes.md|पृष्ठ और रूट}।
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} स्ट्रिंग के रूप में मेनू टेक्स्ट है; {code}false{/code} के रूप में पृष्ठ मेनू में नहीं आता (केवल {code}/admin/<slug>{/code} पर सीधे पहुँचा जा सकता है)।
+::* {code}group{/code} साइडबार समूह का नाम है; न लिखने पर पृष्ठ कोर पृष्ठों के साथ समतल रहता है।
+::* {code}order{/code} जितना छोटा, उतना आगे।
+
+विवरण देखें {link:admin-pages.md|एडमिन पृष्ठ}।
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+माउंट पॉइंट {b}सार्वजनिक प्रवेश बिंदु की घोषणा{/b} है, रूट नहीं। इसका काम: एडमिन पैनल का «प्लगइन माउंट पॉइंट» पृष्ठ बताता है कि प्लगइन किस पते पर है और साइट स्वामी पथ बदल सकता है; बदलाव {code}config/plugins/<slug>.json{/code} में वापस लिखा जाता है और प्लगइन इसे {code}Plugins::config(){/code} से दोबारा पढ़ता है।
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+असली रूट अभी भी {code}boot{/code} में {code}Plugins::route(){/code} से रजिस्टर होते हैं, पथ {code}mountUrl(){/code} से लें — हार्डकोड न करें।
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* स्टार्टअप पर इस तालिका के अनुसार क्रमबद्ध किया जाता है; जिन पर निर्भरता है वे पहले लोड होते हैं।
+::* निर्भरता इंस्टॉल न हो, सक्षम न हो या संस्करण पूरा न हो — {b}यह प्लगइन बिल्कुल लोड नहीं होता{/b}; कारण {code}error_log{/code} और {code}plugins list{/code} में दिखता है।
+::* बाधा की लेखन शैली {code}requires.Nomen{/code} जैसी: {code}>=1.4{/code}, {code}^1.4{/code}, {code}~1.4.2{/code}; खाली स्ट्रिंग का मतलब कोई भी संस्करण।
+::* «मौजूद हो तो चले, न हो तो भी चले» वाले इंटीग्रेशन यहाँ नहीं लिखने चाहिए; {code}class_exists{/code} / हुक से तय करें।
+
+:: requires.message
+
+वैकल्पिक, NomenCode का एक टुकड़ा जो बताता है कि ये प्लगइन क्यों आवश्यक हैं। एडमिन {code}/special/plugins{/code} पृष्ठ इसे वर्णनात्मक टेक्स्ट के रूप में रेंडर करता है; न लिखने पर: निर्भरताएँ होने पर स्थिति लेबल सूचीबद्ध होते हैं (सक्षम / इंस्टॉल नहीं / संस्करण बहुत पुराना / लोड विफल), और निर्भरता न होने पर «कोई प्लगइन पूर्वापेक्षा नहीं» दिखता है।
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} अंग्रेज़ी स्रोत वाक्य के रूप में लिखा जाता है और रेंडर से पहले {code}t(){/code} से गुज़रता है; अनुवाद करने के लिए पूरा वाक्य ({code}{}{/code} सिंटैक्स सहित) प्लगइन के अपने {code}i18n/<भाषा>.json{/code} में कॉपी करें। सिंटैक्स देखें {link:../nomencode.md|NomenCode}।
+
+:: nomenCode
+
+कोर को छुए बिना प्लगइन अपना स्वयं का NomenCode सिंटैक्स रजिस्टर कर सकता है। इंस्टॉल, सक्षम और ऑटोलोड होने के बाद, कोर इसे इस तालिका से रजिस्टर करता है:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}, कॉलबैक {code}($inner, $context){/code}।
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:तर्क|तर्क}{/code}, कॉलबैक {code}($args, $context){/code}।
+::* {code}directives{/code}: {code}@cite|...{/code}, मान {code}NomenCode::registerDirective(){/code} के विकल्पों जैसे; बिना आवरण के उपयोग के लिए {code}"bare": true{/code} लिखें।
+::* स्ट्रिंग लौटाने वाले कॉलबैक को सादे टेक्स्ट के रूप में एस्केप किया जाता है; {code}['html' => ...]{/code} लौटाने पर यथावत आउटपुट होता है।
+::* आप {code}boot{/code} में सीधे {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} भी कॉल कर सकते हैं; प्रभाव समान है। सिंटैक्स देखें {link:../nomencode.md|NomenCode}।
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* क्षमता नामों में लोअरकेस अक्षर, अंक और डॉट होते हैं; प्लगइन उपसर्ग ({code}bookmarks.{/code}) सुझाया जाता है ताकि कोर या अन्य प्लगइन से टकराव न हो।
+::* {code}label{/code} / {code}description{/code} शब्दकोश कुंजियाँ हैं, रेंडर होने पर {code}t(){/code} से गुज़रती हैं।
+::* {code}defaults{/code} केवल उन खाली स्थानों को भरता है जहाँ किसी ने नियम नहीं बनाया: एडमिन में लिखे नियम और {code}config/permissions.php{/code} दोनों इसे ओवरराइड करते हैं। प्लगइन अपग्रेड से डिफ़ॉल्ट बदलने पर साइट स्वामी के बदलाव चुपचाप वापस नहीं होंगे।
+::* जाँच अभी भी केवल क्षमताएँ देखती है: रूट मिडलवेयर {code}['can:bookmarks.manage']{/code} लेता है, या कोड में {code}Gate::can('bookmarks.manage'){/code}।
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| कुंजी | विवरण |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | जब कोई मान संग्रहीत नहीं है तो इसका उपयोग होता है; अमान्य मान प्रकार के डिफ़ॉल्ट पर वापस आता है और लॉग होता है |
+| {code}label{/code} / {code}description{/code} | शब्दकोश कुंजियाँ |
+| {code}required{/code} | खाली जमा करने पर संग्रहीत करने से इनकार करता है |
+| {code}secret{/code} | एडमिन निर्यात में वापस नहीं दिखता; केवल मास्क दिखता है |
+| {code}min{/code} / {code}max{/code} | संख्यात्मक फ़ील्ड की सीमा |
+| {code}max_length{/code} | स्ट्रिंग की छंटाई लंबाई |
+| {code}pattern{/code} | वह रेगेक्स जिससे स्ट्रिंग मेल खानी चाहिए, जैसे {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | {code}enum{/code} के उम्मीदवार मान |
+::end
+
+मान {code}config/plugins/<slug>.settings.json{/code} में रहते हैं, प्लगइन निर्देशिका में नहीं, इसलिए प्लगइन अपग्रेड उन्हें ओवरराइट नहीं करता। पढ़ना और लिखना:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+कमांड लाइन से भी बदला जा सकता है:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* पथ प्लगइन की {code}assets/{/code} निर्देशिका के सापेक्ष हैं; {code}styles{/code} केवल {code}.css{/code} लेता है और {code}scripts{/code} केवल {code}.js{/code}।
+::* {code}deps{/code} उसी प्रकार की दूसरी फ़ाइल की ओर इंगित करके क्रम सुनिश्चित करता है; गलती लिखने पर केवल लॉग होता है, संसाधन नहीं खोता।
+::* {code}when{/code} पथ वाइल्डकार्ड है, {code}*{/code} किसी भी अक्षर से मेल खाता है; न लिखने पर पूरी साइट पर लोड होता है। {code}/admin*{/code} {code}/admin{/code} और {code}/admin/users{/code} दोनों से मेल खाता है।
+::* {code}priority{/code} जितना छोटा, उतना पहले आउटपुट; तुलना केवल उन संसाधनों के बीच होती है जिनके बीच निर्भरता नहीं है।
+::* {code}boot{/code} में {code}Plugins::style(){/code} / {code}Plugins::script(){/code} से डायनामिक रजिस्ट्रेशन भी जारी रख सकते हैं; दोनों विलय और डीडुप होते हैं।
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* डॉट रहित कार्य id में स्वचालित रूप से {code}<slug>.{/code} उपसर्ग जुड़ता है; {code}every{/code} सेकंड में है, न्यूनतम 30।
+::* {code}daily_at{/code} साइट समय क्षेत्र का {code}HH:MM{/code} उपयोग करता है; या तो यह या {code}every{/code}।
+::* कार्य एडमिन सेटिंग पृष्ठ की कार्य सूची में दिखते हैं और {code}php bin/nomen schedule run{/code} से भी चलते हैं।
+::* अधिक नियंत्रण चाहिए (डायनामिक रजिस्ट्रेशन, सशर्त कार्य) तो {code}schedule.tasks{/code} हुक अभी भी उपलब्ध है।
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* केवल {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code} से चलते हैं; सामान्य अनुरोध इन्हें छूते नहीं हैं।
+::* क्रम: माइग्रेशन → {code}install{/code} (केवल पहली बार) → {code}enable{/code}। {code}enable{/code} एक तर्क पाता है जो बताता है कि यह पहली इंस्टॉल है या नहीं।
+::* {code}upgrade($from, $to){/code} केवल तब कॉल होता है जब मैनिफेस्ट संस्करण बदलता है; {code}uninstall($purge){/code} का {code}$purge{/code} मतलब है साइट स्वामी ने साइट कॉन्फ़िग हटाने के लिए कहा।
+::* कॉलबैक में अपवाद आने पर सक्षम / अक्षम रुक जाता है; {code}enabled{/code} सूची नहीं लिखी जाती।
+::* विवरण और रोलबैक देखें {link:lifecycle.md|जीवनचक्र}।
+
+:: सामान्य गलतियाँ
+
+::table
+| लक्षण | कारण |
+| --- | --- |
+| प्लगइन सूची {code}सक्षम किया गया लेकिन लोड विफल{/code} दिखाती है और लॉग कहता है «कॉल करने योग्य नहीं» | {code}hooks{/code} में क्लास या मेथड का नाम गलत लिखा है, या {code}autoload{/code} उपसर्ग {code}namespace{/code} से मेल नहीं खाता |
+| बदलाव प्रभावी नहीं हो रहे | फ़ाइलें मौजूद हैं लेकिन {code}enabled{/code} में नहीं जोड़ी गईं; या opcache रीफ्रेश नहीं हुआ |
+| {code}plugin.json{/code} में {code}specialPages{/code} लिखा है फिर भी 404 | कुंजी के केस सही होने पर देखें कि {code}handler{/code} कॉल करने योग्य है या नहीं; विशेष पृष्ठ slug लोअरकेस से मेल खाते हैं |
+| चीनी साइट पर विवरण अभी भी अंग्रेज़ी में है | {code}i18n/zh-hans.json{/code} में यह प्रविष्टि नहीं है; {code}description{/code} की कुंजी स्वयं अंग्रेज़ी स्रोत वाक्य है |
+::end
+
+कॉन्फ़िग / पर्यावरण चर पढ़ते समय, जहाँ 0 एक वैध मान है (जैसे स्विच की ऊपरी सीमा), वहाँ {b}{code}?:{/code} फ़ॉलबैक न दें{/b} — PHP में {code}"0"{/code} falsy है, इसलिए उपयोगकर्ता द्वारा सेट किया गया 0 चुपचाप डिफ़ॉल्ट पर वापस चला जाता है और कोई त्रुटि दिखाई नहीं देती। ऐरे के लिए {code}??{/code} उपयोग करें, पर्यावरण चर के लिए स्पष्ट खालीपन जाँच:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

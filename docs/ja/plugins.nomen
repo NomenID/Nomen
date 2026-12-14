@@ -1,0 +1,72 @@
+<h1>プラグイン</h1>
+
+プラグインは {code}plugins/<slug>/{/code} ディレクトリと {code}plugin.json{/code} の組み合わせです。プラグインのインストールでコアのコードは変わりません。ディレクトリを {code}plugins/{/code} に置き、
+名前を {code}config/plugins.php{/code} の {code}enabled{/code} に書きます。
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: 3つの状態
+
+::table
+| 状態 | 意味 |
+| --- | --- |
+| 有効 | 正常に読み込まれる |
+| 無効 | {code}plugins/{/code} 内にあるが {code}enabled{/code} にない |
+| 有効だが読み込み失敗 | {code}enabled{/code} 内にあるがスキップされる。上の行に原因がある（バージョン未達 / PHP 拡張が足りない / クラスが呼び出し可能でない） |
+::end
+
+読み込みに失敗しても{b}サイトはエラーになりません{/b}。{code}error_log{/code} に 1 行記録されるだけです。プラグインが「急に反応しなくなった」ときは、まずこの状態を確認してください。
+
+:: 同梱と独立
+
+::* 同梱は6つ：{code}pages{/code}、{code}open-platform{/code}、{code}geoip{/code}、{code}totp-qr{/code}、{code}search{/code}、{code}api-code{/code}（{code}search{/code} と {code}api-code{/code} はインストール後デフォルトで無効）。
+::* 同梱されないもの：{code}quick-central-login{/code}、{code}site-notice{/code}。自分で clone する。
+::* どれも独立したリポジトリで、Apache-2.0、コアのバージョン周期とは無関係。
+
+一覧は {link:plugins/index.md|公式プラグイン} を参照してください。
+
+:: コアは汎用のまま
+
+Nomen のコアには、すべてのサイトが使うものだけを置きます。特定のサイト固有のフロー、ページ、ログイン方式、検証コンポーネントは、コアを変更するのではなくプラグインとして作るべきです。そうしないと、そのサイトはアップグレードのたびにフォークを保守しなければなりません。ファーストパーティのサイトも同じルールです。コアは上流の依存関係であり、
+サイトのカスタマイズは {code}plugins/{/code} に置きます。ログイン / 登録 / 二段階認証ページのフロントエンド拡張ポイントは
+{link:plugin-dev/ui-slots.md|フロントエンドスロット} を参照してください。
+
+:: 設定ファイルの置き場所
+
+プラグインの設定は {code}config/plugins/<slug>.json{/code} にあり、プラグインディレクトリにはありません。プラグインをアップグレードしてもサイト管理者の設定は上書きされません。
+
+::code json
+{"base_path": "/w"}
+::end
+
+読み込むときはデフォルト値にマージされます。ファイルが存在しなければデフォルト値を使います。管理画面の「アクセスポイント」でパスを変更したとき書き込まれるのはこのファイルです。
+
+:: 自分で作る
+
+スケルトンから始めます：{url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| テーマ | ドキュメント |
+| --- | --- |
+| ディレクトリ、マニフェスト、最初の変更 | {link:plugin-dev/index.md|プラグインを書く} |
+| マニフェストの各フィールド | {link:plugin-dev/manifest.md|マニフェストのフィールド} |
+| フック | {link:plugin-dev/hooks.md|フック} |
+| ページとルート | {link:plugin-dev/pages-and-routes.md|ページとルート} |
+| 管理ページ | {link:plugin-dev/admin-pages.md|管理ページ} |
+| テンプレートとリソース | {link:plugin-dev/templates-and-assets.md|テンプレートとリソース} |
+| テーブルとコマンド | {link:plugin-dev/migrations.md|マイグレーションとコマンド} |
+| サイト API | {link:plugin-dev/api.md|サイト API} |
+| 多言語 | {link:plugin-dev/i18n.md|多言語} |
+| リリース | {link:plugin-dev/release.md|プラグインを公開する} |
+::end
+
+フックの完全な一覧は {link:hooks/index.md|フックリファレンス} にあります（これは生成されたもので、コードからフックを削除してドキュメントが追いつかないと CI がエラーを出します）。
+
+:: やってはいけないこと
+
+::* {b}コアのテーブルに ALTER をかけない{/b}。コアのテーブル構造はプラグイン API ではなく、アップグレードで変わります。
+::* {b}{code}vendor/{/code} をプラグインディレクトリに入れない{/b}。依存関係はプロジェクトルートにインストールします。
+::* {b}鍵やトークンをアクティビティログや通知本文に書き込まない{/b}。
+::* {b}プラグインは全権限の PHP で動きます{/b}。信頼できるものだけをインストールしてください。

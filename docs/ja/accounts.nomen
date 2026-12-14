@@ -1,0 +1,137 @@
+<h1>アカウントとログイン</h1>
+
+アカウントが登録から削除までに通る、すべての入口とデータ構造。運用者が知っておくべきことはすべてここにあります。
+
+:: 登録フロー
+
+::code
+フォーム入力 → pending_registrations に保存 → アクティベーションメール送信 → リンクをクリック → users 行を作成 → 自動ログイン
+::end
+
+::* フォームはまずメールポリシーを通ります（{code}config/email-policy.php{/code}）。予約済みドメインと予約済み TLD はその場で拒否されます。
+::* 同意年齢は {code}config/consent-age.php{/code} で判定されます。基準未満のアカウントには保護者が必要です。
+::* アカウントは {code}pending_registrations{/code} に {code}pending_registrations{/code} の有効期限までしか残りません。期限切れは自動でクリーンアップされます。
+::* {b}アクティベーションリンクにはワンタイムトークンが入っています{/b}。検証が通って初めてアカウントが作成されます。
+
+アクティベーションページは {code}/activate{/code}、再送は {code}POST /activate/send{/code} です。
+
+:: ログイン方式
+
+コアの方式は5つ。管理画面の「ログイン方式」ページでひとつずつオン/オフでき、{code}site_settings{/code} の {code}login.method_*{/code} に保存されます:
+
+::table
+| 方式 | 入口 | 依存 |
+| --- | --- | --- |
+| パスワード | {code}POST /login{/code} | なし |
+| メールコード | {code}POST /login/send-code{/code} → {code}/login/code{/code} | SMTP + 検証済みメール |
+| 一時キー | {code}GET /fast-pass{/code}, {code}POST /login/temp-key{/code} | ユーザーが先に自分の設定ページで生成する |
+| 生体認証 | {code}/biometric/auth/options{/code} → {code}verify{/code} | ブラウザが WebAuthn に対応し、ユーザーが認証情報を登録済み |
+| サードパーティ | {code}/auth/<slug>/redirect{/code} | 管理画面でプロバイダーが作成済み |
+::end
+
+プラグインも新しいログイン方式を登録できます（{code}login.methods{/code} フック。たとえば api-code のエンドポイントからコードを送ってログインする方式）。プラグイン方式はログインページの「その他のログインオプション」に表示され、コア方式と同じくデフォルトに設定できます。入口を設定していないプラグインは登録されないので、押しても動かない選択肢は残りません。
+
+{b}デフォルトのログイン方式{/b}: 管理画面の「ログイン方式」ページで指定できます（{code}site_settings{/code} の {code}login.default{/code}）。ログインページはそれを最初に推奨します。値が無効になったとき（方式がオフ、プロバイダー停止、プラグイン無効）は「有効なコア方式 → プラグイン方式」の順に自動でフォールバックします。
+
+{b}利用可能な方式を最低1つ残す{/b}: すべてオフにすると、保存は 422 を返します。サードパーティログインが「利用可能」とみなされるのは、
+有効なプロバイダーが少なくとも1つある場合だけです。
+
+オフにされた方式: ページには表示されず、エンドポイントが直接拒否します。迂回もできません。
+
+:: セッション
+
+::table
+| シナリオ | 有効期間 |
+| --- | --- |
+| 未ログインの訪問者 | 2時間（{code}session_lifetime{/code}） |
+| 通常ログイン | 30日スライディング、訪問のたびに延長（{code}login_ttl{/code}） |
+| ログイン時点から | 最大90日（{code}login_max_ttl{/code}） |
+| 「これは公共デバイスです」にチェック | ブラウザセッションのクッキー、ブラウザを閉じると失効 |
+::end
+
+{b}「ログイン状態を保持する」オプションはありません{/b}（1.4.1 以降）。既定は長期セッションで、公共デバイスだけが短期に切り替わります。これで全ログイン方式の挙動が統一されます。
+
+{code}last_login_at{/code} はログイン成功の入口でのみ書き込まれます（{code}AuthController::touchLogin(){/code}）。管理画面の「ログインしたことがない」は、単に書き込まれたことがないという意味です。
+
+:: 設定ページ
+
+{code}/settings{/code} は {code}/settings/profile{/code} にリダイレクトします。子ページは全部で4つ、ログイン後に利用できます:
+
+::table
+| 子ページ | 内容 |
+| --- | --- |
+| {code}/settings/profile{/code} | プロフィール、アバター、アカウント情報、ファミリー |
+| {code}/settings/security{/code} | メール、パスワード、検証コードの再設定、二段階検証、TOTP、リカバリコード、生体認証 |
+| {code}/settings/access{/code} | サードパーティログインの連携、アクティブなデバイス、一時キー、すべてのデバイス |
+| {code}/settings/prefs{/code} | 言語、外観、通知 |
+::end
+
+旧 {code}/settings#sec-xxx{/code} は対応する子ページのアンカーにマップされます。OAuth 連携の戻り先は {code}/settings/access#sec-identities{/code} です。
+
+エンドポイントは従来どおりで、機能ごとに分けられています:
+
+::table
+| 機能 | アドレス |
+| --- | --- |
+| プロフィール（表示名、自己紹介） | {code}POST /settings/profile{/code} |
+| アバター | {code}POST /settings/avatar{/code} |
+| パスワード | {code}POST /settings/password{/code}（旧パスワードの代わりに検証コードを送ることも可能） |
+| メール管理 | {code}/settings/emails/{add,primary,remove,resend,verify}{/code} |
+| デバイス | {code}POST /settings/devices/revoke{/code}, {code}revoke-all{/code} |
+| 生体認証 | {code}/settings/biometrics{/code}, {code}/delete{/code} |
+| 一時キー | {code}/settings/temp-keys{/code}, {code}/generate{/code}, {code}/delete{/code} |
+| 二段階検証 | {code}/settings/two-factor/policy{/code}, {code}/2fa/*{/code} |
+| 通知のオン/オフ | {code}POST /settings/notifications{/code} |
+| 言語 | {code}POST /settings/locale{/code} |
+| スキン | {code}POST /settings/skin{/code} |
+| サードパーティ連携 | {code}POST /settings/identities/unlink{/code} |
+::end
+
+:: 複数メール
+
+1つのアカウントに複数のメールを登録でき、そのうち1つが主メールです:
+
+::* 主メールがログインと通知の既定アドレスを決めます。
+::* {code}users.email{/code} は{b}旧フィールド{/b}で、実際のデータは {code}user_emails{/code} にあります。
+::* 主メールを変更するには新しいアドレスの検証が必要で、検証が通って初めて切り替わります。
+::* メールの変更は2段階です: {code}pending_email{/code} が新しいアドレスを一時的に保持し、検証が通ると {code}user_emails{/code} に書き込まれます。
+
+{b}「検証済みメールがあるか」の判断は両方を見る必要があります{/b}: {code}users.email_verified{/code} は主メールしか見ません。子どもアカウントには1つもないこともあります。
+
+:: デバイス
+
+ログインしたデバイスは {code}user_devices{/code} に記録されます: {code}device_id{/code}、名前、IP、UA、初回/最終出現時刻、信頼されているかどうか。
+
+::* ユーザーは設定ページから1台だけ、またはすべてのデバイスを取り消せます。
+::* {code}trusted_at{/code} が空でないのは信頼済みという意味です。二段階検証ポリシーが {code}new_device{/code} の場合、信頼済みデバイスには第二要素が要求されません。
+
+:: アカウント削除
+
+{code}POST /activate/delete-account{/code}: アカウントを削除し、セッションをクリアします。{b}関連データはテーブルごとに処理されます{/b}:
+
+::* メール、デバイス、二段階検証、リカバリコード、一時キー: まとめて削除されます。
+::* 活動ログ、通知: 保持されます（監査に必要）が、特定の人物には紐づけられなくなります。
+::* サードパーティ連携: 削除されます。
+::* プラグイン自身のテーブル: プラグインが処理します（コアは知らない）。
+
+「完全に消去」したいサイトは、削除後にプラグインテーブル内の {code}user_id{/code} 参照もクリアする必要があります。
+
+:: トラブルシューティング
+
+::table
+| 現象 | 原因 |
+| --- | --- |
+| ログイン直後に {code}/activate{/code} へ弾かれる | 検証済みメールが1つもない |
+| パスワードは正しいのにログイン失敗 | pepper が変わった（データベースと {code}installed.php{/code} が対応していない） |
+| 検証コードが届かない | SMTP 未設定か、メールがポリシーにブロックされた |
+| デバイス一覧に同じブラウザが複数回表示される | {code}device_id{/code} はクッキーにあり、クッキーを消すと新しいデバイスになる |
+| 管理画面に「ログインしたことがない」と表示される | そのアカウントは一度も {code}touchLogin(){/code} を通っていない（登録直後にログインする経路やアクティベーションリンクをクリックする経路では書き込まれます） |
+::end
+
+:: チェックリスト
+
+::* [ ] 少なくとも1つのログイン方式が有効
+::* [ ] SMTP が使える（メールコードとアクティベーションの両方がこれに依存）
+::* [ ] 検証済みメールのないアカウントはアクティベーションページで止められる（そのままでは使えない）
+::* [ ] 公共デバイスのセッションが長期間残らない
+::* [ ] 削除フローで二段階検証とリカバリコードが消去される

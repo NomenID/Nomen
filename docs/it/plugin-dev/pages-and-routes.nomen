@@ -1,0 +1,224 @@
+<h1>Pagine e rotte</h1>
+
+Un plugin può esporre indirizzi verso l'esterno in tre modi, con scopi diversi:
+
+::table
+| Modo | Indirizzo | Adatto per |
+| --- | --- | --- |
+| Pagina speciale | {code}/special/<slug>{/code} | Pagine di stato, pagine illustrative, pagine di verifica per gli amministratori |
+| Punto di mount + rotta | Lo decidi tu; di default {code}/example{/code} | L'ingresso ufficiale del plugin; l'amministratore del sito potrebbe modificare il percorso |
+| Solo registrazione della rotta | Percorso fisso | API interne, erogazione di risorse, indirizzi di callback |
+::end
+
+:: Pagina speciale
+
+Basta registrarla nel manifest; non serve scrivere rotte:
+
+::code json
+"specialPages": {
+    "example": {
+        "title": "Example status",
+        "access": "public",
+        "handler": ["Nomen\\Plugin\\Example\\Status", "render"],
+        "styles": ["/plugin-assets/example/status.css"]
+    }
+}
+::end
+
+Lo slug può contenere barre; {code}"pages/allpages"{/code} diventa {code}/special/pages/allpages{/code} e non è obbligatorio usare il prefisso del plugin stesso.
+
+::code php
+namespace Nomen\Plugin\Example;
+
+use Nomen\Src\Response;
+
+final class Status
+{
+    public static function render(): string
+    {
+        return Response::viewPartial('@example/status', [
+            'rows' => 42,
+        ]);
+    }
+}
+::end
+
+::* La funzione handler restituisce una {b}stringa HTML{/b}; il core la inserisce nell'involucro {code}templates/special.php{/code} (titolo e breadcrumb li gestisce l'involucro).
+::* {code}access{/code} è {code}public{/code}, {code}auth{/code} o {code}admin{/code}. Con {code}auth{/code}, chi non ha effettuato l'accesso riceve un 302 verso la pagina di login con l'indirizzo di ritorno; {code}admin{/code} blocca inoltre chi non è amministratore.
+::* {code}styles{/code} è l'elenco degli indirizzi dei fogli di stile aggiuntivi che finiscono nell'head della pagina; i file di stile li eroghi tu tramite una rotta o un punto di mount.
+::* {code}title{/code} si scrive con la frase originale in inglese; durante il rendering passa attraverso {code}t(){/code}.
+
+Il vantaggio della pagina speciale è che non devi gestire nulla: indirizzo fisso, nessuno spazio nella navigazione, involucro coerente con lo skin del sito. {b}Se una pagina speciale basta, non creare una rotta tua.{/b}
+
+:: Punto di mount + rotta
+
+Il punto di mount dichiara "quale indirizzo pubblico occupa questo plugin"; l'amministratore del sito può vederlo e modificarlo nella pagina "punti di accesso" del pannello di amministrazione:
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Bookmarks and notes",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+{code}config{/code} si riferisce al nome di una chiave dentro {code}config/plugins/<slug>.json{/code}. Quando l'amministratore cambia il percorso, il valore viene scritto in quel file e il plugin lo rilegge:
+
+::code php
+public static function basePath(): string
+{
+    $path = \Nomen\Src\Plugins::mountUrl('example');
+
+    return $path ?? '/example';
+}
+::end
+
+{code}mountUrl(){/code} restituisce {code}null{/code} se il plugin non è installato; per l'uso interno al tuo sito puoi ripiegare sul valore predefinito.
+
+Le rotte vanno registrate in {code}boot{/code}, prendendo il percorso da {code}basePath(){/code}:
+
+::code php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Controller::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth']);
+    Plugins::route('GET', $base . '/assets/{path:.*}', [Controller::class, 'asset']);
+}
+::end
+
+::: Parametri di percorso
+
+{code}{name}{/code} corrisponde a un segmento (senza {code}/{/code}); {code}{path:.*}{/code} corrisponde a più segmenti. I parametri vengono passati alla funzione handler per {b}nome{/b}:
+
+::code php
+final class Controller
+{
+    public function show(string $slug): void      // 对应 {slug}
+    {
+        // ...
+    }
+
+    public function asset(string $path): void     // 对应 {path:.*}
+    {
+        // ...
+    }
+}
+::end
+
+Il nome deve coincidere esattamente con quello dentro {code}{}{/code}. Scrivere {code}$name{/code} quando la rotta usa {code}{slug}{/code} produce un errore di parametro.
+
+Due modi di scriverla:
+
+::code php
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+::end
+
+::: Middleware
+
+Il terzo argomento è l'array dei middleware; attualmente ce ne sono due:
+
+::table
+| Nome | Effetto |
+| --- | --- |
+| {code}auth{/code} | Reindirizza con 302 chi non ha effettuato l'accesso a {code}/login{/code}, con indirizzo di ritorno |
+| {code}admin{/code} | Oltre a {code}auth{/code}, richiede anche l'amministratore; altrimenti 403 |
+::end
+
+::code php
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+::end
+
+Nelle funzioni handler POST devi verificare tu stesso il CSRF ({code}Csrf::verify(){/code}); il livello delle rotte non lo fa.
+
+:: Due cancelli globali
+
+I due cancelli — email non verificata e "modalità di recupero" — vengono eseguiti prima delle rotte:
+
+::* Gli account con email non verificata ricevono un 302 verso {code}/activate{/code}. Le pagine dei plugin non sono nella whitelist, {b}quindi non aspettarti di servire pagine agli utenti non verificati{/b}.
+::* Quando la modalità di recupero è attiva, le pagine normali vengono bloccate, ma gli endpoint POST del plugin restano raggiungibili. Dove serve davvero bloccare, valuta tu:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    Response::error(403);
+}
+::end
+
+:: Ordine delle rotte
+
+Le rotte dei plugin vengono registrate {b}prima{/b} di quelle del core; i percorsi esatti con lo stesso nome vengono sovrascritti dal core. Quindi:
+
+::* Se vuoi sovrascrivere un indirizzo, un plugin non può farlo (è voluto);
+::* Definire una rotta wildcard troppo ampia (per esempio {code}/{path:.*}{/code}) intercetterebbe tutti gli indirizzi del core; non farlo.
+
+:: Risorse statiche
+
+Due tipi:
+
+::# Directory {code}assets/{/code} + {code}/plugin-assets/<slug>/<path>{/code} — il core la registra già; basta registrare gli stili:
+
+::code php
+Plugins::style('example', 'example.css');
+Plugins::script('example', 'example.js');
+::end
+
+::# Registrare una rotta propria per servire file (quando serve un controllo dei permessi, oppure il file non sta sotto {code}assets/{/code}). Il {code}/plugin-assets/{/code} del core serve solo
+    i tipi in whitelist (css, js, immagini, font, json); il percorso non può uscire da {code}assets/{/code}.
+
+Dettagli in {link:templates-and-assets.md|Template e risorse}.
+
+:: Un esempio completo
+
+::code php
+// plugin.json
+"mounts": {
+    "board": {"path": "/board", "title": "Board", "config": "base_path"}
+}
+::end
+
+::code php
+// src/Plugin.php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Board::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Board::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/reply', [Board::class, 'reply'], ['auth']);
+}
+::end
+
+::code php
+// src/Board.php
+final class Board
+{
+    public function index(): void
+    {
+        Response::view('@board/list', ['threads' => Threads::recent(20)], 'default');
+    }
+
+    public function show(string $slug): void
+    {
+        $thread = Threads::find($slug) ?? Response::error(404);
+
+        Response::view('@board/thread', ['thread' => $thread], 'default');
+    }
+
+    public function reply(string $slug): void
+    {
+        Csrf::verify();
+        // ... 写库
+        Response::redirect(self::basePath() . '/' . rawurlencode($slug));
+    }
+}
+::end
+
+{code}Response::view('@<slug>/<模板>', $数据, 'default'){/code} usa il layout predefinito del sito; se vuoi che il plugin porti un layout proprio, scrivi
+{code}'@<slug>/<布局名>'{/code} e lo skin potrà comunque sovrascriverlo.

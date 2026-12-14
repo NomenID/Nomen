@@ -1,0 +1,140 @@
+<h1>Model Data</h1>
+
+Ada 30 tabel, dengan {code}users{/code} di pusatnya. Antar tabel {b}tidak ada batasan foreign key{/b}; relasi acuan dijaga di lapisan aplikasi — jadi menghapus pengguna, memindahkan basis data, atau mengisi data uji tidak akan dihalangi batasan apa pun,
+dengan konsekuensi baris yatim (orphan) harus dibersihkan sendiri.
+
+:: Akun
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+Untuk izin ada satu tabel lagi, {code}group_rules{/code}: otorisasi override yang ditulis di halaman "Izin" pada panel admin (grup × kemampuan = izinkan / tolak), terhubung ke {code}user_groups{/code} berdasarkan nama grup,
+dan tidak digantungkan pada pengguna tertentu.
+
+Beberapa hal yang sering menjebak:
+
+::* {code}users.email{/code} adalah {b}kolom lama{/b}; data sebenarnya dari beberapa email ada di {code}user_emails{/code}. Untuk menilai "apakah ada email yang terverifikasi" kedua sisi harus dicek bersama.
+::* {code}users.unid{/code} adalah ULID 26 karakter dan {b}hanya inilah yang terlihat dari luar{/b}; {code}users.id{/code} tetap kunci utama auto-increment, dan plugin serta hook selalu melihat int.
+::* {code}email_verified{/code} hanya mengurus email utama. Jika akun anak tidak punya email sendiri, dipakai konfirmasi orang tua ({code}FamilyHelper::guardianConfirmed(){/code}).
+::* Perangkat dicatat "begitu pernah terlihat", bukan daftar putih (whitelist): {code}trusted_at{/code} hanya memengaruhi penilaian kebijakan verifikasi dua langkah.
+
+:: Identitas pihak ketiga dan sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+{code}user_app_subjects{/code} adalah kunci OIDC: {b}{code}sub{/code} dibuat per aplikasi{/b} — pengguna yang sama mendapat sub berbeda di aplikasi berbeda, sehingga antar aplikasi tidak bisa menyambungkan akun lewat sub.
+Jangan kirim {code}users.id{/code} ke pihak yang terintegrasi.
+
+Identitas pihak ketiga dengan email terverifikasi otomatis digabung ke akun dengan email yang sama; jika belum terverifikasi atau tidak memberi email, dibuatkan akun baru.
+
+:: Platform terbuka
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+Di tabel token {b}tidak ada teks polos (plaintext){/b}. Teks polos hanya dikembalikan ke aplikasi sekali pada saat penerbitan; jika hilang setelah itu, satu-satunya jalan adalah mengizinkan ulang.
+
+:: Keluarga dan pemulihan
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+Di {code}account_recovery_requests{/code} tersimpan token pemulihan sekali pakai (hash) dan jalur berkas bukti. Setelah tiket disetujui, dikirim tautan sekali pakai yang berlaku 7 hari;
+begitu dipakai, langsung hangus.
+
+:: Operasional situs
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+{code}cache_items{/code} dan {code}plugin_migrations{/code} {b}boleh hilang{/b}: membersihkan cache tidak memengaruhi bisnis, dan jika catatan migrasi hilang,
+{code}plugins migrate{/code} berikutnya akan dijalankan ulang (karena itu skrip migrasi harus bisa dijalankan berulang, atau memastikan dirinya belum pernah dijalankan).
+
+:: Yang wajib dicadangkan
+
+::table
+| Tabel | Apa jadinya jika hilang |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | Semua akun lenyap |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | Verifikasi dua langkah dan biometrik pengguna semua gagal; hanya tersisa jalur pemulihan |
+| {code}oauth_clients{/code} | Semua pihak yang terintegrasi langsung tidak berlaku |
+| {code}site_settings{/code} | Setelan admin kembali ke nilai bawaan {code}config/{/code} |
+| {code}activity_logs{/code} / {code}notifications{/code} | Riwayat hilang, bisnis tidak terpengaruh |
+::end
+
+Kehilangan {code}cache_items{/code} / {code}plugin_migrations{/code} hampir tidak terasa.
+
+:: Pertimbangan UNID
+
+Kunci utama tetap int auto-increment: mengubahnya berarti menyentuh semua tabel terkait, kontrak plugin, dan parameter hook — terlalu merusak. Karena itu ditambahkan satu kolom terpisah, {code}unid{/code}:
+
+::* Di {code}schema.sql{/code} situs yang baru dipasang, kolom ini {code}NOT NULL{/code}, dan dibuat secara eksplisit oleh kode penyisipan ({code}Unid::generate(){/code}).
+::* Situs lama menambah kolom yang {b}boleh kosong{/b} lewat migrasi saat upgrade, dan {code}Unid::backfill(){/code} di {code}php bin/nomen upgrade{/code} mengisinya bertahap (500 baris per tahap).
+::* URL, log, dan CSV di panel admin memakai UNID; plugin tetap menerima int.
+
+Tabel mana saja yang punya {code}unid{/code}: {code}users{/code}, {code}activity_logs{/code}, {code}account_recovery_requests{/code}, {code}family_groups{/code}.
+Tabel lain tidak menampakkan nomor ke luar, jadi tidak ditambahkan.
+
+:: Dua jenis basis data
+
+{code}database/schema.sql{/code} (MySQL/MariaDB) dan {code}database/schema.sqlite.sql{/code} (SQLite) {b}dipelihara berdampingan{/b},
+dan skrip migrasinya juga berpasangan ({code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code}).
+
+Saat menulis SQL, perhatikan perbedaan kedua sisi:
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | tidak ada |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + pengesahan di lapisan aplikasi |
+::end
+
+Saat mengubah struktur tabel, {b}kedua berkas harus diubah{/b}, dan jalankan keduanya di lokal sebelum diserahkan. CI hanya menjalankan SQLite ({code}tests/run.php{/code}), jadi kesalahan sintaks MySQL
+harus diverifikasi sendiri di lokal.
+
+:: Kueri
+
+Plugin yang mengueri tabelnya sendiri mengambil PDO lewat {code}Database::getInstance(){/code}, mengikuti driver situs:
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+Tiga aturan:
+
+::* {b}Selalu pakai prepared statement{/b}, jangan merangkai masukan pengguna ke dalam SQL.
+::* Jangan mengueri basis data di dalam perulangan (jenis yang jalan lagi sebelum selesai); ambil sekaligus dengan {code}IN (...){/code} atau pakai cache.
+::* Untuk paginasi tabel besar pakai {code}WHERE id < :last ORDER BY id DESC LIMIT n{/code}, jangan {code}LIMIT offset, n{/code} — makin ke belakang akan makin lambat.

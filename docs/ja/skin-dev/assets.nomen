@@ -1,0 +1,123 @@
+<h1>静的リソース</h1>
+
+スキンの CSS / JS はスキン自身の {code}assets/{/code} ディレクトリに置き、コアの {code}/skin-assets/<slug>/{/code} ルートから配信します。コンテンツハッシュ付き、キャッシュ 7 日間です。{code}public/assets/skins/{/code} にファイルをコピーするのはやめてください。
+
+コアの CSS は {code}public/css/{/code} にあり、全スキンで共有されます。{b}スキンでコアのファイルを変更しないでください{/b}。アップグレードで上書きされます。
+
+:: ファイルとして配置する
+
+::code
+skins/example/
+├── skin.json
+├── layouts/default.php
+└── assets/
+    ├── skin.css
+    └── skin.js
+::end
+
+レイアウトでは {code}Skins::assetUrl(){/code} で URL を生成します:
+
+::code php
+<?php $self = basename(dirname(__DIR__)); ?>
+<link rel="stylesheet" href="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.css') ?>">
+<script src="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.js') ?>"></script>
+::end
+
+{code}?v={/code} はファイル内容の md5 の先頭 8 桁で、ファイルを変更すると自動で変わるので手書きは不要です。リソースはスキンがインストールされている場合（{code}skins/<slug>/skin.json{/code} が存在する場合）にのみ配信されます。パストラバーサルとホワイトリスト外の拡張子は拒否されます。この機能には Nomen 1.14.3+ が必要です。
+
+数十行程度の微調整ならレイアウトに直接インラインで書けますが、キャッシュされず、1 回変えるとページ全体が大きくなります。本格的なスキンでは上記の {code}assets/{/code} を使ってください。
+
+:: CSS 変数
+
+配色を変えるにはこれらの変数を上書きします。セレクタの中の色は変えないでください。コアの {code}public/css/style.css{/code} に一式が定義されています（ダークがデフォルトで、
+{code}[data-theme="light"]{/code} 以下がライトです）。スキンは {code}:root{/code} と {code}[data-theme="light"]{/code} の 2 箇所を上書きすれば十分です:
+
+::code css
+:root {
+    --color-bg: #0d1117;              /* 页面底色 */
+    --color-bg-secondary: #161b22;    /* 卡片、面板 */
+    --color-bg-tertiary: #21262d;     /* 更浅一层 */
+    --color-border: #30363d;
+    --color-border-hover: #484f58;
+    --color-text: #e6edf3;
+    --color-text-muted: #8b949e;      /* 次要文字 */
+    --color-text-subtle: #6e7681;     /* 更弱的说明 */
+    --color-primary: #2f81f7;         /* 品牌色 / 主按钮 */
+    --color-primary-hover: #1f6feb;
+    --color-primary-light: rgba(47, 129, 247, 0.15);
+    --color-danger: #f85149;
+    --color-success: #3fb950;
+    --color-warning: #d29922;
+    --color-radius: 8px;
+    --color-radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+::end
+
+ライトテーマは {code}[data-theme="light"] { --color-bg: #ffffff; ... }{/code} と書きます。{b}2 セットとも用意してください{/b}。片方だけだと、テーマを切り替えたときに色の半分が追従しません。
+
+コンポーネントでの使い方:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--color-radius);
+}
+
+.example-card__hint {
+    color: var(--color-text-muted);
+}
+::end
+
+フォールバック値 {code}var(--color-bg-secondary, #161b22){/code} を付けるとより安定します。スキン側で定義を忘れても透明になりません。
+
+:: ダーク / ライト
+
+::* 色を 1 セットだけ書く = テーマは 1 つだけ対応。2 セット書くか、全部変数経由にしてください。
+::* テーマの最終値はレイアウトが {code}<html data-theme>{/code} に書きます。ユーザー設定がなければシステムに従い、ユーザーが明るい / 暗いを固定することもできます。コンポーネントの CSS は {code}[data-theme="light"]{/code} しか見ないので、自分で {code}prefers-color-scheme{/code} を監視しないでください。サイト側のローカル設定と衝突します。
+::* 初回表示のちらつき防止: レイアウトで CSS の前にインラインスクリプトで {code}data-theme{/code} を設定します（スケルトンにこの処理があります）。
+
+:: RTL
+
+アラビア語、ヘブライ語、ペルシア語はミラーが必要です。コアには {code}public/css/rtl.css{/code} があり、RTL 言語のときに読み込みます:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+スキン自身の CSS で {code}margin-left{/code} / {code}padding-right{/code} のような方向性プロパティは使わず {code}margin-inline-start{/code}、
+{code}padding-inline-end{/code}、{code}text-align: start{/code} を使ってください。方向性プロパティを使ったら {code}rtl.css{/code} でもミラーし直す必要があり、漏れやすいです。
+
+{code}<html dir="...">{/code} はレイアウトが出力します（{code}I18n::dir(){/code}）。{code}ltr{/code} に固定しないでください。
+
+:: フォント
+
+{code}--font{/code} にはすでに中国語のフォールバック（{code}Noto Sans SC{/code}）が入っています。スキンでフォントを変えたい場合:
+
+::code css
+:root {
+    --font: "Inter", -apple-system, "Noto Sans SC", sans-serif;
+}
+::end
+
+自前のフォントファイルは {code}assets/fonts/{/code} に置き、CSS では相対パス {code}url("fonts/foo.woff2"){/code} を使います。CSS は {code}/skin-assets/<slug>/skin.css{/code} から配信されるので、相対パスはスキン自身の {code}assets/{/code} 内に解決されます。{code}.woff2{/code} を優先し、{code}.woff{/code} をフォールバックに。
+{b}外部フォント CDN は使わないでください{/b}。地域によっては読み込めず、ページが一瞬ちらつきます。
+
+:: 画像
+
+::* スキンで使うアイコンは SVG を優先し、{code}assets/{/code} に置きます。
+::* CSS では相対パス {code}url("images/foo.svg"){/code} を使うか、PHP では {code}Skins::assetUrl($self, 'images/foo.svg'){/code} で絶対 URL を生成します。
+::* 装飾用の画像には {code}alt=""{/code} を付け、情報を持つ画像には {code}alt{/code} を明記します。
+
+:: チェックリスト
+
+::* [ ] リソースは {code}Skins::assetUrl(){/code} で生成し、{code}/assets/skins/{/code} パスを手書きしていない
+::* [ ] ライトテーマでも確認した（ダークだけのテストではない）
+::* [ ] RTL 言語でも確認した
+::* [ ] スマホで開いて、横スクロールバーがない
+::* [ ] {code}public/css/{/code} 内のファイルを一切変更していない

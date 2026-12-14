@@ -1,0 +1,109 @@
+<h1>Penanganan Error</h1>
+
+Hanya ada satu prinsip: {b}langkah yang melaporkan error ini sendiri tidak boleh ikut meledak{/b}. Karena itu halaman error tidak membaca paket bahasa, tidak membaca skin, dan tidak query ke database —
+jika salah satu dari tiga hal itu rusak, Anda tetap melihat kalimat yang bisa dibaca, bukan layar putih.
+
+:: Halaman error
+
+{code}src/ErrorPage.php{/code} menangani semua pintu keluar:
+
+::table
+| Pintu masuk | Pemicu |
+| --- | --- |
+| {code}Response::error($code, $message){/code} | Controller melaporkan error sendiri |
+| {code}set_exception_handler{/code} | Eksepsi yang tidak tertangkap |
+| {code}register_shutdown_function{/code} | Error fatal sungguhan (memori habis, error parsing) |
+::end
+
+Ia membuang semua HTML setengah jadi yang ada di buffer lalu merender, jadi tidak akan muncul «halaman ter-render setengah + teks merah di bawahnya».
+
+Kode yang didukung {code}Response::error(){/code}: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Cukup panggil langsung dari plugin:
+
+::code php
+Response::error(404);                                  // 最常用：不告诉对方这条存不存在
+Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+::end
+
+{b}Akses di luar wewenang selalu 404, jangan 403{/b}: 403 sama dengan mengonfirmasi «record ini ada», yang bisa dimanfaatkan untuk menguji.
+
+:: Nomor pada 500
+
+Mulai dari 500 ke atas dibuat nomor heksadesimal 8 digit, ditulis sekaligus ke log error dan ke halaman:
+
+::code
+[nomen] [3f9a1c7e] error 500 @ /admin/users
+[nomen] [3f9a1c7e] RuntimeException: ... in /www/wwwroot/x/src/Foo.php:42 @ /admin/users
+::end
+
+Minta pengguna melaporkan nomor itu kepada Anda; {code}grep 3f9a1c7e{/code} bisa menelusuri kejadian itu. 4xx tidak menghasilkan nomor (itu penolakan normal, bukan gangguan).
+
+:: APP_DEBUG
+
+Jika {code}APP_DEBUG=1{/code} di {code}.env{/code}, halaman 500 akan menampilkan tipe eksepsi, pesan, baris file, dan stack trace; jika dimatikan hanya nomornya yang tampil.
+
+{b}Jangan pernah nyalakan di produksi.{/b} Ini akan mengekspos path file dan struktur internal. Untuk debugging lokal memang praktis; periksa sekali sebelum dikirim:
+
+::code bash
+grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+::end
+
+:: Log
+
+Semua lewat {code}error_log(){/code}, ditulis ke log error PHP-FPM (di BaoTa: {code}/www/wwwlogs/<domain>.error.log{/code}). Dengan prefiks kurung siku agar mudah di-grep:
+
+::table
+| Prefiks | Sumber |
+| --- | --- |
+| {code}[nomen]{/code} | Error inti |
+| {code}[Plugins]{/code} | Pemuatan plugin, registrasi hook |
+| {code}[SECURITY]{/code} | Masalah konfigurasi seperti pepper belum diatur |
+| {code}[Session]{/code} / {code}[redis]{/code} | Fallback backend sesi |
+::end
+
+Untuk debugging di dalam plugin, tulis juga seperti ini:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{b}Jangan menulis data pengguna ke log{/b}: email, privasi selain IP, token, dan hash kata sandi semuanya jangan. Log dilihat oleh operator, dicadangkan, dan bisa disebarluaskan.
+
+:: Kode error umum
+
+::table
+| Kode | Kapan dipakai |
+| --- | --- |
+| 400 | Parameter tidak valid (bukan karena CSRF hilang — itu mengikuti semantik 419/403 yang Anda tentukan sendiri) |
+| 403 | Jelas tahu siapa pemintanya, tapi tidak punya izin |
+| 404 | Sumber daya tidak ada, atau tidak ingin memberi tahu apakah ada |
+| 405 | Metode salah (endpoint GET di-POST) |
+| 429 | Rate limit (header respons membawa {code}Retry-After{/code}) |
+| 500 | Masalah kode / konfigurasi |
+| 503 | Sedang pemeliharaan, dependensi tidak tersedia |
+::end
+
+:: Layar putih / halaman terpotong
+
+::table
+| Gejala | Periksa apa dulu |
+| --- | --- |
+| Putih polos, tidak ada output | Error fatal PHP ditangkap oleh shutdown, tapi log seharusnya berisi {code}[nomen] [xxxx]{/code} |
+| Halaman setengah + putus di belakang | Template {code}require{/code} file yang tidak ada, atau {code}exit{/code} keluar lebih awal |
+| 500 tapi tidak ada {code}[nomen]{/code} di log | Kemungkinan error di lapisan nginx / php-fpm (502, koneksi ditolak), bukan PHP |
+| Karakter Tionghoa berubah jadi tanda tanya | Koneksi database tidak diatur utf8mb4, atau file-nya sendiri bukan UTF-8 |
+::end
+
+{code}php -l{/code} hanya bisa memeriksa sintaks; error runtime (memanggil metode yang tidak ada, tipe tidak cocok) mengandalkan log. PHP 8 sangat ketat soal tipe, jadi fallback seperti {code}$x ?? ''{/code} wajib ada di tempat yang membutuhkan.
+
+:: Kustomisasi halaman error
+
+Gaya dan teks {code}ErrorPage{/code} sudah bawaan dan {b}tidak lewat skin{/b} (tetap tampil meski skin rusak). Untuk mengubahnya hanya bisa dengan mengedit {code}src/ErrorPage.php{/code} —
+ini tidak disarankan di proyek yang dirilis publik karena update akan menimpanya. Kalau benar-benar mau branding, ubah string statis di sana, jangan sambungkan ke database.
+
+:: Daftar periksa
+
+::* [ ] {code}APP_DEBUG{/code} dimatikan di produksi
+::* [ ] {code}Response::error(){/code} yang baru memakai kode yang sesuai (jangan semua 500)
+::* [ ] Akses di luar wewenang mengembalikan 404
+::* [ ] Nomor 500 bisa dicari di log
+::* [ ] Tidak ada kata sandi, token, atau kunci privat di log

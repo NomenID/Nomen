@@ -1,0 +1,73 @@
+<h1>Plugin</h1>
+
+Plugin adalah direktori {code}plugins/<slug>/{/code} ditambah satu {code}plugin.json{/code}. Memasang plugin tidak mengubah kode inti: direktori diletakkan di {code}plugins/{/code},
+dan namanya ditulis ke {code}enabled{/code} pada {code}config/plugins.php{/code}.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: Tiga status
+
+::table
+| Status | Arti |
+| --- | --- |
+| Diaktifkan | Dimuat secara normal |
+| Tidak diaktifkan | Ada di {code}plugins/{/code} tetapi tidak di {code}enabled{/code} |
+| Diaktifkan tetapi gagal dimuat | Ada di {code}enabled{/code} tetapi dilewati; baris di atas menyebutkan alasannya (versi tidak terpenuhi / ekstensi PHP hilang / kelas tidak dapat dipanggil) |
+::end
+
+Kegagalan memuat{b} tidak membuat situs error{/b}; hanya mencatat satu baris di {code}error_log{/code}. Jika plugin tiba-tiba tidak merespons, periksa dulu status ini.
+
+:: Bawaan dan mandiri
+
+::* Enam bawaan: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code} ({code}search{/code} dan {code}api-code{/code} nonaktif secara default setelah pemasangan).
+::* Tidak bawaan: {code}quick-central-login{/code}, {code}site-notice{/code}; clone sendiri.
+::* Masing-masing adalah repositori independen, berlisensi Apache-2.0, dan tidak terikat ritme rilis inti.
+
+Daftarnya ada di {link:plugins/index.md|plugin resmi}.
+
+:: Inti tetap generik
+
+Inti Nomen hanya berisi hal yang dipakai semua situs. Alur, halaman, cara masuk, dan komponen verifikasi yang khusus untuk satu situs sebaiknya dibuat sebagai plugin,
+bukan dengan mengubah inti — kalau tidak, situs itu harus memelihara fork setiap kali upgrade. Situs first-party juga mengikuti aturan ini: inti adalah dependensi hulu,
+dan kustomisasi situs diletakkan di {code}plugins/{/code}. Titik ekstensi front-end untuk halaman masuk / daftar / verifikasi dua langkah ada di
+{link:plugin-dev/ui-slots.md|slot front-end}.
+
+:: Di mana file konfigurasi diletakkan
+
+Konfigurasi plugin ada di {code}config/plugins/<slug>.json{/code}, bukan di direktori plugin. Upgrade plugin tidak menimpa pengaturan admin situs.
+
+::code json
+{"base_path": "/w"}
+::end
+
+Saat dibaca, konfigurasi digabungkan di atas nilai default; jika file tidak ada, nilai default yang dipakai. File inilah yang ditulis oleh pengaturan "titik akses" di panel admin saat jalurnya diubah.
+
+:: Menulis sendiri
+
+Mulai dari kerangka: {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| Topik | Dokumentasi |
+| --- | --- |
+| Direktori, manifest, perubahan pertama | {link:plugin-dev/index.md|Menulis plugin} |
+| Setiap kolom manifest | {link:plugin-dev/manifest.md|Kolom manifest} |
+| Hook | {link:plugin-dev/hooks.md|Hook} |
+| Halaman dan rute | {link:plugin-dev/pages-and-routes.md|Halaman dan rute} |
+| Halaman admin | {link:plugin-dev/admin-pages.md|Halaman admin} |
+| Templat dan aset | {link:plugin-dev/templates-and-assets.md|Templat dan aset} |
+| Tabel dan perintah | {link:plugin-dev/migrations.md|Migrasi dan perintah} |
+| API situs | {link:plugin-dev/api.md|API situs} |
+| Multibahasa | {link:plugin-dev/i18n.md|Multibahasa} |
+| Rilis | {link:plugin-dev/release.md|Menerbitkan plugin} |
+::end
+
+Daftar lengkap hook ada di {link:hooks/index.md|referensi hook} (itu dokumen yang dibuat otomatis; CI akan error jika sebuah hook dihapus dari kode tetapi dokumentasinya tidak diperbarui).
+
+:: Hal yang jangan dilakukan
+
+::* {b}Jangan ALTER tabel inti{/b}. Struktur tabel inti bukan API plugin dan akan berubah saat upgrade.
+::* {b}Jangan taruh {code}vendor/{/code} di direktori plugin{/b}. Dependensi dipasang di akar proyek.
+::* {b}Jangan tulis kunci atau token ke log aktivitas atau ke isi notifikasi{/b}.
+::* {b}Plugin berjalan dengan PHP berhak penuh{/b}. Pasang hanya yang bisa dipercaya.

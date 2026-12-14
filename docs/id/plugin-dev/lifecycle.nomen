@@ -1,0 +1,84 @@
+<h1>Mengaktifkan, menonaktifkan, menghapus pemasangan, memutakhirkan</h1>
+
+Menaruh direktori plugin di {code}plugins/{/code} hanya berarti «terpasang». Kapan logika pemasangan dijalankan dan kapan konfigurasi dibersihkan ditentukan oleh empat perintah berikut:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} mengubah larik {code}enabled{/code} di {code}config/plugins.php{/code}; sebelum mengubah, ia menyimpan salinan {code}config/plugins.php.bak{/code}. Komentar dan konfigurasi lain di dalam berkas tetap dipertahankan apa adanya. Mengedit berkas itu secara manual juga bisa mengaktifkan, tetapi migrasi dan panggilan balik siklus hidup akan dilewati.
+
+:: enable 做了什么
+
+::# Memeriksa {code}requires{/code}: versi Nomen, ekstensi PHP, dan dependensi dalam {code}requires.plugins{/code} harus sudah diaktifkan.
+::# Menjalankan {code}plugins/<slug>/database/migrations/*.sql{/code}.
+::# Saat pertama diaktifkan, memanggil {code}lifecycle.install{/code} pada manifes, lalu {code}lifecycle.enable{/code}.
+::# Menulis slug ke {code}config/plugins.php{/code}.
+::# Mencatat versi yang terpasang dan waktu di {code}config/plugins/state.json{/code}.
+
+Kegagalan pada langkah mana pun akan menghentikan proses dan {code}enabled{/code} tidak ditulis. Jika migrasi gagal, galat SQL dicetak apa adanya; perbaiki dulu SQL-nya, lalu coba lagi.
+
+:: disable 做了什么
+
+Memanggil {code}lifecycle.disable{/code}, lalu mengeluarkan slug dari {code}enabled{/code}. {b}Data dan pengaturan tetap tersimpan{/b}; {code}enable{/code} berikutnya tidak akan menjalankan ulang {code}install{/code} (nomor versi masih ada di {code}state.json{/code}).
+
+:: uninstall 做了什么
+
+{code}disable{/code} harus dijalankan lebih dulu; jika tidak, perintah ditolak. Memanggil {code}lifecycle.uninstall($purge){/code}. Perintah ini {b}tidak menghapus direktori plugin{/b}; direktori kode Anda hapus sendiri (atau dibersihkan oleh alur penerapan/pengemasan):
+
+::* Secara bawaan hanya kode plugin yang dihapus; {code}config/plugins/<slug>.json{/code} dan {code}<slug>.settings.json{/code} keduanya dipertahankan.
+::* Hanya dengan {code}--purge{/code} kedua berkas konfigurasi situs ini dihapus dan catatannya dikeluarkan dari {code}state.json{/code}.
+::* {b}Tabel data tidak pernah dihapus otomatis.{/b} Sekali terjalankan karena keliru, ia tidak boleh membawa data bertahun-tahun; untuk membersihkan tabel, tulis SQL sendiri.
+
+:: upgrade 做了什么
+
+Membandingkan satu per satu versi yang tercatat di {code}state.json{/code} dengan {code}version{/code} di {code}plugin.json{/code}:
+
+::# Hanya diproses jika versinya lebih tinggi; penurunan versi dan versi yang sama dilewati.
+::# Menjalankan migrasi yang baru ditambahkan.
+::# Memanggil {code}lifecycle.upgrade($from, $to){/code}.
+::# Memperbarui {code}state.json{/code} dan memicu {code}plugin.upgraded{/code}.
+
+Tanpa slug, semua plugin yang diaktifkan dimutakhirkan. Pembaruan otomatis inti menjalankan migrasi plugin sambil lalu, tetapi tidak memanggil panggilan balik {code}lifecycle.upgrade{/code}; jika sebuah plugin perlu memindahkan data antar-versinya sendiri, jalankan {code}php bin/nomen plugins upgrade{/code} sekali setelah pembaruan.
+
+:: 状态文件
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+Berkas ini mengikuti situs, tidak ada di dalam direktori plugin; ia tidak hilang saat plugin ditimpa atau dipasang ulang. Menghapus berkas ini berarti «lupa apa yang pernah terpasang»; {code}enable{/code} berikutnya akan menjalankan ulang {code}install{/code}.
+
+:: 生命周期钩子
+
+Tindakan seperti mengaktifkan/menonaktifkan juga merupakan peristiwa ke luar; plugin lain dapat ikut bereaksi:
+
+::table
+| Kait | Waktu | Parameter |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | Saat pertama diaktifkan, setelah panggilan balik {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | Setelah pengaktifan selesai, {code}enabled{/code} sudah ditulis | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | Setelah penonaktifan selesai | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | Setelah penghapusan pemasangan | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | Setelah pemutakhiran versi selesai | {code}slug, from, to, manifest{/code} |
+::end
+
+Perhatikan saat menulis panggilan balik: kait-kait ini hanya dipicu di baris perintah (atau dalam operasi latar yang akan disambungkan kemudian); jangan berasumsi ada pengguna yang masuk.
+
+:: 回滚
+
+::* Pengaktifan rusak: jalankan {code}php bin/nomen plugins disable <slug>{/code}, atau timpa berkas dengan {code}plugins.php.bak{/code}.
+::* Migrasi rusak: berkas migrasi sudah tercatat di tabel {code}plugin_migrations{/code}; mengubah SQL tidak akan menjalankannya ulang. Pertama, kembalikan struktur tabel secara manual; lalu hapus baris yang bersangkutan dari {code}plugin_migrations{/code} dan jalankan ulang {code}enable{/code}.
+::* Pemutakhiran rusak: kembalikan direktori plugin versi lama, kembalikan {code}installed_version{/code} di {code}state.json{/code} ke nomor versi lama, lalu jalankan sekali lagi {code}plugins upgrade{/code} (jika versi lama tidak memiliki migrasi yang sesuai, ia langsung dilewati).

@@ -1,0 +1,68 @@
+<h1>GeoIP: cari lokasi berdasarkan IP</h1>
+
+Halaman pendaftaran mengisi negara secara otomatis dari IP, dan log aktivitas menampilkan lokasi masuk. Ini menggunakan basis data GeoLite2 dari MaxMind; {b}baik basis data maupun dependensi PHP harus dipasang sendiri{/b} —
+keduanya tidak masuk ke paket rilis.
+
+:: Memasang
+
+Sudah disertakan dalam paket dan aktif secara bawaan, tetapi {b}tanpa dependensi ia berputar tanpa hasil{/b}:
+
+::* {code}class_exists(\GeoIp2\Database\Reader::class){/code} bernilai false → hanya menampilkan «basis data belum terpasang», tidak ada error.
+::* File mmdb tidak ada → sama seperti di atas.
+
+Jadi «sudah dipasang tapi tidak terjadi apa-apa» adalah perilaku normal, bukan kerusakan.
+
+:: Memasang dependensi
+
+::code bash
+cd /www/wwwroot/<站点>
+composer require geoip2/geoip2:^3.4
+::end
+
+::* {b}Jangan pasang 2.x{/b}: pada 2.x, saat {code}names{/code} bernilai null, ia melempar {code}TypeError{/code} dan langsung fatal.
+::* Dengan mirror lokal jauh lebih cepat: {code}composer config repos.packagist composer https://mirrors.tencent.com/composer/{/code}.
+::* {b}Situs tanpa composer{/b}: unduh tiga paket {code}geoip2/geoip2{/code}, {code}maxmind-db/reader{/code}, dan {code}maxmind/web-service-common{/code} dari GitHub
+  lalu taruh manual di {code}vendor/{/code}, atau lewati saja plugin ini — ia tidak wajib.
+
+Lalu unduh basis datanya (perlu akun MaxMind; GeoLite2 gratis):
+
+::code bash
+mkdir -p data
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<你的key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+::end
+
+{b}Taruh di {code}data/{/code}{/b} (itu lokasi bawaannya), jangan di {code}public/{/code} — itu data berbayar, tidak seharusnya bisa diunduh publik.
+
+:: Melihat status
+
+Admin membuka {code}/special/geoip{/code}: di sana terdaftar apakah pustaka PHP ada, jalur mmdb, ukuran file, versi basis data, dan tanggal hak cipta.
+
+:: Yang sebenarnya diubahnya
+
+::table
+| Perilaku | Keterangan |
+| --- | --- |
+| Mengisi negara di halaman pendaftaran | Hanya memengaruhi situs dengan fitur opsional {code}country{/code} ({code}features.country{/code}) |
+| Menampilkan lokasi di log aktivitas | Menambah kolom negara / kota pada catatan masuk |
+| Tidak memblokir masuk | Jika gagal dicari hasilnya kosong; basis data rusak pun tidak mengunci siapa pun |
+::end
+
+{b}Ia tidak mengubah kolom negara akun{/b} — pengguna tetap bisa mengubahnya manual; pengisian otomatis hanya mempermudah.
+
+:: Jebakan
+
+::* {b}Perbarui basis data secara berkala{/b}. GeoLite2 diperbarui tiap minggu; jika dibiarkan, lokasi tingkat kota mulai meleset setelah enam bulan. Buat cron untuk menariknya tiap bulan.
+::* {b}Jika IP lewat CDN, semua alamat jadi milik CDN{/b}. Jika ada Cloudflare di depan, wajib set {code}real_ip_header CF-Connecting-IP{/code},
+  kalau tidak semua pengunjung akan tampak di lokasi pusat data Cloudflare.
+::* {b}IPv6{/b}: mmdb mendukungnya, tetapi kolom {code}ip_address{/code} di tabel log adalah {code}varchar(45){/code} — jangan diubah menjadi 15.
+::* {b}Privasi{/b}: penentuan lokasi berdasarkan IP dianggap data pribadi di sebagian yurisdiksi; sebutkan di kebijakan privasi.
+
+:: Daftar periksa
+
+::* [ ] {code}composer require geoip2/geoip2:^3.4{/code} sudah dijalankan
+::* [ ] {code}data/GeoLite2-City.mmdb{/code} ada dan bukan 0 byte
+::* [ ] {code}/special/geoip{/code} menampilkan «Siap»
+::* [ ] CDN meneruskan IP asli
+::* [ ] Ada cara memperbarui basis data secara berkala

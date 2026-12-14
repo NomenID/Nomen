@@ -1,0 +1,186 @@
+<h1>Model izin</h1>
+
+Di Nomen, «siapa boleh melakukan apa» adalah sistem {b}grup + kemampuan{/b}: penentuan hanya bertanya soal kemampuan, bukan peran. Siapa yang mencampuradukannya gampang mengira «login saja sudah cukup untuk melihat» atau «halaman admin bisa diutak-atik sembarangan oleh plugin».
+
+Dari tiga sistem rujukan masing-masing diambil satu hal: penentuan kemampuan ala WordPress ({code}current_user_can{/code}), penumpukan grup ala MediaWiki ({code}$wgGroupPermissions{/code}), dan deklarasi plugin ala Flarum (ekstensi mendaftarkan ability-nya sendiri).
+
+:: Struktur tiga lapis
+
+::table
+| Lapisan | Ada di mana | Siapa yang mengubah |
+| --- | --- | --- |
+| Kemampuan ability | didaftarkan di kode, mis. {code}users.manage{/code} | inti dan plugin |
+| Grup group | dideklarasikan di {code}config/permissions.php{/code}; aturan panel admin menimpa tabel {code}group_rules{/code} | admin situs |
+| Grup pengguna | tabel {code}user_groups{/code} | halaman detail pengguna di panel admin / CLI |
+::end
+
+Seorang pengguna bisa berada di beberapa grup sekaligus; kemampuan digabungkan. Grup bawaan ada di {code}config/permissions.php{/code}:
+
+::* {code}*{/code}: grup implisit, semua peminta (termasuk yang belum masuk). Jangan taruh kemampuan sensitif di sini.
+::* {code}user{/code}: grup implisit; akun yang sudah masuk dan berstatus normal otomatis ada di dalamnya.
+::* {code}administrator{/code}: administrator, secara bawaan {code}*{/code} (semua kemampuan, termasuk yang nanti didaftarkan plugin).
+
+{code}users.role{/code} masih ada, tetapi hanya sebagai snapshot kompatibilitas: penentuan berpatokan pada grup; {code}role = 'admin'{/code} di basis data lama yang belum dijalankan migrasinya dianggap berada di grup {code}administrator{/code}. {code}user:promote{/code} / {code}user:demote{/code} dan «Memberi status admin» di panel admin mengubah keduanya sekaligus.
+
+:: Penentuan
+
+::code php
+Gate::can('users.manage');                  // 当前会话
+Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
+Gate::allows('logs.view');                  // 模板友好别名
+Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+::end
+
+Aturannya, secara berurutan:
+
+::# Semua grup pengguna digabungkan; {b}jika grup mana pun secara eksplisit menolak kemampuan itu, ditolak{/b}; jika tidak, lolos bila ada grup yang mengizinkannya.
+::# Tidak ada grup yang menyebut kemampuan ini → tolak secara bawaan.
+::# Kemampuan dengan checker terdaftar, setelah lolos penentuan grup, tetap harus lewat checker («apakah catatan ini punyaku?»).
+::# Hook filter {code}gate.check{/code} memberi plugin satu suara terakhir.
+
+Hasil penentuan di-cache per permintaan, tidak masuk session: {b}mengubah grup atau aturan berlaku langsung di session saat ini{/b}, tidak perlu login ulang.
+
+:: Middleware rute
+
+::code php
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+::end
+
+Rute tanpa middleware bersifat publik, bisa diakses anonim. Nama middleware yang salah akan menghasilkan 500, tidak pernah lolos secara bawaan.
+
+Endpoint milik panel admin sendiri dipisah menurut kemampuan: halaman pengguna butuh {code}users.manage{/code}, halaman log butuh {code}logs.view{/code}, halaman pengaturan butuh {code}settings.manage{/code}… kerangka {code}/admin{/code} hanya butuh {code}admin.access{/code}. Grup {code}administrator{/code} adalah {code}*{/code}, jadi admin melihat hal yang sama seperti sebelumnya.
+
+:: API situs
+
+Parameter ketiga dari {code}Api::action/list/meta/prop{/code}:
+
+::table
+| access | siapa |
+| --- | --- |
+| {code}public{/code} | dapat dibaca anonim |
+| {code}admin{/code} | {code}admin.access{/code}: session admin, atau token OAuth Bearer milik {b}admin{/b} |
+| nama kemampuan, mis. {code}users.manage{/code} | pengguna session atau token memiliki kemampuan itu |
+::end
+
+Nama access yang salah menghasilkan 500, tidak pernah lolos secara bawaan.
+
+:: Scope OAuth / OIDC
+
+::table
+| scope | memberi apa |
+| --- | --- |
+| {code}openid{/code} | {code}sub{/code} (ID tingkat aplikasi) |
+| {code}profile{/code} | nama tampilan, avatar |
+| {code}email{/code} | email terverifikasi |
+::end
+
+{b}Scope untuk dilihat aplikasi, bukan izin yang dilihat pengguna{/b}; ini dimensi yang ortogonal terhadap sistem kemampuan ini. Di halaman konfirmasi pengguna hanya melihat item-item ini; hal seperti «pengguna bisa mengganti kata sandi atau tidak» bukan urusan scope.
+
+{code}sub{/code} dibuat per aplikasi ({code}user_app_subjects{/code}), jadi pengguna yang sama adalah identitas berbeda di aplikasi yang berbeda — aplikasi tidak bisa memakainya untuk menyambungkan akun satu sama lain.
+
+:: Plugin: deklarasikan kemampuan, jangan menilai admin sendiri
+
+Plugin mendaftarkan kemampuannya sendiri (dipanggil di {code}boot(){/code}):
+
+::code php
+Permissions::register('pages.manage', [
+    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'description' => 'Create and edit documentation pages',
+]);
+
+// 带归属判定的能力：组授权通过后，还要过这个闭包
+Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
+    return (int)$page['author_id'] === $userId;
+});
+::end
+
+Untuk «hanya mengoperasikan konten milik sendiri» pakai {code}Permissions::owns(){/code} yang sudah jadi, jangan menulis closure sendiri. Ia membandingkan penulis sumber daya berdasarkan kolom, dan bisa juga meloloskan orang yang punya hak pengelolaan:
+
+::code php
+Permissions::register('pages.manage', [...]);
+Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages.manage'));
+::end
+
+Jika parameter kedua diisi nama kemampuan pengelolaan, pemegangnya boleh mengedit konten orang lain juga; jika tidak diisi, hanya penulis sendiri yang diakui. {code}owns(){/code} menerima array maupun objek.
+
+Lalu:
+
+::code php
+Gate::can('pages.edit', $page)   // false：不是作者
+::end
+
+Kolom ini otomatis muncul di halaman «Izin» panel admin; admin situs memberikannya ke grup mana pun yang diinginkan, grup itu yang bisa memakainya — {b}plugin tidak perlu mengubah inti, tidak perlu menambah sakelar di panel admin{/b}.
+
+Plugin tetap harus memverifikasi kepemilikan sumber dayanya sendiri. {code}Gate{/code} menjawab «boleh menyentuh benda jenis ini atau tidak», bukan «apakah catatan ini milikmu» — yang terakhir lewat checker, atau di kueri dengan {code}WHERE user_id = :me{/code}:
+
+::code php
+public static function destroy(string $slug): void
+{
+    Csrf::verify();
+
+    $userId = (int)Session::get('user_id');
+    $row = Store::find($slug);
+
+    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
+    if ($row === null || (int)$row['user_id'] !== $userId) {
+        Response::error(404);
+        return;
+    }
+
+    Store::delete($slug);
+    Response::json(['success' => true]);
+}
+::end
+
+{b}Cara paling umum untuk melampaui izin{/b} adalah mengambil id lalu menghapus tanpa memeriksa kepemilikan. Inti kode di atas adalah baris {code}$row['user_id'] !== $userId{/code}.
+
+:: Peran preset
+
+Admin situs tidak perlu mencentang kemampuan satu per satu. Bagian {code}roles{/code} di {code}config/permissions.php{/code} memberi nama pada kombinasi yang umum (mis. {code}moderator{/code} = kelola pengguna + tinjau pemulihan + lihat log); di halaman «Izin» panel admin pilih grup + peran lalu terapkan sekali klik.
+
+Menerapkan berarti menulis kemampuan peran satu per satu sebagai aturan allow grup itu, {b}hanya menambah, tidak pernah menghapus{/b} — setelahnya item tertentu masih bisa diubah sendiri. Ia melewati verifikasi yang sama dengan tabel: grup implisit dan grup superadmin tidak berlaku, kemampuan terlindungi tetap butuh sudo untuk diberikan. Mengubah definisi peran hanya memengaruhi penerapan berikutnya, tidak mengubah grup yang sudah diterapkan.
+
+:: Apa yang dilihat pengguna
+
+Di «Pengaturan → Yang bisa saya lakukan», pengguna melihat daftar kemampuan yang didapatnya menurut grup dan tahu akunnya bisa berbuat apa di situs ini. Kemampuan dengan pengecekan kepemilikan ditandai «hanya konten milikmu sendiri» tanpa membuka detail penentuan; kemampuan terlindungi tidak ditampilkan.
+
+:: Baris perintah
+
+::code bash
+php bin/nomen group:list                       # 组、成员数、各组生效能力
+php bin/nomen group:list alice                 # 某人在哪些组
+php bin/nomen group:assign alice support       # 加进组
+php bin/nomen group:remove alice support       # 移出组
+php bin/nomen perms:list                       # 全部已注册能力
+php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+::end
+
+Tabel di panel admin membolehkan grup {code}administrator{/code} dibuat «tidak boleh apa-apa» — itu kebebasan admin situs. Kalau benar-benar terkunci, selamatkan diri dengan perintah terakhir.
+
+:: Keluarga dan anak di bawah umur
+
+Mengaktifkan fitur {code}guardians{/code} menambah lapisan {b}relasi{/b}, yang bukan kemampuan:
+
+::* Akun anak di bawah umur termasuk grup keluarga; wali bisa melihat sebagian informasi anak dan menyetujui atas nama anak.
+::* Jika akun anak tidak punya email verifikasi sendiri, konfirmasi orang tua ({code}consent_at{/code}) juga dianggap lolos gerbang verifikasi.
+::* Relasi ini tersimpan di {code}family_members{/code}; {code}FamilyHelper{/code} punya fungsi pengecekan siap pakai.
+
+Untuk hal «hanya wali yang boleh melihat» di plugin, pakai {code}FamilyHelper{/code}, jangan menulis SQL sendiri untuk menentukan relasi.
+
+:: Ini bukan
+
+::* {b}Hook bukan izin{/b}. Hook {code}run{/code} yang mengembalikan {code}false{/code} bisa menghentikan callback berikutnya, tetapi tidak bisa dipakai untuk menentukan «apakah orang ini boleh login».
+::* {b}Skin bukan izin{/b}. Skin hanya menentukan penampilan; data di templat datang dari kontroler; skin bisa menyembunyikan tombol, tetapi tidak bisa menyembunyikan endpoint.
+::* {b}Menyembunyikan menu bukan izin{/b}. {code}menu => false{/code} hanya membuatnya tidak masuk bilah samping; alamatnya tetap bisa diakses; untuk memblokir perlu middleware atau {code}access{/code}.
+::* {b}{code}users.role{/code} bukan sumber izin{/b}. Ia snapshot kompatibilitas; penentuan melihat grup; saat keduanya tidak cocok, gabungan grup dan {code}role{/code} yang berlaku.
+
+:: Daftar periksa
+
+::* [ ] Setiap rute yang mengubah data punya {code}auth{/code} (atau lebih ketat)
+::* [ ] Setiap POST memanggil {code}Csrf::verify(){/code}
+::* [ ] Setiap pengambilan data berdasarkan id memeriksa kepemilikan
+::* [ ] Endpoint pengelolaan memakai middleware ({code}can:xxx{/code} / {code}admin{/code}), tidak menulis {code}if (!isAdmin()) return 404;{/code} manual di dalam fungsi
+::* [ ] Fitur baru plugin mendaftarkan kemampuan, bukan membiarkan admin situs mengaturnya sendiri
+::* [ ] Akses tidak sah ke sumber daya pribadi mengembalikan 404, bukan 403

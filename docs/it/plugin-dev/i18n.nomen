@@ -1,0 +1,114 @@
+<h1>Multilingue</h1>
+
+I testi dell'interfaccia del sito usano lo stesso meccanismo: {b}la chiave è la frase inglese originale{/b}; durante l'esecuzione il dizionario viene consultato in base alla lingua del visitatore e, se la chiave non viene trovata, viene mostrata la frase originale.
+Il core dispone di 25 lingue ({code}locales/*.json{/code}); le voci del plugin stanno nella sua {code}i18n/{/code}.
+
+:: Come scriverlo nel codice
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+Nel template:
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+Tre regole:
+
+::# {b}La chiave è una frase inglese completa{/b}, non un identificatore. Scrivi {code}'Bookmarks'{/code}, non {code}'bookmarks.title'{/code}.
+   Il traduttore riceve la frase stessa e ne capisce il senso anche senza il codice.
+::# {b}I segnaposto usano {code}{:名字}{/code}{/b} e i parametri si passano con un array associativo. {code}--check{/code} verifica che i segnaposto di originale e traduzione corrispondano e segnala un errore in caso contrario.
+::# {b}Il contenuto del dizionario va escapato{/b}. {code}t(){/code} restituisce il testo originale e alcune chiavi contengono {code}<a>{/code} (ce ne sono nel core), quindi non applicare {code}htmlspecialchars(){/code} a tutto il testo;
+   vanno escapati i parametri inseriti e gli input dell'utente.
+
+{code}{:sitename}{/code} viene sostituito automaticamente con il nome del sito; non va passato nel punto di chiamata e non va tradotto.
+
+:: Il dizionario del plugin
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+Il formato è un JSON piatto:
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+L'ordine di ricerca durante l'esecuzione è: {b}dizionario del core{/b} nella lingua corrente → {b}dizionario del plugin{/b} nella lingua corrente → dizionario del core in inglese → dizionario del plugin in inglese → frase originale.
+Quindi le chiavi del plugin non sovrascrivono quelle omonime del core e non serve ripetere le voci già presenti nel core.
+
+:: Anche i testi del manifest sono chiavi
+
+{code}description{/code}, {code}specialPages.title{/code} e {code}adminPages.title{/code} / {code}description{/code} di {code}plugin.json{/code} passano tutte da {code}t(){/code} durante il rendering, quindi sono anch'esse chiavi e vanno inserite nel dizionario:
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: 25 file: se ne manca uno, è rosso
+
+{code}extract.php{/code} scansiona le chiamate {code}t('...'){/code} e i testi del manifest nella directory del plugin, poi richiede che sotto {code}i18n/{/code} {b}ogni lingua abbia un file e ogni chiave sia presente{/b}.
+Le lingue non tradotte possono per ora contenere l'inglese, ma il file non può mancare.
+
+Procedura minima per aggiungere un nuovo testo:
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} viene superato solo se stampa {code}检查通过：N 个域、M 个键，每个语言文件都齐全。{/code}. Inoltre segnala:
+
+::table
+| 提示 | 意思 |
+| --- | --- |
+| {code}[缺] 代码里有、核心en 没有{/code} | Una chiave appena scritta non è in {code}en.json{/code} |
+| {code}[悬] 核心en 有、代码里扫不到{/code} | Il testo è cambiato ma la vecchia chiave è rimasta; dopo la verifica, eliminala |
+| {code}[缺条目] <语言> <键>{/code} | Questo file di lingua non contiene questa voce |
+| {code}[占位符不一致]{/code} | L'originale ha {code}{:name}{/code} ma la traduzione no (o viceversa) |
+::end
+
+{b}Non cambiare la formulazione delle vecchie chiavi per strada.{/b} Modificare una chiave significa toccare tutti i 25 file di lingua e la corrispondenza delle traduzioni si rompe. Se devi cambiare, modifica sulla nuova chiave e segna quella vecchia come pendente prima di eliminarla.
+
+:: Confini della scansione
+
+{code}extract.php{/code} riconosce solo {b}argomenti letterali{/b}:
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+Quindi non comporre i testi con variabili: scrivi direttamente il letterale. Per le interfacce di back-end fisse in cinese, quando usi {code}tIn('zh-hans', ...){/code} tieni il secondo argomento come pura variabile.
+
+:: Frontend e ingressi indipendenti
+
+::* Il dizionario del frontend passa da {code}/i18n/<语言>{/code}; il core fornisce anche le voci presenti nella {code}i18n/{/code} del plugin, e in Vue / JS si usa {code}t(){/code} come al solito.
+::* Gli ingressi indipendenti come la procedura di installazione usano {code}nomen_install_t(){/code}; anche qui la chiave è la frase inglese originale.
+::* Le chiavi dei template email vengono raccolte a parte in {code}src/EmailTemplate.php{/code} e non vengono scansionate come i normali punti di chiamata.
+
+:: Cose da non fare
+
+::* {b}Non leggere {code}locales/{/code} nel plugin.{/b} Sono file del core: percorso e formato possono cambiare; usa {code}t(){/code}.
+::* {b}Non scrivere logica basata sulla lingua.{/b} Se vuoi «il sito cinese mostra A, il sito inglese mostra B», usa chiavi diverse con {code}t(){/code}, non {code}if (locale === 'zh-hans'){/code}.
+::* {b}Non infilare direttamente input dell'utente nelle chiavi.{/b} Le chiavi sono fisse; i parametri passano da {code}{}{/code}.

@@ -1,0 +1,122 @@
+<h1>Collegare provider di identità esterni</h1>
+
+Oltre a GitHub / Google / Microsoft / CaelLabID integrati, puoi collegare qualsiasi provider OAuth2 standard. La configurazione si modifica nel pannello di amministrazione,
+in «Metodi di accesso», senza scrivere codice.
+
+:: Creare nel pannello di amministrazione
+
+Pannello di amministrazione → «Metodi di accesso» → Nuovo provider. Campi:
+
+::table
+| Campo | Descrizione |
+| --- | --- |
+| slug | Usato nell'indirizzo, {code}/auth/<slug>/redirect{/code} |
+| Nome | Testo del pulsante; scrivere la frase inglese originale (passa da {code}t(){/code}) |
+| Tipo | Per ora solo {code}oauth2{/code} |
+| URL di autorizzazione | Dove viene reindirizzato il browser |
+| URL del token | Dove si scambia il token |
+| URL informazioni utente | Dove si recupera il profilo |
+| URL elenco e-mail | Opzionale; per recuperare più indirizzi |
+| scopes | Separati da spazi, es. {code}read:user user:email{/code} |
+| Mappatura campi | Quale chiave del loro JSON è l'ID univoco / l'e-mail / il nome visualizzato / l'avatar |
+| Metodo di autenticazione del token | {code}post{/code} (predefinito) o {code}basic{/code} |
+::end
+
+{b}L'URL di callback ha un formato fisso interno al sito{/b} e viene mostrata in tempo reale nella pagina di amministrazione, con pulsante di copia:
+
+::code
+https://tuo-sito/auth/<slug>/callback
+::end
+
+Inseriscila nel pannello dell'altra applicazione. Deve corrispondere {b}byte per byte{/b}, inclusi http/https e la barra finale.
+
+:: Preimpostazioni
+
+Gli indirizzi e la mappatura dei campi dei quattro provider sono preimpostati in {code}config/identity-providers.php{/code} e vengono riportati alla creazione nel pannello. Modificare questo file influisce solo sui valori iniziali
+{b}al momento della creazione{/b}; ciò che è già stato creato nel pannello fa fede secondo il database.
+
+::table
+| Preimpostazione | Punti chiave della mappatura |
+| --- | --- |
+| GitHub | {code}subject_field: id{/code}; l'e-mail va richiesta a parte tramite {code}emails_url{/code} |
+| Google | Ha {code}email_verified{/code} |
+| Microsoft | Usa {code}sub{/code} come ID, non {code}id{/code} |
+| CaelLabID | {code}avatar{/code} è un percorso relativo interno al sito; va aggiunto un prefisso |
+::end
+
+:: Cosa significa davvero la mappatura dei campi
+
+Il JSON che restituiscono è così (esempio):
+
+::code json
+{
+  "id": 12345,
+  "login": "someone",
+  "name": "Someone",
+  "email": "someone@example.com",
+  "avatar_url": "https://..."
+}
+::end
+
+La mappatura si compila così:
+
+::code json
+{
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": ""
+}
+::end
+
+::* {code}subject_field{/code} è l'{b}ID univoco{/b} e deve restare stabile. Usare l'e-mail come ID è sbagliato: le e-mail cambiano.
+::* Lasciare vuoto {code}email_verified_field{/code} significa {b}fidarsi dell'e-mail restituita{/b}. Se hanno un indicatore di verifica (es. {code}email_verified: true{/code}), compilalo;
+   altrimenti anche un'e-mail non verificata può essere unita automaticamente a un account esistente, aprendo la porta all'usurpazione d'identità.
+::* Se il campo è un {b}percorso puntato{/b}, viene letto in modo annidato (come {code}user.email{/code}); vedi i suggerimenti nella pagina di amministrazione.
+
+:: Solo le e-mail verificate vengono unite
+
+Quando l'e-mail del provider è {b}verificata{/b} e coincide con l'e-mail verificata di un account del sito, viene unita a quell'account; altrimenti se ne crea uno nuovo.
+
+Questa regola decide se un'e-mail può essere usata come identità tra siti:
+
+::* Verificata → stessa persona, unire.
+::* Non verificata → potrebbe appartenere ad altri; creare un account separato, non unire.
+
+:: Scollegamento e conflitti
+
+In «Impostazioni» l'utente può scollegare un'identità di terze parti. Dopo lo scollegamento l'account resta; semplicemente non si può più accedere da quella via.
+
+Un account può essere collegato a più provider. Se due identità puntano alla stessa e-mail ma una non è mai stata verificata, ognuna avrà il proprio account: è il comportamento previsto.
+
+:: Insidie dei provider personalizzati
+
+::* {b}PKCE{/b}: se il provider richiede PKCE ({code}S256{/code}), va spuntato alla creazione nel pannello; Nomen genera e verifica da solo il verifier.
+::* {b}Metodo di autenticazione del token{/b}: GitHub usa {code}post{/code}; alcuni servizi accettano solo {code}Authorization: Basic{/code}. Se è sbagliato, compare {code}invalid_client{/code}.
+::* {b}Separatore degli scope{/b}: quasi tutti usano gli spazi. Pochi servizi vogliono le virgole; quelli richiedono un'implementazione personalizzata.
+::* {b}L'URL informazioni utente richiede il token{/b}: Nomen invia automaticamente {code}Authorization: Bearer <token>{/code}.
+::* {b}La risposta non è JSON{/b}: alcuni servizi restituiscono un formato modulo o richiedono un'intestazione {code}Accept{/code} specifica; quelli richiedono un adattatore dedicato.
+
+:: Risoluzione dei problemi
+
+Se il flusso di accesso si blocca, controlla prima su quale dominio si ferma il browser:
+
+::table
+| Si ferma su | Spiegazione |
+| --- | --- |
+| il loro dominio | Fatti loro: account non collegato, applicazione non autorizzata, URL di callback non registrata |
+| {code}/auth/<slug>/callback{/code} del sito ma 500 | Mappatura dei campi o scambio del token errato; controlla il registro errori |
+| Di nuovo su {code}/login{/code} del sito, senza accesso | {code}state{/code} nel callback non corrisponde, oppure la logica di creazione utente ha rifiutato (e-mail bloccata da una policy) |
+::end
+
+Il registro contiene il codice di stato e il corpo dell'errore restituiti dall'altra parte; {b}non contiene token{/b}.
+
+:: Lista di controllo
+
+::* [ ] L'URL di callback è stata inserita byte per byte nel loro pannello
+::* [ ] {code}subject_field{/code} usa un campo stabile
+::* [ ] {code}email_verified_field{/code} compilato (se lo forniscono)
+::* [ ] Gli scope richiedono l'e-mail (altrimenti non la ottieni)
+::* [ ] Il provider è abilitato nel pannello
+::* [ ] Accesso effettuato una volta con un nuovo account tramite loro; confermato che creare l'account e accedere funzionano

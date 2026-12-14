@@ -1,0 +1,142 @@
+<h1>セキュリティポリシー</h1>
+
+このページは「出荷時の初期設定のうち、セキュリティに関わるもので触るべきでないもの」を説明します。デプロイレベルの事項（nginx、権限、バックアップ）は
+{link:integrate/reverse-proxy.md|リバースプロキシ} と {link:integrate/backup-restore.md|バックアップと復元} にあります。
+
+:: パスワードのハッシュ化
+
+アルゴリズムとパラメータは {code}config/passwords.php{/code} にあり、既定値は {code}auto{/code} です。ホストに Argon2id があり、{code}memory_limit{/code} で足りる場合
+（PHP は既定で 64 MiB 必要）は Argon2id を使い、そうでなければ自動的に bcrypt にフォールバックします。
+
+::* メモリの少ないホストは、すぐに bcrypt へ切り替える必要はありません。Argon2id を OWASP の最低パラメータに下げる方が
+  {code}'memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1{/code} 安上がりです。
+  これは新しいハッシュにだけ影響します。既存の Argon2id ハッシュは、検証時に自身の {code}memory_cost{/code} に従ってメモリを割り当てます。
+::* Argon2 をまったく組み込まずにビルドされた PHP は bcrypt にフォールバックし、ログに {code}[SECURITY] 密码哈希配置已降级{/code} の行が記録されます;
+  サイトヘルスはこれを {code}recommended{/code} と表示します。
+::* bcrypt 経路では pepper を HMAC-SHA-384 の事前ハッシュに通すため、bcrypt の 72 バイト切り詰めを回避できます。
+::* アルゴリズム / パラメータを変更しても{b}既存ユーザーはロックアウトされません{/b}。検証はデータベースに保存されたハッシュのアルゴリズムに従います。
+::* 古いハッシュはログイン成功時に自動的に書き直されます（{code}upgrade => 'on_login'{/code}）。pepper なしの過去のハッシュも同じ経路をたどります。
+  {code}off{/code} に設定すると、ユーザーが自分でパスワードを変更するのを待つだけになります。
+::* {b}コントローラ内で {code}password_hash{/code} を直接呼び出さないでください{/b}。必ず {code}Nomen\Src\Password{/code} を経由してください。そうしないと、アルゴリズム変更時にハッシュが取りこぼされます。
+
+:: Pepper
+
+pepper は平文の後ろに追加するか（Argon2id）、HMAC キーとして使います（bcrypt）。データベースには保存されません。
+
+::* {code}.env{/code} の {code}APP_PEPPER{/code}（または {code}installed.php{/code} の {code}pepper{/code}）にあります。
+::* {b}ユーザーが存在するようになったら絶対に変更しないでください{/b}。変更するとすべてのパスワードチェックが失敗し、ロールバックもできません。
+::* 未設定の場合、起動時にログへ {code}[SECURITY] APP_PEPPER 未配置{/code} と書き込まれます。
+
+:: CSRF
+
+すべての POST フォームはトークンを保持し、{code}Csrf::field(){/code} が出力し、{code}Csrf::verify(){/code} が検証します。
+
+::* プラグイン自身の POST ハンドラは、自分で {code}Csrf::verify(){/code} を呼び出す必要があります。ルーティング層は呼び出しません。
+::* サイト API の書き込みモジュールも検証する必要があります（コアは読み取り権限のみを強制します）。
+::* 管理画面のフォームが {code}data-admin-ajax{/code} を使う場合、トークンは外側の層が引き継ぎますが、{b}フォームには {code}Csrf::field(){/code} が依然として必要です{/b}。
+
+:: ログイン保護
+
+::table
+| 設定 | 既定値 | 目的 |
+| --- | --- | --- |
+| {code}login_captcha_threshold{/code} | 5 | 単一 IP の毎分ログイン試行がこの値を超えるとキャプチャが必要 |
+| {code}login_ip_hard_limit{/code} | 20 | IP ごとの毎分の上限。超えると要求は完全に拒否される |
+| {code}login_failed_method_ttl{/code} | 900 | 「その方法はちょうど失敗した」という通知を保持する時間 |
+| {code}two_factor_pending_ttl{/code} | 600 | 保留中の二段階認証セッションの有効期間 |
+::end
+
+レート制限は{b}IP{/b} 単位です。前面に CDN がある場合、実際の IP を透過させる必要があります。そうしないと、オフィス全体が 1 つのレート制限バケットを共有することになります。
+
+:: API レート制限
+
+::table
+| エンドポイント | 制限 |
+| --- | --- |
+| {code}POST /oauth/token{/code} | IP ごとに毎分 30 回 |
+| {code}GET /api/userinfo{/code} | IP ごとに毎分 60 回 |
+| {code}GET /api/token-info{/code} | IP ごとに毎分 30 回 |
+| {code}GET /api/version{/code} | IP ごとに毎分 60 回 |
+| {code}GET /auth/<slug>/redirect{/code} | IP ごとに毎分 120 回 |
+::end
+
+制限を超えると、{code}Retry-After{/code} 付きで 429 を返します。
+
+:: セッション
+
+::table
+| 項目 | 値 |
+| --- | --- |
+| ログインしていない訪問者 | {code}session_lifetime{/code}（2 時間） |
+| ログイン後のスライディング有効期限 | {code}login_ttl{/code}（30 日、アクセスのたびに更新） |
+| ログイン後の上限 | {code}login_max_ttl{/code}（90 日、ログインした時点から計算） |
+| 公共の端末 | ブラウザのセッション Cookie。ブラウザを閉じると無効 |
+::end
+
+PHP の {code}gc_maxlifetime{/code} は 90 日に引き上げられています（PHP はグローバルにしか設定できません）。そのため、匿名セッションのサーバー側データも 90 日間保持されます。
+
+:: トークン
+
+::* Access / refresh トークンは{b}ハッシュとしてのみ保存{/b}され、平文は発行の一度きりの瞬間にのみ返されます。
+::* 認可コード 10 分、access 1 時間、refresh 180 日。
+::* 1 回の refresh で古いトークンは即座に無効になります（ローテーション）。
+::* {code}sub{/code} はアプリケーションごとに生成され、アプリケーション間でアカウントを交差させることはできません。
+
+:: レスポンスヘッダー
+
+{code}public/index.php{/code} でグローバルに設定されています:
+
+::code
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+::end
+
+HSTS は nginx が一括で追加し、コードでは繰り返されません。{b}インラインスクリプトを禁止するまで CSP を厳しくしないでください{/b} — レイアウトにはちらつきを防ぐインラインスクリプトがあり、
+それをブロックすると白い画面になります。
+
+:: アップロード
+
+::* アバター: 135×135、2MB 上限、{code}public/assets/avatars/{/code} に配置されます。
+::* 証明資料は {code}public/assets/recovery/{/code} に配置され、各 1MB、最大 5 件。
+::* プラグインの静的アセットはホワイトリスト化されたタイプ（css/js/画像/フォント/json）のみを配信し、パスは {code}assets/{/code} から外に出せません。
+::* {b}アップロードディレクトリで PHP を実行してはいけません{/b}: {code}public/assets/*{/code} 配下の {code}.php{/code} は nginx による実行を拒否されるべきです。
+
+:: デバッグスイッチ
+
+{code}.env{/code} の {code}APP_DEBUG{/code}: 有効な場合、500 ページに例外の種類、ファイルの行、スタックトレースが含まれます。
+
+{b}本番ではオフにしてください。常に。{/b} 納品前に確認:
+
+::code bash
+grep -i '^APP_DEBUG' .env
+::end
+
+:: プラグインとスキン
+
+プラグインは全特権の PHP で実行され、スキンのテンプレートも直接 {code}require{/code} されます。{b}サードパーティの拡張機能をインストールすることは、サイトのコードレベルの特権を渡すことです{/b}。
+信頼できるものだけをインストールしてください。コアの不変条件（パスワード、二段階認証、復旧の審査）は{b}結果を変更できるフックとして公開されていません{/b}。
+
+:: パスワードポリシー
+
+強制される複雑性ルール（長さ、文字クラス）はありません — そのようなルールは実際の利益が少なく、{code}Password1!{/code} のようなものを生みます。
+実際に重要なのは:
+
+::* Argon2id（ホストが対応していない場合は bcrypt）+ pepper;
+::* ログインのレート制限 + キャプチャ;
+::* 任意の二段階認証;
+::* アカウント復旧フローは手動レビューが必要です。
+
+独自のルールを追加するには、{code}handleRegister{/code} に検証を追加してください。ハッシュ化は必ず {code}Nomen\Src\Password{/code} を経由し、
+コントローラ内で {code}password_hash{/code} を直接呼び出さないでください。
+
+:: 自己点検リスト
+
+::* [ ] {code}APP_PEPPER{/code} がランダムで、バックアップ済みで、変更されたことがない
+::* [ ] {code}APP_DEBUG{/code} が本番でオフ
+::* [ ] CDN が実際の IP を透過させる（レート制限に意味を持たせるため）
+::* [ ] アップロードディレクトリが PHP を実行しない
+::* [ ] 信頼できるプラグイン / スキンだけがインストールされている
+::* [ ] 二段階認証が必要に応じて有効で、SMTP が動作する
+::* [ ] バックアップファイルが web root にない

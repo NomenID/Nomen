@@ -1,0 +1,157 @@
+<h1>コマンドライン</h1>
+
+{code}php bin/nomen{/code} は唯一の入り口です。すべてのコマンドはサイトのルートディレクトリで実行し、{code}config/installed.php{/code} を読み取れる必要があります。
+
+::code bash
+php bin/nomen help
+::end
+
+:: 全コマンド
+
+::table
+| コマンド | 説明 |
+| --- | --- |
+| {code}install{/code} | コマンドラインでのインストール（対話式） |
+| {code}upgrade{/code} | コアのマイグレーションを実行し、UNID を補完し、バージョン記録を更新 |
+| {code}migrate{/code} | コアのマイグレーションのみ実行（バージョン番号は更新しない） |
+| {code}deploy <包.zip> [--dry-run]{/code} | 手動デプロイ：ローカルパッケージを導入（自動更新と同じルール） |
+| {code}deploy:exclude{/code} | rsync の除外パラメータを出力（ルールは {code}src/PackageRules.php{/code} から） |
+| {code}update check\|run\|status\|reset{/code} | 自動更新：確認、導入、状態確認、失敗記録の消去 |
+| {code}doctor{/code} | 点検：データベース、ディレクトリ権限、pepper、拡張機能、スキン／プラグインディレクトリ |
+| {code}plugins list{/code} | プラグインの三状態と、プラグインが登録したコマンドを一覧表示 |
+| {code}plugins migrate [slug]{/code} | プラグインのマイグレーションを実行 |
+| {code}plugins <命令>{/code} | プラグインが登録したコマンドを実行（例：{code}pages:import{/code}） |
+| {code}schedule run{/code} | この分に実行予定のスケジュールタスクを実行（crontab が毎分呼び出し） |
+| {code}schedule list{/code} | タスク、前回／次回の時刻、追加すべき crontab を一覧表示 |
+| {code}user:passwd <用户>{/code} | パスワードを変更 |
+| {code}user:promote <用户>{/code} | 管理者に設定 |
+| {code}user:demote <用户>{/code} | 管理者を取り消し |
+| {code}group:assign <用户> <组>{/code} | ユーザーを権限グループに追加（複数グループ可、能力は和集合） |
+| {code}group:remove <用户> <组>{/code} | グループから削除 |
+| {code}group:list{/code} | グループ、メンバー数、展開後の能力を一覧表示 |
+| {code}perms:list{/code} | 登録済みの全能力を一覧表示（プラグインが登録したものも含む） |
+| {code}auth:reset{/code} | 五つのログイン方式をすべて有効に戻す（全て閉じて行き詰まったときの保険） |
+| {code}backup [目录]{/code} | データベースをバックアップ |
+| {code}restore <文件> [--yes]{/code} | データベースを復元 |
+::end
+
+:: よく使うシナリオ
+
+::: インストール後はまず点検
+
+::code bash
+php bin/nomen doctor
+::end
+
+報告される内容：データベースに接続できるか、ディレクトリ権限、pepper がデフォルト値かどうか、パスワードハッシュのアルゴリズム（自動ダウングレードを含む）、任意拡張機能、
+スキンとプラグインディレクトリが読み取り可能かどうか。
+{b}マシンを変えたとき、アップグレード後、おかしなことが起きる前には、必ず一度実行しましょう。{/b}
+
+::: 管理者が自分を締め出してしまった
+
+::code bash
+# 密码忘了但有 SSH
+php bin/nomen user:passwd yunyun
+
+# 权限没了
+php bin/nomen user:promote yunyun
+
+# 五种登录方式全被关掉了
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} は新しいパスワードの入力を求めますが、エコーされません。
+
+::: アップグレード
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} は冪等です：実行済みのマイグレーションは再実行されず、UNID は空のものだけ補完されます。
+
+::: 手動デプロイ（ローカルパッケージの導入）
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+::end
+
+自動更新と同じ {code}UpdatePackage{/code} を使用：同じ「触ってはいけないファイル」のルール（{code}src/PackageRules.php{/code}）、
+同じ予行、同じファイルバックアップ。{code}--dry-run{/code} が出力する「スキップ」リストは、サイト自身のもの（{code}config/{/code}、{code}vendor/{/code}、
+アップロードディレクトリ……）です。
+
+オプション：{code}--yes{/code} は確認を省略（スクリプト用）、{code}--sha256=<值>{/code} は由来を検証、{code}--no-backup{/code} / {code}--no-migrate{/code} は対応する手順をスキップ（非推奨）。
+
+どうしても rsync を使うなら、除外パラメータを手で書き写さないでください：
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+すぐ使える rsync パラメータを一行出力します。ルールはパッケージ導入ロジックと同じ源です。要点は一つだけ：{code}config/{/code} 全体を除外し、{code}config/app.php{/code} だけを許可します。
+
+::: プラグインコマンド
+
+::code bash
+php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: スケジュールタスク
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+サーバー上では crontab が毎分 {code}schedule run{/code} を呼び出します。設定後は {code}schedule list{/code} でハートビート時刻を確認し、
+動いていなければ、出力された行に従って確認してください。詳細は{link:ops/schedule.md|スケジュールタスク}をご覧ください。
+
+::: バックアップ
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+データベースのみを扱います。ファイル（{code}config/installed.php{/code}、{code}.env{/code}、{code}data/{/code}、アップロードディレクトリ）は別途バックアップしてください。
+{link:integrate/backup-restore.md|バックアップと復元}をご覧ください。
+
+:: 終了コード
+
+::table
+| コード | 意味 |
+| --- | --- |
+| 0 | 成功 |
+| 1 | 失敗（stderr を確認） |
+::end
+
+スクリプトで {code}&&{/code} で連結する前に、前のコマンドが本当に 0 を返すことを確認してください——{code}doctor{/code} も問題を検出したときは 1 を返します。
+
+:: CI / コンテナ内
+
+::code bash
+php bin/nomen upgrade --yes     # 非交互
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} は対話式です。コンテナでは、環境変数 + インストーラが書き込んだ {code}installed.php{/code} を使う方が手間いらずです。
+
+:: 落とし穴
+
+::* {b}間違ったディレクトリで実行{/b}：{code}bin/nomen{/code} は {code}dirname(__DIR__){/code} に基づいて設定を探します。別の場所から {code}php /path/bin/nomen{/code} を実行しても動きますが、
+   その隣に {code}config/{/code} があることを確認してください。
+::* {b}{code}upgrade{/code} 前にバックアップしていない{/b}：テーブル構造を変更するため、問題が起きたらバックアップに頼るしかありません。
+::* {b}{code}restore{/code} は確認なしで上書きする{/b}：デフォルトでは確認されます。{code}--yes{/code} はそれをスキップします。スクリプトで {code}--yes{/code} を使うときは特に注意してください。
+::* {b}CLI と FPM で使う PHP が同じではない{/b}：拡張機能やバージョンが違うかもしれません。{code}which php{/code} とパネルの FPM バージョンを照合してください。
+
+:: チェックリスト
+
+::* [ ] インストール後に {code}doctor{/code} を実行した
+::* [ ] アップグレード前にバックアップした
+::* [ ] スクリプトで終了コードを確認した
+::* [ ] {code}user:passwd{/code} の後にログインできる

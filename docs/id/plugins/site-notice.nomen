@@ -1,0 +1,51 @@
+<h1>Site Notice: bilah pemberitahuan halaman masuk</h1>
+
+Menggantungkan satu baris pemberitahuan di bawah kepala halaman masuk dan halaman pendaftaran. Situs demo resmi memakainya untuk menjelaskan bahwa «akun di situs ini hanya milik situs ini, bukan CaelLabID».
+
+{b}Tidak didistribusikan dengan paket rilis{/b}. Teks ditulis di dalam kode dan untuk situs demo; situs lain tinggal mengganti teksnya atau menulis sendiri.
+
+:: Memasang
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'site-notice'],
+::end
+
+Membutuhkan inti {b}≥ 1.5.0{/b}.
+
+:: Apa yang dilakukannya
+
+Memasang ke {code}auth.notice{/code}: mengeluarkan potongan HTML di bawah kepala halaman masuk / pendaftaran. Jika seseorang sudah menulis konten, tidak akan ditimpa (nilai asli dikembalikan).
+
+Juga mendaftarkan hook {code}homepage.notice{/code}, tetapi {b}inti saat ini tidak mengirim peristiwa ini{/b}, artinya tidur — pemberitahuan beranda lewat jalan lain (item pengaturan «Beranda» di area admin), jangan berharap plugin ini menampilkan sesuatu di beranda.
+
+:: Mengganti teks
+
+Teks ada di {code}src/Plugin.php{/code}, berupa kunci {code}t(){/code}:
+
+::code php
+t('This is a demo site. Accounts created here belong to this site only, not to CaelLabID.')
+::end
+
+Menggantinya berarti harus mengganti juga 25 entri di bawah {code}i18n/{/code} (kuncinya persis kalimat Inggris itu). Setelah diganti, jalankan:
+
+::code bash
+php docs-internal/i18n/extract.php --check
+::end
+
+:: Gaya
+
+{code}assets/notice.css{/code}, mengambil warna dari variabel situs, mengikuti mode terang dan gelap. Untuk mengubah tampilan, ubah file ini; untuk tampilan berbeda di tiap halaman, kelas yang diberikan adalah {code}site-notice{/code} dan {code}site-notice--plain{/code}.
+
+:: Jebakan
+
+::* {b}Jangan dipakai sebagai sistem pengumuman sungguhan{/b}. Ia hanya muncul di halaman masuk / pendaftaran, tidak punya tombol «tutup», dan tidak melacak «sudah dibaca». Untuk pengumuman, tulis sendiri hook {code}auth.notice{/code}, atau pakai item pengaturan beranda di area admin.
+::* {b}Begitu plugin dinonaktifkan, pemberitahuan langsung hilang{/b}, tanpa perlu membersihkan cache.
+::* {b}Domain dalam teks{/b} ({code}id.caellab.com{/code}) ditulis keras; jika situs ganti domain harus diubah.
+
+:: Memakainya sebagai templat
+
+Ingin menulis plugin pemberitahuan sendiri: plugin ini contoh lengkap terkecil — satu hook + satu CSS + 25 entri, tanpa rute, tanpa tabel. Menyalinnya lalu mengganti teks lebih cepat daripada mulai dari kerangka.

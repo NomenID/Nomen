@@ -1,0 +1,134 @@
+<h1>Reverse proxy dan CDN</h1>
+
+Menempatkan situs di belakang nginx + Cloudflare adalah cara deployment yang paling umum. Halaman ini membahas "beberapa hal yang wajib dipasangkan" dan "ke mana harus mengecek saat ada yang aneh".
+
+:: root menunjuk ke public
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+::end
+
+{b}root harus berupa {code}public/{/code}{/b}, bukan root proyek. Root proyek berisi {code}config/{/code}, {code}docs/{/code}, {code}data/{/code}; jika salah menunjuk ke sana, kata sandi dan konfigurasi
+seluruh situs dapat diunduh.
+
+:: Pretty URL
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+::* Jika {code}try_files{/code} hilang: hanya beranda yang bisa dibuka, {code}/login{/code} semuanya 404.
+::* Jika {code}$uri/{/code} hilang: alamat bertipe direktori ({code}/w/{/code}) akan 404.
+::* 宝塔：Pengaturan Situs → Pretty URL, tempel bagian ini di sana.
+
+Situs yang tidak menggunakan Pretty URL setel {code}app.pretty_urls{/code} di {code}config/installed.php{/code} menjadi {code}false{/code}, dan gunakan {code}index.php?page={/code}.
+
+:: Dua jalur yang wajib dilewati
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{b}{code}/plugin-assets/{/code}{/b}: vhost bawaan banyak panel menyertakan {code}location ~ .*\.(js|css)?${/code}, yang mencari di disk lebih dulu daripada PHP
+{code}/plugin-assets/xxx/portal.css{/code}; jika tidak ditemukan, hasilnya 404. Gejalanya: "halaman bisa dibuka, tetapi gaya dan skrip plugin semuanya hilang".
+Pencocokan awalan {code}^~{/code} lebih diutamakan daripada regex, sehingga pasti masuk ke PHP.
+
+{b}{code}/.well-known/{/code}{/b}: dokumen discovery OIDC. Jika tidak dilewati, gejalanya adalah "dokumen discovery 404, tetapi endpoint OAuth lain normal" — pihak yang terintegrasi
+langsung macet di langkah pertama, dan terlihat seperti tidak mengimplementasikan OIDC.
+
+:: IP Asli
+
+Sesi, pembatasan laju (rate limit), dan proteksi login semuanya dihitung berdasarkan IP. Jika di depan ada CDN, PHP hanya melihat IP CDN, artinya seluruh situs berbagi satu bucket pembatasan laju.
+
+::code nginx
+set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+real_ip_header CF-Connecting-IP;
+::end
+
+Setelah selesai, periksa satu entri di log untuk memastikan yang tercatat adalah IP pengunjung. {b}Jangan percaya segmen pertama dari {code}X-Forwarded-For{/code}{/b}; itu bisa ditulis bebas oleh klien,
+Cloudflare menaruh IP asli di {code}CF-Connecting-IP{/code}.
+
+Jebakan terkait pembatasan laju: {code}login_ip_hard_limit{/code} adalah 20 kali per menit. Jika CDN tidak meneruskan IP asli, orang-orang sekantor yang login bersamaan saja sudah bisa memicunya.
+
+:: Cache
+
+::table
+| Konten | Perlu di-cache? |
+| --- | --- |
+| Halaman HTML | Jangan cache (dinamis, membawa status sesi) |
+| {code}/css/*{/code} {code}/js/*{/code} {code}/assets/*{/code} | Cache, ganti versi lewat {code}?v={/code} |
+| {code}/plugin-assets/*{/code} | Cache, versinya adalah waktu modifikasi file |
+| {code}/.well-known/*{/code} | Cache singkat (5 menit) saja |
+| {code}/oauth/*{/code} {code}/api/*{/code} | Jangan pernah cache |
+::end
+
+Secara default Cloudflare meng-cache respons yang ekstensinya terlihat seperti aset statis. {b}Untuk menentukan apakah sebuah alamat di-cache atau kembali ke origin{/b}:
+
+::code bash
+curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
+# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
+::end
+
+{code}BYPASS{/code} bukan kesalahan; artinya kali ini tidak memakai cache dan langsung ke origin; {code}DYNAMIC{/code} berarti konten dinamis tidak di-cache.
+
+{b}404 juga ikut ter-cache{/b} (ketika origin mengembalikan 404 dengan {code}Cache-Control{/code}). Setelah diperbaiki, jika alamat lama masih 404, lihat dulu {code}cf-cache-status{/code}.
+Cara mengatasinya adalah mengganti {code}?v={/code} agar URL-nya berubah.
+
+Jika aset statis membawa {code}Set-Cookie{/code} (beberapa WAF menambahkannya), CF tidak meng-cache. Itu perilaku WAF panel, bukan masalah Nomen.
+
+:: HTTPS
+
+::* Seluruh situs HTTPS, HTTP dialihkan dengan 301. {code}base_url{/code} diisi {code}https://{/code}.
+::* {code}webauthn_origin{/code} harus sama dengan yang ada di bilah alamat browser; jika tidak, pendaftaran biometrik akan gagal ({code}SecurityError{/code}).
+::* {code}redirect_uri{/code} OAuth juga harus https (kecuali {code}localhost{/code}).
+
+:: Deployment di subpath
+
+{b}Tidak disarankan{/b}, tetapi bisa berjalan:
+
+::code nginx
+location /nomen/ {
+    alias /www/wwwroot/nomen/public/;
+    try_files $uri $uri/ /nomen/index.php$is_args$args;
+}
+::end
+
+Anda juga harus mengubah {code}base_url{/code} di {code}config/brand.php{/code} agar menyertakan {code}/nomen{/code}; jika tidak, tautan yang dihasilkan, canonical, dan callback OAuth semuanya akan menunjuk ke
+jalur root. Banyak tempat yang merangkai jalur absolut, sehingga di subpath mudah ada satu yang terlewat; jika bisa pakai subdomain, pakailah subdomain.
+
+:: Izin berkas
+
+::code bash
+chown -R www:www /www/wwwroot/<站点>
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+::end
+
+Direktori yang perlu ditulis: {code}data/{/code}, {code}public/assets/{avatars,recovery,develops}/{/code}, {code}public/assets/skins/{/code}.
+Berkas yang diekstrak dari paket rilis sering kali 666; sebelum go-live, ubah semuanya menjadi 644.
+
+:: Blokir umum dari panel
+
+::* {b}{code}.user.ini{/code} terkunci dengan {code}chattr +i{/code}{/b}: {code}rsync --delete{/code} akan melaporkan kesalahan 23; kecualikan berkas itu saat deployment.
+::* {b}Aturan berkas sensitif memblokir berdasarkan akhiran{/b}: alamat seperti {code}/license{/code}, {code}/w/changelog{/code} bisa kena aturan; halaman punya konten tetapi kode statusnya 404.
+   Izinkan lewat dengan menuliskannya di extension conf situs.
+::* {b}Panel menulis ulang vhost{/b}: setelah mengubah pengaturan situs di panel, {code}grep{/code} sekali untuk memastikan bagian-bagian di atas masih ada.
+
+:: Daftar periksa
+
+::* [ ] root menunjuk ke {code}public/{/code}
+::* [ ] {code}try_files{/code} menyertakan {code}$uri/{/code}
+::* [ ] {code}/plugin-assets/{/code} dan {code}/.well-known/{/code} dilewati
+::* [ ] CDN meneruskan IP asli
+::* [ ] HTML tidak di-cache; aset statis memakai {code}?v={/code}
+::* [ ] {code}base_url{/code} / {code}webauthn_origin{/code} sama dengan alamat sebenarnya
+::* [ ] Pemilik berkas {code}www:www{/code}, berkas 644, direktori 755

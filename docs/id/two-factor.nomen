@@ -1,0 +1,116 @@
+<h1>Verifikasi dua langkah</h1>
+
+Dua tingkat: kebijakan situs (admin) dan kebijakan pengguna (halaman pengaturan).{b}Keduanya berlaku, dan yang lebih ketat yang menang{/b}.
+
+:: Kebijakan situs
+
+Admin → "Pengaturan" → "Verifikasi dua langkah saat masuk", tersimpan di {code}security.login_2fa{/code} dalam {code}site_settings{/code}:
+
+::table
+| Nilai | Perilaku |
+| --- | --- |
+| {code}off{/code} (bawaan) | Tidak ada langkah faktor kedua |
+| {code}new_device{/code} | Faktor kedua hanya diminta saat perangkat saat ini bukan perangkat tepercaya |
+| {code}every_login{/code} | Diperlukan setiap kali masuk |
+::end
+
+{b}Konfirmasikan sebelum mengaktifkannya{/b}: situs memiliki SMTP yang dikonfigurasi, pengguna sudah menyiapkan TOTP, atau sudah menghubungkan akun pihak ketiga. Jika tidak, pengguna mungkin tidak punya faktor kedua yang dapat digunakan sama sekali —
+dalam kasus itu sistem meloloskan mereka (lihat "Degradasi" di bawah), yang membuatnya sia-sia.
+
+:: Kebijakan pengguna
+
+Halaman pengaturan menawarkan pilihan "Hanya perangkat baru" atau "Verifikasi setiap kali masuk" ({code}POST /settings/two-factor/policy{/code}).
+
+Saat memilih "Verifikasi setiap kali masuk", akun harus memiliki setidaknya satu faktor kedua yang dapat digunakan; jika tidak, {b}backend menolak untuk menyimpannya{/b} — agar Anda tidak terkunci di luar.
+
+Saat kebijakan situs adalah {code}off{/code}, kebijakan pengguna tidak berlaku.
+
+:: Faktor kedua
+
+Melalui Admin → "Metode masuk" → "Metode verifikasi dua langkah", Anda dapat menonaktifkan kategori tertentu untuk seluruh situs; semuanya aktif secara bawaan. Suatu faktor hanya muncul jika akun benar-benar memilikinya. Kode pemulihan tidak terpengaruh oleh sakelar ini dan selalu menjadi cadangan terakhir.
+
+Jenis yang sudah digunakan sebagai faktor pertama tidak akan muncul lagi (jika masuk dengan kata sandi, langkah kedua tidak akan meminta kata sandi; jika masuk dengan GitHub,
+GitHub tidak akan muncul lagi di langkah kedua).
+
+::table
+| Faktor | Kondisi | Lokasi |
+| --- | --- | --- |
+| Kode email | SMTP tersedia + akun memiliki email terverifikasi | Tidak ada (kode sementara melalui sesi) |
+| Aplikasi autentikator (TOTP) | Diaktifkan oleh pengguna di halaman pengaturan | {code}user_totp_secrets{/code} |
+| Kode pemulihan | Pernah dibuat dan masih ada yang belum terpakai | {code}user_recovery_codes{/code} |
+| Kata sandi | Hanya tersedia saat faktor pertama bukan kata sandi | {code}users.password_hash{/code} |
+| Akun pihak ketiga | Penyedia diaktifkan + akun terhubung + tidak dimatikan di admin | {code}user_identities{/code} |
+::end
+
+::: Akun pihak ketiga sebagai faktor kedua
+
+Setelah memilih opsi ini, pengguna dialihkan ke otorisasi penyedia; saat kembali, hanya identitas yang {b}sudah terhubung ke akun saat ini{/b} yang diterima; akun tidak dibuat dan tidak ada yang terhubung otomatis.
+Kekuatan keamanan penyedia itu sendiri menentukan kekuatan langkah ini.
+
+::: Degradasi: meloloskan saat tidak ada faktor yang dapat digunakan
+
+Ini adalah {b}desain yang disengaja{/b}, bukan bug: jika situs mengaktifkan {code}every_login{/code} tetapi pengguna tidak memiliki TOTP, tidak ada email, tidak ada kode pemulihan,
+dan tidak terhubung akun pihak ketiga, memblokir dengan paksa berarti mengunci orang tersebut di luar. Jadi dalam kasus ini langsung diloloskan.
+
+Konsekuensinya: {b}menyalakan verifikasi dua langkah tingkat situs tidak berarti semua orang terlindungi{/b}. Untuk perlindungan nyata, gunakan TOTP atau paksakan verifikasi email.
+
+:: Menyiapkan TOTP
+
+Halaman pengaturan → "Verifikasi dua langkah" → "Aplikasi autentikator":
+
+::# Server menghasilkan kunci rahasia dan tautan {code}otpauth://{/code} ({code}/2fa/totp/setup{/code}).
+::# Halaman menampilkan kode QR (digambar di browser jika plugin {code}totp-qr{/code} terpasang) dan kunci rahasia untuk entri manual.
+::# Pengguna memasukkan kode 6 digit; setelah {code}/2fa/totp/verify{/code} memverifikasinya dan menetapkan {code}verified = 1{/code}, TOTP resmi diaktifkan.
+::# Menonaktifkan ({code}/2fa/totp/disable{/code}) juga memerlukan konfirmasi identitas.
+
+Hanya satu catatan yang disimpan per akun. Kunci rahasia ada di {code}user_totp_secrets{/code}; {b}menghapus baris itu sama dengan menonaktifkan verifikasi dua langkah{/b}.
+
+:: Kode pemulihan
+
+::code bash
+# 生成（需要密码确认）
+curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
+::end
+
+::* 8 kode sekaligus, masing-masing 12 digit, {b}hanya ditampilkan sekali{/b}.
+::* Membuat kumpulan baru akan menghapus kumpulan lama.
+::* Setiap kode hanya bisa dipakai sekali; setelah dipakai, {code}used_at{/code} ditulis.
+::* Baik membuat maupun menghapus memerlukan memasukkan kata sandi; dalam mode pemulihan akun, hal ini dilewati (kata sandi lama justru adalah masalahnya).
+
+Kode pemulihan {b}hanyalah faktor kedua untuk masuk{/b}, bukan pemulihan akun. Jika akun benar-benar tidak bisa diakses, gunakan {link:recovery.md|Pemulihan akun}.
+
+:: Sesi tertunda
+
+Saat faktor pertama lolos dan faktor kedua diperlukan, sesi {code}2fa_pending{/code} ditulis, berlaku selama {code}two_factor_pending_ttl{/code} (bawaan 600 detik). Waktu habis atau berpindah browser sama-sama mengharuskan masuk ulang.
+
+Sesi ini juga membawa snapshot akun: mengklik "tidak dapat memverifikasi" di halaman verifikasi dua langkah akan membawanya ke proses banding, sehingga pengguna tidak perlu mengisi nama pengguna dan email sekali lagi.
+
+:: Rangkaian lengkap saat masuk
+
+::code
+POST /login
+  ├─ 密码正确、站点策略 off        → 建会话，完成
+  ├─ 需要第二因素
+  │    ├─ 有 TOTP        → /2fa/verify（输码）
+  │    ├─ 有邮箱         → /2fa/verify（发码）
+  │    ├─ 有第三方账号   → 跳提供方确认后回来完成
+  │    ├─ 有恢复码       → /2fa/verify（输恢复码）
+  │    └─ 一个都没有     → 放行
+  └─ 密码错误            → 记一次失败，超阈值要验证码
+::end
+
+:: Jebakan
+
+::* {b}Situs mengaktifkan {code}every_login{/code} tetapi tidak ada yang menyiapkan TOTP{/b}: sama saja tidak aktif.
+::* {b}Admin menonaktifkan salah satu kategori dan akun tidak memiliki faktor lain yang dapat digunakan{/b}: akan memakai jalur degradasi di atas.
+::* {b}SMTP mati dan jalur kode email terputus{/b}: pengguna hanya punya TOTP, kode pemulihan, atau akun pihak ketiga yang sudah terhubung.
+::* {b}Kode pemulihan ditampilkan sekali saja{/b}: jika pengguna tidak menyimpannya, satu-satunya cara adalah membuat ulang, dan membuat ulang memerlukan masuk — terkunci total.
+::* {b}{code}two_factor_pending_ttl{/code} terlalu singkat{/b}: jika pengguna agak lambat memasukkan kode, waktunya habis dan gejalanya adalah "kode sudah benar tetapi malah kembali ke halaman masuk".
+
+:: Daftar periksa
+
+::* [ ] Sebelum mengaktifkan kebijakan situs, pastikan SMTP berfungsi atau ada pengguna yang menyiapkan TOTP
+::* [ ] Setidaknya satu akun administrator menyiapkan TOTP dan menyimpan kode pemulihannya
+::* [ ] Halaman {code}/2fa/verify{/code} menampilkan kode QR dengan benar
+::* [ ] Kode pemulihan disimpan segera setelah dibuat (hanya ditampilkan sekali)
+::* [ ] Menonaktifkan verifikasi dua langkah memerlukan konfirmasi identitas

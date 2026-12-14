@@ -1,0 +1,119 @@
+<h1>Cadangkan dan Pulihkan</h1>
+
+Cadangan terbagi dua: {b}database{/b} dan {b}berkas{/b}. Jika salah satunya hilang, pemulihan tetap bisa dilakukan, tetapi ada yang hilang — tanpa database semua akun hilang; tanpa berkas, avatar, berkas bukti,
+dan konfigurasi situs semuanya hilang.
+
+:: Isi database
+
+Tabel yang wajib dicadangkan: {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}.
+
+Bisa dibangun ulang: {code}cache_items{/code} (cache), {code}plugin_migrations{/code} (catatan migrasi; jika hilang, migrasi akan dijalankan ulang).
+
+:: Isi berkas
+
+::table
+| Jalur | Apa jadinya jika hilang |
+| --- | --- |
+| {code}config/installed.php{/code} | Informasi instalasi, kredensial DB, dan pepper semuanya hilang, situs langsung tidak dapat dipakai |
+| {code}.env{/code} | Override lingkungan hilang, kembali ke nilai bawaan (mungkin tampak seperti "konfigurasi di-reset") |
+| {code}data/{/code} | Kunci privat OIDC, cadangan, berkas cache; {b}kehilangan kunci privat OIDC berarti ganti kunci{/b}, semua id_token yang sudah diterbitkan tidak akan lolos verifikasi |
+| {code}public/assets/avatars/{/code} | Avatar pengguna |
+| {code}public/assets/recovery/{/code} | Berkas bukti tiket pemulihan |
+| {code}public/assets/develops/{/code} | Ikon situs dan ikon penyedia |
+| {code}config/plugins/*.json{/code} | Konfigurasi plugin (jalur titik mount, dll.) |
+| {code}config/skins.php{/code} | Pemilihan skin |
+::end
+
+{code}vendor/{/code} dan {code}public/assets/dist/{/code} tidak perlu dicadangkan — sudah ada di paket rilis.
+
+:: Menggunakan CLI
+
+::code bash
+php bin/nomen backup                  # 默认写到 data/backups/
+php bin/nomen backup /tmp/nomen-bak    # 指定目录
+::end
+
+Hanya database yang diekspor; dengan MySQL hasilnya berkas {code}.sql{/code}, dengan SQLite berkas {code}.sqlite{/code}. Berkasnya akan mengingatkan bahwa "di dalamnya ada semua akun situs dan hash kata sandi, jangan taruh di direktori web".
+
+Pemulihan:
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <文件> --yes      # 不再问确认
+::end
+
+Pemulihan {b}akan menimpa data yang ada{/b}, jadi hentikan dulu situsnya atau setidaknya hentikan penulisan.
+
+:: Cadangan manual (lebih aman)
+
+CLI hanya menangani database; di host, yang lebih umum dipakai adalah rangkaian ini:
+
+::code bash
+# 1. 库
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. 文件（排除不用备的）
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code} membuat InnoDB mengekspor snapshot yang konsisten tanpa mengunci tabel, {b}jangan dihapus{/b}.
+::* Berkas cadangan {b}jangan pernah diletakkan di web root{/b}; berkas {code}.sql{/code} bisa diunduh langsung.
+::* Begitu selesai mengekspor, langsung lihat ukurannya: berkas {code}.sql{/code} berukuran beberapa KB praktis kosong (kredensial salah, nama database salah).
+
+:: Situs SQLite
+
+{code}database/nomen.sqlite{/code} adalah {b}satu berkas tunggal{/b}; tinggal menyalinnya, tetapi pastikan tidak ada penulisan:
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+Gunakan {code}.backup{/code} alih-alih {code}cp{/code} — menyalin database yang sedang ditulis dengan {code}cp{/code} bisa menghasilkan hasil yang tidak konsisten.
+
+:: Simulasi pemulihan
+
+Cadangan tanpa simulasi pemulihan sama dengan tidak punya cadangan. {b}Setiap kuartal, jalankan sekali di lingkungan pengujian{/b}:
+
+::# Buat database kosong baru dan impor berkas {code}.sql{/code}.
+::# Arahkan bagian {code}db{/code} di {code}config/installed.php{/code} ke database itu (atau salin seluruh situs).
+::# Buka halaman depan dan pastikan bisa terbuka.
+::# Login sekali dengan akun yang dikenal — {b}langkah ini mengungkap apakah pepper cocok{/b}. Jika pepper tidak benar, semua verifikasi kata sandi gagal.
+::# Buka {code}/special/version{/code} dan lihat apakah nomor versi cocok dengan hari cadangan.
+
+Langkah 4 yang paling sering dilewatkan: database dicadangkan tetapi berkas tidak, atau pepper di {code}installed.php{/code} tidak sama dengan yang dipakai untuk hash kata sandi di database,
+situs bisa dibuka tetapi tidak ada yang bisa login.
+
+:: Urutan pemulihan
+
+::code
+1. 停站点（或维护模式）
+2. 恢复文件（先不动 config/installed.php，除非它也是从备份里恢复）
+3. 恢复数据库
+4. 清缓存（data/cache/ 或后台清）
+5. php bin/nomen upgrade        # 备份可能比代码旧，跑一遍迁移
+6. 起站点，验首页 / 登录 / 版本页
+::end
+
+Langkah 5 tidak boleh dilewatkan: cadangan dari minggu lalu, kode dari hari ini, bisa saja ada migrasi baru di antaranya. {code}upgrade{/code} akan melengkapinya.
+
+:: Salinan di luar situs dan retensi
+
+::* Simpan minimal tiga salinan: lokal, di mesin lain, dan di object storage.
+::* Kebijakan retensi ditentukan dari "berapa lama sampai kasus terburuk diketahui"; yang umum adalah 7 hari cadangan harian + 4 minggu cadangan mingguan + 12 bulan cadangan bulanan.
+::* {b}Cadangan harus dienkripsi{/b}. Isinya semua akun situs dan hash kata sandi; hash memang hash, tetapi jika bocor bersama pepper itu bencana.
+::* Nama berkas cadangan memuat tanggal, jangan menimpa berkas yang sama.
+
+:: Daftar periksa
+
+::* [ ] Database dan berkas sudah dicadangkan
+::* [ ] {code}config/installed.php{/code} dan {code}.env{/code} ada di dalam cadangan
+::* [ ] {code}data/{/code} (termasuk kunci privat OIDC) ada di dalam cadangan
+::* [ ] Direktori unggahan ada di dalam cadangan
+::* [ ] Cadangan tidak di web root
+::* [ ] Simulasi pemulihan sudah dilakukan, bisa login
+::* [ ] Ada salinan cadangan di luar situs

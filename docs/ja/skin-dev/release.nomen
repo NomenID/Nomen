@@ -1,0 +1,104 @@
+<h1>スキンを公開する</h1>
+
+スキンは独立したプロジェクトです。独自のリポジトリ、独自のバージョン番号、独自のライセンスを持ち、コアの公開ペースとは関係ありません。
+
+:: バージョン番号
+
+{code}major.minor.patch{/code} を {code}skin.json{/code} の {code}version{/code} に書きます：
+
+::table
+| 桁 | いつ変更するか |
+| --- | --- |
+| {code}patch{/code} | 配色の変更、レイアウトの修正、テキストの差し替え |
+| {code}minor{/code} | 何かを追加する：新しいテンプレートの上書き、新しい設定項目、新しいパーシャル |
+| {code}major{/code} | レイアウト構造が変わった、または旧バージョンのコアのレイアウトをサポートしなくなった |
+::end
+
+:: マニフェスト
+
+::code json
+{
+    "name": "Example",
+    "version": "1.0.0",
+    "description": "A calm paper-like skin with a narrow column",
+    "license": "Apache-2.0",
+    "author": ["Your Name"]
+}
+::end
+
+::* {code}description{/code} は{b}英語の原文{/b}です。レンダリング時に {code}t(){/code} を通し、翻訳は {code}i18n/<言語>.json{/code} に置きます。
+::* {code}license{/code} には SPDX 識別子を書き、ディレクトリ内の {code}LICENSE{/code} の全文と一致させます。
+::* {code}slug{/code} はディレクトリ名そのものです。マニフェストに書く必要はありません。
+
+:: 有効化のルール
+
+{code}config/skins.php{/code}：
+
+::code php
+return [
+    'default' => 'example',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+::* {code}default{/code} はサイトのデフォルトスキンです。{code}DEFAULT_SKIN{/code} 環境変数が優先されます。
+::* {code}enabled{/code} は使用を許可するリストで、ユーザー設定ページにはこれらだけが表示されます。このキー自体を書かなければ制限なしです。
+::* {b}{code}default{/code} が存在しないスキンを指す場合は、リストの最初の利用可能なスキンに自動的にフォールバックします{/b}。サイトが白画面になることはありません。
+::* ユーザー自身の選択が優先です：アカウント設定 → cookie → サイトのデフォルト。なので管理者がデフォルトスキンを変えても、既存ユーザーは自分の選んだスキンのままです。
+
+:: インストール
+
+Release から zip をダウンロードし、サイトの {code}skins/{/code} に展開して、{code}skins/example/skin.json{/code} が存在することを確認します。そして {code}example{/code} を {code}enabled{/code} に書き込みます。
+
+CSS / JS はスキン自身の {code}assets/{/code} に置きます。コアが {code}/skin-assets/example/{/code} から配信するので、{code}public/{/code} にコピーする必要はありません。レイアウトでは
+{code}Skins::assetUrl($self, 'file.css'){/code} でアドレスを生成します。
+
+:: リリース前
+
+::code bash
+# 1. 清单能读
+php bin/nomen doctor
+
+# 2. 25 份词条齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find skins/example -name '*.php' -exec php -l {} \;
+::end
+
+その後、このリストを手で一回ずつ確認します：
+
+::* [ ] ホームページ（3 つのモードそれぞれで一度）
+::* [ ] {code}/login{/code} {code}/register{/code}（フォームが送信できること）
+::* [ ] {code}/special/version{/code} {code}/special/lang{/code}
+::* [ ] ログイン後の {code}/dashboard{/code} {code}/settings{/code}（{code}app{/code} レイアウト）
+::* [ ] {code}/admin{/code}（{code}admin-app{/code} レイアウト）
+::* [ ] ライト / ダークそれぞれ一回見る
+::* [ ] アラビア語で RTL を一回見る
+::* [ ] スマホ幅で一回見る
+
+:: コミットとリリース
+
+::code bash
+git tag v1.0.0
+git push origin main --tags
+::end
+
+Release の説明には{b}見える変化{/b}を明確に書きます（「ログインページを左右 2 カラムにし、狭い画面では縦に重ねる」）。コミットのタイトルは書きません。
+スキンに専用のダウンロードサイトは不要で、{code}git clone{/code} がそのままインストール方法です。
+
+:: コアパッケージに同梱
+
+公式スキンのうち、現在 {code}nomen-2026{/code} だけがリリースパッケージに同梱されます（{code}nomen-ssr{/code} は 2026-11-25 以降、手動インストールに変更）。サードパーティのスキンを同梱するには、コアの
+{code}code-scripts/build-dist.php{/code} の {code}$bundledSkins{/code} を変更し、「新しいサイトには必ずそれが付いてくる」ことを受け入れる必要があります。基本的にはおすすめしません——スキンは見た目の選択であり、
+管理者自身に clone してもらう方が適切です。
+
+:: コアアップグレード後の再確認
+
+コアが新しいレイアウト変数、新しいフック、新しいテンプレートを追加したとき、スキンも合わせて変更が必要になることがあります。更新後、上のリストをもう一度実行し、特に以下を確認します：
+
+::* ページ上部の meta がまだあるか（{code}layout.head{/code} フックが変更されていないか）
+::* プラグインページがまだ正常に表示されるか（プラグインテンプレートの検索チェーンが変わっていないか）
+::* 管理画面にまだ入れるか（{code}admin-app{/code} レイアウトのアセットパス）
+
+{b}スキンが壊れると通常かなり派手に現れます{/b}（サイト全体が 500 になったり、スタイルが全部消えたり）。なのでコアを更新するときは公式スキンも一緒にテストします。

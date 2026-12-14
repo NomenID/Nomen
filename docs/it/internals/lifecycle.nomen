@@ -1,0 +1,106 @@
+<h1>Il percorso di una richiesta</h1>
+
+Dal momento in cui il visitatore clicca sul link fino a quando il browser riceve l'HTML, ci sono in mezzo una decina di passaggi fissi. Quando indaghi su «perché qui non ha effetto» o «perché sono stato rimandato a un'altra pagina», verificare in quest'ordine è più veloce che disseminare {code}var_dump{/code} ovunque.
+
+:: Fasi
+
+::table
+| # | Dove | Cosa fa |
+| --- | --- | --- |
+| 1 | nginx | I file statici vengono serviti direttamente; {code}try_files{/code} affida le altre richieste a {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | Controlla se è installato; se no, 302 a {code}/nomen-install/{/code} |
+| 3 | Idem | Carica {code}src/I18n.php{/code}; la {code}t(){/code} globale è definita qui |
+| 4 | Idem | Emette gli header di risposta di sicurezza (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | Legge i cookie, ripristina la sessione, decide se rinnovarla in base a {code}login_ttl{/code} / {code}login_max_ttl{/code} |
+| 6 | {code}I18n::init(){/code} | Determina la lingua: {code}?lang{/code} > preferenze account > cookie > browser > predefinita del sito |
+| 7 | {code}Plugins::boot(){/code} | Legge {code}config/plugins.php{/code}, valida {code}requires{/code}, registra autoload / hook / pagine speciali / pagine admin / punti di aggancio, poi chiama il {code}boot{/code} di ogni plugin |
+| 8 | {code}Nav::add(){/code} del core, ecc. | Registra la navigazione core e i menu admin |
+| 9 | I due blocchi | Email non verificata → {code}/activate{/code}; modalità di ripristino → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | Le route dei plugin vengono inserite prima, quelle del core dopo (il core con lo stesso nome le sovrascrive); le route delle pagine admin dei plugin vengono prima del core |
+| 11 | {code}Router::dispatch(){/code} | Corrispondenza esatta → corrispondenza con parametri → se nessuna corrisponde, 404 |
+| 12 | Controller | Interroga il database, valida il CSRF, prepara i dati |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} trova il template → lo renderizza in {code}$content{/code} → {code}Skins::layoutFile(){/code} trova il layout → output |
+| 14 | {code}Url::filterHtml(){/code} | Riscrive i link interni in modalità senza URL rewriting, poi li consegna al browser |
+::end
+
+:: I due blocchi (passo 9)
+
+Questi due segmenti vengono eseguiti {b}prima{/b} del routing, quindi anche le pagine dei plugin rientrano nel loro ambito.
+
+{b}Blocco verifica email{/b}: un account connesso che non ha ancora verificato nessun indirizzo di ricezione viene sempre rimandato con 302 a {code}/activate{/code}, tranne le pagine del flusso di attivazione stesso.
+La whitelist è {code}/activate*{/code}, {code}/logout{/code}, {code}/settings/emails/verify*{/code}.
+
+Due eccezioni non vengono bloccate:
+
+::* {code}/nomen-api*{/code}: l'API del sito decide i permessi da sola tramite token; se rimandata alla pagina di attivazione, non si può più accedere via programma.
+::* {code}/.well-known/openid-configuration{/code} e {code}/oidc/*{/code}: il documento di discovery e le chiavi pubbliche di OIDC devono restare raggiungibili in anonimo.
+
+{b}Blocco modalità di ripristino{/b}: quando un account entra nel flusso di ripristino di sicurezza, tutti i {b}GET di tipo pagina{/b} vengono rispediti a {code}/recovery/secure{/code}; passano solo
+{code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+POST / AJAX non vengono bloccati — l'azione di ripristino è essa stessa una POST; bloccarla renderebbe inutilizzabile l'interfaccia.
+
+Per verificare questi due stati dal tuo plugin:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: Ordine delle route
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+Le route dei plugin vengono registrate per prime, ma il core, registrandosi dopo, le sovrascrive con {b}percorsi esatti omonimi{/b}. Quindi:
+
+::* un plugin non può sovrascrivere le voci core come {code}/login{/code}, {code}/oauth/*{/code} — è voluto;
+::* al contrario, un plugin potrebbe intercettare moltissimi indirizzi con una singola route wildcard molto ampia: non farlo.
+
+:: Rendering
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: skin corrente → skin predefinita → {code}templates/{/code} del core.
+::# Dopo {code}extract($data){/code} si fa {code}require{/code} del template, bufferizzato in {code}$content{/code}.
+::# {code}Skins::layoutFile('default'){/code}: skin corrente → {b}skin predefinita{/b} (non c'è fallback del core, quindi la skin deve includere tre layout).
+::# Il layout viene bufferizzato e stampato, e l'intero blocco passa da {code}Url::filterHtml(){/code} — modifica i link interni solo in modalità senza URL rewriting.
+
+{code}Response::viewPartial(){/code} esegue il primo e il secondo passo, senza applicare il layout, e restituisce direttamente la stringa. Usalo quando il plugin compone frammenti per sé.
+
+:: In quale passo si trovano gli hook
+
+::table
+| Hook | Momento |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | Nel controller, prima/dopo la modifica della sessione |
+| {code}nav.items{/code} | Quando il layout chiama {code}Nav::items(){/code} |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | Durante il rendering del layout (chiamati dalla skin) |
+| {code}footer.links{/code} / {code}footer.html{/code} | {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | Rendering della homepage |
+| {code}admin.*{/code} | Prima che {code}/api/admin/*{/code} restituisca i dati |
+| {code}meta.tags{/code} | Quando i meta nell'head sono stati assemblati |
+::end
+
+L'elenco completo è in {link:../hooks/index.md|riferimento hook}.
+
+:: Ordine per la risoluzione dei problemi
+
+Quando qualcosa non va, individua prima in quale passo è:
+
+::table
+| Sintomo | Più probabile in quale passo |
+| --- | --- |
+| 302 continuo a {code}/activate{/code} | Passo 9, blocco email |
+| 302 continuo a {code}/recovery/secure{/code} | Passo 9, modalità di ripristino |
+| 404 ma l'indirizzo è giusto | Al passo 11 non corrisponde (route del plugin non registrata? URL rewriting non configurato?) |
+| 500 e la pagina è solo testo puro | Fallback di {code}ErrorPage{/code}, guarda il log degli errori |
+| Gli stili non vengono caricati | Passo 1 (nginx blocca {code}/plugin-assets/{/code}) o passo 13 (risorsa non registrata) |
+| Tutti i link interni diventano {code}?page={/code} | La modalità senza URL rewriting è attiva, è normale |
+::end

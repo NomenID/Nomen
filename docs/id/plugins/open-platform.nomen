@@ -1,0 +1,76 @@
+<h1>Open Platform: Portal Pengembang</h1>
+
+Pintu masuk layanan mandiri untuk aplikasi pihak ketiga: daftar sebagai pengembang, buat aplikasi OAuth, lihat aplikasi Anda, ubah URL callback dan scope. Tanpa mengaktifkan plugin ini pun, admin tetap bisa membuat aplikasi di halaman «Aplikasi» pada panel admin — inti {code}OAuthClients{/code} tidak bergantung pada plugin.
+
+:: Pemasangan
+
+Sudah termasuk dalam paket dan aktif secara bawaan. Jika tidak menginginkannya, hapus dari {code}enabled{/code} — {code}/open{/code} langsung hilang, dan aplikasi yang ada tetap bisa melakukan otorisasi seperti biasa.
+
+:: Konfigurasi
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+Bisa diubah dari halaman «Titik akses» di panel admin.
+
+:: Alamat apa saja yang dibuka
+
+::table
+| Alamat | Untuk siapa | Fungsinya |
+| --- | --- | --- |
+| {code}GET /open{/code} | Publik | Halaman depan portal, memperkenalkan apa saja yang bisa dilakukan |
+| {code}GET /open/dashboard{/code} | Sudah masuk | Daftar aplikasi saya |
+| {code}GET /open/settings{/code} | Sudah masuk | Profil pengembang |
+| {code}POST /open/register{/code} | Sudah masuk | Mendaftar sebagai pengembang |
+| {code}POST /open/profile{/code} | Sudah masuk | Mengubah profil pengembang |
+| {code}GET/POST /open/apps/create{/code} | Sudah masuk | Membuat aplikasi baru |
+| {code}GET /open/apps/{clientId}{/code} | Sudah masuk | Detail aplikasi |
+| {code}POST /open/apps/{clientId}/update{/code} | Sudah masuk | Mengubah URL callback, scope, dan nama |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | Sudah masuk | Mengatur ulang secret (yang lama langsung tidak berlaku) |
+| {code}POST /open/apps/{clientId}/delete{/code} | Sudah masuk | Menghapus aplikasi |
+::end
+
+Di panel admin juga ada halaman «Pengembang» ({code}/admin/developers{/code}), tempat admin bisa melihat semua pengembang dan mengaktifkan atau menonaktifkan akun mana pun.
+
+:: Data
+
+::table
+| Tabel | Menyimpan apa |
+| --- | --- |
+| {code}developers{/code} | Profil pengembang: akun pemilik, nama, ikon, hash token API, status |
+| {code}oauth_clients{/code} | Aplikasi itu sendiri (tabel inti); {code}developer_id{/code} menunjuk ke pengembang |
+::end
+
+Pengembang hanya bisa melihat aplikasi yang {code}developer_id{/code}-nya milik mereka. {b}Pemeriksaan kepemilikan ini ada di dalam plugin{/b}, inti tidak ikut campur.
+
+:: Pembagian kerja dengan inti
+
+::table
+| Urusan | Siapa yang mengerjakan |
+| --- | --- |
+| Membuat / mengubah / menghapus aplikasi | Plugin (bisa juga dari panel admin) |
+| Halaman otorisasi, menerbitkan kode, menukar dengan token | Inti {code}OAuthController{/code} |
+| Catatan otorisasi pengguna | Inti {code}user_authorizations{/code} |
+| Kolom «Pengembang» pada daftar aplikasi | Plugin menambahkannya lewat hook {code}admin.apps.list{/code} |
+::end
+
+Jadi setelah plugin dinonaktifkan, aplikasi tetap ada dan tetap bisa diotorisasi; hanya pengembang yang tidak lagi melihat antarmuka pengelolaannya.
+
+:: Jebakan
+
+::* {b}secret hanya ditampilkan sekali{/b}. Setelah diatur ulang, secret lama langsung tidak berlaku dan pihak yang terhubung akan putus — ingatkan pengguna sebelum mengatur ulang.
+::* {b}URL callback harus cocok byte demi byte{/b}. Setelah diubah di portal, beri tahu pihak yang terhubung untuk ikut mengubahnya; jika tidak, {code}invalid_grant{/code}.
+::* {b}Pengembang ≠ admin{/b}. Pengembang bisa membuat aplikasi, tetapi tidak bisa masuk ke panel admin; admin bisa mengubah konfigurasi aplikasi mana pun.
+::* {b}Menghapus aplikasi tidak mencabut token yang sudah diterbitkan{/b}. Setelah aplikasi dihapus, access_token yang sudah diperoleh pengguna tetap berlaku sampai kedaluwarsa.
+
+:: Daftar periksa
+
+::* [ ] {code}base_path{/code} tidak bentrok dengan rute lain
+::* [ ] Halaman depan portal bisa dibuka
+::* [ ] Dengan akun biasa, jalani «Mendaftar sebagai pengembang → Membuat aplikasi → Mendapatkan secret»
+::* [ ] Halaman otorisasi aplikasi baru mengonfirmasi dengan normal

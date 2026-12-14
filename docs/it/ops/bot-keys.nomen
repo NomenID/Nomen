@@ -1,0 +1,219 @@
+<h1>Chiavi Bot</h1>
+
+Chiavi limitate per script, lavori CI o strumenti di IA. Le chiavi vengono emesse solo su questo sito; quando un sito di risorse riceve una chiave, la verifica qui. Questo sito non esegue le operazioni reali per conto del sito di risorse.
+
+Questa è una funzionalità opzionale, disattivata per impostazione predefinita. Come attivarla: aggiungi {code}'botkeys' => true{/code} a {code}features{/code} in {code}config/installed.php{/code}, oppure imposta {code}FEATURE_BOTKEYS=1{/code}. Le nuove installazioni possono spuntarla nel passaggio «Estensioni» della procedura guidata di installazione.
+
+:: Chiavi
+
+::* Formato: {code}clbk_{/code} più una stringa casuale di 43 caratteri; mostrata una sola volta alla creazione, e nel database viene salvato solo l'hash SHA-256.
+::* Ogni chiave appartiene a un utente e può coprire più piattaforme contemporaneamente (questo sito / siti dell'ecosistema); ogni piattaforma porta il proprio insieme di scope e un elenco di risorse consentite facoltativo.
+::* La validità viene fissata all'emissione e in seguito si può solo consultare: a giorni (predefinito 30, opzioni 1 / 7 / 30 / 90), con una data di fine specifica, oppure senza scadenza (questa opzione scompare quando la configurazione del sito {code}ttl.allow_never{/code} è disattivata). Il limite massimo predefinito è 90 giorni; {code}ttl.max_days{/code} può arrivare fino a 365.
+::* Le chiavi scadute vengono revocate automaticamente: lo scheduler (pianificatore) segna ogni ora le chiavi oltre la loro scadenza come {code}expired{/code}; l'endpoint di verifica rifiuta già le chiavi scadute, quindi questo passaggio mantiene solo corretto lo stato nell'elenco.
+::* Dopo l'emissione si possono cambiare nome, piattaforme, permessi, elenco di risorse consentite e l'interruttore «Accesso completo»; le chiavi già revocate o scadute possono cambiare solo il nome.
+::* L'accesso completo è un interruttore proprio di ogni chiave: una volta attivo, le operazioni di scrittura nell'ambito della chiave vengono eseguite direttamente, senza approvazione per ogni operazione (anche le azioni distruttive). Sia all'emissione sia alla modifica bisogna leggere un avviso di rischio di 5 secondi; il conto alla rovescia vive solo nel frontend.
+::* La revoca ha effetto immediato. Dopo la revoca o la scadenza si può «eliminare» la chiave nella pagina: viene eliminata solo la riga della chiave; il registro attività e le registrazioni delle approvazioni restano.
+::* Punto d'ingresso: {b}Impostazioni → Bot keys{/b} ({code}/settings/bot{/code}). {code}/bot{/code} reindirizza al nuovo indirizzo; la pagina delle approvazioni resta su {code}/bot/approvals/{uid}{/code}.
+
+Le pagine web di emissione e gestione delle chiavi richiedono {code}features.botkeys{/code} attivo; affinché un'app OAuth emetta chiavi agli utenti, {code}bot.keys{/code} deve essere registrato negli scope del client dell'app e mappato all'audience corrispondente in {code}clients{/code} di {code}config/botkeys.php{/code} (anche i plugin possono registrarsi tramite l'hook {code}bot.clients{/code} — vedi «Punti di estensione» sotto). Le chiavi emesse da un'app possono restare solo sulla piattaforma di quell'app, e gli utenti non possono nemmeno spostarle su un'altra piattaforma dalla pagina.
+
+{code}bot.keys{/code} è elencato nella pagina di autorizzazione come {b}ad alto rischio{/b}: non spuntato per impostazione predefinita, e spuntarlo richiede un'ulteriore conferma prima dell'invio. I livelli di rischio si trovano in {link:oidc.md|OpenID Connect}, alla sezione «Scope e rischio». Sui siti con il plugin di accesso rapido, le app di prima parte saltano l'intera pagina di conferma, quindi l'utente non vede mai questo avviso.
+
+:: Come lo usano gli utenti
+
+Apri {b}Impostazioni → Bot keys{/b}, inserisci un nome, spunta le piattaforme, scegli in ogni piattaforma i permessi per «risorsa → livello» (nessuno / lettura / scrittura, la scrittura include la lettura), spunta l'elenco dei siti consentiti se serve, poi scegli la validità. Perché le operazioni di scrittura di questa chiave siano esentate dall'approvazione, attiva «Consenti accesso completo» e conferma dopo aver letto l'avviso di 5 secondi. La chiave viene mostrata una sola volta.
+
+Sotto la tabella dei permessi di ogni piattaforma c'è una riga fissa, «Contenuto creato da questo BotKey», sempre spuntata e non deselezionabile. Amplia solo le risorse che questa chiave può raggiungere, senza concedere permessi aggiuntivi: se è selezionata solo la lettura, anche ciò che crei tu è in sola lettura; con permesso di scrittura, ciò che crei tu non è limitato dall'elenco dei siti consentiti.
+
+L'elenco mostra per ogni chiave lo stato (attiva / scaduta / revocata), le piattaforme, un riepilogo dei permessi, il tempo di creazione, il tempo di scadenza e l'ultimo tempo di utilizzo. Le chiavi attive possono essere modificate o revocate; quelle scadute e revocate possono essere eliminate.
+
+Per impostazione predefinita, le chiamate di scrittura di un bot non vengono eseguite direttamente: riceve {code}202{/code} e un indirizzo di approvazione, l'utente esamina il riepilogo su {code}/bot/approvals/{uid}{/code} e approva, poi il server esegue l'input salvato e il bot interroga il risultato. Con l'accesso completo sulla chiave, questo passaggio viene saltato.
+
+Le approvazioni richiedono che la persona confermi chi è: con 2FA attivo, deve essersi verificata negli ultimi 10 minuti; senza, deve aver effettuato di nuovo l'accesso negli ultimi 10 minuti.
+
+:: Scope di esempio di questo sito
+
+Il nucleo fornisce solo un insieme di «operazioni di questo sito» — nessuna attività di siti terzi:
+
+::table
+| Scope | Gruppo di risorse | Livello | Cosa può fare |
+| --- | --- | --- | --- |
+| {code}site.authorizations.read{/code} | App autorizzate | Lettura | Elenca le app che l'utente corrente ha autorizzato |
+| {code}site.authorizations.revoke{/code} | App autorizzate | Scrittura | Revoca l'autorizzazione e i token di un'app |
+| {code}site.apps.read{/code} | App per sviluppatori | Lettura | Elenca le app della piattaforma aperta di tua proprietà |
+| {code}site.apps.write{/code} | App per sviluppatori | Scrittura | Crea / modifica / elimina le app della piattaforma aperta di tua proprietà |
+::end
+
+Ogni scrittura passa dall'approvazione: il bot chiama {code}POST /bot-api/v1/actions{/code}, riceve {code}202{/code} e un indirizzo di approvazione; dopo l'approvazione dell'utente, il server esegue l'input salvato e il bot interroga {code}GET /bot-api/v1/operations/{uid}{/code}.
+
+Le app della piattaforma aperta create tramite una chiave registrano l'uid della chiave in {code}oauth_clients.created_by_bot_key{/code}; nella risposta di {code}apps.list{/code}, {code}owned_by_key{/code} segna quali sono state create da questa stessa chiave.
+
+:: Punti di estensione
+
+Il nucleo lascia hook per tutte e quattro le cose — piattaforme, permessi, risorse, approvazioni —, quindi i plugin non devono toccare il codice del nucleo:
+
+::table
+| Hook | Tipo | Scopo |
+| --- | --- | --- |
+| {code}bot.scopes{/code} | filter | Aggiungere audience / scope per le piattaforme dell'ecosistema, o cambiare label / risk / group |
+| {code}bot.clients{/code} | filter | Aggiungere mappature «client OAuth → piattaforma emettibile» senza toccare la configurazione del sito |
+| {code}bot.resources{/code} | filter | Prendere in carico l'elenco risorse di una piattaforma; solo un ritorno {code}null{/code} cade sul provider della configurazione |
+| {code}bot.resource.allowed{/code} | filter | Validare tipi di risorsa diversi da {code}sites{/code} (progetti / repository / canali) |
+| {code}bot.key.create{/code} | filter | Esaminare / modificare il {code}plan{/code} prima della creazione (nome, piattaforme, validità, {code}full_access{/code}), o lanciare un'eccezione per rifiutare |
+| {code}bot.action{/code} | filter | Registrare, sostituire o rimuovere le operazioni di questo sito |
+| {code}bot.action.approval{/code} | filter | Decidere se un'operazione richiede approvazione questa volta |
+| {code}bot.approval.ttl{/code} | filter | Regolare la validità dell'approvazione (60–3600 secondi) |
+| {code}bot.verify{/code} | filter | Cambiare il verdetto prima che la risposta di verifica torni al sito di risorse |
+::end
+
+Alcune convenzioni:
+
+::* {b}Elenchi di risorse{/b}: il valore iniziale di {code}bot.resources{/code} è {code}null{/code}. Un plugin che restituisce un array prende in carico l'elenco (un array vuoto significa che la piattaforma non ha risorse selezionabili e il provider non verrà interpellato); solo un ritorno {code}null{/code} cade sul {code}provider{/code} di {code}config/botkeys.php{/code}. Una nuova piattaforma di plugin ha solo bisogno di {code}resources.label{/code} in {code}bot.scopes{/code} perché la pagina di emissione renderizzi quel blocco.
+::* {b}Risorse non-sites{/b}: {code}bot.resource.allowed{/code} riceve il booleano calcolato dal nucleo e può consentire o rifiutare. Il sito di risorse continua a passare una sola stringa {code}resource{/code} quando chiama {code}/bot-api/verify{/code}; come interpretarla è concordato tra plugin e sito di risorse.
+::* {b}Controlli prima della creazione{/b}: il {code}plan{/code} restituito da {code}bot.key.create{/code} viene rivalidato dal nucleo — un plugin non può usarne per aggiungere scope inesistenti, attaccare altre piattaforme a un client o estendere la validità oltre il limite del sito.
+::* {b}Politica di approvazione{/b}: il 6° argomento di {code}BotActions::register(){/code} può essere {code}'always'{/code} / {code}'never'{/code} / un callback. Per impostazione predefinita segue il rischio (le letture vengono eseguite direttamente; scritture e azioni distruttive richiedono approvazione). {code}bot.action.approval{/code} è l'ultima barriera — un ritorno {code}false{/code} fa eseguire direttamente anche le azioni distruttive, quindi pensaci prima di agganciarlo.
+::* {b}Accesso completo{/b}: con {code}full_access{/code} sulla chiave, l'approvazione predefinita viene saltata del tutto (distruttive incluse); un plugin può comunque restituire {code}true{/code} da {code}bot.action.approval{/code} per rimandare un'operazione in approvazione. Questo interruttore non amplia gli scope della chiave — smette solo di chiedere a un umano ogni volta.
+::* {b}Conservazione degli eventi{/b}: lo scheduler elimina {code}bot_events{/code} ogni ora secondo {code}events.retention_days{/code} (90 giorni per impostazione predefinita; {code}0{/code} significa mai eliminare).
+
+:: Configurazione per i siti di risorse
+
+Un file privato del sito, {code}config/botkeys.php{/code} (non sovrascritto dagli aggiornamenti):
+
+::code php
+<?php
+return [
+    'audiences' => [
+        'space' => [
+            'label' => 'CaelLab Space',
+            'site' => 'https://space.caellab.com',
+            'client_id' => 'app_xxx', // Space 在本站的 OAuth 客户端
+            'scopes' => [
+                'space.sites.read' => [
+                    'label' => 'Read sites',
+                    'description' => 'List and inspect sites.',
+                    'risk' => 'read',
+                    'group' => 'Sites',
+                    'level' => 'read',
+                ],
+                'space.sites.deploy' => [
+                    'label' => 'Deploy edits',
+                    'description' => 'Publish file changes to a site.',
+                    'risk' => 'write',
+                    'group' => 'Sites',
+                    'level' => 'write',
+                ],
+            ],
+            'resources' => [
+                'label' => 'Sites',
+                'provider' => 'https://space.caellab.com/api/internal/bot-sites',
+                'provider_key_env' => 'SPACE_INTERNAL_KEY',
+            ],
+        ],
+    ],
+    'clients' => [
+        'app_xxx' => ['audience' => 'space', 'allow_key_creation' => true],
+    ],
+    'ttl' => [
+        'default_days' => 30,
+        'max_days' => 90,
+        'options' => [1, 7, 30, 90],
+        'allow_never' => true,
+    ],
+    'approval' => [
+        // 审批有效期（秒），限制在 60–3600
+        'ttl' => 600,
+    ],
+    'events' => [
+        // bot_events 保留天数；0 = 不清理
+        'retention_days' => 90,
+    ],
+];
+::end
+
+::* Le chiavi di {code}scopes{/code} sono gli scope che il sito di risorse conosce; il sito di risorse tiene un catalogo equivalente, ed entrambe le parti fanno fede alla risposta di {code}/bot-api/scopes?audience=...{/code} di questo sito.
+::* {code}group{/code} / {code}level{/code} sono facoltativi: se scritti, si fondono in una riga della tabella dei permessi, con {code}level{/code} che è {code}read{/code} o {code}write{/code}; se non scritti, ogni scope ha la sua riga, la vecchia disposizione. {code}own{/code} viene aggiunto automaticamente dal nucleo — non serve dichiararlo qui.
+::* {code}resources{/code} viene scritto solo per gli audience che necessitano di «selezione per sito». {code}provider{/code} è l'endpoint di sola lettura dell'elenco del sito di risorse; le richieste portano {code}X-Bot-Key{/code} (il valore proviene dalla variabile d'ambiente a cui punta {code}provider_key_env{/code}).
+::* {code}clients{/code} decide quale app OAuth può emettere chiavi per quale audience; i client non registrati non ottengono mai {code}bot.keys{/code}.
+
+:: Endpoint di verifica
+
+Il sito di risorse si autentica con il proprio {code}client_id{/code} / {code}client_secret{/code} OAuth tramite autenticazione Basic:
+
+::code http
+POST /bot-api/verify
+Authorization: Basic base64(client_id:client_secret)
+Content-Type: application/json
+
+{"key":"clbk_...","scope":"space.sites.deploy","resource":"my-site"}
+::end
+
+Risposta:
+
+::code json
+{
+  "active": true,
+  "user": {"sub": "...", "id": "...", "username": "...", "display_name": "..."},
+  "key": {
+    "uid": "...",
+    "name": "...",
+    "audiences": ["local", "space"],
+    "scopes": ["space.sites.deploy", "own"],
+    "resources": {"sites": ["my-site"]},
+    "can_manage_own": true,
+    "expires_at": "2027-01-03 08:00:00"
+  },
+  "scope_ok": true,
+  "resource_ok": true
+}
+::end
+
+{code}key.scopes{/code} e {code}key.resources{/code} contengono solo la piattaforma del chiamante; {code}key.uid{/code} è la base con cui il sito di risorse registra «quale chiave ha costruito questo», e {code}can_manage_own{/code} è semplicemente se {code}own{/code} è nell'elenco. Una chiave non valida / scaduta / revocata restituisce {code}200{/code} + {code}{"active": false}{/code}; credenziali client errate restituiscono {code}401{/code}. Sia {code}sub{/code} che {code}id{/code} sono soggetti con ambito app generati per ogni client chiamante, coerenti con {code}/api/userinfo{/code}.
+
+:: Lista di controllo per l'integrazione del sito di risorse
+
+::# Nell'amministrazione di Nomen / ID, aggiungi {code}bot.keys{/code} al client OAuth del sito di risorse.
+::# Definisci il catalogo degli scope sotto {code}audiences{/code} in {code}config/botkeys.php{/code} e mappa il client a un audience in {code}clients{/code}.
+::# Il sito di risorse salva {code}client_id{/code} / {code}client_secret{/code} solo nella propria configurazione lato server.
+::# Chiama prima {code}/bot-api/verify{/code} a ogni richiesta, con scope e resource.
+::# Mappa {code}user.sub{/code} all'account locale del sito di risorse; se non c'è un account locale, chiedi all'utente di accedere una volta.
+::# Salva {code}key.uid{/code} come creatore quando crei risorse; quando decidi se qualcosa può essere modificato / eliminato, controlla «è stato costruito da questa chiave» oltre a {code}scope_ok{/code}.
+::# Metti in coda le operazioni di scrittura e restituisci {code}202{/code} + l'indirizzo di approvazione; rivalida la chiave e l'hash del payload prima di eseguire.
+::# La pagina di approvazione mostra il riepilogo dell'operazione, l'IP di origine e il prefisso della chiave; richiedi un accesso recente prima di approvare.
+::# Registra gli eventi, ma non registrare mai la chiave grezza.
+
+:: Risoluzione dei problemi
+
+::table
+| Sintomo | Controlla |
+| --- | --- |
+| {code}active:false{/code} | La chiave è scaduta o revocata, oppure questa piattaforma non è sulla chiave |
+| {code}scope_ok:false{/code} | Lo scope richiesto non è nei permessi della chiave per quella piattaforma |
+| {code}resource_ok:false{/code} | La risorsa non è nell'elenco consentito spuntato all'emissione, né creata da questa chiave |
+| 401 | Il {code}client_id{/code} / {code}client_secret{/code} del sito di risorse è errato |
+| 503 | Il sito di risorse non raggiunge l'endpoint di verifica, o la sua configurazione non è completa |
+| Utente non corrisponde | L'utente non ha mai effettuato l'accesso sul sito di risorse, o manca la mappatura {code}sub{/code} |
+| Stato errato nell'elenco | Lo scheduler non gira: crontab dovrebbe chiamare {code}php bin/nomen schedule run{/code} ogni minuto |
+::end
+
+:: Hook dei plugin
+
+::* {code}bot.scopes{/code}: aggiungere o modificare audience / scope.
+::* {code}bot.clients{/code}: aggiungere mappature client OAuth → piattaforma.
+::* {code}bot.resources{/code}: prendere in carico l'elenco risorse della pagina di emissione; un ritorno {code}null{/code} cade sul provider.
+::* {code}bot.resource.allowed{/code}: validare tipi di risorsa diversi da {code}sites{/code}.
+::* {code}bot.key.create{/code}: validare / restringere prima della creazione; può rifiutare lanciando un'eccezione.
+::* {code}bot.key.created{/code} / {code}bot.key.updated{/code} / {code}bot.key.revoked{/code} / {code}bot.key.deleted{/code}: dopo emissione, modifica, revoca o eliminazione.
+::* {code}bot.verify{/code}: può cambiare il verdetto prima che la risposta di verifica venga restituita.
+::* {code}bot.action{/code}: registrare o sostituire le operazioni di questo sito.
+::* {code}bot.action.approval{/code}: decidere se questa operazione richiede approvazione.
+::* {code}bot.approval.ttl{/code}: regolare la validità dell'approvazione.
+::* {code}bot.approval.decide{/code}: dopo che l'utente approva o rifiuta.
+::* {code}bot.event{/code}: dopo la scrittura di un evento.
+
+:: Limiti di sicurezza
+
+::* La chiave grezza appare esattamente una volta; non viene mai registrata nei log o nelle registrazioni di attività.
+::* Un BotKey non è un token OAuth; {code}/api/userinfo{/code}, i cambi di password, il 2FA e gli endpoint di amministrazione non lo accettano.
+::* Piattaforme, permessi ed elenco di risorse consentite possono essere ristretti dopo l'emissione; la validità non può essere estesa — emetti una nuova chiave.
+::* Tutte le operazioni di scrittura richiedono approvazione, e un'approvazione è legata all'hash SHA-256 dell'input; sostituire il contenuto dopo l'approvazione non ha effetto.
+::* Dai a ogni strumento di IA la propria chiave, emessa con lo scope più piccolo e la validità più breve, e revocala a fine lavoro.

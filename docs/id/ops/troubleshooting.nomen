@@ -1,0 +1,183 @@
+<h1>Pemecahan Masalah</h1>
+
+Cari berdasarkan gejala. Setiap item memberi tahu «apa yang dicek dulu» dan «cara memastikannya»; jangan langsung restart.
+
+:: Situs tidak bisa dibuka
+
+Bedakan dulu {b}lapisan jaringan{/b} atau {b}lapisan aplikasi{/b}.
+
+::code bash
+# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
+nc -zv example.com 443
+nc -zv example.com 22
+
+# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+::end
+
+::table
+| Hasil | Kesimpulan |
+| --- | --- |
+| TCP semuanya tidak terhubung | Urusan mesin atau jaringan, bukan Nomen |
+| TCP terhubung, HTTP tidak merespons | Lapisan aplikasi macet: PHP-FPM penuh, database tidak bisa dihubungi |
+| HTTP merespons tetapi 5xx | Lihat log error, lihat «500» di bawah |
+::end
+
+{b}TCP terhubung tetapi autentikasi SSH macet{/b}: mesin mungkin penuh (CPU tidak kebagian, sshd sendiri tidak bisa merespons). Jangan coba lagi; cek tiap satu-dua menit, sekaligus siapkan masuk lewat panel/konsol.
+
+:: 500
+
+::# Ada kode 8 digit di halaman ({code}[3f9a1c7e]{/code}), {code}grep{/code} kode itu.
+::# Di log akan ada tipe eksepsi, file, dan nomor baris.
+
+::code bash
+grep '3f9a1c7e' /www/wwwlogs/example.com.error.log
+::end
+
+Penyebab umum:
+
+::table
+| Yang terlihat di log | Penyebab |
+| --- | --- |
+| {code}SQLSTATE{/code} | Database tidak bisa dihubungi / tidak ada / masalah izin |
+| {code}Class "..." not found{/code} | Prefiks autoload plugin tidak cocok dengan namespace |
+| {code}Undefined variable{/code} / memanggil metode pada {code}null{/code} | Variabel template kurang (paling sering saat skin melakukan override) |
+| {code}Allowed memory size exhausted{/code} | Memori tidak cukup; cek apakah ada query yang menarik terlalu banyak |
+::end
+
+Aktifkan sementara error detail: {code}APP_DEBUG=1{/code} di {code}.env{/code}, {b}langsung kembalikan ke 0 setelah selesai memeriksa{/b}.
+
+:: 404
+
+::table
+| Gejala | Penyebab |
+| --- | --- |
+| Hanya beranda yang bisa dibuka, lainnya semua 404 | nginx kurang {code}try_files{/code} |
+| Alamat direktori ({code}/w/{/code}) 404 | {code}try_files{/code} kurang {code}$uri/{/code} |
+| Halaman plugin 404 | Plugin belum diaktifkan, atau rute belum didaftarkan ({code}plugins list{/code} untuk melihat status) |
+| {code}/special/*{/code} 404 | Slug salah ketik, atau plugin tidak dimuat |
+| Halaman ada isinya tapi status 404 | Aturan file sensitif panel memblokir berdasarkan ekstensi; lihat aturan blokir nginx |
+| Jelas hidup tapi terukur 404 | Diuji dengan {code}curl -I{/code} (HEAD): rute hanya mendaftarkan GET, jadi HEAD selalu 404. Untuk verifikasi pakai {code}curl -s -o /dev/null -w '%{http_code}'{/code}; {code}-I{/code} hanya boleh untuk header cache aset statis |
+::end
+
+:: Gaya / skrip plugin hilang semua
+
+Gejala: halaman bisa dibuka, tetapi CSS dan JS plugin tidak dimuat (ikon bergeser, interaksi tidak berfungsi).
+
+Penyebab: ada blok regex seperti {code}location ~ .*\.(js|css)?${/code} di vhost yang mencari {code}/plugin-assets/xxx.css{/code} ke disk mendahului PHP,
+tidak ketemu jadinya 404.
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{code}^~{/code} pencocokan prefiks menang atas regex. Setelah ditambahkan, {code}nginx -t{/code} dulu baru {code}reload{/code}.
+
+:: Terus 302 ke /activate
+
+Akun tidak punya email yang terverifikasi sama sekali.
+
+::* Daftar sendiri: ambil email aktivasi, atau kirim ulang.
+::* Ganti email tapi belum verifikasi: baris itu di {code}user_emails{/code} ber-{code}verified = 0{/code}.
+::* Akun anak: konfirmasi orang tua ({code}consent_at{/code}) juga dihitung lolos; cek {code}family_members{/code}.
+
+:: Terus 302 ke /recovery/secure
+
+Akun sedang dalam «mode pemulihan» (perbaikan keamanan belum selesai).
+
+::code sql
+SELECT id, status, recovery_token_used_at FROM account_recovery_requests
+WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
+::end
+
+Akan lepas setelah alur pemulihan selesai ({code}status = completed{/code}). Kalau macet, cek apakah token sudah terpakai tapi alurnya belum tuntas.
+
+:: Tidak bisa masuk
+
+::table
+| Gejala | Penyebab |
+| --- | --- |
+| Password benar tapi dibilang salah | pepper berubah (database dan {code}installed.php{/code} bukan satu pasangan) |
+| Password benar tapi bolak-balik ke halaman login | cookie dibersihkan, {code}session_name{/code} berubah, lintas domain |
+| Kode verifikasi dua langkah benar tapi dipantulkan lagi | {code}two_factor_pending_ttl{/code} terlalu pendek, atau penyimpanan sesi tidak bisa ditulis |
+| Admin tidak bisa masuk panel | {code}users.role{/code} bukan {code}admin{/code}; {code}php bin/nomen user:promote <nama pengguna>{/code} |
+| Lima cara semuanya mati | {code}php bin/nomen auth:reset{/code} |
+::end
+
+:: Email tidak sampai
+
+::# Cek {code}smtp.host{/code} kosong atau tidak (kosong = tidak mengirim, dan{b}halaman tetap menampilkan sukses{/b}).
+::# Cari {code}SMTP{/code} di log error.
+::# Coba sendiri lewat baris perintah: {code}swaks ...{/code} (lihat {link:../integrate/smtp.md|SMTP}).
+::# Folder spam penerima: periksa SPF / DKIM / DMARC.
+
+:: Konten sudah diubah tapi halaman masih yang lama
+
+Telusuri dengan urutan ini:
+
+::# {b}Lapisan PHP{/b}: opcache menyala dan pengecekan timestamp mati → reload PHP-FPM.
+::# {b}Cache{/b}: {code}data/cache/{/code} atau Redis (halaman versi 60 detik, cek pembaruan 30 menit).
+::# {b}CDN{/b}: {code}curl -skI -A 'Mozilla/5.0' <url>{/code} untuk lihat {code}cf-cache-status{/code}. {code}HIT{/code} berarti cache; tambahkan {code}?v=1{/code} yang tidak berguna
+  untuk memverifikasi dengan memutarnya.
+::# {b}Browser{/b}: muat ulang paksa (Ctrl+F5).
+
+Aset statis (CSS/JS) yang diubah harus ganti {code}?v={/code}, kalau tidak browser dan CDN tidak akan mengambil yang baru.
+
+:: Upload gagal
+
+::table
+| Gejala | Penyebab |
+| --- | --- |
+| Menampilkan sukses tapi file tidak berubah | {code}public/assets/...{/code} tidak bisa ditulis (pemiliknya bukan {code}www{/code}) |
+| 413 | {code}client_max_body_size{/code} nginx terlalu kecil |
+| Hanya avatar yang gagal | Kurang GD / fileinfo; upload otomatis turun jadi «isi tautan» |
+| Upload dokumen pendukung gagal | Batas: 1MB per gambar, maksimal 5 gambar |
+::end
+
+::code bash
+chown -R www:www public/assets
+chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+:: Mendadak sangat lambat
+
+::code bash
+uptime                 # 负载
+free -m                # 内存
+cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
+ps --sort=-rss | head   # 谁在吃内存
+::end
+
+::table
+| Metrik | Normal | Waspada |
+| --- | --- | --- |
+| {code}full avg300{/code} dari {code}pressure/memory{/code} | < 5 | > 10 |
+| {code}full avg300{/code} dari {code}pressure/io{/code} | < 10 | > 20 |
+| {code}si{/code} / {code}so{/code} swap | 0 | Terus non-0 |
+::end
+
+{b}Jangan menilai memori dari kolom used {code}free{/code} atau total RSS{/b}: halaman bersama dihitung berulang. Untuk pemakaian nyata,
+jumlahkan {code}Pss{/code} dari {code}/proc/*/smaps_rollup{/code}.
+
+:: Disk penuh
+
+::code bash
+df -h
+du -xh / --max-depth=1 | sort -h | tail
+::end
+
+Klasifikasikan dulu baru hapus: sampah sekali pakai (log lama, backup lama), cache yang bertumbuh (log, file sementara), data asli.
+{b}Jangan melakukan verifikasi penuh pada file berukuran GB{/b}, di disk lambat akan sangat lambat.
+
+Rotasi log yang tidak dikonfigurasi adalah penyebab paling umum «disk makin lama makin penuh».
+
+:: Urutan dasar penelusuran
+
+::# {b}Hanya baca{/b}: log, kode status, {code}df{/code}/{code}free{/code}/{code}uptime{/code}.
+::# {b}Konfirmasi{/b}: bisa direproduksi tidak, berlaku untuk semua orang tidak.
+::# {b}Perubahan minimal{/b}: coba reload dulu, baru pertimbangkan restart.
+::# {b}Rencana rollback{/b}: pikirkan cara mundur sebelum bertindak.
+
+«Menurutku ini mau tumbang» bukan alasan untuk bertindak sendiri — mau menghentikan layanan, mengubah konfigurasi, atau memindahkan data, jelaskan dulu apa yang diubah, kenapa, dan bagaimana mengembalikannya.

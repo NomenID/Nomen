@@ -1,0 +1,223 @@
+<h1>Halaman admin</h1>
+
+Shell admin adalah aplikasi Vue satu halaman; halaman plugin tetap {b}HTML yang dikembalikan server{/b}: frontend mengambil {code}{title, description, tabs, body}{/code} dari {code}/api/admin/plugin/<slug>{/code} dan memasukkan {code}body{/code} ke panel. Jadi plugin tidak perlu paham Vue; cukup mengeluarkan HTML.
+
+:: Pendaftaran
+
+Tulis di manifest:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+Atau tulis kode di {code}boot{/code} (setara):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| Kolom | Keterangan |
+| --- | --- |
+| {code}title{/code} | Nama halaman, ditulis sebagai kalimat Inggris aslinya; saat dirender melewati {code}t(){/code} |
+| {code}description{/code} | Baris keterangan di bawah nama halaman; juga melewati {code}t(){/code} |
+| {code}handler{/code} | Mengembalikan string HTML |
+| {code}menu{/code} | String = teks menu; {code}false{/code} = tidak masuk menu, hanya bisa diakses langsung di {code}/admin/<slug>{/code} |
+| {code}group{/code} | Nama grup sidebar; jika tidak diisi, ditampilkan sejajar dengan halaman inti |
+| {code}order{/code} | Semakin kecil semakin depan; halaman inti memakai 10–30 |
+::end
+
+slug hanya boleh berisi {code}a-z{/code}, {code}0-9{/code}, dan tanda hubung; kalau salah, akan ada satu entri di log dan halaman tidak didaftarkan.
+
+:: Tab
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+Jika ada {code}tabs{/code}, {code}handler{/code} tidak dipakai lagi. Frontend mengganti tab dengan mengubah {code}?tab=<id>{/code} dan mengambil ulang JSON, jadi handler setiap tab harus bisa merender secara mandiri.
+
+:: Formulir
+
+Tambahkan {code}data-admin-ajax{/code} ke formulir; pengiriman ditangani oleh shell: ia POST ke {code}action{/code} formulir, dan setelah sukses panel otomatis ter-refresh.
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* Kalau ingin memunculkan kotak konfirmasi dulu: {code}data-admin-confirm="Delete this bookmark?"{/code} (teksnya di-escape, jadi tulis teksnya langsung).
+::* Kalau ingin kembali ke halaman admin setelah diproses: bawa {code}<input type="hidden" name="_return" value="admin">{/code} di formulir, periksa sendiri di controller.
+::* {b}CSRF wajib dibawa{/b}: {code}Csrf::field(){/code} mengeluarkan field tersembunyi; di fungsi pemrosesan pakai {code}Csrf::verify(){/code}.
+::* Link yang menuju {code}/admin/...{/code} diambil alih oleh SPA; link eksternal tambahkan {code}target="_blank"{/code}.
+
+:: Gaya
+
+Admin sudah menyediakan satu set kelas; pakai langsung, jangan salin yang lain:
+
+::table
+| Kelas | Kegunaan |
+| --- | --- |
+| {code}a-card{/code} | Wadah kartu putih |
+| {code}a-table{/code} | Tabel |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | Tombol |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | Kontrol formulir |
+| {code}a-field{/code} | Pembungkus label + kontrol |
+| {code}a-tabs{/code} | Baris tab |
+| {code}a-empty{/code} | Keadaan kosong |
+::end
+
+Butuh CSS / JS tambahan:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+Keduanya hanya dikeluarkan di layout admin. Path-nya relatif terhadap akar situs, bukan direktori plugin.
+
+:: Mengubah halaman admin inti
+
+Setiap daftar di admin membuka {code}filter{/code}; plugin bisa menambahkan ke data (tanpa menghapus semantik kolom inti):
+
+::table
+| Hook | Menerima | Menambahkan |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | Item menu sidebar | Item menu kustom (jenis yang tidak masuk registry {code}pages{/code}) |
+| {code}admin.dashboard.stats{/code} | Angka statistik halaman ringkasan | Mengurangi akun khusus sesuai ketentuan situs |
+| {code}admin.dashboard.cards{/code} | Kartu statistik halaman ringkasan | Kartu penghitung milik plugin sendiri |
+| {code}admin.dashboard.online{/code} | Pengguna online | Memfilter daftar online |
+| {code}admin.dashboard.recent_logs{/code} | Aktivitas terbaru | Memfilter log terbaru |
+| {code}admin.dashboard.site{/code} | Blok info situs di halaman ringkasan | Pelengkap seperti status berjalan, versi |
+| {code}admin.dashboard.news{/code} | Kartu berita halaman ringkasan | Pengumuman / kabar milik plugin sendiri |
+| {code}admin.dashboard.data{/code} | Seluruh paket data ringkasan | Jaring pengaman terakhir: ubah kolom atau pagination |
+| {code}admin.site_health.tests{/code} | Daftar tes kesehatan situs | Pemeriksaan kesehatan milik plugin sendiri |
+| {code}admin.users.query{/code} | Kueri daftar pengguna | Menambahkan {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | Opsi filter daftar pengguna | Menambahkan opsi filter |
+| {code}admin.users.sorts{/code} | Opsi urutan daftar pengguna | Menambahkan cara pengurutan |
+| {code}admin.users.rows{/code} | Baris daftar pengguna | Satu kolom data untuk setiap pengguna |
+| {code}admin.users.data{/code} | Seluruh paket data daftar pengguna | Jaring pengaman terakhir: ubah kolom atau pagination |
+| {code}admin.user.detail{/code} | Payload detail pengguna | Menambah satu blok ke halaman detail |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | Daftar / detail aplikasi | Sama seperti di atas |
+| {code}admin.logs.rows{/code} | Baris log aktivitas | Sama seperti di atas |
+| {code}admin.settings.data{/code} | Data halaman pengaturan | Menambah bagian ke halaman pengaturan |
+| {code}admin.settings.saved{/code} | Nilai pengaturan yang tersimpan | Menyimpan atau membersihkan cache sesuai |
+| {code}admin.plugin.page.body{/code} | HTML halaman admin plugin | Menambah sesuatu di halaman plugin lain (jarang dipakai) |
+::end
+
+::: Kueri daftar pengguna
+
+{code}admin.users.query{/code} menerima {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code}, {code}limit{/code}, {code}offset{/code}, dan {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code}, lalu mengembalikan struktur yang sama. {code}where{/code} adalah array fragmen SQL, {code}params{/code} adalah placeholder bernama; {code}from{/code} dan {code}order{/code} disisipkan apa adanya ke SQL, plugin sendiri yang menjamin keamanannya. Untuk memfilter lewat tabel terkait pakai {code}EXISTS{/code}, jangan JOIN satu-ke-banyak, kalau tidak total pagination akan ganda. Tambahkan opsi filter di {code}admin.users.filters{/code}, dan di kueri tambahkan {code}where{/code} yang sesuai berdasarkan {code}filter{/code}.
+
+::: Format tes kesehatan situs
+
+Setiap item yang ditambahkan ke {code}admin.site_health.tests{/code}:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} diterjemahkan sendiri oleh plugin; inti hanya mengategorikan dan menampilkan.
+
+Item berita di halaman ringkasan ({code}admin.dashboard.news{/code}) memakai {code}{id, title, date, url, priority, summary}{/code}; {code}priority{/code} memakai {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}, hanya memengaruhi warna badge.
+
+Saat menambahkan kolom ke {code}admin.users.rows{/code} perhatikan: {b}jangan masukkan nilai sensitif{/b}; daftar di admin diekspor ke CSV.
+
+:: Contoh lengkap
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+Alamat {code}save{/code} bukan halaman {code}/admin/...{/code}, melainkan rute POST biasa, didaftarkan di {code}boot{/code}:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+Target POST formulir admin bisa berupa alamat apa pun; {code}data-admin-ajax{/code} hanya menuntut JSON dikembalikan.

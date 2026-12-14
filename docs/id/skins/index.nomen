@@ -1,0 +1,46 @@
+<h1>Skin resmi</h1>
+
+Semuanya repositori independen berlisensi Apache-2.0. {code}nomen-2026{/code} disertakan dalam paket; {code}nomen-ssr{/code} berubah menjadi instalasi manual sejak 2026-11-25:
+
+::table
+| Skin | Peran | Instalasi |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | Skin bawaan: latar langit berbintang, halaman autentikasi bergaya kartu | Disertakan dalam paket |
+| {link:nomen-ssr.md|nomen-ssr} | Ringan: tanpa langit berbintang, output PHP murni, membaca dengan kolom sempit | Instalasi manual |
+::end
+
+Memasang {code}nomen-ssr{/code}: clone ke {code}skins/nomen-ssr/{/code}, lalu tambahkan {code}nomen-ssr{/code} ke {code}enabled{/code} di {code}config/skins.php{/code}.
+
+:: Mengaktifkan dan beralih
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: skin yang dilihat pengunjung yang belum masuk; variabel lingkungan {code}DEFAULT_SKIN{/code} lebih diutamakan.
+::* {code}enabled{/code}: skin yang bisa dipilih pengguna di halaman pengaturan. Tidak menulis seluruh kunci berarti tanpa batasan.
+::* Saat {code}default{/code} menunjuk ke skin yang tidak ada, otomatis beralih ke skin pertama yang tersedia dalam daftar.
+
+Pilihan pengguna lebih diutamakan daripada bawaan situs: pengaturan akun → cookie {code}nomen_skin{/code} → bawaan situs. Jadi mengubah skin bawaan {b}tidak memengaruhi pengguna yang sudah ada{/b}.
+
+:: Struktur bersama
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+Semua gaya memakai ulang {code}public/css/style.css{/code} milik inti; skin itu sendiri tidak membawa file CSS — mengubah warna lewat variabel CSS, bukan dengan menimpa stylesheet.
+
+:: Membuat skin sendiri
+
+Lihat {link:../skin-dev/index.md|Menulis skin} dan repositori kerangka
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

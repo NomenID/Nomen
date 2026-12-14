@@ -1,0 +1,144 @@
+<h1>Migrasi dan perintah</h1>
+
+Jika plugin perlu menyimpan data, buatlah {b}tabel sendiri{/b}. Struktur tabel inti bukan API plugin — ia berubah mengikuti versi, dan plugin tidak boleh menyentuhnya.
+
+:: File migrasi
+
+::code
+plugins/example/database/migrations/
+├── 20261113_create_bookmarks.mysql.sql
+└── 20261113_create_bookmarks.sqlite.sql
+::end
+
+Aturan penamaan: {code}<tanggal>_<apa>.sql{/code}; saat perlu membedakan basis data, gunakan akhiran {code}.mysql.sql{/code} / {code}.sqlite.sql{/code}.
+
+::table
+| Akhiran | Kapan dijalankan |
+| --- | --- |
+| {code}.mysql.sql{/code} | MySQL / MariaDB ({code}mariadb{/code} diperlakukan sebagai {code}mysql{/code}) |
+| {code}.sqlite.sql{/code} | SQLite |
+| {code}.sql{/code} | Dijalankan di keduanya (SQL harus ditulis dalam bentuk yang dipahami keduanya) |
+::end
+
+File dijalankan sesuai {b}urutan abjad nama file{/b}, jadi prefiks tanggal harus berformat panjang tetap seperti {code}YYYYMMDD{/code}, jangan tulis {code}2026-1-3{/code}.
+
+Menjalankan:
+
+::code bash
+php bin/nomen plugins migrate            # 所有已启用的插件
+php bin/nomen plugins migrate example    # 只跑这一个
+::end
+
+File yang sudah dijalankan dicatat di tabel {code}plugin_migrations{/code} (kunci utama {code}plugin{/code} + {code}filename{/code}). {b}Jangan mengubah{/b} file migrasi yang sudah dirilis — file itu tidak akan dijalankan lagi,
+dan mengubahnya tidak berpengaruh apa pun pada situs yang sudah menjalankannya; hanya membuat struktur tabel situs baru berbeda dari situs lama. Kalau mau mengubah, tambahkan yang baru.
+
+:: Catatan menulis migrasi
+
+::code sql
+-- MySQL
+CREATE TABLE `bookmarks` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `url` varchar(2048) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_unid` (`unid`),
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+::end
+
+::code sql
+-- SQLite
+CREATE TABLE bookmarks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  unid TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX idx_bookmarks_user ON bookmarks (user_id);
+::end
+
+Beberapa pengalaman:
+
+::* Nama tabel tanpa prefiks (inti juga memakai nama tabel polos).
+::* Untuk memunculkan nomor ke luar, tambahkan {code}unid{/code} yang dibuat dengan {code}\Nomen\Src\Unid::generate(){/code}; jangan memunculkan id auto-increment ke pengguna.
+::* {code}user_id{/code} boleh menunjuk ke {code}users.id{/code} milik inti (itu referensi, bukan perubahan), tetapi {b}jangan menambah constraint foreign key{/b}: inti tidak ingin dihadang plugin saat menghapus pengguna,
+  plugin membersihkan sendiri setelah pengguna dihapus, atau membiarkan baris yatim.
+::* Untuk waktu pakai {code}datetime{/code} secara konsisten, jangan {code}timestamp{/code} (masalah zona waktu dan 2038 di MySQL).
+::* Indeks dibuat sesuai kueri; yang seperti {code}user_id{/code} hampir selalu diperlukan.
+
+:: Perintah
+
+Plugin dapat mendaftarkan perintah CLI untuk mengisi data, membangun ulang indeks, atau menjalankan perbaikan sekali pakai:
+
+::code php
+public static function boot(): void
+{
+    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+}
+::end
+
+::code php
+final class Commands
+{
+    public static function prune(): int
+    {
+        $db = \Nomen\Src\Database::getInstance();
+        $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
+        $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
+
+        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+    }
+}
+::end
+
+Konvensi nilai kembali:
+
+::table
+| Kembalian | Output |
+| --- | --- |
+| String | Dicetak apa adanya |
+| Integer | {code}Selesai (N){/code} |
+| {code}null{/code} | Tidak mencetak apa pun |
+::end
+
+::code bash
+php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins example:prune
+::end
+
+Nama perintah mengikuti kebiasaan {code}<slug>:<aksi>{/code}. Penanganan argumen terserah Anda: {code}$argv{/code} berisi seluruh baris perintah; untuk bentuk seperti {code}php bin/nomen plugins example:sync --dry-run{/code},
+Anda perlu mengurai {code}$GLOBALS['argv']{/code} sendiri di fungsi penanganan.
+
+:: Perbedaan dengan migrasi inti
+
+::table
+|  | Inti | Plugin |
+| --- | --- | --- |
+| Direktori | {code}database/migrations/{/code} | {code}plugins/<slug>/database/migrations/{/code} |
+| Perintah | {code}php bin/nomen upgrade{/code} | {code}php bin/nomen plugins migrate{/code} |
+| Tabel pencatatan | Versi dicatat di {code}app_meta{/code} | {code}plugin_migrations{/code} |
+| Yang bertanggung jawab | Pemelihara inti | Penulis plugin |
+::end
+
+{code}upgrade{/code} juga mencatat nomor versi dan mengisi ulang data (misalnya melengkapi nomor UNID); plugin tidak perlu mengurusnya.
+
+:: Cadangan
+
+Cadangkan basis data sebelum migrasi — ini hal mendasar, tetapi layak ditulis di README plugin:
+
+::code bash
+mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+::end
+
+{b}Jangan menaruh cadangan di web root{/b}; file {code}.sql{/code} bisa langsung diunduh.
+
+:: Daftar periksa
+
+::* [ ] File {code}.mysql.sql{/code} dan {code}.sqlite.sql{/code} keduanya ditulis, dan keduanya sudah dijalankan di lokal
+::* [ ] Nama file diawali {code}YYYYMMDD_{/code}
+::* [ ] Tidak ada ALTER pada tabel inti
+::* [ ] Tidak ada foreign key yang menunjuk ke tabel inti
+::* [ ] Perintah memberi output yang bisa dipahami saat selesai (angka atau satu kalimat)

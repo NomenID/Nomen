@@ -1,0 +1,202 @@
+<h1>Ringkasan Konfigurasi</h1>
+
+Konfigurasi terdiri atas tiga lapisan, dari prioritas tertinggi ke terendah:
+
+::code
+.env  →  config/installed.php  →  nilai literal di config/*.php
+::end
+
+Berkas seperti {code}config/app.php{/code} membaca {code}.env{/code} lebih dulu, lalu {code}installed.php{/code}, dan baru memakai nilai bawaan yang tertulis di berkas jika keduanya tidak ada.
+Apa yang diubah di halaman «Pengaturan» panel admin disimpan ke tabel {code}site_settings{/code} di basis data, dengan prioritas {b}lebih tinggi{/b} daripada tiga lapisan di atas (ini penimpaan saat runtime).
+
+:: Apa yang dikelola masing-masing dari tiga tempat
+
+::table
+| Tempat | Siapa yang mengubah | Masuk git atau tidak |
+| --- | --- | --- |
+| {code}.env{/code} | operasional (ops), manual | tidak (diblokir {code}.gitignore{/code}) |
+| {code}config/installed.php{/code} | dibuat pemasang, lalu diubah manual | tidak (dikecualikan saat penerapan) |
+| {code}config/*.php{/code} | pengembang / pemilik situs mengubah nilai bawaan | ya |
+| {code}config/autoupdate.php{/code} | pemilik situs mengatur sumber pembaruan / cadangan / jadwal | templat ya; versi yang diubah situs dipertahankan saat peningkatan |
+| {code}config/passwords.php{/code} | algoritma hash kata sandi / parameter / kebijakan peningkatan | templat ya; versi yang diubah situs dipertahankan saat peningkatan |
+| «Pengaturan» panel admin | pemilik situs | ke basis data |
+::end
+
+{b}Kecualikan {code}config/installed.php{/code} dan {code}.env{/code} saat peningkatan{/b}, kalau tidak sama dengan instal ulang; situs yang mengubah {code}config/autoupdate.php{/code} sebaiknya
+juga mengecualikannya (pembaruan otomatis tidak menimpa berkas itu sendiri).
+
+Berkas konfigurasi opsional ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}saat tidak ada memakai nilai bawaan bawaan{/b} tanpa error; {code}config/app.php{/code} (termasuk koneksi basis data) dan {code}installed.php{/code} tetap wajib.
+
+:: Modifikasi lokal situs: {code}config/NomenModification.php{/code}
+
+Kalau tidak ingin menulis plugin untuk perubahan kecil, taruh kodenya di berkas ini. Berkas ini berjalan setelah plugin dimuat dan bisa langsung memakai
+{code}Nomen\Src\Hooks::add(){/code} dan {code}Nomen\Src\Nav::add(){/code} — hook dan navigasi bekerja persis seperti di plugin.
+Peningkatan tidak menimpanya (seperti berkas {code}config/*.php{/code} lain, versi situs dipertahankan).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+Item navigasi didaftarkan sebelum navigasi inti; item yang namanya sama dengan item inti diambil alih inti. Untuk mengubah teks / visibilitas item navigasi inti, gunakan
+hook {code}nav.items{/code}. Berkas ini berjalan di awal permintaan; jangan taruh output, kerja berat, atau logika yang bergantung pada status masuk di dalamnya.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 karakter acak>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<kata sandi>
+# Untuk SQLite gunakan baris ini, driver diisi sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<kata sandi>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}{code}.env{/code} yang CRLF tidak masalah{/b} (di-trim saat diurai), tetapi jangan taruh spasi di nilai di luar tanda kutip.
+
+:: installed.php
+
+Yang ditulis pemasang, kira-kira:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 karakter acak>',
+    'secret' => '<acak>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+Beberapa kunci yang mudah terlewat:
+
+::table
+| Kunci | Keterangan |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, {code}redirect_uri{/code} OAuth, dan tautan surel semuanya memakainya — {b}ubah domain wajib ubah di sini{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} memakai {code}index.php?page={/code}; atur ini saat URL cantik belum dikonfigurasi |
+| {code}app.features{/code} | dua fitur opsional {code}guardians{/code} / {code}country{/code}, mati secara bawaan |
+| {code}pepper{/code} | ikut dalam hashing kata sandi; {b}jangan pernah ubah setelah ada pengguna{/b} |
+| {code}redis.db{/code} | saat beberapa program berbagi satu Redis, beri tiap situs db sendiri |
+::end
+
+:: config/*.php
+
+Penjelasan rinci tiap kunci dari tiap berkas ada di halamannya masing-masing di {link:config/index.md|referensi konfigurasi}. Di sini hanya cara mengubahnya:
+
+::code php
+// config/brand.php: ubah nilai bawaan
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+Mengubah literal di sini hanya memengaruhi kasus «kedua lapisan pertama tidak ada». Nilai yang sudah diatur di panel admin tidak ditimpa ulang.
+
+:: Pengaturan admin
+
+Panel admin → halaman «Pengaturan», ditulis ke {code}site_settings{/code}:
+
+::table
+| Kunci | Keterangan |
+| --- | --- |
+| {code}security.login_2fa{/code} | kebijakan verifikasi dua langkah seluruh situs |
+| {code}cache.backend{/code} | backend cache |
+| {code}api.nomen_api{/code} | saklar utama API situs |
+| {code}homepage.*{/code} | mode beranda, judul, tombol, tautan |
+| {code}login.method_*{/code} | saklar untuk lima metode masuk |
+| {code}security.2fa_method_*{/code} | saklar untuk metode verifikasi dua langkah ({code}oauth_<slug>{/code} berkaitan dengan penyedia pihak ketiga) |
+::end
+
+Perubahan admin berlaku {b}seketika{/b} (permintaan berikutnya membaca basis data); tidak perlu reload PHP.
+
+:: Kapan perubahan berlaku
+
+::table
+| Apa yang diubah | Bagaimana berlaku |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | permintaan berikutnya. Jika opcache aktif dan pemeriksaan stempel waktu mati, reload PHP-FPM |
+| Pengaturan admin | permintaan berikutnya |
+| Frontend {code}frontend/{/code} | bangun ulang ({code}npm run build{/code}); tidak perlu apa-apa bila dipasang dari paket rilis |
+| Skin / plugin | permintaan berikutnya |
+| nginx | {code}nginx -t{/code} dulu, lalu {code}reload{/code} |
+::end
+
+:: Memverifikasi konfigurasi berlaku
+
+::code bash
+# Versi yang benar-benar berjalan di situs ini
+curl -s https://your-site.example/api/version
+
+# Sumber rilis resmi (plugin official; hanya situs resmi yang punya)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# Halaman versi menampilkan nama situs, skin, dan bahasa
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+Saat konfigurasi yang salah membuat situs tidak bisa jalan, aktifkan {code}APP_DEBUG=1{/code} sementara ({b}langsung matikan setelah selesai memverifikasi{/b}) untuk melihat persis berkas dan baris mana.
+
+:: Jebakan
+
+::* {b}Mengubah {code}config/app.php{/code} tetapi tidak berlaku{/b}: ada kunci bernama sama di {code}.env{/code} atau {code}installed.php{/code} (prioritas lebih tinggi).
+::* {b}Mengubah domain hanya di nginx{/b}: {code}base_url{/code} tidak berubah, jadi callback masuk dan tautan surel semuanya menunjuk ke domain lama.
+::* {b}{code}config('app.pepper'){/code} tidak mengembalikan apa pun{/b}: berkas konfigurasi di-{code}require{/code} utuh; baca kunci dengan {code}$config['pepper']{/code}.
+::* {b}{code}installed.php{/code} tertimpa paket peningkatan{/b}: ini instal ulang — basis data tidak terhubung dan {code}pepper{/code} berubah.
+
+:: Daftar periksa
+
+::* [ ] {code}.env{/code} dan {code}installed.php{/code} keduanya ada di cadangan
+::* [ ] {code}base_url{/code} cocok dengan alamat nyata (termasuk https)
+::* [ ] {code}APP_PEPPER{/code} disimpan di tempat aman
+::* [ ] {code}APP_DEBUG{/code} mati di produksi
+::* [ ] Setelah mengubah konfigurasi, diverifikasi dengan {code}/api/version{/code}

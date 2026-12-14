@@ -1,0 +1,146 @@
+<h1>Brand e aspetto</h1>
+
+Nome del sito, logo, copyright, link legali, footer e home provengono tutti da due punti: i valori predefiniti in {code}config/brand.php{/code} e i valori effettivi nelle "Impostazioni" dell'amministrazione.
+{b}Non fissare questi valori nei layout e nei template{/b} — altrimenti cambiare il nome del sito significa modificare un mucchio di file.
+
+:: Tutte le chiavi di brand.php
+
+::table
+| Chiave | Variabile d'ambiente | Descrizione |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | nome del sito; usato per titolo, intestazione, footer e prefisso dell'oggetto email |
+| {code}base_url{/code} | {code}APP_URL{/code} | indirizzo assoluto ({code}https://example.com{/code}, senza barra finale) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | email di supporto pubblica, mostrata nelle pagine |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | destinatario delle notifiche dei ticket amministrativi, separato dal precedente |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | nome del cookie di sessione |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | logo del sito, usato da intestazione / favicon / footer; vuoto ripiega sull'icona inclusa nel pacchetto |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | riga di copyright nel footer; vuota non viene mostrata |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | le rispettive variabili d'ambiente | pagine delle policy; vuote non vengono mostrate |
+| {code}policies{/code} | — | al massimo tre policy; {code}role{/code} assume {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | termini aggiuntivi, senza limite di numero, mostrati come gruppo a parte |
+| {code}legal_links{/code} | — | elenco dei link alle dichiarazioni legali nelle pagine di autenticazione |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | nome del team di supporto; vuoto scrive "team di supporto" |
+| {code}footer_links{/code} | — | array dei link del footer |
+| {code}powered_by{/code} | — | {code}Powered by Nomen{/code} nel footer; {code}false{/code} lo disattiva |
+::end
+
+:: La riga di copyright può contenere un link
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[testo](link){/code} viene reso come {code}<a>{/code}; il resto viene escapato. È supportata solo questa sintassi — non infilarci HTML.
+
+:: La differenza tra i tre tipi di link legali
+
+::table
+| Chiave | Dove compare | Numero |
+| --- | --- | --- |
+| {code}policies{/code} | casella di spunta della pagina di registrazione, footer | al massimo 3, {code}role{/code} decide l'uso |
+| {code}additional_terms{/code} | gruppo a parte | senza limite |
+| {code}legal_links{/code} | fondo delle pagine di accesso / chiave temporanea | senza limite; vuoto ripiega sui tre di {code}privacy_url{/code} |
+::end
+
+Quando il {code}label{/code} di una voce {code}policies{/code} è vuoto, {code}privacy{/code} / {code}terms{/code} usano le chiavi del dizionario (che vengono tradotte), mentre {code}other{/code} deve avere un label scritto a mano.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}Quello che modifichi nell'amministrazione ha la precedenza{/b}; {code}brand.php{/code} contiene solo i valori predefiniti.
+
+:: Logo
+
+Due strade:
+
+::# Caricalo nelle "Impostazioni" dell'amministrazione (135×135, limite 2 MB, finisce in {code}public/assets/develops/{/code}).
+::# Fornisci direttamente un indirizzo: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+Se al server manca GD o la directory non è scrivibile, il caricamento degrada automaticamente in "inserisci un link". {b}La favicon usa questo stesso file{/b},
+quindi è meglio che sia un SVG o PNG quadrato.
+
+:: Le tre modalità della home
+
+Si sceglie nelle "Home" dell'amministrazione:
+
+::table
+| Modalità | Resa | Quando usarla |
+| --- | --- | --- |
+| Predefinita | {code}templates/home.php{/code} | la maggior parte dei siti |
+| Una pagina Pages | {code}templates/home-page.php{/code} | quando la home è un documento |
+| Template personalizzato | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | per un layout completamente personalizzato |
+::end
+
+Esempio di template personalizzato ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+Nell'array restituito dal file del template, {code}sections{/code} è un array di frammenti HTML. {b}Questo HTML non viene escapato{/b}, quindi scrivi solo stringhe che controlli tu.
+
+:: Titolo / sottotitolo / pulsanti della home
+
+Nella home predefinita questi elementi si leggono dall'amministrazione; se vuoti ripiegano sui valori predefiniti del dizionario:
+
+::table
+| Impostazione | Se vuota |
+| --- | --- |
+| Titolo | il nome del sito |
+| Sottotitolo | "Una galassia di account liberi" (tradotto per lingua) |
+| Pulsante principale | "Scarica", che punta a {code}/w/download{/code} |
+| Pulsante secondario | "Demo", che punta a {code}/login{/code} |
+::end
+
+La riga di link in fondo (documentazione / info versione / GitHub) si può nascondere singolarmente e si possono aggiungere link personalizzati.
+
+:: Footer
+
+Tutto passa da {code}Footer::render(){/code}: cerca prima {code}config/footer.php{/code} e, se non c'è, ripiega sul {code}partials/footer.php{/code} della skin corrente.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+Il frammento può usare {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}. I plugin aggiungono link con {code}footer.links{/code} e modificano l'HTML finale con {code}footer.html{/code}.
+
+{code}config/footer.php{/code} {b}non va in git{/b} (contiene cose specifiche del sito) e non viene sovrascritto durante gli aggiornamenti.
+
+:: Altri punti che usano il brand
+
+I valori di {code}Brand{/code} sono usati anche da:
+
+::* il prefisso dell'oggetto email ({code}EmailTemplate::subjectPrefix(){/code})
+::* l'issuer TOTP (il nome mostrato nelle app autenticatrici)
+::* il nome RP di WebAuthn (il nome nella finestra biometrica)
+::* il prefisso del titolo delle notifiche interne al sito
+
+Dopo un cambio di nome del sito tutti questi seguono automaticamente; non serve modificarli uno a uno.
+
+:: Insidie
+
+::* {b}{code}base_url{/code} con la barra finale{/b}: i link composti diventano {code}//login{/code} e anche i callback OAuth non corrispondono più.
+::* {b}Nome del sito cambiato nell'amministrazione ma le email mostrano ancora il vecchio nome{/b}: il prefisso email legge la stessa configurazione del brand — controlla {code}app.name{/code} in {code}installed.php{/code}.
+::* {b}HTML nella riga di copyright{/b}: è supportato solo {code}[testo](link){/code}; cose come {code}<br>{/code} vengono mostrate letteralmente come testo.
+::* {b}Dopo aver disattivato {code}powered_by{/code}{/b}: il footer non ha più l'accesso alla pagina della versione, quindi l'HTML puro non ha un link verso {code}/special/version{/code}.
+
+:: Lista di controllo
+
+::* [ ] Nome del sito, {code}base_url{/code} ed email di supporto sono compilati
+::* [ ] Il logo è quadrato e la favicon viene resa correttamente
+::* [ ] I link legali aprono tutti pagine reali
+::* [ ] Ognuna delle tre modalità della home è stata provata una volta
+::* [ ] La riga di copyright e i link del footer sono giusti
+::* [ ] Aperto sul telefono

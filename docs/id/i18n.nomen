@@ -1,0 +1,92 @@
+<h1>Multibahasa</h1>
+
+Antarmuka situs mendukung {b}25 bahasa{/b} ({code}locales/*.json{/code}); kuncinya adalah kalimat asli bahasa Inggris. Ganti bahasa tidak mengubah URL; memakai cookie + preferensi akun.
+
+:: Bagaimana bahasa ditentukan
+
+Prioritas dari tinggi ke rendah:
+
+::# {code}?lang=<code>{/code} Parameter kueri (pintu masuk kompatibilitas)
+::# Preferensi akun ({code}users.locale{/code})
+::# Cookie
+::# {code}Accept-Language{/code} browser
+::# Default situs ({code}app.language_default{/code})
+
+{code}?lang={/code} ditulis kembali ke cookie, jadi lain kali tidak perlu dibawa.
+
+:: Format entri
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}Kuncinya adalah kalimat asli bahasa Inggris{/b}, bukan pengenal. Penerjemah langsung paham konteksnya begitu melihat kalimatnya.
+::* {b}Kalau nilainya hilang, akan ada fallback{/b}: bahasa saat ini → Inggris → kalimat asli.
+::* {b}Placeholder ditulis sebagai {code}{:名字}{/code}{/b}; {code}--check{/code} memeriksa placeholder di teks asli dan terjemahan cocok.
+::* {code}{:sitename}{/code} adalah placeholder global yang otomatis diganti dengan nama situs; titik pemanggil tidak perlu meneruskannya.
+
+:: Pintu masuk ganti bahasa
+
+::table
+| Pintu masuk | Perilaku |
+| --- | --- |
+| Pemilih di header (dengan JS) | Dropdown; setelah dipilih lompat ke {code}/special/lang?select=<code>&rt=<当前页>{/code} |
+| Pemilih di header (tanpa JS) | Tautan biasa menuju {code}/special/lang{/code} |
+| Laci seluler | Hanya satu pintu masuk {code}/special/lang{/code}; {b}halaman depan tidak membawa {code}rt{/code}{/b} |
+| {code}?lang=<code>{/code} | Langsung berlaku dan menulis cookie |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code} mengatur bahasa lalu mengalihkan dengan 303 kembali ke {code}/login{/code}. {code}rt{/code} hanya menerima jalur internal situs.
+
+{b}Di kode sumber halaman tidak muncul tautan {code}?lang={/code}{/b} (pertimbangan SEO); {code}?lang={/code} hanya pintu masuk kompatibilitas.
+
+:: Panel admin dan email
+
+::* {b}Panel admin tetap bahasa Mandarin{/b}: antarmuka memakai {code}tIn('zh-hans', ...){/code}, kamus Vue dikunci ke {code}zh-hans{/code}. Ini desain yang disengaja, bukan terjemahan yang kurang.
+::* {b}Email mengikuti bahasa penerima{/b}: {code}I18n::emailLocale(){/code} sesuai preferensi akun → default situs. Jangan hardcode bahasa.
+
+:: Menambah entri baru
+
+::code bash
+php docs-internal/i18n/extract.php          # 生成/补齐
+php docs-internal/i18n/extract.php --check  # 验收
+::end
+
+Pekerjaan baru selesai kalau {code}--check{/code} semua hijau. Ia melaporkan:
+
+::table
+| Pesan | Arti |
+| --- | --- |
+| {code}[缺] 代码里有、en 没有{/code} | Kunci yang baru ditulis belum masuk kamus |
+| {code}[悬] en 里有、代码里扫不到{/code} | Teks diubah tapi kunci lama masih ada; setelah dipastikan, hapus |
+| {code}[缺条目] <语言> <键>{/code} | File bahasa ini kekurangan entri ini |
+| {code}[占位符不一致]{/code} | {code}{}{/code} teks asli dan terjemahan tidak cocok |
+::end
+
+{b}Pemindaian hanya mengenali literal{/b}: {code}t('Sign in'){/code} tertangkap, {code}t($label){/code} tidak. Jadi jangan merangkai teks dengan variabel.
+
+:: Menambah bahasa baru
+
+::# Tambahkan definisi bahasa di {code}locales/languages.php{/code} (code, nama, apakah RTL).
+::# Salin {code}en.json{/code} menjadi {code}<code>.json{/code}, lalu terjemahkan.
+::# {code}php docs-internal/i18n/extract.php --check{/code}.
+::# Untuk bahasa RTL pastikan {code}public/css/rtl.css{/code} mencakupnya.
+
+:: Jebakan
+
+::* {b}Mengubah kata-kata kunci yang ada = menyentuh semua 25 file bahasa{/b}. Kalau mau ubah, buat kunci baru; tandai yang lama sebagai menggantung lalu hapus.
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b} akan membuat ekstraktor menganggap {code}'zh-hans'{/code} sebagai kunci; parameter kedua biarkan variabel murni.
+::* {b}Keluaran {code}t(){/code} dirakit sebagai HTML{/b} (beberapa kunci memuat {code}<a>{/code}), jadi hal seperti {code}+{/code} di teks tidak masalah, tapi parameter yang disisipkan harus di-escape sendiri.
+::* {b}{code}?lang={/code} di kode sumber halaman{/b}: penggantian ke {code}/special/lang{/code} demi SEO; jangan tambahkan lagi {code}?lang={/code} ke template.
+::* {b}Urutan kualitas terjemahan{/b}: tulis dulu bahasa Mandarin dan Inggris dengan benar; bahasa lain terjemahkan mesin lalu periksa istilah secara manual.
+
+:: Daftar periksa
+
+::* [ ] {code}--check{/code} semua hijau
+::* [ ] Bahasa baru ada di {code}languages.php{/code}
+::* [ ] Pencerminan tata letak bahasa RTL benar
+::* [ ] Email memakai bahasa penerima
+::* [ ] Tidak ada bahasa Mandarin yang di-hardcode di template

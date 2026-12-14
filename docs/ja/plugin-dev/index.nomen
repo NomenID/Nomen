@@ -1,0 +1,134 @@
+<h1>プラグインを書く</h1>
+
+プラグインは、{code}plugins/<slug>/{/code} ディレクトリの中に {code}plugin.json{/code} を置いたものです。プラグインの導入にコアコードの変更は不要です。{code}plugins/{/code} に入れて、
+{code}php bin/nomen plugins enable <slug>{/code} で有効にします（ディレクトリ名が {code}config/plugins.php{/code} の {code}enabled{/code} に書き込まれます）。
+
+このページでは、スケルトンリポジトリから始めて、動くプラグインへ少しずつ作り替えていきます。以降のページで、マニフェスト、フック、ページ、管理ページ、テンプレート、フロントエンドのスロット、
+マイグレーション、API、多言語についてそれぞれ説明します。
+
+:: 1. スケルトンを入手する
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+または、ディレクトリをそのままコピーします。スケルトンにはすでに特別ページ、フック、スタイルシートが 1 つずつ入っています：
+
+::code
+example/
+├── plugin.json            清單
+├── src/Plugin.php         boot + 鉤子處理函數
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+有効にします：
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+この手順でプラグイン自身のマイグレーションが実行され、マニフェストの {code}install{/code} / {code}enable{/code} コールバックが呼ばれたあと、{code}config/plugins.php{/code} が書き込まれます。
+そのファイルの {code}enabled{/code} 配列を直接編集しても同じ効果で、コールバックだけがスキップされます。
+
+{code}/special/example{/code} にアクセスすると、スケルトン付属の小さなテーブルが表示されます。ログインページの上部に通知の行が 1 つ追加されます。
+
+::code bash
+php bin/nomen plugins list
+::end
+
+すべてのプラグインと 3 つの状態が一覧表示されます：{code}有効{/code} / {code}無効{/code} / {code}有効だが読み込み失敗{/code}。読み込みに失敗した行の上にはふつう原因の行もあり、たとえば
+{code}Nomen >=1.5.0 が必要、現在 1.3.10{/code} のようになります。
+
+:: 2. リクエストが来たときに何が起きるか
+
+::# {code}public/index.php{/code} が {code}Plugins::boot(){/code} を呼びます。
+::# {code}config/plugins.php{/code} の {code}enabled{/code} を読み、{code}requires.plugins{/code} に従って順序を並べ、各 {code}plugins/<slug>/plugin.json{/code} を読みます。
+::# {code}requires{/code}（Nomen のバージョン、PHP 拡張、依存するプラグイン）を検証します。満たさない場合はスキップし、{code}error_log{/code} に 1 行記録して、ページには何も表示しません。
+::# {code}autoload{/code} の PSR-4 プレフィックスを登録し、{code}hooks{/code}、{code}provides{/code}、{code}permissions{/code}、{code}settings{/code}、ページ、マウントポイント、{code}assets{/code}、
+  {code}schedule{/code} を接続して、最後に {code}boot{/code} を呼びます。
+::# コアルートはプラグインルートのあとに登録されるので、プラグインは {code}/login{/code} や {code}/oauth/*{/code} のようなエントリを上書きできません。
+
+{code}boot{/code} は 1 回だけ実行され、ルート、管理ページ、CLI コマンドの登録に適しています。{code}boot{/code} の中でデータベースの照会、メール送信、ログ書き込みを{b}しないで{/b}ください。すべてのリクエストで実行されるからです。
+
+:: 3. 最初の変更：スラッグを変える
+
+スケルトンのスラッグは {code}example{/code} です。自分の名前に（たとえば {code}bookmarks{/code}）変えるには、4 か所を変更します：
+
+::table
+| 場所 | 変更内容 |
+| --- | --- |
+| ディレクトリ名 | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}、{code}description{/code}、{code}autoload{/code} のプレフィックス、{code}boot{/code} とフック内のクラス名 |
+| {code}src/Plugin.php{/code} | {code}namespace Nomen\Plugin\Bookmarks;{/code} の行 |
+| {code}Assets{/code} の登録 | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code} と、リソースファイル名も一緒に |
+::end
+
+名前空間のプレフィックスはふつう {code}Nomen\Plugin\<先頭を大文字にしたスラッグ>{/code} で、ディレクトリは {code}src/{/code} です。クラス名とファイル名を合わせないと、PSR-4 が見つけられません。
+
+:: 4. このページを変更する
+
+{code}src/Plugin.php{/code} の {code}renderStatus(){/code} は HTML 文字列を返し、コアがそれを特別ページのシェルに埋め込みます：
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<テンプレート>', $データ){/code} は {code}templates/status.php{/code} を描画し、結果を文字列として返します。データは連想配列で渡し、
+テンプレート内ではそのまま変数として使えます（{code}extract(){/code} 済み）。
+
+テンプレート内の出力はすべてエスケープする必要があります。これは必須です：
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. 文言を変えるなら辞書も変える
+
+{code}t(){/code} のキーは{b}英文の原文そのもの{/b}であり、短い識別子ではありません。{code}t('Bookmarks'){/code} は英語のサイトではそのまま出力され、中国語のサイトでは
+{code}i18n/zh-hans.json{/code} から {code}"Bookmarks"{/code} に対応する訳文を探します。見つからなければ英文の原文にフォールバックします。
+
+新しい文言を 1 つ追加するには 2 つのことをします：コードに {code}t('English sentence.'){/code} と書き、その文を {code}i18n/en.json{/code}（キー=値）と
+{code}i18n/zh-hans.json{/code}（キー=中国語訳）に追加します。他の言語が抜けていても英文にフォールバックするだけで、エラーにはなりません。
+
+:: 6. デバッグ
+
+::* {b}白画面 / 500{/b}：PHP のエラーログを確認します（{code}/www/wwwlogs/<ドメイン>.error.log{/code}。ローカルでは {code}php -S{/code} の出力）。プラグインの読み込み失敗は必ずしも致命的なエラーではなく、{code}plugins list{/code} に表示されます。
+::* {b}変更が反映されない{/b}：opcache が有効でタイムスタンプ検証がオフの場合は PHP-FPM を reload します。純粋な PHP ファイルは保存してリロードすればたいてい反映されます。
+::* {b}ルートが 404{/b}：{code}Plugins::route(){/code} は {code}boot{/code} 内でのみ有効です。{code}plugin.json{/code} にマウントポイントを宣言しても、ルート登録は自分で行います。
+::* {b}フックが動かない{/b}：まず {code}php bin/nomen plugins list{/code} でプラグインが {code}有効{/code} であることを確認し、次にマニフェストの {code}hooks{/code} にあるクラス名とメソッド名の綴りを確認します。
+
+:: 7. やってはいけないこと
+
+::* {b}コアテーブルを ALTER しないでください。{/b} コアのテーブル構造はプラグイン API ではなく、アップグレードで変わります。データを保存するならプラグイン自身のテーブルを使います（
+  {link:migrations.md|マイグレーションとコマンド} を参照）。
+::* {b}{code}vendor/{/code} をプラグインディレクトリに入れないでください。{/b} 依存関係はプロジェクトルートにインストールし、プラグインはオートローダーをそのまま使います。
+::* {b}シークレット、トークン、パスワードを {code}ActivityLog{/code} や通知の本文に書かないでください。{/b} 管理画面と CSV エクスポートの両方がそれらを書き出します。
+::* {b}プラグインはフル権限の PHP で実行されます{/b}。サイトコードと同等の権限です。信頼できるプラグインだけをインストールしてください。
+
+:: 次へ
+
+::table
+| 見たいもの | 移動先 |
+| --- | --- |
+| {code}plugin.json{/code} の各フィールド | {link:manifest.md|マニフェストのフィールド} |
+| 説明文の書き方、構文の登録 | {link:../nomencode.md|NomenCode} |
+| フックで挙動を変える | {link:hooks.md|フック} |
+| ページ、ルート、公開エントリを追加する | {link:pages-and-routes.md|ページとルート} |
+| 管理ページを追加する | {link:admin-pages.md|管理ページ} |
+| フロントエンドのページに UI を組み込む | {link:ui-slots.md|フロントエンドのスロット} |
+| テンプレートと静的リソース | {link:templates-and-assets.md|テンプレートとリソース} |
+| テーブル作成、マイグレーション実行、コマンド登録 | {link:migrations.md|マイグレーションとコマンド} |
+| 有効化、無効化、アンインストール、アップグレード | {link:lifecycle.md|ライフサイクル} |
+| {code}/nomen-api{/code} にモジュールを追加する | {link:api.md|サイト API} |
+| 多言語 | {link:i18n.md|多言語} |
+| リリース | {link:release.md|リリース} |
+::end

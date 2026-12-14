@@ -1,0 +1,57 @@
+<h1>Skin</h1>
+
+Una skin decide l'aspetto del sito; non tocca il routing né i dati. Una skin è una directory {code}skins/<slug>/{/code} più un {code}skin.json{/code}.
+
+:: Attivare e scegliere
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: ciò che vedono i visitatori non autenticati; la variabile d'ambiente {code}DEFAULT_SKIN{/code} ha priorità.
+::* {code}enabled{/code}: ciò che gli utenti possono scegliere nella pagina delle impostazioni. Omettere l'intera chiave significa nessuna restrizione.
+::* Quando {code}default{/code} punta a una skin inesistente, si ripiega automaticamente sulla prima skin utilizzabile della lista.
+::* La scelta dell'utente vince: impostazioni dell'account → cookie {code}nomen_skin{/code} → default del sito.
+
+:: Tutti e tre i layout devono esistere
+
+::table
+| Layout | Usato per |
+| --- | --- |
+| {code}default{/code} | Tutte le pagine renderizzate direttamente |
+| {code}app{/code} | L'area applicativa dopo l'accesso (shell Vue) |
+| {code}admin-app{/code} | L'area di amministrazione (shell Vue) |
+::end
+
+{b}Il nucleo non ha layout di riserva{/b}: un layout mancante ripiega solo sul layout omonimo della skin predefinita; se questa skin è essa stessa quella predefinita, quella pagina restituisce direttamente 500.
+
+:: Skin ufficiali
+
+::table
+| Skin | Posizionamento | Installazione |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | Default: sfondo a cielo stellato, pagine di autenticazione a scheda | Inclusa |
+| {link:skins/nomen-ssr.md|nomen-ssr} | Leggera: senza cielo stellato, testo prima, colonna stretta | Installazione manuale |
+::end
+
+Dal 2026-11-25, {code}nomen-ssr{/code} non è più distribuita con il pacchetto di release; se serve, clonala manualmente in {code}skins/nomen-ssr/{/code}.
+
+Entrambe usano il {code}public/css/style.css{/code} del nucleo; le skin non portano un foglio di stile proprio — i colori si cambiano tramite variabili CSS.
+
+:: Scriverne una tua
+
+Parti dallo scheletro: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| Argomento | Documentazione |
+| --- | --- |
+| Directory, installazione, prime modifiche | {link:skin-dev/index.md|Scrivere una skin} |
+| Responsabilità dei layout e chiamate richieste | {link:skin-dev/layouts.md|Layout} |
+| Ordine di ricerca per sovrascrivere i template | {link:skin-dev/templates.md|Override dei template} |
+| Variabili CSS, chiaro/scuro, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Risorse statiche} |
+| Regole di release e attivazione | {link:skin-dev/release.md|Pubblicare una skin} |
+::end

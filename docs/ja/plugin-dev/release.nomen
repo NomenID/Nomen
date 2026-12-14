@@ -1,0 +1,102 @@
+<h1>プラグインを公開する</h1>
+
+プラグインのバージョン番号、README、ライセンス、リリースの流れは、コアとは別の独立したものだ。コアのアップグレードに合わせてプラグインも強制的に上げるべきではないし、プラグインも
+常にコアと同時にリリースされるとは想定すべきではない。
+
+:: バージョン番号
+
+{code}major.minor.patch{/code} を {code}plugin.json{/code} の {code}version{/code} に書く:
+
+::table
+| 桁 | いつ変えるか |
+| --- | --- |
+| {code}patch{/code} | バグ修正のみ、文面の変更、ライセンスの変更 |
+| {code}minor{/code} | 能力の追加（新しいフック、新しいページ、新しいコマンド） |
+| {code}major{/code} | 互換性のない変更：設定キーの削除、テーブル構造の変更、より高いコアバージョンの要求 |
+::end
+
+{code}requires.Nomen{/code} も一緒に変える：新しいコアにしかないインターフェースを使ったら下限を引き上げる。{b}下限を少し低めにしておいても損はない{/b}。
+高くしすぎると、まだ使える古いサイトを締め出すことになる。
+
+:: リリース前
+
+::code bash
+# 1. 清单能读、插件能加载
+php bin/nomen plugins list
+
+# 2. 多语言齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find plugins/example -name '*.php' -exec php -l {} \;
+
+# 4. 两种数据库都试过迁移
+php bin/nomen plugins migrate example
+::end
+
+4 番目は見落としやすい：{code}.mysql.sql{/code} がどれだけ正しく書かれていても、SQLite 版には構文の違いがあるかもしれない。ローカルで試さないと、ユーザーからの報告を待つことになる。
+
+:: パッケージに含めるもの
+
+::code
+example/
+├── plugin.json        必须
+├── src/
+├── templates/         有页面就带
+├── layouts/           插件自带布局
+├── assets/            CSS / JS / 图片
+├── i18n/              25 份
+├── database/migrations/
+├── README.md          必须：写清这个插件干什么、装在哪、开了哪些地址
+├── LICENSE            必须：协议全文
+└── .git/              不要带进发布包
+::end
+
+{code}LICENSE{/code} の最初の段落に作者自身の宣言を書き、空行を挟んでからライセンス全文を続ける；{code}plugin.json{/code} の {code}license{/code} には SPDX 識別子を書き、両者を一致させる。
+ソースファイルのヘッダーも同じ流儀で書く（このリポジトリの習慣は 7 行：著作権、ライセンス、LICENSE への参照、Source、Project）。
+
+:: README に必ず書くこと
+
+::* プラグインが何をするか、どこにインストールされるか（{code}config/plugins.php{/code} の {code}enabled{/code}）
+::* どのアドレスを開くか：特別ページ、マウントポイント、管理ページ、ルート
+::* テーブルを作るか、どんなマイグレーションを実行したか
+::* どのコマンドを登録したか
+::* 必要な PHP 拡張、コアバージョンの要件
+::* ライセンス
+
+{b}次の保守担当者に推測させるな。{/b} これはプラグイン契約の中で唯一自動チェックできない項目だが、長期的な保守に最も影響する。
+
+:: 公開
+
+::code bash
+git tag v1.2.0
+git push origin main --tags
+::end
+
+GitHub Release にはこのバージョンで何が変わったかを書く（ユーザーが実感できる変化であって、コミットのタイトルではない）、そして zip かソースパッケージを添付する。
+プラグインは一般に専用のダウンロードサイトは不要だ：{code}git clone{/code} がインストール方法である。
+
+:: コアパッケージと一緒に配布
+
+プラグインをコアのリリースパッケージと一緒に配布するなら（現状 6 つ：{code}pages{/code}、{code}open-platform{/code}、{code}geoip{/code}、{code}totp-qr{/code}、{code}search{/code}、{code}api-code{/code}）、
+3 つのことをする：
+
+::# コアリポジトリの {code}code-scripts/build-dist.php{/code} の {code}$bundledPlugins{/code} に slug を追加する；
+::# {code}config/plugins.php{/code} の {code}enabled{/code} のデフォルトリストが、インストール後にデフォルトで有効にするかを決める——{b}慎重に{/b}。デフォルト有効は、新しいサイトごとに攻撃面と保守の負担が一つ増える
+   ことを意味する；{code}search{/code} は同梱だがデフォルト無効の例だ；
+::# {code}docs/plugins/index.md{/code} の公式プラグイン一覧表に 1 行追加する。
+
+パッケージングマシンはまずこれらのプラグインを {code}plugins/{/code} に clone してからパッケージ化する。一つでも欠けるとスクリプトはエラーで即座に終了する。
+
+:: 同梱しない配布
+
+プラグインは自分のリポジトリだけで公開することもできる。ユーザーが {code}plugins/<slug>{/code} に clone して有効化する。これならコアパッケージはプラグインのせいで大きくならない。
+公式の {code}quick-central-login{/code} がこのタイプだ。
+
+:: アップグレードでユーザーのデータを失わない
+
+::* マイグレーションは前進する追加だけにし、公開済みのファイルは変更しない。
+::* 設定キーのリネームは古いキーも同時に読むようにする（{code}Plugins::config(){/code} はファイルをデフォルト値にマージするので、古いキーがあれば読める）、
+   次のメジャーバージョンで削除する。
+::* プラグインのアンインストールはテーブル削除{b}ではない{/b}。ユーザーがディレクトリを削除してもデータがデータベースに残るのは良いことだ；本当に掃除したいなら {code}example:uninstall{/code} コマンドを
+   用意して、ユーザー自身に決めさせる。

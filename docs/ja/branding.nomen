@@ -1,0 +1,146 @@
+<h1>ブランドと外観</h1>
+
+サイト名、アイコン、著作権、法的リンク、フッター、ホームページはすべて、{code}config/brand.php{/code} のデフォルト値と、管理画面「設定」の実際の値の2つの場所から来ます。
+{b}レイアウトやテンプレートにハードコードしないでください{/b}。そうしないと、サイト名を変えるたびに大量のファイルを編集することになります。
+
+:: brand.php の全キー
+
+::table
+| キー | 環境変数 | 説明 |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | サイト名。タイトル、ヘッダー、フッター、メールの件名プレフィックスに使われます |
+| {code}base_url{/code} | {code}APP_URL{/code} | 絶対アドレス（{code}https://example.com{/code}、末尾にスラッシュなし） |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | 公開用サポートメール、ページに表示されます |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | 管理チケット通知の受信者、上記とは別 |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | セッション cookie の名前 |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | サイトのロゴ。ヘッダー / favicon / フッターで使用。空なら同梱アイコンにフォールバック |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | フッターの著作権行。空なら表示しない |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | それぞれの環境変数 | ポリシーページ。空なら表示しない |
+| {code}policies{/code} | — | 最大3件のポリシー。{code}role{/code} は {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | 追加規約。件数無制限で、別グループとして表示 |
+| {code}legal_links{/code} | — | 認証ページの法的声明リンクのリスト |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | サポートチーム名。空なら「サポートチーム」と書かれます |
+| {code}footer_links{/code} | — | フッターリンクの配列 |
+| {code}powered_by{/code} | — | フッターの {code}Powered by Nomen{/code}。{code}false{/code} でオフ |
+::end
+
+:: 著作権行にはリンクを載せられる
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[テキスト](リンク){/code} は {code}<a>{/code} に変換され、残りはエスケープされます。対応しているのはこの1種類だけなので、HTML を混ぜないでください。
+
+:: 3種類の法的リンクの違い
+
+::table
+| キー | 表示される場所 | 件数 |
+| --- | --- | --- |
+| {code}policies{/code} | 登録ページのチェックボックス、フッター | 最大3件。{code}role{/code} で用途が決まる |
+| {code}additional_terms{/code} | 別グループ | 無制限 |
+| {code}legal_links{/code} | ログインページ / 一時キーページの下部 | 無制限。空なら {code}privacy_url{/code} の3件にフォールバック |
+::end
+
+{code}policies{/code} の {code}label{/code} が空の場合、{code}privacy{/code} / {code}terms{/code} は辞書キーを使います（翻訳されます）。{code}other{/code} は自分で label を書く必要があります。
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}管理画面で変更した内容が優先されます{/b}。{code}brand.php{/code} はあくまでデフォルト値です。
+
+:: ロゴ
+
+2つの方法:
+
+::# 管理画面「設定」からアップロード（135×135、上限 2MB、{code}public/assets/develops/{/code} に配置）。
+::# 直接アドレスを指定: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}。
+
+サーバーに GD がないかディレクトリが書き込み不可の場合、アップロードは自動的に「リンクを入力」に変わります。{b}favicon もこの同じファイルを使います{/b}ので、
+正方形の SVG か PNG にするのが最適です。
+
+:: ホームページの3つのモード
+
+管理画面「ホームページ」で選択:
+
+::table
+| モード | レンダリング | 使う場面 |
+| --- | --- | --- |
+| デフォルト | {code}templates/home.php{/code} | ほとんどのサイト |
+| 指定した Pages ページ | {code}templates/home-page.php{/code} | ホームページがドキュメント1枚の場合 |
+| カスタムテンプレート | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | レイアウトを完全にカスタマイズしたい場合 |
+::end
+
+カスタムテンプレートの例（{code}config/home-example.php{/code}）:
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+テンプレートファイルが返す配列の中で、{code}sections{/code} は HTML 断片の配列です。{b}ここでの HTML はエスケープされません{/b}ので、自分で管理できる文字列だけを書いてください。
+
+:: ホームページのタイトル / サブタイトル / ボタン
+
+デフォルトのホームページではこれらは管理画面から読み取られ、空の場合は辞書のデフォルト値にフォールバックします:
+
+::table
+| 設定項目 | 空の場合 |
+| --- | --- |
+| タイトル | サイト名 |
+| サブタイトル | 「自由なアカウントの銀河」（言語ごとに翻訳） |
+| メインボタン | 「ダウンロード」、{code}/w/download{/code} を指す |
+| サブボタン | 「デモ」、{code}/login{/code} を指す |
+::end
+
+下部のリンク行（ドキュメント / バージョン情報 / GitHub）は個別に非表示にでき、カスタムリンクも追加できます。
+
+:: フッター
+
+すべて {code}Footer::render(){/code} を通ります。まず {code}config/footer.php{/code} を探し、なければ現在のスキンの {code}partials/footer.php{/code} にフォールバックします。
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+フラグメントでは {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code} が使えます。プラグインは {code}footer.links{/code} でリンクを追加し、{code}footer.html{/code} で最終的な HTML を変更します。
+
+{code}config/footer.php{/code} は {b}git に入りません{/b}（サイト固有のものが含まれるため）。アップグレード時にも上書きされません。
+
+:: ブランドを使うその他の場所
+
+{code}Brand{/code} の値は次の場所でも使われます:
+
+::* メールの件名プレフィックス（{code}EmailTemplate::subjectPrefix(){/code}）
+::* TOTP の issuer（認証アプリに表示される名前）
+::* WebAuthn の RP name（生体認証のダイアログに表示される名前）
+::* サイト内通知のタイトルプレフィックス
+
+サイト名を変えるとこれらもすべて連動して変わるので、個別に編集する必要はありません。
+
+:: 落とし穴
+
+::* {b}{code}base_url{/code} の末尾にスラッシュを付けた{/b}: 組み立てたリンクが {code}//login{/code} のようになり、OAuth コールバックも一致しなくなります。
+::* {b}管理画面でサイト名を変えてもメールは古い名前のまま{/b}: メールのプレフィックスは同じブランド設定を読みます。{code}installed.php{/code} の {code}app.name{/code} を確認してください。
+::* {b}著作権行に HTML を書いた{/b}: 対応しているのは {code}[テキスト](リンク){/code} だけです。{code}<br>{/code} などはそのままテキストとして表示されます。
+::* {b}{code}powered_by{/code} をオフにした後{/b}: フッターにバージョンページへの入口がなくなり、素の HTML では {code}/special/version{/code} へのリンクがなくなります。
+
+:: チェックリスト
+
+::* [ ] サイト名、{code}base_url{/code}、サポートメールがすべて入力されている
+::* [ ] ロゴが正方形で、favicon が正常に表示される
+::* [ ] 法的リンクを開くとすべて実在のページが表示される
+::* [ ] ホームページの3つのモードをそれぞれ一度切り替えて確認した
+::* [ ] フッターの著作権行とリンクが正しい
+::* [ ] スマホで開いて確認した

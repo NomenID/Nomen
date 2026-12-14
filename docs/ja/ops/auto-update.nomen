@@ -1,0 +1,371 @@
+<h1>自動更新</h1>
+
+自動更新は既定で有効です。更新ソースは公式の公開元を指し、管理画面の全体スイッチは既定でオン、管理画面のスケジューラーが動き出すと 12 時間ごとにチェックします。既定では最後の桁（patch）のバージョンだけを自動インストールし、2 桁目 / 1 桁目の変更は通知のみです。{code}config/autoupdate.php{/code} はサイト自身のものなので、自動更新もアップグレードパッケージもすでに存在するバージョンを上書きしません。
+
+::> ⚠️ {b}特別な要件があるときは、先に自動更新をオフにしてください。{/b} たとえばサイトにカスタムディレクトリ、非標準のデータベース、追加のアップロードディレクトリ、特別なバックアップ要件がある場合：まず管理画面で全体スイッチをオフにし、{code}config/autoupdate.php{/code} を編集してから、{code}php bin/nomen update check{/code} を実行して公開元を読めることを確認し、そのうえで再度オンにするか更新フローを変えるかを決めてください。自動更新を動かしながら設定を変更しないでください。
+
+:: 更新ソース
+
+{code}feed{/code} を空にすると公式の公開元を使います。完全に更新チェックを止めるには {code}'off'{/code} を設定します：
+
+::code php
+// config/autoupdate.php
+return [
+    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    // ...
+];
+::end
+
+アップグレード前の古いサイトでファイルに {code}'feed' => ''{/code} が残っていても、アップグレード後は公式の公開元でチェックするようになります。手動での変更は不要です。
+
+環境変数で上書きすることもできます：
+
+::code env
+NOMEN_UPDATE_FEED=https://nomenid.org/official-api/releases/latest
+NOMEN_UPDATE_SCOPE=patch
+::end
+
+{code}/api/version{/code} はこのサイトで実際に動いているバージョンのみを返します。公式のリリース情報は、公式サイトの {code}official{/code} プラグインが {code}/official-api/releases/latest{/code} で提供し、公式サイトの {code}data/releases.json{/code} を読みます。通常のサイトには既定でこのエンドポイントはありません。{code}feed{/code} を公式のアドレスに向けるだけで十分です（同じ形式の静的 JSON ならどこを指しても構いません）。公式サイトには {code}official{/code} プラグインのインストールと有効化が必要ですが、通常のサイトには不要です。このプラグインは{b}コアのリリースパッケージには同梱されません{/b}。エンドポイントと返すファイルは、公式サイト自身の {code}config/plugins/official.json{/code} に手書きします：
+
+::code json
+{
+    "base_path": "/official-api",
+    "routes": {
+        "releases/latest": "data/releases.json"
+    }
+}
+::end
+
+リリース時は {code}data/releases.json{/code} だけを変更します。プラグイン自体は触る必要がありません。
+
+:: 自動更新を許可する範囲
+
+{code}scope{/code} は既定で {code}patch{/code}：{b}最後の桁の変更のみ許可{/b}（{code}1.7.0 → 1.7.1{/code}）。
+
+::table
+| 値 | 自動インストールを許可 |
+| --- | --- |
+| {code}patch{/code}（既定） | {code}x.y.z → x.y.z+1{/code} のみ許可 |
+| {code}minor{/code} | 2 桁目も許可（{code}1.7 → 1.8{/code}） |
+| {code}major{/code} | 1 桁目も許可（{code}1.x → 2.0{/code}） |
+::end
+
+2 桁目 / 1 桁目の変更は既定では通知のみで自動インストールされません。許可するには設定で {code}scope{/code} を明示的に変更するか、環境変数 {code}NOMEN_UPDATE_SCOPE{/code} を設定します。WordPress の「セキュリティ / マイナーバージョンは自動、メジャーバージョンはオプトイン」と同じ考え方ですが、既定はより慎重です。
+
+:: 優先度
+
+公開元はリリースごとに {code}priority{/code} を持ちます：
+
+::table
+| 優先度 | 意味 | 動作 |
+| --- | --- | --- |
+| {code}security{/code} | セキュリティ修正 | メンテナンスウィンドウを無視して即時インストール |
+| {code}critical{/code} | 重大な問題 | メンテナンスウィンドウを無視して即時インストール |
+| {code}normal{/code}（既定） | 通常の修正 | メンテナンスウィンドウ内にインストール |
+| {code}feature{/code} | 機能更新 | 既定では通知のみ。{code}min_priority{/code} を {code}feature{/code} にすると自動インストール |
+::end
+
+{code}min_priority{/code} は既定で {code}normal{/code} なので、{code}feature{/code} は自動インストールされません。
+
+:: サイトごとのスケジュール
+
+すべて {code}config/autoupdate.php{/code} に書きます：
+
+::code php
+'interval' => 43200,      // 每 12 小时检查一次（秒）
+'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
+'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
+'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+::end
+
+{code}window{/code} を空にすると、どちらのモードでもインストール時刻は制限されません（既定はいつでもインストール可能）。{code}window_mode{/code} は既定で {code}allow{/code} です。
+逆に使いたい場合は {code}deny{/code} を書きます。たとえば {code}window => '09:00-18:00', window_mode => 'deny'{/code} は「勤務時間中はインストールしない」という意味です。
+
+時刻は PHP のタイムゾーン（{code}date_default_timezone_get(){/code}）で計算されます。{code}security{/code} / {code}critical{/code} はウィンドウの制限を受けません。
+
+スケジューラー自体は 1 時間ごとに {code}update.check{/code} を呼び、その場で本当にチェックすべきかを判断します。cron を設定していなければ自動では動かず、管理画面がその旨を表示します。
+
+:: バックアップ：バックアップに失敗したら更新しない
+
+更新前にバックアップを 2 つ作成します。どちらかが失敗したらその場で中止し、サイトのファイルには触れません：
+
+::* {b}データベース{/b}：{code}php bin/nomen backup{/code} のロジックを呼び出します（SQLite は {code}VACUUM INTO{/code}、MySQL は {code}mysqldump{/code}）。ファイルは {code}data/backups/{/code} に置かれ、権限は {code}0600{/code} です。タイムアウト（既定 300 秒）でも中止します。
+::* {b}ファイル{/b}：{code}data/updates/backup-<旧バージョン>-<時刻>.zip{/code}。少なくとも以下を含みます：
+::** 上書き / 削除されるプログラムファイル；
+::** {code}config/{/code} 全体（{code}installed.php{/code}、{code}plugins.php{/code}、{code}skins.php{/code}、{code}autoupdate.php{/code} を含む）；
+::** {code}.env{/code}、{code}public/.user.ini{/code}、{code}public/assets/brand/{/code}；
+::** {code}plugins/{/code}、{code}skins/{/code}、{code}templates/{/code}；
+::** アバター / 証明資料 / 開発者アイコン（{code}backup.uploads{/code} でオフにできます）；
+::** {code}data/oidc-key.json{/code}、{code}data/build.json{/code} など。
+::* バックアップパッケージは開き直して整合性チェックを行います。エントリ数とファイル一覧が一致する必要があります。サイズが {code}backup.max_mb{/code}（既定 512 MB）を超えると中止し、ディスクの圧迫を防ぎます。
+::* サイト独自の追加ファイルは {code}backup.extra{/code} で追加し、{code}backup.exclude{/code} で除外します。
+
+::: サイト自身のファイルを保護する：{code}protect{/code}
+
+更新は 2 種類のファイルしか認識しません：{b}プログラムファイル{/b}はバージョンに追従し、{b}サイトのプライベートファイル{/b}には絶対に触れません。後者は {code}src/PackageRules.php{/code} で定義され、
+{code}.env{/code}、{code}config/installed.php{/code}、{code}config/plugins.php{/code}、{code}config/skins.php{/code}、{code}data/{/code}、{code}config/plugins/{/code}、
+{code}public/nomen-install/{/code}、アップロードディレクトリ、{code}public/.user.ini{/code} が含まれます。自動更新と {code}bin/nomen deploy{/code} は同じルールを使います。
+
+そのうえで、プログラムが知らないものをサイトに置いた場合——カスタムのホームテンプレート {code}config/home-<slug>.php{/code}、手動インストールした PHP 依存関係、
+自作の静的ページ——は {code}config/autoupdate.php{/code} の {code}protect{/code}{b}に書き込んでください{/b}：
+
+::code php
+'protect' => [
+    'config/home-acme.php',
+    'public/assets/enterprise',
+],
+::end
+
+ディレクトリを書けばそのサブツリー全体が保護されます。{code}protect{/code} 内のパスは更新時に上書きも削除もされません。
+
+{code}vendor/{/code}、{code}composer.json{/code}、{code}composer.lock{/code}、{code}config/{/code} 配下のその他のファイル、{code}public/assets/brand/{/code} は「存在すれば保持」の扱いです。
+欠けているものだけを補うので、手動で入れた依存関係が一度の更新で消えることはありません。新版に追従するのは {code}config/app.php{/code} だけです（バージョン番号と新しい設定キーはこれを通じて配布されます）。
+
+{b}これらのルールはパッケージインストールのロジック用です。{/b} {code}bin/nomen deploy{/code} を迂回して {code}rsync --delete{/code} を使う場合、rsync は {code}protect{/code} を知らないので、
+サイトのプライベートファイルも削除されてしまいます。{code}bin/nomen deploy{/code} を使うか、{code}php bin/nomen deploy:exclude{/code} で rsync のパラメータを生成してください。
+
+{b}ロールバックが復元するのはプログラムファイルだけです。{/b} データベースのマイグレーションは増分で、自動では戻りません。マイグレーションに失敗した場合は、{code}data/backups/{/code} から更新前のデータベースバックアップを復元します。バックアップにはパスワードハッシュや鍵が含まれる可能性があるため、web root に置いたり外部に渡したりしないでください。データベースバックアップは自動では掃除されないので、{code}data/backups/{/code} は定期的に手動で掃除してください。
+
+:: 1 回の更新で何が起きるか
+
+::# {code}config/autoupdate.php{/code} と公開元を読み、バージョン・範囲・優先度を比較します。
+::# 更新ポリシー（{code}policy_url{/code}、既定は公式サイト）を取得し、このバージョンに署名が必要か、どの公開鍵を信頼するかを確認します。
+::# リリースパッケージを {code}data/updates/{/code} にダウンロードし、SHA-256 を検証します。利用可能なハッシュがなければ拒否します。
+   署名が必要なら、同じディレクトリの {code}.sig{/code} を取得して検証します。検証に失敗したらこのステップで停止します。
+::# 安全に展開します（{code}..{/code}、絶対パス、バックスラッシュ、シンボリックリンク、巨大なパッケージを拒否）。パッケージ内のバージョンも照合します。
+::# ファイルのバックアップを作成し、データベースをエクスポートします。いずれかのステップが失敗したらここで停止します。
+::# メンテナンスモードに入り、訪問者には 503 を表示します。ファイルを上書きし、コアとプラグインのマイグレーションを実行し、キャッシュをクリアします。
+::# メンテナンスモードを抜け、{code}/api/version{/code} に再アクセスして新しいバージョンが有効になったことを確認します。
+::# 成功：更新マニフェストを書き、アクティビティログに記録し、成功メールを送ります。失敗：ファイルを自動ロールバックし、失敗メールを送ります。
+
+上書き時にはサイト自身のものをスキップします。完全な一覧は {code}src/PackageRules.php{/code} にあります。ここでは概要だけを示します——ドキュメントに再掲すると、ズレる箇所がもう 1 つ増えるだけだからです：
+
+::* {b}絶対に上書きも削除もしない{/b}：{code}.env{/code}、{code}config/installed.php{/code}、{code}config/plugins.php{/code}、{code}config/skins.php{/code}、{code}public/.user.ini{/code}、{code}data/{/code}、{code}config/plugins/{/code}、{code}public/nomen-install/{/code}、アバター / 証明資料 / 開発者アイコンのディレクトリ
+::* {b}存在すれば保持{/b}：{code}vendor/{/code}、{code}composer.json{/code}、{code}composer.lock{/code}、{code}config/{/code} 配下の {code}app.php{/code} 以外のファイル、{code}public/assets/brand/{/code}
+::* {b}新版に追従{/b}：{code}config/app.php{/code} と、上記以外の残りのプログラムファイル
+
+:: リリースパッケージの署名
+
+リリースパッケージの隣に {code}<パッケージ名>.sig{/code} を置けます。内容は Ed25519 署名です：
+
+::code json
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+::end
+
+署名が対象にするのはパッケージの SHA-256 ダイジェストであり、zip 全体ではありません。公開鍵の入手先は 2 つあります：コアに内蔵された公式の公開鍵と、
+{code}config/autoupdate.php{/code} の {code}trusted_keys{/code}（{code}key_id => base64{/code} 形式の 32 バイト公開鍵）です。
+
+公式には 2 本内蔵されています：{code}nomen-2026{/code}（主用、フィンガープリント {code}9e806c401ddbb82a{/code}）、{code}nomen-2027{/code}（予備、フィンガープリント
+{code}a03b4a1b6818728c{/code}）。フィンガープリントは公開鍵の SHA-256 の先頭 16 桁です。予備鍵はふだん使いません。主鍵が漏れたら、
+次の節「鍵の交換 / 失効」で引き継ぎます。
+
+::* 公開鍵が 1 本も設定されていない場合は検証をスキップし、ログに 1 行記録するだけです——自作ソースが詰まらないようにするためです。
+::* 公開鍵を設定しているのに更新ソースが {code}.sig{/code} を提供しない場合、または検証に失敗した場合は、この更新は中止し、サイトのファイルには触れません。
+::* 完全にオフにするには：{code}verify_signature{/code} を {code}false{/code} に設定します（または環境変数 {code}NOMEN_UPDATE_VERIFY_SIGNATURE=0{/code}）。オフにすると SHA-256 だけを見るようになり、信頼をすべて更新ソースに委ねることになります。
+::* どのバージョンに署名を必須にするか、どの公開鍵を有効とするかは、次の節の「更新ポリシー」でも調整できます（ポリシーも署名されています。変えられないものは変えられません）。
+
+配布側の署名方法は 2 つ：
+
+::code bash
+# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
+  php code-scripts/build-dist.php
+
+# 或者给已经打好的包补签
+php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
+::end
+
+{code}build-dist.php{/code} は {code}NOMEN_SIGNING_KEY{/code} を受け取らないと「未署名」と表示して続行します。そのまま公開すると、公開鍵を設定したサイトは更新を拒否します。
+
+秘密鍵は {code}NOMEN_SIGNING_KEY{/code} が指すファイル（base64 の 64 バイト秘密鍵）で渡します。リポジトリや CI には入れないでください。新しい鍵ペアの生成：
+
+::code bash
+php -r '$k = sodium_crypto_sign_keypair();
+echo "public: ", base64_encode(sodium_crypto_sign_publickey($k)), "\n";
+echo "secret: ", base64_encode(sodium_crypto_sign_secretkey($k)), "\n";'
+::end
+
+公開鍵は {code}trusted_keys{/code}（またはコア内蔵）に入れ、秘密鍵は {code}NOMEN_SIGNING_KEY{/code} が指すファイルに保存します。
+
+:: 更新ポリシー：署名が必要か、どの鍵を信頼するか
+
+ユーザーがアップグレードするまで待てないことがあります。あるバージョンで「署名不要」に緩めたい、ある秘密鍵が漏れたので即座に無効化したい、といった場合です。
+そこで更新前に、ごく小さくて{b}これも署名済み{/b}のポリシーを取得します：
+
+::code
+GET https://nomenid.org/api/update-policy
+::end
+
+返るのはまさに署名済みのそのファイルで、{code}Cache-Control: public, max-age=1800{/code}、ETag 付きです。サイトがポリシーをまだ署名していない場合は 404 が返り、
+クライアントはローカルの既定で処理します。アドレスを変えるには {code}config/autoupdate.php{/code} の {code}policy_url{/code} を変更します（空または {code}off{/code} = 取得しない）。
+
+::: ポリシーの中身
+
+{code}php bin/nomen policy:sign{/code} は {code}data/update-policy.source.json{/code} を読み、{code}data/update-policy.json{/code} を書き出します：
+
+::code json
+{
+  "signed_from": "1.11.3",
+  "unsigned": [],
+  "revoked_keys": [],
+  "add_keys": {},
+  "expires_at": "2027-12-02T00:00:00Z"
+}
+::end
+
+::table
+| フィールド | 役割 |
+| --- | --- |
+| {code}signed_from{/code} | このバージョン以降は {code}.sig{/code} 必須。それより低い古いバージョンには追い求めない |
+| {code}unsigned{/code} | 例外：署名なしを明示的に許可するバージョン（例：署名する時間がなかったスナップショット版） |
+| {code}revoked_keys{/code} | 失効した {code}key_id{/code}。それが署名したパッケージもポリシーも受け付けなくなる |
+| {code}add_keys{/code} | 新しい公開鍵 {code}key_id => base64{/code}。新バージョンを出さずに追加できる |
+| {code}expires_at{/code} | 有効期限。未記載なら 1 年。期限後はローカルの既定で判断 |
+::end
+
+署名の対象は {code}payload{/code}（base64 化された正規 JSON）で、外側を {code}{"payload": "...", "sig": {...}}{/code} で包みます。
+検証に使うのは{b}内蔵の公開鍵 + {code}trusted_keys{/code}{/b}だけです。ポリシー自身が追加した鍵は使いません——信頼は自分で自分に発行できません。
+
+::: サイト側の使い方
+
+::* 取得・検証が成功し、期限切れでない：{code}signed_from{/code} / {code}unsigned{/code} でこのバージョンに署名が必要か判断し、公開鍵は {code}add_keys{/code} / {code}revoked_keys{/code} に従って増減します。
+::* 取得できない、検証に失敗、期限切れ：ローカルの既定にフォールバックし（公開鍵を設定していれば署名を要求）、ログに 1 行残します。{b}インターフェースが落ちているからといって検証をオフにすることはありません。{/b}
+::* ローカルに 6 時間キャッシュします（{code}data/updates/policy.json{/code}）。チェックのたびに公式サイトに接続することはありません。
+
+::: 鍵の交換 / 失効
+
+::# 新しい鍵を生成し（前の節を参照）、新しい公開鍵を {code}add_keys{/code} に書き、{b}まだ失効していない古い鍵{/b}で新しいポリシーに署名します。
+::# サイトが取得すると、新しい鍵は信頼リストに入ります。次のパッケージは新しい鍵で署名できます。
+::# 古い鍵が漏れた場合は、新しい鍵でもう一度署名し、古い {code}key_id{/code} を {code}revoked_keys{/code} に書きます。古い鍵が署名したパッケージとポリシーは以後受け付けられません。
+
+順序は逆にできません：先に新しい鍵を追加し、次に新しい鍵で署名したパッケージを公開し、最後に古い鍵を失効させます。逆にすると、まだ古いポリシーにいるサイトは新しいパッケージを検証できなくなります。
+
+::: 自作ソース
+
+自作ミラーが公式パッケージを使う場合は、内蔵の公開鍵で検証できるので、何も変更する必要がありません。完全に自前でパッケージを組んで公開する場合は、2 つの方法があります：
+
+::* 自分でポリシーに署名する：{code}policy_url{/code} を自分のサイトに向け、{code}trusted_keys{/code} に自分の公開鍵を入れ、{code}php bin/nomen policy:sign{/code} で署名します；
+::* そもそも取得しない：{code}policy_url{/code} を {code}off{/code} にし、「公開鍵があれば署名を要求」というローカル判断に戻ります。
+
+:: ログと状態
+
+すべて {code}data/updates/{/code} にあります：
+
+::table
+| ファイル | 内容 |
+| --- | --- |
+| {code}state.json{/code} | 前回のチェック、インストール待ちのバージョン、失敗記録、サポート終了の通知、直近 10 回の結果 |
+| {code}update.log{/code} | 各ステップの JSON 行ログ。2 MB を超えると {code}.1{/code} にローテーション |
+| {code}manifest.json{/code} | 前回の自動更新でインストールしたファイル（次回はこれに基づいて古いファイルを掃除する） |
+| {code}backup-*.zip{/code} | ファイルバックアップ。既定では直近 5 件を保持 |
+| {code}update.lock{/code} | 同時に動く更新プロセスは 1 つだけ |
+::end
+
+管理画面の「設定 → 更新ログ」は独立したカードです：ERROR / WARNING / INFO でフィルタ（ラベルに件数付き）、
+キーワード検索（ステップ名と内容の両方を検索）、1 ページ 100 件、新しいものが先頭。「Download」で取得できるのは生の
+{code}update.log{/code}（ローテーションされた {code}.1{/code} を含む）で、ページ上のフィルタでは足りないときにそのまま grep に使えます。更新が実行中はパネルが自動で更新され、
+ログが 2 分間書かれなければ停止します。空回りし続けることはありません。
+
+CLI では {code}php bin/nomen update status{/code} で直近 10 件を確認できます。
+
+:: サポート終了の通知
+
+公開元は {code}min_supported{/code}（全体の下限）、{code}support{/code}（ブランチごと）、{code}active_until{/code} / {code}security_until{/code}（機能サポート / セキュリティサポートの期限）を持てます。現在のバージョンが {code}min_supported{/code} 未満か、属するブランチが {code}eol{/code} に達した場合、管理画面の設定カードと「サイトの健全性」の両方が通知します。セキュリティサポート期間中のブランチは「サイトの健全性」の「Nomen サポート」の項目で黄色表示になり、期限日も表示されます。機能サポート期間中は緑です。更新ソースに接続できない場合、自作バージョンの場合、または管理者が更新ソースをオフにしている場合は「判断できません」と表示され、赤にはなりません。
+
+サポート終了のブランチでも、いきなり最新版に飛ばすわけではありません：
+
+::* 現在のブランチにまだ上のバージョンがある場合（通常は最後のパッチ版）→ 先にそのバージョンをインストールします。インストール後の次のチェックでブランチをまたぐことを通知します。
+::* ブランチをまたぐアップグレードは{b}絶対に自動インストールしません{/b}。管理画面に推奨パス（例：{code}1.7.3 → 1.8.5{/code}）が表示されるので、管理者が「今すぐ更新」をクリックするか {code}php bin/nomen update run{/code} を実行します。
+
+:: 失敗と再試行
+
+::* {b}ダウンロード失敗、ハッシュ不一致、展開失敗、ディスク不足{/b}：一時的な失敗です。初回はメールを送らず、1 時間後に自動で再試行します。2 回連続で失敗して初めて失敗メールを送ります。
+::* {b}バックアップ失敗 / バックアップが大きすぎる / データベースエクスポート失敗{/b}：即時中止し、ファイルには触れません。
+::* {b}上書き失敗、マイグレーション失敗、再確認でサイトが起動していない{/b}：バックアップから自動展開してロールバックし、失敗メールを送ります。
+::* {b}ロールバックも失敗{/b}：緊急メールを送り、管理画面に失敗記録を残して、同じバージョンの自動再試行を一時停止します。
+::* 処理後、管理画面で「失敗記録をクリア」をクリックするか、{code}php bin/nomen update reset{/code} を実行します。
+
+:: 手動操作
+
+管理画面の「設定 → 自動更新」で新しいバージョンが見つかると「x.y.z に今すぐ更新」が表示されます。クリックしても{b}キューに入るだけ{/b}で、スケジューラーが次の 1 分以内に実行します（コアタスク {code}update.manual{/code}）。ページは進捗をポーリングします。管理者による手動インストールは、自動スイッチ・{code}scope{/code}・{code}min_priority{/code}・メンテナンスウィンドウを迂回しますが、それでも preflight、ファイル / データベースのバックアップ、失敗記録は通ります。前回失敗したバージョンは、先に「失敗記録をクリア」が必要です。キューに入ったリクエストが 10 分以内にスケジューラーに拾われなければ破棄されます。
+
+::code bash
+php bin/nomen update status   # 看状态、上次结果、最近日志
+php bin/nomen update check    # 只查版本，不安装
+php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
+php bin/nomen update reset    # 清除失败记录
+::end
+
+:: PHP に CA がない / サーバーが更新ソースに接続できない
+
+PHP 環境に CA 証明書が入っていないと、サーバー自身の公開元へのリクエストが失敗します（{code}update.log{/code} には {code}更新ソースに接続できない{/code} と記録されます）。管理画面「設定 → 自動更新」の「ブラウザでチェック」を使うと、ブラウザが直接公開元を読めます：GET を 1 回送り、バージョン番号をページに表示するだけです。{b}結果はページのメモリ内にだけ残り、サイトには何も書き戻されず、「今すぐ更新」も有効になりません{/b}——インストールにはサーバーが更新ソースにアクセスできる必要があります。根本的に直すには PHP の CA を修繕します：システムの {code}ca-certificates{/code} を更新するか、{code}php.ini{/code} で {code}openssl.cafile{/code} / {code}curl.cainfo{/code} を設定します。
+
+公開元（公式サイトの {code}official{/code} プラグイン）はこの GET に {code}Access-Control-Allow-Origin: *{/code} を返します。サードパーティの公開元もクロスオリジンを許可しないと、ブラウザは読み取れません。
+
+:: 公開元のフォーマット
+
+2 つの形をどちらも認識します。クライアントは {code}support{/code} があるかどうかでどちらのルールを使うか決めます。
+
+{b}単一{/b}（旧フォーマット。「最新バージョン」が 1 つだけ）：
+
+::code json
+{
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{b}ブランチ別{/b}（複数ブランチを同時に運用するとき）：
+
+::code json
+{
+  "version": "1.9.0",
+  "min_supported": "1.8.0",
+  "support": {
+    "1.9": { "active_until": "2027-01-08", "security_until": "2027-06-08" },
+    "1.8": { "active_until": "2026-12-20", "security_until": "2027-05-20", "last": "1.8.5" },
+    "1.7": { "status": "eol", "last": "1.7.3" }
+  },
+  "releases": [
+    { "version": "1.9.0", "branch": "1.9", "download": "https://dl.caellab.com/file/nomen/nomen-1.9.0.zip", "sha256": "<64 位>", "priority": "feature" },
+    { "version": "1.8.5", "branch": "1.8", "download": "https://dl.caellab.com/file/nomen/nomen-1.8.5.zip", "sha256": "<64 位>", "priority": "security" }
+  ]
+}
+::end
+
+{code}status{/code} は 3 つの値だけです：{code}active{/code}（通常リリース）、{code}maintenance{/code}（セキュリティ修正のみ）、{code}eol{/code}（サポート終了。{code}last{/code} で最終版を指せます）。1.18 以降、ブランチは {code}active_until{/code} / {code}security_until{/code}（{code}YYYY-MM-DD{/code}）だけを書けば、クライアントが日付から段階を計算します：セキュリティ期間を過ぎたら {code}eol{/code}、機能期間を過ぎたら {code}maintenance{/code}、期限当日はまだサポート中です。明示的に {code}status: eol{/code} と書けば早期終了できます。日付がないときだけ {code}status{/code} を使います。{code}until{/code} は {code}security_until{/code} と同じで、旧クライアント用に残されています。一覧にないブランチは {code}eol{/code} として扱われます。
+
+クライアントの選び方：
+
+::table
+| 現在の状況 | 何をインストールするか | 自動インストールされるか |
+| --- | --- | --- |
+| 現在のブランチに上のバージョンがある | ブランチ内の最高版 | {code}scope{/code} で判断（既定は最後の桁のみ） |
+| ブランチが {code}active{/code} / {code}maintenance{/code} で、上のバージョンがない | 何もしない | — |
+| ブランチが {code}eol{/code}、または {code}support{/code} にない | 直近の 1 つ上のサポート中ブランチ（アップグレードパス付き） | {b}されない{/b}、通知のみ |
+| {code}support{/code} テーブルがない（旧フォーマット） | 全体の最高版 | {code}scope{/code} で判断 |
+::end
+
+リリース時は {code}build-dist.php --feed=<既存の releases.json>{/code} を使います：この 1 件を {code}releases{/code} にマージし、{code}support{/code} を保持し、各リリースに {code}min_supported{/code} を付けます。日付が過ぎてもファイルを書き換える必要はありません。クライアントが日付に応じて降格します。ブランチを早期終了するには {code}status: eol{/code} を手書きします。
+
+旧クライアント（1.9.0 以前）はリストを読むときバージョンが最も高い 1 件だけを取るので、単一フォーマットと同じ動作になり、新しいフォーマットで壊れることはありません。
+
+:: 環境に関する注意点 2 つ
+
+::* {b}cron は root で実行しても構いません{/b}：上書きされたファイルは {code}public/index.php{/code} の所有者に自動で戻されるので、root 所有のままになりません。
+::* {b}opcache のタイムスタンプ検証をオフにしている場合{/b}（{code}opcache.validate_timestamps=0{/code}）：ファイルを更新しても FPM は古いコードのままなので、再確認で旧バージョンが見え、ロールバックが発生します。タイムスタンプ検証をオンにするか（推奨）、更新後に PHP-FPM を手動でリロードしてください。
+
+:: トラブルシューティング
+
+::* {b}管理画面が「更新チェックがオフ」と表示する{/b}：{code}config/autoupdate.php{/code} の {code}feed{/code} が {code}'off'{/code} に設定されているか、入力したアドレスが http(s) アドレスではありません。公式アドレスに戻すか（{code}feed{/code} 項目を削除するのでも可）で直ります。
+::* {b}「最新です」のままなのに公式はすでにリリースしている{/b}：feed が到達可能か確認するか、{code}update check{/code} を実行して具体的なエラーを確認します。
+::* {b}サーバーは「更新ソースに接続できない」と言うのにブラウザでは開ける{/b}：PHP に CA がありません。まず CA を直してください。一時的に管理画面の「ブラウザでチェック」でバージョンを確認できますが、それは通知できるだけで、インストールはできません。
+::* {b}メールが届かない{/b}：管理画面「設定」のメール状態に設定されているかどうかが表示されます。{code}update.log{/code} にも {code}email{/code} ステップがあります。
+::* {b}更新後にサイトが 503{/b}：まず {code}data/maintenance.json{/code} が残っていないか確認します（正常な更新の終了時には削除され、最長 15 分で自動的に期限切れになります）。次に PHP のエラーログと {code}data/updates/update.log{/code} を確認します。
+::* {b}完全にオフにしたい{/b}：管理画面で全体スイッチをオフにするか、{code}feed{/code} を {code}'off'{/code} に設定します。すでにインストールされたバージョンが戻ることはありません。

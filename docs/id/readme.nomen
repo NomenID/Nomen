@@ -1,0 +1,357 @@
+<p align="center">
+  <img src="https://nomenid.org/assets/brand/nomen-icon.svg" alt="Nomen" width="96">
+</p>
+
+<h1>Nomen</h1>
+
+Galaksi akun yang bebas.
+
+Nomen adalah perangkat lunak bebas untuk membuat sistem akun bagi situs Anda: pendaftaran, masuk, dan otorisasi semuanya ditangani olehnya. Setelah Anda men-deploy satu instans, beberapa situs dapat berbagi sistem akun yang sama; pengguna hanya perlu mengingat satu identitas dan tidak perlu mendaftar ulang di setiap situs.
+
+Data akun tersimpan di server Anda sendiri, tidak melalui pihak ketiga. Kode dirilis di bawah GPL-3.0-only; Anda dapat men-deploy, memodifikasi, dan mendistribusikannya sendiri.
+
+Tumpukan teknologinya adalah PHP + MySQL / MariaDB / SQLite.
+
+:: Instans resmi
+
+::* {url:https://nomenid.org/|nomenid.org}: situs resmi, dengan dokumentasi dalam situs ({code}/w{/code}), unduhan, dan informasi versi
+::* {url:https://id.caellab.com/|id.caellab.com}
+
+Kedua instans memakai inti yang sama.
+
+:: Cara kerjanya
+
+Nomen hanya mengurus akun dan identitas; situs yang terhubung mengurus bisnisnya masing-masing. Saat pengguna masuk di situs A, mereka diarahkan ke Nomen untuk menyelesaikan autentikasi, lalu kembali ke situs A dengan hasilnya; ketika pergi ke situs B, identitas yang sudah masuk bisa langsung dipakai.
+
+Situs terhubung dengan Nomen melalui OAuth 2.0. Klien OIDC standar juga bisa langsung terhubung dengan membaca dokumen discovery ({code}/.well-known/openid-configuration{/code}).
+
+::code
+            Nomen
+        （账号 / 身份）
+             │
+     ┌───────┼───────┐
+   站点 A   站点 B   应用 C
+::end
+
+Menggunakan Nomen atau tidak, dan apakah berbagi akun dengan situs lain, semuanya diputuskan oleh pengelola situs itu sendiri.
+
+:: Mulai cepat
+
+::# Unduh versi yang sesuai dari {url:https://dl.caellab.com/file/nomen/|paket rilis} dan ekstrak ke direktori situs
+::# Arahkan Web Root ke {code}public/{/code}
+::# Kunjungi situs dan ikuti panduan instalasi sampai selesai
+
+Instalasi juga bisa dilakukan lewat baris perintah: {code}php bin/nomen install{/code}.
+
+Setelah instalasi selesai dan setelah setiap upgrade selesai, nama host situs, nomor versi, dan jenis peristiwa (instal / upgrade) dilaporkan sekali ke nomenid.org; situs yang diinstal secara lokal atau di jaringan internal tidak mengirim laporan ini. Jika tidak ingin melaporkan, setel {code}enabled{/code} di {code}config/report.php{/code} menjadi {code}false{/code}; bisa dilakukan sebelum instalasi atau sebelum upgrade.
+
+Nginx perlu aturan rewrite; untuk lingkungan server, tugas terjadwal, dan upgrade, lihat {link:#部署|Deploy} di bawah; detail lainnya ada di {link:INSTALL.nomen|INSTALL.nomen}.
+
+:: Fitur
+
+{b}Akun{/b}
+
+::* Satu nama pengguna dapat dikaitkan dengan maksimal 5 email, salah satunya dapat dijadikan email utama
+::* Enam metode masuk: kata sandi, kode verifikasi email, kunci sementara, Passkey (WebAuthn), login pihak ketiga, dan login QR
+::* Login pihak ketiga mendukung GitHub, Google, Microsoft, dan CaelLabID; penyedia OAuth 2.0 standar apa pun juga bisa dihubungkan
+::* Status masuk bertahan 30 hari secara default dan diperpanjang setiap kali digunakan, maksimal 90 hari. Jika mencentang “Ini perangkat publik”, sesi hanya berlaku dalam sesi browser tersebut
+::* Perangkat aktif dapat dilihat, dan sesi tertentu dapat diakhiri satu per satu
+::* Avatar, bahasa, preferensi skin, pengelolaan email, ubah kata sandi, dan hapus akun
+
+{b}Keamanan{/b}
+
+::* Login tanpa kata sandi dengan Passkey; verifikasi dua langkah dapat memakai TOTP, kode verifikasi email, kata sandi akun, atau login pihak ketiga yang diaktifkan, dan kode pemulihan selalu tersedia
+::* Metode masuk dan metode verifikasi dua langkah bisa diaktifkan/dimatikan satu per satu di panel admin; metode masuk default juga dapat ditentukan untuk situs, dan plugin dapat mendaftarkan metode masuk baru
+::* Jika kredensial terlupa, ada proses banding: pengguna mengirimkan permohonan, administrator meninjaunya, lalu setelah disetujui tautan pemulihan sekali pakai dikirim
+::* CAPTCHA aritmetika, pembatasan laju login dan API, CSP, dan header respons keamanan lainnya
+
+{b}Identitas dan API eksternal{/b}
+
+::* Alur kode otorisasi OAuth 2.0; PKCE hanya menerima S256
+::* OpenID Connect: {code}/oidc/jwks.json{/code}; id_token menyertakan nonce
+::* {code}/api/userinfo{/code} mengembalikan {code}sub{/code}, nama pengguna, nama tampilan, avatar, dan email sesuai scope
+::* Pengembang dapat membuat aplikasi sendiri di platform terbuka dan mengonfigurasi URL callback serta scope
+::* API situs hanya-baca: {code}/nomen-api{/code}
+::* Kunci Bot (opsional): menerbitkan kunci terbatas untuk skrip, CI, dan situs yang terhubung, dengan otorisasi per platform dan scope; whitelist situs dan masa berlaku dapat diatur, dan kunci dapat dicabut kapan saja
+
+{b}Perlindungan keluarga dan anak di bawah umur (opsional){/b}
+
+::* Mekanisme persetujuan orang tua; email orang tua perlu diisi
+::* Orang tua dapat mereset kata sandi anak dan mengunci akun untuk sementara, tetapi tidak dapat melihat data pribadi anak lainnya
+::* Sesuai negara atau wilayah yang dipilih saat pendaftaran, aturan usia persetujuan setempat diterapkan
+
+{b}Dokumentasi dan pencarian{/b}
+
+::* Halaman dokumentasi bawaan: isi dapat ditulis dalam Markdown atau NomenCode; dilengkapi daftar isi, sidebar pohon halaman, dan halaman sebelumnya/berikutnya; setiap perubahan disimpan sebagai snapshot dan dapat dibandingkan baris per baris. Dokumentasi dapat diimpor, dan sitemap dihasilkan otomatis
+::* Pencarian situs secara default mencari di database; dapat diganti ke Meilisearch, OpenSearch, atau Elasticsearch
+::* Notifikasi dalam situs
+
+{b}Manajemen dan operasional{/b}
+
+::* Panel admin satu halaman berbasis Vue: pengguna, aplikasi, integrasi, tiket pemulihan, izin, log, terminal, pengaturan situs, dan halaman plugin
+::* Izin panel admin diberikan per grup: beri kemampuan kepada grup di halaman “Izin”, centang grup di detail pengguna, dan menu serta API ikut berlaku bersamaan
+::* Menginstal pembaruan, menjalankan tugas terjadwal, membersihkan log, menghapus akun apa pun, dan membuka terminal — kemampuan ini tidak tercakup oleh wildcard {code}*{/code} dan harus diberikan terpisah kepada grup; grup {code}superadmin{/code} memiliki semuanya, dan administrator yang dibuat saat instalasi berada di grup tersebut
+::* Administrator dengan izin terminal dapat mengetik {code}sudo{/code} di halaman “Terminal” panel admin untuk masuk ke Nomen Sudo Mode: buka tautan verifikasi — Passkey, TOTP, kode verifikasi email, atau kata sandi semuanya bisa. Di server, {code}php bin/nomen sudo{/code} membuka set perintah yang sama
+::* Panel admin dapat langsung membuat akun dan mereset kata sandi, serta mematikan verifikasi dua langkah akun tertentu; akun yang Anda buat sendiri dan berusia kurang dari 3 hari dapat dihapus, sisanya dihapus di Nomen Sudo Mode
+::* Log aktivitas dibagi menjadi empat tingkat berdasarkan tingkat keparahannya; dapat difilter berdasarkan tingkat, jenis, pelaku, dan target; perbandingan sebelum/sesudah untuk setiap kolom dapat dilihat, dan dapat diekspor ke CSV
+::* Pemeriksaan kesehatan situs: PHP dan ekstensi, database, izin direktori, cron, email, cache, pembaruan, disk, dll.; plugin dapat menambahkan item pemeriksaan
+::* Kartu aktivitas/berita di halaman ringkasan dapat diurutkan naik-turun, dan disimpan per administrator
+::* Tugas terjadwal hanya memerlukan satu baris cron. Tanpa cron pun penggunaan tidak terganggu; tugas terjadwal hanya tidak berjalan sesuai jadwal
+::* Pembaruan otomatis di panel admin: aktif secara default, hanya versi patch yang diinstal otomatis; database dan file dicadangkan sebelum pembaruan, rollback otomatis jika gagal, dan paket rilis resmi diverifikasi tanda tangannya
+::* Cache mendukung Redis, file, dan database; jika Redis tidak terhubung, otomatis beralih ke cadangan
+::* Judul, tombol, dan template beranda dapat diubah di panel admin; halaman dalam situs tertentu juga bisa langsung ditunjuk sebagai beranda
+
+{b}Antarmuka dan ekstensi{/b}
+
+::* 25 bahasa antarmuka; bahasa default dan izin pengguna untuk berpindah bahasa ditentukan oleh pemilik situs
+::* Skin dapat diganti; paket menyertakan dua skin, dan Anda juga bisa menulis sendiri; pengguna dapat memilih skin di pengaturan
+::* Fitur diperluas melalui plugin
+::* Nama situs, ikon, hak cipta, footer, dan tautan legal semuanya dapat dikonfigurasi
+
+Sebagian fitur dinonaktifkan secara default; Anda dapat memilihnya saat instalasi, atau mengubah {code}config/installed.php{/code} setelah instalasi selesai.
+
+::---
+
+:: Deploy
+
+::: Lingkungan
+
+::table
+| Komponen | Persyaratan |
+| --- | --- |
+| PHP | 8.1+ |
+| Database | MySQL 8+, MariaDB 10.6+, atau SQLite 3.35+ — pilih salah satu |
+| Composer | Hanya diperlukan saat deploy dari sumber; paket rilis sudah menyertakan {code}vendor/{/code} |
+| Redis | Opsional; untuk pembatasan laju, cache, dan mengeluarkan sesi di perangkat lain |
+| Node.js | 20.19+ atau 22.12+; hanya diperlukan saat mengubah frontend |
+::end
+
+::: Nginx
+
+Perlu menambahkan aturan rewrite:
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+Tanpa aturan ini, biasanya hanya beranda yang bisa dibuka. Jika server tidak dapat mengubah aturan rewrite, Anda bisa mematikan “URL pendek” di panduan instalasi dan menggunakan alamat berbentuk {code}index.php?page=…{/code}.
+
+Persiapan database, izin direktori, email, GeoIP, dan pemecahan masalah ada di {link:INSTALL.nomen|INSTALL.nomen}.
+
+::: Tugas terjadwal
+
+Semuanya tetap berfungsi tanpa cron, tetapi pra-generasi sitemap Pages, tugas terjadwal plugin, dan pemeriksaan pembaruan otomatis bergantung padanya. Cukup tambahkan satu baris:
+
+::code cron
+* * * * * php /path/to/nomen/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+Di panel 宝塔, tambahkan melalui “Tugas terjadwal → Skrip Shell” dan pilih interval setiap menit.
+
+Tanpa cron, sitemap dihitung saat diminta, dan tugas plugin dapat dijalankan manual di panel admin.
+
+::: Upgrade
+
+Sejak 1.9.1, disarankan menggunakan {code}bin/nomen deploy{/code} untuk menginstal paket lokal: ia melakukan dry-run terlebih dahulu, lalu setelah dikonfirmasi otomatis mencadangkan, melewati file privat situs, dan menjalankan migrasi.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+::end
+
+Menimpa secara manual juga bisa; pastikan untuk mempertahankan hal-hal berikut:
+
+::* {code}config/installed.php{/code}
+::* {code}.env{/code}
+::* {code}data/{/code}
+::* Direktori unggahan
+
+Jika deploy dengan Git, cukup {code}git pull{/code}. Setelah memperbarui kode, jalankan:
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen doctor
+::end
+
+Deploy dari sumber juga perlu menjalankan {code}composer install --no-dev{/code} terlebih dahulu. {code}upgrade{/code} menjalankan migrasi database inti dan plugin; persyaratan pencadangan sebelum upgrade ada di {link:INSTALL.nomen#升级|dokumen upgrade}.
+
+Untuk situs dengan pembaruan otomatis aktif, langkah-langkah ini diselesaikan sendiri oleh panel admin.
+
+::: Dukungan versi
+
+Sejak 1.18, setiap versi minor (x.y) memiliki periode dukungan tetap, dihitung sejak hari rilis x.y.0:
+
+::table
+| Tahap | Pembaruan yang diterima | Durasi |
+| --- | --- | --- |
+| Dukungan fitur | Perbaikan, fitur kecil, perbaikan keamanan | 1 bulan |
+| Dukungan keamanan | Hanya perbaikan keamanan | Hingga 6 bulan setelah rilis |
+::end
+
+Tanggalnya ditetapkan saat rilis; hanya bisa diundur, tidak dimajukan. Versi minor dirilis kira-kira satu per bulan.
+
+Dukungan fitur untuk 1.11 hingga 1.17 sudah berakhir; dukungan keamanan berlaku hingga 6 bulan setelah rilis masing-masing. Semua versi sebelum 1.11 sudah tidak didukung. Tanggal untuk setiap jalur ada di {link:docs/ops/version-lifecycle.nomen|siklus dukungan versi}.
+
+Tetap menggunakan versi yang tidak lagi didukung berarti tidak menerima perbaikan keamanan. Item “Dukungan Nomen” di “Kesehatan situs” pada panel admin menampilkan status versi saat ini.
+
+::---
+
+:: Operasional
+
+{code}bin/nomen{/code} adalah titik masuk baris perintah yang tidak bergantung pada lingkungan web. Dokumentasi lengkap ada di {link:docs/cli.nomen|docs/cli.nomen}; berikut beberapa yang umum dipakai:
+
+::table
+| Perintah | Fungsi |
+| --- | --- |
+| {code}install{/code} | Instalasi interaktif: membuat database, mengimpor tabel, membuat administrator, dan menulis {code}config/installed.php{/code} |
+| {code}upgrade{/code} | Dijalankan setelah menimpa file versi baru: migrasi inti + migrasi plugin |
+| {code}plugins enable <插件>{/code} | Mengaktifkan plugin: menjalankan migrasi, mengeksekusi callback instalasi, dan menulis {code}config/plugins.php{/code} |
+| {code}deploy <包.zip> [--dry-run]{/code} | Menginstal paket rilis lokal: dry-run, pencadangan, melewati file privat situs, menjalankan migrasi |
+| {code}doctor{/code} | Pemeriksaan mandiri: ekstensi, direktori yang dapat ditulis, konfigurasi, koneksi database, migrasi yang tertunda |
+| {code}backup [目录]{/code} | Mencadangkan database; secara default disimpan di {code}data/backups/{/code} |
+| {code}restore <文件>{/code} | Memulihkan dari cadangan; sebelum memulihkan, database saat ini dicadangkan sekali lagi |
+| {code}user:passwd <账号>{/code} | Langsung mengubah kata sandi; sekaligus mencabut token pengguna tersebut |
+| {code}auth:reset{/code} | Jika semua metode masuk dimatikan dan panel admin tidak bisa dimasuki, gunakan perintah ini untuk memulihkan pengaturan default |
+| {code}sudo [--as <账号>]{/code} | Terminal baris perintah untuk masuk ke Nomen Sudo Mode; berbagi set perintah yang sama dengan terminal panel admin |
+| {code}schedule run{/code} / {code}schedule list{/code} | Menjalankan tugas yang waktunya tiba / melihat tugas dan waktu berjalan berikutnya |
+| {code}hooks [事件]{/code} | Melihat siapa yang berlangganan pada hook dan hook apa saja yang dideklarasikan plugin |
+| {code}update status{/code} / {code}check{/code} / {code}run{/code} / {code}reset{/code} | Pembaruan otomatis: memeriksa status, memeriksa versi baru, langsung menginstal, membersihkan catatan kegagalan |
+::end
+
+Selain itu ada juga {code}migrate{/code}, {code}user:grant-superadmin{/code} / {code}user:revoke-superadmin{/code}, {code}group:assign{/code} / {code}group:remove{/code}, {code}perms:list{/code}, dan lainnya; lihat dokumentasi baris perintah.
+
+Ekspor database dengan {code}php bin/nomen backup{/code}; untuk file, cadangkan langsung direktori situs — cache dan file sementara dapat dikecualikan. Prosedur lengkapnya ada di {link:docs/integrate/backup-restore.nomen|Cadangan dan pemulihan}.
+
+Pemeriksaan kesehatan ada di halaman “Kesehatan situs” pada panel admin; bisa juga diminta melalui {code}GET /api/admin/site-health{/code}. Lokasi log dan alamat probe ada di {link:docs/ops/maintenance.nomen|Operasional harian} dan {link:docs/ops/logs.nomen|Log dan pemantauan}.
+
+::---
+
+:: Pengembangan dan ekstensi
+
+Tambah fitur dengan menulis plugin dan ganti antarmuka dengan menulis skin; keduanya tidak perlu menyentuh kode inti.
+
+::: Plugin
+
+Plugin diletakkan di {code}plugins/<slug>/{/code} dan dijelaskan dengan {code}plugin.json{/code}. Setelah direktori ditempatkan, jalankan {code}php bin/nomen plugins enable <slug>{/code} — perintah ini menjalankan migrasi, mengeksekusi callback instalasi, dan menuliskannya ke {code}config/plugins.php{/code}; begitu juga dengan {code}plugins list{/code}, {code}plugins disable{/code}, dan {code}plugins uninstall{/code}.
+
+Plugin terhubung ke inti melalui hook; manifest dapat mendeklarasikan izin, pengaturan, aset statis, tugas terjadwal, dan callback siklus hidup; {code}php bin/nomen hooks{/code} menampilkan hubungan langganan saat ini.
+
+Paket rilis menyertakan tujuh plugin:
+
+::table
+| Plugin | Tercentang default saat instalasi | Kegunaan |
+| --- | --- | --- |
+| {url:https://github.com/NomenID/plugin-pages|{code}pages{/code}} | Ya | Dokumentasi dalam situs |
+| {url:https://github.com/NomenID/plugin-open-platform|{code}open-platform{/code}} | Ya | Platform terbuka pengembang |
+| {url:https://github.com/NomenID/plugin-qr-login|{code}qr-login{/code}} | Ya | Login QR: gunakan akun yang sudah masuk di ponsel untuk memindai kode QR di komputer |
+| {url:https://github.com/NomenID/plugin-totp-qr|{code}totp-qr{/code}} | Ya, kecuali instalasi lewat baris perintah | Membuat kode QR verifikasi dua langkah secara lokal |
+| {url:https://github.com/NomenID/plugin-geoip|{code}geoip{/code}} | Tidak | Mencari negara dan lokasi berdasarkan IP (perlu menginstal geoip2 dan mmdb sendiri) |
+| {url:https://github.com/NomenID/plugin-search|{code}search{/code}} | Tidak | Pencarian situs |
+| {url:https://github.com/NomenID/plugin-api-code|{code}api-code{/code}} | Tidak | Pengikatan pengidentifikasi; kirim kode lewat antarmuka HTTP untuk login |
+::end
+
+Masih ada tiga plugin lain yang tidak disertakan dalam paket; instal sendiri jika diperlukan: {code}attribution{/code} (mencatat sumber pendaftaran), {code}quick-central-login{/code} (aplikasi pihak pertama login tanpa konfirmasi), {code}site-notice{/code} (pita pemberitahuan di halaman masuk/daftar).
+
+Dokumentasi pengembangan: {link:docs/plugin-dev/index.nomen|Pengembangan plugin}
+
+::: Skin
+
+Skin diletakkan di {code}skins/<slug>/{/code} dan dijelaskan dengan {code}skin.json{/code}; skin dapat menimpa template apa pun, sehingga seluruh tampilan sistem akun bisa diubah. Skin resmi dirilis terpisah, dan paket rilis menyertakan dua skin:
+
+::table
+| Skin | Keterangan |
+| --- | --- |
+| {url:https://github.com/NomenID/skin-nomen-2026|{code}nomen-2026{/code}} | Skin default (disertakan dalam paket) |
+| {url:https://github.com/NomenID/skin-nomen-2027|{code}nomen-2027{/code}} | Disertakan dalam paket; setelah terpasang bisa dipilih di pengaturan; terang/gelap mengikuti sistem, dengan latar belakang bertabur bintang |
+| {url:https://github.com/NomenID/skin-nomen-ssr|{code}nomen-ssr{/code}} | Skin ringan (perlu instalasi manual) |
+::end
+
+Dokumentasi pengembangan: {link:docs/skin-dev/index.nomen|Pengembangan skin}
+
+::: Frontend dan pengujian
+
+Frontend memakai Vue 3 + Vite; kode sumbernya ada di {code}frontend/{/code}, dan hasil build dikeluarkan ke {code}public/assets/dist/{/code}. Jika deploy dari paket rilis, Anda tidak perlu membangun sendiri.
+
+::code bash
+cd frontend
+npm install
+npm run build
+::end
+
+Pengujian tidak memerlukan dependensi Composer; mencakup logika inti seperti TOTP, UNID, kode verifikasi, OIDC, dan lainnya:
+
+::code bash
+php tests/run.php
+::end
+
+::: Struktur direktori
+
+::table
+| Path | Isi |
+| --- | --- |
+| {code}src/{/code} | Kelas inti: routing, sesi, database, email, i18n, cache, log aktivitas |
+| {code}controllers/{/code} {code}templates/{/code} | Pemrosesan permintaan dan template PHP |
+| {code}frontend/{/code} | Kode sumber frontend Vue + Vite |
+| {code}public/{/code} | Direktori root web |
+| {code}bin/nomen{/code} | Alat baris perintah |
+| {code}database/{/code} | Struktur tabel, migrasi, data seed |
+| {code}config/{/code} | Konfigurasi aplikasi, brand, email, platform terbuka, dll. |
+| {code}locales/{/code} | Entri bahasa inti untuk 25 bahasa (entri plugin dan skin ada di {code}i18n/{/code} masing-masing) |
+| {code}plugins/{/code} {code}skins/{/code} | Plugin dan skin |
+| {code}docs/{/code} | Dokumentasi yang disertakan dalam paket |
+| {code}tests/{/code} | Pengujian |
+| {code}code-scripts/{/code} | Skrip build dan pembuatan dokumentasi (tidak masuk paket rilis) |
+| {code}scripts/{/code} | Skrip backend: antrean email notifikasi, pengisian ulang indeks sesi |
+::end
+
+::---
+
+:: Dokumentasi
+
+::* {url:https://nomenid.org/w|Dokumentasi dalam situs}: instalasi, konfigurasi, pengembangan ekstensi, operasional
+::* {link:docs/README.nomen|docs/README.nomen}: daftar isi dan urutan baca dokumentasi dalam paket
+::* {link:INSTALL.nomen|INSTALL.nomen}: instalasi, deploy, upgrade
+::* {link:docs/ops/bot-keys.nomen|Kunci Bot}: menerbitkan kunci terbatas untuk skrip dan situs eksternal
+::* {url:https://nomenid.org/w/changelog|Log perubahan} dan {url:https://github.com/NomenID/Nomen/releases|GitHub Releases}: apa yang berubah di setiap versi, beserta unduhan
+::* {link:SECURITY.nomen|SECURITY.nomen}: pelaporan kerentanan keamanan
+
+File sumber dokumentasi ditulis dengan NomenCode ({code}README.nomen{/code} dan {code}docs/**/*.nomen{/code}); file {code}.md{/code} di repositori dihasilkan oleh {code}php code-scripts/docs-build.php{/code}.
+
+:: Masukan dan kontribusi
+
+Masalah, saran, dan koreksi dokumentasi dapat langsung diajukan melalui Issue, atau Anda dapat menghubungi kami melalui {url:https://caellab.org/who-we-are/contact/|halaman ini}.
+
+Jika ini masalah keamanan, silakan baca dulu {link:SECURITY.nomen|SECURITY.nomen} dan jangan publikasikan secara terbuka.
+
+::---
+
+:: Lisensi
+
+::table
+| Cakupan | Lisensi |
+| --- | --- |
+| Kode, template, konfigurasi, entri bahasa (repositori inti dan paket rilis) | {link:LICENSE|GPL-3.0-only} |
+| Dokumentasi dan teks bantuan ({code}docs/{/code}, {code}README.md{/code}, {code}INSTALL.md{/code}, dll.) | {link:LICENSES/CZS-v1.txt|CZS v1} |
+| Konten halaman situs resmi {url:https://nomenid.org/|nomenid.org} (kecuali yang dinyatakan lain) | {url:https://creativecommons.org/licenses/by-sa/4.0/|CC BY-SA 4.0} |
+::end
+
+Perangkat lunak berlisensi GPL-3.0-only — hanya versi 3, tanpa “atau versi yang lebih baru”. Dokumentasi dan teks bantuan menggunakan CaelLab Zero Subject License, Version 1 (CZS v1), dan dokumentasi dalam situs resmi ({code}/w{/code}) juga dilisensikan di bawah lisensi tersebut.
+
+Kode, plugin, skin, dokumentasi, dan entri bahasa dikerjakan bersama oleh NomenID Team dan kontributor lainnya. Baris hak cipta mencantumkan pemegang hak cipta, bukan daftar lengkap penulis.
+
+::: Tentang NOTICE
+
+{link:NOTICE|NOTICE} bukan lisensi dan tidak menambahkan syarat apa pun; ini hanya sejumlah saran:
+
+::* Pertahankan pemberitahuan hak cipta, pemberitahuan lisensi, dan atribusi penulis. Saat mendistribusikan, GPLv3 memang mewajibkannya; jika men-deploy sendiri, itu hanya saran.
+::* Pertahankan halaman versi {code}/special/version{/code} — halaman ini mencantumkan atribusi untuk program, PHP, database, pustaka dependensi, plugin, dan skin. Lisensi plugin dan skin masing-masing mungkin mewajibkan menampilkan pemberitahuan; hal ini perlu Anda periksa sendiri.
+::* Nomen yang tidak diubah boleh tetap disebut Nomen; fork yang kodenya diubah disarankan memakai nama lain. Nama dan logo tidak tercakup lisensi GPLv3; ini hanya permintaan, bukan lisensi merek dagang.
+::* Setelah didistribusikan, semua kewajiban GPLv3 berlaku kembali: menyediakan kode sumber, mempertahankan pemberitahuan hak cipta dan lisensi, serta menandai modifikasi. Mengganti nama tidak termasuk distribusi dan tidak menghapus kewajiban ini.
+
+“Powered by Nomen” di halaman dapat dimatikan di {code}config/brand.php{/code} — terserah Anda.
+
+::---
+
+Copyright (C) 2025–2026 Yunyun (Wang Yaoze)

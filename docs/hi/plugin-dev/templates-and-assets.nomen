@@ -1,0 +1,166 @@
+<h1>टेम्पलेट और संसाधन</h1>
+
+किसी प्लगइन के HTML के लिए सिर्फ़ दो रास्ते हैं: {code}templates/{/code} में PHP फ़ाइलें, या हैंडलर फ़ंक्शन में सीधे स्ट्रिंग जोड़ना। {b}बीस लाइन से ज़्यादा का HTML मत जोड़िए{/b},
+उसे टेम्पलेट में डालिए, तो स्किन उसे ओवरराइड भी कर सकता है।
+
+:: टेम्पलेट
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        面板正文
+│   └── list.php          列表页
+├── layouts/
+│   └── wide.php          插件自带的布局（可选）
+└── assets/
+    └── example.css
+::end
+रेंडरिंग:
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+::end
+{code}@{/code} के बाद प्लगइन का slug आता है। टेम्पलेट में उपलब्ध वेरिएबल दूसरे पैरामीटर एरे की कुंजियाँ हैं (वह {code}extract(){/code} से गुज़रता है), इसलिए:
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+फ़ाइल की शुरुआत वाला {code}@var{/code} कमेंट इंसानों के लिए है; अनिवार्य नहीं है, लेकिन PHP एडिटर इस पर भरोसा करके ऑटो-कम्प्लीशन करते हैं, इसलिए लिखना उचित है।
+
+{b}हर आउटपुट को escape किया जाना चाहिए।{/b} टेम्पलेट शुद्ध PHP हैं, कोई स्वचालित escape परत नहीं है; {code}<?= $row['title'] ?>{/code} मतलब XSS।
+
+::: स्किन ओवरराइड कर सकता है
+
+खोज का क्रम ({code}Skins::template(){/code}):
+
+::# वर्तमान स्किन {code}skins/<skin>/templates/@example/list.php{/code}
+::# डिफ़ॉल्ट स्किन {code}skins/<skin>/templates/@example/list.php{/code}
+::# प्लगइन स्वयं {code}plugins/example/templates/list.php{/code}
+
+प्लगइन के अपने लेआउट भी इसी तरह; स्किन उन्हें {code}skins/<skin>/layouts/@example/wide.php{/code} में रखता है। यानी प्लगइन कंटेंट का ख्याल रखता है और स्किन दिखावट का;
+साइट मालिक स्किन बदलता है तो प्लगइन के पेज भी उसके साथ बदलते हैं।
+
+::: साझा स्निपेट खुद कॉपी न करें
+
+साइट में पहले से मौजूद स्निपेट के लिए कोर द्वारा दिया गया संस्करण इस्तेमाल करें, प्लगइन में अपनी कॉपी न बनाएँ:
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+::end
+{code}Skins::template(){/code} एक पथ लौटाता है; उसे {code}require{/code} कीजिए, और वेरिएबल वर्तमान स्कोप से मिलते हैं। स्किन इन स्निपेट्स को भी ओवरराइड कर सकता है।
+
+:: स्थिर संसाधन
+
+इन्हें {code}plugins/example/assets/{/code} में रखिए; कोर द्वारा पहले से पंजीकृत {code}/plugin-assets/<slug>/<路径>{/code} रास्ते से परोसे जाते हैं।
+
+मैनिफ़ेस्ट में घोषित करना बेहतर है; लेआउट उन्हें स्वचालित रूप से आउटपुट करता है, और निर्भरताएँ तथा किन पेजों पर ही लोड करना है, यह भी लिखा जा सकता है:
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+{code}when{/code} पथ का वाइल्डकार्ड है; खाली रहने पर पूरी साइट। फ़ील्ड के विवरण के लिए देखें {link:manifest.md#assets|मैनिफ़ेस्ट फ़ील्ड}।
+
+रनटाइम मानों के आधार पर क्या लोड करना है, यह तय करना हो तो {code}boot{/code} में पंजीकृत कीजिए:
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+दोनों तरीके मिलकर डुप्लिकेट हटाते हैं; मैनिफ़ेस्ट में घोषित चीज़ें पहले आती हैं।
+
+किसी संसाधन का पता लेना (टेम्पलेट में हाथ से {code}<img>{/code} लिखते समय):
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+{code}assetUrl(){/code} बनाता है {code}/plugin-assets/example/icon.svg?v=<内容哈希前 8 位>{/code} — फ़ाइल बदलने पर पता बदल जाता है, इसलिए हाथ से {code}?v={/code} बदलने की ज़रूरत नहीं।
+
+::: क्या परोसा जा सकता है
+
+::table
+| प्रकार | एक्सटेंशन |
+| --- | --- |
+| स्टाइल | css |
+| स्क्रिप्ट | js |
+| चित्र | svg png jpg jpeg gif webp ico |
+| फ़ॉन्ट | woff woff2 ttf |
+| डेटा | json |
+::end
+
+बाकी सभी प्रकारों को 404 मिलता है। {code}.php{/code}, {code}.sql{/code}, {code}.env{/code} जैसी चीज़ें कभी परोसी नहीं जातीं, और पथ {code}assets/{/code} से बाहर नहीं निकल सकते।
+
+संसाधन प्रतिक्रिया में {code}Cache-Control: public, max-age=604800{/code} (7 दिन) होता है। {b}फ़ाइल बदल दी लेकिन वर्ज़न नंबर नहीं बदला{/b} तो CDN और ब्राउज़र पुराना ही दे सकते हैं;
+{code}assetUrl(){/code} का mtime-आधारित वर्ज़न नंबर इसे हल करता है; हाथ से पता लिखें तो खुद {code}?v=<8 位随机>{/code} जोड़ें।
+
+::: CSS में साइट के वेरिएबल इस्तेमाल करें
+
+प्लगइन की स्टाइल साइट के हल्के/गहरे थीम का अनुसरण करे; रंग बाँधकर नहीं लिखने चाहिए:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+{code}var(){/code} का दूसरा पैरामीटर फ़ॉलबैक मान है; जब स्किन उस वेरिएबल को परिभाषित न करे तो यह उपयोग होता है। पूरी वेरिएबल तालिका देखें {link:../skin-dev/assets.md|स्किन के स्थिर संसाधन}।
+ब्रांड रंग सिर्फ़ सजावट के लिए; पूरा ब्लॉक न भरें।
+
+:: दूसरे कंपोनेंट्स में चीज़ें जोड़ना
+
+एक स्थिति ऐसी है जहाँ प्लगइन पेज आउटपुट नहीं करता, बल्कि कोर के किसी कंपोनेंट में क्षमता जोड़ता है। रिवाज़ है {b}ग्लोबल ऑब्जेक्ट + क्षमता पहचान{/b}; कोर उसे न पा सके तो डिग्रेड करता है:
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+    }
+};
+::end
+कोर की तरफ़:
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // 用插件给的能力
+} else {
+    // 降级：显示文字让用户手动输
+}
+::end
+मौजूदा उदाहरण है {code}totp-qr{/code} प्लगइन: यह ब्राउज़र में दो-चरणीय सत्यापन का QR कोड बनाता है, चाबी साइट से बाहर नहीं जाती; प्लगइन न होने पर सेटिंग पेज सिर्फ़ चाबी का टेक्स्ट दिखाता है।
+ऐसे प्लगइन लिखते समय याद रखें: {b}कोर आपके अस्तित्व को जाने बिना भी चल सके{/b}; प्लगइन की कमी से सफ़ेद स्क्रीन न आने दें।
+
+:: चेकलिस्ट
+
+::* [ ] टेम्पलेट में हर {code}<?={/code} के साथ {code}htmlspecialchars(){/code} है
+::* [ ] {code}@<slug>{/code} डाइरेक्ट्री के नाम से मेल खाता है
+::* [ ] संसाधन {code}Plugins::style(){/code} / {code}script(){/code} से पंजीकृत हैं, टेम्पलेट में हाथ से {code}<link>{/code} नहीं लिखा
+::* [ ] रंग CSS वेरिएबल से जाते हैं, हल्का और गहरा दोनों आज़माया
+::* [ ] फ़ोन पर खोलकर देखा है (प्लगइन के लिस्ट पेजों में सबसे आसानी से क्षैतिज ओवरफ़्लो होता है)

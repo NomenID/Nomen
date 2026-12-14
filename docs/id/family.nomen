@@ -1,0 +1,86 @@
+<h1>Keluarga dan Perwalian</h1>
+
+Dirancang untuk akun anak di bawah umur: satu grup keluarga, beberapa wali, dan akun yang diwalikan. {b}Nonaktif secara bawaan{/b}; untuk menggunakannya, aktifkan dulu
+{code}guardians{/code} di {code}app.features{/code} pada {code}config/installed.php{/code} (atau {code}FEATURE_GUARDIANS=1{/code}).
+
+:: Apa yang bertambah setelah diaktifkan
+
+::table
+| Kemampuan | Keterangan |
+| --- | --- |
+| Penentuan usia persetujuan | Menentukan apakah pendaftar di bawah umur berdasarkan negara saat pendaftaran ({code}config/consent-age.php{/code}) |
+| Persetujuan orang tua | Akun di bawah umur harus memiliki email terverifikasi atau konfirmasi orang tua ({code}consent_at{/code}) |
+| Email orang tua | Alamat orang tua dapat menerima email konfirmasi atas nama anak |
+| Halaman keluarga | {code}/family{/code}, untuk mengelola anggota, undangan, dan pemutusan hubungan |
+::end
+
+Tabel usia berdasarkan negara; negara yang tidak tercantum memakai {code}default{/code} (16). Nilainya adalah kebijakan produk; dasar hukumnya tertulis di
+{code}config/consent-age-sources.php{/code}.
+
+:: Data
+
+::code
+family_groups    家庭组（有 unid）
+family_members   成员：谁是谁的监护人、邀请状态、关系是否已解除
+::end
+
+Satu akun di bawah umur termasuk dalam satu grup keluarga; seorang wali dapat berada di beberapa grup. {b}Memutus hubungan bukan menghapus baris{/b}, melainkan menandai waktu, meninggalkan jejak audit.
+
+:: Halaman dan antarmuka
+
+::table
+| Jalur | Fungsi |
+| --- | --- |
+| {code}/family{/code} | Halaman keluarga: daftar anggota, undangan yang menunggu |
+| {code}POST /family/invite-parent{/code} | Mengundang orang tua |
+| {code}POST /family/accept{/code} | Menerima undangan |
+| {code}POST /family/guardian/add{/code} | Menambah wali |
+| {code}POST /family/child/create{/code} | Membuat akun anak |
+| {code}POST /family/child/profile{/code} | Orang tua mengubah jenis kelamin / tanggal lahir anak |
+| {code}POST /family/claim{/code}、{code}/claim/send{/code} | Mengklaim (mengaitkan akun anak ke keluarga saat ini) |
+| {code}POST /family/leave{/code} | Keluar dari grup keluarga |
+| {code}POST /family/release{/code} | Memutus hubungan perwalian |
+| {code}POST /family/child/reset{/code}、{code}/reset/send{/code} | Mereset kata sandi anak |
+| {code}GET /family/child/status{/code} | Status akun anak |
+::end
+
+:: Hubungan dengan gerbang verifikasi
+
+«Gerbang verifikasi email» setelah masuk mengizinkan dua kasus:
+
+::# {code}users.email_verified = 1{/code} (email sendiri sudah terverifikasi);
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} benar (orang tua sudah mengonfirmasi).
+
+Jadi akun anak boleh tidak punya email sama sekali dan tetap mencapai penggunaan normal melalui jalur orang tua. {b}Ini juga berarti akun yang dikonfirmasi orang tua dapat melewati verifikasi email{/b}
+—ini disengaja; jika tidak, anak di bawah umur tidak akan bisa menggunakan layanan.
+
+:: Memeriksa hubungan perwalian di plugin
+
+Jangan menulis SQL sendiri:
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} juga punya {code}childMembership(){/code}, {code}guardianConfirmed(){/code}, dan {code}createUnclaimedGroup(){/code}.
+
+:: Jebakan
+
+::* {b}Sakelar fitur hanya menentukan aktif/tidak, tidak mengubah hasil penilaian{/b}: setelah diaktifkan, usia persetujuan tetap dihitung menurut {code}consent-age.php{/code}
+   dan tidak dilonggarkan hanya karena fitur menyala.
+::* {b}Akun anak «tidak punya email» adalah keadaan normal{/b}: jangan asumsikan di plugin bahwa setiap akun punya email.
+::* {b}Email orang tua dan akun orang tua bukan hal yang sama{/b}: orang tua mungkin tidak punya akun, hanya sebuah alamat penerima surat.
+::* {b}Pemutusan perwalian langsung berlaku{/b}: setelah diputus, akun anak kembali ke keadaan «harus memverifikasi email sendiri» dan bisa dialihkan ke halaman aktivasi.
+::* {b}Tabel usia persetujuan perlu dirawat{/b}: ubah saat regulasi berubah, dan mulai ulang setelah diubah (PHP membaca ulang berkas konfigurasi).
+
+:: Daftar periksa
+
+::* [ ] {code}features.guardians{/code} aktif
+::* [ ] {code}consent-age.php{/code} memuat usia negara target
+::* [ ] Orang tua bisa menerima email undangan (SMTP berfungsi)
+::* [ ] Orang tua bisa mengonfirmasi akun anak, setelah itu berfungsi normal
+::* [ ] Perilaku setelah pemutusan perwalian sesuai harapan

@@ -1,0 +1,188 @@
+<h1>लेआउट</h1>
+
+लेआउट पेज का खोल है: {code}<html>{/code}, head, हेडर, फ़ुटर और स्क्रिप्ट। कोर टेम्प्लेट केवल मुख्य सामग्री के लिए ज़िम्मेदार है; {code}Response::view(){/code} मुख्य सामग्री को स्ट्रिंग में रेंडर करके {code}$content{/code} में डालता है, फिर {code}require{/code} लेआउट।
+
+तीनों लेआउट की ज़िम्मेदारी अलग है, और लिखने का तरीका भी अलग:
+
+::table
+| लेआउट | विशेषता |
+| --- | --- |
+| {code}default{/code} | पूरा PHP आउटपुट: हेडर नेविगेशन, फ़ुटर, मोबाइल ड्रॉअर और स्क्रिप्ट — सब कुछ यहाँ |
+| {code}app{/code} | सिर्फ़ माउंट पॉइंट और संसाधन; इंटरफ़ेस का खोल फ़्रंटएंड कंपोनेंट रेंडर करते हैं |
+| {code}admin-app{/code} | ऊपर जैसा ही, एडमिन एरिया के लिए |
+::end
+
+:: default लेआउट
+
+स्केलेटन वर्शन ({code}layouts/default.php{/code}) की बुनियादी संरचना:
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: चार पंक्तियाँ जो नहीं छूटनी चाहिएं
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} कोर का generator / version / skin / language meta और प्लगइन का head कंटेंट आउटपुट करता है। इसे छोड़ने पर ये टैग गायब हो जाते हैं।
+::* {code}body.start{/code} / {code}body.end{/code} वे जगहें हैं जहाँ प्लगइन स्क्रिप्ट और ओवरले जोड़ते हैं।
+::* तीसरा पैरामीटर लेआउट का नाम है ({code}default{/code} / {code}app{/code} / {code}admin{/code}); प्लगइन इससे पहचानता है — "मेरी यह पंक्ति सिर्फ़ app लेआउट में जुड़े"।
+
+{code}Csrf::field(){/code} एक ग्लोबल CSRF हिडन फ़ील्ड आउटपुट करता है; फ़्रंटएंड स्क्रिप्ट इससे token लेती है। {b}इसे मत छोड़ें।{/b}
+
+::: कौन-कौन से वेरिएबल हैं
+
+::table
+| वेरिएबल | विवरण |
+| --- | --- |
+| {code}$content{/code} | पेज की मुख्य सामग्री, आउटपुट करना ज़रूरी है |
+| {code}$title{/code} | पेज का शीर्षक, हो सकता है सेट न हो |
+| {code}$extraCss{/code} | अतिरिक्त स्टाइल पतों की सूची, हो सकता है खाली हो |
+| {code}$extraJs{/code} | अतिरिक्त स्क्रिप्ट पते, हो सकता है न हों |
+::end
+
+{code}$title{/code} जोड़ने का तरीका कोर जैसा ही है:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: नेविगेशन
+
+नेविगेशन आइटम {code}Nav::items($userId){/code} देता है; कोर और प्लगइन दोनों इसमें जोड़ते हैं — लेआउट में हार्डकोड न करें:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+हर आइटम में {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code} होता है। {code}key{/code} खास प्रोसेसिंग के लिए इस्तेमाल होता है (जैसे {code}notifications{/code} पर अनपढ़ी गिनती जोड़ना)।
+
+::: फ़ुटर
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+यह पहले {code}config/footer.php{/code} ढूँढता है (जो साइट एडमिन ने खुद बदला), न मिले तो मौजूदा स्किन का {code}partials/footer.php{/code} इस्तेमाल करता है। इसलिए {b}स्किन में {code}partials/footer.php{/code} होना चाहिए{/b}, वरना एडमिन के कॉन्फ़िगर न करने पर फ़ुटर खाली रहता है।
+
+फ़्रैगमेंट में उपलब्ध वेरिएबल: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}।
+
+::: भाषा और RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+RTL भाषाओं को मिरर स्टाइल लोड करना चाहिए:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+भाषा चयनकर्ता सिर्फ़ तब दिखता है जब भाषा बदलने की अनुमति हो:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: मोबाइल ड्रॉअर
+
+{code}_mobile_menu{/code} कोर का फ़्रैगमेंट है; स्किन इसे ओवरराइड कर सकती है। इस्तेमाल:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+ड्रॉअर नहीं चाहिए तो इसे पूरा आउटपुट ही न करें; कोर में और कोई जगह इस पर निर्भर नहीं है।
+
+::: थीम बदलना
+
+कोर के {code}app.js{/code} में {code}toggleTheme(){/code} है; लेआउट में एक बटन जोड़ें और चल जाएगा:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+पहली स्क्रीन पर फ़्लैश से बचें: CSS से पहले इनलाइन स्क्रिप्ट से {code}data-theme{/code} सेट करें (स्केलेटन और आधिकारिक स्किन दोनों में यह हिस्सा है, सीधे कॉपी करें)।
+
+:: app / admin-app लेआउट
+
+ये दोनों सिर्फ़ दस्तावेज़ का स्केलेटन और संसाधन आउटपुट करते हैं; इंटरफ़ेस फ़्रंटएंड रेंडर करता है:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} बिल्ड आउटपुट से सही हैश वाला फ़ाइल नाम ढूँढता है — {code}/assets/dist/app-xxxx.js{/code} हाथ से न लिखें।
+::* एडमिन वाले में {code}src/entries/admin.js{/code} लगाएँ और {code}admin.css{/code} को head में जोड़ें।
+::* इन दोनों पेजों पर {b}नहीं{/b} PHP हेडर/फ़ुटर आउटपुट करना — Vue कंपोनेंट खुद बनाते हैं; डुप्लिकेट नेविगेशन दो परतें बना देगा।
+::* {code}<meta name="robots" content="noindex">{/code} जोड़ें — लॉगिन के बाद के पेज इंडेक्स नहीं होने चाहिए।
+
+:: जाँच सूची
+
+::* [ ] तीनों लेआउट मौजूद हैं
+::* [ ] तीनों {code}layout.*{/code} हुक कॉल हुए, तीसरा पैरामीटर सही लिखा है
+::* [ ] {code}$content{/code} आउटपुट हुआ
+::* [ ] {code}Csrf::field(){/code} {code}</body>{/code} से पहले है
+::* [ ] {code}Footer::render(){/code} कॉल हुआ, {code}partials/footer.php{/code} मौजूद है
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} दोनों लूप में आउटपुट हुए (प्लगइन संसाधन इसी से लोड होते हैं)
+::* [ ] RTL स्टाइल जुड़ा है
+::* [ ] मोबाइल पर नेविगेशन एक जगह नहीं दबता

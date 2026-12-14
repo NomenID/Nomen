@@ -1,0 +1,83 @@
+<h1>Search：サイト内検索</h1>
+
+キーワードで公開済みのドキュメントページを検索します。デフォルトではデータベースを検索し、インストールしたらすぐ使えます。ページが増えてきたら Meilisearch / OpenSearch / Elasticsearch を接続できます。
+
+{b}パッケージに同梱されていますが、デフォルトでは無効{/b}——すべてのサイトがホームページに検索ボックスを置く必要はありません。
+
+:: インストール
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+Pages プラグインがないと何も検索できません（検索するのは {code}pages{/code} テーブルです）。
+
+:: 設定
+
+{code}config/plugins/search.json{/code}（このファイルを作らなければデータベースエンジンを使います）：
+
+::code json
+{
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+外部エンジンに切り替える完全な設定は {link:../integrate/search-backends.md|検索バックエンド} を参照してください。
+
+:: 開くアドレス
+
+::table
+| アドレス | 用途 |
+| --- | --- |
+| {code}GET /search?q=<词>&page=<页>{/code} | 検索ページ |
+| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | API 形式 |
+::end
+
+マウントポイントはデフォルトで {code}/search{/code} です。バックエンドの「アクセスポイント」で変更できます。
+
+:: コマンド
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增的页面
+php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+::end
+
+エンジンが {code}db{/code} の場合、このコマンドは何もしません（データベースにインデックスは不要です）。
+
+:: 検索の仕組み
+
+::table
+| エンジン | 動作 |
+| --- | --- |
+| {code}db{/code} | {code}LIKE '%词%'{/code} で {code}pages{/code} のタイトルと本文を検索。インデックスとページネーション付き |
+| {code}meilisearch{/code} | ドキュメントを投入し、Meilisearch の関連度順に並べる |
+| {code}opensearch{/code} / {code}elasticsearch{/code} | 同様に、各々の HTTP API を使う |
+::end
+
+{b}外部エンジンに接続できないときは自動的にデータベースへフォールバックします{/b}。検索ページはエラーにならず、結果と速度だけがデータベース基準になります。なので「Meili を設定したのに効いていない気がする」
+ときは、まずエラーログを見てください。
+
+:: キャッシュ
+
+結果は「エンジン + キーワード + ページ番号 + 1ページあたりの件数」で {code}cache_ttl{/code} 秒キャッシュされます（デフォルト 300）。ページの内容を変更しても、検索に反映されるのは最大 5 分後です。
+{code}0{/code} にするとキャッシュが無効になります。
+
+:: 落とし穴
+
+::* {b}下書きはインデックスに入りません{/b}。{code}published{/code} のページだけが投入されるので、書いたばかりの内容が検索にヒットしないのは正常です。
+::* {b}中国語の分かち書き{/b}：データベースエンジンは {code}LIKE{/code} で、中国語は文字どおりマッチするので分かち書きは不要です。Meilisearch では中国語に合うトークナイザーを選ばないと、
+   逆に結果が悪くなります。
+::* {b}{code}--fresh{/code} には空き時間があります{/b}：先に全消去してから投入するので、その間は検索結果が空になります。大規模サイトでゼロダウンタイムが必要なら {code}--fresh{/code} は使わないでください。
+  {link:../integrate/search-backends.md|検索バックエンド} のインデックス差し替え方法を参照してください。
+::* {b}検索ページは自分でナビゲーションに入れる必要があります{/b}。プラグインはメインナビゲーションに項目を追加しないので、{code}nav.items{/code} フックで追加するか、バックエンドのメニューに入れなくてもまったく問題ありません。
+
+:: チェックリスト
+
+::* [ ] {code}enabled{/code} に追加した
+::* [ ] Pages プラグインも有効になっている
+::* [ ] {code}/search?q=测试{/code} に結果がある
+::* [ ] 外部エンジンで {code}search:reindex{/code} を実行し、件数が一致する
+::* [ ] ナビゲーションに項目がある（必要なら）

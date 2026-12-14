@@ -1,0 +1,37 @@
+<h1>Piattaforma aperta</h1>
+
+Un ingresso in self-service per le applicazioni di terze parti: gli sviluppatori si registrano, creano applicazioni OAuth, modificano l'indirizzo di callback e gli scope. {b}Le applicazioni possono essere create nel pannello anche senza installarlo{/b}; 
+l'{code}OAuthClients{/code} del nucleo non dipende dai plugin.
+
+:: Dove si attiva
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{"base_path": "/open"}
+::end
+
+Modificabile dalla pagina «Punto di accesso» del pannello. Indirizzo predefinito {code}/open{/code}.
+
+:: Cosa possono fare gli sviluppatori
+
+::table
+| Indirizzo | Funzione |
+| --- | --- |
+| {code}/open{/code} | Home page del portale |
+| {code}/open/dashboard{/code} | Le mie applicazioni |
+| {code}/open/apps/create{/code} | Crea applicazione |
+| {code}/open/apps/{clientId}{/code} | Dettagli, modifica configurazione, reset del secret, eliminazione |
+| {code}/open/settings{/code} | Profilo sviluppatore |
+::end
+
+Gli amministratori vedono tutte le applicazioni nella pagina «Applicazioni» del pannello e possono attivare o disattivare account di sviluppatori nella pagina «Sviluppatori».
+
+:: Dopo la disattivazione
+
+Le applicazioni restano e possono ancora autorizzare; solo che gli sviluppatori non vedono più l'interfaccia di gestione. I flussi di autorizzazione e token del nucleo non sono per nulla influenzati.
+
+:: Dettagli
+
+Tabelle dati, elenco delle rotte, insidie: vedi {link:plugins/open-platform.md|Plugin ufficiale / Open Platform}.
+Come gli integrati usano queste applicazioni per ottenere l'identità: vedi {link:oidc.md|OpenID Connect}.

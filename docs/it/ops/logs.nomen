@@ -1,0 +1,107 @@
+<h1>Log e monitoraggio</h1>
+
+Quando qualcosa si rompe, la cosa più preziosa sono i log. I log di Nomen si dividono in tre livelli: nginx, PHP-FPM e l'applicazione.
+
+:: Dove si trovano
+
+::table
+| Log | Posizione (pannello BT) | Contenuto |
+| --- | --- | --- |
+| accessi nginx | {code}/www/wwwlogs/<domain>.log{/code} | Per ogni richiesta: IP, UA, codice di stato, tempo |
+| errori nginx | {code}/www/wwwlogs/<domain>.error.log{/code} | Timeout dell'upstream, crash di PHP |
+| PHP-FPM | Uguale ({code}error_log{/code} punta lì) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| Applicazione | Uguale | Output di {code}error_log(){/code} |
+::end
+
+Senza pannello BT: guarda {code}error_log{/code} in {code}php.ini{/code} e le direttive {code}access_log{/code} / {code}error_log{/code} di nginx.
+
+:: Convenzioni sui prefissi
+
+::table
+| Prefisso | Origine | Vale la pena occuparsene? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | Errori del core; i 500 hanno un codice di 8 caratteri | Sì |
+| {code}[Plugins]{/code} | Caricamento plugin / registrazione hook falliti | Sì |
+| {code}[SECURITY]{/code} | Cose come un pepper non impostato | {b}Obbligatorio{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | Fallback del backend | Ogni tanto |
+| {code}[GeoIP]{/code} | Libreria mancante / errori di parsing | Ignora |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: Come risalire all'errore segnalato dall'utente
+
+L'utente ti dà un codice di 8 caratteri (quello mostrato nella pagina):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+I codici esistono solo per gli errori sopra il 500; i 4xx non ne generano uno (è un rifiuto normale).
+
+Nessun codice? Dai un momento preciso più l'indirizzo della pagina:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: Cosa mostra il log degli accessi
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}Attenzione al log_format di nginx{/b}: il formato predefinito non include i tempi; aggiungi {code}$request_time{/code} tu stesso nel vhost.
+
+:: Cosa non aspettarsi dai log
+
+::* {b}Il log errori di PHP potrebbe essere spento{/b}: con {code}display_errors=Off{/code} e {code}log_errors=Off{/code} non viene scritto nulla. Controlla con
+  {code}php -i | grep log_errors{/code}.
+::* {b}I log di CLI e FPM non sono lo stesso posto{/b}: gli errori di {code}php bin/nomen{/code} finiscono su stderr, non nei log di nginx.
+::* {b}{code}error_log(){/code} scrive nell'error_log di PHP{/b}, non in un file proprio dell'applicazione. Per separarli, usa {code}error_log($msg, 3, '/path'){/code}.
+
+:: Monitoraggio
+
+Se i probe esterni bastano, non installare un mucchio di agenti. Come minimo:
+
+::# {b}Probe HTTP{/b}: colpisci un indirizzo che renderizza davvero PHP ({code}/special/version{/code}), una volta al minuto, alert dopo 3 fallimenti consecutivi.
+::# {b}Disco{/b}: alert oltre l'85%.
+::# {b}Certificati{/b}: alert 14 giorni prima della scadenza.
+::# {b}Backup{/b}: alert quando un file non viene aggiornato da più di 26 ore.
+
+Se autogestisci Uptime Kuma, i dati heartbeat stanno in MySQL (non in SQLite). Per interrogare l'ultimo stato:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+Quando qualcosa va giù, guarda prima la {b}linea temporale{/b} (a che ora, quali siti, quale causa) — più affidabile che campionare da solo di continuo.
+
+:: Conservazione e privacy
+
+::* I log degli accessi contengono IP e UA — informazioni personali; scrivi il periodo di conservazione nella privacy policy.
+::* {b}Non loggare token, password o codici email{/b}. Dopo il debug, ricorda di rimuovere la riga {code}error_log{/code}.
+::* Conservare i log compressi per 14 giorni basta per individuare problemi recenti; le tendenze a lungo termine si guardano nel monitoraggio, non nei log.
+
+:: Lista di controllo
+
+::* [ ] {code}log_errors{/code} è attivo e gli errori hanno dove finire
+::* [ ] La rotazione dei log è configurata e {code}logrotate -d{/code} è stato eseguito a secco
+::* [ ] I codici dei 500 si trovano nei log
+::* [ ] C'è un probe HTTP che colpisce una pagina dinamica
+::* [ ] Nessun valore sensibile nei log

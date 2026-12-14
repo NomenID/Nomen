@@ -1,0 +1,102 @@
+<h1>Pubblicare i plugin</h1>
+
+Il numero di versione, il README, la licenza e il processo di rilascio di un plugin sono cose indipendenti dal core. Un aggiornamento del core non dovrebbe costringere il plugin ad aggiornarsi
+insieme, e un plugin non dovrebbe presumere di essere sempre rilasciato in sincronia con il core.
+
+:: Numero di versione
+
+{code}major.minor.patch{/code}, scritto in {code}version{/code} del {code}plugin.json{/code}:
+
+::table
+| Posizione | Quando cambiarla |
+| --- | --- |
+| {code}patch{/code} | solo correzioni di bug, modifiche ai testi, cambio di licenza |
+| {code}minor{/code} | aggiunta di capacità (nuovi hook, nuove pagine, nuovi comandi) |
+| {code}major{/code} | modifiche incompatibili: chiavi di configurazione rimosse, struttura delle tabelle cambiata, richiesta di una versione superiore del core |
+::end
+
+{code}requires.Nomen{/code} segue: se usi un'interfaccia che esiste solo in un core recente, alza il limite minimo. {b}Tenere il limite un po' più basso non fa male{/b};
+alzarlo troppo equivale a escludere vecchi siti che funzionano ancora.
+
+:: Prima del rilascio
+
+::code bash
+# 1. 清单能读、插件能加载
+php bin/nomen plugins list
+
+# 2. 多语言齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find plugins/example -name '*.php' -exec php -l {} \;
+
+# 4. 两种数据库都试过迁移
+php bin/nomen plugins migrate example
+::end
+
+Il punto 4 è facile da dimenticare: per quanto corretto sia {code}.mysql.sql{/code}, la versione SQLite può avere una differenza di sintassi; se non provi in locale, dovrai aspettare le segnalazioni degli utenti.
+
+:: Cosa deve contenere il pacchetto
+
+::code
+example/
+├── plugin.json        必须
+├── src/
+├── templates/         有页面就带
+├── layouts/           插件自带布局
+├── assets/            CSS / JS / 图片
+├── i18n/              25 份
+├── database/migrations/
+├── README.md          必须：写清这个插件干什么、装在哪、开了哪些地址
+├── LICENSE            必须：协议全文
+└── .git/              不要带进发布包
+::end
+
+La prima sezione del {code}LICENSE{/code} scrive la dichiarazione dell'autore, poi una riga vuota e quindi il testo completo della licenza; {code}license{/code} nel {code}plugin.json{/code} scrive l'identificatore SPDX, e i due devono coincidere.
+Anche le intestazioni dei file sorgente seguono lo stesso schema (l'abitudine di questo repository è di sette righe: copyright, licenza, rinvio a LICENSE, Source, Project).
+
+:: Cosa il README deve chiarire
+
+::* Cosa fa il plugin, dove viene installato ({code}enabled{/code} in {code}config/plugins.php{/code})
+::* Quali indirizzi apre: pagine speciali, punti di mount, pagine di amministrazione, route
+::* Se crea tabelle, quali migrazioni ha eseguito
+::* Quali comandi registra
+::* Quali estensioni PHP richiede, requisiti sulla versione del core
+::* Licenza
+
+{b}Non lasciare che il prossimo manutentore tiri a indovinare.{/b} È l'unico punto del contratto dei plugin che non può essere verificato automaticamente, ma è quello che incide di più sulla manutenzione a lungo termine.
+
+:: Pubblicazione
+
+::code bash
+git tag v1.2.0
+git push origin main --tags
+::end
+
+In GitHub Release scrivi cosa è cambiato in questa versione (cambiamenti che gli utenti percepiscono, non titoli di commit) e allega lo zip o il pacchetto dei sorgenti.
+I plugin generalmente non hanno bisogno di un sito di download separato: {code}git clone{/code} è il metodo di installazione.
+
+:: Distribuzione con il pacchetto del core
+
+Se il plugin deve essere distribuito con il pacchetto di rilascio del core (attualmente sei: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code}),
+ci sono tre cose da fare:
+
+::# Aggiungere lo slug a {code}$bundledPlugins{/code} in {code}code-scripts/build-dist.php{/code} del repository del core;
+::# L'elenco predefinito di {code}enabled{/code} in {code}config/plugins.php{/code} decide se il plugin è attivo per impostazione predefinita dopo l'installazione — {b}fai attenzione{/b}, l'attivazione predefinita significa che ogni nuovo sito riceve un'ulteriore superficie
+   d'attacco e un carico di manutenzione; {code}search{/code} è un esempio di plugin incluso ma disattivato per impostazione predefinita;
+::# Aggiungere una riga alla tabella ufficiale dei plugin in {code}docs/plugins/index.md{/code}.
+
+La macchina di impacchettamento clona questi plugin in {code}plugins/{/code} prima di impacchettare; se ne manca uno, lo script esce direttamente con un errore.
+
+:: Non distribuito con il pacchetto
+
+Un plugin può comunque essere pubblicato solo nel proprio repository; gli utenti lo clonano in {code}plugins/<slug>{/code} e poi lo attivano. Così il pacchetto del core non cresce a causa del plugin.
+Il plugin ufficiale {code}quick-central-login{/code} è di questo tipo.
+
+:: Non perdere i dati degli utenti durante l'aggiornamento
+
+::* Le migrazioni aggiungono solo in avanti; i file già pubblicati non vengono modificati.
+::* Rinominare una chiave di configurazione deve leggere anche la vecchia chiave ({code}Plugins::config(){/code} unisce il file sui valori predefiniti, la vecchia chiave resta leggibile),
+   ed eliminarla nella prossima versione major.
+::* Disinstallare un plugin {b}non è{/b} eliminare le tabelle. Che i dati restino nel database dopo che l'utente ha eliminato la directory è una buona cosa; se vuoi davvero fare pulizia, fornisci un comando {code}example:uninstall{/code}
+   e lascia decidere all'utente.

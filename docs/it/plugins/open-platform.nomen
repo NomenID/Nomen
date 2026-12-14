@@ -1,0 +1,76 @@
+<h1>Open Platform: portale per sviluppatori</h1>
+
+Un punto d'accesso self-service per le applicazioni di terze parti: registrarsi come sviluppatore, creare app OAuth, vedere le proprie app, modificare l'URL di callback e gli scope. Anche senza attivare questo plugin, gli amministratori possono comunque creare app nella pagina «App» del pannello di amministrazione: il nucleo {code}OAuthClients{/code} non dipende dal plugin.
+
+:: Installazione
+
+Incluso nel pacchetto e attivo per impostazione predefinita. Se non lo vuoi, rimuovilo da {code}enabled{/code}: {code}/open{/code} scompare subito e le app esistenti continuano ad autorizzare normalmente.
+
+:: Configurazione
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+Modificabile dalla pagina «Punti di accesso» del pannello di amministrazione.
+
+:: Quali indirizzi apre
+
+::table
+| Indirizzo | Per chi | Cosa fa |
+| --- | --- | --- |
+| {code}GET /open{/code} | Pubblico | Home page del portale, presenta cosa si può fare |
+| {code}GET /open/dashboard{/code} | Con accesso | Elenco delle mie app |
+| {code}GET /open/settings{/code} | Con accesso | Profilo dello sviluppatore |
+| {code}POST /open/register{/code} | Con accesso | Registrarsi come sviluppatore |
+| {code}POST /open/profile{/code} | Con accesso | Modificare il profilo dello sviluppatore |
+| {code}GET/POST /open/apps/create{/code} | Con accesso | Creare una nuova app |
+| {code}GET /open/apps/{clientId}{/code} | Con accesso | Dettagli dell'app |
+| {code}POST /open/apps/{clientId}/update{/code} | Con accesso | Modificare URL di callback, scope e nome |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | Con accesso | Reimpostare il secret (il vecchio decade immediatamente) |
+| {code}POST /open/apps/{clientId}/delete{/code} | Con accesso | Eliminare l'app |
+::end
+
+Nel pannello di amministrazione c'è anche la pagina «Sviluppatori» ({code}/admin/developers{/code}), dove l'amministratore può vedere tutti gli sviluppatori e attivare o disattivare qualsiasi account.
+
+:: Dati
+
+::table
+| Tabella | Cosa contiene |
+| --- | --- |
+| {code}developers{/code} | Profili degli sviluppatori: account proprietario, nome, icona, hash del token API, stato |
+| {code}oauth_clients{/code} | L'app stessa (tabella del nucleo); {code}developer_id{/code} punta allo sviluppatore |
+::end
+
+Gli sviluppatori vedono solo le app il cui {code}developer_id{/code} è il loro. {b}Questo controllo di appartenenza vive nel plugin{/b}, il nucleo non c'entra.
+
+:: Divisione dei compiti con il nucleo
+
+::table
+| Compito | Chi lo fa |
+| --- | --- |
+| Creare / modificare / eliminare app | Il plugin (possibile anche dal pannello di amministrazione) |
+| Pagina di autorizzazione, emissione del codice, scambio con il token | Nucleo {code}OAuthController{/code} |
+| Registro delle autorizzazioni dell'utente | Nucleo {code}user_authorizations{/code} |
+| Colonna «Sviluppatore» nell'elenco delle app | Il plugin la aggiunge tramite l'hook {code}admin.apps.list{/code} |
+::end
+
+Quindi, disattivando il plugin, le app restano e possono ancora autorizzare; solo gli sviluppatori non vedono più l'interfaccia di gestione.
+
+:: Insidie
+
+::* {b}Il secret viene mostrato una sola volta{/b}. Dopo la reimpostazione, il vecchio secret decade immediatamente e l'integratore perde la connessione: avvisa l'utente prima di reimpostarlo.
+::* {b}L'URL di callback deve corrispondere byte per byte{/b}. Dopo la modifica nel portale, informa l'integratore di modificarlo a sua volta; altrimenti {code}invalid_grant{/code}.
+::* {b}Sviluppatore ≠ amministratore{/b}. Gli sviluppatori possono creare app, ma non entrare nel pannello di amministrazione; l'amministratore può modificare la configurazione di qualsiasi app.
+::* {b}Eliminare un'app non revoca i token già emessi{/b}. Anche dopo l'eliminazione, gli access_token già ottenuti dagli utenti restano validi fino alla scadenza.
+
+:: Lista di controllo
+
+::* [ ] {code}base_path{/code} non entra in conflitto con altre route
+::* [ ] La home page del portale si apre
+::* [ ] Con un account normale, completare «Registrarsi come sviluppatore → Creare un'app → Ottenere il secret»
+::* [ ] La pagina di autorizzazione della nuova app conferma normalmente

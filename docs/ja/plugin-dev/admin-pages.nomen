@@ -1,0 +1,223 @@
+<h1>管理画面のページ</h1>
+
+管理画面のシェルは Vue のシングルページアプリケーションで、プラグインのページは今も{b}サーバーが返す HTML{/b}です。フロントエンドは {code}/api/admin/plugin/<slug>{/code} から {code}{title, description, tabs, body}{/code} を取得し、{code}body{/code} をパネルに埋め込みます。つまりプラグインは Vue を知る必要がなく、HTML を出力するだけでよいのです。
+
+:: 登録
+
+マニフェストに次のように書きます：
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+または {code}boot{/code} にコードを書きます（同等）：
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| フィールド | 説明 |
+| --- | --- |
+| {code}title{/code} | ページ名。英語の原文のまま書き、レンダリング時に {code}t(){/code} を通す |
+| {code}description{/code} | ページ名の下の説明行。同じく {code}t(){/code} を通す |
+| {code}handler{/code} | HTML 文字列を返す |
+| {code}menu{/code} | 文字列 = メニューの文字；{code}false{/code} = メニューに入れず、{code}/admin/<slug>{/code} から直接アクセスするだけ |
+| {code}group{/code} | サイドバーのグループ名。書かなければコアのページと一緒に平たく並ぶ |
+| {code}order{/code} | 小さいほど前に来る。コアのページは 10～30 を使う |
+::end
+
+slug に使えるのは {code}a-z{/code}、{code}0-9{/code}、ハイフンのみ。間違えて書くとログに 1 件記録され、ページは登録されません。
+
+:: タブ
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+{code}tabs{/code} がある場合、{code}handler{/code} は使われません。フロントエンドは {code}?tab=<id>{/code} を切り替えて JSON を引き直すので、各タブの handler は単独でレンダリングできなければなりません。
+
+:: フォーム
+
+フォームに {code}data-admin-ajax{/code} を付けると、送信は外側のシェルが引き受けます。フォームの {code}action{/code} に POST し、成功するとパネルが自動で更新されます。
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* 先に確認ダイアログを出したい場合：{code}data-admin-confirm="Delete this bookmark?"{/code}（文字はエスケープされるので、文言をそのまま書く）。
+::* 処理後に管理画面のページへ戻りたい場合：フォームに {code}<input type="hidden" name="_return" value="admin">{/code} を入れ、コントローラー側で自分で判断する。
+::* {b}CSRF は必須{/b}。{code}Csrf::field(){/code} が隠しフィールドを出力するので、処理関数では {code}Csrf::verify(){/code} を呼ぶ。
+::* {code}/admin/...{/code} を指すリンクは SPA が引き受ける。外部リンクには {code}target="_blank"{/code} を付ける。
+
+:: スタイル
+
+管理画面にはクラスのセットが付属しているので、そのまま使い、別に書き写さないこと：
+
+::table
+| クラス | 用途 |
+| --- | --- |
+| {code}a-card{/code} | 白いカードのコンテナ |
+| {code}a-table{/code} | テーブル |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | ボタン |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | フォームのコントロール |
+| {code}a-field{/code} | ラベル + コントロールのラッパー |
+| {code}a-tabs{/code} | タブバー |
+| {code}a-empty{/code} | 空の状態 |
+::end
+
+追加の CSS / JS が必要な場合：
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+どちらも管理画面のレイアウトでのみ出力されます。パスはサイトルートからの相対アドレスで、プラグインのディレクトリ基準ではありません。
+
+:: コアの管理ページを変更する
+
+管理画面の各リストは {code}filter{/code} を開いているので、プラグインはデータに何かを追加できます（コアのフィールドの意味は削除できません）：
+
+::table
+| フック | 受け取るもの | 追加するもの |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | サイドバーのメニュー項目 | 独自のメニュー項目（{code}pages{/code} の登録表に入らない種類） |
+| {code}admin.dashboard.stats{/code} | 概要ページの統計数値 | サイトの基準に合わせて特殊アカウントを差し引く |
+| {code}admin.dashboard.cards{/code} | 概要ページの統計カード | プラグイン独自のカウントカード |
+| {code}admin.dashboard.online{/code} | オンラインのユーザー | オンラインリストをフィルタする |
+| {code}admin.dashboard.recent_logs{/code} | 最近のアクティビティ | 最近のログをフィルタする |
+| {code}admin.dashboard.site{/code} | 概要ページのサイト情報ブロック | 稼働状態やバージョンなどの補足 |
+| {code}admin.dashboard.news{/code} | 概要ページのニュースカード | プラグイン独自のお知らせ / 動向 |
+| {code}admin.dashboard.data{/code} | 概要のデータ一式 | 最後の受け皿：フィールドやページングを変更する |
+| {code}admin.site_health.tests{/code} | サイトヘルスチェックの一覧 | プラグイン独自のヘルスチェック |
+| {code}admin.users.query{/code} | ユーザーリストのクエリ | {code}where{/code} / {code}from{/code} / {code}order{/code} を追加 |
+| {code}admin.users.filters{/code} | ユーザーリストのフィルタ項目 | フィルタ項目を追加 |
+| {code}admin.users.sorts{/code} | ユーザーリストの並び替え項目 | 並び替え方法を追加 |
+| {code}admin.users.rows{/code} | ユーザーリストの行 | 各ユーザーにデータを 1 列追加 |
+| {code}admin.users.data{/code} | ユーザーリストのデータ一式 | 最後の受け皿：フィールドやページングを変更する |
+| {code}admin.user.detail{/code} | ユーザー詳細の payload | 詳細ページにブロックを 1 つ追加 |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | アプリの一覧 / 詳細 | 同上 |
+| {code}admin.logs.rows{/code} | アクティビティログの行 | 同上 |
+| {code}admin.settings.data{/code} | 設定ページのデータ | 設定ページにセクションを追加 |
+| {code}admin.settings.saved{/code} | 保存後の設定値 | それに応じて保存またはキャッシュをクリア |
+| {code}admin.plugin.page.body{/code} | プラグイン管理ページの HTML | 他のプラグインのページに何かを追加（あまり使わない） |
+::end
+
+::: ユーザーリストのクエリ
+
+{code}admin.users.query{/code} は {code}select{/code}、{code}from{/code}、{code}where{/code}、{code}params{/code}、{code}order{/code}、{code}limit{/code}、{code}offset{/code} と {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code} を受け取り、同じ構造を返します。{code}where{/code} は SQL フラグメントの配列、{code}params{/code} は名前付きプレースホルダーです。{code}from{/code} と {code}order{/code} はそのまま SQL に組み込まれるので、安全性はプラグイン自身が保証してください。関連テーブルでのフィルタは {code}EXISTS{/code} を使い、1 対多の JOIN は避けてください。ページングの合計が重複します。フィルタ項目は {code}admin.users.filters{/code} に追加し、クエリ内では {code}filter{/code} に応じて対応する {code}where{/code} を追加します。
+
+::: サイトヘルスチェックの形式
+
+{code}admin.site_health.tests{/code} に追加する各項目：
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} はプラグイン自身が翻訳します。コアは分類と表示だけを担当します。
+
+概要ページのニュース項目（{code}admin.dashboard.news{/code}）は {code}{id, title, date, url, priority, summary}{/code} を使います。{code}priority{/code} は {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} のいずれかで、バッジの色にだけ影響します。
+
+{code}admin.users.rows{/code} にフィールドを追加するときは注意：{b}機密の値を入れないこと{/b}。管理画面のリストは CSV にエクスポートされます。
+
+:: 完全な例
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+{code}save{/code} のアドレスは {code}/admin/...{/code} のページではなく、通常の POST ルートで、{code}boot{/code} で登録します：
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+管理フォームの POST 先は任意のアドレスでかまいません。{code}data-admin-ajax{/code} は JSON を返すことだけを要求します。

@@ -1,0 +1,58 @@
+<h1>スケジュールタスク</h1>
+
+サーバー上の crontab 1 行が毎分コアを呼び出します。実際に何が実行されるかは、各タスクが自分で宣言した間隔によって決まります。
+
+:: 設定
+
+crontab に 1 行追加し、パスをサイトのルートに置き換えます:
+
+::code bash
+* * * * * php /www/wwwroot/example.org/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+BT パネル: スケジュールタスク → Shell スクリプト → 毎分 1 回、コマンドは {code}php /www/wwwroot/.../bin/nomen schedule run{/code}。
+パネルで選んだ PHP バージョンはサイトと一致させる必要があります。{code}php{/code} コマンドが PATH にない場合はフルパスを書きます
+（{code}/www/server/php/83/bin/php{/code}）。
+
+設定が終わったら 1 分待ちます。管理画面の「設定 → スケジュールタスク」にハートビート時刻が表示されます。動いていない場合は前回のハートビートがいつだったかが表示されます。
+
+:: 設定しないとどうなるか
+
+サイトは通常どおり動作します。cron がないとタスクは時間どおりに実行されません。Pages の sitemap はリクエスト時に計算する方式に戻り、プラグインが登録したタスクはサイト管理者が
+管理画面で「今すぐ実行」をクリックする必要があります。cron がなくても機能は消えません。ただ鮮度が落ちるだけです。
+
+:: タスクはどこから来るか
+
+::* コア: {code}core.tick{/code}。毎分 1 回呼ばれ、それ自体は何もしません。その {code}last_run_at{/code} が cron の健全性シグナルです。
+::* コア: {code}update.check{/code} は毎時呼ばれますが、実際に確認するかどうかは {link:auto-update.md|自動更新} の {code}config/autoupdate.php{/code}（{code}interval{/code} / {code}check_at{/code}）が決めます。管理画面のスイッチがオフのときは確認のみで、インストールはしません。
+::* プラグイン: {code}schedule.tasks{/code} フックを登録します。{link:../hooks/index.md|フックリファレンス} を参照してください。
+
+タスク id にはドットが含まれます（{code}pages.sitemap{/code}）。同じ id では先に登録したものが有効になり、コアのタスクはプラグインに取って代わられません。
+
+:: 状態を見る / 手動で実行する
+
+::code bash
+php bin/nomen schedule list
+::end
+
+各タスクの間隔、前回 / 次回の実行時刻、失敗回数、追加すべき crontab の行が一覧表示されます。
+管理画面の「設定 → スケジュールタスク」は同じデータです。「今すぐ実行」はタスクを次のハートビートにキューに入れるだけで、Web リクエスト内では実行しません。
+
+:: 動作
+
+::* 実行前に {code}scheduled_tasks{/code} にロック行を 1 つ取り、最大 10 分間保持します。同じ分に 2 つのプロセスが起きても、実行されるのは 1 つだけです。
+::* 1 回の {code}schedule run{/code} は最大 45 秒で、残りのタスクは次の分に回されます（{code}NOMEN_SCHEDULE_BUDGET{/code} で変更可）。
+::* 失敗したタスクは {code}last_error{/code} と失敗回数だけを記録します。自動で無効化もされず、サイトがエラーを出すこともありません。
+::* 取りこぼしたタスクは追いかけません。サービスが 1 日止まった後に再開した場合、タスクは 1 回だけ実行され、その後は自分の間隔で再計時されます。
+::* {code}daily_at{/code} は PHP のタイムゾーンで計算されます（{code}date_default_timezone_get(){/code}）。UTC ではありません。
+
+:: テーブル
+
+{code}scheduled_tasks{/code} は {code}php bin/nomen upgrade{/code} で作成されます。時刻の列はすべて Unix タイムスタンプです。
+タスクを一時停止するには、その {code}next_run_at{/code} をずっと先（たとえば 1 年後）にします。ハートビートは欠けている行を補うだけで、この値は変更しません。
+行を丸ごと削除すると、次のハートビートが再作成し、「期限到来」として扱われます。
+
+:: メールキューの関係
+
+通知メールの再送は引き続き {code}scripts/mail-drain.php{/code} の常駐プロセスで行います（{link:../install.md|インストールドキュメント}の「メール」の節を参照）。
+このスケジューラーには入っていません。

@@ -1,0 +1,90 @@
+<h1>Accesso con terze parti</h1>
+
+Gli utenti possono accedere con GitHub, Google, Microsoft, CaelLabID o qualsiasi provider compatibile con OAuth2 / OIDC.
+
+I provider sono memorizzati nel database {code}identity_providers{/code}; {code}config/identity-providers.php{/code} è solo un «predefinito al momento della creazione».
+
+:: Crearne uno nuovo
+
+Pannello di amministrazione → «Metodi di accesso» → Aggiungi:
+
+::code json
+{
+  "slug": "github",
+  "name": "GitHub",
+  "type": "oauth2",
+  "authorize_url": "https://github.com/login/oauth/authorize",
+  "token_url": "https://github.com/login/oauth/access_token",
+  "userinfo_url": "https://api.github.com/user",
+  "emails_url": "https://api.github.com/user/emails",
+  "scopes": "read:user user:email",
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": "",
+  "token_auth": "post"
+}
+::end
+
+Il significato dei campi è illustrato in {link:integrate/oauth-provider.md|Integrazione di un provider di identità esterno}.
+
+{b}L'URL di callback è fissa{/b}: {code}https://你的站点/auth/<slug>/callback{/code} — nel modulo di amministrazione viene mostrato in tempo reale con un pulsante di copia.
+Quando viene inserito nel pannello del provider deve corrispondere byte per byte.
+
+:: Dettagli del protocollo
+
+::* Flusso del codice di autorizzazione, {code}state{/code} contro CSRF, {b}PKCE S256{/b} (attivato se il provider lo supporta).
+::* Limite di frequenza per IP del richiedente: {code}/auth/<slug>/redirect{/code} 120 volte al minuto.
+::* {code}type{/code} assume {code}oauth2{/code} o {code}oidc{/code}; {code}oidc{/code} ricava gli endpoint dal documento di discovery (se il provider lo fornisce).
+::* {code}token_auth{/code} assume {code}post{/code} o {code}basic{/code} e determina dove collocare le credenziali durante lo scambio del token.
+
+:: Regole di collegamento degli account
+
+::table
+| Situazione | Comportamento |
+| --- | --- |
+| Il provider restituisce un'email {b}verificata{/b} e sul sito esiste già un account con la stessa email | Collega automaticamente a quell'account |
+| Email non verificata / nessuna email fornita | Crea un nuovo account (i conflitti di nome utente ricevono automaticamente un suffisso) |
+| Lo stesso account esterno accede ripetutamente | Usa il collegamento esistente |
+::end
+
+{b}Lasciare vuoto {code}email_verified_field{/code} significa fidarsi dell'email restituita dal provider{/b}. È un compromesso di sicurezza: se lasciato vuoto, anche un'email non verificata può essere unita a un account esistente,
+il che potrebbe consentire la sostituzione di identità. Se il provider fornisce un indicatore di verifica, va assolutamente compilato.
+
+:: Predefiniti
+
+::table
+| Identificatore | Tipo | scope predefinito | Note |
+| --- | --- | --- | --- |
+| {code}github{/code} | oauth2 | {code}read:user user:email{/code} | L'email nelle informazioni utente può essere vuota; in tal caso viene consultato {code}/user/emails{/code} |
+| {code}google{/code} | oidc | {code}openid profile email{/code} | Controlla {code}email_verified{/code} |
+| {code}microsoft{/code} | oidc | {code}openid profile email{/code} | Usa {code}sub{/code} come ID, non {code}id{/code} |
+| {code}caellabid{/code} | oidc | {code}openid profile{/code} | {code}avatar{/code} è un percorso relativo al sito; lo scope email non è attivo per impostazione predefinita |
+::end
+
+:: Rapporto con l'interruttore generale dei metodi di accesso
+
+::* «Accesso con terze parti» nella pagina «Metodi di accesso» del pannello è l'{b}interruttore generale{/b}; se è spento, tutte le route {code}/auth/*{/code} restituiscono 404.
+::* «Attiva» per un singolo provider controlla solo se il pulsante viene mostrato e se è possibile avviare l'autorizzazione.
+::* Quando l'interruttore generale è spento, il controllo di disponibilità non considera l'accesso con terze parti come un metodo disponibile.
+
+:: Risoluzione dei problemi
+
+::table
+| Sintomo | Causa |
+| --- | --- |
+| 400 {code}invalid_client{/code} | client_id / secret errati, o {code}token_auth{/code} compilato male |
+| La pagina di callback restituisce 500 | Mappatura dei campi errata o scambio del token fallito; controlla i log |
+| Dopo l'accesso non è stato unito all'account esistente | L'email del provider non è verificata |
+| Il pulsante non viene mostrato | Il provider non è attivato, o l'interruttore generale è spento |
+| Reindirizza sempre alla pagina di accesso | {code}state{/code} non corrisponde (cookie cancellati? cross-domain?) |
+::end
+
+:: Lista di controllo
+
+::* [ ] URL di callback inserita byte per byte nel pannello del provider
+::* [ ] {code}subject_field{/code} è un campo stabile
+::* [ ] {code}email_verified_field{/code} compilato (se il provider lo fornisce)
+::* [ ] Email richiesta nello scope
+::* [ ] Un accesso completo effettuato una volta con un account nuovo

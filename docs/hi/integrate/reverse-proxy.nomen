@@ -1,0 +1,136 @@
+<h1>रिवर्स प्रॉक्सी और CDN</h1>
+
+nginx + Cloudflare के पीछे रखना सबसे आम तैनाती है। यह पेज "उन जगहों" के बारे में है जिन्हें जोड़ा जाना चाहिए और "कुछ अजीब होने पर कहाँ देखें"।
+
+:: root public पर इंगित करें
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+::end
+
+{b}root को {code}public/{/code}{/b} पर इंगित करना चाहिए, प्रोजेक्ट रूट पर नहीं। प्रोजेक्ट रूट में {code}config/{/code}, {code}docs/{/code} और {code}data/{/code} होते हैं; गलत इंगित करने पर पूरी साइट के पासवर्ड और कॉन्फ़िगरेशन
+डाउनलोड हो सकते हैं।
+
+:: सुंदर URL
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+::* {code}try_files{/code} के बिना: केवल होम पेज खुलता है, हर {code}/login{/code} 404 देता है।
+::* {code}$uri/{/code} के बिना: डायरेक्टरी-शैली के पते ({code}/w/{/code}) 404 देते हैं।
+::* BT पैनल: साइट सेटिंग्स → सुंदर URL, यह ब्लॉक चिपकाएँ।
+
+जो साइटें सुंदर URL नहीं इस्तेमाल करतीं, वे {code}config/installed.php{/code} में {code}app.pretty_urls{/code} को {code}false{/code} पर सेट करती हैं और उसकी जगह {code}index.php?page={/code} इस्तेमाल करती हैं।
+
+:: दो पथ जिन्हें जाने देना ज़रूरी है
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{b}{code}/plugin-assets/{/code}{/b}: कई पैनलों के vhost में {code}location ~ .*\.(js|css)?${/code} होता है, जो PHP से पहले आगे बढ़कर डिस्क पर
+{code}/plugin-assets/xxx/portal.css{/code} ढूँढता है; न मिलने पर 404 देता है। लक्षण है "पेज खुलता है, लेकिन प्लगइन के सारे स्टाइल और स्क्रिप्ट गायब हैं"।
+
+{code}^~{/code} प्रीफ़िक्स regex पर जीतता है, जिससे यह पक्का PHP तक पहुँचता है।
+
+{b}{code}/.well-known/{/code}{/b}: OIDC की डिस्कवरी डॉक्यूमेंट। अगर इसे जाने न दिया जाए, तो लक्षण है "डिस्कवरी डॉक्यूमेंट 404 देता है जबकि बाकी सारे OAuth एंडपॉइंट ठीक हैं" — इंटीग्रेटर
+पहले कदम पर ही अटक जाता है, और ऐसा लगता है जैसे OIDC लागू नहीं किया गया।
+
+:: असली IP
+
+सेशन, रेट लिमिट और लॉगिन सुरक्षा सब IP के आधार पर गिने जाते हैं। सामने CDN होने पर PHP को केवल CDN का IP दिखता है, यानी पूरी साइट एक ही रेट-लिमिट बकेट साझा करती है।
+
+::code nginx
+set_real_ip_from 173.245.48.0/20;   # Cloudflare रेंज; आधिकारिक सूची के अनुसार पूरा करें
+real_ip_header CF-Connecting-IP;
+::end
+
+कॉन्फ़िगर करने के बाद लॉग में एक आइटम चुनकर जाँचें कि विज़िटर का IP दर्ज हो रहा है। {b}{code}X-Forwarded-For{/code} के पहले सेगमेंट पर भरोसा न करें{/b} — क्लाइंट वहाँ जो चाहे लिख सकता है;
+Cloudflare असली IP को {code}CF-Connecting-IP{/code} में रखता है।
+
+रेट लिमिट की एक खाई: {code}login_ip_hard_limit{/code} प्रति मिनट 20 है। जब CDN असली IP आगे नहीं भेजता, तो एक ही ऑफिस के सभी लोग एक साथ लॉगिन करें तो यह ट्रिगर हो सकता है।
+
+:: कैशिंग
+
+::table
+| सामग्री | कैश करें या नहीं |
+| --- | --- |
+| HTML पेज | कैश न करें (डायनामिक, सेशन स्टेट रखते हैं) |
+| {code}/css/*{/code} {code}/js/*{/code} {code}/assets/*{/code} | कैश करें, {code}?v={/code} से वर्ज़न बदलें |
+| {code}/plugin-assets/*{/code} | कैश करें; वर्ज़न फ़ाइल के संशोधन समय के आधार पर |
+| {code}/.well-known/*{/code} | छोटा कैश (5 मिनट) काफ़ी है |
+| {code}/oauth/*{/code} {code}/api/*{/code} | कभी कैश न करें |
+::end
+
+Cloudflare डिफ़ॉल्ट रूप से उन जवाबों को कैश करता है जिनका एक्सटेंशन स्टैटिक रिसोर्स जैसा दिखता है। {b}यह पता लगाने के लिए कि कोई पता कैश से दिया गया है या ऑरिजिन से{/b}:
+
+::code bash
+curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
+# cf-cache-status देखें: HIT / MISS / BYPASS / DYNAMIC
+::end
+
+{code}BYPASS{/code} कोई गलती नहीं है; इसका मतलब है कि यह अनुरोध कैश से नहीं गुज़रा और ऑरिजिन गया; {code}DYNAMIC{/code} का मतलब डायनामिक कंटेंट है जो कैश नहीं होता।
+
+{b}404 भी कैश होते हैं{/b} (जब ऑरिजिन का 404 {code}Cache-Control{/code} रखता है)। ठीक करने के बाद भी कोई पुराना पता 404 देता रहे, तो पहले {code}cf-cache-status{/code} देखें।
+इससे बचने का तरीका है {code}?v={/code} बदलना ताकि URL बदल जाए।
+
+जब स्टैटिक रिसोर्स {code}Set-Cookie{/code} रखता है (कुछ WAF इसे जोड़ते हैं), CF उसे कैश नहीं करता। यह पैनल के WAF का व्यवहार है, Nomen की समस्या नहीं।
+
+:: HTTPS
+
+::* हर जगह HTTPS, HTTP को 301 से रीडायरेक्ट करें। {code}base_url{/code} में {code}https://{/code} भरें।
+::* {code}webauthn_origin{/code} ब्राउज़र के एड्रेस बार से मेल खाना चाहिए, वरना बायोमेट्रिक रजिस्ट्रेशन फेल होता है ({code}SecurityError{/code})।
+::* OAuth का {code}redirect_uri{/code} भी https होना चाहिए ({code}localhost{/code} को छोड़कर)।
+
+:: सबपाथ में तैनाती
+
+{b}अनुशंसित नहीं{/b}, लेकिन चलता है:
+
+::code nginx
+location /nomen/ {
+    alias /www/wwwroot/nomen/public/;
+    try_files $uri $uri/ /nomen/index.php$is_args$args;
+}
+::end
+
+साथ ही {code}config/brand.php{/code} में {code}base_url{/code} बदलकर {code}/nomen{/code} शामिल करना होगा; वरना जनरेट किए गए लिंक, canonical और OAuth कॉलबैक सब रूट पथ पर इंगित करेंगे। कई जगहें पूर्ण पथ जोड़ती हैं, और सबपाथ में एक जगह छूटना आसान है;
+जब भी हो सके सबडोमेन लगाएँ।
+
+:: फ़ाइल अनुमतियाँ
+
+::code bash
+chown -R www:www /www/wwwroot/<साइट>
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+::end
+
+जिन डायरेक्टरीज़ को लिखने की ज़रूरत है: {code}data/{/code}, {code}public/assets/{avatars,recovery,develops}/{/code} और {code}public/assets/skins/{/code}।
+
+रिलीज़ पैकेज से निकाली गई फ़ाइलें अक्सर 666 होती हैं; लाइव होने से पहले सबको 644 कर दें।
+
+:: पैनल के आम हस्तक्षेप
+
+::* {b}{code}.user.ini{/code} को {code}chattr +i{/code}{/b} से लॉक किया गया है: तब {code}rsync --delete{/code} त्रुटि 23 देता है; तैनाती में इसे छोड़ दें।
+::* {b}संवेदनशील-फ़ाइल नियम अंत से ब्लॉक करते हैं{/b}: {code}/license{/code} या {code}/w/changelog{/code} जैसे पते ऐसे नियमों की चपेट में आ सकते हैं — पेज में कंटेंट है लेकिन स्टेटस कोड 404 है।
+   अनुमति साइट के extension conf में डालें।
+::* {b}पैनल vhost को फिर से लिखता है{/b}: पैनल में साइट सेटिंग्स बदलने के बाद {code}grep{/code} करके देखें कि ऊपर के ब्लॉक अभी भी मौजूद हैं।
+
+:: जाँच सूची
+
+::* [ ] root {code}public/{/code} पर इंगित करता है
+::* [ ] {code}try_files{/code} में {code}$uri/{/code} शामिल है
+::* [ ] {code}/plugin-assets/{/code} और {code}/.well-known/{/code} को जाने दिया गया है
+::* [ ] CDN असली IP आगे भेजता है
+::* [ ] HTML कैश नहीं; स्टैटिक रिसोर्स {code}?v={/code} रखते हैं
+::* [ ] {code}base_url{/code} / {code}webauthn_origin{/code} असली पते से मेल खाते हैं
+::* [ ] फ़ाइलें {code}www:www{/code} की हैं; फ़ाइलें 644, डायरेक्टरी 755

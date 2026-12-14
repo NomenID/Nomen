@@ -1,0 +1,42 @@
+<h1>Plugin Resmi</h1>
+
+Enam plugin ikut dalam paket rilis: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}
+dan {code}api-code{/code}. Dua lainnya ({code}quick-central-login{/code} dan {code}site-notice{/code}) tidak ada di paket; pasang sendiri sesuai kebutuhan.
+
+Setiap plugin adalah {b}repositori sendiri, Apache-2.0{/b}, dengan irama rilis sendiri yang independen dari inti. Mengaktifkannya sama untuk
+semua: taruh direktori ke {code}plugins/{/code}, lalu tambahkan nama ke {code}enabled{/code} di
+{code}config/plugins.php{/code}.
+
+::table
+| Plugin | Aktif secara bawaan | Fungsinya | Kebutuhan tambahan |
+| --- | --- | --- | --- |
+| {link:pages.md|pages} | Ya | Dokumentasi dalam situs: menulis halaman Markdown di dalam situs | Tidak ada |
+| {link:open-platform.md|open-platform} | Ya | Portal pengembang: membiarkan orang lain membuat aplikasi OAuth sendiri | Tidak ada |
+| {link:geoip.md|geoip} | Ya | Mencari negara / lokasi berdasarkan IP | {b}Harus memasang geoip2 dan mmdb sendiri{/b} |
+| {link:totp-qr.md|totp-qr} | Ya | Menggambar kode QR verifikasi dua langkah di peramban | Tidak ada |
+| {link:search.md|search} | {b}Tidak{/b} | Pencarian dalam situs | Mesin eksternal opsional |
+| {link:../api-code.md|api-code} | {b}Tidak{/b} | Pengikatan identifikator + masuk dengan kode via endpoint HTTP | Endpoint HTTP yang bisa mengirim kode |
+| {link:quick-central-login.md|quick-central-login} | Tidak di paket | Masuk tanpa persetujuan untuk aplikasi pihak pertama | Inti ≥ 1.3.2 |
+| {link:site-notice.md|site-notice} | Tidak di paket | Baris pemberitahuan di halaman masuk | Inti ≥ 1.5.0 |
+::end
+
+:: Memasang plugin yang tidak ada di paket
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+Lalu tambahkan ke {code}enabled{/code} dan jalankan:
+
+::code bash
+php bin/nomen plugins list      # pastikan «aktif», bukan «aktif tetapi gagal dimuat»
+::end
+
+:: Tiga langkah umum pemecahan masalah
+
+::# {code}php bin/nomen plugins list{/code} — apakah dimuat, dan kondisi apa yang melewatinya (versi / ekstensi PHP).
+::# Lihat {code}error_log{/code}; pemuatan plugin yang gagal menulis satu baris berisi alasannya.
+::# Lihat halaman plugin ini: jalur {code}mounts{/code} dan slug {code}specialPages{/code} di manifesnya.
+
+Alasan paling umum dilewati adalah {code}requires.Nomen{/code} tidak terpenuhi. Jika sebuah plugin tiba-tiba «tidak merespons»
+setelah peningkatan inti, periksa ini dulu.

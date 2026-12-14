@@ -1,0 +1,119 @@
+<h1>Pemulihan Akun</h1>
+
+Jalan terakhir setelah kata sandi, email, dan verifikasi dua langkah semuanya hilang. {b}Ini adalah proses peninjauan manual, bukan reset otomatis{/b} — ini desain yang disengaja,
+reset otomatis sama saja membuka pintu bagi social engineering.
+
+:: Alur
+
+::code
+用户填申诉  →  工单 pending  →  管理员审核
+                                 ├─ 驳回 → rejected（用户看到统一回复，不透露原因）
+                                 └─ 通过 → approved，发一次性恢复链接（7 天）
+                                            ↓
+                                     用户点链接 → 强制安全修复
+                                            ↓
+                                     completed（新密码 + 新二验）
+::end
+
+:: Sisi pengguna
+
+Masuk: {code}/recovery{/code}.
+
+::# Isi informasi akun (nama pengguna, kemungkinan email, tanggal lahir/jenis kelamin yang diisi saat pendaftaran, dll.).
+::# Tinggalkan informasi kontak.
+::# Unggah materi bukti (opsional, maksimal 5 gambar, masing-masing 1MB).
+::# Kirim.
+
+Setelah dikirim, menuju ke {code}/recovery/sent{/code}; {b}pesan yang sama ditampilkan baik tiket benar-benar ada maupun tidak{/b} — untuk mencegah pengintaian akun.
+
+Endpoint terkait:
+
+::table
+| Jalur | Fungsi |
+| --- | --- |
+| {code}POST /recovery{/code} | Mengirim pengajuan banding |
+| {code}POST /recovery/upload{/code} | Mengunggah materi bukti (penyimpanan sementara) |
+| {code}GET /recovery/ticket{/code} | Mengecek status tiket sendiri |
+| {code}GET /recovery/secure{/code} | Halaman perbaikan keamanan yang dimasuki lewat tautan sekali pakai |
+| {code}POST /recovery/secure/finish{/code} | Mengirim kata sandi baru / verifikasi dua langkah baru dan mengakhiri mode pemulihan |
+::end
+
+:: Sisi admin
+
+Halaman «Pemulihan» di backend mendaftar tiket, dan bisa dilihat:
+
+::* Informasi yang diisi pengguna, serta {b}hasil perbandingan dengan database{/b} (apakah tanggal lahir/jenis kelamin cocok: {code}birth_date_match{/code} / {code}gender_match{/code}).
+::* Materi bukti yang diunggah.
+::* Faktor apa saja yang masih bisa digunakan akun ini (ada kata sandi? ada email terverifikasi? ada TOTP?) — dasar menilai kredibilitas.
+
+Tindakan peninjauan berjalan melalui sesuatu seperti {code}POST /admin/recovery/{unid}/{approve,reject}{/code}; tiket ditandai dengan UNID dan id auto-increment tidak pernah dibuka.
+
+Setelah disetujui, sistem mengirim email berisi tautan sekali pakai; tautan membawa hash token dan {b}langsung tidak berlaku setelah satu kali digunakan{/b}.
+
+:: Mode pemulihan
+
+Setelah pengguna membuka tautan, akun masuk ke «mode pemulihan»:
+
+::* Semua {b}halaman GET{/b} kecuali yang diperlukan untuk perbaikan diarahkan dengan 302 ke {code}/recovery/secure{/code}.
+::* POST / AJAX tidak diblokir (tindakan perbaikan itu sendiri adalah POST).
+::* Daftar yang diizinkan: {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code},
+  {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+
+Mendeteksi status ini di dalam plugin:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在强制修复，插件自己的接口要不要拒？
+}
+::end
+
+Setelah perbaikan selesai menjadi {code}completed{/code} dan mode pemulihan dicabut.
+
+:: Data
+
+{code}account_recovery_requests{/code}:
+
+::table
+| Kolom | Keterangan |
+| --- | --- |
+| {code}unid{/code} | Nomor eksternal, dipakai URL backend |
+| {code}status{/code} | {code}pending{/code} / {code}approved{/code} / {code}rejected{/code} / {code}completed{/code} |
+| {code}birth_date_match{/code} / {code}gender_match{/code} | Hasil perbandingan antara isian pengguna dan database |
+| {code}recovery_token_hash{/code} | Hash token pada tautan sekali pakai |
+| {code}recovery_token_expires_at{/code} | 7 hari |
+| {code}recovery_token_used_at{/code} | Waktu digunakan |
+| {code}admin_note{/code} / {code}reviewed_by{/code} / {code}reviewed_at{/code} | Catatan peninjauan |
+::end
+
+File materi bukti jatuh ke {code}public/assets/recovery/{/code}; {b}hanya bisa diakses admin{/b}, jangan ditaruh di direktori publik.
+
+:: Pembatasan laju
+
+::table
+| Item | Default |
+| --- | --- |
+| Pengajuan banding per IP | 5 kali / jam |
+| Unggahan per IP | 40 kali / jam |
+| Pembersihan gambar sementara | Dihapus jika tidak dikirim dalam 2 jam |
+| Tautan sekali pakai | 7 hari |
+::end
+
+Semuanya ada di {code}recovery_*{/code} dalam {code}config/app.php{/code}.
+
+:: Jebakan
+
+::* {b}Direktori materi bukti harus bisa ditulis tetapi tidak bisa dieksekusi{/b}: {code}public/assets/recovery/{/code} tidak menerima {code}.php{/code}.
+::* {b}Jangan sertakan detail tiket di email{/b}: email bisa diteruskan. Kirim hanya tautannya.
+::* {b}Klien email melakukan prefetch pada tautan sekali pakai{/b}: sebagian email korporat melakukan prefetch tautan sehingga token terpakai. Solusinya: tautan diarahkan dulu ke halaman konfirmasi,
+  dan token baru benar-benar dikonsumsi saat tombol diklik.
+::* {b}Peninjauan sebaiknya dilakukan dua orang{/b}: risiko social engineering dengan satu peninjau tinggi; situs kecil mungkin bisa menerimanya, tetapi ketahui trade-off ini.
+::* {b}Sesi lama tidak dibersihkan setelah pemulihan{/b}: pengguna mungkin masih masuk di browser lain; bersihkan sesi lain saat alur pemulihan selesai.
+
+:: Daftar periksa
+
+::* [ ] Halaman banding bisa dikirim dan materi bukti bisa diunggah
+::* [ ] Tiket terlihat di backend dan hasil perbandingan benar
+::* [ ] Setelah disetujui email diterima dan tautan hanya bekerja sekali
+::* [ ] Di mode pemulihan, halaman biasa memang diblokir
+::* [ ] Mode pemulihan dicabut setelah perbaikan selesai
+::* [ ] Direktori materi bukti tidak publik

@@ -1,0 +1,42 @@
+<h1>公式プラグイン</h1>
+
+リリースパッケージに同梱されるのはこの6つです: {code}pages{/code}、{code}open-platform{/code}、{code}geoip{/code}、{code}totp-qr{/code}、{code}search{/code}
+と {code}api-code{/code}。もう2つ（{code}quick-central-login{/code} と {code}site-notice{/code}）はパッケージに入っていないので、必要に応じて自分でインストールしてください。
+
+各プラグインは{b}独立したリポジトリ、Apache-2.0{/b}で、コアのリリースサイクルとは関係ありません。有効化の方法はすべて同じです:
+ディレクトリを {code}plugins/{/code} に入れ、名前を {code}config/plugins.php{/code} の {code}enabled{/code} に
+書きます。
+
+::table
+| プラグイン | デフォルトで有効 | 機能 | 追加で必要なもの |
+| --- | --- | --- | --- |
+| {link:pages.md|pages} | はい | サイト内ドキュメント: サイト内に Markdown ページを書く | なし |
+| {link:open-platform.md|open-platform} | はい | 開発者ポータル: 他の人が自分で OAuth アプリを作れる | なし |
+| {link:geoip.md|geoip} | はい | IP から国 / 場所を調べる | {b}geoip2 と mmdb を自分でインストールする必要があります{/b} |
+| {link:totp-qr.md|totp-qr} | はい | ブラウザで2段階認証の QR コードを描く | なし |
+| {link:search.md|search} | {b}いいえ{/b} | サイト内検索 | 外部エンジンは任意 |
+| {link:../api-code.md|api-code} | {b}いいえ{/b} | 識別子のバインド + HTTP エンドポイントで認証コードログイン | コードを送ることができる HTTP エンドポイント |
+| {link:quick-central-login.md|quick-central-login} | 同梱なし | ファーストパーティアプリの確認なしログイン | コア ≥ 1.3.2 |
+| {link:site-notice.md|site-notice} | 同梱なし | ログインページの通知バー | コア ≥ 1.5.0 |
+::end
+
+:: 同梱されていないものをインストールする
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+その後 {code}enabled{/code} に書き、実行します:
+
+::code bash
+php bin/nomen plugins list      # 「有効」であることを確認（「有効だが読み込み失敗」ではない）
+::end
+
+:: トラブルシューティングの一般的な3ステップ
+
+::# {code}php bin/nomen plugins list{/code} — 読み込まれたか、どの条件でスキップされたか（バージョン / PHP 拡張）。
+::# {code}error_log{/code} を確認。プラグインの読み込みに失敗すると原因が1行書かれます。
+::# そのプラグインのページを見る: マニフェストの {code}mounts{/code} のパス、{code}specialPages{/code} の slug。
+
+スキップされる最も多い原因は {code}requires.Nomen{/code} を満していないことです。コアのアップグレード後にプラグインが突然「反応しない」場合は、
+まずこれを確認してください。

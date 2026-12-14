@@ -1,0 +1,113 @@
+<h1>メール（SMTP）</h1>
+
+SMTP を設定していなくてもサイトは動きます。ただメールは送信されません。登録アクティベーション、パスワードの回復、通知メールはすべて静かにスキップされ、ページにエラーは表示されません。
+{b}なので「登録してもメールが届かない」とき、最初に確認すべきは SMTP が設定されているかどうかです。{/b}
+
+:: 設定
+
+{code}config/email.php{/code}（または {code}.env{/code} の {code}SMTP_*{/code}、またはインストーラが {code}config/installed.php{/code} に書き込む {code}smtp{/code} セクション）：
+
+::code php
+return [
+    'host'       => getenv('SMTP_HOST') ?: ($smtp['host'] ?? ''),
+    'port'       => (int)(getenv('SMTP_PORT') ?: ($smtp['port'] ?? 587)),
+    'username'   => getenv('SMTP_USERNAME') ?: ($smtp['username'] ?? ''),
+    'password'   => getenv('SMTP_PASSWORD') ?: ($smtp['password'] ?? ''),
+    'from_email' => getenv('SMTP_FROM_EMAIL') ?: ($smtp['from_email'] ?? ''),
+    'from_name'  => getenv('SMTP_FROM_NAME') ?: ($smtp['from_name'] ?? $brand['name']),
+    'encryption' => getenv('SMTP_ENCRYPTION') ?: ($smtp['encryption'] ?? 'tls'),
+];
+::end
+
+優先順位：{code}.env{/code} → {code}installed.php{/code} → ここに書かれたリテラル値。{code}host{/code} が空ならメールは送信されません。
+
+よくある組み合わせ：
+
+::table
+| ポート | encryption | 説明 |
+| --- | --- | --- |
+| 587 | {code}tls{/code} | 標準の送信ポート。最初は平文、その後 STARTTLS。{b}推奨{/b} |
+| 465 | {code}ssl{/code} | 最初から TLS。古いプロバイダでよく使われる |
+| 25 | 空 | サーバー間の配送用。多くのクラウドプロバイダは送信 25 をブロックしている |
+::end
+
+{code}from_email{/code} は {code}host{/code} のドメインと一致させる必要があります。一致しないと相手側に拒否されます。{code}from_name{/code} は表示名で、空にするとサイト名が使われます。
+
+:: 送信ドメインの 3 つの DNS レコード
+
+SMTP を設定しても「送信できる」というだけで、受信トレイに届くかどうかはこの 3 つ次第です：
+
+::table
+| レコード | 役割 |
+| --- | --- |
+| SPF | どのサーバーがあなたに代わってメールを送信できるかを宣言します。{code}v=spf1 include:... ~all{/code} |
+| DKIM | メールに署名して改ざんされていないことを証明します。プロバイダが TXT レコードをくれるので、追加するだけです |
+| DMARC | SPF/DKIM が失敗したときどうするかを相手側に伝えます。{code}v=DMARC1; p=none; rua=mailto:...{/code} |
+::end
+
+まず {code}p=none{/code} でしばらく様子を見てレポートを集め、それから {code}quarantine{/code} / {code}reject{/code} に引き締めます。{b}SPF をスキップしてそのまま送ると、Gmail はほぼ確実にスパムに入れます。{/b}
+
+:: メールポリシー
+
+{code}config/email-policy.php{/code} は明らかにでっち上げられたアドレスをブロックします：
+
+::code php
+'reserved_domains' => ['example.com', 'example.net', 'example.org', 'example.edu'],
+'reserved_tlds'    => ['test', 'example', 'invalid', 'localhost', 'local', 'onion'],
+'blocked_domains'  => [],
+::end
+
+::* 予約済みドメインと予約済み TLD は RFC 2606 / 6761 / 7686 に由来します。これらのメールは決して配信されません。
+::* {code}blocked_domains{/code} は、サイト管理者が嫌いなドメインを追加するためのものです。
+::* ブロックされたアドレスにはすべて {b}同じメッセージ{/b}（{code}EmailPolicy::REJECT_MESSAGE{/code}）が返ります。理由をドメインごとに分けないのは、分けて伝えると相手に
+  「あと一つドメインを変えれば通る」と言っているのと同じだからです。
+
+:: 通知メールのスロットリング
+
+管理者への「新しいチケット」通知は {code}admin_notify_window{/code} でまとめられます。ウィンドウの最初のチケットが届くと 1 通送信され、残りはデータベースに入るだけで
+次のウィンドウでまとめて送信されます。デフォルトは 86400 秒（1 日最大 1 通）。
+
+ユーザー側のカテゴリ別通知スイッチは {code}user_notification_settings{/code} にあります。行がなければデフォルト（送信）です。
+
+:: テスト
+
+一番早いのは「パスワードを忘れた場合」を試すことです：
+
+::# {b}実際に受信できる{/b}メールアドレスを入力します。
+::# ページが成功と表示するか確認します（送信されたかどうかに関わらず、ページは常に成功と表示します。アドレスの存在を探られるのを防ぐためです）。
+::# 受信トレイで受け取ります。届かなければエラーログを確認します。
+
+ログには SMTP の接続結果とエラーのコードが含まれます。よくあるもの：
+
+::table
+| エラー | 原因 |
+| --- | --- |
+| {code}Connection refused{/code} | host / port が間違っている、または送信がブロックされている |
+| {code}Authentication failed{/code} | ユーザー名かパスワードが間違っている、またはログインパスワードではなく「認証コード」が必要 |
+| {code}Sender address rejected{/code} | {code}from_email{/code} のドメインがこの SMTP アカウントで使用を許可されていない |
+| {code}Certificate verify failed{/code} | 対応していないサービスに {code}ssl{/code} で接続した、またはサーバーの時計がずれている |
+::end
+
+コマンドラインでのクイック確認（Nomen を経由しない）：
+
+::code bash
+swaks --to you@example.com --from noreply@example.com \
+      --server smtp.example.com:587 --auth LOGIN \
+      --auth-user "<用户名>" --auth-password "<密码>" --tls
+::end
+
+:: やってはいけないこと
+
+::* {b}ユーザーのメールを {code}from_email{/code} に入れない{/b}。偽造とみなされ、スパム行きになります。
+::* {b}同じメールを何度も再送しない{/b}。アクティベーションメールにはスロットリングがあります（{code}email_verify_last_sent_at{/code}）。迂回するとレート制限を受けることになります。
+::* {b}メール本文にトークン以外のプライベートデータを入れない{/b}。メールは転送され、アーカイブされます。
+::* {b}SMTP パスワードをリポジトリにコミットしない{/b}。{code}config/email.php{/code} はパッケージに同梱されるファイルです。パスワードは {code}.env{/code} か {code}installed.php{/code} に入れてください。
+
+:: チェックリスト
+
+::* [ ] {code}host{/code} が空でない
+::* [ ] ポートと encryption が合っている（587+tls / 465+ssl）
+::* [ ] {code}from_email{/code} のドメインが SMTP アカウントと一致する
+::* [ ] SPF / DKIM / DMARC がすべて設定されている
+::* [ ] 実際のメールを一度受信した
+::* [ ] エラーログに認証失敗がない

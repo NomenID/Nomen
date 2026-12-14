@@ -1,0 +1,107 @@
+<h1>Log dan pemantauan</h1>
+
+Saat ada masalah, log adalah hal yang paling berharga. Log Nomen terdiri dari tiga lapisan: nginx, PHP-FPM, dan aplikasi.
+
+:: Di mana lokasinya
+
+::table
+| Log | Lokasi (panel BT) | Isi |
+| --- | --- | --- |
+| akses nginx | {code}/www/wwwlogs/<domain>.log{/code} | Per permintaan: IP, UA, kode status, waktu |
+| error nginx | {code}/www/wwwlogs/<domain>.error.log{/code} | Timeout upstream, PHP crash |
+| PHP-FPM | Sama ({code}error_log{/code} menunjuk ke sana) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| Aplikasi | Sama | Keluaran {code}error_log(){/code} |
+::end
+
+Tanpa panel BT: lihat {code}error_log{/code} di {code}php.ini{/code} dan direktif {code}access_log{/code} / {code}error_log{/code} milik nginx.
+
+:: Konvensi prefiks
+
+::table
+| Prefiks | Sumber | Perlu ditangani? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | Error inti; 500 membawa kode 8 karakter | Ya |
+| {code}[Plugins]{/code} | Gagal memuat plugin / mendaftarkan hook | Ya |
+| {code}[SECURITY]{/code} | Hal seperti pepper yang belum diatur | {b}Wajib{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | Fallback backend | Kadang-kadang |
+| {code}[GeoIP]{/code} | Pustaka hilang / gagal parsing | Abaikan |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: Cara menelusuri error yang dilaporkan pengguna
+
+Pengguna memberi Anda kode 8 karakter (yang ditampilkan di halaman):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+Kode hanya ada untuk error di atas 500; 4xx tidak menghasilkan kode (itu penolakan normal).
+
+Tidak ada kode? Berikan titik waktu plus alamat halaman:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: Apa yang terlihat di log akses
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}Perhatikan log_format nginx{/b}: format bawaan tidak menyertakan waktu; tambahkan sendiri {code}$request_time{/code} di vhost.
+
+:: Apa yang tidak diharapkan dari log
+
+::* {b}Log error PHP bisa saja mati{/b}: dengan {code}display_errors=Off{/code} dan {code}log_errors=Off{/code} tidak ada yang ditulis. Periksa dengan
+  {code}php -i | grep log_errors{/code}.
+::* {b}Log CLI dan FPM bukan tempat yang sama{/b}: error {code}php bin/nomen{/code} masuk ke stderr, bukan ke log nginx.
+::* {b}{code}error_log(){/code} menulis ke error_log PHP{/b}, bukan ke file milik aplikasi. Untuk memisahkannya, gunakan {code}error_log($msg, 3, '/path'){/code}.
+
+:: Pemantauan
+
+Jika probe eksternal sudah cukup, jangan pasang banyak agen. Minimal:
+
+::# {b}Probe HTTP{/b}: pukul alamat yang benar-benar me-render PHP ({code}/special/version{/code}), sekali per menit, peringatan setelah 3 kali gagal berturut-turut.
+::# {b}Disk{/b}: peringatan di atas 85%.
+::# {b}Sertifikat{/b}: peringatan 14 hari sebelum kedaluwarsa.
+::# {b}Backup{/b}: peringatan saat file tidak diperbarui lebih dari 26 jam.
+
+Jika Anda self-host Uptime Kuma, data heartbeat ada di MySQL (bukan SQLite). Untuk menanyakan status terakhir:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+Saat ada yang down, lihat dulu {b}linimasa{/b} (jam berapa, situs mana, apa penyebabnya) — lebih akurat daripada sampling sendiri berulang-ulang.
+
+:: Retensi dan privasi
+
+::* Log akses berisi IP dan UA — informasi pribadi; tuliskan periode retensi di kebijakan privasi.
+::* {b}Jangan log token, kata sandi, atau kode email{/b}. Setelah debugging, ingat untuk menghapus baris {code}error_log{/code}.
+::* Menyimpan log terkompresi selama 14 hari cukup untuk menemukan masalah terbaru; tren jangka panjang lihat di pemantauan, bukan di log.
+
+:: Daftar periksa
+
+::* [ ] {code}log_errors{/code} aktif dan error punya tempat jatuh
+::* [ ] Rotasi log dikonfigurasi dan {code}logrotate -d{/code} sudah dijalankan kering (dry-run)
+::* [ ] Kode 500 bisa dicari di log
+::* [ ] Ada probe HTTP yang memukul halaman dinamis
+::* [ ] Tidak ada nilai sensitif di log

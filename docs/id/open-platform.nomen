@@ -1,0 +1,37 @@
+<h1>Platform terbuka</h1>
+
+Pintu layanan mandiri untuk aplikasi pihak ketiga: pengembang mendaftar, membuat aplikasi OAuth, mengubah alamat callback dan scope. {b}Aplikasi bisa dibuat di panel admin bahkan tanpa memasangnya{/b}; 
+{code}OAuthClients{/code} inti tidak bergantung pada plugin.
+
+:: Di mana diaktifkan
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{"base_path": "/open"}
+::end
+
+Bisa diubah dari halaman «Titik akses» di panel admin. Alamat bawaan {code}/open{/code}.
+
+:: Yang bisa dilakukan pengembang
+
+::table
+| Alamat | Fungsinya |
+| --- | --- |
+| {code}/open{/code} | Beranda portal |
+| {code}/open/dashboard{/code} | Aplikasi saya |
+| {code}/open/apps/create{/code} | Membuat aplikasi |
+| {code}/open/apps/{clientId}{/code} | Detail, ubah konfigurasi, setel ulang secret, hapus |
+| {code}/open/settings{/code} | Profil pengembang |
+::end
+
+Admin melihat semua aplikasi di halaman «Aplikasi» panel admin, dan bisa mengaktifkan/menonaktifkan akun pengembang di halaman «Pengembang».
+
+:: Setelah dinonaktifkan
+
+Aplikasi tetap ada dan masih bisa memberikan otorisasi; hanya pengembang tidak melihat antarmuka pengelolaan lagi. Alur otorisasi dan token di inti sama sekali tidak terpengaruh.
+
+:: Penjelasan rinci
+
+Tabel data, daftar rute, jebakan: lihat {link:plugins/open-platform.md|Plugin resmi / Open Platform}.
+Bagaimana pihak yang terhubung memakai aplikasi ini untuk mendapatkan identitas: lihat {link:oidc.md|OpenID Connect}.

@@ -1,0 +1,176 @@
+<h1>テンプレートとアセット</h1>
+
+プラグインの HTML の行き先は2つしかありません：{code}templates/{/code} 内の PHP ファイルか、処理関数内で直接文字列を組み立てるかです。{b}20行を超える HTML は組み立てないで{/b}、
+テンプレートに入れましょう。スキンからも上書きできます。
+
+:: テンプレート
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        パネルの本文
+│   └── list.php          一覧ページ
+├── layouts/
+│   └── wide.php          プラグイン付属のレイアウト（任意）
+└── assets/
+    └── example.css
+::end
+
+レンダリング：
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // サイトのデフォルトレイアウトを適用
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // プラグイン自身のレイアウトを適用
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 断片だけ取得、レイアウトなし
+::end
+
+{code}@{/code} の後ろはプラグインの slug です。テンプレートで使える変数は第2引数の配列のキー（{code}extract(){/code} 済み）なので：
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+
+ファイル冒頭の {code}@var{/code} コメントは人間向けで必須ではありませんが、PHP エディタが補完に使うので書く価値があります。
+
+{b}出力はすべてエスケープしましょう。{/b} テンプレートは素の PHP で、自動エスケープの層はありません。{code}<?= $row['title'] ?>{/code} は XSS です。
+
+::: スキンが上書きできる
+
+検索順序（{code}Skins::template(){/code}）：
+
+::# 現在のスキン {code}skins/<skin>/templates/@example/list.php{/code}
+::# デフォルトスキン {code}skins/<skin>/templates/@example/list.php{/code}
+::# プラグイン自身 {code}plugins/example/templates/list.php{/code}
+
+プラグイン付属のレイアウトも同様で、スキンは {code}skins/<skin>/layouts/@example/wide.php{/code} に置きます。つまりプラグインは内容を、スキンは見た目を担当し、
+管理者がスキンを替えるとプラグインのページも追随して変わります。
+
+::: 共通断片をコピーしない
+
+サイト内に既にある断片はコアが提供するものを使い、プラグイン内に写しを作らないでください：
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // 言語セレクタ
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // モバイル用ドロワー
+::end
+
+{code}Skins::template(){/code} はパスを返すので、{code}require{/code} で読み込み、変数は現在のスコープから取ります。スキンはこれらの断片も上書きできます。
+
+:: 静的アセット
+
+{code}plugins/example/assets/{/code} に置き、コアが登録済みの {code}/plugin-assets/<slug>/<パス>{/code} で配信されます。
+
+マニフェストでの宣言を優先しましょう。レイアウトが自動で出力し、依存関係やどのページでのみ読み込むかも明記できます：
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+
+{code}when{/code} はパスのワイルドカードで、空なら全サイトです。フィールドの詳細は {link:manifest.md#assets|マニフェストのフィールド} を参照。
+
+実行時の値で何を読み込むか決める必要があるなら、{code}boot{/code} で登録します：
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+
+2つの方法は統合され重複が除かれ、マニフェストで宣言したものが先に並びます。
+
+アセットの URL を取得するには（テンプレートで {code}<img>{/code} を手書きする場合）：
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+
+{code}assetUrl(){/code} は {code}/plugin-assets/example/icon.svg?v=<内容ハッシュの先頭8文字>{/code} を生成します——ファイルを変えれば URL も変わるので、{code}?v={/code} を手で書き換える必要はありません。
+
+::: 配信できるもの
+
+::table
+| 種類 | 拡張子 |
+| --- | --- |
+| スタイル | css |
+| スクリプト | js |
+| 画像 | svg png jpg jpeg gif webp ico |
+| フォント | woff woff2 ttf |
+| データ | json |
+::end
+
+その他の種類はすべて 404 です。{code}.php{/code}、{code}.sql{/code}、{code}.env{/code} などは決して配信されず、パスも {code}assets/{/code} の外へ出られません。
+
+アセットのレスポンスには {code}Cache-Control: public, max-age=604800{/code}（7日間）が付きます。{b}ファイルを変更してもバージョン番号が変わらないと{/b}、CDN やブラウザが古いものを取得するかもしれません。
+{code}assetUrl(){/code} の mtime バージョン番号で解決できます。手書きの URL なら自分で {code}?v=<8文字のランダム>{/code} を足してください。
+
+::: CSS はサイトの変数を使う
+
+プラグインのスタイルはサイトのライト／ダークに追従させ、色を書き込まないでください：
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+
+{code}var(){/code} の2番目の引数はフォールバック値で、スキンがその変数を定義していないときに使われます。変数の完全な一覧は {link:../skin-dev/assets.md|スキンの静的アセット} を参照。
+ブランドカラーはアクセントに留め、面全体には敷かないでください。
+
+:: 他のコンポーネントに機能を足す
+
+プラグインがページを出力せず、コアの何らかのコンポーネントに能力を追加するケースがあります。慣例は {b}グローバルオブジェクト + 能力の検出{/b} で、コアが取得できなければフォールバックします：
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // コアはこの2つのフィールドで <svg> を描画する
+    }
+};
+::end
+
+コア側：
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // プラグインが提供する能力を使う
+} else {
+    // フォールバック：テキストを表示して手動入力してもらう
+}
+::end
+
+既存の例は {code}totp-qr{/code} プラグインです。ブラウザ内で二段階認証の QR コードを描画し、シークレットはサイトの外へ出ません。このプラグインがない場合、設定ページはシークレットのテキストだけを表示します。
+こうしたプラグインを書くときは、{b}コアはあなたの存在を知らなくても動ける{/b} ことを忘れないでください。プラグインがないだけで白画面にしないでください。
+
+:: チェックリスト
+
+::* [ ] テンプレート内のすべての {code}<?={/code} に {code}htmlspecialchars(){/code} がある
+::* [ ] {code}@<slug>{/code} がディレクトリ名と一致している
+::* [ ] アセットはすべて {code}Plugins::style(){/code} / {code}script(){/code} で登録し、テンプレートに {code}<link>{/code} を手書きしていない
+::* [ ] 色は CSS 変数を使い、ライトとダークの両方で試した
+::* [ ] スマホで開いて確認した（プラグインの一覧ページは横にはみ出しやすい）

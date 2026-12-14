@@ -1,0 +1,122 @@
+<h1>Menghubungkan penyedia identitas eksternal</h1>
+
+Selain GitHub / Google / Microsoft / CaelLabID bawaan, Anda juga dapat menghubungkan penyedia OAuth2 standar apa pun. Konfigurasi diubah di area admin,
+di «Metode masuk», dan tidak ditulis ke dalam kode.
+
+:: Membuat di area admin
+
+Area admin → «Metode masuk» → Penyedia baru. Kolom:
+
+::table
+| Kolom | Keterangan |
+| --- | --- |
+| slug | Dipakai di alamat, {code}/auth/<slug>/redirect{/code} |
+| Nama | Teks pada tombol; tulis frasa aslinya dalam bahasa Inggris (akan lewat {code}t(){/code}) |
+| Tipe | Saat ini hanya {code}oauth2{/code} |
+| URL otorisasi | Tempat browser dialihkan |
+| URL token | Tempat token ditukar |
+| URL info pengguna | Tempat profil diambil |
+| URL daftar email | Opsional; dipakai saat mengambil beberapa email |
+| scopes | Dipisah spasi, mis. {code}read:user user:email{/code} |
+| Pemetaan kolom | Kunci mana pada JSON mereka yang merupakan ID unik / email / nama tampilan / avatar |
+| Metode autentikasi token | {code}post{/code} (bawaan) atau {code}basic{/code} |
+::end
+
+{b}URL callback punya format tetap di dalam situs{/b} dan ditampilkan langsung di halaman admin dengan tombol salin:
+
+::code
+https://situs-anda/auth/<slug>/callback
+::end
+
+Isikan ke area admin aplikasi lain. URL tersebut harus cocok {b}byte demi byte{/b}, termasuk http/https dan garis miring di akhir.
+
+:: Prasetel
+
+Alamat dan pemetaan kolom keempat penyedia sudah diprasetel di {code}config/identity-providers.php{/code} dan muncul saat membuat di area admin. Mengubah file ini hanya memengaruhi nilai awal
+{b}saat membuat{/b}; yang sudah dibuat di area admin mengikuti database.
+
+::table
+| Prasetel | Poin utama pemetaan |
+| --- | --- |
+| GitHub | {code}subject_field: id{/code}; email harus dicari terpisah lewat {code}emails_url{/code} |
+| Google | Menyediakan {code}email_verified{/code} |
+| Microsoft | Memakai {code}sub{/code} sebagai ID, bukan {code}id{/code} |
+| CaelLabID | {code}avatar{/code} adalah path relatif di dalam situs; perlu ditambah prefiks |
+::end
+
+:: Arti sebenarnya dari pemetaan kolom
+
+JSON yang mereka kembalikan kira-kira begini (contoh):
+
+::code json
+{
+  "id": 12345,
+  "login": "someone",
+  "name": "Someone",
+  "email": "someone@example.com",
+  "avatar_url": "https://..."
+}
+::end
+
+Pemetaannya diisi begini:
+
+::code json
+{
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": ""
+}
+::end
+
+::* {code}subject_field{/code} adalah {b}ID unik{/b} dan harus stabil. Memakai email sebagai ID itu salah — email bisa berubah.
+::* Membiarkan {code}email_verified_field{/code} kosong berarti {b}mempercayai email yang mereka kembalikan{/b}. Jika mereka punya penanda terverifikasi (mis. {code}email_verified: true{/code}), isikan;
+   jika tidak, email yang belum diverifikasi juga bisa otomatis digabung ke akun yang sudah ada, membuka celah peniruan identitas.
+::* Jika kolom berupa {b}path bertitik{/b}, dibaca secara bertingkat (seperti {code}user.email{/code}); lihat petunjuk di halaman admin.
+
+:: Hanya email terverifikasi yang digabung
+
+Jika email penyedia {b}terverifikasi{/b} dan cocok dengan email terverifikasi dari sebuah akun di situs, akun itu akan digabung ke akun tersebut; jika tidak, dibuat akun baru.
+
+Aturan ini menentukan apakah email bisa dipakai sebagai identitas lintas situs:
+
+::* Terverifikasi → orang yang sama, gabungkan.
+::* Belum terverifikasi → mungkin didaftarkan orang lain; buat akun terpisah, jangan digabung.
+
+:: Melepas tautan dan konflik
+
+Di «Pengaturan», pengguna bisa melepas identitas pihak ketiga. Setelah dilepas akunnya tetap ada; hanya saja tidak bisa lagi masuk lewat jalur itu.
+
+Satu akun bisa terhubung ke beberapa penyedia. Jika dua identitas mengarah ke email yang sama tetapi salah satunya belum pernah diverifikasi, masing-masing mendapat akun sendiri — ini perilaku yang diharapkan.
+
+:: Jebakan penyedia kustom
+
+::* {b}PKCE{/b}: jika penyedia mensyaratkan PKCE ({code}S256{/code}), centang saat membuat di area admin; Nomen membuat dan memverifikasi verifier-nya sendiri.
+::* {b}Metode autentikasi token{/b}: GitHub memakai {code}post{/code}; sebagian layanan hanya menerima {code}Authorization: Basic{/code}. Jika salah, muncul {code}invalid_client{/code}.
+::* {b}Pemisah scope{/b}: hampir semua memakai spasi. Beberapa layanan ingin koma; yang seperti itu perlu implementasi kustom.
+::* {b}URL info pengguna butuh token{/b}: Nomen otomatis mengirim {code}Authorization: Bearer <token>{/code}.
+::* {b}Responsnya bukan JSON{/b}: sebagian layanan mengembalikan format formulir atau membutuhkan header {code}Accept{/code} tertentu; yang seperti itu perlu adapter khusus.
+
+:: Pemecahan masalah
+
+Saat alur masuk macet, lihat dulu di domain mana browser berhenti:
+
+::table
+| Berhenti di | Keterangan |
+| --- | --- |
+| domain mereka | Urusan pihak lain: akun belum masuk, aplikasi belum diotorisasi, URL callback belum didaftarkan |
+| {code}/auth/<slug>/callback{/code} situs Anda tetapi 500 | Pemetaan kolom atau pertukaran token salah; periksa log error |
+| Kembali ke {code}/login{/code} situs Anda, masuk gagal | {code}state{/code} di callback tidak cocok, atau logika pembuatan pengguna menolak (email diblokir kebijakan) |
+::end
+
+Log berisi kode status dan body error yang mereka kembalikan; log {b}tidak memuat token{/b}.
+
+:: Daftar periksa
+
+::* [ ] URL callback diisi byte demi byte di area admin mereka
+::* [ ] {code}subject_field{/code} memakai kolom yang stabil
+::* [ ] {code}email_verified_field{/code} diisi (jika mereka menyediakannya)
+::* [ ] Scope meminta email (kalau tidak, Anda tidak akan mendapatkannya)
+::* [ ] Penyedia dalam keadaan aktif di area admin
+::* [ ] Masuk sekali dengan akun baru lewat mereka; dipastikan membuat akun dan masuk keduanya berfungsi

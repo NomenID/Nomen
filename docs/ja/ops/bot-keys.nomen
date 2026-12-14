@@ -1,0 +1,219 @@
+<h1>Bot キー</h1>
+
+スクリプト、CI ジョブ、AI ツール向けの制限付きキー。キーはこのサイトでのみ発行されます。リソースサイトはキーを受け取ったら、このサイトに戻って検証します。このサイトはリソースサイトに代わって実際の操作を実行しません。
+
+これはオプション機能で、既定ではオフです。有効にする方法: {code}config/installed.php{/code} の {code}features{/code} に {code}'botkeys' => true{/code} を追加するか、{code}FEATURE_BOTKEYS=1{/code} を設定します。新規インストールのサイトでは、インストーラウィザードの「拡張機能」のステップでチェックできます。
+
+:: キー
+
+::* 形式: {code}clbk_{/code} に 43 文字のランダム文字列を加えたもの。作成時に一度だけ表示され、データベースには SHA-256 ハッシュのみが保存されます。
+::* 各キーは 1 人のユーザーに属し、複数のプラットフォームを同時にカバーできます(このサイト / エコシステムのサイト)。各プラットフォームは独自の scope セットと、任意のリソース許可リストを持ちます。
+::* 有効期間は発行時に固定され、その後は閲覧のみ可能です: 日数(既定 30、オプション 1 / 7 / 30 / 90)、指定の終了日、または無期限(サイト設定の {code}ttl.allow_never{/code} がオフだとこのオプションは消えます)。既定の上限は 90 日で、{code}ttl.max_days{/code} は最大 365 まで引き上げられます。
+::* 期限切れのキーは自動的に失効します: スケジューラが毎時間、期限を過ぎたキーを {code}expired{/code} としてマークします。検証エンドポイントは期限切れキーをそもそも拒否するので、このステップはリストの状態表示を正しく保つためだけのものです。
+::* 発行後は名前、プラットフォーム、権限、リソース許可リスト、「完全アクセス」スイッチを変更できます。すでに失効または期限切れのキーは名前しか変更できません。
+::* 完全アクセスはキーごとのスイッチです: オンにすると、そのキーの範囲内の書き込み操作が、操作ごとの承認なしで直接実行されます(破壊的アクションも同様)。発行時と編集時の両方で 5 秒間のリスク警告を読み通す必要があります。カウントダウンはフロントエンドにしかありません。
+::* 失効は即時に効きます。失効または期限切れの後、ページ上で「削除」できます — 削除されるのはキーの行だけです。活動ログと承認記録は残ります。
+::* 入口: {b}設定 → Bot keys{/b}({code}/settings/bot{/code})。{code}/bot{/code} は新しいアドレスにリダイレクトします。承認ページは引き続き {code}/bot/approvals/{uid}{/code} にあります。
+
+キーの発行・管理の Web ページには {code}features.botkeys{/code} がオンである必要があります。OAuth アプリがユーザーにキーを発行するには、{code}bot.keys{/code} をアプリのクライアント scope に登録し、{code}config/botkeys.php{/code} の {code}clients{/code} で対応する audience にマップする必要があります(プラグインは {code}bot.clients{/code} フック経由でも登録できます — 下の「拡張ポイント」を参照)。アプリが発行したキーはそのアプリ自身のプラットフォームにしか残せず、ユーザーもページから別のプラットフォームに移動できません。
+
+{code}bot.keys{/code} は承認ページで {b}高リスク{/b} として表示されます: 既定ではチェックされておらず、チェックするには送信前にもう一度確認が必要です。リスクの段階は {link:oidc.md|OpenID Connect} の「scope とリスク」にあります。クイックログインプラグインを導入しているサイトでは、ファーストパーティアプリは確認ページ全体をスキップするため、ユーザーはこの通知を見ることはありません。
+
+:: ユーザーの使い方
+
+{b}設定 → Bot keys{/b} を開き、名前を入力し、プラットフォームをチェックし、各プラットフォームで「リソース → レベル」の順に権限を選びます(なし / 読み取り / 書き込み。書き込みは読み取りを含みます)。必要ならサイト許可リストをチェックし、最後に有効期間を選びます。このキーの書き込み操作を承認なしにするには、「完全アクセスを許可」をオンにし、5 秒間の警告を読んでから確認します。キーは一度しか表示されません。
+
+各プラットフォームの権限テーブルの下には固定の行「この BotKey によって作成されたコンテンツ」があり、常にチェックされていて外せません。これはこのキーが到達できるリソースを広げるだけで、追加の権限は与えません: 読み取りのみを選んだ場合、自分で作成したものも読み取り専用です。書き込み権限がある場合、自分で作成したものはサイト許可リストの制限を受けません。
+
+リストには各キーの状態(有効 / 期限切れ / 失効)、プラットフォーム、権限の概要、作成時刻、期限切れ時刻、最後の使用時刻が表示されます。有効なキーは編集または失効できます。期限切れと失効済みのキーは削除できます。
+
+既定では、ボットの書き込み呼び出しは直接実行されません: ボットは {code}202{/code} と承認アドレスを受け取り、ユーザーが {code}/bot/approvals/{uid}{/code} で概要を確認して承認すると、サーバーが保存された入力値を実行し、ボットが結果をポーリングします。キーに完全アクセスがあれば、このステップはスキップされます。
+
+承認の前には本人確認が必要です: 2FA を有効にしている場合、直近 10 分以内に検証済みであることが必要です。有効にしていない場合、直近 10 分以内に再ログインしていることが必要です。
+
+:: このサイトのサンプル scope
+
+コアには「このサイトの操作」のセットが 1 つだけ組み込まれており、サードパーティサイトの業務は含まれません:
+
+::table
+| scope | リソースグループ | レベル | できること |
+| --- | --- | --- | --- |
+| {code}site.authorizations.read{/code} | 承認済みアプリ | 読み取り | 現在のユーザーが承認したアプリを一覧表示する |
+| {code}site.authorizations.revoke{/code} | 承認済みアプリ | 書き込み | アプリの承認とトークンを失効させる |
+| {code}site.apps.read{/code} | 開発者アプリ | 読み取り | 自分が所有するオープンプラットフォームのアプリを一覧表示する |
+| {code}site.apps.write{/code} | 開発者アプリ | 書き込み | 自分が所有するオープンプラットフォームのアプリを作成 / 変更 / 削除する |
+::end
+
+すべての書き込みは承認を経由します: ボットは {code}POST /bot-api/v1/actions{/code} を呼び出し、{code}202{/code} と承認アドレスを受け取ります。ユーザーが承認すると、サーバーが保存された入力値を実行し、ボットが {code}GET /bot-api/v1/operations/{uid}{/code} をポーリングします。
+
+キー経由で作成されたオープンプラットフォームのアプリは、{code}oauth_clients.created_by_bot_key{/code} にキーの uid を記録します。{code}apps.list{/code} の応答では、{code}owned_by_key{/code} がどのアプリをこのキー自身が作成したかを示します。
+
+:: 拡張ポイント
+
+コアは「プラットフォーム、権限、リソース、承認」の 4 つすべてにフックを残しているので、プラグインはコアのコードに触れる必要がありません:
+
+::table
+| フック | タイプ | 用途 |
+| --- | --- | --- |
+| {code}bot.scopes{/code} | filter | エコシステムのプラットフォーム向けに audience / scope を追加するか、label / risk / group を変更する |
+| {code}bot.clients{/code} | filter | サイト設定に触れずに「OAuth クライアント → 発行可能なプラットフォーム」のマッピングを追加する |
+| {code}bot.resources{/code} | filter | プラットフォームのリソースリストを引き継ぐ。{code}null{/code} を返した場合のみ設定内の provider に落ちる |
+| {code}bot.resource.allowed{/code} | filter | {code}sites{/code} 以外のリソースタイプ(プロジェクト / リポジトリ / チャンネル)を検証する |
+| {code}bot.key.create{/code} | filter | 作成前に {code}plan{/code}(名前、プラットフォーム、有効期間、{code}full_access{/code})を確認 / 変更するか、例外を投げて拒否する |
+| {code}bot.action{/code} | filter | このサイトのアクションを登録、置換、削除する |
+| {code}bot.action.approval{/code} | filter | アクションが今回承認を必要とするか決定する |
+| {code}bot.approval.ttl{/code} | filter | 承認の有効期間を調整する(60〜3600 秒) |
+| {code}bot.verify{/code} | filter | 検証応答がリソースサイトに返る前に判定を変える |
+::end
+
+いくつかの約束事:
+
+::* {b}リソースリスト{/b}: {code}bot.resources{/code} の初期値は {code}null{/code} です。プラグインが配列を返すと引き継ぎます(空配列は、そのプラットフォームに選択可能なリソースがなく、provider に問い合わせないことを意味します)。{code}null{/code} を返した場合のみ {code}config/botkeys.php{/code} の {code}provider{/code} に落ちます。プラグインが追加する新しいプラットフォームは、{code}bot.scopes{/code} に {code}resources.label{/code} があれば、発行ページがそのブロックを表示します。
+::* {b}sites 以外のリソース{/b}: {code}bot.resource.allowed{/code} はコアが算出したブール値を渡され、許可も拒否もできます。リソースサイトが {code}/bot-api/verify{/code} を呼ぶときも渡すのは {code}resource{/code} 文字列 1 つだけです。その解釈はプラグインとリソースサイトの間で取り決められます。
+::* {b}作成前のチェック{/b}: {code}bot.key.create{/code} が返す {code}plan{/code} はコアが再検証します — プラグインはこれを使って存在しない scope を追加したり、クライアントに別のプラットフォームを付けたり、有効期間をサイトの上限を超えて延ばしたりできません。
+::* {b}承認ポリシー{/b}: {code}BotActions::register(){/code} の第 6 引数には {code}'always'{/code} / {code}'never'{/code} / コールバックを指定できます。既定はリスクに従います(読み取りは直接実行、書き込みと破壊的アクションは承認が必要)。{code}bot.action.approval{/code} が最後のゲートで、{code}false{/code} を返すと破壊的アクションまで直接実行されるため、フックする前に考えてください。
+::* {b}完全アクセス{/b}: キーに {code}full_access{/code} があると、既定の承認は完全にスキップされます(破壊的も含む)。プラグインは {code}bot.action.approval{/code} から {code}true{/code} を返してアクションを承認に戻すこともできます。このスイッチはキーの scope を広げません — 毎回人に尋ねるのをやめるだけです。
+::* {b}イベント保持{/b}: スケジューラが毎時間、{code}events.retention_days{/code} に従って {code}bot_events{/code} を掃除します(既定 90 日。{code}0{/code} は掃除しない)。
+
+:: リソースサイト向けの設定
+
+サイト専用ファイル {code}config/botkeys.php{/code}(アップグレードでは上書きされません):
+
+::code php
+<?php
+return [
+    'audiences' => [
+        'space' => [
+            'label' => 'CaelLab Space',
+            'site' => 'https://space.caellab.com',
+            'client_id' => 'app_xxx', // Space 在本站的 OAuth 客户端
+            'scopes' => [
+                'space.sites.read' => [
+                    'label' => 'Read sites',
+                    'description' => 'List and inspect sites.',
+                    'risk' => 'read',
+                    'group' => 'Sites',
+                    'level' => 'read',
+                ],
+                'space.sites.deploy' => [
+                    'label' => 'Deploy edits',
+                    'description' => 'Publish file changes to a site.',
+                    'risk' => 'write',
+                    'group' => 'Sites',
+                    'level' => 'write',
+                ],
+            ],
+            'resources' => [
+                'label' => 'Sites',
+                'provider' => 'https://space.caellab.com/api/internal/bot-sites',
+                'provider_key_env' => 'SPACE_INTERNAL_KEY',
+            ],
+        ],
+    ],
+    'clients' => [
+        'app_xxx' => ['audience' => 'space', 'allow_key_creation' => true],
+    ],
+    'ttl' => [
+        'default_days' => 30,
+        'max_days' => 90,
+        'options' => [1, 7, 30, 90],
+        'allow_never' => true,
+    ],
+    'approval' => [
+        // 审批有效期（秒），限制在 60–3600
+        'ttl' => 600,
+    ],
+    'events' => [
+        // bot_events 保留天数；0 = 不清理
+        'retention_days' => 90,
+    ],
+];
+::end
+
+::* {code}scopes{/code} のキーがリソースサイトの認識する scope です。リソースサイトにも同じカタログがあり、双方ともこのサイトの {code}/bot-api/scopes?audience=...{/code} の応答を基準にします。
+::* {code}group{/code} / {code}level{/code} は任意です: 書くと権限テーブルの 1 行にまとまり、{code}level{/code} は {code}read{/code} または {code}write{/code} になります。書かない場合は従来のレイアウトで scope ごとに 1 行になります。{code}own{/code} はコアが自動で追加するので、ここで宣言する必要はありません。
+::* {code}resources{/code} は「サイトごとの選択」が必要な audience だけに書きます。{code}provider{/code} はリソースサイトの読み取り専用のリストエンドポイントで、リクエストには {code}X-Bot-Key{/code} が付きます(値は {code}provider_key_env{/code} が指す環境変数から来ます)。
+::* {code}clients{/code} はどの OAuth アプリがどの audience にキーを発行できるかを決めます。登録されていないクライアントは {code}bot.keys{/code} を取得できません。
+
+:: 検証エンドポイント
+
+リソースサイトは自身の OAuth の {code}client_id{/code} / {code}client_secret{/code} で Basic 認証を行います:
+
+::code http
+POST /bot-api/verify
+Authorization: Basic base64(client_id:client_secret)
+Content-Type: application/json
+
+{"key":"clbk_...","scope":"space.sites.deploy","resource":"my-site"}
+::end
+
+応答:
+
+::code json
+{
+  "active": true,
+  "user": {"sub": "...", "id": "...", "username": "...", "display_name": "..."},
+  "key": {
+    "uid": "...",
+    "name": "...",
+    "audiences": ["local", "space"],
+    "scopes": ["space.sites.deploy", "own"],
+    "resources": {"sites": ["my-site"]},
+    "can_manage_own": true,
+    "expires_at": "2027-01-03 08:00:00"
+  },
+  "scope_ok": true,
+  "resource_ok": true
+}
+::end
+
+{code}key.scopes{/code} と {code}key.resources{/code} には呼び出し側のプラットフォームの分だけが含まれます。{code}key.uid{/code} はリソースサイトが「これをどのキーが作ったか」を記録する基準で、{code}can_manage_own{/code} は単に {code}own{/code} がリストにあるかどうかです。無効 / 期限切れ / 失効したキーは {code}200{/code} + {code}{"active": false}{/code} を返します。クライアントの資格情報が間違っていると {code}401{/code} を返します。{code}sub{/code} も {code}id{/code} も、呼び出しクライアントごとに生成されるアプリスコープのサブジェクトで、{code}/api/userinfo{/code} と一致します。
+
+:: リソースサイト統合チェックリスト
+
+::# Nomen / ID の管理画面で、リソースサイトの OAuth クライアントに {code}bot.keys{/code} を追加します。
+::# {code}config/botkeys.php{/code} の {code}audiences{/code} に scope カタログを定義し、{code}clients{/code} でクライアントを audience にマップします。
+::# リソースサイトは {code}client_id{/code} / {code}client_secret{/code} をサーバー側の設定にのみ保存します。
+::# 毎回のリクエストで最初に {code}/bot-api/verify{/code} を呼び、scope と resource の両方を渡します。
+::# {code}user.sub{/code} をリソースサイトのローカルアカウントにマップします。ローカルアカウントがなければ、ユーザーに一度ログインしてもらいます。
+::# リソース作成時は {code}key.uid{/code} を作成者として保存します。変更 / 削除できるかを判断するときは、{code}scope_ok{/code} に加えて「このキーが作ったものか」も確認します。
+::# 書き込み操作はキューに入れ、{code}202{/code} + 承認アドレスを返します。実行前にキーとペイロードのハッシュを再検証します。
+::# 承認ページには操作の概要、送信元 IP、キーのプレフィックスを表示します。承認の前には直近のログインを要求します。
+::# イベントは記録しますが、生のキーは決して記録しません。
+
+:: トラブルシューティング
+
+::table
+| 症状 | まず確認 |
+| --- | --- |
+| {code}active:false{/code} | キーが期限切れまたは失効しているか、このプラットフォームがキーに含まれていない |
+| {code}scope_ok:false{/code} | 要求した scope がキーのそのプラットフォームの権限にない |
+| {code}resource_ok:false{/code} | リソースが発行時にチェックした許可リストにないか、このキーが作ったものではない |
+| 401 | リソースサイトの {code}client_id{/code} / {code}client_secret{/code} が間違っている |
+| 503 | リソースサイトが検証エンドポイントに到達できないか、自身の設定が未入力 |
+| ユーザーが一致しない | ユーザーがリソースサイトにログインしたことがないか、{code}sub{/code} のマッピングがない |
+| リストの状態がおかしい | スケジューラが動いていない: crontab が毎分 {code}php bin/nomen schedule run{/code} を呼ぶべき |
+::end
+
+:: プラグインフック
+
+::* {code}bot.scopes{/code}: audience / scope を追加または変更する。
+::* {code}bot.clients{/code}: OAuth クライアント → プラットフォームのマッピングを追加する。
+::* {code}bot.resources{/code}: 発行ページのリソースリストを引き継ぐ。{code}null{/code} を返すと provider に落ちる。
+::* {code}bot.resource.allowed{/code}: {code}sites{/code} 以外のリソースタイプを検証する。
+::* {code}bot.key.create{/code}: 作成前に検証 / 引き締める。例外を投げて拒否できる。
+::* {code}bot.key.created{/code} / {code}bot.key.updated{/code} / {code}bot.key.revoked{/code} / {code}bot.key.deleted{/code}: 発行、編集、失効、削除の後。
+::* {code}bot.verify{/code}: 検証応答を返す前に判定を変えられる。
+::* {code}bot.action{/code}: このサイトのアクションを登録または置換する。
+::* {code}bot.action.approval{/code}: このアクションが承認を必要とするか決定する。
+::* {code}bot.approval.ttl{/code}: 承認の有効期間を調整する。
+::* {code}bot.approval.decide{/code}: ユーザーが承認または拒否した後。
+::* {code}bot.event{/code}: イベントが書き込まれた後。
+
+:: セキュリティの境界
+
+::* 生のキーは一度だけ表示され、ログや活動記録に記録されることはありません。
+::* BotKey は OAuth トークンではありません。{code}/api/userinfo{/code}、パスワード変更、2FA、管理エンドポイントは受け付けません。
+::* プラットフォーム、権限、リソース許可リストは発行後に引き締められます。有効期間は延長できません — 新しいキーを発行してください。
+::* すべての書き込み操作には承認が必要で、承認は入力値の SHA-256 ハッシュに紐づきます。承認後に内容をすり替えても効果はありません。
+::* 各 AI ツールに独立したキーを与え、最小の scope と最短の有効期間で発行し、使い終わったら失効させてください。

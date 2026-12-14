@@ -1,0 +1,371 @@
+<h1>マニフェストのフィールド</h1>
+
+{code}plugin.json{/code} は厳格な JSON です（{code}//{/code} コメントは書けません。1 行でも書くとプラグイン全体が読み込まれなくなります）。最低限、{code}name{/code} と {code}version{/code} と、
+{code}autoload{/code} / {code}boot{/code} の少なくともどちらか一方が必要です。残りは必要に応じて追加します。
+
+スケルトンのマニフェスト：
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: フィールド一覧
+
+::table
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| {code}name{/code} | 文字列 | 表示名。{code}/special/version{/code} に列挙されます |
+| {code}version{/code} | 文字列 | プラグイン自身のバージョン番号。コアのバージョンとは無関係 |
+| {code}description{/code} | 文字列 | {b}英語の原文で書きます{/b}。レンダリング時に {code}t(){/code} を通ります。訳文は {code}i18n/<言語>.json{/code} に置きます |
+| {code}license{/code} | 文字列 | SPDX 識別子。例: {code}Apache-2.0{/code}、{code}GPL-3.0-only{/code} |
+| {code}author{/code} | 配列 | 作者名。1 つまたは複数 |
+| {code}homepage{/code} | 文字列 | プラグイン紹介ページの URL。{code}/special/version{/code} からリンクされます |
+| {code}requires.Nomen{/code} | 文字列 | バージョン制約。{code}>=1.2.0{/code}、{code}>=1.5{/code} など。満たさない場合はプラグイン全体がスキップされます |
+| {code}requires.php{/code} | 配列 | 必要な PHP 拡張。1 つ欠けてもスキップ。例: {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | オブジェクト | PSR-4: 名前空間プレフィックス → ディレクトリ。プラグインのルートからの相対 |
+| {code}boot{/code} | 配列 | {code}[クラス, メソッド]{/code}。すべての登録が終わった後に 1 回呼ばれます |
+| {code}hooks{/code} | オブジェクト | イベント名 → コールバック。{link:hooks.md|フック} を参照 |
+| {code}nomenCode{/code} | オブジェクト | マニフェスト内で NomenCode のタグ / 関数 / ディレクティブを登録 |
+| {code}provides{/code} | オブジェクト | 自分が発火するフック → 説明。プラグインの slug にドットを付けた形で始める必要があります。{link:hooks.md#プラグイン独自のフック|プラグイン独自のフック} を参照 |
+| {code}specialPages{/code} | オブジェクト | {code}/special/<slug>{/code} ページ |
+| {code}adminPages{/code} | オブジェクト | {code}/admin/<slug>{/code} ページ |
+| {code}mounts{/code} | オブジェクト | 公開マウントポイントの宣言。管理画面の「プラグインのマウントポイント」ページでパスを確認・変更できます |
+| {code}requires.plugins{/code} | オブジェクト | 依存する他のプラグイン。読み込み順を決めます。無いと読み込まれません |
+| {code}requires.message{/code} | 文字列 | NomenCode で前提条件を説明。書かない場合、管理画面が依存関係から自動的に状態を列挙します |
+| {code}permissions{/code} | オブジェクト | 能力（ability）と既定の付与を宣言 |
+| {code}settings{/code} | オブジェクト | 設定フィールドを宣言。コアが検証と保存を担当 |
+| {code}assets{/code} | オブジェクト | 依存関係とページ条件付きでスタイル / スクリプトを宣言 |
+| {code}schedule{/code} | オブジェクト | 定期タスクを宣言 |
+| {code}lifecycle{/code} | オブジェクト | 有効化 / 無効化 / アップグレード / アンインストールのコールバック |
+::end
+
+:: requires の 2 種類
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+バージョン比較は PHP の {code}version_compare{/code} を使います。{code}>={/code}、{code}<{/code}、{code}^{/code} などの書き方はすべて認識されます。クイックビルドのバージョン番号（{code}1.5.0+qb.20261112{/code}）は比較時に {code}+{/code} 以降の部分が先に取り除かれるため、qb バージョンに対して開発しても制約を変える必要はありません。
+
+{b}要件を満たさなくてもエラーページは表示されません{/b}。{code}error_log{/code} に 1 行書かれるだけで、{code}php bin/nomen plugins list{/code} には {code}有効になっていない{/code} か {code}有効だが読み込みに失敗{/code} と表示されます。プラグインが「反応しない」と感じたら、まずここを見てください。
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+プレフィックスは {code}\\{/code} で終わる必要があります（JSON ではエスケープされたバックスラッシュ）。クラス {code}Nomen\Plugin\Example\Hooks{/code} は {code}src/Hooks.php{/code} に対応します。ファイル名とクラス名は大文字小文字まで完全に一致させる必要があります。Linux は大文字小文字を区別するので、Windows での小文字テストは騙されます。
+
+1 つのプラグインで複数のプレフィックスを登録できます。また、{code}src/{/code} ディレクトリを一切必要としないプラグインも書けます（純粋なフック関数を {code}boot{/code} の中に書きます）。
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+登録順序は {code}autoload{/code} → {code}hooks{/code} → {code}provides{/code}（登録のみ） → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b} です。なので {code}boot{/code} の中では登録済みのものを直接使えますが、フック内のコードは {code}boot{/code} がすでに実行済みだと仮定できません（{code}boot{/code} が最後に実行されます）。
+
+{code}boot{/code} に向いていること: ルートの登録（{code}Plugins::route(){/code}）、管理ページの登録（{code}Admin::page(){/code}）、コマンドの登録（{code}Plugins::command(){/code}）、キャッシュドライバの登録（{code}Cache::registerDriver(){/code}）。
+
+向いていないこと: データベースへの問い合わせ、メール送信、ログ書き込み。{code}boot{/code} はすべてのリクエストで実行されます。
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* アドレスは {code}/special/<slug>{/code} で、slug がここでのキーです。
+::* {code}title{/code} は英語の原文で書き、レンダリング時に {code}t(){/code} を通します。
+::* {code}access{/code} は {code}public{/code} と {code}admin{/code} の 2 つだけです。{code}admin{/code} はログイン済みの管理者を要求し、そうでなければログインページへ 302 または 403 になります。
+::* {code}handler{/code} は HTML 文字列を返し、コアがそれを特別ページのシェル（{code}templates/special.php{/code}）に入れます。
+
+詳細は {link:pages-and-routes.md|ページとルート} を参照。
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} に文字列を書くとメニュー文言になり、{code}false{/code} を書くとメニューに入りません（{code}/admin/<slug>{/code} に直接アクセスするだけです）。
+::* {code}group{/code} はサイドバーのグループ名です。書かないとコアのページと同じフラットな並びになります。
+::* {code}order{/code} が小さいほど前に表示されます。
+
+詳細は {link:admin-pages.md|管理ページ} を参照。
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+マウントポイントは{b}公開入口の宣言{/b}であり、ルートではありません。その役割: 管理画面の「プラグインのマウントポイント」ページでプラグインがどのアドレスを占めているかを確認でき、サイト運営者がパスを変更できます。変更後は {code}config/plugins/<slug>.json{/code} に書き戻され、プラグインは {code}Plugins::config(){/code} で読み直します。
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+実際のルートはやはり {code}boot{/code} 内で {code}Plugins::route(){/code} を使って登録し、パスは {code}mountUrl(){/code} から取得します。ハードコードしないでください。
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* 起動時にこの表に従って並べ替えられ、依存されたプラグインが先に読み込まれます。
+::* 依存関係が未インストール、未有効化、またはバージョン不適合の場合、{b}このプラグインはまったく読み込まれません{/b}。原因は {code}error_log{/code} と {code}plugins list{/code} で確認できます。
+::* 制約の書き方は {code}requires.Nomen{/code} と同じ: {code}>=1.4{/code}、{code}^1.4{/code}、{code}~1.4.2{/code}。空文字列は任意のバージョンを意味します。
+::* 「あれば使う、なくても動く」だけの統合はここに書かないでください。{code}class_exists{/code} / フックで判断します。
+
+:: requires.message
+
+任意です。NomenCode の断片で、なぜこれらのプラグインが必要かを説明します。管理画面の {code}/special/plugins{/code} が説明文としてレンダリングします。書かない場合: 依存があれば状態ラベル（有効 / 未インストール / バージョンが古すぎる / 読み込み失敗）を列挙し、依存がなければ「前提となるプラグインはありません」と表示します。
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} は英語の原文で書き、レンダリング前に {code}t(){/code} を通します。翻訳するには、文全体（{code}{}{/code} 構文を含む）をプラグイン自身の {code}i18n/<言語>.json{/code} にコピーします。構文は {link:../nomencode.md|NomenCode} を参照。
+
+:: nomenCode
+
+プラグインはコアを変更せずに独自の NomenCode 構文を登録できます。インストール、有効化、オートロードが済むと、コアがこの表に従って登録します:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}。コールバックは {code}($inner, $context){/code}。
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:引数|引数}{/code}。コールバックは {code}($args, $context){/code}。
+::* {code}directives{/code}: {code}@cite|...{/code}。値は {code}NomenCode::registerDirective(){/code} のオプションと同じ。裸で書くには {code}"bare": true{/code} を書きます。
+::* コールバックが文字列を返すとプレーンテキストとしてエスケープされ、{code}['html' => ...]{/code} を返すとそのまま出力されます。
+::* {code}boot{/code} 内で {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} を直接呼ぶこともできます。効果は同じです。構文は {link:../nomencode.md|NomenCode} を参照。
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* 能力名は小文字の英字、数字、ドットを使います。コアや他のプラグインと衝突しないよう、プラグインのプレフィックス（{code}bookmarks.{/code}）を付けることをおすすめします。
+::* {code}label{/code} / {code}description{/code} は辞書キーで、レンダリング時に {code}t(){/code} を通ります。
+::* {code}defaults{/code} は「誰も規定していない」空きだけを埋めます。管理画面で書いたルールも {code}config/permissions.php{/code} も、これより優先されます。プラグインのアップグレードでデフォルト値が変わっても、サイト運営者が変更した内容が黙って元に戻ることはありません。
+::* 判定は依然として能力だけを見ます。ルートミドルウェアには {code}['can:bookmarks.manage']{/code} を、コードでは {code}Gate::can('bookmarks.manage'){/code} を使います。
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| キー | 説明 |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | 値が保存されていないときに使われます。不適法な値は型のデフォルトに戻り、ログに記録されます |
+| {code}label{/code} / {code}description{/code} | 辞書キー |
+| {code}required{/code} | 空の値で送信された場合、保存を拒否します |
+| {code}secret{/code} | 管理画面からのエクスポート時に再表示されず、マスクだけが表示されます |
+| {code}min{/code} / {code}max{/code} | 数値フィールドの範囲 |
+| {code}max_length{/code} | 文字列の切り詰め長さ |
+| {code}pattern{/code} | 文字列が一致すべき正規表現。例: {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | {code}enum{/code} の候補値 |
+::end
+
+値は {code}config/plugins/<slug>.settings.json{/code} に保存され、プラグインのディレクトリ内ではありません。プラグインをアップグレードしても上書きされません。読み書き:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+コマンドラインからも変更できます:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* パスはプラグインの {code}assets/{/code} ディレクトリからの相対です。{code}styles{/code} は {code}.css{/code} だけを、{code}scripts{/code} は {code}.js{/code} だけを受け付けます。
+::* {code}deps{/code} は同種の別ファイルを指して順序を保証します。書き間違えてもログに記録されるだけで、リソースは失われません。
+::* {code}when{/code} はパスのワイルドカードで、{code}*{/code} は任意の文字に一致します。書かない場合は全サイトで読み込まれます。{code}/admin*{/code} は {code}/admin{/code} と {code}/admin/users{/code} の両方に一致します。
+::* {code}priority{/code} が小さいものが先に出力されます。比較は依存関係のないリソース同士の間でのみ行われます。
+::* {code}boot{/code} 内で {code}Plugins::style(){/code} / {code}Plugins::script(){/code} を使った動的登録も引き続きできます。両者はマージされ、重複は取り除かれます。
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* ドットを含まないタスク ID には自動的に {code}<slug>.{/code} プレフィックスが付きます。{code}every{/code} は秒単位で、最小 30 です。
+::* {code}daily_at{/code} はサイトのタイムゾーンの {code}HH:MM{/code} を使います。{code}every{/code} とはどちらか一方を選びます。
+::* タスクは管理画面の設定ページのタスク一覧に表示され、{code}php bin/nomen schedule run{/code} でも実行されます。
+::* より細かい制御（動的登録、条件付きタスクの追加）が必要なら、{code}schedule.tasks{/code} フックも引き続き使えます。
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code} のときだけ実行され、通常のリクエストでは触れられません。
+::* 順序: マイグレーション → {code}install{/code}（初回のみ） → {code}enable{/code}。{code}enable{/code} は最初のインストールかを示す引数を 1 つ受け取ります。
+::* {code}upgrade($from, $to){/code} はマニフェストのバージョン番号が変わったときだけ呼ばれます。{code}uninstall($purge){/code} の {code}$purge{/code} は、サイト運営者がサイトの設定を消去するよう要求したことを意味します。
+::* コールバックが例外を投げると有効化 / 無効化は中止され、{code}enabled{/code} リストは書き込まれません。
+::* 詳細とロールバック方法は {link:lifecycle.md|ライフサイクル} を参照。
+
+:: よくある間違い
+
+::table
+| 症状 | 原因 |
+| --- | --- |
+| プラグイン一覧に {code}有効だが読み込みに失敗{/code} と表示され、ログが「呼び出し不可」と言っている | {code}hooks{/code} のクラス名またはメソッド名の書き間違い、あるいは {code}autoload{/code} プレフィックスが {code}namespace{/code} と一致していない |
+| 変更したのに反映されない | ファイルはあるが {code}enabled{/code} に追加されていない。または opcache が更新されていない |
+| {code}plugin.json{/code} に {code}specialPages{/code} を書いたのに 404 | キー名の大文字小文字が問題なければ、{code}handler{/code} が呼び出し可能か確認してください。特別ページの slug は小文字で一致します |
+| 中文サイトでも説明が英語のまま | {code}i18n/zh-hans.json{/code} にこの項目が無い。{code}description{/code} のキーは英語の原文そのものです |
+::end
+
+設定 / 環境変数を読むとき、0 が正当な値になるキー（スイッチの上限など）では {b}{code}?:{/code} でフォールバックしないでください{/b}。PHP では {code}"0"{/code} は falsy なので、ユーザーが設定した 0 は黙ってデフォルト値に戻り、エラーも見えません。配列の読み取りには {code}??{/code} を使い、環境変数は明示的な空チェックをします:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

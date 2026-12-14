@@ -1,0 +1,188 @@
+<h1>Layout</h1>
+
+Il layout è l'involucro della pagina: {code}<html>{/code}, head, intestazione, piè di pagina e script. Il template del core gestisce solo il corpo; {code}Response::view(){/code} renderizza il corpo in una stringa, la inserisce in {code}$content{/code}, poi fa {code}require{/code} del layout.
+
+I tre layout hanno responsabilità diverse e anche stili di scrittura diversi:
+
+::table
+| Layout | Caratteristiche |
+| --- | --- |
+| {code}default{/code} | Output PHP completo: navigazione dell'intestazione, piè di pagina, drawer mobile e script — tutto qui |
+| {code}app{/code} | Solo punto di montaggio e risorse; la shell dell'interfaccia è renderizzata dai componenti frontend |
+| {code}admin-app{/code} | Come sopra, per l'area di amministrazione |
+::end
+
+:: Layout default
+
+La struttura scheletro della versione skeleton ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: Le quattro righe da non dimenticare
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} si occupa di emettere i meta del core — generator / versione / skin / lingua — oltre ai contenuti head dei plugin. Se manca, questi tag spariranno.
+::* {code}body.start{/code} / {code}body.end{/code} sono i punti in cui i plugin aggiungono script e overlay.
+::* Il terzo parametro è il nome del layout ({code}default{/code} / {code}app{/code} / {code}admin{/code}); i plugin lo usano per distinguere: "questa riga la aggiungo solo nel layout app".
+
+{code}Csrf::field(){/code} emette un campo nascosto CSRF globale; gli script frontend ne ricavano il token. {b}Non saltatelo.{/b}
+
+::: Quali variabili ci sono
+
+::table
+| Variabile | Descrizione |
+| --- | --- |
+| {code}$content{/code} | Corpo della pagina, da emettere obbligatoriamente |
+| {code}$title{/code} | Titolo della pagina, potrebbe non essere impostato |
+| {code}$extraCss{/code} | Array di URL di stili aggiuntivi, potrebbe essere vuoto |
+| {code}$extraJs{/code} | URL di script aggiuntivi, potrebbero non esserci |
+::end
+
+La composizione di {code}$title{/code} è identica a quella del core:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: Navigazione
+
+Le voci di navigazione sono fornite da {code}Nav::items($userId){/code}; ci aggiungono sia il core sia i plugin — non scriverle a mano nel layout:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+Ogni voce ha {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code}. {code}key{/code} serve per trattamenti speciali (per esempio {code}notifications{/code} per aggiungere il conteggio dei non letti).
+
+::: Piè di pagina
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+Cerca prima {code}config/footer.php{/code} (quello modificato dall'amministratore del sito); se non c'è, usa {code}partials/footer.php{/code} della skin corrente. Quindi {b}la skin deve includere un {code}partials/footer.php{/code}{/b}: altrimenti, se l'amministratore non l'ha configurato, il piè di pagina è vuoto.
+
+Le variabili disponibili nel frammento: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}.
+
+::: Lingua e RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+Le lingue RTL devono caricare gli stili speculari:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+Il selettore di lingua appare solo quando il cambio è consentito:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: Drawer mobile
+
+{code}_mobile_menu{/code} è un frammento del core; la skin può sovrascriverlo. Uso:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+Se non vuoi il drawer, semplicemente non lo emetti; nel core non c'è nessun altro punto che dipende da esso.
+
+::: Cambio tema
+
+In {code}app.js{/code} del core c'è {code}toggleTheme(){/code}; basta aggiungere un pulsante nel layout:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+Niente flash al primo caricamento: imposta {code}data-theme{/code} con uno script inline prima del CSS (skeleton e skin ufficiale hanno entrambi questo pezzo, basta copiarlo).
+
+:: Layout app / admin-app
+
+Questi due emettono solo lo scheletro del documento e le risorse; l'interfaccia è renderizzata dal frontend:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} si occupa di trovare il nome file con hash corretto tra gli artefatti di build — non scrivere a mano {code}/assets/dist/app-xxxx.js{/code}.
+::* Per la versione admin sostituisci con {code}src/entries/admin.js{/code} e aggiungi {code}admin.css{/code} nell'head.
+::* In queste due pagine {b}non{/b} emettere intestazione e piè di pagina PHP: le disegnano da sole i componenti Vue; la navigazione duplicata si sovrapporrebbe in due strati.
+::* Aggiungi {code}<meta name="robots" content="noindex">{/code}: le pagine dopo il login non dovrebbero essere indicizzate.
+
+:: Checklist
+
+::* [ ] I tre layout ci sono tutti
+::* [ ] I tre hook {code}layout.*{/code} sono chiamati e il terzo parametro è corretto
+::* [ ] {code}$content{/code} viene emesso
+::* [ ] {code}Csrf::field(){/code} prima di {code}</body>{/code}
+::* [ ] {code}Footer::render(){/code} è chiamato e {code}partials/footer.php{/code} esiste
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} sono entrambi iterati ed emessi (è così che si caricano le risorse dei plugin)
+::* [ ] Gli stili RTL sono collegati
+::* [ ] Sul mobile la navigazione non si accartoccia

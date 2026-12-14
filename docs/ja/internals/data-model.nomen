@@ -1,0 +1,140 @@
+<h1>データモデル</h1>
+
+テーブルは 30 枚で、中心は {code}users{/code} です。テーブル間には{b}外部キー制約がありません{/b}。参照関係はアプリケーション層で管理します。これにより、ユーザー削除・DB 移行・テストデータ投入が制約に妨げられることはありませんが、
+その代わりに孤児行（オーファン行）は自分で掃除する必要があります。
+
+:: アカウント
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+権限にはもう一枚、{code}group_rules{/code} があります。管理画面の「権限」ページで書き込む上書き許可（グループ × 能力 = 許可 / 拒否）で、グループ名で {code}user_groups{/code} と関連づき、
+特定のユーザーには紐づきません。
+
+ハマりやすい点がいくつかあります:
+
+::* {code}users.email{/code} は{b}旧フィールド{/b}で、複数メールの実データは {code}user_emails{/code} にあります。「検証済みメールがあるか」を判断するには両方を確認してください。
+::* {code}users.unid{/code} は 26 文字の ULID で、{b}外部にはこれだけを公開します{/b}。{code}users.id{/code} は引き続き自動採番の主キーで、プラグインやフックは常に int を参照します。
+::* {code}email_verified{/code} は主メールだけを対象にします。子どもアカウントに自分のメールがない場合は、保護者の確認で進めます（{code}FamilyHelper::guardianConfirmed(){/code}）。
+::* デバイスは「見かけたら記録」方式で、ホワイトリストではありません。{code}trusted_at{/code} は二段階認証のポリシー判定にしか影響しません。
+
+:: サードパーティの ID と sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+{code}user_app_subjects{/code} は OIDC の要です。{b}{code}sub{/code} はアプリごとに生成されます{/b}。同じユーザーでもアプリが違えば sub は異なるため、アプリ間で sub を使ってアカウントを紐づけることはできません。
+{code}users.id{/code} を連携先に渡さないでください。
+
+メール検証済みのサードパーティ ID は、同じメールのアカウントに自動で統合されます。未検証またはメール未提供の場合は新しいアカウントを作成します。
+
+:: オープンプラットフォーム
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+トークンのテーブルには{b}平文は保存しません{/b}。平文がアプリに返されるのは発行時の一度きりで、その後失くしたら再認可するしかありません。
+
+:: 家族と復旧
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+{code}account_recovery_requests{/code} には、使い捨ての復旧トークン（ハッシュ）と証明資料のパスが入っています。申立の審査が通ると、7 日間有効な使い捨てリンクが送られ、
+使用済みになると失効します。
+
+:: サイト運用
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+{code}cache_items{/code} と {code}plugin_migrations{/code} は{b}失っても問題ありません{/b}。キャッシュを消しても業務に影響せず、マイグレーション記録が消えると次回の {code}plugins migrate{/code} が再実行されます
+（そのため、マイグレーションスクリプトは再実行可能にするか、未実行であることを確認する必要があります）。
+
+:: 必ずバックアップすべきもの
+
+::table
+| テーブル | 失うとどうなるか |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | アカウントがすべて消える |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | ユーザーの二段階認証と生体認証がすべて無効になり、復旧フローしか残らない |
+| {code}oauth_clients{/code} | すべての連携先が即座に無効になる |
+| {code}site_settings{/code} | 管理画面の設定が {code}config/{/code} の既定値に戻る |
+| {code}activity_logs{/code} / {code}notifications{/code} | 履歴は失われるが、業務には影響しない |
+::end
+
+{code}cache_items{/code} / {code}plugin_migrations{/code} が失われても、ほぼ気づきません。
+
+:: UNID のトレードオフ
+
+主キーは引き続き自動採番の int です。主キーを変えると、関連する全テーブル・プラグインの契約・フックの引数まで変更が必要になり、破壊的すぎます。そこで、別途 {code}unid{/code} 列を追加しました:
+
+::* 新規インストールの {code}schema.sql{/code} では {code}NOT NULL{/code} で、挿入コードが明示的に生成します（{code}Unid::generate(){/code}）。
+::* 既存サイトのアップグレードでは、マイグレーションで{b}NULL 許容{/b}の列を追加し、{code}php bin/nomen upgrade{/code} 内の {code}Unid::backfill(){/code} がバッチで埋めます（1 バッチ 500 行）。
+::* 管理画面の URL・ログ・CSV は UNID を使います。プラグインが受け取るのは引き続き int です。
+
+{code}unid{/code} を持つテーブルは、{code}users{/code}、{code}activity_logs{/code}、{code}account_recovery_requests{/code}、{code}family_groups{/code} です。
+他のテーブルは外部に番号を公開しないため、追加しません。
+
+:: 2 種類のデータベース
+
+{code}database/schema.sql{/code}（MySQL/MariaDB）と {code}database/schema.sqlite.sql{/code}（SQLite）は{b}並行して保守{/b}されており、
+マイグレーションスクリプトもペアになっています（{code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code}）。
+
+SQL を書くときは、両者の違いに注意してください:
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | なし |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + アプリケーション層での検証 |
+::end
+
+テーブル構造を変更するときは{b}両方のファイルを変更{/b}し、ローカルで両方とも一度は実行してから納品してください。CI は SQLite しか実行しないため（{code}tests/run.php{/code}）、
+MySQL の構文エラーは自分でローカル検証する必要があります。
+
+:: クエリ
+
+プラグインが自分のテーブルを参照するときは、{code}Database::getInstance(){/code} で PDO を取得し、サイトのドライバに従います:
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+3 つのルール:
+
+::* {b}必ずプリペアドステートメントを使う{/b}。ユーザー入力を SQL に直接組み込まないこと。
+::* ループ内で DB を引かない（1 回が終わらないうちにまた引くようなやつ）。{code}IN (...){/code} で一度に取得するか、キャッシュを使うこと。
+::* 大きなテーブルのページングは {code}WHERE id < :last ORDER BY id DESC LIMIT n{/code} を使い、{code}LIMIT offset, n{/code} は使わないこと。後ろのページほど遅くなります。

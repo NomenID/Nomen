@@ -1,0 +1,134 @@
+<h1>リバースプロキシとCDN</h1>
+
+nginx + Cloudflare の背後に置くのが最も一般的なデプロイ構成です。このページは「必ずペアで設定すべき箇所」と「異常が出たときに確認する箇所」をまとめたものです。
+
+:: root は public を指す
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+::end
+
+{b}root は {code}public/{/code} でなければなりません{/b}。プロジェクトルートではありません。プロジェクトルートには {code}config/{/code}、{code}docs/{/code}、{code}data/{/code} があり、誤って指定するとサイト全体のパスワードと設定が
+ダウンロードできてしまいます。
+
+:: Pretty URL
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+::* {code}try_files{/code} がない場合：トップページしか開けず、{code}/login{/code} はすべて 404 になります。
+::* {code}$uri/{/code} がない場合：ディレクトリ型のアドレス（{code}/w/{/code}）が 404 になります。
+::* 宝塔：サイト設定 → Pretty URL の欄に、この一節を貼り付けます。
+
+Pretty URL を使わないサイトでは、{code}config/installed.php{/code} の {code}app.pretty_urls{/code} を {code}false{/code} に設定し、{code}index.php?page={/code} を使用します。
+
+:: 必ず通す必要がある 2 つのパス
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{b}{code}/plugin-assets/{/code}{/b}：多くのパネルの vhost には {code}location ~ .*\.(js|css)?${/code} が組み込まれており、PHP より先にディスク上で
+{code}/plugin-assets/xxx/portal.css{/code} を探してしまい、見つからなければ 404 になります。症状は「ページは開けるが、プラグインのスタイルとスクリプトがすべて失われる」です。
+{code}^~{/code} の接頭辞マッチは正規表現より優先されるため、必ず PHP に到達します。
+
+{b}{code}/.well-known/{/code}{/b}：OIDC のディスカバリードキュメントです。通していない場合の症状は「ディスカバリードキュメントが 404 になるが、他の OAuth エンドポイントは正常」——連携側は
+最初のステップで詰まり、しかも OIDC を実装していないように見えます。
+
+:: 実際の IP
+
+セッション、レート制限、ログイン保護はすべて IP 単位で計算されます。前面に CDN があると、PHP から見えるのはすべて CDN の IP になり、サイト全体が 1 つのレート制限バケットを共有しているのと同じことになります。
+
+::code nginx
+set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+real_ip_header CF-Connecting-IP;
+::end
+
+設定後、ログで 1 件確認し、訪問者の IP が記録されていることを確かめてください。{b}{code}X-Forwarded-For{/code} の最初のセグメントは信頼しないでください{/b}。これはクライアントが自由に書けるもので、
+Cloudflare は実際の IP を {code}CF-Connecting-IP{/code} に入れます。
+
+レート制限の落とし穴：{code}login_ip_hard_limit{/code} は毎分 20 回です。CDN が実際の IP を透過しない場合、同じオフィスの人が同時にログインするだけで発動します。
+
+:: キャッシュ
+
+::table
+| 内容 | キャッシュすべきか |
+| --- | --- |
+| HTML ページ | キャッシュしない（動的、セッション状態を持つ） |
+| {code}/css/*{/code} {code}/js/*{/code} {code}/assets/*{/code} | キャッシュする、{code}?v={/code} でバージョンを変える |
+| {code}/plugin-assets/*{/code} | キャッシュする、バージョンはファイルの変更時刻 |
+| {code}/.well-known/*{/code} | 短いキャッシュ（5 分）で十分 |
+| {code}/oauth/*{/code} {code}/api/*{/code} | 絶対にキャッシュしない |
+::end
+
+Cloudflare はデフォルトで、拡張子が静的リソースに見えるレスポンスをキャッシュします。{b}あるアドレスがキャッシュされているか、それともオリジンに戻っているかを判断するには{/b}：
+
+::code bash
+curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
+# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
+::end
+
+{code}BYPASS{/code} はエラーではなく、今回はキャッシュを使わずにオリジンへ戻ったことを意味します；{code}DYNAMIC{/code} は動的コンテンツなのでキャッシュされません。
+
+{b}404 もキャッシュされます{/b}（オリジンが 404 に {code}Cache-Control{/code} を付けている場合）。修正後も古いアドレスが 404 のままなら、まず {code}cf-cache-status{/code} を確認してください。
+回避策は {code}?v={/code} を変えて URL を変えてしまうことです。
+
+静的リソースに {code}Set-Cookie{/code} が付いている場合（一部の WAF が付けます）、CF はキャッシュしません。これはパネルの WAF の動作であり、Nomen の問題ではありません。
+
+:: HTTPS
+
+::* 全サイトを HTTPS にし、HTTP は 301 でリダイレクトします。{code}base_url{/code} には {code}https://{/code} を設定します。
+::* {code}webauthn_origin{/code} はブラウザのアドレスバーと一致させる必要があります。そうしないと生体認証の登録が失敗します（{code}SecurityError{/code}）。
+::* OAuth の {code}redirect_uri{/code} も https である必要があります（{code}localhost{/code} を除く）。
+
+:: サブパスでのデプロイ
+
+{b}推奨しません{/b}が、動かすことはできます：
+
+::code nginx
+location /nomen/ {
+    alias /www/wwwroot/nomen/public/;
+    try_files $uri $uri/ /nomen/index.php$is_args$args;
+}
+::end
+
+同時に {code}config/brand.php{/code} の {code}base_url{/code} に {code}/nomen{/code} を含める必要があります。そうしないと、生成されるリンク、canonical、OAuth コールバックがすべて
+ルートパスを指してしまいます。多くの箇所で絶対パスを組み立てているため、サブパスでは漏れる場所が発生しやすくなります；サブドメインにできるならサブドメインにしましょう。
+
+:: ファイル権限
+
+::code bash
+chown -R www:www /www/wwwroot/<站点>
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+::end
+
+書き込みが必要なディレクトリ：{code}data/{/code}、{code}public/assets/{avatars,recovery,develops}/{/code}、{code}public/assets/skins/{/code}。
+リリースパッケージから展開されたファイルは 666 になっていることが多く、公開前に一律 644 に変更してください。
+
+:: パネルによるよくあるブロック
+
+::* {b}{code}.user.ini{/code} が {code}chattr +i{/code}{/b} でロックされている場合：{code}rsync --delete{/code} はエラー番号 23 を報告するので、デプロイ時には除外してください。
+::* {b}機密ファイル規則が末尾でブロックする{/b}：{code}/license{/code}、{code}/w/changelog{/code} のようなアドレスが規則に該当し、ページにコンテンツはあるのにステータスコードが 404 になることがあります。
+   許可はサイトの extension conf に記述します。
+::* {b}パネルが vhost を書き換える{/b}：パネルでサイト設定を変更した後、{code}grep{/code} で上記のセクションがまだ残っているか確認してください。
+
+:: チェックリスト
+
+::* [ ] root が {code}public/{/code} を指している
+::* [ ] {code}try_files{/code} に {code}$uri/{/code} が含まれている
+::* [ ] {code}/plugin-assets/{/code} と {code}/.well-known/{/code} が通る
+::* [ ] CDN が実際の IP を透過している
+::* [ ] HTML はキャッシュせず、静的リソースに {code}?v={/code} を付ける
+::* [ ] {code}base_url{/code} / {code}webauthn_origin{/code} が実際のアドレスと一致している
+::* [ ] ファイルの所有者が {code}www:www{/code}、ファイル 644、ディレクトリ 755

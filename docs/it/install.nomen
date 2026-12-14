@@ -1,0 +1,210 @@
+<h1>Installazione</h1>
+
+Due modi per installare: la procedura guidata web (consigliata) e la riga di comando. Dopo l'installazione alcune cose sono obbligatorie; saltarle lascia problemi nascosti.
+
+:: Requisiti di ambiente
+
+::table
+| Voce | Requisito | Comando di verifica |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| Estensioni | {code}openssl{/code}, {code}pdo_mysql{/code} o {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| Estensioni opzionali | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | come sopra |
+| Database | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| Server web | nginx (anche Apache va bene; gli esempi usano nginx) | — |
+::end
+
+Le estensioni opzionali mancanti causano una {b}degradazione{/b}, non un errore: senza {code}gd{/code} l'upload degli avatar diventa inserimento di un link, senza {code}fileinfo{/code} si decide dall'estensione del file,
+senza {code}redis{/code} sessioni e cache ripiegano sui file. {code}php bin/nomen doctor{/code} elenca le capacità attualmente disponibili.
+
+Anche Argon2 è opzionale: se PHP non è compilato con Argon2, le password passano automaticamente a bcrypt, con una riga
+{code}[SECURITY] configurazione hash password degradata{/code} nel log. Su host con poca memoria puoi impostare
+{code}memory_cost{/code} a 19456 (19 MiB) in {code}config/passwords.php{/code} e continuare a usare Argon2id.
+
+:: 1. Metti i file
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<version>.zip -d nomenid
+::end
+
+{b}Punta la web root a {code}public/{/code}, non alla root del progetto.{/b} Se sbagli, {code}config/{/code} e {code}data/{/code} sono tutti scaricabili.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Senza {code}try_files{/code} si apre solo la home; senza {code}/plugin-assets/{/code} tutti gli stili dei plugin spariscono; senza {code}/.well-known/{/code} il documento di discovery OIDC va in 404.
+
+:: 2. Permessi
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+I file estratti dal pacchetto di rilascio sono spesso 666; {b}vanno cambiati in 644{/b}, altrimenti pannello e script non possono modificarli, e potrebbero essere trattati come eseguibili.
+
+:: 3. Avvia la procedura guidata di installazione
+
+Apri la root del sito nel browser; fa un 302 verso {code}/nomen-install/{/code}. I passaggi:
+
+::# {b}Controllo ambiente{/b}: estensioni, permessi di scrittura delle directory, versione PHP. Sistema prima quelli in rosso.
+::# {b}Database{/b}: inserisci host, nome del database, account, password. {b}Usa un account dedicato per questo database, non root{/b}.
+::# {b}Informazioni sul sito{/b}: nome del sito, indirizzo (che inizia con {code}https://{/code}, senza barra finale), lingua predefinita, se il cambio di lingua è consentito.
+   Questo passaggio ha anche l'interruttore "indirizzi brevi" — spegnilo se il server non ha il rewrite degli URL puliti configurato.
+::# {b}Amministratore{/b}: account, email, password.
+::# {b}Estensioni{/b}: spunta i plugin da abilitare.
+::# {b}Email{/b}: SMTP. Può restare vuoto, si compila dopo nell'admin.
+::# {b}Conferma{/b}: ricontrolla, poi clicca su installa.
+
+Dopo l'installazione, elimina o rinomina {code}public/nomen-install/{/code} (facoltativo, ma consigliato per i siti pubblici).
+
+:: 4. Obbligatorio dopo l'installazione
+
+::: 1. Imposta il pepper
+
+::code env
+APP_PEPPER=<64 caratteri casuali>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}Una volta che esistono utenti, il pepper non va mai più cambiato{/b}: partecipa a ogni hash di password — cambiarlo blocca tutti fuori senza via di ritorno.
+L'installer ne genera uno, ma {b}quando migri un sito vecchio da un altro programma, assicurati che sia impostato{/b}. Se non lo è, il log errori mostra
+{code}[SECURITY] APP_PEPPER non configurato{/code}.
+
+::: 2. Spegni il debug
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. Configura SMTP
+
+Funziona anche senza, solo che non invia (attivazione della registrazione, recupero password e notifiche vengono tutti saltati in silenzio).
+
+::: 4. Controlla tutto
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://your-site.example/api/version
+::end
+
+{code}doctor{/code} riferisce su connessione al database, permessi delle directory, pepper ed estensioni opzionali.
+
+Plugin come GeoIP e ricerca richiedono dipendenze extra (geoip2 / mmdb, un motore di ricerca esterno); senza, girano comunque, solo con le funzionalità a vuoto;
+come installarli è in {link:plugins/index.md|plugin ufficiali}.
+
+:: 5. Installazione da riga di comando
+
+Non vuoi la procedura guidata web:
+
+::code bash
+php bin/nomen install
+::end
+
+Fa le stesse domande in modo interattivo. Adatto a deployment scriptati; dopo si applicano le stesse quattro cose di cui sopra.
+
+:: 6. Aggiornamento
+
+Dal 1.9.1 si consiglia {code}bin/nomen deploy{/code}: condivide le regole con l'aggiornamento automatico — prima un dry run, poi su conferma backup automatico, salto dei file privati del sito ed esecuzione delle migrazioni.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<version>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<version>.zip
+::end
+
+Se sovrascrivi a mano:
+
+::code bash
+# 1. Backup
+mysqldump --single-transaction -u<user> -p <db> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. Sostituisci i file, escludendo questi
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini (bloccato da chattr +i)
+#    config/autoupdate.php (se hai cambiato sorgente aggiornamenti / backup / pianificazione)
+#
+#    Le liste enabled in plugins.php e skins.php sono configurazione del sito, non template del pacchetto —
+#    essere sovrascritti dal pacchetto ripristina i plugin / skin da te abilitati ai valori predefiniti.
+
+# 3. Migra
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. Verifica
+curl -s https://your-site.example/api/version
+::end
+
+Il sito può anche eseguire {link:ops/auto-update.md|l'aggiornamento automatico} da solo: prima fa il backup di database e file, poi sovrascrive, migra e torna.
+
+I dettagli dell'aggiornamento e "cosa conta come modifica che rompe" sono in {link:internals/compatibility.md|compatibilità e aggiornamenti}.
+
+:: 7. Eseguirne uno in locale
+
+Gira anche senza nginx; il server integrato di PHP basta:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} simula il {code}try_files{/code} di nginx:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// Il server integrato di PHP imposta SCRIPT_NAME al percorso richiesto stesso per gli indirizzi con estensione;
+// sotto nginx reale è /index.php. Senza questa correzione, /plugin-assets/*.css e /sitemap.xml vanno in 404.
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: Risoluzione dei problemi
+
+::table
+| Sintomo | Causa |
+| --- | --- |
+| Tutte le pagine 404, si apre solo la home | manca {code}try_files{/code} |
+| Gli indirizzi di directory ({code}/w/{/code}) 404 | a {code}try_files{/code} manca {code}$uri/{/code} |
+| Tutti gli stili dei plugin spariti, le pagine si aprono | il vhost ha {code}location ~ .*\.(js|css)?${/code} che intercetta prima del PHP; aggiungi {code}^~ /plugin-assets/{/code} |
+| 500 con {code}[nomen] [xxxxxxxx]{/code} nel log | fai grep del log errori con quel numero |
+| Continua a fare 302 verso {code}/nomen-install/{/code} | {code}config/installed.php{/code} non generato; installazione non completata |
+| Nessuno riesce ad accedere | il pepper è cambiato, oppure database e {code}installed.php{/code} non corrispondono |
+| Il cinese diventa punti interrogativi | la connessione al database non è utf8mb4 |
+::end
+
+:: Lista di controllo
+
+::* [ ] root punta a {code}public/{/code}
+::* [ ] {code}try_files{/code} include {code}$uri/{/code}; {code}/plugin-assets/{/code} e {code}/.well-known/{/code} lasciati passare
+::* [ ] Proprietario dei file {code}www:www{/code}, 644; directory scrivibili 775
+::* [ ] {code}APP_PEPPER{/code} è un valore casuale conservato in un luogo sicuro
+::* [ ] {code}APP_DEBUG{/code} spento
+::* [ ] SMTP configurato (o volutamente non si invia)
+::* [ ] {code}/api/version{/code} risponde
+::* [ ] Script di backup pianificato

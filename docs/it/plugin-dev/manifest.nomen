@@ -1,0 +1,371 @@
+<h1>Campi del manifest</h1>
+
+{code}plugin.json{/code} è JSON rigoroso (niente commenti {code}//{/code} — una sola riga sbagliata e l'intero plugin non si carica). Come minimo servono {code}name{/code}, {code}version{/code} e
+almeno uno tra {code}autoload{/code} / {code}boot{/code}; il resto lo aggiungi secondo necessità.
+
+Il manifest dello scheletro (skeleton):
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: Panoramica dei campi
+
+::table
+| Campo | Tipo | Descrizione |
+| --- | --- | --- |
+| {code}name{/code} | Stringa | Nome visualizzato, elencato su {code}/special/version{/code} |
+| {code}version{/code} | Stringa | La versione propria del plugin, indipendente dalla versione del nucleo |
+| {code}description{/code} | Stringa | {b}Scrivilo come frase sorgente in inglese{/b}; al rendering passa da {code}t(){/code}; le traduzioni vanno in {code}i18n/<lingua>.json{/code} |
+| {code}license{/code} | Stringa | Identificatore SPDX, ad esempio {code}Apache-2.0{/code}, {code}GPL-3.0-only{/code} |
+| {code}author{/code} | Array | Nome(i) dell'autore, uno o più |
+| {code}homepage{/code} | Stringa | URL della pagina di presentazione del plugin, linkata da {code}/special/version{/code} |
+| {code}requires.Nomen{/code} | Stringa | Vincolo di versione come {code}>=1.2.0{/code}, {code}>=1.5{/code}; se non rispettato, l'intero plugin viene saltato |
+| {code}requires.php{/code} | Array | Estensioni PHP richieste; se ne manca una, viene saltato, es. {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | Oggetto | PSR-4: prefisso dello spazio dei nomi → directory, relativa alla radice del plugin |
+| {code}boot{/code} | Array | {code}[classe, metodo]{/code}, chiamato una volta dopo tutte le registrazioni |
+| {code}hooks{/code} | Oggetto | Nome evento → callback, vedi {link:hooks.md|Hook} |
+| {code}nomenCode{/code} | Oggetto | Registrare tag / funzioni / direttive NomenCode nel manifest |
+| {code}provides{/code} | Oggetto | Hook che attiverai tu → descrizione; devono iniziare con lo slug del plugin più un punto; vedi {link:hooks.md#i-tuoi-hook|I tuoi hook} |
+| {code}specialPages{/code} | Oggetto | Pagine {code}/special/<slug>{/code} |
+| {code}adminPages{/code} | Oggetto | Pagine {code}/admin/<slug>{/code} |
+| {code}mounts{/code} | Oggetto | Dichiarazioni di punti di montaggio pubblici; la pagina «Punti di montaggio dei plugin» dell'amministrazione mostra e modifica i percorsi |
+| {code}requires.plugins{/code} | Oggetto | Altri plugin da cui dipendi, che determinano l'ordine di caricamento; se mancano, non viene caricato |
+| {code}requires.message{/code} | Stringa | Spiegare i prerequisiti in NomenCode; senza, l'amministrazione elenca lo stato automaticamente dalle dipendenze |
+| {code}permissions{/code} | Oggetto | Dichiarare capacità (abilities) e concessioni predefinite |
+| {code}settings{/code} | Oggetto | Dichiarare i campi di configurazione; il nucleo li valida e li salva |
+| {code}assets{/code} | Oggetto | Dichiarare stili / script con dipendenze e condizioni di pagina |
+| {code}schedule{/code} | Oggetto | Dichiarare attività pianificate |
+| {code}lifecycle{/code} | Oggetto | Callback di abilitazione / disabilitazione / aggiornamento / disinstallazione |
+::end
+
+:: I due tipi di requires
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+Il confronto delle versioni usa il {code}version_compare{/code} di PHP; tutte le forme come {code}>={/code}, {code}<{/code} e {code}^{/code} sono riconosciute. Nei numeri di versione quick-build ({code}1.5.0+qb.20261112{/code}) la parte dopo {code}+{/code} viene rimossa prima del confronto, quindi sviluppare contro una versione qb non richiede modifiche ai vincoli.
+
+{b}Un requisito non soddisfatto non produce una pagina di errore{/b} — solo una riga in {code}error_log{/code}, e {code}php bin/nomen plugins list{/code} mostra {code}non abilitato{/code} o {code}abilitato ma caricamento non riuscito{/code}. Se ti chiedi perché un plugin non reagisce, inizia da qui.
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+Il prefisso deve terminare con {code}\\{/code} (una barra rovesciata con escape nel JSON). La classe {code}Nomen\Plugin\Example\Hooks{/code} corrisponde a {code}src/Hooks.php{/code}. Nome file e nome classe devono coincidere esattamente, maiuscole incluse — Linux è sensibile alle maiuscole, e i test in minuscolo su Windows ingannano.
+
+Un plugin può registrare più prefissi, oppure scriverne uno che non ha bisogno di alcuna directory {code}src/{/code} (funzioni hook pure scritte dentro {code}boot{/code}).
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+Ordine di registrazione: {code}autoload{/code} → {code}hooks{/code} → {code}provides{/code} (solo registrazione) → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b}. Quindi {code}boot{/code} può usare direttamente tutto ciò che è già registrato, ma il codice nei hook non può dare per scontato che {code}boot{/code} sia già stato eseguito (viene eseguito per ultimo).
+
+{code}boot{/code} è adatto per: registrare rotte ({code}Plugins::route(){/code}), registrare pagine di amministrazione ({code}Admin::page(){/code}), registrare comandi ({code}Plugins::command(){/code}) e registrare driver di cache ({code}Cache::registerDriver(){/code}).
+
+Non adatto per: query al database, invio di email, scrittura di log. {code}boot{/code} viene eseguito a ogni richiesta.
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* L'indirizzo è {code}/special/<slug>{/code}; lo slug è la chiave qui.
+::* {code}title{/code} va scritto come frase sorgente in inglese e passa da {code}t(){/code} al rendering.
+::* {code}access{/code} accetta solo {code}public{/code} e {code}admin{/code}. {code}admin{/code} richiede un amministratore con accesso effettuato; altrimenti 302 alla pagina di accesso o 403.
+::* {code}handler{/code} restituisce una stringa HTML; il nucleo la inserisce nel guscio della pagina speciale ({code}templates/special.php{/code}).
+
+Dettagli in {link:pages-and-routes.md|Pagine e rotte}.
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} come stringa è il testo del menu; come {code}false{/code} la pagina resta fuori dal menu (raggiungibile solo direttamente su {code}/admin/<slug>{/code}).
+::* {code}group{/code} è il nome del gruppo nella barra laterale; senza, la pagina resta piatta accanto alle pagine del nucleo.
+::* Più piccolo è {code}order{/code}, più avanti appare.
+
+Dettagli in {link:admin-pages.md|Pagine di amministrazione}.
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+Un punto di montaggio è una {b}dichiarazione di un punto di ingresso pubblico{/b}, non una rotta. La sua funzione: la pagina «Punti di montaggio dei plugin» dell'amministrazione elenca quale indirizzo occupa il plugin e il proprietario del sito può cambiare il percorso; la modifica viene riscritta in {code}config/plugins/<slug>.json{/code} e il plugin la rilegge con {code}Plugins::config(){/code}.
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+Le rotte vere vengono comunque registrate in {code}boot{/code} con {code}Plugins::route(){/code}, prendendo il percorso da {code}mountUrl(){/code} — non scriverlo a mano.
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* All'avvio l'ordine viene ordinato secondo questa tabella; i plugin da cui dipendi si caricano per primi.
+::* Una dipendenza non installata, non abilitata o con versione non soddisfatta significa: {b}questo plugin non si carica affatto{/b}; il motivo appare in {code}error_log{/code} e in {code}plugins list{/code}.
+::* I vincoli si scrivono come {code}requires.Nomen{/code}: {code}>=1.4{/code}, {code}^1.4{/code}, {code}~1.4.2{/code}; la stringa vuota significa qualsiasi versione.
+::* Le integrazioni che «funzionano se c'è, e girano bene anche senza» non vanno qui; decidi con {code}class_exists{/code} / hook.
+
+:: requires.message
+
+Opzionale, un pezzo di NomenCode che spiega perché servono questi plugin. La pagina {code}/special/plugins{/code} dell'amministrazione lo renderizza come testo descrittivo; senza: con dipendenze vengono elencate etichette di stato (abilitato / non installato / versione troppo vecchia / caricamento non riuscito), e senza dipendenze appare «nessun requisito dei plugin».
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} va scritto come frase sorgente in inglese e passa da {code}t(){/code} prima del rendering; per tradurlo, copia l'intera frase (inclusa la sintassi {code}{}{/code}) nel {code}i18n/<lingua>.json{/code} proprio del plugin. La sintassi è in {link:../nomencode.md|NomenCode}.
+
+:: nomenCode
+
+Un plugin può registrare la propria sintassi NomenCode senza toccare il nucleo. Una volta installato, abilitato e con l'autoload agganciato, il nucleo lo registra da questa tabella:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}, callback {code}($inner, $context){/code}.
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:arg|arg}{/code}, callback {code}($args, $context){/code}.
+::* {code}directives{/code}: {code}@cite|...{/code}, valori uguali alle opzioni di {code}NomenCode::registerDirective(){/code}; per uso nudo scrivi {code}"bare": true{/code}.
+::* Un callback che restituisce una stringa viene escapato come testo semplice; restituire {code}['html' => ...]{/code} lo emette così com'è.
+::* Puoi anche chiamare {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} direttamente in {code}boot{/code}; stesso effetto. La sintassi è in {link:../nomencode.md|NomenCode}.
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* I nomi delle capacità usano lettere minuscole, cifre e punti; si consiglia un prefisso del plugin ({code}bookmarks.{/code}) per evitare collisioni con il nucleo o altri plugin.
+::* {code}label{/code} / {code}description{/code} sono chiavi di dizionario, passano da {code}t(){/code} al rendering.
+::* {code}defaults{/code} riempie solo i vuoti dove nessuno ha deciso: le regole scritte nell'amministrazione e {code}config/permissions.php{/code} lo superano entrambe. Un aggiornamento del plugin che cambia i valori predefiniti non ripristinerà silenziosamente le scelte del proprietario.
+::* Il controllo guarda ancora solo le capacità: il middleware di rotta riceve {code}['can:bookmarks.manage']{/code}, o nel codice {code}Gate::can('bookmarks.manage'){/code}.
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| Chiave | Descrizione |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | Usato quando non è stato salvato alcun valore; un valore non valido ricade sul predefinito del tipo e viene registrato |
+| {code}label{/code} / {code}description{/code} | Chiavi di dizionario |
+| {code}required{/code} | Rifiuta il salvataggio quando viene inviato vuoto |
+| {code}secret{/code} | Non viene ripresentato negli export dell'amministrazione; appare solo una maschera |
+| {code}min{/code} / {code}max{/code} | Intervallo per i campi numerici |
+| {code}max_length{/code} | Lunghezza di troncamento per le stringhe |
+| {code}pattern{/code} | La regex che la stringa deve rispettare, es. {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | Valori candidati per {code}enum{/code} |
+::end
+
+I valori vivono in {code}config/plugins/<slug>.settings.json{/code}, non nella directory del plugin, quindi un aggiornamento del plugin non li sovrascrive. Lettura e scrittura:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+Anche la riga di comando può cambiarli:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* I percorsi sono relativi alla directory {code}assets/{/code} del plugin; {code}styles{/code} accetta solo {code}.css{/code} e {code}scripts{/code} solo {code}.js{/code}.
+::* {code}deps{/code} garantisce l'ordine puntando a un altro file dello stesso tipo; un refuso viene solo registrato, la risorsa non va persa.
+::* {code}when{/code} è un jolly di percorso, {code}*{/code} corrisponde a qualsiasi carattere; senza, viene caricato in tutto il sito. {code}/admin*{/code} corrisponde sia a {code}/admin{/code} sia a {code}/admin/users{/code}.
+::* Più piccolo è {code}priority{/code}, prima viene emesso; il confronto avviene solo tra risorse senza relazione di dipendenza.
+::* Puoi anche continuare a registrare dinamicamente in {code}boot{/code} con {code}Plugins::style(){/code} / {code}Plugins::script(){/code}; i due modi si fondono e vengono deduplicati.
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* Gli id di attività senza punto ricevono automaticamente un prefisso {code}<slug>.{/code}; {code}every{/code} è in secondi, minimo 30.
+::* {code}daily_at{/code} usa il {code}HH:MM{/code} del fuso orario del sito; scegli o questo o {code}every{/code}.
+::* Le attività compaiono nell'elenco attività della pagina di configurazione dell'amministrazione e vengono eseguite anche da {code}php bin/nomen schedule run{/code}.
+::* Per più controllo (registrazione dinamica, attività condizionali), l'hook {code}schedule.tasks{/code} resta disponibile.
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* Girano solo da {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code}; le richieste normali non li toccano.
+::* Ordine: migrazioni → {code}install{/code} (solo la prima volta) → {code}enable{/code}. {code}enable{/code} riceve un argomento che dice se è la prima installazione.
+::* {code}upgrade($from, $to){/code} viene chiamato solo quando cambia la versione del manifest; il {code}$purge{/code} di {code}uninstall($purge){/code} significa che il proprietario del sito ha chiesto di ripulire la configurazione del sito.
+::* Un'eccezione in un callback interrompe l'abilitazione / disabilitazione; l'elenco {code}enabled{/code} non viene scritto.
+::* Dettagli e rollback in {link:lifecycle.md|Ciclo di vita}.
+
+:: Errori comuni
+
+::table
+| Sintomo | Causa |
+| --- | --- |
+| L'elenco dei plugin mostra {code}abilitato ma caricamento non riuscito{/code} e il log dice «non richiamabile» | Un nome di classe o metodo in {code}hooks{/code} è sbagliato, oppure il prefisso {code}autoload{/code} non corrisponde al {code}namespace{/code} |
+| Le modifiche non hanno effetto | I file esistono ma non sono stati aggiunti a {code}enabled{/code}; oppure opcache non è stato aggiornato |
+| {code}plugin.json{/code} dichiara {code}specialPages{/code} eppure 404 | Se le maiuscole della chiave sono giuste, controlla se {code}handler{/code} è richiamabile; gli slug delle pagine speciali corrispondono in minuscolo |
+| La descrizione è ancora in inglese sul sito cinese | {code}i18n/zh-hans.json{/code} manca di questa voce; la chiave di {code}description{/code} è la frase sorgente inglese stessa |
+::end
+
+Leggendo configurazione / variabili d'ambiente, per le chiavi dove 0 è un valore legittimo (come un limite superiore di un interruttore) {b}non usare {code}?:{/code} come fallback{/b} — in PHP {code}"0"{/code} è falsy, quindi un 0 impostato dall'utente ricade silenziosamente sul valore predefinito senza che si veda alcun errore. Usa {code}??{/code} per gli array e un controllo esplicito di vuotezza per le variabili d'ambiente:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

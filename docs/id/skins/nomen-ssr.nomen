@@ -1,0 +1,61 @@
+<h1>nomen-ssr (skin ringan)</h1>
+
+Tanpa langit berbintang, tanpa tumpukan kartu — teks lebih diutamakan, dibaca dalam kolom sempit. Beranda dan dokumentasi sama-sama dihasilkan langsung oleh PHP.
+
+::> {b}Sejak 2026-11-25 skin ini tidak lagi disertakan dalam paket rilis.{/b} Pasang secara manual jika diperlukan:
+::> {code}git clone https://github.com/NomenID/skin-nomen-ssr.git skins/nomen-ssr{/code},
+::> lalu tambahkan {code}nomen-ssr{/code} ke {code}enabled{/code} di {code}config/skins.php{/code}.
+::> Jika situs diupgrade dari paket lama, upgrade akan menghapus salinan lama yang ada di paket; jika masih ingin menggunakannya, pasang dulu, lalu tambahkan
+::> {code}skins/nomen-ssr{/code} ke {code}protect{/code} di {code}config/autoupdate.php{/code}.
+
+:: Struktur
+
+::code
+nomen-ssr/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：极简页头、窄栏正文、朴素页脚
+│   ├── app.php            应用区（仍然要 Vue 外壳）
+│   └── admin-app.php      后台
+├── partials/footer.php
+├── templates/home.php     覆盖核心首页，改成文字优先的版式
+└── i18n/
+::end
+
+:: Fitur
+
+::* {b}{code}templates/home.php{/code}{/b} menimpa beranda bawaan inti: judul, satu paragraf deskripsi, dan beberapa tautan — tanpa kartu kemampuan atau grup tombol.
+::* {b}Tanpa langit berbintang{/b}: tidak {code}require{/code} {code}_site_sky{/code}, jadi latar halaman cukup {code}--color-bg{/code}.
+::* {b}Kolom sempit{/b}: {code}max-width{/code} dipersempit dan jarak antar baris dilonggarkan, cocok untuk teks panjang.
+::* {b}Masih memakai CSS inti{/b}: tidak menulis stylesheet terpisah; berpindah ke skin ini hanya mengubah tata letak dan tampilan beranda.
+
+:: Kapan memilihnya
+
+::* Situs terutama untuk menulis dokumentasi (bersama plugin Pages) dan pengunjung datang untuk membaca.
+::* Server lemah dan ingin memuat lebih sedikit (tata letaknya tanpa hiasan berlebih).
+::* Tidak suka tampilan langit berbintang yang gelap.
+
+:: Perbedaan dari skin bawaan
+
+::table
+|  | nomen-2026 | nomen-ssr |
+| --- | --- | --- |
+| Latar langit berbintang | Ada | Tidak |
+| Beranda | Beranda bawaan inti (judul + tombol + bagian) | Ditimpa dengan tata letak yang mengutamakan teks |
+| Halaman autentikasi | Kartu di tengah | Gaya inti yang sama, kolom sempit |
+| Footer | Hak cipta + tautan + Powered by | Tiga hal yang sama, lebih polos |
+| Artefak front-end | Perlu | {b}Perlu{/b} (area aplikasi dan admin adalah Vue; bagian itu tidak bisa dihilangkan) |
+::end
+
+{b}Ini bukan skin «tanpa JS»{/b}: {code}/dashboard{/code}, {code}/settings{/code}, dan {code}/admin{/code} tetap aplikasi satu halaman Vue. Yang dihemat adalah hiasan layar pertama,
+bukan kerangka front-end.
+
+:: Jebakan
+
+::* {b}Menimpa {code}home.php{/code}{/b}: saat pemilik situs mengganti beranda menjadi «Halaman Pages» atau «Template kustom» dari area admin, penimpaan ini tidak lagi berlaku.
+::* {b}Kolom sempit + tabel lebar{/b}: tabel besar di dokumentasi meluber secara horizontal; gaya Pages sudah menangani ini, tetapi perhatikan {code}overflow-x: auto{/code} saat menulis template sendiri.
+::* {b}Jangan hapus {code}app.php{/code}{/b}: ada yang mengira «skin SSR tidak butuh Vue» lalu menghapusnya, akibatnya {code}/dashboard{/code} langsung 500.
+
+:: Sumber
+
+{url:https://github.com/NomenID/skin-nomen-ssr|https://github.com/NomenID/skin-nomen-ssr} (Apache-2.0)

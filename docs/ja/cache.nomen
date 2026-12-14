@@ -1,0 +1,158 @@
+<h1>キャッシュ</h1>
+
+キャッシュは高速化のための層であり、データストレージではありません。{b}キャッシュが壊れてもページはエラーになるべきではなく、ただ遅くなるだけです。{/b}
+
+:: 4つのバックエンド
+
+管理画面の「設定」→「キャッシュ」：
+
+::table
+| 値 | 説明 |
+| --- | --- |
+| {code}auto{/code}（デフォルト） | Redis が使えれば Redis、使えなければファイル |
+| {code}redis{/code} | Redis を強制。使えないときはファイルにフォールバック |
+| {code}file{/code} | ファイル。{code}data/cache/{/code} に保存 |
+| {code}db{/code} | データベースのテーブル {code}cache_items{/code} |
+::end
+
+Redis のデータベース番号は {code}config/app.php{/code} の {code}redis.db{/code} から取得し、{code}.env{/code} の {code}REDIS_DB{/code} で上書きできます。同じ Redis で複数のプログラムを動かす場合は、
+{b}サイトごとに異なるデータベースを割り当ててください{/b}：データベース番号が同じだと、キー名にプレフィックスを付けても誤削除は防げますが、
+{code}SCAN{/code} や {code}DBSIZE{/code} などの操作がお互いのキーを見えてしまうのは防げません。
+
+プラグインは独自のドライバを登録できます：
+
+::code php
+\Nomen\Src\Cache::registerDriver('memcached', static fn() => new MyDriver());
+::end
+
+ドライバは {code}Nomen\Src\Cache\Driver{/code} を実装します（{code}get{/code} / {code}put{/code} / {code}forget{/code}。未ヒットなら {code}null{/code} を返します）。管理画面からの一括クリアに対応するには、さらに
+{code}Nomen\Src\Cache\Flushable{/code} の {code}flush(){/code} を実装してください。{b}自分のキーだけを削除します{/b}。
+
+:: フォールバックの連鎖
+
+::code
+选中的后端 → file → none
+::end
+
+フォールバックのたびにエラーログへ {code}[cache] ... 不可用{/code} を 1 行書き込みます。{code}none{/code} はエラー状態ではありません：機能はすべて正常で、ただ毎回実際に問い合わせるだけです。
+
+{b}なぜファイルにフォールバックして諦めないのか{/b}：ファイルキャッシュは外部依存がなく、ほとんど壊れません。Redis が落ちてもサイトまで巻き込まれるべきではありません。
+
+:: 現在キャッシュされているもの
+
+::table
+| 内容 | キー | TTL |
+| --- | --- | --- |
+| バージョンページ {code}/special/version{/code} | {code}special:version:<locale>{/code} | 60 秒 |
+| 「最新安定版」の確認 | {code}update_check.latest{/code} | 30 分 |
+| Pages のページ一覧 | {code}pages:v<代次>:all:<public\|drafts>{/code} | 10 分 |
+| Pages の本文 HTML + 目次 | {code}pages:md:v<版本>:<正文哈希>{/code} | 7 日 |
+| 検索結果（search プラグイン導入時） | {code}search:<sha1>{/code} | {code}cache_ttl{/code}、デフォルト 300 秒 |
+::end
+
+バージョンページはプラグイン / スキンのマニフェストとライセンスファイルを読むため、60 秒のキャッシュで重複スキャンを防げます。{b}キーに locale を含めます{/b}：
+以前はそれが漏れており、言語を切り替えるとページ全体が英語になりました（1.3.5 で修正）。
+
+Pages の本文キャッシュは{b}本文ハッシュ{/b}をキーにします：1 文字変えれば新しいキーになり、古いエントリは期限切れで自然に消えます。
+
+:: 内容変更時の無効化
+
+Pages の新規作成、編集、削除、インポート、目次メニューの変更はすべて {code}Cache::bump('pages'){/code} を呼びます：世代番号が +1 され、
+すべての {code}pages:v<代次>:*{/code} の古いキーは即座にヒットしなくなります。1 つずつ探す必要はありません。TTL はあくまで保険です。
+
+プラグインが「1 回変えたら全部無効になる」データ群をキャッシュする場合も、同じやり方です：
+
+::code php
+$key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
+$items = Cache::remember($key, 600, static fn(): array => Store::items($id));
+
+// 数据改动后
+Cache::bump('bookmarks');
+::end
+
+:: キャッシュのクリア
+
+管理画面の「設定」→「キャッシュ」→「キャッシュを空にする」。{b}このサイトのプレフィックス{/b}配下のキーだけをクリアします：
+
+::* ファイル：{code}data/cache/*.cache{/code} を削除
+::* データベース：{code}cache_items{/code} を空にする
+::* Redis：{code}SCAN{/code} で {code}nomen:cache:<站点哈希>:*{/code} を探してから削除。{b}{code}FLUSHDB{/code} ではありません{/b}——同じデータベースに他のプログラムがいる可能性があります
+
+プラグインのドライバによるバックエンドが {code}Flushable{/code} を実装していない場合、管理画面は未対応と表示し、クリアしたふりはしません。
+
+コマンドラインでの同等操作：
+
+::code bash
+# 文件缓存
+rm -rf data/cache/*
+
+# Redis：只清本站前缀（库编号在 .env 的 REDIS_DB）
+redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<站点哈希>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
+::end
+
+クリアが必要なとき：
+
+::* アップグレード後、バージョンページがまだ古い番号を表示している（60 秒待ってもよい）。
+::* プラグイン / スキンのマニフェストを変更したのにバージョンページが変わらない。
+::* キャッシュのバックエンドを切り替えたため、古いファイルキャッシュが読まれなくなった（{code}data/cache/{/code} を手動で削除してよい）。
+
+:: 容量と回収
+
+キャッシュは「書き込みで満杯」になってサイトを巻き込んではいけません。3 つの層にはそれぞれ上限があります：
+
+::table
+| バックエンド | 回収方法 |
+| --- | --- |
+| {code}file{/code} | 書き込みごとに 1/50 の確率で整理：まず期限切れファイルを削除し、{code}file_max_mb{/code} を超えたら古いものから優先して 80% になるまで削除 |
+| {code}db{/code} | 書き込み時に期限切れ行を削除。1 件 8 MB を超えるものはキャッシュしない |
+| {code}redis{/code} | 各エントリに TTL があり、Redis 自身が期限切れにする。1 件 8 MB を超えるものはキャッシュしない |
+::end
+
+{b}Redis の {code}maxmemory-policy{/code} はインスタンスレベルのパラメータで、プレフィックスもデータベースも見ません。{/b} インスタンスが {code}noeviction{/code} の場合、
+メモリが満杯になるとすべての書き込みが失敗します（キャッシュの書き込み失敗は未ヒットで済みますが、セッションの書き込み失敗はログアウトになります）。プレフィックスは「クリアするとき自分のものだけ削除する」ことを保証しますが、
+「満杯になったとき自分のものだけが淘汰される」ことは保証しません。共用インスタンスではポリシーを {code}volatile-lru{/code} に設定するか
+（TTL 付きのキーだけを淘汰）、このサイト専用の Redis インスタンスを別に立ててください。
+
+:: 設定項目
+
+::table
+| 項目 | 場所 |
+| --- | --- |
+| バックエンドの選択 | {code}site_settings.cache.backend{/code}、管理画面の「設定」 |
+| ファイルキャッシュの上限 | {code}config/app.php{/code} の {code}cache.file_max_mb{/code}（デフォルト 64）、または環境変数 {code}CACHE_FILE_MAX_MB{/code} |
+| Redis 接続 | {code}config/app.php{/code} の {code}redis{/code} セクション、{code}.env{/code} の {code}REDIS_*{/code} |
+| ファイルキャッシュのディレクトリ | {code}data/cache/{/code} |
+::end
+
+Redis への接続に失敗するとセッションもフォールバックします（{code}[Session] Redis 不可用，回退文件存储{/code}）。この 2 つは独立に判定されます。
+
+:: プラグインでの使い方
+
+::code php
+use Nomen\Src\Cache;
+
+$value = Cache::remember('bookmarks:top', 300, static fn() => Store::top(10));
+::end
+
+4 つのルール：
+
+::* {b}キーには十分なプレフィックスと次元を持たせる{/b}（{code}bookmarks:top{/code} であり {code}top{/code} ではない）。複数のプラグインが同じキャッシュ空間を共有します。
+::* {b}TTL は「古いデータをどこまで許容できるか」で決める{/b}。長ければ長いほど良いわけではありません。
+::* {b}「リアルタイム必須」のものはキャッシュに入れない{/b}：残高、権限判定、レート制限のカウントはキャッシュを通すべきではありません。
+::* {b}データ群をまとめて無効化するときは {code}generation{/code} / {code}bump{/code} を使う{/b}。保存時に 1 つずつ {code}forget{/code} するのはやめてください——1 つ漏れると長期間の汚染データになります。
+
+:: 落とし穴
+
+::* {b}キーに locale が漏れている{/b}：多言語サイトで「ページ全体が英語」になります。この手のバグは再現しにくいです（言語を切り替えないと見えない）。
+::* {b}Redis とファイルの混用{/b}：バックエンドを切り替えた後、古いキーは読まれません。「戻せばヒットする」と期待しないでください。
+::* {b}キャッシュをストレージとして使う{/b}：一度クリアしたら消えるものをデータソースにしないでください。
+::* {b}2 つのキャッシュがそれぞれ 1 部ずつ書く{/b}：同じデータをコアとプラグインでそれぞれキャッシュしないでください。無効化ロジックはいつか必ず食い違います。
+
+:: チェックリスト
+
+::* [ ] 本番環境では Redis か {code}auto{/code} を使う
+::* [ ] 同じ Redis 上で各プログラムは異なるデータベースを使う
+::* [ ] 共用 Redis インスタンスのポリシーが {code}noeviction{/code} ではない
+::* [ ] キャッシュクリア時はこのサイトのプレフィックスだけを消す
+::* [ ] プラグインが書くキーはすべてプレフィックスと TTL を持つ
+::* [ ] キャッシュディレクトリを監視している（ファイルキャッシュに上限はあるが、ディスク自体も見る必要がある）

@@ -1,0 +1,112 @@
+<h1>テンプレートの上書き</h1>
+
+スキンで見た目を変える方法は、{b}同じ名前のファイルを置くこと{/b}です。コアが {code}login{/code} をレンダリングするとき、まずスキンのディレクトリを探し、あなたのファイルがあればそれを使い、なければコアのファイルを使います。
+
+:: 検索順序
+
+{code}Response::view('login', $data){/code}：
+
+::# 現在のスキンの {code}skins/<skin>/templates/login.php{/code}
+::# デフォルトスキンの {code}skins/<default>/templates/login.php{/code}
+::# コアの {code}templates/login.php{/code}
+
+プラグインテンプレート（{code}@<slug>/<name>{/code}）はもう一段増えます：
+
+::# 現在のスキン {code}skins/<skin>/templates/@example/list.php{/code}
+::# デフォルトスキン {code}skins/<default>/templates/@example/list.php{/code}
+::# プラグイン自身の {code}plugins/example/templates/list.php{/code}
+
+つまりスキンで{b}プラグインテンプレートの見た目も統一できる{/b}——これがプラグインとスキンを分けて管理できる鍵です。
+
+:: 何を上書きするか
+
+::table
+| 変更したいもの | 上書き | 説明 |
+| --- | --- | --- |
+| ログインページのレイアウト | {code}templates/login.php{/code} | フォームのフィールド名と {code}action{/code} は変更できません。変えるとログインが使えなくなります |
+| 登録ページ | {code}templates/register.php{/code} | 上に同じ |
+| ホームページ | {code}templates/home.php{/code} | レイアウトだけなら、タイトルとボタンは管理画面の「ホームページ」から変更するほうが簡単です |
+| 特殊ページの外枠 | {code}templates/special.php{/code} | バージョンページとライセンスページの両方で使われます |
+| アカウント復旧の4ページ | {code}templates/recovery*.php{/code} | 4つは1組です。1つ変えたらまとめて変えましょう |
+::end
+
+各テンプレートで使える変数は、{link:../templates/index.md|テンプレートリファレンス}を参照してください——これはすべての {code}Response::view(){/code} 呼び出し箇所から生成されるので、手書きの一覧より信頼できます。
+
+:: 変数は呼び出し側が渡す
+
+テンプレート内の変数は {code}Response::view('login', [...]){/code} の配列から来ます。スキン側が勝手に変数を1つ増やすことはできません。テンプレートに変数を増やしたければコアのコードを変更するしかないので、{b}テンプレートを上書きするときは元の変数をそのまま使いましょう{/b}。自分で追加してはいけません。
+
+実例（{code}templates/login.php{/code} の変数）：
+
+::code php
+/**
+ * @var string $error
+ * @var bool $success
+ * @var string $redirect_to
+ * @var bool $requireCaptcha
+ * @var array $failedMethods
+ * @var array $methods
+ */
+::end
+
+レイアウトを変えるときはこれらの変数をすべて残し、HTML 構造と class だけを変更してください。
+
+:: ページの外枠と本文の階層
+
+レイアウト（{code}layouts/{/code}）は外枠を担当し、テンプレート（{code}templates/{/code}）は本文を担当します。この2つは分かれています：
+
+::* ヘッダーとフッターだけ変える → レイアウトを変更
+::* 特定のページの中身だけ変える → テンプレートを変更
+::* 配色を変える → CSS 変数を変更（{link:assets.md|静的リソース}を参照）
+
+ページ全体の HTML をテンプレートに写して、レイアウトには {code}$content{/code} だけ残すというやり方でも動きます。しかしそうすると、コアがレイアウトを更新したとき（新しい meta を追加したときなど）に、あなたは取り残されます。{b}レイアウトの変更だけで済むなら、テンプレートを写し取らないでください。{/b}
+
+:: ホームページの3つのモード
+
+ホームページは固定のテンプレートではなく、管理画面の「ホームページ」の設定によって変わります：
+
+::table
+| モード | レンダリング |
+| --- | --- |
+| デフォルト | {code}templates/home.php{/code} |
+| 指定した Pages ページ | {code}templates/home-page.php{/code}（本文はページの内容から） |
+| {code}config/home-*.php{/code} | {code}templates/home-custom.php{/code}（外枠。内容はそのファイルが返す） |
+::end
+
+{code}home.php{/code} の上書きは最初のモードにしか影響しません。サイト管理者がモードを変えれば、あなたの上書きは効かなくなります——これは想定どおりの動作であり、バグではありません。
+
+:: スキン独自のパーシャル
+
+スキンは独自の {code}partials/{/code} を持てます。レイアウト内で直接 {code}require{/code} できます：
+
+::code php
+<?php require __DIR__ . '/../partials/header-ad.php'; ?>
+::end
+
+{b}上書きされる予定のないパーシャルなら、この書き方で問題ありません{/b}。しかしこのパーシャルも他のスキンに差し替えられるようにしたいなら（たとえばスキンファミリーを作った場合）、{code}templates/{/code} に入れて {code}Skins::template(){/code} で取得します：
+
+::code php
+<?php require \Nomen\Src\Skins::template('_site_sky'); ?>
+::end
+
+コアの2つの共通パーシャル（{code}_lang_picker{/code} と {code}_mobile_menu{/code}）はまさにこの使い方です。スキンは上書きでき、プラグインも再利用できます。
+
+:: コアのファイルを変更しない
+
+{code}templates/{/code} と {code}public/css/{/code} はコアのものです。スキンで変更しても次のアップデートで上書きされます。変更はすべてスキンのディレクトリに置いてください：
+
+::code
+skins/example/
+├── layouts/
+├── templates/
+├── partials/
+├── i18n/
+└── assets/          由 /skin-assets/example/ 发出
+::end
+
+:: チェックリスト
+
+::* [ ] 上書きしたテンプレートの変数が1つも減っていない
+::* [ ] フォームの {code}method{/code} / {code}action{/code} / フィールド名 / CSRF フィールドを一切変更していない
+::* [ ] ホームページの3つのモードをそれぞれ一度ずつ確認した
+::* [ ] デフォルトスキンに戻してもサイトが正常に動く（上書きがコアを汚染していないことを意味する）

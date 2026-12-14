@@ -1,0 +1,108 @@
+<h1>Email e notifiche</h1>
+
+L'email ha due usi: {b}questioni relative all'account{/b} (attivazione, recupero, codice di verifica in due passaggi) e {b}copie via email delle notifiche del sito{/b}.
+Se SMTP non è configurato, entrambi vengono saltati in silenzio: la funzione non si rompe, semplicemente l'utente non li riceve.
+
+Come configurare SMTP e impostare SPF/DKIM è spiegato in {link:integrate/smtp.md|Email (SMTP)}. Questa pagina riguarda il meccanismo interno di email e notifiche del sito.
+
+:: Modelli email
+
+::table
+| Email | Innesco | Modello |
+| --- | --- | --- |
+| Attivazione | Dopo la registrazione | Integrato, il pulsante punta a {code}/activate{/code} |
+| Conferma del cambio email | L'utente aggiunge o modifica un'email | Integrato |
+| Reimposta password | Su richiesta dell'utente | Integrato |
+| Codice di verifica in due passaggi | L'accesso richiede un secondo fattore ed è scelta l'email | Integrato (testo breve) |
+| Richiesta di recupero approvata | Approvazione di un amministratore | Integrato, il pulsante punta a un link monouso |
+| Avviso di nuova richiesta all'amministratore | È arrivata una nuova richiesta | Integrato, riepilogo per finestra |
+| Email di notifica | Dopo il salvataggio della notifica del sito | In base al contenuto della notifica |
+::end
+
+Tutte le email passano da {code}EmailTemplate{/code}: intestazione unificata (nome del sito, logo), stile dei pulsanti e piè di pagina (marchio + email di supporto).
+{b}Nome del sito, logo e indirizzo provengono tutti dalla configurazione del marchio{/b}; non scriverli in modo fisso nel modello.
+
+Il prefisso dell'oggetto è {code}EmailTemplate::subjectPrefix(){/code} e il contenuto ha la forma {code}[nome del sito] oggetto{/code}.
+
+:: Cosa può controllare l'utente
+
+::table
+| Impostazione | Dove si trova |
+| --- | --- |
+| Interruttori delle categorie di notifica | {code}user_notification_settings{/code} |
+| Indirizzo email | {code}user_emails{/code} (l'email principale determina l'indirizzo di ricezione) |
+::end
+
+Nessuna registrazione significa comportamento predefinito (invio). L'utente lo modifica in {code}/settings/notifications{/code}.
+
+:: Categorie di notifiche
+
+Le notifiche del sito sono di tre categorie ({code}NotificationHelper::CATEGORY_LABELS{/code}):
+
+::table
+| Tipo | Descrizione |
+| --- | --- |
+| Notifiche di sistema importanti | Relative alla sicurezza, {b}non influenzate dagli interruttori dell'utente{/b} |
+| Notifiche di sistema generali | Tipo annunci del sito |
+| Interazioni di sistema | Qualcuno ti menziona, qualcosa di tuo è stato elaborato, cose del genere |
+::end
+
+Le notifiche importanti non si possono disattivare: disattivarle farebbe perdere all'utente messaggi come «la tua password è stata cambiata».
+
+:: Limitazione dell'invio
+
+::table
+| Scenario | Limitazione |
+| --- | --- |
+| Reinvio dell'email di attivazione | {code}email_verify_last_sent_at{/code}, al massimo una volta per indirizzo in poco tempo |
+| Avviso di nuova richiesta all'amministratore | {code}admin_notify_window{/code} (default 86400 secondi = al massimo uno al giorno) |
+::end
+
+Regola degli avvisi delle richieste: alla {b}prima{/b} richiesta che arriva nella finestra viene subito inviato un riepilogo; le successive nella finestra vengono solo salvate senza invio,
+e quando si apre la finestra successiva, vengono inviate tutte insieme.
+
+:: Indirizzi rifiutati
+
+{code}config/email-policy.php{/code} blocca i domini riservati e i TLD riservati (come {code}example.com{/code}, {code}.test{/code}, {code}.invalid{/code}).
+Tutti i bloccati ricevono {b}lo stesso testo{/b}, senza distinguere i motivi in base al dominio.
+
+Per aggiungere domini da cui non vuoi ricevere email:
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: Risoluzione dei problemi di email non inviate
+
+::# {code}smtp.host{/code} in {code}.env{/code} / {code}installed.php{/code} è vuoto?
+::# Cerca {code}SMTP{/code} o {code}mail{/code} nel registro degli errori e controlla l'esito della connessione e i codici di errore.
+::# Prova una volta separatamente dalla riga di comando con {code}swaks{/code} (il comando è in {link:integrate/smtp.md|SMTP}).
+::# Il messaggio finisce nello spam? Controlla SPF / DKIM / DMARC.
+
+{b}La pagina mostra sempre «Inviato»{/b}, sia che sia stato davvero inviato o no: questo impedisce di rilevare l'esistenza di un indirizzo email tramite il successo o il fallimento dell'invio.
+Quindi si può giudicare solo dai registri.
+
+:: Modificare i modelli email
+
+I modelli principali sono in {code}src/EmailTemplate.php{/code} (struttura) e nei corpi delle email dei controller. Modifica i testi tramite le chiavi {code}t(){/code},
+non cambiare direttamente le stringhe: anche l'email deve seguire la lingua.
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: Insidie
+
+::* {b}{code}from_email{/code} non corrisponde all'account SMTP{/b}: il destinatario lo rifiuta.
+::* {b}Link relativi nelle email{/b}: l'utente aprirà {code}http://localhost/...{/code}. Costruisci sempre indirizzi assoluti con {code}base_url{/code}.
+::* {b}Allegati grandi{/b}: non mettere i documenti giustificativi nell'email, invia solo il link.
+::* {b}Informazioni sensibili nelle email di notifica{/b}: l'email può essere inoltrata; nel testo della notifica scrivi solo «cosa è successo», non i dettagli.
+
+:: Lista di controllo
+
+::* [ ] SMTP configurato e ricevuta un'email su un indirizzo reale
+::* [ ] Il prefisso dell'oggetto mostra il nome del sito, non un valore predefinito
+::* [ ] I link nelle email sono indirizzi assoluti e si aprono
+::* [ ] Le notifiche importanti non sono state disattivate dagli interruttori dell'utente
+::* [ ] I domini rifiutati sono stati aggiunti secondo necessità
+::* [ ] Nessun errore di autenticazione SMTP nel registro degli errori

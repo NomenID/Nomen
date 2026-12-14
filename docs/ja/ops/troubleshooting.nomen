@@ -1,0 +1,183 @@
+<h1>トラブルシューティング</h1>
+
+症状から調べる。各項目には「最初に見るもの」と「確認方法」を書いてある。いきなり再起動しないこと。
+
+:: サイトが開けない
+
+まず{b}ネットワーク層{/b}か{b}アプリケーション層{/b}かを切り分ける。
+
+::code bash
+# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
+nc -zv example.com 443
+nc -zv example.com 22
+
+# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+::end
+
+::table
+| 結果 | 判断 |
+| --- | --- |
+| TCP がどちらも通らない | マシンまたはネットワークの問題。Nomen ではない |
+| TCP は通るが HTTP が応答しない | アプリケーション層が詰まっている：PHP-FPM が飽和、DB に接続できない |
+| HTTP は応答するが 5xx | エラーログを見る。下の「500」を参照 |
+::end
+
+{b}TCP は通るが SSH 認証で固まる{/b}：マシンが飽和している可能性がある（CPU を取れず sshd 自身も応答できない）。再試行はやめて、1〜2 分おきに確認し、同時にパネル / コンソールから入る準備をする。
+
+:: 500
+
+::# ページに 8 桁の番号（{code}[3f9a1c7e]{/code}）が出るので、それを {code}grep{/code} する。
+::# ログには例外の種類、ファイル、行番号がある。
+
+::code bash
+grep '3f9a1c7e' /www/wwwlogs/example.com.error.log
+::end
+
+よくある原因：
+
+::table
+| ログに出るもの | 原因 |
+| --- | --- |
+| {code}SQLSTATE{/code} | DB に接続できない / DB が存在しない / 権限 |
+| {code}Class "..." not found{/code} | プラグインの autoload プレフィックスと namespace が一致していない |
+| {code}Undefined variable{/code} / {code}null{/code} に対してメソッド呼び出し | テンプレート変数が不足（スキンのオーバーライドで最も起こりやすい） |
+| {code}Allowed memory size exhausted{/code} | メモリ不足。何かのクエリが大量に読み込んでいないか確認 |
+::end
+
+一時的に詳細エラーを出すには：{code}.env{/code} の {code}APP_DEBUG=1{/code}。{b}確認したらすぐ 0 に戻す{/b}こと。
+
+:: 404
+
+::table
+| 症状 | 原因 |
+| --- | --- |
+| トップページだけ開けて他は全部 404 | nginx に {code}try_files{/code} がない |
+| ディレクトリのアドレス（{code}/w/{/code}）が 404 | {code}try_files{/code} に {code}$uri/{/code} がない |
+| プラグインのページが 404 | プラグインが有効でない、またはルートが登録されていない（{code}plugins list{/code} で状態を確認） |
+| {code}/special/*{/code} が 404 | slug の打ち間違い、またはプラグインが読み込まれていない |
+| ページに内容があるのにステータスが 404 | パネルの機密ファイル規則が拡張子でブロックしている。nginx のブロック規則を確認 |
+| 生きているのに 404 と判定される | {code}curl -I{/code}（HEAD）で試した：ルートは GET しか登録していないので HEAD は必ず 404。確認は {code}curl -s -o /dev/null -w '%{http_code}'{/code} で。静的リソースのキャッシュヘッダーだけ {code}-I{/code} が使える |
+::end
+
+:: プラグインのスタイル / スクリプトが全部消える
+
+症状：ページは開くが、プラグインの CSS、JS がどちらも読み込まれない（アイコンがずれる、操作が効かない）。
+
+原因：vhost に {code}location ~ .*\.(js|css)?${/code} のような正規表現ブロックがあり、PHP より先にディスクから {code}/plugin-assets/xxx.css{/code} を探して、
+見つからなければ 404 になる。
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{code}^~{/code} のプレフィックス一致は正規表現より優先される。追加したら {code}nginx -t{/code} してから {code}reload{/code}。
+
+:: /activate へずっと 302 される
+
+アカウントに検証済みのメールアドレスが一つもない。
+
+::* 自分で登録した場合：アクティベーションメールを受け取るか、再送する。
+::* メールを変更したが未検証：{code}user_emails{/code} の該当行が {code}verified = 0{/code}。
+::* 子どものアカウント：親の確認（{code}consent_at{/code}）も通過扱いになる。{code}family_members{/code} を確認。
+
+:: /recovery/secure へずっと 302 される
+
+アカウントが「復旧モード」（セキュリティ修復が完了していない）。
+
+::code sql
+SELECT id, status, recovery_token_used_at FROM account_recovery_requests
+WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
+::end
+
+復旧フローを最後まで完了（{code}status = completed{/code}）すれば解除される。固まっている場合は、トークンが使われたのに最後まで進んでいない可能性を確認する。
+
+:: ログインできない
+
+::table
+| 症状 | 原因 |
+| --- | --- |
+| パスワードは正しいのにエラー | pepper が変わった（DB と {code}installed.php{/code} が同じ組み合わせではない） |
+| パスワードは正しいのにログインページへ戻される | cookie が消えた、{code}session_name{/code} が変わった、クロスドメイン |
+| 二要素認証を正しく入れても戻される | {code}two_factor_pending_ttl{/code} が短すぎる、またはセッションストレージが書き込めない |
+| 管理者が管理画面に入れない | {code}users.role{/code} が {code}admin{/code} ではない；{code}php bin/nomen user:promote <ユーザー名>{/code} |
+| 5 つの方式が全部オフ | {code}php bin/nomen auth:reset{/code} |
+::end
+
+:: メールが届かない
+
+::# {code}smtp.host{/code} が空ではないか（空 = 送信しない。しかも{b}ページは成功と表示する{/b}）。
+::# エラーログで {code}SMTP{/code} を検索。
+::# コマンドラインで単独テスト：{code}swaks ...{/code}（{link:../integrate/smtp.md|SMTP} を参照）。
+::# 受信側のスパムフォルダ：SPF / DKIM / DMARC を確認。
+
+:: 内容を変えたのにページが古いまま
+
+この順で切り分ける：
+
+::# {b}PHP 層{/b}：opcache が有効でタイムスタンプ検証がオフ → PHP-FPM を reload。
+::# {b}キャッシュ{/b}：{code}data/cache/{/code} または Redis（バージョンページ 60 秒、更新チェック 30 分）。
+::# {b}CDN{/b}：{code}curl -skI -A 'Mozilla/5.0' <url>{/code} で {code}cf-cache-status{/code} を確認。{code}HIT{/code} ならキャッシュ。意味のない {code}?v=1{/code} を付けて
+  迂回して確認する。
+::# {b}ブラウザ{/b}：強制リロード（Ctrl+F5）。
+
+静的リソース（CSS/JS）を変えたら {code}?v={/code} を変えること。変えないとブラウザも CDN も新しいものを取りに来ない。
+
+:: アップロード失敗
+
+::table
+| 症状 | 原因 |
+| --- | --- |
+| 成功と出るのにファイルが変わらない | {code}public/assets/...{/code} が書き込み不可（所有者が {code}www{/code} ではない） |
+| 413 | nginx の {code}client_max_body_size{/code} が小さすぎる |
+| アバターだけ失敗 | GD / fileinfo が無い；アップロードは自動で「リンクを入力」に切り替わる |
+| 証明資料のアップロード失敗 | 上限：1 枚 1MB、最大 5 枚 |
+::end
+
+::code bash
+chown -R www:www public/assets
+chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+:: 突然すごく遅い
+
+::code bash
+uptime                 # 负载
+free -m                # 内存
+cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
+ps --sort=-rss | head   # 谁在吃内存
+::end
+
+::table
+| 指標 | 正常 | 注意 |
+| --- | --- | --- |
+| {code}pressure/memory{/code} の {code}full avg300{/code} | < 5 | > 10 |
+| {code}pressure/io{/code} の {code}full avg300{/code} | < 10 | > 20 |
+| swap の {code}si{/code} / {code}so{/code} | 0 | 継続的に非 0 |
+::end
+
+{b}{code}free{/code} の used や RSS 合計でメモリを判断しない{/b}：共有ページが重複カウントされる。実際の使用量は
+{code}/proc/*/smaps_rollup{/code} の {code}Pss{/code} を合計する。
+
+:: ディスクが満杯
+
+::code bash
+df -h
+du -xh / --max-depth=1 | sort -h | tail
+::end
+
+先に分類してから削除する：使い捨てのゴミ（古いログ、古いバックアップ）、増え続けるキャッシュ（ログ、一時ファイル）、本当のデータ。
+{b}GB 級のファイルに全量チェックをかけない{/b}。遅いディスクでは非常に遅くなる。
+
+ログローテーションが設定されていないのが「ディスクが徐々に満杯になる」原因として最も多い。
+
+:: 調査の基本順序
+
+::# {b}読み取りのみ{/b}：ログ、ステータスコード、{code}df{/code}/{code}free{/code}/{code}uptime{/code}。
+::# {b}確認{/b}：再現できるか、全員に起きているか。
+::# {b}最小の変更{/b}：まず reload を試し、再起動はそのあと。
+::# {b}ロールバックの備え{/b}：手を動かす前に戻し方を考えておく。
+
+「このまま落ちそう」は自分で手を動かす理由にはならない——サービス停止、設定変更、データ移動は、何を、なぜ、どう戻すかを先に説明する。

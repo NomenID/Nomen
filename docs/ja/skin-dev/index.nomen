@@ -1,0 +1,102 @@
+<h1>スキンを作成する</h1>
+
+スキンはサイトの見た目を決めるもので、ルーティングにもデータにも触れません。スキンは {code}skins/<slug>/{/code} ディレクトリで、中に {code}skin.json{/code} があります。
+
+この記事はスケルトンから始めます。以降の記事では、レイアウト、テンプレートの上書き、静的リソース、リリースについてそれぞれ説明します。
+
+:: 1. スケルトンを取得する
+
+::code bash
+git clone https://github.com/NomenID/skin-skeleton skins/example
+::end
+
+スケルトンには3つのレイアウトがすべて含まれ、フッターのパーシャルと2つのエントリもあります:
+
+::code
+example/
+├── skin.json
+├── layouts/
+│   ├── default.php     普通页面（首页、登录、文档、特殊页）
+│   ├── app.php         登录后的应用区（Vue 单页外壳）
+│   └── admin-app.php   后台（Vue 单页外壳）
+├── partials/footer.php
+├── i18n/               25 份词条
+└── LICENSE
+::end
+
+有効化:
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+新しいサイトのデフォルトの外観にするには、{code}default{/code} も {code}example{/code} に変更します。ユーザーの個人設定は {code}users.skin{/code} に保存され、
+未ログインの訪問者は {code}default{/code} を使います。
+
+:: 2. 3つのレイアウトはすべて必要
+
+::table
+| レイアウト | 誰が使うか |
+| --- | --- |
+| {code}default{/code} | 「直接レンダリング」されるすべてのページ: ホーム、ログイン、登録、ドキュメント、特殊ページ、プラグインページ |
+| {code}app{/code} | ログイン後のアプリケーション領域（ダッシュボード、設定、メッセージ）。内容は Vue シングルページのマウントポイント |
+| {code}admin-app{/code} | 管理画面。こちらも Vue シングルページ |
+::end
+
+{b}1つ欠けてもコアにはフォールバックしません{/b}（コアにレイアウトはありません）。フォールバック先は{b}デフォルトスキン{/b}の同名レイアウトだけです。このスキン自体がデフォルトスキンなら、
+そのページは即座に 500 になります。だから3つすべて書きましょう。{code}app{/code} / {code}admin-app{/code} がスケルトンの写しで構いません。
+
+:: 3. スキンが触っていいもの
+
+::table
+| できる | できない |
+| --- | --- |
+| レイアウト、配色、タイポグラフィを変更する | ルーティングや POST 処理ロジックを変更する |
+| 任意のコアテンプレートを上書きする | CSRF を回避する |
+| プラグインのテンプレートを上書きして、プラグインをサイトの外観に合わせる | プラグインが必ずインストールされていると仮定する |
+| 独自の CSS / JS を追加する | テンプレートに業務データを書き込んで計算する |
+::end
+
+スキンのテンプレートは直接 {code}require{/code} される PHP で、{b}サイトのコード権限と同等です{/b}。サードパーティのスキンをインストールする際は、サードパーティのプラグインと同じ慎重さが必要です。
+
+:: 4. 最初の変更
+
+{code}layouts/default.php{/code} の {code}<header>{/code} の部分を変更すれば効果を確認できます。保存してリロードするだけで、キャッシュをクリアする必要はありません。
+
+配色は CSS 変数から手を付けましょう。個々の箇所を色ごとに変えるのは避けます:
+
+::code css
+:root {
+    --color-bg: #fbfaf7;
+    --color-bg-secondary: #f3f0e9;
+    --color-text: #23262d;
+    --color-border: #e5e1d8;
+    --color-primary: #2f6b5f;
+}
+::end
+
+変数名はコアの {code}public/css/style.css{/code} のものを基準にします（{code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
+{code}--color-border{/code} / {code}--color-primary{/code} など。完全なリストは {link:assets.md|静的リソース} にあります）。{b}コアの CSS ファイルは変更しないでください{/b}。それはすべてのスキンが共有しています。
+
+:: 5. 検証
+
+::* ホーム、{code}/login{/code}、{code}/register{/code}、{code}/w/*{/code}（Pages がインストールされている場合のみ）、{code}/special/version{/code} をそれぞれ一度ずつ開く。
+::* ログイン後に {code}/dashboard{/code} と {code}/settings{/code} に入る — 使われるのは {code}app{/code} レイアウト。
+::* {code}/admin{/code} に入る — 使われるのは {code}admin-app{/code} レイアウト。
+::* スマホで一度開く。ナビゲーションとテーブルが最も壊れやすい。
+::* 一度アラビア語に切り替えて、RTL のミラーリングが間違っていないか確認する。
+
+:: 6. 着手前にまずこの3つの記事を読む
+
+::table
+| 見たいもの | どこへ |
+| --- | --- |
+| レイアウトでどのフックを呼ぶべきか、どの変数があるか | {link:layouts.md|レイアウト} |
+| テンプレート上書きの検索順序 | {link:templates.md|テンプレートの上書き} |
+| CSS / JS をどこに置くか、リソースURLの生成方法 | {link:assets.md|静的リソース} |
+| リリースと有効化のルール | {link:release.md|リリース} |
+::end

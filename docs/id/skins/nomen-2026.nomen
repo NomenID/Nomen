@@ -1,0 +1,54 @@
+<h1>nomen-2026 (tema bawaan)</h1>
+
+Latar langit berbintang + halaman autentikasi bergaya kartu. Ini tema bawaan; situs yang baru dipasang langsung mendapat ini.
+
+:: Daftar isi
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: Fitur
+
+::* {b}Latar langit berbintang{/b}: {code}require Skins::template('_site_sky'){/code} menyertakan fragmen inti dan meletakkannya di lapisan dasar halaman.
+   Kalau tidak ingin, timpa {code}_site_sky{/code} dengan file kosong — ini juga contoh bahwa "tema dapat menimpa fragmen bersama".
+::* {b}Terang/gelap{/b}: {code}data-theme{/code} dipasang pada tag {code}<html>{/code}, dengan dua set variabel di {code}style.css{/code}. Skrip inline di layar pertama mencegah kedip.
+::* {b}Halaman autentikasi bergaya kartu{/b}: masuk / daftar / verifikasi dua langkah semuanya kartu di tengah; gayanya dari CSS inti, tema hanya mengurus tata letak.
+::* {b}Laci seluler{/b}: fragmen {code}_mobile_menu{/code}, dengan lencana notifikasi setelah masuk.
+
+:: Yang dilihat pengguna
+
+::* Beranda: judul + subjudul + dua tombol + blok konten (blok berasal dari hook {code}homepage.sections{/code}).
+::* Kepala halaman: logo, navigasi ({code}Nav::items(){/code}), pemilih bahasa (saat pergantian diizinkan), sakelar tema, ikon notifikasi.
+::* Kaki halaman: baris hak cipta (mendukung {code}[teks](tautan){/code}), tautan kebijakan, {code}Powered by Nomen{/code}.
+
+:: Saran penyesuaian
+
+::table
+| Ingin diubah | Di mana |
+| --- | --- |
+| Warna | Timpa variabel CSS di dua tempat {code}:root{/code} dan {code}[data-theme="light"]{/code} |
+| Teks / tombol beranda | Admin "Beranda", tak perlu menyentuh tema |
+| Menghapus langit berbintang | Timpa template {code}_site_sky{/code} |
+| Kaki halaman | Salin {code}config/footer.example.php{/code} menjadi {code}config/footer.php{/code} |
+| Item navigasi kepala halaman | Hook {code}nav.items{/code}, jangan ubah tata letak |
+::end
+
+:: Jebakan
+
+::* {b}Jangan tertukar antara {code}landing.php{/code} dan {code}home.php{/code}{/b}: yang pertama template laman pendarat milik tema ini, yang kedua beranda bawaan inti.
+   Saat admin mengalihkan beranda ke "mode bawaan", yang dipakai adalah {code}home.php{/code}.
+::* {b}Jangan tambahkan header PHP ke {code}app.php{/code} / {code}admin-app.php{/code}{/b}: komponen Vue menggambar navigasinya sendiri; kalau ditambah, akan bertumpuk dua lapis.
+::* {b}Selesai mengubah CSS ingat ganti {code}?v={/code}{/b}: nomor versi {code}style.css{/code} ditulis tetap di tata letak; kalau file diubah tanpa mengubah versi, browser dan CDN masih menyajikan yang lama.
+
+:: Kode sumber
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026}（Apache-2.0）

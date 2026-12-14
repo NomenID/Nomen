@@ -1,0 +1,169 @@
+<h1>サイト API</h1>
+
+{code}/nomen-api{/code} は外部プログラムがデータを取得するための読み取り専用インターフェースで、パラメータは MediaWiki の慣例に従います: {code}action=query{/code} に {code}meta{/code} / {code}list{/code} / {code}titles{/code} を組み合わせます。
+コアはサイト情報のみを提供し、ページ関連のモジュールは Pages プラグイン自身が登録します——他のプラグインも {code}boot{/code} 内に独自のモジュールを登録できます。
+
+:: 登録
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+4 つの登録メソッドは同じシグネチャです: {code}(名前, コールバック, 権限, 説明){/code}。権限には 3 つの値があります:
+
+::table
+| 値 | 読めるのは誰 |
+| --- | --- |
+| {code}public{/code} | 匿名で読める |
+| {code}admin{/code} | 管理者セッション、または管理者 OAuth トークン付きの {code}Authorization: Bearer{/code} |
+| ケイパビリティ名（例: {code}users.manage{/code}） | セッションまたはトークンに対応するアカウントがこのケイパビリティを持つ（先に {code}Permissions::register(){/code} で登録する） |
+::end
+
+{b}権限名を間違えると直接 500 になります{/b}、public として公開されることはありません。これは意図的です: 権限判定のエラーは大きく鳴らなければなりません。
+
+ケイパビリティ名はプラグインの {code}boot(){/code} 内で登録すると、管理画面の「権限」ページに列が 1 つ増え、どのグループに与えるかはサイト管理者が決めます:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: 4 種類のモジュール
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+返した配列がそのままレスポンスボディになります。
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+返した配列は {code}query{/code} に合成されます。{code}continue{/code} キーはトップレベルに持ち上げられ（MediaWiki と同じ）、クライアントはそれでページ送りします。
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+コアは {code}titles{/code} の順序に従って {code}query.pages{/code} を組み立て、返り値に無いものには {code}missing{/code} を付けます。{b}順序はコアが保証します{/b}、あなたは配列を渡すだけでいいです。
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+{code}query{/code} と同じ階層に合成され、「サイトレベルの小さな統計」に適しています。
+
+:: パラメータ
+
+{code}$params{/code} はパース済みのクエリパラメータです: {code}action{/code} / {code}format{/code} の他に、{code}limit{/code}、{code}offset{/code}、{code}titles{/code} などは分解されて渡されます。{code}titles{/code} は配列です（{code}|{/code} で区切られます）。{b}渡されなかったキーが存在するとは仮定しないでください{/b}、すべてデフォルト値を与えましょう。
+
+{code}limit{/code} には自分で上限をかけてください。1 回のリクエストでテーブル全体を引っ張り出させないでください——API は公開されており、スキャンされます。
+
+:: エラー
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+出力は統一:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code} は直接 {code}exit{/code} するので、{code}return{/code} は不要です。
+
+:: 書き込み操作
+
+コアは {b}読み取り{/b} 権限だけを担当します。書き込みインターフェースを提供するなら、自分で検証してください:
+
+::* セッション + CSRF: {code}Api::requireAdmin(){/code} が権限を担当、CSRF は自分で {code}Csrf::verify(){/code}
+::* Bearer トークン: 自分で設計し、{code}oauth_access_tokens{/code} 内の他人のトークンを流用しない
+
+書き込みインターフェースを {code}/nomen-api{/code} に置くのは慎重に: その総スイッチは「読み取り専用データ」向けに設計されており、管理者がオフにするとあなたの書き込みインターフェースも一緒に消えます。
+書き込み操作が必要なら、通常は別の通常ルートを立てる方が明確です。
+
+:: 総スイッチ
+
+管理画面の「設定」に {code}api.nomen_api{/code} があり、デフォルトでオンです。オフにすると {code}/nomen-api{/code} 全体が 404 を返します、登録したモジュールも含めて。
+
+{code}action=help{/code} は現在インストールされている全モジュールを列挙します——{b}説明文（4 番目のパラメータ）は明確に書きましょう{/b}、それが他の人があなたのモジュールを見つける唯一の手段です。
+
+:: 試す
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+ローカルに擬似静的（URL 書き換え）がない場合、パスは {code}/index.php?page=nomen-api&action=...{/code} です（{link:../config.md|擬似静的なしモード} を参照）。
+
+:: チェックリスト
+
+::* [ ] すべてのモジュールに説明があり、{code}action=help{/code} で読み取れる
+::* [ ] {code}limit{/code} に上限がある
+::* [ ] {code}titles{/code} を一度に 200 個渡してもクラッシュしない（分割クエリ）
+::* [ ] 公開モジュールにユーザーのプライバシーがない（メール、IP、内部 id を漏らさない）

@@ -1,0 +1,133 @@
+<h1>API situs</h1>
+
+{code}/nomen-api{/code} adalah antarmuka hanya-baca untuk program membaca data; parameternya mengikuti kebiasaan MediaWiki: {code}action=query{/code} bersama {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Respons selalu berupa JSON dengan bentuk tetap {code}{...}{/code}; tidak ada negosiasi dengan header permintaan.
+
+:: Penggunaan dasar
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| Parameter | Keterangan |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / action yang didaftarkan plugin; jika tidak dikirim, sama dengan {code}help{/code} |
+| {code}format{/code} | Hanya {code}json{/code} yang didukung (nilai lain menghasilkan 400) |
+| {code}meta{/code} | Modul informasi tingkat situs |
+| {code}list{/code} | Modul daftar; mendukung {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | Mengambil bidang berdasarkan judul; beberapa nilai dipisahkan dengan {code}|{/code} |
+::end
+
+{b}Parameter array dibuang{/b} (seperti {code}?x[]=1{/code}); semua nilai diperlakukan sebagai string.
+
+:: Modul inti
+
+::table
+| Modul | Bentuk | Isi |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | Nama situs, alamat, bahasa, versi, skin, daftar plugin |
+| {code}meta=version{/code} | query | Versi program, versi PHP, jenis basis data |
+| {code}list=allpages{/code} | query | Halaman Pages yang sudah diterbitkan (memerlukan plugin Pages) |
+| {code}prop=info{/code} | titles | Metadata halaman |
+| {code}prop=content{/code} | titles | Isi halaman (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} didaftarkan oleh plugin Pages; tanpa Pages ketiganya tidak ada.
+
+:: Batas laju dan izin
+
+::* {b}120 permintaan per menit per IP di seluruh situs{/b}; lebih dari itu, 429 + {code}Retry-After{/code}.
+::* Modul memiliki dua tingkat izin: {code}public{/code} (anonim) dan {code}admin{/code} (sesi admin, atau token OAuth Bearer dari admin).
+::* Modul plugin dengan nama izin yang salah ketik akan {b}langsung 500{/b}; tidak otomatis diizinkan.
+
+:: Saklar utama
+
+{code}api.nomen_api{/code} ada di Pengaturan panel admin, aktif secara default. Setelah dimatikan, seluruh {code}/nomen-api{/code} mengembalikan 404 — termasuk modul yang didaftarkan plugin.
+
+Jika situs memakai program eksternal untuk terhubung ke antarmuka ini, konfirmasi dulu sebelum mematikannya.
+
+:: Kesalahan
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | Arti |
+| --- | --- |
+| {code}badvalue{/code} | Parameter tidak valid (misalnya {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | Tidak ada action tersebut |
+| {code}ratelimited{/code} | Batas laju terlampaui |
+| {code}api-disabled{/code} | Saklar utama dimatikan |
+| {code}permissiondenied{/code} | Perlu admin |
+::end
+
+:: Menambahkan modul sendiri
+
+Lihat {link:plugin-dev/api.md|Pengembangan plugin / API situs}.
+
+:: Di situs tanpa penulisan ulang URL
+
+Alamatnya menjadi:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+Bagian {code}page=nomen-api{/code} adalah rute; parameter setelahnya bekerja seperti mode normal.
+
+:: Versi dan feed rilis
+
+Keduanya adalah antarmuka kecil yang independen dari {code}/nomen-api{/code}:
+
+::table
+| Endpoint | Keterangan |
+| --- | --- |
+| {code}GET /api/version{/code} | Versi yang sebenarnya dijalankan situs ini ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | Feed rilis resmi, disediakan oleh plugin {code}official{/code} dari situs resmi; situs biasa tidak memilikinya secara default |
+::end
+
+Feed rilis mengembalikan:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} adalah {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Aturan pembaruan otomatis ada di
+{link:ops/auto-update.md|Pembaruan otomatis}.
+
+:: Jebakan
+
+::* {b}{code}formatversion{/code}{/b}: bentuk respons tetap dalam gaya {code}formatversion=2{/code} (array objek); parameter {code}formatversion{/code} tidak dikenali.
+::* {b}{code}continue{/code}{/b}: jika daftar tidak muat seluruhnya, disertakan {code}continue{/code}; klien memakainya untuk membalik halaman, jangan hitung offset sendiri.
+::* {b}Terlalu banyak judul sekaligus di {code}titles{/code}{/b}: beberapa puluh tidak masalah; lebih dari seribu akan timeout — kirim bertahap.
+::* {b}Modul {code}admin{/code} dengan token OAuth{/b}: token harus diterbitkan oleh akun admin; token pengguna biasa juga menghasilkan 403.
+
+:: Daftar periksa
+
+::* [ ] {code}action=help{/code} bisa mendaftar modul
+::* [ ] Program eksternal memakai {code}/nomen-api{/code}, bukan membaca basis data langsung
+::* [ ] Batas laju cukup (120 permintaan/menit/IP)
+::* [ ] Sudah berkomunikasi sebelum mematikan saklar utama
+::* [ ] Modul dengan data pribadi semuanya ditandai {code}admin{/code}

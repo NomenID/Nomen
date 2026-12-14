@@ -1,0 +1,110 @@
+<h1>Panel Administrasi</h1>
+
+{code}/admin{/code} adalah pintu masuk panel administrasi. Antarmukanya berupa aplikasi satu halaman Vue, data mengalir melalui {code}/api/admin/*{/code}, tetapi {b}halaman plugin tetap dikembalikan sebagai HTML dari server{/b},
+lalu disisipkan ke dalam panel oleh shell.
+
+:: Bilah samping
+
+::table
+| Menu | Alamat | Fungsinya |
+| --- | --- | --- |
+| Ringkasan | {code}/admin{/code} | Statistik, versi, aktivitas terbaru, status plugin |
+| Izin | {code}/admin/permissions{/code} | Kisi grup × kapabilitas, sakelar tiga keadaan: izinkan / tolak / default |
+| Beranda | {code}/admin/homepage{/code} | Mode beranda, judul, tombol, tautan bawah |
+| Pengguna | {code}/admin/users{/code} | Daftar, pencarian, aktif/nonaktif, ubah peran, tetapkan grup, lihat detail |
+| Aplikasi | {code}/admin/apps{/code} | Aplikasi OAuth: buat, ubah, reset secret, hapus |
+| Metode masuk | {code}/admin/identities{/code} | Sakelar lima metode masuk, metode masuk default, metode verifikasi dua langkah, kelola penyedia pihak ketiga |
+| Titik mount | {code}/admin/mounts{/code} | Alamat publik yang ditempati plugin, jalurnya bisa diubah |
+| Permintaan pemulihan | {code}/admin/recovery{/code} | Tinjauan permintaan |
+| Log aktivitas | {code}/admin/logs{/code} | Catatan masuk dan tindakan, bisa diekspor ke CSV |
+| Pengaturan | {code}/admin/settings{/code} | Kebijakan verifikasi dua langkah, backend cache dan pembersihannya, sakelar API situs |
+| Dari plugin | {code}/admin/<slug>{/code} | Halaman yang didaftarkan plugin, digantung di bawah grup seperti "Konten" |
+::end
+
+Halaman plugin didaftarkan melalui {code}adminPages{/code} atau {code}Admin::page(){/code}; teks menu dan grupnya diberikan oleh plugin.
+
+Menu hanya muncul jika kapabilitas terkait ada (misalnya tanpa {code}users.manage{/code} "Pengguna" tidak terlihat), tetapi penyaringan sebenarnya ada di API: setiap
+{code}/api/admin/*{/code} memasang middleware {code}can:<kapabilitas>{/code} sendiri. Lihat {link:internals/permissions.md|Model izin}.
+
+:: Halaman izin
+
+Kisi grup dan kapabilitas. Barisnya grup, kolomnya kapabilitas (yang inti sudah ada, yang didaftarkan plugin muncul otomatis).
+
+::* Siklus tiga keadaan dalam sel: default → izinkan → tolak → default. {b}Tolak selalu mengalahkan izinkan{/b}, juga saat beberapa grup berjalan bersamaan.
+::* "Default" berasal dari {code}config/permissions.php{/code}; aturan yang diklik ditulis ke tabel {code}group_rules{/code}; sel bertitik berarti sudah ditimpa aturan database.
+::* Grup implisit ({code}*{/code} / {code}user{/code}) hanya ditampilkan; tidak bisa ditetapkan atau diubah aturannya.
+::* Mengubah grup {code}administrator{/code} menjadi "tidak boleh apa-apa" pun bisa disimpan — itu kebebasan pemilik situs; setelahnya hanya bisa
+  {code}php bin/nomen group:assign <akun> administrator{/code} untuk menyelamatkan.
+
+:: Halaman pengguna
+
+::* Daftar ditampilkan menurut UNID — {b}id inkremental tidak muncul di antarmuka{/b}.
+::* Bisa mencari nama pengguna / email / UNID.
+::* "Pengguna baru" langsung membuat akun: nama pengguna, email, nama tampilan, kata sandi (dikosongkan = dibuat otomatis); negara / wilayah, tanggal lahir, jenis kelamin semuanya opsional.
+   Akun yang dibuat admin dianggap sudah aktif, tidak perlu lagi menerima email verifikasi.
+::* Jika email dikosongkan, {code}nama pengguna@0user.nomenid.org{/code} dipakai sebagai alamat pengganti (kolom email OAuth tidak boleh kosong),
+   dan alamat ini otomatis diperlakukan sebagai "tidak pernah mengirim".
+::* Saat membuat akun bisa mencentang "email ini dianggap aktif, tetapi tidak akan pernah dikirimi email". Setelah dicentang {code}users.email_send_disabled = 1{/code},
+   {b}email apa pun di seluruh situs tidak akan dikirim lagi ke alamat ini{/b} ({code}Email::sendDetailed(){/code} memblokirnya secara terpusat), cocok untuk alamat uji yang tidak ada.
+   Saat pengguna mengganti dan memverifikasi email baru sendiri, tanda ini otomatis dihapus; admin juga bisa menyalakan/mematikan manual di halaman detail.
+::* Tindakan satu baris: nonaktif / aktifkan, jadikan admin / batalkan admin. Kedua tindakan ini memicu hook {code}admin.user.status_changed{/code} dan
+  {code}admin.user.role_changed{/code}.
+::* Halaman detail: profil, daftar email, perangkat, status dua langkah, ikatan pihak ketiga, {b}grup izin{/b} (centang lalu simpan, memicu {code}admin.user.groups_changed{/code}), aktivitas terbaru.
+::* Di halaman detail bisa {b}mereset kata sandi{/b}: isi kata sandi baru atau kosongkan untuk dibuat otomatis, dan bisa mencentang "kirim kata sandi baru ke emailnya". Jika email ditandai tidak pernah dikirim,
+   atau akun tidak punya alamat yang tersedia, tidak dikirim — antarmuka menjelaskan alasannya. Reset mencabut semua token OAuth akun dan sesi lainnya.
+::* Dropdown {b}verifikasi dua langkah{/b} di halaman detail bisa memilih "jangan pernah aktifkan" ({code}users.two_factor_disabled = 1{/code}).
+   Ini mengalahkan kebijakan situs, cocok untuk akun yang emailnya berupa alamat pengganti dan tidak bisa menerima kode verifikasi; saat pengguna mengubah kebijakan di pengaturan, penimpaan ini hilang.
+::* {b}Hapus akun{/b} hanya muncul di halaman detail, dan hanya untuk akun biasa dalam 7 hari setelah dibuat (tidak bisa menghapus diri sendiri atau admin lain).
+   Sebelum menghapus, nama pengguna, email, negara, tanggal lahir, jenis kelamin ditulis ke log aktivitas ({code}admin.user_delete{/code}), lalu sesuai alur penghapusan dibersihkan
+   tabel runtime tanpa foreign key; hook {code}user.deleted{/code} tetap terpicu seperti biasa.
+::* Nama kolom ekspor CSV adalah "ID / ID operator / ID target", nilainya semua UNID.
+
+:: Halaman aplikasi
+
+Membuat aplikasi harus diisi: nama, alamat callback (lebih dari satu, masing-masing baris baru), scopes, dan apakah PKCE dipaksakan.
+
+::* {code}client_secret{/code} {b}hanya ditampilkan sekali{/b}; setelahnya hanya bisa direset.
+::* Mereset secret membuat secret lama langsung tidak berlaku.
+::* Menghapus aplikasi {b}tidak mencabut token yang sudah diterbitkan{/b} (token kedaluwarsa dengan sendirinya).
+
+:: Log aktivitas
+
+Mencatat login, ganti kata sandi, tindakan administrasi, perubahan verifikasi dua langkah, dan sebagainya. Bisa difilter menurut tindakan, kategori, dan waktu.
+
+{b}Jangan menulis nilai sensitif ke dalamnya{/b}: kata sandi, token, kunci semua tidak boleh; log akan diekspor dan dicadangkan. {code}ActivityLog{/code} punya daftar hitam kolom,
+plugin juga harus menghindarinya saat menulis log.
+
+:: Halaman pengaturan
+
+::table
+| Bagian | Yang bisa diubah |
+| --- | --- |
+| Verifikasi dua langkah saat masuk | {code}off{/code} / {code}new_device{/code} / {code}every_login{/code} |
+| Cache | {code}auto{/code} / {code}redis{/code} / {code}file{/code} / {code}db{/code}, dan "bersihkan cache" (hanya prefix situs ini) |
+| API situs | Sakelar utama |
+| Beranda | Mode, judul, subjudul, tombol, tautan |
+| Metode masuk | Sakelar lima metode, metode masuk default, metode verifikasi dua langkah |
+::end
+
+Perubahan berlaku langsung (disimpan di {code}site_settings{/code}, dibaca dari database pada permintaan berikutnya).
+
+:: Permintaan pemulihan
+
+Halaman tinjauan menampilkan data yang diisi pengguna, bukti pendukung, hasil perbandingan dengan database, dan faktor yang tersedia pada akun. Setelah disetujui, tautan sekali pakai dikirim.
+
+Detail di {link:recovery.md|Pemulihan akun}.
+
+:: Titik buta
+
+::* {b}Panel tidak menampilkan id inkremental{/b}: saat penelusuran masalah gunakan UNID, jangan mencocokkan id di database.
+::* {b}Gaya halaman plugin{/b}: pakai kelas {code}a-*{/code}, jangan menulis gaya sendiri (akan bentrok dengan tema panel).
+::* {b}Panel tidak diadaptasi untuk ponsel{/b}: di HP sekadar bisa dipakai; operasi serius tetap di desktop.
+::* {b}Multibahasa panel{/b}: antarmuka tetap bahasa Mandarin ({code}tIn('zh-hans', ...){/code}). Ini desain yang disengaja, bukan kekurangan terjemahan.
+::* {b}Cache panel{/b}: {code}/api/admin/*{/code} tidak di-cache, setiap kali data real-time.
+
+:: Daftar periksa
+
+::* [ ] Minimal dua akun admin (satu terkunci masih ada satu lagi)
+::* [ ] Permintaan pemulihan punya alur tinjauan yang jelas (siapa yang meninjau, seberapa cepat)
+::* [ ] Log aktivitas punya kebijakan retensi (jangan membengkak tanpa batas)
+::* [ ] Halaman plugin tampil normal di panel

@@ -1,0 +1,58 @@
+<h1>Pencarian</h1>
+
+Pencarian adalah plugin yang disertakan dalam paket ({code}plugins/search/{/code}) dan {b}tidak aktif secara bawaan{/b}. Yang dicari adalah halaman terbit plugin Pages; draf tidak muncul.
+
+:: Mengaktifkan
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} adalah titik pemasangan; bisa juga diubah dari «Titik akses» di area admin.
+
+:: Mesin
+
+::table
+| {code}engine{/code} | Keterangan |
+| --- | --- |
+| {code}db{/code} (bawaan) | Menjalankan {code}LIKE{/code} pada tabel {code}pages{/code}; yang cocok di judul diletakkan di depan. Tidak perlu menginstal apa pun |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | Sama seperti OpenSearch, konfigurasi ditulis di bagian {code}elasticsearch{/code} |
+::end
+
+Saat mesin eksternal tidak dapat dihubungi, {b}otomatis kembali ke {code}db{/code}{/b}, hanya satu baris ditulis ke log; kotak pencarian tidak akan 500.
+
+:: Membangun indeks
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} tidak perlu membangun indeks. {code}--fresh{/code} punya jendela (bersihkan dulu, lalu isi); bagaimana situs besar mencapai nol gangguan, lihat
+{link:integrate/search-backends.md|Backend pencarian}.
+
+:: Antarmuka
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+Mengembalikan {code}total{/code}, {code}engine{/code}, {code}results{/code} dari {code}query.search{/code} ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: Detail
+
+Item konfigurasi, cache, pemisahan kata bahasa Mandarin, jendela pembangunan ulang: lihat {link:plugins/search.md|Plugin resmi / Search} dan
+{link:integrate/search-backends.md|Backend pencarian}.

@@ -1,0 +1,210 @@
+<h1>インストール</h1>
+
+インストール方法は 2 つあります：Web ウィザード（推奨）とコマンドラインです。インストール後に行うべき必須事項がいくつかあり、飛ばすと問題が残ります。
+
+:: 環境要件
+
+::table
+| 項目 | 要件 | 確認コマンド |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| 拡張機能 | {code}openssl{/code}、{code}pdo_mysql{/code} または {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| 任意の拡張機能 | {code}gd{/code}、{code}fileinfo{/code}、{code}curl{/code}、{code}redis{/code} | 上に同じ |
+| データベース | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| Web サーバー | nginx（Apache でも可。サンプルは nginx） | — |
+::end
+
+任意の拡張機能が無いと{b}機能が縮退{/b}するだけで、エラーにはなりません：{code}gd{/code} が無いとアバターのアップロードがリンク入力になり、{code}fileinfo{/code} が無いと拡張子で判定し、
+{code}redis{/code} が無いとセッションとキャッシュがファイルにフォールバックします。{code}php bin/nomen doctor{/code} で現在利用可能な機能を確認できます。
+
+Argon2 も任意です：PHP が Argon2 なしでビルドされている場合、パスワードは自動的に bcrypt に切り替わり、ログに
+{code}[SECURITY] パスワードハッシュ設定が縮退しました{/code}という行が記録されます。メモリが厳しいホストでは {code}config/passwords.php{/code} の
+{code}memory_cost{/code} を 19456（19 MiB）に設定して、Argon2id を使い続けられます。
+
+:: 1. ファイルを配置する
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<version>.zip -d nomenid
+::end
+
+{b}web root はプロジェクトルートではなく {code}public/{/code} に向けます。{/b} 間違えると {code}config/{/code} と {code}data/{/code} がすべてダウンロードできてしまいます。
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{code}try_files{/code} が無いとトップページしか開きません。{code}/plugin-assets/{/code} が無いとプラグインのスタイルがすべて消えます。{code}/.well-known/{/code} が無いと OIDC ディスカバリ文書が 404 になります。
+
+:: 2. 権限
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+リリースパッケージから展開したファイルは 666 になっていることがよくあります。{b}必ず 644 に変更してください{/b}。変更しないとパネルやスクリプトが変更できず、実行ファイルとして扱われる可能性もあります。
+
+:: 3. インストール ウィザードを実行する
+
+ブラウザでサイトルートを開くと {code}/nomen-install/{/code} に 302 されます。手順：
+
+::# {b}環境チェック{/b}：拡張機能、ディレクトリの書き込み権限、PHP のバージョン。赤い項目を先に修正します。
+::# {b}データベース{/b}：ホスト、データベース名、アカウント、パスワードを入力します。{b}このデータベース専用のアカウントを使い、root は使わないでください{/b}。
+::# {b}サイト情報{/b}：サイト名、アドレス（{code}https://{/code} で始まり、末尾にスラッシュなし）、デフォルト言語、言語切り替えを許可するかどうか。
+   この手順には「短いアドレス」のスイッチもあります——サーバーに pretty URL のリライトが設定されていない場合はオフにします。
+::# {b}管理者{/b}：アカウント、メールアドレス、パスワード。
+::# {b}拡張機能{/b}：有効にするプラグインをチェックします。
+::# {b}メール{/b}：SMTP。空のままでもよく、後で管理画面で設定できます。
+::# {b}確認{/b}：もう一度確認して、インストールをクリックします。
+
+インストール後、{code}public/nomen-install/{/code} を削除するかリネームします（任意ですが、公開サイトでは削除を推奨）。
+
+:: 4. インストール後の必須事項
+
+::: 1. pepper を設定する
+
+::code env
+APP_PEPPER=<64 文字のランダム文字列>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}pepper はユーザーができてからは絶対に変更してはいけません{/b}：すべてのパスワードハッシュに関与しており、変更すると全員がログインできなくなり、元に戻せません。
+インストーラーが生成しますが、{b}別のプログラムから古いサイトを移行する場合は設定されているか確認してください{/b}。未設定の場合、エラーログに
+{code}[SECURITY] APP_PEPPER が設定されていません{/code}と表示されます。
+
+::: 2. デバッグをオフにする
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. SMTP を設定する
+
+設定しなくても動作しますが、メールは送信されません（登録のアクティベーション、パスワード再発行、通知はすべて静かにスキップされます）。
+
+::: 4. 一通り確認する
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://your-site.example/api/version
+::end
+
+{code}doctor{/code} はデータベース接続、ディレクトリ権限、pepper、任意の拡張機能を報告します。
+
+GeoIP や検索などのプラグインは追加の依存関係（geoip2 / mmdb、外部検索エンジン）を必要とします。無くても動きますが、機能は空回りします。
+インストール方法は{link:plugins/index.md|公式プラグイン}を参照してください。
+
+:: 5. コマンドラインでのインストール
+
+Web ウィザードを使いたくない場合：
+
+::code bash
+php bin/nomen install
+::end
+
+同じ質問を対話形式で行います。スクリプト化したデプロイに適しています。インストール後は上記の 4 つの必須事項が同じように適用されます。
+
+:: 6. アップグレード
+
+1.9.1 以降は {code}bin/nomen deploy{/code} を推奨します。自動更新と同じルールで動作します：まずドライラン、確認後に自動バックアップ、サイトのプライベートファイルをスキップ、マイグレーションを実行します。
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<version>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<version>.zip
+::end
+
+手動で上書きする場合：
+
+::code bash
+# 1. バックアップ
+mysqldump --single-transaction -u<user> -p <db> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. ファイルを置き換える（以下は除外）
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini（chattr +i でロックされている）
+#    config/autoupdate.php（更新ソース / バックアップ / スケジュールを変更した場合）
+#
+#    plugins.php と skins.php の enabled リストはサイト設定であり、リリースパッケージのテンプレートではありません——
+#    パッケージに上書きされると、有効にしたプラグイン / スキンがデフォルトにリセットされます。
+
+# 3. マイグレーション
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. 検証
+curl -s https://your-site.example/api/version
+::end
+
+サイト自身に{link:ops/auto-update.md|自動更新}を実行させることもできます：まずデータベースとファイルをバックアップし、それから上書き、マイグレーション、再確認を行います。
+
+アップグレードの詳細と「破壊的変更と見なされるもの」は{link:internals/compatibility.md|互換性とアップグレード}を参照してください。
+
+:: 7. ローカルで一つ動かす
+
+nginx を設定しなくても動きます。PHP の組み込みサーバーで十分です：
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} は nginx の {code}try_files{/code} を模倣します：
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// PHP の組み込みサーバーは拡張子付きのアドレスでは SCRIPT_NAME をリクエストされたパス自体に設定します。
+// 実際の nginx では /index.php です。この修正がないと /plugin-assets/*.css と /sitemap.xml が 404 になります。
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: トラブルシューティング
+
+::table
+| 症状 | 原因 |
+| --- | --- |
+| すべてのページが 404、トップページしか開かない | {code}try_files{/code} が無い |
+| ディレクトリアドレス（{code}/w/{/code}）が 404 | {code}try_files{/code} に {code}$uri/{/code} が無い |
+| プラグインのスタイルがすべて消え、ページは開く | vhost に {code}location ~ .*\.(js|css)?${/code} があり PHP より先に拾ってしまう。{code}^~ /plugin-assets/{/code} を追加する |
+| ログに {code}[nomen] [xxxxxxxx]{/code} がある 500 | その番号でエラーログを grep する |
+| ずっと {code}/nomen-install/{/code} に 302 される | {code}config/installed.php{/code} が生成されていない。インストールが完了していない |
+| 誰もログインできない | pepper が変わった、またはデータベースと {code}installed.php{/code} が一致しない |
+| 中国語が疑問符になる | データベース接続が utf8mb4 ではない |
+::end
+
+:: チェックリスト
+
+::* [ ] root が {code}public/{/code} を指している
+::* [ ] {code}try_files{/code} に {code}$uri/{/code} が含まれ、{code}/plugin-assets/{/code} と {code}/.well-known/{/code} が通る
+::* [ ] ファイルの所有者が {code}www:www{/code}、644。書き込み可能なディレクトリは 775
+::* [ ] {code}APP_PEPPER{/code} がランダムな値で、安全な場所に記録されている
+::* [ ] {code}APP_DEBUG{/code} がオフ
+::* [ ] SMTP を設定した（または送信しないことを明確に決めた）
+::* [ ] {code}/api/version{/code} が応答する
+::* [ ] バックアップスクリプトをスケジュールに組み込んだ

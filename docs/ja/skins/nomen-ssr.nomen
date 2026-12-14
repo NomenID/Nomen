@@ -1,0 +1,61 @@
+<h1>nomen-ssr（軽量スキン）</h1>
+
+星空なし、カードの積み重ねなし。文字優先、狭いカラムで読む。トップページもドキュメントも PHP が直接出力する。
+
+::> {b}2026-11-25 以降、リリースパッケージには同梱されなくなりました。{/b} 必要なときは手動でインストールしてください：
+::> {code}git clone https://github.com/NomenID/skin-nomen-ssr.git skins/nomen-ssr{/code}、
+::> そして {code}nomen-ssr{/code} を {code}config/skins.php{/code} の {code}enabled{/code} に追加します。
+::> サイトが古いパッケージからアップグレードされた場合、アップグレードはパッケージに付属していた古いコピーを削除します。まだ使いたいなら先にインストールして、
+::> {code}config/autoupdate.php{/code} の {code}protect{/code} に {code}skins/nomen-ssr{/code} を追加してください。
+
+:: ディレクトリ
+
+::code
+nomen-ssr/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：极简页头、窄栏正文、朴素页脚
+│   ├── app.php            应用区（仍然要 Vue 外壳）
+│   └── admin-app.php      后台
+├── partials/footer.php
+├── templates/home.php     覆盖核心首页，改成文字优先的版式
+└── i18n/
+::end
+
+:: 特徴
+
+::* {b}{code}templates/home.php{/code}{/b} がコアの既定トップページを上書きします：タイトル、説明の 1 段落、いくつかのリンク。能力カードやボタングループはありません。
+::* {b}星空なし{/b}：{code}_site_sky{/code} を {code}require{/code} しないので、ページの背景は単純に {code}--color-bg{/code} です。
+::* {b}狭いカラム{/b}：{code}max-width{/code} を狭め、行間を広めに取ります。長文に向いています。
+::* {b}コアの CSS をそのまま使う{/b}：別のスタイルシートは書きません。切り替えても変わるのはレイアウトとトップページの版式だけです。
+
+:: 選ぶべきとき
+
+::* サイトが主にドキュメントを書くためのもの（Pages プラグインと併用）で、訪問者は読みに来る。
+::* サーバーが弱く、読み込むものを減らしたい（このレイアウトには余計な装飾がない）。
+::* 暗い星空の見た目が好みではない。
+
+:: 既定スキンとの違い
+
+::table
+|  | nomen-2026 | nomen-ssr |
+| --- | --- | --- |
+| 星空の背景 | あり | なし |
+| トップページ | コアの既定トップページ（タイトル + ボタン + ブロック） | 文字優先の版式に上書き |
+| 認証ページ | 中央寄せカード | コアと同じスタイル、狭いカラム |
+| フッター | 著作権 + リンク + Powered by | 同じ 3 点、より素朴 |
+| フロントエンド成果物 | 必要 | {b}必要{/b}（アプリ領域と管理画面は Vue なので、この部分は省けない） |
+::end
+
+{b}これは「JS なし」スキンではありません{/b}：{code}/dashboard{/code}、{code}/settings{/code}、{code}/admin{/code} は依然として Vue のシングルページです。省かれるのは初回表示の装飾であって、
+フロントエンドフレームワークではありません。
+
+:: 落とし穴
+
+::* {b}{code}home.php{/code} を上書きする{/b}：管理画面でトップページを「Pages ページ」や「カスタムテンプレート」に切り替えると、この上書きは効かなくなります。
+::* {b}狭いカラム + 広いテーブル{/b}：ドキュメントの大きなテーブルは横にはみ出します。Pages のスタイルがすでに対処していますが、自分でテンプレートを書くときは {code}overflow-x: auto{/code} に注意してください。
+::* {b}{code}app.php{/code} を削除しない{/b}：「SSR スキンは Vue が不要」と思って削除した人がいて、{code}/dashboard{/code} がそのまま 500 になりました。
+
+:: ソース
+
+{url:https://github.com/NomenID/skin-nomen-ssr|https://github.com/NomenID/skin-nomen-ssr}（Apache-2.0）

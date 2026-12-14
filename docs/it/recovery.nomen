@@ -1,0 +1,119 @@
+<h1>Recupero account</h1>
+
+L'ultima via d'uscita quando password, email e verifica in due passaggi sono tutte perse. {b}È un processo di revisione manuale, non un reset automatico{/b} — è una scelta deliberata:
+un reset automatico aprirebbe la porta all'ingegneria sociale.
+
+:: Flusso
+
+::code
+用户填申诉  →  工单 pending  →  管理员审核
+                                 ├─ 驳回 → rejected（用户看到统一回复，不透露原因）
+                                 └─ 通过 → approved，发一次性恢复链接（7 天）
+                                            ↓
+                                     用户点链接 → 强制安全修复
+                                            ↓
+                                     completed（新密码 + 新二验）
+::end
+
+:: Lato utente
+
+Accesso: {code}/recovery{/code}.
+
+::# Compila le informazioni dell'account (nome utente, eventuale email, data di nascita/sesso indicati in registrazione, ecc.).
+::# Lascia un recapito.
+::# Carica i materiali di prova (facoltativo, massimo 5 immagini, 1 MB ciascuna).
+::# Invia.
+
+Dopo l'invio si arriva a {code}/recovery/sent{/code}; {b}viene mostrato lo stesso messaggio, che il ticket esista davvero o no{/b} — per impedire di sondare gli account.
+
+Interfacce correlate:
+
+::table
+| Percorso | Funzione |
+| --- | --- |
+| {code}POST /recovery{/code} | Inviare un ricorso |
+| {code}POST /recovery/upload{/code} | Caricare i materiali di prova (conservazione temporanea) |
+| {code}GET /recovery/ticket{/code} | Controllare lo stato del proprio ticket |
+| {code}GET /recovery/secure{/code} | La pagina di ripristino sicuro raggiungibile con il link monouso |
+| {code}POST /recovery/secure/finish{/code} | Inviare la nuova password / nuova verifica in due passaggi e terminare la modalità di recupero |
+::end
+
+:: Lato amministratore
+
+La pagina «Recupero» nel pannello di amministrazione elenca i ticket e mostra:
+
+::* Le informazioni compilate dall'utente, insieme a {b}il risultato del confronto con il database{/b} (se data di nascita/sesso corrispondono: {code}birth_date_match{/code} / {code}gender_match{/code}).
+::* I materiali di prova caricati.
+::* Quali fattori utilizzabili restano a questo account (c'è una password? un'email verificata? TOTP?) — la base per valutare l'affidabilità.
+
+Le azioni di revisione passano da qualcosa come {code}POST /admin/recovery/{unid}/{approve,reject}{/code}; i ticket sono individuati tramite UNID e l'id auto-incrementale non viene mai esposto.
+
+Dopo l'approvazione il sistema invia un'email con un link monouso; il link contiene l'hash del token e {b}viene invalidato dopo un solo utilizzo{/b}.
+
+:: Modalità di recupero
+
+Quando l'utente apre il link, l'account entra in «modalità di recupero»:
+
+::* Tutte le {b}pagine GET{/b} tranne quelle necessarie al ripristino vengono reindirizzate con 302 a {code}/recovery/secure{/code}.
+::* POST / AJAX non viene bloccato (le stesse azioni di ripristino sono POST).
+::* Lista dei consentiti: {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code},
+  {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+
+Rilevare questo stato in un plugin:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在强制修复，插件自己的接口要不要拒？
+}
+::end
+
+Una volta completato il ripristino diventa {code}completed{/code} e la modalità di recupero viene rimossa.
+
+:: Dati
+
+{code}account_recovery_requests{/code}:
+
+::table
+| Campo | Descrizione |
+| --- | --- |
+| {code}unid{/code} | Numero esterno, usato dagli URL del pannello |
+| {code}status{/code} | {code}pending{/code} / {code}approved{/code} / {code}rejected{/code} / {code}completed{/code} |
+| {code}birth_date_match{/code} / {code}gender_match{/code} | Il risultato del confronto tra quanto compilato dall'utente e il database |
+| {code}recovery_token_hash{/code} | L'hash del token del link monouso |
+| {code}recovery_token_expires_at{/code} | 7 giorni |
+| {code}recovery_token_used_at{/code} | Il momento in cui è stato usato |
+| {code}admin_note{/code} / {code}reviewed_by{/code} / {code}reviewed_at{/code} | Registro della revisione |
+::end
+
+I file dei materiali di prova finiscono in {code}public/assets/recovery/{/code}; {b}accessibili solo agli amministratori{/b}, non metterli in una directory pubblica.
+
+:: Limiti di frequenza
+
+::table
+| Voce | Predefinito |
+| --- | --- |
+| Ricorsi per IP | 5 all'ora |
+| Caricamenti per IP | 40 all'ora |
+| Pulizia immagini temporanee | Eliminate se non inviate entro 2 ore |
+| Link monouso | 7 giorni |
+::end
+
+Tutto sta in {code}recovery_*{/code} dentro {code}config/app.php{/code}.
+
+:: Insidie
+
+::* {b}La directory dei materiali di prova deve essere scrivibile ma non eseguibile{/b}: {code}public/assets/recovery/{/code} non accetta {code}.php{/code}.
+::* {b}Non mettere i dettagli del ticket nell'email{/b}: le email vengono inoltrate. Invia solo il link.
+::* {b}I client di posta precaricano il link monouso{/b}: alcune email aziendali precaricano i link e consumano il token. Mitigazione: far arrivare il link prima a una pagina di conferma,
+  e consumare il token solo al clic sul pulsante.
+::* {b}La revisione dovrebbe essere fatta in due{/b}: il rischio di ingegneria sociale con un solo revisore è alto; i siti piccoli possono accettarlo, ma bisogna conoscere questo compromesso.
+::* {b}Le sessioni vecchie non vengono pulite dopo il recupero{/b}: l'utente potrebbe essere ancora connesso su altri browser; pulisci le altre sessioni a fine flusso di recupero.
+
+:: Lista di controllo
+
+::* [ ] La pagina del ricorso si invia e i materiali di prova si caricano
+::* [ ] Il ticket è visibile nel pannello e i risultati del confronto sono corretti
+::* [ ] Dopo l'approvazione arriva l'email e il link funziona una sola volta
+::* [ ] In modalità di recupero le pagine normali vengono davvero bloccate
+::* [ ] La modalità di recupero viene rimossa a ripristino completato
+::* [ ] La directory dei materiali di prova non è pubblica

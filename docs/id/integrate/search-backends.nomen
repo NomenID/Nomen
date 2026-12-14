@@ -1,0 +1,118 @@
+<h1>Backend pencarian</h1>
+
+Plugin pencarian ({code}search{/code}) menanyai database secara langsung secara bawaan dan langsung berfungsi setelah dipasang. Ketika halaman sudah banyak, Anda bisa pindah ke Meilisearch, OpenSearch, atau Elasticsearch.
+
+{b}Pastikan benar-benar membutuhkannya sebelum mengganti backend{/b}: backend database masih berfungsi pada skala puluhan ribu halaman (kueri {code}LIKE{/code} + indeks); pindah ke backend eksternal berarti satu layanan lagi
+yang harus dirawat, dibackup, dan bisa mati.
+
+:: Konfigurasi
+
+{code}config/plugins/search.json{/code}:
+
+::code json
+{
+    "engine": "meilisearch",
+    "per_page": 10,
+    "cache_ttl": 300,
+    "meilisearch": {
+        "host": "http://127.0.0.1:7700",
+        "api_key": "<kunci-pencarian>",
+        "index": "nomen_pages"
+    }
+}
+::end
+
+::table
+| Kunci | Keterangan |
+| --- | --- |
+| {code}engine{/code} | {code}db{/code} / {code}meilisearch{/code} / {code}opensearch{/code} / {code}elasticsearch{/code} |
+| {code}per_page{/code} | Hasil per halaman, 1–50, bawaan 10 |
+| {code}cache_ttl{/code} | Cache hasil dalam detik, bawaan 300; {code}0{/code} menonaktifkan cache |
+| {code}<engine>{/code} | Parameter koneksi backend yang bersangkutan |
+::end
+
+Parameter setiap backend:
+
+::table
+| Backend | Kunci |
+| --- | --- |
+| {code}meilisearch{/code} | {code}host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+::end
+
+{code}host{/code} boleh tanpa garis miring di akhir; kode yang menanganinya. {code}index{/code} bawaan adalah {code}nomen_pages{/code}.
+
+{b}Jika backend salah dikonfigurasi atau tidak dapat dijangkau, otomatis kembali ke database{/b}; halaman pencarian tidak menampilkan error, hanya lebih lambat. Jadi jika "Meili sudah dikonfigurasi tapi sepertinya tidak berpengaruh", lihat dulu log error.
+
+:: Membangun indeks
+
+::code bash
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::* Tanpa {code}--fresh{/code}: hanya dokumen baru yang ditambahkan (ditulis dengan menimpa sesuai slug).
+::* Dengan {code}--fresh{/code}: {b}semua dokumen di indeks senama dikosongkan dulu{/b}, lalu seluruh kumpulan didorong.
+
+Ketika {code}engine{/code} adalah {code}db{/code}, perintah ini tidak melakukan apa pun dan langsung memberi tahu bahwa tidak perlu indeks.
+
+:: Jendela pembangunan ulang penuh
+
+{code}--fresh{/code} berarti "mengosongkan di tempat lalu mengisi lagi": antara pengosongan dan selesai, pencarian tidak mengembalikan apa pun. Dengan hanya beberapa ratus halaman butuh hitungan detik; dengan puluhan ribu bisa memakan puluhan detik.
+
+{b}Jika situsnya besar dan Anda tidak ingin gangguan{/b}, jangan pakai {code}--fresh{/code}; lakukan dalam dua langkah:
+
+::# Buat manual nama indeks baru di Meilisearch (mis. {code}nomen_pages_new{/code}), arahkan {code}index{/code} di {code}config/plugins/search.json{/code} ke sana, dan jalankan sekali {code}search:reindex{/code} tanpa
+  {code}--fresh{/code} (indeks baru memang sudah kosong).
+::# Setelah selesai, kembalikan {code}index{/code} ke nama asli, tukar secara atomik dengan {code}POST /swap-indexes{/code} milik Meilisearch, lalu hapus indeks lama.
+
+{b}Situs yang disknya tidak memuat kedua salinan "lama + baru" harus memutuskan sendiri{/b}: {code}--fresh{/code} menyisakan celah kosong, dan swap butuh ruang ekstra.
+
+:: Di mana Meilisearch berada
+
+Di mesin dengan disk mekanis, {b}indeks harus ditaruh di disk cepat{/b}. Terukur: meletakkan indeks LMDB milik Meilisearch di disk lambat membuat latensi pencarian naik dari 60 ms ke 9,6 detik. Log dan backup dengan akses sekuensial aman di disk lambat; data yang banyak baca acak tidak.
+
+::code bash
+# konfirmasi direktori data
+grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
+::end
+
+Di produksi, berikan Meilisearch setidaknya proses sendiri dan satu {code}master_key{/code}; untuk {code}api_key{/code} pakai kunci pencarian read-only dan jangan pernah taruh admin key di konfigurasi plugin — plugin hanya perlu menulis dokumen dan mencari.
+
+:: Apa yang masuk ke indeks
+
+Plugin mendorong {b}halaman Pages yang dipublikasikan{/b}: judul, ringkasan, isi teks polos, slug, dan waktu pembaruan. Jika halaman pencarian tidak menemukan apa pun setelah {code}--fresh{/code},
+periksa dengan urutan ini:
+
+::# Apakah halamannya {code}published{/code} (draf tidak pernah masuk indeks).
+::# Apakah jumlah baris di keluaran {code}search:reindex{/code} cocok dengan jumlah halaman di area admin.
+::# Apakah nama {code}index{/code} di backend cocok dengan konfigurasi (huruf besar/kecil, dan ada spasi ekstra yang menyusup atau tidak).
+
+:: Halaman pencarian
+
+Titik pasang bawaan adalah {code}/search{/code} dan bisa diubah di "Titik koneksi" area admin. String kueri adalah {code}?q={/code} dan nomor halaman {code}?page={/code}.
+
+Anda juga bisa memakai API situs:
+
+::code
+GET /nomen-api?action=query&list=search&srsearch=<kata-kunci>
+::end
+
+Hasilnya membawa kolom {code}engine{/code} yang menunjukkan backend mana yang menjawab kali ini — berguna saat memecahkan masalah.
+
+:: Caching
+
+{code}cache_ttl{/code} bawaan 300 detik. Hasil pencarian di-cache berdasarkan "backend + kata kunci + nomor halaman + jumlah per halaman", jadi:
+
+::* Setelah mengedit konten halaman, pencarian baru mencerminkannya paling lambat dalam 5 menit; bersihkan cache untuk melihatnya segera.
+::* Backend cache adalah yang satu untuk seluruh situs (Redis / file / database); tanpa Redis, jatuh ke file.
+
+:: Daftar periksa
+
+::* [ ] {code}engine{/code} ejaannya benar
+::* [ ] {code}host{/code} dapat dijangkau dari situs ini ({code}curl http://127.0.0.1:7700/health{/code})
+::* [ ] {code}api_key{/code} adalah kunci pencarian, bukan master key
+::* [ ] {code}search:reindex{/code} sudah dijalankan dan angkanya cocok
+::* [ ] Untuk situs besar, ruang disk dan celah kosong dikonfirmasi dapat diterima sebelum membangun ulang
+::* [ ] Waktu cache disesuaikan dengan frekuensi pembaruan konten

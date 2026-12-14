@@ -1,0 +1,90 @@
+<h1>Masuk dengan Pihak Ketiga</h1>
+
+Pengguna dapat masuk dengan GitHub, Google, Microsoft, CaelLabID, atau penyedia apa pun yang kompatibel dengan OAuth2 / OIDC.
+
+Penyedia disimpan di database {code}identity_providers{/code}; {code}config/identity-providers.php{/code} hanyalah «prasetel saat membuat baru».
+
+:: Buat yang baru
+
+Panel admin → «Metode Masuk» → Tambah:
+
+::code json
+{
+  "slug": "github",
+  "name": "GitHub",
+  "type": "oauth2",
+  "authorize_url": "https://github.com/login/oauth/authorize",
+  "token_url": "https://github.com/login/oauth/access_token",
+  "userinfo_url": "https://api.github.com/user",
+  "emails_url": "https://api.github.com/user/emails",
+  "scopes": "read:user user:email",
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": "",
+  "token_auth": "post"
+}
+::end
+
+Arti kolom dapat dilihat di {link:integrate/oauth-provider.md|Menghubungkan Penyedia Identitas Eksternal}.
+
+{b}URL callback sudah tetap{/b}: {code}https://你的站点/auth/<slug>/callback{/code} — ditampilkan langsung di formulir admin lengkap dengan tombol salin.
+Saat diisi ke panel penyedia, harus sama persis byte demi byte.
+
+:: Detail protokol
+
+::* Alur kode otorisasi, {code}state{/code} untuk mencegah CSRF, {b}PKCE S256{/b} (diaktifkan jika penyedia mendukungnya).
+::* Batas laju per IP peminta: {code}/auth/<slug>/redirect{/code} 120 kali per menit.
+::* {code}type{/code} diisi {code}oauth2{/code} atau {code}oidc{/code}; {code}oidc{/code} mengambil endpoint dari dokumen discovery (jika penyedia memilikinya).
+::* {code}token_auth{/code} diisi {code}post{/code} atau {code}basic{/code}; menentukan di mana kredensial diletakkan saat menukar token.
+
+:: Aturan penautan akun
+
+::table
+| Situasi | Perilaku |
+| --- | --- |
+| Penyedia mengembalikan email {b}terverifikasi{/b} dan sudah ada akun dengan email yang sama di situs | Otomatis ditautkan ke akun tersebut |
+| Email tidak terverifikasi / tidak memberikan email | Buat akun baru (konflik nama pengguna otomatis diberi akhiran) |
+| Akun eksternal yang sama masuk berulang kali | Gunakan tautan yang sudah ada |
+::end
+
+{b}Membiarkan {code}email_verified_field{/code} kosong berarti mempercayai email yang dikembalikan penyedia{/b}. Ini adalah trade-off keamanan: jika dibiarkan kosong, email yang belum terverifikasi pun bisa digabung ke akun yang sudah ada,
+sehingga berpotensi mengatasnamakan orang lain. Jika penyedia memberikan tanda verifikasi, wajib diisi.
+
+:: Prasetel
+
+::table
+| Pengenal | Tipe | scope bawaan | Catatan |
+| --- | --- | --- | --- |
+| {code}github{/code} | oauth2 | {code}read:user user:email{/code} | Email di info pengguna bisa kosong; maka akan dicari lagi di {code}/user/emails{/code} |
+| {code}google{/code} | oidc | {code}openid profile email{/code} | Memeriksa {code}email_verified{/code} |
+| {code}microsoft{/code} | oidc | {code}openid profile email{/code} | Memakai {code}sub{/code} sebagai ID, bukan {code}id{/code} |
+| {code}caellabid{/code} | oidc | {code}openid profile{/code} | {code}avatar{/code} adalah jalur relatif dalam situs; scope email tidak aktif secara bawaan |
+::end
+
+:: Hubungan dengan saklar utama metode masuk
+
+::* «Masuk dengan Pihak Ketiga» di halaman «Metode Masuk» pada panel admin adalah {b}saklar utama{/b}; jika dimatikan, semua {code}/auth/*{/code} mengembalikan 404.
+::* «Aktifkan» untuk satu penyedia hanya mengontrol apakah tombol ditampilkan dan apakah otorisasi dapat dimulai.
+::* Saat saklar utama mati, pemeriksaan ketersediaan tidak menghitung masuk dengan pihak ketiga sebagai metode yang tersedia.
+
+:: Pemecahan masalah
+
+::table
+| Gejala | Penyebab |
+| --- | --- |
+| 400 {code}invalid_client{/code} | client_id / secret salah, atau {code}token_auth{/code} salah diisi |
+| Halaman callback 500 | Pemetaan kolom salah atau pertukaran token gagal; lihat log |
+| Setelah masuk tidak tergabung ke akun yang ada | Email penyedia tidak terverifikasi |
+| Tombol tidak muncul | Penyedia tidak diaktifkan, atau saklar utama mati |
+| Terus diarahkan kembali ke halaman masuk | {code}state{/code} tidak cocok (cookie terhapus? lintas domain?) |
+::end
+
+:: Daftar periksa
+
+::* [ ] URL callback diisi byte demi byte ke panel penyedia
+::* [ ] {code}subject_field{/code} adalah kolom yang stabil
+::* [ ] {code}email_verified_field{/code} diisi (jika penyedia menyediakannya)
+::* [ ] Email diminta di scope
+::* [ ] Pernah masuk penuh sekali dengan akun baru

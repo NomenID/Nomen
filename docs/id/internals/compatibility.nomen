@@ -1,0 +1,160 @@
+<h1>Kompatibilitas dan Peningkatan</h1>
+
+:: Di mana nomor versi berada
+
+Hanya ada satu tempat: kunci {code}version{/code} di {code}config/app.php{/code}. {code}build-dist.php{/code} mengambil nama paket darinya, {code}/special/version{/code} menampilkannya,
+{code}/api/version{/code} melaporkannya.
+
+{code}/api/version{/code} {b}hanya melaporkan versi yang benar-benar berjalan di situs ini{/b} (akhiran {code}+qb{/code} dari quickbuild juga dikembalikan apa adanya), dan tidak lagi memisahkan "versi stabil terbaru / versi situs ini" menjadi dua tingkat.
+
+Untuk mengetahui apakah ada versi baru, lihat feed rilis: situs resmi menyediakan {code}/official-api/releases/latest{/code} melalui plugin {code}official{/code} (yang membaca {code}data/releases.json{/code});
+situs biasa tidak memiliki endpoint ini secara bawaan — hanya menunjuk {code}feed{/code} ke alamat resmi di {code}config/autoupdate.php{/code}. Feed rilis berisi alamat unduhan, SHA-256, prioritas,
+dan versi minimum yang didukung.
+
+:: Proses peningkatan
+
+Cara paling andal adalah membiarkan program memasang sendiri — ia mengenali file privat situs, mencadangkannya sendiri, dan menjalankan migrasi sendiri:
+
+::code bash
+# 1. 备份（库 + 文件），备份别放 web root
+mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
+
+# 2. 装包：先预演，再执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+
+# 3. 验版本
+curl -s https://<域名>/api/version
+::end
+
+{code}deploy{/code} dan pembaruan otomatis memakai {code}UpdatePackage{/code} yang sama: aturan yang sama, dry-run yang sama, cadangan file yang sama. Daftar "lewati" yang dicetak {code}--dry-run{/code}
+persis barang milik situs itu sendiri — satu byte pun tidak disentuh.
+
+{code}upgrade{/code} melakukan empat hal: menjalankan migrasi inti, melengkapi UNID (dalam batch 500 baris), memperbarui catatan versi, dan membersihkan cache sementara.
+Ia {b}tidak akan{/b} mengubah apa pun di {code}config/{/code}, dan tidak akan menyentuh plugin.
+
+Plugin dijalankan terpisah:
+
+::code bash
+php bin/nomen plugins migrate
+::end
+
+::: Saat mengganti file secara manual
+
+Jangan salin daftar pengecualian dengan tangan — buat dengan perintah:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Ia mengeluarkan satu baris argumen rsync yang siap pakai; aturannya berbagi sumber yang sama dengan logika pemasangan paket.
+
+:: File terbagi dalam tiga kategori
+
+Saat memasang paket, setiap file ditangani menurut tiga kategori; aturannya hanya ditulis satu kali, di {code}src/PackageRules.php{/code}:
+
+::table
+| Kategori | Contoh | Saat pemasangan paket |
+| --- | --- | --- |
+| Privat situs | {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, direktori unggahan, {code}public/.user.ini{/code} | Tidak ditimpa, tidak dihapus |
+| Pertahankan jika sudah ada | {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, file lain di bawah {code}config/{/code} selain {code}app.php{/code}, {code}public/assets/brand/{/code} | Yang hilang ditambahkan, yang ada dibiarkan |
+| File program | {code}src/{/code}, {code}controllers/{/code}, {code}templates/{/code}, {code}locales/{/code}, {code}public/{/code}, {code}plugins/{/code}, {code}skins/{/code}... | Ditimpa; file yang tidak dibutuhkan lagi oleh versi baru dihapus sesuai daftar |
+::end
+
+{code}config/app.php{/code} adalah satu-satunya pengecualian: ia mengikuti versi baru — nomor versi dan kunci konfigurasi baru dikirim melaluinya.
+
+Jika situs memiliki file yang tidak dikenal program (template beranda kustom, dependensi yang dipasang manual), tulis ke {code}protect{/code} di {code}config/autoupdate.php{/code},
+dan pemasangan paket tidak akan menyentuhnya juga.
+
+{b}Mengapa ini ditulis ke dalam kode, bukan ke dalam dokumentasi{/b}: dulu skrip pengemasan, perintah deploy, dan dokumentasi operasional masing-masing punya daftar pengecualian sendiri, dan menambah file privat situs berarti mengubah tiga tempat.
+Satu tempat terlewat berarti file akan terhapus pada deploy berikutnya — bukan karena tidak tercatat; tercatat di tiga tempat, lalu salinannya melenceng satu sama lain.
+
+:: Apa yang termasuk perubahan yang memutuskan (breaking)
+
+::table
+| Perubahan | Memutuskan? | Mengapa |
+| --- | --- | --- |
+| Tambah tabel / tambah kolom (nullable) | Tidak | Data lama tidak perlu diubah |
+| Tambah hook / tambah parameter (ditambahkan di akhir) | Tidak | Callback lama mengabaikan parameter tambahan |
+| Mengubah urutan parameter hook / menghapus hook | Ya | Callback plugin akan menerima data yang tidak sejajar |
+| Mengubah struktur tabel inti (hapus kolom, ubah tipe) | Ya | Plugin mungkin membaca kolom itu |
+| Mengubah field wajib di {code}plugin.json{/code} | Ya | Plugin lama tidak bisa dimuat |
+| Mengubah nama variabel template | Ya | Template yang ditimpa skin akan mendapat undefined |
+| Menambah variabel template | Tidak (tapi skin tidak akan memakainya) | Template lama mengabaikan variabel baru |
+| Mengubah nama kunci di {code}config/{/code} | Ya | Konfigurasi situs lama menjadi tidak berlaku dan senyap jatuh ke nilai bawaan |
+::end
+
+Perubahan yang memutuskan harus jatuh di posisi {code}major{/code}, dan dokumentasi peningkatan harus menjelaskan dengan jelas cara bermigrasi.
+
+:: Perbedaan senyap saat meningkatkan situs lama
+
+Yang lebih merepotkan daripada crash adalah "tidak ada error, tetapi perilaku berubah":
+
+::* Kunci baru yang hilang di {code}config/installed.php{/code} akan memakai nilai bawaannya. Biasanya tidak masalah, tetapi perhatikan kunci seperti {code}pretty_urls{/code},
+   yang mana {b}tidak menulisnya sama dengan true{/b}.
+::* Ketika {code}requires.Nomen{/code} plugin tidak terpenuhi, plugin itu {b}dilewati secara senyap{/b}, hanya satu baris yang dicatat di {code}error_log{/code}. Setelah peningkatan, pastikan
+   menjalankan {code}php bin/nomen plugins list{/code} dan periksa apakah ada yang berstatus {code}未启用{/code}.
+::* Ketika skin tidak punya layout, ia kembali ke skin bawaan — tampak "gayanya aneh" alih-alih error.
+::* {code}data/build.json{/code} adalah penanda quickbuild; paket resmi tidak membawanya. Saat beralih dari quickbuild ke paket resmi, hapus file itu,
+   jika tidak halaman versi akan terus menampilkan info build.
+
+:: Mode tanpa pretty URL
+
+{code}app.pretty_urls{/code} di {code}config/installed.php{/code}:
+
+::table
+| Nilai | Perilaku |
+| --- | --- |
+| {code}true{/code} / tidak ditulis | Path normal ({code}/login{/code}) |
+| {code}false{/code} | Mode query string ({code}index.php?page=login{/code}) |
+::end
+
+Di situs tanpa pretty URL, {code}Router{/code} mengambil path dari {code}$_GET['page']{/code}, dan {code}Response::redirect(){/code} serta tautan internal di template ditulis ulang oleh
+{code}Url::filterHtml(){/code}. {b}Plugin dan skin tidak perlu mengubah kode untuk ini{/b}, tetapi alamat absolut yang ditulis tangan harus melewati {code}Url::to(){/code}:
+
+::code php
+$url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
+::end
+
+{code}<a href="/example">{/code} yang ditulis tangan akan diubah oleh {code}filterHtml(){/code} dalam mode query string (hanya alamat yang tidak memiliki file nyata di bawah {code}public/{/code} yang diubah),
+jadi biasanya tidak perlu diurus; tetapi alamat yang dirangkai dengan JS tidak bisa diubah, jadi harus memanggil {code}window.Nomen.url(){/code} sendiri.
+
+:: Lingkungan runtime
+
+::table
+| Item | Syarat |
+| --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 (CI menjalankan ketiganya) |
+| Ekstensi | {code}openssl{/code}, {code}pdo_mysql{/code} atau {code}pdo_sqlite{/code}; opsional {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
+| SQLite | 3.35+ |
+::end
+
+Tanpa {code}openssl{/code}, OIDC hanya menerbitkan OAuth biasa (tanpa id_token); tanpa {code}gd{/code}, unggah avatar turun menjadi mengisi tautan;
+tanpa {code}fileinfo{/code}, unggahan memakai deteksi berdasarkan ekstensi; tanpa {code}redis{/code}, sesi dan cache jatuh ke file / database.
+
+{b}Semua penurunan ini bersifat senyap{/b}; {code}php bin/nomen doctor{/code} akan mendaftar kemampuan lingkungan saat ini.
+
+:: Cara penulisan migrasi yang kompatibel
+
+Saat menulis migrasi, asumsikan "versi situs ini mungkin sangat tua":
+
+::code sql
+-- 好：可空列，老数据不用回填
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
+
+-- 坏：非空列没有默认值，老数据直接违反约束
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
+::end
+
+Perubahan yang tidak dapat dibalik (hapus kolom, ubah tipe) memerlukan versi tersendiri, dan pertama-tama buat semua kode yang membaca hal itu berhenti membacanya, baru hapus.
+
+:: Daftar periksa
+
+::* [ ] Mencadangkan database dan file sebelum peningkatan; cadangan tidak berada di web root
+::* [ ] {code}upgrade{/code} dan {code}plugins migrate{/code} sudah dijalankan
+::* [ ] Tidak ada plugin yang dilewati secara senyap di {code}plugins list{/code}
+::* [ ] {code}/api/version{/code} mengembalikan versi baru
+::* [ ] Halaman versi tidak menyisakan {code}data/build.json{/code}
+::* [ ] Tautan internal pada situs tanpa pretty URL sudah dicek acak

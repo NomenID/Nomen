@@ -1,0 +1,84 @@
+<h1>有効化、無効化、アンインストール、アップグレード</h1>
+
+プラグインディレクトリを {code}plugins/{/code} に置くだけでは「インストール済み」にすぎません。インストール処理をいつ実行し、設定をいつ削除するかは、次の4つのコマンドが決めます：
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} は {code}config/plugins.php{/code} の {code}enabled{/code} 配列を変更し、変更前に {code}config/plugins.php.bak{/code} のコピーを残します。ファイル内のコメントや他の設定はそのまま保持されます。そのファイルを手で編集しても有効化できますが、マイグレーションとライフサイクルのコールバックはスキップされます。
+
+:: enable 做了什么
+
+::# {code}requires{/code} をチェック：Nomen のバージョン、PHP 拡張、{code}requires.plugins{/code} 内の依存関係がすでに有効化されている必要があります。
+::# {code}plugins/<slug>/database/migrations/*.sql{/code} を実行します。
+::# 初回の有効化時はマニフェストの {code}lifecycle.install{/code} を呼び出し、次に {code}lifecycle.enable{/code} を呼び出します。
+::# slug を {code}config/plugins.php{/code} に書き込みます。
+::# {code}config/plugins/state.json{/code} にインストールしたバージョンと時刻を記録します。
+
+いずれかのステップが失敗すると中断され、{code}enabled{/code} は書き込まれません。マイグレーションが失敗した場合は SQL エラーがそのまま表示されるので、まず SQL を修正してから再試行してください。
+
+:: disable 做了什么
+
+{code}lifecycle.disable{/code} を呼び出し、その後 {code}enabled{/code} から slug を外します。{b}データと設定は残ります{/b}。再度 {code}enable{/code} しても {code}install{/code} は再実行されません（バージョン番号は {code}state.json{/code} に残っているため）。
+
+:: uninstall 做了什么
+
+先に {code}disable{/code} を実行している必要があり、実行していないと拒否されます。{code}lifecycle.uninstall($purge){/code} を呼び出します。このコマンドは{b}プラグインディレクトリを削除しません{/b}。コードのディレクトリは自分で削除します（またはデプロイ／パッケージングのフローで掃除します）：
+
+::* デフォルトではプラグインのコードだけを削除し、{code}config/plugins/<slug>.json{/code} と {code}<slug>.settings.json{/code} は両方残します。
+::* {code}--purge{/code} を付けた場合のみ、この2つのサイト設定ファイルを削除し、{code}state.json{/code} から記録も取り除きます。
+::* {b}データテーブルは決して自動では削除されません。{/b} 誤って実行しても何年分ものデータを持ち去らないようにするためです。テーブルを掃除するなら自分で SQL を書いてください。
+
+:: upgrade 做了什么
+
+{code}state.json{/code} に記録されたバージョンと {code}plugin.json{/code} の {code}version{/code} を1つずつ比較します：
+
+::# バージョンが上がっている場合のみ処理し、ダウングレードと同一バージョンはスキップします。
+::# 新しく追加されたマイグレーションを実行します。
+::# {code}lifecycle.upgrade($from, $to){/code} を呼び出します。
+::# {code}state.json{/code} を更新し、{code}plugin.upgraded{/code} を発生させます。
+
+slug を付けない場合は、有効化されているすべてのプラグインをアップグレードします。コアの自動更新はプラグインのマイグレーションをそのついでに実行しますが、{code}lifecycle.upgrade{/code} のコールバックは呼び出しません。プラグインが自分のバージョン間でデータを移す必要がある場合は、更新後に一度 {code}php bin/nomen plugins upgrade{/code} を実行してください。
+
+:: 状态文件
+
+{code}config/plugins/state.json{/code}：
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+サイトに付随するもので、プラグインディレクトリの中にはありません。プラグインを上書きしたり再インストールしたりしても失われません。このファイルを削除すると「何をインストールしたか忘れた」ことになり、次回の {code}enable{/code} で {code}install{/code} が再実行されます。
+
+:: 生命周期钩子
+
+有効化／無効化などの操作は外に向けてもイベントであり、他のプラグインがそれに合わせて処理できます：
+
+::table
+| フック | タイミング | パラメータ |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | 初回の有効化、{code}install{/code} コールバックの後 | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | 有効化完了、{code}enabled{/code} が書き戻された後 | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | 無効化完了後 | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | アンインストール後 | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | バージョンアップグレード完了後 | {code}slug, from, to, manifest{/code} |
+::end
+
+コールバックを書くときの注意：これらのフックはコマンドライン（または今後接続されるバックグラウンド操作）でのみ発生します。ログイン中のユーザーがいるとは想定しないでください。
+
+:: 回滚
+
+::* 有効化を壊してしまった場合：{code}php bin/nomen plugins disable <slug>{/code} を実行するか、{code}plugins.php.bak{/code} を上書きで戻します。
+::* マイグレーションを壊してしまった場合：マイグレーションファイルはすでに {code}plugin_migrations{/code} テーブルに記録されているため、SQL を直しても再実行されません。まずテーブル構造を手動でロールバックし、次に {code}plugin_migrations{/code} 内の該当行を削除して、もう一度 {code}enable{/code} を実行します。
+::* アップグレードを壊してしまった場合：旧バージョンのプラグインディレクトリに戻し、{code}state.json{/code} の {code}installed_version{/code} を旧バージョン番号に戻してから、{code}plugins upgrade{/code} をもう一度実行します（旧バージョンに対応するマイグレーションがない場合はそのままスキップされます）。

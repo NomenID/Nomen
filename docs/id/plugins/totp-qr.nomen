@@ -1,0 +1,45 @@
+<h1>TOTP QR: menggambar kode QR secara lokal</h1>
+
+Kode QR di halaman pengaturan verifikasi dua langkah digambar oleh plugin ini {b}di dalam browser{/b}. Jika tidak dipasang, halaman pengaturan hanya menampilkan teks kunci dan pengguna memasukkannya manual.
+
+Kenapa dibuat plugin terpisah: dulu alamat {code}otpauth://{/code} dirangkai ke URL layanan QR pihak ketiga — artinya kunci verifikasi dikirim ke pihak itu. Sekarang kunci tidak keluar dari situs.
+
+:: Memasang
+
+Disertakan dalam paket dan aktif secara bawaan; {b}tidak butuh konfigurasi apa pun{/b}, juga tidak perlu membuat tabel.
+
+:: Cara kerjanya
+
+Plugin menyediakan objek global:
+
+::code js
+window.NomenQr = {
+    render: function (uri) { return { size: 200, path: 'M...' }; }
+};
+::end
+
+Halaman pengaturan inti (komponen Vue {code}TotpSection{/code}) menggambar {code}<svg>{/code} saat menerima {code}{size, path}{/code}; jika tidak, ia turun ke «gagal memuat kode QR, silakan masukkan kunci secara manual». Jadi:
+
+::* Plugin dinonaktifkan → fungsi turun tingkat, tidak ada error.
+::* Plugin gagal dimuat → sama seperti di atas.
+::* Ingin mengganti implementasi (misalnya pakai pustaka QR WebAssembly) → cukup pertahankan antarmuka ini.
+
+Hanya terdaftar untuk dimuat di dua halaman {code}/settings{/code} dan {code}/recovery/secure{/code}; tidak dimuat di tempat lain.
+
+:: Catatan implementasi
+
+Encoder-nya bawaan ({code}assets/qr.js{/code}): mode byte, tingkat koreksi M, versi 1–10, pemilihan mask otomatis. Tidak ada dependensi eksternal, tidak meminta jaringan, dan tidak membaca apa pun di luar {code}window{/code}.
+
+:: Jebakan
+
+::* {b}Jangan memuat {code}qr.js{/code} manual di halaman lain{/b}: ia mendaftarkan objek global; memuat berulang tidak ada gunanya.
+::* {b}Jangan menulis kunci ke {code}console.log{/code}{/b}: kesalahan paling gampang saat debug QR; konsol browser bisa di-screenshot dan dibaca plugin.
+::* {b}Tema gelap{/b}: kode QR harus dipindai di atas latar putih; inti sudah menangani warna latar; saat mengubah gaya, jangan jadikan latar gelap.
+::* {b}Panjang kunci menentukan versi{/b}: kunci yang sangat panjang (>32 byte) memakai versi lebih tinggi; {code}qr.js{/code} mendukung sampai versi 10; lebih panjang tidak tergambar.
+
+:: Daftar periksa
+
+::* [ ] Di {code}/settings{/code} muncul kode QR
+::* [ ] Memindai dengan ponsel menambahkannya ke aplikasi autentikator
+::* [ ] Setelah plugin dinonaktifkan halaman tidak error (turun ke input manual)
+::* [ ] Kunci tidak dicetak ke konsol dari halaman

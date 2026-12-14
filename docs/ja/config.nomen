@@ -1,0 +1,202 @@
+<h1>設定の概要</h1>
+
+設定は3つの層に分かれ、優先度は高いから低いの順です:
+
+::code
+.env  →  config/installed.php  →  config/*.php 内のリテラル値
+::end
+
+{code}config/app.php{/code} のようなファイルは、まず {code}.env{/code} を読み、次に {code}installed.php{/code} を読み、どちらもない場合にのみファイルに書かれたデフォルト値を使います。
+管理画面の「設定」ページで変更した内容はデータベースの {code}site_settings{/code} に保存され、上の3つの層よりも{b}優先度が高く{/b}なります（実行時の上書きです）。
+
+:: 3つの場所がそれぞれ管理するもの
+
+::table
+| 場所 | 誰が変更する | git に入るか |
+| --- | --- | --- |
+| {code}.env{/code} | 運用担当、手動 | 入らない（{code}.gitignore{/code} がブロック） |
+| {code}config/installed.php{/code} | インストーラーが生成、以降は手動で変更 | 入らない（デプロイ時に除外） |
+| {code}config/*.php{/code} | 開発者 / サイト管理者がデフォルト値を変更 | 入る |
+| {code}config/autoupdate.php{/code} | サイト管理者が更新ソース / バックアップ / スケジュールを設定 | テンプレートは入る；サイトが変更したバージョンはアップグレード時に保持 |
+| {code}config/passwords.php{/code} | パスワードハッシュのアルゴリズム / パラメータ / アップグレード方針 | テンプレートは入る；サイトが変更したバージョンはアップグレード時に保持 |
+| 管理画面の「設定」 | サイト管理者 | データベースに入る |
+::end
+
+{b}アップグレード時は {code}config/installed.php{/code} と {code}.env{/code} を除外してください{/b}。除外しないと再インストールと同じになります。{code}config/autoupdate.php{/code} を変更したサイトも
+それを除外してください（自動更新自体は上書きしません）。
+
+任意の設定ファイル（{code}genders.php{/code}、{code}countries.php{/code}、{code}consent-age*.php{/code}、{code}email-policy.php{/code}、
+{code}identity-providers.php{/code}、{code}plugins.php{/code}、{code}skins.php{/code}、{code}brand.php{/code}、{code}autoupdate.php{/code}、{code}passwords.php{/code}）は
+{b}ない場合に組み込みのデフォルト値を使います{/b}（エラーにはなりません）。{code}config/app.php{/code}（データベース接続を含む）と {code}installed.php{/code} は引き続き必須です。
+
+:: サイトローカルな変更: {code}config/NomenModification.php{/code}
+
+小さな変更のためにプラグインを書きたくない場合は、コードをこのファイルに置いてください。プラグインの読み込み後に実行され、
+{code}Nomen\Src\Hooks::add(){/code} と {code}Nomen\Src\Nav::add(){/code} を直接使えます — フックとナビゲーションはプラグインとまったく同じに動作します。
+アップグレードでは上書きされません（他の {code}config/*.php{/code} と同様、サイトのバージョンが保持されます）。
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+ナビゲーション項目はコアナビゲーションより前に登録されます。コアの項目と同じ名前のものはコアが引き継ぎます。コアナビゲーション項目のラベル / 表示を変更するには
+{code}nav.items{/code} フックを使います。このファイルはリクエストの早い段階で実行されるので、出力、重い処理、ログイン状態に依存するロジックを置かないでください。
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64桁のランダム文字>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<パスワード>
+# SQLite を使う場合はこの行を有効にし、driver は sqlite にしてください
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<パスワード>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}{code}.env{/code} が CRLF でも問題ありません{/b}（パース時に trim されます）。ただし値に引用符以外のスペースを含めないでください。
+
+:: installed.php
+
+インストーラーが書くものはこんな形です:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64桁のランダム文字>',
+    'secret' => '<ランダム>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+見落としやすいキーをいくつか:
+
+::table
+| キー | 説明 |
+| --- | --- |
+| {code}app.base_url{/code} | canonical、OAuth の {code}redirect_uri{/code}、メールリンクがすべてこれを使います — {b}ドメインを変更した場合は必ずここも変更してください{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} は {code}index.php?page={/code} を使います。リライト設定がない場合はこれを有効に |
+| {code}app.features{/code} | オプション機能 {code}guardians{/code} / {code}country{/code}、デフォルトはオフ |
+| {code}pepper{/code} | パスワードハッシュに関与します。{b}ユーザーができた後は絶対に変更しないでください{/b} |
+| {code}redis.db{/code} | 同じ Redis で複数のプログラムを実行する場合は、サイトごとに別の db を割り当ててください |
+::end
+
+:: config/*.php
+
+各ファイルのキーごとの詳しい説明は {link:config/index.md|設定リファレンス} にページがあります。ここでは変更方法だけ:
+
+::code php
+// config/brand.php: デフォルト値の変更
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+ここでリテラルを変更しても影響があるのは「最初の2層がどちらもない」場合だけです。管理画面ですでに設定した値が後から上書きされることはありません。
+
+:: 管理画面の設定
+
+管理画面 → 「設定」ページ、{code}site_settings{/code} に書き込まれます:
+
+::table
+| キー | 説明 |
+| --- | --- |
+| {code}security.login_2fa{/code} | サイト全体の2段階認証方針 |
+| {code}cache.backend{/code} | キャッシュバックエンド |
+| {code}api.nomen_api{/code} | サイト API の総スイッチ |
+| {code}homepage.*{/code} | ホームページのモード、タイトル、ボタン、リンク |
+| {code}login.method_*{/code} | 5つのログイン方式のスイッチ |
+| {code}security.2fa_method_*{/code} | 2段階認証方式のスイッチ（{code}oauth_<slug>{/code} はサードパーティプロバイダーに対応） |
+::end
+
+管理画面の変更は{b}すぐに反映{/b}されます（次のリクエストでデータベースを読みます）。PHP の reload は不要です。
+
+:: 変更がいつ反映されるか
+
+::table
+| 何を変更 | 反映方法 |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | 次のリクエスト。opcache が有効かつタイムスタンプ検証がオフの場合は PHP-FPM を reload |
+| 管理画面の設定 | 次のリクエスト |
+| フロントエンド {code}frontend/{/code} | 再ビルド（{code}npm run build{/code}）；リリースパッケージからデプロイした場合は何もしなくてよい |
+| スキン / プラグイン | 次のリクエスト |
+| nginx | {code}nginx -t{/code} が通ってから {code}reload{/code} |
+::end
+
+:: 設定が反映されたかの確認
+
+::code bash
+# このサイトで実際に稼動しているバージョン
+curl -s https://your-site.example/api/version
+
+# 公式リリースソース（official プラグイン。公式サイトのみ）
+curl -s https://nomenid.org/official-api/releases/latest
+
+# バージョンページにはサイト名、スキン、言語が表示される
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+設定ミスでサイトが起動できない場合は、{code}APP_DEBUG=1{/code} を一時的に有効にすると（{b}確認が終わったらすぐ無効に{/b}）、どのファイルのどの行かが正確に分かります。
+
+:: ハマりやすい点
+
+::* {b}{code}config/app.php{/code} を変更したのに反映されない{/b}: {code}.env{/code} か {code}installed.php{/code} に同名のキーがあり、そちらの優先度が高い。
+::* {b}ドメインを nginx だけで変更した{/b}: {code}base_url{/code} が未変更なので、ログインコールバックもメールリンクもすべて旧ドメインのまま。
+::* {b}{code}config('app.pepper'){/code} で取得できない{/b}: 設定ファイルは全体を {code}require{/code} で読み込むので、キーは {code}$config['pepper']{/code} で読んでください。
+::* {b}{code}installed.php{/code} がアップグレードパッケージに上書きされた{/b}: 再インストールと同じ状態。DB に接続できず、{code}pepper{/code} も変わっています。
+
+:: チェックリスト
+
+::* [ ] {code}.env{/code} と {code}installed.php{/code} が両方バックアップにある
+::* [ ] {code}base_url{/code} が実際のアドレスと一致している（https を含む）
+::* [ ] {code}APP_PEPPER{/code} を安全な場所に保存した
+::* [ ] 本番で {code}APP_DEBUG{/code} がオフ
+::* [ ] 設定変更後、{code}/api/version{/code} で確認済み

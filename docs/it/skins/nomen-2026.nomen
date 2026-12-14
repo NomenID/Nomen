@@ -1,0 +1,54 @@
+<h1>nomen-2026 (tema predefinito)</h1>
+
+Sfondo di cielo stellato + pagine di autenticazione in stile card. È il tema predefinito; un sito appena installato lo ha già pronto.
+
+:: Indice
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: Caratteristiche
+
+::* {b}Sfondo di cielo stellato{/b}: {code}require Skins::template('_site_sky'){/code} include il frammento del nucleo e lo stende sullo strato inferiore della pagina.
+   Se non lo vuoi, sovrascrivi {code}_site_sky{/code} con un file vuoto — è anche l'esempio che "un tema può sovrascrivere i frammenti condivisi".
+::* {b}Chiaro/scuro{/b}: {code}data-theme{/code} sta sul tag {code}<html>{/code}, con due set di variabili in {code}style.css{/code}. Uno script inline al primo schermo evita il flash.
+::* {b}Pagine di autenticazione in stile card{/b}: accesso / registrazione / verifica in due passaggi sono card centrate; gli stili vengono dal CSS del nucleo e il tema si occupa solo del layout.
+::* {b}Pannello laterale mobile{/b}: il frammento {code}_mobile_menu{/code}, con badge delle notifiche dopo l'accesso.
+
+:: Cosa vede l'utente
+
+::* Home: titolo + sottotitolo + due pulsanti + blocchi di contenuto (i blocchi arrivano dall'hook {code}homepage.sections{/code}).
+::* Intestazione: logo, navigazione ({code}Nav::items(){/code}), selettore lingua (quando il cambio è consentito), interruttore tema, icona notifiche.
+::* Piè di pagina: riga di copyright (supporta {code}[testo](link){/code}), link alle policy, {code}Powered by Nomen{/code}.
+
+:: Suggerimenti di personalizzazione
+
+::table
+| Cosa cambiare | Dove |
+| --- | --- |
+| Colori | Sovrascrivi le variabili CSS nei due punti {code}:root{/code} e {code}[data-theme="light"]{/code} |
+| Testi / pulsanti della home | Admin "Home", senza toccare il tema |
+| Rimuovere il cielo stellato | Sovrascrivi il template {code}_site_sky{/code} |
+| Piè di pagina | Copia {code}config/footer.example.php{/code} in {code}config/footer.php{/code} |
+| Voci di navigazione dell'intestazione | L'hook {code}nav.items{/code}, non modificare il layout |
+::end
+
+:: Insidie
+
+::* {b}Non confondere {code}landing.php{/code} con {code}home.php{/code}{/b}: il primo è il template di landing proprio di questo tema, il secondo la home predefinita del nucleo.
+   Quando l'amministrazione imposta la home su "modalità predefinita", usa {code}home.php{/code}.
+::* {b}Non aggiungere header PHP a {code}app.php{/code} / {code}admin-app.php{/code}{/b}: i componenti Vue disegnano la propria navigazione; aggiungendone uno si impilano due livelli.
+::* {b}Dopo le modifiche al CSS ricordati di cambiare {code}?v={/code}{/b}: il numero di versione di {code}style.css{/code} è fissato nel layout; se cambi il file senza cambiare versione, browser e CDN servono ancora la vecchia.
+
+:: Codice sorgente
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026}（Apache-2.0）

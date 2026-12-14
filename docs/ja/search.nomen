@@ -1,0 +1,58 @@
+<h1>検索</h1>
+
+検索はパッケージ同梱のプラグイン（{code}plugins/search/{/code}）で、{b}デフォルトでは有効になっていません{/b}。検索対象は Pages プラグインの公開済みページで、下書きは表示されません。
+
+:: 有効にする
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} がマウントポイントです。管理画面の「接続ポイント」からも変更できます。
+
+:: エンジン
+
+::table
+| {code}engine{/code} | 説明 |
+| --- | --- |
+| {code}db{/code}（デフォルト） | {code}pages{/code} テーブルに対して {code}LIKE{/code} を実行。タイトル一致が上位に来ます。何もインストール不要 |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | OpenSearch と同じ。設定は {code}elasticsearch{/code} セクションに書きます |
+::end
+
+外部エンジンに接続できないときは{b}自動で {code}db{/code} にフォールバック{/b}し、ログに 1 行書くだけ。検索ボックスが 500 になることはありません。
+
+:: インデックス構築
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} はインデックス構築不要です。{code}--fresh{/code} にはウィンドウ期間があります（先に消してから入れる）。大規模サイトがゼロ中断をどう実現するかは
+{link:integrate/search-backends.md|検索バックエンド} を参照。
+
+:: API
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+{code}query.search{/code} の {code}total{/code}、{code}engine{/code}、{code}results{/code} を返します（{code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}）。
+
+:: 詳細
+
+設定項目、キャッシュ、中国語の分かち書き、再構築ウィンドウ: {link:plugins/search.md|公式プラグイン / Search} と
+{link:integrate/search-backends.md|検索バックエンド} を参照。

@@ -1,0 +1,176 @@
+<h1>Template dan Aset</h1>
+
+HTML plugin hanya punya dua jalan keluar: file PHP di dalam {code}templates/{/code}, atau merangkai string langsung di fungsi penanganan. {b}Jangan merangkai HTML lebih dari dua puluh baris{/b},
+taruh di template, skin pun bisa menimpanya.
+
+:: Template
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        isi panel admin
+│   └── list.php          halaman daftar
+├── layouts/
+│   └── wide.php          layout bawaan plugin (opsional)
+└── assets/
+    └── example.css
+::end
+
+Render:
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // pakai layout default situs
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // pakai layout milik plugin
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // hanya fragmen, tanpa layout
+::end
+
+Setelah {code}@{/code} adalah slug plugin. Variabel yang tersedia di template adalah kunci pada array parameter kedua (sudah lewat {code}extract(){/code}), jadi:
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+
+Komentar {code}@var{/code} di awal file itu untuk manusia, tidak wajib, tetapi editor PHP memakainya untuk pelengkapan otomatis, jadi layak ditulis.
+
+{b}Semua keluaran harus di-escape.{/b} Template adalah PHP murni, tanpa lapisan escape otomatis; {code}<?= $row['title'] ?>{/code} adalah XSS.
+
+::: Skin bisa menimpa
+
+Urutan pencarian ({code}Skins::template(){/code}):
+
+::# Skin saat ini {code}skins/<skin>/templates/@example/list.php{/code}
+::# Skin default {code}skins/<skin>/templates/@example/list.php{/code}
+::# Plugin itu sendiri {code}plugins/example/templates/list.php{/code}
+
+Layout bawaan plugin juga begitu; skin meletakkannya di {code}skins/<skin>/layouts/@example/wide.php{/code}. Jadi plugin mengurus konten, skin mengurus tampilan,
+saat admin mengganti skin, halaman plugin ikut berubah.
+
+::: Jangan salin fragmen umum sendiri
+
+Gunakan fragmen yang sudah ada di situs dari inti, jangan salin sendiri ke plugin:
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // pemilih bahasa
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // laci menu seluler
+::end
+
+{code}Skins::template(){/code} mengembalikan path; {code}require{/code} langsung file itu, variabel diambil dari cakupan saat ini. Skin juga bisa menimpa fragmen-fragmen ini.
+
+:: Aset statis
+
+Letakkan di {code}plugins/example/assets/{/code}, dilayani lewat {code}/plugin-assets/<slug>/<path>{/code} yang sudah didaftarkan inti.
+
+Utamakan mendeklarasikannya di manifest; layout akan mengeluarkannya otomatis, dan Anda bisa menuliskan dependensi serta di halaman mana saja dimuat:
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+
+{code}when{/code} adalah wildcard path; jika kosong berarti seluruh situs. Detail kolom lihat {link:manifest.md#assets|kolom manifest}.
+
+Jika perlu menentukan apa yang dimuat berdasarkan nilai saat runtime, daftarkan di {code}boot{/code}:
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+
+Kedua cara digabung dan dideduplikasi; yang dideklarasikan di manifest diurutkan lebih dulu.
+
+Mengambil URL suatu aset (dipakai saat menulis {code}<img>{/code} manual di template):
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+
+{code}assetUrl(){/code} menghasilkan {code}/plugin-assets/example/icon.svg?v=<8 karakter pertama hash konten>{/code}—begitu file berubah, URL ikut berubah, tak perlu mengganti {code}?v={/code} manual.
+
+::: Apa yang bisa dikirim
+
+::table
+| Jenis | Ekstensi |
+| --- | --- |
+| Gaya | css |
+| Skrip | js |
+| Gambar | svg png jpg jpeg gif webp ico |
+| Font | woff woff2 ttf |
+| Data | json |
+::end
+
+Tipe lainnya selalu 404. {code}.php{/code}, {code}.sql{/code}, {code}.env{/code} dan sejenisnya tidak akan pernah terkirim, dan path tidak bisa keluar dari {code}assets/{/code}.
+
+Respons aset membawa {code}Cache-Control: public, max-age=604800{/code} (7 hari). {b}Saat file diubah tetapi nomor versi tidak berubah{/b}, CDN dan browser mungkin masih mengambil yang lama;
+nomor versi mtime dari {code}assetUrl(){/code} bisa mengatasinya—kalau menulis URL manual, tambahkan sendiri {code}?v=<8 karakter acak>{/code}.
+
+::: CSS memakai variabel situs
+
+Gaya plugin harus mengikuti mode terang/gelap situs, jangan tulis warna mati:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+
+Parameter kedua dari {code}var(){/code} adalah nilai fallback, dipakai saat skin tidak mendefinisikan variabel itu. Tabel variabel lengkap lihat {link:../skin-dev/assets.md|aset statis skin}.
+Warna merek hanya sebagai aksen, jangan menutupi seluruh blok.
+
+:: Menambahkan kemampuan untuk komponen lain
+
+Ada satu kasus di mana plugin tidak menampilkan halaman, melainkan menambah kemampuan untuk salah satu komponen inti. Konvensinya adalah {b}objek global + deteksi kemampuan{/b}; jika inti tidak mendapatkannya, ia menurunkan:
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // inti memakai dua kolom ini untuk menggambar <svg>
+    }
+};
+::end
+
+Sisi inti:
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // pakai kemampuan dari plugin
+} else {
+    // turunkan: tampilkan teks agar pengguna memasukkannya manual
+}
+::end
+
+Contoh yang ada adalah plugin {code}totp-qr{/code}: ia menggambar kode QR autentikasi dua langkah di peramban, kunci rahasia tidak keluar dari situs; jika plugin ini tidak terpasang, halaman pengaturan hanya menampilkan teks kunci rahasia.
+Saat menulis plugin semacam ini, ingat bahwa {b}inti harus tetap berjalan tanpa mengetahui keberadaan Anda{/b}; jangan sampai layar putih hanya karena pluginnya tidak ada.
+
+:: Daftar periksa
+
+::* [ ] Setiap {code}<?={/code} di template punya {code}htmlspecialchars(){/code}
+::* [ ] {code}@<slug>{/code} sama dengan nama direktori
+::* [ ] Aset semuanya didaftarkan lewat {code}Plugins::style(){/code} / {code}script(){/code}, tidak menulis {code}<link>{/code} manual di template
+::* [ ] Warna memakai variabel CSS; mode terang dan gelap sama-sama dicoba
+::* [ ] Dibuka di ponsel (halaman daftar plugin paling mudah meluap ke samping)

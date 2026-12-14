@@ -1,0 +1,132 @@
+<h1>アップグレード・リリースチェックリスト</h1>
+
+コードが書き終わり、パッケージもできた。本当に事故が起きやすいのは「デプロイ」の段階だ。このチェックリストを順番にこなせば、ほとんどの事故を防げる。
+
+:: 1. リリース前
+
+::* [ ] {code}git status{/code} がクリーンで、見慣れない一時ファイルがない（{code}.tmp_*{/code}、デバッグスクリプト）
+::* [ ] バージョン番号は1か所だけ変更した：{code}config/app.php{/code} の {code}version{/code}
+::* [ ] {code}php code-scripts/docgen.php --check{/code} が通る
+::* [ ] {code}php docs-internal/i18n/extract.php --check{/code} が通る
+::* [ ] {code}find . -name '*.php' -not -path './vendor/*' -exec php -l {} \;{/code} に構文エラーがない
+::* [ ] フロントエンドを変えたならビルド済み（{code}npm run build{/code}）、成果物は {code}public/assets/dist/{/code} にある
+::* [ ] パッケージング：{code}php code-scripts/build-dist.php --priority=normal --min-supported=<最小サポートバージョン>{/code}（フロントエンドを変えていない場合は {code}--skip-frontend{/code} を付けられる）
+::* [ ] {code}dist/release.json{/code} を公式サイトの {code}data/releases.json{/code} に置いた（自動更新のフィードはこれを読む）
+::* [ ] パッケージに {code}vendor/{/code} と {code}public/assets/dist/{/code} が入っている（欠けるとパッケージがかなり小さくなり、一目で分かる）
+::* [ ] パッケージに {code}.nomen-package.json{/code} が入っている（自動更新はこれでファイルのマニフェストを照合する）
+::* [ ] パッケージのサイズが前バージョンとほぼ同じ（差が大きすぎるのは何か漏れている）
+
+:: 2. アップロード
+
+::: 推奨：プログラムにインストールさせる（おすすめ）
+
+::code bash
+# 传包到服务器任意位置，然后：
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
+php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+::end
+
+自動更新と同じ {code}UpdatePackage{/code} を通る：同じ「触ってはいけないファイル」のルール、同じドライラン、同じバックアップとロールバック。
+{code}--dry-run{/code} が表示する「スキップ」リストはサイト自身のもの（{code}config/{/code}、{code}vendor/{/code}、アップロードディレクトリ……）だけで、1バイトも触らない。この経路なら{b}除外リストを覚える必要はない{/b}。
+
+{code}--sha256=<値>{/code} を付けるとパッケージの出所も検証できる；付けなければローカルで実測した値を使い、パッケージの完全性だけを保証する。
+
+::: 代替：rsync（細かい制御が必要なときだけ）
+
+手動 rsync の唯一の落とし穴は、{code}--delete{/code} が「パッケージにもサイトにもあるがバージョンが違う」ものと「サイトにあるがパッケージにない」ものをまとめて処理してしまうこと。
+除外リストは{b}手で写さない{/b}こと。コマンドで生成する：
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+出力に、そのまま使える rsync 引数が1行ある。ルールは {code}src/PackageRules.php{/code} 由来で、自動更新と共通なので、
+ずれることはない。核は1つだけ：{code}config/{/code} を丸ごと除外し、{code}config/app.php{/code} だけ通す（バージョン番号と新しい設定キーはこれで配られる）。
+
+どちらの経路でも、アップロード前に：
+
+::* [ ] 本番をバックアップ：DB + ファイル。{b}バックアップは {code}/tmp{/code} に置き、web root には置かない{/b}
+::* [ ] サイトで自動更新を有効にしているなら、まず {code}data/updates/{/code} に実行中の更新がないか確認し（{code}update.lock{/code} / {code}maintenance.json{/code}）、
+   なければ一時的に総スイッチを切って、手動デプロイと自動更新が衝突しないようにする
+::* [ ] 本番ファイルの md5 を突き合わせて、ほかの人が変更していないことを確認する（並行変更はよくある）
+
+:: 3. アップロードの順序
+
+::# {b}まずリソース、次にテンプレート{/b}。CSS/JS を全部アップロードし、最後に新しい {code}?v={/code} を参照するテンプレートをアップロードする。逆だと「テンプレートは新バージョンを参照しているのに
+   リソースはまだ古い」となり、訪問者には古いバイトが届く。
+::# パッケージから展開したファイルは 666 なので、アップロード後にまとめて変更する：
+
+::code bash
+find . -type f ! -perm 644 -exec chmod 644 {} \;
+chown -R www:www .
+::end
+
+::# アップロード後、1ファイルずつ md5 を検証する。rsync の終了コードだけを信じない。
+
+:: 4. デプロイ後
+
+::code bash
+# 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 版本
+curl -s https://example.com/api/version
+
+# 页面
+for u in / /login /w/download /special/version; do
+  printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
+done
+
+# 错误日志
+tail -30 /www/wwwlogs/example.com.error.log
+::end
+
+::* [ ] {code}/api/version{/code} が新しいバージョン番号
+::* [ ] ホーム / ログイン / ドキュメント / バージョンページ がすべて 200
+::* [ ] プラグインのリソースが 200（{code}/plugin-assets/<slug>/...{/code}）
+::* [ ] エラーログに新しい {code}[nomen]{/code} / {code}[Plugins]{/code} がない
+::* [ ] 一度ログインする（実際に入れること）。ページが開くのを見るだけではダメ
+::* [ ] 管理画面に入れて、ダッシュボードのデータが正常
+
+:: 5. CDN
+
+::* [ ] 静的リソースの {code}?v={/code} が変わり、{code}cf-cache-status{/code} が古い {code}HIT{/code} ではない
+::* [ ] HTML ページが {code}DYNAMIC{/code}（キャッシュされない）
+::* [ ] 同名ファイル（例：{code}nomen-x.y.z.zip{/code}）を上書きした後、公開された sha256 がオリジンと一致する；一致しない場合はユーザーに CF パネルでその URL を消してもらう
+
+:: 6. ロールバック
+
+触る前に考えておく：
+
+::code bash
+# 文件回滚
+tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
+
+# 库回滚
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+::end
+
+::* {b}マイグレーションは必ずしもロールバックできない{/b}（カラム追加は我慢できるが、削除はできない）。だから破壊的なマイグレーションは別バージョンにし、まず「追加のみ・削除なし」の回を出す。
+::* ロールバック後、{code}php bin/nomen upgrade{/code} を実行してバージョン記録を揃える。しないと {code}/api/version{/code} が誤った番号を返す。
+
+:: 7. リリースノート
+
+ユーザー向けの変更ログは「追加 / 改善 / 修正」でグループ化し、各項目は {b}ユーザーが実感できる変化{/b}を一文の平易な言葉で書く。
+commit タイトルも内部モジュール名も書かない。
+
+最後に成果物の事実を添える：ファイル名、サイズ、SHA-256、ダウンロード先。
+
+:: よくある事故と予防
+
+::table
+| 事故 | 予防 |
+| --- | --- |
+| サイトのプライベートファイルが削除された（{code}config/home-*.php{/code}、{code}vendor/{/code} に手動インストールした依存） | まず {code}php bin/nomen deploy --dry-run{/code} で確認；{code}rsync --delete{/code} を手書きリストと組み合わせない |
+| アップロードディレクトリが {code}--delete{/code} で削除された | どうしても rsync を使うなら：{code}php bin/nomen deploy:exclude{/code} で引数を生成し、{code}--dry-run{/code} で先に would delete を確認 |
+| {code}config/installed.php{/code} / {code}config/plugins.php{/code} が上書きされた | この2つは {code}PackageRules::PROTECTED_FILES{/code} にあり、パッケージインストールは絶対に触らない |
+| デプロイ後にスタイルが全部消えた | リソースを先に、テンプレートを後に；{code}/plugin-assets/{/code} の通過を確認 |
+| マイグレーションが途中で失敗した | 先にバックアップ；マイグレーションは再入可能に書く |
+| 自分のブラウザでだけ新しく見える | CDN と {code}?v={/code} を確認 |
+| マイグレーションを実行し忘れた | {code}bin/nomen deploy{/code} なら自動で実行される；手動アップロードなら必ず付け加え、最後に curl でバージョン番号を確認 |
+::end

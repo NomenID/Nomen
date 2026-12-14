@@ -1,0 +1,73 @@
+<h1>Plugin</h1>
+
+Un plugin è una directory {code}plugins/<slug>/{/code} più un file {code}plugin.json{/code}. Installare un plugin non modifica il codice del core: la directory va in {code}plugins/{/code},
+e il nome viene scritto in {code}enabled{/code} di {code}config/plugins.php{/code}.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: Tre stati
+
+::table
+| Stato | Significato |
+| --- | --- |
+| Abilitato | Viene caricato normalmente |
+| Non abilitato | È in {code}plugins/{/code} ma non in {code}enabled{/code} |
+| Abilitato ma caricamento fallito | È in {code}enabled{/code} ma viene saltato; la riga sopra indica il motivo (versione non soddisfatta / estensione PHP mancante / classe non invocabile) |
+::end
+
+Un caricamento fallito{b} non causa errori al sito{/b}; viene solo scritta una riga in {code}error_log{/code}. Se un plugin «improvvisamente non risponde», controlla per prima cosa questo stato.
+
+:: Inclusi e autonomi
+
+::* Sei sono inclusi: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code} ({code}search{/code} e {code}api-code{/code} sono disabilitati per impostazione predefinita dopo l'installazione).
+::* Non inclusi: {code}quick-central-login{/code}, {code}site-notice{/code}: li cloni tu.
+::* Ognuno è un repository indipendente, con licenza Apache-2.0, e non segue il ritmo delle versioni del core.
+
+L'elenco è in {link:plugins/index.md|plugin ufficiali}.
+
+:: Il core resta generico
+
+Il core di Nomen contiene solo ciò che tutti i siti useranno. Flussi, pagine, metodi di accesso e componenti di verifica specifici di un sito vanno realizzati come plugin,
+non modificando il core: altrimenti quel sito deve mantenere un fork a ogni aggiornamento. Anche i siti di prima parte seguono questa regola: il core è una dipendenza a monte,
+e la personalizzazione del sito sta in {code}plugins/{/code}. I punti di estensione front-end per le pagine di accesso, registrazione e verifica in due passaggi sono in
+{link:plugin-dev/ui-slots.md|slot front-end}.
+
+:: Dove va il file di configurazione
+
+La configurazione del plugin sta in {code}config/plugins/<slug>.json{/code}, non nella directory del plugin. Aggiornare un plugin non sovrascrive le impostazioni dell'amministratore del sito.
+
+::code json
+{"base_path": "/w"}
+::end
+
+Alla lettura viene unita sopra i valori predefiniti; se il file non esiste, valgono quelli predefiniti. È questo il file che la voce «punto di accesso» del pannello di amministrazione scrive quando si cambia il percorso.
+
+:: Scrivere il tuo
+
+Parti dallo scheletro: {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| Argomento | Documentazione |
+| --- | --- |
+| Directory, manifest, prima modifica | {link:plugin-dev/index.md|Scrivere un plugin} |
+| Ogni campo del manifest | {link:plugin-dev/manifest.md|Campi del manifest} |
+| Hook | {link:plugin-dev/hooks.md|Hook} |
+| Pagine e rotte | {link:plugin-dev/pages-and-routes.md|Pagine e rotte} |
+| Pagine di amministrazione | {link:plugin-dev/admin-pages.md|Pagine di amministrazione} |
+| Template e risorse | {link:plugin-dev/templates-and-assets.md|Template e risorse} |
+| Tabelle e comandi | {link:plugin-dev/migrations.md|Migrazioni e comandi} |
+| API del sito | {link:plugin-dev/api.md|API del sito} |
+| Multilingua | {link:plugin-dev/i18n.md|Multilingua} |
+| Pubblicazione | {link:plugin-dev/release.md|Pubblicare un plugin} |
+::end
+
+L'elenco completo degli hook è in {link:hooks/index.md|il riferimento degli hook} (quella è generata; la CI segnala un errore se un hook viene rimosso dal codice senza aggiornare la documentazione).
+
+:: Cosa non fare
+
+::* {b}Non eseguire ALTER sulle tabelle del core{/b}. La struttura delle tabelle del core non è un'API per plugin e cambia con gli aggiornamenti.
+::* {b}Non mettere {code}vendor/{/code} nella directory del plugin{/b}. Le dipendenze si installano nella radice del progetto.
+::* {b}Non scrivere chiavi o token nel registro attività o nel corpo delle notifiche{/b}.
+::* {b}I plugin girano con PHP con pieni privilegi{/b}. Installa solo ciò di cui ti fidi.

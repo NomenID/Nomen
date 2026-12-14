@@ -1,0 +1,210 @@
+<h1>Instalasi</h1>
+
+Dua cara instalasi: panduan web (disarankan) dan baris perintah. Setelah instalasi ada beberapa hal yang wajib dilakukan; melewatkannya akan meninggalkan masalah.
+
+:: Persyaratan lingkungan
+
+::table
+| Item | Persyaratan | Perintah pemeriksaan |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| Ekstensi | {code}openssl{/code}, {code}pdo_mysql{/code} atau {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| Ekstensi opsional | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | sama seperti di atas |
+| Basis data | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| Server web | nginx (Apache juga bisa; contohnya pakai nginx) | — |
+::end
+
+Ekstensi opsional yang hilang membuat {b}penurunan kualitas{/b}, bukan error: tanpa {code}gd{/code} unggah avatar berubah menjadi isi tautan, tanpa {code}fileinfo{/code} penentuan berdasarkan ekstensi file,
+tanpa {code}redis{/code} sesi dan cache kembali ke file. {code}php bin/nomen doctor{/code} mencantumkan kemampuan yang tersedia saat ini.
+
+Argon2 juga opsional: jika PHP dibangun tanpa Argon2, kata sandi otomatis beralih ke bcrypt, dengan satu baris
+{code}[SECURITY] konfigurasi hash kata sandi diturunkan{/code} di log. Di host dengan memori terbatas Anda bisa mengatur
+{code}memory_cost{/code} menjadi 19456 (19 MiB) di {code}config/passwords.php{/code} dan tetap memakai Argon2id.
+
+:: 1. Letakkan file
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<version>.zip -d nomenid
+::end
+
+{b}Arahkan web root ke {code}public/{/code}, bukan ke root proyek.{/b} Jika salah arah, {code}config/{/code} dan {code}data/{/code} semuanya bisa diunduh.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Tanpa {code}try_files{/code} hanya beranda yang terbuka; tanpa {code}/plugin-assets/{/code} semua gaya plugin hilang; tanpa {code}/.well-known/{/code} dokumen discovery OIDC jadi 404.
+
+:: 2. Izin
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+File yang diekstrak dari paket rilis sering kali 666; {b}harus diubah menjadi 644{/b}, jika tidak panel dan skrip tidak bisa mengubahnya, dan bisa saja diperlakukan sebagai file yang dapat dieksekusi.
+
+:: 3. Jalankan panduan instalasi
+
+Buka root situs di browser; akan 302 ke {code}/nomen-install/{/code}. Langkahnya:
+
+::# {b}Pemeriksaan lingkungan{/b}: ekstensi, izin tulis direktori, versi PHP. Perbaiki yang merah dulu.
+::# {b}Basis data{/b}: isi host, nama basis data, akun, kata sandi. {b}Gunakan akun khusus untuk basis data ini, jangan root{/b}.
+::# {b}Informasi situs{/b}: nama situs, alamat (diawali {code}https://{/code}, tanpa garis miring di akhir), bahasa bawaan, apakah pergantian bahasa diizinkan.
+   Langkah ini juga punya sakelar "alamat pendek" — matikan jika server tidak dikonfigurasi dengan rewrite URL cantik.
+::# {b}Administrator{/b}: akun, email, kata sandi.
+::# {b}Ekstensi{/b}: centang plugin yang ingin diaktifkan.
+::# {b}Email{/b}: SMTP. Bisa dibiarkan kosong, diisi nanti di panel admin.
+::# {b}Konfirmasi{/b}: periksa sekali lagi, lalu klik instal.
+
+Setelah instalasi, hapus atau ubah nama {code}public/nomen-install/{/code} (opsional, tetapi disarankan untuk situs publik).
+
+:: 4. Wajib setelah instalasi
+
+::: 1. Atur pepper
+
+::code env
+APP_PEPPER=<64 karakter acak>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}Setelah ada pengguna, pepper tidak boleh diubah lagi{/b}: ia ikut dalam setiap hash kata sandi — mengubahnya mengunci semua orang tanpa jalan kembali.
+Installer membuatkan satu, tetapi {b}saat memigrasi situs lama dari program lain, pastikan sudah diatur{/b}. Jika tidak diatur, log error menampilkan
+{code}[SECURITY] APP_PEPPER tidak dikonfigurasi{/code}.
+
+::: 2. Matikan debugging
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. Konfigurasi SMTP
+
+Tanpa itu juga bisa dipakai, hanya tidak mengirim (aktivasi pendaftaran, pemulihan kata sandi dan notifikasi semuanya dilewati diam-diam).
+
+::: 4. Periksa semuanya
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://your-site.example/api/version
+::end
+
+{code}doctor{/code} melaporkan koneksi basis data, izin direktori, pepper dan ekstensi opsional.
+
+Plugin seperti GeoIP dan pencarian butuh dependensi tambahan (geoip2 / mmdb, mesin pencari eksternal); tanpa itu tetap berjalan, hanya fiturnya kosong;
+cara memasangnya ada di {link:plugins/index.md|plugin resmi}.
+
+:: 5. Instalasi baris perintah
+
+Tidak ingin panduan web:
+
+::code bash
+php bin/nomen install
+::end
+
+Ia menanyakan pertanyaan yang sama secara interaktif. Cocok untuk deployment berskrip; setelahnya empat hal yang sama di atas berlaku.
+
+:: 6. Peningkatan
+
+Sejak 1.9.1 disarankan {code}bin/nomen deploy{/code}: ia memakai aturan yang sama dengan pembaruan otomatis — dry-run dulu, lalu setelah konfirmasi backup otomatis, melewati file privat situs, dan menjalankan migrasi.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<version>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<version>.zip
+::end
+
+Jika menimpa secara manual:
+
+::code bash
+# 1. Backup
+mysqldump --single-transaction -u<user> -p <db> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. Ganti file, kecualikan ini
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini (dikunci dengan chattr +i)
+#    config/autoupdate.php (jika Anda mengubah sumber pembaruan / backup / jadwal)
+#
+#    Daftar enabled di plugins.php dan skins.php adalah konfigurasi situs, bukan template paket rilis —
+#    tertimpa paket akan mengatur ulang plugin / skin yang Anda aktifkan ke bawaan.
+
+# 3. Migrasi
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. Verifikasi
+curl -s https://your-site.example/api/version
+::end
+
+Situs juga bisa menjalankan {link:ops/auto-update.md|pembaruan otomatis} sendiri: ia membackup basis data dan file dulu, lalu menimpa, memigrasi dan kembali.
+
+Detail peningkatan dan "apa yang dianggap perubahan merusak" ada di {link:internals/compatibility.md|kompatibilitas dan peningkatan}.
+
+:: 7. Menjalankan satu secara lokal
+
+Tanpa nginx pun bisa jalan; server bawaan PHP sudah cukup:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} meniru {code}try_files{/code} milik nginx:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// Server bawaan PHP mengatur SCRIPT_NAME menjadi jalur yang diminta itu sendiri untuk alamat berekstensi;
+// di bawah nginx asli nilainya /index.php. Tanpa perbaikan ini, /plugin-assets/*.css dan /sitemap.xml jadi 404.
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: Pemecahan masalah
+
+::table
+| Gejala | Penyebab |
+| --- | --- |
+| Semua halaman 404, hanya beranda yang terbuka | {code}try_files{/code} hilang |
+| Alamat direktori ({code}/w/{/code}) 404 | {code}try_files{/code} kehilangan {code}$uri/{/code} |
+| Semua gaya plugin hilang, halaman terbuka | vhost punya {code}location ~ .*\.(js|css)?${/code} yang menangkap sebelum PHP; tambahkan {code}^~ /plugin-assets/{/code} |
+| 500 dengan {code}[nomen] [xxxxxxxx]{/code} di log | grep log error dengan nomor itu |
+| Terus 302 ke {code}/nomen-install/{/code} | {code}config/installed.php{/code} belum dibuat; instalasi belum selesai |
+| Tidak ada yang bisa masuk | pepper berubah, atau basis data dan {code}installed.php{/code} tidak cocok |
+| Bahasa China jadi tanda tanya | koneksi basis data bukan utf8mb4 |
+::end
+
+:: Daftar periksa
+
+::* [ ] root menunjuk ke {code}public/{/code}
+::* [ ] {code}try_files{/code} membawa {code}$uri/{/code}; {code}/plugin-assets/{/code} dan {code}/.well-known/{/code} diizinkan lewat
+::* [ ] Pemilik file {code}www:www{/code}, 644; direktori yang bisa ditulis 775
+::* [ ] {code}APP_PEPPER{/code} adalah nilai acak yang disimpan di tempat aman
+::* [ ] {code}APP_DEBUG{/code} mati
+::* [ ] SMTP dikonfigurasi (atau memang tidak akan mengirim)
+::* [ ] {code}/api/version{/code} merespons
+::* [ ] Skrip backup terjadwal

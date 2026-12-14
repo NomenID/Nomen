@@ -1,0 +1,102 @@
+<h1>Menulis skin</h1>
+
+Skin menentukan tampilan situs; skin tidak menyentuh routing maupun data. Skin adalah sebuah direktori {code}skins/<slug>/{/code} yang berisi {code}skin.json{/code}.
+
+Artikel ini dimulai dari kerangka. Artikel berikutnya membahas layout, override template, aset statis, dan rilis.
+
+:: 1. Mendapatkan kerangka
+
+::code bash
+git clone https://github.com/NomenID/skin-skeleton skins/example
+::end
+
+Kerangka ini memuat ketiga layout, fragmen footer, dan dua entri:
+
+::code
+example/
+├── skin.json
+├── layouts/
+│   ├── default.php     普通页面（首页、登录、文档、特殊页）
+│   ├── app.php         登录后的应用区（Vue 单页外壳）
+│   └── admin-app.php   后台（Vue 单页外壳）
+├── partials/footer.php
+├── i18n/               25 份词条
+└── LICENSE
+::end
+
+Mengaktifkan:
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+Untuk menjadikannya tampilan bawaan situs baru, ubah juga {code}default{/code} menjadi {code}example{/code}. Pilihan pribadi pengguna disimpan di {code}users.skin{/code};
+pengunjung yang belum masuk memakai {code}default{/code}.
+
+:: 2. Ketiga layout wajib ada
+
+::table
+| Layout | Dipakai oleh |
+| --- | --- |
+| {code}default{/code} | Semua halaman yang "dirender langsung": beranda, masuk, daftar, dokumentasi, halaman khusus, halaman plugin |
+| {code}app{/code} | Area aplikasi setelah masuk (dasbor, pengaturan, pesan); isinya adalah titik mount SPA Vue |
+| {code}admin-app{/code} | Area admin, juga SPA Vue |
+::end
+
+{b}Jika satu saja hilang, tidak ada fallback ke inti{/b} (inti tidak punya layout); fallback hanya ke layout bernama sama pada {b}skin bawaan{/b}. Jika skin ini sendiri adalah skin bawaan,
+halaman itu langsung 500. Jadi tulis ketiganya, meski {code}app{/code} / {code}admin-app{/code} hanya menyalin kerangka.
+
+:: 3. Apa yang boleh disentuh skin
+
+::table
+| Bisa | Tidak bisa |
+| --- | --- |
+| Mengubah layout, warna, dan tipografi | Mengubah routing atau logika pemrosesan POST |
+| Melewati template inti mana pun | Menerobos CSRF |
+| Melewati template plugin agar plugin mengikuti tampilan situs | Menganggap plugin pasti terpasang |
+| Menambahkan CSS / JS sendiri | Menghitung data bisnis yang ditulis di dalam template |
+::end
+
+Template skin adalah PHP yang di-{code}require{/code} langsung, {b}setara dengan izin kode situs{/b}. Memasang skin pihak ketiga sama hati-hatinya dengan memasang plugin pihak ketiga.
+
+:: 4. Perubahan pertama
+
+Ubah bagian {code}<header>{/code} di {code}layouts/default.php{/code} untuk melihat efeknya; cukup simpan dan muat ulang, tanpa membersihkan cache.
+
+Warna diatur lewat variabel CSS, jangan diubah satu per satu:
+
+::code css
+:root {
+    --color-bg: #fbfaf7;
+    --color-bg-secondary: #f3f0e9;
+    --color-text: #23262d;
+    --color-border: #e5e1d8;
+    --color-primary: #2f6b5f;
+}
+::end
+
+Nama variabel mengikuti yang ada di {code}public/css/style.css{/code} inti ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
+{code}--color-border{/code} / {code}--color-primary{/code}, dst.; daftar lengkap ada di {link:assets.md|Aset statis}). {b}Jangan mengubah file CSS inti{/b}; itu dipakai bersama oleh semua skin.
+
+:: 5. Verifikasi
+
+::* Buka masing-masing sekali: beranda, {code}/login{/code}, {code}/register{/code}, {code}/w/*{/code} (hanya jika Pages terpasang), {code}/special/version{/code}.
+::* Setelah masuk, buka {code}/dashboard{/code} dan {code}/settings{/code} — keduanya memakai layout {code}app{/code}.
+::* Buka {code}/admin{/code} — memakai layout {code}admin-app{/code}.
+::* Buka sekali di ponsel; navigasi dan tabel paling gampang rusak.
+::* Alihkan sekali ke bahasa Arab, periksa apakah RTL tercermin salah.
+
+:: 6. Sebelum mulai, baca dulu tiga artikel ini
+
+::table
+| Ingin melihat apa | Ke mana |
+| --- | --- |
+| Hook mana yang harus dipanggil di layout, variabel apa saja yang ada | {link:layouts.md|Layout} |
+| Urutan pencarian untuk override template | {link:templates.md|Override template} |
+| CSS / JS ditaruh di mana, bagaimana URL aset dibuat | {link:assets.md|Aset statis} |
+| Aturan rilis dan aktivasi | {link:release.md|Rilis} |
+::end

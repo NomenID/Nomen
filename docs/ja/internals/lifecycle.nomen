@@ -1,0 +1,106 @@
+<h1>リクエストが通る道のり</h1>
+
+訪問者がリンクをクリックしてからブラウザが HTML を受け取るまでに、決まった十数ステップがある。「なぜここで効かないのか」「なぜ別のページに飛ばされるのか」を調べるとき、この順番で見直すほうが、あちこちに {code}var_dump{/code} を仕込むより速い。
+
+:: 段階
+
+::table
+| # | どこで | 何をする |
+| --- | --- | --- |
+| 1 | nginx | 静的ファイルはそのまま配信し、{code}try_files{/code} が残りのリクエストを {code}public/index.php{/code} に渡す |
+| 2 | {code}public/index.php{/code} | インストール済みかどうかを判定し、未インストールなら {code}/nomen-install/{/code} に 302 |
+| 3 | 同上 | {code}src/I18n.php{/code} を読み込む。グローバルの {code}t(){/code} はここで定義される |
+| 4 | 同上 | セキュリティレスポンスヘッダを出力（nosniff / DENY / Referrer-Policy / CSP frame-ancestors） |
+| 5 | {code}Session::start(){/code} | Cookie を読み、セッションを復元し、{code}login_ttl{/code} / {code}login_max_ttl{/code} に基づいて更新するか判断 |
+| 6 | {code}I18n::init(){/code} | 言語を決定：{code}?lang{/code} > アカウントの設定 > Cookie > ブラウザ > サイトの既定 |
+| 7 | {code}Plugins::boot(){/code} | {code}config/plugins.php{/code} を読み、{code}requires{/code} を検証し、autoload／フック／特別ページ／管理ページ／マウントポイントを登録してから、各プラグインの {code}boot{/code} を呼ぶ |
+| 8 | コアの {code}Nav::add(){/code} など | コアのナビゲーションと管理メニューを登録 |
+| 9 | 二つのゲート | メール未検証 → {code}/activate{/code}；復旧モード → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | プラグインのルートを先に登録し、コアのルートを後に登録する（同名ならコアが上書き）。管理ページのプラグインルートはコアより前 |
+| 11 | {code}Router::dispatch(){/code} | 完全一致 → パラメータ付き一致 → どちらも当たらなければ 404 |
+| 12 | コントローラ | データベースを照会し、CSRF を検証し、データを準備 |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} がテンプレートを探す → {code}$content{/code} にレンダリング → {code}Skins::layoutFile(){/code} がレイアウトを探す → 出力 |
+| 14 | {code}Url::filterHtml(){/code} | URL 書き換えなしモードではサイト内リンクを書き換えてから、ブラウザに渡す |
+::end
+
+:: 二つのゲート（第 9 ステップ）
+
+この二つはルーティングの{b}前{/b}に実行されるので、プラグインのページもその管轄下にある。
+
+{b}メール検証ゲート{/b}：ログイン済みだが受信用アドレスを一つも検証していないアカウントは、アクティベーションのフロー自身のページ以外、すべて {code}/activate{/code} に 302 する。
+ホワイトリストは {code}/activate*{/code}、{code}/logout{/code}、{code}/settings/emails/verify*{/code}。
+
+二つの例外はブロックしない：
+
+::* {code}/nomen-api*{/code}：サイト API はトークンで自分で権限を判定する。アクティベーションページに飛ばされるとプログラムからアクセスできなくなる。
+::* {code}/.well-known/openid-configuration{/code} と {code}/oidc/*{/code}：OIDC のディスカバリ文書と公開鍵は匿名で到達可能でなければならない。
+
+{b}復旧モードゲート{/b}：アカウントがセキュリティ修復フローに入ると、{b}ページ型の GET{/b} はすべて {code}/recovery/secure{/code} に引き戻され、通すのは
+{code}/recovery*{/code}、{code}/2fa/*{/code}、{code}/biometric/*{/code}、{code}/settings/biometrics{/code}、{code}/settings/emails/verify{/code}、{code}/activate*{/code}、{code}/logout{/code}、{code}/captcha{/code} だけ。
+POST / AJAX はブロックしない——修復アクション自体が POST なので、ブロックするとインターフェースが使えなくなる。
+
+プラグイン側でこの二つの状態を判定するには：
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: ルートの順序
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+プラグインのルートが先に登録されるが、後から登録されるコアが{b}同名の完全一致パス{/b}で上書きする。つまり：
+
+::* プラグインは {code}/login{/code}、{code}/oauth/*{/code} のようなコアの入口を上書きできない——これは意図的；
+::* 逆に、プラグインは一本の非常に広いワイルドカードルートで大量のアドレスを横取りできる。そういうことはやらないこと。
+
+:: レンダリング
+
+{code}Response::view('login', $data, 'default'){/code}：
+
+::# {code}Skins::template('login'){/code}：現在のスキン → 既定スキン → コアの {code}templates/{/code}。
+::# {code}extract($data){/code} の後、テンプレートを {code}require{/code} して {code}$content{/code} にバッファする。
+::# {code}Skins::layoutFile('default'){/code}：現在のスキン → {b}既定スキン{/b}（コアのフォールバックがないので、スキンは三つのレイアウトを必ず持つ）。
+::# レイアウトをバッファして出力し、全体を {code}Url::filterHtml(){/code} に通す——URL 書き換えなしモードでのみサイト内リンクを変更する。
+
+{code}Response::viewPartial(){/code} は最初と二番目のステップだけを実行し、レイアウトを被せずに文字列をそのまま返す。プラグインが自分用の断片を組み立てるときはこれを使う。
+
+:: フックはどのステップにあるか
+
+::table
+| フック | タイミング |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | コントローラ内、セッション変更の前後 |
+| {code}nav.items{/code} | レイアウトが {code}Nav::items(){/code} を呼ぶとき |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | レイアウト描画時（スキンから呼ばれる） |
+| {code}footer.links{/code} / {code}footer.html{/code} | {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | ホームページの描画 |
+| {code}admin.*{/code} | {code}/api/admin/*{/code} がデータを返す前 |
+| {code}meta.tags{/code} | head 内の meta の組み立てが終わった後 |
+::end
+
+完全な一覧は {link:../hooks/index.md|フックリファレンス} を参照。
+
+:: 調査に使う順序
+
+問題が出たらまずどのステップかを特定する：
+
+::table
+| 現象 | だいたいどのステップ |
+| --- | --- |
+| ずっと {code}/activate{/code} に 302 | 第 9 ステップのメールゲート |
+| ずっと {code}/recovery/secure{/code} に 302 | 第 9 ステップの復旧モード |
+| 404 だがアドレスは正しい | 第 11 ステップで一致しない（プラグインルートが未登録？URL 書き換えが未設定？） |
+| 500 でページがプレーンテキストだけ | {code}ErrorPage{/code} のフォールバック。エラーログを見る |
+| スタイルが読み込まれない | 第 1 ステップ（nginx が {code}/plugin-assets/{/code} をブロック）または第 13 ステップ（リソース未登録） |
+| サイト内リンクが全部 {code}?page={/code} になる | URL 書き換えなしモードが有効。正常 |
+::end

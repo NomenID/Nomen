@@ -1,0 +1,158 @@
+<h1>Cache</h1>
+
+La cache è un livello di accelerazione, non un archivio dati. {b}Se la cache si guasta, le pagine non devono dare errori: diventano solo più lente.{/b}
+
+:: Quattro backend
+
+Nel pannello di amministrazione: «Impostazioni» → «Cache»:
+
+::table
+| Valore | Descrizione |
+| --- | --- |
+| {code}auto{/code} (predefinito) | Usa Redis se disponibile, altrimenti i file |
+| {code}redis{/code} | Redis forzato; se non disponibile ricade sui file |
+| {code}file{/code} | File, salvati in {code}data/cache/{/code} |
+| {code}db{/code} | Tabella di database {code}cache_items{/code} |
+::end
+
+Il numero del database Redis proviene da {code}redis.db{/code} in {code}config/app.php{/code}; {code}REDIS_DB{/code} in {code}.env{/code} può sovrascriverlo. Quando più programmi girano sullo stesso
+Redis, {b}assegna un database diverso a ogni sito{/b}: se i numeri di database coincidono, anche con chiavi prefissate si evita solo la cancellazione accidentale, ma non si evita
+che operazioni come {code}SCAN{/code} e {code}DBSIZE{/code} vedano le chiavi degli altri.
+
+I plugin possono registrare un proprio driver:
+
+::code php
+\Nomen\Src\Cache::registerDriver('memcached', static fn() => new MyDriver());
+::end
+
+Il driver implementa {code}Nomen\Src\Cache\Driver{/code} ({code}get{/code} / {code}put{/code} / {code}forget{/code}; in caso di miss restituisce {code}null{/code}). Per supportare lo svuotamento in un clic dal pannello,
+implementa anche {code}flush(){/code} di {code}Nomen\Src\Cache\Flushable{/code}; {b}cancella solo le proprie chiavi{/b}.
+
+:: Catena di ricaduta
+
+::code
+选中的后端 → file → none
+::end
+
+Ogni ricaduta scrive una riga {code}[cache] ... 不可用{/code} nel log degli errori. {code}none{/code} non è uno stato di errore: tutto funziona normalmente, semplicemente si interroga davvero ogni volta.
+
+{b}Perché ricadere sui file invece di rinunciare del tutto{/b}: la cache su file non ha dipendenze esterne e difficilmente si guasta. Se Redis si guasta, il sito non deve guastarsi con lui.
+
+:: Cosa viene attualmente memorizzato nella cache
+
+::table
+| Contenuto | Chiave | TTL |
+| --- | --- | --- |
+| Pagina versione {code}/special/version{/code} | {code}special:version:<locale>{/code} | 60 secondi |
+| Controllo «ultima versione stabile» | {code}update_check.latest{/code} | 30 minuti |
+| Elenco pagine di Pages | {code}pages:v<代次>:all:<public\|drafts>{/code} | 10 minuti |
+| HTML del contenuto Pages + sommario | {code}pages:md:v<版本>:<正文哈希>{/code} | 7 giorni |
+| Risultati di ricerca (con il plugin search installato) | {code}search:<sha1>{/code} | {code}cache_ttl{/code}, di default 300 secondi |
+::end
+
+La pagina versione deve leggere i manifest e i file di licenza di plugin e skin; 60 secondi di cache bastano per evitare scansioni ripetute. {b}La chiave include la locale{/b}:
+prima mancava e cambiando lingua l'intera pagina diventava in inglese (corretto nella 1.3.5).
+
+La cache del contenuto di Pages usa come chiave l'{b}hash del contenuto{/b}: cambiare anche un solo carattere crea una chiave nuova, e le vecchie voci scadono da sole.
+
+:: Come si invalida quando il contenuto cambia
+
+La creazione, la modifica, l'eliminazione, l'importazione e i cambiamenti al menu del sommario di Pages chiamano tutti {code}Cache::bump('pages'){/code}: il numero di generazione aumenta di 1,
+e tutte le vecchie chiavi {code}pages:v<代次>:*{/code} smettono subito di essere trovate, senza doverle cercare una a una. Il TTL è solo una rete di sicurezza.
+
+Se un plugin deve memorizzare nella cache un gruppo di dati che si invalida tutto insieme a ogni modifica, si fa allo stesso modo:
+
+::code php
+$key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
+$items = Cache::remember($key, 600, static fn(): array => Store::items($id));
+
+// 数据改动后
+Cache::bump('bookmarks');
+::end
+
+:: Svuotare la cache
+
+Nel pannello: «Impostazioni» → «Cache» → «Svuota cache». Svuota solo le chiavi sotto il {b}prefisso del sito corrente{/b}:
+
+::* File: elimina {code}data/cache/*.cache{/code}
+::* Database: svuota {code}cache_items{/code}
+::* Redis: individua con {code}SCAN{/code} le chiavi {code}nomen:cache:<站点哈希>:*{/code} e le elimina; {b}niente {code}FLUSHDB{/code}{/b} — nello stesso database potrebbero esserci altri programmi
+
+Se il backend del driver di un plugin non implementa {code}Flushable{/code}, il pannello avvisa che non è supportato e non finge di aver svuotato.
+
+Operazione equivalente da riga di comando:
+
+::code bash
+# 文件缓存
+rm -rf data/cache/*
+
+# Redis：只清本站前缀（库编号在 .env 的 REDIS_DB）
+redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<站点哈希>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
+::end
+
+Quando serve svuotare:
+
+::* Dopo un aggiornamento, la pagina versione mostra ancora il numero vecchio (si può anche aspettare 60 secondi).
+::* Il manifest di un plugin o skin è cambiato ma la pagina versione non è aggiornata.
+::* È stato cambiato il backend della cache e i vecchi file di cache non vengono più letti (si può eliminare a mano {code}data/cache/{/code}).
+
+:: Capacità e riutilizzo dello spazio
+
+La cache non deve far crollare il sito per «scritture piene». I tre livelli hanno ciascuno un limite:
+
+::table
+| Backend | Modalità di riutilizzo |
+| --- | --- |
+| {code}file{/code} | A ogni scrittura c'è 1/50 di probabilità di riordino: prima elimina le voci scadute, poi se supera {code}file_max_mb{/code} elimina le più vecchie fino all'80% |
+| {code}db{/code} | Alla scrittura elimina le righe scadute; le voci singole oltre 8 MB non vengono memorizzate |
+| {code}redis{/code} | Ogni voce ha un TTL e scade da sola tramite Redis; le voci singole oltre 8 MB non vengono memorizzate |
+::end
+
+{b}La {code}maxmemory-policy{/code} di Redis è un parametro a livello di istanza: non guarda prefissi né database.{/b} Se l'istanza è impostata su {code}noeviction{/code},
+quando la memoria è piena tutte le scritture falliscono (una scrittura in cache che fallisce è solo un miss, ma una sessione che non si scrive significa logout). Il prefisso garantisce che «quando puliamo noi, cancelliamo solo i nostri»,
+ma non garantisce che «quando è piena, venga eliminato solo il nostro». Su un'istanza condivisa imposta la politica su {code}volatile-lru{/code}
+(elimina solo le chiavi con TTL), oppure avvia un'istanza Redis separata per questo sito.
+
+:: Voci di configurazione
+
+::table
+| Voce | Posizione |
+| --- | --- |
+| Scelta del backend | {code}site_settings.cache.backend{/code}, pannello «Impostazioni» |
+| Limite della cache su file | {code}cache.file_max_mb{/code} in {code}config/app.php{/code} (default 64), oppure la variabile d'ambiente {code}CACHE_FILE_MAX_MB{/code} |
+| Connessione Redis | sezione {code}redis{/code} in {code}config/app.php{/code}, {code}REDIS_*{/code} in {code}.env{/code} |
+| Directory della cache su file | {code}data/cache/{/code} |
+::end
+
+Se la connessione Redis fallisce, ricade anche la sessione ({code}[Session] Redis 不可用，回退文件存储{/code}); le due cose sono giudicate indipendentemente.
+
+:: Uso nei plugin
+
+::code php
+use Nomen\Src\Cache;
+
+$value = Cache::remember('bookmarks:top', 300, static fn() => Store::top(10));
+::end
+
+Quattro regole:
+
+::* {b}La chiave ha prefisso e dimensione sufficienti{/b} ({code}bookmarks:top{/code} e non {code}top{/code}). Più plugin condividono lo stesso spazio di cache.
+::* {b}Il TTL si decide in base a «quanto tempo è accettabile avere dati vecchi»{/b}, non è meglio se è più lungo.
+::* {b}Non mettere in cache ciò che deve essere in tempo reale{/b}: saldi, controlli di permessi e conteggi di rate limit non devono passare dalla cache.
+::* {b}Quando un gruppo di dati si invalida insieme, usa {code}generation{/code} / {code}bump{/code}{/b}, non fare {code}forget{/code} uno per uno al salvataggio — basta sbagliarne uno per avere dati sporchi a lungo.
+
+:: Insidie
+
+::* {b}Locale mancante nella chiave{/b}: sui siti multilingue compare «tutta la pagina in inglese»; bug di questo tipo è difficile da riprodurre (bisogna cambiare lingua per vederlo).
+::* {b}Mescolare Redis e file{/b}: dopo aver cambiato backend le vecchie chiavi non vengono lette; non contare sul «tornare indietro e trovare ancora le corrispondenze».
+::* {b}Usare la cache come archivio{/b}: ciò che sparisce con uno svuotamento non va trattato come fonte di dati.
+::* {b}Due cache che scrivono ciascuna la propria copia{/b}: gli stessi dati non vanno memorizzati due volte, una nel core e una nel plugin; prima o poi le logiche di invalidazione non corrisponderanno.
+
+:: Checklist
+
+::* [ ] In produzione usare Redis o {code}auto{/code}
+::* [ ] Ogni programma sullo stesso Redis usa un database diverso
+::* [ ] Su un'istanza Redis condivisa la politica non è {code}noeviction{/code}
+::* [ ] Svuotando la cache si cancella solo il prefisso del sito corrente
+::* [ ] Le chiavi scritte dai plugin hanno tutte prefisso e TTL
+::* [ ] La directory della cache è monitorata (la cache su file ha un limite, ma va controllato anche il disco)

@@ -1,0 +1,133 @@
+<h1>साइट API</h1>
+
+{code}/nomen-api{/code} एक केवल-पठनीय इंटरफ़ेस है जिससे प्रोग्राम डेटा पढ़ते हैं; पैरामीटर MediaWiki की परंपरा के अनुसार हैं: {code}action=query{/code} के साथ {code}meta{/code} / {code}list{/code} / {code}titles{/code}।
+जवाब हमेशा JSON होता है, जिसका रूप {code}{...}{/code} निश्चित रहता है; अनुरोध हेडर से कोई वार्ता नहीं होती।
+
+:: मूल उपयोग
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| पैरामीटर | विवरण |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / प्लगइन द्वारा पंजीकृत action; न भेजने पर {code}help{/code} के बराबर |
+| {code}format{/code} | केवल {code}json{/code} समर्थित है (अन्य मान 400 देते हैं) |
+| {code}meta{/code} | साइट स्तर की जानकारी का मॉड्यूल |
+| {code}list{/code} | सूची मॉड्यूल; {code}limit{/code} / {code}offset{/code} समर्थित है |
+| {code}titles{/code} / {code}prop{/code} | शीर्षक के अनुसार फ़ील्ड लेना; कई मान {code}|{/code} से अलग किए जाते हैं |
+::end
+
+{b}ऐरे पैरामीटर हटा दिए जाते हैं{/b} (जैसे {code}?x[]=1{/code}); सभी मान स्ट्रिंग की तरह संसाधित होते हैं।
+
+:: मुख्य मॉड्यूल
+
+::table
+| मॉड्यूल | रूप | सामग्री |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | साइट का नाम, पता, भाषा, संस्करण, स्किन, प्लगइन सूची |
+| {code}meta=version{/code} | query | प्रोग्राम संस्करण, PHP संस्करण, डेटाबेस प्रकार |
+| {code}list=allpages{/code} | query | प्रकाशित Pages पृष्ठ (Pages प्लगइन आवश्यक) |
+| {code}prop=info{/code} | titles | पृष्ठ की मेटा जानकारी |
+| {code}prop=content{/code} | titles | पृष्ठ की सामग्री (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} Pages प्लगइन द्वारा पंजीकृत हैं; Pages के बिना ये तीनों मौजूद नहीं हैं।
+
+:: दर सीमाएँ और अनुमतियाँ
+
+::* {b}पूरी साइट के लिए 120 अनुरोध प्रति मिनट प्रति IP{/b}; इससे अधिक पर 429 + {code}Retry-After{/code}।
+::* मॉड्यूल के दो स्तर की अनुमतियाँ हैं: {code}public{/code} (अनाम) और {code}admin{/code} (व्यवस्थापक सत्र, या व्यवस्थापक का OAuth Bearer टोकन)।
+::* गलत अनुमति नाम वाला प्लगइन मॉड्यूल {b}सीधे 500{/b} देता है; डिफ़ॉल्ट रूप से अनुमत नहीं किया जाता।
+
+:: मुख्य स्विच
+
+{code}api.nomen_api{/code} व्यवस्थापक पैनल की सेटिंग्स में है, डिफ़ॉल्ट रूप से चालू। बंद करने पर पूरा {code}/nomen-api{/code} 404 देता है — जिसमें प्लगइन द्वारा पंजीकृत मॉड्यूल भी शामिल हैं।
+
+अगर साइट बाहरी प्रोग्रामों के ज़रिए इस इंटरफ़ेस से जुड़ती है, तो बंद करने से पहले पुष्टि करें।
+
+:: त्रुटियाँ
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | अर्थ |
+| --- | --- |
+| {code}badvalue{/code} | अमान्य पैरामीटर (उदाहरण: {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | ऐसा कोई action नहीं है |
+| {code}ratelimited{/code} | दर सीमा लागू हुई |
+| {code}api-disabled{/code} | मुख्य स्विच बंद है |
+| {code}permissiondenied{/code} | व्यवस्थापक आवश्यक है |
+::end
+
+:: अपने मॉड्यूल जोड़ना
+
+देखें {link:plugin-dev/api.md|प्लगइन विकास / साइट API}।
+
+:: ऐसी साइटों पर जहाँ URL रीराइटिंग नहीं है
+
+पता इस प्रकार हो जाता है:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+{code}page=nomen-api{/code} वाला भाग रूट है; उसके बाद के पैरामीटर सामान्य मोड की तरह काम करते हैं।
+
+:: संस्करण और रिलीज़ फ़ीड
+
+ये दोनों छोटे इंटरफ़ेस हैं, {code}/nomen-api{/code} से स्वतंत्र:
+
+::table
+| एंडपॉइंट | विवरण |
+| --- | --- |
+| {code}GET /api/version{/code} | यह साइट वास्तव में जो संस्करण चला रही है ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | आधिकारिक रिलीज़ फ़ीड, जो आधिकारिक साइट का {code}official{/code} प्लगइन देता है; सामान्य साइटों पर डिफ़ॉल्ट रूप से नहीं होता |
+::end
+
+रिलीज़ फ़ीड यह देता है:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} में से एक है। स्वचालित अपडेट के नियम यहाँ हैं:
+{link:ops/auto-update.md|स्वचालित अपडेट}।
+
+:: सामान्य गलतियाँ
+
+::* {b}{code}formatversion{/code}{/b}: जवाब का रूप हमेशा {code}formatversion=2{/code} शैली का होता है (ऑब्जेक्ट की ऐरे); {code}formatversion{/code} पैरामीटर मान्य नहीं है।
+::* {b}{code}continue{/code}{/b}: जब सूची पूरी नहीं आती, तो {code}continue{/code} भेजा जाता है; क्लाइंट उससे पृष्ठांकन करता है, offset खुद न निकालें।
+::* {b}{code}titles{/code} में एक बार में बहुत सारे शीर्षक{/b}: कुछ दर्जन ठीक हैं; हज़ार से अधिक पर टाइमआउट होगा — बैचों में भेजें।
+::* {b}OAuth टोकन वाले {code}admin{/code} मॉड्यूल{/b}: टोकन किसी व्यवस्थापक खाते द्वारा जारी होना चाहिए; सामान्य उपयोगकर्ता का टोकन भी 403 देता है।
+
+:: जाँच सूची
+
+::* [ ] {code}action=help{/code} मॉड्यूल सूचीबद्ध कर सकता है
+::* [ ] बाहरी प्रोग्राम {code}/nomen-api{/code} का उपयोग करते हैं, सीधे डेटाबेस पढ़ने के बजाय
+::* [ ] दर सीमा पर्याप्त है (120 अनुरोध/मिनट/IP)
+::* [ ] मुख्य स्विच बंद करने से पहले सहमति ली गई
+::* [ ] निजी डेटा वाले मॉड्यूल सभी {code}admin{/code} चिह्नित हैं

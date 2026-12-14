@@ -1,0 +1,108 @@
+<h1>Email dan notifikasi</h1>
+
+Email memiliki dua kegunaan: {b}hal terkait akun{/b} (aktivasi, pemulihan, kode verifikasi dua langkah) dan {b}salinan email dari notifikasi situs{/b}.
+Jika SMTP belum dikonfigurasi, keduanya dilewati secara diam-diam — fungsinya tidak rusak, hanya saja pengguna tidak menerimanya.
+
+Cara mengonfigurasi SMTP dan mengatur SPF/DKIM, lihat {link:integrate/smtp.md|Email (SMTP)}. Halaman ini membahas mekanisme email dan notifikasi internal situs.
+
+:: Templat email
+
+::table
+| Email | Pemicu | Templat |
+| --- | --- | --- |
+| Aktivasi | Setelah pendaftaran | Bawaan, tombol mengarah ke {code}/activate{/code} |
+| Konfirmasi ganti email | Pengguna menambah atau mengubah email | Bawaan |
+| Atur ulang kata sandi | Permintaan pengguna | Bawaan |
+| Kode verifikasi dua langkah | Login memerlukan faktor kedua dan email dipilih | Bawaan (teks pendek) |
+| Permintaan pemulihan disetujui | Persetujuan administrator | Bawaan, tombol mengarah ke tautan sekali pakai |
+| Peringatan permintaan baru ke admin | Ada permintaan baru masuk | Bawaan, dirangkum per jendela |
+| Email notifikasi | Setelah notifikasi situs disimpan | Sesuai isi notifikasi |
+::end
+
+Semua email melalui {code}EmailTemplate{/code}: kop seragam (nama situs, logo), gaya tombol, dan footer (merek + email dukungan).
+{b}Nama situs, logo, dan alamat semuanya diambil dari konfigurasi merek{/b} — jangan dikunci di dalam templat.
+
+Awalan subjek adalah {code}EmailTemplate::subjectPrefix(){/code}, dan isinya berbentuk {code}[nama situs] subjek{/code}.
+
+:: Yang bisa dikontrol pengguna
+
+::table
+| Pengaturan | Tersimpan di |
+| --- | --- |
+| Sakelar kategori notifikasi | {code}user_notification_settings{/code} |
+| Alamat email | {code}user_emails{/code} (email utama menentukan alamat penerima) |
+::end
+
+Tidak ada catatan berarti memakai default (kirim). Pengguna mengubahnya di {code}/settings/notifications{/code}.
+
+:: Kategori notifikasi
+
+Notifikasi situs terdiri dari tiga kategori ({code}NotificationHelper::CATEGORY_LABELS{/code}):
+
+::table
+| Jenis | Penjelasan |
+| --- | --- |
+| Notifikasi sistem penting | Terkait keamanan, {b}tidak terpengaruh sakelar pengguna{/b} |
+| Notifikasi sistem umum | Jenis pengumuman situs |
+| Interaksi sistem | Seperti seseorang menyebut Anda, sesuatu milik Anda diproses |
+::end
+
+Notifikasi penting tidak bisa dimatikan — mematikannya berarti pengguna melewatkan pesan seperti «kata sandi Anda telah diubah».
+
+:: Pembatasan pengiriman
+
+::table
+| Skenario | Pembatasan |
+| --- | --- |
+| Kirim ulang email aktivasi | {code}email_verify_last_sent_at{/code}, ke alamat yang sama hanya sekali dalam waktu singkat |
+| Peringatan permintaan baru ke admin | {code}admin_notify_window{/code} (default 86400 detik = maksimal satu per hari) |
+::end
+
+Aturan peringatan permintaan: saat permintaan {b}pertama{/b} masuk dalam jendela, ringkasan langsung dikirim; permintaan berikutnya dalam jendela itu hanya disimpan tanpa dikirim,
+dan saat jendela berikutnya terbuka, semuanya dikirim sekaligus.
+
+:: Alamat yang ditolak
+
+{code}config/email-policy.php{/code} memblokir domain cadangan dan TLD cadangan (seperti {code}example.com{/code}, {code}.test{/code}, {code}.invalid{/code}).
+Semua yang diblokir dibalas dengan {b}teks yang sama{/b}, tanpa membedakan alasan per domain.
+
+Untuk menambahkan domain yang tidak ingin Anda terima emailnya:
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: Menelusuri email yang tidak terkirim
+
+::# Apakah {code}smtp.host{/code} di {code}.env{/code} / {code}installed.php{/code} kosong?
+::# Cari {code}SMTP{/code} atau {code}mail{/code} di log error dan lihat hasil koneksi serta kode errornya.
+::# Coba sekali terpisah dari baris perintah dengan {code}swaks{/code} (perintahnya ada di {link:integrate/smtp.md|SMTP}).
+::# Email masuk ke spam? Periksa SPF / DKIM / DMARC.
+
+{b}Halaman selalu menampilkan «Terkirim»{/b} baik benar-benar terkirim atau tidak — ini untuk mencegah keberadaan email dideteksi melalui sukses atau gagalnya pengiriman.
+Jadi hanya bisa dinilai dari log.
+
+:: Mengubah templat email
+
+Templat inti ada di {code}src/EmailTemplate.php{/code} (struktur) dan di isi email para controller. Ubah teks melalui kunci {code}t(){/code},
+jangan langsung mengubah string: email juga harus mengikuti bahasa.
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: Jebakan
+
+::* {b}{code}from_email{/code} tidak cocok dengan akun SMTP{/b}: ditolak penerima.
+::* {b}Tautan relatif di dalam email{/b}: yang dibuka pengguna adalah {code}http://localhost/...{/code}. Susun semua tautan menjadi alamat absolut dengan {code}base_url{/code}.
+::* {b}Lampiran besar{/b}: jangan masukkan dokumen bukti ke email, kirim tautan saja.
+::* {b}Informasi sensitif di email notifikasi{/b}: email bisa diteruskan; di isi notifikasi tulis saja «apa yang terjadi», jangan detailnya.
+
+:: Daftar periksa
+
+::* [ ] SMTP dikonfigurasi dan satu email diterima di alamat asli
+::* [ ] Awalan subjek menampilkan nama situs, bukan nilai default
+::* [ ] Tautan di email adalah alamat absolut dan bisa dibuka
+::* [ ] Notifikasi penting tidak dimatikan oleh sakelar pengguna
+::* [ ] Domain yang ditolak sudah ditambahkan sesuai kebutuhan
+::* [ ] Tidak ada kegagalan autentikasi SMTP di log error

@@ -1,0 +1,146 @@
+<h1>Merek dan tampilan</h1>
+
+Nama situs, ikon, hak cipta, tautan hukum, footer, dan halaman utama semuanya berasal dari dua tempat: nilai bawaan di {code}config/brand.php{/code} dan nilai aktual di "Pengaturan" admin.
+{b}Jangan hard-code ini di tata letak dan templat{/b} — kalau tidak, mengganti nama situs berarti mengubah banyak file.
+
+:: Semua kunci brand.php
+
+::table
+| Kunci | Variabel lingkungan | Deskripsi |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | nama situs; dipakai untuk judul, tajuk, footer, dan prefiks subjek email |
+| {code}base_url{/code} | {code}APP_URL{/code} | alamat absolut ({code}https://example.com{/code}, tanpa garis miring di akhir) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | email dukungan publik, ditampilkan di halaman |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | penerima notifikasi tiket admin, terpisah dari yang di atas |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | nama cookie sesi |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | logo situs; dipakai di tajuk / favicon / footer; kosong berarti memakai ikon bawaan paket |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | baris hak cipta di footer; kosong berarti tidak ditampilkan |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | variabel lingkungan masing-masing | halaman kebijakan; kosong berarti tidak ditampilkan |
+| {code}policies{/code} | — | maksimal tiga kebijakan; {code}role{/code} bernilai {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | syarat tambahan, tanpa batas jumlah, ditampilkan sebagai grup tersendiri |
+| {code}legal_links{/code} | — | daftar tautan pernyataan hukum di halaman autentikasi |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | nama tim dukungan; kosong berarti menulis "tim dukungan" |
+| {code}footer_links{/code} | — | larik tautan footer |
+| {code}powered_by{/code} | — | {code}Powered by Nomen{/code} di footer; {code}false{/code} mematikannya |
+::end
+
+:: Baris hak cipta bisa membawa tautan
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[teks](tautan){/code} akan dirender menjadi {code}<a>{/code}; sisanya di-escape. Hanya satu sintaks ini yang didukung — jangan menyelipkan HTML.
+
+:: Perbedaan tiga jenis tautan hukum
+
+::table
+| Kunci | Muncul di mana | Jumlah |
+| --- | --- | --- |
+| {code}policies{/code} | kotak centang di halaman pendaftaran, footer | maksimal 3, {code}role{/code} menentukan kegunaan |
+| {code}additional_terms{/code} | grup tersendiri | tanpa batas |
+| {code}legal_links{/code} | bagian bawah halaman masuk / halaman kunci sementara | tanpa batas; kosong berarti jatuh ke ketiga {code}privacy_url{/code} |
+::end
+
+Saat {code}label{/code} sebuah entri {code}policies{/code} kosong, {code}privacy{/code} / {code}terms{/code} memakai kunci kamus (yang diterjemahkan), sedangkan {code}other{/code} harus menulis label sendiri.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}Yang diubah di admin yang berlaku{/b}; {code}brand.php{/code} hanya menyimpan nilai bawaan.
+
+:: Logo
+
+Dua cara:
+
+::# Unggah di "Pengaturan" admin (135×135, batas 2MB, masuk ke {code}public/assets/develops/{/code}).
+::# Beri alamat langsung: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+Saat server kekurangan GD atau direktori tidak dapat ditulis, unggahan otomatis turun menjadi "isi tautan". {b}favicon juga memakai file yang sama{/b},
+jadi sebaiknya berupa SVG atau PNG persegi.
+
+:: Tiga mode halaman utama
+
+Pilih di "Halaman utama" admin:
+
+::table
+| Mode | Hasil render | Kapan dipakai |
+| --- | --- | --- |
+| Bawaan | {code}templates/home.php{/code} | kebanyakan situs |
+| Halaman Pages tertentu | {code}templates/home-page.php{/code} | saat halaman utama adalah sebuah dokumen |
+| Templat kustom | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | saat tata letak sepenuhnya kustom |
+::end
+
+Contoh templat kustom ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+Dalam larik yang dikembalikan file templat, {code}sections{/code} adalah larik fragmen HTML. {b}HTML di sini tidak di-escape{/b}, jadi hanya tulis string yang Anda kendalikan.
+
+:: Judul / subjudul / tombol halaman utama
+
+Hal-hal ini pada halaman utama bawaan dibaca dari admin; saat kosong jatuh ke nilai bawaan kamus:
+
+::table
+| Setelan | Saat kosong |
+| --- | --- |
+| Judul | nama situs |
+| Subjudul | "Galaksi akun bebas" (diterjemahkan per bahasa) |
+| Tombol utama | "Unduh", mengarah ke {code}/w/download{/code} |
+| Tombol kedua | "Demo", mengarah ke {code}/login{/code} |
+::end
+
+Baris tautan di bawah (dokumen / info versi / GitHub) bisa disembunyikan satu per satu, dan tautan kustom juga bisa ditambahkan.
+
+:: Footer
+
+Semuanya lewat {code}Footer::render(){/code}: ia mencari {code}config/footer.php{/code} dulu, dan jatuh ke {code}partials/footer.php{/code} skin saat ini jika tidak ada.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+Fragmen bisa memakai {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}. Plugin menambahkan tautan dengan {code}footer.links{/code} dan mengubah HTML akhir dengan {code}footer.html{/code}.
+
+{code}config/footer.php{/code} {b}tidak masuk git{/b} (berisi hal-hal khusus situs) dan tidak ditimpa saat peningkatan.
+
+:: Tempat lain yang memakai merek
+
+Nilai {code}Brand{/code} juga dipakai oleh:
+
+::* prefiks subjek email ({code}EmailTemplate::subjectPrefix(){/code})
+::* issuer TOTP (nama yang ditampilkan di aplikasi autentikator)
+::* nama RP WebAuthn (nama di jendela biometrik)
+::* prefiks judul notifikasi di dalam situs
+
+Setelah nama situs diubah, semua ini ikut berubah; tidak perlu mengubah satu per satu.
+
+:: Jebakan
+
+::* {b}{code}base_url{/code} dengan garis miring di akhir{/b}: tautan yang dirangkai menjadi {code}//login{/code}, dan panggilan balik OAuth ikut tidak cocok.
+::* {b}Nama situs diubah di admin tapi email masih nama lama{/b}: prefiks email membaca konfigurasi merek yang sama — periksa {code}app.name{/code} di {code}installed.php{/code}.
+::* {b}HTML di baris hak cipta{/b}: hanya {code}[teks](tautan){/code} yang didukung; hal seperti {code}<br>{/code} akan tampil apa adanya sebagai teks.
+::* {b}Setelah {code}powered_by{/code} dimatikan{/b}: footer tidak lagi punya pintu ke halaman versi, jadi HTML murni tidak punya tautan ke {code}/special/version{/code}.
+
+:: Daftar periksa
+
+::* [ ] Nama situs, {code}base_url{/code}, dan email dukungan semuanya terisi
+::* [ ] Logo berbentuk persegi dan favicon tampil normal
+::* [ ] Semua tautan hukum membuka halaman asli
+::* [ ] Ketiga mode halaman utama masing-masing pernah dicoba
+::* [ ] Baris hak cipta dan tautan footer benar
+::* [ ] Dibuka di ponsel

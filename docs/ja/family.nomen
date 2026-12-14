@@ -1,0 +1,86 @@
+<h1>家族と保護者</h1>
+
+未成年アカウント向けに設計されています：1 つの家族グループ、複数の保護者、保護対象のアカウント。{b}デフォルトでは無効{/b}です。使うにはまず
+{code}config/installed.php{/code} の {code}app.features{/code} で {code}guardians{/code} を有効にします（または {code}FEATURE_GUARDIANS=1{/code}）。
+
+:: 有効にすると何が増えるか
+
+::table
+| 機能 | 説明 |
+| --- | --- |
+| 同意年齢の判定 | 登録時に国ごとに未成年かどうかを判定する（{code}config/consent-age.php{/code}） |
+| 保護者の同意 | 未成年アカウントは、検証済みメールを持つか、保護者の確認を受けるかのどちらか（{code}consent_at{/code}） |
+| 保護者のメール | 保護者のアドレスが、子どもの代わりに確認メールを受け取れる |
+| 家族ページ | {code}/family{/code}。メンバー、招待、関係の解消を管理する |
+::end
+
+年齢表は国ごとにあり、記載のない国は {code}default{/code}（16）を使います。値は製品ポリシーであり、法的根拠は
+{code}config/consent-age-sources.php{/code} に書かれています。
+
+:: データ
+
+::code
+family_groups    家庭组（有 unid）
+family_members   成员：谁是谁的监护人、邀请状态、关系是否已解除
+::end
+
+未成年アカウントは 1 つの家族グループに属します。保護者は複数のグループに所属できます。{b}関係の解消は行の削除ではなく{/b}、時刻を記録して監査の痕跡を残します。
+
+:: ページとインターフェース
+
+::table
+| パス | 役割 |
+| --- | --- |
+| {code}/family{/code} | 家族ページ：メンバー一覧、未処理の招待 |
+| {code}POST /family/invite-parent{/code} | 保護者を招待する |
+| {code}POST /family/accept{/code} | 招待を受け入れる |
+| {code}POST /family/guardian/add{/code} | 保護者を追加する |
+| {code}POST /family/child/create{/code} | 子どものアカウントを作成する |
+| {code}POST /family/child/profile{/code} | 保護者が子どもの性別 / 生年月日を変更する |
+| {code}POST /family/claim{/code}、{code}/claim/send{/code} | 引き取り（子どものアカウントを現在の家族に紐付ける） |
+| {code}POST /family/leave{/code} | 家族グループを退出する |
+| {code}POST /family/release{/code} | 保護関係を解消する |
+| {code}POST /family/child/reset{/code}、{code}/reset/send{/code} | 子どものパスワードをリセットする |
+| {code}GET /family/child/status{/code} | 子どものアカウントの状態 |
+::end
+
+:: 検証ゲートとの関係
+
+ログイン後の「メール検証ゲート」は、次の 2 つのケースを通過させます：
+
+::# {code}users.email_verified = 1{/code}（本人のメールが検証済み）；
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} が真（保護者が確認済み）。
+
+つまり、子どものアカウントはメールを一切持たなくても、保護者の経路で通常利用に到達できます。{b}これは、保護者が確認したアカウントはメール検証をスキップできることも意味します{/b}
+——これは意図的です。そうでなければ未成年の子どもは使えないからです。
+
+:: プラグインで保護関係を判定する
+
+自分で SQL を書かないでください：
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} には他にも {code}childMembership(){/code}、{code}guardianConfirmed(){/code}、{code}createUnclaimedGroup(){/code} があります。
+
+:: 落とし穴
+
+::* {b}機能スイッチはオン/オフを決めるだけで、判定結果は変えません{/b}：有効にしても同意年齢は引き続き {code}consent-age.php{/code} に従って計算され、
+  機能を有効にしただけで緩和されることはありません。
+::* {b}子どものアカウントに「メールがない」のは正常な状態です{/b}：プラグインでどのアカウントにもメールがあると想定しないでください。
+::* {b}保護者のメールと保護者のアカウントは別物です{/b}：保護者はアカウントを持たず、単なる受信用アドレスである場合があります。
+::* {b}保護の解消はすぐに効きます{/b}：解消後、子どものアカウントは「自分でメールを検証する必要がある」状態に戻り、アクティベーションページへ飛ばされることがあります。
+::* {b}同意年齢表はメンテナンスが必要です{/b}：法規が変わったら追従して更新し、変更後は再起動します（PHP が設定ファイルを読み直します）。
+
+:: チェックリスト
+
+::* [ ] {code}features.guardians{/code} が有効になっている
+::* [ ] {code}consent-age.php{/code} に対象国の年齢がある
+::* [ ] 保護者が招待メールを受け取れる（SMTP が使える）
+::* [ ] 子どものアカウントを保護者が確認でき、その後は正常に使える
+::* [ ] 保護解消後の挙動が期待どおり

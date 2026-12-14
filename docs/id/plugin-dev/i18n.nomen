@@ -1,0 +1,116 @@
+<h1>Dukungan multibahasa</h1>
+
+Teks antarmuka situs berjalan lewat satu mekanisme yang sama: {b}kuncinya adalah kalimat asli bahasa Inggris{/b}; saat runtime dicari di kamus bahasa pengunjung, dan jika tidak ditemukan, kalimat aslinya yang ditampilkan.
+Inti (core) menyediakan 25 bahasa ({code}locales/*.json{/code}); entri plugin disimpan di {code}i18n/{/code} miliknya sendiri.
+
+:: Cara menuliskannya di kode
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+Di template:
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+Tiga aturan:
+
+::# {b}Kunci adalah kalimat bahasa Inggris yang lengkap{/b}, bukan pengidentifikasi. Tulis {code}'Bookmarks'{/code}, bukan {code}'bookmarks.title'{/code}.
+   Penerjemah menerima kalimatnya langsung dan tahu maksudnya tanpa perlu kodenya.
+::# {b}Placeholder ditulis sebagai {code}{:nama}{/code}{/b} dan argumen dikirim sebagai array asosiatif. {code}--check{/code} memeriksa bahwa placeholder di teks asli dan terjemahan cocok; jika tidak, ia melaporkan kesalahan.
+::# {b}Isi kamus harus di-escape{/b}. {code}t(){/code} mengembalikan teks asli, dan sebagian kunci mengandung {code}<a>{/code} (di inti juga), jadi jangan bungkus semuanya dengan {code}htmlspecialchars(){/code};
+   yang perlu di-escape adalah argumen yang disisipkan dan masukan pengguna.
+
+{code}{:sitename}{/code} otomatis diganti dengan nama situs; titik pemanggilan tidak perlu mengirimnya, dan saat menerjemahkan jangan terjemahkan juga.
+
+:: Kamus plugin
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+Formatnya adalah JSON datar:
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+Urutan pencarian saat runtime: {b}kamus inti{/b} bahasa saat ini → {b}kamus plugin{/b} bahasa saat ini → kamus inti bahasa Inggris → kamus plugin bahasa Inggris → kalimat asli.
+Jadi kunci plugin tidak menimpa kunci inti yang sama nama, dan entri yang sudah ada di inti tidak perlu diulang.
+
+:: Teks manifest juga dihitung sebagai kunci
+
+{code}description{/code}, {code}specialPages.title{/code}, dan {code}adminPages.title{/code} / {code}description{/code} pada {code}plugin.json{/code} semuanya lewat {code}t(){/code} saat dirender,
+jadi semuanya juga kunci dan harus masuk ke kamus:
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: 25 file; satu hilang, langsung merah
+
+{code}extract.php{/code} memindai panggilan {code}t('...'){/code} dan teks manifest di direktori plugin, lalu mewajibkan di {code}i18n/{/code} {b}ada satu file untuk setiap bahasa dan setiap kunci ada di dalamnya{/b}.
+Bahasa yang belum diterjemahkan boleh diisi bahasa Inggris dulu, tetapi file tidak boleh hilang.
+
+Alur paling sederhana untuk menambah teks baru:
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} baru dianggap lulus jika mencetak {code}Pemeriksaan lulus: N domain, M kunci, semua file bahasa lengkap.{/code} Ia juga melaporkan:
+
+::table
+| Pesan | Arti |
+| --- | --- |
+| {code}[hilang] ada di kode, tidak ada di en inti{/code} | Kunci baru belum masuk ke {code}en.json{/code} |
+| {code}[menggantung] ada di en inti, tidak ditemukan di kode{/code} | Teks diubah tetapi kunci lama masih ada; hapus setelah dikonfirmasi |
+| {code}[entri hilang] <bahasa> <kunci>{/code} | File bahasa ini kehilangan entri tersebut |
+| {code}[placeholder tidak cocok]{/code} | Teks asli punya {code}{:name}{/code} tetapi terjemahan tidak (atau sebaliknya) |
+::end
+
+{b}Jangan ubah susunan kata pada kunci lama asal-asalan.{/b} Mengubah satu kunci berarti menyentuh 25 file bahasa sekaligus, dan hubungan dengan terjemahan jadi putus. Ubahlah pada kunci baru;
+kunci lama ditandai menggantung lalu dihapus.
+
+:: Batas pemindaian
+
+{code}extract.php{/code} hanya mengenali {b}argumen literal{/b}:
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+Jadi jangan merangkai teks dari variabel; tulis literal langsung. Untuk antarmuka admin yang memang tetap dalam bahasa Mandarin, saat memakai {code}tIn('zh-hans', ...){/code}, argumen kedua tetap berupa variabel murni.
+
+:: Frontend dan titik masuk mandiri
+
+::* Kamus frontend berasal dari {code}/i18n/<bahasa>{/code}; inti ikut memberikan entri dari {code}i18n/{/code} plugin, dan {code}t(){/code} berfungsi seperti biasa di Vue / JS.
+::* Titik masuk mandiri seperti wizard instalasi memakai {code}nomen_install_t(){/code}; kuncinya tetap kalimat asli bahasa Inggris.
+::* Kunci template email dikumpulkan terpisah di {code}src/EmailTemplate.php{/code}, tidak dipindai seperti titik panggilan biasa.
+
+:: Yang tidak boleh dilakukan
+
+::* {b}Jangan membaca {code}locales/{/code} di dalam plugin.{/b} Itu file inti; jalur dan formatnya bisa berubah; pakai {code}t(){/code}.
+::* {b}Jangan bercabang logika berdasarkan bahasa.{/b} Kalau ingin «situs berbahasa Mandarin menampilkan A, situs berbahasa Inggris menampilkan B», pakai kunci berbeda dengan {code}t(){/code}, bukan {code}if (locale === 'zh-hans'){/code}.
+::* {b}Jangan memasukkan masukan pengguna langsung ke kunci.{/b} Kunci bersifat tetap; argumen lewat {code}{}{/code}.

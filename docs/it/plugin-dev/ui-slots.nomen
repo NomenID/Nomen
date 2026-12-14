@@ -1,0 +1,91 @@
+<h1>Slot dell'interfaccia</h1>
+
+Le pagine di accesso, registrazione e verifica in due passaggi del core lasciano alcuni slot vuoti. Un plugin deve solo inserirvi dell'HTML: niente pagine Vue del core da modificare, nessun fork del front-end da mantenere.
+
+:: Slot disponibili
+
+::table
+| Nome | Posizione |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | Sopra il pulsante principale della pagina di accesso (condiviso dai tre pannelli: password, codice email e biometria) |
+| {code}auth.register.before_submit{/code} | Sopra «Completa la registrazione» nell'ultimo passaggio del modulo di registrazione (renderizzato solo in quel passaggio) |
+| {code}auth.2fa.before_submit{/code} | Sopra il pulsante principale della pagina di verifica in due passaggi |
+::end
+
+:: Il contratto
+
+Il core renderizza un contenitore vuoto sulla pagina:
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+Al montaggio e allo smontaggio, due eventi vengono emessi su {code}document{/code}:
+
+::table
+| Evento | {code}detail{/code} | Quando |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | Dopo che lo slot entra nel DOM |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | Prima che lo slot venga rimosso |
+::end
+
+Lo script del plugin viene caricato con {code}Plugins::script('<slug>', 'js/your-slot.js'){/code}. All'interno dello script:
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: Note
+
+::* {b}La pagina di accesso ha tre elementi con lo stesso nome{/b} (i pannelli password, codice email e biometria), ma viene montato solo il pannello corrente. Cambiando pannello viene emesso prima {code}nomen:slot-unmount{/code}, poi {code}nomen:slot{/code} per il nuovo pannello: fai sempre la pulizia in unmount.
+::* {b}Lo script potrebbe caricarsi dopo il core{/b}: in quel caso, scansiona prima gli slot esistenti con {code}querySelectorAll('[data-nomen-slot="..."]'){/code}.
+::* {b}Gli slot sono vuoti per impostazione predefinita{/b}: non dare per scontato che esista un plugin; il core non segnala errori per uno slot vuoto.
+::* Il contenitore esterno dello slot è {code}display: contents{/code}, quindi il contenuto del plugin partecipa direttamente al layout del genitore; non fare affidamento sul fatto che sia una scatola a livello di blocco.
+::* Monta solo la tua interfaccia; non sostituire o eliminare i moduli e i pulsanti del core.
+
+I nuovi slot vengono aggiunti a questa tabella; i plugin non devono indovinare i nomi {code}data-*{/code}.

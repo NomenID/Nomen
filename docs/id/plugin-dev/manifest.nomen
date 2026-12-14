@@ -1,0 +1,371 @@
+<h1>Bidang manifest</h1>
+
+{code}plugin.json{/code} adalah JSON ketat (tidak boleh ada komentar {code}//{/code} — satu baris saja yang salah dan seluruh plugin tidak akan dimuat). Minimal Anda perlu {code}name{/code}, {code}version{/code}, dan
+setidaknya satu dari {code}autoload{/code} / {code}boot{/code}; sisanya tambahkan sesuai kebutuhan.
+
+Manifest dari kerangka (skeleton):
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: Ringkasan bidang
+
+::table
+| Bidang | Tipe | Deskripsi |
+| --- | --- | --- |
+| {code}name{/code} | String | Nama tampilan, tercantum di {code}/special/version{/code} |
+| {code}version{/code} | String | Versi plugin itu sendiri, tidak terkait dengan versi inti |
+| {code}description{/code} | String | {b}Tulis sebagai kalimat sumber bahasa Inggris{/b}; saat dirender akan melewati {code}t(){/code}; terjemahan ditaruh di {code}i18n/<bahasa>.json{/code} |
+| {code}license{/code} | String | Identifikasi SPDX, misalnya {code}Apache-2.0{/code}, {code}GPL-3.0-only{/code} |
+| {code}author{/code} | Array | Nama penulis, satu atau lebih |
+| {code}homepage{/code} | String | URL halaman perkenalan plugin, ditautkan dari {code}/special/version{/code} |
+| {code}requires.Nomen{/code} | String | Batasan versi seperti {code}>=1.2.0{/code}, {code}>=1.5{/code}; jika tidak terpenuhi, seluruh plugin dilewati |
+| {code}requires.php{/code} | Array | Ekstensi PHP yang dibutuhkan; kurang satu saja dilewati, misalnya {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | Objek | PSR-4: prefiks namespace → direktori, relatif terhadap akar plugin |
+| {code}boot{/code} | Array | {code}[kelas, metode]{/code}, dipanggil sekali setelah semua pendaftaran selesai |
+| {code}hooks{/code} | Objek | Nama event → callback, lihat {link:hooks.md|Hook} |
+| {code}nomenCode{/code} | Objek | Mendaftarkan tag / fungsi / direktif NomenCode di manifest |
+| {code}provides{/code} | Objek | Hook yang akan Anda picu → deskripsi; harus diawali slug plugin ditambah titik; lihat {link:hooks.md#hook-sendiri|Hook sendiri} |
+| {code}specialPages{/code} | Objek | Halaman {code}/special/<slug>{/code} |
+| {code}adminPages{/code} | Objek | Halaman {code}/admin/<slug>{/code} |
+| {code}mounts{/code} | Objek | Deklarasi titik pemasangan publik; halaman «Titik pemasangan plugin» di panel admin dapat melihat dan mengubah jalur |
+| {code}requires.plugins{/code} | Objek | Plugin lain yang Anda andalkan, menentukan urutan pemuatan; jika tidak ada, tidak dimuat |
+| {code}requires.message{/code} | String | Jelaskan prasyarat dengan NomenCode; jika tidak ditulis, panel admin otomatis mencantumkan status dari dependensi |
+| {code}permissions{/code} | Objek | Mendeklarasikan kemampuan (ability) dan izin bawaan |
+| {code}settings{/code} | Objek | Mendeklarasikan bidang pengaturan; inti yang memvalidasi dan menyimpannya |
+| {code}assets{/code} | Objek | Mendeklarasikan gaya / skrip dengan dependensi dan kondisi halaman |
+| {code}schedule{/code} | Objek | Mendeklarasikan tugas terjadwal |
+| {code}lifecycle{/code} | Objek | Callback aktifkan / nonaktifkan / tingkatkan / hapas |
+::end
+
+:: Dua jenis requires
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+Perbandingan versi menggunakan {code}version_compare{/code} milik PHP; semua bentuk seperti {code}>={/code}, {code}<{/code}, dan {code}^{/code} dikenali. Pada nomor versi quick-build ({code}1.5.0+qb.20261112{/code}) bagian setelah {code}+{/code} dibuang sebelum dibandingkan, jadi mengembangkan terhadap versi qb tidak perlu mengubah batasan.
+
+{b}Persyaratan yang tidak terpenuhi tidak memunculkan halaman error{/b} — hanya satu baris di {code}error_log{/code}, dan {code}php bin/nomen plugins list{/code} menampilkan {code}tidak diaktifkan{/code} atau {code}diaktifkan tetapi gagal dimuat{/code}. Jika bingung mengapa plugin tidak bereaksi, mulai dari sini.
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+Prefiks harus diakhiri dengan {code}\\{/code} (backslash yang di-escape di JSON). Kelas {code}Nomen\Plugin\Example\Hooks{/code} berkorespondensi dengan {code}src/Hooks.php{/code}. Nama file dan nama kelas harus sama persis, termasuk huruf besar/kecil — Linux sensitif terhadap huruf besar/kecil, dan pengujian huruf kecil di Windows menipu.
+
+Satu plugin dapat mendaftarkan beberapa prefiks, atau menulis satu yang sama sekali tidak butuh direktori {code}src/{/code} (fungsi hook murni ditulis di dalam {code}boot{/code}).
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+Urutan pendaftaran: {code}autoload{/code} → {code}hooks{/code} → {code}provides{/code} (hanya dicatat) → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b}. Jadi {code}boot{/code} bisa langsung memakai semua yang sudah didaftarkan, tetapi kode di dalam hook tidak boleh berasumsi {code}boot{/code} sudah berjalan (dia berjalan paling akhir).
+
+{code}boot{/code} cocok untuk: mendaftarkan rute ({code}Plugins::route(){/code}), mendaftarkan halaman admin ({code}Admin::page(){/code}), mendaftarkan perintah ({code}Plugins::command(){/code}), mendaftarkan driver cache ({code}Cache::registerDriver(){/code}).
+
+Tidak cocok untuk: query database, mengirim email, menulis log. {code}boot{/code} dijalankan pada setiap permintaan.
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* Alamatnya {code}/special/<slug>{/code}; slug itulah kunci di sini.
+::* {code}title{/code} ditulis sebagai kalimat sumber bahasa Inggris dan melewati {code}t(){/code} saat dirender.
+::* {code}access{/code} hanya {code}public{/code} dan {code}admin{/code}. {code}admin{/code} mensyaratkan administrator yang sudah masuk; jika tidak, 302 ke halaman masuk atau 403.
+::* {code}handler{/code} mengembalikan string HTML; inti menaruhnya ke dalam kerangka halaman khusus ({code}templates/special.php{/code}).
+
+Detail di {link:pages-and-routes.md|Halaman dan rute}.
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} jika string adalah teks menu; jika {code}false{/code}, halaman tidak masuk menu (hanya bisa diakses langsung di {code}/admin/<slug>{/code}).
+::* {code}group{/code} adalah nama grup sidebar; tidak ditulis berarti halaman rata berdampingan dengan halaman inti.
+::* Semakin kecil {code}order{/code}, semakin depan.
+
+Detail di {link:admin-pages.md|Halaman admin}.
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+Titik pemasangan adalah {b}deklarasi pintu masuk publik{/b}, bukan rute. Fungsinya: halaman «Titik pemasangan plugin» di panel admin mencantumkan alamat mana yang ditempati plugin dan pemilik situs bisa mengubah jalur; setelah diubah, ditulis kembali ke {code}config/plugins/<slug>.json{/code} dan plugin membacanya ulang dengan {code}Plugins::config(){/code}.
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+Rute sebenarnya tetap didaftarkan di {code}boot{/code} dengan {code}Plugins::route(){/code}, jalurnya diambil dari {code}mountUrl(){/code} — jangan hardcode.
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* Saat memulai, urutan diurutkan menurut tabel ini; plugin yang diandalkan dimuat lebih dulu.
+::* Dependensi tidak terpasang, tidak diaktifkan, atau versinya tidak terpenuhi berarti {b}plugin ini sama sekali tidak dimuat{/b}; alasannya terlihat di {code}error_log{/code} dan {code}plugins list{/code}.
+::* Penulisan batasan sama dengan {code}requires.Nomen{/code}: {code}>=1.4{/code}, {code}^1.4{/code}, {code}~1.4.2{/code}; string kosong berarti versi apa pun.
+::* Integrasi yang «ada dipakai, tidak ada juga jalan» tidak ditulis di sini; putuskan dengan {code}class_exists{/code} / hook.
+
+:: requires.message
+
+Opsional, sepotong NomenCode untuk menjelaskan mengapa plugin-plugin ini dibutuhkan. Halaman {code}/special/plugins{/code} di panel admin merendernya menjadi teks penjelasan; jika tidak ditulis: jika ada dependensi, label status dicantumkan (diaktifkan / belum terpasang / versi terlalu lama / gagal dimuat), jika tidak ada dependensi, tampil «tidak ada prasyarat plugin».
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} ditulis sebagai kalimat sumber bahasa Inggris dan melewati {code}t(){/code} sebelum dirender; untuk menerjemahkan, salin seluruh kalimat (termasuk sintaks {code}{}{/code}) ke {code}i18n/<bahasa>.json{/code} milik plugin sendiri. Sintaksnya lihat {link:../nomencode.md|NomenCode}.
+
+:: nomenCode
+
+Plugin dapat mendaftarkan sintaks NomenCode sendiri tanpa mengubah inti. Setelah terpasang, diaktifkan, dan autoload terhubung, inti mendaftarkannya dari tabel ini:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}, callback {code}($inner, $context){/code}.
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:arg|arg}{/code}, callback {code}($args, $context){/code}.
+::* {code}directives{/code}: {code}@cite|...{/code}, nilainya sama dengan opsi {code}NomenCode::registerDirective(){/code}; untuk pemakaian telanjang tulis {code}"bare": true{/code}.
+::* Callback yang mengembalikan string di-escape sebagai teks biasa; mengembalikan {code}['html' => ...]{/code} dikeluarkan apa adanya.
+::* Anda juga bisa memanggil {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} langsung di {code}boot{/code}; efeknya sama. Sintaksnya lihat {link:../nomencode.md|NomenCode}.
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* Nama kemampuan memakai huruf kecil, angka, dan titik; disarankan prefiks plugin ({code}bookmarks.{/code}) agar tidak bertabrakan dengan inti atau plugin lain.
+::* {code}label{/code} / {code}description{/code} adalah kunci kamus, melewati {code}t(){/code} saat dirender.
+::* {code}defaults{/code} hanya mengisi celah yang belum diatur siapa pun: aturan yang ditulis di panel admin dan {code}config/permissions.php{/code} sama-sama menang atasnya. Upgrade plugin yang mengubah nilai bawaan tidak akan diam-diam mengembalikan pilihan pemilik situs.
+::* Pemeriksaan tetap hanya melihat kemampuan: middleware rute menerima {code}['can:bookmarks.manage']{/code}, atau di kode {code}Gate::can('bookmarks.manage'){/code}.
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| Kunci | Deskripsi |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | Dipakai saat belum ada nilai tersimpan; nilai tidak valid kembali ke bawaan tipe dan dicatat di log |
+| {code}label{/code} / {code}description{/code} | Kunci kamus |
+| {code}required{/code} | Menolak penyimpanan saat dikirim kosong |
+| {code}secret{/code} | Tidak ditampilkan ulang saat ekspor dari panel admin; hanya masker yang muncul |
+| {code}min{/code} / {code}max{/code} | Rentang untuk bidang angka |
+| {code}max_length{/code} | Panjang pemotongan untuk string |
+| {code}pattern{/code} | Regex yang harus cocok dengan string, misalnya {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | Nilai kandidat untuk {code}enum{/code} |
+::end
+
+Nilai disimpan di {code}config/plugins/<slug>.settings.json{/code}, bukan di direktori plugin, jadi upgrade plugin tidak menimpa nilai tersebut. Membaca dan menulis:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+Baris perintah juga bisa mengubahnya:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* Jalur relatif terhadap direktori {code}assets/{/code} plugin; {code}styles{/code} hanya menerima {code}.css{/code} dan {code}scripts{/code} hanya {code}.js{/code}.
+::* {code}deps{/code} menjamin urutan dengan menunjuk file lain sejenis; salah ketik hanya dicatat di log, aset tidak hilang.
+::* {code}when{/code} adalah wildcard jalur, {code}*{/code} cocok dengan karakter apa pun; tidak ditulis berarti dimuat di seluruh situs. {code}/admin*{/code} cocok dengan {code}/admin{/code} dan {code}/admin/users{/code}.
+::* Semakin kecil {code}priority{/code}, semakin dulu dikeluarkan; perbandingan hanya antar aset yang tidak punya hubungan dependensi.
+::* Anda tetap bisa mendaftar dinamis di {code}boot{/code} dengan {code}Plugins::style(){/code} / {code}Plugins::script(){/code}; keduanya digabung dan dihilangkan duplikatnya.
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* id tugas tanpa titik otomatis mendapat prefiks {code}<slug>.{/code}; {code}every{/code} dalam detik, minimal 30.
+::* {code}daily_at{/code} memakai {code}HH:MM{/code} zona waktu situs; pilih salah satu dari ini atau {code}every{/code}.
+::* Tugas muncul di daftar tugas pada halaman pengaturan admin dan juga dijalankan oleh {code}php bin/nomen schedule run{/code}.
+::* Untuk kontrol lebih (pendaftaran dinamis, tugas bersyarat), hook {code}schedule.tasks{/code} tetap tersedia.
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* Hanya berjalan dari {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code}; permintaan biasa tidak menyentuhnya.
+::* Urutan: migrasi → {code}install{/code} (hanya pertama kali) → {code}enable{/code}. {code}enable{/code} menerima satu argumen yang menunjukkan apakah ini instalasi pertama.
+::* {code}upgrade($from, $to){/code} hanya dipanggil saat versi manifest berubah; {code}$purge{/code} pada {code}uninstall($purge){/code} berarti pemilik situs meminta konfigurasi situs dibersihkan.
+::* Jika callback melempar eksepsi, aktivasi / nonaktivasi dibatalkan; daftar {code}enabled{/code} tidak ditulis.
+::* Detail dan cara rollback di {link:lifecycle.md|Siklus hidup}.
+
+:: Kesalahan umum
+
+::table
+| Gejala | Penyebab |
+| --- | --- |
+| Daftar plugin menampilkan {code}diaktifkan tetapi gagal dimuat{/code} dan log berkata «tidak dapat dipanggil» | Nama kelas atau metode di {code}hooks{/code} salah ketik, atau prefiks {code}autoload{/code} tidak cocok dengan {code}namespace{/code} |
+| Perubahan tidak berlaku | File ada tetapi tidak ditambahkan ke {code}enabled{/code}; atau opcache belum di-refresh |
+| {code}plugin.json{/code} menulis {code}specialPages{/code} tapi 404 | Jika huruf besar/kecil kunci benar, lihat apakah {code}handler{/code} dapat dipanggil; slug halaman khusus dicocokkan dengan huruf kecil |
+| Deskripsi di situs Cina masih bahasa Inggris | {code}i18n/zh-hans.json{/code} tidak punya entri ini; kunci {code}description{/code} adalah kalimat sumber bahasa Inggris itu sendiri |
+::end
+
+Saat membaca konfigurasi / variabel lingkungan, untuk kunci yang 0-nya nilai sah (seperti batas atas sebuah sakelar) {b}jangan gunakan {code}?:{/code} sebagai fallback{/b} — di PHP, {code}"0"{/code} itu falsy, jadi 0 yang diatur pengguna akan diam-diam kembali ke nilai bawaan tanpa terlihat error apa pun. Gunakan {code}??{/code} untuk array, dan untuk variabel lingkungan gunakan pemeriksaan kosong eksplisit:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

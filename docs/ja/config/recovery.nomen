@@ -1,0 +1,16 @@
+<!-- docgen: plain markdown -->
+# config/recovery.php
+
+> このページは `code-scripts/docgen.php` によって生成されます。コードを変更したら再生成してください。手動での編集は上書きされます。
+>
+> ソース: `config/recovery.php`
+
+合計 3 項目。
+
+## 設定項目
+
+| キー | 環境変数 | 既定値 | 説明 |
+|---|---|---|---|
+| `require_reset` | — | true | リカバリ後にパスワード変更、または新しく追加して検証済みのメールを要求します。false で無効化。 |
+| `extra_methods` | — | off | 追加のサインイン方法の要件。上記を参照。 |
+| `min_methods` | — | 3 | require のもとでのサインイン方法の最小数（パスワード / メール / リカバリコード / 認証アプリ）。 |

@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Nomen OAuth 2.0 और OpenID Connect दोनों प्रदान करता है। जुड़ने वाले पक्ष को मिलता है «यह उपयोगकर्ता कौन है», साइट का कोई अन्य डेटा नहीं:
+
+::* सिर्फ़ पहचान चाहिए और खुद {code}/api/userinfo{/code} को कॉल करने को तैयार हैं: OAuth 2.0 प्राधिकरण कोड फ्लो का उपयोग करें।
+::* मानक OIDC क्लाइंट: डिस्कवरी दस्तावेज़ पढ़ें और {code}id_token{/code} से सीधे पहचान लें, बिना किसी और इंटरफ़ेस को कॉल किए।
+
+{b}किसी स्विच की ज़रूरत नहीं{/b}: PHP में openssl एक्सटेंशन होने पर यह हमेशा उपलब्ध रहता है; openssl न होने पर केवल सामान्य OAuth मिलता है और कोई {code}id_token{/code} जारी नहीं होता।
+
+:: पहले ऐप बनाएँ
+
+एडमिन पैनल के «ऐप» अनुभाग में बनाएँ, या ओपन प्लेटफ़ॉर्म पर ({code}open-platform{/code} इंस्टॉल होने पर) डेवलपर्स को खुद बनाने दें। दो चीज़ें भरनी हैं:
+
+::table
+| फ़ील्ड | विवरण |
+| --- | --- |
+| कॉलबैक पता | प्राधिकरण कोड कहाँ जाता है। {b}बाइट-दर-बाइट मेल खाना चाहिए{/b}, एक अतिरिक्त स्लैश भी नहीं |
+| scope | अनुमत scopes पर टिक करें |
+::end
+
+बनाने के बाद {code}client_id{/code} और {code}client_secret{/code} मिलते हैं। {b}secret केवल एक बार दिखाया जाता है{/b}; खो जाने पर केवल रीसेट किया जा सकता है। PKCE चाहने वाले ऐप ऐप पर «PKCE ज़बरदस्ती» टिक कर सकते हैं ({code}oauth_clients.pkce_required{/code})।
+
+CaelLabID ऐसा ही एक इंस्टेंस है, इसका ओपन प्लेटफ़ॉर्म {url:https://id.caellab.com/open|https://id.caellab.com/open} पर है; अन्य Nomen इंस्टेंस उदाहरणों का डोमेन अपने डोमेन से बदल लेते हैं।
+
+:: scopes और जोखिम
+
+प्राधिकरण पृष्ठ जोखिम स्तर के अनुसार व्यवस्थित है: कम जोखिम वाले scopes डिफ़ॉल्ट रूप से टिके होते हैं, मध्यम और उच्च जोखिम वाले नहीं होते और उपयोगकर्ता को खुद टिक करना होता है; मध्यम या उच्च जोखिम टिकने पर सबमिट से पहले एक और पुष्टिकरण पॉप-अप आता है।
+
+::table
+| scope | जोखिम | क्या देता है |
+| --- | --- | --- |
+| {code}openid{/code} | कम | हमेशा मिलता है, केवल {code}sub{/code} |
+| {code}profile{/code} | कम | उपयोगकर्ता नाम, प्रदर्शित नाम, अवतार |
+| {code}email{/code} | मध्यम | सत्यापित ईमेल |
+| {code}gender{/code} | मध्यम | लिंग |
+| {code}birthdate{/code} | मध्यम | जन्म तिथि, {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | उच्च | उपयोगकर्ता की ओर से Bot कुंजियाँ जारी करता है; कुंजियाँ उसकी ओर से लिख सकती हैं |
+::end
+
+स्तर {code}config/app.php{/code} के {code}scope_risks{/code} में बदले जाते हैं, केवल {code}low{/code} / {code}medium{/code} / {code}high{/code} मान्य हैं; प्लगइन द्वारा जोड़े गए scopes बिना जोखिम घोषित किए {code}high{/code} माने जाते हैं। बदलाव के बाद अगर डिस्कवरी दस्तावेज़ की scope सूची अपडेट नहीं होती, तो कमी यहीं है।
+
+{code}quick-central-login{/code} इंस्टॉल साइटों पर पहले पक्ष के ऐप पुष्टिकरण पूरी तरह छोड़ देते हैं — यह «यह ऐप इसी साइट का है» के आधार पर डिज़ाइन किया गया है; उपयोगकर्ता के पास केवल कॉलबैक में {code}spicallogin{/code} संकेत बचता है।
+
+:: एंडपॉइंट
+
+::table
+| पता | उपयोग |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | डिस्कवरी दस्तावेज़: एंडपॉइंट, scopes, हस्ताक्षर एल्गोरिदम; मानक क्लाइंट आमतौर पर केवल यही पढ़ते हैं |
+| {code}/oidc/jwks.json{/code} | {code}id_token{/code} के हस्ताक्षर सार्वजनिक कुंजियाँ (RS256), {code}kid{/code} सहित |
+| {code}/oauth/authorize{/code} | प्राधिकरण पृष्ठ (OAuth और OIDC दोनों के लिए साझा) |
+| {code}/oauth/token{/code} | प्राधिकरण कोड बदलकर टोकन लेना, टोकन रीफ़्रेश करना |
+| {code}/api/userinfo{/code} | उपयोगकर्ता जानकारी पढ़ना (Bearer) |
+| {code}/api/token-info{/code} | टोकन वैध है या नहीं जाँचना |
+| {code}/oauth/revoke{/code} | टोकन रद्द करना |
+::end
+
+डिस्कवरी दस्तावेज़ का {code}issuer{/code} {code}base_url{/code} से लिया जाता है; जुड़ने वाला पक्ष इसी के अनुसार {code}iss{/code} सत्यापित करता है।
+
+{b}nginx को {code}/.well-known/{/code} पास करने देना ही होगा{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+कमी का लक्षण: «डिस्कवरी दस्तावेज़ 404 देता है, बाकी एंडपॉइंट ठीक काम करते हैं» — इसे आसानी से OIDC लागू न होना समझ लिया जाता है।
+
+:: प्राधिकरण कोड फ्लो
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+उपयोगकर्ता के पुष्टि करने के बाद वापस भेजा जाता है:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}{code}state{/code} सत्यापित करना ही होगा{/b}, नहीं तो यह CSRF है।
+::* {b}{code}spicallogin{/code} केवल «त्वरित लॉगिन» का निशान है{/b}; इसकी वैल्यू की तुलना न करें (साइटों में अलग होती है), देखते ही संकेत मान लें।
+::* {code}code{/code} {b}10 मिनट{/b} के लिए वैध है और एक बार उपयोग के बाद तुरंत अमान्य हो जाता है।
+
+टोकन के लिए अदला-बदली:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+{code}client_id{/code} / {code}client_secret{/code} को फ़ॉर्म में भी रख सकते हैं; दोनों तरीके समर्थित हैं। प्रतिक्रिया:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: टोकन
+
+::table
+| प्रकार | वैधता |
+| --- | --- |
+| प्राधिकरण कोड | 10 मिनट |
+| access_token | 1 घंटा |
+| refresh_token | 180 दिन; {b}एक बार रीफ़्रेश करने पर पुराना तुरंत अमान्य{/b} |
+::end
+
+टोकन केवल हैश रूप में संग्रहीत होते हैं; जारी होने के बाद साइट खुद भी मूल पाठ नहीं पा सकती। रद्द करने के लिए {code}POST /oauth/revoke{/code} ({code}token{/code} + वैकल्पिक {code}token_type_hint=access_token|refresh_token{/code}), हमेशा 200 लौटता है।
+
+रीफ़्रेश करने पर नए {code}refresh_token{/code} की वैधता फिर से 180 दिन से गिनी जाती है।
+
+:: id_token
+
+{code}id_token{/code} RS256 से हस्ताक्षरित JWT है, जिसका {code}kid{/code} JWKS से मेल खाता है।
+
+::table
+| claim | कब होता है | विवरण |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | हमेशा | {code}aud{/code} client_id है; {code}exp{/code} {code}access_token_ttl{/code} के अनुसार |
+| {code}nonce{/code} | जब प्राधिकरण अनुरोध में {code}nonce{/code} था | ज्यों-का-त्यों लिखा जाता है; क्लाइंट खुद तुलना करता है |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | जब scope में {code}profile{/code} हो | {code}picture{/code} एक पूर्ण पता है |
+| {code}email{/code} / {code}email_verified{/code} | जब scope में {code}email{/code} हो |  |
+| {code}gender{/code} | जब scope में {code}gender{/code} हो | मान {code}config/genders.php{/code} तय करता है |
+| {code}birthdate{/code} | जब scope में {code}birthdate{/code} हो | {code}YYYY-MM-DD{/code}; न भरने पर यह claim नहीं आता |
+::end
+
+{b}{code}sub{/code} ऐप-स्तर का है{/b}: एक ही व्यक्ति को अलग-अलग ऐप में अलग {code}sub{/code} मिलता है, और {code}/api/userinfo{/code} जो मान लौटाता है वही है। ऐपों के बीच जोड़ने के लिए दूसरा तरीका चाहिए।
+
+टोकन रीफ़्रेश करने पर {code}id_token{/code} भी फिर जारी होता है, लेकिन {code}nonce{/code} वापस नहीं लिखा जाता (मानक केवल प्राधिकरण कोड चरण में इसे चाहता है)।
+
+:: हस्ताक्षर कुंजियाँ
+
+पहले उपयोग पर RSA 2048 बनती है और {code}data/oidc-key.json{/code} में संग्रहीत होती है (0600, रिपॉज़िटरी में नहीं, रिलीज़ पैकेज में नहीं)।
+
+::* {b}इस फ़ाइल को हटाना कुंजी बदलने के बराबर है{/b}: जिन जुड़ने वाले पक्षों ने JWKS कैश किया है उन्हें फिर लाना होगा, और हर पहले से जारी id_token सत्यापन में विफल होता है।
+::* कई मशीनों पर कुंजी साझा करने के लिए {code}data/{/code} साझा करना होगा।
+::* openssl न होने पर {code}jwks.json{/code} खाली सूची लौटाता है और {code}/oauth/token{/code} कोई {code}id_token{/code} जारी नहीं करता; बाकी प्रक्रिया सामान्य रूप से चलती है।
+
+:: id_token सत्यापित करें
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}सिर्फ़ payload पढ़कर हस्ताक्षर न जाँचना गलत है{/b}: {code}id_token{/code} एक JWT है, payload base64 है — कोई भी बदल सकता है।
+
+:: उपयोगकर्ता जानकारी
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+फ़ील्ड scope के अनुसार मिलते हैं: {code}openid{/code} देता है {code}sub{/code}; {code}profile{/code} देता है {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} देता है {code}email{/code} / {code}email_verified{/code};
+{code}gender{/code} देता है {code}gender{/code}; {code}birthdate{/code} देता है {code}birthdate{/code} ({code}YYYY-MM-DD{/code})। अंतिम दो न भरने पर {code}null{/code} लौटता है, जुड़ने वाला पक्ष उसी के अनुसार पुरानी वैल्यू हटा सकता है।
+
+::* {b}{code}avatar{/code} साइट का सापेक्ष पथ हो सकता है{/b}; उपयोग से पहले साइट का पता जोड़ें।
+::* {b}{code}sub{/code} ऐप-स्तर का है{/b}; इसे अलग-अलग ऐप में एक ही व्यक्ति पहचानने के लिए उपयोग न करें।
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| रूप | एक बार का हस्ताक्षरित टोकन | हर बार Bearer के साथ कॉल करना होता है |
+| {code}picture{/code} | पूर्ण पता | {code}avatar{/code} साइट का सापेक्ष पथ है |
+| claim अनुकूलन | {code}oidc.claims{/code} हुक | {code}userinfo.claims{/code} हुक |
+::end
+
+दोनों हुक आपस में नहीं जुड़ते: {code}oidc.claims{/code} केवल id_token को प्रभावित करता है।
+
+:: दर सीमा
+
+::table
+| एंडपॉइंट | सीमा (अनुरोधकर्ता IP के अनुसार) |
+| --- | --- |
+| {code}/oauth/token{/code} | 30 प्रति मिनट |
+| {code}/api/userinfo{/code} | 60 प्रति मिनट |
+| {code}/api/token-info{/code} | 30 प्रति मिनट |
+::end
+
+सीमा पार करने पर 429 लौटता है, प्रतिक्रिया हेडर में {code}Retry-After{/code} होता है। {b}सर्वर-से-सर्वर कॉल में हर उपयोगकर्ता के लिए टोकन न बदलें{/b}; access_token को समाप्ति तक कैश करें।
+
+:: त्रुटियाँ
+
+एक समान प्रारूप:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | सामान्य कारण |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret गलत, या प्रमाणीकरण विधि गलत |
+| {code}invalid_grant{/code} | कोड समाप्त, उपयोग हो चुका, या redirect_uri मेल नहीं खाता |
+| {code}invalid_request{/code} | पैरामीटर कम, या {code}response_type{/code} गलत |
+| {code}invalid_scope{/code} | बिना टिक वाला scope माँगा गया |
+| {code}rate_limited{/code} | दर सीमा सक्रिय हुई |
+::end
+
+{code}redirect_uri{/code} का मेल न खाना सबसे आम है। डिबग करते समय दोनों पते प्रिंट करके वर्ण-दर-वर्ण तुलना करें, अंतिम स्लैश, http/https और पोर्ट नंबर पर ध्यान दें।
+
+:: परीक्षण
+
+असली खाते के बिना काफ़ी हिस्सा जाँचा जा सकता है:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+संरचना सही हो और {code}kid{/code} सार्वजनिक कुंजी से मेल खाए, तो हस्ताक्षर श्रृंखला काम करती है। असली लॉगिन के लिए फिर भी उपयोगकर्ता को प्राधिकरण स्वीकार करना होता है (शायद दो-चरणीय सत्यापन भी)।
+
+:: नुकसान
+
+::* {b}रिवर्स प्रॉक्सी केवल {code}/oauth/*{/code} पास करता है{/b}: डिस्कवरी दस्तावेज़ 404 देता है।
+::* {b}Cloudflare ने {code}/.well-known/*{/code} कैश किया है{/b}: कुंजी घुमाने के बाद जुड़ने वाला पक्ष अब भी पुराना पाता है। इस पथ को छोटा कैश दें।
+::* {b}{code}iss{/code} और {code}base_url{/code} मेल नहीं खाते{/b}: डोमेन बदला पर {code}base_url{/code} नहीं, इसलिए सभी जुड़ने वाले पक्षों का {code}iss{/code} सत्यापन विफल होता है।
+::* {b}निजी कुंजी फ़ाइल की अनुमतियाँ{/b}: {code}data/oidc-key.json{/code} 0600 होना चाहिए और स्वामी {code}www{/code}।
+::* {b}{code}redirect_uri{/code} में एक अतिरिक्त स्लैश{/b}: प्राधिकरण कोड बदलकर टोकन लेने पर तुरंत {code}invalid_grant{/code} आता है।
+
+:: जाँच सूची
+
+::* [ ] डिस्कवरी दस्तावेज़ 200 लौटाता है और {code}issuer{/code} सही पता है
+::* [ ] {code}jwks.json{/code} में {code}kid{/code} है
+::* [ ] nginx {code}/.well-known/{/code} पास करता है
+::* [ ] {code}data/oidc-key.json{/code} बैकअप में है
+::* [ ] {code}state{/code} सत्यापित किया गया
+::* [ ] हस्ताक्षर जाँचा गया और {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code} सत्यापित किए गए
+::* [ ] {code}sub{/code} उपयोगकर्ता की प्राथमिक कुंजी है, ईमेल नहीं
+::* [ ] {code}refresh_token{/code} संग्रहीत है और «पुराना अमान्य» संभाला गया है
+::* [ ] टोकन समाप्ति तक कैश होते हैं, हर अनुरोध पर नहीं बदलते

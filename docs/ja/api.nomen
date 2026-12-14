@@ -1,0 +1,133 @@
+<h1>サイト API</h1>
+
+{code}/nomen-api{/code} は、プログラムがデータを読み取るための読み取り専用インターフェースです。パラメータは MediaWiki の流儀に従います：{code}action=query{/code} に {code}meta{/code} / {code}list{/code} / {code}titles{/code} を組み合わせます。
+返り値は常に JSON で、形状は {code}{...}{/code} に固定されており、リクエストヘッダーとは交渉しません。
+
+:: 基本的な使い方
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| パラメータ | 説明 |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / プラグインが登録した action。省略すると {code}help{/code} と同じ |
+| {code}format{/code} | {code}json{/code} のみ対応（他の値は 400） |
+| {code}meta{/code} | サイトレベルの情報モジュール |
+| {code}list{/code} | リストモジュール。{code}limit{/code} / {code}offset{/code} に対応 |
+| {code}titles{/code} / {code}prop{/code} | タイトルでフィールドを取得。複数は {code}|{/code} で区切る |
+::end
+
+{b}配列パラメータは破棄されます{/b}（{code}?x[]=1{/code} のようなもの）。すべての値は文字列として扱われます。
+
+:: コアモジュール
+
+::table
+| モジュール | 形状 | 内容 |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | サイト名、アドレス、言語、バージョン、スキン、プラグイン一覧 |
+| {code}meta=version{/code} | query | プログラムのバージョン、PHP バージョン、データベースの種類 |
+| {code}list=allpages{/code} | query | 公開済みの Pages ページ（Pages プラグインが必要） |
+| {code}prop=info{/code} | titles | ページのメタ情報 |
+| {code}prop=content{/code} | titles | ページ本文（Markdown） |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} は Pages プラグインが登録するもので、Pages をインストールしていないとこの三つはありません。
+
+:: レート制限と権限
+
+::* {b}サイト全体で 120 回 / 分 / IP{/b}、超えると 429 + {code}Retry-After{/code}。
+::* モジュールには二段階の権限：{code}public{/code}（匿名）と {code}admin{/code}（管理者セッション、または管理者の OAuth Bearer トークン）。
+::* 権限名を書き間違えたプラグインモジュールは{b}そのまま 500{/b} になり、既定で通されることはありません。
+
+:: マスタースイッチ
+
+バックエンドの「設定」にある {code}api.nomen_api{/code}。既定ではオン。オフにすると {code}/nomen-api{/code} 全体が 404 を返します——プラグインが登録したモジュールも含みます。
+
+サイトが外部プログラムからこのインターフェースに接続している場合は、オフにする前に確認してください。
+
+:: エラー
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | 意味 |
+| --- | --- |
+| {code}badvalue{/code} | パラメータが不正（たとえば {code}format=xml{/code}） |
+| {code}nosuchaction{/code} | その action は存在しない |
+| {code}ratelimited{/code} | レート制限が発動した |
+| {code}api-disabled{/code} | マスタースイッチがオフ |
+| {code}permissiondenied{/code} | 管理者が必要 |
+::end
+
+:: 独自のモジュールを追加する
+
+{link:plugin-dev/api.md|プラグイン開発 / サイト API} を参照してください。
+
+:: リライト（偽静的）のないサイトでは
+
+アドレスは次のようになります：
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+{code}page=nomen-api{/code} の部分がルートです。後ろのパラメータは通常モードと同じです。
+
+:: バージョンとリリースソース
+
+これらは {code}/nomen-api{/code} とは別の小さなインターフェースです：
+
+::table
+| エンドポイント | 説明 |
+| --- | --- |
+| {code}GET /api/version{/code} | このサイトが実際に動かしているバージョン（{code}product{/code} / {code}version{/code} / {code}url{/code}） |
+| {code}GET /official-api/releases/latest{/code} | 公式リリースソース。公式サイトの {code}official{/code} プラグインが提供します。通常のサイトには既定ではありません |
+::end
+
+リリースソースは次を返します：
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} は {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} のいずれかです。自動更新のルールは
+{link:ops/auto-update.md|自動更新} を参照してください。
+
+:: 落とし穴
+
+::* {b}{code}formatversion{/code}{/b}：返る形状は常に {code}formatversion=2{/code} スタイル（オブジェクトの配列）で、{code}formatversion{/code} パラメータは受け付けません。
+::* {b}{code}continue{/code}{/b}：リストが収まらないときは {code}continue{/code} が付くので、クライアントはそれでページ送りしてください。offset を自分で計算しないでください。
+::* {b}{code}titles{/code} に一度に渡しすぎる{/b}：数十個なら問題ありませんが、千を超えるとタイムアウトします——分割してください。
+::* {b}{code}admin{/code} モジュールに OAuth トークンを使う{/b}：トークンは管理者アカウントが発行したものでなければなりません。一般ユーザーのトークンでも同様に 403 になります。
+
+:: チェックリスト
+
+::* [ ] {code}action=help{/code} でモジュールを一覧できる
+::* [ ] 外部プログラムは {code}/nomen-api{/code} を使い、データベースを直接読んでいない
+::* [ ] レート制限で足りているか（120 回 / 分 / IP）
+::* [ ] マスタースイッチをオフにする前に周知した
+::* [ ] プライベートデータを持つモジュールはすべて {code}admin{/code} に設定した

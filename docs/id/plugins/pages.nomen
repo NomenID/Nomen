@@ -1,0 +1,141 @@
+<h1>Pages: dokumentasi di dalam situs</h1>
+
+Tulis halaman Markdown di dalam situs, tanpa perlu menjalankan situs dokumentasi terpisah. Secara default dipasang di {code}/w{/code}.
+
+:: Memasang
+
+Sudah disertakan dalam paket dan aktif secara default:
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: Konfigurasi
+
+{code}config/plugins/pages.json{/code}:
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code} adalah titik pemasangan. Halaman "Titik pemasangan" di panel admin juga bisa mengubahnya (halaman yang sama mengedit file yang sama). Plugin mengembalikan {code}/{/code} dan nilai kosong ke {code}/w{/code},
+jadi jangan berharap bisa memakainya untuk memasang dokumentasi di root situs — itu akan bertabrakan dengan halaman depan.
+
+:: Rute yang dibukanya
+
+::table
+| Rute | Untuk siapa | Fungsinya |
+| --- | --- | --- |
+| {code}GET /w{/code} | Publik | Indeks direktori, menampilkan halaman yang dikelompokkan berdasarkan direktori |
+| {code}GET /w/{slug}{/code} | Publik | Halaman tunggal; slug mendukung penyarangan ({code}local-docs/install{/code}) |
+| {code}GET /w/{slug}/edit{/code} | Admin | Editor Markdown (form lama yang dirender server; panel admin sekarang SPA) |
+| {code}POST /w/{slug}/edit{/code} | Admin | Simpan |
+| {code}POST /w/{slug}/delete{/code} | Admin | Hapus |
+| {code}POST /w/-/nav{/code} | Admin | Simpan sidebar |
+| {code}GET /w/sitemap{/code} | Publik | Sitemap dokumentasi (dibuat otomatis; {code}/w/sitemap.xml{/code} adalah aliasnya) |
+| {code}GET /w/assets/pages{/code} | Publik | Lembar gaya dokumentasi |
+::end
+
+Di panel admin, ia berada di bawah "Konten": tiga tab "Semua / Terbit / Draf", ditambah halaman "Direktori" yang mengelola sidebar dan entri direktori.
+
+:: Sitemap
+
+{code}/w/sitemap{/code} (alias {code}/w/sitemap.xml{/code}) dibuat dari halaman yang sudah terbit di database, jadi tidak perlu memperbarui manual setelah membuat, mengedit, atau menghapus halaman.
+Draf tidak pernah muncul; halaman {code}index{/code} suatu direktori dikeluarkan di alamat direktori tersebut ({code}/w/local-docs{/code}),
+dan {code}/w/local-docs/index{/code} hanya dipertahankan jika direktori itu sendiri juga memiliki halaman dengan nama itu. Entri halaman membawa {code}lastmod{/code};
+respons membawa {code}ETag{/code} dan {code}Cache-Control: public, max-age=...{/code} (maksimal 3600 detik).
+
+{code}sitemap{/code} aktif secara default; {code}sitemap_interval{/code} adalah interval pembuatan ulang (dalam detik, 60–86400, default 3600). Setelah halaman dibuat, diedit, dihapus, atau diimpor, kunci cache ikut berubah,
+sehingga permintaan berikutnya membuat ulang sitemap — yang lama tidak pernah disajikan basi.
+
+Jika situs mengonfigurasi {link:../ops/schedule.md|tugas terjadwal}, {code}pages.sitemap{/code} membuatnya lebih dulu sesuai {code}sitemap_interval{/code};
+situs tanpa cron menghitungnya saat diminta dan menyimpannya dalam cache dengan durasi yang sama. Menyetel {code}sitemap{/code} ke {code}false{/code} membuat {code}/w/sitemap{/code} mengembalikan 404,
+dan {code}/sitemap.xml{/code} dari inti juga mengeluarkan {code}urlset{/code} kosong.
+
+{code}/sitemap.xml{/code} di root situs disediakan oleh inti dan merupakan indeks yang menunjuk ke sitemap dokumentasi ini; {code}/robots.txt{/code} juga sudah menunjuk ke sana.
+
+:: Cache
+
+Daftar halaman di-cache selama 10 menit; HTML isi dan daftar isi halaman di-cache berdasarkan hash isi selama 7 hari; sitemap di-cache
+selama {code}sitemap_interval{/code} (default 1 jam, disegarkan oleh tugas terjadwal, dihitung saat diminta dengan durasi cache yang sama jika permintaan tidak menemukannya).
+Membuat, mengedit, menghapus, mengimpor, atau mengubah menu direktori menaikkan nomor generasi, sehingga kunci lama langsung tidak lagi cocok; mengubah satu karakter pada isi adalah hash baru.
+"Setelan → Cache → Kosongkan cache" di panel admin membersihkan semuanya.
+
+:: Data
+
+Dua tabel, dibuat sendiri oleh plugin ({code}CREATE TABLE IF NOT EXISTS{/code}; tidak perlu migrasi):
+
+::table
+| Tabel | Menyimpan apa |
+| --- | --- |
+| {code}pages{/code} | Halaman: slug, judul, isi (Markdown), status, urutan, ringkasan, waktu pembaruan |
+| {code}page_menus{/code} | Entri direktori: path, judul, ringkasan, urutan, {code}mode{/code} ({code}auto{/code} / {code}manual{/code}) |
+::end
+
+Kolom {code}page_menus{/code} {b}diisi otomatis{/b}: pada kunjungan pertama setelah situs lama naik ke 1.2.0, plugin menjalankan {code}ALTER TABLE{/code} sendiri untuk menambahkan
+{code}title{/code} / {code}summary{/code} / {code}sort_order{/code} / {code}mode{/code} — tanpa migrasi manual.
+
+:: Dua mode sidebar
+
+::* {code}manual{/code}: daftar entri yang ditulis tangan di panel admin; situs lama memakai ini secara default dan perilakunya tidak berubah.
+::* {code}auto{/code}: dibuat saat itu juga dari pohon slug. Subdirektori membentuk satu grup, {b}hanya rantai yang berisi halaman saat ini yang terbuka{/b}, sisanya tertutup; daun diurutkan berdasarkan {code}sort_order{/code} lalu judul.
+   Judul grup adalah tautan ke dokumen pertama dalam grup ({code}index{/code} lebih diutamakan) — tanpa JS ia langsung berpindah,
+   dengan JS klik hanya membuka atau menutup, dan Ctrl / klik tengah tetap membuka tab baru.
+
+Setelah beralih ke auto, halaman yang baru ditambahkan otomatis muncul di sidebar, tidak perlu menambah satu per satu secara manual.
+
+:: Navigasi baca
+
+::* {b}Daftar isi halaman{/b}: judul h2 / h3 pada isi menghasilkan daftar isi, ditampilkan di kolom kanan pada layar lebar dan diringkas menjadi blok
+   "Di halaman ini" yang dapat dilipat di atas isi pada layar sempit; halaman tanpa h2 / h3 tidak menampilkan apa pun. Setiap judul memiliki anchor ({code}## 安装{/code} → {code}#安装{/code}),
+   sehingga Anda bisa langsung menautkan ke satu bagian.
+::* {b}Breadcrumb{/b}: satu baris di atas isi, {code}文档 / 目录 / 子目录 / 当前页{/code}. Nama direktori diambil dari judul pada entri direktori;
+   jika tidak ada, judul halaman {code}index{/code} direktori itu yang dipakai, dan jika masih tidak ada, tanda hubung pada slug menjadi spasi.
+::* {b}Sebelumnya / Berikutnya{/b}: diurutkan sesuai sidebar saat ini (sama untuk auto dan menu tulisan tangan); halaman tanpa entri sidebar
+   diurutkan berdasarkan {code}sort_order{/code} dalam direktori yang sama.
+::* {b}Lipat sidebar{/b}: pada layar lebar, sidebar kiri dan kolom daftar isi kanan masing-masing punya "Sembunyikan"; setelah dilipat, ada tombol kecil di atas isi untuk membukanya lagi.
+   Status lipatan tersimpan dalam cookie ({code}nomen_docs_panes{/code}) dan bertahan saat berpindah halaman dan me-refresh. Di bawah 1080px kedua tombol itu tidak ditampilkan.
+
+:: Mengimpor Markdown
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code} adalah prefiks path untuk impor di dalam situs dan menentukan slug ({code}local-docs/install{/code}).
+::* Untuk judul, {code}title{/code} pada frontmatter menang; jika tidak, H1 pertama pada isi yang dipakai (dan baris itu dihapus dari isi); jika keduanya tidak ada, nama file yang digunakan.
+::* {code}--update{/code} menimpa halaman yang sudah ada; tanpa itu hanya halaman yang hilang yang ditambahkan dan halaman yang diedit di situs tidak pernah tertimpa. Jika file tidak menulis {code}sort:{/code}, urutan yang diatur di situs dipertahankan.
+::* Direktori bersifat {b}rekursif{/b}: jangan letakkan direktori yang tidak ingin diimpor di dalam direktori yang diimpor (misalnya, jangan letakkan catatan internal di bawah {code}docs/{/code}).
+::* Tautan {code}.md{/code} relatif otomatis ditulis ulang menjadi {code}/w/<前缀>/xxx{/code}; referensi yang keluar dari direktori harus memakai alamat absolut, kalau tidak tautannya mati.
+
+:: Templat dan skin
+
+Templat isi ({code}templates/page.php{/code} dan {code}templates/index.php{/code}) berada di direktori plugin sendiri dan {b}dimuat dengan {code}require{/code} langsung, jadi skin tidak bisa menimpanya{/b}.
+Lapisan luar memakai {code}templates/special.php{/code} dari inti, yang bisa ditimpa skin, sehingga header dan footer konsisten dengan situs lainnya.
+
+Untuk mengubah tata letak halaman dokumentasi:
+
+::* Ubah lembar gaya: CSS yang disajikan di {code}GET /w/assets/pages{/code} (disertakan plugin), atau tambahkan aturan penimpaan di skin Anda sendiri.
+::* Ubah lapisan luar: timpa templat {code}special{/code} dari inti; perhatikan ia membawa tiga variabel, {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code}.
+
+:: Jebakan
+
+::* {b}{code}README{/code} dalam slug{/b}: {code}/w/*{/code} milik Pages memiliki daftar putih nginx ({code}pages-mount.conf{/code}), jadi kata sensitif yang dipakai sebagai slug tidak 404;
+   tetapi jangan coba traversal path dengan hal-hal seperti {code}..{/code}.
+::* {b}Alamat lama tidak dialihkan setelah {code}base_path{/code} diubah{/b}: tautan lama langsung 404, tautan di dalam situs ditulis ulang, dan yang eksternal urusan Anda sendiri.
+::* {b}Isi halaman hanya ada di database{/b}: halaman seperti {code}/w/readme{/code} dan {code}/w/download{/code} diedit di panel admin, bukan di repositori; {code}docs/{/code} di repositori hanyalah sumber impor.
+::* {b}Markdown tidak mendukung HTML mentah{/b}: ia menjalankan {code}htmlspecialchars{/code} sebelum merender, jadi menulis {code}<div>{/code} akan tampil mentah sebagai teks.
+
+:: Daftar periksa
+
+::* [ ] {code}base_path{/code} tidak bertabrakan dengan rute lain
+::* [ ] Impor memakai {code}--prefix{/code} yang benar
+::* [ ] Mode sidebar sudah benar (auto disarankan untuk situs baru)
+::* [ ] Tautan di dalam situs sudah diklik semua; tidak ada yang seperti {code}/w/../{/code}

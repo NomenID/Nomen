@@ -1,0 +1,357 @@
+<p align="center">
+  <img src="https://nomenid.org/assets/brand/nomen-icon.svg" alt="Nomen" width="96">
+</p>
+
+<h1>Nomen</h1>
+
+自由なアカウント銀河。
+
+Nomen は、あなたのウェブサイトにアカウントシステムを組み込むための自由ソフトウェアです。登録、ログイン、認可をすべて一手に引き受けます。一度デプロイすれば、あなたの複数のサイトで同じアカウントを共有でき、ユーザーはひとつの ID だけ覚えておけば、サイトごとに再登録する必要がありません。
+
+アカウントデータはあなた自身のサーバーに保存され、第三者を経由しません。コードは GPL-3.0-only で公開されており、自前でデプロイ、変更、再配布できます。
+
+技術スタックは PHP + MySQL / MariaDB / SQLite です。
+
+:: 公式インスタンス
+
+::* {url:https://nomenid.org/|nomenid.org}: 公式サイト。サイト内ドキュメント（{code}/w{/code}）、ダウンロード、バージョン情報を備えています
+::* {url:https://id.caellab.com/|id.caellab.com}
+
+2 つのインスタンスは同じコアを使っています。
+
+:: 仕組み
+
+Nomen はアカウントとアイデンティティだけを扱い、接続された各サイトはそれぞれ自分の業務を管理します。ユーザーがサイト A でログインをクリックすると Nomen にリダイレクトされて認証を完了し、その結果を持ってサイト A に戻ります。サイト B に移動するときは、すでにログイン済みのアイデンティティをそのまま使えます。
+
+サイトは OAuth 2.0 で Nomen と連携します。標準の OIDC クライアントは、ディスカバリードキュメント（{code}/.well-known/openid-configuration{/code}）を読むだけで直接接続できます。
+
+::code
+            Nomen
+        （账号 / 身份）
+             │
+     ┌───────┼───────┐
+   站点 A   站点 B   应用 C
+::end
+
+Nomen を使うかどうか、他のサイトとアカウントを共有するかどうかは、各サイトの管理者自身が決めます。
+
+:: クイックスタート
+
+::# {url:https://dl.caellab.com/file/nomen/|リリースパッケージ}から対応するバージョンをダウンロードし、サイトのディレクトリに展開する
+::# Web ルートを {code}public/{/code} に設定する
+::# サイトにアクセスし、インストールウィザードに従って進める
+
+コマンドラインからもインストールできます: {code}php bin/nomen install{/code}。
+
+インストール完了時とアップグレード完了時に、サイトのホスト名、バージョン番号、イベント種別（インストール / アップグレード）が nomenid.org に 1 回報告されます。ローカルや社内ネットワークにインストールしたサイトからは送信されません。報告したくない場合は、{code}config/report.php{/code} の {code}enabled{/code} を {code}false{/code} に設定してください。インストール前でもアップグレード前でも構いません。
+
+Nginx にはリライト（擬似静的）ルールが必要です。サーバー環境、スケジュールタスク、アップグレードについては下の{link:#部署|デプロイ}を、その他の詳細は {link:INSTALL.nomen|INSTALL.nomen} を参照してください。
+
+:: 機能
+
+{b}アカウント{/b}
+
+::* 1 つのユーザー名に最大 5 つのメールアドレスを紐付けられ、そのうち 1 つをメインに設定できます
+::* 6 種類のログイン方法: パスワード、メール確認コード、一時キー、Passkey（WebAuthn）、サードパーティログイン、QR コードログイン
+::* サードパーティログインは GitHub、Google、Microsoft、CaelLabID に対応し、任意の標準 OAuth 2.0 プロバイダーにも接続できます
+::* ログイン状態はデフォルトで 30 日間保持され、利用のたびに延長され、最長 90 日間です。「公共のデバイスです」にチェックを入れると、ブラウザーセッション内だけで有効になります
+::* アクティブなデバイスを確認でき、個別にセッションを切断できます
+::* アバター、言語、スキンの好み、メールの管理、パスワード変更、アカウントの削除
+
+{b}セキュリティ{/b}
+
+::* Passkey によるパスワードなしログイン。二段階認証には TOTP、メール確認コード、アカウントのパスワード、有効化済みのサードパーティログインが使え、リカバリーコードは常に利用できます
+::* ログイン方法と二段階認証の方法は、管理画面で一つずつオン・オフできます。サイトにデフォルトのログイン方法を指定することもでき、プラグインが新しいログイン方法を登録することもできます
+::* 資格情報を忘れた場合は申し立てのフローを利用します: ユーザーが申請し、管理者が審査し、承認されると使い捨てのリカバリーリンクが送信されます
+::* 計算式 CAPTCHA、ログインと API のレート制限、CSP などのセキュリティレスポンスヘッダー
+
+{b}外部へのアイデンティティ提供と API{/b}
+
+::* OAuth 2.0 の認可コードフロー。PKCE は S256 のみ受け付けます
+::* OpenID Connect: {code}/oidc/jwks.json{/code}。id_token に nonce が含まれます
+::* {code}/api/userinfo{/code} はスコープに応じて {code}sub{/code}、ユーザー名、表示名、アバター、メールアドレスを返します
+::* 開発者はオープンプラットフォームで自分でアプリを作成し、コールバック URL とスコープを設定できます
+::* 読み取り専用のサイト API: {code}/nomen-api{/code}
+::* Bot キー（オプション）: スクリプト、CI、接続されたサイト向けに制限付きキーを発行します。プラットフォームとスコープで認可し、サイトのホワイトリストと有効期限を設定でき、いつでも失効させられます
+
+{b}家庭と未成年者の保護（オプション）{/b}
+
+::* 保護者の同意の仕組み。保護者のメールアドレスの入力が必要です
+::* 保護者は子どものパスワードをリセットしたり、アカウントを一時的にロックしたりできますが、子どもの他の個人情報は見えません
+::* 登録時に選択した国または地域に応じて、現地の同意年齢のルールを適用します
+
+{b}ドキュメントと検索{/b}
+
+::* 組み込みのドキュメントページ: 本文は Markdown でも NomenCode でも書けます。目次、ページツリーのサイドバー、前へ / 次へのナビゲーションを備え、変更はすべてスナップショットとして保存され、行ごとに比較できます。ドキュメントのインポートが可能で、sitemap を自動生成します
+::* サイト内検索はデフォルトでデータベースを検索しますが、Meilisearch、OpenSearch、Elasticsearch に切り替えることもできます
+::* サイト内通知
+
+{b}管理と運用{/b}
+
+::* Vue のシングルページ管理画面: ユーザー、アプリ、接続ポイント、復旧申請、権限、ログ、ターミナル、サイト設定、プラグインの各ページ
+::* 管理画面の権限はグループ単位で割り当てます: 「権限」ページでグループに権能を設定し、ユーザー詳細でグループにチェックを入れると、メニューと API の両方に反映されます
+::* 更新の適用、スケジュールタスクの実行、ログの消去、任意のアカウントの削除、ターミナルの起動といった権能は {code}*{/code} のワイルドカードではカバーされないため、グループごとに個別にチェックする必要があります。{code}superadmin{/code} グループはすべてを持っており、インストール時に作成される管理者もこのグループに属します
+::* ターミナル権限を持つ管理者は、管理画面の「ターミナル」ページで {code}sudo{/code} と入力すると Nomen Sudo Mode に入れます: 検証リンクを開き、Passkey、TOTP、メール確認コード、パスワードのいずれでも検証できます。サーバー上で {code}php bin/nomen sudo{/code} を使っても同じコマンド群に入れます
+::* 管理画面から直接アカウントを作成したり、パスワードをリセットしたり、特定のアカウントの二段階認証を無効にしたりできます。自分で作成してから 3 日未満のアカウントは削除でき、それ以外は Nomen Sudo Mode で削除します
+::* アクティビティログは重要度に応じて 4 段階に分かれ、段階、種別、実行者、対象でフィルタリングでき、フィールドの変更前後の比較も確認でき、CSV にもエクスポートできます
+::* サイトのヘルスチェック: PHP と拡張機能、データベース、ディレクトリの権限、cron、メール、キャッシュ、更新、ディスクなど。プラグインはチェック項目を追加できます
+::* 概要ページのアクティビティ / ニュースカードは上下に並べ替えられ、管理者ごとに保存されます
+::* スケジュールタスクには cron が 1 行あれば十分です。cron を設定しなくても利用に支障はありませんが、スケジュールタスクは予定どおりに実行されません
+::* 管理画面からの自動更新: デフォルトで有効で、パッチ版のみ自動で適用します。更新前にデータベースとファイルをバックアップし、失敗時は自動でロールバックします。公式リリースパッケージには署名検証が付いています
+::* キャッシュは Redis、ファイル、データベースに対応し、Redis に接続できない場合は自動的にフォールバックします
+::* ホームページのタイトル、ボタン、テンプレートは管理画面から変更でき、サイト内の特定のページをホームページとして直接指定することもできます
+
+{b}インターフェースと拡張{/b}
+
+::* 25 言語のインターフェース。デフォルト言語とユーザーが切り替えられるかどうかはサイト管理者が決めます
+::* スキンは交換可能で、パッケージに 2 種類が同梱され、自作もできます。ユーザーは設定でどれを使うか選べます
+::* 機能はプラグインとして拡張できます
+::* サイト名、アイコン、著作権、フッター、法的リンクはすべて設定できます
+
+一部の機能はデフォルトで無効です。インストール時に選択するか、インストール後に {code}config/installed.php{/code} を編集して変更できます。
+
+::---
+
+:: デプロイ
+
+::: 環境
+
+::table
+| コンポーネント | 要件 |
+| --- | --- |
+| PHP | 8.1+ |
+| データベース | MySQL 8+、MariaDB 10.6+、SQLite 3.35+ のいずれか |
+| Composer | ソースからのデプロイ時のみ必要です。リリースパッケージには {code}vendor/{/code} がすでに含まれています |
+| Redis | オプション。レート制限、キャッシュ、複数デバイスでのセッション切断に使用 |
+| Node.js | 20.19+ または 22.12+。フロントエンドを変更する場合のみ必要 |
+::end
+
+::: Nginx
+
+リライト（擬似静的）ルールを追加する必要があります:
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+このルールがないと、通常はホームページしか開けません。サーバーでリライトを設定できない場合は、インストールウィザードで「短いアドレス」をオフにし、{code}index.php?page=…{/code} 形式のアドレスを使用してください。
+
+データベースの準備、ディレクトリの権限、メール、GeoIP、トラブルシューティングについては {link:INSTALL.nomen|INSTALL.nomen} を参照してください。
+
+::: スケジュールタスク
+
+cron を設定しなくても利用できますが、Pages の sitemap の事前生成、プラグインのスケジュールタスク、自動更新のチェックは cron に依存しています。次の 1 行を追加するだけです:
+
+::code cron
+* * * * * php /path/to/nomen/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+宝塔パネルでは「計画タスク → シェルスクリプト」で追加し、周期は毎分を選択します。
+
+cron がない場合、sitemap はリクエスト時にその場で生成され、プラグインのタスクは管理画面から手動で実行できます。
+
+::: アップグレード
+
+1.9.1 以降は、ローカルパッケージのインストールに {code}bin/nomen deploy{/code} を使うことをお勧めします: まずドライランを実行し、確認後に自動バックアップ、サイトのプライベートファイルのスキップ、マイグレーションの実行を行います。
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+::end
+
+手動で上書きすることもできます。次の項目は保持するよう注意してください:
+
+::* {code}config/installed.php{/code}
+::* {code}.env{/code}
+::* {code}data/{/code}
+::* アップロードディレクトリ
+
+Git でデプロイする場合は、{code}git pull{/code} するだけです。コードを更新したら、次を実行してください:
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen doctor
+::end
+
+ソースからのデプロイでは、先に {code}composer install --no-dev{/code} を 1 回実行する必要があります。{code}upgrade{/code} はコアとプラグインのデータベースマイグレーションを実行します。アップグレード前のバックアップ要件は{link:INSTALL.nomen#升级|アップグレードのドキュメント}を参照してください。
+
+自動更新を有効にしているサイトでは、これらの手順は管理画面が自動で行います。
+
+::: バージョンサポート
+
+1.18 以降、各マイナーバージョン（x.y）には固定のサポート期間があり、x.y.0 のリリース当日から数えます:
+
+::table
+| 段階 | 受け取る更新 | 期間 |
+| --- | --- | --- |
+| 機能サポート | 修正、小機能、セキュリティ修正 | 1 か月 |
+| セキュリティサポート | セキュリティ修正のみ | リリースから 6 か月後まで |
+::end
+
+日付はリリース時に決定され、延長されることはあっても前倒しはされません。マイナーバージョンはおよそ毎月 1 つです。
+
+1.11 から 1.17 の機能サポートは終了しており、セキュリティサポートはそれぞれのリリースから 6 か月後までです。1.11 より前のバージョンはすべてサポートが終了しています。各系列の日付は{link:docs/ops/version-lifecycle.nomen|バージョンサポートサイクル}を参照してください。
+
+サポートが終了したバージョンに留まると、セキュリティ修正を受け取れません。管理画面の「サイトのヘルスチェック」にある「Nomen サポート」に、現在のバージョンの状態が表示されます。
+
+::---
+
+:: 運用
+
+{code}bin/nomen{/code} はコマンドラインのエントリポイントで、Web 環境に依存しません。完全な説明は {link:docs/cli.nomen|docs/cli.nomen} にあり、以下はよく使うコマンドです:
+
+::table
+| コマンド | 機能 |
+| --- | --- |
+| {code}install{/code} | 対話式インストール: データベースの作成、テーブルのインポート、管理者の作成、{code}config/installed.php{/code} の書き込み |
+| {code}upgrade{/code} | 新バージョンのファイルを上書きした後に実行: コアのマイグレーション + プラグインのマイグレーション |
+| {code}plugins enable <插件>{/code} | プラグインを有効化: マイグレーションの実行、インストールコールバックの実行、{code}config/plugins.php{/code} の書き込み |
+| {code}deploy <包.zip> [--dry-run]{/code} | ローカルのリリースパッケージをインストール: ドライラン、バックアップ、サイトのプライベートファイルのスキップ、マイグレーションの実行 |
+| {code}doctor{/code} | 自己診断: 拡張機能、ディレクトリの書き込み可否、設定、データベース接続、未実行のマイグレーション |
+| {code}backup [目录]{/code} | データベースをバックアップ。デフォルトで {code}data/backups/{/code} に保存 |
+| {code}restore <文件>{/code} | バックアップから復元。復元前に現在のデータベースをもう一度バックアップします |
+| {code}user:passwd <账号>{/code} | パスワードを直接変更し、そのユーザーのトークンも失効させます |
+| {code}auth:reset{/code} | ログイン方法がすべて無効になり管理画面に入れないときに、デフォルトを復元します |
+| {code}sudo [--as <账号>]{/code} | Nomen Sudo Mode のコマンドラインターミナル。管理画面のターミナルと同じコマンド群を使用 |
+| {code}schedule run{/code} / {code}schedule list{/code} | 予定時刻のタスクを実行 / タスクと次回の実行時刻を確認 |
+| {code}hooks [事件]{/code} | フックが誰に購読されているか、プラグインがどのフックを宣言しているかを確認 |
+| {code}update status{/code} / {code}check{/code} / {code}run{/code} / {code}reset{/code} | 自動更新: 状態の確認、新バージョンの確認、即時インストール、失敗記録の消去 |
+::end
+
+その他に {code}migrate{/code}、{code}user:grant-superadmin{/code} / {code}user:revoke-superadmin{/code}、{code}group:assign{/code} / {code}group:remove{/code}、{code}perms:list{/code} などがあります。コマンドラインのドキュメントを参照してください。
+
+データベースは {code}php bin/nomen backup{/code} でエクスポートします。ファイルはサイトのディレクトリをそのままバックアップし、キャッシュと一時ファイルは除外できます。完全な手順は{link:docs/integrate/backup-restore.nomen|バックアップと復元}を参照してください。
+
+ヘルスチェックは管理画面の「サイトのヘルスチェック」ページにあり、{code}GET /api/admin/site-health{/code} でリクエストすることもできます。ログの場所とプローブのアドレスは{link:docs/ops/maintenance.nomen|日常の運用}と{link:docs/ops/logs.nomen|ログと監視}を参照してください。
+
+::---
+
+:: 開発と拡張
+
+機能を追加するならプラグインを、インターフェースを変えるならスキンを書きます。どちらもコアのコードには手を触れません。
+
+::: プラグイン
+
+プラグインは {code}plugins/<slug>/{/code} に置き、{code}plugin.json{/code} で記述します。ディレクトリを用意したら {code}php bin/nomen plugins enable <slug>{/code} を実行します。マイグレーションの実行、インストールコールバックの実行、{code}config/plugins.php{/code} への書き込みが行われます。{code}plugins list{/code}、{code}plugins disable{/code}、{code}plugins uninstall{/code} も同様です。
+
+プラグインはフックを通じてコアに接続します。マニフェストでは権限、設定、静的リソース、スケジュールタスク、ライフサイクルコールバックを宣言できます。{code}php bin/nomen hooks{/code} で現在の購読関係を確認できます。
+
+リリースパッケージには 7 つのプラグインが同梱されています:
+
+::table
+| プラグイン | インストール時にデフォルトで選択 | 用途 |
+| --- | --- | --- |
+| {url:https://github.com/NomenID/plugin-pages|{code}pages{/code}} | はい | サイト内ドキュメント |
+| {url:https://github.com/NomenID/plugin-open-platform|{code}open-platform{/code}} | はい | 開発者向けオープンプラットフォーム |
+| {url:https://github.com/NomenID/plugin-qr-login|{code}qr-login{/code}} | はい | QR コードログイン: スマホでログイン済みのアカウントを使って、パソコンに表示された QR コードをスキャン |
+| {url:https://github.com/NomenID/plugin-totp-qr|{code}totp-qr{/code}} | はい（コマンドラインインストールを除く） | 二段階認証の QR コードをローカルで生成 |
+| {url:https://github.com/NomenID/plugin-geoip|{code}geoip{/code}} | いいえ | IP から国と場所を特定（geoip2 と mmdb を自分でインストールする必要あり） |
+| {url:https://github.com/NomenID/plugin-search|{code}search{/code}} | いいえ | サイト内検索 |
+| {url:https://github.com/NomenID/plugin-api-code|{code}api-code{/code}} | いいえ | 識別子のバインド。HTTP API 経由でコードを送ってログイン |
+::end
+
+パッケージに同梱されず、必要に応じて自分でインストールするプラグインが 3 つあります: {code}attribution{/code}（登録元の記録）、{code}quick-central-login{/code}（ファーストパーティアプリの確認なしログイン）、{code}site-notice{/code}（ログイン / 登録ページの通知バー）。
+
+開発ドキュメント: {link:docs/plugin-dev/index.nomen|プラグイン開発}
+
+::: スキン
+
+スキンは {code}skins/<slug>/{/code} に置き、{code}skin.json{/code} で記述します。任意のテンプレートを上書きでき、アカウントシステム全体の見た目を変えられます。公式スキンは別途リリースされ、リリースパッケージには 2 種類が同梱されています:
+
+::table
+| スキン | 説明 |
+| --- | --- |
+| {url:https://github.com/NomenID/skin-nomen-2026|{code}nomen-2026{/code}} | デフォルトスキン（同梱） |
+| {url:https://github.com/NomenID/skin-nomen-2027|{code}nomen-2027{/code}} | 同梱されており、インストール後すぐに設定で選択できます。ライト / ダークはシステムに追従し、星空の背景付き |
+| {url:https://github.com/NomenID/skin-nomen-ssr|{code}nomen-ssr{/code}} | 軽量スキン（手動インストールが必要） |
+::end
+
+開発ドキュメント: {link:docs/skin-dev/index.nomen|スキン開発}
+
+::: フロントエンドとテスト
+
+フロントエンドは Vue 3 + Vite を使用し、ソースは {code}frontend/{/code} に、ビルド成果物は {code}public/assets/dist/{/code} に出力されます。リリースパッケージからデプロイする場合は、自分でビルドする必要はありません。
+
+::code bash
+cd frontend
+npm install
+npm run build
+::end
+
+テストには Composer の依存関係のインストールは不要で、TOTP、UNID、CAPTCHA、OIDC などのコアロジックをカバーしています:
+
+::code bash
+php tests/run.php
+::end
+
+::: ディレクトリ構造
+
+::table
+| パス | 内容 |
+| --- | --- |
+| {code}src/{/code} | コアクラス: ルーティング、セッション、データベース、メール、i18n、キャッシュ、アクティビティログ |
+| {code}controllers/{/code} {code}templates/{/code} | リクエスト処理と PHP テンプレート |
+| {code}frontend/{/code} | Vue + Vite のフロントエンドソース |
+| {code}public/{/code} | Web ルートディレクトリ |
+| {code}bin/nomen{/code} | コマンドラインツール |
+| {code}database/{/code} | テーブル構造、マイグレーション、シードデータ |
+| {code}config/{/code} | アプリ、ブランド、メール、オープンプラットフォームなどの設定 |
+| {code}locales/{/code} | コアの 25 言語の文言（プラグインとスキンの文言はそれぞれの {code}i18n/{/code} 内） |
+| {code}plugins/{/code} {code}skins/{/code} | プラグインとスキン |
+| {code}docs/{/code} | 同梱ドキュメント |
+| {code}tests/{/code} | テスト |
+| {code}code-scripts/{/code} | ビルドとドキュメント生成のスクリプト（リリースパッケージには含まれない） |
+| {code}scripts/{/code} | バックグラウンドスクリプト: 通知メールのキュー、セッションインデックスの再構築 |
+::end
+
+::---
+
+:: ドキュメント
+
+::* {url:https://nomenid.org/w|サイト内ドキュメント}: インストール、設定、拡張開発、運用
+::* {link:docs/README.nomen|docs/README.nomen}: 同梱ドキュメントの目次と読む順序
+::* {link:INSTALL.nomen|INSTALL.nomen}: インストール、デプロイ、アップグレード
+::* {link:docs/ops/bot-keys.nomen|Bot キー}: スクリプトと外部サイト向けに制限付きキーを発行
+::* {url:https://nomenid.org/w/changelog|変更ログ}と {url:https://github.com/NomenID/Nomen/releases|GitHub Releases}: 各バージョンの変更内容とダウンロード
+::* {link:SECURITY.nomen|SECURITY.nomen}: セキュリティ脆弱性の報告
+
+ドキュメントのソースファイルは NomenCode で書かれます（{code}README.nomen{/code} と {code}docs/**/*.nomen{/code}）。リポジトリ内の {code}.md{/code} は {code}php code-scripts/docs-build.php{/code} が生成します。
+
+:: フィードバックと参加
+
+問題、提案、ドキュメントの誤りの指摘は、Issue を直接立てるか、{url:https://caellab.org/who-we-are/contact/|このページ}からご連絡ください。
+
+セキュリティに関する問題は、先に {link:SECURITY.nomen|SECURITY.nomen} を確認し、公開しないでください。
+
+::---
+
+:: ライセンス
+
+::table
+| 範囲 | ライセンス |
+| --- | --- |
+| コード、テンプレート、設定、言語の文言（コアリポジトリとリリースパッケージ） | {link:LICENSE|GPL-3.0-only} |
+| ドキュメントとヘルプテキスト（{code}docs/{/code}、{code}README.md{/code}、{code}INSTALL.md{/code} など） | {link:LICENSES/CZS-v1.txt|CZS v1} |
+| 公式サイト {url:https://nomenid.org/|nomenid.org} のページコンテンツ（別途明示がある場合を除く） | {url:https://creativecommons.org/licenses/by-sa/4.0/|CC BY-SA 4.0} |
+::end
+
+ソフトウェアは GPL-3.0-only を採用しており、第 3 版のみで「またはそれ以降のバージョン」は含みません。ドキュメントとヘルプテキストは CaelLab Zero Subject License, Version 1（CZS v1）を採用しており、公式サイトのサイト内ドキュメント（{code}/w{/code}）もこのライセンスで提供されます。
+
+コード、プラグイン、スキン、ドキュメント、言語の文言は、NomenID Team と他のコントリビューターによって作成されています。著作権の表記は著作権者を示すものであり、完全な著者リストではありません。
+
+::: NOTICE について
+
+{link:NOTICE|NOTICE} はライセンスではなく、いかなる条件も課しません。単なる提案です:
+
+::* 著作権表示、ライセンス表示、著者のクレジットを保持してください。配布する場合は GPLv3 がすでに要求していますが、自分で使うだけなら提案にすぎません。
+::* {code}/special/version{/code} のバージョンページを保持してください。プログラム、PHP、データベース、依存ライブラリ、プラグイン、スキンのクレジットが一覧表示されます。プラグインとスキンの各ライセンスが表示を要求する場合があるため、ご自身で確認してください。
+::* 変更していない Nomen は引き続き Nomen と名乗れます。コードを変更したフォークには名前を変えることをお勧めします。名前とロゴは GPLv3 の許諾範囲に含まれません。これはあくまで要請であり、商標ライセンスではありません。
+::* 配布すると、GPLv3 のすべての要求が再び適用されます: ソースコードの提供、著作権とライセンス表示の保持、変更箇所の明示。改名は配布にはあたらず、これらの義務を免除するものでもありません。
+
+ページ上の「Powered by Nomen」は {code}config/brand.php{/code} でオフにできます。お好みでどうぞ。
+
+::---
+
+Copyright (C) 2025–2026 Yunyun (Wang Yaoze)

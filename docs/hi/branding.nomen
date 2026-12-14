@@ -1,0 +1,146 @@
+<h1>ब्रांडिंग और दिखावट</h1>
+
+साइट का नाम, लोगो, कॉपीराइट, कानूनी लिंक, फ़ुटर और होमपेज — ये सब दो जगहों से आते हैं: {code}config/brand.php{/code} में डिफ़ॉल्ट मान, और एडमिन "सेटिंग्स" में वास्तविक मान।
+{b}इन्हें लेआउट और टेम्पलेट में हार्ड-कोड न करें{/b}, वरना साइट का नाम बदलने पर ढेर सारी फ़ाइलें बदलनी पड़ेंगी।
+
+:: brand.php की सभी कुंजियाँ
+
+::table
+| कुंजी | पर्यावरण चर | विवरण |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | साइट का नाम। टाइटल, हेडर, फ़ुटर और ईमेल विषय उपसर्ग में इसका उपयोग होता है |
+| {code}base_url{/code} | {code}APP_URL{/code} | पूर्ण पता ({code}https://example.com{/code}, अंत में कोई स्लैश नहीं) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | सार्वजनिक सहायता ईमेल, पेजों पर दिखाया जाता है |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | एडमिन टिकट सूचनाओं का प्राप्तकर्ता, ऊपर वाले से अलग |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | सत्र कुकी का नाम |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | साइट का लोगो; हेडर / फ़ेविकॉन / फ़ुटर में उपयोग होता है; खाली छोड़ने पर पैकेज का आइकन |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | फ़ुटर की कॉपीराइट पंक्ति; खाली होने पर नहीं दिखती |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | अपने-अपने पर्यावरण चर | नीति पेज; खाली होने पर नहीं दिखते |
+| {code}policies{/code} | — | अधिकतम तीन नीतियाँ; {code}role{/code} का मान {code}privacy{/code} / {code}terms{/code} / {code}other{/code} होता है |
+| {code}additional_terms{/code} | — | अतिरिक्त शर्तें, कोई सीमा नहीं, अलग समूह में दिखाई जाती हैं |
+| {code}legal_links{/code} | — | प्रमाणीकरण पेजों पर कानूनी घोषणा लिंक की सूची |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | सहायता टीम का नाम; खाली होने पर "सहायता टीम" लिखा जाता है |
+| {code}footer_links{/code} | — | फ़ुटर लिंक की सरणी |
+| {code}powered_by{/code} | — | फ़ुटर में {code}Powered by Nomen{/code}; {code}false{/code} पर बंद हो जाता है |
+::end
+
+:: कॉपीराइट पंक्ति में लिंक हो सकता है
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[पाठ](लिंक){/code} {code}<a>{/code} में बदल जाता है; बाकी हिस्सा एस्केप होता है। सिर्फ़ यही एक सिंटैक्स समर्थित है — HTML मत ठूंसें।
+
+:: तीनों प्रकार के कानूनी लिंक में अंतर
+
+::table
+| कुंजी | कहाँ दिखाई देता है | संख्या |
+| --- | --- | --- |
+| {code}policies{/code} | पंजीकरण पेज का चेकबॉक्स, फ़ुटर | अधिकतम 3, {code}role{/code} उपयोग तय करता है |
+| {code}additional_terms{/code} | अलग समूह में | कोई सीमा नहीं |
+| {code}legal_links{/code} | लॉगिन पेज / अस्थायी कुंजी पेज के नीचे | कोई सीमा नहीं; खाली होने पर {code}privacy_url{/code} वाली तीनों पर वापस गिरता है |
+::end
+
+{code}policies{/code} के {code}label{/code} के खाली होने पर, {code}privacy{/code} / {code}terms{/code} डिक्शनरी कुंजियाँ इस्तेमाल करते हैं (जो अनुवादित होती हैं), और {code}other{/code} के लिए खुद label लिखना ज़रूरी है।
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}एडमिन में बदली हुई बात ही चलती है{/b}; {code}brand.php{/code} सिर्फ़ डिफ़ॉल्ट मान रखता है।
+
+:: लोगो
+
+दो तरीके:
+
+::# एडमिन "सेटिंग्स" से अपलोड करें (135×135, अधिकतम 2MB, {code}public/assets/develops/{/code} में जाता है)।
+::# सीधे पता दें: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}।
+
+जब सर्वर में GD न हो या डायरेक्ट्री लिखने योग्य न हो, तो अपलोड अपने आप "लिंक भरें" में बदल जाता है। {b}favicon भी इसी फ़ाइल का उपयोग करता है{/b},
+इसलिए यह सबसे अच्छा वर्गाकार SVG या PNG हो।
+
+:: होमपेज के तीन मोड
+
+एडमिन के "होमपेज" में चुनें:
+
+::table
+| मोड | रेंडर | कब इस्तेमाल करें |
+| --- | --- | --- |
+| डिफ़ॉल्ट | {code}templates/home.php{/code} | अधिकतर साइटें |
+| निर्दिष्ट Pages पेज | {code}templates/home-page.php{/code} | जब होमपेज खुद एक दस्तावेज़ हो |
+| कस्टम टेम्पलेट | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | जब लेआउट पूरी तरह कस्टम चाहिए |
+::end
+
+कस्टम टेम्पलेट का उदाहरण ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+टेम्पलेट फ़ाइल जो सरणी लौटाती है, उसमें {code}sections{/code} HTML अंशों की सरणी है। {b}यहाँ का HTML एस्केप नहीं होता{/b}, इसलिए केवल वही स्ट्रिंग लिखें जिन पर आपका नियंत्रण हो।
+
+:: होमपेज का टाइटल / सबटाइटल / बटन
+
+डिफ़ॉल्ट होमपेज के ये तत्व एडमिन से पढ़े जाते हैं; खाली होने पर डिक्शनरी के डिफ़ॉल्ट मानों पर गिर जाते हैं:
+
+::table
+| सेटिंग आइटम | खाली होने पर |
+| --- | --- |
+| टाइटल | साइट का नाम |
+| सबटाइटल | "स्वतंत्र खातों की आकाशगंगा" (भाषा के अनुसार अनुवादित) |
+| मुख्य बटन | "डाउनलोड", {code}/w/download{/code} की ओर जाता है |
+| दूसरा बटन | "डेमो", {code}/login{/code} की ओर जाता है |
+::end
+
+नीचे की लिंक पंक्ति (दस्तावेज़ / संस्करण जानकारी / GitHub) को अलग-अलग छिपाया जा सकता है, और कस्टम लिंक भी जोड़े जा सकते हैं।
+
+:: फ़ुटर
+
+सब कुछ {code}Footer::render(){/code} से होकर जाता है: पहले {code}config/footer.php{/code} ढूँढता है, न मिले तो मौजूदा स्किन का {code}partials/footer.php{/code} इस्तेमाल करता है।
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+फ़्रैगमेंट में {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code} उपलब्ध हैं। प्लगइन {code}footer.links{/code} से लिंक जोड़ते हैं, और {code}footer.html{/code} से अंतिम HTML बदलते हैं।
+
+{code}config/footer.php{/code} {b}git में नहीं जाता{/b} (इसमें साइट की अपनी चीज़ें होती हैं), और अपग्रेड के दौरान भी इसे ओवरराइट नहीं किया जाता।
+
+:: ब्रांड का उपयोग करने वाली अन्य जगहें
+
+{code}Brand{/code} के मान इन जगहों पर भी उपयोग होते हैं:
+
+::* ईमेल विषय उपसर्ग ({code}EmailTemplate::subjectPrefix(){/code})
+::* TOTP का issuer (प्रमाणक ऐप में दिखाया गया नाम)
+::* WebAuthn का RP name (बायोमेट्रिक प्रॉम्प्ट में दिखाया गया नाम)
+::* साइट के भीतर सूचनाओं के टाइटल का उपसर्ग
+
+साइट का नाम बदलने के बाद ये सब अपने आप बदल जाते हैं; एक-एक करके बदलने की ज़रूरत नहीं।
+
+:: आम गलतियाँ
+
+::* {b}{code}base_url{/code} के अंत में स्लैश{/b}: जुड़ी हुई लिंक {code}//login{/code} जैसी बन जाती है, और OAuth कॉलबैक भी मेल नहीं खाते।
+::* {b}एडमिन में साइट का नाम बदला, पर ईमेल में अब भी पुराना नाम{/b}: ईमेल उपसर्ग उसी ब्रांड कॉन्फ़िगरेशन को पढ़ता है — {code}installed.php{/code} में {code}app.name{/code} जाँचें।
+::* {b}कॉपीराइट पंक्ति में HTML लिखा{/b}: केवल {code}[पाठ](लिंक){/code} समर्थित है; {code}<br>{/code} जैसी चीज़ें वैसे ही टेक्स्ट के रूप में दिखेंगी।
+::* {b}{code}powered_by{/code} बंद करने के बाद{/b}: फ़ुटर में संस्करण पेज का प्रवेश नहीं रहता, इसलिए शुद्ध HTML में {code}/special/version{/code} तक पहुँचने की कोई लिंक नहीं होती।
+
+:: जाँच सूची
+
+::* [ ] साइट का नाम, {code}base_url{/code} और सहायता ईमेल सभी भरे हुए हैं
+::* [ ] लोगो वर्गाकार है और favicon सही दिख रहा है
+::* [ ] कानूनी लिंक खोलने पर सभी असली पेज खुलते हैं
+::* [ ] होमपेज के तीनों मोड एक-एक करके देखे गए हैं
+::* [ ] फ़ुटर की कॉपीराइट पंक्ति और लिंक सही हैं
+::* [ ] फ़ोन पर खोलकर देखा गया है

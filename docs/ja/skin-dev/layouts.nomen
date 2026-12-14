@@ -1,0 +1,188 @@
+<h1>レイアウト</h1>
+
+レイアウトはページの外殻です: {code}<html>{/code}、head、ヘッダー、フッター、スクリプト。コアテンプレートは本文だけを担当し、{code}Response::view(){/code} が本文を文字列にレンダリングして {code}$content{/code} に入れ、その後 {code}require{/code} でレイアウトを読み込みます。
+
+3つのレイアウトは役割が違い、書き方も違います:
+
+::table
+| レイアウト | 特徴 |
+| --- | --- |
+| {code}default{/code} | 完全な PHP 出力: ヘッダーナビゲーション、フッター、モバイルドロワー、スクリプトがすべてここにあります |
+| {code}app{/code} | マウントポイントとリソースだけ。インターフェースの外殻はフロントエンドコンポーネントが描画します |
+| {code}admin-app{/code} | 同上、管理画面用です |
+::end
+
+:: default レイアウト
+
+スケルトン版({code}layouts/default.php{/code})の骨組み構造:
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: 絶対に欠かせない4行
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} はコアの generator / version / skin / language の meta と、プラグインの head コンテンツを出力します。漏れるとこれらのタグが消えます。
+::* {code}body.start{/code} / {code}body.end{/code} はプラグインがスクリプトやオーバーレイを追加する場所です。
+::* 3番目の引数はレイアウト名({code}default{/code} / {code}app{/code} / {code}admin{/code})です。プラグインはこれで「この行は app レイアウトにだけ追加する」と区別します。
+
+{code}Csrf::field(){/code} はグローバルな CSRF 隠しフィールドを出力します。フロントエンドのスクリプトはここから token を取得します。{b}省略しないでください。{/b}
+
+::: どんな変数があるか
+
+::table
+| 変数 | 説明 |
+| --- | --- |
+| {code}$content{/code} | ページの本文。必ず出力します |
+| {code}$title{/code} | ページのタイトル。設定されていない場合もあります |
+| {code}$extraCss{/code} | 追加のスタイル URL の配列。ない場合もあります |
+| {code}$extraJs{/code} | 追加のスクリプト URL。ない場合もあります |
+::end
+
+{code}$title{/code} の組み立て方はコアと同じです:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: ナビゲーション
+
+ナビゲーション項目は {code}Nav::items($userId){/code} が返します。コアもプラグインもここに追加するので、レイアウトにハードコードしないでください:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+各項目には {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code} があります。{code}key{/code} は特別な処理に使います(たとえば {code}notifications{/code} に未読数を足すなど)。
+
+::: フッター
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+まず {code}config/footer.php{/code}(サイト管理者が自分で変更したもの)を探し、なければ現在のスキンの {code}partials/footer.php{/code} を使います。ですから{b}スキンには {code}partials/footer.php{/code} を含めてください{/b}。そうしないと、管理者が設定していない場合フッターは空になります。
+
+フラグメント内で使える変数: {code}$brand{/code}、{code}$links{/code}、{code}$layout{/code}。
+
+::: 言語と RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+RTL 言語はミラー用スタイルを読み込む必要があります:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+言語セレクターは切り替えが許可されているときだけ表示されます:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: モバイルドロワー
+
+{code}_mobile_menu{/code} はコアのフラグメントで、スキンが上書きできます。使い方:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+ドロワーが不要なら出力自体をやめます。コアの他の場所はこれに依存していません。
+
+::: テーマ切り替え
+
+コアの {code}app.js{/code} に {code}toggleTheme(){/code} があるので、レイアウトにボタンを1つ追加すれば使えます:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+初期表示でちらつかせないように: CSS の前にインラインスクリプトで {code}data-theme{/code} を設定します(スケルトンと公式スキンの両方にこの記述があるので、そのままコピーしてください)。
+
+:: app / admin-app レイアウト
+
+この2つはドキュメントの骨組みとリソースだけを出力し、インターフェースはフロントエンドが描画します:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} がビルド成果物から正しいハッシュ付きファイル名を見つけます。{code}/assets/dist/app-xxxx.js{/code} を手書きしないでください。
+::* 管理画面側は {code}src/entries/admin.js{/code} に変え、{code}admin.css{/code} を head に追加します。
+::* この2つのページでは{b}PHP のヘッダー/フッターを出力しないでください{/b}。Vue コンポーネントが自分で描画します。ナビゲーションを重ねると2重になります。
+::* {code}<meta name="robots" content="noindex">{/code} を追加します。ログイン後のページはインデックスされるべきではありません。
+
+:: チェックリスト
+
+::* [ ] 3つのレイアウトがすべてある
+::* [ ] 3つの {code}layout.*{/code} フックがすべて呼ばれ、3番目の引数が正しい
+::* [ ] {code}$content{/code} が出力されている
+::* [ ] {code}Csrf::field(){/code} が {code}</body>{/code} の前にある
+::* [ ] {code}Footer::render(){/code} が呼ばれ、{code}partials/footer.php{/code} が存在する
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} が両方ともループで出力されている(プラグインのリソースはこれで読み込まれる)
+::* [ ] RTL スタイルが接続されている
+::* [ ] スマホでナビゲーションが1か所に固まらない

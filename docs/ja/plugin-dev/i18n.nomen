@@ -1,0 +1,114 @@
+<h1>多言語</h1>
+
+サイトのインターフェースの文言は同じ仕組みを使います：{b}キーは英語の原文そのもの{/b}で、実行時に訪問者の言語で辞書を引き、見つからなければ原文を表示します。
+コアには 25 言語（{code}locales/*.json{/code}）があり、プラグインの語句は自分の {code}i18n/{/code} に入れます。
+
+:: コードでの書き方
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+テンプレートでは：
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+三つのルール：
+
+::# {b}キーは完全な英語の文{/b}であり、識別子ではありません。{code}'Bookmarks'{/code} と書き、{code}'bookmarks.title'{/code} とは書きません。
+   翻訳者に渡るのは文そのものなので、コードがなくても何を言っているか分かります。
+::# {b}プレースホルダーは {code}{:名字}{/code}{/b} を使い、引数は連想配列で渡します。{code}--check{/code} は原文と訳文のプレースホルダーが一致しているかを照合し、不一致ならエラーを報告します。
+::# {b}辞書の中身はエスケープします{/b}。{code}t(){/code} が返すのは原文で、中には {code}<a>{/code} を含むキーもある（コアにもあります）ので、全体を {code}htmlspecialchars(){/code} で包まないでください；
+   エスケープすべきなのは差し込む引数とユーザー入力です。
+
+{code}{:sitename}{/code} は自動的にサイト名に置き換わります。呼び出し側で渡す必要はなく、翻訳時にも訳さないでください。
+
+:: プラグインの辞書
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+形式はフラットな JSON です：
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+実行時の検索順は、現在の言語の{b}コア辞書{/b} → 現在の言語の{b}プラグイン辞書{/b} → 英語のコア辞書 → 英語のプラグイン辞書 → 原文、です。
+そのため、プラグインのキーがコアの同名キーを上書きすることはなく、コアに既にある語句を繰り返す必要もありません。
+
+:: マニフェスト内の文言もキーになる
+
+{code}plugin.json{/code} の {code}description{/code}、{code}specialPages.title{/code}、{code}adminPages.title{/code} / {code}description{/code} はレンダリング時にすべて {code}t(){/code} を通るので、これらもキーであり、辞書に入れる必要があります：
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: 25 ファイル、1 つ足りないと赤
+
+{code}extract.php{/code} はプラグインのディレクトリにある {code}t('...'){/code} 呼び出しとマニフェストの文言を走査し、{code}i18n/{/code} の下に{b}言語ごとにファイルが一つずつあり、各キーが揃っている{/b}ことを要求します。
+翻訳していない言語はまず英語を入れても構いませんが、ファイルを欠かしてはいけません。
+
+文言を一つ追加するときの最小手順：
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} は {code}检查通过：N 个域、M 个键，每个语言文件都齐全。{/code} と出力して初めて合格です。同時に次も報告します：
+
+::table
+| ヒント | 意味 |
+| --- | --- |
+| {code}[缺] 代码里有、核心en 没有{/code} | 新しく書いたキーが {code}en.json{/code} に入っていない |
+| {code}[悬] 核心en 有、代码里扫不到{/code} | 文言を変えたのに古いキーが残っている；確認したら削除する |
+| {code}[缺条目] <语言> <键>{/code} | この言語ファイルにこの語句が足りない |
+| {code}[占位符不一致]{/code} | 原文には {code}{:name}{/code} があるのに訳文にはない（またはその逆） |
+::end
+
+{b}古いキーの言い回しを軽い気持ちで変えないでください。{/b} キーを一つ変えると 25 の言語ファイル全部を動かすことになり、訳文の対応関係も切れます。変えたいなら新しいキーで変え、古いキーは懸空としてマークしてから削除します。
+
+:: 走査の境界
+
+{code}extract.php{/code} が認識するのは{b}リテラル引数{/b}だけです：
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+だから文言を変数で組み立てず、リテラルを直接書いてください。固定の中国語になっている管理画面のようなインターフェースで {code}tIn('zh-hans', ...){/code} を使うときは、第二引数を純粋な変数のままにしてください。
+
+:: フロントエンドと独立エントリ
+
+::* フロントエンドの辞書は {code}/i18n/<语言>{/code} を経由します。コアがプラグインの {code}i18n/{/code} 内の語句もまとめて渡すので、Vue / JS ではいつも通り {code}t(){/code} を使えます。
+::* インストールウィザードのような独立した入り口では {code}nomen_install_t(){/code} を使います。キーが英語の原文である点は同じです。
+::* メールテンプレートのキーは {code}src/EmailTemplate.php{/code} で個別に回収され、通常の呼び出し箇所としては走査されません。
+
+:: やってはいけないこと
+
+::* {b}プラグイン内で {code}locales/{/code} を読まない。{/b} それはコアのファイルで、パスも形式も変わる可能性があります；{code}t(){/code} を使いましょう。
+::* {b}言語で分岐するロジックを書かない。{/b} 「中国語のサイトは A を表示、英語のサイトは B を表示」にしたいなら、別のキーに {code}t(){/code} を使いましょう。{code}if (locale === 'zh-hans'){/code} は避けてください。
+::* {b}ユーザー入力をそのままキーに突っ込まない。{/b} キーは固定で、パラメータは {code}{}{/code} で渡します。

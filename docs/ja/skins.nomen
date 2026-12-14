@@ -1,0 +1,57 @@
+<h1>スキン</h1>
+
+スキンはサイトの見た目を決めるもので、ルーティングにもデータにも触れません。スキンは {code}skins/<slug>/{/code} ディレクトリと {code}skin.json{/code} で構成されます。
+
+:: 有効化と選択
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: 未ログインの訪問者に見えるもの。{code}DEFAULT_SKIN{/code} 環境変数が優先。
+::* {code}enabled{/code}: ユーザーが設定ページで選べるもの。キー全体を書かない場合は制限なし。
+::* {code}default{/code} が存在しないスキンを指す場合、リストの最初の使用可能なスキンに自動でフォールバックします。
+::* ユーザーの選択が優先: アカウント設定 → {code}nomen_skin{/code} クッキー → サイトのデフォルト。
+
+:: 3つのレイアウトがすべて必要
+
+::table
+| レイアウト | 使用場所 |
+| --- | --- |
+| {code}default{/code} | 直接レンダリングされるすべてのページ |
+| {code}app{/code} | ログイン後のアプリ領域（Vue シェル） |
+| {code}admin-app{/code} | 管理画面（Vue シェル） |
+::end
+
+{b}コアにはレイアウトのフォールバックがありません{/b}: 欠けたレイアウトはデフォルトスキンの同名レイアウトにのみフォールバックします。このスキン自体がデフォルトスキンの場合、そのページは直接 500 になります。
+
+:: 公式スキン
+
+::table
+| スキン | 位置付け | インストール |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | デフォルト: 星空の背景、カード式認証ページ | 同梱 |
+| {link:skins/nomen-ssr.md|nomen-ssr} | 軽量: 星図なし、文字優先、狭いカラム | 手動インストール |
+::end
+
+2026-11-25 以降、{code}nomen-ssr{/code} はリリースパッケージに同梱されなくなりました。必要なら {code}skins/nomen-ssr/{/code} に手動で clone してください。
+
+どちらもコアの {code}public/css/style.css{/code} を使います。スキン自体にスタイルシートはなく、配色は CSS 変数で変更します。
+
+:: 自分で作る
+
+スケルトンから始める: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| テーマ | ドキュメント |
+| --- | --- |
+| ディレクトリ、インストール、最初の変更 | {link:skin-dev/index.md|スキンを作る} |
+| レイアウトの役割と必須の呼び出し | {link:skin-dev/layouts.md|レイアウト} |
+| テンプレート上書きの検索順 | {link:skin-dev/templates.md|テンプレート上書き} |
+| CSS 変数、ライト/ダーク、RTL、{code}?v={/code} | {link:skin-dev/assets.md|静的リソース} |
+| リリースと有効化のルール | {link:skin-dev/release.md|スキンを公開する} |
+::end

@@ -1,0 +1,101 @@
+<h1>Manutenzione quotidiana</h1>
+
+Elencato per frequenza. Ogni voce può essere verificata con un solo comando, senza affidarsi alla memoria.
+
+:: Ogni giorno (o quando scatta un allarme)
+
+::code bash
+# 站点活着
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+
+# 错误日志有没有新的
+tail -50 /www/wwwlogs/example.com.error.log | grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]'
+
+# 磁盘
+df -h /
+::end
+
+:: Settimanalmente
+
+::code bash
+# 备份有没有真的生成（不是看脚本退出码，是看文件大小）
+ls -lh /backup/nomen-*.sql.gz | tail -3
+
+# 数据库大小
+mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS mb
+          FROM information_schema.tables WHERE table_schema='<库>' GROUP BY 1;"
+
+# 日志目录
+du -sh /www/wwwlogs/
+::end
+
+Il criterio per un backup è «ripristinabile», non «il file esiste». Esercitati almeno una volta al mese (vedi
+{link:../integrate/backup-restore.md|Backup e ripristino}).
+
+:: Mensilmente
+
+::table
+| Voce | Come verificare |
+| --- | --- |
+| Validità del certificato | {code}echo \| openssl s_client -connect example.com:443 2>/dev/null \| openssl x509 -noout -dates{/code} |
+| Aggiornamento database GeoIP | Scarica di nuovo il mmdb (GeoLite2 si aggiorna ogni settimana; senza aggiornamento, la posizione della città si sposta) |
+| Crescita del registro attività | {code}SELECT COUNT(*) FROM activity_logs;{/code} — se troppo grande, archivia per periodo |
+| Sicurezza delle dipendenze | {code}composer audit{/code} (se composer è disponibile) |
+| Query lente | Controlla se è apparso qualcosa di nuovo in {code}slow_query_log{/code} |
+::end
+
+:: Trimestralmente
+
+::* {b}Esercitazione di ripristino{/b}: Ripristina una volta da un backup in un ambiente di test; vale solo se riesci ad accedere.
+::* {b}Revisione dei permessi{/b}: {code}SELECT id, unid, username, role FROM users WHERE role='admin';{/code} Revoca ciò che va revocato.
+::* {b}Pulizia dei token{/b}: I {code}oauth_access_tokens{/code} / {code}oauth_refresh_tokens{/code} scaduti possono essere eliminati.
+::* {b}Aggiornamenti dei plugin{/b}: Usa {code}php bin/nomen plugins list{/code} per vedere se qualcosa è stato saltato per requisiti di versione.
+
+:: Rotazione dei log
+
+Senza rotazione, i log riempiranno il disco prima o poi.
+
+::code
+/www/wwwlogs/*.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 640 www www
+}
+::end
+
+Vanno coperti sia il log degli errori di PHP-FPM sia i log di nginx. {b}Dopo la modifica, fai un dry run con {code}logrotate -d{/code}{/b} per confermare che i file corrispondano.
+
+:: Cosa monitorare
+
+::table
+| Metrica | Normale | Soglia di allarme |
+| --- | --- |
+| Codice di stato HTTP | 2xx/3xx | 5xx consecutivi |
+| Tempo di risposta | < 500ms | > 2s per 1 minuto |
+| Pressione memoria {code}full avg300{/code} | < 5 | > 10 |
+| Pressione IO {code}full avg300{/code} | < 10 | > 20 |
+| Utilizzo del disco | < 80% | > 90% |
+| Connessioni al database | Stabile | Vicino al limite |
+::end
+
+Per i probe esterni si consiglia di puntare a un URL {b}che renderizzi davvero PHP{/b} (ad esempio {code}/special/version{/code}), perché riflette lo stato reale meglio di una home page statica.
+
+:: Aggiornare il programma
+
+::code bash
+git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
+# 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
+::end
+
+Per la procedura completa e le esclusioni, vedi {link:../install.md|Installazione / Aggiornamento} e
+{link:../internals/compatibility.md|Compatibilità e aggiornamenti}.
+
+:: Questioni stagionali
+
+::* Controlla la capacità prima dell'inizio dell'anno scolastico / di un evento; non espandere il giorno stesso dell'evento.
+::* Annota nel calendario le date di scadenza del dominio e del certificato.
+::* Prima di passare la mano sull'operatività (incluso alla tua memoria di tre mesi dopo), scrivi «quale macchina, quale directory, dove sono i backup».

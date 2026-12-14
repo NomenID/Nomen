@@ -1,0 +1,84 @@
+<h1>Abilitare, disabilitare, disinstallare, aggiornare</h1>
+
+Mettere una directory di plugin in {code}plugins/{/code} significa solo «installato». Quando viene eseguita la logica di installazione e quando viene ripulita la configurazione lo decidono i quattro comandi seguenti:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} modifica l'array {code}enabled{/code} di {code}config/plugins.php{/code}; prima della modifica conserva una copia {code}config/plugins.php.bak{/code}. I commenti e il resto della configurazione nel file restano invariati. Anche modificare il file a mano può abilitare, ma saltano le migrazioni e i callback del ciclo di vita.
+
+:: enable 做了什么
+
+::# Controlla {code}requires{/code}: la versione di Nomen, le estensioni PHP e le dipendenze in {code}requires.plugins{/code} devono essere già abilitate.
+::# Esegue {code}plugins/<slug>/database/migrations/*.sql{/code}.
+::# Alla prima abilitazione chiama {code}lifecycle.install{/code} del manifest, poi {code}lifecycle.enable{/code}.
+::# Scrive lo slug in {code}config/plugins.php{/code}.
+::# Registra la versione installata e l'orario in {code}config/plugins/state.json{/code}.
+
+Se un qualsiasi passaggio fallisce, l'operazione si interrompe e {code}enabled{/code} non viene scritto. Se una migrazione fallisce, l'errore SQL viene stampato così com'è; correggi prima l'SQL e poi riprova.
+
+:: disable 做了什么
+
+Chiama {code}lifecycle.disable{/code} e poi rimuove lo slug da {code}enabled{/code}. {b}Dati e impostazioni restano{/b}; un {code}enable{/code} successivo non riesegue {code}install{/code} (il numero di versione è ancora in {code}state.json{/code}).
+
+:: uninstall 做了什么
+
+Bisogna prima aver eseguito {code}disable{/code}, altrimenti l'operazione viene rifiutata. Chiama {code}lifecycle.uninstall($purge){/code}. Il comando {b}non elimina la directory del plugin{/b}; la directory del codice la elimini tu (o viene ripulita dal flusso di deploy/packaging):
+
+::* Di default viene eliminato solo il codice del plugin; {code}config/plugins/<slug>.json{/code} e {code}<slug>.settings.json{/code} restano.
+::* Solo con {code}--purge{/code} vengono eliminati questi due file di configurazione del sito e le voci rimosse da {code}state.json{/code}.
+::* {b}Le tabelle dati non vengono mai eliminate automaticamente.{/b} Un'esecuzione per errore non deve portarsi via anni di dati; per svuotare le tabelle scrivi tu l'SQL.
+
+:: upgrade 做了什么
+
+Confronta una a una la versione registrata in {code}state.json{/code} con la {code}version{/code} di {code}plugin.json{/code}:
+
+::# Viene elaborato solo se la versione è più alta; downgrade e versioni uguali vengono saltati.
+::# Esegue le migrazioni appena aggiunte.
+::# Chiama {code}lifecycle.upgrade($from, $to){/code}.
+::# Aggiorna {code}state.json{/code} e attiva {code}plugin.upgraded{/code}.
+
+Senza slug vengono aggiornati tutti i plugin abilitati. L'aggiornamento automatico del core esegue le migrazioni dei plugin per strada, ma non chiama il callback {code}lifecycle.upgrade{/code}; se un plugin deve spostare dati tra le proprie versioni, dopo l'aggiornamento esegui una volta {code}php bin/nomen plugins upgrade{/code}.
+
+:: 状态文件
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+Segue il sito, non sta nella directory del plugin; non va perso né se il plugin viene sovrascritto né se viene reinstallato. Eliminare questo file equivale a «dimenticare cosa era installato»; al prossimo {code}enable{/code} verrà rieseguito {code}install{/code}.
+
+:: 生命周期钩子
+
+Anche azioni come abilitare/disabilitare sono eventi verso l'esterno; altri plugin possono agganciarsi:
+
+::table
+| Hook | Momento | Parametri |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | Alla prima abilitazione, dopo il callback {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | A abilitazione completata, {code}enabled{/code} già scritto | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | A disabilitazione completata | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | Dopo la disinstallazione | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | A upgrade di versione completato | {code}slug, from, to, manifest{/code} |
+::end
+
+Attenzione quando scrivi i callback: questi hook vengono attivati solo da riga di comando (o dalle operazioni in background che verranno agganciate in futuro); non dare per scontato che esista un utente con sessione avviata.
+
+:: 回滚
+
+::* Abilitazione rotta: esegui {code}php bin/nomen plugins disable <slug>{/code} oppure ripristina {code}plugins.php.bak{/code} sopra.
+::* Migrazione rotta: il file di migrazione è già registrato nella tabella {code}plugin_migrations{/code}; modificare l'SQL non lo riesegue. Prima riporta indietro a mano la struttura delle tabelle, poi elimina la riga corrispondente in {code}plugin_migrations{/code} e riesegui {code}enable{/code}.
+::* Upgrade rotto: torna alla directory del plugin della versione precedente, riporta {code}installed_version{/code} in {code}state.json{/code} al vecchio numero di versione ed esegui una volta {code}plugins upgrade{/code} (se la versione vecchia non ha una migrazione corrispondente, viene semplicemente saltata).

@@ -1,0 +1,86 @@
+<h1>Famiglie e tutela</h1>
+
+Progettato per gli account dei minorenni: un gruppo familiare, diversi tutori e gli account sotto tutela. {b}Disattivato per impostazione predefinita{/b}; per usarlo, attiva prima
+{code}guardians{/code} in {code}app.features{/code} di {code}config/installed.php{/code} (oppure {code}FEATURE_GUARDIANS=1{/code}).
+
+:: Cosa si aggiunge dopo l'attivazione
+
+::table
+| Funzionalità | Descrizione |
+| --- | --- |
+| Determinazione dell'età del consenso | Determina alla registrazione se si è minorenni in base al Paese ({code}config/consent-age.php{/code}) |
+| Consenso dei genitori | Un account di minorenne ha o un'e-mail verificata o la conferma di un genitore ({code}consent_at{/code}) |
+| E-mail del genitore | L'indirizzo di un genitore può ricevere le e-mail di conferma per conto del figlio |
+| Pagina famiglia | {code}/family{/code}, per gestire membri, inviti e scioglimento delle relazioni |
+::end
+
+La tabella delle età è per Paese; i Paesi non elencati usano {code}default{/code} (16). I valori sono politica di prodotto; la base legale è documentata in
+{code}config/consent-age-sources.php{/code}.
+
+:: Dati
+
+::code
+family_groups    家庭组（有 unid）
+family_members   成员：谁是谁的监护人、邀请状态、关系是否已解除
+::end
+
+Un account di minorenne appartiene a un gruppo familiare; un tutore può stare in più gruppi. {b}Sciogliere una relazione non è cancellare una riga{/b}: si marca il momento, lasciando una traccia di audit.
+
+:: Pagine e interfacce
+
+::table
+| Percorso | Funzione |
+| --- | --- |
+| {code}/family{/code} | Pagina famiglia: elenco membri, inviti in sospeso |
+| {code}POST /family/invite-parent{/code} | Invitare un genitore |
+| {code}POST /family/accept{/code} | Accettare un invito |
+| {code}POST /family/guardian/add{/code} | Aggiungere un tutore |
+| {code}POST /family/child/create{/code} | Creare un account figlio |
+| {code}POST /family/child/profile{/code} | Il genitore modifica sesso / data di nascita del figlio |
+| {code}POST /family/claim{/code}、{code}/claim/send{/code} | Rivendicare (collegare l'account del figlio alla famiglia attuale) |
+| {code}POST /family/leave{/code} | Lasciare il gruppo familiare |
+| {code}POST /family/release{/code} | Sciogliere la relazione di tutela |
+| {code}POST /family/child/reset{/code}、{code}/reset/send{/code} | Ripristinare la password del figlio |
+| {code}GET /family/child/status{/code} | Stato dell'account figlio |
+::end
+
+:: Rapporto con il cancello di verifica
+
+Il «cancello di verifica dell'e-mail» dopo l'accesso lascia passare due casi:
+
+::# {code}users.email_verified = 1{/code} (la propria e-mail è verificata);
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} è vero (un genitore ha confermato).
+
+Quindi un account figlio può non avere alcuna e-mail e arrivare all'uso normale attraverso il percorso genitoriale. {b}Questo significa anche che gli account confermati da un genitore possono saltare la verifica dell'e-mail{/b}
+—è voluto; altrimenti i minorenni non potrebbero usare il servizio.
+
+:: Verificare la tutela nei plugin
+
+Non scrivere SQL personalizzato:
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} contiene anche {code}childMembership(){/code}, {code}guardianConfirmed(){/code} e {code}createUnclaimedGroup(){/code}.
+
+:: Insidie
+
+::* {b}L'interruttore della funzionalità decide solo se è attiva o no, non cambia il risultato della valutazione{/b}: dopo l'attivazione, l'età del consenso è ancora calcolata secondo {code}consent-age.php{/code}
+   e non si allenta solo perché la funzionalità è attiva.
+::* {b}Il fatto che un account figlio «non abbia un'e-mail» è uno stato normale{/b}: nei plugin non dare per scontato che ogni account abbia un'e-mail.
+::* {b}L'e-mail del genitore e l'account del genitore non sono la stessa cosa{/b}: un genitore può non avere un account, solo un indirizzo per ricevere posta.
+::* {b}Lo scioglimento della tutela ha effetto immediato{/b}: dopo lo scioglimento, l'account figlio torna allo stato «deve verificare la propria e-mail» e può essere reindirizzato alla pagina di attivazione.
+::* {b}La tabella dell'età del consenso va mantenuta{/b}: aggiornala quando cambiano le leggi e riavvia dopo la modifica (il PHP rilegge i file di configurazione).
+
+:: Lista di controllo
+
+::* [ ] {code}features.guardians{/code} è attivo
+::* [ ] {code}consent-age.php{/code} contiene le età dei Paesi target
+::* [ ] I genitori possono ricevere le e-mail di invito (SMTP funziona)
+::* [ ] Un genitore può confermare l'account figlio, che poi funziona normalmente
+::* [ ] Il comportamento dopo lo scioglimento della tutela è conforme alle aspettative

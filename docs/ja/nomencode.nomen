@@ -1,0 +1,320 @@
+<h1>NomenCode 3.0</h1>
+
+NomenCode の PHP 実装はコアと一緒に配布され、単独ではインストールできません。C パーサーはオプションのデーモンまたは実行ファイルです。
+コアが認識するのは以下のネイティブな書き方 {code}{}{/code} / {code}::{/code} だけです。Markdown 互換は Pages プラグインが処理し、HTML はホワイトリストのフィルタを通せば直接書けます。
+2.0 でテンプレート展開とネイティブテーブルが追加され、3.0 で安全な HTML が追加されました。解析は既定で PHP が行い、サイト管理者は NomenCode のデーモンまたは実行ファイルをインストールして、より高速な C パーサーに切り替えることもできます。
+
+:: インライン
+
+::table
+| 書き方 | 結果 |
+| --- | --- |
+| {code}{b}太字{/b}{/code} | {b}太字{/b} |
+| {code}{i}斜体{/i}{/code} | {i}斜体{/i} |
+| {code}{u}下線{/u}{/code} | {u}下線{/u} |
+| {code}{s}取り消し線{/s}{/code} | {s}取り消し線{/s} |
+| {code}{sub}2{/sub}{/code} / {code}{sup}2{/sup}{/code} | 下付き / 上付き |
+| {code}{mark}ハイライト{/mark}{/code} | {mark}ハイライト{/mark} |
+| {code}{small}小さい文字{/small}{/code} | {small}小さい文字{/small} |
+| {code}{link:/w/start|開始}{/code} | {link:/w/start|開始} |
+| {code}{url:https://example.com|ウェブサイト}{/code} | {url:https://example.com|ウェブサイト} |
+| {code}{img:https://example.com/a.png|図}{/code} | {img:https://example.com/a.png|図} |
+| {code}{br}{/code} | 改行 |
+::end
+
+- タグは入れ子にできます: {code}{b}太字の中に {i}斜体{/i}{/b}{/code}。
+- 登録されていない {code}{...}{/code} はそのまま表示されます。エラーにならず、実行もされません。
+- リテラルの {code}{b}{/code} を表示したい場合は、中括弧の前にバックスラッシュを付けてエスケープします。{code}::code{/code} ブロック内の内容は解析されません。
+- リンク先は {code}plugin:slug{/code}、{code}/パス{/code}、{code}#アンカー{/code}、{code}?クエリ{/code} に対応します。それ以外のリンク先は
+  {code}nomencode.link{/code} フックが解決し、解決できなかったものは赤リンクとして表示されます。
+
+:: ブロック
+
+ネイティブのブロックレベル構造はすべて {code}::{/code} で始まります:
+
+::code text
+:: 二级标题
+::: 三级标题
+
+::* 无序项
+::** 嵌套项
+::# 有序项
+
+::> 引用
+
+::---
+::end
+
+- リストの入れ子レベルは {code}*{/code} / {code}#{/code} の個数で決まります。
+- コードブロックは {code}::code php{/code}、本文、{code}::end{/code} の 3 部分で書きます。本文内の NomenCode タグは解析されません。
+
+:: テーブル
+
+テーブルは {code}::table{/code} と {code}::end{/code} で囲み、行は {code}|{/code} で区切ります。
+1 行目がヘッダーです。2 行目には整列行を書けます: {code}:---{/code} は左寄せ、{code}---:{/code} は右寄せ、
+{code}:---:{/code} は中央寄せです。整列行はページには表示されません。
+
+::table
+| キー | 説明 |
+| :--- | ---: |
+| {code}engine{/code} | パーサーの実装 |
+| {code}html{/code} | HTML を許可するかどうか ({code}::html{/code} と裸のタグ) |
+::end
+
+- セル内の {code}{link:...|...}{/code} や、コードタグ内の {code}|{/code} は列を分割しません。
+- リテラルの縦棒が必要な場合は、その前にバックスラッシュを付けてエスケープします。テーブル解析が縦棒に戻します。
+- テーブルの行は {code}::table{/code} ブロック内に書かなければなりません。ブロックの外で {code}|{/code} で始まる行は、依然として通常の段落です。
+
+:: 安全な HTML
+
+HTML は本文に直接書けます。出力前にホワイトリストを通過します。ブロックレベルのタグが単独の行にある場合、それが 1 つの HTML ブロックとみなされます:
+
+::code text
+<div class="infobox" style="border:1px solid #ccc;padding:8px">
+<b>Infobox</b>
+</div>
+::end
+
+インラインタグはいつも通りテキストに埋め込みます。テンプレート本文も同じです:
+
+::code text
+温度 <b>26°C</b>，适合出门。
+::end
+
+{code}::html{/code} と {code}::end{/code} で構造を明示的に囲むこともできます。内部に空行がある場合や、明確に書きたい場合に適しています:
+
+::html
+<pre><code>&lt;div class="infobox" style="border:1px solid #ccc;padding:8px"&gt;
+&lt;h3&gt;Infobox&lt;/h3&gt;
+&lt;p&gt;常用结构标签和属性保留。&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+::end
+
+- 保持されるタグには、段落、見出し、リスト、テーブル、{code}div{/code}、{code}span{/code}、{code}a{/code}、{code}img{/code}、
+  {code}figure{/code}、{code}details{/code}、{code}summary{/code}、{code}blockquote{/code}、{code}code{/code}、
+  {code}pre{/code}、{code}kbd{/code}、{code}time{/code} などがあります。
+- {code}script{/code}、{code}style{/code}、{code}iframe{/code}、{code}object{/code}、フォームコントロール、SVG、MathML は削除されます。
+  イベント属性 ({code}onclick{/code} など) と {code}javascript:{/code} / {code}data:{/code} アドレスも保持されません。
+- インラインスタイルでは、色、ボーダー、余白、幅/高さ、整列などのプロパティだけが許可されます。{code}url(){/code} や {code}expression{/code} を含む値は削除されます。
+- 裸の HTML ブロックは空行まで続きます。{code}pre{/code} は {code}</pre>{/code} まで、コメントは {code}-->{/code} までです。
+  その中の内容はそのままホワイトリストに渡され、Markdown や NomenCode としては解析されません。
+- サイトは {code}config/nomencode.php{/code} で {code}html{/code} を {code}false{/code} にすると HTML を無効化できます。
+  無効にすると、{code}::html{/code} と裸のタグはコードとして表示されます。
+- タグ、属性、値、例の完全なリストは {url:https://nomenid.org/w/nomencode/html|NomenCode の HTML ドキュメント} にあります。
+- コマンドラインの C パーサーも同じホワイトリストフィルタを適用します。自分で書いたローカルファイルを処理するときは {code}--allow-html{/code} を付けると
+  {code}::html{/code} の内容がそのまま出力されます。Nomen が C エンジンを使う場合、HTML を含む本文は引き続き PHP でフィルタされ、Pages ページの出力と一貫性が保たれます。
+
+:: ディレクティブ
+
+制御行は今も NomenCode のネイティブな一部です:
+
+::code text
+@redirect|target=/w/start
+::end
+
+{code}@redirect{/code} はコアに組み込まれたディレクティブで、単独の行に書きます。このアドレスをどう配信するかを決め、本文には痕跡を残しません。
+リンク先は {code}target={/code} または 1 番目の位置引数として書けます。ステータスコードは以下の書き方を受け付けます:
+
+::code text
+@redirect|target=/w/old|code=301
+@redirect|target=/w/old|status=302
+@redirect|target=/w/old|permanent
+@redirect|target=/w/old|temporary
+@redirect|/w/old|301
+::end
+
+ステータスコードが書かれていない場合は、{code}config/nomencode.php{/code} の {code}redirect_status{/code} が使われ、既定は 301 です。
+Pages ページは {code}NomenCode::redirect(){/code} で正規化されたリンク先とステータスを取得します。無効なリンク先は書かれていないとして扱われ、
+以前のページの {code}way=temporary{/code} も引き続き認識されます。
+
+本文と紛らわしいディレクティブには {code}@{/code} を付ける必要があります。曖昧さのないディレクティブは、裸書きを有効にして登録できます:
+
+::code php
+NomenCode::registerDirective('notice', ['bare' => true]);
+::end
+
+裸書きは明示的に登録された名前にだけ効きます。{code}redirect{/code} などのディレクティブは {code}@{/code} を付けたままです。
+
+:: テンプレート
+
+テンプレートは二重波括弧で呼び出します。引数は {code}|{/code} で区切り、{code}键=值{/code} または位置引数で書けます:
+
+::code text
+{{Notice|type=warning|正文}}
+::end
+
+テンプレート本文では {code}{{{name}}}{/code} が呼び出し引数を取得し、{code}{{{name|默认值}}}{/code} は渡されなかったときに既定値を使います:
+
+::code text
+:: {{{title}}}
+
+{{{body|还没有正文。}}}
+::end
+
+- テンプレート本文は {code}nomencode.template{/code} フックが提供します。コア自体はファイルを読まず、何も実行しません。
+- Pages プラグインは {code}templates/{/code} 以下の公開ページをテンプレートとして扱います: {code}{{Notice}}{/code} は {code}templates/notice{/code} ページを取得します。
+- テンプレートは別のテンプレートを呼べますが、最大 16 階層、1 回の呼び出しにつき 512 回の展開までです。超える場合は原文を保持し、ログを書きます。
+- テンプレート引数は展開時に評価されます。テンプレートに書かれた {code}@redirect{/code} などのディレクティブも、まず生成されてから解析されます。
+- {code}{{{name}}}{/code} はテンプレート本文内でのだけ意味を持ちます。通常の本文ではリテラルとして残ります。
+
+:: Pages でページ全体を使う
+
+ページは既定で Markdown としてレンダリングされます。1 行目に {code}@nomencode{/code} を単独で書くと、Pages はページ全体を NomenCode でレンダリングします。
+見出しには自動でアンカーが付き、右側の目次もそれに追随します。テンプレートは引き続き {code}templates/{/code} から取得されます。
+
+:: パーサー
+
+解析は既定で PHP が行い、インストール後すぐに使えます。{b}C パーサーも導入することをお勧めします{/b}: 同じ構文で解析とレンダリングがはるかに速くなり、
+ページ全体が NomenCode であるドキュメントサイトで最も効果があります。C が使えないかエラーになった場合、コアはその呼び出しで PHP にフォールバックし、ページ出力には影響しません。
+
+最速の方法は {code}nomencode daemon{/code} を常駐させることです: プロセスが生きていて設定が読み込まれていれば、1 回のレンダリングはローカル往復 1 回だけになります。
+これを systemd などのサービス管理者に任せ、Nomen が Unix socket に接続するようにします:
+
+::code php
+return [
+    'engine' => 'c',
+    'socket' => '/run/nomencode/render.sock',
+    'templates' => true,
+    'html' => true,
+    'timeout' => 1.5,
+];
+::end
+
+デーモンがない場合、毎回 {code}nomencode{/code} サブプロセスを起動することもできます:
+
+::code php
+return [
+    'engine' => 'c',
+    'binary' => '/usr/local/bin/nomencode',
+    'templates' => true,
+    'html' => true,
+    'timeout' => 1.5,
+];
+::end
+
+Windows の場合、またはデーモンが別のマシンで動いている場合は、{code}endpoint{/code} で {code}host:port{/code} を指定します。{code}socket{/code} が優先されます。
+{code}engine{/code} が {code}auto{/code} の場合、{code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} のいずれかがあれば C を使います。
+
+- バージョンページには現在の実装が表示されます: PHP 版は言語バージョンを表示し、例えば {code}3.0 (PHP Edition){/code} です。C 版はデーモンまたはバイナリからバージョンを直接読み取り、
+  例えば {code}3.4 (C Edition){/code} で、変更に追従し、結果は 1 日キャッシュされます。
+- デーモンに接続できない場合、または status 1 (本文に解析エラー) を返した場合、その呼び出しは {code}binary{/code} を使います。それも失敗した場合は PHP にフォールバックします。
+- 宝塔 (BaoTa) パネルのように {code}open_basedir{/code} をサイトディレクトリに制限しているホストでは、socket のあるディレクトリまたはバイナリディレクトリを許可リストに追加してください。
+  そうしないと、コアがファイルを見られず、すべて PHP として処理します。
+- C プロセスは解析とレンダリングにのみ使われます。テンプレート、リンク解決、キャッシュは引き続き PHP の役目です。
+- プラグインがタグや関数を登録している場合、Nomen は自動的に PHP を使います。C プロセスは PHP のコールバックを実行できないからです。
+- 裸の HTML と {code}::html{/code} ブロックは常に PHP が処理し、ホワイトリストフィルタが効くことを保証します。
+- デーモンもサブプロセスも {code}--safe{/code} 付きで動きます: サイト設定を読まず、ファイルテンプレートを展開せず、Module を実行しません。
+- コアは Module を提供しません。Module が必要なサイトは、自分で NomenCode コマンドラインを使い、設定に
+  {code}"modules_enabled": true{/code} と書くか、実行時に {code}--allow-modules{/code} を追加します。どちらもない場合、Module は起動しません。
+
+:: プラグイン拡張
+
+::: マニフェストでの宣言
+
+プラグインは {code}plugin.json{/code} に直接登録でき、コアを変更する必要はありません:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+プラグインが有効になりオートローダーが接続されると、コアがこれらを登録します。タグコールバックは {code}($inner, $context){/code}、関数コールバックは
+{code}($args, $context){/code} です。引数なしの関数は {code}{references}{/code} または {code}{references:}{/code} と書けます。
+フィールドの説明は {link:/w/local-docs/plugin-dev/manifest#nomencode|マニフェストのフィールド} にあります。
+
+::: Cite の例
+
+::code php
+final class Refs
+{
+    /** @var array<string, array<int, string>> */
+    private static array $items = [];
+
+    public static function tag(string $inner, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        self::$items[$page][] = $inner;
+
+        return ['html' => '<sup class="cite">' . count(self::$items[$page]) . '</sup>'];
+    }
+
+    public static function list(array $args, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        $html = '<ol class="cite-list">';
+        foreach (self::$items[$page] ?? [] as $item) {
+            $html .= '<li>' . htmlspecialchars($item, ENT_QUOTES, 'UTF-8') . '</li>';
+        }
+
+        return ['html' => $html . '</ol>'];
+    }
+}
+::end
+
+本文に {code}{ref}来源一{/ref}{/code}、文末に {code}{references}{/code} と書きます。状態を持つタグは {code}nomencode.render.cache.ttl{/code}
+から {code}0{/code} を返すか、ページ / リクエストを {code}context{/code} とキャッシュキーに入れてください。
+そうしないと、2 回目のレンダリングはキャッシュを直接使ってしまい、参照リストが更新されません。
+
+::: タグの登録
+
+::code php
+NomenCode::registerTag('badge', static function (string $inner, array $context): array {
+    return ['html' => '<span class="badge">' . htmlspecialchars($inner, ENT_QUOTES, 'UTF-8') . '</span>'];
+});
+::end
+
+使い方: {code}{badge}新{/badge}{/code}。
+
+- 文字列を返す場合: プレーンテキストとしてエスケープしてから出力します。
+- {code}['html' => '...']{/code} を返す場合: そのまま出力します。エスケープはプラグインの責任です。
+- タグ名には小文字、数字、ハイフンのみ使用できます。
+
+::: 関数の登録
+
+::code php
+NomenCode::registerFunction('upper', static function (array $args, array $context): string {
+    return strtoupper($args[0] ?? '');
+});
+::end
+
+使い方: {code}{upper:abc}{/code}。引数は {code}|{/code} で分割され、前後の空白は削除されます。
+
+::: フック
+
+::table
+| フック | 用途 |
+| --- | --- |
+| {code}nomencode.link{/code} | 内部リンク先を URL に解決します。{code}null{/code} を返すと解決できなかったことを意味します |
+| {code}nomencode.template{/code} | テンプレート本文を提供します。引数はテンプレート名とコンテキストで、{code}null{/code} を返すとテンプレートが存在しないことを意味します |
+| {code}nomencode.template.signature{/code} | テンプレート内容のバージョンです。変わると古い解析 / レンダリングキャッシュが無効になります |
+| {code}nomencode.tags{/code} | タグテーブルに追加し、{code}name => callable{/code} を返します |
+| {code}nomencode.functions{/code} | 関数テーブルに追加し、{code}name => callable{/code} を返します |
+| {code}nomencode.render{/code} | HTML 全体を出力する前に結果を変更します |
+| {code}nomencode.render.cache.ttl{/code} / {code}.key{/code} | レンダリングキャッシュです。{code}0{/code} を返すと無効になり、キーには出力に影響するコンテキストを含める必要があります |
+| {code}nomencode.link.cache.ttl{/code} / {code}.key{/code} | リンク解決キャッシュです。ルールは上と同じです |
+| {code}nomencode.parse{/code} | ディレクティブの解析結果が出た後に書き換えます |
+| {code}nomencode.directives{/code} | {code}@{/code} ディレクティブテーブルに追加します |
+::end
+
+:: セキュリティ
+
+- ネイティブのタグ、関数、リンクの出力は既定でエスケープされます。プラグインが明示的に {code}['html' => ...]{/code} を返した場合だけ、そのまま出力されます。
+- 外部リンクでは {code}http{/code} / {code}https{/code} / {code}mailto{/code} とサイト内相対アドレスののみ許可されます。
+  {code}javascript:{/code} と {code}data:{/code} はリンクになりません。
+- 登録されていない {code}{...}{/code} と HTML タグはテキストとして扱われます。HTML は {code}::html{/code} からのだけ入り、ホワイトリストを通過します。
+
+:: キャッシュ
+
+- ディレクティブ解析とテンプレート展開の結果は本文のハッシュでキャッシュされ、既定で 1 時間です。テンプレートのバージョンはキャッシュキーに入ります。
+- レンダリング結果とリンク解決はそれぞれ別にキャッシュされ、既定で 1 時間です。コンテキストはキャッシュキーに入ります。
+- タグがユーザー / リクエストごとに異なる内容を返す場合は、{code}nomencode.render.cache.ttl{/code} から {code}0{/code} を返すか、
+  自分のコンテキストを {code}nomencode.render.cache.key{/code} に追加してください。

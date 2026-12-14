@@ -1,0 +1,112 @@
+<h1>Sovrascrittura dei template</h1>
+
+Il modo in cui lo skin cambia l'aspetto è {b}mettere un file con lo stesso nome{/b}. Quando il nucleo renderizza {code}login{/code}, cerca prima nella cartella dello skin: se trova il tuo, lo usa; altrimenti usa quello del nucleo.
+
+:: Ordine di ricerca
+
+{code}Response::view('login', $data){/code}:
+
+::# dello skin corrente {code}skins/<skin>/templates/login.php{/code}
+::# dello skin predefinito {code}skins/<default>/templates/login.php{/code}
+::# del nucleo {code}templates/login.php{/code}
+
+I template dei plugin ({code}@<slug>/<name>{/code}) hanno un livello in più:
+
+::# skin corrente {code}skins/<skin>/templates/@example/list.php{/code}
+::# skin predefinito {code}skins/<default>/templates/@example/list.php{/code}
+::# il plugin stesso {code}plugins/example/templates/list.php{/code}
+
+Quindi lo skin può {b}uniformare l'aspetto anche dei template dei plugin{/b} — è questa la chiave per poter mantenere plugin e skin separatamente.
+
+:: Cosa sovrascrivere
+
+::table
+| Cosa vuoi cambiare | Sovrascrittura | Note |
+| --- | --- | --- |
+| Impaginazione della pagina di accesso | {code}templates/login.php{/code} | I nomi dei campi del modulo e {code}action{/code} non si possono cambiare; se li cambi, l'accesso si rompe |
+| Pagina di registrazione | {code}templates/register.php{/code} | Come sopra |
+| Pagina iniziale | {code}templates/home.php{/code} | Se è solo impaginazione, è più semplice cambiare titolo e pulsanti da «Pagina iniziale» nel pannello di amministrazione |
+| Guscio delle pagine speciali | {code}templates/special.php{/code} | Lo usano la pagina delle versioni e la pagina della licenza |
+| Le quattro pagine di recupero account | {code}templates/recovery*.php{/code} | Le quattro formano un gruppo; se ne cambi una, cambiale tutte |
+::end
+
+Quali variabili sono disponibili in ogni template, lo vedi nella {link:../templates/index.md|Riferimento dei template} — è generata da tutti i punti di chiamata di {code}Response::view(){/code}, quindi è più affidabile di un elenco scritto a mano.
+
+:: Le variabili le fornisce il chiamante
+
+Le variabili del template provengono dall'array di {code}Response::view('login', [...]){/code}; lo skin non può pretendere una variabile in più dal nulla. Per dare un'altra variabile al template bisogna modificare il codice del nucleo — quindi {b}quando sovrascrivi un template, usa le variabili originali così come sono{/b}, non aggiungerne di tue.
+
+Un esempio concreto (variabili di {code}templates/login.php{/code}):
+
+::code php
+/**
+ * @var string $error
+ * @var bool $success
+ * @var string $redirect_to
+ * @var bool $requireCaptcha
+ * @var array $failedMethods
+ * @var array $methods
+ */
+::end
+
+Quando cambi l'impaginazione, conserva tutte queste variabili e tocca solo la struttura HTML e le classi.
+
+:: Guscio della pagina e gerarchia del contenuto
+
+Il layout ({code}layouts/{/code}) si occupa del guscio, il template ({code}templates/{/code}) del contenuto. Sono due cose separate:
+
+::* Cambiare solo intestazione e piè di pagina → tocca il layout
+::* Cambiare solo l'interno di una pagina → tocca il template
+::* Cambiare i colori → tocca le variabili CSS (vedi {link:assets.md|Risorse statiche})
+
+Puoi anche copiare tutto l'HTML della pagina nel template e lasciare nel layout solo {code}$content{/code}, e funziona; ma allora, quando il nucleo aggiorna il layout (per esempio aggiunge un nuovo meta), resti indietro. {b}Se puoi limitarti a modificare il layout, non copiare il template.{/b}
+
+:: Le tre modalità della pagina iniziale
+
+La pagina iniziale non è un template fisso; dipende da come è configurata «Pagina iniziale» nel pannello di amministrazione:
+
+::table
+| Modalità | Resa |
+| --- | --- |
+| Predefinita | {code}templates/home.php{/code} |
+| Pagina Pages specificata | {code}templates/home-page.php{/code} (il contenuto viene dal contenuto della pagina) |
+| {code}config/home-*.php{/code} | {code}templates/home-custom.php{/code} (guscio; il contenuto lo restituisce quel file) |
+::end
+
+Sovrascrivere {code}home.php{/code} influisce solo sulla prima modalità. Se l'amministratore del sito cambia modalità, la tua sovrascrittura non vale più — è un comportamento previsto, non un bug.
+
+:: I partial propri dello skin
+
+Lo skin può avere i suoi {code}partials/{/code} e usarli nel layout direttamente con {code}require{/code}:
+
+::code php
+<?php require __DIR__ . '/../partials/header-ad.php'; ?>
+::end
+
+{b}I partial che non intendi sovrascrivere non hanno problemi a essere scritti così{/b}; ma se vuoi che anche questo partial possa essere sostituito da un altro skin (per esempio se hai creato una famiglia di skin), mettilo in {code}templates/{/code} e recuperalo con {code}Skins::template(){/code}:
+
+::code php
+<?php require \Nomen\Src\Skins::template('_site_sky'); ?>
+::end
+
+I due partial pubblici del nucleo ({code}_lang_picker{/code}, {code}_mobile_menu{/code}) usano esattamente questo metodo; gli skin possono sovrascriverli e i plugin possono riutilizzarli.
+
+:: Non modificare i file del nucleo
+
+{code}templates/{/code} e {code}public/css/{/code} sono del nucleo; se li modifichi nello skin, verranno sovrascritti al prossimo aggiornamento. Tutte le modifiche vanno nella cartella dello skin:
+
+::code
+skins/example/
+├── layouts/
+├── templates/
+├── partials/
+├── i18n/
+└── assets/          由 /skin-assets/example/ 发出
+::end
+
+:: Elenco di controllo
+
+::* [ ] Nei template sovrascritti non manca nessuna variabile
+::* [ ] {code}method{/code} / {code}action{/code} dei moduli, nomi dei campi e campo CSRF sono intatti
+::* [ ] Le tre modalità della pagina iniziale sono state provate una volta ciascuna
+::* [ ] Tornando allo skin predefinito, il sito funziona ancora normalmente (significa che la sovrascrittura non ha contaminato il nucleo)

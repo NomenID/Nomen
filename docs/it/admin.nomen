@@ -1,0 +1,110 @@
+<h1>Pannello di amministrazione</h1>
+
+{code}/admin{/code} è l'ingresso del pannello di amministrazione. L'interfaccia è una single-page app Vue, i dati passano da {code}/api/admin/*{/code}, ma {b}le pagine dei plugin sono ancora restituite come HTML dal server{/b},
+e vengono inserite nel pannello dalla shell.
+
+:: Barra laterale
+
+::table
+| Voce di menu | Indirizzo | A cosa serve |
+| --- | --- | --- |
+| Panoramica | {code}/admin{/code} | Statistiche, versione, attività recente, stato dei plugin |
+| Permessi | {code}/admin/permissions{/code} | Griglia gruppi × capacità, interruttore a tre stati: consenti / nega / predefinito |
+| Homepage | {code}/admin/homepage{/code} | Modalità homepage, titolo, pulsanti, link in fondo |
+| Utenti | {code}/admin/users{/code} | Elenco, ricerca, attiva/disattiva, cambio ruolo, assegnazione gruppi, dettagli |
+| App | {code}/admin/apps{/code} | App OAuth: crea, modifica, resetta il secret, elimina |
+| Metodi di accesso | {code}/admin/identities{/code} | Interruttori dei cinque metodi, metodo di accesso predefinito, metodo di verifica a due passaggi, gestione dei provider di terze parti |
+| Mount | {code}/admin/mounts{/code} | Indirizzi pubblici occupati dai plugin; il percorso è modificabile |
+| Richieste di recupero | {code}/admin/recovery{/code} | Revisione delle richieste |
+| Registro attività | {code}/admin/logs{/code} | Registrazioni di accessi e azioni, esportabile in CSV |
+| Impostazioni | {code}/admin/settings{/code} | Criteri di verifica a due passaggi, backend della cache e svuotamento, interruttore API del sito |
+| Dai plugin | {code}/admin/<slug>{/code} | Pagine registrate dai plugin, collocate sotto gruppi come "Contenuti" |
+::end
+
+Le pagine dei plugin sono registrate tramite {code}adminPages{/code} o {code}Admin::page(){/code}; testo della voce di menu e gruppo li fornisce il plugin.
+
+La voce di menu appare solo quando esiste la capacità corrispondente (ad esempio senza {code}users.manage{/code} "Utenti" non si vede), ma il filtro vero è sulle API: ogni
+{code}/api/admin/*{/code} ha il proprio middleware {code}can:<capacità>{/code}. Vedi {link:internals/permissions.md|Modello dei permessi}.
+
+:: Pagina permessi
+
+Griglia di gruppi e capacità. Le righe sono i gruppi, le colonne le capacità (quelle del core ci sono già, quelle registrate dai plugin compaiono automaticamente).
+
+::* Ciclo a tre stati nella cella: predefinito → consenti → nega → predefinito. {b}Nega ha sempre la precedenza su consenti{/b}, anche quando più gruppi coesistono.
+::* "Predefinito" viene da {code}config/permissions.php{/code}; le regole impostate vengono scritte nella tabella {code}group_rules{/code}; una cella con il punto è stata sovrascritta da una regola del database.
+::* I gruppi impliciti ({code}*{/code} / {code}user{/code}) sono solo visualizzati; non si possono assegnare né modificare le loro regole.
+::* Anche cambiare il gruppo {code}administrator{/code} in "nessun permesso" si può salvare — è la libertà del proprietario del sito; in seguito si può solo
+  {code}php bin/nomen group:assign <account> administrator{/code} per rimediare.
+
+:: Pagina utenti
+
+::* L'elenco è mostrato per UNID — {b}l'id autoincrementale non compare nell'interfaccia{/b}.
+::* Si può cercare per nome utente / email / UNID.
+::* "Nuovo utente" crea direttamente l'account: nome utente, email, nome visualizzato, password (lasciato vuoto viene generata); paese / regione, data di nascita e genere sono tutti facoltativi.
+   Un account creato da un admin è considerato attivo e non deve ricevere alcuna email di verifica.
+::* Se l'email è vuota, si usa {code}nome utente@0user.nomenid.org{/code} come indirizzo segnaposto (il campo email di OAuth non può restare vuoto),
+   e questo indirizzo viene trattato automaticamente come "mai inviare".
+::* Alla creazione si può spuntare "questo indirizzo è considerato attivato, ma a questo indirizzo non verrà mai inviata posta". Spuntandolo {code}users.email_send_disabled = 1{/code},
+   {b}nessuna email del sito verrà più consegnata a questo indirizzo{/b} ({code}Email::sendDetailed(){/code} lo blocca in modo centralizzato), adatto a indirizzi di test inesistenti.
+   Quando l'utente cambia e verifica da sé un nuovo indirizzo, il flag viene rimosso automaticamente; l'admin può anche attivarlo/disattivarlo manualmente nella pagina dei dettagli.
+::* Azioni su riga singola: disattiva / attiva, nomina admin / revoca admin. Queste due azioni emettono gli hook {code}admin.user.status_changed{/code} e
+  {code}admin.user.role_changed{/code}.
+::* Pagina dei dettagli: profilo, elenco email, dispositivi, stato della verifica a due passaggi, collegamenti di terze parti, {b}gruppi di permessi{/b} (spunta e salva, emette {code}admin.user.groups_changed{/code}), attività recente.
+::* Nella pagina dei dettagli si può {b}resettare la password{/b}: inserire una nuova password o lasciare vuoto per generarla, e spuntare "invia la nuova password alla sua email". Se l'email è marcata come mai-inviare,
+   o l'account non ha un indirizzo disponibile, non viene inviata — l'interfaccia spiega il motivo. Il reset revoca tutti i token OAuth dell'account e le altre sessioni.
+::* Il menu a tendina {b}verifica a due passaggi{/b} nella pagina dei dettagli può scegliere "mai attivare" ({code}users.two_factor_disabled = 1{/code}).
+   Questa voce prevale sui criteri del sito, adatta ad account il cui indirizzo è un segnaposto e che non possono ricevere il codice di verifica; quando l'utente modifica i criteri nelle impostazioni, la sovrascrittura viene annullata.
+::* {b}Elimina account{/b} appare solo nella pagina dei dettagli ed è disponibile solo per account normali entro 7 giorni dalla creazione (non si può eliminare sé stessi né un altro admin).
+   Prima dell'eliminazione, nome utente, email, paese, data di nascita e genere vengono scritti nel registro attività ({code}admin.user_delete{/code}), poi secondo il flusso di cancellazione vengono ripulite
+   le tabelle runtime senza chiavi esterne; l'hook {code}user.deleted{/code} scatta come sempre.
+::* I nomi delle colonne dell'esportazione CSV sono "ID / ID operatore / ID obiettivo", e i valori sono tutti UNID.
+
+:: Pagina app
+
+Per creare un'app si compila: nome, indirizzi di callback (più di uno, uno per riga), scopes, e se imporre PKCE.
+
+::* {code}client_secret{/code} {b}viene mostrato una sola volta{/b}; in seguito si può solo resettare.
+::* Resettare il secret rende subito non valido il vecchio secret.
+::* Eliminare un'app {b}non revoca i token già emessi{/b} (i token scadono naturalmente).
+
+:: Registro attività
+
+Registra accessi, cambio password, operazioni amministrative, modifiche alla verifica a due passaggi e simili. Si può filtrare per azione, categoria e tempo.
+
+{b}Non scrivere valori sensibili{/b}: password, token e chiavi sono vietati; il registro viene esportato e sottoposto a backup. In {code}ActivityLog{/code} c'è una blacklist di campi,
+anche i plugin devono evitarli quando scrivono nel registro.
+
+:: Pagina impostazioni
+
+::table
+| Sezione | Cosa si può modificare |
+| --- | --- |
+| Verifica a due passaggi all'accesso | {code}off{/code} / {code}new_device{/code} / {code}every_login{/code} |
+| Cache | {code}auto{/code} / {code}redis{/code} / {code}file{/code} / {code}db{/code}, e "svuota cache" (svuota solo il prefisso di questo sito) |
+| API del sito | Interruttore principale |
+| Homepage | Modalità, titolo, sottotitolo, pulsanti, link |
+| Metodi di accesso | Interruttori dei cinque metodi, metodo di accesso predefinito, metodo di verifica a due passaggi |
+::end
+
+Le modifiche hanno effetto immediato (salvate in {code}site_settings{/code}, alla richiesta successiva vengono lette dal database).
+
+:: Richieste di recupero
+
+La pagina di revisione mostra i dati compilati dall'utente, i materiali di prova, i risultati del confronto con il database e i fattori disponibili dell'account. Dopo l'approvazione viene inviato un link monouso.
+
+Dettagli in {link:recovery.md|Recupero account}.
+
+:: Punti ciechi
+
+::* {b}Il pannello non mostra l'id autoincrementale{/b}: per il troubleshooting usa gli UNID, non confrontare gli id nel database.
+::* {b}Stile delle pagine plugin{/b}: usa la famiglia di classi {code}a-*{/code}, non inventare una tua (entrerebbe in conflitto con il tema del pannello).
+::* {b}Il pannello non è adattato al mobile{/b}: sul telefono si usa a malapena; per le operazioni serie serve il desktop.
+::* {b}Multilingua del pannello{/b}: l'interfaccia è fissata in cinese ({code}tIn('zh-hans', ...){/code}). È una scelta voluta, non una traduzione mancante.
+::* {b}Cache del pannello{/b}: {code}/api/admin/*{/code} non viene memorizzato nella cache, ogni volta dati in tempo reale.
+
+:: Lista di controllo
+
+::* [ ] Almeno due account admin (se uno viene bloccato, l'altro resta)
+::* [ ] Le richieste di recupero hanno un processo di revisione chiaro (chi esamina, con che rapidità)
+::* [ ] Il registro attività ha una politica di conservazione (non deve crescere all'infinito)
+::* [ ] Le pagine dei plugin vengono visualizzate correttamente nel pannello

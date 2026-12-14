@@ -1,0 +1,118 @@
+<h1>バックアップと復元</h1>
+
+バックアップは{b}データベース{/b}と{b}ファイル{/b}の2つに分かれます。片方だけでも復元はできますが、何かが失われます——データベースがなければアカウントがすべて失われ、ファイルがなければアバター、証明資料、
+サイト設定がすべて失われます。
+
+:: データベースには何があるか
+
+バックアップ必須のテーブル：{code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}。
+
+再構築できるもの：{code}cache_items{/code}（キャッシュ）、{code}plugin_migrations{/code}（マイグレーション記録。失うとマイグレーションが再実行されます）。
+
+:: ファイルには何があるか
+
+::table
+| パス | 失うとどうなるか |
+| --- | --- |
+| {code}config/installed.php{/code} | インストール情報、DB資格情報、pepperがすべて失われ、サイトはすぐに使えなくなります |
+| {code}.env{/code} | 環境上書きがなくなり、既定値に戻ります（「設定がリセットされた」ように見えるかもしれません） |
+| {code}data/{/code} | OIDC秘密鍵、バックアップ、キャッシュファイル。{b}OIDC秘密鍵を失うことは鍵の交換と同じ{/b}で、発行済みのid_tokenはすべて検証に失敗します |
+| {code}public/assets/avatars/{/code} | ユーザーのアバター |
+| {code}public/assets/recovery/{/code} | 復元チケットの証明資料 |
+| {code}public/assets/develops/{/code} | サイトのアイコン、提供元のアイコン |
+| {code}config/plugins/*.json{/code} | プラグイン設定（マウントポイントのパスなど） |
+| {code}config/skins.php{/code} | スキンの選択 |
+::end
+
+{code}vendor/{/code}、{code}public/assets/dist/{/code}はバックアップ不要——リリースパッケージに含まれています。
+
+:: CLIを使う
+
+::code bash
+php bin/nomen backup                  # 既定でdata/backups/に書き込む
+php bin/nomen backup /tmp/nomen-bak    # ディレクトリを指定
+::end
+
+データベースだけをエクスポートします。MySQLは{code}.sql{/code}、SQLiteは{code}.sqlite{/code}を出力します。ファイルには「全サイトのアカウントとパスワードハッシュが含まれているので、webディレクトリに置かないでください」という警告が出ます。
+
+復元：
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <ファイル> --yes      # 確認を求めない
+::end
+
+復元は{b}既存のデータを上書きします{/b}。先にサイトを停止するか、少なくとも書き込みを止めてください。
+
+:: 手動バックアップ（より確実）
+
+CLIはデータベースしか扱いません。ホスト上ではこちらの手順がよく使われます：
+
+::code bash
+# 1. データベース
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<ユーザー> -p<pw> <データベース名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. ファイル（バックアップ不要なものを除外）
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code}によりInnoDBはテーブルをロックせずに一貫したスナップショットをエクスポートします。{b}外さないでください{/b}。
+::* バックアップファイルは{b}絶対にweb rootに置かないでください{/b}。{code}.sql{/code}は直接ダウンロードされてしまいます。
+::* エクスポートしたらすぐにサイズを確認してください：数KBの{code}.sql{/code}はほぼ空です（資格情報かデータベース名の誤り）。
+
+:: SQLiteサイト
+
+{code}database/nomen.sqlite{/code}は{b}単一のファイル{/b}なので、そのままコピーすればよいですが、書き込みがないことを確認してください：
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+{code}cp{/code}ではなく{code}.backup{/code}を使ってください——書き込み中のデータベースを{code}cp{/code}すると不整合になることがあります。
+
+:: 復元のリハーサル
+
+バックアップをリハーサルなしで行ってもバックアップしたことになりません。{b}四半期ごとにテスト環境で1回実行してください{/b}：
+
+::# 新しい空のデータベースを作成し、{code}.sql{/code}をインポートします。
+::# {code}config/installed.php{/code}の{code}db{/code}セクションをそこに向けます（またはサイト全体をコピーします）。
+::# ホームページを開き、表示できることを確認します。
+::# 既知のアカウントで1回ログインします——{b}この手順でpepperが一致しているかどうかがわかります{/b}。pepperが一致しないと、すべてのパスワードの検証が失敗します。
+::# {code}/special/version{/code}を開き、バージョン番号がバックアップ当日と一致するか確認します。
+
+ステップ4は最も見落とされがちです：データベースはバックアップしたがファイルはしていない、あるいは{code}installed.php{/code}のpepperとデータベース内のパスワードハッシュに使われているpepperが同じでない——サイトは開けても誰もログインできません。
+
+:: 復元の順序
+
+::code
+1. サイトを停止（またはメンテナンスモード）
+2. ファイルを復元（config/installed.phpは、それもバックアップから復元する場合を除き、先に触らない）
+3. データベースを復元
+4. キャッシュをクリア（data/cache/または管理画面から）
+5. php bin/nomen upgrade        # バックアップがコードより古い可能性があるので、マイグレーションを実行
+6. サイトを起動し、ホームページ / ログイン / バージョンページを確認
+::end
+
+ステップ5は省略できません：バックアップは先週のもので、コードは今日のものです。その間に新しいマイグレーションがあるかもしれません。{code}upgrade{/code}が補います。
+
+:: 別の場所への保管と保持
+
+::* 少なくとも3部保管：ローカル、別のマシン、オブジェクトストレージ。
+::* 保持ポリシーは「最悪の場合、いつ気づくか」で決めます。一般的には7日分の日次バックアップ + 4週分の週次 + 12か月分の月次です。
+::* {b}バックアップは暗号化してください{/b}。中には全サイトのアカウントとパスワードハッシュが含まれています。パスワードハッシュはハッシュとはいえ、pepperと一緒に漏えいすると大災害になります。
+::* バックアップファイル名に日付を含め、同じものを上書きしないでください。
+
+:: チェックリスト
+
+::* [ ] データベースとファイルの両方をバックアップした
+::* [ ] {code}config/installed.php{/code}と{code}.env{/code}がバックアップに入っている
+::* [ ] {code}data/{/code}（OIDC秘密鍵を含む）がバックアップに入っている
+::* [ ] アップロードディレクトリがバックアップに入っている
+::* [ ] バックアップがweb rootにない
+::* [ ] 復元のリハーサルを実施し、ログインできる
+::* [ ] バックアップの別場所コピーがある

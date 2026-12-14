@@ -1,0 +1,134 @@
+<h1>Menulis Plugin</h1>
+
+Plugin adalah sebuah direktori {code}plugins/<slug>/{/code} yang berisi {code}plugin.json{/code}. Memasang plugin tidak perlu mengubah kode inti: taruh ke {code}plugins/{/code}, lalu
+aktifkan dengan {code}php bin/nomen plugins enable <slug>{/code} (perintah itu menulis nama direktori ke {code}enabled{/code} pada {code}config/plugins.php{/code}).
+
+Halaman ini mulai dari repositori kerangka, lalu mengubahnya langkah demi langkah menjadi plugin yang berfungsi. Halaman-halaman berikut membahas manifes, hook, halaman, halaman admin, templat, slot front-end,
+migrasi, API, dan dukungan multibahasa.
+
+:: 1. Ambil kerangka
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+Atau cukup salin direktori itu. Kerangka sudah menyertakan satu halaman khusus, satu hook, dan satu lembar gaya:
+
+::code
+example/
+├── plugin.json            清單
+├── src/Plugin.php         boot + 鉤子處理函數
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+Aktifkan:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+Langkah ini menjalankan migrasi milik plugin, memanggil callback {code}install{/code} / {code}enable{/code} pada manifes, lalu menulis {code}config/plugins.php{/code}.
+Bisa juga langsung mengubah array {code}enabled{/code} pada berkas itu — efeknya sama, hanya callback yang dilewati.
+
+Kunjungi {code}/special/example{/code} untuk melihat tabel kecil bawaan kerangka; di bagian atas halaman masuk akan muncul satu baris pemberitahuan.
+
+::code bash
+php bin/nomen plugins list
+::end
+
+mendaftar semua plugin dan tiga statusnya: {code}aktif{/code} / {code}tidak aktif{/code} / {code}aktif tetapi gagal dimuat{/code}. Di atas baris yang gagal dimuat biasanya ada baris alasan, misalnya
+{code}memerlukan Nomen >=1.5.0, saat ini 1.3.10{/code}.
+
+:: 2. Apa yang terjadi saat permintaan masuk
+
+::# {code}public/index.php{/code} memanggil {code}Plugins::boot(){/code}.
+::# Membaca {code}enabled{/code} dari {code}config/plugins.php{/code}, mengurutkan sesuai {code}requires.plugins{/code}, lalu membaca setiap {code}plugins/<slug>/plugin.json{/code}.
+::# Memvalidasi {code}requires{/code} (versi Nomen, ekstensi PHP, plugin yang menjadi dependensi). Jika tidak terpenuhi, plugin dilewati, satu baris dicatat ke {code}error_log{/code}, dan tidak ada yang tampil di halaman.
+::# Mendaftarkan prefiks PSR-4 pada {code}autoload{/code}, memasang {code}hooks{/code}, {code}provides{/code}, {code}permissions{/code}, {code}settings{/code}, halaman, titik pasang, {code}assets{/code},
+  {code}schedule{/code}, lalu memanggil {code}boot{/code} paling akhir.
+::# Rute inti didaftarkan setelah rute plugin, jadi plugin tidak bisa menimpa pintu masuk seperti {code}/login{/code} atau {code}/oauth/*{/code}.
+
+{code}boot{/code} hanya berjalan sekali dan cocok untuk mendaftarkan rute, halaman admin, dan perintah CLI. {b}Jangan{/b} melakukan kueri basis data, mengirim email, atau menulis log di dalam {code}boot{/code} — ia berjalan pada setiap permintaan.
+
+:: 3. Perubahan pertama: ganti slug
+
+Slug pada kerangka adalah {code}example{/code}; menggantinya dengan nama sendiri (misalnya {code}bookmarks{/code}) menyentuh empat tempat:
+
+::table
+| Tempat | Yang diubah |
+| --- | --- |
+| Nama direktori | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}, {code}description{/code}, prefiks {code}autoload{/code}, dan nama kelas di {code}boot{/code} serta hook |
+| {code}src/Plugin.php{/code} | Baris {code}namespace Nomen\Plugin\Bookmarks;{/code} |
+| Pendaftaran {code}Assets{/code} | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}, sekaligus nama berkas asetnya |
+::end
+
+Prefiks namespace lazimnya adalah {code}Nomen\Plugin\<slug dengan huruf pertama kapital>{/code}, dengan direktori {code}src/{/code}. Nama kelas dan nama berkas harus cocok, kalau tidak PSR-4 tidak akan menemukannya.
+
+:: 4. Ubah halaman ini
+
+{code}renderStatus(){/code} pada {code}src/Plugin.php{/code} mengembalikan string HTML dan inti menaruhnya ke dalam kerangka halaman khusus:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<templat>', $data){/code} merender {code}templates/status.php{/code} dan mengembalikan hasilnya sebagai string. Data dikirim sebagai array asosiatif dan
+langsung dipakai sebagai variabel di templat (sudah di-{code}extract(){/code}).
+
+Semua keluaran di templat harus di-escape — itu syarat mutlak:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. Mengubah teks berarti mengubah kamus
+
+Kunci {code}t(){/code} adalah{b}kalimat asli bahasa Inggris{/b}, bukan pengenal pendek. {code}t('Bookmarks'){/code} ditampilkan apa adanya di situs Inggris; di situs Tionghoa ia
+mencari terjemahan {code}"Bookmarks"{/code} di {code}i18n/zh-hans.json{/code}; jika tidak ditemukan, kembali ke kalimat asli bahasa Inggris.
+
+Jadi menambah satu teks berarti dua hal: tulis {code}t('English sentence.'){/code} di kode, lalu tambahkan kalimat itu ke {code}i18n/en.json{/code} (kunci = nilai) dan
+{code}i18n/zh-hans.json{/code} (kunci = terjemahan Tionghoa). Bahasa lain yang belum ada hanya akan kembali ke bahasa Inggris, tidak akan error.
+
+:: 6. Men-debug
+
+::* {b}Layar putih / 500{/b}: periksa log kesalahan PHP ({code}/www/wwwlogs/<domain>.error.log{/code}; di lokal, lihat keluaran {code}php -S{/code}). Plugin yang gagal dimuat belum tentu kesalahan fatal; {code}plugins list{/code} akan menandainya.
+::* {b}Perubahan tidak berefek{/b}: jika opcache aktif dan pemeriksaan stempel waktu dimatikan, reload PHP-FPM; berkas PHP murni biasanya langsung berefek setelah disimpan dan dimuat ulang.
+::* {b}Rute 404{/b}: {code}Plugins::route(){/code} hanya berfungsi di dalam {code}boot{/code}; meski titik pasang sudah dideklarasikan di {code}plugin.json{/code}, rutenya tetap harus didaftarkan sendiri.
+::* {b}Hook tidak berjalan{/b}: pertama pastikan plugin berstatus {code}aktif{/code} dengan {code}php bin/nomen plugins list{/code}, lalu periksa apakah nama kelas dan metode pada {code}hooks{/code} di manifes sudah benar.
+
+:: 7. Hal yang tidak boleh dilakukan
+
+::* {b}Jangan ALTER tabel inti.{/b} Struktur tabel inti bukan API plugin dan berubah saat upgrade. Untuk menyimpan data, gunakan tabel milik plugin sendiri (lihat
+  {link:migrations.md|Migrasi dan perintah}).
+::* {b}Jangan memasukkan {code}vendor/{/code} ke direktori plugin.{/b} Pasang dependensi di akar proyek; plugin langsung memakai autoloader.
+::* {b}Jangan menulis rahasia, Token, atau kata sandi ke {code}ActivityLog{/code} atau isi notifikasi.{/b} Area admin dan ekspor CSV sama-sama akan membawanya keluar.
+::* {b}Plugin berjalan dengan PHP berhak penuh{/b}, setara dengan kode situs. Hanya pasang plugin yang tepercaya.
+
+:: Selanjutnya
+
+::table
+| Ingin melihat | Ke mana |
+| --- | --- |
+| Setiap kolom {code}plugin.json{/code} | {link:manifest.md|Kolom manifes} |
+| Menulis deskripsi, mendaftarkan sintaks | {link:../nomencode.md|NomenCode} |
+| Memasang hook untuk mengubah perilaku | {link:hooks.md|Hook} |
+| Menambah halaman, rute, dan pintu masuk publik | {link:pages-and-routes.md|Halaman dan rute} |
+| Menambah halaman admin | {link:admin-pages.md|Halaman admin} |
+| Menempelkan UI ke halaman front-end | {link:ui-slots.md|Slot front-end} |
+| Templat dan aset statis | {link:templates-and-assets.md|Templat dan aset} |
+| Membuat tabel, menjalankan migrasi, mendaftarkan perintah | {link:migrations.md|Migrasi dan perintah} |
+| Mengaktifkan, menonaktifkan, mencopot, mengupgrade | {link:lifecycle.md|Siklus hidup} |
+| Menambah modul ke {code}/nomen-api{/code} | {link:api.md|API situs} |
+| Multibahasa | {link:i18n.md|Multibahasa} |
+| Rilis | {link:release.md|Rilis} |
+::end

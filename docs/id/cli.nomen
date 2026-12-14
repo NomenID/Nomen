@@ -1,0 +1,157 @@
+<h1>Baris Perintah</h1>
+
+{code}php bin/nomen{/code} adalah satu-satunya pintu masuk. Semua perintah dijalankan di direktori akar situs dan perlu dapat membaca {code}config/installed.php{/code}.
+
+::code bash
+php bin/nomen help
+::end
+
+:: Semua perintah
+
+::table
+| Perintah | Fungsi |
+| --- | --- |
+| {code}install{/code} | Instalasi baris perintah (interaktif) |
+| {code}upgrade{/code} | Menjalankan migrasi inti, mengisi UNID, memperbarui catatan versi |
+| {code}migrate{/code} | Menjalankan migrasi inti saja (tanpa memperbarui nomor versi) |
+| {code}deploy <包.zip> [--dry-run]{/code} | Deploy manual: memasang paket lokal, aturan yang sama dengan pembaruan otomatis |
+| {code}deploy:exclude{/code} | Mencetak parameter pengecualian rsync (aturan dari {code}src/PackageRules.php{/code}) |
+| {code}update check\|run\|status\|reset{/code} | Pembaruan otomatis: periksa, pasang, lihat status, hapus catatan kegagalan |
+| {code}doctor{/code} | Pemeriksaan: basis data, izin direktori, pepper, ekstensi, direktori skin/plugin |
+| {code}plugins list{/code} | Mencetak daftar tiga status plugin dan perintah yang didaftarkan olehnya |
+| {code}plugins migrate [slug]{/code} | Menjalankan migrasi plugin |
+| {code}plugins <命令>{/code} | Menjalankan perintah yang didaftarkan plugin (misalnya {code}pages:import{/code}) |
+| {code}schedule run{/code} | Menjalankan tugas terjadwal yang jatuh tempo pada menit ini (dipanggil crontab setiap menit) |
+| {code}schedule list{/code} | Mencetak daftar tugas, waktu terakhir/berikutnya, crontab yang perlu ditambahkan |
+| {code}user:passwd <用户>{/code} | Mengubah kata sandi |
+| {code}user:promote <用户>{/code} | Menjadikan administrator |
+| {code}user:demote <用户>{/code} | Mencabut administrator |
+| {code}group:assign <用户> <组>{/code} | Menambahkan pengguna ke grup izin (boleh beberapa grup; kemampuan diambil sebagai gabungan) |
+| {code}group:remove <用户> <组>{/code} | Menghapus dari grup |
+| {code}group:list{/code} | Mencetak daftar grup, jumlah anggota, kemampuan yang dijabarkan |
+| {code}perms:list{/code} | Mencetak daftar semua kemampuan yang terdaftar (termasuk yang didaftarkan plugin) |
+| {code}auth:reset{/code} | Mengembalikan kelima cara masuk ke aktif (cadangan saat semuanya dimatikan) |
+| {code}backup [目录]{/code} | Mencadangkan basis data |
+| {code}restore <文件> [--yes]{/code} | Memulihkan basis data |
+::end
+
+:: Skenario umum
+
+::: Pemeriksaan dulu setelah instalasi
+
+::code bash
+php bin/nomen doctor
+::end
+
+Akan dilaporkan: apakah basis data dapat terhubung, izin direktori, apakah pepper masih nilai bawaan, algoritma hash kata sandi (termasuk penurunan otomatis), ekstensi opsional,
+dan apakah direktori skin dan plugin dapat dibaca.
+{b}Jalankan sekali setelah pindah mesin, setelah upgrade, dan sebelum terjadi hal aneh.{/b}
+
+::: Administrator mengunci diri di luar
+
+::code bash
+# 密码忘了但有 SSH
+php bin/nomen user:passwd yunyun
+
+# 权限没了
+php bin/nomen user:promote yunyun
+
+# 五种登录方式全被关掉了
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} akan meminta kata sandi baru tanpa menampilkannya (tidak ada gema).
+
+::: Upgrade
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} bersifat idempoten: migrasi yang sudah dijalankan tidak dijalankan ulang; UNID hanya diisi untuk yang kosong.
+
+::: Deploy manual (memasang paket lokal)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+::end
+
+Menggunakan {code}UpdatePackage{/code} yang sama dengan pembaruan otomatis: aturan "file mana yang tidak boleh disentuh" yang sama ({code}src/PackageRules.php{/code}),
+pratinjau yang sama, cadangan file yang sama. Daftar "dilewati" yang dicetak {code}--dry-run{/code} adalah hal-hal milik situs sendiri ({code}config/{/code}, {code}vendor/{/code},
+direktori unggahan…).
+
+Opsi: {code}--yes{/code} menghilangkan konfirmasi (untuk skrip), {code}--sha256=<值>{/code} memverifikasi sumber, {code}--no-backup{/code} / {code}--no-migrate{/code} melewati langkah terkait (tidak disarankan).
+
+Jika benar-benar harus memakai rsync, jangan salin parameter pengecualian secara manual:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Ia mencetak satu baris parameter rsync siap pakai; aturannya seinduk dengan logika pemasangan paket. Intinya hanya satu: seluruh {code}config/{/code} dikecualikan, hanya {code}config/app.php{/code} yang diizinkan.
+
+::: Perintah plugin
+
+::code bash
+php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: Tugas terjadwal
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+Di server, crontab memanggil {code}schedule run{/code} setiap menit. Setelah dikonfigurasi, gunakan {code}schedule list{/code} untuk melihat waktu detak jantung;
+jika tidak berjalan, periksa sesuai baris yang dicetaknya. Detail lihat{link:ops/schedule.md|Tugas terjadwal}.
+
+::: Cadangan
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+Hanya menangani basis data. File ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, direktori unggahan) harus dicadangkan terpisah;
+lihat {link:integrate/backup-restore.md|Cadangan dan pemulihan}.
+
+:: Kode keluar
+
+::table
+| Kode | Arti |
+| --- | --- |
+| 0 | Berhasil |
+| 1 | Gagal (lihat stderr) |
+::end
+
+Sebelum merangkai dengan {code}&&{/code} di dalam skrip, pastikan dulu perintah sebelumnya benar-benar mengembalikan 0 — {code}doctor{/code} juga mengembalikan 1 saat menemukan masalah.
+
+:: Di CI / kontainer
+
+::code bash
+php bin/nomen upgrade --yes     # 非交互
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} bersifat interaktif; di kontainer lebih praktis memakai variabel lingkungan + {code}installed.php{/code} yang ditulis pemasang.
+
+:: Jebakan
+
+::* {b}Dijalankan di direktori yang salah{/b}: {code}bin/nomen{/code} mencari konfigurasi berdasarkan {code}dirname(__DIR__){/code}; {code}php /path/bin/nomen{/code} dari tempat lain juga bisa berjalan,
+   tetapi pastikan {code}config/{/code} ada di sampingnya.
+::* {b}Tidak mencadangkan sebelum {code}upgrade{/code}{/b}: ia mengubah struktur tabel; jika terjadi masalah, hanya cadangan yang bisa diandalkan.
+::* {b}{code}restore{/code} menimpa tanpa konfirmasi{/b}: secara bawaan ia bertanya; {code}--yes{/code} melewatinya. Gunakan {code}--yes{/code} di dalam skrip dengan sangat hati-hati.
+::* {b}PHP yang dipakai CLI dan FPM bukan yang sama{/b}: ekstensi dan versinya mungkin berbeda. Cocokkan dengan {code}which php{/code} dan versi FPM di panel.
+
+:: Daftar periksa
+
+::* [ ] Menjalankan {code}doctor{/code} setelah instalasi
+::* [ ] Mencadangkan sebelum upgrade
+::* [ ] Memeriksa kode keluar di dalam skrip
+::* [ ] Dapat masuk setelah {code}user:passwd{/code}

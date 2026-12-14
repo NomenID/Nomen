@@ -1,0 +1,142 @@
+<h1>Kebijakan keamanan</h1>
+
+Halaman ini menjelaskan "setelan bawaan mana yang terkait keamanan dan sebaiknya tidak diutak-atik". Hal-hal tingkat penerapan (nginx, izin, cadangan) ada di
+{link:integrate/reverse-proxy.md|Reverse proxy} dan {link:integrate/backup-restore.md|Cadangan dan pemulihan}.
+
+:: Hash kata sandi
+
+Algoritme dan parameternya ada di {code}config/passwords.php{/code}, bawaan {code}auto{/code}: jika host punya Argon2id dan {code}memory_limit{/code} cukup
+(PHP butuh 64 MiB secara bawaan), Argon2id digunakan; jika tidak, otomatis turun ke bcrypt.
+
+::* Host dengan memori rendah tidak perlu langsung beralih ke bcrypt: menurunkan Argon2id ke parameter minimum OWASP,
+  {code}'memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1{/code}, lebih hemat.
+  Perhatikan: ini hanya memengaruhi hash baru; hash Argon2id yang sudah ada tetap mengalokasikan memori sesuai {code}memory_cost{/code}-nya sendiri saat diverifikasi.
+::* PHP yang dibangun sama sekali tanpa Argon2 turun ke bcrypt, dengan baris {code}[SECURITY] 密码哈希配置已降级{/code} di log;
+  kesehatan situs menandainya sebagai {code}recommended{/code}.
+::* Pada jalur bcrypt, pepper dipakai melalui pra-hash HMAC-SHA-384, sehingga pemotongan 72 byte bcrypt terhindarkan.
+::* Mengganti algoritme / parameter{b}tidak mengunci pengguna lama{/b}: verifikasi mengikuti algoritme hash yang tersimpan di database.
+::* Hash lama ditulis ulang otomatis saat masuk berhasil ({code}upgrade => 'on_login'{/code}); hash lama tanpa pepper mengikuti jalur yang sama.
+  Mengaturnya ke {code}off{/code} hanya menunggu pengguna mengganti kata sandi sendiri.
+::* {b}Jangan panggil {code}password_hash{/code} langsung di kontroler{/b}; gunakan {code}Nomen\Src\Password{/code} secara seragam, jika tidak ada hash yang terlewat saat algoritme berubah.
+
+:: Pepper
+
+Pepper ditambahkan setelah teks polos (Argon2id) atau dipakai sebagai kunci HMAC (bcrypt); tidak pernah disimpan di database.
+
+::* Ia berada di {code}APP_PEPPER{/code} dalam {code}.env{/code} (atau {code}pepper{/code} dalam {code}installed.php{/code}).
+::* {b}Jangan pernah mengubahnya setelah ada pengguna{/b}: mengubahnya membuat semua pemeriksaan kata sandi gagal dan tidak bisa di-rollback.
+::* Saat tidak diatur, saat mulai berjalan log menulis {code}[SECURITY] APP_PEPPER 未配置{/code}.
+
+:: CSRF
+
+Setiap formulir POST membawa token, dikeluarkan oleh {code}Csrf::field(){/code} dan diperiksa oleh {code}Csrf::verify(){/code}.
+
+::* Penangan POST milik plugin sendiri harus memanggil {code}Csrf::verify(){/code} sendiri; lapisan routing tidak melakukannya.
+::* Modul tulis API situs juga harus memvalidasi (inti hanya menegakkan izin baca).
+::* Saat formulir admin memakai {code}data-admin-ajax{/code}, lapisan luar mengambil alih token, tetapi{b}formulir tetap perlu {code}Csrf::field(){/code}{/b}.
+
+:: Perlindungan masuk
+
+::table
+| Setelan | Bawaan | Tujuan |
+| --- | --- | --- |
+| {code}login_captcha_threshold{/code} | 5 | Captcha diminta begitu percobaan masuk satu IP per menit melebihi nilai ini |
+| {code}login_ip_hard_limit{/code} | 20 | Batas keras per IP per menit; di atasnya, permintaan ditolak langsung |
+| {code}login_failed_method_ttl{/code} | 900 | Berapa lama pengingat "metode itu baru saja gagal" disimpan |
+| {code}two_factor_pending_ttl{/code} | 600 | Masa berlaku sesi verifikasi dua langkah yang menunggu |
+::end
+
+Pembatasan laju dihitung per{b}IP{/b}. Dengan CDN di depan, IP asli harus diteruskan; jika tidak, satu kantor berbagi satu bucket pembatasan laju.
+
+:: Batas laju API
+
+::table
+| Titik akhir | Batas |
+| --- | --- |
+| {code}POST /oauth/token{/code} | 30 per menit per IP |
+| {code}GET /api/userinfo{/code} | 60 per menit per IP |
+| {code}GET /api/token-info{/code} | 30 per menit per IP |
+| {code}GET /api/version{/code} | 60 per menit per IP |
+| {code}GET /auth/<slug>/redirect{/code} | 120 per menit per IP |
+::end
+
+Melebihi batas mengembalikan 429 dengan {code}Retry-After{/code}.
+
+:: Sesi
+
+::table
+| Item | Nilai |
+| --- | --- |
+| Pengunjung yang belum masuk | {code}session_lifetime{/code} (2 jam) |
+| Masa berlaku bergulir setelah masuk | {code}login_ttl{/code} (30 hari, diperbarui setiap kunjungan) |
+| Batas keras setelah masuk | {code}login_max_ttl{/code} (90 hari, dihitung dari saat masuk) |
+| Perangkat publik | Cookie sesi browser, tidak berlaku saat browser ditutup |
+::end
+
+{code}gc_maxlifetime{/code} PHP dinaikkan ke 90 hari (PHP hanya bisa mengaturnya secara global), jadi data sisi server untuk sesi anonim juga disimpan 90 hari.
+
+:: Token
+
+::* Token access / refresh{b}hanya disimpan sebagai hash{/b}; teks polos hanya dikembalikan pada satu-satunya momen penerbitan.
+::* Kode otorisasi 10 menit, access 1 jam, refresh 180 hari.
+::* Satu refresh langsung membuat token lama tidak berlaku (rotasi).
+::* {code}sub{/code} dibuat per aplikasi; akun tidak bisa disilangkan antara aplikasi.
+
+:: Header respons
+
+Diatur global di {code}public/index.php{/code}:
+
+::code
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+::end
+
+HSTS ditambahkan seragam oleh nginx dan tidak diulang di kode. {b}Jangan mengetatkan CSP sampai melarang skrip inline{/b} — tata letak punya skrip inline pencegah kedip,
+dan memblokirnya menyebabkan layar putih.
+
+:: Unggahan
+
+::* Avatar: 135×135, batas 2MB, jatuh di {code}public/assets/avatars/{/code}.
+::* Dokumen pendukung jatuh di {code}public/assets/recovery/{/code}, 1MB per berkas, maksimal 5.
+::* Aset statis plugin hanya melayani tipe di daftar putih (css/js/gambar/font/json) dan jalur tidak bisa keluar dari {code}assets/{/code}.
+::* {b}Direktori unggahan tidak boleh mengeksekusi PHP{/b}: {code}.php{/code} di bawah {code}public/assets/*{/code} harus ditolak eksekusinya oleh nginx.
+
+:: Sakelar debug
+
+{code}APP_DEBUG{/code} dalam {code}.env{/code}: saat aktif, halaman 500 menyertakan jenis pengecualian, baris file, dan jejak tumpukan.
+
+{b}Matikan di produksi. Selalu.{/b} Periksa sebelum pengiriman:
+
+::code bash
+grep -i '^APP_DEBUG' .env
+::end
+
+:: Plugin dan skin
+
+Plugin berjalan dengan PHP berizin penuh, dan templat skin di-{code}require{/code} langsung. {b}Memasang ekstensi pihak ketiga berarti menyerahkan hak tingkat kode situs padanya{/b},
+hanya pasang yang Anda percaya. Invarian inti (kata sandi, verifikasi dua langkah, peninjauan pemulihan){b}tidak diekspos sebagai hook yang bisa mengubah hasil{/b}.
+
+:: Kebijakan kata sandi
+
+Tidak ada aturan kompleksitas yang dipaksakan (panjang, kelas karakter) — aturan semacam itu memberi sedikit manfaat nyata dan melahirkan {code}Password1!{/code}.
+Yang benar-benar penting:
+
+::* Argon2id (bcrypt saat host tidak mendukungnya) + pepper;
+::* Pembatasan laju masuk + captcha;
+::* Verifikasi dua langkah opsional;
+::* Alur pemulihan akun memerlukan peninjauan manual.
+
+Untuk menambahkan aturan sendiri, tambahkan validasi di {code}handleRegister{/code}; hashing dilakukan melalui {code}Nomen\Src\Password{/code} secara seragam,
+jangan panggil {code}password_hash{/code} langsung di kontroler.
+
+:: Daftar periksa mandiri
+
+::* [ ] {code}APP_PEPPER{/code} acak, dicadangkan, dan tidak pernah diubah
+::* [ ] {code}APP_DEBUG{/code} mati di produksi
+::* [ ] CDN meneruskan IP asli (agar pembatasan laju bermakna)
+::* [ ] Direktori unggahan tidak mengeksekusi PHP
+::* [ ] Hanya plugin / skin tepercaya yang terpasang
+::* [ ] Verifikasi dua langkah aktif sesuai kebutuhan dan SMTP berfungsi
+::* [ ] File cadangan tidak ada di web root

@@ -1,0 +1,104 @@
+<h1>Merilis skin</h1>
+
+Skin adalah proyek independen: repositori sendiri, nomor versi sendiri, lisensi sendiri, tidak terikat dengan ritme rilis inti.
+
+:: Nomor versi
+
+{code}major.minor.patch{/code}, ditulis pada {code}version{/code} di {code}skin.json{/code}:
+
+::table
+| Digit | Kapan diubah |
+| --- | --- |
+| {code}patch{/code} | Mengubah warna, memperbaiki tata letak, mengganti teks |
+| {code}minor{/code} | Menambah sesuatu: override templat baru, opsi konfigurasi baru, parsial baru |
+| {code}major{/code} | Struktur tata letak berubah, atau tata letak tertentu dari inti versi lama tidak lagi didukung |
+::end
+
+:: Manifest
+
+::code json
+{
+    "name": "Example",
+    "version": "1.0.0",
+    "description": "A calm paper-like skin with a narrow column",
+    "license": "Apache-2.0",
+    "author": ["Your Name"]
+}
+::end
+
+::* {code}description{/code} adalah {b}teks asli dalam bahasa Inggris{/b}; saat dirender melewati {code}t(){/code}, dan terjemahannya diletakkan di {code}i18n/<bahasa>.json{/code}.
+::* {code}license{/code} ditulis dengan pengenal SPDX dan harus sesuai dengan teks lengkap {code}LICENSE{/code} di direktori.
+::* {code}slug{/code} adalah nama direktori itu sendiri; tidak perlu ditulis ke manifest.
+
+:: Aturan pengaktifan
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'example',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+::* {code}default{/code} adalah skin bawaan situs; variabel lingkungan {code}DEFAULT_SKIN{/code} lebih diutamakan.
+::* {code}enabled{/code} adalah daftar skin yang diizinkan; halaman pengaturan pengguna hanya menampilkan ini. Jika kunci ini tidak ditulis sama sekali, berarti tanpa batasan.
+::* {b}Jika {code}default{/code} menunjuk ke skin yang tidak ada, otomatis jatuh ke skin pertama yang tersedia di daftar{/b}; situs tidak akan menjadi layar putih.
+::* Pilihan pengguna sendiri yang diutamakan: pengaturan akun → cookie → bawaan situs. Jadi jika admin mengganti skin bawaan, pengguna lama tetap melihat skin yang mereka pilih.
+
+:: Memasang
+
+Unduh zip dari Release, ekstrak ke {code}skins/{/code} situs, pastikan {code}skins/example/skin.json{/code} ada; lalu tulis {code}example{/code} ke {code}enabled{/code}.
+
+CSS / JS diletakkan di {code}assets/{/code} milik skin; inti mengirimkannya dari {code}/skin-assets/example/{/code}, tidak perlu disalin ke {code}public/{/code}. Di tata letak, gunakan
+{code}Skins::assetUrl($self, 'file.css'){/code} untuk membuat alamatnya.
+
+:: Sebelum rilis
+
+::code bash
+# 1. 清单能读
+php bin/nomen doctor
+
+# 2. 25 份词条齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find skins/example -name '*.php' -exec php -l {} \;
+::end
+
+Lalu telusuri daftar ini satu per satu secara manual:
+
+::* [ ] Beranda (sekali untuk masing-masing tiga mode)
+::* [ ] {code}/login{/code} {code}/register{/code} (formulir bisa dikirim)
+::* [ ] {code}/special/version{/code} {code}/special/lang{/code}
+::* [ ] {code}/dashboard{/code} {code}/settings{/code} setelah masuk ({code}app{/code} layout)
+::* [ ] {code}/admin{/code} ({code}admin-app{/code} layout)
+::* [ ] Mode terang / gelap, periksa sekali masing-masing
+::* [ ] Bahasa Arab sekali untuk RTL
+::* [ ] Lebar ponsel sekali
+
+:: Komit dan rilis
+
+::code bash
+git tag v1.0.0
+git push origin main --tags
+::end
+
+Di catatan Release, tuliskan dengan jelas {b}perubahan yang terlihat{/b} (contoh: «halaman login diubah menjadi dua kolom, dan menumpuk di layar sempit»), jangan tulis judul commit.
+Skin tidak perlu situs unduhan terpisah; {code}git clone{/code} adalah cara pemasangannya.
+
+:: Distribusi dengan paket inti
+
+Dari skin resmi, saat ini hanya {code}nomen-2026{/code} yang dikirim bersama paket rilis ({code}nomen-ssr{/code} sejak 2026-11-25 diubah menjadi pemasangan manual). Agar skin pihak ketiga masuk paket, harus mengubah
+{code}$bundledSkins{/code} di {code}code-scripts/build-dist.php{/code} inti dan menerima bahwa «setiap situs baru akan membawanya». Umumnya tidak disarankan — skin adalah pilihan tampilan;
+lebih cocok jika admin sendiri yang clone.
+
+:: Periksa ulang setelah upgrade inti
+
+Saat inti menambah variabel tata letak baru, hook baru, atau templat baru, skin mungkin perlu diubah mengikutinya. Setelah upgrade, jalankan kembali daftar manual di atas, perhatikan khusus:
+
+::* Apakah meta di bagian atas halaman masih ada (apakah hook {code}layout.head{/code} diubah)
+::* Apakah halaman plugin masih tampil normal (apakah rantai pencarian templat plugin berubah)
+::* Apakah admin masih bisa diakses (jalur aset layout {code}admin-app{/code})
+
+{b}Skin yang rusak biasanya kelihatan sangat menakutkan{/b} (seluruh situs 500 atau semua gaya hilang), jadi saat upgrade inti, skin resmi harus diuji bersamaan.

@@ -1,0 +1,112 @@
+<h1>Menimpa Template</h1>
+
+Cara skin mengubah tampilan adalah {b}meletakkan file dengan nama yang sama{/b}. Saat inti merender {code}login{/code}, ia mencari di direktori skin terlebih dahulu: jika menemukan punyamu, ia memakainya; jika tidak, ia memakai punya inti.
+
+:: Urutan pencarian
+
+{code}Response::view('login', $data){/code}:
+
+::# di skin saat ini {code}skins/<skin>/templates/login.php{/code}
+::# di skin bawaan {code}skins/<default>/templates/login.php{/code}
+::# di inti {code}templates/login.php{/code}
+
+Template plugin ({code}@<slug>/<name>{/code}) punya satu lapisan lagi:
+
+::# skin saat ini {code}skins/<skin>/templates/@example/list.php{/code}
+::# skin bawaan {code}skins/<default>/templates/@example/list.php{/code}
+::# plugin itu sendiri {code}plugins/example/templates/list.php{/code}
+
+Karena itu skin bisa {b}menyatukan tampilan template plugin juga{/b} — inilah kunci agar plugin dan skin bisa dipelihara secara terpisah.
+
+:: Apa yang ditimpa
+
+::table
+| Yang ingin diubah | Penimpaan | Keterangan |
+| --- | --- | --- |
+| Tata letak halaman masuk | {code}templates/login.php{/code} | Nama kolom formulir dan {code}action{/code} tidak boleh diubah; jika diubah, masuk login jadi rusak |
+| Halaman pendaftaran | {code}templates/register.php{/code} | Sama seperti di atas |
+| Beranda | {code}templates/home.php{/code} | Kalau hanya soal tata letak, lebih mudah mengubah judul dan tombol dari "Beranda" di panel admin |
+| Kulit halaman khusus | {code}templates/special.php{/code} | Halaman versi dan halaman lisensi sama-sama memakainya |
+| Empat halaman pemulihan akun | {code}templates/recovery*.php{/code} | Keempatnya satu kelompok; mengubah satu berarti mengubah semuanya |
+::end
+
+Variabel apa saja yang tersedia di setiap template, lihat {link:../templates/index.md|Referensi template} — dokumen itu dihasilkan dari semua titik pemanggilan {code}Response::view(){/code}, jadi lebih andal daripada daftar yang ditulis tangan.
+
+:: Variabel diberikan oleh pemanggil
+
+Variabel dalam template berasal dari array {code}Response::view('login', [...]){/code} itu; skin tidak bisa meminta variabel tambahan dari mana pun. Kalau ingin template punya satu variabel lagi, mau tidak mau kode inti yang diubah — jadi {b}saat menimpa template, pakailah variabel aslinya apa adanya{/b}, jangan menambah sendiri.
+
+Satu contoh nyata (variabel {code}templates/login.php{/code}):
+
+::code php
+/**
+ * @var string $error
+ * @var bool $success
+ * @var string $redirect_to
+ * @var bool $requireCaptcha
+ * @var array $failedMethods
+ * @var array $methods
+ */
+::end
+
+Saat mengubah tata letak, pertahankan semua variabel ini dan ubah hanya struktur HTML dan class-nya.
+
+:: Kulit halaman dan hierarki isi
+
+Layout ({code}layouts/{/code}) mengurus kulit, template ({code}templates/{/code}) mengurus isi. Dua hal yang terpisah:
+
+::* Hanya mengubah header dan footer → ubah layout
+::* Hanya mengubah bagian dalam satu halaman → ubah template
+::* Mengubah warna → ubah variabel CSS (lihat {link:assets.md|Aset statis})
+
+Kamu juga bisa menyalin seluruh HTML halaman ke template dan menyisakan {code}$content{/code} saja di layout, itu tetap jalan; tetapi begitu inti memperbarui layout (misalnya menambah meta baru), kamu tertinggal. {b}Kalau cukup dengan mengubah layout, jangan salin template-nya.{/b}
+
+:: Tiga mode beranda
+
+Beranda bukan satu template tetap; tergantung bagaimana "Beranda" diatur di panel admin:
+
+::table
+| Mode | Rendering |
+| --- | --- |
+| Bawaan | {code}templates/home.php{/code} |
+| Halaman Pages tertentu | {code}templates/home-page.php{/code} (isi berasal dari konten halaman) |
+| {code}config/home-*.php{/code} | {code}templates/home-custom.php{/code} (kulit; isi dikembalikan oleh file itu) |
+::end
+
+Menimpa {code}home.php{/code} hanya memengaruhi mode pertama. Kalau pengelola situs mengganti mode, penimpaanmu tidak berlaku lagi — itu perilaku yang diharapkan, bukan bug.
+
+:: Parsial milik skin sendiri
+
+Skin boleh punya {code}partials/{/code} sendiri, dan langsung {code}require{/code} di layout:
+
+::code php
+<?php require __DIR__ . '/../partials/header-ad.php'; ?>
+::end
+
+{b}Parsial yang tidak berencana ditimpa tidak masalah ditulis begini{/b}; tetapi kalau parsial ini juga ingin bisa digantikan skin lain (misalnya kamu membuat keluarga skin), letakkan di {code}templates/{/code} dan ambil dengan {code}Skins::template(){/code}:
+
+::code php
+<?php require \Nomen\Src\Skins::template('_site_sky'); ?>
+::end
+
+Dua parsial publik inti ({code}_lang_picker{/code} dan {code}_mobile_menu{/code}) persis memakai cara ini; skin bisa menimpanya, plugin juga bisa memakai ulang.
+
+:: Jangan ubah file inti
+
+{code}templates/{/code} dan {code}public/css/{/code} milik inti; kalau diubah di skin, keduanya akan tertimpa pada pembaruan berikutnya. Semua perubahan taruh di direktori skin:
+
+::code
+skins/example/
+├── layouts/
+├── templates/
+├── partials/
+├── i18n/
+└── assets/          由 /skin-assets/example/ 发出
+::end
+
+:: Daftar periksa
+
+::* [ ] Tidak ada satu variabel pun yang hilang dari template yang ditimpa
+::* [ ] {code}method{/code} / {code}action{/code} formulir, nama kolom, dan kolom CSRF tidak diubah
+::* [ ] Ketiga mode beranda masing-masing sudah dicoba sekali
+::* [ ] Kembali ke skin bawaan, situs tetap normal (artinya penimpaan tidak mengotori inti)

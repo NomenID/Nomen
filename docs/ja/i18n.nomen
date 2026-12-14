@@ -1,0 +1,92 @@
+<h1>多言語</h1>
+
+サイトのインターフェースは {b}25 言語{/b} に対応しています（{code}locales/*.json{/code}）。キーは英語の原文そのものです。言語の切り替えで URL は変わりません。cookie とアカウント設定を使います。
+
+:: 言語の決定方法
+
+優先順位は高い順に:
+
+::# {code}?lang=<code>{/code} クエリパラメータ（互換用エントリポイント）
+::# アカウント設定（{code}users.locale{/code}）
+::# cookie
+::# ブラウザの {code}Accept-Language{/code}
+::# サイトの既定値（{code}app.language_default{/code}）
+
+{code}?lang={/code} は cookie に書き戻されるので、次回は付ける必要がありません。
+
+:: エントリの形式
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}キーは英語の原文{/b}であり、識別子ではありません。翻訳者は文を見れば文脈が分かります。
+::* {b}値が無い場合はフォールバック{/b}: 現在の言語 → 英語 → 原文。
+::* {b}プレースホルダーは {code}{:名字}{/code} の形で書きます{/b}。{code}--check{/code} は原文と訳文のプレースホルダーが一致するか確認します。
+::* {code}{:sitename}{/code} はグローバルなプレースホルダーで、サイト名に自動的に置き換えられます。呼び出し側で渡す必要はありません。
+
+:: 切り替えの入口
+
+::table
+| 入口 | 動作 |
+| --- | --- |
+| ヘッダーのセレクター（JS あり） | ドロップダウン。選択後 {code}/special/lang?select=<code>&rt=<当前页>{/code} へ移動 |
+| ヘッダーのセレクター（JS なし） | {code}/special/lang{/code} への通常リンク |
+| モバイルのドロワー | 入口は {code}/special/lang{/code} のみ。{b}ホームページは {code}rt{/code} を付けない{/b} |
+| {code}?lang=<code>{/code} | 即座に有効になり cookie を書き込む |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code} は言語を設定してから 303 で {code}/login{/code} に戻します。{code}rt{/code} はサイト内のパスのみ受け付けます。
+
+{b}ページのソースには {code}?lang={/code} リンクを出しません{/b}（SEO のため）。{code}?lang={/code} は互換用の入口にすぎません。
+
+:: 管理画面とメール
+
+::* {b}管理画面は中国語固定{/b}: 画面は {code}tIn('zh-hans', ...){/code} を使い、Vue の辞書は {code}zh-hans{/code} に固定されています。これは意図的な設計であり、翻訳漏れではありません。
+::* {b}メールは受信者の言語に従います{/b}: {code}I18n::emailLocale(){/code} はアカウント設定 → サイトの既定値の順に使います。言語をハードコードしないでください。
+
+:: エントリの追加
+
+::code bash
+php docs-internal/i18n/extract.php          # 生成/补齐
+php docs-internal/i18n/extract.php --check  # 验收
+::end
+
+{code}--check{/code} がすべて緑になって初めて完了です。次の項目を報告します:
+
+::table
+| 表示 | 意味 |
+| --- | --- |
+| {code}[缺] 代码里有、en 没有{/code} | 新しく書いたキーが辞書に入っていない |
+| {code}[悬] en 里有、代码里扫不到{/code} | 文言は変えたが古いキーが残っている。確認してから削除 |
+| {code}[缺条目] <语言> <键>{/code} | この言語ファイルにこのエントリが無い |
+| {code}[占位符不一致]{/code} | 原文と訳文の {code}{}{/code} が一致しない |
+::end
+
+{b}スキャンはリテラルしか認識しません{/b}: {code}t('Sign in'){/code} は拾えますが、{code}t($label){/code} は拾えません。なので文言を変数で組み立てないでください。
+
+:: 新しい言語を追加する
+
+::# {code}locales/languages.php{/code} に言語定義を追加します（code、名称、RTL かどうか）。
+::# {code}en.json{/code} を {code}<code>.json{/code} としてコピーし、翻訳します。
+::# {code}php docs-internal/i18n/extract.php --check{/code}。
+::# RTL 言語は {code}public/css/rtl.css{/code} がカバーしているか確認します。
+
+:: 落とし穴
+
+::* {b}既存キーの文言を変えると 25 言語ファイルすべてが動きます{/b}。変えたいときは新しいキーを追加し、古いキーは未使用のマークを付けてから削除します。
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b} だと抽出ツールが {code}'zh-hans'{/code} をキーとみなします。第2引数は純粋な変数のままにしてください。
+::* {b}{code}t(){/code} の出力は HTML として組み立てられます{/b}（{code}<a>{/code} を含むキーもあります）。文言中の {code}+{/code} などは問題になりませんが、挿入するパラメータは自分でエスケープしてください。
+::* {b}ページソース中の {code}?lang={/code}{/b}: {code}/special/lang{/code} への変更は SEO のためです。テンプレートに {code}?lang={/code} を戻さないでください。
+::* {b}翻訳品質の順序{/b}: まず中国語と英語を正しく書き、残りの言語は機械翻訳してから用語を人手で確認します。
+
+:: チェックリスト
+
+::* [ ] {code}--check{/code} がすべて緑
+::* [ ] 新しい言語が {code}languages.php{/code} にある
+::* [ ] RTL 言語のレイアウトのミラーリングが正しい
+::* [ ] メールは受信者の言語を使う
+::* [ ] テンプレートに中国語をハードコードしていない

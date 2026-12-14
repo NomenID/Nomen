@@ -1,0 +1,157 @@
+<h1>कमांड लाइन</h1>
+
+{code}php bin/nomen{/code} एकमात्र प्रवेश बिंदु है। सभी कमांड साइट की रूट निर्देशिका से चलते हैं और उन्हें {code}config/installed.php{/code} पढ़ना होता है।
+
+::code bash
+php bin/nomen help
+::end
+
+:: सभी कमांड
+
+::table
+| कमांड | कार्य |
+| --- | --- |
+| {code}install{/code} | कमांड लाइन इंस्टॉलेशन (इंटरैक्टिव) |
+| {code}upgrade{/code} | कोर माइग्रेशन चलाना, UNID भरना, संस्करण रिकॉर्ड अपडेट करना |
+| {code}migrate{/code} | केवल कोर माइग्रेशन चलाना (संस्करण संख्या बदले बिना) |
+| {code}deploy <包.zip> [--dry-run]{/code} | मैन्युअल डिप्लॉयमेंट: एक लोकल पैकेज इंस्टॉल करना, ऑटो-अपडेट के समान नियमों के साथ |
+| {code}deploy:exclude{/code} | rsync के बहिष्करण पैरामीटर प्रिंट करना (नियम {code}src/PackageRules.php{/code} से) |
+| {code}update check\|run\|status\|reset{/code} | ऑटो-अपडेट: जाँचना, इंस्टॉल करना, स्थिति देखना, असफल रिकॉर्ड साफ़ करना |
+| {code}doctor{/code} | स्वास्थ्य जाँच: डेटाबेस, निर्देशिका अनुमतियाँ, pepper, एक्सटेंशन, स्किन/प्लगइन निर्देशिकाएँ |
+| {code}plugins list{/code} | प्लगइन की तीन अवस्थाएँ और उनके पंजीकृत कमांड सूचीबद्ध करना |
+| {code}plugins migrate [slug]{/code} | प्लगइन माइग्रेशन चलाना |
+| {code}plugins <命令>{/code} | प्लगइन द्वारा पंजीकृत कमांड चलाना (जैसे {code}pages:import{/code}) |
+| {code}schedule run{/code} | इस मिनट में पूरी होने वाले निर्धारित कार्य चलाना (crontab हर मिनट कॉल करता है) |
+| {code}schedule list{/code} | कार्य, पिछला / अगला समय और जोड़ने योग्य crontab पंक्ति सूचीबद्ध करना |
+| {code}user:passwd <用户>{/code} | पासवर्ड बदलना |
+| {code}user:promote <用户>{/code} | एडमिन बनाना |
+| {code}user:demote <用户>{/code} | एडमिन पद हटाना |
+| {code}group:assign <用户> <组>{/code} | उपयोगकर्ता को अनुमति समूहों में जोड़ना (कई समूह संभव; क्षमताएँ संघ लेती हैं) |
+| {code}group:remove <用户> <组>{/code} | समूह से निकालना |
+| {code}group:list{/code} | समूह, सदस्य संख्या और विस्तारित क्षमताएँ सूचीबद्ध करना |
+| {code}perms:list{/code} | सभी पंजीकृत क्षमताएँ सूचीबद्ध करना (प्लगइन द्वारा पंजीकृत सहित) |
+| {code}auth:reset{/code} | पाँचों लॉगिन विधियाँ फिर से सक्षम करना (सब बंद हो जाने पर बैकअप विकल्प) |
+| {code}backup [目录]{/code} | डेटाबेस का बैकअप लेना |
+| {code}restore <文件> [--yes]{/code} | डेटाबेस पुनर्स्थापित करना |
+::end
+
+:: सामान्य परिदृश्य
+
+::: इंस्टॉल के बाद पहले स्वास्थ्य जाँच
+
+::code bash
+php bin/nomen doctor
+::end
+
+यह बताता है: डेटाबेस जुड़ सकता है या नहीं, निर्देशिका अनुमतियाँ, pepper डिफ़ॉल्ट मान है या नहीं, पासवर्ड हैश का एल्गोरिदम (स्वचालित डिग्रेड सहित), वैकल्पिक एक्सटेंशन,
+और स्किन व प्लगइन निर्देशिकाएँ पठनीय हैं या नहीं।
+{b}मशीन बदलने के बाद, अपग्रेड के बाद और कोई अजीब बात होने से पहले इसे एक बार चलाएँ।{/b}
+
+::: प्रशासक खुद को लॉकआउट कर बैठा
+
+::code bash
+# 密码忘了但有 SSH
+php bin/nomen user:passwd yunyun
+
+# 权限没了
+php bin/nomen user:promote yunyun
+
+# 五种登录方式全被关掉了
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} नया पासवर्ड पूछता है, बिना प्रदर्शित किए।
+
+::: अपग्रेड
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} आइडेम्पोटेंट है: चल चुके माइग्रेशन दोबारा नहीं चलते, और UNID केवल खाली स्थान भरता है।
+
+::: मैन्युअल डिप्लॉयमेंट (लोकल पैकेज इंस्टॉल करना)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+::end
+
+यह ऑटो-अपडेट के समान {code}UpdatePackage{/code} से गुजरता है: वही नियम «किन फ़ाइलों को नहीं छूना चाहिए» ({code}src/PackageRules.php{/code}),
+वही ड्राई-रन, वही फ़ाइल बैकअप। {code}--dry-run{/code} जो «छोड़ी गई» सूची प्रिंट करता है, वह बिल्कुल साइट की अपनी चीज़ें हैं ({code}config/{/code}, {code}vendor/{/code},
+अपलोड निर्देशिकाएँ...)।
+
+विकल्प: {code}--yes{/code} पुष्टि छोड़ता है (स्क्रिप्ट के लिए), {code}--sha256=<值>{/code} स्रोत सत्यापित करता है, {code}--no-backup{/code} / {code}--no-migrate{/code} संबंधित चरण छोड़ते हैं (अनुशंसित नहीं)।
+
+अगर rsync ही इस्तेमाल करना है, तो बहिष्करण पैरामीटर हाथ से न लिखें:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+यह rsync पैरामीटर की एक तैयार पंक्ति प्रिंट करता है; नियम पैकेज-इंस्टॉल लॉजिक के साथ एक ही स्रोत साझा करते हैं। मुख्य नियम बस एक है: {code}config/{/code} को पूरी तरह बाहर रखें, केवल {code}config/app.php{/code} को जाने दें।
+
+::: प्लगइन कमांड
+
+::code bash
+php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: निर्धारित कार्य
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+सर्वर पर crontab हर मिनट {code}schedule run{/code} कॉल करता है। कॉन्फ़िगर करने के बाद {code}schedule list{/code} से हार्टबीट समय देखें;
+अगर यह नहीं चला, तो उसके प्रिंट की गई पंक्ति के अनुसार जाँचें। विवरण {link:ops/schedule.md|निर्धारित कार्य} में।
+
+::: बैकअप
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+केवल डेटाबेस संभाला जाता है। फ़ाइलें ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, अपलोड निर्देशिका) अलग से बैकअप करनी होती हैं,
+देखें {link:integrate/backup-restore.md|बैकअप और पुनर्स्थापना}।
+
+:: एग्ज़िट कोड
+
+::table
+| कोड | अर्थ |
+| --- | --- |
+| 0 | सफलता |
+| 1 | विफलता (stderr देखें) |
+::end
+
+स्क्रिप्ट में {code}&&{/code} से कमांड जोड़ने से पहले पक्का करें कि पिछला कमांड वाकई 0 लौटाता है — {code}doctor{/code} भी समस्या मिलने पर 1 के साथ बाहर निकलता है।
+
+:: CI / कंटेनर में
+
+::code bash
+php bin/nomen upgrade --yes     # 非交互
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} इंटरैक्टिव है; कंटेनर में एनवायरनमेंट वेरिएबल्स के साथ इंस्टॉलर द्वारा लिखी गई {code}installed.php{/code} इस्तेमाल करना आसान है।
+
+:: सामान्य गलतियाँ
+
+::* {b}गलत निर्देशिका में चलाना{/b}: {code}bin/nomen{/code} कॉन्फ़िगरेशन {code}dirname(__DIR__){/code} से ढूँढता है; कहीं और से {code}php /path/bin/nomen{/code} भी चलता है,
+  बशर्ते {code}config/{/code} उसके पास हो।
+::* {b}{code}upgrade{/code} से पहले बैकअप नहीं{/b}: यह टेबल संरचनाएँ बदलता है; गड़बड़ होने पर सिर्फ़ बैकअप ही बचाता है।
+::* {b}{code}restore{/code} बिना पुष्टि के ओवरराइट करता है{/b}: डिफ़ॉल्ट रूप से पूछता है, {code}--yes{/code} छोड़ देता है; स्क्रिप्ट में {code}--yes{/code} इस्तेमाल करते समय अतिरिक्त सावधानी चाहिए।
+::* {b}CLI और FPM एक ही PHP इस्तेमाल नहीं करते{/b}: एक्सटेंशन और संस्करण अलग हो सकते हैं। {code}which php{/code} को पैनल में FPM संस्करण से मिलाएँ।
+
+:: जाँच सूची
+
+::* [ ] इंस्टॉल के बाद {code}doctor{/code} चलाया
+::* [ ] अपग्रेड से पहले बैकअप लिया
+::* [ ] स्क्रिप्ट में एग्ज़िट कोड जाँचे गए
+::* [ ] {code}user:passwd{/code} के बाद लॉगिन हो सकता है
