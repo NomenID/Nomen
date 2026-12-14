@@ -380,6 +380,7 @@ CREATE TABLE users (
   skin TEXT DEFAULT NULL,
   timezone TEXT DEFAULT NULL,
   dashboard_order TEXT DEFAULT NULL,
+  dashboard_hidden TEXT DEFAULT NULL,
   admin_columns TEXT DEFAULT NULL,
   password_hash TEXT NOT NULL DEFAULT '',
   display_name TEXT DEFAULT NULL,

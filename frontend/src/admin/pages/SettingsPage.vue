@@ -27,6 +27,7 @@ const checking = ref(false)
 const updating = ref(false)
 const browserChecking = ref(false)
 const browserResult = ref(null)
+const restoring = ref(false)
 const error = ref('')
 const data = ref(null)
 const form = reactive({
@@ -66,6 +67,28 @@ async function load() {
     error.value = t('Could not load the settings')
   } finally {
     loading.value = false
+  }
+}
+
+async function restoreCard(card) {
+  if (restoring.value || !data.value) return
+  const previous = data.value.removedDashboardCards || []
+  const nextCards = previous.filter((item) => item.id !== card.id)
+  data.value.removedDashboardCards = nextCards
+  restoring.value = true
+  try {
+    const result = await apiPost('/admin/dashboard/hidden', {
+      hidden: JSON.stringify(nextCards.map((item) => item.id)),
+    })
+    if (!result.success) {
+      data.value.removedDashboardCards = previous
+      window.Nomen.toast(result.message || t('Save failed'), 'error')
+    }
+  } catch {
+    data.value.removedDashboardCards = previous
+    window.Nomen.toast(t('Save failed'), 'error')
+  } finally {
+    restoring.value = false
   }
 }
 
@@ -619,6 +642,20 @@ onMounted(load)
             <button class="a-btn a-btn--ghost" type="button" @click="form.additional_terms.splice(i, 1)">{{ t('Remove') }}</button>
           </div>
           <button class="a-btn" type="button" @click="form.additional_terms.push(emptyTerm())">{{ t('Add') }}</button>
+        </AdminCard>
+
+        <AdminCard :title="t('Removed overview cards')">
+          <p v-if="!data.removedDashboardCards?.length" class="a-text a-text--muted">{{ t('No removed overview cards.') }}</p>
+          <div v-else>
+            <div
+              v-for="card in data.removedDashboardCards"
+              :key="card.id"
+              style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;"
+            >
+              <span>{{ card.label }}</span>
+              <button class="a-btn a-btn--sm" type="button" :disabled="restoring" @click="restoreCard(card)">{{ t('Restore') }}</button>
+            </div>
+          </div>
         </AdminCard>
 
         <AdminCard :title="t('Email')">

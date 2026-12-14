@@ -38,7 +38,7 @@ class AdminSettingsController
 
     public function index(): void
     {
-        Admin::requireAdmin();
+        $admin = Admin::requireAdmin();
 
         $policy = (string)Settings::get('security.login_2fa', 'off');
         if (!isset(self::LOGIN_2FA_OPTIONS[$policy])) {
@@ -65,6 +65,7 @@ class AdminSettingsController
             'apiEndpoint'      => rtrim((string)Brand::get('base_url'), '/') . '/nomen-api',
             'policies'         => Brand::configuredPolicies(),
             'additionalTerms'  => Brand::additionalTerms(),
+            'removedDashboardCards' => AdminController::removedDashboardCards((int)$admin['id']),
         ]));
     }
 

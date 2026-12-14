@@ -16,6 +16,7 @@ import AdminCard from '../components/AdminCard.vue'
 import AdminAlert from '../components/AdminAlert.vue'
 import AdminBadge from '../components/AdminBadge.vue'
 import AdminEmpty from '../components/AdminEmpty.vue'
+import CardActionsMenu from '../components/CardActionsMenu.vue'
 
 const { t } = useT()
 const adminViewer = inject('adminViewer', {})
@@ -24,10 +25,12 @@ const error = ref('')
 const data = ref(null)
 const versionInfo = ref(null)
 const savingOrder = ref(false)
+const savingHidden = ref(false)
+const hidden = ref([])
 
 const DEFAULT_ORDER = ['health', 'redis', 'plugins', 'online', 'news', 'activity']
 const sectionOrder = ref([...DEFAULT_ORDER])
-const ordered = computed(() => sectionOrder.value.filter((id) => DEFAULT_ORDER.includes(id)))
+const ordered = computed(() => sectionOrder.value.filter((id) => DEFAULT_ORDER.includes(id) && !hidden.value.includes(id)))
 
 const newsItems = computed(() => {
   const items = [...(data.value?.news || [])]
@@ -53,6 +56,9 @@ async function load() {
     if (Array.isArray(data.value.dashboardOrder)) {
       const saved = data.value.dashboardOrder.filter((id) => DEFAULT_ORDER.includes(id))
       sectionOrder.value = [...saved, ...DEFAULT_ORDER.filter((id) => !saved.includes(id))]
+    }
+    if (Array.isArray(data.value.dashboardHidden)) {
+      hidden.value = data.value.dashboardHidden.filter((id) => DEFAULT_ORDER.includes(id))
     }
     if (data.value.online?.enabled === false) {
       // 在线列表被站长关掉时不占排序位置，免得下方卡片和空气交换
@@ -85,12 +91,17 @@ function canMove(id, delta) {
 }
 
 async function move(id, delta) {
+  const visible = ordered.value
+  const from = visible.indexOf(id)
+  const to = from + delta
+  if (from < 0 || to < 0 || to >= visible.length) return
+  const other = visible[to]
   const order = [...sectionOrder.value]
-  const index = order.indexOf(id)
-  const target = index + delta
-  if (index < 0 || target < 0 || target >= order.length) return
+  const a = order.indexOf(id)
+  const b = order.indexOf(other)
+  if (a < 0 || b < 0) return
 
-  ;[order[index], order[target]] = [order[target], order[index]]
+  ;[order[a], order[b]] = [order[b], order[a]]
   sectionOrder.value = order
   savingOrder.value = true
   try {
@@ -102,6 +113,25 @@ async function move(id, delta) {
     window.Nomen.toast(t('Save failed'), 'error')
   } finally {
     savingOrder.value = false
+  }
+}
+
+async function hideCard(id) {
+  if (savingHidden.value || hidden.value.includes(id)) return
+  const previous = [...hidden.value]
+  hidden.value = [...previous, id]
+  savingHidden.value = true
+  try {
+    const result = await apiPost('/admin/dashboard/hidden', { hidden: JSON.stringify(hidden.value) })
+    if (!result.success) {
+      hidden.value = previous
+      window.Nomen.toast(result.message || t('Save failed'), 'error')
+    }
+  } catch {
+    hidden.value = previous
+    window.Nomen.toast(t('Save failed'), 'error')
+  } finally {
+    savingHidden.value = false
   }
 }
 
@@ -161,13 +191,29 @@ onMounted(() => {
         </div>
       </div>
 
+      <div v-if="!ordered.length" class="a-card">
+        <div class="a-card__body">
+          <p class="a-text a-text--muted">
+            {{ t('All overview cards are removed.') }}
+            <router-link class="a-link" to="/admin/settings">{{ t('Restore them in Settings.') }}</router-link>
+          </p>
+        </div>
+      </div>
+
       <div class="a-grid a-grid--2">
         <template v-for="id in ordered" :key="id">
           <AdminCard v-if="id === 'health'" :title="t('Site Health')">
             <template #actions>
               <router-link class="a-link" to="/admin/site-health">{{ t('Details') }}</router-link>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
+              <CardActionsMenu
+                :card-id="id"
+                :can-up="canMove(id, -1)"
+                :can-down="canMove(id, 1)"
+                :disabled-order="savingOrder"
+                :disabled-hidden="savingHidden"
+                @move="move"
+                @remove="hideCard"
+              />
             </template>
             <p class="a-text">
               {{ t('Overall status:') }}
@@ -183,8 +229,15 @@ onMounted(() => {
               <AdminBadge v-if="!data.redis.ok" tone="danger">{{ t('Unavailable') }}</AdminBadge>
               <AdminBadge v-else-if="data.redis.warning" tone="warning">{{ t('Memory is tight') }}</AdminBadge>
               <AdminBadge v-else tone="success">{{ t('Normal') }}</AdminBadge>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
+              <CardActionsMenu
+                :card-id="id"
+                :can-up="canMove(id, -1)"
+                :can-down="canMove(id, 1)"
+                :disabled-order="savingOrder"
+                :disabled-hidden="savingHidden"
+                @move="move"
+                @remove="hideCard"
+              />
             </template>
 
             <dl v-if="!data.redis.ok" class="a-kv">
@@ -203,8 +256,15 @@ onMounted(() => {
           <AdminCard v-else-if="id === 'plugins'" :title="t('Plugin')">
             <template #actions>
               <a class="a-link" href="/special/plugins">{{ t('Details') }}</a>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
+              <CardActionsMenu
+                :card-id="id"
+                :can-up="canMove(id, -1)"
+                :can-down="canMove(id, 1)"
+                :disabled-order="savingOrder"
+                :disabled-hidden="savingHidden"
+                @move="move"
+                @remove="hideCard"
+              />
             </template>
             <p class="a-text">
               {{ t('{:loaded} enabled, {:bundled} bundled with the release: {:list}', { loaded: data.plugins.loaded, bundled: data.plugins.bundled.length, list: data.plugins.bundled.join(', ') }) }}
@@ -228,8 +288,15 @@ onMounted(() => {
           <AdminCard v-else-if="id === 'online' && data.online?.enabled" :title="t('Online users')">
             <template #actions>
               <span class="a-count">{{ t('{:count} online', { count: data.online.count }) }}</span>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
+              <CardActionsMenu
+                :card-id="id"
+                :can-up="canMove(id, -1)"
+                :can-down="canMove(id, 1)"
+                :disabled-order="savingOrder"
+                :disabled-hidden="savingHidden"
+                @move="move"
+                @remove="hideCard"
+              />
             </template>
             <p class="a-text a-text--muted">
               {{ t('Active in the last {:minutes} minutes.', { minutes: Math.max(1, Math.round(data.online.window / 60)) }) }}
@@ -255,8 +322,15 @@ onMounted(() => {
 
           <AdminCard v-else-if="id === 'news'" :title="t('News')">
             <template #actions>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
+              <CardActionsMenu
+                :card-id="id"
+                :can-up="canMove(id, -1)"
+                :can-down="canMove(id, 1)"
+                :disabled-order="savingOrder"
+                :disabled-hidden="savingHidden"
+                @move="move"
+                @remove="hideCard"
+              />
             </template>
             <AdminEmpty v-if="!newsItems.length" :text="t('No news right now.')" />
             <div v-else>
@@ -274,8 +348,15 @@ onMounted(() => {
           <AdminCard v-else-if="id === 'activity'" class="a-span-2" :title="t('Activity')">
             <template #actions>
               <router-link class="a-link" to="/admin/logs">{{ t('View all') }}</router-link>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, -1)" :title="t('Move up')" @click="move(id, -1)"><span class="icon icon-chevron-up" aria-hidden="true"></span></button>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="savingOrder || !canMove(id, 1)" :title="t('Move down')" @click="move(id, 1)"><span class="icon icon-chevron-down" aria-hidden="true"></span></button>
+              <CardActionsMenu
+                :card-id="id"
+                :can-up="canMove(id, -1)"
+                :can-down="canMove(id, 1)"
+                :disabled-order="savingOrder"
+                :disabled-hidden="savingHidden"
+                @move="move"
+                @remove="hideCard"
+              />
             </template>
 
             <AdminEmpty v-if="!data.recentLogs.length" :text="t('Nothing has been recorded yet.')" />
@@ -305,3 +386,9 @@ onMounted(() => {
     </template>
   </AdminPage>
 </template>
+
+<style scoped>
+:deep(.a-card) {
+  overflow: visible;
+}
+</style>
