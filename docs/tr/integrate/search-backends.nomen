@@ -1,0 +1,122 @@
+<h1>Arama arka uçları</h1>
+
+Arama eklentisi ({code}search{/code}) varsayılan olarak doğrudan veritabanını sorgular ve kurulduktan sonra kullanılabilir. Sayfa sayısı arttıkça Meilisearch, OpenSearch veya
+Elasticsearch'e geçebilirsiniz.
+
+{b}Motoru değiştirmeden önce gerçekten gerekli olduğunu doğrulayın{/b}: veritabanı motoru on binlerce sayfa ölçeğinde hâlâ çalışır ({code}LIKE{/code} sorguları + dizinler); harici bir motora geçmek, bakımı ve yedeği yapılması gereken, çökebilecek bir
+hizmet daha demektir.
+
+:: Yapılandırma
+
+{code}config/plugins/search.json{/code}:
+
+::code json
+{
+    "engine": "meilisearch",
+    "per_page": 10,
+    "cache_ttl": 300,
+    "meilisearch": {
+        "host": "http://127.0.0.1:7700",
+        "api_key": "<arama-anahtarı>",
+        "index": "nomen_pages"
+    }
+}
+::end
+
+::table
+| Anahtar | Açıklama |
+| --- | --- |
+| {code}engine{/code} | {code}db{/code} / {code}meilisearch{/code} / {code}opensearch{/code} / {code}elasticsearch{/code} |
+| {code}per_page{/code} | Sayfa başına sonuç, 1–50, varsayılan 10 |
+| {code}cache_ttl{/code} | Sonuç önbelleği süresi (saniye), varsayılan 300; {code}0{/code} önbelleği kapatır |
+| {code}<engine>{/code} | İlgili motorun bağlantı parametreleri |
+::end
+
+Her motorun parametreleri:
+
+::table
+| Motor | Anahtarlar |
+| --- | --- |
+| {code}meilisearch{/code} | {code}host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+::end
+
+{code}host{/code} sonunda eğik çizgi olmadan da olur; kod bunu halleder. {code}index{/code} varsayılanı {code}nomen_pages{/code}.
+
+{b}Motor yanlış girilirse veya bağlanılamazsa otomatik olarak veritabanına geri düşer{/b}; arama sayfası hata vermez, sadece yavaşlar. Yani "Meili'yi yapılandırdım ama çalışmıyor gibi" diyorsanız
+önce hata günlüğüne bakın.
+
+:: Dizin oluşturma
+
+::code bash
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::* {code}--fresh{/code} olmadan: yalnızca yeni belgeleri ekler (slug'a göre üzerine yazar).
+::* {code}--fresh{/code} ile: {b}önce aynı addaki dizindeki tüm belgeleri temizler{/b}, sonra hepsini gönderir.
+
+{code}engine{/code} {code}db{/code} olduğunda bu komut hiçbir şey yapmaz ve doğrudan dizin oluşturmaya gerek olmadığını söyler.
+
+:: Tam yeniden oluşturma penceresi
+
+{code}--fresh{/code} "yerinde temizleyip yeniden doldurmak"tır: temizlemeden doldurma bitene kadar arama boştur. Yalnızca birkaç yüz sayfa varsa birkaç saniye; on binlerce sayfa varsa onlarca saniye sürebilir.
+
+{b}Siteniz büyükse ve kesinti istemiyorsanız{/b} {code}--fresh{/code} kullanmayın; bunun yerine iki adımda yapın:
+
+::# Meilisearch'te elle yeni bir dizin adı oluşturun (örneğin {code}nomen_pages_new{/code}), {code}config/plugins/search.json{/code} içindeki
+  {code}index{/code} değerini ona yönlendirin ve {code}--fresh{/code} olmadan {code}search:reindex{/code} komutunu bir kez çalıştırın (yeni dizin zaten boştur).
+::# Gönderim bittikten sonra {code}index{/code} değerini resmi ada geri alın, Meilisearch'in {code}POST /swap-indexes{/code} komutuyla atomik olarak değiştirin ve eski dizini silin.
+
+{b}Diski "eski + yeni" iki kopyayı kaldıramayan sitelerde bu takası kendiniz kararlaştırmalısınız{/b}: {code}--fresh{/code} boşluk penceresi yaratır, swap ise bir kopya daha fazla alan gerektirir.
+
+:: Meilisearch nereye kurulur
+
+Makinede mekanik disk varsa {b}dizin mutlaka hızlı bir diskte olmalı{/b}. Meilisearch'ün LMDB dizinini yavaş bir diske koyduğumuz ölçümde arama gecikmesi 60 ms'den 9,6 saniyeye çıktı.
+Sıralı okuma/yazma yapan günlükler ve yedekler yavaş diskte sorun değildir; rastgele okuması yoğun veriler sorunludur.
+
+::code bash
+# veri dizinini doğrulayın
+grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
+::end
+
+Üretim ortamında Meilisearch'e en az ayrı bir süreç ve bir {code}master_key{/code} verin; {code}api_key{/code} olarak salt okunur bir arama anahtarı kullanın ve admin key'i eklenti yapılandırmasına yazmayın,
+eklentinin yalnızca belge yazması ve arama yapması gerekir.
+
+:: Dizine ne konur
+
+Eklenti {b}yayımlanmış Pages sayfalarını{/b} gönderir: başlık, özet, gövdenin düz metni, slug, güncelleme zamanı. {code}--fresh{/code} sonrası arama sayfası hiçbir sonuç bulamıyorsa
+şu sırayla kontrol edin:
+
+::# Sayfa {code}published{/code} mı (taslaklar dizine girmez).
+::# {code}search:reindex{/code} çıktısının satır sayısı yönetim panelindeki sayfa sayısıyla örtüşüyor mu.
+::# Motordaki {code}index{/code} adı yapılandırmayla eşleşiyor mu (büyük/küçük harf, fazladan boşluk var mı).
+
+:: Arama sayfası
+
+Bağlama noktası varsayılan olarak {code}/search{/code}; yönetim panelinde "Erişim noktaları" bölümünden değiştirilebilir. Sorgu dizesi {code}?q={/code}, sayfa numarası {code}?page={/code}.
+
+Site API'sini de kullanabilirsiniz:
+
+::code
+GET /nomen-api?action=query&list=search&srsearch=<anahtar-kelime>
+::end
+
+Dönen sonuçta {code}engine{/code} alanı bulunur; bu kez hangi motorun yanıt verdiğini gösterir, sorun giderirken işe yarar.
+
+:: Önbellek
+
+{code}cache_ttl{/code} varsayılan 300 saniye. Arama sonuçları "motor + anahtar kelime + sayfa numarası + sayfa başına sonuç" bazında önbelleğe alınır, bu yüzden:
+
+::* Sayfa içeriğini değiştirdikten sonra arama en geç 5 dakikada yansıtır; hemen etkili olsun istiyorsanız önbelleği temizleyin.
+::* Önbellek arka ucu sitenin ortak olanıdır (Redis / dosya / veritabanı); Redis yapılandırılmadıysa dosyaya düşer.
+
+:: Kontrol listesi
+
+::* [ ] {code}engine{/code} yazımı doğru
+::* [ ] {code}host{/code} bu siteden erişilebiliyor ({code}curl http://127.0.0.1:7700/health{/code})
+::* [ ] {code}api_key{/code} bir arama anahtarı, master key değil
+::* [ ] {code}search:reindex{/code} çalıştırıldı, sayılar örtüşüyor
+::* [ ] Büyük sitelerde yeniden oluşturmadan önce disk alanı ve kabul edilebilir boşluk penceresi doğrulandı
+::* [ ] Önbellek süresi "içerik güncelleme sıklığına" göre ayarlandı

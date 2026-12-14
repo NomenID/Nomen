@@ -1,0 +1,123 @@
+<h1>ทรัพยากรแบบสแตติก</h1>
+
+CSS / JS ของสกินอยู่ในไดเรกทอรี {code}assets/{/code} ของสกินเอง และถูกให้บริการผ่านเส้นทาง {code}/skin-assets/<slug>/{/code} ของแกนกลาง พร้อมแฮชของเนื้อหาและแคช 7 วัน อย่าคัดลอกไฟล์ไปที่ {code}public/assets/skins/{/code} อีกต่อไป
+
+CSS ของแกนกลางอยู่ใน {code}public/css/{/code} และใช้ร่วมกันโดยทุกสกิน {b}สกินไม่ควรแก้ไขไฟล์ของแกนกลาง{/b} เพราะจะถูกเขียนทับเมื่ออัปเกรด
+
+:: วางเป็นไฟล์
+
+::code
+skins/example/
+├── skin.json
+├── layouts/default.php
+└── assets/
+    ├── skin.css
+    └── skin.js
+::end
+
+ในเลย์เอาต์ใช้ {code}Skins::assetUrl(){/code} เพื่อสร้างที่อยู่:
+
+::code php
+<?php $self = basename(dirname(__DIR__)); ?>
+<link rel="stylesheet" href="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.css') ?>">
+<script src="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.js') ?>"></script>
+::end
+
+{code}?v={/code} คือ 8 ตัวแรกของ md5 ของเนื้อหาไฟล์ เปลี่ยนอัตโนมัติเมื่อแก้ไฟล์ ไม่ต้องเขียนเอง ทรัพยากรถูกให้บริการเฉพาะเมื่อสกินถูกติดตั้ง (มีไฟล์ {code}skins/<slug>/skin.json{/code}); path traversal และนามสกุลที่ไม่อยู่ในไวต์ลิสต์จะถูกปฏิเสธ ความสามารถนี้ต้องใช้ Nomen 1.14.3+
+
+การปรับเล็ก ๆ ไม่กี่สิบบรรทัดก็สามารถใส่ inline ตรงในเลย์เอาต์ได้ แต่ไม่สามารถแคชได้ และแก้ครั้งหนึ่งหน้าทั้งหน้าใหญ่ขึ้น; สกินที่จริงจังใช้ {code}assets/{/code} ด้านบน
+
+:: ตัวแปร CSS
+
+การเปลี่ยนสีของสกินให้เขียนทับตัวแปรเหล่านี้ อย่าแก้สีในตัวเลือก (selector) แกนกลางกำหนดชุดหนึ่งไว้ใน {code}public/css/style.css{/code} (ธีมมืดเป็นค่าเริ่มต้น
+{code}[data-theme="light"]{/code} ข้างล่างคือธีมสว่าง); สกินเขียนทับ {code}:root{/code} และ {code}[data-theme="light"]{/code} สองที่ก็พอ:
+
+::code css
+:root {
+    --color-bg: #0d1117;              /* 页面底色 */
+    --color-bg-secondary: #161b22;    /* 卡片、面板 */
+    --color-bg-tertiary: #21262d;     /* 更浅一层 */
+    --color-border: #30363d;
+    --color-border-hover: #484f58;
+    --color-text: #e6edf3;
+    --color-text-muted: #8b949e;      /* 次要文字 */
+    --color-text-subtle: #6e7681;     /* 更弱的说明 */
+    --color-primary: #2f81f7;         /* 品牌色 / 主按钮 */
+    --color-primary-hover: #1f6feb;
+    --color-primary-light: rgba(47, 129, 247, 0.15);
+    --color-danger: #f85149;
+    --color-success: #3fb950;
+    --color-warning: #d29922;
+    --color-radius: 8px;
+    --color-radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+::end
+
+ธีมสว่างเขียน {code}[data-theme="light"] { --color-bg: #ffffff; ... }{/code} {b}ต้องให้ครบทั้งสองชุด{/b} ไม่งั้นเมื่อผู้ใช้สลับธีม สีครึ่งหนึ่งจะไม่ตามมา
+
+การใช้งานในคอมโพเนนต์:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--color-radius);
+}
+
+.example-card__hint {
+    color: var(--color-text-muted);
+}
+::end
+
+เพิ่มค่าสำรอง {code}var(--color-bg-secondary, #161b22){/code} จะปลอดภัยกว่า: ถ้าสกินลืมนิยามไว้ สีจะไม่กลายเป็นโปร่งใส
+
+:: มืด / สว่าง
+
+::* เขียนสีแค่ชุดเดียว = รองรับธีมเดียวเท่านั้น เขียนทั้งสองชุด หรือใช้ตัวแปรทั้งหมด
+::* ค่าสุดท้ายของธีมเขียนโดยเลย์เอาต์ใน {code}<html data-theme>{/code}: เมื่อไม่มีค่าที่ผู้ใช้ตั้งไว้จะตามระบบ และผู้ใช้สามารถล็อกธีมสว่าง / มืดได้ CSS ของคอมโพเนนต์รู้จักเฉพาะ {code}[data-theme="light"]{/code} อย่าฟัง {code}prefers-color-scheme{/code} เอง ไม่งั้นจะขัดแย้งกับค่าที่ตั้งไว้ในเว็บไซต์
+::* ป้องกันกระพริบตอนแรกเห็น: ในเลย์เอาต์ ตั้งค่า {code}data-theme{/code} ด้วยสคริปต์ inline ก่อน CSS (โค้ดนี้อยู่ในสเกเลตัน)
+
+:: RTL
+
+ภาษาอาหรับ ฮีบรู และเปอร์เซียต้องถูกมิเรอร์ แกนกลางมี {code}public/css/rtl.css{/code} โหลดเมื่อเป็นภาษา RTL:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+ใน CSS ของสกินเอง อย่าเขียนพร็อพเพอร์ตี้แบบมีทิศทาง เช่น {code}margin-left{/code} / {code}padding-right{/code} ให้ใช้ {code}margin-inline-start{/code},
+{code}padding-inline-end{/code},{code}text-align: start{/code} ถ้าเขียนพร็อพเพอร์ตี้แบบมีทิศทาง ก็ต้องมิเรอร์อีกครั้งใน {code}rtl.css{/code} และง่ายที่จะพลาด
+
+{code}<html dir="...">{/code} ถูกสร้างโดยเลย์เอาต์ ({code}I18n::dir(){/code}) อย่าเขียนตายตัวเป็น {code}ltr{/code}
+
+:: ฟอนต์
+
+{code}--font{/code} มีฟอนต์สำรองภาษาจีนอยู่แล้ว ({code}Noto Sans SC{/code}) ถ้าสกินอยากเปลี่ยนฟอนต์:
+
+::code css
+:root {
+    --font: "Inter", -apple-system, "Noto Sans SC", sans-serif;
+}
+::end
+
+ไฟล์ฟอนต์ของตัวเองวางใน {code}assets/fonts/{/code} และใน CSS ใช้เส้นทางสัมพัทธ์ {code}url("fonts/foo.woff2"){/code} — CSS ถูกให้บริการจาก {code}/skin-assets/<slug>/skin.css{/code} ดังนั้นเส้นทางสัมพัทธ์จะตกอยู่ใน {code}assets/{/code} ของสกินเอง {code}.woff2{/code} มีลำดับความสำคัญสูงกว่า {code}.woff{/code} เป็นตัวสำรอง
+{b}อย่าใช้ CDN ฟอนต์ภายนอก{/b} บางภูมิภาคโหลดไม่ได้เลย และหน้าจะกระพริบ
+
+:: รูปภาพ
+
+::* ไอคอนที่สกินใช้ ให้เน้น SVG วางใน {code}assets/{/code}
+::* ใน CSS ใช้เส้นทางสัมพัทธ์ {code}url("images/foo.svg"){/code} หรือใน PHP ใช้ {code}Skins::assetUrl($self, 'images/foo.svg'){/code} เพื่อสร้างที่อยู่แบบสัมบูรณ์
+::* รูปตกแต่งใส่ {code}alt=""{/code} รูปที่มีข้อมูล เขียน {code}alt{/code} ให้ชัดเจน
+
+:: รายการตรวจสอบ
+
+::* [ ] ทรัพยากรสร้างด้วย {code}Skins::assetUrl(){/code} ไม่มีเส้นทาง {code}/assets/skins/{/code} เขียนด้วยมือ
+::* [ ] ดูในธีมสว่างแล้ว (ไม่ใช่แค่ทดสอบธีมมืด)
+::* [ ] ดูในภาษา RTL แล้ว
+::* [ ] เปิดบนโทรศัพท์แล้ว ไม่มีแถบเลื่อนแนวนอน
+::* [ ] ไม่ได้แก้ไขไฟล์ใด ๆ ใน {code}public/css/{/code}

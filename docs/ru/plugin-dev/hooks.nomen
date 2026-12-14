@@ -1,0 +1,505 @@
+<h1>Хуки</h1>
+
+Хуки — это точки расширения, которые ядро открывает намеренно. Их два вида: {code}run{/code} — «что-то произошло, сообщаем», {code}filter{/code} — «это значение вы ещё можете изменить».
+
+{b}«Можно ли пройти» — проверка пароля, двухэтапная верификация, рассмотрение заявок на восстановление — по-прежнему решает ядро{/b}; плагин не может пропустить проверку за пользователя.
+Когда нужно решить, «не придержать ли этот вход» по IP, устройству и уровню риска, используйте {code}auth.login.pre{/code} / {code}auth.register.pre{/code}:
+они могут только пропустить, отклонить или запросить дополнительную проверку «человек ли вы»; пароль им недоступен, и второй фактор они не могут обойти.
+
+:: Две семантики
+
+::table
+|  | Что получает колбэк | Что возвращает колбэк | На кого влияет |
+| --- | --- | --- | --- |
+| {code}run{/code} | Параметры события | {code}null{/code} / {code}true{/code} — продолжать, {code}false{/code} — прервать | Только на следующие колбэки |
+| {code}filter{/code} | Текущее значение + параметры контекста | {code}null{/code} — не менять, другое значение — заменить | На результат, который получает ядро |
+::end
+
+Колбэк {code}run{/code} {b}может возвращать только {code}null{/code}, {code}true{/code} или {code}false{/code}{/b}. Возврат другого значения — массива, строки и т. п. — выбросит
+{code}UnexpectedValueException{/code}, и весь запрос закончится 500. Это самая частая ловушка: писать, например, {code}return $this->log(...){/code} — уже ошибка.
+
+События {code}run{/code} по умолчанию прерываемые: первый колбэк, вернувший {code}false{/code}, останавливает все остальные. В событиях, объявленных как {code}abortable: false{/code},
+возврат {code}false{/code} сразу выбрасывает {code}RuntimeException{/code}.
+
+:: Регистрация в манифесте
+
+Есть три способа записи; приоритет по умолчанию — 10, чем меньше число, тем раньше выполняется:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+Можно также зарегистрировать в коде (в {code}boot{/code}):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+Что можно выразить в манифесте — не пишите кодом: регистрацию в коде труднее обнаружить, при разборе приходится смотреть в двух местах.
+
+:: Снятие и замена чужих колбэков
+
+Плагинам не нужно менять чужой код: кто загрузился позже, тот может снять то, что повесил другой:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} возвращает, действительно ли колбэк снят. Старые имена, зарегистрированные через алиасы ({code}Hooks::alias(){/code}), учитываются вместе — снимать не нужно в двух местах.
+
+Замена поведения ядра — это повесить свою реализацию на {code}Hooks::EARLY{/code} и затем снять колбэк ядра через {code}remove(){/code}. Источник колбэков ядра помечается как
+{code}core{/code}, а {code}php bin/nomen hooks{/code} показывает, кто висит на каждом событии.
+
+Константы приоритета: {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIORITY{/code} (10) и {code}Hooks::LATE{/code} (20). Числа тоже можно писать.
+
+:: Контекст внутри колбэка
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: сколько раз событие сработало в текущем запросе, включая прерванный вызов.
+::* {code}Hooks::doing($event){/code}: находимся ли мы в стеке колбэков этого события (полезно при вложенных вызовах).
+::* {code}Hooks::current(){/code}: имя текущего выполняемого события; вне колбэка возвращает {code}null{/code}.
+
+:: all: хук, который видит все события
+
+Для отладки, трекинга и статистики не нужно вешаться на каждое событие по отдельности:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+Он вызывается перед каждым событием и получает имя события и массив параметров. {b}Возвращаемое значение всегда игнорируется{/b}, прерывать тоже нельзя — чтобы изменить значение, вешайтесь на конкретное событие.
+Сам {code}all{/code} не вызывает {code}all{/code} повторно, рекурсии нет.
+
+:: Написание filter
+
+Первый параметр — текущее значение, остальные — контекст:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+Возврат {code}null{/code} означает «не менять». Чтобы «другие изменили сначала, а я подвёл итог последним», поставьте {code}priority{/code} побольше.
+
+{b}Возвращаемое значение {code}filter{/code} используется как есть{/b}, поэтому, вставляя строки в такие хуки, как {code}meta.tags{/code} и {code}layout.head{/code}, пользовательский ввод
+внутри них нужно экранировать самостоятельно: {code}htmlspecialchars(){/code}.
+
+:: Часто используемые
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: добавить что-то на страницу
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} находится под шапкой страниц входа и регистрации и действует в обеих ветках рендера (PHP и Vue) — самое простое место, чтобы «повесить объявление».
+{code}homepage.sections{/code} — это массив: верните массив фрагментов HTML, и они добавятся к телу главной страницы по умолчанию.
+
+::: {code}nav.items{/code}: добавить ссылки в навигацию
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+PHP-раскладка и Vue-оболочка используют один и тот же результат: добавьте один раз — появится в обоих. {code}href{/code} должен быть адресом внутри сайта или полным абсолютным адресом.
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: записать своё
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+Колбэк {code}run{/code} {b}без возвращаемого значения{/b} — это возврат {code}null{/code}; не пишите выражения, кроме {code}return true;{/code}.
+
+::: {code}meta.tags{/code}: добавить meta-теги
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+Теги, начинающиеся с {code}og:{/code}, выводятся как {code}property{/code}, остальные — как {code}name{/code}. Значения экранируются один раз.
+
+::: {code}oauth.authorize.quick{/code}: пропустить страницу подтверждения
+
+Это хук продуктовой политики; первым параметром он получает {code}null{/code}:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+Возвращённая строка будет отправлена интегратору как параметр {code}spicallogin{/code}, так что не кладите в неё пользовательские данные. Логику решения нужно чётко описать самому;
+по умолчанию безопаснее всего возвращать {code}null{/code}.
+
+Уже авторизованные приложения перенаправляются сразу (пользователь раньше нажал «согласен»); ещё не авторизованные сначала показывают промежуточную страницу (анимация галочки) и затем отправляют автоматически.
+Промежуточная страница не несёт {code}spicallogin{/code}, чтобы интегратор не показывал подсказку ещё раз.
+
+::: {code}oauth.authorize.quick.settings{/code}: вход в настройки с промежуточной страницы
+
+На промежуточной странице есть фраза «быстрый вход можно в любой момент отключить в настройках»; этот хук решает, куда ведёт ссылка:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+Он срабатывает только когда {code}oauth.authorize.quick{/code} разрешил быстрый вход и нужно отрисовать промежуточную страницу. Ядро не зашивает адреса страниц настроек плагинов.
+
+::: {code}oauth.scopes{/code}: плагин добавляет свой scope
+
+Возвращается полная таблица «scope => описание на странице авторизации». В ядре уже есть {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} /
+{code}bot.keys{/code}; плагину остаётся добавить свои записи — страница авторизации, регистрация приложений и discovery-документ OIDC читают их вместе:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+Scope отвечает только за «можно ли получить»; сами данные нужно добавить самому в {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) или {code}oidc.claims{/code} (id_token).
+На стороне приложения этот scope ещё нужно отметить при регистрации, иначе он будет отброшен в запросе авторизации.
+
+:: Антифрод входа / регистрации: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+Это хуки «придержать»: они возвращают массив:
+
+::table
+| Ключ | Описание |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (пропустить), {code}block{/code} (отклонить), {code}challenge{/code} (запросить проверку «человек ли вы»), {code}degraded{/code} (зависимый сервис недоступен) |
+| {code}message{/code} | Готовый текст для показа пользователю; если пусто, ядро использует встроенный текст по умолчанию |
+| {code}payload{/code} | Попадает только в AJAX-ответ об ошибке, чтобы фронтенд разобрался сам (например, запустил proof-of-work) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} охватывает пароль, код по email и вход через третьих лиц; {code}auth.register.pre{/code} охватывает страницу регистрации ядра и первое создание аккаунта через третьих лиц.
+В {code}context{/code} приходят {code}identifier{/code}, {code}accounts{/code} (только {code}id{/code} / {code}username{/code} / {code}email{/code}), {code}ip{/code} и {code}user_agent{/code},
+{b}пароля там нет{/b}. Возврат {code}challenge{/code} заставит следующую попытку этого клиента показать картинку-капчу.
+
+Если сам антифрод-сервис недоступен, нужно явно выбрать стратегию: вернуть {code}allow{/code} (пропустить) или {code}degraded{/code} (отказать и сообщить о недоступности сервиса).
+Не давайте исключениям вылетать за пределы хука — иначе вход для всех закончится 500.
+
+Чтобы считать неудачные попытки и сообщать о результатах антифрода, используйте {code}auth.login.failed{/code} ({code}message, userId, context{/code}). Об успешном входе —
+{code}user.login.succeeded{/code}, об успешной регистрации — {code}user.registered{/code}.
+
+{code}auth.page{/code} ({code}page, context{/code}) срабатывает перед рендером страниц входа, регистрации и временного ключа — удобно для установки куки устройства и предустановки состояния челленджа.
+Он выполняется только при реальном рендере этих страниц, а не на каждом запросе.
+
+:: Перехват смены пароля / восстановления: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+Эти три хука используют ту же форму решения, что и антифрод входа, но {b}без {code}challenge{/code}{/b} — в потоках пароля и восстановления нет входа для проверки «человек ли вы».
+{code}decision{/code} может быть только {code}allow{/code} (пропустить), {code}block{/code} (прервать операцию) или {code}degraded{/code} (зависимый сервис недоступен);
+{code}message{/code} — готовый текст, а {code}payload{/code} попадает только в AJAX-ответ об ошибке.
+
+{code}user.password.change.pre{/code} срабатывает до записи нового хеша пароля и покрывает четыре входа, которые различаются по {code}context.source{/code}:
+{code}settings{/code} (смена пароля на странице настроек), {code}recovery{/code} (смена пароля в процессе восстановления), {code}email_code{/code} (сброс по коду из письма),
+{code}admin{/code} (сброс администратором, дополнительно передаётся {code}admin_id{/code} / {code}admin_username{/code}).
+{code}context.new_password{/code} — это {b}новый пароль открытым текстом{/b}, удобно для сверки со слабыми паролями / базами утечек; сам плагин должен следить, чтобы не писать его в логи.
+Проверки длины, подтверждения пароля и старого пароля ядро выполняет раньше; плагин перехватывает случай «проверка пройдена, но политика не позволяет».
+
+{code}recovery.submit.pre{/code} срабатывает до записи заявки на восстановление и отправки уведомлений; в {code}context{/code} есть {code}user_id{/code}, {code}username{/code},
+{code}account_email{/code}, {code}contact_email{/code}, {code}description{/code}, {code}birth_match{/code} / {code}gender_match{/code},
+{code}attachments{/code}, {code}ip{/code} и {code}user_agent{/code}. При перехвате пользователь вернётся на страницу заявки с сохранённым заполненным содержимым, тикет не создаётся.
+
+{code}recovery.review.pre{/code} срабатывает до того, как администратор одобрит / отклонит / отправит заново ссылку восстановления; {code}context.action{/code} — это
+{code}approve{/code} / {code}reject{/code} / {code}resend{/code}, дополнительно передаются {code}request{/code} (строка тикета), {code}user{/code} (строка аккаунта),
+{code}admin_id{/code}, {code}admin_username{/code} и {code}note{/code}. Подходит для политик сайта вроде «опасные тикеты обязаны проверять двое».
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: Проверка «человек ли вы»: {code}auth.human_check{/code}
+
+Если сайт хочет заменить арифметическую капчу ядра на PoW, сторонние челленджи и тому подобное, используйте этот filter:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: нужна ли капча в этот раз; при {code}false{/code} страница не показывает поле ввода.
+::* {code}verified{/code}: плагин уже провёл проверку «человек ли вы»; при {code}true{/code} ядро больше не проверяет капчу.
+::* {code}context.page{/code} — это {code}login{/code} / {code}register{/code}, а {code}context.stage{/code} — {code}render{/code} (отрисовка страницы) / {code}verify{/code} (при отправке).
+::* По умолчанию — исходное поведение ядра: при входе решает частота по IP, при регистрации требует всегда. Возврат не массива или исключение трактуются как значение по умолчанию.
+
+:: SEO и заголовки ответа
+
+::: {code}meta.robots{/code}: управление noindex
+
+Возвращается массив директив. Раскладка админ-панели по умолчанию уже {code}noindex, nofollow{/code}; на остальных страницах можно решать по пути:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+Директивы собираются в {code}<meta name="robots" content="noindex, nofollow">{/code}; пустой массив означает, что тег не выводится.
+{code}meta.tags{/code} тоже может менять {code}robots{/code}, но {code}meta.robots{/code} явнее — при решении по пути предпочитайте его.
+
+::: {code}http.headers{/code}: заголовки ответа вроде CSP, HSTS
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} — это {code}view{/code} / {code}json{/code} / {code}redirect{/code}. Массив значений отправляется как несколько заголовков с одним именем; переносы строк в имени и значении заголовка вычищаются.
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): перед выводом всего HTML страницы; подходит для инъекции скриптов аналитики и единообразной правки ссылок.
+::* {code}robots.txt{/code} ({code}body{/code}): вернуть полный текст; можно добавить {code}Disallow{/code}.
+::* {code}sitemap.xml{/code} ({code}xml{/code}): вернуть полный XML.
+
+:: Жизненный цикл запроса
+
+Эти хуки не привязаны к конкретной функциональности — это швы {b}самого запроса{/b}:
+
+::table
+| Хук | Тип | Параметры | Применение |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | До сопоставления маршрутов; возврат {code}false{/code} означает, что вы уже выдали ответ, сопоставление не продолжается |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | Когда ни один маршрут не совпал, до единой страницы 404; возврат {code}false{/code} означает, что вы обработали запрос |
+| {code}api.request{/code} | filter | {code}params{/code} | После слияния параметров {code}/nomen-api{/code} и до валидации; параметры можно менять |
+| {code}api.response{/code} | filter | {code}data{/code} | До кодирования обычного ответа {code}/nomen-api{/code} |
+::end
+
+{code}request.before{/code} подходит для страницы техобслуживания, блокировки по IP и редиректа всего сайта; {code}route.not_found{/code} — для своих постоянных ссылок и редиректа старых адресов.
+Если любой из них вернул {code}false{/code}, {b}ответ нужно отправить самому{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} — что угодно),
+иначе посетитель увидит пустой ответ 200.
+
+:: Уведомления об изменении аккаунта
+
+{code}user.password.changed{/code} ({code}userId, source{/code}), {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code}),
+{code}user.profile.changed{/code} ({code}userId, profile, before{/code}), {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code}) и
+{code}user.deleted{/code} ({code}userId, username, email{/code}) срабатывают после успешного выполнения соответствующего действия. {code}source{/code} — это {code}settings{/code} / {code}recovery{/code} /
+{code}email_code{/code}; используйте его, когда нужно различать источник смены пароля. Хук аватара отдаёт имя файла без префикса {code}/assets/avatars/{/code}.
+Эти хуки выполняются после записи в базу; хук удаления аккаунта — до удаления.
+
+:: Свои хуки плагина
+
+Плагин тоже может открывать свои хуки, чтобы к ним подключались другие плагины. Сначала объявите их в {code}plugin.json{/code}:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+Значение-строка — это просто описание; объект может нести {code}type{/code} ({code}run{/code} / {code}filter{/code}), {code}args{/code} и {code}since{/code}.
+
+Правила:
+
+::* Имя хука должно начинаться со слага плагина и точки ({code}bookmarks.{/code}); для имён не по правилам ядро пишет запись в лог и пропускает их.
+::* Объявление — это только регистрация; реально хуки по-прежнему запускаются через {code}Hooks::run(){/code} / {code}Hooks::filter(){/code}:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* Можно также зарегистрировать кодом в {code}boot{/code}, эффект тот же:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* Другие плагины подписываются как на обычный хук — хоть в манифесте {code}hooks{/code}, хоть в {code}boot{/code}.
+::* {code}php bin/nomen hooks{/code} выводит каталог хуков ядра (типы, параметры), слушателей {b}в рантайме{/b}, какие хуки объявили плагины и какие из них
+   устарели; {code}php bin/nomen hooks bookmarks.saved{/code} показывает тип, параметры и слушателей одного хука.
+   Каталог ядра предоставляет {code}src/HookCatalog.php{/code}; docgen генерирует его из {code}hooks.json{/code}, а CI проверяет, не устарел ли он.
+
+::: Переименование и устаревание: {code}Hooks::alias(){/code}
+
+Когда нужно переименовать хук, не удаляйте старое имя сразу — старые плагины молча перестанут работать. Добавьте алиас:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+Действует в обе стороны: при вызове нового имени старые слушатели работают, при вызове старого — работают и новые. Первое использование старого имени пишет
+предупреждение об устаревании в {code}error_log{/code}. {b}Параметры должны оставаться совместимыми{/b} — алиас меняет только имя, не порядок и смысл параметров.
+
+:: Все хуки
+
+Полный список, сгруппированный по доменам (типы, параметры, момент, файл запуска), — в {link:../hooks/index.md|справочнике хуков}. Он генерируется;
+если хук удалили из кода, а документацию не обновили, CI выдаст ошибку.
+
+:: Отладка
+
+Сначала убедитесь, что плагин загружен:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+Затем посмотрите, зарегистрировался ли хук. Быстрее всего временно написать в первой строке своего колбэка:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} пишет в журнал ошибок сервера и не появляется на странице. После отладки не забудьте удалить.
+
+Если хук не работает на страницах, отрисованных Vue, сначала разберитесь, какой путь рендера задействован: {code}auth.notice{/code} проходит по обоим,
+группа {code}admin.*{/code} влияет только на данные, возвращаемые {code}/api/admin/*{/code}, — кэш страницы или состояние фронтенда может создать впечатление, что хук не сработал.

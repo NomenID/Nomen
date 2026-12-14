@@ -1,0 +1,132 @@
+<h1>Yükseltme ve yayın kontrol listesi</h1>
+
+Kod tamam, paket hazır — asıl sorun çıkaran adım «dağıtım»dır. Bu listeyi sırayla uygularsan çoğu hatayı engellersin.
+
+:: 1. Yayından önce
+
+::* [ ] {code}git status{/code} temiz, tanımadık geçici dosya yok ({code}.tmp_*{/code}, hata ayıklama betikleri)
+::* [ ] Sürüm numarası tek bir yerde değişti: {code}config/app.php{/code} içindeki {code}version{/code}
+::* [ ] {code}php code-scripts/docgen.php --check{/code} geçiyor
+::* [ ] {code}php docs-internal/i18n/extract.php --check{/code} geçiyor
+::* [ ] {code}find . -name '*.php' -not -path './vendor/*' -exec php -l {} \;{/code} sözdizimi hatası yok
+::* [ ] Ön yüz değiştiyse derleme yapıldı ({code}npm run build{/code}), çıktı {code}public/assets/dist/{/code} içinde
+::* [ ] Paketleme: {code}php code-scripts/build-dist.php --priority=normal --min-supported=<最低支持版本>{/code} (ön yüz değişmediyse {code}--skip-frontend{/code} eklenebilir)
+::* [ ] {code}dist/release.json{/code} resmî sitedeki {code}data/releases.json{/code} içine konuldu (otomatik güncellemenin yayın kaynağı bunu okur)
+::* [ ] Pakette {code}vendor/{/code} ve {code}public/assets/dist/{/code} var (yoksa paket çok daha küçük olur, bir bakışta anlaşılır)
+::* [ ] Pakette {code}.nomen-package.json{/code} var (otomatik güncelleme dosya listesini bununla karşılaştırır)
+::* [ ] Paket boyutu önceki sürümle yaklaşık aynı (çok fark varsa bir şey eksik demektir)
+
+:: 2. Yükleme
+
+::: Birinci seçenek: programın kendisinin kurmasını sağlayın (önerilir)
+
+::code bash
+# 传包到服务器任意位置，然后：
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
+php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+::end
+
+Otomatik güncellemeyle aynı {code}UpdatePackage{/code} mekanizmasını kullanır: aynı «hangi dosyalara dokunulmaz» kuralı, aynı ön izleme, aynı yedek ve geri alma.
+{code}--dry-run{/code} çıktısındaki «skip» listesi tam olarak sitenin kendi öğeleridir ({code}config/{/code}, {code}vendor/{/code}, yükleme dizinleri…),
+  tek bir bayt bile değiştirilmez. Bu yol {b}dışlama listesini ezberlemeni gerektirmez{/b}.
+
+{code}--sha256=<值>{/code} ekleyerek paketin kaynağını da doğrulayabilirsin; vermezsen yerel olarak hesaplanan değer kullanılır, o da yalnızca paketin bütünlüğünü garanti eder.
+
+::: Alternatif: rsync (yalnızca ince kontrol gerektiğinde kullanın)
+
+Elle rsync'in tek tuzağı şudur: {code}--delete{/code}, hem «pakette ve sitede var ama sürümleri farklı» hem de «sitede var ama pakette yok» dosyaları birlikte halleder. Dışlama listesini {b}elle kopyalama{/b} — komutla üret:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Çıktıda doğrudan kullanılabilir bir satır rsync parametresi vardır. Kurallar {code}src/PackageRules.php{/code} dosyasından gelir — otomatik güncellemeyle aynı kopyadır,
+  sapmaz. Özü tek bir şeydir: {code}config/{/code} tümüyle dışlanır, yalnızca {code}config/app.php{/code} geçer (sürüm numarası ve yeni yapılandırma anahtarları onunla dağıtılır).
+
+Hangi yolu seçersen seç, yüklemeden önce:
+
+::* [ ] Sitenin yedeğini al: veritabanı + dosyalar; {b}yedeği {code}/tmp{/code} içine koy, web root'a koyma{/b}
+::* [ ] Sitede otomatik güncelleme açıksa önce {code}data/updates/{/code} içinde devam eden bir güncelleme olmadığını doğrula ({code}update.lock{/code} / {code}maintenance.json{/code}),
+   ya da genel anahtarı geçici olarak kapat — elle dağıtımla otomatik güncelleme çakışmasın
+::* [ ] Sunucudaki dosyaların md5'ini karşılaştır, başka birinin değiştirmediğini doğrula (paralel değişiklikler çok yaygındır)
+
+:: 3. Yükleme sırası
+
+::# {b}Önce kaynaklar, sonra şablonlar{/b}. CSS/JS'in tamamı yüklenir, en son yeni {code}?v={/code} değerine başvuran şablonlar yüklenir. Tersi yapılırsa «şablon yeni sürümü gösterir
+  ama kaynak hâlâ eski» olur; ziyaretçiler eski baytları alır.
+::# Paketten çıkan dosyalar 666 iznindedir; yükleme bitince topluca değiştir:
+
+::code bash
+find . -type f ! -perm 644 -exec chmod 644 {} \;
+chown -R www:www .
+::end
+
+::# Yükleme bitince her dosyanın md5'ini tek tek doğrula, yalnızca rsync'in çıkış koduna bakma.
+
+:: 4. Dağıtımdan sonra
+
+::code bash
+# 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 版本
+curl -s https://example.com/api/version
+
+# 页面
+for u in / /login /w/download /special/version; do
+  printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
+done
+
+# 错误日志
+tail -30 /www/wwwlogs/example.com.error.log
+::end
+
+::* [ ] {code}/api/version{/code} yeni sürüm numarasını gösteriyor
+::* [ ] Ana sayfa / giriş / dokümantasyon / sürüm sayfası — hepsi 200
+::* [ ] Eklenti kaynakları 200 ({code}/plugin-assets/<slug>/...{/code})
+::* [ ] Hata günlüğünde yeni {code}[nomen]{/code} / {code}[Plugins]{/code} yok
+::* [ ] Bir kez giriş yap (gerçekten giriş yap), sadece sayfanın açıldığına bakma
+::* [ ] Yönetim paneline girilebiliyor, genel bakış sayfasındaki veriler normal
+
+:: 5. CDN
+
+::* [ ] Statik kaynakların {code}?v={/code} değeri değişti, {code}cf-cache-status{/code} artık eski {code}HIT{/code} değil
+::* [ ] HTML sayfaları {code}DYNAMIC{/code} (önbelleklenmiyor)
+::* [ ] Aynı adlı dosya (ör. {code}nomen-x.y.z.zip{/code}) üzerine yazıldıktan sonra herkese açık sha256 değeri kaynak sunucuyla aynı; aynı değilse kullanıcıdan CF panelinde o URL'yi temizlemesini iste
+
+:: 6. Geri alma (rollback)
+
+Başlamadan önce düşünülmüş olmalı:
+
+::code bash
+# 文件回滚
+tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
+
+# 库回滚
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+::end
+
+::* {b}Migrasyon her zaman geri alınamaz{/b} (sütun eklemek tolere edilebilir, sütun silmek edilemez). Bu yüzden yıkıcı migrasyonlar ayrı bir sürüme konur — önce «yalnızca ekleyen, silmeyen» bir tur yayınlanır.
+::* Geri aldıktan sonra {code}php bin/nomen upgrade{/code} çalıştırarak sürüm kaydını hizala; yoksa {code}/api/version{/code} yanlış numara gösterir.
+
+:: 7. Sürüm notları
+
+Kullanıcılara gösterilecek değişiklik günlüğü «Yeni / İyileştirmeler / Düzeltmeler» olarak gruplanır; her satır, {b}hissedilebilir değişikliği{/b} sade bir dille anlatan tek cümledir,
+  commit başlığı yazma, iç modül adı yazma.
+
+Sona ürünün gerçeklerini ekle: dosya adı, boyut, SHA-256, indirme adresi.
+
+:: Sık karşılaşılan kazalar ve önleme
+
+::table
+| Kaza | Önleme |
+| --- | --- |
+| Sitenin özel dosyaları silindi ({code}config/home-*.php{/code}, {code}vendor/{/code} içine elle kurulan bağımlılıklar) | Önce {code}php bin/nomen deploy --dry-run{/code} ile bak; elle kopyalanmış listeyle {code}rsync --delete{/code} kullanma |
+| Yükleme dizini {code}--delete{/code} ile silindi | Rsync şartsa: {code}php bin/nomen deploy:exclude{/code} ile parametreleri üret, {code}--dry-run{/code} çıktısında önce "would delete" satırına bak |
+| {code}config/installed.php{/code} / {code}config/plugins.php{/code} üzerine yazıldı | Bu ikisi {code}PackageRules::PROTECTED_FILES{/code} içindedir; paket kurulumu onlara asla dokunmaz |
+| Dağıtımdan sonra stiller tamamen kayboldu | Önce kaynak, sonra şablon; {code}/plugin-assets/{/code} erişiminin açık olduğunu kontrol et |
+| Migrasyon yarıda başarısız oldu | Önce yedek al; migrasyonu yeniden çalıştırılabilir yaz |
+| Yeniliği yalnızca kendi tarayıcında görüyorsun | CDN'i ve {code}?v={/code} değerini kontrol et |
+| Migrasyonu çalıştırmayı unuttun | {code}bin/nomen deploy{/code} otomatik çalıştırır; elle yüklüyorsan bu adımı mutlaka ekle ve bitince curl ile sürüm numarasını doğrula |
+::end

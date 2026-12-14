@@ -1,0 +1,108 @@
+<h1>E-posta ve Bildirimler</h1>
+
+E-postanın iki kullanım amacı vardır: {b}hesapla ilgili{/b} (etkinleştirme, kurtarma, iki faktörlü doğrulama kodu) ve {b}site içi bildirimlerin e-posta kopyaları{/b}.
+SMTP yapılandırılmamışsa ikisi de sessizce atlanır——işlev bozuk değildir, sadece kullanıcı almaz.
+
+SMTP'nin nasıl yapılandırılacağı ve SPF/DKIM'in nasıl ayarlanacağı için {link:integrate/smtp.md|E-posta (SMTP)} bölümüne bakın. Bu sayfa sitenin dahili e-posta ve bildirim mekanizmasını anlatır.
+
+:: E-posta şablonları
+
+::table
+| E-posta | Tetikleyici | Şablon |
+| --- | --- | --- |
+| Etkinleştirme | Kayıttan sonra | Dahili, buton {code}/activate{/code} adresini gösterir |
+| E-posta değişikliği onayı | Kullanıcı e-posta ekler/değiştirir | Dahili |
+| Parola sıfırlama | Kullanıcı isteği | Dahili |
+| İki faktörlü doğrulama kodu | Giriş ikinci faktör gerektirir ve e-posta seçilir | Dahili (kısa metin) |
+| Kurtarma talebi onaylandı | Yönetici onayı | Dahili, buton tek kullanımlık bağlantıyı gösterir |
+| Yöneticiye yeni talep bildirimi | Yeni itiraz var | Dahili, pencereye göre özet |
+| Bildirim e-postası | Site içi bildirim kaydedildikten sonra | Bildirim içeriğine göre |
+::end
+
+Tüm e-postalar {code}EmailTemplate{/code} üzerinden geçer: ortak başlık (site adı, logo), buton stili, alt bilgi (marka + destek e-postası).
+{b}Site adı, logo ve adres marka yapılandırmasından alınır{/b}, şablona sabit kodlama yapmayın.
+
+Konu ön eki {code}EmailTemplate::subjectPrefix(){/code} biçimindedir, içerik {code}[Site adı] konu{/code} şeklindedir.
+
+:: Kullanıcının kontrol edebildikleri
+
+::table
+| Ayar | Nerede saklanır |
+| --- | --- |
+| Bildirim kategorisi anahtarı | {code}user_notification_settings{/code} |
+| E-posta adresi | {code}user_emails{/code} (birincil e-posta alıcı adresini belirler) |
+::end
+
+Kayıt yoksa varsayılan (gönder) kullanılır. Kullanıcı bunu {code}/settings/notifications{/code} içinde değiştirir.
+
+:: Bildirim kategorileri
+
+Site içi bildirimler üç kategoridir ({code}NotificationHelper::CATEGORY_LABELS{/code}):
+
+::table
+| Tür | Açıklama |
+| --- | --- |
+| Önemli sistem bildirimleri | Güvenlikle ilgili, {b}kullanıcı anahtarından etkilenmez{/b} |
+| Genel sistem bildirimleri | Site duyurusu türü |
+| Sistem etkileşimleri | Biri sizden bahseder, size ait bir şey işleme alınır vb. |
+::end
+
+Önemli bildirimler kapatılamaz——kapatmak, kullanıcının「parolanız değiştirildi」gibi mesajları kaçırması anlamına gelir.
+
+:: Gönderim hız sınırı
+
+::table
+| Senaryo | Sınır |
+| --- | --- |
+| Etkinleştirme e-postasını yeniden gönderme | {code}email_verify_last_sent_at{/code}, aynı adrese kısa sürede yalnızca bir kez gönderilir |
+| Yöneticiye yeni talep bildirimi | {code}admin_notify_window{/code} (varsayılan 86400 saniye = günde en fazla bir) |
+::end
+
+Talep bildirimi kuralı: pencerede{b}ilk{/b} talep geldiğinde hemen bir özet gönderilir; penceredeki sonraki talepler yalnızca kaydedilir, gönderilmez
+ve sonraki pencere açıldığında birlikte gönderilir.
+
+:: Engellenen adresler
+
+{code}config/email-policy.php{/code} ayrılmış alan adlarını ve ayrılmış TLD'leri ({code}example.com{/code}, {code}.test{/code}, {code}.invalid{/code} vb.) engeller.
+Engellenenler {b}aynı mesajı{/b} alır, alan adına göre gerekçe farklılaştırılmaz.
+
+Almak istemediğiniz alan adlarını ekleyin:
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: Gönderilemeyen e-postaların incelenmesi
+
+::# {code}.env{/code} / {code}installed.php{/code} içindeki {code}smtp.host{/code} boş mu kontrol edin.
+::# Hata günlüğünde {code}SMTP{/code} veya {code}mail{/code} arayın, bağlantı sonucunu ve hata kodunu inceleyin.
+::# {code}swaks{/code} ile komut satırından tek başına bir kez deneyin (komut {link:integrate/smtp.md|SMTP} içindedir).
+::# Alıcı spam kutusuna mı düşüyor? SPF / DKIM / DMARC'ı kontrol edin.
+
+{b}Sayfa her zaman「Gönderildi」gösterir{/b}, gerçekten gönderilip gönderilmediğinden bağımsız olarak——bu, e-postanın var olup olmadığının「gönderim başarısı」ile tespit edilmesini önlemek içindir.
+Bu yüzden yalnızca günlüklerden anlaşılabilir.
+
+:: E-posta şablonlarını değiştirme
+
+Çekirdek şablonlar {code}src/EmailTemplate.php{/code} (yapı) ve denetleyicilerin e-posta metinlerinde bulunur. Metinleri {code}t(){/code} anahtarlarıyla değiştirin,
+dizeleri doğrudan düzenlemeyin: e-postalar da dile uymalıdır.
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: Tuzaklar
+
+::* {b}{code}from_email{/code} SMTP hesabıyla uyuşmuyor{/b}: alıcı tarafından reddedilir.
+::* {b}E-postada göreli bağlantılar{/b}: kullanıcı açınca {code}http://localhost/...{/code} olur. Bağlantıları her zaman {code}base_url{/code} ile mutlak adrese çevirin.
+::* {b}Büyük ekler{/b}: kanıt belgelerini e-postaya koymayın, yalnızca bağlantı gönderin.
+::* {b}Bildirim e-postalarında hassas bilgi{/b}: e-postalar yönlendirilebilir; bildirim metnine yalnızca「ne oldu」yazın, ayrıntı yazmayın.
+
+:: Kontrol listesi
+
+::* [ ] SMTP yapılandırıldı, gerçek bir e-posta adresine bir mesaj alındı
+::* [ ] Konu ön eki site adını gösteriyor, varsayılan değeri değil
+::* [ ] E-postadaki bağlantılar mutlak adres ve açılabiliyor
+::* [ ] Önemli bildirimler kullanıcı anahtarıyla kapatılmıyor
+::* [ ] Engellenen alan adları gerektiği gibi eklendi
+::* [ ] Hata günlüğünde SMTP kimlik doğrulama hatası yok

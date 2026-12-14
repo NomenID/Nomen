@@ -1,0 +1,371 @@
+<h1>ฟิลด์ของ manifest</h1>
+
+{code}plugin.json{/code} คือ JSON แบบเข้มงวด (ไม่สามารถเขียนคอมเมนต์ {code}//{/code} ได้ — แค่หนึ่งบรรทัดที่ผิดก็จะทำให้ปลั๊กอินทั้งตัวไม่โหลด) อย่างน้อยคุณต้องมี {code}name{/code}, {code}version{/code} และ
+อย่างน้อยหนึ่งรายการจาก {code}autoload{/code} / {code}boot{/code} ที่เหลือเพิ่มตามความจำเป็น
+
+manifest ของโครงร่าง (skeleton):
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: ภาพรวมฟิลด์
+
+::table
+| ฟิลด์ | ประเภท | คำอธิบาย |
+| --- | --- | --- |
+| {code}name{/code} | สตริง | ชื่อที่แสดง อยู่ในรายการของ {code}/special/version{/code} |
+| {code}version{/code} | สตริง | หมายเลขเวอร์ชันของปลั๊กอินเอง ไม่เกี่ยวข้องกับเวอร์ชันคอร์ |
+| {code}description{/code} | สตริง | {b}เขียนเป็นประโยคต้นฉบับภาษาอังกฤษ{/b} เมื่อเรนเดอร์จะผ่าน {code}t(){/code} คำแปลวางไว้ใน {code}i18n/<ภาษา>.json{/code} |
+| {code}license{/code} | สตริง | ตัวระบุ SPDX เช่น {code}Apache-2.0{/code}, {code}GPL-3.0-only{/code} |
+| {code}author{/code} | อาร์เรย์ | ชื่อผู้เขียน หนึ่งคนหรือมากกว่า |
+| {code}homepage{/code} | สตริง | URL ของหน้าแนะนำปลั๊กอิน เชื่อมโยงจาก {code}/special/version{/code} |
+| {code}requires.Nomen{/code} | สตริง | ข้อจำกัดเวอร์ชัน เช่น {code}>=1.2.0{/code}, {code}>=1.5{/code} ถ้าไม่เป็นไปตาม จะข้ามปลั๊กอินทั้งตัว |
+| {code}requires.php{/code} | อาร์เรย์ | เอ็กซ์เทนชัน PHP ที่ต้องการ ถ้าขาดหนึ่งก็ข้าม เช่น {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | ออบเจกต์ | PSR-4: คำนำหน้าเนมสเปซ → ไดเรกทอรี เทียบกับรากของปลั๊กอิน |
+| {code}boot{/code} | อาร์เรย์ | {code}[คลาส, เมธอด]{/code} เรียกหนึ่งครั้งหลังจากลงทะเบียนทั้งหมดเสร็จ |
+| {code}hooks{/code} | ออบเจกต์ | ชื่ออีเวนต์ → คอลแบ็ก ดู {link:hooks.md|ฮุก} |
+| {code}nomenCode{/code} | ออบเจกต์ | ลงทะเบียนแท็ก / ฟังก์ชัน / ไดเรกทีฟของ NomenCode ใน manifest |
+| {code}provides{/code} | ออบเจกต์ | ฮุกที่คุณจะเรียก → คำอธิบาย ต้องเริ่มต้นด้วย slug ของปลั๊กอินบวกจุด ดู {link:hooks.md#ฮุกของตัวเอง|ฮุกของตัวเอง} |
+| {code}specialPages{/code} | ออบเจกต์ | หน้า {code}/special/<slug>{/code} |
+| {code}adminPages{/code} | ออบเจกต์ | หน้า {code}/admin/<slug>{/code} |
+| {code}mounts{/code} | ออบเจกต์ | การประกาศจุดเชื่อมต่อสาธารณะ หน้า «จุดเมานต์ปลั๊กอิน» ในแผงผู้ดูแลสามารถดูและเปลี่ยนพาธได้ |
+| {code}requires.plugins{/code} | ออบเจกต์ | ปลั๊กอินอื่นที่คุณพึ่งพา กำหนดลำดับการโหลด ถ้าไม่มีก็ไม่โหลด |
+| {code}requires.message{/code} | สตริง | อธิบายเงื่อนไขก่อนหน้าด้วย NomenCode ถ้าไม่เขียน แผงผู้ดูแลจะแสดงสถานะโดยอัตโนมัติตามความสัมพันธ์ |
+| {code}permissions{/code} | ออบเจกต์ | ประกาศความสามารถ (ability) และการอนุญาตเริ่มต้น |
+| {code}settings{/code} | ออบเจกต์ | ประกาศฟิลด์การตั้งค่า คอร์รับผิดชอบการตรวจสอบและจัดเก็บ |
+| {code}assets{/code} | ออบเจกต์ | ประกาศสไตล์ / สคริปต์ พร้อมความสัมพันธ์และเงื่อนไขหน้า |
+| {code}schedule{/code} | ออบเจกต์ | ประกาศงานตามกำหนดเวลา |
+| {code}lifecycle{/code} | ออบเจกต์ | คอลแบ็กเปิดใช้งาน / ปิดใช้งาน / อัปเกรด / ถอนการติดตั้ง |
+::end
+
+:: requires สองประเภท
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+การเปรียบเทียบเวอร์ชันใช้ {code}version_compare{/code} ของ PHP ทุกรูปแบบ เช่น {code}>={/code}, {code}<{/code}, {code}^{/code} เป็นที่ยอมรับ ในหมายเลขเวอร์ชัน quick-build ({code}1.5.0+qb.20261112{/code}) ส่วนหลัง {code}+{/code} จะถูกตัดออกก่อนเปรียบเทียบ ดังนั้นการพัฒนากับเวอร์ชัน qb ไม่ต้องเปลี่ยนข้อจำกัด
+
+{b}เงื่อนไขที่ไม่เป็นไปตามจะไม่แสดงหน้า error{/b} — แค่หนึ่งบรรทัดใน {code}error_log{/code} และ {code}php bin/nomen plugins list{/code} แสดง {code}ไม่ได้เปิดใช้งาน{/code} หรือ {code}เปิดใช้งานแล้วแต่โหลดล้มเหลว{/code} ถ้าสงสัยว่าทำไมปลั๊กอินไม่ตอบสนอง ให้เริ่มจากที่นี่
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+คำนำหน้าต้องลงท้ายด้วย {code}\\{/code} (แบ็กสแลชที่ escape ใน JSON) คลาส {code}Nomen\Plugin\Example\Hooks{/code} ตรงกับ {code}src/Hooks.php{/code} ชื่อไฟล์และชื่อคลาสต้องตรงกันทุกตัวอักษร รวมถึงตัวพิมพ์ใหญ่/เล็ก — Linux ไวต่อตัวพิมพ์ และการทดสอบด้วยตัวพิมพ์เล็กบน Windows จะหลอกคุณ
+
+ปลั๊กอินหนึ่งตัวสามารถลงทะเบียนหลายคำนำหน้า หรือเขียนแบบที่ไม่ต้องใช้ไดเรกทอรี {code}src/{/code} เลย (ฟังก์ชันฮุกแท้ ๆ เขียนไว้ใน {code}boot{/code})
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+ลำดับการลงทะเบียน: {code}autoload{/code} → {code}hooks{/code} → {code}provides{/code} (แค่ลงทะเบียน) → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b} ดังนั้น {code}boot{/code} สามารถใช้ทุกอย่างที่ลงทะเบียนไว้แล้วได้โดยตรง แต่โค้ดในฮุกไม่สามารถถือว่า {code}boot{/code} ได้ทำงานแล้ว ({code}boot{/code} ทำงานเป็นรายสุดท้าย)
+
+{code}boot{/code} เหมาะสำหรับ: ลงทะเบียนเส้นทาง ({code}Plugins::route(){/code}) ลงทะเบียนหน้าแอดมิน ({code}Admin::page(){/code}) ลงทะเบียนคำสั่ง ({code}Plugins::command(){/code}) และลงทะเบียนไดรเวอร์แคช ({code}Cache::registerDriver(){/code})
+
+ไม่เหมาะสำหรับ: คิวรีฐานข้อมูล การส่งอีเมล การเขียนล็อก {code}boot{/code} ทำงานทุกครั้งที่มีคำขอ
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* ที่อยู่คือ {code}/special/<slug>{/code} โดย slug คือคีย์ตรงนี้
+::* {code}title{/code} เขียนเป็นประโยคต้นฉบับภาษาอังกฤษและผ่าน {code}t(){/code} เมื่อเรนเดอร์
+::* {code}access{/code} มีเพียง {code}public{/code} และ {code}admin{/code} {code}admin{/code} ต้องเป็นผู้ดูแลที่เข้าสู่ระบบแล้ว มิฉะนั้น 302 ไปที่หน้าเข้าสู่ระบบ หรือ 403
+::* {code}handler{/code} คืนสตริง HTML คอร์วางมันลงในโครงของหน้าพิเศษ ({code}templates/special.php{/code})
+
+รายละเอียดใน {link:pages-and-routes.md|หน้าและเส้นทาง}
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} ถ้าเป็นสตริงคือข้อความเมนู ถ้าเป็น {code}false{/code} หน้าจะไม่เข้าเมนู (เข้าถึงได้โดยตรงที่ {code}/admin/<slug>{/code} เท่านั้น)
+::* {code}group{/code} คือชื่อกลุ่มในแถบข้าง ถ้าไม่เขียน หน้าจะเรียงราบติดกับหน้าของคอร์
+::* ยิ่ง {code}order{/code} เล็กลงเท่าไร ปรากฏยิ่งข้างหน้า
+
+รายละเอียดใน {link:admin-pages.md|หน้าผู้ดูแลระบบ}
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+จุดเชื่อมต่อคือ {b}การประกาศจุดเข้าสาธารณะ{/b} ไม่ใช่เส้นทาง หน้าที่ของมัน: หน้า «จุดเมานต์ปลั๊กอิน» ในแผงผู้ดูแลแสดงว่าปลั๊กอินครอบครองที่อยู่ใด และเจ้าของเว็บไซต์สามารถเปลี่ยนพาธได้ หลังเปลี่ยนจะเขียนกลับไปที่ {code}config/plugins/<slug>.json{/code} และปลั๊กอินอ่านใหม่ด้วย {code}Plugins::config(){/code}
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+เส้นทางจริงยังต้องลงทะเบียนใน {code}boot{/code} ด้วย {code}Plugins::route(){/code} โดยพาธนำมาจาก {code}mountUrl(){/code} — อย่าเขียนตายตัว
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* ตอนเริ่มต้น ลำดับจะจัดเรียงตามตารางนี้ ปลั๊กอินที่ถูกพึ่งพาจะโหลดก่อน
+::* ความสัมพันธ์ที่ไม่ได้ติดตั้ง ไม่ได้เปิดใช้งาน หรือไม่ตรงตามเวอร์ชัน หมายความว่า {b}ปลั๊กอินนี้ไม่โหลดเลย{/b} เหตุผลเห็นได้ใน {code}error_log{/code} และ {code}plugins list{/code}
+::* รูปแบบข้อจำกัดเหมือน {code}requires.Nomen{/code}: {code}>=1.4{/code}, {code}^1.4{/code}, {code}~1.4.2{/code} สตริงว่างหมายถึงเวอร์ชันใดก็ได้
+::* การผสานรวมแบบ «มีก็ใช้ ไม่มีก็ทำงานได้» ไม่ควรเขียนตรงนี้ ตัดสินใจด้วย {code}class_exists{/code} / ฮุก
+
+:: requires.message
+
+ไม่บังคับ ชิ้นส่วน NomenCode ที่อธิบายว่าทำไมต้องใช้ปลั๊กอินเหล่านี้ หน้า {code}/special/plugins{/code} ในแผงผู้ดูแลเรนเดอร์มันเป็นข้อความอธิบาย ถ้าไม่เขียน: ถ้ามีความสัมพันธ์ จะแสดงป้ายสถานะ (เปิดใช้งานแล้ว / ยังไม่ติดตั้ง / เวอร์ชันเก่าเกินไป / โหลดล้มเหลว) ถ้าไม่มีความสัมพันธ์ จะแสดง «ไม่มีปลั๊กอินที่ต้องมีก่อน»
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} เขียนเป็นประโยคต้นฉบับภาษาอังกฤษและผ่าน {code}t(){/code} ก่อนเรนเดอร์ เพื่อแปล ให้คัดลอกทั้งประโยค (รวมถึงไวยากรณ์ {code}{}{/code}) ลงใน {code}i18n/<ภาษา>.json{/code} ของปลั๊กอินเอง ไวยากรณ์ดูใน {link:../nomencode.md|NomenCode}
+
+:: nomenCode
+
+ปลั๊กอินสามารถลงทะเบียนไวยากรณ์ NomenCode ของตัวเองได้โดยไม่ต้องแตะคอร์ เมื่อติดตั้ง เปิดใช้งาน และเชื่อมต่อ autoload แล้ว คอร์จะลงทะเบียนจากตารางนี้:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code} คอลแบ็ก {code}($inner, $context){/code}
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:อาร์กิวเมนต์|อาร์กิวเมนต์}{/code} คอลแบ็ก {code}($args, $context){/code}
+::* {code}directives{/code}: {code}@cite|...{/code} ค่าเหมือนกับตัวเลือกของ {code}NomenCode::registerDirective(){/code} ถ้าต้องการใช้งานแบบเปลือย เขียน {code}"bare": true{/code}
+::* คอลแบ็กที่คืนสตริงจะถูก escape เป็นข้อความธรรมดา การคืน {code}['html' => ...]{/code} จะส่งออกตามเดิม
+::* คุณยังสามารถเรียก {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} โดยตรงใน {code}boot{/code} ได้ ผลเหมือนกัน ไวยากรณ์ดูใน {link:../nomencode.md|NomenCode}
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* ชื่อความสามารถใช้ตัวอักษรพิมพ์เล็ก ตัวเลข และจุด แนะนำให้มีคำนำหน้าปลั๊กอิน ({code}bookmarks.{/code}) เพื่อไม่ให้ชนกับคอร์หรือปลั๊กอินอื่น
+::* {code}label{/code} / {code}description{/code} คือคีย์พจนานุกรม ผ่าน {code}t(){/code} เมื่อเรนเดอร์
+::* {code}defaults{/code} เติมเฉพาะช่องว่างที่ไม่มีใครกำหนด กฎที่เขียนในแผงผู้ดูแลและ {code}config/permissions.php{/code} ต่างก็ชนะมันได้ อัปเกรดปลั๊กอินที่เปลี่ยนค่าเริ่มต้นจะไม่ย้อนกลับการเปลี่ยนแปลงของเจ้าของเว็บไซต์อย่างเงียบ ๆ
+::* การตรวจสอบยังคงดูแค่ความสามารถ middleware ของเส้นทางรับ {code}['can:bookmarks.manage']{/code} หรือในโค้ดใช้ {code}Gate::can('bookmarks.manage'){/code}
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| คีย์ | คำอธิบาย |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | ใช้เมื่อยังไม่มีค่าที่จัดเก็บ ค่าไม่ถูกต้องจะย้อนกลับเป็นค่าเริ่มต้นของประเภทและบันทึกในล็อก |
+| {code}label{/code} / {code}description{/code} | คีย์พจนานุกรม |
+| {code}required{/code} | ปฏิเสธการบันทึกเมื่อส่งค่าว่าง |
+| {code}secret{/code} | ไม่แสดงย้อนกลับเมื่อส่งออกจากแผงผู้ดูแล แสดงแค่มาสก์ |
+| {code}min{/code} / {code}max{/code} | ช่วงสำหรับฟิลด์ตัวเลข |
+| {code}max_length{/code} | ความยาวตัดทอนสำหรับสตริง |
+| {code}pattern{/code} | regex ที่สตริงต้องตรงตาม เช่น {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | ค่าตัวเลือกสำหรับ {code}enum{/code} |
+::end
+
+ค่าอยู่ใน {code}config/plugins/<slug>.settings.json{/code} ไม่ใช่ในไดเรกทอรีของปลั๊กอิน ดังนั้นการอัปเกรดปลั๊กอินจะไม่เขียนทับ อ่านและเขียน:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+บรรทัดคำสั่งก็สามารถเปลี่ยนได้:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* พาธสัมพันธ์กับไดเรกทอรี {code}assets/{/code} ของปลั๊กอิน {code}styles{/code} รับเฉพาะ {code}.css{/code} และ {code}scripts{/code} รับเฉพาะ {code}.js{/code}
+::* {code}deps{/code} รับประกันลำดับโดยชี้ไปที่ไฟล์อื่นประเภทเดียวกัน พิมพ์ผิดก็แค่บันทึกในล็อก ทรัพยากรไม่หาย
+::* {code}when{/code} คือตัวแทนพาธ {code}*{/code} ตรงกับอักขระใดก็ได้ ถ้าไม่เขียน จะโหลดทั่วทั้งเว็บไซต์ {code}/admin*{/code} ตรงกับทั้ง {code}/admin{/code} และ {code}/admin/users{/code}
+::* ยิ่ง {code}priority{/code} เล็กลงเท่าไร จะถูกส่งออกก่อน เปรียบเทียบเฉพาะระหว่างทรัพยากรที่ไม่มีความสัมพันธ์กัน
+::* คุณยังสามารถลงทะเบียนแบบไดนามิกใน {code}boot{/code} ด้วย {code}Plugins::style(){/code} / {code}Plugins::script(){/code} ทั้งสองแบบจะรวมกันและลบรายการซ้ำ
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* id งานที่ไม่มีจุดจะได้รับคำนำหน้า {code}<slug>.{/code} อัตโนมัติ {code}every{/code} เป็นวินาที ขั้นต่ำ 30
+::* {code}daily_at{/code} ใช้ {code}HH:MM{/code} ของเขตเวลาของเว็บไซต์ เลือกอย่างใดอย่างหนึ่งระหว่างมันกับ {code}every{/code}
+::* งานจะปรากฏในรายการงานบนหน้าตั้งค่าของแผงผู้ดูแล และจะถูกเรียกใช้ด้วย {code}php bin/nomen schedule run{/code} ด้วย
+::* ถ้าต้องการควบคุมมากขึ้น (ลงทะเบียนแบบไดนามิก เพิ่มงานตามเงื่อนไข) ฮุก {code}schedule.tasks{/code} ยังใช้ได้
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* ทำงานเฉพาะจาก {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code} คำขอปกติไม่แตะมัน
+::* ลำดับ: ไมเกรชัน → {code}install{/code} (ครั้งแรกเท่านั้น) → {code}enable{/code} {code}enable{/code} รับอาร์กิวเมนต์หนึ่งตัวบอกว่าเป็นการติดตั้งครั้งแรกหรือไม่
+::* {code}upgrade($from, $to){/code} ถูกเรียกเฉพาะเมื่อหมายเลขเวอร์ชันของ manifest เปลี่ยน {code}$purge{/code} ใน {code}uninstall($purge){/code} หมายความว่าเจ้าของเว็บไซต์ขอให้ล้างการตั้งค่าเว็บไซต์
+::* ถ้าคอลแบ็กขว้าง exception การเปิดใช้งาน / ปิดใช้งานจะหยุด รายการ {code}enabled{/code} จะไม่ถูกเขียน
+::* รายละเอียดและวิธีย้อนกลับดูใน {link:lifecycle.md|วงจรชีวิต}
+
+:: ข้อผิดพลาดทั่วไป
+
+::table
+| อาการ | สาเหตุ |
+| --- | --- |
+| รายการปลั๊กอินแสดง {code}เปิดใช้งานแล้วแต่โหลดล้มเหลว{/code} และล็อกบอก «ไม่สามารถเรียกใช้» | ชื่อคลาสหรือเมธอดใน {code}hooks{/code} พิมพ์ผิด หรือคำนำหน้า {code}autoload{/code} ไม่ตรงกับ {code}namespace{/code} |
+| เปลี่ยนแล้วไม่เห็นผล | ไฟล์มีอยู่ แต่ไม่ได้เพิ่มใน {code}enabled{/code} หรือ opcache ยังไม่รีเฟรช |
+| {code}plugin.json{/code} เขียน {code}specialPages{/code} ไว้แต่ 404 | ถ้าตัวพิมพ์ของคีย์ถูกต้อง ให้ดูว่า {code}handler{/code} เรียกใช้ได้หรือไม่ slug ของหน้าพิเศษตรงกันด้วยตัวพิมพ์เล็ก |
+| คำอธิบายบนเว็บไซต์จีนยังเป็นภาษาอังกฤษ | {code}i18n/zh-hans.json{/code} ขาดรายการนี้ คีย์ของ {code}description{/code} คือประโยคต้นฉบับภาษาอังกฤษเอง |
+::end
+
+เมื่ออ่านการตั้งค่า / ตัวแปรสภาพแวดล้อม สำหรับคีย์ที่ 0 เป็นค่าที่ถูกต้อง (เช่น ขีดจำกัดบนของสวิตช์) {b}อย่าใช้ {code}?:{/code} เป็น fallback{/b} — ใน PHP {code}"0"{/code} คือ falsy ดังนั้น 0 ที่ผู้ใช้ตั้งไว้จะย้อนกลับเป็นค่าเริ่มต้นอย่างเงียบ ๆ โดยไม่เห็น error ใด ๆ ใช้ {code}??{/code} สำหรับอาร์เรย์ และสำหรับตัวแปรสภาพแวดล้อมใช้การตรวจสอบค่าว่างอย่างชัดเจน:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

@@ -1,0 +1,169 @@
+<h1>API сайта</h1>
+
+{code}/nomen-api{/code} — это интерфейс только для чтения, через который внешние программы получают данные; параметры следуют соглашению MediaWiki: {code}action=query{/code} плюс {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Ядро предоставляет только информацию о сайте; модули, связанные со страницами, регистрирует сам плагин Pages — другие плагины тоже могут подключить свои модули в {code}boot{/code}.
+
+:: Регистрация
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+У всех четырёх методов регистрации одинаковая сигнатура: {code}(имя, callback, разрешение, описание){/code}. Разрешение имеет три значения:
+
+::table
+| Значение | Кто может читать |
+| --- | --- |
+| {code}public{/code} | Читать может любой анонимно |
+| {code}admin{/code} | Сессия администратора или {code}Authorization: Bearer{/code} с токеном OAuth администратора |
+| Имя возможности, напр. {code}users.manage{/code} | Аккаунт, соответствующий сессии или токену, обладает этой возможностью (сначала зарегистрируйте её через {code}Permissions::register(){/code}) |
+::end
+
+{b}Ошибочное имя разрешения сразу даёт 500{/b} и не будет трактоваться как public. Это намеренно: ошибки проверки разрешений должны быть громкими.
+
+Имена возможностей регистрируются в {code}boot(){/code} плагина; на странице «Разрешения» в админ-панели появится дополнительная колонка, а какой группе её дать, решает администратор сайта:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: Четыре типа модулей
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+Возвращённый массив напрямую становится телом ответа.
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+Возвращённый массив вливается в {code}query{/code}. Ключ {code}continue{/code} поднимается на верхний уровень (как в MediaWiki), и клиент использует его для перелистывания страниц.
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+Ядро собирает {code}query.pages{/code} в порядке {code}titles{/code}; то, чего нет в ответе, помечается {code}missing{/code}. {b}Порядок гарантирует ядро{/b}, вам остаётся лишь отдать массив.
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+Вливается в тот же уровень, что и {code}query{/code}; подходит для «небольшой статистики уровня сайта».
+
+:: Параметры
+
+{code}$params{/code} — это уже разобранные параметры запроса: помимо {code}action{/code} / {code}format{/code}, {code}limit{/code}, {code}offset{/code}, {code}titles{/code} и другие приходят уже разложенными; {code}titles{/code} — массив (разделяется {code}|{/code}). {b}Не предполагайте, что не переданные ключи существуют{/b} — задайте всему значения по умолчанию.
+
+Для {code}limit{/code} сами поставьте верхнюю границу. Не позволяйте одному запросу вытягивать всю таблицу — API публичный, его будут сканировать.
+
+:: Ошибки
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+Вывод единообразный:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code} сразу вызывает {code}exit{/code}, так что {code}return{/code} больше не нужен.
+
+:: Операции записи
+
+Ядро отвечает только за разрешения на {b}чтение{/b}. Если хотите дать интерфейс записи, проверяйте сами:
+
+::* Сессия + CSRF: {code}Api::requireAdmin(){/code} отвечает за разрешения; CSRF проверяйте сами через {code}Csrf::verify(){/code}
+::* Bearer-токены: проектируйте свои, не переиспользуйте чужие токены из {code}oauth_access_tokens{/code}
+
+Размещать интерфейс записи на {code}/nomen-api{/code} стоит с осторожностью: его общий рубильник рассчитан на «данные только для чтения», и когда администратор его выключит, ваш интерфейс записи исчезнет вместе с ним.
+Если нужны операции записи, обычно понятнее открыть отдельный обычный маршрут.
+
+:: Общий рубильник
+
+В «Настройках» админ-панели есть {code}api.nomen_api{/code}, по умолчанию включён. После выключения весь {code}/nomen-api{/code} возвращает 404, включая зарегистрированные вами модули.
+
+{code}action=help{/code} перечисляет все установленные модули — {b}пишите описание (четвёртый параметр) понятно{/b}, это единственный путь, по которому другие найдут ваш модуль.
+
+:: Попробуйте
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+Если локально нет режима без ЧПУ, путь будет {code}/index.php?page=nomen-api&action=...{/code} (см. {link:../config.md|режим без ЧПУ}).
+
+:: Чек-лист
+
+::* [ ] У каждого модуля есть описание, понятное в {code}action=help{/code}
+::* [ ] У {code}limit{/code} есть верхняя граница
+::* [ ] {code}titles{/code} не падает при 200 значениях за раз (запросы порциями)
+::* [ ] В публичных модулях нет приватных данных пользователей (почта, IP, внутренние id — не светить)

@@ -1,0 +1,58 @@
+<h1>Поиск</h1>
+
+Поиск — это плагин, входящий в пакет ({code}plugins/search/{/code}), и {b}по умолчанию не включён{/b}. Ищет по опубликованным страницам плагина Pages; черновики не появляются.
+
+:: Включение
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} — точка подключения; её можно изменить и в разделе «Точки доступа» админ-панели.
+
+:: Движки
+
+::table
+| {code}engine{/code} | Описание |
+| --- | --- |
+| {code}db{/code} (по умолчанию) | Выполняет {code}LIKE{/code} по таблице {code}pages{/code}; совпадения в заголовке идут первыми. Ничего устанавливать не нужно |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | Как OpenSearch, конфигурация пишется в разделе {code}elasticsearch{/code} |
+::end
+
+Когда внешний движок недоступен, {b}автоматически откатывается на {code}db{/code}{/b}, в лог пишется только одна строка, и поле поиска не отдаёт 500.
+
+:: Построение индекса
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} не требует построения индекса. У {code}--fresh{/code} есть окно (сначала очистка, потом заполнение); как крупные сайты добиваются нулевого простоя, см.
+{link:integrate/search-backends.md|Поисковые бэкенды}.
+
+:: Интерфейс
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+Возвращает {code}total{/code}, {code}engine{/code}, {code}results{/code} из {code}query.search{/code} ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: Подробности
+
+Параметры конфигурации, кеш, сегментация китайских слов, окно перестройки: см. {link:plugins/search.md|Официальный плагин / Search} и
+{link:integrate/search-backends.md|Поисковые бэкенды}.

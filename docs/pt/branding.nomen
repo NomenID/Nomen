@@ -1,0 +1,146 @@
+<h1>Marca e aparência</h1>
+
+Nome do site, logotipo, direitos autorais, links legais, rodapé e página inicial vêm de dois lugares: os valores padrão em {code}config/brand.php{/code} e os valores reais no "Configurações" do painel administrativo.
+{b}Não codifique essas coisas diretamente nos layouts e templates{/b} — caso contrário, trocar o nome do site significa editar uma pilha de arquivos.
+
+:: Todas as chaves do brand.php
+
+::table
+| Chave | Variável de ambiente | Descrição |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | nome do site; usado no título, cabeçalho, rodapé e no prefixo do assunto do e-mail |
+| {code}base_url{/code} | {code}APP_URL{/code} | endereço absoluto ({code}https://example.com{/code}, sem barra no final) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | e-mail público de suporte, exibido nas páginas |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | destinatário das notificações de chamados dos administradores, separado do acima |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | o nome do cookie de sessão |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | logotipo do site, usado no cabeçalho / favicon / rodapé; vazio usa o ícone do pacote |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | linha de direitos autorais do rodapé; vazio não exibe |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | suas próprias variáveis de ambiente | páginas de política; vazio não exibe |
+| {code}policies{/code} | — | no máximo três políticas; {code}role{/code} é {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | termos adicionais, sem limite, exibidos como um grupo próprio |
+| {code}legal_links{/code} | — | a lista de links de declaração legal nas páginas de autenticação |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | nome da equipe de suporte; vazio escreve "equipe de suporte" |
+| {code}footer_links{/code} | — | matriz de links do rodapé |
+| {code}powered_by{/code} | — | o {code}Powered by Nomen{/code} no rodapé; {code}false{/code} desativa |
+::end
+
+:: A linha de direitos autorais pode conter um link
+
+::code php
+'copyright' => '© 2026 [CaelLab](https://www.caellab.com)',
+::end
+
+{code}[texto](link){/code} é renderizado como um {code}<a>{/code}; o restante é escapado. Apenas essa sintaxe é suportada — não coloque HTML.
+
+:: Os três tipos de links legais
+
+::table
+| Chave | Onde aparece | Quantidade |
+| --- | --- | --- |
+| {code}policies{/code} | a caixa de seleção da página de registro, o rodapé | no máximo 3, {code}role{/code} decide a finalidade |
+| {code}additional_terms{/code} | um grupo próprio | sem limite |
+| {code}legal_links{/code} | parte inferior das páginas de entrada / chave temporária | sem limite; vazio volta para as três de {code}privacy_url{/code} |
+::end
+
+Quando o {code}label{/code} de uma entrada de {code}policies{/code} está vazio, {code}privacy{/code} / {code}terms{/code} usam chaves de dicionário (que são traduzidas), e {code}other{/code} precisa escrever seu próprio label.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}O que foi alterado no painel administrativo prevalece{/b}; {code}brand.php{/code} apenas guarda os padrões.
+
+:: Logotipo
+
+Duas maneiras:
+
+::# Envie-o no "Configurações" do painel administrativo (135×135, limite de 2 MB, cai em {code}public/assets/develops/{/code}).
+::# Informe um endereço diretamente: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+Quando o servidor não tem GD ou o diretório não é gravável, o envio automaticamente vira "informar um link". {b}O favicon também usa esse mesmo arquivo{/b},
+então o ideal é que seja um SVG ou PNG quadrado.
+
+:: Os três modos da página inicial
+
+Escolhido em "Página inicial" no painel administrativo:
+
+::table
+| Modo | Renderiza | Quando usar |
+| --- | --- | --- |
+| Padrão | {code}templates/home.php{/code} | a maioria dos sites |
+| Uma página do Pages | {code}templates/home-page.php{/code} | a página inicial é um documento |
+| Template personalizado | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | layout totalmente personalizado |
+::end
+
+Exemplo de um template personalizado ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => 'Uma frase explicando para que serve',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+No array que o arquivo de template retorna, {code}sections{/code} é um array de fragmentos HTML. {b}Este HTML não é escapado{/b}, então escreva apenas strings que você controla.
+
+:: Título / subtítulo / botões da página inicial
+
+Esses itens na página inicial padrão são lidos do painel administrativo; quando vazios, voltam aos padrões do dicionário:
+
+::table
+| Configuração | Quando vazio |
+| --- | --- |
+| Título | o nome do site |
+| Subtítulo | "Uma galáxia de contas livres" (traduzido por idioma) |
+| Botão principal | "Baixar", apontando para {code}/w/download{/code} |
+| Botão secundário | "Demo", apontando para {code}/login{/code} |
+::end
+
+A linha de links na parte inferior (documentação / informações de versão / GitHub) pode ser ocultada individualmente, e links personalizados podem ser adicionados.
+
+:: Rodapé
+
+Tudo passa por {code}Footer::render(){/code}: ele procura {code}config/footer.php{/code} primeiro e, se não houver, usa o {code}partials/footer.php{/code} do tema atual.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+O fragmento pode usar {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}. Plugins adicionam links com {code}footer.links{/code} e alteram o HTML final com {code}footer.html{/code}.
+
+{code}config/footer.php{/code} {b}não fica no git{/b} (guarda coisas específicas do site) e não é sobrescrito em atualizações.
+
+:: Outros lugares que usam a marca
+
+Os valores de {code}Brand{/code} também são usados por:
+
+::* o prefixo do assunto do e-mail ({code}EmailTemplate::subjectPrefix(){/code})
+::* o issuer do TOTP (o nome exibido nos aplicativos autenticadores)
+::* o nome do RP do WebAuthn (o nome no aviso biométrico)
+::* o prefixo do título das notificações do site
+
+Depois de mudar o nome do site, tudo isso acompanha; não precisa editar um por um.
+
+:: Armadilhas
+
+::* {b}{code}base_url{/code} com barra no final{/b}: os links montados viram {code}//login{/code}, e os callbacks do OAuth também deixam de bater.
+::* {b}Nome do site alterado no painel, mas os e-mails ainda mostram o nome antigo{/b}: o prefixo do e-mail lê a mesma configuração de marca — verifique {code}app.name{/code} em {code}installed.php{/code}.
+::* {b}HTML na linha de direitos autorais{/b}: apenas {code}[texto](link){/code} é suportado; coisas como {code}<br>{/code} aparecem literalmente como texto.
+::* {b}Depois de desativar {code}powered_by{/code}{/b}: o rodapé deixa de ter a entrada da página de versão, então o HTML puro fica sem link para {code}/special/version{/code}.
+
+:: Lista de verificação
+
+::* [ ] Nome do site, {code}base_url{/code} e e-mail de suporte preenchidos
+::* [ ] O logotipo é quadrado e o favicon aparece corretamente
+::* [ ] Os links legais abrem páginas reais
+::* [ ] Cada um dos três modos da página inicial foi testado uma vez
+::* [ ] A linha de direitos autorais e os links do rodapé estão certos
+::* [ ] Aberto em um celular

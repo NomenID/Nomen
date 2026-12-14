@@ -1,0 +1,46 @@
+<h1>Skins oficiais</h1>
+
+Todos são repositórios independentes sob licença Apache-2.0. {code}nomen-2026{/code} é distribuído com o pacote; {code}nomen-ssr{/code} passou a instalação manual em 2026-11-25:
+
+::table
+| Skin | Função | Instalação |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | Skin padrão: fundo estrelado, páginas de autenticação em estilo cartão | Incluído no pacote |
+| {link:nomen-ssr.md|nomen-ssr} | Leve: sem céu estrelado, saída PHP pura, leitura em coluna estreita | Instalação manual |
+::end
+
+Instalação do {code}nomen-ssr{/code}: clone em {code}skins/nomen-ssr/{/code} e adicione {code}nomen-ssr{/code} a {code}enabled{/code} em {code}config/skins.php{/code}.
+
+:: Ativação e alternância
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: o skin visto por visitantes não autenticados; a variável de ambiente {code}DEFAULT_SKIN{/code} tem prioridade.
+::* {code}enabled{/code}: os que os usuários podem escolher na página de configurações. Omitir a chave inteira significa sem restrições.
+::* Quando {code}default{/code} aponta para um skin inexistente, ele automaticamente volta ao primeiro disponível na lista.
+
+A escolha do usuário tem prioridade sobre o padrão do site: configurações da conta → cookie {code}nomen_skin{/code} → padrão do site. Portanto, alterar o skin padrão {b}não afeta os usuários existentes{/b}.
+
+:: Estrutura comum
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+Todos os estilos reutilizam o {code}public/css/style.css{/code} do núcleo; o skin não traz arquivos CSS próprios — as cores mudam por meio de variáveis CSS, não sobrescrevendo folhas de estilo.
+
+:: Criar o seu
+
+Consulte {link:../skin-dev/index.md|Escrever um skin} e o repositório esqueleto
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

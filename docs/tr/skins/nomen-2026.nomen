@@ -1,0 +1,54 @@
+<h1>nomen-2026 (varsayılan tema)</h1>
+
+Yıldızlı gökyüzü arka planı + kart tarzı kimlik doğrulama sayfaları. Varsayılan temadır; yeni kurulan bir site bununla birlikte gelir.
+
+:: İçindekiler
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: Özellikler
+
+::* {b}Yıldızlı gökyüzü arka planı{/b}: {code}require Skins::template('_site_sky'){/code} çekirdeğin parçasını içe aktarır ve sayfanın en alt katmanına yerleştirir.
+   İstemezseniz {code}_site_sky{/code} öğesini boş bir dosyayla geçersiz kılın — bu aynı zamanda "bir tema ortak parçaları geçersiz kılabilir" örneğidir.
+::* {b}Açık/koyu{/b}: {code}data-theme{/code}, {code}<html>{/code} etiketine takılır; {code}style.css{/code} içinde iki değişken seti vardır. İlk ekrandaki satır içi bir betik titremeyi önler.
+::* {b}Kart tarzı kimlik doğrulama sayfaları{/b}: giriş / kayıt / iki adımlı doğrulama hepsi ortalanmış kartlardır; stiller çekirdek CSS'ten gelir, tema yalnızca yerleşimden sorumludur.
+::* {b}Mobil çekmece{/b}: {code}_mobile_menu{/code} parçası, giriş yaptıktan sonra bildirim rozetiyle birlikte.
+
+:: Kullanıcı ne görür
+
+::* Ana sayfa: başlık + alt başlık + iki düğme + içerik blokları (bloklar {code}homepage.sections{/code} kancasından gelir).
+::* Üst bilgi: logo, gezinme ({code}Nav::items(){/code}), dil seçici (değiştirme izin verildiğinde), tema anahtarı, bildirim simgesi.
+::* Alt bilgi: telif satırı ({code}[metin](bağlantı){/code} destekler), politika bağlantıları, {code}Powered by Nomen{/code}.
+
+:: Özelleştirme önerileri
+
+::table
+| Değiştirmek istediğiniz | Nerede |
+| --- | --- |
+| Renkler | CSS değişkenlerini iki yerde geçersiz kılın: {code}:root{/code} ve {code}[data-theme="light"]{/code} |
+| Ana sayfa metinleri / düğmeleri | Yönetim "Ana Sayfa", temaya dokunmaya gerek yok |
+| Yıldızlı gökyüzünü kaldırma | {code}_site_sky{/code} şablonunu geçersiz kılın |
+| Alt bilgi | {code}config/footer.example.php{/code} dosyasını {code}config/footer.php{/code} olarak kopyalayın |
+| Üst bilgi gezinme öğeleri | {code}nav.items{/code} kancası, yerleşimi değiştirmeyin |
+::end
+
+:: Tuzaklar
+
+::* {b}{code}landing.php{/code} ile {code}home.php{/code} karıştırmayın{/b}: birincisi bu temanın kendi açılış şablonudur, ikincisi çekirdeğin varsayılan ana sayfasıdır.
+   Yönetim ana sayfayı "varsayılan moda" aldığında {code}home.php{/code} kullanılır.
+::* {b}{code}app.php{/code} / {code}admin-app.php{/code} içine PHP başlığı eklemeyin{/b}: Vue bileşenleri kendi gezintisini çizer; eklerseniz iki katman üst üste biner.
+::* {b}CSS değiştirdikten sonra {code}?v={/code} değerini değiştirmeyi unutmayın{/b}: {code}style.css{/code} sürüm numarası yerleşime sabit yazılmıştır; dosyayı değiştirip sürümü değiştirmezseniz tarayıcı ve CDN eski sürümü sunmaya devam eder.
+
+:: Kaynak kod
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026}（Apache-2.0）

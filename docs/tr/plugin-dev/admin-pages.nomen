@@ -1,0 +1,223 @@
+<h1>Yönetim sayfaları</h1>
+
+Yönetim kabuğu tek sayfalık bir Vue uygulamasıdır; eklenti sayfaları hâlâ {b}sunucunun döndürdüğü HTML{/b}dir: ön uç {code}/api/admin/plugin/<slug>{/code} adresinden {code}{title, description, tabs, body}{/code} bilgisini alır ve {code}body{/code} içeriğini panele yerleştirir. Yani eklentinin Vue bilmesine gerek yoktur; yalnızca HTML üretmesi yeterlidir.
+
+:: Kayıt
+
+Manifeste yazın:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+Ya da {code}boot{/code} içinde kod yazın (eşdeğer):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| Alan | Açıklama |
+| --- | --- |
+| {code}title{/code} | Sayfa adı, İngilizce orijinal cümle olarak yazılır; oluşturulurken {code}t(){/code} işlevinden geçer |
+| {code}description{/code} | Sayfa adının altındaki açıklama satırı; o da {code}t(){/code} işlevinden geçer |
+| {code}handler{/code} | HTML dizesi döndürür |
+| {code}menu{/code} | Dize = menü metni; {code}false{/code} = menüye girmez, yalnızca {code}/admin/<slug>{/code} üzerinden doğrudan erişilir |
+| {code}group{/code} | Kenar çubuğu grubunun adı; yazılmazsa çekirdek sayfalarla birlikte düz sıralanır |
+| {code}order{/code} | Küçükse önde gelir; çekirdek sayfalar 10–30 kullanır |
+::end
+
+slug yalnızca {code}a-z{/code}, {code}0-9{/code} ve tire içerebilir; yanlış yazılırsa günlükte bir kayıt olur ve sayfa kaydedilmez.
+
+:: Sekmeler
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+{code}tabs{/code} varsa {code}handler{/code} artık kullanılmaz. Ön uç, {code}?tab=<id>{/code} değerini değiştirip JSON'ı yeniden çekerek sekmeyi değiştirir; bu yüzden her sekmenin handler'ı bağımsız şekilde oluşturabilmelidir.
+
+:: Formlar
+
+Forma {code}data-admin-ajax{/code} ekleyin; gönderimi kabuk üstlenir: formun {code}action{/code} değerine POST yapar ve başarılı olursa panel otomatik yenilenir.
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* Önce bir onay kutusu açılmak isteniyorsa: {code}data-admin-confirm="Delete this bookmark?"{/code} (metin kaçışlanır, o yüzden metni doğrudan yazın).
+::* İşlem sonrası bir yönetim sayfasına dönmek isteniyorsa: forma {code}<input type="hidden" name="_return" value="admin">{/code} koyun ve denetleyicide kendiniz ele alın.
+::* {b}CSRF zorunludur{/b}: {code}Csrf::field(){/code} gizli bir alan üretir; işleme fonksiyonunda {code}Csrf::verify(){/code} çağırın.
+::* {code}/admin/...{/code} yoluna giden bağlantıları SPA üstlenir; dış bağlantılara {code}target="_blank"{/code} ekleyin.
+
+:: Stiller
+
+Yönetimde hazır bir sınıf seti vardır; doğrudan kullanın, kendinize ayrı bir set kopyalamayın:
+
+::table
+| Sınıf | Kullanım |
+| --- | --- |
+| {code}a-card{/code} | Beyaz kart kapsayıcısı |
+| {code}a-table{/code} | Tablo |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | Düğmeler |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | Form kontrolleri |
+| {code}a-field{/code} | Etiket + kontrol sarmalayıcısı |
+| {code}a-tabs{/code} | Sekme çubuğu |
+| {code}a-empty{/code} | Boş durum |
+::end
+
+Ek CSS / JS gerekiyorsa:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+İkisi de yalnızca yönetim düzeninde üretilir. Yollar site köküne göredir, eklenti dizinine göre değil.
+
+:: Çekirdek yönetim sayfalarını değiştirmek
+
+Yönetimdeki her liste bir {code}filter{/code} açar; eklentiler verilere bir şeyler ekleyebilir (çekirdek alanların anlamını kaldıramaz):
+
+::table
+| Kanca | Aldığı | Eklediği |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | Kenar çubuğu menü öğeleri | Özel menü öğeleri ({code}pages{/code} kaydına girmeyen tür) |
+| {code}admin.dashboard.stats{/code} | Özet sayfasının istatistik rakamları | Site ölçütlerine göre özel hesapları çıkarmak |
+| {code}admin.dashboard.cards{/code} | Özet sayfasının istatistik kartları | Eklentinin kendi sayaç kartları |
+| {code}admin.dashboard.online{/code} | Çevrimiçi kullanıcılar | Çevrimiçi listesini filtrelemek |
+| {code}admin.dashboard.recent_logs{/code} | Son etkinlikler | Son günlükleri filtrelemek |
+| {code}admin.dashboard.site{/code} | Özet sayfasındaki site bilgi bloğu | Çalışma durumu, sürüm gibi eklemeler |
+| {code}admin.dashboard.news{/code} | Özet sayfasındaki haber kartı | Eklentinin kendi duyuruları / güncel haberleri |
+| {code}admin.dashboard.data{/code} | Özetin tüm veri paketi | Son çare: alanları veya sayfalama yapısını değiştirmek |
+| {code}admin.site_health.tests{/code} | Site sağlık testleri listesi | Eklentinin kendi sağlık kontrolleri |
+| {code}admin.users.query{/code} | Kullanıcı listesi sorgusu | {code}where{/code} / {code}from{/code} / {code}order{/code} eklemek |
+| {code}admin.users.filters{/code} | Kullanıcı listesi filtre seçenekleri | Filtre seçeneği eklemek |
+| {code}admin.users.sorts{/code} | Kullanıcı listesi sıralama seçenekleri | Sıralama yöntemi eklemek |
+| {code}admin.users.rows{/code} | Kullanıcı listesi satırları | Her kullanıcıya bir veri sütunu eklemek |
+| {code}admin.users.data{/code} | Kullanıcı listesinin tüm veri paketi | Son çare: alanları veya sayfalama yapısını değiştirmek |
+| {code}admin.user.detail{/code} | Kullanıcı detayı payload'ı | Detay sayfasına bir blok eklemek |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | Uygulama listesi / detayı | Yukarıdakiyle aynı |
+| {code}admin.logs.rows{/code} | Etkinlik günlüğü satırları | Yukarıdakiyle aynı |
+| {code}admin.settings.data{/code} | Ayarlar sayfası verileri | Ayarlar sayfasına bir bölüm eklemek |
+| {code}admin.settings.saved{/code} | Kaydedilen ayar değerleri | Buna göre kaydetmek veya önbelleği temizlemek |
+| {code}admin.plugin.page.body{/code} | Eklenti yönetim sayfasının HTML'i | Başka eklentilerin sayfalarına bir şeyler eklemek (az kullanılır) |
+::end
+
+::: Kullanıcı listesi sorgusu
+
+{code}admin.users.query{/code} {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code}, {code}limit{/code}, {code}offset{/code} ve {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code} değerlerini alır ve aynı yapıyı döndürür. {code}where{/code} bir SQL parçası dizisidir, {code}params{/code} adlandırılmış yer tutuculardır; {code}from{/code} ve {code}order{/code} SQL'e olduğu gibi eklenir, güvenliği eklenti kendisi sağlar. İlişkili bir tabloyla filtrelemek için {code}EXISTS{/code} kullanın, bire-çok JOIN yapmayın, yoksa sayfalama toplamı ikiye katlanır. Filtre seçeneklerini {code}admin.users.filters{/code} içine ekleyin ve sorguda {code}filter{/code} değerine göre ilgili {code}where{/code} bölümünü ekleyin.
+
+::: Site sağlık testlerinin biçimi
+
+{code}admin.site_health.tests{/code} içine eklenen her öğe:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} eklenti kendisi çevirir; çekirdek yalnızca sınıflandırır ve gösterir.
+
+Özet sayfasındaki haber öğeleri ({code}admin.dashboard.news{/code}) {code}{id, title, date, url, priority, summary}{/code} kullanır; {code}priority{/code} {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} değerlerini alır ve yalnızca rozet rengini etkiler.
+
+{code}admin.users.rows{/code} alanına alan eklerken dikkat: {b}hassas değerler koymayın{/b}; yönetim listeleri CSV olarak dışa aktarılır.
+
+:: Tam bir örnek
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+{code}save{/code} adresi bir {code}/admin/...{/code} sayfası değil, {code}boot{/code} içinde kaydedilen normal bir POST rotasıdır:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+Yönetim formunun POST hedefi herhangi bir adres olabilir; {code}data-admin-ajax{/code} yalnızca JSON döndürülmesini ister.

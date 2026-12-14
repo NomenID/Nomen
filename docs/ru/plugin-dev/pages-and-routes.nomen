@@ -1,0 +1,224 @@
+<h1>Страницы и маршруты</h1>
+
+Плагин может предоставлять адреса наружу тремя способами, каждый со своим назначением:
+
+::table
+| Способ | Адрес | Подходит для |
+| --- | --- | --- |
+| Специальная страница | {code}/special/<slug>{/code} | страницы статуса, пояснительные страницы, проверочные страницы для администраторов |
+| Точка подключения + маршруты | задаёте сами, по умолчанию {code}/example{/code} | основной вход плагина; администратор сайта может изменить путь |
+| Только маршруты | фиксированный путь | внутренние endpoint'ы, отдача ресурсов, адреса обратного вызова |
+::end
+
+:: Специальная страница
+
+Достаточно зарегистрировать её в манифесте; писать маршруты не нужно:
+
+::code json
+"specialPages": {
+    "example": {
+        "title": "Example status",
+        "access": "public",
+        "handler": ["Nomen\\Plugin\\Example\\Status", "render"],
+        "styles": ["/plugin-assets/example/status.css"]
+    }
+}
+::end
+
+В slug допустимы слэши: {code}"pages/allpages"{/code} означает {code}/special/pages/allpages{/code}. Собственный префикс плагина не обязателен.
+
+::code php
+namespace Nomen\Plugin\Example;
+
+use Nomen\Src\Response;
+
+final class Status
+{
+    public static function render(): string
+    {
+        return Response::viewPartial('@example/status', [
+            'rows' => 42,
+        ]);
+    }
+}
+::end
+
+::* Обработчик возвращает {b}строку HTML{/b}; ядро помещает её в оболочку {code}templates/special.php{/code} (за заголовок и хлебные крошки отвечает оболочка).
+::* {code}access{/code} может быть {code}public{/code}, {code}auth{/code} или {code}admin{/code}. При {code}auth{/code} неавторизованные посетители получают 302 на страницу входа со ссылкой возврата; {code}admin{/code} дополнительно блокирует не-администраторов.
+::* {code}styles{/code} — список адресов дополнительных таблиц стилей, которые появляются в head страницы; файлы таблиц стилей отдаёте сами, через маршруты или точки подключения.
+::* {code}title{/code} пишется исходной английской фразой и при рендеринге проходит через {code}t(){/code}.
+
+Прелесть специальной страницы в том, что заботиться ни о чём не нужно: адрес фиксирован, навигация ничего не занимает, а оболочка совпадает со скином сайта. {b}Используйте специальную страницу, когда можно, вместо того чтобы строить собственные маршруты.{/b}
+
+:: Точки подключения + маршруты
+
+Точка подключения объявляет, какой публичный адрес занимает плагин; администратор сайта видит и редактирует её на странице «Точки подключения» в панели:
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Bookmarks and notes",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+{code}config{/code} указывает на ключ в {code}config/plugins/<slug>.json{/code}. Когда администратор меняет путь, он записывается в этот файл, и плагин перечитывает его:
+
+::code php
+public static function basePath(): string
+{
+    $path = \Nomen\Src\Plugins::mountUrl('example');
+
+    return $path ?? '/example';
+}
+::end
+
+{code}mountUrl(){/code} возвращает {code}null{/code}, когда плагин не установлен; для использования на собственном сайте просто вернитесь к значению по умолчанию.
+
+Маршруты регистрируются в {code}boot{/code}; путь берётся из {code}basePath(){/code}:
+
+::code php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Controller::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth']);
+    Plugins::route('GET', $base . '/assets/{path:.*}', [Controller::class, 'asset']);
+}
+::end
+
+::: Параметры пути
+
+{code}{name}{/code} соответствует одному сегменту (без {code}/{/code}); {code}{path:.*}{/code} — нескольким. Аргументы передаются в обработчик по {b}имени{/b}:
+
+::code php
+final class Controller
+{
+    public function show(string $slug): void      // 对应 {slug}
+    {
+        // ...
+    }
+
+    public function asset(string $path): void     // 对应 {path:.*}
+    {
+        // ...
+    }
+}
+::end
+
+Имя должно точно совпадать с тем, что внутри {code}{}{/code}. Если написать {code}$name{/code}, а в маршруте {code}{slug}{/code}, будет ошибка аргумента.
+
+Две формы:
+
+::code php
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+::end
+
+::: Промежуточное ПО
+
+Третий аргумент — массив промежуточного ПО; их два:
+
+::table
+| Имя | Эффект |
+| --- | --- |
+| {code}auth{/code} | Неавторизованные посетители получают 302 на {code}/login{/code} со ссылкой возврата |
+| {code}admin{/code} | Поверх {code}auth{/code} также требует администратора, иначе 403 |
+::end
+
+::code php
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+::end
+
+POST-обработчики должны сами проверять CSRF ({code}Csrf::verify(){/code}); слой маршрутов этого не делает.
+
+:: Два глобальных заслона
+
+Два заслона — неподтверждённый e-mail и «режим восстановления» — срабатывают до маршрутов:
+
+::* Аккаунты с неподтверждённым e-mail получают 302 на {code}/activate{/code}. Страницы плагинов не в белом списке, {b}поэтому не рассчитывайте показывать страницы неподтверждённым пользователям{/b}.
+::* Когда активен режим восстановления, обычные страницы блокируются, но POST-endpoint'ы плагина остаются доступными. Где блокировка действительно нужна, решайте сами:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    Response::error(403);
+}
+::end
+
+:: Порядок маршрутов
+
+Маршруты плагинов регистрируются {b}до{/b} маршрутов ядра, поэтому совпадающий точный путь перекрывается ядром. Отсюда:
+
+::* Перекрыть адрес плагин не может (это намеренно);
+::* Очень широкий wildcard-маршрут (например, {code}/{path:.*}{/code}) перехватит все адреса ядра — так делать не стоит.
+
+:: Статические ресурсы
+
+Два вида:
+
+::# Каталог {code}assets/{/code} + {code}/plugin-assets/<slug>/<path>{/code}; ядро уже зарегистрировало его, остаётся только объявить стили:
+
+::code php
+Plugins::style('example', 'example.css');
+Plugins::script('example', 'example.js');
+::end
+
+::# Зарегистрируйте собственный маршрут для отдачи файлов (когда нужны проверки прав или файлы лежат не в {code}assets/{/code}). {code}/plugin-assets/{/code} ядра отдаёт только типы из белого списка
+   (css, js, изображения, шрифты, json); пути не могут выйти за пределы {code}assets/{/code}.
+
+Подробности: {link:templates-and-assets.md|Шаблоны и ресурсы}.
+
+:: Полный пример
+
+::code php
+// plugin.json
+"mounts": {
+    "board": {"path": "/board", "title": "Board", "config": "base_path"}
+}
+::end
+
+::code php
+// src/Plugin.php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Board::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Board::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/reply', [Board::class, 'reply'], ['auth']);
+}
+::end
+
+::code php
+// src/Board.php
+final class Board
+{
+    public function index(): void
+    {
+        Response::view('@board/list', ['threads' => Threads::recent(20)], 'default');
+    }
+
+    public function show(string $slug): void
+    {
+        $thread = Threads::find($slug) ?? Response::error(404);
+
+        Response::view('@board/thread', ['thread' => $thread], 'default');
+    }
+
+    public function reply(string $slug): void
+    {
+        Csrf::verify();
+        // ... 写库
+        Response::redirect(self::basePath() . '/' . rawurlencode($slug));
+    }
+}
+::end
+
+{code}Response::view('@<slug>/<模板>', $数据, 'default'){/code} использует макет сайта по умолчанию; чтобы поставить плагин с собственным макетом, напишите
+{code}'@<slug>/<布局名>'{/code} — скин по-прежнему сможет его переопределить.

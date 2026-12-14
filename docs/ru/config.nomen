@@ -1,0 +1,202 @@
+<h1>Обзор конфигурации</h1>
+
+Конфигурация состоит из трёх уровней, от высшего приоритета к низшему:
+
+::code
+.env  →  config/installed.php  →  литеральные значения в config/*.php
+::end
+
+Файлы вроде {code}config/app.php{/code} сначала читают {code}.env{/code}, затем {code}installed.php{/code}, и только если нет ни того, ни другого, используют значения по умолчанию, записанные в файле.
+То, что меняется на странице «Настройки» в панели администратора, попадает в таблицу {code}site_settings{/code} базы данных и имеет {b}более высокий{/b} приоритет, чем три уровня выше (это переопределение во время выполнения).
+
+:: За что отвечает каждое из трёх мест
+
+::table
+| Место | Кто меняет | Попадает ли в git |
+| --- | --- | --- |
+| {code}.env{/code} | эксплуатация (ops), вручную | нет (блокируется {code}.gitignore{/code}) |
+| {code}config/installed.php{/code} | создаёт установщик, затем правки вручную | нет (исключается при развёртывании) |
+| {code}config/*.php{/code} | разработчики / администратор сайта меняют значения по умолчанию | да |
+| {code}config/autoupdate.php{/code} | администратор настраивает источник обновлений / резервные копии / расписание | шаблон да; версия, изменённая сайтом, сохраняется при обновлении |
+| {code}config/passwords.php{/code} | алгоритм хеширования паролей / параметры / политика обновления | шаблон да; версия, изменённая сайтом, сохраняется при обновлении |
+| «Настройки» в панели администратора | администратор сайта | в базу данных |
+::end
+
+{b}При обновлении исключите {code}config/installed.php{/code} и {code}.env{/code}{/b}, иначе это как переустановка; сайты, изменившие {code}config/autoupdate.php{/code}, тоже должны
+исключить его (автообновление само его не перезаписывает).
+
+Необязательные файлы конфигурации ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}при отсутствии используют встроенные значения по умолчанию{/b} без ошибок; {code}config/app.php{/code} (включая подключение к базе данных) и {code}installed.php{/code} остаются обязательными.
+
+:: Локальные изменения сайта: {code}config/NomenModification.php{/code}
+
+Если не хотите писать плагин ради небольшого изменения, положите код в этот файл. Он выполняется после загрузки плагинов и может напрямую использовать
+{code}Nomen\Src\Hooks::add(){/code} и {code}Nomen\Src\Nav::add(){/code} — хуки и навигация работают точно так же, как в плагинах.
+Обновления его не перезаписывают (как и другие {code}config/*.php{/code}, версия сайта сохраняется).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+Элементы навигации регистрируются до навигации ядра; элементы с теми же именами, что и у ядра, забирает ядро. Чтобы изменить текст / видимость элемента навигации ядра, используйте
+хук {code}nav.items{/code}. Этот файл выполняется на раннем этапе запроса; не помещайте в него вывод, тяжёлую работу или логику, зависящую от состояния входа.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 случайных символа>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<пароль>
+# Для SQLite используйте эту строку, driver укажите sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<пароль>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}{code}.env{/code} в CRLF — это нормально{/b} (обрезается при разборе), но не добавляйте пробелы в значениях вне кавычек.
+
+:: installed.php
+
+Что пишет установщик, примерно:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 случайных символа>',
+    'secret' => '<случайное значение>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+Несколько ключей, которые легко упустить:
+
+::table
+| Ключ | Описание |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, {code}redirect_uri{/code} OAuth и ссылки в письмах — всё использует его; {b}смена домена требует изменения здесь{/b} |
+| {code}app.pretty_urls{/code} | значение {code}false{/code} использует {code}index.php?page={/code}; включайте его, если ЧПУ не настроены |
+| {code}app.features{/code} | две необязательные функции {code}guardians{/code} / {code}country{/code}, по умолчанию выключены |
+| {code}pepper{/code} | участвует в хешировании паролей; {b}никогда не меняйте его, когда уже есть пользователи{/b} |
+| {code}redis.db{/code} | когда на одном Redis работает несколько программ, выделите каждому сайту свою базу |
+::end
+
+:: config/*.php
+
+Подробное описание каждого ключа каждого файла есть на своих страницах в {link:config/index.md|справочнике конфигурации}. Здесь только как их менять:
+
+::code php
+// config/brand.php: изменение значений по умолчанию
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+Изменение литералов здесь влияет только на случай «нет ни одного из первых двух уровней». Уже заданные в панели администратора значения задним числом не перезаписываются.
+
+:: Настройки администратора
+
+Панель администратора → страница «Настройки», записывается в {code}site_settings{/code}:
+
+::table
+| Ключ | Описание |
+| --- | --- |
+| {code}security.login_2fa{/code} | политика двухэтапной проверки для всего сайта |
+| {code}cache.backend{/code} | бэкенд кэша |
+| {code}api.nomen_api{/code} | общий переключатель API сайта |
+| {code}homepage.*{/code} | режим главной страницы, заголовок, кнопки, ссылки |
+| {code}login.method_*{/code} | переключатели пяти способов входа |
+| {code}security.2fa_method_*{/code} | переключатели способов двухэтапной проверки ({code}oauth_<slug>{/code} соответствует сторонним провайдерам) |
+::end
+
+Изменения администратора действуют {b}немедленно{/b} (следующий запрос читает базу); перезагрузка PHP не нужна.
+
+:: Когда изменения вступают в силу
+
+::table
+| Что изменено | Как вступает в силу |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | следующий запрос. Если opcache включён, а проверка метки времени отключена, перезагрузите PHP-FPM |
+| Настройки администратора | следующий запрос |
+| Фронтенд {code}frontend/{/code} | пересобрать ({code}npm run build{/code}); при развёртывании из пакета релиза ничего делать не нужно |
+| Скин / плагин | следующий запрос |
+| nginx | сначала {code}nginx -t{/code}, затем {code}reload{/code} |
+::end
+
+:: Проверка, что конфигурация вступила в силу
+
+::code bash
+# Версия, которая реально работает на этом сайте
+curl -s https://your-site.example/api/version
+
+# Официальный источник релизов (плагин official; есть только на официальном сайте)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# Страница версии показывает имя сайта, скин и язык
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+Если из-за неверной конфигурации сайт не запускается, временно включите {code}APP_DEBUG=1{/code} ({b}сразу выключите после проверки{/b}), чтобы увидеть точно, какой файл и какая строка.
+
+:: Подводные камни
+
+::* {b}Изменил {code}config/app.php{/code}, но ничего не произошло{/b}: в {code}.env{/code} или {code}installed.php{/code} есть ключ с тем же именем (приоритет выше).
+::* {b}Сменил домен только в nginx{/b}: {code}base_url{/code} не тронут, поэтому колбэки входа и ссылки в письмах указывают на старый домен.
+::* {b}{code}config('app.pepper'){/code} ничего не возвращает{/b}: файлы конфигурации подключаются целиком через {code}require{/code}; читайте ключи через {code}$config['pepper']{/code}.
+::* {b}{code}installed.php{/code} перезаписан пакетом обновления{/b}: это переустановка — база не подключается, а {code}pepper{/code} изменился.
+
+:: Контрольный список
+
+::* [ ] {code}.env{/code} и {code}installed.php{/code} оба в резервных копиях
+::* [ ] {code}base_url{/code} соответствует реальному адресу (включая https)
+::* [ ] {code}APP_PEPPER{/code} сохранён в безопасном месте
+::* [ ] {code}APP_DEBUG{/code} выключен на проде
+::* [ ] После изменений конфигурации проверено через {code}/api/version{/code}

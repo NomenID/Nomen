@@ -1,0 +1,93 @@
+<h1>Eklenti Yayınlama</h1>
+
+Eklentinin sürüm numarası, README'si, lisansı ve yayınlama süreci çekirdekten ayrı iki iştir. Çekirdek yükseltmesi eklentiyi de yükseltmeye zorlamamalı ve eklenti de her zaman çekirdekle aynı anda yayınlandığını varsaymamalıdır.
+
+:: Sürüm numarası
+
+{code}major.minor.patch{/code}, {code}plugin.json{/code} içindeki {code}version{/code} alanına yazılır:
+
+::table
+| Basamak | Ne zaman değişir |
+| --- | --- |
+| {code}patch{/code} | Yalnızca hata düzeltmesi, metin değişikliği veya lisans değişikliği |
+| {code}minor{/code} | Yetenek eklendi (yeni hook, yeni sayfa, yeni komut) |
+| {code}major{/code} | Uyumsuz değişiklikler: yapılandırma anahtarı silindi, tablo yapısı değişti, daha yeni çekirdek sürümü gerekiyor |
+::end
+
+{code}requires.Nomen{/code} da buna göre değişir: yalnızca yeni çekirdekte bulunan bir arayüz kullanıyorsanız alt sınırı yükseltin. {b}Alt sınırı biraz düşük tutmanın zararı yoktur{/b}; çok yüksek tutmak, hâlâ kullanılabilir durumdaki eski siteleri dışarıda bırakmak demektir.
+
+:: Yayınlamadan önce
+
+::code bash
+# 1. 清单能读、插件能加载
+php bin/nomen plugins list
+
+# 2. 多语言齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find plugins/example -name '*.php' -exec php -l {} \;
+
+# 4. 两种数据库都试过迁移
+php bin/nomen plugins migrate example
+::end
+
+4. madde gözden kaçmaya çok müsaittir: {code}.mysql.sql{/code} ne kadar doğru yazılırsa yazılsın SQLite sürümünde bir söz dizimi farkı olabilir; yerelde denemezseniz kullanıcının bildirmesini beklersiniz.
+
+:: Pakete ne konmalı
+
+::code
+example/
+├── plugin.json        必须
+├── src/
+├── templates/         有页面就带
+├── layouts/           插件自带布局
+├── assets/            CSS / JS / 图片
+├── i18n/              25 份
+├── database/migrations/
+├── README.md          必须：写清这个插件干什么、装在哪、开了哪些地址
+├── LICENSE            必须：协议全文
+└── .git/              不要带进发布包
+::end
+
+{code}LICENSE{/code} dosyasının ilk paragrafı yazarın kendi beyanıdır; bir boş satırdan sonra lisansın tam metni gelir; {code}plugin.json{/code} içindeki {code}license{/code} alanına SPDX tanımlayıcısı yazılır ve ikisi birbiriyle tutarlı olmalıdır. Kaynak dosyaların başlığı da aynı düzeni izler (bu deponun alışkanlığı yedi satırdır: telif hakkı, lisans, LICENSE'a atıf, Source, Project).
+
+:: README'de mutlaka yazılması gerekenler
+
+::* Eklenti ne işe yarar, nereye kurulur ({code}config/plugins.php{/code} içindeki {code}enabled{/code})
+::* Hangi adresler açık: özel sayfalar, bağlama noktaları, yönetim sayfaları, rotalar
+::* Tablo oluşturuyor mu, hangi migrasyonlar çalıştırıldı
+::* Hangi komutları kaydediyor
+::* Hangi PHP eklentileri gerekiyor, çekirdek sürümü şartı ne
+::* Lisans
+
+{b}Sonraki bakım yapan kişiyi tahmin yürütmek zorunda bırakmayın.{/b} Bu madde, eklenti sözleşmesinin otomatik olarak denetlenemeyen ama uzun vadeli bakımı en çok etkileyen tek parçasıdır.
+
+:: Yayınlama
+
+::code bash
+git tag v1.2.0
+git push origin main --tags
+::end
+
+GitHub Release'de bu sürümde neyin değiştiğini yazın (kullanıcının hissedebileceği değişiklikler, commit başlıkları değil) ve zip'i veya kaynak paketini ekleyin. Eklentiler genelde ayrı bir indirme sitesi gerektirmez: {code}git clone{/code} kurulum yönteminin kendisidir.
+
+:: Çekirdek paketiyle birlikte dağıtım
+
+Eklenti çekirdek sürüm paketiyle birlikte yayınlanacaksa (şu anda altı tane: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code}), üç şey yapmanız gerekir:
+
+::# Çekirdek deposundaki {code}code-scripts/build-dist.php{/code} içindeki {code}$bundledPlugins{/code} listesine slug'ı ekleyin;
+::# {code}config/plugins.php{/code} içindeki {code}enabled{/code} varsayılan listesi, kurulumdan sonra varsayılan olarak etkinleştirilip etkinleştirilmeyeceğini belirler—{b}dikkatli olun{/b}, varsayılan olarak etkinleştirmek, her yeni sitenin bir saldırı yüzeyi ve bakım yükü daha kazanması demektir; {code}search{/code} paketle birlikte gelen ama varsayılan olarak kapalı olan örnektir;
+::# {code}docs/plugins/index.md{/code} içindeki resmî eklenti tablosuna bir satır ekleyin.
+
+Paketleme betiği önce bu eklentileri {code}plugins/{/code} dizinine clone'lar, sonra paketler; biri eksikse betik doğrudan hata verip çıkar.
+
+:: Pakete dahil etmeden dağıtım
+
+Eklenti yalnızca kendi deposunda da yayınlanabilir; kullanıcı {code}plugins/<slug>{/code} dizinine clone'layıp etkinleştirir. Böylece çekirdek paketi eklentiler yüzünden büyümez. Resmî {code}quick-central-login{/code} tam da böyle bir örnektir.
+
+:: Yükseltmede kullanıcı verisini kaybetmeyin
+
+::* Migrasyonlar yalnızca ileriye ekler; yayınlanmış dosyalar değiştirilmez.
+::* Yapılandırma anahtarını yeniden adlandırırken eski anahtarı da okumaya devam edin ({code}Plugins::config(){/code} dosyayı varsayılan değerlerin üzerine birleştirir, eski anahtar durduğu sürece okunabilir), sonraki major sürümde silin.
+::* Eklentiyi kaldırmak{b}tabloyu silmekle aynı şey değildir{/b}. Kullanıcı dizini sildikten sonra verinin veritabanında kalması iyi bir şeydir; gerçekten temizlik gerekiyorsa {code}example:uninstall{/code} komutu sunun ki kararı kullanıcı versin.

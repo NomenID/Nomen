@@ -1,0 +1,108 @@
+<h1>Email e notificações</h1>
+
+O email tem dois usos: {b}relacionados à conta{/b} (ativação, recuperação, código de verificação em duas etapas) e {b}cópias por email das notificações do site{/b}.
+Quando o SMTP não está configurado, ambos são ignorados silenciosamente——a função não quebra, apenas o usuário não recebe.
+
+Como configurar o SMTP e definir SPF/DKIM, veja {link:integrate/smtp.md|Email (SMTP)}. Esta página trata do mecanismo interno de email e notificações do site.
+
+:: Modelos de email
+
+::table
+| Email | Gatilho | Modelo |
+| --- | --- | --- |
+| Ativação | Após o registro | Embutido, botão aponta para {code}/activate{/code} |
+| Confirmação de troca de email | Usuário adiciona/altera o email | Embutido |
+| Redefinição de senha | Solicitação do usuário | Embutido |
+| Código de verificação em duas etapas | Login exige segundo fator e email é escolhido | Embutido (texto curto) |
+| Chamado de recuperação aprovado | Aprovado pelo administrador | Embutido, botão aponta para link de uso único |
+| Aviso de novo chamado ao administrador | Há nova reclamação | Embutido, resumo por janela |
+| Email de notificação | Após a notificação do site ser registrada | Conforme o conteúdo da notificação |
+::end
+
+Todos os emails passam por {code}EmailTemplate{/code}: cabeçalho unificado (nome do site, logo), estilo dos botões, rodapé (marca + email de suporte).
+{b}Nome do site, logo e endereço vêm todos da configuração de marca{/b}, não os fixe no modelo.
+
+O prefixo do assunto é {code}EmailTemplate::subjectPrefix(){/code}, no formato {code}[Nome do site] assunto{/code}.
+
+:: O que o usuário pode controlar
+
+::table
+| Configuração | Onde fica |
+| --- | --- |
+| Interruptor de categorias de notificação | {code}user_notification_settings{/code} |
+| Endereço de email | {code}user_emails{/code} (o email principal define o endereço de recebimento) |
+::end
+
+Sem registro significa usar o padrão (enviar). O usuário altera isso em {code}/settings/notifications{/code}.
+
+:: Categorias de notificação
+
+As notificações do site têm três categorias ({code}NotificationHelper::CATEGORY_LABELS{/code}):
+
+::table
+| Tipo | Descrição |
+| --- | --- |
+| Notificações importantes do sistema | Relacionadas à segurança, {b}não afetadas pelo interruptor do usuário{/b} |
+| Notificações gerais do sistema | Tipo anúncio do site |
+| Interações do sistema | Alguém menciona você, algo seu é processado, etc. |
+::end
+
+Notificações importantes não podem ser desativadas——desativá-las significa que o usuário perderá mensagens como「sua senha foi alterada」.
+
+:: Limitação de envio
+
+::table
+| Cenário | Limitação |
+| --- | --- |
+| Reenvio do email de ativação | {code}email_verify_last_sent_at{/code}, o mesmo endereço é enviado apenas uma vez em pouco tempo |
+| Aviso de novo chamado ao administrador | {code}admin_notify_window{/code} (padrão 86400 segundos = no máximo um por dia) |
+::end
+
+Regra do aviso de chamados: quando o {b}primeiro{/b} chamado entra na janela, um resumo é enviado imediatamente; os chamados seguintes na janela só são registrados, não enviados,
+e são enviados juntos quando a próxima janela abre.
+
+:: Endereços rejeitados
+
+{code}config/email-policy.php{/code} bloqueia domínios reservados e TLDs reservados ({code}example.com{/code}, {code}.test{/code}, {code}.invalid{/code} etc.).
+Os bloqueados recebem {b}a mesma mensagem{/b}, sem separar o motivo por domínio.
+
+Adicionar domínios dos quais você não quer receber:
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: Investigando emails que não saem
+
+::# Verifique se {code}smtp.host{/code} em {code}.env{/code} / {code}installed.php{/code} está vazio.
+::# Procure por {code}SMTP{/code} ou {code}mail{/code} no log de erros, veja o resultado da conexão e o código do erro.
+::# Tente uma vez separadamente pela linha de comando com {code}swaks{/code} (o comando está em {link:integrate/smtp.md|SMTP}).
+::# O destinatário cai no spam? Verifique SPF / DKIM / DMARC.
+
+{b}A página sempre mostra「Enviado」{/b}, independentemente de ter sido enviado de fato——isso evita usar「se o envio foi bem-sucedido」para descobrir se o email existe.
+Por isso só dá para julgar pelos logs.
+
+:: Alterar modelos de email
+
+Os modelos principais estão em {code}src/EmailTemplate.php{/code} (estrutura) e no corpo dos emails dos controladores. Altere textos pelas chaves {code}t(){/code},
+não edite strings diretamente: emails também devem seguir o idioma.
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: Armadilhas
+
+::* {b}{code}from_email{/code} não corresponde à conta SMTP{/b}: rejeitado pelo destinatário.
+::* {b}Links relativos no email{/b}: o usuário abre e vira {code}http://localhost/...{/code}. Sempre monte links como endereços absolutos com {code}base_url{/code}.
+::* {b}Anexos grandes{/b}: não coloque documentos no email, envie apenas links.
+::* {b}Informações sensíveis no email de notificação{/b}: emails podem ser encaminhados; no corpo da notificação escreva apenas「o que aconteceu」, sem detalhes.
+
+:: Lista de verificação
+
+::* [ ] SMTP configurado e um email recebido em um endereço real
+::* [ ] O prefixo do assunto mostra o nome do site, não o valor padrão
+::* [ ] Os links no email são endereços absolutos e abrem
+::* [ ] Notificações importantes não são desativadas pelo interruptor do usuário
+::* [ ] Domínios rejeitados adicionados conforme necessário
+::* [ ] Sem falha de autenticação SMTP no log de erros

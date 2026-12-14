@@ -1,0 +1,119 @@
+<h1>Hesap Kurtarma</h1>
+
+Parola, e-posta ve iki aşamalı doğrulamanın tamamı kaybolduktan sonraki son yol. {b}Bu, otomatik sıfırlama değil, manuel inceleme sürecidir{/b}——bu bilinçli bir tasarım,
+çünkü otomatik sıfırlama, sosyal mühendisliğe kapı açar.
+
+:: Akış
+
+::code
+Kullanıcı başvuru gönderir  →  Bilet pending  →  Yönetici inceler
+                                 ├─ Reddet → rejected (kullanıcı yalnızca standart yanıtı görür, sebep açıklanmaz)
+                                 └─ Onayla → approved, tek kullanımlık kurtarma bağlantısı gönderilir (7 gün)
+                                             ↓
+                                       Kullanıcı bağlantıya tıklar → zorunlu güvenlik düzeltmesi
+                                             ↓
+                                      completed (yeni parola + yeni iki aşamalı doğrulama)
+::end
+
+:: Kullanıcı tarafı
+
+Giriş: {code}/recovery{/code}.
+
+::# Hesap bilgilerini doldurun (kullanıcı adı, olası e-posta, kayıt sırasında verilen doğum tarihi/cinsiyet vb.).
+::# İletişim bilgisi bırakın.
+::# Kanıt belgelerini yükleyin (isteğe bağlı, en fazla 5 dosya, her biri 1MB).
+::# Gönderin.
+
+Gönderdikten sonra {code}/recovery/sent{/code} sayfasına gidilir; {b}bilet gerçekten var olup olmadığına bakılmaksızın aynı mesaj gösterilir{/b}——hesap tespiti için kullanılmasını önlemek amacıyla.
+
+İlgili arayüzler:
+
+::table
+| Yol | İşlev |
+| --- | --- |
+| {code}POST /recovery{/code} | Başvuru gönder |
+| {code}POST /recovery/upload{/code} | Kanıt belgelerini yükle (geçici depolama) |
+| {code}GET /recovery/ticket{/code} | Kendi biletinin durumunu kontrol et |
+| {code}GET /recovery/secure{/code} | Tek kullanımlık bağlantıyla girilen güvenlik düzeltme sayfası |
+| {code}POST /recovery/secure/finish{/code} | Yeni parola / yeni iki aşamalı doğrulamayı gönder, kurtarma modunu bitir |
+::end
+
+:: Yönetici tarafı
+
+Yönetim panelindeki "Kurtarma" sayfası biletleri listeler; şunları görebilirsiniz:
+
+::* Kullanıcının doldurduğu bilgiler ve {b}veritabanıyla karşılaştırma sonuçları{/b} (doğum tarihi/cinsiyet eşleşiyor mu, {code}birth_date_match{/code} / {code}gender_match{/code}).
+::* Yüklenen kanıt belgeleri.
+::* Bu hesapta hangi faktörler kullanılabilir durumda (parola var mı, doğrulanmış e-posta var mı, TOTP var mı) — güvenilirlik değerlendirmesinin dayanağı.
+
+İnceleme işlemleri {code}POST /admin/recovery/{unid}/{approve,reject}{/code} gibi yollarla yapılır; biletler UNID ile bulunur, otomatik artan id ifşa edilmez.
+
+Onay sonrası sistem, tek kullanımlık bağlantı içeren bir e-posta gönderir; bağlantıda jetonun karması bulunur ve {b}bir kez kullanıldıktan sonra geçersiz olur{/b}.
+
+:: Kurtarma modu
+
+Kullanıcı bağlantıyı açtığında hesap "kurtarma modu"na girer:
+
+::* Düzeltme için gereken sayfalar dışındaki tüm {b}GET sayfaları{/b} 302 ile {code}/recovery/secure{/code} adresine yönlendirilir.
+::* POST / AJAX engellenmez (düzeltme işleminin kendisi POST'tur).
+::* İzin listesi: {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code},
+  {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+
+Bu durumu bir eklentide kontrol etmek için:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // Bu hesap zorunlu düzeltmede. Eklentinin kendi API'si reddetmeli mi?
+}
+::end
+
+Düzeltme tamamlandığında durum {code}completed{/code} olur ve kurtarma modu kaldırılır.
+
+:: Veriler
+
+{code}account_recovery_requests{/code}:
+
+::table
+| Alan | Açıklama |
+| --- | --- |
+| {code}unid{/code} | Dışa dönük numara, yönetim URL'lerinde kullanılır |
+| {code}status{/code} | {code}pending{/code} / {code}approved{/code} / {code}rejected{/code} / {code}completed{/code} |
+| {code}birth_date_match{/code} / {code}gender_match{/code} | Kullanıcının girdiği değerlerle veritabanının karşılaştırma sonucu |
+| {code}recovery_token_hash{/code} | Tek kullanımlık bağlantının jeton karması |
+| {code}recovery_token_expires_at{/code} | 7 gün |
+| {code}recovery_token_used_at{/code} | Kullanıldığı zaman |
+| {code}admin_note{/code} / {code}reviewed_by{/code} / {code}reviewed_at{/code} | İnceleme kaydı |
+::end
+
+Kanıt belgesi dosyaları {code}public/assets/recovery/{/code} içine konur; {b}yalnızca yöneticiler erişebilir{/b}, açık dizine koymayın.
+
+:: Hız sınırı
+
+::table
+| Öğe | Varsayılan |
+| --- | --- |
+| IP başına başvuru gönderimi | 5 kez / saat |
+| IP başına yükleme | 40 kez / saat |
+| Geçici görsel temizliği | 2 saat içinde gönderilmezse silinir |
+| Tek kullanımlık bağlantı | 7 gün |
+::end
+
+Hepsi {code}config/app.php{/code} içindeki {code}recovery_*{/code} anahtarlarındadır.
+
+:: Tuzaklar
+
+::* {b}Kanıt belgesi dizini yazılabilir ama çalıştırılamaz olmalı{/b}: {code}public/assets/recovery/{/code} içinde {code}.php{/code} kabul edilmez.
+::* {b}E-postaya bilet ayrıntılarını koymayın{/b}: e-posta yönlendirilebilir. Yalnızca bağlantıyı gönderin.
+::* {b}Tek kullanımlık bağlantının e-posta istemcisi tarafından önceden getirilmesi{/b}: bazı kurumsal e-postalar bağlantıyı önden yükleyerek jetonun kullanılmasına yol açabilir. Hafifletme: bağlantı önce bir onay sayfasına gitsin,
+  jeton yalnızca düğmeye tıklandığında gerçekten kullanılsın.
+::* {b}Yönetici incelemesi iki kişi gerektirir{/b}: tek kişilik incelemede sosyal mühendislik riski yüksektir; küçük sitelerde böyle de olsa, bu takası bilmek gerekir.
+::* {b}Kurtarma tamamlandıktan sonra eski oturumlar temizlenmez{/b}: kullanıcı başka bir tarayıcıda hâlâ oturum açmış olabilir; kurtarma süreci bittiğinde diğer oturumları temizleyin.
+
+:: Kontrol listesi
+
+::* [ ] Başvuru sayfası gönderilebiliyor, kanıt belgeleri yüklenebiliyor
+::* [ ] Bilet yönetim panelinde görünüyor, karşılaştırma sonuçları doğru gösteriliyor
+::* [ ] Onay sonrası e-posta geliyor, bağlantı bir kez kullanılabiliyor
+::* [ ] Kurtarma modunda normal sayfalar gerçekten engelleniyor
+::* [ ] Düzeltme tamamlandıktan sonra kurtarma modu kaldırılıyor
+::* [ ] Kanıt belgesi dizini açık değil

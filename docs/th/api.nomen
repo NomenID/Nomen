@@ -1,0 +1,133 @@
+<h1>API ของเว็บไซต์</h1>
+
+{code}/nomen-api{/code} คืออินเทอร์เฟซแบบอ่านอย่างเดียวสำหรับให้โปรแกรมอ่านข้อมูล พารามิเตอร์ตามแบบแผนของ MediaWiki: {code}action=query{/code} บวก {code}meta{/code} / {code}list{/code} / {code}titles{/code}
+ผลลัพธ์ที่ส่งคืนเป็น JSON เสมอ โดยรูปแบบตายตัวคือ {code}{...}{/code} ไม่มีการเจรจากับ header ของคำขอ
+
+:: การใช้งานพื้นฐาน
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| พารามิเตอร์ | คำอธิบาย |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / action ที่ปลั๊กอินลงทะเบียนไว้ ไม่ส่งเท่ากับ {code}help{/code} |
+| {code}format{/code} | สนับสนุนเฉพาะ {code}json{/code} (ค่าอื่นให้ 400) |
+| {code}meta{/code} | โมดูลข้อมูลระดับเว็บไซต์ |
+| {code}list{/code} | โมดูลรายการ สนับสนุน {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | ดึงข้อมูลตามชื่อเรื่อง หลายค่าคั่นด้วย {code}|{/code} |
+::end
+
+{b}พารามิเตอร์แบบอาร์เรย์จะถูกละทิ้ง{/b} (เช่น {code}?x[]=1{/code}) ค่าทั้งหมดจะถูกจัดการเป็น string
+
+:: โมดูลหลัก
+
+::table
+| โมดูล | รูปแบบ | เนื้อหา |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | ชื่อเว็บไซต์, ที่อยู่, ภาษา, เวอร์ชัน, สกิน, รายการปลั๊กอิน |
+| {code}meta=version{/code} | query | เวอร์ชันโปรแกรม, เวอร์ชัน PHP, ประเภทฐานข้อมูล |
+| {code}list=allpages{/code} | query | หน้า Pages ที่เผยแพร่แล้ว (ต้องใช้ปลั๊กอิน Pages) |
+| {code}prop=info{/code} | titles | ข้อมูลเมตาของหน้า |
+| {code}prop=content{/code} | titles | เนื้อหาของหน้า (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} เป็นสิ่งที่ปลั๊กอิน Pages ลงทะเบียนไว้ หากไม่ได้ติดตั้ง Pages ทั้งสามอย่างนี้จะไม่มี
+
+:: การจำกัดอัตราและการอนุญาต
+
+::* {b}120 ครั้ง / นาที / IP ทั้งเว็บไซต์{/b} หากเกินจะได้ 429 + {code}Retry-After{/code}.
+::* โมดูลมีสิทธิ์สองระดับ: {code}public{/code} (ไม่ระบุตัวตน) และ {code}admin{/code} (เซสชันผู้ดูแลระบบ หรือโทเคน OAuth Bearer ของผู้ดูแลระบบ).
+::* โมดูลปลั๊กอินที่เขียนชื่อสิทธิ์ผิดจะ{b}กลายเป็น 500 ทันที{/b} ไม่ปล่อยผ่านโดยค่าเริ่มต้น
+
+:: สวิตช์หลัก
+
+{code}api.nomen_api{/code} ใน "การตั้งค่า" ของส่วนหลัง โดยเปิดอยู่ตามค่าเริ่มต้น หากปิด ทั้ง {code}/nomen-api{/code} จะส่งคืน 404—รวมถึงโมดูลที่ปลั๊กอินลงทะเบียนไว้ด้วย
+
+หากเว็บไซต์เชื่อมต่ออินเทอร์เฟซนี้กับโปรแกรมภายนอก ให้ยืนยันก่อนปิด
+
+:: ข้อผิดพลาด
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | ความหมาย |
+| --- | --- |
+| {code}badvalue{/code} | พารามิเตอร์ไม่ถูกต้อง (เช่น {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | ไม่มี action นี้ |
+| {code}ratelimited{/code} | เกินขีดจำกัดอัตรา |
+| {code}api-disabled{/code} | สวิตช์หลักปิดอยู่ |
+| {code}permissiondenied{/code} | ต้องมีผู้ดูแลระบบ |
+::end
+
+:: เพิ่มโมดูลของคุณเอง
+
+ดู {link:plugin-dev/api.md|การพัฒนาปลั๊กอิน / API ของเว็บไซต์}.
+
+:: บนเว็บไซต์ที่ไม่มี URL rewriting
+
+ที่อยู่จะเปลี่ยนเป็น:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+ส่วน {code}page=nomen-api{/code} คือเส้นทาง ส่วนพารามิเตอร์ที่ตามมาเหมือนกับโหมดปกติ
+
+:: เวอร์ชันและแหล่งเผยแพร่
+
+ทั้งสองนี้เป็นอินเทอร์เฟซเล็ก ๆ ที่แยกจาก {code}/nomen-api{/code}:
+
+::table
+| เอนด์พอยต์ | คำอธิบาย |
+| --- | --- |
+| {code}GET /api/version{/code} | เวอร์ชันที่เว็บไซต์นี้ใช้งานจริง ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | แหล่งเผยแพร่ทางการ โดยปลั๊กอิน {code}official{/code} ของเว็บไซต์ทางการเป็นผู้ให้บริการ เว็บไซต์ทั่วไปไม่มีโดยค่าเริ่มต้น |
+::end
+
+แหล่งเผยแพร่ส่งคืน:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} คือ {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} ดูกฎการอัปเดตอัตโนมัติได้ที่
+{link:ops/auto-update.md|การอัปเดตอัตโนมัติ}
+
+:: ข้อควรระวัง
+
+::* {b}{code}formatversion{/code}{/b}: รูปแบบที่ส่งคืนจะเป็นแบบ {code}formatversion=2{/code} (อาร์เรย์ของวัตถุ) เสมอ และไม่รู้จักพารามิเตอร์ {code}formatversion{/code}
+::* {b}{code}continue{/code}{/b}: เมื่อรายการไม่พอดี จะมี {code}continue{/code} รวมอยู่ด้วย ไคลเอนต์ใช้เพื่อเปลี่ยนหน้า——อย่าคำนวณ offset เอง
+::* {b}ส่ง {code}titles{/code} จำนวนมากในครั้งเดียว{/b}: หลักสิบไม่มีปัญหา หลักพันจะหมดเวลา——ให้แบ่งส่ง
+::* {b}โมดูล {code}admin{/code} ใช้โทเคน OAuth{/b}: โทเคนต้องออกโดยบัญชีผู้ดูแลระบบ โทเคนของผู้ใช้ทั่วไปก็จะได้ 403 เช่นกัน
+
+:: รายการตรวจสอบ
+
+::* [ ] {code}action=help{/code} สามารถแสดงรายการโมดูลได้
+::* [ ] โปรแกรมภายนอกใช้ {code}/nomen-api{/code} แทนการอ่านฐานข้อมูลโดยตรง
+::* [ ] ขีดจำกัดอัตราเพียงพอ (120 ครั้ง / นาที / IP)
+::* [ ] ได้แจ้งให้ทราบก่อนปิดสวิตช์หลัก
+::* [ ] โมดูลที่มีข้อมูลส่วนตัวทั้งหมดระบุเป็น {code}admin{/code}

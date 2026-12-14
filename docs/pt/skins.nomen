@@ -1,0 +1,57 @@
+<h1>Skins</h1>
+
+Um skin decide a aparência do site; não toca em roteamento nem em dados. Um skin é um diretório {code}skins/<slug>/{/code} mais um {code}skin.json{/code}.
+
+:: Ativar e escolher
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: o que visitantes sem login veem; a variável de ambiente {code}DEFAULT_SKIN{/code} tem prioridade.
+::* {code}enabled{/code}: o que os usuários podem escolher na página de configurações. Omitir a chave inteira significa sem restrição.
+::* Quando {code}default{/code} aponta para um skin inexistente, cai automaticamente no primeiro skin utilizável da lista.
+::* A escolha do usuário vence: configurações da conta → cookie {code}nomen_skin{/code} → padrão do site.
+
+:: Os três layouts devem existir
+
+::table
+| Layout | Usado para |
+| --- | --- |
+| {code}default{/code} | Todas as páginas renderizadas diretamente |
+| {code}app{/code} | A área do aplicativo após o login (casca Vue) |
+| {code}admin-app{/code} | A área de administração (casca Vue) |
+::end
+
+{b}O núcleo não tem fallback de layout{/b}: um layout ausente cai apenas no layout homônimo do skin padrão; se este skin for o próprio padrão, essa página retorna 500 diretamente.
+
+:: Skins oficiais
+
+::table
+| Skin | Posicionamento | Instalação |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | Padrão: fundo de céu estrelado, páginas de autenticação em estilo cartão | Acompanha o pacote |
+| {link:skins/nomen-ssr.md|nomen-ssr} | Leve: sem mapa de estrelas, texto primeiro, coluna estreita | Instalação manual |
+::end
+
+Desde 2026-11-25, {code}nomen-ssr{/code} não é mais distribuído com o pacote de versão; se precisar, clone manualmente para {code}skins/nomen-ssr/{/code}.
+
+Ambos usam o {code}public/css/style.css{/code} do núcleo; os skins não trazem folha de estilos própria — as cores são alteradas por variáveis CSS.
+
+:: Escrever o seu
+
+Comece pelo esqueleto: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| Tópico | Documentação |
+| --- | --- |
+| Diretório, instalação, primeiras mudanças | {link:skin-dev/index.md|Escrever um skin} |
+| Responsabilidades dos layouts e chamadas necessárias | {link:skin-dev/layouts.md|Layouts} |
+| Ordem de busca ao sobrescrever templates | {link:skin-dev/templates.md|Sobrescritas de templates} |
+| Variáveis CSS, claro/escuro, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Recursos estáticos} |
+| Regras de publicação e ativação | {link:skin-dev/release.md|Publicar um skin} |
+::end

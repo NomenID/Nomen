@@ -1,0 +1,59 @@
+<h1>Site İçi Sayfalar (Pages)</h1>
+
+Site içinde Markdown sayfaları yazın, ayrı bir dokümantasyon sitesi açmanıza gerek yok. Varsayılan olarak {code}/w{/code} altında sunulur.
+
+:: Etkinleştirme
+
+Paketle birlikte gelir ve varsayılan olarak etkindir. Bağlama noktası:
+
+::code json
+// config/plugins/pages.json
+{"base_path": "/w", "history": "public", "html": true, "sitemap": true, "sitemap_interval": 3600}
+::end
+
+Bağlama noktası yönetim panelindeki «Bağlama Noktaları» bölümünden değiştirilebilir. {code}history{/code} değeri {code}public{/code}, {code}editors{/code} veya {code}admin{/code} olabilir; {code}admin{/code} yapılırsa sayfa geçmişini yalnızca yöneticiler görebilir,
+normal ziyaretçiler (düzenleme yetkisi olanlar dahil) geçmiş adresini açtıklarında 404 alır. {code}html{/code} varsayılan olarak açıktır; sayfa gövdesindeki HTML beyaz listeye göre filtrelenir;
+{code}false{/code} yapılırsa hepsi metin olarak kaçışlanır. {code}sitemap{/code} varsayılan olarak açıktır, {code}sitemap_interval{/code} yeniden oluşturma aralığıdır (saniye,
+60–86400, varsayılan 3600); sayfa değişince önbellek anahtarı değişir ve bir sonraki istekte hemen yeniden oluşturulur.
+
+:: Sayfa Yazma
+
+Yönetim paneli → «İçerik» → Yeni, veya dizin içe aktarma:
+
+::code bash
+php bin/nomen plugins pages:sync                                        # 插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+::end
+
+::* Sayfalar varsayılan olarak Markdown ile işlenir. İlk satıra tek başına {code}@nomencode{/code} yazılırsa sayfanın tamamı NomenCode ile işlenir; başlık ve sağdaki içindekiler her zamanki gibi oluşturulur.
+::* Gövdeye doğrudan HTML yazılabilir: blok etiketleri ({code}<div>{/code}, {code}<table>{/code}, {code}<details>{/code} vb.) boş satıra kadar okunur, satır içi etiketler ({code}<b>{/code}, {code}<span>{/code}, {code}<a>{/code} vb.)
+   her zamanki gibi metne karışır. Etiketler ve öznitelikler beyaz listeden geçer; betikler, olay öznitelikleri ve {code}javascript:{/code} adresleri atılır.
+::* {code}@nomencode{/code} sayfaları ve {code}templates/{/code} şablonları da HTML kullanabilir; şablon parametreleri genişletildikten sonra içerik bir kez daha filtreden geçer.
+::* {code}--prefix{/code} site içi yolu belirler ({code}local-docs/install{/code}).
+::* {code}--update{/code} mevcut sayfaların üzerine yazar; eklenmezse yalnızca eksikler eklenir.
+::* Dizinler {b}özyinelemeli{/b} taranır; içe aktarılan dizine dahili notlarınızı koymayın.
+::* Göreli {code}.md{/code} bağlantıları site içi adreslere dönüştürülür; dizinler arası başvurularda mutlak adres yazın.
+
+Sayfa adresinin sonuna {code}?view=nomenpagesraw{/code} eklerseniz işlenmemiş gövdeyi görebilirsiniz; çıktı {code}text/plain{/code} olur. Taslakları yalnızca düzenleme yetkisi olanlar alabilir.
+
+:: Geçmiş
+
+Her kayıt bir sürüm bırakır; sayfanın sağ üstündeki «Geçmiş» ile karşılaştırma ve geri yükleme yapılabilir. Yönetici geçmiş sayfasında tek tek sürümleri silebilir veya sayfanın tüm geçmişini temizleyebilir;
+sayfa gövdesi etkilenmez. Sürüm silme işlemleri etkinlik günlüğüne yazılır.
+
+:: Kenar Çubuğu
+
+{code}page_menus{/code} iki modda çalışır:
+
+::* {code}manual{/code}: girişler yönetim panelinde elle yazılır (eski sitelerde varsayılan).
+::* {code}auto{/code}: slug ağacından üretilir, alt dizinler bir grup olur, geçerli sayfanın grubu açık gelir. Yeni sayfalar otomatik görünür.
+
+:: Veriler
+
+İki tablo, eklenti kendisi oluşturur ({code}CREATE TABLE IF NOT EXISTS{/code}, geçiş çalıştırmaya gerek yok): {code}pages{/code} ve {code}page_menus{/code}.
+Eski siteler yükseltildikten sonra {code}page_menus{/code} tablosunun yeni sütunları ilk erişimde otomatik eklenir.
+
+:: Ayrıntılar
+
+Adres listesi, içe aktarma ayrıntıları, şablon ile skin arasındaki sınır, Markdown yeteneklerinin kısıtları: bkz.
+{link:plugins/pages.md|Resmî Eklenti / Pages}

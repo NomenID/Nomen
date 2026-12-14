@@ -1,0 +1,219 @@
+<h1>Bot anahtarları</h1>
+
+Betikler, CI işleri veya AI araçları için kısıtlı anahtarlar. Anahtarlar yalnızca bu sitede verilir; bir kaynak sitesi anahtarı aldığında burada doğrular. Bu site, kaynak sitesi adına gerçek işlemleri yürütmez.
+
+Bu isteğe bağlı bir özelliktir, varsayılan olarak kapalıdır. Açma yöntemi: {code}config/installed.php{/code} içindeki {code}features{/code} bölümüne {code}'botkeys' => true{/code} ekleyin veya {code}FEATURE_BOTKEYS=1{/code} ayarlayın. Yeni kurulan siteler kurulum sihirbazının «Uzantılar» adımında bunu işaretleyebilir.
+
+:: Anahtarlar
+
+::* Biçim: {code}clbk_{/code} artı 43 karakterlik rastgele bir dize; yalnızca oluşturma sırasında bir kez gösterilir ve veritabanında yalnızca SHA-256 karması saklanır.
+::* Her anahtar bir kullanıcıya aittir ve aynı anda birden çok platformu kapsayabilir (bu site / ekosistem siteleri); her platform kendi scope kümesini ve isteğe bağlı bir kaynak izin listesini taşır.
+::* Geçerlilik, verilirken sabitlenir ve sonrasında yalnızca görülebilir: gün olarak (varsayılan 30, seçenekler 1 / 7 / 30 / 90), belirli bir bitiş tarihiyle veya süresiz (site yapılandırması {code}ttl.allow_never{/code} kapalıyken bu seçenek kaybolur). Varsayılan üst sınır 90 gündür; {code}ttl.max_days{/code} en fazla 365'e çıkarılabilir.
+::* Süresi dolan anahtarlar otomatik olarak iptal edilir: zamanlayıcı (scheduler) her saat süresi geçmiş anahtarları {code}expired{/code} olarak işaretler; doğrulama uç noktası süresi dolmuş anahtarları zaten reddeder, bu adım yalnızca listedeki durumu doğru tutar.
+::* Verildikten sonra ad, platformlar, izinler, kaynak izin listesi ve «Tam erişim» anahtarı değiştirilebilir; zaten iptal edilmiş veya süresi dolmuş anahtarların yalnızca adı değiştirilebilir.
+::* Tam erişim, anahtara özgü bir anahtardır: açıldığında anahtarın kapsamındaki yazma işlemleri, her işlem için onay alınmadan doğrudan yürütülür (yıkıcı eylemler dahil). Hem verilirken hem düzenlenirken 5 saniyelik risk uyarısının tamamı okunmalıdır; geri sayım yalnızca ön uçta bulunur.
+::* İptal anında yürürlüğe girer. İptal veya süre sonundan sonra anahtar sayfada «silinebilir» — yalnızca anahtarın satırı silinir; etkinlik günlüğü ve onay kayıtları kalır.
+::* Giriş noktası: {b}Ayarlar → Bot keys{/b} ({code}/settings/bot{/code}). {code}/bot{/code} yeni adrese yönlendirir; onay sayfası hâlâ {code}/bot/approvals/{uid}{/code} adresindedir.
+
+Anahtar verme ve yönetme web sayfaları, {code}features.botkeys{/code} özelliğinin açık olmasını gerektirir; bir OAuth uygulamasının kullanıcılara anahtar verebilmesi için {code}bot.keys{/code} öğesinin uygulamanın istemci scope'larına kaydedilmesi ve {code}config/botkeys.php{/code} içindeki {code}clients{/code} bölümünde karşılık gelen audience ile eşlenmesi gerekir (eklentiler {code}bot.clients{/code} kancasıyla da kaydolabilir — aşağıdaki «Genişletme noktaları» bölümüne bakın). Bir uygulamanın verdiği anahtarlar yalnızca o uygulamanın kendi platformunda kalabilir ve kullanıcılar bunları sayfadan başka bir platforma taşıyamaz.
+
+{code}bot.keys{/code}, yetkilendirme sayfasında {b}yüksek riskli{/b} olarak listelenir: varsayılan olarak işaretli değildir ve işaretlenmesi göndermeden önce bir onay daha gerektirir. Risk seviyeleri {link:oidc.md|OpenID Connect} belgesinde «scope ve risk» bölümündedir. Hızlı giriş eklentisi kurulu sitelerde birinci taraf uygulamalar tüm onay sayfasını atlar, bu nedenle kullanıcı bu bildirimi hiç görmez.
+
+:: Kullanıcılar nasıl kullanır
+
+{b}Ayarlar → Bot keys{/b} öğesini açın, bir ad girin, platformları işaretleyin, her platformda izinleri «kaynak → seviye» sırasına göre seçin (yok / okuma / yazma, yazma okumayı içerir), gerekirse site izin listesini işaretleyin ve sonra geçerliliği seçin. Bu anahtarın yazma işlemlerinin onaysız olması için «Tam erişime izin ver» seçeneğini açın ve 5 saniyelik uyarıyı okuduktan sonra onaylayın. Anahtar yalnızca bir kez gösterilir.
+
+Her platformun izin tablosunun altında sabit bir satır vardır: «Bu BotKey tarafından oluşturulan içerik», her zaman işaretlidir ve işareti kaldırılamaz. Bu satır yalnızca bu anahtarın erişebildiği kaynakları genişletir, ek izin vermez: yalnızca okuma seçilirse kendi oluşturduklarınız bile salt okunurdur; yazma izni varsa kendi oluşturduklarınız site izin listesiyle kısıtlanmaz.
+
+Liste her anahtar için durumu (etkin / süresi dolmuş / iptal edilmiş), platformları, izin özetini, oluşturma zamanını, süre sonunu ve son kullanım zamanını gösterir. Etkin anahtarlar düzenlenebilir veya iptal edilebilir; süresi dolmuş ve iptal edilmiş olanlar silinebilir.
+
+Varsayılan olarak, bir botun yazma çağrıları doğrudan yürütülmez: bot {code}202{/code} ve bir onay adresi alır, kullanıcı {code}/bot/approvals/{uid}{/code} adresindeki özeti inceler ve onaylar, ardından sunucu saklanan girdiyi yürütür ve bot sonucu yoklar. Anahtarda tam erişim varsa bu adım atlanır.
+
+Onaylar, kişinin kimliğini doğrulamasını gerektirir: 2FA açıksa son 10 dakika içinde doğrulama yapmış olmalıdır; kapalıysa son 10 dakika içinde yeniden oturum açmış olmalıdır.
+
+:: Bu sitenin örnek scope'ları
+
+Çekirdek yalnızca bir «bu site işlemleri» kümesi içerir — hiçbir üçüncü taraf sitesinin işi yoktur:
+
+::table
+| Scope | Kaynak grubu | Seviye | Ne yapabilir |
+| --- | --- | --- | --- |
+| {code}site.authorizations.read{/code} | Yetkilendirilmiş uygulamalar | Okuma | Geçerli kullanıcının yetkilendirdiği uygulamaları listeler |
+| {code}site.authorizations.revoke{/code} | Yetkilendirilmiş uygulamalar | Yazma | Bir uygulamanın yetkilendirmesini ve belirteçlerini iptal eder |
+| {code}site.apps.read{/code} | Geliştirici uygulamaları | Okuma | Size ait açık platform uygulamalarını listeler |
+| {code}site.apps.write{/code} | Geliştirici uygulamaları | Yazma | Size ait açık platform uygulamalarını oluşturur / değiştirir / siler |
+::end
+
+Her yazma onaydan geçer: bot {code}POST /bot-api/v1/actions{/code} çağrısını yapar, {code}202{/code} ve bir onay adresi alır; kullanıcı onayladıktan sonra sunucu saklanan girdiyi yürütür ve bot {code}GET /bot-api/v1/operations/{uid}{/code} uç noktasını yoklar.
+
+Bir anahtar üzerinden oluşturulan açık platform uygulamaları, anahtarın uid değerini {code}oauth_clients.created_by_bot_key{/code} içinde kaydeder; {code}apps.list{/code} yanıtında {code}owned_by_key{/code} hangi uygulamaların bu anahtarın kendisi tarafından oluşturulduğunu işaretler.
+
+:: Genişletme noktaları
+
+Çekirdek dört konunun tamamı için — platformlar, izinler, kaynaklar, onaylar — kanca bırakır, böylece eklentilerin çekirdek koduna dokunması gerekmez:
+
+::table
+| Kanca | Tür | Amaç |
+| --- | --- | --- |
+| {code}bot.scopes{/code} | filter | Ekosistem platformları için audience / scope eklemek veya label / risk / group değiştirmek |
+| {code}bot.clients{/code} | filter | Site yapılandırmasına dokunmadan «OAuth istemcisi → verilebilir platform» eşlemeleri eklemek |
+| {code}bot.resources{/code} | filter | Bir platformun kaynak listesini devralmak; yalnızca {code}null{/code} dönüşü yapılandırmadaki sağlayıcıya düşer |
+| {code}bot.resource.allowed{/code} | filter | {code}sites{/code} dışındaki kaynak türlerini doğrulamak (projeler / depolar / kanallar) |
+| {code}bot.key.create{/code} | filter | Oluşturmadan önce {code}plan{/code} öğesini incelemek / değiştirmek (ad, platformlar, geçerlilik, {code}full_access{/code}) veya reddetmek için istisna fırlatmak |
+| {code}bot.action{/code} | filter | Bu sitenin eylemlerini kaydetmek, değiştirmek veya kaldırmak |
+| {code}bot.action.approval{/code} | filter | Bir eylemin bu kez onay gerektirip gerektirmediğine karar vermek |
+| {code}bot.approval.ttl{/code} | filter | Onay geçerliliğini ayarlamak (60–3600 saniye) |
+| {code}bot.verify{/code} | filter | Doğrulama yanıtı kaynak sitesine dönmeden önce kararı değiştirmek |
+::end
+
+Birkaç kural:
+
+::* {b}Kaynak listeleri{/b}: {code}bot.resources{/code} öğesinin başlangıç değeri {code}null{/code}'dur. Dizi döndüren bir eklenti devralır (boş dizi, platformun seçilebilir kaynağının olmadığı ve sağlayıcıya sorulmayacağı anlamına gelir); yalnızca {code}null{/code} dönüşü {code}config/botkeys.php{/code} içindeki {code}provider{/code} öğesine düşer. Bir eklentinin yeni platformu, verme sayfasının o bloğu işlemesi için {code}bot.scopes{/code} içinde yalnızca {code}resources.label{/code} gerektirir.
+::* {b}Sites dışı kaynaklar{/b}: {code}bot.resource.allowed{/code}, çekirdeğin hesapladığı boole değerini alır ve izin verebilir veya reddedebilir. Kaynak sitesi {code}/bot-api/verify{/code} çağrısında yine yalnızca bir {code}resource{/code} dizesi iletir; nasıl yorumlanacağı eklenti ile kaynak sitesi arasında anlaşılır.
+::* {b}Oluşturma öncesi kontroller{/code}: {code}bot.key.create{/code} tarafından döndürülen {code}plan{/code} çekirdek tarafından yeniden doğrulanır — bir eklenti bunu kullanarak var olmayan scope'lar ekleyemez, bir istemciye başka platformlar iliştiremez veya geçerliliği sitenin üst sınırının ötesine uzatamaz.
+::* {b}Onay politikası{/code}: {code}BotActions::register(){/code} öğesinin 6. bağımsız değişkeni {code}'always'{/code} / {code}'never'{/code} / bir geri çağırma olabilir. Varsayılan riski izler (okumalar doğrudan yürütülür; yazmalar ve yıkıcı eylemler onay gerektirir). {code}bot.action.approval{/code} son kapıdır — {code}false{/code} dönüşü yıkıcı eylemlerin bile doğrudan yürütülmesini sağlar, bu yüzden bağlamadan önce düşünün.
+::* {b}Tam erişim{/b}: anahtarda {code}full_access{/code} varsa varsayılan onay tamamen atlanır (yıkıcılar dahil); bir eklenti yine de {code}bot.action.approval{/code} üzerinden {code}true{/code} döndürerek bir eylemi onaya geri gönderebilir. Bu anahtar, anahtarın scope'larını genişletmez — yalnızca her seferinde bir insana sormayı bırakır.
+::* {b}Olay saklama{/code}: zamanlayıcı her saat {code}events.retention_days{/code} değerine göre {code}bot_events{/code} tablosunu temizler (varsayılan 90 gün; {code}0{/code} hiç temizleme anlamına gelir).
+
+:: Kaynak siteleri için yapılandırma
+
+Siteye özel bir dosya, {code}config/botkeys.php{/code} (yükseltmelerde üzerine yazılmaz):
+
+::code php
+<?php
+return [
+    'audiences' => [
+        'space' => [
+            'label' => 'CaelLab Space',
+            'site' => 'https://space.caellab.com',
+            'client_id' => 'app_xxx', // Space 在本站的 OAuth 客户端
+            'scopes' => [
+                'space.sites.read' => [
+                    'label' => 'Read sites',
+                    'description' => 'List and inspect sites.',
+                    'risk' => 'read',
+                    'group' => 'Sites',
+                    'level' => 'read',
+                ],
+                'space.sites.deploy' => [
+                    'label' => 'Deploy edits',
+                    'description' => 'Publish file changes to a site.',
+                    'risk' => 'write',
+                    'group' => 'Sites',
+                    'level' => 'write',
+                ],
+            ],
+            'resources' => [
+                'label' => 'Sites',
+                'provider' => 'https://space.caellab.com/api/internal/bot-sites',
+                'provider_key_env' => 'SPACE_INTERNAL_KEY',
+            ],
+        ],
+    ],
+    'clients' => [
+        'app_xxx' => ['audience' => 'space', 'allow_key_creation' => true],
+    ],
+    'ttl' => [
+        'default_days' => 30,
+        'max_days' => 90,
+        'options' => [1, 7, 30, 90],
+        'allow_never' => true,
+    ],
+    'approval' => [
+        // 审批有效期（秒），限制在 60–3600
+        'ttl' => 600,
+    ],
+    'events' => [
+        // bot_events 保留天数；0 = 不清理
+        'retention_days' => 90,
+    ],
+];
+::end
+
+::* {code}scopes{/code} öğesinin anahtarları, kaynak sitesinin tanıdığı scope'lardır; kaynak sitesi de aynı kataloğu tutar ve iki taraf da bu sitenin {code}/bot-api/scopes?audience=...{/code} yanıtını esas alır.
+::* {code}group{/code} / {code}level{/code} isteğe bağlıdır: yazılırsa izin tablosunun bir satırında birleşirler, {code}level{/code} ise {code}read{/code} veya {code}write{/code} olur; yazılmazsa her scope kendi satırını alır — eski düzen. {code}own{/code} çekirdek tarafından otomatik eklenir, burada bildirmek gerekmez.
+::* {code}resources{/code} yalnızca «siteye göre seçim» gerektiren audience'lar için yazılır. {code}provider{/code}, kaynak sitesinin salt okunur liste uç noktasıdır; istekler {code}X-Bot-Key{/code} taşır (değer, {code}provider_key_env{/code} öğesinin işaret ettiği ortam değişkeninden gelir).
+::* {code}clients{/code}, hangi OAuth uygulamasının hangi audience için anahtar verebileceğine karar verir; kayıtlı olmayan istemciler {code}bot.keys{/code} öğesini asla alamaz.
+
+:: Doğrulama uç noktası
+
+Kaynak sitesi, kendi OAuth {code}client_id{/code} / {code}client_secret{/code} bilgileriyle Basic kimlik doğrulaması yapar:
+
+::code http
+POST /bot-api/verify
+Authorization: Basic base64(client_id:client_secret)
+Content-Type: application/json
+
+{"key":"clbk_...","scope":"space.sites.deploy","resource":"my-site"}
+::end
+
+Yanıt:
+
+::code json
+{
+  "active": true,
+  "user": {"sub": "...", "id": "...", "username": "...", "display_name": "..."},
+  "key": {
+    "uid": "...",
+    "name": "...",
+    "audiences": ["local", "space"],
+    "scopes": ["space.sites.deploy", "own"],
+    "resources": {"sites": ["my-site"]},
+    "can_manage_own": true,
+    "expires_at": "2027-01-03 08:00:00"
+  },
+  "scope_ok": true,
+  "resource_ok": true
+}
+::end
+
+{code}key.scopes{/code} ve {code}key.resources{/code} yalnızca çağıranın platformunu içerir; {code}key.uid{/code}, kaynak sitesinin «bunu hangi anahtar oluşturdu» bilgisini kaydettiği temeldir ve {code}can_manage_own{/code} yalnızca {code}own{/code} öğesinin listede olup olmadığıdır. Geçersiz / süresi dolmuş / iptal edilmiş bir anahtar {code}200{/code} + {code}{"active": false}{/code} döndürür; yanlış istemci kimlik bilgileri {code}401{/code} döndürür. Hem {code}sub{/code} hem de {code}id{/code}, çağıran istemci başına üretilen uygulama kapsamlı öznelerdir ve {code}/api/userinfo{/code} ile tutarlıdır.
+
+:: Kaynak sitesi entegrasyon kontrol listesi
+
+::# Nomen / ID yönetiminde kaynak sitesinin OAuth istemcisine {code}bot.keys{/code} ekleyin.
+::# {code}config/botkeys.php{/code} içindeki {code}audiences{/code} altında scope kataloğunu tanımlayın ve {code}clients{/code} içinde istemciyi bir audience ile eşleyin.
+::# Kaynak sitesi {code}client_id{/code} / {code}client_secret{/code} bilgilerini yalnızca sunucu tarafı yapılandırmasında saklar.
+::# Her istekte önce {code}/bot-api/verify{/code} öğesini hem scope hem resource ile çağırın.
+::# {code}user.sub{/code} öğesini kaynak sitesinin yerel hesabına eşleyin; yerel hesap yoksa kullanıcıdan bir kez oturum açmasını isteyin.
+::# Kaynak oluştururken {code}key.uid{/code} değerini oluşturan olarak saklayın; değiştirilip değiştirilemeyeceğine / silinip silinemeyeceğine karar verirken {code}scope_ok{/code} yanında «bunu bu anahtar mı oluşturdu» öğesine de bakın.
+::# Yazma işlemlerini kuyruğa alın ve {code}202{/code} + onay adresi döndürün; yürütmeden önce anahtarı ve yük karmasını yeniden doğrulayın.
+::# Onay sayfası işlem özetini, kaynak IP'yi ve anahtar önekini gösterir; onaylamadan önce yakın zamanda oturum açma isteyin.
+::# Olayları kaydedin, ancak ham anahtarı asla kaydetmeyin.
+
+:: Sorun giderme
+
+::table
+| Belirti | Önce şuna bakın |
+| --- | --- |
+| {code}active:false{/code} | Anahtar süresi dolmuş veya iptal edilmiş ya da bu platform anahtarda yok |
+| {code}scope_ok:false{/code} | İstenen scope, anahtarın o platform için izinlerinde yok |
+| {code}resource_ok:false{/code} | Kaynak, verilirken işaretlenen izin listesinde değil ve bu anahtar tarafından oluşturulmamış |
+| 401 | Kaynak sitesinin {code}client_id{/code} / {code}client_secret{/code} bilgileri yanlış |
+| 503 | Kaynak sitesi doğrulama uç noktasına ulaşamıyor veya kendi yapılandırması eksik |
+| Kullanıcı eşleşmiyor | Kullanıcı kaynak sitesinde hiç oturum açmadı veya {code}sub{/code} eşlemesi yok |
+| Listede durum yanlış | Zamanlayıcı çalışmıyor: crontab her dakika {code}php bin/nomen schedule run{/code} çağırmalı |
+::end
+
+:: Eklenti kancaları
+
+::* {code}bot.scopes{/code}: audience / scope eklemek veya değiştirmek.
+::* {code}bot.clients{/code}: OAuth istemcisi → platform eşlemeleri eklemek.
+::* {code}bot.resources{/code}: verme sayfasının kaynak listesini devralmak; {code}null{/code} dönüşü sağlayıcıya düşer.
+::* {code}bot.resource.allowed{/code}: {code}sites{/code} dışındaki kaynak türlerini doğrulamak.
+::* {code}bot.key.create{/code}: oluşturmadan önce doğrulamak / sıkılaştırmak; istisna fırlatarak reddedebilir.
+::* {code}bot.key.created{/code} / {code}bot.key.updated{/code} / {code}bot.key.revoked{/code} / {code}bot.key.deleted{/code}: verme, düzenleme, iptal veya silme sonrasında.
+::* {code}bot.verify{/code}: doğrulama yanıtı döndürülmeden önce kararı değiştirebilir.
+::* {code}bot.action{/code}: bu sitenin eylemlerini kaydetmek veya değiştirmek.
+::* {code}bot.action.approval{/code}: bu eylemin onay gerektirip gerektirmediğine karar vermek.
+::* {code}bot.approval.ttl{/code}: onay geçerliliğini ayarlamak.
+::* {code}bot.approval.decide{/code}: kullanıcı onayladıktan veya reddettikten sonra.
+::* {code}bot.event{/code}: bir olay yazıldıktan sonra.
+
+:: Güvenlik sınırları
+
+::* Ham anahtar tam olarak bir kez görünür; günlüklere veya etkinlik kayıtlarına asla yazılmaz.
+::* BotKey bir OAuth belirteci değildir; {code}/api/userinfo{/code}, parola değişiklikleri, 2FA ve yönetim uç noktaları onu kabul etmez.
+::* Platformlar, izinler ve kaynak izin listesi verildikten sonra sıkılaştırılabilir; geçerlilik uzatılamaz — yeni bir anahtar verin.
+::* Tüm yazma işlemleri onay gerektirir ve bir onay, girdinin SHA-256 karmasına bağlıdır; onaydan sonra içeriği değiştirmenin etkisi olmaz.
+::* Her AI aracına kendi anahtarını verin, en küçük scope ve en kısa geçerlilikle verin ve iş bitince iptal edin.

@@ -1,0 +1,107 @@
+<h1>Günlükler ve izleme</h1>
+
+Bir şey bozulduğunda en değerli şey günlüklerdir. Nomen'in günlükleri üç katmandan oluşur: nginx, PHP-FPM ve uygulama.
+
+:: Nerede oldukları
+
+::table
+| Günlük | Konum (BT paneli) | İçerik |
+| --- | --- | --- |
+| nginx erişim | {code}/www/wwwlogs/<域名>.log{/code} | Her istek için: IP, UA, durum kodu, geçen süre |
+| nginx hata | {code}/www/wwwlogs/<域名>.error.log{/code} | Upstream zaman aşımları, PHP çökmeleri |
+| PHP-FPM | Aynı ({code}error_log{/code} onu gösterir) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| Uygulama | Aynı | {code}error_log(){/code} çıktısı |
+::end
+
+BT paneli yoksa: {code}php.ini{/code} içindeki {code}error_log{/code} ve nginx'in {code}access_log{/code} / {code}error_log{/code} yönergelerine bakın.
+
+:: Önek kuralları
+
+::table
+| Önek | Kaynak | İlgilenilmeli mi? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | Çekirdek hataları; 500'ler 8 karakterli kod taşır | Evet |
+| {code}[Plugins]{/code} | Eklenti yükleme / hook kaydı başarısızlıkları | Evet |
+| {code}[SECURITY]{/code} | Ayarlanmamış pepper gibi şeyler | {b}Mutlaka{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | Arka uç geri dönüşleri | Ara sıra |
+| {code}[GeoIP]{/code} | Eksik kitaplık / ayrıştırma hataları | Yoksay |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: Kullanıcının hatası nasıl araştırılır
+
+Kullanıcı size 8 karakterli bir kod verir (sayfada gösterilen):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+Kodlar yalnızca 500'ün üzerindeki hatalarda olur; 4xx kod üretmez (bu normal bir reddetmedir).
+
+Kod yok mu? Bir zaman noktası ve sayfa adresi verin:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: Erişim günlüğünde ne görülür
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}nginx'in log_format'ına dikkat{/b}: varsayılan biçimde süre yoktur; {code}$request_time{/code}'ı kendiniz vhost'a ekleyin.
+
+:: Günlüklerden ne beklenmemeli
+
+::* {b}PHP'nin hata günlüğü kapalı olabilir{/b}: {code}display_errors=Off{/code} ve {code}log_errors=Off{/code} iken hiçbir şey yazılmaz. Şununla kontrol edin:
+  {code}php -i | grep log_errors{/code}
+::* {b}CLI ve FPM günlükleri aynı yer değildir{/b}: {code}php bin/nomen{/code} hataları stderr'e gider, nginx günlüklerine değil.
+::* {b}{code}error_log(){/code} PHP'nin error_log'una yazar{/b}, uygulamanın kendi dosyasına değil. Ayırmak için {code}error_log($msg, 3, '/path'){/code} kullanın.
+
+:: İzleme
+
+Dış sonda yeterliyse bir sürü ajan kurmayın. En azından:
+
+::# {b}HTTP sondası{/b}: gerçekten PHP render eden bir adresi vurun ({code}/special/version{/code}), dakikada bir, 3 ardışık başarısızlıkta uyarı.
+::# {b}Disk{/b}: %85'in üzerinde uyarı.
+::# {b}Sertifikalar{/b}: son kullanma tarihinden 14 gün önce uyarı.
+::# {b}Yedekler{/b}: bir dosya 26 saatten uzun süredir güncellenmediyse uyarı.
+
+Uptime Kuma'yı kendiniz barındırıyorsanız, heartbeat verileri MySQL'de (SQLite'da değil) durur. Son durumu sorgulamak için:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+Bir kesinti olduğunda önce {b}zaman çizelgesine{/b} bakın (ne zaman, hangi siteler, ne sebeple) — kendiniz defalarca örneklemekten daha güvenilirdir.
+
+:: Saklama ve gizlilik
+
+::* Erişim günlükleri IP ve UA içerir — bunlar kişisel veridir; saklama süresini gizlilik politikasına yazın.
+::* {b}Günlüklere token, parola veya e-posta kodu yazmayın{/b}. Hata ayıklama bitince {code}error_log{/code} satırını kaldırmayı unutmayın.
+::* Sıkıştırılmış günlükleri 14 gün tutmak son sorunları bulmaya yeter; uzun vadeli eğilimler için günlüklere değil izlemeye bakın.
+
+:: Kontrol listesi
+
+::* [ ] {code}log_errors{/code} açık ve hataların düşeceği bir yer var
+::* [ ] Günlük döndürme yapılandırılmış ve {code}logrotate -d{/code} deneme olarak çalıştırılmış
+::* [ ] 500 kodları günlüklerde aranabiliyor
+::* [ ] Bir HTTP sondası var ve dinamik bir sayfayı vuruyor
+::* [ ] Günlüklerde hassas değer yok

@@ -1,0 +1,73 @@
+<h1>Plugins</h1>
+
+Um plugin é um diretório {code}plugins/<slug>/{/code} mais um arquivo {code}plugin.json{/code}. Instalar um plugin não altera o código do núcleo: o diretório vai para {code}plugins/{/code},
+e o nome entra no {code}enabled{/code} de {code}config/plugins.php{/code}.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: Três estados
+
+::table
+| Estado | Significado |
+| --- | --- |
+| Ativado | Carregado normalmente |
+| Não ativado | Está em {code}plugins/{/code} mas não está em {code}enabled{/code} |
+| Ativado, mas falhou ao carregar | Está em {code}enabled{/code} mas foi ignorado; o motivo está na linha acima (versão não atendida / extensão PHP ausente / classe não invocável) |
+::end
+
+Uma falha de carregamento {b}não causa erro no site{/b}; apenas registra uma linha em {code}error_log{/code}. Se um plugin "de repente parou de responder", verifique este estado primeiro.
+
+:: Inclusos no pacote e independentes
+
+::* Seis vêm com o pacote: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code} ({code}search{/code} e {code}api-code{/code} vêm desativados por padrão após a instalação).
+::* Não vêm com o pacote: {code}quick-central-login{/code}, {code}site-notice{/code} — clone você mesmo.
+::* Cada um é um repositório independente, Apache-2.0, sem relação com o ritmo de versões do núcleo.
+
+A lista está em {link:plugins/index.md|Plugins oficiais}.
+
+:: O núcleo permanece genérico
+
+O núcleo do Nomen contém apenas o que todos os sites usam. Fluxos, páginas, métodos de login e componentes de verificação específicos de um site devem ser feitos como plugins,
+em vez de alterar o núcleo — caso contrário, esse site precisaria manter um fork a cada atualização. Os sites próprios seguem a mesma regra: o núcleo é uma dependência a montante,
+e a personalização do site fica em {code}plugins/{/code}. Os pontos de extensão no front-end das páginas de login / registro / verificação em duas etapas estão em
+{link:plugin-dev/ui-slots.md|Slots do front-end}.
+
+:: Onde ficam os arquivos de configuração
+
+A configuração do plugin fica em {code}config/plugins/<slug>.json{/code}, não no diretório do plugin. Atualizar o plugin não sobrescreve as configurações do administrador do site.
+
+::code json
+{"base_path": "/w"}
+::end
+
+Na leitura, ela é mesclada aos valores padrão; se o arquivo não existir, os padrões são usados. Quando o caminho do "ponto de montagem" é alterado no painel administrativo, é este arquivo que é gravado.
+
+:: Escrever o seu próprio
+
+Comece pelo esqueleto: {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| Tema | Documentação |
+| --- | --- |
+| Diretório, manifesto e primeira alteração | {link:plugin-dev/index.md|Escrever um plugin} |
+| Cada campo do manifesto | {link:plugin-dev/manifest.md|Campos do manifesto} |
+| Ganchos | {link:plugin-dev/hooks.md|Ganchos} |
+| Páginas e rotas | {link:plugin-dev/pages-and-routes.md|Páginas e rotas} |
+| Páginas do painel administrativo | {link:plugin-dev/admin-pages.md|Páginas administrativas} |
+| Modelos e recursos | {link:plugin-dev/templates-and-assets.md|Modelos e recursos} |
+| Criação de tabelas e comandos | {link:plugin-dev/migrations.md|Migrações e comandos} |
+| API do site | {link:plugin-dev/api.md|API do site} |
+| Multilíngue | {link:plugin-dev/i18n.md|Multilíngue} |
+| Lançamento | {link:plugin-dev/release.md|Publicar um plugin} |
+::end
+
+A lista completa de ganchos está em {link:hooks/index.md|Referência de ganchos} (esse documento é gerado; se um gancho for removido do código e a documentação não acompanhar, o CI reportará um erro).
+
+:: O que não fazer
+
+::* {b}Não faça ALTER em tabelas do núcleo{/b}. A estrutura das tabelas do núcleo não é uma API de plugin; ela muda nas atualizações.
+::* {b}Não coloque {code}vendor/{/code} dentro do diretório do plugin{/b}. Instale as dependências na raiz do projeto.
+::* {b}Não escreva chaves ou tokens no registro de atividades nem no corpo das notificações{/b}.
+::* {b}Plugins rodam com PHP de privilégios totais{/b}. Instale apenas os em que você confia.

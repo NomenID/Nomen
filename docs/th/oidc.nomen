@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Nomen ให้บริการทั้ง OAuth 2.0 และ OpenID Connect สิ่งที่ฝ่ายที่เชื่อมต่อได้รับคือ «ผู้ใช้รายนี้คือใคร» โดยไม่แตะข้อมูลอื่นใดของเว็บไซต์:
+
+::* ต้องการเพียงตัวตนและยินดีเรียก {code}/api/userinfo{/code} เอง: ใช้โฟลว์รหัสอนุญาต (authorization code) ของ OAuth 2.0
+::* ไคลเอนต์ OIDC มาตรฐาน: อ่านเอกสาร discovery แล้วดึงตัวตนจาก {code}id_token{/code} โดยตรง ไม่ต้องเรียกอินเทอร์เฟซอีกครั้ง
+
+{b}ไม่ต้องมีสวิตช์{/b}: พร้อมใช้งานเสมอเมื่อ PHP มีส่วนขยาย openssl; หากไม่มี openssl จะให้บริการเฉพาะ OAuth ทั่วไปและไม่มีการออก {code}id_token{/code}
+
+:: สร้างแอปก่อน
+
+สร้างในส่วน «แอป» ของแผงผู้ดูแล หรือบนแพลตฟอร์มเปิด (เมื่อติดตั้ง {code}open-platform{/code}) ให้ผู้พัฒนาสร้างเอง สองสิ่งที่ต้องกรอก:
+
+::table
+| ฟิลด์ | คำอธิบาย |
+| --- | --- |
+| ที่อยู่ callback | รหัสอนุญาตถูกส่งไปที่ไหน {b}ต้องตรงกันทีละไบต์{/b} มีทับเพิ่มอีกหนึ่งตัวไม่ได้ |
+| scope | ติ๊ก scope ที่อนุญาตให้ขอ |
+::end
+
+เมื่อสร้างเสร็จจะได้ {code}client_id{/code} และ {code}client_secret{/code} {b}secret แสดงเพียงครั้งเดียว{/b} ถ้าหายต้องรีเซ็ตอย่างเดียว แอปที่ต้องใช้ PKCE สามารถติ๊ก «บังคับ PKCE» บนแอปได้ ({code}oauth_clients.pkce_required{/code})
+
+CaelLabID เป็นหนึ่งในอินสแตนซ์ดังกล่าว แพลตฟอร์มเปิดอยู่ที่ {url:https://id.caellab.com/open|https://id.caellab.com/open} อินสแตนซ์ Nomen อื่น ๆ ให้เปลี่ยนโดเมนในตัวอย่างเป็นของตัวเอง
+
+:: scope และความเสี่ยง
+
+หน้าอนุญาตจัดเรียงตามระดับความเสี่ยง: scope ความเสี่ยงต่ำติ๊กไว้ตามค่าเริ่มต้น ส่วนปานกลางและสูงไม่ติ๊ก ผู้ใช้ต้องติ๊กเอง; เมื่อติ๊กความเสี่ยงปานกลางหรือสูง จะมีหน้ายืนยันอีกครั้งก่อนส่ง
+
+::table
+| scope | ความเสี่ยง | ให้อะไร |
+| --- | --- | --- |
+| {code}openid{/code} | ต่ำ | ให้เสมอ เฉพาะ {code}sub{/code} |
+| {code}profile{/code} | ต่ำ | ชื่อผู้ใช้ ชื่อที่แสดง อวตาร |
+| {code}email{/code} | ปานกลาง | อีเมลที่ตรวจสอบแล้ว |
+| {code}gender{/code} | ปานกลาง | เพศ |
+| {code}birthdate{/code} | ปานกลาง | วันเกิด {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | สูง | ออกคีย์ Bot ในนามผู้ใช้ คีย์เขียนแทนผู้ใช้ได้ |
+::end
+
+ระดับเปลี่ยนได้ใน {code}scope_risks{/code} ใน {code}config/app.php{/code} และยอมรับเฉพาะ {code}low{/code} / {code}medium{/code} / {code}high{/code}; scope ที่ปลั๊กอินเพิ่ม หากไม่ประกาศความเสี่ยงจะนับเป็น {code}high{/code} หากเปลี่ยนแล้วรายการ scope ในเอกสาร discovery ไม่ตามมา แสดงว่าขาดที่นี่
+
+บนเว็บไซต์ที่ติดตั้ง {code}quick-central-login{/code} แอปของฝั่งแรกจะข้ามหน้ายืนยันทั้งหมด — ออกแบบตามหลัก «แอปนี้เป็นของเว็บไซต์นี้เอง» สิ่งที่เหลือให้ผู้ใช้เป็นเพียง {code}spicallogin{/code} ใน callback
+
+:: เอนด์พอยต์
+
+::table
+| ที่อยู่ | วัตถุประสงค์ |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | เอกสาร discovery: เอนด์พอยต์, scope, อัลกอริทึมลายเซ็น ไคลเอนต์มาตรฐานมักอ่านเพียงอันนี้ |
+| {code}/oidc/jwks.json{/code} | คีย์สาธารณะสำหรับลงนาม {code}id_token{/code} (RS256) พร้อม {code}kid{/code} |
+| {code}/oauth/authorize{/code} | หน้าอนุญาต (ใช้ร่วมกันระหว่าง OAuth และ OIDC) |
+| {code}/oauth/token{/code} | แลกเปลี่ยนรหัสอนุญาตเป็นโทเคน, รีเฟรชโทเคน |
+| {code}/api/userinfo{/code} | อ่านข้อมูลผู้ใช้ (Bearer) |
+| {code}/api/token-info{/code} | ตรวจว่าโทเคนยังใช้ได้หรือไม่ |
+| {code}/oauth/revoke{/code} | เพิกถอนโทเคน |
+::end
+
+{code}issuer{/code} ในเอกสาร discovery นำมาจาก {code}base_url{/code} ฝ่ายที่เชื่อมต่อตรวจ {code}iss{/code} โดยยึดตามค่านั้น
+
+{b}nginx ต้องปล่อย {code}/.well-known/{/code}{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+อาการเมื่อขาด: «เอกสาร discovery คืน 404 แต่เอนด์พอยต์อื่นปกติ» — มักถูกวินิจฉัยผิดว่าไม่ได้ใช้งาน OIDC
+
+:: โฟลว์รหัสอนุญาต
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+หลังจากผู้ใช้ยืนยันแล้วจะถูกส่งกลับ:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}ต้องตรวจ {code}state{/code}{/b} ไม่เช่นนั้นจะเป็น CSRF
+::* {b}{code}spicallogin{/code} เป็นเพียงเครื่องหมาย «เข้าสู่ระบบด่วน»{/b} อย่าเทียบค่า (ต่างกันในแต่ละเว็บไซต์) เห็นแล้วถือเป็นคำใบ้
+::* {code}code{/code} ใช้ได้ {b}10 นาที{/b} และใช้ครั้งเดียวแล้วหมดอายุทันที
+
+แลกเปลี่ยนเป็นโทเคน:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+ยังสามารถใส่ {code}client_id{/code} / {code}client_secret{/code} ในฟอร์มได้ รองรับทั้งสองวิธี คำตอบ:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: โทเคน
+
+::table
+| ประเภท | อายุใช้งาน |
+| --- | --- |
+| รหัสอนุญาต | 10 นาที |
+| access_token | 1 ชั่วโมง |
+| refresh_token | 180 วัน {b}รีเฟรชครั้งเดียวทำให้อันเก่าหมดอายุทันที{/b} |
+::end
+
+โทเคนเก็บเป็น hash เท่านั้น หลังออกแล้วแม้แต่เว็บไซต์เองก็ดึงข้อความดิบไม่ได้ การเพิกถอนใช้ {code}POST /oauth/revoke{/code} ({code}token{/code} + เลือก {code}token_type_hint=access_token|refresh_token{/code}) คืน 200 เสมอ
+
+เมื่อรีเฟรช อายุของ {code}refresh_token{/code} ใหม่นับใหม่จาก 180 วัน
+
+:: id_token
+
+{code}id_token{/code} คือ JWT ที่ลงนามด้วย RS256 โดย {code}kid{/code} ตรงกับ JWKS
+
+::table
+| claim | เมื่อใดมี | คำอธิบาย |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | เสมอ | {code}aud{/code} คือ client_id; {code}exp{/code} เป็นไปตาม {code}access_token_ttl{/code} |
+| {code}nonce{/code} | เมื่อคำขออนุญาตมี {code}nonce{/code} | เขียนกลับตามเดิม ไคลเอนต์เปรียบเทียบเอง |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | เมื่อ scope มี {code}profile{/code} | {code}picture{/code} เป็นที่อยู่แบบสัมบูรณ์ |
+| {code}email{/code} / {code}email_verified{/code} | เมื่อ scope มี {code}email{/code} |  |
+| {code}gender{/code} | เมื่อ scope มี {code}gender{/code} | ค่าต่าง ๆ กำหนดโดย {code}config/genders.php{/code} |
+| {code}birthdate{/code} | เมื่อ scope มี {code}birthdate{/code} | {code}YYYY-MM-DD{/code} ไม่กรอกก็ไม่แสดง claim นี้ |
+::end
+
+{b}{code}sub{/code} เป็นระดับแอป{/b}: คนเดียวกันได้ {code}sub{/code} ต่างกันในแต่ละแอป และเป็นค่าเดียวกับที่ {code}/api/userinfo{/code} คืน การเชื่อมโยงข้ามแอปต้องใช้วิธีอื่น
+
+เมื่อรีเฟรชโทเคน {code}id_token{/code} จะออกใหม่ด้วย แต่ไม่เขียน {code}nonce{/code} กลับ (สเปกกำหนดเฉพาะขั้นรหัสอนุญาต)
+
+:: คีย์ลงนาม
+
+สร้าง RSA 2048 เมื่อใช้ครั้งแรก เก็บใน {code}data/oidc-key.json{/code} (0600 ไม่เข้า repo ไม่เข้าแพ็กเกจปล่อย)
+
+::* {b}ลบไฟล์นี้เท่ากับเปลี่ยนคีย์{/b}: ฝ่ายที่แคช JWKS ไว้ต้องดึงใหม่ และ id_token ที่ออกไปแล้วทั้งหมดตรวจไม่ผ่าน
+::* การใช้คีย์ร่วมกันหลายเครื่องต้องแชร์ {code}data/{/code}
+::* ไม่มี openssl {code}jwks.json{/code} จะคืนลิสต์ว่าง และ {code}/oauth/token{/code} ไม่ออก {code}id_token{/code} นอกนั้นทำงานปกติ
+
+:: ตรวจสอบ id_token
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}อย่าอ่านแค่ payload โดยไม่ตรวจลายเซ็น{/b}: {code}id_token{/code} เป็น JWT payload เป็น base64 — ใครก็แก้ได้
+
+:: ข้อมูลผู้ใช้
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+ฟิลด์ให้ตาม scope: {code}openid{/code} ให้ {code}sub{/code}; {code}profile{/code} ให้ {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} ให้ {code}email{/code} / {code}email_verified{/code};
+{code}gender{/code} ให้ {code}gender{/code}; {code}birthdate{/code} ให้ {code}birthdate{/code} ({code}YYYY-MM-DD{/code}) สองรายการหลังไม่กรอกจะคืน {code}null{/code} ฝ่ายที่เชื่อมต่อสามารถลบค่าเก่าตามนั้น
+
+::* {b}{code}avatar{/code} อาจเป็นพาธสัมพัทธ์ในเว็บไซต์{/b} ใช้ก่อนให้ต่อที่อยู่เว็บไซต์ด้านหน้า
+::* {b}{code}sub{/code} เป็นระดับแอป{/b} อย่าใช้ระบุคนเดียวกันข้ามแอป
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| รูปแบบ | โทเคนลงนามใช้ครั้งเดียว | ต้องเรียกด้วย Bearer ทุกครั้ง |
+| {code}picture{/code} | ที่อยู่แบบสัมบูรณ์ | {code}avatar{/code} เป็นพาธสัมพัทธ์ในเว็บไซต์ |
+| ปรับแต่ง claim | ฮุก {code}oidc.claims{/code} | ฮุก {code}userinfo.claims{/code} |
+::end
+
+ฮุกสองตัวไม่เกี่ยวข้องกัน: {code}oidc.claims{/code} ส่งผลกับ id_token เท่านั้น
+
+:: ขีดจำกัดอัตรา
+
+::table
+| เอนด์พอยต์ | ขีดจำกัด (ต่อ IP ที่ขอ) |
+| --- | --- |
+| {code}/oauth/token{/code} | 30 ครั้ง / นาที |
+| {code}/api/userinfo{/code} | 60 ครั้ง / นาที |
+| {code}/api/token-info{/code} | 30 ครั้ง / นาที |
+::end
+
+เกินจะคืน 429 โดยเฮดเดอร์มี {code}Retry-After{/code} {b}การเรียกระหว่างเซิร์ฟเวอร์อย่าแลกโทเคนต่อผู้ใช้{/b} แคช access_token จนหมดอายุ
+
+:: ข้อผิดพลาด
+
+รูปแบบเดียวกัน:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | สาเหตุทั่วไป |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret ผิด หรือวิธีตรวจสอบสิทธิ์ไม่ถูกต้อง |
+| {code}invalid_grant{/code} | รหัสหมดอายุ ใช้ไปแล้ว หรือ redirect_uri ไม่ตรงกัน |
+| {code}invalid_request{/code} | พารามิเตอร์ขาด หรือ {code}response_type{/code} ผิด |
+| {code}invalid_scope{/code} | ขอ scope ที่ไม่ได้ติ๊ก |
+| {code}rate_limited{/code} | โดนขีดจำกัดอัตรา |
+::end
+
+{code}redirect_uri{/code} ไม่ตรงกันเป็นกรณีที่พบบ่อยที่สุด เวลาดีบั๊กให้ปริ้นต์ที่อยู่ทั้งสองแล้วเทียบทีละตัวอักษร สังเกตทับท้าย, http/https และหมายเลขพอร์ต
+
+:: การทดสอบ
+
+ไม่ต้องมีบัญชีจริงก็ตรวจได้เกือบหมด:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+ถ้าโครงสร้างถูกต้องและ {code}kid{/code} ตรงกับคีย์สาธารณะ แสดงว่าสายการลงนามใช้ได้ การเข้าสู่ระบบจริงยังต้องให้ผู้ใช้อนุมัติการอนุญาต (อาจมีการตรวจสอบสองขั้นตอนเพิ่ม)
+
+:: กับดัก
+
+::* {b}พร็อกซีย้อนกลับปล่อยเฉพาะ {code}/oauth/*{/code}{/b}: เอกสาร discovery คืน 404
+::* {b}Cloudflare แคช {code}/.well-known/*{/code}{/b}: หลังหมุนคีย์ ฝ่ายที่เชื่อมต่อยังได้อันเก่า ให้ตั้งแคชสั้นให้พาธนี้
+::* {b}{code}iss{/code} กับ {code}base_url{/code} ไม่ตรงกัน{/b}: เปลี่ยนโดเมนแต่ไม่ได้เปลี่ยน {code}base_url{/code} การตรวจ {code}iss{/code} ของทุกฝ่ายจึงล้มเหลว
+::* {b}สิทธิ์ไฟล์คีย์ส่วนตัว{/b}: {code}data/oidc-key.json{/code} ต้องเป็น 0600 และเจ้าของคือ {code}www{/code}
+::* {b}ทับเพิ่มหนึ่งตัวใน {code}redirect_uri{/code}{/b}: แลกรหัสอนุญาตเป็นโทเคนจะได้ {code}invalid_grant{/code} ทันที
+
+:: รายการตรวจสอบ
+
+::* [ ] เอกสาร discovery คืน 200 และ {code}issuer{/code} เป็นที่อยู่ที่ถูกต้อง
+::* [ ] {code}jwks.json{/code} มี {code}kid{/code}
+::* [ ] nginx ปล่อย {code}/.well-known/{/code}
+::* [ ] {code}data/oidc-key.json{/code} อยู่ในแบ็กอัป
+::* [ ] ตรวจ {code}state{/code} แล้ว
+::* [ ] ตรวจลายเซ็นและตรวจ {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code}
+::* [ ] ใช้ {code}sub{/code} เป็นคีย์หลักของผู้ใช้ ไม่ใช่อีเมล
+::* [ ] เก็บ {code}refresh_token{/code} และจัดการ «อันเก่าหมดอายุ»
+::* [ ] แคชโทเคนจนหมดอายุ ไม่แลกใหม่ทุกคำขอ

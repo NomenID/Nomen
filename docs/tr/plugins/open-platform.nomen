@@ -1,0 +1,77 @@
+<h1>Open Platform: geliştirici portalı</h1>
+
+Üçüncü taraf uygulamalara kendi başına bir giriş kapısı: geliştirici kaydı, OAuth uygulaması oluşturma, kendi uygulamalarını görme, geri çağırma adresini ve scope'u değiştirme.
+Bu eklenti açık olmasa bile yönetici yine de paneldeki «Uygulamalar» bölümünde uygulama oluşturabilir — çekirdekteki {code}OAuthClients{/code} eklentiye bağımlı değildir.
+
+:: Kurulum
+
+Paketle birlikte gelir ve varsayılan olarak etkindir. İstemiyorsanız {code}enabled{/code} listesinden çıkarın; {code}/open{/code} anında kaybolur, mevcut uygulamalar normal şekilde yetkilendirmeye devam eder.
+
+:: Yapılandırma
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+Bu değer yönetim panelindeki «Bağlantı Noktaları» sayfasından değiştirilebilir.
+
+:: Açılan adresler
+
+::table
+| Adres | Kim | Ne yapar |
+| --- | --- | --- |
+| {code}GET /open{/code} | Herkese açık | Portalın ana sayfası, neler yapılabileceğini tanıtır |
+| {code}GET /open/dashboard{/code} | Giriş yapanlar | Uygulamalarımın listesi |
+| {code}GET /open/settings{/code} | Giriş yapanlar | Geliştirici profili |
+| {code}POST /open/register{/code} | Giriş yapanlar | Geliştirici olarak kaydolma |
+| {code}POST /open/profile{/code} | Giriş yapanlar | Geliştirici profilini değiştirme |
+| {code}GET/POST /open/apps/create{/code} | Giriş yapanlar | Yeni uygulama oluşturma |
+| {code}GET /open/apps/{clientId}{/code} | Giriş yapanlar | Uygulama ayrıntıları |
+| {code}POST /open/apps/{clientId}/update{/code} | Giriş yapanlar | Geri çağırma adresini, scope'u ve adı değiştirme |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | Giriş yapanlar | secret'i sıfırlama (eskisi anında geçersiz olur) |
+| {code}POST /open/apps/{clientId}/delete{/code} | Giriş yapanlar | Uygulamayı silme |
+::end
+
+Yönetim panelinde ayrıca «Geliştiriciler» sayfası vardır ({code}/admin/developers{/code}); yönetici tüm geliştiricileri görebilir ve istediği hesabı etkinleştirip devre dışı bırakabilir.
+
+:: Veriler
+
+::table
+| Tablo | Ne saklar |
+| --- | --- |
+| {code}developers{/code} | Geliştirici profili: sahip hesap, ad, simge, API token karması, durum |
+| {code}oauth_clients{/code} | Uygulamaların kendisi (çekirdek tablosu); {code}developer_id{/code} geliştiriciye geri işaret eder |
+::end
+
+Geliştirici yalnızca {code}developer_id{/code} kendine ait olan uygulamaları görebilir. {b}Bu sahiplik kontrolü eklentide yapılır{/b}, çekirdek bununla ilgilenmez.
+
+:: Çekirdekle iş bölümü
+
+::table
+| İş | Kim yapar |
+| --- | --- |
+| Uygulama oluşturma / değiştirme / silme | Eklenti (yönetim panelinden de yapılabilir) |
+| Yetkilendirme sayfası, kod verme, token ile değişim | Çekirdek {code}OAuthController{/code} |
+| Kullanıcının yetkilendirme kayıtları | Çekirdek {code}user_authorizations{/code} |
+| Uygulama listesindeki «Geliştirici» sütunu | Eklenti {code}admin.apps.list{/code} kancasıyla ekler |
+::end
+
+Yani eklenti devre dışı bırakıldığında uygulamalar kalır ve yetkilendirme vermeye devam eder; sadece geliştiriciler yönetim arayüzünü göremez.
+
+:: Dikkat edilmesi gerekenler
+
+::* {b}secret yalnızca bir kez gösterilir{/b}. Sıfırlamadan sonra eski secret anında geçersiz olur ve entegrasyon tarafı bağlantısını kaybeder — sıfırlamadan önce kullanıcıyı uyarın.
+::* {b}Geri çağırma adresi birebir aynı olmalı{/b}. Portalde değiştirdikten sonra entegrasyon tarafına da aynı anda güncellemesini bildirin, aksi halde {code}invalid_grant{/code} alırsınız.
+::* {b}Geliştirici ≠ yönetici{/b}. Geliştirici uygulama oluşturabilir ama yönetim paneline giremez; yönetici herhangi bir uygulamanın yapılandırmasını değiştirebilir.
+::* {b}Uygulamayı silmek verilmiş token'ları geçersiz kılmaz{/b}. Uygulama silinse de kullanıcıların elindeki access_token süresi dolana kadar kullanılabilir.
+
+:: Kontrol listesi
+
+::* [ ] {code}base_path{/code} başka yollarla çakışmıyor
+::* [ ] Portalın ana sayfası açılabiliyor
+::* [ ] Sıradan bir hesapla «geliştirici kaydı → uygulama oluşturma → secret alma» adımları tamamlanıyor
+::* [ ] Yeni uygulamanın yetkilendirme sayfası normal şekilde onaylanabiliyor

@@ -1,0 +1,142 @@
+<h1>Política de segurança</h1>
+
+Esta página trata de «quais configurações de fábrica são relacionadas à segurança — não mexa nelas». As questões de implantação (nginx, permissões, backups) estão em
+{link:integrate/reverse-proxy.md|proxy reverso} e {link:integrate/backup-restore.md|backup e restauração}.
+
+:: Hash de senhas
+
+O algoritmo e os parâmetros estão em {code}config/passwords.php{/code}, com o padrão {code}auto{/code}: se o host tem Argon2id e {code}memory_limit{/code} comporta
+(o PHP precisa de 64 MiB por padrão), usa Argon2id; caso contrário, cai automaticamente para bcrypt.
+
+::* Em hosts com pouca memória não é preciso trocar direto para bcrypt: reduzir o Argon2id aos parâmetros mínimos da OWASP
+  {code}'memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1{/code} é mais vantajoso.
+  Note que isso só afeta hashes novos; ao validar hashes Argon2id existentes, a memória ainda é alocada conforme o {code}memory_cost{/code} deles.
+::* Um PHP compilado sem Argon2 cai para bcrypt e aparece uma entrada {code}[SECURITY] 密码哈希配置已降级{/code} no log;
+  a saúde do site marca isso como {code}recommended{/code}.
+::* No caminho bcrypt, o pepper passa por um pré-hash HMAC-SHA-384 e não esbarra no truncamento de 72 bytes do bcrypt.
+::* Trocar o algoritmo / os parâmetros{b} não impede usuários antigos de entrar{/b}: a validação segue o algoritmo do próprio hash armazenado.
+::* Hashes antigos são regravados automaticamente em um login bem-sucedido ({code}upgrade => 'on_login'{/code}); hashes históricos sem pepper também seguem esse caminho.
+  Se mudar para {code}off{/code}, fica só esperando o usuário trocar a senha.
+::* {b}Não chame {code}password_hash{/code} diretamente nos controladores{/b}; use sempre {code}Nomen\Src\Password{/code}, senão haverá hashes que escapam na troca de algoritmo.
+
+:: Pepper
+
+O pepper é anexado ao texto em claro (Argon2id) ou usado como chave HMAC (bcrypt) e não é armazenado no banco.
+
+::* Fica em {code}APP_PEPPER{/code} no {code}.env{/code} (ou {code}pepper{/code} no {code}installed.php{/code}).
+::* {b}Nunca mude depois que houver usuários{/b}: se mudar, nenhuma senha valida e não há como reverter.
+::* Se não estiver configurado, a inicialização escreve {code}[SECURITY] APP_PEPPER 未配置{/code} no log.
+
+:: CSRF
+
+Todos os formulários POST levam um token, gerado por {code}Csrf::field(){/code} e validado por {code}Csrf::verify(){/code}.
+
+::* As funções de POST dos próprios plugins precisam chamar {code}Csrf::verify(){/code}; a camada de rotas não faz isso.
+::* Os módulos de escrita da API do site também precisam validar por conta própria (o núcleo só cuida da permissão de leitura).
+::* Quando os formulários do painel usam {code}data-admin-ajax{/code}, o token é assumido pela camada externa, mas{b} o formulário ainda precisa ter {code}Csrf::field(){/code}{/b}.
+
+:: Proteção de login
+
+::table
+| Configuração | Padrão | Efeito |
+| --- | --- | --- |
+| {code}login_captcha_threshold{/code} | 5 | Exige CAPTCHA só quando as tentativas de login de um IP por minuto ultrapassam esse valor |
+| {code}login_ip_hard_limit{/code} | 20 | Limite rígido por IP a cada minuto; acima dele, recusa direta |
+| {code}login_failed_method_ttl{/code} | 900 | Por quanto tempo fica o aviso «este método não funcionou agora há pouco» |
+| {code}two_factor_pending_ttl{/code} | 600 | Validade da sessão pendente de verificação em duas etapas |
+::end
+
+A limitação é calculada por {b}IP{/b}. Com um CDN à frente, é preciso repassar o IP real; senão, um escritório inteiro divide o mesmo balde de limite.
+
+:: Limitação de API
+
+::table
+| Endpoint | Limite |
+| --- | --- |
+| {code}POST /oauth/token{/code} | 30 por minuto / IP |
+| {code}GET /api/userinfo{/code} | 60 por minuto / IP |
+| {code}GET /api/token-info{/code} | 30 por minuto / IP |
+| {code}GET /api/version{/code} | 60 por minuto / IP |
+| {code}GET /auth/<slug>/redirect{/code} | 120 por minuto / IP |
+::end
+
+Acima do limite, responde 429 com {code}Retry-After{/code}.
+
+:: Sessões
+
+::table
+| Item | Valor |
+| --- | --- |
+| Visitante não autenticado | {code}session_lifetime{/code} (2 horas) |
+| Expiração deslizante após login | {code}login_ttl{/code} (30 dias, renovada a cada visita) |
+| Limite rígido após login | {code}login_max_ttl{/code} (90 dias, contados a partir do momento do login) |
+| Dispositivo público | cookie de sessão do navegador; expira ao fechar o navegador |
+::end
+
+O {code}gc_maxlifetime{/code} do PHP é elevado para 90 dias (o PHP só permite configurar globalmente), então os dados de sessões anônimas no servidor também ficam 90 dias.
+
+:: Tokens
+
+::* Tokens access / refresh{b} só são armazenados com hash{/b}; o texto em claro só volta na emissão.
+::* Código de autorização: 10 minutos; access: 1 hora; refresh: 180 dias.
+::* Ao usar um refresh, o antigo é invalidado na hora (rotação).
+::* {code}sub{/code} é gerado por aplicação; não dá para cruzar contas entre aplicações.
+
+:: Cabeçalhos de resposta
+
+Definidos globalmente em {code}public/index.php{/code}:
+
+::code
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+::end
+
+O HSTS é adicionado de forma unificada pelo nginx, sem repetir no código. {b}Não aperte a CSP a ponto de proibir scripts inline{/b} — o layout tem scripts inline contra cintilação,
+senão a tela fica branca.
+
+:: Uploads
+
+::* Avatar: 135×135, limite de 2 MB, salvos em {code}public/assets/avatars/{/code}.
+::* Materiais de comprovação ficam em {code}public/assets/recovery/{/code}, 1 MB por arquivo, no máximo 5.
+::* Os recursos estáticos de plugins só servem tipos da lista de permissão (css/js/imagens/fontes/json); o caminho não pode sair de {code}assets/{/code}.
+::* {b}O diretório de uploads não pode executar PHP{/b}: os arquivos {code}.php{/code} sob {code}public/assets/*{/code} devem ser recusados pelo nginx.
+
+:: Interruptor de depuração
+
+{code}APP_DEBUG{/code} no {code}.env{/code}: quando ligado, as páginas 500 mostram o tipo da exceção, a linha do arquivo e o stack trace.
+
+{b}Em produção, mantenha sempre desligado.{/b} Antes de entregar, confira:
+
+::code bash
+grep -i '^APP_DEBUG' .env
+::end
+
+:: Plugins e skins
+
+Plugins rodam PHP com todas as permissões e os templates de skin também são {code}require{/code} direto. {b}Instalar uma extensão de terceiros equivale a entregar a ela as permissões sobre o código do site{/b};
+instale só o que você confia. Os principais invariantes do núcleo (senhas, proteção em duas etapas, revisão de recuperação){b} não viram hooks que permitem alterar o resultado{/b}.
+
+:: Política de senhas
+
+Não há regras obrigatórias de complexidade (comprimento, tipos de caractere) — esse tipo de regra rende pouco na prática e ainda gera senhas como {code}Password1!{/code}.
+O que realmente funciona:
+
+::* Argon2id (bcrypt quando o host não suporta) + pepper;
+::* Limitação de login + CAPTCHA;
+::* Verificação em duas etapas opcional;
+::* O fluxo de recuperação de conta passa por revisão humana.
+
+Para adicionar suas próprias regras, inclua a validação em {code}handleRegister{/code}; os hashes passam sempre por {code}Nomen\Src\Password{/code},
+sem chamar {code}password_hash{/code} diretamente nos controladores.
+
+:: Lista de verificação
+
+::* [ ] {code}APP_PEPPER{/code} é aleatório, tem backup e nunca foi alterado
+::* [ ] {code}APP_DEBUG{/code} desligado em produção
+::* [ ] O CDN repassa o IP real (só assim a limitação faz sentido)
+::* [ ] O diretório de uploads não executa PHP
+::* [ ] Plugins / skins instalados são todos confiáveis
+::* [ ] Verificação em duas etapas ativada conforme a necessidade e SMTP disponível
+::* [ ] Arquivos de backup fora do web root

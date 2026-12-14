@@ -1,0 +1,204 @@
+<h1>Kurulum</h1>
+
+İki kurulum yöntemi vardır: web sihirbazı (önerilen) ve komut satırı. Kurulumdan sonra yapılması gereken birkaç şey vardır; bunlar atlanırsa sorunlar kalır.
+
+:: Ortam gereksinimleri
+
+::table
+| Öğe | Gereksinim | Kontrol komutu |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| Eklentiler (extension) | {code}openssl{/code}, {code}pdo_mysql{/code} veya {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| İsteğe bağlı eklentiler | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | Yukarıdakiyle aynı |
+| Veritabanı | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| Web sunucusu | nginx (Apache de olur; örnekler nginx içindir) | — |
+::end
+
+İsteğe bağlı bir eklenti eksikse işlevsellik hata vermeden {b}düşer{/b}: {code}gd{/code} yoksa avatar yükleme yerine bağlantı (link) girilir, {code}fileinfo{/code} yoksa dosya uzantısına göre karar verilir, {code}redis{/code} yoksa oturumlar ve önbellek dosyalara geri döner. {code}php bin/nomen doctor{/code} mevcut yetenekleri listeler.
+
+Argon2 de isteğe bağlıdır: PHP, Argon2 olmadan derlendiyse parolalar otomatik olarak bcrypt'e geçer ve günlükte {code}[SECURITY] 密码哈希配置已降级{/code} satırı görünür. Belleği kısıtlı sunucularda {code}config/passwords.php{/code} içindeki {code}memory_cost{/code} değerini 19456'ya (19 MiB) düşürüp Argon2id kullanmaya devam edebilirsiniz.
+
+:: 1. Dosyaları yerleştirme
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<版本>.zip -d nomenid
+::end
+
+{b}web root, proje kökü değil {code}public/{/code} dizinini göstermelidir.{/b} Yanlış gösterilirse {code}config/{/code} ve {code}data/{/code} tamamen indirilebilir hâle gelir.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{code}try_files{/code} yoksa yalnızca ana sayfa açılır; {code}/plugin-assets/{/code} yoksa eklenti stilleri tamamen kaybolur; {code}/.well-known/{/code} yoksa OIDC keşif belgesi 404 verir.
+
+:: 2. İzinler
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+Sürüm paketinden çıkan dosyalar genelde 666 olur; {b}mutlaka 644'e çevrilmelidir{/b}, aksi hâlde panel ve betikler bunları değiştiremez ve dosyalar çalıştırılabilir olarak da işlenebilir.
+
+:: 3. Kurulum sihirbazını çalıştırma
+
+Tarayıcıda sitenin kökünü açın; {code}/nomen-install/{/code} adresine 302 yönlendirmesi yapılır. Adımlar:
+
+::# {b}Ortam denetimi{/b}: eklentiler, dizin yazma izinleri, PHP sürümü. Önce kırmızı işaretli olanları düzeltin.
+::# {b}Veritabanı{/b}: ana bilgisayar (host), veritabanı adı, kullanıcı ve parola girin. {b}Bu veritabanının kendi özel hesabını kullanın, root kullanmayın{/b}.
+::# {b}Site bilgileri{/b}: site adı, adres ({code}https://{/code} ile başlayan, sonunda eğik çizgi olmayan), varsayılan dil ve dil değiştirmeye izin verilip verilmediği.
+   Bu adımda ayrıca "kısa adresler" anahtarı vardır — sunucuda sahte statik (pseudo-static) yapılandırılmadıysa kapatın.
+::# {b}Yönetici{/b}: kullanıcı adı, e-posta, parola.
+::# {b}Eklentiler{/b}: etkinleştirmek istediğiniz eklentileri işaretleyin.
+::# {b}E-posta{/b}: SMTP. Boş bırakılabilir; sonradan panelde doldurulur.
+::# {b}Onay{/b}: bir kez daha kontrol edin ve kur'a tıklayın.
+
+Kurulumdan sonra {code}public/nomen-install/{/code} dizinini silin veya yeniden adlandırın (isteğe bağlı, ancak herkese açık sitelerde silmek önerilir).
+
+:: 4. Kurulumdan sonra yapılması zorunlu
+
+::: 1. Pepper'ı ayarlayın
+
+::code env
+APP_PEPPER=<64 位随机字符串>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}Kullanıcılar olduktan sonra pepper asla değiştirilmemelidir{/b}: tüm parola özetlerinde (hash) yer alır; değiştirilirse kimse giriş yapamaz ve geri alınamaz. Kurulum sihirbazı bir tane üretir, ancak {b}başka bir programdan taşınan eski sitelerde ayarı kontrol edin{/b}. Ayarlanmamışsa hata günlüğünde {code}[SECURITY] APP_PEPPER 未配置{/code} görünür.
+
+::: 2. Hata ayıklamayı kapatın
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. SMTP yapılandırın
+
+Yapılandırmadan da çalışır, yalnızca e-posta göndermez (kayıt aktivasyonu, parola kurtarma ve bildirimler sessizce atlanır).
+
+::: 4. Her şeyi kontrol edin
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://你的站点/api/version
+::end
+
+{code}doctor{/code} veritabanı bağlantısını, dizin izinlerini, pepper'ı ve isteğe bağlı eklentileri bildirir.
+
+GeoIP ve arama gibi eklentiler ek bağımlılıklar gerektirir (geoip2 / mmdb, harici arama motoru); kurulu olmasalar da çalışır, yalnızca işlevleri boşta kalır; kurulum yöntemi {link:plugins/index.md|Resmî eklentiler} sayfasındadır.
+
+:: 5. Komut satırıyla kurulum
+
+Web sihirbazını kullanmak istemiyorsanız:
+
+::code bash
+php bin/nomen install
+::end
+
+Aynı soruları etkileşimli olarak sorar. Betikli dağıtım için uygundur; kurulumdan sonra yukarıdaki dört şey aynen geçerlidir.
+
+:: 6. Yükseltme
+
+1.9.1'den itibaren {code}bin/nomen deploy{/code} önerilir; otomatik güncellemeyle aynı kuralları kullanır: önce prova (dry-run), onay sonrası otomatik yedekleme, siteye özel dosyaları atlama ve geçişleri (migration) çalıştırma.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+::end
+
+Elle üzerine yazılacaksa:
+
+::code bash
+# 1. 备份
+mysqldump --single-transaction -u<用户> -p <库> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. 替换文件，排除这些
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini（被 chattr +i 锁着）
+#    config/autoupdate.php（改过更新源 / 备份 / 计划的话）
+#
+#    plugins.php 和 skins.php 里的 enabled 列表是站点配置，不是发行包模板——
+#    被包覆盖会把你启用的插件 / 皮肤重置回默认。
+
+# 3. 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. 验证
+curl -s https://你的站点/api/version
+::end
+
+Site ayrıca kendi başına {link:ops/auto-update.md|otomatik güncelleme} yapabilir; önce veritabanını ve dosyaları yedekler, sonra üzerine yazar, geçiş yapar ve geri döner.
+
+Yükseltme ayrıntıları ve "ne yıkıcı değişiklik sayılır" için {link:internals/compatibility.md|Uyumluluk ve yükseltme} bölümüne bakın.
+
+:: 7. Yerelde çalıştırma
+
+nginx yapılandırmadan da çalıştırabilirsiniz; PHP'nin yerleşik sunucusu yeterlidir:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code}, nginx'in {code}try_files{/code} yapısını taklit eder:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// PHP 内置服务器对带扩展名的地址会把 SCRIPT_NAME 设成请求路径本身，
+// 真实 nginx 下是 /index.php。不修正的话 /plugin-assets/*.css、/sitemap.xml 会 404。
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: Sorun giderme
+
+::table
+| Belirti | Neden |
+| --- | --- |
+| Tüm sayfalar 404, yalnızca ana sayfa açılıyor | {code}try_files{/code} eksik |
+| Dizin adresleri ({code}/w/{/code}) 404 | {code}try_files{/code} içinde {code}$uri/{/code} eksik |
+| Eklenti stilleri tamamen kayboldu, sayfalar açılıyor | vhost'ta PHP'den önce yakalayan bir {code}location ~ .*\.(js|css)?${/code} var; {code}^~ /plugin-assets/{/code} ekleyin |
+| 500 ve günlükte {code}[nomen] [xxxxxxxx]{/code} var | Bu numarayla hata günlüğünü grep'leyin |
+| Sürekli {code}/nomen-install/{/code} adresine 302 | {code}config/installed.php{/code} üretilmemiş; kurulum tamamlanmamış |
+| Kimse giriş yapamıyor | Pepper değişmiş ya da veritabanı ile {code}installed.php{/code} aynı set değil |
+| Çince karakterler soru işaretine dönüşüyor | Veritabanı bağlantısı utf8mb4 kullanmıyor |
+::end
+
+:: Kontrol listesi
+
+::* [ ] root, {code}public/{/code} dizinini gösteriyor
+::* [ ] {code}try_files{/code} içinde {code}$uri/{/code} var; {code}/plugin-assets/{/code} ve {code}/.well-known/{/code} geçiriliyor
+::* [ ] Dosya sahibi {code}www:www{/code}, 644; yazılabilir dizinler 775
+::* [ ] {code}APP_PEPPER{/code} rastgele bir değer ve güvenli bir yerde saklanıyor
+::* [ ] {code}APP_DEBUG{/code} kapalı
+::* [ ] SMTP yapılandırılmış (ya da açıkça e-posta göndermeme kararı alınmış)
+::* [ ] {code}/api/version{/code} yanıt veriyor
+::* [ ] Yedekleme betiği bağlanmış

@@ -1,0 +1,223 @@
+<h1>Páginas de administração</h1>
+
+A interface de administração é um aplicativo Vue de página única; as páginas das extensões continuam sendo {b}HTML retornado pelo servidor{/b}: o frontend busca {code}{title, description, tabs, body}{/code} em {code}/api/admin/plugin/<slug>{/code} e insere {code}body{/code} no painel. Então a extensão não precisa entender de Vue; basta produzir HTML.
+
+:: Registro
+
+Escreva no manifesto:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+Ou escreva código em {code}boot{/code} (equivalente):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| Campo | Descrição |
+| --- | --- |
+| {code}title{/code} | Nome da página, escrito como a frase original em inglês; na renderização passa por {code}t(){/code} |
+| {code}description{/code} | A linha de descrição abaixo do nome da página; também passa por {code}t(){/code} |
+| {code}handler{/code} | Retorna uma string HTML |
+| {code}menu{/code} | String = texto do menu; {code}false{/code} = não entra no menu, só pode ser acessado diretamente em {code}/admin/<slug>{/code} |
+| {code}group{/code} | Nome do grupo da barra lateral; se não for informado, fica nivelado junto com as páginas do núcleo |
+| {code}order{/code} | Quanto menor, mais à frente; as páginas do núcleo usam 10–30 |
+::end
+
+O slug só pode conter {code}a-z{/code}, {code}0-9{/code} e hífens; se for escrito errado, haverá uma entrada no log e a página não será registrada.
+
+:: Abas
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+Quando há {code}tabs{/code}, {code}handler{/code} não é mais usado. O frontend troca de aba alterando {code}?tab=<id>{/code} e buscando o JSON de novo, então o handler de cada aba precisa renderizar de forma independente.
+
+:: Formulários
+
+Adicione {code}data-admin-ajax{/code} ao formulário; o envio é assumido pela interface: ela faz POST para a {code}action{/code} do formulário e, em caso de sucesso, o painel é atualizado automaticamente.
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* Para mostrar primeiro um diálogo de confirmação: {code}data-admin-confirm="Delete this bookmark?"{/code} (o texto é escapado, então escreva o texto direto).
+::* Para voltar a uma página de administração depois do processamento: inclua {code}<input type="hidden" name="_return" value="admin">{/code} no formulário; avalie você mesmo no controlador.
+::* {b}CSRF é obrigatório{/b}: {code}Csrf::field(){/code} gera um campo oculto; na função de processamento use {code}Csrf::verify(){/code}.
+::* Links que apontam para {code}/admin/...{/code} são assumidos pela SPA; em links externos adicione {code}target="_blank"{/code}.
+
+:: Estilos
+
+A administração já vem com um conjunto de classes; use direto, não copie outro:
+
+::table
+| Classe | Uso |
+| --- | --- |
+| {code}a-card{/code} | Contêiner de cartão branco |
+| {code}a-table{/code} | Tabela |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | Botões |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | Controles de formulário |
+| {code}a-field{/code} | Envoltório de rótulo + controle |
+| {code}a-tabs{/code} | Barra de abas |
+| {code}a-empty{/code} | Estado vazio |
+::end
+
+Precisa de CSS / JS extra:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+Ambos são emitidos apenas no layout de administração. Os caminhos são relativos à raiz do site, não ao diretório da extensão.
+
+:: Modificar páginas do núcleo na administração
+
+Cada lista na administração abre um {code}filter{/code}; as extensões podem adicionar dados (sem remover a semântica dos campos do núcleo):
+
+::table
+| Gancho | Recebe | Adiciona |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | Itens do menu lateral | Itens de menu personalizados (os que não entram no registro {code}pages{/code}) |
+| {code}admin.dashboard.stats{/code} | Números das estatísticas da página de visão geral | Descontar contas especiais conforme os critérios do site |
+| {code}admin.dashboard.cards{/code} | Cartões de estatísticas da visão geral | Cartões de contagem próprios da extensão |
+| {code}admin.dashboard.online{/code} | Usuários online | Filtrar a lista de online |
+| {code}admin.dashboard.recent_logs{/code} | Atividade recente | Filtrar os logs recentes |
+| {code}admin.dashboard.site{/code} | Bloco de informações do site na visão geral | Complementos como status de execução, versão |
+| {code}admin.dashboard.news{/code} | Cartão de notícias da visão geral | Avisos / novidades próprios da extensão |
+| {code}admin.dashboard.data{/code} | Todo o pacote da visão geral | Última salvaguarda: alterar campos ou paginação |
+| {code}admin.site_health.tests{/code} | Lista de testes de saúde do site | Verificações de saúde próprias da extensão |
+| {code}admin.users.query{/code} | Consulta da lista de usuários | Acrescentar {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | Opções de filtro da lista de usuários | Acrescentar opções de filtro |
+| {code}admin.users.sorts{/code} | Opções de ordenação da lista de usuários | Acrescentar modos de ordenação |
+| {code}admin.users.rows{/code} | Linhas da lista de usuários | Uma coluna de dados por usuário |
+| {code}admin.users.data{/code} | Todo o pacote da lista de usuários | Última salvaguarda: alterar campos ou paginação |
+| {code}admin.user.detail{/code} | Payload de detalhes do usuário | Adicionar um bloco à página de detalhes |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | Lista / detalhes de aplicativos | Igual acima |
+| {code}admin.logs.rows{/code} | Linhas do log de atividade | Igual acima |
+| {code}admin.settings.data{/code} | Dados da página de configurações | Adicionar uma seção à página de configurações |
+| {code}admin.settings.saved{/code} | Valores de configurações salvos | Persistir ou limpar o cache conforme o caso |
+| {code}admin.plugin.page.body{/code} | HTML da página de administração da extensão | Adicionar coisas às páginas de outras extensões (pouco usado) |
+::end
+
+::: Consulta da lista de usuários
+
+{code}admin.users.query{/code} recebe {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code}, {code}limit{/code}, {code}offset{/code} e {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code} e retorna a mesma estrutura. {code}where{/code} é um array de fragmentos SQL e {code}params{/code} são placeholders nomeados; {code}from{/code} e {code}order{/code} são inseridos no SQL como estão, a extensão garante a segurança por conta própria. Para filtrar por tabela relacionada, use {code}EXISTS{/code}, não faça JOIN um-para-muitos, senão o total da paginação vai duplicar. Acrescente as opções de filtro em {code}admin.users.filters{/code} e, na consulta, adicione o {code}where{/code} correspondente com base em {code}filter{/code}.
+
+::: Formato dos testes de saúde do site
+
+Cada item acrescentado a {code}admin.site_health.tests{/code}:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} são traduzidos pela própria extensão; o núcleo só classifica e exibe.
+
+Os itens de notícias da visão geral ({code}admin.dashboard.news{/code}) usam {code}{id, title, date, url, priority, summary}{/code}; {code}priority{/code} usa {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}, o que só afeta a cor do selo.
+
+Ao adicionar campos a {code}admin.users.rows{/code}, atenção: {b}não coloque valores sensíveis{/b}; as listas da administração são exportadas para CSV.
+
+:: Um exemplo completo
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+O endereço de {code}save{/code} não é uma página {code}/admin/...{/code}, mas uma rota POST comum, registrada em {code}boot{/code}:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+O destino POST de um formulário de administração pode ser qualquer endereço; {code}data-admin-ajax{/code} só exige que um JSON seja retornado.

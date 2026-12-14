@@ -1,0 +1,223 @@
+<h1>Страницы админки</h1>
+
+Оболочка админки — это Vue-приложение на одной странице; страницы плагинов по-прежнему остаются {b}HTML, который возвращает сервер{/b}: фронтенд берёт {code}{title, description, tabs, body}{/code} из {code}/api/admin/plugin/<slug>{/code} и вставляет {code}body{/code} в панель. Так что плагину не нужно знать Vue — достаточно вывести HTML.
+
+:: Регистрация
+
+Пишется в манифесте:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+Или кодом в {code}boot{/code} (эквивалентно):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| Поле | Описание |
+| --- | --- |
+| {code}title{/code} | Название страницы, пишется английской исходной фразой; при рендере проходит через {code}t(){/code} |
+| {code}description{/code} | Строка описания под названием страницы; тоже проходит через {code}t(){/code} |
+| {code}handler{/code} | Возвращает строку HTML |
+| {code}menu{/code} | Строка = текст меню; {code}false{/code} = не попадает в меню, доступна только напрямую по {code}/admin/<slug>{/code} |
+| {code}group{/code} | Имя группы в боковой панели; если не указано, страница идёт вровень со страницами ядра |
+| {code}order{/code} | Чем меньше, тем ближе к началу; страницы ядра используют 10–30 |
+::end
+
+slug может содержать только {code}a-z{/code}, {code}0-9{/code} и дефисы; если написан неверно, в логе появится запись, а страница не зарегистрируется.
+
+:: Вкладки
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+Когда есть {code}tabs{/code}, {code}handler{/code} больше не используется. Фронтенд переключает вкладки, меняя {code}?tab=<id>{/code} и заново забирая JSON, поэтому handler каждой вкладки должен уметь рендерить самостоятельно.
+
+:: Формы
+
+Добавьте форме {code}data-admin-ajax{/code} — отправку берёт на себя оболочка: она делает POST на {code}action{/code} формы, и после успеха панель обновляется автоматически.
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* Если нужно сначала показать окно подтверждения: {code}data-admin-confirm="Delete this bookmark?"{/code} (текст экранируется, так что пишите текст напрямую).
+::* Если после обработки нужно вернуться на страницу админки: добавьте в форму {code}<input type="hidden" name="_return" value="admin">{/code} и обработайте его в контроллере.
+::* {b}CSRF обязателен{/b}: {code}Csrf::field(){/code} выводит скрытое поле; в функции обработки вызывайте {code}Csrf::verify(){/code}.
+::* Ссылки на {code}/admin/...{/code} перехватывает SPA; внешним ссылкам добавляйте {code}target="_blank"{/code}.
+
+:: Стили
+
+В админке есть готовый набор классов — используйте их напрямую, не копируйте свой:
+
+::table
+| Класс | Назначение |
+| --- | --- |
+| {code}a-card{/code} | Белый контейнер-карточка |
+| {code}a-table{/code} | Таблица |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | Кнопки |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | Элементы форм |
+| {code}a-field{/code} | Обёртка метки + элемента |
+| {code}a-tabs{/code} | Панель вкладок |
+| {code}a-empty{/code} | Пустое состояние |
+::end
+
+Нужны дополнительные CSS / JS:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+Оба выводятся только в макете админки. Пути — относительные адреса от корня сайта, а не от каталога плагина.
+
+:: Изменение страниц ядра в админке
+
+Каждый список в админке открывает {code}filter{/code}; плагины могут добавлять в данные (не удаляя смысл полей ядра):
+
+::table
+| Хук | Получает | Добавляет |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | Пункты меню боковой панели | Свои пункты меню (те, что не попадают в реестр {code}pages{/code}) |
+| {code}admin.dashboard.stats{/code} | Цифры статистики страницы обзора | Вычитать специальные аккаунты по правилам сайта |
+| {code}admin.dashboard.cards{/code} | Карточки статистики обзора | Свои карточки-счётчики плагина |
+| {code}admin.dashboard.online{/code} | Онлайн-пользователи | Фильтровать список онлайна |
+| {code}admin.dashboard.recent_logs{/code} | Последние действия | Фильтровать последние логи |
+| {code}admin.dashboard.site{/code} | Блок информации о сайте на странице обзора | Дополнения вроде статуса работы, версии |
+| {code}admin.dashboard.news{/code} | Карточка новостей обзора | Свои объявления / новости плагина |
+| {code}admin.dashboard.data{/code} | Весь пакет данных обзора | Последний рубеж: менять поля или пагинацию |
+| {code}admin.site_health.tests{/code} | Список тестов здоровья сайта | Свои проверки здоровья плагина |
+| {code}admin.users.query{/code} | Запрос списка пользователей | Добавлять {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | Опции фильтра списка пользователей | Добавлять опции фильтра |
+| {code}admin.users.sorts{/code} | Опции сортировки списка пользователей | Добавлять способы сортировки |
+| {code}admin.users.rows{/code} | Строки списка пользователей | Колонка данных для каждого пользователя |
+| {code}admin.users.data{/code} | Весь пакет данных списка пользователей | Последний рубеж: менять поля или пагинацию |
+| {code}admin.user.detail{/code} | Payload деталей пользователя | Блок на странице деталей |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | Список / детали приложений | Как выше |
+| {code}admin.logs.rows{/code} | Строки журнала активности | Как выше |
+| {code}admin.settings.data{/code} | Данные страницы настроек | Секция на странице настроек |
+| {code}admin.settings.saved{/code} | Сохранённые значения настроек | Сохранять или чистить кэш соответственно |
+| {code}admin.plugin.page.body{/code} | HTML страницы плагина в админке | Добавлять что-то на страницы чужих плагинов (редко) |
+::end
+
+::: Запрос списка пользователей
+
+{code}admin.users.query{/code} получает {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code}, {code}limit{/code}, {code}offset{/code} и {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code} и возвращает ту же структуру. {code}where{/code} — массив фрагментов SQL, {code}params{/code} — именованные плейсхолдеры; {code}from{/code} и {code}order{/code} вставляются в SQL как есть, безопасность плагин обеспечивает сам. Для фильтра по связанной таблице используйте {code}EXISTS{/code}, не делайте JOIN «один ко многим» — иначе итог пагинации задвоится. Опции фильтра добавляйте в {code}admin.users.filters{/code}, а в запросе добавляйте соответствующий {code}where{/code} по {code}filter{/code}.
+
+::: Формат тестов здоровья сайта
+
+Каждый элемент, добавляемый в {code}admin.site_health.tests{/code}:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} переводит сам плагин; ядро только классифицирует и показывает.
+
+Элементы новостей на странице обзора ({code}admin.dashboard.news{/code}) используют {code}{id, title, date, url, priority, summary}{/code}; {code}priority{/code} принимает {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} и влияет только на цвет бейджа.
+
+Добавляя поля в {code}admin.users.rows{/code}, помните: {b}не кладите туда чувствительные значения{/b} — списки админки экспортируются в CSV.
+
+:: Полный пример
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+Адрес {code}save{/code} — это не страница {code}/admin/...{/code}, а обычный POST-маршрут, который регистрируется в {code}boot{/code}:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+Целью POST формы админки может быть любой адрес; {code}data-admin-ajax{/code} требует только возврата JSON.

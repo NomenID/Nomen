@@ -1,0 +1,114 @@
+<h1>Çok Dillilik</h1>
+
+Sitenin arayüz metinleri aynı mekanizmayı kullanır: {b}anahtar, İngilizce özgün cümlenin kendisidir{/b}; çalışma zamanında sözlük ziyaretçinin diline göre aranır, bulunamazsa özgün cümle gösterilir.
+Çekirdekte 25 dil vardır ({code}locales/*.json{/code}); eklentinin sözcükleri kendi {code}i18n/{/code} dizininde durur.
+
+:: Kodda nasıl yazılır
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+Şablonda:
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+Üç kural:
+
+::# {b}Anahtar, tam bir İngilizce cümledir{/b}, bir tanımlayıcı değildir. {code}'Bookmarks'{/code} yazın, {code}'bookmarks.title'{/code} yazmayın.
+   Çevirmen cümlenin kendisini alır, kod olmasa da ne demek istendiğini anlar.
+::# {b}Yer tutucular {code}{:名字}{/code}{/b} biçiminde yazılır ve parametreler ilişkisel diziyle iletilir. {code}--check{/code}, özgün metin ile çevirideki yer tutucuların eşleşip eşleşmediğini kontrol eder; eşleşmezse hata bildirir.
+::# {b}Sözlük içeriği kaçışlanmalıdır{/b}. {code}t(){/code} özgün metni döndürür ve bazı anahtarlarda {code}<a>{/code} bulunur (çekirdekte de var), bu yüzden tümünü {code}htmlspecialchars(){/code} ile sarmayın;
+   kaçışlanması gereken, araya eklenen parametreler ve kullanıcı girdisidir.
+
+{code}{:sitename}{/code} otomatik olarak site adıyla değiştirilir; çağrı noktasında iletilmesi gerekmez ve çeviri sırasında onu çevirmeyin.
+
+:: Eklentinin sözlüğü
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+Biçim, düz bir JSON'dur:
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+Çalışma zamanındaki arama sırası: geçerli dildeki {b}çekirdek sözlüğü{/b} → geçerli dildeki {b}eklenti sözlüğü{/b} → İngilizce çekirdek sözlüğü → İngilizce eklenti sözlüğü → özgün cümle.
+Bu yüzden eklenti anahtarları, çekirdekteki aynı adlı anahtarları ezmez ve çekirdekte zaten bulunan sözcükleri tekrarlamanız gerekmez.
+
+:: Manifest'teki metinler de anahtar sayılır
+
+{code}plugin.json{/code} içindeki {code}description{/code}, {code}specialPages.title{/code} ve {code}adminPages.title{/code} / {code}description{/code} değerleri işlenirken {code}t(){/code} işlevinden geçer, yani bunlar da anahtardır ve sözlüğe girmelidir:
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: 25 dosya; biri eksikse kırmızı
+
+{code}extract.php{/code}, eklenti dizinindeki {code}t('...'){/code} çağrılarını ve manifest metinlerini tarar ve ardından {code}i18n/{/code} altında{b}her dil için bir dosya olmasını ve her anahtarın bulunmasını{/b} ister.
+Çevrilmemiş diller için şimdilik İngilizce doldurulabilir, ancak dosya eksik olamaz.
+
+Yeni bir metin eklemenin en kısa yolu:
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} ancak {code}检查通过：N 个域、M 个键，每个语言文件都齐全。{/code} çıktısını verirse geçer. Aynı zamanda şunları da bildirir:
+
+::table
+| İleti | Anlamı |
+| --- | --- |
+| {code}[缺] 代码里有、核心en 没有{/code} | Yeni yazılan anahtar {code}en.json{/code} içine girmemiş |
+| {code}[悬] 核心en 有、代码里扫不到{/code} | Metin değiştirilmiş ama eski anahtar duruyor; onaylayınca silin |
+| {code}[缺条目] <语言> <键>{/code} | Bu dil dosyasında bu kayıt eksik |
+| {code}[占位符不一致]{/code} | Özgün metinde {code}{:name}{/code} var ama çeviride yok (ya da tam tersi) |
+::end
+
+{b}Eski anahtarların ifadesini gelişigüzel değiştirmeyin.{/b} Bir anahtarı değiştirmek, 25 dil dosyasının tamamını etkiler ve çeviri eşleşmeleri kopar. Değiştirmek gerekiyorsa yeni anahtarda yapın; eskisini sarkan olarak işaretleyip silin.
+
+:: Taramanın sınırı
+
+{code}extract.php{/code} yalnızca {b}değişmez (literal) bağımsız değişkenleri{/b} tanır:
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+Bu yüzden metinleri değişkenlerle birleştirmeyin; doğrudan değişmez değeri yazın. Çincesi sabit olan yönetim paneli arayüzleri için {code}tIn('zh-hans', ...){/code} kullanırken ikinci bağımsız değişkeni saf bir değişken olarak bırakın.
+
+:: Ön uç ve bağımsız giriş noktaları
+
+::* Ön uç sözlüğü {code}/i18n/<语言>{/code} üzerinden gider; çekirdek, eklentinin {code}i18n/{/code} dizinindeki sözcükleri de birlikte verir, böylece Vue / JS içinde her zamanki gibi {code}t(){/code} kullanılır.
+::* Kurulum sihirbazı gibi bağımsız giriş noktaları {code}nomen_install_t(){/code} kullanır; anahtar da aynı şekilde özgün İngilizce cümledir.
+::* E-posta şablonlarının anahtarları {code}src/EmailTemplate.php{/code} içinde ayrıca toplanır ve normal çağrı noktaları gibi taranmaz.
+
+:: Yapılmaması gerekenler
+
+::* {b}Eklenti içinde {code}locales/{/code} okumayın.{/b} Bunlar çekirdek dosyalarıdır; yol ve biçim değişebilir; {code}t(){/code} kullanın.
+::* {b}Dile göre dallanan mantık yazmayın.{/b} «Çince site A'yı, İngilizce site B'yi göstersin» istiyorsanız {code}t(){/code} ile farklı anahtarlar kullanın, {code}if (locale === 'zh-hans'){/code} değil.
+::* {b}Kullanıcı girdisini doğrudan anahtarlara koymayın.{/b} Anahtarlar sabittir; parametreler {code}{}{/code} üzerinden geçer.

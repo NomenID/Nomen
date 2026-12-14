@@ -1,0 +1,65 @@
+<h1>Quick Central Login: birinci taraf için onay atlanır</h1>
+
+Birinci taraf uygulamaların ({code}developer_id = 1{/code}) yetkilendirme istekleri doğrudan kod üretir, onay sayfası gösterilmez; geri çağırma adresinde bir {code}spicallogin{/code} işareti bulunur,
+entegre eden taraf buna göre "hızlı giriş başarılı" bildirimi gösterir.
+
+{b}Sürüm paketiyle birlikte dağıtılmaz{/b}; gerekirse kendiniz clone edin. Bu eklenti özünde CaelLabID'deki "merkezi giriş" sisteminin uygulamasıdır,
+başka sitelere kurmanın anlamı yoktur.
+
+:: Kurulum
+
+::code bash
+git clone https://github.com/NomenID/plugin-quick-central-login plugins/quick-central-login
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr', 'quick-central-login'],
+::end
+
+Çekirdek {b}≥ 1.10.2{/b} gerekir ({code}oauth.authorize.quick{/code} 1.3.2'den beri vardır; eklentinin 1.1.0'dan itibaren kullandığı {code}oauth.authorize.quick.settings{/code} 1.10.2'den beri vardır).
+
+:: Ne yapar
+
+::# {code}oauth.authorize.quick{/code} hook'una bağlanır: isteğin birinci taraf uygulamasından gelip gelmediğini + kullanıcının hızlı girişi kapatıp kapatmadığını belirler.
+::# Evetse bir işaret dizesi döndürür, çekirdek izinleri tek tek işaretlemeyi atlar:
+::** Uygulama{b}daha önce yetkilendirilmişse{/b}: doğrudan kod üretilir, geri çağrıda {code}spicallogin=<işaret>{/code} bulunur;
+::** {b}Henüz yetkilendirilmediyse{/b}: bir ara sayfa gösterilir (onay işareti animasyonu + otomatik gönderim), kullanıcı izleyip doğrudan geri döner, geri çağrıda {code}spicallogin{/code} {b}yoktur{/b}.
+::# {code}oauth.authorize.quick.settings{/code} hook'una bağlanır: ara sayfaya "hızlı girişi kapat" girişinin {code}/special/quick-login{/code} olduğunu söyler.
+::# {code}/special/quick-login{/code} adresinde kullanıcıya bir açma/kapama sayfası sunar.
+
+Kullanıcı tercihi eklentinin kendi tablosu {code}quick_login_prefs{/code} içinde saklanır; {b}kayıt yok = açık{/b} (varsayılan olarak açık).
+
+:: Kullanıcı ne görür
+
+::* Açık ve uygulama yetkilendirilmiş: birinci taraf uygulamadan girişe tıklayınca doğrudan geri döner, sayfa titremez.
+::* Açık ve ilk kullanım: önce onay işaretli ara sayfayı görür, 1,2 saniye sonra otomatik olarak uygulamaya döner.
+::* Kapalı: onay sayfası normal şekilde gösterilir.
+::* Kullanıcı {code}/special/quick-login{/code} adresinden değiştirebilir, ara sayfada da bir giriş vardır.
+
+:: Entegre eden taraf ne yapmalı
+
+Geri çağrıda {code}spicallogin{/code} görünce "hızlı giriş başarılı" bildirimi gösterin — çünkü bu yolda {b}yetkilendirme sayfası hiç render edilmemiş olabilir{/b},
+kullanıcı fark etmeden geri döner, bildirmezseniz çalışmadığını sanar.
+
+::code php
+$quick = isset($_GET['spicallogin']);
+::end
+
+{b}Sadece parametrenin var olup olmadığını kontrol edin, değerini asla karşılaştırmayın{/b}: değer bir ürün işaretidir ({code}caellab-launch-plan-sister-project-quick-login{/code}),
+değişir ve örnekler arasında farklıdır.
+
+:: Tuzaklar
+
+::* {b}{code}developer_id = 1{/code} sabit kodlanmış bir birinci taraf kontrolüdür{/b}. Sitenin kendi uygulaması id 1 değilse, önce yönetim panelinde {code}developer_id{/code}
+   değerini düzeltin, yoksa her zaman onay akışına girer.
+::* {b}Çekirdek yerleşik hızlı girişi kaldırdı{/b} (1.3.2'den itibaren). Eski çekirdek sürümlerinde bu yetenek yerleşiktir; eklentiyle birlikte aynı anda açmayın.
+::* {b}Onay sayfasını göstermek güvenli varsayılandır{/b}. Akışı "pürüzsüz" yapmak için bu eklentiyi her siteye kurmayın — ön koşulu "bu uygulama sitenin kendisine aittir".
+::* {b}Kullanıcı kapattıktan sonra{/b} {code}quick_login_prefs{/code} içinde {code}0{/code} satırı olur, o satırı silmek yeniden açmak demektir.
+
+:: Kontrol listesi
+
+::* [ ] Çekirdek ≥ 1.3.2
+::* [ ] Birinci taraf uygulamanın {code}developer_id{/code} değeri 1
+::* [ ] {code}/special/quick-login{/code} açılabiliyor, açma/kapama kaydediliyor
+::* [ ] Birinci taraf uygulamadan giriş: onay sayfası gösterilmez, geri çağrıda {code}spicallogin{/code} bulunur
+::* [ ] Kapattıktan sonra onay sayfası gösterilir

@@ -1,0 +1,160 @@
+<h1>Uyumluluk ve yükseltme</h1>
+
+:: Sürüm numarası nerede
+
+Yalnızca tek bir yerde: {code}config/app.php{/code} içindeki {code}version{/code}. {code}build-dist.php{/code} paket adını oradan alır, {code}/special/version{/code} onu gösterir ve
+{code}/api/version{/code} onu bildirir.
+
+{code}/api/version{/code} {b}yalnızca bu sitenin gerçekte çalıştırdığı sürümü bildirir{/b} (quickbuild'in {code}+qb{/code} soneki de aynen döndürülür); artık “en son resmî sürüm / sitenin sürümü” şeklinde iki kademe yok.
+
+Yeni sürüm olup olmadığına sürüm kaynağından bakılır: resmî sitede {code}official{/code} eklentisi {code}/official-api/releases/latest{/code} uç noktasını sağlar ({code}data/releases.json{/code} okur);
+sıradan sitelerde bu uç nokta varsayılan olarak yoktur; yalnızca {code}config/autoupdate.php{/code} içindeki {code}feed{/code} resmî adrese işaret ediyorsa vardır. Sürüm kaynağı indirme adresini,
+SHA-256'yı, önceliği ve en düşük desteklenen sürümü taşır.
+
+:: Yükseltme süreci
+
+En sağlamı programın kendini kurmasına izin vermektir — sitenin özel dosyalarını tanır, kendisi yedek alır ve kendisi migration'ları çalıştırır:
+
+::code bash
+# 1. 备份（库 + 文件），备份别放 web root
+mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
+
+# 2. 装包：先预演，再执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+
+# 3. 验版本
+curl -s https://<域名>/api/version
+::end
+
+{code}deploy{/code} ve otomatik güncelleme aynı {code}UpdatePackage{/code}'i kullanır: aynı kurallar, aynı prova, aynı dosya yedeği.
+{code}--dry-run{/code}'ın bastığı “atlandı” listesi sitenin kendi şeyleridir — bir baytına bile dokunulmaz.
+
+{code}upgrade{/code} dört şey yapar: çekirdek migration'larını çalıştırır, UNID'yi tamamlar (500 satırlık gruplar hâlinde), sürüm kaydını günceller ve geçici önbellekleri temizler.
+{b}{code}config/{/code} içindeki hiçbir şeyi değiştirmez{/b} ve eklentilere dokunmaz.
+
+Eklentiler ayrı çalıştırılır:
+
+::code bash
+php bin/nomen plugins migrate
+::end
+
+::: Dosyaları elle değiştirirken
+
+Hariç tutma listesini elle kopyalama — bir komutla üret:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Kullanıma hazır tek satır rsync argümanı basar; kurallar paket kurma mantığıyla aynı kaynaktan gelir.
+
+:: Dosyalar üç kategoriye ayrılır
+
+Paket kurulurken her dosya üç kategoriden birine göre işlenir; kurallar tek bir yerde, {code}src/PackageRules.php{/code} içinde yazılıdır:
+
+::table
+| Kategori | Örnek | Paket kurulurken |
+| --- | --- | --- |
+| Sitenin özel dosyaları | {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, yükleme dizini, {code}public/.user.ini{/code} | Üzerine yazılmaz, silinmez |
+| Varsa korunur | {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, {code}config/{/code} içindeki {code}app.php{/code} dışındaki diğer dosyalar, {code}public/assets/brand/{/code} | Eksik olan tamamlanır, olanlara dokunulmaz |
+| Program dosyaları | {code}src/{/code}, {code}controllers/{/code}, {code}templates/{/code}, {code}locales/{/code}, {code}public/{/code}, {code}plugins/{/code}, {code}skins/{/code}… | Üzerine yazılır; yeni sürümün artık istemedikleri listeye göre silinir |
+::end
+
+{code}config/app.php{/code} tek istisnadır: yeni sürümle birlikte gelir; sürüm numarası ve yeni yapılandırma anahtarları onun üzerinden dağıtılır.
+
+Sitede programın tanımadığı dosyalar varsa (özel ana sayfa şablonu, elle kurulmuş bağımlılıklar), bunları {code}config/autoupdate.php{/code} içindeki {code}protect{/code}'a yaz;
+paket kurulurken onlara da dokunulmaz.
+
+{b}Bu neden koda yazılıyor da belgelere değil{/b}: eskiden paketleme betiğinin, deploy komutunun ve işletim belgelerinin her birinin ayrı bir hariç tutma listesi vardı;
+siteye özel bir dosya eklemek üç yeri değiştirmek demekti. Biri kaçarsa dosya bir sonraki deploy'da silinir — sorun kaydedilmemiş olması değil, üç kez kaydedilip sonra birbirinden sapmış olması.
+
+:: Ne kırıcı değişiklik sayılır
+
+::table
+| Değişiklik | Kırıcı | Neden |
+| --- | --- | --- |
+| Tablo / sütun eklemek (nullable) | Hayır | Eski veri değişmez |
+| Hook / parametre eklemek (sona eklenen) | Hayır | Eski callback'ler fazla parametreleri yok sayar |
+| Hook parametre sırasını değiştirmek / hook'u silmek | Evet | Eklenti callback'leri kaymış veri alır |
+| Çekirdek tablo yapısını değiştirmek (sütun silme, tür değiştirme) | Evet | Eklenti o sütunu okuyabilir |
+| {code}plugin.json{/code} zorunlu alanlarını değiştirmek | Evet | Eski eklentiler yüklenemez |
+| Şablon değişken adlarını değiştirmek | Evet | Temaların üzerine yazdığı şablonlar undefined alır |
+| Şablon değişkeni eklemek | Hayır (ama temalar kullanmaz) | Eski şablonlar yeni değişkeni yok sayar |
+| {code}config/{/code} anahtar adlarını değiştirmek | Evet | Eski sitenin yapılandırması işlemez, sessizce varsayılana düşer |
+::end
+
+Kırıcı değişiklikler {code}major{/code} hanesine düşmeli ve yükseltme belgesinde nasıl migration yapılacağı açıkça yazılmalı.
+
+:: Eski siteleri yükseltirken sessiz farklar
+
+Çökmeden daha uğraştırıcı olan “hata vermiyor ama davranış değişti”dir:
+
+::* {code}config/installed.php{/code} içinde eksik olan yeni anahtar varsayılan değerini kullanır. Çoğu durumda sorun olmaz; ama {code}pretty_urls{/code} gibi {b}yazmamak true demek{/b} olan anahtarlara dikkat;
+   böyle bir anahtara göz kulak olmak gerekir.
+::* {code}requires.Nomen{/code} karşılanmayan bir eklenti {b}sessizce atlanır{/b}; {code}error_log{/code} içinde yalnızca bir satır kaydedilir. Yükseltmeden sonra mutlaka
+   {code}php bin/nomen plugins list{/code} çalıştırıp {code}未启用{/code} olan var mı bak.
+::* Layout'u eksik olan tema varsayılan temaya düşer; hata yerine “stil tuhaf görünüyor” şeklinde olur.
+::* {code}data/build.json{/code} hızlı derleme (quickbuild) sürümünün işaretidir; resmî paketlerde bulunmaz. Quickbuild'den resmî pakete geçerken onu silmek gerekir,
+   yoksa sürüm sayfası sürekli derleme bilgisi gösterir.
+
+:: Pretty URL'siz mod
+
+{code}config/installed.php{/code} içindeki {code}app.pretty_urls{/code}:
+
+::table
+| Değer | Davranış |
+| --- | --- |
+| {code}true{/code} / yazılmamış | Normal yollar ({code}/login{/code}) |
+| {code}false{/code} | Sorgu dizesi modu ({code}index.php?page=login{/code}) |
+::end
+
+Pretty URL açık olmayan sitelerde {code}Router{/code} yolu {code}$_GET['page']{/code}'ten alır; {code}Response::redirect(){/code} ve şablonlardaki site içi bağlantılar
+{code}Url::filterHtml(){/code} tarafından yeniden yazılır. {b}Eklentilerin ve temaların bu yüzden kod değiştirmesine gerek yok{/b}; ama elle yazılan mutlak adresler {code}Url::to(){/code}'dan geçmeli:
+
+::code php
+$url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
+::end
+
+Elle yazılmış bir {code}<a href="/example">{/code} sorgu dizesi modunda {code}filterHtml(){/code} tarafından değiştirilir (yalnızca {code}public/{/code} altında gerçek dosyası olmayan adresler değiştirilir),
+o yüzden genelde dert etmeye gerek yok; ama JS ile kurulan adresler değiştirilemez — onları {code}window.Nomen.url(){/code} ile kendin kurmalısın.
+
+:: Çalışma ortamı
+
+::table
+| Öğe | Gereksinim |
+| --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 (CI üçünü de koşar) |
+| Uzantılar | {code}openssl{/code}, {code}pdo_mysql{/code} veya {code}pdo_sqlite{/code}; isteğe bağlı {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
+| SQLite | 3.35+ |
+::end
+
+{code}openssl{/code} yoksa OIDC yalnızca sıradan OAuth gönderir (id_token göndermez); {code}gd{/code} yoksa avatar yükleme bağlantı vermeye düşer;
+{code}fileinfo{/code} yoksa yükleme uzantıya bakarak yapılır; {code}redis{/code} yoksa oturum ve önbellek dosyaya / veritabanına düşer.
+
+{b}Bunların hepsi sessiz düşüşlerdir{/b}; {code}php bin/nomen doctor{/code} mevcut ortamın yeteneklerini listeler.
+
+:: Migration'ların uyumlu yazımı
+
+Migration yazarken “bu sitenin sürümü çok eski olabilir” varsayımıyla hareket et:
+
+::code sql
+-- 好：可空列，老数据不用回填
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
+
+-- 坏：非空列没有默认值，老数据直接违反约束
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
+::end
+
+Geri alınamaz değişiklikler (sütun silme, tür değiştirme) ayrı bir sürümde olmalı; önce o sütunu okuyan bütün kod onu okumayı bırakmalı, sonra silinmeli.
+
+:: Kontrol listesi
+
+::* [ ] Yükseltmeden önce veritabanı ve dosyalar yedeklendi; yedek web root'ta değil
+::* [ ] Hem {code}upgrade{/code} hem {code}plugins migrate{/code} çalıştırıldı
+::* [ ] {code}plugins list{/code} içinde sessizce atlanan eklenti yok
+::* [ ] {code}/api/version{/code} yeni numarayı gösteriyor
+::* [ ] Sürüm sayfasında artık {code}data/build.json{/code} kalmamış
+::* [ ] Pretty URL'siz sitede site içi bağlantılar örneklemle kontrol edildi

@@ -1,0 +1,204 @@
+<h1>Instalação</h1>
+
+Há duas formas de instalar: o assistente web (recomendado) e a linha de comando. Depois de instalar, há algumas coisas que precisam ser feitas; pular essas etapas deixa riscos para trás.
+
+:: Requisitos do ambiente
+
+::table
+| Item | Requisito | Comando de verificação |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| Extensões | {code}openssl{/code}, {code}pdo_mysql{/code} ou {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| Extensões opcionais | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | O mesmo acima |
+| Banco de dados | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| Servidor web | nginx (Apache também serve; os exemplos usam nginx) | — |
+::end
+
+A falta de uma extensão opcional causa {b}degradação{/b} sem erro: sem {code}gd{/code}, o upload de avatar vira um campo para colar um link; sem {code}fileinfo{/code}, a detecção é feita pela extensão do arquivo; sem {code}redis{/code}, sessões e cache voltam a usar arquivos. {code}php bin/nomen doctor{/code} lista as capacidades atuais.
+
+Argon2 também é opcional: se o PHP não foi compilado com Argon2, as senhas passam automaticamente a usar bcrypt e o log ganha uma linha {code}[SECURITY] 密码哈希配置已降级{/code}. Em servidores com pouca memória, você pode ajustar {code}memory_cost{/code} para 19456 (19 MiB) em {code}config/passwords.php{/code} e continuar usando Argon2id.
+
+:: 1. Colocar os arquivos
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<版本>.zip -d nomenid
+::end
+
+{b}O web root deve apontar para {code}public/{/code}, não para a raiz do projeto.{/b} Se apontar errado, {code}config/{/code} e {code}data/{/code} poderão ser baixados.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Sem {code}try_files{/code}, só a página inicial abre; sem {code}/plugin-assets/{/code}, os estilos dos plugins somem todos; sem {code}/.well-known/{/code}, o documento de descoberta OIDC dá 404.
+
+:: 2. Permissões
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+Os arquivos extraídos do pacote de lançamento costumam vir com 666; {b}é obrigatório mudar para 644{/b}, senão o painel e os scripts não conseguirão alterá-los, e eles podem ser tratados como executáveis.
+
+:: 3. Executar o assistente de instalação
+
+Abra a raiz do site no navegador; você será redirecionado (302) para {code}/nomen-install/{/code}. Etapas:
+
+::# {b}Verificação do ambiente{/b}: extensões, permissões de escrita dos diretórios, versão do PHP. Corrija primeiro o que estiver marcado em vermelho.
+::# {b}Banco de dados{/b}: informe host, nome do banco, usuário e senha. {b}Use uma conta dedicada desse banco, não o root{/b}.
+::# {b}Informações do site{/b}: nome do site, endereço (começando com {code}https://{/code}, sem barra no final), idioma padrão e se a troca de idioma é permitida.
+   Nesta etapa há também o interruptor de "endereços curtos" — desligue-o se o servidor não tiver reescrita (pseudo-estática) configurada.
+::# {b}Administrador{/b}: usuário, e-mail, senha.
+::# {b}Extensões{/b}: marque os plugins que deseja habilitar.
+::# {b}E-mail{/b}: SMTP. Pode ficar vazio; dá para preencher depois no painel.
+::# {b}Confirmação{/b}: revise tudo e clique em instalar.
+
+Depois de instalar, remova ou renomeie {code}public/nomen-install/{/code} (opcional, mas em sites públicos recomenda-se remover).
+
+:: 4. Obrigatório após a instalação
+
+::: 1. Definir o pepper
+
+::code env
+APP_PEPPER=<64 位随机字符串>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}Depois que houver usuários, o pepper não pode mais ser alterado{/b}: ele participa de todos os hashes de senha; se mudar, ninguém consegue entrar e não há como reverter. O instalador gera um, mas {b}em sites antigos migrados de outro programa é preciso conferir a configuração{/b}. Sem ele configurado, o log de erros mostra {code}[SECURITY] APP_PEPPER 未配置{/code}.
+
+::: 2. Desligar o debug
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. Configurar SMTP
+
+Funciona sem configurar, só não envia e-mails (ativação de cadastro, recuperação de senha e notificações são puladas em silêncio).
+
+::: 4. Revisar tudo
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://你的站点/api/version
+::end
+
+O {code}doctor{/code} informa a conexão com o banco, permissões de diretório, pepper e extensões opcionais.
+
+Plugins como GeoIP e busca exigem dependências extras (geoip2 / mmdb, mecanismo de busca externo); sem elas, funcionam mas ficam ociosos; a forma de instalar está em {link:plugins/index.md|Plugins oficiais}.
+
+:: 5. Instalação por linha de comando
+
+Se você não quiser usar o assistente web:
+
+::code bash
+php bin/nomen install
+::end
+
+Ele faz as mesmas perguntas de forma interativa. Serve para deploy via script; depois de instalar, vale o mesmo: as quatro coisas acima.
+
+:: 6. Atualização
+
+Desde a 1.9.1, recomenda-se usar {code}bin/nomen deploy{/code}; ele segue as mesmas regras da atualização automática: primeiro uma simulação, depois de confirmar faz backup automático, ignora arquivos privados do site e roda as migrações.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+::end
+
+Para substituição manual:
+
+::code bash
+# 1. 备份
+mysqldump --single-transaction -u<用户> -p <库> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. 替换文件，排除这些
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini（被 chattr +i 锁着）
+#    config/autoupdate.php（改过更新源 / 备份 / 计划的话）
+#
+#    plugins.php 和 skins.php 里的 enabled 列表是站点配置，不是发行包模板——
+#    被包覆盖会把你启用的插件 / 皮肤重置回默认。
+
+# 3. 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. 验证
+curl -s https://你的站点/api/version
+::end
+
+O site também pode usar a {link:ops/auto-update.md|atualização automática}; ela primeiro faz backup do banco e dos arquivos e depois sobrescreve, migra e retorna.
+
+Detalhes de atualização e "o que conta como mudança destrutiva" estão em {link:internals/compatibility.md|Compatibilidade e atualização}.
+
+:: 7. Rodar localmente
+
+Dá para rodar sem nginx; o servidor embutido do PHP basta:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+O {code}router.php{/code} simula o {code}try_files{/code} do nginx:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// PHP 内置服务器对带扩展名的地址会把 SCRIPT_NAME 设成请求路径本身，
+// 真实 nginx 下是 /index.php。不修正的话 /plugin-assets/*.css、/sitemap.xml 会 404。
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: Solução de problemas
+
+::table
+| Sintoma | Causa |
+| --- | --- |
+| Todas as páginas dão 404, só a inicial abre | Falta {code}try_files{/code} |
+| Endereços de diretório ({code}/w/{/code}) dão 404 | Falta {code}$uri/{/code} no {code}try_files{/code} |
+| Estilos dos plugins sumiram, mas as páginas abrem | No vhost há um {code}location ~ .*\.(js|css)?${/code} interceptando antes do PHP; adicione {code}^~ /plugin-assets/{/code} |
+| 500 e no log aparece {code}[nomen] [xxxxxxxx]{/code} | Use esse número para dar grep no log de erros |
+| Fica redirecionando (302) para {code}/nomen-install/{/code} | {code}config/installed.php{/code} não foi gerado; a instalação não foi concluída |
+| Ninguém consegue entrar | O pepper mudou, ou o banco e o {code}installed.php{/code} não são do mesmo conjunto |
+| Caracteres chineses viram interrogações | A conexão com o banco não usa utf8mb4 |
+::end
+
+:: Lista de verificação
+
+::* [ ] root aponta para {code}public/{/code}
+::* [ ] {code}try_files{/code} inclui {code}$uri/{/code}; {code}/plugin-assets/{/code} e {code}/.well-known/{/code} liberados
+::* [ ] Dono dos arquivos {code}www:www{/code}, 644; diretórios graváveis 775
+::* [ ] {code}APP_PEPPER{/code} é um valor aleatório guardado em um lugar seguro
+::* [ ] {code}APP_DEBUG{/code} desligado
+::* [ ] SMTP configurado (ou você decidiu explicitamente não enviar e-mails)
+::* [ ] {code}/api/version{/code} responde
+::* [ ] Script de backup agendado

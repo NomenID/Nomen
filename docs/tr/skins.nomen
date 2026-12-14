@@ -1,0 +1,57 @@
+<h1>Temalar</h1>
+
+Tema sitenin görünümünü belirler; yönlendirmeye veya verilere dokunmaz. Bir tema, {code}skins/<slug>/{/code} dizini artı bir {code}skin.json{/code} dosyasıdır.
+
+:: Etkinleştirme ve seçim
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: oturum açmamış ziyaretçilerin gördüğü; {code}DEFAULT_SKIN{/code} ortam değişkeni önceliklidir.
+::* {code}enabled{/code}: kullanıcıların ayarlar sayfasında seçebildikleri. Anahtarın tamamı yazılmazsa kısıtlama yok demektir.
+::* {code}default{/code} var olmayan bir temayı gösteriyorsa listedeki ilk kullanılabilir temaya otomatik düşer.
+::* Kullanıcının seçimi kazanır: hesap ayarları → {code}nomen_skin{/code} çerezi → site varsayılanı.
+
+:: Üç düzenin tümü bulunmalı
+
+::table
+| Düzen | Nerede kullanılır |
+| --- | --- |
+| {code}default{/code} | Doğrudan işlenen tüm sayfalar |
+| {code}app{/code} | Oturum açtıktan sonraki uygulama alanı (Vue kabuğu) |
+| {code}admin-app{/code} | Yönetim alanı (Vue kabuğu) |
+::end
+
+{b}Çekirdeğin düzen yedeği yoktur{/b}: eksik bir düzen yalnızca varsayılan temanın aynı adlı düzenine düşer; bu tema zaten varsayılan temanın kendisiyse, o sayfa doğrudan 500 verir.
+
+:: Resmi temalar
+
+::table
+| Tema | Konum | Kurulum |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | Varsayılan: yıldızlı gökyüzü arka planı, kart tarzı kimlik doğrulama sayfaları | Paketle birlikte |
+| {link:skins/nomen-ssr.md|nomen-ssr} | Hafif: yıldız haritası yok, metin önce, dar sütun | Elle kurulum |
+::end
+
+2026-11-25'ten itibaren {code}nomen-ssr{/code} artık sürüm paketiyle dağıtılmıyor; gerekirse {code}skins/nomen-ssr/{/code} konumuna elle clone'layın.
+
+İkisi de çekirdeğin {code}public/css/style.css{/code} dosyasını kullanır; temaların kendi stil sayfası yoktur — renkler CSS değişkenleriyle değiştirilir.
+
+:: Kendi temanızı yazmak
+
+İskeletten başlayın: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| Konu | Dokümantasyon |
+| --- | --- |
+| Dizin, kurulum, ilk değişiklikler | {link:skin-dev/index.md|Tema yazmak} |
+| Düzenlerin sorumlulukları ve gerekli çağrılar | {link:skin-dev/layouts.md|Düzenler} |
+| Şablonları geçersiz kılarken arama sırası | {link:skin-dev/templates.md|Şablon geçersiz kılmaları} |
+| CSS değişkenleri, açık/koyu, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Statik kaynaklar} |
+| Yayımlama ve etkinleştirme kuralları | {link:skin-dev/release.md|Tema yayımlamak} |
+::end

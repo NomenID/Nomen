@@ -1,0 +1,186 @@
+<h1>İzin modeli</h1>
+
+Nomen'de «kim neyi yapabilir» bir {b}gruplar + yetenekler{/b} sistemidir: belirleme yalnızca yeteneği sorar, rolü sormaz. Bunları karıştıran biri kolayca «giriş yapmak görmeye yeter» ya da «eklentiler yönetim sayfalarına istediği gibi dokunabilir» sanır.
+
+Üç referans sisteminden birer nokta alındı: yetenek belirleme WordPress'ten ({code}current_user_can{/code}), grup birleştirme MediaWiki'den ({code}$wgGroupPermissions{/code}) ve eklenti bildirimi Flarum'dan (uzantı ability'sini kendisi kaydeder).
+
+:: Üç katmanlı yapı
+
+::table
+| Katman | Nerede durur | Kim değiştirir |
+| --- | --- | --- |
+| Yetenek ability | kodda kayıtlı, örn. {code}users.manage{/code} | çekirdek ve eklentiler |
+| Grup group | {code}config/permissions.php{/code} içinde bildirilir; yönetim paneli kuralları {code}group_rules{/code} tablosunu üzerine yazar | site yöneticisi |
+| Kullanıcının grupları | {code}user_groups{/code} tablosu | yönetim panelindeki kullanıcı ayrıntı sayfası / CLI |
+::end
+
+Bir kullanıcı aynı anda birden çok grupta olabilir; yetenekler birleşir. Varsayılan gruplar {code}config/permissions.php{/code} içindedir:
+
+::* {code}*{/code}: örtük grup, tüm istekte bulunanlar (giriş yapmayanlar dahil). Buraya hassas yetenekler koymayın.
+::* {code}user{/code}: örtük grup; giriş yapmış ve durumu normal olan her hesap otomatik olarak içindedir.
+::* {code}administrator{/code}: yöneticiler, varsayılan olarak {code}*{/code} (eklentilerin ileride kaydedecekleri dahil tüm yetenekler).
+
+{code}users.role{/code} hâlâ var, ama yalnızca uyumluluk anlık görüntüsü olarak: belirleme gruplara dayanır; migrasyon çalıştırılmamış eski veritabanlarında {code}role = 'admin'{/code}, {code}administrator{/code} grubunda sayılır. {code}user:promote{/code} / {code}user:demote{/code} ve yönetim panelindeki «Yönetici verme» iki tarafı birden değiştirir.
+
+:: Belirleme
+
+::code php
+Gate::can('users.manage');                  // 当前会话
+Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
+Gate::allows('logs.view');                  // 模板友好别名
+Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+::end
+
+Kurallar sırasıyla şöyledir:
+
+::# Kullanıcının tüm grupları birleştirilir; {b}herhangi bir grup yeteneği açıkça reddederse reddedilir{/b}, aksi hâlde herhangi bir grup izin verirse geçer.
+::# Hiçbir grup bu yetenekten söz etmiyor → varsayılan red.
+::# Checker kayıtlı yetenekler, grup belirlemesini geçtikten sonra checker'dan da geçer («bu kayıt benim mi?»).
+::# {code}gate.check{/code} filtre hook'u eklentilere son bir oy verir.
+
+Belirleme sonucu istek başına önbelleğe alınır, oturuma girmez: {b}grup veya kural değişikliği mevcut oturumda anında geçerli olur{/b}, yeniden giriş gerekmez.
+
+:: Rota middleware'i
+
+::code php
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+::end
+
+Middleware'siz rotalar halka açıktır, anonim erişilebilir. Middleware adı yanlış yazılırsa 500 döner, asla varsayılan geçiş olmaz.
+
+Yönetim panelinin kendi uç noktaları yeteneğe göre ayrılmıştır: kullanıcı sayfası {code}users.manage{/code}, log sayfası {code}logs.view{/code}, ayarlar sayfası {code}settings.manage{/code} ister… {code}/admin{/code} kabuğu yalnızca {code}admin.access{/code} ister. {code}administrator{/code} grubu {code}*{/code} olduğundan yöneticiler eskisiyle aynısını görür.
+
+:: Site API'si
+
+{code}Api::action/list/meta/prop{/code} işlevinin üçüncü parametresi:
+
+::table
+| access | kim |
+| --- | --- |
+| {code}public{/code} | anonim okunabilir |
+| {code}admin{/code} | {code}admin.access{/code}: yönetici oturumu veya bir {b}yöneticinin{/b} OAuth Bearer token'ı |
+| yetenek adı, örn. {code}users.manage{/code} | oturum veya token kullanıcısı bu yeteneğe sahiptir |
+::end
+
+access adı yanlış yazılırsa 500 döner, asla varsayılan geçiş olmaz.
+
+:: OAuth / OIDC kapsamları
+
+::table
+| scope | ne verir |
+| --- | --- |
+| {code}openid{/code} | {code}sub{/code} (uygulama düzeyinde kimlik) |
+| {code}profile{/code} | görünen ad, avatar |
+| {code}email{/code} | doğrulanmış e-posta |
+::end
+
+{b}Kapsam uygulamanın görmesi içindir, kullanıcının göreceği bir izin değildir{/b}; bu yetenek sisteminden bağımsız (ortogonal) bir boyuttur. Onay sayfasında kullanıcı tam olarak bu öğeleri görür; «kullanıcı parolasını değiştirebilir mi» gibi şeyler kapsamın konusu değildir.
+
+{code}sub{/code} uygulama başına üretilir ({code}user_app_subjects{/code}), yani aynı kullanıcı farklı uygulamalarda farklı bir kimliktir — uygulamalar bununla hesapları birbirine bağlayamaz.
+
+:: Eklentiler: yetenek bildirin, yöneticileri kendiniz yargılamayın
+
+Eklentiler kendi yeteneklerini kaydeder ({code}boot(){/code} içinde çağrılır):
+
+::code php
+Permissions::register('pages.manage', [
+    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'description' => 'Create and edit documentation pages',
+]);
+
+// 带归属判定的能力：组授权通过后，还要过这个闭包
+Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
+    return (int)$page['author_id'] === $userId;
+});
+::end
+
+«Yalnızca kendi içeriğinizle işlem yapmak» için hazır {code}Permissions::owns(){/code} kullanın, closure yazmayın. Kaynağın yazarını alana göre karşılaştırır ve yönetim hakkı olanları da geçirebilir:
+
+::code php
+Permissions::register('pages.manage', [...]);
+Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages.manage'));
+::end
+
+İkinci parametreye bir yönetim yeteneği adı konduğunda, sahibi başkalarının içeriğini de düzenleyebilir; boş bırakılırsa yalnızca yazarın kendisi kabul edilir. {code}owns(){/code} hem dizileri hem nesneleri kabul eder.
+
+Sonra:
+
+::code php
+Gate::can('pages.edit', $page)   // false：不是作者
+::end
+
+Bu sütun yönetim panelinin «İzinler» sayfasında otomatik görünür; site yöneticisi hangi gruba verirse o grup kullanabilir — {b}eklenti çekirdeği değiştirmek zorunda değildir, yönetim panelinde anahtar eklemesi de gerekmez{/b}.
+
+Eklentiler kendi kaynaklarının aidiyetini yine kendileri doğrulamalıdır. {code}Gate{/code} «bu tür şeylere dokunabilir miyim» yanıtını verir, «bu kayıt senin mi» değil — ikincisi ya checker ile ya da sorguda {code}WHERE user_id = :me{/code} ile yapılır:
+
+::code php
+public static function destroy(string $slug): void
+{
+    Csrf::verify();
+
+    $userId = (int)Session::get('user_id');
+    $row = Store::find($slug);
+
+    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
+    if ($row === null || (int)$row['user_id'] !== $userId) {
+        Response::error(404);
+        return;
+    }
+
+    Store::delete($slug);
+    Response::json(['success' => true]);
+}
+::end
+
+{b}Yetki aşımının en yaygın yazım şekli{/b} önce id'yi alıp aidiyeti doğrulamadan silmektir. Yukarıdaki kodun anahtarı {code}$row['user_id'] !== $userId{/code} satırıdır.
+
+:: Önceden tanımlı roller
+
+Site yöneticisinin yetenekleri tek tek işaretlemesi gerekmez. {code}config/permissions.php{/code} içindeki {code}roles{/code} bölümü sık kullanılan kombinasyonlara ad verir (örn. {code}moderator{/code} = kullanıcı yönetimi + kurtarma incelemesi + log görme); yönetim panelinin «İzinler» sayfasında grup + rol seçip tek tıkla uygulanır.
+
+Uygulama, rolün yeteneklerini tek tek o grubun allow kuralları olarak yazar; {b}yalnızca ekler, asla silmez{/b} — uyguladıktan sonra tek bir madde yine ayrıca değiştirilebilir. Tabloyla aynı doğrulamadan geçer: örtük gruplar ve superadmin grubu geçerli değildir, korumalı yetenekler vermek için hâlâ sudo gerekir. Rol tanımını değiştirmek yalnızca sonraki uygulamaları etkiler, önceden uygulanmış grupları geriye dönük değiştirmez.
+
+:: Kullanıcı ne görür
+
+«Ayarlar → Neler yapabilirim» bölümünde kullanıcı, gruplarına göre aldığı yetenek listesini görür ve hesabının bu sitede neler yapabileceğini bilir. Aidiyet belirlemesi olan yetenekler «yalnızca kendi içeriğin» olarak işaretlenir, ayrıntılar açılmaz; korumalı yetenekler gösterilmez.
+
+:: Komut satırı
+
+::code bash
+php bin/nomen group:list                       # 组、成员数、各组生效能力
+php bin/nomen group:list alice                 # 某人在哪些组
+php bin/nomen group:assign alice support       # 加进组
+php bin/nomen group:remove alice support       # 移出组
+php bin/nomen perms:list                       # 全部已注册能力
+php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+::end
+
+Yönetim panelindeki tablo, {code}administrator{/code} grubunu «hiçbir şeye izin yok» yapmaya izin verir — site yöneticisinin özgürlüğü budur. Gerçekten kilitlenirseniz son komutla kurtulun.
+
+:: Aileler ve reşit olmayanlar
+
+{code}guardians{/code} özelliği açıldığında {b}ilişkiler{/b} katmanı eklenir; bu bir yetenek değildir:
+
+::* Reşit olmayan hesaplar bir aile grubuna aittir; veliler çocuğun bilgilerinin bir kısmını görebilir ve çocuk adına onay verebilir.
+::* Çocuğun hesabının kendi doğrulama e-postası yoksa, velinin onayı ({code}consent_at{/code}) da doğrulama kapısından geçmiş sayılır.
+::* Bu ilişkiler {code}family_members{/code} içinde durur; {code}FamilyHelper{/code} içinde hazır kontrol işlevleri vardır.
+
+Eklentide «yalnızca velilerin görebildiği» bir şey için {code}FamilyHelper{/code} kullanın; ilişkileri belirlemek için kendi SQL'inizi yazmayın.
+
+:: Bu değildir
+
+::* {b}Hook'lar izin değildir{/b}. {code}false{/code} döndüren bir {code}run{/code} hook'u sonraki callback'leri kesebilir, ama «bu kişi giriş yapabilir mi» belirlemesinde kullanılamaz.
+::* {b}Temalar izin değildir{/b}. Tema yalnızca görünümü belirler; şablondaki verileri kontrolör verir; tema bir düğmeyi gizleyebilir ama uç noktayı gizleyemez.
+::* {b}Menü gizlemek izin değildir{/b}. {code}menu => false{/code} yalnızca yan çubukta göstermez; adres yine erişilebilirdir; engellemek için middleware veya {code}access{/code} gerekir.
+::* {b}{code}users.role{/code} bir izin kaynağı değildir{/b}. Uyumluluk anlık görüntüsüdür; belirleme gruplara bakar; ikisi uyuşmazsa grupların ve {code}role{/code}'un birleşimi geçerlidir.
+
+:: Kontrol listesi
+
+::* [ ] Veri değiştiren her rotada {code}auth{/code} (veya daha katısı) vardır
+::* [ ] Her POST {code}Csrf::verify(){/code} çağırır
+::* [ ] id ile her veri alma işleminde aidiyet doğrulanır
+::* [ ] Yönetim uç noktaları middleware kullanır ({code}can:xxx{/code} / {code}admin{/code}), fonksiyon içine elle {code}if (!isAdmin()) return 404;{/code} yazılmaz
+::* [ ] Eklentinin yeni özellikleri yetenek kaydeder, site yöneticisinin kendisinin ayarlamasına bırakmaz
+::* [ ] Özel kaynağa yetkisiz erişimde 403 değil 404 döner

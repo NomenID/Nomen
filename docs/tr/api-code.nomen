@@ -1,0 +1,66 @@
+<h1>API ile kodla giriş</h1>
+
+API ile kodla giriş, pakete dahil bir eklentidir ({code}plugins/api-code/{/code}) ve {b}varsayılan olarak etkin değildir{/b}. Yeni bir giriş yöntemi kaydeder: kullanıcı bir
+tanımlayıcı bağlar (telefon numarası, e-posta veya API'nizin ulaştırabildiği herhangi bir şey) ve girişte site, doğrulama kodunu yapılandırdığınız HTTP uç noktası üzerinden gönderir;
+kodu girince giriş yapılır. SMS ağ geçitleri, API üzerinden mesaj gönderen hizmetler ve kendi webhook'unuz bağlanabilir.
+
+:: Etkinleştirme
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr', 'api-code'],
+::end
+
+Eklenti kuruluysa ama gönderim uç noktası yapılandırılmamışsa, bu yöntem giriş sayfasında {b}görünmez{/b}; yalnızca bir {code}/api-code{/code} sayfası kaplar. Yapılandırma
+{code}config/plugins/api-code.json{/code} dosyasına yazılır:
+
+::code json
+{
+    "url": "https://sms.example.com/send",
+    "method": "POST",
+    "headers": { "Content-Type": "application/json", "X-Token": "你的密钥" },
+    "body": "{\"to\":\"{{identifier}}\",\"code\":\"{{code}}\"}",
+    "timeout": 5,
+    "label": "短信验证码",
+    "base_path": "/api-code"
+}
+::end
+
+::table
+| Anahtar | Açıklama |
+| --- | --- |
+| {code}url{/code} | {b}Zorunlu{/b}. Yöntem yalnızca bu alan boş değilse giriş sayfasında görünür; boşaltmak kapatır |
+| {code}method{/code} | {code}POST{/code} (varsayılan) veya {code}GET{/code}. GET modunda {code}{{identifier}}{/code} / {code}{{code}}{/code} değerlerini URL'ye kendiniz koyun; değerler URL için kodlanır |
+| {code}headers{/code} | Olduğu gibi gönderilir; anahtarınızı buraya yazın ve depoya göndermeyin |
+| {code}body{/code} | POST gövdesi şablonu; {code}{{identifier}}{/code} ve {code}{{code}}{/code} olduğu gibi değiştirilir; Content-Type'ı headers içinde siz bildirirsiniz |
+| {code}timeout{/code} | Saniye, 1–15, varsayılan 5 |
+| {code}label{/code} | Giriş sayfasında görünen ad; varsayılan olarak sözlükteki "API doğrulama kodu" kullanılır |
+| {code}base_path{/code} | Eklenti sayfasının adresi, varsayılan {code}/api-code{/code}; yönetim panelindeki "erişim noktası"ndan da değiştirilebilir |
+::end
+
+2xx yanıtı gönderimin başarılı sayılması demektir; eklenti ağ geçidinin yanıt gövdesini çözümlemez. {b}İstek imzalı bulut sağlayıcı API'leri{/b} (Alibaba Cloud ve Tencent Cloud SMS gibi,
+HMAC imzalı) bu genel şablona uymaz — kendi iletme hizmetinizle sarın.
+
+:: Bağlama
+
+Kullanıcı giriş yaptıktan sonra {code}/api-code{/code} adresini açar: tanımlayıcı ekle → kodu al ve onayla → bağlama tamam. Bağlamanın kendisi de bir doğrulama kodundan geçmeyi gerektirir,
+bu yüzden yalnızca gerçekten ulaşılabilen tanımlayıcılar bağlanır. Her hesap en fazla 5 tane bağlayabilir; ilki otomatik olarak birincil tanımlayıcı olur;
+birincil tanımlayıcı değiştirilebilir; silinince kalanların en eskisi otomatik olarak yerine geçer.
+
+Bir tanımlayıcı genel olarak benzersizdir ve yalnızca bir hesabı işaret eder; girişte "hesap seçme" belirsizliği yoktur.
+
+:: Giriş
+
+Giriş sayfasında "API doğrulama kodu" (veya yapılandırdığınız ad) seçeneği görünür; içine girince: tanımlayıcıyı yaz → kodu al → kodu yaz → giriş.
+Süreç e-postadaki kodla girişle aynıdır: iki adımlı doğrulama gerekenler onu geçer; etkinleştirilmemiş hesaplar yine de etkinleştirme sayfasına gider.
+
+:: Güvenlik davranışı
+
+::* Doğrulama kodu yalnızca özet (hash) olarak saklanır, 10 dakika geçerlidir ve 5 kez yanlış girilince geçersiz olur; yeniden gönderme eski kodu değiştirir.
+::* Gönderim sınırı: aynı tanımlayıcı için 60 saniyede 1, aynı IP için saatte 10 (Redis'e bağlıdır; Redis kullanılamadığında gönderim serbest bırakılır — çekirdeğin ölçütüyle aynı).
+::* Giriş sayfası "tanımlayıcı var mı yok mu" ayrımı yapmaz; bağlanmamış tanımlayıcılar da aynı "gönderildi" ifadesini alır — hesap numaralandırmasını önler.
+::* Gönderim hataları yalnızca günlüğe yazılır; arayüz ağ geçidinin durumunu açığa çıkarmaz.
+
+:: License
+
+Apache-2.0, eklenti deposundaki {url:https://github.com/NomenID/plugin-api-code/LICENSE|LICENSE} dosyasına bakın.

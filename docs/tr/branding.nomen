@@ -1,0 +1,146 @@
+<h1>Marka ve görünüm</h1>
+
+Site adı, logo, telif hakkı, yasal bağlantılar, alt bilgi ve ana sayfa iki yerden gelir: {code}config/brand.php{/code} içindeki varsayılanlar ve yönetim panelindeki "Ayarlar" bölümündeki gerçek değerler.
+{b}Bu değerleri düzen ve şablonlara sabit kodlamayın{/b} — yoksa site adını değiştirmek bir yığın dosyayı düzenlemek demek olur.
+
+:: brand.php anahtarlarının tümü
+
+::table
+| Anahtar | Ortam değişkeni | Açıklama |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | site adı; başlıklar, üst bilgi, alt bilgi ve e-posta konu önekinde kullanılır |
+| {code}base_url{/code} | {code}APP_URL{/code} | mutlak adres ({code}https://example.com{/code}, sonunda eğik çizgi yok) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | herkese açık destek e-postası, sayfalarda gösterilir |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | yönetici bilet bildirimlerinin alıcısı, yukarıdakinden ayrı |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | oturum çerezinin adı |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | site logosu; üst bilgi / favicon / alt bilgi tarafından kullanılır; boşsa paketteki simge kullanılır |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | alt bilgideki telif satırı; boşsa gizlenir |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | kendi ortam değişkenleri | politika sayfaları; boşsa gizlenir |
+| {code}policies{/code} | — | en fazla üç politika; {code}role{/code} değeri {code}privacy{/code} / {code}terms{/code} / {code}other{/code} olur |
+| {code}additional_terms{/code} | — | ek koşullar, sınırsız, ayrı bir grup olarak gösterilir |
+| {code}legal_links{/code} | — | kimlik doğrulama sayfalarındaki yasal bildirim bağlantıları listesi |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | destek ekibi adı; boşsa "destek ekibi" yazar |
+| {code}footer_links{/code} | — | alt bilgi bağlantıları dizisi |
+| {code}powered_by{/code} | — | alt bilgideki {code}Powered by Nomen{/code}; {code}false{/code} kapatır |
+::end
+
+:: Telif satırı bağlantı taşıyabilir
+
+::code php
+'copyright' => '© 2026 [CaelLab](https://www.caellab.com)',
+::end
+
+{code}[metin](bağlantı){/code} bir {code}<a>{/code} öğesine dönüştürülür; gerisi kaçışlanır. Yalnızca bu sözdizimi desteklenir — içine HTML koymayın.
+
+:: Üç tür yasal bağlantı
+
+::table
+| Anahtar | Nerede görünür | Adet |
+| --- | --- | --- |
+| {code}policies{/code} | kayıt sayfasındaki onay kutusu, alt bilgi | en fazla 3, {code}role{/code} amacı belirler |
+| {code}additional_terms{/code} | ayrı bir grup | sınırsız |
+| {code}legal_links{/code} | oturum açma / geçici anahtar sayfalarının altı | sınırsız; boşsa {code}privacy_url{/code} üçlüsüne döner |
+::end
+
+Bir {code}policies{/code} kaydının {code}label{/code} alanı boş olduğunda {code}privacy{/code} / {code}terms{/code} sözlük anahtarlarını kullanır (bunlar çevrilir) ve {code}other{/code} kendi label'ını yazmak zorundadır.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}Yönetim panelinde değiştirilen kazanır{/b}; {code}brand.php{/code} yalnızca varsayılanları tutar.
+
+:: Logo
+
+İki yol:
+
+::# Yönetim panelindeki "Ayarlar" bölümünden yükleyin (135×135, 2 MB sınırı, {code}public/assets/develops/{/code} içine düşer).
+::# Doğrudan bir adres verin: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+Sunucuda GD yoksa veya dizin yazılabilir değilse, yükleme otomatik olarak "bağlantı gir" biçimine düşer. {b}favicon da aynı dosyayı kullanır{/b},
+bu yüzden en iyisi kare bir SVG veya PNG olmasıdır.
+
+:: Ana sayfanın üç modu
+
+Yönetim panelindeki "Ana Sayfa" bölümünden seçilir:
+
+::table
+| Mod | Oluşturma | Ne zaman kullanılır |
+| --- | --- | --- |
+| Varsayılan | {code}templates/home.php{/code} | çoğu site |
+| Bir Pages sayfası | {code}templates/home-page.php{/code} | ana sayfa bir belgedir |
+| Özel şablon | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | tamamen özel düzen |
+::end
+
+Özel şablon örneği ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => 'Bunun ne için olduğunu açıklayan bir cümle',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+Şablon dosyasının döndürdüğü dizide {code}sections{/code} bir HTML parçası dizisidir. {b}Bu HTML kaçışlanmaz{/b}, bu yüzden yalnızca kontrol ettiğiniz dizeleri yazın.
+
+:: Ana sayfa başlığı / alt başlığı / düğmeleri
+
+Varsayılan ana sayfadaki bu öğeler yönetim panelinden okunur; boş olduklarında sözlükteki varsayılanlara dönerler:
+
+::table
+| Ayar | Boş olduğunda |
+| --- | --- |
+| Başlık | site adı |
+| Alt başlık | "Özgür hesap galaksisi" (dile göre çevrilir) |
+| Birincil düğme | "İndir", {code}/w/download{/code} adresine işaret eder |
+| İkincil düğme | "Demo", {code}/login{/code} adresine işaret eder |
+::end
+
+Alttaki bağlantı satırı (belgeler / sürüm bilgisi / GitHub) tek tek gizlenebilir ve özel bağlantılar eklenebilir.
+
+:: Alt bilgi
+
+Her şey {code}Footer::render(){/code} üzerinden gider: önce {code}config/footer.php{/code} arar, yoksa geçerli temanın {code}partials/footer.php{/code} dosyasını kullanır.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+Parça içinde {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code} kullanılabilir. Eklentiler {code}footer.links{/code} ile bağlantı ekler ve {code}footer.html{/code} ile son HTML'i değiştirir.
+
+{code}config/footer.php{/code} {b}git'te değildir{/b} (içinde siteye özgü şeyler vardır) ve yükseltmelerde üzerine yazılmaz.
+
+:: Markanın kullanıldığı diğer yerler
+
+{code}Brand{/code} değerleri şu yerlerde de kullanılır:
+
+::* e-posta konu öneki ({code}EmailTemplate::subjectPrefix(){/code})
+::* TOTP issuer'ı (doğrulayıcı uygulamalarda görünen ad)
+::* WebAuthn RP adı (biyometrik penceredeki ad)
+::* site içi bildirim başlık öneki
+
+Site adı değiştirildikten sonra bunların hepsi kendiliğinden değişir; tek tek düzenlemeye gerek yok.
+
+:: Tuzaklar
+
+::* {b}{code}base_url{/code} sonunda eğik çizgi varsa{/b}: birleştirilen bağlantılar {code}//login{/code} olur ve OAuth geri çağırmaları da uyuşmaz.
+::* {b}Yönetim panelinde site adı değiştirildi ama e-postalar hâlâ eski adı gösteriyor{/b}: e-posta öneki aynı marka yapılandırmasını okur — {code}installed.php{/code} içindeki {code}app.name{/code} değerini kontrol edin.
+::* {b}Telif satırına HTML yazılmış{/b}: yalnızca {code}[metin](bağlantı){/code} desteklenir; {code}<br>{/code} gibi şeyler olduğu gibi metin olarak görünür.
+::* {b}{code}powered_by{/code} kapatıldıktan sonra{/b}: alt bilgide sürüm sayfası girişi kalmaz, bu yüzden düz HTML'de {code}/special/version{/code} bağlantısı olmaz.
+
+:: Kontrol listesi
+
+::* [ ] Site adı, {code}base_url{/code} ve destek e-postası dolduruldu
+::* [ ] Logo kare ve favicon doğru görünüyor
+::* [ ] Yasal bağlantıların hepsi gerçek sayfa açıyor
+::* [ ] Ana sayfanın üç modu da birer kez denenmiş
+::* [ ] Alt bilgideki telif satırı ve bağlantılar doğru
+::* [ ] Telefonda açılıp bakılmış

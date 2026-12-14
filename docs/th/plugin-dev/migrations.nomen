@@ -1,0 +1,144 @@
+<h1>การย้ายข้อมูล (Migration) และคำสั่ง</h1>
+
+หากปลั๊กอินต้องเก็บข้อมูล ให้สร้าง{b}ตารางของตัวเอง{/b} โครงสร้างตารางของแกนกลาง (core) ไม่ใช่ API ของปลั๊กอิน มันเปลี่ยนตามเวอร์ชัน และปลั๊กอินต้องไม่แตะต้องมัน
+
+:: ไฟล์ migration
+
+::code
+plugins/example/database/migrations/
+├── 20261113_create_bookmarks.mysql.sql
+└── 20261113_create_bookmarks.sqlite.sql
+::end
+
+กฎการตั้งชื่อ: {code}<วันที่>_<สิ่งที่ทำ>.sql{/code} หากต้องแยกฐานข้อมูล ให้ใช้ส่วนต่อท้าย {code}.mysql.sql{/code} / {code}.sqlite.sql{/code}
+
+::table
+| ส่วนต่อท้าย | เมื่อใดที่จะรัน |
+| --- | --- |
+| {code}.mysql.sql{/code} | MySQL / MariaDB (ถือว่า {code}mariadb{/code} เป็น {code}mysql{/code}) |
+| {code}.sqlite.sql{/code} | SQLite |
+| {code}.sql{/code} | รันทั้งสองแบบ (ต้องเขียน SQL ในรูปแบบที่ทั้งสองรู้จัก) |
+::end
+
+รันตาม{b}ลำดับพจนานุกรมของชื่อไฟล์{/b} ดังนั้นคำนำหน้าวันที่ต้องเป็นรูปแบบความยาวคงที่ เช่น {code}YYYYMMDD{/code} — อย่าเขียน {code}2026-1-3{/code}
+
+รัน:
+
+::code bash
+php bin/nomen plugins migrate            # 所有已启用的插件
+php bin/nomen plugins migrate example    # 只跑这一个
+::end
+
+ไฟล์ที่รันแล้วจะถูกบันทึกในตาราง {code}plugin_migrations{/code} (คีย์หลัก {code}plugin{/code} + {code}filename{/code}) ไฟล์ migration ที่เผยแพร่ไปแล้ว{b}อย่าแก้{/b} — มันจะไม่ถูกรันซ้ำ
+การแก้ไม่มีผลกับไซต์ที่รันไปแล้ว มีแต่จะทำให้โครงสร้างตารางของไซต์ใหม่ต่างจากไซต์เก่า อยากเปลี่ยนให้เพิ่มไฟล์ใหม่
+
+:: ข้อควรระวังตอนเขียน migration
+
+::code sql
+-- MySQL
+CREATE TABLE `bookmarks` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `url` varchar(2048) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_unid` (`unid`),
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+::end
+
+::code sql
+-- SQLite
+CREATE TABLE bookmarks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  unid TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX idx_bookmarks_user ON bookmarks (user_id);
+::end
+
+ประสบการณ์สองสามข้อ:
+
+::* ชื่อตารางไม่ต้องมีคำนำหน้า (แกนกลางก็ใช้ชื่อเปล่า ๆ เหมือนกัน)
+::* ถ้าต้องเปิดเลขให้ภายนอก ให้เพิ่ม {code}unid{/code} สร้างด้วย {code}\Nomen\Src\Unid::generate(){/code} อย่าเปิด id แบบเพิ่มอัตโนมัติให้ผู้ใช้
+::* {code}user_id{/code} อ้างถึง {code}users.id{/code} ของแกนกลางได้ (เป็นการอ้างอิง ไม่ใช่การแก้ไข) แต่{b}อย่าเพิ่ม foreign key constraint{/b}: แกนกลางไม่อยากถูกปลั๊กอินขวางตอนลบผู้ใช้
+  ปลั๊กอินต้องจัดการทำความสะอาดเองหลังผู้ใช้ถูกลบ หรือปล่อยแถวที่ไม่มีเจ้าของไว้ก็ได้
+::* เวลาใช้ {code}datetime{/code} เสมอ อย่าใช้ {code}timestamp{/code} (ปัญหา timezone และปี 2038 ใน MySQL)
+::* สร้าง index ตาม query {code}user_id{/code} แบบนี้แทบจำเป็นเสมอ
+
+:: คำสั่ง
+
+ปลั๊กอินลงทะเบียนคำสั่ง CLI ได้ ใช้เติมข้อมูล สร้าง index ใหม่ หรือรันการซ่อมแซมครั้งเดียว:
+
+::code php
+public static function boot(): void
+{
+    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+}
+::end
+
+::code php
+final class Commands
+{
+    public static function prune(): int
+    {
+        $db = \Nomen\Src\Database::getInstance();
+        $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
+        $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
+
+        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+    }
+}
+::end
+
+ข้อตกลงเรื่องค่าที่คืนกลับ:
+
+::table
+| ค่าที่คืน | เอาต์พุต |
+| --- | --- |
+| สตริง | พิมพ์ตามนั้นเลย |
+| จำนวนเต็ม | {code}完成（N）{/code} |
+| {code}null{/code} | ไม่พิมพ์อะไรเลย |
+::end
+
+::code bash
+php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins example:prune
+::end
+
+ชื่อคำสั่งตามธรรมเนียมคือ {code}<slug>:<การกระทำ>{/code} การจัดการพารามิเตอร์ทำเอง: {code}$argv{/code} มีคำสั่งทั้งคำสั่ง รูปแบบเช่น {code}php bin/nomen plugins example:sync --dry-run{/code}
+ต้องแยกวิเคราะห์ {code}$GLOBALS['argv']{/code} เองในฟังก์ชันจัดการ
+
+:: ต่างจาก migration ของแกนกลางอย่างไร
+
+::table
+|  | แกนกลาง | ปลั๊กอิน |
+| --- | --- | --- |
+| ไดเรกทอรี | {code}database/migrations/{/code} | {code}plugins/<slug>/database/migrations/{/code} |
+| คำสั่ง | {code}php bin/nomen upgrade{/code} | {code}php bin/nomen plugins migrate{/code} |
+| ตารางบันทึก | เวอร์ชันบันทึกใน {code}app_meta{/code} | {code}plugin_migrations{/code} |
+| ใครรับผิดชอบ | ผู้ดูแลแกนกลาง | ผู้เขียนปลั๊กอิน |
+::end
+
+{code}upgrade{/code} ยังทำอย่างอื่นด้วย — บันทึกเลขเวอร์ชัน เติมข้อมูล (เช่น ไล่เลข UNID ให้ครบ) — ปลั๊กอินไม่ต้องยุ่ง
+
+:: การสำรองข้อมูล
+
+ก่อน migration ให้สำรองฐานข้อมูลก่อน เป็นเรื่องธรรมดาแต่น่าเขียนไว้ใน README ของปลั๊กอิน:
+
+::code bash
+mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+::end
+
+{b}อย่าเก็บข้อมูลสำรองไว้ใน web root{/b} ไฟล์ {code}.sql{/code} จะถูกดาวน์โหลดตรง ๆ ได้
+
+:: รายการตรวจสอบ
+
+::* [ ] เขียนทั้ง {code}.mysql.sql{/code} และ {code}.sqlite.sql{/code} และรันทั้งสองแบบในเครื่องแล้ว
+::* [ ] ชื่อไฟล์ขึ้นต้นด้วย {code}YYYYMMDD_{/code}
+::* [ ] ไม่ได้ ALTER ตารางของแกนกลาง
+::* [ ] ไม่ได้เพิ่ม foreign key ชี้ไปตารางของแกนกลาง
+::* [ ] คำสั่งรันเสร็จให้ผลลัพธ์ที่อ่านรู้เรื่อง (ตัวเลขหรือประโยคสั้น ๆ)

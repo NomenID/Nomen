@@ -1,0 +1,92 @@
+<h1>Çok dilli</h1>
+
+Site arayüzü {b}25 dili{/b} destekler ({code}locales/*.json{/code}); anahtar, İngilizce özgün cümledir. Dil değiştirmek URL'yi değiştirmez; cookie + hesap tercihi üzerinden çalışır.
+
+:: Dil nasıl belirlenir
+
+Öncelik yüksekten düşüğe:
+
+::# {code}?lang=<code>{/code} sorgu parametresi (uyumluluk girişi)
+::# Hesap tercihi ({code}users.locale{/code})
+::# cookie
+::# Tarayıcının {code}Accept-Language{/code} değeri
+::# Site varsayılanı ({code}app.language_default{/code})
+
+{code}?lang={/code} cookie'ye geri yazılır, bu yüzden bir dahaki sefere taşımanıza gerek kalmaz.
+
+:: Kayıt biçimi
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}Anahtar, İngilizce özgün cümledir{/b}, tanımlayıcı değildir. Çevirmen cümleyi görünce bağlamı anlar.
+::* {b}Değer yoksa geri düşülür{/b}: geçerli dil → İngilizce → özgün cümle.
+::* {b}Yer tutucular {code}{:名字}{/code}{/b} biçimindedir; {code}--check{/code}, kaynak ve çevirideki yer tutucuların eşleştiğini doğrular.
+::* {code}{:sitename}{/code} genel bir yer tutucudur ve otomatik olarak site adıyla değiştirilir; çağrı noktasında iletilmesi gerekmez.
+
+:: Değiştirme girişleri
+
+::table
+| Giriş | Davranış |
+| --- | --- |
+| Başlık seçici (JS ile) | Açılır menü; seçim yapınca {code}/special/lang?select=<code>&rt=<当前页>{/code} adresine gider |
+| Başlık seçici (JS'siz) | {code}/special/lang{/code} adresini gösteren normal bağlantı |
+| Mobil çekmece | Tek giriş {code}/special/lang{/code}; {b}ana sayfa {code}rt{/code} taşımaz{/b} |
+| {code}?lang=<code>{/code} | Anında etkili olur ve cookie yazar |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code} dili ayarlar ve ardından {code}/login{/code} adresine 303 ile geri döner. {code}rt{/code} yalnızca site içi yolları kabul eder.
+
+{b}Sayfa kaynağında {code}?lang={/code} bağlantıları yer almaz{/b} (SEO nedeniyle); {code}?lang={/code} yalnızca bir uyumluluk girişidir.
+
+:: Yönetim paneli ve e-postalar
+
+::* {b}Yönetim paneli sabit olarak Çincedir{/b}: arayüz {code}tIn('zh-hans', ...){/code} kullanır ve Vue sözlüğü {code}zh-hans{/code} diline sabitlenmiştir. Bu bilinçli bir tasarımdır, kaçırılmış bir çeviri değildir.
+::* {b}E-postalar alıcının dilini izler{/b}: {code}I18n::emailLocale(){/code} hesap tercihini → site varsayılanını kullanır. Dili sabit kodlamayın.
+
+:: Yeni kayıt ekleme
+
+::code bash
+php docs-internal/i18n/extract.php          # 生成/补齐
+php docs-internal/i18n/extract.php --check  # 验收
+::end
+
+{code}--check{/code} tamamen yeşil olunca iş tamam sayılır. Şunları bildirir:
+
+::table
+| Mesaj | Anlamı |
+| --- | --- |
+| {code}[缺] 代码里有、en 没有{/code} | Yeni yazılan anahtarlar sözlüğe girmemiş |
+| {code}[悬] en 里有、代码里扫不到{/code} | Metin değiştirilmiş ama eski anahtar duruyor; onaylayınca silin |
+| {code}[缺条目] <语言> <键>{/code} | Bu dil dosyasında bu kayıt eksik |
+| {code}[占位符不一致]{/code} | Kaynak ve çevirideki {code}{}{/code} eşleşmiyor |
+::end
+
+{b}Tarama yalnızca sabit değerleri tanır{/b}: {code}t('Sign in'){/code} yakalanır, {code}t($label){/code} yakalanmaz. Bu yüzden metinleri değişkenlerden oluşturmayın.
+
+:: Yeni dil ekleme
+
+::# {code}locales/languages.php{/code} içine dil tanımını ekleyin (code, ad, RTL olup olmadığı).
+::# {code}en.json{/code} dosyasını {code}<code>.json{/code} olarak kopyalayıp çevirin.
+::# {code}php docs-internal/i18n/extract.php --check{/code}.
+::# RTL dilleri için {code}public/css/rtl.css{/code} dosyasının kapsadığını doğrulayın.
+
+:: Tuzaklar
+
+::* {b}Mevcut bir anahtarın ifadesini değiştirmek = 25 dil dosyasının tamamını etkiler{/b}. Değiştirmek gerekiyorsa yeni anahtar ekleyin; eskisini sahipsiz olarak işaretleyip silin.
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b} ayıklayıcının {code}'zh-hans'{/code} değerini anahtar sanmasına yol açar; ikinci bağımsız değişkeni saf bir değişken olarak bırakın.
+::* {b}{code}t(){/code} çıktısı HTML olarak birleştirilir{/b} (bazı anahtarlarda {code}<a>{/code} bulunur), bu yüzden metindeki {code}+{/code} gibi şeyler sorun olmaz; ancak eklenen parametreleri kendiniz kaçış karakterleriyle işaretlemelisiniz.
+::* {b}Sayfa kaynağındaki {code}?lang={/code}{/b}: SEO için {code}/special/lang{/code} olarak değiştirildi; şablonlara {code}?lang={/code} eklemeyin.
+::* {b}Çeviri kalitesinin sırası{/b}: önce Çince ve İngilizceyi doğru yazın; diğer dillerde makine çevirisinden sonra terminolojiyi elle gözden geçirin.
+
+:: Kontrol listesi
+
+::* [ ] {code}--check{/code} tamamen yeşil
+::* [ ] Yeni dil {code}languages.php{/code} içinde
+::* [ ] RTL dil düzeni doğru şekilde yansıtılmış
+::* [ ] E-postalar alıcının dilini kullanıyor
+::* [ ] Şablonlarda sabit kodlanmış Çince yok

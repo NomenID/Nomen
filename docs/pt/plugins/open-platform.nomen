@@ -1,0 +1,76 @@
+<h1>Open Platform: portal do desenvolvedor</h1>
+
+Um ponto de entrada de autoatendimento para aplicações de terceiros: registre-se como desenvolvedor, crie aplicações OAuth, veja suas aplicações, altere a URL de retorno (callback) e os scopes. Mesmo sem ativar este plugin, os administradores ainda podem criar aplicações na página «Aplicações» do painel de administração — o núcleo {code}OAuthClients{/code} não depende do plugin.
+
+:: Instalação
+
+Vem incluído no pacote e fica ativado por padrão. Se não quiser, remova-o de {code}enabled{/code} — {code}/open{/code} desaparece imediatamente, e as aplicações existentes continuam autorizando normalmente.
+
+:: Configuração
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+Pode ser alterado pela página «Pontos de acesso» do painel de administração.
+
+:: Quais endereços ele abre
+
+::table
+| Endereço | Para quem | Para que serve |
+| --- | --- | --- |
+| {code}GET /open{/code} | Público | Página inicial do portal, apresenta o que dá para fazer |
+| {code}GET /open/dashboard{/code} | Conectado | Lista das minhas aplicações |
+| {code}GET /open/settings{/code} | Conectado | Perfil do desenvolvedor |
+| {code}POST /open/register{/code} | Conectado | Registrar-se como desenvolvedor |
+| {code}POST /open/profile{/code} | Conectado | Alterar o perfil do desenvolvedor |
+| {code}GET/POST /open/apps/create{/code} | Conectado | Criar uma aplicação nova |
+| {code}GET /open/apps/{clientId}{/code} | Conectado | Detalhes da aplicação |
+| {code}POST /open/apps/{clientId}/update{/code} | Conectado | Alterar URL de retorno, scopes e nome |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | Conectado | Redefinir o secret (o antigo perde a validade na hora) |
+| {code}POST /open/apps/{clientId}/delete{/code} | Conectado | Excluir a aplicação |
+::end
+
+Há também a página «Desenvolvedores» ({code}/admin/developers{/code}) no painel de administração, onde o administrador pode ver todos os desenvolvedores e ativar ou desativar qualquer conta.
+
+:: Dados
+
+::table
+| Tabela | O que guarda |
+| --- | --- |
+| {code}developers{/code} | Perfis de desenvolvedor: conta proprietária, nome, ícone, hash do token de API, status |
+| {code}oauth_clients{/code} | A própria aplicação (tabela do núcleo); {code}developer_id{/code} aponta para o desenvolvedor |
+::end
+
+Os desenvolvedores só veem aplicações cujo {code}developer_id{/code} seja deles. {b}Essa verificação de propriedade fica no plugin{/b}, o núcleo não interfere.
+
+:: Divisão de tarefas com o núcleo
+
+::table
+| Tarefa | Quem faz |
+| --- | --- |
+| Criar / alterar / excluir aplicações | O plugin (também pelo painel de administração) |
+| Página de autorização, emitir código, trocar por token | Núcleo {code}OAuthController{/code} |
+| Registros de autorização do usuário | Núcleo {code}user_authorizations{/code} |
+| Coluna «Desenvolvedor» na lista de aplicações | O plugin adiciona via hook {code}admin.apps.list{/code} |
+::end
+
+Então, ao desativar o plugin, as aplicações continuam existindo e podem autorizar; só os desenvolvedores não veem mais a interface de administração.
+
+:: Armadilhas
+
+::* {b}O secret só é exibido uma vez{/b}. Após redefinir, o secret antigo perde a validade na hora e o integrador perde a conexão — avise o usuário antes de redefinir.
+::* {b}A URL de retorno precisa coincidir byte a byte{/b}. Depois de alterar no portal, avise o integrador para alterar também; caso contrário, {code}invalid_grant{/code}.
+::* {b}Desenvolvedor ≠ administrador{/b}. Desenvolvedores podem criar aplicações, mas não entram no painel de administração; o administrador pode alterar a configuração de qualquer aplicação.
+::* {b}Excluir uma aplicação não revoga tokens já emitidos{/b}. Mesmo depois de excluir, os access_token já obtidos pelos usuários continuam válidos até expirarem.
+
+:: Lista de verificação
+
+::* [ ] {code}base_path{/code} não conflita com outras rotas
+::* [ ] A página inicial do portal abre
+::* [ ] Com uma conta comum, percorrer «Registrar-se como desenvolvedor → Criar aplicação → Obter o secret»
+::* [ ] A página de autorização da nova aplicação confirma normalmente

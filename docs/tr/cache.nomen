@@ -1,0 +1,158 @@
+<h1>Önbellek</h1>
+
+Önbellek bir hızlandırma katmanıdır, veri deposu değildir. {b}Önbellek çökerse sayfa hata vermemeli, sadece yavaşlar.{/b}
+
+:: Dört backend
+
+Panel "Ayarlar" → "Önbellek":
+
+::table
+| Değer | Açıklama |
+| --- | --- |
+| {code}auto{/code} (varsayılan) | Redis kullanılabilirse Redis, değilse dosya |
+| {code}redis{/code} | Redis'i zorlar; kullanılamıyorsa dosyaya döner |
+| {code}file{/code} | Dosya, {code}data/cache/{/code} altında |
+| {code}db{/code} | Veritabanı tablosu {code}cache_items{/code} |
+::end
+
+Redis veritabanı numarası {code}config/app.php{/code} içindeki {code}redis.db{/code}'dan gelir; {code}.env{/code} içindeki {code}REDIS_DB{/code} bunu geçersiz kılabilir. Aynı Redis üzerinde birden çok program çalışıyorsa
+{b}her siteye farklı bir veritabanı verin{/b}: veritabanı numarası aynıysa anahtardaki önek yalnızca yanlışlıkla silmeyi engelleyebilir;
+{code}SCAN{/code}, {code}DBSIZE{/code} gibi işlemlerin birbirinin anahtarlarını görmesini engelleyemez.
+
+Eklentiler kendi sürücülerini kaydedebilir:
+
+::code php
+\Nomen\Src\Cache::registerDriver('memcached', static fn() => new MyDriver());
+::end
+
+Sürücü {code}Nomen\Src\Cache\Driver{/code} arayüzünü uygular ({code}get{/code} / {code}put{/code} / {code}forget{/code}; isabetsizlikte {code}null{/code} döner). Panelden tek tıkla temizlemeyi desteklemek için
+{code}Nomen\Src\Cache\Flushable{/code} içindeki {code}flush(){/code} yöntemini de uygulayın — {b}yalnızca kendi anahtarlarınızı silin{/b}.
+
+:: Geri dönüş zinciri
+
+::code
+seçilen backend → file → none
+::end
+
+Her geri dönüş hata günlüğüne {code}[cache] ... kullanılamıyor{/code} satırını yazar. {code}none{/code} bir hata durumu değildir: her şey normal çalışır, sadece her seferinde gerçekten sorgulanır.
+
+{b}Neden dosyaya dönüyoruz da doğrudan vazgeçmiyoruz{/b}: dosya önbelleğinin dış bağımlılığı yoktur, neredeyse hiç çökmez. Redis çökerse site de onunla birlikte çökmemeli.
+
+:: Şu anda ne önbellekte
+
+::table
+| İçerik | Anahtar | TTL |
+| --- | --- | --- |
+| Sürüm sayfası {code}/special/version{/code} | {code}special:version:<locale>{/code} | 60 saniye |
+| "En son kararlı sürüm" kontrolü | {code}update_check.latest{/code} | 30 dakika |
+| Pages sayfa listesi | {code}pages:v<nesil>:all:<public\|drafts>{/code} | 10 dakika |
+| Pages içerik HTML'i + içindekiler | {code}pages:md:v<sürüm>:<içerik hash'i>{/code} | 7 gün |
+| Arama sonuçları (search eklentisi kuruluysa) | {code}search:<sha1>{/code} | {code}cache_ttl{/code}, varsayılan 300 saniye |
+::end
+
+Sürüm sayfasının eklenti ve görünüm manifestlerini ve lisans dosyalarını okuması gerekir; 60 saniyelik önbellek tekrarlanan taramaları kesmeye yeter. {b}Anahtarda locale vardır{/b}:
+önceden eksikti, dil değiştirilince sayfanın tamamı İngilizce oluyordu (1.3.5'te düzeltildi).
+
+Pages içerik önbelleği anahtar olarak {b}içerik hash'ini{/b} kullanır: bir harf değişse bile anahtar yenilenir, eski kayıtlar kendiliğinden süresi dolup gider.
+
+:: İçerik değişince nasıl geçersiz kalır
+
+Pages sayfalarının oluşturulması, düzenlenmesi, silinmesi, içe aktarılması ve menü değişikliği {code}Cache::bump('pages'){/code} çağırır: nesil numarası 1 artar
+ve {code}pages:v<nesil>:*{/code} altındaki tüm eski anahtarlar anında isabet etmez olur; tek tek aramaya gerek yoktur. TTL yalnızca bir güvenlik ağıdır.
+
+Bir eklenti, tek bir değişiklikte tümü geçersiz kalacak bir veri grubunu önbelleklemek istiyorsa aynısını yapın:
+
+::code php
+$key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
+$items = Cache::remember($key, 600, static fn(): array => Store::items($id));
+
+// veri değişikliğinden sonra
+Cache::bump('bookmarks');
+::end
+
+:: Önbelleği temizleme
+
+Panel "Ayarlar" → "Önbellek" → "Önbelleği temizle". Yalnızca {b}bu sitenin öneki{/b} altındaki anahtarlar temizlenir:
+
+::* Dosya: {code}data/cache/*.cache{/code} dosyalarını sil
+::* Veritabanı: {code}cache_items{/code} tablosunu boşalt
+::* Redis: {code}SCAN{/code} ile {code}nomen:cache:<site hash>:*{/code} anahtarlarını bulup sil — {b}{code}FLUSHDB{/code} değil{/b}: aynı veritabanında başka programlar da olabilir
+
+Eklenti sürücüsünün backend'i {code}Flushable{/code} uygulamıyorsa panel desteklenmediğini bildirir, temizlemiş gibi yapmaz.
+
+Komut satırındaki eşdeğeri:
+
+::code bash
+# dosya önbelleği
+rm -rf data/cache/*
+
+# Redis: yalnızca bu sitenin önekini temizle (veritabanı numarası .env içindeki REDIS_DB'dedir)
+redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<site hash>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
+::end
+
+Ne zaman temizlemek gerekir:
+
+::* Program güncellendikten sonra sürüm sayfası hâlâ eski numarayı gösteriyor (60 saniye beklemek de olur).
+::* Eklenti / görünüm manifestleri değişti ama sürüm sayfası değişmedi.
+::* Önbellek backend'i değişti, eski dosya önbelleği artık okunmuyor ({code}data/cache/{/code} elle silinebilir).
+
+:: Kapasite ve geri kazanım
+
+Önbellek, "doldu" diye siteyi çökertmemeli. Üç katmanın her birinin kendi sınırı vardır:
+
+::table
+| Backend | Geri kazanım yöntemi |
+| --- | --- |
+| {code}file{/code} | Her yazımda 1/50 olasılıkla düzenleme yapılır: önce süresi dolmuş dosyalar silinir; {code}file_max_mb{/code} üzerinde en eski öncelikli olarak %80'e kadar silinir |
+| {code}db{/code} | Yazım sırasında süresi dolmuş satırlar temizlenir; 8 MB üzeri tek kayıt önbelleğe alınmaz |
+| {code}redis{/code} | Her kaydın TTL'si vardır, Redis kendisi süresini doldurur; 8 MB üzeri tek kayıt önbelleğe alınmaz |
+::end
+
+{b}Redis'in {code}maxmemory-policy{/code} değeri örnek (instance) düzeyinde bir parametredir; öneke de veritabanına da bakmaz.{/b} Örnek {code}noeviction{/code} olarak ayarlanmışsa
+bellek dolunca tüm yazımlar başarısız olur (önbellek yazılamaması yalnızca isabetsizliktir, ama oturum yazılamaması oturumdan düşmek demektir). Önek "temizlerken
+yalnızca kendimizi sileriz"i garanti eder, ama "dolunca yalnızca bizimkiler atılır"ı garanti etmez. Ortak örnekte ilkeyi {code}volatile-lru{/code} yapın
+(yalnızca TTL'li anahtarları at), ya da bu site için ayrı bir Redis örneği başlatın.
+
+:: Yapılandırma öğeleri
+
+::table
+| Öğe | Yer |
+| --- | --- |
+| Backend seçimi | {code}site_settings.cache.backend{/code}, panel "Ayarlar" |
+| Dosya önbelleği sınırı | {code}config/app.php{/code} içindeki {code}cache.file_max_mb{/code} (varsayılan 64) veya ortam değişkeni {code}CACHE_FILE_MAX_MB{/code} |
+| Redis bağlantısı | {code}config/app.php{/code} içindeki {code}redis{/code} bölümü, {code}.env{/code} içindeki {code}REDIS_*{/code} |
+| Dosya önbelleği dizini | {code}data/cache/{/code} |
+::end
+
+Redis bağlantısı başarısız olursa oturum da geri döner ({code}[Session] Redis kullanılamıyor, dosya deposuna dönülüyor{/code}); bunlar iki bağımsız karardır.
+
+:: Eklentide kullanım
+
+::code php
+use Nomen\Src\Cache;
+
+$value = Cache::remember('bookmarks:top', 300, static fn() => Store::top(10));
+::end
+
+Dört kural:
+
+::* {b}Anahtara yeterli önek ve boyut koyun{/b} ({code}bookmarks:top{/code}, {code}top{/code} değil). Birden çok eklenti aynı önbellek alanını paylaşır.
+::* {b}TTL'yi "eski verinin ne kadar kabul edilebilir olduğu"na göre belirleyin{/b}, "ne kadar uzun o kadar iyi" değil.
+::* {b}Gerçek zamanlı olması gereken şeyleri önbelleğe koymayın{/b}: bakiye, izin kontrolleri ve hız sınırı sayaçları önbellekten geçmemeli.
+::* {b}Bir veri grubu birlikte geçersiz kalacaksa {code}generation{/code} / {code}bump{/code} kullanın{/b}; kaydederken tek tek {code}forget{/code} çağırmayın — birini atlamak kalıcı bayat veri demektir.
+
+:: Tuzaklar
+
+::* {b}Anahtarda locale eksik{/b}: çok dilli sitelerde "sayfanın tamamı İngilizce" görünür; bu tür hataları yeniden üretmek zordur (görmek için önce dil değiştirmek gerekir).
+::* {b}Redis ile dosyayı karıştırmak{/b}: backend değiştirildikten sonra eski anahtarlar okunmaz; "geri dönersem yine isabet eder" diye beklemeyin.
+::* {b}Önbelleği depo gibi kullanmak{/b}: bir temizlikte kaybolan şeyi veri kaynağı yapmayın.
+::* {b}İki önbelleğe ayrı ayrı yazmak{/b}: aynı veriyi bir kez çekirdekte, bir kez eklentide önbelleklemeyin — geçersiz kılma mantığı er ya da geç birbirini tutmaz.
+
+:: Kontrol listesi
+
+::* [ ] Üretim ortamı Redis veya {code}auto{/code} kullanıyor
+::* [ ] Aynı Redis üzerindeki her program farklı veritabanı kullanıyor
+::* [ ] Ortak Redis örneğinde ilke {code}noeviction{/code} değil
+::* [ ] Önbellek temizlenirken yalnızca bu sitenin öneki temizleniyor
+::* [ ] Eklentilerin yazdığı anahtarların öneki ve TTL'si var
+::* [ ] Önbellek dizini izleniyor (dosya önbelleğinin sınırı var, ama diskin kendisine de göz kulak olun)

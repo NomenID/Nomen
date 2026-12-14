@@ -1,0 +1,90 @@
+<h1>Etkinleştirme, devre dışı bırakma, kaldırma, güncelleme</h1>
+
+Eklenti dizinini {code}plugins/{/code} içine koymak yalnızca "kuruldu" anlamına gelir. Yükleme mantığının ne zaman çalışacağını ve yapılandırmanın ne zaman temizleneceğini aşağıdaki dört komut belirler:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code}, {code}config/plugins.php{/code} içindeki {code}enabled{/code} dizisini değiştirir ve değiştirmeden önce bir {code}config/plugins.php.bak{/code} kopyası bırakır. Dosyadaki yorumlar ve diğer yapılandırmalar aynen korunur. Dosyayı elle düzenlemek de etkinleştirir, ancak geçişleri ve yaşam döngüsü geri çağrılarını atlar.
+
+:: enable ne yapar
+
+::# {code}requires{/code} öğesini kontrol eder: Nomen sürümü, PHP eklentileri ve {code}requires.plugins{/code} içindeki bağımlılıklar zaten etkinleştirilmiş olmalıdır.
+::# {code}plugins/<slug>/database/migrations/*.sql{/code} komutunu çalıştırır.
+::# İlk etkinleştirmede manifestin {code}lifecycle.install{/code} öğesini, ardından {code}lifecycle.enable{/code} öğesini çağırır.
+::# Slug'ı {code}config/plugins.php{/code} içine yazar.
+::# Kurulan sürümü ve zamanı {code}config/plugins/state.json{/code} içine kaydeder.
+
+Herhangi bir adım başarısız olursa işlem durdurulur ve {code}enabled{/code} içine yazılmaz. Geçiş başarısız olursa SQL hatası olduğu gibi yazdırılır; önce SQL'i düzeltin, sonra yeniden deneyin.
+
+:: disable ne yapar
+
+{code}lifecycle.disable{/code} öğesini çağırır, ardından slug'ı {code}enabled{/code} listesinden çıkarır. {b}Veriler ve ayarlar korunur{/b}; yeniden {code}enable{/code} yapmak
+{code}install{/code} işlemini yeniden çalıştırmaz (sürüm numarası hâlâ {code}state.json{/code} içindedir).
+
+:: uninstall ne yapar
+
+Önce {code}disable{/code} yapılmalıdır, aksi takdirde çalıştırma reddedilir. {code}lifecycle.uninstall($purge){/code} öğesini çağırır. Komut {b}eklenti dizinini silmez{/b};
+kod dizinini siz kendiniz silersiniz (veya dağıtım/paketleme süreci temizler):
+
+::* Varsayılan olarak yalnızca eklenti kodu silinir; {code}config/plugins/<slug>.json{/code} ve {code}<slug>.settings.json{/code} ikisi de korunur.
+::* Bu iki site yapılandırma dosyası yalnızca {code}--purge{/code} eklendiğinde silinir ve kayıt {code}state.json{/code} içinden çıkarılır.
+::* {b}Veri tabloları asla otomatik silinmez.{/b} Yanlışlıkla bir kez çalıştırmak yılların verisini götürmemelidir; tabloyu temizlemek için SQL'i kendiniz yazın.
+
+:: upgrade ne yapar
+
+{code}state.json{/code} içinde kayıtlı sürümü {code}plugin.json{/code} içindeki {code}version{/code} ile tek tek karşılaştırır:
+
+::# Yalnızca sürüm daha yüksekse işlenir; sürüm düşürme ve aynı sürüm atlanır.
+::# Yeni eklenen geçişleri çalıştırır.
+::# {code}lifecycle.upgrade($from, $to){/code} öğesini çağırır.
+::# {code}state.json{/code} öğesini günceller ve {code}plugin.upgraded{/code} olayını tetikler.
+
+Slug verilmezse etkinleştirilmiş tüm eklentiler güncellenir. Çekirdek otomatik güncellemesi eklenti geçişlerini de çalıştırır, ancak {code}lifecycle.upgrade{/code} geri çağrısını çağırmaz;
+eklenti kendi sürümleri arasında veri taşıması gerekiyorsa, güncellemeden sonra fazladan bir {code}php bin/nomen plugins upgrade{/code} çalıştırın.
+
+:: Durum dosyası
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+Bu dosya siteyle birlikte gider, eklenti dizininde durmaz; eklenti üzerine yazılsa veya yeniden kurulsa bile kaybolmaz. Bu dosyayı silmek "neyin kurulduğunu unutmak" ile aynıdır;
+bir sonraki {code}enable{/code}, {code}install{/code} işlemini yeniden çalıştırır.
+
+:: Yaşam döngüsü kancaları
+
+Etkinleştirme/devre dışı bırakma gibi eylemler dışarıya karşı da olaydır; başka eklentiler de buna göre iş yapabilir:
+
+::table
+| Kanca | Zaman | Parametreler |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | İlk etkinleştirmeden ve {code}install{/code} geri çağrısından sonra | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | Etkinleştirme tamamlandı, {code}enabled{/code} geri yazıldı | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | Devre dışı bırakma tamamlandı | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | Kaldırma işleminden sonra | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | Sürüm güncellemesi tamamlandı | {code}slug, from, to, manifest{/code} |
+::end
+
+Geri çağrı yazarken dikkat: bu kancalar yalnızca komut satırında (veya daha sonra bağlanacak arka plan işlemlerinde) tetiklenir; oturum açmış bir kullanıcı olduğunu varsaymayın.
+
+:: Geri alma
+
+::* Etkinleştirme bozduysa: {code}php bin/nomen plugins disable <slug>{/code} komutunu çalıştırın veya {code}plugins.php.bak{/code} dosyasını üzerine yazarak geri getirin.
+::* Geçiş bozduysa: geçiş dosyası {code}plugin_migrations{/code} tablosuna kaydedilmiş durumda; SQL'i değiştirmek yeniden çalıştırmaz. Önce tablo yapısını elle geri alın,
+   sonra {code}plugin_migrations{/code} içindeki ilgili satırı silin ve yeniden {code}enable{/code} yapın.
+::* Güncelleme bozduysa: eski sürüm eklenti dizinine geri dönün, {code}state.json{/code} içindeki {code}installed_version{/code} değerini eski sürüm numarasına geri değiştirin
+   ve bir kez daha {code}plugins upgrade{/code} çalıştırın (eski sürümde karşılık gelen bir geçiş yoksa doğrudan atlanır).

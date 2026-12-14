@@ -1,0 +1,140 @@
+<h1>Veri modeli</h1>
+
+Merkezinde {code}users{/code} olan 30 tablo var. Tablolar arasında{b}foreign key kısıtı yok{/b}; referanslar uygulama katmanında tutuluyor — böylece kullanıcı silmek, veritabanını taşımak ya da test verisi doldurmak hiçbir kısıta takılmaz. Bedeli, sahipsiz kalan
+satırları kendin temizlemek zorunda olman.
+
+:: Hesaplar
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+İzinler için bir de {code}group_rules{/code} tablosu var: yönetim panelindeki «İzinler» sayfasında yazılan geçersiz kılan yetkilendirmeler (grup × yetenek = izin ver / reddet); {code}user_groups{/code} ile grup adı üzerinden ilişkilenir, belirli bir kullanıcıya
+bağlanmaz.
+
+Kolayca gözden kaçan birkaç nokta:
+
+::* {code}users.email{/code} {b}eski bir alan{/b}; çoklu e-postanın gerçek verisi {code}user_emails{/code} içinde. Doğrulanmış bir e-posta olup olmadığını anlamak için iki tarafa da bakmak gerekir.
+::* {code}users.unid{/code} 26 karakterlik bir ULID'dir ve{b}dışarıya gösterilen tek değerdir{/b}; {code}users.id{/code} hâlâ auto-increment birincil anahtardır — eklentiler ve hook'lar her zaman int görür.
+::* {code}email_verified{/code} yalnızca ana e-postayı kapsar. Çocuk hesabının kendi e-postası yoksa onay veli üzerinden yürür ({code}FamilyHelper::guardianConfirmed(){/code}).
+::* Cihazlar «görüldüğünde kaydedilir», beyaz liste değildir: {code}trusted_at{/code} yalnızca iki adımlı doğrulamanın politika kararını etkiler.
+
+:: Üçüncü taraf kimlikleri ve sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+{code}user_app_subjects{/code} OIDC'nin anahtarıdır: {b}{code}sub{/code} uygulamaya göre üretilir{/b} — aynı kullanıcı farklı uygulamalarda farklı sub alır, uygulamalar sub üzerinden hesap eşleştiremez. {code}users.id{/code}'yi entegre taraflara
+gönderme.
+
+Doğrulanmış e-postası olan üçüncü taraf kimliği, aynı e-postadaki hesapla otomatik birleştirilir; doğrulanmamışsa ya da e-posta verilmemişse yeni hesap açılır.
+
+:: Açık platform
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+Token tablolarında{b}düz metin yok{/b}. Düz metin uygulamaya yalnızca veriliş anında bir kez döner; sonrasında kaybolursa geriye yalnızca yeniden yetkilendirme kalır.
+
+:: Aile ve kurtarma
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+{code}account_recovery_requests{/code} tek kullanımlık bir kurtarma token'ı (hash) ve kanıt belgelerinin yolunu tutar. Talep onaylandıktan sonra 7 gün geçerli tek kullanımlık bir bağlantı gönderilir; kullanıldığında
+geçersiz olur.
+
+:: Site işleyişi
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+{code}cache_items{/code} ve {code}plugin_migrations{/code} {b}kaybedilebilir{/b}: önbelleği temizlemek işleyişi etkilemez; geçiş kaydı kaybolursa bir sonraki
+{code}plugins migrate{/code} her şeyi yeniden çalıştırır (bu yüzden geçiş betikleri tekrar çalıştırılabilir olmalı ya da kendin daha önce çalışmadığını doğrulamalısın).
+
+:: Nelerin yedeği alınmalı
+
+::table
+| Tablo | Kaybolursa ne olur |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | Tüm hesaplar yok olur |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | Kullanıcıların iki adımlı doğrulaması ve biyometrisi tamamen işlevsiz kalır; geriye yalnızca kurtarma süreci kalır |
+| {code}oauth_clients{/code} | Tüm entegre taraflar anında geçersiz olur |
+| {code}site_settings{/code} | Yönetim paneli ayarları {code}config/{/code} içindeki varsayılanlara döner |
+| {code}activity_logs{/code} / {code}notifications{/code} | Geçmiş kaybolur, işleyiş etkilenmez |
+::end
+
+{code}cache_items{/code} / {code}plugin_migrations{/code} kaybı neredeyse hissedilmez.
+
+:: UNID'nin ödünleşimi
+
+Birincil anahtar hâlâ auto-increment int: anahtarı değiştirmek tüm ilişkili tabloları, eklenti sözleşmelerini ve hook parametrelerini sarsar — fazla yıkıcı. Bu yüzden ayrı bir {code}unid{/code} sütunu eklendi:
+
+::* Yeni kurulan sitenin {code}schema.sql{/code} dosyasında {code}NOT NULL{/code}'dır ve ekleme kodu tarafından açıkça üretilir ({code}Unid::generate(){/code}).
+::* Eski siteler yükseltmede geçişle{b}nullable{/b} bir sütun alır; {code}php bin/nomen upgrade{/code} içindeki {code}Unid::backfill(){/code} onu gruplar hâlinde doldurur (grup başına 500 satır).
+::* Yönetim panelindeki URL'ler, günlükler ve CSV'ler UNID kullanır; eklentiler hâlâ int alır.
+
+Hangi tablolarda {code}unid{/code} var: {code}users{/code}, {code}activity_logs{/code}, {code}account_recovery_requests{/code}, {code}family_groups{/code}.
+Diğer tablolar numarayı dışarıya açmadığı için eklenmez.
+
+:: İki veritabanı
+
+{code}database/schema.sql{/code} (MySQL/MariaDB) ile {code}database/schema.sqlite.sql{/code} (SQLite) {b}paralel bakımda{/b} tutulur;
+geçiş betikleri de çift olarak gelir ({code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code}).
+
+SQL yazarken iki taraf arasındaki farklara dikkat et:
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | yok |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + uygulama katmanında doğrulama |
+::end
+
+Tablo yapısını değiştirirken{b}iki sürüm de değiştirilmeli{/b}; teslim etmeden önce ikisini de lokal olarak çalıştır. CI yalnızca SQLite çalıştırır ({code}tests/run.php{/code}); MySQL sözdizimi hatalarını lokalde kendin
+doğrulaman gerekir.
+
+:: Sorgular
+
+Eklentiler kendi tablolarını sorgulamak için {code}Database::getInstance(){/code} ile PDO alır ve sitenin sürücüsünü izler:
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+Üç kural:
+
+::* {b}Hep prepared statement kullan{/b}; kullanıcı girdisini SQL'e ekleme.
+::* Veritabanını döngü içinde sorgulama (önceki bitmeden yeniden sorgulayan türden); ya hepsini tek seferde {code}IN (...){/code} ile al ya da önbellek kullan.
+::* Büyük tablolarda sayfalama için {code}WHERE id < :last ORDER BY id DESC LIMIT n{/code} kullan, {code}LIMIT offset, n{/code} değil — listede ilerledikçe giderek yavaşlar.

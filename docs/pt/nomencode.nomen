@@ -1,0 +1,320 @@
+<h1>NomenCode 3.0</h1>
+
+A implementação em PHP do NomenCode é distribuída com o núcleo (core) e não pode ser instalada separadamente; o analisador C é um daemon ou executável opcional.
+O núcleo só entende as formas nativas {code}{}{/code} / {code}::{/code}; a compatibilidade com Markdown é tratada pelo plugin Pages, e o HTML pode ser escrito diretamente depois de passar pelo filtro de lista branca.
+A 2.0 adicionou a expansão de modelos e as tabelas nativas; a 3.0 adicionou HTML seguro. A análise é feita por PHP por padrão, e os administradores do site também podem instalar o daemon ou executável do NomenCode para mudar para o analisador C mais rápido.
+
+:: Em linha
+
+::table
+| Sintaxe | Resultado |
+| --- | --- |
+| {code}{b}negrito{/b}{/code} | {b}negrito{/b} |
+| {code}{i}itálico{/i}{/code} | {i}itálico{/i} |
+| {code}{u}sublinhado{/u}{/code} | {u}sublinhado{/u} |
+| {code}{s}tachado{/s}{/code} | {s}tachado{/s} |
+| {code}{sub}2{/sub}{/code} / {code}{sup}2{/sup}{/code} | subscrito / sobrescrito |
+| {code}{mark}destacado{/mark}{/code} | {mark}destacado{/mark} |
+| {code}{small}texto pequeno{/small}{/code} | {small}texto pequeno{/small} |
+| {code}{link:/w/start|Início}{/code} | {link:/w/start|Início} |
+| {code}{url:https://example.com|Site}{/code} | {url:https://example.com|Site} |
+| {code}{img:https://example.com/a.png|Ilustração}{/code} | {img:https://example.com/a.png|Ilustração} |
+| {code}{br}{/code} | Quebra de linha |
+::end
+
+- As tags podem ser aninhadas: {code}{b}negrito com {i}itálico{/i}{/b}{/code}.
+- As {code}{...}{/code} não registradas são exibidas como estão; não geram erro e não são executadas.
+- Para exibir um {code}{b}{/code} literal, coloque uma barra invertida antes das chaves para escapá-las; o conteúdo dentro dos blocos {code}::code{/code} não é analisado.
+- Os destinos de links suportam {code}plugin:slug{/code}, {code}/caminho{/code}, {code}#âncora{/code} e {code}?consulta{/code}; outros destinos
+  são resolvidos pelo hook {code}nomencode.link{/code}, e os não resolvidos são exibidos como links vermelhos.
+
+:: Blocos
+
+As construções nativas em nível de bloco começam todas com {code}::{/code}:
+
+::code text
+:: 二级标题
+::: 三级标题
+
+::* 无序项
+::** 嵌套项
+::# 有序项
+
+::> 引用
+
+::---
+::end
+
+- O nível de aninhamento da lista depende do número de {code}*{/code} / {code}#{/code}.
+- Um bloco de código é escrito em três partes: {code}::code php{/code}, o conteúdo e {code}::end{/code}; as tags NomenCode dentro do conteúdo não são analisadas.
+
+:: Tabelas
+
+Uma tabela é envolvida por {code}::table{/code} e {code}::end{/code}, com linhas separadas por {code}|{/code}.
+A primeira linha é o cabeçalho; a segunda linha pode ser uma linha de alinhamento: {code}:---{/code} alinha à esquerda, {code}---:{/code} alinha à direita,
+{code}:---:{/code} centraliza. As linhas de alinhamento não são exibidas na página.
+
+::table
+| Chave | Descrição |
+| :--- | ---: |
+| {code}engine{/code} | Implementação do analisador |
+| {code}html{/code} | Se o HTML é permitido ({code}::html{/code} e tags nuas) |
+::end
+
+- Um {code}{link:...|...}{/code} dentro de uma célula, ou um {code}|{/code} dentro de uma tag de código, não divide a coluna.
+- Para uma barra vertical literal, escape-a com uma barra invertida na frente; o analisador de tabela a restaura como barra vertical.
+- As linhas de tabela devem ser escritas dentro de um bloco {code}::table{/code}; uma linha que começa com {code}|{/code} fora desse bloco continua sendo um parágrafo comum.
+
+:: HTML seguro
+
+O HTML pode ser escrito diretamente no conteúdo; antes da saída ele passa pela lista branca. Uma tag em nível de bloco em sua própria linha conta como um bloco HTML:
+
+::code text
+<div class="infobox" style="border:1px solid #ccc;padding:8px">
+<b>Infobox</b>
+</div>
+::end
+
+As tags em linha são incorporadas ao texto como de costume; o mesmo vale para o conteúdo dos modelos:
+
+::code text
+温度 <b>26°C</b>，适合出门。
+::end
+
+Você também pode envolver uma estrutura explicitamente com {code}::html{/code} e {code}::end{/code}, o que é adequado quando há linhas em branco dentro ou quando você quer ser explícito:
+
+::html
+<pre><code>&lt;div class="infobox" style="border:1px solid #ccc;padding:8px"&gt;
+&lt;h3&gt;Infobox&lt;/h3&gt;
+&lt;p&gt;常用结构标签和属性保留。&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+::end
+
+- As tags preservadas incluem parágrafos, cabeçalhos, listas, tabelas, {code}div{/code}, {code}span{/code}, {code}a{/code}, {code}img{/code},
+  {code}figure{/code}, {code}details{/code}, {code}summary{/code}, {code}blockquote{/code}, {code}code{/code},
+  {code}pre{/code}, {code}kbd{/code} e {code}time{/code}.
+- {code}script{/code}, {code}style{/code}, {code}iframe{/code}, {code}object{/code}, controles de formulário, SVG e MathML são descartados;
+  atributos de evento (como {code}onclick{/code}) e endereços {code}javascript:{/code} / {code}data:{/code} também não são preservados.
+- Os estilos em linha só permitem propriedades como cor, borda, espaçamento, largura/altura e alinhamento; valores com {code}url(){/code} ou {code}expression{/code} são descartados.
+- Um bloco HTML nu vai até uma linha em branco; {code}pre{/code} até {code}</pre>{/code} e comentários até {code}-->{/code}.
+  Seu conteúdo é entregue à lista branca como está e não é mais analisado como Markdown ou NomenCode.
+- Um site pode desativar o HTML definindo {code}html{/code} como {code}false{/code} em {code}config/nomencode.php{/code};
+  quando desativado, {code}::html{/code} e tags nuas são exibidos como código.
+- A lista completa de tags, atributos, valores e exemplos está em {url:https://nomenid.org/w/nomencode/html|a documentação de HTML do NomenCode}.
+- O analisador C de linha de comando aplica o mesmo filtro de lista branca; adicione {code}--allow-html{/code} ao processar arquivos locais que você mesmo escreveu
+  para gerar o conteúdo de {code}::html{/code} como está. Quando o Nomen usa o motor C, conteúdos com HTML ainda são filtrados pelo PHP, mantendo a saída consistente com as páginas Pages.
+
+:: Diretivas
+
+As linhas de controle ainda são parte nativa do NomenCode:
+
+::code text
+@redirect|target=/w/start
+::end
+
+{code}@redirect{/code} é uma diretiva integrada do núcleo. Escrita em sua própria linha, ela decide como este endereço é servido sem deixar rastro no conteúdo.
+O destino pode ser escrito como {code}target={/code} ou como primeiro argumento posicional; o código de status aceita estas formas:
+
+::code text
+@redirect|target=/w/old|code=301
+@redirect|target=/w/old|status=302
+@redirect|target=/w/old|permanent
+@redirect|target=/w/old|temporary
+@redirect|/w/old|301
+::end
+
+Quando nenhum código de status é escrito, {code}redirect_status{/code} de {code}config/nomencode.php{/code} é usado, com padrão 301.
+As páginas Pages usam {code}NomenCode::redirect(){/code} para obter o destino e o status normalizados; um destino inválido é tratado como se não estivesse escrito,
+e {code}way=temporary{/code} de páginas anteriores ainda é reconhecido.
+
+Diretivas que podem ser confundidas com texto devem trazer {code}@{/code}. Diretivas sem ambiguidade podem ser registradas com a escrita nua ativada:
+
+::code php
+NomenCode::registerDirective('notice', ['bare' => true]);
+::end
+
+A escrita nua só se aplica a nomes registrados explicitamente; diretivas como {code}redirect{/code} mantêm o {code}@{/code}.
+
+:: Modelos
+
+Os modelos são chamados com chaves duplas; os argumentos são separados por {code}|{/code} e podem ser escritos como {code}键=值{/code} ou argumentos posicionais:
+
+::code text
+{{Notice|type=warning|正文}}
+::end
+
+No conteúdo do modelo, {code}{{{name}}}{/code} lê o argumento da chamada, e {code}{{{name|默认值}}}{/code} usa o valor padrão quando nenhum é passado:
+
+::code text
+:: {{{title}}}
+
+{{{body|还没有正文。}}}
+::end
+
+- O conteúdo do modelo é fornecido pelo hook {code}nomencode.template{/code}; o próprio núcleo não lê arquivos nem executa nada.
+- O plugin Pages trata páginas publicadas sob {code}templates/{/code} como modelos: {code}{{Notice}}{/code} lê a página {code}templates/notice{/code}.
+- Os modelos podem chamar outros modelos, mas no máximo 16 níveis e 512 expansões por invocação; além disso, o texto original é mantido e uma entrada de log é escrita.
+- Os argumentos do modelo são avaliados durante a expansão; diretivas como {code}@redirect{/code} escritas em um modelo também são primeiro geradas e depois analisadas.
+- {code}{{{name}}}{/code} só tem significado dentro do conteúdo de um modelo; no conteúdo comum, permanece literal.
+
+:: Usar uma página inteira no Pages
+
+As páginas são renderizadas como Markdown por padrão. Escreva {code}@nomencode{/code} sozinho na primeira linha, e o Pages renderiza a página inteira com NomenCode;
+os cabeçalhos recebem âncoras automaticamente e o índice à direita acompanha. Os modelos ainda são tirados de {code}templates/{/code}.
+
+:: Analisador
+
+A análise usa PHP por padrão e funciona logo após a instalação. {b}Recomenda-se instalar também um analisador C{/b}: com a mesma sintaxe, a análise e a renderização são muito mais rápidas,
+principalmente em sites de documentação onde páginas inteiras são NomenCode; quando C não está disponível ou dá erro, o núcleo volta ao PHP para essa chamada, sem afetar a saída da página.
+
+A forma mais rápida é manter {code}nomencode daemon{/code} residente: com o processo vivo e a configuração já lida, uma renderização é apenas uma ida e volta local.
+Entregue-o a um gerenciador de serviços como o systemd e faça o Nomen se conectar a um socket Unix:
+
+::code php
+return [
+    'engine' => 'c',
+    'socket' => '/run/nomencode/render.sock',
+    'templates' => true,
+    'html' => true,
+    'timeout' => 1.5,
+];
+::end
+
+Sem daemon, você também pode iniciar um subprocesso {code}nomencode{/code} a cada vez:
+
+::code php
+return [
+    'engine' => 'c',
+    'binary' => '/usr/local/bin/nomencode',
+    'templates' => true,
+    'html' => true,
+    'timeout' => 1.5,
+];
+::end
+
+No Windows, ou quando o daemon roda em outra máquina, use {code}endpoint{/code} com {code}host:port{/code}; {code}socket{/code} tem prioridade.
+Quando {code}engine{/code} é {code}auto{/code}, ter qualquer um de {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} ativa C.
+
+- A página de versões mostra a implementação atual: a edição PHP informa a versão do idioma, ex. {code}3.0 (PHP Edition){/code}; a edição C lê a versão diretamente do daemon ou binário,
+  ex. {code}3.4 (C Edition){/code}, acompanhando mudanças, e o resultado é armazenado em cache por um dia.
+- Se o daemon não puder ser conectado, ou retornar status 1 (um erro de análise no conteúdo), essa chamada muda para {code}binary{/code}; se isso também falhar, volta para PHP.
+- Em hosts como painéis BaoTa que restringem {code}open_basedir{/code} ao diretório do site, adicione o diretório que contém o socket ou o diretório do binário à lista permitida;
+  caso contrário, o núcleo não vê os arquivos e trata tudo como PHP.
+- O processo C é usado apenas para análise e renderização; modelos, resolução de links e cache continuam sendo responsabilidade do PHP.
+- Quando um plugin registra tags ou funções, o Nomen usa automaticamente PHP, porque o processo C não pode executar callbacks PHP.
+- HTML nu e blocos {code}::html{/code} são sempre tratados pelo PHP, garantindo a aplicação do filtro de lista branca.
+- Tanto o daemon quanto os subprocessos rodam com {code}--safe{/code}: nenhuma configuração do site é lida, nenhum modelo de arquivo é expandido e nenhum Module é executado.
+- O núcleo não fornece Modules. Sites que precisam de Modules usam eles mesmos a linha de comando do NomenCode e escrevem
+  {code}"modules_enabled": true{/code} em sua configuração, ou adicionam {code}--allow-modules{/code} em tempo de execução; os Modules não iniciam quando nenhum dos dois está presente.
+
+:: Extensões de plugin
+
+::: Declaração no manifest
+
+Um plugin pode se registrar diretamente em {code}plugin.json{/code} sem alterar o núcleo:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+Uma vez que o plugin é ativado e seu autoloader é conectado, o núcleo os registra. Callbacks de tags são {code}($inner, $context){/code} e callbacks de funções são
+{code}($args, $context){/code}; uma função sem argumentos pode ser escrita como {code}{references}{/code} ou {code}{references:}{/code}.
+As descrições dos campos estão em {link:/w/local-docs/plugin-dev/manifest#nomencode|os campos do manifest}.
+
+::: Um exemplo de Cite
+
+::code php
+final class Refs
+{
+    /** @var array<string, array<int, string>> */
+    private static array $items = [];
+
+    public static function tag(string $inner, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        self::$items[$page][] = $inner;
+
+        return ['html' => '<sup class="cite">' . count(self::$items[$page]) . '</sup>'];
+    }
+
+    public static function list(array $args, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        $html = '<ol class="cite-list">';
+        foreach (self::$items[$page] ?? [] as $item) {
+            $html .= '<li>' . htmlspecialchars($item, ENT_QUOTES, 'UTF-8') . '</li>';
+        }
+
+        return ['html' => $html . '</ol>'];
+    }
+}
+::end
+
+Escreva {code}{ref}来源一{/ref}{/code} no conteúdo e {code}{references}{/code} no final. Tags com estado devem retornar
+{code}0{/code} de {code}nomencode.render.cache.ttl{/code}, ou colocar a página / a requisição em {code}context{/code} e na chave de cache;
+caso contrário, a segunda renderização acerta diretamente o cache e a lista de referências nunca é atualizada.
+
+::: Registro de tags
+
+::code php
+NomenCode::registerTag('badge', static function (string $inner, array $context): array {
+    return ['html' => '<span class="badge">' . htmlspecialchars($inner, ENT_QUOTES, 'UTF-8') . '</span>'];
+});
+::end
+
+Uso: {code}{badge}新{/badge}{/code}.
+
+- Retornar uma string: é gerada após o escape como texto simples.
+- Retornar {code}['html' => '...']{/code}: é gerada como está; o plugin é responsável pelo escape.
+- Nomes de tags só podem conter letras minúsculas, dígitos e hífens.
+
+::: Registro de funções
+
+::code php
+NomenCode::registerFunction('upper', static function (array $args, array $context): string {
+    return strtoupper($args[0] ?? '');
+});
+::end
+
+Uso: {code}{upper:abc}{/code}. Os argumentos são divididos por {code}|{/code} e o espaço em branco ao redor é removido.
+
+::: Hooks
+
+::table
+| Hook | Finalidade |
+| --- | --- |
+| {code}nomencode.link{/code} | Resolve um destino de link interno em uma URL; retornar {code}null{/code} significa que não foi resolvido |
+| {code}nomencode.template{/code} | Fornece o conteúdo do modelo; os argumentos são o nome do modelo e o contexto, retornar {code}null{/code} significa que o modelo não existe |
+| {code}nomencode.template.signature{/code} | Versão do conteúdo do modelo; quando muda, caches antigos de análise / renderização são invalidados |
+| {code}nomencode.tags{/code} | Adiciona à tabela de tags, retornando {code}name => callable{/code} |
+| {code}nomencode.functions{/code} | Adiciona à tabela de funções, retornando {code}name => callable{/code} |
+| {code}nomencode.render{/code} | Modifica o resultado antes de todo o HTML ser gerado |
+| {code}nomencode.render.cache.ttl{/code} / {code}.key{/code} | Cache de renderização; retornar {code}0{/code} o desativa, e a chave deve incluir o contexto que afeta a saída |
+| {code}nomencode.link.cache.ttl{/code} / {code}.key{/code} | Cache de resolução de links, mesmas regras acima |
+| {code}nomencode.parse{/code} | Reescreve o resultado da análise da diretiva depois que ele é produzido |
+| {code}nomencode.directives{/code} | Adiciona à tabela de diretivas {code}@{/code} |
+::end
+
+:: Segurança
+
+- A saída de tags, funções e links nativos é escapada por padrão; apenas quando um plugin retorna explicitamente {code}['html' => ...]{/code} ela é gerada como está.
+- Links externos só permitem {code}http{/code} / {code}https{/code} / {code}mailto{/code} e endereços relativos ao site;
+  {code}javascript:{/code} e {code}data:{/code} nunca se tornam links.
+- {code}{...}{/code} não registrados e tags HTML são tratados como texto; o HTML só entra através de {code}::html{/code} e passa pela lista branca.
+
+:: Cache
+
+- Os resultados da análise de diretivas e da expansão de modelos são armazenados em cache por hash do conteúdo, uma hora por padrão; a versão do modelo entra na chave de cache.
+- Os resultados da renderização e a resolução de links são armazenados em cache separadamente, uma hora por padrão; o contexto entra na chave de cache.
+- Se suas tags retornam conteúdo diferente por usuário / requisição, retorne {code}0{/code} de {code}nomencode.render.cache.ttl{/code}, ou adicione
+  seu próprio contexto a {code}nomencode.render.cache.key{/code}.

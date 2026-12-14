@@ -1,0 +1,89 @@
+<h1>Üçüncü taraf oturum açma</h1>
+
+Kullanıcılar GitHub, Google, Microsoft, CaelLabID veya OAuth2 / OIDC uyumlu herhangi bir sağlayıcıyla oturum açabilir.
+Sağlayıcılar {code}identity_providers{/code} veritabanında saklanır; {code}config/identity-providers.php{/code} yalnızca "yeni kayıt için ön ayar"dır.
+
+:: Yeni bir tane oluştur
+
+Yönetim → "Oturum açma yöntemleri" → Yeni ekle:
+
+::code json
+{
+  "slug": "github",
+  "name": "GitHub",
+  "type": "oauth2",
+  "authorize_url": "https://github.com/login/oauth/authorize",
+  "token_url": "https://github.com/login/oauth/access_token",
+  "userinfo_url": "https://api.github.com/user",
+  "emails_url": "https://api.github.com/user/emails",
+  "scopes": "read:user user:email",
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": "",
+  "token_auth": "post"
+}
+::end
+
+Alanların anlamları için bkz. {link:integrate/oauth-provider.md|harici kimlik sağlayıcısını bağlama}.
+
+{b}Callback adresi sabittir{/b}: {code}https://你的站点/auth/<slug>/callback{/code}; yönetim formunda kopyalama düğmesiyle birlikte gerçek zamanlı olarak gösterilir.
+Sağlayıcının yönetim paneline girilirken bayt bayt aynı olmalıdır.
+
+:: Protokol ayrıntıları
+
+::* Yetkilendirme kodu akışı; {code}state{/code} CSRF'ye karşı korur, {b}PKCE S256{/b} (sağlayıcı destekliyorsa etkinleştirilir).
+::* İstekçi IP'sine göre hız sınırı: {code}/auth/<slug>/redirect{/code} dakikada 120 kez.
+::* {code}type{/code} değeri {code}oauth2{/code} veya {code}oidc{/code} olur; {code}oidc{/code} uç noktaları discovery belgesinden alır (sağlayıcıda varsa).
+::* {code}token_auth{/code} değeri {code}post{/code} veya {code}basic{/code} olur; token değişiminde kimlik bilgilerinin nereye konacağını belirler.
+
+:: Hesap bağlama kuralları
+
+::table
+| Durum | Davranış |
+| --- | --- |
+| Sağlayıcı {b}doğrulanmış{/b} bir e-posta döndürür ve sitede bu e-postayla bir hesap zaten var | Otomatik olarak o hesaba bağla |
+| E-posta doğrulanmamış / e-posta verilmemiş | Yeni bir hesap oluştur (kullanıcı adı çakışırsa otomatik son ek eklenir) |
+| Aynı harici hesap tekrar oturum açar | Mevcut bağlantıyı kullan |
+::end
+
+{b}{code}email_verified_field{/code} alanını boş bırakmak, sağlayıcının döndürdüğü e-postaya güvenmek anlamına gelir{/b}. Bu bir güvenlik takasıdır: boş bırakıldığında doğrulanmamış bir e-posta yine de mevcut bir hesapla birleştirilebilir,
+bu da kimlik taklidine yol açabilir. Sağlayıcı doğrulama işareti veriyorsa mutlaka doldurulmalıdır.
+
+:: Ön ayarlar
+
+::table
+| Tanımlayıcı | Tür | Varsayılan scope | Notlar |
+| --- | --- | --- | --- |
+| {code}github{/code} | oauth2 | {code}read:user user:email{/code} | Kullanıcı bilgilerinde e-posta boş olabilir; bu durumda ek olarak {code}/user/emails{/code} sorgulanır |
+| {code}google{/code} | oidc | {code}openid profile email{/code} | {code}email_verified{/code} kontrol eder |
+| {code}microsoft{/code} | oidc | {code}openid profile email{/code} | ID olarak {code}id{/code} yerine {code}sub{/code} kullanır |
+| {code}caellabid{/code} | oidc | {code}openid profile{/code} | {code}avatar{/code} site içi göreli bir yoldur; e-posta scope'u varsayılan olarak açık değildir |
+::end
+
+:: Oturum açma yöntemleri ana anahtarıyla ilişkisi
+
+::* "Oturum açma yöntemleri" sayfasındaki "Üçüncü taraf oturum açma" {b}ana anahtar{/b}dır; kapatıldığında tüm {code}/auth/*{/code} 404 döndürür.
+::* Tek bir sağlayıcının "Etkinleştir"i yalnızca düğmenin görünüp görünmeyeceğini ve yetkilendirmenin başlatılıp başlatılamayacağını kontrol eder.
+::* Ana anahtar kapalıyken kullanılabilirlik kontrolü, üçüncü tarafı kullanılabilir bir yöntem olarak saymaz.
+
+:: Sorun giderme
+
+::table
+| Belirti | Neden |
+| --- | --- |
+| 400 {code}invalid_client{/code} | client_id / secret hatalı veya {code}token_auth{/code} yanlış doldurulmuş |
+| Callback sayfasında 500 | Alan eşlemesi hatalı veya token değişimi başarısız; loglara bakın |
+| Oturum açtıktan sonra mevcut hesapla birleşmedi | Sağlayıcının e-postası doğrulanmamış |
+| Düğme görünmüyor | Sağlayıcı etkin değil veya ana anahtar kapalı |
+| Sürekli oturum açma sayfasına geri dönüyor | {code}state{/code} eşleşmiyor (çerez silindi mi? çapraz alan adı mı?) |
+::end
+
+:: Kontrol listesi
+
+::* [ ] Callback adresi sağlayıcının yönetim paneline bayt bayt girildi
+::* [ ] {code}subject_field{/code} kararlı bir alan
+::* [ ] {code}email_verified_field{/code} dolduruldu (sağlayıcı sunuyorsa)
+::* [ ] Scope'ta e-posta istendi
+::* [ ] Yeni bir hesapla bir kez tam oturum açıldı

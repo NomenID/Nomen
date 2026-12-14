@@ -1,0 +1,134 @@
+<h1>รีเวิร์สพร็อกซีและ CDN</h1>
+
+การวางไว้หลัง nginx + Cloudflare เป็นการติดตั้งที่พบบ่อยที่สุด หน้านี้คือ "จุดที่ต้องตั้งค่าให้เข้ากัน" และ "จุดที่ควรไปดูเมื่อเกิดเรื่องไม่ปกติ"
+
+:: root ต้องจุดไปที่ public
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+::end
+
+{b}{code}root{/code} ต้องเป็น {code}public/{/code}{/b} ไม่ใช่รากของโปรเจกต์ ใต้รากของโปรเจกต์มี {code}config/{/code} {code}docs/{/code} {code}data/{/code} หากจุดผิดตำแหน่ง รหัสผ่านและคอนฟิกของทั้งเว็บไซต์
+จะถูกดาวน์โหลดได้
+
+:: URL แบบรีไรต์
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+::* หากไม่มี {code}try_files{/code}: มีแต่หน้าแรกที่เปิดได้ {code}/login{/code} จะ 404 ทั้งหมด
+::* หากไม่มี {code}$uri/{/code}: ที่อยู่แบบ directory ({code}/w/{/code}) จะ 404
+::* BaoTa: ตั้งค่าเว็บไซต์ → URL แบบรีไรต์ แล้ววางโค้ดชุดนี้ลงไป
+
+เว็บไซต์ที่ไม่ใช้รีไรต์ ให้ตั้งค่า {code}app.pretty_urls{/code} ใน {code}config/installed.php{/code} เป็น {code}false{/code} แล้วใช้ {code}index.php?page={/code} แทน
+
+:: สองเส้นทางที่ต้องปล่อยผ่าน
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{b}{code}/plugin-assets/{/code}{/b}: vhost ของหลายๆ panel มี {code}location ~ .*\.(js|css)?${/code} อยู่ในตัว ซึ่งจะไปค้นหา
+{code}/plugin-assets/xxx/portal.css{/code} บนดิสก์ก่อน PHP หากไม่พบก็จะตอบ 404 ปรากฏการณ์คือ "หน้าเปิดได้ แต่ style และ script ของปลั๊กอินหายไปหมด"
+การ match ด้วย prefix {code}^~{/code} มีลำดับความสำคัญเหนือ regex จึงมั่นใจได้ว่ายังไงก็ต้องเข้าถึง PHP
+
+{b}{code}/.well-known/{/code}{/b}: เป็นเอกสาร discovery ของ OIDC หากไม่ปล่อยผ่าน ปรากฏการณ์คือ "เอกสาร discovery 404 แต่ endpoint OAuth อื่นๆ ทำงานปกติ" — ผู้ที่เชื่อมต่อเข้ามา
+จะสะดุดตั้งแต่ขั้นแรก และดูเหมือนยังไม่ได้ implement OIDC
+
+:: IP จริง
+
+เซสชัน การจำกัดความถี่ และการป้องกันการเข้าสู่ระบบคำนวณจาก IP เมื่อมี CDN อยู่ข้างหน้า PHP จะเห็นแต่ IP ของ CDN ซึ่งก็เหมือนทั้งเว็บไซต์ใช้ถังจำกัดความถี่ร่วมกันใบเดียว
+
+::code nginx
+set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+real_ip_header CF-Connecting-IP;
+::end
+
+เมื่อตั้งค่าเสร็จ ให้สุ่มตรวจหนึ่งรายการใน log เพื่อยืนยันว่าเก็บ IP ของผู้เยี่ยมชมไว้ {b}อย่าเชื่อส่วนแรกของ {code}X-Forwarded-For{/code}{/b} เพราะ client จะเขียนอะไรก็ได้
+Cloudflare จะใส่ IP จริงไว้ใน {code}CF-Connecting-IP{/code}
+
+กับดักที่เกี่ยวกับการจำกัดความถี่: {code}login_ip_hard_limit{/code} คือ 20 ครั้งต่อนาที เมื่อ CDN ไม่ส่งต่อ IP จริง คนทั้งออฟฟิศเข้าสู่ระบบพร้อมกันก็อาจทำให้ถูกจำกัดได้
+
+:: แคช
+
+::table
+| เนื้อหา | ควรแคชหรือไม่ |
+| --- | --- |
+| หน้า HTML | ไม่แคช (dynamic มีสถานะเซสชัน) |
+| {code}/css/*{/code} {code}/js/*{/code} {code}/assets/*{/code} | แคช เปลี่ยนเวอร์ชันด้วย {code}?v={/code} |
+| {code}/plugin-assets/*{/code} | แคช เวอร์ชันคือเวลาที่แก้ไขไฟล์ |
+| {code}/.well-known/*{/code} | แคชระยะสั้น (5 นาที) ก็พอ |
+| {code}/oauth/*{/code} {code}/api/*{/code} | ห้ามแคชเด็ดขาด |
+::end
+
+Cloudflare แคชคำตอบที่มีนามสกุลเหมือน static resource อยู่แล้วโดยค่าเริ่มต้น {b}วิธีดูว่าที่อยู่หนึ่งๆ มาจากแคชหรือไปต้นทาง{/b}:
+
+::code bash
+curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
+# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
+::end
+
+{code}BYPASS{/code} ไม่ใช่ข้อผิดพลาด หมายความว่าครั้งนี้ไม่ได้ผ่านแคช แต่ไปที่ต้นทาง {code}DYNAMIC{/code} คือเนื้อหาแบบ dynamic ที่ไม่แคช
+
+{b}404 ก็ถูกแคชได้{/b} (เมื่อต้นทางตอบ 404 พร้อม {code}Cache-Control{/code}) หลังแก้ไขแล้วที่อยู่เดิมยัง 404 อยู่ ให้ดู {code}cf-cache-status{/code} ก่อน
+วิธีหลีกคือเปลี่ยน {code}?v={/code} ให้ URL เปลี่ยนไป
+
+เมื่อ static resource มี {code}Set-Cookie{/code} (บาง WAF จะใส่ให้) CF จะไม่แคช ซึ่งเป็นพฤติกรรมของ WAF ใน panel ไม่ใช่ปัญหาของ Nomen
+
+:: HTTPS
+
+::* ทั้งเว็บใช้ HTTPS และ HTTP ให้ 301 ไปที่ HTTPS {code}base_url{/code} กรอก {code}https://{/code}
+::* {code}webauthn_origin{/code} ต้องตรงกับแถบที่อยู่ของเบราว์เซอร์ ไม่งั้นการลงทะเบียน biometric จะล้มเหลว ({code}SecurityError{/code})
+::* {code}redirect_uri{/code} ของ OAuth ก็ต้องเป็น https เช่นกัน (ยกเว้น {code}localhost{/code})
+
+:: การติดตั้งบนเส้นทางย่อย (subpath)
+
+{b}ไม่แนะนำ{/b} แต่ใช้ได้:
+
+::code nginx
+location /nomen/ {
+    alias /www/wwwroot/nomen/public/;
+    try_files $uri $uri/ /nomen/index.php$is_args$args;
+}
+::end
+
+ต้องแก้ {code}base_url{/code} ใน {code}config/brand.php{/code} ให้ใส่ {code}/nomen{/code} ด้วย ไม่งั้นลิงก์ที่สร้างขึ้น canonical และ OAuth callback จะชี้ไปที่ root path
+หลายจุดต่อ path แบบ absolute ใต้เส้นทางย่อยจึงพลาดได้ง่าย ถ้าใช้ subdomain ได้ก็ใช้ subdomain ไปเลย
+
+:: สิทธิ์ของไฟล์
+
+::code bash
+chown -R www:www /www/wwwroot/<站点>
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+::end
+
+directory ที่ต้องเขียนได้: {code}data/{/code} {code}public/assets/{avatars,recovery,develops}/{/code} {code}public/assets/skins/{/code}
+ไฟล์ที่แกะออกจากแพ็คเกจมักเป็น 666 ให้เปลี่ยนเป็น 644 ทั้งหมดก่อนขึ้นใช้งานจริง
+
+:: การบล็อกที่พบบ่อยจาก panel
+
+::* {b}{code}.user.ini{/code} ถูก {code}chattr +i{/code} ล็อก{/b}: {code}rsync --delete{/code} จะขึ้น error หมายเลข 23 ให้แยกไฟล์นี้ออกตอน deploy
+::* {b}กฎไฟล์ที่อ่อนไหวบล็อกตามส่วนท้าย{/b}: ที่อยู่แบบ {code}/license{/code} {code}/w/changelog{/code} อาจโดนกฎ หน้าเว็บมีเนื้อหาแต่ status code เป็น 404
+   ส่วนที่ปล่อยผ่านเขียนไว้ใน extension conf ของเว็บไซต์
+::* {b}panel ใช้เขียนทับ vhost{/b}: หลังจากแก้ตั้งค่าเว็บไซต์ใน panel แล้วให้ {code}grep{/code} ดูว่าหลายส่วนข้างบนยังอยู่หรือไม่
+
+:: Checklist
+
+::* [ ] root ชี้ไปที่ {code}public/{/code}
+::* [ ] {code}try_files{/code} มี {code}$uri/{/code}
+::* [ ] ปล่อยผ่าน {code}/plugin-assets/{/code} และ {code}/.well-known/{/code}
+::* [ ] CDN ส่งต่อ IP จริง
+::* [ ] HTML ไม่แคช static resource มี {code}?v={/code}
+::* [ ] {code}base_url{/code} / {code}webauthn_origin{/code} ตรงกับที่อยู่จริง
+::* [ ] owner ของไฟล์คือ {code}www:www{/code} ไฟล์ 644 directory 755

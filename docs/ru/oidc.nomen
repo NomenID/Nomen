@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Nomen предоставляет и OAuth 2.0, и OpenID Connect. Интегрирующая сторона получает «кто этот пользователь», без каких-либо других данных сайта:
+
+::* Нужна только личность, и вы готовы сами вызывать {code}/api/userinfo{/code}: используйте поток кода авторизации OAuth 2.0.
+::* Стандартные клиенты OIDC: читайте документ обнаружения и берите личность прямо из {code}id_token{/code}, без повторного вызова интерфейса.
+
+{b}Переключатель не нужен{/b}: всё всегда доступно, если в PHP есть расширение openssl; без openssl предоставляется только обычный OAuth, и {code}id_token{/code} не выдаётся.
+
+:: Сначала создайте приложение
+
+Создайте его в разделе «Приложения» панели администратора или на открытой платформе (с установленным {code}open-platform{/code}), чтобы разработчики создавали сами. Заполнить нужно две вещи:
+
+::table
+| Поле | Описание |
+| --- | --- |
+| Адрес обратного вызова | Куда отправляется код авторизации. {b}Должен совпадать байт в байт{/b}, даже один лишний слэш недопустим |
+| scope | Отметьте разрешённые scope |
+::end
+
+После создания вы получаете {code}client_id{/code} и {code}client_secret{/code}. {b}secret показывается только один раз{/b}; если потеряли, остаётся только сброс. Приложениям, которым нужен PKCE, можно отметить «Принудительный PKCE» на приложении ({code}oauth_clients.pkce_required{/code}).
+
+CaelLabID — один из таких экземпляров, его открытая платформа находится по адресу {url:https://id.caellab.com/open|https://id.caellab.com/open}; остальные экземпляры Nomen заменяют домен в примерах на свой.
+
+:: Scope и риски
+
+Страница авторизации упорядочена по уровню риска: низкий риск отмечен по умолчанию, средний и высокий — нет, и пользователь отмечает их сам; если отмечен средний или высокий риск, перед отправкой появляется ещё одно подтверждение.
+
+::table
+| scope | Риск | Что даёт |
+| --- | --- | --- |
+| {code}openid{/code} | низкий | Даётся всегда, только {code}sub{/code} |
+| {code}profile{/code} | низкий | Имя пользователя, отображаемое имя, аватар |
+| {code}email{/code} | средний | Подтверждённый адрес эл. почты |
+| {code}gender{/code} | средний | Пол |
+| {code}birthdate{/code} | средний | Дата рождения, {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | высокий | Выдаёт ключи Bot от имени пользователя; ключи могут писать от его имени |
+::end
+
+Уровни меняются в {code}scope_risks{/code} в {code}config/app.php{/code} и принимают только {code}low{/code} / {code}medium{/code} / {code}high{/code}; scope, добавленные плагинами, считаются {code}high{/code}, если не заявлен риск. Если после изменения список scope в документе обнаружения не обновляется, недостаток здесь.
+
+На сайтах с установленным {code}quick-central-login{/code} собственные приложения полностью пропускают подтверждение — это задумано по принципу «это приложение принадлежит самому сайту»; пользователю остаётся только подсказка {code}spicallogin{/code} в обратном вызове.
+
+:: Точки входа
+
+::table
+| Адрес | Назначение |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | Документ обнаружения: точки входа, scope, алгоритмы подписи; стандартные клиенты обычно читают только его |
+| {code}/oidc/jwks.json{/code} | Открытые ключи подписи {code}id_token{/code} (RS256), с {code}kid{/code} |
+| {code}/oauth/authorize{/code} | Страница авторизации (общая для OAuth и OIDC) |
+| {code}/oauth/token{/code} | Обмен кода авторизации на токены, обновление токенов |
+| {code}/api/userinfo{/code} | Чтение информации о пользователе (Bearer) |
+| {code}/api/token-info{/code} | Проверка действительности токена |
+| {code}/oauth/revoke{/code} | Отзыв токена |
+::end
+
+{code}issuer{/code} документа обнаружения берётся из {code}base_url{/code}; интегрирующая сторона проверяет {code}iss{/code} по нему.
+
+{b}nginx должен пропускать {code}/.well-known/{/code}{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Симптом недостатка: «документ обнаружения отдаёт 404, остальные точки входа работают» — легко принять за нереализованный OIDC.
+
+:: Поток кода авторизации
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+После подтверждения пользователем происходит возврат:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}{code}state{/code} нужно обязательно проверять{/b}, иначе это CSRF.
+::* {b}{code}spicallogin{/code} — это лишь пометка «быстрого входа»{/b}; не сравнивайте его значение (оно различается между сайтами), увидев, относитесь к нему как к подсказке.
+::* {code}code{/code} действителен {b}10 минут{/b} и теряет силу сразу после однократного использования.
+
+Обмен на токен:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+Можно также поместить {code}client_id{/code} / {code}client_secret{/code} в форму; поддерживаются оба способа. Ответ:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: Токены
+
+::table
+| Тип | Срок действия |
+| --- | --- |
+| Код авторизации | 10 минут |
+| access_token | 1 час |
+| refresh_token | 180 дней; {b}одно обновление сразу делает старый недействительным{/b} |
+::end
+
+Токены хранятся только в виде хеша; после выдачи даже сам сайт не может получить открытый текст. Отзыв выполняется через {code}POST /oauth/revoke{/code} ({code}token{/code} + опционально {code}token_type_hint=access_token|refresh_token{/code}) и всегда отвечает 200.
+
+При обновлении срок действия нового {code}refresh_token{/code} снова считается от 180 дней.
+
+:: id_token
+
+{code}id_token{/code} — это JWT, подписанный по RS256, чей {code}kid{/code} соответствует JWKS.
+
+::table
+| claim | Когда есть | Описание |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | всегда | {code}aud{/code} — это client_id; {code}exp{/code} следует {code}access_token_ttl{/code} |
+| {code}nonce{/code} | когда запрос авторизации содержал {code}nonce{/code} | Возвращается как есть; клиент сравнивает сам |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | когда scope включает {code}profile{/code} | {code}picture{/code} — абсолютный адрес |
+| {code}email{/code} / {code}email_verified{/code} | когда scope включает {code}email{/code} |  |
+| {code}gender{/code} | когда scope включает {code}gender{/code} | Значения определяет {code}config/genders.php{/code} |
+| {code}birthdate{/code} | когда scope включает {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; если не заполнено, этот claim не выдаётся |
+::end
+
+{b}{code}sub{/code} действует на уровне приложения{/b}: один и тот же человек получает разные {code}sub{/code} в разных приложениях, и это то же значение, которое возвращает {code}/api/userinfo{/code}. Для связи между приложениями нужны другие средства.
+
+При обновлении токена {code}id_token{/code} также выдаётся заново, но {code}nonce{/code} больше не возвращается (спецификация требует его только на этапе кода авторизации).
+
+:: Ключи подписи
+
+При первом использовании генерируется RSA 2048 и сохраняется в {code}data/oidc-key.json{/code} (0600, не попадает ни в репозиторий, ни в пакет релиза).
+
+::* {b}Удаление этого файла равносильно смене ключа{/b}: интегрирующие стороны, закэшировавшие JWKS, должны получить его заново, а каждый уже выданный id_token не пройдёт проверку.
+::* Чтобы разделять ключ между несколькими машинами, нужно разделять {code}data/{/code}.
+::* Без openssl {code}jwks.json{/code} возвращает пустой список, а {code}/oauth/token{/code} не выдаёт {code}id_token{/code}; остальное работает как обычно.
+
+:: Проверка id_token
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}Не читайте только payload без проверки подписи{/b}: {code}id_token{/code} — это JWT, payload в base64 — изменить его может кто угодно.
+
+:: Информация о пользователе
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+Поля выдаются по scope: {code}openid{/code} даёт {code}sub{/code}; {code}profile{/code} даёт {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} даёт {code}email{/code} / {code}email_verified{/code};
+{code}gender{/code} даёт {code}gender{/code}; {code}birthdate{/code} даёт {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Если последние два не заполнены, возвращается {code}null{/code}, и интегрирующая сторона может на его основе очистить старые значения.
+
+::* {b}{code}avatar{/code} может быть относительным путём внутри сайта{/b}; перед использованием добавьте адрес сайта.
+::* {b}{code}sub{/code} действует на уровне приложения{/b}; не используйте его для распознавания одного и того же человека между приложениями.
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| Форма | Одноразовый подписанный токен | Нужно вызывать с Bearer каждый раз |
+| {code}picture{/code} | Абсолютный адрес | {code}avatar{/code} — относительный путь внутри сайта |
+| Настройка claims | Хук {code}oidc.claims{/code} | Хук {code}userinfo.claims{/code} |
+::end
+
+Два хука не связаны: {code}oidc.claims{/code} влияет только на id_token.
+
+:: Ограничение частоты
+
+::table
+| Точка входа | Лимит (на запрашивающий IP) |
+| --- | --- |
+| {code}/oauth/token{/code} | 30 в минуту |
+| {code}/api/userinfo{/code} | 60 в минуту |
+| {code}/api/token-info{/code} | 30 в минуту |
+::end
+
+При превышении возвращается 429, в заголовке ответа — {code}Retry-After{/code}. {b}При вызовах между серверами не обменивайте токен на каждого пользователя{/b}; кэшируйте access_token до истечения.
+
+:: Ошибки
+
+Единый формат:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | Частые причины |
+| --- | --- |
+| {code}invalid_client{/code} | Неверный client_id / secret или неверный способ аутентификации |
+| {code}invalid_grant{/code} | Код истёк, уже использован или redirect_uri не совпадает |
+| {code}invalid_request{/code} | Не хватает параметров или неверный {code}response_type{/code} |
+| {code}invalid_scope{/code} | Запрошен неотмеченный scope |
+| {code}rate_limited{/code} | Сработало ограничение частоты |
+::end
+
+Несовпадение {code}redirect_uri{/code} — самый частый случай. При отладке выведите оба адреса и сравните посимвольно, обращая внимание на конечный слэш, http/https и номер порта.
+
+:: Тестирование
+
+Без настоящего аккаунта можно проверить большую часть:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+Если структура верна и {code}kid{/code} совпадает с открытым ключом, цепочка подписи работает. Реальный вход всё равно требует одобрения авторизации пользователем (возможно, плюс двухэтапная проверка).
+
+:: Ловушки
+
+::* {b}Обратный прокси пропускает только {code}/oauth/*{/code}{/b}: документ обнаружения отдаёт 404.
+::* {b}Cloudflare закэшировал {code}/.well-known/*{/code}{/b}: после ротации ключа интегрирующая сторона всё ещё получает старый. Дайте этому пути короткий кэш.
+::* {b}{code}iss{/code} и {code}base_url{/code} не совпадают{/b}: домен сменили, а {code}base_url{/code} нет, поэтому проверка {code}iss{/code} у всех интегрирующих сторон падает.
+::* {b}Права файла закрытого ключа{/b}: у {code}data/oidc-key.json{/code} должны быть права 0600 и владелец {code}www{/code}.
+::* {b}Лишний слэш в {code}redirect_uri{/code}{/b}: обмен кода авторизации на токен сразу завершается ошибкой {code}invalid_grant{/code}.
+
+:: Контрольный список
+
+::* [ ] Документ обнаружения отвечает 200, {code}issuer{/code} — правильный адрес
+::* [ ] В {code}jwks.json{/code} есть {code}kid{/code}
+::* [ ] nginx пропускает {code}/.well-known/{/code}
+::* [ ] {code}data/oidc-key.json{/code} есть в резервных копиях
+::* [ ] {code}state{/code} проверен
+::* [ ] Подпись проверена и {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code} провалидированы
+::* [ ] {code}sub{/code} используется как основной ключ пользователя, а не адрес эл. почты
+::* [ ] {code}refresh_token{/code} сохраняется и обрабатывается «недействительность старого»
+::* [ ] Токены кэшируются до истечения, а не обмениваются при каждом запросе

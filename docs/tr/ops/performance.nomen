@@ -1,0 +1,136 @@
+<h1>Performans ve Kapasite</h1>
+
+Bir isteğin maliyeti ağırlıklı olarak dört şeye gider: PHP başlatma ve çerçeve yükleme, veritabanı sorguları, şablonlar ve hook'lar, dış servisler (Redis / arama / SMTP). Bu sırayla optimize edin: getiri yüksekten düşüğe doğru gider.
+
+:: Önce ölç
+
+::code bash
+# 单次请求耗时（排除网络）
+curl -s -o /dev/null -w '%{time_total}\n' -H 'Host: example.com' http://127.0.0.1/login
+
+# 数据库：哪些查询最慢
+mysql -e "SELECT * FROM performance_schema.events_statements_summary_by_digest
+          ORDER BY SUM_TIMER_WAIT DESC LIMIT 10\G"
+::end
+
+Veritabanı yavaş sorgu günlüğü (MySQL):
+
+::code sql
+SET GLOBAL slow_query_log = 'ON';
+SET GLOBAL long_query_time = 0.5;
+::end
+
+:: opcache
+
+PHP her istekte tüm dosyaları ayrıştırmak zorundadır. opcache derleme sonucunu bellekte tutar — {b}bu, maliyetine göre en yüksek getirili kalemdir{/b}.
+
+::code ini
+opcache.enable=1
+opcache.memory_consumption=192
+opcache.max_accelerated_files=20000
+opcache.validate_timestamps=1
+opcache.revalidate_freq=2
+::end
+
+{code}validate_timestamps=1{/code}, dosya değiştirildikten sonra değişikliğin en fazla 2 saniye içinde etkili olduğu anlamına gelir; {b}dağıtımda reload gerekmez{/b}. Kapatırsanız ({code}=0{/code}) performans biraz iyileşir, ama her kod değişikliğinde PHP-FPM'i reload etmeniz gerekir — unutursanız "değiştirdim ama etki etmedi".
+
+::code bash
+php -i | grep opcache
+::end
+
+:: Redis
+
+Oturumlar ve önbellek Redis'e konabilir. Redis çökerse dosyalara geri dönülür, ancak dosya önbelleğinin eşzamanlı yazımları kilitle birbirini bekler; yüksek eşzamanlılıkta fark belirgindir.
+
+::code bash
+redis-cli -n <REDIS_DB> info stats | grep -E 'keyspace_hits|keyspace_misses'
+::end
+
+İsabet oranı uzun süre %80'in altında kalıyorsa önbellek anahtarı tasarımında sorun var demektir (TTL çok kısa, anahtarlar çok parçalı); önbellek eklemek işe yaramaz.
+
+Redis örneğini paylaşırken {code}maxmemory-policy{/code} değerini {code}volatile-lru{/code} yapın. {code}noeviction{/code} belleği dolu olduğunda yazımı doğrudan reddeder: yazılamayan önbellek sadece bir isabetsizliktir, {b}ama yazılamayan oturum oturumun kapanması demektir{/b}. Her site farklı bir {code}REDIS_DB{/code} kullansın; hepsini aynı veritabanına sıkıştırmayın.
+
+:: Veritabanı
+
+::table
+| Sorun | Belirti | Çözüm |
+| --- | --- | --- |
+| Dizin eksik | Liste sayfaları ilerledikçe yavaşlıyor | {code}WHERE{/code} / {code}ORDER BY{/code} ölçütlerine göre dizin oluşturun |
+| {code}LIKE '%kelime%'{/code} | Arama yavaş (arama eklentisinin varsayılan motoru) | Sayfa sayısı on bini geçince Meilisearch'e geçin |
+| Büyük tabloda {code}COUNT(*){/code} | Sayfalama toplamı yavaş | Toplamı önbelleğe alın ya da "daha fazlası var" biçimine geçin |
+| N+1 sorguları | Liste sayfalarında yüzlerce sorgu | Tek bir {code}IN (...){/code} ile hepsini birden çekin |
+::end
+
+Dizinlerin gerçekten kullanılıp kullanılmadığını kontrol edin:
+
+::code sql
+EXPLAIN SELECT * FROM pages WHERE slug = 'start'\G
+::end
+
+{code}type{/code} değeri {code}ALL{/code} ise tam tablo taramasıdır.
+
+:: Disk: rastgele okuma ile sıralı okuma/yazma farklı şeylerdir
+
+Aynı makinedeki iki diskte sıralı yazma ikisinde de hızlı olabilir, {b}ama rastgele okuma onlarca kat fark edebilir{/b}:
+
+::table
+| Durum | Nereye koymalı |
+| --- | --- |
+| Günlükler, yedekler, arşivler | Yavaş disk sorun değil (sıralı yazma) |
+| Veritabanı, arama dizinleri | Mutlaka hızlı disk (yoğun rastgele okuma) |
+::end
+
+Ölçülen veriler: Meilisearch dizinini yavaş diske koyunca aynı sorgu {b}60 ms'den 9645 ms'ye çıktı{/b}; hızlı diske geri alınınca hemen 46 ms'ye döndü.
+
+Bir diskin gerçek hızını ölçmek için ({b}{code}iflag=direct{/code} şart{/b}; yoksa sadece sayfa önbelleği okunur ve iki disk de çok hızlı görünür):
+
+::code bash
+dd if=/dev/sdX of=/dev/null bs=1M count=200 iflag=direct
+::end
+
+{code}/sys/block/*/queue/rotational{/code} değerine güvenmeyin: sanal makinelerde bu değer genelde ters olur.
+
+:: Bellek
+
+{b}{code}free{/code} çıktısındaki {code}used{/code} ya da {code}ps{/code} çıktısındaki RSS toplamıyla karar vermeyin{/b}: paylaşımlı kütüphaneler ve opcache birden çok kez sayılır ve sonuç iki-üç kat şişkin olur.
+
+::code bash
+# 真实占用：每个进程的 Pss 累加
+for f in /proc/*/smaps_rollup; do awk '/^Pss:/{s+=$2} END{print s}' "$f"; done \
+  | awk '{t+=$1} END{print t/1024 " MB"}'
+
+# 压力：看 avg300，不是看瞬时
+cat /proc/pressure/memory
+::end
+
+{code}full avg300{/code} değerinin 10'u aşması gerçek bir baskı demektir. Takas kullanımı yüksek ama {code}vmstat{/code} çıktısındaki {code}so{/code} 0 ise, bunlar yalnızca geçmiş bir zirveden kalan soğuk sayfalardır; {b}onları temizlemek için {code}swapoff -a{/code} kullanmayın{/b} — kullanılabilir bellek o sayfaları sığdıramazsa doğrudan OOM olur.
+
+:: Eşzamanlılık
+
+PHP-FPM'in {code}pm.max_children{/code} değeri eşzamanlılık üst sınırını belirler. Deneyim değeri:
+
+::code
+max_children ≈ 可用内存(MB) / 单进程实际占用(MB) - 余量
+::end
+
+Tek işlemin gerçek kullanımı Pss'e göre hesaplanır (RSS değil). Çok büyük → bellek tükenir; çok küçük → istekler kuyrukta bekler (502 / 504).
+
+:: Frontend çıktıları
+
+{code}public/assets/dist/{/code} derlenmiş JS/CSS'dir. Sürüm paketinde hazır gelir; yerinde derleme gerekmez.
+
+::* {code}frontend/{/code} kaynak kodunu değiştirdiyseniz {code}npm run build{/code} gerekir.
+::* Statik kaynaklarda {code}?v={/code} vardır; değiştirdiyseniz sürüm numarasını da değiştirin.
+::* {code}dist/{/code} klasörünü "yeniden derlenebilir, o yüzden ilgilenmeye gerek yok" diye yedekten hariç tutmayın — sunucuda node kurulu değil, yeniden derlenemez.
+
+:: Kapasite referansı
+
+::table
+| Ölçek | Öneri |
+| --- | --- |
+| Birkaç yüz kullanıcı, birkaç bin sayfa | Bir adet 2C4G makine + SQLite veya MySQL, dosya önbelleği yeterli |
+| On binlerce kullanıcı, yüz bin sayfa | 4C8G + MySQL + Redis, arama Meilisearch'te (hızlı disk) |
+| Daha da üstü | Veritabanı ve aramayı ayrı makinelere alın, önüne CDN koyun |
+::end
+
+{b}Önce ölç, sonra kapasiteyi artır{/b}. Bellek eklemek ve hızlı diske geçmek çoğu zaman mimari değişikliğinden daha etkilidir; bu ölçekte "mikroservise geçmek" ise bir kazanç sağlamaz.

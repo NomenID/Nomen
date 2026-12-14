@@ -1,0 +1,54 @@
+<h1>nomen-2026 (tema padrão)</h1>
+
+Fundo de céu estrelado + páginas de autenticação em estilo cartão. É o tema padrão; um site recém-instalado já vem com ele.
+
+:: Índice
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: Recursos
+
+::* {b}Fundo de céu estrelado{/b}: {code}require Skins::template('_site_sky'){/code} inclui o parcial do núcleo e o coloca na camada inferior da página.
+   Se não quiser, sobrescreva {code}_site_sky{/code} com um arquivo vazio — este também é o exemplo de que "um tema pode sobrescrever parciais compartilhados".
+::* {b}Claro/escuro{/b}: {code}data-theme{/code} fica na tag {code}<html>{/code}, com dois conjuntos de variáveis em {code}style.css{/code}. Um script inline na primeira tela evita o flash.
+::* {b}Páginas de autenticação em estilo cartão{/b}: login / registro / verificação em duas etapas são cartões centralizados; os estilos vêm do CSS do núcleo e o tema cuida apenas do layout.
+::* {b}Menu lateral móvel{/b}: o parcial {code}_mobile_menu{/code}, com selo de notificações após o login.
+
+:: O que o usuário vê
+
+::* Início: título + subtítulo + dois botões + blocos de conteúdo (os blocos vêm do hook {code}homepage.sections{/code}).
+::* Cabeçalho: logotipo, navegação ({code}Nav::items(){/code}), seletor de idioma (quando a troca é permitida), alternador de tema, ícone de notificações.
+::* Rodapé: linha de direitos autorais (suporta {code}[texto](link){/code}), links de políticas, {code}Powered by Nomen{/code}.
+
+:: Sugestões de personalização
+
+::table
+| O que mudar | Onde |
+| --- | --- |
+| Cores | Sobrescreva as variáveis CSS nos dois pontos {code}:root{/code} e {code}[data-theme="light"]{/code} |
+| Textos / botões do início | Admin "Início", sem tocar no tema |
+| Remover o céu estrelado | Sobrescreva o template {code}_site_sky{/code} |
+| Rodapé | Copie {code}config/footer.example.php{/code} para {code}config/footer.php{/code} |
+| Itens de navegação do cabeçalho | O hook {code}nav.items{/code}, não altere o layout |
+::end
+
+:: Armadilhas
+
+::* {b}Não confunda {code}landing.php{/code} com {code}home.php{/code}{/b}: o primeiro é o template de página de destino deste tema; o segundo, a página inicial padrão do núcleo.
+   Quando o admin coloca o início no "modo padrão", usa-se {code}home.php{/code}.
+::* {b}Não adicione cabeçalho PHP a {code}app.php{/code} / {code}admin-app.php{/code}{/b}: os componentes Vue desenham sua própria navegação; se adicionar, empilha duas camadas.
+::* {b}Depois de mudar o CSS, lembre-se de mudar {code}?v={/code}{/b}: o número de versão de {code}style.css{/code} está fixo no layout; se você mudar o arquivo sem mudar a versão, o navegador e o CDN ainda servem a versão antiga.
+
+:: Código-fonte
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026}（Apache-2.0）

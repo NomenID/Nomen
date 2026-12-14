@@ -1,0 +1,93 @@
+<h1>สล็อตส่วนหน้า</h1>
+
+หน้าเข้าสู่ระบบ / ลงทะเบียน / ยืนยันสองขั้นตอนของระบบหลักเปิดสล็อตว่างไว้หลายช่อง ปลั๊กอินแค่เสียบ HTML เข้าไปก็ใช้งานได้ ไม่ต้องแก้หน้า Vue ของระบบหลัก และ
+ไม่ต้องดูแลฟรอนต์เอนด์แยกอีกชุด
+
+:: สล็อตที่ใช้งานได้
+
+::table
+| ชื่อ | ตำแหน่ง |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | เหนือปุ่มหลักของหน้าล็อกอิน (ใช้ร่วมกันทั้งสามแผง: รหัสผ่าน / รหัสยืนยันทางอีเมล / ไบโอเมตริก) |
+| {code}auth.register.before_submit{/code} | เหนือขั้นตอนสุดท้ายของฟอร์มลงทะเบียน "เสร็จสิ้นการลงทะเบียน" (เฉพาะขั้นตอนสุดท้ายเท่านั้นที่แสดงผล) |
+| {code}auth.2fa.before_submit{/code} | เหนือปุ่มหลักของการยืนยันสองขั้นตอน |
+::end
+
+:: สัญญา
+
+ระบบหลักแสดงคอนเทนเนอร์ว่างหนึ่งตัวบนหน้า:
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+เมื่อ mount และ unmount จะส่งอีเวนต์สองตัวบน {code}document{/code}:
+
+::table
+| อีเวนต์ | {code}detail{/code} | เมื่อใด |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | หลังจากสล็อตเข้า DOM |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | ก่อนสล็อตจะถูกนำออก |
+::end
+
+สคริปต์ของปลั๊กอินโหลดด้วย {code}Plugins::script('<slug>', 'js/your-slot.js'){/code} ในสคริปต์:
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: หมายเหตุ
+
+::* {b}หน้าล็อกอินมีสามอิลิเมนต์ใช้ชื่อเดียวกัน{/b} (สามแผง: รหัสผ่าน / รหัสยืนยันทางอีเมล / ไบโอเมตริก) แต่จะ mount เฉพาะแผงที่แสดงอยู่เท่านั้น
+   การสลับแผงจะส่ง {code}nomen:slot-unmount{/code} ก่อน แล้วจึงส่ง {code}nomen:slot{/code} ให้แผงใหม่ อย่าลืมทำความสะอาดใน unmount
+::* {b}สคริปต์อาจโหลดช้ากว่าระบบหลัก{/b}: หากโหลดทีหลัง ให้ {code}querySelectorAll('[data-nomen-slot="..."]'){/code} สแกนสล็อตที่มีอยู่ก่อน
+::* {b}สล็อตว่างเปล่าโดยค่าเริ่มต้น{/b}: อย่าสมมติว่าปลั๊กอินต้องมีอยู่ ระบบหลักจะไม่เกิด error เพราะสล็อตว่าง
+::* ชั้นนอกของสล็อตคือ {code}display: contents{/code} เนื้อหาของปลั๊กอินเข้าร่วมเลย์เอาต์ของอิลิเมนต์แม่โดยตรง อย่าพึ่งว่ามันเป็นกล่องระดับบล็อก
+::* ใส่เฉพาะ UI ของตัวเอง อย่าแทนที่ / ลบฟอร์มและปุ่มของระบบหลัก
+
+สล็อตที่เพิ่มใหม่จะถูกบันทึกลงในตารางนี้ ปลั๊กอินอย่าเดาชื่อ {code}data-*{/code}

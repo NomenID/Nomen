@@ -1,0 +1,110 @@
+<h1>Painel de administração</h1>
+
+{code}/admin{/code} é a entrada do painel. A interface é um SPA em Vue, os dados passam por {code}/api/admin/*{/code}, mas {b}as páginas de plugins ainda são renderizadas no servidor como HTML{/b},
+e inseridas no painel pelo shell.
+
+:: Barra lateral
+
+::table
+| Menu | Endereço | Para que serve |
+| --- | --- | --- |
+| Visão geral | {code}/admin{/code} | estatísticas, versão, atividade recente, status dos plugins |
+| Permissões | {code}/admin/permissions{/code} | grade de grupos × capacidades, alternância de três estados: permitir / negar / padrão |
+| Início | {code}/admin/homepage{/code} | modo da página inicial, título, botões, links do rodapé |
+| Usuários | {code}/admin/users{/code} | lista, busca, ativar/desativar, mudar papel, atribuir grupos, ver detalhes |
+| Apps | {code}/admin/apps{/code} | apps OAuth: criar, editar, redefinir secret, excluir |
+| Métodos de login | {code}/admin/identities{/code} | interruptores dos cinco métodos, método de login padrão, método de verificação em duas etapas, gerenciamento de provedores externos |
+| Pontos de montagem | {code}/admin/mounts{/code} | endereços públicos ocupados por plugins, caminho pode ser alterado |
+| Pedidos de recuperação | {code}/admin/recovery{/code} | análise de recursos |
+| Registro de atividade | {code}/admin/logs{/code} | histórico de logins e operações, exportável em CSV |
+| Configurações | {code}/admin/settings{/code} | política de verificação em duas etapas, backend de cache e limpeza, interruptor da API do site |
+| Páginas de plugins | {code}/admin/<slug>{/code} | páginas registradas por plugins, agrupadas sob categorias como "Conteúdo" |
+::end
+
+Páginas de plugins são registradas por {code}adminPages{/code} ou {code}Admin::page(){/code}; o texto do menu e o grupo são fornecidos pelo plugin.
+
+O menu só aparece quando a capacidade correspondente existe (sem {code}users.manage{/code}, por exemplo, não se vê "Usuários"), mas o bloqueio de verdade está na API: cada
+{code}/api/admin/*{/code} tem seu próprio middleware {code}can:<能力>{/code}. Veja {link:internals/permissions.md|Modelo de permissões} para detalhes.
+
+:: Página de permissões
+
+Grade de grupos e capacidades. Linhas são grupos, colunas são capacidades (as do núcleo estão incluídas; as registradas por plugins aparecem automaticamente).
+
+::* Ciclo de três estados da célula: padrão → permitir → negar → padrão. {b}Negar sempre vence permitir{/b}, inclusive com vários grupos ao mesmo tempo.
+::* "Padrão" vem de {code}config/permissions.php{/code}; regras marcadas vão para a tabela {code}group_rules{/code}; células com ponto foram sobrescritas por uma regra do banco.
+::* Grupos implícitos ({code}*{/code} / {code}user{/code}) são apenas de exibição: não podem ser atribuídos nem ter regras alteradas.
+::* Mudar o grupo {code}administrator{/code} para "não pode nada" também salva — é a liberdade do dono do site; depois disso, a recuperação só é possível com
+  {code}php bin/nomen group:assign <账号> administrator{/code}.
+
+:: Página de usuários
+
+::* A lista mostra UNID — {b}ids autoincrementais não aparecem na interface{/b}.
+::* Dá para buscar por nome de usuário / e-mail / UNID.
+::* "Novo usuário" cria a conta direto: nome de usuário, e-mail, nome de exibição, senha (em branco gera automaticamente); país / região, data de nascimento e sexo são opcionais.
+  Contas criadas por administradores são consideradas ativadas, sem precisar de e-mail de verificação.
+::* Quando o e-mail fica em branco, {code}用户名@0user.nomenid.org{/code} é usado como endereço provisório (o campo email do OAuth não pode ficar vazio),
+  e esse endereço é tratado automaticamente como "nunca enviar".
+::* Ao criar a conta, dá para marcar "considerar este e-mail como ativado, mas nunca enviar para ele". Marcado, vale {code}users.email_send_disabled = 1{/code}
+  e {b}nenhum e-mail será entregue a esse endereço em todo o site{/b} ({code}Email::sendDetailed(){/code} intercepta tudo); útil para endereços de teste inexistentes.
+  Quando o usuário troca e verifica um novo e-mail por conta própria, a marcação é limpa automaticamente; o administrador também pode alternar manualmente na página de detalhes.
+::* Ações por linha: desativar / ativar, tornar administrador / remover administrador. Essas duas ações disparam os hooks {code}admin.user.status_changed{/code} e
+  {code}admin.user.role_changed{/code}.
+::* Página de detalhes: perfil, lista de e-mails, dispositivos, status da verificação em duas etapas, vínculos externos, {b}grupos de permissão{/b} (marcar e salvar dispara {code}admin.user.groups_changed{/code}), atividade recente.
+::* Na página de detalhes dá para {b}redefinir a senha{/b}: digite uma nova ou deixe em branco para gerar automaticamente; dá para marcar "enviar a nova senha para o e-mail da conta". Se o e-mail estiver marcado como "nunca enviar",
+  ou a conta não tiver endereço utilizável, não é enviado — a interface explica o motivo. A redefinição revoga todos os tokens OAuth e as outras sessões da conta.
+::* O menu suspenso de {b}verificação em duas etapas{/b} da página de detalhes permite escolher "nunca habilitar" ({code}users.two_factor_disabled = 1{/code}).
+  Essa opção se sobrepõe à política do site; serve para contas cujo e-mail é um endereço provisório e não recebem códigos; se o usuário mudar a política nas próprias configurações, a sobreposição é cancelada.
+::* {b}Excluir conta{/b} só aparece na página de detalhes e só para contas comuns criadas há menos de 7 dias (não dá para excluir a si mesmo nem outros administradores).
+  Antes de excluir, nome de usuário, e-mail, país, nascimento e sexo são gravados no registro de atividade ({code}admin.user_delete{/code}); depois as tabelas de runtime sem chaves estrangeiras são limpas conforme o fluxo de desativação;
+  o hook {code}user.deleted{/code} dispara normalmente.
+::* As colunas da exportação CSV são "编号 / 操作者编号 / 目标编号"; os valores são todos UNID.
+
+:: Página de apps
+
+Criar um app exige: nome, URLs de callback (várias, uma por linha), scopes e se PKCE é obrigatório.
+
+::* {code}client_secret{/code} é {b}mostrado apenas uma vez{/b}; depois só dá para redefinir.
+::* Redefinir o secret invalida o secret antigo imediatamente.
+::* Excluir o app {b}não revoga os tokens já emitidos{/b} (os tokens expiram naturalmente).
+
+:: Registro de atividade
+
+Registra logins, mudanças de senha, operações do painel e alterações na verificação em duas etapas. Dá para filtrar por ação, categoria e tempo.
+
+{b}Não escreva valores sensíveis nele{/b}: nada de senhas, tokens ou secrets — o registro é exportado e copiado. {code}ActivityLog{/code} tem uma lista negra de campos;
+plugins também devem evitá-los ao escrever logs.
+
+:: Página de configurações
+
+::table
+| Seção | O que dá para mudar |
+| --- | --- |
+| Verificação em duas etapas no login | {code}off{/code} / {code}new_device{/code} / {code}every_login{/code} |
+| Cache | {code}auto{/code} / {code}redis{/code} / {code}file{/code} / {code}db{/code}, além de "limpar cache" (só o prefixo deste site) |
+| API do site | interruptor geral |
+| Início | modo, título, subtítulo, botões, links |
+| Métodos de login | interruptores dos cinco métodos, método de login padrão, método de duas etapas |
+::end
+
+As mudanças valem na hora (gravadas em {code}site_settings{/code}; a próxima requisição já lê do banco).
+
+:: Pedidos de recuperação
+
+A página de análise mostra os dados preenchidos pelo usuário, as provas, o resultado da comparação com o banco e os fatores disponíveis na conta. Após a aprovação, um link de uso único é enviado.
+
+Detalhes em {link:recovery.md|Recuperação de conta}.
+
+:: Pontos cegos
+
+::* {b}O painel não mostra ids autoincrementais{/b}: ao investigar, use UNID; não confira pelo id no banco.
+::* {b}Estilo das páginas de plugins{/b}: use as classes {code}a-*{/code}, não crie um conjunto próprio (vai brigar com o tema do painel).
+::* {b}O painel não é adaptado para mobile{/b}: no celular até funciona, mas operação séria é no desktop.
+::* {b}Idiomas do painel{/b}: a interface é fixa em chinês ({code}tIn('zh-hans', ...){/code}). É uma escolha de design, não tradução faltando.
+::* {b}Cache do painel{/b}: {code}/api/admin/*{/code} não é cacheado; os dados são sempre em tempo real.
+
+:: Checklist
+
+::* [ ] Pelo menos duas contas de administrador (se uma travar, ainda há outra)
+::* [ ] Pedidos de recuperação têm um fluxo de análise claro (quem analisa, em quanto tempo)
+::* [ ] O registro de atividade tem política de retenção (não deixe crescer sem limite)
+::* [ ] Páginas de plugins aparecem corretamente no painel

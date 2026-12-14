@@ -1,0 +1,107 @@
+<h1>Logs e monitoramento</h1>
+
+Quando algo dá errado, o que vale mais são os logs. Os logs do Nomen têm três camadas: nginx, PHP-FPM e aplicação.
+
+:: Onde ficam
+
+::table
+| Log | Localização (painel BT) | Conteúdo |
+| --- | --- | --- |
+| acesso nginx | {code}/www/wwwlogs/<域名>.log{/code} | Por requisição: IP, UA, código de status, tempo |
+| erro nginx | {code}/www/wwwlogs/<域名>.error.log{/code} | Timeouts de upstream, crashes de PHP |
+| PHP-FPM | Igual ({code}error_log{/code} aponta para ele) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| Aplicação | Igual | Saída de {code}error_log(){/code} |
+::end
+
+Sem o painel BT: veja {code}error_log{/code} no {code}php.ini{/code} e as diretivas {code}access_log{/code} / {code}error_log{/code} do nginx.
+
+:: Convenções de prefixo
+
+::table
+| Prefixo | Origem | Vale agir? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | Erros do núcleo; 500 trazem um código de 8 caracteres | Sim |
+| {code}[Plugins]{/code} | Falhas ao carregar plugins / registrar hooks | Sim |
+| {code}[SECURITY]{/code} | Coisas como pepper não configurado | {b}Deve{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | Fallbacks de backend | Às vezes |
+| {code}[GeoIP]{/code} | Biblioteca ausente / falhas de análise | Ignorar |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: Como investigar um erro do usuário
+
+O usuário te dá um código de 8 caracteres (o exibido na página):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+Códigos só existem para erros acima de 500; 4xx não gera um (isso é uma rejeição normal).
+
+Sem código? Dê um momento no tempo mais o endereço da página:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: O que o log de acesso mostra
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}Atenção ao log_format do nginx{/b}: o formato padrão não tem tempo; adicione {code}$request_time{/code} você mesmo no vhost.
+
+:: O que não esperar dos logs
+
+::* {b}O log de erros do PHP pode estar desligado{/b}: com {code}display_errors=Off{/code} e {code}log_errors=Off{/code} nada é gravado. Verifique com
+  {code}php -i | grep log_errors{/code}.
+::* {b}Logs de CLI e FPM não são o mesmo lugar{/b}: erros de {code}php bin/nomen{/code} vão para stderr, não para os logs do nginx.
+::* {b}{code}error_log(){/code} escreve no error_log do PHP{/b}, não num arquivo da própria aplicação. Para separá-los, use {code}error_log($msg, 3, '/path'){/code}.
+
+:: Monitoramento
+
+Se sondas externas bastam, não instale um monte de agentes. No mínimo:
+
+::# {b}Sonda HTTP{/b}: acerte um endereço que realmente renderiza PHP ({code}/special/version{/code}), uma vez por minuto, alerta após 3 falhas seguidas.
+::# {b}Disco{/b}: alerta acima de 85%.
+::# {b}Certificados{/b}: alerta 14 dias antes do vencimento.
+::# {b}Backups{/b}: alerta quando um arquivo fica mais de 26 horas sem atualização.
+
+Se você mesmo hospeda Uptime Kuma, os dados de heartbeat ficam no MySQL (não no SQLite). Para consultar o último status:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+Quando cair, veja primeiro a {b}linha do tempo{/b} (a que horas, quais sites, por quê) — mais confiável do que amostrar você mesmo repetidamente.
+
+:: Retenção e privacidade
+
+::* Logs de acesso contêm IPs e UAs — são dados pessoais; escreva o período de retenção na política de privacidade.
+::* {b}Não registre tokens, senhas ou códigos de e-mail{/b}. Depois de depurar, lembre de remover a linha do {code}error_log{/code}.
+::* Logs compactados retidos por 14 dias bastam para achar problemas recentes; para tendências de longo prazo, olhe o monitoramento, não os logs.
+
+:: Lista de verificação
+
+::* [ ] {code}log_errors{/code} está ligado e erros têm onde cair
+::* [ ] Rotação de logs configurada e {code}logrotate -d{/code} testado em modo simulação
+::* [ ] Códigos 500 são encontráveis nos logs
+::* [ ] Existe sonda HTTP e ela atinge uma página dinâmica
+::* [ ] Não há valores sensíveis nos logs

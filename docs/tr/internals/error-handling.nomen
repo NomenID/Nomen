@@ -1,0 +1,110 @@
+<h1>Hata İşleme</h1>
+
+Tek bir ilke var: {b}hata bildirme adımının kendisi bir daha patlamamalı{/b}. Bu yüzden hata sayfası dil paketini okumaz, skin'i okumaz, veritabanına bakmaz — bu üçünden herhangi biri bozulsa bile,
+beyaz ekran yerine okunabilir bir cümle görürsünüz.
+
+:: Hata Sayfası
+
+{code}src/ErrorPage.php{/code} tüm çıkış noktalarından sorumludur:
+
+::table
+| Giriş noktası | Tetikleyici |
+| --- | --- |
+| {code}Response::error($code, $message){/code} | Kontrolcü hatayı kendisi bildirir |
+| {code}set_exception_handler{/code} | Yakalanmamış istisna |
+| {code}register_shutdown_function{/code} | Gerçek ölümcül hata (bellek tükenmesi, ayrıştırma hatası) |
+::end
+
+Önce arabellekteki yarım kalmış HTML'in tamamını atar, sonra render eder; böylece "sayfa yarıya kadar render edilmiş + altta kırmızı yazı" görünümü oluşmaz.
+
+{code}Response::error(){/code} şu kodları destekler: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Eklentiden doğrudan çağırmanız yeterli:
+
+::code php
+Response::error(404);                                  // 最常用：不告诉对方这条存不存在
+Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+::end
+
+{b}Yetki aşımı her zaman 404 olmalı, 403 değil{/b}: 403, "bu kayıt var" demeyi doğrular ve keşif için kullanılabilir.
+
+:: 500'ün Numarası
+
+500 ve üzerinde 8 haneli onaltılık bir numara üretilir; hem hata günlüğüne hem sayfaya yazılır:
+
+::code
+[nomen] [3f9a1c7e] error 500 @ /admin/users
+[nomen] [3f9a1c7e] RuntimeException: ... in /www/wwwroot/x/src/Foo.php:42 @ /admin/users
+::end
+
+Kullanıcıdan bu numarayı size iletmesini isteyin; {code}grep 3f9a1c7e{/code} ile o anı bulursunuz. 4xx numara üretmez (bu normal bir reddetme, arıza değil).
+
+:: APP_DEBUG
+
+{code}.env{/code} içinde {code}APP_DEBUG=1{/code} olduğunda 500 sayfası istisna türünü, mesajı, dosyadaki satır numarasını ve çağrı yığınını gösterir; kapalıyken yalnızca numara görünür.
+
+{b}Canlı ortamda asla açmayın.{/b} Dosya yollarını ve iç yapıyı ifşa eder. Yerel hata ayıklamada açık olması kolaylık sağlar, ama teslimden önce bir kontrol edin:
+
+::code bash
+grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+::end
+
+:: Günlük
+
+Hepsi {code}error_log(){/code} üzerinden gider ve PHP-FPM hata günlüğüne yazılır (宝塔'da {code}/www/wwwlogs/<域名>.error.log{/code} şeklindedir). grep'i kolaylaştırmak için
+köşeli parantezli önek kullanılır:
+
+::table
+| Önek | Kaynak |
+| --- | --- |
+| {code}[nomen]{/code} | Çekirdek hatası |
+| {code}[Plugins]{/code} | Eklenti yükleme, hook kaydı |
+| {code}[SECURITY]{/code} | pepper ayarlanmamış gibi yapılandırma sorunları |
+| {code}[Session]{/code} / {code}[redis]{/code} | Oturum arka ucu geri dönüşü |
+::end
+
+Eklenti içindeki hata ayıklamayı da bu formatta yazın:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{b}Kullanıcı verilerini günlüğe yazmayın{/b}: e-posta, IP dışındaki gizlilik, token'lar ve parola hash'leri — hiçbiri olmaz. Günlükleri operasyon ekibi görür, yedeklenir ve dışarıya sızabilir.
+
+:: Sık Karşılaşılan Hata Kodları
+
+::table
+| Kod | Ne zaman kullanılır |
+| --- | --- |
+| 400 | Parametreler geçersiz (CSRF eksikliği değil; onun 419/403 anlamını siz belirlersiniz) |
+| 403 | Karşı tarafın kim olduğu açıkça biliniyor ama yetkisi yok |
+| 404 | Kaynak yok ya da var olup olmadığının bilinmesini istemiyorsunuz |
+| 405 | Yöntem yanlış (GET arayüzü POST ile çağrılmış) |
+| 429 | Hız sınırlama (yanıt başlığında {code}Retry-After{/code}) |
+| 500 | Kod/yapılandırma sorunu |
+| 503 | Bakımda, bağımlılık kullanılamıyor |
+::end
+
+:: Beyaz Ekran / Yarım Sayfa
+
+::table
+| Belirti | Önce neye bakmalı |
+| --- | --- |
+| Tamamen beyaz, hiç çıktı yok | PHP ölümcül hatası shutdown tarafından yakalanmış, ama günlükte {code}[nomen] [xxxx]{/code} olmalı |
+| Yarım sayfa + sonrası kesik | Şablonda olmayan bir dosya {code}require{/code} edilmiş ya da {code}exit{/code} ile erken çıkılmış |
+| 500 ama günlükte {code}[nomen]{/code} yok | nginx / php-fpm katmanında hata olabilir (502, bağlantı reddedildi), PHP değil |
+| Karakterlerin hepsi soru işaretine dönüşüyor | Veritabanı bağlantısında utf8mb4 yok ya da dosyanın kendisi UTF-8 değil |
+::end
+
+{code}php -l{/code} yalnızca söz dizimini denetler; çalışma zamanı hataları (olmayan bir yöntemi çağırmak, tür uyumsuzluğu) günlükten izlenir. PHP 8 türler konusunda katıdır,
+bu yüzden {code}$x ?? ''{/code} gibi geri dönüşler gereken yerlerde mutlaka olmalıdır.
+
+:: Hata Sayfasını Özelleştirme
+
+{code}ErrorPage{/code} öğesinin stili ve metinleri yerleşiktir ve {b}skin'den geçmez{/b} (skin bozulsa da görüntülenir). Değiştirmek isterseniz yalnızca {code}src/ErrorPage.php{/code} dosyasını değiştirebilirsiniz — herkese açık yayınlanan projelerde bu önerilmez, çünkü güncelleme üzerine yazar. Gerçekten markalaştırmak istiyorsanız oradaki statik dizeleri değiştirin; veritabanı bağlamayın.
+
+:: Kontrol Listesi
+
+::* [ ] Canlı ortamda {code}APP_DEBUG{/code} kapalı
+::* [ ] Eklenen {code}Response::error(){/code} uygun kodu kullanıyor (hepsi 500 değil)
+::* [ ] Yetki aşımı 404 döndürüyor
+::* [ ] 500 numarası günlükte aranabiliyor
+::* [ ] Günlükte parola, token veya özel anahtar yok

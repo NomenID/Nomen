@@ -1,0 +1,357 @@
+<p align="center">
+  <img src="https://nomenid.org/assets/brand/nomen-icon.svg" alt="Nomen" width="96">
+</p>
+
+<h1>Nomen</h1>
+
+Özgür hesap galaksisi
+
+Nomen, web siteleriniz için hesap sistemi sağlayan özgür bir yazılımdır: kayıt, oturum açma ve yetkilendirme — hepsini o halleder. Tek bir örnek (instance) kurarsınız; birden fazla siteniz aynı hesap kümesini paylaşır ve kullanıcılar tek bir kimlikle yetinir, her sitede yeniden kaydolmak zorunda kalmaz.
+
+Hesap verileri kendi sunucunuzda saklanır ve üçüncü bir taraftan geçmez. Kod GPL-3.0-only lisansıyla yayımlanır; kendiniz kurabilir, değiştirebilir ve yeniden dağıtabilirsiniz.
+
+Teknoloji yığını PHP + MySQL / MariaDB / SQLite'dir.
+
+:: Resmi örnekler
+
+::* {url:https://nomenid.org/|nomenid.org}: resmi site; site içi belgeleri ({code}/w{/code}), indirmeleri ve sürüm bilgilerini içerir
+::* {url:https://id.caellab.com/|id.caellab.com}
+
+Her iki örnek de aynı çekirdeği kullanır.
+
+:: Nasıl çalışır
+
+Nomen yalnızca hesaplarla ve kimlikle ilgilenir; bağlanan siteler kendi işlerini kendileri yönetir. Bir kullanıcı A sitesinde oturum açmak istediğinde Nomen'e yönlendirilir, kimlik doğrulamasını tamamlar ve sonuçla birlikte A sitesine geri döner; B sitesine gittiğinde zaten oturum açılmış kimlik doğrudan kullanılabilir.
+
+Siteler Nomen'e OAuth 2.0 üzerinden bağlanır. Standart bir OIDC istemcisi, bulgu belgesini ({code}/.well-known/openid-configuration{/code}) okuyarak da doğrudan bağlanabilir.
+
+::code
+            Nomen
+        （账号 / 身份）
+             │
+     ┌───────┼───────┐
+   站点 A   站点 B   应用 C
+::end
+
+Bir sitenin Nomen'i kullanıp kullanmayacağına ve diğer sitelerle hesap paylaşıp paylaşmayacağına o sitenin kendi yöneticisi karar verir.
+
+:: Hızlı başlangıç
+
+::# Eşleşen sürümü {url:https://dl.caellab.com/file/nomen/|sürüm paketinden} indirin ve site dizinine açın
+::# Web Kökünü {code}public/{/code} klasörüne yönlendirin
+::# Siteyi ziyaret edin ve kurulum sihirbazını tamamlayın
+
+Komut satırından da kurabilirsiniz: {code}php bin/nomen install{/code}.
+
+Kurulum tamamlandığında ve her yükseltme sonrasında, sitenin ana bilgisayar adı, sürüm numarası ve olay türü (kurulum / yükseltme) nomenid.org'a bir kez raporlanır; yerel makinede veya özel ağda kurulan siteler rapor göndermez. Raporlamak istemiyorsanız {code}config/report.php{/code} içindeki {code}enabled{/code} değerini {code}false{/code} yapın — kurulumdan önce veya yükseltmeden önce, ikisi de olur.
+
+Nginx'e yeniden yazma kuralı eklenmelidir; sunucu ortamı, zamanlanmış görevler ve yükseltmeler için aşağıdaki {link:#部署|Dağıtım} bölümüne bakın, diğer ayrıntılar {link:INSTALL.nomen|INSTALL.nomen} içindedir.
+
+:: Özellikler
+
+{b}Hesaplar{/b}
+
+::* Bir kullanıcı adına en fazla 5 e-posta adresi bağlanabilir ve bunlardan biri tercih edilen adres olarak ayarlanır
+::* Altı oturum açma yöntemi: parola, e-posta doğrulama kodu, geçici anahtar, Passkey (WebAuthn), üçüncü taraf oturum açma ve QR kodla oturum açma
+::* Üçüncü taraf oturum açma GitHub, Google, Microsoft ve CaelLabID'i destekler; ayrıca herhangi bir standart OAuth 2.0 sağlayıcısına da bağlanabilir
+::* Oturum açma durumu varsayılan olarak 30 gün kalır, her kullanımda uzar ve en fazla 90 gün olur. "Bu herkese açık bir cihazdır" seçeneği işaretlenirse oturum yalnızca tarayıcı oturumu boyunca geçerli olur
+::* Etkin cihazlar görüntülenebilir ve tek bir oturum ayrı ayrı sonlandırılabilir
+::* Avatar, dil ve tema tercihi, e-posta yönetimi, parola değiştirme ve hesap silme
+
+{b}Güvenlik{/b}
+
+::* Passkey ile parolasız oturum açma; iki adımlı doğrulama TOTP, e-posta doğrulama kodu, hesap parolası veya etkin bir üçüncü taraf sağlayıcıyı kullanabilir ve kurtarma kodları her zaman kullanılabilir
+::* Oturum açma yöntemleri ve iki adımlı doğrulama yöntemleri yönetim panelinde tek tek açılıp kapatılabilir; site için varsayılan oturum açma yöntemi de belirlenebilir ve eklentiler yeni yöntemler kaydedebilir
+::* Kimlik bilgileri unutulduğunda bir itiraz süreci işler: kullanıcı başvuru yapar, yönetici inceler ve onay sonrasında tek kullanımlık bir kurtarma bağlantısı gönderilir
+::* Aritmetik CAPTCHA, oturum açma ve API hız sınırlaması ile CSP gibi güvenlik yanıt başlıkları
+
+{b}Dış taraflara kimlik ve API sunma{/b}
+
+::* PKCE'nin yalnızca S256'yı kabul ettiği OAuth 2.0 yetkilendirme kodu akışı
+::* OpenID Connect: {code}/oidc/jwks.json{/code}, id_token içinde nonce ile
+::* {code}/api/userinfo{/code} verilen scope'a göre {code}sub{/code}, kullanıcı adı, görünen ad, avatar ve e-postayı döndürür
+::* Geliştiriciler açık platformda kendi uygulamalarını oluşturabilir ve geri çağrı adresleri ile scope'ları yapılandırabilir
+::* Salt okunur site API'si: {code}/nomen-api{/code}
+::* Bot anahtarları (isteğe bağlı): betiklere, CI'ya ve bağlı sitelere platform ve scope'a göre yetkilendirilen kısıtlı anahtarlar verir; site beyaz listeleri ve geçerlilik süreleri belirlenebilir, istediğiniz zaman iptal edilebilir
+
+{b}Aile ve küçüklerin korunması (isteğe bağlı){/b}
+
+::* Ebeveyn e-posta adresi gerektiren bir ebeveyn onayı mekanizması
+::* Ebeveynler çocuğun parolasını sıfırlayabilir ve hesabı geçici olarak kilitleyebilir, ancak çocuğun diğer kişisel verilerini göremez
+::* Kayıt sırasında seçilen ülke veya bölgeye göre yerel rıza yaşı kuralları uygulanır
+
+{b}Belgeler ve arama{/b}
+
+::* Yerleşik belge sayfaları: gövde metni Markdown veya NomenCode ile yazılabilir; içindekiler tablosu, sayfa ağacı kenar çubuğu ve önceki/sonraki gezinme içerir; her değişiklik satır satır karşılaştırılabilen bir anlık görüntü (snapshot) bırakır. Belge içe aktarılabilir ve otomatik olarak sitemap oluşturulur
+::* Site içi arama varsayılan olarak veritabanını sorgular; Meilisearch, OpenSearch veya Elasticsearch'e de geçilebilir
+::* Site içi bildirimler
+
+{b}Yönetim ve işletme{/b}
+
+::* Vue tek sayfa yönetim paneli: kullanıcı, uygulama, uç nokta, kurtarma talebi, izin, günlük, terminal, site ayarları ve eklenti sayfaları
+::* Yönetici izinleri gruba göre atanır: "İzinler" sayfasında gruba yetenekler yapılandırın ve kullanıcı ayrıntılarında grupları işaretleyin; menüler ve API'ler birlikte etkin olur
+::* Güncelleme kurma, zamanlanmış görevleri çalıştırma, günlükleri temizleme, herhangi bir hesabı silme ve terminali açma yetenekleri {code}*{/code} joker karakteriyle verilemez — gruba tek tek işaretlenmeleri gerekir; {code}superadmin{/code} grubu hepsine sahiptir ve kurulum sırasında oluşturulan yönetici bu grubun üyesidir
+::* Terminal izni olan yöneticiler, yönetim panelindeki "Terminal" sayfasında {code}sudo{/code} yazarak Nomen Sudo Mode'a girebilir: doğrulama bağlantısını açın ve Passkey, TOTP, e-posta doğrulama kodu veya parola ile doğrulayın. Sunucuda {code}php bin/nomen sudo{/code} aynı komut kümesine girer
+::* Yönetim paneli hesap oluşturabilir, parola sıfırlayabilir ve bir hesabın iki adımlı doğrulamasını kapatabilir; kendiniz oluşturduğunuz ve 3 günü dolmamış hesaplar silinebilir, diğerleri Nomen Sudo Mode içinde silinir
+::* Etkinlik günlüğü önem derecesine göre dört seviyeye ayrılır; seviye, tür, işlemi yapan ve hedefe göre filtrelenebilir; alanların önce/sonra karşılaştırması görülebilir ve CSV olarak dışa aktarılabilir
+::* Site sağlığı kontrolleri: PHP ve eklentiler, veritabanı, dizin izinleri, cron, e-posta, önbellek, güncellemeler, disk ve daha fazlası; eklentiler kendi kontrollerini ekleyebilir
+::* Genel bakış sayfasındaki etkinlik/haber kartları yukarı ve aşağı sıralanabilir ve yönetici başına kaydedilir
+::* Zamanlanmış görevler yalnızca tek bir cron satırı gerektirir. Cron yapılandırmamak kullanımı etkilemez — zamanlanmış görevler yalnızca zamanında çalışmaz
+::* Yönetim panelinde otomatik güncelleme: varsayılan olarak açıktır ve yalnızca yama sürümleri otomatik kurulur; güncellemeden önce veritabanı ve dosyalar yedeklenir, başarısızlıkta otomatik geri alma yapılır ve resmi sürüm paketleri imza doğrulamasından geçer
+::* Önbellek Redis, dosya ve veritabanını destekler; Redis'e bağlanılamadığında otomatik olarak daha alt düzeye geçer
+::* Ana sayfanın başlığı, düğmeleri ve şablonları yönetim panelinde düzenlenebilir; ayrıca herhangi bir site içi sayfa doğrudan ana sayfa olarak belirlenebilir
+
+{b}Arayüz ve eklentiler{/b}
+
+::* 25 arayüz dili; varsayılan dil ve kullanıcıların dil değiştirip değiştiremeyeceğine site sahibi karar verir
+::* Temalar değiştirilebilir — paketle birlikte iki tema gelir ve kendiniz de yazabilirsiniz; kullanıcılar ayarlarından hangisini kullanacaklarını seçebilir
+::* Özellikler eklentilerle genişletilir
+::* Site adı, simge, telif hakkı, sayfa alt bilgisi ve yasal bağlantıların hepsi yapılandırılabilir
+
+Bazı özellikler varsayılan olarak kapalıdır; kurulum sırasında seçebilir veya kurulumdan sonra {code}config/installed.php{/code} dosyasını düzenleyebilirsiniz.
+
+::---
+
+:: Dağıtım
+
+::: Ortam
+
+::table
+| Bileşen | Gereksinim |
+| --- | --- |
+| PHP | 8.1+ |
+| Veritabanı | MySQL 8+, MariaDB 10.6+ veya SQLite 3.35+ — birini seçin |
+| Composer | Yalnızca kaynaktan dağıtımda gerekir; sürüm paketi {code}vendor/{/code} klasörünü zaten içerir |
+| Redis | İsteğe bağlı; hız sınırlama, önbellek ve diğer cihazlardaki oturumları sonlandırma için |
+| Node.js | 20.19+ veya 22.12+; yalnızca ön uçla çalışırken gerekir |
+::end
+
+::: Nginx
+
+Bir yeniden yazma kuralı gerekir:
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+Bu kural olmadan genellikle yalnızca ana sayfa açılır. Sunucu yeniden yazmayı desteklemiyorsa kurulum sihirbazında "kısa adresleri" kapatıp {code}index.php?page=…{/code} biçimindeki adresleri kullanabilirsiniz.
+
+Veritabanı hazırlığı, dizin izinleri, e-posta, GeoIP ve sorun giderme {link:INSTALL.nomen|INSTALL.nomen} içinde ele alınır.
+
+::: Zamanlanmış görevler
+
+Cron olmadan da çalışır, ancak Pages'ın sitemap önceden üretimi, eklenti zamanlanmış görevleri ve otomatik güncelleme kontrolleri buna bağlıdır. Tek bir satır yeterlidir:
+
+::code cron
+* * * * * php /path/to/nomen/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+BaoTa panelinde "Zamanlanmış görevler → Shell betiği" altına ekleyin ve dönemi her dakika olarak seçin.
+
+Cron yoksa sitemap istek anında hesaplanır ve eklenti görevleri yönetim panelinden elle çalıştırılabilir.
+
+::: Yükseltmeler
+
+1.9.1'den itibaren yerel bir paketi {code}bin/nomen deploy{/code} ile kurmanız önerilir: önce kuru çalıştırma yapar, onay sonrasında otomatik olarak yedek alır, siteye özel dosyaları atlar ve migrasyonları çalıştırır.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+::end
+
+Elle üzerine yazma da çalışır — şunları koruduğunuzdan emin olun:
+
+::* {code}config/installed.php{/code}
+::* {code}.env{/code}
+::* {code}data/{/code}
+::* Yükleme dizini
+
+Git tabanlı dağıtımda sadece {code}git pull{/code} yeterlidir. Kodu güncelledikten sonra şunları çalıştırın:
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen doctor
+::end
+
+Kaynaktan dağıtımda ayrıca {code}composer install --no-dev{/code} bir kez çalıştırılmalıdır. {code}upgrade{/code} çekirdeğin ve eklentilerin veritabanı migrasyonlarını yürütür; yükseltme öncesi yedek gereksinimleri {link:INSTALL.nomen#升级|yükseltme belgeleri} içindedir.
+
+Otomatik güncelleme açık olan sitelerde bu adımları yönetim paneli kendisi tamamlar.
+
+::: Sürüm desteği
+
+1.18'den itibaren her ara sürümün (x.y) sabit bir destek süresi vardır ve x.y.0'ın yayımlandığı günden itibaren sayılır:
+
+::table
+| Aşama | Neleri alır | Süre |
+| --- | --- | --- |
+| Özellik desteği | Düzeltmeler, küçük özellikler, güvenlik düzeltmeleri | 1 ay |
+| Güvenlik desteği | Yalnızca güvenlik düzeltmeleri | Yayımdan 6 ay sonrasına kadar |
+::end
+
+Tarihler yayım sırasında belirlenir; yalnızca ertelenebilir, asla öne alınamaz. Ara sürümler yaklaşık ayda bir gelir.
+
+1.11 ile 1.17 arasındaki sürümlerin özellik desteği sona ermiştir; güvenlik destekleri her sürümün yayımından 6 ay sonrasına kadar sürer. 1.11'den önceki sürümlerin desteği tamamen sona ermiştir. Her hattın tarihleri {link:docs/ops/version-lifecycle.nomen|sürüm yaşam döngüsü} içindedir.
+
+Artık desteklenmeyen bir sürümde kalmak, güvenlik düzeltmeleri alamayacağınız anlamına gelir. Yönetim panelindeki "Site sağlığı" bölümündeki "Nomen desteği" öğesi, geçerli sürümün durumunu gösterir.
+
+::---
+
+:: İşletme
+
+{code}bin/nomen{/code} komut satırı giriş noktasıdır ve bir web ortamına bağlı değildir. Tam başvuru {link:docs/cli.nomen|docs/cli.nomen} içindedir; aşağıda sık kullanılan komutlar yer alır:
+
+::table
+| Komut | Amaç |
+| --- | --- |
+| {code}install{/code} | Etkileşimli kurulum: veritabanını oluşturur, tabloları içe aktarır, yöneticiyi oluşturur, {code}config/installed.php{/code} dosyasını yazar |
+| {code}upgrade{/code} | Dosyaları yeni sürümle üzerine yazdıktan sonra çalıştırın: çekirdek migrasyonları + eklenti migrasyonları |
+| {code}plugins enable <插件>{/code} | Bir eklentiyi etkinleştirin: migrasyonları çalıştırır, kurulum geri çağrımlarını yürütür, {code}config/plugins.php{/code} dosyasını yazar |
+| {code}deploy <包.zip> [--dry-run]{/code} | Yerel bir sürüm paketi kurun: kuru çalıştırma, yedekleme, siteye özel dosyaları atlama, migrasyonları çalıştırma |
+| {code}doctor{/code} | Kendi kendine kontrol: eklentiler, yazılabilir dizinler, yapılandırma, veritabanı bağlantısı, bekleyen migrasyonlar |
+| {code}backup [目录]{/code} | Veritabanını yedekler; varsayılan olarak {code}data/backups/{/code} içine alır |
+| {code}restore <文件>{/code} | Bir yedekten geri yükler; geri yüklemeden önce mevcut veritabanını bir kez daha yedekler |
+| {code}user:passwd <账号>{/code} | Parolayı doğrudan değiştirir ve aynı anda o kullanıcının token'larını iptal eder |
+| {code}auth:reset{/code} | Tüm oturum açma yöntemleri kapatılıp yönetim paneline girilemediğinde varsayılanları geri yüklemek için kullanın |
+| {code}sudo [--as <账号>]{/code} | Nomen Sudo Mode'un komut satırı terminaline girer; yönetim paneli terminaliyle aynı komut kümesini kullanır |
+| {code}schedule run{/code} / {code}schedule list{/code} | Zamanı gelen görevleri çalıştırır / görevleri ve bir sonraki çalışma zamanlarını listeler |
+| {code}hooks [事件]{/code} | Bir hook'a kimin abone olduğunu ve bir eklentinin hangi hook'ları bildirdiğini görür |
+| {code}update status{/code} / {code}check{/code} / {code}run{/code} / {code}reset{/code} | Otomatik güncelleme: durumu kontrol eder, yeni sürümü kontrol eder, hemen kurar, başarısızlık kayıtlarını temizler |
+::end
+
+Ayrıca {code}migrate{/code}, {code}user:grant-superadmin{/code} / {code}user:revoke-superadmin{/code}, {code}group:assign{/code} / {code}group:remove{/code}, {code}perms:list{/code} ve daha fazlası vardır; komut satırı belgelerine bakın.
+
+Veritabanını {code}php bin/nomen backup{/code} ile dışa aktarın; dosyalar için site dizinini doğrudan yedekleyin, önbellek ve geçici dosyalar hariç tutulabilir; tam prosedür {link:docs/integrate/backup-restore.nomen|yedekleme ve geri yükleme} içindedir.
+
+Sağlık kontrolleri yönetim panelindeki "Site sağlığı" sayfasındadır ve ayrıca {code}GET /api/admin/site-health{/code} ile istenebilir. Günlük konumları ve izleme (probe) adresleri {link:docs/ops/maintenance.nomen|günlük bakım} ve {link:docs/ops/logs.nomen|günlükler ve izleme} içindedir.
+
+::---
+
+:: Geliştirme ve eklentiler
+
+Özellik eklemek için eklenti, arayüzü değiştirmek için tema yazarsınız; ikisi de çekirdek koda dokunmayı gerektirmez.
+
+::: Eklentiler
+
+Eklentiler {code}plugins/<slug>/{/code} klasöründe yaşar ve {code}plugin.json{/code} ile tanımlanır. Klasörü yerleştirdikten sonra {code}php bin/nomen plugins enable <slug>{/code} komutunu çalıştırın; migrasyonları çalıştırır, kurulum geri çağrımlarını yürütür ve {code}config/plugins.php{/code} dosyasına yazar. {code}plugins list{/code}, {code}plugins disable{/code} ve {code}plugins uninstall{/code} de aynı şekilde çalışır.
+
+Eklentiler hook'lar aracılığıyla çekirdeğe bağlanır; manifest izinleri, ayarları, statik kaynakları, zamanlanmış görevleri ve yaşam döngüsü geri çağrımlarını bildirebilir; {code}php bin/nomen hooks{/code} mevcut abonelik ilişkilerini gösterir.
+
+Sürüm paketi yedi eklentiyle gelir:
+
+::table
+| Eklenti | Kurulumda varsayılan seçili | Amaç |
+| --- | --- | --- |
+| {url:https://github.com/NomenID/plugin-pages|{code}pages{/code}} | Evet | Site içi belgeler |
+| {url:https://github.com/NomenID/plugin-open-platform|{code}open-platform{/code}} | Evet | Geliştirici açık platformu |
+| {url:https://github.com/NomenID/plugin-qr-login|{code}qr-login{/code}} | Evet | QR kodla oturum açma: telefonda oturumu açık olan hesabı kullanarak bilgisayardaki QR kodu taratın |
+| {url:https://github.com/NomenID/plugin-totp-qr|{code}totp-qr{/code}} | Evet, komut satırı kurulumu hariç | İki adımlı doğrulama QR kodlarını yerel olarak üretir |
+| {url:https://github.com/NomenID/plugin-geoip|{code}geoip{/code}} | Hayır | IP'ye göre ülke ve konum arar (geoip2 ve bir mmdb dosyasını kendiniz kurmanız gerekir) |
+| {url:https://github.com/NomenID/plugin-search|{code}search{/code}} | Hayır | Site içi arama |
+| {url:https://github.com/NomenID/plugin-api-code|{code}api-code{/code}} | Hayır | Tanımlayıcı bağlama; bir HTTP API üzerinden kodla oturum açma |
+::end
+
+Paketle dağıtılmayan üç eklenti daha vardır ve gerektiğinde kendiniz kurarsınız: {code}attribution{/code} (kayıt kaynağını kaydeder), {code}quick-central-login{/code} (birinci taraf uygulamalar için onay gerektirmeyen oturum açma) ve {code}site-notice{/code} (oturum açma / kayıt sayfalarındaki bilgi şeridi).
+
+Geliştirme belgeleri: {link:docs/plugin-dev/index.nomen|eklenti geliştirme}
+
+::: Temalar
+
+Temalar {code}skins/<slug>/{/code} klasöründe yaşar ve {code}skin.json{/code} ile tanımlanır; herhangi bir şablonu geçersiz kılabilir, böylece hesap sisteminin tüm görünümü değiştirilebilir. Resmi temalar ayrı yayımlanır ve sürüm paketi iki tema içerir:
+
+::table
+| Tema | Açıklama |
+| --- | --- |
+| {url:https://github.com/NomenID/skin-nomen-2026|{code}nomen-2026{/code}} | Varsayılan tema (paketle birlikte gelir) |
+| {url:https://github.com/NomenID/skin-nomen-2027|{code}nomen-2027{/code}} | Paketle birlikte gelir; kurulumdan hemen sonra ayarlardan seçilebilir; açık / koyu mod sistemi takip eder, yıldızlı arka plana sahiptir |
+| {url:https://github.com/NomenID/skin-nomen-ssr|{code}nomen-ssr{/code}} | Hafif tema (elle kurulum gerektirir) |
+::end
+
+Geliştirme belgeleri: {link:docs/skin-dev/index.nomen|tema geliştirme}
+
+::: Ön uç ve testler
+
+Ön uç Vue 3 + Vite kullanır; kaynak {code}frontend/{/code} içindedir ve derleme çıktısı {code}public/assets/dist/{/code} konumuna gider. Sürüm paketinden dağıtım yapıyorsanız kendiniz derlemeniz gerekmez.
+
+::code bash
+cd frontend
+npm install
+npm run build
+::end
+
+Testler Composer bağımlılıklarının kurulu olmasını gerektirmez ve TOTP, UNID, doğrulama kodları ve OIDC gibi temel mantığı kapsar:
+
+::code bash
+php tests/run.php
+::end
+
+::: Dizin yapısı
+
+::table
+| Yol | İçerik |
+| --- | --- |
+| {code}src/{/code} | Çekirdek sınıflar: yönlendirme, oturumlar, veritabanı, e-posta, i18n, önbellek, etkinlik günlüğü |
+| {code}controllers/{/code} {code}templates/{/code} | İstek işleme ve PHP şablonları |
+| {code}frontend/{/code} | Vue + Vite ön uç kaynağı |
+| {code}public/{/code} | Web kök dizini |
+| {code}bin/nomen{/code} | Komut satırı aracı |
+| {code}database/{/code} | Tablo şemaları, migrasyonlar, seed verileri |
+| {code}config/{/code} | Uygulama, marka, e-posta, açık platform ve diğer yapılandırmalar |
+| {code}locales/{/code} | Çekirdeğin 25 dildeki metin dosyaları (eklenti ve tema metinleri kendi {code}i18n/{/code} klasörlerinde yaşar) |
+| {code}plugins/{/code} {code}skins/{/code} | Eklentiler ve temalar |
+| {code}docs/{/code} | Paketle birlikte gelen belgeler |
+| {code}tests/{/code} | Testler |
+| {code}code-scripts/{/code} | Derleme ve belge üretim betikleri (sürüm paketine dahil edilmez) |
+| {code}scripts/{/code} | Arka plan betikleri: bildirim e-posta kuyruğu, oturum dizini geriye dönük doldurma |
+::end
+
+::---
+
+:: Belgeler
+
+::* {url:https://nomenid.org/w|Site içi belgeler}: kurulum, yapılandırma, eklenti geliştirme ve işletme
+::* {link:docs/README.nomen|docs/README.nomen}: paketle gelen belgelerin dizini ve okuma sırası
+::* {link:INSTALL.nomen|INSTALL.nomen}: kurulum, dağıtım ve yükseltmeler
+::* {link:docs/ops/bot-keys.nomen|Bot anahtarları}: betiklere ve dış sitelere kısıtlı anahtarlar verir
+::* {url:https://nomenid.org/w/changelog|Değişiklik günlüğü} ve {url:https://github.com/NomenID/Nomen/releases|GitHub Releases}: her sürümde neyin değiştiği ve indirmeler
+::* {link:SECURITY.nomen|SECURITY.nomen}: güvenlik açıklarını bildirme
+
+Belge kaynak dosyaları NomenCode ile yazılır ({code}README.nomen{/code} ve {code}docs/**/*.nomen{/code}); depodaki {code}.md{/code} dosyaları {code}php code-scripts/docs-build.php{/code} tarafından üretilir.
+
+:: Geri bildirim ve katılım
+
+Sorunlar, öneriler ve belge düzeltmeleri için doğrudan bir Issue açabilir veya {url:https://caellab.org/who-we-are/contact/|bu sayfa} üzerinden bize ulaşabilirsiniz.
+
+Güvenlikle ilgili bir sorunsa önce {link:SECURITY.nomen|SECURITY.nomen} dosyasını okuyun ve herkese açık paylaşmayın.
+
+::---
+
+:: Lisans
+
+::table
+| Kapsam | Lisans |
+| --- | --- |
+| Kod, şablonlar, yapılandırma ve dil metinleri (çekirdek deposu ve sürüm paketleri) | {link:LICENSE|GPL-3.0-only} |
+| Belgeler ve yardım metinleri ({code}docs/{/code}, {code}README.md{/code}, {code}INSTALL.md{/code} vb.) | {link:LICENSES/CZS-v1.txt|CZS v1} |
+| Resmi site {url:https://nomenid.org/|nomenid.org} sayfa içerikleri (aksi belirtilmedikçe) | {url:https://creativecommons.org/licenses/by-sa/4.0/|CC BY-SA 4.0} |
+::end
+
+Yazılım GPL-3.0-only ile lisanslanmıştır — yalnızca 3. sürüm, "veya daha yeni herhangi bir sürüm" maddesi olmadan. Belgeler ve yardım metinleri CaelLab Zero Subject License, Sürüm 1 (CZS v1) ile lisanslanmıştır ve resmi sitenin site içi belgeleri ({code}/w{/code}) de bu lisans kapsamındadır.
+
+Kod, eklentiler, temalar, belgeler ve dil metinleri NomenID Team ile diğer katkıda bulunanların ortak çalışmasıdır. Telif satırı telif hakkı sahibini belirtir; tam yazar listesi değildir.
+
+::: NOTICE hakkında
+
+{link:NOTICE|NOTICE} bir lisans değildir ve hiçbir koşul eklemez — yalnızca bir dizi öneridir:
+
+::* Telif bildirimini, lisans bildirimini ve yazar atıflarını koruyun. Dağıtımda GPLv3 bunu zaten gerektirir; kendiniz için kurulumda ise yalnızca bir öneridir.
+::* {code}/special/version{/code} sürüm sayfasını koruyun; bu sayfa programın, PHP'nin, veritabanının, bağımlılık kitaplıklarının, eklentilerin ve temaların atıflarını listeler. Eklenti ve temaların kendi lisansları bildirim göstermeyi gerektirebilir; bunu kendiniz kontrol etmeniz gerekir.
+::* Değiştirilmemiş bir Nomen, Nomen adını kullanmaya devam edebilir; kodu değiştiren bir fork'a farklı bir ad seçmesi önerilir. Ad ve logo, GPLv3'ün verdiği hakların kapsamında değildir — bu bir ricadır, ticari marka lisansı değildir.
+::* Dağıttığınız anda GPLv3'ün tüm gereksinimleri yeniden geçerli olur: kaynak kodu sağlayın, telif ve lisans bildirimlerini koruyun ve değişikliklerinizi işaretleyin. Ad değiştirmek dağıtım sayılmaz ve bu yükümlülüklerden sizi kurtarmaz.
+
+Sayfalardaki "Powered by Nomen" ibaresi {code}config/brand.php{/code} içinde kapatılabilir — size kalmış.
+
+::---
+
+Copyright (C) 2025–2026 Yunyun (Wang Yaoze)

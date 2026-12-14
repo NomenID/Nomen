@@ -1,0 +1,106 @@
+<h1>Bir isteğin izlediği yol</h1>
+
+Ziyaretçinin bağlantıya tıklamasından tarayıcının HTML'i almasına kadar, arada sabit on kadar adım vardır. «Neden burada çalışmıyor» veya «Neden başka bir sayfaya yönlendiriliyorum» gibi sorunları incelerken bu sırayla gözden geçirmek, her yere {code}var_dump{/code} eklemekten daha hızlıdır.
+
+:: Aşamalar
+
+::table
+| # | Nerede | Ne yapar |
+| --- | --- | --- |
+| 1 | nginx | Statik dosyalar doğrudan gönderilir; {code}try_files{/code} diğer istekleri {code}public/index.php{/code} dosyasına iletir |
+| 2 | {code}public/index.php{/code} | Kurulu olup olmadığını kontrol eder; kurulu değilse {code}/nomen-install/{/code} adresine 302 yapar |
+| 3 | Aynı yer | {code}src/I18n.php{/code} dosyasını yükler; genel {code}t(){/code} burada tanımlanır |
+| 4 | Aynı yer | Güvenlik yanıt başlıklarını (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) çıkarır |
+| 5 | {code}Session::start(){/code} | Çerezi okur, oturumu geri yükler, {code}login_ttl{/code} / {code}login_max_ttl{/code} değerlerine göre yenilenip yenilenmeyeceğine karar verir |
+| 6 | {code}I18n::init(){/code} | Dili belirler: {code}?lang{/code} > hesap tercihi > çerez > tarayıcı > site varsayılanı |
+| 7 | {code}Plugins::boot(){/code} | {code}config/plugins.php{/code} dosyasını okur, {code}requires{/code} bölümünü doğrular, autoload / hook / özel sayfa / yönetim sayfası / mount noktalarını kaydeder, ardından her eklentinin {code}boot{/code} yöntemini çağırır |
+| 8 | Çekirdek {code}Nav::add(){/code} vb. | Çekirdek gezinmesini ve yönetim menüsünü kaydeder |
+| 9 | İki kapı | E-posta doğrulanmamış → {code}/activate{/code}; kurtarma modu → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | Eklenti rotaları önce yüklenir, çekirdek rotaları sonra yüklenir (aynı adlı çekirdek rotası üstüne yazar); yönetim eklentisi sayfa rotaları çekirdekten önce gelir |
+| 11 | {code}Router::dispatch(){/code} | Tam eşleşme → parametreli eşleşme → hiçbiri eşleşmezse 404 |
+| 12 | Kontrolör | Veritabanını sorgular, CSRF'yi doğrular, verileri hazırlar |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} şablonu bulur → {code}$content{/code} olarak işler → {code}Skins::layoutFile(){/code} Layout'u bulur → çıktıyı verir |
+| 14 | {code}Url::filterHtml(){/code} | Pseudo-static olmayan modda site içi bağlantıları yeniden yazar ve tarayıcıya iletir |
+::end
+
+:: İki kapı (9. adım)
+
+Bu iki bölüm, {b}rotalamadan önce{/b} çalışır; bu yüzden eklenti sayfaları da onların kapsamındadır.
+
+{b}E-posta doğrulama kapısı{/b}: Oturum açmış ancak hiçbir alıcı adresi doğrulanmamış hesaplar, etkinleştirme akışının kendi sayfaları dışında her zaman {code}/activate{/code} adresine 302 yapar.
+Beyaz liste {code}/activate*{/code}, {code}/logout{/code} ve {code}/settings/emails/verify*{/code} adresleridir.
+
+İki istisna engellenmez:
+
+::* {code}/nomen-api*{/code}: Site API'si yetkiyi kendi jetonuyla (token) değerlendirir; etkinleştirme sayfasına yönlendirilirse programatik erişim imkânsız olur.
+::* {code}/.well-known/openid-configuration{/code} ve {code}/oidc/*{/code}: OIDC keşif belgesi ve açık anahtarı anonim olarak erişilebilir olmalıdır.
+
+{b}Kurtarma modu kapısı{/b}: Hesap güvenlik onarım akışına girdikten sonra {b}sayfa tipi GET{/b} isteklerinin tümü {code}/recovery/secure{/code} adresine çekilir; yalnızca şunlara izin verilir:
+{code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+POST / AJAX engellenmez — onarım eyleminin kendisi POST'tur; engellenirse arayüz kullanılamaz hâle gelir.
+
+Bu iki durumu eklentinin içinde kendiniz denetleyin:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: Rota sırası
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+Eklenti rotaları önce kaydedilir; ancak çekirdek daha sonra kaydolurken {b}aynı adlı tam yol{/b} ile onları ezer. Dolayısıyla:
+
+::* Eklenti, {code}/login{/code} ve {code}/oauth/*{/code} gibi çekirdek girişlerini ezemez; bu bilinçli bir tercihtir;
+::* Tersine, eklenti çok geniş bir joker (wildcard) rota ile çok sayıda adresi yakalayabilir; bunu yapmayın.
+
+:: İşleme (render)
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: geçerli tema → varsayılan tema → çekirdek {code}templates/{/code} dizini.
+::# {code}extract($data){/code} çağrısından sonra şablon {code}require{/code} edilir ve {code}$content{/code} olarak arabelleğe alınır.
+::# {code}Skins::layoutFile('default'){/code}: geçerli tema → {b}varsayılan tema{/b} (çekirdekte bir yedek yoktur, bu yüzden temanın üç Layout'u kendisinde bulunmalıdır).
+::# Layout çıktısı arabelleğe alınır ve tamamı {code}Url::filterHtml(){/code} üzerinden geçer — site içi bağlantılar yalnızca pseudo-static olmayan modda değiştirilir.
+
+{code}Response::viewPartial(){/code} birinci ve ikinci adımları uygular, Layout ile sarmalamaz ve doğrudan bir dize döndürür. Eklenti kendine parça oluştururken bunu kullanır.
+
+:: Hook hangi adımda çalışır
+
+::table
+| Hook | Zamanlama |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | Kontrolörde, oturum değişikliğinden önce ve sonra |
+| {code}nav.items{/code} | Layout, {code}Nav::items(){/code} çağırdığında |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | Layout işlenirken (tema tarafından çağrılır) |
+| {code}footer.links{/code} / {code}footer.html{/code} | {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | Ana sayfa işlenirken |
+| {code}admin.*{/code} | {code}/api/admin/*{/code} veri döndürmeden önce |
+| {code}meta.tags{/code} | head içindeki meta birleştirildikten sonra |
+::end
+
+Tam liste için {link:../hooks/index.md|hook referansına} bakın.
+
+:: Sorun giderme sırası
+
+Bir sorun oluştuğunda önce hangi adımda olduğunu bulun:
+
+::table
+| Belirti | Yaklaşık hangi adım |
+| --- | --- |
+| Sürekli {code}/activate{/code} adresine 302 | 9. adım, e-posta kapısı |
+| Sürekli {code}/recovery/secure{/code} adresine 302 | 9. adım, kurtarma modu |
+| 404 ama adres doğru | 11. adımda eşleşme yok (eklenti rotası kayıtlı değil mi? pseudo-static ayarlanmamış mı?) |
+| 500 ve sayfa yalnızca düz metin | {code}ErrorPage{/code} devreye girer; hata günlüğüne bakın |
+| Stiller yüklenmiyor | 1. adım (nginx, {code}/plugin-assets/{/code} yolunu engelliyor) veya 13. adım (kaynak kaydedilmemiş) |
+| Site içi bağlantıların tümü {code}?page={/code} biçimine dönüştü | Pseudo-static olmayan mod açık; bu normaldir |
+::end

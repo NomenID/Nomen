@@ -1,0 +1,102 @@
+<h1>Criar uma aparência</h1>
+
+Uma aparência define o visual do site; ela não toca nas rotas nem nos dados. Uma aparência é um diretório {code}skins/<slug>/{/code} com um {code}skin.json{/code} dentro.
+
+Este artigo começa pelo esqueleto. Os próximos falam, respectivamente, de leiautes, sobrescrita de templates, recursos estáticos e publicação de versões.
+
+:: 1. Obter o esqueleto
+
+::code bash
+git clone https://github.com/NomenID/skin-skeleton skins/example
+::end
+
+O esqueleto traz os três leiautes, além do fragmento de rodapé e dos dois arquivos de idioma:
+
+::code
+example/
+├── skin.json
+├── layouts/
+│   ├── default.php     普通页面（首页、登录、文档、特殊页）
+│   ├── app.php         登录后的应用区（Vue 单页外壳）
+│   └── admin-app.php   后台（Vue 单页外壳）
+├── partials/footer.php
+├── i18n/               25 份词条
+└── LICENSE
+::end
+
+Ativação:
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+Para torná-la o visual padrão de um novo site, mude também {code}default{/code} para {code}example{/code}. A escolha pessoal do usuário fica em {code}users.skin{/code},
+e visitantes não autenticados usam {code}default{/code}.
+
+:: 2. Os três leiautes são obrigatórios
+
+::table
+| Leiaute | Quem usa |
+| --- | --- |
+| {code}default{/code} | Todas as páginas renderizadas diretamente: inicial, entrar, cadastrar, documentação, páginas especiais e páginas de plugins |
+| {code}app{/code} | A área do aplicativo após o login (painel, configurações, mensagens); o conteúdo é o ponto de montagem do single-page Vue |
+| {code}admin-app{/code} | O painel administrativo, também single-page em Vue |
+::end
+
+{b}Um leiaute ausente não cai de volta para o núcleo{/b} (o núcleo não tem leiautes), mas sim para o leiaute de mesmo nome da {b}aparência padrão{/b}. Se esta aparência for a própria padrão,
+essa página retorna 500 na hora. Então escreva os três, mesmo que {code}app{/code} / {code}admin-app{/code} sejam só cópias do esqueleto.
+
+:: 3. O que uma aparência pode tocar
+
+::table
+| Pode | Não pode |
+| --- | --- |
+| Mudar leiautes, cores e tipografia | Mudar rotas e a lógica de processamento de POST |
+| Sobrescrever qualquer template do núcleo | Contornar o CSRF |
+| Sobrescrever templates de plugins para que sigam o visual do site | Supor que o plugin está instalado com certeza |
+| Adicionar CSS / JS próprios | Calcular dados de negócio dentro do template |
+::end
+
+Os templates de aparência são PHP carregados diretamente com {code}require{/code} — {b}equivalem a permissões sobre o código do site{/b}. Instalar uma aparência de terceiros exige o mesmo cuidado que instalar um plugin de terceiros.
+
+:: 4. Primeira alteração
+
+Altere a seção {code}<header>{/code} em {code}layouts/default.php{/code} e o efeito aparece na hora; basta salvar e atualizar a página, sem limpar a memória cache.
+
+As cores se ajustam pelas variáveis CSS, não cor por cor:
+
+::code css
+:root {
+    --color-bg: #fbfaf7;
+    --color-bg-secondary: #f3f0e9;
+    --color-text: #23262d;
+    --color-border: #e5e1d8;
+    --color-primary: #2f6b5f;
+}
+::end
+
+Os nomes das variáveis seguem os do núcleo em {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
+{code}--color-border{/code} / {code}--color-primary{/code} etc.; a lista completa está em {link:assets.md|Recursos estáticos}). {b}Não mexa nos arquivos CSS do núcleo{/b} — eles são compartilhados por todas as aparências.
+
+:: 5. Verificação
+
+::* Abra uma vez cada uma destas páginas: a inicial, {code}/login{/code}, {code}/register{/code}, {code}/w/*{/code} (só se Pages estiver instalado) e {code}/special/version{/code}.
+::* Depois de entrar, vá em {code}/dashboard{/code} e {code}/settings{/code} — usam o leiaute {code}app{/code}.
+::* Vá em {code}/admin{/code} — usa o leiaute {code}admin-app{/code}.
+::* Abra uma vez no celular; navegação e tabelas são o que mais quebra.
+::* Mude uma vez para o árabe e veja se o RTL não inverte algo errado.
+
+:: 6. Antes de começar, leia estes três artigos
+
+::table
+| O que você quer ver | Onde |
+| --- | --- |
+| Quais ganchos ajustar no leiaute e quais variáveis existem | {link:layouts.md|Leiautes} |
+| A ordem de busca ao sobrescrever templates | {link:templates.md|Sobrescrita de templates} |
+| Onde colocar CSS / JS e como os endereços de recursos são gerados | {link:assets.md|Recursos estáticos} |
+| As regras de publicação de versões e ativação | {link:release.md|Publicação} |
+::end

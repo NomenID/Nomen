@@ -1,0 +1,51 @@
+<h1>Site Notice: barra de aviso da página de login</h1>
+
+Pendura um aviso abaixo do cabeçalho da página de login e da página de registro. O site de demonstração oficial o usa para explicar que «as contas deste site pertencem apenas a este site, não ao CaelLabID».
+
+{b}Não é distribuído com o pacote de lançamento{/b}. O texto está escrito no código e é para o site de demonstração; outros sites devem alterar o texto ou escrever um próprio.
+
+:: Instalar
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'site-notice'],
+::end
+
+Requer núcleo {b}≥ 1.5.0{/b}.
+
+:: O que ele faz
+
+Engata em {code}auth.notice{/code}: emite um fragmento de HTML abaixo do cabeçalho das páginas de login / registro. Se alguém já escreveu conteúdo, ele não sobrescreve (retorna o valor original).
+
+Também registra o gancho {code}homepage.notice{/code}, mas o {b}núcleo atualmente não dispara esse evento{/b}, ou seja, ele dorme — o aviso da página inicial vai por outro caminho (o item de configuração «Página inicial» na área administrativa); não espere que este plugin exiba algo na página inicial.
+
+:: Alterar o texto
+
+O texto está em {code}src/Plugin.php{/code}, como uma chave {code}t(){/code}:
+
+::code php
+t('This is a demo site. Accounts created here belong to this site only, not to CaelLabID.')
+::end
+
+Para alterá-lo, é preciso alterar também as 25 entradas sob {code}i18n/{/code} (a chave é exatamente essa frase em inglês). Depois da alteração, execute:
+
+::code bash
+php docs-internal/i18n/extract.php --check
+::end
+
+:: Estilo
+
+{code}assets/notice.css{/code}: toma as cores de variáveis do site e acompanha os temas claro e escuro. Para mudar a aparência, edite este arquivo; para aparências diferentes por página, as classes passadas são {code}site-notice{/code} e {code}site-notice--plain{/code}.
+
+:: Armadilhas
+
+::* {b}Não use como um sistema real de avisos{/b}. Ele só aparece nas páginas de login / registro, não tem botão «fechar» e não rastreia o «lido». Para avisos, escreva seu próprio gancho {code}auth.notice{/code} ou use o item da página inicial na área administrativa.
+::* {b}Ao desativar o plugin, o aviso desaparece imediatamente{/b}, sem precisar limpar o cache.
+::* {b}O domínio no texto{/b} ({code}id.caellab.com{/code}) está fixo no código; se o site trocar de domínio, é preciso alterá-lo.
+
+:: Usar como modelo
+
+Se quiser escrever seu próprio plugin de aviso, este é o menor exemplo completo: um gancho + um CSS + 25 entradas, sem rotas, sem tabelas. Copiá-lo e alterar o texto é mais rápido do que começar de um esqueleto.

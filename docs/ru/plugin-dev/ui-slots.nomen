@@ -1,0 +1,91 @@
+<h1>Слоты интерфейса</h1>
+
+На страницах входа, регистрации и двухэтапной проверки ядра оставлено несколько пустых слотов. Плагину достаточно вставить туда HTML — не нужно править страницы Vue ядра и поддерживать форк фронтенда.
+
+:: Доступные слоты
+
+::table
+| Название | Расположение |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | Над главной кнопкой страницы входа (общий для трёх панелей: пароль, код из письма и биометрия) |
+| {code}auth.register.before_submit{/code} | Над кнопкой «Завершить регистрацию» на последнем шаге формы регистрации (рендерится только на этом шаге) |
+| {code}auth.2fa.before_submit{/code} | Над главной кнопкой страницы двухэтапной проверки |
+::end
+
+:: Контракт
+
+Ядро рендерит на странице пустой контейнер:
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+При монтировании и размонтировании на {code}document{/code} отправляются два события:
+
+::table
+| Событие | {code}detail{/code} | Когда |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | После попадания слота в DOM |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | Перед удалением слота |
+::end
+
+Скрипт плагина подключается через {code}Plugins::script('<slug>', 'js/your-slot.js'){/code}. Внутри скрипта:
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: Примечания
+
+::* {b}На странице входа три элемента с одинаковым именем{/b} (панели пароля, кода из письма и биометрии), но одновременно монтируется только текущая панель. При переключении панели сначала отправляется {code}nomen:slot-unmount{/code}, затем {code}nomen:slot{/code} для новой панели — обязательно выполняйте очистку в unmount.
+::* {b}Скрипт может загрузиться позже ядра{/b}: в этом случае сначала просканируйте существующие слоты через {code}querySelectorAll('[data-nomen-slot="..."]'){/code}.
+::* {b}Слоты по умолчанию пусты{/b}: не рассчитывайте, что плагин точно существует; ядро не выдаёт ошибку из-за пустого слота.
+::* Внешняя обёртка слота — {code}display: contents{/code}, поэтому содержимое плагина напрямую участвует в раскладке родителя; не рассчитывайте, что это блочный контейнер.
+::* Монтируйте только свой интерфейс; не заменяйте и не удаляйте формы и кнопки ядра.
+
+Новые слоты добавляются в эту таблицу; плагинам не следует угадывать имена {code}data-*{/code}.

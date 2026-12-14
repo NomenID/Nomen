@@ -1,0 +1,106 @@
+<h1>เส้นทางของคำขอหนึ่งคำขอ</h1>
+
+ตั้งแต่ผู้เยี่ยมชมคลิกที่ลิงก์จนกระทั่งเบราว์เซอร์ได้รับ HTML มีขั้นตอนที่ตายตัวประมาณสิบกว่าขั้น เมื่อตรวจสอบปัญหา “ทำไมตรงนี้ไม่ทำงาน” หรือ “ทำไมถูกส่งไปหน้าอื่น” การไล่ตามลำดับนี้จะเร็วกว่าการเติม {code}var_dump{/code} ไปทั่วโค้ด
+
+:: ขั้นตอน
+
+::table
+| # | ที่ไหน | ทำอะไร |
+| --- | --- | --- |
+| 1 | nginx | ไฟล์สแตติกถูกส่งตรง ๆ {code}try_files{/code} ส่งคำขอที่เหลือไปยัง {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | ตรวจสอบว่าติดตั้งแล้วหรือยัง หากยังไม่ติดตั้งจะ 302 ไปที่ {code}/nomen-install/{/code} |
+| 3 | ที่เดียวกัน | โหลด {code}src/I18n.php{/code} ฟังก์ชัน {code}t(){/code} ระดับ global ถูกนิยามที่นี่ |
+| 4 | ที่เดียวกัน | ส่งออก response header ด้านความปลอดภัย (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | อ่าน cookie กู้คืนเซสชัน พิจารณาตาม {code}login_ttl{/code} / {code}login_max_ttl{/code} ว่าต้องต่ออายุหรือไม่ |
+| 6 | {code}I18n::init(){/code} | กำหนดภาษา: {code}?lang{/code} > ค่ากำหนดของบัญชี > cookie > เบราว์เซอร์ > ค่าเริ่มต้นของไซต์ |
+| 7 | {code}Plugins::boot(){/code} | อ่าน {code}config/plugins.php{/code} ตรวจสอบ {code}requires{/code} ลงทะเบียน autoload / ฮุก / หน้าพิเศษ / หน้าหลังบ้าน / mount point แล้วเรียก {code}boot{/code} ของแต่ละปลั๊กอิน |
+| 8 | แกนหลัก {code}Nav::add(){/code} ฯลฯ | ลงทะเบียนเมนูนำทางหลักและเมนูหลังบ้าน |
+| 9 | เกตสองตัว | อีเมลยังไม่ยืนยัน → {code}/activate{/code}; โหมดกู้คืน → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | เส้นทางของปลั๊กอินถูกเติมก่อน เส้นทางของแกนหลักเติมทีหลัง (แกนหลักทับถ้าชื่อเดียวกัน) เส้นทางของหน้าปลั๊กอินฝั่งหลังบ้านอยู่ก่อนเส้นทางของแกนหลัก |
+| 11 | {code}Router::dispatch(){/code} | ตรงแบบแม่นยำ → ตรงแบบมีพารามิเตอร์ → ไม่ตรงเลยให้ 404 |
+| 12 | คอนโทรลเลอร์ | สืบค้นฐานข้อมูล ตรวจสอบ CSRF เตรียมข้อมูล |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} หาเทมเพลต → เรนเดอร์เป็น {code}$content{/code} → {code}Skins::layoutFile(){/code} หา layout → ส่งออก |
+| 14 | {code}Url::filterHtml(){/code} | ในโหมดที่ไม่ใช้ pseudo-static จะแก้ลิงก์ภายในไซต์ แล้วส่งต่อให้เบราว์เซอร์ |
+::end
+
+:: เกตสองตัว (ขั้นตอนที่ 9)
+
+ทั้งสองส่วนนี้ทำงาน{b}ก่อน{/b}การกำหนดเส้นทาง ดังนั้นหน้าเพจของปลั๊กอินก็อยู่ในขอบเขตการควบคุมของมันด้วย
+
+{b}เกตตรวจสอบอีเมล{/b}: บัญชีที่เข้าสู่ระบบแล้วแต่ยังไม่เคยยืนยันที่อยู่รับอีเมลใด ๆ จะถูก 302 ไปที่ {code}/activate{/code} ยกเว้นหน้าเพจของขั้นตอนการเปิดใช้งานเอง
+บัญชีขาวคือ {code}/activate*{/code}, {code}/logout{/code} และ {code}/settings/emails/verify*{/code}
+
+สองข้อยกเว้นไม่ถูกบล็อก:
+
+::* {code}/nomen-api*{/code}: API ของไซต์พิจารณาสิทธิ์ด้วยโทเคนของตัวเอง หากถูกส่งไปหน้าเปิดใช้งาน จะไม่สามารถเข้าถึงด้วยโปรแกรมได้
+::* {code}/.well-known/openid-configuration{/code} และ {code}/oidc/*{/code}: เอกสาร discovery และกุญแจสาธารณะของ OIDC ต้องเข้าถึงได้โดยไม่ระบุตัวตน
+
+{b}เกตโหมดกู้คืน{/b}: เมื่อบัญชีเข้าสู่ขั้นตอนการซ่อมแซมด้านความปลอดภัย {b}GET แบบหน้าเพจ{/b} ทั้งหมดจะถูกดึงกลับไปที่ {code}/recovery/secure{/code} อนุญาตเฉพาะ
+{code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}
+POST / AJAX ไม่ถูกบล็อก — การดำเนินการซ่อมแซมเองเป็น POST ถ้าบล็อกแล้วอินเทอร์เฟซก็จะใช้งานไม่ได้
+
+ตรวจสอบสองสถานะนี้เองในปลั๊กอิน:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: ลำดับการกำหนดเส้นทาง
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+เส้นทางของปลั๊กอินถูกลงทะเบียนก่อน แต่แกนหลักที่ลงทะเบียนทีหลังจะใช้{b}เส้นทางที่ตรงแบบแม่นยำและชื่อเดียวกัน{/b}เพื่อทับมัน ดังนั้น:
+
+::* ปลั๊กอินไม่สามารถทับจุดเข้าของแกนหลักอย่าง {code}/login{/code}, {code}/oauth/*{/code} ได้ นี่คือสิ่งที่ตั้งใจไว้;
+::* ในทางกลับกัน ปลั๊กอินสามารถใช้เส้นทาง wildcard ที่กว้างมากเพื่อดักจับที่อยู่จำนวนมาก อย่าทำแบบนั้น
+
+:: การเรนเดอร์
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: สกินปัจจุบัน → สกินเริ่มต้น → {code}templates/{/code} ของแกนหลัก
+::# หลัง {code}extract($data){/code} แล้ว {code}require{/code} เทมเพลต และบัฟเฟอร์เป็น {code}$content{/code}
+::# {code}Skins::layoutFile('default'){/code}: สกินปัจจุบัน → {b}สกินเริ่มต้น{/b} (ไม่มีตัวสำรองจากแกนหลัก ดังนั้นสกินต้องมีสาม layout ของตัวเอง)
+::# บัฟเฟอร์เอาต์พุตของ layout แล้วส่งทั้งส่วนผ่าน {code}Url::filterHtml(){/code} — แก้ลิงก์ภายในไซต์เฉพาะในโหมดที่ไม่ใช้ pseudo-static เท่านั้น
+
+{code}Response::viewPartial(){/code} ทำขั้นตอนที่หนึ่งและสอง ไม่ครอบ layout และคืนสตริงโดยตรง ใช้สิ่งนี้เมื่อปลั๊กอินประกอบชิ้นส่วนสำหรับตัวเอง
+
+:: ฮุกอยู่ที่ขั้นตอนใด
+
+::table
+| ฮุก | จังหวะ |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | ในคอนโทรลเลอร์ ก่อนและหลังการเปลี่ยนแปลงเซสชัน |
+| {code}nav.items{/code} | เมื่อ layout เรียก {code}Nav::items(){/code} |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | เมื่อ layout กำลังเรนเดอร์ (เรียกโดยสกิน) |
+| {code}footer.links{/code} / {code}footer.html{/code} | {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | เมื่อเรนเดอร์หน้าแรก |
+| {code}admin.*{/code} | ก่อนที่ {code}/api/admin/*{/code} จะคืนข้อมูล |
+| {code}meta.tags{/code} | หลังจาก meta ใน head ประกอบเสร็จ |
+::end
+
+รายการทั้งหมดดู {link:../hooks/index.md|อ้างอิงฮุก}
+
+:: ลำดับการตรวจสอบปัญหา
+
+เมื่อเกิดปัญหา ให้หาตำแหน่งก่อนว่าอยู่ในขั้นตอนใด:
+
+::table
+| อาการ | ประมาณอยู่ที่ขั้นตอนใด |
+| --- | --- |
+| 302 ไปที่ {code}/activate{/code} ตลอด | เกตอีเมลที่ขั้นตอนที่ 9 |
+| 302 ไปที่ {code}/recovery/secure{/code} ตลอด | โหมดกู้คืนที่ขั้นตอนที่ 9 |
+| 404 แต่ที่อยู่ถูกต้อง | ขั้นตอนที่ 11 ไม่ตรงกับอะไร (เส้นทางปลั๊กอินไม่ลงทะเบียน? ไม่ได้ตั้งค่า pseudo-static?) |
+| 500 และหน้าเพจมีแค่ข้อความล้วน | {code}ErrorPage{/code} รับมือสุดท้าย ดูบันทึกข้อผิดพลาด |
+| สไตล์ไม่โหลด | ขั้นตอนที่ 1 (nginx บล็อก {code}/plugin-assets/{/code}) หรือขั้นตอนที่ 13 (ทรัพยากรไม่ลงทะเบียน) |
+| ลิงก์ภายในไซต์ทั้งหมดกลายเป็น {code}?page={/code} | โหมดที่ไม่ใช้ pseudo-static เปิดอยู่ เป็นเรื่องปกติ |
+::end

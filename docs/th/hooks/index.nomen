@@ -1,0 +1,138 @@
+<!-- docgen: plain markdown -->
+# เอกสารอ้างอิงฮุก
+
+คำอธิบายของฮุกอยู่ใน `docs-internal/docmeta/hooks.json`; หน้านี้ถูกสร้างขึ้นจากไฟล์นั้นร่วมกับจุดเรียกใช้ในโค้ด `--check` จะตรวจสอบทั้งสองทิศทาง: ฮุกที่ไม่พบในโค้ด และฮุกที่มีอยู่ในโค้ดแต่ไม่ถูกลงทะเบียน จะรายงานข้อผิดพลาดทั้งคู่
+
+| ฮุก | ประเภท | จุดเรียกใช้ |
+|---|---|---|
+| [auth.human_check](auth.md) | filter | 1 จุด |
+| [auth.login.failed](auth.md) | run | 1 จุด |
+| [auth.login.pre](auth.md) | filter | 1 จุด |
+| [auth.notice](auth.md) | filter | 2 จุด |
+| [auth.page](auth.md) | run | 3 จุด |
+| [auth.register.pre](auth.md) | filter | 1 จุด |
+| [user.avatar.changed](auth.md) | run | 1 จุด |
+| [user.deleted](auth.md) | run | 2 จุด |
+| [user.email.changed](auth.md) | run | 1 จุด |
+| [user.login.succeeded](auth.md) | run | 1 จุด |
+| [user.logout](auth.md) | run | 1 จุด |
+| [user.password.change.pre](auth.md) | filter | 3 จุด |
+| [user.password.changed](auth.md) | run | 3 จุด |
+| [user.profile.changed](auth.md) | run | 1 จุด |
+| [user.registered](auth.md) | run | 3 จุด |
+| [oauth.authorize.approved](oauth.md) | run | 2 จุด |
+| [oauth.authorize.quick](oauth.md) | filter | 1 จุด |
+| [oauth.authorize.quick.settings](oauth.md) | filter | 1 จุด |
+| [oauth.scopes](oauth.md) | filter | 1 จุด |
+| [oauth.token.issued](oauth.md) | run | 2 จุด |
+| [oauth.token.revoked](oauth.md) | run | 1 จุด |
+| [oidc.claims](oauth.md) | filter | 1 จุด |
+| [userinfo.claims](oauth.md) | filter | 1 จุด |
+| [footer.html](render.md) | filter | 1 จุด |
+| [footer.links](render.md) | filter | 1 จุด |
+| [layout.body.end](render.md) | filter | ฝั่งส่วนขยาย |
+| [layout.body.start](render.md) | filter | ฝั่งส่วนขยาย |
+| [layout.head](render.md) | filter | ฝั่งส่วนขยาย |
+| [meta.robots](render.md) | filter | 1 จุด |
+| [meta.tags](render.md) | filter | 1 จุด |
+| [nav.items](render.md) | filter | 1 จุด |
+| [viewer.props](render.md) | filter | 1 จุด |
+| [homepage.links](home.md) | filter | 1 จุด |
+| [homepage.sections](home.md) | filter | 1 จุด |
+| [admin.apps.detail](admin.md) | filter | 1 จุด |
+| [admin.apps.list](admin.md) | filter | 1 จุด |
+| [admin.dashboard.cards](admin.md) | filter | 1 จุด |
+| [admin.dashboard.data](admin.md) | filter | 1 จุด |
+| [admin.dashboard.news](admin.md) | filter | 1 จุด |
+| [admin.dashboard.online](admin.md) | filter | 1 จุด |
+| [admin.dashboard.recent_logs](admin.md) | filter | 1 จุด |
+| [admin.dashboard.site](admin.md) | filter | 1 จุด |
+| [admin.dashboard.stats](admin.md) | filter | 1 จุด |
+| [admin.logs.rows](admin.md) | filter | 1 จุด |
+| [admin.menu.items](admin.md) | filter | 1 จุด |
+| [admin.mounts.list](admin.md) | filter | 1 จุด |
+| [admin.permissions.grid](admin.md) | filter | 1 จุด |
+| [admin.plugin.page.body](admin.md) | filter | 1 จุด |
+| [admin.recovery.detail](admin.md) | filter | 1 จุด |
+| [admin.settings.data](admin.md) | filter | 1 จุด |
+| [admin.settings.saved](admin.md) | run | 1 จุด |
+| [admin.shell.props](admin.md) | filter | 1 จุด |
+| [admin.site_health.tests](admin.md) | filter | 1 จุด |
+| [admin.user.created](admin.md) | run | 1 จุด |
+| [admin.user.detail](admin.md) | filter | 1 จุด |
+| [admin.user.groups_changed](admin.md) | run | 1 จุด |
+| [admin.user.role_changed](admin.md) | run | 2 จุด |
+| [admin.user.status_changed](admin.md) | run | 2 จุด |
+| [admin.users.data](admin.md) | filter | 1 จุด |
+| [admin.users.filters](admin.md) | filter | 1 จุด |
+| [admin.users.query](admin.md) | filter | 1 จุด |
+| [admin.users.rows](admin.md) | filter | 1 จุด |
+| [admin.users.sorts](admin.md) | filter | 1 จุด |
+| [request.before](lifecycle.md) | run | 1 จุด |
+| [route.not_found](lifecycle.md) | run | 1 จุด |
+| [activity.levels](content.md) | filter | 1 จุด |
+| [api.request](content.md) | filter | 1 จุด |
+| [api.response](content.md) | filter | 1 จุด |
+| [api.siteinfo](content.md) | filter | 1 จุด |
+| [bot.action](content.md) | filter | 1 จุด |
+| [bot.action.approval](content.md) | filter | 2 จุด |
+| [bot.approval.decide](content.md) | run | 1 จุด |
+| [bot.approval.ttl](content.md) | filter | 1 จุด |
+| [bot.clients](content.md) | filter | 1 จุด |
+| [bot.event](content.md) | run | 1 จุด |
+| [bot.key.create](content.md) | filter | 1 จุด |
+| [bot.key.created](content.md) | run | 1 จุด |
+| [bot.key.deleted](content.md) | run | 1 จุด |
+| [bot.key.revoked](content.md) | run | 1 จุด |
+| [bot.key.updated](content.md) | run | 1 จุด |
+| [bot.resource.allowed](content.md) | filter | 1 จุด |
+| [bot.resources](content.md) | filter | 1 จุด |
+| [bot.scopes](content.md) | filter | 1 จุด |
+| [bot.verify](content.md) | filter | 1 จุด |
+| [gate.check](content.md) | filter | 1 จุด |
+| [http.headers](content.md) | filter | 1 จุด |
+| [login.methods](content.md) | filter | 1 จุด |
+| [nomencode.cache.key](content.md) | filter | 1 จุด |
+| [nomencode.cache.ttl](content.md) | filter | 1 จุด |
+| [nomencode.directives](content.md) | filter | 1 จุด |
+| [nomencode.functions](content.md) | filter | 1 จุด |
+| [nomencode.link](content.md) | filter | 1 จุด |
+| [nomencode.link.cache.key](content.md) | filter | 1 จุด |
+| [nomencode.link.cache.ttl](content.md) | filter | 1 จุด |
+| [nomencode.parse](content.md) | filter | 1 จุด |
+| [nomencode.render](content.md) | filter | 1 จุด |
+| [nomencode.render.cache.key](content.md) | filter | 1 จุด |
+| [nomencode.render.cache.ttl](content.md) | filter | 1 จุด |
+| [nomencode.tags](content.md) | filter | 1 จุด |
+| [nomencode.template](content.md) | filter | 1 จุด |
+| [nomencode.template.signature](content.md) | filter | 1 จุด |
+| [pages.admin.editor.extras](content.md) | filter | ฝั่งส่วนขยาย |
+| [pages.content.before_save](content.md) | filter | ฝั่งส่วนขยาย |
+| [pages.content.deleted](content.md) | run | ฝั่งส่วนขยาย |
+| [pages.content.saved](content.md) | run | ฝั่งส่วนขยาย |
+| [plugin.disabled](content.md) | run | 1 จุด |
+| [plugin.enabled](content.md) | run | 1 จุด |
+| [plugin.installed](content.md) | run | 1 จุด |
+| [plugin.settings.saved](content.md) | run | 1 จุด |
+| [plugin.uninstalled](content.md) | run | 1 จุด |
+| [plugin.upgraded](content.md) | run | 1 จุด |
+| [recovery.review.pre](content.md) | filter | 1 จุด |
+| [recovery.submit.pre](content.md) | filter | 1 จุด |
+| [response.html](content.md) | filter | 1 จุด |
+| [response.minify](content.md) | filter | 1 จุด |
+| [robots.txt](content.md) | filter | 1 จุด |
+| [schedule.budget](content.md) | filter | 1 จุด |
+| [schedule.enqueued](content.md) | run | 1 จุด |
+| [schedule.handlers](content.md) | filter | 1 จุด |
+| [schedule.run.after](content.md) | run | 1 จุด |
+| [schedule.run.before](content.md) | run | 1 จุด |
+| [schedule.task.after](content.md) | run | 2 จุด |
+| [schedule.task.before](content.md) | run | 2 จุด |
+| [schedule.tasks](content.md) | filter | 1 จุด |
+| [sitemap.xml](content.md) | filter | 1 จุด |
+| [sudo.commands](content.md) | filter | 1 จุด |
+| [update.completed](content.md) | run | 1 จุด |
+| [update.preflight](content.md) | filter | 1 จุด |
+| [email.sending](notify.md) | filter | 1 จุด |
+| [email.sent](notify.md) | run | 1 จุด |
+| [notification.created](notify.md) | run | 1 จุด |

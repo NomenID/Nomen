@@ -1,0 +1,176 @@
+<h1>Şablonlar ve kaynaklar</h1>
+
+Eklentinin HTML'i için yalnızca iki yol var: {code}templates/{/code} içindeki PHP dosyaları ya da işleyici fonksiyonunda doğrudan string birleştirmek. {b}Yirmi satırı aşan HTML'i birleştirmeyin{/b}
+şablona koyun; tema da onu geçersiz kılabilir.
+
+:: Şablonlar
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        面板正文
+│   └── list.php          列表页
+├── layouts/
+│   └── wide.php          插件自带的布局（可选）
+└── assets/
+    └── example.css
+::end
+
+Oluşturma (render):
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+::end
+
+{code}@{/code} işaretinin ardından eklentinin slug'ı gelir. Şablonda kullanabileceğiniz değişkenler, ikinci parametre dizisinin anahtarlarıdır ({code}extract(){/code} uygulanmıştır), yani:
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+
+Dosyanın başındaki {code}@var{/code} yorumu insanlar içindir, zorunlu değildir; ama PHP düzenleyicisi ona bakıp tamamlama önerir, yazmaya değer.
+
+{b}Tüm çıktılar kaçışlanmalıdır (escape).{/b} Şablonlar salt PHP'dir, otomatik kaçışlama katmanı yoktur; {code}<?= $row['title'] ?>{/code} tam da XSS demektir.
+
+::: Tema geçersiz kılabilir
+
+Arama sırası ({code}Skins::template(){/code}):
+
+::# Mevcut tema {code}skins/<skin>/templates/@example/list.php{/code}
+::# Varsayılan tema {code}skins/<skin>/templates/@example/list.php{/code}
+::# Eklentinin kendisi {code}plugins/example/templates/list.php{/code}
+
+Eklentinin kendi düzenleri için de aynı şey geçerli; tema {code}skins/<skin>/layouts/@example/wide.php{/code} yoluna koyar. Yani eklenti içeriği, tema görünümü yönetir;
+site yöneticisi temayı değiştirdiğinde eklenti sayfaları da ona uyar.
+
+::: Ortak parçaları kendin kopyalama
+
+Sitede hazır olan parçalar için çekirdeğin sunduklarını kullanın, eklenti içinde bir kopya daha oluşturmayın:
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+::end
+
+{code}Skins::template(){/code} bir yol döndürür; {code}require{/code} ile içeri alın, değişkenleri geçerli kapsamdan alır. Tema bu parçaları da geçersiz kılabilir.
+
+:: Statik kaynaklar
+
+{code}plugins/example/assets/{/code} klasörüne koyun; çekirdeğin önceden kaydettiği {code}/plugin-assets/<slug>/<path>{/code} üzerinden sunulur.
+
+Öncelikle manifest'te bildirin; düzen bunları otomatik ekler, ayrıca bağımlılıkları ve hangi sayfalarda yükleneceğini de açıkça yazabilirsiniz:
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+
+{code}when{/code} bir yol joker karakteridir (wildcard); boş bırakılırsa tüm site geçerli olur. Alan ayrıntıları için bkz. {link:manifest.md#assets|manifest alanları}.
+
+Yüklenecek şeyi çalışma zamanındaki değere göre belirlemeniz gerekiyorsa {code}boot{/code} içinde kaydedin:
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+
+İki yöntem birleştirilir ve yinelenenler ayıklanır; manifest'te bildirilenler önce gelir.
+
+Bir kaynağın adresini almak için (şablonda {code}<img>{/code} etiketini elle yazarken):
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+
+{code}assetUrl(){/code} şu adresi üretir: {code}/plugin-assets/example/icon.svg?v=<içerik hash'inin ilk 8 karakteri>{/code}—dosya değişince adres de değişir, {code}?v={/code} değerini elle güncellemeniz gerekmez.
+
+::: Neler sunulabilir
+
+::table
+| Tür | Uzantı |
+| --- | --- |
+| Stil | css |
+| Betik | js |
+| Görsel | svg png jpg jpeg gif webp ico |
+| Yazı tipi | woff woff2 ttf |
+| Veri | json |
+::end
+
+Diğer tüm türler her zaman 404 döner. {code}.php{/code}, {code}.sql{/code}, {code}.env{/code} gibi dosyalar asla sunulamaz; yol da {code}assets/{/code} dışına çıkamaz.
+
+Kaynak yanıtları {code}Cache-Control: public, max-age=604800{/code} başlığını taşır (7 gün). {b}Dosya değiştiğinde ama sürüm numarası değişmediğinde{/b} CDN ve tarayıcı hâlâ eski sürümü kullanabilir;
+{code}assetUrl(){/code} içindeki mtime tabanlı sürüm numarası bunu çözer; adresi elle yazıyorsanız {code}?v=<8 haneli rastgele>{/code} ekleyin.
+
+::: CSS'te sitenin değişkenlerini kullanma
+
+Eklenti stilleri sitenin açık/koyu temasını izlemeli, renkleri sabitlemeyin (hardcode):
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+
+{code}var(){/code} işlevinin ikinci parametresi yedek değerdir; tema bu değişkeni tanımlamamışsa onu kullanır. Tam değişken listesi için bkz. {link:../skin-dev/assets.md|temanın statik kaynakları}.
+Marka rengi yalnızca vurgu için kullanılır, tüm alanı boyamayın.
+
+:: Başka bileşenlere yetenek ekleme
+
+Bir durumda eklenti sayfa üretmez; çekirdekteki bir bileşene yetenek ekler. Kural şudur: {b}global nesne + yetenek tespiti{/b}; çekirdek bulamazsa geriye düşer (degrade olur):
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+    }
+};
+::end
+
+Çekirdek tarafı:
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // 用插件给的能力
+} else {
+    // 降级：显示文字让用户手动输
+}
+::end
+
+Mevcut örnek {code}totp-qr{/code} eklentisidir: iki adımlı doğrulamanın QR kodunu tarayıcıda çizer, gizli anahtar siteden çıkmaz; eklenti kurulu değilken ayarlar sayfası yalnızca anahtar metnini gösterir.
+Bu tür eklentileri yazarken şunu unutmayın: {b}çekirdek sizin varlığınızdan haberdar olmasa da çalışabilmelidir{/b}; eklenti yokken beyaz ekran kalmasın.
+
+:: Kontrol listesi
+
+::* [ ] Şablondaki her {code}<?={/code} bir {code}htmlspecialchars(){/code} çağrısıyla kaçışlanmış
+::* [ ] {code}@<slug>{/code} klasör adıyla eşleşiyor
+::* [ ] Kaynaklar {code}Plugins::style(){/code} / {code}script(){/code} ile kayıtlı; şablonda elle {code}<link>{/code} yazılmamış
+::* [ ] Renkler CSS değişkenlerinden geliyor; açık ve koyu tema denenmiş
+::* [ ] Telefonda açılıp kontrol edilmiş (eklentinin liste sayfası en kolay yatay taşan sayfadır)

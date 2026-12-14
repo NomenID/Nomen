@@ -1,0 +1,223 @@
+<h1>หน้าแอดมิน</h1>
+
+เชลล์ของแอดมินเป็นแอปพลิเคชัน Vue แบบหน้าเดียว ส่วนหน้าเพจของปลั๊กอินยังเป็น{b}HTML ที่เซิร์ฟเวอร์ส่งกลับ{/b}: ฟรอนต์เอนด์ดึง {code}{title, description, tabs, body}{/code} จาก {code}/api/admin/plugin/<slug>{/code} แล้วใส่ {code}body{/code} ลงในแผงควบคุม ดังนั้นปลั๊กอินไม่ต้องเข้าใจ Vue แค่ส่ง HTML ออกมาก็พอ
+
+:: การลงทะเบียน
+
+เขียนในไฟล์ manifest:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+หรือเขียนโค้ดใน {code}boot{/code} (เทียบเท่า):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| ฟิลด์ | คำอธิบาย |
+| --- | --- |
+| {code}title{/code} | ชื่อหน้า เขียนเป็นประโยคภาษาอังกฤษต้นฉบับ ตอนเรนเดอร์ผ่าน {code}t(){/code} |
+| {code}description{/code} | บรรทัดคำอธิบายใต้ชื่อหน้า ผ่าน {code}t(){/code} เช่นกัน |
+| {code}handler{/code} | คืนค่า string HTML |
+| {code}menu{/code} | string = ข้อความเมนู; {code}false{/code} = ไม่เข้าเมนู เข้าถึงได้โดยตรงที่ {code}/admin/<slug>{/code} เท่านั้น |
+| {code}group{/code} | ชื่อกลุ่มแถบด้านข้าง ถ้าไม่เขียนจะเรียงราบไปกับหน้าแกนกลาง |
+| {code}order{/code} | ยิ่งน้อยยิ่งอยู่หน้า หน้าแกนกลางใช้ 10–30 |
+::end
+
+slug ใช้ได้เฉพาะ {code}a-z{/code}, {code}0-9{/code} และยัติภังค์ ถ้าเขียนผิดจะมีรายการหนึ่งในล็อกและหน้าจะไม่ถูกลงทะเบียน
+
+:: แท็บ
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+เมื่อมี {code}tabs{/code} จะไม่ใช้ {code}handler{/code} อีกต่อไป ฟรอนต์เอนด์สลับแท็บด้วยการเปลี่ยน {code}?tab=<id>{/code} แล้วดึง JSON ใหม่ ดังนั้น handler ของแต่ละแท็บต้องเรนเดอร์ได้อย่างอิสระ
+
+:: ฟอร์ม
+
+เพิ่ม {code}data-admin-ajax{/code} ให้ฟอร์ม การส่งจะถูกจัดการโดยเชลล์: ส่ง POST ไปที่ {code}action{/code} ของฟอร์ม แล้วเมื่อสำเร็จแผงควบคุมจะรีเฟรชอัตโนมัติ
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* ถ้าอยากให้มีกล่องยืนยันขึ้นมาก่อน: {code}data-admin-confirm="Delete this bookmark?"{/code} (ข้อความจะถูก escape จึงเขียนข้อความตรงๆ ได้เลย)
+::* ถ้าอยากกลับไปหน้าแอดมินหลังประมวลผล: ใส่ {code}<input type="hidden" name="_return" value="admin">{/code} ในฟอร์ม แล้วจัดการเองในคอนโทรลเลอร์
+::* {b}ต้องมี CSRF{/b}: {code}Csrf::field(){/code} จะส่งออกฟิลด์ที่ซ่อนอยู่ ในฟังก์ชันประมวลผลใช้ {code}Csrf::verify(){/code}
+::* ลิงก์ที่ชี้ไป {code}/admin/...{/code} จะถูก SPA จัดการ ลิงก์ภายนอกเพิ่ม {code}target="_blank"{/code}
+
+:: สไตล์
+
+แอดมินมีชุดคลาสมาให้ ใช้ตรงๆ ได้เลย อย่าเขียนชุดใหม่
+
+::table
+| คลาส | ใช้ทำอะไร |
+| --- | --- |
+| {code}a-card{/code} | คอนเทนเนอร์การ์ดสีขาว |
+| {code}a-table{/code} | ตาราง |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | ปุ่ม |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | คอมโพเนนต์ฟอร์ม |
+| {code}a-field{/code} | ตัวห่อเลเบล + คอมโพเนนต์ |
+| {code}a-tabs{/code} | แถบแท็บ |
+| {code}a-empty{/code} | สถานะว่าง |
+::end
+
+ต้องใช้ CSS / JS เพิ่มเติม:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+ทั้งสองอย่างส่งออกเฉพาะในเลย์เอาต์ของแอดมินเท่านั้น พาธเป็นที่อยู่สัมพันธ์กับรากของไซต์ ไม่ใช่ไดเรกทอรีของปลั๊กอิน
+
+:: แก้หน้าแอดมินของแกนกลาง
+
+ทุกรายการในแอดมินเปิด {code}filter{/code} ไว้ ปลั๊กอินเพิ่มข้อมูลได้ (แต่ลบความหมายของฟิลด์แกนกลางไม่ได้):
+
+::table
+| ฮุก | ได้รับอะไร | เพิ่มอะไร |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | รายการเมนูแถบด้านข้าง | รายการเมนูแบบกำหนดเอง (แบบที่ไม่เข้ารีจิสทรี {code}pages{/code}) |
+| {code}admin.dashboard.stats{/code} | ตัวเลขสถิติของหน้าภาพรวม | ตัดบัญชีพิเศษออกตามเกณฑ์ของไซต์ |
+| {code}admin.dashboard.cards{/code} | การ์ดสถิติของหน้าภาพรวม | การ์ดตัวนับของปลั๊กอินเอง |
+| {code}admin.dashboard.online{/code} | ผู้ใช้ออนไลน์ | กรองรายการออนไลน์ |
+| {code}admin.dashboard.recent_logs{/code} | กิจกรรมล่าสุด | กรองล็อกล่าสุด |
+| {code}admin.dashboard.site{/code} | บล็อกข้อมูลไซต์ในหน้าภาพรวม | ส่วนเสริมเช่นสถานะการทำงาน เวอร์ชัน |
+| {code}admin.dashboard.news{/code} | การ์ดข่าวของหน้าภาพรวม | ประกาศ / ข่าวของปลั๊กอินเอง |
+| {code}admin.dashboard.data{/code} | ข้อมูลทั้งหมดของหน้าภาพรวม | ทางเลือกสุดท้าย: แก้ฟิลด์หรือแบ่งหน้า |
+| {code}admin.site_health.tests{/code} | รายการทดสอบสุขภาพไซต์ | การตรวจสุขภาพของปลั๊กอินเอง |
+| {code}admin.users.query{/code} | คิวรีรายการผู้ใช้ | เพิ่ม {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | ตัวเลือกตัวกรองของรายการผู้ใช้ | เพิ่มตัวเลือกตัวกรอง |
+| {code}admin.users.sorts{/code} | ตัวเลือกการเรียงของรายการผู้ใช้ | เพิ่มวิธีเรียงลำดับ |
+| {code}admin.users.rows{/code} | แถวของรายการผู้ใช้ | เพิ่มคอลัมน์ข้อมูลให้ผู้ใช้แต่ละคน |
+| {code}admin.users.data{/code} | ข้อมูลทั้งหมดของรายการผู้ใช้ | ทางเลือกสุดท้าย: แก้ฟิลด์หรือแบ่งหน้า |
+| {code}admin.user.detail{/code} | payload รายละเอียดผู้ใช้ | เพิ่มบล็อกในหน้าดูรายละเอียด |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | รายการ / รายละเอียดแอป | เหมือนข้างบน |
+| {code}admin.logs.rows{/code} | แถวของล็อกกิจกรรม | เหมือนข้างบน |
+| {code}admin.settings.data{/code} | ข้อมูลหน้าตั้งค่า | เพิ่มส่วนในหน้าตั้งค่า |
+| {code}admin.settings.saved{/code} | ค่าตั้งค่าที่บันทึกแล้ว | บันทึกลงฐานข้อมูลหรือล้างแคชตามนั้น |
+| {code}admin.plugin.page.body{/code} | HTML ของหน้าแอดมินปลั๊กอิน | เพิ่มอะไรบางอย่างในหน้าของปลั๊กอินอื่น (ใช้น้อย) |
+::end
+
+::: คิวรีรายการผู้ใช้
+
+{code}admin.users.query{/code} รับ {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code}, {code}limit{/code}, {code}offset{/code} และ {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code} แล้วคืนโครงสร้างเดียวกัน {code}where{/code} เป็นอาร์เรย์ของเศษ SQL และ {code}params{/code} เป็นตัวยึดตำแหน่งแบบมีชื่อ {code}from{/code} กับ {code}order{/code} ถูกแปะลงใน SQL ตามเดิม ปลั๊กอินต้องรับผิดชอบความปลอดภัยเอง เวลากรองด้วยตารางที่เกี่ยวข้องใช้ {code}EXISTS{/code} อย่า JOIN แบบหนึ่ง-ต่อ-หลาย เพราะยอดรวมของการแบ่งหน้าจะซ้ำ เพิ่มตัวเลือกตัวกรองใน {code}admin.users.filters{/code} และในคิวรีให้เพิ่ม {code}where{/code} ที่ตรงกันตาม {code}filter{/code}
+
+::: รูปแบบการทดสอบสุขภาพไซต์
+
+แต่ละรายการที่เพิ่มเข้า {code}admin.site_health.tests{/code}:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} ปลั๊กอินแปลเอง แกนกลางแค่จัดหมวดหมู่และแสดงผล
+
+รายการข่าวในหน้าภาพรวม ({code}admin.dashboard.news{/code}) ใช้ {code}{id, title, date, url, priority, summary}{/code} {code}priority{/code} ใช้ {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} ซึ่งมีผลกับสีป้ายเท่านั้น
+
+เวลเพิ่มฟิลด์ใน {code}admin.users.rows{/code} ระวัง: {b}อย่าใส่ค่าที่อ่อนไหว{/b} เพราะรายการในแอดมินจะถูกส่งออกเป็น CSV
+
+:: ตัวอย่างที่สมบูรณ์
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+ที่อยู่ของ {code}save{/code} ไม่ใช่หน้า {code}/admin/...{/code} แต่เป็น route POST ธรรมดา ลงทะเบียนใน {code}boot{/code}:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+เป้าหมาย POST ของฟอร์มแอดมินเป็นที่อยู่ใดก็ได้ {code}data-admin-ajax{/code} แค่ต้องการให้คืน JSON

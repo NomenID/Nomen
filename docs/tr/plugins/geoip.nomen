@@ -1,0 +1,67 @@
+<h1>GeoIP: IP'ye göre konum sorgulama</h1>
+
+Kayıt sayfası IP'ye göre ülkeyi otomatik doldurur ve etkinlik günlüğü oturum açma konumunu gösterir. MaxMind'in GeoLite2 veritabanı kullanılır; {b}hem veritabanını hem PHP bağımlılıklarını kendiniz kurmanız gerekir{/b}——bunlar yayın paketine dahil değildir.
+
+:: Kurulum
+
+Paketle birlikte gelir ve varsayılan olarak etkindir, ancak {b}bağımlılıklar yokken boşta çalışır{/b}:
+
+::* {code}class_exists(\GeoIp2\Database\Reader::class){/code} false ise → yalnızca «veritabanı kurulu değil» gösterilir, hata verilmez.
+::* mmdb dosyası yoksa → aynı şekilde.
+
+Yani «kuruldu ama hiçbir şey olmuyor» normal bir durumdur, bozuk değildir.
+
+:: Bağımlılıkları kurma
+
+::code bash
+cd /www/wwwroot/<站点>
+composer require geoip2/geoip2:^3.4
+::end
+
+::* {b}2.x kurmayın{/b}: 2.x, {code}names{/code} null olduğunda {code}TypeError{/code} fırlatıp doğrudan fatal verir.
+::* Yurt içi aynayı (mirror) kullanmak çok daha hızlıdır: {code}composer config repos.packagist composer https://mirrors.tencent.com/composer/{/code}.
+::* {b}composer'ı olmayan siteler{/b}: GitHub'dan {code}geoip2/geoip2{/code}, {code}maxmind-db/reader{/code}, {code}maxmind/web-service-common{/code} üç paketi indirip
+   elle {code}vendor/{/code} içine koyun ya da bu eklentiyi hiç kurmayın——zorunlu değildir.
+
+Ardından veritabanını indirin (MaxMind hesabı gerekir; GeoLite2 ücretsizdir):
+
+::code bash
+mkdir -p data
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<你的key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+::end
+
+{b}{code}data/{/code} içine koyun{/b} (varsayılan zaten burasıdır), {code}public/{/code} içine koymayın——bu paralı veridir, herkese açık indirilebilir olmamalıdır.
+
+:: Durumu görüntüleme
+
+Yönetici {code}/special/geoip{/code} adresine gider: PHP kütüphanesinin kurulu olup olmadığını, mmdb yolunu, dosya boyutunu, veritabanı sürümünü ve telif tarihini listeler.
+
+:: Neyi değiştirir
+
+::table
+| Davranış | Açıklama |
+| --- | --- |
+| Kayıt sayfasında ülkeyi otomatik doldurma | Yalnızca {code}country{/code} isteğe bağlı özelliği olan siteleri etkiler ({code}features.country{/code}) |
+| Etkinlik günlüğünde konum gösterme | Oturum açma kayıtlarına ülke / şehir sütunu ekler |
+| Oturum açmayı engellemez | Bulamazsa boş bırakır; kütüphane bozulsa bile giriş yapılamaz olmaz |
+::end
+
+{b}Hesabın ülke alanını değiştirmez{/b}——kullanıcı yine elle değiştirebilir; otomatik doldurma yalnızca kolaylık sağlar.
+
+:: Dikkat edilecekler
+
+::* {b}Veritabanını düzenli güncelleyin{/b}. GeoLite2 haftalık güncellenir; altı ay dokunulmazsa şehir düzeyi konumlandırma sapar. Ayda bir çeken bir cron yazın.
+::* {b}IP, CDN üzerinden geldiğinde hepsi CDN adresi olur{/b}. Önünde Cloudflare varsa {code}real_ip_header CF-Connecting-IP{/code} ayarlanmalıdır;
+   aksi halde tüm ziyaretçiler Cloudflare veri merkezi konumu olarak görünür.
+::* {b}IPv6{/b}: mmdb destekler, ancak günlük tablosundaki {code}ip_address{/code} alanı {code}varchar(45){/code} şeklindedir; 15 yapmayın.
+::* {b}Gizlilik{/b}: IP ile konum belirleme bazı yargı bölgelerinde kişisel veri sayılır; gizlilik politikasında buna değinin.
+
+:: Kontrol listesi
+
+::* [ ] {code}composer require geoip2/geoip2:^3.4{/code} çalıştırıldı
+::* [ ] {code}data/GeoLite2-City.mmdb{/code} mevcut ve 0 bayt değil
+::* [ ] {code}/special/geoip{/code} «hazır» gösteriyor
+::* [ ] CDN gerçek IP'yi iletiyor
+::* [ ] Veritabanını düzenli güncellemenin bir yolu var

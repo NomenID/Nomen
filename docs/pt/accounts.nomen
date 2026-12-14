@@ -1,0 +1,137 @@
+<h1>Contas e login</h1>
+
+Tudo o que envolve uma conta, do registro ao cancelamento: as entradas e as estruturas de dados. Tudo o que quem opera o site precisa saber está aqui.
+
+:: Processo de registro
+
+::code
+填表 → 存 pending_registrations → 发激活邮件 → 点链接 → 建 users 行 → 自动登录
+::end
+
+::* O formulário passa primeiro pela política de e-mail ({code}config/email-policy.php{/code}); domínios reservados e TLDs reservados são rejeitados diretamente.
+::* A idade de consentimento é determinada por {code}config/consent-age.php{/code}; contas abaixo do limite precisam de um responsável legal.
+::* Uma conta permanece em {code}pending_registrations{/code} no máximo pelo prazo de expiração de {code}pending_registrations{/code}; expirado, é limpa automaticamente.
+::* {b}O link de ativação contém um token de uso único{/b}; a conta só é criada após a verificação.
+
+A página de ativação é {code}/activate{/code}; reenviar é {code}POST /activate/send{/code}.
+
+:: Métodos de login
+
+Há cinco métodos principais; a página "Métodos de login" do painel de administração ativa ou desativa cada um, e eles ficam em {code}login.method_*{/code} de {code}site_settings{/code}:
+
+::table
+| Método | Entrada | Dependência |
+| --- | --- | --- |
+| Senha | {code}POST /login{/code} | Nenhuma |
+| Código de e-mail | {code}POST /login/send-code{/code} → {code}/login/code{/code} | SMTP + e-mail verificado |
+| Chave temporária | {code}GET /fast-pass{/code}, {code}POST /login/temp-key{/code} | O usuário gera primeiro na própria página de configurações |
+| Biometria | {code}/biometric/auth/options{/code} → {code}verify{/code} | Navegador com suporte a WebAuthn e usuário com credenciais registradas |
+| Terceiros | {code}/auth/<slug>/redirect{/code} | Um provedor criado no painel de administração |
+::end
+
+Plugins também podem registrar novos métodos de login (o hook {code}login.methods{/code}, por exemplo, o login por código enviado pela API do api-code). Os métodos de plugin aparecem em "Mais opções de login" na página de login e, como os métodos principais, podem ser definidos como padrão; um plugin com a entrada não configurada não é registrado, então não sobra uma opção que não responde ao clique.
+
+{b}Método de login padrão{/b}: definível na página "Métodos de login" do painel de administração ({code}login.default{/code} em {code}site_settings{/code}), e a página de login o recomenda primeiro. Quando o valor deixa de valer (método desativado, provedor desativado, plugin desativado), há um fallback automático na ordem "métodos principais ativados → métodos de plugin".
+
+{b}Pelo menos um método precisa ficar disponível{/b}: se você desativar até não sobrar nenhum, o salvamento retorna 422. Para um login de terceiros contar como "disponível",
+é preciso haver pelo menos um provedor habilitado.
+
+Métodos desativados: não aparecem na página e a API os rejeita diretamente — não há como contornar.
+
+:: Sessões
+
+::table
+| Cenário | Validade |
+| --- | --- |
+| Visitante não logado | 2 horas ({code}session_lifetime{/code}) |
+| Login normal | 30 dias, renovados a cada visita ({code}login_ttl{/code}) |
+| A partir do login | No máximo 90 dias ({code}login_max_ttl{/code}) |
+| Com "este é um dispositivo público" marcado | Cookie de sessão do navegador; expira ao fechar o navegador |
+::end
+
+{b}Não existe a opção "lembrar de mim"{/b} (desde a 1.4.1). O padrão já é uma sessão de longa duração; só há rebaixamento em dispositivos públicos — assim, todos os métodos de login se comportam da mesma forma.
+
+{code}last_login_at{/code} só é gravado nas entradas de login bem-sucedido ({code}AuthController::touchLogin(){/code}); o "nunca fez login" exibido no painel de administração significa que nunca foi gravado.
+
+:: Página de configurações
+
+{code}/settings{/code} redireciona para {code}/settings/profile{/code}; são quatro subpáginas no total, acessíveis após o login:
+
+::table
+| Subpágina | O que contém |
+| --- | --- |
+| {code}/settings/profile{/code} | Perfil, avatar, informações da conta, família |
+| {code}/settings/security{/code} | E-mail, senha, redefinição por código, verificação em duas etapas, TOTP, códigos de recuperação, biometria |
+| {code}/settings/access{/code} | Vínculos de login de terceiros, dispositivos ativos, chaves temporárias, todos os dispositivos |
+| {code}/settings/prefs{/code} | Idioma, aparência, notificações |
+::end
+
+Os antigos {code}/settings#sec-xxx{/code} são mapeados para as âncoras das subpáginas correspondentes; o retorno de um vínculo OAuth cai em {code}/settings/access#sec-identities{/code}.
+
+As APIs continuam as mesmas, organizadas por função:
+
+::table
+| Função | Endereço |
+| --- | --- |
+| Perfil (nome de exibição, bio) | {code}POST /settings/profile{/code} |
+| Avatar | {code}POST /settings/avatar{/code} |
+| Senha | {code}POST /settings/password{/code} (pode enviar um código no lugar da senha antiga) |
+| Gestão de e-mail | {code}/settings/emails/{add,primary,remove,resend,verify}{/code} |
+| Dispositivos | {code}POST /settings/devices/revoke{/code}, {code}revoke-all{/code} |
+| Biometria | {code}/settings/biometrics{/code}, {code}/delete{/code} |
+| Chaves temporárias | {code}/settings/temp-keys{/code}, {code}/generate{/code}, {code}/delete{/code} |
+| Verificação em duas etapas | {code}/settings/two-factor/policy{/code}, {code}/2fa/*{/code} |
+| Alternar notificações | {code}POST /settings/notifications{/code} |
+| Idioma | {code}POST /settings/locale{/code} |
+| Tema | {code}POST /settings/skin{/code} |
+| Vínculos de terceiros | {code}POST /settings/identities/unlink{/code} |
+::end
+
+:: Vários e-mails
+
+Uma conta pode ter vários e-mails, sendo um deles o principal:
+
+::* O e-mail principal define o endereço padrão de login e de notificações.
+::* {code}users.email{/code} é o{b}campo antigo{/b}; os dados reais ficam em {code}user_emails{/code}.
+::* Trocar o e-mail principal exige verificar o novo endereço; a troca só acontece após a verificação.
+::* Alterar o e-mail é feito em duas etapas: {code}pending_email{/code} guarda temporariamente o novo endereço e, após a verificação, ele é gravado em {code}user_emails{/code}.
+
+{b}Para saber se "há um e-mail verificado", é preciso olhar os dois lados{/b}: {code}users.email_verified{/code} só diz respeito ao e-mail principal; contas de crianças podem não ter nenhum.
+
+:: Dispositivos
+
+Os dispositivos que já fizeram login ficam em {code}user_devices{/code}: {code}device_id{/code}, nome, IP, UA, primeira/última aparição e se são confiáveis.
+
+::* O usuário pode revogar um único dispositivo ou todos na página de configurações.
+::* {code}trusted_at{/code} não vazio significa que o dispositivo já foi confiado — quando a política de verificação em duas etapas é {code}new_device{/code}, dispositivos confiáveis não exigem o segundo fator.
+
+:: Cancelamento da conta
+
+{code}POST /activate/delete-account{/code}: exclui a conta e limpa as sessões. {b}Os dados associados são tratados por tabela{/b}:
+
+::* E-mails, dispositivos, verificação em duas etapas, códigos de recuperação e chaves temporárias: excluídos juntos.
+::* Registro de atividade e notificações: mantidos (para auditoria), mas deixam de estar associados a uma pessoa específica.
+::* Vínculos de terceiros: excluídos.
+::* As tabelas do próprio plugin: o plugin as trata (o núcleo não sabe delas).
+
+Sites que querem uma "limpeza completa" precisam ainda limpar as referências a {code}user_id{/code} nas tabelas de plugins.
+
+:: Solução de problemas
+
+::table
+| Sintoma | Causa |
+| --- | --- |
+| Depois do login, é levado imediatamente para {code}/activate{/code} | Não há nenhum e-mail verificado |
+| A senha está certa, mas o login falha | O pepper mudou (o banco e o {code}installed.php{/code} não são do mesmo conjunto) |
+| O código não chega | SMTP não configurado, ou o e-mail foi bloqueado pela política |
+| O mesmo navegador aparece várias vezes na lista de dispositivos | {code}device_id{/code} fica num cookie; limpar os cookies faz dele um novo dispositivo |
+| O painel mostra "nunca fez login" | A conta nunca passou por {code}touchLogin(){/code} (o caminho de entrar direto após o registro e o de clicar no link de ativação também gravam) |
+::end
+
+:: Lista de verificação
+
+::* [ ] Pelo menos um método de login ativado
+::* [ ] SMTP disponível (o código de e-mail e a ativação dependem dele)
+::* [ ] Contas com e-mail não verificado são barradas na página de ativação (não ficam disponíveis direto)
+::* [ ] Sessões de dispositivos públicos não ficam por muito tempo
+::* [ ] O cancelamento remove a verificação em duas etapas e os códigos de recuperação

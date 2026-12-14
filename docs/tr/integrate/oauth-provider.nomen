@@ -1,0 +1,122 @@
+<h1>Harici kimlik sağlayıcılarını bağlama</h1>
+
+Yerleşik GitHub / Google / Microsoft / CaelLabID dışında herhangi bir standart OAuth2 sağlayıcısını da bağlayabilirsiniz. Yapılandırma, yönetim panelindeki
+「Oturum açma yöntemleri」bölümünden değiştirilir, kodda değil.
+
+:: Yönetim panelinde oluşturma
+
+Yönetim paneli →「Oturum açma yöntemleri」→ Yeni sağlayıcı. Alanlar:
+
+::table
+| Alan | Açıklama |
+| --- | --- |
+| slug | URL'de kullanılır. {code}/auth/<slug>/redirect{/code} |
+| Ad | Butondaki metin; İngilizce orijinal ifadeyi yazın ({code}t(){/code} içinden geçer) |
+| Tür | Şu an yalnızca {code}oauth2{/code} |
+| Yetkilendirme URL'si | Tarayıcının yönlendirildiği yer |
+| Token URL'si | Token'ın değiştirildiği yer |
+| Kullanıcı bilgisi URL'si | Profilin alındığı yer |
+| E-posta listesi URL'si | İsteğe bağlı; birden çok e-posta alırken kullanılır |
+| scopes | Boşlukla ayrılır, ör. {code}read:user user:email{/code} |
+| Alan eşleme | Karşı tarafın JSON'ında hangi anahtar benzersiz ID / e-posta / görünen ad / avatar |
+| token kimlik doğrulama yöntemi | {code}post{/code} (varsayılan) veya {code}basic{/code} |
+::end
+
+{b}Geri çağırma (callback) URL'si site içinde sabit bir biçimdedir{/b}; yönetim sayfasında gerçek zamanlı görüntülenir ve kopyalama düğmesi bulunur:
+
+::code
+https://siteniz/auth/<slug>/callback
+::end
+
+Bunu diğer tarafın uygulamasının yönetim paneline girin. {b}Bayt bayt{/b} aynı olmalıdır; http/https ve sondaki eğik çizgi dahil.
+
+:: Ön ayarlar
+
+Dört sağlayıcının adresleri ve alan eşlemeleri {code}config/identity-providers.php{/code} içinde ön ayarlıdır; yönetim panelinde yeni bir tane oluştururken otomatik doldurulur. Bu dosyayı düzenlemek yalnızca
+  {b}oluşturma sırasındaki{/b} başlangıç değerlerini etkiler; yönetim panelinde daha önce oluşturulmuş olanlar veritabanına göredir.
+
+::table
+| Ön ayar | Alan eşleme notları |
+| --- | --- |
+| GitHub | {code}subject_field: id{/code}; e-posta {code}emails_url{/code} üzerinden ayrıca alınmalıdır |
+| Google | {code}email_verified{/code} alanı vardır |
+| Microsoft | ID olarak {code}id{/code} değil, {code}sub{/code} kullanır |
+| CaelLabID | {code}avatar{/code} site içinde göreli (relative) bir yoldur; önek eklenmelidir |
+::end
+
+:: Alan eşlemenin gerçek anlamı
+
+Karşı tarafın döndürdüğü JSON şuna benzer (örnek):
+
+::code json
+{
+  "id": 12345,
+  "login": "someone",
+  "name": "Someone",
+  "email": "someone@example.com",
+  "avatar_url": "https://..."
+}
+::end
+
+Eşleme şöyle doldurulur:
+
+::code json
+{
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": ""
+}
+::end
+
+::* {code}subject_field{/code} {b}benzersiz ID{/b}'dir ve istikrarlı, değişmez olmalıdır. E-postayı ID olarak kullanmak yanlıştır—e-postalar değişir.
+::* {code}email_verified_field{/code} alanını boş bırakmak, karşı tarafın döndürdüğü e-postaya{b}güvenmek{/b} anlamına gelir. Karşı tarafta doğrulama işareti varsa (ör. {code}email_verified: true{/code}) doldurun; aksi hâlde
+   doğrulanmamış bir e-posta da mevcut hesaba otomatik birleştirilebilir ve bu da kimlik taklidi için bir kapı açar.
+::* Alan {b}noktalı bir yol{/b} ise iç içe okunur ({code}user.email{/code} gibi); ayrıntılar için yönetim sayfasındaki ipuçlarına bakın.
+
+:: Yalnızca doğrulanmış e-postalar birleştirilir
+
+Bağlanan tarafın e-postası{b}doğrulanmışsa{/b} ve sitedeki bir hesabın doğrulanmış e-postasıyla eşleşiyorsa o hesaba birleştirilir; aksi hâlde yeni bir hesap oluşturulur.
+
+Bu kural, e-postanın siteler arası kimlik olarak kullanılıp kullanılamayacağını belirler:
+
+::* Doğrulanmış → aynı kişi, birleştir.
+::* Doğrulanmamış → başkası tarafından kaydedilmiş olabilir; ayrı hesap oluştur, birleştirme.
+
+:: Bağlantı kaldırma ve çakışmalar
+
+Kullanıcılar üçüncü taraf kimliğin bağlantısını「Ayarlar」bölümünden kaldırabilir. Bağlantı kaldırılsa da hesap kalır; yalnızca o giriş noktasından artık oturum açılamaz.
+
+Bir hesap birden çok sağlayıcıya bağlanabilir. İki kimlik aynı e-postayı gösteriyorsa ancak bunlardan biri hiç doğrulanmamışsa, her biri kendi hesabını alır—bu beklenen davranıştır.
+
+:: Özel sağlayıcılarda dikkat edilecekler
+
+::* {b}PKCE{/b}: karşı taraf PKCE ({code}S256{/code}) istiyorsa, yönetim panelinde oluştururken işaretleyin; Nomen verifier'ı kendisi üretir ve doğrular.
+::* {b}token kimlik doğrulama yöntemi{/b}: GitHub {code}post{/code} kullanır; bazı hizmetler yalnızca {code}Authorization: Basic{/code} kabul eder. Yanlış doldurulursa {code}invalid_client{/code} alırsınız.
+::* {b}scope ayırıcısı{/b}: çoğu boşluktur. Az sayıda hizmet virgül ister; onlar için özel bir uygulama gerekir.
+::* {b}Kullanıcı bilgisi URL'si token gerektirir{/b}: Nomen otomatik olarak {code}Authorization: Bearer <token>{/code} gönderir.
+::* {b}Dönen şey JSON değil{/b}: bazı hizmetler form biçiminde döner veya belirli bir {code}Accept{/code} başlığı ister; onlar için ayrı bir uyarlayıcı (adapter) yazılmalıdır.
+
+:: Sorun giderme
+
+Oturum açma akışı takıldığında önce tarayıcının hangi alan adında durduğuna bakın:
+
+::table
+| Durduğu yer | Açıklama |
+| --- | --- |
+| Karşı tarafın alan adı | Karşı tarafın meselesi: hesap oturum açmamış, uygulama yetkilendirilmemiş, geri çağırma URL'si kaydedilmemiş |
+| Sitenizin {code}/auth/<slug>/callback{/code} adresi ama 500 | Alan eşleme veya token değişimi hatalı; hata günlüğüne bakın |
+| Sitenizin {code}/login{/code} adresine geri dönüldü, oturum açılamadı | Callback içindeki {code}state{/code} eşleşmiyor veya kullanıcı oluşturma mantığı reddetti (e-posta bir politikayla engellendi) |
+::end
+
+Günlükte karşı tarafın döndürdüğü durum kodu ve hata gövdesi olur; {b}token içermez{/b}.
+
+:: Kontrol listesi
+
+::* [ ] Geri çağırma URL'si karşı tarafın yönetim paneline bayt bayt girildi
+::* [ ] {code}subject_field{/code} istikrarlı, değişmez bir alan kullanıyor
+::* [ ] {code}email_verified_field{/code} dolduruldu (karşı taraf sağlıyorsa)
+::* [ ] scopes e-postayı istiyor (yoksa email alınamaz)
+::* [ ] Bu sağlayıcı yönetim panelinde etkin durumda
+::* [ ] Karşı taraf üzerinden yeni bir hesapla bir kez oturum açıldı; hem hesap oluşturma hem oturum açma çalışıyor

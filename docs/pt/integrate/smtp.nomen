@@ -1,0 +1,113 @@
+<h1>E-mail (SMTP)</h1>
+
+O site funciona bem sem SMTP configurado; ele só não envia e-mails: ativação de registro, recuperação de senha e e-mails de notificação são todos ignorados silenciosamente e nenhum erro aparece na página.
+{b}Então a primeira coisa a verificar quando "nenhum e-mail chega após o registro" é se o SMTP está configurado.{/b}
+
+:: Configuração
+
+{code}config/email.php{/code} (ou as entradas {code}SMTP_*{/code} em {code}.env{/code}, ou a seção {code}smtp{/code} que o instalador grava em {code}config/installed.php{/code}):
+
+::code php
+return [
+    'host'       => getenv('SMTP_HOST') ?: ($smtp['host'] ?? ''),
+    'port'       => (int)(getenv('SMTP_PORT') ?: ($smtp['port'] ?? 587)),
+    'username'   => getenv('SMTP_USERNAME') ?: ($smtp['username'] ?? ''),
+    'password'   => getenv('SMTP_PASSWORD') ?: ($smtp['password'] ?? ''),
+    'from_email' => getenv('SMTP_FROM_EMAIL') ?: ($smtp['from_email'] ?? ''),
+    'from_name'  => getenv('SMTP_FROM_NAME') ?: ($smtp['from_name'] ?? $brand['name']),
+    'encryption' => getenv('SMTP_ENCRYPTION') ?: ($smtp['encryption'] ?? 'tls'),
+];
+::end
+
+Prioridade: {code}.env{/code} → {code}installed.php{/code} → os literais aqui. Um {code}host{/code} vazio significa que nenhum e-mail é enviado.
+
+Combinações comuns:
+
+::table
+| Porta | encryption | Descrição |
+| --- | --- | --- |
+| 587 | {code}tls{/code} | Porta padrão de submissão; texto puro primeiro, depois STARTTLS. {b}Preferida{/b} |
+| 465 | {code}ssl{/code} | TLS desde o início; comum com provedores antigos |
+| 25 | vazio | Entrega entre servidores; muitos provedores de nuvem bloqueiam a 25 de saída |
+::end
+
+{code}from_email{/code} deve corresponder ao domínio de {code}host{/code}, caso contrário o outro lado o rejeita. {code}from_name{/code} é o nome de exibição; quando vazio, o nome do site é usado.
+
+:: Os três registros DNS do domínio remetente
+
+SMTP configurado só significa "pode ser enviado"; se chega à caixa de entrada depende destas três coisas:
+
+::table
+| Registro | Finalidade |
+| --- | --- |
+| SPF | Declara quais servidores podem enviar e-mail em seu nome. {code}v=spf1 include:... ~all{/code} |
+| DKIM | Assina o e-mail para provar que não foi alterado. O provedor dá a você um registro TXT; basta adicioná-lo |
+| DMARC | Diz ao outro lado o que fazer quando SPF/DKIM falharem. {code}v=DMARC1; p=none; rua=mailto:...{/code} |
+::end
+
+Comece com {code}p=none{/code}, observe por um tempo e colete relatórios, depois aperte para {code}quarantine{/code} / {code}reject{/code}. {b}Se você pular o SPF e apenas enviar, o Gmail vai basicamente jogá-lo direto no spam.{/b}
+
+:: Política de e-mail
+
+{code}config/email-policy.php{/code} bloqueia endereços obviamente inventados:
+
+::code php
+'reserved_domains' => ['example.com', 'example.net', 'example.org', 'example.edu'],
+'reserved_tlds'    => ['test', 'example', 'invalid', 'localhost', 'local', 'onion'],
+'blocked_domains'  => [],
+::end
+
+::* Os domínios reservados e TLDs reservados vêm de RFC 2606 / 6761 / 7686; e-mail para eles nunca pode ser entregue.
+::* {code}blocked_domains{/code} é para o administrador do site adicionar domínios de que não gosta.
+::* Endereços bloqueados recebem todos {b}a mesma mensagem{/b} ({code}EmailPolicy::REJECT_MESSAGE{/code}); as razões não são divididas por domínio — dá-las separadamente é o mesmo que dizer a quem chamou
+  "você está a um domínio de conseguir passar".
+
+:: Limitando e-mails de notificação
+
+O alerta "novo ticket" do administrador é agrupado por {code}admin_notify_window{/code}: quando o primeiro ticket de uma janela chega, um e-mail é enviado, o resto só vai para o banco de dados
+e é enviado junto na próxima janela. Padrão 86400 segundos (no máximo um por dia).
+
+Os interruptores de notificação por categoria do lado do usuário ficam em {code}user_notification_settings{/code}; nenhuma linha significa padrão (enviar).
+
+:: Teste
+
+A maneira mais rápida é passar por "Esqueci a senha":
+
+::# Digite um endereço de e-mail que {b}possa realmente receber e-mail{/b}.
+::# Verifique se a página reporta sucesso (enviado ou não, a página sempre reporta sucesso — para impedir sondagens sobre se um endereço existe).
+::# Confira na caixa de entrada; se não chegar, verifique o log de erros.
+
+O log contém resultados de conexão SMTP e códigos de erro. Comuns:
+
+::table
+| Erro | Causa |
+| --- | --- |
+| {code}Connection refused{/code} | host / porta errados, ou saída bloqueada |
+| {code}Authentication failed{/code} | Usuário ou senha errados, ou um "código de autorização" é exigido em vez da senha de login |
+| {code}Sender address rejected{/code} | O domínio de {code}from_email{/code} não é um que esta conta SMTP possa usar |
+| {code}Certificate verify failed{/code} | Conectou com {code}ssl{/code} a um serviço que não o suporta, ou o relógio do servidor está errado |
+::end
+
+Verificação rápida na linha de comando (sem passar pelo Nomen):
+
+::code bash
+swaks --to you@example.com --from noreply@example.com \
+      --server smtp.example.com:587 --auth LOGIN \
+      --auth-user "<用户名>" --auth-password "<密码>" --tls
+::end
+
+:: O que não fazer
+
+::* {b}Não coloque o e-mail de um usuário em {code}from_email{/code}{/b}. Ele é tratado como forjado e vai direto para o spam.
+::* {b}Não reenvie o mesmo e-mail repetidamente{/b}. E-mail de ativação tem limitação ({code}email_verify_last_sent_at{/code}); contorná-la é pedir por limites de taxa.
+::* {b}Não coloque dados privados além do token no corpo do e-mail{/b}. E-mails são encaminhados e arquivados.
+::* {b}Não faça commit da senha SMTP no repositório{/b}. {code}config/email.php{/code} é um arquivo distribuído com o pacote; coloque a senha em {code}.env{/code} ou {code}installed.php{/code}.
+
+:: Lista de verificação
+
+::* [ ] {code}host{/code} não está vazio
+::* [ ] Porta e encryption combinam (587+tls / 465+ssl)
+::* [ ] O domínio de {code}from_email{/code} corresponde à conta SMTP
+::* [ ] SPF / DKIM / DMARC estão todos configurados
+::* [ ] Recebeu um e-mail real uma vez
+::* [ ] Nenhuma falha de autenticação no log de erros

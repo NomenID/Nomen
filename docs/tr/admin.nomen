@@ -1,0 +1,110 @@
+<h1>Yönetim paneli</h1>
+
+{code}/admin{/code} yönetim panelinin girişidir. Arayüz Vue ile yazılmış tek sayfalık bir uygulama, veriler {code}/api/admin/*{/code} üzerinden geçer; ama {b}eklenti sayfaları hâlâ sunucu tarafında HTML olarak üretilir{/b},
+ve kabuk (shell) bunları panelin içine yerleştirir.
+
+:: Kenar çubuğu
+
+::table
+| Menü | Adres | Ne işe yarar |
+| --- | --- | --- |
+| Genel bakış | {code}/admin{/code} | istatistikler, sürüm, son etkinlik, eklenti durumu |
+| İzinler | {code}/admin/permissions{/code} | grup × yetenek ızgarası, üç durumlu değiştirme: izin ver / reddet / varsayılan |
+| Ana sayfa | {code}/admin/homepage{/code} | ana sayfa modu, başlık, butonlar, alttaki bağlantılar |
+| Kullanıcılar | {code}/admin/users{/code} | liste, arama, etkinleştirme/devre dışı bırakma, rol değiştirme, grup atama, ayrıntı görme |
+| Uygulamalar | {code}/admin/apps{/code} | OAuth uygulamaları: oluştur, düzenle, secret sıfırla, sil |
+| Giriş yöntemleri | {code}/admin/identities{/code} | beş yöntemin anahtarları, varsayılan giriş yöntemi, iki adımlı doğrulama yöntemi, üçüncü taraf sağlayıcı yönetimi |
+| Bağlama noktaları | {code}/admin/mounts{/code} | eklentilerin kapladığı herkese açık adresler, yol değiştirilebilir |
+| Kurtarma talepleri | {code}/admin/recovery{/code} | itiraz incelemesi |
+| Etkinlik günlüğü | {code}/admin/logs{/code} | giriş ve işlem kayıtları, CSV dışa aktarılabilir |
+| Ayarlar | {code}/admin/settings{/code} | iki adımlı doğrulama politikası, önbellek arka ucu ve temizleme, site API anahtarı |
+| Eklenti sayfaları | {code}/admin/<slug>{/code} | eklentilerin kaydettiği sayfalar, "İçerik" gibi grupların altında |
+::end
+
+Eklenti sayfaları {code}adminPages{/code} veya {code}Admin::page(){/code} ile kaydedilir; menü metnini ve grubu eklenti verir.
+
+Menü yalnızca ilgili yetenek varsa görünür (örneğin {code}users.manage{/code} yoksa "Kullanıcılar" görünmez), ama asıl engelleme API'de: her
+{code}/api/admin/*{/code} kendi {code}can:<能力>{/code} middleware'ine sahip. Ayrıntı için {link:internals/permissions.md|İzin modeli}.
+
+:: İzin sayfası
+
+Grup ve yetenek ızgarası. Satırlar gruplar, sütunlar yetenekler (çekirdektekiler içeride; eklentilerin kaydettikleri otomatik görünür).
+
+::* Hücre üç durumda döner: varsayılan → izin ver → reddet → varsayılan. {b}Reddet her zaman izin ver'in üstüne geçer{/b}, birden çok grup aynı anda olsa bile.
+::* "Varsayılan" {code}config/permissions.php{/code} dosyasından gelir; tıklayarak kurallar {code}group_rules{/code} tablosuna yazılır; noktalı hücreler veritabanı kuralıyla ezilmiştir.
+::* Örtük gruplar ({code}*{/code} / {code}user{/code}) yalnızca gösterilir: atanamaz, kuralları değiştirilemez.
+::* {code}administrator{/code} grubunu "hiçbir şeye izin yok" yapmak da kaydedilir — site sahibinin özgürlüğüdür; sonrasında ancak
+  {code}php bin/nomen group:assign <账号> administrator{/code} komutuyla geri kurtarılır.
+
+:: Kullanıcı sayfası
+
+::* Liste UNID gösterir — {b}otomatik artan id'ler arayüzde görünmez{/b}.
+::* Kullanıcı adı / e-posta / UNID ile aranabilir.
+::* "Yeni kullanıcı" hesabı doğrudan oluşturur: kullanıcı adı, e-posta, görünen ad, parola (boş bırakılırsa otomatik üretilir); ülke / bölge, doğum tarihi ve cinsiyet isteğe bağlı.
+  Yöneticinin oluşturduğu hesaplar etkinleştirilmiş sayılır, doğrulama e-postası gerekmez.
+::* E-posta boş bırakılırsa {code}用户名@0user.nomenid.org{/code} yedek adres olarak kullanılır (OAuth'un email alanı boş kalamaz),
+  ve bu adres otomatik olarak "asla gönderme" kabul edilir.
+::* Hesap oluştururken "bu e-postayı etkinleştirilmiş say, ama bu adrese asla gönderme" işaretlenebilir. İşaretlenince {code}users.email_send_disabled = 1{/code} olur,
+  ve {b}bu adrese sitede hiçbir e-posta teslim edilmez{/b} ({code}Email::sendDetailed(){/code} hepsini yakalar); var olmayan test adresleri için uygundur.
+  Kullanıcı kendisi yeni bir e-posta ayarlayıp doğrularsa işaret otomatik kalkar; yönetici de ayrıntı sayfasından elle açıp kapatabilir.
+::* Satır işlemleri: devre dışı bırak / etkinleştir, yönetici yap / yöneticilikten al. Bu iki işlem {code}admin.user.status_changed{/code} ve
+  {code}admin.user.role_changed{/code} hook'larını tetikler.
+::* Ayrıntı sayfası: profil, e-posta listesi, cihazlar, iki adımlı doğrulama durumu, üçüncü taraf bağlantıları, {b}izin grupları{/b} (işaretleyip kaydetmek {code}admin.user.groups_changed{/code} tetikler), son etkinlik.
+::* Ayrıntı sayfasında {b}parola sıfırlanabilir{/b}: yeni parola yazın ya da otomatik üretim için boş bırakın; "yeni parolayı hesabın e-postasına gönder" işaretlenebilir. Adres "asla gönderme" işaretliyse,
+  ya da hesabın kullanılabilir bir adresi yoksa gönderilmez — arayüz nedeni açıklar. Sıfırlama, o hesabın tüm OAuth token'larını ve diğer oturumlarını geçersiz kılar.
+::* Ayrıntı sayfasındaki {b}iki adımlı doğrulama{/b} açılır menüsünde "asla etkinleştirme" seçilebilir ({code}users.two_factor_disabled = 1{/code}).
+  Bu seçenek site politikasının üstüne geçer; e-postası yedek adres olan ve kod alamayan hesaplar için uygundur; kullanıcı ayarlarından politikayı kendisi değiştirirse bu üstünlük kalkar.
+::* {b}Hesabı sil{/b} yalnızca ayrıntı sayfasında görünür ve yalnızca oluşturulduktan sonraki 7 gün içindeki normal hesaplar için (kendinizi silemezsiniz, diğer yöneticiler de silinemez).
+  Silmeden önce kullanıcı adı, e-posta, ülke, doğum tarihi ve cinsiyet etkinlik günlüğüne yazılır ({code}admin.user_delete{/code}); sonra yabancı anahtarı olmayan runtime tabloları hesap kapatma akışına göre temizlenir;
+  {code}user.deleted{/code} hook'u her zamanki gibi tetiklenir.
+::* CSV dışa aktarımındaki sütun adları "编号 / 操作者编号 / 目标编号"; değerlerin hepsi UNID'dir.
+
+:: Uygulama sayfası
+
+Uygulama oluşturmak için gerekli: ad, geri çağırma adresleri (birden çok, her satıra biri), scopes ve PKCE'nin zorunlu olup olmadığı.
+
+::* {code}client_secret{/code} {b}yalnızca bir kez gösterilir{/b}; sonrasında sadece sıfırlanabilir.
+::* Secret sıfırlamak eski secret'ı anında geçersiz kılar.
+::* Uygulamayı silmek {b}verilmiş token'ları geçersiz kılmaz{/b} (token'lar doğal olarak sona erer).
+
+:: Etkinlik günlüğü
+
+Girişleri, parola değişikliklerini, yönetim paneli işlemlerini ve iki adımlı doğrulama değişikliklerini kaydeder. Eyleme, kategoriye ve zamana göre filtrelenebilir.
+
+{b}İçine hassas değerler yazmayın{/b}: parola, token veya secret olmaz — günlük dışa aktarılır ve yedeklenir. {code}ActivityLog{/code} içinde bir alan kara listesi var;
+eklentiler de günlük yazarken bunlardan kaçınmalı.
+
+:: Ayarlar sayfası
+
+::table
+| Bölüm | Ne değiştirilebilir |
+| --- | --- |
+| Girişte iki adımlı doğrulama | {code}off{/code} / {code}new_device{/code} / {code}every_login{/code} |
+| Önbellek | {code}auto{/code} / {code}redis{/code} / {code}file{/code} / {code}db{/code} ve "önbelleği temizle" (yalnızca bu sitenin ön eki) |
+| Site API | ana anahtar |
+| Ana sayfa | mod, başlık, alt başlık, butonlar, bağlantılar |
+| Giriş yöntemleri | beş yöntemin anahtarları, varsayılan giriş yöntemi, iki adımlı doğrulama yöntemi |
+::end
+
+Değişiklikler anında geçerli olur ({code}site_settings{/code} içine kaydedilir; sonraki istek veritabanından okur).
+
+:: Kurtarma talepleri
+
+İnceleme sayfasında kullanıcının doldurduğu bilgiler, kanıtlar, veritabanıyla karşılaştırma sonucu ve hesapta mevcut kullanılabilir faktörler görünür. Onaydan sonra tek kullanımlık bir bağlantı gönderilir.
+
+Ayrıntılar için {link:recovery.md|Hesap kurtarma}.
+
+:: Kör noktalar
+
+::* {b}Yönetim paneli otomatik artan id göstermez{/b}: sorun çözerken UNID kullanın, veritabanında id ile karşılaştırmayın.
+::* {b}Eklenti sayfalarının stili{/b}: {code}a-*{/code} sınıflarını kullanın, kendinize ayrı bir set yazmayın (panel temasıyla çakışır).
+::* {b}Panel mobil uyumlu değil{/b}: telefonda zor bela kullanılır; gerçek işler masaüstündedir.
+::* {b}Panelin dilleri{/b}: arayüz sabit Çince'dir ({code}tIn('zh-hans', ...){/code}). Bu bilinçli bir tasarım, eksik çeviri değil.
+::* {b}Panelin önbelleği{/b}: {code}/api/admin/*{/code} önbelleklenmez, veriler her zaman günceldir.
+
+:: Kontrol listesi
+
+::* [ ] En az iki yönetici hesabı (biri kilitlenirse diğeri durur)
+::* [ ] Kurtarma taleplerinin net bir inceleme süreci var (kim inceler, ne kadar hızlı)
+::* [ ] Etkinlik günlüğünün saklama politikası var (sınırsız büyümesin)
+::* [ ] Eklenti sayfaları panelde düzgün görünüyor

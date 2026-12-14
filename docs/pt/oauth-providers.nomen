@@ -1,0 +1,89 @@
+<h1>Início de sessão de terceiros</h1>
+
+Os utilizadores podem iniciar sessão com GitHub, Google, Microsoft, CaelLabID ou qualquer provedor compatível com OAuth2 / OIDC.
+Os provedores são armazenados na base de dados {code}identity_providers{/code}; {code}config/identity-providers.php{/code} é apenas a «pré-definição usada ao criar um novo».
+
+:: Criar um novo
+
+Administração → «Métodos de início de sessão» → Adicionar:
+
+::code json
+{
+  "slug": "github",
+  "name": "GitHub",
+  "type": "oauth2",
+  "authorize_url": "https://github.com/login/oauth/authorize",
+  "token_url": "https://github.com/login/oauth/access_token",
+  "userinfo_url": "https://api.github.com/user",
+  "emails_url": "https://api.github.com/user/emails",
+  "scopes": "read:user user:email",
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": "",
+  "token_auth": "post"
+}
+::end
+
+O significado dos campos: ver {link:integrate/oauth-provider.md|ligar um provedor de identidade externo}.
+
+{b}O endereço de callback é fixo{/b}: {code}https://你的站点/auth/<slug>/callback{/code}; aparece em tempo real no formulário da administração, com um botão para copiar.
+Ao inseri-lo na administração do provedor, deve corresponder byte a byte.
+
+:: Detalhes do protocolo
+
+::* Fluxo de código de autorização; {code}state{/code} protege contra CSRF e {b}PKCE S256{/b} (ativado se o provedor suportar).
+::* Limitação por IP da parte que solicita: {code}/auth/<slug>/redirect{/code} 120 vezes por minuto.
+::* {code}type{/code} aceita {code}oauth2{/code} ou {code}oidc{/code}; com {code}oidc{/code}, os endpoints são obtidos do documento de descoberta (se o provedor o tiver).
+::* {code}token_auth{/code} aceita {code}post{/code} ou {code}basic{/code}; decide onde as credenciais são colocadas ao trocar o token.
+
+:: Regras de associação de contas
+
+::table
+| Situação | Comportamento |
+| --- | --- |
+| O provedor devolve um e-mail {b}verificado{/b} e o site já tem uma conta com esse e-mail | Associar automaticamente a essa conta |
+| E-mail não verificado / sem e-mail | Criar uma nova conta (conflitos de nome de utilizador recebem automaticamente um sufixo) |
+| A mesma conta externa iniciar sessão novamente | Usar a associação existente |
+::end
+
+{b}Deixar {code}email_verified_field{/code} vazio significa confiar no e-mail devolvido pelo provedor{/b}. É uma cedência de segurança: com o campo vazio, um e-mail não verificado pode ser fundido numa conta existente,
+o que permite a suplantação de identidade. Se o provedor fornecer a marca de verificação, o campo deve ser preenchido.
+
+:: Pré-definições
+
+::table
+| Identificador | Tipo | Scope predefinido | Notas |
+| --- | --- | --- | --- |
+| {code}github{/code} | oauth2 | {code}read:user user:email{/code} | O e-mail nas informações do utilizador pode estar vazio; nesse caso, {code}/user/emails{/code} é consultado adicionalmente |
+| {code}google{/code} | oidc | {code}openid profile email{/code} | Verifica {code}email_verified{/code} |
+| {code}microsoft{/code} | oidc | {code}openid profile email{/code} | Usa {code}sub{/code} como ID, não {code}id{/code} |
+| {code}caellabid{/code} | oidc | {code}openid profile{/code} | {code}avatar{/code} é um caminho relativo do site; o scope de e-mail não está ativado por predefinição |
+::end
+
+:: Relação com o interruptor geral dos métodos de início de sessão
+
+::* «Início de sessão de terceiros» na página «Métodos de início de sessão» é o {b}interruptor geral{/b}; quando desligado, todos os {code}/auth/*{/code} devolvem 404.
+::* O «Ativar» de um provedor individual só controla se o botão aparece e se a autorização pode ser iniciada.
+::* Com o interruptor geral desligado, a verificação de disponibilidade não conta o início de sessão de terceiros como método disponível.
+
+:: Resolução de problemas
+
+::table
+| Sintoma | Causa |
+| --- | --- |
+| 400 {code}invalid_client{/code} | client_id / secret errados, ou {code}token_auth{/code} preenchido incorretamente |
+| 500 na página de callback | Mapeamento de campos errado ou falha na troca do token; ver os registos (logs) |
+| Não fundido numa conta existente após iniciar sessão | O e-mail do provedor não está verificado |
+| Botão não aparece | Provedor não ativado, ou interruptor geral desligado |
+| Volta sempre à página de início de sessão | {code}state{/code} não coincide (cookie apagado? domínio cruzado?) |
+::end
+
+:: Lista de verificação
+
+::* [ ] Endereço de callback inserido byte a byte na administração do provedor
+::* [ ] {code}subject_field{/code} é um campo estável
+::* [ ] {code}email_verified_field{/code} preenchido (se o provedor o fornecer)
+::* [ ] E-mail solicitado no scope
+::* [ ] Um início de sessão completo feito uma vez com uma conta nova

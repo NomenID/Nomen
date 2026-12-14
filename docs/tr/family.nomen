@@ -1,0 +1,87 @@
+<h1>Aile ve velayet</h1>
+
+Reşit olmayanların hesapları için tasarlanmıştır: bir aile grubu, birkaç vasi ve vesayet altındaki hesaplar. {b}Varsayılan olarak kapalıdır{/b}; kullanmak için {code}guardians{/code} özelliğini
+{code}config/installed.php{/code} içindeki {code}app.features{/code} altında açın (veya {code}FEATURE_GUARDIANS=1{/code}).
+
+:: Açıldığında neler eklenir
+
+::table
+| Özellik | Açıklama |
+| --- | --- |
+| Rıza yaşı tespiti | kayıtta ülkeye göre hesabın reşit olmayana ait olup olmadığı belirlenir ({code}config/consent-age.php{/code}) |
+| Ebeveyn onayı | reşit olmayan hesabın ya doğrulanmış bir e-postası vardır ya da ebeveyn onayı ({code}consent_at{/code}) |
+| Ebeveyn e-postası | ebeveynin adresi çocuk için onay e-postalarını alabilir |
+| Aile sayfası | {code}/family{/code}: üyeleri, davetleri ve ilişki sonlandırmayı yönetir |
+::end
+
+Yaş tablosu ülkeye göredir; listede olmayan ülkeler {code}default{/code} (16) değerini kullanır. Değerler ürün kararıdır; yasal dayanak
+{code}config/consent-age-sources.php{/code} dosyasında yazılıdır.
+
+:: Veriler
+
+::code
+family_groups    aile grupları (unid vardır)
+family_members   üyeler: kim kimin vasisidir, davet durumu, ilişkinin sonlandırılıp sonlandırılmadığı
+::end
+
+Reşit olmayan bir hesap tek bir aile grubuna aittir; bir vasi birden fazla grupta olabilir. {b}İlişkiyi sonlandırmak satır silmek değildir{/b} — bir zaman damgası bırakılır,
+böylece denetim izi kalır.
+
+:: Sayfalar ve uç noktalar
+
+::table
+| Yol | İşlev |
+| --- | --- |
+| {code}/family{/code} | aile sayfası: üye listesi, bekleyen davetler |
+| {code}POST /family/invite-parent{/code} | ebeveyn davet etme |
+| {code}POST /family/accept{/code} | daveti kabul etme |
+| {code}POST /family/guardian/add{/code} | vasi ekleme |
+| {code}POST /family/child/create{/code} | çocuk hesabı oluşturma |
+| {code}POST /family/child/profile{/code} | ebeveyn çocuğun cinsiyetini / doğum tarihini değiştirir |
+| {code}POST /family/claim{/code}, {code}/claim/send{/code} | sahiplenme (çocuk hesabını mevcut aileye bağlama) |
+| {code}POST /family/leave{/code} | aile grubundan ayrılma |
+| {code}POST /family/release{/code} | velayet ilişkisini sonlandırma |
+| {code}POST /family/child/reset{/code}, {code}/reset/send{/code} | çocuğun parolasını sıfırlama |
+| {code}GET /family/child/status{/code} | çocuk hesabının durumu |
+::end
+
+:: Doğrulama kapısıyla ilişkisi
+
+Giriş yaptıktan sonra “e-posta doğrulama kapısı” iki durumu geçirir:
+
+::# {code}users.email_verified = 1{/code} (hesabın kendi e-postası doğrulanmış);
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} doğrudur (bir ebeveyn onayladı).
+
+Yani çocuk hesabının hiç e-postası olmayabilir ve ebeveyn yolundan normal kullanıma ulaşır. {b}Bu aynı zamanda ebeveyn onaylı hesapların e-posta doğrulamasını atlayabildiği anlamına gelir{/b}
+— bu bilinçli bir seçimdir; aksi halde reşit olmayan çocuklar hizmeti kullanamaz.
+
+:: Eklentilerde velayet ilişkisini kontrol etme
+
+Kendi SQL'inizi yazmayın:
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} içinde ayrıca {code}childMembership(){/code}, {code}guardianConfirmed(){/code} ve {code}createUnclaimedGroup(){/code} vardır.
+
+:: Tuzaklar
+
+::* {b}Özellik anahtarı yalnızca açık mı kapalı mı olduğunu belirler, sonucu değiştirmez{/b}: açıldıktan sonra rıza yaşı yine {code}consent-age.php{/code} dosyasına göre hesaplanır;
+   özelliği açmak koşulları gevşetmez.
+::* {b}Çocuk hesabının “e-postası olmaması” normal bir durumdur{/b}: eklentilerde her hesabın e-postası olduğunu varsaymayın.
+::* {b}Ebeveyn e-postası ile ebeveyn hesabı aynı şey değildir{/b}: ebeveynin hesabı olmayabilir, yalnızca bir alıcı adresi olabilir.
+::* {b}Velayetin sonlandırılması anında geçerli olur{/b}: sonlandırdıktan sonra çocuk hesabı “e-postasını kendisi doğrulamalı” durumuna döner ve etkinleştirme sayfasına yönlendirilebilir.
+::* {b}Rıza yaşı tablosunun bakımı gerekir{/b}: yasa değişince buna uygun güncelleyin ve değişiklikten sonra yeniden başlatın (PHP yapılandırma dosyalarını yeniden okur).
+
+:: Kontrol listesi
+
+::* [ ] {code}features.guardians{/code} açık
+::* [ ] {code}consent-age.php{/code} içinde hedef ülkelerin yaşları var
+::* [ ] Ebeveynler davet e-postası alabiliyor (SMTP çalışıyor)
+::* [ ] Çocuk hesabı bir ebeveyn tarafından onaylanabiliyor ve sonra normal şekilde kullanılabiliyor
+::* [ ] Velayet sonlandırıldıktan sonraki davranış beklendiği gibi

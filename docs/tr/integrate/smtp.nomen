@@ -1,0 +1,113 @@
+<h1>E-posta (SMTP)</h1>
+
+Site, SMTP yapılandırılmamış olsa da sorunsuz çalışır; sadece e-posta göndermez: kayıt aktivasyonu, parola kurtarma ve bildirim e-postalarının tümü sessizce atlanır ve sayfada hiçbir hata görünmez.
+{b}Yani "kayıttan sonra e-posta gelmiyor" sorununda kontrol edilecek ilk şey SMTP'nin yapılandırılıp yapılandırılmadığıdır.{/b}
+
+:: Yapılandırma
+
+{code}config/email.php{/code} (veya {code}.env{/code} içindeki {code}SMTP_*{/code} girdileri ya da yükleyicinin {code}config/installed.php{/code} içine yazdığı {code}smtp{/code} bölümü):
+
+::code php
+return [
+    'host'       => getenv('SMTP_HOST') ?: ($smtp['host'] ?? ''),
+    'port'       => (int)(getenv('SMTP_PORT') ?: ($smtp['port'] ?? 587)),
+    'username'   => getenv('SMTP_USERNAME') ?: ($smtp['username'] ?? ''),
+    'password'   => getenv('SMTP_PASSWORD') ?: ($smtp['password'] ?? ''),
+    'from_email' => getenv('SMTP_FROM_EMAIL') ?: ($smtp['from_email'] ?? ''),
+    'from_name'  => getenv('SMTP_FROM_NAME') ?: ($smtp['from_name'] ?? $brand['name']),
+    'encryption' => getenv('SMTP_ENCRYPTION') ?: ($smtp['encryption'] ?? 'tls'),
+];
+::end
+
+Öncelik: {code}.env{/code} → {code}installed.php{/code} → buradaki sabit değerler. Boş bir {code}host{/code}, e-posta gönderilmediği anlamına gelir.
+
+Sık kombinasyonlar:
+
+::table
+| Port | encryption | Açıklama |
+| --- | --- | --- |
+| 587 | {code}tls{/code} | Standart gönderim portu; önce düz metin, sonra STARTTLS. {b}Tercih edilen{/b} |
+| 465 | {code}ssl{/code} | Baştan itibaren TLS; eski sağlayıcılarda yaygın |
+| 25 | boş | Sunucular arası teslimat; birçok bulut sağlayıcı giden 25'i engeller |
+::end
+
+{code}from_email{/code}, {code}host{/code} alan adıyla eşleşmelidir; aksi halde diğer taraf reddeder. {code}from_name{/code} görünen addır; boş olduğunda site adı kullanılır.
+
+:: Gönderen alan adının üç DNS kaydı
+
+Yapılandırılmış SMTP yalnızca "gönderilebilir" anlamına gelir; gelen kutusuna ulaşıp ulaşmaması şu üç şeye bağlıdır:
+
+::table
+| Kayıt | Amaç |
+| --- | --- |
+| SPF | Hangi sunucuların sizin adınıza posta gönderebileceğini bildirir. {code}v=spf1 include:... ~all{/code} |
+| DKIM | E-postayı imzalayarak değiştirilmediğini kanıtlar. Sağlayıcı size bir TXT kaydı verir; eklemeniz yeterlidir |
+| DMARC | SPF/DKIM başarısız olduğunda diğer tarafa ne yapacağını söyler. {code}v=DMARC1; p=none; rua=mailto:...{/code} |
+::end
+
+{code}p=none{/code} ile başlayın, bir süre izleyip rapor toplayın, ardından {code}quarantine{/code} / {code}reject{/code} seviyesine sıkılaştırın. {b}SPF'yi atlayıp doğrudan gönderirseniz Gmail neredeyse kesin olarak doğrudan spam'e düşürür.{/b}
+
+:: E-posta politikası
+
+{code}config/email-policy.php{/code}, açıkça uydurma adresleri engeller:
+
+::code php
+'reserved_domains' => ['example.com', 'example.net', 'example.org', 'example.edu'],
+'reserved_tlds'    => ['test', 'example', 'invalid', 'localhost', 'local', 'onion'],
+'blocked_domains'  => [],
+::end
+
+::* Ayrılmış alan adları ve ayrılmış TLD'ler RFC 2606 / 6761 / 7686'dan gelir; bunlara gönderilen posta asla iletilemez.
+::* {code}blocked_domains{/code}, site yöneticisinin sevmediği alan adlarını eklemesi içindir.
+::* Engellenen adreslerin tümü {b}aynı mesajı{/b} alır ({code}EmailPolicy::REJECT_MESSAGE{/code}); nedenler alan adına göre bölünmez — ayrı ayrı vermek, arayana
+  "geçmek için bir alan adı uzaktasınız" demekle aynıdır.
+
+:: Bildirim e-postalarını sınırlama
+
+Yöneticinin "yeni bilet" uyarısı {code}admin_notify_window{/code} ile toplu hale getirilir: bir pencerenin ilk biletinde bir e-posta gönderilir, gerisi yalnızca veritabanına girer
+ve bir sonraki pencerede birlikte gönderilir. Varsayılan 86400 saniye (günde en fazla bir).
+
+Kullanıcı tarafındaki kategori bazlı bildirim anahtarları {code}user_notification_settings{/code} içindedir; satır yoksa varsayılan (gönder) geçerlidir.
+
+:: Test
+
+En hızlı yol "Parolamı unuttum" akışını denemektir:
+
+::# {b}Gerçekten posta alabilen{/b} bir e-posta adresi girin.
+::# Sayfanın başarı bildirip bildirmediğini kontrol edin (gönderilsin ya da gönderilmesin, sayfa her zaman başarı bildirir — bir adresin var olup olmadığının yoklanmasını önlemek için).
+::# Gelen kutusundan toplayın; gelmezse hata günlüğünü kontrol edin.
+
+Günlük, SMTP bağlantı sonuçlarını ve hata kodlarını içerir. Yaygın olanlar:
+
+::table
+| Hata | Neden |
+| --- | --- |
+| {code}Connection refused{/code} | host / port yanlış veya giden trafik engellenmiş |
+| {code}Authentication failed{/code} | Kullanıcı adı veya parola yanlış, ya da oturum açma parolası yerine "yetkilendirme kodu" gerekli |
+| {code}Sender address rejected{/code} | {code}from_email{/code} alan adı, bu SMTP hesabının kullanabileceklerinden biri değil |
+| {code}Certificate verify failed{/code} | {code}ssl{/code} ile desteklemeyen bir hizmete bağlanılmış veya sunucu saati yanlış |
+::end
+
+Komut satırında hızlı doğrulama (Nomen üzerinden geçmeden):
+
+::code bash
+swaks --to you@example.com --from noreply@example.com \
+      --server smtp.example.com:587 --auth LOGIN \
+      --auth-user "<用户名>" --auth-password "<密码>" --tls
+::end
+
+:: Yapılmaması gerekenler
+
+::* {b}Kullanıcının e-postasını {code}from_email{/code} içine koymayın{/b}. Sahte olarak değerlendirilir ve doğrudan spam'e gider.
+::* {b}Aynı e-postayı tekrar tekrar göndermeyin{/b}. Aktivasyon postasında sınırlama vardır ({code}email_verify_last_sent_at{/code}); bunu aşmak, hız sınırı istemektir.
+::* {b}E-posta gövdesine token dışında özel veri koymayın{/b}. E-postalar iletilebilir ve arşivlenebilir.
+::* {b}SMTP parolasını depoya commit etmeyin{/b}. {code}config/email.php{/code} paketle birlikte dağıtılan bir dosyadır; parolayı {code}.env{/code} veya {code}installed.php{/code} içine koyun.
+
+:: Kontrol listesi
+
+::* [ ] {code}host{/code} boş değil
+::* [ ] Port ve encryption uyumlu (587+tls / 465+ssl)
+::* [ ] {code}from_email{/code} alan adı SMTP hesabıyla eşleşiyor
+::* [ ] SPF / DKIM / DMARC tümü yapılandırılmış
+::* [ ] Gerçek bir e-posta bir kez alındı
+::* [ ] Hata günlüğünde kimlik doğrulama hatası yok

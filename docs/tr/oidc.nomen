@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Nomen hem OAuth 2.0 hem de OpenID Connect sunar. Entegre olan tarafın aldığı şey «bu kullanıcı kim» bilgisidir; sitenin başka hiçbir verisi işin içine girmez:
+
+::* Sadece kimlik gerekiyor ve {code}/api/userinfo{/code} öğesini kendin çağırmaya razıysan: OAuth 2.0 yetkilendirme kodu akışını kullan.
+::* Standart OIDC istemcileri: keşif belgesini oku ve kimliği doğrudan {code}id_token{/code} içinden al; ayrıca bir arayüz çağrısına gerek yok.
+
+{b}Anahtar gerekmez{/b}: PHP'de openssl eklentisi olduğu sürece her zaman kullanılabilir; openssl yoksa yalnızca normal OAuth sunulur ve {code}id_token{/code} üretilmez.
+
+:: Önce bir uygulama oluştur
+
+Yönetim panelinin «Uygulamalar» bölümünde oluştur ya da açık platformda ({code}open-platform{/code} kuruluysa) geliştiricilerin kendilerinin oluşturmasına izin ver. Doldurulacak iki şey var:
+
+::table
+| Alan | Açıklama |
+| --- | --- |
+| Geri çağırma adresi | Yetkilendirme kodunun gittiği yer. {b}Bayt bayt birebir aynı olmalı{/b}, bir tane fazla eğik çizgi bile olmaz |
+| scope | İzin verilen scope'ları işaretle |
+::end
+
+Oluşturduktan sonra {code}client_id{/code} ve {code}client_secret{/code} alırsın. {b}secret yalnızca bir kez gösterilir{/b}; kaybedersen sadece sıfırlanabilir. PKCE gerektiren uygulamalar uygulama üzerinde «PKCE'yi zorla» seçeneğini işaretleyebilir ({code}oauth_clients.pkce_required{/code}).
+
+CaelLabID bu örneklerden biridir; açık platformu {url:https://id.caellab.com/open|https://id.caellab.com/open} adresindedir; diğer Nomen örnekleri örneklerdeki alan adını kendilerininkiyle değiştirir.
+
+:: scope'lar ve riskler
+
+Yetkilendirme sayfası risk düzeyine göre düzenlenir: düşük riskli olanlar varsayılan olarak işaretlidir, orta ve yüksek riskli olanlar değildir ve kullanıcının kendisi işaretlemesi gerekir; orta veya yüksek risk işaretlenirse gönderimden önce bir kez daha onay çıkar.
+
+::table
+| scope | Risk | Ne verir |
+| --- | --- | --- |
+| {code}openid{/code} | düşük | Her zaman verilir, yalnızca {code}sub{/code} |
+| {code}profile{/code} | düşük | Kullanıcı adı, görünen ad, avatar |
+| {code}email{/code} | orta | Doğrulanmış e-posta |
+| {code}gender{/code} | orta | Cinsiyet |
+| {code}birthdate{/code} | orta | Doğum tarihi, {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | yüksek | Kullanıcı adına Bot anahtarı üretir; anahtarlar kullanıcı adına yazabilir |
+::end
+
+Düzeyler {code}config/app.php{/code} içindeki {code}scope_risks{/code} bölümünde değiştirilir ve yalnızca {code}low{/code} / {code}medium{/code} / {code}high{/code} kabul eder; eklentilerin eklediği scope'lar risk bildirmezse {code}high{/code} sayılır. Değişiklik sonrası keşif belgesindeki scope listesi güncellenmiyorsa eksik olan yer burasıdır.
+
+{code}quick-central-login{/code} kurulu sitelerde birinci taraf uygulamalar onayı tamamen atlar — bu, «bu uygulama sitenin kendisine ait» ilkesine göre tasarlanmıştır; kullanıcı tarafında kalan tek ipucu geri çağırmadaki {code}spicallogin{/code} öğesidir.
+
+:: Uç noktalar
+
+::table
+| Adres | Amaç |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | Keşif belgesi: uç noktalar, scope'lar, imza algoritmaları; standart istemciler genellikle yalnızca bunu okur |
+| {code}/oidc/jwks.json{/code} | {code}id_token{/code} için imza açık anahtarları (RS256), {code}kid{/code} ile |
+| {code}/oauth/authorize{/code} | Yetkilendirme sayfası (OAuth ve OIDC tarafından ortak kullanılır) |
+| {code}/oauth/token{/code} | Yetkilendirme kodunu token ile değiştirmek, token yenilemek |
+| {code}/api/userinfo{/code} | Kullanıcı bilgilerini okumak (Bearer) |
+| {code}/api/token-info{/code} | Token'ın geçerli olup olmadığını kontrol etmek |
+| {code}/oauth/revoke{/code} | Token'ı iptal etmek |
+::end
+
+Keşif belgesinin {code}issuer{/code} değeri {code}base_url{/code} içinden alınır; entegre olan taraf {code}iss{/code} doğrulamasını buna göre yapar.
+
+{b}nginx {code}/.well-known/{/code} yolunu geçirmek zorunda{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Eksikliğin belirtisi: «keşif belgesi 404 veriyor, diğer uç noktalar çalışıyor» — OIDC'nin uygulanmadığı sanılması çok kolaydır.
+
+:: Yetkilendirme kodu akışı
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+Kullanıcı onayladıktan sonra geri yönlendirilir:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}{code}state{/code} mutlaka doğrulanmalı{/b}, yoksa CSRF olur.
+::* {b}{code}spicallogin{/code} yalnızca bir «hızlı giriş» işaretidir{/b}; değerini karşılaştırma (siteler arasında farklıdır), gördüğünde ipucu olarak kabul et.
+::* {code}code{/code} {b}10 dakika{/b} geçerli olup bir kez kullanıldıktan sonra hemen geçersizleşir.
+
+Token ile değiştirme:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+{code}client_id{/code} / {code}client_secret{/code} değerlerini forma da koyabilirsin; iki yöntem de desteklenir. Yanıt:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: Token'lar
+
+::table
+| Tür | Geçerlilik |
+| --- | --- |
+| Yetkilendirme kodu | 10 dakika |
+| access_token | 1 saat |
+| refresh_token | 180 gün; {b}bir kez yenilenince eskisi hemen geçersiz olur{/b} |
+::end
+
+Token'lar yalnızca hash olarak saklanır; üretildikten sonra sitenin kendisi bile düz metni elde edemez. İptal {code}POST /oauth/revoke{/code} ile yapılır ({code}token{/code} + isteğe bağlı {code}token_type_hint=access_token|refresh_token{/code}) ve her zaman 200 döner.
+
+Yenilemede yeni {code}refresh_token{/code}'ın geçerliliği tekrar 180 günden sayılır.
+
+:: id_token
+
+{code}id_token{/code}, RS256 ile imzalanmış bir JWT'dir; {code}kid{/code} değeri JWKS ile eşleşir.
+
+::table
+| claim | Ne zaman var | Açıklama |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | her zaman | {code}aud{/code} client_id'dir; {code}exp{/code} {code}access_token_ttl{/code} değerini izler |
+| {code}nonce{/code} | yetkilendirme isteği bir {code}nonce{/code} taşıyorsa | Aynen geri yazılır; karşılaştırmayı istemci kendisi yapar |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | scope {code}profile{/code} içeriyorsa | {code}picture{/code} mutlak bir adrestir |
+| {code}email{/code} / {code}email_verified{/code} | scope {code}email{/code} içeriyorsa |  |
+| {code}gender{/code} | scope {code}gender{/code} içeriyorsa | Değerleri {code}config/genders.php{/code} belirler |
+| {code}birthdate{/code} | scope {code}birthdate{/code} içeriyorsa | {code}YYYY-MM-DD{/code}; doldurulmazsa bu claim çıkmaz |
+::end
+
+{b}{code}sub{/code} uygulama düzeyindedir{/b}: aynı kişi farklı uygulamalarda farklı {code}sub{/code} alır ve bu, {code}/api/userinfo{/code} öğesinin döndürdüğü değerle aynıdır. Uygulamalar arasında ilişkilendirmek için başka araçlar gerekir.
+
+Token yenilenirken {code}id_token{/code} de yeniden üretilir, ancak {code}nonce{/code} geri yazılmaz (spesifikasyon onu yalnızca yetkilendirme kodu adımında ister).
+
+:: İmza anahtarları
+
+İlk kullanımda bir RSA 2048 üretilir ve {code}data/oidc-key.json{/code} içinde saklanır (0600, depoya da sürüm paketine de girmez).
+
+::* {b}Bu dosyayı silmek anahtarı değiştirmek demektir{/b}: JWKS'yi önbelleğe almış entegre taraflar tekrar çekmek zorundadır ve önceden üretilmiş her id_token doğrulamada başarısız olur.
+::* Anahtarı birden çok makinede paylaşmak {code}data/{/code} paylaşımını gerektirir.
+::* openssl yoksa {code}jwks.json{/code} boş liste döner ve {code}/oauth/token{/code} {code}id_token{/code} üretmez; gerisi normal çalışır.
+
+:: id_token doğrulama
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}Sadece payload'ı okuyup imzayı doğrulamamak olmaz{/b}: {code}id_token{/code} bir JWT'dir, payload base64'tür — herkes değiştirebilir.
+
+:: Kullanıcı bilgileri
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+Alanlar scope'a göre verilir: {code}openid{/code} {code}sub{/code} verir; {code}profile{/code} {code}username{/code} / {code}display_name{/code} / {code}avatar{/code} verir; {code}email{/code} {code}email{/code} / {code}email_verified{/code} verir;
+{code}gender{/code} {code}gender{/code} verir; {code}birthdate{/code} {code}birthdate{/code} ({code}YYYY-MM-DD{/code}) verir. Son ikisi doldurulmazsa {code}null{/code} döner ve entegre olan taraf buna göre eski değerleri temizleyebilir.
+
+::* {b}{code}avatar{/code} site içi göreli yol olabilir{/b}; kullanmadan önce önüne site adresini ekle.
+::* {b}{code}sub{/code} uygulama düzeyindedir{/b}; uygulamalar arasında aynı kişiyi tanımak için kullanma.
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| Biçim | Tek kullanımlık imzalı token | Her seferinde Bearer ile çağrılması gerekir |
+| {code}picture{/code} | Mutlak adres | {code}avatar{/code} site içi göreli yoldur |
+| claim özelleştirme | {code}oidc.claims{/code} kancası | {code}userinfo.claims{/code} kancası |
+::end
+
+İki kanca birbiriyle bağlantılı değildir: {code}oidc.claims{/code} yalnızca id_token'ı etkiler.
+
+:: Hız sınırı
+
+::table
+| Uç nokta | Sınır (istek yapan IP başına) |
+| --- | --- |
+| {code}/oauth/token{/code} | dakikada 30 |
+| {code}/api/userinfo{/code} | dakikada 60 |
+| {code}/api/token-info{/code} | dakikada 30 |
+::end
+
+Aşınca 429 döner, yanıt başlığında {code}Retry-After{/code} olur. {b}Sunucular arası çağrılarda her kullanıcı için token değiştirme{/b}; access_token'ı süresi dolana kadar önbellekle.
+
+:: Hatalar
+
+Tek biçim:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | Yaygın nedenler |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret yanlış ya da kimlik doğrulama yöntemi hatalı |
+| {code}invalid_grant{/code} | Kod süresi dolmuş, kullanılmış ya da redirect_uri eşleşmiyor |
+| {code}invalid_request{/code} | Parametre eksik ya da {code}response_type{/code} hatalı |
+| {code}invalid_scope{/code} | İşaretlenmemiş bir scope talep edildi |
+| {code}rate_limited{/code} | Hız sınırı tetiklendi |
+::end
+
+{code}redirect_uri{/code} eşleşmemesi en yaygın türdür. Hata ayıklarken iki adresi de yazdırıp karakter karakter karşılaştır; sondaki eğik çizgiye, http/https'e ve port numarasına dikkat et.
+
+:: Test
+
+Gerçek hesap olmadan büyük kısmı doğrulanabilir:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+Yapı doğruysa ve {code}kid{/code} açık anahtarla eşleşiyorsa imza zinciri çalışıyor demektir. Gerçek bir giriş yine de kullanıcının yetkilendirmeyi onaylamasını gerektirir (belki iki adımlı doğrulama da eklenir).
+
+:: Tuzaklar
+
+::* {b}Ters vekil yalnızca {code}/oauth/*{/code} yolunu geçiriyor{/b}: keşif belgesi 404 verir.
+::* {b}Cloudflare {code}/.well-known/*{/code} yolunu önbelleğe almış{/b}: anahtar döndürüldükten sonra entegre taraf hâlâ eskisini alır. Bu yola kısa önbellek ver.
+::* {b}{code}iss{/code} ile {code}base_url{/code} uyuşmuyor{/b}: alan adı değişti ama {code}base_url{/code} değişmedi, bu yüzden tüm entegre tarafların {code}iss{/code} doğrulaması başarısız olur.
+::* {b}Özel anahtar dosyasının izinleri{/b}: {code}data/oidc-key.json{/code} 0600 olmalı ve sahibi {code}www{/code} olmalı.
+::* {b}{code}redirect_uri{/code} içinde bir fazla eğik çizgi{/b}: yetkilendirme kodunu token ile değiştirmek hemen {code}invalid_grant{/code} ile başarısız olur.
+
+:: Kontrol listesi
+
+::* [ ] Keşif belgesi 200 döndürüyor ve {code}issuer{/code} doğru adres
+::* [ ] {code}jwks.json{/code} içinde {code}kid{/code} var
+::* [ ] nginx {code}/.well-known/{/code} yolunu geçiriyor
+::* [ ] {code}data/oidc-key.json{/code} yedeklerde
+::* [ ] {code}state{/code} doğrulandı
+::* [ ] İmza doğrulandı ve {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code} kontrol edildi
+::* [ ] {code}sub{/code} kullanıcının birincil anahtarı olarak kullanılıyor, e-posta değil
+::* [ ] {code}refresh_token{/code} saklanıyor ve «eskisi geçersiz» durumu ele alınıyor
+::* [ ] Token'lar süre dolana kadar önbellekleniyor, her istekte değiştirilmiyor

@@ -1,0 +1,45 @@
+<h1>TOTP QR: QR kodunu yerelde çizme</h1>
+
+İki adımlı doğrulama ayar sayfasındaki QR kodunu bu eklenti{b}tarayıcıda{/b} çizer. Kurulu değilse ayar sayfası yalnızca anahtar metnini gösterir ve kullanıcı elle girer.
+
+Neden ayrı bir eklenti: eskiden {code}otpauth://{/code} adresi üçüncü taraf bir QR hizmetinin URL'sine yerleştiriliyordu — yani doğrulama anahtarı karşı tarafa gönderiliyordu. Artık anahtar sitenin dışına çıkmaz.
+
+:: Kurulum
+
+Paketle birlikte gelir ve varsayılan olarak etkindir; {b}hiçbir yapılandırma gerekmez{/b}, tablo oluşturmak da gerekmez.
+
+:: Nasıl çalışır
+
+Eklenti küresel bir nesne sağlar:
+
+::code js
+window.NomenQr = {
+    render: function (uri) { return { size: 200, path: 'M...' }; }
+};
+::end
+
+Çekirdeğin ayar sayfası (Vue bileşeni {code}TotpSection{/code}) {code}{size, path}{/code} aldığında {code}<svg>{/code} çizer; alamazsa «QR kodu yüklenemedi, lütfen anahtarı elle girin»e düşer. Yani:
+
+::* Eklenti devre dışı → işlev düşer, hata vermez.
+::* Eklenti yüklenemez → aynı.
+::* Uygulamayı değiştirmek istiyorsanız (ör. WebAssembly tabanlı QR kitaplığı) → yalnızca bu arayüzü koruyun.
+
+Yalnızca {code}/settings{/code} ve {code}/recovery/secure{/code} sayfalarında yüklenmek üzere kaydedilir; başka yerde yüklenmez.
+
+:: Uygulama notları
+
+Kodlayıcı yerleşiktir ({code}assets/qr.js{/code}): bayt modu, M düzeltme düzeyi, 1–10 sürümleri, otomatik maske seçimi. Dış bağımlılık yok, ağ isteği yok ve {code}window{/code} dışında hiçbir şey okumaz.
+
+:: Tuzaklar
+
+::* {b}Diğer sayfalarda {code}qr.js{/code} dosyasını elle yüklemeyin{/b}: küresel bir nesne kaydeder; tekrar tekrar yüklemek anlamsızdır.
+::* {b}Anahtarı {code}console.log{/code} içine yazmayın{/b}: QR hata ayıklarken en kolay yapılan hatadır; tarayıcı konsolu ekran görüntüsü alınabilir ve eklentiler okuyabilir.
+::* {b}Koyu tema{/b}: QR kodunun beyaz zemin üzerinde taranması gerekir; zemin rengini çekirdek zaten halleder; stili kendiniz değiştirirken zemini koyulaştırmayın.
+::* {b}Anahtar uzunluğu sürümü belirler{/b}: çok uzun anahtarlar (>32 bayt) daha yüksek sürüm kullanır; {code}qr.js{/code} 10. sürüme kadar destekler; daha uzunları çizilemez.
+
+:: Kontrol listesi
+
+::* [ ] {code}/settings{/code} içinde QR kodu çıkıyor
+::* [ ] Telefonla tarama, onu doğrulayıcı uygulamaya ekliyor
+::* [ ] Eklenti devre dışı bırakıldıktan sonra sayfa hata vermiyor (elle girişe düşer)
+::* [ ] Anahtar sayfadan konsola yazdırılmıyor

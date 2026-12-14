@@ -1,0 +1,132 @@
+<h1>รายการตรวจสอบการอัปเกรดและการเผยแพร่</h1>
+
+แก้โค้ดเสร็จแล้ว พับแพ็กเกจเสร็จแล้ว แต่ขั้นตอนที่มักเกิดปัญหาเป็นประจำคือ «การ deploy» ถ้าทำตามรายการนี้เรียงตามลำดับ จะกันปัญหาเกือบทั้งหมดได้
+
+:: 1. ก่อนเผยแพร่
+
+::* [ ] {code}git status{/code} เตรียมพร้อม ไม่มีไฟล์ชั่วคราวที่ไม่รู้จัก ({code}.tmp_*{/code}, สคริปต์ debug)
+::* [ ] เลขเวอร์ชันแก้ที่ที่เดียวเท่านั้น: {code}version{/code} ใน {code}config/app.php{/code}
+::* [ ] {code}php code-scripts/docgen.php --check{/code} ผ่าน
+::* [ ] {code}php docs-internal/i18n/extract.php --check{/code} ผ่าน
+::* [ ] {code}find . -name '*.php' -not -path './vendor/*' -exec php -l {} \;{/code} ไม่มีข้อผิดพลาดทาง syntax
+::* [ ] ถ้าแก้ frontend ให้ build ด้วย ({code}npm run build{/code}) ไฟล์ผลลัพธ์อยู่ใน {code}public/assets/dist/{/code}
+::* [ ] แพ็กเกจ: {code}php code-scripts/build-dist.php --priority=normal --min-supported=<最低支持版本>{/code} (ถ้าไม่ได้แก้ frontend จะเพิ่ม {code}--skip-frontend{/code} ได้)
+::* [ ] {code}dist/release.json{/code} วางไว้ที่ {code}data/releases.json{/code} บนเว็บทางการ (แหล่งเผยแพร่ของ auto-update จะอ่านไฟล์นี้)
+::* [ ] ในแพ็กเกจมี {code}vendor/{/code} และ {code}public/assets/dist/{/code} (ถ้าไม่มีแพ็กเกจจะเล็กกว่าปกติมาก — ดูออกได้ในพริบตา)
+::* [ ] ในแพ็กเกจมี {code}.nomen-package.json{/code} (auto-update ใช้ไฟล์นี้ตรวจรายการไฟล์)
+::* [ ] ขนาดแพ็กเกจใกล้เคียงกับเวอร์ชันก่อนหน้า (ต่างกันมาก = มีของตกหล่น)
+
+:: 2. อัปโหลด
+
+::: ตัวเลือกแรก: ให้โปรแกรมติดตั้งเอง (แนะนำ)
+
+::code bash
+# 传包到服务器任意位置，然后：
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
+php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+::end
+
+มันใช้ {code}UpdatePackage{/code} ชุดเดียวกับ auto-update: กฎ «ไฟล์ไหนห้ามแตะต้อง» ชุดเดียวกัน, preview ชุดเดียวกัน, backup และ rollback ชุดเดียวกัน
+รายการ «skip» ที่ {code}--dry-run{/code} พิมพ์ออกมาคือของของเว็บไซต์เอง ({code}config/{/code}, {code}vendor/{/code}, โฟลเดอร์ upload…) ไม่ได้แตะต้องแม้แต่ byte เดียว
+  ทางนี้{b}ไม่ต้องจำรายการ exclude{/b}
+
+ใส่ {code}--sha256=<值>{/code} เพิ่มได้เพื่อตรวจสอบที่มาของแพ็กเกจด้วย; ถ้าไม่ใส่ก็จะใช้ค่าที่คำนวณในเครื่อง ซึ่งรับประกันแค่ความครบถ้วนของแพ็กเกจ
+
+::: ตัวเลือกสำรอง: rsync (ใช้เมื่อต้องการควบคุมละเอียดเท่านั้น)
+
+หลุมพรางเดียวของ rsync ที่ทำมือคือ {code}--delete{/code} จะจัดการทั้ง «มีในแพ็กเกจและในเว็บไซต์แต่คนละเวอร์ชัน» และ «มีในเว็บไซต์แต่ไม่มีในแพ็กเกจ» ไปพร้อมกัน {b}อย่าคัดลอก list exclude ด้วยมือ{/b} ให้ใช้คำสั่งสร้าง:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+ในผลลัพธ์จะมีบรรทัดหนึ่งที่นำไปใช้เป็นพารามิเตอร์ rsync ได้ทันที กฎมาจาก {code}src/PackageRules.php{/code} ใช้ร่วมกับ auto-update ชุดเดียว
+  ไม่คลาดเคลื่อน ใจความสำคัญคืออย่างเดียว: exclude {code}config/{/code} ทั้งโฟลเดอร์, ปล่อยผ่านเฉพาะ {code}config/app.php{/code} (ใช้ส่งเลขเวอร์ชันและ config key ใหม่)
+
+ไม่ว่าจะใช้ทางไหน ก่อนอัปโหลดต้อง:
+
+::* [ ] backup ฝั่งเว็บ: database + ไฟล์, {b}เก็บ backup ใน {code}/tmp{/code} อย่าไว้ใน web root{/b}
+::* [ ] ถ้าเว็บเปิด auto-update ให้ตรวจก่อนว่า {code}data/updates/{/code} ไม่มี update ที่กำลังทำงานอยู่ ({code}update.lock{/code} / {code}maintenance.json{/code})
+   หรือปิดสวิตช์ใหญ่ชั่วคราว กันการ deploy ด้วยมือชนกับ auto-update
+::* [ ] เทียบ md5 ของไฟล์ฝั่งเว็บ เพื่อยืนยันว่าไม่มีคนอื่นกำลังแก้ (การแก้พร้อมกันเกิดขึ้นบ่อย)
+
+:: 3. ลำดับการอัปโหลด
+
+::# {b}ทรัพยากรก่อน, template หลัง{/b} อัปโหลด CSS/JS ทั้งหมดก่อน แล้วค่อยส่ง template ที่อ้างอิง {code}?v={/code} ใหม่เป็นลำดับสุดท้าย ถ้าสลับกันจะเกิด «template อ้างอิงเวอร์ชันใหม่
+  แต่ทรัพยากรยังเป็นของเก่า» ผู้เข้าชมจะได้ byte ของเดิม
+::# ไฟล์ที่ unzip ออกมามี permission 666 เมื่ออัปโหลดเสร็จให้เปลี่ยนให้เป็นแบบเดียวกัน:
+
+::code bash
+find . -type f ! -perm 644 -exec chmod 644 {} \;
+chown -R www:www .
+::end
+
+::# อัปโหลดเสร็จตรวจ md5 ทีละไฟล์ อย่าดูแค่ exit code ของ rsync
+
+:: 4. หลัง deploy
+
+::code bash
+# 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 版本
+curl -s https://example.com/api/version
+
+# 页面
+for u in / /login /w/download /special/version; do
+  printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
+done
+
+# 错误日志
+tail -30 /www/wwwlogs/example.com.error.log
+::end
+
+::* [ ] {code}/api/version{/code} เป็นเลขเวอร์ชันใหม่
+::* [ ] หน้าแรก / login / เอกสาร / หน้าเวอร์ชัน เป็น 200 ทั้งหมด
+::* [ ] ทรัพยากรของ plugin เป็น 200 ({code}/plugin-assets/<slug>/...{/code})
+::* [ ] log ข้อผิดพลาดไม่มี {code}[nomen]{/code} / {code}[Plugins]{/code} เพิ่มใหม่
+::* [ ] login สักครั้ง (login เข้าไปจริง ๆ) ไม่ใช่แค่ดูว่าหน้าเปิดได้
+::* [ ] เข้า admin ได้ ข้อมูลหน้า overview ปกติ
+
+:: 5. CDN
+
+::* [ ] {code}?v={/code} ของ static resource เปลี่ยนแล้ว, {code}cf-cache-status{/code} ไม่ใช่ {code}HIT{/code} ของเดิมอีกต่อไป
+::* [ ] หน้า HTML เป็น {code}DYNAMIC{/code} (ไม่ cache)
+::* [ ] หลัง overwrite ไฟล์ชื่อเดียวกัน (เช่น {code}nomen-x.y.z.zip{/code}) sha256 ภายนอกต้องตรงกับต้นทาง; ถ้าไม่ตรง ให้ผู้ใช้ไป clear URL นั้นในแผง CF
+
+:: 6. Rollback
+
+ต้องคิดไว้ก่อนเริ่ม:
+
+::code bash
+# 文件回滚
+tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
+
+# 库回滚
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+::end
+
+::* {b}Migration ไม่ได้ rollback ได้เสมอ{/b} (เพิ่ม column ทนได้, ลบ column ไม่ได้) ดังนั้น destructive migration ต้องแยกเป็นเวอร์ชันหนึ่งต่างหาก — ปล่อยรอบแรกแบบ «เพิ่มอย่างเดียวไม่ลบ»
+::* หลัง rollback อย่าลืมรัน {code}php bin/nomen upgrade{/code} เพื่อให้ record เวอร์ชันตรงกัน ไม่งั้น {code}/api/version{/code} จะขึ้นเลขผิด
+
+:: 7. หมายเหตุการเผยแพร่
+
+changelog ที่ให้ผู้ใช้ดูแบ่งกลุ่มตาม «เพิ่ม / อัปเกรด / แก้ไข» โดยแต่ละข้อเป็นประโยคเดียวแบบภาษาคนที่บอก{b}สิ่งที่ผู้ใช้สัมผัสได้{/b}
+  ไม่เขียนชื่อ commit ไม่เขียนชื่อโมดูลภายใน
+
+ท้ายสุดใส่ข้อเท็จจริงของ artifact: ชื่อไฟล์, ขนาด, SHA-256, ลิงก์ดาวน์โหลด
+
+:: อุบัติเหตุที่พบบ่อยและวิธีป้องกัน
+
+::table
+| อุบัติเหตุ | วิธีป้องกัน |
+| --- | --- |
+| ไฟล์ส่วนตัวของเว็บถูก delete ({code}config/home-*.php{/code}, dependency ที่ติดตั้งมือใน {code}vendor/{/code}) | ดูด้วย {code}php bin/nomen deploy --dry-run{/code} ก่อน; อย่าใช้ {code}rsync --delete{/code} กับ list ที่คัดลอกมือ |
+| โฟลเดอร์ upload ถูกลบโดย {code}--delete{/code} | ถ้าจำเป็นต้องใช้ rsync: สร้างพารามิเตอร์ด้วย {code}php bin/nomen deploy:exclude{/code} แล้วดู "would delete" ใน {code}--dry-run{/code} ก่อน |
+| {code}config/installed.php{/code} / {code}config/plugins.php{/code} ถูก overwrite | ไฟล์สองไฟล์นี้อยู่ใน {code}PackageRules::PROTECTED_FILES{/code} การติดตั้งแพ็กเกจจะไม่แตะต้องเลย |
+| หลัง deploy style หายหมด | ทรัพยากรก่อน template หลัง; ตรวจว่า {code}/plugin-assets/{/code} ปล่อยผ่าน |
+| Migration ไปกลางทางแล้ว fail | backup ก่อน; เขียน migration ให้ re-entrant |
+| เห็นของใหม่ได้เฉพาะในเบราว์เซอร์ตัวเอง | ตรวจ CDN และ {code}?v={/code} |
+| ลืมรัน migration | {code}bin/nomen deploy{/code} รันให้เอง; กรณีอัปโหลดมือให้ใส่ขั้นตอนนี้เสมอ แล้ว curl เลขเวอร์ชันหลังทำเสร็จ |
+::end

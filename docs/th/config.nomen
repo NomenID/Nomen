@@ -1,0 +1,202 @@
+<h1>ภาพรวมการกำหนดค่า</h1>
+
+การกำหนดค่ามีสามชั้น เรียงตามลำดับความสำคัญจากสูงไปต่ำ:
+
+::code
+.env  →  config/installed.php  →  ค่าลิเทอรัลใน config/*.php
+::end
+
+ไฟล์อย่าง {code}config/app.php{/code} จะอ่าน {code}.env{/code} ก่อน จากนั้นอ่าน {code}installed.php{/code} และจะใช้ค่าเริ่มต้นที่เขียนไว้ในไฟล์ก็ต่อเมื่อไม่มีทั้งสองไฟล์
+สิ่งที่เปลี่ยนในหน้า «การตั้งค่า» ของแผงผู้ดูแลระบบจะถูกบันทึกลงในตาราง {code}site_settings{/code} ในฐานข้อมูล โดยมีลำดับความสำคัญ{b}สูงกว่า{/b} สามชั้นข้างบน (เป็นการแทนที่ตอนรันไทม์)
+
+:: แต่ละตำแหน่งจัดการอะไร
+
+::table
+| ตำแหน่ง | ใครเป็นคนแก้ | เข้า git หรือไม่ |
+| --- | --- | --- |
+| {code}.env{/code} | ทีมปฏิบัติการ (ops), ด้วยมือ | ไม่ ({code}.gitignore{/code} บล็อกไว้) |
+| {code}config/installed.php{/code} | โปรแกรมติดตั้งสร้าง แล้วแก้ด้วยมือ | ไม่ (ถูกแยกออกตอนปรับใช้) |
+| {code}config/*.php{/code} | นักพัฒนา / ผู้ดูแลเว็บไซต์แก้ค่าเริ่มต้น | เข้า |
+| {code}config/autoupdate.php{/code} | ผู้ดูแลเว็บไซต์ตั้งค่าแหล่งอัปเดต / สำรองข้อมูล / ตารางเวลา | เทมเพลตเข้า; เวอร์ชันที่เว็บไซต์แก้ไว้ถูกเก็บตอนอัปเกรด |
+| {code}config/passwords.php{/code} | อัลกอริทึมแฮชรหัสผ่าน / พารามิเตอร์ / นโยบายการอัปเกรด | เทมเพลตเข้า; เวอร์ชันที่เว็บไซต์แก้ไว้ถูกเก็บตอนอัปเกรด |
+| «การตั้งค่า» ในแผงผู้ดูแลระบบ | ผู้ดูแลเว็บไซต์ | เข้าฐานข้อมูล |
+::end
+
+{b}ตอนอัปเกรดให้แยก {code}config/installed.php{/code} และ {code}.env{/code} ออก{/b} ไม่เช่นนั้นก็เท่ากับติดตั้งใหม่; เว็บไซต์ที่แก้ {code}config/autoupdate.php{/code} ก็ควร
+แยกมันออกด้วย (การอัปเดตอัตโนมัติไม่เขียนทับไฟล์นั้นเอง)
+
+ไฟล์กำหนดค่าแบบไม่บังคับ ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}ถ้าไม่มีจะใช้ค่าเริ่มต้นในตัว{/b} โดยไม่ขึ้นข้อผิดพลาด; {code}config/app.php{/code} (รวมถึงการเชื่อมต่อฐานข้อมูล) และ {code}installed.php{/code} ยังคงจำเป็น
+
+:: การแก้ไขเฉพาะเว็บไซต์: {code}config/NomenModification.php{/code}
+
+ถ้าไม่อยากเขียนปลั๊กอินเพื่อการแก้ไขเล็กน้อย ให้ใส่โค้ดในไฟล์นี้ ไฟล์นี้ทำงานหลังปลั๊กอินถูกโหลด และใช้
+{code}Nomen\Src\Hooks::add(){/code} และ {code}Nomen\Src\Nav::add(){/code} ได้โดยตรง — ฮุคและการนำทางทำงานเหมือนในปลั๊กอินทุกประการ
+การอัปเกรดไม่เขียนทับไฟล์นี้ (เหมือนไฟล์ {code}config/*.php{/code} อื่น เวอร์ชันของเว็บไซต์จะถูกเก็บไว้)
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+รายการนำทางจะถูกลงทะเบียนก่อนการนำทางของแกนกลาง; รายการที่ชื่อเหมือนกับของแกนกลางจะถูกแกนกลางรับช่วงต่อ ในการเปลี่ยนข้อความ / การมองเห็นของรายการนำทางของแกนกลาง ให้ใช้
+ฮุค {code}nav.items{/code} ไฟล์นี้ทำงานตั้งแต่ช่วงต้นของคำขอ; อย่าใส่เอาต์พุต งานหนัก หรือลอจิกที่ขึ้นกับสถานะการเข้าสู่ระบบลงไป
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<อักขระสุ่ม 64 ตัว>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<รหัสผ่าน>
+# สำหรับ SQLite ให้ใช้บรรทัดนี้ โดย driver เป็น sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<รหัสผ่าน>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}{code}.env{/code} ที่เป็น CRLF ก็ไม่มีปัญหา{/b} (ถูกตัดช่องว่างตอนแยกวิเคราะห์) แต่ห้ามใส่ช่องว่างในค่านอกเหนือจากในเครื่องหมายคำพูด
+
+:: installed.php
+
+สิ่งที่โปรแกรมติดตั้งเขียน ประมาณนี้:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<อักขระสุ่ม 64 ตัว>',
+    'secret' => '<สุ่ม>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+คีย์สองสามตัวที่มักถูกมองข้าม:
+
+::table
+| คีย์ | คำอธิบาย |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, {code}redirect_uri{/code} ของ OAuth และลิงก์ในอีเมลทั้งหมดใช้คีย์นี้ — {b}เปลี่ยนโดเมนต้องเปลี่ยนที่นี่{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} จะใช้ {code}index.php?page={/code}; ตั้งค่านี้เมื่อยังไม่ได้กำหนดค่า URL สวยงาม |
+| {code}app.features{/code} | ฟีเจอร์เสริม {code}guardians{/code} / {code}country{/code} สองตัว ปิดอยู่โดยค่าเริ่มต้น |
+| {code}pepper{/code} | มีส่วนร่วมในการแฮชรหัสผ่าน; {b}ห้ามเปลี่ยนโดยเด็ดขาดเมื่อมีผู้ใช้แล้ว{/b} |
+| {code}redis.db{/code} | เมื่อใช้ Redis ตัวเดียวกันกับหลายโปรแกรม ให้จัดสรร db แยกให้แต่ละเว็บไซต์ |
+::end
+
+:: config/*.php
+
+คำอธิบายรายคีย์ของแต่ละไฟล์มีหน้าแยกต่างหากใน {link:config/index.md|เอกสารอ้างอิงการกำหนดค่า} ที่นี่พูดแค่วิธีแก้:
+
+::code php
+// config/brand.php: แก้ค่าเริ่มต้น
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+การแก้ค่าลิเทอรัลตรงนี้มีผลเฉพาะกรณี «ไม่มีทั้งสองชั้นแรก» เท่านั้น ค่าที่ตั้งไว้ในแผงผู้ดูแลระบบแล้วจะไม่ถูกเขียนทับย้อนหลัง
+
+:: การตั้งค่าผู้ดูแลระบบ
+
+แผงผู้ดูแลระบบ ← หน้า «การตั้งค่า», เขียนลงใน {code}site_settings{/code}:
+
+::table
+| คีย์ | คำอธิบาย |
+| --- | --- |
+| {code}security.login_2fa{/code} | นโยบายการยืนยันสองขั้นตอนทั้งเว็บไซต์ |
+| {code}cache.backend{/code} | แบ็กเอนด์แคช |
+| {code}api.nomen_api{/code} | สวิตช์หลักของ API เว็บไซต์ |
+| {code}homepage.*{/code} | โหมดหน้าแรก, ชื่อเรื่อง, ปุ่ม, ลิงก์ |
+| {code}login.method_*{/code} | สวิตช์ของห้าวิธีเข้าสู่ระบบ |
+| {code}security.2fa_method_*{/code} | สวิตช์ของวิธีการยืนยันสองขั้นตอน ({code}oauth_<slug>{/code} ตรงกับผู้ให้บริการภายนอก) |
+::end
+
+การเปลี่ยนแปลงของผู้ดูแลระบบมีผล{b}ทันที{/b} (คำขอถัดไปจะอ่านฐานข้อมูล); ไม่ต้องรีโหลด PHP
+
+:: การเปลี่ยนแปลงมีผลเมื่อใด
+
+::table
+| แก้อะไร | มีผลอย่างไร |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | คำขอถัดไป ถ้าเปิด opcache และปิดการตรวจสอบไทม์สแตมป์ ให้รีโหลด PHP-FPM |
+| การตั้งค่าผู้ดูแลระบบ | คำขอถัดไป |
+| ฟรอนต์เอนด์ {code}frontend/{/code} | บิลด์ใหม่ ({code}npm run build{/code}); ถ้าปรับใช้จากแพ็กเกจรีลีสไม่ต้องทำอะไร |
+| สกิน / ปลั๊กอิน | คำขอถัดไป |
+| nginx | ผ่าน {code}nginx -t{/code} ก่อน แล้วค่อย {code}reload{/code} |
+::end
+
+:: ตรวจสอบว่าการกำหนดค่ามีผล
+
+::code bash
+# เวอร์ชันที่รันจริงบนเว็บไซต์นี้
+curl -s https://your-site.example/api/version
+
+# แหล่งรีลีสอย่างเป็นทางการ (ปลั๊กอิน official; มีเฉพาะเว็บไซต์ทางการ)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# หน้าเวอร์ชันจะแสดงชื่อเว็บไซต์, สกิน และภาษา
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+เมื่อกำหนดค่าผิดจนเว็บไซต์เริ่มไม่ขึ้น ให้เปิด {code}APP_DEBUG=1{/code} ชั่วคราว ({b}ปิดทันทีหลังตรวจสอบเสร็จ{/b}) เพื่อดูว่าไฟล์ไหนบรรทัดไหน
+
+:: ข้อควรระวัง
+
+::* {b}แก้ {code}config/app.php{/code} แล้วไม่มีผล{/b}: มีคีย์ชื่อเดียวกันใน {code}.env{/code} หรือ {code}installed.php{/code} (ลำดับความสำคัญสูงกว่า)
+::* {b}เปลี่ยนโดเมนเฉพาะใน nginx{/b}: {code}base_url{/code} ไม่ได้เปลี่ยน ลิงก์เรียกกลับตอนเข้าสู่ระบบและลิงก์ในอีเมลจึงชี้ไปโดเมนเก่าทั้งหมด
+::* {b}{code}config('app.pepper'){/code} ดึงค่าไม่ได้{/b}: ไฟล์กำหนดค่าถูก {code}require{/code} เข้ามาทั้งไฟล์ ให้อ่านคีย์ด้วย {code}$config['pepper']{/code}
+::* {b}{code}installed.php{/code} ถูกแพ็กเกจอัปเกรดเขียนทับ{/b}: เท่ากับติดตั้งใหม่ — ฐานข้อมูลเชื่อมไม่ได้และ {code}pepper{/code} เปลี่ยนไป
+
+:: รายการตรวจสอบ
+
+::* [ ] {code}.env{/code} และ {code}installed.php{/code} อยู่ในแบ็กอัปทั้งคู่
+::* [ ] {code}base_url{/code} ตรงกับที่อยู่จริง (รวม https)
+::* [ ] {code}APP_PEPPER{/code} เก็บไว้ในที่ปลอดภัย
+::* [ ] {code}APP_DEBUG{/code} ปิดอยู่บนโปรดักชัน
+::* [ ] หลังแก้การกำหนดค่า ตรวจสอบด้วย {code}/api/version{/code} แล้ว

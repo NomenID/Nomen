@@ -1,0 +1,144 @@
+<h1>Миграции и команды</h1>
+
+Если плагину нужно хранить данные, создавайте {b}собственные таблицы{/b}. Структура таблиц ядра — это не API плагина; она меняется от версии к версии, и плагинам её трогать нельзя.
+
+:: Файлы миграций
+
+::code
+plugins/example/database/migrations/
+├── 20261113_create_bookmarks.mysql.sql
+└── 20261113_create_bookmarks.sqlite.sql
+::end
+
+Правило именования: {code}<дата>_<что сделано>.sql{/code}; если нужно различать базы данных, используйте суффиксы {code}.mysql.sql{/code} / {code}.sqlite.sql{/code}.
+
+::table
+| Суффикс | Когда выполняется |
+| --- | --- |
+| {code}.mysql.sql{/code} | MySQL / MariaDB ({code}mariadb{/code} считается {code}mysql{/code}) |
+| {code}.sqlite.sql{/code} | SQLite |
+| {code}.sql{/code} | Выполняется на обеих (SQL должен быть написан в форме, понятной обеим) |
+::end
+
+Файлы выполняются в {b}алфавитном порядке имён файлов{/b}, поэтому префикс даты должен иметь фиксированную длину, например {code}YYYYMMDD{/code}, а не {code}2026-1-3{/code}.
+
+Запуск:
+
+::code bash
+php bin/nomen plugins migrate            # 所有已启用的插件
+php bin/nomen plugins migrate example    # 只跑这一个
+::end
+
+Выполненные файлы записываются в таблицу {code}plugin_migrations{/code} (первичный ключ {code}plugin{/code} + {code}filename{/code}). Опубликованные файлы миграций {b}не изменяйте{/b} — повторно они не выполняются.
+Правка не даст никакого эффекта на сайтах, где они уже выполнены, а только сделает структуру таблиц новых сайтов отличной от старых. Нужно что-то изменить — добавьте новый файл.
+
+:: Заметки по написанию миграций
+
+::code sql
+-- MySQL
+CREATE TABLE `bookmarks` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `url` varchar(2048) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_unid` (`unid`),
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+::end
+
+::code sql
+-- SQLite
+CREATE TABLE bookmarks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  unid TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX idx_bookmarks_user ON bookmarks (user_id);
+::end
+
+Несколько советов:
+
+::* Без префикса в именах таблиц (ядро тоже использует «голые» имена).
+::* Нужен номер наружу — добавляйте {code}unid{/code}, генерируйте его через {code}\Nomen\Src\Unid::generate(){/code}; автоинкрементный id пользователям не показывайте.
+::* {code}user_id{/code} может ссылаться на {code}users.id{/code} ядра (ссылка, а не изменение), но {b}не добавляйте ограничения внешнего ключа{/b}: ядро при удалении пользователей не хочет, чтобы плагины его блокировали,
+  поэтому плагин сам прибирается после удаления пользователя или оставляет осиротевшие строки.
+::* Время всегда {code}datetime{/code}, не {code}timestamp{/code} (проблемы с часовыми поясами и 2038 годом в MySQL).
+::* Индексы стройте под запросы; такие, как {code}user_id{/code}, нужны почти всегда.
+
+:: Команды
+
+Плагины могут регистрировать CLI-команды — для дозаполнения данных, пересборки индексов или одноразовых исправлений:
+
+::code php
+public static function boot(): void
+{
+    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+}
+::end
+
+::code php
+final class Commands
+{
+    public static function prune(): int
+    {
+        $db = \Nomen\Src\Database::getInstance();
+        $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
+        $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
+
+        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+    }
+}
+::end
+
+Договорённость о возвращаемом значении:
+
+::table
+| Возврат | Вывод |
+| --- | --- |
+| Строка | Печатается как есть |
+| Целое число | {code}完成（N）{/code} |
+| {code}null{/code} | Ничего не печатается |
+::end
+
+::code bash
+php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins example:prune
+::end
+
+Имена команд по обычаю — {code}<slug>:<действие>{/code}. Обработку параметров делаете сами: в {code}$argv{/code} лежит вся команда; запись вроде {code}php bin/nomen plugins example:sync --dry-run{/code}
+требует, чтобы вы сами разобрали {code}$GLOBALS['argv']{/code} в функции-обработчике.
+
+:: Отличие от миграций ядра
+
+::table
+|  | Ядро | Плагин |
+| --- | --- | --- |
+| Каталог | {code}database/migrations/{/code} | {code}plugins/<slug>/database/migrations/{/code} |
+| Команда | {code}php bin/nomen upgrade{/code} | {code}php bin/nomen plugins migrate{/code} |
+| Таблица записей | Версия записывается в {code}app_meta{/code} | {code}plugin_migrations{/code} |
+| Кто отвечает | Сопровождающие ядра | Автор плагина |
+::end
+
+{code}upgrade{/code} делает и другие вещи — запись номера версии, дозаполнение данных (например, добор номеров UNID) — плагину об этом думать не нужно.
+
+:: Резервная копия
+
+Перед миграцией сделайте резервную копию базы данных; это очевидно, но стоит записать в README плагина:
+
+::code bash
+mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+::end
+
+{b}Не кладите резервную копию в web root{/b}: файлы {code}.sql{/code} можно будет скачать напрямую.
+
+:: Контрольный список
+
+::* [ ] Написаны оба файла — {code}.mysql.sql{/code} и {code}.sqlite.sql{/code}, оба прогнаны локально
+::* [ ] Имя файла начинается с {code}YYYYMMDD_{/code}
+::* [ ] Нет ALTER по таблицам ядра
+::* [ ] Нет внешних ключей на таблицы ядра
+::* [ ] Команда по завершении выдаёт понятный вывод (число или одну фразу)

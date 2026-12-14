@@ -1,0 +1,190 @@
+<h1>เลย์เอาต์</h1>
+
+เลย์เอาต์คือเปลือกหุ้มของหน้า: {code}<html>{/code}, head, ส่วนหัว, ส่วนท้าย และสคริปต์ เทมเพลตหลักรับผิดชอบเฉพาะเนื้อหา {code}Response::view(){/code} แสดงเนื้อหา
+เป็นสตริงแล้วใส่เข้าไปใน {code}$content{/code} จากนั้น {code}require{/code} โหลดเลย์เอาต์
+
+เลย์เอาต์ทั้งสามมีหน้าที่ต่างกัน และวิธีเขียนก็ต่างกัน:
+
+::table
+| เลย์เอาต์ | ลักษณะ |
+| --- | --- |
+| {code}default{/code} | เอาต์พุต PHP แบบเต็ม: เมนูส่วนหัว ส่วนท้าย เมนูม้วนบนมือถือ และสคริปต์อยู่ตรงนี้ทั้งหมด |
+| {code}app{/code} | มีเฉพาะจุด mount และทรัพยากร เปลือก UI ถูกเรนเดอร์โดยคอมโพเนนต์ frontend |
+| {code}admin-app{/code} | เหมือนกัน ใช้สำหรับแผงผู้ดูแล |
+::end
+
+:: เลย์เอาต์ default
+
+โครงสร้างโครงกระดูกของเวอร์ชันโครงกระดูก ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: สี่บรรทัดที่ห้ามขาด
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} รับผิดชอบเอาต์พุต meta ของ generator / เวอร์ชัน / สกิน / ภาษาจากแกนกลาง พร้อมกับเนื้อหา head ของปลั๊กอิน ถ้าขาดบรรทัดนี้ แท็กพวกนั้นจะหาย
+::* {code}body.start{/code} / {code}body.end{/code} คือจุดที่ปลั๊กอินเพิ่มสคริปต์และเลเยอร์ลอย
+::* อาร์กิวเมนต์ที่สามคือชื่อเลย์เอาต์ ({code}default{/code} / {code}app{/code} / {code}admin{/code}) ปลั๊กอินใช้มันเพื่อแยกแยะว่าอันนี้เพิ่มเฉพาะในเลย์เอาต์ app
+
+{code}Csrf::field(){/code} เอาต์พุตฟิลด์ซ่อน CSRF ระดับโลก สคริปต์ frontend เอา token จากตรงนี้ {b}อย่าข้าม{/b}
+
+::: มีตัวแปรอะไรบ้าง
+
+::table
+| ตัวแปร | คำอธิบาย |
+| --- | --- |
+| {code}$content{/code} | เนื้อหาหน้า ต้องเอาต์พุต |
+| {code}$title{/code} | ชื่อหน้า อาจไม่ถูกตั้งค่า |
+| {code}$extraCss{/code} | อาร์เรย์ของ URL สไตล์เพิ่มเติม อาจไม่มี |
+| {code}$extraJs{/code} | URL ของสคริปต์เพิ่มเติม อาจไม่มี |
+::end
+
+วิธีประกอบ {code}$title{/code} เหมือนกับแกนกลาง:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: เมนูนำทาง
+
+รายการเมนูได้จาก {code}Nav::items($userId){/code} ทั้งแกนกลางและปลั๊กอินจะเพิ่มเข้าไป อย่าเขียนตายตัวในเลย์เอาต์:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+แต่ละรายการมี {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code} {code}key{/code} ใช้สำหรับจัดการพิเศษ (เช่น จำนวนข้อความที่ยังไม่อ่านใน {code}notifications{/code})
+
+::: ส่วนท้าย
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+มันจะหาค่า {code}config/footer.php{/code} ก่อน (เจ้าของไซต์แก้ไฟล์นี้) ถ้าไม่มีก็ใช้ {code}partials/footer.php{/code} ของสกินปัจจุบัน
+ดังนั้น{b}สกินต้องมี {code}partials/footer.php{/code}{/b} ไม่งั้นส่วนท้ายจะว่างเปล่าเมื่อเจ้าของไซต์ไม่ได้ตั้งค่า
+
+ตัวแปรที่ใช้ได้ในแฟรกเมนต์: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}
+
+::: ภาษาและ RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+ภาษาที่เป็น RTL ต้องโหลดสไตล์แบบกระจกเงา:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+ตัวเลือกภาษาแสดงเฉพาะเมื่ออนุญาตให้สลับภาษา:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: เมนูม้วนบนมือถือ
+
+{code}_mobile_menu{/code} เป็นแฟรกเมนต์ของแกนกลาง สกินสามารถเขียนทับได้ วิธีใช้:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+ไม่ต้องการเมนูม้วนก็ไม่ต้องเอาต์พุตเลย แกนกลางไม่พึ่งพามันที่อื่น
+
+::: สลับธีม
+
+ใน {code}app.js{/code} ของแกนกลางมี {code}toggleTheme(){/code} แค่เพิ่มปุ่มในเลย์เอาต์ก็ใช้ได้:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+อย่าให้หน้าจอแรกกะพริบ: ตั้งค่า {code}data-theme{/code} ด้วยสคริปต์ inline ก่อน CSS (โครงกระดูกและสกินทางการมีโค้ดนี้อยู่แล้ว ลอกมาใช้ได้)
+
+:: เลย์เอาต์ app / admin-app
+
+สองตัวนี้เอาต์พุตเฉพาะโครงร่างเอกสารและทรัพยากร หน้าตา UI ถูกเรนเดอร์โดย frontend:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} หาชื่อไฟล์ที่มี hash ที่ถูกต้องจากผล build อย่าเขียน {code}/assets/dist/app-xxxx.js{/code} ด้วยมือ
+::* ฝั่งแผงผู้ดูแลเปลี่ยนเป็น {code}src/entries/admin.js{/code} แล้วเพิ่ม {code}admin.css{/code} ลงใน head
+::* สองหน้านี้{b}อย่า{/b}เอาต์พุตส่วนหัวและส่วนท้าย PHP คอมโพเนนต์ Vue วาดเอง ถ้าเพิ่มเมนูซ้ำจะซ้อนกันเป็นสองชั้น
+::* เพิ่ม {code}<meta name="robots" content="noindex">{/code} หน้าหลังเข้าสู่ระบบไม่ควรถูกจัดทำดัชนี
+
+:: รายการตรวจสอบ
+
+::* [ ] เลย์เอาต์ทั้งสามอยู่ครบ
+::* [ ] เรียกฮุค {code}layout.*{/code} ทั้งสามตัวแล้ว อาร์กิวเมนต์ที่สามเขียนถูกต้อง
+::* [ ] เอาต์พุต {code}$content{/code} แล้ว
+::* [ ] {code}Csrf::field(){/code} อยู่ก่อน {code}</body>{/code}
+::* [ ] เรียก {code}Footer::render(){/code} แล้ว และ {code}partials/footer.php{/code} มีอยู่
+::* [ ] วนลูป {code}Plugins::styles(){/code} / {code}scripts(){/code} และเอาต์พุตแล้ว (ทรัพยากรปลั๊กอินโหลดผ่านตรงนี้)
+::* [ ] สไตล์ RTL ต่อเข้ากันแล้ว
+::* [ ] เมนูบนมือถือไม่เบียดกันเป็นก้อน

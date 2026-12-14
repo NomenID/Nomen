@@ -1,0 +1,135 @@
+<h1>Bir eklenti yazmak</h1>
+
+Eklenti, içinde {code}plugin.json{/code} bulunan bir {code}plugins/<slug>/{/code} dizinidir. Eklenti kurmak çekirdek koduna dokunmaz: {code}plugins/{/code} içine koyup
+{code}php bin/nomen plugins enable <slug>{/code} komutuyla etkinleştirirsiniz (komut, dizin adını {code}config/plugins.php{/code} dosyasındaki {code}enabled{/code} alanına yazar).
+
+Bu yazı iskelet deposundan başlayıp adım adım çalışan bir eklentiye dönüştürür. Sonraki yazılar sırasıyla manifest, hook'lar, sayfalar, yönetim, şablonlar, ön uç slotları,
+migrasyonlar, API ve çok dillilik konularını ele alır.
+
+:: 1. İskeleti alın
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+Ya da dizini doğrudan kopyalayın. İskelette zaten bir özel sayfa, bir hook ve bir stil dosyası var:
+
+::code
+example/
+├── plugin.json            清单
+├── src/Plugin.php         boot + 钩子处理函数
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+Etkinleştirin:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+Bu adım eklentinin kendi migrasyonlarını çalıştırır, manifestteki {code}install{/code} / {code}enable{/code} geri çağırma işlevlerini çağırır, ardından {code}config/plugins.php{/code} dosyasını yazar. Aynı dosyadaki
+{code}enabled{/code} dizisini doğrudan değiştirmek de mümkün — etki aynıdır, yalnızca geri çağırma işlevleri atlanır.
+
+{code}/special/example{/code} adresini ziyaret edin; iskeletin getirdiği küçük tabloyu görürsünüz. Giriş sayfasının üstüne bir uyarı satırı eklenir.
+
+::code bash
+php bin/nomen plugins list
+::end
+
+tüm eklentileri ve üç durumlarını listeler: {code}etkin{/code} / {code}etkin değil{/code} / {code}etkin ancak yüklenemedi{/code}. Yüklenemeyen satırın üstünde genellikle bir neden satırı da vardır, örneğin
+{code}Nomen >=1.5.0 gerekiyor, mevcut 1.3.10{/code}.
+
+:: 2. İstek geldiğinde ne olur
+
+::# {code}public/index.php{/code}, {code}Plugins::boot(){/code} işlevini çağırır.
+::# {code}config/plugins.php{/code} içindeki {code}enabled{/code} değerini okur, sırayı {code}requires.plugins{/code} ölçütüne göre düzenler, sonra her {code}plugins/<slug>/plugin.json{/code} dosyasını okur.
+::# {code}requires{/code} bölümünü doğrular (Nomen sürümü, PHP eklentileri, bağımlı eklentiler). Karşılanmayan bir koşul varsa eklenti atlanır, {code}error_log{/code} içine bir satır yazılır ve sayfada hiçbir şey görünmez.
+::# {code}autoload{/code} için PSR-4 önekini kaydeder; {code}hooks{/code}, {code}provides{/code}, {code}permissions{/code}, {code}settings{/code}, sayfalar, bağlama noktaları, {code}assets{/code} ve
+  {code}schedule{/code} öğelerini bağlar ve en son {code}boot{/code} işlevini çağırır.
+::# Çekirdek rotalar, eklenti rotalarından sonra kaydedilir; bu yüzden eklenti {code}/login{/code} veya {code}/oauth/*{/code} gibi giriş noktalarını ezemez.
+
+{code}boot{/code} yalnızca bir kez çalışır; rota, yönetim sayfaları ve CLI komutları kaydetmek için uygundur. {b}Yapmayın{/b}: {code}boot{/code} içinde veritabanı sorgulamayın, e-posta göndermeyin, log yazmayın — her istekte çalışır.
+
+:: 3. İlk değişiklik: slug'ı değiştirin
+
+İskeletin slug'ı {code}example{/code}; kendi adınızla değiştirmek (örneğin {code}bookmarks{/code}) dört yeri ilgilendirir:
+
+::table
+| Yer | Ne değiştirilmeli |
+| --- | --- |
+| Dizin adı | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}, {code}description{/code}, {code}autoload{/code} öneki ve {code}boot{/code} ile hook'lardaki sınıf adları |
+| {code}src/Plugin.php{/code} | {code}namespace Nomen\Plugin\Bookmarks;{/code} satırı |
+| {code}Assets{/code} kaydı | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code} ve kaynak dosya adı da değişir |
+::end
+
+Alışılmış ad alanı öneki {code}Nomen\Plugin\<ilk harfi büyük slug>{/code} biçimindedir, dizin ise {code}src/{/code}. Sınıf adları ile dosya adları eşleşmelidir, yoksa PSR-4 onları bulamaz.
+
+:: 4. Bu sayfayı değiştirin
+
+{code}src/Plugin.php{/code} içindeki {code}renderStatus(){/code} bir HTML dizesi döndürür; çekirdek bunu özel sayfa kabuğunun içine yerleştirir:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<şablon>', $veri){/code}, {code}templates/status.php{/code} şablonunu işler ve sonucu dize olarak döndürür. Veriler ilişkisel dizi olarak aktarılır ve
+şablonda doğrudan değişken olarak kullanılır ({code}extract(){/code} uygulanmıştır).
+
+Şablondaki tüm çıktılar kaçış işleminden geçirilmelidir — bu zorunlu bir gerekliliktir:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. Metin değişikliği sözlük değişikliği demektir
+
+{code}t(){/code} işlevinin anahtarları {b}İngilizce kaynak cümlelerdir{/b}, kısa tanımlayıcılar değil. {code}t('Bookmarks'){/code} İngilizce sitede olduğu gibi çıkar; Çince sitede ise
+{code}i18n/zh-hans.json{/code} içinde {code}"Bookmarks"{/code} karşılığını arar; bulamazsa İngilizce cümleye geri döner.
+
+Yani yeni bir metin eklemek iki iş demektir: kodda {code}t('English sentence.'){/code} yazmak, sonra cümleyi {code}i18n/en.json{/code} dosyasına (anahtar = değer) ve
+{code}i18n/zh-hans.json{/code} dosyasına (anahtar = Çince çeviri) eklemek. Diğer dillerde eksikse yalnızca İngilizceye geri döner, hata vermez.
+
+:: 6. Hata ayıklama
+
+::* {b}Beyaz ekran / 500{/b}: PHP hata günlüğüne bakın ({code}/www/wwwlogs/<alan adı>.error.log{/code}; yerelde {code}php -S{/code} çıktısını izleyin). Yüklenemeyen bir eklenti
+   mutlaka ölümcül hata değildir; {code}plugins list{/code} bunu işaretler.
+::* {b}Değişiklikler etkili olmuyor{/b}: opcache açık ve zaman damgası kontrolü kapalıysa PHP-FPM'i yeniden yükleyin; düz PHP dosyaları genelde kaydedip sayfayı yeniledikten sonra etkili olur.
+::* {b}Rota 404{/b}: {code}Plugins::route(){/code} yalnızca {code}boot{/code} içinde geçerlidir; {code}plugin.json{/code} içinde bağlama noktası bildirilmiş olsa bile rotaları yine kendiniz kaydedersiniz.
+::* {b}Hook'lar çalışmıyor{/b}: önce {code}php bin/nomen plugins list{/code} ile eklentinin {code}etkin{/code} olduğunu doğrulayın, sonra manifestteki {code}hooks{/code} bölümünde sınıf ve yöntem adlarının doğru yazılıp yazılmadığını kontrol edin.
+
+:: 7. Yapılmaması gerekenler
+
+::* {b}Çekirdek tablolarına ALTER yapmayın.{/b} Çekirdek tablo yapıları bir eklenti API'si değildir ve sürümler arasında değişir. Veri saklamak için kendi tablolarınızı kullanın (bkz.
+  {link:migrations.md|Migrasyonlar ve komutlar}).
+::* {b}{code}vendor/{/code} dizinini eklenti dizinine doldurmayın.{/b} Bağımlılıkları proje köküne kurun; eklenti otomatik yükleyiciyi doğrudan kullanır.
+::* {b}Sırları, token'ları veya parolaları {code}ActivityLog{/code} içine ya da bildirim metinlerine yazmayın.{/b} Yönetim paneli ve CSV dışa aktarımları bunları dışarı taşır.
+::* {b}Eklentiler tam yetkili PHP çalıştırır{/b} — site kodunun yetkisiyle aynıdır. Yalnızca güvendiğiniz eklentileri kurun.
+
+:: Sıradaki
+
+::table
+| Görmek istediğiniz | Nereye gideceğiniz |
+| --- | --- |
+| {code}plugin.json{/code} dosyasının her alanı | {link:manifest.md|Manifest alanları} |
+| Açıklama yazmak, sözdizimi kaydetmek | {link:../nomencode.md|NomenCode} |
+| Hook takıp davranışı değiştirmek | {link:hooks.md|Hook'lar} |
+| Sayfa, rota ve genel giriş noktası eklemek | {link:pages-and-routes.md|Sayfalar ve rotalar} |
+| Yönetim sayfası eklemek | {link:admin-pages.md|Yönetim sayfaları} |
+| Ön uç sayfalarına UI iliştirmek | {link:ui-slots.md|Ön uç slotları} |
+| Şablonlar ve statik varlıklar | {link:templates-and-assets.md|Şablonlar ve varlıklar} |
+| Tablo oluşturmak, migrasyon çalıştırmak, komut kaydetmek | {link:migrations.md|Migrasyonlar ve komutlar} |
+| Etkinleştirme, devre dışı bırakma, kaldırma, yükseltme | {link:lifecycle.md|Yaşam döngüsü} |
+| {code}/nomen-api{/code} için modül eklemek | {link:api.md|Site API'si} |
+| Çok dillilik | {link:i18n.md|Çok dillilik} |
+| Sürüm yayınlama | {link:release.md|Sürüm} |
+::end

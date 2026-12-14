@@ -1,0 +1,157 @@
+<h1>บรรทัดคำสั่ง</h1>
+
+{code}php bin/nomen{/code} คือจุดเข้าใช้งานเพียงจุดเดียว คำสั่งทั้งหมดต้องรันจากไดเรกทอรีรากของไซต์ และต้องสามารถอ่าน {code}config/installed.php{/code} ได้
+
+::code bash
+php bin/nomen help
+::end
+
+:: คำสั่งทั้งหมด
+
+::table
+| คำสั่ง | หน้าที่ |
+| --- | --- |
+| {code}install{/code} | ติดตั้งผ่านบรรทัดคำสั่ง (แบบโต้ตอบ) |
+| {code}upgrade{/code} | รัน migration ของแกนหลัก เติม UNID ที่ขาด และอัปเดตบันทึกเวอร์ชัน |
+| {code}migrate{/code} | รัน migration ของแกนหลักเท่านั้น (ไม่อัปเดตหมายเลขเวอร์ชัน) |
+| {code}deploy <แพ็กเกจ.zip> [--dry-run]{/code} | ปรับใช้ด้วยตนเอง: ติดตั้งแพ็กเกจในเครื่อง โดยใช้กฎชุดเดียวกับการอัปเดตอัตโนมัติ |
+| {code}deploy:exclude{/code} | พิมพ์พารามิเตอร์การยกเว้นของ rsync (กฎมาจาก {code}src/PackageRules.php{/code}) |
+| {code}update check\|run\|status\|reset{/code} | อัปเดตอัตโนมัติ: ตรวจสอบ ติดตั้ง ดูสถานะ ล้างบันทึกความล้มเหลว |
+| {code}doctor{/code} | ตรวจสุขภาพ: ฐานข้อมูล สิทธิ์ไดเรกทอรี pepper ส่วนขยาย ไดเรกทอรีสกิน/ปลั๊กอิน |
+| {code}plugins list{/code} | แสดงสามสถานะของปลั๊กอินและคำสั่งที่ปลั๊กอินลงทะเบียนไว้ |
+| {code}plugins migrate [slug]{/code} | รัน migration ของปลั๊กอิน |
+| {code}plugins <คำสั่ง>{/code} | รันคำสั่งที่ปลั๊กอินลงทะเบียนไว้ (เช่น {code}pages:import{/code}) |
+| {code}schedule run{/code} | รันงานตามกำหนดเวลาที่ถึงเวลานาทีนี้ (crontab เรียกทุกนาที) |
+| {code}schedule list{/code} | แสดงรายการงาน เวลาครั้งล่าสุด / ครั้งถัดไป และบรรทัด crontab ที่ต้องเพิ่ม |
+| {code}user:passwd <ผู้ใช้>{/code} | เปลี่ยนรหัสผ่าน |
+| {code}user:promote <ผู้ใช้>{/code} | ตั้งเป็นผู้ดูแลระบบ |
+| {code}user:demote <ผู้ใช้>{/code} | ถอนสิทธิ์ผู้ดูแลระบบ |
+| {code}group:assign <ผู้ใช้> <กลุ่ม>{/code} | เพิ่มผู้ใช้เข้าสู่กลุ่มสิทธิ์ (สามารถหลายกลุ่มได้ ความสามารถจะรวมกัน) |
+| {code}group:remove <ผู้ใช้> <กลุ่ม>{/code} | นำออกจากกลุ่ม |
+| {code}group:list{/code} | แสดงรายการกลุ่ม จำนวนสมาชิก และความสามารถหลังการขยาย |
+| {code}perms:list{/code} | แสดงความสามารถที่ลงทะเบียนทั้งหมด (รวมถึงที่ปลั๊กอินลงทะเบียน) |
+| {code}auth:reset{/code} | คืนค่าวิธีการเข้าสู่ระบบทั้งห้าวิธีให้เปิดใช้งาน (ทางเลือกสุดท้ายเมื่อปิดจนไม่มีทางเข้า) |
+| {code}backup [ไดเรกทอรี]{/code} | สำรองฐานข้อมูล |
+| {code}restore <ไฟล์> [--yes]{/code} | กู้คืนฐานข้อมูล |
+::end
+
+:: สถานการณ์ทั่วไป
+
+::: ตรวจสุขภาพก่อน หลังติดตั้ง
+
+::code bash
+php bin/nomen doctor
+::end
+
+จะรายงาน: ฐานข้อมูลเชื่อมต่อได้หรือไม่ สิทธิ์ไดเรกทอรี pepper เป็นค่าเริ่มต้นหรือไม่ อัลกอริทึมการแฮชรหัสผ่าน (รวมถึงการลดระดับอัตโนมัติ) ส่วนขยายเสริม
+และไดเรกทอรีสกินและปลั๊กอินอ่านได้หรือไม่
+{b}รันหนึ่งครั้งหลังย้ายเครื่อง หลังอัปเกรด และก่อนที่สิ่งประหลาดจะเกิดขึ้น{/b}
+
+::: ผู้ดูแลระบบล็อกตัวเองออกจากระบบ
+
+::code bash
+# ลืมรหัสผ่านแต่มี SSH
+php bin/nomen user:passwd yunyun
+
+# สิทธิ์หายไป
+php bin/nomen user:promote yunyun
+
+# วิธีเข้าสู่ระบบทั้งห้าถูกปิดหมด
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} จะถามรหัสผ่านใหม่โดยไม่แสดงบนหน้าจอ
+
+::: การอัปเกรด
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} เป็น idempotent: migration ที่รันไปแล้วจะไม่รันซ้ำ และ UNID เติมเฉพาะที่ว่าง
+
+::: การปรับใช้ด้วยตนเอง (ติดตั้งแพ็กเกจในเครื่อง)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # ดูก่อน: เขียนทับอะไร ข้ามอะไร ลบอะไร
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # รันหลังยืนยันแล้ว จะรัน migration อัตโนมัติ
+::end
+
+ใช้ชุด {code}UpdatePackage{/code} เดียวกันกับการอัปเดตอัตโนมัติ: กฎชุดเดียวกัน "ไฟล์ใดที่ห้ามแตะ" ({code}src/PackageRules.php{/code}),
+การทดลองรันเดียวกัน การสำรองไฟล์เดียวกัน รายการ "ข้าม" ที่ {code}--dry-run{/code} พิมพ์คือสิ่งที่อยู่ในไซต์เอง ({code}config/{/code}, {code}vendor/{/code},
+ไดเรกทอรีอัปโหลด……)
+
+ตัวเลือก: {code}--yes{/code} ข้ามการยืนยัน (สำหรับสคริปต์), {code}--sha256=<ค่า>{/code} ตรวจสอบแหล่งที่มา, {code}--no-backup{/code} / {code}--no-migrate{/code} ข้ามขั้นตอนที่เกี่ยวข้อง (ไม่แนะนำ)
+
+ถ้าจำเป็นต้องใช้ rsync อย่าพิมพ์พารามิเตอร์การยกเว้นด้วยมือ:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+มันพิมพ์พารามิเตอร์ rsync ที่พร้อมใช้หนึ่งบรรทัด กฎมีที่มาจากแหล่งเดียวกันกับตรรกะการติดตั้งแพ็กเกจ หลักสำคัญมีเพียงข้อเดียว: {code}config/{/code} ทั้งหมดถูกยกเว้น และอนุญาตให้ {code}config/app.php{/code} ผ่านเท่านั้น
+
+::: คำสั่งปลั๊กอิน
+
+::code bash
+php bin/nomen plugins list                       # ดูว่ามีอะไรบ้างก่อน
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: งานตามกำหนดเวลา
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+บนเซิร์ฟเวอร์ crontab เรียก {code}schedule run{/code} ทุกนาที หลังตั้งค่าแล้วใช้ {code}schedule list{/code} ดูเวลาสัญญาณชีพ
+ถ้าไม่ทำงานให้ตรวจตามบรรทัดที่มันพิมพ์ รายละเอียดใน{link:ops/schedule.md|งานตามกำหนดเวลา}
+
+::: การสำรองข้อมูล
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+จัดการเฉพาะฐานข้อมูล ไฟล์ ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, ไดเรกทอรีอัปโหลด) ต้องสำรองแยกต่างหาก
+ดู {link:integrate/backup-restore.md|การสำรองข้อมูลและการกู้คืน}
+
+:: รหัสออก
+
+::table
+| รหัส | ความหมาย |
+| --- | --- |
+| 0 | สำเร็จ |
+| 1 | ล้มเหลว (ดู stderr) |
+::end
+
+ก่อนต่อคำสั่งด้วย {code}&&{/code} ในสคริปต์ ให้ยืนยันว่าคำสั่งก่อนหน้าคืนค่า 0 จริง — {code}doctor{/code} ก็คืน 1 เมื่อพบปัญหา
+
+:: ใน CI / คอนเทนเนอร์
+
+::code bash
+php bin/nomen upgrade --yes     # ไม่ต้องโต้ตอบ
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} เป็นแบบโต้ตอบ ในคอนเทนเนอร์ใช้ตัวแปรสภาพแวดล้อม + {code}installed.php{/code} ที่ตัวติดตั้งเขียนไว้สะดวกกว่า
+
+:: ข้อควรระวัง
+
+::* {b}รันในไดเรกทอรีที่ผิด{/b}: {code}bin/nomen{/code} หา config ผ่าน {code}dirname(__DIR__){/code} และ {code}php /path/bin/nomen{/code} จากที่อื่นก็รันได้
+   แต่ต้องแน่ใจว่า {code}config/{/code} อยู่ข้างมัน
+::* {b}ไม่สำรองก่อน {code}upgrade{/code}{/b}: มันเปลี่ยนโครงสร้างตาราง ถ้าเกิดปัญหา มีเพียงการสำรองข้อมูลที่ช่วยได้
+::* {b}{code}restore{/code} เขียนทับโดยไม่ยืนยัน{/b}: โดยค่าเริ่มต้นจะถาม {code}--yes{/code} ข้าม; การใช้ {code}--yes{/code} ในสคริปต์ต้องระวังเป็นพิเศษ
+::* {b}CLI และ FPM ใช้ PHP ที่ไม่เหมือนกัน{/b}: ส่วนขยายและเวอร์ชันอาจต่างกัน ใช้ {code}which php{/code} เทียบกับเวอร์ชัน FPM ในแผงควบคุม
+
+:: รายการตรวจสอบ
+
+::* [ ] รัน {code}doctor{/code} หลังติดตั้ง
+::* [ ] สำรองข้อมูลก่อนอัปเกรด
+::* [ ] ตรวจสอบรหัสออกในสคริปต์
+::* [ ] หลัง {code}user:passwd{/code} แล้วเข้าสู่ระบบได้

@@ -1,0 +1,73 @@
+<h1>Eklentiler</h1>
+
+Bir eklenti, {code}plugins/<slug>/{/code} dizini artı bir {code}plugin.json{/code} dosyasıdır. Eklenti kurmak çekirdek kodunu değiştirmez: dizin {code}plugins/{/code} içine konur,
+adı da {code}config/plugins.php{/code} dosyasındaki {code}enabled{/code} alanına yazılır.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: Üç durum
+
+::table
+| Durum | Anlamı |
+| --- | --- |
+| Etkin | Normal yüklenir |
+| Etkin değil | {code}plugins/{/code} içinde var ama {code}enabled{/code} içinde yok |
+| Etkin ama yüklenemedi | {code}enabled{/code} içinde var ama atlandı; nedeni bir üst satırda (sürüm karşılanmıyor / PHP eklentisi eksik / sınıf çağrılamıyor) |
+::end
+
+Yükleme hatası {b}sitede hata verdirmez{/b}, yalnızca {code}error_log{/code} içine bir satır yazar. Eklenti "birdenbire tepki vermezse" önce bu duruma bakın.
+
+:: Paketle gelenler ve bağımsızlar
+
+::* Paketle gelen altı tane: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code} ({code}search{/code} ve {code}api-code{/code} kurulduktan sonra varsayılan olarak kapalıdır).
+::* Paketle gelmeyenler: {code}quick-central-login{/code}, {code}site-notice{/code} — kendiniz clone edin.
+::* Her biri ayrı bir depodur, Apache-2.0, çekirdek sürüm ritmiyle ilgisi yoktur.
+
+Liste şurada: {link:plugins/index.md|Resmî eklentiler}.
+
+:: Çekirdek genel kalır
+
+Nomen çekirdeği yalnızca tüm sitelerin kullandığı şeyleri içerir. Bir siteye özgü akışlar, sayfalar, giriş yöntemleri ve doğrulama bileşenleri, çekirdeği değiştirmek yerine eklenti yapılmalıdır —
+aksi halde o site her güncellemede bir çatal (fork) bakımı yapmak zorunda kalır. Birinci taraf siteler de aynı kurala uyar: çekirdek yukarı akış bir bağımlılıktır,
+site özelleştirmesi {code}plugins/{/code} içinde durur. Giriş / kayıt / iki aşamalı doğrulama sayfalarının ön uç genişletme noktaları için bkz.
+{link:plugin-dev/ui-slots.md|Ön uç yuvaları}.
+
+:: Yapılandırma dosyaları nerede
+
+Eklenti yapılandırması {code}config/plugins/<slug>.json{/code} içindedir, eklenti dizininde değil. Eklentiyi güncellemek site yöneticisinin ayarlarını ezmez.
+
+::code json
+{"base_path": "/w"}
+::end
+
+Okurken varsayılan değerlerle birleştirilir; dosya yoksa varsayılan değerler kullanılır. Yönetim panelinde "bağlama noktası" yolunu değiştirdiğinizde yazılan dosya budur.
+
+:: Kendiniz yazmak
+
+İskeletten başlayın: {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| Konu | Belge |
+| --- | --- |
+| Dizin, manifest, ilk değişiklik | {link:plugin-dev/index.md|Eklenti yazmak} |
+| Manifestin her alanı | {link:plugin-dev/manifest.md|Manifest alanları} |
+| Kancalar | {link:plugin-dev/hooks.md|Kancalar} |
+| Sayfalar ve rotalar | {link:plugin-dev/pages-and-routes.md|Sayfalar ve rotalar} |
+| Yönetim paneli sayfaları | {link:plugin-dev/admin-pages.md|Yönetim paneli sayfaları} |
+| Şablonlar ve kaynaklar | {link:plugin-dev/templates-and-assets.md|Şablonlar ve kaynaklar} |
+| Tablo oluşturma ve komutlar | {link:plugin-dev/migrations.md|Geçişler ve komutlar} |
+| Site API'si | {link:plugin-dev/api.md|Site API'si} |
+| Çok dillilik | {link:plugin-dev/i18n.md|Çok dillilik} |
+| Sürüm yayınlama | {link:plugin-dev/release.md|Eklenti yayınlamak} |
+::end
+
+Kancaların tam listesi {link:hooks/index.md|Kanca başvurusu} içindedir (bu belge üretilir; kodda bir kanca silinip belge güncellenmezse CI hata verir).
+
+:: Yapılmaması gerekenler
+
+::* {b}Çekirdek tablolarında ALTER yapmayın{/b}. Çekirdek tablo yapısı bir eklenti API'si değildir; güncellemelerde değişir.
+::* {b}{code}vendor/{/code} dizinini eklenti dizinine koymayın{/b}. Bağımlılıkları proje köküne kurun.
+::* {b}Anahtarları ve belirteçleri etkinlik günlüğüne veya bildirim metnine yazmayın{/b}.
+::* {b}Eklentiler tam yetkili PHP ile çalışır{/b}. Yalnızca güvendiğiniz eklentileri kurun.

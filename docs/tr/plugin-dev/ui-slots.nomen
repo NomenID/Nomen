@@ -1,0 +1,93 @@
+<h1>Ön uç yuvaları</h1>
+
+Çekirdeğin giriş / kayıt / iki adımlı doğrulama sayfalarında birkaç boş yuva bırakılmıştır. Eklenti HTML'i bu yuvalara takmakla yetinir; çekirdek Vue sayfalarını değiştirmeye gerek yoktur, ayrıca
+bir ön uç çatalı bakımı yapmaya da gerek yoktur.
+
+:: Kullanılabilir yuvalar
+
+::table
+| Ad | Konum |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | Giriş sayfasındaki ana düğmenin üstü (parola / e-posta doğrulama kodu / biyometrik olmak üzere üç panelde ortak) |
+| {code}auth.register.before_submit{/code} | Kayıt formunun son adımı olan "Kaydı tamamla" düğmesinin üstü (yalnızca son adımda gösterilir) |
+| {code}auth.2fa.before_submit{/code} | İki adımlı doğrulamanın ana düğmesinin üstü |
+::end
+
+:: Sözleşme
+
+Çekirdek, sayfada boş bir kapsayıcı (container) işler:
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+Mount ve unmount sırasında {code}document{/code} üzerinde iki olay yayınlanır:
+
+::table
+| Olay | {code}detail{/code} | Ne zaman |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | Yuva DOM'a girdikten sonra |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | Yuva kaldırılmadan önce |
+::end
+
+Eklenti betiği {code}Plugins::script('<slug>', 'js/your-slot.js'){/code} ile yüklenir. Betiğin içinde:
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: Notlar
+
+::* {b}Giriş sayfasında aynı adı taşıyan üç öğe vardır{/b} (parola / e-posta doğrulama kodu / biyometrik üç panel), ancak yalnızca o anki panel mount edilir
+   Panel değişiminde önce {code}nomen:slot-unmount{/code} gönderilir, ardından yeni panele {code}nomen:slot{/code} gönderilir; mutlaka unmount içinde temizlik yapın.
+::* {b}Betik çekirdekten daha geç yüklenebilir{/b}: geç yüklendiğinde önce {code}querySelectorAll('[data-nomen-slot="..."]'){/code} ile mevcut yuvaları tarayın.
+::* {b}Yuvalar varsayılan olarak boştur{/b}: eklentinin kesin var olduğunu varsaymayın; çekirdek, yuva boş diye hata vermez.
+::* Yuvanın dış katmanı {code}display: contents{/code} olduğundan eklenti içeriği doğrudan üst öğenin yerleşimine katılır; onun blok düzeyinde bir kutu olduğuna güvenmeyin.
+::* Yalnızca kendi UI'nızı takın; çekirdeğin formlarını ve düğmelerini değiştirmeyin / silmeyin.
+
+Yeni eklenen yuvalar bu tabloya yazılır; eklentiler {code}data-*{/code} adlarını tahmin etmeye çalışmasın.

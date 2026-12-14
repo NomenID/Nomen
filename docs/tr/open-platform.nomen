@@ -1,0 +1,37 @@
+<h1>Açık platform</h1>
+
+Üçüncü taraf uygulamalar için self-servis bir giriş: geliştiriciler kayıt olur, OAuth uygulaması oluşturur, geri çağırma adresini ve kapsamları değiştirir. {b}Bu eklenti kurulu olmasa bile yönetim panelinde uygulama oluşturulabilir{/b}; 
+çekirdekteki {code}OAuthClients{/code} eklentilere bağımlı değildir.
+
+:: Nerede etkinleşir
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{"base_path": "/open"}
+::end
+
+Yönetim panelindeki «Erişim noktası» sayfasından değiştirilebilir. Varsayılan adres {code}/open{/code}.
+
+:: Geliştiriciler neler yapabilir
+
+::table
+| Adres | İşlevi |
+| --- | --- |
+| {code}/open{/code} | Portal ana sayfası |
+| {code}/open/dashboard{/code} | Uygulamalarım |
+| {code}/open/apps/create{/code} | Uygulama oluştur |
+| {code}/open/apps/{clientId}{/code} | Ayrıntılar, ayarları değiştir, secret'ı sıfırla, sil |
+| {code}/open/settings{/code} | Geliştirici profili |
+::end
+
+Yöneticiler yönetim panelindeki «Uygulamalar» sayfasında tüm uygulamaları görür ve «Geliştiriciler» sayfasında geliştirici hesaplarını etkinleştirip devre dışı bırakabilir.
+
+:: Devre dışı bıraktıktan sonra
+
+Uygulamalar kalır ve yetkilendirme yapmaya devam edebilir; yalnızca geliştiriciler yönetim arayüzünü göremez. Çekirdeğin yetkilendirme ve token akışları hiç etkilenmez.
+
+:: Ayrıntılar
+
+Veri tabloları, rota listesi, tuzaklar: bkz. {link:plugins/open-platform.md|Resmi eklenti / Open Platform}.
+Bağlanan taraflar bu uygulamalarla kimliği nasıl alır: bkz. {link:oidc.md|OpenID Connect}.

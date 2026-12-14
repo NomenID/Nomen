@@ -1,0 +1,51 @@
+<h1>Site Notice: oturum açma sayfası bildirim çubuğu</h1>
+
+Oturum açma sayfasının ve kayıt sayfasının başlığının altına bir bildirim çubuğu asar. Resmî demo sitesi bunu «bu sitenin hesapları yalnızca bu siteye aittir, CaelLabID'e değil» açıklaması için kullanır.
+
+{b}Sürüm paketiyle dağıtılmaz{/b}. Metin kodun içine yazılmıştır ve demo sitesi içindir; diğer siteler metni değiştirmeli ya da kendine bir tane yazmalı.
+
+:: Kurulum
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'site-notice'],
+::end
+
+Çekirdek {b}≥ 1.5.0{/b} gerekir.
+
+:: Ne yapar
+
+{code}auth.notice{/code} kapsamına bağlanır: oturum açma / kayıt sayfalarının başlığının altına bir HTML parçası çıkarır. Birisi zaten içerik yazdıysa üzerine yazmaz (özgün değeri döndürür).
+
+Ayrıca {code}homepage.notice{/code} kancasını kaydeder, ancak {b}çekirdek şu anda bu olayı göndermez{/b}, yani uykudadır — ana sayfa bildirimi başka bir yoldan gelir (yönetim alanındaki «Ana sayfa» ayar öğesi); bu eklentinin ana sayfada bir şey göstermesini beklemeyin.
+
+:: Metni değiştirme
+
+Metin {code}src/Plugin.php{/code} içinde, bir {code}t(){/code} anahtarıdır:
+
+::code php
+t('This is a demo site. Accounts created here belong to this site only, not to CaelLabID.')
+::end
+
+Değiştirmek için {code}i18n/{/code} altındaki 25 girdiyi de birlikte değiştirmek gerekir (anahtar tam olarak o İngilizce cümledir). Değiştirdikten sonra çalıştırın:
+
+::code bash
+php docs-internal/i18n/extract.php --check
+::end
+
+:: Stil
+
+{code}assets/notice.css{/code}: renkleri site değişkenlerinden alır, açık ve koyu temaları takip eder. Görünümü değiştirmek için bu dosyayı düzenleyin; sayfalar arasında farklı görünüm istiyorsanız iletilen sınıflar {code}site-notice{/code} ve {code}site-notice--plain{/code}'dir.
+
+:: Tuzaklar
+
+::* {b}Bunu gerçek bir duyuru sistemi olarak kullanmayın{/b}. Yalnızca oturum açma / kayıt sayfalarında görünür, «kapat» düğmesi yoktur ve «okundu» takibi yapmaz. Duyurular için kendi {code}auth.notice{/code} kancanızı yazın ya da yönetim alanındaki ana sayfa ayar öğesini kullanın.
+::* {b}Eklenti devre dışı bırakıldığında bildirim hemen kaybolur{/b}, önbellek temizlemeye gerek yoktur.
+::* {b}Metindeki alan adı{/b} ({code}id.caellab.com{/code}) sabit yazılmıştır; site alan adı değişirse değiştirilmesi gerekir.
+
+:: Şablon olarak kullanma
+
+Kendi bildirim eklentinizi yazmak istiyorsanız, bu eklenti en küçük eksiksiz örnektir: bir kanca + bir CSS + 25 girdi, yol yok, tablo yok. Kopyalayıp metni değiştirmek iskeletten başlamaktan daha hızlıdır.

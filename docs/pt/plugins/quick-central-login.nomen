@@ -1,0 +1,65 @@
+<h1>Quick Central Login: sem confirmação para primeira parte</h1>
+
+Requisições de autorização de apps de primeira parte ({code}developer_id = 1{/code}) já emitem o código direto, sem página de confirmação; o endereço de callback leva um marcador {code}spicallogin{/code},
+e o integrador mostra «login rápido bem-sucedido» com base nele.
+
+{b}Não acompanha o pacote de lançamento{/b}; clone você mesmo se precisar. Este plugin é, na prática, a implementação do «login central» do CaelLabID,
+instalá-lo em outros sites não faz sentido.
+
+:: Instalar
+
+::code bash
+git clone https://github.com/NomenID/plugin-quick-central-login plugins/quick-central-login
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr', 'quick-central-login'],
+::end
+
+Requer núcleo {b}≥ 1.10.2{/b} ({code}oauth.authorize.quick{/code} existe desde 1.3.2; {code}oauth.authorize.quick.settings{/code}, usado a partir do plugin 1.1.0, existe desde 1.10.2).
+
+:: O que ele faz
+
+::# Engancha em {code}oauth.authorize.quick{/code}: decide se a requisição é de um app de primeira parte + se o usuário não desligou o login rápido.
+::# Se sim, retorna uma string-marcador, e o núcleo pula as caixas de permissão uma a uma:
+::** App {b}já autorizado{/b}: emite o código direto, o callback leva {code}spicallogin=<marcador>{/code};
+::** {b}Ainda não autorizado{/b}: mostra uma página intermediária (animação de visto + envio automático), o usuário volta direto depois de ver, e o callback {b}não leva{/b} {code}spicallogin{/code}.
+::# Engancha em {code}oauth.authorize.quick.settings{/code}: diz à página intermediária que a entrada para «desligar o login rápido» é {code}/special/quick-login{/code}.
+::# Dá ao usuário uma página de interruptor em {code}/special/quick-login{/code}.
+
+A preferência do usuário fica na tabela própria do plugin {code}quick_login_prefs{/code}; {b}sem registro = ligado{/b} (ligado por padrão).
+
+:: O que o usuário vê
+
+::* Ligado e app autorizado: clicar em entrar pelo app de primeira parte volta direto, a página não pisca.
+::* Ligado e primeira vez: vê primeiro a página intermediária com o visto, e volta ao app automaticamente após 1,2 segundo.
+::* Desligado: mostra a página de confirmação normalmente.
+::* O usuário pode mudar em {code}/special/quick-login{/code}, e a página intermediária também tem a entrada.
+
+:: O que o integrador deve fazer
+
+Ao ver {code}spicallogin{/code} no callback, mostre «login rápido bem-sucedido» — porque nesse caminho {b}pode nem ter sido renderizada a página de autorização{/b},
+o usuário volta sem perceber, e sem aviso ele acha que não funcionou.
+
+::code php
+$quick = isset($_GET['spicallogin']);
+::end
+
+{b}Só verifique se o parâmetro existe, nunca compare o valor{/b}: o valor é um marcador de produto ({code}caellab-launch-plan-sister-project-quick-login{/code}),
+muda, e difere entre instâncias.
+
+:: Armadilhas
+
+::* {b}{code}developer_id = 1{/code} é a verificação de primeira parte embutida no código{/b}. Se o app próprio do site não for id 1, primeiro acerte o {code}developer_id{/code}
+   no painel administrativo, senão vai sempre pelo fluxo de confirmação.
+::* {b}O núcleo removeu o login rápido embutido{/b} (desde 1.3.2). Núcleos antigos têm essa capacidade embutida; não ligue o plugin e ele ao mesmo tempo.
+::* {b}Ir para a página de confirmação é o padrão seguro{/b}. Não instale este plugin em todos os sites só para o fluxo ficar «liso» — a premissa dele é «este app é do próprio site».
+::* {b}Depois que o usuário desliga{/b}, {code}quick_login_prefs{/code} fica com uma linha {code}0{/code}; apagar essa linha equivale a religar.
+
+:: Lista de verificação
+
+::* [ ] Núcleo ≥ 1.3.2
+::* [ ] O {code}developer_id{/code} do app de primeira parte é 1
+::* [ ] {code}/special/quick-login{/code} abre e o interruptor salva
+::* [ ] Entrar pelo app de primeira parte: sem página de confirmação, o callback leva {code}spicallogin{/code}
+::* [ ] Depois de desligar, a página de confirmação aparece

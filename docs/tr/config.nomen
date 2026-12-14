@@ -1,0 +1,202 @@
+<h1>Yapılandırmaya Genel Bakış</h1>
+
+Yapılandırma üç katmandan oluşur, en yüksek öncelikten en düşüğe:
+
+::code
+.env  →  config/installed.php  →  config/*.php içindeki değişmez değerler
+::end
+
+{code}config/app.php{/code} gibi dosyalar önce {code}.env{/code}, sonra {code}installed.php{/code} okur; ikisi de yoksa dosyada yazılı varsayılan değerleri kullanır.
+Yönetim panelindeki «Ayarlar» sayfasında değiştirilenler veritabanındaki {code}site_settings{/code} tablosuna gider ve yukarıdaki üç katmandan {b}daha yüksek{/b} önceliğe sahiptir (bu, çalışma zamanı geçersiz kılmasıdır).
+
+:: Üç yerin her biri neyi yönetir
+
+::table
+| Yer | Kim değiştirir | git'e girer mi |
+| --- | --- | --- |
+| {code}.env{/code} | operasyon (ops), elle | girmez ({code}.gitignore{/code} engeller) |
+| {code}config/installed.php{/code} | yükleyici üretir, sonrasında elle değiştirilir | girmez (dağıtımda hariç tutulur) |
+| {code}config/*.php{/code} | geliştiriciler / site sahibi varsayılan değerleri değiştirir | girer |
+| {code}config/autoupdate.php{/code} | site sahibi güncelleme kaynağı / yedekler / zamanlamayı yapılandırır | şablon girer; sitenin değiştirdiği sürüm yükseltmede korunur |
+| {code}config/passwords.php{/code} | parola karma algoritması / parametreler / yükseltme ilkesi | şablon girer; sitenin değiştirdiği sürüm yükseltmede korunur |
+| Yönetim panelindeki «Ayarlar» | site sahibi | veritabanına girer |
+::end
+
+{b}Yükseltme sırasında {code}config/installed.php{/code} ve {code}.env{/code} dosyalarını hariç tutun{/b}, yoksa yeniden kurulum gibi olur; {code}config/autoupdate.php{/code} dosyasını değiştiren siteler de
+onu hariç tutmalıdır (otomatik güncelleme onu kendisi üzerine yazmaz).
+
+İsteğe bağlı yapılandırma dosyaları ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}yokken yerleşik varsayılan değerleri kullanır{/b} ve hata vermez; {code}config/app.php{/code} (veritabanı bağlantısı dahil) ve {code}installed.php{/code} yine de zorunludur.
+
+:: Siteye özel değişiklikler: {code}config/NomenModification.php{/code}
+
+Küçük bir değişiklik için eklenti yazmak istemiyorsanız kodu bu dosyaya koyun. Eklentiler yüklendikten sonra çalışır ve doğrudan
+{code}Nomen\Src\Hooks::add(){/code} ve {code}Nomen\Src\Nav::add(){/code} kullanabilir — kancalar ve gezinme, eklentilerdekiyle birebir çalışır.
+Yükseltmeler onu üzerine yazmaz (diğer {code}config/*.php{/code} dosyaları gibi sitenin sürümü korunur).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+Gezinme öğeleri çekirdek gezinmesinden önce kaydedilir; çekirdek öğeleriyle aynı ada sahip olanları çekirdek devralır. Çekirdek gezinme öğesinin metnini / görünürlüğünü değiştirmek için
+{code}nav.items{/code} kancasını kullanın. Bu dosya isteğin erken aşamasında çalışır; içine çıktı, ağır iş veya oturum durumuna bağlı mantık koymayın.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 rastgele karakter>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<şifre>
+# SQLite için bu satırı kullanın, driver'ı sqlite yapın
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<şifre>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}{code}.env{/code} dosyasının CRLF olması sorun değildir{/b} (çözümlerken kırpılır), ancak değerlere tırnak dışında boşluk koymayın.
+
+:: installed.php
+
+Yükleyicinin yazdığı şey, kabaca:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 rastgele karakter>',
+    'secret' => '<rastgele>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+Gözden kaçması kolay birkaç anahtar:
+
+::table
+| Anahtar | Açıklama |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, OAuth {code}redirect_uri{/code} ve e-posta bağlantılarının tümü bunu kullanır — {b}alan adı değişince burası da değiştirilmeli{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} değeri {code}index.php?page={/code} kullanır; güzel URL'ler yapılandırılmadıysa bunu açın |
+| {code}app.features{/code} | isteğe bağlı {code}guardians{/code} / {code}country{/code} özellikleri, varsayılan olarak kapalı |
+| {code}pepper{/code} | parola karmalama işlemine katılır; {b}kullanıcılar var olduktan sonra asla değiştirmeyin{/b} |
+| {code}redis.db{/code} | aynı Redis'te birden çok program çalışırken her siteye ayrı db verin |
+::end
+
+:: config/*.php
+
+Her dosyanın her anahtarının ayrıntılı açıklaması {link:config/index.md|yapılandırma başvurusu} içinde kendi sayfalarındadır. Burada yalnızca nasıl değiştirileceği:
+
+::code php
+// config/brand.php: varsayılan değerleri değiştirin
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+Buradaki değişmez değerleri değiştirmek yalnızca «ilk iki katmanın da bulunmadığı» durumu etkiler. Yönetim panelinde zaten ayarlanmış değerler geriye dönük olarak üzerine yazılmaz.
+
+:: Yönetici ayarları
+
+Yönetim paneli ← «Ayarlar» sayfası, {code}site_settings{/code} içine yazılır:
+
+::table
+| Anahtar | Açıklama |
+| --- | --- |
+| {code}security.login_2fa{/code} | site genelinde iki adımlı doğrulama ilkesi |
+| {code}cache.backend{/code} | önbellek arka ucu |
+| {code}api.nomen_api{/code} | site API'sinin ana anahtarı |
+| {code}homepage.*{/code} | ana sayfa modu, başlık, düğmeler, bağlantılar |
+| {code}login.method_*{/code} | beş oturum açma yönteminin anahtarları |
+| {code}security.2fa_method_*{/code} | iki adımlı doğrulama yöntemlerinin anahtarları ({code}oauth_<slug>{/code} üçüncü taraf sağlayıcılara karşılık gelir) |
+::end
+
+Yönetici değişiklikleri {b}anında{/b} geçerli olur (sonraki istek veritabanını okur); PHP yeniden yüklemeye gerek yoktur.
+
+:: Değişiklikler ne zaman geçerli olur
+
+::table
+| Ne değişti | Nasıl geçerli olur |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | sonraki istek. opcache açık ve zaman damgası denetimi kapalıysa PHP-FPM'i yeniden yükleyin |
+| Yönetici ayarları | sonraki istek |
+| Ön uç {code}frontend/{/code} | yeniden derleyin ({code}npm run build{/code}); sürüm paketinden dağıtıldıysa bir şey gerekmez |
+| Tema / eklenti | sonraki istek |
+| nginx | önce {code}nginx -t{/code}, sonra {code}reload{/code} |
+::end
+
+:: Yapılandırmanın geçerli olduğunu doğrulama
+
+::code bash
+# Bu sitede gerçekten çalışan sürüm
+curl -s https://your-site.example/api/version
+
+# Resmi sürüm kaynağı (official eklentisi; yalnızca resmi sitede var)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# Sürüm sayfası site adını, temayı ve dili gösterir
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+Yanlış yapılandırma sitenin başlamasını engelliyorsa {code}APP_DEBUG=1{/code} değerini geçici olarak açın ({b}doğrulama biter bitmez kapatın{/b}) ve hangi dosyanın hangi satırı olduğunu tam olarak görün.
+
+:: Tuzaklar
+
+::* {b}{code}config/app.php{/code} değiştirildi ama etki etmedi{/b}: {code}.env{/code} veya {code}installed.php{/code} içinde aynı adlı anahtar var (önceliği daha yüksek).
+::* {b}Alan adı yalnızca nginx'te değiştirildi{/b}: {code}base_url{/code} değişmedi, bu yüzden oturum açma geri çağırmaları ve e-posta bağlantıları eski alan adını gösteriyor.
+::* {b}{code}config('app.pepper'){/code} bir şey döndürmüyor{/b}: yapılandırma dosyaları bütün olarak {code}require{/code} edilir; anahtarları {code}$config['pepper']{/code} ile okuyun.
+::* {b}{code}installed.php{/code} bir yükseltme paketi tarafından üzerine yazıldı{/b}: bu yeniden kurulumdur — veritabanı bağlanamaz ve {code}pepper{/code} değişmiştir.
+
+:: Kontrol listesi
+
+::* [ ] {code}.env{/code} ve {code}installed.php{/code} ikisi de yedeklerde
+::* [ ] {code}base_url{/code} gerçek adresle uyumlu (https dahil)
+::* [ ] {code}APP_PEPPER{/code} güvenli bir yerde saklanıyor
+::* [ ] Canlıda {code}APP_DEBUG{/code} kapalı
+::* [ ] Yapılandırma değişikliklerinden sonra {code}/api/version{/code} ile doğrulandı

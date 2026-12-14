@@ -1,0 +1,135 @@
+<h1>การเขียนปลั๊กอิน</h1>
+
+ปลั๊กอินคือไดเรกทอรี {code}plugins/<slug>/{/code} ที่มีไฟล์ {code}plugin.json{/code} อยู่ข้างใน การติดตั้งปลั๊กอินไม่ต้องแก้โค้ดแกนกลาง: แค่วางลงใน {code}plugins/{/code} แล้ว
+เปิดใช้งานด้วย {code}php bin/nomen plugins enable <slug>{/code} (คำสั่งนี้จะเขียนชื่อไดเรกทอรีลงในฟิลด์ {code}enabled{/code} ของ {code}config/plugins.php{/code})
+
+บทความนี้เริ่มจากรีโพซิทอรีโครงกระดูก (skeleton) แล้วค่อย ๆ ปรับให้กลายเป็นปลั๊กอินที่ใช้งานได้ บทความถัดไปจะกล่าวถึง manifest, hooks, หน้าเพจ, แผงผู้ดูแล, เทมเพลต, สล็อตส่วนหน้า,
+การย้ายฐานข้อมูล, API และการรองรับหลายภาษา
+
+:: 1. รับโครงกระดูก
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+หรือเพียงแค่คัดลอกไดเรกทอรีมาไว้ โครงกระดูกมีหน้าพิเศษหนึ่งหน้า, hook หนึ่งตัว และสไตล์ชีตหนึ่งไฟล์แล้ว:
+
+::code
+example/
+├── plugin.json            清单
+├── src/Plugin.php         boot + 钩子处理函数
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+เปิดใช้งานมัน:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+ขั้นตอนนี้จะรัน migration ของปลั๊กอินเอง, เรียก callback {code}install{/code} / {code}enable{/code} ใน manifest แล้วจึงเขียน {code}config/plugins.php{/code} คุณสามารถแก้
+อาร์เรย์ {code}enabled{/code} ในไฟล์นั้นโดยตรงได้ด้วย — ผลเหมือนกัน แค่ข้าม callback ไป
+
+เข้าไปที่ {code}/special/example{/code} จะเห็นตารางเล็ก ๆ ที่มากับโครงกระดูก; ด้านบนหน้าเข้าสู่ระบบจะมีบรรทัดแจ้งเตือนเพิ่มขึ้นมาหนึ่งบรรทัด
+
+::code bash
+php bin/nomen plugins list
+::end
+
+จะแสดงปลั๊กอินทั้งหมดและสามสถานะ: {code}เปิดใช้งาน{/code} / {code}ไม่เปิดใช้งาน{/code} / {code}เปิดใช้งานแต่โหลดล้มเหลว{/code} เหนือแถวที่โหลดล้มเหลวมักมีอีกบรรทัดบอกสาเหตุ เช่น
+{code}ต้องใช้ Nomen >=1.5.0, ปัจจุบัน 1.3.10{/code}
+
+:: 2. เกิดอะไรขึ้นเมื่อมีคำขอเข้ามา
+
+::# {code}public/index.php{/code} เรียก {code}Plugins::boot(){/code}
+::# อ่าน {code}enabled{/code} จาก {code}config/plugins.php{/code}, เรียงลำดับตาม {code}requires.plugins{/code} แล้วอ่าน {code}plugins/<slug>/plugin.json{/code} ทีละตัว
+::# ตรวจสอบ {code}requires{/code} (เวอร์ชัน Nomen, เอ็กซ์เทนชัน PHP, ปลั๊กอินที่พึ่งพา) ไม่ตรงตามเงื่อนไขก็ข้ามไป, ใส่บรรทัดหนึ่งลงใน {code}error_log{/code} และไม่แสดงอะไรบนหน้า
+::# ลงทะเบียนคำนำหน้า PSR-4 ของ {code}autoload{/code}, ต่อ {code}hooks{/code}, {code}provides{/code}, {code}permissions{/code}, {code}settings{/code}, หน้าเพจ, จุด mount, {code}assets{/code} และ
+  {code}schedule{/code} แล้วจึงเรียก {code}boot{/code} เป็นลำดับสุดท้าย
+::# route ของแกนกลางลงทะเบียนหลังจาก route ของปลั๊กอิน ดังนั้นปลั๊กอินไม่สามารถเขียนทับจุดเข้าใช้งานอย่าง {code}/login{/code} หรือ {code}/oauth/*{/code}
+
+{code}boot{/code} รันเพียงครั้งเดียว เหมาะสำหรับลงทะเบียน route, หน้าแผงผู้ดูแล และคำสั่ง CLI {b}อย่า{/b} query ฐานข้อมูล, ส่งอีเมล หรือเขียน log ใน {code}boot{/code} — มันจะรันทุกครั้งที่มีคำขอ
+
+:: 3. การเปลี่ยนแปลงแรก: เปลี่ยน slug
+
+slug ในโครงกระดูกคือ {code}example{/code}; การเปลี่ยนเป็นชื่อของคุณเอง (เช่น {code}bookmarks{/code}) ต้องแก้สี่จุด:
+
+::table
+| จุด | เปลี่ยนอะไร |
+| --- | --- |
+| ชื่อไดเรกทอรี | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}, {code}description{/code}, คำนำหน้าของ {code}autoload{/code} และชื่อคลาสใน {code}boot{/code} และ hooks |
+| {code}src/Plugin.php{/code} | บรรทัด {code}namespace Nomen\Plugin\Bookmarks;{/code} |
+| การลงทะเบียน {code}Assets{/code} | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code} และเปลี่ยนชื่อไฟล์ทรัพยากรด้วย |
+::end
+
+คำนำหน้าเนมสเปซที่นิยมคือ {code}Nomen\Plugin\<slug โดยตัวอักษรแรกเป็นตัวพิมพ์ใหญ่>{/code} โดยไดเรกทอรีคือ {code}src/{/code} ชื่อคลาสและชื่อไฟล์ต้องตรงกัน PSR-4 จะได้หาเจอ
+
+:: 4. แก้ไขหน้านี้
+
+{code}renderStatus(){/code} ใน {code}src/Plugin.php{/code} คืนค่าสตริง HTML และแกนกลางจะวางมันลงในเปลือกของหน้าพิเศษ:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<เทมเพลต>', $ข้อมูล){/code} เรนเดอร์ {code}templates/status.php{/code} และคืนผลลัพธ์เป็นสตริง ข้อมูลส่งเป็นอาร์เรย์แบบ associative และใช้
+เป็นตัวแปรโดยตรงในเทมเพลต (ผ่าน {code}extract(){/code})
+
+ทุกเอาต์พุตในเทมเพลตต้อง escape — นี่คือข้อกำหนดบังคับ:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. แก้ข้อความก็ต้องแก้พจนานุกรม
+
+คีย์ของ {code}t(){/code} คือ{b}ประโยคต้นฉบับภาษาอังกฤษ{/b} ไม่ใช่ตัวระบุสั้น ๆ {code}t('Bookmarks'){/code} ในไซต์ภาษาอังกฤษจะแสดงตามเดิม; ในไซต์ภาษาจีนจะไปหา
+คำแปลของ {code}"Bookmarks"{/code} ใน {code}i18n/zh-hans.json{/code}; หาไม่เจอก็จะย้อนกลับเป็นประโยคภาษาอังกฤษ
+
+ดังนั้นการเพิ่มข้อความใหม่ต้องทำสองอย่าง: เขียน {code}t('English sentence.'){/code} ในโค้ด แล้วเพิ่มประโยคนั้นลงใน {code}i18n/en.json{/code} (คีย์ = ค่า) และ
+{code}i18n/zh-hans.json{/code} (คีย์ = คำแปลภาษาจีน) ภาษาที่เหลือถ้าขาดก็แค่ย้อนกลับเป็นภาษาอังกฤษ ไม่มีข้อผิดพลาด
+
+:: 6. การดีบัก
+
+::* {b}หน้าจอขาว / 500{/b}: ดูบันทึกข้อผิดพลาดของ PHP ({code}/www/wwwlogs/<โดเมน>.error.log{/code}; ในเครื่องให้ดูเอาต์พุตของ {code}php -S{/code}) ปลั๊กอินที่โหลดล้มเหลว
+   ไม่จำเป็นต้องเป็นข้อผิดพลาดร้ายแรง; {code}plugins list{/code} จะแสดงไว้
+::* {b}แก้แล้วไม่มีผล{/b}: ถ้า opcache เปิดอยู่และปิดการตรวจสอบ timestamp ต้องรีโหลด PHP-FPM; ไฟล์ PHP ธรรมดามักจะมีผลหลังบันทึกแล้วรีเฟรช
+::* {b}route 404{/b}: {code}Plugins::route(){/code} ใช้ได้เฉพาะใน {code}boot{/code}; แม้ประกาศจุด mount ใน {code}plugin.json{/code} แล้วก็ยังต้องลงทะเบียน route เอง
+::* {b}hook ไม่รัน{/b}: ก่อนอื่นใช้ {code}php bin/nomen plugins list{/code} ยืนยันว่าปลั๊กอิน {code}เปิดใช้งาน{/code} แล้วดูว่าชื่อคลาสและชื่อเมธอดใน {code}hooks{/code} ของ manifest เขียนถูกหรือไม่
+
+:: 7. สิ่งที่ไม่ควรทำ
+
+::* {b}อย่า ALTER ตารางของแกนกลาง{/b} โครงสร้างตารางแกนกลางไม่ใช่ API ของปลั๊กอินและจะเปลี่ยนไปเมื่ออัปเกรด อยากเก็บข้อมูลให้ใช้ตารางของปลั๊กอินเอง (ดู
+  {link:migrations.md|Migration และคำสั่ง})
+::* {b}อย่ายัด {code}vendor/{/code} ลงในไดเรกทอรีปลั๊กอิน{/b} ติดตั้ง dependency ที่รากของโปรเจกต์; ปลั๊กอินใช้ autoload โดยตรง
+::* {b}อย่าเขียนความลับ, Token หรือรหัสผ่านลงใน {code}ActivityLog{/code} หรือเนื้อหาการแจ้งเตือน{/b} แผงผู้ดูแลและ CSV export จะพาพวกมันออกไป
+::* {b}ปลั๊กอินรัน PHP ด้วยสิทธิ์เต็ม{/b} เท่ากับสิทธิ์ของโค้ดไซต์ ติดตั้งเฉพาะปลั๊กอินที่ไว้ใจได้
+
+:: ต่อไป
+
+::table
+| อยากดูอะไร | ไปที่ไหน |
+| --- | --- |
+| ทุกฟิลด์ของ {code}plugin.json{/code} | {link:manifest.md|ฟิลด์ของ manifest} |
+| เขียนคำอธิบาย, ลงทะเบียนไวยากรณ์ | {link:../nomencode.md|NomenCode} |
+| ต่อ hook เพื่อเปลี่ยนพฤติกรรม | {link:hooks.md|Hooks} |
+| เพิ่มหน้า, route และจุดเข้าใช้งานสาธารณะ | {link:pages-and-routes.md|หน้าและ route} |
+| เพิ่มหน้าแผงผู้ดูแล | {link:admin-pages.md|หน้าแผงผู้ดูแล} |
+| ต่อ UI เข้ากับหน้าส่วนหน้า | {link:ui-slots.md|สล็อตส่วนหน้า} |
+| เทมเพลตและทรัพยากรแบบคงที่ | {link:templates-and-assets.md|เทมเพลตและทรัพยากร} |
+| สร้างตาราง, รัน migration, ลงทะเบียนคำสั่ง | {link:migrations.md|Migration และคำสั่ง} |
+| เปิดใช้งาน, ปิดใช้งาน, ถอนการติดตั้ง, อัปเกรด | {link:lifecycle.md|วงจรชีวิต} |
+| เพิ่มโมดูลให้ {code}/nomen-api{/code} | {link:api.md|API ของไซต์} |
+| หลายภาษา | {link:i18n.md|หลายภาษา} |
+| การปล่อยเวอร์ชัน | {link:release.md|การปล่อยเวอร์ชัน} |
+::end

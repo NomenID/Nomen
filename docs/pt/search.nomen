@@ -1,0 +1,58 @@
+<h1>Pesquisa</h1>
+
+A pesquisa é um plugin incluído no pacote ({code}plugins/search/{/code}) e {b}não é ativada por padrão{/b}. Ela busca nas páginas publicadas do plugin Pages; rascunhos não aparecem.
+
+:: Ativar
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} é o ponto de montagem; também pode ser alterado em «Pontos de acesso» na área administrativa.
+
+:: Mecanismos
+
+::table
+| {code}engine{/code} | Descrição |
+| --- | --- |
+| {code}db{/code} (padrão) | Executa {code}LIKE{/code} na tabela {code}pages{/code}; correspondências no título ficam na frente. Não é preciso instalar nada |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | Igual ao OpenSearch; a configuração é escrita na seção {code}elasticsearch{/code} |
+::end
+
+Quando o mecanismo externo não está acessível, ele {b}volta automaticamente para {code}db{/code}{/b}, escreve apenas uma linha no log e a caixa de pesquisa não retorna 500.
+
+:: Construir o índice
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} não precisa construir índice. {code}--fresh{/code} tem uma janela (primeiro limpa, depois preenche); como sites grandes alcançam zero interrupção, veja
+{link:integrate/search-backends.md|Backends de pesquisa}.
+
+:: Interface
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+Retorna {code}total{/code}, {code}engine{/code}, {code}results{/code} de {code}query.search{/code} ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: Detalhes
+
+Itens de configuração, cache, segmentação de palavras chinesas, janela de reconstrução: veja {link:plugins/search.md|Plugin oficial / Search} e
+{link:integrate/search-backends.md|Backends de pesquisa}.

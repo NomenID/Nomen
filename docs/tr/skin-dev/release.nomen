@@ -1,0 +1,102 @@
+<h1>Tema yayımlamak</h1>
+
+Tema bağımsız bir projedir: kendi deposu, kendi sürüm numarası, kendi lisansı vardır ve çekirdeğin yayın temposuyla ilgisi yoktur.
+
+:: Sürüm numaraları
+
+{code}major.minor.patch{/code}, {code}skin.json{/code} içindeki {code}version{/code} alanına yazılır:
+
+::table
+| Basamak | Ne zaman artırılır |
+| --- | --- |
+| {code}patch{/code} | Renk değişiklikleri, düzen düzeltmeleri, metin değişiklikleri |
+| {code}minor{/code} | Yeni şeyler eklemek: yeni şablon override'ları, yeni yapılandırma seçenekleri, yeni parçalar |
+| {code}major{/code} | Düzen yapısı değişti ya da eski bir çekirdeğin desteklediği bir düzen artık desteklenmiyor |
+::end
+
+:: Manifest
+
+::code json
+{
+    "name": "Example",
+    "version": "1.0.0",
+    "description": "A calm paper-like skin with a narrow column",
+    "license": "Apache-2.0",
+    "author": ["Your Name"]
+}
+::end
+
+::* {code}description{/code} alanında {b}İngilizce özgün cümle{/b} durur; görüntülenirken {code}t(){/code} işlevinden geçer, çeviriler ise {code}i18n/<dil>.json{/code} içindedir.
+::* {code}license{/code} bir SPDX tanımlayıcısıdır ve dizindeki {code}LICENSE{/code} dosyasının tam metniyle aynı olmalıdır.
+::* {code}slug{/code} sadece dizin adıdır; manifeste yazılması gerekmez.
+
+:: Etkinleştirme kuralları
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'example',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+::* {code}default{/code} sitenin varsayılan temasıdır; {code}DEFAULT_SKIN{/code} ortam değişkeni önceliklidir.
+::* {code}enabled{/code} kullanımına izin verilen temaların listesidir; kullanıcı ayarları sayfası yalnızca bunları listeler. Anahtarın tamamı yazılmazsa kısıtlama yok demektir.
+::* {b}{code}default{/code} var olmayan bir temayı gösterdiğinde otomatik olarak listedeki ilk kullanılabilir temaya düşer{/b}, böylece site bembeyaz kalmaz.
+::* Kullanıcının kendi seçimi önceliklidir: hesap ayarları → cookie → sitenin varsayılanı. Bu yüzden site yöneticisi varsayılan temayı değiştirse de eski kullanıcılar kendi seçtikleri temayı görmeye devam eder.
+
+:: Kurulum
+
+Release'den zip indirin, sitenin {code}skins/{/code} klasörüne açın, {code}skins/example/skin.json{/code} dosyasının var olduğunu doğrulayın; ardından {code}example{/code} değerini {code}enabled{/code} içine yazın.
+
+CSS / JS dosyaları temanın kendi {code}assets/{/code} klasöründe durur; çekirdek bunları {code}/skin-assets/example/{/code} altından sunar, {code}public/{/code} içine kopyalamaya gerek yoktur. Düzende adresleri
+{code}Skins::assetUrl($self, 'file.css'){/code} ile üretin.
+
+:: Yayımlamadan önce
+
+::code bash
+# 1. 清单能读
+php bin/nomen doctor
+
+# 2. 25 份词条齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find skins/example -name '*.php' -exec php -l {} \;
+::end
+
+Ardından bu kontrol listesini elle tek tek tıklayın:
+
+::* [ ] Ana sayfa (üç modun her biri için birer kez)
+::* [ ] {code}/login{/code} {code}/register{/code} (formlar gönderilebiliyor)
+::* [ ] {code}/special/version{/code} {code}/special/lang{/code}
+::* [ ] Giriş yaptıktan sonra {code}/dashboard{/code} {code}/settings{/code} ({code}app{/code} düzeni)
+::* [ ] {code}/admin{/code} ({code}admin-app{/code} düzeni)
+::* [ ] Açık ve koyu temayı birer kez inceleyin
+::* [ ] RTL'yi Arapça ile bir kez kontrol edin
+::* [ ] Telefon genişliğinde bir kez kontrol edin
+
+:: Commit ve yayımlama
+
+::code bash
+git tag v1.0.0
+git push origin main --tags
+::end
+
+Release notlarını {b}görünür değişiklikler{/b} cinsinden yazın ("giriş sayfası iki sütuna dönüştü, dar ekranlarda alt alta diziliyor"), commit başlıkları yazmayın.
+Temanın ayrı bir indirme sitesine ihtiyacı yoktur; {code}git clone{/code} kurulum yöntemidir.
+
+:: Çekirdek paketiyle birlikte dağıtım
+
+Resmi temalardan şu anda yalnızca {code}nomen-2026{/code} sürüm paketiyle birlikte gelir ({code}nomen-ssr{/code} 2026-11-25'ten itibaren elle kuruluma geçti). Üçüncü taraf bir temanın pakete girmesi için çekirdeğin {code}code-scripts/build-dist.php{/code} dosyasındaki {code}$bundledSkins{/code} değerini değiştirmeniz ve "her yeni site onu beraberinde taşır" durumunu kabul etmeniz gerekir. Genelde önerilmez — tema bir görünüm tercihidir; site sahibinin kendisinin clone etmesi daha uygundur.
+
+:: Çekirdek yükseltmesinden sonra tekrar kontrol
+
+Çekirdek yeni düzen değişkenleri, kancalar veya şablonlar eklediğinde temanın da güncellenmesi gerekebilir. Yükseltmeden sonra yukarıdaki elle kontrol listesini çalıştırın, özellikle şunlara bakın:
+
+::* Sayfa başındaki meta etiketleri hâlâ duruyor mu ({code}layout.head{/code} kancası değiştirilmiş mi)
+::* Eklenti sayfaları hâlâ düzgün görüntüleniyor mu (eklenti şablonu arama zinciri değişmiş mi)
+::* Yönetim alanına hâlâ girilebiliyor mu ({code}admin-app{/code} düzenindeki statik dosya yolları)
+
+{b}Bozuk bir tema genellikle korkutucu görünür{/b} (tüm sitede 500 hatası ya da tüm stillerin kaybolması), bu yüzden resmi temalar çekirdek yükseltmesiyle birlikte test edilmelidir.

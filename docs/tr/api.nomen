@@ -1,0 +1,133 @@
+<h1>Site API</h1>
+
+{code}/nomen-api{/code}, programların veri okuması için salt okunur bir arayüzdür; parametreler MediaWiki alışkanlığına uyar: {code}action=query{/code} artı {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Dönen her zaman JSON'dır; biçim {code}{...}{/code} olarak sabittir ve istek başlıklarıyla pazarlık yapmaz.
+
+:: Temel kullanım
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| Parametre | Açıklama |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / eklentilerin kaydettiği action; gönderilmezse {code}help{/code} ile aynı |
+| {code}format{/code} | yalnızca {code}json{/code} destekler (diğer değerler 400) |
+| {code}meta{/code} | site düzeyinde bilgi modülü |
+| {code}list{/code} | liste modülü, {code}limit{/code} / {code}offset{/code} destekler |
+| {code}titles{/code} / {code}prop{/code} | başlığa göre alanları getirir; birden çok değer {code}|{/code} ile ayrılır |
+::end
+
+{b}Dizi parametreleri atılır{/b} ({code}?x[]=1{/code} gibi); tüm değerler string olarak işlenir.
+
+:: Çekirdek modüller
+
+::table
+| Modül | Biçim | İçerik |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | site adı, adres, dil, sürüm, görünüm, eklenti listesi |
+| {code}meta=version{/code} | query | program sürümü, PHP sürümü, veritabanı türü |
+| {code}list=allpages{/code} | query | yayınlanmış Pages sayfaları (Pages eklentisi gerekir) |
+| {code}prop=info{/code} | titles | sayfa meta bilgileri |
+| {code}prop=content{/code} | titles | sayfa içeriği (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} Pages eklentisi tarafından kaydedilir; Pages kurulu değilse bu üçü de olmaz.
+
+:: Hız sınırı ve izinler
+
+::* {b}Tüm site için 120 kez / dakika / IP{/b}; aşılınca 429 + {code}Retry-After{/code}.
+::* Modüllerin iki düzey izni vardır: {code}public{/code} (anonim) ve {code}admin{/code} (yönetici oturumu veya yönetici OAuth Bearer token'ı).
+::* İzin adını yanlış yazan eklenti modülleri{b}doğrudan 500 döndürür{/b}; varsayılan olarak geçilmez.
+
+:: Ana anahtar
+
+Arka uçtaki "Ayarlar" içindeki {code}api.nomen_api{/code}; varsayılan olarak açıktır. Kapatılırsa {code}/nomen-api{/code} tamamen 404 döndürür——eklentilerin kaydettiği modüller dahil.
+
+Site bu arayüzü harici programlarla kullanıyorsa, kapatmadan önce teyit edin.
+
+:: Hatalar
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | Anlam |
+| --- | --- |
+| {code}badvalue{/code} | geçersiz parametre (örneğin {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | böyle bir işlem yok |
+| {code}ratelimited{/code} | hız sınırına takıldı |
+| {code}api-disabled{/code} | anahtar kapalı |
+| {code}permissiondenied{/code} | yönetici gerektirir |
+::end
+
+:: Kendi modülünüzü ekleme
+
+Bkz. {link:plugin-dev/api.md|Eklenti geliştirme / Site API}.
+
+:: URL yeniden yazmanın olmadığı sitelerde
+
+Adres şu hâle gelir:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+{code}page=nomen-api{/code} kısmı rotadır; sonraki parametreler normal modla aynıdır.
+
+:: Sürüm ve sürüm kaynağı
+
+Bu ikisi {code}/nomen-api{/code}'den bağımsız küçük arayüzlerdir:
+
+::table
+| Uç nokta | Açıklama |
+| --- | --- |
+| {code}GET /api/version{/code} | bu sitenin gerçekte çalıştırdığı sürüm ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | resmî sürüm kaynağı; resmî sitenin {code}official{/code} eklentisi sağlar. Normal sitelerde varsayılan olarak yoktur |
+::end
+
+Sürüm kaynağı şunu döndürür:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} değeri {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} olur. Otomatik güncelleme kuralları için bkz.
+{link:ops/auto-update.md|Otomatik güncelleme}.
+
+:: Tuzaklar
+
+::* {b}{code}formatversion{/code}{/b}: döndürülen biçim her zaman {code}formatversion=2{/code} tarzındadır (nesne dizisi) ve {code}formatversion{/code} parametresi tanınmaz.
+::* {b}{code}continue{/code}{/b}: liste sığmadığında {code}continue{/code} eklenir; istemci onunla sayfalama yapar——offset'i kendiniz hesaplamayın.
+::* {b}{code}titles{/code}'ı tek seferde çok fazla vermek{/b}: onlarca sorun değil, binlerce zaman aşımına uğrar——parça parça gönderin.
+::* {b}OAuth token'ı kullanan {code}admin{/code} modülleri{/b}: token bir yönetici hesabı tarafından verilmiş olmalıdır; normal kullanıcıların token'ları da 403 alır.
+
+:: Kontrol listesi
+
+::* [ ] {code}action=help{/code} modülleri listeleyebiliyor
+::* [ ] harici programlar veritabanını doğrudan okumak yerine {code}/nomen-api{/code} kullanıyor
+::* [ ] hız sınırı yeterli (120 kez / dakika / IP)
+::* [ ] anahtarı kapatmadan önce iletişim kuruldu
+::* [ ] özel veri içeren modüllerin tümü {code}admin{/code} olarak işaretlendi

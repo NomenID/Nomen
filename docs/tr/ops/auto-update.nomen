@@ -1,0 +1,371 @@
+<h1>Otomatik Güncelleme</h1>
+
+Otomatik güncelleme varsayılan olarak açıktır: güncelleme kaynağı resmi yayın kaynağını gösterir, paneldeki genel anahtar varsayılan olarak açıktır ve panel zamanlayıcısı çalıştığında her 12 saatte bir kontrol yapılır. Varsayılan olarak yalnızca son basamak (patch) sürümleri otomatik kurulur; ikinci / birinci basamaktaki değişiklikler yalnızca bildirilir. {code}config/autoupdate.php{/code} siteye aittir; otomatik güncelleme ve yükseltme paketleri mevcut dosyanın üzerine yazmaz.
+
+::> ⚠️ {b}Özel gereksinimleriniz varsa önce otomatik güncellemeyi kapatın.{/b} Örneğin sitenin özel dizinleri, standart dışı bir veritabanı, ek yükleme dizinleri veya özel yedekleme gereksinimleri varsa: önce paneldeki genel anahtarı kapatın, {code}config/autoupdate.php{/code} dosyasını düzenleyin ve {code}php bin/nomen update check{/code} çalıştırıp yayın kaynağının okunabildiğini doğrulayın; sonra yeniden açıp açmamaya veya güncelleme akışını değiştirip değiştirmemeye karar verin. Otomatik güncelleme çalışırken yapılandırmayı değiştirmeyin.
+
+:: Güncelleme kaynağı
+
+{code}feed{/code} boş bırakılırsa resmi yayın kaynağı kullanılır; güncellemelerin hiç kontrol edilmemesi için {code}'off'{/code} yazılır:
+
+::code php
+// config/autoupdate.php
+return [
+    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    // ...
+];
+::end
+
+Yükseltme öncesindeki eski sitelerde dosyada hâlâ {code}'feed' => ''{/code} varsa, yükseltme sonrasında da resmi kaynağa göre kontrol edilir; elle değiştirmeye gerek yoktur.
+
+Ayrıca ortam değişkenleriyle geçersiz kılınabilir:
+
+::code env
+NOMEN_UPDATE_FEED=https://nomenid.org/official-api/releases/latest
+NOMEN_UPDATE_SCOPE=patch
+::end
+
+{code}/api/version{/code} yalnızca bu sitenin gerçekte çalışan sürümünü bildirir. Resmi yayın bilgileri, {code}official{/code} eklentisi tarafından resmi sitede {code}/official-api/releases/latest{/code} olarak sağlanır; bu eklenti resmi sitenin {code}data/releases.json{/code} dosyasını okur. Normal sitelerde bu uç varsayılan olarak yoktur; {code}feed{/code} öğesini resmi adrese yönlendirmek yeterlidir (aynı biçimdeki herhangi bir statik JSON'a da yönlendirilebilir). Resmi sitenin {code}official{/code} eklentisini kurup etkinleştirmesi gerekir; normal sitelerin buna ihtiyacı yoktur. Bu eklenti{b}çekirdek yayın paketiyle birlikte dağıtılmaz{/b}; uç ve döndürülen dosya, resmi sitenin kendi {code}config/plugins/official.json{/code} dosyasında elle yazılır:
+
+::code json
+{
+    "base_path": "/official-api",
+    "routes": {
+        "releases/latest": "data/releases.json"
+    }
+}
+::end
+
+Sürüm çıkarırken yalnızca {code}data/releases.json{/code} değiştirilir; eklentinin kendisine dokunulmaz.
+
+:: Otomatik güncelleme kapsamı
+
+{code}scope{/code} varsayılan olarak {code}patch{/code} değerindedir: {b}yalnızca son basamağın değişmesine izin verilir{/b} ({code}1.7.0 → 1.7.1{/code})
+
+::table
+| Değer | Otomatik kurulmasına izin verilen |
+| --- | --- |
+| {code}patch{/code} (varsayılan) | Yalnızca {code}x.y.z → x.y.z+1{/code} |
+| {code}minor{/code} | İkinci basamak da izinli ({code}1.7 → 1.8{/code}) |
+| {code}major{/code} | Birinci basamak da izinli ({code}1.x → 2.0{/code}) |
+::end
+
+İkinci / birinci basamaktaki değişiklikler varsayılan olarak yalnızca bildirilir, otomatik kurulmaz; izin vermek için yapılandırmada {code}scope{/code} öğesini açıkça değiştirin veya {code}NOMEN_UPDATE_SCOPE{/code} ortam değişkenini ayarlayın. Bu, WordPress'in «güvenlik / küçük sürümler varsayılan olarak otomatik, büyük sürümler opt-in» yaklaşımıyla aynı düşüncedir; yalnızca varsayılan daha muhafazakârdır.
+
+:: Öncelik
+
+Yayın kaynağı her yayına bir {code}priority{/code} ekler:
+
+::table
+| Öncelik | Anlam | Davranış |
+| --- | --- | --- |
+| {code}security{/code} | Güvenlik düzeltmesi | Bakım penceresini atlar, hemen kurar |
+| {code}critical{/code} | Ciddi sorun | Bakım penceresini atlar, hemen kurar |
+| {code}normal{/code} (varsayılan) | Normal düzeltme | Bakım penceresi içinde kurar |
+| {code}feature{/code} | Özellik güncellemesi | Varsayılan olarak yalnızca bildirir; {code}min_priority{/code} {code}feature{/code} yapılırsa otomatik kurar |
+::end
+
+{code}min_priority{/code} varsayılan olarak {code}normal{/code} olduğundan {code}feature{/code} otomatik kurulmaz.
+
+:: Her siteye özel plan
+
+Hepsi {code}config/autoupdate.php{/code} dosyasına yazılır:
+
+::code php
+'interval' => 43200,      // 每 12 小时检查一次（秒）
+'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
+'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
+'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+::end
+
+{code}window{/code} boş bırakılırsa her iki modda da kurulum zamanı kısıtlanmaz (varsayılan olarak her zaman kurulabilir). {code}window_mode{/code} varsayılan olarak {code}allow{/code} değerindedir;
+tersini kullanmak istiyorsanız {code}deny{/code} yazın. Örneğin {code}window => '09:00-18:00', window_mode => 'deny'{/code} çalışma saatlerinde kurulmayacağı anlamına gelir.
+
+Zaman PHP saat dilimine ({code}date_default_timezone_get(){/code}) göre hesaplanır. {code}security{/code} / {code}critical{/code} pencere kısıtlamasına tabi değildir.
+
+Zamanlayıcı saatte bir {code}update.check{/code} öğesini çağırır ve bu sefer gerçekten kontrol edilip edilmeyeceğine o karar verir; cron yapılandırılmazsa otomatik çalışmaz ve panel bunu bildirir.
+
+:: Yedekleme: yedek başarısız olursa güncelleme yapılmaz
+
+Güncellemeden önce iki yedek alınır; herhangi biri başarısız olursa işlem doğrudan durdurulur ve site dosyalarına dokunulmaz:
+
+::* {b}Veritabanı{/b}: {code}php bin/nomen backup{/code} mantığı çağrılır (SQLite için {code}VACUUM INTO{/code}, MySQL için {code}mysqldump{/code}), dosya {code}data/backups/{/code} konumuna düşer, izin {code}0600{/code} olur. Zaman aşımı (varsayılan 300 saniye) da işlemi durdurur.
+::* {b}Dosyalar{/b}: {code}data/updates/backup-<旧版本>-<时间>.zip{/code} en azından şunları içerir:
+::** Üzerine yazılacak / silinecek program dosyaları;
+::** {code}config/{/code} klasörünün tamamı ({code}installed.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}autoupdate.php{/code} dahil);
+::** {code}.env{/code}, {code}public/.user.ini{/code}, {code}public/assets/brand/{/code};
+::** {code}plugins/{/code}, {code}skins/{/code}, {code}templates/{/code};
+::** Profil resimleri / kanıt belgeleri / geliştirici simgeleri ({code}backup.uploads{/code} ile kapatılabilir);
+::** {code}data/oidc-key.json{/code}, {code}data/build.json{/code} vb.
+::* Yedek paketi bütünlük denetimi için yeniden açılır; öğe sayısı ve dosya listesi tutarlı olmalıdır. Boyut {code}backup.max_mb{/code} (varsayılan 512 MB) değerini aşarsa işlem durdurulur; böylece diskin dolması önlenir.
+::* Sitenin kendi ek dosyaları {code}backup.extra{/code} ile eklenir, {code}backup.exclude{/code} ile hariç tutulur.
+
+::: Sitenin kendi dosyalarını koruma: {code}protect{/code}
+
+Güncelleme yalnızca iki tür dosyayı tanır: {b}program dosyaları{/b} sürümle birlikte değişir, {b}siteye özel dosyalar{/b} ise asla dokunulmaz. İkinci tür {code}src/PackageRules.php{/code} içinde tanımlanır:
+{code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code},
+{code}public/nomen-install/{/code}, yükleme dizini, {code}public/.user.ini{/code}. Otomatik güncelleme ve {code}bin/nomen deploy{/code} aynı kuralları kullanır.
+
+Bunun dışında, sitede programın bilmediği şeyler varsa — özel ana sayfa şablonu {code}config/home-<slug>.php{/code}, elle kurulan PHP bağımlılıkları,
+kendi yazdığınız statik sayfalar — {b}bunları {code}config/autoupdate.php{/code} dosyasındaki {code}protect{/code} öğesine yazın{/b}:
+
+::code php
+'protect' => [
+    'config/home-acme.php',
+    'public/assets/enterprise',
+],
+::end
+
+Dizin yazılırsa alt ağacın tamamı korunur. {code}protect{/code} içindeki yollar güncelleme sırasında ne üzerine yazılır ne de silinir.
+
+{code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, {code}config/{/code} altındaki diğer dosyalar ve {code}public/assets/brand/{/code} «varsa korunur» kategorisindedir; yalnızca eksik olanlar eklenir — bu yüzden elle kurulan bağımlılıklar tek bir güncellemeyle kaybolmaz.
+Yeni sürümle birlikte değişen tek dosya {code}config/app.php{/code} dosyasıdır (sürüm numarası ve yeni yapılandırma anahtarları onunla dağıtılır).
+
+{b}Bu kurallar paket kurma mantığı içindir.{/b} {code}bin/nomen deploy{/code} öğesini atlayıp {code}rsync --delete{/code} kullanırsanız, rsync {code}protect{/code} öğesini tanımaz
+ve siteye özel dosyalar yine silinir. Ya {code}bin/nomen deploy{/code} kullanın ya da rsync parametrelerini {code}php bin/nomen deploy:exclude{/code} ile üretin.
+
+{b}Geri alma yalnızca program dosyalarını geri yükler.{/b} Veritabanı geçişleri (migration) artımlıdır ve otomatik geri alınmaz; geçiş başarısız olursa {code}data/backups/{/code} içindeki güncelleme öncesi veritabanı yedeğinden geri yükleyin. Yedekler parola karmaları ve anahtarlar içerebilir; web root içine koymayın ve dışarı göndermeyin. Veritabanı yedekleri otomatik temizlenmez; {code}data/backups/{/code} klasörünü düzenli olarak elle temizleyin.
+
+:: Tek bir güncelleme ne yapar
+
+::# {code}config/autoupdate.php{/code} dosyasını ve yayın kaynağını okur; sürümü, kapsamı ve önceliği karşılaştırır.
+::# Bir güncelleme politikası çeker ({code}policy_url{/code}, varsayılan resmi site), bu sürümün imzalanıp imzalanmayacağını ve hangi genel anahtarlara güvenileceğini doğrular.
+::# Yayın paketini {code}data/updates/{/code} konumuna indirir, SHA-256 doğrular; kullanılabilir bir karması yoksa reddeder.
+    İmza gerekiyorsa aynı dizindeki {code}.sig{/code} dosyasını alıp imzayı doğrular; doğrulama başarısız olursa bu adımda durur.
+::# Paketi güvenli şekilde açar ({code}..{/code}, mutlak yollar, ters bölü işareti, sembolik bağlantılar ve aşırı büyük paketler reddedilir), paketin içindeki sürümü doğrular.
+::# Dosya yedeği alır, veritabanını dışa aktarır; herhangi bir adım başarısız olursa burada durur.
+::# Bakım moduna girer, ziyaretçiler 503 görür; dosyaların üzerine yazar, çekirdek ve eklenti geçişlerini çalıştırır, önbelleği temizler.
+::# Bakım modundan çıkar, {code}/api/version{/code} adresini yeniden ziyaret edip yeni sürümün etkin olduğunu doğrular.
+::# Başarılı: güncelleme listesini yazar, etkinlik günlüğüne kaydeder, başarı e-postası gönderir; başarısız: dosyaları otomatik geri alır, başarısızlık e-postası gönderir.
+
+Üzerine yazarken siteye ait öğeler atlanır. Tam liste {code}src/PackageRules.php{/code} içindedir; burada yalnızca bir özet verilir — belgeye bir kopya daha koymak, kayma riski olan bir yer daha demektir:
+
+::* {b}Asla üzerine yazılmaz, asla silinmez{/b}: {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}public/.user.ini{/code}, {code}data/{/code}, {code}config/plugins/{/code}, {code}public/nomen-install/{/code}, profil resmi / kanıt belgesi / geliştirici simgesi dizinleri
+::* {b}Varsa korunur{/b}: {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, {code}config/{/code} altında {code}app.php{/code} dışındaki diğer dosyalar, {code}public/assets/brand/{/code}
+::* {b}Yeni sürümle birlikte değişir{/b}: {code}config/app.php{/code} ve yukarıdakilerin dışındaki diğer tüm program dosyaları
+
+:: Yayın paketi imzası
+
+Yayın paketinin yanına bir {code}<包名>.sig{/code} dosyası konabilir; içeriği Ed25519 imzasıdır:
+
+::code json
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+::end
+
+İmza paketin SHA-256 özetini kapsar, zip dosyasının tamamını değil. Genel anahtarların iki kaynağı vardır: çekirdeğe gömülü resmi genel anahtar ve
+{code}config/autoupdate.php{/code} dosyasındaki {code}trusted_keys{/code} ({code}key_id => base64{/code} biçiminde 32 baytlık genel anahtar).
+
+Resmi olarak iki anahtar gömülüdür: {code}nomen-2026{/code} (birincil, parmak izi {code}9e806c401ddbb82a{/code}) ve {code}nomen-2027{/code} (yedek, parmak izi
+{code}a03b4a1b6818728c{/code}). Parmak izi, genel anahtarın SHA-256 değerinin ilk 16 karakteridir. Yedek anahtar normalde kullanılmaz; birincil anahtar sızarsa
+iş, bir sonraki bölümdeki «anahtar değiştirme / iptal» adımlarıyla devralınır.
+
+::* Hiçbir genel anahtar yapılandırılmamışsa imza doğrulaması atlanır ve yalnızca bir günlük satırı yazılır — böylece kendi kurduğunuz kaynak takılıp kalmaz.
+::* Genel anahtar yapılandırılmış ancak güncelleme kaynağı {code}.sig{/code} vermiyorsa veya doğrulama başarısız olursa, bu güncelleme durdurulur ve site dosyalarına dokunulmaz.
+::* Tamamen kapatmak istiyorsanız: {code}verify_signature{/code} öğesini {code}false{/code} yapın (veya {code}NOMEN_UPDATE_VERIFY_SIGNATURE=0{/code} ortam değişkenini ayarlayın). Kapatıldığında yalnızca SHA-256 kontrol edilir; bu da tüm güveni güncelleme kaynağına devretmek anlamına gelir.
+::* Hangi sürümlerin imzalı olması gerektiği ve hangi genel anahtarların geçerli olduğu, bir sonraki bölümdeki «güncelleme politikası» ile de ayarlanabilir (politika da imzalıdır; değiştirilemiyorsa değiştirilemez).
+
+Yayın tarafı imzalar; iki yöntem vardır:
+
+::code bash
+# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
+  php code-scripts/build-dist.php
+
+# 或者给已经打好的包补签
+php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
+::end
+
+{code}build-dist.php{/code} {code}NOMEN_SIGNING_KEY{/code} alamazsa «imzasız» uyarısı verir ve paketlemeye devam eder; böyle bir paket yayınlanırsa genel anahtar yapılandırılmış siteler güncellemeyi reddeder.
+
+Özel anahtar, {code}NOMEN_SIGNING_KEY{/code} öğesinin işaret ettiği dosyadan gelir (base64 biçiminde 64 baytlık özel anahtar); depoya ve CI'a koymayın. Yeni bir anahtar çifti üretmek için:
+
+::code bash
+php -r '$k = sodium_crypto_sign_keypair();
+echo "public: ", base64_encode(sodium_crypto_sign_publickey($k)), "\n";
+echo "secret: ", base64_encode(sodium_crypto_sign_secretkey($k)), "\n";'
+::end
+
+Genel anahtarı {code}trusted_keys{/code} öğesine yazın (veya çekirdeğe gömün), özel anahtarı {code}NOMEN_SIGNING_KEY{/code} öğesinin işaret ettiği dosyada saklayın.
+
+:: Güncelleme politikası: imza gerekip gerekmediği ve hangi anahtarlara güvenileceği
+
+Bazı şeylerin değişmesi için kullanıcıların yükseltme yapmasını beklemek gerekmez: belirli bir sürümün «imza gerektirmeyecek» şekilde gevşetilmesi ya da sızan bir özel anahtarın hemen devre dışı bırakılması istenebilir.
+Bu yüzden güncellemeden önce çok küçük ve{b}aynı zamanda imzalı{/b} bir politika çekilir:
+
+::code
+GET https://nomenid.org/api/update-policy
+::end
+
+Döndürülen şey imzalanmış dosyanın kendisidir; {code}Cache-Control: public, max-age=1800{/code} başlığı ve ETag taşır. Site politika imzalamadıysa 404 döner,
+istemci yerel varsayılanı kullanır. Adresi değiştirmek için {code}config/autoupdate.php{/code} dosyasındaki {code}policy_url{/code} öğesini düzenleyin (boş bırakmak veya {code}off{/code} = çekmemek).
+
+::: Politikada neler var
+
+{code}php bin/nomen policy:sign{/code} {code}data/update-policy.source.json{/code} dosyasını okur ve {code}data/update-policy.json{/code} dosyasını yazar:
+
+::code json
+{
+  "signed_from": "1.11.3",
+  "unsigned": [],
+  "revoked_keys": [],
+  "add_keys": {},
+  "expires_at": "2027-12-02T00:00:00Z"
+}
+::end
+
+::table
+| Alan | İşlev |
+| --- | --- |
+| {code}signed_from{/code} | Bu sürüm ve sonrası {code}.sig{/code} taşımalıdır; daha eski sürümler zorlanmaz |
+| {code}unsigned{/code} | İstisna: imzasız olmasına açıkça izin verilen sürümler (ör. imzalanmaya vakti kalmamış hızlı sürümler) |
+| {code}revoked_keys{/code} | İptal edilen {code}key_id{/code} değerleri; bunların imzaladığı paketler ve politikalar artık kabul edilmez |
+| {code}add_keys{/code} | Yeni genel anahtarlar {code}key_id => base64{/code}; yeni sürüm çıkarmadan eklenebilir |
+| {code}expires_at{/code} | Bitiş zamanı; yazılmazsa varsayılan bir yıldır; süresi dolunca yerel varsayılan kullanılır |
+::end
+
+İmza {code}payload{/code} öğesini kapsar (base64 biçiminde standart bir JSON), dışına {code}{"payload": "...", "sig": {...}}{/code} sarılır.
+İmza doğrulaması yalnızca{b}gömülü genel anahtar + {code}trusted_keys{/code}{/b} kullanır; politikanın kendi eklediği anahtarlar kullanılmaz — güven kendi kendine verilemez.
+
+::: Site bunu nasıl kullanır
+
+::* Çekildi, doğrulandı ve süresi dolmadıysa: bu sürümün imza gerektirip gerektirmediğine {code}signed_from{/code} / {code}unsigned{/code} ile karar verilir; genel anahtarlar {code}add_keys{/code} / {code}revoked_keys{/code} ile eklenip çıkarılır.
+::* Çekilemiyorsa, doğrulama başarısızsa veya süresi dolmuşsa: yerel varsayılan kullanılır (genel anahtar yapılandırılmışsa imza istenir), günlüğe bir satır yazılır. {b}Uç çalışmadı diye doğrulama kapatılmaz.{/b}
+::* 6 saat yerel önbelleğe alınır ({code}data/updates/policy.json{/code}); her kontrol için resmi siteye bağlanılmaz.
+
+::: Anahtar değiştirme / iptal
+
+::# Yeni bir anahtar üretin (önceki bölüme bakın), yeni genel anahtarı {code}add_keys{/code} öğesine yazın ve{b}henüz iptal edilmemiş eski anahtarla{/b} yeni bir politika imzalayın.
+::# Site politikayı çektikten sonra yeni anahtar güven listesine girer; bir sonraki paket yeni anahtarla imzalanabilir.
+::# Eski anahtar sızarsa yeni anahtarla bir politika daha imzalayın ve eski {code}key_id{/code} değerini {code}revoked_keys{/code} öğesine yazın. Eski anahtarın imzaladığı paketler ve politikalar artık kabul edilmez.
+
+Sıra ters çevrilemez: önce yeni anahtar eklenir, sonra yeni anahtarla imzalanan paket yayınlanır, en son eski anahtar iptal edilir. Tersini yapmak, hâlâ eski politikada kalan sitelerin yeni paketi doğrulayamamasına yol açar.
+
+::: Kendi kaynağını kurma
+
+Kendi yansınız resmi paketleri kullanırsa gömülü genel anahtar doğrulama için yeterlidir; hiçbir şey değiştirilmez. Tamamen kendi paketleyip yayınlıyorsanız iki yöntem vardır:
+
+::* Politikayı kendiniz imzalayın: {code}policy_url{/code} öğesini kendi sitenize yönlendirin, {code}trusted_keys{/code} öğesine kendi genel anahtarınızı yazın ve {code}php bin/nomen policy:sign{/code} ile imzalayın;
+::* Hiç çekmeyin: {code}policy_url{/code} öğesini {code}off{/code} yapın ve «genel anahtar varsa imza iste» yerel kararına dönün.
+
+:: Günlükler ve durum
+
+Hepsi {code}data/updates/{/code} içindedir:
+
+::table
+| Dosya | İçerik |
+| --- | --- |
+| {code}state.json{/code} | Son kontrol, bekleyen sürüm, başarısızlık kayıtları, güncelleme durdurma uyarıları, son 10 sonuç |
+| {code}update.log{/code} | Her adımın JSON satır günlüğü; 2 MB'ı aşınca {code}.1{/code} olur |
+| {code}manifest.json{/code} | Son otomatik güncellemenin kurduğu dosyalar (bir sonraki sefer eski dosyaları temizlemek için kullanılır) |
+| {code}backup-*.zip{/code} | Dosya yedekleri; varsayılan olarak son 5 adet saklanır |
+| {code}update.lock{/code} | Aynı anda yalnızca bir güncelleme işlemine izin verir |
+::end
+
+Paneldeki «Ayarlar → Güncelleme günlüğü» ayrı bir karttır: ERROR / WARNING / INFO ile filtreleme (etiketlerde sayı da vardır),
+anahtar kelime araması (adım adını ve içeriği birlikte arar), sayfada 100 kayıt, yeniler en üstte; «Download» ham
+{code}update.log{/code} dosyasını verir (rotasyona çıkmış {code}.1{/code} dahil), sayfada filtreleyemediğinizde doğrudan grep yapabilirsiniz. Güncelleme çalışırken panel otomatik yenilenir
+ve günlük iki dakika yazılmazsa durur; boşuna dönüp durmaz.
+
+CLI'da son 10 kaydı {code}php bin/nomen update status{/code} ile görürsünüz.
+
+:: Güncelleme durdurma uyarıları
+
+Yayın kaynağı {code}min_supported{/code} (genel alt sınır), {code}support{/code} (dallara göre) ve {code}active_until{/code} / {code}security_until{/code} (özellik desteği ve güvenlik desteği bitiş tarihleri) taşıyabilir. Geçerli sürüm {code}min_supported{/code} değerinin altındaysa veya bulunduğu dal {code}eol{/code} aşamasına ulaştıysa, paneldeki ayarlar kartı ve «Site sağlığı» bunu bildirir. Güvenlik destek dönemindeki dallar «Site sağlığı» içindeki «Nomen desteği» öğesinde sarı gösterilir ve bitiş tarihi eklenir; özellik destek dönemi yeşildir; güncelleme kaynağına bağlanılamıyorsa, sürüm kendi üretildiyse veya site sahibi kaynağı kapattıysa «belirlenemiyor» gösterilir ve kırmızı yapılmaz.
+
+Güncellemesi durdurulan dallar doğrudan en yeni sürüme atılmaz:
+
+::* Bu dalda daha yüksek bir sürüm varsa (genellikle son yama) → önce o sürüm kurulur; kurulum bittikten sonraki kontrol, dal değiştirmeyi bildirir.
+::* Dallar arası yükseltme{b}asla otomatik kurulmaz{/b}; panel önerilen bir yol gösterir, ör. {code}1.7.3 → 1.8.5{/code}; yönetici «hemen güncelle»yi tıklar veya {code}php bin/nomen update run{/code} çalıştırır.
+
+:: Başarısızlık ve yeniden deneme
+
+::* {b}İndirme başarısız, karma uyuşmuyor, paket açma başarısız, disk dolu{/b}: geçici başarısızlıklardır; ilkinde e-posta gönderilmez, bir saat sonra otomatik yeniden denenir; yalnızca iki kez üst üste başarısız olunca başarısızlık e-postası gönderilir.
+::* {b}Yedekleme başarısız / yedek çok büyük / veritabanı dışa aktarma başarısız{/b}: doğrudan durdurulur, dosyalara dokunulmaz.
+::* {b}Üzerine yazma başarısız, geçiş başarısız veya geri dönüş kontrolünde site ayağa kalkmamış{/b}: yedek otomatik açılıp geri alınır, başarısızlık e-postası gönderilir.
+::* {b}Geri alma da başarısız olursa{/b}: acil e-posta gönderilir, panel başarısızlık kaydını tutar ve aynı sürümün otomatik yeniden denemesini duraklatır.
+::* İşlem sonrasında panelde «başarısızlık kayıtlarını temizle»ye tıklayabilir veya {code}php bin/nomen update reset{/code} çalıştırabilirsiniz.
+
+:: Manuel işlemler
+
+Paneldeki «Ayarlar → Otomatik güncelleme» yeni bir sürüm bulduğunda «x.y.z'ye hemen güncelle» gösterir. Tıklamak yalnızca{b}kuyruğa alır{/b}; zamanlayıcı bir sonraki dakikada çalıştırır (çekirdek görevi {code}update.manual{/code}) ve sayfa ilerlemeyi yoklar. Yöneticinin manuel kurulumu otomatik anahtarı, {code}scope{/code}, {code}min_priority{/code} ve bakım penceresini atlar; ancak yine de ön kontrol (preflight), dosya / veritabanı yedeği ve başarısızlık hafızasını kullanır; daha önce başarısız olmuş sürüm için önce «başarısızlık kayıtlarını temizle» gerekir. Kuyruktaki istek 10 dakika içinde zamanlayıcı tarafından alınmazsa geçersiz olur.
+
+::code bash
+php bin/nomen update status   # 看状态、上次结果、最近日志
+php bin/nomen update check    # 只查版本，不安装
+php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
+php bin/nomen update reset    # 清除失败记录
+::end
+
+:: PHP'de CA yok / sunucu güncelleme kaynağına bağlanamıyor
+
+Bazı PHP ortamlarında CA sertifikaları kurulu değildir; sunucu yayın kaynağını istediğinde başarısız olur ({code}update.log{/code} içinde {code}更新源不可达{/code} yazar). Paneldeki «Ayarlar → Otomatik güncelleme» bölümündeki «tarayıcıyla kontrol et» seçeneği, tarayıcının yayın kaynağını doğrudan okumasını sağlar: tek bir GET gönderir ve sürüm numarasını sayfada gösterir. {b}Sonuç yalnızca sayfanın belleğinde kalır, siteye hiçbir şey geri yazılmaz ve «hemen güncelle» etkinleştirilmez{/b} — kurulum için sunucunun güncelleme kaynağına erişebilmesi yine gerekir. Kalıcı çözüm için PHP'nin CA'sını düzeltin: sistemin {code}ca-certificates{/code} paketini güncelleyin veya {code}php.ini{/code} içinde {code}openssl.cafile{/code} / {code}curl.cainfo{/code} yapılandırın.
+
+Yayın kaynağı (resmi sitenin {code}official{/code} eklentisi) bu GET isteğine {code}Access-Control-Allow-Origin: *{/code} döndürür; üçüncü taraf yayın kaynaklarının da çapraz kaynak erişimine izin vermesi gerekir, aksi halde tarayıcı okuyamaz.
+
+:: Yayın kaynağı biçimi
+
+Her iki biçim de tanınır; istemci {code}support{/code} olup olmadığına bakarak hangi kuralları kullanacağına karar verir.
+
+{b}Tek kayıt{/b} (eski biçim, yalnızca bir «en yeni sürüm» vardır):
+
+::code json
+{
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{b}Dallara göre{/b} (aynı anda birden çok dal bakılırken kullanılır):
+
+::code json
+{
+  "version": "1.9.0",
+  "min_supported": "1.8.0",
+  "support": {
+    "1.9": { "active_until": "2027-01-08", "security_until": "2027-06-08" },
+    "1.8": { "active_until": "2026-12-20", "security_until": "2027-05-20", "last": "1.8.5" },
+    "1.7": { "status": "eol", "last": "1.7.3" }
+  },
+  "releases": [
+    { "version": "1.9.0", "branch": "1.9", "download": "https://dl.caellab.com/file/nomen/nomen-1.9.0.zip", "sha256": "<64 位>", "priority": "feature" },
+    { "version": "1.8.5", "branch": "1.8", "download": "https://dl.caellab.com/file/nomen/nomen-1.8.5.zip", "sha256": "<64 位>", "priority": "security" }
+  ]
+}
+::end
+
+{code}status{/code} yalnızca üç değer alır: {code}active{/code} (normal yayın), {code}maintenance{/code} (yalnızca güvenlik düzeltmeleri), {code}eol{/code} (destek sona erdi; {code}last{/code} ile son sürüm gösterilebilir). 1.18'den itibaren bir dal yalnızca {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}) yazabilir; istemci aşamayı tarihten hesaplar: güvenlik dönemi geçtiyse {code}eol{/code}, özellik dönemi geçtiyse {code}maintenance{/code} sayılır; bitiş tarihinin kendisi hâlâ destek sayılır. Açıkça {code}status: eol{/code} yazmak erken sonlandırır; {code}status{/code} yalnızca tarih yokken kullanılır. {code}until{/code}, {code}security_until{/code} ile eşdeğerdir ve eski istemciler için korunur. Listede olmayan dallar {code}eol{/code} olarak ele alınır.
+
+İstemci nasıl seçer:
+
+::table
+| Mevcut durum | Hangisi kurulur | Otomatik kurulur mu |
+| --- | --- | --- |
+| Bu dalda daha yüksek sürüm var | Bu dalın en yükseği | {code}scope{/code} öğesine göre (varsayılan yalnızca son basamağı kurar) |
+| Dal {code}active{/code} / {code}maintenance{/code} ve daha yüksek sürüm yok | Hiçbir şey | — |
+| Dal {code}eol{/code} veya {code}support{/code} içinde değil | Desteklenen bir üst dalın en yakını, yükseltme yoluyla birlikte | {b}Hayır{/b}, yalnızca bildirir |
+| {code}support{/code} tablosu yok (eski biçim) | Genel en yüksek sürüm | {code}scope{/code} öğesine göre |
+::end
+
+Sürüm çıkarırken {code}build-dist.php --feed=<现有 releases.json>{/code} kullanın: bu kaydı {code}releases{/code} içine birleştirir, {code}support{/code} öğesini korur ve her yayına {code}min_supported{/code} ekler. Tarih geçtiğinde dosya değiştirilmez; istemci tarihe göre aşamayı düşürür; bir dalı erken sonlandırmak için {code}status: eol{/code} elle yazılır.
+
+Eski istemciler (1.9.0 ve öncesi) listeyi okurken yalnızca en yüksek sürümü alır; davranış tek kayıt biçimiyle aynıdır ve yeni biçim onları bozmaz.
+
+:: İki ortam notu
+
+::* {b}cron root ile de çalıştırılabilir{/b}: üzerine yazılan dosyalar {code}public/index.php{/code} sahibine göre otomatik olarak geri değiştirilir; root sahipliğine dönüşmez.
+::* {b}opcache zaman damgası doğrulaması kapalıyken{/b} ({code}opcache.validate_timestamps=0{/code}), dosyalar güncellendikten sonra FPM hâlâ eski kodu çalıştırır; geri dönüş kontrolü eski sürümü görür ve geri alma tetiklenir. Ya zaman damgası doğrulamasını açın (önerilir) ya da güncellemeden sonra PHP-FPM'i elle reload edin.
+
+:: Sorun giderme
+
+::* {b}Panel güncelleme kontrolünün kapalı olduğunu bildiriyor{/b}: {code}config/autoupdate.php{/code} içindeki {code}feed{/code} öğesi {code}'off'{/code} yapılmış veya girilen adres http(s) değil. Resmi adrese geri değiştirin (ya da {code}feed{/code} öğesini silin) yeterlidir.
+::* {b}Sürekli «zaten en yeni» diyor ama resmi taraf sürüm yayınladı{/b}: feed'in erişilebilir olup olmadığını kontrol edin veya ayrıntılı hatayı görmek için {code}update check{/code} çalıştırın.
+::* {b}Sunucu «güncelleme kaynağına erişilemiyor» diyor ama tarayıcı açabiliyor{/b}: PHP'de CA eksik; önce CA'yı düzeltin; geçici olarak paneldeki «tarayıcıyla kontrol et» ile sürümü görebilirsiniz, ancak o yalnızca bildirir, kuramaz.
+::* {b}E-posta gelmiyor{/b}: paneldeki «Ayarlar» içindeki e-posta durumu, yapılandırılıp yapılandırılmadığını gösterir; {code}update.log{/code} içinde de {code}email{/code} adımı vardır.
+::* {b}Güncelleme sonrası site 503 veriyor{/b}: önce {code}data/maintenance.json{/code} hâlâ var mı bakın (normal güncelleme bitince silinir, en fazla 15 dakikada otomatik süresi dolar); sonra PHP hata günlüğüne ve {code}data/updates/update.log{/code} dosyasına bakın.
+::* {b}Tamamen kapatmak istiyorsanız{/b}: panelde genel anahtarı kapatın veya {code}feed{/code} öğesini {code}'off'{/code} yapın; kurulmuş sürüm geri alınmaz.

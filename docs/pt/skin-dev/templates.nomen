@@ -1,0 +1,112 @@
+<h1>Sobrescrita de modelos</h1>
+
+A maneira de um skin mudar o visual é {b}colocar um arquivo com o mesmo nome{/b}. Quando o núcleo renderiza {code}login{/code}, ele procura primeiro no diretório do skin; se encontrar, usa o seu; senão, usa o do núcleo.
+
+:: Ordem de busca
+
+{code}Response::view('login', $data){/code}:
+
+::# {code}skins/<skin>/templates/login.php{/code} do skin atual
+::# {code}skins/<default>/templates/login.php{/code} do skin padrão
+::# {code}templates/login.php{/code} do núcleo
+
+Os modelos de plugins ({code}@<slug>/<name>{/code}) têm mais um nível:
+
+::# Skin atual {code}skins/<skin>/templates/@example/list.php{/code}
+::# Skin padrão {code}skins/<default>/templates/@example/list.php{/code}
+::# Próprio do plugin {code}plugins/example/templates/list.php{/code}
+
+Por isso {b}os modelos de plugins também podem ganhar uma aparência unificada pelo skin{/b} — esta é a chave para plugins e skins serem mantidos separadamente.
+
+:: O que sobrescrever
+
+::table
+| O que mudar | Sobrescrita | Observação |
+| --- | --- | --- |
+| Layout da página de login | {code}templates/login.php{/code} | Os nomes dos campos do formulário e o {code}action{/code} não podem ser alterados; se mudar, o login quebra |
+| Página de registro | {code}templates/register.php{/code} | Igual acima |
+| Página inicial | {code}templates/home.php{/code} | Se for só o layout, é mais fácil alterar o título e os botões em "Início" no painel de administração |
+| Casca das páginas especiais | {code}templates/special.php{/code} | A página de versões e a página de licença usam todas este arquivo |
+| As quatro páginas de recuperação de conta | {code}templates/recovery*.php{/code} | As quatro formam um grupo; mudou uma, mude todas |
+::end
+
+Quais variáveis cada modelo pode usar, veja {link:../templates/index.md|Referência de modelos} — esse documento é gerado a partir de todos os pontos de chamada de {code}Response::view(){/code}, mais confiável do que uma lista escrita à mão.
+
+:: As variáveis são fornecidas pelo chamador
+
+As variáveis de um modelo vêm do array em {code}Response::view('login', [...]){/code}; um skin não pode pedir uma extra do nada. Para dar uma variável extra a um modelo, só dá para mudar o código do núcleo — por isso {b}ao sobrescrever um modelo, use as variáveis originais{/b}, não adicione as suas.
+
+Um exemplo real (as variáveis de {code}templates/login.php{/code}):
+
+::code php
+/**
+ * @var string $error
+ * @var bool $success
+ * @var string $redirect_to
+ * @var bool $requireCaptcha
+ * @var array $failedMethods
+ * @var array $methods
+ */
+::end
+
+Ao mudar o visual, preserve todas essas variáveis e mexa apenas na estrutura HTML e nas classes.
+
+:: Casca da página e hierarquia do conteúdo
+
+Os layouts ({code}layouts/{/code}) cuidam da casca; os modelos ({code}templates/{/code}) cuidam do conteúdo. São duas coisas separadas:
+
+::* Só mudar cabeçalho/rodapé → mexa no layout
+::* Só mudar o interior de uma página → mexa no modelo
+::* Mudar cores → mexa nas variáveis CSS (veja {link:assets.md|Recursos estáticos})
+
+Copiar todo o HTML da página para o modelo e deixar o layout só com {code}$content{/code} também funciona, mas aí, quando o núcleo atualizar o layout (por exemplo, adicionar um novo meta), você fica para trás. {b}Se dá para mudar só o layout, não copie o modelo.{/b}
+
+:: Os três modos da página inicial
+
+A página inicial não tem um modelo fixo; depende de como "Início" está configurado no painel de administração:
+
+::table
+| Modo | Renderização |
+| --- | --- |
+| Padrão | {code}templates/home.php{/code} |
+| Página de Pages especificada | {code}templates/home-page.php{/code} (conteúdo vem do conteúdo da página) |
+| {code}config/home-*.php{/code} | {code}templates/home-custom.php{/code} (casca; conteúdo é retornado por esse arquivo) |
+::end
+
+Sobrescrever {code}home.php{/code} só afeta o primeiro modo. Se o administrador do site mudar o modo, sua sobrescrita deixa de valer — isso é comportamento esperado, não um bug.
+
+:: Fragmentos próprios do skin
+
+Um skin pode ter seus próprios {code}partials/{/code}, {code}require{/code}ados diretamente no layout:
+
+::code php
+<?php require __DIR__ . '/../partials/header-ad.php'; ?>
+::end
+
+{b}Fragmentos que você não pretende sobrescrever podem ser escritos assim sem problema{/b}; se você também quer que este fragmento possa ser substituído por outro skin no lugar do "skin atual" (por exemplo, se você fez uma família de skins), coloque-o em {code}templates/{/code} e obtenha-o com {code}Skins::template(){/code}:
+
+::code php
+<?php require \Nomen\Src\Skins::template('_site_sky'); ?>
+::end
+
+Os dois fragmentos públicos do núcleo ({code}_lang_picker{/code}, {code}_mobile_menu{/code}) usam exatamente esse jeito; skins podem sobrescrevê-los e plugins podem reutilizá-los.
+
+:: Não altere arquivos do núcleo
+
+{code}templates/{/code} e {code}public/css/{/code} são do núcleo; se o skin mudá-los, a próxima atualização sobrescreve. Coloque todas as mudanças no diretório do skin:
+
+::code
+skins/example/
+├── layouts/
+├── templates/
+├── partials/
+├── i18n/
+└── assets/          由 /skin-assets/example/ 发出
+::end
+
+:: Lista de verificação
+
+::* [ ] Nenhuma variável do modelo sobrescrito está faltando
+::* [ ] {code}method{/code} / {code}action{/code} / nomes dos campos / campo CSRF do formulário não foram alterados
+::* [ ] Os três modos da página inicial foram alternados uma vez cada e conferidos
+::* [ ] Voltou ao skin padrão e o site continua funcionando (prova que a sobrescrita não polui o núcleo)

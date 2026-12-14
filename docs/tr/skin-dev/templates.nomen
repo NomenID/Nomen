@@ -1,0 +1,112 @@
+<h1>Şablon geçersiz kılma</h1>
+
+Temanın görünümü değiştirme yöntemi {b}aynı adlı bir dosya koymaktır{/b}. Çekirdek {code}login{/code} öğesini işlerken önce tema dizinine bakar; bulursa sizinkini, bulamazsa çekirdeğinkini kullanır.
+
+:: Arama sırası
+
+{code}Response::view('login', $data){/code}:
+
+::# Geçerli temanın {code}skins/<skin>/templates/login.php{/code}
+::# Varsayılan temanın {code}skins/<default>/templates/login.php{/code}
+::# Çekirdeğin {code}templates/login.php{/code}
+
+Eklenti şablonları ({code}@<slug>/<name>{/code}) bir katman daha içerir:
+
+::# Geçerli tema {code}skins/<skin>/templates/@example/list.php{/code}
+::# Varsayılan tema {code}skins/<default>/templates/@example/list.php{/code}
+::# Eklentinin kendi {code}plugins/example/templates/list.php{/code}
+
+Bu sayede {b}eklenti şablonları da tema tarafından tek bir görünüme kavuşturulabilir{/b} — eklentilerin ve temaların ayrı ayrı bakımının yapılabilmesinin anahtarı budur.
+
+:: Neler geçersiz kılınmalı
+
+::table
+| Değiştirmek istediğiniz | Geçersiz kılma | Açıklama |
+| --- | --- | --- |
+| Giriş sayfası düzeni | {code}templates/login.php{/code} | Form alan adları ve {code}action{/code} değiştirilemez; değiştirirseniz giriş bozulur |
+| Kayıt sayfası | {code}templates/register.php{/code} | Yukarıdakiyle aynı |
+| Ana sayfa | {code}templates/home.php{/code} | Sadece düzense, başlığı ve butonları yönetim panelindeki "Ana Sayfa" bölümünden değiştirmek daha kolaydır |
+| Özel sayfa kabuğu | {code}templates/special.php{/code} | Sürüm sayfaları ve lisans sayfaları bunu kullanır |
+| Hesap kurtarmanın dört sayfası | {code}templates/recovery*.php{/code} | Dördü bir grup; birini değiştirirsen hepsini değiştir |
+::end
+
+Her şablonun hangi değişkenleri kullanabileceğini {link:../templates/index.md|şablon başvurusundan} öğrenin — o belge tüm {code}Response::view(){/code} çağrı noktalarından üretilir, elle yazılmış listeden daha güvenilirdir.
+
+:: Değişkenleri çağıran taraf verir
+
+Şablondaki değişkenler {code}Response::view('login', [...]){/code} içindeki diziden gelir; tema boşuna fazladan bir tane isteyemez. Şablona fazladan değişken eklemek için tek yol çekirdek kodunu değiştirmektir — bu yüzden {b}şablonu geçersiz kılarken orijinal değişkenleri aynen kullanın{/b}, kendiniz eklemeyin.
+
+Gerçek bir örnek ({code}templates/login.php{/code} değişkenleri):
+
+::code php
+/**
+ * @var string $error
+ * @var bool $success
+ * @var string $redirect_to
+ * @var bool $requireCaptcha
+ * @var array $failedMethods
+ * @var array $methods
+ */
+::end
+
+Görünümü değiştirirken bu değişkenlerin hepsini koruyun; yalnızca HTML yapısına ve class'lara dokunun.
+
+:: Sayfa kabuğu ve içerik hiyerarşisi
+
+Düzenler ({code}layouts/{/code}) kabuktan, şablonlar ({code}templates/{/code}) içerikten sorumludur. İki iş ayrıdır:
+
+::* Sadece başlık/alt bilgi değişecek → düzeni değiştirin
+::* Sadece bir sayfanın içini değiştireceksiniz → şablonu değiştirin
+::* Renkleri değiştireceksiniz → CSS değişkenlerini değiştirin (bkz. {link:assets.md|Statik kaynaklar})
+
+Sayfanın tüm HTML'ini şablona kopyalayıp düzeni yalnızca {code}$content{/code} ile bırakmak da çalışır; ancak bu durumda çekirdek düzeni güncellediğinde (örneğin yeni bir meta eklediğinde) geri kalırsınız. {b}Yalnızca düzeni değiştirebiliyorsanız şablonu kopyalamayın.{/b}
+
+:: Ana sayfanın üç modu
+
+Ana sayfa sabit bir şablon değildir; yönetim panelindeki "Ana Sayfa" ayarına bağlıdır:
+
+::table
+| Mod | İşleme |
+| --- | --- |
+| Varsayılan | {code}templates/home.php{/code} |
+| Belirtilen Pages sayfası | {code}templates/home-page.php{/code} (içerik sayfa içeriğinden gelir) |
+| {code}config/home-*.php{/code} | {code}templates/home-custom.php{/code} (kabuk; içeriği o dosya döndürür) |
+::end
+
+{code}home.php{/code} öğesini geçersiz kılmak yalnızca ilk modu etkiler. Site sahibi modu değiştirirse sizin geçersiz kılmanız artık işlemez — bu beklenen davranıştır, hata değildir.
+
+:: Temanın kendi parçaları
+
+Tema kendi {code}partials/{/code} dizinine sahip olabilir ve düzen içinde doğrudan {code}require{/code} edebilir:
+
+::code php
+<?php require __DIR__ . '/../partials/header-ad.php'; ?>
+::end
+
+{b}Geçersiz kılınması düşünülmeyen parçaları böyle yazmak sorun değildir{/b}; bu parçanın da "geçerli tema" yerine başka bir tema tarafından değiştirilebilmesini istiyorsanız (örneğin bir tema ailesi yaptıysanız), {code}templates/{/code} içine koyun ve {code}Skins::template(){/code} ile alın:
+
+::code php
+<?php require \Nomen\Src\Skins::template('_site_sky'); ?>
+::end
+
+Çekirdeğin iki genel parçası ({code}_lang_picker{/code}, {code}_mobile_menu{/code}) tam olarak bu yöntemi kullanır; temalar bunları geçersiz kılabilir, eklentiler de yeniden kullanabilir.
+
+:: Çekirdek dosyalarını değiştirmeyin
+
+{code}templates/{/code} ve {code}public/css/{/code} çekirdeğe aittir; tema bunları değiştirirse bir sonraki yükseltme değişiklikleri ezer. Tüm değişiklikleri tema dizininde yapın:
+
+::code
+skins/example/
+├── layouts/
+├── templates/
+├── partials/
+├── i18n/
+└── assets/          由 /skin-assets/example/ 发出
+::end
+
+:: Kontrol listesi
+
+::* [ ] Geçersiz kılınan şablondaki değişkenlerin hiçbiri eksik değil
+::* [ ] Formun {code}method{/code} / {code}action{/code} / alan adları / CSRF alanı hiçbirine dokunulmadı
+::* [ ] Ana sayfanın üç modu birer kez değiştirilip kontrol edildi
+::* [ ] Varsayılan temaya dönüldüğünde site hâlâ çalışıyor (geçersiz kılmanın çekirdeği kirletmediğini gösterir)

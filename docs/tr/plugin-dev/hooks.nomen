@@ -1,0 +1,505 @@
+<h1>Kancalar</h1>
+
+Kancalar, çekirdeğin bilinçli olarak açtığı bağlantı noktalarıdır ve iki türü vardır: {code}run{/code} "bir şey oldu, haber ver" demektir, {code}filter{/code} ise "bu değeri hâlâ değiştirebilirsin".
+
+{b}Şifre doğrulama, iki adımlı doğrulama ve kurtarma incelemesi gibi "geçip geçemeyeceği" konularına hâlâ çekirdek karar verir{/b}; eklentiler kullanıcının doğrulamayı atlamasını sağlayamaz.
+Bu girişin IP, cihaz veya risk puanına göre önce engellenip engellenmeyeceğine karar vermek istediğinizde {code}auth.login.pre{/code} / {code}auth.register.pre{/code} kancalarını kullanın:
+bunlar yalnızca izin verebilir, reddedebilir veya bir kez daha insan doğrulaması isteyebilir; şifreyi göremezler ve ikinci faktörü atlayamazlar.
+
+:: İki anlam
+
+::table
+|  | Geri çağırma neyi alır | Geri çağırma ne döndürür | Kimi etkiler |
+| --- | --- | --- | --- |
+| {code}run{/code} | Olay parametreleri | {code}null{/code} / {code}true{/code} devam eder, {code}false{/code} kesintiye uğratır | Yalnızca sonraki geri çağırmaları |
+| {code}filter{/code} | Güncel değer + bağlam parametreleri | {code}null{/code} değiştirmez, diğer değerler yerine geçer | Çekirdeğin aldığı sonucu |
+::end
+
+{code}run{/code} geri çağırması {b}yalnızca {code}null{/code}, {code}true{/code} veya {code}false{/code} döndürebilir{/b}. Dizi veya dizge gibi başka bir değer döndürürseniz
+{code}UnexpectedValueException{/code} fırlatılır ve isteğin tamamı 500 olur — en kolay düşülen tuzak budur; {code}return $this->log(...){/code} gibi bir yazım tam da yanlış olandır.
+
+{code}run{/code} olayları varsayılan olarak kesintiye uğratılabilir ({code}false{/code} döndüren ilk geri çağırma sonraki tüm geri çağırmaları durdurur). {code}abortable: false{/code} olarak bildirilen bir olayda
+{code}false{/code} döndürmek doğrudan {code}RuntimeException{/code} fırlatır.
+
+:: Manifestte kaydetme
+
+Üç yazım biçimi vardır; öncelik varsayılan olarak 10'dur, sayı küçüldükçe daha önce çalışır:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+Koda da yazılabilir ({code}boot{/code} içinde):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+Manifestte ifade edilebilenler için kod yazmaya gerek yok: koddaki kayıtların fark edilmesi daha zordur; sorun giderirken iki yere birden bakmak gerekir.
+
+:: Başkalarının geri çağırmalarını kaldırma, değiştirme
+
+Eklentilerin birbirinin kodunu değiştirmesine gerek yok; hangisi daha sonra yüklenirse o, diğerinin taktığı şeyi kaldırabilir:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} gerçekten kaldırılıp kaldırılmadığını döndürür. Alias ({code}Hooks::alias(){/code}) ile kaydedilen eski adlar da birlikte sayılır; iki yerden de kaldırmanız gerekmez.
+
+Çekirdek davranışını değiştirmek, kendi uygulamanızı {code}Hooks::EARLY{/code} önceliğine takıp çekirdeğin o geri çağırmasını {code}remove(){/code} ile kaldırmaktır. Çekirdek geri çağırmalarının kaynağı
+{code}core{/code} olarak işaretlenir; {code}php bin/nomen hooks{/code} ile her olayda kimlerin olduğunu görebilirsiniz.
+
+Öncelik sabitleri: {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIORITY{/code} (10), {code}Hooks::LATE{/code} (20). Rakam da yazılabilir.
+
+:: Geri çağırmada bağlamı değerlendirme
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: Geçerli istek içindeki tetiklenme sayısı; kesintiye uğrayan da dahil.
+::* {code}Hooks::doing($event){/code}: Şu anda bu olayın geri çağırma yığınında mısınız (iç içe tetiklemede işe yarar).
+::* {code}Hooks::current(){/code}: Şu anda çalışan olayın adı; geri çağırma dışındaysa {code}null{/code} döndürür.
+
+:: all: Tüm olayları gören kanca
+
+Hata ayıklarken, izleme noktası koyarken veya istatistik toplarken her olaya ayrı ayrı kanca takmanıza gerek yok:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+Her olay tetiklenmeden önce çağrılır ve olay adıyla parametre dizisini alır. {b}Döndürülen değer her zaman yok sayılır{/b} ve olayı kesintiye uğratamaz — değeri değiştirmek istiyorsanız yine de belirli olaya kanca takın.
+{code}all{/code} kendisi tekrar {code}all{/code} tetiklemez; özyineleme olmaz.
+
+:: filter nasıl yazılır
+
+İlk parametre güncel değerdir, sonrakiler bağlamdır:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+{code}null{/code} döndürmek değiştirmediğiniz anlamına gelir. "Önce başkaları değiştirsin, ben en son toparlarım" istiyorsanız {code}priority{/code} değerini büyütün.
+
+{b}{code}filter{/code} kancasının döndürdüğü değer aynen kullanılır{/b}; bu yüzden {code}meta.tags{/code}, {code}layout.head{/code} gibi kancalara dizge koyarken içindeki kullanıcı girdilerini
+kendiniz kaçışlamanız gerekir: {code}htmlspecialchars(){/code}.
+
+:: Sık kullanılanlar
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: Sayfaya bir şeyler ekleme
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} giriş ve kayıt sayfalarının başlığının altındadır; hem PHP hem Vue oluşturmasında geçerlidir ve "bir duyuru asmak" için en zahmetsiz konumdur.
+{code}homepage.sections{/code} bir dizidir; HTML parçalarından oluşan bir dizi döndürür ve varsayılan ana sayfa gövdesinin sonuna eklenir.
+
+::: {code}nav.items{/code}: Gezinme çubuğuna bağlantı ekleme
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+PHP yerleşimi ve Vue kabuğu bu sonucu ortak kullanır; bir kez ekleyin, iki tarafta da olur. {code}href{/code} sitenin iç adresi ya da eksiksiz bir mutlak adres olmalıdır.
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: Kendi kaydınızı tutma
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+{code}run{/code} geri çağırmasının{b} dönüş değeri yoksa{/b} bu {code}null{/code} döndürmek demektir; {code}return true;{/code} dışında bir ifade yazmayın.
+
+::: {code}meta.tags{/code}: meta etiketi ekleme
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+{code}og:{/code} ile başlayanlar {code}property{/code} olarak, geri kalanlar {code}name{/code} olarak çıkarılır. Değerler bir kez kaçışlanır.
+
+::: {code}oauth.authorize.quick{/code}: Onay sayfasını atlama
+
+Bu bir ürün politikası kancasıdır; aldığı ilk parametre {code}null{/code} olur:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+Döndürülen dizge, entegratöre {code}spicallogin{/code} parametresi olarak gönderilir; bu yüzden içine kullanıcı bilgisi koymayın. Karar mantığını kendiniz açıkça yazmalısınız;
+varsayılan olarak {code}null{/code} döndürmek en güvenlisidir.
+
+Daha önce yetkilendirilmiş uygulamalar doğrudan yönlendirilir (kullanıcı daha önce onaylamıştır); henüz yetkilendirilmemiş olanlarda önce bir ara sayfa (işaretleme animasyonu) gösterilir, ardından otomatik gönderim yapılır.
+Ara sayfa {code}spicallogin{/code} taşımaz; böylece entegratör bir kez daha bildirim açmaz.
+
+::: {code}oauth.authorize.quick.settings{/code}: Ara sayfanın ayar girişi
+
+Ara sayfada "hızlı girişi istediğiniz zaman ayarlardan kapatabilirsiniz" yazar; bu kanca bağlantının nereye gideceğini belirler:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+Yalnızca {code}oauth.authorize.quick{/code} hızlı girişi onayladığında ve ara sayfa oluşturulacaksa tetiklenir. Çekirdekte hiçbir eklentinin ayar sayfası adresi sabitlenmez.
+
+::: {code}oauth.scopes{/code}: Eklentinin kendi scope'unu eklemesi
+
+Eksiksiz "scope => yetkilendirme sayfası açıklaması" tablosunu döndürür. Çekirdekte {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} /
+{code}bot.keys{/code} hazır bulunur; eklenti kendi kaydını eklemesi yeterlidir. Yetkilendirme sayfası, uygulama kaydı ve OIDC keşif belgesi bunu birlikte okur:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+Scope yalnızca "alınıp alınamayacağını" belirler; verileri {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) veya {code}oidc.claims{/code} (id_token) içinde kendiniz eklemeniz gerekir.
+Uygulama tarafı ayrıca kayıt sırasında bu scope'u işaretlemelidir; aksi halde yetkilendirme isteğindeki scope atılır.
+
+:: Giriş / kayıt risk kontrolü: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+Bu ikisi "önce engelle" kancalarıdır; bir dizi döndürürler:
+
+::table
+| Anahtar | Açıklama |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (izin ver), {code}block{/code} (reddet), {code}challenge{/code} (insan doğrulaması iste), {code}degraded{/code} (bağımlı hizmet kullanılamıyor) |
+| {code}message{/code} | Kullanıcıya gösterilecek hazır metin; boş bırakılırsa çekirdek kendi yedek metnini kullanır |
+| {code}payload{/code} | Yalnızca AJAX hata yanıtına eklenir; ön uç kendisi işlesin (örneğin iş kanıtı tetikleme) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} şifre, e-posta doğrulama kodu ve üçüncü taraf girişini kapsar; {code}auth.register.pre{/code} çekirdek kayıt sayfasını ve üçüncü taraf üzerinden ilk hesap oluşturmayı kapsar.
+{code}context{/code} içinde {code}identifier{/code}, {code}accounts{/code} (yalnızca {code}id{/code} / {code}username{/code} / {code}email{/code}), {code}ip{/code}, {code}user_agent{/code} verilir;
+{b}şifre yoktur{/b}. {code}challenge{/code} döndürmek, bu istemcinin bir sonraki denemesinde resim doğrulaması istenmesini sağlar.
+
+Risk kontrol hizmeti kendisi kullanılamadığında açıkça bir politika seçin: {code}allow{/code} (izin ver) ya da {code}degraded{/code} (reddet ve hizmetin kullanılamadığını bildir) döndürün.
+İstisnaların kancanın dışına taşmasına izin vermeyin — bu, herkesin girişini 500 yapar.
+
+Başarısızlık sayısını kaydetmek ya da risk kontrol sonucunu bildirmek için {code}auth.login.failed{/code} ({code}message, userId, context{/code}) kullanın. Başarılı giriş için
+{code}user.login.succeeded{/code}, başarılı kayıt için {code}user.registered{/code} kullanın.
+
+{code}auth.page{/code} ({code}page, context{/code}) giriş / kayıt / geçici anahtar sayfası oluşturulmadan önce tetiklenir; cihaz çerezi koymak veya doğrulama durumunu önceden hazırlamak için uygundur.
+Yalnızca bu sayfalar gerçekten oluşturulduğunda çalışır, her istekte değil.
+
+:: Şifre / kurtarma akışını engelleme: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+Bu üç kanca, giriş risk kontrolüyle aynı karar biçimini kullanır; ancak {b}{code}challenge{/code} yoktur{/b} — şifre ve kurtarma akışlarında insan doğrulama girişi yoktur.
+{code}decision{/code} yalnızca {code}allow{/code} (izin ver), {code}block{/code} (bu işlemi durdur) veya {code}degraded{/code} (bağımlı hizmet kullanılamıyor) olabilir;
+{code}message{/code} hazır metindir, {code}payload{/code} yalnızca AJAX hata yanıtına eklenir.
+
+{code}user.password.change.pre{/code}, şifre yeni karmaya yazılmadan önce tetiklenir ve dört girişi kapsar; {code}context.source{/code} değerine bakarak ayırt edin:
+{code}settings{/code} (ayarlar sayfasında şifre değiştirme), {code}recovery{/code} (kurtarma akışında şifre değiştirme), {code}email_code{/code} (e-posta doğrulama koduyla sıfırlama),
+{code}admin{/code} (yönetici sıfırlaması; ayrıca {code}admin_id{/code} / {code}admin_username{/code} verir).
+{code}context.new_password{/code}{b} düz metin yeni şifredir{/b}; zayıf şifre / sızan veritabanı karşılaştırması için uygundur; eklenti bunu günlüğe yazmamaya dikkat etmelidir.
+Çekirdeğin uzunluk, şifre onayı ve eski şifre denetimleri tümüyle bundan önce tamamlanır; eklenti, "doğrulama geçti ama politika izin vermiyor" durumunu engeller.
+
+{code}recovery.submit.pre{/code}, kurtarma itirazı veritabanına yazılıp bildirim gönderilmeden önce tetiklenir; {code}context{/code} içinde {code}user_id{/code}, {code}username{/code},
+{code}account_email{/code}, {code}contact_email{/code}, {code}description{/code}, {code}birth_match{/code} / {code}gender_match{/code},
+{code}attachments{/code}, {code}ip{/code}, {code}user_agent{/code} bulunur. Engellenirse itiraz sayfasına geri dönülür ve doldurulmuş içerik korunur; iş talebi oluşmaz.
+
+{code}recovery.review.pre{/code}, yönetici kurtarma bağlantısını onaylamadan / reddetmeden / yeniden göndermeden önce tetiklenir; {code}context.action{/code} değeri
+{code}approve{/code} / {code}reject{/code} / {code}resend{/code} olur; ayrıca {code}request{/code} (iş talebi satırı), {code}user{/code} (hesap satırı),
+{code}admin_id{/code}, {code}admin_username{/code}, {code}note{/code} verir. "Yüksek riskli iş talepleri iki kişi tarafından onaylanmalı" gibi site politikaları için uygundur.
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: İnsan doğrulaması: {code}auth.human_check{/code}
+
+Siteniz çekirdeğin aritmetik doğrulaması yerine PoW, üçüncü taraf doğrulama gibi yöntemler kullanmak istiyorsa bu filter'ı kullanın:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: Bu sefer doğrulama gerekli mi; {code}false{/code} olduğunda sayfa giriş kutusunu göstermez.
+::* {code}verified{/code}: Eklenti insan doğrulamasını tamamlamış; {code}true{/code} olduğunda çekirdek doğrulamayı yeniden denetlemez.
+::* {code}context.page{/code} değeri {code}login{/code} / {code}register{/code} olur; {code}context.stage{/code} ise {code}render{/code} (sayfa oluşturma) / {code}verify{/code} (gönderim sırasında) olur.
+::* Varsayılan değer, çekirdeğin önceki davranışıdır: girişte IP sıklığına göre karar verilir, kayıtta her zaman istenir. Dizi olmayan bir değer döndürülürse veya istisna oluşursa varsayılan değer uygulanır.
+
+:: SEO ve yanıt başlıkları
+
+::: {code}meta.robots{/code}: noindex'i kontrol etme
+
+Bir yönerge dizisi döndürür. Yönetim paneli yerleşimi varsayılan olarak zaten {code}noindex, nofollow{/code} içerir; diğer sayfalar için yola göre karar verilebilir:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+Yönergeler {code}<meta name="robots" content="noindex, nofollow">{/code} şeklinde birleştirilir; boş bir dizi, bu satırın çıktılanmaması demektir.
+{code}meta.tags{/code} da {code}robots{/code} değerini değiştirebilir, ancak {code}meta.robots{/code} daha açıktır; yola göre karar verirken onu öncelikli kullanın.
+
+::: {code}http.headers{/code}: CSP, HSTS gibi yanıt başlıkları
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} değeri {code}view{/code} / {code}json{/code} / {code}redirect{/code} olur. Değerler bir dizi ise aynı adlı birden çok başlık olarak gönderilir; başlık adı ve değerlerindeki satır sonları temizlenir.
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): Tüm sayfanın HTML'i çıktılanmadan önce; analiz betiği enjekte etmek veya bağlantıları topluca değiştirmek için uygundur.
+::* {code}robots.txt{/code} ({code}body{/code}): Eksiksiz gövdeyi döndürür; {code}Disallow{/code} eklenebilir.
+::* {code}sitemap.xml{/code} ({code}xml{/code}): Eksiksiz XML döndürür.
+
+:: İstek yaşam döngüsü
+
+Bu kancalar belirli bir işlevle ilgilenmez; {b}isteğin kendisi{/b} için bağlantı noktaları sunar:
+
+::table
+| Kanca | Tür | Parametreler | Kullanım |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | Rota eşleştirmeden önce; {code}false{/code} döndürmek yanıtı zaten gönderdiğiniz anlamına gelir, eşleştirme yapılmaz |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | Hiçbir rota eşleşmediğinde, ortak 404'ten önce; {code}false{/code} döndürmek sizin ilgilendiğiniz anlamına gelir |
+| {code}api.request{/code} | filter | {code}params{/code} | {code}/nomen-api{/code} parametreleri birleştirildikten sonra, doğrulamadan önce; parametreleri değiştirebilir |
+| {code}api.response{/code} | filter | {code}data{/code} | {code}/nomen-api{/code} normal yanıtı kodlanmadan önce |
+::end
+
+{code}request.before{/code} bakım sayfası, IP engelleme ve tüm siteyi yönlendirme için uygundur; {code}route.not_found{/code} özel kalıcı bağlantılar ve eski adres yönlendirmeleri için uygundur.
+İkisi de {code}false{/code} döndürdüğünde {b}yanıtı kendiniz göndermek zorundasınız{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} fark etmez),
+aksi halde ziyaretçi boş bir 200 görür.
+
+:: Hesap değişikliği bildirimleri
+
+{code}user.password.changed{/code} ({code}userId, source{/code}), {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code}),
+{code}user.profile.changed{/code} ({code}userId, profile, before{/code}), {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code}),
+{code}user.deleted{/code} ({code}userId, username, email{/code}) ilgili işlem başarılı olduktan sonra tetiklenir. {code}source{/code} değeri {code}settings{/code} / {code}recovery{/code} /
+{code}email_code{/code} olur; şifre değişikliğinin kaynağını ayırt etmek gerektiğinde kullanılır. Avatar kancası dosya adını verir, {code}/assets/avatars/{/code} öneki olmadan.
+Bu kancalar veritabanına yazımdan sonra çalışır; hesap silme kancası silmeden önce çalışır.
+
+:: Eklentinin kendi kancaları
+
+Eklentiler başka eklentilerin bağlanabilmesi için kendi kancalarını da açabilir. Önce {code}plugin.json{/code} içinde bildirin:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+Değer olarak dizge yazmak tek cümlelik bir açıklama olur; nesne yazmak {code}type{/code} ({code}run{/code} / {code}filter{/code}), {code}args{/code} ve {code}since{/code} alanlarını içerebilir.
+
+Kurallar:
+
+::* Kanca adı, eklenti slug'ı ve nokta ile başlamalıdır ({code}bookmarks.{/code}); kurallara uymayan adlar için çekirdek bir günlük kaydı düşer ve onu atlar.
+::* Bildirim yalnızca kayıttır; gerçek tetikleme yine {code}Hooks::run(){/code} / {code}Hooks::filter(){/code} çağrısıyla olur:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* {code}boot{/code} içinde kodla da kaydedebilirsiniz, etkisi aynıdır:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* Diğer eklentiler sıradan bir kanca gibi abone olur; manifest'teki {code}hooks{/code} bölümüne ya da {code}boot{/code} içine yazabilirler.
+::* {code}php bin/nomen hooks{/code} çekirdek kanca kataloğunu (tür, parametreler), {b}çalışma zamanındaki{/b} dinleyicileri, eklentilerin hangi kancaları bildirdiğini,
+  hangilerinin kullanımdan kaldırıldığını listeler; {code}php bin/nomen hooks bookmarks.saved{/code} ile tek bir kancanın türünü, parametrelerini ve dinleyicilerini görebilirsiniz.
+  Çekirdek kataloğu {code}src/HookCatalog.php{/code} tarafından sağlanır; docgen bunu {code}hooks.json{/code} üzerinden üretir ve CI, güncelliğini yitirip yitirmediğini denetler.
+
+::: Yeniden adlandırma ve kullanımdan kaldırma: {code}Hooks::alias(){/code}
+
+Kanca adını değiştireceğinizde eski adı doğrudan silmeyin — eski eklentiler sessizce çalışmayı durdurur. Bir alias ekleyin:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+İki yönde de geçerlidir: yeni ad tetiklendiğinde eski dinleyiciler çalışmaya devam eder, eski ad tetiklendiğinde yeni dinleyiciler de çalışır; eski ad ilk kez kullanıldığında
+{code}error_log{/code} içine bir kullanımdan kaldırma uyarısı yazılır. {b}Parametreler uyumlu kalmalıdır{/b}; alias yalnızca adı değiştirir, parametre sırasını ve anlamını değiştirmez.
+
+:: Tüm kancalar
+
+Alana göre gruplanmış eksiksiz liste (tür, parametreler, zamanlama, tetikleyen dosya) {link:../hooks/index.md|Kanca referansı} içindedir; bu belge üretilir,
+kodda bir kanca silinip belge güncellenmezse CI hata verir.
+
+:: Hata ayıklama
+
+Önce eklentinin yüklendiğini doğrulayın:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+Sonra kancanın kaydedilip kaydedilmediğine bakın. En hızlı yol, kendi geri çağırmanızın ilk satırına geçici olarak şunu yazmaktır:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} sunucu hata günlüğüne yazar, sayfada görünmez. Hata ayıklamayı bitirince silmeyi unutmayın.
+
+Kanca, Vue ile oluşturulan sayfalarda çalışmıyorsa önce hangi oluşturma yolunun söz konusu olduğunu ayırt edin: {code}auth.notice{/code} her iki yolu da kullanır;
+{code}admin.*{/code} grubu yalnızca {code}/api/admin/*{/code} tarafından döndürülen verileri etkiler. Sayfadaki önbellek veya ön uç durumu, kancanın çalışmadığı izlenimi verebilir.

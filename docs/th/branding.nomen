@@ -1,0 +1,146 @@
+<h1>แบรนด์และรูปลักษณ์</h1>
+
+ชื่อไซต์ โลโก้ ลิขสิทธิ์ ลิงก์กฎหมาย ส่วนท้าย และหน้าแรก มาจากสองที่: ค่าเริ่มต้นใน {code}config/brand.php{/code} และค่าจริงใน "การตั้งค่า" ของแผงผู้ดูแล
+{b}อย่าเขียนค่าเหล่านี้ตายตัวในเลย์เอาต์และเทมเพลต{/b} ไม่เช่นนั้นเปลี่ยนชื่อไซต์จะต้องแก้ไฟล์เป็นกอง
+
+:: คีย์ทั้งหมดของ brand.php
+
+::table
+| คีย์ | ตัวแปรสภาพแวดล้อม | คำอธิบาย |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | ชื่อไซต์ ใช้ในหัวเรื่อง ส่วนหัว ส่วนท้าย และคำนำหน้าหัวข้ออีเมล |
+| {code}base_url{/code} | {code}APP_URL{/code} | ที่อยู่แบบสัมบูรณ์ ({code}https://example.com{/code} ไม่มีเครื่องหมายทับท้าย) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | อีเมลสนับสนุนแบบสาธารณะ แสดงบนหน้าเว็บ |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | ผู้รับการแจ้งเตือนตั๋วสำหรับผู้ดูแล แยกจากด้านบน |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | ชื่อคุกกี้เซสชัน |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | โลโก้ไซต์ ใช้ในส่วนหัว / favicon / ส่วนท้าย เว้นว่างใช้ไอคอนในแพ็กเกจ |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | บรรทัดลิขสิทธิ์ในส่วนท้าย เว้นว่างไม่แสดง |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | ตัวแปรสภาพแวดล้อมของแต่ละอัน | หน้านโยบาย เว้นว่างไม่แสดง |
+| {code}policies{/code} | — | นโยบายสูงสุดสามข้อ {code}role{/code} รับค่า {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | เงื่อนไขเพิ่มเติม ไม่จำกัดจำนวน แสดงเป็นกลุ่มแยก |
+| {code}legal_links{/code} | — | รายการลิงก์คำแถลงกฎหมายบนหน้าพิสูจน์ตัวตน |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | ชื่อทีมสนับสนุน เว้นว่างเขียนว่า "ทีมสนับสนุน" |
+| {code}footer_links{/code} | — | อาร์เรย์ลิงก์ส่วนท้าย |
+| {code}powered_by{/code} | — | {code}Powered by Nomen{/code} ในส่วนท้าย {code}false{/code} ปิด |
+::end
+
+:: บรรทัดลิขสิทธิ์สามารถมีลิงก์ได้
+
+::code php
+'copyright' => '© 2026 [CaelLab](https://www.caellab.com)',
+::end
+
+{code}[ข้อความ](ลิงก์){/code} จะถูกแปลงเป็น {code}<a>{/code} ที่เหลือจะถูกเอสเคป รองรับไวยากรณ์นี้เท่านั้น อย่าใส่ HTML
+
+:: ลิงก์กฎหมายสามประเภท
+
+::table
+| คีย์ | ปรากฏที่ไหน | จำนวน |
+| --- | --- | --- |
+| {code}policies{/code} | ช่องทำเครื่องหมายหน้าลงทะเบียน ส่วนท้าย | สูงสุด 3 รายการ {code}role{/code} กำหนดจุดประสงค์ |
+| {code}additional_terms{/code} | กลุ่มแยก | ไม่จำกัด |
+| {code}legal_links{/code} | ด้านล่างของหน้าล็อกอิน / หน้าคีย์ชั่วคราว | ไม่จำกัด เว้นว่างย้อนกลับไปใช้สามรายการของ {code}privacy_url{/code} |
+::end
+
+เมื่อ {code}label{/code} ของรายการ {code}policies{/code} ว่างเปล่า {code}privacy{/code} / {code}terms{/code} ใช้คีย์พจนานุกรม (จะถูกแปล) และ {code}other{/code} ต้องเขียน label ของตัวเอง
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}สิ่งที่แก้ในแผงผู้ดูแลเป็นตัวตัดสิน{/b} {code}brand.php{/code} เป็นเพียงค่าเริ่มต้น
+
+:: โลโก้
+
+สองวิธี:
+
+::# อัปโหลดใน "การตั้งค่า" ของแผงผู้ดูแล (135×135 จำกัด 2 MB ลงใน {code}public/assets/develops/{/code})
+::# ระบุที่อยู่โดยตรง: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}
+
+เมื่อเซิร์ฟเวอร์ไม่มี GD หรือไดเรกทอรีไม่สามารถเขียนได้ การอัปโหลดจะลดระดับเป็น "กรอกลิงก์" โดยอัตโนมัติ {b}favicon ใช้ไฟล์เดียวกันนี้{/b}
+ดังนั้นควรเป็น SVG หรือ PNG ทรงสี่เหลี่ยม
+
+:: สามโหมดของหน้าแรก
+
+เลือกใน "หน้าแรก" ของแผงผู้ดูแล:
+
+::table
+| โหมด | เรนเดอร์ | ใช้เมื่อไหร่ |
+| --- | --- | --- |
+| ค่าเริ่มต้น | {code}templates/home.php{/code} | ไซต์ส่วนใหญ่ |
+| ระบุหน้า Pages | {code}templates/home-page.php{/code} | หน้าแรกคือเอกสารหนึ่งหน้า |
+| เทมเพลตที่กำหนดเอง | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | ต้องการเลย์เอาต์ที่กำหนดเองเต็มรูปแบบ |
+::end
+
+ตัวอย่างเทมเพลตที่กำหนดเอง ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => 'หนึ่งประโยคอธิบายว่าสิ่งนี้ใช้ทำอะไร',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+ในอาร์เรย์ที่ไฟล์เทมเพลตส่งกลับ {code}sections{/code} เป็นอาร์เรย์ของชิ้นส่วน HTML {b}HTML นี้จะไม่ถูกเอสเคป{/b} ดังนั้นเขียนเฉพาะสตริงที่คุณควบคุมได้
+
+:: หัวเรื่อง / หัวเรื่องรอง / ปุ่มของหน้าแรก
+
+สิ่งเหล่านี้บนหน้าแรกเริ่มต้นอ่านจากแผงผู้ดูแล เมื่อว่างเปล่าจะย้อนกลับไปใช้ค่าเริ่มต้นในพจนานุกรม:
+
+::table
+| รายการตั้งค่า | เมื่อว่างเปล่า |
+| --- | --- |
+| หัวเรื่อง | ชื่อไซต์ |
+| หัวเรื่องรอง | "กาแล็กซีบัญชีอิสระ" (แปลตามภาษา) |
+| ปุ่มหลัก | "ดาวน์โหลด" ชี้ไปที่ {code}/w/download{/code} |
+| ปุ่มรอง | "เดโม" ชี้ไปที่ {code}/login{/code} |
+::end
+
+แถวลิงก์ด้านล่าง (เอกสาร / ข้อมูลเวอร์ชัน / GitHub) สามารถซ่อนทีละรายการ และเพิ่มลิงก์ที่กำหนดเองได้
+
+:: ส่วนท้าย
+
+ทุกอย่างผ่าน {code}Footer::render(){/code}: หา {code}config/footer.php{/code} ก่อน ถ้าไม่มีก็ใช้ {code}partials/footer.php{/code} ของสกินปัจจุบัน
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+ในชิ้นส่วนสามารถใช้ {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code} ปลั๊กอินเพิ่มลิงก์ด้วย {code}footer.links{/code} และแก้ HTML สุดท้ายด้วย {code}footer.html{/code}
+
+{code}config/footer.php{/code} {b}ไม่อยู่ใน git{/b} (มีของเฉพาะไซต์อยู่ข้างใน) และจะไม่ถูกเขียนทับเมื่ออัปเกรด
+
+:: ที่อื่นที่ใช้แบรนด์
+
+ค่าของ {code}Brand{/code} ยังถูกใช้ใน:
+
+::* คำนำหน้าหัวข้ออีเมล ({code}EmailTemplate::subjectPrefix(){/code})
+::* issuer ของ TOTP (ชื่อที่แสดงในแอปยืนยันตัวตน)
+::* ชื่อ RP ของ WebAuthn (ชื่อในหน้าต่างไบโอเมตริก)
+::* คำนำหน้าหัวเรื่องการแจ้งเตือนในไซต์
+
+หลังจากเปลี่ยนชื่อไซต์ ทุกอย่างนี้เปลี่ยนตาม ไม่ต้องแก้ทีละอัน
+
+:: กับดัก
+
+::* {b}{code}base_url{/code} ลงท้ายด้วยเครื่องหมายทับ{/b}: ลิงก์ที่ประกอบจะกลายเป็น {code}//login{/code} และ OAuth callback ก็ไม่ตรงกันด้วย
+::* {b}เปลี่ยนชื่อไซต์ในแผงผู้ดูแลแล้วอีเมลยังเป็นชื่อเก่า{/b}: คำนำหน้าอีเมลอ่านค่าคอนฟิกแบรนด์เดียวกัน — ตรวจ {code}app.name{/code} ใน {code}installed.php{/code}
+::* {b}เขียน HTML ในบรรทัดลิขสิทธิ์{/b}: รองรับแค่ {code}[ข้อความ](ลิงก์){/code} สิ่งอย่าง {code}<br>{/code} จะแสดงเป็นข้อความตามตัว
+::* {b}หลังจากปิด {code}powered_by{/code}{/b}: ส่วนท้ายจะไม่มีทางเข้าหน้าเวอร์ชัน และ HTML ล้วนจะไม่มีลิงก์ไปยัง {code}/special/version{/code}
+
+:: รายการตรวจสอบ
+
+::* [ ] ชื่อไซต์ {code}base_url{/code} และอีเมลสนับสนุนกรอกครบ
+::* [ ] โลโก้เป็นทรงสี่เหลี่ยม favicon แสดงปกติ
+::* [ ] ลิงก์กฎหมายทั้งหมดเปิดหน้าเว็บจริง
+::* [ ] ลองสลับทั้งสามโหมดของหน้าแรกแล้ว
+::* [ ] บรรทัดลิขสิทธิ์และลิงก์ในส่วนท้ายถูกต้อง
+::* [ ] เปิดดูบนโทรศัพท์แล้ว

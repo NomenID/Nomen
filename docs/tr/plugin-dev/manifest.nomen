@@ -1,0 +1,371 @@
+<h1>Manifest alanları</h1>
+
+{code}plugin.json{/code} katı JSON'dur ({code}//{/code} yorumu yazılamaz — tek bir bozuk satır ve eklentinin tamamı yüklenmez). En az {code}name{/code}, {code}version{/code} ve
+{code}autoload{/code} / {code}boot{/code} öğelerinden en az biri gerekir; gerisini ihtiyaca göre ekleyin.
+
+Skeleton (iskelet) eklentisinin manifesti:
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: Alanlara genel bakış
+
+::table
+| Alan | Tür | Açıklama |
+| --- | --- | --- |
+| {code}name{/code} | Dize | Görünen ad, {code}/special/version{/code} sayfasında listelenir |
+| {code}version{/code} | Dize | Eklentinin kendi sürüm numarası, çekirdek sürümüyle ilgisiz |
+| {code}description{/code} | Dize | {b}İngilizce kaynak cümle olarak yazın{/b}; render edilirken {code}t(){/code} işlevinden geçer; çeviriler {code}i18n/<dil>.json{/code} içine konur |
+| {code}license{/code} | Dize | SPDX tanımlayıcısı, örneğin {code}Apache-2.0{/code}, {code}GPL-3.0-only{/code} |
+| {code}author{/code} | Dizi | Yazar adı, bir veya daha fazla |
+| {code}homepage{/code} | Dize | Eklenti tanıtım sayfasının adresi, {code}/special/version{/code} sayfasından bağlanır |
+| {code}requires.Nomen{/code} | Dize | {code}>=1.2.0{/code}, {code}>=1.5{/code} gibi sürüm kısıtı; sağlanmazsa eklentinin tamamı atlanır |
+| {code}requires.php{/code} | Dizi | Gerekli PHP uzantıları; biri eksikse atlanır, örn. {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | Nesne | PSR-4: ad alanı öneki → dizin, eklenti köküne göre |
+| {code}boot{/code} | Dizi | {code}[sınıf, yöntem]{/code}, tüm kayıtlar tamamlandıktan sonra bir kez çağrılır |
+| {code}hooks{/code} | Nesne | Olay adı → geri çağırma, bkz. {link:hooks.md|Hook'lar} |
+| {code}nomenCode{/code} | Nesne | Manifest içinde NomenCode etiketlerini / fonksiyonlarını / direktiflerini kaydetme |
+| {code}provides{/code} | Nesne | Kendi tetikleyeceğiniz hook'lar → açıklama; eklenti slug'ı artı nokta ile başlamalı; bkz. {link:hooks.md#kendi-hooklariniz|Kendi hook'larınız} |
+| {code}specialPages{/code} | Nesne | {code}/special/<slug>{/code} sayfaları |
+| {code}adminPages{/code} | Nesne | {code}/admin/<slug>{/code} sayfaları |
+| {code}mounts{/code} | Nesne | Genel bağlantı noktası bildirimleri; yönetim panelindeki «Eklenti bağlama noktaları» sayfası yolları gösterir ve değiştirir |
+| {code}requires.plugins{/code} | Nesne | Bağımlı olduğunuz diğer eklentiler; yükleme sırasını belirler; yoksa yüklenmez |
+| {code}requires.message{/code} | Dize | Ön koşulları NomenCode ile açıklayın; yazılmazsa yönetim paneli durumu bağımlılıklardan otomatik olarak listeler |
+| {code}permissions{/code} | Nesne | Yetenekleri (ability) ve varsayılan izinleri bildirme |
+| {code}settings{/code} | Nesne | Ayar alanlarını bildirme; doğrulama ve kaydetmeyi çekirdek yapar |
+| {code}assets{/code} | Nesne | Bağımlılıklar ve sayfa koşullarıyla stil / betik bildirme |
+| {code}schedule{/code} | Nesne | Zamanlanmış görevleri bildirme |
+| {code}lifecycle{/code} | Nesne | Etkinleştirme / devre dışı bırakma / yükseltme / kaldırma geri çağırmaları |
+::end
+
+:: requires'un iki türü
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+Sürüm karşılaştırması PHP'nin {code}version_compare{/code} işlevini kullanır; {code}>={/code}, {code}<{/code}, {code}^{/code} gibi tüm yazımlar tanınır. quick-build sürüm numaralarında ({code}1.5.0+qb.20261112{/code}) karşılaştırmadan önce {code}+{/code} sonrası kısım atılır, bu yüzden qb sürümüne karşı geliştirme yapmak kısıt değişikliği gerektirmez.
+
+{b}Karşılanmayan bir gereksinim hata sayfası üretmez{/b} — yalnızca {code}error_log{/code} içinde bir satır, ve {code}php bin/nomen plugins list{/code} {code}etkin değil{/code} veya {code}etkinleştirildi ancak yüklenemedi{/code} gösterir. Bir eklentinin neden tepki vermediğini merak ediyorsanız buradan başlayın.
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+Önek {code}\\{/code} ile bitmeli (JSON içinde kaçışlanmış ters bölü). {code}Nomen\Plugin\Example\Hooks{/code} sınıfı {code}src/Hooks.php{/code} ile eşleşir. Dosya adı ve sınıf adı, büyük/küçük harf dahil, birebir aynı olmalı — Linux büyük/küçük harfe duyarlıdır ve Windows'taki küçük harf testleri yanıltır.
+
+Bir eklenti birden çok önek kaydedebilir veya hiç {code}src/{/code} dizinine ihtiyaç duymayan bir tane yazabilir ({code}boot{/code} içine yazılan saf hook fonksiyonları).
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+Kayıt sırası: {code}autoload{/code} → {code}hooks{/code} → {code}provides{/code} (yalnızca kayıt) → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b}. Yani {code}boot{/code} zaten kaydedilmiş her şeyi doğrudan kullanabilir, ama hook içindeki kod {code}boot{/code} öğesinin çalıştığını varsayamaz ({code}boot{/code} en son çalışır).
+
+{code}boot{/code} şunlar için uygundur: rota kaydetme ({code}Plugins::route(){/code}), yönetim sayfası kaydetme ({code}Admin::page(){/code}), komut kaydetme ({code}Plugins::command(){/code}) ve önbellek sürücüsü kaydetme ({code}Cache::registerDriver(){/code}).
+
+Şunlar için uygun değil: veritabanı sorguları, e-posta gönderme, log yazma. {code}boot{/code} her istekte çalışır.
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* Adres {code}/special/<slug>{/code}'dir; slug buradaki anahtardır.
+::* {code}title{/code} İngilizce kaynak cümle olarak yazılır ve render edilirken {code}t(){/code} işlevinden geçer.
+::* {code}access{/code} yalnızca {code}public{/code} ve {code}admin{/code} olur. {code}admin{/code} oturum açmış bir yönetici gerektirir; aksi halde oturum açma sayfasına 302 veya 403.
+::* {code}handler{/code} bir HTML dizesi döndürür; çekirdek bunu özel sayfanın kabuğuna koyar ({code}templates/special.php{/code}).
+
+Ayrıntılar: {link:pages-and-routes.md|Sayfalar ve rotalar}.
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} dize ise menü metnidir; {code}false{/code} ise sayfa menüye girmez (yalnızca {code}/admin/<slug>{/code} adresinden doğrudan erişilebilir).
+::* {code}group{/code} kenar çubuğu grup adıdır; yazılmazsa sayfa çekirdek sayfalarının yanında düz durur.
+::* {code}order{/code} küçüldükçe sayfa daha önde görünür.
+
+Ayrıntılar: {link:admin-pages.md|Yönetim sayfaları}.
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+Bağlantı noktası bir {b}genel giriş noktası bildirimidir{/b}, rota değildir. Görevi: yönetim panelindeki «Eklenti bağlama noktaları» sayfası eklentinin hangi adresi kapladığını listeler ve site sahibi yolu değiştirebilir; değişiklik {code}config/plugins/<slug>.json{/code} içine geri yazılır ve eklenti bunu {code}Plugins::config(){/code} ile yeniden okur.
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+Gerçek rotalar yine {code}boot{/code} içinde {code}Plugins::route(){/code} ile kaydedilir ve yol {code}mountUrl(){/code}'dan alınır — sabit kodlamayın.
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* Başlangıçta sıralama bu tabloya göre yapılır; kendisine bağımlı olunan eklentiler önce yüklenir.
+::* Bir bağımlılığın kurulu olmaması, etkin olmaması veya sürümü karşılamaması şu anlama gelir: {b}bu eklenti hiç yüklenmez{/b}; nedeni {code}error_log{/code} ve {code}plugins list{/code} içinde görülür.
+::* Kısıt yazımı {code}requires.Nomen{/code} ile aynı: {code}>=1.4{/code}, {code}^1.4{/code}, {code}~1.4.2{/code}; boş dize herhangi bir sürüm anlamına gelir.
+::* «Varsa kullanılır, yoksa da çalışır» türündeki bütünleştirmeler buraya yazılmaz; {code}class_exists{/code} / hook'lar ile karar verin.
+
+:: requires.message
+
+İsteğe bağlıdır; bu eklentilerin neden gerekli olduğunu açıklayan bir NomenCode parçası. Yönetim panelindeki {code}/special/plugins{/code} sayfası bunu açıklayıcı metin olarak render eder; yazılmazsa: bağımlılık varsa durum etiketleri listelenir (etkin / kurulu değil / sürüm çok eski / yükleme başarısız), bağımlılık yoksa «Eklenti ön koşulu yok» gösterilir.
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} İngilizce kaynak cümle olarak yazılır ve render öncesinde {code}t(){/code} işlevinden geçer; çevirmek için cümlenin tamamını ({code}{}{/code} sözdizimi dahil) eklentinin kendi {code}i18n/<dil>.json{/code} dosyasına kopyalayın. Sözdizimi için bkz. {link:../nomencode.md|NomenCode}.
+
+:: nomenCode
+
+Bir eklenti, çekirdeğe dokunmadan kendi NomenCode sözdizimini kaydedebilir. Kurulduktan, etkinleştirildikten ve autoload bağlandıktan sonra çekirdek bunu bu tablodan kaydeder:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}, geri çağırma {code}($inner, $context){/code}.
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:arg|arg}{/code}, geri çağırma {code}($args, $context){/code}.
+::* {code}directives{/code}: {code}@cite|...{/code}, değerler {code}NomenCode::registerDirective(){/code} seçenekleriyle aynı; çıplak kullanım için {code}"bare": true{/code} yazın.
+::* Dize döndüren geri çağırma düz metin olarak kaçışlanır; {code}['html' => ...]{/code} döndürmek onu olduğu gibi çıkarır.
+::* {code}boot{/code} içinde {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} işlevlerini doğrudan çağırabilirsiniz; etkisi aynı. Sözdizimi için bkz. {link:../nomencode.md|NomenCode}.
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* Yetenek adları küçük harf, rakam ve nokta kullanır; çekirdek veya diğer eklentilerle çakışmaması için eklenti öneki ({code}bookmarks.{/code}) önerilir.
+::* {code}label{/code} / {code}description{/code} sözlük anahtarlarıdır, render edilirken {code}t(){/code} işlevinden geçer.
+::* {code}defaults{/code} yalnızca kimsenin kural koymadığı boşlukları doldurur: yönetim panelinde yazılan kurallar ve {code}config/permissions.php{/code} ikisi de onu ezer. Varsayılan değerleri değiştiren bir eklenti yükseltmesi, site sahibinin değişikliklerini sessizce geri almaz.
+::* Kontrol yine yalnızca yeteneklere bakar: rota middleware'i {code}['can:bookmarks.manage']{/code} alır veya kodda {code}Gate::can('bookmarks.manage'){/code} kullanılır.
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| Anahtar | Açıklama |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | Hiç değer kaydedilmemişse kullanılır; geçersiz bir değer türün varsayılanına döner ve loglanır |
+| {code}label{/code} / {code}description{/code} | Sözlük anahtarları |
+| {code}required{/code} | Boş gönderildiğinde kaydetmeyi reddeder |
+| {code}secret{/code} | Yönetim panelinden dışa aktarımda geri gösterilmez; yalnızca maske görünür |
+| {code}min{/code} / {code}max{/code} | Sayısal alanlar için aralık |
+| {code}max_length{/code} | Dizeler için kırpma uzunluğu |
+| {code}pattern{/code} | Dizenin eşleşmesi gereken regex, örn. {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | {code}enum{/code} için aday değerler |
+::end
+
+Değerler {code}config/plugins/<slug>.settings.json{/code} içinde yaşar, eklenti dizininde değil; bu yüzden eklenti yükseltmesi onları üzerine yazmaz. Okuma ve yazma:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+Komut satırı da bunları değiştirebilir:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* Yollar eklentinin {code}assets/{/code} dizinine göredir; {code}styles{/code} yalnızca {code}.css{/code}, {code}scripts{/code} yalnızca {code}.js{/code} alır.
+::* {code}deps{/code} aynı türden başka bir dosyayı göstererek sırayı garanti eder; yanlış yazım yalnızca loglanır, kaynak kaybolmaz.
+::* {code}when{/code} bir yol joker karakteridir, {code}*{/code} herhangi bir karakterle eşleşir; yazılmazsa tüm sitede yüklenir. {code}/admin*{/code} hem {code}/admin{/code} hem {code}/admin/users{/code} ile eşleşir.
+::* {code}priority{/code} küçüldükçe daha önce çıkar; karşılaştırma yalnızca bağımlılık ilişkisi olmayan kaynaklar arasında yapılır.
+::* {code}boot{/code} içinde {code}Plugins::style(){/code} / {code}Plugins::script(){/code} ile dinamik kayıt yapmaya devam edebilirsiniz; ikisi birleştirilir ve tekrarlar temizlenir.
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* Nokta içermeyen görev kimlikleri otomatik olarak {code}<slug>.{/code} öneki alır; {code}every{/code} saniye cinsindendir, en az 30.
+::* {code}daily_at{/code} sitenin zaman dilimindeki {code}HH:MM{/code} kullanır; ya o ya {code}every{/code} seçilir.
+::* Görevler yönetim ayar sayfasındaki görev listesinde görünür ve {code}php bin/nomen schedule run{/code} ile de çalıştırılır.
+::* Daha fazla kontrol gerekirse (dinamik kayıt, koşullu görev ekleme), {code}schedule.tasks{/code} hook'u hâlâ kullanılabilir.
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* Yalnızca {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code} komutlarından çalışır; normal istekler onlara dokunmaz.
+::* Sıra: geçişler (migration) → {code}install{/code} (yalnızca ilk kez) → {code}enable{/code}. {code}enable{/code} ilk kurulum olup olmadığını söyleyen bir argüman alır.
+::* {code}upgrade($from, $to){/code} yalnızca manifest sürüm numarası değiştiğinde çağrılır; {code}uninstall($purge){/code} içindeki {code}$purge{/code}, site sahibinin site yapılandırmasının temizlenmesini istediği anlamına gelir.
+::* Bir geri çağırma istisna fırlatırsa etkinleştirme / devre dışı bırakma durur; {code}enabled{/code} listesi yazılmaz.
+::* Ayrıntılar ve geri alma: {link:lifecycle.md|Yaşam döngüsü}.
+
+:: Sık karşılaşılan hatalar
+
+::table
+| Belirti | Neden |
+| --- | --- |
+| Eklenti listesi {code}etkinleştirildi ancak yüklenemedi{/code} gösterir ve log «çağrılamıyor» der | {code}hooks{/code} içindeki sınıf veya yöntem adı yanlış yazılmış ya da {code}autoload{/code} öneki {code}namespace{/code} ile uyuşmuyor |
+| Değişiklikler etki etmiyor | Dosyalar var ama {code}enabled{/code} içine eklenmedi; ya da opcache yenilenmedi |
+| {code}plugin.json{/code} {code}specialPages{/code} bildirdiği hâlde 404 | Anahtarın büyük/küçük harfleri doğruysa {code}handler{/code} çağrılabilir mi bakın; özel sayfa slug'ları küçük harfle eşleşir |
+| Çin sitesinde açıklama hâlâ İngilizce | {code}i18n/zh-hans.json{/code} içinde bu kayıt yok; {code}description{/code} anahtarı İngilizce kaynak cümlenin kendisidir |
+::end
+
+Yapılandırma / ortam değişkenlerini okurken, 0 değerinin geçerli olduğu anahtarlarda (bir anahtarın üst sınırı gibi) {b}{code}?:{/code} ile geri dönüş yapmayın{/b} — PHP'de {code}"0"{/code} falsy'dır, bu yüzden kullanıcının ayarladığı 0 sessizce varsayılan değere döner ve hiçbir hata görünmez. Diziler için {code}??{/code} kullanın, ortam değişkenleri için açık boşluk kontrolü yapın:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

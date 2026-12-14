@@ -1,0 +1,42 @@
+<h1>ปลั๊กอินอย่างเป็นทางการ</h1>
+
+ในแพ็กเกจรีลีสมีหกตัวนี้: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}
+และ {code}api-code{/code} อีกสองตัว ({code}quick-central-login{/code} และ {code}site-notice{/code}) ไม่มีในแพ็กเกจ ต้องการเมื่อไหร่ติดตั้งเอง
+
+ปลั๊กอินแต่ละตัวเป็น{b}รีโพซิทอรีแยก, Apache-2.0{/b} โดยมีจังหวะรีลีสของตัวเองไม่ขึ้นกับแกนกลาง วิธีเปิดใช้งานเหมือนกันหมด:
+ใส่ไดเรกทอรีลงใน {code}plugins/{/code} แล้วเขียนชื่อลงใน {code}enabled{/code} ใน
+{code}config/plugins.php{/code}
+
+::table
+| ปลั๊กอิน | เปิดใช้งานโดยค่าเริ่มต้น | ทำอะไร | สิ่งที่ต้องมีเพิ่มเติม |
+| --- | --- | --- | --- |
+| {link:pages.md|pages} | ใช่ | เอกสารในเว็บไซต์: เขียนหน้า Markdown ภายในเว็บไซต์ | ไม่มี |
+| {link:open-platform.md|open-platform} | ใช่ | พอร์ทัลนักพัฒนา: ให้ผู้อื่นสร้างแอป OAuth ได้ด้วยตัวเอง | ไม่มี |
+| {link:geoip.md|geoip} | ใช่ | ค้นหาประเทศ / ตำแหน่งตาม IP | {b}ต้องติดตั้ง geoip2 และ mmdb เอง{/b} |
+| {link:totp-qr.md|totp-qr} | ใช่ | วาด QR โค้ดการยืนยันสองขั้นตอนในเบราว์เซอร์ | ไม่มี |
+| {link:search.md|search} | {b}ไม่{/b} | ค้นหาภายในเว็บไซต์ | เอนจินภายนอกไม่บังคับ |
+| {link:../api-code.md|api-code} | {b}ไม่{/b} | ผูกตัวระบุ + เข้าสู่ระบบด้วยโค้ดผ่าน HTTP endpoint | HTTP endpoint ที่ส่งโค้ดได้ |
+| {link:quick-central-login.md|quick-central-login} | ไม่มีในแพ็กเกจ | เข้าสู่ระบบโดยไม่ต้องยืนยันสำหรับแอปของฝ่ายแรก | แกนกลาง ≥ 1.3.2 |
+| {link:site-notice.md|site-notice} | ไม่มีในแพ็กเกจ | แถบประกาศบนหน้าล็อกอิน | แกนกลาง ≥ 1.5.0 |
+::end
+
+:: ติดตั้งตัวที่ไม่มีในแพ็กเกจ
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+จากนั้นเขียนลงใน {code}enabled{/code} แล้วรัน:
+
+::code bash
+php bin/nomen plugins list      # ให้แน่ใจว่าเป็น «เปิดใช้งาน» ไม่ใช่ «เปิดใช้งานแต่โหลดล้มเหลว»
+::end
+
+:: สามขั้นตอนทั่วไปในการแก้ปัญหา
+
+::# {code}php bin/nomen plugins list{/code} — โหลดหรือยัง และเงื่อนไขไหนที่ข้ามไป (เวอร์ชัน / ส่วนขยาย PHP)
+::# ดู {code}error_log{/code} การโหลดปลั๊กอินที่ล้มเหลวจะเขียนหนึ่งบรรทัดพร้อมสาเหตุ
+::# ดูหน้าของปลั๊กอินตัวนั้น: พาธ {code}mounts{/code} และ slug ของ {code}specialPages{/code} ในแมนิเฟสต์
+
+สาเหตุที่ถูกข้ามบ่อยที่สุดคือ {code}requires.Nomen{/code} ไม่เป็นไปตามข้อกำหนด ถ้าปลั๊กอินตัวใดอยู่ๆ «ไม่ตอบสนอง»
+หลังอัปเกรดแกนกลาง ให้ดูข้อนี้ก่อน

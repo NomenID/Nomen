@@ -1,0 +1,90 @@
+<h1>เปิดใช้งาน ปิดใช้งาน ถอนการติดตั้ง อัปเกรด</h1>
+
+การวางไดเรกทอรีปลั๊กอินลงใน {code}plugins/{/code} หมายถึงแค่ "ติดตั้งแล้ว" เท่านั้น เมื่อใดที่จะรันตรรกะการติดตั้งและเมื่อใดที่จะล้างการกำหนดค่า ถูกกำหนดโดยสี่คำสั่งต่อไปนี้:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} จะแก้ไขอาร์เรย์ {code}enabled{/code} ใน {code}config/plugins.php{/code} และก่อนแก้ไขจะเก็บสำเนา {code}config/plugins.php.bak{/code} ไว้หนึ่งชุด ความคิดเห็นและการกำหนดค่าอื่นๆ ในไฟล์ยังคงอยู่ตามเดิม การแก้ไขไฟล์นั้นด้วยตนเองก็เปิดใช้งานได้เช่นกัน แต่จะข้ามการย้ายข้อมูล (migration) และ callback ของวงจรชีวิต
+
+:: enable ทำอะไร
+
+::# ตรวจสอบ {code}requires{/code}: เวอร์ชัน Nomen, ส่วนขยาย PHP และ dependencies ใน {code}requires.plugins{/code} ต้องเปิดใช้งานอยู่แล้ว
+::# รัน {code}plugins/<slug>/database/migrations/*.sql{/code}
+::# เมื่อเปิดใช้งานครั้งแรก จะเรียก {code}lifecycle.install{/code} จาก manifest จากนั้นจึงเรียก {code}lifecycle.enable{/code}
+::# เขียน slug ลงใน {code}config/plugins.php{/code}
+::# บันทึกเวอร์ชันที่ติดตั้งและเวลาใน {code}config/plugins/state.json{/code}
+
+หากขั้นตอนใดล้มเหลว กระบวนการจะหยุดลงและ {code}enabled{/code} จะไม่ถูกเขียนลงไป หาก migration ล้มเหลว ข้อผิดพลาด SQL จะถูกพิมพ์ออกมาตามเดิม ให้แก้ SQL ก่อนแล้วลองใหม่
+
+:: disable ทำอะไร
+
+เรียก {code}lifecycle.disable{/code} จากนั้นนำ slug ออกจาก {code}enabled{/code} {b}ข้อมูลและการตั้งค่าทั้งหมดจะถูกเก็บไว้{/b} การ {code}enable{/code} ใหม่
+จะไม่รัน {code}install{/code} ซ้ำ (หมายเลขเวอร์ชันยังอยู่ใน {code}state.json{/code})
+
+:: uninstall ทำอะไร
+
+ต้อง {code}disable{/code} ก่อน มิฉะนั้นจะปฏิเสธการทำงาน เรียก {code}lifecycle.uninstall($purge){/code} คำสั่งนี้{b}ไม่ลบไดเรกทอรีปลั๊กอิน{/b}
+ไดเรกทอรีโค้ดคุณต้องลบเอง (หรือล้างผ่านกระบวนการ deploy/แพ็กเกจ):
+
+::* โดยค่าเริ่มต้นจะลบเฉพาะโค้ดปลั๊กอิน {code}config/plugins/<slug>.json{/code} และ {code}<slug>.settings.json{/code} จะถูกเก็บไว้ทั้งคู่
+::* เฉพาะเมื่อเพิ่ม {code}--purge{/code} ไฟล์การกำหนดค่าของไซต์ทั้งสองนี้จึงจะถูกลบ และบันทึกจะถูกนำออกจาก {code}state.json{/code}
+::* {b}ตารางข้อมูลจะไม่ถูกลบโดยอัตโนมัติเด็ดขาด{/b} การรันผิดพลาดหนึ่งครั้งไม่ควรทำให้ข้อมูลหลายปีหายไป หากต้องการล้างตารางให้เขียน SQL เอง
+
+:: upgrade ทำอะไร
+
+เปรียบเทียบทีละตัวระหว่างเวอร์ชันที่บันทึกใน {code}state.json{/code} กับ {code}version{/code} ใน {code}plugin.json{/code}:
+
+::# จะดำเนินการเฉพาะเมื่อเวอร์ชันสูงขึ้น การดาวน์เกรดและเวอร์ชันเดียวกันจะถูกข้าม
+::# รัน migration ที่เพิ่มเข้ามาใหม่
+::# เรียก {code}lifecycle.upgrade($from, $to){/code}
+::# อัปเดต {code}state.json{/code} และทริกเกอร์ {code}plugin.upgraded{/code}
+
+หากไม่ระบุ slug จะอัปเกรดปลั๊กอินที่เปิดใช้งานทั้งหมด การอัปเดตอัตโนมัติของตัวหลักจะรัน migration ของปลั๊กอินไปด้วย แต่จะไม่เรียก callback {code}lifecycle.upgrade{/code}
+หากปลั๊กอินต้องย้ายข้อมูลระหว่างเวอร์ชันของตัวเอง ให้รัน {code}php bin/nomen plugins upgrade{/code} เพิ่มอีกครั้งหลังอัปเดต
+
+:: ไฟล์สถานะ
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+ไฟล์นี้ไปกับไซต์ ไม่ได้อยู่ในไดเรกทอรีปลั๊กอิน ปลั๊กอินจะไม่สูญเสียมันแม้ถูกเขียนทับหรือติดตั้งใหม่ การลบไฟล์นี้เท่ากับ "ลืมว่าติดตั้งอะไรไปบ้าง"
+ครั้งต่อไปที่ {code}enable{/code} จะรัน {code}install{/code} ใหม่
+
+:: ฮุควงจรชีวิต
+
+การกระทำเช่นเปิดใช้งาน/ปิดใช้งานเป็นเหตุการณ์ต่อภายนอกด้วย ปลั๊กอินอื่นสามารถลงมือตามได้:
+
+::table
+| ฮุค | จังหวะ | พารามิเตอร์ |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | หลังเปิดใช้งานครั้งแรกและหลัง callback {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | เปิดใช้งานเสร็จสิ้น {code}enabled{/code} ถูกเขียนกลับแล้ว | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | ปิดใช้งานเสร็จสิ้น | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | หลังถอนการติดตั้ง | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | อัปเกรดเวอร์ชันเสร็จสิ้น | {code}slug, from, to, manifest{/code} |
+::end
+
+ข้อควรระวังในการเขียน callback: ฮุคเหล่านี้จะถูกทริกเกอร์เฉพาะในบรรทัดคำสั่ง (หรือการทำงานเบื้องหลังที่จะเชื่อมต่อในภายหลัง) อย่าถือว่ามีผู้ใช้ที่เข้าสู่ระบบอยู่
+
+:: การย้อนกลับ
+
+::* การเปิดใช้งานทำให้พัง: รัน {code}php bin/nomen plugins disable <slug>{/code} หรือคืนค่าโดยเขียน {code}plugins.php.bak{/code} ทับกลับไป
+::* Migration ทำให้พัง: ไฟล์ migration ถูกบันทึกลงในตาราง {code}plugin_migrations{/code} แล้ว การแก้ SQL จะไม่ทำให้รันซ้ำ ให้ย้อนโครงสร้างตารางด้วยตนเองก่อน
+   จากนั้นลบแถวที่เกี่ยวข้องใน {code}plugin_migrations{/code} แล้ว {code}enable{/code} ใหม่
+::* การอัปเกรดทำให้พัง: เปลี่ยนกลับไปใช้ไดเรกทอรีปลั๊กอินเวอร์ชันเก่า แก้ {code}installed_version{/code} ใน {code}state.json{/code} กลับเป็นหมายเลขเวอร์ชันเก่า
+   แล้วรัน {code}plugins upgrade{/code} อีกครั้ง (ถ้าเวอร์ชันเก่าไม่มี migration ที่ตรงกัน จะข้ามไปทันที)

@@ -1,0 +1,505 @@
+<h1>ฮุก</h1>
+
+ฮุกคือจุดเชื่อมต่อที่แกนหลักเปิดไว้ให้ มีสองแบบ: {code}run{/code} คือ "มีบางอย่างเกิดขึ้น แล้วแจ้งให้รู้" ส่วน {code}filter{/code} คือ "ค่านี้คุณยังแก้ได้"
+
+{b}การตรวจรหัสผ่าน การยืนยันตัวตนสองขั้นตอน และการตรวจสอบการกู้คืน — เรื่อง "จะผ่านหรือไม่ผ่าน" ยังคงเป็นหน้าที่ของแกนหลัก{/b} ปลั๊กอินไม่สามารถให้ผู้ใช้ผ่านการยืนยันโดยไม่ต้องตรวจได้
+เมื่อต้องการตัดสินใจตาม IP, อุปกรณ์ หรือคะแนนความเสี่ยงว่า "การเข้าสู่ระบบครั้งนี้ควรระงับไว้ก่อนหรือไม่" ให้ใช้ {code}auth.login.pre{/code} / {code}auth.register.pre{/code}:
+ฮุกเหล่านี้ทำได้เพียงปล่อยผ่าน, ปฏิเสธ หรือขอให้ทำการตรวจสอบว่าเป็นมนุษย์เพิ่มอีกหนึ่งครั้ง ไม่ได้เห็นรหัสผ่าน และไม่สามารถข้ามปัจจัยที่สองได้
+
+:: สองความหมาย
+
+::table
+|  | คอลแบคได้รับอะไร | คอลแบคส่งกลับอะไร | ใครได้รับผลกระทบ |
+| --- | --- | --- | --- |
+| {code}run{/code} | พารามิเตอร์อีเวนต์ | {code}null{/code} / {code}true{/code} ทำต่อไป, {code}false{/code} ขัดจังหวะ | มีผลกับคอลแบคถัดไปเท่านั้น |
+| {code}filter{/code} | ค่าปัจจุบัน + พารามิเตอร์บริบท | {code}null{/code} ไม่แก้, ค่าอื่นแทนที่ | ผลลัพธ์ที่แกนหลักได้ |
+::end
+
+คอลแบคของ {code}run{/code} {b}สามารถส่งกลับได้เพียง {code}null{/code}, {code}true{/code} หรือ {code}false{/code}{/b} หากส่งกลับค่าอื่นอย่างแอเรย์หรือสตริง จะทำให้เกิด
+{code}UnexpectedValueException{/code} และทั้งรีเควสจะกลายเป็น 500 — นี่คือหลุมพรางที่ง่ายที่สุดที่จะไปสะดุด การเขียนแบบ {code}return $this->log(...){/code} จึงผิด
+
+อีเวนต์ของ {code}run{/code} ขัดจังหวะได้ตามค่าเริ่มต้น (คอลแบคแรกที่ส่งกลับ {code}false{/code} จะหยุดคอลแบคที่เหลือทั้งหมด) ในอีเวนต์ที่ประกาศเป็น {code}abortable: false{/code} การส่งกลับ
+{code}false{/code} จะทำให้เกิด {code}RuntimeException{/code} ทันที
+
+:: ลงทะเบียนในแมนเฟสต์
+
+เขียนได้สามแบบ ความสำคัญ (priority) เป็น 10 โดยค่าเริ่มต้น เลขยิ่งน้อยยิ่งรันก่อน:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+หรือเขียนในโค้ด (ใน {code}boot{/code}):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+สิ่งที่แมนเฟสต์เขียนได้ก็ไม่ต้องเขียนโค้ด: การลงทะเบียนในโค้ดหาได้ยากกว่า เวลาแก้ปัญหาต้องเปิดดูสองที่
+
+:: การเอาคอลแบคของคนอื่นออกและแทนที่
+
+ปลั๊กอินไม่ต้องแก้โค้ดของกันและกัน ใคร load ทีหลังก็เอาของที่อีกฝ่ายติดไว้ (attach) ออกได้:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} ส่งกลับว่าการเอาออกสำเร็จจริงหรือไม่ ชื่อเก่าที่ลงทะเบียนด้วย alias ({code}Hooks::alias(){/code}) จะถูกนับรวมไปด้วย ไม่ต้องเอาออกทั้งสองที่
+
+การแทนที่พฤติกรรมของแกนหลักคือการลง implementation ของตัวเองที่ {code}Hooks::EARLY{/code} แล้ว {code}remove(){/code} คอลแบคของแกนหลักออก ต้นทางของคอลแบคแกนหลักจะถูกระบุเป็น
+{code}core{/code} และ {code}php bin/nomen hooks{/code} จะแสดงว่าอีเวนต์แต่ละตัวมีใครอยู่บ้าง
+
+ค่าคงที่ของความสำคัญ: {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIORITY{/code} (10), {code}Hooks::LATE{/code} (20) จะเขียนเป็นตัวเลขก็ได้
+
+:: ดูบริบทภายในคอลแบค
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: จำนวนครั้งที่ trigger ในรีเควสปัจจุบัน รวมครั้งที่ถูกขัดจังหวะ
+::* {code}Hooks::doing($event){/code}: กำลังอยู่ใน call stack ของอีเวนต์นี้หรือไม่ (มีประโยชน์ตอน trigger แบบ nested)
+::* {code}Hooks::current(){/code}: ชื่ออีเวนต์ที่กำลังทำงานอยู่ ถ้าไม่ใช่ในคอลแบคจะส่งกลับ {code}null{/code}
+
+:: all: ฮุกที่ดูทุกอีเวนต์
+
+เวลา debug, ใส่จุด tracking หรือทำสถิติ ไม่ต้องลงฮุกทีละอีเวนต์:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+มันถูกเรียกก่อนที่ทุกอีเวนต์จะ trigger โดยได้ชื่ออีเวนต์และแอเรย์ของพารามิเตอร์ {b}ค่าที่ส่งกลับจะถูกเพิกเฉยเสมอ{/b} และไม่สามารถขัดจังหวะได้ — ถ้าจะแก้ค่า ยังต้องลงฮุกที่อีเวนต์นั้นโดยเฉพาะ
+{code}all{/code} เองจะไม่ trigger {code}all{/code} ซ้ำ ไม่เกิด recursion
+
+:: วิธีเขียน filter
+
+พารามิเตอร์ตัวแรกคือค่าปัจจุบัน พารามิเตอร์ที่เหลือคือบริบท:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+การส่งกลับ {code}null{/code} หมายถึงไม่แก้ ถ้าอยาก "ให้คนอื่นแก้ก่อน แล้วฉันค่อยลงมือท้ายสุด" ก็ตั้ง {code}priority{/code} ให้มากขึ้น
+
+{b}ค่าที่ {code}filter{/code} ส่งกลับจะถูกใช้ตามที่ส่งมา{/b} ดังนั้นเวลาใส่สตริงลงในฮุกอย่าง {code}meta.tags{/code}, {code}layout.head{/code} ต้อง escape ข้อมูลที่ผู้ใช้ป้อนเข้าไปด้วยตัวเอง:
+{code}htmlspecialchars(){/code}
+
+:: ฮุกที่ใช้บ่อย ๆ
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: ใส่ของลงในหน้า
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} อยู่ใต้ส่วนหัวของหน้าเข้าสู่ระบบและหน้าลงทะเบียน ใช้ได้ทั้งการแสดงผลแบบ PHP และ Vue เป็นตำแหน่งที่สะดวกที่สุดสำหรับ "ติดประกาศหนึ่งอัน"
+ส่วน {code}homepage.sections{/code} เป็นแอเรย์ ส่งกลับเป็นแอเรย์ของ HTML snippet แล้วจะถูกต่อท้ายเนื้อหาหน้าแรกเริ่ม
+
+::: {code}nav.items{/code}: เพิ่มลิงก์ในแถบนำทาง
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+ทั้ง PHP layout และ Vue shell ใช้ผลลัพธ์เดียวกันนี้ เพิ่มครั้งเดียวได้ทั้งสองฝั่ง {code}href{/code} ต้องเป็นที่อยู่ในเว็บหรือ absolute URL ที่สมบูรณ์
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: เก็บบันทึกของตัวเอง
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+คอลแบคของ {code}run{/code} {b}ถ้าไม่มีค่าส่งกลับ{/b}ก็เท่ากับส่งกลับ {code}null{/code} อย่าเขียน expression อื่นนอกเหนือจาก {code}return true;{/code}
+
+::: {code}meta.tags{/code}: เพิ่มแท็ก meta
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+ที่ขึ้นต้นด้วย {code}og:{/code} จะถูกส่งออกตาม {code}property{/code} ส่วนที่เหลือตาม {code}name{/code} ค่าจะถูก escape หนึ่งครั้ง
+
+::: {code}oauth.authorize.quick{/code}: ข้ามหน้า confirm
+
+นี่คือฮุกเชิงนโยบายของผลิตภัณฑ์ พารามิเตอร์ตัวแรกที่ได้คือ {code}null{/code}:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+สตริงที่ส่งกลับจะถูกส่งให้ผู้ให้บริการ (integrator) เป็นพารามิเตอร์ {code}spicallogin{/code} ดังนั้นอย่าใส่ข้อมูลผู้ใช้ลงไป ตรรกะในการตัดสินต้องเขียนให้ชัดเจนเอง
+การส่งกลับ {code}null{/code} เป็นค่าเริ่มต้นคือปลอดภัยที่สุด
+
+แอปที่เคยถูก authorize ไปแล้วจะ redirect ตรง ๆ (ผู้ใช้เคยกดยอมรับมาก่อน) ส่วนแอปที่ยังไม่เคย authorize จะแสดงหน้า intermediary (animation ของเครื่องหมายติ๊ก) ก่อน แล้วจึง submit อัตโนมัติ
+หน้า intermediary จะไม่ติด {code}spicallogin{/code} เพื่อไม่ให้ผู้ให้บริการ popup ขึ้นเตือนอีกครั้ง
+
+::: {code}oauth.authorize.quick.settings{/code}: ทางเข้าหน้าตั้งค่าในหน้า intermediary
+
+หน้า intermediary มีข้อความ "สามารถปิดการเข้าสู่ระบบแบบเร็วได้ทุกเมื่อในหน้าตั้งค่า" ฮุกนี้กำหนดว่าลิงก์จะไปที่ไหน:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+ฮุกนี้จะ trigger ก็ต่อเมื่อ {code}oauth.authorize.quick{/code} อนุมัติการเข้าสู่ระบบแบบเร็วแล้ว และกำลังจะแสดงหน้า intermediary เท่านั้น ภายในแกนหลักจะไม่ hardcode ที่อยู่หน้า settings ของปลั๊กอินใด ๆ
+
+::: {code}oauth.scopes{/code}: ปลั๊กอินเพิ่ม scope ของตัวเอง
+
+ส่งกลับตาราง "scope => คำอธิบายในหน้า authorize" ทั้งหมด แกนหลักมีในตัวอยู่แล้ว {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} /
+{code}bot.keys{/code} ปลั๊กอินแค่เพิ่มรายการของตัวเองก็พอ หน้า authorize, การลงทะเบียนแอป และ OIDC discovery document จะอ่านค่าจากนี้พร้อมกัน:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+scope มีหน้าที่แค่ "ได้หรือไม่ได้" ส่วนข้อมูลต้องไปเพิ่มเองใน {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) หรือ {code}oidc.claims{/code} (id_token)
+ฝั่งแอปยังต้องติ๊กเลือก scope นี้ตอนลงทะเบียนด้วย ไม่เช่นนั้นมันจะถูกทิ้งออกจากรีเควส authorize
+
+:: การควบคุมความเสี่ยงสำหรับการเข้าสู่ระบบ / การลงทะเบียน: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+ฮุกสองตัวนี้เป็นฮุก "ระงับไว้ก่อน" ส่งกลับเป็นแอเรย์:
+
+::table
+| คีย์ | คำอธิบาย |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (ปล่อยผ่าน), {code}block{/code} (ปฏิเสธ), {code}challenge{/code} (ขอการตรวจสอบว่าเป็นมนุษย์), {code}degraded{/code} (บริการที่พึ่งพาใช้การไม่ได้) |
+| {code}message{/code} | ข้อความสำเร็จรูปที่จะแสดงให้ผู้ใช้ ถ้าตั้งว่างไว้ แกนหลักจะใช้ข้อความสำรองในตัว |
+| {code}payload{/code} | รวมเฉพาะในรีสปอนส์ AJAX ที่ล้มเหลว ให้ฝั่ง frontend เอาไปจัดการเอง (เช่น trigger proof of work) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} ครอบคลุมการเข้าสู่ระบบด้วยรหัสผ่าน, รหัสยืนยันทางอีเมล และการเข้าสู่ระบบผ่านบุคคลที่สาม ส่วน {code}auth.register.pre{/code} ครอบคลุมหน้าลงทะเบียนของแกนหลักและการสร้างบัญชีครั้งแรกผ่านบุคคลที่สาม
+ใน {code}context{/code} จะมี {code}identifier{/code}, {code}accounts{/code} (มีแค่ {code}id{/code} / {code}username{/code} / {code}email{/code}), {code}ip{/code}, {code}user_agent{/code}
+{b}โดยไม่มีรหัสผ่าน{/b} การส่งกลับ {code}challenge{/code} จะทำให้คลายเอนต์เครื่องนี้ต้องใส่ CAPTCHA แบบรูปภาพในการลองครั้งต่อไป
+
+เมื่อบริการควบคุมความเสี่ยงเองใช้การไม่ได้ ต้องเลือกนโยบายให้ชัดเจน: ส่งกลับ {code}allow{/code} (ปล่อยผ่าน) หรือ {code}degraded{/code} (ปฏิเสธและแจ้งว่าบริการใช้การไม่ได้)
+อย่าให้ exception รั่วออกไปนอกฮุก — จะทำให้การเข้าสู่ระบบของทุกคนกลายเป็น 500
+
+ถ้าจะบันทึกจำนวนครั้งที่ล้มเหลวหรือรายงานผลการควบคุมความเสี่ยง ให้ใช้ {code}auth.login.failed{/code} ({code}message, userId, context{/code}) เมื่อเข้าสู่ระบบสำเร็จใช้
+{code}user.login.succeeded{/code} เมื่อลงทะเบียนสำเร็จใช้ {code}user.registered{/code}
+
+{code}auth.page{/code} ({code}page, context{/code}) trigger ก่อนที่หน้าเข้าสู่ระบบ / ลงทะเบียน / คีย์ชั่วคราวจะถูกแสดงผล เหมาะสำหรับใส่ cookie ของอุปกรณ์ หรือเตรียมสถานะ challenge เอาไว้
+มันจะรันเฉพาะตอนที่หน้าเหล่านี้ถูกแสดงผลจริง ไม่ได้รันทุก ๆ รีเควส
+
+:: การระงับขั้นตอนรหัสผ่าน / การกู้คืน: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+ฮุกสามตัวนี้ใช้รูปทรงการตัดสินใจ (decision) ชุดเดียวกับ risk control ของการเข้าสู่ระบบ แต่{b}ไม่มี {code}challenge{/code}{/b} — ขั้นตอนรหัสผ่านและการกู้คืนไม่มีทางเข้าสำหรับการตรวจสอบว่าเป็นมนุษย์
+{code}decision{/code} ทำได้เพียง {code}allow{/code} (ปล่อยผ่าน), {code}block{/code} (หยุดการทำงานครั้งนี้), {code}degraded{/code} (บริการที่พึ่งพาใช้การไม่ได้)
+ส่วน {code}message{/code} คือข้อความสำเร็จรูป และ {code}payload{/code} รวมเฉพาะในรีสปอนส์ AJAX ที่ล้มเหลว
+
+{code}user.password.change.pre{/code} trigger ก่อนที่รหัสผ่านจะถูกเขียนเป็น hash ใหม่ ครอบคลุมสี่ทางเข้า ดูที่ {code}context.source{/code} เพื่อแยก:
+{code}settings{/code} (เปลี่ยนรหัสผ่านในหน้า settings), {code}recovery{/code} (เปลี่ยนรหัสผ่านในขั้นตอนการกู้คืน), {code}email_code{/code} (รีเซ็ตด้วยรหัสยืนยันทางอีเมล)
+{code}admin{/code} (รีเซ็ตโดยผู้ดูแลระบบ ยังให้ {code}admin_id{/code} / {code}admin_username{/code} เพิ่มด้วย)
+{code}context.new_password{/code} คือ{b}รหัสผ่านใหม่ในรูปแบบ plaintext{/b} เหมาะสำหรับการตรวจรหัสผ่านที่อ่อนแอ / เทียบกับฐานข้อมูลที่รั่วไหล ปลั๊กอินต้องระวังอย่าเขียนมันลงใน log
+การตรวจความยาว, รหัสผ่านยืนยัน และรหัสผ่านเดิมของแกนหลักจะรันเสร็จก่อนหน้านี้ทั้งหมด ปลั๊กอินระงับเฉพาะกรณี "ตรวจผ่านแต่ policy ไม่ให้ผ่าน"
+
+{code}recovery.submit.pre{/code} trigger ก่อนที่คำร้องการกู้คืนจะถูกเขียนลงฐานข้อมูลและส่งการแจ้งเตือน ใน {code}context{/code} มี {code}user_id{/code}, {code}username{/code}
+{code}account_email{/code}, {code}contact_email{/code}, {code}description{/code}, {code}birth_match{/code} / {code}gender_match{/code}
+{code}attachments{/code}, {code}ip{/code}, {code}user_agent{/code} หากถูกระงับ จะกลับไปที่หน้าคำร้องพร้อมกับเนื้อหาที่กรอกแล้วยังคงอยู่ และจะไม่เกิด ticket
+
+{code}recovery.review.pre{/code} trigger ก่อนที่ผู้ดูแลระบบจะอนุมัติ / ปฏิเสธ / ส่งลิงก์กู้คืนใหม่ {code}context.action{/code} คือ
+{code}approve{/code} / {code}reject{/code} / {code}resend{/code} ยังให้ {code}request{/code} (แถวของ ticket), {code}user{/code} (แถวของบัญชี)
+{code}admin_id{/code}, {code}admin_username{/code}, {code}note{/code} ด้วย เหมาะสำหรับ policy แบบ "ticket ความเสี่ยงสูงต้องตรวจซ้ำโดยคนสองคน" ของไซต์
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: การตรวจสอบว่าเป็นมนุษย์: {code}auth.human_check{/code}
+
+หากไซต์ต้องการใช้วิธีอย่าง PoW หรือ challenge ของบุคคลที่สามแทน CAPTCHA คณิตศาสตร์ของแกนหลัก ให้ใช้ filter นี้:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: ครั้งนี้ต้องใช้ CAPTCHA หรือไม่ เมื่อเป็น {code}false{/code} หน้าจะไม่แสดงช่องกรอก
+::* {code}verified{/code}: ปลั๊กอินทำการตรวจสอบว่าเป็นมนุษย์เสร็จแล้ว เมื่อเป็น {code}true{/code} แกนหลักจะไม่ตรวจ CAPTCHA อีก
+::* {code}context.page{/code} คือ {code}login{/code} / {code}register{/code} ส่วน {code}context.stage{/code} คือ {code}render{/code} (แสดงผลหน้า) / {code}verify{/code} (ตอน submit)
+::* ค่าเริ่มต้นคือพฤติกรรมเดิมของแกนหลัก: การเข้าสู่ระบบตัดสินตามความถี่ของ IP ส่วนการลงทะเบียนต้องใช้เสมอ หากส่งกลับค่าแบบไม่ใช่แอเรย์หรือเกิด exception จะถือตามค่าเริ่มต้น
+
+:: SEO และรีสปอนส์เฮดเดอร์
+
+::: {code}meta.robots{/code}: ควบคุม noindex
+
+ส่งกลับเป็นแอเรย์ของ directive หน้า admin มีค่า {code}noindex, nofollow{/code} เป็นค่าเริ่มต้นอยู่แล้ว ส่วนหน้าเว็บอื่นตัดสินตาม path ได้:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+directive จะถูกประกอบเป็น {code}<meta name="robots" content="noindex, nofollow">{/code} ถ้าแอเรย์ว่างหมายถึงไม่ส่งออก tag นี้
+{code}meta.tags{/code} ก็แก้ {code}robots{/code} ได้ แต่ {code}meta.robots{/code} ตรงประเด็นกว่า เวลาตัดสินตาม path ให้ใช้มันก่อน
+
+::: {code}http.headers{/code}: รีสปอนส์เฮดเดอร์อย่าง CSP, HSTS
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} คือ {code}view{/code} / {code}json{/code} / {code}redirect{/code} หากค่าเป็นแอเรย์จะถูกส่งเป็นเฮดเดอร์ชื่อเดียวกันหลายเส้น newline ในชื่อเฮดเดอร์และค่าจะถูกตัดออก
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): ก่อน HTML ทั้งหน้าจะถูกส่งออก เหมาะสำหรับ inject script วิเคราะห์หรือแก้ลิงก์ให้เป็นแบบเดียวกัน
+::* {code}robots.txt{/code} ({code}body{/code}): ส่งกลับเนื้อหาที่สมบูรณ์ สามารถต่อท้าย {code}Disallow{/code} ได้
+::* {code}sitemap.xml{/code} ({code}xml{/code}): ส่งกลับ XML ที่สมบูรณ์
+
+:: วงจรชีวิตของรีเควส
+
+ฮุกเหล่านี้ไม่เกี่ยวกับฟีเจอร์เฉพาะ แต่มอบรอยต่อของ{b}รีเควสเอง{/b}:
+
+::table
+| ฮุก | ประเภท | พารามิเตอร์ | การใช้งาน |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | ก่อนการ match route ส่งกลับ {code}false{/code} หมายถึงคุณส่งรีสปอนส์ออกไปแล้ว จะไม่ match อีก |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | เมื่อไม่มี route ใด match, ก่อนหน้า 404 รวม ส่งกลับ {code}false{/code} หมายถึงคุณจัดการแล้ว |
+| {code}api.request{/code} | filter | {code}params{/code} | หลังจาก merge พารามิเตอร์ {code}/nomen-api{/code} แล้ว, ก่อนการตรวจสอบ แก้พารามิเตอร์ได้ |
+| {code}api.response{/code} | filter | {code}data{/code} | ก่อนที่รีสปอนส์ปกติของ {code}/nomen-api{/code} จะถูก encode |
+::end
+
+{code}request.before{/code} เหมาะกับหน้า maintenance, การบล็อก IP, การ redirect ทั้งเว็บ ส่วน {code}route.not_found{/code} เหมาะกับ permalink แบบกำหนดเอง, การ redirect จากที่อยู่เก่า
+เมื่อทั้งสองส่งกลับ {code}false{/code} {b}ต้องส่งรีสปอนส์ออกไปด้วยตัวเอง{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} ก็ได้)
+ไม่เช่นนั้นผู้เข้าชมจะเห็นหน้า 200 ที่ว่างเปล่า
+
+:: การแจ้งเตือนการเปลี่ยนแปลงบัญชี
+
+{code}user.password.changed{/code} ({code}userId, source{/code}), {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code})
+{code}user.profile.changed{/code} ({code}userId, profile, before{/code}), {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code})
+{code}user.deleted{/code} ({code}userId, username, email{/code}) trigger หลังจากการทำงานที่เกี่ยวข้องสำเร็จ {code}source{/code} คือ {code}settings{/code} / {code}recovery{/code} /
+{code}email_code{/code} ใช้เมื่อต้องแยกต้นทางของการเปลี่ยนรหัสผ่าน ฮุกเรื่อง avatar ให้ชื่อไฟล์ โดยไม่มี prefix {code}/assets/avatars/{/code}
+ฮุกเหล่านี้รันหลังจากเขียนลงฐานข้อมูล ส่วนฮุกการลบบัญชีรันก่อนการลบ
+
+:: ฮุกของปลั๊กอินเอง
+
+ปลั๊กอินก็เปิดฮุกของตัวเองได้ ให้ปลั๊กอินอื่นมาเชื่อมต่อ โดยประกาศใน {code}plugin.json{/code} ก่อน:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+การเขียนค่าเป็นสตริงก็คือข้อความอธิบายหนึ่งประโยค การเขียนเป็นออบเจกต์สามารถใส่ {code}type{/code} ({code}run{/code} / {code}filter{/code}), {code}args{/code}, {code}since{/code} ได้
+
+กฎ:
+
+::* ชื่อฮุกต้องขึ้นต้นด้วย slug ของปลั๊กอินตามด้วยจุด ({code}bookmarks.{/code}) หากชื่อไม่เป็นไปตามกฎ แกนหลักจะบันทึก log หนึ่งรายการแล้วข้ามไป
+::* การประกาศเป็นแค่การลงทะเบียน การ trigger จริงยังเป็นการเรียก {code}Hooks::run(){/code} / {code}Hooks::filter(){/code}:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* หรือจะลงทะเบียนด้วยโค้ดใน {code}boot{/code} ก็ได้ ผลเหมือนกัน:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* ปลั๊กอินอื่น subscribe ตามฮุกปกติ จะเขียนในแมนเฟสต์ {code}hooks{/code} หรือใน {code}boot{/code} ก็ได้
+::* {code}php bin/nomen hooks{/code} จะแสดงคาตาล็อกฮุกของแกนหลัก (ประเภท, พารามิเตอร์), ผู้ฟัง (listener) ใน{b}ขณะรันไทม์{/b}, ปลั๊กอินประกาศฮุกตัวไหนบ้าง,
+  และตัวไหนถูกประกาศเลิกใช้แล้ว ส่วน {code}php bin/nomen hooks bookmarks.saved{/code} ดูประเภท, พารามิเตอร์ และผู้ฟังของฮุกตัวเดียว
+  คาตาล็อกของแกนหลักมาจาก {code}src/HookCatalog.php{/code} ส่วน docgen generate จาก {code}hooks.json{/code} และ CI จะตรวจว่ามันล้าสมัยหรือไม่
+
+::: การเปลี่ยนชื่อและประกาศเลิกใช้: {code}Hooks::alias(){/code}
+
+เมื่อต้องเปลี่ยนชื่อฮุก อย่าแค่ลบชื่อเก่าทิ้งตรง ๆ — ปลั๊กอินเก่าจะใช้การไม่ได้แบบเงียบ ๆ ให้เพิ่ม alias หนึ่งอัน:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+มีผลทั้งสองทาง: เมื่อ trigger ด้วยชื่อใหม่ ผู้ฟังเก่าก็ยังรันตามปกติ และเมื่อ trigger ด้วยชื่อเก่า ผู้ฟังใหม่ก็รันตามปกติเช่นกัน ครั้งแรกที่ใช้ชื่อเก่าจะเขียน
+{code}error_log{/code} หนึ่งรายการเป็นข้อความประกาศเลิกใช้ {b}พารามิเตอร์ต้องคงความเข้ากันได้{/b} alias แค่เปลี่ยนชื่อ ไม่เปลี่ยนลำดับและความหมายของพารามิเตอร์
+
+:: ฮุกทั้งหมด
+
+รายการทั้งหมดที่จัดกลุ่มตาม domain (ประเภท, พารามิเตอร์, จังหวะเวลา, ไฟล์ที่ trigger) อยู่ที่ {link:../hooks/index.md|เอกสารอ้างอิงฮุก} เอกสารนั้นถูก generate ขึ้นมา
+เมื่อโค้ดลบฮุกออกแต่เอกสารไม่ตาม CI จะรายงานข้อผิดพลาด
+
+:: การ debug
+
+ขั้นแรกให้ตรวจสอบว่าปลั๊กอินถูก load แล้ว:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+จากนั้นดูว่าฮุกถูกลงทะเบียนแล้วหรือยัง วิธีที่เร็วที่สุดคือเขียนชั่วคราวในบรรทัดแรกของคอลแบคตัวเอง:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} จะเขียนลง error log ของเซิร์ฟเวอร์ ไม่ปรากฏบนหน้าเว็บ หลัง debug เสร็จอย่าลืมลบทิ้ง
+
+หากฮุกไม่ทำงานบนหน้าที่แสดงผลด้วย Vue ให้แยกก่อนว่ามันเป็นเส้นทางการแสดงผลเส้นไหน: {code}auth.notice{/code} ใช้ทั้งสองเส้นทาง
+{code}admin.*{/code} มีผลกับข้อมูลที่ {code}/api/admin/*{/code} ส่งกลับเท่านั้น cache บนหน้าหรือ state ของ frontend อาจทำให้คุณเห็นว่ามันไม่ทำงาน

@@ -1,0 +1,141 @@
+<h1>Pages：Site İçi Belgeler</h1>
+
+Sitede Markdown sayfaları yazabilirsiniz; ayrı bir belge sitesi açmanıza gerek yok. Varsayılan olarak {code}/w{/code} üzerinde sunulur.
+
+:: Kurulum
+
+Paketle birlikte gelir, varsayılan olarak etkindir:
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: Yapılandırma
+
+{code}config/plugins/pages.json{/code}：
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code} bağlama (mount) noktasıdır. Yönetim panelindeki “Erişim Noktaları” sayfasından da değiştirilebilir (aynı dosya düzenlenir). Eklenti, {code}/{/code} ve boş değerler için {code}/w{/code} değerini yedek olarak kullanır;
+bu yüzden belgeleri kök yola koymak için buna güvenmeyin——ana sayfayla çakışır.
+
+:: Hangi adresler açık
+
+::table
+| Adres | Kim | Ne yapar |
+| --- | --- | --- |
+| {code}GET /w{/code} | Genel | Dizin ana sayfası, sayfaları dizine göre gruplayarak listeler |
+| {code}GET /w/{slug}{/code} | Genel | Tek sayfa, slug hiyerarşiyi destekler ({code}local-docs/install{/code}) |
+| {code}GET /w/{slug}/edit{/code} | Yönetici | Markdown düzenleyicisi (eskiden doğrudan form gösterirdi, panel artık SPA) |
+| {code}POST /w/{slug}/edit{/code} | Yönetici | Kaydet |
+| {code}POST /w/{slug}/delete{/code} | Yönetici | Sil |
+| {code}POST /w/-/nav{/code} | Yönetici | Kenar çubuğunu kaydet |
+| {code}GET /w/sitemap{/code} | Genel | Belgelerin sitemap'i (otomatik üretilir; {code}/w/sitemap.xml{/code} eş anlamlıdır) |
+| {code}GET /w/assets/pages{/code} | Genel | Belgelerin stil sayfası |
+::end
+
+Panelde “İçerik” altında üç sekme vardır: “Tümü / Yayınlanmış / Taslak”; ayrıca kenar çubuğunu ve dizin kayıtlarını yöneten bir “Dizin” sayfası.
+
+:: Sitemap
+
+{code}/w/sitemap{/code} (diğer adı {code}/w/sitemap.xml{/code}) veritabanındaki yayınlanmış sayfalardan üretilir; sayfa oluşturulduktan, değiştirildikten veya silindikten sonra elle
+güncelleme gerekmez. Taslaklar görünmez; dizinin {code}index{/code} sayfası dizin adresinden çıkarılır ({code}/w/local-docs{/code}) ve yalnızca dizinin kendisinde
+aynı adlı bir sayfa da varsa {code}/w/local-docs/index{/code} korunur. Sayfa girdileri {code}lastmod{/code} taşır; yanıt {code}ETag{/code} ve
+{code}Cache-Control: public, max-age=...{/code} içerir (en fazla 3600 saniye).
+
+{code}sitemap{/code} varsayılan olarak açıktır; {code}sitemap_interval{/code} yeniden üretim aralığıdır (saniye, 60–86400, varsayılan 3600).
+Sayfa oluşturulduktan, değiştirildikten, silindikten veya içe aktarıldıktan sonra önbellek anahtarı değişir; bir sonraki istekte yeniden üretilir, eski sitemap kullanılmaz.
+
+Site {link:../ops/schedule.md|zamanlanmış görevler} ile yapılandırıldıysa, {code}pages.sitemap{/code} {code}sitemap_interval{/code} aralığında önceden üretilir;
+cron yapılandırılmamış siteler istek anında hesaplar ve aynı süre önbelleğe alır. {code}sitemap{/code} {code}false{/code} yapıldığında {code}/w/sitemap{/code} 404 döndürür,
+çekirdeğin {code}/sitemap.xml{/code} de boş bir {code}urlset{/code} çıkarır.
+
+Sitenin kökündeki {code}/sitemap.xml{/code} çekirdek tarafından sağlanır ve bu belgenin sitemap'ine işaret eden bir indekstir; {code}/robots.txt{/code} da zaten onu işaret eder.
+
+:: Önbellek
+
+Sayfa listesi 10 dakika, gövde HTML'i ve bu sayfanın içindekiler tablosu gövde hash'ine göre 7 gün önbelleğe alınır; sitemap
+{code}sitemap_interval{/code} süresince önbelleğe alınır (varsayılan 1 saat, zamanlanmış görevle yenilenir; istekte yoksa anında hesaplanıp aynı süre önbelleğe alınır).
+Sayfa oluşturma, düzenleme, silme, içe aktarma veya dizin menüsünü değiştirme nesil numarasını +1 artırır; eski anahtarlar anında geçersiz olur. Gövdede tek bir karakter değişse bile hash yeni olur.
+Paneldeki “Ayarlar → Önbellek → Önbelleği Temizle” her şeyi temizleyebilir.
+
+:: Veriler
+
+Eklentinin kendisinin oluşturduğu iki tablo vardır ({code}CREATE TABLE IF NOT EXISTS{/code}, migration çalıştırmaya gerek yok):
+
+::table
+| Tablo | Neyi saklar |
+| --- | --- |
+| {code}pages{/code} | Sayfa: slug, başlık, gövde (Markdown), durum, sıralama, özet, güncelleme zamanı |
+| {code}page_menus{/code} | Dizin kayıtları: yol, başlık, özet, sıralama, {code}mode{/code} ({code}auto{/code} / {code}manual{/code}) |
+::end
+
+{code}page_menus{/code} sütunları {b}otomatik olarak tamamlanır{/b}: eski siteler 1.2.0'a yükseltildikten sonraki ilk erişimde eklenti kendisi {code}ALTER TABLE{/code} ile
+{code}title{/code} / {code}summary{/code} / {code}sort_order{/code} / {code}mode{/code} sütunlarını ekler; elle migration çalıştırmanız gerekmez.
+
+:: Kenar çubuğunun iki modu
+
+::* {code}manual{/code}: panelde elle bir girdi listesi yazılır; eski sitelerde varsayılan budur, davranış değişmedi.
+::* {code}auto{/code}: slug ağacına göre anında üretilir. Alt dizinler bir grup oluşturur; {b}yalnızca geçerli sayfanın bulunduğu zincir açılır{/b}, diğerleri kapalı kalır;
+  yapraklar {code}sort_order{/code} ve ardından başlığa göre sıralanır. Grup başlığı, gruptaki ilk belgeye ({code}index{/code} önceliklidir) giden bir bağlantıdır——JS yoksa
+  doğrudan oraya gider; JS varsa tıklama yalnızca açar/kapatır; Ctrl / orta tuşla tıklama normal şekilde yeni sekme açar.
+
+auto'ya geçtikten sonra eklenen yeni sayfalar kenar çubuğunda otomatik görünür; her seferinde elle bir girdi eklemeniz gerekmez.
+
+:: Okuma gezinmesi
+
+::* {b}Bu sayfanın içindekileri{/b}: gövdedeki h2 / h3 içindekiler tablosunu üretir; geniş ekranda sağda görünür, dar ekranda gövdenin üstünde katlanabilir bir
+  “Bu sayfanın içindekileri” bloğuna dönüşür; h2 / h3 içermeyen sayfalarda gösterilmez. Tüm başlıklar çapa (anchor) taşır ({code}## 安装{/code} → {code}#安装{/code}),
+  böylece doğrudan bir bölüme bağlantı verebilirsiniz.
+::* {b}İçerik haritası (breadcrumb){/b}: gövdenin üstünde bir satır {code}文档 / 目录 / 子目录 / 当前页{/code}. Dizin adı dizin kaydındaki başlıktan alınır;
+  yoksa o dizinin {code}index{/code} sayfasının başlığı kullanılır; o da yoksa slug'daki tireler boşlukla değiştirilir.
+::* {b}Önceki / Sonraki{/b}: geçerli kenar çubuğunun sırasına göre düzenlenir (auto ile elle yazılan menü aynıdır); kenar çubuğuna bağlı olmayan sayfalar
+  aynı dizindeki {code}sort_order{/code} değerine göre sıralanır.
+::* {b}Kenar çubuğunu kapat{/b}: geniş ekranda sol çubuk ve sağdaki dizin birer “Gizle” düğmesi taşır; kapattıktan sonra gövdenin üstünde açmak için küçük bir düğme kalır;
+  katlama durumu bir cookie'de saklanır ({code}nomen_docs_panes{/code}); sayfa değiştirince ve yenileyince korunur. 1080px altında bu iki düğme gösterilmez.
+
+:: Markdown içe aktarma
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code}, siteye içe aktarırken yol önekidir ve slug'ı belirler ({code}local-docs/install{/code}).
+::* Başlık önce frontmatter'daki {code}title{/code} alanına bakar; yoksa gövdedeki ilk H1 alınır (ve o satır gövdeden silinir); ikisi de yoksa dosya adı kullanılır.
+::* {code}--update{/code} var olan sayfaların üzerine yazar; eklenmezse yalnızca eksikleri tamamlar, sitede değiştirilmiş olanlar ezilmez. Dosyada {code}sort:{/code} yazılmamışsa sitede ayarlanmış sıralama korunur.
+::* Dizinler {b}özyinelemeli{/b}dir: içe aktarmak istemediğiniz dizinleri içe aktarılan dizinin içine koymayın (örneğin iç notları {code}docs/{/code} altına yerleştirmeyin).
+::* Göreli {code}.md{/code} bağlantıları otomatik olarak {code}/w/<前缀>/xxx{/code} biçimine yeniden yazılır; dizin dışına çıkan referanslar mutlak adres yazmalıdır, yoksa ölü bağlantı olur.
+
+:: Şablonlar ve skin'ler
+
+Gövde şablonları ({code}templates/page.php{/code}, {code}templates/index.php{/code}) eklentinin kendi dizinindedir ve {b}doğrudan {code}require{/code} edilir; skin'ler bunları geçersiz kılamaz{/b}.
+Dış katman çekirdeğin {code}templates/special.php{/code} şablonunu kullanır; skin'ler onu geçersiz kılabilir, bu yüzden sayfa başlığı ve alt bilgisi siteyle tutarlı olur.
+
+Belge sayfalarının düzenini değiştirmek isterseniz:
+
+::* Stil sayfasını değiştirin: {code}GET /w/assets/pages{/code} tarafından sunulan CSS (eklentiyle gelir) ya da kendi skin'inizde geçersiz kılma kuralları ekleyin.
+::* Dış kabuğu değiştirin: çekirdeğin {code}special{/code} şablonunu geçersiz kılın; {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code} üç değişkeni taşıdığını unutmayın.
+
+:: Tuzaklar
+
+::* {b}slug içinde {code}README{/code}{/b}: Pages'ın {code}/w/*{/code} yolu için bir nginx beyaz listesi vardır ({code}pages-mount.conf{/code}); hassas sözcükler slug olarak 404 vermez;
+  ancak {code}..{/code} gibi yol geçme (path traversal) denemeleri yapmayın.
+::* {b}{code}base_path{/code} değiştirilirse eski adresler yönlendirilmez{/b}: eski bağlantılar doğrudan 404 verir; site içi bağlantılar yeniden yazılır, dışarıdakileri kendiniz halledersiniz.
+::* {b}Gövde yalnızca veritabanında bulunur{/b}: {code}/w/readme{/code}, {code}/w/download{/code} gibi sayfalar panelde düzenlenir, depoda değildir; depodaki {code}docs/{/code} yalnızca içe aktarma kaynağıdır.
+::* {b}Markdown çıplak HTML'i desteklemez{/b}: önce {code}htmlspecialchars{/code} uygulanır, sonra işlenir; {code}<div>{/code} yazarsanız olduğu gibi metin olarak görünür.
+
+:: Kontrol listesi
+
+::* [ ] {code}base_path{/code} başka bir rotayla çakışmıyor
+::* [ ] İçe aktarma doğru {code}--prefix{/code} kullandı
+::* [ ] Kenar çubuğu modu doğru seçildi (yeni siteler için auto önerilir)
+::* [ ] Site içi bağlantılar birer birer tıklandı, {code}/w/../{/code} gibi bir şey yok

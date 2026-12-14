@@ -1,0 +1,157 @@
+<h1>Komut satırı</h1>
+
+{code}php bin/nomen{/code} tek giriş noktasıdır. Tüm komutlar sitenin kök dizininde çalıştırılır ve {code}config/installed.php{/code} dosyasının okunabilmesi gerekir.
+
+::code bash
+php bin/nomen help
+::end
+
+:: Tüm komutlar
+
+::table
+| Komut | Açıklama |
+| --- | --- |
+| {code}install{/code} | komut satırından kurulum (etkileşimli) |
+| {code}upgrade{/code} | çekirdek migrasyonlarını çalıştırır, UNID'leri doldurur, sürüm kaydını günceller |
+| {code}migrate{/code} | yalnızca çekirdek migrasyonlarını çalıştırır (sürüm numarasını güncellemez) |
+| {code}deploy <paket.zip> [--dry-run]{/code} | elle dağıtım: yerel bir paketi otomatik güncellemeyle aynı kurallarla kurar |
+| {code}deploy:exclude{/code} | rsync hariç tutma parametrelerini yazdırır (kurallar {code}src/PackageRules.php{/code} dosyasından gelir) |
+| {code}update check\|run\|status\|reset{/code} | otomatik güncelleme: kontrol et, kur, durumu gör, başarısız kayıtları temizle |
+| {code}doctor{/code} | sağlık kontrolü: veritabanı, dizin izinleri, pepper, uzantılar, görünüm/eklenti dizinleri |
+| {code}plugins list{/code} | eklentilerin üç durumunu ve kaydettikleri komutları listeler |
+| {code}plugins migrate [slug]{/code} | eklenti migrasyonlarını çalıştırır |
+| {code}plugins <komut>{/code} | eklentilerin kaydettiği komutları çalıştırır (örneğin {code}pages:import{/code}) |
+| {code}schedule run{/code} | bu dakikaya denk gelen zamanlanmış görevleri çalıştırır (crontab her dakika çağırır) |
+| {code}schedule list{/code} | görevleri, son / sonraki zamanları ve eklenecek crontab satırını listeler |
+| {code}user:passwd <kullanıcı>{/code} | şifreyi değiştirir |
+| {code}user:promote <kullanıcı>{/code} | yönetici yapar |
+| {code}user:demote <kullanıcı>{/code} | yöneticiliği kaldırır |
+| {code}group:assign <kullanıcı> <grup>{/code} | kullanıcıyı izin gruplarına ekler (birden çok grup olabilir; yetenekler birleşim olarak alınır) |
+| {code}group:remove <kullanıcı> <grup>{/code} | gruptan çıkarır |
+| {code}group:list{/code} | grupları, üye sayılarını ve genişletilmiş yetenekleri listeler |
+| {code}perms:list{/code} | kayıtlı tüm yetenekleri listeler (eklentilerin kaydettikleri dahil) |
+| {code}auth:reset{/code} | beş oturum açma yönteminin tümünü yeniden etkinleştirir (her şey kapatıldığında son çare) |
+| {code}backup [dizin]{/code} | veritabanını yedekler |
+| {code}restore <dosya> [--yes]{/code} | veritabanını geri yükler |
+::end
+
+:: Yaygın senaryolar
+
+::: Kurulumdan sonra önce sağlık kontrolü
+
+::code bash
+php bin/nomen doctor
+::end
+
+Şunları bildirir: veritabanı bağlantısı, dizin izinleri, pepper'ın varsayılan değerde olup olmadığı, şifre karma algoritması (otomatik düşürmeler dahil), isteğe bağlı uzantılar
+ve görünüm ile eklenti dizinlerinin okunabilir olup olmadığı.
+{b}Makine değiştirdikten, yükseltme yaptıktan sonra ve tuhaf şeyler olmadan önce bir kez çalıştırın.{/b}
+
+::: Yönetici kendini dışarıda kilitledi
+
+::code bash
+# Şifre unutuldu ama SSH var
+php bin/nomen user:passwd yunyun
+
+# İzinler kayboldu
+php bin/nomen user:promote yunyun
+
+# Beş oturum açma yönteminin tümü kapatıldı
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} yeni şifreyi ekranda göstermeden sorar.
+
+::: Yükseltme
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} idempotenttir: çalıştırılmış migrasyonlar tekrar çalışmaz ve UNID yalnızca boş olanları doldurur.
+
+::: Elle dağıtım (yerel paket kurma)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # önce bak: nelerin üzerine yazılır, neler atlanır, neler silinir
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # onayladıktan sonra çalıştır; migrasyonlar otomatik çalışır
+::end
+
+Otomatik güncellemeyle aynı {code}UpdatePackage{/code} üzerinden gider: aynı "hangi dosyalara dokunulmamalı" kuralları ({code}src/PackageRules.php{/code}),
+aynı deneme çalıştırması, aynı dosya yedeklemesi. {code}--dry-run{/code} çıktısındaki "atlanan" listesi sitenin kendi dosyalarıdır ({code}config/{/code}, {code}vendor/{/code},
+yükleme dizinleri...).
+
+Seçenekler: {code}--yes{/code} onayı atlar (betikler için), {code}--sha256=<değer>{/code} kaynağı doğrular, {code}--no-backup{/code} / {code}--no-migrate{/code} ilgili adımları atlar (önerilmez).
+
+Rsync kullanmanız gerekiyorsa hariç tutma parametrelerini elle kopyalamayın:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Hazır bir rsync parametre satırı yazdırır; kurallar paket kurma mantığıyla aynı kaynaktan gelir. Temel kural tek satırdır: {code}config/{/code} tümüyle hariç tutulur, yalnızca {code}config/app.php{/code} geçirilir.
+
+::: Eklenti komutları
+
+::code bash
+php bin/nomen plugins list                       # önce neler olduğuna bak
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: Zamanlanmış görevler
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+Sunucuda crontab {code}schedule run{/code} komutunu her dakika çağırır. Kurulumdan sonra {code}schedule list{/code} ile kalp atışı (heartbeat) zamanını kontrol edin;
+çalışmadıysa yazdırdığı satıra göre inceleyin. Ayrıntılar için {link:ops/schedule.md|zamanlanmış görevler}.
+
+::: Yedekleme
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+Yalnızca veritabanı işlenir. Dosyalar ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, yükleme dizini) ayrıca yedeklenir,
+bkz. {link:integrate/backup-restore.md|yedekleme ve geri yükleme}.
+
+:: Çıkış kodları
+
+::table
+| Kod | Anlam |
+| --- | --- |
+| 0 | başarı |
+| 1 | başarısızlık (stderr'e bakın) |
+::end
+
+Betiklerde komutları {code}&&{/code} ile zincirlemeden önce öncekinin gerçekten 0 döndürdüğünü doğrulayın — {code}doctor{/code} da sorun bulduğunda 1 döndürür.
+
+:: CI / konteyner ortamında
+
+::code bash
+php bin/nomen upgrade --yes     # etkileşimsiz
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} etkileşimlidir; konteynerde ortam değişkenleri + yükleyicinin yazdığı {code}installed.php{/code} dosyasını kullanmak daha kolaydır.
+
+:: Tuzaklar
+
+::* {b}Yanlış dizinde çalıştırmak{/b}: {code}bin/nomen{/code} yapılandırmayı {code}dirname(__DIR__){/code} üzerinden bulur; başka yerden {code}php /path/bin/nomen{/code} de çalışır,
+   yeter ki {code}config/{/code} yanında olsun.
+::* {b}{code}upgrade{/code} öncesinde yedek almamak{/b}: tablo yapılarını değiştirir; bir şey bozulursa sizi yalnızca yedek kurtarır.
+::* {b}{code}restore{/code} onay almadan üzerine yazar{/b}: varsayılan olarak sorar, {code}--yes{/code} atlar; betiklerde {code}--yes{/code} kullanmak ekstra dikkat ister.
+::* {b}CLI ve FPM farklı PHP kullanır{/b}: uzantılar ve sürümler farklı olabilir. {code}which php{/code} çıktısını paneldeki FPM sürümüyle karşılaştırın.
+
+:: Kontrol listesi
+
+::* [ ] Kurulumdan sonra {code}doctor{/code} çalıştırıldı
+::* [ ] Yükseltmeden önce yedek alındı
+::* [ ] Betikler çıkış kodlarını kontrol ediyor
+::* [ ] {code}user:passwd{/code} sonrasında oturum açılabiliyor

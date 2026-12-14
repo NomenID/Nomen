@@ -1,0 +1,46 @@
+<h1>สกินอย่างเป็นทางการ</h1>
+
+ทั้งหมดเป็น repository อิสระภายใต้ลิขสิทธิ์ Apache-2.0 {code}nomen-2026{/code} มาพร้อมกับแพ็กเกจ; {code}nomen-ssr{/code} เปลี่ยนเป็นติดตั้งด้วยตนเองตั้งแต่ 2026-11-25:
+
+::table
+| สกิน | บทบาท | การติดตั้ง |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | สกินเริ่มต้น: พื้นหลังดาว, หน้าแบบคาร์ดสำหรับยืนยันตัวตน | มาพร้อมกับแพ็กเกจ |
+| {link:nomen-ssr.md|nomen-ssr} | น้ำหนักเบา: ไม่มีพื้นหลังดาว, ผลลัพธ์ PHP ล้วน, อ่านแบบแถบแคบ | ติดตั้งด้วยตนเอง |
+::end
+
+การติดตั้ง {code}nomen-ssr{/code}: clone ไปยัง {code}skins/nomen-ssr/{/code} แล้วเพิ่ม {code}nomen-ssr{/code} ใน {code}enabled{/code} ของ {code}config/skins.php{/code}
+
+:: การเปิดใช้งานและการสลับ
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: สกินที่ผู้เยี่ยมชมที่ยังไม่ได้เข้าสู่ระบบเห็น; ตัวแปรสภาพแวดล้อม {code}DEFAULT_SKIN{/code} มีสิทธิ์ก่อน
+::* {code}enabled{/code}: สกินที่ผู้ใช้เลือกได้ในหน้าการตั้งค่า; ไม่เขียนทั้งคีย์หมายถึงไม่มีข้อจำกัด
+::* เมื่อ {code}default{/code} อ้างถึงสกินที่ไม่มีการใช้งานอยู่ จะย้อนกลับไปยังสกินแรกที่ใช้ได้ในรายการโดยอัตโนมัติ
+
+การเลือกของผู้ใช้มีสิทธิ์เหนือค่าเริ่มต้นของเว็บไซต์: การตั้งค่าบัญชี → cookie {code}nomen_skin{/code} → ค่าเริ่มต้นของเว็บไซต์ ดังนั้นการเปลี่ยนสกินเริ่มต้น{b}จึงไม่กระทบผู้ใช้เดิม{/b}
+
+:: โครงสร้างร่วม
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+ทุกสไตล์ใช้ {code}public/css/style.css{/code} ของแกนร่วมกัน; สกินเองไม่มีไฟล์ CSS — การเปลี่ยนสีทำผ่าน CSS variables ไม่ใช่การเขียนทับ stylesheet
+
+:: สร้างสกินของคุณเอง
+
+ดู {link:../skin-dev/index.md|การเขียนสกิน} และ repo ต้นแบบ
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}

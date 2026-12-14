@@ -1,0 +1,59 @@
+<h1>Zamanlanmış Görevler</h1>
+
+Sunucudaki bir crontab, çekirdeği her dakika çağırır; gerçekte neyin çalışacağını her görevin kendi bildirdiği aralık belirler.
+
+:: Yapılandırma
+
+crontab'a bir satır ekleyin ve yolu site kök diziniyle değiştirin:
+
+::code bash
+* * * * * php /www/wwwroot/example.org/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+BaoTa: Zamanlanmış Görevler → Shell Betiği → dakikada bir, komut alanına {code}php /www/wwwroot/.../bin/nomen schedule run{/code} yazın.
+Panelde seçilen PHP sürümü siteyle aynı olmalı; {code}php{/code} komutu PATH'te değilse tam yolu yazın
+({code}/www/server/php/83/bin/php{/code}).
+
+Yapılandırmadan sonra bir dakika bekleyin — yönetim panelinde ("Ayarlar → Zamanlanmış Görevler") heartbeat zamanını görebilirsiniz; çalışmıyorsa son heartbeat'in saatini gösterir.
+
+:: Yapılandırmazsanız ne olur
+
+Site normal şekilde çalışmaya devam eder. Cron yokken görevler zamanında çalışmaz: Pages'in sitemap'i istek geldiğinde anında hesaplanır ve eklentilerin kaydettiği görevleri site yöneticisi
+panelden "Hemen Çalıştır" ile başlatmak zorundadır. Cron eksikliği işlevleri yok etmez, sadece veriler bayatlar.
+
+:: Görevler nereden gelir
+
+::* Çekirdek: {code}core.tick{/code}, dakikada bir, kendisi hiçbir şey yapmaz — onun {code}last_run_at{/code} değeri cron'un sağlık sinyalidir.
+::* Çekirdek: {code}update.check{/code}, saatte bir çağrılır ama gerçekten kontrol edip etmeyeceğine {link:auto-update.md|otomatik güncelleme} ve
+  {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) ayarları karar verir; paneldeki anahtar kapalıyken sadece kontrol eder, kurmaz.
+::* Eklentiler: {code}schedule.tasks{/code} kancasını kaydeder, bkz. {link:../hooks/index.md|kanca referansı}.
+
+Görev kimlikleri nokta içerir ({code}pages.sitemap{/code}); aynı kimlik için önce kaydedilen görev geçerli olur ve çekirdeğinki eklenti tarafından ezilemez.
+
+:: Durumu görüntüleme / elle çalıştırma
+
+::code bash
+php bin/nomen schedule list
+::end
+
+Her görevin aralığını, son / sonraki zamanını, hata sayısını ve eklenmesi gereken crontab satırını listeler.
+Yönetim panelindeki ("Ayarlar → Zamanlanmış Görevler") aynı veridir; "Hemen Çalıştır" yalnızca görevi bir sonraki heartbeat'e sıralar, web isteği içinde çalıştırmaz.
+
+:: Davranış
+
+::* Çalışmadan önce {code}scheduled_tasks{/code} içinde en fazla 10 dakika için bir satır kilitler; aynı dakikada iki süreç başlasa bile yalnızca biri çalışır.
+::* Tek bir {code}schedule run{/code} en fazla 45 saniye çalışır, kalan görevler bir sonraki dakikaya bırakılır ({code}NOMEN_SCHEDULE_BUDGET{/code} ile değiştirilebilir).
+::* Başarısız görevler yalnızca {code}last_error{/code} ve hata sayısını kaydeder; otomatik devre dışı bırakılmaz ve sitede hata oluşturmaz.
+::* Kaçırılan görevler telafi edilmez: hizmet bir gün durup geri gelirse görev yalnızca bir kez çalışır, sonra kendi aralığıyla yeniden saymaya başlar.
+::* {code}daily_at{/code} PHP saat dilimine göre hesaplanır ({code}date_default_timezone_get(){/code}), UTC'ye göre değil.
+
+:: Tablo
+
+{code}scheduled_tasks{/code} tablosu {code}php bin/nomen upgrade{/code} çalıştırıldığında oluşturulur. Zaman sütunları Unix zaman damgasıdır.
+Bir görevi geçici olarak durdurmak için {code}next_run_at{/code} değerini çok ileriye alın (örneğin bir yıl sonraya) — heartbeat yalnızca eksik satırları ekler, bu değeri değiştirmez;
+satırın tamamı silinirse bir sonraki heartbeat'te yeniden oluşturulur ve "hemen vadesi dolmuş" gibi işlenir.
+
+:: E-posta kuyruğuyla ilişkisi
+
+Bildirim e-postalarının toplu gönderimi hâlâ {code}scripts/mail-drain.php{/code} sürekli sürecine aittir (bkz. {link:../install.md|kurulum belgesi} "E-posta" bölümü),
+bu zamanlayıcının kapsamında değildir.

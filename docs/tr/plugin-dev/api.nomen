@@ -1,0 +1,170 @@
+<h1>Site API</h1>
+
+{code}/nomen-api{/code} dış programların veri çekmesi için salt okunur bir arayüzdür; parametreler MediaWiki alışkanlığını izler: {code}action=query{/code} artı {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Çekirdek yalnızca site bilgilerini sağlar; sayfalarla ilgili modülleri Pages eklentisi kaydeder — diğer eklentiler de kendi modüllerini {code}boot{/code} içinde bağlayabilir.
+
+:: Kayıt
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+Dört kayıt yönteminin imzası aynıdır: {code}(isim, geri çağrı, izin, açıklama){/code}. İzinin üç değeri vardır:
+
+::table
+| Değer | Kim okuyabilir |
+| --- | --- |
+| {code}public{/code} | Anonim okuyabilir |
+| {code}admin{/code} | Yönetici oturumu veya yönetici OAuth token'ı taşıyan {code}Authorization: Bearer{/code} |
+| Yetenek adı, örn. {code}users.manage{/code} | Oturum veya token'ın karşılığı olan hesap bu yeteneğe sahiptir (önce {code}Permissions::register(){/code} ile kaydedin) |
+::end
+
+{b}Yanlış izin adı yazmak doğrudan 500 verir{/b} ve asla public gibi sessizce geçirilmez. Bu bilinçli bir seçimdir: izin denetimindeki hatalar yüksek ses çıkarmalıdır.
+
+Yetenek adı eklentinin {code}boot(){/code} içinde kaydedilir; yönetim panelindeki «İzinler» sayfasına bir sütun eklenir ve hangi gruba verileceğine site sahibi karar verir:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: Dört modül türü
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+Döndürülen dizi doğrudan yanıt gövdesi olarak kullanılır.
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+Döndürülen dizi {code}query{/code} içine birleştirilir. {code}continue{/code} anahtarı varsa en üst düzeye taşınır (MediaWiki'deki gibi) ve istemci onunla sayfalama yapar.
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+Çekirdek {code}query.pages{/code} öğesini {code}titles{/code} sırasına göre birleştirir ve sonucunuzda olmayan girdileri {code}missing{/code} olarak işaretler. {b}Sıralama çekirdek tarafından garanti edilir{/b} — siz yalnızca diziyi döndürün.
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+{code}query{/code} ile aynı düzeye birleşir; «site düzeyinde küçük istatistikler» için uygundur.
+
+:: Parametreler
+
+{code}$params{/code} çözümlenmiş sorgu parametrelerini tutar: {code}action{/code} / {code}format{/code} dışında {code}limit{/code}, {code}offset{/code} ve {code}titles{/code} de ayrıştırılıp size verilir —
+{code}titles{/code} bir dizi olarak gelir ({code}|{/code} ile ayrılır). {b}Gönderilmeyen anahtarların var olduğunu varsaymayın{/b}; her zaman varsayılan değer verin.
+
+{code}limit{/code} için üst sınırı kendiniz koyun. Tek bir isteğin tüm tabloyu çekmesine izin vermeyin — API herkese açıktır ve taranır.
+
+:: Hatalar
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+Çıktı tek biçimlidir:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code} doğrudan {code}exit{/code} çağırır, bu yüzden sonrasında {code}return{/code} gerekmez.
+
+:: Yazma işlemleri
+
+Çekirdek yalnızca {b}okuma{/b} iznini yönetir. Yazma uç noktaları sunacaksanız bunları kendiniz güvene alın:
+
+::* Oturum + CSRF: {code}Api::requireAdmin(){/code} izni yönetir; CSRF'yi kendiniz {code}Csrf::verify(){/code} ile doğrulayın
+::* Bearer token'ları: kendiniz tasarlayın; {code}oauth_access_tokens{/code} içindeki başkalarının token'larını yeniden kullanmayın
+
+Yazma uç noktalarını {code}/nomen-api{/code} üzerine koymadan önce iki kez düşünün: buranın ana anahtarı salt okunur veri için tasarlanmıştır, site sahibi kapattığında yazma uç noktalarınız onunla birlikte kaybolur.
+Yazma işlemleri için genellikle ayrı, normal bir rota açmak daha nettir.
+
+:: Ana anahtar
+
+Yönetim panelindeki «Ayarlar» alanında {code}api.nomen_api{/code} vardır; varsayılan olarak açıktır. Kapalıyken {code}/nomen-api{/code} tümüyle 404 döndürür; kaydettiğiniz modüller dahil.
+
+{code}action=help{/code} o anda kurulu tüm modülleri listeler — {b}açıklama metnini (dördüncü parametre) açıkça yazın{/b}; insanların modülünüzü keşfetmesinin tek yolu budur.
+
+:: Deneyin
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+Yerelde pretty URL yokken yol {code}/index.php?page=nomen-api&action=...{/code} olur (bkz. {link:../config.md|Pretty URL'siz mod}).
+
+:: Kontrol listesi
+
+::* [ ] Her modülün {code}action=help{/code} içinde okunabilen bir açıklaması var
+::* [ ] {code}limit{/code} için bir üst sınır var
+::* [ ] {code}titles{/code} değeri 200'lük gruplar hâlinde geçilince patlamıyor (parça parça sorgulanıyor)
+::* [ ] Açık modüller kullanıcı gizliliği ifşa etmiyor (e-posta, IP veya iç id'ler yok)

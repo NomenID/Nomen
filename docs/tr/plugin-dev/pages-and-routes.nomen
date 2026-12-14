@@ -1,0 +1,224 @@
+<h1>Sayfalar ve rotalar</h1>
+
+Bir eklenti adresleri dışarıya üç şekilde sunabilir; her birinin amacı farklıdır:
+
+::table
+| Yöntem | Adres | Uygun olan |
+| --- | --- | --- |
+| Özel sayfa | {code}/special/<slug>{/code} | durum sayfaları, açıklama sayfaları, yöneticiler için kontrol sayfaları |
+| Bağlama noktası + rotalar | siz belirlersiniz, varsayılan {code}/example{/code} | eklentinin ana girişi; site yöneticisi yolu değiştirebilir |
+| Yalnızca rotalar | sabit yol | dahili uç noktalar, kaynak çıkışları, geri çağırma (callback) adresleri |
+::end
+
+:: Özel sayfa
+
+Manifestoya kaydetmeniz yeterli; rota yazmanıza gerek yok:
+
+::code json
+"specialPages": {
+    "example": {
+        "title": "Example status",
+        "access": "public",
+        "handler": ["Nomen\\Plugin\\Example\\Status", "render"],
+        "styles": ["/plugin-assets/example/status.css"]
+    }
+}
+::end
+
+Slug eğik çizgi içerebilir: {code}"pages/allpages"{/code} demek {code}/special/pages/allpages{/code} demektir. Eklentinin kendi önekini kullanması gerekmez.
+
+::code php
+namespace Nomen\Plugin\Example;
+
+use Nomen\Src\Response;
+
+final class Status
+{
+    public static function render(): string
+    {
+        return Response::viewPartial('@example/status', [
+            'rows' => 42,
+        ]);
+    }
+}
+::end
+
+::* İşleyici bir {b}HTML dizesi{/b} döndürür; çekirdek onu {code}templates/special.php{/code} kabuğuna yerleştirir (başlık ve breadcrumb'lar kabuğun işidir).
+::* {code}access{/code} değeri {code}public{/code}, {code}auth{/code} veya {code}admin{/code} olabilir. {code}auth{/code} ile oturum açmamış ziyaretçiler, geri dönüş bağlantısıyla birlikte giriş sayfasına 302 alır; {code}admin{/code} ayrıca yönetici olmayanları da engeller.
+::* {code}styles{/code}, sayfanın head bölümünde görünen ek stil sayfalarının URL listesidir; stil sayfası dosyalarını rotalar veya bağlama noktaları üzerinden siz sunarsınız.
+::* {code}title{/code} özgün İngilizce cümle olarak yazılır; işlenirken {code}t(){/code} işlevinden geçer.
+
+Özel sayfanın güzelliği, yönetecek hiçbir şeyin olmamasıdır: adres sabittir, gezinmede yer kaplamaz ve kabuk sitenin skin'iyle uyumludur. {b}Yapabildiğinizde özel sayfa kullanın; kendi rotalarınızı oluşturmak yerine.{/b}
+
+:: Bağlama noktaları + rotalar
+
+Bir bağlama noktası, bu eklentinin hangi genel adresi kapladığını bildirir; site yöneticisi onu paneldeki 'Bağlama noktaları' sayfasında görür ve düzenler:
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Bookmarks and notes",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+{code}config{/code}, {code}config/plugins/<slug>.json{/code} içindeki bir anahtarı gösterir. Site yöneticisi yolu değiştirdiğinde bu dosyaya yazılır ve eklenti onu yeniden okur:
+
+::code php
+public static function basePath(): string
+{
+    $path = \Nomen\Src\Plugins::mountUrl('example');
+
+    return $path ?? '/example';
+}
+::end
+
+{code}mountUrl(){/code} eklenti yüklü değilken {code}null{/code} döndürür; kendi sitenizde kullanmak için varsayılan değere geri dönmeniz yeterli.
+
+Rotlar {code}boot{/code} içinde kaydedilir; yol {code}basePath(){/code} işlevinden gelir:
+
+::code php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Controller::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth']);
+    Plugins::route('GET', $base . '/assets/{path:.*}', [Controller::class, 'asset']);
+}
+::end
+
+::: Yol parametreleri
+
+{code}{name}{/code} tek bir bölümü eşleştirir ({code}/{/code} olmadan); {code}{path:.*}{/code} birden çok bölümü eşleştirir. Bağımsız değişkenler işleyiciye {b}adıyla{/b} aktarılır:
+
+::code php
+final class Controller
+{
+    public function show(string $slug): void      // 对应 {slug}
+    {
+        // ...
+    }
+
+    public function asset(string $path): void     // 对应 {path:.*}
+    {
+        // ...
+    }
+}
+::end
+
+Ad, {code}{}{/code} içindekiyle birebir aynı olmalıdır. Rota {code}{slug}{/code} derken {code}$name{/code} yazmak bağımsız değişken hatası verir.
+
+İki biçim:
+
+::code php
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+::end
+
+::: Ara katman (middleware)
+
+Üçüncü bağımsız değişken bir ara katman dizisidir; iki tane vardır:
+
+::table
+| Ad | Etki |
+| --- | --- |
+| {code}auth{/code} | Oturum açmamış ziyaretçiler, geri dönüş bağlantısıyla {code}/login{/code} adresine 302 alır |
+| {code}admin{/code} | {code}auth{/code} üzerine ayrıca bir yönetici ister, aksi halde 403 |
+::end
+
+::code php
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+::end
+
+POST işleyicileri CSRF'yi kendileri doğrulamalıdır ({code}Csrf::verify(){/code}); rota katmanı bunu yapmaz.
+
+:: İki genel kapı
+
+İki kapı — doğrulanmamış e-posta ve "kurtarma modu" — rotalardan önce çalışır:
+
+::* Doğrulanmamış e-postası olan hesaplar {code}/activate{/code} adresine 302 alır. Eklenti sayfaları beyaz listede değildir, {b}bu yüzden doğrulanmamış kullanıcılara sayfa sunmayı planlamayın{/b}.
+::* Kurtarma modu etkinken sıradan sayfalar engellenir ama eklentinizin POST uç noktaları erişilebilir kalır. Engellemenin gerçekten gerekli olduğu yere kendiniz karar verin:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    Response::error(403);
+}
+::end
+
+:: Rotaların sırası
+
+Eklenti rotaları çekirdek rotalarından {b}önce{/b} kaydedilir; bu yüzden aynı adlı tam yol çekirdek tarafından geçersiz kılınır. Bu nedenle:
+
+::* Bir adresi geçersiz kılmak eklenti için mümkün değildir (bu bilinçlidir);
+::* Çok geniş bir joker rota ({code}/{path:.*}{/code} gibi) çekirdeğin her adresini yakalar — bunu yapmayın.
+
+:: Statik kaynaklar
+
+İki tür:
+
+::# {code}assets/{/code} dizini + {code}/plugin-assets/<slug>/<path>{/code}; çekirdek bunu zaten kaydetmiştir, yalnızca stilleri bildirirsiniz:
+
+::code php
+Plugins::style('example', 'example.css');
+Plugins::script('example', 'example.js');
+::end
+
+::# Dosya sunmak için kendiniz bir rota kaydedin (izin denetimi gerektiğinde ya da dosyalar {code}assets/{/code} altında olmadığında). Çekirdeğin {code}/plugin-assets/{/code} yolu yalnızca beyaz listedeki türleri sunar
+   (css, js, görseller, yazı tipleri, json); yollar {code}assets/{/code} dışına çıkamaz.
+
+Ayrıntılar: {link:templates-and-assets.md|Şablonlar ve kaynaklar}.
+
+:: Tam bir örnek
+
+::code php
+// plugin.json
+"mounts": {
+    "board": {"path": "/board", "title": "Board", "config": "base_path"}
+}
+::end
+
+::code php
+// src/Plugin.php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Board::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Board::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/reply', [Board::class, 'reply'], ['auth']);
+}
+::end
+
+::code php
+// src/Board.php
+final class Board
+{
+    public function index(): void
+    {
+        Response::view('@board/list', ['threads' => Threads::recent(20)], 'default');
+    }
+
+    public function show(string $slug): void
+    {
+        $thread = Threads::find($slug) ?? Response::error(404);
+
+        Response::view('@board/thread', ['thread' => $thread], 'default');
+    }
+
+    public function reply(string $slug): void
+    {
+        Csrf::verify();
+        // ... 写库
+        Response::redirect(self::basePath() . '/' . rawurlencode($slug));
+    }
+}
+::end
+
+{code}Response::view('@<slug>/<模板>', $数据, 'default'){/code} sitenin varsayılan yerleşimini kullanır; eklentiyle birlikte bir yerleşim göndermek için
+{code}'@<slug>/<布局名>'{/code} yazın — skin'ler yine de onu geçersiz kılabilir.

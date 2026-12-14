@@ -1,0 +1,190 @@
+<h1>Yerleşimler</h1>
+
+Yerleşim, sayfanın dış kabuğudur: {code}<html>{/code}, head, üst başlık, alt bilgi, betikler. Çekirdek şablon yalnızca içeriği üretir; {code}Response::view(){/code} içeriği
+bir dizgeye dönüştürüp {code}$content{/code} içine koyar, sonra {code}require{/code} yerleşimi yükler.
+
+Üç yerleşimin görevleri ve yazılışları farklıdır:
+
+::table
+| Yerleşim | Özellik |
+| --- | --- |
+| {code}default{/code} | Tam PHP çıktısı: üst menü, alt bilgi, mobil çekmece ve betiklerin hepsi burada |
+| {code}app{/code} | Yalnızca mount noktaları ve kaynaklar; arayüz kabuğunu frontend bileşenleri çizer |
+| {code}admin-app{/code} | Aynısı, yönetim paneli için |
+::end
+
+:: default yerleşimi
+
+İskelet sürümünün ({code}layouts/default.php{/code}) iskelet yapısı:
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: Atlanmaması gereken dört satır
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code}, çekirdeğin generator / sürüm / skin / dil meta etiketlerini ve eklentilerin head içeriğini çıkarır. Bunları atlarsan bu etiketler kaybolur.
+::* {code}body.start{/code} / {code}body.end{/code}, eklentilerin betik ve katman eklediği yerlerdir.
+::* Üçüncü parametre yerleşimin adıdır ({code}default{/code} / {code}app{/code} / {code}admin{/code}); eklenti buna bakarak "bunu yalnızca app yerleşimine ekliyorum" der.
+
+{code}Csrf::field(){/code}, genel bir gizli CSRF alanı çıkarır; frontend betikleri token'ı buradan alır. {b}Atlamayın.{/b}
+
+::: Hangi değişkenler var
+
+::table
+| Değişken | Açıklama |
+| --- | --- |
+| {code}$content{/code} | Sayfa içeriği, çıkarılması zorunlu |
+| {code}$title{/code} | Sayfa başlığı, ayarlanmamış olabilir |
+| {code}$extraCss{/code} | Ek stil adresleri dizisi, olmayabilir |
+| {code}$extraJs{/code} | Ek betik adresleri, olmayabilir |
+::end
+
+{code}$title{/code}, çekirdekle aynı şekilde kurulur:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: Gezinme
+
+Gezinme öğeleri {code}Nav::items($userId){/code} tarafından verilir; çekirdek de eklentiler de buraya ekler, yerleşimde sabit yazmayın:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+Her öğede {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code} bulunur. {code}key{/code} özel işlemler için kullanılır (örneğin {code}notifications{/code} öğesine okunmamış sayısı eklemek).
+
+::: Alt bilgi
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+Önce {code}config/footer.php{/code} aranır (site sahibinin değiştirdiği dosya); yoksa geçerli skin'in {code}partials/footer.php{/code} dosyası kullanılır.
+Bu yüzden {b}skin bir {code}partials/footer.php{/code} içermeli{/b}; yoksa site sahibi yapılandırma yapmadığında alt bilgi boş kalır.
+
+Parçada kullanılabilen değişkenler: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}.
+
+::: Dil ve RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+RTL diller için aynalı stil yüklenmelidir:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+Dil seçici yalnızca değiştirmeye izin verildiğinde görünür:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: Mobil çekmece
+
+{code}_mobile_menu{/code} çekirdek parçasıdır; skin onu geçersiz kılabilir. Kullanımı:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+Çekmece istemiyorsan hiç çıktı verme; çekirdek başka hiçbir yerde ona bağlı değildir.
+
+::: Tema değiştirme
+
+Çekirdeğin {code}app.js{/code} dosyasında {code}toggleTheme(){/code} vardır; yerleşime bir düğme eklemen yeterli:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+İlk ekranda yanıp sönmesin: CSS'ten önce inline bir betikle {code}data-theme{/code} değerini ayarla (iskelet ve resmi skin'lerde bu kod vardır, aynen kopyala).
+
+:: app / admin-app yerleşimleri
+
+Bu ikisi yalnızca belge iskeletini ve kaynakları çıkarır; arayüzü frontend çizer:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code}, build çıktısında doğru hash'li dosya adını bulur; {code}/assets/dist/app-xxxx.js{/code} yolunu elle yazmayın.
+::* Yönetim paneli için bunu {code}src/entries/admin.js{/code} ile değiştirin ve {code}admin.css{/code} dosyasını head'e ekleyin.
+::* Bu iki sayfada PHP üst başlık ve alt bilgiyi {b}çıkarmayın{/b}; Vue bileşenleri kendileri çizer; yinelenen gezinme iki katmana biner.
+::* {code}<meta name="robots" content="noindex">{/code} ekleyin; giriş yaptıktan sonraki sayfalar dizine eklenmemeli.
+
+:: Kontrol listesi
+
+::* [ ] Üç yerleşim de mevcut
+::* [ ] {code}layout.*{/code} kancalarının üçü de çağrıldı, üçüncü parametre doğru yazıldı
+::* [ ] {code}$content{/code} çıktısı verildi
+::* [ ] {code}Csrf::field(){/code} {code}</body>{/code} etiketinden önce
+::* [ ] {code}Footer::render(){/code} çağrıldı ve {code}partials/footer.php{/code} mevcut
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} döngüyle çıkarıldı (eklenti kaynakları bununla yüklenir)
+::* [ ] RTL stilleri bağlandı
+::* [ ] Telefonda gezinme tek bir yığın hâline gelmiyor

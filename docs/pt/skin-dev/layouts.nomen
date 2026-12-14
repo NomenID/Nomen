@@ -1,0 +1,190 @@
+<h1>Layouts</h1>
+
+O layout é a casca da página: {code}<html>{/code}, head, cabeçalho, rodapé, scripts. O template principal cuida só do conteúdo; {code}Response::view(){/code} renderiza o conteúdo
+como uma string que vai para {code}$content{/code}; em seguida, {code}require{/code} carrega o layout.
+
+Os três layouts têm responsabilidades diferentes e também são escritos de forma diferente:
+
+::table
+| Layout | Características |
+| --- | --- |
+| {code}default{/code} | Saída PHP completa: navegação do cabeçalho, rodapé, gaveta móvel e scripts ficam aqui |
+| {code}app{/code} | Só os pontos de montagem e os recursos; a casca da interface é renderizada pelos componentes frontend |
+| {code}admin-app{/code} | O mesmo, para o painel administrativo |
+::end
+
+:: Layout default
+
+A estrutura esqueleto da versão esqueleto ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: Quatro linhas que não podem faltar
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} é responsável pelo meta de generator / versão / skin / idioma do núcleo, além do conteúdo de head dos plugins. Sem ele, essas tags somem.
+::* {code}body.start{/code} / {code}body.end{/code} são os pontos onde os plugins adicionam scripts e camadas sobrepostas.
+::* O terceiro argumento é o nome do layout ({code}default{/code} / {code}app{/code} / {code}admin{/code}); os plugins usam isso para distinguir "isto eu só adiciono no layout app".
+
+{code}Csrf::field(){/code} emite um campo oculto CSRF global; os scripts frontend pegam o token dele. {b}Não pule.{/b}
+
+::: Quais variáveis existem
+
+::table
+| Variável | Descrição |
+| --- | --- |
+| {code}$content{/code} | Conteúdo da página, precisa ser emitido |
+| {code}$title{/code} | Título da página, pode não estar definido |
+| {code}$extraCss{/code} | Array de URLs de estilos extras, pode não existir |
+| {code}$extraJs{/code} | URLs de scripts extras, podem não existir |
+::end
+
+A montagem de {code}$title{/code} é igual à do núcleo:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: Navegação
+
+Os itens de navegação vêm de {code}Nav::items($userId){/code}; o núcleo e os plugins adicionam a eles, então não fixe tudo no layout:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+Cada item tem {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code}. {code}key{/code} é usado para tratamento especial (por exemplo, a contagem de não lidos em {code}notifications{/code}).
+
+::: Rodapé
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+Ele procura primeiro {code}config/footer.php{/code} (editado pelo dono do site); se não houver, usa {code}partials/footer.php{/code} da skin atual.
+Por isso {b}a skin precisa trazer um {code}partials/footer.php{/code}{/b}; caso contrário, o rodapé fica vazio quando o dono não configurou nada.
+
+Variáveis disponíveis no fragmento: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}.
+
+::: Idioma e RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+Idiomas RTL precisam carregar o estilo espelhado:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+O seletor de idioma só aparece quando a troca é permitida:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: Gaveta móvel
+
+{code}_mobile_menu{/code} é um fragmento do núcleo que a skin pode sobrescrever. Uso:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+Se você não quiser a gaveta, é só não emitir o fragmento; o núcleo não depende dela em nenhum outro lugar.
+
+::: Troca de tema
+
+{code}toggleTheme(){/code} está no {code}app.js{/code} do núcleo; basta adicionar um botão no layout:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+Evite o flash na primeira tela: defina {code}data-theme{/code} com um script inline antes do CSS (o esqueleto e as skins oficiais têm esse trecho; é só copiar).
+
+:: Layouts app / admin-app
+
+Estes dois emitem apenas o esqueleto do documento e os recursos; a interface é renderizada pelo frontend:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} encontra o nome de arquivo com hash correto nos artefatos do build; não escreva {code}/assets/dist/app-xxxx.js{/code} na mão.
+::* No painel administrativo, troque por {code}src/entries/admin.js{/code} e adicione {code}admin.css{/code} ao head.
+::* Nestas duas páginas {b}não{/b} emita cabeçalho e rodapé PHP; os componentes Vue desenham tudo; a navegação duplicada empilha duas camadas.
+::* Adicione {code}<meta name="robots" content="noindex">{/code}; páginas após o login não devem ser indexadas.
+
+:: Lista de verificação
+
+::* [ ] Os três layouts estão presentes
+::* [ ] Os três hooks {code}layout.*{/code} são chamados com o terceiro argumento correto
+::* [ ] {code}$content{/code} é emitido
+::* [ ] {code}Csrf::field(){/code} está antes de {code}</body>{/code}
+::* [ ] {code}Footer::render(){/code} é chamado e {code}partials/footer.php{/code} existe
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} são percorridos e emitidos (os recursos dos plugins dependem disso)
+::* [ ] Os estilos RTL estão conectados
+::* [ ] A navegação no celular não vira uma bagunça amassada

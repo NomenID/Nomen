@@ -1,0 +1,102 @@
+<h1>Publicando uma skin</h1>
+
+Uma skin é um projeto independente: seu próprio repositório, seu próprio número de versão, sua própria licença, sem relação com o ritmo de lançamentos do núcleo.
+
+:: Números de versão
+
+{code}major.minor.patch{/code}, escrito em {code}version{/code} no {code}skin.json{/code}:
+
+::table
+| Dígito | Quando aumentar |
+| --- | --- |
+| {code}patch{/code} | Mudanças de cor, correções de layout, mudanças de texto |
+| {code}minor{/code} | Adicionar coisas: novas sobrescritas de templates, novas opções de configuração, novos partials |
+| {code}major{/code} | A estrutura do layout mudou, ou um layout suportado por um núcleo antigo deixou de ser suportado |
+::end
+
+:: O manifesto
+
+::code json
+{
+    "name": "Example",
+    "version": "1.0.0",
+    "description": "A calm paper-like skin with a narrow column",
+    "license": "Apache-2.0",
+    "author": ["Your Name"]
+}
+::end
+
+::* {code}description{/code} contém a {b}frase original em inglês{/b}; na renderização ela passa por {code}t(){/code}, e as traduções ficam em {code}i18n/<idioma>.json{/code}.
+::* {code}license{/code} é um identificador SPDX, consistente com o texto completo do {code}LICENSE{/code} no diretório.
+::* {code}slug{/code} é apenas o nome do diretório; não precisa entrar no manifesto.
+
+:: Regras de ativação
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'example',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+::* {code}default{/code} é a skin padrão do site; a variável de ambiente {code}DEFAULT_SKIN{/code} tem prioridade.
+::* {code}enabled{/code} é a lista de skins permitidas; a página de configurações do usuário só lista essas. Omitir a chave inteira significa sem restrições.
+::* Quando {b}{code}default{/code} aponta para uma skin que não existe, ele cai automaticamente para a primeira utilizável na lista{/b}, então o site não fica em branco.
+::* A escolha do próprio usuário tem prioridade: configurações da conta → cookie → padrão do site. Por isso, quando o administrador do site troca a skin padrão, usuários antigos continuam vendo a que escolheram.
+
+:: Instalação
+
+Baixe o zip do Release, extraia para {code}skins/{/code} do site, confirme que {code}skins/example/skin.json{/code} existe; depois escreva {code}example{/code} em {code}enabled{/code}.
+
+CSS / JS ficam no {code}assets/{/code} próprio da skin; o núcleo os serve a partir de {code}/skin-assets/example/{/code}, sem precisar copiar para {code}public/{/code}. Gere os endereços no layout com
+{code}Skins::assetUrl($self, 'file.css'){/code}.
+
+:: Antes de lançar
+
+::code bash
+# 1. 清单能读
+php bin/nomen doctor
+
+# 2. 25 份词条齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find skins/example -name '*.php' -exec php -l {} \;
+::end
+
+Depois, clique manualmente por esta lista de verificação:
+
+::* [ ] Página inicial (uma vez para cada um dos três modos)
+::* [ ] {code}/login{/code} {code}/register{/code} (os formulários conseguem enviar)
+::* [ ] {code}/special/version{/code} {code}/special/lang{/code}
+::* [ ] {code}/dashboard{/code} {code}/settings{/code} depois de entrar (layout {code}app{/code})
+::* [ ] {code}/admin{/code} (layout {code}admin-app{/code})
+::* [ ] Claro e escuro — ver cada um uma vez
+::* [ ] Ver RTL uma vez em árabe
+::* [ ] Ver uma vez na largura de celular
+
+:: Commit e publicação
+
+::code bash
+git tag v1.0.0
+git push origin main --tags
+::end
+
+Escreva a descrição do Release em termos das {b}mudanças visíveis{/b} ("a página de login virou duas colunas que se empilham em telas estreitas"), não títulos de commit.
+A skin não precisa de um site de download separado; {code}git clone{/code} é a forma de instalação.
+
+:: Distribuição junto com o pacote do núcleo
+
+Entre as skins oficiais, apenas {code}nomen-2026{/code} atualmente acompanha o pacote de lançamento ({code}nomen-ssr{/code} passou para instalação manual em 2026-11-25). Para uma skin de terceiros entrar no pacote, é preciso mudar {code}$bundledSkins{/code} em {code}code-scripts/build-dist.php{/code} do núcleo e aceitar que "todo site novo virá com ela". Em geral, não recomendado — skin é uma escolha de aparência; deixar o dono do site clonar é mais adequado.
+
+:: Revisar depois de uma atualização do núcleo
+
+Quando o núcleo adiciona novas variáveis de layout, hooks ou templates, a skin pode precisar acompanhar. Depois de atualizar, percorra a lista de verificação manual acima, com atenção para:
+
+::* Se as meta tags no cabeçalho da página ainda estão lá (o hook {code}layout.head{/code} foi alterado?)
+::* Se as páginas de plugin ainda renderizam corretamente (a cadeia de busca de templates de plugins mudou?)
+::* Se a área administrativa ainda abre (caminhos de assets no layout {code}admin-app{/code})
+
+{b}Uma skin quebrada costuma parecer assustadora{/b} (erro 500 no site inteiro ou todos os estilos sumindo), então as skins oficiais precisam ser testadas junto com uma atualização do núcleo.

@@ -1,0 +1,118 @@
+<h1>Backup e restauração</h1>
+
+O backup tem duas partes: {b}o banco de dados{/b} e {b}os arquivos{/b}. Dá para restaurar com apenas um deles, mas algo se perde — sem o banco de dados todas as contas somem; sem os arquivos, avatares, materiais de comprovação
+e a configuração do site somem.
+
+:: O que há no banco de dados
+
+Tabelas que devem ser copiadas: {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}.
+
+Podem ser recriadas: {code}cache_items{/code} (cache) e {code}plugin_migrations{/code} (registro de migrações; se sumir, as migrações serão executadas de novo).
+
+:: O que há nos arquivos
+
+::table
+| Caminho | O que acontece se for perdido |
+| --- | --- |
+| {code}config/installed.php{/code} | As informações de instalação, as credenciais do DB e o pepper se perdem; o site fica inutilizável de imediato |
+| {code}.env{/code} | As substituições de ambiente somem e os valores voltam aos padrões (pode parecer que "a configuração foi redefinida") |
+| {code}data/{/code} | A chave privada OIDC, os backups e os arquivos de cache; {b}perder a chave privada OIDC equivale a trocar a chave{/b} — todos os id_tokens já emitidos falham na verificação |
+| {code}public/assets/avatars/{/code} | Avatares dos usuários |
+| {code}public/assets/recovery/{/code} | Materiais de comprovação dos tickets de recuperação |
+| {code}public/assets/develops/{/code} | Ícones do site e ícones dos provedores |
+| {code}config/plugins/*.json{/code} | Configuração dos plugins (caminhos de ponto de montagem, etc.) |
+| {code}config/skins.php{/code} | Seleção de skin |
+::end
+
+{code}vendor/{/code} e {code}public/assets/dist/{/code} não precisam de backup — já vêm no pacote de lançamento.
+
+:: Usando a CLI
+
+::code bash
+php bin/nomen backup                  # padrão: grava em data/backups/
+php bin/nomen backup /tmp/nomen-bak    # especificar um diretório
+::end
+
+Só o banco de dados é exportado: o MySQL gera um arquivo {code}.sql{/code} e o SQLite um {code}.sqlite{/code}. O arquivo avisará que "ele contém todas as contas e hashes de senha do site — não o coloque no diretório web".
+
+Restauração:
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <arquivo> --yes      # não pergunta mais confirmação
+::end
+
+A restauração{b}sobrescreve os dados existentes{/b}, então pare o site primeiro — ou pelo menos pare as escritas.
+
+:: Backup manual (mais seguro)
+
+A CLI só lida com o banco de dados; no host o mais comum é este conjunto:
+
+::code bash
+# 1. o banco de dados
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<usuário> -p<pw> <nome do banco> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. os arquivos (excluindo o que não precisa de backup)
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code} faz o InnoDB exportar um snapshot consistente sem bloquear tabelas — {b}não o remova{/b}.
+::* Os arquivos de backup{b}nunca devem ser colocados na web root{/b} — um arquivo {code}.sql{/code} pode ser baixado diretamente.
+::* Confira o tamanho logo após exportar: um {code}.sql{/code} de alguns KB está praticamente vazio (credenciais ou nome do banco errados).
+
+:: Sites com SQLite
+
+{code}database/nomen.sqlite{/code} é{b}um único arquivo{/b} — basta copiá-lo, mas garanta que não há escrita em andamento:
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+Use {code}.backup{/code} em vez de {code}cp{/code} — copiar com {code}cp{/code} um banco que está sendo gravado pode gerar um resultado inconsistente.
+
+:: Ensaios de restauração
+
+Backup sem ensaio é o mesmo que não ter backup. {b}Faça um em um ambiente de teste a cada trimestre{/b}:
+
+::# Crie um banco de dados vazio novo e importe o arquivo {code}.sql{/code}.
+::# Aponte a seção {code}db{/code} de {code}config/installed.php{/code} para ele (ou copie o site inteiro).
+::# Abra a página inicial e confirme que ela abre.
+::# Entre uma vez com uma conta conhecida — {b}este passo revela se o pepper está correto{/b}. Com o pepper errado, toda senha falha na verificação.
+::# Abra {code}/special/version{/code} e veja se o número da versão bate com o dia do backup.
+
+O passo 4 é o mais ignorado: o banco foi copiado, os arquivos não, ou o pepper em {code}installed.php{/code} não é o mesmo usado nos hashes de senha do banco — o site abre, mas ninguém consegue entrar.
+
+:: A ordem da restauração
+
+::code
+1. Pare o site (ou modo de manutenção)
+2. Restaure os arquivos (não mexa em config/installed.php primeiro, a menos que ele também venha do backup)
+3. Restaure o banco de dados
+4. Limpe o cache (data/cache/ ou pelo painel administrativo)
+5. php bin/nomen upgrade        # o backup pode ser mais antigo que o código; execute as migrações
+6. Suba o site; verifique a página inicial / login / página de versão
+::end
+
+O passo 5 não pode ser pulado: o backup é da semana passada, o código é de hoje, e pode haver migrações novas no meio. {code}upgrade{/code} completa.
+
+:: Cópias externas e retenção
+
+::* Mantenha pelo menos três cópias: local, em outra máquina e em armazenamento de objetos.
+::* Defina a política de retenção por "quanto tempo levaria, no pior caso, para perceber"; o comum é 7 backups diários + 4 semanais + 12 mensais.
+::* {b}Os backups devem ser criptografados{/b}. Eles contêm todas as contas e hashes de senha do site; os hashes de senha são hashes, mas vazarem junto com o pepper é um desastre.
+::* Ponha uma data no nome do arquivo de backup; não sobrescreva a mesma cópia.
+
+:: Lista de verificação
+
+::* [ ] Banco de dados e arquivos foram ambos copiados
+::* [ ] {code}config/installed.php{/code} e {code}.env{/code} estão no backup
+::* [ ] {code}data/{/code} (incluindo a chave privada OIDC) está no backup
+::* [ ] Os diretórios de upload estão no backup
+::* [ ] O backup não está na web root
+::* [ ] O ensaio de restauração foi feito e o login funciona
+::* [ ] O backup tem uma cópia externa

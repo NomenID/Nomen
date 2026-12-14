@@ -1,0 +1,58 @@
+<h1>Tarefas agendadas</h1>
+
+Uma linha de crontab no servidor chama o núcleo a cada minuto; o que de fato é executado é decidido pelo intervalo que cada tarefa declara para si mesma.
+
+:: Configuração
+
+Adicione uma linha ao crontab, substituindo o caminho pela raiz do site:
+
+::code bash
+* * * * * php /www/wwwroot/example.org/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+Painel BT: Tarefas agendadas → Script Shell → uma vez por minuto, comando {code}php /www/wwwroot/.../bin/nomen schedule run{/code}.
+A versão do PHP escolhida no painel deve ser a mesma do site; quando o comando {code}php{/code} não estiver no PATH, escreva o caminho completo
+({code}/www/server/php/83/bin/php{/code}).
+
+Após configurar, aguarde um minuto — no painel administrativo, "Configurações → Tarefas agendadas", o horário do heartbeat aparece; se não tiver rodado, mostra quando foi o último heartbeat.
+
+:: O que acontece sem configurar
+
+O site continua funcionando normalmente. Sem cron, as tarefas não rodam no horário: o sitemap do Pages volta a ser calculado sob demanda, e as tarefas registradas por plugins exigem que o administrador do site
+clique em "Executar agora" no painel administrativo. Os recursos não desaparecem sem cron — apenas ficam desatualizados.
+
+:: De onde vêm as tarefas
+
+::* Núcleo: {code}core.tick{/code}, uma vez por minuto, não faz nada por si só — seu {code}last_run_at{/code} é o sinal de saúde do cron.
+::* Núcleo: {code}update.check{/code} é chamado a cada hora, mas se ele verifica de fato é decidido por {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) em {link:auto-update.md|Atualização automática}; com o interruptor administrativo desligado, ele só verifica, não instala.
+::* Plugins: registram um hook {code}schedule.tasks{/code}; veja {link:../hooks/index.md|Referência de hooks}.
+
+Os ids das tarefas contêm pontos ({code}pages.sitemap{/code}); para o mesmo id, vale o primeiro registrado, e tarefas do núcleo não podem ser deslocadas por plugins.
+
+:: Ver o status / executar manualmente
+
+::code bash
+php bin/nomen schedule list
+::end
+
+Ele lista o intervalo de cada tarefa, o último / próximo horário de execução, o número de falhas e a linha de crontab a adicionar.
+O painel administrativo "Configurações → Tarefas agendadas" mostra os mesmos dados; "Executar agora" apenas coloca a tarefa na fila para o próximo heartbeat — não a executa dentro da requisição web.
+
+:: Comportamento
+
+::* Antes de rodar, ele ocupa uma linha de bloqueio em {code}scheduled_tasks{/code}, mantida por no máximo 10 minutos; se dois processos iniciarem no mesmo minuto, apenas um é executado.
+::* Um {code}schedule run{/code} roda por no máximo 45 segundos; as tarefas restantes esperam o próximo minuto ({code}NOMEN_SCHEDULE_BUDGET{/code} é ajustável).
+::* Uma tarefa com falha apenas registra {code}last_error{/code} e o número de falhas — ela não é desativada automaticamente nem faz o site exibir erro.
+::* Tarefas perdidas não são compensadas: após um dia de inatividade, uma tarefa roda uma vez e depois volta a cronometrar pelo próprio intervalo.
+::* {code}daily_at{/code} é calculado no fuso horário do PHP ({code}date_default_timezone_get(){/code}), não em UTC.
+
+:: A tabela
+
+{code}scheduled_tasks{/code}, criada por {code}php bin/nomen upgrade{/code}. As colunas de tempo são timestamps Unix.
+Para pausar temporariamente uma tarefa, coloque o {code}next_run_at{/code} dela bem longe no futuro (digamos, um ano) — o heartbeat só preenche linhas ausentes, não altera esse valor;
+excluir a linha inteira faz o próximo heartbeat recriá-la, tratada como "vencida agora".
+
+:: Relação com a fila de e-mail
+
+As novas tentativas de e-mails de notificação ainda passam pelo processo residente {code}scripts/mail-drain.php{/code} (veja a seção "E-mail" da {link:../install.md|documentação de instalação}),
+não por este agendador.

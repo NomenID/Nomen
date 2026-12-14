@@ -1,0 +1,140 @@
+<h1>โมเดลข้อมูล</h1>
+
+มีทั้งหมด 30 ตาราง โดยมี {code}users{/code} เป็นศูนย์กลาง ระหว่างตาราง{b}ไม่มีข้อจำกัด foreign key{/b} — ความสัมพันธ์ถูกดูแลที่ชั้นแอปพลิเคชัน ทำให้การลบผู้ใช้ การย้ายฐานข้อมูล หรือการใส่ข้อมูลทดสอบไม่มีข้อจำกัดมาขวาง แต่ราคาที่ต้องจ่ายคือต้องเก็บกวาดแถว
+ลูกกำพร้าเอง
+
+:: บัญชีผู้ใช้
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+สิทธิ์ยังมีตาราง {code}group_rules{/code} อีกหนึ่งตาราง: การอนุญาตแบบแทนที่ที่เขียนในหน้า «สิทธิ์» ของส่วนผู้ดูแล (กลุ่ม × ความสามารถ = อนุญาต / ปฏิเสธ) เชื่อมกับ {code}user_groups{/code} ด้วยชื่อกลุ่ม ไม่ผูกกับผู้ใช้
+คนใดคนหนึ่ง
+
+ข้อที่พลาดง่าย ๆ:
+
+::* {code}users.email{/code} เป็น{b}ฟิลด์เก่า{/b} ข้อมูลจริงของหลายอีเมลอยู่ที่ {code}user_emails{/code} การจะดูว่ามีอีเมลที่ยืนยันแล้วหรือไม่ ต้องดูทั้งสองที่
+::* {code}users.unid{/code} เป็น ULID จำนวน 26 ตัวอักษร และ{b}เป็นเพียงค่าเดียวที่เปิดเผยสู่ภายนอก{/b} ส่วน {code}users.id{/code} ยังคงเป็น primary key แบบ auto-increment — ปลั๊กอินและฮุคเห็นเป็น int เสมอ
+::* {code}email_verified{/code} ครอบคลุมเฉพาะอีเมลหลักเท่านั้น เมื่อบัญชีเด็กไม่มีอีเมลของตัวเอง จะใช้การยืนยันผ่านผู้ปกครอง ({code}FamilyHelper::guardianConfirmed(){/code})
+::* อุปกรณ์เป็นแบบ «เห็นแล้วจดไว้» ไม่ใช่ไวท์ลิสต์: {code}trusted_at{/code} มีผลต่อการตัดสินใจตามนโยบายของการยืนยันสองขั้นตอนเท่านั้น
+
+:: ข้อมูลประจำตัวจากภายนอกและ sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+{code}user_app_subjects{/code} คือกุญแจสำคัญของ OIDC: {b}{code}sub{/code} ถูกสร้างตามแอปพลิเคชัน{/b} ผู้ใช้คนเดียวกันจะได้ sub ต่างกันในแต่ละแอป แอปจึงไม่สามารถใช้ sub ข้ามบัญชี
+หากันได้ อย่าส่ง {code}users.id{/code} ให้ฝ่ายที่เชื่อมต่อ
+
+ข้อมูลประจำตัวจากภายนอกที่มีอีเมลยืนยันแล้วจะถูกผสานเข้ากับบัญชีอีเมลเดียวกันโดยอัตโนมัติ ถ้าไม่ผ่านการยืนยันหรือไม่ให้อีเมลก็จะสร้างบัญชีใหม่
+
+:: แพลตฟอร์มเปิด
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+ในตารางโทเคน{b}ไม่มีข้อความดิบ{/b} ข้อความดิบจะถูกส่งคืนให้แอปเพียงครั้งเดียวตอนออกโทเคน ถ้าหายไปหลังจากนั้นก็ทำได้แค่ขอยืนยันสิทธิ์ใหม่
+
+:: ครอบครัวและการกู้คืน
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+{code}account_recovery_requests{/code} เก็บโทเคนกู้คืนแบบใช้ครั้งเดียว (hash) และที่อยู่ของเอกสารประกอบ หลังจากคำร้องได้รับการอนุมัติ จะส่งลิงก์แบบใช้ครั้งเดียวที่มีอายุ
+7 วัน ใช้แล้วหมดอายุทันที
+
+:: การทำงานของไซต์
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+{code}cache_items{/code} และ {code}plugin_migrations{/code} {b}หายได้{/b}: การล้างแคชไม่กระทบการทำงาน และถ้าบันทึกการย้ายหาย ครั้งต่อไปที่รัน
+{code}plugins migrate{/code} จะย้ายใหม่ทั้งหมด (ดังนั้นสคริปต์การย้ายต้องรันซ้ำได้ หรือต้องยืนยันด้วยตัวเองว่ายังไม่เคยรัน)
+
+:: สิ่งที่ต้องสำรองข้อมูล
+
+::table
+| ตาราง | ถ้าหายจะเกิดอะไรขึ้น |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | บัญชีทั้งหมดหาย |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | การยืนยันสองขั้นตอนและไบโอเมตริกของผู้ใช้ทั้งหมดใช้ไม่ได้ เหลือเพียงกระบวนการกู้คืน |
+| {code}oauth_clients{/code} | ฝ่ายที่เชื่อมต่อทั้งหมดใช้งานไม่ได้ทันที |
+| {code}site_settings{/code} | การตั้งค่าในส่วนผู้ดูแลกลับไปเป็นค่าเริ่มต้นจาก {code}config/{/code} |
+| {code}activity_logs{/code} / {code}notifications{/code} | ประวัติหาย แต่การทำงานไม่ได้รับผลกระทบ |
+::end
+
+การหายของ {code}cache_items{/code} / {code}plugin_migrations{/code} แทบไม่รู้สึก
+
+:: ข้อแลกเปลี่ยนของ UNID
+
+primary key ยังคงเป็น int แบบ auto-increment: การเปลี่ยน primary key จะต้องแตะตารางที่เกี่ยวข้องทั้งหมด สัญญาของปลั๊กอิน และพารามิเตอร์ของฮุค — ทำลายล้างเกินไป จึงเพิ่มคอลัมน์ {code}unid{/code} อีกหนึ่งคอลัมน์:
+
+::* ใน {code}schema.sql{/code} ของไซต์ที่ติดตั้งใหม่ คอลัมน์นี้เป็น {code}NOT NULL{/code} และถูกสร้างอย่างชัดเจนโดยโค้ดการแทรก ({code}Unid::generate(){/code})
+::* ไซต์เก่าที่อัปเกรดจะได้คอลัมน์แบบ{b}nullable{/b} ผ่านการย้ายข้อมูล และ {code}Unid::backfill(){/code} ใน {code}php bin/nomen upgrade{/code} จะเติมเป็นชุด ๆ (ชุดละ 500 แถว)
+::* URL ล็อก และ CSV ในส่วนผู้ดูแลใช้ UNID ส่วนปลั๊กอินยังคงได้รับ int
+
+ตารางไหนมี {code}unid{/code}: {code}users{/code}, {code}activity_logs{/code}, {code}account_recovery_requests{/code}, {code}family_groups{/code}
+ตารางอื่นไม่เปิดเผยหมายเลขสู่ภายนอก จึงไม่เพิ่ม
+
+:: ฐานข้อมูลสองแบบ
+
+{code}database/schema.sql{/code} (MySQL/MariaDB) และ {code}database/schema.sqlite.sql{/code} (SQLite) ถูก{b}ดูแลรักษาควบคู่กัน{/b}
+สคริปต์การย้ายก็เป็นคู่เช่นกัน ({code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code})
+
+ตอนเขียน SQL ให้สังเกตความแตกต่างระหว่างสองฝั่ง:
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | ไม่มี |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + การตรวจสอบที่ชั้นแอปพลิเคชัน |
+::end
+
+ตอนแก้โครงสร้างตาราง{b}ต้องแก้ทั้งสองชุด{/b} รันทั้งสองแบบในเครื่องให้ผ่านก่อนส่งมอบ CI รันแค่ SQLite ({code}tests/run.php{/code}) ข้อผิดพลาดไวยากรณ์ของ MySQL ต้องตรวจ
+ในเครื่องเอง
+
+:: การค้นคิวรี
+
+ปลั๊กอินใช้ {code}Database::getInstance(){/code} เพื่อรับ PDO ในการค้นคิวรีตารางของตัวเอง โดยตามไดรเวอร์ของไซต์:
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+สามกฎ:
+
+::* {b}ใช้ prepared statements เสมอ{/b} อย่านำอินพุตจากผู้ใช้ต่อเข้าไปใน SQL
+::* อย่าค้นคิวรีฐานข้อมูลในลูป (แบบที่ยังไม่จบรอบก่อนก็เริ่มใหม่) ให้ดึงมาครั้งเดียวด้วย {code}IN (...){/code} หรือไม่ก็ใช้แคช
+::* การแบ่งหน้าตารางใหญ่ให้ใช้ {code}WHERE id < :last ORDER BY id DESC LIMIT n{/code} อย่าใช้ {code}LIMIT offset, n{/code} — ยิ่งเลื่อนไปท้าย ๆ ยิ่งช้าลง

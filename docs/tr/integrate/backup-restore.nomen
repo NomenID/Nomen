@@ -1,0 +1,118 @@
+<h1>Yedekleme ve geri yükleme</h1>
+
+Yedekleme iki bölümden oluşur: {b}veritabanı{/b} ve {b}dosyalar{/b}. Yalnızca biriyle de geri yükleyebilirsiniz, ama bir şey kaybolur — veritabanı yoksa tüm hesaplar gider; dosyalar yoksa avatarlar, kanıt materyalleri
+ve site yapılandırması gider.
+
+:: Veritabanında ne var
+
+Yedeklenmesi zorunlu tablolar: {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}.
+
+Yeniden oluşturulabilirler: {code}cache_items{/code} (önbellek) ve {code}plugin_migrations{/code} (migration kayıtları; kaybolursa migration'lar yeniden çalıştırılır).
+
+:: Dosyalarda ne var
+
+::table
+| Yol | Kaybolursa ne olur |
+| --- | --- |
+| {code}config/installed.php{/code} | Kurulum bilgisi, DB kimlik bilgileri ve pepper tamamen kaybolur; site doğrudan kullanılamaz hale gelir |
+| {code}.env{/code} | Ortam geçersiz kılmaları kaybolur ve değerler varsayılanlara döner ("yapılandırma sıfırlanmış" gibi görünebilir) |
+| {code}data/{/code} | OIDC özel anahtarı, yedekler ve önbellek dosyaları; {b}OIDC özel anahtarını kaybetmek anahtarı değiştirmekle aynıdır{/b} — daha önce verilmiş tüm id_token'lar doğrulamada başarısız olur |
+| {code}public/assets/avatars/{/code} | Kullanıcı avatarları |
+| {code}public/assets/recovery/{/code} | Kurtarma biletlerinin kanıt materyalleri |
+| {code}public/assets/develops/{/code} | Site ikonları ve sağlayıcı ikonları |
+| {code}config/plugins/*.json{/code} | Eklenti yapılandırması (mount noktası yolları vb.) |
+| {code}config/skins.php{/code} | Tema seçimi |
+::end
+
+{code}vendor/{/code} ve {code}public/assets/dist/{/code} yedeklenmeye gerek yok — sürüm paketinin içinde var.
+
+:: CLI kullanımı
+
+::code bash
+php bin/nomen backup                  # varsayılan: data/backups/ konumuna yazar
+php bin/nomen backup /tmp/nomen-bak    # dizin belirtir
+::end
+
+Yalnızca veritabanı dışa aktarılır: MySQL bir {code}.sql{/code} dosyası, SQLite bir {code}.sqlite{/code} dosyası üretir. Dosya, "tüm sitenin hesaplarını ve parola hash'lerini içerir — web dizinine koymayın" diye uyarır.
+
+Geri yükleme:
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <dosya> --yes      # artık onay sormaz
+::end
+
+Geri yükleme{b}mevcut verilerin üzerine yazar{/b}, bu yüzden önce siteyi durdurun — ya da en azından yazmayı durdurun.
+
+:: Manuel yedekleme (daha güvenli)
+
+CLI yalnızca veritabanıyla ilgilenir; sunucuda daha yaygın olan şu yöntemdir:
+
+::code bash
+# 1. veritabanı
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<kullanıcı> -p<pw> <veritabanı adı> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. dosyalar (yedeklenmesi gerekmeyenler hariç)
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code}, InnoDB'nin tabloları kilitlemeden tutarlı bir anlık görüntü dışa aktarmasını sağlar — {b}kaldırmayın{/b}.
+::* Yedek dosyaları{b}asla web root içine konmamalıdır{/b} — bir {code}.sql{/code} dosyası doğrudan indirilebilir.
+::* Dışa aktardıktan hemen sonra boyutuna bakın: birkaç KB'lık {code}.sql{/code} dosyası neredeyse boştur (kimlik bilgileri veya veritabanı adı hatalı).
+
+:: SQLite siteleri
+
+{code}database/nomen.sqlite{/code} {b}tek bir dosyadır{/b} — olduğu gibi kopyalayın, ama yazma işlemi olmadığından emin olun:
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+{code}cp{/code} yerine {code}.backup{/code} kullanın — yazılmakta olan bir veritabanını {code}cp{/code} ile kopyalamak tutarsız bir sonuç verebilir.
+
+:: Geri yükleme tatbikatı
+
+Tatbikat yapılmayan yedek, yedek değildir. {b}Her çeyrekte bir test ortamında bir kez çalıştırın{/b}:
+
+::# Yeni bir boş veritabanı oluşturun ve {code}.sql{/code} dosyasını içe aktarın.
+::# {code}config/installed.php{/code} içindeki {code}db{/code} bölümünü ona yönlendirin (veya sitenin tamamını kopyalayın).
+::# Ana sayfayı açın ve açıldığını doğrulayın.
+::# Bilinen bir hesapla bir kez oturum açın — {b}bu adım pepper'ın eşleşip eşleşmediğini ortaya çıkarır{/b}. Pepper yanlışsa tüm parolalar doğrulamada başarısız olur.
+::# {code}/special/version{/code} konumunu açın ve sürüm numarasının yedek günüyle eşleştiğini kontrol edin.
+
+4. adım en çok atlanan adımdır: veritabanı yedeklendi ama dosyalar yedeklenmedi ya da {code}installed.php{/code} içindeki pepper, veritabanındaki parola hash'leri için kullanılanla aynı değil — site açılıyor ama kimse oturum açamıyor.
+
+:: Geri yükleme sırası
+
+::code
+1. Siteyi durdurun (veya bakım modu)
+2. Dosyaları geri yükleyin (önce config/installed.php'ye dokunmayın, yoksa o da yedekten geri yükleniyorsa)
+3. Veritabanını geri yükleyin
+4. Önbelleği temizleyin (data/cache/ veya yönetim panelinden)
+5. php bin/nomen upgrade        # yedek kod'dan eski olabilir; migration'ları çalıştırın
+6. Siteyi başlatın; ana sayfa / oturum açma / sürüm sayfasını doğrulayın
+::end
+
+5. adım atlanamaz: yedek geçen haftadan, kod bugünden; arada yeni migration'lar olabilir. {code}upgrade{/code} onları tamamlar.
+
+:: Farklı konumda kopya ve saklama
+
+::* En az üç kopya bulundurun: yerel, başka bir makinede ve nesne depolamada.
+::* Saklama politikasını "en kötü durumda fark edilmesi ne kadar sürer"e göre belirleyin; yaygın düzen 7 günlük + 4 haftalık + 12 aylık yedektir.
+::* {b}Yedekler şifrelenmelidir{/b}. İçlerinde sitenin tüm hesapları ve parola hash'leri vardır; parola hash'leri hash olsa da pepper ile birlikte sızması felakettir.
+::* Yedek dosya adına tarih koyun; aynı kopyanın üzerine yazmayın.
+
+:: Kontrol listesi
+
+::* [ ] Veritabanı ve dosyalar ikisi de yedeklendi
+::* [ ] {code}config/installed.php{/code} ve {code}.env{/code} yedekte var
+::* [ ] {code}data/{/code} (OIDC özel anahtarı dahil) yedekte var
+::* [ ] Yükleme dizinleri yedekte var
+::* [ ] Yedek web root içinde değil
+::* [ ] Geri yükleme tatbikatı yapıldı ve oturum açılabiliyor
+::* [ ] Yedeğin farklı konumda bir kopyası var

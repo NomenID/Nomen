@@ -1,0 +1,142 @@
+<h1>Güvenlik politikası</h1>
+
+Bu sayfa, «fabrika ayarlarındaki hangi öğeler güvenlikle ilgili — onlara dokunmayın» konusunu ele alır. Dağıtım düzeyindeki konular (nginx, izinler, yedekleme) şurada:
+{link:integrate/reverse-proxy.md|ters vekil (reverse proxy)} ve {link:integrate/backup-restore.md|yedekleme ve geri yükleme}
+
+:: Parola karması
+
+Algoritma ve parametreler {code}config/passwords.php{/code} içinde, varsayılan {code}auto{/code}: ana makinede Argon2id varsa ve {code}memory_limit{/code} yetiyorsa
+(PHP varsayılan olarak 64 MiB ister) Argon2id kullanılır, aksi halde otomatik olarak bcrypt'e geçilir.
+
+::* Düşük belleğe sahip ana makinelerde hemen bcrypt'e geçmek gerekmez: Argon2id'i OWASP'ın minimum parametrelerine indirmek
+  {code}'memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1{/code} daha kârlıdır.
+  Dikkat: bu yalnızca yeni karmaları etkiler; mevcut Argon2id karmaları doğrulanırken bellek yine kendi {code}memory_cost{/code} değerine göre ayrılır.
+::* Argon2 derlenmemiş bir PHP, bcrypt'e düşer ve günlükte {code}[SECURITY] 密码哈希配置已降级{/code} satırı görünür;
+  site sağlığı bunu {code}recommended{/code} olarak işaretler.
+::* bcrypt yolunda pepper, HMAC-SHA-384 ön karmasından geçer ve bcrypt'in 72 baytlık kesme sınırına takılmaz.
+::* Algoritmayı / parametreleri değiştirmek{b} eski kullanıcıların girişini engellemez{/b}: doğrulama, veritabanındaki karmanın kendi algoritmasına göre yürür.
+::* Eski karmalar başarılı girişte otomatik olarak yeniden yazılır ({code}upgrade => 'on_login'{/code}); pepper'sız eski karmalar da aynı yoldan gider.
+  {code}off{/code} yapılırsa geriye sadece kullanıcının kendi parolasını değiştirmesini beklemek kalır.
+::* {b}Denetleyicilerde {code}password_hash{/code} doğrudan çağırmayın{/b}, her şey {code}Nomen\Src\Password{/code} üzerinden yürüsün; yoksa algoritma değişince aradan kaçanlar olur.
+
+:: Pepper
+
+Pepper, düz metnin sonuna eklenir (Argon2id) ya da HMAC anahtarı olarak kullanılır (bcrypt); veritabanına kaydedilmez.
+
+::* {code}.env{/code} içindeki {code}APP_PEPPER{/code} (ya da {code}installed.php{/code} içindeki {code}pepper{/code}) olarak bulunur.
+::* {b}Kullanıcılar olduktan sonra asla değiştirmeyin{/b}: değiştirirseniz hiçbir parola doğrulanamaz ve geri alınamaz.
+::* Yapılandırılmamışsa, başlangıçta günlüğe {code}[SECURITY] APP_PEPPER 未配置{/code} yazılır.
+
+:: CSRF
+
+Tüm POST formları bir token taşır; {code}Csrf::field(){/code} üretir, {code}Csrf::verify(){/code} doğrular.
+
+::* Eklentilerin kendi POST işleme fonksiyonları {code}Csrf::verify(){/code} çağırmalıdır; yönlendirme katmanı bunu yapmaz.
+::* Sitenin API yazma modülleri de kendileri doğrulamalıdır (çekirdek yalnızca okuma izniyle ilgilenir).
+::* Yönetim panelindeki formlar {code}data-admin-ajax{/code} kullandığında token'ı dış katman devralır, ama{b} formda yine de {code}Csrf::field(){/code} bulunmalıdır{/b}.
+
+:: Giriş koruması
+
+::table
+| Yapılandırma | Varsayılan | Etkisi |
+| --- | --- | --- |
+| {code}login_captcha_threshold{/code} | 5 | Tek IP'nin dakikadaki giriş denemeleri bu değeri aşarsa CAPTCHA istenir |
+| {code}login_ip_hard_limit{/code} | 20 | Tek IP başına dakikada sert üst sınır; aşılınca doğrudan reddedilir |
+| {code}login_failed_method_ttl{/code} | 900 | «Bu yöntem az önce işe yaramadı» hatırlatmasının ne kadar süre tutulduğu |
+| {code}two_factor_pending_ttl{/code} | 600 | İkinci doğrulamayı bekleyen oturumun geçerlilik süresi |
+::end
+
+Sınırlama {b}IP{/b} bazında hesaplanır. Önünde CDN varsa gerçek IP iletilmelidir; yoksa tüm ofis aynı sınırlama kovasını paylaşır.
+
+:: API sınırlaması
+
+::table
+| Uç nokta | Sınır |
+| --- | --- |
+| {code}POST /oauth/token{/code} | dakikada 30 / IP |
+| {code}GET /api/userinfo{/code} | dakikada 60 / IP |
+| {code}GET /api/token-info{/code} | dakikada 30 / IP |
+| {code}GET /api/version{/code} | dakikada 60 / IP |
+| {code}GET /auth/<slug>/redirect{/code} | dakikada 120 / IP |
+::end
+
+Aşılınca 429 döner ve {code}Retry-After{/code} gönderilir.
+
+:: Oturumlar
+
+::table
+| Öğe | Değer |
+| --- | --- |
+| Giriş yapmamış ziyaretçi | {code}session_lifetime{/code} (2 saat) |
+| Giriş sonrası kayan süre | {code}login_ttl{/code} (30 gün, her ziyarette yenilenir) |
+| Giriş sonrası sert üst sınır | {code}login_max_ttl{/code} (90 gün, giriş anından itibaren sayılır) |
+| Ortak cihaz | tarayıcı oturum çerezi; tarayıcı kapanınca geçersiz olur |
+::end
+
+PHP'nin {code}gc_maxlifetime{/code} değeri 90 güne çıkarılır (PHP'de yalnızca genel olarak ayarlanabilir), bu yüzden anonim oturumların sunucu tarafı verileri de 90 gün kalır.
+
+:: Token'lar
+
+::* access / refresh token'lar{b} yalnızca karma olarak saklanır{/b}; düz metin yalnızca verildiği anda döner.
+::* Yetkilendirme kodu 10 dakika, access 1 saat, refresh 180 gün.
+::* Bir refresh, eski token'ı hemen geçersiz kılar (rotasyon).
+::* {code}sub{/code} her uygulama için üretilir; uygulamalar arasında hesap geçişi yapılamaz.
+
+:: Yanıt başlıkları
+
+{code}public/index.php{/code} içinde genel olarak ayarlanır:
+
+::code
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+::end
+
+HSTS nginx tarafından tek elden eklenir, kodda tekrarlanmaz. {b}CSP'yi satır içi betikleri yasaklayacak kadar sıkılaştırmayın{/b} — düzende yanıp sönmeyi (flash) önleyen satır içi betikler var,
+yoksa ekran beyaz kalır.
+
+:: Yükleme
+
+::* Avatar 135×135, 2 MB üst sınır, {code}public/assets/avatars/{/code} altına düşer.
+::* Kanıt belgeleri {code}public/assets/recovery/{/code} altına düşer; tek dosya 1 MB, en fazla 5 dosya.
+::* Eklenti statik kaynakları yalnızca beyaz listedeki türler (css/js/görsel/yazı tipi/json) için sunulur; yol {code}assets/{/code} dışına çıkamaz.
+::* {b}Yükleme dizini PHP çalıştıramamalı{/b}: {code}public/assets/*{/code} altındaki {code}.php{/code} dosyaları nginx tarafından reddedilmelidir.
+
+:: Hata ayıklama anahtarı
+
+{code}.env{/code} içindeki {code}APP_DEBUG{/code}: açıkken 500 sayfaları özel durum türünü, dosya satır numarasını ve çağrı yığınını gösterir.
+
+{b}Canlıda her zaman kapalıdır.{/b} Teslim etmeden önce kontrol edin:
+
+::code bash
+grep -i '^APP_DEBUG' .env
+::end
+
+:: Eklentiler ve skin'ler
+
+Eklentiler tam yetkili PHP olarak çalışır; skin şablonları da doğrudan {code}require{/code} edilir. {b}Üçüncü taraf bir eklenti kurmak, sitenin kod yetkisini ona devretmek demektir{/b};
+yalnızca güvendiğiniz şeyleri kurun. Çekirdeğin önemli değişmezleri (parola, ikinci koruma, kurtarma incelemesi){b} sonucu değiştirilebilen kancalara (hook) dönüştürülmez{/b}.
+
+:: Parola politikası
+
+Zorunlu karmaşıklık kuralları (uzunluk, karakter türleri) yoktur — bu tür kuralların gerçek faydası düşüktür, üstelik {code}Password1!{/code} gibi parolaları teşvik eder.
+Gerçekten işe yarayanlar:
+
+::* Argon2id (ana makine desteklemiyorsa bcrypt) + pepper;
+::* Giriş sınırlaması + CAPTCHA;
+::* İsteğe bağlı iki adımlı doğrulama;
+::* Hesap kurtarma akışının elle incelemeden geçmesi.
+
+Kendi kurallarınızı eklemek için doğrulamayı {code}handleRegister{/code} içine koyun; karma işlemi her zaman {code}Nomen\Src\Password{/code} üzerinden yürüsün,
+denetleyicilerde {code}password_hash{/code} doğrudan çağırmayın.
+
+:: Kendi kendine kontrol listesi
+
+::* [ ] {code}APP_PEPPER{/code} rastgele üretildi, yedeklendi ve hiç değiştirilmedi
+::* [ ] {code}APP_DEBUG{/code} canlıda kapalı
+::* [ ] CDN gerçek IP'yi iletiyor (sınırlama ancak o zaman anlamlı)
+::* [ ] Yükleme dizini PHP çalıştırmıyor
+::* [ ] Kurulu eklentiler / skin'ler güvenilir kaynaklardan
+::* [ ] İki adımlı doğrulama gerektiği gibi açık ve SMTP kullanılabilir
+::* [ ] Yedek dosyaları web root içinde değil
