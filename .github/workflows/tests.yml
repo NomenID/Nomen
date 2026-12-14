@@ -36,9 +36,6 @@ jobs:
       - name: Docs match code
         if: matrix.php == '8.3'
         run: |
-          # docs-internal/ 不进公开仓库，CI 里没有 docmeta 就跳过；本地和发版前仍会跑
           if [ -f docs-internal/docmeta/config.json ]; then
             php code-scripts/docgen.php --check
-          else
-            echo '跳过：docs-internal 不在公开仓库'
           fi
