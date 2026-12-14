@@ -315,7 +315,7 @@ Both shapes are accepted; the client decides which rules to use by whether `supp
 }
 ```
 
-`status` has only three values: `active` (releases continue normally), `maintenance` (security fixes only), and `eol` (no longer supported; may carry `last` pointing at the final version). Since 1.18, a branch can be described with just `active_until` / `security_until` (`YYYY-MM-DD`); the client computes the phase from the dates: past the security date means `eol`, past the feature date means `maintenance`, and the expiry day itself still counts as supported. An explicit `status: eol` ends support early; `status` is only used when there are no dates. `until` is equivalent to `security_until`, kept for older clients. Branches not listed are treated as `eol`.
+`status` has only three values: `active` (releases continue normally), `maintenance` (security fixes only), and `eol` (no longer supported; may carry `last` pointing at the final version). Since 1.20, a branch can be described with just `active_until` / `security_until` (`YYYY-MM-DD`); the client computes the phase from the dates: past the security date means `eol`, past the feature date means `maintenance`, and the expiry day itself still counts as supported. An explicit `status: eol` ends support early; `status` is only used when there are no dates. `until` is equivalent to `security_until`, kept for older clients. Branches not listed are treated as `eol`.
 
 How the client picks:
 

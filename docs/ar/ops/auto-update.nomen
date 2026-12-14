@@ -331,7 +331,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ::end
 
-{code}status{/code} له ثلاث قيم فقط: {code}active{/code} (إصدارات مستمرة بشكل طبيعي)، {code}maintenance{/code} (إصلاحات أمنية فقط)، و{code}eol{/code} (توقف الدعم؛ يمكن أن يحمل {code}last{/code} يشير إلى الإصدار الأخير). منذ 1.18 يمكن وصف الفرع بـ {code}active_until{/code} / {code}security_until{/code} فقط ({code}YYYY-MM-DD{/code})، ويحسب العميل المرحلة من التواريخ: تجاوز فترة الأمان يعني {code}eol{/code}، وتجاوز فترة الميزات يعني {code}maintenance{/code}، ويوم الانتهاء نفسه ما زال يُحسب مدعومًا. كتابة {code}status: eol{/code} صراحةً تنهي الدعم مبكرًا؛ و{code}status{/code} لا يُستخدم إلا عند غياب التواريخ. {code}until{/code} مكافئ لـ {code}security_until{/code}، ويُبقى للعملاء القدامى. الفروع غير المدرجة تُعامَل كـ {code}eol{/code}.
+{code}status{/code} له ثلاث قيم فقط: {code}active{/code} (إصدارات مستمرة بشكل طبيعي)، {code}maintenance{/code} (إصلاحات أمنية فقط)، و{code}eol{/code} (توقف الدعم؛ يمكن أن يحمل {code}last{/code} يشير إلى الإصدار الأخير). منذ 1.20 يمكن وصف الفرع بـ {code}active_until{/code} / {code}security_until{/code} فقط ({code}YYYY-MM-DD{/code})، ويحسب العميل المرحلة من التواريخ: تجاوز فترة الأمان يعني {code}eol{/code}، وتجاوز فترة الميزات يعني {code}maintenance{/code}، ويوم الانتهاء نفسه ما زال يُحسب مدعومًا. كتابة {code}status: eol{/code} صراحةً تنهي الدعم مبكرًا؛ و{code}status{/code} لا يُستخدم إلا عند غياب التواريخ. {code}until{/code} مكافئ لـ {code}security_until{/code}، ويُبقى للعملاء القدامى. الفروع غير المدرجة تُعامَل كـ {code}eol{/code}.
 
 كيف يختار العميل:
 

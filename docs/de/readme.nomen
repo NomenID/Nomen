@@ -181,7 +181,7 @@ Bei Websites mit aktivierten automatischen Updates erledigt das Backend diese Sc
 
 ::: Versionsunterstützung
 
-Seit 1.18 hat jede Nebenversion (x.y) einen festen Unterstützungszeitraum, gerechnet ab dem Veröffentlichungstag von x.y.0:
+Seit 1.20 hat jede Nebenversion (x.y) einen festen Unterstützungszeitraum, gerechnet ab dem Veröffentlichungstag von x.y.0:
 
 ::table
 | Phase | Erhaltene Updates | Dauer |

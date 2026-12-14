@@ -324,7 +324,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ::end
 
-{code}status{/code} فقط سه مقدار دارد: {code}active{/code} (انتشار عادی)، {code}maintenance{/code} (فقط رفع‌های امنیتی) و {code}eol{/code} (پایان پشتیبانی؛ می‌تواند {code}last{/code} داشته باشد که به آخرین نسخه اشاره می‌کند). از نسخه 1.18، شاخه می‌تواند فقط {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}) بنویسد و کلاینت مرحله را بر اساس تاریخ محاسبه می‌کند: گذشتن از مهلت امنیتی یعنی {code}eol{/code}، گذشتن از مهلت امکانات یعنی {code}maintenance{/code}، و در خود روز مهلت هنوز پشتیبان‌شده حساب می‌شود. نوشتن صریح {code}status: eol{/code} می‌تواند زودتر پایانش دهد؛ فقط وقتی تاریخ نباشد از {code}status{/code} استفاده می‌شود. {code}until{/code} معادل {code}security_until{/code} است و برای کلاینت‌های قدیمی نگه داشته می‌شود. شاخه‌هایی که فهرست نشده‌اند به‌عنوان {code}eol{/code} رفتار می‌شوند.
+{code}status{/code} فقط سه مقدار دارد: {code}active{/code} (انتشار عادی)، {code}maintenance{/code} (فقط رفع‌های امنیتی) و {code}eol{/code} (پایان پشتیبانی؛ می‌تواند {code}last{/code} داشته باشد که به آخرین نسخه اشاره می‌کند). از نسخه 1.20، شاخه می‌تواند فقط {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}) بنویسد و کلاینت مرحله را بر اساس تاریخ محاسبه می‌کند: گذشتن از مهلت امنیتی یعنی {code}eol{/code}، گذشتن از مهلت امکانات یعنی {code}maintenance{/code}، و در خود روز مهلت هنوز پشتیبان‌شده حساب می‌شود. نوشتن صریح {code}status: eol{/code} می‌تواند زودتر پایانش دهد؛ فقط وقتی تاریخ نباشد از {code}status{/code} استفاده می‌شود. {code}until{/code} معادل {code}security_until{/code} است و برای کلاینت‌های قدیمی نگه داشته می‌شود. شاخه‌هایی که فهرست نشده‌اند به‌عنوان {code}eol{/code} رفتار می‌شوند.
 
 کلاینت چطور انتخاب می‌کند:
 

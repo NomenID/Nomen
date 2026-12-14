@@ -179,7 +179,7 @@ Sui siti con aggiornamento automatico attivo, questi passaggi vengono completati
 
 ### Supporto delle versioni
 
-Dalla 1.18, ogni versione secondaria (x.y) ha un periodo di supporto fisso, calcolato dal giorno di rilascio di x.y.0:
+Dalla 1.20, ogni versione secondaria (x.y) ha un periodo di supporto fisso, calcolato dal giorno di rilascio di x.y.0:
 
 | Fase | Quali aggiornamenti riceve | Durata |
 | --- | --- | --- |

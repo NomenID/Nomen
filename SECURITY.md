@@ -8,7 +8,7 @@ Authentication bypass, privilege escalation, reading another account's data, XSS
 
 ## Supported scope
 
-Security updates cover versions still within their support period. From 1.18 on, each minor version (x.y) receives security fixes for 6 months after release, and regular fixes for the first 1 month as well; earlier versions are no longer fixed, unless a major vulnerability with wide impact shows up. Dates for each line are in [Version lifecycle](docs/ops/version-lifecycle.md).
+Security updates cover versions still within their support period. From 1.20 on, each minor version (x.y) receives security fixes for 6 months after release, and regular fixes for the first 1 month as well; earlier versions are no longer fixed, unless a major vulnerability with wide impact shows up. Dates for each line are in [Version lifecycle](docs/ops/version-lifecycle.md).
 
 ## After a fix
 

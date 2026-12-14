@@ -339,7 +339,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ::end
 
-{code}status{/code} 只有三个值：{code}active{/code}（正常发版）、{code}maintenance{/code}（只收安全修复）、{code}eol{/code}（停止支持，可带 {code}last{/code} 指向最后一版）。从 1.18 起，分支可以只写 {code}active_until{/code} / {code}security_until{/code}（{code}YYYY-MM-DD{/code}），客户端按日期现算阶段：安全期过了算 {code}eol{/code}，功能期过了算 {code}maintenance{/code}，到期日当天仍算支持。显式写 {code}status: eol{/code} 可以提前终止；没有日期时才用 {code}status{/code}。{code}until{/code} 等同于 {code}security_until{/code}，留给旧客户端。没列出来的分支按 {code}eol{/code} 处理。
+{code}status{/code} 只有三个值：{code}active{/code}（正常发版）、{code}maintenance{/code}（只收安全修复）、{code}eol{/code}（停止支持，可带 {code}last{/code} 指向最后一版）。从 1.20 起，分支可以只写 {code}active_until{/code} / {code}security_until{/code}（{code}YYYY-MM-DD{/code}），客户端按日期现算阶段：安全期过了算 {code}eol{/code}，功能期过了算 {code}maintenance{/code}，到期日当天仍算支持。显式写 {code}status: eol{/code} 可以提前终止；没有日期时才用 {code}status{/code}。{code}until{/code} 等同于 {code}security_until{/code}，留给旧客户端。没列出来的分支按 {code}eol{/code} 处理。
 
 客户端怎么挑：
 

@@ -179,7 +179,7 @@ En los sitios con actualizaciones automáticas activadas, estos pasos los hace e
 
 ### Soporte de versiones
 
-Desde 1.18, cada versión menor (x.y) tiene un período de soporte fijo, contado desde el día en que se publica x.y.0:
+Desde 1.20, cada versión menor (x.y) tiene un período de soporte fijo, contado desde el día en que se publica x.y.0:
 
 | Etapa | Qué recibe | Duración |
 | --- | --- | --- |

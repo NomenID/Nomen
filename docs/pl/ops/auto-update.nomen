@@ -324,7 +324,7 @@ Obie postacie są akceptowane; klient decyduje, których reguł użyć, na podst
 }
 ::end
 
-{code}status{/code} ma tylko trzy wartości: {code}active{/code} (wydania idą normalnie dalej), {code}maintenance{/code} (tylko poprawki bezpieczeństwa) i {code}eol{/code} (nie jest już wspierany; może nieść {code}last{/code} wskazujące ostatnią wersję). Od 1.18 gałąź można opisać samymi {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}); klient oblicza fazę z dat: po dacie bezpieczeństwa to {code}eol{/code}, po dacie funkcji {code}maintenance{/code}, a sam dzień wygaśnięcia wciąż liczy się jako wspierany. Jawne {code}status: eol{/code} kończy wsparcie wcześniej; {code}status{/code} jest używany tylko wtedy, gdy nie ma dat. {code}until{/code} jest równoważny {code}security_until{/code}, zachowany dla starszych klientów. Gałęzie niewymienione są traktowane jako {code}eol{/code}.
+{code}status{/code} ma tylko trzy wartości: {code}active{/code} (wydania idą normalnie dalej), {code}maintenance{/code} (tylko poprawki bezpieczeństwa) i {code}eol{/code} (nie jest już wspierany; może nieść {code}last{/code} wskazujące ostatnią wersję). Od 1.20 gałąź można opisać samymi {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}); klient oblicza fazę z dat: po dacie bezpieczeństwa to {code}eol{/code}, po dacie funkcji {code}maintenance{/code}, a sam dzień wygaśnięcia wciąż liczy się jako wspierany. Jawne {code}status: eol{/code} kończy wsparcie wcześniej; {code}status{/code} jest używany tylko wtedy, gdy nie ma dat. {code}until{/code} jest równoważny {code}security_until{/code}, zachowany dla starszych klientów. Gałęzie niewymienione są traktowane jako {code}eol{/code}.
 
 Jak wybiera klient:
 

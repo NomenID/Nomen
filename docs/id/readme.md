@@ -179,7 +179,7 @@ Untuk situs dengan pembaruan otomatis aktif, langkah-langkah ini diselesaikan se
 
 ### Dukungan versi
 
-Sejak 1.18, setiap versi minor (x.y) memiliki periode dukungan tetap, dihitung sejak hari rilis x.y.0:
+Sejak 1.20, setiap versi minor (x.y) memiliki periode dukungan tetap, dihitung sejak hari rilis x.y.0:
 
 | Tahap | Pembaruan yang diterima | Durasi |
 | --- | --- | --- |

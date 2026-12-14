@@ -315,7 +315,7 @@ Os dois formatos são reconhecidos; o cliente olha se `support` existe para esco
 }
 ```
 
-`status` tem só três valores: `active` (lançamentos normais), `maintenance` (só correções de segurança) e `eol` (suporte encerrado, pode trazer `last` apontando para a última versão). A partir da 1.18, um ramo pode conter apenas `active_until` / `security_until` (`YYYY-MM-DD`); o cliente calcula a fase pela data: passou da segurança, é `eol`; passou das funcionalidades, é `maintenance`; no próprio dia do vencimento, ainda conta como suportado. Escrever `status: eol` explicitamente pode encerrar antes; `status` só é usado quando não há datas. `until` equivale a `security_until`, deixado para clientes antigos. Ramos não listados são tratados como `eol`.
+`status` tem só três valores: `active` (lançamentos normais), `maintenance` (só correções de segurança) e `eol` (suporte encerrado, pode trazer `last` apontando para a última versão). A partir da 1.20, um ramo pode conter apenas `active_until` / `security_until` (`YYYY-MM-DD`); o cliente calcula a fase pela data: passou da segurança, é `eol`; passou das funcionalidades, é `maintenance`; no próprio dia do vencimento, ainda conta como suportado. Escrever `status: eol` explicitamente pode encerrar antes; `status` só é usado quando não há datas. `until` equivale a `security_until`, deixado para clientes antigos. Ramos não listados são tratados como `eol`.
 
 Como o cliente escolhe:
 

@@ -324,7 +324,7 @@ Os dois formatos são reconhecidos; o cliente olha se {code}support{/code} exist
 }
 ::end
 
-{code}status{/code} tem só três valores: {code}active{/code} (lançamentos normais), {code}maintenance{/code} (só correções de segurança) e {code}eol{/code} (suporte encerrado, pode trazer {code}last{/code} apontando para a última versão). A partir da 1.18, um ramo pode conter apenas {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}); o cliente calcula a fase pela data: passou da segurança, é {code}eol{/code}; passou das funcionalidades, é {code}maintenance{/code}; no próprio dia do vencimento, ainda conta como suportado. Escrever {code}status: eol{/code} explicitamente pode encerrar antes; {code}status{/code} só é usado quando não há datas. {code}until{/code} equivale a {code}security_until{/code}, deixado para clientes antigos. Ramos não listados são tratados como {code}eol{/code}.
+{code}status{/code} tem só três valores: {code}active{/code} (lançamentos normais), {code}maintenance{/code} (só correções de segurança) e {code}eol{/code} (suporte encerrado, pode trazer {code}last{/code} apontando para a última versão). A partir da 1.20, um ramo pode conter apenas {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}); o cliente calcula a fase pela data: passou da segurança, é {code}eol{/code}; passou das funcionalidades, é {code}maintenance{/code}; no próprio dia do vencimento, ainda conta como suportado. Escrever {code}status: eol{/code} explicitamente pode encerrar antes; {code}status{/code} só é usado quando não há datas. {code}until{/code} equivale a {code}security_until{/code}, deixado para clientes antigos. Ramos não listados são tratados como {code}eol{/code}.
 
 Como o cliente escolhe:
 

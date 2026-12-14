@@ -315,7 +315,7 @@ Cả hai dạng đều nhận; máy khách xem `support` có hay không để qu
 }
 ```
 
-`status` chỉ có ba giá trị: `active` (phát hành bình thường), `maintenance` (chỉ nhận sửa lỗi bảo mật), `eol` (ngừng hỗ trợ, có thể kèm `last` trỏ tới phiên bản cuối). Từ 1.18 trở đi, nhánh có thể chỉ ghi `active_until` / `security_until` (`YYYY-MM-DD`), máy khách tự tính giai đoạn theo ngày: hết hạn bảo mật tính là `eol`, hết hạn tính năng tính là `maintenance`, đúng ngày hết hạn vẫn tính là còn hỗ trợ. Ghi tường minh `status: eol` có thể kết thúc sớm; chỉ khi không có ngày mới dùng `status`. `until` tương đương `security_until`, để cho máy khách cũ. Nhánh không được liệt kê xử lý theo `eol`.
+`status` chỉ có ba giá trị: `active` (phát hành bình thường), `maintenance` (chỉ nhận sửa lỗi bảo mật), `eol` (ngừng hỗ trợ, có thể kèm `last` trỏ tới phiên bản cuối). Từ 1.20 trở đi, nhánh có thể chỉ ghi `active_until` / `security_until` (`YYYY-MM-DD`), máy khách tự tính giai đoạn theo ngày: hết hạn bảo mật tính là `eol`, hết hạn tính năng tính là `maintenance`, đúng ngày hết hạn vẫn tính là còn hỗ trợ. Ghi tường minh `status: eol` có thể kết thúc sớm; chỉ khi không có ngày mới dùng `status`. `until` tương đương `security_until`, để cho máy khách cũ. Nhánh không được liệt kê xử lý theo `eol`.
 
 Máy khách chọn thế nào:
 

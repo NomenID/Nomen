@@ -179,7 +179,7 @@ On sites with automatic updates enabled, these steps are done by the admin panel
 
 ### Version support
 
-From 1.18, every minor version (x.y) has a fixed support period, counted from the day x.y.0 is released:
+From 1.20, every minor version (x.y) has a fixed support period, counted from the day x.y.0 is released:
 
 | Stage | What it receives | Duration |
 | --- | --- | --- |

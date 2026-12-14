@@ -316,7 +316,7 @@ Kedua bentuk dikenali; klien melihat ada tidaknya `support` untuk menentukan atu
 }
 ```
 
-`status` hanya punya tiga nilai: `active` (rilis normal), `maintenance` (hanya menerima perbaikan keamanan), dan `eol` (dukungan berhenti, bisa membawa `last` yang menunjuk versi terakhir). Sejak 1.18, cabang boleh hanya menulis `active_until` / `security_until` (`YYYY-MM-DD`); klien menghitung fase dari tanggal: setelah masa keamanan lewat dianggap `eol`, setelah masa fitur lewat dianggap `maintenance`; pada hari tanggal berakhirnya pun masih dianggap didukung. Menulis `status: eol` secara eksplisit bisa mengakhirinya lebih awal; `status` hanya dipakai saat tidak ada tanggal. `until` setara dengan `security_until`, untuk klien lama. Cabang yang tidak tercantum diperlakukan sebagai `eol`.
+`status` hanya punya tiga nilai: `active` (rilis normal), `maintenance` (hanya menerima perbaikan keamanan), dan `eol` (dukungan berhenti, bisa membawa `last` yang menunjuk versi terakhir). Sejak 1.20, cabang boleh hanya menulis `active_until` / `security_until` (`YYYY-MM-DD`); klien menghitung fase dari tanggal: setelah masa keamanan lewat dianggap `eol`, setelah masa fitur lewat dianggap `maintenance`; pada hari tanggal berakhirnya pun masih dianggap didukung. Menulis `status: eol` secara eksplisit bisa mengakhirinya lebih awal; `status` hanya dipakai saat tidak ada tanggal. `until` setara dengan `security_until`, untuk klien lama. Cabang yang tidak tercantum diperlakukan sebagai `eol`.
 
 Cara klien memilih:
 

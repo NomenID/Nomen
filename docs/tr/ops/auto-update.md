@@ -315,7 +315,7 @@ Her iki biçim de tanınır; istemci `support` olup olmadığına bakarak hangi 
 }
 ```
 
-`status` yalnızca üç değer alır: `active` (normal yayın), `maintenance` (yalnızca güvenlik düzeltmeleri), `eol` (destek sona erdi; `last` ile son sürüm gösterilebilir). 1.18'den itibaren bir dal yalnızca `active_until` / `security_until` (`YYYY-MM-DD`) yazabilir; istemci aşamayı tarihten hesaplar: güvenlik dönemi geçtiyse `eol`, özellik dönemi geçtiyse `maintenance` sayılır; bitiş tarihinin kendisi hâlâ destek sayılır. Açıkça `status: eol` yazmak erken sonlandırır; `status` yalnızca tarih yokken kullanılır. `until`, `security_until` ile eşdeğerdir ve eski istemciler için korunur. Listede olmayan dallar `eol` olarak ele alınır.
+`status` yalnızca üç değer alır: `active` (normal yayın), `maintenance` (yalnızca güvenlik düzeltmeleri), `eol` (destek sona erdi; `last` ile son sürüm gösterilebilir). 1.20'den itibaren bir dal yalnızca `active_until` / `security_until` (`YYYY-MM-DD`) yazabilir; istemci aşamayı tarihten hesaplar: güvenlik dönemi geçtiyse `eol`, özellik dönemi geçtiyse `maintenance` sayılır; bitiş tarihinin kendisi hâlâ destek sayılır. Açıkça `status: eol` yazmak erken sonlandırır; `status` yalnızca tarih yokken kullanılır. `until`, `security_until` ile eşdeğerdir ve eski istemciler için korunur. Listede olmayan dallar `eol` olarak ele alınır.
 
 İstemci nasıl seçer:
 

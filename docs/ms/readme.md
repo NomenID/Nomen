@@ -179,7 +179,7 @@ Untuk tapak yang menghidupkan kemas kini automatik, langkah-langkah ini akan dis
 
 ### Sokongan versi
 
-Sejak 1.18, setiap versi minor(x.y) mempunyai tempoh sokongan tetap, dikira dari hari x.y.0 dikeluarkan:
+Sejak 1.20, setiap versi minor(x.y) mempunyai tempoh sokongan tetap, dikira dari hari x.y.0 dikeluarkan:
 
 | Fasa | Kemas kini yang diterima | Tempoh |
 | --- | --- | --- |

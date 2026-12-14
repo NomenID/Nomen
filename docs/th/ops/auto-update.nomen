@@ -339,7 +339,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ::end
 
-{code}status{/code} มีเพียงสามค่า: {code}active{/code} (เผยแพร่ตามปกติ), {code}maintenance{/code} (รับเฉพาะการแก้ไขความปลอดภัย), {code}eol{/code} (หยุดรองรับ อาจมี {code}last{/code} ชี้ไปที่เวอร์ชันสุดท้าย) ตั้งแต่ 1.18 เป็นต้นไป สาขาสามารถเขียนแค่ {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}) ไคลเอนต์คำนวณระยะตามวันที่: เกินช่วงความปลอดภัยถือเป็น {code}eol{/code} เกินช่วงฟีเจอร์ถือเป็น {code}maintenance{/code} วันที่ครบกำหนดยังถือว่าสนับสนุน เขียน {code}status: eol{/code} อย่างชัดเจนเพื่อยุติก่อนกำหนด; เฉพาะเมื่อไม่มีวันที่จึงใช้ {code}status{/code} {code}until{/code} เทียบเท่า {code}security_until{/code} เก็บไว้สำหรับไคลเอนต์เก่า สาขาที่ไม่ถูกระบุจะจัดการเป็น {code}eol{/code}
+{code}status{/code} มีเพียงสามค่า: {code}active{/code} (เผยแพร่ตามปกติ), {code}maintenance{/code} (รับเฉพาะการแก้ไขความปลอดภัย), {code}eol{/code} (หยุดรองรับ อาจมี {code}last{/code} ชี้ไปที่เวอร์ชันสุดท้าย) ตั้งแต่ 1.20 เป็นต้นไป สาขาสามารถเขียนแค่ {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}) ไคลเอนต์คำนวณระยะตามวันที่: เกินช่วงความปลอดภัยถือเป็น {code}eol{/code} เกินช่วงฟีเจอร์ถือเป็น {code}maintenance{/code} วันที่ครบกำหนดยังถือว่าสนับสนุน เขียน {code}status: eol{/code} อย่างชัดเจนเพื่อยุติก่อนกำหนด; เฉพาะเมื่อไม่มีวันที่จึงใช้ {code}status{/code} {code}until{/code} เทียบเท่า {code}security_until{/code} เก็บไว้สำหรับไคลเอนต์เก่า สาขาที่ไม่ถูกระบุจะจัดการเป็น {code}eol{/code}
 
 ไคลเอนต์เลือกอย่างไร:
 

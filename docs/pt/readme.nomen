@@ -181,7 +181,7 @@ Em sites com atualização automática ativada, o painel conclui esses passos so
 
 ::: Suporte a versões
 
-Desde a 1.18, cada versão secundária (x.y) tem um ciclo de suporte fixo, contado a partir do dia do lançamento da x.y.0:
+Desde a 1.20, cada versão secundária (x.y) tem um ciclo de suporte fixo, contado a partir do dia do lançamento da x.y.0:
 
 ::table
 | Fase | O que recebe | Duração |

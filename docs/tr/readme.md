@@ -179,7 +179,7 @@ Otomatik güncelleme açık olan sitelerde bu adımları yönetim paneli kendisi
 
 ### Sürüm desteği
 
-1.18'den itibaren her ara sürümün (x.y) sabit bir destek süresi vardır ve x.y.0'ın yayımlandığı günden itibaren sayılır:
+1.20'den itibaren her ara sürümün (x.y) sabit bir destek süresi vardır ve x.y.0'ın yayımlandığı günden itibaren sayılır:
 
 | Aşama | Neleri alır | Süre |
 | --- | --- | --- |

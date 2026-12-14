@@ -315,7 +315,7 @@ Les deux formes sont reconnues ; le client regarde si `support` est présent pou
 }
 ```
 
-`status` n'a que trois valeurs : `active` (publication normale), `maintenance` (seuls les correctifs de sécurité sont acceptés) et `eol` (fin de support, pouvant porter `last` pointant vers la dernière version). À partir de la 1.18, une branche peut n'écrire que `active_until` / `security_until` (`YYYY-MM-DD`) ; le client calcule la phase d'après la date : passé la période de sécurité, c'est `eol` ; passé la période des fonctionnalités, c'est `maintenance` ; le jour même de l'échéance, c'est encore considéré comme supporté. Écrire explicitement `status: eol` permet de terminer plus tôt ; ce n'est que sans date que `status` est utilisé. `until` équivaut à `security_until`, conservé pour les clients anciens. Les branches non listées sont traitées comme `eol`.
+`status` n'a que trois valeurs : `active` (publication normale), `maintenance` (seuls les correctifs de sécurité sont acceptés) et `eol` (fin de support, pouvant porter `last` pointant vers la dernière version). À partir de la 1.20, une branche peut n'écrire que `active_until` / `security_until` (`YYYY-MM-DD`) ; le client calcule la phase d'après la date : passé la période de sécurité, c'est `eol` ; passé la période des fonctionnalités, c'est `maintenance` ; le jour même de l'échéance, c'est encore considéré comme supporté. Écrire explicitement `status: eol` permet de terminer plus tôt ; ce n'est que sans date que `status` est utilisé. `until` équivaut à `security_until`, conservé pour les clients anciens. Les branches non listées sont traitées comme `eol`.
 
 Comment le client choisit :
 

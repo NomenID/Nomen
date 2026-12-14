@@ -315,7 +315,7 @@ Se aceptan ambas formas; el cliente decide qué conjunto de reglas usar según s
 }
 ```
 
-`status` solo tiene tres valores: `active` (publicación normal), `maintenance` (solo correcciones de seguridad) y `eol` (fin de soporte; puede llevar `last` apuntando a la última versión). Desde 1.18, una rama puede escribir solo `active_until` / `security_until` (`YYYY-MM-DD`) y el cliente calcula la fase según la fecha: pasada la fecha de seguridad es `eol`, pasada la de funcionalidad es `maintenance`, y el mismo día de la fecha límite aún cuenta como soportada. Escribir explícitamente `status: eol` puede terminarla antes; `status` solo se usa cuando no hay fechas. `until` equivale a `security_until` y se deja para los clientes antiguos. Las ramas no listadas se tratan como `eol`.
+`status` solo tiene tres valores: `active` (publicación normal), `maintenance` (solo correcciones de seguridad) y `eol` (fin de soporte; puede llevar `last` apuntando a la última versión). Desde 1.20, una rama puede escribir solo `active_until` / `security_until` (`YYYY-MM-DD`) y el cliente calcula la fase según la fecha: pasada la fecha de seguridad es `eol`, pasada la de funcionalidad es `maintenance`, y el mismo día de la fecha límite aún cuenta como soportada. Escribir explícitamente `status: eol` puede terminarla antes; `status` solo se usa cuando no hay fechas. `until` equivale a `security_until` y se deja para los clientes antiguos. Las ramas no listadas se tratan como `eol`.
 
 Cómo elige el cliente:
 

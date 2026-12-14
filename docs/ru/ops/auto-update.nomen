@@ -324,7 +324,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ::end
 
-У {code}status{/code} только три значения: {code}active{/code} (обычные релизы), {code}maintenance{/code} (только исправления безопасности), {code}eol{/code} (поддержка прекращена; может нести {code}last{/code}, указывающий на последнюю версию). Начиная с 1.18 ветка может содержать только {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}), и клиент считает фазу по дате: после окончания безопасности — {code}eol{/code}, после окончания функций — {code}maintenance{/code}, в сам день окончания поддержка ещё действует. Явный {code}status: eol{/code} позволяет завершить раньше; {code}status{/code} используется только когда дат нет. {code}until{/code} равнозначен {code}security_until{/code} и оставлен для старых клиентов. Неназванные ветки трактуются как {code}eol{/code}.
+У {code}status{/code} только три значения: {code}active{/code} (обычные релизы), {code}maintenance{/code} (только исправления безопасности), {code}eol{/code} (поддержка прекращена; может нести {code}last{/code}, указывающий на последнюю версию). Начиная с 1.20 ветка может содержать только {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}), и клиент считает фазу по дате: после окончания безопасности — {code}eol{/code}, после окончания функций — {code}maintenance{/code}, в сам день окончания поддержка ещё действует. Явный {code}status: eol{/code} позволяет завершить раньше; {code}status{/code} используется только когда дат нет. {code}until{/code} равнозначен {code}security_until{/code} и оставлен для старых клиентов. Неназванные ветки трактуются как {code}eol{/code}.
 
 Как выбирает клиент:
 

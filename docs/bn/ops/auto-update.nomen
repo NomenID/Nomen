@@ -331,7 +331,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ::end
 
-{code}status{/code} এর মাত্র তিনটি মান: {code}active{/code} (স্বাভাবিক রিলিজ চলতে থাকে), {code}maintenance{/code} (শুধু নিরাপত্তা ফিক্স), এবং {code}eol{/code} (সমর্থন বন্ধ; {code}last{/code} থাকতে পারে যা শেষ সংস্করণ নির্দেশ করে)। 1.18 থেকে শাখা শুধু {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}) লিখে বোঝানো যায়; ক্লায়েন্ট তারিখ দেখে পর্যায় হিসাব করে: নিরাপত্তা সময় পেরিয়ে গেলে {code}eol{/code}, বৈশিষ্ট্য সময় পেরিয়ে গেলে {code}maintenance{/code}, আর শেষ দিনটি এখনও সাপোর্টেড ধরা হয়। স্পষ্টভাবে {code}status: eol{/code} লিখলে আগে শেষ করা যায়; তারিখ না থাকলেই শুধু {code}status{/code} ব্যবহার হয়। {code}until{/code} হলো {code}security_until{/code} এর সমতুল্য, পুরনো ক্লায়েন্টদের জন্য রাখা। তালিকাভুক্ত নয় এমন শাখা {code}eol{/code} হিসেবে গণ্য হয়।
+{code}status{/code} এর মাত্র তিনটি মান: {code}active{/code} (স্বাভাবিক রিলিজ চলতে থাকে), {code}maintenance{/code} (শুধু নিরাপত্তা ফিক্স), এবং {code}eol{/code} (সমর্থন বন্ধ; {code}last{/code} থাকতে পারে যা শেষ সংস্করণ নির্দেশ করে)। 1.20 থেকে শাখা শুধু {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}) লিখে বোঝানো যায়; ক্লায়েন্ট তারিখ দেখে পর্যায় হিসাব করে: নিরাপত্তা সময় পেরিয়ে গেলে {code}eol{/code}, বৈশিষ্ট্য সময় পেরিয়ে গেলে {code}maintenance{/code}, আর শেষ দিনটি এখনও সাপোর্টেড ধরা হয়। স্পষ্টভাবে {code}status: eol{/code} লিখলে আগে শেষ করা যায়; তারিখ না থাকলেই শুধু {code}status{/code} ব্যবহার হয়। {code}until{/code} হলো {code}security_until{/code} এর সমতুল্য, পুরনো ক্লায়েন্টদের জন্য রাখা। তালিকাভুক্ত নয় এমন শাখা {code}eol{/code} হিসেবে গণ্য হয়।
 
 ক্লায়েন্ট কীভাবে বাছাই করে:
 

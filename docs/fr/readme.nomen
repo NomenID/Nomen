@@ -181,7 +181,7 @@ Sur les sites où les mises à jour automatiques sont activées, ces étapes son
 
 ::: Prise en charge des versions
 
-Depuis la 1.18, chaque version mineure (x.y) a une période de prise en charge fixe, à compter du jour de la sortie de x.y.0 :
+Depuis la 1.20, chaque version mineure (x.y) a une période de prise en charge fixe, à compter du jour de la sortie de x.y.0 :
 
 ::table
 | Phase | Mises à jour incluses | Durée |

@@ -179,7 +179,7 @@ Trên trang đã bật tự động cập nhật, các bước này bảng quả
 
 ### Hỗ trợ phiên bản
 
-Từ 1.18, mỗi phiên bản phụ (x.y) có chu kỳ hỗ trợ cố định, tính từ ngày phát hành x.y.0:
+Từ 1.20, mỗi phiên bản phụ (x.y) có chu kỳ hỗ trợ cố định, tính từ ngày phát hành x.y.0:
 
 | Giai đoạn | Nhận cập nhật gì | Thời hạn |
 | --- | --- | --- |

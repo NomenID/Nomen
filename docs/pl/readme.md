@@ -179,7 +179,7 @@ Na witrynach z włączonymi automatycznymi aktualizacjami panel administracyjny 
 
 ### Wsparcie wersji
 
-Od wersji 1.18 każda wersja pomocnicza (x.y) ma stały okres wsparcia, liczony od dnia wydania x.y.0:
+Od wersji 1.20 każda wersja pomocnicza (x.y) ma stały okres wsparcia, liczony od dnia wydania x.y.0:
 
 | Etap | Co obejmuje | Czas trwania |
 | --- | --- | --- |

@@ -339,7 +339,7 @@ Her iki biçim de tanınır; istemci {code}support{/code} olup olmadığına bak
 }
 ::end
 
-{code}status{/code} yalnızca üç değer alır: {code}active{/code} (normal yayın), {code}maintenance{/code} (yalnızca güvenlik düzeltmeleri), {code}eol{/code} (destek sona erdi; {code}last{/code} ile son sürüm gösterilebilir). 1.18'den itibaren bir dal yalnızca {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}) yazabilir; istemci aşamayı tarihten hesaplar: güvenlik dönemi geçtiyse {code}eol{/code}, özellik dönemi geçtiyse {code}maintenance{/code} sayılır; bitiş tarihinin kendisi hâlâ destek sayılır. Açıkça {code}status: eol{/code} yazmak erken sonlandırır; {code}status{/code} yalnızca tarih yokken kullanılır. {code}until{/code}, {code}security_until{/code} ile eşdeğerdir ve eski istemciler için korunur. Listede olmayan dallar {code}eol{/code} olarak ele alınır.
+{code}status{/code} yalnızca üç değer alır: {code}active{/code} (normal yayın), {code}maintenance{/code} (yalnızca güvenlik düzeltmeleri), {code}eol{/code} (destek sona erdi; {code}last{/code} ile son sürüm gösterilebilir). 1.20'den itibaren bir dal yalnızca {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}) yazabilir; istemci aşamayı tarihten hesaplar: güvenlik dönemi geçtiyse {code}eol{/code}, özellik dönemi geçtiyse {code}maintenance{/code} sayılır; bitiş tarihinin kendisi hâlâ destek sayılır. Açıkça {code}status: eol{/code} yazmak erken sonlandırır; {code}status{/code} yalnızca tarih yokken kullanılır. {code}until{/code}, {code}security_until{/code} ile eşdeğerdir ve eski istemciler için korunur. Listede olmayan dallar {code}eol{/code} olarak ele alınır.
 
 İstemci nasıl seçer:
 

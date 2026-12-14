@@ -315,7 +315,7 @@ Kedua-dua bentuk diterima; klien melihat sama ada `support` wujud untuk menentuk
 }
 ```
 
-`status` hanya mempunyai tiga nilai: `active` (keluaran normal), `maintenance` (hanya menerima pembetulan keselamatan), `eol` (sokongan tamat, boleh membawa `last` menunjuk ke versi terakhir). Mulai 1.18, cawangan boleh hanya menulis `active_until` / `security_until` (`YYYY-MM-DD`); klien mengira fasa berdasarkan tarikh dengan serta-merta: selepas tempoh keselamatan tamat dikira `eol`, selepas tempoh ciri tamat dikira `maintenance`, dan hari tarikh tamat masih dianggap disokong. Menulis `status: eol` secara eksplisit boleh menamatkan lebih awal; `status` hanya digunakan apabila tiada tarikh. `until` bersamaan dengan `security_until`, ditinggalkan untuk klien lama. Cawangan yang tidak disenaraikan dikendalikan sebagai `eol`.
+`status` hanya mempunyai tiga nilai: `active` (keluaran normal), `maintenance` (hanya menerima pembetulan keselamatan), `eol` (sokongan tamat, boleh membawa `last` menunjuk ke versi terakhir). Mulai 1.20, cawangan boleh hanya menulis `active_until` / `security_until` (`YYYY-MM-DD`); klien mengira fasa berdasarkan tarikh dengan serta-merta: selepas tempoh keselamatan tamat dikira `eol`, selepas tempoh ciri tamat dikira `maintenance`, dan hari tarikh tamat masih dianggap disokong. Menulis `status: eol` secara eksplisit boleh menamatkan lebih awal; `status` hanya digunakan apabila tiada tarikh. `until` bersamaan dengan `security_until`, ditinggalkan untuk klien lama. Cawangan yang tidak disenaraikan dikendalikan sebagai `eol`.
 
 Bagaimana klien memilih:
 

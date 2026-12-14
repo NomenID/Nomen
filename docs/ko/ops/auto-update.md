@@ -315,7 +315,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ```
 
-`status`에는 세 가지 값만 있습니다: `active`(정상 발표), `maintenance`(보안 수정만 받음), `eol`(지원 종료, `last`로 마지막 버전을 가리킬 수 있음). 1.18부터 분기는 `active_until` / `security_until`(`YYYY-MM-DD`)만 쓸 수 있으며, 클라이언트가 날짜에 따라 단계를 그때 계산합니다: 보안 기간이 지나면 `eol`, 기능 기간이 지나면 `maintenance`로 계산하고, 만료일 당일은 여전히 지원 중으로 봅니다. `status: eol`을 명시적으로 쓰면 일찍 종료할 수 있습니다. 날짜가 없을 때만 `status`를 사용합니다. `until`은 `security_until`과 동일하며, 이전 클라이언트를 위해 남겨둔 것입니다. 나열되지 않은 분기는 `eol`로 처리합니다.
+`status`에는 세 가지 값만 있습니다: `active`(정상 발표), `maintenance`(보안 수정만 받음), `eol`(지원 종료, `last`로 마지막 버전을 가리킬 수 있음). 1.20부터 분기는 `active_until` / `security_until`(`YYYY-MM-DD`)만 쓸 수 있으며, 클라이언트가 날짜에 따라 단계를 그때 계산합니다: 보안 기간이 지나면 `eol`, 기능 기간이 지나면 `maintenance`로 계산하고, 만료일 당일은 여전히 지원 중으로 봅니다. `status: eol`을 명시적으로 쓰면 일찍 종료할 수 있습니다. 날짜가 없을 때만 `status`를 사용합니다. `until`은 `security_until`과 동일하며, 이전 클라이언트를 위해 남겨둔 것입니다. 나열되지 않은 분기는 `eol`로 처리합니다.
 
 클라이언트는 어떻게 고르나:
 

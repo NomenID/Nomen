@@ -315,7 +315,7 @@ Beide vormen worden geaccepteerd; de client bepaalt aan de hand van de aanwezigh
 }
 ```
 
-`status` heeft maar drie waarden: `active` (releases gaan normaal door), `maintenance` (alleen beveiligingsfixes) en `eol` (niet langer ondersteund; mag `last` dragen dat naar de laatste versie wijst). Sinds 1.18 kan een branch worden beschreven met alleen `active_until` / `security_until` (`YYYY-MM-DD`); de client berekent de fase uit de datums: na de beveiligingsdatum is het `eol`, na de functionele datum `maintenance`, en de vervaldag zelf telt nog als ondersteund. Een expliciet `status: eol` beëindigt de ondersteuning vroeg; `status` wordt alleen gebruikt als er geen datums zijn. `until` is gelijk aan `security_until`, bewaard voor oudere clients. Niet vermelde branches worden als `eol` behandeld.
+`status` heeft maar drie waarden: `active` (releases gaan normaal door), `maintenance` (alleen beveiligingsfixes) en `eol` (niet langer ondersteund; mag `last` dragen dat naar de laatste versie wijst). Sinds 1.20 kan een branch worden beschreven met alleen `active_until` / `security_until` (`YYYY-MM-DD`); de client berekent de fase uit de datums: na de beveiligingsdatum is het `eol`, na de functionele datum `maintenance`, en de vervaldag zelf telt nog als ondersteund. Een expliciet `status: eol` beëindigt de ondersteuning vroeg; `status` wordt alleen gebruikt als er geen datums zijn. `until` is gelijk aan `security_until`, bewaard voor oudere clients. Niet vermelde branches worden als `eol` behandeld.
 
 Hoe kiest de client:
 

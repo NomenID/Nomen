@@ -339,7 +339,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ::end
 
-{code}status{/code} 只有三個值：{code}active{/code}（正常發版）、{code}maintenance{/code}（只收安全修復）、{code}eol{/code}（停止支援，可帶 {code}last{/code} 指向最後一版）。從 1.18 起，分支可以只寫 {code}active_until{/code} / {code}security_until{/code}（{code}YYYY-MM-DD{/code}），用戶端依日期現算階段：安全期過了算 {code}eol{/code}，功能期過了算 {code}maintenance{/code}，到期日當天仍算支援。顯式寫 {code}status: eol{/code} 可以提前終止；沒有日期時才用 {code}status{/code}。{code}until{/code} 等同於 {code}security_until{/code}，留給舊用戶端。沒列出來的分支依 {code}eol{/code} 處理。
+{code}status{/code} 只有三個值：{code}active{/code}（正常發版）、{code}maintenance{/code}（只收安全修復）、{code}eol{/code}（停止支援，可帶 {code}last{/code} 指向最後一版）。從 1.20 起，分支可以只寫 {code}active_until{/code} / {code}security_until{/code}（{code}YYYY-MM-DD{/code}），用戶端依日期現算階段：安全期過了算 {code}eol{/code}，功能期過了算 {code}maintenance{/code}，到期日當天仍算支援。顯式寫 {code}status: eol{/code} 可以提前終止；沒有日期時才用 {code}status{/code}。{code}until{/code} 等同於 {code}security_until{/code}，留給舊用戶端。沒列出來的分支依 {code}eol{/code} 處理。
 
 用戶端怎麼挑：
 

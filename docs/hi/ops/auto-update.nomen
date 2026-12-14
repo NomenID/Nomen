@@ -339,7 +339,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ::end
 
-{code}status{/code} के सिर्फ़ तीन मान हैं: {code}active{/code} (सामान्य रिलीज़), {code}maintenance{/code} (सिर्फ़ सुरक्षा सुधार) और {code}eol{/code} (समर्थन बंद; {code}last{/code} के साथ आख़िरी संस्करण की ओर इंगित किया जा सकता है)। 1.18 से ब्रांच में सिर्फ़ {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}) लिखा जा सकता है; क्लाइंट तारीख से चरण अपने आप निकालता है: सुरक्षा अवधि बीतने पर {code}eol{/code}, फ़ीचर अवधि बीतने पर {code}maintenance{/code}; अंतिम तिथि वाले दिन भी समर्थित माना जाता है। साफ़ तौर पर {code}status: eol{/code} लिखकर पहले समाप्त किया जा सकता है; तारीख न होने पर ही {code}status{/code} इस्तेमाल होता है। {code}until{/code} का अर्थ {code}security_until{/code} के बराबर है, पुराने क्लाइंट के लिए रखा गया है। सूची में न दिखने वाली ब्रांच {code}eol{/code} मानी जाती है।
+{code}status{/code} के सिर्फ़ तीन मान हैं: {code}active{/code} (सामान्य रिलीज़), {code}maintenance{/code} (सिर्फ़ सुरक्षा सुधार) और {code}eol{/code} (समर्थन बंद; {code}last{/code} के साथ आख़िरी संस्करण की ओर इंगित किया जा सकता है)। 1.20 से ब्रांच में सिर्फ़ {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}) लिखा जा सकता है; क्लाइंट तारीख से चरण अपने आप निकालता है: सुरक्षा अवधि बीतने पर {code}eol{/code}, फ़ीचर अवधि बीतने पर {code}maintenance{/code}; अंतिम तिथि वाले दिन भी समर्थित माना जाता है। साफ़ तौर पर {code}status: eol{/code} लिखकर पहले समाप्त किया जा सकता है; तारीख न होने पर ही {code}status{/code} इस्तेमाल होता है। {code}until{/code} का अर्थ {code}security_until{/code} के बराबर है, पुराने क्लाइंट के लिए रखा गया है। सूची में न दिखने वाली ब्रांच {code}eol{/code} मानी जाती है।
 
 क्लाइंट कैसे चुनता है:
 

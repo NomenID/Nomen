@@ -339,7 +339,7 @@ PHP 環境に CA 証明書が入っていないと、サーバー自身の公開
 }
 ::end
 
-{code}status{/code} は 3 つの値だけです：{code}active{/code}（通常リリース）、{code}maintenance{/code}（セキュリティ修正のみ）、{code}eol{/code}（サポート終了。{code}last{/code} で最終版を指せます）。1.18 以降、ブランチは {code}active_until{/code} / {code}security_until{/code}（{code}YYYY-MM-DD{/code}）だけを書けば、クライアントが日付から段階を計算します：セキュリティ期間を過ぎたら {code}eol{/code}、機能期間を過ぎたら {code}maintenance{/code}、期限当日はまだサポート中です。明示的に {code}status: eol{/code} と書けば早期終了できます。日付がないときだけ {code}status{/code} を使います。{code}until{/code} は {code}security_until{/code} と同じで、旧クライアント用に残されています。一覧にないブランチは {code}eol{/code} として扱われます。
+{code}status{/code} は 3 つの値だけです：{code}active{/code}（通常リリース）、{code}maintenance{/code}（セキュリティ修正のみ）、{code}eol{/code}（サポート終了。{code}last{/code} で最終版を指せます）。1.20 以降、ブランチは {code}active_until{/code} / {code}security_until{/code}（{code}YYYY-MM-DD{/code}）だけを書けば、クライアントが日付から段階を計算します：セキュリティ期間を過ぎたら {code}eol{/code}、機能期間を過ぎたら {code}maintenance{/code}、期限当日はまだサポート中です。明示的に {code}status: eol{/code} と書けば早期終了できます。日付がないときだけ {code}status{/code} を使います。{code}until{/code} は {code}security_until{/code} と同じで、旧クライアント用に残されています。一覧にないブランチは {code}eol{/code} として扱われます。
 
 クライアントの選び方：
 

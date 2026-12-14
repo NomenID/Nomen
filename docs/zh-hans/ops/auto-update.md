@@ -315,7 +315,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ```
 
-`status` 只有三个值：`active`（正常发版）、`maintenance`（只收安全修复）、`eol`（停止支持，可带 `last` 指向最后一版）。从 1.18 起，分支可以只写 `active_until` / `security_until`（`YYYY-MM-DD`），客户端按日期现算阶段：安全期过了算 `eol`，功能期过了算 `maintenance`，到期日当天仍算支持。显式写 `status: eol` 可以提前终止；没有日期时才用 `status`。`until` 等同于 `security_until`，留给旧客户端。没列出来的分支按 `eol` 处理。
+`status` 只有三个值：`active`（正常发版）、`maintenance`（只收安全修复）、`eol`（停止支持，可带 `last` 指向最后一版）。从 1.20 起，分支可以只写 `active_until` / `security_until`（`YYYY-MM-DD`），客户端按日期现算阶段：安全期过了算 `eol`，功能期过了算 `maintenance`，到期日当天仍算支持。显式写 `status: eol` 可以提前终止；没有日期时才用 `status`。`until` 等同于 `security_until`，留给旧客户端。没列出来的分支按 `eol` 处理。
 
 客户端怎么挑：
 

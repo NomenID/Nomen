@@ -315,7 +315,7 @@ Beide Formen werden erkannt; der Client entscheidet anhand des Vorhandenseins vo
 }
 ```
 
-`status` hat nur drei Werte: `active` (normale Releases), `maintenance` (nur Sicherheitskorrekturen), `eol` (Unterstützung beendet; `last` kann auf die letzte Version zeigen). Ab 1.18 kann ein Branch nur `active_until` / `security_until` (`YYYY-MM-DD`) angeben; der Client berechnet die Phase aus dem Datum: nach Ablauf der Sicherheitsfrist gilt `eol`, nach Ablauf der Funktionsfrist `maintenance`; am Stichtag selbst gilt noch Unterstützung. Ein explizites `status: eol` kann früher beenden; nur ohne Datum wird `status` verwendet. `until` ist gleichbedeutend mit `security_until` und bleibt für alte Clients. Nicht aufgeführte Branches werden als `eol` behandelt.
+`status` hat nur drei Werte: `active` (normale Releases), `maintenance` (nur Sicherheitskorrekturen), `eol` (Unterstützung beendet; `last` kann auf die letzte Version zeigen). Ab 1.20 kann ein Branch nur `active_until` / `security_until` (`YYYY-MM-DD`) angeben; der Client berechnet die Phase aus dem Datum: nach Ablauf der Sicherheitsfrist gilt `eol`, nach Ablauf der Funktionsfrist `maintenance`; am Stichtag selbst gilt noch Unterstützung. Ein explizites `status: eol` kann früher beenden; nur ohne Datum wird `status` verwendet. `until` ist gleichbedeutend mit `security_until` und bleibt für alte Clients. Nicht aufgeführte Branches werden als `eol` behandelt.
 
 Wie der Client auswählt:
 

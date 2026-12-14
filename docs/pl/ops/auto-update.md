@@ -315,7 +315,7 @@ Obie postacie są akceptowane; klient decyduje, których reguł użyć, na podst
 }
 ```
 
-`status` ma tylko trzy wartości: `active` (wydania idą normalnie dalej), `maintenance` (tylko poprawki bezpieczeństwa) i `eol` (nie jest już wspierany; może nieść `last` wskazujące ostatnią wersję). Od 1.18 gałąź można opisać samymi `active_until` / `security_until` (`YYYY-MM-DD`); klient oblicza fazę z dat: po dacie bezpieczeństwa to `eol`, po dacie funkcji `maintenance`, a sam dzień wygaśnięcia wciąż liczy się jako wspierany. Jawne `status: eol` kończy wsparcie wcześniej; `status` jest używany tylko wtedy, gdy nie ma dat. `until` jest równoważny `security_until`, zachowany dla starszych klientów. Gałęzie niewymienione są traktowane jako `eol`.
+`status` ma tylko trzy wartości: `active` (wydania idą normalnie dalej), `maintenance` (tylko poprawki bezpieczeństwa) i `eol` (nie jest już wspierany; może nieść `last` wskazujące ostatnią wersję). Od 1.20 gałąź można opisać samymi `active_until` / `security_until` (`YYYY-MM-DD`); klient oblicza fazę z dat: po dacie bezpieczeństwa to `eol`, po dacie funkcji `maintenance`, a sam dzień wygaśnięcia wciąż liczy się jako wspierany. Jawne `status: eol` kończy wsparcie wcześniej; `status` jest używany tylko wtedy, gdy nie ma dat. `until` jest równoważny `security_until`, zachowany dla starszych klientów. Gałęzie niewymienione są traktowane jako `eol`.
 
 Jak wybiera klient:
 

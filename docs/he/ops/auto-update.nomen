@@ -338,7 +338,7 @@ php bin/nomen update reset    # 清除失败记录
 }
 ::end
 
-ל-{code}status{/code} יש רק שלושה ערכים: {code}active{/code} (פרסום רגיל), {code}maintenance{/code} (מקבלים רק תיקוני אבטחה) ו-{code}eol{/code} (סיום תמיכה, אפשר לצרף {code}last{/code} המצביע על הגרסה האחרונה). החל מגרסה 1.18, ענף יכול לכתוב רק {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}); הלקוח מחשב את השלב לפי התאריך: אחרי תקופת האבטחה נחשב {code}eol{/code}, אחרי תקופת התכונות נחשב {code}maintenance{/code}, וביום התפוגה עצמו עדיין נחשב נתמך. כתיבה מפורשת של {code}status: eol{/code} יכולה לסיים מוקדם יותר; רק כשאין תאריכים משתמשים ב-{code}status{/code}. {code}until{/code} שקול ל-{code}security_until{/code}, ונשאר עבור לקוחות ישנים. ענפים שלא מופיעים מטופלים כ-{code}eol{/code}.
+ל-{code}status{/code} יש רק שלושה ערכים: {code}active{/code} (פרסום רגיל), {code}maintenance{/code} (מקבלים רק תיקוני אבטחה) ו-{code}eol{/code} (סיום תמיכה, אפשר לצרף {code}last{/code} המצביע על הגרסה האחרונה). החל מגרסה 1.20, ענף יכול לכתוב רק {code}active_until{/code} / {code}security_until{/code} ({code}YYYY-MM-DD{/code}); הלקוח מחשב את השלב לפי התאריך: אחרי תקופת האבטחה נחשב {code}eol{/code}, אחרי תקופת התכונות נחשב {code}maintenance{/code}, וביום התפוגה עצמו עדיין נחשב נתמך. כתיבה מפורשת של {code}status: eol{/code} יכולה לסיים מוקדם יותר; רק כשאין תאריכים משתמשים ב-{code}status{/code}. {code}until{/code} שקול ל-{code}security_until{/code}, ונשאר עבור לקוחות ישנים. ענפים שלא מופיעים מטופלים כ-{code}eol{/code}.
 
 איך הלקוח בוחר:
 

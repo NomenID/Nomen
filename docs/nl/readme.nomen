@@ -181,7 +181,7 @@ Op sites met automatische updates ingeschakeld doet het beheerpaneel deze stappe
 
 ::: Versieondersteuning
 
-Vanaf 1.18 heeft elke minorversie (x.y) een vaste ondersteuningsperiode, gerekend vanaf de dag dat x.y.0 uitkomt:
+Vanaf 1.20 heeft elke minorversie (x.y) een vaste ondersteuningsperiode, gerekend vanaf de dag dat x.y.0 uitkomt:
 
 ::table
 | Fase | Wat het ontvangt | Duur |
