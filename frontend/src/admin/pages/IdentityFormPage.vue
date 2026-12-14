@@ -111,7 +111,7 @@ async function save() {
   try {
     const fd = new FormData()
     for (const [key, value] of Object.entries(form)) {
-      if (key === 'logo') continue
+      if (key === 'logo' || key === 'logo_url') continue
       fd.set(key, typeof value === 'boolean' ? (value ? '1' : '0') : String(value ?? ''))
     }
     if (logoFile.value) {
@@ -187,7 +187,7 @@ onMounted(load)
               :hint="form.logo ? t('Current: {:value}; pick a new file to replace it, or check the box to clear it and fall back to the initial letter', { value: form.logo }) : t('Optional; PNG / JPG / WebP, square works best. Preset providers ship their own icons.')"
             >
               <div class="a-kv">
-                <img v-if="logoPreviewUrl || form.logo" :src="logoPreviewUrl || form.logo" alt="" class="a-provider-logo a-provider-logo--lg">
+                <img v-if="logoPreviewUrl || form.logo_url || form.logo" :src="logoPreviewUrl || form.logo_url || form.logo" alt="" class="a-provider-logo a-provider-logo--lg">
                 <input class="a-input a-input--file" type="file" accept="image/png,image/jpeg,image/webp" @change="onLogoChange">
               </div>
               <label v-if="form.logo" class="a-check" style="margin-top:8px">

@@ -101,7 +101,7 @@ onMounted(load)
             <tr v-for="app in apps" :key="app.client_id">
               <td :data-label="t('App')">
                 <div class="a-appcell">
-                  <img v-if="app.icon" :src="`/assets/develops/${app.icon}`" alt="" class="a-appcell__icon">
+                  <img v-if="app.icon_url" :src="app.icon_url" alt="" class="a-appcell__icon">
                   <span v-else class="a-appcell__icon a-appcell__icon--text">{{ (app.name || '?').slice(0, 1).toUpperCase() }}</span>
                   <div>
                     <router-link class="a-link a-link--strong" :to="`/admin/apps/${app.client_id}`">{{ app.name }}</router-link>

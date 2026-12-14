@@ -294,7 +294,7 @@ onMounted(load)
               <tr v-for="provider in data.providers" :key="provider.id">
                 <td class="a-strong">
                   <span class="a-appcell">
-                    <img v-if="provider.logo" :src="provider.logo" alt="" class="a-provider-logo">
+                    <img v-if="provider.logo_url || provider.logo" :src="provider.logo_url || provider.logo" alt="" class="a-provider-logo">
                     <span>{{ provider.name }}</span>
                   </span>
                 </td>

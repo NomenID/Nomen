@@ -184,8 +184,18 @@ class IdentityProviders
         return array_map(static fn(array $row): array => [
             'slug' => (string)$row['slug'],
             'name' => (string)$row['name'],
-            'logo' => (string)($row['logo'] ?? ''),
+            'logo' => self::logoUrl((string)($row['logo'] ?? '')),
         ], self::all(true));
+    }
+
+    public static function logoUrl(string $logo): string
+    {
+        $prefix = '/assets/develops/';
+        if (str_starts_with($logo, $prefix)) {
+            return Assets::url('develops', substr($logo, strlen($prefix)));
+        }
+
+        return $logo;
     }
 
     public static function callbackUrl(string $slug): string

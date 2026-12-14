@@ -188,10 +188,10 @@ function onSubmit(event) {
   <div class="auth-card auth-card--wide">
     <div class="authorize-header">
       <div class="authorize-app">
-        <div v-if="client.developer_icon" class="authorize-logo-wrap">
-          <img v-if="client.icon" :src="'/assets/develops/' + client.icon" alt="" class="authorize-logo" width="56" height="56">
-          <img v-if="client.icon" :src="'/assets/develops/' + client.developer_icon" alt="" class="authorize-developer-icon" width="22" height="22">
-          <img v-else :src="'/assets/develops/' + client.developer_icon" alt="" class="authorize-logo" width="56" height="56">
+        <div v-if="client.developer_icon_url" class="authorize-logo-wrap">
+          <img v-if="client.icon_url" :src="client.icon_url" alt="" class="authorize-logo" width="56" height="56">
+          <img v-if="client.icon_url" :src="client.developer_icon_url" alt="" class="authorize-developer-icon" width="22" height="22">
+          <img v-else :src="client.developer_icon_url" alt="" class="authorize-logo" width="56" height="56">
         </div>
         <div class="authorize-app-info">
           <h2>

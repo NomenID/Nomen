@@ -174,6 +174,31 @@ return array (
     'type' => 'filter',
     'args' => 'info, siprops, params',
   ),
+  'asset.base_url' => 
+  array (
+    'type' => 'filter',
+    'args' => 'base, kind, config',
+  ),
+  'asset.deleted' => 
+  array (
+    'type' => 'run',
+    'args' => 'kind, file, context',
+  ),
+  'asset.kinds' => 
+  array (
+    'type' => 'filter',
+    'args' => 'kinds',
+  ),
+  'asset.stored' => 
+  array (
+    'type' => 'run',
+    'args' => 'kind, file, context',
+  ),
+  'asset.url' => 
+  array (
+    'type' => 'filter',
+    'args' => 'url, kind, path, context',
+  ),
   'auth.human_check' => 
   array (
     'type' => 'filter',

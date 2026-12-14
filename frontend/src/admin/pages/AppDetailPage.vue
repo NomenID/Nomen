@@ -153,7 +153,7 @@ onMounted(load)
 
     <template v-else-if="data">
       <div class="a-profile">
-        <img v-if="data.app.icon" :src="`/assets/develops/${data.app.icon}`" alt="" class="a-profile__avatar a-profile__avatar--img">
+        <img v-if="data.app.icon_url" :src="data.app.icon_url" alt="" class="a-profile__avatar a-profile__avatar--img">
         <div v-else class="a-profile__avatar">{{ (data.app.name || '?').slice(0, 1).toUpperCase() }}</div>
         <div>
           <h2>{{ data.app.name }}</h2>

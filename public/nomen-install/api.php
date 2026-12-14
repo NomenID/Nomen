@@ -227,7 +227,7 @@ try {
             nomen_install_delete_upload($previous);
         }
 
-        $url = IconUpload::url($filename);
+        $url = IconUpload::path($filename);
         $_SESSION['nomen_install_logo'] = $url;
 
         nomen_install_json(['ok' => true, 'url' => $url]);

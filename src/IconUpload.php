@@ -107,11 +107,19 @@ class IconUpload
             return null;
         }
 
+        Assets::stored('develops', $filename);
+
         return $filename;
+    }
+
+    /** 站内相对路径（写库用）；展示走 url()。 */
+    public static function path(?string $icon): string
+    {
+        return $icon ? '/assets/develops/' . $icon : '';
     }
 
     public static function url(?string $icon): string
     {
-        return $icon ? '/assets/develops/' . $icon : '';
+        return $icon ? Assets::url('develops', $icon) : '';
     }
 }

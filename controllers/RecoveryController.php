@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Csrf, Database, Email, EmailTemplate, EmailPolicy, EmailSet, Gender, I18n, RateLimiter, RecoveryHelper, Response, SecurityScreen, Session, FamilyHelper, Features, Unid, Time};
+use Nomen\Src\{ActivityLog, Assets, Csrf, Database, Email, EmailTemplate, EmailPolicy, EmailSet, Gender, I18n, RateLimiter, RecoveryHelper, Response, SecurityScreen, Session, FamilyHelper, Features, Unid, Time};
 use PDO;
 
 /**
@@ -497,6 +497,10 @@ class RecoveryController
                 continue;
             }
             @chmod($dest, 0644);
+            Assets::stored('recovery', $requestId . '/' . $name, [
+                'request_id' => $requestId,
+                'name'       => $name,
+            ]);
 
             $saved[] = [
                 'seq'  => $seq,
