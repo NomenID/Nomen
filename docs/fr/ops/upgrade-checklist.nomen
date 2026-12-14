@@ -1,0 +1,128 @@
+<h1>Liste de contrôle pour l'upgrade et la publication</h1>
+
+Le code est terminé, le paquet est construit — le vrai point sensible, c'est l'étape de « déploiement ». En suivant cette liste dans l'ordre, vous évitez la grande majorité des incidents.
+
+:: 1. Avant la publication
+
+::* [ ] {code}git status{/code} est propre, aucun fichier temporaire inconnu ({code}.tmp_*{/code}, scripts de débogage)
+::* [ ] Le numéro de version n'a été modifié qu'à un seul endroit : {code}version{/code} dans {code}config/app.php{/code}
+::* [ ] {code}php code-scripts/docgen.php --check{/code} passe
+::* [ ] {code}php docs-internal/i18n/extract.php --check{/code} passe
+::* [ ] {code}find . -name '*.php' -not -path './vendor/*' -exec php -l {} \;{/code} ne signale aucune erreur de syntaxe
+::* [ ] Si le front-end a changé, il a été construit ({code}npm run build{/code}), les résultats sont dans {code}public/assets/dist/{/code}
+::* [ ] Paquet : {code}php code-scripts/build-dist.php --priority=normal --min-supported=<version minimale supportée>{/code} (si le front-end n'a pas changé, on peut ajouter {code}--skip-frontend{/code})
+::* [ ] {code}dist/release.json{/code} a été placé comme {code}data/releases.json{/code} sur le site officiel (le canal de publication de l'actualisation automatique le lit)
+::* [ ] Le paquet contient {code}vendor/{/code} et {code}public/assets/dist/{/code} (s'ils manquent, le paquet est nettement plus petit, visible d'un coup d'œil)
+::* [ ] Le paquet contient {code}.nomen-package.json{/code} (l'actualisation automatique s'en sert pour vérifier la liste des fichiers)
+::* [ ] La taille du paquet est comparable à la version précédente (une trop grande différence signifie qu'il manque quelque chose)
+
+:: 2. Upload
+
+::: Privilégié : laisser le programme installer (recommandé)
+
+::code bash
+# 传包到服务器任意位置，然后：
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
+php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+::end
+
+Il utilise la même {code}UpdatePackage{/code} que l'actualisation automatique : les mêmes règles sur les fichiers à ne pas toucher, la même simulation, le même backup et le même rollback. La liste « ignorés » qu'affiche {code}--dry-run{/code} correspond exactement à ce qui appartient au site ({code}config/{/code}, {code}vendor/{/code}, répertoires d'upload…) — pas un seul octet n'est touché. Ce chemin {b}ne vous oblige pas à retenir une liste d'exclusions{/b}.
+
+L'ajout de {code}--sha256=<valeur>{/code} permet en plus de vérifier l'origine du paquet ; sans lui, la valeur calculée localement est utilisée et seule l'intégrité est garantie.
+
+::: Alternative : rsync (uniquement pour un contrôle fin)
+
+Le seul piège du rsync manuel : {code}--delete{/code} traite de la même façon « présent dans le paquet mais en version différente sur le site » et « présent sur le site mais absent du paquet ». {b}Ne pas retranscrire la liste d'exclusions à la main{/b} — la générer par une commande :
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+La sortie contient une ligne d'arguments rsync directement utilisables. Les règles viennent de {code}src/PackageRules.php{/code}, partagées avec l'actualisation automatique, elles ne peuvent pas dériver. L'essentiel tient en une règle : exclure {code}config/{/code} entièrement, ne laisser passer que {code}config/app.php{/code} (c'est par lui que sont livrés le numéro de version et les nouvelles clés de configuration).
+
+Quelle que soit la voie choisie, avant l'envoi :
+
+::* [ ] Sauvegarder le site en ligne : base + fichiers, {b}backup dans {code}/tmp{/code}, pas dans la racine web{/b}
+::* [ ] Si l'actualisation automatique est activée sur le site, vérifier d'abord que {code}data/updates/{/code} ne contient aucune mise à jour en cours ({code}update.lock{/code} / {code}maintenance.json{/code}),
+   ou couper temporairement l'interrupteur principal, pour éviter que le déploiement manuel et l'actualisation automatique se télescopent
+::* [ ] Comparer les md5 des fichiers en ligne pour s'assurer que personne d'autre n'est en train de modifier (les modifications parallèles sont fréquentes)
+
+:: 3. Ordre d'upload
+
+::# {b}D'abord les ressources, ensuite les modèles{/b}. Envoyer tout le CSS/JS, et seulement à la fin les modèles qui référencent le nouveau {code}?v={/code}. Dans le sens inverse, on obtient « le modèle référence la nouvelle version,
+   les ressources sont encore anciennes » — les visiteurs reçoivent les anciens octets.
+::# Les fichiers extraits du paquet sont en 666 ; après l'envoi, uniformiser :
+
+::code bash
+find . -type f ! -perm 644 -exec chmod 644 {} \;
+chown -R www:www .
+::end
+
+::# Après l'envoi, vérifier les md5 un par un — ne pas se fier uniquement au code de sortie de rsync.
+
+:: 4. Après le déploiement
+
+::code bash
+# 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 版本
+curl -s https://example.com/api/version
+
+# 页面
+for u in / /login /w/download /special/version; do
+  printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
+done
+
+# 错误日志
+tail -30 /www/wwwlogs/example.com.error.log
+::end
+
+::* [ ] {code}/api/version{/code} indique le nouveau numéro de version
+::* [ ] Accueil / connexion / documentation / page de version renvoient tous 200
+::* [ ] Les ressources de plugin renvoient 200 ({code}/plugin-assets/<slug>/...{/code})
+::* [ ] Le journal d'erreurs ne contient aucun nouveau {code}[nomen]{/code} / {code}[Plugins]{/code}
+::* [ ] Se connecter une fois (vraiment entrer), pas seulement voir que la page s'ouvre
+::* [ ] Le panneau d'administration s'ouvre, les données de la page de synthèse sont normales
+
+:: 5. CDN
+
+::* [ ] Le {code}?v={/code} des ressources statiques a changé, {code}cf-cache-status{/code} n'est pas un vieux {code}HIT{/code}
+::* [ ] Les pages HTML sont en {code}DYNAMIC{/code} (non mises en cache)
+::* [ ] Après écrasement d'un fichier du même nom (par ex. {code}nomen-x.y.z.zip{/code}), la sha256 publique correspond à celle de l'origine ; sinon, demander à l'utilisateur de purger cette URL dans le panneau CF
+
+:: 6. Rollback
+
+Y penser avant d'agir :
+
+::code bash
+# 文件回滚
+tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
+
+# 库回滚
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+::end
+
+::* {b}Les migrations ne sont pas toujours annulables{/b} (ajouter une colonne passe encore, en supprimer une non). Les migrations destructives doivent donc avoir leur propre version — publier d'abord un tour « on ajoute seulement, on ne supprime rien ».
+::* Après un rollback, exécuter {code}php bin/nomen upgrade{/code} pour réaligner le numéro de version enregistré, sinon {code}/api/version{/code} affichera un mauvais numéro.
+
+:: 7. Notes de version
+
+Le journal des modifications destiné aux utilisateurs est groupé par « Ajouté / Amélioré / Corrigé », chaque entrée une phrase simple qui décrit {b}un changement perceptible{/b} — pas de titres de commit, pas de noms de modules internes.
+
+À la fin, les faits sur l'artefact : nom du fichier, taille, SHA-256, adresse de téléchargement.
+
+:: Incidents fréquents et prévention
+
+::table
+| Incident | Prévention |
+| --- | --- |
+| Fichiers privés du site supprimés ({code}config/home-*.php{/code}, dépendances installées à la main dans {code}vendor/{/code}) | Regarder d'abord avec {code}php bin/nomen deploy --dry-run{/code} ; ne pas associer {code}rsync --delete{/code} à une liste écrite à la main |
+| Répertoires d'upload supprimés par {code}--delete{/code} | Si rsync est indispensable : générer les arguments avec {code}php bin/nomen deploy:exclude{/code}, vérifier « would delete » dans {code}--dry-run{/code} d'abord |
+| {code}config/installed.php{/code} / {code}config/plugins.php{/code} écrasés | Ces deux fichiers sont dans {code}PackageRules::PROTECTED_FILES{/code}, l'installation du paquet ne les touche jamais |
+| Styles totalement perdus après le déploiement | Ressources d'abord, modèles ensuite ; vérifier que {code}/plugin-assets/{/code} est autorisé |
+| Migration interrompue à mi-chemin | Sauvegarder d'abord ; écrire les migrations réentrantes |
+| Ça n'a l'air nouveau que dans son propre navigateur | Vérifier le CDN et {code}?v={/code} |
+| Migration oubliée | {code}bin/nomen deploy{/code} l'exécute automatiquement ; en cas d'envoi manuel, toujours la prévoir, puis vérifier le numéro de version avec curl |
+::end

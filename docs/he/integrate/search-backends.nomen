@@ -1,0 +1,118 @@
+<h1>מנועי חיפוש</h1>
+
+תוסף החיפוש ({code}search{/code}) שולח שאילתות ישירות למסד הנתונים כברירת מחדל ועובד מיד אחרי ההתקנה. כשהדפים מתרבים, אפשר לעבור ל-Meilisearch, OpenSearch או Elasticsearch.
+
+{b}אשרו שבאמת צריך לפני שמחליפים backend{/b}: ה-backend של מסד הנתונים עדיין עובד בקנה מידה של עשרות אלפי דפים (שאילתות {code}LIKE{/code} + אינדקס). מעבר ל-backend חיצוני פירושו עוד שירות
+שצריך לתחזק, לגבות ועלול ליפול.
+
+:: הגדרות
+
+{code}config/plugins/search.json{/code}:
+
+::code json
+{
+    "engine": "meilisearch",
+    "per_page": 10,
+    "cache_ttl": 300,
+    "meilisearch": {
+        "host": "http://127.0.0.1:7700",
+        "api_key": "<מפתח-חיפוש>",
+        "index": "nomen_pages"
+    }
+}
+::end
+
+::table
+| מפתח | תיאור |
+| --- | --- |
+| {code}engine{/code} | {code}db{/code} / {code}meilisearch{/code} / {code}opensearch{/code} / {code}elasticsearch{/code} |
+| {code}per_page{/code} | תוצאות לעמוד, 1–50, ברירת מחדל 10 |
+| {code}cache_ttl{/code} | מטמון תוצאות בשניות, ברירת מחדל 300; {code}0{/code} משבית את המטמון |
+| {code}<engine>{/code} | פרמטרי חיבור של ה-backend המתאים |
+::end
+
+פרמטרים של כל backend:
+
+::table
+| Backend | מפתחות |
+| --- | --- |
+| {code}meilisearch{/code} | {code}host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+::end
+
+אפשר לתת {code}host{/code} גם בלי הקו הנטוי בסוף; הקוד מטפל בזה. {code}index{/code} הוא {code}nomen_pages{/code} כברירת מחדל.
+
+{b}אם ה-backend מוגדר לא נכון או שאי־אפשר להגיע אליו, נופלים אוטומטית בחזרה למסד הנתונים{/b}; דף החיפוש לא מציג שגיאה, הוא רק איטי יותר. אז אם "Meili מוגדר אבל נראה לא יעיל", תסתכלו קודם ביומן השגיאות.
+
+:: בניית האינדקס
+
+::code bash
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::* בלי {code}--fresh{/code}: מתווספים רק מסמכים חדשים (נכתבים בכתיבה־מחדש לפי slug).
+::* עם {code}--fresh{/code}: {b}קודם מרוקנים את כל המסמכים של האינדקס בעל אותו השם{/b} ואז דוחפים את כל המאגר.
+
+כשה-{code}engine{/code} הוא {code}db{/code}, הפקודה הזו לא עושה כלום ואומרת לכם ישר שאין צורך באינדקס.
+
+:: החלון של בנייה מחדש מלאה
+
+{code}--fresh{/code} פירושו "לרוקן במקום ולמלא מחדש": בין הריקון לסיום, החיפוש לא מחזיר כלום. עם רק כמה מאות דפים זה עניין של שניות; עם עשרות אלפים יכול לקחת עשרות שניות.
+
+{b}אם האתר גדול ואתם לא רוצים הפרעה{/b}, אל תשתמשו ב-{code}--fresh{/code}; עשו את זה בשני שלבים:
+
+::# צרו ידנית שם אינדקס חדש ב-Meilisearch (למשל {code}nomen_pages_new{/code}), כוונו את ה-{code}index{/code} ב-{code}config/plugins/search.json{/code} אליו והריצו פעם אחת את {code}search:reindex{/code} בלי
+  {code}--fresh{/code} (האינדקס החדש ריק מלכתחילה).
+::# כשנגמר, החזירו את {code}index{/code} לשם האמיתי, החליפו אטומית עם {code}POST /swap-indexes{/code} של Meilisearch ומחקו את האינדקס הישן.
+
+{b}אתרים שהדיסק שלהם לא מכיל את שני העותקים "ישן + חדש" צריכים להחליט לבד{/b}: {code}--fresh{/code} משאיר חלון ריק, וה-swap דורש מקום נוסף.
+
+:: איפה Meilisearch חי
+
+במכונה עם דיסקים מכניים, {b}האינדקס חייב ללכת לדיסק מהיר{/b}. נמדד: לשים את אינדקס ה-LMDB של Meilisearch על דיסק איטי העלה את זמן התגובה של החיפוש מ-60 אלפיות שנייה ל-9.6 שניות. יומנים וגיבויים עם גישה סדרתית בסדר על דיסק איטי; נתונים עם הרבה קריאות אקראיות לא.
+
+::code bash
+# לאשר את תיקיית הנתונים
+grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
+::end
+
+בייצור, תנו ל-Meilisearch לפחות תהליך משלו ו-{code}master_key{/code} אחד; ל-{code}api_key{/code} השתמשו במפתח חיפוש לקריאה בלבד ואל תכניסו לעולם את ה-admin key להגדרות התוסף — התוסף צריך רק לכתוב מסמכים ולחפש.
+
+:: מה נכנס לאינדקס
+
+התוסף דוחף {b}דפי Pages שפורסמו{/b}: כותרת, תקציר, גוף בטקסט פשוט, slug וזמן עדכון. אם דף החיפוש לא מוצא כלום אחרי {code}--fresh{/code},
+בדקו בסדר הזה:
+
+::# אם הדף הוא {code}published{/code} (טיוטות אף פעם לא נכנסות לאינדקס).
+::# אם מספר השורות בפלט של {code}search:reindex{/code} תואם למספר הדפים באזור הניהול.
+::# אם שם ה-{code}index{/code} ב-backend תואם להגדרה (אותיות גדולות/קטנות, והאם נכנס רווח מיותר).
+
+:: דף החיפוש
+
+נקודת ההרכבה היא {code}/search{/code} כברירת מחדל ומשתנה ב-"נקודות חיבור" של אזור הניהול. מחרוזת השאילתה היא {code}?q={/code} ומספר הדף {code}?page={/code}.
+
+אפשר גם להשתמש ב-API של האתר:
+
+::code
+GET /nomen-api?action=query&list=search&srsearch=<מילת-מפתח>
+::end
+
+התוצאות נושאות שדה {code}engine{/code} שמראה איזה backend ענה הפעם — שימושי לפתרון בעיות.
+
+:: מטמון
+
+{code}cache_ttl{/code} הוא 300 שניות כברירת מחדל. תוצאות חיפוש נשמרות במטמון לפי "backend + מילת מפתח + מספר דף + כמות לעמוד", אז:
+
+::* אחרי עריכת תוכן של דף, החיפוש משקף את זה רק אחרי 5 דקות לכל היותר; נקו את המטמון כדי לראות את זה מיד.
+::* ה-backend של המטמון הוא המשותף של האתר (Redis / קבצים / מסד נתונים); בלי Redis זה מסתיים בקבצים.
+
+:: רשימת בדיקה
+
+::* [ ] {code}engine{/code} מאוית נכון
+::* [ ] {code}host{/code} ניתן לגישה מהאתר הזה ({code}curl http://127.0.0.1:7700/health{/code})
+::* [ ] {code}api_key{/code} הוא מפתח חיפוש, לא ה-master key
+::* [ ] {code}search:reindex{/code} הופעל והמספרים תואמים
+::* [ ] באתר גדול, אושר לפני הבנייה מחדש שהמרווח בדיסק והחלון הריק מקובלים
+::* [ ] זמן המטמון כוונן לפי תדירות עדכוני התוכן

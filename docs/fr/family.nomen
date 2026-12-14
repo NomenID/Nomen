@@ -1,0 +1,86 @@
+<h1>Familles et tutelle</h1>
+
+Conçu pour les comptes de mineurs : un groupe familial, plusieurs tuteurs et les comptes sous tutelle. {b}Désactivé par défaut{/b} ; pour l'utiliser, activez d'abord
+{code}guardians{/code} dans {code}app.features{/code} de {code}config/installed.php{/code} (ou {code}FEATURE_GUARDIANS=1{/code}).
+
+:: Ce qui s'ajoute une fois activé
+
+::table
+| Capacité | Description |
+| --- | --- |
+| Détermination de l'âge de consentement | Détermine à l'inscription si l'on est mineur selon le pays ({code}config/consent-age.php{/code}) |
+| Consentement parental | Un compte de mineur a soit un e-mail vérifié, soit la confirmation d'un parent ({code}consent_at{/code}) |
+| E-mail du parent | L'adresse d'un parent peut recevoir les e-mails de confirmation à la place de l'enfant |
+| Page famille | {code}/family{/code}, pour gérer les membres, les invitations et la dissolution des relations |
+::end
+
+Le tableau des âges est par pays ; les pays non listés utilisent {code}default{/code} (16). Les valeurs relèvent de la politique produit ; la base juridique est documentée dans
+{code}config/consent-age-sources.php{/code}.
+
+:: Données
+
+::code
+family_groups    家庭组（有 unid）
+family_members   成员：谁是谁的监护人、邀请状态、关系是否已解除
+::end
+
+Un compte de mineur appartient à un groupe familial ; un tuteur peut être dans plusieurs groupes. {b}Dissoudre une relation n'est pas supprimer une ligne{/b} : c'est marquer le moment, en laissant une trace d'audit.
+
+:: Pages et interfaces
+
+::table
+| Chemin | Rôle |
+| --- | --- |
+| {code}/family{/code} | Page famille : liste des membres, invitations en attente |
+| {code}POST /family/invite-parent{/code} | Inviter un parent |
+| {code}POST /family/accept{/code} | Accepter une invitation |
+| {code}POST /family/guardian/add{/code} | Ajouter un tuteur |
+| {code}POST /family/child/create{/code} | Créer un compte enfant |
+| {code}POST /family/child/profile{/code} | Le parent modifie le sexe / la date de naissance de l'enfant |
+| {code}POST /family/claim{/code}、{code}/claim/send{/code} | Réclamer (lier le compte de l'enfant à la famille actuelle) |
+| {code}POST /family/leave{/code} | Quitter le groupe familial |
+| {code}POST /family/release{/code} | Dissoudre la relation de tutelle |
+| {code}POST /family/child/reset{/code}、{code}/reset/send{/code} | Réinitialiser le mot de passe de l'enfant |
+| {code}GET /family/child/status{/code} | Statut du compte enfant |
+::end
+
+:: Lien avec le barrage de vérification
+
+Le « barrage de vérification de l'e-mail » après connexion laisse passer deux cas :
+
+::# {code}users.email_verified = 1{/code} (son propre e-mail est vérifié) ;
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} est vrai (un parent a confirmé).
+
+Un compte enfant peut donc n'avoir aucun e-mail et atteindre une utilisation normale par la voie parentale. {b}Cela signifie aussi que les comptes confirmés par un parent peuvent sauter la vérification de l'e-mail{/b}
+— c'est volontaire ; sinon, les mineurs ne pourraient pas utiliser le service.
+
+:: Vérifier la tutelle dans les plugins
+
+N'écrivez pas votre propre SQL :
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} contient aussi {code}childMembership(){/code}, {code}guardianConfirmed(){/code} et {code}createUnclaimedGroup(){/code}.
+
+:: Pièges
+
+::* {b}L'interrupteur de fonction ne décide que de l'activation, pas du résultat{/b} : une fois activé, l'âge de consentement est toujours calculé selon {code}consent-age.php{/code}
+   et n'est pas assoupli du seul fait d'avoir activé la fonction.
+::* {b}Le fait qu'un compte enfant n'ait pas d'e-mail est un état normal{/b} : ne supposez pas dans les plugins que chaque compte a un e-mail.
+::* {b}L'e-mail du parent et le compte du parent ne sont pas la même chose{/b} : un parent peut n'avoir aucun compte, seulement une adresse de réception.
+::* {b}La dissolution de la tutelle prend effet immédiatement{/b} : après la dissolution, le compte enfant revient à l'état « doit vérifier son e-mail lui-même » et peut être redirigé vers la page d'activation.
+::* {b}Le tableau des âges de consentement demande de la maintenance{/b} : mettez-le à jour quand la loi change et redémarrez après la modification (PHP relit les fichiers de configuration).
+
+:: Liste de contrôle
+
+::* [ ] {code}features.guardians{/code} est activé
+::* [ ] {code}consent-age.php{/code} contient les âges des pays cibles
+::* [ ] Les parents peuvent recevoir les e-mails d'invitation (SMTP fonctionne)
+::* [ ] Un parent peut confirmer le compte de l'enfant, qui fonctionne ensuite normalement
+::* [ ] Le comportement après dissolution de la tutelle est conforme aux attentes

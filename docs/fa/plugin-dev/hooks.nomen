@@ -1,0 +1,505 @@
+<h1>هوکها</h1>
+
+هوکها دریچههایی هستند که هسته بهصورت فعال باز میکند و دو نوع دارند: {code}run{/code} یعنی «اتفاقی افتاد، خبر بده» و {code}filter{/code} یعنی «این مقدار را هنوز میتوانی تغییر دهی».
+
+{b}اینکه «اجازه عبور داده شود یا نه» در مواردی مانند بررسی رمز عبور، تأیید دو مرحلهای و بازبینی بازیابی همچنان با هسته است{/b}؛ افزونه نمیتواند کاربر را از تأیید معاف کند.
+وقتی بخواهی بر اساس IP، دستگاه یا سطح ریسک تصمیم بگیری که «این ورود را از همان ابتدا جلویش را بگیریم یا نه»، از {code}auth.login.pre{/code} / {code}auth.register.pre{/code} استفاده کن:
+این هوکها فقط میتوانند اجازه دهند، رد کنند یا یک تأیید انسانی اضافه بخواهند؛ رمز عبور را نمیبینند و نمیتوانند عامل دوم را دور بزنند.
+
+:: دو نوع معنا
+
+::table
+|  | چه چیزی به بازخوان (callback) میرسد | بازخوان چه برمیگرداند | چه کسی تحت تأثیر قرار میگیرد |
+| --- | --- | --- | --- |
+| {code}run{/code} | پارامترهای رویداد | {code}null{/code} / {code}true{/code} ادامه میدهد، {code}false{/code} قطع میکند | فقط بازخوانهای بعدی |
+| {code}filter{/code} | مقدار فعلی + پارامترهای زمینه | {code}null{/code} تغییری ایجاد نمیکند، هر مقدار دیگر جایگزین میشود | نتیجهای که هسته میگیرد |
+::end
+
+بازخوانهای {code}run{/code} {b}فقط میتوانند {code}null{/code}، {code}true{/code} یا {code}false{/code} برگردانند{/b}. برگرداندن هر مقدار دیگری مثل آرایه یا رشته،
+{code}UnexpectedValueException{/code} پرتاب میکند و کل درخواست 500 میشود—این رایجترین چالهای است که میتوانی در آن بیفتی و نوشتن چیزی مثل {code}return $this->log(...){/code} دقیقاً همین اشتباه است.
+
+رویدادهای {code}run{/code} بهصورت پیشفرض قابل قطع هستند (اولین بازخوانی که {code}false{/code} برگرداند، همهٔ بازخوانهای بعدی را متوقف میکند). در رویدادی که بهصورت {code}abortable: false{/code} اعلام شده باشد،
+برگرداندن {code}false{/code} مستقیماً {code}RuntimeException{/code} پرتاب میکند.
+
+:: ثبت در مانیفست
+
+سه شکل نوشتن وجود دارد؛ اولویت پیشفرض 10 است و هرچه عدد کوچکتر باشد زودتر اجرا میشود:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+همچنین میتوانی آن را در کد بنویسی (داخل {code}boot{/code}):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+هرچه را میشود در مانیفست بیان کرد، نیازی به کدنویسی ندارد: ثبتهایی که در کد انجام میشوند سختتر پیدا میشوند و موقع عیبیابی باید دو جا را بگردی.
+
+:: برداشتن یا جایگزین کردن بازخوانهای دیگران
+
+افزونهها لازم نیست کد یکدیگر را تغییر دهند؛ هر کسی که دیرتر بارگذاری شود میتواند چیزی را که دیگری آویزان کرده بردارد:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} برمیگرداند که آیا واقعاً برداشته شده است یا نه. نامهای قدیمی که با نام مستعار ({code}Hooks::alias(){/code}) ثبت شدهاند هم حساب میشوند؛ لازم نیست از دو جا برداشته شوند.
+
+جایگزین کردن رفتار هسته یعنی پیادهسازی خودت را روی {code}Hooks::EARLY{/code} آویزان کنی و بعد بازخوان هسته را با {code}remove(){/code} برداری. منشأ بازخوانهای هسته بهصورت
+{code}core{/code} علامت میخورد و با {code}php bin/nomen hooks{/code} میبینی روی هر رویداد چه کسی هست.
+
+ثابتهای اولویت: {code}Hooks::EARLY{/code} (5)، {code}Hooks::DEFAULT_PRIORITY{/code} (10)، {code}Hooks::LATE{/code} (20). عدد را هم میتوانی بنویسی.
+
+:: تشخیص زمینه داخل بازخوان
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: تعداد دفعاتی که در درخواست فعلی رخ داده، از جمله همان دفعهٔ قطعشده.
+::* {code}Hooks::doing($event){/code}: آیا الان داخل پشتهٔ بازخوانهای این رویداد هستیم (وقتی رخ دادنها تو در تو هستند به کار میآید).
+::* {code}Hooks::current(){/code}: نام رویدادی که الان در حال اجراست؛ خارج از بازخوان {code}null{/code} برمیگرداند.
+
+:: all: هوکی که همهٔ رویدادها را میبیند
+
+برای عیبیابی، ردیابی رویداد یا آمارگیری لازم نیست رویداد به رویداد آویزان شوی:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+این هوک قبل از رخ دادن هر رویداد صدا زده میشود و نام رویداد و آرایهٔ پارامترها را میگیرد. {b}مقدار بازگشتی همیشه نادیده گرفته میشود{/b} و نمیتواند قطع کند—برای تغییر مقدار باید روی همان رویداد خاص آویزان شوی.
+{code}all{/code} خودش دوباره {code}all{/code} را رخ نمیدهد؛ بازگشتی (recursion) در کار نیست.
+
+:: شکل نوشتن filter
+
+اولین پارامتر مقدار فعلی است و پارامترهای بعدی زمینه هستند:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+برگرداندن {code}null{/code} یعنی چیزی را تغییر نمیدهی. اگر میخواهی «بقیه اول تغییر دهند و من آخرش جمعوجورش کنم»، {code}priority{/code} را بزرگتر بنویس.
+
+{b}مقدار بازگشتی {code}filter{/code} همانطور که هست استفاده میشود{/b}؛ پس وقتی رشتههایی را داخل هوکهایی مثل {code}meta.tags{/code} یا {code}layout.head{/code} میگذاری، ورودیهای کاربر داخل آنها را
+باید خودت escape کنی: {code}htmlspecialchars(){/code}.
+
+:: چند مورد پرکاربرد
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: گذاشتن محتوا در صفحه
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} زیر سربرگ صفحات ورود و ثبتنام قرار میگیرد و در هر دو مسیر رندر (PHP و Vue) کار میکند؛ راحتترین جا برای «آویزان کردن یک اطلاعیه» است.
+{code}homepage.sections{/code} یک آرایه است: آرایهای از تکههای HTML برمیگرداند که به انتهای بدنهٔ صفحهٔ اصلی پیشفرض اضافه میشوند.
+
+::: {code}nav.items{/code}: افزودن پیوند به ناوبری
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+چیدمان PHP و پوستهٔ Vue از این نتیجه مشترکاً استفاده میکنند؛ یک بار اضافه کنی، در هر دو طرف دیده میشود. {code}href{/code} باید یک آدرس داخلی سایت یا یک آدرس مطلق کامل باشد.
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: ثبت خودت
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+بازخوان {code}run{/code} اگر {b}مقدار بازگشتی نداشته باشد{/b} یعنی {code}null{/code} برمیگرداند؛ بهجز {code}return true;{/code} عبارت دیگری ننویس.
+
+::: {code}meta.tags{/code}: افزودن برچسبهای meta
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+آنهایی که با {code}og:{/code} شروع میشوند با {code}property{/code} خروجی میگیرند و بقیه با {code}name{/code}. مقادیر یک بار escape میشوند.
+
+::: {code}oauth.authorize.quick{/code}: رد شدن از صفحهٔ تأیید
+
+این یک هوک استراتژی محصول است و اولین پارامتری که میگیرد {code}null{/code} است:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+رشتهٔ برگشتی بهعنوان پارامتر {code}spicallogin{/code} به طرفِ متصلشده ارسال میشود، پس اطلاعات کاربر را داخلش نگذار. منطق تصمیمگیری را باید خودت شفاف بنویسی،
+و برگرداندن {code}null{/code} بهصورت پیشفرض امنترین گزینه است.
+
+برنامههایی که قبلاً مجوز گرفتهاند مستقیم هدایت (redirect) میشوند (کاربر قبلاً روی تأیید کلیک کرده است)؛ آنهایی که هنوز مجوز نگرفتهاند اول یک صفحهٔ میانی (انیمیشن تیک) نشان میدهند و بعد خودکار ارسال میشوند،
+صفحهٔ میانی {code}spicallogin{/code} را حمل نمیکند تا طرفِ متصلشده دوباره یک اعلان نشان ندهد.
+
+::: {code}oauth.authorize.quick.settings{/code}: ورودی تنظیمات صفحهٔ میانی
+
+روی صفحهٔ میانی این جمله هست که «هر وقت خواستی میتوانی ورود سریع را در تنظیمات خاموش کنی»؛ این هوک مشخص میکند پیوند به کجا اشاره کند:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+فقط وقتی رخ میدهد که {code}oauth.authorize.quick{/code} ورود سریع را تأیید کرده باشد و صفحهٔ میانی هم قرار باشد رندر شود. هسته آدرس صفحهٔ تنظیمات هیچ افزونهای را از پیش ثابت نمیکند.
+
+::: {code}oauth.scopes{/code}: افزونه scope خودش را اضافه میکند
+
+جدول کامل «scope => توضیح صفحهٔ مجوز» را برمیگرداند. هسته بهصورت داخلی {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} /
+{code}bot.keys{/code} را دارد؛ افزونه فقط کافی است مدخلهای خودش را اضافه کند. صفحهٔ مجوز، ثبت برنامه و سند کشف OIDC همه اینها را با هم میخوانند:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+scope فقط مسئول «امکان گرفتن» است؛ دادهها را باید خودت در {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) یا {code}oidc.claims{/code} (id_token) اضافه کنی.
+طرفِ برنامه هم باید هنگام ثبت این scope را تیک بزند؛ وگرنه در درخواست مجوز حذف میشود.
+
+:: کنترل ریسک ورود / ثبتنام: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+این دو هوکِ «یکجا جلویش را بگیر» هستند و یک آرایه برمیگردانند:
+
+::table
+| کلید | توضیح |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (اجازه دادن)، {code}block{/code} (رد کردن)، {code}challenge{/code} (خواستن تأیید انسانی)، {code}degraded{/code} (سرویس وابسته در دسترس نیست) |
+| {code}message{/code} | متن نهایی که به کاربر نشان داده میشود؛ اگر خالی بماند هسته از متن جایگزین داخلیاش استفاده میکند |
+| {code}payload{/code} | فقط در پاسخ خطای AJAX ادغام میشود تا فرانتاند خودش آن را پردازش کند (مثلاً راهاندازی اثبات کار) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} رمز عبور، کد تأیید ایمیل و ورود طرف سوم را پوشش میدهد؛ {code}auth.register.pre{/code} صفحهٔ ثبتنام هسته و نخستین ساخت حسابِ طرف سوم را پوشش میدهد.
+{code}context{/code} شامل {code}identifier{/code}، {code}accounts{/code} (فقط {code}id{/code} / {code}username{/code} / {code}email{/code})، {code}ip{/code} و {code}user_agent{/code} است؛
+{b}رمز عبور در آن نیست{/b}. برگرداندن {code}challenge{/code} باعث میشود این کلاینت در تلاش بعدی یک کپچای تصویری بخواهد.
+
+وقتی خود سرویس کنترل ریسک در دسترس نیست، باید صریحاً یکی از استراتژیها را انتخاب کنی: {code}allow{/code} (اجازه دادن) یا {code}degraded{/code} (رد کردن و اعلام اینکه سرویس در دسترس نیست) برگردان.
+نگذار استثناها از هوک بیرون بزنند—آنوقت ورود همه به 500 میخورد.
+
+برای ثبت تعداد شکستها یا گزارش نتیجهٔ کنترل ریسک از {code}auth.login.failed{/code} ({code}message, userId, context{/code}) استفاده کن. برای ورود موفق از
+{code}user.login.succeeded{/code} و برای ثبتنام موفق از {code}user.registered{/code}.
+
+{code}auth.page{/code} ({code}page, context{/code}) قبل از رندر شدن صفحات ورود، ثبتنام و کلید موقت رخ میدهد؛ برای گذاشتن cookie دستگاه یا از پیش آماده کردن وضعیت چالش مناسب است.
+فقط وقتی اجرا میشود که این صفحات واقعاً رندر شوند، نه در هر درخواست.
+
+:: رهگیری در جریان رمز عبور / بازیابی: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+این سه هوک از همان شکل تصمیمگیری کنترل ریسک ورود استفاده میکنند، اما {b}{code}challenge{/code} ندارند{/b}—جریان رمز عبور و بازیابی هیچ ورودی تأیید انسانی ندارد.
+{code}decision{/code} فقط میتواند {code}allow{/code} (اجازه دادن)، {code}block{/code} (متوقف کردن این عملیات) یا {code}degraded{/code} (سرویس وابسته در دسترس نیست) باشد؛
+{code}message{/code} متن نهایی است و {code}payload{/code} فقط در پاسخ خطای AJAX ادغام میشود.
+
+{code}user.password.change.pre{/code} قبل از نوشتن هش جدید رمز عبور رخ میدهد و چهار ورودی را پوشش میدهد که با {code}context.source{/code} از هم تشخیص داده میشوند:
+{code}settings{/code} (تغییر رمز از صفحهٔ تنظیمات)، {code}recovery{/code} (تغییر رمز در جریان بازیابی)، {code}email_code{/code} (بازنشانی با کد تأیید ایمیل)،
+{code}admin{/code} (بازنشانی توسط مدیر؛ علاوه بر آن {code}admin_id{/code} / {code}admin_username{/code} هم میگیرد).
+{code}context.new_password{/code} {b}رمز عبور جدید بهصورت متن ساده{/b} است و برای مقایسه با رمزهای ضعیف یا پایگاههای دادهٔ لو رفته مناسب است؛ افزونه باید مراقب باشد آن را در لاگ ننویسد.
+بررسیهای طول، تأیید و رمز قبلی هسته همه قبل از این مرحله انجام شدهاند؛ چیزی که افزونه رهگیری میکند حالتِ «اعتبارسنجی قبول شده ولی سیاست اجازه نمیدهد» است.
+
+{code}recovery.submit.pre{/code} قبل از نوشتن درخواست بازیابی در پایگاه داده و ارسال اطلاعرسانی رخ میدهد؛ {code}context{/code} شامل {code}user_id{/code}، {code}username{/code}،
+{code}account_email{/code}، {code}contact_email{/code}، {code}description{/code}، {code}birth_match{/code} / {code}gender_match{/code}،
+{code}attachments{/code}، {code}ip{/code} و {code}user_agent{/code} است. اگر جلویش گرفته شود به صفحهٔ درخواست برمیگردد و محتوای پر شده حفظ میشود و هیچ تیکتی ایجاد نمیشود.
+
+{code}recovery.review.pre{/code} قبل از اینکه مدیر پیوند بازیابی را تأیید، رد یا دوباره ارسال کند رخ میدهد؛ {code}context.action{/code} یکی از
+{code}approve{/code} / {code}reject{/code} / {code}resend{/code} است و علاوه بر آن {code}request{/code} (ردیف تیکت)، {code}user{/code} (ردیف حساب)،
+{code}admin_id{/code}، {code}admin_username{/code} و {code}note{/code} میگیرد. برای سیاستهای سایت مثل «تیکتهای پرریسک باید توسط دو نفر بازبینی شوند» مناسب است.
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: تأیید انسانی: {code}auth.human_check{/code}
+
+اگر سایت بخواهد بهجای کپچای حسابی هسته از طرحهایی مثل PoW یا چالشهای طرف سوم استفاده کند، از این filter استفاده کن:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: آیا این بار کپچا لازم است یا نه؛ با {code}false{/code} صفحه کادر ورودی را نشان نمیدهد.
+::* {code}verified{/code}: افزونه قبلاً تأیید انسانی را کامل کرده؛ با {code}true{/code} هسته دیگر کپچا را بررسی نمیکند.
+::* {code}context.page{/code} یکی از {code}login{/code} / {code}register{/code} است و {code}context.stage{/code} یکی از {code}render{/code} (هنگام رندر صفحه) / {code}verify{/code} (هنگام ارسال) است.
+::* مقدار پیشفرض رفتار اصلی هسته است: ورود بر اساس تعداد دفعات از یک IP تعیین میشود و ثبتنام همیشه آن را میخواهد. برگرداندن چیزی غیر از آرایه یا پرتاب استثنا هم طبق مقدار پیشفرض پردازش میشود.
+
+:: SEO و سربرگهای پاسخ
+
+::: {code}meta.robots{/code}: کنترل noindex
+
+آرایهای از دستورها برمیگرداند. چیدمان پنل بهصورت پیشفرض {code}noindex, nofollow{/code} است؛ برای بقیهٔ صفحهها میتوانی بر اساس مسیر تصمیم بگیری:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+دستورها به شکل {code}<meta name="robots" content="noindex, nofollow">{/code} کنار هم قرار میگیرند؛ آرایهٔ خالی یعنی این خط خروجی داده نمیشود.
+{code}meta.tags{/code} هم میتواند {code}robots{/code} را تغییر دهد، اما {code}meta.robots{/code} صریحتر است؛ وقتی بر اساس مسیر تصمیم میگیری اولویت با آن است.
+
+::: {code}http.headers{/code}: سربرگهای پاسخ مانند CSP و HSTS
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} یکی از {code}view{/code} / {code}json{/code} / {code}redirect{/code} است. آرایهٔ مقادیر بهصورت چند سربرگ همنام ارسال میشود؛ خطوط جدید داخل نام و مقدار سربرگ حذف میشوند.
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): قبل از خروجی دادن HTML کامل صفحه؛ برای تزریق اسکریپتهای تحلیل یا تغییر یکدست پیوندها مناسب است.
+::* {code}robots.txt{/code} ({code}body{/code}): بدنهٔ کامل را برمیگرداند و میتوانی {code}Disallow{/code} به آن اضافه کنی.
+::* {code}sitemap.xml{/code} ({code}xml{/code}): XML کامل را برمیگرداند.
+
+:: چرخهٔ حیات درخواست
+
+این هوکها کاری به قابلیت خاصی ندارند؛ درزهای {b}خود درخواست{/b} را میدهند:
+
+::table
+| هوک | نوع | پارامترها | کاربرد |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | قبل از تطبیق مسیر؛ برگرداندن {code}false{/code} یعنی پاسخ را خودت دادهای و دیگر تطبیق انجام نمیشود |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | وقتی هیچ مسیری تطبیق نخورد، قبل از 404 یکپارچه؛ برگرداندن {code}false{/code} یعنی خودت آن را مدیریت کردهای |
+| {code}api.request{/code} | filter | {code}params{/code} | بعد از ادغام پارامترهای {code}/nomen-api{/code} و قبل از اعتبارسنجی؛ پارامترها قابل تغییرند |
+| {code}api.response{/code} | filter | {code}data{/code} | قبل از کدگذاری پاسخ عادی {code}/nomen-api{/code} |
+::end
+
+{code}request.before{/code} برای صفحهٔ تعمیرات، مسدود کردن IP یا تغییر مسیر کل سایت مناسب است؛ {code}route.not_found{/code} برای پیوندهای ثابت سفارشی یا تغییر مسیر آدرسهای قدیمی مناسب است.
+وقتی این دو {code}false{/code} برمیگردانند {b}باید خودت پاسخ را بفرستی{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} همه درست هستند)؛
+وگرنه بازدیدکننده یک 200 خالی میبیند.
+
+:: اطلاعرسانی تغییرات حساب
+
+{code}user.password.changed{/code} ({code}userId, source{/code})، {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code})،
+{code}user.profile.changed{/code} ({code}userId, profile, before{/code})، {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code})،
+{code}user.deleted{/code} ({code}userId, username, email{/code}) بعد از موفقیت عمل مربوطه رخ میدهند. {code}source{/code} یکی از {code}settings{/code} / {code}recovery{/code} /
+{code}email_code{/code} است؛ وقتی باید منشأ تغییر رمز را تشخیص دهی از آن استفاده کن. هوک آواتار نام فایل را میدهد، بدون پیشوند {code}/assets/avatars/{/code}.
+این هوکها بعد از نوشتن در پایگاه داده اجرا میشوند؛ هوک حذف حساب، قبل از حذف.
+
+:: هوکهای اختصاصی افزونه
+
+افزونه هم میتواند هوکهای خودش را باز کند تا افزونههای دیگر به آنها وصل شوند. اول در {code}plugin.json{/code} اعلام کن:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+اگر مقدار یک رشته باشد، یک توضیح است؛ اگر یک شیء باشد میتواند {code}type{/code} ({code}run{/code} / {code}filter{/code})، {code}args{/code} و {code}since{/code} داشته باشد.
+
+قوانین:
+
+::* نام هوک باید با slug افزونه و یک نقطه شروع شود ({code}bookmarks.{/code})؛ هسته برای نامهای نامنطبق یک خط لاگ ثبت میکند و از آنها میگذرد.
+::* اعلام فقط ثبت است؛ رخ دادن واقعی همچنان با صدا زدن {code}Hooks::run(){/code} / {code}Hooks::filter(){/code} انجام میشود:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* همچنین میتوانی آن را با کد داخل {code}boot{/code} ثبت کنی؛ نتیجه همان است:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* افزونههای دیگر مثل یک هوک عادی مشترک میشوند؛ هم در بخش {code}hooks{/code} مانیفست و هم در {code}boot{/code} میتوانی بنویسی.
+::* {code}php bin/nomen hooks{/code} فهرست هوکهای هسته (نوع، پارامترها)، شنوندههای {b}زمان اجرا{/b}، هوکهایی که هر افزونه اعلام کرده و
+   هوکهای منسوخ را فهرست میکند؛ {code}php bin/nomen hooks bookmarks.saved{/code} نوع، پارامترها و شنوندههای یک هوک تکی را نشان میدهد.
+   فهرست هسته را {code}src/HookCatalog.php{/code} تأمین میکند، docgen آن را از {code}hooks.json{/code} تولید میکند و CI بررسی میکند که منسوخ نشده باشد.
+
+::: تغییر نام و منسوخ کردن: {code}Hooks::alias(){/code}
+
+وقتی باید نام هوک عوض شود، نام قدیمی را مستقیم حذف نکن—افزونههای قدیمی بیصدا از کار میافتند. یک نام مستعار اضافه کن:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+در هر دو جهت کار میکند: وقتی نام جدید رخ میدهد، شنوندههای قدیمی هم اجرا میشوند و وقتی نام قدیمی رخ میدهد، شنوندههای جدید هم اجرا میشوند؛ اولین بار که نام قدیمی استفاده شود،
+یک اعلان منسوخ شدن در {code}error_log{/code} نوشته میشود. {b}پارامترها باید سازگار بمانند{/b}؛ نام مستعار فقط نام را عوض میکند، نه ترتیب و معنای پارامترها را.
+
+:: همهٔ هوکها
+
+فهرست کامل گروهبندیشده بر اساس دامنه (نوع، پارامترها، زمان، فایلِ رخدهنده) در {link:../hooks/index.md|مرجع هوکها} است. آن فهرست بهصورت خودکار تولید میشود؛
+اگر هوکی در کد حذف شود و اسناد هماهنگ نمانند، CI خطا میدهد.
+
+:: اشکالزدایی
+
+اول مطمئن شو افزونه بارگذاری شده است:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+بعد ببین هوک ثبت شده است یا نه. سریعترین راه این است که موقتاً در خط اول بازخوان خودت بنویسی:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} در لاگ خطاهای سرور نوشته میشود و روی صفحه دیده نمیشود. یادت باشد بعد از اتمام اشکالزدایی آن را حذف کنی.
+
+اگر هوکی در صفحههایی که Vue رندر میکند اثر نکرد، اول مشخص کن کدام مسیر رندر است: {code}auth.notice{/code} هر دو مسیر را طی میکند،
+در حالی که دستهٔ {code}admin.*{/code} فقط روی دادههایی اثر میگذارد که {code}/api/admin/*{/code} برمیگرداند؛ کش صفحه یا وضعیت فرانتاند ممکن است باعث شود فکر کنی اثر نکرده است.

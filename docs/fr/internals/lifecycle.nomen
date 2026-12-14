@@ -1,0 +1,105 @@
+<h1>Le parcours d'une requête</h1>
+
+Du moment où un visiteur clique sur un lien jusqu'à ce que le navigateur reçoive le HTML, il y a environ une douzaine d'étapes fixes entre les deux. Pour déboguer « pourquoi ça ne prend pas effet ici » ou « pourquoi on m'a renvoyé vers une autre page », les parcourir dans l'ordre est plus rapide que de parsemer {code}var_dump{/code} partout.
+
+:: Les étapes
+
+::table
+| # | Où | Ce qui se passe |
+| --- | --- | --- |
+| 1 | nginx | Les fichiers statiques sont servis directement ; {code}try_files{/code} confie le reste des requêtes à {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | Vérifie si le site est installé ; sinon, 302 vers {code}/nomen-install/{/code} |
+| 3 | Idem | Charge {code}src/I18n.php{/code} ; le {code}t(){/code} global est défini ici |
+| 4 | Idem | Émet les en-têtes de sécurité de la réponse (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | Lit les cookies, restaure la session et décide de la prolonger ou non selon {code}login_ttl{/code} / {code}login_max_ttl{/code} |
+| 6 | {code}I18n::init(){/code} | Détermine la langue : {code}?lang{/code} > préférence du compte > cookie > navigateur > langue par défaut du site |
+| 7 | {code}Plugins::boot(){/code} | Lit {code}config/plugins.php{/code}, valide {code}requires{/code}, enregistre autoload / hooks / pages spéciales / pages d'administration / points de montage, puis appelle le {code}boot{/code} de chaque plugin |
+| 8 | {code}Nav::add(){/code} du noyau, etc. | Enregistre la navigation du noyau et les menus d'administration |
+| 9 | Les deux barrières | E-mail non vérifié → {code}/activate{/code} ; mode de récupération → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | Les routes des plugins sont chargées d'abord, celles du noyau ensuite (les routes du noyau de même nom l'emportent) ; les routes des pages d'administration des plugins viennent avant celles du noyau |
+| 11 | {code}Router::dispatch(){/code} | Correspondance exacte → correspondance paramétrée → 404 si aucune ne colle |
+| 12 | Contrôleur | Consulte la base de données, vérifie le CSRF et prépare les données |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} trouve un gabarit → le rend dans {code}$content{/code} → {code}Skins::layoutFile(){/code} trouve un layout → affiche |
+| 14 | {code}Url::filterHtml(){/code} | Réécrit les liens internes en mode sans URL propre, puis les confie au navigateur |
+::end
+
+:: Les deux barrières (étape 9)
+
+Les deux s'exécutent {b}avant{/b} le routage, donc les pages des plugins sont aussi sous leur juridiction.
+
+{b}La barrière de vérification de l'e-mail{/b} : un compte connecté mais qui n'a vérifié aucune adresse de réception reçoit un 302 vers {code}/activate{/code}, sauf pour les pages qui appartiennent au flux d'activation lui-même. La liste blanche est {code}/activate*{/code}, {code}/logout{/code}, {code}/settings/emails/verify*{/code}.
+
+Deux exceptions ne sont pas bloquées :
+
+::* {code}/nomen-api*{/code} : l'API du site décide elle-même des permissions par jeton ; renvoyée vers la page d'activation, elle ne serait plus accessible par programme.
+::* {code}/.well-known/openid-configuration{/code} et {code}/oidc/*{/code} : le document de découverte et les clés publiques d'OIDC doivent être accessibles anonymement.
+
+{b}La barrière du mode de récupération{/b} : une fois qu'un compte entre dans le flux de récupération sécurisée, tous les {b}GET de type page{/b} sont ramenés vers {code}/recovery/secure{/code} ; seuls {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code} et {code}/captcha{/code} passent.
+
+POST / AJAX ne sont pas bloqués — les actions de récupération sont elles-mêmes des POST ; les bloquer rendrait les endpoints inutilisables.
+
+Pour vérifier ces deux états vous-même dans un plugin :
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: Ordre des routes
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+Les routes des plugins s'enregistrent d'abord, mais l'enregistrement ultérieur du noyau les écrase avec des {b}chemins exacts de même nom{/b}. Donc :
+
+::* Les plugins ne peuvent pas couvrir les entrées du noyau comme {code}/login{/code} et {code}/oauth/*{/code} — c'est voulu ;
+::* À l'inverse, un plugin pourrait utiliser une seule route générique très large pour avaler beaucoup d'adresses — ne faites pas ça.
+
+:: Rendu
+
+{code}Response::view('login', $data, 'default'){/code} :
+
+::# {code}Skins::template('login'){/code} : skin actuel → skin par défaut → {code}templates/{/code} du noyau.
+::# Après {code}extract($data){/code}, le gabarit est {code}require{/code}d et mis en tampon dans {code}$content{/code}.
+::# {code}Skins::layoutFile('default'){/code} : skin actuel → {b}skin par défaut{/b} (il n'y a pas de repli côté noyau, donc un skin doit embarquer les trois layouts).
+::# La sortie du layout mise en tampon passe entièrement par {code}Url::filterHtml(){/code} — elle ne réécrit les liens internes qu'en mode sans URL propre.
+
+{code}Response::viewPartial(){/code} passe par les étapes un et deux, n'enveloppe aucun layout et renvoie directement une chaîne. Les plugins l'utilisent pour assembler leurs propres fragments.
+
+:: À quelle étape les hooks s'exécutent
+
+::table
+| Hook | Quand |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | Dans le contrôleur, autour des changements de session |
+| {code}nav.items{/code} | Quand le layout appelle {code}Nav::items(){/code} |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | Lors du rendu du layout (appelé par le skin) |
+| {code}footer.links{/code} / {code}footer.html{/code} | Dans {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | Au rendu de la page d'accueil |
+| {code}admin.*{/code} | Avant que {code}/api/admin/*{/code} ne renvoie des données |
+| {code}meta.tags{/code} | Une fois le meta du head assemblé |
+::end
+
+La liste complète se trouve dans {link:../hooks/index.md|Référence des hooks}.
+
+:: L'ordre pour déboguer
+
+Quand quelque chose ne va pas, localisez d'abord l'étape :
+
+::table
+| Symptôme | À peu près quelle étape |
+| --- | --- |
+| 302 répété vers {code}/activate{/code} | Étape 9, la barrière de l'e-mail |
+| 302 répété vers {code}/recovery/secure{/code} | Étape 9, mode de récupération |
+| 404 mais l'adresse est correcte | L'étape 11 n'a rien fait correspondre (route de plugin non enregistrée ? URL propres non configurées ?) |
+| 500 et la page n'a que du texte brut | Repli de {code}ErrorPage{/code} ; regardez le journal des erreurs |
+| Les styles ne se chargent pas | Étape 1 (nginx a intercepté {code}/plugin-assets/{/code}) ou étape 13 (ressources non enregistrées) |
+| Tous les liens internes sont devenus {code}?page={/code} | Le mode sans URL propre est actif ; c'est normal |
+::end

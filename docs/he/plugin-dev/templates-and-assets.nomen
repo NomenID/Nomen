@@ -1,0 +1,166 @@
+<h1>תבניות ומשאבים</h1>
+
+ל-HTML של תוסף יש רק שתי דרכים: קובצי PHP בתוך {code}templates/{/code}, או מחרוזות שנבנות ישירות בפונקציית הטיפול. {b}אל תבנה HTML ארוך מעשרים שורות{/b},
+שים אותו בתבנית, והסקין יוכל לדרוס אותה.
+
+:: תבניות
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        面板正文
+│   └── list.php          列表页
+├── layouts/
+│   └── wide.php          插件自带的布局（可选）
+└── assets/
+    └── example.css
+::end
+עיבוד (rendering):
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+::end
+אחרי {code}@{/code} בא ה-slug של התוסף. המשתנים הזמינים בתבנית הם המפתחות של המערך בפרמטר השני (הוא עובר דרך {code}extract(){/code}), אז:
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+ההערה {code}@var{/code} בתחילת הקובץ מיועדת לבני אדם; היא לא חובה, אבל עורכי PHP מסתמכים עליה להשלמה אוטומטית, אז שווה לכתוב אותה.
+
+{b}כל פלט חייב להיות מוצל (escaped).{/b} תבניות הן PHP טהור, בלי שכבת הצללה אוטומטית; {code}<?= $row['title'] ?>{/code} הוא XSS.
+
+::: הסקין יכול לדרוס
+
+סדר החיפוש ({code}Skins::template(){/code}):
+
+::# הסקין הנוכחי {code}skins/<skin>/templates/@example/list.php{/code}
+::# הסקין ברירת המחדל {code}skins/<skin>/templates/@example/list.php{/code}
+::# התוסף עצמו {code}plugins/example/templates/list.php{/code}
+
+כך גם לגבי הפריסות (layouts) של התוסף עצמו; הסקין שם אותן ב-{code}skins/<skin>/layouts/@example/wide.php{/code}. כלומר התוסף אחראי על התוכן והסקין על המראה;
+כשמנהל האתר מחליף סקין, דפי התוסף משתנים יחד איתו.
+
+::: אל תעתיק בעצמך קטעים משותפים
+
+לקטעים שכבר קיימים באתר, השתמש באלה שהליבה מספקת; אל תעתיק גרסה משלך לתוך התוסף:
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+::end
+{code}Skins::template(){/code} מחזיר נתיב; הכנס אותו ב-{code}require{/code}, והמשתנים נלקחים מהסקופ הנוכחי. הסקין יכול לדרוס גם את הקטעים האלה.
+
+:: משאבים סטטיים
+
+שים אותם ב-{code}plugins/example/assets/{/code}; הם נשלחים דרך הנתיב שכבר רשום: {code}/plugin-assets/<slug>/<路径>{/code}.
+
+עדיף להצהיר עליהם במניפסט; הפריסה פולטת אותם אוטומטית, ואפשר גם לציין תלויות ובאילו דפים בלבד לטעון אותם:
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+{code}when{/code} הוא תבנית wildcard לנתיב; ריק פירושו כל האתר. פרטי השדות ב-{link:manifest.md#assets|שדות המניפסט}.
+
+אם צריך להחליט מה לטעון לפי ערכי זמן ריצה, רשום אותם ב-{code}boot{/code}:
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+שתי הדרכים מתמזגות ומנקות כפילויות; מה שהוצהר במניפסט בא קודם.
+
+קבלת כתובת של משאב (כשכותבים {code}<img>{/code} ידנית בתבנית):
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+{code}assetUrl(){/code} יוצר {code}/plugin-assets/example/icon.svg?v=<内容哈希前 8 位>{/code} – הכתובת משתנה כשהקובץ משתנה, אז אין צורך להחליף {code}?v={/code} ידנית.
+
+::: מה אפשר לשלוח
+
+::table
+| סוג | סיומת |
+| --- | --- |
+| סגנונות | css |
+| סקריפטים | js |
+| תמונות | svg png jpg jpeg gif webp ico |
+| גופנים | woff woff2 ttf |
+| נתונים | json |
+::end
+
+כל סוג אחר מחזיר 404. {code}.php{/code}, {code}.sql{/code}, {code}.env{/code} וכאלה לעולם לא נשלחים, והנתיב לא יכול לקפוץ החוצה מ-{code}assets/{/code}.
+
+תגובות משאבים נושאות {code}Cache-Control: public, max-age=604800{/code} (7 ימים). {b}כששינית קובץ אבל מספר הגרסה לא השתנה{/b}, CDN והדפדפן עלולים עדיין לשלוח את הישן;
+מספר הגרסה מבוסס ה-mtime של {code}assetUrl(){/code} פותר את זה; אם אתה כותב את הכתובת ידנית, הוסף בעצמך {code}?v=<8 位随机>{/code}.
+
+::: ב-CSS השתמש במשתנים של האתר
+
+הסגנונות של התוסף צריכים לעקוב אחרי הנושא הבהיר/כהה של האתר; אל תקבע צבעים קבועים:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+הפרמטר השני של {code}var(){/code} הוא ערך הגיבוי; משתמשים בו כשהסקין לא מגדיר את המשתנה. הטבלה המלאה של המשתנים ב-{link:../skin-dev/assets.md|משאבים סטטיים של סקינים}.
+צבעי המותג רק כנגיעות; אל תכסה בהם בלוקים שלמים.
+
+:: הוספת דברים לרכיבים אחרים
+
+יש מקרה שבו תוסף לא מוציא דף, אלא מוסיף יכולת לאחד מרכיבי הליבה. המוסכמה היא {b}אובייקט גלובלי + זיהוי יכולת{/b}; אם הליבה לא משיגה אותו, היא מתדרדרת:
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+    }
+};
+::end
+בצד הליבה:
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // 用插件给的能力
+} else {
+    // 降级：显示文字让用户手动输
+}
+::end
+הדוגמה הקיימת היא תוסף {code}totp-qr{/code}: הוא מצייר בדפדפן את קוד ה-QR של אימות דו-שלבי, והמפתח לא יוצא מהאתר; בלי התוסף הזה, דף ההגדרות מציג רק את טקסט המפתח.
+כשכותבים תוספים כאלה, זכור: {b}הליבה חייבת לפעול גם בלי לדעת שאתה קיים{/b}; אל תיתן לחסרונו של תוסף לגרום למסך לבן.
+
+:: רשימת בדיקה
+
+::* [ ] לכל {code}<?={/code} בתבניות יש {code}htmlspecialchars(){/code}
+::* [ ] {code}@<slug>{/code} תואם לשם התיקייה
+::* [ ] המשאבים נרשמו דרך {code}Plugins::style(){/code} / {code}script(){/code}; אין {code}<link>{/code} כתוב ידנית בתבניות
+::* [ ] הצבעים עוברים דרך משתני CSS; נבדקו בהיר וכהה
+::* [ ] נפתח בטלפון (דפי הרשימה של תוספים נוטים ביותר לגלישה אופקית)

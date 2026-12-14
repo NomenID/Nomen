@@ -1,0 +1,105 @@
+<h1>המסלול של בקשה אחת</h1>
+
+מהרגע שמבקר לוחץ על קישור עד שהדפדפן מקבל את ה-HTML, יש באמצע כעשרה צעדים קבועים. כשמנפים שגיאות לגבי "למה זה לא נכנס לתוקף כאן" או "למה הופניתי לעמוד אחר", מעבר עליהם לפי הסדר מהיר יותר מפיזור {code}var_dump{/code} בכל מקום.
+
+:: השלבים
+
+::table
+| # | איפה | מה קורה |
+| --- | --- | --- |
+| 1 | nginx | קבצים סטטיים נשלחים ישירות; {code}try_files{/code} מעביר את שאר הבקשות ל-{code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | בודק אם האתר מותקן; אם לא, 302 אל {code}/nomen-install/{/code} |
+| 3 | כנ"ל | טוען את {code}src/I18n.php{/code}; ה-{code}t(){/code} הגלובלי מוגדר כאן |
+| 4 | כנ"ל | פולט את כותרות האבטחה של התגובה (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | קורא עוגיות, משחזר את הסשן ומחליט אם לחדש לפי {code}login_ttl{/code} / {code}login_max_ttl{/code} |
+| 6 | {code}I18n::init(){/code} | קובע את השפה: {code}?lang{/code} > העדפת חשבון > עוגיה > דפדפן > ברירת המחדל של האתר |
+| 7 | {code}Plugins::boot(){/code} | קורא את {code}config/plugins.php{/code}, מאמת את {code}requires{/code}, רושם autoload / הוקס / דפים מיוחדים / דפי ניהול / נקודות עיגון, ואז קורא ל-{code}boot{/code} של כל תוסף |
+| 8 | {code}Nav::add(){/code} של הליבה וכו' | רושם את הניווט של הליבה ואת תפריטי הניהול |
+| 9 | שני השערים | אימייל לא מאומת → {code}/activate{/code}; מצב שחזור → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | מסלולי התוספים נטענים קודם, ואחריהם מסלולי הליבה (מסלולי ליבה בעלי אותו שם מנצחים); מסלולי דפי הניהול של תוספים באים לפני אלה של הליבה |
+| 11 | {code}Router::dispatch(){/code} | התאמה מדויקת → התאמה עם פרמטרים → 404 אם אף אחד לא מתאים |
+| 12 | בקר | שואל את מסד הנתונים, מוודא CSRF ומכין נתונים |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} מוצא תבנית → מרנדר אותה ל-{code}$content{/code} → {code}Skins::layoutFile(){/code} מוצא פריסה → מוציא פלט |
+| 14 | {code}Url::filterHtml(){/code} | כותב מחדש קישורים פנימיים במצב ללא URL נקיים, ואז מעביר לדפדפן |
+::end
+
+:: שני השערים (שלב 9)
+
+שניהם רצים {b}לפני{/b} הניתוב, כך שגם דפי תוספים נמצאים תחת סמכותם.
+
+{b}שער אימות האימייל{/b}: חשבון שנכנס אבל לא אימת אף כתובת קבלה מקבל 302 אל {code}/activate{/code}, מלבד בדפים ששייכים לתהליך ההפעלה עצמו. רשימת ההיתרים היא {code}/activate*{/code}, {code}/logout{/code} ו-{code}/settings/emails/verify*{/code}.
+
+שני חריגים לא נחסמים:
+
+::* {code}/nomen-api*{/code}: ה-API של האתר מחליט על הרשאות בעצמו לפי טוקן; אם יופנה לעמוד ההפעלה, לא יהיה אפשר לגשת אליו תוכניתית.
+::* {code}/.well-known/openid-configuration{/code} ו-{code}/oidc/*{/code}: מסמך הגילוי והמפתחות הציבוריים של OIDC חייבים להיות נגישים באופן אנונימי.
+
+{b}שער מצב השחזור{/b}: ברגע שחשבון נכנס לתהליך השחזור המאובטח, כל {b}בקשות ה-GET מסוג עמוד{/b} נמשכות חזרה אל {code}/recovery/secure{/code}; עוברים רק {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code} ו-{code}/captcha{/code}.
+
+POST / AJAX לא נחסמים — פעולות השחזור עצמן הן POST; חסימתן תהרוס את נקודות הקצה.
+
+כדי לבדוק את שני המצבים האלה בעצמך בתוך תוסף:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: סדר המסלולים
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+מסלולי התוספים נרשמים קודם, אבל הרישום המאוחר של הליבה דורס אותם עם {b}נתיבים מדויקים בעלי אותו שם{/b}. לכן:
+
+::* תוספים לא יכולים לכסות את נקודות הכניסה של הליבה כמו {code}/login{/code} ו-{code}/oauth/*{/code} — זה מכוון;
+::* ולהפך, תוסף יכול להשתמש במסלול wildcard רחב מאוד כדי לבלוע כמות גדולה של כתובות — אל תעשו את זה.
+
+:: רנדור
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: עור נוכחי → עור ברירת מחדל → {code}templates/{/code} של הליבה.
+::# אחרי {code}extract($data){/code} התבנית עוברת {code}require{/code} ומועברת לבאפר בתוך {code}$content{/code}.
+::# {code}Skins::layoutFile('default'){/code}: עור נוכחי → {b}עור ברירת מחדל{/b} (אין גיבוי של הליבה, אז עור חייב לכלול את שלוש הפריסות).
+::# פלט הפריסה המועבר לבאפר עובר בשלמותו דרך {code}Url::filterHtml(){/code} — הוא כותב מחדש קישורים פנימיים רק במצב ללא URL נקיים.
+
+{code}Response::viewPartial(){/code} עובר בשלבים הראשונים והשניים, לא עוטף פריסה ומחזיר מחרוזת ישירות. תוספים משתמשים בו כדי להרכיב את הקטעים שלהם.
+
+:: באיזה שלב רצים ההוקס
+
+::table
+| הוק | מתי |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | בבקר, סביב שינויי סשן |
+| {code}nav.items{/code} | כשהפריסה קוראת ל-{code}Nav::items(){/code} |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | בזמן רנדור הפריסה (נקרא על ידי העור) |
+| {code}footer.links{/code} / {code}footer.html{/code} | ב-{code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | ברנדור דף הבית |
+| {code}admin.*{/code} | לפני ש-{code}/api/admin/*{/code} מחזיר נתונים |
+| {code}meta.tags{/code} | אחרי שהרכבת ה-meta ב-head הושלמה |
+::end
+
+הרשימה המלאה נמצאת ב-{link:../hooks/index.md|מדריך ההוקס}.
+
+:: הסדר לניפוי שגיאות
+
+כשמשהו משתבש, קודם אתר את השלב:
+
+::table
+| סימפטום | בערך באיזה שלב |
+| --- | --- |
+| 302 חוזר אל {code}/activate{/code} | שלב 9, שער האימייל |
+| 302 חוזר אל {code}/recovery/secure{/code} | שלב 9, מצב שחזור |
+| 404 אבל הכתובת נכונה | שלב 11 לא התאים (מסלול תוסף לא נרשם? URL נקיים לא הוגדרו?) |
+| 500 והעמוד מכיל רק טקסט גולמי | גיבוי של {code}ErrorPage{/code}; תסתכלו ביומן השגיאות |
+| עיצוב לא נטען | שלב 1 (nginx יירט את {code}/plugin-assets/{/code}) או שלב 13 (נכסים לא נרשמו) |
+| כל הקישורים הפנימיים הפכו ל-{code}?page={/code} | המצב ללא URL נקיים פעיל; זה תקין |
+::end

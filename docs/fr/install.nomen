@@ -1,0 +1,210 @@
+<h1>Installation</h1>
+
+Deux façons d'installer : l'assistant web (recommandé) et la ligne de commande. Après l'installation, plusieurs choses sont obligatoires ; les sauter laisse des problèmes derrière.
+
+:: Prérequis
+
+::table
+| Élément | Prérequis | Commande de vérification |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| Extensions | {code}openssl{/code}, {code}pdo_mysql{/code} ou {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| Extensions optionnelles | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | idem |
+| Base de données | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| Serveur web | nginx (Apache convient aussi ; les exemples sont pour nginx) | — |
+::end
+
+Les extensions optionnelles manquantes entraînent une {b}dégradation{/b}, pas une erreur : sans {code}gd{/code}, l'envoi d'image de profil devient un champ de lien ; sans {code}fileinfo{/code}, c'est l'extension du fichier qui décide ;
+sans {code}redis{/code}, les sessions et le cache retombent sur les fichiers. {code}php bin/nomen doctor{/code} liste ce qui est actuellement disponible.
+
+Argon2 est aussi optionnel : quand PHP n'a pas été compilé avec Argon2, les mots de passe passent automatiquement à bcrypt, avec une ligne
+{code}[SECURITY] configuration de hachage des mots de passe dégradée{/code} dans le journal. Sur les hôtes à mémoire limitée, vous pouvez régler
+{code}memory_cost{/code} à 19456 (19 MiB) dans {code}config/passwords.php{/code} et continuer à utiliser Argon2id.
+
+:: 1. Placer les fichiers
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<version>.zip -d nomenid
+::end
+
+{b}Faites pointer la racine web vers {code}public/{/code}, pas vers la racine du projet.{/b} Mal pointée, {code}config/{/code} et {code}data/{/code} deviennent téléchargeables.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Sans {code}try_files{/code}, seule la page d'accueil s'ouvre ; sans {code}/plugin-assets/{/code}, tous les styles des plugins disparaissent ; sans {code}/.well-known/{/code}, le document de découverte OIDC renvoie 404.
+
+:: 2. Permissions
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+Les fichiers extraits du paquet de publication sont souvent en 666 ; {b}ils doivent être en 644{/b}, sinon le panneau et les scripts ne peuvent pas les modifier et ils peuvent être traités comme exécutables.
+
+:: 3. Lancer l'assistant d'installation
+
+Ouvrez la racine du site dans un navigateur ; elle redirige (302) vers {code}/nomen-install/{/code}. Les étapes :
+
+::# {b}Vérification de l'environnement{/b} : extensions, droits d'écriture des répertoires, version de PHP. Corrigez d'abord ce qui est en rouge.
+::# {b}Base de données{/b} : indiquez l'hôte, le nom de la base, le compte, le mot de passe. {b}Utilisez un compte dédié à cette base, pas root{/b}.
+::# {b}Informations du site{/b} : nom du site, adresse (commençant par {code}https://{/code}, sans barre oblique finale), langue par défaut, autorisation de changer de langue.
+   Ce pas comporte aussi l'interrupteur « adresses courtes » — désactivez-le si le serveur n'a pas de réécriture d'URL.
+::# {b}Administrateur{/b} : compte, e-mail, mot de passe.
+::# {b}Extensions{/b} : cochez les plugins à activer.
+::# {b}E-mail{/b} : SMTP. Peut rester vide, à compléter plus tard dans l'administration.
+::# {b}Confirmation{/b} : vérifiez, puis cliquez sur installer.
+
+Après l'installation, supprimez ou renommez {code}public/nomen-install/{/code} (facultatif, mais recommandé pour les sites publics).
+
+:: 4. Obligatoire après l'installation
+
+::: 1. Définir le pepper
+
+::code env
+APP_PEPPER=<64 caractères aléatoires>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}Une fois qu'il existe des utilisateurs, le pepper ne doit plus jamais changer{/b} : il participe à tous les hachages de mots de passe — le changer bloque tout le monde, sans retour en arrière possible.
+L'installateur en génère un, mais {b}lors d'une migration d'un vieux site depuis un autre programme, vérifiez qu'il est défini{/b}. S'il ne l'est pas, le journal d'erreurs affiche
+{code}[SECURITY] APP_PEPPER non configuré{/code}.
+
+::: 2. Couper le débogage
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. Configurer SMTP
+
+Ça fonctionne sans, ça n'envoie simplement rien (activation d'inscription, récupération de mot de passe et notifications sont toutes silencieusement ignorées).
+
+::: 4. Tout vérifier
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://votre-site.example/api/version
+::end
+
+{code}doctor{/code} signale la connexion à la base de données, les permissions des répertoires, le pepper et les extensions optionnelles.
+
+Les plugins comme GeoIP et la recherche nécessitent des dépendances supplémentaires (geoip2 / mmdb, un moteur de recherche externe) ; sans elles, ils tournent quand même, les fonctions tournant simplement à vide ;
+la méthode d'installation est dans {link:plugins/index.md|les plugins officiels}.
+
+:: 5. Installation en ligne de commande
+
+Pas envie de l'assistant web :
+
+::code bash
+php bin/nomen install
+::end
+
+Il pose les mêmes questions de façon interactive. Adapté aux déploiements scriptés ; ensuite, les mêmes quatre choses ci-dessus s'appliquent.
+
+:: 6. Mise à niveau
+
+Depuis 1.9.1, {code}bin/nomen deploy{/code} est recommandé : il partage les règles de l'auto-update — d'abord une simulation, puis, après confirmation, sauvegarde automatique, saut des fichiers privés du site et exécution des migrations.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<version>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<version>.zip
+::end
+
+En écrasant manuellement :
+
+::code bash
+# 1. Sauvegarde
+mysqldump --single-transaction -u<utilisateur> -p <base> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. Remplacez les fichiers, en excluant ceci
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini (verrouillé par chattr +i)
+#    config/autoupdate.php (si vous avez modifié la source d'update / les sauvegardes / le planning)
+#
+#    Les listes enabled de plugins.php et skins.php sont de la configuration du site, pas des modèles du paquet —
+#    être écrasées par le paquet réinitialise vos plugins / skins activés aux valeurs par défaut.
+
+# 3. Migrer
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. Vérifier
+curl -s https://votre-site.example/api/version
+::end
+
+Le site peut aussi suivre lui-même {link:ops/auto-update.md|auto-update} : il sauvegarde d'abord la base de données et les fichiers, puis remplace, migre et revisite le site.
+
+Les détails de la mise à niveau et « ce qui compte comme une modification incompatible » sont dans {link:internals/compatibility.md|compatibilité et mises à niveau}.
+
+:: 7. En exécuter un en local
+
+Ça tourne sans nginx ; le serveur intégré de PHP suffit :
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} simule le {code}try_files{/code} de nginx :
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// Le serveur intégré de PHP met SCRIPT_NAME sur le chemin demandé lui-même pour les adresses avec extension ;
+// sous un vrai nginx, c'est /index.php. Sans cette correction, /plugin-assets/*.css et /sitemap.xml renvoient 404.
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: Résolution des problèmes
+
+::table
+| Symptôme | Cause |
+| --- | --- |
+| Toutes les pages renvoient 404, seule la page d'accueil s'ouvre | {code}try_files{/code} manquant |
+| Les adresses de répertoires ({code}/w/{/code}) renvoient 404 | {code}try_files{/code} sans {code}$uri/{/code} |
+| Tous les styles des plugins disparaissent, les pages s'ouvrent | le vhost a un {code}location ~ .*\.(js|css)?${/code} qui passe devant PHP ; ajoutez {code}^~ /plugin-assets/{/code} |
+| 500 avec {code}[nomen] [xxxxxxxx]{/code} dans le journal | faites un grep du journal d'erreurs avec ce numéro |
+| Redirige sans cesse vers {code}/nomen-install/{/code} | {code}config/installed.php{/code} n'a pas été généré ; l'installation n'est pas terminée |
+| Personne ne peut se connecter | le pepper a changé, ou la base et {code}installed.php{/code} ne correspondent pas |
+| Le chinois devient des points d'interrogation | la connexion à la base n'est pas en utf8mb4 |
+::end
+
+:: Liste de contrôle
+
+::* [ ] la racine pointe vers {code}public/{/code}
+::* [ ] {code}try_files{/code} comprend {code}$uri/{/code} ; {code}/plugin-assets/{/code} et {code}/.well-known/{/code} passent
+::* [ ] Propriétaire des fichiers {code}www:www{/code}, 644 ; répertoires inscriptibles 775
+::* [ ] {code}APP_PEPPER{/code} est une valeur aléatoire stockée dans un endroit sûr
+::* [ ] {code}APP_DEBUG{/code} est coupé
+::* [ ] SMTP configuré (ou décision explicite de n'envoyer aucun e-mail)
+::* [ ] {code}/api/version{/code} répond
+::* [ ] Un script de sauvegarde est planifié

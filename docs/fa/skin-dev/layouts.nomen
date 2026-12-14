@@ -1,0 +1,190 @@
+<h1>چیدمان</h1>
+
+چیدمان پوستهٔ بیرونی صفحه است: {code}<html>{/code}، head، سربرگ، پابرگ و اسکریپت‌ها. قالب هسته فقط مسئول محتوای اصلی است؛ {code}Response::view(){/code} محتوا را
+رندر می‌کند و به‌صورت رشته در {code}$content{/code} می‌گذارد، سپس چیدمان را با {code}require{/code} بار می‌کند.
+
+مسئولیت سه چیدمان با هم فرق دارد و طرز نوشتنشان هم فرق دارد:
+
+::table
+| چیدمان | ویژگی‌ها |
+| --- | --- |
+| {code}default{/code} | خروجی کامل PHP: ناوبری سربرگ، پابرگ، کشوی موبایل و اسکریپت‌ها همه این‌جا هستند |
+| {code}app{/code} | فقط نقطه اتصال و دارایی‌ها؛ پوستهٔ رابط کاربری را کامپوننت‌های فرانت‌اند رندر می‌کنند |
+| {code}admin-app{/code} | مثل بالا، مخصوص ناحیه مدیریت |
+::end
+
+:: چیدمان پیش‌فرض
+
+ساختار نسخهٔ اسکلتی ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: چهار خطی که نباید جا بیفتد
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} مسئول خروجی متای generator / نسخه / پوسته / زبان هسته است، به‌علاوه محتوای head افزونه‌ها. اگر جا بیفتند، این تگ‌ها هم از بین می‌روند.
+::* {code}body.start{/code} / {code}body.end{/code} جای افزودن اسکریپت‌ها و لایه‌های شناور توسط افزونه‌ها هستند.
+::* پارامتر سوم نام چیدمان است ({code}default{/code} / {code}app{/code} / {code}admin{/code})؛ افزونه‌ها با آن تشخیص می‌دهند: «این مورد را فقط در چیدمان app اضافه می‌کنم».
+
+{code}Csrf::field(){/code} یک فیلد مخفی سراسری CSRF خروجی می‌دهد؛ اسکریپت‌های فرانت‌اند token را از آن می‌گیرند. {b}حذفش نکنید.{/b}
+
+::: چه متغیرهایی وجود دارد
+
+::table
+| متغیر | توضیح |
+| --- | --- |
+| {code}$content{/code} | محتوای صفحه؛ باید خروجی گرفته شود |
+| {code}$title{/code} | عنوان صفحه؛ ممکن است تنظیم نشده باشد |
+| {code}$extraCss{/code} | آرایه‌ای از آدرس‌های استایل اضافی؛ ممکن است وجود نداشته باشد |
+| {code}$extraJs{/code} | آدرس اسکریپت‌های اضافی؛ ممکن است وجود نداشته باشد |
+::end
+
+نحوهٔ ترکیب {code}$title{/code} مثل هسته است:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: ناوبری
+
+آیتم‌های ناوبری را {code}Nav::items($userId){/code} می‌دهد؛ هم هسته و هم افزونه‌ها به آن اضافه می‌کنند، پس آن‌ها را در چیدمان به‌صورت ثابت ننویسید:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+هر آیتم {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code} دارد. {code}key{/code} برای پردازش خاص استفاده می‌شود (مثلاً {code}notifications{/code} تعداد خوانده‌نشده می‌گیرد).
+
+::: پابرگ
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+اول {code}config/footer.php{/code} را پیدا می‌کند (همانی که مالک سایت خودش تغییر می‌دهد)؛ اگر نبود، از {code}partials/footer.php{/code} پوستهٔ فعلی استفاده می‌کند.
+پس {b}پوسته باید یک {code}partials/footer.php{/code} داشته باشد{/b}؛ وگرنه وقتی مالک سایت چیزی پیکربندی نکرده، پابرگ خالی می‌ماند.
+
+متغیرهای قابل استفاده داخل پارشال: {code}$brand{/code}، {code}$links{/code}، {code}$layout{/code}.
+
+::: زبان و RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+زبان‌های RTL باید استایل‌های آینه‌ای بارگذاری کنند:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+انتخابگر زبان فقط وقتی ظاهر می‌شود که تغییر زبان مجاز باشد:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: کشوی موبایل
+
+{code}_mobile_menu{/code} پارشالی از هسته است؛ پوسته می‌تواند آن را بازنویسی کند. روش استفاده:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+اگر کشو نمی‌خواهید، اصلاً خروجی‌اش ندهید؛ هیچ جای دیگری از هسته به آن وابسته نیست.
+
+::: تغییر تم
+
+داخل {code}app.js{/code} هسته {code}toggleTheme(){/code} وجود دارد؛ کافی است یک دکمه در چیدمان اضافه کنید تا کار کند:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+از پرش (فلش) در اولین نمایش جلوگیری کنید: قبل از CSS با یک اسکریپت inline، {code}data-theme{/code} را تنظیم کنید (هم اسکلت و هم پوستهٔ رسمی این بخش را دارند؛ همان را کپی کنید).
+
+:: چیدمان app / admin-app
+
+این دو فقط اسکلت سند و دارایی‌ها را خروجی می‌دهند؛ رابط کاربری را فرانت‌اند رندر می‌کند:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} مسئول یافتن نام فایل درست با hash از خروجی بیلد است؛ {code}/assets/dist/app-xxxx.js{/code} را دستی ننویسید.
+::* نسخهٔ مدیریت به {code}src/entries/admin.js{/code} تغییر می‌کند و {code}admin.css{/code} را به head اضافه می‌کند.
+::* این دو صفحه {b}نباید{/b} سربرگ و پابرگ PHP خروجی بدهند؛ کامپوننت‌های Vue خودشان می‌کشند؛ ناوبری تکراری دو لایه روی هم می‌شود.
+::* {code}<meta name="robots" content="noindex">{/code} را اضافه کنید؛ صفحه‌های بعد از ورود نباید ایندکس شوند.
+
+:: چک‌لیست
+
+::* [ ] هر سه چیدمان وجود دارند
+::* [ ] هر سه هوک {code}layout.*{/code} صدا زده شده‌اند و پارامتر سوم درست نوشته شده
+::* [ ] {code}$content{/code} خروجی گرفته شده
+::* [ ] {code}Csrf::field(){/code} قبل از {code}</body>{/code} است
+::* [ ] {code}Footer::render(){/code} صدا زده شده و {code}partials/footer.php{/code} وجود دارد
+::* [ ] هم {code}Plugins::styles(){/code} / {code}scripts(){/code} پیمایش و خروجی گرفته شده‌اند (دارایی‌های افزونه با این بارگذاری می‌شوند)
+::* [ ] استایل‌های RTL وصل شده‌اند
+::* [ ] ناوبری روی موبایل شلوغ و فشرده نمی‌شود

@@ -1,0 +1,371 @@
+<h1>שדות המניפסט</h1>
+
+{code}plugin.json{/code} הוא JSON מחמיר (אי אפשר לכתוב הערות {code}//{/code} — שורה אחת פגומה וכל התוסף לא נטען). כמינימום צריך {code}name{/code}, {code}version{/code} ו-
+לפחות אחד מבין {code}autoload{/code} / {code}boot{/code}; את השאר מוסיפים לפי הצורך.
+
+המניפסט של השלד (skeleton):
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: סקירת שדות
+
+::table
+| שדה | סוג | תיאור |
+| --- | --- | --- |
+| {code}name{/code} | מחרוזת | שם מוצג, מופיע ב-{code}/special/version{/code} |
+| {code}version{/code} | מחרוזת | מספר הגרסה של התוסף עצמו, ללא קשר לגרסת הליבה |
+| {code}description{/code} | מחרוזת | {b}כתבו אותו כמשפט מקור באנגלית{/b}; בעת רינדור הוא עובר דרך {code}t(){/code}; התרגומים נמצאים ב-{code}i18n/<שפה>.json{/code} |
+| {code}license{/code} | מחרוזת | מזהה SPDX, למשל {code}Apache-2.0{/code}, {code}GPL-3.0-only{/code} |
+| {code}author{/code} | מערך | שם היוצר, אחד או יותר |
+| {code}homepage{/code} | מחרוזת | כתובת דף ההצגה של התוסף, מקושר מ-{code}/special/version{/code} |
+| {code}requires.Nomen{/code} | מחרוזת | אילוץ גרסה כמו {code}>=1.2.0{/code}, {code}>=1.5{/code}; אם אינו מתמלא, כל התוסף נדלג |
+| {code}requires.php{/code} | מערך | הרחבות PHP נדרשות; אם חסרה אחת, נדלג, למשל {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | אובייקט | PSR-4: קידומת מרחב שמות ← תיקייה, יחסית לשורש התוסף |
+| {code}boot{/code} | מערך | {code}[מחלקה, מתודה]{/code}, נקרא פעם אחת אחרי כל ההרשמות |
+| {code}hooks{/code} | אובייקט | שם אירוע ← קריאה חוזרת, ראו {link:hooks.md|הוקים} |
+| {code}nomenCode{/code} | אובייקט | הרשמת תגיות / פונקציות / פקודות NomenCode במניפסט |
+| {code}provides{/code} | אובייקט | הוקים שאתם תפעילו ← תיאור; חייבים להתחיל ב-slug של התוסף פלוס נקודה; ראו {link:hooks.md#הוקים-משלכם|הוקים משלכם} |
+| {code}specialPages{/code} | אובייקט | דפים {code}/special/<slug>{/code} |
+| {code}adminPages{/code} | אובייקט | דפים {code}/admin/<slug>{/code} |
+| {code}mounts{/code} | אובייקט | הצהרות נקודות חיבור ציבוריות; דף «נקודות עיגון של תוספים» בלוח הניהול מציג ומשנה את הנתיבים |
+| {code}requires.plugins{/code} | אובייקט | תוספים אחרים שתלויים בהם, קובעים את סדר הטעינה; אם חסרים, לא נטען |
+| {code}requires.message{/code} | מחרוזת | הסבר את התנאים המוקדמים ב-NomenCode; בלי זה לוח הניהול מציג את הסטטוס אוטומטית לפי התלויות |
+| {code}permissions{/code} | אובייקט | הצהרת יכולות (abilities) והרשאות ברירת מחדל |
+| {code}settings{/code} | אובייקט | הצהרת שדות הגדרות; הליבה מאמתת ושומרת אותם |
+| {code}assets{/code} | אובייקט | הצהרת סגנונות / סקריפטים עם תלויות ותנאי דפים |
+| {code}schedule{/code} | אובייקט | הצהרת משימות מתוזמנות |
+| {code}lifecycle{/code} | אובייקט | קריאות חוזרות להפעלה / השבתה / שדרוג / הסרת התקנה |
+::end
+
+:: שני הסוגים של requires
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+השוואת גרסאות משתמשת ב-{code}version_compare{/code} של PHP; כל הצורות כמו {code}>={/code}, {code}<{/code} ו-{code}^{/code} מוכרות. במספרי גרסה quick-build ({code}1.5.0+qb.20261112{/code}) החלק שאחרי {code}+{/code} מוסר לפני ההשוואה, כך שפיתוח מול גרסת qb אינו דורש שינוי אילוצים.
+
+{b}דרישה שלא מתמלאת לא מייצרת דף שגיאה{/b} — רק שורה ב-{code}error_log{/code}, ו-{code}php bin/nomen plugins list{/code} מציג {code}לא מופעל{/code} או {code}הופעל אך הטעינה נכשלה{/code}. אם אתם תוהים למה תוסף לא מגיב, התחילו מכאן.
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+הקידומת חייבת להסתיים ב-{code}\\{/code} (קו נטוי הפוך עם escape ב-JSON). המחלקה {code}Nomen\Plugin\Example\Hooks{/code} מתאימה ל-{code}src/Hooks.php{/code}. שם הקובץ ושם המחלקה חייבים להתאים בדיוק, כולל אותיות גדולות/קטנות — לינוקס רגיש לרישיות, ובדיקות באותיות קטנות בווינדוס מטעות.
+
+תוסף יכול להרשם עם כמה קידומות, או לכתוב תוסף שלא צריך בכלל תיקיית {code}src/{/code} (פונקציות הוק טהורות הכתובות בתוך {code}boot{/code}).
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+סדר ההרשמה: {code}autoload{/code} ← {code}hooks{/code} ← {code}provides{/code} (רק רישום) ← {code}specialPages{/code} ← {code}adminPages{/code} ← {code}mounts{/code} ← {b}{code}boot{/code}{/b}. לכן {code}boot{/code} יכול להשתמש ישירות בכל מה שכבר נרשם, אבל קוד בתוך הוקים לא יכול להניח ש-{code}boot{/code} כבר רץ (הוא רץ אחרון).
+
+{code}boot{/code} מתאים ל: רישום נתיבים ({code}Plugins::route(){/code}), רישום דפי ניהול ({code}Admin::page(){/code}), רישום פקודות ({code}Plugins::command(){/code}) ורישום דרייברים למטמון ({code}Cache::registerDriver(){/code}).
+
+לא מתאים ל: שאילתות מסד נתונים, שליחת דואר, כתיבת יומנים. {code}boot{/code} רץ בכל בקשה.
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* הכתובת היא {code}/special/<slug>{/code}, כשה-slug הוא המפתח כאן.
+::* {code}title{/code} נכתב כמשפט מקור באנגלית ועובר דרך {code}t(){/code} בעת רינדור.
+::* {code}access{/code} מקבל רק {code}public{/code} ו-{code}admin{/code}. {code}admin{/code} דורש מנהל מחובר; אחרת 302 לדף ההתחברות או 403.
+::* {code}handler{/code} מחזיר מחרוזת HTML; הליבה מכניסה אותה למעטפת הדף המיוחד ({code}templates/special.php{/code}).
+
+פרטים ב-{link:pages-and-routes.md|דפים ונתיבים}.
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} כמחרוזת הוא טקסט התפריט; כ-{code}false{/code} הדף נשאר מחוץ לתפריט (נגיש רק ישירות ב-{code}/admin/<slug>{/code}).
+::* {code}group{/code} הוא שם הקבוצה בסרגל הצד; בלי זה הדף נשאר שטוח לצד דפי הליבה.
+::* ככל ש-{code}order{/code} קטן יותר, כך הוא מופיע מוקדם יותר.
+
+פרטים ב-{link:admin-pages.md|דפי ניהול}.
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+נקודת חיבור היא {b}הצהרה על נקודת כניסה ציבורית{/b}, לא נתיב (route). תפקידה: דף «נקודות עיגון של תוספים» בלוח הניהול מציג באיזו כתובת התוסף תופס מקום ובעל האתר יכול לשנות את הנתיב; השינוי נכתב חזרה ל-{code}config/plugins/<slug>.json{/code} והתוסף קורא אותו מחדש עם {code}Plugins::config(){/code}.
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+הנתיבים האמיתיים עדיין נרשמים ב-{code}boot{/code} עם {code}Plugins::route(){/code}, כשהנתיב נלקח מ-{code}mountUrl(){/code} — אל תקבעו אותו בקוד.
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* בהפעלה, הסדר ממוין לפי טבלה זו; תוספים שתלויים בהם נטענים ראשונים.
+::* תלות שלא הותקנה, לא הופעלה או לא ממלאת את הגרסה משמעה: {b}התוסף הזה לא נטען בכלל{/b}; הסיבה נראית ב-{code}error_log{/code} וב-{code}plugins list{/code}.
+::* כתיבת האילוצים כמו {code}requires.Nomen{/code}: {code}>=1.4{/code}, {code}^1.4{/code}, {code}~1.4.2{/code}; מחרוזת ריקה משמעה כל גרסה.
+::* אינטגרציות ש"עובדות אם הוא קיים ורצות מצוין בלעדיו" לא שייכות לכאן; החליטו עם {code}class_exists{/code} / הוקים.
+
+:: requires.message
+
+אופציונלי, קטע NomenCode שמסביר למה התוספים האלה נדרשים. דף {code}/special/plugins{/code} בלוח הניהול מרנדר אותו כטקסט תיאורי; בלי זה: עם תלויות מוצגות תוויות סטטוס (מופעל / לא מותקן / גרסה ישנה מדי / טעינה נכשלה), ובלי תלויות מוצג «אין דרישות מוקדמות לתוספים».
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} נכתב כמשפט מקור באנגלית ועובר דרך {code}t(){/code} לפני הרינדור; כדי לתרגם, העתיקו את כל המשפט (כולל התחביר {code}{}{/code}) אל {code}i18n/<שפה>.json{/code} של התוסף עצמו. התחביר ב-{link:../nomencode.md|NomenCode}.
+
+:: nomenCode
+
+תוסף יכול להרשם עם תחביר NomenCode משלו בלי לגעת בליבה. אחרי התקנה, הפעלה וחיבור ה-autoload, הליבה רושמת אותו מטבלה זו:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}, קריאה חוזרת {code}($inner, $context){/code}.
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:ארגומנט|ארגומנט}{/code}, קריאה חוזרת {code}($args, $context){/code}.
+::* {code}directives{/code}: {code}@cite|...{/code}, ערכים כמו באפשרויות של {code}NomenCode::registerDirective(){/code}; לשימוש חשוף כתבו {code}"bare": true{/code}.
+::* קריאה חוזרת שמחזירה מחרוזת עוברת escape כטקסט פשוט; החזרת {code}['html' => ...]{/code} מוצאת כפי שהיא.
+::* אפשר גם לקרוא ל-{code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} ישירות ב-{code}boot{/code}; אותה תוצאה. התחביר ב-{link:../nomencode.md|NomenCode}.
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* שמות יכולות משתמשים באותיות קטנות, ספרות ונקודות; קידומת תוסף ({code}bookmarks.{/code}) מומלצת כדי שלא יתנגשו עם הליבה או תוספים אחרים.
+::* {code}label{/code} / {code}description{/code} הם מפתחות מילון, עוברים דרך {code}t(){/code} בעת רינדור.
+::* {code}defaults{/code} ממלא רק את הפערים שבהם אף אחד לא קבע: חוקים שנכתבים בלוח הניהול ו-{code}config/permissions.php{/code} — שניהם גוברים עליו. שדרוג תוסף שמשנה את ברירות המחדל לא יחזיר בשקט את בחירות בעל האתר.
+::* הבדיקה עדיין מסתכלת רק על יכולות: middleware של נתיב מקבל {code}['can:bookmarks.manage']{/code}, או בקוד {code}Gate::can('bookmarks.manage'){/code}.
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| מפתח | תיאור |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | משמש כשאף ערך לא נשמר; ערך לא תקין נופל לברירת המחדל של הסוג ונרשם ביומן |
+| {code}label{/code} / {code}description{/code} | מפתחות מילון |
+| {code}required{/code} | דוחה שמירה כשמוגש ריק |
+| {code}secret{/code} | לא מוצג בחזרה בייצוא של לוח הניהול; רק מסכה מופיעה |
+| {code}min{/code} / {code}max{/code} | טווח לשדות מספריים |
+| {code}max_length{/code} | אורך קיצוץ למחרוזות |
+| {code}pattern{/code} | ה-regex שהמחרוזת חייבת להתאים לו, למשל {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | ערכי מועמדים ל-{code}enum{/code} |
+::end
+
+הערכים נמצאים ב-{code}config/plugins/<slug>.settings.json{/code}, לא בתיקיית התוסף, כך ששדרוג התוסף לא דורס אותם. קריאה וכתיבה:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+אפשר לשנות אותם גם משורת הפקודה:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* הנתיבים יחסיים לתיקיית {code}assets/{/code} של התוסף; {code}styles{/code} מקבל רק {code}.css{/code} ו-{code}scripts{/code} רק {code}.js{/code}.
+::* {code}deps{/code} מבטיח סדר בכך שהוא מצביע על קובץ אחר מאותו סוג; שגיאת כתיב רק נרשמת ביומן, המשאב לא אובד.
+::* {code}when{/code} הוא תו כללי לנתיב, {code}*{/code} מתאים לכל תו; בלי זה, טעינה בכל האתר. {code}/admin*{/code} מתאים גם ל-{code}/admin{/code} וגם ל-{code}/admin/users{/code}.
+::* ככל ש-{code}priority{/code} קטן יותר, הוא יוצא מוקדם יותר; משווים רק בין משאבים שאין ביניהם קשר תלות.
+::* אפשר גם להמשיך להרשם דינמית ב-{code}boot{/code} עם {code}Plugins::style(){/code} / {code}Plugins::script(){/code}; שני הדרכים מתמזגות ומסירות כפילויות.
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* מזהי משימות בלי נקודה מקבלים אוטומטית קידומת {code}<slug>.{/code}; {code}every{/code} בשניות, מינימום 30.
+::* {code}daily_at{/code} משתמש ב-{code}HH:MM{/code} של אזור הזמן של האתר; בוחרים או אותו או {code}every{/code}.
+::* המשימות מופיעות ברשימת המשימות של דף ההגדרות בלוח הניהול ומופעלות גם דרך {code}php bin/nomen schedule run{/code}.
+::* לשליטה רבה יותר (הרשמה דינמית, משימות עם תנאים), הוק {code}schedule.tasks{/code} עדיין זמין.
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* רצים רק מ-{code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code}; בקשות רגילות לא נוגעות בהם.
+::* סדר: מיגרציות ← {code}install{/code} (רק בפעם הראשונה) ← {code}enable{/code}. {code}enable{/code} מקבל ארגומנט שאומר אם זו ההתקנה הראשונה.
+::* {code}upgrade($from, $to){/code} נקרא רק כשגרסת המניפסט השתנתה; ה-{code}$purge{/code} של {code}uninstall($purge){/code} אומר שבעל האתר ביקש לנקות את הגדרות האתר.
+::* חריגה בקריאה חוזרת עוצרת את ההפעלה / ההשבתה; רשימת {code}enabled{/code} לא נכתבת.
+::* פרטים וגלגול לאחור ב-{link:lifecycle.md|מחזור חיים}.
+
+:: טעויות נפוצות
+
+::table
+| תסמין | סיבה |
+| --- | --- |
+| רשימת התוספים מציגה {code}הופעל אך הטעינה נכשלה{/code} והיומן אומר «לא ניתן לקריאה» | שם מחלקה או מתודה ב-{code}hooks{/code} שגוי, או שקידומת {code}autoload{/code} לא תואמת ל-{code}namespace{/code} |
+| שינויים לא נכנסים לתוקף | הקבצים קיימים אבל לא נוספו ל-{code}enabled{/code}; או opcache לא רענן |
+| {code}plugin.json{/code} מצהיר על {code}specialPages{/code} ובכל זאת 404 | אם הרישיות של המפתח תקינה, בדקו אם {code}handler{/code} ניתן לקריאה; ה-slugs של דפים מיוחדים מתאימים באותיות קטנות |
+| התיאור עדיין באנגלית באתר הסיני | ל-{code}i18n/zh-hans.json{/code} חסרה הערך הזה; המפתח של {code}description{/code} הוא משפט המקור האנגלי עצמו |
+::end
+
+בקריאת הגדרות / משתני סביבה, במפתחות שבהם 0 הוא ערך לגיטימי (כמו גבול עליון של מתג) {b}אל תשתמשו ב-{code}?:{/code} כגיבוי{/b} — ב-PHP, {code}"0"{/code} הוא falsy, כך ש-0 שהמשתמש הגדיר חוזר בשקט לברירת המחדל בלי שנראה שום שגיאה. השתמשו ב-{code}??{/code} למערכים ובדיקת ריקנות מפורשת למשתני סביבה:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

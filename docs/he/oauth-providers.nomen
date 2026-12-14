@@ -1,0 +1,90 @@
+<h1>התחברות דרך גורמים חיצוניים</h1>
+
+משתמשים יכולים להתחבר עם GitHub, Google, Microsoft, CaelLabID או כל ספק התומך ב-OAuth2 / OIDC.
+
+הספקים נשמרים בטבלת {code}identity_providers{/code} במסד הנתונים; {code}config/identity-providers.php{/code} הוא רק «תבנית מוגדרת מראש בעת יצירה».
+
+:: יצירת ספק חדש
+
+לוח הניהול ← «שיטות התחברות» ← הוספה:
+
+::code json
+{
+  "slug": "github",
+  "name": "GitHub",
+  "type": "oauth2",
+  "authorize_url": "https://github.com/login/oauth/authorize",
+  "token_url": "https://github.com/login/oauth/access_token",
+  "userinfo_url": "https://api.github.com/user",
+  "emails_url": "https://api.github.com/user/emails",
+  "scopes": "read:user user:email",
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": "",
+  "token_auth": "post"
+}
+::end
+
+משמעות השדות מוסברת ב-{link:integrate/oauth-provider.md|חיבור ספק זהויות חיצוני}.
+
+{b}כתובת ה-callback קבועה{/b}: {code}https://你的站点/auth/<slug>/callback{/code} — היא מוצגת בזמן אמת בטופס לוח הניהול עם כפתור העתקה.
+יש להזין אותה באתר הספק בדיוק באותן תווים (byte-for-byte).
+
+:: פרטי פרוטוקול
+
+::* זרימת קוד הרשאה, {code}state{/code} נגד CSRF, {b}PKCE S256{/b} (מופעל אם הספק תומך).
+::* הגבלת קצב לפי IP של מבקש: {code}/auth/<slug>/redirect{/code} 120 פעמים בדקה.
+::* {code}type{/code} הוא {code}oauth2{/code} או {code}oidc{/code}; {code}oidc{/code} שולף את נקודות הקצה ממסמך הגילוי (אם יש לספק כזה).
+::* {code}token_auth{/code} הוא {code}post{/code} או {code}basic{/code}, וקובע היכן ימוקמו פרטי האימות בעת החלפת ה-token.
+
+:: כללי קישור חשבונות
+
+::table
+| מצב | התנהגות |
+| --- | --- |
+| הספק מחזיר אימייל {b}מאומת{/b} וקיים באתר חשבון עם אותו אימייל | קישור אוטומטי לחשבון הזה |
+| אימייל לא מאומת / לא סופק אימייל | יצירת חשבון חדש (התנגשות שם משתמש מוסיפה סיומת אוטומטית) |
+| אותו חשבון חיצוני מתחבר שוב ושוב | שימוש בקישור הקיים |
+::end
+
+{b}השארת {code}email_verified_field{/code} ריק משמעותה אמון באימייל שהספק מחזיר{/b}. זהו ויתור ביטחוני: כשהוא ריק, גם אימייל לא מאומת יכול להתמזג לתוך חשבון קיים,
+ועלולה להתאפשר התחזות. אם הספק מספק סימן אימות, יש למלא את השדה בהכרח.
+
+:: תבניות מוגדרות מראש
+
+::table
+| מזהה | סוג | scope ברירת מחדל | הערות |
+| --- | --- | --- | --- |
+| {code}github{/code} | oauth2 | {code}read:user user:email{/code} | האימייל בפרטי המשתמש עשוי להיות ריק; במקרה כזה נשאל שוב {code}/user/emails{/code} |
+| {code}google{/code} | oidc | {code}openid profile email{/code} | בודק את {code}email_verified{/code} |
+| {code}microsoft{/code} | oidc | {code}openid profile email{/code} | משתמש ב-{code}sub{/code} כמזהה, לא ב-{code}id{/code} |
+| {code}caellabid{/code} | oidc | {code}openid profile{/code} | {code}avatar{/code} הוא נתיב יחסי בתוך האתר; scope האימייל לא מופעל כברירת מחדל |
+::end
+
+:: היחס למתג הראשי של שיטות ההתחברות
+
+::* «התחברות דרך גורמים חיצוניים» בעמוד «שיטות התחברות» בלוח הניהול הוא ה{b}מתג הראשי{/b}; כשהוא כבוי, כל {code}/auth/*{/code} מחזירים 404.
+::* «הפעלה» של ספק בודד שולטת רק בשאלה אם הכפתור מוצג ואם אפשר להתחיל הרשאה.
+::* כשהמתג הראשי כבוי, בדיקת הזמינות אינה מחשיבה התחברות דרך גורמים חיצוניים כשיטה זמינה.
+
+:: פתרון בעיות
+
+::table
+| סימפטום | סיבה |
+| --- | --- |
+| 400 {code}invalid_client{/code} | client_id / secret שגויים, או {code}token_auth{/code} מולא בטעות |
+| עמוד ה-callback מחזיר 500 | מיפוי שדות שגוי או החלפת token נכשלה; בדקו את הלוגים |
+| לאחר התחברות לא מוזג לחשבון קיים | האימייל של הספק לא מאומת |
+| הכפתור לא מוצג | הספק לא הופעל, או המתג הראשי כבוי |
+| מפנה שוב ושוב לעמוד ההתחברות | {code}state{/code} לא תואם (קובצי cookie נמחקו? דומיינים שונים?) |
+::end
+
+:: רשימת בדיקה
+
+::* [ ] כתובת ה-callback הוזנה באתר הספק באותן תווים בדיוק
+::* [ ] {code}subject_field{/code} הוא שדה יציב
+::* [ ] {code}email_verified_field{/code} מולא (אם הספק מספק אותו)
+::* [ ] אימייל מבוקש ב-scope
+::* [ ] התחברות מלאה אחת בוצעה עם חשבון חדש

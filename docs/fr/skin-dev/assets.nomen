@@ -1,0 +1,123 @@
+<h1>Ressources statiques</h1>
+
+Le CSS/JS du skin se trouve dans le répertoire {code}assets/{/code} propre au skin, servi par la route {code}/skin-assets/<slug>/{/code} du noyau, avec un hash de contenu et un cache de 7 jours. Ne copiez plus de fichiers dans {code}public/assets/skins/{/code}.
+
+Le CSS du noyau se trouve dans {code}public/css/{/code} et est partagé par tous les skins. {b}Ne modifiez pas les fichiers du noyau dans le skin{/b} : ils seront écrasés à la mise à niveau.
+
+:: Sous forme de fichiers
+
+::code
+skins/example/
+├── skin.json
+├── layouts/default.php
+└── assets/
+    ├── skin.css
+    └── skin.js
+::end
+
+Dans le layout, générez les adresses avec {code}Skins::assetUrl(){/code} :
+
+::code php
+<?php $self = basename(dirname(__DIR__)); ?>
+<link rel="stylesheet" href="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.css') ?>">
+<script src="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.js') ?>"></script>
+::end
+
+{code}?v={/code} correspond aux 8 premiers caractères du md5 du contenu du fichier ; il change automatiquement quand le fichier change, pas besoin de l'écrire à la main. Les ressources ne sont servies que si le skin est installé (existence de {code}skins/<slug>/skin.json{/code}) ; le path traversal et les extensions hors liste blanche sont refusés. Cette fonctionnalité nécessite Nomen 1.14.3+.
+
+Des ajustements de quelques dizaines de lignes peuvent aussi être intégrés directement dans le layout, mais ils ne sont pas mis en cache et chaque modification alourdit toute la page ; un vrai skin utilise le {code}assets/{/code} ci-dessus.
+
+:: Variables CSS
+
+Pour changer les couleurs d'un skin, remplacez ces variables ; ne touchez pas aux couleurs dans les sélecteurs. Le noyau définit un jeu dans {code}public/css/style.css{/code} (le sombre est le défaut, le clair sous
+{code}[data-theme="light"]{/code}) ; il suffit de remplacer {code}:root{/code} et {code}[data-theme="light"]{/code} :
+
+::code css
+:root {
+    --color-bg: #0d1117;              /* 页面底色 */
+    --color-bg-secondary: #161b22;    /* 卡片、面板 */
+    --color-bg-tertiary: #21262d;     /* 更浅一层 */
+    --color-border: #30363d;
+    --color-border-hover: #484f58;
+    --color-text: #e6edf3;
+    --color-text-muted: #8b949e;      /* 次要文字 */
+    --color-text-subtle: #6e7681;     /* 更弱的说明 */
+    --color-primary: #2f81f7;         /* 品牌色 / 主按钮 */
+    --color-primary-hover: #1f6feb;
+    --color-primary-light: rgba(47, 129, 247, 0.15);
+    --color-danger: #f85149;
+    --color-success: #3fb950;
+    --color-warning: #d29922;
+    --color-radius: 8px;
+    --color-radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+::end
+
+Pour le thème clair, écrivez {code}[data-theme="light"] { --color-bg: #ffffff; ... }{/code}. {b}Il faut fournir les deux jeux{/b}, sinon l'utilisateur qui change de thème verra la moitié des couleurs qui ne suivent pas.
+
+Utilisation dans les composants :
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--color-radius);
+}
+
+.example-card__hint {
+    color: var(--color-text-muted);
+}
+::end
+
+Ajouter une valeur de repli {code}var(--color-bg-secondary, #161b22){/code} est plus robuste : si le skin oublie une définition, la couleur ne devient pas transparente.
+
+:: Sombre / Clair
+
+::* Écrire un seul jeu de couleurs signifie ne prendre en charge qu'un seul thème. Soit on écrit les deux jeux, soit on passe tout par des variables.
+::* La valeur finale du thème est écrite par le layout sur {code}<html data-theme>{/code} : sans préférence de l'utilisateur, il suit le système ; l'utilisateur peut aussi fixer clair/sombre. Le CSS des composants ne reconnaît que {code}[data-theme="light"]{/code} ; n'écoutez pas {code}prefers-color-scheme{/code} vous-même, sinon cela entre en conflit avec la préférence locale du site.
+::* Éviter le flash au premier affichage : dans le layout, avant le CSS, définissez {code}data-theme{/code} avec un script en ligne (le squelette contient ce passage).
+
+:: RTL
+
+L'arabe, l'hébreu et le persan doivent être mis en miroir. Le noyau possède {code}public/css/rtl.css{/code}, chargé pour les langues RTL :
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+N'écrivez pas dans le CSS du skin de propriétés directionnelles comme {code}margin-left{/code} / {code}padding-right{/code} ; utilisez {code}margin-inline-start{/code},
+{code}padding-inline-end{/code} et {code}text-align: start{/code}. Si vous écrivez des propriétés directionnelles, il faudra les remettre en miroir dans {code}rtl.css{/code}, ce qui est facile à oublier.
+
+{code}<html dir="...">{/code} est émis par le layout ({code}I18n::dir(){/code}) ; ne le fixez pas en dur à {code}ltr{/code}.
+
+:: Polices
+
+{code}--font{/code} contient déjà un repli chinois ({code}Noto Sans SC{/code}). Si le skin veut changer de police :
+
+::code css
+:root {
+    --font: "Inter", -apple-system, "Noto Sans SC", sans-serif;
+}
+::end
+
+Les fichiers de police fournis vont dans {code}assets/fonts/{/code} et sont référencés dans le CSS par des chemins relatifs comme {code}url("fonts/foo.woff2"){/code} — le CSS est servi depuis {code}/skin-assets/<slug>/skin.css{/code}, donc les chemins relatifs tombent dans le {code}assets/{/code} propre au skin. Privilégiez {code}.woff2{/code}, avec {code}.woff{/code} en repli.
+{b}Ne référencez pas de CDN de polices externe{/b} : dans certaines régions, il ne charge pas du tout et la page clignote.
+
+:: Images
+
+::* Pour les icônes du skin, privilégiez SVG ; placez-les dans {code}assets/{/code}.
+::* Dans le CSS, utilisez le chemin relatif {code}url("images/foo.svg"){/code}, ou dans le PHP générez l'adresse absolue avec {code}Skins::assetUrl($self, 'images/foo.svg'){/code}.
+::* Ajoutez {code}alt=""{/code} aux images décoratives ; écrivez un {code}alt{/code} clair pour les images informatives.
+
+:: Liste de contrôle
+
+::* [ ] Les ressources sont générées avec {code}Skins::assetUrl(){/code} ; aucun chemin {code}/assets/skins/{/code} écrit à la main
+::* [ ] Vérifié sous le thème clair (pas seulement le sombre)
+::* [ ] Vérifié dans une langue RTL
+::* [ ] Ouvert sur un téléphone ; pas de barre de défilement horizontale
+::* [ ] Aucun fichier de {code}public/css/{/code} modifié

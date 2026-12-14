@@ -1,0 +1,146 @@
+<h1>Marca y apariencia</h1>
+
+El nombre del sitio, el logotipo, el copyright, los enlaces legales, el pie de página y la página de inicio provienen todos de dos lugares: los valores predeterminados en {code}config/brand.php{/code} y los valores reales en «Ajustes» de la administración.
+{b}No incrustes estas cosas en los diseños y las plantillas{/b} — de lo contrario, cambiar el nombre del sitio exige editar un montón de archivos.
+
+:: Todas las claves de brand.php
+
+::table
+| Clave | Variable de entorno | Descripción |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | nombre del sitio; se usa para títulos, encabezado, pie de página y el prefijo del asunto de los correos |
+| {code}base_url{/code} | {code}APP_URL{/code} | dirección absoluta ({code}https://example.com{/code}, sin barra final) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | correo de soporte público, se muestra en las páginas |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | destinatario de las notificaciones de tickets de administración, separado del anterior |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | el nombre de la cookie de sesión |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | logotipo del sitio; lo usan el encabezado / el favicon / el pie de página; vacío → icono incluido |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | línea de copyright del pie de página; vacía → no se muestra |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | su propia variable de entorno | páginas de políticas; vacías → no se muestran |
+| {code}policies{/code} | — | como máximo tres políticas; {code}role{/code} toma {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | condiciones adicionales, sin límite, mostradas como un grupo propio |
+| {code}legal_links{/code} | — | la lista de enlaces a las declaraciones legales en las páginas de autenticación |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | nombre del equipo de soporte; vacío → escribe «equipo de soporte» |
+| {code}footer_links{/code} | — | array de enlaces del pie de página |
+| {code}powered_by{/code} | — | en el pie de página {code}Powered by Nomen{/code}; {code}false{/code} lo desactiva |
+::end
+
+:: La línea de copyright puede llevar un enlace
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[文字](链接){/code} se convierte en un {code}<a>{/code}; el resto se escapa. Solo se admite esta sintaxis — no metas HTML.
+
+:: Los tres tipos de enlaces legales
+
+::table
+| Clave | Dónde aparece | Cantidad |
+| --- | --- | --- |
+| {code}policies{/code} | la casilla de verificación del registro, el pie de página | como máximo 3, {code}role{/code} decide el propósito |
+| {code}additional_terms{/code} | su propio grupo | sin límite |
+| {code}legal_links{/code} | al pie de las páginas de inicio de sesión / claves temporales | sin límite; vacío → recurre al trío de {code}privacy_url{/code} |
+::end
+
+Cuando el {code}label{/code} de una entrada de {code}policies{/code} está vacío, {code}privacy{/code} / {code}terms{/code} usan claves del diccionario (que se traducen), y {code}other{/code} debe escribir su propio label.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}Lo que se cambió en la administración tiene prioridad{/b}; {code}brand.php{/code} solo contiene valores predeterminados.
+
+:: Logotipo
+
+Dos formas:
+
+::# Subirlo en «Ajustes» de la administración (135×135, límite de 2 MB, queda en {code}public/assets/develops/{/code}).
+::# Dar una dirección directamente: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+Cuando al servidor le falta GD o el directorio no es escribible, la subida se degrada a «introducir un enlace». {b}El favicon usa este mismo archivo{/b},
+así que lo mejor es un SVG o PNG cuadrado.
+
+:: Los tres modos de página de inicio
+
+Se elige en «Página de inicio» de la administración:
+
+::table
+| Modo | Renderiza | Cuándo usarlo |
+| --- | --- | --- |
+| Predeterminado | {code}templates/home.php{/code} | la mayoría de los sitios |
+| Una página de Pages | {code}templates/home-page.php{/code} | cuando la página de inicio es un documento |
+| Plantilla personalizada | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | para un diseño totalmente personalizado |
+::end
+
+Ejemplo de plantilla personalizada ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+En el array que devuelve el archivo de plantilla, {code}sections{/code} es un array de fragmentos HTML. {b}Este HTML no se escapa{/b}, así que solo escribe cadenas que controles tú.
+
+:: Título / subtítulo / botones de la página de inicio
+
+Estos elementos de la página de inicio predeterminada se leen desde la administración; si están vacíos, recurren a los valores predeterminados del diccionario:
+
+::table
+| Elemento de configuración | Cuando está vacío |
+| --- | --- |
+| Título | el nombre del sitio |
+| Subtítulo | «Una galaxia de cuentas gratuitas» (traducido según el idioma) |
+| Botón principal | «Descargar», apuntando a {code}/w/download{/code} |
+| Botón secundario | «Demostración», apuntando a {code}/login{/code} |
+::end
+
+La fila de enlaces inferior (documentación / información de versión / GitHub) se puede ocultar individualmente, y se pueden añadir enlaces personalizados.
+
+:: Pie de página
+
+Todo pasa por {code}Footer::render(){/code}: primero busca {code}config/footer.php{/code}; si no existe, usa el {code}partials/footer.php{/code} del skin actual.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+El fragmento puede usar {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}. Los plugins añaden enlaces con {code}footer.links{/code} y cambian el HTML final con {code}footer.html{/code}.
+
+{code}config/footer.php{/code} {b}no está en git{/b} (contiene cosas propias del sitio) y no se sobrescribe al actualizar.
+
+:: Otros lugares que usan la marca
+
+Los valores de {code}Brand{/code} también los utilizan:
+
+::* el prefijo del asunto de los correos ({code}EmailTemplate::subjectPrefix(){/code})
+::* el emisor de TOTP (el nombre que se muestra en las aplicaciones de autenticación)
+::* el nombre RP de WebAuthn (el nombre que aparece en el aviso biométrico)
+::* el prefijo del título de las notificaciones internas del sitio
+
+Después de cambiar el nombre del sitio, todo esto cambia solo; no hace falta editar cada uno.
+
+:: Trampas
+
+::* {b}{code}base_url{/code} con barra final{/b}: los enlaces ensamblados se convierten en {code}//login{/code}, y las devoluciones de llamada de OAuth también dejan de coincidir.
+::* {b}Nombre del sitio cambiado en la administración pero los correos aún muestran el nombre antiguo{/b}: el prefijo del asunto lee la misma configuración de marca — comprueba {code}app.name{/code} en {code}installed.php{/code}.
+::* {b}HTML en la línea de copyright{/b}: solo se admite {code}[文字](链接){/code}; elementos como {code}<br>{/code} se muestran literalmente como texto.
+::* {b}Después de desactivar {code}powered_by{/code}{/b}: el pie de página ya no tiene la entrada de la página de versión, así que el HTML puro no contiene ningún enlace a {code}/special/version{/code}.
+
+:: Lista de comprobación
+
+::* [ ] Nombre del sitio, {code}base_url{/code} y correo de soporte están todos rellenados
+::* [ ] El logotipo es cuadrado y el favicon se muestra correctamente
+::* [ ] Todos los enlaces legales abren páginas reales
+::* [ ] Se ha probado una vez cada uno de los tres modos de página de inicio
+::* [ ] La línea de copyright y los enlaces del pie de página son correctos
+::* [ ] Se ha abierto en un teléfono

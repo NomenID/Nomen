@@ -1,0 +1,107 @@
+<h1>لاگها و نظارت</h1>
+
+وقتی مشکلی پیش میآید، باارزشترین چیز لاگها هستند. لاگهای Nomen در سه لایه قرار دارند: nginx، PHP-FPM و برنامه.
+
+:: کجا هستند
+
+::table
+| لاگ | مکان (پنل BT) | محتوا |
+| --- | --- | --- |
+| دسترسی nginx | {code}/www/wwwlogs/<domain>.log{/code} | برای هر درخواست: IP، UA، کد وضعیت، زمان |
+| خطای nginx | {code}/www/wwwlogs/<domain>.error.log{/code} | وقفههای upstream و کرش PHP |
+| PHP-FPM | همان ({code}error_log{/code} به آن اشاره دارد) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| برنامه | همان | خروجی {code}error_log(){/code} |
+::end
+
+بدون پنل BT: به {code}error_log{/code} در {code}php.ini{/code} و دستورهای {code}access_log{/code} / {code}error_log{/code} در nginx نگاه کنید.
+
+:: قراردادهای پیشوند
+
+::table
+| پیشوند | منبع | آیا باید پیگیری شود؟ |
+| --- | --- | --- |
+| {code}[nomen]{/code} | خطاهای هسته؛ خطاهای 500 کد ۸ کاراکتری دارند | بله |
+| {code}[Plugins]{/code} | شکست در بارگذاری پلاگین / ثبت هوک | بله |
+| {code}[SECURITY]{/code} | چیزهایی مثل تنظیمنشدن pepper | {b}باید{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | جایگزینهای (fallback) بکاند | گاهی |
+| {code}[GeoIP]{/code} | کتابخانه موجود نیست / شکست در تجزیه | نادیده بگیرید |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: چگونه خطای گزارششده توسط کاربر را بررسی کنیم
+
+کاربر یک کد ۸ کاراکتری به شما میدهد (همان کدی که در صفحه نمایش داده میشود):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+کد فقط برای خطاهای بالاتر از ۵۰۰ وجود دارد؛ خطاهای 4xx کدی تولید نمیکنند (آن رد شدن عادی است).
+
+کدی نیست؟ یک نقطه زمانی بههمراه آدرس صفحه بدهید:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: از لاگ دسترسی چه چیزی میتوان فهمید
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}به log_format در nginx توجه کنید{/b}: قالب پیشفرض زمان را ندارد؛ باید خودتان {code}$request_time{/code} را در vhost اضافه کنید.
+
+:: چه چیزهایی را نباید از لاگها انتظار داشت
+
+::* {b}ممکن است لاگ خطای PHP خاموش باشد{/b}: وقتی {code}display_errors=Off{/code} و {code}log_errors=Off{/code} باشد هیچچیز نوشته نمیشود. با
+  {code}php -i | grep log_errors{/code} بررسی کنید.
+::* {b}لاگهای CLI و FPM در یک جا نیستند{/b}: خطاهای {code}php bin/nomen{/code} به stderr میروند، نه به لاگهای nginx.
+::* {b}{code}error_log(){/code} در error_log متعلق به PHP مینویسد{/b}، نه در فایل خود برنامه. برای جدا کردن، از {code}error_log($msg, 3, '/path'){/code} استفاده کنید.
+
+:: نظارت
+
+اگر پروبهای خارجی کافی هستند، دستهای agent نصب نکنید. حداقل پیشنهاد:
+
+::# {b}پروب HTTP{/b}: به آدرسی ضربه بزنید که واقعاً PHP رندر میکند ({code}/special/version{/code})، هر دقیقه یک بار، بعد از ۳ شکست پیاپی هشدار بدهد.
+::# {b}دیسک{/b}: هشدار بالاتر از ۸۵٪.
+::# {b}گواهینامهها{/b}: هشدار ۱۴ روز قبل از انقضا.
+::# {b}پشتیبانگیری{/b}: هشدار وقتی فایلی بیش از ۲۶ ساعت بهروزرسانی نشده باشد.
+
+اگر Uptime Kuma را خودتان میزبانی میکنید، دادههای heartbeat در MySQL است (نه در SQLite). برای پرسوجوی آخرین وضعیت:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+وقتی چیزی قطع میشود، اول {b}خط زمانی{/b} را ببینید (چه ساعتی، کدام سایتها، چه دلیلی) — دقیقتر از نمونهگیری مکرر خودتان است.
+
+:: نگهداری و حریم خصوصی
+
+::* لاگهای دسترسی شامل IP و UA هستند که اطلاعات شخصی محسوب میشوند؛ مدت نگهداری را در سیاست حریم خصوصی بنویسید.
+::* {b}توکنها، رمزهای عبور و کدهای ایمیل را در لاگ ننویسید{/b}. بعد از رفع اشکال، یادتان باشد خط {code}error_log{/code} را حذف کنید.
+::* نگهداشتن لاگهای فشرده به مدت ۱۴ روز برای پیدا کردن مشکلات اخیر کافی است؛ روندهای بلندمدت را در نظارت ببینید، نه در لاگها.
+
+:: فهرست بررسی
+
+::* [ ] {code}log_errors{/code} روشن است و خطاها جایی برای ثبت دارند
+::* [ ] چرخش لاگ تنظیم شده و {code}logrotate -d{/code} بهصورت خشک اجرا شده است
+::* [ ] کدهای ۵۰۰ در لاگها قابل جستجو هستند
+::* [ ] پروب HTTP وجود دارد و به صفحه پویا ضربه میزند
+::* [ ] هیچ مقدار حساسی در لاگها نیست

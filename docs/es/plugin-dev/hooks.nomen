@@ -1,0 +1,505 @@
+<h1>Ganchos</h1>
+
+Los ganchos son puntos de extensión que el núcleo abre por propia iniciativa, y hay dos tipos: {code}run{/code} es «ha ocurrido algo, avisa», y {code}filter{/code} es «este valor todavía puedes cambiarlo».
+
+{b}El núcleo sigue decidiendo si algo «pasa», como la verificación de contraseña, la verificación en dos pasos y la revisión de recuperación{/b}; los plugins no pueden eximir a un usuario de la verificación.
+Cuando necesites decidir «¿conviene frenar este inicio de sesión?» según el IP, el dispositivo o el nivel de riesgo, usa {code}auth.login.pre{/code} / {code}auth.register.pre{/code}:
+solo pueden permitir, rechazar o exigir una verificación humana adicional; no reciben la contraseña y tampoco pueden saltarse el segundo factor.
+
+:: Dos tipos de semántica
+
+::table
+|  | Lo que recibe el callback | Lo que devuelve | A quién afecta |
+| --- | --- | --- | --- |
+| {code}run{/code} | Parámetros del evento | {code}null{/code} / {code}true{/code} continúa, {code}false{/code} interrumpe | Solo a los callbacks posteriores |
+| {code}filter{/code} | Valor actual + parámetros de contexto | {code}null{/code} no cambia nada, cualquier otro valor lo reemplaza | Al resultado que obtiene el núcleo |
+::end
+
+Los callbacks de {code}run{/code} {b}solo pueden devolver {code}null{/code}, {code}true{/code} o {code}false{/code}{/b}. Devolver cualquier otro valor, como un array o una cadena, lanza
+{code}UnexpectedValueException{/code} y toda la petición termina en 500: es la trampa más fácil de pisar, y escribir {code}return $this->log(...){/code} es exactamente el error.
+
+Los eventos de {code}run{/code} se pueden interrumpir por defecto (el primer callback que devuelva {code}false{/code} detiene todos los posteriores). En un evento declarado como {code}abortable: false{/code},
+devolver {code}false{/code} lanza directamente una {code}RuntimeException{/code}.
+
+:: Registrarlo en el manifiesto
+
+Hay tres formas de escribirlo; la prioridad por defecto es 10 y cuanto menor sea el número, antes se ejecuta:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+También se puede escribir en el código (dentro de {code}boot{/code}):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+Si se puede expresar en el manifiesto, no hace falta escribir código: los registros hechos en el código son más difíciles de encontrar y, al depurar, hay que mirar en dos sitios.
+
+:: Quitar o reemplazar callbacks de otros
+
+Los plugins no necesitan modificar el código de los demás: quien cargue después puede quitar lo que otro haya colgado:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} devuelve si realmente se ha quitado. Los nombres antiguos registrados con alias ({code}Hooks::alias(){/code}) se tienen en cuenta a la vez; no hace falta quitarlos en dos sitios.
+
+Reemplazar el comportamiento del núcleo consiste en colgar tu propia implementación en {code}Hooks::EARLY{/code} y luego quitar con {code}remove(){/code} el callback del núcleo. La procedencia de los callbacks del núcleo se marca como
+{code}core{/code}, y {code}php bin/nomen hooks{/code} te muestra quién está en cada evento.
+
+Constantes de prioridad: {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIORITY{/code} (10), {code}Hooks::LATE{/code} (20). También puedes escribir el número directamente.
+
+:: Detectar el contexto dentro del callback
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: número de veces que se ha disparado en la petición actual, incluida la vez que fue interrumpida.
+::* {code}Hooks::doing($event){/code}: si estás dentro de la pila de callbacks de este evento (útil cuando hay disparos anidados).
+::* {code}Hooks::current(){/code}: nombre del evento que se está ejecutando; fuera de un callback devuelve {code}null{/code}.
+
+:: all: un gancho que ve todos los eventos
+
+Para depurar, hacer seguimiento o recopilar estadísticas no hace falta colgarse evento por evento:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+Se llama antes de que se dispare cada evento y recibe el nombre del evento y el array de argumentos. {b}El valor de retorno siempre se ignora{/b} y tampoco puede interrumpir: para cambiar valores, cuelga el evento concreto.
+{code}all{/code} no vuelve a disparar {code}all{/code}, así que no hay recursión.
+
+:: Cómo se escribe un filter
+
+El primer argumento es el valor actual y los siguientes son el contexto:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+Devolver {code}null{/code} significa que no cambias nada. Si quieres «que otros cambien primero y yo hago el remate final», pon un {code}priority{/code} mayor.
+
+{b}El valor de retorno de {code}filter{/code} se usa tal cual{/b}, así que al meter cadenas en ganchos como {code}meta.tags{/code} o {code}layout.head{/code}, la entrada de usuario que contengan
+debes escaparla tú mismo: {code}htmlspecialchars(){/code}.
+
+:: Algunos de los más usados
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: meter contenido en las páginas
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} se coloca bajo la cabecera de las páginas de inicio de sesión y de registro, y funciona en las dos rutas de renderizado (PHP y Vue); es el sitio más cómodo para «colgar un aviso».
+{code}homepage.sections{/code} es un array: devuelve un array de fragmentos HTML que se añaden al final del cuerpo de la página de inicio por defecto.
+
+::: {code}nav.items{/code}: añadir enlaces a la navegación
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+El layout PHP y la carcasa Vue comparten este resultado: lo añades una vez y aparece en ambos lados. {code}href{/code} debe ser una dirección interna del sitio o una dirección absoluta completa.
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: guardar tu propio registro
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+En un callback de {code}run{/code}, {b}no tener valor de retorno{/b} equivale a devolver {code}null{/code}; no escribas expresiones distintas de {code}return true;{/code}.
+
+::: {code}meta.tags{/code}: añadir etiquetas meta
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+Las que empiezan por {code}og:{/code} se emiten con {code}property{/code} y el resto con {code}name{/code}. Los valores se escapan una vez.
+
+::: {code}oauth.authorize.quick{/code}: saltarse la página de confirmación
+
+Es un gancho de estrategia de producto y el primer argumento que recibe es {code}null{/code}:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+La cadena devuelta se envía a la aplicación integrada como el parámetro {code}spicallogin{/code}, así que no pongas información del usuario dentro. La lógica de decisión debes escribirla tú mismo con claridad,
+y devolver {code}null{/code} por defecto es lo más seguro.
+
+Las aplicaciones ya autorizadas se redirigen directamente (el usuario ya hizo clic en aceptar antes); las que aún no se han autorizado muestran primero una página intermedia (animación de la marca de verificación) y luego se envían automáticamente,
+la página intermedia no lleva {code}spicallogin{/code}, para que la aplicación integrada no muestre otro aviso.
+
+::: {code}oauth.authorize.quick.settings{/code}: la entrada de ajustes de la página intermedia
+
+La página intermedia dice «puedes desactivar el inicio de sesión rápido en los ajustes en cualquier momento»; este gancho decide a dónde apunta el enlace:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+Solo se dispara cuando {code}oauth.authorize.quick{/code} ha aprobado el inicio de sesión rápido y hay que renderizar la página intermedia. El núcleo no fija en duro la dirección de la página de ajustes de ningún plugin.
+
+::: {code}oauth.scopes{/code}: el plugin aporta su propio scope
+
+Devuelve la tabla completa de «scope => descripción en la página de autorización». El núcleo incluye {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} /
+{code}bot.keys{/code}; el plugin solo tiene que añadir sus propias entradas. La página de autorización, el registro de aplicaciones y el documento de descubrimiento de OIDC lo leen todo junto:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+El scope solo decide «si se puede obtener»; los datos hay que añadirlos tú mismo en {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) o en {code}oidc.claims{/code} (id_token).
+Además, la aplicación debe marcar este scope al registrarse; si no, se descartará en la petición de autorización.
+
+:: Control de riesgos de inicio de sesión / registro: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+Estos dos son ganchos de «frenar de paso» y devuelven un array:
+
+::table
+| Clave | Descripción |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (permitir), {code}block{/code} (rechazar), {code}challenge{/code} (exigir verificación humana), {code}degraded{/code} (el servicio del que depende no está disponible) |
+| {code}message{/code} | El texto final que se muestra al usuario; si se deja vacío, el núcleo usa su texto de respaldo integrado |
+| {code}payload{/code} | Solo se incluye en las respuestas de error de AJAX, para que el frontend lo procese por su cuenta (por ejemplo, disparar una prueba de trabajo) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} cubre la contraseña, el código de verificación por correo y el inicio de sesión de terceros; {code}auth.register.pre{/code} cubre la página de registro del núcleo y la primera creación de cuenta de terceros.
+{code}context{/code} trae {code}identifier{/code}, {code}accounts{/code} (solo {code}id{/code} / {code}username{/code} / {code}email{/code}), {code}ip{/code} y {code}user_agent{/code};
+{b}no incluye la contraseña{/b}. Devolver {code}challenge{/code} hará que este cliente exija un captcha de imagen en el siguiente intento.
+
+Cuando el propio servicio de control de riesgos no esté disponible, debes elegir una estrategia explícita: devolver {code}allow{/code} (permitir) o {code}degraded{/code} (rechazar e indicar que el servicio no está disponible).
+No dejes que las excepciones se escapen fuera del gancho: eso pondría el inicio de sesión de todo el mundo en un 500.
+
+Para registrar los intentos fallidos o informar del resultado del control de riesgos, usa {code}auth.login.failed{/code} ({code}message, userId, context{/code}). Para el inicio de sesión correcto usa
+{code}user.login.succeeded{/code} y para el registro correcto, {code}user.registered{/code}.
+
+{code}auth.page{/code} ({code}page, context{/code}) se dispara antes de renderizar las páginas de inicio de sesión, registro y clave temporal; sirve para colocar cookies de dispositivo o preajustar el estado del desafío.
+Solo se ejecuta cuando estas páginas se renderizan de verdad, no en cada petición.
+
+:: Interceptar el flujo de contraseña / recuperación: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+Estos tres ganchos usan la misma forma de decisión que el control de riesgos de inicio de sesión, pero {b}no tienen {code}challenge{/code}{/b}: los flujos de contraseña y recuperación no tienen entrada de verificación humana.
+{code}decision{/code} solo puede ser {code}allow{/code} (permitir), {code}block{/code} (detener esta operación) o {code}degraded{/code} (el servicio del que depende no está disponible);
+{code}message{/code} es el texto final y {code}payload{/code} solo se incluye en las respuestas de error de AJAX.
+
+{code}user.password.change.pre{/code} se dispara antes de escribir el nuevo hash de la contraseña y cubre cuatro entradas, que se distinguen por {code}context.source{/code}:
+{code}settings{/code} (cambio de contraseña en la página de ajustes), {code}recovery{/code} (cambio de contraseña en el flujo de recuperación), {code}email_code{/code} (restablecimiento con el código de verificación del correo),
+{code}admin{/code} (restablecimiento por el administrador; además trae {code}admin_id{/code} / {code}admin_username{/code}).
+{code}context.new_password{/code} es la {b}nueva contraseña en texto plano{/b}, útil para compararla contra contraseñas débiles o bases de datos de fugas; el plugin debe tener cuidado de no escribirla en los registros.
+Las comprobaciones de longitud, confirmación y contraseña anterior del núcleo ya se han ejecutado antes de este punto; el plugin intercepta los casos de «la validación pasa, pero la política no lo permite».
+
+{code}recovery.submit.pre{/code} se dispara antes de guardar la apelación de recuperación en la base de datos y de enviar la notificación; {code}context{/code} trae {code}user_id{/code}, {code}username{/code},
+{code}account_email{/code}, {code}contact_email{/code}, {code}description{/code}, {code}birth_match{/code} / {code}gender_match{/code},
+{code}attachments{/code}, {code}ip{/code} y {code}user_agent{/code}. Si se intercepta, se vuelve a la página de apelación conservando lo ya rellenado y no se genera ningún ticket.
+
+{code}recovery.review.pre{/code} se dispara antes de que el administrador apruebe, rechace o reenvíe el enlace de recuperación; {code}context.action{/code} es
+{code}approve{/code} / {code}reject{/code} / {code}resend{/code}, y además trae {code}request{/code} (la fila del ticket), {code}user{/code} (la fila de la cuenta),
+{code}admin_id{/code}, {code}admin_username{/code} y {code}note{/code}. Sirve para políticas de sitio como «los tickets de alto riesgo deben ser revisados por dos personas».
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: Verificación humana: {code}auth.human_check{/code}
+
+Si el sitio quiere sustituir el captcha aritmético del núcleo por esquemas como PoW o desafíos de terceros, usa este filter:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: si esta vez hace falta captcha; con {code}false{/code} la página no muestra el campo de entrada.
+::* {code}verified{/code}: el plugin ya ha completado la verificación humana; con {code}true{/code} el núcleo no vuelve a comprobar el captcha.
+::* {code}context.page{/code} es {code}login{/code} / {code}register{/code}, y {code}context.stage{/code} es {code}render{/code} (al renderizar la página) / {code}verify{/code} (al enviar).
+::* El valor por defecto es el comportamiento original del núcleo: el inicio de sesión se decide por la frecuencia del IP y el registro siempre lo exige. Devolver algo que no sea un array, o lanzar una excepción, se trata como el valor por defecto.
+
+:: SEO y cabeceras de respuesta
+
+::: {code}meta.robots{/code}: controlar noindex
+
+Devuelve un array de directivas. El layout del panel ya es {code}noindex, nofollow{/code} por defecto; para las demás páginas se puede decidir según la ruta:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+Las directivas se unen en {code}<meta name="robots" content="noindex, nofollow">{/code}; un array vacío significa que no se emite esta línea.
+{code}meta.tags{/code} también puede cambiar {code}robots{/code}, pero {code}meta.robots{/code} es más explícito; cuando se decide por ruta, es mejor usarlo.
+
+::: {code}http.headers{/code}: cabeceras de respuesta como CSP o HSTS
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} es {code}view{/code} / {code}json{/code} / {code}redirect{/code}. El array de valores se envía como varias cabeceras del mismo nombre; los saltos de línea del nombre y del valor de la cabecera se eliminan.
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): antes de emitir el HTML completo de la página; sirve para inyectar scripts de analítica o cambiar enlaces de forma uniforme.
+::* {code}robots.txt{/code} ({code}body{/code}): devuelve el cuerpo completo; puedes añadir {code}Disallow{/code}.
+::* {code}sitemap.xml{/code} ({code}xml{/code}): devuelve el XML completo.
+
+:: Ciclo de vida de la petición
+
+Estos ganchos no se ocupan de una función concreta; ofrecen las costuras del {b}propio request{/b}:
+
+::table
+| Gancho | Tipo | Parámetros | Uso |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | Antes de la coincidencia de rutas; devolver {code}false{/code} significa que ya has emitido la respuesta y no se sigue buscando |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | Cuando ninguna ruta coincide, antes del 404 unificado; devolver {code}false{/code} significa que lo has gestionado |
+| {code}api.request{/code} | filter | {code}params{/code} | Después de fusionar los parámetros de {code}/nomen-api{/code} y antes de la validación; permite cambiar los parámetros |
+| {code}api.response{/code} | filter | {code}data{/code} | Antes de codificar la respuesta normal de {code}/nomen-api{/code} |
+::end
+
+{code}request.before{/code} sirve para páginas de mantenimiento, bloqueo por IP o redirecciones de todo el sitio; {code}route.not_found{/code} sirve para enlaces permanentes personalizados o redirecciones de direcciones antiguas.
+Cuando ambos devuelven {code}false{/code}, {b}debes enviar tú mismo la respuesta{/b} (vale {code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code});
+si no, el visitante verá un 200 en blanco.
+
+:: Avisos de cambios en la cuenta
+
+{code}user.password.changed{/code} ({code}userId, source{/code}), {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code}),
+{code}user.profile.changed{/code} ({code}userId, profile, before{/code}), {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code}),
+{code}user.deleted{/code} ({code}userId, username, email{/code}) se disparan cuando la acción correspondiente se ha completado correctamente. {code}source{/code} es {code}settings{/code} / {code}recovery{/code} /
+{code}email_code{/code}; úsalo cuando necesites distinguir el origen del cambio de contraseña. El gancho del avatar da el nombre del archivo, sin el prefijo {code}/assets/avatars/{/code}.
+Estos ganchos se ejecutan después de la escritura en la base de datos; el de borrado de cuenta, antes del borrado.
+
+:: Ganchos propios del plugin
+
+Un plugin también puede abrir sus propios ganchos para que otros plugins se enganchen. Primero se declaran en {code}plugin.json{/code}:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+Si el valor es una cadena, es una descripción; si es un objeto, puede llevar {code}type{/code} ({code}run{/code} / {code}filter{/code}), {code}args{/code} y {code}since{/code}.
+
+Reglas:
+
+::* El nombre del gancho debe empezar por el slug del plugin seguido de un punto ({code}bookmarks.{/code}); el núcleo registra en el log los nombres que no cumplan la regla y los salta.
+::* La declaración solo registra; el disparo real sigue siendo llamar a {code}Hooks::run(){/code} / {code}Hooks::filter(){/code}:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* También se puede registrar con código dentro de {code}boot{/code}; el efecto es el mismo:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* Los demás plugins lo suscriben como un gancho normal, ya sea en la sección {code}hooks{/code} del manifiesto o en {code}boot{/code}.
+::* {code}php bin/nomen hooks{/code} lista el catálogo de ganchos del núcleo (tipo, parámetros), los oyentes en {b}tiempo de ejecución{/b}, qué ganchos declara cada plugin y
+   cuáles están en desuso; {code}php bin/nomen hooks bookmarks.saved{/code} muestra el tipo, los parámetros y los oyentes de un solo gancho.
+   El catálogo del núcleo lo proporciona {code}src/HookCatalog.php{/code}, docgen lo genera a partir de {code}hooks.json{/code} y CI comprueba que no esté obsoleto.
+
+::: Renombrar y marcar en desuso: {code}Hooks::alias(){/code}
+
+Cuando haya que cambiar el nombre de un gancho, no borres directamente el nombre antiguo: los plugins antiguos fallarían en silencio. Añade un alias:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+Funciona en ambos sentidos: al disparar el nombre nuevo, los oyentes antiguos siguen ejecutándose, y al disparar el antiguo, también los nuevos; la primera vez que se usa el nombre antiguo se
+escribe un aviso de desuso en {code}error_log{/code}. {b}Los parámetros deben seguir siendo compatibles{/b}: el alias solo cambia el nombre, no el orden ni el significado de los parámetros.
+
+:: Todos los ganchos
+
+La lista completa agrupada por dominio (tipo, parámetros, momento, archivo que lo dispara) está en {link:../hooks/index.md|la referencia de ganchos}. Esa lista se genera automáticamente:
+si se elimina un gancho en el código y la documentación no se actualiza, CI dará error.
+
+:: Depuración
+
+Primero confirma que el plugin está cargado:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+Después mira si el gancho se ha registrado. La forma más rápida es escribir temporalmente en la primera línea de tu callback:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} escribe en el registro de errores del servidor y no aparece en la página. Acuérdate de borrarlo al terminar de depurar.
+
+Si un gancho no tiene efecto en las páginas renderizadas por Vue, primero distingue qué ruta de renderizado es: {code}auth.notice{/code} recorre ambas,
+mientras que la tanda de {code}admin.*{/code} solo afecta a los datos que devuelve {code}/api/admin/*{/code}; la caché de la página o el estado del frontend pueden hacerte creer que no ha surtido efecto.

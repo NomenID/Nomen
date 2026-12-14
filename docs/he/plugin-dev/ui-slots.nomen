@@ -1,0 +1,91 @@
+<h1>חריצי ממשק משתמש</h1>
+
+הדפים של התחברות, הרשמה ואימות דו־שלבי בליבה משאירים כמה חריצים ריקים. תוסף רק צריך להכניס לתוכם HTML — אין צורך לערוך את דפי ה־Vue של הליבה, ואין צורך לתחזק פיצול (fork) של החלק הקדמי.
+
+:: חריצים זמינים
+
+::table
+| שם | מיקום |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | מעל הכפתור הראשי בדף ההתחברות (משותף לשלושת הלוחות: סיסמה, קוד אימייל וביומטריה) |
+| {code}auth.register.before_submit{/code} | מעל «השלמת הרשמה» בשלב האחרון של טופס ההרשמה (מוצג רק בשלב האחרון) |
+| {code}auth.2fa.before_submit{/code} | מעל הכפתור הראשי בדף האימות הדו־שלבי |
+::end
+
+:: החוזה
+
+הליבה מציגה קונטיינר ריק על הדף:
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+בעת mounting ו־unmounting נשלחים שני אירועים על {code}document{/code}:
+
+::table
+| אירוע | {code}detail{/code} | מתי |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | לאחר שהחריץ נכנס ל־DOM |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | לפני הסרת החריץ |
+::end
+
+הסקריפט של התוסף נטען עם {code}Plugins::script('<slug>', 'js/your-slot.js'){/code}. בתוך הסקריפט:
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: הערות
+
+::* {b}בדף ההתחברות יש שלושה אלמנטים עם אותו שם{/b} (שלושת הלוחות: סיסמה, קוד אימייל וביומטריה), אבל בכל רגע מורכב רק הלוח הנוכחי. במעבר בין לוחות נשלח קודם {code}nomen:slot-unmount{/code} ואחר כך {code}nomen:slot{/code} עבור הלוח החדש — תמיד נקו ב־unmount.
+::* {b}הסקריפט עלול להיטען אחרי הליבה{/b}: אם כך, סרקו קודם את החריצים הקיימים עם {code}querySelectorAll('[data-nomen-slot="..."]'){/code}.
+::* {b}חריצים ריקים כברירת מחדל{/b}: אל תניחו שתוסף בהכרח קיים; הליבה לא מדווחת על שגיאה בגלל חריץ ריק.
+::* המעטפת החיצונית של החריץ היא {code}display: contents{/code}, כך שהתוכן של התוסף משתתף ישירות בפריסה של האלמנט האב; אל תסתמכו על כך שמדובר בתיבת בלוק.
+::* הרכיבו רק את ממשק המשתמש שלכם; אל תחליפו או תמחקו טפסים וכפתורים של הליבה.
+
+חריצים חדשים מתווספים לטבלה הזו; תוספים לא צריכים לנחש שמות {code}data-*{/code}.

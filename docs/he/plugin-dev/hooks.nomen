@@ -1,0 +1,481 @@
+<h1>הוקס</h1>
+
+הוקס הם נקודות הרחבה שהליבה פותחת מיוזמתה, בשני סוגים: {code}run{/code} פירושו “משהו קרה, מודיעים לך”, ו-{code}filter{/code} פירושו “את הערך הזה אתה יכול עוד לשנות”.
+
+{b}אימות הסיסמה, האימות הדו-שלבי ובדיקת בקשת השחזור — ההחלטה אם “עוברים” או לא — נותרים בידי הליבה{/b}: תוסף לא יכול להעביר משתמש בלי אימות.
+כשצריך להחליט לפי IP, מכשיר או רמת סיכון אם “לחסום קודם את ההתחברות הזו”, משתמשים ב-{code}auth.login.pre{/code} / {code}auth.register.pre{/code}: הם יכולים רק לאפשר, לדחות או לדרוש אימות אנושי נוסף; אין להם גישה לסיסמה, והם לא יכולים לעקוף את הגורם השני.
+
+:: שתי סמנטיקות
+
+::table
+|  | הקולבק מקבל | הקולבק מחזיר | על מי זה משפיע |
+| --- | --- | --- | --- |
+| {code}run{/code} | פרמטרי האירוע | {code}null{/code} / {code}true{/code} ממשיכים, {code}false{/code} מפסיק | משפיע רק על הקולבקים שאחריו |
+| {code}filter{/code} | הערך הנוכחי + פרמטרי קונטקסט | {code}null{/code} לא משנה, כל ערך אחר מחליף | התוצאה שהליבה מקבלת |
+::end
+
+קולבק {code}run{/code} {b}יכול להחזיר רק {code}null{/code}, {code}true{/code} או {code}false{/code}{/b}. החזרת ערך אחר — מערך, מחרוזת וכדומה — תזרוק {code}UnexpectedValueException{/code} וכל הבקשה תחזיר 500: זו המלכודת הכי נפוצה, כתיבה כמו {code}return $this->log(...){/code} היא שגויה.
+
+אירועי {code}run{/code} ניתנים להפסקה כברירת מחדל (הקולבק הראשון שמחזיר {code}false{/code} עוצר את כל הקולבקים שאחריו). באירוע שהוכרז כ-{code}abortable: false{/code}, החזרת {code}false{/code} תזרוק ישירות {code}RuntimeException{/code}.
+
+:: רישום במניפסט
+
+שלוש דרכים לרשום; עדיפות ברירת המחדל היא 10, וככל שהמספר קטן יותר כך הקולבק רץ מוקדם יותר:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+אפשר גם לרשום בקוד (בתוך {code}boot{/code}):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+מה שאפשר לבטא במניפסט — לא צריך לכתוב קוד: רישום שנעשה בקוד קשה יותר לגלות, וכשחוקרים בעיה צריך לחפש בשני מקומות.
+
+:: הסרת קולבקים של אחרים והחלפתם
+
+תוספים לא צריכים לשנות אחד את הקוד של השני: מי שנטען אחרון יכול להסיר את מה שהשני תלה:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} מחזיר האם ההסרה אכן הצליחה. שמות ישנים שנרשמו דרך alias ({code}Hooks::alias(){/code}) נספרים יחד, אז לא צריך להסיר בשני המקומות.
+
+החלפת התנהגות של הליבה נעשית כך: תולים את המימוש שלך על {code}Hooks::EARLY{/code}, ואז מסירים עם {code}remove(){/code} את הקולבק של הליבה. המקור של קולבקי הליבה מסומן כ-{code}core{/code}, ו-{code}php bin/nomen hooks{/code} מראה מי תלוי על כל אירוע.
+
+קבועי עדיפות: {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIORITY{/code} (10), {code}Hooks::LATE{/code} (20). אפשר גם לכתוב מספרים ישירות.
+
+:: קביעת קונטקסט בתוך קולבק
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: מספר ההפעלות בבקשה הנוכחית, כולל זו שהופסקה.
+::* {code}Hooks::doing($event){/code}: האם אנחנו כרגע בתוך מחסנית הקולבקים של האירוע הזה (שימושי בהפעלה מקוננת).
+::* {code}Hooks::current(){/code}: שם האירוע שרץ כרגע; מחוץ לקולבק מחזיר {code}null{/code}.
+
+:: all: הוק שרואה את כל האירועים
+
+בדיבאג, מעקב אירועים או איסוף סטטיסטיקות, אין צורך לתלות קולבק על כל אירוע בנפרד:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+הוא נקרא לפני כל הפעלה של אירוע, ומקבל את שם האירוע ואת מערך הפרמטרים. {b}ערך ההחזרה מתעלמים ממנו תמיד{/b}, והוא גם לא יכול להפסיק — אם רוצים לשנות ערך, תולים קולבק על האירוע הספציפי.
+{code}all{/code} עצמו לא מפעיל שוב את {code}all{/code}: אין רקורסיה.
+
+:: כתיבת filter
+
+הפרמטר הראשון הוא הערך הנוכחי, והפרמטרים שאחריו הם הקונטקסט:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+החזרת {code}null{/code} פירושה לא לשנות. אם רוצים ש“אחרים ישנו קודם ואני מסכם אחרון”, כותבים {code}priority{/code} גדול יותר.
+
+{b}ערך ההחזרה של {code}filter{/code} משמש כמות שהוא{/b}, אז כשמכניסים מחרוזות להוקס כמו {code}meta.tags{/code} או {code}layout.head{/code}, קלט של משתמשים בתוכן חייב לעבור בריחה בעצמכם: {code}htmlspecialchars(){/code}.
+
+:: כמה הוקס נפוצים
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: הכנסת תוכן לדפים
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} מופעל מתחת לראש הדף בדפי ההתחברות וההרשמה, בשני מסלולי העיבוד — PHP ו-Vue; זה המקום הכי נוח “לתלות הודעה”.
+{code}homepage.sections{/code} הוא מערך: מחזירים מערך של קטעי HTML, והם יצורפו לגוף דף הבית כברירת מחדל.
+
+::: {code}nav.items{/code}: הוספת קישורים לניווט
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+פריסת ה-PHP ומעטפת ה-Vue חולקות את התוצאה הזו: מוסיפים פעם אחת וזה מופיע בשני הצדדים. {code}href{/code} חייב להיות כתובת פנימית של האתר או כתובת אבסולוטית מלאה.
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: תיעוד משלכם
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+קולבק {code}run{/code} {b}ללא ערך החזרה{/b} נחשב כמחזיר {code}null{/code}; אל תכתבו ביטוי אחר מלבד {code}return true;{/code}.
+
+::: {code}meta.tags{/code}: הוספת תגי meta
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+מפתחות שמתחילים ב-{code}og:{/code} נפלטים עם {code}property{/code}, והשאר עם {code}name{/code}. הערכים עוברים בריחה פעם אחת.
+
+::: {code}oauth.authorize.quick{/code}: דילוג על דף האישור
+
+זה הוק של מדיניות מוצר; הפרמטר הראשון שהוא מקבל הוא {code}null{/code}:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+המחרוזת המוחזרת תישלח לצד המשתלב כפרמטר {code}spicallogin{/code}, אז אל תכניסו לתוכה מידע על משתמשים. את לוגיקת ההחלטה חייבים לכתוב בעצמכם בצורה ברורה; החזרת {code}null{/code} כברירת מחדל היא הבטוחה ביותר.
+
+אפליקציות שכבר אושרו מופנות ישירות (המשתמש לחץ קודם על אישור); אפליקציות שעדיין לא אושרו מציגות קודם דף ביניים (אנימציית סימון) ואז מגישות אוטומטית. דף הביניים לא נושא {code}spicallogin{/code}, כדי שהצד המשתלב לא יציג שוב חלון אישור.
+
+::: {code}oauth.authorize.quick.settings{/code}: כניסת ההגדרות של דף הביניים
+
+על דף הביניים יש משפט: “אפשר לכבות את ההתחברות המהירה בכל עת בהגדרות”; ההוק הזה קובע לאן מצביע הקישור:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+הוא מופעל רק אם {code}oauth.authorize.quick{/code} אישר התחברות מהירה וצריך לעבד דף ביניים. הליבה לא קובעת מראש את כתובת דף ההגדרות של שום תוסף.
+
+::: {code}oauth.scopes{/code}: התוסף מוסיף scope משלו
+
+מחזירים טבלה מלאה של “scope => תיאור בדף ההרשאה”. הליבה כוללת מובנה {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} / {code}bot.keys{/code}; התוסף רק מוסיף ערכים משלו. דף ההרשאה, רישום האפליקציות ומסמך הגילוי של OIDC קוראים את כולם יחד:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+scope אחראי רק על “האם אפשר לקבל גישה”; את הנתונים צריך להוסיף בעצמכם ב-{code}userinfo.claims{/code} ({code}/api/userinfo{/code}) או ב-{code}oidc.claims{/code} (id_token).
+בצד האפליקציה צריך גם לסמן את ה-scope הזה בעת הרישום, אחרת הוא ייזרק מתוך בקשת ההרשאה.
+
+:: בקרת סיכונים להתחברות / הרשמה: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+אלה הוקס של “לעצור קודם”, והם מחזירים מערך:
+
+::table
+| מפתח | תיאור |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (לאפשר), {code}block{/code} (לדחות), {code}challenge{/code} (לדרוש אימות אנושי), {code}degraded{/code} (השירות שתלוי בו אינו זמין) |
+| {code}message{/code} | טקסט מוכן שמוצג למשתמש; אם ריק, הליבה משתמשת בטקסט הגיבוי המובנה שלה |
+| {code}payload{/code} | מצורף רק לתגובת השגיאה של AJAX, כדי שהפרונטאנד יטפל בו בעצמו (למשל הפעלת הוכחת עבודה) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} מכסה סיסמה, קוד אימות במייל והתחברות דרך צד שלישי; {code}auth.register.pre{/code} מכסה את דף ההרשמה של הליבה ויצירת חשבון ראשונה דרך צד שלישי.
+{code}context{/code} נותן {code}identifier{/code}, {code}accounts{/code} (רק {code}id{/code} / {code}username{/code} / {code}email{/code}), {code}ip{/code} ו-{code}user_agent{/code}, {b}בלי סיסמה{/b}. החזרת {code}challenge{/code} תגרום לניסיון הבא של הלקוח הזה לדרוש קפצ'ה עם תמונה.
+
+כששירות בקרת הסיכונים עצמו אינו זמין, צריך לבחור במפורש אסטרטגיה: להחזיר {code}allow{/code} (לאפשר) או {code}degraded{/code} (לדחות ולהודיע שהשירות אינו זמין).
+אל תתנו לחריגה לברוח החוצה מההוק — היא תהפוך את ההתחברות של כולם ל-500.
+
+כדי לתעד מספר כשלונות ולדווח על תוצאות בקרת הסיכונים, משתמשים ב-{code}auth.login.failed{/code} ({code}message, userId, context{/code}). על התחברות מוצלחת משתמשים ב-{code}user.login.succeeded{/code}, ועל הרשמה מוצלחת ב-{code}user.registered{/code}.
+
+{code}auth.page{/code} ({code}page, context{/code}) מופעל לפני עיבוד דפי ההתחברות, ההרשמה והמפתח הזמני; הוא מתאים להנחת עוגיית מכשיר או להכנה מוקדמת של מצב האתגר.
+הוא רץ רק כשהדפים האלה מעובדים בפועל, לא על כל בקשה.
+
+:: יירוט תהליך הסיסמה / השחזור: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+שלושת ההוקס האלה משתמשים באותה צורת החלטה כמו בקרת הסיכונים של ההתחברות, אבל {b}בלי {code}challenge{/code}{/b} — בתהליך הסיסמה והשחזור אין כניסה לאימות אנושי.
+{code}decision{/code} יכול להיות רק {code}allow{/code} (לאפשר), {code}block{/code} (לעצור את הפעולה הזו) או {code}degraded{/code} (השירות התלוי אינו זמין); {code}message{/code} הוא טקסט מוכן, ו-{code}payload{/code} מצורף רק לתגובת השגיאה של AJAX.
+
+{code}user.password.change.pre{/code} מופעל לפני כתיבת ה-hash החדש של הסיסמה, ומכסה ארבע כניסות, שניתן להבדיל ביניהן לפי {code}context.source{/code}: {code}settings{/code} (שינוי סיסמה מדף ההגדרות), {code}recovery{/code} (שינוי סיסמה בתהליך השחזור), {code}email_code{/code} (איפוס באמצעות קוד אימות במייל), {code}admin{/code} (איפוס על ידי מנהל, שגם נותן {code}admin_id{/code} / {code}admin_username{/code}).
+{code}context.new_password{/code} הוא {b}הסיסמה החדשה בטקסט נקי{/b}, ומתאים להשוואה מול סיסמאות חלשות או מאגרי הדלפות; התוסף צריך להיזהר שלא לכתוב אותה ללוגים.
+בדיקות הליבה — אורך, אישור סיסמה וסיסמה ישנה — מסתיימות כולן לפני כן; התוסף חוסם רק את המקרה של “הבדיקות עברו אבל המדיניות לא מאפשרת”.
+
+{code}recovery.submit.pre{/code} מופעל לפני כתיבת בקשת השחזור למסד הנתונים ושליחת ההתראות; {code}context{/code} כולל {code}user_id{/code}, {code}username{/code}, {code}account_email{/code}, {code}contact_email{/code}, {code}description{/code}, {code}birth_match{/code} / {code}gender_match{/code}, {code}attachments{/code}, {code}ip{/code} ו-{code}user_agent{/code}. אם הוא חוסם, חוזרים לדף הבקשה כשהתוכן שמולא נשמר, ולא נוצר כרטיס.
+
+{code}recovery.review.pre{/code} מופעל לפני שהמנהל מאשר, דוחה או שולח שוב את קישור השחזור; {code}context.action{/code} הוא {code}approve{/code} / {code}reject{/code} / {code}resend{/code}, והוא נותן גם {code}request{/code} (שורת הכרטיס), {code}user{/code} (שורת החשבון), {code}admin_id{/code}, {code}admin_username{/code} ו-{code}note{/code}. הוא מתאים למדיניות אתר כמו “כרטיסים בסיכון גבוה חייבים בדיקה כפולה”.
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: אימות אנושי: {code}auth.human_check{/code}
+
+אם האתר רוצה להחליף את הקפצ'ה החשבונית של הליבה בהוכחת עבודה (PoW), אתגר של צד שלישי או פתרון דומה, משתמשים ב-filter הזה:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: האם צריך קפצ'ה הפעם; כשהוא {code}false{/code}, הדף לא מציג שדה קלט.
+::* {code}verified{/code}: התוסף כבר השלים את האימות האנושי; כשהוא {code}true{/code}, הליבה לא בודקת יותר את הקפצ'ה.
+::* {code}context.page{/code} הוא {code}login{/code} / {code}register{/code}, ו-{code}context.stage{/code} הוא {code}render{/code} (עיבוד הדף) / {code}verify{/code} (בעת הגשה).
+::* ערך ברירת המחדל הוא ההתנהגות המקורית של הליבה: בהתחברות מחליטים לפי תדירות לפי IP, ובהרשמה תמיד נדרש. ערך שאינו מערך או חריגה מטופלים כערך ברירת המחדל.
+
+:: SEO וכותרות תגובה
+
+::: {code}meta.robots{/code}: שליטה על noindex
+
+מחזירים מערך של הוראות. פריסת האדמין כבר {code}noindex, nofollow{/code} כברירת מחדל; עבור דפים אחרים אפשר להחליט לפי הנתיב:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+ההוראות מורכבות ל-{code}<meta name="robots" content="noindex, nofollow">{/code}; מערך ריק פירושו שהתג הזה לא נפלט.
+{code}meta.tags{/code} יכול גם לשנות את {code}robots{/code}, אבל {code}meta.robots{/code} מפורש יותר: עדיף להשתמש בו כשמחליטים לפי נתיב.
+
+::: {code}http.headers{/code}: כותרות תגובה כמו CSP או HSTS
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} הוא {code}view{/code} / {code}json{/code} / {code}redirect{/code}. מערך של ערכים נשלח כמספר כותרות בעלות אותו שם; שורות חדשות בשמות הכותרות ובערכים נמחקות.
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): לפני פליטת ה-HTML המלא של הדף; מתאים להזרקת סקריפט אנליטיקס או לשינוי אחיד של קישורים.
+::* {code}robots.txt{/code} ({code}body{/code}): מחזיר את הגוף המלא; אפשר להוסיף {code}Disallow{/code}.
+::* {code}sitemap.xml{/code} ({code}xml{/code}): מחזיר את ה-XML המלא.
+
+:: מחזור החיים של בקשה
+
+ההוקס האלה לא עוסקים בפונקציה ספציפית; הם נותנים נקודות חיבור על {b}הבקשה עצמה{/b}:
+
+::table
+| הוק | סוג | פרמטרים | שימוש |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | לפני התאמת הניתוב; החזרת {code}false{/code} אומרת שכבר פלטת תגובה, ואין עוד התאמה |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | אין התאמת ניתוב, לפני ה-404 האחיד; החזרת {code}false{/code} אומרת שטיפלת בזה |
+| {code}api.request{/code} | filter | {code}params{/code} | אחרי מיזוג הפרמטרים של {code}/nomen-api{/code}, לפני הבדיקה שלהם; אפשר לשנות פרמטרים |
+| {code}api.response{/code} | filter | {code}data{/code} | לפני קידוד התגובה הרגילה של {code}/nomen-api{/code} |
+::end
+
+{code}request.before{/code} מתאים לדף תחזוקה, חסימת IP או הפנייה של כל האתר; {code}route.not_found{/code} מתאים לקישורים קבועים מותאמים אישית ולהפניות של כתובות ישנות.
+כששניהם מחזירים {code}false{/code}, {b}חייבים לפלוט את התגובה בעצמכם{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} — כולם מתאימים), אחרת המבקר יראה 200 ריק.
+
+:: התראות על שינויי חשבון
+
+{code}user.password.changed{/code} ({code}userId, source{/code}), {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code}), {code}user.profile.changed{/code} ({code}userId, profile, before{/code}), {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code}) ו-{code}user.deleted{/code} ({code}userId, username, email{/code}) מופעלים אחרי שהפעולה המתאימה הצליחה.
+{code}source{/code} הוא {code}settings{/code} / {code}recovery{/code} / {code}email_code{/code}; משתמשים בו כשצריך להבדיל את מקור שינוי הסיסמה. הוק האווטאר נותן את שם הקובץ, בלי הקידומת {code}/assets/avatars/{/code}.
+ההוקס האלה רצים אחרי הכתיבה למסד הנתונים; הוק מחיקת החשבון רץ לפני המחיקה.
+
+:: הוקס משלך בתוסף
+
+תוסף יכול גם לפתוח הוקס משלו, שתוספים אחרים יוכלו להתחבר אליהם. קודם מצהירים עליהם ב-{code}plugin.json{/code}:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+ערך שנכתב כמחרוזת הוא תיאור קצר; כשאובייקט אפשר להוסיף {code}type{/code} ({code}run{/code} / {code}filter{/code}), {code}args{/code} ו-{code}since{/code}.
+
+כללים:
+
+::* שם ההוק חייב להתחיל ב-slug של התוסף ואחריו נקודה ({code}bookmarks.{/code}); הליבה רושמת לוג ומדלגת על שמות שאינם תקינים.
+::* ההצהרה היא רק רישום; כדי להפעיל בפועל עדיין קוראים ל-{code}Hooks::run(){/code} / {code}Hooks::filter(){/code}:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* אפשר גם לרשום בקוד בתוך {code}boot{/code}, ההשפעה זהה:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* תוספים אחרים נרשמים אליו כמו לכל הוק רגיל, בין אם במקטע {code}hooks{/code} של המניפסט ובין אם בתוך {code}boot{/code}.
+::* {code}php bin/nomen hooks{/code} מציג את הקטלוג של הוקס הליבה (סוגים, פרמטרים), את המאזינים {b}בזמן ריצה{/b}, אילו הוקס תוספים הכריזו ואילו מהם מיושנים; {code}php bin/nomen hooks bookmarks.saved{/code} מציג את הסוג, הפרמטרים והמאזינים של הוק בודד.
+   הקטלוג של הליבה מסופק על ידי {code}src/HookCatalog.php{/code}; docgen מייצר אותו מ-{code}hooks.json{/code}, וה-CI בודק שהוא לא מיושן.
+
+::: שינוי שם וסימון כמיושן: {code}Hooks::alias(){/code}
+
+כשצריך לשנות את שם ההוק, אל תמחקו ישירות את השם הישן — תוספים ותיקים ייכשלו בשקט. מוסיפים alias:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+שני הכיוונים פעילים: כשמפעילים את השם החדש, המאזינים הישנים רצים כרגיל; כשמפעילים את השם הישן, גם המאזינים החדשים רצים. השימוש הראשון בשם הישן כותב הודעת מיושן ל-{code}error_log{/code}. {b}הפרמטרים חייבים להישאר תואמים{/b} — alias מחליף רק את השם, לא את הסדר או המשמעות של הפרמטרים.
+
+:: כל ההוקס
+
+הרשימה המלאה, מקובצת לפי תחומים (סוגים, פרמטרים, מועדים, קבצים מפעילים), נמצאת ב-{link:../hooks/index.md|מסמך העיון של ההוקס}. המסמך נוצר אוטומטית; אם מוחקים הוק בקוד והתיעוד לא מתעדכן, ה-CI יריץ שגיאה.
+
+:: דיבאג
+
+קודם מוודאים שהתוסף נטען:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+אחר כך בודקים אם ההוק נרשם. הדרך המהירה ביותר היא לכתוב זמנית בשורה הראשונה של הקולבק שלך:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} כותב ללוג השגיאות של השרת, ולא יופיע בדף. אל תשכחו למחוק אותו אחרי הדיבאג.
+
+אם הוק לא נכנס לתוקף בדף שעובד על ידי Vue, קודם מבררים איזה מסלול עיבוד מעורב: {code}auth.notice{/code} עובר בשני המסלולים; קבוצת {code}admin.*{/code} משפיעה רק על הנתונים ש-{code}/api/admin/*{/code} מחזיר; המטמון של הדף או מצב הפרונטאנד עלולים לגרום לזה להיראות כאילו הוא לא נכנס לתוקף.

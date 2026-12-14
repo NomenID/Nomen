@@ -1,0 +1,136 @@
+<h1>פרוקסי הפוך ו-CDN</h1>
+
+המיקום מאחורי nginx + Cloudflare הוא הפריסה הנפוצה ביותר. הדף הזה מכסה את "הנקודות שחייבות להיות מותאמות" ואת "איפה לחפש כשמשהו מוזר קורה".
+
+:: root מצביע אל public
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+::end
+
+{b}root חייב להצביע אל {code}public/{/code}{/b}, לא אל שורש הפרויקט. בשורש הפרויקט נמצאים {code}config/{/code}, {code}docs/{/code} ו-{code}data/{/code}; אם מצביעים לא נכון, אפשר להוריד את הסיסמאות וההגדרות
+של האתר כולו.
+
+:: כתובות נקיות
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+::* בלי {code}try_files{/code}: רק עמוד הבית עובד, וכל {code}/login{/code} מחזיר 404.
+::* בלי {code}$uri/{/code}: כתובות בסגנון תיקייה ({code}/w/{/code}) מחזירות 404.
+::* לוח BT: הגדרות אתר ← כתובות נקיות, הדביקו את הקטע הזה.
+
+אתרים שלא משתמשים בכתובות נקיות מגדירים את {code}app.pretty_urls{/code} ב-{code}config/installed.php{/code} ל-{code}false{/code} ומשתמשים ב-{code}index.php?page={/code} במקום.
+
+:: שני נתיבים שחובה לתת להם לעבור
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{b}{code}/plugin-assets/{/code}{/b}: בלוחות רבים יש ב-vhost שלהם {code}location ~ .*\.(js|css)?${/code} שמקדים את PHP ומחפש על הדיסק
+את {code}/plugin-assets/xxx/portal.css{/code}; אם הוא לא מוצא, הוא מחזיר 404. הסימפטום הוא "העמוד נפתח, אבל כל הסגנונות והסקריפטים של התוספים חסרים".
+
+התחילית {code}^~{/code} גוברת על ה-regex ומבטיחה שזה יגיע ל-PHP.
+
+{b}{code}/.well-known/{/code}{/b}: מסמך הגילוי של OIDC. כשאין מעבר, הסימפטום הוא "מסמך הגילוי מחזיר 404 בעוד כל נקודות הקצה האחרות של OAuth עובדות" — הצד המשלב
+נתקע כבר בשלב הראשון, וזה נראה כאילו OIDC לא מומש.
+
+:: כתובת IP אמיתית
+
+סשנים, הגבלות קצב והגנת התחברות מחושבים כולם לפי IP. כשיש CDN מקדימה, PHP רואה רק את ה-IP של ה-CDN, כלומר כל האתר חולק דלי אחד של הגבלת קצב.
+
+::code nginx
+set_real_ip_from 173.245.48.0/20;   # טווחי Cloudflare; השלימו לפי הרשימה הרשמית
+real_ip_header CF-Connecting-IP;
+::end
+
+אחרי ההגדרה, בדקו רשומה אחת מהלוגים כדי לוודא ש-IP המבקר נרשם. {b}אל תסמכו על הקטע הראשון של {code}X-Forwarded-For{/code}{/b} — הלקוח יכול לכתוב שם מה שבא לו;
+Cloudflare שם את ה-IP האמיתי ב-{code}CF-Connecting-IP{/code}.
+
+מלכודת בהגבלת קצב: {code}login_ip_hard_limit{/code} הוא 20 לדקה. כשה-CDN לא מעביר את ה-IP האמיתי, משרד שלם שמתחבר באותו זמן יכול להפעיל אותו.
+
+:: מטמון
+
+::table
+| תוכן | לשמור במטמון או לא |
+| --- | --- |
+| דפי HTML | לא (דינמיים, נושאים מצב סשן) |
+| {code}/css/*{/code} {code}/js/*{/code} {code}/assets/*{/code} | כן, עם גרסאות דרך {code}?v={/code} |
+| {code}/plugin-assets/*{/code} | כן; הגרסה היא זמן השינוי של הקובץ |
+| {code}/.well-known/*{/code} | מטמון קצר (5 דקות) מספיק |
+| {code}/oauth/*{/code} {code}/api/*{/code} | לעולם לא |
+::end
+
+כברירת מחדל Cloudflare שומר במטמון תגובות שהסיומת שלהן נראית כמו משאב סטטי. {b}כדי לדעת אם כתובת מוגשת מהמטמון או הולכת למקור{/b}:
+
+::code bash
+curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
+# הסתכלו על cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
+::end
+
+{code}BYPASS{/code} אינו שגיאה; הכוונה היא שהבקשה הזו לא עברה דרך המטמון והלכה למקור; {code}DYNAMIC{/code} הוא תוכן דינמי שלא נשמר במטמון.
+
+{b}גם 404 נשמר במטמון{/b} (כשה-404 של המקור נושא {code}Cache-Control{/code}). אם כתובת ישנה עדיין מחזירה 404 אחרי התיקון, הסתכלו קודם על {code}cf-cache-status{/code}.
+הדרך לעקוף היא לשנות את {code}?v={/code} כך שה-URL ישתנה.
+
+כשמשאב סטטי נושא {code}Set-Cookie{/code} (חלק מה-WAFים מוסיפים אותו), CF לא שומר אותו במטמון. זו התנהגות של ה-WAF של הלוח, לא בעיה של Nomen.
+
+:: HTTPS
+
+::* HTTPS בכל מקום, עם הפניה 301 מ-HTTP. הגדירו את {code}base_url{/code} ל-{code}https://{/code}.
+::* {code}webauthn_origin{/code} חייב להתאים לשורת הכתובת בדפדפן, אחרת הרישום הביומטרי נכשל ({code}SecurityError{/code}).
+::* גם {code}redirect_uri{/code} של OAuth חייב להיות https (חוץ מ-{code}localhost{/code}).
+
+:: פריסה בנתיב משנה
+
+{b}לא מומלץ{/b}, אבל זה עובד:
+
+::code nginx
+location /nomen/ {
+    alias /www/wwwroot/nomen/public/;
+    try_files $uri $uri/ /nomen/index.php$is_args$args;
+}
+::end
+
+צריך גם לשנות את {code}base_url{/code} ב-{code}config/brand.php{/code} כך שיכלול את {code}/nomen{/code}; אחרת הקישורים שנוצרים, ה-canonical והקריאות החוזרות של OAuth יצביעו כולם על נתיב השורש. הרבה מקומות בונים נתיבים מוחלטים, ותחת נתיב משנה קל לפספס אחד;
+השתמשו בתת-דומיין מתי שאפשר.
+
+:: הרשאות קבצים
+
+::code bash
+chown -R www:www /www/wwwroot/<אתר>
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+::end
+
+תיקיות שצריכות הרשאת כתיבה: {code}data/{/code}, {code}public/assets/{avatars,recovery,develops}/{/code} ו-{code}public/assets/skins/{/code}.
+
+הקבצים שחולצו מחבילת הגרסה הם לעתים קרובות 666; שנה אותם כולם ל-644 לפני העלייה לאוויר.
+
+:: יירוטים נפוצים של הלוח
+
+::* {b}{code}.user.ini{/code} נעול עם {code}chattr +i{/code}{/b}: אז {code}rsync --delete{/code} מדווח על שגיאה 23; החריגו אותו בזמן הפריסה.
+::* {b}חוקי קבצים רגישים חוסמים לפי סיומת{/b}: כתובות כמו {code}/license{/code} או {code}/w/changelog{/code} עלולות להיתפס בחוקים כאלה — לעמוד יש תוכן אבל קוד המצב הוא 404.
+   הכניסו את ההתרה ל-extension conf של האתר.
+::* {b}הלוח כותב מחדש את ה-vhost{/b}: אחרי שינוי הגדרות האתר בלוח, עשו {code}grep{/code} שוב כדי לוודא שהקטעים למעלה עדיין שם.
+
+:: רשימת בדיקה
+
+::* [ ] root מצביע אל {code}public/{/code}
+::* [ ] {code}try_files{/code} כולל את {code}$uri/{/code}
+::* [ ] {code}/plugin-assets/{/code} ו-{code}/.well-known/{/code} מורשים לעבור
+::* [ ] ה-CDN מעביר את ה-IP האמיתי
+::* [ ] HTML לא נשמר במטמון; משאבים סטטיים נושאים {code}?v={/code}
+::* [ ] {code}base_url{/code} / {code}webauthn_origin{/code} תואמים לכתובת האמיתית
+::* [ ] הקבצים בבעלות {code}www:www{/code}; קבצים 644, תיקיות 755

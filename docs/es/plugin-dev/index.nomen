@@ -1,0 +1,127 @@
+<h1>Escribir un plugin</h1>
+
+Un plugin es un directorio {code}plugins/<slug>/{/code} que contiene un {code}plugin.json{/code}. Instalarlo no toca el código del núcleo: colócalo en
+{code}plugins/{/code} y habilítalo con {code}php bin/nomen plugins enable <slug>{/code} (lo que escribe el nombre del directorio en {code}enabled{/code} de {code}config/plugins.php{/code}).
+
+Esta página parte del repositorio esqueleto y lo convierte en un plugin funcional paso a paso. Las páginas siguientes cubren el manifiesto, los hooks, las páginas,
+las páginas de administración, las plantillas, los slots del front-end, las migraciones, la API y el soporte multilingüe.
+
+:: 1. Obtener el esqueleto
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+O simplemente copia el directorio. El esqueleto ya trae una página especial, un hook y una hoja de estilos:
+
+::code
+example/
+├── plugin.json            清单
+├── src/Plugin.php         boot + 钩子处理函数
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+Habilítalo:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+Este paso ejecuta las migraciones propias del plugin, llama a las devoluciones de llamada {code}install{/code} / {code}enable{/code} del manifiesto y luego escribe {code}config/plugins.php{/code}. También puedes editar directamente el array {code}enabled{/code} de ese archivo — el mismo efecto, solo que se omiten las devoluciones de llamada.
+
+Visita {code}/special/example{/code} para ver la pequeña tabla que trae el esqueleto; la página de inicio de sesión gana una línea de aviso en la parte superior.
+
+::code bash
+php bin/nomen plugins list
+::end
+
+lista todos los plugins y sus tres estados: {code}habilitado{/code} / {code}no habilitado{/code} / {code}habilitado pero no se pudo cargar{/code}. Una fila fallida suele tener una línea con el motivo encima, como {code}requiere Nomen >=1.5.0, actual 1.3.10{/code}.
+
+:: 2. Qué ocurre cuando llega una solicitud
+
+::# {code}public/index.php{/code} llama a {code}Plugins::boot(){/code}.
+::# Lee {code}enabled{/code} de {code}config/plugins.php{/code}, ordena la secuencia según {code}requires.plugins{/code} y luego lee cada {code}plugins/<slug>/plugin.json{/code}.
+::# Valida {code}requires{/code} (la versión de Nomen, las extensiones de PHP, los plugins de los que depende). Lo que no se cumple hace que el plugin se omita, una línea va a {code}error_log{/code} y no se muestra nada en la página.
+::# Registra el prefijo PSR-4 de {code}autoload{/code}, adjunta {code}hooks{/code}, {code}provides{/code}, {code}permissions{/code}, {code}settings{/code}, páginas, puntos de montaje, {code}assets{/code} y {code}schedule{/code}, y llama a {code}boot{/code} al final.
+::# Las rutas del núcleo se registran después de las rutas de los plugins, así que los plugins no pueden sobrescribir entradas como {code}/login{/code} o {code}/oauth/*{/code}.
+
+{code}boot{/code} se ejecuta una vez por proceso y sirve para registrar rutas, páginas de administración y comandos de CLI. {b}No{/b} consultes la base de datos, envíes correos ni escribas registros en {code}boot{/code} — se ejecuta en cada solicitud.
+
+:: 3. Primer cambio: renombrar el slug
+
+El slug del esqueleto es {code}example{/code}; renombrarlo al tuyo propio (por ejemplo, {code}bookmarks{/code}) toca cuatro lugares:
+
+::table
+| Lugar | Qué cambiar |
+| --- | --- |
+| El nombre del directorio | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}, {code}description{/code}, el prefijo de {code}autoload{/code} y los nombres de clase en {code}boot{/code} y en los hooks |
+| {code}src/Plugin.php{/code} | La línea {code}namespace Nomen\Plugin\Bookmarks;{/code} |
+| El registro de {code}Assets{/code} | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}, además del nombre del archivo de recursos |
+::end
+
+El prefijo de espacio de nombres habitual es {code}Nomen\Plugin\<slug con la primera letra en mayúscula>{/code}, con el directorio {code}src/{/code}. Los nombres de clase y de archivo deben coincidir; de lo contrario, PSR-4 no puede encontrarlos.
+
+:: 4. Cambiar esta página
+
+{code}renderStatus(){/code} de {code}src/Plugin.php{/code} devuelve una cadena HTML y el núcleo la coloca en el armazón de la página especial:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<plantilla>', $datos){/code} renderiza {code}templates/status.php{/code} y devuelve el resultado como una cadena. Los datos se pasan como un array asociativo y se usan directamente como variables en la plantilla (se les aplica {code}extract(){/code}).
+
+Toda salida en las plantillas debe escaparse; es un requisito ineludible:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. Cambiar el texto implica cambiar el diccionario
+
+Las claves de {code}t(){/code} son {b}frases originales en inglés{/b}, no identificadores cortos. {code}t('Bookmarks'){/code} se emite tal cual en un sitio en inglés; en un sitio en chino busca la traducción de {code}"Bookmarks"{/code} en {code}i18n/zh-hans.json{/code} y recurre a la frase en inglés cuando no hay ninguna.
+
+Así que añadir un texto nuevo implica dos cosas: escribe {code}t('English sentence.'){/code} en el código y luego agrega la frase a {code}i18n/en.json{/code} (clave = valor) y a {code}i18n/zh-hans.json{/code} (clave = traducción al chino). Los idiomas que falten solo recurren al inglés, sin error.
+
+:: 6. Depuración
+
+::* {b}Pantalla en blanco / 500{/b}: revisa el registro de errores de PHP ({code}/www/wwwlogs/<dominio>.error.log{/code}; localmente, observa la salida de {code}php -S{/code}). Que un plugin no cargue no es necesariamente un error fatal; {code}plugins list{/code} lo marca.
+::* {b}Los cambios no surten efecto{/b}: con opcache activado y la verificación de marcas de tiempo desactivada, recarga PHP-FPM; los archivos PHP puros suelen funcionar tras guardar y refrescar.
+::* {b}La ruta devuelve 404{/b}: {code}Plugins::route(){/code} solo funciona dentro de {code}boot{/code}; incluso con un punto de montaje declarado en {code}plugin.json{/code}, debes registrar las rutas tú mismo.
+::* {b}Los hooks no se ejecutan{/b}: primero confirma que el plugin está {code}habilitado{/code} con {code}php bin/nomen plugins list{/code}, y luego revisa que los nombres de clase y método en el {code}hooks{/code} del manifiesto estén bien escritos.
+
+:: 7. Lo que no debes hacer
+
+::* {b}No hagas ALTER a las tablas del núcleo.{/b} Las estructuras de las tablas del núcleo no son una API de plugins y cambian entre actualizaciones. Para guardar datos, usa tus propias tablas (consulta {link:migrations.md|Migraciones y comandos}).
+::* {b}No metas {code}vendor/{/code} en el directorio del plugin.{/b} Instala las dependencias en la raíz del proyecto; el plugin solo usa el autocargador.
+::* {b}No escribas secretos, tokens o contraseñas en {code}ActivityLog{/code} ni en los cuerpos de las notificaciones.{/b} El área de administración y las exportaciones CSV los sacarán ambos.
+::* {b}Los plugins ejecutan PHP con todos los permisos{/b}, equivalente al código del sitio. Instala solo plugins de confianza.
+
+:: Qué sigue
+
+::table
+| Lo que quiero ver | Ir a |
+| --- | --- |
+| Cada campo de {code}plugin.json{/code} | {link:manifest.md|Campos del manifiesto} |
+| Escribir descripciones, registrar sintaxis | {link:../nomencode.md|NomenCode} |
+| Engancharme y cambiar el comportamiento | {link:hooks.md|Hooks} |
+| Añadir páginas, rutas y puntos de entrada públicos | {link:pages-and-routes.md|Páginas y rutas} |
+| Añadir páginas de administración | {link:admin-pages.md|Páginas de administración} |
+| Colocar UI en páginas del front-end | {link:ui-slots.md|Slots del front-end} |
+| Plantillas y recursos estáticos | {link:templates-and-assets.md|Plantillas y recursos} |
+| Crear tablas, ejecutar migraciones, registrar comandos | {link:migrations.md|Migraciones y comandos} |
+| Habilitar, deshabilitar, desinstalar, actualizar | {link:lifecycle.md|Ciclo de vida} |
+| Añadir módulos a {code}/nomen-api{/code} | {link:api.md|API del sitio} |
+| Soporte multilingüe | {link:i18n.md|Soporte multilingüe} |
+| Publicar | {link:release.md|Lanzamiento} |
+::end

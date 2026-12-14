@@ -1,0 +1,141 @@
+<h1>Pages : documentation du site</h1>
+
+Écrivez des pages Markdown dans votre site, sans héberger un site de documentation séparé. Il est monté sur {code}/w{/code} par défaut.
+
+:: Installation
+
+Fourni avec le paquet, activé par défaut :
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: Configuration
+
+{code}config/plugins/pages.json{/code} :
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code} est le point de montage. La page « Points de montage » du panneau d'administration permet aussi de le modifier (elle édite le même fichier). Le plugin fait retomber {code}/{/code} et les valeurs vides sur {code}/w{/code},
+donc ne comptez pas dessus pour placer la documentation à la racine du site — cela entrerait en collision avec la page d'accueil.
+
+:: Les routes qu'il ouvre
+
+::table
+| Route | Qui | Rôle |
+| --- | --- | --- |
+| {code}GET /w{/code} | Public | Index des répertoires, liste les pages groupées par répertoire |
+| {code}GET /w/{slug}{/code} | Public | Page unique ; les slugs acceptent l'imbrication ({code}local-docs/install{/code}) |
+| {code}GET /w/{slug}/edit{/code} | Admin | Éditeur Markdown (un ancien formulaire rendu côté serveur ; le panneau d'administration est maintenant une SPA) |
+| {code}POST /w/{slug}/edit{/code} | Admin | Enregistrer |
+| {code}POST /w/{slug}/delete{/code} | Admin | Supprimer |
+| {code}POST /w/-/nav{/code} | Admin | Enregistrer la barre latérale |
+| {code}GET /w/sitemap{/code} | Public | Le sitemap de la documentation (généré automatiquement ; {code}/w/sitemap.xml{/code} est un alias) |
+| {code}GET /w/assets/pages{/code} | Public | La feuille de style de la documentation |
+::end
+
+Dans le panneau d'administration, il se trouve sous « Contenu » : trois onglets « Tous / Publiés / Brouillon », plus une page « Répertoires » qui gère la barre latérale et les entrées de répertoire.
+
+:: Sitemap
+
+{code}/w/sitemap{/code} (alias {code}/w/sitemap.xml{/code}) est généré à partir des pages publiées dans la base, donc rien à mettre à jour à la main après la création, la modification ou la suppression d'une page.
+Les brouillons n'apparaissent jamais ; la page {code}index{/code} d'un répertoire est émise à l'adresse du répertoire ({code}/w/local-docs{/code}),
+et {code}/w/local-docs/index{/code} n'est conservé que si le répertoire a lui-même une page de ce nom. Les entrées de page portent {code}lastmod{/code},
+et la réponse porte {code}ETag{/code} et {code}Cache-Control: public, max-age=...{/code} (plafonné à 3600 secondes).
+
+{code}sitemap{/code} est activé par défaut ; {code}sitemap_interval{/code} est l'intervalle de régénération (en secondes, 60–86400, défaut 3600). Après une création, une modification, une suppression ou un import de page, la clé de cache change avec lui,
+donc la requête suivante régénère le sitemap — l'ancien n'est jamais servi périmé.
+
+Si le site a {link:../ops/schedule.md|des tâches planifiées} configurées, {code}pages.sitemap{/code} le pré-génère selon {code}sitemap_interval{/code} ;
+les sites sans cron le calculent à la demande et le mettent en cache pour la même durée. Passer {code}sitemap{/code} à {code}false{/code} fait renvoyer un 404 à {code}/w/sitemap{/code},
+et le {code}/sitemap.xml{/code} du cœur émet aussi un {code}urlset{/code} vide.
+
+Le {code}/sitemap.xml{/code} à la racine du site est fourni par le cœur et sert d'index qui pointe vers ce sitemap de documentation ; {code}/robots.txt{/code} y pointe déjà aussi.
+
+:: Mise en cache
+
+La liste des pages est mise en cache 10 minutes ; le HTML du corps et le sommaire de la page sont mis en cache par hachage du corps pendant 7 jours ; le sitemap est mis en cache
+pour {code}sitemap_interval{/code} (défaut 1 heure, rafraîchi par la tâche planifiée, calculé à la demande avec la même durée de cache si une requête n'en trouve pas).
+Créer, modifier, supprimer, importer ou changer le menu des répertoires incrémente le numéro de génération, donc les anciennes clés ne font plus mouche immédiatement ; changer un seul caractère du corps donne un nouveau hachage.
+« Réglages → Cache → Vider le cache » dans le panneau d'administration efface tout.
+
+:: Données
+
+Deux tables, créées par le plugin lui-même ({code}CREATE TABLE IF NOT EXISTS{/code} ; aucune migration nécessaire) :
+
+::table
+| Table | Ce qu'elle stocke |
+| --- | --- |
+| {code}pages{/code} | Pages : slug, titre, corps (Markdown), statut, ordre de tri, résumé, date de mise à jour |
+| {code}page_menus{/code} | Entrées de répertoire : chemin, titre, résumé, ordre de tri, {code}mode{/code} ({code}auto{/code} / {code}manual{/code}) |
+::end
+
+Les colonnes de {code}page_menus{/code} sont {b}complétées automatiquement{/b} : à la première visite après la mise à niveau d'un ancien site vers 1.2.0, le plugin exécute son propre {code}ALTER TABLE{/code} pour ajouter
+{code}title{/code} / {code}summary{/code} / {code}sort_order{/code} / {code}mode{/code} — pas de migration manuelle.
+
+:: Deux modes de barre latérale
+
+::* {code}manual{/code} : une liste d'entrées écrite à la main dans le panneau d'administration ; les anciens sites ont ce mode par défaut et le comportement n'a pas changé.
+::* {code}auto{/code} : généré à la volée à partir de l'arbre des slugs. Les sous-répertoires forment un groupe, {b}seule la chaîne contenant la page courante est dépliée{/b}, les autres sont repliées ; les feuilles sont triées par {code}sort_order{/code} puis par titre.
+   Le titre du groupe est un lien vers le premier document du groupe (la page {code}index{/code} est privilégiée) — sans JavaScript il navigue directement,
+   avec JavaScript un clic ne fait que déplier ou replier, et Ctrl / clic central ouvre toujours un nouvel onglet.
+
+Après le passage à auto, les pages ajoutées apparaissent automatiquement dans la barre latérale, plus besoin d'en ajouter une à la main.
+
+:: Navigation de lecture
+
+::* {b}Sommaire de la page{/b} : les titres h2 / h3 du corps génèrent un sommaire, affiché dans la colonne de droite sur les écrans larges et replié en un bloc « Sur cette page » dépliable
+   au-dessus du corps sur les écrans étroits ; les pages sans h2 / h3 n'affichent rien. Chaque titre a une ancre ({code}## 安装{/code} → {code}#安装{/code}),
+   pour pouvoir créer un lien direct vers une section.
+::* {b}Fil d'Ariane{/b} : une ligne au-dessus du corps, {code}文档 / 目录 / 子目录 / 当前页{/code}. Le nom du répertoire vient du titre de son entrée de répertoire ;
+   s'il n'y en a pas, le titre de la page {code}index{/code} du répertoire est utilisé, et s'il n'y en a toujours pas, les traits d'union du slug deviennent des espaces.
+::* {b}Précédent / Suivant{/b} : ordonnés selon la barre latérale courante (identique pour auto et les menus écrits à la main) ; les pages sans entrée de barre latérale
+   sont ordonnées par {code}sort_order{/code} dans leur répertoire.
+::* {b}Replier la barre latérale{/b} : sur les écrans larges, la barre latérale de gauche et la colonne de sommaire de droite ont chacune un « Masquer » ; une fois repliées, un petit bouton au-dessus du corps les rouvre.
+   L'état replié est conservé dans un cookie ({code}nomen_docs_panes{/code}) et survit aux changements de page et aux rafraîchissements. Sous 1080px, les deux boutons ne sont pas affichés.
+
+:: Importer du Markdown
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code} est le préfixe de chemin de l'import dans le site et détermine le slug ({code}local-docs/install{/code}).
+::* Pour le titre, {code}title{/code} du frontmatter gagne ; sinon, le premier H1 du corps est utilisé (cette ligne est retirée du corps) ; si aucun des deux n'existe, le nom de fichier est utilisé.
+::* {code}--update{/code} écrase les pages existantes ; sans lui, seules les pages manquantes sont ajoutées et les pages modifiées sur le site ne sont jamais écrasées. Quand un fichier n'a pas de {code}sort:{/code}, l'ordre défini sur le site est conservé.
+::* Les répertoires sont {b}récursifs{/b} : ne placez pas dans un répertoire importé des répertoires que vous ne voulez pas importer (par exemple, ne mettez pas de notes internes sous {code}docs/{/code}).
+::* Les liens {code}.md{/code} relatifs sont réécrits automatiquement en {code}/w/<前缀>/xxx{/code} ; les références qui sortent du répertoire doivent utiliser des adresses absolues, sinon ce sont des liens morts.
+
+:: Modèles et skins
+
+Les modèles de corps ({code}templates/page.php{/code} et {code}templates/index.php{/code}) vivent dans le répertoire du plugin et sont {b}chargés par un {code}require{/code} direct, donc les skins ne peuvent pas les surcharger{/b}.
+L'enveloppe extérieure utilise le {code}templates/special.php{/code} du cœur, que les skins peuvent surcharger, donc les en-têtes et pieds de page correspondent au reste du site.
+
+Pour changer la mise en page des pages de documentation :
+
+::* Changer la feuille de style : le CSS servi sur {code}GET /w/assets/pages{/code} (fourni avec le plugin), ou ajouter des règles de surcharge dans votre propre skin.
+::* Changer l'enveloppe : surcharger le modèle {code}special{/code} du cœur ; notez qu'il porte trois variables, {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code}.
+
+:: Pièges
+
+::* {b}{code}README{/code} dans un slug{/b} : le {code}/w/*{/code} de Pages a une liste blanche nginx ({code}pages-mount.conf{/code}), donc les mots sensibles utilisés comme slugs ne renvoient pas 404 ;
+   mais ne tentez pas de traversée de chemins avec des choses comme {code}..{/code}.
+::* {b}Les anciennes adresses ne redirigent pas après un changement de {code}base_path{/code}{/b} : les anciens liens renvoient un 404, les liens internes sont réécrits, et les externes sont à votre charge.
+::* {b}Les corps de pages n'existent que dans la base{/b} : les pages comme {code}/w/readme{/code} et {code}/w/download{/code} se modifient dans le panneau d'administration, pas dans le dépôt ; le {code}docs/{/code} du dépôt n'est qu'une source d'import.
+::* {b}Markdown ne prend pas en charge le HTML brut{/b} : il passe par {code}htmlspecialchars{/code} avant le rendu, donc écrire {code}<div>{/code} s'affiche littéralement comme du texte.
+
+:: Liste de contrôle
+
+::* [ ] {code}base_path{/code} n'entre pas en collision avec d'autres routes
+::* [ ] L'import a utilisé le bon {code}--prefix{/code}
+::* [ ] Le mode de barre latérale est correct (auto est recommandé pour les nouveaux sites)
+::* [ ] Les liens internes ont été vérifiés ; rien comme {code}/w/../{/code}

@@ -1,0 +1,54 @@
+<h1>nomen-2026 (thème par défaut)</h1>
+
+Fond de ciel étoilé + pages d'authentification façon cartes. C'est le thème par défaut ; un site fraîchement installé en est équipé d'office.
+
+:: Sommaire
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: Caractéristiques
+
+::* {b}Fond de ciel étoilé{/b} : {code}require Skins::template('_site_sky'){/code} inclut le fragment du noyau et le place en couche de fond de la page.
+   Si vous n'en voulez pas, remplacez {code}_site_sky{/code} par un fichier vide — c'est aussi l'exemple que « un thème peut remplacer les fragments partagés ».
+::* {b}Clair/sombre{/b} : {code}data-theme{/code} est posé sur la balise {code}<html>{/code}, avec deux jeux de variables dans {code}style.css{/code}. Un script intégré au premier écran évite le flash.
+::* {b}Pages d'authentification façon cartes{/b} : connexion / inscription / vérification en deux étapes sont des cartes centrées ; les styles viennent du CSS du noyau et le thème ne gère que la disposition.
+::* {b}Panneau latéral mobile{/b} : le fragment {code}_mobile_menu{/code}, avec badge de notifications après connexion.
+
+:: Ce que voit l'utilisateur
+
+::* Accueil : titre + sous-titre + deux boutons + blocs de contenu (les blocs viennent du hook {code}homepage.sections{/code}).
+::* En-tête : logo, navigation ({code}Nav::items(){/code}), sélecteur de langue (quand le changement est autorisé), commutateur de thème, icône de notifications.
+::* Pied de page : ligne de copyright (supporte {code}[texte](lien){/code}), liens de politique, {code}Powered by Nomen{/code}.
+
+:: Suggestions de personnalisation
+
+::table
+| À modifier | Où |
+| --- | --- |
+| Couleurs | Remplacer les variables CSS aux deux endroits {code}:root{/code} et {code}[data-theme="light"]{/code} |
+| Textes / boutons de l'accueil | Administration « Accueil », sans toucher au thème |
+| Retirer le ciel étoilé | Remplacer le modèle {code}_site_sky{/code} |
+| Pied de page | Copier {code}config/footer.example.php{/code} vers {code}config/footer.php{/code} |
+| Éléments de navigation de l'en-tête | Le hook {code}nav.items{/code}, ne pas modifier la disposition |
+::end
+
+:: Pièges
+
+::* {b}Ne confondez pas {code}landing.php{/code} et {code}home.php{/code}{/b} : le premier est le modèle de page d'atterrissage propre à ce thème, le second la page d'accueil par défaut du noyau.
+   Quand l'administration passe l'accueil en « mode par défaut », c'est {code}home.php{/code} qui est utilisé.
+::* {b}N'ajoutez pas d'en-tête PHP à {code}app.php{/code} / {code}admin-app.php{/code}{/b} : les composants Vue dessinent leur propre navigation ; en ajouter un empile deux couches.
+::* {b}Après une modification du CSS, pensez à changer {code}?v={/code}{/b} : le numéro de version de {code}style.css{/code} est en dur dans la disposition ; si vous changez le fichier sans changer la version, le navigateur et le CDN servent encore la version ancienne.
+
+:: Code source
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026}（Apache-2.0）

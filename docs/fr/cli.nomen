@@ -1,0 +1,157 @@
+<h1>Ligne de commande</h1>
+
+{code}php bin/nomen{/code} est le seul point d'entrée. Toutes les commandes s'exécutent depuis la racine du site et doivent pouvoir lire {code}config/installed.php{/code}.
+
+::code bash
+php bin/nomen help
+::end
+
+:: Toutes les commandes
+
+::table
+| Commande | Rôle |
+| --- | --- |
+| {code}install{/code} | installation en ligne de commande (interactive) |
+| {code}upgrade{/code} | exécuter les migrations du noyau, compléter les UNID, mettre à jour l'enregistrement de version |
+| {code}migrate{/code} | exécuter uniquement les migrations du noyau (sans incrémenter la version) |
+| {code}deploy <包.zip> [--dry-run]{/code} | déploiement manuel : installer un paquet local avec les mêmes règles que la mise à jour automatique |
+| {code}deploy:exclude{/code} | afficher les paramètres d'exclusion de rsync (règles issues de {code}src/PackageRules.php{/code}) |
+| {code}update check\|run\|status\|reset{/code} | mise à jour automatique : vérifier, installer, voir l'état, effacer les échecs enregistrés |
+| {code}doctor{/code} | bilan de santé : base de données, permissions des répertoires, pepper, extensions, répertoires skin/plugin |
+| {code}plugins list{/code} | lister les trois états des plugins et les commandes qu'ils enregistrent |
+| {code}plugins migrate [slug]{/code} | exécuter les migrations des plugins |
+| {code}plugins <命令>{/code} | exécuter des commandes enregistrées par des plugins (par exemple {code}pages:import{/code}) |
+| {code}schedule run{/code} | exécuter les tâches planifiées dues cette minute (crontab l'appelle chaque minute) |
+| {code}schedule list{/code} | lister les tâches, les heures précédente / suivante et la ligne crontab à ajouter |
+| {code}user:passwd <用户>{/code} | changer un mot de passe |
+| {code}user:promote <用户>{/code} | nommer administrateur |
+| {code}user:demote <用户>{/code} | retirer le statut d'administrateur |
+| {code}group:assign <用户> <组>{/code} | ajouter un utilisateur à des groupes de permissions (plusieurs groupes possibles ; les capacités s'unissent) |
+| {code}group:remove <用户> <组>{/code} | retirer d'un groupe |
+| {code}group:list{/code} | lister les groupes, le nombre de membres et les capacités développées |
+| {code}perms:list{/code} | lister toutes les capacités enregistrées (y compris celles des plugins) |
+| {code}auth:reset{/code} | réactiver les cinq méthodes de connexion (le filet de sécurité quand tout est désactivé) |
+| {code}backup [目录]{/code} | sauvegarder la base de données |
+| {code}restore <文件> [--yes]{/code} | restaurer la base de données |
+::end
+
+:: Scénarios courants
+
+::: Le bilan de santé d'abord, après l'installation
+
+::code bash
+php bin/nomen doctor
+::end
+
+Il indique : si la base de données se connecte, les permissions des répertoires, si pepper est à sa valeur par défaut, l'algorithme de hachage des mots de passe (y compris les dégradations automatiques), les extensions optionnelles,
+et si les répertoires des skins et des plugins sont lisibles.
+{b}Exécutez-le après un changement de machine, après une mise à niveau, et avant que des choses étranges n'arrivent.{/b}
+
+::: Un administrateur s'est enfermé dehors
+
+::code bash
+# 密码忘了但有 SSH
+php bin/nomen user:passwd yunyun
+
+# 权限没了
+php bin/nomen user:promote yunyun
+
+# 五种登录方式全被关掉了
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} demande le nouveau mot de passe sans l'afficher.
+
+::: Mise à niveau
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} est idempotent : les migrations déjà exécutées ne se relancent pas, et UNID ne complète que les vides.
+
+::: Déploiement manuel (installation d'un paquet local)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+::end
+
+Il passe par le même {code}UpdatePackage{/code} que la mise à jour automatique : les mêmes règles « quels fichiers ne doivent pas être touchés » ({code}src/PackageRules.php{/code}),
+la même simulation, la même sauvegarde des fichiers. La liste « ignorés » qu'affiche {code}--dry-run{/code} est exactement ce qui appartient au site ({code}config/{/code}, {code}vendor/{/code},
+répertoires d'upload…).
+
+Options : {code}--yes{/code} saute la confirmation (pour les scripts), {code}--sha256=<值>{/code} vérifie la source, {code}--no-backup{/code} / {code}--no-migrate{/code} sautent l'étape correspondante (non recommandé).
+
+S'il faut absolument utiliser rsync, ne recopiez pas les paramètres d'exclusion à la main :
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Il affiche une ligne de paramètres rsync prête à l'emploi ; les règles partagent la même source que la logique d'installation des paquets. La règle centrale est unique : exclure {code}config/{/code} entièrement, ne laisser passer que {code}config/app.php{/code}.
+
+::: Commandes de plugins
+
+::code bash
+php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: Tâches planifiées
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+Sur le serveur, un crontab appelle {code}schedule run{/code} chaque minute. Après la configuration, utilisez {code}schedule list{/code} pour vérifier l'heure du battement ;
+s'il ne s'exécute pas, vérifiez la ligne qu'il affiche. Détails dans {link:ops/schedule.md|Tâches planifiées}.
+
+::: Sauvegarde
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+Seule la base de données est traitée. Les fichiers ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, le répertoire d'upload) sont sauvegardés à part,
+voir {link:integrate/backup-restore.md|Sauvegarde et restauration}.
+
+:: Codes de sortie
+
+::table
+| Code | Signification |
+| --- | --- |
+| 0 | succès |
+| 1 | échec (voir stderr) |
+::end
+
+Avant d'enchaîner des commandes avec {code}&&{/code} dans des scripts, vérifiez que la précédente renvoie bien 0 — {code}doctor{/code} sort aussi avec 1 quand il trouve des problèmes.
+
+:: Dans CI / conteneurs
+
+::code bash
+php bin/nomen upgrade --yes     # 非交互
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} est interactif ; dans les conteneurs, il est plus simple d'utiliser les variables d'environnement plus le {code}installed.php{/code} écrit par l'installateur.
+
+:: Pièges
+
+::* {b}S'exécuter dans le mauvais répertoire{/b} : {code}bin/nomen{/code} trouve la configuration via {code}dirname(__DIR__){/code} ; {code}php /path/bin/nomen{/code} depuis ailleurs fonctionne aussi,
+  tant que {code}config/{/code} se trouve à côté.
+::* {b}Pas de sauvegarde avant {code}upgrade{/code}{/b} : il modifie la structure des tables ; si un problème survient, seule la sauvegarde peut vous sauver.
+::* {b}{code}restore{/code} écrase sans confirmation{/b} : par défaut il demande, {code}--yes{/code} saute ; utiliser {code}--yes{/code} dans des scripts demande une prudence particulière.
+::* {b}La CLI et FPM n'utilisent pas le même PHP{/b} : extensions et versions peuvent différer. Comparez {code}which php{/code} avec la version FPM du panneau.
+
+:: Liste de contrôle
+
+::* [ ] Exécuté {code}doctor{/code} après l'installation
+::* [ ] Sauvegarde faite avant la mise à niveau
+::* [ ] Les scripts vérifient les codes de sortie
+::* [ ] La connexion fonctionne après {code}user:passwd{/code}

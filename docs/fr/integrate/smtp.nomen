@@ -1,0 +1,113 @@
+<h1>E-mail (SMTP)</h1>
+
+Le site fonctionne sans SMTP configuré, mais il n'envoie alors aucun courriel : l'activation à l'inscription, la récupération de mot de passe et les e-mails de notification sont tous ignorés silencieusement, sans erreur affichée sur la page.
+{b}Ainsi, si vous ne recevez pas d'e-mail après l'inscription, la première chose à vérifier est la configuration SMTP.{/b}
+
+:: Configuration
+
+{code}config/email.php{/code} (ou les variables {code}SMTP_*{/code} de {code}.env{/code}, ou la section {code}smtp{/code} que l'installateur écrit dans {code}config/installed.php{/code}) :
+
+::code php
+return [
+    'host'       => getenv('SMTP_HOST') ?: ($smtp['host'] ?? ''),
+    'port'       => (int)(getenv('SMTP_PORT') ?: ($smtp['port'] ?? 587)),
+    'username'   => getenv('SMTP_USERNAME') ?: ($smtp['username'] ?? ''),
+    'password'   => getenv('SMTP_PASSWORD') ?: ($smtp['password'] ?? ''),
+    'from_email' => getenv('SMTP_FROM_EMAIL') ?: ($smtp['from_email'] ?? ''),
+    'from_name'  => getenv('SMTP_FROM_NAME') ?: ($smtp['from_name'] ?? $brand['name']),
+    'encryption' => getenv('SMTP_ENCRYPTION') ?: ($smtp['encryption'] ?? 'tls'),
+];
+::end
+
+Priorité : {code}.env{/code} → {code}installed.php{/code} → les littéraux ici présents. Un {code}host{/code} vide = aucun envoi.
+
+Combinaisons courantes :
+
+::table
+| Port | encryption | Description |
+| --- | --- | --- |
+| 587 | {code}tls{/code} | Port de soumission standard, d'abord en clair puis STARTTLS. {b}Recommandé{/b} |
+| 465 | {code}ssl{/code} | TLS dès le départ ; courant chez les anciens prestataires |
+| 25 | vide | Livraison entre serveurs ; beaucoup de fournisseurs cloud bloquent le 25 sortant |
+::end
+
+{code}from_email{/code} doit correspondre au domaine de {code}host{/code}, sinon le destinataire le rejettera. {code}from_name{/code} est le nom affiché ; laissez-le vide pour utiliser le nom du site.
+
+:: Les trois enregistrements DNS du domaine expéditeur
+
+Configurer SMTP ne veut dire que « pouvoir envoyer » ; l'arrivée en boîte de réception dépend de ces trois éléments :
+
+::table
+| Enregistrement | Rôle |
+| --- | --- |
+| SPF | Déclare quels serveurs peuvent envoyer du courrier en votre nom. {code}v=spf1 include:... ~all{/code} |
+| DKIM | Signe les e-mails pour prouver qu'ils n'ont pas été modifiés. Le prestataire fournit un enregistrement TXT ; il suffit de l'ajouter |
+| DMARC | Indique au destinataire quoi faire si SPF/DKIM échouent. {code}v=DMARC1; p=none; rua=mailto:...{/code} |
+::end
+
+Commencez par {code}p=none{/code}, observez pendant un moment et collectez les rapports, puis resserrez vers {code}quarantine{/code} / {code}reject{/code}. {b}Si vous sautez SPF et envoyez quand même, Gmail mettra quasiment directement vos e-mails dans les spams.{/b}
+
+:: Politique e-mail
+
+{code}config/email-policy.php{/code} bloque les adresses manifestement inventées :
+
+::code php
+'reserved_domains' => ['example.com', 'example.net', 'example.org', 'example.edu'],
+'reserved_tlds'    => ['test', 'example', 'invalid', 'localhost', 'local', 'onion'],
+'blocked_domains'  => [],
+::end
+
+::* Les domaines réservés et les suffixes réservés proviennent des RFC 2606 / 6761 / 7686 ; ils ne peuvent jamais recevoir de courrier sur le DNS.
+::* {code}blocked_domains{/code} sert à l'administrateur du site à ajouter les domaines qu'il n'aime pas.
+::* Toutes les adresses bloquées reçoivent {b}le même message{/b} ({code}EmailPolicy::REJECT_MESSAGE{/code}) ; la raison n'est pas distinguée par domaine — la détailler reviendrait à dire à l'expéditeur
+  « il ne manque plus qu'un domaine ».
+
+:: Limitation des e-mails de notification
+
+L'alerte « nouveau ticket » pour l'administrateur est regroupée selon {code}admin_notify_window{/code} : un e-mail est envoyé à l'arrivée du premier ticket dans la fenêtre, les autres sont simplement stockés
+et partent ensemble à la fenêtre suivante. Par défaut 86400 secondes (au maximum un par jour).
+
+Les interrupteurs de catégorie de notifications côté utilisateur se trouvent dans {code}user_notification_settings{/code} ; aucune entrée signifie comportement par défaut (envoi).
+
+:: Tests
+
+Le plus rapide est de passer par « mot de passe oublié » :
+
+::# Saisissez une adresse qui {b}peut réellement recevoir du courrier{/b}.
+::# Vérifiez si la page annonce un succès (qu'il soit envoyé ou non, la page annonce toujours un succès — pour empêcher de sonder l'existence de l'adresse).
+::# Allez chercher le courrier ; s'il n'arrive pas, consultez le journal des erreurs.
+
+Le journal contient le résultat de la connexion SMTP et les codes d'erreur. Courants :
+
+::table
+| Erreur | Cause |
+| --- | --- |
+| {code}Connection refused{/code} | host / port erronés, ou trafic sortant bloqué |
+| {code}Authentication failed{/code} | Nom d'utilisateur ou mot de passe incorrect, ou il faut un « code d'autorisation » au lieu du mot de passe de connexion |
+| {code}Sender address rejected{/code} | Le domaine de {code}from_email{/code} n'est pas autorisé pour ce compte SMTP |
+| {code}Certificate verify failed{/code} | Connexion en {code}ssl{/code} à un service qui ne le prend pas en charge, ou heure du serveur incorrecte |
+::end
+
+Vérification rapide en ligne de commande (sans passer par Nomen) :
+
+::code bash
+swaks --to you@example.com --from noreply@example.com \
+      --server smtp.example.com:587 --auth LOGIN \
+      --auth-user "<用户名>" --auth-password "<密码>" --tls
+::end
+
+:: À ne pas faire
+
+::* {b}Ne mettez pas l'adresse de l'utilisateur dans {code}from_email{/code}.{/b} Elle sera traitée comme une usurpation et ira directement dans les spams.
+::* {b}Ne renvoyez pas sans cesse le même e-mail.{/b} Les e-mails d'activation sont limités ({code}email_verify_last_sent_at{/code}) ; contourner ne fait qu'attirer une limitation de débit.
+::* {b}Ne mettez pas d'informations privées autres que le jeton dans le corps de l'e-mail.{/b} Les e-mails sont transférés et archivés.
+::* {b}Ne committez pas le mot de passe SMTP dans le dépôt.{/b} {code}config/email.php{/code} est distribué avec le paquet ; le mot de passe va dans {code}.env{/code} ou {code}installed.php{/code}.
+
+:: Liste de contrôle
+
+::* [ ] {code}host{/code} non vide
+::* [ ] Le port et encryption correspondent (587+tls / 465+ssl)
+::* [ ] Le domaine de {code}from_email{/code} correspond au compte SMTP
+::* [ ] SPF / DKIM / DMARC sont tous configurés
+::* [ ] Réception réussie une fois avec une vraie boîte aux lettres
+::* [ ] Aucun échec d'authentification dans le journal des erreurs

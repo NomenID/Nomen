@@ -1,0 +1,107 @@
+<h1>Journaux et supervision</h1>
+
+Quand quelque chose casse, les journaux sont ce qu'il y a de plus précieux. Les journaux de Nomen se répartissent en trois couches : nginx, PHP-FPM et l'application.
+
+:: Où ils se trouvent
+
+::table
+| Journal | Emplacement (panneau BT) | Contenu |
+| --- | --- | --- |
+| accès nginx | {code}/www/wwwlogs/<domain>.log{/code} | Par requête : IP, UA, code de statut, temps |
+| erreurs nginx | {code}/www/wwwlogs/<domain>.error.log{/code} | Dépassements de délai en amont, plantages PHP |
+| PHP-FPM | Identique ({code}error_log{/code} y pointe) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| Application | Identique | Sortie de {code}error_log(){/code} |
+::end
+
+Sans panneau BT : regardez {code}error_log{/code} dans {code}php.ini{/code} et les directives {code}access_log{/code} / {code}error_log{/code} de nginx.
+
+:: Conventions de préfixes
+
+::table
+| Préfixe | Source | Faut-il s'en occuper ? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | Erreurs du cœur ; les 500 portent un code de 8 caractères | Oui |
+| {code}[Plugins]{/code} | Chargement de plugins / enregistrement de hooks en erreur | Oui |
+| {code}[SECURITY]{/code} | Des choses comme un pepper non configuré | {b}Obligatoire{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | Repli du backend | Parfois |
+| {code}[GeoIP]{/code} | Bibliothèque manquante / erreurs d'analyse | Ignorer |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: Comment enquêter sur une erreur signalée par l'utilisateur
+
+L'utilisateur vous donne un code de 8 caractères (celui affiché sur la page) :
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+Les codes n'existent que pour les erreurs au-dessus de 500 ; les 4xx n'en génèrent pas (c'est un refus normal).
+
+Pas de code ? Donnez un moment précis plus l'adresse de la page :
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: Que montre le journal d'accès
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}Attention au log_format de nginx{/b} : le format par défaut n'inclut pas le temps ; ajoutez {code}$request_time{/code} vous-même dans le vhost.
+
+:: À ne pas attendre des journaux
+
+::* {b}Le journal d'erreurs PHP peut être désactivé{/b} : avec {code}display_errors=Off{/code} et {code}log_errors=Off{/code}, rien n'est écrit. Vérifiez avec
+  {code}php -i | grep log_errors{/code}.
+::* {b}Les journaux CLI et FPM ne sont pas au même endroit{/b} : les erreurs de {code}php bin/nomen{/code} vont sur stderr, pas dans les journaux nginx.
+::* {b}{code}error_log(){/code} écrit dans l'error_log de PHP{/b}, pas dans un fichier propre à l'application. Pour les séparer, utilisez {code}error_log($msg, 3, '/path'){/code}.
+
+:: Supervision
+
+Si des sondes externes suffisent, n'installez pas tout un tas d'agents. Au minimum :
+
+::# {b}Sonde HTTP{/b} : touchez une adresse qui rend vraiment du PHP ({code}/special/version{/code}), une fois par minute, alerte après 3 défaillances consécutives.
+::# {b}Disque{/b} : alerte au-dessus de 85 %.
+::# {b}Certificats{/b} : alerte 14 jours avant l'expiration.
+::# {b}Sauvegardes{/b} : alerte quand un fichier n'a pas été mis à jour depuis plus de 26 heures.
+
+Si vous auto-hostez Uptime Kuma, les données de heartbeat vivent dans MySQL (pas dans SQLite). Pour consulter le dernier statut :
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+En cas de coupure, regardez d'abord la {b}frise chronologique{/b} (à quelle heure, quels sites, quelle cause) — plus fiable que de sonder soi-même sans arrêt.
+
+:: Conservation et confidentialité
+
+::* Les journaux d'accès contiennent des IP et des UA — des informations personnelles ; inscrivez la durée de conservation dans la politique de confidentialité.
+::* {b}Ne loguez pas de tokens, mots de passe ni codes de messagerie{/b}. Après le débogage, pensez à supprimer la ligne {code}error_log{/code}.
+::* Conserver les journaux compressés 14 jours suffit pour localiser les problèmes récents ; pour les tendances long terme, regardez la supervision, pas les journaux.
+
+:: Liste de contrôle
+
+::* [ ] {code}log_errors{/code} est activé et les erreurs ont un endroit où atterrir
+::* [ ] La rotation des journaux est configurée et {code}logrotate -d{/code} a été exécuté à blanc
+::* [ ] Les codes 500 se retrouvent dans les journaux
+::* [ ] Il existe une sonde HTTP qui vise une page dynamique
+::* [ ] Pas de valeurs sensibles dans les journaux

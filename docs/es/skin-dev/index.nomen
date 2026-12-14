@@ -1,0 +1,102 @@
+<h1>Escribir un skin</h1>
+
+El skin decide el aspecto del sitio; no toca el enrutado ni los datos. Un skin es un directorio {code}skins/<slug>/{/code} que contiene un {code}skin.json{/code}.
+
+Este artículo empieza por el esqueleto. Los siguientes artículos cubren los layouts, la sobrescritura de plantillas, los recursos estáticos y el lanzamiento.
+
+:: 1. Obtener el esqueleto
+
+::code bash
+git clone https://github.com/NomenID/skin-skeleton skins/example
+::end
+
+El esqueleto incluye los tres layouts, el fragmento de pie de página y dos entradas:
+
+::code
+example/
+├── skin.json
+├── layouts/
+│   ├── default.php     普通页面（首页、登录、文档、特殊页）
+│   ├── app.php         登录后的应用区（Vue 单页外壳）
+│   └── admin-app.php   后台（Vue 单页外壳）
+├── partials/footer.php
+├── i18n/               25 份词条
+└── LICENSE
+::end
+
+Activación:
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+Para que sea el aspecto predeterminado de un sitio nuevo, cambia también {code}default{/code} a {code}example{/code}. La elección personal de cada usuario se guarda en {code}users.skin{/code};
+los visitantes no conectados usan {code}default{/code}.
+
+:: 2. Los tres layouts son obligatorios
+
+::table
+| Layout | Quién lo usa |
+| --- | --- |
+| {code}default{/code} | Todas las páginas "renderizadas directamente": inicio, login, registro, documentación, páginas especiales, páginas de plugins |
+| {code}app{/code} | El área de aplicación tras el login (panel, ajustes, mensajes); el contenido es el punto de montaje de la SPA de Vue |
+| {code}admin-app{/code} | El panel de administración, también una SPA de Vue |
+::end
+
+{b}Si falta uno, no hay fallback al núcleo{/b} (el núcleo no tiene layouts); solo se cae al layout homónimo del {b}skin predeterminado{/b}. Si este skin es a su vez el predeterminado,
+esa página devuelve 500 directo. Así que escribe los tres, aunque {code}app{/code} / {code}admin-app{/code} sean solo una copia del esqueleto.
+
+:: 3. Con qué puede meterse un skin
+
+::table
+| Puede | No puede |
+| --- | --- |
+| Cambiar layouts, colores y tipografía | Cambiar el enrutado o la lógica de procesado de POST |
+| Sobrescribir cualquier plantilla del núcleo | Eludir CSRF |
+| Sobrescribir plantillas de plugins para que sigan el aspecto del sitio | Asumir que un plugin está instalado seguro |
+| Añadir su propio CSS / JS | Contar datos de negocio escritos en plantillas |
+::end
+
+Las plantillas de skin son PHP que se {code}require{/code} directamente; {b}equivalen a permisos de código del sitio{/b}. Instalar skins de terceros requiere la misma cautela que los plugins de terceros.
+
+:: 4. El primer cambio
+
+Cambia el bloque {code}<header>{/code} de {code}layouts/default.php{/code} y verás el efecto: basta guardar y refrescar, sin limpiar caché.
+
+Los colores se ajustan desde las variables CSS, no color a color:
+
+::code css
+:root {
+    --color-bg: #fbfaf7;
+    --color-bg-secondary: #f3f0e9;
+    --color-text: #23262d;
+    --color-border: #e5e1d8;
+    --color-primary: #2f6b5f;
+}
+::end
+
+Los nombres de variables siguen los del núcleo en {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
+{code}--color-border{/code} / {code}--color-primary{/code}, etc.; la lista completa está en {link:assets.md|Recursos estáticos}). {b}No modifiques los archivos CSS del núcleo{/b}; los comparten todos los skins.
+
+:: 5. Verificación
+
+::* Abrir una vez cada una: inicio, {code}/login{/code}, {code}/register{/code}, {code}/w/*{/code} (solo si Pages está instalado), {code}/special/version{/code}.
+::* Tras el login, entrar en {code}/dashboard{/code} y {code}/settings{/code} — usan el layout {code}app{/code}.
+::* Entrar en {code}/admin{/code} — usa el layout {code}admin-app{/code}.
+::* Abrirlo una vez en el móvil; la navegación y las tablas son lo que más se rompe.
+::* Cambiar una vez al árabe y comprobar si el RTL se refleja mal.
+
+:: 6. Antes de empezar, lee estos tres artículos
+
+::table
+| Qué quieres ver | Dónde |
+| --- | --- |
+| Qué hooks ajustar en los layouts, qué variables existen | {link:layouts.md|Layouts} |
+| El orden de búsqueda al sobrescribir plantillas | {link:templates.md|Sobrescritura de plantillas} |
+| Dónde van CSS / JS, cómo se generan las URLs de recursos | {link:assets.md|Recursos estáticos} |
+| Las reglas de lanzamiento y activación | {link:release.md|Lanzamiento} |
+::end

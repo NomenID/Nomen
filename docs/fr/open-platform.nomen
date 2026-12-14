@@ -1,0 +1,37 @@
+<h1>Plateforme ouverte</h1>
+
+Une entrée en libre-service pour les applications tierces : les développeurs s'inscrivent, créent des applications OAuth, modifient l'adresse de rappel et les scopes. {b}On peut créer des applications dans l'interface d'administration même sans l'installer{/b} ; 
+le {code}OAuthClients{/code} du cœur ne dépend d'aucun plugin.
+
+:: Où elle s'active
+
+{code}config/plugins/open-platform.json{/code} :
+
+::code json
+{"base_path": "/open"}
+::end
+
+Modifiable depuis la page « Point d'accès » de l'interface d'administration. Adresse par défaut {code}/open{/code}.
+
+:: Ce que les développeurs peuvent faire
+
+::table
+| Adresse | Fonction |
+| --- | --- |
+| {code}/open{/code} | Page d'accueil du portail |
+| {code}/open/dashboard{/code} | Mes applications |
+| {code}/open/apps/create{/code} | Créer une application |
+| {code}/open/apps/{clientId}{/code} | Détails, modification de la configuration, réinitialisation du secret, suppression |
+| {code}/open/settings{/code} | Profil de développeur |
+::end
+
+Les administrateurs voient toutes les applications dans la page « Applications » de l'interface d'administration et peuvent activer ou désactiver des comptes de développeurs dans la page « Développeurs ».
+
+:: Après la désactivation
+
+Les applications restent et peuvent encore autoriser ; les développeurs ne voient simplement plus l'interface de gestion. Les flux d'autorisation et de jetons du cœur ne sont pas affectés du tout.
+
+:: Détails
+
+Tables de données, liste des routes, pièges : voir {link:plugins/open-platform.md|Plugin officiel / Open Platform}.
+Comment les intégrateurs utilisent ces applications pour obtenir l'identité : voir {link:oidc.md|OpenID Connect}.

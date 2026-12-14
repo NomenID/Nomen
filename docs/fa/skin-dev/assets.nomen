@@ -1,0 +1,123 @@
+<h1>منابع استاتیک</h1>
+
+CSS/JS اسکین در پوشه {code}assets/{/code} خود اسکین قرار می‌گیرد و از طریق مسیر {code}/skin-assets/<slug>/{/code} هسته سرو می‌شود، همراه با هش محتوا و کش ۷ روزه. دیگر فایلی به {code}public/assets/skins/{/code} کپی نکنید.
+
+CSS هسته در {code}public/css/{/code} است و همه اسکین‌ها از آن استفاده می‌کنند. {b}در اسکین فایل‌های هسته را تغییر ندهید{/b}، در ارتقا بازنویسی می‌شوند.
+
+:: به‌صورت فایل
+
+::code
+skins/example/
+├── skin.json
+├── layouts/default.php
+└── assets/
+    ├── skin.css
+    └── skin.js
+::end
+
+در layout با {code}Skins::assetUrl(){/code} آدرس بسازید:
+
+::code php
+<?php $self = basename(dirname(__DIR__)); ?>
+<link rel="stylesheet" href="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.css') ?>">
+<script src="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.js') ?>"></script>
+::end
+
+{code}?v={/code} هشت کاراکتر اول md5 محتوای فایل است؛ با تغییر فایل خودکار عوض می‌شود و نیازی به نوشتن دستی ندارد. منابع فقط وقتی سرو می‌شوند که اسکین نصب شده باشد (وجود {code}skins/<slug>/skin.json{/code})؛ مسیر پیمایش (path traversal) و پسوندهای خارج از لیست سفید رد می‌شوند. این قابلیت به Nomen 1.14.3+ نیاز دارد.
+
+تنظیمات کوچک چند ده خطی را هم می‌توان مستقیم داخل layout درون‌خطی (inline) کرد، اما کش نمی‌شوند و هر تغییر کل صفحه را سنگین‌تر می‌کند؛ اسکین جدی از همان {code}assets/{/code} بالا استفاده می‌کند.
+
+:: متغیرهای CSS
+
+برای تغییر رنگ‌بندی اسکین همین متغیرها را بازنویسی کنید، نه رنگ‌های داخل selectorها. هسته یک مجموعه در {code}public/css/style.css{/code} تعریف کرده (تیره پیش‌فرض است و روشن زیر
+{code}[data-theme="light"]{/code})؛ کافی است اسکین دو جای {code}:root{/code} و {code}[data-theme="light"]{/code} را بازنویسی کند:
+
+::code css
+:root {
+    --color-bg: #0d1117;              /* 页面底色 */
+    --color-bg-secondary: #161b22;    /* 卡片、面板 */
+    --color-bg-tertiary: #21262d;     /* 更浅一层 */
+    --color-border: #30363d;
+    --color-border-hover: #484f58;
+    --color-text: #e6edf3;
+    --color-text-muted: #8b949e;      /* 次要文字 */
+    --color-text-subtle: #6e7681;     /* 更弱的说明 */
+    --color-primary: #2f81f7;         /* 品牌色 / 主按钮 */
+    --color-primary-hover: #1f6feb;
+    --color-primary-light: rgba(47, 129, 247, 0.15);
+    --color-danger: #f85149;
+    --color-success: #3fb950;
+    --color-warning: #d29922;
+    --color-radius: 8px;
+    --color-radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+::end
+
+برای تم روشن {code}[data-theme="light"] { --color-bg: #ffffff; ... }{/code} بنویسید. {b}هر دو مجموعه را باید بدهید{/b}، وگرنه کاربر با تغییر تم می‌بیند نصف رنگ‌ها همراه نشده‌اند.
+
+کاربرد در کامپوننت‌ها:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--color-radius);
+}
+
+.example-card__hint {
+    color: var(--color-text-muted);
+}
+::end
+
+اضافه‌کردن مقدار جایگزین (fallback) {code}var(--color-bg-secondary, #161b22){/code} مطمئن‌تر است: اگر اسکین تعریف متغیری را از قلم بیندازد، رنگ شفاف نمی‌شود.
+
+:: تیره / روشن
+
+::* فقط یک مجموعه رنگ نوشتن یعنی فقط یک تم پشتیبانی می‌شود. یا هر دو مجموعه را بنویسید، یا همه‌چیز را با متغیر جلو ببرید.
+::* مقدار نهایی تم را layout روی {code}<html data-theme>{/code} می‌نویسد: بدون ترجیح کاربر از سیستم پیروی می‌کند و کاربر هم می‌تواند روشن/تیره را ثابت کند. CSS کامپوننت‌ها فقط {code}[data-theme="light"]{/code} را می‌شناسد؛ خودتان به {code}prefers-color-scheme{/code} گوش ندهید، وگرنه با ترجیح محلی سایت درگیر می‌شود.
+::* جلوگیری از فلش اولیه: در layout، قبل از CSS، با یک اسکریپت درون‌خطی {code}data-theme{/code} را تنظیم کنید (این بخش در اسکلت هست).
+
+:: RTL
+
+عربی، عبری و فارسی باید آینه شوند. هسته فایل {code}public/css/rtl.css{/code} را دارد که برای زبان‌های RTL بارگذاری می‌شود:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+در CSS خود اسکین ویژگی‌های جهت‌دار مثل {code}margin-left{/code} / {code}padding-right{/code} ننویسید؛ از {code}margin-inline-start{/code}،
+{code}padding-inline-end{/code} و {code}text-align: start{/code} استفاده کنید. اگر ویژگی جهت‌دار بنویسید باید دوباره در {code}rtl.css{/code} آینه‌اش کنید که به‌سادگی از قلم می‌افتد.
+
+{code}<html dir="...">{/code} را layout خروجی می‌دهد ({code}I18n::dir(){/code})؛ آن را ثابت {code}ltr{/code} ننویسید.
+
+:: فونت‌ها
+
+{code}--font{/code} از قبل فونت جایگزین چینی ({code}Noto Sans SC{/code}) دارد. اگر اسکین بخواهد فونت را عوض کند:
+
+::code css
+:root {
+    --font: "Inter", -apple-system, "Noto Sans SC", sans-serif;
+}
+::end
+
+فایل‌های فونت همراه را در {code}assets/fonts/{/code} بگذارید و در CSS با مسیر نسبی مثل {code}url("fonts/foo.woff2"){/code} ارجاع دهید — CSS از {code}/skin-assets/<slug>/skin.css{/code} سرو می‌شود، پس مسیر نسبی داخل {code}assets/{/code} خود اسکین می‌افتد. {code}.woff2{/code} ارجح است و {code}.woff{/code} جایگزین.
+{b}به CDN فونت خارجی ارجاع ندهید{/b}؛ در بعضی مناطق اصلاً بارگذاری نمی‌شود و صفحه یک‌دفعه چشمک می‌زند.
+
+:: تصاویر
+
+::* برای آیکون‌های اسکین SVG را ترجیح دهید و در {code}assets/{/code} بگذارید.
+::* در CSS از مسیر نسبی {code}url("images/foo.svg"){/code} استفاده کنید، یا در PHP با {code}Skins::assetUrl($self, 'images/foo.svg'){/code} آدرس مطلق بسازید.
+::* به تصاویر تزئینی {code}alt=""{/code} بدهید و برای تصاویر دارای اطلاعات {code}alt{/code} واضح بنویسید.
+
+:: فهرست بررسی
+
+::* [ ] منابع با {code}Skins::assetUrl(){/code} ساخته می‌شوند و مسیر {code}/assets/skins/{/code} دستی نوشته نشده
+::* [ ] زیر تم روشن بررسی شده (نه فقط تیره)
+::* [ ] زیر یک زبان RTL بررسی شده
+::* [ ] در موبایل باز شده و نوار اسکرول افقی ندارد
+::* [ ] هیچ فایلی در {code}public/css/{/code} تغییر نکرده

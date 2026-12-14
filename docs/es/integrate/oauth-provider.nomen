@@ -1,0 +1,122 @@
+<h1>Conexión de proveedores de identidad externos</h1>
+
+Además de los integrados GitHub / Google / Microsoft / CaelLabID, se puede conectar cualquier proveedor OAuth2 estándar. La configuración se cambia en el panel de administración,
+en «Métodos de inicio de sesión», sin escribirse en el código.
+
+:: Crear en el panel de administración
+
+Panel de administración → «Métodos de inicio de sesión» → Nuevo proveedor. Campos:
+
+::table
+| Campo | Descripción |
+| --- | --- |
+| slug | Se usa en la dirección, {code}/auth/<slug>/redirect{/code} |
+| Nombre | Texto del botón; escribir la frase original en inglés (pasa por {code}t(){/code}) |
+| Tipo | Por ahora solo {code}oauth2{/code} |
+| URL de autorización | Adónde se redirige el navegador |
+| URL del token | Dónde se canjea el token |
+| URL de información del usuario | Dónde se obtiene el perfil |
+| URL de lista de correos | Opcional; para obtener varias direcciones de correo |
+| scopes | Separados por espacios, p. ej. {code}read:user user:email{/code} |
+| Mapeo de campos | Qué clave de su JSON es el ID único / el correo / el nombre para mostrar / el avatar |
+| Método de autenticación del token | {code}post{/code} (predeterminado) o {code}basic{/code} |
+::end
+
+{b}La URL de retorno tiene un formato fijo dentro del sitio{/b} y se muestra en vivo en la página de administración, con botón de copiar:
+
+::code
+https://tu-sitio/auth/<slug>/callback
+::end
+
+Pégala en el panel de la otra aplicación. Debe coincidir {b}byte por byte{/b}, incluidos http/https y la barra final.
+
+:: Ajustes predefinidos
+
+Las direcciones y el mapeo de campos de los cuatro proveedores están predefinidos en {code}config/identity-providers.php{/code} y se cargan al crear en el panel. Editar este archivo solo afecta a los valores iniciales
+{b}al crear{/b}; lo que ya se creó en el panel manda según la base de datos.
+
+::table
+| Predefinido | Puntos clave del mapeo |
+| --- | --- |
+| GitHub | {code}subject_field: id{/code}; el correo hay que consultarlo aparte con {code}emails_url{/code} |
+| Google | Tiene {code}email_verified{/code} |
+| Microsoft | Usa {code}sub{/code} como ID, no {code}id{/code} |
+| CaelLabID | {code}avatar{/code} es una ruta relativa interna del sitio; hay que añadirle el prefijo |
+::end
+
+:: Qué significa realmente el mapeo de campos
+
+El JSON que devuelven se ve así (ejemplo):
+
+::code json
+{
+  "id": 12345,
+  "login": "someone",
+  "name": "Someone",
+  "email": "someone@example.com",
+  "avatar_url": "https://..."
+}
+::end
+
+El mapeo se rellena así:
+
+::code json
+{
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": ""
+}
+::end
+
+::* {code}subject_field{/code} es el {b}ID único{/b} y debe ser estable. Usar el correo como ID es un error: los correos cambian.
+::* Dejar {code}email_verified_field{/code} vacío significa {b}confiar en el correo que devuelven{/b}. Si tienen una marca de verificación (p. ej. {code}email_verified: true{/code}), rellénalo;
+   si no, un correo sin verificar también puede fusionarse automáticamente con una cuenta existente, lo que abre la puerta a la suplantación.
+::* Si el campo es una {b}ruta con puntos{/b}, se lee de forma anidada (como {code}user.email{/code}); mira las pistas en la página de administración.
+
+:: Solo se fusionan los correos verificados
+
+Cuando el correo del proveedor está {b}verificado{/b} y coincide con el correo verificado de alguna cuenta del sitio, se fusiona con esa cuenta; si no, se crea una nueva.
+
+Esta regla decide si un correo puede usarse como identidad entre sitios:
+
+::* Verificado → es la misma persona, fusionar.
+::* No verificado → puede ser de otra persona; crear cuenta aparte, no fusionar.
+
+:: Desvinculación y conflictos
+
+En «Ajustes», el usuario puede desvincular una identidad de terceros. Tras desvincular, la cuenta sigue existiendo; solo que ya no se puede iniciar sesión por esa entrada.
+
+Una cuenta puede vincular varios proveedores. Si dos identidades apuntan al mismo correo pero una nunca se verificó, cada una tendrá su propia cuenta: es el comportamiento esperado.
+
+:: Trampas de los proveedores personalizados
+
+::* {b}PKCE{/b}: si el proveedor exige PKCE ({code}S256{/code}), hay que marcarlo al crear en el panel; Nomen genera y comprueba el verifier por sí solo.
+::* {b}Método de autenticación del token{/b}: GitHub usa {code}post{/code}; algunos servicios solo aceptan {code}Authorization: Basic{/code}. Si está mal, aparece {code}invalid_client{/code}.
+::* {b}Separador de scopes{/b}: la inmensa mayoría usa espacios. Pocos servicios exigen comas; esos necesitan una implementación personalizada.
+::* {b}La URL de información del usuario necesita token{/b}: Nomen envía automáticamente {code}Authorization: Bearer <token>{/code}.
+::* {b}La respuesta no es JSON{/b}: algunos servicios devuelven formato de formulario o exigen una cabecera {code}Accept{/code} concreta; esos requieren un adaptador aparte.
+
+:: Solución de problemas
+
+Si el flujo de inicio de sesión se atasca, mira primero en qué dominio se detiene el navegador:
+
+::table
+| Se detiene en | Explicación |
+| --- | --- |
+| su dominio | Cosas de la otra parte: cuenta sin sesión, aplicación no autorizada, URL de retorno no registrada |
+| {code}/auth/<slug>/callback{/code} del sitio, pero 500 | El mapeo de campos o el intercambio de token falla; revisa el registro de errores |
+| De vuelta en {code}/login{/code} del sitio, sin iniciar sesión | El {code}state{/code} del retorno no coincide, o la lógica de creación de usuario lo rechazó (correo bloqueado por una política) |
+::end
+
+El registro contiene el código de estado y el cuerpo de error devueltos por la otra parte; {b}no incluye tokens{/b}.
+
+:: Lista de comprobación
+
+::* [ ] La URL de retorno se pegó byte por byte en el panel de la otra parte
+::* [ ] {code}subject_field{/code} usa un campo estable
+::* [ ] {code}email_verified_field{/code} rellenado (si la otra parte lo ofrece)
+::* [ ] Los scopes solicitan el correo (si no, no lo conseguirás)
+::* [ ] El proveedor está habilitado en el panel
+::* [ ] Se inició sesión una vez con una cuenta nueva a través de ellos; se confirmó que crear la cuenta y entrar funcionan

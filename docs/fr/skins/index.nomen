@@ -1,0 +1,46 @@
+<h1>Habillages officiels</h1>
+
+Ce sont tous des dépôts indépendants sous Apache-2.0. {code}nomen-2026{/code} est distribué avec le paquet ; {code}nomen-ssr{/code} est passé en installation manuelle depuis le 2026-11-25 :
+
+::table
+| Habillage | Rôle | Installation |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | Habillage par défaut : fond étoilé, pages d'authentification en forme de cartes | Inclus dans le paquet |
+| {link:nomen-ssr.md|nomen-ssr} | Léger : sans ciel étoilé, sortie PHP pure, lecture sur colonne étroite | Installation manuelle |
+::end
+
+Installation de {code}nomen-ssr{/code} : clonez dans {code}skins/nomen-ssr/{/code}, puis ajoutez {code}nomen-ssr{/code} à {code}enabled{/code} dans {code}config/skins.php{/code}.
+
+:: Activation et changement
+
+{code}config/skins.php{/code} :
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code} : l'habillage vu par les visiteurs non connectés ; la variable d'environnement {code}DEFAULT_SKIN{/code} est prioritaire.
+::* {code}enabled{/code} : ceux que les utilisateurs peuvent choisir dans la page des paramètres. Omettre toute la clé signifie aucune restriction.
+::* Quand {code}default{/code} pointe vers un habillage inexistant, on retombe automatiquement sur le premier disponible de la liste.
+
+Le choix de l'utilisateur prime sur le défaut du site : réglages du compte → cookie {code}nomen_skin{/code} → défaut du site. Changer l'habillage par défaut {b}n'affecte donc pas les utilisateurs existants{/b}.
+
+:: Structure commune
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+Tous les styles réutilisent le {code}public/css/style.css{/code} du cœur ; l'habillage n'embarque pas de fichiers CSS propres — les couleurs se changent via les variables CSS, pas en écrasant des feuilles de style.
+
+:: Créer le vôtre
+
+Voir {link:../skin-dev/index.md|Écrire un habillage} et le dépôt squelette
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

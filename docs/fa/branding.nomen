@@ -1,0 +1,146 @@
+<h1>برند و ظاهر</h1>
+
+نام سایت، لوگو، کپیرایت، لینکهای قانونی، فوتر و صفحهٔ اصلی، همه از دو جا میآیند: مقادیر پیشفرض در {code}config/brand.php{/code} و مقادیر واقعی در «تنظیمات» بخش مدیریت.
+{b}اینها را در چیدمانها و قالبها هاردکد نکنید{/b} — وگرنه تغییر نام سایت یعنی ویرایش یک دسته فایل.
+
+:: همهٔ کلیدهای brand.php
+
+::table
+| کلید | متغیر محیطی | توضیح |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | نام سایت؛ در عنوانها، هدر، فوتر و پیشوند موضوع ایمیل استفاده میشود |
+| {code}base_url{/code} | {code}APP_URL{/code} | آدرس مطلق ({code}https://example.com{/code}، بدون اسلش انتهایی) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | ایمیل پشتیبانی عمومی، در صفحات نمایش داده میشود |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | گیرندهٔ اعلانهای تیکت مدیریت، جدا از آدرس بالا |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | نام کوکی نشست |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | لوگوی سایت؛ هدر / فاوآیکن / فوتر از آن استفاده میکنند؛ اگر خالی بماند، آیکون بسته استفاده میشود |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | خط کپیرایت فوتر؛ اگر خالی بماند نمایش داده نمیشود |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | متغیر محیطی خودشان | صفحات سیاست؛ اگر خالی بمانند نمایش داده نمیشوند |
+| {code}policies{/code} | — | حداکثر سه سیاست؛ {code}role{/code} یکی از {code}privacy{/code} / {code}terms{/code} / {code}other{/code} است |
+| {code}additional_terms{/code} | — | شرایط اضافی، بدون محدودیت تعداد، بهصورت گروهی جدا نمایش داده میشوند |
+| {code}legal_links{/code} | — | فهرست لینکهای بیانیهٔ قانونی در صفحات احراز هویت |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | نام تیم پشتیبانی؛ اگر خالی بماند «تیم پشتیبانی» نوشته میشود |
+| {code}footer_links{/code} | — | آرایهٔ لینکهای فوتر |
+| {code}powered_by{/code} | — | در فوتر {code}Powered by Nomen{/code}؛ {code}false{/code} آن را خاموش میکند |
+::end
+
+:: خط کپیرایت میتواند لینک داشته باشد
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[文字](链接){/code} به {code}<a>{/code} تبدیل میشود؛ بقیه escape میشود. فقط همین یک نحو پشتیبانی میشود — HTML داخلش نگذارید.
+
+:: تفاوت سه نوع لینک قانونی
+
+::table
+| کلید | کجا نمایش داده میشود | تعداد |
+| --- | --- | --- |
+| {code}policies{/code} | کادر تیک ثبتنام، فوتر | حداکثر ۳ مورد، {code}role{/code} کاربرد را مشخص میکند |
+| {code}additional_terms{/code} | گروهی جدا | نامحدود |
+| {code}legal_links{/code} | پایین صفحهٔ ورود / صفحات کلید موقت | نامحدود؛ اگر خالی بماند به سه مورد {code}privacy_url{/code} برمیگردد |
+::end
+
+وقتی {code}label{/code} یک ورودی {code}policies{/code} خالی باشد، {code}privacy{/code} / {code}terms{/code} از کلیدهای دیکشنری استفاده میکنند (که ترجمه میشوند) و {code}other{/code} باید label خودش را بنویسد.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}آنچه در بخش مدیریت تغییر داده شده ملاک است{/b}؛ {code}brand.php{/code} فقط مقادیر پیشفرض را نگه میدارد.
+
+:: لوگو
+
+دو راه:
+
+::# در «تنظیمات» بخش مدیریت بارگذاری کنید (135×135، حداکثر 2 مگابایت، در {code}public/assets/develops/{/code} ذخیره میشود).
+::# مستقیماً آدرس بدهید: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+وقتی سرور GD نداشته باشد یا دایرکتوری قابل نوشتن نباشد، بارگذاری خودکار به حالت «وارد کردن لینک» تنزل میکند. {b}فاوآیکن هم از همین فایل استفاده میکند{/b}،
+پس بهتر است SVG یا PNG مربع باشد.
+
+:: سه حالت صفحهٔ اصلی
+
+از «صفحهٔ اصلی» بخش مدیریت انتخاب میشود:
+
+::table
+| حالت | رندر | چه زمانی استفاده شود |
+| --- | --- | --- |
+| پیشفرض | {code}templates/home.php{/code} | بیشتر سایتها |
+| یک صفحه از Pages | {code}templates/home-page.php{/code} | وقتی صفحهٔ اصلی یک سند است |
+| قالب سفارشی | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | برای چیدمان کاملاً سفارشی |
+::end
+
+نمونهٔ یک قالب سفارشی ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+در آرایهای که فایل قالب برمیگرداند، {code}sections{/code} آرایهای از قطعههای HTML است. {b}این HTML escape نمیشود{/b}، پس فقط رشتههایی بنویسید که خودتان کنترل میکنید.
+
+:: عنوان / زیرعنوان / دکمههای صفحهٔ اصلی
+
+این موارد در صفحهٔ اصلی پیشفرض از بخش مدیریت خوانده میشوند؛ اگر خالی باشند به پیشفرضهای دیکشنری برمیگردند:
+
+::table
+| مورد تنظیم | وقتی خالی باشد |
+| --- | --- |
+| عنوان | نام سایت |
+| زیرعنوان | «کهکشانی از حسابهای آزاد» (بسته به زبان ترجمه میشود) |
+| دکمهٔ اصلی | «دانلود»، با اشاره به {code}/w/download{/code} |
+| دکمهٔ دوم | «دمو»، با اشاره به {code}/login{/code} |
+::end
+
+ردیف لینکهای پایین (مستندات / اطلاعات نسخه / GitHub) را میتوان تکتک مخفی کرد و لینکهای سفارشی هم اضافه کرد.
+
+:: فوتر
+
+همهچیز از {code}Footer::render(){/code} میگذرد: اول {code}config/footer.php{/code} را پیدا میکند و اگر نبود از {code}partials/footer.php{/code} اسکین فعلی استفاده میکند.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+در قطعه میتوان از {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code} استفاده کرد. افزونهها با {code}footer.links{/code} لینک اضافه میکنند و با {code}footer.html{/code} HTML نهایی را تغییر میدهند.
+
+{code}config/footer.php{/code} {b}در git نیست{/b} (چیزهای مخصوص خود سایت را دارد) و در ارتقاها بازنویسی نمیشود.
+
+:: جاهای دیگری که از برند استفاده میکنند
+
+مقادیر {code}Brand{/code} در این جاها هم استفاده میشوند:
+
+::* پیشوند موضوع ایمیل ({code}EmailTemplate::subjectPrefix(){/code})
+::* صادرکنندهٔ TOTP (نامی که در برنامههای احرازگر نمایش داده میشود)
+::* نام RP وبآتن (نامی که در درخواست زیستسنجی نمایش داده میشود)
+::* پیشوند عنوان اعلانهای داخل سایت
+
+بعد از تغییر نام سایت همهٔ اینها خودکار همراه آن تغییر میکنند؛ نیازی به ویرایش تکبهتک نیست.
+
+:: چالهها
+
+::* {b}{code}base_url{/code} با اسلش انتهایی{/b}: لینکهای ساختهشده به {code}//login{/code} تبدیل میشوند و کالبکهای OAuth هم دیگر تطبیق نمیکنند.
+::* {b}نام سایت در مدیریت تغییر کرده اما ایمیلها هنوز نام قدیمی را نشان میدهند{/b}: پیشوند ایمیل همان پیکربندی برند را میخواند — {code}app.name{/code} را در {code}installed.php{/code} بررسی کنید.
+::* {b}HTML در خط کپیرایت{/b}: فقط {code}[文字](链接){/code} پشتیبانی میشود؛ چیزهایی مثل {code}<br>{/code} عیناً بهصورت متن نمایش داده میشوند.
+::* {b}بعد از خاموش کردن {code}powered_by{/code}{/b}: فوتر دیگر ورودی صفحهٔ نسخه را ندارد، پس در HTML خالص هیچ لینکی به {code}/special/version{/code} نیست.
+
+:: فهرست بررسی
+
+::* [ ] نام سایت، {code}base_url{/code} و ایمیل پشتیبانی همه پر شدهاند
+::* [ ] لوگو مربع است و فاوآیکن درست نمایش داده میشود
+::* [ ] لینکهای قانونی همه صفحههای واقعی باز میکنند
+::* [ ] هر سه حالت صفحهٔ اصلی یک بار دیده شدهاند
+::* [ ] خط کپیرایت و لینکهای فوتر درستاند
+::* [ ] روی گوشی باز شده و دیده شده

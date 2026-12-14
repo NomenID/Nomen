@@ -1,0 +1,190 @@
+<h1>Diseño</h1>
+
+El diseño es la carcasa de la página: {code}<html>{/code}, head, cabecera, pie de página y scripts. La plantilla del núcleo solo se encarga del contenido; {code}Response::view(){/code} renderiza el contenido
+como cadena y lo coloca en {code}$content{/code}, y luego hace {code}require{/code} del diseño.
+
+Los tres diseños tienen responsabilidades distintas y también se escriben de forma distinta:
+
+::table
+| Diseño | Características |
+| --- | --- |
+| {code}default{/code} | Salida PHP completa: la navegación de la cabecera, el pie de página, el cajón móvil y los scripts están todos aquí |
+| {code}app{/code} | Solo el punto de montaje y los recursos; la carcasa de la interfaz la renderizan los componentes del frontend |
+| {code}admin-app{/code} | Igual que el anterior, para el área de administración |
+::end
+
+:: El diseño predeterminado
+
+La estructura de la versión esqueleto ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: Las cuatro líneas que no deben faltar
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} se encarga de emitir los metadatos del núcleo (generator / versión / skin / idioma), además del contenido head de los plugins. Si faltan, esas etiquetas desaparecen.
+::* {code}body.start{/code} / {code}body.end{/code} son los lugares donde los plugins añaden scripts y superposiciones.
+::* El tercer parámetro es el nombre del diseño ({code}default{/code} / {code}app{/code} / {code}admin{/code}); los plugins lo usan para distinguir: «esto solo lo añado en el diseño app».
+
+{code}Csrf::field(){/code} emite un campo CSRF oculto global; los scripts del frontend obtienen el token de él. {b}No lo omitas.{/b}
+
+::: Qué variables hay
+
+::table
+| Variable | Descripción |
+| --- | --- |
+| {code}$content{/code} | El contenido de la página; debe emitirse |
+| {code}$title{/code} | El título de la página; puede no estar definido |
+| {code}$extraCss{/code} | Un array con direcciones de estilos adicionales; puede no existir |
+| {code}$extraJs{/code} | Direcciones de scripts adicionales; puede no existir |
+::end
+
+La composición de {code}$title{/code} es igual que en el núcleo:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: Navegación
+
+Los elementos de navegación los proporciona {code}Nav::items($userId){/code}; tanto el núcleo como los plugins añaden elementos, así que no los fijes en el diseño:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+Cada elemento tiene {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code}. {code}key{/code} sirve para el tratamiento especial (por ejemplo, {code}notifications{/code} recibe un contador de no leídos).
+
+::: Pie de página
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+Primero busca {code}config/footer.php{/code} (el que modifica el propio propietario del sitio); si no existe, usa el {code}partials/footer.php{/code} del skin actual.
+Así que {b}el skin debe traer un {code}partials/footer.php{/code}{/b}; de lo contrario, el pie de página quedará vacío cuando el propietario no lo haya configurado.
+
+Variables disponibles dentro del parcial: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}.
+
+::: Idioma y RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+Los idiomas RTL deben cargar los estilos en espejo:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+El selector de idioma solo aparece cuando está permitido cambiar:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: El cajón móvil
+
+{code}_mobile_menu{/code} es un parcial del núcleo; el skin puede sobrescribirlo. Uso:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+Si no quieres cajón, no lo emitas en absoluto; ninguna otra parte del núcleo depende de él.
+
+::: Cambio de tema
+
+En el {code}app.js{/code} del núcleo está {code}toggleTheme(){/code}; basta con añadir un botón en el diseño para usarlo:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+Evita el parpadeo en la primera pantalla: define {code}data-theme{/code} con un script en línea antes del CSS (el esqueleto y el skin oficial incluyen este fragmento; cópialo tal cual).
+
+:: El diseño app / admin-app
+
+Estos dos solo emiten el esqueleto del documento y los recursos; la interfaz la renderiza el frontend:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} se encarga de encontrar el nombre de archivo correcto con hash en los artefactos de compilación; no escribas {code}/assets/dist/app-xxxx.js{/code} a mano.
+::* La versión de administración cambia a {code}src/entries/admin.js{/code} y añade {code}admin.css{/code} al head.
+::* Estas dos páginas {b}no{/b} deben emitir cabecera y pie de página PHP; los componentes Vue se dibujan solos; la navegación duplicada se apila en dos capas.
+::* Añade {code}<meta name="robots" content="noindex">{/code}; las páginas tras iniciar sesión no deberían indexarse.
+
+:: Lista de verificación
+
+::* [ ] Los tres diseños están presentes
+::* [ ] Se han llamado los tres hooks {code}layout.*{/code} y el tercer parámetro está bien escrito
+::* [ ] {code}$content{/code} se emite
+::* [ ] {code}Csrf::field(){/code} está antes de {code}</body>{/code}
+::* [ ] {code}Footer::render(){/code} se ha llamado y {code}partials/footer.php{/code} existe
+::* [ ] Tanto {code}Plugins::styles(){/code} / {code}scripts(){/code} se recorren y se emiten (así se cargan los recursos de los plugins)
+::* [ ] Los estilos RTL están conectados
+::* [ ] En el móvil la navegación no se amontona

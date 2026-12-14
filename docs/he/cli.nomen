@@ -1,0 +1,157 @@
+<h1>שורת פקודה</h1>
+
+{code}php bin/nomen{/code} הוא נקודת הכניסה היחידה. כל הפקודות רצות משורש האתר וצריכות לקרוא את {code}config/installed.php{/code}.
+
+::code bash
+php bin/nomen help
+::end
+
+:: כל הפקודות
+
+::table
+| פקודה | תפקיד |
+| --- | --- |
+| {code}install{/code} | התקנה משורת הפקודה (אינטראקטיבית) |
+| {code}upgrade{/code} | הרצת מיגרציות הליבה, השלמת UNID, עדכון רשומת הגרסה |
+| {code}migrate{/code} | הרצת מיגרציות הליבה בלבד (בלי עדכון מספר גרסה) |
+| {code}deploy <包.zip> [--dry-run]{/code} | פריסה ידנית: התקנת חבילה מקומית עם אותם חוקים כמו העדכון האוטומטי |
+| {code}deploy:exclude{/code} | הדפסת פרמטרי ההחרגה של rsync (החוקים מ-{code}src/PackageRules.php{/code}) |
+| {code}update check\|run\|status\|reset{/code} | עדכון אוטומטי: בדיקה, התקנה, צפייה במצב, ניקוי רשומות כישלון |
+| {code}doctor{/code} | בדיקת בריאות: מסד נתונים, הרשאות תיקיות, pepper, הרחבות, תיקיות עיצוב/תוספים |
+| {code}plugins list{/code} | רישום שלושת המצבים של התוספים והפקודות שהם רושמים |
+| {code}plugins migrate [slug]{/code} | הרצת מיגרציות של תוספים |
+| {code}plugins <命令>{/code} | הרצת פקודות שנרשמו על ידי תוספים (למשל {code}pages:import{/code}) |
+| {code}schedule run{/code} | הרצת המשימות המתוזמנות שהגיע זמנן בדקה זו (crontab קורא לו כל דקה) |
+| {code}schedule list{/code} | רישום משימות, זמנים קודם / הבא, ושורת crontab שיש להוסיף |
+| {code}user:passwd <用户>{/code} | שינוי סיסמה |
+| {code}user:promote <用户>{/code} | הפיכה למנהל |
+| {code}user:demote <用户>{/code} | ביטול מעמד מנהל |
+| {code}group:assign <用户> <组>{/code} | הוספת משתמש לקבוצות הרשאה (אפשר כמה קבוצות; היכולות מתאחדות) |
+| {code}group:remove <用户> <组>{/code} | הסרה מקבוצה |
+| {code}group:list{/code} | רישום קבוצות, מספר חברים, והיכולות המורחבות |
+| {code}perms:list{/code} | רישום כל היכולות שנרשמו (כולל אלה שנרשמו על ידי תוספים) |
+| {code}auth:reset{/code} | החזרת כל חמש שיטות ההתחברות למצב מופעל (רשת הביטחון כשהכול כבוי) |
+| {code}backup [目录]{/code} | גיבוי מסד הנתונים |
+| {code}restore <文件> [--yes]{/code} | שחזור מסד הנתונים |
+::end
+
+:: תרחישים נפוצים
+
+::: קודם בדיקת בריאות אחרי ההתקנה
+
+::code bash
+php bin/nomen doctor
+::end
+
+הוא מדווח: האם מסד הנתונים מתחבר, הרשאות תיקיות, האם pepper הוא ערך ברירת המחדל, אלגוריתם הגיבוב של הסיסמאות (כולל הורדות אוטומטיות), הרחבות אופציונליות,
+והאם תיקיות העיצוב והתוספים קריאות.
+{b}הרצו אותו פעם אחת אחרי מעבר למכונה חדשה, אחרי שדרוג, ולפני שמשהו מוזר קורה.{/b}
+
+::: מנהל שנעל את עצמו בחוץ
+
+::code bash
+# 密码忘了但有 SSH
+php bin/nomen user:passwd yunyun
+
+# 权限没了
+php bin/nomen user:promote yunyun
+
+# 五种登录方式全被关掉了
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} מבקש את הסיסמה החדשה בלי להציגה.
+
+::: שדרוג
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} הוא אידמפוטנטי: מיגרציות שכבר רצו לא רצות שוב, ו-UNID ממלא רק את המקומות הריקים.
+
+::: פריסה ידנית (התקנת חבילה מקומית)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+::end
+
+הוא עובר דרך אותו {code}UpdatePackage{/code} כמו העדכון האוטומטי: אותם חוקי «אילו קבצים אסור לגעת בהם» ({code}src/PackageRules.php{/code}),
+אותה הרצת יובש, אותו גיבוי קבצים. רשימת «המדולגים» ש-{code}--dry-run{/code} מדפיסה היא בדיוק הדברים של האתר עצמו ({code}config/{/code}, {code}vendor/{/code},
+תיקיות העלאה...).
+
+אפשרויות: {code}--yes{/code} מדלג על האישור (לסקריפטים), {code}--sha256=<值>{/code} מאמת את המקור, {code}--no-backup{/code} / {code}--no-migrate{/code} מדלגים על השלב המקביל (לא מומלץ).
+
+אם מתעקשים על rsync, אל תעתיקו את פרמטרי ההחרגה ביד:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+הוא מדפיס שורת פרמטרים מוכנה ל-rsync; החוקים חולקים מקור אחד עם הלוגיקה של התקנת חבילות. חוק הליבה הוא אחד: להחריג את {code}config/{/code} לגמרי ולהתיר רק את {code}config/app.php{/code}.
+
+::: פקודות תוספים
+
+::code bash
+php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: משימות מתוזמנות
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+על השרת, crontab קורא ל-{code}schedule run{/code} כל דקה. אחרי ההגדרה, השתמשו ב-{code}schedule list{/code} כדי לבדוק את זמן פעימות הלב;
+אם הוא לא רץ, בדקו לפי השורה שהוא מדפיס. פרטים ב-{link:ops/schedule.md|משימות מתוזמנות}.
+
+::: גיבוי
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+מטופל רק מסד הנתונים. הקבצים ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, תיקיית ההעלאה) מגובים בנפרד,
+ראו {link:integrate/backup-restore.md|גיבוי ושחזור}.
+
+:: קודי יציאה
+
+::table
+| קוד | משמעות |
+| --- | --- |
+| 0 | הצלחה |
+| 1 | כישלון (ראו stderr) |
+::end
+
+לפני חיבור פקודות עם {code}&&{/code} בסקריפטים, ודאו שהקודמת אכן מחזירה 0 — {code}doctor{/code} גם יוצא עם 1 כשהוא מוצא בעיות.
+
+:: ב-CI / קונטיינרים
+
+::code bash
+php bin/nomen upgrade --yes     # 非交互
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} הוא אינטראקטיבי; בקונטיינרים קל יותר להשתמש במשתני סביבה יחד עם {code}installed.php{/code} שכתב מתקין ההתקנה.
+
+:: מלכודות
+
+::* {b}הרצה בתיקייה הלא נכונה{/b}: {code}bin/nomen{/code} מוצא את התצורה דרך {code}dirname(__DIR__){/code}; {code}php /path/bin/nomen{/code} ממקום אחר עובד גם כן,
+  כל עוד {code}config/{/code} נמצאת לידו.
+::* {b}אין גיבוי לפני {code}upgrade{/code}{/b}: הוא משנה מבני טבלאות; אם משהו נשבר, רק הגיבוי יציל אתכם.
+::* {b}{code}restore{/code} דורס בלי אישור{/b}: כברירת מחדל הוא שואל, {code}--yes{/code} מדלג; שימוש ב-{code}--yes{/code} בסקריפטים דורש זהירות יתרה.
+::* {b}ה-CLI ו-FPM משתמשים ב-PHP שונים{/b}: הרחבות וגרסאות עלולות להיות שונות. השוו {code}which php{/code} עם גרסת ה-FPM בפאנל.
+
+:: רשימת בדיקה
+
+::* [ ] הרצתי {code}doctor{/code} אחרי ההתקנה
+::* [ ] גיביתי לפני השדרוג
+::* [ ] הסקריפטים בודקים קודי יציאה
+::* [ ] אפשר להתחבר אחרי {code}user:passwd{/code}

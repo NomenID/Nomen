@@ -1,0 +1,58 @@
+<h1>جستجو</h1>
+
+جستجو یک افزونه همراه بسته است ({code}plugins/search/{/code}) و {b}به‌طور پیش‌فرض فعال نیست{/b}. صفحات منتشرشده افزونه Pages را جستجو می‌کند؛ پیش‌نویس‌ها ظاهر نمی‌شوند.
+
+:: فعال‌سازی
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} نقطه اتصال است؛ از «نقاط دسترسی» در بخش مدیریت هم قابل تغییر است.
+
+:: موتورها
+
+::table
+| {code}engine{/code} | توضیح |
+| --- | --- |
+| {code}db{/code} (پیش‌فرض) | روی جدول {code}pages{/code} {code}LIKE{/code} اجرا می‌کند؛ نتایجِ دارای عنوانِ منطبق جلوتر می‌آیند. نصب هیچ چیزی لازم نیست |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | مثل OpenSearch؛ پیکربندی در بخش {code}elasticsearch{/code} نوشته می‌شود |
+::end
+
+وقتی موتور خارجی در دسترس نباشد {b}به‌طور خودکار به {code}db{/code} برمی‌گردد{/b}؛ فقط یک خط در لاگ نوشته می‌شود و جعبه جستجو 500 نمی‌دهد.
+
+:: ساخت ایندکس
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} نیازی به ساخت ایندکس ندارد. {code}--fresh{/code} یک بازه دارد (اول پاک‌سازی، بعد پر کردن)؛ اینکه سایت‌های بزرگ چطور قطعی صفر می‌کنند، ببینید
+{link:integrate/search-backends.md|بک‌اندهای جستجو}.
+
+:: رابط
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+{code}total{/code}، {code}engine{/code} و {code}results{/code} را از {code}query.search{/code} برمی‌گرداند ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: جزئیات
+
+گزینه‌های پیکربندی، کش، بخش‌بندی کلمات چینی، بازه بازسازی: ببینید {link:plugins/search.md|افزونه رسمی / Search} و
+{link:integrate/search-backends.md|بک‌اندهای جستجو}.

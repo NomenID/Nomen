@@ -1,0 +1,202 @@
+<h1>סקירת הגדרות</h1>
+
+ההגדרות מחולקות לשלוש שכבות, מהעדיפות הגבוהה לנמוכה:
+
+::code
+.env  →  config/installed.php  →  ערכים מילוליים ב-config/*.php
+::end
+
+קבצים כמו {code}config/app.php{/code} קוראים קודם את {code}.env{/code}, אחר כך את {code}installed.php{/code}, ורק אם אין אף אחד מהם משתמשים בערכי ברירת המחדל הכתובים בקובץ.
+מה שמשנים בעמוד «הגדרות» בלוח הניהול נשמר בטבלת {code}site_settings{/code} בבסיס הנתונים, בעדיפות {b}גבוהה יותר{/b} משלוש השכבות שלמעלה (זו עקיפה בזמן ריצה).
+
+:: מה כל אחד משלושת המקומות מנהל
+
+::table
+| מקום | מי משנה | נכנס ל-git? |
+| --- | --- | --- |
+| {code}.env{/code} | צוות תפעול (ops), ידנית | לא ({code}.gitignore{/code} חוסם) |
+| {code}config/installed.php{/code} | המתקין יוצר, ואחר כך שינוי ידני | לא (מוחרג בפריסה) |
+| {code}config/*.php{/code} | מפתחים / מנהל האתר משנים ערכי ברירת מחדל | כן |
+| {code}config/autoupdate.php{/code} | מנהל האתר מגדיר מקור עדכון / גיבויים / לוח זמנים | התבנית כן; הגרסה ששינתה האתר נשמרת בשדרוג |
+| {code}config/passwords.php{/code} | אלגוריתם גיבוב הסיסמאות / פרמטרים / מדיניות שדרוג | התבנית כן; הגרסה ששינתה האתר נשמרת בשדרוג |
+| «הגדרות» בלוח הניהול | מנהל האתר | לתוך בסיס הנתונים |
+::end
+
+{b}בשדרוג החריגו את {code}config/installed.php{/code} ואת {code}.env{/code}{/b}, אחרת זה כמו התקנה מחדש; אתרים ששינו את {code}config/autoupdate.php{/code} צריכים
+גם להחריג אותו (העדכון האוטומטי לא דורס אותו בעצמו).
+
+קבצי הגדרות אופציונליים ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}בהיעדרם משתמשים בערכי ברירת מחדל מובנים{/b} בלי שגיאה; {code}config/app.php{/code} (כולל חיבור בסיס הנתונים) ו-{code}installed.php{/code} עדיין חובה.
+
+:: שינויים מקומיים של האתר: {code}config/NomenModification.php{/code}
+
+כשאינך רוצה לכתוב פלאגין לשינוי קטן, שים את הקוד בקובץ הזה. הוא רץ אחרי טעינת הפלאגינים ויכול להשתמש
+ב-{code}Nomen\Src\Hooks::add(){/code} וב-{code}Nomen\Src\Nav::add(){/code} ישירות — הוקס וניווט עובדים בדיוק כמו בפלאגינים.
+שדרוגים לא דורסים אותו (כמו שאר {code}config/*.php{/code}, גרסת האתר נשמרת).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+פריטי הניווט נרשמים לפני ניווט הליבה; פריטים בעלי שם זהה לפריטי הליבה נקלטים על ידי הליבה. כדי לשנות את הטקסט / הנראות של פריט ניווט של הליבה, השתמשו
+בהוק {code}nav.items{/code}. הקובץ הזה רץ בשלב מוקדם של הבקשה; אל תשימו בו פלט, עבודה כבדה או לוגיקה שתלויה במצב ההתחברות.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 תווים אקראיים>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<סיסמה>
+# לשימוש ב-SQLite השתמשו בשורה הזו, עם driver שהוא sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<סיסמה>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}{code}.env{/code} בפורמט CRLF בסדר{/b} (נחתך בעת ניתוח), אבל אל תשימו רווחים בערכים מחוץ למירכאות.
+
+:: installed.php
+
+מה שהמתקין כותב, בערך:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 תווים אקראיים>',
+    'secret' => '<אקראי>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+כמה מפתחות שקל להתעלם מהם:
+
+::table
+| מפתח | תיאור |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, {code}redirect_uri{/code} של OAuth וקישורי דואר משתמשים בו כולם — {b}שינוי דומיין דורש שינוי כאן{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} משתמש ב-{code}index.php?page={/code}; הפעילו אותו כשכתובות נקיות אינן מוגדרות |
+| {code}app.features{/code} | שתי התכונות האופציונליות {code}guardians{/code} / {code}country{/code}, כבויות כברירת מחדל |
+| {code}pepper{/code} | משתתף בגיבוב סיסמאות; {b}לעולם אל תשנו אותו אחרי שיש משתמשים{/b} |
+| {code}redis.db{/code} | כשכמה תוכניות חולקות Redis אחד, תנו לכל אתר בסיס משלו |
+::end
+
+:: config/*.php
+
+ההסבר המפורט של כל מפתח בכל קובץ נמצא בעמודים משלו ב-{link:config/index.md|ייחוס ההגדרות}. כאן רק איך לשנות:
+
+::code php
+// config/brand.php: שינוי ערכי ברירת המחדל
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+שינוי הערכים המילוליים כאן משפיע רק על המצב «אף אחת משתי השכבות הראשונות לא קיימת». ערכים שכבר נקבעו בלוח הניהול לא נדרסים לאחור.
+
+:: הגדרות ניהול
+
+לוח ניהול ← עמוד «הגדרות», נכתב לתוך {code}site_settings{/code}:
+
+::table
+| מפתח | תיאור |
+| --- | --- |
+| {code}security.login_2fa{/code} | מדיניות אימות דו-שלבי לכל האתר |
+| {code}cache.backend{/code} | backend של מטמון |
+| {code}api.nomen_api{/code} | מתג ראשי של ה-API של האתר |
+| {code}homepage.*{/code} | מצב עמוד הבית, כותרת, כפתורים, קישורים |
+| {code}login.method_*{/code} | מתגים לחמש דרכי ההתחברות |
+| {code}security.2fa_method_*{/code} | מתגים לדרכי האימות הדו-שלבי ({code}oauth_<slug>{/code} מתאים לספקים צד-שלישי) |
+::end
+
+שינויי הניהול נכנסים לתוקף {b}מיד{/b} (הבקשה הבאה קוראת את בסיס הנתונים); אין צורך בטעינת PHP מחדש.
+
+:: מתי שינויים נכנסים לתוקף
+
+::table
+| מה שונה | איך זה נכנס לתוקף |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | הבקשה הבאה. אם opcache פעיל ובדיקת חותם הזמן כבויה, טענו את PHP-FPM מחדש |
+| הגדרות ניהול | הבקשה הבאה |
+| Frontend {code}frontend/{/code} | לבנות מחדש ({code}npm run build{/code}); אין צורך בכלום כשפורסים מחבילת גרסה |
+| סקין / פלאגין | הבקשה הבאה |
+| nginx | קודם {code}nginx -t{/code}, אחר כך {code}reload{/code} |
+::end
+
+:: לבדוק שההגדרות נכנסו לתוקף
+
+::code bash
+# הגרסה שרצה בפועל באתר הזה
+curl -s https://your-site.example/api/version
+
+# מקור הגרסה הרשמי (פלאגין official; רק באתר הרשמי יש אותו)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# עמוד הגרסה מציג את שם האתר, הסקין והשפה
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+כשהגדרה שגויה מונעת מהאתר לעלות, הפעילו {code}APP_DEBUG=1{/code} זמנית ({b}כבו אותו מיד אחרי הבדיקה{/b}) כדי לראות בדיוק איזה קובץ ואיזו שורה.
+
+:: מלכודות
+
+::* {b}שיניתי את {code}config/app.php{/code} אבל אין השפעה{/b}: קיים מפתח באותו שם ב-{code}.env{/code} או ב-{code}installed.php{/code} (עדיפות גבוהה יותר).
+::* {b}שיניתי את הדומיין רק ב-nginx{/b}: {code}base_url{/code} לא נגע, אז callbacks של התחברות וקישורי דואר מצביעים כולם על הדומיין הישן.
+::* {b}{code}config('app.pepper'){/code} לא מחזיר כלום{/b}: קבצי ההגדרות נכללים בשלמותם עם {code}require{/code}; קראו מפתחות עם {code}$config['pepper']{/code}.
+::* {b}{code}installed.php{/code} נדרס על ידי חבילת שדרוג{/b}: זה התקנה מחדש — בסיס הנתונים לא מתחבר וה-{code}pepper{/code} השתנה.
+
+:: רשימת בדיקה
+
+::* [ ] {code}.env{/code} ו-{code}installed.php{/code} שניהם בגיבויים
+::* [ ] {code}base_url{/code} תואם לכתובת האמיתית (כולל https)
+::* [ ] {code}APP_PEPPER{/code} שמור במקום בטוח
+::* [ ] {code}APP_DEBUG{/code} כבוי בפרודקשן
+::* [ ] אחרי שינוי ההגדרות, נבדק עם {code}/api/version{/code}

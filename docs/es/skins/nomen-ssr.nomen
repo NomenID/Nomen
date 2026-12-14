@@ -1,0 +1,61 @@
+<h1>nomen-ssr (skin ligero)</h1>
+
+Sin cielo estrellado, sin tarjetas apiladas: el texto primero, lectura en columna estrecha. La página de inicio y la documentación las genera PHP directamente.
+
+::> {b}Desde el 2026-11-25 ya no se distribuye con el paquete de lanzamiento.{/b} Instálalo manualmente cuando lo necesites:
+::> {code}git clone https://github.com/NomenID/skin-nomen-ssr.git skins/nomen-ssr{/code},
+::> luego añade {code}nomen-ssr{/code} a {code}enabled{/code} en {code}config/skins.php{/code}.
+::> Si el sitio se actualizó desde un paquete antiguo, la actualización eliminará la copia vieja que traía el paquete; si aún quieres usarlo, instálalo primero y añade
+::> {code}skins/nomen-ssr{/code} a {code}protect{/code} en {code}config/autoupdate.php{/code}.
+
+:: Directorio
+
+::code
+nomen-ssr/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：极简页头、窄栏正文、朴素页脚
+│   ├── app.php            应用区（仍然要 Vue 外壳）
+│   └── admin-app.php      后台
+├── partials/footer.php
+├── templates/home.php     覆盖核心首页，改成文字优先的版式
+└── i18n/
+::end
+
+:: Características
+
+::* {b}{code}templates/home.php{/code}{/b} sobrescribe la página de inicio predeterminada del núcleo: un título, un párrafo de descripción y unos pocos enlaces, sin tarjetas de capacidades ni grupos de botones.
+::* {b}Sin cielo estrellado{/b}: no hace {code}require{/code} de {code}_site_sky{/code}, así que el fondo de la página es simplemente {code}--color-bg{/code}.
+::* {b}Columna estrecha{/b}: {code}max-width{/code} se reduce y el interlineado se relaja, adecuado para textos largos.
+::* {b}Sigue usando el CSS del núcleo{/b}: no escribe una hoja de estilos aparte; cambiar a él solo altera el diseño y el aspecto de la página de inicio.
+
+:: Cuándo elegirlo
+
+::* El sitio se dedica sobre todo a escribir documentación (junto con el plugin Pages) y los visitantes vienen a leer.
+::* El servidor es débil y quieres cargar menos (su diseño no tiene adornos de sobra).
+::* No te gusta el aspecto del cielo estrellado oscuro.
+
+:: Diferencias con el skin predeterminado
+
+::table
+|  | nomen-2026 | nomen-ssr |
+| --- | --- | --- |
+| Fondo estrellado | Sí | No |
+| Página de inicio | Página predeterminada del núcleo (título + botones + secciones) | Sobrescrita con un diseño que prioriza el texto |
+| Páginas de autenticación | Tarjetas centradas | Mismos estilos del núcleo, columna estrecha |
+| Pie de página | Copyright + enlaces + Powered by | Las mismas tres cosas, más sobrio |
+| Artefactos del front-end | Necesarios | {b}Necesarios{/b} (la zona de aplicación y el panel son Vue; esa parte no se puede ahorrar) |
+::end
+
+{b}No es un skin «sin JS»{/b}: {code}/dashboard{/code}, {code}/settings{/code} y {code}/admin{/code} siguen siendo aplicaciones Vue de una sola página. Lo que ahorra es la decoración de la primera pantalla,
+no el framework del front-end.
+
+:: Trampas
+
+::* {b}Sobrescribe {code}home.php{/code}{/b}: cuando el administrador cambia la página de inicio a «Página de Pages» o «Plantilla personalizada» desde el panel, esta sobrescritura deja de aplicarse.
+::* {b}Columna estrecha + tablas anchas{/b}: las tablas grandes de la documentación se desbordan horizontalmente; los estilos de Pages ya lo manejan, pero ten en cuenta {code}overflow-x: auto{/code} al escribir tus propias plantillas.
+::* {b}No borres {code}app.php{/code}{/b}: alguien pensó que «un skin SSR no necesita Vue» y lo eliminó, y {code}/dashboard{/code} devolvió un 500 directo.
+
+:: Código fuente
+
+{url:https://github.com/NomenID/skin-nomen-ssr|https://github.com/NomenID/skin-nomen-ssr} (Apache-2.0)

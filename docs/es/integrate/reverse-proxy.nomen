@@ -1,0 +1,136 @@
+<h1>Proxy inverso y CDN</h1>
+
+Estar detrás de nginx + Cloudflare es el despliegue más común. Esta página cubre «los puntos que deben ir pareados» y «dónde mirar cuando algo raro pasa».
+
+:: root apunta a public
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+::end
+
+{b}root debe apuntar a {code}public/{/code}{/b}, no a la raíz del proyecto. En la raíz del proyecto están {code}config/{/code}, {code}docs/{/code} y {code}data/{/code}; si se apunta mal, se pueden descargar las contraseñas y la configuración
+de todo el sitio.
+
+:: URLs amigables
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+::* Sin {code}try_files{/code}: solo funciona la portada y todo {code}/login{/code} da 404.
+::* Sin {code}$uri/{/code}: las direcciones tipo directorio ({code}/w/{/code}) dan 404.
+::* Panel BT: Configuración del sitio → URLs amigables, pega este bloque.
+
+Los sitios que no usan URLs amigables ponen {code}app.pretty_urls{/code} en {code}config/installed.php{/code} en {code}false{/code} y usan {code}index.php?page={/code} en su lugar.
+
+:: Dos rutas que deben dejarse pasar
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{b}{code}/plugin-assets/{/code}{/b}: muchos paneles traen en su vhost un {code}location ~ .*\.(js|css)?${/code} que se adelanta a PHP y busca en disco
+{code}/plugin-assets/xxx/portal.css{/code}; si no lo encuentra, responde 404. El síntoma es «la página abre, pero todos los estilos y scripts de los plugins faltan».
+
+El prefijo {code}^~{/code} gana a la expresión regular y garantiza que llegue a PHP.
+
+{b}{code}/.well-known/{/code}{/b}: el documento de descubrimiento de OIDC. Si no se deja pasar, el síntoma es «el documento de descubrimiento da 404 y todos los demás endpoints OAuth funcionan»: el integrador
+se queda atascado en el primer paso y parece que OIDC no está implementado.
+
+:: IP real
+
+Las sesiones, los límites de velocidad y la protección de inicio de sesión se calculan por IP. Con un CDN delante, PHP solo ve la IP del CDN, así que todo el sitio comparte un mismo cubo de límite de velocidad.
+
+::code nginx
+set_real_ip_from 173.245.48.0/20;   # Rangos de Cloudflare; complétalos según la lista oficial
+real_ip_header CF-Connecting-IP;
+::end
+
+Tras configurar, revisa una entrada al azar en los logs para confirmar que se registra la IP del visitante. {b}No te fíes del primer segmento de {code}X-Forwarded-For{/code}{/b}: el cliente puede escribir lo que quiera ahí;
+Cloudflare pone la IP real en {code}CF-Connecting-IP{/code}.
+
+Una trampa de los límites: {code}login_ip_hard_limit{/code} es 20 por minuto. Cuando el CDN no transmite la IP real, una oficina entera iniciando sesión a la vez puede dispararlo.
+
+:: Caché
+
+::table
+| Contenido | ¿Cachear o no? |
+| --- | --- |
+| Páginas HTML | No cachear (dinámicas, llevan estado de sesión) |
+| {code}/css/*{/code} {code}/js/*{/code} {code}/assets/*{/code} | Cachear, versionado con {code}?v={/code} |
+| {code}/plugin-assets/*{/code} | Cachear; la versión es la fecha de modificación del archivo |
+| {code}/.well-known/*{/code} | Basta un caché corto (5 minutos) |
+| {code}/oauth/*{/code} {code}/api/*{/code} | Nunca cachear |
+::end
+
+Por defecto Cloudflare cachea las respuestas cuya extensión parece un recurso estático. {b}Para saber si una dirección se sirve desde caché o va al origen{/b}:
+
+::code bash
+curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
+# mira cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
+::end
+
+{code}BYPASS{/code} no es un error: significa que esta petición no pasó por caché y fue al origen; {code}DYNAMIC{/code} es contenido dinámico que no se cachea.
+
+{b}Los 404 también se cachean{/b} (cuando el 404 del origen lleva {code}Cache-Control{/code}). Si una dirección antigua sigue dando 404 tras arreglarla, mira primero {code}cf-cache-status{/code}.
+La forma de evitarlo es cambiar el {code}?v={/code} para que la URL cambie.
+
+Cuando un recurso estático lleva {code}Set-Cookie{/code} (algunas WAF lo añaden), CF no lo cachea. Es comportamiento de la WAF del panel, no un problema de Nomen.
+
+:: HTTPS
+
+::* HTTPS en todo el sitio, con HTTP redirigido por 301. Pon {code}base_url{/code} como {code}https://{/code}.
+::* {code}webauthn_origin{/code} debe coincidir con la barra de direcciones del navegador; si no, el registro biométrico falla ({code}SecurityError{/code}).
+::* La {code}redirect_uri{/code} de OAuth también debe ser https (excepto {code}localhost{/code}).
+
+:: Despliegue en subruta
+
+{b}No recomendado{/b}, pero funciona:
+
+::code nginx
+location /nomen/ {
+    alias /www/wwwroot/nomen/public/;
+    try_files $uri $uri/ /nomen/index.php$is_args$args;
+}
+::end
+
+Además hay que cambiar {code}base_url{/code} en {code}config/brand.php{/code} para que incluya {code}/nomen{/code}; si no, los enlaces generados, los canónicos y los callbacks de OAuth apuntarán todos a la raíz. Muchos sitios construyen rutas absolutas y bajo una subruta es fácil que se escape una;
+usa un subdominio siempre que puedas.
+
+:: Permisos de archivos
+
+::code bash
+chown -R www:www /www/wwwroot/<sitio>
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+::end
+
+Directorios que deben ser escribibles: {code}data/{/code}, {code}public/assets/{avatars,recovery,develops}/{/code} y {code}public/assets/skins/{/code}.
+
+Los archivos extraídos del paquete de la versión suelen ser 666; cámbialos todos a 644 antes de publicar.
+
+:: Intercepciones habituales del panel
+
+::* {b}{code}.user.ini{/code} está bloqueado con {code}chattr +i{/code}{/b}: {code}rsync --delete{/code} reporta entonces el error 23; exclúyelo al desplegar.
+::* {b}Las reglas de archivos sensibles bloquean por terminación{/b}: direcciones como {code}/license{/code} o {code}/w/changelog{/code} pueden caer bajo esas reglas — la página tiene contenido pero el código de estado es 404.
+   El permiso se pone en la extension conf del sitio.
+::* {b}El panel reescribe el vhost{/b}: después de cambiar ajustes del sitio en el panel, vuelve a {code}grep{/code} para ver si los bloques de arriba siguen ahí.
+
+:: Lista de verificación
+
+::* [ ] root apunta a {code}public/{/code}
+::* [ ] {code}try_files{/code} incluye {code}$uri/{/code}
+::* [ ] {code}/plugin-assets/{/code} y {code}/.well-known/{/code} están permitidos
+::* [ ] el CDN transmite la IP real
+::* [ ] HTML sin caché; los recursos estáticos llevan {code}?v={/code}
+::* [ ] {code}base_url{/code} / {code}webauthn_origin{/code} coinciden con la dirección real
+::* [ ] los archivos pertenecen a {code}www:www{/code}; archivos 644, directorios 755

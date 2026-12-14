@@ -1,0 +1,73 @@
+<h1>Plugins</h1>
+
+Un plugin es un directorio {code}plugins/<slug>/{/code} más un {code}plugin.json{/code}. Instalar un plugin no modifica el código del núcleo: el directorio se coloca en {code}plugins/{/code},
+y el nombre se escribe en {code}enabled{/code} de {code}config/plugins.php{/code}.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: Tres estados
+
+::table
+| Estado | Significado |
+| --- | --- |
+| Habilitado | Se carga con normalidad |
+| No habilitado | Está en {code}plugins/{/code} pero no en {code}enabled{/code} |
+| Habilitado pero no se carga | Está en {code}enabled{/code} pero se omite; la línea de arriba indica el motivo (versión no cumplida / falta una extensión de PHP / la clase no es invocable) |
+::end
+
+Un fallo de carga{b} no hace fallar el sitio{/b}; solo registra una línea en {code}error_log{/code}. Si un plugin «de repente no responde», revisa primero este estado.
+
+:: Integrados e independientes
+
+::* Hay seis integrados: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code} ({code}search{/code} y {code}api-code{/code} vienen deshabilitados por defecto tras la instalación).
+::* No integrados: {code}quick-central-login{/code}, {code}site-notice{/code}; clónalos tú mismo.
+::* Cada uno es un repositorio independiente, con licencia Apache-2.0, y no sigue el ritmo de versiones del núcleo.
+
+La lista está en {link:plugins/index.md|plugins oficiales}.
+
+:: El núcleo se mantiene genérico
+
+El núcleo de Nomen solo contiene lo que todos los sitios van a usar. Los flujos, páginas, métodos de inicio de sesión y componentes de verificación propios de un sitio deben hacerse como plugin,
+no modificando el núcleo; de lo contrario, ese sitio tendrá que mantener un fork en cada actualización. Los sitios de primera parte siguen también esta regla: el núcleo es una dependencia upstream,
+y la personalización del sitio vive en {code}plugins/{/code}. Los puntos de extensión front-end de las páginas de inicio de sesión, registro y verificación en dos pasos están en
+{link:plugin-dev/ui-slots.md|ranuras front-end}.
+
+:: Dónde va el archivo de configuración
+
+La configuración del plugin está en {code}config/plugins/<slug>.json{/code}, no en el directorio del plugin. Actualizar un plugin no sobrescribe la configuración del administrador del sitio.
+
+::code json
+{"base_path": "/w"}
+::end
+
+Al leerla, se fusiona sobre los valores por defecto; si el archivo no existe, se usan los valores por defecto. Es este archivo el que escribe el ajuste «punto de acceso» del panel de administración cuando se cambia la ruta.
+
+:: Escribir el tuyo
+
+Empieza por el esqueleto: {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| Tema | Documentación |
+| --- | --- |
+| Directorio, manifiesto, primer cambio | {link:plugin-dev/index.md|Escribir un plugin} |
+| Cada campo del manifiesto | {link:plugin-dev/manifest.md|Campos del manifiesto} |
+| Hooks | {link:plugin-dev/hooks.md|Hooks} |
+| Páginas y rutas | {link:plugin-dev/pages-and-routes.md|Páginas y rutas} |
+| Páginas de administración | {link:plugin-dev/admin-pages.md|Páginas de administración} |
+| Plantillas y recursos | {link:plugin-dev/templates-and-assets.md|Plantillas y recursos} |
+| Tablas y comandos | {link:plugin-dev/migrations.md|Migraciones y comandos} |
+| API del sitio | {link:plugin-dev/api.md|API del sitio} |
+| Multilingüe | {link:plugin-dev/i18n.md|Multilingüe} |
+| Publicación | {link:plugin-dev/release.md|Publicar un plugin} |
+::end
+
+La lista completa de hooks está en {link:hooks/index.md|la referencia de hooks} (esa se genera; la CI falla si se elimina un hook del código y la documentación no se actualiza).
+
+:: Lo que no hay que hacer
+
+::* {b}No hagas ALTER a las tablas del núcleo{/b}. La estructura de las tablas del núcleo no es una API de plugin y cambia con las actualizaciones.
+::* {b}No metas {code}vendor/{/code} en el directorio del plugin{/b}. Las dependencias se instalan en la raíz del proyecto.
+::* {b}No escribas claves ni tokens en el registro de actividad ni en el cuerpo de las notificaciones{/b}.
+::* {b}Los plugins se ejecutan con PHP de plenos privilegios{/b}. Instala solo los que sean de confianza.

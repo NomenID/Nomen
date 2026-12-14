@@ -1,0 +1,42 @@
+<h1>פלאגינים רשמיים</h1>
+
+ששה מגיעים עם חבילת הגרסה: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}
+ו-{code}api-code{/code}. שני האחרים ({code}quick-central-login{/code} ו-{code}site-notice{/code}) אינם בחבילה; התקינו אותם בעצמכם לפי הצורך.
+
+כל פלאגין הוא {b}מאגר משלו, Apache-2.0{/b}, בקצב גרסה עצמאי בלי קשר לליבה. ההפעלה עובדת באותה דרך
+לכולם: שימו את התיקייה ב-{code}plugins/{/code} והוסיפו את השם ל-{code}enabled{/code} ב
+{code}config/plugins.php{/code}.
+
+::table
+| פלאגין | פעיל כברירת מחדל | מה הוא עושה | דרישות נוספות |
+| --- | --- | --- | --- |
+| {link:pages.md|pages} | כן | תיעוד באתר: כתיבת עמודי Markdown בתוך האתר | אין |
+| {link:open-platform.md|open-platform} | כן | שער מפתחים: לאפשר לאחרים ליצור אפליקציות OAuth בעצמם | אין |
+| {link:geoip.md|geoip} | כן | חיפוש מדינה / מקום לפי IP | {b}עליכם להתקין geoip2 ואת קובץ ה-mmdb בעצמכם{/b} |
+| {link:totp-qr.md|totp-qr} | כן | מצייר את קוד ה-QR של האימות הדו-שלבי בדפדפן | אין |
+| {link:search.md|search} | {b}לא{/b} | חיפוש באתר | מנוע חיצוני אופציונלי |
+| {link:../api-code.md|api-code} | {b}לא{/b} | קישור מזהה + התחברות בקוד דרך נקודת קצה HTTP | נקודת קצה HTTP שיכולה לשלוח קודים |
+| {link:quick-central-login.md|quick-central-login} | לא בחבילה | התחברות ללא אישור לאפליקציות של צד ראשון | ליבה ≥ 1.3.2 |
+| {link:site-notice.md|site-notice} | לא בחבילה | פס הודעה בעמוד ההתחברות | ליבה ≥ 1.5.0 |
+::end
+
+:: התקנת אחד שאינו בחבילה
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+אחר כך הוסיפו אותו ל-{code}enabled{/code} והריצו:
+
+::code bash
+php bin/nomen plugins list      # ודאו שהוא «פעיל», לא «פעיל אבל הטעינה נכשלה»
+::end
+
+:: שלושה שלבים כלליים לפתרון בעיות
+
+::# {code}php bin/nomen plugins list{/code} — האם נטען, ואיזה תנאי דילג עליו (גרסה / הרחבת PHP).
+::# הביטו ב-{code}error_log{/code}; טעינת פלאגין שנכשלה כותבת שורה עם הסיבה.
+::# הביטו בעמודים של הפלאגין: הנתיבים של {code}mounts{/code} וה-slugs של {code}specialPages{/code} במניפסט שלו.
+
+הסיבה הנפוצה ביותר לדילוג היא ש-{code}requires.Nomen{/code} לא מתמלא. אם פלאגין פתאום «מפסיק להגיב»
+אחרי שדרוג של הליבה, בדקו קודם את זה.

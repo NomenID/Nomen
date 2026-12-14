@@ -1,0 +1,59 @@
+<h1>Páginas del sitio (Pages)</h1>
+
+Escribe páginas Markdown en el sitio, sin montar un sitio de documentación aparte. Por defecto, colgadas en {code}/w{/code}.
+
+:: Activación
+
+Incluido en el paquete y activado por defecto. Punto de montaje:
+
+::code json
+// config/plugins/pages.json
+{"base_path": "/w", "history": "public", "html": true, "sitemap": true, "sitemap_interval": 3600}
+::end
+
+El punto de montaje se puede cambiar en el panel de administración. {code}history{/code} puede ser {code}public{/code}, {code}editors{/code} o {code}admin{/code}; con {code}admin{/code}, solo los administradores pueden ver el historial de páginas,
+y los visitantes normales (incluidos quienes pueden editar) obtienen un 404 al abrir la dirección del historial. {code}html{/code} está activado por defecto; el HTML del cuerpo de la página pasa por un filtro de lista blanca;
+con {code}false{/code} se escapa todo como texto. {code}sitemap{/code} está activado por defecto, y {code}sitemap_interval{/code} es el intervalo de regeneración (segundos,
+60–86400, por defecto 3600); en cuanto cambia una página, cambia la clave de caché y la siguiente solicitud la regenera de inmediato.
+
+:: Crear páginas
+
+Panel de administración → «Contenido» → Nuevo, o importa un directorio:
+
+::code bash
+php bin/nomen plugins pages:sync                                        # 插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+::end
+
+::* Las páginas se renderizan como Markdown por defecto. Si la primera línea contiene solo {code}@nomencode{/code}, toda la página se renderiza con NomenCode; los encabezados y el índice lateral derecho se siguen generando igual.
+::* En el cuerpo se puede escribir HTML directamente: las etiquetas de bloque ({code}<div>{/code}, {code}<table>{/code}, {code}<details>{/code}, etc.) terminan al encontrar una línea vacía, y las etiquetas en línea ({code}<b>{/code}, {code}<span>{/code}, {code}<a>{/code}, etc.)
+  se mezclan con el texto con normalidad. Las etiquetas y atributos pasan por una lista blanca; los scripts, los atributos de evento y las direcciones {code}javascript:{/code} se descartan.
+::* Las páginas {code}@nomencode{/code} y las plantillas de {code}templates/{/code} también pueden usar HTML; después de expandir los parámetros de la plantilla, el contenido vuelve a pasar por el filtro.
+::* {code}--prefix{/code} determina la ruta dentro del sitio ({code}local-docs/install{/code}).
+::* {code}--update{/code} sobrescribe las páginas existentes; sin él, solo se añaden las que faltan.
+::* El directorio se lee {b}recursivamente{/b}; no pongas notas internas en el directorio importado.
+::* Los enlaces relativos {code}.md{/code} se reescriben como direcciones internas del sitio; las referencias entre directorios deben usar direcciones absolutas.
+
+Si añades {code}?view=nomenpagesraw{/code} a la dirección de una página, puedes ver el cuerpo sin renderizar; la salida es {code}text/plain{/code}. Los borradores solo están disponibles para quienes pueden editar.
+
+:: Historial
+
+Cada guardado deja una versión; el botón «Historial» de la esquina superior derecha de la página permite comparar y restaurar. En la página de historial, los administradores pueden eliminar versiones individuales y también vaciar todo el historial de la página;
+el cuerpo de la página no se ve afectado. Eliminar versiones queda registrado en el registro de actividad.
+
+:: Barra lateral
+
+{code}page_menus{/code} tiene dos modos:
+
+::* {code}manual{/code}: entradas escritas a mano en el panel (predeterminado en sitios antiguos).
+::* {code}auto{/code}: se genera a partir del árbol de slugs; los subdirectorios forman un grupo, y el grupo de la página actual se expande. Las páginas nuevas aparecen automáticamente.
+
+:: Datos
+
+Dos tablas que el plugin crea por sí mismo ({code}CREATE TABLE IF NOT EXISTS{/code}, sin necesidad de ejecutar migraciones): {code}pages{/code}, {code}page_menus{/code}.
+Tras una actualización, un sitio antiguo añade automáticamente las nuevas columnas de {code}page_menus{/code} en la primera visita.
+
+:: Notas detalladas
+
+La lista de direcciones, los detalles de importación, la frontera entre plantillas y skins y las limitaciones de las capacidades de Markdown: consulta
+{link:plugins/pages.md|Plugin oficial / Pages}.

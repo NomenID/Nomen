@@ -1,0 +1,223 @@
+<h1>דפי ניהול</h1>
+
+מעטפת הניהול היא אפליקציית Vue חד-עמודית; דפי התוספים עדיין {b}HTML שמוחזר מהשרת{/b}: הפרונטאנד מביא {code}{title, description, tabs, body}{/code} מ-{code}/api/admin/plugin/<slug>{/code} ומכניס את {code}body{/code} לפאנל. אז תוסף לא צריך להבין Vue; מספיק שיוציא HTML.
+
+:: רישום
+
+כתבו במניפסט:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+או כתבו קוד ב-{code}boot{/code} (שקול):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| שדה | תיאור |
+| --- | --- |
+| {code}title{/code} | שם הדף, כתוב כמשפט האנגלי המקורי; עובר דרך {code}t(){/code} בעת רינדור |
+| {code}description{/code} | שורת התיאור מתחת לשם הדף; עוברת גם דרך {code}t(){/code} |
+| {code}handler{/code} | מחזיר מחרוזת HTML |
+| {code}menu{/code} | מחרוזת = טקסט תפריט; {code}false{/code} = לא נכנס לתפריט, נגיש רק ישירות ב-{code}/admin/<slug>{/code} |
+| {code}group{/code} | שם קבוצת סרגל הצד; אם לא נכתב, מוצג יחד עם דפי הליבה באותו מישור |
+| {code}order{/code} | ככל שהמספר קטן יותר כך הדף מוקדם יותר; דפי הליבה משתמשים ב-10–30 |
+::end
+
+ה-slug יכול להכיל רק {code}a-z{/code}, {code}0-9{/code} ומקפים; אם נכתב שגוי תופיע רשומה בלוג והדף לא יירשם.
+
+:: טאבים
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+כשיש {code}tabs{/code}, {code}handler{/code} כבר לא בשימוש. הפרונטאנד מחליף טאבים על ידי שינוי {code}?tab=<id>{/code} והבאת JSON מחדש, אז ה-handler של כל טאב חייב להיות מסוגל לרנדר באופן עצמאי.
+
+:: טפסים
+
+הוסיפו {code}data-admin-ajax{/code} לטופס; את השליחה מטפלת המעטפת: היא שולחת POST אל ה-{code}action{/code} של הטופס, ואחרי הצלחה הפאנל מתעדכן אוטומטית.
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* אם רוצים קודם חלון אישור: {code}data-admin-confirm="Delete this bookmark?"{/code} (הטקסט עובר escape, אז כתבו את הטקסט ישירות).
+::* אם רוצים לחזור לדף ניהול אחרי הטיפול: שימו בטופס {code}<input type="hidden" name="_return" value="admin">{/code}, ותבדקו זאת בעצמכם בקונטרולר.
+::* {b}CSRF חובה{/b}: {code}Csrf::field(){/code} מוציא שדה נסתר; בפונקציית הטיפול {code}Csrf::verify(){/code}.
+::* קישורים אל {code}/admin/...{/code} מטופלים על ידי ה-SPA; לקישורים חיצוניים הוסיפו {code}target="_blank"{/code}.
+
+:: סגנונות
+
+הניהול מגיע עם סט מחלקות; השתמשו בהן ישירות, אל תעתיקו סט אחר:
+
+::table
+| מחלקה | שימוש |
+| --- | --- |
+| {code}a-card{/code} | מיכל כרטיס לבן |
+| {code}a-table{/code} | טבלה |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | כפתורים |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | בקרות טופס |
+| {code}a-field{/code} | עטיפה של תווית + בקרה |
+| {code}a-tabs{/code} | סרגל טאבים |
+| {code}a-empty{/code} | מצב ריק |
+::end
+
+צריכים CSS / JS נוסף:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+שני אלה מופקים רק בפריסת הניהול. הנתיבים יחסיים לשורש האתר, לא לתיקיית התוסף.
+
+:: שינוי דפי ניהול של הליבה
+
+כל רשימה בניהול פותחת {code}filter{/code}; תוספים יכולים להוסיף לנתונים (בלי להסיר את המשמעות של שדות הליבה):
+
+::table
+| הוק | מקבל | מוסיף |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | פריטי תפריט סרגל הצד | פריטי תפריט מותאמים (הסוג שלא נכנס לרג'יסטר {code}pages{/code}) |
+| {code}admin.dashboard.stats{/code} | מספרי הסטטיסטיקות של דף הסיכום | הפחתת חשבונות מיוחדים לפי קריטריוני האתר |
+| {code}admin.dashboard.cards{/code} | כרטיסי סטטיסטיקה של דף הסיכום | כרטיסי מונה משלו של התוסף |
+| {code}admin.dashboard.online{/code} | משתמשים מחוברים | סינון רשימת המחוברים |
+| {code}admin.dashboard.recent_logs{/code} | פעילות אחרונה | סינון הלוגים האחרונים |
+| {code}admin.dashboard.site{/code} | בלוק מידע האתר בדף הסיכום | השלמות כמו מצב ריצה, גרסה |
+| {code}admin.dashboard.news{/code} | כרטיס החדשות בדף הסיכום | הודעות / עדכונים משלו של התוסף |
+| {code}admin.dashboard.data{/code} | כל חבילת נתוני הסיכום | מפלט אחרון: שינוי שדות או פגינציה |
+| {code}admin.site_health.tests{/code} | רשימת בדיקות תקינות האתר | בדיקות תקינות משלו של התוסף |
+| {code}admin.users.query{/code} | שאילתת רשימת המשתמשים | הוספת {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | אפשרויות סינון של רשימת המשתמשים | הוספת אפשרויות סינון |
+| {code}admin.users.sorts{/code} | אפשרויות מיון של רשימת המשתמשים | הוספת דרכי מיון |
+| {code}admin.users.rows{/code} | שורות רשימת המשתמשים | עמודת נתונים לכל משתמש |
+| {code}admin.users.data{/code} | כל חבילת נתוני רשימת המשתמשים | מפלט אחרון: שינוי שדות או פגינציה |
+| {code}admin.user.detail{/code} | payload פרטי המשתמש | הוספת בלוק לדף הפרטים |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | רשימת אפליקציות / פרטים | כמו למעלה |
+| {code}admin.logs.rows{/code} | שורות יומן הפעילות | כמו למעלה |
+| {code}admin.settings.data{/code} | נתוני דף ההגדרות | הוספת מדור לדף ההגדרות |
+| {code}admin.settings.saved{/code} | ערכי הגדרות שנשמרו | שמירה או ניקוי מטמון בהתאם |
+| {code}admin.plugin.page.body{/code} | HTML של דף הניהול של התוסף | הוספת דברים לדפים של תוספים אחרים (נדיר) |
+::end
+
+::: שאילתת רשימת המשתמשים
+
+{code}admin.users.query{/code} מקבל {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code}, {code}limit{/code}, {code}offset{/code} ו-{code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code}, ומחזיר את אותו מבנה. {code}where{/code} הוא מערך של קטעי SQL, {code}params{/code} הם placeholders עם שם; {code}from{/code} ו-{code}order{/code} נשזרים ב-SQL כמו שהם, התוסף אחראי לבטיחותם. לסינון לפי טבלה קשורה השתמשו ב-{code}EXISTS{/code}, לא ב-JOIN של אחד-לרבים, אחרת סכום הפגינציה יוכפל. הוסיפו אפשרויות סינון ב-{code}admin.users.filters{/code}, ובשאילתה הוסיפו את ה-{code}where{/code} המתאים לפי {code}filter{/code}.
+
+::: פורמט בדיקות תקינות האתר
+
+כל פריט שמוסף ל-{code}admin.site_health.tests{/code}:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+את {code}label{/code} / {code}description{/code} מתרגם התוסף עצמו; הליבה רק מסווגת ומציגה.
+
+פריטי החדשות בדף הסיכום ({code}admin.dashboard.news{/code}) משתמשים ב-{code}{id, title, date, url, priority, summary}{/code}; {code}priority{/code} משתמש ב-{code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}, וזה משפיע רק על צבע התג.
+
+כשמוסיפים שדות ל-{code}admin.users.rows{/code} שימו לב: {b}אל תכניסו ערכים רגישים{/b}; רשימות הניהול מיוצאות ל-CSV.
+
+:: דוגמה מלאה
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+הכתובת של {code}save{/code} אינה דף {code}/admin/...{/code} אלא route POST רגיל, שנרשם ב-{code}boot{/code}:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+יעד ה-POST של טופס ניהול יכול להיות כל כתובת; {code}data-admin-ajax{/code} דורש רק להחזיר JSON.

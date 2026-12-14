@@ -1,0 +1,104 @@
+<h1>Publier un skin</h1>
+
+Un skin est un projet indépendant : son propre dépôt, son propre numéro de version, sa propre licence, sans lien avec le rythme de publication du cœur.
+
+:: Numéro de version
+
+{code}major.minor.patch{/code}, inscrit dans {code}version{/code} de {code}skin.json{/code} :
+
+::table
+| Partie | Quand la modifier |
+| --- | --- |
+| {code}patch{/code} | Changer les couleurs, corriger la maquette, remplacer des textes |
+| {code}minor{/code} | Ajouter des choses : nouveaux remplacements de modèles, nouvelles options de configuration, nouveaux partiels |
+| {code}major{/code} | La structure de la mise en page a changé, ou une mise en page des anciennes versions du cœur n'est plus prise en charge |
+::end
+
+:: Manifeste
+
+::code json
+{
+    "name": "Example",
+    "version": "1.0.0",
+    "description": "A calm paper-like skin with a narrow column",
+    "license": "Apache-2.0",
+    "author": ["Your Name"]
+}
+::end
+
+::* {code}description{/code} est le {b}texte d'origine en anglais{/b} ; au rendu il passe par {code}t(){/code}, et la traduction se trouve dans {code}i18n/<langue>.json{/code}.
+::* {code}license{/code} s'écrit avec un identifiant SPDX, conforme au texte intégral de {code}LICENSE{/code} dans le répertoire.
+::* {code}slug{/code} est simplement le nom du répertoire ; pas besoin de l'écrire dans le manifeste.
+
+:: Règles d'activation
+
+{code}config/skins.php{/code} :
+
+::code php
+return [
+    'default' => 'example',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+::* {code}default{/code} est le skin par défaut du site ; la variable d'environnement {code}DEFAULT_SKIN{/code} a priorité.
+::* {code}enabled{/code} est la liste des skins autorisés ; la page de réglages de l'utilisateur n'affiche que ceux-ci. Si la clé est absente, aucune restriction.
+::* {b}Si {code}default{/code} pointe vers un skin inexistant, on retombe automatiquement sur le premier skin disponible de la liste{/b} ; le site ne reste pas sur un écran blanc.
+::* Le choix de l'utilisateur a priorité : réglages du compte → cookie → défaut du site. Si l'administrateur change donc le skin par défaut, les utilisateurs existants continuent de voir celui qu'ils ont choisi.
+
+:: Installation
+
+Téléchargez le zip depuis Release, décompressez-le dans {code}skins/{/code} du site, vérifiez que {code}skins/example/skin.json{/code} existe ; puis écrivez {code}example{/code} dans {code}enabled{/code}.
+
+Le CSS / JS se place dans le dossier {code}assets/{/code} propre au skin ; le cœur le sert depuis {code}/skin-assets/example/{/code}, pas besoin de le copier dans {code}public/{/code}. Dans la mise en page, on génère l'adresse avec
+{code}Skins::assetUrl($self, 'file.css'){/code}.
+
+:: Avant la publication
+
+::code bash
+# 1. 清单能读
+php bin/nomen doctor
+
+# 2. 25 份词条齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find skins/example -name '*.php' -exec php -l {} \;
+::end
+
+Puis parcourez cette liste à la main, une fois :
+
+::* [ ] Page d'accueil (une fois dans chacun des trois modes)
+::* [ ] {code}/login{/code} {code}/register{/code} (les formulaires peuvent être envoyés)
+::* [ ] {code}/special/version{/code} {code}/special/lang{/code}
+::* [ ] {code}/dashboard{/code} {code}/settings{/code} après connexion (mise en page {code}app{/code})
+::* [ ] {code}/admin{/code} (mise en page {code}admin-app{/code})
+::* [ ] Mode clair / sombre, un passage chacun
+::* [ ] L'arabe, une fois pour le RTL
+::* [ ] Une fois à la largeur d'un téléphone
+
+:: Commit et publication
+
+::code bash
+git tag v1.0.0
+git push origin main --tags
+::end
+
+Dans les notes de Release, décrivez clairement les {b}changements visibles{/b} (« la page de connexion est passée à deux colonnes et s'empile sur écran étroit »), pas les titres des commits.
+Un skin n'a pas besoin de site de téléchargement dédié ; {code}git clone{/code} est la méthode d'installation.
+
+:: Distribution avec le paquet du cœur
+
+Parmi les skins officiels, seul {code}nomen-2026{/code} est actuellement distribué avec le paquet de publication ({code}nomen-ssr{/code} est passé en installation manuelle depuis le 2026-11-25). Pour qu'un skin tiers entre dans le paquet, il faut modifier
+{code}$bundledSkins{/code} dans {code}code-scripts/build-dist.php{/code} du cœur, et accepter que « chaque nouveau site l'embarque ». Ce n'est généralement pas conseillé : le skin est une question d'apparence ;
+il est plus adapté que l'administrateur fasse son propre clone.
+
+:: À revoir après une mise à jour du cœur
+
+Quand le cœur ajoute de nouvelles variables de mise en page, de nouveaux hooks ou de nouveaux modèles, le skin doit peut-être suivre. Après la mise à jour, repassez la liste ci-dessus, en vérifiant surtout :
+
+::* Si le meta en tête de page est toujours là (si le hook {code}layout.head{/code} a été modifié)
+::* Si les pages de plugins s'affichent toujours correctement (si la chaîne de recherche des modèles de plugins a changé)
+::* Si l'administration reste accessible (chemins des ressources de la mise en page {code}admin-app{/code})
+
+{b}Un skin cassé se remarque généralement de façon spectaculaire{/b} (un 500 sur tout le site ou tous les styles perdus) ; aussi le skin officiel doit être testé lors des mises à jour du cœur.

@@ -1,0 +1,102 @@
+<h1>Publier des extensions</h1>
+
+Le numéro de version, le README, la licence et le processus de publication d'une extension sont des choses indépendantes du noyau. Une mise à niveau du noyau ne devrait pas forcer l'extension
+à être mise à niveau avec lui, et une extension ne devrait pas supposer qu'elle est toujours publiée en synchronisation avec le noyau.
+
+:: Numéro de version
+
+{code}major.minor.patch{/code}, écrit dans {code}version{/code} du {code}plugin.json{/code} :
+
+::table
+| Position | Quand la changer |
+| --- | --- |
+| {code}patch{/code} | uniquement des corrections de bugs, des changements de texte, un changement de licence |
+| {code}minor{/code} | ajout de capacités (nouveaux hooks, nouvelles pages, nouvelles commandes) |
+| {code}major{/code} | changements incompatibles : clés de configuration supprimées, structure de table modifiée, exigence d'une version supérieure du noyau |
+::end
+
+{code}requires.Nomen{/code} suit : si tu utilises une interface qui n'existe que dans un noyau récent, remonte la limite minimale. {b}Mettre la limite un peu plus bas ne fait pas de mal{/b} ;
+la mettre trop haut revient à exclure d'anciens sites qui fonctionnent encore.
+
+:: Avant la publication
+
+::code bash
+# 1. 清单能读、插件能加载
+php bin/nomen plugins list
+
+# 2. 多语言齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find plugins/example -name '*.php' -exec php -l {} \;
+
+# 4. 两种数据库都试过迁移
+php bin/nomen plugins migrate example
+::end
+
+Le point 4 est facile à oublier : si correct que soit {code}.mysql.sql{/code}, la version SQLite peut avoir une différence de syntaxe ; si tu ne testes pas en local, tu attendras que les utilisateurs le signalent.
+
+:: Ce que le paquet doit contenir
+
+::code
+example/
+├── plugin.json        必须
+├── src/
+├── templates/         有页面就带
+├── layouts/           插件自带布局
+├── assets/            CSS / JS / 图片
+├── i18n/              25 份
+├── database/migrations/
+├── README.md          必须：写清这个插件干什么、装在哪、开了哪些地址
+├── LICENSE            必须：协议全文
+└── .git/              不要带进发布包
+::end
+
+La première section du {code}LICENSE{/code} écrit la déclaration propre de l'auteur, puis une ligne vide, puis le texte complet de la licence ; {code}license{/code} dans {code}plugin.json{/code} écrit l'identifiant SPDX, et les deux doivent correspondre.
+Les en-têtes des fichiers sources suivent le même schéma (l'habitude de ce dépôt est de sept lignes : copyright, licence, renvoi vers LICENSE, Source, Project).
+
+:: Ce que le README doit préciser
+
+::* Ce que fait l'extension, où elle s'installe ({code}enabled{/code} dans {code}config/plugins.php{/code})
+::* Quelles adresses elle ouvre : pages spéciales, points de montage, pages d'administration, routes
+::* Si elle crée des tables, quelles migrations elle a exécutées
+::* Quelles commandes elle enregistre
+::* Quelles extensions PHP elle nécessite, exigences sur la version du noyau
+::* Licence
+
+{b}Ne laisse pas la prochaine personne qui maintient le code deviner.{/b} C'est le seul point du contrat d'extension qui ne peut pas être vérifié automatiquement, mais c'est celui qui influence le plus la maintenance à long terme.
+
+:: Publication
+
+::code bash
+git tag v1.2.0
+git push origin main --tags
+::end
+
+Dans GitHub Release, écris ce qui a changé dans cette version (des changements que les utilisateurs peuvent ressentir, pas des titres de commits), et joins le zip ou le paquet de sources.
+Les extensions n'ont généralement pas besoin d'un site de téléchargement séparé : {code}git clone{/code} est la méthode d'installation.
+
+:: Distribution avec le paquet du noyau
+
+Si l'extension doit être distribuée avec le paquet de publication du noyau (actuellement six : {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code}),
+trois choses à faire :
+
+::# Ajouter le slug à {code}$bundledPlugins{/code} dans {code}code-scripts/build-dist.php{/code} du dépôt du noyau ;
+::# La liste par défaut de {code}enabled{/code} dans {code}config/plugins.php{/code} décide si elle est activée par défaut après l'installation — {b}sois prudent{/b}, l'activation par défaut signifie que chaque nouveau site reçoit une surface d'attaque
+   et une charge de maintenance supplémentaires ; {code}search{/code} est un exemple d'extension incluse mais désactivée par défaut ;
+::# Ajouter une ligne au tableau officiel des extensions dans {code}docs/plugins/index.md{/code}.
+
+La machine d'empaquetage clone ces extensions dans {code}plugins/{/code} avant d'empaqueter ; s'il en manque une, le script sort directement avec une erreur.
+
+:: Non distribué avec le paquet
+
+Une extension peut toujours être publiée uniquement dans son propre dépôt ; les utilisateurs la clonent dans {code}plugins/<slug>{/code} puis l'activent. Ainsi, le paquet du noyau ne grossit pas à cause de l'extension.
+L'extension officielle {code}quick-central-login{/code} est de ce type.
+
+:: Ne perds pas les données des utilisateurs lors de la mise à niveau
+
+::* Les migrations n'ajoutent que vers l'avant ; les fichiers déjà publiés ne sont pas modifiés.
+::* Renommer une clé de configuration doit lire en même temps l'ancienne clé ({code}Plugins::config(){/code} fusionne le fichier sur les valeurs par défaut, l'ancienne clé reste lisible),
+   et la supprimer dans la prochaine version majeure.
+::* Désinstaller une extension {b}n'est pas{/b} supprimer des tables. Que les données restent dans la base de données après que l'utilisateur a supprimé le répertoire est une bonne chose ; si tu veux vraiment nettoyer, fournis une commande {code}example:uninstall{/code}
+   et laisse l'utilisateur décider.

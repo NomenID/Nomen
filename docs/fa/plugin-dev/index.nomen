@@ -1,0 +1,127 @@
+<h1>نوشتن یک افزونه</h1>
+
+یک افزونه یک پوشه {code}plugins/<slug>/{/code} است که حاوی یک {code}plugin.json{/code} است. نصب آن کد هسته را لمس نمی‌کند: آن را در
+{code}plugins/{/code} بگذارید و با {code}php bin/nomen plugins enable <slug>{/code} فعالش کنید (این کار نام پوشه را در {code}enabled{/code} داخل {code}config/plugins.php{/code} می‌نویسد).
+
+این صفحه از مخزن اسکلت شروع می‌کند و گام به گام آن را به یک افزونه کاربردی تبدیل می‌کند. صفحات بعدی مانیفست، هوک‌ها، صفحه‌ها،
+صفحه‌های مدیریت، قالب‌ها، اسلات‌های فرانت‌اند، مهاجرت‌ها، API و پشتیبانی چندزبانه را پوشش می‌دهند.
+
+:: 1. گرفتن اسکلت
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+یا فقط یک نسخه از پوشه بردارید. اسکلت از قبل یک صفحه ویژه، یک هوک و یک شیوه‌نامه دارد:
+
+::code
+example/
+├── plugin.json            清单
+├── src/Plugin.php         boot + 钩子处理函数
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+فعالش کنید:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+این مرحله مهاجرت‌های خود افزونه را اجرا می‌کند، فراخوانی‌های {code}install{/code} / {code}enable{/code} مانیفست را صدا می‌زند و سپس {code}config/plugins.php{/code} را می‌نویسد. می‌توانید آرایه {code}enabled{/code} همان فایل را هم مستقیم ویرایش کنید — نتیجه یکسان است، فقط فراخوانی‌ها رد می‌شوند.
+
+به {code}/special/example{/code} بروید تا جدول کوچکی را که اسکلت به همراه دارد ببینید؛ صفحه ورود یک خط پیام در بالا می‌گیرد.
+
+::code bash
+php bin/nomen plugins list
+::end
+
+همه افزونه‌ها و سه حالت آن‌ها را فهرست می‌کند: {code}فعال{/code} / {code}غیرفعال{/code} / {code}فعال اما بارگذاری ناموفق{/code}. بالای ردیف ناموفق معمولاً یک خط دلیل هست، مانند {code}نیازمند Nomen >=1.5.0، فعلی 1.3.10{/code}.
+
+:: 2. وقتی درخواستی می‌رسد چه اتفاقی می‌افتد
+
+::# {code}public/index.php{/code} تابع {code}Plugins::boot(){/code} را صدا می‌زند.
+::# {code}enabled{/code} را از {code}config/plugins.php{/code} می‌خواند، ترتیب را بر اساس {code}requires.plugins{/code} مرتب می‌کند و سپس هر {code}plugins/<slug>/plugin.json{/code} را می‌خواند.
+::# {code}requires{/code} را اعتبارسنجی می‌کند (نسخه Nomen، افزونه‌های PHP، افزونه‌های وابسته). هر شرط برآورده‌نشده افزونه را حذف می‌کند، یک خط به {code}error_log{/code} می‌رود و چیزی روی صفحه نمایش داده نمی‌شود.
+::# پیشوند PSR-4 مربوط به {code}autoload{/code} را ثبت می‌کند، {code}hooks{/code}، {code}provides{/code}، {code}permissions{/code}، {code}settings{/code}، صفحه‌ها، نقاط اتصال، {code}assets{/code} و {code}schedule{/code} را متصل می‌کند و در پایان {code}boot{/code} را صدا می‌زند.
+::# مسیرهای هسته بعد از مسیرهای افزونه‌ها ثبت می‌شوند، پس افزونه‌ها نمی‌توانند ورودی‌هایی مثل {code}/login{/code} یا {code}/oauth/*{/code} را بازنویسی کنند.
+
+{code}boot{/code} در هر فرایند فقط یک بار اجرا می‌شود و برای ثبت مسیرها، صفحه‌های مدیریت و دستورهای CLI مناسب است. {b}نکنید{/b} در {code}boot{/code} کوئری پایگاه داده، ارسال ایمیل یا نوشتن لاگ — در هر درخواست اجرا می‌شود.
+
+:: 3. اولین تغییر: عوض کردن نام slug
+
+slug اسکلت {code}example{/code} است؛ عوض کردن آن به نام خودتان (مثلاً {code}bookmarks{/code}) چهار جا را لمس می‌کند:
+
+::table
+| مکان | چه چیزی را تغییر دهید |
+| --- | --- |
+| نام پوشه | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}، {code}description{/code}، پیشوند {code}autoload{/code} و نام کلاس‌ها در {code}boot{/code} و هوک‌ها |
+| {code}src/Plugin.php{/code} | خط {code}namespace Nomen\Plugin\Bookmarks;{/code} |
+| ثبت {code}Assets{/code} | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}، همراه با نام فایل منبع |
+::end
+
+قرارداد رایج برای پیشوند namespace این است: {code}Nomen\Plugin\<slug با حرف اول بزرگ>{/code}، با پوشه {code}src/{/code}. نام کلاس‌ها و فایل‌ها باید با هم مطابقت داشته باشند، وگرنه PSR-4 آن‌ها را پیدا نمی‌کند.
+
+:: 4. تغییر این صفحه
+
+تابع {code}renderStatus(){/code} در {code}src/Plugin.php{/code} یک رشته HTML برمی‌گرداند و هسته آن را داخل پوسته صفحه ویژه می‌گذارد:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<قالب>', $داده‌ها){/code} قالب {code}templates/status.php{/code} را رندر می‌کند و نتیجه را به‌صورت رشته برمی‌گرداند. داده‌ها به‌صورت آرایه انجمنی ارسال می‌شوند و مستقیم به‌عنوان متغیر در قالب استفاده می‌شوند (از {code}extract(){/code} عبور داده شده‌اند).
+
+همه خروجی‌های قالب‌ها باید escape شوند — این یک الزام سخت‌گیرانه است:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. عوض کردن متن یعنی عوض کردن فرهنگ لغت
+
+کلیدهای {code}t(){/code} {b}جمله‌های اصلی انگلیسی{/b} هستند، نه شناسه‌های کوتاه. {code}t('Bookmarks'){/code} در سایت انگلیسی همان‌طور که هست خروجی می‌دهد؛ در سایت چینی ترجمه {code}"Bookmarks"{/code} را در {code}i18n/zh-hans.json{/code} جستجو می‌کند و اگر نبود به جمله انگلیسی برمی‌گردد.
+
+پس اضافه کردن یک متن جدید دو کار دارد: در کد {code}t('English sentence.'){/code} بنویسید، سپس جمله را به {code}i18n/en.json{/code} (کلید = مقدار) و {code}i18n/zh-hans.json{/code} (کلید = ترجمه چینی) اضافه کنید. زبان‌های ناقص فقط به انگلیسی برمی‌گردند، بدون خطا.
+
+:: 6. اشکال‌زدایی
+
+::* {b}صفحه سفید / 500{/b}: لاگ خطای PHP را ببینید ({code}/www/wwwlogs/<دامنه>.error.log{/code}؛ محلی، خروجی {code}php -S{/code} را ببینید). ناموفق بودن بارگذاری افزونه لزوماً خطای مهلک نیست؛ {code}plugins list{/code} آن را نشان می‌دهد.
+::* {b}تغییرات اعمال نمی‌شوند{/b}: وقتی opcache روشن است و بررسی برچسب زمانی خاموش است، PHP-FPM را دوباره بارگذاری کنید؛ فایل‌های PHP ساده معمولاً بعد از ذخیره و رفرش کار می‌کنند.
+::* {b}مسیر 404 برمی‌گرداند{/b}: {code}Plugins::route(){/code} فقط داخل {code}boot{/code} کار می‌کند؛ حتی اگر نقطه اتصال در {code}plugin.json{/code} اعلام شده باشد، باید خودتان مسیرها را ثبت کنید.
+::* {b}هوک‌ها اجرا نمی‌شوند{/b}: اول با {code}php bin/nomen plugins list{/code} مطمئن شوید افزونه {code}فعال{/code} است، بعد ببینید نام کلاس و متد در {code}hooks{/code} مانیفست درست نوشته شده یا نه.
+
+:: 7. کارهایی که نباید انجام دهید
+
+::* {b}روی جدول‌های هسته ALTER نزنید.{/b} ساختار جدول‌های هسته API افزونه نیست و در ارتقاها تغییر می‌کند. برای ذخیره داده از جدول‌های خودتان استفاده کنید (ببینید {link:migrations.md|مهاجرت‌ها و دستورها}).
+::* {b}{code}vendor/{/code} را داخل پوشه افزونه نگذارید.{/b} وابستگی‌ها را در ریشه پروژه نصب کنید؛ افزونه فقط از autoloader استفاده می‌کند.
+::* {b}اسرار، توکن یا رمز عبور را در {code}ActivityLog{/code} یا متن اعلان‌ها ننویسید.{/b} ناحیه مدیریت و خروجی CSV هر دو آن‌ها را بیرون می‌آورند.
+::* {b}افزونه‌ها PHP با اختیارات کامل اجرا می‌کنند{/b}، معادل کد سایت. فقط افزونه‌هایی را نصب کنید که به آن‌ها اعتماد دارید.
+
+:: قدم بعدی
+
+::table
+| چه چیزی را می‌خواهید ببینید | بروید به |
+| --- | --- |
+| هر فیلد {code}plugin.json{/code} | {link:manifest.md|فیلدهای مانیفست} |
+| نوشتن توضیحات، ثبت سینتکس | {link:../nomencode.md|NomenCode} |
+| وصل شدن به هوک‌ها و تغییر رفتار | {link:hooks.md|هوک‌ها} |
+| افزودن صفحه، مسیر و ورودی عمومی | {link:pages-and-routes.md|صفحه‌ها و مسیرها} |
+| افزودن صفحه‌های مدیریت | {link:admin-pages.md|صفحه‌های مدیریت} |
+| اتصال UI به صفحه‌های فرانت‌اند | {link:ui-slots.md|اسلات‌های فرانت‌اند} |
+| قالب‌ها و منابع ایستا | {link:templates-and-assets.md|قالب‌ها و منابع} |
+| ساخت جدول، اجرای مهاجرت، ثبت دستور | {link:migrations.md|مهاجرت‌ها و دستورها} |
+| فعال‌سازی، غیرفعال‌سازی، حذف نصب، ارتقا | {link:lifecycle.md|چرخه عمر} |
+| افزودن ماژول به {code}/nomen-api{/code} | {link:api.md|API سایت} |
+| پشتیبانی چندزبانه | {link:i18n.md|پشتیبانی چندزبانه} |
+| انتشار | {link:release.md|انتشار} |
+::end

@@ -1,0 +1,58 @@
+<h1>Recherche</h1>
+
+La recherche est un plugin fourni avec le paquet ({code}plugins/search/{/code}) et {b}non activé par défaut{/b}. Elle recherche dans les pages publiées du plugin Pages ; les brouillons n'apparaissent pas.
+
+:: Activer
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} est le point de montage ; il peut aussi être modifié depuis les « Points d'accès » dans la zone d'administration.
+
+:: Moteurs
+
+::table
+| {code}engine{/code} | Description |
+| --- | --- |
+| {code}db{/code} (par défaut) | Effectue un {code}LIKE{/code} sur la table {code}pages{/code} ; les correspondances de titre passent en premier. Rien à installer |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | Comme OpenSearch ; la configuration s'écrit dans la section {code}elasticsearch{/code} |
+::end
+
+Quand le moteur externe est injoignable, il {b}retombe automatiquement sur {code}db{/code}{/b} ; seule une ligne est écrite dans le journal et le champ de recherche ne renvoie pas de 500.
+
+:: Construire l'index
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} n'a pas besoin de construire d'index. {code}--fresh{/code} a une fenêtre (d'abord vider, puis remplir) ; comment les gros sites obtiennent zéro interruption, voir
+{link:integrate/search-backends.md|Backends de recherche}.
+
+:: Interface
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+Renvoie {code}total{/code}, {code}engine{/code}, {code}results{/code} depuis {code}query.search{/code} ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: Détails
+
+Options de configuration, cache, segmentation des mots chinois, fenêtre de reconstruction : voir {link:plugins/search.md|Plugin officiel / Search} et
+{link:integrate/search-backends.md|Backends de recherche}.

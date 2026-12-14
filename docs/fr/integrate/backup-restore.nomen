@@ -1,0 +1,119 @@
+<h1>Sauvegarde et restauration</h1>
+
+La sauvegarde couvre deux volets : {b}la base de données{/b} et {b}les fichiers{/b}. S'il en manque un, la restauration reste possible, mais on perd des choses — sans la base, tous les comptes sont perdus ; sans les fichiers, les avatars, les justificatifs
+et la configuration du site sont perdus.
+
+:: Ce qu'il y a dans la base de données
+
+Tables à sauvegarder impérativement : {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}.
+
+Reconstructibles : {code}cache_items{/code} (cache), {code}plugin_migrations{/code} (journal des migrations ; s'il est perdu, les migrations seront relancées).
+
+:: Ce qu'il y a dans les fichiers
+
+::table
+| Chemin | Que se passe-t-il s'il est perdu |
+| --- | --- |
+| {code}config/installed.php{/code} | Les informations d'installation, les identifiants de la DB et le pepper sont tous perdus, le site est directement inutilisable |
+| {code}.env{/code} | Les surcharges d'environnement disparaissent, retour aux valeurs par défaut (peut ressembler à une « configuration réinitialisée ») |
+| {code}data/{/code} | Clé privée OIDC, sauvegardes, fichiers de cache ; {b}perdre la clé privée OIDC équivaut à changer de clé{/b}, tous les id_token déjà émis ne seront plus vérifiables |
+| {code}public/assets/avatars/{/code} | Les avatars des utilisateurs |
+| {code}public/assets/recovery/{/code} | Les justificatifs des tickets de restauration |
+| {code}public/assets/develops/{/code} | L'icône du site et les icônes des fournisseurs |
+| {code}config/plugins/*.json{/code} | Configuration des plugins (chemins des points de montage, etc.) |
+| {code}config/skins.php{/code} | Le choix du skin |
+::end
+
+{code}vendor/{/code} et {code}public/assets/dist/{/code} ne sont pas à sauvegarder — ils sont déjà dans le paquet de version.
+
+:: Utiliser la CLI
+
+::code bash
+php bin/nomen backup                  # 默认写到 data/backups/
+php bin/nomen backup /tmp/nomen-bak    # 指定目录
+::end
+
+Seule la base de données est exportée ; avec MySQL on obtient un fichier {code}.sql{/code}, avec SQLite un fichier {code}.sqlite{/code}. Les fichiers vous préviennent : « ils contiennent tous les comptes du site et les hachages de mots de passe, ne les placez pas dans un répertoire web ».
+
+Restauration :
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <文件> --yes      # 不再问确认
+::end
+
+La restauration {b}écrase les données existantes{/b}, donc arrêtez d'abord le site, ou au moins arrêtez les écritures.
+
+:: Sauvegarde manuelle (plus sûr)
+
+La CLI ne gère que la base ; sur le serveur, c'est plutôt ce jeu de commandes qui est utilisé :
+
+::code bash
+# 1. 库
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. 文件（排除不用备的）
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code} permet à InnoDB d'exporter un instantané cohérent sans verrouiller les tables, {b}ne le retirez pas{/b}.
+::* Les fichiers de sauvegarde {b}ne doivent jamais être placés dans le web root{/b}, un fichier {code}.sql{/code} peut être téléchargé directement.
+::* Dès la fin de l'export, regardez la taille : un {code}.sql{/code} de quelques Ko est quasiment vide (identifiants faux, mauvais nom de base).
+
+:: Sites SQLite
+
+{code}database/nomen.sqlite{/code} est {b}un fichier unique{/b} ; il suffit de le copier, mais assurez-vous qu'aucune écriture n'est en cours :
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+Utilisez {code}.backup{/code} plutôt que {code}cp{/code} — copier avec {code}cp{/code} une base en cours d'écriture peut donner un résultat incohérent.
+
+:: Exercice de restauration
+
+Une sauvegarde sans exercice de restauration, c'est comme pas de sauvegarde. {b}Une fois par trimestre, faites l'exercice dans un environnement de test{/b} :
+
+::# Créez une nouvelle base vide et importez le fichier {code}.sql{/code}.
+::# Pointez la section {code}db{/code} de {code}config/installed.php{/code} vers elle (ou copiez tout le site).
+::# Ouvrez la page d'accueil et confirmez qu'elle s'ouvre.
+::# Connectez-vous une fois avec un compte connu — {b}ce pas révèle si le pepper correspond{/b}. Si le pepper est incorrect, toutes les vérifications de mot de passe échouent.
+::# Ouvrez {code}/special/version{/code} et vérifiez que le numéro de version correspond au jour de la sauvegarde.
+
+Le pas 4 est le plus souvent négligé : la base est sauvegardée mais pas les fichiers, ou le pepper dans {code}installed.php{/code} n'est pas le même que celui des hachages de mots de passe en base,
+le site s'ouvre mais personne ne peut se connecter.
+
+:: L'ordre de la restauration
+
+::code
+1. 停站点（或维护模式）
+2. 恢复文件（先不动 config/installed.php，除非它也是从备份里恢复）
+3. 恢复数据库
+4. 清缓存（data/cache/ 或后台清）
+5. php bin/nomen upgrade        # 备份可能比代码旧，跑一遍迁移
+6. 起站点，验首页 / 登录 / 版本页
+::end
+
+Le pas 5 ne peut pas être sauté : la sauvegarde date de la semaine dernière, le code date d'aujourd'hui, il peut y avoir de nouvelles migrations entre les deux. {code}upgrade{/code} les comblera.
+
+:: Copies hors site et conservation
+
+::* Conservez au moins trois copies : en local, sur une autre machine et en stockage d'objets.
+::* La politique de conservation se définit selon « combien de temps on mettrait à découvrir le pire cas » ; l'habitude est 7 jours de sauvegardes quotidiennes + 4 semaines de hebdomadaires + 12 mois de mensuelles.
+::* {b}Les sauvegardes doivent être chiffrées{/b}. Elles contiennent tous les comptes du site et les hachages de mots de passe ; un hachage reste un hachage, mais s'il fuit avec le pepper, c'est une catastrophe.
+::* Le nom du fichier de sauvegarde porte une date, ne réécrivez pas le même fichier.
+
+:: Liste de contrôle
+
+::* [ ] Base de données et fichiers sauvegardés
+::* [ ] {code}config/installed.php{/code} et {code}.env{/code} dans la sauvegarde
+::* [ ] {code}data/{/code} (y compris la clé privée OIDC) dans la sauvegarde
+::* [ ] Le répertoire d'upload dans la sauvegarde
+::* [ ] La sauvegarde hors du web root
+::* [ ] Exercice de restauration fait, connexion possible
+::* [ ] Une copie hors site de la sauvegarde existe

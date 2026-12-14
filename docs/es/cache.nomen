@@ -1,0 +1,158 @@
+<h1>Caché</h1>
+
+El caché es una capa de aceleración, no un almacenamiento de datos. {b}Si el caché se cae, las páginas no deberían dar error — solo se vuelven más lentas.{/b}
+
+:: Los cuatro backends
+
+Administración "Ajustes" → "Caché":
+
+::table
+| Valor | Descripción |
+| --- | --- |
+| {code}auto{/code} (predeterminado) | Redis cuando esté disponible, si no, archivos |
+| {code}redis{/code} | fuerza Redis; pasa a archivos cuando no está disponible |
+| {code}file{/code} | archivos, en {code}data/cache/{/code} |
+| {code}db{/code} | la tabla de base de datos {code}cache_items{/code} |
+::end
+
+El número de base de datos de Redis proviene de {code}redis.db{/code} en {code}config/app.php{/code}; {code}REDIS_DB{/code} en {code}.env{/code} lo sobrescribe. Cuando varios programas comparten un mismo Redis,
+{b}asigna una base de datos distinta a cada sitio{/b}: con el mismo número de base, incluso prefijar las claves solo evita borrados accidentales — no impide que
+{code}SCAN{/code} / {code}DBSIZE{/code} vean las claves del otro.
+
+Los plugins pueden registrar sus propios controladores:
+
+::code php
+\Nomen\Src\Cache::registerDriver('memcached', static fn() => new MyDriver());
+::end
+
+Un controlador implementa {code}Nomen\Src\Cache\Driver{/code} ({code}get{/code} / {code}put{/code} / {code}forget{/code}; un fallo devuelve {code}null{/code}). Para admitir el vaciado con un clic desde la administración,
+implementa también {code}flush(){/code} de {code}Nomen\Src\Cache\Flushable{/code} — {b}borrando solo tus propias claves{/b}.
+
+:: Cadena de respaldo
+
+::code
+backend seleccionado → file → none
+::end
+
+Cada respaldo escribe una línea {code}[cache] ... no disponible{/code} en el registro de errores. {code}none{/code} no es un estado de error: todo funciona con normalidad, solo que hace una consulta real cada vez.
+
+{b}Por qué volver a archivos en lugar de rendirse{/b}: el caché de archivos no tiene dependencias externas y casi nunca se cae. Cuando Redis se cae, el sitio no debería caerse con él.
+
+:: Qué se almacena en caché ahora
+
+::table
+| Contenido | Clave | TTL |
+| --- | --- | --- |
+| Página de versión {code}/special/version{/code} | {code}special:version:<locale>{/code} | 60 segundos |
+| Comprobación de la "última versión estable" | {code}update_check.latest{/code} | 30 minutos |
+| Lista de páginas de Pages | {code}pages:v<generación>:all:<public\|drafts>{/code} | 10 minutos |
+| HTML del contenido de Pages + índice | {code}pages:md:v<versión>:<hash del contenido>{/code} | 7 días |
+| Resultados de búsqueda (con el plugin search instalado) | {code}search:<sha1>{/code} | {code}cache_ttl{/code}, 300 segundos por defecto |
+::end
+
+La página de versión tiene que leer los manifiestos de plugins / skins y los archivos de licencia; 60 segundos de caché bastan para frenar los escaneos repetidos. {b}La clave lleva la locale{/b}:
+antes faltaba, y al cambiar de idioma toda la página se volvía inglesa (corregido en 1.3.5).
+
+El caché del contenido de Pages se indexa por el {b}hash del contenido{/b}: cambiar un carácter crea una clave nueva, y la entrada antigua expira sola.
+
+:: Invalidación al cambiar el contenido
+
+Cada creación, edición, borrado, importación y cambio del menú de directorio de Pages llama a {code}Cache::bump('pages'){/code}: el número de generación sube en uno, y
+todas las claves antiguas que coinciden con {code}pages:v<generación>:*{/code} dejan de acertar de inmediato — no hace falta buscarlas una por una. La TTL es solo una red de seguridad.
+
+Los plugins que cacheen "un conjunto de datos que caduca entero con un cambio" deberían hacer lo mismo:
+
+::code php
+$key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
+$items = Cache::remember($key, 600, static fn(): array => Store::items($id));
+
+// Después del cambio de datos
+Cache::bump('bookmarks');
+::end
+
+:: Vaciar el caché
+
+Administración "Ajustes" → "Caché" → "Vaciar caché". Solo se borran las claves bajo {b}el prefijo de este sitio{/b}:
+
+::* Archivos: borrar {code}data/cache/*.cache{/code}
+::* Base de datos: vaciar {code}cache_items{/code}
+::* Redis: sacar con {code}SCAN{/code} los {code}nomen:cache:<hash del sitio>:*{/code} y borrarlos — {b}no {code}FLUSHDB{/code}{/b}, otros programas pueden compartir la misma base de datos
+
+Si el backend de un controlador de plugin no implementa {code}Flushable{/code}, la administración avisa de que no se admite, en lugar de fingir que se vació.
+
+Operaciones equivalentes desde la línea de comandos:
+
+::code bash
+# Caché de archivos
+rm -rf data/cache/*
+
+# Redis: solo el prefijo de este sitio (el número de base está en REDIS_DB en .env)
+redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<hash del sitio>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
+::end
+
+¿Cuándo hay que vaciar:
+
+::* Tras una actualización, la página de versión sigue mostrando el número antiguo (esperar 60 segundos también vale).
+::* Cambiaron los manifiestos de plugins / skins pero la página de versión no cambió.
+::* Se cambió el backend de caché; el caché de archivos antiguo ya no se lee (puedes borrar {code}data/cache/{/code} manualmente).
+
+:: Tamaño y reclamación
+
+El caché no debería tumbar el sitio por "llenarse". Cada capa tiene su propio límite:
+
+::table
+| Backend | Reclamación |
+| --- | --- |
+| {code}file{/code} | cada escritura tiene 1/50 de probabilidad de hacer limpieza: primero se borran los caducados; si supera {code}file_max_mb{/code}, se borran los más antiguos primero hasta el 80 % |
+| {code}db{/code} | las filas caducadas se limpian al escribir; las entradas de más de 8 MB directamente no se cachean |
+| {code}redis{/code} | cada entrada tiene TTL y Redis la caduca; las de más de 8 MB directamente no se cachean |
+::end
+
+{b}La {code}maxmemory-policy{/code} de Redis es un parámetro a nivel de instancia: no mira prefijos ni bases de datos.{/b} Si la instancia está en {code}noeviction{/code},
+todas las escrituras fallan cuando la memoria se llena (una escritura de caché que falla es un miss; una escritura de sesión que falla es desloguearte). El prefijo garantiza "al vaciar solo borramos lo nuestro",
+pero no "al llenarse solo expulsa lo nuestro". En una instancia compartida, pon la política en {code}volatile-lru{/code}
+(expulsar solo claves con TTL), o levanta una instancia de Redis aparte para este sitio.
+
+:: Configuración
+
+::table
+| Elemento | Ubicación |
+| --- | --- |
+| Elección del backend | {code}site_settings.cache.backend{/code}, administración "Ajustes" |
+| Límite del caché de archivos | {code}cache.file_max_mb{/code} en {code}config/app.php{/code} (predeterminado 64), o la variable de entorno {code}CACHE_FILE_MAX_MB{/code} |
+| Conexión Redis | la sección {code}redis{/code} de {code}config/app.php{/code}, {code}REDIS_*{/code} en {code}.env{/code} |
+| Directorio del caché de archivos | {code}data/cache/{/code} |
+::end
+
+Cuando falla la conexión a Redis, las sesiones también hacen respaldo ({code}[Session] Redis no disponible, respaldo a almacenamiento de archivos{/code}); ambas cosas se juzgan de forma independiente.
+
+:: Usarlo en plugins
+
+::code php
+use Nomen\Src\Cache;
+
+$value = Cache::remember('bookmarks:top', 300, static fn() => Store::top(10));
+::end
+
+Cuatro reglas:
+
+::* {b}Dale a las claves suficiente prefijo y dimensión{/b} ({code}bookmarks:top{/code}, no {code}top{/code}). Varios plugins comparten un mismo espacio de caché.
+::* {b}Fija la TTL según "cuánto tiempo se aceptan datos viejos"{/b}, no "cuanto más largo, mejor".
+::* {b}No metas en caché lo que debe estar en vivo{/b}: saldos, comprobaciones de permisos y contadores de límite de peticiones no deberían pasar por el caché.
+::* {b}Cuando un conjunto caduca junto, usa {code}generation{/code} / {code}bump{/code}{/b}; no llames {code}forget{/code} uno a uno al guardar — olvidar uno es basura persistente.
+
+:: Trampas
+
+::* {b}Locale ausente en la clave{/b}: los sitios multilingües sufren errores del tipo "página entera en inglés", y son difíciles de reproducir (hay que cambiar de idioma para verlos).
+::* {b}Mezclar Redis y archivos{/b}: tras cambiar de backend las claves antiguas no se leen; no cuentes con que "volver atrás todavía acierta".
+::* {b}Tratar el caché como almacenamiento{/b}: lo que un vaciado elimina no debe usarse como fuente de datos.
+::* {b}Dos cachés escribiendo cada una una copia{/b}: no cachees los mismos datos una vez en el núcleo y otra en el plugin — la lógica de invalidación acabará descuadrándose.
+
+:: Lista de comprobación
+
+::* [ ] Producción usa Redis o {code}auto{/code}
+::* [ ] Cada programa en un mismo Redis usa una base de datos distinta
+::* [ ] La política de una instancia Redis compartida no es {code}noeviction{/code}
+::* [ ] Al vaciar solo se borra el prefijo de este sitio
+::* [ ] Todas las claves escritas por plugins tienen prefijo y TTL
+::* [ ] El directorio de caché está monitorizado (el caché de archivos tiene límite, pero el disco en sí también hay que vigilarlo)

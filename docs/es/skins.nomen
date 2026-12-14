@@ -1,0 +1,57 @@
+<h1>Skins</h1>
+
+Un skin decide el aspecto del sitio; no toca el enrutamiento ni los datos. Un skin es un directorio {code}skins/<slug>/{/code} más un {code}skin.json{/code}.
+
+:: Activar y elegir
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: lo que ven los visitantes sin sesión; la variable de entorno {code}DEFAULT_SKIN{/code} tiene prioridad.
+::* {code}enabled{/code}: lo que los usuarios pueden elegir en la página de ajustes. Omitir la clave entera significa sin restricción.
+::* Cuando {code}default{/code} apunta a un skin inexistente, cae automáticamente al primer skin utilizable de la lista.
+::* Gana la elección del usuario: ajustes de la cuenta → cookie {code}nomen_skin{/code} → predeterminado del sitio.
+
+:: Los tres layouts deben existir
+
+::table
+| Layout | Se usa para |
+| --- | --- |
+| {code}default{/code} | Todas las páginas renderizadas directamente |
+| {code}app{/code} | La zona de aplicación tras iniciar sesión (cáscara Vue) |
+| {code}admin-app{/code} | El área de administración (cáscara Vue) |
+::end
+
+{b}El núcleo no tiene layout de respaldo{/b}: un layout ausente solo cae al layout homónimo del skin predeterminado; si este skin es el propio predeterminado, esa página da 500 directamente.
+
+:: Skins oficiales
+
+::table
+| Skin | Posicionamiento | Instalación |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | Predeterminado: fondo de cielo estrellado, páginas de autenticación estilo tarjeta | Incluido |
+| {link:skins/nomen-ssr.md|nomen-ssr} | Ligero: sin cielo estrellado, texto primero, columna estrecha | Instalación manual |
+::end
+
+Desde 2026-11-25, {code}nomen-ssr{/code} ya no se distribuye con el paquete de versión; si lo necesitas, clónalo manualmente en {code}skins/nomen-ssr/{/code}.
+
+Ambos usan el {code}public/css/style.css{/code} del núcleo; los skins no traen hoja de estilos propia — los colores se cambian mediante variables CSS.
+
+:: Escribir el tuyo
+
+Empieza por el esqueleto: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| Tema | Documentación |
+| --- | --- |
+| Directorio, instalación, primeros cambios | {link:skin-dev/index.md|Escribir un skin} |
+| Responsabilidades de los layouts y llamadas necesarias | {link:skin-dev/layouts.md|Layouts} |
+| Orden de búsqueda al sobrescribir plantillas | {link:skin-dev/templates.md|Sobrescrituras de plantillas} |
+| Variables CSS, claro/oscuro, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Recursos estáticos} |
+| Reglas de publicación y activación | {link:skin-dev/release.md|Publicar un skin} |
+::end

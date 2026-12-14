@@ -1,0 +1,57 @@
+<h1>Skins</h1>
+
+Un skin décide de l'apparence du site ; il ne touche ni au routage ni aux données. Un skin est un dossier {code}skins/<slug>/{/code} plus un {code}skin.json{/code}.
+
+:: Activer et choisir
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code} : ce que voient les visiteurs déconnectés ; la variable d'environnement {code}DEFAULT_SKIN{/code} a priorité.
+::* {code}enabled{/code} : ce que les utilisateurs peuvent choisir dans la page de réglages. Omettre la clé entière signifie aucune restriction.
+::* Quand {code}default{/code} pointe vers un skin inexistant, on retombe automatiquement sur le premier skin utilisable de la liste.
+::* Le choix de l'utilisateur l'emporte : réglages du compte → cookie {code}nomen_skin{/code} → défaut du site.
+
+:: Les trois mises en page doivent exister
+
+::table
+| Mise en page | Utilisée pour |
+| --- | --- |
+| {code}default{/code} | Toutes les pages rendues directement |
+| {code}app{/code} | La zone d'application après connexion (coquille Vue) |
+| {code}admin-app{/code} | La zone d'administration (coquille Vue) |
+::end
+
+{b}Le noyau n'a pas de mise en page de secours{/b} : une mise en page manquante ne retombe que sur la mise en page homonyme du skin par défaut ; si ce skin est lui-même le skin par défaut, cette page renvoie directement 500.
+
+:: Skins officiels
+
+::table
+| Skin | Positionnement | Installation |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | Défaut : fond de ciel étoilé, pages d'authentification façon carte | Inclus |
+| {link:skins/nomen-ssr.md|nomen-ssr} | Léger : pas de ciel étoilé, texte d'abord, colonne étroite | Installation manuelle |
+::end
+
+Depuis le 2026-11-25, {code}nomen-ssr{/code} n'est plus distribué avec le paquet de version ; si besoin, clonez-le manuellement dans {code}skins/nomen-ssr/{/code}.
+
+Les deux utilisent le {code}public/css/style.css{/code} du noyau ; les skins ne fournissent pas de feuille de style propre — les couleurs se changent via des variables CSS.
+
+:: Écrire le vôtre
+
+Partez du squelette : {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| Sujet | Documentation |
+| --- | --- |
+| Dossier, installation, premiers changements | {link:skin-dev/index.md|Écrire un skin} |
+| Rôles des mises en page et appels requis | {link:skin-dev/layouts.md|Mises en page} |
+| Ordre de recherche pour écraser les gabarits | {link:skin-dev/templates.md|Écrasements de gabarits} |
+| Variables CSS, clair/sombre, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Ressources statiques} |
+| Règles de publication et d'activation | {link:skin-dev/release.md|Publier un skin} |
+::end

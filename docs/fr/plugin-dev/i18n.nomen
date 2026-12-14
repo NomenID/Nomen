@@ -1,0 +1,116 @@
+<h1>Support multilingue</h1>
+
+Les textes d'interface du site passent par un même mécanisme : {b}la clé est la phrase anglaise d'origine{/b} ; à l'exécution, on cherche dans le dictionnaire de la langue du visiteur et, si rien n'est trouvé, la phrase d'origine s'affiche.
+Le cœur fournit 25 langues ({code}locales/*.json{/code}) ; les entrées d'un plugin vont dans son propre {code}i18n/{/code}.
+
+:: Comment l'écrire dans le code
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+Dans les modèles :
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+Trois règles :
+
+::# {b}Les clés sont des phrases anglaises complètes{/b}, pas des identifiants. Écrire {code}'Bookmarks'{/code}, pas {code}'bookmarks.title'{/code}.
+   Le traducteur reçoit la phrase elle-même et comprend de quoi il s'agit sans le code.
+::# {b}Les espaces réservés s'écrivent {code}{:nom}{/code}{/b} et les arguments se passent sous forme de tableau associatif. {code}--check{/code} vérifie que les espaces réservés de l'original et de la traduction concordent ; sinon, il signale une erreur.
+::# {b}Le contenu du dictionnaire doit être échappé{/b}. {code}t(){/code} renvoie le texte d'origine et certaines clés contiennent {code}<a>{/code} (le cœur aussi), donc n'enveloppez pas le tout dans {code}htmlspecialchars(){/code} ;
+   ce qui doit être échappé, ce sont les arguments interpolés et les entrées de l'utilisateur.
+
+{code}{:sitename}{/code} est remplacé automatiquement par le nom du site ; les points d'appel ne le passent pas, et à la traduction, ne le traduisez pas non plus.
+
+:: Le dictionnaire du plugin
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+Le format est du JSON plat :
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+L'ordre de recherche à l'exécution : {b}le dictionnaire du cœur{/b} pour la langue courante → {b}le dictionnaire du plugin{/b} pour la langue courante → le dictionnaire anglais du cœur → le dictionnaire anglais du plugin → la phrase d'origine.
+Les clés du plugin n'écrasent donc pas les clés homonymes du cœur, et il n'y a pas besoin de dupliquer les entrées que le cœur possède déjà.
+
+:: Les textes du manifeste comptent aussi comme clés
+
+Les {code}description{/code}, {code}specialPages.title{/code} et {code}adminPages.title{/code} / {code}description{/code} de {code}plugin.json{/code} passent tous par {code}t(){/code} au rendu,
+donc ce sont aussi des clés et ils doivent entrer dans le dictionnaire :
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: Les 25 fichiers : s'il en manque un, ça passe au rouge
+
+{code}extract.php{/code} scanne les appels {code}t('...'){/code} et les textes du manifeste dans le répertoire du plugin, puis exige que {code}i18n/{/code} contienne {b}un fichier pour chaque langue et chaque clé dans chacun{/b}.
+Les langues non traduites peuvent être remplies en anglais pour l'instant, mais les fichiers ne peuvent pas manquer.
+
+Le flux minimal pour ajouter un nouveau texte :
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} n'est validé que s'il affiche {code}Vérification réussie : N domaines, M clés, tous les fichiers de langue complets.{/code} Il signale aussi :
+
+::table
+| Message | Signification |
+| --- | --- |
+| {code}[manquant] présent dans le code, absent du en du cœur{/code} | Une clé nouvelle n'a pas été ajoutée à {code}en.json{/code} |
+| {code}[orphelin] présent dans le en du cœur, introuvable dans le code{/code} | Le texte a changé mais la vieille clé reste ; supprimez-la une fois confirmé |
+| {code}[entrée manquante] <langue> <clé>{/code} | Ce fichier de langue n'a pas cette entrée |
+| {code}[espaces réservés incohérents]{/code} | L'original a {code}{:name}{/code} et la traduction non (ou l'inverse) |
+::end
+
+{b}Ne retouchez pas la formulation des vieilles clés au passage.{/b} Modifier une clé, c'est toucher aux 25 fichiers de langue et casser la correspondance avec les traductions. Les modifications se font sur des clés nouvelles ;
+marquez les vieilles comme orphelines puis supprimez-les.
+
+:: Les limites du scan
+
+{code}extract.php{/code} ne reconnaît que {b}les arguments littéraux{/b} :
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+Donc ne construisez pas les textes avec des variables ; écrivez directement des littéraux. Pour les interfaces d'administration figées en chinois, avec {code}tIn('zh-hans', ...){/code}, gardez le deuxième argument comme une simple variable.
+
+:: Front-end et points d'entrée autonomes
+
+::* Le dictionnaire du front-end vient de {code}/i18n/<langue>{/code} ; le cœur fournit aussi les entrées du {code}i18n/{/code} du plugin, et {code}t(){/code} fonctionne comme d'habitude dans Vue / JS.
+::* Les points d'entrée autonomes comme l'assistant d'installation utilisent {code}nomen_install_t(){/code} ; les clés restent des phrases anglaises d'origine.
+::* Les clés des modèles d'e-mail sont collectées séparément dans {code}src/EmailTemplate.php{/code}, pas scannées comme des points d'appel ordinaires.
+
+:: À ne pas faire
+
+::* {b}Ne lisez pas {code}locales/{/code} dans un plugin.{/b} Ce sont des fichiers du cœur ; le chemin et le format peuvent changer ; utilisez {code}t(){/code}.
+::* {b}Ne branchez pas la logique selon la langue.{/b} Pour « le site chinois affiche A, le site anglais affiche B », utilisez des clés différentes avec {code}t(){/code}, pas {code}if (locale === 'zh-hans'){/code}.
+::* {b}Ne mettez pas l'entrée de l'utilisateur directement dans les clés.{/b} Les clés sont fixes ; les arguments passent par {code}{}{/code}.

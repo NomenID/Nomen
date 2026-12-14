@@ -1,0 +1,58 @@
+<h1>Tâches planifiées</h1>
+
+Une ligne crontab sur le serveur appelle le noyau chaque minute ; ce qui s'exécute réellement est décidé par l'intervalle que chaque tâche déclare pour elle-même.
+
+:: Configuration
+
+Ajoutez une ligne au crontab, en remplaçant le chemin par la racine du site :
+
+::code bash
+* * * * * php /www/wwwroot/example.org/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+Panneau BT : Tâches planifiées → Script Shell → une fois par minute, commande {code}php /www/wwwroot/.../bin/nomen schedule run{/code}.
+La version PHP choisie dans le panneau doit correspondre à celle du site ; quand la commande {code}php{/code} n'est pas dans le PATH, écrivez le chemin complet
+({code}/www/server/php/83/bin/php{/code}).
+
+Après la configuration, attendez une minute — dans le panneau d'administration, « Paramètres → Tâches planifiées », l'heure du battement s'affiche ; s'il n'a pas tourné, il indique quand a eu lieu le dernier battement.
+
+:: Que se passe-t-il sans configuration
+
+Le site continue de fonctionner normalement. Sans cron, les tâches ne s'exécutent pas à l'heure : le sitemap de Pages revient à un calcul à la demande, et les tâches enregistrées par les plugins exigent que l'administrateur du site
+clique sur « Exécuter maintenant » dans le panneau d'administration. Les fonctionnalités ne disparaissent pas sans cron — elles deviennent juste obsolètes.
+
+:: D'où viennent les tâches
+
+::* Noyau : {code}core.tick{/code}, une fois par minute, ne fait rien en soi — son {code}last_run_at{/code} est le signal de santé du cron.
+::* Noyau : {code}update.check{/code} est appelé toutes les heures, mais s'il vérifie réellement, c'est {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) dans {link:auto-update.md|Mise à jour automatique} qui en décide ; interrupteur du panneau éteint, il ne fait que vérifier, sans installer.
+::* Plugins : enregistrent un hook {code}schedule.tasks{/code} ; voir {link:../hooks/index.md|Référence des hooks}.
+
+Les id des tâches contiennent des points ({code}pages.sitemap{/code}) ; pour un même id, le premier enregistré l'emporte, et les tâches du noyau ne peuvent pas être évincées par les plugins.
+
+:: Voir l'état / exécuter manuellement
+
+::code bash
+php bin/nomen schedule list
+::end
+
+Il liste l'intervalle de chaque tâche, la dernière / prochaine heure d'exécution, le nombre d'échecs et la ligne crontab à ajouter.
+Le panneau d'administration « Paramètres → Tâches planifiées » affiche les mêmes données ; « Exécuter maintenant » met seulement la tâche en file pour le prochain battement — il ne l'exécute pas dans la requête web.
+
+:: Comportement
+
+::* Avant de s'exécuter, il prend une ligne de verrou dans {code}scheduled_tasks{/code}, détenue au maximum 10 minutes ; si deux processus démarrent dans la même minute, un seul s'exécute.
+::* Un {code}schedule run{/code} dure au plus 45 secondes ; les tâches restantes attendent la minute suivante ({code}NOMEN_SCHEDULE_BUDGET{/code} est modifiable).
+::* Une tâche en échec n'enregistre que {code}last_error{/code} et le nombre d'échecs — elle n'est pas désactivée automatiquement et ne fait pas échouer le site.
+::* Les tâches manquées ne sont pas rattrapées : après une journée d'arrêt, une tâche s'exécute une fois puis se recalibre selon son propre intervalle.
+::* {code}daily_at{/code} est calculé dans le fuseau horaire de PHP ({code}date_default_timezone_get(){/code}), pas en UTC.
+
+:: La table
+
+{code}scheduled_tasks{/code}, créée par {code}php bin/nomen upgrade{/code}. Les colonnes de temps sont des horodatages Unix.
+Pour mettre une tâche en pause temporairement, mettez son {code}next_run_at{/code} très loin dans le futur (disons un an) — le battement ne comble que les lignes manquantes, il ne modifie pas cette valeur ;
+supprimer toute la ligne fait que le prochain battement la recrée, traitée comme « échue maintenant ».
+
+:: Relation avec la file des e-mails
+
+Les relances des e-mails de notification passent toujours par le processus résident {code}scripts/mail-drain.php{/code} (voir la section « E-mail » de {link:../install.md|la documentation d'installation}),
+pas par ce planificateur.

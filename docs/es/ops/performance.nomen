@@ -1,0 +1,140 @@
+<h1>Rendimiento y capacidad</h1>
+
+El costo de una solicitud se concentra en cuatro cosas: el arranque de PHP y la carga del framework, las consultas a la base de datos, las plantillas y los hooks, y los servicios externos (Redis / búsqueda / SMTP).
+Optimice en ese orden; el beneficio va de mayor a menor.
+
+:: Primero, mida
+
+::code bash
+# 单次请求耗时（排除网络）
+curl -s -o /dev/null -w '%{time_total}\n' -H 'Host: example.com' http://127.0.0.1/login
+
+# 数据库：哪些查询最慢
+mysql -e "SELECT * FROM performance_schema.events_statements_summary_by_digest
+          ORDER BY SUM_TIMER_WAIT DESC LIMIT 10\G"
+::end
+
+Registro de consultas lentas de la base de datos (MySQL):
+
+::code sql
+SET GLOBAL slow_query_log = 'ON';
+SET GLOBAL long_query_time = 0.5;
+::end
+
+:: opcache
+
+PHP debe analizar todos los archivos en cada solicitud. Con opcache, el resultado de la compilación queda en la memoria; {b}es la mejora con mejor relación costo-beneficio{/b}.
+
+::code ini
+opcache.enable=1
+opcache.memory_consumption=192
+opcache.max_accelerated_files=20000
+opcache.validate_timestamps=1
+opcache.revalidate_freq=2
+::end
+
+{code}validate_timestamps=1{/code} significa que los cambios de archivos surten efecto en un máximo de 2 segundos; {b}no hace falta reload al desplegar{/b}.
+Si lo desactiva ({code}=0{/code}), el rendimiento mejora un poco, pero hay que recargar PHP-FPM tras cada cambio de código; si se olvida, es el clásico «lo cambié y no se ve».
+
+::code bash
+php -i | grep opcache
+::end
+
+:: Redis
+
+Las sesiones y la caché pueden vivir en Redis. Si Redis se cae, se vuelve a los archivos, pero las escrituras concurrentes de la caché de archivos se bloquean entre sí esperando locks; con mucha concurrencia la diferencia es notable.
+
+::code bash
+redis-cli -n <REDIS_DB> info stats | grep -E 'keyspace_hits|keyspace_misses'
+::end
+
+Si la tasa de aciertos se mantiene por debajo del 80 %, el diseño de las claves de caché tiene un problema (TTL demasiado corto, claves demasiado fragmentadas); añadir más caché no sirve.
+
+Si comparte la instancia de Redis, ajuste {code}maxmemory-policy{/code} a {code}volatile-lru{/code}. {code}noeviction{/code} rechaza directamente la escritura cuando la memoria está llena:
+si la caché no puede escribir, es solo un fallo; {b}si la sesión no puede escribir, el usuario se desloguea{/b}. Cada sitio usa un {code}REDIS_DB{/code} distinto; no se amontonen en la misma base.
+
+:: Base de datos
+
+::table
+| Problema | Síntoma | Solución |
+| --- | --- | --- |
+| Falta de índice | Las páginas de lista se vuelven más lentas hacia el final | Crear un índice según {code}WHERE{/code} / {code}ORDER BY{/code} |
+| {code}LIKE '%palabra%'{/code} | Búsqueda lenta (motor predeterminado del plugin de búsqueda) | Con más de 10.000 páginas, pasar a Meilisearch |
+| {code}COUNT(*){/code} en tablas grandes | Total de paginación lento | Cachear el total, o cambiar a «hay más» |
+| Consultas N+1 | Cientos de consultas en páginas de lista | Traerlo todo de una vez con un {code}IN (...){/code} |
+::end
+
+Compruebe si el índice se está usando:
+
+::code sql
+EXPLAIN SELECT * FROM pages WHERE slug = 'start'\G
+::end
+
+Si {code}type{/code} es {code}ALL{/code}, es un escaneo completo de la tabla.
+
+:: Disco: la lectura aleatoria y la lectura/escritura secuencial son dos cosas distintas
+
+Dos discos en la misma máquina: la escritura secuencial puede ser rápida en ambos, {b}pero la lectura aleatoria puede diferir decenas de veces{/b}:
+
+::table
+| Escenario | Dónde ponerlo |
+| --- | --- |
+| Registros, respaldos, archivos | El disco lento da igual (escritura secuencial) |
+| Base de datos, índice de búsqueda | Debe ir al disco rápido (lectura aleatoria intensiva) |
+::end
+
+Datos medidos: al poner el índice de Meilisearch en el disco lento, la misma consulta pasó de {b}60ms a 9645ms{/b}; al volver al disco rápido, regresó de inmediato a 46ms.
+
+Para medir la velocidad real de un disco ({b}es obligatorio {code}iflag=direct{/code}{/b}; si no, se lee la caché de páginas y ambos discos parecen rapidísimos):
+
+::code bash
+dd if=/dev/sdX of=/dev/null bs=1M count=200 iflag=direct
+::end
+
+No confíe en {code}/sys/block/*/queue/rotational{/code}: en las máquinas virtuales ese valor suele estar invertido.
+
+:: Memoria
+
+{b}No juzgue por el {code}used{/code} de {code}free{/code} ni por la suma de RSS de {code}ps{/code}{/b}: las bibliotecas compartidas y opcache se cuentan dos veces, y el número queda inflado dos o tres veces.
+
+::code bash
+# 真实占用：每个进程的 Pss 累加
+for f in /proc/*/smaps_rollup; do awk '/^Pss:/{s+=$2} END{print s}' "$f"; done \
+  | awk '{t+=$1} END{print t/1024 " MB"}'
+
+# 压力：看 avg300，不是看瞬时
+cat /proc/pressure/memory
+::end
+
+{code}full avg300{/code} por encima de 10 es cuando de verdad hay tensión. Si el uso de swap es alto pero {code}so{/code} en {code}vmstat{/code} es 0, solo son páginas frías del pico histórico;
+{b}no las limpie con {code}swapoff -a{/code}{/b} — si la memoria disponible no alcanza para esas páginas, se produce un OOM directo.
+
+:: Concurrencia
+
+{code}pm.max_children{/code} de PHP-FPM define el límite de concurrencia. Valor de referencia:
+
+::code
+max_children ≈ 可用内存(MB) / 单进程实际占用(MB) - 余量
+::end
+
+La ocupación real por proceso se calcula con Pss (no con RSS). Demasiado grande → se agota la memoria; demasiado pequeño → las solicitudes se ponen en cola (502 / 504).
+
+:: Artefactos del frontend
+
+{code}public/assets/dist/{/code} contiene el JS/CSS ya compilado. Viene en el paquete de la versión; no hace falta compilar en el sitio.
+
+::* Si cambia el código fuente de {code}frontend/{/code}, debe ejecutar {code}npm run build{/code}.
+::* Los recursos estáticos llevan {code}?v={/code}; al cambiarlos hay que cambiar el número de versión.
+::* No excluya {code}dist/{/code} del respaldo pensando «se puede reconstruir, no importa» — en el servidor no está instalado node, no se puede reconstruir.
+
+:: Referencia de capacidad
+
+::table
+| Escala | Recomendación |
+| --- | --- |
+| Cientos de usuarios, miles de páginas | Una máquina 2C4G + SQLite o MySQL; la caché de archivos alcanza |
+| Decenas de miles de usuarios, cien mil páginas | 4C8G + MySQL + Redis, Meilisearch para la búsqueda (en disco rápido) |
+| Más arriba | Base de datos y búsqueda en máquinas separadas, con un CDN delante |
+::end
+
+{b}Primero mida, luego escale{/b}. Añadir memoria y pasar a un disco rápido suele ser más eficaz que cambiar la arquitectura, y «pasar a microservicios» no aporta nada a esta escala.

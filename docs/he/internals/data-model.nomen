@@ -1,0 +1,140 @@
+<h1>מודל הנתונים</h1>
+
+30 טבלאות, כשהמרכזית שבהן היא {code}users{/code}. בין הטבלאות {b}אין אילוצי מפתח זר{/b}; יחסי ההפניה מתוחזקים בשכבת היישום — כך שמחיקת משתמש, העברת מסד נתונים או הזנת נתוני בדיקה לא נתקלים באילוצים,
+והמחיר הוא ששורות יתומות צריך לנקות לבד.
+
+:: חשבונות
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+בנוסף, להרשאות יש טבלת {code}group_rules{/code}: עקיפות הרשאה שנרשמו בדף "הרשאות" שבפאנל הניהול (קבוצה × יכולת = היתר / דחייה), המקושרות ל־{code}user_groups{/code} לפי שם הקבוצה,
+ואינן תלויות במשתמש ספציפי.
+
+כמה נקודות שקל להיתקל בהן:
+
+::* {code}users.email{/code} הוא {b}שדה ישן{/b}; הנתונים האמיתיים של ריבוי האימיילים נמצאים ב־{code}user_emails{/code}. כדי לבדוק "האם יש אימייל מאומת" צריך להסתכל על שני הצדדים.
+::* {code}users.unid{/code} הוא ULID בן 26 תווים, ו־{b}רק הוא חשוף כלפי חוץ{/b}; {code}users.id{/code} נשאר מפתח ראשי אוטו־אינקרמנטלי, ותוספים ו־hooks מקבלים תמיד int.
+::* {code}email_verified{/code} מתייחס רק לאימייל הראשי. לחשבונות ילדים שאין להם אימייל משלהם, האימות עובר דרך אישור הורה ({code}FamilyHelper::guardianConfirmed(){/code}).
+::* מכשירים נרשמים "כשנראו", לא לפי רשימת היתרים: {code}trusted_at{/code} משפיע רק על החלטת המדיניות של אימות דו־שלבי.
+
+:: זהויות צד־שלישי ו־sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+{code}user_app_subjects{/code} הוא המפתח ל־OIDC: {b}{code}sub{/code} נוצר לפי אפליקציה{/b}, כך שאותו משתמש מקבל sub שונה בכל אפליקציה, ואי אפשר לקשר משתמשים בין אפליקציות דרך sub.
+אל תשלחו את {code}users.id{/code} לצד המחובר.
+
+זהות צד־שלישי עם אימייל מאומת מתמזגת אוטומטית לחשבון עם אותו אימייל; אם האימייל לא אומת או שלא סופק, נוצר חשבון חדש.
+
+:: הפלטפורמה הפתוחה
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+בטבלאות הטוקנים {b}אין טקסט גלוי{/b}. הטקסט הגלוי מוחזר לאפליקציה רק בפעם היחידה שבה הוא מונפק; אם הוא אבד אחר כך, אפשר רק להנפיק הרשאה מחדש.
+
+:: משפחה ושחזור
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+ב־{code}account_recovery_requests{/code} נשמר טוקן שחזור חד־פעמי (גיבוב) ונתיב חומרי ההוכחה. אחרי שהבקשה מאושרת בבדיקה,
+נשלח קישור חד־פעמי תקף ל־7 ימים, שמתבטל אחרי שימוש אחד.
+
+:: תפעול האתר
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+{code}cache_items{/code} ו־{code}plugin_migrations{/code} הם {b}ניתנים לאיבוד{/b}: ניקוי מטמון לא פוגע בעסק, ואם רשומות ההגירה אבדו, הפקודה הבאה של
+{code}plugins migrate{/code} תרוץ שוב (לכן סקריפטי ההגירה צריכים להיות ניתנים להרצה חוזרת, או לוודא שהם לא רצו בעבר).
+
+:: מה חייבים לגבות
+
+::table
+| טבלה | מה קורה אם היא אבדה |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | כל החשבונות נעלמים |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | האימות הדו־שלבי והזיהוי הביומטרי של המשתמשים מתבטלים לחלוטין, ונשאר רק מסלול השחזור |
+| {code}oauth_clients{/code} | כל הצדדים המחוברים מתבטלים מיד |
+| {code}site_settings{/code} | הגדרות הפאנל חוזרות לערכי ברירת המחדל של {code}config/{/code} |
+| {code}activity_logs{/code} / {code}notifications{/code} | ההיסטוריה אבדה, אבל העסק לא מושפע |
+::end
+
+אובדן של {code}cache_items{/code} / {code}plugin_migrations{/code} כמעט לא מורגש.
+
+:: שיקולי התכנון של UNID
+
+המפתח הראשי נשאר int אוטו־אינקרמנטלי: שינוי המפתח הראשי יחייב שינוי של כל הטבלאות המקושרות, חוזי התוספים ופרמטרי ה־hooks — הרסני מדי. לכן נוספה עמודה נפרדת {code}unid{/code}:
+
+::* ב־{code}schema.sql{/code} של התקנה חדשה היא {code}NOT NULL{/code}, ונוצרת במפורש על ידי קוד ההוספה ({code}Unid::generate(){/code}).
+::* אתרים ותיקים מקבלים את העמודה ה{b}ניתנת לריק{/b} דרך הגירה, ו־{code}Unid::backfill(){/code} שב־{code}php bin/nomen upgrade{/code} ממלא אותה בקבוצות (500 שורות בכל קבוצה).
+::* ה־URLs, הלוגים וה־CSV בפאנל משתמשים ב־UNID; התוספים עדיין מקבלים int.
+
+לאילו טבלאות יש {code}unid{/code}: {code}users{/code}, {code}activity_logs{/code}, {code}account_recovery_requests{/code}, {code}family_groups{/code}.
+לשאר הטבלאות לא מוסיפים, כי הן לא חושפות מספרים כלפי חוץ.
+
+:: שני סוגי מסדי הנתונים
+
+{code}database/schema.sql{/code} (MySQL/MariaDB) ו־{code}database/schema.sqlite.sql{/code} (SQLite) {b}מתוחזקים במקביל{/b},
+וגם סקריפטי ההגירה מגיעים בזוגות ({code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code}).
+
+בעת כתיבת SQL שימו לב להבדלים בין השניים:
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | אין |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + אימות בשכבת היישום |
+::end
+
+בשינוי מבנה טבלה יש {b}לעדכן את שתי הגרסאות{/b}, ולהריץ את שתיהן מקומית לפני המסירה. CI מריץ רק SQLite ({code}tests/run.php{/code}), ואת שגיאות התחביר של MySQL
+צריך לבדוק מקומית.
+
+:: שאילתות
+
+תוספים ששואלים את הטבלאות שלהם מקבלים PDO דרך {code}Database::getInstance(){/code}, ועוקבים אחרי הדרייבר של האתר:
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+שלושה כללים:
+
+::* {b}תמיד להשתמש ב־prepared statements{/b} — אל תשרשרו קלט משתמש לתוך SQL.
+::* אל תשאלו את המסד בתוך לולאה (הסוג שרץ שוב לפני שסיים את הפעם הקודמת); או שתשלוף הכל בפעם אחת עם {code}IN (...){/code}, או שתשתמש במטמון.
+::* לעמוד בטבלאות גדולות השתמשו ב־{code}WHERE id < :last ORDER BY id DESC LIMIT n{/code}, לא ב־{code}LIMIT offset, n{/code} — ככל שמעמיקים לדפים הבאים זה נהיה איטי יותר.

@@ -1,0 +1,46 @@
+<h1>סקינים רשמיים</h1>
+
+כולם מאגרים עצמאיים ברישיון Apache-2.0. {code}nomen-2026{/code} מגיע עם החבילה; {code}nomen-ssr{/code} עבר להתקנה ידנית החל מ־2026-11-25:
+
+::table
+| סקין | תפקיד | התקנה |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | סקין ברירת מחדל: רקע כוכבים, דפי אימות בסגנון כרטיסים | כלול בחבילה |
+| {link:nomen-ssr.md|nomen-ssr} | קל משקל: ללא כוכבים, פלט PHP טהור, קריאה בעמודה צרה | התקנה ידנית |
+::end
+
+התקנת {code}nomen-ssr{/code}: clone אל {code}skins/nomen-ssr/{/code}, ואז הוסיפו את {code}nomen-ssr{/code} ל־{code}enabled{/code} בתוך {code}config/skins.php{/code}.
+
+:: הפעלה ומעבר
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: הסקין שרואים מבקרים שלא נכנסו לחשבון; משתנה הסביבה {code}DEFAULT_SKIN{/code} מקבל עדיפות.
+::* {code}enabled{/code}: אלה שמשתמשים יכולים לבחור בדף ההגדרות. השמטת המפתח כולו משמעותה ללא הגבלה.
+::* כאשר {code}default{/code} מצביע על סקין שאינו קיים, חוזרים אוטומטית לסקין הזמין הראשון ברשימה.
+
+הבחירה של המשתמש קודמת לברירת המחדל של האתר: הגדרות חשבון ← קובץ cookie {code}nomen_skin{/code} ← ברירת המחדל של האתר. לכן שינוי הסקין המוגדר כברירת מחדל {b}לא משפיע על משתמשים קיימים{/b}.
+
+:: מבנה משותף
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+כל הסגנונות עושים שימוש חוזר ב־{code}public/css/style.css{/code} של הליבה; הסקין עצמו לא כולל קבצי CSS — שינוי צבעים נעשה דרך משתני CSS, לא על ידי דריסת גיליונות סגנון.
+
+:: כתיבת סקין משלך
+
+ראו {link:../skin-dev/index.md|כתיבת סקין} ומאגר השלד
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

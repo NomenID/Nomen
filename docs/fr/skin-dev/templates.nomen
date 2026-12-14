@@ -1,0 +1,112 @@
+<h1>Surcharge des modèles</h1>
+
+La façon qu'a le skin de changer l'apparence est de {b}placer un fichier du même nom{/b}. Quand le noyau rend {code}login{/code}, il cherche d'abord dans le dossier du skin : s'il trouve le vôtre, il l'utilise ; sinon, il utilise celui du noyau.
+
+:: Ordre de recherche
+
+{code}Response::view('login', $data){/code} :
+
+::# du skin actuel {code}skins/<skin>/templates/login.php{/code}
+::# du skin par défaut {code}skins/<default>/templates/login.php{/code}
+::# du noyau {code}templates/login.php{/code}
+
+Les modèles de plugins ({code}@<slug>/<name>{/code}) ont un niveau de plus :
+
+::# skin actuel {code}skins/<skin>/templates/@example/list.php{/code}
+::# skin par défaut {code}skins/<default>/templates/@example/list.php{/code}
+::# le plugin lui-même {code}plugins/example/templates/list.php{/code}
+
+Ainsi le skin peut {b}uniformiser aussi l'apparence des modèles de plugins{/b} — c'est la clé qui permet de maintenir séparément plugins et skins.
+
+:: Que surcharger
+
+::table
+| Ce que vous voulez changer | Surcharge | Remarques |
+| --- | --- | --- |
+| Disposition de la page de connexion | {code}templates/login.php{/code} | Les noms des champs du formulaire et {code}action{/code} ne doivent pas changer, sinon la connexion casse |
+| Page d'inscription | {code}templates/register.php{/code} | Idem |
+| Page d'accueil | {code}templates/home.php{/code} | S'il s'agit seulement de la disposition, il est plus simple de changer le titre et les boutons depuis « Page d'accueil » dans le panneau d'administration |
+| Enveloppe des pages spéciales | {code}templates/special.php{/code} | Utilisée par la page de version et la page de licence |
+| Les quatre pages de récupération de compte | {code}templates/recovery*.php{/code} | Les quatre forment un groupe ; si vous en changez une, changez-les toutes |
+::end
+
+Les variables disponibles dans chaque modèle sont décrites dans la {link:../templates/index.md|Référence des modèles} — celle-ci est générée depuis tous les points d'appel de {code}Response::view(){/code}, donc plus fiable qu'une liste écrite à la main.
+
+:: Les variables sont fournies par l'appelant
+
+Les variables du modèle proviennent du tableau de {code}Response::view('login', [...]){/code} ; le skin ne peut pas réclamer une variable supplémentaire de nulle part. Pour donner une variable de plus au modèle, il faut modifier le code du noyau — donc {b}quand vous surchargez un modèle, utilisez les variables d'origine telles quelles{/b}, n'en ajoutez pas vous-même.
+
+Un exemple concret (variables de {code}templates/login.php{/code}) :
+
+::code php
+/**
+ * @var string $error
+ * @var bool $success
+ * @var string $redirect_to
+ * @var bool $requireCaptcha
+ * @var array $failedMethods
+ * @var array $methods
+ */
+::end
+
+Quand vous changez la disposition, conservez toutes ces variables et ne touchez qu'à la structure HTML et aux classes.
+
+:: Enveloppe de la page et hiérarchie du contenu
+
+Le layout ({code}layouts/{/code}) s'occupe de l'enveloppe, le modèle ({code}templates/{/code}) du contenu. Ce sont deux choses distinctes :
+
+::* Changer seulement l'en-tête et le pied de page → toucher au layout
+::* Changer seulement l'intérieur d'une page → toucher au modèle
+::* Changer les couleurs → toucher aux variables CSS (voir {link:assets.md|Ressources statiques})
+
+Vous pouvez aussi copier tout le HTML de la page dans le modèle et laisser dans le layout seulement {code}$content{/code}, cela fonctionne ; mais alors, quand le noyau met à jour le layout (par exemple en ajoutant un nouveau meta), vous restez en arrière. {b}S'il suffit de modifier le layout, ne copiez pas le modèle.{/b}
+
+:: Les trois modes de la page d'accueil
+
+La page d'accueil n'est pas un modèle fixe ; cela dépend de la configuration de « Page d'accueil » dans le panneau d'administration :
+
+::table
+| Mode | Rendu |
+| --- | --- |
+| Par défaut | {code}templates/home.php{/code} |
+| Page Pages spécifiée | {code}templates/home-page.php{/code} (le contenu vient du contenu de la page) |
+| {code}config/home-*.php{/code} | {code}templates/home-custom.php{/code} (enveloppe ; le contenu est renvoyé par ce fichier) |
+::end
+
+Surcharger {code}home.php{/code} n'affecte que le premier mode. Si l'administrateur du site change de mode, votre surcharge ne s'applique plus — c'est un comportement attendu, pas un bug.
+
+:: Les partials propres au skin
+
+Le skin peut avoir ses propres {code}partials/{/code} et les utiliser dans le layout directement avec {code}require{/code} :
+
+::code php
+<?php require __DIR__ . '/../partials/header-ad.php'; ?>
+::end
+
+{b}Les partials que vous n'avez pas l'intention de surcharger peuvent être écrits ainsi sans problème{/b} ; mais si vous voulez que ce partial puisse lui aussi être remplacé par un autre skin (par exemple si vous faites une famille de skins), placez-le dans {code}templates/{/code} et récupérez-le avec {code}Skins::template(){/code} :
+
+::code php
+<?php require \Nomen\Src\Skins::template('_site_sky'); ?>
+::end
+
+Les deux partials publics du noyau ({code}_lang_picker{/code}, {code}_mobile_menu{/code}) utilisent exactement cette méthode ; les skins peuvent les surcharger et les plugins peuvent les réutiliser.
+
+:: Ne modifiez pas les fichiers du noyau
+
+{code}templates/{/code} et {code}public/css/{/code} appartiennent au noyau ; si vous les modifiez dans le skin, ils seront écrasés à la prochaine mise à jour. Toutes les modifications vont dans le dossier du skin :
+
+::code
+skins/example/
+├── layouts/
+├── templates/
+├── partials/
+├── i18n/
+└── assets/          由 /skin-assets/example/ 发出
+::end
+
+:: Liste de contrôle
+
+::* [ ] Aucune variable ne manque dans les modèles surchargés
+::* [ ] {code}method{/code} / {code}action{/code} des formulaires, noms des champs et champ CSRF sont intacts
+::* [ ] Les trois modes de la page d'accueil ont chacun été testés une fois
+::* [ ] En revenant au skin par défaut, le site fonctionne toujours normalement (la surcharge n'a donc pas pollué le noyau)

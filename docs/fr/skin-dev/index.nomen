@@ -1,0 +1,102 @@
+<h1>Écrire un skin</h1>
+
+Un skin décide de l'apparence du site ; il ne touche ni au routage ni aux données. Un skin est un répertoire {code}skins/<slug>/{/code} contenant un {code}skin.json{/code}.
+
+Cet article part du squelette. Les articles suivants traitent des layouts, des surcharges de templates, des ressources statiques et de la publication.
+
+:: 1. Obtenir le squelette
+
+::code bash
+git clone https://github.com/NomenID/skin-skeleton skins/example
+::end
+
+Le squelette contient les trois layouts, le fragment de pied de page et deux entrées :
+
+::code
+example/
+├── skin.json
+├── layouts/
+│   ├── default.php     普通页面（首页、登录、文档、特殊页）
+│   ├── app.php         登录后的应用区（Vue 单页外壳）
+│   └── admin-app.php   后台（Vue 单页外壳）
+├── partials/footer.php
+├── i18n/               25 份词条
+└── LICENSE
+::end
+
+Activation :
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+Pour en faire l'apparence par défaut d'un nouveau site, mets aussi {code}default{/code} sur {code}example{/code}. Le choix personnel de l'utilisateur est stocké dans {code}users.skin{/code} ;
+les visiteurs non connectés utilisent {code}default{/code}.
+
+:: 2. Il faut les trois layouts
+
+::table
+| Layout | Qui l'utilise |
+| --- | --- |
+| {code}default{/code} | Toutes les pages "rendues directement" : accueil, connexion, inscription, documentation, pages spéciales, pages de plugins |
+| {code}app{/code} | La zone applicative après connexion (tableau de bord, réglages, messages) ; le contenu est le point de montage de la SPA Vue |
+| {code}admin-app{/code} | L'administration, également une SPA Vue |
+::end
+
+{b}S'il en manque un, pas de repli sur le cœur{/b} (le cœur n'a pas de layouts) : on retombe seulement sur le layout homonyme du {b}skin par défaut{/b}. Si ce skin est lui-même le skin par défaut,
+la page renvoie un 500 direct. Écris donc les trois, même si {code}app{/code} / {code}admin-app{/code} ne font que copier le squelette.
+
+:: 3. À quoi un skin a le droit de toucher
+
+::table
+| Il peut | Il ne peut pas |
+| --- | --- |
+| Modifier layouts, couleurs et typographie | Modifier le routage ou la logique de traitement des POST |
+| Surcharger n'importe quel template du cœur | Contourner le CSRF |
+| Surcharger les templates de plugins pour qu'ils suivent l'apparence du site | Partir du principe qu'un plugin est forcément installé |
+| Ajouter son propre CSS / JS | Faire des calculs de données métier dans les templates |
+::end
+
+Les templates de skin sont du PHP {code}require{/code} directement, {b}soit des permissions de code du site{/b}. Installer un skin tiers demande la même prudence que d'installer un plugin tiers.
+
+:: 4. Première modification
+
+Modifie le bloc {code}<header>{/code} dans {code}layouts/default.php{/code} et tu verras l'effet : il suffit de sauvegarder et d'actualiser, sans purger de cache.
+
+Les couleurs se règlent par variables CSS, pas une à une :
+
+::code css
+:root {
+    --color-bg: #fbfaf7;
+    --color-bg-secondary: #f3f0e9;
+    --color-text: #23262d;
+    --color-border: #e5e1d8;
+    --color-primary: #2f6b5f;
+}
+::end
+
+Les noms de variables suivent ceux du cœur dans {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
+{code}--color-border{/code} / {code}--color-primary{/code}, etc. ; la liste complète figure dans {link:assets.md|Ressources statiques}). {b}Ne modifie pas les fichiers CSS du cœur{/b} : tous les skins les partagent.
+
+:: 5. Vérification
+
+::* Ouvrir une fois chacune : accueil, {code}/login{/code}, {code}/register{/code}, {code}/w/*{/code} (seulement si Pages est installé), {code}/special/version{/code}.
+::* Après connexion, aller dans {code}/dashboard{/code} et {code}/settings{/code} — ils utilisent le layout {code}app{/code}.
+::* Aller dans {code}/admin{/code} — il utilise le layout {code}admin-app{/code}.
+::* Ouvrir une fois sur mobile ; la navigation et les tableaux cassent le plus facilement.
+::* Passer une fois en arabe pour voir si le RTL s'inverse mal.
+
+:: 6. Avant de commencer, lis d'abord ces trois articles
+
+::table
+| Ce que tu veux voir | Où |
+| --- | --- |
+| Quels hooks régler dans les layouts, quelles variables existent | {link:layouts.md|Layouts} |
+| L'ordre de recherche des surcharges de templates | {link:templates.md|Surcharge de templates} |
+| Où vont les CSS / JS, comment sont générées les URL de ressources | {link:assets.md|Ressources statiques} |
+| Les règles de publication et d'activation | {link:release.md|Publication} |
+::end

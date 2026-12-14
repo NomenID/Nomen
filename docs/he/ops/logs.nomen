@@ -1,0 +1,107 @@
+<h1>יומנים וניטור</h1>
+
+כשמשהו מתקלקל, הדבר הכי שווה הם היומנים. היומנים של Nomen מגיעים בשלוש שכבות: nginx, PHP-FPM והאפליקציה.
+
+:: איפה הם נמצאים
+
+::table
+| יומן | מיקום (פאנל BT) | תוכן |
+| --- | --- | --- |
+| גישת nginx | {code}/www/wwwlogs/<domain>.log{/code} | לכל בקשה: IP, UA, קוד סטטוס, זמן |
+| שגיאת nginx | {code}/www/wwwlogs/<domain>.error.log{/code} | חריגות timeout של upstream, קריסות PHP |
+| PHP-FPM | אותו דבר ({code}error_log{/code} מצביע אליו) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| אפליקציה | אותו דבר | פלט של {code}error_log(){/code} |
+::end
+
+בלי פאנל BT: בדקו את {code}error_log{/code} ב-{code}php.ini{/code} ואת ההנחיות {code}access_log{/code} / {code}error_log{/code} של nginx.
+
+:: מוסכמות קידומות
+
+::table
+| קידומת | מקור | כדאי לטפל? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | שגיאות ליבה; קוד 500 נושא קוד בן 8 תווים | כן |
+| {code}[Plugins]{/code} | כשלים בטעינת תוספים / רישום hooks | כן |
+| {code}[SECURITY]{/code} | דברים כמו pepper שלא הוגדר | {b}חובה{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | נסיגות (fallback) של הצד האחורי | מדי פעם |
+| {code}[GeoIP]{/code} | ספרייה חסרה / כשלי ניתוח | להתעלם |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: איך לברר שגיאה שהמשתמש דיווח עליה
+
+המשתמש נותן לך קוד בן 8 תווים (זה שמוצג בעמוד):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+קודים קיימים רק לשגיאות מעל 500; 4xx לא מייצר אחד (זו דחייה רגילה).
+
+אין קוד? תנו נקודת זמן בתוספת כתובת העמוד:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: מה אפשר לראות ביומן הגישה
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}שימו לב ל-log_format של nginx{/b}: הפורמט ברירת המחדל לא כולל זמן; הוסיפו {code}$request_time{/code} בעצמכם ב-vhost.
+
+:: מה לא לצפות מהיומנים
+
+::* {b}יומן השגיאות של PHP עלול להיות כבוי{/b}: עם {code}display_errors=Off{/code} ו-{code}log_errors=Off{/code} לא נכתב כלום. בדקו עם
+  {code}php -i | grep log_errors{/code}.
+::* {b}היומנים של CLI ו-FPM הם לא אותו מקום{/b}: השגיאות של {code}php bin/nomen{/code} הולכות ל-stderr, לא ליומני nginx.
+::* {b}{code}error_log(){/code} כותב ל-error_log של PHP{/b}, לא לקובץ משלך של האפליקציה. כדי להפריד, השתמשו ב-{code}error_log($msg, 3, '/path'){/code}.
+
+:: ניטור
+
+אם בדיקות חיצוניות מספיקות, אל תתקינו ערימת סוכנים. לפחות מומלץ:
+
+::# {b}בדיקת HTTP{/b}: פגיעה בכתובת שבאמת מרנדרת PHP ({code}/special/version{/code}), פעם בדקה, התראה אחרי 3 כשלונות רצופים.
+::# {b}דיסק{/b}: התראה מעל 85%.
+::# {b}אישורים{/b}: התראה 14 ימים לפני התפוגה.
+::# {b}גיבויים{/b}: התראה כשקובץ לא עודכן מעל 26 שעות.
+
+אם אתם מארחים Uptime Kuma בעצמכם, נתוני ה-heartbeat נמצאים ב-MySQL (לא ב-SQLite). לשאילתת הסטטוס האחרון:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+כשמשהו נופל, הסתכלו קודם על {b}ציר הזמן{/b} (מתי, אילו אתרים, מה הסיבה) — אמין יותר מדגימה חוזרת ונשנית בעצמכם.
+
+:: שמירה ופרטיות
+
+::* יומני גישה מכילים IP ו-UA — מידע אישי; רשמו את תקופת השמירה במדיניות הפרטיות.
+::* {b}אל תרשמו ביומן tokens, סיסמאות או קודי אימייל{/b}. אחרי הניפוי, אל תשכחו למחוק את שורת {code}error_log{/code}.
+::* שמירת יומנים דחוסים למשך 14 יום מספיקה כדי לאתר בעיות אחרונות; מגמות ארוכות טווח רואים בניטור, לא ביומנים.
+
+:: רשימת בדיקה
+
+::* [ ] {code}log_errors{/code} פעיל ולשגיאות יש מקום לנחות
+::* [ ] רוטציית יומנים מוגדרת ו-{code}logrotate -d{/code} הופעל בניסיון יבש
+::* [ ] אפשר לחפש את קודי ה-500 ביומנים
+::* [ ] יש בדיקת HTTP שפוגעת בעמוד דינמי
+::* [ ] אין ערכים רגישים ביומנים

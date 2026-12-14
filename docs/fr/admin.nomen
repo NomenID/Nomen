@@ -1,0 +1,109 @@
+<h1>Panneau d'administration</h1>
+
+{code}/admin{/code} est le point d'entrée du panneau d'administration. L'interface est une application Vue monopage et les données passent par {code}/api/admin/*{/code}, mais {b}les pages de plugins sont toujours du HTML rendu côté serveur{/b}, intégrées dans le panneau par le shell.
+
+:: Barre latérale
+
+::table
+| Menu | Adresse | À quoi ça sert |
+| --- | --- | --- |
+| Vue d'ensemble | {code}/admin{/code} | statistiques, version, activité récente, état des plugins |
+| Autorisations | {code}/admin/permissions{/code} | grille groupes × capacités, trois états : autoriser / refuser / par défaut |
+| Page d'accueil | {code}/admin/homepage{/code} | mode de la page d'accueil, titre, boutons, liens de pied de page |
+| Utilisateurs | {code}/admin/users{/code} | liste, recherche, activer/désactiver, changer les rôles, attribuer des groupes, voir les détails |
+| Applications | {code}/admin/apps{/code} | applications OAuth : créer, modifier, réinitialiser le secret, supprimer |
+| Méthodes de connexion | {code}/admin/identities{/code} | interrupteurs pour les cinq méthodes de connexion, méthode de connexion par défaut, méthodes de vérification en deux étapes, gestion des fournisseurs tiers |
+| Points de montage | {code}/admin/mounts{/code} | adresses publiques occupées par les plugins ; les chemins peuvent être modifiés |
+| Demandes de récupération | {code}/admin/recovery{/code} | examen des demandes de récupération |
+| Journal d'activité | {code}/admin/logs{/code} | enregistrements de connexions et d'actions, exportables en CSV |
+| Réglages | {code}/admin/settings{/code} | politique de vérification en deux étapes, backend de cache et vidage, interrupteur de l'API du site |
+| Pages de plugins | {code}/admin/<slug>{/code} | pages enregistrées par les plugins, regroupées dans des sections comme « Contenu » |
+::end
+
+Les pages de plugins sont enregistrées via {code}adminPages{/code} ou {code}Admin::page(){/code} ; le texte du menu et le regroupement viennent du plugin.
+
+Un élément de menu n'apparaît que si la capacité correspondante est détenue (par exemple, sans {code}users.manage{/code}, il n'y a pas d'entrée « Utilisateurs »), mais le vrai garde-fou se trouve sur les endpoints : chaque
+{code}/api/admin/*{/code} porte son propre middleware {code}can:<capacité>{/code}. Voir {link:internals/permissions.md|modèle de permissions}.
+
+:: Page des autorisations
+
+Grille de groupes et de capacités. Les lignes sont les groupes, les colonnes les capacités (celles du noyau plus celles enregistrées par les plugins, qui apparaissent automatiquement).
+
+::* Une cellule parcourt trois états : par défaut → autoriser → refuser → par défaut. {b}Refuser prime toujours sur autoriser{/b}, même quand plusieurs groupes s'appliquent à la fois.
+::* « Par défaut » vient de {code}config/permissions.php{/code} ; les règles définies par clic sont écrites dans la table {code}group_rules{/code} — une cellule avec un point est une règle remplacée par une règle de la base.
+::* Les groupes implicites ({code}*{/code} / {code}user{/code}) sont uniquement affichés ; on ne peut ni les attribuer ni changer leurs règles.
+::* Enregistrer avec le groupe {code}administrator{/code} réglé sur tout-refuser réussit aussi — c'est la prérogative du propriétaire du site, et ensuite on ne peut le sauver qu'avec
+  {code}php bin/nomen group:assign <compte> administrator{/code}.
+
+:: Page Utilisateurs
+
+::* La liste s'affiche par UNID — {b}les ids auto-incrémentés n'apparaissent jamais dans l'interface{/b}.
+::* La recherche couvre le nom d'utilisateur / l'e-mail / l'UNID.
+::* « Nouvel utilisateur » crée le compte directement : nom d'utilisateur, e-mail, nom affiché, mot de passe (généré automatiquement si laissé vide) ; pays / région, date de naissance et sexe sont facultatifs.
+   Les comptes créés par un administrateur sont considérés comme déjà activés et n'ont pas besoin d'un e-mail de vérification.
+::* Quand l'e-mail est laissé vide, {code}nom-d'utilisateur@0user.nomenid.org{/code} est utilisé comme adresse de remplacement (le champ email d'OAuth ne peut pas être vide),
+   et cette adresse est automatiquement traitée comme « ne jamais envoyer de courrier ».
+::* À la création, vous pouvez cocher « Considérer cet e-mail comme vérifié, mais ne jamais lui envoyer de courrier ». Cela définit {code}users.email_send_disabled = 1{/code},
+  {b}et aucun courrier du site n'est jamais délivré à cette adresse{/b} ({code}Email::sendDetailed(){/code} l'intercepte partout) — pratique pour les adresses de test inexistantes.
+   Le drapeau s'efface automatiquement quand l'utilisateur le remplace par un e-mail réel et le vérifie ; un administrateur peut aussi l'activer ou la désactiver manuellement sur la page de détails.
+::* Actions de ligne : désactiver / activer, faire administrateur / retirer administrateur. Ces deux actions déclenchent les hooks {code}admin.user.status_changed{/code} et
+  {code}admin.user.role_changed{/code}.
+::* Page de détails : profil, liste d'e-mails, appareils, statut de la vérification en deux étapes, liaisons tierces, {b}groupes de permissions{/b} (la sauvegarde par cases à cocher déclenche {code}admin.user.groups_changed{/code}), activité récente.
+::* La page de détails peut {b}réinitialiser le mot de passe{/b} : saisissez-en un nouveau ou laissez vide pour le générer automatiquement, et cochez éventuellement « envoyer le nouveau mot de passe à son e-mail ». Si l'e-mail est marqué jamais-envoyer,
+   ou si le compte n'a pas d'adresse utilisable, il n'est pas envoyé et l'interface explique la raison. La réinitialisation révoque tous les jetons OAuth du compte et les autres sessions.
+::* Le menu déroulant de {b}vérification en deux étapes{/b} de la page de détails peut choisir « Ne jamais activer » ({code}users.two_factor_disabled = 1{/code}).
+   Cela prime sur la politique du site — adapté aux comptes dont l'e-mail est un placeholder et qui ne peuvent pas recevoir de codes ; la prise en charge est levée quand l'utilisateur change la politique dans ses propres réglages.
+::* {b}Supprimer le compte{/b} n'apparaît que sur la page de détails et seulement pour les comptes normaux créés dans les 7 derniers jours (impossible de se supprimer soi-même, impossible de supprimer d'autres administrateurs).
+   Avant la suppression, le nom d'utilisateur, l'e-mail, le pays, la date de naissance et le sexe sont écrits dans le journal d'activité ({code}admin.user_delete{/code}) ; puis les tables d'exécution sans clés étrangères
+   sont vidées via le flux de suppression de compte, et le hook {code}user.deleted{/code} se déclenche comme d'habitude.
+::* Les noms de colonnes de l'export CSV sont « ID / ID de l'opérateur / ID cible » et les valeurs sont toutes des UNID.
+
+:: Page Applications
+
+Créer une application nécessite : le nom, les URLs de rappel (une par ligne), les scopes, et si le PKCE est imposé.
+
+::* {code}client_secret{/code} n'est {b}affiché qu'une seule fois{/b} ; ensuite il ne peut qu'être réinitialisé.
+::* Réinitialiser le secret invalide l'ancien immédiatement.
+::* Supprimer une application {b}ne révoque pas les jetons déjà émis{/b} (ils expirent naturellement).
+
+:: Journal d'activité
+
+Il enregistre les connexions, les changements de mot de passe, les actions d'administration et les changements de vérification en deux étapes. Il peut être filtré par action, catégorie et période.
+
+{b}N'y écrivez pas de valeurs sensibles{/b} : mots de passe, jetons et secrets sont tous interdits — le journal est exporté et sauvegardé. {code}ActivityLog{/code} contient une liste noire de champs,
+et les plugins qui écrivent des entrées de journal doivent aussi les éviter.
+
+:: Page Réglages
+
+::table
+| Section | Ce qui peut être modifié |
+| --- | --- |
+| Vérification en deux étapes à la connexion | {code}off{/code} / {code}new_device{/code} / {code}every_login{/code} |
+| Cache | {code}auto{/code} / {code}redis{/code} / {code}file{/code} / {code}db{/code}, plus « vider le cache » (seulement le préfixe de ce site) |
+| API du site | interrupteur principal |
+| Page d'accueil | mode, titre, sous-titre, boutons, liens |
+| Méthodes de connexion | interrupteurs des cinq méthodes, méthode de connexion par défaut, méthodes de vérification en deux étapes |
+::end
+
+Les changements prennent effet immédiatement (stockés dans {code}site_settings{/code} ; la requête suivante lit la base).
+
+:: Demandes de récupération
+
+La page d'examen affiche les informations soumises par l'utilisateur, les pièces justificatives, le résultat de la comparaison avec la base, et les facteurs actuellement disponibles du compte. À l'approbation, un lien à usage unique est émis.
+
+Détails dans {link:recovery.md|récupération de compte}.
+
+:: Angles morts
+
+::* {b}Pas d'ids auto-incrémentés dans le panneau{/b} : utilisez les UNID pour le dépannage, ne faites pas correspondre les ids dans la base.
+::* {b}Style des pages de plugins{/b} : utilisez les classes {code}a-*{/code}, n'inventez pas les vôtres (elles se battraient avec le thème du panneau).
+::* {b}Pas d'adaptation mobile dans le panneau{/b} : à peine utilisable sur téléphone ; les opérations sérieuses se font sur ordinateur.
+::* {b}Langues du panneau{/b} : l'interface est en chinois fixe ({code}tIn('zh-hans', ...){/code}). C'est un choix délibéré, pas une traduction manquante.
+::* {b}Cache du panneau{/b} : {code}/api/admin/*{/code} n'est pas mis en cache ; chaque requête renvoie des données en direct.
+
+:: Liste de contrôle
+
+::* [ ] Au moins deux comptes administrateur (si l'un est verrouillé, il en reste un autre)
+::* [ ] Les demandes de récupération ont un flux d'examen clair (qui examine, à quelle vitesse)
+::* [ ] Le journal d'activité a une politique de conservation (ne pas croître indéfiniment)
+::* [ ] Les pages de plugins s'affichent correctement dans le panneau

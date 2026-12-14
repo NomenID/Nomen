@@ -1,0 +1,46 @@
+<h1>Skins oficiales</h1>
+
+Todos son repositorios independientes con licencia Apache-2.0. {code}nomen-2026{/code} se incluye con el paquete; {code}nomen-ssr{/code} pasó a instalación manual a partir del 2026-11-25:
+
+::table
+| Skin | Rol | Instalación |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | Skin predeterminado: fondo estrellado, páginas de autenticación tipo tarjeta | Incluido en el paquete |
+| {link:nomen-ssr.md|nomen-ssr} | Ligero: sin cielo estrellado, salida PHP pura, lectura en columna estrecha | Instalación manual |
+::end
+
+Instalación de {code}nomen-ssr{/code}: clona en {code}skins/nomen-ssr/{/code} y añade {code}nomen-ssr{/code} a {code}enabled{/code} en {code}config/skins.php{/code}.
+
+:: Habilitación y conmutación
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: el skin que ven los visitantes no conectados; la variable de entorno {code}DEFAULT_SKIN{/code} tiene prioridad.
+::* {code}enabled{/code}: los que los usuarios pueden elegir en la página de configuración. Omitir toda la clave significa sin restricciones.
+::* Cuando {code}default{/code} apunta a un skin inexistente, se vuelve automáticamente al primero disponible de la lista.
+
+La elección del usuario prevalece sobre el valor predeterminado del sitio: configuración de la cuenta → cookie {code}nomen_skin{/code} → valor predeterminado del sitio. Por eso, cambiar el skin predeterminado {b}no afecta a los usuarios existentes{/b}.
+
+:: Estructura común
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+Todos los estilos reutilizan el {code}public/css/style.css{/code} del núcleo; el skin no trae archivos CSS propios — los colores se cambian mediante variables CSS, no sobrescribiendo hojas de estilo.
+
+:: Crear el tuyo
+
+Consulta {link:../skin-dev/index.md|Escribir un skin} y el repositorio esqueleto
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

@@ -1,0 +1,136 @@
+<h1>Comptes et connexion</h1>
+
+De l'inscription à la suppression, un compte passe par toutes les entrées et structures de données décrites ici. Tout ce que l'exploitation doit savoir se trouve dans cette page.
+
+:: Processus d'inscription
+
+::code
+填表 → 存 pending_registrations → 发激活邮件 → 点链接 → 建 users 行 → 自动登录
+::end
+
+::* Le formulaire passe d'abord par la politique d'e-mail ({code}config/email-policy.php{/code}) ; les domaines et TLD réservés sont rejetés directement.
+::* Le consentement d'âge est évalué selon {code}config/consent-age.php{/code} ; les comptes sous le seuil ont besoin d'un responsable.
+::* Un compte reste dans {code}pending_registrations{/code} au maximum jusqu'à l'expiration définie pour {code}pending_registrations{/code} ; passé ce délai, il est supprimé automatiquement.
+::* {b}Le lien d'activation contient un jeton à usage unique{/b} ; le compte n'est créé qu'après vérification.
+
+La page d'activation est {code}/activate{/code} ; le renvoi se fait via {code}POST /activate/send{/code}.
+
+:: Méthodes de connexion
+
+Cinq méthodes principales ; la page « Méthodes de connexion » du back-office permet de les activer ou désactiver une par une. Elles sont stockées dans {code}site_settings{/code} sous {code}login.method_*{/code} :
+
+::table
+| Méthode | Entrée | Dépendance |
+| --- | --- | --- |
+| Mot de passe | {code}POST /login{/code} | Aucune |
+| Code par e-mail | {code}POST /login/send-code{/code} → {code}/login/code{/code} | SMTP + e-mail vérifié |
+| Clé temporaire | {code}GET /fast-pass{/code}, {code}POST /login/temp-key{/code} | L'utilisateur la génère d'abord sur sa page de réglages |
+| Biométrie | {code}/biometric/auth/options{/code} → {code}verify{/code} | Navigateur compatible WebAuthn et identifiant enregistré par l'utilisateur |
+| Tiers | {code}/auth/<slug>/redirect{/code} | Un fournisseur a été créé dans le back-office |
+::end
+
+Les plugins peuvent aussi enregistrer de nouvelles méthodes de connexion (hook {code}login.methods{/code}, par exemple la connexion par code envoyé via l'API d'api-code). Les méthodes de plugins apparaissent sous « Plus d'options de connexion » sur la page de connexion et peuvent, comme les méthodes principales, être définies par défaut ; si l'entrée d'un plugin n'est pas configurée, elle n'est pas enregistrée — aucun bouton inerte ne reste affiché.
+
+{b}Méthode de connexion par défaut{/b} : elle peut être définie dans la page « Méthodes de connexion » du back-office ({code}login.default{/code} dans {code}site_settings{/code}) ; la page de connexion la recommande en priorité. Si la valeur devient invalide (méthode désactivée, fournisseur désactivé, plugin désactivé), le repli automatique suit l'ordre « méthodes principales actives → méthodes de plugins ».
+
+{b}Garder au moins une méthode utilisable{/b} : si plus aucune méthode utilisable ne reste, la sauvegarde renvoie une erreur 422. Une connexion par tiers ne compte comme « utilisable » que s'il existe au moins un fournisseur activé.
+
+Les méthodes désactivées ne sont pas affichées sur la page ; l'interface les refuse directement, sans détour.
+
+:: Sessions
+
+::table
+| Scénario | Durée de validité |
+| --- | --- |
+| Visiteur non connecté | 2 heures ({code}session_lifetime{/code}) |
+| Connexion normale | 30 jours glissants, renouvelée à chaque visite ({code}login_ttl{/code}) |
+| Depuis la connexion | 90 jours au maximum ({code}login_max_ttl{/code}) |
+| « Ceci est un appareil public » coché | Cookie de session du navigateur ; expire à la fermeture du navigateur |
+::end
+
+{b}Il n'existe pas d'option « Se souvenir de moi »{/b} (depuis 1.4.1). Par défaut, la session est de longue durée ; elle n'est réduite que sur les appareils publics — ainsi toutes les méthodes de connexion se comportent de la même façon.
+
+{code}last_login_at{/code} n'est écrit qu'aux points d'entrée où la connexion réussit ({code}AuthController::touchLogin(){/code}) ; « Jamais connecté » affiché dans le back-office signifie qu'il n'a jamais été écrit.
+
+:: Pages de réglages
+
+{code}/settings{/code} redirige vers {code}/settings/profile{/code} ; il y a en tout quatre sous-pages, accessibles après connexion :
+
+::table
+| Sous-page | Contenu |
+| --- | --- |
+| {code}/settings/profile{/code} | Profil, avatar, informations du compte, famille |
+| {code}/settings/security{/code} | E-mail, mot de passe, réinitialisation par code, double authentification, TOTP, codes de récupération, biométrie |
+| {code}/settings/access{/code} | Liaisons de connexion tierces, appareils actifs, clés temporaires, tous les appareils |
+| {code}/settings/prefs{/code} | Langue, apparence, notifications |
+::end
+
+Les anciens liens {code}/settings#sec-xxx{/code} sont mappés vers l'ancre de la sous-page correspondante ; après une liaison OAuth, on atterrit sur {code}/settings/access#sec-identities{/code}.
+
+Les interfaces sont les mêmes qu'avant, regroupées par fonction :
+
+::table
+| Fonction | Adresse |
+| --- | --- |
+| Profil (nom affiché, bio) | {code}POST /settings/profile{/code} |
+| Avatar | {code}POST /settings/avatar{/code} |
+| Mot de passe | {code}POST /settings/password{/code} (un code peut être envoyé à la place de l'ancien mot de passe) |
+| Gestion des e-mails | {code}/settings/emails/{add,primary,remove,resend,verify}{/code} |
+| Appareils | {code}POST /settings/devices/revoke{/code}, {code}revoke-all{/code} |
+| Biométrie | {code}/settings/biometrics{/code}, {code}/delete{/code} |
+| Clés temporaires | {code}/settings/temp-keys{/code}, {code}/generate{/code}, {code}/delete{/code} |
+| Double authentification | {code}/settings/two-factor/policy{/code}, {code}/2fa/*{/code} |
+| Interrupteur de notifications | {code}POST /settings/notifications{/code} |
+| Langue | {code}POST /settings/locale{/code} |
+| Skin | {code}POST /settings/skin{/code} |
+| Liaison tierce | {code}POST /settings/identities/unlink{/code} |
+::end
+
+:: Plusieurs e-mails
+
+Un compte peut avoir plusieurs adresses e-mail, dont une principale :
+
+::* L'adresse principale détermine l'adresse par défaut pour la connexion et les notifications.
+::* {code}users.email{/code} est un {b}ancien champ{/b} ; les vraies données se trouvent dans {code}user_emails{/code}.
+::* Changer l'adresse principale nécessite de vérifier la nouvelle adresse ; la bascule n'a lieu qu'après vérification.
+::* Changer d'e-mail se fait en deux étapes : {code}pending_email{/code} stocke la nouvelle adresse ; après vérification, elle est écrite dans {code}user_emails{/code}.
+
+{b}Pour savoir s'il existe un e-mail vérifié, il faut regarder des deux côtés{/b} : {code}users.email_verified{/code} ne concerne que l'adresse principale ; un compte d'enfant peut n'en avoir aucun.
+
+:: Appareils
+
+Les appareils utilisés pour se connecter sont enregistrés dans {code}user_devices{/code} : {code}device_id{/code}, nom, IP, UA, première/dernière apparition et confiance accordée.
+
+::* L'utilisateur peut révoquer un appareil ou tous les appareils depuis la page de réglages.
+::* Un {code}trusted_at{/code} non vide signifie que l'appareil a été marqué comme fiable — lorsque la stratégie de double authentification est {code}new_device{/code}, un appareil de confiance ne demande pas de second facteur.
+
+:: Suppression du compte
+
+{code}POST /activate/delete-account{/code} : supprime le compte et les sessions. {b}Les données associées sont traitées table par table{/b} :
+
+::* E-mails, appareils, double authentification, codes de récupération, clés temporaires : supprimés ensemble.
+::* Journal d'activité et notifications : conservés (besoin d'audit), mais plus rattachés à une personne précise.
+::* Liaisons tierces : supprimées.
+::* Tables propres aux plugins : le plugin s'en charge (le noyau ne le sait pas).
+
+Pour une suppression « complète », il faut aussi nettoyer les références {code}user_id{/code} dans les tables des plugins.
+
+:: Diagnostic
+
+::table
+| Symptôme | Cause |
+| --- | --- |
+| Redirection immédiate vers {code}/activate{/code} après connexion | Aucune adresse e-mail vérifiée |
+| Mot de passe correct mais connexion refusée | Le pepper a changé (base de données et {code}installed.php{/code} ne correspondent pas) |
+| Code non reçu | SMTP non configuré, ou e-mail bloqué par la politique |
+| Même navigateur présent plusieurs fois dans la liste des appareils | {code}device_id{/code} est stocké dans un cookie ; cookies effacés, c'est un nouvel appareil |
+| « Jamais connecté » dans le back-office | Le compte n'a jamais passé {code}touchLogin(){/code} (la connexion directe après l'inscription et le chemin du lien d'activation écrivent aussi le champ) |
+::end
+
+:: Liste de contrôle
+
+::* [ ] Au moins une méthode de connexion est activée
+::* [ ] SMTP fonctionnel (codes par e-mail et activation en dépendent)
+::* [ ] Les comptes sans e-mail vérifié sont renvoyés vers la page d'activation (pas directement utilisables)
+::* [ ] Les sessions sur appareils publics ne restent pas longtemps
+::* [ ] La suppression efface la double authentification et les codes de récupération

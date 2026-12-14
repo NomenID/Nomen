@@ -1,0 +1,133 @@
+<h1>API du site</h1>
+
+{code}/nomen-api{/code} est une interface en lecture seule permettant aux programmes de lire des données ; les paramètres suivent la convention de MediaWiki : {code}action=query{/code} avec {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+La réponse est toujours du JSON, avec une forme fixe {code}{...}{/code} ; aucune négociation avec les en-têtes de la requête.
+
+:: Utilisation de base
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| Paramètre | Description |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / actions enregistrées par les plugins ; sans valeur, équivaut à {code}help{/code} |
+| {code}format{/code} | Seul {code}json{/code} est accepté (les autres valeurs donnent 400) |
+| {code}meta{/code} | Module d'informations au niveau du site |
+| {code}list{/code} | Module de listes ; accepte {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | Récupère des champs par titre ; plusieurs valeurs séparées par {code}|{/code} |
+::end
+
+{b}Les paramètres de type tableau sont ignorés{/b} (comme {code}?x[]=1{/code}) ; toutes les valeurs sont traitées comme des chaînes.
+
+:: Modules principaux
+
+::table
+| Module | Forme | Contenu |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | Nom du site, adresse, langue, version, skin, liste des plugins |
+| {code}meta=version{/code} | query | Version du programme, version de PHP, type de base de données |
+| {code}list=allpages{/code} | query | Pages Pages publiées (nécessite le plugin Pages) |
+| {code}prop=info{/code} | titles | Métadonnées de la page |
+| {code}prop=content{/code} | titles | Contenu de la page (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} sont enregistrés par le plugin Pages ; sans Pages, ces trois-là n'existent pas.
+
+:: Limites de débit et permissions
+
+::* {b}120 requêtes par minute par IP sur tout le site{/b} ; au-delà, 429 + {code}Retry-After{/code}.
+::* Les modules ont deux niveaux de permission : {code}public{/code} (anonyme) et {code}admin{/code} (session administrateur, ou jeton OAuth Bearer d'un administrateur).
+::* Un module de plugin dont le nom de permission est mal orthographié renvoie {b}directement 500{/b} ; il n'est pas autorisé par défaut.
+
+:: Interrupteur général
+
+{code}api.nomen_api{/code} se trouve dans les Réglages de la zone d'administration, activé par défaut. Une fois désactivé, tout {code}/nomen-api{/code} répond 404, y compris les modules enregistrés par les plugins.
+
+Si le site utilise des programmes externes pour dialoguer avec cette interface, confirmez avant de la désactiver.
+
+:: Erreurs
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | Signification |
+| --- | --- |
+| {code}badvalue{/code} | Paramètre invalide (par exemple {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | Cette action n'existe pas |
+| {code}ratelimited{/code} | Limite de débit atteinte |
+| {code}api-disabled{/code} | L'interrupteur général est coupé |
+| {code}permissiondenied{/code} | Un administrateur est requis |
+::end
+
+:: Ajouter vos propres modules
+
+Voir {link:plugin-dev/api.md|Développement de plugins / API du site}.
+
+:: Sur les sites sans réécriture d'URL
+
+L'adresse devient :
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+La partie {code}page=nomen-api{/code} est la route ; les paramètres suivants fonctionnent comme en mode normal.
+
+:: Version et flux de versions
+
+Ce sont deux petites interfaces, indépendantes de {code}/nomen-api{/code} :
+
+::table
+| Point de terminaison | Description |
+| --- | --- |
+| {code}GET /api/version{/code} | La version réellement exécutée par ce site ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | Flux officiel des versions, fourni par le plugin {code}official{/code} du site officiel ; les sites normaux ne l'ont pas par défaut |
+::end
+
+Le flux de versions renvoie :
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} est {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Les règles de l'actualisation automatique sont décrites dans
+{link:ops/auto-update.md|Actualisation automatique}.
+
+:: Pièges
+
+::* {b}{code}formatversion{/code}{/b} : la forme de la réponse est fixée au style de {code}formatversion=2{/code} (tableau d'objets) ; le paramètre {code}formatversion{/code} n'est pas reconnu.
+::* {b}{code}continue{/code}{/b} : si la liste ne tient pas entièrement, {code}continue{/code} est fourni ; le client l'utilise pour paginer, ne calculez pas l'offset vous-même.
+::* {b}Trop de titres à la fois dans {code}titles{/code}{/b} : quelques dizaines ne posent pas de problème ; plus d'un millier provoque un timeout — procédez par lots.
+::* {b}Modules {code}admin{/code} avec jeton OAuth{/b} : le jeton doit avoir été émis par un compte administrateur ; le jeton d'un utilisateur normal donne aussi 403.
+
+:: Liste de contrôle
+
+::* [ ] {code}action=help{/code} peut lister les modules
+::* [ ] Les programmes externes utilisent {code}/nomen-api{/code} au lieu de lire directement la base de données
+::* [ ] La limite de débit est suffisante (120 requêtes/minute/IP)
+::* [ ] On a communiqué avant de couper l'interrupteur général
+::* [ ] Les modules contenant des données privées sont tous marqués {code}admin{/code}

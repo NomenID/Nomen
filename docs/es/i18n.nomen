@@ -1,0 +1,92 @@
+<h1>Multilingüismo</h1>
+
+La interfaz del sitio admite {b}25 idiomas{/b} ({code}locales/*.json{/code}); la clave es la frase original en inglés. Cambiar de idioma no modifica la URL; usa cookie + preferencia de la cuenta.
+
+:: Cómo se determina el idioma
+
+Prioridad de mayor a menor:
+
+::# {code}?lang=<code>{/code} Parámetro de consulta (entrada de compatibilidad)
+::# Preferencia de la cuenta ({code}users.locale{/code})
+::# Cookie
+::# {code}Accept-Language{/code} del navegador
+::# Predeterminado del sitio ({code}app.language_default{/code})
+
+{code}?lang={/code} se escribe de vuelta en la cookie, así que la próxima vez no hace falta incluirlo.
+
+:: Formato de las entradas
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}La clave es la frase original en inglés{/b}, no un identificador. El traductor entiende el contexto con solo ver la frase.
+::* {b}Si falta el valor, se aplica un respaldo (fallback){/b}: idioma actual → inglés → frase original.
+::* {b}Los marcadores de posición se escriben como {code}{:名字}{/code}{/b}; {code}--check{/code} comprueba que los marcadores del original y de la traducción coinciden.
+::* {code}{:sitename}{/code} es un marcador global que se reemplaza automáticamente por el nombre del sitio; el punto de llamada no tiene que pasarlo.
+
+:: Puntos de entrada para cambiar de idioma
+
+::table
+| Entrada | Comportamiento |
+| --- | --- |
+| Selector de cabecera (con JS) | Desplegable; al elegir salta a {code}/special/lang?select=<code>&rt=<当前页>{/code} |
+| Selector de cabecera (sin JS) | Enlace normal hacia {code}/special/lang{/code} |
+| Cajón en móvil | Solo una entrada {code}/special/lang{/code}; {b}la página de inicio no lleva {code}rt{/code}{/b} |
+| {code}?lang=<code>{/code} | Surte efecto de inmediato y escribe una cookie |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code} establece el idioma y luego redirige con 303 a {code}/login{/code}. {code}rt{/code} solo acepta rutas internas del sitio.
+
+{b}En el código fuente de la página no aparecen enlaces {code}?lang={/code}{/b} (por SEO); {code}?lang={/code} es solo una entrada de compatibilidad.
+
+:: Panel de administración y correos
+
+::* {b}El panel de administración está fijo en chino{/b}: la interfaz usa {code}tIn('zh-hans', ...){/code} y el diccionario de Vue está fijado a {code}zh-hans{/code}. Es una decisión intencionada, no una traducción omitida.
+::* {b}Los correos siguen el idioma del destinatario{/b}: {code}I18n::emailLocale(){/code} usa preferencia de la cuenta → predeterminado del sitio. No fijes el idioma en código.
+
+:: Añadir entradas nuevas
+
+::code bash
+php docs-internal/i18n/extract.php          # 生成/补齐
+php docs-internal/i18n/extract.php --check  # 验收
+::end
+
+Solo se termina cuando {code}--check{/code} está todo en verde. Informa de:
+
+::table
+| Aviso | Significado |
+| --- | --- |
+| {code}[缺] 代码里有、en 没有{/code} | Las claves recién escritas no entraron en el diccionario |
+| {code}[悬] en 里有、代码里扫不到{/code} | Se cambió el texto pero la clave vieja sigue; bórrala tras confirmar |
+| {code}[缺条目] <语言> <键>{/code} | A este archivo de idioma le falta esta entrada |
+| {code}[占位符不一致]{/code} | Los {code}{}{/code} del original y la traducción no coinciden |
+::end
+
+{b}El escaneo solo reconoce literales{/b}: {code}t('Sign in'){/code} se capta, {code}t($label){/code} no. Así que no armes los textos con variables.
+
+:: Añadir un idioma nuevo
+
+::# Añade la definición del idioma en {code}locales/languages.php{/code} (código, nombre, si es RTL).
+::# Copia {code}en.json{/code} como {code}<code>.json{/code} y tradúcelo.
+::# {code}php docs-internal/i18n/extract.php --check{/code}.
+::# Para idiomas RTL comprueba que {code}public/css/rtl.css{/code} los cubre.
+
+:: Errores típicos
+
+::* {b}Cambiar la redacción de una clave existente afecta a los 25 archivos de idioma{/b}. Para cambios, crea una clave nueva; marca la vieja como huérfana y luego bórrala.
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b} hace que el extractor tome {code}'zh-hans'{/code} como clave; mantén el segundo parámetro como variable pura.
+::* {b}La salida de {code}t(){/code} se monta como HTML{/b} (algunas claves llevan {code}<a>{/code}), así que cosas como {code}+{/code} en el texto no dan problemas, pero los parámetros insertados debes escaparlos tú.
+::* {b}{code}?lang={/code} en el código fuente de la página{/b}: el cambio a {code}/special/lang{/code} es por SEO; no vuelvas a meter {code}?lang={/code} en las plantillas.
+::* {b}Orden para la calidad de la traducción{/b}: primero escribe bien el chino y el inglés; el resto se traduce con máquina y luego se revisa la terminología a mano.
+
+:: Lista de verificación
+
+::* [ ] {code}--check{/code} todo en verde
+::* [ ] El idioma nuevo está en {code}languages.php{/code}
+::* [ ] El espejo del diseño para idiomas RTL es correcto
+::* [ ] Los correos usan el idioma del destinatario
+::* [ ] No hay chino fijado en código en las plantillas

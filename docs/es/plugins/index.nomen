@@ -1,0 +1,42 @@
+<h1>Plugins oficiales</h1>
+
+Seis vienen con el paquete de versión: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}
+y {code}api-code{/code}. Los otros dos ({code}quick-central-login{/code} y {code}site-notice{/code}) no están en el paquete; instálalos tú mismo cuando los necesites.
+
+Cada plugin es {b}su propio repositorio, Apache-2.0{/b}, con su propio ritmo de versiones independiente del núcleo. Activarlos funciona igual
+para todos: pon el directorio en {code}plugins/{/code} y añade el nombre a {code}enabled{/code} en
+{code}config/plugins.php{/code}.
+
+::table
+| Plugin | Activado por defecto | Qué hace | Requisitos adicionales |
+| --- | --- | --- | --- |
+| {link:pages.md|pages} | Sí | Documentación en el sitio: escribir páginas Markdown dentro del sitio | Ninguno |
+| {link:open-platform.md|open-platform} | Sí | Portal de desarrolladores: permitir que otros creen apps OAuth por su cuenta | Ninguno |
+| {link:geoip.md|geoip} | Sí | Consultar país / ubicación por IP | {b}Debes instalar geoip2 y el mmdb tú mismo{/b} |
+| {link:totp-qr.md|totp-qr} | Sí | Dibujar el código QR de verificación en dos pasos en el navegador | Ninguno |
+| {link:search.md|search} | {b}No{/b} | Búsqueda en el sitio | Motor externo opcional |
+| {link:../api-code.md|api-code} | {b}No{/b} | Vinculación de identificador + inicio de sesión con código vía un endpoint HTTP | Un endpoint HTTP que pueda enviar códigos |
+| {link:quick-central-login.md|quick-central-login} | No está en el paquete | Inicio de sesión sin consentimiento para apps de primera parte | Núcleo ≥ 1.3.2 |
+| {link:site-notice.md|site-notice} | No está en el paquete | Barra de aviso en la página de inicio de sesión | Núcleo ≥ 1.5.0 |
+::end
+
+:: Instalar uno que no está en el paquete
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+Luego añádelo a {code}enabled{/code} y ejecuta:
+
+::code bash
+php bin/nomen plugins list      # confirma que está «activado», no «activado pero falló la carga»
+::end
+
+:: Tres pasos generales de solución de problemas
+
+::# {code}php bin/nomen plugins list{/code} — ¿se cargó y qué condición lo saltó (versión / extensión de PHP)?
+::# Mira {code}error_log{/code}; una carga fallida de plugin escribe una línea con el motivo.
+::# Mira las páginas del plugin: las rutas de {code}mounts{/code} y los slugs de {code}specialPages{/code} en su manifiesto.
+
+El motivo de salto más común es que {code}requires.Nomen{/code} no se cumple. Si un plugin de repente «deja de responder»
+tras una actualización del núcleo, revisa esto primero.

@@ -1,0 +1,45 @@
+<h1>TOTP QR: dibujar el código QR localmente</h1>
+
+El código QR de la página de configuración de verificación en dos pasos lo dibuja este plugin {b}en el navegador{/b}. Si no está instalado, la página de configuración solo muestra el texto de la clave y el usuario la introduce manualmente.
+
+Por qué es un plugin aparte: antes se incrustaba la dirección {code}otpauth://{/code} en la URL de un servicio de QR de terceros, es decir, la clave de verificación se enviaba a la otra parte. Ahora la clave no sale del sitio.
+
+:: Instalar
+
+Viene en el paquete y está activado por defecto; {b}no necesita ninguna configuración{/b} ni crear tablas.
+
+:: Cómo funciona
+
+El plugin proporciona un objeto global:
+
+::code js
+window.NomenQr = {
+    render: function (uri) { return { size: 200, path: 'M...' }; }
+};
+::end
+
+La página de configuración del núcleo (componente Vue {code}TotpSection{/code}) dibuja un {code}<svg>{/code} cuando recibe {code}{size, path}{/code}; si no lo recibe, degrada a «no se pudo cargar el código QR, introduce la clave manualmente». Así pues:
+
+::* Plugin desactivado → degradación de la función, sin error.
+::* El plugin no carga → igual que arriba.
+::* Quieres cambiar la implementación (p. ej. usar una librería QR de WebAssembly) → basta con mantener esta interfaz.
+
+Se registra para cargar solo en las páginas {code}/settings{/code} y {code}/recovery/secure{/code}; en ningún otro sitio.
+
+:: Notas de implementación
+
+El codificador está incluido ({code}assets/qr.js{/code}): modo byte, nivel de corrección M, versiones 1–10, selección automática de máscara. Sin dependencias externas, sin peticiones de red, y no lee nada fuera de {code}window{/code}.
+
+:: Trampas
+
+::* {b}No cargues {code}qr.js{/code} manualmente en otras páginas{/b}: registra un objeto global; cargarlo repetidamente no sirve de nada.
+::* {b}No escribas la clave en {code}console.log{/code}{/b}: es el error más fácil de cometer al depurar el QR; la consola del navegador puede ser capturada en pantalla y leída por plugins.
+::* {b}Tema oscuro{/b}: el código QR debe escanearse sobre fondo blanco; el núcleo ya se ocupa del color de fondo; al tocar los estilos no oscurezcas el fondo.
+::* {b}La longitud de la clave decide la versión{/b}: las claves muy largas (>32 bytes) usan versiones superiores; {code}qr.js{/code} llega hasta la versión 10; más largas no se pueden dibujar.
+
+:: Lista de comprobación
+
+::* [ ] En {code}/settings{/code} aparece un código QR
+::* [ ] Escanear con el móvil lo añade a la app de autenticación
+::* [ ] Al desactivar el plugin la página no da error (degradación a entrada manual)
+::* [ ] La página no imprime la clave en la consola

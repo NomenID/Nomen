@@ -1,0 +1,128 @@
+<h1>Lista de verificación para la actualización y la publicación</h1>
+
+El código está listo, el paquete está construido — lo que realmente puede salir mal es el paso del «despliegue». Si sigue esta lista en orden, evitará la gran mayoría de los incidentes.
+
+:: 1. Antes de publicar
+
+::* [ ] {code}git status{/code} está limpio, sin archivos temporales desconocidos ({code}.tmp_*{/code}, scripts de depuración)
+::* [ ] El número de versión solo se cambió en un lugar: {code}version{/code} en {code}config/app.php{/code}
+::* [ ] {code}php code-scripts/docgen.php --check{/code} pasa
+::* [ ] {code}php docs-internal/i18n/extract.php --check{/code} pasa
+::* [ ] {code}find . -name '*.php' -not -path './vendor/*' -exec php -l {} \;{/code} no da errores de sintaxis
+::* [ ] Si el front-end cambió, se construyó ({code}npm run build{/code}) y los artefactos están en {code}public/assets/dist/{/code}
+::* [ ] Empaquetado: {code}php code-scripts/build-dist.php --priority=normal --min-supported=<versión mínima soportada>{/code} (si el front-end no cambió, se puede añadir {code}--skip-frontend{/code})
+::* [ ] {code}dist/release.json{/code} se colocó como {code}data/releases.json{/code} en el sitio oficial (la fuente de publicación de la actualización automática lo lee)
+::* [ ] El paquete contiene {code}vendor/{/code} y {code}public/assets/dist/{/code} (si faltan, el paquete es mucho más pequeño, se ve de un vistazo)
+::* [ ] El paquete contiene {code}.nomen-package.json{/code} (la actualización automática lo usa para comprobar la lista de archivos)
+::* [ ] El tamaño del paquete es parecido al de la versión anterior (una diferencia grande significa que falta algo)
+
+:: 2. Subida
+
+::: Preferido: dejar que el programa lo instale (recomendado)
+
+::code bash
+# 传包到服务器任意位置，然后：
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
+php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+::end
+
+Usa la misma {code}UpdatePackage{/code} que la actualización automática: las mismas reglas sobre qué archivos no se pueden tocar, la misma simulación, la misma copia de seguridad y el mismo rollback. La lista «omitidos» que imprime {code}--dry-run{/code} es exactamente lo que pertenece al sitio ({code}config/{/code}, {code}vendor/{/code}, directorios de subida…) — no se toca ni un byte. Este camino {b}no requiere que memorice una lista de exclusiones{/b}.
+
+Añadir {code}--sha256=<valor>{/code} permite además verificar el origen del paquete; sin él se usa el valor calculado localmente y solo se garantiza la integridad.
+
+::: Alternativa: rsync (solo cuando se necesita un control fino)
+
+La única trampa del rsync manual: {code}--delete{/code} trata por igual «presente en el paquete pero en versión distinta en el sitio» y «presente en el sitio pero ausente del paquete». {b}No copie la lista de exclusiones a mano{/b} — genérela con un comando:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+La salida contiene una línea de argumentos de rsync listos para usar. Las reglas provienen de {code}src/PackageRules.php{/code} y se comparten con la actualización automática, así que no pueden desviarse. El núcleo es una sola regla: excluir {code}config/{/code} por completo, dejando pasar solo {code}config/app.php{/code} (por ahí se entregan el número de versión y las nuevas claves de configuración).
+
+Sea cual sea el camino, antes de subir:
+
+::* [ ] Hacer copia de seguridad del sitio en producción: base de datos + archivos, {b}la copia en {code}/tmp{/code}, no en la raíz web{/b}
+::* [ ] Si el sitio tiene la actualización automática activada, primero confirmar que en {code}data/updates/{/code} no hay una actualización en curso ({code}update.lock{/code} / {code}maintenance.json{/code}),
+   o apagar temporalmente el interruptor general, para que el despliegue manual y la actualización automática no colisionen
+::* [ ] Comparar los md5 de los archivos en producción para confirmar que nadie más está editando (los cambios en paralelo son comunes)
+
+:: 3. Orden de subida
+
+::# {b}Primero los recursos, luego las plantillas{/b}. Subir todo el CSS/JS y solo al final las plantillas que referencian el nuevo {code}?v={/code}. Al revés aparece «la plantilla referencia la versión nueva,
+   los recursos siguen siendo viejos» — los visitantes reciben los bytes antiguos.
+::# Los archivos extraídos del paquete son 666; después de subirlos, uniformarlos:
+
+::code bash
+find . -type f ! -perm 644 -exec chmod 644 {} \;
+chown -R www:www .
+::end
+
+::# Tras subir, verificar los md5 uno a uno — no mirar solo el código de salida de rsync.
+
+:: 4. Después del despliegue
+
+::code bash
+# 迁移
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 版本
+curl -s https://example.com/api/version
+
+# 页面
+for u in / /login /w/download /special/version; do
+  printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
+done
+
+# 错误日志
+tail -30 /www/wwwlogs/example.com.error.log
+::end
+
+::* [ ] {code}/api/version{/code} muestra el número de versión nuevo
+::* [ ] Inicio / inicio de sesión / documentación / página de versión responden 200
+::* [ ] Los recursos de plugins responden 200 ({code}/plugin-assets/<slug>/...{/code})
+::* [ ] El registro de errores no tiene {code}[nomen]{/code} / {code}[Plugins]{/code} nuevos
+::* [ ] Iniciar sesión una vez (entrar de verdad), no solo ver que la página se abre
+::* [ ] El panel de administración entra, los datos de la página de resumen son normales
+
+:: 5. CDN
+
+::* [ ] El {code}?v={/code} de los recursos estáticos cambió y {code}cf-cache-status{/code} no es un {code}HIT{/code} antiguo
+::* [ ] Las páginas HTML son {code}DYNAMIC{/code} (no se cachean)
+::* [ ] Tras sobrescribir un archivo del mismo nombre (p. ej. {code}nomen-x.y.z.zip{/code}), la sha256 pública coincide con el origen; si no coincide, pedir al usuario que purgue esa URL en el panel de CF
+
+:: 6. Rollback
+
+Pensarlo bien antes de actuar:
+
+::code bash
+# 文件回滚
+tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
+
+# 库回滚
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+::end
+
+::* {b}Las migraciones no siempre se pueden revertir{/b} (añadir una columna se aguanta, borrarla no). Por eso las migraciones destructivas van en una versión aparte — primero una tanda de «solo añadir, nada de borrar».
+::* Después del rollback, ejecutar {code}php bin/nomen upgrade{/code} para realinear el registro de versión; si no, {code}/api/version{/code} reportará un número equivocado.
+
+:: 7. Notas de la publicación
+
+El registro de cambios para los usuarios se agrupa por «Añadido / Mejorado / Corregido», cada entrada una frase sencilla que describe {b}un cambio perceptible{/b} — sin títulos de commit, sin nombres de módulos internos.
+
+Al final, los datos del artefacto: nombre del archivo, tamaño, SHA-256, dirección de descarga.
+
+:: Incidentes frecuentes y prevención
+
+::table
+| Incidente | Prevención |
+| --- | --- |
+| Archivos privados del sitio eliminados ({code}config/home-*.php{/code}, dependencias instaladas a mano en {code}vendor/{/code}) | Mirar primero con {code}php bin/nomen deploy --dry-run{/code}; no usar {code}rsync --delete{/code} con una lista copiada a mano |
+| Directorios de subida borrados por {code}--delete{/code} | Si hay que usar rsync: generar los argumentos con {code}php bin/nomen deploy:exclude{/code}, revisar «would delete» en {code}--dry-run{/code} primero |
+| {code}config/installed.php{/code} / {code}config/plugins.php{/code} sobrescritos | Estos dos están en {code}PackageRules::PROTECTED_FILES{/code}; al instalar el paquete nunca se tocan |
+| Estilos perdidos tras el despliegue | Primero recursos, luego plantillas; comprobar que {code}/plugin-assets/{/code} pasa |
+| Una migración falla a mitad | Copia de seguridad primero; escribir las migraciones reentrantes |
+| Solo en tu propio navegador se ve nuevo | Revisar el CDN y {code}?v={/code} |
+| Olvidar ejecutar las migraciones | {code}bin/nomen deploy{/code} las ejecuta automáticamente; en subidas manuales, siempre añadirlas y al terminar hacer curl al número de versión |
+::end

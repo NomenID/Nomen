@@ -1,0 +1,127 @@
+<h1>כתיבת תוסף</h1>
+
+תוסף הוא תיקייה {code}plugins/<slug>/{/code} שמכילה {code}plugin.json{/code}. התקנתו אינה נוגעת בקוד הליבה: הכניסו אותו אל
+{code}plugins/{/code} והפעילו אותו עם {code}php bin/nomen plugins enable <slug>{/code} (מה שכותב את שם התיקייה אל {code}enabled{/code} שבקובץ {code}config/plugins.php{/code}).
+
+העמוד הזה מתחיל ממאגר השלד והופך אותו, צעד אחר צעד, לתוסף שעובד. העמודים הבאים מכסים את המניפסט, ההוקים, הדפים,
+דפי הניהול, התבניות, חריצי ה-front-end, המיגרציות, ה-API והתמיכה מרובת השפות.
+
+:: 1. קבלת השלד
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+או פשוט העתיקו את התיקייה. השלד כבר מגיע עם דף מיוחד אחד, הוק אחד וגיליון סגנונות אחד:
+
+::code
+example/
+├── plugin.json            清单
+├── src/Plugin.php         boot + 钩子处理函数
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+הפעילו אותו:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+השלב הזה מריץ את המיגרציות של התוסף עצמו, קורא לקריאות {code}install{/code} / {code}enable{/code} שבמניפסט, ואז כותב את {code}config/plugins.php{/code}. אפשר גם לערוך ישירות את מערך {code}enabled{/code} בקובץ ההוא — אותה תוצאה, רק שהקריאות מדולגות.
+
+בקרו ב-{code}/special/example{/code} כדי לראות את הטבלה הקטנה שהשלד מביא; דף הכניסה מקבל שורת הודעה נוספת בראש.
+
+::code bash
+php bin/nomen plugins list
+::end
+
+מפרט את כל התוספים ואת שלושת המצבים שלהם: {code}מופעל{/code} / {code}לא מופעל{/code} / {code}מופעל אך הטעינה נכשלה{/code}. מעל שורה שנכשלה יש בדרך כלל שורת סיבה, כמו {code}דורש Nomen >=1.5.0, נוכחי 1.3.10{/code}.
+
+:: 2. מה קורה כשמגיעה בקשה
+
+::# {code}public/index.php{/code} קורא ל-{code}Plugins::boot(){/code}.
+::# קורא את {code}enabled{/code} מ-{code}config/plugins.php{/code}, מסדר את הסדר לפי {code}requires.plugins{/code}, ואז קורא כל {code}plugins/<slug>/plugin.json{/code}.
+::# מאמת את {code}requires{/code} (גרסת Nomen, הרחבות PHP, תוספים תלויים). כל מה שלא מתקיים מדלג על התוסף; שורה הולכת אל {code}error_log{/code} ושום דבר לא מוצג בעמוד.
+::# רושם את תחילית ה-PSR-4 של {code}autoload{/code}, מחבר {code}hooks{/code}, {code}provides{/code}, {code}permissions{/code}, {code}settings{/code}, דפים, נקודות עיגון, {code}assets{/code} ו-{code}schedule{/code}, ולבסוף קורא ל-{code}boot{/code}.
+::# נתיבי הליבה נרשמים אחרי נתיבי התוספים, כך שתוספים לא יכולים לעקוף נקודות כניסה כמו {code}/login{/code} או {code}/oauth/*{/code}.
+
+{code}boot{/code} רץ פעם אחת לכל תהליך ומתאים לרישום נתיבים, דפי ניהול ופקודות CLI. {b}אל{/b} תשאלו את מסד הנתונים, אל תשלחו דואר ואל תכתבו לוגים בתוך {code}boot{/code} — הוא רץ בכל בקשה.
+
+:: 3. השינוי הראשון: החלפת שם ה-slug
+
+ה-slug בשלד הוא {code}example{/code}; החלפתו לשם שלכם (למשל {code}bookmarks{/code}) נוגעת בארבעה מקומות:
+
+::table
+| מיקום | מה לשנות |
+| --- | --- |
+| שם התיקייה | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}, {code}description{/code}, התחילית של {code}autoload{/code} ושמות המחלקות ב-{code}boot{/code} ובהוקים |
+| {code}src/Plugin.php{/code} | השורה {code}namespace Nomen\Plugin\Bookmarks;{/code} |
+| רישום ה-{code}Assets{/code} | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}, וגם שם קובץ המשאב |
+::end
+
+תחילית שמות המרחב המקובלת היא {code}Nomen\Plugin\<slug באות ראשונה גדולה>{/code}, עם התיקייה {code}src/{/code}. שמות מחלקות ושמות קבצים חייבים להתאים; אחרת PSR-4 לא ימצא אותם.
+
+:: 4. שינוי העמוד הזה
+
+{code}renderStatus(){/code} שבקובץ {code}src/Plugin.php{/code} מחזירה מחרוזת HTML, והליבה מכניסה אותה למעטפת הדף המיוחד:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<תבנית>', $נתונים){/code} מרנדר את {code}templates/status.php{/code} ומחזיר את התוצאה כמחרוזת. הנתונים מועברים כמערך אסוציאטיבי ומשמשים ישירות כמשתנים בתבנית (הם עברו {code}extract(){/code}).
+
+כל פלט בתבניות חייב להיות escaped — זו דרישה מחייבת:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. שינוי טקסט משמעו שינוי המילון
+
+המפתחות של {code}t(){/code} הם {b}משפטי מקור באנגלית{/b}, לא מזהים קצרים. {code}t('Bookmarks'){/code} מוציא את הטקסט כמו שהוא באתר אנגלי; באתר סיני הוא מחפש את התרגום של {code}"Bookmarks"{/code} ב-{code}i18n/zh-hans.json{/code} ונופל חזרה למשפט האנגלי אם אין כזה.
+
+אז הוספת טקסט חדש משמעה שני דברים: כתבו {code}t('English sentence.'){/code} בקוד, ואז הוסיפו את המשפט ל-{code}i18n/en.json{/code} (מפתח = ערך) ול-{code}i18n/zh-hans.json{/code} (מפתח = תרגום סיני). שפות חסרות פשוט נופלות חזרה לאנגלית, בלי שגיאה.
+
+:: 6. איתור באגים
+
+::* {b}מסך לבן / 500{/b}: בדקו את לוג השגיאות של PHP ({code}/www/wwwlogs/<דומיין>.error.log{/code}; מקומית, צפו בפלט של {code}php -S{/code}). כישלון טעינה של תוסף אינו בהכרח שגיאה קטלנית; {code}plugins list{/code} מסמן אותו.
+::* {b}שינויים לא נכנסים לתוקף{/b}: כש-opcache פעיל ובדיקת חותמות הזמן כבויה, טענו מחדש את PHP-FPM; קבצי PHP טהורים בדרך כלל נכנסים לתוקף אחרי שמירה ורענון.
+::* {b}הנתיב מחזיר 404{/b}: {code}Plugins::route(){/code} עובד רק בתוך {code}boot{/code}; גם אם הצהרתם על נקודת עיגון ב-{code}plugin.json{/code}, עליכם לרשום את הנתיבים בעצמכם.
+::* {b}הוקים לא רצים{/b}: קודם וודאו שהתוסף {code}מופעל{/code} עם {code}php bin/nomen plugins list{/code}, ואז בדקו ששמות המחלקות והמתודות ב-{code}hooks{/code} שבמניפסט כתובים נכון.
+
+:: 7. מה לא לעשות
+
+::* {b}אל תבצעו ALTER על טבלאות הליבה.{/b} מבנה טבלאות הליבה אינו API לתוספים ומשתנה בשדרוגים. כדי לאחסן נתונים, השתמשו בטבלאות משלכם (ראו {link:migrations.md|מיגרציות ופקודות}).
+::* {b}אל תכניסו את {code}vendor/{/code} לתיקיית התוסף.{/b} התקינו תלויות בשורש הפרויקט; התוסף פשוט משתמש ב-autoloader.
+::* {b}אל תכתבו סודות, טוקנים או סיסמאות לתוך {code}ActivityLog{/code} או לגוף ההודעות.{/b} אזור הניהול וייצוא ה-CSV יוציאו את שניהם החוצה.
+::* {b}תוספים מריצים PHP בהרשאות מלאות{/b}, השווה לקוד האתר. התקינו רק תוספים שאתם סומכים עליהם.
+
+:: מה הלאה
+
+::table
+| מה תרצו לראות | עברו אל |
+| --- | --- |
+| כל שדה של {code}plugin.json{/code} | {link:manifest.md|שדות המניפסט} |
+| כתיבת תיאורים, רישום תחביר | {link:../nomencode.md|NomenCode} |
+| התחברות ושינוי התנהגות | {link:hooks.md|הוקים} |
+| הוספת דפים, נתיבים ונקודות כניסה ציבוריות | {link:pages-and-routes.md|דפים ונתיבים} |
+| הוספת דפי ניהול | {link:admin-pages.md|דפי ניהול} |
+| חיבור UI לדפי ה-front-end | {link:ui-slots.md|חריצי front-end} |
+| תבניות ומשאבים סטטיים | {link:templates-and-assets.md|תבניות ומשאבים} |
+| יצירת טבלאות, הרצת מיגרציות, רישום פקודות | {link:migrations.md|מיגרציות ופקודות} |
+| הפעלה, השבתה, הסרת התקנה, שדרוג | {link:lifecycle.md|מחזור חיים} |
+| הוספת מודולים ל-{code}/nomen-api{/code} | {link:api.md|API של האתר} |
+| תמיכה מרובת שפות | {link:i18n.md|תמיכה מרובת שפות} |
+| שחרור | {link:release.md|שחרור} |
+::end

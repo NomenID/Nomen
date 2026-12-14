@@ -1,0 +1,146 @@
+<h1>מיתוג ומראה</h1>
+
+שם האתר, הלוגו, זכויות היוצרים, הקישורים המשפטיים, כותרת התחתונה ודף הבית — כולם מגיעים משני מקומות: ערכי ברירת המחדל ב-{code}config/brand.php{/code} והערכים בפועל ב"הגדרות" של אזור הניהול.
+{b}אל תקבעו את הדברים האלה בקוד בתוך פריסות ותבניות{/b} — אחרת שינוי של שם האתר ידרוש עריכה של ערימת קבצים.
+
+:: כל המפתחות של brand.php
+
+::table
+| מפתח | משתנה סביבה | תיאור |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | שם האתר; משמש לכותרים, לכותרת העליונה, לכותרת התחתונה ולקידומת נושא ההודעות |
+| {code}base_url{/code} | {code}APP_URL{/code} | כתובת מוחלטת ({code}https://example.com{/code}, ללא קו נטוי בסוף) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | דוא"ל התמיכה הציבורי, מוצג בעמודים |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | נמען התראות על פניות לניהול, נפרד מהכתובת שלמעלה |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | שם עוגיית ההפעלה |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | לוגו האתר; הכותרת העליונה / favicon / הכותרת התחתונה משתמשים בו; ריק → האייקון המצורף |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | שורת זכויות היוצרים בכותרת התחתונה; ריק → לא מוצגת |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | משתנה סביבה משל כל אחד | דפי מדיניות; ריק → לא מוצגים |
+| {code}policies{/code} | — | עד שלוש מדיניויות; {code}role{/code} מקבל {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | תנאים נוספים, ללא הגבלת כמות, מוצגים כקבוצה נפרדת |
+| {code}legal_links{/code} | — | רשימת הקישורים להצהרות המשפטיות בדפי האימות |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | שם צוות התמיכה; ריק → נכתב "צוות התמיכה" |
+| {code}footer_links{/code} | — | מערך קישורים לכותרת התחתונה |
+| {code}powered_by{/code} | — | בכותרת התחתונה {code}Powered by Nomen{/code}; {code}false{/code} מכבה אותו |
+::end
+
+:: שורת זכויות היוצרים יכולה לכלול קישור
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[文字](链接){/code} הופך ל-{code}<a>{/code}; שאר התוכן עובר escaping. רק התחביר הזה נתמך — אל תכניסו HTML.
+
+:: ההבדל בין שלושת סוגי הקישורים המשפטיים
+
+::table
+| מפתח | איפה מופיע | כמות |
+| --- | --- | --- |
+| {code}policies{/code} | תיבת הסימון בהרשמה, הכותרת התחתונה | עד 3, {code}role{/code} קובע את התפקיד |
+| {code}additional_terms{/code} | קבוצה נפרדת | ללא הגבלה |
+| {code}legal_links{/code} | בתחתית דפי ההתחברות / המפתחות הזמניים | ללא הגבלה; ריק → נופל לשלושת הקישורים של {code}privacy_url{/code} |
+::end
+
+כש-{code}label{/code} של רשומה ב-{code}policies{/code} ריק, {code}privacy{/code} / {code}terms{/code} משתמשים במפתחות מילון (שמתורגמים), ו-{code}other{/code} חייב לכתוב label משלו.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}מה ששונה באזור הניהול הוא הקובע{/b}; {code}brand.php{/code} מכיל רק ברירות מחדל.
+
+:: לוגו
+
+שתי דרכים:
+
+::# העלאה ב"הגדרות" של אזור הניהול (135×135, עד 2MB, נשמר ב-{code}public/assets/develops/{/code}).
+::# נתינת כתובת ישירות: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+כשחסרה לשרת ספריית GD או שהתיקייה אינה ניתנת לכתיבה, ההעלאה יורדת אוטומטית למצב "הזנת קישור". {b}גם favicon משתמש באותו קובץ{/b},
+אז עדיף שיהיה SVG או PNG מרובע.
+
+:: שלושת המצבים של דף הבית
+
+נבחר ב"דף הבית" באזור הניהול:
+
+::table
+| מצב | רינדור | מתי להשתמש |
+| --- | --- | --- |
+| ברירת מחדל | {code}templates/home.php{/code} | רוב האתרים |
+| דף של Pages | {code}templates/home-page.php{/code} | כשדף הבית הוא מסמך |
+| תבנית מותאמת אישית | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | לפריסה מותאמת לחלוטין |
+::end
+
+דוגמה לתבנית מותאמת אישית ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+במערך שהקובץ של התבנית מחזיר, {code}sections{/code} הוא מערך של קטעי HTML. {b}ה-HTML הזה לא עובר escaping{/b}, אז כתבו רק מחרוזות שאתם שולטים בהן.
+
+:: כותרת / כותרת משנה / כפתורים של דף הבית
+
+הדברים האלה בדף הבית כברירת מחדל נקראים מאזור הניהול; כשהם ריקים נופלים לברירות המחדל במילון:
+
+::table
+| פריט הגדרה | כשהוא ריק |
+| --- | --- |
+| כותרת | שם האתר |
+| כותרת משנה | "גלקסיה של חשבונות חופשיים" (מתורגם לפי שפה) |
+| כפתור ראשי | "הורדה", מצביע אל {code}/w/download{/code} |
+| כפתור משני | "הדגמה", מצביע אל {code}/login{/code} |
+::end
+
+את שורת הקישורים התחתונה (תיעוד / מידע על גרסה / GitHub) אפשר להסתיר כל אחד בנפרד, ואפשר להוסיף קישורים מותאמים אישית.
+
+:: כותרת תחתונה
+
+הכל עובר דרך {code}Footer::render(){/code}: קודם מחפש את {code}config/footer.php{/code}, ואם אין, משתמש ב-{code}partials/footer.php{/code} של הסקין הנוכחי.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+בקטע אפשר להשתמש ב-{code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}. תוספים מוסיפים קישורים עם {code}footer.links{/code} ומשנים את ה-HTML הסופי עם {code}footer.html{/code}.
+
+{code}config/footer.php{/code} {b}לא נמצא ב-git{/b} (יש בו דברים ספציפיים לאתר) ולא נדרס בשדרוגים.
+
+:: מקומות נוספים שמשתמשים במיתוג
+
+הערכים של {code}Brand{/code} משמשים גם:
+
+::* קידומת נושא ההודעות ({code}EmailTemplate::subjectPrefix(){/code})
+::* מנפיק ה-TOTP (השם שמוצג באפליקציות אימות)
+::* שם ה-RP של WebAuthn (השם שמופיע בהנחיה הביומטרית)
+::* קידומת הכותרת של התראות בתוך האתר
+
+אחרי שינוי שם האתר כל אלה משתנים אוטומטית; אין צורך לערוך כל אחד בנפרד.
+
+:: מלכודות
+
+::* {b}{code}base_url{/code} עם קו נטוי בסוף{/b}: הקישורים המורכבים יהפכו ל-{code}//login{/code}, וגם קריאות ה-OAuth יפסיקו להתאים.
+::* {b}שם האתר שונה באזור הניהול אבל ההודעות עדיין מציגות את השם הישן{/b}: קידומת ההודעות קוראת את אותו קובץ הגדרות מיתוג — בדקו את {code}app.name{/code} ב-{code}installed.php{/code}.
+::* {b}HTML בשורת זכויות היוצרים{/b}: רק {code}[文字](链接){/code} נתמך; דברים כמו {code}<br>{/code} יוצגו כטקסט מילולי.
+::* {b}אחרי שכיבו את {code}powered_by{/code}{/b}: בכותרת התחתונה כבר אין כניסה לדף הגרסה, כך שב-HTML טהור אין קישור אל {code}/special/version{/code}.
+
+:: רשימת בדיקה
+
+::* [ ] שם האתר, {code}base_url{/code} ודוא"ל התמיכה מולאו כולם
+::* [ ] הלוגו מרובע וה-favicon מוצג כראוי
+::* [ ] כל הקישורים המשפטיים פותחים עמודים אמיתיים
+::* [ ] כל אחד משלושת המצבים של דף הבית נוסה פעם אחת
+::* [ ] שורת זכויות היוצרים והקישורים בכותרת התחתונה תקינים
+::* [ ] נפתח בטלפון

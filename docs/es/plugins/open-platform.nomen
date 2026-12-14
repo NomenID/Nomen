@@ -1,0 +1,76 @@
+<h1>Open Platform: portal para desarrolladores</h1>
+
+Un punto de entrada de autoservicio para aplicaciones de terceros: registrarse como desarrollador, crear aplicaciones OAuth, ver tus aplicaciones y cambiar la URL de redirección y los scopes. Aunque no actives este plugin, los administradores pueden seguir creando aplicaciones en la página «Aplicaciones» del panel de administración: el núcleo {code}OAuthClients{/code} no depende del plugin.
+
+:: Instalación
+
+Se incluye con el paquete y está activado por defecto. Si no lo quieres, elimínalo de {code}enabled{/code} y {code}/open{/code} desaparecerá de inmediato; las aplicaciones existentes seguirán pudiendo autorizar con normalidad.
+
+:: Configuración
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+Se puede cambiar desde la página «Puntos de acceso» del panel de administración.
+
+:: Qué direcciones abre
+
+::table
+| Dirección | Para quién | Qué hace |
+| --- | --- | --- |
+| {code}GET /open{/code} | Público | Página de inicio del portal, presenta lo que se puede hacer |
+| {code}GET /open/dashboard{/code} | Con sesión | Lista de mis aplicaciones |
+| {code}GET /open/settings{/code} | Con sesión | Perfil de desarrollador |
+| {code}POST /open/register{/code} | Con sesión | Registrarse como desarrollador |
+| {code}POST /open/profile{/code} | Con sesión | Cambiar el perfil de desarrollador |
+| {code}GET/POST /open/apps/create{/code} | Con sesión | Crear una aplicación nueva |
+| {code}GET /open/apps/{clientId}{/code} | Con sesión | Detalles de la aplicación |
+| {code}POST /open/apps/{clientId}/update{/code} | Con sesión | Cambiar URL de redirección, scopes y nombre |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | Con sesión | Restablecer el secret (el anterior queda invalidado al instante) |
+| {code}POST /open/apps/{clientId}/delete{/code} | Con sesión | Eliminar la aplicación |
+::end
+
+En el panel de administración también está la página «Desarrolladores» ({code}/admin/developers{/code}), donde el administrador puede ver a todos los desarrolladores y activar o desactivar cualquier cuenta.
+
+:: Datos
+
+::table
+| Tabla | Qué guarda |
+| --- | --- |
+| {code}developers{/code} | Perfiles de desarrollador: cuenta propietaria, nombre, icono, hash del token de API, estado |
+| {code}oauth_clients{/code} | La propia aplicación (tabla del núcleo); {code}developer_id{/code} apunta al desarrollador |
+::end
+
+Los desarrolladores solo ven las aplicaciones cuyo {code}developer_id{/code} les pertenece. {b}Esa comprobación de propiedad vive en el plugin{/b}; el núcleo no interviene.
+
+:: Reparto de trabajo con el núcleo
+
+::table
+| Tarea | Quién la hace |
+| --- | --- |
+| Crear / modificar / eliminar aplicaciones | El plugin (también desde el panel de administración) |
+| Página de autorización, emitir códigos, canjear por token | Núcleo {code}OAuthController{/code} |
+| Registros de autorización del usuario | Núcleo {code}user_authorizations{/code} |
+| Columna «Desarrollador» en la lista de aplicaciones | La añade el plugin mediante el hook {code}admin.apps.list{/code} |
+::end
+
+Así que, al desactivar el plugin, las aplicaciones siguen existiendo y pueden autorizar; solo que los desarrolladores ya no ven la interfaz de gestión.
+
+:: Errores comunes
+
+::* {b}El secret solo se muestra una vez{/b}. Tras restablecerlo, el secret anterior queda invalidado al instante y la parte conectada perderá la conexión: avisa al usuario antes de restablecerlo.
+::* {b}La URL de redirección debe coincidir byte a byte{/b}. Tras cambiarla en el portal, notifica a la parte conectada para que la cambie también; de lo contrario, {code}invalid_grant{/code}.
+::* {b}Desarrollador ≠ administrador{/b}. Los desarrolladores pueden crear aplicaciones, pero no entran en el panel de administración; el administrador puede cambiar la configuración de cualquier aplicación.
+::* {b}Eliminar una aplicación no revoca los tokens ya emitidos{/b}. Aunque borres la aplicación, los access_token que los usuarios ya han obtenido siguen siendo válidos hasta que caduquen.
+
+:: Lista de verificación
+
+::* [ ] {code}base_path{/code} no choca con otras rutas
+::* [ ] La página de inicio del portal se abre
+::* [ ] Con una cuenta normal, completar el flujo «Registrarse como desarrollador → Crear aplicación → Obtener el secret»
+::* [ ] La página de autorización de la aplicación nueva confirma con normalidad

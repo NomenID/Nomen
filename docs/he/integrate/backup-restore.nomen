@@ -1,0 +1,119 @@
+<h1>גיבוי ושחזור</h1>
+
+הגיבוי מתחלק לשני חלקים: {b}מסד הנתונים{/b} ו{b}הקבצים{/b}. אם חסר אחד מהם אפשר עדיין לשחזר, אבל יאבדו דברים — בלי מסד הנתונים יאבדו כל החשבונות, ובלי הקבצים יאבדו התמונות, מסמכי ההוכחה
+וההגדרות של האתר.
+
+:: מה יש במסד הנתונים
+
+טבלאות שחובה לגבות: {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}.
+
+ניתן לבנות מחדש: {code}cache_items{/code} (מטמון), {code}plugin_migrations{/code} (רישום המיגרציות; אם יאבד, המיגרציות ירוצו שוב).
+
+:: מה יש בקבצים
+
+::table
+| נתיב | מה יקרה אם יאבד |
+| --- | --- |
+| {code}config/installed.php{/code} | פרטי ההתקנה, אישורי ה-DB וה-pepper יאבדו כולם, והאתר לא יהיה שמיש כלל |
+| {code}.env{/code} | העקיפות הסביבתיות יאבדו והמערכת תחזור לערכי ברירת המחדל (ייראה כאילו "ההגדרות אופסו") |
+| {code}data/{/code} | מפתח פרטי של OIDC, גיבויים וקבצי מטמון; {b}אובדן המפתח הפרטי של OIDC שקול להחלפת מפתח{/b}, וכל id_token שהונפקו כבר לא יאומתו |
+| {code}public/assets/avatars/{/code} | תמונות המשתמשים |
+| {code}public/assets/recovery/{/code} | מסמכי ההוכחה של כרטיסי השחזור |
+| {code}public/assets/develops/{/code} | סמל האתר וסמלי הספקים |
+| {code}config/plugins/*.json{/code} | הגדרות תוספים (נתיבי נקודות הרכבה וכו') |
+| {code}config/skins.php{/code} | בחירת העיצוב |
+::end
+
+{code}vendor/{/code} ו-{code}public/assets/dist/{/code} אין צורך לגבות — הם כבר בחבילת השחרור.
+
+:: שימוש ב-CLI
+
+::code bash
+php bin/nomen backup                  # 默认写到 data/backups/
+php bin/nomen backup /tmp/nomen-bak    # 指定目录
+::end
+
+מייצאים רק את מסד הנתונים; עם MySQL מתקבל קובץ {code}.sql{/code} ועם SQLite קובץ {code}.sqlite{/code}. הקבצים יזכירו לך ש"בתוכם כל חשבונות האתר והחשישים של הסיסמאות, אל תשים אותם בתוך תיקיית web".
+
+שחזור:
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <文件> --yes      # 不再问确认
+::end
+
+השחזור {b}ידרוס את הנתונים הקיימים{/b}, אז עצור קודם את האתר או לפחות עצור כתיבה.
+
+:: גיבוי ידני (בטוח יותר)
+
+ה-CLI מטפל רק במסד הנתונים; על השרת נהוג יותר להשתמש בסט הזה:
+
+::code bash
+# 1. 库
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. 文件（排除不用备的）
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code} מאפשר ל-InnoDB לייצא snapshot עקבי בלי לנעול טבלאות, {b}אל תסיר אותו{/b}.
+::* {b}אסור לחלוטין לשים קבצי גיבוי ב-web root{/b}; קובץ {code}.sql{/code} ניתן להורדה ישירה.
+::* מיד בסיום הייצוא תסתכל על הגודל: קובץ {code}.sql{/code} של כמה ק"ב הוא כמעט ריק (אישורים שגויים, שם מסד שגוי).
+
+:: אתרי SQLite
+
+{code}database/nomen.sqlite{/code} הוא {b}קובץ יחיד{/b}; פשוט העתק אותו, אבל וודא שאין כתיבה:
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+השתמש ב-{code}.backup{/code} במקום {code}cp{/code} — העתקה ב-{code}cp{/code} של מסד שנכתב ברגע זה עלולה להיות לא עקבית.
+
+:: תרגיל שחזור
+
+גיבוי בלי תרגיל שחזור הוא כמו בלי גיבוי. {b}פעם ברבעון, הרץ את התרגיל בסביבת בדיקה{/b}:
+
+::# צור מסד נתונים ריק חדש וייבא את קובץ ה-{code}.sql{/code}.
+::# הפנה את קטע ה-{code}db{/code} ב-{code}config/installed.php{/code} אליו (או העתק עותק שלם של האתר).
+::# פתח את דף הבית וודא שהוא נפתח.
+::# התחבר פעם אחת עם חשבון ידוע — {b}השלב הזה מגלה אם ה-pepper תואם{/b}. כשה-pepper לא נכון, כל בדיקות הסיסמה נכשלות.
+::# פתח את {code}/special/version{/code} ובדוק אם מספר הגרסה תואם ליום הגיבוי.
+
+שלב 4 הוא הכי מוזנח: מסד הנתונים גובו אבל הקבצים לא, או שה-pepper ב-{code}installed.php{/code} אינו זה ששימש לחשישי הסיסמאות במסד,
+האתר נפתח אבל אף אחד לא יכול להתחבר.
+
+:: סדר השחזור
+
+::code
+1. 停站点（或维护模式）
+2. 恢复文件（先不动 config/installed.php，除非它也是从备份里恢复）
+3. 恢复数据库
+4. 清缓存（data/cache/ 或后台清）
+5. php bin/nomen upgrade        # 备份可能比代码旧，跑一遍迁移
+6. 起站点，验首页 / 登录 / 版本页
+::end
+
+אי אפשר לוותר על שלב 5: הגיבוי משבוע שעבר, הקוד מהיום, וייתכנו מיגרציות חדשות באמצע. {code}upgrade{/code} ישלים אותן.
+
+:: עותקים מחוץ לאתר ושמירה
+
+::* השאר לפחות שלושה עותקים: מקומי, על מכונה אחרת ובאחסון עצמים.
+::* מדיניות השמירה נקבעת לפי "כמה זמן ייקח לגלות את המקרה הגרוע ביותר"; המקובל הוא 7 ימים של גיבוי יומי + 4 שבועות של שבועי + 12 חודשים של חודשי.
+::* {b}יש להצפין את הגיבויים{/b}. בתוכם כל חשבונות האתר וחשישי הסיסמאות; חשיש הוא חשיש, אבל אם הוא דולף יחד עם ה-pepper זה אסון.
+::* שם קובץ הגיבוי כולל תאריך, אל תדרוס את אותו קובץ.
+
+:: רשימת בדיקה
+
+::* [ ] מסד הנתונים והקבצים גובו
+::* [ ] {code}config/installed.php{/code} ו-{code}.env{/code} בתוך הגיבוי
+::* [ ] {code}data/{/code} (כולל המפתח הפרטי של OIDC) בתוך הגיבוי
+::* [ ] תיקיית ההעלאות בתוך הגיבוי
+::* [ ] הגיבוי לא נמצא ב-web root
+::* [ ] תרגיל השחזור בוצע ואפשר להתחבר
+::* [ ] קיים עותק מחוץ לאתר

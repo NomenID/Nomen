@@ -1,0 +1,158 @@
+<h1>Cache</h1>
+
+Le cache est une couche d'accélération, pas un stockage de données. {b}Quand le cache tombe en panne, les pages ne doivent pas afficher d'erreur — elles deviennent simplement plus lentes.{/b}
+
+:: Les quatre backends
+
+Administration "Réglages" → "Cache":
+
+::table
+| Valeur | Description |
+| --- | --- |
+| {code}auto{/code} (défaut) | Redis s'il est disponible, sinon les fichiers |
+| {code}redis{/code} | force Redis ; bascule sur les fichiers s'il est indisponible |
+| {code}file{/code} | fichiers, dans {code}data/cache/{/code} |
+| {code}db{/code} | la table de base de données {code}cache_items{/code} |
+::end
+
+Le numéro de base de données Redis provient de {code}redis.db{/code} dans {code}config/app.php{/code} ; {code}REDIS_DB{/code} dans {code}.env{/code} peut le remplacer. Quand plusieurs programmes partagent le même Redis,
+{b}attribuez une base de données différente à chaque site{/b} : avec le même numéro de base, même un préfixe sur les clés n'évite que les suppressions accidentelles — il n'empêche pas
+{code}SCAN{/code} / {code}DBSIZE{/code} de voir les clés des autres.
+
+Les plugins peuvent enregistrer leurs propres pilotes :
+
+::code php
+\Nomen\Src\Cache::registerDriver('memcached', static fn() => new MyDriver());
+::end
+
+Un pilote implémente {code}Nomen\Src\Cache\Driver{/code} ({code}get{/code} / {code}put{/code} / {code}forget{/code} ; un échec renvoie {code}null{/code}). Pour prendre en charge la vidange en un clic depuis l'administration,
+implémentez aussi {code}flush(){/code} de {code}Nomen\Src\Cache\Flushable{/code} — {b}en supprimant uniquement vos propres clés{/b}.
+
+:: Chaîne de repli
+
+::code
+backend sélectionné → file → none
+::end
+
+Chaque repli écrit une ligne {code}[cache] ... indisponible{/code} dans le journal des erreurs. {code}none{/code} n'est pas un état d'erreur : tout fonctionne normalement, il effectue simplement une vraie recherche à chaque fois.
+
+{b}Pourquoi revenir aux fichiers plutôt que d'abandonner{/b} : le cache fichier n'a pas de dépendance externe et ne tombe presque jamais en panne. Si Redis tombe, le site ne doit pas tomber avec lui.
+
+:: Ce qui est mis en cache actuellement
+
+::table
+| Contenu | Clé | TTL |
+| --- | --- | --- |
+| Page de version {code}/special/version{/code} | {code}special:version:<locale>{/code} | 60 secondes |
+| Vérification de la "dernière version stable" | {code}update_check.latest{/code} | 30 minutes |
+| Liste des pages Pages | {code}pages:v<génération>:all:<public\|drafts>{/code} | 10 minutes |
+| HTML du contenu Pages + table des matières | {code}pages:md:v<version>:<hash du contenu>{/code} | 7 jours |
+| Résultats de recherche (avec le plugin search installé) | {code}search:<sha1>{/code} | {code}cache_ttl{/code}, 300 secondes par défaut |
+::end
+
+La page de version doit lire les manifestes des plugins / skins et les fichiers de licence ; 60 secondes de cache suffisent pour bloquer les analyses répétées. {b}La clé porte la locale{/b} :
+elle manquait auparavant, et changer de langue rendait toute la page anglaise (corrigé en 1.3.5).
+
+Le cache du contenu Pages est indexé par le {b}hash du contenu{/b} : changer un caractère crée une nouvelle clé, et l'ancienne entrée expire d'elle-même.
+
+:: Invalidation lors des modifications de contenu
+
+Chaque création, édition, suppression, importation et modification du menu de répertoire de Pages appelle {code}Cache::bump('pages'){/code} : le numéro de génération augmente de un, et
+toutes les anciennes clés correspondant à {code}pages:v<génération>:*{/code} ne correspondent plus immédiatement — pas besoin de les chercher une par une. La TTL n'est qu'un filet de sécurité.
+
+Les plugins qui mettent en cache "un ensemble de données qui expire entièrement avec un changement" devraient faire de même :
+
+::code php
+$key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
+$items = Cache::remember($key, 600, static fn(): array => Store::items($id));
+
+// Après la modification des données
+Cache::bump('bookmarks');
+::end
+
+:: Vider le cache
+
+Administration "Réglages" → "Cache" → "Vider le cache". Seules les clés sous {b}le préfixe de ce site{/b} sont supprimées :
+
+::* Fichiers : supprimer {code}data/cache/*.cache{/code}
+::* Base de données : vider {code}cache_items{/code}
+::* Redis : {code}SCAN{/code} des {code}nomen:cache:<hash du site>:*{/code} puis suppression — {b}pas {code}FLUSHDB{/code}{/b}, d'autres programmes peuvent partager la même base
+
+Si le backend d'un pilote de plugin n'implémente pas {code}Flushable{/code}, l'administration indique que ce n'est pas pris en charge au lieu de faire semblant d'avoir vidé.
+
+Opérations équivalentes en ligne de commande :
+
+::code bash
+# Cache fichier
+rm -rf data/cache/*
+
+# Redis : uniquement le préfixe de ce site (le numéro de base est dans REDIS_DB dans .env)
+redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<hash du site>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
+::end
+
+Quand faut-il vider :
+
+::* Après une mise à niveau, la page de version affiche encore l'ancien numéro (attendre 60 secondes fonctionne aussi).
+::* Les manifestes des plugins / skins ont changé mais la page de version n'a pas changé.
+::* Le backend de cache a été changé ; l'ancien cache fichier n'est plus lu (vous pouvez supprimer manuellement {code}data/cache/{/code}).
+
+:: Taille et récupération
+
+Le cache ne doit jamais faire tomber le site parce qu'il est "plein". Chaque couche a sa propre limite :
+
+::table
+| Backend | Récupération |
+| --- | --- |
+| {code}file{/code} | chaque écriture a 1 chance sur 50 de faire le ménage : les fichiers expirés d'abord ; au-delà de {code}file_max_mb{/code}, suppression des plus anciens d'abord jusqu'à 80 % |
+| {code}db{/code} | les lignes expirées sont supprimées à l'écriture ; les entrées de plus de 8 Mo ne sont simplement pas mises en cache |
+| {code}redis{/code} | chaque entrée a une TTL et Redis l'expire ; les entrées de plus de 8 Mo ne sont simplement pas mises en cache |
+::end
+
+{b}La {code}maxmemory-policy{/code} de Redis est un paramètre au niveau de l'instance : elle ne regarde ni les préfixes ni les bases de données.{/b} Si l'instance est réglée sur {code}noeviction{/code},
+toutes les écritures échouent lorsque la mémoire est pleine (une écriture de cache qui échoue est un miss ; une écriture de session qui échoue, c'est la déconnexion). Le préfixe garantit "au nettoyage, nous ne supprimons que les nôtres",
+mais pas "à saturation, seuls les nôtres sont expulsés". Sur une instance partagée, réglez la politique sur {code}volatile-lru{/code}
+(n'expulser que les clés avec TTL), ou lancez une instance Redis séparée pour ce site.
+
+:: Configuration
+
+::table
+| Élément | Emplacement |
+| --- | --- |
+| Choix du backend | {code}site_settings.cache.backend{/code}, administration "Réglages" |
+| Limite du cache fichier | {code}cache.file_max_mb{/code} dans {code}config/app.php{/code} (défaut 64), ou la variable d'environnement {code}CACHE_FILE_MAX_MB{/code} |
+| Connexion Redis | la section {code}redis{/code} de {code}config/app.php{/code}, {code}REDIS_*{/code} dans {code}.env{/code} |
+| Répertoire du cache fichier | {code}data/cache/{/code} |
+::end
+
+Quand la connexion Redis échoue, les sessions basculent aussi ({code}[Session] Redis indisponible, repli sur le stockage fichier{/code}) ; ces deux jugements sont indépendants.
+
+:: L'utiliser dans les plugins
+
+::code php
+use Nomen\Src\Cache;
+
+$value = Cache::remember('bookmarks:top', 300, static fn() => Store::top(10));
+::end
+
+Quatre règles :
+
+::* {b}Donnez aux clés un préfixe et une dimension suffisants{/b} ({code}bookmarks:top{/code}, pas {code}top{/code}). Plusieurs plugins partagent un même espace de cache.
+::* {b}Fixez la TTL selon "à quel point les données anciennes sont acceptables"{/b}, pas "plus c'est long, mieux c'est".
+::* {b}Ne mettez pas en cache ce qui doit être en temps réel{/b} : les soldes, les vérifications de permissions et les compteurs de limite de débit ne devraient pas passer par le cache.
+::* {b}Quand un ensemble expire ensemble, utilisez {code}generation{/code} / {code}bump{/code}{/b} ; n'appelez pas {code}forget{/code} un par un à l'enregistrement — en oublier un, c'est de la donnée sale durable.
+
+:: Pièges
+
+::* {b}Locale manquante dans la clé{/b} : les sites multilingues obtiennent des erreurs de type "page entière en anglais", et elles sont difficiles à reproduire (il faut changer de langue pour les voir).
+::* {b}Mélanger Redis et fichiers{/b} : après un changement de backend, les anciennes clés ne sont pas lues ; ne comptez pas sur "revenir en arrière re-hit".
+::* {b}Traiter le cache comme un stockage{/b} : ce qu'une vidange efface ne doit pas servir de source de données.
+::* {b}Deux caches écrivent chacun une copie{/b} : ne cachez pas les mêmes données une fois dans le cœur et une fois dans le plugin — la logique d'invalidation finira par diverger.
+
+:: Liste de contrôle
+
+::* [ ] La production utilise Redis ou {code}auto{/code}
+::* [ ] Chaque programme sur un même Redis utilise une base différente
+::* [ ] La politique d'une instance Redis partagée n'est pas {code}noeviction{/code}
+::* [ ] La vidange ne supprime que le préfixe de ce site
+::* [ ] Toutes les clés écrites par les plugins ont un préfixe et une TTL
+::* [ ] Le répertoire de cache est surveillé (le cache fichier a une limite, mais le disque lui-même doit aussi être surveillé)

@@ -1,0 +1,118 @@
+<h1>Backends de búsqueda</h1>
+
+El plugin de búsqueda ({code}search{/code}) consulta la base de datos directamente por defecto y funciona en cuanto se instala. Cuando hay muchas páginas, puedes pasar a Meilisearch, OpenSearch o Elasticsearch.
+
+{b}Confirma que de verdad lo necesitas antes de cambiar de backend{/b}: el backend de base de datos sigue funcionando a escala de decenas de miles de páginas (consultas {code}LIKE{/code} + índice); pasar a un backend externo significa un servicio más
+que mantener, respaldar y que puede caerse.
+
+:: Configuración
+
+{code}config/plugins/search.json{/code}:
+
+::code json
+{
+    "engine": "meilisearch",
+    "per_page": 10,
+    "cache_ttl": 300,
+    "meilisearch": {
+        "host": "http://127.0.0.1:7700",
+        "api_key": "<clave-de-búsqueda>",
+        "index": "nomen_pages"
+    }
+}
+::end
+
+::table
+| Clave | Descripción |
+| --- | --- |
+| {code}engine{/code} | {code}db{/code} / {code}meilisearch{/code} / {code}opensearch{/code} / {code}elasticsearch{/code} |
+| {code}per_page{/code} | Resultados por página, 1–50, por defecto 10 |
+| {code}cache_ttl{/code} | Caché de resultados en segundos, por defecto 300; {code}0{/code} desactiva la caché |
+| {code}<engine>{/code} | Parámetros de conexión del backend correspondiente |
+::end
+
+Parámetros de cada backend:
+
+::table
+| Backend | Claves |
+| --- | --- |
+| {code}meilisearch{/code} | {code}host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | {code}host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+::end
+
+{code}host{/code} puede ir sin la barra final; el código lo gestiona. {code}index{/code} es {code}nomen_pages{/code} por defecto.
+
+{b}Si el backend está mal configurado o no se puede alcanzar, se vuelve automáticamente a la base de datos{/b}; la página de búsqueda no muestra error, solo es más lenta. Así que si "Meili está configurado pero parece no tener efecto", mira primero el registro de errores.
+
+:: Construir el índice
+
+::code bash
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::* Sin {code}--fresh{/code}: solo se añaden documentos nuevos (se escriben sobrescribiendo por slug).
+::* Con {code}--fresh{/code}: {b}primero se vacían todos los documentos del índice homónimo{/b} y luego se envía el conjunto completo.
+
+Cuando {code}engine{/code} es {code}db{/code}, este comando no hace nada y te dice directamente que no hace falta construir un índice.
+
+:: La ventana de una reconstrucción completa
+
+{code}--fresh{/code} significa "vaciar en el sitio y volver a llenar": entre el vaciado y el fin, la búsqueda no devuelve nada. Con solo unos cientos de páginas son segundos; con decenas de miles pueden ser decenas de segundos.
+
+{b}Si el sitio es grande y no quieres interrupciones{/b}, no uses {code}--fresh{/code}; hazlo en dos pasos:
+
+::# Crea a mano un nombre de índice nuevo en Meilisearch (p. ej. {code}nomen_pages_new{/code}), apunta el {code}index{/code} de {code}config/plugins/search.json{/code} a él y ejecuta una vez {code}search:reindex{/code} sin
+  {code}--fresh{/code} (el índice nuevo ya está vacío de entrada).
+::# Cuando termine, cambia {code}index{/code} de vuelta al nombre real, intercambia atómicamente con {code}POST /swap-indexes{/code} de Meilisearch y borra el índice antiguo.
+
+{b}Los sitios cuyo disco no cabe con las dos copias "vieja + nueva" tienen que decidirlo por sí mismos{/b}: {code}--fresh{/code} deja un hueco, y el swap necesita espacio extra.
+
+:: Dónde vive Meilisearch
+
+En una máquina con discos mecánicos, {b}el índice debe ir en un disco rápido{/b}. Medido: poner el índice LMDB de Meilisearch en un disco lento llevó la latencia de búsqueda de 60 ms a 9,6 segundos. Los registros y respaldos con acceso secuencial van bien en un disco lento; los datos con mucha lectura aleatoria, no.
+
+::code bash
+# confirma el directorio de datos
+grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
+::end
+
+En producción, dale a Meilisearch al menos su propio proceso y un {code}master_key{/code}; para {code}api_key{/code} usa una clave de búsqueda de solo lectura y nunca pongas la admin key en la configuración del plugin — el plugin solo necesita escribir documentos y buscar.
+
+:: Qué entra en el índice
+
+El plugin envía {b}páginas publicadas de Pages{/b}: título, resumen, cuerpo en texto plano, slug y hora de actualización. Si no se encuentra nada en la página de búsqueda después de {code}--fresh{/code},
+revisa en este orden:
+
+::# Si la página es {code}published{/code} (los borradores nunca entran en el índice).
+::# Si el número de filas de la salida de {code}search:reindex{/code} coincide con el número de páginas del área de administración.
+::# Si el nombre de {code}index{/code} en el backend coincide con la configuración (mayúsculas/minúsculas y si se ha colado un espacio de más).
+
+:: La página de búsqueda
+
+El punto de montaje es {code}/search{/code} por defecto y se puede cambiar en "Puntos de conexión" del área de administración. La cadena de consulta es {code}?q={/code} y el número de página {code}?page={/code}.
+
+También puedes usar la API del sitio:
+
+::code
+GET /nomen-api?action=query&list=search&srsearch=<palabra-clave>
+::end
+
+Los resultados llevan un campo {code}engine{/code} que muestra qué backend respondió esta vez — útil al solucionar problemas.
+
+:: Caché
+
+{code}cache_ttl{/code} es 300 segundos por defecto. Los resultados de búsqueda se guardan en caché por "backend + palabra clave + número de página + cantidad por página", así que:
+
+::* Tras editar el contenido de una página, la búsqueda solo lo refleja como mucho en 5 minutos; limpia la caché para verlo al instante.
+::* El backend de caché es el común del sitio (Redis / archivos / base de datos); sin Redis, termina en archivos.
+
+:: Lista de verificación
+
+::* [ ] {code}engine{/code} está bien escrito
+::* [ ] {code}host{/code} es alcanzable desde este sitio ({code}curl http://127.0.0.1:7700/health{/code})
+::* [ ] {code}api_key{/code} es una clave de búsqueda, no la master key
+::* [ ] {code}search:reindex{/code} se ejecutó y los números coinciden
+::* [ ] En un sitio grande, se confirmó antes de reconstruir que el margen de disco y la ventana vacía eran aceptables
+::* [ ] El tiempo de caché se ajustó a la frecuencia de actualización del contenido

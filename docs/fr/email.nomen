@@ -1,0 +1,108 @@
+<h1>E-mail et notifications</h1>
+
+L'e-mail a deux usages : {b}les questions de compte{/b} (activation, récupération, code de vérification en deux étapes) et {b}les copies par e-mail des notifications du site{/b}.
+Si SMTP n'est pas configuré, les deux sont ignorés silencieusement — la fonction n'est pas cassée, l'utilisateur ne reçoit simplement rien.
+
+La configuration de SMTP et de SPF/DKIM est expliquée dans {link:integrate/smtp.md|E-mail (SMTP)}. Cette page traite du mécanisme interne des e-mails et des notifications du site.
+
+:: Modèles d'e-mail
+
+::table
+| E-mail | Déclencheur | Modèle |
+| --- | --- | --- |
+| Activation | Après l'inscription | Intégré, le bouton pointe vers {code}/activate{/code} |
+| Confirmation du changement d'e-mail | L'utilisateur ajoute ou modifie un e-mail | Intégré |
+| Réinitialisation du mot de passe | À la demande de l'utilisateur | Intégré |
+| Code de vérification en deux étapes | La connexion exige un deuxième facteur et l'e-mail est choisi | Intégré (texte court) |
+| Demande de récupération approuvée | Approbation d'un administrateur | Intégré, le bouton pointe vers un lien à usage unique |
+| Alerte d'une nouvelle demande à l'administrateur | Une nouvelle demande arrive | Intégré, résumé par fenêtre |
+| E-mail de notification | Après l'enregistrement de la notification du site | Selon le contenu de la notification |
+::end
+
+Tous les e-mails passent par {code}EmailTemplate{/code} : en-tête unifié (nom du site, logo), style des boutons et pied de page (marque + e-mail d'assistance).
+{b}Le nom du site, le logo et l'adresse proviennent tous de la configuration de la marque{/b} ; ne les codez pas en dur dans le modèle.
+
+Le préfixe de l'objet est {code}EmailTemplate::subjectPrefix(){/code} et le contenu a la forme {code}[nom du site] objet{/code}.
+
+:: Ce que l'utilisateur peut contrôler
+
+::table
+| Réglage | Où il est stocké |
+| --- | --- |
+| Interrupteurs des catégories de notifications | {code}user_notification_settings{/code} |
+| Adresse e-mail | {code}user_emails{/code} (l'e-mail principal détermine l'adresse de réception) |
+::end
+
+Aucun enregistrement signifie comportement par défaut (envoi). L'utilisateur modifie cela dans {code}/settings/notifications{/code}.
+
+:: Catégories de notifications
+
+Les notifications du site sont de trois catégories ({code}NotificationHelper::CATEGORY_LABELS{/code}) :
+
+::table
+| Type | Description |
+| --- | --- |
+| Notifications système importantes | Liées à la sécurité, {b}non affectées par les interrupteurs de l'utilisateur{/b} |
+| Notifications système générales | Annonces du site |
+| Interactions système | Quelqu'un vous mentionne, quelque chose à vous a été traité, ce genre de choses |
+::end
+
+Les notifications importantes ne peuvent pas être désactivées : les désactiver ferait manquer à l'utilisateur des messages comme « votre mot de passe a été modifié ».
+
+:: Limitation de l'envoi
+
+::table
+| Scénario | Limitation |
+| --- | --- |
+| Renvoyer l'e-mail d'activation | {code}email_verify_last_sent_at{/code}, une seule fois pour la même adresse sur une courte période |
+| Alerte d'une nouvelle demande à l'administrateur | {code}admin_notify_window{/code} (86400 secondes par défaut = au plus un par jour) |
+::end
+
+Règle des alertes de demandes : à l'arrivée de la {b}première{/b} demande dans la fenêtre, un résumé est envoyé immédiatement ; les demandes suivantes de la fenêtre sont seulement enregistrées sans envoi,
+et à l'ouverture de la fenêtre suivante, elles sont toutes envoyées ensemble.
+
+:: Adresses rejetées
+
+{code}config/email-policy.php{/code} bloque les domaines réservés et les TLD réservés (comme {code}example.com{/code}, {code}.test{/code}, {code}.invalid{/code}).
+Tous les messages bloqués reçoivent {b}le même texte{/b}, sans distinguer de raisons selon le domaine.
+
+Pour ajouter des domaines dont vous ne voulez pas recevoir d'e-mails :
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: Dépannage des e-mails non envoyés
+
+::# {code}smtp.host{/code} dans {code}.env{/code} / {code}installed.php{/code} est-il vide ?
+::# Cherchez {code}SMTP{/code} ou {code}mail{/code} dans le journal des erreurs et consultez le résultat de la connexion et les codes d'erreur.
+::# Testez une fois séparément en ligne de commande avec {code}swaks{/code} (la commande figure dans {link:integrate/smtp.md|SMTP}).
+::# Le message tombe-t-il dans les indésirables ? Vérifiez SPF / DKIM / DMARC.
+
+{b}La page affiche toujours « Envoyé »{/b}, que l'envoi ait réellement eu lieu ou non — cela empêche de détecter l'existence d'une adresse e-mail via la réussite ou l'échec de l'envoi.
+On ne peut donc juger que par les journaux.
+
+:: Modifier les modèles d'e-mail
+
+Les modèles principaux se trouvent dans {code}src/EmailTemplate.php{/code} (structure) et dans les corps d'e-mail des contrôleurs. Modifiez les textes via les clés {code}t(){/code},
+ne changez pas les chaînes directement : les e-mails doivent aussi suivre la langue.
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: Pièges
+
+::* {b}{code}from_email{/code} ne correspond pas au compte SMTP{/b} : le destinataire le refuse.
+::* {b}Liens relatifs dans les e-mails{/b} : l'utilisateur ouvrira {code}http://localhost/...{/code}. Construisez toujours les adresses absolues avec {code}base_url{/code}.
+::* {b}Pièces jointes volumineuses{/b} : ne mettez pas les justificatifs dans l'e-mail, envoyez seulement un lien.
+::* {b}Informations sensibles dans les e-mails de notification{/b} : l'e-mail peut être transféré ; écrivez dans le corps seulement « ce qui s'est passé », pas les détails.
+
+:: Liste de vérification
+
+::* [ ] SMTP configuré et un e-mail reçu sur une adresse réelle
+::* [ ] Le préfixe de l'objet affiche le nom du site, pas une valeur par défaut
+::* [ ] Les liens des e-mails sont des adresses absolues et s'ouvrent
+::* [ ] Les notifications importantes n'ont pas été désactivées par les interrupteurs de l'utilisateur
+::* [ ] Les domaines rejetés ont été ajoutés selon les besoins
+::* [ ] Aucun échec d'authentification SMTP dans le journal des erreurs

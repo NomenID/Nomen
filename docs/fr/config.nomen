@@ -1,0 +1,202 @@
+<h1>Aperçu de la configuration</h1>
+
+La configuration comporte trois niveaux, de la priorité la plus haute à la plus basse :
+
+::code
+.env  →  config/installed.php  →  valeurs littérales dans config/*.php
+::end
+
+Les fichiers comme {code}config/app.php{/code} lisent d'abord {code}.env{/code}, puis {code}installed.php{/code}, et n'utilisent les valeurs par défaut écrites dans le fichier que si aucun des deux n'existe.
+Ce que la page « Réglages » du panneau d'administration change est enregistré dans la table {code}site_settings{/code} de la base de données, avec une priorité {b}plus élevée{/b} que les trois niveaux ci-dessus (c'est une surcharge au moment de l'exécution).
+
+:: Ce que gère chacun des trois emplacements
+
+::table
+| Emplacement | Qui le modifie | Va dans git |
+| --- | --- | --- |
+| {code}.env{/code} | exploitation (ops), à la main | non (bloqué par {code}.gitignore{/code}) |
+| {code}config/installed.php{/code} | généré par l'installeur, puis modifié à la main | non (exclu lors du déploiement) |
+| {code}config/*.php{/code} | les développeurs / l'administrateur du site modifient les valeurs par défaut | oui |
+| {code}config/autoupdate.php{/code} | l'administrateur configure la source de mises à jour / les sauvegardes / le planning | le modèle oui ; la version modifiée par le site est conservée lors de la mise à niveau |
+| {code}config/passwords.php{/code} | algorithme de hachage des mots de passe / paramètres / politique de mise à niveau | le modèle oui ; la version modifiée par le site est conservée lors de la mise à niveau |
+| « Réglages » du panneau d'administration | administrateur du site | dans la base de données |
+::end
+
+{b}Excluez {code}config/installed.php{/code} et {code}.env{/code} lors de la mise à niveau{/b}, sinon c'est une réinstallation ; les sites qui ont modifié {code}config/autoupdate.php{/code} devraient
+aussi l'exclure (la mise à jour automatique ne l'écrase pas elle-même).
+
+Fichiers de configuration facultatifs ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}utilisent les valeurs par défaut intégrées s'ils sont absents{/b} sans erreur ; {code}config/app.php{/code} (y compris la connexion à la base) et {code}installed.php{/code} restent obligatoires.
+
+:: Modifications locales du site : {code}config/NomenModification.php{/code}
+
+Quand vous ne voulez pas écrire de plugin pour une petite modification, mettez le code dans ce fichier. Il s'exécute après le chargement des plugins et peut utiliser
+{code}Nomen\Src\Hooks::add(){/code} et {code}Nomen\Src\Nav::add(){/code} directement — les hooks et la navigation fonctionnent exactement comme dans les plugins.
+Les mises à niveau ne l'écrasent pas (comme pour les autres {code}config/*.php{/code}, la version du site est conservée).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+Les éléments de navigation sont enregistrés avant la navigation du noyau ; ceux qui portent le même nom que des éléments du noyau sont repris par le noyau. Pour changer le libellé / la visibilité d'un élément de navigation du noyau, utilisez
+le hook {code}nav.items{/code}. Ce fichier s'exécute tôt dans la requête ; n'y mettez pas de sortie, de travail lourd ou de logique dépendant de l'état de connexion.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 caractères aléatoires>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<mot de passe>
+# Pour SQLite, utilisez cette ligne, avec driver réglé sur sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<mot de passe>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}Un {code}.env{/code} en CRLF ne pose pas de problème{/b} (il est rogné à l'analyse), mais ne mettez pas d'espaces dans les valeurs en dehors des guillemets.
+
+:: installed.php
+
+Ce que l'installeur écrit, à peu près :
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 caractères aléatoires>',
+    'secret' => '<aléatoire>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+Quelques clés faciles à négliger :
+
+::table
+| Clé | Description |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, {code}redirect_uri{/code} d'OAuth et liens de courrier l'utilisent tous — {b}changer de domaine exige de le modifier ici{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} utilise {code}index.php?page={/code} ; activez-le quand les URL propres ne sont pas configurées |
+| {code}app.features{/code} | les fonctionnalités facultatives {code}guardians{/code} / {code}country{/code}, désactivées par défaut |
+| {code}pepper{/code} | participe au hachage des mots de passe ; {b}ne le changez jamais une fois des utilisateurs présents{/b} |
+| {code}redis.db{/code} | quand plusieurs programmes partagent un même Redis, donnez à chaque site sa propre base |
+::end
+
+:: config/*.php
+
+Les explications détaillées de chaque clé de chaque fichier ont leurs propres pages dans {link:config/index.md|référence de configuration}. Ici seulement comment les modifier :
+
+::code php
+// config/brand.php : modifier les valeurs par défaut
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+Modifier les littéraux ici n'affecte que le cas « aucun des deux premiers niveaux n'existe ». Les valeurs déjà définies dans le panneau d'administration ne sont pas écrasées a posteriori.
+
+:: Réglages d'administration
+
+Administration → page « Réglages », écrit dans {code}site_settings{/code} :
+
+::table
+| Clé | Description |
+| --- | --- |
+| {code}security.login_2fa{/code} | politique de vérification en deux étapes à l'échelle du site |
+| {code}cache.backend{/code} | backend de cache |
+| {code}api.nomen_api{/code} | interrupteur principal de l'API du site |
+| {code}homepage.*{/code} | mode de la page d'accueil, titre, boutons, liens |
+| {code}login.method_*{/code} | interrupteurs des cinq méthodes de connexion |
+| {code}security.2fa_method_*{/code} | interrupteurs des méthodes de vérification en deux étapes ({code}oauth_<slug>{/code} correspond aux fournisseurs tiers) |
+::end
+
+Les changements d'administration prennent effet {b}immédiatement{/b} (la requête suivante lit la base) ; pas besoin de recharger PHP.
+
+:: Quand les changements prennent effet
+
+::table
+| Quoi de modifié | Comment ça prend effet |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | requête suivante. Avec opcache activé et vérification d'horodatage désactivée, rechargez PHP-FPM |
+| Réglages d'administration | requête suivante |
+| Frontend {code}frontend/{/code} | reconstruire ({code}npm run build{/code}) ; rien à faire si déployé depuis un paquet de version |
+| Skin / plugin | requête suivante |
+| nginx | d'abord {code}nginx -t{/code}, puis {code}reload{/code} |
+::end
+
+:: Vérifier que la configuration a pris effet
+
+::code bash
+# La version réellement en cours sur ce site
+curl -s https://your-site.example/api/version
+
+# La source officielle des versions (plugin official ; seul le site officiel l'a)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# La page de version affiche le nom du site, le skin et la langue
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+Quand une mauvaise configuration empêche le site de démarrer, activez {code}APP_DEBUG=1{/code} temporairement ({b}éteignez-le dès la vérification terminée{/b}) pour voir exactement quel fichier et quelle ligne.
+
+:: Pièges
+
+::* {b}J'ai modifié {code}config/app.php{/code} mais rien ne change{/b} : une clé du même nom existe dans {code}.env{/code} ou {code}installed.php{/code} (priorité plus haute).
+::* {b}J'ai changé de domaine seulement dans nginx{/b} : {code}base_url{/code} intact, donc les callbacks de connexion et les liens de courrier pointent tous vers l'ancien domaine.
+::* {b}{code}config('app.pepper'){/code} ne renvoie rien{/b} : les fichiers de configuration sont inclus en entier via {code}require{/code} ; lisez les clés avec {code}$config['pepper']{/code}.
+::* {b}{code}installed.php{/code} écrasé par un paquet de mise à niveau{/b} : c'est une réinstallation — la base ne se connecte pas et le {code}pepper{/code} a changé.
+
+:: Liste de contrôle
+
+::* [ ] {code}.env{/code} et {code}installed.php{/code} sont tous deux dans les sauvegardes
+::* [ ] {code}base_url{/code} correspond à l'adresse réelle (https inclus)
+::* [ ] {code}APP_PEPPER{/code} stocké dans un endroit sûr
+::* [ ] {code}APP_DEBUG{/code} désactivé en production
+::* [ ] Après modification de la configuration, vérifié avec {code}/api/version{/code}

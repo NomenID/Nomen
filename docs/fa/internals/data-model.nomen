@@ -1,0 +1,132 @@
+<h1>مدل داده‌ها</h1>
+
+30 جدول، که {code}users{/code} در مرکز آن‌هاست. بین جدول‌ها {b}هیچ محدودیت کلید خارجی{/b} وجود ندارد؛ روابط ارجاعی در لایه‌ی برنامه نگهداری می‌شوند — به این ترتیب حذف کاربران، انتقال پایگاه داده یا ریختن داده‌های آزمایشی هرگز توسط محدودیت‌ها متوقف نمی‌شود. بهای این کار آن است که ردیف‌های یتیم را باید خودت پاک کنی.
+
+:: حساب‌ها
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+همچنین جدول {code}group_rules{/code} وجود دارد: اختیارات پوششی که در صفحه‌ی «دسترسی‌ها»ی پنل مدیریت نوشته می‌شوند (گروه × قابلیت = اجازه / رد)، بر اساس نام گروه به {code}user_groups{/code} پیوند می‌خورند و به کاربر خاصی وابسته نیستند.
+
+چند نکته‌ی آسان برای به دام افتادن:
+
+::* {code}users.email{/code} {b}فیلد قدیمی{/b} است؛ داده‌ی واقعی چند ایمیل در {code}user_emails{/code} قرار دارد. برای تشخیص «ایمیل تأییدشده وجود دارد یا نه» باید هر دو طرف را دید.
+::* {code}users.unid{/code} یک ULID 26 کاراکتری است و {b}تنها چیزی است که به بیرون نمایش داده می‌شود{/b}؛ {code}users.id{/code} همچنان کلید اصلی خودافزاینده است و افزونه‌ها و هوک‌ها همیشه یک int می‌بینند.
+::* {code}email_verified{/code} فقط ایمیل اصلی را پوشش می‌دهد. وقتی حساب کودک ایمیل خودش را ندارد، تأیید از طریق والدین انجام می‌شود ({code}FamilyHelper::guardianConfirmed(){/code}).
+::* دستگاه‌ها «به محض دیده شدن ثبت می‌شوند»، فهرست سفید نیستند: {code}trusted_at{/code} فقط روی تصمیم سیاست احراز هویت دومرحله‌ای اثر دارد.
+
+:: هویت‌های شخص ثالث و sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+{code}user_app_subjects{/code} کلید OIDC است: {b}{code}sub{/code} به‌ازای هر برنامه تولید می‌شود{/b} — همان کاربر در برنامه‌های گوناگون sub متفاوت می‌گیرد، بنابراین برنامه‌ها نمی‌توانند حساب‌ها را از طریق sub به هم ربط دهند. {code}users.id{/code} را به طرف‌های یکپارچه‌شده نده.
+
+هویت شخص ثالث با ایمیل تأییدشده به‌صورت خودکار با حسابِ همان ایمیل ادغام می‌شود؛ هویت تأییدنشده یا بدون ایمیل حساب تازه‌ای می‌سازد.
+
+:: پلتفرم باز
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+در جدول‌های توکن {b}هیچ متن صریحی{/b} ذخیره نمی‌شود. متن صریح فقط یک‌بار در زمان صدور به برنامه برمی‌گردد؛ اگر بعداً گم شود، تنها راه، مجوزدهی دوباره است.
+
+:: خانواده و بازیابی
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+{code}account_recovery_requests{/code} حاوی یک توکن بازیابی یک‌بارمصرف (هش‌شده) و مسیر اسناد اثباتی است. پس از تأیید درخواست، یک پیوند یک‌بارمصرف به‌مدت 7 روز معتبر ارسال می‌شود؛ استفاده از آن آن را باطل می‌کند.
+
+:: کارکرد سایت
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+{code}cache_items{/code} و {code}plugin_migrations{/code} {b}قابل از دست دادن بدون دردسر{/b} هستند: پاک کردن کش بر کسب‌وکار اثر نمی‌گذارد، و اگر سوابق مهاجرت گم شوند، {code}plugins migrate{/code} بعدی دوباره آن‌ها را اجرا می‌کند (پس اسکریپت‌های مهاجرت باید قابل اجرای مجدد باشند، یا خودشان بررسی کنند که اجرا نشده‌اند).
+
+:: چه چیزهایی باید حتماً پشتیبان‌گیری شوند
+
+::table
+| جدول | اگر گم شود چه می‌شود |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | همه‌ی حساب‌ها از بین می‌روند |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | احراز هویت دومرحله‌ای و بیومتریک همه‌ی کاربران از کار می‌افتد؛ فقط مسیر بازیابی می‌ماند |
+| {code}oauth_clients{/code} | همه‌ی طرف‌های یکپارچه فوراً از کار می‌افتند |
+| {code}site_settings{/code} | تنظیمات پنل مدیریت به مقادیر پیش‌فرض {code}config/{/code} برمی‌گردد |
+| {code}activity_logs{/code} / {code}notifications{/code} | سوابق تاریخی گم می‌شوند؛ کسب‌وکار بی‌اثر می‌ماند |
+::end
+
+گم شدن {code}cache_items{/code} / {code}plugin_migrations{/code} تقریباً محسوس نیست.
+
+:: بُردوباخت UNID
+
+کلید اصلی همچنان int خودافزاینده است: تغییر آن همه‌ی جدول‌های مرتبط، قرارداد افزونه‌ها و پارامترهای هوک‌ها را دست‌به‌کار می‌کند — ویرانگر است. به همین دلیل یک ستون {code}unid{/code} جدا اضافه شده است:
+
+::* در نصب‌های تازه، {code}schema.sql{/code} آن را {code}NOT NULL{/code} تعریف می‌کند و توسط کد درج به‌صراحت تولید می‌شود ({code}Unid::generate(){/code}).
+::* سایت‌های قدیمی از طریق مهاجرت آن را به‌صورت ستون {b}nullable{/b} اضافه می‌کنند؛ {code}Unid::backfill(){/code} در {code}php bin/nomen upgrade{/code} آن را به‌صورت دسته‌ای پر می‌کند (500 ردیف در هر دسته).
+::* URLها، لاگ‌ها و CSV پنل مدیریت از UNID استفاده می‌کنند؛ افزونه‌ها همچنان int دریافت می‌کنند.
+
+کدام جدول‌ها {code}unid{/code} دارند: {code}users{/code}، {code}activity_logs{/code}، {code}account_recovery_requests{/code}، {code}family_groups{/code}. بقیه‌ی جدول‌ها شماره‌ای به بیرون نمایش نمی‌دهند و آن را نمی‌گیرند.
+
+:: دو پایگاه داده
+
+{code}database/schema.sql{/code} (MySQL/MariaDB) و {code}database/schema.sqlite.sql{/code} (SQLite) {b}به‌صورت موازی نگهداری می‌شوند{/b}؛ اسکریپت‌های مهاجرت هم جفت‌جفت‌اند ({code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code}).
+
+هنگام نوشتن SQL به تفاوت‌های دو طرف توجه کن:
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | ندارد |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + اعتبارسنجی در لایه‌ی برنامه |
+::end
+
+وقتی ساختار جدول‌ها را تغییر می‌دهی، {b}هر دو نسخه را باید تغییر دهی{/b}؛ قبل از تحویل هر دو را یک‌بار محلی اجرا کن. CI فقط SQLite را اجرا می‌کند ({code}tests/run.php{/code})؛ خطاهای نحوی MySQL را باید خودت محلی بررسی کنی.
+
+:: کوئری‌ها
+
+برای کوئری زدن به جدول‌های خودش، افزونه از {code}Database::getInstance(){/code} یک PDO می‌گیرد و از درایور سایت پیروی می‌کند:
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+سه قانون:
+
+::* {b}همیشه عبارت آماده{/b}؛ ورودی کاربر را داخل SQL نچسبان.
+::* داخل حلقه کوئری نزن (آن مدل «یک کوئری که تمام نشده و یکی دیگر در راه است»)؛ یا همه‌چیز را یک‌جا با {code}IN (...){/code} بیاور، یا کش کن.
+::* برای صفحه‌بندی جدول‌های بزرگ از {code}WHERE id < :last ORDER BY id DESC LIMIT n{/code} استفاده کن، نه {code}LIMIT offset, n{/code} — هر چه به انتها برسی کندتر و کندتر می‌شود.

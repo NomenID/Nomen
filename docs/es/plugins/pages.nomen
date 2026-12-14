@@ -1,0 +1,141 @@
+<h1>Pages: documentación dentro del sitio</h1>
+
+Escribe páginas Markdown dentro del sitio, sin necesidad de montar un sitio de documentación aparte. Por defecto está montada en {code}/w{/code}.
+
+:: Instalación
+
+Se incluye con el paquete y está habilitada por defecto:
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: Configuración
+
+{code}config/plugins/pages.json{/code}:
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code} es el punto de montaje. También se puede cambiar desde la página «Puntos de acceso» del panel de administración (modifica el mismo archivo). El plugin sustituye {code}/{/code} y los valores vacíos por {code}/w{/code} como valor por defecto,
+así que no esperes usarlo para colocar la documentación en la ruta raíz: chocaría con la página de inicio.
+
+:: Direcciones habilitadas
+
+::table
+| Dirección | Quién | Función |
+| --- | --- | --- |
+| {code}GET /w{/code} | Público | Página índice del directorio, lista las páginas agrupadas por directorio |
+| {code}GET /w/{slug}{/code} | Público | Página individual; el slug admite niveles ({code}local-docs/install{/code}) |
+| {code}GET /w/{slug}/edit{/code} | Administrador | Editor de Markdown (el antiguo formulario directo; el panel ahora es una SPA) |
+| {code}POST /w/{slug}/edit{/code} | Administrador | Guardar |
+| {code}POST /w/{slug}/delete{/code} | Administrador | Eliminar |
+| {code}POST /w/-/nav{/code} | Administrador | Guardar la barra lateral |
+| {code}GET /w/sitemap{/code} | Público | El sitemap de la documentación (se genera automáticamente; {code}/w/sitemap.xml{/code} es sinónimo) |
+| {code}GET /w/assets/pages{/code} | Público | La hoja de estilos de la documentación |
+::end
+
+En el panel de administración, bajo «Contenido»: tres pestañas «Todo / Publicado / Borradores», más una página «Directorio» que gestiona la barra lateral y los registros de directorio.
+
+:: Sitemap
+
+{code}/w/sitemap{/code} (alias {code}/w/sitemap.xml{/code}) se genera a partir de las páginas publicadas en la base de datos; no hay que actualizarlo a mano al crear, modificar o eliminar páginas.
+Los borradores no aparecen; la página {code}index{/code} de un directorio se emite en la dirección del directorio ({code}/w/local-docs{/code}), y {code}/w/local-docs/index{/code} solo se conserva si el propio directorio
+también tiene una página con el mismo nombre. Las entradas de página llevan {code}lastmod{/code}, y la respuesta lleva {code}ETag{/code} y
+{code}Cache-Control: public, max-age=...{/code} (máximo 3600 segundos).
+
+{code}sitemap{/code} está activado por defecto; {code}sitemap_interval{/code} es el intervalo de regeneración (segundos, 60–86400, por defecto 3600).
+Tras crear, modificar, eliminar o importar páginas, la clave de caché cambia con ellas, de modo que la próxima petición la regenera y no se sigue sirviendo el sitemap antiguo.
+
+Si el sitio tiene {link:../ops/schedule.md|tareas programadas} configuradas, {code}pages.sitemap{/code} la pregenera según {code}sitemap_interval{/code};
+en sitios sin cron se calcula sobre la marcha en la petición y se cachea durante el mismo tiempo. Si {code}sitemap{/code} se pone en {code}false{/code}, {code}/w/sitemap{/code} devuelve un 404,
+y el {code}/sitemap.xml{/code} del núcleo también emite un {code}urlset{/code} vacío.
+
+El {code}/sitemap.xml{/code} de la raíz del sitio lo proporciona el núcleo y es un índice que apunta al sitemap de esta documentación; {code}/robots.txt{/code} también apunta a él.
+
+:: Caché
+
+La lista de páginas se cachea 10 minutos; el HTML del cuerpo y el índice de la página se cachean 7 días según el hash del cuerpo; el sitemap se cachea
+{code}sitemap_interval{/code} (por defecto 1 hora, lo refresca la tarea programada; si falta en una petición, se calcula sobre la marcha y se cachea el mismo tiempo).
+Crear, editar, eliminar, importar o cambiar el menú de directorios incrementa el número de generación en 1, así que las claves antiguas dejan de acertar de inmediato; cambiar una sola letra del cuerpo produce un hash nuevo.
+En el panel, «Configuración → Caché → Vaciar caché» lo limpia todo.
+
+:: Datos
+
+Dos tablas que el propio plugin crea ({code}CREATE TABLE IF NOT EXISTS{/code}, no hace falta ejecutar migraciones):
+
+::table
+| Tabla | Qué guarda |
+| --- | --- |
+| {code}pages{/code} | Páginas: slug, título, cuerpo (Markdown), estado, orden, resumen, fecha de actualización |
+| {code}page_menus{/code} | Registros de directorio: ruta, título, resumen, orden, {code}mode{/code} ({code}auto{/code} / {code}manual{/code}) |
+::end
+
+Las columnas de {code}page_menus{/code} se {b}completan automáticamente{/b}: en la primera visita tras actualizar un sitio antiguo a 1.2.0, el plugin hace {code}ALTER TABLE{/code} por su cuenta para añadir
+{code}title{/code} / {code}summary{/code} / {code}sort_order{/code} / {code}mode{/code}; no hace falta ejecutar una migración a mano.
+
+:: Dos modos de barra lateral
+
+::* {code}manual{/code}: escribes a mano una lista de entradas en el panel; es el valor por defecto en sitios antiguos y el comportamiento no cambia.
+::* {code}auto{/code}: se genera sobre la marcha a partir del árbol de slugs. Los subdirectorios forman un grupo; {b}solo se expande la cadena donde está la página actual{/b} y el resto queda contraído;
+   Las hojas se ordenan por {code}sort_order{/code} y luego por título. El título del grupo es un enlace al primer documento del grupo (preferentemente {code}index{/code}): sin JS salta directamente,
+   con JS el clic solo expande o contrae, y Ctrl / clic central abre una pestaña nueva como siempre.
+
+Tras cambiar a auto, las páginas nuevas aparecen solas en la barra lateral; no hace falta añadir una a mano cada vez.
+
+:: Navegación de lectura
+
+::* {b}Índice de la página{/b}: los h2 / h3 del cuerpo generan el índice; en pantallas anchas se coloca a la derecha y en pantallas estrechas se pliega en un bloque plegable
+   «Índice de la página» sobre el cuerpo; no se muestra en páginas sin h2 / h3. Los títulos llevan anclas ({code}## Instalación{/code} → {code}#Instalación{/code}),
+   así que se puede enlazar directamente a una sección.
+::* {b}Migas de pan{/b}: una línea {code}Documentos / Directorio / Subdirectorio / Página actual{/code} sobre el cuerpo. El nombre del directorio se toma del título en el registro del directorio;
+   si no hay, del título de su página {code}index{/code}; si tampoco, se reemplazan los guiones del slug por espacios.
+::* {b}Página anterior / siguiente{/b}: en el orden de la barra lateral actual (igual que el menú escrito a mano); las páginas sin barra lateral se ordenan
+   por {code}sort_order{/code} dentro del mismo directorio.
+::* {b}Contraer la barra lateral{/b}: en pantallas anchas, la barra izquierda y el índice derecho tienen cada uno un «Ocultar»; una vez ocultos, queda un botón pequeño sobre el cuerpo para expandirlos;
+   El estado contraído se guarda en una cookie ({code}nomen_docs_panes{/code}) y se mantiene al cambiar de página y al recargar. Por debajo de 1080px estos dos botones no se muestran.
+
+:: Importar Markdown
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code} es el prefijo de ruta dentro del sitio para la importación y determina el slug ({code}local-docs/install{/code}).
+::* Para el título se mira primero {code}title{/code} en el frontmatter; si no, el primer H1 del cuerpo (y se elimina esa línea del cuerpo); si no hay ninguno, se usa el nombre del archivo.
+::* {code}--update{/code} sobrescribe las páginas existentes; sin él solo se rellenan los huecos y las páginas modificadas en el sitio no se sobrescriben. Cuando el archivo no escribe {code}sort:{/code}, se conserva el orden ya establecido en el sitio.
+::* Los directorios se procesan de forma {b}recursiva{/b}: no metas dentro del directorio a importar directorios que no quieras importar (por ejemplo, no pongas notas internas bajo {code}docs/{/code}).
+::* Los enlaces relativos {code}.md{/code} se reescriben automáticamente a {code}/w/<prefijo>/xxx{/code}; las referencias que salen del directorio deben escribirse como direcciones absolutas, si no son enlaces rotos.
+
+:: Plantillas y skins
+
+Las plantillas del cuerpo ({code}templates/page.php{/code}, {code}templates/index.php{/code}) están en el propio directorio del plugin y se cargan {b}directamente con {code}require{/code}; un skin no puede sobrescribirlas{/b}.
+La capa exterior usa el {code}templates/special.php{/code} del núcleo, que un skin sí puede sobrescribir, así que la cabecera y el pie coinciden con el resto del sitio.
+
+Para cambiar el diseño de las páginas de documentación:
+
+::* Cambiar la hoja de estilos: el CSS de {code}GET /w/assets/pages{/code} (incluido en el plugin) o añadir reglas de anulación en tu propio skin.
+::* Cambiar la carcasa: sobrescribe la plantilla {code}special{/code} del núcleo; ten en cuenta que trae las tres variables {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code}.
+
+:: Trampas
+
+::* {b}{code}README{/code} en el slug{/b}: {code}/w/*{/code} de Pages tiene una lista blanca de nginx ({code}pages-mount.conf{/code}), así que palabras delicadas como slug no dan 404;
+   pero no intentes recorridos de ruta con cosas como {code}..{/code}.
+::* {b}Al cambiar {code}base_path{/code}, las direcciones antiguas no redirigen{/b}: los enlaces antiguos dan 404 directo, los enlaces internos se reescriben y los externos los gestionas tú.
+::* {b}El cuerpo solo existe en la base de datos{/b}: páginas como {code}/w/readme{/code} o {code}/w/download{/code} se editan en el panel y no están en el repositorio; el {code}docs/{/code} del repositorio es solo la fuente de importación.
+::* {b}Markdown no admite HTML en crudo{/b}: primero {code}htmlspecialchars{/code} y luego se renderiza; escribir {code}<div>{/code} se mostrará literalmente como texto.
+
+:: Lista de comprobación
+
+::* [ ] {code}base_path{/code} no choca con otras rutas
+::* [ ] La importación usó el {code}--prefix{/code} correcto
+::* [ ] El modo de barra lateral es el adecuado (en sitios nuevos se recomienda auto)
+::* [ ] Los enlaces internos se repasaron; no hay ningún {code}/w/../{/code}

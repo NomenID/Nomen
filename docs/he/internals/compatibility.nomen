@@ -1,0 +1,160 @@
+<h1>תאימות ושדרוגים</h1>
+
+:: היכן נמצא מספר הגרסה
+
+רק מקום אחד: מפתח {code}version{/code} ב-{code}config/app.php{/code}. {code}build-dist.php{/code} לוקח ממנו את שם החבילה, {code}/special/version{/code} מציג אותו,
+{code}/api/version{/code} מדווח אותו.
+
+{code}/api/version{/code} {b}מדווח רק את הגרסה שהאתר הזה מריץ בפועל{/b} (הסיומת {code}+qb{/code} של quickbuild מוחזרת כמות שהיא), ולא מבדיל עוד בין "הגרסה הרשמית האחרונה / גרסת האתר".
+
+כדי לבדוק אם קיימת גרסה חדשה, מסתכלים במקור השחרורים: האתר הרשמי מספק את {code}/official-api/releases/latest{/code} דרך תוסף {code}official{/code} (הקורא את {code}data/releases.json{/code}),
+באתרים רגילים אין נקודת קצה זו כברירת מחדל — רק מפנים את {code}feed{/code} לכתובת הרשמית ב-{code}config/autoupdate.php{/code}. מקור השחרורים כולל כתובת הורדה,
+SHA-256, עדיפות וגרסת התמיכה המינימלית.
+
+:: תהליך השדרוג
+
+הדרך הכי יציבה היא לתת לתוכנית להתקין את עצמה — היא מכירה את הקבצים הפרטיים של האתר, מגבה אותם בעצמה ומריצה מיגרציות בעצמה:
+
+::code bash
+# 1. 备份（库 + 文件），备份别放 web root
+mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
+
+# 2. 装包：先预演，再执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+
+# 3. 验版本
+curl -s https://<域名>/api/version
+::end
+
+{code}deploy{/code} ועדכון אוטומטי עוברים דרך אותו {code}UpdatePackage{/code}: אותם כללים, אותה הרצת בדיקה, אותו גיבוי קבצים. רשימת ה"דילוג" ש-{code}--dry-run{/code} מדפיס
+היא בדיוק הדברים הפרטיים של האתר — לא נוגעים אפילו בבייט אחד.
+
+{code}upgrade{/code} עושה ארבעה דברים: מריץ מיגרציות ליבה, משלים UNID (בקבוצות של 500 שורות), מעדכן את רשומת הגרסה ומנקה מטמונים זמניים.
+הוא {b}לא ישנה{/b} שום דבר ב-{code}config/{/code}, ולא ייגע בתוספים.
+
+תוספים רצים בנפרד:
+
+::code bash
+php bin/nomen plugins migrate
+::end
+
+::: כשמחליפים קבצים ידנית
+
+אל תעתיק את רשימת ההחרגה ביד — צור אותה עם פקודה:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+היא מדפיסה שורת פרמטרי rsync מוכנה; הכללים חולקים מקור יחיד עם לוגיקת התקנת החבילה.
+
+:: הקבצים מתחלקים לשלוש קטגוריות
+
+בהתקנת חבילה, כל קובץ מטופל לפי שלוש קטגוריות; הכללים כתובים רק פעם אחת, ב-{code}src/PackageRules.php{/code}:
+
+::table
+| קטגוריה | דוגמאות | בהתקנת החבילה |
+| --- | --- | --- |
+| פרטי לאתר | {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, תיקיית ההעלאות, {code}public/.user.ini{/code} | לא מוחלף, לא נמחק |
+| נשמר אם קיים | {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, שאר הקבצים ב-{code}config/{/code} מלבד {code}app.php{/code}, {code}public/assets/brand/{/code} | מה שחסר מתווסף, מה שקיים לא נוגעים בו |
+| קבצי תוכנה | {code}src/{/code}, {code}controllers/{/code}, {code}templates/{/code}, {code}locales/{/code}, {code}public/{/code}, {code}plugins/{/code}, {code}skins/{/code}... | מוחלפים; קבצים שהגרסה החדשה לא צריכה עוד נמחקים לפי הרשימה |
+::end
+
+{code}config/app.php{/code} הוא היוצא היחיד מן הכלל: הוא הולך עם הגרסה החדשה — מספר הגרסה ומפתחות התצורה החדשים נמסרים דרכו.
+
+אם האתר כולל קבצים שהתוכנית לא מכירה (תבניות בית מותאמות אישית, תלויות שהותקנו ידנית), הכנס אותם ל-{code}protect{/code} ב-{code}config/autoupdate.php{/code},
+גם התקנת החבילה לא תיגע בהם.
+
+{b}למה זה כתוב בקוד ולא בתיעוד{/b}: בעבר לסקריפט האריזה, לפקודת הפריסה ולתיעוד התפעול הייתה כל אחת רשימת החרגה משלה, והוספת קובץ פרטי לאתר חייבה שינוי בשלושה מקומות.
+החמצה של מקום אחד גרמה למחיקת הקובץ בפריסה הבאה — לא שזה לא היה מתועד; זה היה מתועד בשלושה מקומות, ואז העותקים נסחפו זה מזה.
+
+:: מה נחשב שינוי שובר (Breaking Change)
+
+::table
+| שינוי | שובר? | למה |
+| --- | --- | --- |
+| הוספת טבלה / הוספת עמודה (ניתנת לריק) | לא | נתונים ישנים לא צריכים שינוי |
+| הוספת הוק / הוספת פרמטר (בסוף) | לא | קריאה חוזרת ישנה מתעלמת מהפרמטרים הנוספים |
+| שינוי סדר פרמטרים של הוק / מחיקת הוק | כן | קריאות חוזרות של תוספים יקבלו נתונים לא מיושרים |
+| שינוי מבנה טבלת ליבה (מחיקת עמודה, שינוי סוג) | כן | תוסף עלול לקרוא את העמודה ההיא |
+| שינוי שדות חובה ב-{code}plugin.json{/code} | כן | תוספים ישנים לא נטענים |
+| שינוי שמות משתני תבנית | כן | תבניות שמוחלפות על ידי סקין יקבלו undefined |
+| הוספת משתני תבנית | לא (אבל סקינים לא ישתמשו בהם) | תבניות ישנות מתעלמות מהמשתנים החדשים |
+| שינוי שמות מפתחות ב-{code}config/{/code} | כן | התצורה של אתר ישן אינה תקפה ונופלת בשקט לערכי ברירת מחדל |
+::end
+
+שינויים שוברים חייבים ליפול בספרת {code}major{/code}, ובתיעוד השדרוג יש לכתוב בבירור איך לבצע מיגרציה.
+
+:: הבדלים שקטים בשדרוג של אתר ותיק
+
+מטרד גדול יותר מהתרסקות הוא "אין שגיאה, אבל ההתנהגות השתנתה":
+
+::* מפתחות חדשים שחסרים ב-{code}config/installed.php{/code} יקבלו ערכי ברירת מחדל. לרוב זה בסדר, אבל שים לב למפתחות כמו {code}pretty_urls{/code},
+   שבהם {b}אי-כתיבה שווה true{/b}.
+::* כאשר {code}requires.Nomen{/code} של תוסף אינו מתקיים, התוסף {b}נדלג בשקט{/b}, ורק שורה אחת נרשמת ב-{code}error_log{/code}. אחרי שדרוג, הקפד להריץ
+   {code}php bin/nomen plugins list{/code} ולבדוק אם יש תוסף עם סטטוס {code}未启用{/code}.
+::* כאשר לסקין חסר layout, הוא נופל לסקין ברירת המחדל — הוא נראה "מעוצב מוזר" במקום לזרוק שגיאה.
+::* {code}data/build.json{/code} הוא הסימון של גרסת quickbuild; חבילות רשמיות לא כוללות אותו. כשעוברים מגרסת quickbuild לחבילה רשמית, מחקו אותו,
+   אחרת דף הגרסה ימשיך להציג מידע בנייה.
+
+:: מצב ללא כתובות יפות (pretty URLs)
+
+{code}app.pretty_urls{/code} ב-{code}config/installed.php{/code}:
+
+::table
+| ערך | התנהגות |
+| --- | --- |
+| {code}true{/code} / לא נכתב | נתיבים רגילים ({code}/login{/code}) |
+| {code}false{/code} | מצב מחרוזת שאילתה ({code}index.php?page=login{/code}) |
+::end
+
+באתרים ללא כתובות יפות, {code}Router{/code} לוקח את הנתיב מ-{code}$_GET['page']{/code}, ו-{code}Response::redirect(){/code} וקישורים פנימיים בתבניות נכתבים מחדש
+על ידי {code}Url::filterHtml(){/code}. {b}תוספים וסקינים לא צריכים לשנות קוד בשביל זה{/b}, אבל כתובות אבסולוטיות שנכתבות ביד חייבות לעבור דרך {code}Url::to(){/code}:
+
+::code php
+$url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
+::end
+
+קישור שנכתב ביד כמו {code}<a href="/example">{/code} יישכתב על ידי {code}filterHtml(){/code} במצב מחרוזת שאילתה (רק כתובות שאין להן קובץ אמיתי תחת {code}public/{/code} משתנות),
+כך שבדרך כלל אין צורך לדאוג; אבל כתובות שבנויות עם JS לא ניתנות לשכתוב, אז חייבים לקרוא ל-{code}window.Nomen.url(){/code} בעצמכם.
+
+:: סביבת ריצה
+
+::table
+| פריט | דרישה |
+| --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 (CI מריץ את כל השלוש) |
+| הרחבות | {code}openssl{/code}, {code}pdo_mysql{/code} או {code}pdo_sqlite{/code}; אופציונלי {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
+| SQLite | 3.35+ |
+::end
+
+בלי {code}openssl{/code}, OIDC מנפיק רק OAuth רגיל (בלי id_token); בלי {code}gd{/code}, העלאת תמונת פרופיל מתדרדרת למילוי קישור;
+בלי {code}fileinfo{/code}, העלאות מסתמכות על זיהוי לפי סיומת; בלי {code}redis{/code}, סשנים ומטמונים נופלים לקבצים / למסד הנתונים.
+
+{b}כל ההתדרדרויות האלה שקטות{/b}; {code}php bin/nomen doctor{/code} מפרט את היכולות של הסביבה הנוכחית.
+
+:: כתיבה תואמת של מיגרציות
+
+כשכותבים מיגרציות, הניחו "הגרסה של האתר הזה עשויה להיות ישנה מאוד":
+
+::code sql
+-- 好：可空列，老数据不用回填
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
+
+-- 坏：非空列没有默认值，老数据直接违反约束
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
+::end
+
+שינויים בלתי הפיכים (מחיקת עמודות, שינוי סוגים) דורשים גרסה נפרדת, ויש קודם לגרום לכל הקוד שקורא את הדבר להפסיק לקרוא אותו, ורק אז למחוק.
+
+:: רשימת בדיקה
+
+::* [ ] גיבית את מסד הנתונים והקבצים לפני השדרוג; הגיבוי לא נמצא תחת web root
+::* [ ] גם {code}upgrade{/code} וגם {code}plugins migrate{/code} הורצו
+::* [ ] אין תוסף שנדלג בשקט ב-{code}plugins list{/code}
+::* [ ] {code}/api/version{/code} מחזיר את הגרסה החדשה
+::* [ ] לא נשאר {code}data/build.json{/code} בדף הגרסה
+::* [ ] נבדקו קישורים פנימיים באתרים ללא כתובות יפות

@@ -1,0 +1,166 @@
+<h1>قالب‌ها و منابع</h1>
+
+HTML افزونه فقط دو راه دارد: فایل‌های PHP در {code}templates/{/code}، یا رشته‌هایی که مستقیماً در تابع مدیریت ساخته می‌شوند. {b}HTML بیش از بیست خط نسازید{/b}،
+آن را در قالب بگذارید؛ پوسته هم می‌تواند آن را بازنویسی کند.
+
+:: قالب‌ها
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        面板正文
+│   └── list.php          列表页
+├── layouts/
+│   └── wide.php          插件自带的布局（可选）
+└── assets/
+    └── example.css
+::end
+رندر:
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+::end
+بعد از {code}@{/code} اسلاگ افزونه می‌آید. متغیرهایی که در قالب در دسترس‌اند، کلیدهای آرایهٔ پارامتر دوم هستند (از {code}extract(){/code} می‌گذرد)، پس:
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+آن کامنت {code}@var{/code} ابتدای فایل برای انسان است و الزامی نیست، اما ویرایشگرهای PHP برای تکمیل خودکار به آن تکیه می‌کنند؛ ارزش نوشتن دارد.
+
+{b}همهٔ خروجی‌ها باید escape شوند.{/b} قالب‌ها PHP خالص هستند و لایهٔ escape خودکار ندارند؛ {code}<?= $row['title'] ?>{/code} یعنی XSS.
+
+::: پوسته می‌تواند بازنویسی کند
+
+ترتیب جستجو ({code}Skins::template(){/code}):
+
+::# پوستهٔ فعلی {code}skins/<skin>/templates/@example/list.php{/code}
+::# پوستهٔ پیش‌فرض {code}skins/<skin>/templates/@example/list.php{/code}
+::# خود افزونه {code}plugins/example/templates/list.php{/code}
+
+چیدمان‌های اختصاصی افزونه هم به همین شکل‌اند؛ پوسته آن‌ها را در {code}skins/<skin>/layouts/@example/wide.php{/code} می‌گذارد. پس افزونه محتوا را مدیریت می‌کند و پوسته ظاهر را؛
+وقتی مدیر سایت پوسته را عوض کند، صفحات افزونه هم با آن تغییر می‌کنند.
+
+::: قطعه‌های مشترک را خودتان کپی نکنید
+
+برای قطعه‌هایی که از قبل در سایت هستند، از نسخهٔ ارائه‌شده توسط هسته استفاده کنید و یک نسخه در افزونه کپی نکنید:
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+::end
+{code}Skins::template(){/code} یک مسیر برمی‌گرداند؛ آن را {code}require{/code} کنید و متغیرها از محدودهٔ فعلی گرفته می‌شوند. پوسته می‌تواند این قطعه‌ها را هم بازنویسی کند.
+
+:: منابع ایستا
+
+آن‌ها را در {code}plugins/example/assets/{/code} بگذارید؛ از مسیرِ از قبل ثبت‌شدهٔ {code}/plugin-assets/<slug>/<路径>{/code} سرو می‌شوند.
+
+ترجیحاً در مانیفست اعلان کنید؛ چیدمان آن‌ها را خودکار خروجی می‌دهد و می‌توانید وابستگی‌ها و اینکه فقط در کدام صفحات بارگذاری شوند را مشخص کنید:
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+{code}when{/code} یک الگوی عام مسیر است؛ خالی یعنی کل سایت. جزئیات فیلدها در {link:manifest.md#assets|فیلدهای مانیفست}.
+
+اگر لازم است بر اساس مقادیر زمان اجرا تصمیم بگیرید چه چیزی بارگذاری شود، آن‌ها را در {code}boot{/code} ثبت کنید:
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+هر دو روش ادغام و یکتا می‌شوند؛ موارد اعلان‌شده در مانیفست جلوتر می‌آیند.
+
+گرفتن آدرس یک منبع (وقتی {code}<img>{/code} را دستی در قالب می‌نویسید):
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+{code}assetUrl(){/code} آدرس {code}/plugin-assets/example/icon.svg?v=<内容哈希前 8 位>{/code} را می‌سازد — با تغییر فایل آدرس عوض می‌شود، پس نیازی به تعویض دستی {code}?v={/code} نیست.
+
+::: چه چیزی قابل سرو است
+
+::table
+| نوع | پسوند |
+| --- | --- |
+| استایل | css |
+| اسکریپت | js |
+| تصویر | svg png jpg jpeg gif webp ico |
+| فونت | woff woff2 ttf |
+| داده | json |
+::end
+
+بقیهٔ انواع حتماً 404 می‌گیرند. {code}.php{/code}، {code}.sql{/code}، {code}.env{/code} این‌ها هرگز سرو نمی‌شوند و مسیر هم نمی‌تواند از {code}assets/{/code} بیرون بزند.
+
+پاسخ منابع شامل {code}Cache-Control: public, max-age=604800{/code} است (۷ روز). {b}وقتی فایل را عوض می‌کنید اما شمارهٔ نسخه ثابت می‌ماند{/b}، CDN و مرورگر ممکن است هنوز نسخهٔ قدیمی را بدهند؛
+شمارهٔ نسخهٔ مبتنی بر mtime در {code}assetUrl(){/code} این را حل می‌کند؛ اگر آدرس را دستی می‌نویسید، خودتان {code}?v=<8 位随机>{/code} اضافه کنید.
+
+::: در CSS از متغیرهای سایت استفاده کنید
+
+استایل افزونه باید دنبال حالت روشن/تیرهٔ سایت برود؛ رنگ ثابت ننویسید:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+پارامتر دوم {code}var(){/code} مقدار جایگزین است؛ وقتی پوسته آن متغیر را تعریف نکرده باشد استفاده می‌شود. جدول کامل متغیرها در {link:../skin-dev/assets.md|منابع ایستای پوسته‌ها}.
+رنگ برند فقط برای تزئین؛ کل بلوک را با آن پر نکنید.
+
+:: چیزهایی به کامپوننت‌های دیگر اضافه کنید
+
+یک حالت هست که افزونه صفحه خروجی نمی‌دهد، بلکه به یکی از کامپوننت‌های هسته قابلیت اضافه می‌کند. قرارداد این است: {b}شیء سراسری + تشخیص قابلیت{/b}؛ اگر هسته آن را به دست نیاورد، تنزل می‌کند:
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+    }
+};
+::end
+در سمت هسته:
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // 用插件给的能力
+} else {
+    // 降级：显示文字让用户手动输
+}
+::end
+مثال موجود افزونهٔ {code}totp-qr{/code} است: کد QR تأیید دومرحله‌ای را در مرورگر می‌کشد و کلید از سایت خارج نمی‌شود؛ بدون این افزونه، صفحهٔ تنظیمات فقط متن کلید را نشان می‌دهد.
+هنگام نوشتن چنین افزونه‌هایی یادتان باشد: {b}هسته باید بدون دانستن وجود شما هم کار کند{/b}؛ نگذارید نبودِ افزونه باعث صفحهٔ سفید شود.
+
+:: فهرست بررسی
+
+::* [ ] هر {code}<?={/code} در قالب‌ها یک {code}htmlspecialchars(){/code} دارد
+::* [ ] {code}@<slug>{/code} با نام دایرکتوری همخوانی دارد
+::* [ ] منابع با {code}Plugins::style(){/code} / {code}script(){/code} ثبت شده‌اند و در قالب‌ها {code}<link>{/code} دستی ننوشته‌اید
+::* [ ] رنگ‌ها از متغیرهای CSS می‌روند و هر دو حالت روشن/تیره آزمایش شده‌اند
+::* [ ] روی گوشی باز کرده‌اید (صفحات فهرست افزونه‌ها بیشترین سرریز افقی را دارند)

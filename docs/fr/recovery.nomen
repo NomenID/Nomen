@@ -1,0 +1,119 @@
+<h1>Récupération de compte</h1>
+
+La dernière issue quand le mot de passe, l'e-mail et la vérification en deux étapes sont tous perdus. {b}C'est un processus de revue manuelle, pas une réinitialisation automatique{/b} — c'est un choix délibéré :
+une réinitialisation automatique ouvrirait la porte à l'ingénierie sociale.
+
+:: Déroulement
+
+::code
+用户填申诉  →  工单 pending  →  管理员审核
+                                 ├─ 驳回 → rejected（用户看到统一回复，不透露原因）
+                                 └─ 通过 → approved，发一次性恢复链接（7 天）
+                                            ↓
+                                     用户点链接 → 强制安全修复
+                                            ↓
+                                     completed（新密码 + 新二验）
+::end
+
+:: Côté utilisateur
+
+Entrée : {code}/recovery{/code}.
+
+::# Renseigner les informations du compte (nom d'utilisateur, e-mail éventuel, date de naissance/sexe indiqués à l'inscription, etc.).
+::# Laisser un moyen de contact.
+::# Uploader des justificatifs (facultatif, 5 images au maximum, 1 Mo chacune).
+::# Envoyer.
+
+Après l'envoi, on arrive sur {code}/recovery/sent{/code} ; {b}le même message s'affiche, que le ticket existe réellement ou non{/b} — pour empêcher de sonder les comptes.
+
+Interfaces concernées :
+
+::table
+| Chemin | Rôle |
+| --- | --- |
+| {code}POST /recovery{/code} | Envoyer une demande de recours |
+| {code}POST /recovery/upload{/code} | Uploader des justificatifs (stockage temporaire) |
+| {code}GET /recovery/ticket{/code} | Consulter l'état de son propre ticket |
+| {code}GET /recovery/secure{/code} | La page de remise en sécurité accessible via le lien à usage unique |
+| {code}POST /recovery/secure/finish{/code} | Envoyer le nouveau mot de passe / la nouvelle vérification en deux étapes et terminer le mode de récupération |
+::end
+
+:: Côté administrateur
+
+La page « Récupération » du panneau d'administration liste les tickets et permet de voir :
+
+::* Les informations renseignées par l'utilisateur, ainsi que {b}le résultat de la comparaison avec la base de données{/b} (correspondance date de naissance/sexe : {code}birth_date_match{/code} / {code}gender_match{/code}).
+::* Les justificatifs uploadés.
+::* Les facteurs encore utilisables de ce compte (mot de passe présent ? e-mail vérifié ? TOTP ?) — la base pour juger de la crédibilité.
+
+Les actions de revue passent par quelque chose comme {code}POST /admin/recovery/{unid}/{approve,reject}{/code} ; les tickets sont repérés par UNID et l'id auto-incrémenté n'est jamais exposé.
+
+Après l'approbation, le système envoie un e-mail contenant un lien à usage unique ; le lien porte le hash du jeton et {b}est invalidé après un seul usage{/b}.
+
+:: Mode de récupération
+
+Une fois le lien ouvert, le compte passe en « mode de récupération » :
+
+::* Toutes les {b}pages GET{/b} sauf celles nécessaires à la remise en sécurité sont redirigées en 302 vers {code}/recovery/secure{/code}.
+::* POST / AJAX n'est pas bloqué (les actions de remise en sécurité sont elles-mêmes des POST).
+::* Liste autorisée : {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code},
+  {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+
+Détecter cet état dans un plugin :
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在强制修复，插件自己的接口要不要拒？
+}
+::end
+
+Une fois la remise en sécurité terminée, le statut passe à {code}completed{/code} et le mode de récupération est levé.
+
+:: Données
+
+{code}account_recovery_requests{/code} :
+
+::table
+| Champ | Description |
+| --- | --- |
+| {code}unid{/code} | Identifiant externe utilisé par les URLs du panneau |
+| {code}status{/code} | {code}pending{/code} / {code}approved{/code} / {code}rejected{/code} / {code}completed{/code} |
+| {code}birth_date_match{/code} / {code}gender_match{/code} | Le résultat de la comparaison entre ce que l'utilisateur a renseigné et la base de données |
+| {code}recovery_token_hash{/code} | Le hash du jeton du lien à usage unique |
+| {code}recovery_token_expires_at{/code} | 7 jours |
+| {code}recovery_token_used_at{/code} | Le moment où il a été utilisé |
+| {code}admin_note{/code} / {code}reviewed_by{/code} / {code}reviewed_at{/code} | Enregistrement de la revue |
+::end
+
+Les fichiers de justificatifs atterrissent dans {code}public/assets/recovery/{/code} ; {b}accessibles uniquement aux administrateurs{/b}, ne les placez pas dans un répertoire public.
+
+:: Limitation de débit
+
+::table
+| Élément | Défaut |
+| --- | --- |
+| Envois de recours par IP | 5 par heure |
+| Uploads par IP | 40 par heure |
+| Nettoyage des images temporaires | Supprimées si non envoyées sous 2 heures |
+| Lien à usage unique | 7 jours |
+::end
+
+Tout est dans {code}recovery_*{/code} dans {code}config/app.php{/code}.
+
+:: Pièges
+
+::* {b}Le répertoire des justificatifs doit être inscriptible mais pas exécutable{/b} : {code}public/assets/recovery/{/code} n'accepte pas {code}.php{/code}.
+::* {b}Pas de détails du ticket dans l'e-mail{/b} : les e-mails sont transférés. N'envoyez que le lien.
+::* {b}Les clients de messagerie préchargent le lien à usage unique{/b} : certaines messageries d'entreprise préchargent les liens et consomment le jeton. Solution : faire aboutir le lien sur une page de confirmation d'abord,
+  le jeton n'étant consommé qu'au clic sur le bouton.
+::* {b}La revue doit être faite à deux{/b} : le risque d'ingénierie sociale avec un seul relecteur est élevé ; les petits sites peuvent s'en accommoder, mais il faut connaître cet arbitrage.
+::* {b}Les sessions anciennes ne sont pas nettoyées après la récupération{/b} : l'utilisateur peut être encore connecté sur d'autres navigateurs ; nettoyez les autres sessions à la fin du processus de récupération.
+
+:: Liste de contrôle
+
+::* [ ] La page de recours s'envoie et les justificatifs se chargent
+::* [ ] Le ticket est visible dans le panneau et les résultats de comparaison sont corrects
+::* [ ] L'e-mail arrive après l'approbation et le lien ne fonctionne qu'une fois
+::* [ ] En mode de récupération, les pages ordinaires sont bien bloquées
+::* [ ] Le mode de récupération est levé une fois la remise en sécurité terminée
+::* [ ] Le répertoire des justificatifs n'est pas public

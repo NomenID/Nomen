@@ -1,0 +1,166 @@
+<h1>Plantillas y recursos</h1>
+
+El HTML de un plugin solo tiene dos salidas: archivos PHP en {code}templates/{/code}, o cadenas construidas directamente en la función del manejador. {b}No construyas HTML de más de veinte líneas{/b},
+ponlo en una plantilla, y el skin podrá sobrescribirlo.
+
+:: Plantillas
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        面板正文
+│   └── list.php          列表页
+├── layouts/
+│   └── wide.php          插件自带的布局（可选）
+└── assets/
+    └── example.css
+::end
+Renderizado:
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+::end
+Tras {code}@{/code} viene el slug del plugin. Las variables disponibles en la plantilla son las claves del array del segundo parámetro (pasa por {code}extract(){/code}), así que:
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+El comentario {code}@var{/code} al principio del archivo es para las personas; no es obligatorio, pero los editores de PHP lo usan para el autocompletado, así que vale la pena escribirlo.
+
+{b}Toda salida debe escaparse.{/b} Las plantillas son PHP puro, sin capa de escape automático; {code}<?= $row['title'] ?>{/code} es XSS.
+
+::: Los skins pueden sobrescribir
+
+Orden de búsqueda ({code}Skins::template(){/code}):
+
+::# Skin actual {code}skins/<skin>/templates/@example/list.php{/code}
+::# Skin predeterminado {code}skins/<skin>/templates/@example/list.php{/code}
+::# El propio plugin {code}plugins/example/templates/list.php{/code}
+
+Lo mismo vale para los layouts propios del plugin; el skin los coloca en {code}skins/<skin>/layouts/@example/wide.php{/code}. Así el plugin gestiona el contenido y el skin la apariencia;
+cuando el administrador del sitio cambia de skin, las páginas del plugin cambian con él.
+
+::: No copies tú los fragmentos comunes
+
+Para los fragmentos que ya existen en el sitio, usa los que proporciona el núcleo; no copies uno en el plugin:
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+::end
+{code}Skins::template(){/code} devuelve una ruta; haz {code}require{/code} de ella y las variables se toman del ámbito actual. Los skins también pueden sobrescribir estos fragmentos.
+
+:: Recursos estáticos
+
+Colócalos en {code}plugins/example/assets/{/code}; se sirven a través de la ruta ya registrada {code}/plugin-assets/<slug>/<路径>{/code}.
+
+Prefiere declararlos en el manifiesto: el layout los emite automáticamente y puedes indicar dependencias y en qué páginas cargarlos:
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+{code}when{/code} es un comodín de rutas; vacío significa todo el sitio. Detalles de los campos: ver {link:manifest.md#assets|campos del manifiesto}.
+
+Si necesitas decidir qué cargar según valores en tiempo de ejecución, regístralos en {code}boot{/code}:
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+Ambas formas se combinan y deduplican; las declaradas en el manifiesto van primero.
+
+Obtener la URL de un recurso (para cuando escribes {code}<img>{/code} a mano en una plantilla):
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+{code}assetUrl(){/code} genera {code}/plugin-assets/example/icon.svg?v=<内容哈希前 8 位>{/code}: la URL cambia cuando cambia el archivo, no hay que actualizar {code}?v={/code} a mano.
+
+::: Qué se puede servir
+
+::table
+| Tipo | Extensión |
+| --- | --- |
+| Estilos | css |
+| Scripts | js |
+| Imágenes | svg png jpg jpeg gif webp ico |
+| Fuentes | woff woff2 ttf |
+| Datos | json |
+::end
+
+Cualquier otro tipo devuelve 404. {code}.php{/code}, {code}.sql{/code}, {code}.env{/code} y similares nunca se sirven, y las rutas no pueden salir de {code}assets/{/code}.
+
+Las respuestas de recursos llevan {code}Cache-Control: public, max-age=604800{/code} (7 días). {b}Si cambias un archivo pero el número de versión no cambia{/b}, el CDN y el navegador pueden seguir sirviendo el antiguo;
+el número de versión basado en mtime de {code}assetUrl(){/code} lo resuelve; si escribes la URL a mano, añade tú mismo {code}?v=<8 位随机>{/code}.
+
+::: Usa las variables del sitio en el CSS
+
+Los estilos del plugin deben seguir el tema claro/oscuro del sitio; no fijes colores:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+El segundo parámetro de {code}var(){/code} es el valor de reserva; se usa cuando el skin no define la variable. La lista completa de variables está en {link:../skin-dev/assets.md|Recursos estáticos de los skins}.
+Los colores de marca solo como acentos, no en bloques enteros.
+
+:: Añadir cosas a otros componentes
+
+Hay un caso en el que el plugin no muestra una página, sino que añade una capacidad a algún componente del núcleo. La convención es {b}objeto global + detección de capacidades{/b}; si el núcleo no lo obtiene, degrada:
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+    }
+};
+::end
+En el lado del núcleo:
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // 用插件给的能力
+} else {
+    // 降级：显示文字让用户手动输
+}
+::end
+El ejemplo existente es el plugin {code}totp-qr{/code}: dibuja en el navegador el código QR de la verificación en dos pasos; la clave no sale del sitio; sin este plugin, la página de ajustes solo muestra el texto de la clave.
+Al escribir estos plugins, recuerda: {b}el núcleo debe poder funcionar sin saber que existes{/b}; no dejes que un plugin ausente provoque una pantalla en blanco.
+
+:: Lista de comprobación
+
+::* [ ] Cada {code}<?={/code} de las plantillas tiene su {code}htmlspecialchars(){/code}
+::* [ ] {code}@<slug>{/code} coincide con el nombre del directorio
+::* [ ] Los recursos están registrados con {code}Plugins::style(){/code} / {code}script(){/code}; ningún {code}<link>{/code} escrito a mano en las plantillas
+::* [ ] Los colores van por variables CSS; probado en claro y oscuro
+::* [ ] Visto en el móvil (las páginas de lista de los plugins son las que más fácilmente se desbordan horizontalmente)

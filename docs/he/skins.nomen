@@ -1,0 +1,57 @@
+<h1>סקינים</h1>
+
+סקין קובע איך האתר נראה; הוא לא נוגע ב-routing ולא בנתונים. סקין הוא תיקייה {code}skins/<slug>/{/code} ועוד קובץ {code}skin.json{/code}.
+
+:: הפעלה ובחירה
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: מה שמבקרים לא מחוברים רואים; משתנה הסביבה {code}DEFAULT_SKIN{/code} קודם.
+::* {code}enabled{/code}: מה שמשתמשים יכולים לבחור בעמוד ההגדרות. השמטת המפתח כולו משמעה אין הגבלה.
+::* כש-{code}default{/code} מצביע על סקין שאינו קיים, נופלים אוטומטית על הסקין השימושי הראשון ברשימה.
+::* בחירת המשתמש מנצחת: הגדרות החשבון → קוקי {code}nomen_skin{/code} → ברירת המחדל של האתר.
+
+:: כל שלושת ה-layouts חייבים להתקיים
+
+::table
+| Layout | משמש ל |
+| --- | --- |
+| {code}default{/code} | כל העמודים שמיוצרים ישירות |
+| {code}app{/code} | אזור היישום אחרי התחברות (מעטפת Vue) |
+| {code}admin-app{/code} | אזור הניהול (מעטפת Vue) |
+::end
+
+{b}לליבה אין layout חלופי{/b}: layout חסר נופל רק על ה-layout בעל אותו שם של הסקין המוגדר כברירת מחדל; אם הסקין הזה הוא עצמו ברירת המחדל, אותו עמוד מחזיר 500 ישר.
+
+:: סקינים רשמיים
+
+::table
+| סקין | מיצוב | התקנה |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | ברירת מחדל: רקע שמיים מכוכבים, עמודי אימות בסגנון כרטיס | כלול |
+| {link:skins/nomen-ssr.md|nomen-ssr} | קל: בלי מפת כוכבים, טקסט קודם, עמודה צרה | התקנה ידנית |
+::end
+
+מ-2026-11-25 ואילך {code}nomen-ssr{/code} כבר לא מופץ עם חבילת הגרסה; אם צריך, שכפלו אותו ידנית אל {code}skins/nomen-ssr/{/code}.
+
+שניהם משתמשים ב-{code}public/css/style.css{/code} של הליבה; הסקינים לא מביאים גיליון סגנונות משלהם — צבעים משתנים דרך משתני CSS.
+
+:: כתיבת סקין משלכם
+
+התחילו מהשלד: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| נושא | תיעוד |
+| --- | --- |
+| תיקייה, התקנה, שינויים ראשונים | {link:skin-dev/index.md|כתיבת סקין} |
+| תפקידי ה-layouts והקריאות הנדרשות | {link:skin-dev/layouts.md|Layouts} |
+| סדר חיפוש כשמדריסים תבניות | {link:skin-dev/templates.md|דריסת תבניות} |
+| משתני CSS, בהיר/כהה, RTL, {code}?v={/code} | {link:skin-dev/assets.md|נכסים סטטיים} |
+| כללי פרסום והפעלה | {link:skin-dev/release.md|פרסום סקין} |
+::end

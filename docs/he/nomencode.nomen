@@ -1,0 +1,320 @@
+<h1>NomenCode 3.0</h1>
+
+יישום ה-PHP של NomenCode מגיע עם הליבה ואי אפשר להתקין אותו בנפרד; מנתח ה-C הוא daemon או קובץ הרצה אופציונלי.
+הליבה מזהה רק את הצורות המקוריות {code}{}{/code} / {code}::{/code}; התאימות ל-Markdown מטופלת על ידי תוסף Pages, וניתן לכתוב HTML ישירות לאחר שעבר את מסנן הרשימה הלבנה.
+גרסה 2.0 הוסיפה הרחבת תבניות וטבלאות מקוריות; גרסה 3.0 הוסיפה HTML בטוח. ברירת המחדל היא ניתוח באמצעות PHP, ובעלי אתרים יכולים גם להתקין את ה-daemon או קובץ ההרצה של NomenCode כדי לעבור למנתח C המהיר יותר.
+
+:: בתוך שורה
+
+::table
+| תחביר | תוצאה |
+| --- | --- |
+| {code}{b}מודגש{/b}{/code} | {b}מודגש{/b} |
+| {code}{i}נטוי{/i}{/code} | {i}נטוי{/i} |
+| {code}{u}קו תחתון{/u}{/code} | {u}קו תחתון{/u} |
+| {code}{s}קו חוצה{/s}{/code} | {s}קו חוצה{/s} |
+| {code}{sub}2{/sub}{/code} / {code}{sup}2{/sup}{/code} | כתב תחתי / כתב עילי |
+| {code}{mark}הדגשה{/mark}{/code} | {mark}הדגשה{/mark} |
+| {code}{small}טקסט קטן{/small}{/code} | {small}טקסט קטן{/small} |
+| {code}{link:/w/start|התחלה}{/code} | {link:/w/start|התחלה} |
+| {code}{url:https://example.com|אתר}{/code} | {url:https://example.com|אתר} |
+| {code}{img:https://example.com/a.png|איור}{/code} | {img:https://example.com/a.png|איור} |
+| {code}{br}{/code} | מעבר שורה |
+::end
+
+- אפשר לקנן תגיות: {code}{b}מודגש עם {i}נטוי{/i}{/b}{/code}.
+- תגיות לא רשומות {code}{...}{/code} מוצגות כפי שהן; הן לא גורמות לשגיאה ולא מבוצעות.
+- כדי להציג {code}{b}{/code} מילולי, שים לוכסן אחורי (backslash) לפני הסוגריים המסולסלים כדי לבצע escape; התוכן בתוך בלוקי {code}::code{/code} אינו מנותח.
+- יעדי קישורים תומכים ב-{code}plugin:slug{/code}, {code}/נתיב{/code}, {code}#עוגן{/code} ו-{code}?שאילתה{/code}; יעדים אחרים
+  נפתרים על ידי ה-hook {code}nomencode.link{/code}, ואלה שלא נפתרו מוצגים כקישורים אדומים.
+
+:: בלוקים
+
+מבנים מקוריים ברמת בלוק מתחילים כולם ב-{code}::{/code}:
+
+::code text
+:: 二级标题
+::: 三级标题
+
+::* 无序项
+::** 嵌套项
+::# 有序项
+
+::> 引用
+
+::---
+::end
+
+- רמת הקינון של הרשימה נקבעת לפי מספר ה-{code}*{/code} / {code}#{/code}.
+- בלוק קוד נכתב בשלושה חלקים: {code}::code php{/code}, התוכן ו-{code}::end{/code}; תגיות NomenCode בתוך התוכן אינן מנותחות.
+
+:: טבלאות
+
+טבלה נעטפת ב-{code}::table{/code} ו-{code}::end{/code}, והשורות מופרדות ב-{code}|{/code}.
+השורה הראשונה היא הכותרת; השורה השנייה יכולה להיות שורת יישור: {code}:---{/code} מיישר לשמאל, {code}---:{/code} מיישר לימין,
+{code}:---:{/code} ממרכז. שורות יישור אינן מוצגות בעמוד.
+
+::table
+| מפתח | תיאור |
+| :--- | ---: |
+| {code}engine{/code} | מימוש המנתח |
+| {code}html{/code} | האם HTML מותר ({code}::html{/code} ותגיות חשופות) |
+::end
+
+- {code}{link:...|...}{/code} בתוך תא, או {code}|{/code} בתוך תגית קוד, לא מפצל את העמודה.
+- עבור קו אנכי (pipe) מילולי, שים לפניו לוכסן אחורי; מנתח הטבלה מחזיר אותו כקו אנכי.
+- יש לכתוב שורות טבלה בתוך בלוק {code}::table{/code}; שורה שמתחילה ב-{code}|{/code} מחוץ לבלוק כזה עדיין נחשבת לפסקה רגילה.
+
+:: HTML בטוח
+
+ניתן לכתוב HTML ישירות בתוכן; הוא עובר ברשימה הלבנה לפני הפלט. תגית ברמת בלוק בשורה משלה נחשבת לבלוק HTML:
+
+::code text
+<div class="infobox" style="border:1px solid #ccc;padding:8px">
+<b>Infobox</b>
+</div>
+::end
+
+תגיות בתוך שורה מוטמעות בטקסט כרגיל; כך גם תוכן התבניות:
+
+::code text
+温度 <b>26°C</b>，适合出门。
+::end
+
+אפשר גם לעטוף מבנה במפורש עם {code}::html{/code} ו-{code}::end{/code}, מה שמתאים למקרים עם שורות ריקות בפנים או כשמעוניינים במפורשות:
+
+::html
+<pre><code>&lt;div class="infobox" style="border:1px solid #ccc;padding:8px"&gt;
+&lt;h3&gt;Infobox&lt;/h3&gt;
+&lt;p&gt;常用结构标签和属性保留。&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+::end
+
+- התגיות שנשמרות כוללות פסקאות, כותרות, רשימות, טבלאות, {code}div{/code}, {code}span{/code}, {code}a{/code}, {code}img{/code},
+  {code}figure{/code}, {code}details{/code}, {code}summary{/code}, {code}blockquote{/code}, {code}code{/code},
+  {code}pre{/code}, {code}kbd{/code} ו-{code}time{/code}.
+- {code}script{/code}, {code}style{/code}, {code}iframe{/code}, {code}object{/code}, רכיבי טפסים, SVG ו-MathML נמחקות;
+  מאפייני אירועים (כמו {code}onclick{/code}) וכתובות {code}javascript:{/code} / {code}data:{/code} גם אינם נשמרים.
+- סגנונות בתוך שורה מאפשרים רק מאפיינים כמו צבע, גבול, מרווחים, רוחב/גובה ויישור; ערכים הנושאים {code}url(){/code} או {code}expression{/code} נמחקים.
+- בלוק HTML חשוף נמשך עד שורה ריקה; {code}pre{/code} עד {code}</pre>{/code} ותגובות עד {code}-->{/code}.
+  התוכן שלהם מועבר לרשימה הלבנה כפי שהוא ואינו מנותח עוד כ-Markdown או NomenCode.
+- אתר יכול לכבות את HTML על ידי הגדרת {code}html{/code} ל-{code}false{/code} ב-{code}config/nomencode.php{/code};
+  כשזה כבוי, {code}::html{/code} ותגיות חשופות מוצגים כקוד.
+- הרשימה המלאה של התגיות, המאפיינים, הערכים והדוגמאות נמצאת ב-{url:https://nomenid.org/w/nomencode/html|תיעוד ה-HTML של NomenCode}.
+- מנתח ה-C משורת הפקודה מפעיל את אותו מסנן רשימה לבנה; הוסף {code}--allow-html{/code} כשמעבדים קבצים מקומיים שכתבת בעצמך
+  כדי להוציא את תוכן ה-{code}::html{/code} כפי שהוא. כאשר Nomen משתמש במנוע C, תוכן עם HTML עדיין מסונן על ידי PHP, כדי לשמור על פלט תואם לדפי Pages.
+
+:: הוראות
+
+שורות בקרה עדיין חלק מקורי של NomenCode:
+
+::code text
+@redirect|target=/w/start
+::end
+
+{code}@redirect{/code} היא הוראה מובנית של הליבה. כשהיא כתובה בשורה משלה, היא קובעת כיצד מוגשת כתובת זו מבלי להשאיר עקבות בתוכן.
+אפשר לכתוב את היעד כ-{code}target={/code} או כארגומנט מיקומי ראשון; קוד הסטטוס מקבל את הצורות הבאות:
+
+::code text
+@redirect|target=/w/old|code=301
+@redirect|target=/w/old|status=302
+@redirect|target=/w/old|permanent
+@redirect|target=/w/old|temporary
+@redirect|/w/old|301
+::end
+
+כשאין קוד סטטוס כתוב, נעשה שימוש ב-{code}redirect_status{/code} מ-{code}config/nomencode.php{/code}, שברירת המחדל שלו היא 301.
+דפי Pages משתמשים ב-{code}NomenCode::redirect(){/code} כדי לקבל את היעד והסטטוס המנורמלים; יעד לא חוקי מטופל כאילו לא נכתב,
+ו-{code}way=temporary{/code} מדפים קודמים עדיין מוכר.
+
+הוראות שעלולות להתבלבל עם טקסט חייבות לשאת {code}@{/code}. אפשר לרשום הוראות חד-משמעיות עם כתיבה חשופה מופעלת:
+
+::code php
+NomenCode::registerDirective('notice', ['bare' => true]);
+::end
+
+כתיבה חשופה חלה רק על שמות שנרשמו במפורש; הוראות כמו {code}redirect{/code} שומרות על ה-{code}@{/code}.
+
+:: תבניות
+
+תבניות נקראות עם סוגריים מסולסלים כפולים; הארגומנטים מופרדים ב-{code}|{/code} ואפשר לכתוב אותם כ-{code}键=值{/code} או כארגומנטים מיקומיים:
+
+::code text
+{{Notice|type=warning|正文}}
+::end
+
+בתוכן התבנית, {code}{{{name}}}{/code} קורא את ארגומנט הקריאה, ו-{code}{{{name|默认值}}}{/code} משתמש בערך ברירת המחדל כשאף אחד לא מועבר:
+
+::code text
+:: {{{title}}}
+
+{{{body|还没有正文。}}}
+::end
+
+- תוכן התבנית מסופק על ידי ה-hook {code}nomencode.template{/code}; הליבה עצמה לא קוראת קבצים ולא מבצעת דבר.
+- תוסף Pages מתייחס לדפים שפורסמו תחת {code}templates/{/code} כתבניות: {code}{{Notice}}{/code} קורא את הדף {code}templates/notice{/code}.
+- תבניות יכולות לקרוא לתבניות אחרות, אך לכל היותר 16 רמות ו-512 הרחבות לכל קריאה; מעבר לכך, הטקסט המקורי נשמר ונכתב רישום יומן.
+- ארגומנטי תבנית מוערכים במהלך ההרחבה; הוראות כמו {code}@redirect{/code} הכתובות בתבנית גם נוצרות תחילה ואז מנותחות.
+- ל-{code}{{{name}}}{/code} יש משמעות רק בתוך תוכן תבנית; בטקסט רגיל היא נשארת מילולית.
+
+:: שימוש בעמוד שלם ב-Pages
+
+דפים מרונדרים כ-Markdown כברירת מחדל. כתוב {code}@nomencode{/code} לבד בשורה הראשונה, ו-Pages ירנדר את כל העמוד עם NomenCode;
+כותרות מקבלות עוגנים אוטומטית ותוכן העניינים מימין עוקב בהתאם. תבניות עדיין נלקחות מ-{code}templates/{/code}.
+
+:: מנתח
+
+הניתוח משתמש ב-PHP כברירת מחדל ועובד מיד לאחר ההתקנה. {b}מומלץ גם להתקין מנתח C{/b}: עם אותו תחביר, הניתוח והרינדור מהירים בהרבה,
+בעיקר באתרי תיעוד שבהם דפים שלמים הם NomenCode; כאשר C אינו זמין או מחזיר שגיאה, הליבה נופלת חזרה ל-PHP עבור אותה קריאה, מבלי לפגוע בפלט העמוד.
+
+הדרך המהירה ביותר היא להשאיר את {code}nomencode daemon{/code} פעיל כל הזמן: כשהתהליך חי והתצורה כבר נקראה, רינדור אחד הוא רק נסיעה מקומית אחת הלוך ושוב.
+מסור אותו למנהל שירותים כמו systemd, ואז גרום ל-Nomen להתחבר ל-Unix socket:
+
+::code php
+return [
+    'engine' => 'c',
+    'socket' => '/run/nomencode/render.sock',
+    'templates' => true,
+    'html' => true,
+    'timeout' => 1.5,
+];
+::end
+
+ללא daemon, אפשר גם להפעיל תת-תהליך {code}nomencode{/code} בכל פעם:
+
+::code php
+return [
+    'engine' => 'c',
+    'binary' => '/usr/local/bin/nomencode',
+    'templates' => true,
+    'html' => true,
+    'timeout' => 1.5,
+];
+::end
+
+ב-Windows, או כאשר ה-daemon רץ על מכונה אחרת, השתמש ב-{code}endpoint{/code} עם {code}host:port{/code}; ל-{code}socket{/code} יש עדיפות.
+כאשר {code}engine{/code} הוא {code}auto{/code}, קיומו של כל אחד מ-{code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} מפעיל את C.
+
+- דף הגרסה מציג את המימוש הנוכחי: מהדורת PHP מדווחת על גרסת השפה, למשל {code}3.0 (PHP Edition){/code}; מהדורת C קוראת את הגרסה ישירות מה-daemon או מהבינארי,
+  למשל {code}3.4 (C Edition){/code}, בעקבות שינויים, והתוצאה נשמרת במטמון למשך יום.
+- אם לא ניתן להתחבר ל-daemon, או שהוא מחזיר סטטוס 1 (שגיאת ניתוח בתוכן), אותה קריאה עוברת ל-{code}binary{/code}; אם גם זה נכשל, היא נופלת חזרה ל-PHP.
+- במארחים כמו לוחות BaoTa שמגבילים את {code}open_basedir{/code} לתיקיית האתר, הוסף את התיקייה המכילה את ה-socket או את תיקיית הבינארי לרשימת המותר;
+  אחרת הליבה לא רואה את הקבצים ומטפלת בכל כ-PHP.
+- תהליך C משמש רק לניתוח ורינדור; תבניות, פתרון קישורים ומטמון נשארים באחריות PHP.
+- כאשר תוסף רושם תגיות או פונקציות, Nomen משתמש אוטומטית ב-PHP, כי תהליך C לא יכול להריץ callbacks של PHP.
+- HTML חשוף ובלוקי {code}::html{/code} מטופלים תמיד על ידי PHP, כדי להבטיח שמסנן הרשימה הלבנה חל.
+- גם ה-daemon וגם תת-התהליכים רצים עם {code}--safe{/code}: לא נקראת תצורת אתר, לא מורחבות תבניות קבצים, ולא מבוצעים Modules.
+- הליבה אינה מספקת Modules. אתרים שצריכים Modules משתמשים בעצמם בשורת הפקודה של NomenCode וכותבים
+  {code}"modules_enabled": true{/code} בתצורה שלהם, או מוסיפים {code}--allow-modules{/code} בזמן ריצה; Modules לא מתחילים כשאף אחד מהם לא קיים.
+
+:: הרחבות תוסף
+
+::: הצהרה במניפסט
+
+תוסף יכול להירשם ישירות ב-{code}plugin.json{/code} בלי לשנות את הליבה:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+לאחר שהתוסף מופעל והאוטולודר שלו מחובר, הליבה רושמת את אלה. callbacks של תגיות הם {code}($inner, $context){/code} ו-callbacks של פונקציות הם
+{code}($args, $context){/code}; פונקציה ללא ארגומנטים אפשר לכתוב כ-{code}{references}{/code} או כ-{code}{references:}{/code}.
+תיאורי השדות נמצאים ב-{link:/w/local-docs/plugin-dev/manifest#nomencode|שדות המניפסט}.
+
+::: דוגמת Cite
+
+::code php
+final class Refs
+{
+    /** @var array<string, array<int, string>> */
+    private static array $items = [];
+
+    public static function tag(string $inner, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        self::$items[$page][] = $inner;
+
+        return ['html' => '<sup class="cite">' . count(self::$items[$page]) . '</sup>'];
+    }
+
+    public static function list(array $args, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        $html = '<ol class="cite-list">';
+        foreach (self::$items[$page] ?? [] as $item) {
+            $html .= '<li>' . htmlspecialchars($item, ENT_QUOTES, 'UTF-8') . '</li>';
+        }
+
+        return ['html' => $html . '</ol>'];
+    }
+}
+::end
+
+כתוב {code}{ref}来源一{/ref}{/code} בתוכן ו-{code}{references}{/code} בסוף. תגיות עם מצב צריכות להחזיר
+{code}0{/code} מ-{code}nomencode.render.cache.ttl{/code}, או לשים את הדף / הבקשה ב-{code}context{/code} ובמפתח המטמון;
+אחרת הרינדור השני פוגע ישירות במטמון ורשימת ההפניות לעולם לא מתעדכנת.
+
+::: רישום תגיות
+
+::code php
+NomenCode::registerTag('badge', static function (string $inner, array $context): array {
+    return ['html' => '<span class="badge">' . htmlspecialchars($inner, ENT_QUOTES, 'UTF-8') . '</span>'];
+});
+::end
+
+שימוש: {code}{badge}新{/badge}{/code}.
+
+- החזרת מחרוזת: פלט לאחר escape כטקסט רגיל.
+- החזרת {code}['html' => '...']{/code}: פלט כפי שהוא; התוסף אחראי ל-escape.
+- שמות תגיות יכולים להכיל רק אותיות קטנות, ספרות ומקפים.
+
+::: רישום פונקציות
+
+::code php
+NomenCode::registerFunction('upper', static function (array $args, array $context): string {
+    return strtoupper($args[0] ?? '');
+});
+::end
+
+שימוש: {code}{upper:abc}{/code}. ארגומנטים מפוצלים ב-{code}|{/code} ורווחים מסביב נחתכים.
+
+::: Hooks
+
+::table
+| Hook | מטרה |
+| --- | --- |
+| {code}nomencode.link{/code} | פותר יעד קישור פנימי ל-URL; החזרת {code}null{/code} פירושה שלא נפתר |
+| {code}nomencode.template{/code} | מספק את תוכן התבנית; הארגומנטים הם שם התבנית והקונטקסט, החזרת {code}null{/code} פירושה שהתבנית לא קיימת |
+| {code}nomencode.template.signature{/code} | גרסת תוכן התבנית; כשזה משתנה, מטמוני הניתוח / הרינדור הישנים מתבטלים |
+| {code}nomencode.tags{/code} | מוסיף לטבלת התגיות, ומחזיר {code}name => callable{/code} |
+| {code}nomencode.functions{/code} | מוסיף לטבלת הפונקציות, ומחזיר {code}name => callable{/code} |
+| {code}nomencode.render{/code} | משנה את התוצאה לפני פלט ה-HTML כולו |
+| {code}nomencode.render.cache.ttl{/code} / {code}.key{/code} | מטמון רינדור; החזרת {code}0{/code} מנטרלת אותו, והמפתח חייב לכלול קונטקסט שמשפיע על הפלט |
+| {code}nomencode.link.cache.ttl{/code} / {code}.key{/code} | מטמון פתרון קישורים, אותם כללים כמו למעלה |
+| {code}nomencode.parse{/code} | כותב מחדש את תוצאת ניתוח ההוראה לאחר שהופקה |
+| {code}nomencode.directives{/code} | מוסיף לטבלת הוראות ה-{code}@{/code} |
+::end
+
+:: אבטחה
+
+- פלט מתגיות, פונקציות וקישורים מקוריים עובר escape כברירת מחדל; רק כשהתוסף מחזיר במפורש {code}['html' => ...]{/code} הוא יוצא כפי שהוא.
+- קישורים חיצוניים מאפשרים רק {code}http{/code} / {code}https{/code} / {code}mailto{/code} וכתובות יחסיות לאתר;
+  {code}javascript:{/code} ו-{code}data:{/code} לעולם לא הופכים לקישורים.
+- {code}{...}{/code} לא רשומים ותגיות HTML מטופלים כטקסט; HTML נכנס רק דרך {code}::html{/code} ועובר ברשימה הלבנה.
+
+:: מטמון
+
+- תוצאות ניתוח הוראות והרחבת תבניות נשמרות במטמון לפי hash של התוכן, שעה אחת כברירת מחדל; גרסת התבנית נכנסת למפתח המטמון.
+- תוצאות רינדור ופתרון קישורים נשמרות במטמון בנפרד, שעה אחת כברירת מחדל; הקונטקסט נכנס למפתח המטמון.
+- אם התגיות שלך מחזירות תוכן שונה לכל משתמש / בקשה, החזר {code}0{/code} מ-{code}nomencode.render.cache.ttl{/code}, או הוסף
+  קונטקסט משלך ל-{code}nomencode.render.cache.key{/code}.

@@ -1,0 +1,105 @@
+<h1>El camino de una petición</h1>
+
+Desde que el visitante hace clic en un enlace hasta que el navegador recibe el HTML, hay en medio una docena fija de pasos. Al depurar «por qué esto no surte efecto aquí» o «por qué me llevaron a otra página», recorrerlos en orden es más rápido que esparcir {code}var_dump{/code} por todas partes.
+
+:: Las etapas
+
+::table
+| # | Dónde | Qué ocurre |
+| --- | --- | --- |
+| 1 | nginx | Los archivos estáticos se envían directamente; {code}try_files{/code} entrega el resto de las peticiones a {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | Comprueba si el sitio está instalado; si no, 302 a {code}/nomen-install/{/code} |
+| 3 | Igual que arriba | Carga {code}src/I18n.php{/code}; el {code}t(){/code} global se define aquí |
+| 4 | Igual que arriba | Emite las cabeceras de seguridad de la respuesta (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | Lee las cookies, restaura la sesión y decide si renovarla según {code}login_ttl{/code} / {code}login_max_ttl{/code} |
+| 6 | {code}I18n::init(){/code} | Fija el idioma: {code}?lang{/code} > preferencia de la cuenta > cookie > navegador > idioma por defecto del sitio |
+| 7 | {code}Plugins::boot(){/code} | Lee {code}config/plugins.php{/code}, valida {code}requires{/code}, registra autoload / hooks / páginas especiales / páginas de administración / puntos de montaje y luego llama al {code}boot{/code} de cada plugin |
+| 8 | {code}Nav::add(){/code} del núcleo, etc. | Registra la navegación del núcleo y los menús de administración |
+| 9 | Las dos compuertas | Correo no verificado → {code}/activate{/code}; modo de recuperación → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | Las rutas de los plugins se cargan primero y las del núcleo después (ganan las del núcleo con el mismo nombre); las rutas de las páginas de administración de los plugins van antes que las del núcleo |
+| 11 | {code}Router::dispatch(){/code} | Coincidencia exacta → coincidencia con parámetros → 404 si ninguna acierta |
+| 12 | Controlador | Consulta la base de datos, verifica CSRF y prepara los datos |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} busca una plantilla → la renderiza en {code}$content{/code} → {code}Skins::layoutFile(){/code} busca un diseño → emite la salida |
+| 14 | {code}Url::filterHtml(){/code} | Reescribe los enlaces internos en el modo sin URLs amigables y luego entrega al navegador |
+::end
+
+:: Las dos compuertas (paso 9)
+
+Ambas se ejecutan {b}antes{/b} del enrutado, así que las páginas de los plugins también están bajo su jurisdicción.
+
+{b}La compuerta de verificación de correo{/b}: una cuenta que ha iniciado sesión pero no ha verificado ni una sola dirección de entrega recibe un 302 a {code}/activate{/code}, salvo en las páginas que pertenecen al propio flujo de activación. La lista blanca es {code}/activate*{/code}, {code}/logout{/code}, {code}/settings/emails/verify*{/code}.
+
+Dos excepciones no se bloquean:
+
+::* {code}/nomen-api*{/code}: la API del sitio decide los permisos por token por sí misma; si la redirigieran a la página de activación, ya no podría accederse mediante programación.
+::* {code}/.well-known/openid-configuration{/code} y {code}/oidc/*{/code}: el documento de descubrimiento y las claves públicas de OIDC deben ser accesibles de forma anónima.
+
+{b}La compuerta del modo de recuperación{/b}: una vez que una cuenta entra en el flujo de recuperación segura, todos los {b}GET de tipo página{/b} se redirigen a {code}/recovery/secure{/code}; solo pasan {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code} y {code}/captcha{/code}.
+
+POST / AJAX no se bloquean — las acciones de recuperación son POST en sí mismas; si se bloquearan, los endpoints dejarían de servir.
+
+Para comprobar estos dos estados tú mismo dentro de un plugin:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: Orden de las rutas
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+Las rutas de los plugins se registran primero, pero el registro posterior del núcleo las sobrescribe con {b}rutas exactas del mismo nombre{/b}. Así que:
+
+::* Los plugins no pueden tapar las entradas del núcleo como {code}/login{/code} y {code}/oauth/*{/code} — es intencionado;
+::* A la inversa, un plugin podría usar una ruta comodín muy amplia para capturar una gran cantidad de direcciones — no lo hagas.
+
+:: Renderizado
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: skin actual → skin por defecto → {code}templates/{/code} del núcleo.
+::# Tras {code}extract($data){/code}, la plantilla se {code}require{/code} y se almacena en búfer en {code}$content{/code}.
+::# {code}Skins::layoutFile('default'){/code}: skin actual → {b}skin por defecto{/b} (no hay respaldo del núcleo, así que un skin debe incluir los tres diseños).
+::# La salida del diseño en búfer pasa entera por {code}Url::filterHtml(){/code} — solo reescribe los enlaces internos en el modo sin URLs amigables.
+
+{code}Response::viewPartial(){/code} pasa por los pasos uno y dos, no envuelve ningún diseño y devuelve una cadena directamente. Los plugins lo usan para ensamblar sus propios fragmentos.
+
+:: En qué paso se ejecutan los hooks
+
+::table
+| Hook | Cuándo |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | En el controlador, alrededor de los cambios de sesión |
+| {code}nav.items{/code} | Cuando el diseño llama a {code}Nav::items(){/code} |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | Mientras se renderiza el diseño (llamado por el skin) |
+| {code}footer.links{/code} / {code}footer.html{/code} | En {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | Al renderizar la página de inicio |
+| {code}admin.*{/code} | Antes de que {code}/api/admin/*{/code} devuelva datos |
+| {code}meta.tags{/code} | Después de ensamblar el meta del head |
+::end
+
+La lista completa está en {link:../hooks/index.md|Referencia de hooks}.
+
+:: El orden para depurar
+
+Cuando algo falla, primero localiza el paso:
+
+::table
+| Síntoma | Aproximadamente en qué paso |
+| --- | --- |
+| 302 constante a {code}/activate{/code} | Paso 9, la compuerta de correo |
+| 302 constante a {code}/recovery/secure{/code} | Paso 9, modo de recuperación |
+| 404 pero la dirección es correcta | El paso 11 no hizo coincidir nada (¿ruta del plugin sin registrar? ¿URLs amigables sin configurar?) |
+| 500 y la página solo tiene texto plano | Respaldo de {code}ErrorPage{/code}; revisa el registro de errores |
+| Los estilos no se cargan | Paso 1 (nginx interceptó {code}/plugin-assets/{/code}) o paso 13 (recursos sin registrar) |
+| Todos los enlaces internos se volvieron {code}?page={/code} | El modo sin URLs amigables está activo; es normal |
+::end

@@ -1,0 +1,109 @@
+<h1>Gestion des erreurs</h1>
+
+Il n'y a qu'un seul principe : {b}le pas qui signale l'erreur ne doit pas lui-même exploser{/b}. C'est pourquoi la page d'erreur ne lit pas le pack de langue, pas le skin, et ne consulte pas la base de données —
+si l'un de ces trois éléments casse, vous voyez encore une phrase compréhensible au lieu d'un écran blanc.
+
+:: La page d'erreur
+
+{code}src/ErrorPage.php{/code} gère toutes les issues :
+
+::table
+| Entrée | Déclencheur |
+| --- | --- |
+| {code}Response::error($code, $message){/code} | Le contrôleur signale lui-même une erreur |
+| {code}set_exception_handler{/code} | Exception non interceptée |
+| {code}register_shutdown_function{/code} | Vraie erreur fatale (mémoire épuisée, erreur d'analyse) |
+::end
+
+Il jette d'abord tout le HTML à moitié rendu qui traîne dans le tampon, puis il rend — donc pas de « page rendue à moitié + bloc de texte rouge dessous ».
+
+{code}Response::error(){/code} accepte ces codes : {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Il suffit de l'appeler directement depuis les plugins :
+
+::code php
+Response::error(404);                                  // 最常用：不告诉对方这条存不存在
+Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+::end
+
+{b}Accès non autorisé : toujours 404, jamais 403{/b} : un 403 revient à confirmer « cette entrée existe », ce qui peut servir à sonder.
+
+:: Le numéro du 500
+
+À partir de 500, un numéro hexadécimal de 8 chiffres est généré et écrit à la fois dans le journal d'erreurs et sur la page :
+
+::code
+[nomen] [3f9a1c7e] error 500 @ /admin/users
+[nomen] [3f9a1c7e] RuntimeException: ... in /www/wwwroot/x/src/Foo.php:42 @ /admin/users
+::end
+
+Faites-vous rapporter ce numéro par l'utilisateur ; {code}grep 3f9a1c7e{/code} localise cet incident. Les 4xx ne génèrent pas de numéro (ce sont des refus normaux, pas des pannes).
+
+:: APP_DEBUG
+
+Avec {code}APP_DEBUG=1{/code} dans {code}.env{/code}, la page 500 inclut le type d'exception, le message, la ligne du fichier et la trace d'appel ; désactivé, seul le numéro s'affiche.
+
+{b}Ne jamais l'activer en production.{/b} Cela expose les chemins de fichiers et la structure interne. Pratique pour le débogage local ; vérifiez une fois avant la livraison :
+
+::code bash
+grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+::end
+
+:: Journalisation
+
+Tout passe par {code}error_log(){/code} vers le journal d'erreurs de PHP-FPM (sous BaoTa : {code}/www/wwwlogs/<domaine>.error.log{/code}). Avec un préfixe entre crochets pour faciliter le grep :
+
+::table
+| Préfixe | Source |
+| --- | --- |
+| {code}[nomen]{/code} | Erreurs du cœur |
+| {code}[Plugins]{/code} | Chargement des plugins, enregistrement des hooks |
+| {code}[SECURITY]{/code} | Problèmes de configuration comme pepper non défini |
+| {code}[Session]{/code} / {code}[redis]{/code} | Repli du backend de session |
+::end
+
+Pour déboguer dans les plugins, écrivez de la même façon :
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{b}N'écrivez pas de données utilisateur dans les journaux{/b} : ni e-mails, ni données privées au-delà de l'IP, ni jetons, ni hachages de mots de passe. Les journaux sont vus par les opérateurs, sauvegardés et diffusés.
+
+:: Codes d'erreur courants
+
+::table
+| Code | Quand l'utiliser |
+| --- | --- |
+| 400 | Paramètres invalides (pas un CSRF manquant — cela suit la sémantique 419/403 que vous décidez) |
+| 403 | On sait clairement qui demande, mais il n'a pas la permission |
+| 404 | La ressource n'existe pas, ou on ne veut pas révéler si elle existe |
+| 405 | Mauvaise méthode (un endpoint GET appelé en POST) |
+| 429 | Limite de débit (l'en-tête de réponse porte {code}Retry-After{/code}) |
+| 500 | Problème de code / de configuration |
+| 503 | Maintenance, dépendance indisponible |
+::end
+
+:: Écran blanc / page tronquée
+
+::table
+| Symptôme | Quoi vérifier d'abord |
+| --- | --- |
+| Blanc pur, aucune sortie | L'erreur fatale PHP a été attrapée par le shutdown, mais le journal devrait contenir un {code}[nomen] [xxxx]{/code} |
+| Page à moitié rendue puis coupée | Le modèle a fait {code}require{/code} d'un fichier inexistant, ou {code}exit{/code} est sorti prématurément |
+| 500 mais pas de {code}[nomen]{/code} dans le journal | Possiblement une erreur au niveau nginx / php-fpm (502, connexion refusée), pas PHP |
+| Les caractères chinois deviennent des points d'interrogation | La connexion à la base n'est pas réglée sur utf8mb4, ou le fichier lui-même n'est pas en UTF-8 |
+::end
+
+{code}php -l{/code} ne vérifie que la syntaxe ; les erreurs d'exécution (appel d'une méthode inexistante, types incompatibles) se trouvent dans les journaux. PHP 8 est strict sur les types, donc les replis comme {code}$x ?? ''{/code} doivent exister là où il le faut.
+
+:: Personnaliser la page d'erreur
+
+Le style et les textes de {code}ErrorPage{/code} sont intégrés et {b}ne passent pas par le skin{/b} (ils s'affichent même si le skin est cassé). Pour les changer, il faut éditer {code}src/ErrorPage.php{/code} —
+déconseillé dans un projet publié publiquement, car les mises à niveau l'écrasent. Pour une vraie personnalisation, modifiez les chaînes statiques qui s'y trouvent ; ne branchez pas de base de données.
+
+:: Liste de contrôle
+
+::* [ ] {code}APP_DEBUG{/code} désactivé en production
+::* [ ] Les nouveaux appels {code}Response::error(){/code} utilisent un code approprié (pas tout en 500)
+::* [ ] L'accès non autorisé renvoie 404
+::* [ ] Le numéro du 500 est trouvable dans le journal
+::* [ ] Pas de mots de passe, jetons ou clés privées dans les journaux

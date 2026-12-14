@@ -1,0 +1,84 @@
+<h1>הפעלה, השבתה, הסרת התקנה ושדרוג</h1>
+
+הצבת תיקיית תוסף ב־{code}plugins/{/code} פירושה רק «הותקן». מתי רצה לוגיקת ההתקנה ומתי מנוקה התצורה — את זה קובעות ארבע הפקודות הבאות:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} משנה את מערך {code}enabled{/code} ב־{code}config/plugins.php{/code}; לפני השינוי נשמר עותק {code}config/plugins.php.bak{/code}. ההערות ושאר התצורה בקובץ נשארות כפי שהן. גם עריכה ידנית של הקובץ יכולה להפעיל תוסף, אבל היא מדלגת על מיגרציות וקריאות־חוזר של מחזור החיים.
+
+:: enable 做了什么
+
+::# בודק את {code}requires{/code}: גרסת Nomen, הרחבות PHP והתלויות שב־{code}requires.plugins{/code} חייבות להיות מופעלות כבר.
+::# מריץ {code}plugins/<slug>/database/migrations/*.sql{/code}.
+::# בהפעלה הראשונה קורא ל־{code}lifecycle.install{/code} של המניפסט, ואחר כך ל־{code}lifecycle.enable{/code}.
+::# כותב את ה־slug לתוך {code}config/plugins.php{/code}.
+::# רושם את גרסת ההתקנה והשעה ב־{code}config/plugins/state.json{/code}.
+
+כישלון של כל צעד עוצר את התהליך, ו־{code}enabled{/code} לא נכתב. אם מיגרציה נכשלת, שגיאת ה־SQL מודפסת כפי שהיא; תקן קודם את ה־SQL ואז נסה שוב.
+
+:: disable 做了什么
+
+קורא ל־{code}lifecycle.disable{/code}, ואז מסיר את ה־slug מ־{code}enabled{/code}. {b}הנתונים וההגדרות נשמרים{/b}; {code}enable{/code} נוסף לא יריץ שוב את {code}install{/code} (מספר הגרסה עדיין נמצא ב־{code}state.json{/code}).
+
+:: uninstall 做了什么
+
+חייבים להריץ קודם {code}disable{/code}, אחרת הפעולה נדחית. קורא ל־{code}lifecycle.uninstall($purge){/code}. הפקודה {b}לא מוחקת את תיקיית התוסף{/b}; את תיקיית הקוד מוחק אתה בעצמך (או שהיא מנוקה במסגרת תהליך הפריסה/האריזה):
+
+::* כברירת מחדל נמחק רק קוד התוסף; {code}config/plugins/<slug>.json{/code} ו־{code}<slug>.settings.json{/code} נשמרים שניהם.
+::* רק עם {code}--purge{/code} נמחקים שני קבצי התצורה האלה של האתר, והרשומה מוסרת גם מ־{code}state.json{/code}.
+::* {b}טבלאות נתונים לעולם לא נמחקות אוטומטית.{/b} הרצה בטעות לא צריכה לקחת איתה שנים של נתונים; כדי לנקות טבלאות כתוב SQL בעצמך.
+
+:: upgrade 做了什么
+
+משווה אחד־אחד את הגרסה הרשומה ב־{code}state.json{/code} עם {code}version{/code} שב־{code}plugin.json{/code}:
+
+::# מעבד רק אם הגרסה גבוהה יותר; שדרוג־למטה וגרסאות זהות מדולגות.
+::# מריץ את המיגרציות שנוספו.
+::# קורא ל־{code}lifecycle.upgrade($from, $to){/code}.
+::# מעדכן את {code}state.json{/code} ומפעיל את {code}plugin.upgraded{/code}.
+
+בלי slug משדרגים את כל התוספים המופעלים. העדכון האוטומטי של הליבה מריץ בדרך אגב את מיגרציות התוספים, אבל לא קורא לקריאה־חוזרת {code}lifecycle.upgrade{/code}; אם תוסף צריך להעביר נתונים בין גרסאות משלו, הרץ אחרי העדכון פעם אחת את {code}php bin/nomen plugins upgrade{/code}.
+
+:: 状态文件
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+הוא הולך עם האתר, לא נמצא בתוך תיקיית התוסף; הוא לא אובד גם אם התוסף מוחלף או מותקן מחדש. מחיקת הקובץ הזה שקולה ל«לשכוח מה הותקן»; {code}enable{/code} הבא יריץ שוב את {code}install{/code}.
+
+:: 生命周期钩子
+
+פעולות כמו הפעלה/השבתה הן גם אירועים כלפי חוץ; תוספים אחרים יכולים להגיב עליהן:
+
+::table
+| הקרס | מועד | פרמטרים |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | בהפעלה הראשונה, אחרי הקריאה־חוזרת {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | כשההפעלה הושלמה ו־{code}enabled{/code} נכתב | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | כשההשבתה הושלמה | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | אחרי הסרת ההתקנה | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | כששדרוג הגרסה הושלם | {code}slug, from, to, manifest{/code} |
+::end
+
+שים לב כשאתה כותב קריאות־חוזר: הקרסים האלה מופעלים רק משורת הפקודה (או בפעולות רקע שיחוברו בעתיד); אל תניח שיש משתמש מחובר.
+
+:: 回滚
+
+::* הפעלה שברה משהו: הרץ {code}php bin/nomen plugins disable <slug>{/code}, או החזר את {code}plugins.php.bak{/code} על הקובץ.
+::* מיגרציה שברה משהו: קובץ המיגרציה כבר נרשם בטבלת {code}plugin_migrations{/code}; שינוי SQL לא יריץ אותו שוב. קודם החזר ידנית את מבנה הטבלה, אחר כך מחק את השורה המתאימה מ־{code}plugin_migrations{/code} והרץ שוב {code}enable{/code}.
+::* שדרוג שבר משהו: החזר את תיקיית התוסף של הגרסה הישנה, החזר את {code}installed_version{/code} ב־{code}state.json{/code} למספר הגרסה הישן, והרץ שוב פעם אחת {code}plugins upgrade{/code} (אם לגרסה הישנה אין מיגרציה מתאימה, היא פשוט מדולגת).

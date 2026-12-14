@@ -1,0 +1,133 @@
+<h1>API של האתר</h1>
+
+{code}/nomen-api{/code} הוא ממשק לקריאה בלבד שדרכו תוכניות קוראות נתונים; הפרמטרים עוקבים אחרי המוסכמה של MediaWiki: {code}action=query{/code} יחד עם {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+התשובה היא תמיד JSON בצורה קבועה {code}{...}{/code}; לא מתנהל משא ומתן עם כותרות הבקשה.
+
+:: שימוש בסיסי
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| פרמטר | תיאור |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / פעולות שרשומות על ידי תוספים; בלי שליחה, שווה ערך ל־{code}help{/code} |
+| {code}format{/code} | רק {code}json{/code} נתמך (ערכים אחרים מחזירים 400) |
+| {code}meta{/code} | מודול מידע ברמת האתר |
+| {code}list{/code} | מודול רשימות; תומך ב־{code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | שליפת שדות לפי כותרת; ערכים מרובים מופרדים ב־{code}|{/code} |
+::end
+
+{b}פרמטרים מסוג מערך נזרקים{/b} (כמו {code}?x[]=1{/code}); כל הערכים מטופלים כמחרוזות.
+
+:: מודולים מרכזיים
+
+::table
+| מודול | צורה | תוכן |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | שם האתר, כתובת, שפה, גרסה, ערכת נושא, רשימת תוספים |
+| {code}meta=version{/code} | query | גרסת התוכנה, גרסת PHP, סוג מסד הנתונים |
+| {code}list=allpages{/code} | query | דפי Pages שפורסמו (דורש את תוסף Pages) |
+| {code}prop=info{/code} | titles | מטא־מידע של הדף |
+| {code}prop=content{/code} | titles | תוכן הדף (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} נרשמים על ידי תוסף Pages; בלי Pages שלושת אלה לא קיימים.
+
+:: מגבלות קצב והרשאות
+
+::* {b}120 בקשות לדקה לכל כתובת IP בכל האתר{/b}; מעבר לכך, 429 + {code}Retry-After{/code}.
+::* למודולים יש שתי רמות הרשאה: {code}public{/code} (אנונימי) ו־{code}admin{/code} (הפעלת מנהל, או אסימון OAuth Bearer של מנהל).
+::* מודול תוסף עם שם הרשאה שגוי מחזיר {b}500 ישירות{/b}; לא נותנים לו לעבור כברירת מחדל.
+
+:: מתג ראשי
+
+{code}api.nomen_api{/code} נמצא בהגדרות בלוח הניהול, פעיל כברירת מחדל. כשהוא כבוי, כל {code}/nomen-api{/code} מחזיר 404 — כולל המודולים שנרשמו על ידי תוספים.
+
+אם האתר מתחבר לממשק הזה דרך תוכניות חיצוניות, אשר לפני הכיבוי.
+
+:: שגיאות
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | משמעות |
+| --- | --- |
+| {code}badvalue{/code} | פרמטר לא תקין (לדוגמה {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | אין פעולה כזו |
+| {code}ratelimited{/code} | מגבלת הקצב הופעלה |
+| {code}api-disabled{/code} | המתג הראשי כבוי |
+| {code}permissiondenied{/code} | נדרש מנהל |
+::end
+
+:: הוספת מודולים משלכם
+
+ראו {link:plugin-dev/api.md|פיתוח תוספים / API של האתר}.
+
+:: באתרים ללא שכתב URL
+
+הכתובת הופכת ל:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+החלק {code}page=nomen-api{/code} הוא המסלול; הפרמטרים שאחריו פועלים כמו במצב הרגיל.
+
+:: גרסה ופיד פרסומים
+
+אלה שני ממשקים קטנים, בלתי תלויים ב־{code}/nomen-api{/code}:
+
+::table
+| נקודת קצה | תיאור |
+| --- | --- |
+| {code}GET /api/version{/code} | הגרסה שהאתר הזה מריץ בפועל ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | פיד הפרסומים הרשמי, שסופק על ידי תוסף {code}official{/code} של האתר הרשמי; אתרים רגילים אין להם אותו כברירת מחדל |
+::end
+
+פיד הפרסומים מחזיר:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} הוא {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. כללי העדכון האוטומטי נמצאים ב־
+{link:ops/auto-update.md|עדכון אוטומטי}.
+
+:: מלכודות
+
+::* {b}{code}formatversion{/code}{/b}: צורת התשובה קבועה בסגנון {code}formatversion=2{/code} (מערך של אובייקטים); הפרמטר {code}formatversion{/code} אינו מוכר.
+::* {b}{code}continue{/code}{/b}: כשהרשימה לא נכנסת בשלמותה, מצורף {code}continue{/code}; הלקוח מדפדף איתו, אל תחשבו offset בעצמכם.
+::* {b}יותר מדי כותרות בבת אחת ב־{code}titles{/code}{/b}: כמה עשרות זה בסדר; יותר מאלף יגרום ל־timeout — שלחו בקבוצות.
+::* {b}מודולי {code}admin{/code} עם אסימון OAuth{/b}: האסימון חייב להיות מונפק מחשבון מנהל; אסימון של משתמש רגיל מחזיר גם כן 403.
+
+:: רשימת בדיקה
+
+::* [ ] {code}action=help{/code} יכול לרשום את המודולים
+::* [ ] תוכניות חיצוניות משתמשות ב־{code}/nomen-api{/code} ולא קוראות את מסד הנתונים ישירות
+::* [ ] מגבלת הקצב מספיקה (120 בקשות/דקה/IP)
+::* [ ] תיאמו לפני כיבוי המתג הראשי
+::* [ ] מודולים עם נתונים פרטיים מסומנים כולם כ־{code}admin{/code}

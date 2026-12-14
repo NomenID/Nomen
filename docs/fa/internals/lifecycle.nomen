@@ -1,0 +1,105 @@
+<h1>مسیر یک درخواست</h1>
+
+از لحظهای که بازدیدکننده روی یک پیوند کلیک میکند تا وقتی که مرورگر HTML را دریافت میکند، حدود ده قدم ثابت در میان است. وقتی میخواهید اشکالزدایی کنید که «چرا اینجا اثر نمیکند» یا «چرا به صفحهٔ دیگری هدایت شدم»، مرور این مراحل به ترتیب سریعتر از پاشیدن {code}var_dump{/code} در همهجاست.
+
+:: مراحل
+
+::table
+| # | کجا | چه اتفاقی میافتد |
+| --- | --- | --- |
+| 1 | nginx | فایلهای استاتیک مستقیماً ارائه میشوند؛ {code}try_files{/code} بقیهٔ درخواستها را به {code}public/index.php{/code} میسپارد |
+| 2 | {code}public/index.php{/code} | بررسی میکند که آیا سایت نصب شده است؛ اگر نه، 302 به {code}/nomen-install/{/code} |
+| 3 | همینطور | {code}src/I18n.php{/code} را بارگذاری میکند؛ {code}t(){/code} سراسری از اینجا تعریف میشود |
+| 4 | همینطور | هدرهای امنیتی پاسخ را خروجی میگیرد (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | کوکیها را میخواند، نشست را بازیابی میکند و بر اساس {code}login_ttl{/code} / {code}login_max_ttl{/code} تصمیم میگیرد که تازهسازی شود یا نه |
+| 6 | {code}I18n::init(){/code} | زبان را تعیین میکند: {code}?lang{/code} > ترجیح حساب > کوکی > مرورگر > پیشفرض سایت |
+| 7 | {code}Plugins::boot(){/code} | {code}config/plugins.php{/code} را میخواند، {code}requires{/code} را اعتبارسنجی میکند، autoload / هوکها / صفحات ویژه / صفحات مدیریت / نقاط نصب را ثبت میکند و سپس {code}boot{/code} هر افزونه را صدا میزند |
+| 8 | {code}Nav::add(){/code} هسته و غیره | ناوبری هسته و منوهای مدیریت را ثبت میکند |
+| 9 | دو دروازه | ایمیل تأییدنشده → {code}/activate{/code}؛ حالت بازیابی → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | مسیرهای افزونهها اول بارگذاری میشوند و مسیرهای هسته بعد از آن (مسیرهای هسته با همان نام برندهاند)؛ مسیرهای صفحهٔ مدیریت افزونهها قبل از مسیرهای هسته میآیند |
+| 11 | {code}Router::dispatch(){/code} | تطابق دقیق → تطابق با پارامتر → 404 اگر هیچکدام نرسید |
+| 12 | کنترلر | از پایگاه داده پرسوجو میکند، CSRF را بررسی میکند و دادهها را آماده میکند |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} یک قالب پیدا میکند → آن را در {code}$content{/code} رندر میکند → {code}Skins::layoutFile(){/code} یک چیدمان پیدا میکند → خروجی میدهد |
+| 14 | {code}Url::filterHtml(){/code} | در حالت بدون URL تمیز پیوندهای داخلی را بازنویسی میکند و سپس به مرورگر تحویل میدهد |
+::end
+
+:: دو دروازه (گام ۹)
+
+هر دو {b}قبل از{/b} مسیریابی اجرا میشوند، پس صفحات افزونهها هم در محدودهٔ آنها هستند.
+
+{b}دروازهٔ تأیید ایمیل{/b}: حسابی که وارد شده ولی حتی یک آدرس دریافت را تأیید نکرده، 302 به {code}/activate{/code} میگیرد، بهجز صفحاتی که به خودِ جریان فعالسازی تعلق دارند. فهرست سفید عبارت است از {code}/activate*{/code}، {code}/logout{/code} و {code}/settings/emails/verify*{/code}.
+
+دو استثنا مسدود نمیشوند:
+
+::* {code}/nomen-api*{/code}: API سایت خودش بر اساس توکن مجوزها را تعیین میکند؛ اگر به صفحهٔ فعالسازی هدایت شود، دیگر نمیتوان بهصورت برنامهای به آن دسترسی داشت.
+::* {code}/.well-known/openid-configuration{/code} و {code}/oidc/*{/code}: سند کشف و کلیدهای عمومی OIDC باید بهصورت ناشناس در دسترس باشند.
+
+{b}دروازهٔ حالت بازیابی{/b}: وقتی حسابی وارد جریان بازیابی امن میشود، همهٔ {b}GETهای نوع صفحه{/b} به {code}/recovery/secure{/code} بازگردانده میشوند؛ فقط {code}/recovery*{/code}، {code}/2fa/*{/code}، {code}/biometric/*{/code}، {code}/settings/biometrics{/code}، {code}/settings/emails/verify{/code}، {code}/activate*{/code}، {code}/logout{/code} و {code}/captcha{/code} عبور میکنند.
+
+POST / AJAX مسدود نمیشوند — خودِ اقدامات بازیابی POST هستند؛ مسدود کردنشان رابطها را بیفایده میکند.
+
+برای بررسی این دو حالت خودتان داخل یک افزونه:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: ترتیب مسیرها
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+مسیرهای افزونهها اول ثبت میشوند، اما ثبت دیرهنگام هسته آنها را با {b}مسیرهای دقیق همنام{/b} بازنویسی میکند. پس:
+
+::* افزونهها نمیتوانند ورودیهای هسته مانند {code}/login{/code} و {code}/oauth/*{/code} را بپوشانند — این عمدی است؛
+::* برعکس، یک افزونه میتواند با یک مسیر جایگزین (wildcard) بسیار پهن، تعداد زیادی آدرس را برباید — این کار را نکنید.
+
+:: رندر
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: پوستهٔ فعلی → پوستهٔ پیشفرض → {code}templates/{/code} هسته.
+::# بعد از {code}extract($data){/code}، قالب {code}require{/code} میشود و در {code}$content{/code} بافر میگردد.
+::# {code}Skins::layoutFile('default'){/code}: پوستهٔ فعلی → {b}پوستهٔ پیشفرض{/b} (هیچ بازگشت پشتیبان از هسته وجود ندارد، پس پوسته باید هر سه چیدمان را همراه داشته باشد).
+::# خروجی بافرشدهٔ چیدمان بهطور کامل از {code}Url::filterHtml(){/code} میگذرد — پیوندهای داخلی را فقط در حالت بدون URL تمیز بازنویسی میکند.
+
+{code}Response::viewPartial(){/code} از گامهای اول و دوم میگذرد، چیدمانی دور آن نمیپیچد و مستقیماً یک رشته برمیگرداند. افزونهها از آن برای مونتاژ قطعههای خود استفاده میکنند.
+
+:: هوکها در کدام گام اجرا میشوند
+
+::table
+| هوک | چه وقت |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | در کنترلر، پیرامون تغییرات نشست |
+| {code}nav.items{/code} | وقتی چیدمان {code}Nav::items(){/code} را صدا میزند |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | هنگام رندر چیدمان (توسط پوسته صدا زده میشود) |
+| {code}footer.links{/code} / {code}footer.html{/code} | در {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | هنگام رندر صفحهٔ اصلی |
+| {code}admin.*{/code} | قبل از اینکه {code}/api/admin/*{/code} دادهها را برگرداند |
+| {code}meta.tags{/code} | بعد از تکمیل مونتاژ meta در head |
+::end
+
+فهرست کامل را در {link:../hooks/index.md|مرجع هوکها} ببینید.
+
+:: ترتیب اشکالزدایی
+
+وقتی مشکلی پیش میآید، اول گام را پیدا کنید:
+
+::table
+| نشانه | تقریباً کدام گام |
+| --- | --- |
+| 302 مکرر به {code}/activate{/code} | گام ۹، دروازهٔ ایمیل |
+| 302 مکرر به {code}/recovery/secure{/code} | گام ۹، حالت بازیابی |
+| 404 ولی آدرس درست است | گام ۱۱ تطبیق نیافت (مسیر افزونه ثبت نشده؟ URL تمیز پیکربندی نشده؟) |
+| 500 و صفحه فقط متن خام دارد | بازگشت پشتیبان {code}ErrorPage{/code}؛ به گزارش خطا نگاه کنید |
+| استایلها بارگذاری نمیشوند | گام ۱ (nginx مسیر {code}/plugin-assets/{/code} را گرفته) یا گام ۱۳ (منابع ثبت نشدهاند) |
+| همهٔ پیوندهای داخلی به {code}?page={/code} تبدیل شدهاند | حالت بدون URL تمیز فعال است؛ این طبیعی است |
+::end

@@ -1,0 +1,169 @@
+<h1>API سایت</h1>
+
+{code}/nomen-api{/code} یک رابط فقط‌خواندنی است برای گرفتن داده توسط برنامه‌های خارجی؛ پارامترهای آن از قرارداد MediaWiki پیروی می‌کنند: {code}action=query{/code} به‌همراه {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+هسته فقط اطلاعات سایت را فراهم می‌کند؛ ماژول‌های مربوط به صفحه را خود افزونهٔ Pages ثبت می‌کند — سایر افزونه‌ها هم می‌توانند ماژول‌های خودشان را در {code}boot{/code} آویزان کنند.
+
+:: ثبت
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+هر چهار متد ثبت امضای یکسانی دارند: {code}(نام، فراخوان، مجوز، توضیح){/code}. مجوز سه مقدار دارد:
+
+::table
+| مقدار | چه کسی می‌تواند بخواند |
+| --- | --- |
+| {code}public{/code} | هر کس، حتی بدون ورود |
+| {code}admin{/code} | نشست مدیر، یا {code}Authorization: Bearer{/code} با توکن OAuth مدیر |
+| نام یک توانایی، مانند {code}users.manage{/code} | حسابی که به نشست یا توکن مربوط است این توانایی را دارد (ابتدا با {code}Permissions::register(){/code} ثبت کنید) |
+::end
+
+{b}نوشتن نام مجوز اشتباه مستقیماً 500 می‌دهد{/b} و مثل public در نظر گرفته نمی‌شود. این عمدی است: خطاهای بررسی مجوز باید پر سر و صدا باشند.
+
+نام توانایی‌ها در {code}boot(){/code} افزونه ثبت می‌شود؛ آنگاه یک ستون بیشتر در صفحهٔ «مجوزها»ی پنل مدیریت ظاهر می‌شود و مدیر سایت تصمیم می‌گیرد به کدام گروه داده شود:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: چهار نوع ماژول
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+آرایهٔ برگشتی مستقیماً به‌عنوان بدنهٔ پاسخ استفاده می‌شود.
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+آرایهٔ برگشتی در {code}query{/code} ادغام می‌شود. کلید {code}continue{/code} به سطح بالا برده می‌شود (مثل MediaWiki) و کلاینت با آن صفحه‌بندی می‌کند.
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+هسته {code}query.pages{/code} را به ترتیب {code}titles{/code} می‌سازد؛ آنچه در پاسخ نیست با {code}missing{/code} علامت می‌خورد. {b}ترتیب را هسته تضمین می‌کند{/b}؛ تو فقط آرایه را بده.
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+در همان سطح {code}query{/code} ادغام می‌شود و برای «آمار کوچک در سطح سایت» مناسب است.
+
+:: پارامترها
+
+{code}$params{/code} پارامترهای پرس‌وجوی تجزیه‌شده هستند: به‌جز {code}action{/code} / {code}format{/code}، {code}limit{/code} و {code}offset{/code} و {code}titles{/code} و مانند آن از پیش جدا شده تحویل داده می‌شوند؛ {code}titles{/code} یک آرایه است (با {code}|{/code} جدا شده). {b}فرض نکن کلیدهای ناداده وجود دارند{/b}؛ برای همه مقدار پیش‌فرض بگذار.
+
+سقف {code}limit{/code} را خودت بگذار. نگذار یک درخواست کل جدول را بیرون بکشد — رابط عمومی است و اسکن می‌شود.
+
+:: خطاها
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+خروجی یکدست است:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code} مستقیماً {code}exit{/code} می‌کند، پس دیگر نیازی به {code}return{/code} نیست.
+
+:: عملیات نوشتن
+
+هسته فقط مجوز{b}خواندن{/b} را بر عهده دارد. برای ارائهٔ رابط نوشتن، خودت بررسی کن:
+
+::* نشست + CSRF: {code}Api::requireAdmin(){/code} مجوز را مدیریت می‌کند؛ CSRF را خودت با {code}Csrf::verify(){/code} بررسی کن
+::* توکن Bearer: خودت طراحی کن؛ توکن‌های دیگران را در {code}oauth_access_tokens{/code} استفادهٔ دوباره نکن
+
+قرار دادن رابط نوشتن روی {code}/nomen-api{/code} نیازمند احتیاط است: کلید کلی آن برای «دادهٔ فقط‌خواندنی» طراحی شده؛ اگر مدیر سایت آن را خاموش کند، رابط‌های نوشتن تو هم با آن ناپدید می‌شوند.
+اگر به عملیات نوشتن نیاز داری، معمولاً باز کردن یک مسیر عادی جداگانه روشن‌تر است.
+
+:: کلید کلی
+
+در «تنظیمات» پنل مدیریت {code}api.nomen_api{/code} وجود دارد و پیش‌فرض روشن است. پس از خاموش کردن، کل {code}/nomen-api{/code} 404 می‌دهد، از جمله ماژول‌هایی که ثبت کرده‌ای.
+
+{code}action=help{/code} همهٔ ماژول‌های نصب‌شدهٔ فعلی را فهرست می‌کند — {b}متن توضیح (پارامتر چهارم) را روشن بنویس{/b}؛ این تنها راهی است که دیگران ماژول تو را پیدا می‌کنند.
+
+:: امتحان کنید
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+بدون URL تمیز در محیط محلی، مسیر {code}/index.php?page=nomen-api&action=...{/code} است (ببین {link:../config.md|حالت بدون URL تمیز}).
+
+:: فهرست بررسی
+
+::* [ ] هر ماژول توضیحی دارد که در {code}action=help{/code} قابل فهم باشد
+::* [ ] {code}limit{/code} سقف دارد
+::* [ ] {code}titles{/code} با ۲۰۰ مقدار یکجا کرش نمی‌کند (به‌صورت دسته‌ای پرس‌وجو کن)
+::* [ ] ماژول‌های عمومی حریم خصوصی کاربران را لو نمی‌دهند (نه ایمیل، نه IP، نه شناسه‌های داخلی)

@@ -1,0 +1,109 @@
+<h1>Gestión de errores</h1>
+
+Solo hay un principio: {b}el paso que informa del error no debe volver a explotar{/b}. Por eso la página de error no lee el paquete de idioma, ni el skin, ni consulta la base de datos —
+si cualquiera de esas tres cosas se rompe, sigues viendo una frase legible en lugar de una pantalla en blanco.
+
+:: La página de error
+
+{code}src/ErrorPage.php{/code} se encarga de todas las salidas:
+
+::table
+| Entrada | Disparador |
+| --- | --- |
+| {code}Response::error($code, $message){/code} | El controlador informa de un error por su cuenta |
+| {code}set_exception_handler{/code} | Excepción no capturada |
+| {code}register_shutdown_function{/code} | Error fatal real (memoria agotada, error de análisis) |
+::end
+
+Primero descarta todo el HTML a medio renderizar que quede en el búfer y luego renderiza, así que no habrá «página renderizada a medias + bloque de texto rojo debajo».
+
+{code}Response::error(){/code} admite estos códigos: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Basta con llamarlo directamente desde los plugins:
+
+::code php
+Response::error(404);                                  // 最常用：不告诉对方这条存不存在
+Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+::end
+
+{b}Acceso no autorizado: siempre 404, nunca 403{/b}: un 403 equivale a confirmar «este registro existe», y puede usarse para sondear.
+
+:: El número del 500
+
+A partir de 500 se genera un número hexadecimal de 8 dígitos, que se escribe tanto en el registro de errores como en la página:
+
+::code
+[nomen] [3f9a1c7e] error 500 @ /admin/users
+[nomen] [3f9a1c7e] RuntimeException: ... in /www/wwwroot/x/src/Foo.php:42 @ /admin/users
+::end
+
+Pide al usuario que te comunique ese número; {code}grep 3f9a1c7e{/code} localiza esa ocasión. Los 4xx no generan número (son rechazos normales, no fallos).
+
+:: APP_DEBUG
+
+Con {code}APP_DEBUG=1{/code} en {code}.env{/code}, la página 500 incluye el tipo de excepción, el mensaje, la línea del archivo y la traza de llamadas; desactivado, solo muestra el número.
+
+{b}Nunca lo actives en producción.{/b} Expone rutas de archivos y la estructura interna. Es cómodo para depurar en local; revisa una vez antes de entregar:
+
+::code bash
+grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+::end
+
+:: Registros
+
+Todo pasa por {code}error_log(){/code} hacia el registro de errores de PHP-FPM (en BaoTa: {code}/www/wwwlogs/<dominio>.error.log{/code}). Con prefijo entre corchetes para facilitar el grep:
+
+::table
+| Prefijo | Origen |
+| --- | --- |
+| {code}[nomen]{/code} | Errores del núcleo |
+| {code}[Plugins]{/code} | Carga de plugins, registro de hooks |
+| {code}[SECURITY]{/code} | Problemas de configuración como pepper sin definir |
+| {code}[Session]{/code} / {code}[redis]{/code} | Repliegue del backend de sesión |
+::end
+
+Para depurar dentro de un plugin, escribe igual:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{b}No escribas datos de usuario en los registros{/b}: ni correos, ni privacidad más allá de la IP, ni tokens, ni hashes de contraseñas. Los registros los ven los operadores, se respaldan y se difunden.
+
+:: Códigos de error habituales
+
+::table
+| Código | Cuándo usarlo |
+| --- | --- |
+| 400 | Parámetros no válidos (no es un CSRF ausente — eso sigue la semántica 419/403 que decidas) |
+| 403 | Sabemos claramente quién pide, pero no tiene permiso |
+| 404 | El recurso no existe, o no quieres revelar si existe |
+| 405 | Método incorrecto (un endpoint GET atacado con POST) |
+| 429 | Límite de peticiones (la cabecera de respuesta lleva {code}Retry-After{/code}) |
+| 500 | Problema de código / configuración |
+| 503 | Mantenimiento, dependencia no disponible |
+::end
+
+:: Pantalla blanca / página a medias
+
+::table
+| Síntoma | Qué mirar primero |
+| --- | --- |
+| Blanco puro, sin ninguna salida | El error fatal de PHP lo capturó el shutdown, pero en el registro debería haber un {code}[nomen] [xxxx]{/code} |
+| Página a medias + corte después | La plantilla hace {code}require{/code} de un archivo inexistente, o {code}exit{/code} salió antes de tiempo |
+| 500 pero sin {code}[nomen]{/code} en el registro | Puede ser un error de la capa nginx / php-fpm (502, conexión rechazada), no PHP |
+| Los caracteres chinos se vuelven signos de interrogación | La conexión a la base no está en utf8mb4, o el archivo en sí no es UTF-8 |
+::end
+
+{code}php -l{/code} solo comprueba la sintaxis; los errores en tiempo de ejecución (llamar a un método inexistente, tipos incompatibles) dependen del registro. PHP 8 es estricto con los tipos, así que respaldos como {code}$x ?? ''{/code} deben estar donde hagan falta.
+
+:: Personalizar la página de error
+
+El estilo y los textos de {code}ErrorPage{/code} están integrados y {b}no pasan por el skin{/b} (se muestran aunque el skin esté roto). Para cambiarlos solo puedes editar {code}src/ErrorPage.php{/code} —
+no recomendable en un proyecto publicado públicamente, porque las actualizaciones lo sobrescriben. Si de verdad quieres darle tu marca, cambia las cadenas estáticas que hay allí; no conectes una base de datos.
+
+:: Lista de verificación
+
+::* [ ] {code}APP_DEBUG{/code} desactivado en producción
+::* [ ] Los nuevos {code}Response::error(){/code} usan un código adecuado (no todo 500)
+::* [ ] El acceso no autorizado devuelve 404
+::* [ ] El número del 500 se puede buscar en el registro
+::* [ ] Sin contraseñas, tokens ni claves privadas en los registros

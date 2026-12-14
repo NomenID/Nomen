@@ -1,0 +1,133 @@
+<h1>API سایت</h1>
+
+{code}/nomen-api{/code} یک رابط فقطخواندنی است که برنامهها برای خواندن دادهها از آن استفاده میکنند؛ پارامترها طبق قرارداد MediaWiki هستند: {code}action=query{/code} بههمراه {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+پاسخ همیشه JSON است با شکل ثابت {code}{...}{/code}؛ هیچ مذاکرهای با هدرهای درخواست انجام نمیشود.
+
+:: استفادهٔ پایه
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| پارامتر | توضیح |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / actionهایی که افزونهها ثبت میکنند؛ بدون ارسال، معادل {code}help{/code} است |
+| {code}format{/code} | فقط {code}json{/code} پشتیبانی میشود (مقادیر دیگر 400 میدهند) |
+| {code}meta{/code} | ماژول اطلاعات در سطح سایت |
+| {code}list{/code} | ماژول فهرست؛ از {code}limit{/code} / {code}offset{/code} پشتیبانی میکند |
+| {code}titles{/code} / {code}prop{/code} | دریافت فیلدها بر اساس عنوان؛ چند مقدار با {code}|{/code} جدا میشوند |
+::end
+
+{b}پارامترهای آرایهای کنار گذاشته میشوند{/b} (مثل {code}?x[]=1{/code})؛ همهٔ مقادیر بهصورت رشته پردازش میشوند.
+
+:: ماژولهای اصلی
+
+::table
+| ماژول | شکل | محتوا |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | نام سایت، آدرس، زبان، نسخه، پوسته، فهرست افزونهها |
+| {code}meta=version{/code} | query | نسخهٔ برنامه، نسخهٔ PHP، نوع پایگاه داده |
+| {code}list=allpages{/code} | query | صفحات منتشرشدهٔ Pages (نیازمند افزونهٔ Pages) |
+| {code}prop=info{/code} | titles | فرادادهٔ صفحه |
+| {code}prop=content{/code} | titles | متن صفحه (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} توسط افزونهٔ Pages ثبت میشوند؛ بدون Pages این سه وجود ندارند.
+
+:: محدودیت نرخ و مجوزها
+
+::* {b}120 درخواست در دقیقه برای هر IP در کل سایت{/b}؛ پس از آن، 429 + {code}Retry-After{/code}.
+::* ماژولها دو سطح مجوز دارند: {code}public{/code} (ناشناس) و {code}admin{/code} (نشست مدیر، یا توکن OAuth Bearer مدیر).
+::* ماژول افزونهای که نام مجوز را اشتباه بنویسد {b}مستقیماً 500{/b} برمیگرداند و بهطور پیشفرض رد نمیشود.
+
+:: کلید اصلی
+
+{code}api.nomen_api{/code} در تنظیمات پنل مدیریت قرار دارد و بهطور پیشفرض فعال است. وقتی خاموش شود، کل {code}/nomen-api{/code} پاسخ 404 میدهد — از جمله ماژولهایی که افزونهها ثبت کردهاند.
+
+اگر سایت از برنامههای خارجی برای اتصال به این رابط استفاده میکند، قبل از خاموش کردن آن تأیید بگیرید.
+
+:: خطاها
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | معنی |
+| --- | --- |
+| {code}badvalue{/code} | پارامتر نامعتبر (مثلاً {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | چنین actionای وجود ندارد |
+| {code}ratelimited{/code} | محدودیت نرخ فعال شد |
+| {code}api-disabled{/code} | کلید اصلی خاموش است |
+| {code}permissiondenied{/code} | مدیر لازم است |
+::end
+
+:: افزودن ماژولهای خودتان
+
+ببینید: {link:plugin-dev/api.md|توسعهٔ افزونه / API سایت}.
+
+:: در سایتهای بدون بازنویسی URL
+
+آدرس به این شکل درمیآید:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+بخش {code}page=nomen-api{/code} مسیر است؛ پارامترهای بعدی مثل حالت عادی کار میکنند.
+
+:: نسخه و فید انتشار
+
+این دو رابط کوچک، مستقل از {code}/nomen-api{/code} هستند:
+
+::table
+| نقطهٔ پایانی | توضیح |
+| --- | --- |
+| {code}GET /api/version{/code} | نسخهای که این سایت واقعاً روی آن اجرا میشود ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | فید انتشار رسمی که افزونهٔ {code}official{/code} سایت رسمی ارائه میدهد؛ سایتهای عادی بهطور پیشفرض آن را ندارند |
+::end
+
+فید انتشار این را برمیگرداند:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} یکی از {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} است. قواعد بهروزرسانی خودکار در
+{link:ops/auto-update.md|بهروزرسانی خودکار} آمده است.
+
+:: تلهها
+
+::* {b}{code}formatversion{/code}{/b}: شکل پاسخ به سبک {code}formatversion=2{/code} ثابت است (آرایهای از اشیا)؛ پارامتر {code}formatversion{/code} شناخته نمیشود.
+::* {b}{code}continue{/code}{/b}: وقتی فهرست کامل جا نشود، {code}continue{/code} همراه میشود؛ کلاینت با آن صفحهبندی میکند، خودتان offset را حساب نکنید.
+::* {b}عنوانهای خیلی زیاد در یک بار در {code}titles{/code}{/b}: چند دهتایی مشکلی نیست، اما بیش از هزار باعث تایماوت میشود — بهصورت دستهای بفرستید.
+::* {b}ماژولهای {code}admin{/code} با توکن OAuth{/b}: توکن باید توسط حساب مدیر صادر شده باشد؛ توکن کاربر عادی هم 403 میدهد.
+
+:: فهرست بررسی
+
+::* [ ] {code}action=help{/code} میتواند ماژولها را فهرست کند
+::* [ ] برنامههای خارجی از {code}/nomen-api{/code} استفاده میکنند نه از خواندن مستقیم پایگاه داده
+::* [ ] محدودیت نرخ کافی است (120 درخواست/دقیقه/IP)
+::* [ ] قبل از خاموش کردن کلید اصلی هماهنگی انجام شده
+::* [ ] ماژولهای دارای دادهٔ خصوصی همه با {code}admin{/code} علامتگذاری شدهاند

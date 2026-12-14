@@ -1,0 +1,146 @@
+<h1>Image de marque et apparence</h1>
+
+Le nom du site, le logo, le copyright, les liens légaux, le pied de page et la page d'accueil proviennent tous de deux endroits : les valeurs par défaut dans {code}config/brand.php{/code} et les valeurs réelles dans « Paramètres » de l'administration.
+{b}Ne codez pas ces éléments en dur dans les mises en page et les modèles{/b} — sinon, changer le nom du site oblige à modifier une pile de fichiers.
+
+:: Toutes les clés de brand.php
+
+::table
+| Clé | Variable d'environnement | Description |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | nom du site ; utilisé pour les titres, l'en-tête, le pied de page et le préfixe d'objet des e-mails |
+| {code}base_url{/code} | {code}APP_URL{/code} | adresse absolue ({code}https://example.com{/code}, sans barre oblique finale) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | e-mail d'assistance public, affiché sur les pages |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | destinataire des notifications de tickets d'administration, distinct de l'adresse ci-dessus |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | le nom du cookie de session |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | logo du site ; utilisé par l'en-tête / le favicon / le pied de page ; vide → icône fournie avec le paquet |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | ligne de copyright du pied de page ; vide → masquée |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | leur propre variable d'environnement | pages de politiques ; vides → masquées |
+| {code}policies{/code} | — | au plus trois politiques ; {code}role{/code} prend {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | conditions supplémentaires, sans limite, affichées comme un groupe distinct |
+| {code}legal_links{/code} | — | la liste des liens vers les mentions légales sur les pages d'authentification |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | nom de l'équipe d'assistance ; vide → écrit « équipe d'assistance » |
+| {code}footer_links{/code} | — | tableau des liens du pied de page |
+| {code}powered_by{/code} | — | dans le pied de page {code}Powered by Nomen{/code} ; {code}false{/code} le désactive |
+::end
+
+:: La ligne de copyright peut contenir un lien
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[文字](链接){/code} est rendu en un {code}<a>{/code} ; le reste est échappé. Seule cette syntaxe est prise en charge — n'y mettez pas de HTML.
+
+:: Les trois sortes de liens légaux
+
+::table
+| Clé | Où il apparaît | Nombre |
+| --- | --- | --- |
+| {code}policies{/code} | la case à cocher de l'inscription, le pied de page | au plus 3, {code}role{/code} décide de l'usage |
+| {code}additional_terms{/code} | son propre groupe | sans limite |
+| {code}legal_links{/code} | en bas des pages de connexion / de clés temporaires | sans limite ; vide → repli sur le trio de {code}privacy_url{/code} |
+::end
+
+Lorsque le {code}label{/code} d'une entrée de {code}policies{/code} est vide, {code}privacy{/code} / {code}terms{/code} utilisent des clés du dictionnaire (qui sont traduites), et {code}other{/code} doit écrire son propre label.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}Ce qui a été modifié dans l'administration fait foi{/b} ; {code}brand.php{/code} ne contient que des valeurs par défaut.
+
+:: Logo
+
+Deux façons :
+
+::# Le téléverser dans « Paramètres » de l'administration (135×135, 2 Mo max., atterrit dans {code}public/assets/develops/{/code}).
+::# Donner directement une adresse : {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+Lorsque le serveur manque de GD ou que le répertoire n'est pas inscriptible, le téléversement se dégrade en « saisir un lien ». {b}Le favicon utilise ce même fichier{/b},
+mieux vaut donc un SVG ou PNG carré.
+
+:: Les trois modes de page d'accueil
+
+Choisi dans « Page d'accueil » de l'administration :
+
+::table
+| Mode | Rendu | Quand l'utiliser |
+| --- | --- | --- |
+| Par défaut | {code}templates/home.php{/code} | la plupart des sites |
+| Une page Pages | {code}templates/home-page.php{/code} | quand la page d'accueil est un document |
+| Modèle personnalisé | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | pour une mise en page entièrement personnalisée |
+::end
+
+Exemple de modèle personnalisé ({code}config/home-example.php{/code}) :
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+Dans le tableau renvoyé par le fichier de modèle, {code}sections{/code} est un tableau de fragments HTML. {b}Ce HTML n'est pas échappé{/b}, n'écrivez donc que des chaînes que vous contrôlez.
+
+:: Titre / sous-titre / boutons de la page d'accueil
+
+Ces éléments de la page d'accueil par défaut sont lus depuis l'administration ; vides, ils retombent sur les valeurs par défaut du dictionnaire :
+
+::table
+| Paramètre | Quand il est vide |
+| --- | --- |
+| Titre | le nom du site |
+| Sous-titre | « Une galaxie de comptes gratuits » (traduit selon la langue) |
+| Bouton principal | « Télécharger », pointant vers {code}/w/download{/code} |
+| Bouton secondaire | « Démo », pointant vers {code}/login{/code} |
+::end
+
+La rangée de liens en bas (documentation / infos de version / GitHub) peut être masquée individuellement, et des liens personnalisés peuvent être ajoutés.
+
+:: Pied de page
+
+Tout passe par {code}Footer::render(){/code} : il cherche d'abord {code}config/footer.php{/code}, sinon il utilise le {code}partials/footer.php{/code} du skin actuel.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+Le fragment peut utiliser {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}. Les plugins ajoutent des liens avec {code}footer.links{/code} et modifient le HTML final avec {code}footer.html{/code}.
+
+{code}config/footer.php{/code} {b}n'est pas dans git{/b} (il contient des choses propres au site) et n'est pas écrasé lors des mises à jour.
+
+:: Autres usages de la marque
+
+Les valeurs de {code}Brand{/code} sont également utilisées pour :
+
+::* le préfixe d'objet des e-mails ({code}EmailTemplate::subjectPrefix(){/code})
+::* l'émetteur TOTP (le nom affiché dans les applications d'authentification)
+::* le nom RP WebAuthn (le nom affiché dans l'invite biométrique)
+::* le préfixe du titre des notifications internes au site
+
+Après un changement de nom du site, tout cela suit automatiquement ; pas besoin de tout modifier un par un.
+
+:: Pièges
+
+::* {b}{code}base_url{/code} avec une barre oblique finale{/b} : les liens assemblés deviennent {code}//login{/code}, et les rappels OAuth ne correspondent plus non plus.
+::* {b}Nom du site modifié dans l'administration mais les e-mails affichent encore l'ancien nom{/b} : le préfixe d'objet lit la même configuration de marque — vérifiez {code}app.name{/code} dans {code}installed.php{/code}.
+::* {b}Du HTML dans la ligne de copyright{/b} : seul {code}[文字](链接){/code} est pris en charge ; des éléments comme {code}<br>{/code} s'affichent littéralement comme du texte.
+::* {b}Après la désactivation de {code}powered_by{/code}{/b} : le pied de page n'a plus d'entrée vers la page de version, donc le HTML brut ne contient aucun lien vers {code}/special/version{/code}.
+
+:: Liste de contrôle
+
+::* [ ] Nom du site, {code}base_url{/code} et e-mail d'assistance sont tous remplis
+::* [ ] Le logo est carré et le favicon s'affiche correctement
+::* [ ] Tous les liens légaux ouvrent de vraies pages
+::* [ ] Chacun des trois modes de page d'accueil a été essayé une fois
+::* [ ] La ligne de copyright et les liens du pied de page sont corrects
+::* [ ] Ouvert sur un téléphone

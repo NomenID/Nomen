@@ -1,0 +1,91 @@
+<h1>اسلات‌های فرانت‌اند</h1>
+
+صفحات ورود، ثبت‌نام و تأیید دومرحله‌ای هسته چند اسلات خالی باقی گذاشته‌اند. کافی است افزونه HTML را داخل آن‌ها قرار دهد — نه نیازی به تغییر صفحات Vue هسته است و نه نگهداری یک فورک فرانت‌اند.
+
+:: اسلات‌های موجود
+
+::table
+| نام | مکان |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | بالای دکمه اصلی صفحه ورود (مشترک بین سه پنل: رمز عبور، کد ایمیل و بیومتریک) |
+| {code}auth.register.before_submit{/code} | بالای «تکمیل ثبت‌نام» در آخرین مرحله فرم ثبت‌نام (فقط در همان مرحله رندر می‌شود) |
+| {code}auth.2fa.before_submit{/code} | بالای دکمه اصلی صفحه تأیید دومرحله‌ای |
+::end
+
+:: قرارداد
+
+هسته یک ظرف خالی روی صفحه رندر می‌کند:
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+هنگام mount و unmount دو رویداد روی {code}document{/code} ارسال می‌شود:
+
+::table
+| رویداد | {code}detail{/code} | چه زمانی |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | پس از ورود اسلات به DOM |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | پیش از حذف اسلات |
+::end
+
+اسکریپت افزونه با {code}Plugins::script('<slug>', 'js/your-slot.js'){/code} بارگذاری می‌شود. داخل اسکریپت:
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: نکات
+
+::* {b}صفحه ورود سه عنصر با همین نام دارد{/b} (سه پنل رمز عبور، کد ایمیل و بیومتریک)، اما فقط پنل فعلی mount می‌شود. هنگام تعویض پنل، ابتدا {code}nomen:slot-unmount{/code} ارسال می‌شود و سپس {code}nomen:slot{/code} برای پنل جدید — حتماً در unmount پاکسازی کنید.
+::* {b}ممکن است اسکریپت دیرتر از هسته بارگذاری شود{/b}: در این صورت ابتدا اسلات‌های موجود را با {code}querySelectorAll('[data-nomen-slot="..."]'){/code} اسکن کنید.
+::* {b}اسلات‌ها به‌طور پیش‌فرض خالی هستند{/b}: فرض نکنید افزونه حتماً وجود دارد؛ هسته به‌خاطر اسلات خالی خطا نمی‌دهد.
+::* لایه بیرونی اسلات {code}display: contents{/code} است، بنابراین محتوای افزونه مستقیماً در چیدمان والد مشارکت می‌کند؛ به بلوک بودن آن تکیه نکنید.
+::* فقط UI خودتان را mount کنید؛ فرم‌ها و دکمه‌های هسته را جایگزین یا حذف نکنید.
+
+اسلات‌های جدید به این جدول اضافه می‌شوند؛ افزونه‌ها نباید نام {code}data-*{/code} را حدس بزنند.

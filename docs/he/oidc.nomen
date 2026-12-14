@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Nomen מספק גם OAuth 2.0 וגם OpenID Connect. מה שהגוף המשתלב מקבל הוא «מי המשתמש הזה», בלי שום נתון אחר של האתר:
+
+::* אם צריך רק זהות ואתה מוכן לקרוא ל־{code}/api/userinfo{/code} בעצמך: השתמש בזרימת קוד ההרשאה של OAuth 2.0.
+::* לקוחות OIDC סטנדרטיים: קראו את מסמך הגילוי וקחו את הזהות ישירות מ־{code}id_token{/code}, בלי קריאת ממשק נוספת.
+
+{b}אין צורך במתג{/b}: זה זמין תמיד כש־PHP כוללת את הרחבת openssl; בלי openssl מסופק רק OAuth רגיל ולא מונפק {code}id_token{/code}.
+
+:: קודם צור אפליקציה
+
+צור אחת בקטע «אפליקציות» בלוח הניהול, או בפלטפורמה הפתוחה (עם {code}open-platform{/code} מותקן) כדי שמפתחים ייצרו בעצמם. שני דברים צריך למלא:
+
+::table
+| שדה | תיאור |
+| --- | --- |
+| כתובת קריאה חוזרת | לאן נשלח קוד ההרשאה. {b}חייבת להתאים בייט־בייט{/b}, אפילו לוכסן אחד נוסף אסור |
+| scope | סמן את ההיקפים המותרים |
+::end
+
+אחרי היצירה מקבלים {code}client_id{/code} ו־{code}client_secret{/code}. {b}הסוד מוצג פעם אחת בלבד{/b}; אם אבד, נשאר רק לאפס. אפליקציות שצריכות PKCE יכולות לסמן «כפיית PKCE» על האפליקציה ({code}oauth_clients.pkce_required{/code}).
+
+CaelLabID הוא אחד מהמופעים האלה; הפלטפורמה הפתוחה שלו ב־{url:https://id.caellab.com/open|https://id.caellab.com/open}; מופעי Nomen אחרים מחליפים את הדומיין בדוגמאות בדומיין שלהם.
+
+:: היקפים וסיכונים
+
+דף ההרשאה מסודר לפי רמת סיכון: היקפים בסיכון נמוך מסומנים כברירת מחדל, בינוני וגבוה לא מסומנים והמשתמש צריך לסמן אותם; אם סומן סיכון בינוני או גבוה, מופיע עוד אישור לפני השליחה.
+
+::table
+| scope | סיכון | מה הוא מעניק |
+| --- | --- | --- |
+| {code}openid{/code} | נמוך | ניתן תמיד, רק {code}sub{/code} |
+| {code}profile{/code} | נמוך | שם משתמש, שם תצוגה, אווטאר |
+| {code}email{/code} | בינוני | האימייל המאומת |
+| {code}gender{/code} | בינוני | מין |
+| {code}birthdate{/code} | בינוני | תאריך לידה, {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | גבוה | מנפיק מפתחות Bot בשם המשתמש; המפתחות יכולים לכתוב בשמו |
+::end
+
+הרמות משתנות ב־{code}scope_risks{/code} שבתוך {code}config/app.php{/code}, ומתקבלים רק {code}low{/code} / {code}medium{/code} / {code}high{/code}; היקפים שתוספים מוסיפים נספרים כ־{code}high{/code} אם לא הצהירו על סיכון. אם אחרי שינוי רשימת ההיקפים במסמך הגילוי לא מתעדכנת, החסר כאן.
+
+באתרים עם {code}quick-central-login{/code} מותקן, אפליקציות צד־ראשון מדלגות על האישור לגמרי — זה מעוצב על פי «האפליקציה הזו שייכת לאתר עצמו»; לרמז היחיד בצד המשתמש נשאר {code}spicallogin{/code} בקריאה החוזרת.
+
+:: נקודות קצה
+
+::table
+| כתובת | שימוש |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | מסמך גילוי: נקודות קצה, היקפים, אלגוריתמי חתימה; לקוחות סטנדרטיים קוראים בדרך כלל רק את זה |
+| {code}/oidc/jwks.json{/code} | מפתחות ציבוריים לחתימת {code}id_token{/code} (RS256), עם {code}kid{/code} |
+| {code}/oauth/authorize{/code} | דף ההרשאה (משותף ל־OAuth ול־OIDC) |
+| {code}/oauth/token{/code} | החלפת קוד הרשאה בטוקנים, חידוש טוקנים |
+| {code}/api/userinfo{/code} | קריאת פרטי משתמש (Bearer) |
+| {code}/api/token-info{/code} | בדיקת תקינות טוקן |
+| {code}/oauth/revoke{/code} | ביטול טוקן |
+::end
+
+ה־{code}issuer{/code} של מסמך הגילוי נלקח מ־{code}base_url{/code}; הגוף המשתלב מאמת את {code}iss{/code} לפיו.
+
+{b}nginx חייב לאפשר מעבר של {code}/.well-known/{/code}{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+הסימפטום של החסר: «מסמך הגילוי מחזיר 404 ושאר נקודות הקצה עובדות» — קל לטעות ולחשוב ש־OIDC לא מיושם.
+
+:: זרימת קוד הרשאה
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+אחרי שהמשתמש אישר, מפנים חזרה:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}יש לאמת את {code}state{/code}{/b}, אחרת זה CSRF.
+::* {b}{code}spicallogin{/code} הוא רק סימון «כניסה מהירה»{/b}; אל תשווה את הערך שלו (הוא שונה בין אתרים), ראה בו רמז כשאתה פוגש אותו.
+::* {code}code{/code} תקף {b}10 דקות{/b} ומתבטל מיד אחרי שימוש אחד.
+
+החלפה לטוקן:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+אפשר גם לשים את {code}client_id{/code} / {code}client_secret{/code} בטופס; שתי הצורות נתמכות. תשובה:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: טוקנים
+
+::table
+| סוג | תוקף |
+| --- | --- |
+| קוד הרשאה | 10 דקות |
+| access_token | שעה אחת |
+| refresh_token | 180 יום; {b}חידוש אחד מבטל מיד את הישן{/b} |
+::end
+
+הטוקנים נשמרים רק כגיבוב; אחרי ההנפקה אפילו האתר עצמו לא יכול לקבל את הטקסט הגלוי. הביטול נעשה עם {code}POST /oauth/revoke{/code} ({code}token{/code} + אופציונלי {code}token_type_hint=access_token|refresh_token{/code}) ומחזיר תמיד 200.
+
+בחידוש, התוקף של ה־{code}refresh_token{/code} החדש נספר שוב מ־180 יום.
+
+:: id_token
+
+{code}id_token{/code} הוא JWT חתום ב־RS256, וה־{code}kid{/code} שלו מתאים ל־JWKS.
+
+::table
+| claim | מתי קיים | תיאור |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | תמיד | {code}aud{/code} הוא client_id; {code}exp{/code} לפי {code}access_token_ttl{/code} |
+| {code}nonce{/code} | כשבקשת ההרשאה נשאה {code}nonce{/code} | נכתב חזרה כמו שהוא; הלקוח משווה בעצמו |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | כשההיקף כולל {code}profile{/code} | {code}picture{/code} הוא כתובת מוחלטת |
+| {code}email{/code} / {code}email_verified{/code} | כשההיקף כולל {code}email{/code} |  |
+| {code}gender{/code} | כשההיקף כולל {code}gender{/code} | הערכים נקבעים על ידי {code}config/genders.php{/code} |
+| {code}birthdate{/code} | כשההיקף כולל {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; אם לא מולא, ה־claim הזה לא יוצא |
+::end
+
+{b}{code}sub{/code} הוא ברמת האפליקציה{/b}: אותו אדם מקבל {code}sub{/code} שונה באפליקציות שונות, והוא אותו ערך ש־{code}/api/userinfo{/code} מחזיר. כדי לשייך בין אפליקציות צריך אמצעי אחר.
+
+בחידוש הטוקן גם {code}id_token{/code} מונפק מחדש, אבל {code}nonce{/code} כבר לא נכתב חזרה (התקן דורש אותו רק בשלב קוד ההרשאה).
+
+:: מפתחות חתימה
+
+בשימוש הראשון נוצר מפתח RSA 2048 ונשמר ב־{code}data/oidc-key.json{/code} (0600, לא נכנס למאגר ולא לחבילת השחרור).
+
+::* {b}מחיקת הקובץ הזה שקולה להחלפת מפתח{/b}: גופים משתלבים ששמרו את JWKS במטמון צריכים להביא אותו שוב, וכל id_token שכבר הונפק נכשל באימות.
+::* שיתוף המפתח בין כמה מכונות דורש שיתוף של {code}data/{/code}.
+::* בלי openssl, {code}jwks.json{/code} מחזיר רשימה ריקה ו־{code}/oauth/token{/code} לא מנפיק {code}id_token{/code}; שאר הזרימה עובדת כרגיל.
+
+:: אימות id_token
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}אל תקרא רק את ה־payload בלי לאמת את החתימה{/b}: {code}id_token{/code} הוא JWT, וה־payload הוא base64 — כל אחד יכול לשנות אותו.
+
+:: פרטי משתמש
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+השדות ניתנים לפי ההיקף: {code}openid{/code} נותן {code}sub{/code}; {code}profile{/code} נותן {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} נותן {code}email{/code} / {code}email_verified{/code};
+{code}gender{/code} נותן {code}gender{/code}; {code}birthdate{/code} נותן {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). כשהשניים האחרונים לא מולאו, מוחזר {code}null{/code} והגוף המשתלב יכול לנקות ערכים ישנים לפיו.
+
+::* {b}{code}avatar{/code} יכול להיות נתיב יחסי בתוך האתר{/b}; הוסף לפניו את כתובת האתר לפני השימוש.
+::* {b}{code}sub{/code} הוא ברמת האפליקציה{/b}; אל תשתמש בו לזיהוי אותו אדם בין אפליקציות.
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| צורה | טוקן חתום חד־פעמי | צריך לקרוא עם Bearer בכל פעם |
+| {code}picture{/code} | כתובת מוחלטת | {code}avatar{/code} הוא נתיב יחסי באתר |
+| התאמת claims | הוק {code}oidc.claims{/code} | הוק {code}userinfo.claims{/code} |
+::end
+
+שני ההוקים לא מתקשרים: {code}oidc.claims{/code} משפיע רק על id_token.
+
+:: הגבלת קצב
+
+::table
+| נקודת קצה | הגבלה (לפי IP מבקש) |
+| --- | --- |
+| {code}/oauth/token{/code} | 30 לדקה |
+| {code}/api/userinfo{/code} | 60 לדקה |
+| {code}/api/token-info{/code} | 30 לדקה |
+::end
+
+מעבר לקצב מחזיר 429, וכותרת התשובה נושאת {code}Retry-After{/code}. {b}בקריאות בין שרתים אל תחליף טוקן לכל משתמש{/b}; שמור את ה־access_token במטמון עד לתום התוקף.
+
+:: שגיאות
+
+פורמט אחיד:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | סיבות נפוצות |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret שגוי, או שיטת אימות לא נכונה |
+| {code}invalid_grant{/code} | הקוד פג, כבר נעשה בו שימוש, או redirect_uri לא תואם |
+| {code}invalid_request{/code} | חסרים פרמטרים או {code}response_type{/code} שגוי |
+| {code}invalid_scope{/code} | בוקש scope שלא סומן |
+| {code}rate_limited{/code} | הופעלה הגבלת הקצב |
+::end
+
+חוסר התאמה של {code}redirect_uri{/code} הוא הסוג הנפוץ ביותר. בניפוי באגים הדפס את שתי הכתובות והשווה תו־תו, תוך שימת לב ללוכסן הסופי, ל־http/https ולמספר הפורט.
+
+:: בדיקות
+
+בלי חשבון אמיתי אפשר לבדוק חלק גדול:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+אם המבנה נכון וה־{code}kid{/code} תואם למפתח הציבורי, שרשרת החתימה עובדת. כניסה אמיתית עדיין דורשת שהמשתמש יאשר את ההרשאה (אולי בתוספת אימות דו־שלבי).
+
+:: מלכודות
+
+::* {b}הפרוקסי ההפוך מאפשר רק {code}/oauth/*{/code}{/b}: מסמך הגילוי מחזיר 404.
+::* {b}Cloudflare שמר במטמון את {code}/.well-known/*{/code}{/b}: אחרי רוטציית מפתח, הגוף המשתלב עדיין מקבל את הישן. תן לנתיב הזה מטמון קצר.
+::* {b}{code}iss{/code} ו־{code}base_url{/code} לא תואמים{/b}: הדומיין השתנה אבל {code}base_url{/code} לא, ולכן אימות ה־{code}iss{/code} של כל הגופים המשתלבים נכשל.
+::* {b}הרשאות קובץ המפתח הפרטי{/b}: {code}data/oidc-key.json{/code} חייב להיות 0600 ובבעלות {code}www{/code}.
+::* {b}לוכסן אחד נוסף ב־{code}redirect_uri{/code}{/b}: החלפת קוד ההרשאה בטוקן נכשלת מיד עם {code}invalid_grant{/code}.
+
+:: רשימת בדיקה
+
+::* [ ] מסמך הגילוי מחזיר 200 וה־{code}issuer{/code} הוא הכתובת הנכונה
+::* [ ] {code}jwks.json{/code} כולל {code}kid{/code}
+::* [ ] nginx מאפשר מעבר של {code}/.well-known/{/code}
+::* [ ] {code}data/oidc-key.json{/code} נמצא בגיבויים
+::* [ ] {code}state{/code} אומת
+::* [ ] החתימה נבדקה ו־{code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code} אומתו
+::* [ ] {code}sub{/code} משמש כמפתח ראשי של המשתמש, לא האימייל
+::* [ ] {code}refresh_token{/code} נשמר ו«הישן התבטל» מטופל
+::* [ ] טוקנים נשמרים במטמון עד לתום התוקף, לא מוחלפים בכל בקשה

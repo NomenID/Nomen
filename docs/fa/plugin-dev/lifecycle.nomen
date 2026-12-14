@@ -1,0 +1,84 @@
+<h1>فعال‌سازی، غیرفعال‌سازی، حذف نصب و ارتقا</h1>
+
+قرار دادن پوشهٔ افزونه در {code}plugins/{/code} فقط یعنی «نصب شده است». این‌که منطق نصب چه زمانی اجرا شود و تنظیمات چه زمانی پاک شوند، با چهار دستور زیر تعیین می‌شود:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} آرایهٔ {code}enabled{/code} را در {code}config/plugins.php{/code} تغییر می‌دهد و پیش از تغییر، یک نسخهٔ {code}config/plugins.php.bak{/code} نگه می‌دارد. کامنت‌ها و بقیهٔ تنظیمات داخل فایل دست‌نخورده باقی می‌مانند. ویرایش دستی آن فایل هم می‌تواند افزونه را فعال کند، اما مهاجرت‌ها و فراخوانی‌های چرخهٔ حیات را نادیده می‌گیرد.
+
+:: enable 做了什么
+
+::# {code}requires{/code} را بررسی می‌کند: نسخهٔ Nomen، افزونه‌های PHP و وابستگی‌های داخل {code}requires.plugins{/code} باید از قبل فعال شده باشند.
+::# {code}plugins/<slug>/database/migrations/*.sql{/code} را اجرا می‌کند.
+::# در اولین فعال‌سازی، {code}lifecycle.install{/code} مانیفست را صدا می‌زند و سپس {code}lifecycle.enable{/code} را.
+::# slug را در {code}config/plugins.php{/code} می‌نویسد.
+::# نسخهٔ نصب‌شده و زمان آن را در {code}config/plugins/state.json{/code} ثبت می‌کند.
+
+شکست هر مرحله‌ای کار را متوقف می‌کند و {code}enabled{/code} نوشته نمی‌شود. اگر مهاجرت شکست بخورد، خطای SQL همان‌طور که هست چاپ می‌شود؛ اول SQL را درست کن و بعد دوباره تلاش کن.
+
+:: disable 做了什么
+
+{code}lifecycle.disable{/code} را صدا می‌زند و سپس slug را از {code}enabled{/code} حذف می‌کند. {b}داده‌ها و تنظیمات باقی می‌مانند{/b}؛ {code}enable{/code} دوباره {code}install{/code} را اجرا نمی‌کند (شمارهٔ نسخه هنوز در {code}state.json{/code} هست).
+
+:: uninstall 做了什么
+
+باید اول {code}disable{/code} اجرا شده باشد، وگرنه دستور رد می‌شود. {code}lifecycle.uninstall($purge){/code} را صدا می‌زند. این دستور {b}پوشهٔ افزونه را حذف نمی‌کند{/b}؛ پوشهٔ کد را خودت حذف می‌کنی (یا در جریان استقرار/بسته‌بندی پاک می‌شود):
+
+::* به‌طور پیش‌فرض فقط کد افزونه حذف می‌شود و {code}config/plugins/<slug>.json{/code} و {code}<slug>.settings.json{/code} هر دو باقی می‌مانند.
+::* فقط با {code}--purge{/code} این دو فایل تنظیمات سایت حذف می‌شوند و رکورد هم از {code}state.json{/code} برداشته می‌شود.
+::* {b}جدول‌های داده هرگز به‌طور خودکار حذف نمی‌شوند.{/b} اجرای اشتباهی نباید سال‌ها داده را با خود ببرد؛ برای پاک کردن جدول‌ها خودت SQL بنویس.
+
+:: upgrade 做了什么
+
+نسخهٔ ثبت‌شده در {code}state.json{/code} را یک‌به‌یک با {code}version{/code} در {code}plugin.json{/code} مقایسه می‌کند:
+
+::# فقط اگر نسخه بالاتر باشد پردازش می‌شود؛ نسخه‌های پایین‌تر و یکسان نادیده گرفته می‌شوند.
+::# مهاجرت‌های تازه اضافه‌شده را اجرا می‌کند.
+::# {code}lifecycle.upgrade($from, $to){/code} را صدا می‌زند.
+::# {code}state.json{/code} را به‌روزرسانی می‌کند و {code}plugin.upgraded{/code} را فعال می‌کند.
+
+بدون slug، همهٔ افزونه‌های فعال ارتقا می‌یابند. به‌روزرسانی خودکار هسته در بین راه مهاجرت‌های افزونه‌ها را هم اجرا می‌کند، اما فراخوانی {code}lifecycle.upgrade{/code} را صدا نمی‌زند؛ اگر افزونه‌ای باید بین نسخه‌های خودش داده جابه‌جا کند، بعد از به‌روزرسانی یک بار {code}php bin/nomen plugins upgrade{/code} اجرا کن.
+
+:: 状态文件
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+همراه سایت است و داخل پوشهٔ افزونه نیست؛ با بازنویسی یا نصب دوبارهٔ افزونه از بین نمی‌رود. حذف این فایل یعنی «فراموش کردن این‌که چه چیزی نصب شده بود»؛ در {code}enable{/code} بعدی، {code}install{/code} دوباره اجرا می‌شود.
+
+:: 生命周期钩子
+
+عملیات‌هایی مثل فعال‌سازی/غیرفعال‌سازی رویدادهایی رو به بیرون هم هستند و افزونه‌های دیگر می‌توانند بر اساس آن‌ها کار کنند:
+
+::table
+| هوک | زمان | پارامترها |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | بعد از اولین فعال‌سازی و بعد از فراخوانی {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | پس از تکمیل فعال‌سازی و نوشته شدن {code}enabled{/code} | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | پس از تکمیل غیرفعال‌سازی | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | بعد از حذف نصب | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | پس از تکمیل ارتقای نسخه | {code}slug, from, to, manifest{/code} |
+::end
+
+موقع نوشتن فراخوانی‌ها توجه کن: این هوک‌ها فقط در خط فرمان (یا عملیات پس‌زمینه‌ای که بعداً وصل می‌شوند) فعال می‌شوند؛ فرض نکن کاربری با نشست واردشده وجود دارد.
+
+:: 回滚
+
+::* فعال‌سازی خراب شد: {code}php bin/nomen plugins disable <slug>{/code} را اجرا کن، یا {code}plugins.php.bak{/code} را روی فایل برگردان.
+::* مهاجرت خراب شد: فایل مهاجرت قبلاً در جدول {code}plugin_migrations{/code} ثبت شده؛ تغییر SQL دوباره اجرا نمی‌شود. اول ساختار جدول را دستی برگردان، بعد ردیف مربوطه را از {code}plugin_migrations{/code} حذف کن و دوباره {code}enable{/code} را اجرا کن.
+::* ارتقا خراب شد: پوشهٔ افزونهٔ نسخهٔ قدیمی را برگردان، {code}installed_version{/code} را در {code}state.json{/code} به شمارهٔ نسخهٔ قدیمی برگردان و دوباره یک بار {code}plugins upgrade{/code} اجرا کن (اگر نسخهٔ قدیمی مهاجرت متناظری نداشته باشد، مستقیماً نادیده گرفته می‌شود).

@@ -1,0 +1,186 @@
+<h1>Modelo de permisos</h1>
+
+En Nomen, «quién puede hacer qué» es un sistema de {b}grupos + capacidades{/b}: la comprobación solo pregunta por capacidades, no por roles. Quien confunde ambas cosas fácilmente cree que «iniciar sesión basta para ver» o que «los plugins pueden tocar las páginas de administración a su antojo».
+
+De cada uno de los tres sistemas de referencia tomamos una pieza: la comprobación de capacidades de WordPress ({code}current_user_can{/code}), la acumulación de grupos de MediaWiki ({code}$wgGroupPermissions{/code}) y la declaración de plugins de Flarum (la extensión registra su propio ability).
+
+:: Estructura de tres capas
+
+::table
+| Capa | Dónde vive | Quién la cambia |
+| --- | --- | --- |
+| Capacidad ability | registrada en el código, p. ej. {code}users.manage{/code} | el núcleo y los plugins |
+| Grupo group | declarado en {code}config/permissions.php{/code}; las reglas del panel sobrescriben la tabla {code}group_rules{/code} | el administrador del sitio |
+| Grupos del usuario | tabla {code}user_groups{/code} | página de detalle de usuario en el panel / CLI |
+::end
+
+Un usuario puede estar en varios grupos a la vez; las capacidades se unen. Los grupos predeterminados están en {code}config/permissions.php{/code}:
+
+::* {code}*{/code}: grupo implícito, todos los solicitantes (incluidos los no conectados). No pongas aquí capacidades sensibles.
+::* {code}user{/code}: grupo implícito; cualquier cuenta conectada en estado normal está automáticamente dentro.
+::* {code}administrator{/code}: administradores, por defecto {code}*{/code} (todas las capacidades, incluidas las que registren los plugins en el futuro).
+
+{code}users.role{/code} sigue existiendo, pero solo como instantánea de compatibilidad: la comprobación se basa en grupos; {code}role = 'admin'{/code} en bases antiguas sin migraciones se trata como estar en el grupo {code}administrator{/code}. {code}user:promote{/code} / {code}user:demote{/code} y «Conceder administrador» en el panel cambian ambos lados a la vez.
+
+:: Comprobación
+
+::code php
+Gate::can('users.manage');                  // 当前会话
+Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
+Gate::allows('logs.view');                  // 模板友好别名
+Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+::end
+
+Las reglas, en orden:
+
+::# Se unen todos los grupos del usuario; {b}si cualquier grupo deniega explícitamente la capacidad, se rechaza{/b}; si no, pasa si cualquier grupo la permite.
+::# Ningún grupo menciona esta capacidad → rechazo por defecto.
+::# Las capacidades con checker registrado, tras superar la comprobación de grupos, pasan también por el checker («¿es mío este registro?»).
+::# El gancho de filtro {code}gate.check{/code} da a los plugins un voto final.
+
+El resultado de la comprobación se almacena en caché por petición, no en la sesión: {b}cambiar grupos o reglas surte efecto de inmediato en la sesión actual{/b}, sin volver a iniciar sesión.
+
+:: Middleware de rutas
+
+::code php
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+::end
+
+Las rutas sin middleware son públicas y accesibles de forma anónima. Un nombre de middleware mal escrito da 500, nunca un paso por defecto.
+
+Los propios endpoints del panel están separados por capacidad: la página de usuarios pide {code}users.manage{/code}, la de registros {code}logs.view{/code}, la de configuración {code}settings.manage{/code}… la envoltura {code}/admin{/code} solo pide {code}admin.access{/code}. El grupo {code}administrator{/code} es {code}*{/code}, así que los administradores ven lo mismo que antes.
+
+:: API del sitio
+
+El tercer parámetro de {code}Api::action/list/meta/prop{/code}:
+
+::table
+| access | quién |
+| --- | --- |
+| {code}public{/code} | legible de forma anónima |
+| {code}admin{/code} | {code}admin.access{/code}: sesión de administrador, o token OAuth Bearer de un {b}administrador{/b} |
+| nombre de capacidad, p. ej. {code}users.manage{/code} | el usuario de la sesión o del token tiene esa capacidad |
+::end
+
+Un nombre de access mal escrito da 500, nunca un paso por defecto.
+
+:: Scopes de OAuth / OIDC
+
+::table
+| scope | qué otorga |
+| --- | --- |
+| {code}openid{/code} | {code}sub{/code} (identificador a nivel de aplicación) |
+| {code}profile{/code} | apodo, avatar |
+| {code}email{/code} | correo electrónico verificado |
+::end
+
+{b}El scope es para que lo vea la aplicación, no un permiso visible para el usuario{/b}; es una dimensión ortogonal a este sistema de capacidades. En la página de confirmación el usuario ve exactamente estos elementos; cosas como «si el usuario puede cambiar la contraseña» no son asunto del scope.
+
+El {code}sub{/code} se genera por aplicación ({code}user_app_subjects{/code}), así que el mismo usuario es una identidad distinta en cada aplicación: las aplicaciones no pueden usarlo para vincular cuentas entre sí.
+
+:: Plugins: declara capacidades, no juzgues tú mismo a los administradores
+
+Los plugins registran sus propias capacidades (se llama en {code}boot(){/code}):
+
+::code php
+Permissions::register('pages.manage', [
+    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'description' => 'Create and edit documentation pages',
+]);
+
+// 带归属判定的能力：组授权通过后，还要过这个闭包
+Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
+    return (int)$page['author_id'] === $userId;
+});
+::end
+
+Para «operar solo sobre tu propio contenido» usa el {code}Permissions::owns(){/code} ya hecho, no escribas un cierre tú mismo. Compara el autor del recurso por campo y también puede dejar pasar a quien tiene derecho de gestión:
+
+::code php
+Permissions::register('pages.manage', [...]);
+Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages.manage'));
+::end
+
+Si el segundo parámetro lleva un nombre de capacidad de gestión, quien la tenga también puede editar contenido ajeno; si no, solo se reconoce al propio autor. {code}owns(){/code} acepta tanto arrays como objetos.
+
+Entonces:
+
+::code php
+Gate::can('pages.edit', $page)   // false：不是作者
+::end
+
+Esta columna aparece automáticamente en la página «Permisos» del panel; el administrador del sitio la concede al grupo que quiera y ese grupo la usa — {b}el plugin no necesita tocar el núcleo ni añadir un interruptor en el panel{/b}.
+
+Los plugins aún deben verificar la pertenencia de sus propios recursos. {code}Gate{/code} responde «¿puedo tocar este tipo de cosas?», no «¿es tuyo este registro?» — esto último o bien con un checker, o bien con {code}WHERE user_id = :me{/code} en la consulta:
+
+::code php
+public static function destroy(string $slug): void
+{
+    Csrf::verify();
+
+    $userId = (int)Session::get('user_id');
+    $row = Store::find($slug);
+
+    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
+    if ($row === null || (int)$row['user_id'] !== $userId) {
+        Response::error(404);
+        return;
+    }
+
+    Store::delete($slug);
+    Response::json(['success' => true]);
+}
+::end
+
+{b}El patrón más común para sobrepasar los permisos{/b} es tomar el id y borrar sin comprobar la pertenencia. Lo importante del código anterior es la línea {code}$row['user_id'] !== $userId{/code}.
+
+:: Roles predefinidos
+
+El administrador del sitio no tiene que marcar capacidades una a una. La sección {code}roles{/code} de {code}config/permissions.php{/code} da nombre a combinaciones habituales (p. ej. {code}moderator{/code} = gestionar usuarios + revisar recuperaciones + ver registros); en la página «Permisos» del panel eliges grupo + rol y los aplicas de un clic.
+
+Aplicar escribe las capacidades del rol una a una como reglas allow del grupo, {b}solo añade, nunca elimina{/b} — luego aún puedes cambiar un elemento concreto. Pasa por la misma comprobación que la tabla: no aplica a los grupos implícitos ni al grupo superadmin, y las capacidades protegidas siguen requiriendo sudo para concederse. Cambiar la definición de un rol solo afecta a las próximas aplicaciones, no modifica grupos ya aplicados.
+
+:: Qué ve el usuario
+
+En «Configuración → Qué puedo hacer», el usuario ve la lista de capacidades que obtiene según sus grupos y sabe qué puede hacer su cuenta en este sitio. Las capacidades con comprobación de pertenencia se marcan como «solo tu propio contenido» sin desplegar detalles; las protegidas no se muestran.
+
+:: Línea de comandos
+
+::code bash
+php bin/nomen group:list                       # 组、成员数、各组生效能力
+php bin/nomen group:list alice                 # 某人在哪些组
+php bin/nomen group:assign alice support       # 加进组
+php bin/nomen group:remove alice support       # 移出组
+php bin/nomen perms:list                       # 全部已注册能力
+php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+::end
+
+La tabla del panel permite dejar al grupo {code}administrator{/code} sin ningún permiso: es la libertad del administrador del sitio. Si de verdad te quedas fuera, sálvate con el último comando.
+
+:: Familias y menores
+
+Al activar la función {code}guardians{/code} aparece una capa más de {b}relaciones{/b}, que no es una capacidad:
+
+::* Las cuentas de menores pertenecen a un grupo familiar; los tutores pueden ver parte de la información del niño y consentir en su nombre.
+::* Cuando la cuenta del niño no tiene correo de verificación propio, la confirmación del padre ({code}consent_at{/code}) también cuenta como pasar la puerta de verificación.
+::* Estas relaciones viven en {code}family_members{/code}; {code}FamilyHelper{/code} tiene funciones de comprobación ya hechas.
+
+Para lo que en un plugin sea «solo los tutores pueden ver», usa {code}FamilyHelper{/code}; no escribas SQL propio para determinar relaciones.
+
+:: Qué no es
+
+::* {b}Los ganchos no son permisos{/b}. Un gancho {code}run{/code} que devuelve {code}false{/code} puede interrumpir callbacks posteriores, pero no sirve para decidir «si esta persona puede iniciar sesión».
+::* {b}Los skins no son permisos{/b}. El skin solo decide el aspecto; los datos del template los da el controlador; un skin puede ocultar un botón, pero no el endpoint.
+::* {b}Ocultar un menú no es un permiso{/b}. {code}menu => false{/code} solo lo saca de la barra lateral; la dirección sigue siendo accesible; para bloquearla hace falta middleware o {code}access{/code}.
+::* {b}{code}users.role{/code} no es una fuente de permisos{/b}. Es una instantánea de compatibilidad; la comprobación mira los grupos; cuando ambos no coinciden, manda la unión de grupos y {code}role{/code}.
+
+:: Lista de verificación
+
+::* [ ] Toda ruta que modifica datos tiene {code}auth{/code} (o algo más estricto)
+::* [ ] Todo POST llama a {code}Csrf::verify(){/code}
+::* [ ] Toda obtención de datos por id verifica la pertenencia
+::* [ ] Los endpoints de gestión usan middleware ({code}can:xxx{/code} / {code}admin{/code}), no {code}if (!isAdmin()) return 404;{/code} escrito a mano dentro de funciones
+::* [ ] Las nuevas funciones de plugins registran capacidades, en vez de dejar que el administrador del sitio las configure
+::* [ ] El acceso no autorizado a recursos privados devuelve 404, no 403

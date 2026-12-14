@@ -1,0 +1,132 @@
+<h1>Modelo de datos</h1>
+
+30 tablas, centradas en {code}users{/code}. Entre las tablas {b}no hay restricciones de clave externa{/b}; las relaciones de referencia se mantienen a nivel de aplicación — así, eliminar usuarios, mover la base o sembrar datos de prueba nunca queda bloqueado por restricciones. El precio es que las filas huérfanas hay que limpiarlas uno mismo.
+
+:: Cuentas
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+Los permisos también tienen una tabla {code}group_rules{/code}: las autorizaciones de sobreescritura escritas en la página «Permisos» del panel (grupo × capacidad = permitir / denegar) se asocian con {code}user_groups{/code} por el nombre de grupo y no cuelgan de un usuario concreto.
+
+Unas cuantas trampas fáciles:
+
+::* {code}users.email{/code} es el {b}campo antiguo{/b}; los datos reales de las múltiples direcciones están en {code}user_emails{/code}. Para saber «si hay una dirección verificada» hay que mirar los dos lados.
+::* {code}users.unid{/code} es un ULID de 26 caracteres y {b}es lo único que se expone hacia fuera{/b}; {code}users.id{/code} sigue siendo la clave primaria autoincremental, y tanto los plugins como los hooks siempre ven un int.
+::* {code}email_verified{/code} solo cubre la dirección principal. Cuando una cuenta infantil no tiene dirección propia, la confirmación pasa por los padres ({code}FamilyHelper::guardianConfirmed(){/code}).
+::* Los dispositivos se «recuerdan al verlos», no es una lista blanca: {code}trusted_at{/code} solo influye en la decisión de política de la verificación en dos pasos.
+
+:: Identidades de terceros y sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+{code}user_app_subjects{/code} es la clave de OIDC: {b}{code}sub{/code} se genera por aplicación{/b} — el mismo usuario obtiene un sub distinto en cada aplicación, así que las aplicaciones no pueden correlacionar cuentas entre sí mediante sub. No le entregues {code}users.id{/code} a las partes integradoras.
+
+Una identidad de terceros con dirección verificada se fusiona automáticamente con la cuenta de la misma dirección; las identidades sin verificar o sin dirección crean una cuenta nueva.
+
+:: Plataforma abierta
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+En las tablas de tokens {b}no hay texto en claro{/b}. El texto en claro solo se devuelve a la aplicación una vez, en la emisión; si se pierde después, la única salida es volver a autorizar.
+
+:: Familia y recuperación
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+{code}account_recovery_requests{/code} contiene un token de recuperación de un solo uso (con hash) y las rutas de los documentos probatorios. Tras aprobar una solicitud se envía un enlace de un solo uso válido por 7 días; usarlo lo invalida.
+
+:: Operación del sitio
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+{code}cache_items{/code} y {code}plugin_migrations{/code} son {b}prescindibles{/b}: limpiar la caché no afecta al negocio, y si se pierden los registros de migración, el siguiente {code}plugins migrate{/code} los vuelve a ejecutar (así que los scripts de migración deben poder repetirse, o comprobar ellos mismos que no han corrido).
+
+:: Qué hay que respaldar sí o sí
+
+::table
+| Tabla | Qué pasa si se pierde |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | Se van todas las cuentas |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | La verificación en dos pasos y la biometría de los usuarios fallan por completo; solo queda el flujo de recuperación |
+| {code}oauth_clients{/code} | Todas las integraciones fallan al instante |
+| {code}site_settings{/code} | Los ajustes del panel vuelven a los valores por defecto de {code}config/{/code} |
+| {code}activity_logs{/code} / {code}notifications{/code} | Se pierde el historial; el negocio no se ve afectado |
+::end
+
+Perder {code}cache_items{/code} / {code}plugin_migrations{/code} pasa prácticamente desapercibido.
+
+:: El compromiso del UNID
+
+La clave primaria sigue siendo un int autoincremental: cambiarla movería todas las tablas relacionadas, el contrato de plugins y los parámetros de hooks — demasiado destructivo. Por eso se añade una columna {code}unid{/code} aparte:
+
+::* En instalaciones nuevas, {code}schema.sql{/code} la define {code}NOT NULL{/code}, generada explícitamente por el código de inserción ({code}Unid::generate(){/code}).
+::* Los sitios antiguos la añaden por migración como columna {b}nullable{/b}; {code}Unid::backfill(){/code} en {code}php bin/nomen upgrade{/code} la rellena por lotes (500 filas por lote).
+::* Las URL, los registros y el CSV del panel usan el UNID; los plugins siguen recibiendo un int.
+
+Qué tablas tienen {code}unid{/code}: {code}users{/code}, {code}activity_logs{/code}, {code}account_recovery_requests{/code}, {code}family_groups{/code}. Las demás no exponen un número hacia fuera, así que no lo reciben.
+
+:: Las dos bases de datos
+
+{code}database/schema.sql{/code} (MySQL/MariaDB) y {code}database/schema.sqlite.sql{/code} (SQLite) se {b}mantienen en paralelo{/b}; los scripts de migración también van por parejas ({code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code}).
+
+Al escribir SQL, ojo con las diferencias entre ambos:
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | no hay |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + validación a nivel de aplicación |
+::end
+
+Al cambiar la estructura de las tablas, {b}hay que cambiar ambas{/b}; pásalas las dos en local antes de entregar. La CI solo ejecuta SQLite ({code}tests/run.php{/code}); los errores de sintaxis de MySQL hay que verificarlos uno mismo en local.
+
+:: Consultas
+
+Para consultar sus propias tablas, un plugin obtiene un PDO con {code}Database::getInstance(){/code}, siguiendo el driver del sitio:
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+Tres reglas:
+
+::* {b}Siempre sentencias preparadas{/b}; no empalmes la entrada del usuario dentro del SQL.
+::* Nada de consultar en bucles (de ese tipo «una consulta sin terminar y ya va otra»); o tráelo todo de una vez con un {code}IN (...){/code}, o usa caché.
+::* Para paginar tablas grandes usa {code}WHERE id < :last ORDER BY id DESC LIMIT n{/code}, no {code}LIMIT offset, n{/code} — hacia el final se vuelve cada vez más lento.

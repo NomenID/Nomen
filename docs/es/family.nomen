@@ -1,0 +1,86 @@
+<h1>Familias y tutela</h1>
+
+Diseñado para cuentas de menores: un grupo familiar, varios tutores y las cuentas tuteladas. {b}Desactivado por defecto{/b}; para usarlo, activa primero
+{code}guardians{/code} en {code}app.features{/code} de {code}config/installed.php{/code} (o {code}FEATURE_GUARDIANS=1{/code}).
+
+:: Qué añade al activarse
+
+::table
+| Capacidad | Descripción |
+| --- | --- |
+| Determinación de la edad de consentimiento | Determina en el registro si alguien es menor de edad según el país ({code}config/consent-age.php{/code}) |
+| Consentimiento parental | Una cuenta de menor tiene o un correo verificado o la confirmación de un padre o tutor ({code}consent_at{/code}) |
+| Correo del padre/tutor | La dirección de un padre puede recibir los correos de confirmación en nombre del niño |
+| Página de familia | {code}/family{/code}, para gestionar miembros, invitaciones y disolución de relaciones |
+::end
+
+La tabla de edades es por país; los países no incluidos usan {code}default{/code} (16). Los valores son política de producto; la base legal está documentada en
+{code}config/consent-age-sources.php{/code}.
+
+:: Datos
+
+::code
+family_groups    家庭组（有 unid）
+family_members   成员：谁是谁的监护人、邀请状态、关系是否已解除
+::end
+
+Una cuenta de menor pertenece a un grupo familiar; un tutor puede estar en varios grupos. {b}Disolver una relación no es borrar una fila{/b}: se marca el momento, dejando rastro de auditoría.
+
+:: Páginas e interfaces
+
+::table
+| Ruta | Función |
+| --- | --- |
+| {code}/family{/code} | Página de familia: lista de miembros, invitaciones pendientes |
+| {code}POST /family/invite-parent{/code} | Invitar a un padre |
+| {code}POST /family/accept{/code} | Aceptar invitación |
+| {code}POST /family/guardian/add{/code} | Añadir tutor |
+| {code}POST /family/child/create{/code} | Crear cuenta de niño |
+| {code}POST /family/child/profile{/code} | El padre cambia el sexo / la fecha de nacimiento del niño |
+| {code}POST /family/claim{/code}、{code}/claim/send{/code} | Reclamar (vincular la cuenta del niño a la familia actual) |
+| {code}POST /family/leave{/code} | Salir del grupo familiar |
+| {code}POST /family/release{/code} | Disolver la relación de tutela |
+| {code}POST /family/child/reset{/code}、{code}/reset/send{/code} | Restablecer la contraseña del niño |
+| {code}GET /family/child/status{/code} | Estado de la cuenta del niño |
+::end
+
+:: Relación con la compuerta de verificación
+
+La «compuerta de verificación de correo» tras iniciar sesión deja pasar dos casos:
+
+::# {code}users.email_verified = 1{/code} (el correo propio está verificado);
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} es verdadero (un padre lo ha confirmado).
+
+Así, una cuenta de niño puede no tener ningún correo y llegar al uso normal por la vía del padre. {b}Esto también significa que las cuentas confirmadas por un padre pueden saltarse la verificación de correo{/b}
+—es intencionado; de lo contrario, los menores no podrían usar el servicio.
+
+:: Comprobar la tutela en los plugins
+
+No escribas tu propio SQL:
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} también tiene {code}childMembership(){/code}, {code}guardianConfirmed(){/code} y {code}createUnclaimedGroup(){/code}.
+
+:: Trampas
+
+::* {b}El interruptor de la función solo decide si está activada, no cambia el resultado{/b}: al activarla, la edad de consentimiento se sigue calculando según {code}consent-age.php{/code}
+   y no se relaja por el hecho de activar la función.
+::* {b}Que una cuenta de niño «no tenga correo» es un estado normal{/b}: no des por hecho en los plugins que toda cuenta tiene correo.
+::* {b}El correo del padre y la cuenta del padre no son lo mismo{/b}: un padre puede no tener cuenta, solo una dirección de recepción.
+::* {b}La disolución de la tutela surte efecto de inmediato{/b}: tras disolverse, la cuenta del niño vuelve al estado de «debe verificar su correo él mismo» y puede ser redirigida a la página de activación.
+::* {b}La tabla de edad de consentimiento requiere mantenimiento{/b}: actualízala cuando cambie la ley y reinicia después del cambio (PHP vuelve a leer los archivos de configuración).
+
+:: Lista de comprobación
+
+::* [ ] {code}features.guardians{/code} está activado
+::* [ ] {code}consent-age.php{/code} contiene las edades de los países objetivo
+::* [ ] Los padres pueden recibir los correos de invitación (SMTP funciona)
+::* [ ] Un padre puede confirmar la cuenta del niño, que luego funciona con normalidad
+::* [ ] El comportamiento tras disolver la tutela es el esperado

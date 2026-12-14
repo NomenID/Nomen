@@ -1,0 +1,109 @@
+<h1>Panel de administración</h1>
+
+{code}/admin{/code} es el punto de entrada al panel de administración. La interfaz es una aplicación Vue de una sola página y los datos pasan por {code}/api/admin/*{/code}, pero {b}las páginas de los plugins siguen siendo HTML renderizado en el servidor{/b}, incrustadas en el panel por el shell.
+
+:: Barra lateral
+
+::table
+| Menú | Dirección | Para qué sirve |
+| --- | --- | --- |
+| Resumen | {code}/admin{/code} | estadísticas, versión, actividad reciente, estado de los plugins |
+| Permisos | {code}/admin/permissions{/code} | cuadrícula de grupos × capacidades, tres estados: permitir / denegar / predeterminado |
+| Página de inicio | {code}/admin/homepage{/code} | modo de página de inicio, título, botones, enlaces de pie de página |
+| Usuarios | {code}/admin/users{/code} | lista, búsqueda, habilitar/deshabilitar, cambiar roles, asignar grupos, ver detalles |
+| Aplicaciones | {code}/admin/apps{/code} | aplicaciones OAuth: crear, editar, restablecer secreto, eliminar |
+| Métodos de inicio de sesión | {code}/admin/identities{/code} | interruptores para los cinco métodos de inicio de sesión, método de inicio de sesión predeterminado, métodos de verificación en dos pasos, gestión de proveedores de terceros |
+| Montajes | {code}/admin/mounts{/code} | direcciones públicas ocupadas por los plugins; las rutas se pueden cambiar |
+| Solicitudes de recuperación | {code}/admin/recovery{/code} | revisión de solicitudes de recuperación |
+| Registro de actividad | {code}/admin/logs{/code} | registros de inicio de sesión y acciones, exportables a CSV |
+| Ajustes | {code}/admin/settings{/code} | política de verificación en dos pasos, backend de caché y vaciado, interruptor de la API del sitio |
+| Páginas de plugins | {code}/admin/<slug>{/code} | páginas registradas por los plugins, agrupadas en secciones como «Contenido» |
+::end
+
+Las páginas de los plugins se registran mediante {code}adminPages{/code} o {code}Admin::page(){/code}; el texto del menú y la agrupación los aporta el plugin.
+
+Un elemento del menú solo aparece cuando se tiene la capacidad correspondiente (por ejemplo, sin {code}users.manage{/code} no hay entrada «Usuarios»), pero el control real está en los endpoints: cada
+{code}/api/admin/*{/code} lleva su propio middleware {code}can:<capacidad>{/code}. Ver {link:internals/permissions.md|modelo de permisos}.
+
+:: Página de permisos
+
+Cuadrícula de grupos y capacidades. Las filas son grupos y las columnas capacidades (las del núcleo más las registradas por los plugins, que aparecen automáticamente).
+
+::* Una celda recorre tres estados: predeterminado → permitir → denegar → predeterminado. {b}Denegar siempre prevalece sobre permitir{/b}, incluso cuando se aplican varios grupos a la vez.
+::* «Predeterminado» viene de {code}config/permissions.php{/code}; las reglas marcadas con clics se escriben en la tabla {code}group_rules{/code} — una celda con punto es una regla anulada por una regla de base de datos.
+::* Los grupos implícitos ({code}*{/code} / {code}user{/code}) solo se muestran; no se pueden asignar ni cambiar sus reglas.
+::* Guardar con el grupo {code}administrator{/code} configurado para denegarlo todo también se guarda — es prerrogativa del propietario del sitio, y después solo se puede rescatar con
+  {code}php bin/nomen group:assign <cuenta> administrator{/code}.
+
+:: Página de usuarios
+
+::* La lista se muestra por UNID — {b}los ids autoincrementales nunca aparecen en la interfaz{/b}.
+::* La búsqueda cubre nombre de usuario / correo electrónico / UNID.
+::* «Nuevo usuario» crea la cuenta directamente: nombre de usuario, correo electrónico, nombre para mostrar, contraseña (se genera automáticamente si se deja vacía); país / región, fecha de nacimiento y sexo son opcionales.
+   Las cuentas creadas por un administrador se consideran ya activadas y no necesitan un correo de verificación.
+::* Cuando el correo se deja vacío, se usa {code}nombre-de-usuario@0user.nomenid.org{/code} como dirección provisional (el campo email de OAuth no puede estar vacío),
+   y esa dirección se trata automáticamente como «no enviar correo nunca».
+::* Al crear puedes marcar «Considerar este correo como verificado, pero no enviarle correo nunca». Eso establece {code}users.email_send_disabled = 1{/code},
+  {b}y ningún correo del sitio se entrega jamás a esa dirección{/b} ({code}Email::sendDetailed(){/code} lo intercepta en todas partes) — útil para direcciones de prueba que no existen.
+   La marca se limpia automáticamente cuando el usuario la reemplaza por un correo real y lo verifica; un administrador también puede activarla o desactivarla manualmente en la página de detalles.
+::* Acciones por fila: deshabilitar / habilitar, convertir en administrador / quitar administrador. Estas dos acciones disparan los hooks {code}admin.user.status_changed{/code} y
+  {code}admin.user.role_changed{/code}.
+::* Página de detalles: perfil, lista de correos, dispositivos, estado de verificación en dos pasos, vinculaciones de terceros, {b}grupos de permisos{/b} (guardar con casillas dispara {code}admin.user.groups_changed{/code}), actividad reciente.
+::* La página de detalles puede {b}restablecer la contraseña{/b}: escribe una nueva o déjala vacía para generarla automáticamente, y opcionalmente marca «enviar la nueva contraseña a su correo». Si el correo está marcado como nunca-enviar,
+   o la cuenta no tiene una dirección utilizable, no se envía y la interfaz explica el motivo. El restablecimiento revoca todos los tokens OAuth de la cuenta y las demás sesiones.
+::* El desplegable de {b}verificación en dos pasos{/b} de la página de detalles puede elegir «No habilitar nunca» ({code}users.two_factor_disabled = 1{/code}).
+   Esto anula la política del sitio — adecuado para cuentas cuyo correo es provisional y no pueden recibir códigos; la anulación se levanta cuando el usuario cambia la política en sus propios ajustes.
+::* {b}Eliminar cuenta{/b} aparece solo en la página de detalles y solo para cuentas normales creadas en los últimos 7 días (no puedes eliminarte a ti mismo ni eliminar a otros administradores).
+   Antes de eliminar, el nombre de usuario, el correo, el país, la fecha de nacimiento y el sexo se escriben en el registro de actividad ({code}admin.user_delete{/code}); luego las tablas de ejecución sin claves foráneas
+   se vacían mediante el flujo de eliminación de cuenta, y el hook {code}user.deleted{/code} se dispara como siempre.
+::* Los nombres de columna de la exportación CSV son «ID / ID del operador / ID de destino» y los valores son todos UNID.
+
+:: Página de aplicaciones
+
+Crear una aplicación requiere: nombre, URLs de devolución de llamada (una por línea), scopes y si se exige PKCE.
+
+::* {code}client_secret{/code} se muestra {b}solo una vez{/b}; después solo se puede restablecer.
+::* Restablecer el secreto invalida el anterior de inmediato.
+::* Eliminar una aplicación {b}no revoca los tokens ya emitidos{/b} (expiran de forma natural).
+
+:: Registro de actividad
+
+Registra inicios de sesión, cambios de contraseña, acciones de administración y cambios de verificación en dos pasos. Se puede filtrar por acción, categoría y tiempo.
+
+{b}No escribas valores sensibles en él{/b}: contraseñas, tokens y secretos están totalmente prohibidos — el registro se exporta y se hace copia de seguridad. {code}ActivityLog{/code} tiene una lista negra de campos,
+y los plugins que escriban entradas de registro también deben evitarlos.
+
+:: Página de ajustes
+
+::table
+| Sección | Qué se puede cambiar |
+| --- | --- |
+| Verificación en dos pasos al iniciar sesión | {code}off{/code} / {code}new_device{/code} / {code}every_login{/code} |
+| Caché | {code}auto{/code} / {code}redis{/code} / {code}file{/code} / {code}db{/code}, más «vaciar caché» (solo el prefijo de este sitio) |
+| API del sitio | interruptor principal |
+| Página de inicio | modo, título, subtítulo, botones, enlaces |
+| Métodos de inicio de sesión | interruptores de los cinco métodos, método de inicio de sesión predeterminado, métodos de verificación en dos pasos |
+::end
+
+Los cambios surten efecto de inmediato (se guardan en {code}site_settings{/code}; la siguiente petición lee la base de datos).
+
+:: Solicitudes de recuperación
+
+La página de revisión muestra la información enviada por el usuario, los documentos de respaldo, el resultado de la comparación con la base de datos y los factores disponibles actualmente en la cuenta. Al aprobarse se emite un enlace de un solo uso.
+
+Detalles en {link:recovery.md|recuperación de cuentas}.
+
+:: Puntos ciegos
+
+::* {b}Sin ids autoincrementales en el panel{/b}: usa UNID al solucionar problemas, no compares con ids en la base de datos.
+::* {b}Estilo de las páginas de plugins{/b}: usa las clases {code}a-*{/code}, no inventes las tuyas (chocan con el tema del panel).
+::* {b}Sin adaptación móvil en el panel{/b}: apenas usable en el móvil; las operaciones serias se hacen en escritorio.
+::* {b}Idiomas del panel{/b}: la interfaz está fija en chino ({code}tIn('zh-hans', ...){/code}). Es intencional, no una traducción faltante.
+::* {b}Caché del panel{/b}: {code}/api/admin/*{/code} no se almacena en caché; cada petición son datos en vivo.
+
+:: Lista de comprobación
+
+::* [ ] Al menos dos cuentas de administrador (si una se bloquea, queda otra)
+::* [ ] Las solicitudes de recuperación tienen un flujo de revisión claro (quién revisa, con qué rapidez)
+::* [ ] El registro de actividad tiene una política de retención (que no crezca sin límite)
+::* [ ] Las páginas de plugins se renderizan correctamente en el panel

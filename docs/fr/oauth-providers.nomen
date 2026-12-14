@@ -1,0 +1,90 @@
+<h1>Connexion via un tiers</h1>
+
+Les utilisateurs peuvent se connecter avec GitHub, Google, Microsoft, CaelLabID ou tout fournisseur compatible avec OAuth2 / OIDC.
+
+Les fournisseurs sont stockés dans la base de données {code}identity_providers{/code} ; {code}config/identity-providers.php{/code} n'est qu'un « préréglage à la création ».
+
+:: En créer un nouveau
+
+Administration → « Méthodes de connexion » → Ajouter :
+
+::code json
+{
+  "slug": "github",
+  "name": "GitHub",
+  "type": "oauth2",
+  "authorize_url": "https://github.com/login/oauth/authorize",
+  "token_url": "https://github.com/login/oauth/access_token",
+  "userinfo_url": "https://api.github.com/user",
+  "emails_url": "https://api.github.com/user/emails",
+  "scopes": "read:user user:email",
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": "",
+  "token_auth": "post"
+}
+::end
+
+La signification des champs est expliquée dans {link:integrate/oauth-provider.md|Intégration d'un fournisseur d'identité externe}.
+
+{b}L'URL de rappel (callback) est fixe{/b} : {code}https://你的站点/auth/<slug>/callback{/code} — elle s'affiche en temps réel dans le formulaire d'administration avec un bouton de copie.
+Elle doit correspondre octet par octet lorsqu'elle est renseignée dans le panneau du fournisseur.
+
+:: Détails du protocole
+
+::* Flux du code d'autorisation, {code}state{/code} contre les attaques CSRF, {b}PKCE S256{/b} (activé si le fournisseur le supporte).
+::* Limite de débit par IP du demandeur : {code}/auth/<slug>/redirect{/code} 120 fois par minute.
+::* {code}type{/code} prend la valeur {code}oauth2{/code} ou {code}oidc{/code} ; {code}oidc{/code} récupère les points de terminaison via le document de découverte (si le fournisseur en a un).
+::* {code}token_auth{/code} prend la valeur {code}post{/code} ou {code}basic{/code} et détermine où placer les identifiants lors de l'échange du jeton.
+
+:: Règles de liaison des comptes
+
+::table
+| Situation | Comportement |
+| --- | --- |
+| Le fournisseur renvoie un e-mail {b}vérifié{/b} et un compte avec le même e-mail existe déjà sur le site | Lier automatiquement à ce compte |
+| E-mail non vérifié / aucun e-mail fourni | Créer un nouveau compte (les conflits de nom d'utilisateur reçoivent automatiquement un suffixe) |
+| Le même compte externe se connecte à nouveau | Utiliser la liaison existante |
+::end
+
+{b}Laisser {code}email_verified_field{/code} vide signifie faire confiance à l'e-mail renvoyé par le fournisseur{/b}. C'est un compromis de sécurité : si le champ est vide, un e-mail non vérifié peut aussi être fusionné dans un compte existant,
+ce qui pourrait permettre l'usurpation d'identité. Si le fournisseur fournit un indicateur de vérification, il faut absolument le renseigner.
+
+:: Préréglages
+
+::table
+| Identifiant | Type | scope par défaut | Remarques |
+| --- | --- | --- | --- |
+| {code}github{/code} | oauth2 | {code}read:user user:email{/code} | L'e-mail dans les informations utilisateur peut être vide ; dans ce cas {code}/user/emails{/code} est consulté en plus |
+| {code}google{/code} | oidc | {code}openid profile email{/code} | Vérifie {code}email_verified{/code} |
+| {code}microsoft{/code} | oidc | {code}openid profile email{/code} | Utilise {code}sub{/code} comme identifiant, pas {code}id{/code} |
+| {code}caellabid{/code} | oidc | {code}openid profile{/code} | {code}avatar{/code} est un chemin relatif au site ; le scope e-mail n'est pas activé par défaut |
+::end
+
+:: Relation avec l'interrupteur général des méthodes de connexion
+
+::* « Connexion via un tiers » sur la page « Méthodes de connexion » de l'administration est l'{b}interrupteur général{/b} ; lorsqu'il est désactivé, toutes les routes {code}/auth/*{/code} renvoient 404.
+::* « Activer » pour un fournisseur individuel ne contrôle que l'affichage du bouton et la possibilité de lancer l'autorisation.
+::* Lorsque l'interrupteur général est désactivé, le contrôle de disponibilité ne considère pas la connexion via un tiers comme une méthode disponible.
+
+:: Résolution des problèmes
+
+::table
+| Symptôme | Cause |
+| --- | --- |
+| 400 {code}invalid_client{/code} | client_id / secret incorrects, ou {code}token_auth{/code} mal renseigné |
+| La page de rappel renvoie 500 | Mappage des champs incorrect ou échange du jeton échoué ; consultez les journaux |
+| Non fusionné dans le compte existant après connexion | L'e-mail du fournisseur n'est pas vérifié |
+| Le bouton ne s'affiche pas | Le fournisseur n'est pas activé, ou l'interrupteur général est coupé |
+| Redirection systématique vers la page de connexion | {code}state{/code} ne correspond pas (cookies effacés ? domaine croisé ?) |
+::end
+
+:: Liste de contrôle
+
+::* [ ] URL de rappel renseignée octet par octet dans le panneau du fournisseur
+::* [ ] {code}subject_field{/code} est un champ stable
+::* [ ] {code}email_verified_field{/code} renseigné (si le fournisseur le fournit)
+::* [ ] E-mail demandé dans le scope
+::* [ ] Une connexion complète effectuée avec un nouveau compte

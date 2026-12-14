@@ -1,0 +1,51 @@
+<h1>Site Notice: barra de aviso de la página de inicio de sesión</h1>
+
+Cuelga un aviso bajo la cabecera de la página de inicio de sesión y de la página de registro. El sitio de demostración oficial lo usa para explicar que «las cuentas de este sitio pertenecen solo a este sitio, no a CaelLabID».
+
+{b}No se distribuye con el paquete de publicación{/b}. El texto está escrito en el código y es para el sitio de demostración; otros sitios deben cambiar el texto o escribir uno propio.
+
+:: Instalar
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'site-notice'],
+::end
+
+Requiere núcleo {b}≥ 1.5.0{/b}.
+
+:: Qué hace
+
+Se engancha en {code}auth.notice{/code}: emite un fragmento de HTML bajo la cabecera de las páginas de inicio de sesión / registro. Si alguien ya escribió contenido, no lo sobrescribe (devuelve el valor original).
+
+También registra el hook {code}homepage.notice{/code}, pero el {b}núcleo no emite ese evento por ahora{/b}, así que está dormido: el aviso de la portada va por otro camino (la opción «Portada» del panel de administración); no esperes que este plugin muestre nada en la portada.
+
+:: Cambiar el texto
+
+El texto está en {code}src/Plugin.php{/code}, como una clave {code}t(){/code}:
+
+::code php
+t('This is a demo site. Accounts created here belong to this site only, not to CaelLabID.')
+::end
+
+Para cambiarlo hay que cambiar también las 25 entradas bajo {code}i18n/{/code} (la clave es exactamente esa frase en inglés). Tras el cambio ejecuta:
+
+::code bash
+php docs-internal/i18n/extract.php --check
+::end
+
+:: Estilo
+
+{code}assets/notice.css{/code}: toma los colores de variables del sitio y sigue tanto los temas claros como los oscuros. Para cambiar el aspecto, edita este archivo; para que distintas páginas luzcan distinto, las clases que se pasan son {code}site-notice{/code} y {code}site-notice--plain{/code}.
+
+:: Trampas
+
+::* {b}No lo uses como un sistema real de avisos{/b}. Solo aparece en las páginas de inicio de sesión / registro, no tiene botón de «cerrar» y no rastrea lo «leído». Para avisos, escribe tu propio hook {code}auth.notice{/code} o usa la opción de la portada del panel de administración.
+::* {b}Al desactivar el plugin, el aviso desaparece de inmediato{/b}, sin necesidad de limpiar la caché.
+::* {b}El dominio en el texto{/b} ({code}id.caellab.com{/code}) está fijo en el código; si el sitio cambia de dominio hay que cambiarlo.
+
+:: Usarlo como plantilla
+
+Si quieres escribir tu propio plugin de avisos, este es el ejemplo completo más pequeño: un hook + un CSS + 25 entradas, sin rutas, sin tablas. Copiarlo y cambiar el texto es más rápido que empezar desde un esqueleto.

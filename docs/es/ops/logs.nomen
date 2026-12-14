@@ -1,0 +1,107 @@
+<h1>Registros y supervisión</h1>
+
+Cuando algo falla, lo más valioso son los registros. Los registros de Nomen se dividen en tres capas: nginx, PHP-FPM y la aplicación.
+
+:: Dónde están
+
+::table
+| Registro | Ubicación (panel BT) | Contenido |
+| --- | --- | --- |
+| acceso nginx | {code}/www/wwwlogs/<domain>.log{/code} | Por solicitud: IP, UA, código de estado, tiempo |
+| error nginx | {code}/www/wwwlogs/<domain>.error.log{/code} | Tiempos de espera del upstream, fallos de PHP |
+| PHP-FPM | Igual (el {code}error_log{/code} apunta allí) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| Aplicación | Igual | Salida de {code}error_log(){/code} |
+::end
+
+Sin panel BT: consulta el {code}error_log{/code} en {code}php.ini{/code} y las directivas {code}access_log{/code} / {code}error_log{/code} de nginx.
+
+:: Convenciones de prefijos
+
+::table
+| Prefijo | Origen | ¿Hay que ocuparse? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | Errores del núcleo; los 500 llevan un código de 8 caracteres | Sí |
+| {code}[Plugins]{/code} | Fallos al cargar plugins / registrar hooks | Sí |
+| {code}[SECURITY]{/code} | Cosas como un pepper sin configurar | {b}Imprescindible{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | Repliegues del backend | A veces |
+| {code}[GeoIP]{/code} | Biblioteca faltante / fallos de análisis | Ignorar |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: Cómo investigar un error reportado por el usuario
+
+El usuario te da un código de 8 caracteres (el que aparece en la página):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+Los códigos solo existen para errores por encima de 500; los 4xx no generan ninguno (eso es un rechazo normal).
+
+¿Sin código? Da un punto en el tiempo más la dirección de la página:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: Qué se ve en el registro de acceso
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}Cuidado con el log_format de nginx{/b}: el formato predeterminado no incluye el tiempo; añade {code}$request_time{/code} tú mismo en el vhost.
+
+:: Qué no esperar de los registros
+
+::* {b}El registro de errores de PHP puede estar desactivado{/b}: con {code}display_errors=Off{/code} y {code}log_errors=Off{/code} no se escribe nada. Compruébalo con
+  {code}php -i | grep log_errors{/code}.
+::* {b}Los registros de CLI y FPM no están en el mismo sitio{/b}: los errores de {code}php bin/nomen{/code} van a stderr, no a los registros de nginx.
+::* {b}{code}error_log(){/code} escribe en el error_log de PHP{/b}, no en un archivo propio de la aplicación. Para separarlos, usa {code}error_log($msg, 3, '/path'){/code}.
+
+:: Supervisión
+
+Si las sondas externas bastan, no instales un montón de agentes. Como mínimo:
+
+::# {b}Sonda HTTP{/b}: golpea una dirección que realmente renderice PHP ({code}/special/version{/code}), una vez por minuto, alerta tras 3 fallos consecutivos.
+::# {b}Disco{/b}: alerta por encima del 85 %.
+::# {b}Certificados{/b}: alerta 14 días antes del vencimiento.
+::# {b}Copias de seguridad{/b}: alerta cuando un archivo no se ha actualizado en más de 26 horas.
+
+Si alojas Uptime Kuma tú mismo, los datos de heartbeat están en MySQL (no en SQLite). Para consultar el último estado:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+Cuando algo se caiga, mira primero la {b}línea de tiempo{/b} (a qué hora, qué sitios, por qué) — más fiable que muestrear por tu cuenta una y otra vez.
+
+:: Retención y privacidad
+
+::* Los registros de acceso contienen IPs y UAs — información personal; escribe el período de retención en la política de privacidad.
+::* {b}No registres tokens, contraseñas ni códigos de correo{/b}. Tras depurar, recuerda eliminar la línea de {code}error_log{/code}.
+::* Conservar los registros comprimidos 14 días basta para localizar problemas recientes; las tendencias a largo plazo se ven en la supervisión, no en los registros.
+
+:: Lista de verificación
+
+::* [ ] {code}log_errors{/code} está activado y los errores tienen dónde caer
+::* [ ] La rotación de registros está configurada y {code}logrotate -d{/code} se ha ejecutado en seco
+::* [ ] Los códigos de 500 se pueden buscar en los registros
+::* [ ] Hay una sonda HTTP que golpea una página dinámica
+::* [ ] No hay valores sensibles en los registros

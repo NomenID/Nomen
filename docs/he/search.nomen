@@ -1,0 +1,58 @@
+<h1>חיפוש</h1>
+
+החיפוש הוא תוסף שמגיע עם החבילה ({code}plugins/search/{/code}) ו{b}אינו פעיל כברירת מחדל{/b}. הוא מחפש בעמודים שפורסמו בתוסף Pages; טיוטות לא מופיעות.
+
+:: הפעלה
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} הוא נקודת החיבור; אפשר לשנות אותה גם מ«נקודות גישה» באזור הניהול.
+
+:: מנועים
+
+::table
+| {code}engine{/code} | תיאור |
+| --- | --- |
+| {code}db{/code} (ברירת מחדל) | מריץ {code}LIKE{/code} על הטבלה {code}pages{/code}; התאמות בכותרת עולות קודם. אין צורך להתקין כלום |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | כמו OpenSearch; התצורה נכתבת בחלק {code}elasticsearch{/code} |
+::end
+
+כשהמנוע החיצוני לא זמין, הוא {b}חוזר אוטומטית ל־{code}db{/code}{/b}; רק שורה אחת נכתבת ביומן ותיבת החיפוש לא מחזירה 500.
+
+:: בניית אינדקס
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} לא צריך בניית אינדקס. ל־{code}--fresh{/code} יש חלון (קודם מנקים, אחר כך ממלאים); איך אתרים גדולים מגיעים לאפס הפרעות, ראו
+{link:integrate/search-backends.md|מנועי חיפוש אחוריים}.
+
+:: ממשק
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+מחזיר את {code}total{/code}, {code}engine{/code} ו־{code}results{/code} מתוך {code}query.search{/code} ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: פרטים
+
+אפשרויות תצורה, מטמון, פילוח מילים סיניות, חלון בנייה מחדש: ראו {link:plugins/search.md|תוסף רשמי / Search} ו
+{link:integrate/search-backends.md|מנועי חיפוש אחוריים}.

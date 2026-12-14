@@ -1,0 +1,123 @@
+<h1>נכסים סטטיים</h1>
+
+ה-CSS/JS של הסקין נמצאים בתיקיית {code}assets/{/code} הפרטית של הסקין, ונשלחים דרך הנתיב {code}/skin-assets/<slug>/{/code} של הליבה, עם hash תוכן וקאש של 7 ימים. אל תעתיקו עוד קבצים אל {code}public/assets/skins/{/code}.
+
+ה-CSS של הליבה נמצא ב-{code}public/css/{/code} ומשותף לכל הסקינים. {b}אל תשנו קבצי ליבה בסקין{/b} — הם יוחלפו בשדרוג.
+
+:: כקבצים
+
+::code
+skins/example/
+├── skin.json
+├── layouts/default.php
+└── assets/
+    ├── skin.css
+    └── skin.js
+::end
+
+ב-layout, צרו כתובות עם {code}Skins::assetUrl(){/code}:
+
+::code php
+<?php $self = basename(dirname(__DIR__)); ?>
+<link rel="stylesheet" href="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.css') ?>">
+<script src="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.js') ?>"></script>
+::end
+
+{code}?v={/code} הוא 8 התווים הראשונים של ה-md5 של תוכן הקובץ; הוא משתנה אוטומטית כשהקובץ משתנה, ואין צורך לכתוב אותו ידנית. נכסים נשלחים רק אם הסקין מותקן (קיים {code}skins/<slug>/skin.json{/code}); חציית נתיב (path traversal) וסיומות שאינן ברשימת ההיתרים נדחות. יכולת זו דורשת Nomen 1.14.3+.
+
+גם שינויים קטנים של כמה עשרות שורות אפשר להטמיע ישירות ב-layout, אבל אי אפשר לשמור אותם בקאש, וכל שינוי מכביד על כל העמוד; סקין רציני משתמש ב-{code}assets/{/code} שלמעלה.
+
+:: משתני CSS
+
+כדי לשנות את הצבעים של סקין, דרסו (override) את המשתנים האלה — אל תשנו את הצבעים בתוך הסלקטורים. הליבה מגדירה סט ב-{code}public/css/style.css{/code} (כהה הוא ברירת המחדל, ובהיר תחת
+{code}[data-theme="light"]{/code}); מספיק שהסקין ידרוס את שני המקומות {code}:root{/code} ו-{code}[data-theme="light"]{/code}:
+
+::code css
+:root {
+    --color-bg: #0d1117;              /* 页面底色 */
+    --color-bg-secondary: #161b22;    /* 卡片、面板 */
+    --color-bg-tertiary: #21262d;     /* 更浅一层 */
+    --color-border: #30363d;
+    --color-border-hover: #484f58;
+    --color-text: #e6edf3;
+    --color-text-muted: #8b949e;      /* 次要文字 */
+    --color-text-subtle: #6e7681;     /* 更弱的说明 */
+    --color-primary: #2f81f7;         /* 品牌色 / 主按钮 */
+    --color-primary-hover: #1f6feb;
+    --color-primary-light: rgba(47, 129, 247, 0.15);
+    --color-danger: #f85149;
+    --color-success: #3fb950;
+    --color-warning: #d29922;
+    --color-radius: 8px;
+    --color-radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+::end
+
+לתמה הבהירה כתבו {code}[data-theme="light"] { --color-bg: #ffffff; ... }{/code}. {b}צריך לספק את שני הסטים{/b}, אחרת משתמש שמחליף תמה יראה שחצי מהצבעים לא השתנו בהתאם.
+
+שימוש ברכיבים (components):
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--color-radius);
+}
+
+.example-card__hint {
+    color: var(--color-text-muted);
+}
+::end
+
+הוספת ערך גיבוי {code}var(--color-bg-secondary, #161b22){/code} יציבה יותר: אם הסקין שוכח הגדרה, הצבע לא יהפוך לשקוף.
+
+:: כהה / בהיר
+
+::* כתיבת סט צבעים אחד בלבד משמעותה תמיכה בתמה אחת בלבד. או שכותבים את שני הסטים, או שמשתמשים במשתנים בכל מקום.
+::* את הערך הסופי של התמה כותב ה-layout על {code}<html data-theme>{/code}: ללא העדפת משתמש הוא עוקב אחרי המערכת, והמשתמש יכול גם לנעול בהיר/כהה. ה-CSS של הרכיבים מזהה רק את {code}[data-theme="light"]{/code}; אל תקשיבו בעצמכם ל-{code}prefers-color-scheme{/code}, אחרת תהיה התנגשות עם ההעדפה המקומית של האתר.
+::* מניעת הבזק במסך הראשון: ב-layout, לפני ה-CSS, הגדירו את {code}data-theme{/code} עם סקריפט מוטמע (הקטע הזה קיים בשלד).
+
+:: RTL
+
+ערבית, עברית ופרסית דורשות שיקוף (mirror). לליבה יש {code}public/css/rtl.css{/code}, שנטען לשפות RTL:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+אל תכתבו ב-CSS של הסקין מאפיינים כיווניים כמו {code}margin-left{/code} / {code}padding-right{/code}; השתמשו ב-{code}margin-inline-start{/code},
+{code}padding-inline-end{/code} ו-{code}text-align: start{/code}. אם כותבים מאפיינים כיווניים, צריך לשקף אותם שוב ב-{code}rtl.css{/code}, וקל לפספס את זה.
+
+את {code}<html dir="...">{/code} הפיק ה-layout ({code}I18n::dir(){/code}); אל תקבעו אותו בקוד קשיח ל-{code}ltr{/code}.
+
+:: גופנים
+
+{code}--font{/code} כבר כולל גיבוי סיני ({code}Noto Sans SC{/code}). אם הסקין רוצה להחליף גופן:
+
+::code css
+:root {
+    --font: "Inter", -apple-system, "Noto Sans SC", sans-serif;
+}
+::end
+
+קובצי גופן משל עצמכם נכנסים ל-{code}assets/fonts/{/code}, ובקובץ ה-CSS מתייחסים אליהם בנתיב יחסי כמו {code}url("fonts/foo.woff2"){/code} — ה-CSS נשלח מ-{code}/skin-assets/<slug>/skin.css{/code}, כך שהנתיב היחסי נופל בתוך {code}assets/{/code} של הסקין עצמו. {code}.woff2{/code} עדיף, ו-{code}.woff{/code} כגיבוי.
+{b}אל תפנו ל-CDN גופנים חיצוני{/b} — באזורים מסוימים הוא לא נטען כלל, והעמוד מהבהב.
+
+:: תמונות
+
+::* לאייקונים שהסקין משתמש בהם, העדיפו SVG; שימו אותם ב-{code}assets/{/code}.
+::* ב-CSS השתמשו בנתיב יחסי {code}url("images/foo.svg"){/code}, או ב-PHP צרו כתובת מוחלטת עם {code}Skins::assetUrl($self, 'images/foo.svg'){/code}.
+::* לתמונות דקורטיביות הוסיפו {code}alt=""{/code}; לתמונות עם מידע כתבו {code}alt{/code} ברור.
+
+:: רשימת בדיקה
+
+::* [ ] הנכסים נוצרים עם {code}Skins::assetUrl(){/code}; אין נתיבי {code}/assets/skins/{/code} כתובים ידנית
+::* [ ] נבדק תחת התמה הבהירה (לא רק כהה)
+::* [ ] נבדק בשפת RTL
+::* [ ] נפתח בטלפון; אין פס גלילה אופקי
+::* [ ] לא שונה אף קובץ ב-{code}public/css/{/code}

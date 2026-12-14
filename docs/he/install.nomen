@@ -1,0 +1,210 @@
+<h1>התקנה</h1>
+
+שתי דרכי התקנה: אשף האינטרנט (מומלץ) ושורת הפקודה. אחרי ההתקנה יש כמה דברים שחובה לעשות; דילוג עליהם ישאיר בעיות נסתרות.
+
+:: דרישות סביבה
+
+::table
+| פריט | דרישה | פקודת בדיקה |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| הרחבות | {code}openssl{/code}, {code}pdo_mysql{/code} או {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| הרחבות אופציונליות | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | כמו למעלה |
+| מסד נתונים | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| שרת Web | nginx (גם Apache עובד; הדוגמאות הן nginx) | — |
+::end
+
+הרחבות אופציונליות חסרות גורמות {b}להידרדרות{/b}, לא לשגיאה: בלי {code}gd{/code} העלאת תמונות פרופיל הופכת להזנת קישור, בלי {code}fileinfo{/code} ההחלטה נעשית לפי סיומת הקובץ,
+ובלי {code}redis{/code} הפעלות ומטמון נופלים לקבצים. {code}php bin/nomen doctor{/code} מפרט את היכולות הזמינות כרגע.
+
+גם Argon2 אופציונלי: כש-PHP נבנה בלי Argon2, הסיסמאות עוברות אוטומטית ל-bcrypt, עם שורה
+{code}[SECURITY] תצורת גיבוב הסיסמאות הונמכה{/code} ביומן. במארחים דלי זיכרון אפשר להגדיר
+{code}memory_cost{/code} ל-19456 (19 MiB) ב-{code}config/passwords.php{/code} ולהמשיך להשתמש ב-Argon2id.
+
+:: 1. שימו את הקבצים
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<version>.zip -d nomenid
+::end
+
+{b}כוונו את שורש ה-web אל {code}public/{/code}, לא אל שורש הפרויקט.{/b} אם מכוונים לא נכון, {code}config/{/code} ו-{code}data/{/code} ניתנים להורדה כולם.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+בלי {code}try_files{/code} רק דף הבית נפתח; בלי {code}/plugin-assets/{/code} כל הסגנונות של התוספים נעלמים; בלי {code}/.well-known/{/code} מסמך הגילוי של OIDC מחזיר 404.
+
+:: 2. הרשאות
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+הקבצים שחולצו מחבילת הפרסום הם פעמים רבות 666; {b}חייבים לשנות ל-644{/b}, אחרת הלוח והסקריפטים לא יוכלו לשנות אותם, וייתכן שיתייחסו אליהם כאל קבצי הרצה.
+
+:: 3. הרצת אשף ההתקנה
+
+פותחים את שורש האתר בדפדפן; הוא מפנה (302) אל {code}/nomen-install/{/code}. השלבים:
+
+::# {b}בדיקת סביבה{/b}: הרחבות, הרשאות כתיבה לתיקיות, גרסת PHP. תקנו קודם את האדומים.
+::# {b}מסד נתונים{/b}: הזינו מארח, שם מסד נתונים, חשבון, סיסמה. {b}השתמשו בחשבון ייעודי למסד נתונים זה, לא ב-root{/b}.
+::# {b}פרטי אתר{/b}: שם אתר, כתובת (מתחילה ב-{code}https://{/code}, בלי קו נטוי בסוף), שפת ברירת מחדל, האם מותר להחליף שפה.
+   בשלב הזה יש גם מתג "כתובות קצרות" — כבו אותו אם השרת לא מוגדר עם rewrite של כתובות יפות.
+::# {b}מנהל{/b}: חשבון, דואר אלקטרוני, סיסמה.
+::# {b}הרחבות{/b}: סמנו את התוספים שרוצים להפעיל.
+::# {b}דואר אלקטרוני{/b}: SMTP. אפשר להשאיר ריק ולמלא אחר כך בלוח הניהול.
+::# {b}אישור{/b}: בדקו שוב, ואז לחצו על התקנה.
+
+אחרי ההתקנה, מחקו או שנו את השם של {code}public/nomen-install/{/code} (אופציונלי, אבל מומלץ לאתרים ציבוריים).
+
+:: 4. חובה אחרי התקנה
+
+::: 1. הגדרת pepper
+
+::code env
+APP_PEPPER=<64 תווים אקראיים>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}ברגע שיש משתמשים, אסור לשנות את ה-pepper לעולם{/b}: הוא משתתף בכל גיבוב סיסמה — שינוי ינעל את כולם החוצה בלי דרך חזרה.
+המתקין יוצר אחד, אבל {b}כשמעבירים אתר ישן מתוכנית אחרת, ודאו שהוא מוגדר{/b}. אם הוא לא מוגדר, יומן השגיאות מראה
+{code}[SECURITY] APP_PEPPER לא מוגדר{/code}.
+
+::: 2. כיבוי ניפוי שגיאות
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. הגדרת SMTP
+
+עובד גם בלעדיו, רק לא שולח (הפעלת חשבון, שחזור סיסמה והתראות — כולם מדולגים בשקט).
+
+::: 4. בדיקה מלאה
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://your-site.example/api/version
+::end
+
+{code}doctor{/code} מדווח על חיבור מסד הנתונים, הרשאות תיקיות, pepper והרחבות אופציונליות.
+
+תוספים כמו GeoIP וחיפוש דורשים תלויות נוספות (geoip2 / mmdb, מנוע חיפוש חיצוני); אפשר להריץ בלעדיהן, רק שהפונקציונליות ריקה;
+איך להתקין אותם מופיע ב-{link:plugins/index.md|תוספים רשמיים}.
+
+:: 5. התקנה משורת הפקודה
+
+לא רוצים את אשף האינטרנט:
+
+::code bash
+php bin/nomen install
+::end
+
+הוא שואל את אותן שאלות באינטראקטיביות. מתאים לפריסה סקריפטית; אחר כך חלים אותם ארבעת הדברים שלעיל.
+
+:: 6. שדרוג
+
+מגרסה 1.9.1 מומלץ {code}bin/nomen deploy{/code}: הוא חולק את החוקים עם עדכון אוטומטי — קודם הרצת יבש, ואחרי אישור גיבוי אוטומטי, דילוג על קבצי האתר הפרטיים והרצת מיגרציות.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<version>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<version>.zip
+::end
+
+אם מחליפים ידנית:
+
+::code bash
+# 1. גיבוי
+mysqldump --single-transaction -u<user> -p <db> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. החלפת קבצים, לא כולל את אלה
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini (נעול ב-chattr +i)
+#    config/autoupdate.php (אם שיניתם את מקור העדכון / גיבויים / לוח זמנים)
+#
+#    רשימות ה-enabled ב-plugins.php וב-skins.php הן תצורת אתר, לא תבניות חבילת פרסום —
+#    החלפה על ידי החבילה תאפס את התוספים / הסקינים שהפעלתם לברירת המחדל.
+
+# 3. מיגרציה
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. אימות
+curl -s https://your-site.example/api/version
+::end
+
+האתר יכול גם להריץ {link:ops/auto-update.md|עדכון אוטומטי} בעצמו: הוא מגבה קודם את מסד הנתונים והקבצים, ואז מחליף, מריץ מיגרציות וחוזר.
+
+פרטי השדרוג ו"מה נחשב לשינוי שובר" מופיעים ב-{link:internals/compatibility.md|תאימות ושדרוגים}.
+
+:: 7. הרצה מקומית
+
+אפשר להריץ גם בלי nginx; השרת המובנה של PHP מספיק:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} מדמה את {code}try_files{/code} של nginx:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// השרת המובנה של PHP מציב את SCRIPT_NAME כנתיב המבוקש עצמו עבור כתובות עם סיומת;
+// תחת nginx אמיתי הוא /index.php. בלי התיקון הזה, /plugin-assets/*.css ו-/sitemap.xml מחזירים 404.
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: פתרון תקלות
+
+::table
+| תופעה | סיבה |
+| --- | --- |
+| כל הדפים 404, רק דף הבית נפתח | חסר {code}try_files{/code} |
+| כתובות של תיקיות ({code}/w/{/code}) מחזירות 404 | ב-{code}try_files{/code} חסר {code}$uri/{/code} |
+| כל הסגנונות של התוספים נעלמו, הדפים נפתחים | ב-vhost יש {code}location ~ .*\.(js|css)?${/code} שקופץ לפני PHP; הוסיפו {code}^~ /plugin-assets/{/code} |
+| 500 עם {code}[nomen] [xxxxxxxx]{/code} ביומן | חפשו את המספר הזה ביומן השגיאות עם grep |
+| מפנה כל הזמן (302) אל {code}/nomen-install/{/code} | {code}config/installed.php{/code} לא נוצר; ההתקנה לא הסתיימה |
+| אף אחד לא יכול להיכנס | ה-pepper השתנה, או שמסד הנתונים ו-{code}installed.php{/code} לא תואמים |
+| סינית הופכת לסימני שאלה | חיבור מסד הנתונים אינו utf8mb4 |
+::end
+
+:: רשימת בדיקה
+
+::* [ ] root מצביע אל {code}public/{/code}
+::* [ ] {code}try_files{/code} כולל {code}$uri/{/code}; {code}/plugin-assets/{/code} ו-{code}/.well-known/{/code} מורשים לעבור
+::* [ ] בעלות הקבצים {code}www:www{/code}, 644; תיקיות כתיבה 775
+::* [ ] {code}APP_PEPPER{/code} הוא ערך אקראי ששמור במקום בטוח
+::* [ ] {code}APP_DEBUG{/code} כבוי
+::* [ ] SMTP מוגדר (או במפורש לא שולחים)
+::* [ ] {code}/api/version{/code} מחזיר תשובה
+::* [ ] סקריפט הגיבוי מחובר ללוח זמנים

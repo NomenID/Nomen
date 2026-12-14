@@ -1,0 +1,210 @@
+<h1>نصب</h1>
+
+دو روش نصب وجود دارد: جادوگر وب (پیشنهادی) و خط فرمان. پس از نصب، چند کار اجباری است؛ رد کردنشان مشکلاتی پنهان بر جا میگذارد.
+
+:: پیشنیازها
+
+::table
+| مورد | پیشنیاز | دستور بررسی |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| افزونهها | {code}openssl{/code}، {code}pdo_mysql{/code} یا {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| افزونههای اختیاری | {code}gd{/code}، {code}fileinfo{/code}، {code}curl{/code}، {code}redis{/code} | مانند بالا |
+| پایگاه داده | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| وبسرور | nginx (Apache هم جواب میدهد؛ نمونهها برای nginx است) | — |
+::end
+
+نبود افزونههای اختیاری باعث {b}تنزل{/b} میشود، نه خطا: بدون {code}gd{/code} بارگذاری آواتار به پر کردن لینک تبدیل میشود؛ بدون {code}fileinfo{/code} پسوند فایل تعیینکننده است؛
+بدون {code}redis{/code} نشستها و کش به فایلها برمیگردند. {code}php bin/nomen doctor{/code} امکانات فعلی را فهرست میکند.
+
+Argon2 هم اختیاری است: وقتی PHP با Argon2 ساخته نشده باشد، رمزها خودکار به bcrypt تغییر میکنند و یک خط
+{code}[SECURITY] پیکربندی درهمسازی رمز تنزل یافت{/code} در گزارش میآید. در میزبانهایی که حافظه محدودی دارند میتوانید
+{code}memory_cost{/code} را در {code}config/passwords.php{/code} روی 19456 (19 میبیبایت) تنظیم کنید و از Argon2id ادامه دهید.
+
+:: 1. قرار دادن فایلها
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<version>.zip -d nomenid
+::end
+
+{b}ریشه وب باید به {code}public/{/code} اشاره کند، نه به ریشه پروژه.{/b} اگر اشتباه اشاره کند، {code}config/{/code} و {code}data/{/code} هر دو قابل دانلود میشوند.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+بدون {code}try_files{/code} فقط صفحه اصلی باز میشود؛ بدون {code}/plugin-assets/{/code} همه استایلهای افزونهها از بین میروند؛ بدون {code}/.well-known/{/code} سند کشف OIDC خطای 404 میدهد.
+
+:: 2. مجوزها
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+فایلهای خارجشده از بسته انتشار اغلب 666 هستند؛ {b}باید 644 شوند{/b}، وگرنه پنل و اسکریپتها نمیتوانند آنها را تغییر دهند و ممکن است بهعنوان اجرایی تلقی شوند.
+
+:: 3. اجرای جادوگر نصب
+
+ریشه سایت را در مرورگر باز کنید؛ به {code}/nomen-install/{/code} با کد 302 هدایت میشود. مراحل:
+
+::# {b}بررسی محیط{/b}: افزونهها، مجوز نوشتن دایرکتوریها، نسخه PHP. اول موارد قرمز را درست کنید.
+::# {b}پایگاه داده{/b}: میزبان، نام پایگاه، حساب و رمز را وارد کنید. {b}برای این پایگاه از حساب اختصاصی خودش استفاده کنید، نه root{/b}.
+::# {b}اطلاعات سایت{/b}: نام سایت، آدرس (با {code}https://{/code} شروع میشود، بدون اسلش پایانی)، زبان پیشفرض و اینکه تغییر زبان مجاز باشد.
+   این مرحله کلید «آدرسهای کوتاه» را هم دارد — اگر سرور بازنویسی آدرس ندارد آن را خاموش کنید.
+::# {b}مدیر{/b}: حساب، ایمیل، رمز.
+::# {b}افزونهها{/b}: افزونههایی را که میخواهید فعال شوند علامت بزنید.
+::# {b}ایمیل{/b}: SMTP. میتواند خالی بماند و بعداً در پنل مدیریت تکمیل شود.
+::# {b}تأیید{/b}: یک بار مرور کنید و سپس روی نصب کلیک کنید.
+
+پس از نصب، {code}public/nomen-install/{/code} را حذف یا تغییر نام دهید (اختیاری، اما برای سایتهای عمومی توصیه میشود).
+
+:: 4. اجباری پس از نصب
+
+::: 1. تنظیم pepper
+
+::code env
+APP_PEPPER=<64 کاراکتر تصادفی>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}به محض وجود کاربران، pepper هرگز نباید تغییر کند{/b}: در همه درهمسازیهای رمز دخالت دارد — تغییرش همه را قفل میکند و راه برگشتی نیست.
+نصاب یکی تولید میکند، اما {b}هنگام مهاجرت سایت قدیمی از برنامه دیگر، مطمئن شوید که تنظیم شده است{/b}. اگر تنظیم نشده باشد، در گزارش خطا
+{code}[SECURITY] APP_PEPPER تنظیم نشده است{/code} میآید.
+
+::: 2. خاموش کردن اشکالزدایی
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. پیکربندی SMTP
+
+بدون آن هم کار میکند، فقط چیزی ارسال نمیشود (فعالسازی ثبتنام، بازیابی رمز و اطلاعرسانیها همگی بیصدا رد میشوند).
+
+::: 4. همهچیز را بررسی کنید
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://site-shoma.example/api/version
+::end
+
+{code}doctor{/code} اتصال پایگاه داده، مجوزهای دایرکتوری، pepper و افزونههای اختیاری را گزارش میدهد.
+
+افزونههایی مثل GeoIP و جستجو وابستگیهای اضافی میخواهند (geoip2 / mmdb، موتور جستجوی خارجی)؛ بدون آنها هم اجرا میشوند، فقط قابلیتها بیکار میچرخند؛
+روش نصبشان در {link:plugins/index.md|افزونههای رسمی} است.
+
+:: 5. نصب از خط فرمان
+
+جادوگر وب را نمیخواهید:
+
+::code bash
+php bin/nomen install
+::end
+
+همان سؤالها را تعاملی میپرسد. برای استقرار با اسکریپت مناسب است؛ پس از آن همان چهار کار بالا صادق است.
+
+:: 6. ارتقا
+
+از نسخه 1.9.1 به بعد {code}bin/nomen deploy{/code} پیشنهاد میشود: قواعد مشترکی با بهروزرسانی خودکار دارد — اول شبیهسازی، بعد از تأیید پشتیبانگیری خودکار، رد کردن فایلهای خصوصی سایت و اجرای مهاجرتها.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<version>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<version>.zip
+::end
+
+جایگزینی دستی:
+
+::code bash
+# 1. پشتیبانگیری
+mysqldump --single-transaction -u<کاربر> -p <پایگاه> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. فایلها را جایگزین کنید، بهجز اینها
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini (با chattr +i قفل شده)
+#    config/autoupdate.php (اگر منبع بهروزرسانی / پشتیبانها / زمانبندی را تغییر دادهاید)
+#
+#    فهرستهای enabled در plugins.php و skins.php پیکربندی سایت هستند، نه قالب بسته —
+#    اگر بسته رویشان را بنویسد، افزونهها / پوستههای فعال شما به پیشفرض برمیگردند.
+
+# 3. مهاجرت
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. بررسی
+curl -s https://site-shoma.example/api/version
+::end
+
+سایت میتواند خودش هم {link:ops/auto-update.md|بهروزرسانی خودکار} را اجرا کند: اول از پایگاه داده و فایلها پشتیبان میگیرد، بعد رویشان مینویسد، مهاجرت میکند و دوباره سر میزند.
+
+جزئیات ارتقا و «چه چیزی تغییر ناسازگار محسوب میشود» در {link:internals/compatibility.md|سازگاری و ارتقاها} است.
+
+:: 7. اجرای یک نمونه محلی
+
+بدون nginx هم اجرا میشود؛ سرور داخلی PHP کافی است:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} از {code}try_files{/code} nginx شبیهسازی میکند:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// سرور داخلی PHP برای آدرسهای دارای پسوند، SCRIPT_NAME را روی خود مسیر درخواستی میگذارد؛
+// در nginx واقعی /index.php است. بدون این اصلاح، /plugin-assets/*.css و /sitemap.xml خطای 404 میدهند.
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: عیبیابی
+
+::table
+| نشانه | علت |
+| --- | --- |
+| همه صفحهها 404 و فقط صفحه اصلی باز میشود | {code}try_files{/code} وجود ندارد |
+| آدرسهای دایرکتوری ({code}/w/{/code}) 404 میدهند | {code}try_files{/code} فاقد {code}$uri/{/code} است |
+| همه استایلهای افزونهها از بین میروند، صفحهها باز میشوند | در vhost یک {code}location ~ .*\.(js|css)?${/code} جلوتر از PHP میگیرد؛ {code}^~ /plugin-assets/{/code} را اضافه کنید |
+| خطای 500 با {code}[nomen] [xxxxxxxx]{/code} در گزارش | با این شماره در گزارش خطا grep بگیرید |
+| مدام به {code}/nomen-install/{/code} هدایت میشود | {code}config/installed.php{/code} ساخته نشده؛ نصب کامل نشده است |
+| هیچکس نمیتواند وارد شود | pepper تغییر کرده، یا پایگاه داده و {code}installed.php{/code} همخوان نیستند |
+| چینیها علامت سؤال میشوند | اتصال پایگاه داده utf8mb4 نیست |
+::end
+
+:: فهرست بررسی
+
+::* [ ] ریشه به {code}public/{/code} اشاره میکند
+::* [ ] {code}try_files{/code} شامل {code}$uri/{/code} است؛ {code}/plugin-assets/{/code} و {code}/.well-known/{/code} عبور میکنند
+::* [ ] مالک فایلها {code}www:www{/code}، 644؛ دایرکتوریهای قابل نوشتن 775
+::* [ ] {code}APP_PEPPER{/code} مقدار تصادفی است و در جای امن نگهداری میشود
+::* [ ] {code}APP_DEBUG{/code} خاموش است
+::* [ ] SMTP پیکربندی شده (یا تصمیم صریح به عدم ارسال ایمیل)
+::* [ ] {code}/api/version{/code} پاسخ میدهد
+::* [ ] اسکریپت پشتیبانگیری زمانبندی شده

@@ -1,0 +1,68 @@
+<h1>GeoIP: איתור מיקום לפי IP</h1>
+
+עמוד ההרשמה ממלא מראש את המדינה לפי ה-IP, ויומן הפעילות מציג את מיקום הכניסה. נעשה שימוש במאגר GeoLite2 של MaxMind; {b}גם את המאגר וגם את התלות של PHP צריך להתקין לבד{/b} —
+הם לא נכללים בחבילת הגרסה.
+
+:: התקנה
+
+מגיע עם החבילה ומופעל כברירת מחדל, אבל {b}בלי התלות הוא לא עושה כלום{/b}:
+
+::* {code}class_exists(\GeoIp2\Database\Reader::class){/code} הוא false → מוצג רק «המאגר לא מותקן», בלי שגיאה.
+::* קובץ mmdb לא קיים → כמו לעיל.
+
+אז «התקנתי אבל שום דבר לא קורה» היא התנהגות נורמלית, לא תקלה.
+
+:: התקנת התלות
+
+::code bash
+cd /www/wwwroot/<站点>
+composer require geoip2/geoip2:^3.4
+::end
+
+::* {b}אל תתקינו 2.x{/b}: ב-2.x, כשהערך של {code}names{/code} הוא null, נזרק {code}TypeError{/code} וזה קורס ישר.
+::* עם מראה מקומית זה הרבה יותר מהיר: {code}composer config repos.packagist composer https://mirrors.tencent.com/composer/{/code}.
+::* {b}אתרים שאין בהם composer{/b}: הורידו את שלוש החבילות {code}geoip2/geoip2{/code}, {code}maxmind-db/reader{/code} ו-{code}maxmind/web-service-common{/code} מ-GitHub
+  ושימו אותן ידנית בתוך {code}vendor/{/code}, או פשוט אל תתקינו את התוסף הזה — הוא לא הכרחי.
+
+אחר כך הורידו את המאגר (נדרש חשבון MaxMind; GeoLite2 חינמי):
+
+::code bash
+mkdir -p data
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<你的key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+::end
+
+{b}שימו אותו ב-{code}data/{/code}{/b} (זה המיקום כברירת מחדל), לא ב-{code}public/{/code} — אלה נתונים בתשלום, ואסור שיהיו זמינים להורדה פומבית.
+
+:: בדיקת המצב
+
+מנהלים נכנסים אל {code}/special/geoip{/code}: מוצגת רשימה של האם ספריית PHP קיימת, נתיב ה-mmdb, גודל הקובץ, גרסת המאגר ותאריך זכויות היוצרים.
+
+:: מה הוא משנה בפועל
+
+::table
+| התנהגות | תיאור |
+| --- | --- |
+| מילוי מדינה בעמוד ההרשמה | משפיע רק על אתרים עם התכונה האופציונלית {code}country{/code} ({code}features.country{/code}) |
+| הצגת מיקום ביומן הפעילות | מוסיף עמודת מדינה / עיר לרשומות הכניסה |
+| לא חוסם כניסה | חיפוש שנכשל פשוט נשאר ריק; מאגר שבור לא נועל אף אחד בחוץ |
+::end
+
+{b}הוא לא משנה את שדה המדינה של החשבון{/b} — משתמשים עדיין יכולים לשנות אותו ידנית; המילוי מראש הוא רק נוחות.
+
+:: מלכודות
+
+::* {b}עדכנו את המאגר באופן קבוע{/b}. GeoLite2 מתעדכן מדי שבוע; אם עוזבים אותו, איתור ברמת עיר מתחיל לסטות אחרי חצי שנה. כתבו cron שמושך אותו מדי חודש.
+::* {b}כשה-IP עובר דרך CDN, כל הכתובות הן של ה-CDN{/b}. אם Cloudflare נמצא מול האתר, חייבים להגדיר {code}real_ip_header CF-Connecting-IP{/code},
+  אחרת כל המבקרים יוצגו במיקום מרכז הנתונים של Cloudflare.
+::* {b}IPv6{/b}: ה-mmdb תומך בו, אבל עמודת {code}ip_address{/code} בטבלת היומן היא {code}varchar(45){/code} — אל תשנו אותה ל-15.
+::* {b}פרטיות{/b}: איתור לפי IP נחשב למידע אישי בחלק מתחומי השיפוט; הזכירו זאת במדיניות הפרטיות.
+
+:: רשימת בדיקה
+
+::* [ ] {code}composer require geoip2/geoip2:^3.4{/code} הופעל
+::* [ ] {code}data/GeoLite2-City.mmdb{/code} קיים ואינו 0 בתים
+::* [ ] {code}/special/geoip{/code} מציג «מוכן»
+::* [ ] ה-CDN מעביר את ה-IP האמיתי
+::* [ ] יש דרך לעדכן את המאגר באופן קבוע

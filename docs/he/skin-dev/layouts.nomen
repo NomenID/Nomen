@@ -1,0 +1,188 @@
+<h1>פריסה</h1>
+
+הפריסה היא המעטפת של הדף: {code}<html>{/code}, head, הדר, פוטר וסקריפטים. תבנית הליבה אחראית רק על גוף התוכן; {code}Response::view(){/code} מרנדר את הגוף למחרוזת, מכניס אותה אל {code}$content{/code}, ואז {code}require{/code} את הפריסה.
+
+שלוש הפריסות שונות זו מזו באחריות שלהן וגם באופן הכתיבה:
+
+::table
+| פריסה | מאפיינים |
+| --- | --- |
+| {code}default{/code} | פלט PHP מלא: ניווט בהדר, פוטר, מגירת מובייל וסקריפטים — הכל כאן |
+| {code}app{/code} | רק נקודת הרכבה ומשאבים; מעטפת הממשק מורנדרת על־ידי רכיבי הפרונטאנד |
+| {code}admin-app{/code} | כמו למעלה, עבור האזור הניהולי |
+::end
+
+:: פריסת default
+
+המבנה הבסיסי של גרסת השלד ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: ארבע השורות שאסור לשכוח
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} אחראי על פליטת ה־meta של הליבה — generator / גרסה / סקין / שפה — וגם על תוכן ה־head של התוספים. אם תשמיטו אותו, התגיות האלה ייעלמו.
+::* {code}body.start{/code} / {code}body.end{/code} הם המקומות שבהם תוספים מוסיפים סקריפטים ושכבות־על.
+::* הפרמטר השלישי הוא שם הפריסה ({code}default{/code} / {code}app{/code} / {code}admin{/code}); תוספים משתמשים בו כדי להבחין: "את השורה הזו אני מוסיף רק בפריסת app".
+
+{code}Csrf::field(){/code} פולט שדה CSRF נסתר גלובלי; סקריפטי הפרונטאנד שולפים ממנו את ה־token. {b}אל תוותרו עליו.{/b}
+
+::: אילו משתנים זמינים
+
+::table
+| משתנה | הסבר |
+| --- | --- |
+| {code}$content{/code} | גוף הדף — חובה לפלוט אותו |
+| {code}$title{/code} | כותרת הדף, אולי לא הוגדרה |
+| {code}$extraCss{/code} | מערך כתובות סגנון נוספות, אולי אין |
+| {code}$extraJs{/code} | כתובות סקריפטים נוספים, אולי אין |
+::end
+
+הרכבת {code}$title{/code} זהה לזו של הליבה:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: ניווט
+
+פריטי הניווט מסופקים על־ידי {code}Nav::items($userId){/code}; גם הליבה וגם תוספים מוסיפים אליהם — אל תקבעו אותם בקוד בתוך הפריסה:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+לכל פריט יש {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code}. {code}key{/code} משמש לטיפול מיוחד (למשל {code}notifications{/code} כדי להוסיף ספירת הודעות שלא נקראו).
+
+::: פוטר
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+הוא מחפש קודם את {code}config/footer.php{/code} (מה שמנהל האתר הגדיר), ואם אין, משתמש ב־{code}partials/footer.php{/code} של הסקין הנוכחי. לכן {b}הסקין צריך לכלול {code}partials/footer.php{/code}{/b} — אחרת הפוטר יהיה ריק כשהמנהל לא הגדיר כלום.
+
+המשתנים הזמינים בתוך הקטע: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}.
+
+::: שפה ו־RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+שפות RTL צריכות לטעון סגנון מראה:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+בורר השפה מופיע רק כשהחלפת שפה מותרת:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: מגירת מובייל
+
+{code}_mobile_menu{/code} הוא קטע של הליבה; סקין יכול לעקוף אותו. השימוש:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+אם לא רוצים מגירה, פשוט לא פולטים אותה; אין שום מקום אחר בליבה שתלוי בה.
+
+::: החלפת ערכת נושא
+
+ב־{code}app.js{/code} של הליבה יש {code}toggleTheme(){/code}; הוסיפו כפתור בפריסה וזה עובד:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+הימנעו מהבהוב בטעינה הראשונית: הגדירו את {code}data-theme{/code} עם סקריפט מוטבע לפני ה־CSS (השלד והסקין הרשמי כוללים את הקטע הזה — פשוט העתיקו).
+
+:: פריסות app / admin-app
+
+שתי אלה פולטות רק את שלד המסמך והמשאבים; הממשק מורנדר בפרונטאנד:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} מוצא את שם הקובץ עם ה־hash הנכון מתוך תוצרי הבנייה — אל תכתבו ביד {code}/assets/dist/app-xxxx.js{/code}.
+::* בגרסה הניהולית החליפו ל־{code}src/entries/admin.js{/code} והוסיפו את {code}admin.css{/code} אל ה־head.
+::* בשני הדפים האלה {b}אל{/b} תפלוטו הדר ופוטר PHP — רכיבי ה־Vue מציירים אותם בעצמם; ניווט כפול יוצר שכבות כפולות.
+::* הוסיפו {code}<meta name="robots" content="noindex">{/code} — דפים אחרי התחברות לא צריכים להופיע באינדקס.
+
+:: רשימת בדיקה
+
+::* [ ] שלוש הפריסות קיימות
+::* [ ] שלושת ה־hooks {code}layout.*{/code} נקראו, והפרמטר השלישי כתוב נכון
+::* [ ] {code}$content{/code} פולט
+::* [ ] {code}Csrf::field(){/code} לפני {code}</body>{/code}
+::* [ ] {code}Footer::render(){/code} נקרא, ו־{code}partials/footer.php{/code} קיים
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} עברו בלולאה ופולטו (כך נטענים משאבי התוספים)
+::* [ ] סגנון ה־RTL מחובר
+::* [ ] בנייד הניווט לא נדחס למקשה אחת

@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Nomen هم OAuth 2.0 و هم OpenID Connect ارائه می‌دهد. چیزی که طرف متصل دریافت می‌کند «این کاربر کیست» است، بدون هیچ دادهٔ دیگری از سایت:
+
+::* فقط به هویت نیاز دارید و می‌خواهید خودتان {code}/api/userinfo{/code} را فراخوانی کنید: از جریان کد مجوز OAuth 2.0 استفاده کنید.
+::* کلاینت‌های استاندارد OIDC: سند کشف را بخوانید و هویت را مستقیماً از {code}id_token{/code} بگیرید، بدون فراخوانی دوبارهٔ یک رابط.
+
+{b}نیازی به کلید ندارد{/b}: تا زمانی که PHP افزونهٔ openssl را داشته باشد همیشه در دسترس است؛ بدون openssl فقط OAuth معمولی ارائه می‌شود و هیچ {code}id_token{/code} صادر نمی‌شود.
+
+:: ابتدا یک اپ بسازید
+
+در بخش «اپ‌ها»ی پنل مدیریت یک اپ بسازید، یا در پلتفرم باز (با نصب {code}open-platform{/code}) بگذارید توسعه‌دهندگان خودشان بسازند. دو چیز باید پر شود:
+
+::table
+| فیلد | توضیح |
+| --- | --- |
+| آدرس بازگشت | کد مجوز به کجا فرستاده می‌شود. {b}باید بایت‌به‌بایت یکسان باشد{/b}، حتی یک اسلش اضافه هم درست نیست |
+| scope | محدوده‌های مجاز را تیک بزنید |
+::end
+
+بعد از ساخت {code}client_id{/code} و {code}client_secret{/code} را می‌گیرید. {b}secret فقط یک بار نمایش داده می‌شود{/b}؛ اگر گم شد فقط می‌توانید بازنشانی کنید. اپ‌هایی که PKCE لازم دارند می‌توانند روی اپ گزینهٔ «اجبار PKCE» را تیک بزنند ({code}oauth_clients.pkce_required{/code}).
+
+CaelLabID یکی از همین نمونه‌هاست؛ پلتفرم باز آن در {url:https://id.caellab.com/open|https://id.caellab.com/open} است؛ سایر نمونه‌های Nomen دامنهٔ مثال‌ها را با دامنهٔ خودشان عوض می‌کنند.
+
+:: محدوده‌ها و ریسک‌ها
+
+صفحهٔ مجوز بر اساس سطح ریسک چیده شده است: محدوده‌های کم‌ریسک به‌طور پیش‌فرض تیک دارند، متوسط و پرریسک تیک ندارند و کاربر باید خودش تیک بزند؛ اگر متوسط یا پرریسک تیک بخورد، قبل از ارسال دوباره یک تأییدیه پاپ‌آپ می‌آید.
+
+::table
+| scope | ریسک | چه چیزی می‌دهد |
+| --- | --- | --- |
+| {code}openid{/code} | کم | همیشه داده می‌شود، فقط {code}sub{/code} |
+| {code}profile{/code} | کم | نام کاربری، نام نمایشی، آواتار |
+| {code}email{/code} | متوسط | ایمیل تأییدشده |
+| {code}gender{/code} | متوسط | جنسیت |
+| {code}birthdate{/code} | متوسط | تاریخ تولد، {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | زیاد | به نمایندگی از کاربر کلید Bot صادر می‌کند؛ کلیدها می‌توانند به نمایندگی از او بنویسند |
+::end
+
+سطوح در {code}scope_risks{/code} داخل {code}config/app.php{/code} تغییر می‌کنند و فقط {code}low{/code} / {code}medium{/code} / {code}high{/code} پذیرفته می‌شوند؛ محدوده‌هایی که افزونه‌ها اضافه می‌کنند اگر ریسکی اعلام نکنند {code}high{/code} حساب می‌شوند. اگر بعد از تغییر، فهرست scopeهای سند کشف به‌روز نشد، مشکل همین‌جاست.
+
+در سایت‌هایی که {code}quick-central-login{/code} نصب است، اپ‌های طرف اول کل صفحهٔ تأیید را رد می‌کنند — این بر اساس «این اپ مال خودِ این سایت است» طراحی شده؛ تنها سرنخ سمت کاربر، {code}spicallogin{/code} داخل بازگشت است.
+
+:: نقاط پایانی
+
+::table
+| آدرس | کاربرد |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | سند کشف: نقاط پایانی، scopeها، الگوریتم‌های امضا؛ کلاینت‌های استاندارد معمولاً فقط همین را می‌خوانند |
+| {code}/oidc/jwks.json{/code} | کلیدهای عمومی امضای {code}id_token{/code} (RS256)، همراه {code}kid{/code} |
+| {code}/oauth/authorize{/code} | صفحهٔ مجوز (مشترک بین OAuth و OIDC) |
+| {code}/oauth/token{/code} | تبدیل کد مجوز به توکن، تازه‌سازی توکن |
+| {code}/api/userinfo{/code} | خواندن اطلاعات کاربر (Bearer) |
+| {code}/api/token-info{/code} | بررسی معتبر بودن توکن |
+| {code}/oauth/revoke{/code} | ابطال توکن |
+::end
+
+{code}issuer{/code} سند کشف از {code}base_url{/code} گرفته می‌شود؛ طرف متصل {code}iss{/code} را بر اساس آن اعتبارسنجی می‌کند.
+
+{b}nginx باید {code}/.well-known/{/code} را عبور دهد{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+علامت این نقص: «سند کشف 404 می‌دهد ولی بقیهٔ نقاط پایانی کار می‌کنند» — به‌راحتی با «OIDC پیاده‌سازی نشده» اشتباه گرفته می‌شود.
+
+:: جریان کد مجوز
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+بعد از تأیید کاربر، به این‌جا بازگردانده می‌شود:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}{code}state{/code} باید اعتبارسنجی شود{/b}، وگرنه CSRF است.
+::* {b}{code}spicallogin{/code} فقط نشانهٔ «ورود سریع» است{/b}؛ مقدارش را مقایسه نکنید (در سایت‌ها فرق دارد)، هر جا دیدید فقط به‌عنوان سرنخ در نظر بگیرید.
+::* {code}code{/code} {b}۱۰ دقیقه{/b} اعتبار دارد و بعد از یک بار استفاده فوراً باطل می‌شود.
+
+تبدیل به توکن:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+همچنین می‌توانید {code}client_id{/code} / {code}client_secret{/code} را در فرم بگذارید؛ هر دو حالت پشتیبانی می‌شود. پاسخ:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: توکن‌ها
+
+::table
+| نوع | اعتبار |
+| --- | --- |
+| کد مجوز | ۱۰ دقیقه |
+| access_token | ۱ ساعت |
+| refresh_token | ۱۸۰ روز؛ {b}با یک بار تازه‌سازی، قبلی فوراً باطل می‌شود{/b} |
+::end
+
+توکن‌ها فقط به‌صورت هش ذخیره می‌شوند؛ بعد از صدور، حتی خود سایت هم متن اصلی را نمی‌بیند. ابطال با {code}POST /oauth/revoke{/code} ({code}token{/code} + به‌صورت اختیاری {code}token_type_hint=access_token|refresh_token{/code}) است و همیشه 200 برمی‌گرداند.
+
+موقع تازه‌سازی، اعتبار {code}refresh_token{/code} جدید دوباره از ۱۸۰ روز حساب می‌شود.
+
+:: id_token
+
+{code}id_token{/code} یک JWT امضاشده با RS256 است که {code}kid{/code} آن با JWKS متناظر است.
+
+::table
+| claim | کی وجود دارد | توضیح |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | همیشه | {code}aud{/code} همان client_id است؛ {code}exp{/code} از {code}access_token_ttl{/code} پیروی می‌کند |
+| {code}nonce{/code} | وقتی درخواست مجوز {code}nonce{/code} داشته باشد | همان‌طور که هست نوشته می‌شود؛ کلاینت خودش مقایسه می‌کند |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | وقتی scope شامل {code}profile{/code} باشد | {code}picture{/code} آدرس مطلق است |
+| {code}email{/code} / {code}email_verified{/code} | وقتی scope شامل {code}email{/code} باشد |  |
+| {code}gender{/code} | وقتی scope شامل {code}gender{/code} باشد | مقدارها را {code}config/genders.php{/code} تعیین می‌کند |
+| {code}birthdate{/code} | وقتی scope شامل {code}birthdate{/code} باشد | {code}YYYY-MM-DD{/code}؛ اگر پر نشود این claim صادر نمی‌شود |
+::end
+
+{b}{code}sub{/code} در سطح اپ است{/b}: یک نفر در اپ‌های مختلف {code}sub{/code} متفاوت می‌گیرد و همان مقداری است که {code}/api/userinfo{/code} برمی‌گرداند. برای مرتبط‌کردن بین اپ‌ها باید از راه دیگری استفاده کنید.
+
+موقع تازه‌سازی توکن، {code}id_token{/code} دوباره صادر می‌شود ولی {code}nonce{/code} دیگر نوشته نمی‌شود (استاندارد فقط در مرحلهٔ کد مجوز آن را می‌خواهد).
+
+:: کلیدهای امضا
+
+در اولین استفاده یک RSA 2048 تولید می‌شود و در {code}data/oidc-key.json{/code} ذخیره می‌شود (0600، نه وارد مخزن می‌شود نه وارد بستهٔ انتشار).
+
+::* {b}حذف این فایل یعنی تعویض کلید{/b}: طرف‌های متصلی که JWKS را کش کرده‌اند باید دوباره بگیرندش و هر id_token صادرشدهٔ قبلی در اعتبارسنجی رد می‌شود.
+::* اشتراک‌گذاری کلید بین چند ماشین مستلزم اشتراک‌گذاری {code}data/{/code} است.
+::* بدون openssl، {code}jwks.json{/code} فهرست خالی برمی‌گرداند و {code}/oauth/token{/code} هیچ {code}id_token{/code} صادر نمی‌کند؛ بقیهٔ جریان عادی کار می‌کند.
+
+:: اعتبارسنجی id_token
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}فقط payload را نخوانید و امضا را چک نکنید{/b}: {code}id_token{/code} یک JWT است و payload آن base64 است — هرکسی می‌تواند تغییرش دهد.
+
+:: اطلاعات کاربر
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+فیلدها بر اساس scope داده می‌شوند: {code}openid{/code} می‌دهد {code}sub{/code}؛ {code}profile{/code} می‌دهد {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}؛ {code}email{/code} می‌دهد {code}email{/code} / {code}email_verified{/code}؛
+{code}gender{/code} می‌دهد {code}gender{/code}؛ {code}birthdate{/code} می‌دهد {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). وقتی دو مورد آخر پر نشوند {code}null{/code} برمی‌گردد و طرف متصل می‌تواند بر این اساس مقادیر قدیمی را پاک کند.
+
+::* {b}{code}avatar{/code} ممکن است مسیر نسبی داخل سایت باشد{/b}؛ قبل از استفاده، آدرس سایت را جلویش بگذارید.
+::* {b}{code}sub{/code} در سطح اپ است{/b}؛ برای شناختن یک نفر بین اپ‌های مختلف از آن استفاده نکنید.
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| شکل | توکن امضاشدهٔ یک‌بارمصرف | هر بار باید با Bearer فراخوانی شود |
+| {code}picture{/code} | آدرس مطلق | {code}avatar{/code} مسیر نسبی داخل سایت است |
+| سفارشی‌سازی claim | هوک {code}oidc.claims{/code} | هوک {code}userinfo.claims{/code} |
+::end
+
+این دو هوک به هم ربطی ندارند: {code}oidc.claims{/code} فقط روی id_token اثر می‌گذارد.
+
+:: محدودیت نرخ
+
+::table
+| نقطهٔ پایانی | محدودیت (به‌ازای IP درخواست‌دهنده) |
+| --- | --- |
+| {code}/oauth/token{/code} | ۳۰ بار در دقیقه |
+| {code}/api/userinfo{/code} | ۶۰ بار در دقیقه |
+| {code}/api/token-info{/code} | ۳۰ بار در دقیقه |
+::end
+
+اگر از حد بگذرد 429 برمی‌گردد و هدر پاسخ {code}Retry-After{/code} دارد. {b}در فراخوانی‌های بین سرورها برای هر کاربر توکن عوض نکنید{/b}؛ access_token را تا انقضا کش کنید.
+
+:: خطاها
+
+قالب یکسان:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | دلایل رایج |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret اشتباه، یا روش احراز هویت درست نیست |
+| {code}invalid_grant{/code} | کد منقضی شده، استفاده شده، یا redirect_uri یکسان نیست |
+| {code}invalid_request{/code} | پارامتر کم است یا {code}response_type{/code} اشتباه است |
+| {code}invalid_scope{/code} | scope تیک‌نخورده درخواست شده است |
+| {code}rate_limited{/code} | محدودیت نرخ فعال شده |
+::end
+
+یکسان‌نبودن {code}redirect_uri{/code} رایج‌ترین نوع است. هنگام اشکال‌زدایی، هر دو آدرس را چاپ کنید و کاراکتر‌به‌کاراکتر مقایسه کنید؛ به اسلش انتهایی، http/https و شمارهٔ پورت دقت کنید.
+
+:: تست
+
+بدون حساب واقعی هم بخش بزرگی قابل بررسی است:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+اگر ساختار درست باشد و {code}kid{/code} با کلید عمومی بخواند، زنجیرهٔ امضا سالم است. برای ورود واقعی همچنان باید کاربر مجوز را تأیید کند (شاید به‌علاوهٔ تأیید دومرحله‌ای).
+
+:: دام‌ها
+
+::* {b}پروکسی معکوس فقط {code}/oauth/*{/code} را عبور می‌دهد{/b}: سند کشف 404 می‌دهد.
+::* {b}Cloudflare روی {code}/.well-known/*{/code} کش گذاشته{/b}: بعد از چرخش کلید، طرف متصل هنوز قدیمی را می‌گیرد. به این مسیر کش کوتاه بدهید.
+::* {b}{code}iss{/code} و {code}base_url{/code} یکسان نیستند{/b}: دامنه عوض شده ولی {code}base_url{/code} عوض نشده؛ بنابراین اعتبارسنجی {code}iss{/code} همهٔ طرف‌های متصل شکست می‌خورد.
+::* {b}مجوزهای فایل کلید خصوصی{/b}: {code}data/oidc-key.json{/code} باید 0600 باشد و مالکش {code}www{/code}.
+::* {b}یک اسلش اضافه در {code}redirect_uri{/code}{/b}: موقع تبدیل کد مجوز به توکن بلافاصله {code}invalid_grant{/code} می‌آید.
+
+:: فهرست بررسی
+
+::* [ ] سند کشف 200 برمی‌گرداند و {code}issuer{/code} آدرس درست است
+::* [ ] {code}jwks.json{/code} دارای {code}kid{/code} است
+::* [ ] nginx {code}/.well-known/{/code} را عبور می‌دهد
+::* [ ] {code}data/oidc-key.json{/code} در پشتیبان‌گیری هست
+::* [ ] {code}state{/code} اعتبارسنجی شده است
+::* [ ] امضا بررسی شده و {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code} اعتبارسنجی شده‌اند
+::* [ ] {code}sub{/code} به‌عنوان کلید اصلی کاربر استفاده می‌شود، نه ایمیل
+::* [ ] {code}refresh_token{/code} ذخیره شده و «باطل‌شدن قبلی» مدیریت می‌شود
+::* [ ] توکن‌ها تا انقضا کش می‌شوند، نه اینکه در هر درخواست عوض شوند

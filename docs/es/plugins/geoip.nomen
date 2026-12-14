@@ -1,0 +1,68 @@
+<h1>GeoIP: consultar la ubicación por IP</h1>
+
+La página de registro rellena el país según la IP y el registro de actividad muestra la ubicación de inicio de sesión. Usa la base de datos GeoLite2 de MaxMind; {b}tanto la base de datos como la dependencia de PHP debes instalarlas tú mismo{/b} —
+no van en el paquete de la versión.
+
+:: Instalación
+
+Viene incluido con el paquete y está habilitado por defecto, pero {b}sin la dependencia no hace nada{/b}:
+
+::* {code}class_exists(\GeoIp2\Database\Reader::class){/code} es false → solo muestra «base de datos no instalada», sin errores.
+::* El archivo mmdb no existe → igual que arriba.
+
+Así que «instalado pero no pasa nada» es un comportamiento normal, no una avería.
+
+:: Instalar la dependencia
+
+::code bash
+cd /www/wwwroot/<站点>
+composer require geoip2/geoip2:^3.4
+::end
+
+::* {b}No instales 2.x{/b}: en 2.x, cuando {code}names{/code} es null, lanza un {code}TypeError{/code} y falla directamente.
+::* Con un mirror local va mucho más rápido: {code}composer config repos.packagist composer https://mirrors.tencent.com/composer/{/code}.
+::* {b}Sitios sin composer{/b}: descarga los tres paquetes {code}geoip2/geoip2{/code}, {code}maxmind-db/reader{/code} y {code}maxmind/web-service-common{/code} desde GitHub
+  y colócalos a mano en {code}vendor/{/code}, o simplemente no instales este plugin — no es imprescindible.
+
+Después descarga la base de datos (se necesita cuenta de MaxMind; GeoLite2 es gratis):
+
+::code bash
+mkdir -p data
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<你的key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+::end
+
+{b}Ponla en {code}data/{/code}{/b} (es la ubicación por defecto), no en {code}public/{/code} — son datos de pago y no deberían poder descargarse públicamente.
+
+:: Ver el estado
+
+Los administradores visitan {code}/special/geoip{/code}: lista si la biblioteca PHP está presente, la ruta del mmdb, el tamaño del archivo, la versión de la base de datos y la fecha de copyright.
+
+:: Qué cambia concretamente
+
+::table
+| Comportamiento | Descripción |
+| --- | --- |
+| Rellenar el país en el registro | Solo afecta a sitios con la función opcional {code}country{/code} ({code}features.country{/code}) |
+| Mostrar ubicación en el registro de actividad | Añade una columna de país / ciudad a los registros de inicio de sesión |
+| No bloquea el inicio de sesión | Si la consulta falla, queda vacío; una base de datos rota no deja fuera a nadie |
+::end
+
+{b}No cambia el campo de país de la cuenta{/b} — los usuarios aún pueden modificarlo a mano; el autocompletado es solo comodidad.
+
+:: Trampas
+
+::* {b}Mantén la base de datos actualizada{/b}. GeoLite2 se actualiza semanalmente; si la dejas de lado, la ubicación a nivel de ciudad se desvía al cabo de seis meses. Escribe un cron que la descargue cada mes.
+::* {b}Cuando la IP pasa por una CDN, todas las direcciones son de la CDN{/b}. Si hay Cloudflare delante, debes configurar {code}real_ip_header CF-Connecting-IP{/code},
+  si no, todos los visitantes aparecerán en la ubicación del centro de datos de Cloudflare.
+::* {b}IPv6{/b}: la mmdb lo soporta, pero la columna {code}ip_address{/code} de la tabla de registros es {code}varchar(45){/code} — no la cambies a 15.
+::* {b}Privacidad{/b}: la geolocalización por IP cuenta como dato personal en algunas jurisdicciones; menciónalo en la política de privacidad.
+
+:: Lista de verificación
+
+::* [ ] Se ejecutó {code}composer require geoip2/geoip2:^3.4{/code}
+::* [ ] {code}data/GeoLite2-City.mmdb{/code} existe y no tiene 0 bytes
+::* [ ] {code}/special/geoip{/code} muestra «Listo»
+::* [ ] La CDN pasa la IP real
+::* [ ] Hay una forma de actualizar la base de datos periódicamente

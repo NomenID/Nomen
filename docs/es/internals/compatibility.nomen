@@ -1,0 +1,157 @@
+<h1>Compatibilidad y actualización</h1>
+
+:: Dónde está el número de versión
+
+Solo en un lugar: la clave {code}version{/code} en {code}config/app.php{/code}. {code}build-dist.php{/code} toma de ahí el nombre del paquete, {code}/special/version{/code} lo muestra
+y {code}/api/version{/code} lo informa.
+
+{code}/api/version{/code} {b}informa solo de la versión que realmente corre en este sitio{/b} (el sufijo {code}+qb{/code} de quickbuild también se devuelve tal cual); ya no se divide en dos niveles: «última versión oficial / versión del sitio».
+
+Para saber si hay una versión nueva, mira la fuente de lanzamientos: el sitio oficial ofrece {code}/official-api/releases/latest{/code} a través del plugin {code}official{/code} (que lee {code}data/releases.json{/code});
+los sitios normales no tienen este endpoint por defecto, solo si apuntas {code}feed{/code} a la dirección oficial en {code}config/autoupdate.php{/code}. La fuente de lanzamientos incluye la dirección de descarga, SHA-256, la prioridad
+y la versión mínima soportada.
+
+:: Procedimiento de actualización
+
+Lo más seguro es dejar que el propio programa instale — conoce los archivos privados del sitio, hace su propia copia de seguridad y ejecuta sus propias migraciones:
+
+::code bash
+# 1. 备份（库 + 文件），备份别放 web root
+mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
+
+# 2. 装包：先预演，再执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+
+# 3. 验版本
+curl -s https://<域名>/api/version
+::end
+
+{code}deploy{/code} y la actualización automática usan el mismo {code}UpdatePackage{/code}: las mismas reglas, el mismo ensayo, la misma copia de seguridad de archivos.
+La lista «omitidos» que imprime {code}--dry-run{/code} son justo las cosas propias del sitio; no se toca ni un byte.
+
+{code}upgrade{/code} hace cuatro cosas: ejecutar las migraciones del núcleo, rellenar UNID (en lotes de 500 líneas), actualizar el registro de versión y limpiar la caché temporal.
+{b}No modifica{/b} nada dentro de {code}config/{/code} ni toca los plugins.
+
+Los plugins se ejecutan por separado:
+
+::code bash
+php bin/nomen plugins migrate
+::end
+
+::: Al reemplazar archivos a mano
+
+No copies la lista de exclusiones a mano; genérala con un comando:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+La salida es una línea de argumentos rsync lista para usar; las reglas comparten la misma fuente que la lógica de instalación de paquetes.
+
+:: Los archivos en tres categorías
+
+Al instalar un paquete, cada archivo se trata según tres categorías; las reglas se escriben en un solo lugar, en {code}src/PackageRules.php{/code}:
+
+::table
+| Categoría | Ejemplos | Al instalar el paquete |
+| --- | --- | --- |
+| Privado del sitio | {code}.env{/code}, {code}config/installed.php{/code}, {code}config/plugins.php{/code}, {code}config/skins.php{/code}, {code}data/{/code}, {code}config/plugins/{/code}, directorio de subidas, {code}public/.user.ini{/code} | ni se sobrescribe ni se borra |
+| Se conserva si existe | {code}vendor/{/code}, {code}composer.json{/code}, {code}composer.lock{/code}, otros archivos bajo {code}config/{/code} salvo {code}app.php{/code}, {code}public/assets/brand/{/code} | se añade lo que falta, lo existente no se toca |
+| Archivos del programa | {code}src/{/code}, {code}controllers/{/code}, {code}templates/{/code}, {code}locales/{/code}, {code}public/{/code}, {code}plugins/{/code}, {code}skins/{/code}… | se sobrescriben; lo que la versión nueva ya no necesita se borra según la lista |
+::end
+
+{code}config/app.php{/code} es la única excepción: sigue a la versión nueva; a través de él se distribuyen el número de versión y las nuevas claves de configuración.
+
+Si el sitio tiene archivos que el programa no conoce (plantilla de portada personalizada, dependencias instaladas a mano), escríbelos en {code}protect{/code} de {code}config/autoupdate.php{/code};
+tampoco se tocarán al instalar el paquete.
+
+{b}¿Por qué esto va en el código y no en la documentación?{/b}: antes, el script de empaquetado, el comando de despliegue y la documentación de operaciones tenían cada uno su propia lista de exclusiones;
+añadir un archivo privado del sitio exigía cambiar tres sitios. Si se olvidaba uno, el archivo se borraba en el siguiente despliegue — no es que no estuviera documentado, es que estaba documentado tres veces y luego las listas derivaron.
+
+:: Qué cuenta como cambio disruptivo
+
+::table
+| Cambio | ¿Disruptivo? | Por qué |
+| --- | --- | --- |
+| Añadir tabla / columna (nullable) | No | los datos antiguos no necesitan cambios |
+| Añadir hook / parámetro (al final) | No | los callbacks antiguos ignoran los parámetros extra |
+| Cambiar el orden de parámetros de un hook / borrar un hook | Sí | los callbacks de plugins recibirán datos descolocados |
+| Cambiar la estructura de una tabla del núcleo (borrar columna, cambiar tipo) | Sí | los plugins podrían leer esa columna |
+| Cambiar los campos obligatorios de {code}plugin.json{/code} | Sí | los plugins antiguos no se cargan |
+| Cambiar nombres de variables de plantilla | Sí | las plantillas sobrescritas por un skin reciben undefined |
+| Añadir una variable de plantilla | No (pero el skin no la usa) | las plantillas antiguas ignoran la variable nueva |
+| Cambiar nombres de claves en {code}config/{/code} | Sí | la configuración de sitios antiguos se invalida y cae silenciosamente a valores por defecto |
+::end
+
+Los cambios disruptivos deben ir en la posición {code}major{/code}, y en la documentación de actualización hay que explicar claramente cómo migrar.
+
+:: Diferencias silenciosas al actualizar sitios antiguos
+
+Más molesto que un fallo es «no da error pero el comportamiento cambió»:
+
+::* Las claves nuevas que faltan en {code}config/installed.php{/code} se usarán con valores por defecto. En la mayoría de los casos no hay problema, pero claves como {code}pretty_urls{/code}, donde {b}no escribir nada equivale a true{/b}, conviene tenerlas en cuenta.
+::* Cuando no se cumple {code}requires.Nomen{/code} de un plugin, este se {b}omite silenciosamente{/b} y solo se registra una línea en {code}error_log{/code}. Tras actualizar, ejecuta siempre {code}php bin/nomen plugins list{/code} y revisa si hay algún {code}no activado{/code}.
+::* Cuando a un skin le falta un layout, vuelve al skin por defecto: se ve «el estilo raro» en lugar de dar error.
+::* {code}data/build.json{/code} es la marca de una versión quickbuild; el paquete oficial no la lleva. Al pasar de quickbuild al paquete oficial hay que borrarla, si no, la página de versión mostrará siempre la información de compilación.
+
+:: Modo sin pretty URLs
+
+{code}app.pretty_urls{/code} en {code}config/installed.php{/code}:
+
+::table
+| Valor | Comportamiento |
+| --- | --- |
+| {code}true{/code} / sin escribir | rutas normales ({code}/login{/code}) |
+| {code}false{/code} | modo query-string ({code}index.php?page=login{/code}) |
+::end
+
+En sitios sin pretty URLs, {code}Router{/code} toma la ruta de {code}$_GET['page']{/code}, y {code}Response::redirect(){/code} y los enlaces internos de las plantillas
+son reescritos por {code}Url::filterHtml(){/code}. {b}Los plugins y los skins no necesitan cambiar código por esto{/b}, pero las direcciones absolutas escritas a mano deben pasar por {code}Url::to(){/code}:
+
+::code php
+$url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
+::end
+
+Un {code}<a href="/example">{/code} escrito a mano será modificado por {code}filterHtml(){/code} en modo query-string (solo modifica direcciones que no tienen un archivo real bajo {code}public/{/code}),
+así que normalmente no hay que preocuparse; pero las direcciones armadas con JS no se pueden modificar — hay que llamar tú mismo a {code}window.Nomen.url(){/code}.
+
+:: Entorno de ejecución
+
+::table
+| Punto | Requisito |
+| --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 (CI los ejecuta los tres) |
+| Extensiones | {code}openssl{/code}, {code}pdo_mysql{/code} o {code}pdo_sqlite{/code}; opcionalmente {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
+| SQLite | 3.35+ |
+::end
+
+Sin {code}openssl{/code}, OIDC solo envía OAuth normal (no envía id_token); sin {code}gd{/code}, la subida de avatar se degrada a indicar un enlace;
+sin {code}fileinfo{/code}, la subida se decide por la extensión del archivo; sin {code}redis{/code}, las sesiones y la caché vuelven a archivo / base de datos.
+
+{b}Estas degradaciones son todas silenciosas{/b}; {code}php bin/nomen doctor{/code} lista las capacidades del entorno actual.
+
+:: Forma compatible de escribir migraciones
+
+Al escribir migraciones, asume que «la versión de este sitio podría ser muy antigua»:
+
+::code sql
+-- 好：可空列，老数据不用回填
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
+
+-- 坏：非空列没有默认值，老数据直接违反约束
+ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
+::end
+
+Los cambios irreversibles (borrar columna, cambiar tipo) necesitan una versión aparte, y primero hay que hacer que todo el código que la lee deje de leerla, antes de borrarla.
+
+:: Lista de verificación
+
+::* [ ] Antes de actualizar se respaldaron la base de datos y los archivos, y el respaldo no está en el web root
+::* [ ] Se ejecutaron tanto {code}upgrade{/code} como {code}plugins migrate{/code}
+::* [ ] En {code}plugins list{/code} no hay plugins omitidos silenciosamente
+::* [ ] {code}/api/version{/code} muestra el número nuevo
+::* [ ] En la página de versión no queda un {code}data/build.json{/code}
+::* [ ] En un sitio sin pretty URLs se revisaron por muestreo los enlaces internos

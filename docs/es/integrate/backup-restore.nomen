@@ -1,0 +1,119 @@
+<h1>Copia de seguridad y restauración</h1>
+
+La copia de seguridad cubre dos partes: {b}la base de datos{/b} y {b}los archivos{/b}. Si falta una de ellas se puede restaurar, pero se pierde algo: sin la base de datos se pierden todas las cuentas; sin los archivos, los avatares, los documentos de respaldo
+y la configuración del sitio.
+
+:: Qué hay en la base de datos
+
+Tablas que hay que respaldar sí o sí: {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}.
+
+Se pueden reconstruir: {code}cache_items{/code} (caché), {code}plugin_migrations{/code} (registro de migraciones; si se pierde, se vuelven a ejecutar las migraciones).
+
+:: Qué hay en los archivos
+
+::table
+| Ruta | Qué pasa si se pierde |
+| --- | --- |
+| {code}config/installed.php{/code} | Se pierden la información de instalación, las credenciales de la DB y el pepper; el sitio queda directamente inutilizable |
+| {code}.env{/code} | Se pierden las sobreescrituras de entorno y se vuelve a los valores predeterminados (puede parecer que «la configuración se reinició») |
+| {code}data/{/code} | Clave privada OIDC, copias de seguridad, archivos de caché; {b}perder la clave privada OIDC equivale a cambiar la clave{/b}; todos los id_token emitidos dejarán de verificarse |
+| {code}public/assets/avatars/{/code} | Los avatares de los usuarios |
+| {code}public/assets/recovery/{/code} | Los documentos de respaldo de los tickets de recuperación |
+| {code}public/assets/develops/{/code} | El icono del sitio y los iconos de los proveedores |
+| {code}config/plugins/*.json{/code} | Configuración de los plugins (rutas de puntos de montaje, etc.) |
+| {code}config/skins.php{/code} | La selección del skin |
+::end
+
+{code}vendor/{/code} y {code}public/assets/dist/{/code} no necesitan respaldo: ya están en el paquete de publicación.
+
+:: Usar la CLI
+
+::code bash
+php bin/nomen backup                  # 默认写到 data/backups/
+php bin/nomen backup /tmp/nomen-bak    # 指定目录
+::end
+
+Solo se exporta la base de datos; con MySQL sale un archivo {code}.sql{/code} y con SQLite un {code}.sqlite{/code}. Los archivos te avisarán: «contienen todas las cuentas del sitio y los hashes de contraseñas, no los pongas en un directorio web».
+
+Restauración:
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <文件> --yes      # 不再问确认
+::end
+
+La restauración {b}sobrescribirá los datos existentes{/b}, así que detén primero el sitio o al menos detén las escrituras.
+
+:: Copia de seguridad manual (más segura)
+
+La CLI solo trabaja con la base de datos; en el servidor lo más habitual es este conjunto:
+
+::code bash
+# 1. 库
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. 文件（排除不用备的）
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code} hace que InnoDB exporte una instantánea consistente sin bloquear las tablas; {b}no lo quites{/b}.
+::* Los archivos de respaldo {b}nunca deben colocarse en el web root{/b}; un {code}.sql{/code} puede descargarse directamente.
+::* Al terminar la exportación, mira el tamaño de inmediato: un {code}.sql{/code} de unos pocos KB está prácticamente vacío (credenciales o nombre de base de datos incorrectos).
+
+:: Sitios con SQLite
+
+{code}database/nomen.sqlite{/code} es {b}un único archivo{/b}; basta con copiarlo, pero asegúrate de que no haya escrituras:
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+Usa {code}.backup{/code} en lugar de {code}cp{/code} — copiar con {code}cp{/code} una base de datos que está siendo escrita puede dar un resultado inconsistente.
+
+:: Simulacro de restauración
+
+Una copia de seguridad sin simulacro equivale a no tener copia. {b}Una vez por trimestre, haz el ejercicio en un entorno de prueba{/b}:
+
+::# Crea una base de datos vacía nueva e importa el archivo {code}.sql{/code}.
+::# Apunta la sección {code}db{/code} de {code}config/installed.php{/code} hacia ella (o copia todo el sitio).
+::# Abre la página de inicio y confirma que abre.
+::# Inicia sesión una vez con una cuenta conocida — {b}este paso revela si el pepper coincide{/b}. Si el pepper no es correcto, fallan todas las verificaciones de contraseña.
+::# Abre {code}/special/version{/code} y comprueba si el número de versión coincide con el día de la copia.
+
+El paso 4 es el que más se pasa por alto: la base de datos respaldada pero los archivos no, o el pepper de {code}installed.php{/code} no es el mismo que el de los hashes de contraseñas en la base,
+el sitio abre, pero nadie puede iniciar sesión.
+
+:: El orden de la restauración
+
+::code
+1. 停站点（或维护模式）
+2. 恢复文件（先不动 config/installed.php，除非它也是从备份里恢复）
+3. 恢复数据库
+4. 清缓存（data/cache/ 或后台清）
+5. php bin/nomen upgrade        # 备份可能比代码旧，跑一遍迁移
+6. 起站点，验首页 / 登录 / 版本页
+::end
+
+El paso 5 no se puede omitir: la copia es de la semana pasada, el código es de hoy, puede haber migraciones nuevas en el medio. {code}upgrade{/code} las complementará.
+
+:: Copias fuera del sitio y retención
+
+::* Ten al menos tres copias: local, en otra máquina y en almacenamiento de objetos.
+::* La política de retención se define según «cuánto tardaría en descubrirse el peor caso»; lo habitual es 7 días de copias diarias + 4 semanas de semanales + 12 meses de mensuales.
+::* {b}Las copias deben estar cifradas{/b}. Contienen todas las cuentas del sitio y los hashes de contraseñas; los hashes son hashes, pero si se filtran junto con el pepper es un desastre.
+::* El nombre del archivo de copia lleva fecha; no sobrescribas el mismo archivo.
+
+:: Lista de verificación
+
+::* [ ] Base de datos y archivos respaldados
+::* [ ] {code}config/installed.php{/code} y {code}.env{/code} están en la copia
+::* [ ] {code}data/{/code} (incluida la clave privada OIDC) está en la copia
+::* [ ] El directorio de subidas está en la copia
+::* [ ] La copia no está en el web root
+::* [ ] Se ha hecho el simulacro de restauración y se puede iniciar sesión
+::* [ ] Hay una copia fuera del sitio

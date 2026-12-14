@@ -1,0 +1,113 @@
+<h1>דואר אלקטרוני (SMTP)</h1>
+
+האתר רץ גם בלי SMTP מוגדר, רק שלא נשלחות הודעות: הפעלת הרשמה, שחזור סיסמה והודעות התראה מדולגים כולם בשקט, ובלי שגיאה שמוצגת בדף.
+{b}אז אם אחרי ההרשמה לא הגיעה הודעה, הדבר הראשון לבדוק הוא אם SMTP מוגדר.{/b}
+
+:: הגדרה
+
+{code}config/email.php{/code} (או משתני {code}SMTP_*{/code} ב־{code}.env{/code}, או הקטע {code}smtp{/code} שהמתקין כותב ל־{code}config/installed.php{/code}):
+
+::code php
+return [
+    'host'       => getenv('SMTP_HOST') ?: ($smtp['host'] ?? ''),
+    'port'       => (int)(getenv('SMTP_PORT') ?: ($smtp['port'] ?? 587)),
+    'username'   => getenv('SMTP_USERNAME') ?: ($smtp['username'] ?? ''),
+    'password'   => getenv('SMTP_PASSWORD') ?: ($smtp['password'] ?? ''),
+    'from_email' => getenv('SMTP_FROM_EMAIL') ?: ($smtp['from_email'] ?? ''),
+    'from_name'  => getenv('SMTP_FROM_NAME') ?: ($smtp['from_name'] ?? $brand['name']),
+    'encryption' => getenv('SMTP_ENCRYPTION') ?: ($smtp['encryption'] ?? 'tls'),
+];
+::end
+
+סדר עדיפות: {code}.env{/code} → {code}installed.php{/code} → הערכים המילוליים כאן. {code}host{/code} ריק = לא שולחים דואר.
+
+צירופים נפוצים:
+
+::table
+| פורט | encryption | תיאור |
+| --- | --- | --- |
+| 587 | {code}tls{/code} | פורט ההגשה התקני, קודם טקסט רגיל ואז STARTTLS. {b}הבחירה המועדפת{/b} |
+| 465 | {code}ssl{/code} | TLS כבר מההתחלה; נפוץ אצל ספקים ותיקים |
+| 25 | ריק | מסירה בין שרתים; הרבה ספקי ענן חוסמים פורט 25 יוצא |
+::end
+
+{code}from_email{/code} צריך להתאים לדומיין של {code}host{/code}, אחרת הנמען ידחה אותו. {code}from_name{/code} הוא שם התצוגה; השאירו ריק כדי להשתמש בשם האתר.
+
+:: שלושת רשומות ה־DNS של דומיין השולח
+
+הגדרת SMTP רק אומרת "אפשר לשלוח"; האם זה מגיע לתיבת הנכנס תלוי בשלושת אלה:
+
+::table
+| רשומה | תפקיד |
+| --- | --- |
+| SPF | מצהירה אילו שרתים רשאים לשלוח דואר בשמכם. {code}v=spf1 include:... ~all{/code} |
+| DKIM | חותמת על ההודעות כדי להוכיח שלא שונו. הספק נותן רשומת TXT; רק צריך להכניס אותה |
+| DMARC | אומרת לנמען מה לעשות כשספק SPF/DKIM נכשל. {code}v=DMARC1; p=none; rua=mailto:...{/code} |
+::end
+
+התחילו עם {code}p=none{/code}, צפו זמן מה ואספו דוחות, ואז הדקו ל־{code}quarantine{/code} / {code}reject{/code}. {b}מי שמדלג על SPF ושולח בכל זאת — אצל Gmail זה כמעט תמיד נכנס ישר לספאם.{/b}
+
+:: מדיניות דואר
+
+{code}config/email-policy.php{/code} חוסם כתובות שנראות מומצאות בעליל:
+
+::code php
+'reserved_domains' => ['example.com', 'example.net', 'example.org', 'example.edu'],
+'reserved_tlds'    => ['test', 'example', 'invalid', 'localhost', 'local', 'onion'],
+'blocked_domains'  => [],
+::end
+
+::* הדומיינים והסיומות השמורים הם מ־RFC 2606 / 6761 / 7686; ב־DNS אי־אפשר שהן יקבלו דואר לעולם.
+::* {code}blocked_domains{/code} נועד לבעל האתר להוסיף דומיינים שהוא לא אוהב.
+::* לכל הכתובות החסומות נשלחת {b}אותה הודעה{/b} ({code}EmailPolicy::REJECT_MESSAGE{/code}); לא מפרטים סיבה לפי דומיין — פירוט כזה שווה ערך לומר לשולח
+  "נשאר רק דומיין אחד ועברתם".
+
+:: הגבלת הודעות התראה
+
+התראת "טיקט חדש" למנהל מצטברת לפי {code}admin_notify_window{/code}: כשראשון הטיקטים נכנס בתוך החלון נשלחת הודעה אחת, השאר רק נשמרים,
+ונשלחים יחד בחלון הבא. ברירת מחדל 86400 שניות (לכל היותר אחת ביום).
+
+מתגי הקטגוריה של ההתראות בצד המשתמש נמצאים ב־{code}user_notification_settings{/code}; אין רשומה = ברירת מחדל (שליחה).
+
+:: בדיקה
+
+הדרך המהירה ביותר היא לעבור על "שכחתי סיסמה":
+
+::# מלאו כתובת ש{b}באמת יכולה לקבל דואר{/b}.
+::# ראו אם הדף מציג הצלחה (בין אם נשלח ובין אם לא, הדף תמיד מציג הצלחה — כדי שלא יהיה אפשר לבדוק אם כתובת קיימת).
+::# לכו לתיבת הדואר; אם לא הגיע, בדקו את לוג השגיאות.
+
+בלוג יש את תוצאת חיבור SMTP וקודי השגיאה. נפוץ:
+
+::table
+| שגיאה | סיבה |
+| --- | --- |
+| {code}Connection refused{/code} | host / port שגויים, או שקישור יוצא חסום |
+| {code}Authentication failed{/code} | שם משתמש או סיסמה שגויים, או שצריך "קוד הרשאה" במקום סיסמת התחברות |
+| {code}Sender address rejected{/code} | הדומיין של {code}from_email{/code} לא מורשה לחשבון SMTP הזה |
+| {code}Certificate verify failed{/code} | התחברו עם {code}ssl{/code} לשירות שלא תומך בזה, או ששעון השרת לא נכון |
+::end
+
+אימות מהיר משורת הפקודה (בלי לעבור דרך Nomen):
+
+::code bash
+swaks --to you@example.com --from noreply@example.com \
+      --server smtp.example.com:587 --auth LOGIN \
+      --auth-user "<用户名>" --auth-password "<密码>" --tls
+::end
+
+:: מה אסור לעשות
+
+::* {b}אל תכניסו את כתובת המשתמש ב־{code}from_email{/code}.{/b} זה ייחשב לזיוף וייכנס ישר לספאם.
+::* {b}אל תשלחו שוב ושוב את אותה הודעה.{/b} להודעות הפעלה יש הגבלה ({code}email_verify_last_sent_at{/code}); לעקוף אותה זה פשוט לחפש הגבלת קצב.
+::* {b}אל תשימו בגוף ההודעה פרטיות מלבד הטוקן.{/b} הודעות מועברות הלאה ונשמרות בארכיון.
+::* {b}אל תכתבו את סיסמת SMTP לריפוזיטורי.{/b} {code}config/email.php{/code} הוא קובץ שמגיע עם החבילה; את הסיסמה שמים ב־{code}.env{/code} או {code}installed.php{/code}.
+
+:: רשימת בדיקה
+
+::* [ ] {code}host{/code} אינו ריק
+::* [ ] הפורט ו־encryption תואמים (587+tls / 465+ssl)
+::* [ ] הדומיין של {code}from_email{/code} תואם לחשבון SMTP
+::* [ ] SPF / DKIM / DMARC כולם מוגדרים
+::* [ ] התקבלה פעם אחת הודעה בתיבת דואר אמיתית
+::* [ ] אין כשל אימות בלוג השגיאות

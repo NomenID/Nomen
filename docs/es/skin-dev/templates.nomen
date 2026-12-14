@@ -1,0 +1,112 @@
+<h1>Sobrescribir plantillas</h1>
+
+La forma del skin de cambiar el aspecto es {b}poner un archivo con el mismo nombre{/b}. Cuando el núcleo renderiza {code}login{/code}, primero busca en el directorio del skin: si encuentra el tuyo, lo usa; si no, usa el del núcleo.
+
+:: Orden de búsqueda
+
+{code}Response::view('login', $data){/code}:
+
+::# del skin actual {code}skins/<skin>/templates/login.php{/code}
+::# del skin por defecto {code}skins/<default>/templates/login.php{/code}
+::# del núcleo {code}templates/login.php{/code}
+
+Las plantillas de plugins ({code}@<slug>/<name>{/code}) tienen una capa más:
+
+::# skin actual {code}skins/<skin>/templates/@example/list.php{/code}
+::# skin por defecto {code}skins/<default>/templates/@example/list.php{/code}
+::# el propio plugin {code}plugins/example/templates/list.php{/code}
+
+Por eso el skin puede {b}unificar también la apariencia de las plantillas de plugins{/b} — esta es la clave para poder mantener plugins y skins por separado.
+
+:: Qué sobrescribir
+
+::table
+| Lo que quieres cambiar | Sobrescritura | Notas |
+| --- | --- | --- |
+| Maquetación de la página de inicio de sesión | {code}templates/login.php{/code} | Los nombres de los campos del formulario y el {code}action{/code} no se pueden cambiar; si los cambias, el inicio de sesión deja de funcionar |
+| Página de registro | {code}templates/register.php{/code} | Igual que arriba |
+| Página de inicio | {code}templates/home.php{/code} | Si es solo maquetación, es más fácil cambiar el título y los botones desde «Página de inicio» en el panel de administración |
+| Carcasa de las páginas especiales | {code}templates/special.php{/code} | La usan la página de versiones y la página de licencia |
+| Las cuatro páginas de recuperación de cuenta | {code}templates/recovery*.php{/code} | Las cuatro forman un grupo; si cambias una, cambia todas |
+::end
+
+Qué variables admite cada plantilla lo verás en la {link:../templates/index.md|Referencia de plantillas} — esa se genera desde todos los puntos donde se llama a {code}Response::view(){/code}, así que es más fiable que una lista escrita a mano.
+
+:: Las variables las da quien llama
+
+Las variables de la plantilla vienen del array de {code}Response::view('login', [...]){/code}; el skin no puede pedir una variable extra de la nada. Si quieres que la plantilla tenga una variable más, solo puedes cambiando el código del núcleo — así que {b}al sobrescribir una plantilla, usa las variables originales tal cual{/b}, no añadas las tuyas.
+
+Un ejemplo real (variables de {code}templates/login.php{/code}):
+
+::code php
+/**
+ * @var string $error
+ * @var bool $success
+ * @var string $redirect_to
+ * @var bool $requireCaptcha
+ * @var array $failedMethods
+ * @var array $methods
+ */
+::end
+
+Al cambiar la maquetación, conserva todas estas variables y toca solo la estructura HTML y las clases.
+
+:: Carcasa de la página y jerarquía del contenido
+
+El layout ({code}layouts/{/code}) se encarga de la carcasa; la plantilla ({code}templates/{/code}), del contenido. Son dos cosas separadas:
+
+::* Cambiar solo cabecera y pie → toca el layout
+::* Cambiar solo el interior de una página → toca la plantilla
+::* Cambiar los colores → toca las variables CSS (ver {link:assets.md|Recursos estáticos})
+
+También puedes copiar todo el HTML de la página a la plantilla y dejar en el layout solo {code}$content{/code}, y funcionará; pero entonces, cuando el núcleo actualice el layout (por ejemplo, añada un meta nuevo), te quedarás atrás. {b}Si puedes cambiar solo el layout, no copies la plantilla.{/b}
+
+:: Los tres modos de la página de inicio
+
+La página de inicio no es una plantilla fija; depende de cómo esté configurada «Página de inicio» en el panel de administración:
+
+::table
+| Modo | Renderizado |
+| --- | --- |
+| Por defecto | {code}templates/home.php{/code} |
+| Página de Pages específica | {code}templates/home-page.php{/code} (el contenido viene del contenido de la página) |
+| {code}config/home-*.php{/code} | {code}templates/home-custom.php{/code} (carcasa; el contenido lo devuelve ese archivo) |
+::end
+
+Sobrescribir {code}home.php{/code} solo afecta al primer modo. Si el administrador cambia de modo, tu sobrescritura deja de aplicarse — es el comportamiento esperado, no un error.
+
+:: Los partials propios del skin
+
+El skin puede tener sus propios {code}partials/{/code} y usarlos en el layout directamente con {code}require{/code}:
+
+::code php
+<?php require __DIR__ . '/../partials/header-ad.php'; ?>
+::end
+
+{b}Los partials que no piensas sobrescribir no hay problema en escribirlos así{/b}; pero si quieres que este partial también pueda ser reemplazado por otro skin (por ejemplo, si has hecho una familia de skins), ponlo en {code}templates/{/code} y recógelo con {code}Skins::template(){/code}:
+
+::code php
+<?php require \Nomen\Src\Skins::template('_site_sky'); ?>
+::end
+
+Los dos partials públicos del núcleo ({code}_lang_picker{/code}, {code}_mobile_menu{/code}) usan exactamente este método; los skins pueden sobrescribirlos y los plugins pueden reutilizarlos.
+
+:: No toques los archivos del núcleo
+
+{code}templates/{/code} y {code}public/css/{/code} son del núcleo; si los cambias en el skin, se sobrescribirán en la próxima actualización. Todos los cambios van en el directorio del skin:
+
+::code
+skins/example/
+├── layouts/
+├── templates/
+├── partials/
+├── i18n/
+└── assets/          由 /skin-assets/example/ 发出
+::end
+
+:: Lista de verificación
+
+::* [ ] En las plantillas sobrescritas no falta ninguna variable
+::* [ ] El {code}method{/code} / {code}action{/code} de los formularios, los nombres de campo y el campo CSRF no se han tocado
+::* [ ] Has probado una vez cada uno de los tres modos de la página de inicio
+::* [ ] Al volver al skin por defecto, el sitio sigue funcionando con normalidad (significa que la sobrescritura no ha contaminado el núcleo)

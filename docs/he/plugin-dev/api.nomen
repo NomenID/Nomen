@@ -1,0 +1,169 @@
+<h1>API של האתר</h1>
+
+{code}/nomen-api{/code} הוא ממשק קריאה־בלבד לשליפת נתונים על ידי תוכנות חיצוניות; הפרמטרים עוקבים אחרי המוסכמה של MediaWiki: {code}action=query{/code} עם {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+הליבה מספקת רק מידע על האתר; המודולים הקשורים לדפים נרשמים על ידי תוסף Pages עצמו — תוספים אחרים יכולים גם הם לתלות את המודולים שלהם בתוך {code}boot{/code}.
+
+:: רישום
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+לארבעת מתודות הרישום יש אותה חתימה: {code}(שם, קולבק, הרשאה, תיאור){/code}. להרשאה יש שלושה ערכים:
+
+::table
+| ערך | מי יכול לקרוא |
+| --- | --- |
+| {code}public{/code} | כל אחד, אפילו בלי התחברות |
+| {code}admin{/code} | הפעלת מנהל, או {code}Authorization: Bearer{/code} עם טוקן OAuth של מנהל |
+| שם של יכולת, למשל {code}users.manage{/code} | לחשבון שמתאים להפעלה או לטוקן יש יכולת זו (תירשם קודם עם {code}Permissions::register(){/code}) |
+::end
+
+{b}שם הרשאה שגוי מחזיר 500 ישירות{/b} ולא מטופל כמו public. זה מכוון: שגיאות בבדיקת הרשאות חייבות להיות רועשות.
+
+שמות יכולות נרשמים ב־{code}boot(){/code} של התוסף; אז מופיעה עמודה נוספת בעמוד «הרשאות» בלוח הניהול, ומנהל האתר מחליט לאיזו קבוצה להעניק אותה:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: ארבעה סוגי מודולים
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+המערך המוחזר משמש ישירות כגוף התשובה.
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+המערך המוחזר מתמזג לתוך {code}query{/code}. מפתח {code}continue{/code} מורם לרמה העליונה (כמו ב־MediaWiki), והקליינט משתמש בו למעבר בין דפים.
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+הליבה בונה את {code}query.pages{/code} לפי הסדר של {code}titles{/code}; מה שלא מופיע בתשובה מסומן {code}missing{/code}. {b}את הסדר מבטיחה הליבה{/b} — אתה רק צריך למסור את המערך.
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+מתמזג באותה רמה של {code}query{/code}; מתאים ל«סטטיסטיקות קטנות ברמת האתר».
+
+:: פרמטרים
+
+{code}$params{/code} הם פרמטרי השאילתה אחרי פיענוח: מלבד {code}action{/code} / {code}format{/code}, גם {code}limit{/code} ו־{code}offset{/code} ו־{code}titles{/code} וכדומה מועברים כבר מפוצלים; {code}titles{/code} הוא מערך (מופרד ב־{code}|{/code}). {b}אל תניח שמפתחות שלא הועברו קיימים{/b} — תן לכולם ערך ברירת מחדל.
+
+תחום את {code}limit{/code} בעצמך. אל תיתן לבקשה אחת לשלוף את כל הטבלה — ה־API ציבורי ויסרקו אותו.
+
+:: שגיאות
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+הפלט אחיד:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code} קורא ישירות ל־{code}exit{/code}, אז אין צורך ב־{code}return{/code} אחריו.
+
+:: פעולות כתיבה
+
+הליבה אחראית רק להרשאת{b}קריאה{/b}. כדי לספק ממשק כתיבה, תבדוק בעצמך:
+
+::* הפעלה + CSRF: {code}Api::requireAdmin(){/code} מטפל בהרשאה; את ה־CSRF תבדוק בעצמך עם {code}Csrf::verify(){/code}
+::* טוקן Bearer: עצב משלך; אל תעשה שימוש חוזר בטוקנים של אחרים ב־{code}oauth_access_tokens{/code}
+
+להניח ממשק כתיבה על {code}/nomen-api{/code} דורש זהירות: המתג הכללי שלו נועד ל«נתונים לקריאה בלבד»; אם מנהל האתר מכבה אותו, ממשקי הכתיבה שלך נעלמים יחד איתו.
+אם אתה צריך פעולות כתיבה, בדרך כלל פתיחת נתיב רגיל נפרד ברורה יותר.
+
+:: המתג הכללי
+
+ב«הגדרות» בלוח הניהול יש {code}api.nomen_api{/code}, דולק כברירת מחדל. אחרי כיבויו, כל {code}/nomen-api{/code} מחזיר 404, כולל המודולים שרשמת.
+
+{code}action=help{/code} מפרט את כל המודולים המותקנים כרגע — {b}כתוב את טקסט התיאור (הפרמטר הרביעי) בצורה ברורה{/b}; זו הדרך היחידה שבה אחרים מגלים את המודול שלך.
+
+:: נסה
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+בלי URL נקיים בסביבה מקומית, הנתיב הוא {code}/index.php?page=nomen-api&action=...{/code} (ראה {link:../config.md|מצב ללא URLs נקיים}).
+
+:: רשימת בדיקה
+
+::* [ ] לכל מודול יש תיאור מובן ב־{code}action=help{/code}
+::* [ ] ל־{code}limit{/code} יש תקרה
+::* [ ] {code}titles{/code} עם 200 ערכים בבת אחת לא קורס (שאל בקבוצות)
+::* [ ] מודולים ציבוריים לא חושפים פרטיות של משתמשים (לא אימייל, לא IP, לא מזהים פנימיים)

@@ -1,0 +1,122 @@
+<h1>Connecter des fournisseurs d'identité externes</h1>
+
+Outre les GitHub / Google / Microsoft / CaelLabID intégrés, vous pouvez connecter n'importe quel fournisseur OAuth2 standard. La configuration se modifie dans l'administration,
+dans « Méthodes de connexion », sans toucher au code.
+
+:: Créer dans l'administration
+
+Administration → « Méthodes de connexion » → Nouveau fournisseur. Champs :
+
+::table
+| Champ | Description |
+| --- | --- |
+| slug | Utilisé dans l'adresse, {code}/auth/<slug>/redirect{/code} |
+| Nom | Texte du bouton ; écrire la phrase anglaise d'origine (elle passe par {code}t(){/code}) |
+| Type | Actuellement uniquement {code}oauth2{/code} |
+| URL d'autorisation | Là où le navigateur est redirigé |
+| URL du jeton | Là où le jeton est échangé |
+| URL des informations utilisateur | Là où le profil est récupéré |
+| URL de la liste des e-mails | Facultatif ; pour récupérer plusieurs adresses |
+| scopes | Séparés par des espaces, p. ex. {code}read:user user:email{/code} |
+| Mappage des champs | Quelle clé de leur JSON est l'ID unique / l'e-mail / le nom d'affichage / l'avatar |
+| Méthode d'authentification du jeton | {code}post{/code} (par défaut) ou {code}basic{/code} |
+::end
+
+{b}L'URL de rappel a un format fixe interne au site{/b} ; elle s'affiche en direct sur la page d'administration, avec un bouton de copie :
+
+::code
+https://votre-site/auth/<slug>/callback
+::end
+
+Renseignez-la dans l'administration de l'autre application. Elle doit correspondre {b}octet pour octet{/b}, y compris http/https et la barre oblique finale.
+
+:: Préréglages
+
+Les adresses et mappages de champs des quatre fournisseurs sont préréglés dans {code}config/identity-providers.php{/code} et sont repris lors de la création dans l'administration. Modifier ce fichier n'affecte que les valeurs initiales
+{b}au moment de la création{/b} ; ce qui a déjà été créé dans l'administration fait foi selon la base de données.
+
+::table
+| Préréglage | Points clés du mappage |
+| --- | --- |
+| GitHub | {code}subject_field: id{/code} ; l'e-mail doit être recherché séparément via {code}emails_url{/code} |
+| Google | Fournit {code}email_verified{/code} |
+| Microsoft | Utilise {code}sub{/code} comme ID, pas {code}id{/code} |
+| CaelLabID | {code}avatar{/code} est un chemin relatif interne au site ; il faut ajouter un préfixe |
+::end
+
+:: Ce que signifie réellement le mappage des champs
+
+Le JSON renvoyé ressemble à ceci (exemple) :
+
+::code json
+{
+  "id": 12345,
+  "login": "someone",
+  "name": "Someone",
+  "email": "someone@example.com",
+  "avatar_url": "https://..."
+}
+::end
+
+Le mappage se remplit ainsi :
+
+::code json
+{
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": ""
+}
+::end
+
+::* {code}subject_field{/code} est l'{b}ID unique{/b} ; il doit rester stable. Utiliser l'e-mail comme ID est une erreur — les adresses changent.
+::* Laisser {code}email_verified_field{/code} vide signifie {b}faire confiance à l'e-mail renvoyé{/b}. S'ils fournissent un marqueur de vérification (p. ex. {code}email_verified: true{/code}), renseignez-le —
+   sinon, un e-mail non vérifié peut aussi être fusionné automatiquement dans un compte existant, ce qui ouvre une porte à l'usurpation d'identité.
+::* Si le champ est un {b}chemin en pointillés{/b}, il est lu de manière imbriquée (comme {code}user.email{/code}) ; voir les indications sur la page d'administration.
+
+:: Seuls les e-mails vérifiés sont fusionnés
+
+Lorsque l'e-mail du fournisseur est {b}vérifié{/b} et correspond à l'e-mail vérifié d'un compte du site, il est fusionné dans ce compte ; sinon, un nouveau compte est créé.
+
+Cette règle décide si un e-mail peut servir d'identité entre les sites :
+
+::* Vérifié → même personne, fusionner.
+::* Non vérifié → peut appartenir à quelqu'un d'autre ; créer un compte séparé, ne pas fusionner.
+
+:: Déliaison et conflits
+
+Dans « Paramètres », l'utilisateur peut délier une identité tierce. Après la déliaison, le compte existe toujours ; il ne permet juste plus de se connecter par cette entrée.
+
+Un compte peut être lié à plusieurs fournisseurs. Si deux identités pointent vers le même e-mail mais que l'une n'a jamais été vérifiée, chacune reçoit son propre compte — c'est le comportement prévu.
+
+:: Pièges des fournisseurs personnalisés
+
+::* {b}PKCE{/b} : si le fournisseur exige PKCE ({code}S256{/code}), cochez-le lors de la création dans l'administration ; Nomen génère et vérifie lui-même le verifier.
+::* {b}Méthode d'authentification du jeton{/b} : GitHub utilise {code}post{/code} ; certains services n'acceptent que {code}Authorization: Basic{/code}. En cas d'erreur, on obtient {code}invalid_client{/code}.
+::* {b}Séparateur de scopes{/b} : la grande majorité utilise des espaces. Quelques services exigent des virgules ; ceux-là nécessitent une implémentation personnalisée.
+::* {b}L'URL des informations utilisateur exige un jeton{/b} : Nomen envoie automatiquement {code}Authorization: Bearer <token>{/code}.
+::* {b}La réponse n'est pas du JSON{/b} : certains services renvoient un format de formulaire ou exigent un en-tête {code}Accept{/code} précis ; il faut écrire un adaptateur dédié.
+
+:: Dépannage
+
+Si le flux de connexion se bloque, regardez d'abord sur quel domaine le navigateur s'arrête :
+
+::table
+| S'arrête sur | Explication |
+| --- | --- |
+| leur domaine | Côté fournisseur : compte non connecté, application non autorisée, URL de rappel non enregistrée |
+| {code}/auth/<slug>/callback{/code} du site, mais 500 | Mappage des champs ou échange de jeton erroné ; consulter le journal d'erreurs |
+| De retour sur {code}/login{/code} du site, connexion échouée | {code}state{/code} ne correspond pas dans le rappel, ou la logique de création de l'utilisateur a refusé (e-mail bloqué par une règle) |
+::end
+
+Le journal contient le code de statut et le corps d'erreur renvoyés par l'autre partie ; il {b}ne contient jamais de jetons{/b}.
+
+:: Liste de contrôle
+
+::* [ ] L'URL de rappel a été renseignée octet pour octet dans l'administration du fournisseur
+::* [ ] {code}subject_field{/code} utilise un champ stable
+::* [ ] {code}email_verified_field{/code} renseigné (si le fournisseur le fournit)
+::* [ ] Les scopes demandent l'e-mail (sinon vous ne l'obtenez pas)
+::* [ ] Le fournisseur est activé dans l'administration
+::* [ ] Connexion effectuée une fois avec un nouveau compte via ce fournisseur ; la création du compte et la connexion fonctionnent

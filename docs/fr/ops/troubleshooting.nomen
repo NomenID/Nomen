@@ -1,0 +1,184 @@
+<h1>Résolution des problèmes</h1>
+
+Procédez par symptôme. Chaque entrée indique « quoi regarder d'abord » et « comment vérifier » ; ne redémarrez pas d'emblée.
+
+:: Le site ne s'ouvre pas
+
+Déterminez d'abord s'il s'agit de la {b}couche réseau{/b} ou de la {b}couche application{/b}.
+
+::code bash
+# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
+nc -zv example.com 443
+nc -zv example.com 22
+
+# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+::end
+
+::table
+| Résultat | Diagnostic |
+| --- | --- |
+| TCP injoignable | Problème de machine ou de réseau, pas de Nomen |
+| TCP joignable, HTTP ne répond pas | Couche application bloquée : PHP-FPM saturé, base de données injoignable |
+| HTTP répond mais 5xx | Consultez le journal des erreurs, voir « 500 » plus bas |
+::end
+
+{b}TCP joignable mais l'authentification SSH bloque{/b} : la machine est peut-être saturée (plus de CPU, sshd lui-même ne répond plus).
+Ne réessayez pas ; vérifiez toutes les une à deux minutes et préparez l'accès via le panneau / la console.
+
+:: 500
+
+::# La page affiche un identifiant de 8 caractères ({code}[3f9a1c7e]{/code}) ; faites un {code}grep{/code} dessus.
+::# Le journal contient le type d'exception, le fichier et le numéro de ligne.
+
+::code bash
+grep '3f9a1c7e' /www/wwwlogs/example.com.error.log
+::end
+
+Causes fréquentes :
+
+::table
+| Vu dans le journal | Cause |
+| --- | --- |
+| {code}SQLSTATE{/code} | Base de données injoignable / base inexistante / permissions |
+| {code}Class "..." not found{/code} | Le préfixe d'autoload du plugin et son namespace ne correspondent pas |
+| {code}Undefined variable{/code} / appel de méthode sur {code}null{/code} | Variables de template manquantes (le plus fréquent avec les overrides de skin) |
+| {code}Allowed memory size exhausted{/code} | Mémoire insuffisante ; vérifiez si une requête charge trop de données |
+::end
+
+Pour activer temporairement les erreurs détaillées : {code}APP_DEBUG=1{/code} dans {code}.env{/code}, puis {b}remettez immédiatement 0 après la vérification{/b}.
+
+:: 404
+
+::table
+| Symptôme | Cause |
+| --- | --- |
+| Seule la page d'accueil s'ouvre, tout le reste renvoie 404 | {code}try_files{/code} manque dans nginx |
+| Adresses de répertoire ({code}/w/{/code}) en 404 | {code}$uri/{/code} manque dans {code}try_files{/code} |
+| Pages de plugin en 404 | Plugin non activé, ou route non enregistrée (vérifiez le statut avec {code}plugins list{/code}) |
+| {code}/special/*{/code} en 404 | Slug mal orthographié, ou plugin non chargé |
+| La page a du contenu mais renvoie 404 | Les règles de fichiers sensibles du panneau bloquent selon l'extension ; examinez les règles de blocage de nginx |
+| Le service est vivant mais le test renvoie 404 | Testé avec {code}curl -I{/code} (HEAD) : la route n'enregistre que GET, HEAD renvoie toujours 404. Pour vérifier, utilisez {code}curl -s -o /dev/null -w '%{http_code}'{/code} ; {code}-I{/code} ne vaut que pour les en-têtes de cache des ressources statiques |
+::end
+
+:: Styles / scripts de plugin tous perdus
+
+Symptôme : la page s'ouvre, mais le CSS et le JS du plugin ne sont pas chargés (icônes décalées, interactions inopérantes).
+
+Cause : le vhost contient un bloc regex du type {code}location ~ .*\.(js|css)?${/code} qui cherche {code}/plugin-assets/xxx.css{/code} sur le disque avant PHP ;
+s'il ne trouve rien, il renvoie 404.
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Le préfixe {code}^~{/code} a priorité sur les regex. Après l'ajout, faites {code}nginx -t{/code} puis {code}reload{/code}.
+
+:: Boucle 302 vers /activate
+
+Le compte n'a aucune adresse e-mail vérifiée.
+
+::* Compte créé soi-même : recevez l'e-mail d'activation, ou renvoyez-le.
+::* E-mail changé mais non vérifié : l'entrée dans {code}user_emails{/code} a {code}verified = 0{/code}.
+::* Compte enfant : le consentement des parents ({code}consent_at{/code}) vaut aussi validation ; vérifiez {code}family_members{/code}.
+
+:: Boucle 302 vers /recovery/secure
+
+Le compte est en « mode de récupération » (la correction de sécurité n'est pas terminée).
+
+::code sql
+SELECT id, status, recovery_token_used_at FROM account_recovery_requests
+WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
+::end
+
+Il est levé une fois la procédure de récupération terminée ({code}status = completed{/code}). S'il bloque, vérifiez si le jeton a été consommé sans que la procédure ne soit allée au bout.
+
+:: Impossible de se connecter
+
+::table
+| Symptôme | Cause |
+| --- | --- |
+| Mot de passe correct, erreur affichée | Le pepper a changé (la base et {code}installed.php{/code} ne correspondent pas) |
+| Mot de passe correct, retour sans fin à la page de connexion | Cookies effacés, {code}session_name{/code} changé, cross-domain |
+| Deuxième facteur correct mais renvoi en arrière | {code}two_factor_pending_ttl{/code} trop court, ou stockage de session non inscriptible |
+| L'admin ne peut pas entrer dans l'administration | {code}users.role{/code} n'est pas {code}admin{/code} ; {code}php bin/nomen user:promote <nom d'utilisateur>{/code} |
+| Les cinq méthodes sont toutes désactivées | {code}php bin/nomen auth:reset{/code} |
+::end
+
+:: E-mails non reçus
+
+::# {code}smtp.host{/code} est-il vide ? (vide = aucun envoi, et la {b}page affiche quand même un succès{/b}).
+::# Cherchez {code}SMTP{/code} dans le journal des erreurs.
+::# Testez séparément en ligne de commande : {code}swaks ...{/code} (voir {link:../integrate/smtp.md|SMTP}).
+::# Spam du destinataire : vérifiez SPF / DKIM / DMARC.
+
+:: Contenu modifié mais la page reste ancienne
+
+Procédez dans cet ordre :
+
+::# {b}Couche PHP{/b} : opcache activé avec la vérification de timestamp désactivée → reload PHP-FPM.
+::# {b}Cache{/b} : {code}data/cache/{/code} ou Redis (page des versions 60 secondes, vérification des mises à jour 30 minutes).
+::# {b}CDN{/b} : avec {code}curl -skI -A 'Mozilla/5.0' <url>{/code}, regardez {code}cf-cache-status{/code}. {code}HIT{/code} = en cache ; ajoutez un
+  {code}?v=1{/code} inutile pour contourner et vérifier.
+::# {b}Navigateur{/b} : rechargement forcé (Ctrl+F5).
+
+Après une modification des ressources statiques (CSS/JS), changez le {code}?v={/code} ; sinon ni le navigateur ni le CDN n'iront chercher la nouvelle version.
+
+:: Upload en erreur
+
+::table
+| Symptôme | Cause |
+| --- | --- |
+| Succès affiché mais fichier inchangé | {code}public/assets/...{/code} non inscriptible (le propriétaire n'est pas {code}www{/code}) |
+| 413 | {code}client_max_body_size{/code} de nginx trop petit |
+| Seuls les avatars échouent | GD / fileinfo manquants ; l'upload retombe automatiquement sur « fournir un lien » |
+| Upload des justificatifs en erreur | Limite : 1 Mo par image, 5 images au maximum |
+::end
+
+::code bash
+chown -R www:www public/assets
+chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+:: Soudainement très lent
+
+::code bash
+uptime                 # 负载
+free -m                # 内存
+cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
+ps --sort=-rss | head   # 谁在吃内存
+::end
+
+::table
+| Indicateur | Normal | Critique |
+| --- | --- | --- |
+| {code}full avg300{/code} de {code}pressure/memory{/code} | < 5 | > 10 |
+| {code}full avg300{/code} de {code}pressure/io{/code} | < 10 | > 20 |
+| {code}si{/code} / {code}so{/code} du swap | 0 | constamment non nul |
+::end
+
+{b}Ne jugez pas la mémoire avec la somme de used ou de RSS de {code}free{/code}{/b} : les pages partagées sont comptées plusieurs fois. Pour l'occupation réelle, additionnez les
+{code}Pss{/code} de {code}/proc/*/smaps_rollup{/code}.
+
+:: Disque plein
+
+::code bash
+df -h
+du -xh / --max-depth=1 | sort -h | tail
+::end
+
+Classez d'abord, puis supprimez : déchets ponctuels (vieux journaux, vieilles sauvegardes), caches qui grossissent (journaux, fichiers temporaires), vraies données.
+{b}Ne lancez pas de vérification complète sur des fichiers de plusieurs Go{/b} ; sur un disque lent, c'est très long.
+
+La rotation des journaux non configurée est la cause la plus fréquente du « disque qui se remplit lentement ».
+
+:: Ordre de base du diagnostic
+
+::# {b}Lecture seule{/b} : journaux, codes de statut, {code}df{/code}/{code}free{/code}/{code}uptime{/code}.
+::# {b}Confirmation{/b} : est-ce reproductible, tout le monde est-il concerné ?
+::# {b}Changement minimal{/b} : essayez d'abord un reload, envisagez ensuite un redémarrage.
+::# {b}Plan de rollback{/b} : avant d'agir, réfléchissez à comment revenir en arrière.
+
+« Je pense que ça va crasher » n'est pas une raison d'agir soi-même — pour arrêter un service, changer la configuration ou déplacer des données, dites d'abord clairement quoi, pourquoi et comment revenir en arrière.

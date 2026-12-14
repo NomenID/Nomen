@@ -1,0 +1,73 @@
+<h1>Plugins</h1>
+
+Un plugin est un dossier {code}plugins/<slug>/{/code} accompagné d'un {code}plugin.json{/code}. Installer un plugin ne modifie pas le code du cœur : le dossier est placé dans {code}plugins/{/code},
+et le nom est inscrit dans {code}enabled{/code} du fichier {code}config/plugins.php{/code}.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: Trois états
+
+::table
+| État | Signification |
+| --- | --- |
+| Activé | Chargement normal |
+| Non activé | Dans {code}plugins/{/code} mais pas dans {code}enabled{/code} |
+| Activé mais échec du chargement | Dans {code}enabled{/code} mais ignoré, la ligne au-dessus indique la raison (version non satisfaite / extension PHP manquante / classe non invocable) |
+::end
+
+Un échec de chargement{b} ne fait pas planter le site{/b} ; il se contente d'écrire une ligne dans {code}error_log{/code}. Si un plugin « ne répond plus soudainement », commence par vérifier cet état.
+
+:: Intégrés et autonomes
+
+::* Six sont intégrés : {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code} ({code}search{/code} et {code}api-code{/code} sont désactivés par défaut après installation).
+::* Non intégrés : {code}quick-central-login{/code}, {code}site-notice{/code} – à cloner soi-même.
+::* Chacun est un dépôt indépendant sous licence Apache-2.0, sans lien avec le rythme des versions du cœur.
+
+La liste figure dans {link:plugins/index.md|les plugins officiels}.
+
+:: Le cœur reste générique
+
+Le cœur de Nomen ne contient que ce dont tous les sites ont besoin. Les processus, pages, méthodes de connexion et composants de vérification propres à un site doivent être réalisés en plugin,
+plutôt qu'en modifiant le cœur – sinon ce site doit maintenir un fork à chaque mise à jour. Les sites first-party suivent aussi cette règle : le cœur est une dépendance en amont,
+et les personnalisations du site se placent dans {code}plugins/{/code}. Les points d'extension front-end des pages de connexion, d'inscription et de double vérification sont décrits dans
+{link:plugin-dev/ui-slots.md|les emplacements front-end}.
+
+:: Où placer le fichier de configuration
+
+La configuration du plugin se trouve dans {code}config/plugins/<slug>.json{/code}, pas dans le dossier du plugin. Mettre à jour un plugin n'écrase pas les réglages de l'administrateur du site.
+
+::code json
+{"base_path": "/w"}
+::end
+
+À la lecture, elle est fusionnée par-dessus les valeurs par défaut ; si le fichier n'existe pas, les valeurs par défaut s'appliquent. C'est ce fichier que l'entrée « point d'accès » de l'administration écrit lorsqu'on modifie le chemin.
+
+:: Écrire le vôtre
+
+Partez du squelette : {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| Sujet | Documentation |
+| --- | --- |
+| Dossier, manifeste, premier changement | {link:plugin-dev/index.md|Écrire un plugin} |
+| Chaque champ du manifeste | {link:plugin-dev/manifest.md|Champs du manifeste} |
+| Hooks | {link:plugin-dev/hooks.md|Hooks} |
+| Pages et routes | {link:plugin-dev/pages-and-routes.md|Pages et routes} |
+| Pages d'administration | {link:plugin-dev/admin-pages.md|Pages d'administration} |
+| Modèles et ressources | {link:plugin-dev/templates-and-assets.md|Modèles et ressources} |
+| Tables et commandes | {link:plugin-dev/migrations.md|Migrations et commandes} |
+| API du site | {link:plugin-dev/api.md|API du site} |
+| Multilingue | {link:plugin-dev/i18n.md|Multilingue} |
+| Publication | {link:plugin-dev/release.md|Publier un plugin} |
+::end
+
+La liste complète des hooks se trouve dans {link:hooks/index.md|la référence des hooks} (elle est générée ; la CI signale une erreur si un hook est retiré du code sans que la doc suive).
+
+:: Ce qu'il ne faut pas faire
+
+::* {b}N'utilisez pas ALTER sur les tables du cœur{/b}. La structure des tables du cœur n'est pas une API de plugin et change lors des mises à jour.
+::* {b}Ne mettez pas {code}vendor/{/code} dans le dossier du plugin{/b}. Les dépendances s'installent à la racine du projet.
+::* {b}N'écrivez pas de clés ni de jetons dans le journal d'activité ou dans le corps des notifications{/b}.
+::* {b}Les plugins s'exécutent avec un PHP aux pleins droits{/b}. N'installez que ce en quoi vous avez confiance.

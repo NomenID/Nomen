@@ -1,0 +1,84 @@
+<h1>Habilitar, deshabilitar, desinstalar, actualizar</h1>
+
+Poner un directorio de plugin en {code}plugins/{/code} solo significa «instalado». Cuándo se ejecuta la lógica de instalación y cuándo se limpia la configuración lo decide el siguiente grupo de cuatro comandos:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} modifica el array {code}enabled{/code} de {code}config/plugins.php{/code}; antes de modificar, guarda una copia {code}config/plugins.php.bak{/code}. Los comentarios y el resto de la configuración del archivo se conservan tal cual. También se puede habilitar editando ese archivo a mano, pero entonces se saltan las migraciones y las devoluciones de llamada del ciclo de vida.
+
+:: enable 做了什么
+
+::# Comprueba {code}requires{/code}: la versión de Nomen, las extensiones de PHP y las dependencias de {code}requires.plugins{/code} deben estar ya habilitadas.
+::# Ejecuta {code}plugins/<slug>/database/migrations/*.sql{/code}.
+::# En la primera habilitación llama a {code}lifecycle.install{/code} del manifiesto y luego a {code}lifecycle.enable{/code}.
+::# Escribe el slug en {code}config/plugins.php{/code}.
+::# Registra la versión instalada y la hora en {code}config/plugins/state.json{/code}.
+
+Si falla cualquier paso, se aborta y {code}enabled{/code} no se escribe. Si falla una migración, se imprime el error SQL tal cual; primero corrige el SQL y luego reintenta.
+
+:: disable 做了什么
+
+Llama a {code}lifecycle.disable{/code} y luego quita el slug de {code}enabled{/code}. {b}Los datos y la configuración se conservan{/b}; un {code}enable{/code} posterior no vuelve a ejecutar {code}install{/code} (el número de versión sigue en {code}state.json{/code}).
+
+:: uninstall 做了什么
+
+Primero debe ejecutarse {code}disable{/code}; si no, se rechaza. Llama a {code}lifecycle.uninstall($purge){/code}. El comando {b}no elimina el directorio del plugin{/b}; el directorio del código lo eliminas tú mismo (o se limpia en el flujo de despliegue/empaquetado):
+
+::* Por defecto solo se elimina el código del plugin; {code}config/plugins/<slug>.json{/code} y {code}<slug>.settings.json{/code} se conservan.
+::* Solo con {code}--purge{/code} se eliminan estos dos archivos de configuración del sitio y se quitan los registros de {code}state.json{/code}.
+::* {b}Las tablas de datos nunca se eliminan automáticamente.{/b} Una ejecución accidental no debería llevarse años de datos; para limpiar las tablas, escribe tu propio SQL.
+
+:: upgrade 做了什么
+
+Compara una a una la versión registrada en {code}state.json{/code} con la {code}version{/code} de {code}plugin.json{/code}:
+
+::# Solo se procesa si la versión es más alta; los downgrades y las versiones iguales se omiten.
+::# Ejecuta las migraciones nuevas.
+::# Llama a {code}lifecycle.upgrade($from, $to){/code}.
+::# Actualiza {code}state.json{/code} y dispara {code}plugin.upgraded{/code}.
+
+Sin slug se actualizan todos los plugins habilitados. La actualización automática del núcleo ejecuta las migraciones de plugins de paso, pero no llama a la devolución de llamada {code}lifecycle.upgrade{/code}; si un plugin necesita mover datos entre sus propias versiones, tras la actualización ejecuta una vez {code}php bin/nomen plugins upgrade{/code}.
+
+:: 状态文件
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+Sigue al sitio, no está en el directorio del plugin; no se pierde aunque el plugin se sobrescriba o se reinstale. Eliminar este archivo equivale a «olvidar lo que estaba instalado»; el siguiente {code}enable{/code} volverá a ejecutar {code}install{/code}.
+
+:: 生命周期钩子
+
+Acciones como habilitar/deshabilitar también son eventos hacia afuera; otros plugins pueden reaccionar:
+
+::table
+| Hook | Momento | Parámetros |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | Tras la primera habilitación, después de la devolución de llamada {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | Al completarse la habilitación, con {code}enabled{/code} ya escrito | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | Al completarse la deshabilitación | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | Después de la desinstalación | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | Al completarse la actualización de versión | {code}slug, from, to, manifest{/code} |
+::end
+
+Al escribir devoluciones de llamada ten en cuenta: estos hooks solo se disparan en la línea de comandos (o en operaciones en segundo plano que se añadan en el futuro); no asumas que hay un usuario con sesión iniciada.
+
+:: 回滚
+
+::* Habilitación rotó: ejecuta {code}php bin/nomen plugins disable <slug>{/code} o restaura {code}plugins.php.bak{/code} por encima.
+::* Migración rotó: el archivo de migración ya quedó registrado en la tabla {code}plugin_migrations{/code}; cambiar el SQL no hará que se vuelva a ejecutar. Primero revierte la estructura de tablas manualmente, luego borra la fila correspondiente en {code}plugin_migrations{/code} y vuelve a ejecutar {code}enable{/code}.
+::* Actualización rotó: vuelve al directorio antiguo del plugin, restablece {code}installed_version{/code} en {code}state.json{/code} al número de versión anterior y ejecuta una vez {code}plugins upgrade{/code} (si la versión antigua no tiene migración correspondiente, se omite directamente).

@@ -1,0 +1,481 @@
+<h1>Hooks</h1>
+
+Les hooks sont des points d'extension que le cœur ouvre de sa propre initiative, en deux types : {code}run{/code} signifie « quelque chose s'est produit, on vous en informe », {code}filter{/code} signifie « vous pouvez encore modifier cette valeur ».
+
+{b}La validation du mot de passe, l'authentification à deux facteurs et l'examen des demandes de récupération — la question de savoir si l'on « passe » ou non — restent décidés par le cœur{/b} : un plugin ne peut pas faire passer un utilisateur sans vérification.
+Quand il faut décider, selon l'adresse IP, l'appareil ou le niveau de risque, « faut-il d'abord bloquer cette connexion ? », utilisez {code}auth.login.pre{/code} / {code}auth.register.pre{/code} : ils ne peuvent qu'autoriser, refuser ou exiger une vérification humaine supplémentaire ; ils n'ont pas accès au mot de passe et ne peuvent pas contourner le second facteur.
+
+:: Deux sémantiques
+
+::table
+|  | Le callback reçoit | Le callback renvoie | Qui est affecté |
+| --- | --- | --- | --- |
+| {code}run{/code} | Les arguments de l'événement | {code}null{/code} / {code}true{/code} : on continue, {code}false{/code} : interruption | N'affecte que les callbacks suivants |
+| {code}filter{/code} | La valeur actuelle + les paramètres de contexte | {code}null{/code} : pas de changement, toute autre valeur remplace | Le résultat reçu par le cœur |
+::end
+
+Un callback {code}run{/code} {b}ne peut renvoyer que {code}null{/code}, {code}true{/code} ou {code}false{/code}{/b}. Renvoyer une autre valeur — un tableau, une chaîne, etc. — lève une {code}UnexpectedValueException{/code} et toute la requête répond 500 : c'est le piège le plus courant, une écriture comme {code}return $this->log(...){/code} est une erreur.
+
+Les événements {code}run{/code} peuvent être interrompus par défaut (le premier callback qui renvoie {code}false{/code} stoppe tous les callbacks suivants). Dans un événement déclaré {code}abortable: false{/code}, renvoyer {code}false{/code} lève directement une {code}RuntimeException{/code}.
+
+:: Déclaration dans le manifeste
+
+Trois façons de l'écrire ; la priorité par défaut est 10, plus le nombre est petit, plus le callback s'exécute tôt :
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+On peut aussi le déclarer dans le code (dans {code}boot{/code}) :
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+Ce qui peut s'exprimer dans le manifeste n'a pas besoin de code : un enregistrement fait dans le code est plus difficile à repérer — pour le diagnostiquer, il faut chercher à deux endroits.
+
+:: Retirer ou remplacer les callbacks d'un autre plugin
+
+Les plugins n'ont pas besoin de modifier le code des autres : celui qui est chargé le plus tard peut retirer ce que l'autre a branché :
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} renvoie si le retrait a vraiment abouti. Les anciens noms enregistrés par un alias ({code}Hooks::alias(){/code}) sont pris en compte aussi : pas besoin de les retirer aux deux endroits.
+
+Remplacer un comportement du cœur consiste à brancher sa propre implémentation sur {code}Hooks::EARLY{/code}, puis à retirer le callback du cœur avec {code}remove(){/code}. L'origine des callbacks du cœur est marquée {code}core{/code} ; {code}php bin/nomen hooks{/code} montre qui est branché sur chaque événement.
+
+Constantes de priorité : {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIORITY{/code} (10), {code}Hooks::LATE{/code} (20). Les nombres bruts fonctionnent aussi.
+
+:: Déterminer le contexte dans un callback
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code} : le nombre de déclenchements dans la requête en cours, y compris celui qui a été interrompu.
+::* {code}Hooks::doing($event){/code} : indique si l'on est actuellement dans la pile de callbacks de cet événement (utile en cas de déclenchement imbriqué).
+::* {code}Hooks::current(){/code} : le nom de l'événement en cours d'exécution ; hors d'un callback, renvoie {code}null{/code}.
+
+:: all : un hook qui observe tous les événements
+
+Pour déboguer, suivre des événements ou collecter des statistiques, inutile d'en brancher un sur chaque événement :
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+Il est appelé avant chaque déclenchement d'événement et reçoit le nom de l'événement ainsi que le tableau d'arguments. {b}La valeur de retour est toujours ignorée{/b} ; il ne peut pas non plus interrompre — pour modifier une valeur, branchez-vous sur l'événement précis.
+{code}all{/code} lui-même ne déclenche pas à nouveau {code}all{/code} : pas de récursion.
+
+:: Écrire un filter
+
+Le premier argument est la valeur actuelle, les arguments suivants sont le contexte :
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+Renvoyer {code}null{/code} signifie « ne rien modifier ». Pour « laisser les autres modifier d'abord, puis clore moi-même », mettez un {code}priority{/code} plus grand.
+
+{b}La valeur de retour d'un {code}filter{/code} est utilisée telle quelle{/b} : quand vous injectez des chaînes dans des hooks comme {code}meta.tags{/code} ou {code}layout.head{/code}, les entrées utilisateur qu'elles contiennent doivent être échappées par vos soins, avec {code}htmlspecialchars(){/code}.
+
+:: Quelques hooks courants
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code} : injecter du contenu dans les pages
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} s'applique sous l'en-tête des pages de connexion et d'inscription, sur les deux chemins de rendu, PHP et Vue : c'est l'endroit le plus simple pour « afficher une annonce ».
+{code}homepage.sections{/code} est un tableau : renvoyez un tableau de fragments HTML, ils seront ajoutés au corps de la page d'accueil par défaut.
+
+::: {code}nav.items{/code} : ajouter des liens à la navigation
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+La mise en page PHP et l'enveloppe Vue partagent ce résultat : ajoutez-le une fois et il apparaît des deux côtés. {code}href{/code} doit être une adresse interne du site ou une adresse absolue complète.
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code} : journaliser de votre côté
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+Un callback {code}run{/code} {b}sans valeur de retour{/b} équivaut à renvoyer {code}null{/code} ; n'écrivez aucune autre expression que {code}return true;{/code}.
+
+::: {code}meta.tags{/code} : ajouter des balises meta
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+Les clés commençant par {code}og:{/code} sont émises avec {code}property{/code}, les autres avec {code}name{/code}. Les valeurs sont échappées une fois.
+
+::: {code}oauth.authorize.quick{/code} : sauter la page de confirmation
+
+C'est un hook de stratégie produit ; le premier argument qu'il reçoit est {code}null{/code} :
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+La chaîne renvoyée est envoyée à la partie intégratrice comme paramètre {code}spicallogin{/code} : n'y mettez donc aucune information utilisateur. La logique de décision doit être écrite clairement par vos soins ; renvoyer {code}null{/code} par défaut est le plus sûr.
+
+Les applications déjà autorisées sont redirigées directement (l'utilisateur a déjà cliqué sur « accepter ») ; celles qui ne sont pas encore autorisées affichent d'abord une page intermédiaire (animation de coche) puis soumettent automatiquement. La page intermédiaire ne porte pas {code}spicallogin{/code}, pour éviter que la partie intégratrice affiche encore une invite.
+
+::: {code}oauth.authorize.quick.settings{/code} : l'entrée des paramètres de la page intermédiaire
+
+La page intermédiaire affiche la mention « vous pouvez désactiver la connexion rapide à tout moment dans les paramètres » ; ce hook décide où pointe le lien :
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+Il n'est déclenché que lorsque {code}oauth.authorize.quick{/code} a accordé la connexion rapide et qu'une page intermédiaire doit être rendue. Le cœur ne fige l'adresse d'aucune page de paramètres de plugin.
+
+::: {code}oauth.scopes{/code} : le plugin ajoute ses propres scopes
+
+Renvoyez la table complète « scope => description affichée sur la page d'autorisation ». Le cœur intègre {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} / {code}bot.keys{/code} ; le plugin ajoute simplement ses propres entrées. La page d'autorisation, l'enregistrement des applications et le document de découverte OIDC les lisent tous ensemble :
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+Le scope ne régit que « peut-on y accéder » ; les données doivent être ajoutées par vos soins dans {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) ou {code}oidc.claims{/code} (id_token).
+Côté application, ce scope doit aussi être coché lors de l'enregistrement, sinon il sera écarté dans la requête d'autorisation.
+
+:: Contrôle des risques de connexion / inscription : {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+Ce sont des hooks « qui bloquent d'abord » ; ils renvoient un tableau :
+
+::table
+| Clé | Description |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (autoriser), {code}block{/code} (refuser), {code}challenge{/code} (exiger une vérification humaine), {code}degraded{/code} (le service dépendant est indisponible) |
+| {code}message{/code} | Le texte final affiché à l'utilisateur ; s'il est vide, le cœur utilise son texte de repli intégré |
+| {code}payload{/code} | Uniquement fusionné dans la réponse d'échec AJAX, pour que le front-end le traite lui-même (par exemple déclencher une preuve de travail) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} couvre le mot de passe, le code de vérification par e-mail et la connexion via un tiers ; {code}auth.register.pre{/code} couvre la page d'inscription du cœur et la première création de compte via un tiers.
+{code}context{/code} fournit {code}identifier{/code}, {code}accounts{/code} (seulement {code}id{/code} / {code}username{/code} / {code}email{/code}), {code}ip{/code} et {code}user_agent{/code}, {b}pas de mot de passe{/b}. Renvoyer {code}challenge{/code} fera exiger un CAPTCHA d'image à la tentative suivante de ce client.
+
+Quand le service de contrôle des risques est lui-même indisponible, choisissez explicitement une stratégie : renvoyer {code}allow{/code} (autoriser) ou {code}degraded{/code} (refuser en indiquant que le service est indisponible).
+Ne laissez pas une exception s'échapper hors du hook : elle mettrait la connexion de tout le monde en erreur 500.
+
+Pour enregistrer le nombre de tentatives échouées et rapporter les résultats du contrôle des risques, utilisez {code}auth.login.failed{/code} ({code}message, userId, context{/code}). Pour une connexion réussie, utilisez {code}user.login.succeeded{/code} ; pour une inscription réussie, {code}user.registered{/code}.
+
+{code}auth.page{/code} ({code}page, context{/code}) est déclenché avant le rendu des pages de connexion, d'inscription et de clé temporaire ; il convient pour poser un cookie d'appareil ou préinitialiser l'état du défi.
+Il ne s'exécute que lorsque ces pages sont réellement rendues, pas à chaque requête.
+
+:: Intercepter le flux du mot de passe / de la récupération : {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+Ces trois hooks utilisent la même forme de décision que le contrôle des risques de connexion, mais {b}sans {code}challenge{/code}{/b} : le flux du mot de passe et celui de la récupération n'ont pas d'entrée de vérification humaine.
+{code}decision{/code} ne peut être que {code}allow{/code} (autoriser), {code}block{/code} (stopper cette opération) ou {code}degraded{/code} (le service dépendant est indisponible) ; {code}message{/code} est le texte final, et {code}payload{/code} n'est fusionné que dans la réponse d'échec AJAX.
+
+{code}user.password.change.pre{/code} est déclenché avant l'écriture du nouveau hash du mot de passe ; il couvre quatre points d'entrée, à distinguer via {code}context.source{/code} : {code}settings{/code} (changement de mot de passe depuis la page des paramètres), {code}recovery{/code} (changement de mot de passe dans le flux de récupération), {code}email_code{/code} (réinitialisation par code de vérification par e-mail), {code}admin{/code} (réinitialisation par un administrateur, qui fournit en plus {code}admin_id{/code} / {code}admin_username{/code}).
+{code}context.new_password{/code} est le {b}nouveau mot de passe en clair{/b}, adapté à la comparaison avec les mots de passe faibles ou les bases de fuites ; le plugin doit veiller à ne pas l'écrire dans les journaux.
+Les vérifications du cœur — longueur, confirmation et ancien mot de passe — sont toutes terminées avant ; le plugin n'intercepte que le cas « la validation est passée, mais la stratégie ne le permet pas ».
+
+{code}recovery.submit.pre{/code} est déclenché avant l'écriture de la demande de récupération en base et l'envoi des notifications ; {code}context{/code} contient {code}user_id{/code}, {code}username{/code}, {code}account_email{/code}, {code}contact_email{/code}, {code}description{/code}, {code}birth_match{/code} / {code}gender_match{/code}, {code}attachments{/code}, {code}ip{/code} et {code}user_agent{/code}. S'il bloque, on revient à la page de demande en conservant le contenu déjà rempli, et aucun ticket n'est créé.
+
+{code}recovery.review.pre{/code} est déclenché avant que l'administrateur approuve, rejette ou renvoie le lien de récupération ; {code}context.action{/code} vaut {code}approve{/code} / {code}reject{/code} / {code}resend{/code}, et il fournit aussi {code}request{/code} (la ligne du ticket), {code}user{/code} (la ligne du compte), {code}admin_id{/code}, {code}admin_username{/code} et {code}note{/code}. Il convient aux stratégies de site comme « les tickets à haut risque doivent être revus par deux personnes ».
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: Vérification humaine : {code}auth.human_check{/code}
+
+Si le site veut remplacer le CAPTCHA arithmétique du cœur par une preuve de travail (PoW), un défi tiers ou une solution de ce genre, utilisez ce filter :
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code} : faut-il un CAPTCHA cette fois ; à {code}false{/code}, la page n'affiche pas de champ de saisie.
+::* {code}verified{/code} : le plugin a déjà effectué la vérification humaine ; à {code}true{/code}, le cœur ne valide plus le CAPTCHA.
+::* {code}context.page{/code} vaut {code}login{/code} / {code}register{/code}, et {code}context.stage{/code} vaut {code}render{/code} (rendu de la page) / {code}verify{/code} (à la soumission).
+::* La valeur par défaut est le comportement d'origine du cœur : pour la connexion, décision selon la fréquence par adresse IP ; pour l'inscription, toujours exigé. Toute valeur qui n'est pas un tableau, ou toute exception, est traitée comme la valeur par défaut.
+
+:: SEO et en-têtes de réponse
+
+::: {code}meta.robots{/code} : contrôler le noindex
+
+Renvoyez un tableau de directives. La mise en page de l'administration est déjà {code}noindex, nofollow{/code} par défaut ; pour les autres pages, décidez selon le chemin :
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+Les directives sont assemblées en {code}<meta name="robots" content="noindex, nofollow">{/code} ; un tableau vide signifie que cette balise n'est pas émise.
+{code}meta.tags{/code} peut aussi modifier {code}robots{/code}, mais {code}meta.robots{/code} est plus explicite : préférez-le lorsque la décision se fait selon le chemin.
+
+::: {code}http.headers{/code} : les en-têtes de réponse comme CSP ou HSTS
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} vaut {code}view{/code} / {code}json{/code} / {code}redirect{/code}. Un tableau de valeurs est envoyé en plusieurs en-têtes du même nom ; les sauts de ligne dans les noms et les valeurs d'en-tête sont supprimés.
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}) : avant la sortie du HTML complet de la page ; adapté à l'injection d'un script d'analyse ou à la modification uniforme des liens.
+::* {code}robots.txt{/code} ({code}body{/code}) : renvoie le corps complet ; on peut y ajouter des {code}Disallow{/code}.
+::* {code}sitemap.xml{/code} ({code}xml{/code}) : renvoie le XML complet.
+
+:: Cycle de vie des requêtes
+
+Ces hooks ne s'occupent d'aucune fonction précise ; ils offrent des points d'insertion sur {b}la requête elle-même{/b} :
+
+::table
+| Hook | Type | Paramètres | Usage |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | Avant la correspondance des routes ; renvoyer {code}false{/code} indique que vous avez déjà émis une réponse, plus de correspondance |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | Aucune route ne correspond, avant le 404 uniforme ; renvoyer {code}false{/code} indique que vous avez traité la requête |
+| {code}api.request{/code} | filter | {code}params{/code} | Après la fusion des paramètres de {code}/nomen-api{/code}, avant leur validation ; les paramètres peuvent être modifiés |
+| {code}api.response{/code} | filter | {code}data{/code} | Avant l'encodage de la réponse normale de {code}/nomen-api{/code} |
+::end
+
+{code}request.before{/code} convient à une page de maintenance, à une interception par adresse IP ou à une redirection de tout le site ; {code}route.not_found{/code} convient aux liens permanents personnalisés et aux redirections d'anciennes adresses.
+Quand ils renvoient {code}false{/code}, {b}vous devez émettre la réponse vous-même{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} conviennent tous), sinon le visiteur verra un 200 vide.
+
+:: Notifications de changement de compte
+
+{code}user.password.changed{/code} ({code}userId, source{/code}), {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code}), {code}user.profile.changed{/code} ({code}userId, profile, before{/code}), {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code}) et {code}user.deleted{/code} ({code}userId, username, email{/code}) sont déclenchés après la réussite de l'action correspondante.
+{code}source{/code} vaut {code}settings{/code} / {code}recovery{/code} / {code}email_code{/code} ; utilisez-le quand vous devez distinguer l'origine du changement de mot de passe. Le hook d'avatar fournit le nom de fichier, sans le préfixe {code}/assets/avatars/{/code}.
+Ces hooks s'exécutent après l'écriture en base ; celui de suppression de compte, avant la suppression.
+
+:: Les hooks de votre plugin
+
+Un plugin peut aussi ouvrir ses propres hooks, auxquels d'autres plugins peuvent se brancher. Déclarez-les d'abord dans {code}plugin.json{/code} :
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+Une valeur sous forme de chaîne est une simple description ; sous forme d'objet, elle peut porter {code}type{/code} ({code}run{/code} / {code}filter{/code}), {code}args{/code} et {code}since{/code}.
+
+Règles :
+
+::* Le nom d'un hook doit commencer par le slug du plugin suivi d'un point ({code}bookmarks.{/code}) ; le cœur consigne un journal et ignore les noms non conformes.
+::* La déclaration n'est qu'un enregistrement ; pour réellement déclencher, on appelle {code}Hooks::run(){/code} / {code}Hooks::filter(){/code} :
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* On peut aussi l'enregistrer par le code dans {code}boot{/code}, l'effet est le même :
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* Les autres plugins s'y abonnent comme à un hook ordinaire, que ce soit dans la section {code}hooks{/code} du manifeste ou dans {code}boot{/code}.
+::* {code}php bin/nomen hooks{/code} liste le catalogue des hooks du cœur (types, paramètres), les listeners {b}au moment de l'exécution{/b}, les hooks déclarés par les plugins et ceux qui sont dépréciés ; {code}php bin/nomen hooks bookmarks.saved{/code} montre le type, les paramètres et les listeners d'un hook précis.
+   Le catalogue du cœur provient de {code}src/HookCatalog.php{/code} ; docgen le génère à partir de {code}hooks.json{/code}, et la CI vérifie qu'il n'est pas périmé.
+
+::: Renommer et déprécier : {code}Hooks::alias(){/code}
+
+Pour renommer un hook, ne supprimez pas directement l'ancien nom — les anciens plugins échoueraient en silence. Ajoutez un alias :
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+Les deux directions fonctionnent : quand le nouveau nom est déclenché, les anciens listeners s'exécutent ; quand l'ancien nom est déclenché, les nouveaux listeners s'exécutent aussi. La première utilisation de l'ancien nom écrit un avis de dépréciation dans {code}error_log{/code}. {b}Les paramètres doivent rester compatibles{/b} : un alias ne change que le nom, pas l'ordre ni le sens des paramètres.
+
+:: Tous les hooks
+
+La liste complète, groupée par domaine (types, paramètres, moments, fichiers déclencheurs), se trouve dans {link:../hooks/index.md|la référence des hooks}. Ce document est généré ; si un hook est supprimé dans le code sans que la documentation suive, la CI signalera une erreur.
+
+:: Débogage
+
+Vérifiez d'abord que le plugin est chargé :
+
+::code bash
+php bin/nomen plugins list
+::end
+
+Vérifiez ensuite que le hook est bien enregistré. Le plus rapide est d'écrire temporairement en première ligne de votre callback :
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} écrit dans le journal d'erreurs du serveur, sans apparaître sur la page. Pensez à le supprimer après le débogage.
+
+Si un hook ne prend pas effet sur une page rendue par Vue, commencez par déterminer quel chemin de rendu est concerné : {code}auth.notice{/code} passe par les deux chemins ; la série {code}admin.*{/code} n'affecte que les données renvoyées par {code}/api/admin/*{/code} ; le cache de la page ou l'état du front-end peuvent donner l'impression qu'il ne prend pas effet.

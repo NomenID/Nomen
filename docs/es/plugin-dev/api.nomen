@@ -1,0 +1,169 @@
+<h1>API del sitio</h1>
+
+{code}/nomen-api{/code} es una interfaz de solo lectura para que programas externos obtengan datos; los parámetros siguen la convención de MediaWiki: {code}action=query{/code} más {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+El núcleo solo proporciona información del sitio; los módulos relacionados con páginas los registra el propio plugin Pages — otros plugins también pueden colgar sus propios módulos en {code}boot{/code}.
+
+:: Registro
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+Los cuatro métodos de registro tienen la misma firma: {code}(nombre, callback, permiso, descripción){/code}. El permiso admite tres valores:
+
+::table
+| Valor | Quién puede leer |
+| --- | --- |
+| {code}public{/code} | Cualquiera puede leer, incluso sin iniciar sesión |
+| {code}admin{/code} | Sesión de administrador, o {code}Authorization: Bearer{/code} con un token OAuth de administrador |
+| Nombre de una capacidad, p. ej. {code}users.manage{/code} | La cuenta correspondiente a la sesión o al token posee esa capacidad (regístrala antes con {code}Permissions::register(){/code}) |
+::end
+
+{b}Un nombre de permiso mal escrito provoca directamente un 500{/b}, no se trata como public. Es intencionado: los errores de verificación de permisos deben ser ruidosos.
+
+Los nombres de capacidades se registran en el {code}boot(){/code} del plugin; entonces aparece una columna más en la página de «Permisos» del panel de administración, y el administrador del sitio decide a qué grupo asignarla:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: Los cuatro tipos de módulo
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+El array devuelto se usa directamente como cuerpo de la respuesta.
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+El array devuelto se incorpora a {code}query{/code}. Una clave {code}continue{/code} se eleva al nivel superior (igual que en MediaWiki); el cliente la usa para paginar.
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+El núcleo compone {code}query.pages{/code} en el orden de {code}titles{/code}; los que no aparezcan en la respuesta se marcan como {code}missing{/code}. {b}El orden lo garantiza el núcleo{/b}, tú solo tienes que devolver el array.
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+Se fusiona en el mismo nivel de {code}query{/code}; es adecuado para «pequeñas estadísticas a nivel de sitio».
+
+:: Parámetros
+
+{code}$params{/code} son los parámetros de consulta ya analizados: además de {code}action{/code} / {code}format{/code}, {code}limit{/code}, {code}offset{/code}, {code}titles{/code}, etc., se pasan ya desglosados; {code}titles{/code} es un array (separado por {code}|{/code}). {b}No des por sentado que las claves no pasadas existen{/b}; ponles a todas un valor predeterminado.
+
+Pon tú mismo un tope a {code}limit{/code}. No dejes que una sola petición extraiga la tabla entera — la API es pública y la rastrearán.
+
+:: Errores
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+La salida es uniforme:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code} llama directamente a {code}exit{/code}, así que no hace falta un {code}return{/code} posterior.
+
+:: Operaciones de escritura
+
+El núcleo solo se encarga de la{b}lectura{/b}. Para ofrecer una interfaz de escritura, valida tú mismo:
+
+::* Sesión + CSRF: {code}Api::requireAdmin(){/code} gestiona el permiso; el CSRF lo verificas tú con {code}Csrf::verify(){/code}
+::* Token Bearer: diseña el tuyo; no reutilices los tokens de otros en {code}oauth_access_tokens{/code}
+
+Colocar una interfaz de escritura en {code}/nomen-api{/code} exige cuidado: su interruptor general está pensado para «datos de solo lectura»; si el administrador del sitio lo apaga, tus interfaces de escritura desaparecen con él.
+Si necesitas operaciones de escritura, normalmente es más claro abrir una ruta normal aparte.
+
+:: Interruptor general
+
+En «Ajustes» del panel de administración está {code}api.nomen_api{/code}, activado por defecto. Si lo apagas, todo {code}/nomen-api{/code} responde 404, incluidos los módulos que hayas registrado.
+
+{code}action=help{/code} lista todos los módulos instalados — {b}escribe bien el texto de descripción (el cuarto argumento){/b}, es la única vía por la que otros descubrirán tu módulo.
+
+:: Pruébalo
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+Sin URLs limpias en local, la ruta es {code}/index.php?page=nomen-api&action=...{/code} (ver {link:../config.md|modo sin URLs limpias}).
+
+:: Lista de comprobación
+
+::* [ ] Cada módulo tiene una descripción comprensible en {code}action=help{/code}
+::* [ ] {code}limit{/code} tiene un tope
+::* [ ] {code}titles{/code} no rompe con 200 valores de una vez (consultar por lotes)
+::* [ ] Los módulos públicos no exponen privacidad del usuario (nada de correos, IPs ni ids internos)

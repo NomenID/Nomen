@@ -1,0 +1,371 @@
+<h1>فیلدهای مانیفست</h1>
+
+{code}plugin.json{/code} یک JSON سختگیرانه است (نمیتوان نظر {code}//{/code} نوشت — یک خط اضافه کافی است تا کل افزونه بارگذاری نشود). حداقل به {code}name{/code}، {code}version{/code} و
+حداقل یکی از {code}autoload{/code} / {code}boot{/code} نیاز دارید؛ بقیه را در صورت نیاز اضافه کنید.
+
+مانیفست قالب (skeleton):
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: نمای کلی فیلدها
+
+::table
+| فیلد | نوع | توضیح |
+| --- | --- | --- |
+| {code}name{/code} | رشته | نام نمایشی، در {code}/special/version{/code} فهرست میشود |
+| {code}version{/code} | رشته | شماره نسخه خود افزونه، ربطی به نسخه هسته ندارد |
+| {code}description{/code} | رشته | {b}آن را بهصورت جمله منبع انگلیسی بنویسید{/b}؛ هنگام رندر از {code}t(){/code} میگذرد؛ ترجمهها در {code}i18n/<زبان>.json{/code} |
+| {code}license{/code} | رشته | شناسه SPDX، مانند {code}Apache-2.0{/code}، {code}GPL-3.0-only{/code} |
+| {code}author{/code} | آرایه | نام نویسنده، یک یا چند نام |
+| {code}homepage{/code} | رشته | آدرس صفحه معرفی افزونه، از {code}/special/version{/code} به آن پیوند داده میشود |
+| {code}requires.Nomen{/code} | رشته | محدودیت نسخه مانند {code}>=1.2.0{/code}، {code}>=1.5{/code}؛ اگر برآورده نشود کل افزونه رد میشود |
+| {code}requires.php{/code} | آرایه | افزونههای PHP مورد نیاز؛ اگر یکی نباشد رد میشود، مانند {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | شیء | PSR-4: پیشوند فضای نام ← دایرکتوری، نسبت به ریشه افزونه |
+| {code}boot{/code} | آرایه | {code}[کلاس، متد]{/code}، پس از پایان همه ثبتها یک بار صدا زده میشود |
+| {code}hooks{/code} | شیء | نام رویداد ← بازخوانی (callback)، ببینید {link:hooks.md|هوکها} |
+| {code}nomenCode{/code} | شیء | ثبت تگها / توابع / دستورهای NomenCode در مانیفست |
+| {code}provides{/code} | شیء | هوکهایی که خودتان صادر میکنید ← توضیح؛ باید با slug افزونه بهعلاوه یک نقطه شروع شوند؛ ببینید {link:hooks.md#هوکهای-خودتان|هوکهای خودتان} |
+| {code}specialPages{/code} | شیء | صفحات {code}/special/<slug>{/code} |
+| {code}adminPages{/code} | شیء | صفحات {code}/admin/<slug>{/code} |
+| {code}mounts{/code} | شیء | اعلان نقاط اتصال عمومی؛ صفحه «نقاط اتصال افزونهها» در پنل مدیریت مسیرها را نشان میدهد و تغییر میدهد |
+| {code}requires.plugins{/code} | شیء | افزونههای دیگری که به آنها وابسته هستید؛ ترتیب بارگذاری را تعیین میکنند؛ نبودشان یعنی بارگذاری نمیشود |
+| {code}requires.message{/code} | رشته | پیشنیازها را با NomenCode توضیح دهید؛ بدون آن پنل مدیریت بهصورت خودکار از روی وابستگیها وضعیت را فهرست میکند |
+| {code}permissions{/code} | شیء | اعلان تواناییها (ability) و اعطای مجوزهای پیشفرض |
+| {code}settings{/code} | شیء | اعلان فیلدهای تنظیمات؛ هسته اعتبارسنجی و ذخیره را بر عهده دارد |
+| {code}assets{/code} | شیء | اعلان استایلها / اسکریپتها بههمراه وابستگیها و شرایط صفحات |
+| {code}schedule{/code} | شیء | اعلان کارهای زمانبندیشده |
+| {code}lifecycle{/code} | شیء | بازخوانیهای فعالسازی / غیرفعالسازی / ارتقا / حذف نصب |
+::end
+
+:: دو نوع requires
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+مقایسه نسخه از {code}version_compare{/code} در PHP استفاده میکند؛ همه شکلهای {code}>={/code}، {code}<{/code} و {code}^{/code} پذیرفته میشوند. در شمارههای نسخه quick-build ({code}1.5.0+qb.20261112{/code}) قبل از مقایسه بخش بعد از {code}+{/code} حذف میشود، پس توسعه در برابر نسخه qb نیازی به تغییر محدودیتها ندارد.
+
+{b}برآورده نشدن نیازمندی صفحه خطا تولید نمیکند{/b} — فقط یک خط در {code}error_log{/code}، و {code}php bin/nomen plugins list{/code} {code}فعال نیست{/code} یا {code}فعال شده اما بارگذاری ناموفق{/code} نشان میدهد. اگر نمیدانید چرا افزونهای واکنش نشان نمیدهد، از اینجا شروع کنید.
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+پیشوند باید به {code}\\{/code} ختم شود (بکاسلش escapeشده در JSON). کلاس {code}Nomen\Plugin\Example\Hooks{/code} با {code}src/Hooks.php{/code} متناظر است. نام فایل و نام کلاس باید دقیقاً یکسان باشند، حتی از نظر حروف بزرگ و کوچک — لینوکس به بزرگی و کوچکی حروف حساس است و تستهای حروف کوچک روی ویندوز گولزنندهاند.
+
+یک افزونه میتواند چند پیشوند ثبت کند، یا افزونهای بنویسد که اصلاً به دایرکتوری {code}src/{/code} نیاز ندارد (توابع هوک خالص که داخل {code}boot{/code} نوشته میشوند).
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+ترتیب ثبت: {code}autoload{/code} ← {code}hooks{/code} ← {code}provides{/code} (فقط ثبت) ← {code}specialPages{/code} ← {code}adminPages{/code} ← {code}mounts{/code} ← {b}{code}boot{/code}{/b}. پس {code}boot{/code} میتواند مستقیم از همه چیزهای ثبتشده استفاده کند، اما کد داخل هوکها نمیتواند فرض کند {code}boot{/code} اجرا شده است (آخر از همه اجرا میشود).
+
+{code}boot{/code} برای اینها مناسب است: ثبت مسیرها ({code}Plugins::route(){/code})، ثبت صفحات مدیریت ({code}Admin::page(){/code})، ثبت دستورها ({code}Plugins::command(){/code})، ثبت درایورهای کش ({code}Cache::registerDriver(){/code}).
+
+نامناسب برای: کوئری دیتابیس، ارسال ایمیل، نوشتن لاگ. {code}boot{/code} در هر درخواست اجرا میشود.
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* آدرس {code}/special/<slug>{/code} است؛ slug همان کلید اینجاست.
+::* {code}title{/code} بهصورت جمله منبع انگلیسی نوشته میشود و هنگام رندر از {code}t(){/code} میگذرد.
+::* {code}access{/code} فقط {code}public{/code} و {code}admin{/code} است. {code}admin{/code} به مدیر واردشده نیاز دارد؛ در غیر این صورت 302 به صفحه ورود یا 403.
+::* {code}handler{/code} یک رشته HTML برمیگرداند؛ هسته آن را داخل پوسته صفحه ویژه قرار میدهد ({code}templates/special.php{/code}).
+
+جزئیات در {link:pages-and-routes.md|صفحهها و مسیرها}.
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} اگر رشته باشد متن منو است؛ اگر {code}false{/code} باشد صفحه وارد منو نمیشود (فقط مستقیم از {code}/admin/<slug>{/code} در دسترس است).
+::* {code}group{/code} نام گروه نوار کناری است؛ ننویسید تا صفحه کنار صفحات هسته تخت بماند.
+::* هرچه {code}order{/code} کوچکتر باشد، جلوتر میآید.
+
+جزئیات در {link:admin-pages.md|صفحههای مدیریت}.
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+نقطه اتصال یک {b}اعلان ورودی عمومی{/b} است، نه مسیر (route). کارش این است: صفحه «نقاط اتصال افزونهها» در پنل مدیریت فهرست میکند افزونه کدام آدرس را گرفته و صاحب سایت میتواند مسیر را تغییر دهد؛ پس از تغییر در {code}config/plugins/<slug>.json{/code} نوشته میشود و افزونه با {code}Plugins::config(){/code} دوباره آن را میخواند.
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+مسیرهای واقعی همچنان باید در {code}boot{/code} با {code}Plugins::route(){/code} ثبت شوند و مسیر از {code}mountUrl(){/code} گرفته شود — هاردکد نکنید.
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* هنگام راهاندازی بر اساس این جدول مرتب میشود؛ افزونههای وابسته اول بارگذاری میشوند.
+::* وابستگیای که نصب نشده، فعال نشده یا نسخهاش برآورده نمیشود یعنی: {b}این افزونه اصلاً بارگذاری نمیشود{/b}؛ دلیل در {code}error_log{/code} و {code}plugins list{/code} دیده میشود.
+::* شکل محدودیت مثل {code}requires.Nomen{/code}: {code}>=1.4{/code}، {code}^1.4{/code}، {code}~1.4.2{/code}؛ رشته خالی یعنی هر نسخهای.
+::* یکپارچهسازیهایی که «اگر بود استفاده میشود، نبود هم خوب کار میکند» اینجا نمیروند؛ با {code}class_exists{/code} / هوکها تصمیم بگیرید.
+
+:: requires.message
+
+اختیاری، یک تکه NomenCode که توضیح میدهد چرا این افزونهها لازم هستند. صفحه {code}/special/plugins{/code} پنل مدیریت آن را بهصورت متن توصیفی رندر میکند؛ اگر ننویسید: با وابستگی برچسبهای وضعیت فهرست میشوند (فعال / نصب نشده / نسخه خیلی قدیمی / بارگذاری ناموفق) و بدون وابستگی «هیچ افزونه پیشنیازی وجود ندارد» نشان داده میشود.
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} بهصورت جمله منبع انگلیسی نوشته میشود و قبل از رندر از {code}t(){/code} میگذرد؛ برای ترجمه، کل جمله (شامل سینتکس {code}{}{/code}) را در {code}i18n/<زبان>.json{/code} خود افزونه کپی کنید. سینتکس در {link:../nomencode.md|NomenCode}.
+
+:: nomenCode
+
+یک افزونه میتواند بدون دست زدن به هسته، سینتکس NomenCode خودش را ثبت کند. پس از نصب، فعالسازی و اتصال autoload، هسته از این جدول ثبت میکند:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}، بازخوانی {code}($inner, $context){/code}.
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:آرگومان|آرگومان}{/code}، بازخوانی {code}($args, $context){/code}.
+::* {code}directives{/code}: {code}@cite|...{/code}، مقادیر مانند گزینههای {code}NomenCode::registerDirective(){/code}؛ برای استفاده بدون قالب {code}"bare": true{/code} بنویسید.
+::* بازخوانیای که رشته برمیگرداند بهصورت متن ساده escape میشود؛ برگرداندن {code}['html' => ...]{/code} عیناً خروجی داده میشود.
+::* میتوانید مستقیماً در {code}boot{/code} هم {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} صدا بزنید؛ نتیجه یکسان است. سینتکس در {link:../nomencode.md|NomenCode}.
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* نام تواناییها از حروف کوچک، اعداد و نقطه استفاده میکند؛ پیشوند افزونه ({code}bookmarks.{/code}) توصیه میشود تا با هسته یا افزونههای دیگر تداخل نام نداشته باشد.
+::* {code}label{/code} / {code}description{/code} کلیدهای دیکشنری هستند و هنگام رندر از {code}t(){/code} میگذرند.
+::* {code}defaults{/code} فقط جاهای خالی را پر میکند که کسی تعیین نکرده: قوانین نوشتهشده در پنل مدیریت و {code}config/permissions.php{/code} هر دو بر آن غلبه میکنند. ارتقای افزونه که مقادیر پیشفرض را تغییر دهد، انتخابهای صاحب سایت را بیسروصدا برنمیگرداند.
+::* بررسی همچنان فقط به تواناییها نگاه میکند: میانافزار مسیر {code}['can:bookmarks.manage']{/code} میگیرد، یا در کد {code}Gate::can('bookmarks.manage'){/code}.
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| کلید | توضیح |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | وقتی مقداری ذخیره نشده استفاده میشود؛ مقدار نامعتبر به پیشفرض نوع برمیگردد و لاگ میشود |
+| {code}label{/code} / {code}description{/code} | کلیدهای دیکشنری |
+| {code}required{/code} | ارسال مقدار خالی را رد میکند |
+| {code}secret{/code} | در خروجی پنل مدیریت بازتاب داده نمیشود؛ فقط ماسک نشان داده میشود |
+| {code}min{/code} / {code}max{/code} | بازه فیلدهای عددی |
+| {code}max_length{/code} | طول برش رشتهها |
+| {code}pattern{/code} | عبارت منظمی که رشته باید با آن مطابقت کند، مانند {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | مقادیر نامزد برای {code}enum{/code} |
+::end
+
+مقادیر در {code}config/plugins/<slug>.settings.json{/code} زندگی میکنند، نه در دایرکتوری افزونه، بنابراین ارتقای افزونه آنها را بازنویسی نمیکند. خواندن و نوشتن:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+از خط فرمان هم میتوان تغییرشان داد:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* مسیرها نسبت به دایرکتوری {code}assets/{/code} افزونه است؛ {code}styles{/code} فقط {code}.css{/code} میگیرد و {code}scripts{/code} فقط {code}.js{/code}.
+::* {code}deps{/code} با اشاره به فایل دیگری از همان نوع، ترتیب را تضمین میکند؛ اشتباه تایپی فقط لاگ میشود و منبع گم نمیشود.
+::* {code}when{/code} یک کاراکتر عام مسیر است، {code}*{/code} با هر کاراکتری مطابقت دارد؛ ننویسید یعنی بارگذاری در کل سایت. {code}/admin*{/code} هم با {code}/admin{/code} و هم با {code}/admin/users{/code} مطابقت دارد.
+::* هرچه {code}priority{/code} کوچکتر باشد زودتر خروجی میگیرد؛ فقط بین منابعی که رابطه وابستگی ندارند مقایسه میشود.
+::* میتوانید در {code}boot{/code} هم با {code}Plugins::style(){/code} / {code}Plugins::script(){/code} داینامیک ثبت کنید؛ هر دو ادغام و از تکرار پاک میشوند.
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* شناسه کارهایی که نقطه ندارند بهصورت خودکار پیشوند {code}<slug>.{/code} میگیرند؛ {code}every{/code} بر حسب ثانیه است، حداقل 30.
+::* {code}daily_at{/code} از {code}HH:MM{/code} منطقه زمانی سایت استفاده میکند؛ یا این یا {code}every{/code}.
+::* کارها در فهرست کارهای صفحه تنظیمات مدیریت دیده میشوند و با {code}php bin/nomen schedule run{/code} هم اجرا میشوند.
+::* برای کنترل بیشتر (ثبت داینامیک، افزودن کار شرطی) همچنان میتوان از هوک {code}schedule.tasks{/code} استفاده کرد.
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* فقط با {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code} اجرا میشوند؛ درخواستهای عادی به آنها دست نمیزنند.
+::* ترتیب: مهاجرتها ← {code}install{/code} (فقط بار اول) ← {code}enable{/code}. {code}enable{/code} یک آرگومان میگیرد که میگوید آیا اولین نصب است.
+::* {code}upgrade($from, $to){/code} فقط وقتی صدا زده میشود که نسخه مانیفست تغییر کرده باشد؛ {code}$purge{/code} در {code}uninstall($purge){/code} یعنی صاحب سایت خواسته تنظیمات سایت پاک شود.
+::* اگر بازخوانیای استثنا پرتاب کند، فعالسازی / غیرفعالسازی متوقف میشود؛ فهرست {code}enabled{/code} نوشته نمیشود.
+::* جزئیات و روش بازگشت در {link:lifecycle.md|چرخه عمر}.
+
+:: خطاهای رایج
+
+::table
+| نشانه | علت |
+| --- | --- |
+| فهرست افزونهها {code}فعال شده اما بارگذاری ناموفق{/code} نشان میدهد و لاگ میگوید «قابل صدا زدن نیست» | نام کلاس یا متد در {code}hooks{/code} اشتباه نوشته شده، یا پیشوند {code}autoload{/code} با {code}namespace{/code} هماهنگ نیست |
+| تغییرات اثر نمیکند | فایلها هستند اما به {code}enabled{/code} اضافه نشدهاند؛ یا opcache تازه نشده |
+| {code}plugin.json{/code} {code}specialPages{/code} را اعلان کرده ولی 404 میدهد | اگر بزرگی و کوچکی حروف کلید درست است، ببینید {code}handler{/code} قابل صدا زدن هست یا نه؛ slug صفحههای ویژه با حروف کوچک تطبیق داده میشود |
+| توضیح در سایت چینی هنوز انگلیسی است | {code}i18n/zh-hans.json{/code} این مدخل را ندارد؛ کلید {code}description{/code} خود جمله منبع انگلیسی است |
+::end
+
+هنگام خواندن تنظیمات / متغیرهای محیطی، برای کلیدهایی که 0 مقدار معتبر است (مانند حد بالای یک کلید) {b}از {code}?:{/code} بهعنوان fallback استفاده نکنید{/b} — در PHP، {code}"0"{/code} falsy است، پس 0ای که کاربر گذاشته بیسروصدا به پیشفرض برمیگردد و هیچ خطایی دیده نمیشود. برای آرایهها از {code}??{/code} استفاده کنید و برای متغیرهای محیطی بررسی صریح خالی بودن:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

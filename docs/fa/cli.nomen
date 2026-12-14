@@ -1,0 +1,157 @@
+<h1>خط فرمان</h1>
+
+{code}php bin/nomen{/code} تنها نقطهٔ ورود است. همهٔ فرمان‌ها از ریشهٔ سایت اجرا می‌شوند و باید بتوانند {code}config/installed.php{/code} را بخوانند.
+
+::code bash
+php bin/nomen help
+::end
+
+:: همهٔ فرمان‌ها
+
+::table
+| فرمان | کاربرد |
+| --- | --- |
+| {code}install{/code} | نصب از خط فرمان (تعاملی) |
+| {code}upgrade{/code} | اجرای مهاجرت‌های هسته، تکمیل UNID، به‌روزرسانی رکورد نسخه |
+| {code}migrate{/code} | اجرای تنها مهاجرت‌های هسته (بدون تغییر شمارهٔ نسخه) |
+| {code}deploy <包.zip> [--dry-run]{/code} | استقرار دستی: نصب یک بستهٔ محلی با همان قواعد به‌روزرسانی خودکار |
+| {code}deploy:exclude{/code} | چاپ پارامترهای استثناشدهٔ rsync (قواعد از {code}src/PackageRules.php{/code}) |
+| {code}update check\|run\|status\|reset{/code} | به‌روزرسانی خودکار: بررسی، نصب، نمایش وضعیت، پاک‌کردن سوابق شکست |
+| {code}doctor{/code} | معاینه: پایگاه‌داده، مجوزهای دایرکتوری، pepper، افزونه‌ها، دایرکتوری‌های پوسته/افزونه |
+| {code}plugins list{/code} | فهرست سه وضعیت افزونه‌ها و فرمان‌هایی که ثبت کرده‌اند |
+| {code}plugins migrate [slug]{/code} | اجرای مهاجرت‌های افزونه‌ها |
+| {code}plugins <命令>{/code} | اجرای فرمان‌های ثبت‌شدهٔ افزونه‌ها (مثلاً {code}pages:import{/code}) |
+| {code}schedule run{/code} | اجرای وظایف زمان‌بندی‌شدهٔ سررسیدشده در این دقیقه (crontab هر دقیقه صدا می‌زند) |
+| {code}schedule list{/code} | فهرست وظایف، زمان قبلی / بعدی و خط crontab که باید افزوده شود |
+| {code}user:passwd <用户>{/code} | تغییر رمز عبور |
+| {code}user:promote <用户>{/code} | مدیر کردن |
+| {code}user:demote <用户>{/code} | لغو مدیریت |
+| {code}group:assign <用户> <组>{/code} | افزودن کاربر به گروه‌های مجوز (چند گروه ممکن است؛ توانایی‌ها اجتماع می‌گیرند) |
+| {code}group:remove <用户> <组>{/code} | حذف از یک گروه |
+| {code}group:list{/code} | فهرست گروه‌ها، تعداد اعضا و توانایی‌های گسترده‌شده |
+| {code}perms:list{/code} | فهرست همهٔ توانایی‌های ثبت‌شده (از جمله توانایی‌های ثبت‌شدهٔ افزونه‌ها) |
+| {code}auth:reset{/code} | بازگرداندن هر پنج روش ورود به حالت فعال (تکیه‌گاه وقتی همه خاموش شده‌اند) |
+| {code}backup [目录]{/code} | پشتیبان‌گیری از پایگاه‌داده |
+| {code}restore <文件> [--yes]{/code} | بازیابی پایگاه‌داده |
+::end
+
+:: سناریوهای پرکاربرد
+
+::: اول معاینه بعد از نصب
+
+::code bash
+php bin/nomen doctor
+::end
+
+گزارش می‌دهد: آیا پایگاه‌داده وصل می‌شود، مجوزهای دایرکتوری، آیا pepper مقدار پیش‌فرض است، الگوریتم هش رمز عبور (از جمله تنزل خودکار)، افزونه‌های اختیاری،
+و آیا دایرکتوری‌های پوسته و افزونه خواندنی‌اند.
+{b}بعد از تعویض ماشین، بعد از ارتقا، و پیش از هر اتفاق عجیبی یک بار اجرایش کنید.{/b}
+
+::: مدیر خودش را بیرون قفل کرده
+
+::code bash
+# 密码忘了但有 SSH
+php bin/nomen user:passwd yunyun
+
+# 权限没了
+php bin/nomen user:promote yunyun
+
+# 五种登录方式全被关掉了
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} رمز جدید را می‌پرسد بدون اینکه نمایش دهد.
+
+::: ارتقا
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} همان‌توان (idempotent) است: مهاجرت‌های اجراشده دوباره اجرا نمی‌شوند و UNID فقط جاهای خالی را پر می‌کند.
+
+::: استقرار دستی (نصب یک بستهٔ محلی)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+::end
+
+از همان {code}UpdatePackage{/code} به‌روزرسانی خودکار می‌گذرد: همان قواعد «کدام فایل‌ها را نباید لمس کرد» ({code}src/PackageRules.php{/code})،
+همان پیش‌اجرا، همان پشتیبان فایل‌ها. فهرست «ردشده» که {code}--dry-run{/code} چاپ می‌کند دقیقاً چیزهای خود سایت است ({code}config/{/code}، {code}vendor/{/code}،
+دایرکتوری‌های بارگذاری...).
+
+گزینه‌ها: {code}--yes{/code} تأیید را رد می‌کند (برای اسکریپت‌ها)، {code}--sha256=<值>{/code} مبدأ را اعتبارسنجی می‌کند، {code}--no-backup{/code} / {code}--no-migrate{/code} گام متناظر را رد می‌کنند (توصیه نمی‌شود).
+
+اگر حتماً باید rsync استفاده کنید، پارامترهای استثنا را دست‌به‌دست کپی نکنید:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+یک خط پارامتر rsync آماده چاپ می‌کند؛ قواعد با منطق نصب بسته هم‌مبدأاند. قاعدهٔ اصلی فقط یکی است: {code}config/{/code} را یک‌سر خارج کنید و فقط {code}config/app.php{/code} را عبور دهید.
+
+::: فرمان‌های افزونه
+
+::code bash
+php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: وظایف زمان‌بندی‌شده
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+روی سرور، crontab هر دقیقه {code}schedule run{/code} را صدا می‌زند. بعد از پیکربندی، با {code}schedule list{/code} زمان نبض را ببینید؛
+اگر راه نیفتاد، طبق خطی که چاپ می‌کند بررسی کنید. جزئیات در {link:ops/schedule.md|وظایف زمان‌بندی‌شده}.
+
+::: پشتیبان‌گیری
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+فقط پایگاه‌داده را اداره می‌کند. فایل‌ها ({code}config/installed.php{/code}، {code}.env{/code}، {code}data/{/code}، دایرکتوری بارگذاری) باید جداگانه پشتیبان گرفته شوند،
+ببینید {link:integrate/backup-restore.md|پشتیبان‌گیری و بازیابی}.
+
+:: کدهای خروج
+
+::table
+| کد | معنی |
+| --- | --- |
+| 0 | موفق |
+| 1 | شکست (ببینید stderr) |
+::end
+
+پیش از زنجیره‌کردن فرمان‌ها با {code}&&{/code} در اسکریپت‌ها، اول مطمئن شوید فرمان قبلی واقعاً 0 برمی‌گرداند — {code}doctor{/code} هم وقتی مشکل پیدا می‌کند با 1 خارج می‌شود.
+
+:: در CI / کانتینرها
+
+::code bash
+php bin/nomen upgrade --yes     # 非交互
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} تعاملی است؛ در کانتینرها استفاده از متغیرهای محیطی به‌علاوهٔ {code}installed.php{/code} که نصاب نوشته ساده‌تر است.
+
+:: چاله‌ها
+
+::* {b}اجرا در دایرکتوری اشتباه{/b}: {code}bin/nomen{/code} پیکربندی را از طریق {code}dirname(__DIR__){/code} پیدا می‌کند؛ {code}php /path/bin/nomen{/code} از جای دیگر هم کار می‌کند،
+  به شرطی که {code}config/{/code} کنارش باشد.
+::* {b}پشتیبان نگرفتن پیش از {code}upgrade{/code}{/b}: ساختار جدول‌ها را تغییر می‌دهد؛ اگر خرابی پیش بیاید فقط پشتیبان نجات‌تان می‌دهد.
+::* {b}{code}restore{/code} بدون تأیید بازنویسی می‌کند{/b}: پیش‌فرض می‌پرسد، {code}--yes{/code} رد می‌کند؛ استفاده از {code}--yes{/code} در اسکریپت‌ها احتیاط بیشتری می‌خواهد.
+::* {b}PHPِ CLI و FPM یکی نیست{/b}: افزونه‌ها و نسخه‌ها ممکن است فرق کنند. {code}which php{/code} را با نسخهٔ FPM پنل مقایسه کنید.
+
+:: فهرست بررسی
+
+::* [ ] بعد از نصب {code}doctor{/code} اجرا شد
+::* [ ] پیش از ارتقا پشتیبان گرفته شد
+::* [ ] اسکریپت‌ها کد خروج را بررسی می‌کنند
+::* [ ] بعد از {code}user:passwd{/code} می‌شود وارد شد
