@@ -230,7 +230,7 @@ const settingsPage = {
     verifiedEmails: [{ email: 'yunyun@caellab.com', is_primary: true }],
     notifSettings: { notify_system_important: true, notify_system_general: true, notify_system_interact: false },
     locales: [
-      { slug: 'zh-hans', name: '简体中文', english: 'Simplified Chinese' },
+      { slug: 'zh-hans', name: '简体中文', english: 'Chinese (Simplified)' },
       { slug: 'en', name: 'English', english: 'English' },
     ],
     currentLocale: 'zh-hans',
