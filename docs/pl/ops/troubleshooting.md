@@ -101,7 +101,7 @@ Zostanie zdjęte, gdy procedura odzyskiwania dobiegnie końca (`status = complet
 
 1. Czy `smtp.host` jest pusty (pusty = nic nie wysyła, a **strona i tak pokazuje sukces**).
 1. W logach błędów szukaj `SMTP`.
-1. Spróbuj osobno z linii poleceń: `swaks ...` (patrz [SMTP](../integrate/smtp.md)).
+1. Spróbuj osobno z linii poleceń: `swaks ...` (patrz [SMTP](../integrate/smtp.nomen)).
 1. Spam odbiorcy: sprawdź SPF / DKIM / DMARC.
 
 ## Treść zmieniona, a strona wciąż stara

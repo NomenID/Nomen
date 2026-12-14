@@ -24,8 +24,8 @@ BT প্যানেল: নির্ধারিত কাজ → Shell স্
 :: কাজগুলো কোথা থেকে আসে
 
 ::* কোর: {code}core.tick{/code}, প্রতি মিনিটে একবার, নিজে কিছুই করে না — এর {code}last_run_at{/code}-ই cron-এর স্বাস্থ্য সংকেত।
-::* কোর: {code}update.check{/code} প্রতি ঘণ্টায় ডাকা হয়, কিন্তু সত্যিই চেক হবে কি না তা ঠিক করে {link:auto-update.md|স্বয়ংক্রিয় আপডেট}-এর {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}); অ্যাডমিন সুইচ বন্ধ থাকলে শুধু চেক করে, ইনস্টল করে না।
-::* প্লাগইন: {code}schedule.tasks{/code} হুক নিবন্ধন করে; দেখুন {link:../hooks/index.md|হুক রেফারেন্স}।
+::* কোর: {code}update.check{/code} প্রতি ঘণ্টায় ডাকা হয়, কিন্তু সত্যিই চেক হবে কি না তা ঠিক করে {link:auto-update.nomen|স্বয়ংক্রিয় আপডেট}-এর {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}); অ্যাডমিন সুইচ বন্ধ থাকলে শুধু চেক করে, ইনস্টল করে না।
+::* প্লাগইন: {code}schedule.tasks{/code} হুক নিবন্ধন করে; দেখুন {link:../hooks/index.nomen|হুক রেফারেন্স}।
 
 কাজের id-তে ডট থাকে ({code}pages.sitemap{/code}); একই id-এর জন্য আগে নিবন্ধিতটি কার্যকর হয়, আর কোরের কাজ প্লাগইন দিয়ে বাতিল করা যায় না।
 
@@ -54,5 +54,5 @@ php bin/nomen schedule list
 
 :: মেইল সারির সাথে সম্পর্ক
 
-নোটিফিকেশন মেইল পুনঃপ্রেরণ এখনও {code}scripts/mail-drain.php{/code} রেসিডেন্ট প্রসেস দিয়ে হয় (দেখুন {link:../install.md|ইনস্টলেশন ডকুমেন্টেশন}-এর «মেইল» অংশ),
+নোটিফিকেশন মেইল পুনঃপ্রেরণ এখনও {code}scripts/mail-drain.php{/code} রেসিডেন্ট প্রসেস দিয়ে হয় (দেখুন {link:../install.nomen|ইনস্টলেশন ডকুমেন্টেশন}-এর «মেইল» অংশ),
 এই শিডিউলারের ভিতরে নয়।

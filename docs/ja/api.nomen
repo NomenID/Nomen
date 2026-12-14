@@ -75,7 +75,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 :: 独自のモジュールを追加する
 
-{link:plugin-dev/api.md|プラグイン開発 / サイト API} を参照してください。
+{link:plugin-dev/api.nomen|プラグイン開発 / サイト API} を参照してください。
 
 :: リライト（偽静的）のないサイトでは
 
@@ -115,7 +115,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 {code}priority{/code} は {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} のいずれかです。自動更新のルールは
-{link:ops/auto-update.md|自動更新} を参照してください。
+{link:ops/auto-update.nomen|自動更新} を参照してください。
 
 :: 落とし穴
 

@@ -46,7 +46,7 @@ No painel de administração, em "Conteúdo": três abas "Todos / Publicados / R
 
 `sitemap` vem ativado por padrão; `sitemap_interval` é o intervalo de regeneração (segundos, 60–86400, padrão 3600). Depois de criar, modificar, excluir ou importar uma página, a chave de cache muda junto, então a próxima requisição regenera o sitemap e o antigo não continua sendo usado.
 
-Se o site configurar [tarefas agendadas](../ops/schedule.md), `pages.sitemap` é gerado previamente conforme `sitemap_interval`; sites sem cron calculam na hora da requisição, com o cache pelo mesmo tempo. Depois que `sitemap` for definido como `false`, `/w/sitemap` retorna 404, e o `/sitemap.xml` do núcleo também gera um `urlset` vazio.
+Se o site configurar [tarefas agendadas](../ops/schedule.nomen), `pages.sitemap` é gerado previamente conforme `sitemap_interval`; sites sem cron calculam na hora da requisição, com o cache pelo mesmo tempo. Depois que `sitemap` for definido como `false`, `/w/sitemap` retorna 404, e o `/sitemap.xml` do núcleo também gera um `urlset` vazio.
 
 O `/sitemap.xml` na raiz do site é fornecido pelo núcleo e é um índice que aponta para o sitemap desta documentação; o `/robots.txt` também já aponta para ele.
 

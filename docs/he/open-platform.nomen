@@ -33,5 +33,5 @@
 
 :: פרטים נוספים
 
-טבלאות נתונים, רשימת מסלולים, מלכודות: ראו {link:plugins/open-platform.md|תוסף רשמי / Open Platform}.
-איך הצדדים המחוברים משתמשים באפליקציות האלה כדי לקבל זהות: ראו {link:oidc.md|OpenID Connect}.
+טבלאות נתונים, רשימת מסלולים, מלכודות: ראו {link:plugins/open-platform.nomen|תוסף רשמי / Open Platform}.
+איך הצדדים המחוברים משתמשים באפליקציות האלה כדי לקבל זהות: ראו {link:oidc.nomen|OpenID Connect}.

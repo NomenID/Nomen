@@ -36,4 +36,4 @@ Plugin domyślnie jest w {code}enabled{/code}. Umieść mmdb w {code}data/{/code
 
 :: Szczegóły
 
-Wersje zależności, aktualizacje mmdb, prawdziwe IP za CDN, uwagi o prywatności: zobacz {link:plugins/geoip.md|oficjalny plugin / GeoIP}.
+Wersje zależności, aktualizacje mmdb, prawdziwe IP za CDN, uwagi o prywatności: zobacz {link:plugins/geoip.nomen|oficjalny plugin / GeoIP}.

@@ -102,7 +102,7 @@ php bin/nomen schedule list
 php bin/nomen schedule run
 ```
 
-Di pelayan, crontab memanggil `schedule run` setiap minit. Selepas dikonfigurasi, gunakan `schedule list` untuk melihat masa degupan jantung; jika tidak berjalan, semak mengikut baris yang dicetaknya. Butiran lihat[Tugas berjadual](ops/schedule.md).
+Di pelayan, crontab memanggil `schedule run` setiap minit. Selepas dikonfigurasi, gunakan `schedule list` untuk melihat masa degupan jantung; jika tidak berjalan, semak mengikut baris yang dicetaknya. Butiran lihat[Tugas berjadual](ops/schedule.nomen).
 
 ### Sandaran
 
@@ -111,7 +111,7 @@ php bin/nomen backup /tmp
 php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ```
 
-Hanya mengendalikan pangkalan data. Fail (`config/installed.php`, `.env`, `data/`, direktori muat naik) perlu dicadangkan secara berasingan; lihat [Sandaran dan pemulihan](integrate/backup-restore.md).
+Hanya mengendalikan pangkalan data. Fail (`config/installed.php`, `.env`, `data/`, direktori muat naik) perlu dicadangkan secara berasingan; lihat [Sandaran dan pemulihan](integrate/backup-restore.nomen).
 
 ## Kod keluar
 

@@ -133,7 +133,7 @@ Los estilos del plugin deben seguir el tema claro/oscuro del sitio; no fijes col
 }
 ```
 
-El segundo parámetro de `var()` es el valor de reserva; se usa cuando el skin no define la variable. La lista completa de variables está en [Recursos estáticos de los skins](../skin-dev/assets.md). Los colores de marca solo como acentos, no en bloques enteros.
+El segundo parámetro de `var()` es el valor de reserva; se usa cuando el skin no define la variable. La lista completa de variables está en [Recursos estáticos de los skins](../skin-dev/assets.nomen). Los colores de marca solo como acentos, no en bloques enteros.
 
 ## Añadir cosas a otros componentes
 

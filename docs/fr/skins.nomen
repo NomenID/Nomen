@@ -34,8 +34,8 @@ return [
 ::table
 | Skin | Positionnement | Installation |
 | --- | --- | --- |
-| {link:skins/nomen-2026.md|nomen-2026} | Défaut : fond de ciel étoilé, pages d'authentification façon carte | Inclus |
-| {link:skins/nomen-ssr.md|nomen-ssr} | Léger : pas de ciel étoilé, texte d'abord, colonne étroite | Installation manuelle |
+| {link:skins/nomen-2026.nomen|nomen-2026} | Défaut : fond de ciel étoilé, pages d'authentification façon carte | Inclus |
+| {link:skins/nomen-ssr.nomen|nomen-ssr} | Léger : pas de ciel étoilé, texte d'abord, colonne étroite | Installation manuelle |
 ::end
 
 Depuis le 2026-11-25, {code}nomen-ssr{/code} n'est plus distribué avec le paquet de version ; si besoin, clonez-le manuellement dans {code}skins/nomen-ssr/{/code}.
@@ -49,9 +49,9 @@ Partez du squelette : {url:https://github.com/NomenID/skin-skeleton|https://gith
 ::table
 | Sujet | Documentation |
 | --- | --- |
-| Dossier, installation, premiers changements | {link:skin-dev/index.md|Écrire un skin} |
-| Rôles des mises en page et appels requis | {link:skin-dev/layouts.md|Mises en page} |
-| Ordre de recherche pour écraser les gabarits | {link:skin-dev/templates.md|Écrasements de gabarits} |
-| Variables CSS, clair/sombre, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Ressources statiques} |
-| Règles de publication et d'activation | {link:skin-dev/release.md|Publier un skin} |
+| Dossier, installation, premiers changements | {link:skin-dev/index.nomen|Écrire un skin} |
+| Rôles des mises en page et appels requis | {link:skin-dev/layouts.nomen|Mises en page} |
+| Ordre de recherche pour écraser les gabarits | {link:skin-dev/templates.nomen|Écrasements de gabarits} |
+| Variables CSS, clair/sombre, RTL, {code}?v={/code} | {link:skin-dev/assets.nomen|Ressources statiques} |
+| Règles de publication et d'activation | {link:skin-dev/release.nomen|Publier un skin} |
 ::end

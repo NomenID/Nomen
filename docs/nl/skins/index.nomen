@@ -5,8 +5,8 @@ Alle zijn onafhankelijke repositories onder Apache-2.0. {code}nomen-2026{/code} 
 ::table
 | Skin | Rol | Installatie |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | Standaard-skin: sterrenhemel-achtergrond, kaartvormige authenticatiepagina's | In het pakket meegeleverd |
-| {link:nomen-ssr.md|nomen-ssr} | Lichtgewicht: zonder sterrenhemel, pure PHP-uitvoer, lezen in een smalle kolom | Handmatige installatie |
+| {link:nomen-2026.nomen|nomen-2026} | Standaard-skin: sterrenhemel-achtergrond, kaartvormige authenticatiepagina's | In het pakket meegeleverd |
+| {link:nomen-ssr.nomen|nomen-ssr} | Lichtgewicht: zonder sterrenhemel, pure PHP-uitvoer, lezen in een smalle kolom | Handmatige installatie |
 ::end
 
 {code}nomen-ssr{/code} installeren: clone naar {code}skins/nomen-ssr/{/code} en voeg {code}nomen-ssr{/code} toe aan {code}enabled{/code} in {code}config/skins.php{/code}.
@@ -42,5 +42,5 @@ Alle stijlen hergebruiken de {code}public/css/style.css{/code} van de kern; de s
 
 :: Zelf een skin maken
 
-Zie {link:../skin-dev/index.md|Een skin schrijven} en de skeleton-repository
+Zie {link:../skin-dev/index.nomen|Een skin schrijven} en de skeleton-repository
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

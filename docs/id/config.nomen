@@ -133,7 +133,7 @@ Beberapa kunci yang mudah terlewat:
 
 :: config/*.php
 
-Penjelasan rinci tiap kunci dari tiap berkas ada di halamannya masing-masing di {link:config/index.md|referensi konfigurasi}. Di sini hanya cara mengubahnya:
+Penjelasan rinci tiap kunci dari tiap berkas ada di halamannya masing-masing di {link:config/index.nomen|referensi konfigurasi}. Di sini hanya cara mengubahnya:
 
 ::code php
 // config/brand.php: ubah nilai bawaan

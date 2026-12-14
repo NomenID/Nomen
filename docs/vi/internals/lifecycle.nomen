@@ -88,7 +88,7 @@ Route của plugin được đăng ký trước, nhưng lõi đăng ký sau sẽ
 | {code}meta.tags{/code} | Sau khi meta trong head được lắp ráp xong |
 ::end
 
-Danh sách đầy đủ xem {link:../hooks/index.md|tham chiếu hook}.
+Danh sách đầy đủ xem {link:../hooks/index.nomen|tham chiếu hook}.
 
 :: Thứ tự truy tìm vấn đề
 

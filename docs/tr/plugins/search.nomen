@@ -25,7 +25,7 @@ Pages eklentisi yokken hiçbir şey bulamaz (aradığı şey {code}pages{/code} 
 }
 ::end
 
-Harici bir motora geçmenin tam yapılandırması için bkz. {link:../integrate/search-backends.md|Arama altyapıları}.
+Harici bir motora geçmenin tam yapılandırması için bkz. {link:../integrate/search-backends.nomen|Arama altyapıları}.
 
 :: Açılan adresler
 
@@ -71,7 +71,7 @@ değişikliği yansıtır. {code}0{/code} değeri önbelleği kapatır.
 ::* {b}Çince sözcük bölümleme{/b}: Veritabanı motoru {code}LIKE{/code} kullanır; Çince harfi harfine eşleşir, bölümleme gerekmez. Meilisearch'te Çince için doğru tokenizer'ı seçmek gerekir,
    yoksa sonuçlar daha da kötüleşir.
 ::* {b}{code}--fresh{/code} boşluk bırakır{/b}: Önce temizler, sonra doldurur; bu sırada arama boştur. Kesintisiz çalışması gereken büyük siteler {code}--fresh{/code} kullanmasın; dizin değiştirme yöntemi için bkz.
-  {link:../integrate/search-backends.md|Arama altyapıları}.
+  {link:../integrate/search-backends.nomen|Arama altyapıları}.
 ::* {b}Arama sayfasını gezinmeye kendin eklemelisin{/b}. Eklenti ana gezinmeye giriş koymaz; {code}nav.items{/code} kancasıyla ekleyin ya da yönetim paneli menüsüne koymamanız da tamamen sorun değil.
 
 :: Kontrol listesi

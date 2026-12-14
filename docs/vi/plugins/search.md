@@ -25,7 +25,7 @@ Không có plugin Pages thì nó không tìm được gì (thứ nó tìm chính
 }
 ```
 
-Cấu hình đầy đủ để chuyển sang engine ngoài xem tại [các backend tìm kiếm](../integrate/search-backends.md).
+Cấu hình đầy đủ để chuyển sang engine ngoài xem tại [các backend tìm kiếm](../integrate/search-backends.nomen).
 
 ## Các địa chỉ được mở
 
@@ -66,7 +66,7 @@ Kết quả được đệm theo «engine + từ khóa + số trang + số mục
 
 không thì hiệu quả còn tệ hơn.
 
-- **`--fresh` có khoảng trống**: xóa sạch trước rồi mới đổ vào, trong lúc đó tìm kiếm trống rỗng. Trang lớn cần không gián đoạn thì đừng dùng `--fresh`, xem [các backend tìm kiếm](../integrate/search-backends.md) cách đổi chỉ mục.
+- **`--fresh` có khoảng trống**: xóa sạch trước rồi mới đổ vào, trong lúc đó tìm kiếm trống rỗng. Trang lớn cần không gián đoạn thì đừng dùng `--fresh`, xem [các backend tìm kiếm](../integrate/search-backends.nomen) cách đổi chỉ mục.
 - **Phải tự đưa trang tìm kiếm vào điều hướng**. Plugin không nhét lối vào vào thanh điều hướng chính; thêm bằng hook `nav.items`, hoặc không đặt trong menu bảng điều khiển cũng hoàn toàn được.
 
 ## Danh sách kiểm tra

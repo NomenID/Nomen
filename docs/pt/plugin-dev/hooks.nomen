@@ -482,7 +482,7 @@ um aviso de deprecação no {code}error_log{/code}. {b}Os parâmetros precisam c
 
 :: Todos os ganchos
 
-A lista completa, agrupada por domínio (tipos, parâmetros, momento, arquivo de disparo), está em {link:../hooks/index.md|referência de ganchos}. Ela é gerada;
+A lista completa, agrupada por domínio (tipos, parâmetros, momento, arquivo de disparo), está em {link:../hooks/index.nomen|referência de ganchos}. Ela é gerada;
 quando um gancho é removido do código e a documentação não acompanha, o CI acusa erro.
 
 :: Depuração

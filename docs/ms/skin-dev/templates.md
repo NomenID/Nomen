@@ -28,7 +28,7 @@ Jadi **templat plugin juga boleh diseragamkan penampilannya oleh kulit** — ini
 | Kulit halaman khas | `templates/special.php` | Halaman versi dan halaman lesen kedua-duanya menggunakannya |
 | Empat halaman pemulihan akaun | `templates/recovery*.php` | Keempat-empatnya satu kumpulan; ubah satu, ubah semuanya |
 
-Untuk melihat pemboleh ubah yang boleh digunakan setiap templat, rujuk [Rujukan Templat](../templates/index.md) — dokumen itu dijana daripada semua titik panggilan `Response::view()`, lebih boleh dipercayai daripada senarai tulisan tangan.
+Untuk melihat pemboleh ubah yang boleh digunakan setiap templat, rujuk [Rujukan Templat](../templates/index.nomen) — dokumen itu dijana daripada semua titik panggilan `Response::view()`, lebih boleh dipercayai daripada senarai tulisan tangan.
 
 ## Pemboleh ubah diberikan oleh pemanggil
 
@@ -55,7 +55,7 @@ Susun atur (`layouts/`) bertanggungjawab untuk kulit, manakala templat (`templat
 
 - Hanya menukar pengepala/kaki halaman → sentuh susun atur
 - Hanya menukar bahagian dalam sesebuah halaman → sentuh templat
-- Menukar warna → sentuh pemboleh ubah CSS (lihat [Aset Statik](assets.md))
+- Menukar warna → sentuh pemboleh ubah CSS (lihat [Aset Statik](assets.nomen))
 
 Menyalin semua HTML halaman ke dalam templat dan meninggalkan susun atur dengan hanya `$content` juga boleh berfungsi, tetapi apabila teras mengemas kini susun atur (misalnya menambah meta baharu), anda akan ketinggalan. **Jika anda boleh mengubah hanya susun atur, jangan salin templat.**
 

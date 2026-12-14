@@ -102,7 +102,7 @@ php bin/nomen schedule list
 php bin/nomen schedule run
 ```
 
-על השרת, crontab קורא ל-`schedule run` כל דקה. אחרי ההגדרה, השתמשו ב-`schedule list` כדי לבדוק את זמן פעימות הלב; אם הוא לא רץ, בדקו לפי השורה שהוא מדפיס. פרטים ב-[משימות מתוזמנות](ops/schedule.md).
+על השרת, crontab קורא ל-`schedule run` כל דקה. אחרי ההגדרה, השתמשו ב-`schedule list` כדי לבדוק את זמן פעימות הלב; אם הוא לא רץ, בדקו לפי השורה שהוא מדפיס. פרטים ב-[משימות מתוזמנות](ops/schedule.nomen).
 
 ### גיבוי
 
@@ -111,7 +111,7 @@ php bin/nomen backup /tmp
 php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ```
 
-מטופל רק מסד הנתונים. הקבצים (`config/installed.php`, `.env`, `data/`, תיקיית ההעלאה) מגובים בנפרד, ראו [גיבוי ושחזור](integrate/backup-restore.md).
+מטופל רק מסד הנתונים. הקבצים (`config/installed.php`, `.env`, `data/`, תיקיית ההעלאה) מגובים בנפרד, ראו [גיבוי ושחזור](integrate/backup-restore.nomen).
 
 ## קודי יציאה
 

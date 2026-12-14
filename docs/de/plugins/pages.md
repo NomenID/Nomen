@@ -46,7 +46,7 @@ Im Adminbereich unter „Inhalte“: die drei Tabs „Alle / Veröffentlicht / E
 
 `sitemap` ist standardmäßig aktiviert; `sitemap_interval` ist das Intervall für die Neuerzeugung (Sekunden, 60–86400, Standard 3600). Nach dem Anlegen, Ändern, Löschen oder Importieren von Seiten wechselt der Cache-Schlüssel mit, sodass die Sitemap beim nächsten Request neu erzeugt wird und nicht die alte Fassung weitergereicht wird.
 
-Wenn die Site [geplante Aufgaben](../ops/schedule.md) konfiguriert hat, erzeugt `pages.sitemap` sie vorab gemäß `sitemap_interval`; Sites ohne cron rechnen sie bei Bedarf beim Request aus und cachen sie gleich lang. Wird `sitemap` auf `false` gesetzt, liefert `/w/sitemap` ein 404, und auch das zentrale `/sitemap.xml` gibt dann ein leeres `urlset` aus.
+Wenn die Site [geplante Aufgaben](../ops/schedule.nomen) konfiguriert hat, erzeugt `pages.sitemap` sie vorab gemäß `sitemap_interval`; Sites ohne cron rechnen sie bei Bedarf beim Request aus und cachen sie gleich lang. Wird `sitemap` auf `false` gesetzt, liefert `/w/sitemap` ein 404, und auch das zentrale `/sitemap.xml` gibt dann ein leeres `urlset` aus.
 
 Das `/sitemap.xml` an der Site-Wurzel kommt vom Kern und ist ein Index, der auf die Sitemap dieser Dokumentation zeigt; `/robots.txt` verweist ebenfalls darauf.
 

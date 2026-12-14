@@ -102,7 +102,7 @@ Einen neuen Text hinzuzufügen bedeutet also zwei Dinge: Schreibe {code}t('Engli
 
 :: 7. Was du nicht tun solltest
 
-::* {b}Keine ALTER-Anweisungen auf Kern-Tabellen.{/b} Die Struktur der Kern-Tabellen ist keine Plugin-API und ändert sich bei Upgrades. Zum Speichern von Daten verwende eigene Tabellen (siehe {link:migrations.md|Migrationen und Befehle}).
+::* {b}Keine ALTER-Anweisungen auf Kern-Tabellen.{/b} Die Struktur der Kern-Tabellen ist keine Plugin-API und ändert sich bei Upgrades. Zum Speichern von Daten verwende eigene Tabellen (siehe {link:migrations.nomen|Migrationen und Befehle}).
 ::* {b}Stecke {code}vendor/{/code} nicht in das Plugin-Verzeichnis.{/b} Installiere Abhängigkeiten im Projektstamm; das Plugin nutzt einfach den Autoloader.
 ::* {b}Schreibe keine Geheimnisse, Tokens oder Passwörter in {code}ActivityLog{/code} oder in Benachrichtigungstexte.{/b} Der Admin-Bereich und CSV-Exporte führen sie beide mit hinaus.
 ::* {b}Plugins laufen als PHP mit vollen Rechten{/b}, gleichbedeutend mit Site-Code. Installiere nur Plugins, denen du vertraust.
@@ -112,16 +112,16 @@ Einen neuen Text hinzuzufügen bedeutet also zwei Dinge: Schreibe {code}t('Engli
 ::table
 | Was du sehen willst | Gehe zu |
 | --- | --- |
-| Jedes Feld von {code}plugin.json{/code} | {link:manifest.md|Manifest-Felder} |
-| Beschreibungen schreiben, Syntax registrieren | {link:../nomencode.md|NomenCode} |
-| Einhängen und Verhalten ändern | {link:hooks.md|Hooks} |
-| Seiten, Routen und öffentliche Einstiege hinzufügen | {link:pages-and-routes.md|Seiten und Routen} |
-| Admin-Seiten hinzufügen | {link:admin-pages.md|Admin-Seiten} |
-| UI an Frontend-Seiten anbringen | {link:ui-slots.md|Frontend-Slots} |
-| Vorlagen und statische Ressourcen | {link:templates-and-assets.md|Vorlagen und Ressourcen} |
-| Tabellen erstellen, Migrationen ausführen, Befehle registrieren | {link:migrations.md|Migrationen und Befehle} |
-| Aktivieren, deaktivieren, deinstallieren, upgraden | {link:lifecycle.md|Lebenszyklus} |
-| Module zu {code}/nomen-api{/code} hinzufügen | {link:api.md|Site-API} |
-| Mehrsprachigkeit | {link:i18n.md|Mehrsprachigkeit} |
-| Veröffentlichen | {link:release.md|Veröffentlichung} |
+| Jedes Feld von {code}plugin.json{/code} | {link:manifest.nomen|Manifest-Felder} |
+| Beschreibungen schreiben, Syntax registrieren | {link:../nomencode.nomen|NomenCode} |
+| Einhängen und Verhalten ändern | {link:hooks.nomen|Hooks} |
+| Seiten, Routen und öffentliche Einstiege hinzufügen | {link:pages-and-routes.nomen|Seiten und Routen} |
+| Admin-Seiten hinzufügen | {link:admin-pages.nomen|Admin-Seiten} |
+| UI an Frontend-Seiten anbringen | {link:ui-slots.nomen|Frontend-Slots} |
+| Vorlagen und statische Ressourcen | {link:templates-and-assets.nomen|Vorlagen und Ressourcen} |
+| Tabellen erstellen, Migrationen ausführen, Befehle registrieren | {link:migrations.nomen|Migrationen und Befehle} |
+| Aktivieren, deaktivieren, deinstallieren, upgraden | {link:lifecycle.nomen|Lebenszyklus} |
+| Module zu {code}/nomen-api{/code} hinzufügen | {link:api.nomen|Site-API} |
+| Mehrsprachigkeit | {link:i18n.nomen|Mehrsprachigkeit} |
+| Veröffentlichen | {link:release.nomen|Veröffentlichung} |
 ::end

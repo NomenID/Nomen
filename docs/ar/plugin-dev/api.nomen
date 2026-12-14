@@ -159,7 +159,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ::end
 
-بدون روابط نظيفة محليًا يكون المسار {code}/index.php?page=nomen-api&action=...{/code} (انظر {link:../config.md|وضع بدون روابط نظيفة}).
+بدون روابط نظيفة محليًا يكون المسار {code}/index.php?page=nomen-api&action=...{/code} (انظر {link:../config.nomen|وضع بدون روابط نظيفة}).
 
 :: قائمة التحقق
 

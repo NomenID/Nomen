@@ -45,7 +45,7 @@ Manifest của bộ khung (skeleton):
 | `requires.php` | Mảng | Các extension PHP cần thiết; thiếu một là bỏ qua, ví dụ `["curl", "fileinfo"]` |
 | `autoload` | Đối tượng | PSR-4: tiền tố không gian tên → thư mục, tương đối với gốc plugin |
 | `boot` | Mảng | `[lớp, phương thức]`, được gọi một lần sau khi mọi đăng ký hoàn tất |
-| `hooks` | Đối tượng | Tên sự kiện → callback, xem [Hook](hooks.md) |
+| `hooks` | Đối tượng | Tên sự kiện → callback, xem [Hook](hooks.nomen) |
 | `nomenCode` | Đối tượng | Đăng ký tag / hàm / directive NomenCode trong manifest |
 | `provides` | Đối tượng | Hook bạn sẽ kích hoạt → mô tả; phải bắt đầu bằng slug của plugin cộng dấu chấm; xem [Hook của riêng bạn](hooks.md#hook-cua-rieng-ban) |
 | `specialPages` | Đối tượng | Trang `/special/<slug>` |
@@ -113,7 +113,7 @@ Không phù hợp để: truy vấn cơ sở dữ liệu, gửi email, ghi log. 
 - `access` chỉ có `public` và `admin`. `admin` yêu cầu quản trị viên đã đăng nhập; nếu không sẽ 302 đến trang đăng nhập hoặc 403.
 - `handler` trả về chuỗi HTML; lõi đặt nó vào khung của trang đặc biệt (`templates/special.php`).
 
-Chi tiết trong [Trang và tuyến](pages-and-routes.md).
+Chi tiết trong [Trang và tuyến](pages-and-routes.nomen).
 
 ## adminPages
 
@@ -134,7 +134,7 @@ Chi tiết trong [Trang và tuyến](pages-and-routes.md).
 - `group` là tên nhóm ở thanh bên; không viết thì trang nằm phẳng cạnh các trang của lõi.
 - `order` càng nhỏ càng xuất hiện trước.
 
-Chi tiết trong [Trang quản trị](admin-pages.md).
+Chi tiết trong [Trang quản trị](admin-pages.nomen).
 
 ## mounts
 
@@ -190,7 +190,7 @@ Tùy chọn, một đoạn NomenCode giải thích vì sao cần các plugin nà
 }
 ```
 
-`message` được viết dưới dạng câu gốc tiếng Anh và đi qua `t()` trước khi render; để dịch, hãy sao chép toàn bộ câu (bao gồm cú pháp `{}`) vào `i18n/<ngôn ngữ>.json` của riêng plugin. Cú pháp xem trong [NomenCode](../nomencode.md).
+`message` được viết dưới dạng câu gốc tiếng Anh và đi qua `t()` trước khi render; để dịch, hãy sao chép toàn bộ câu (bao gồm cú pháp `{}`) vào `i18n/<ngôn ngữ>.json` của riêng plugin. Cú pháp xem trong [NomenCode](../nomencode.nomen).
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ Plugin có thể đăng ký cú pháp NomenCode riêng mà không đụng đến
 - `functions`: `{references}` / `{references:đối số|đối số}`, callback `($args, $context)`.
 - `directives`: `@cite|...`, giá trị giống các tùy chọn của `NomenCode::registerDirective()`; muốn dùng trần thì viết `"bare": true`.
 - Callback trả về chuỗi sẽ được escape dưới dạng văn bản thuần; trả về `['html' => ...]` thì xuất nguyên văn.
-- Bạn cũng có thể gọi `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` trực tiếp trong `boot`; hiệu quả như nhau. Cú pháp xem trong [NomenCode](../nomencode.md).
+- Bạn cũng có thể gọi `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` trực tiếp trong `boot`; hiệu quả như nhau. Cú pháp xem trong [NomenCode](../nomencode.nomen).
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - Thứ tự: migration → `install` (chỉ lần đầu) → `enable`. `enable` nhận một đối số cho biết có phải lần cài đầu tiên không.
 - `upgrade($from, $to)` chỉ được gọi khi số phiên bản manifest thay đổi; `$purge` trong `uninstall($purge)` nghĩa là chủ sở hữu trang web yêu cầu xóa cấu hình trang web.
 - Nếu callback ném exception, việc kích hoạt / vô hiệu hóa sẽ dừng; danh sách `enabled` không được ghi.
-- Chi tiết và cách khôi phục trong [Vòng đời](lifecycle.md).
+- Chi tiết và cách khôi phục trong [Vòng đời](lifecycle.nomen).
 
 ## Lỗi thường gặp
 

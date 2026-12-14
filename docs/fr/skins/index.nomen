@@ -5,8 +5,8 @@ Ce sont tous des dépôts indépendants sous Apache-2.0. {code}nomen-2026{/code}
 ::table
 | Habillage | Rôle | Installation |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | Habillage par défaut : fond étoilé, pages d'authentification en forme de cartes | Inclus dans le paquet |
-| {link:nomen-ssr.md|nomen-ssr} | Léger : sans ciel étoilé, sortie PHP pure, lecture sur colonne étroite | Installation manuelle |
+| {link:nomen-2026.nomen|nomen-2026} | Habillage par défaut : fond étoilé, pages d'authentification en forme de cartes | Inclus dans le paquet |
+| {link:nomen-ssr.nomen|nomen-ssr} | Léger : sans ciel étoilé, sortie PHP pure, lecture sur colonne étroite | Installation manuelle |
 ::end
 
 Installation de {code}nomen-ssr{/code} : clonez dans {code}skins/nomen-ssr/{/code}, puis ajoutez {code}nomen-ssr{/code} à {code}enabled{/code} dans {code}config/skins.php{/code}.
@@ -42,5 +42,5 @@ Tous les styles réutilisent le {code}public/css/style.css{/code} du cœur ; l'h
 
 :: Créer le vôtre
 
-Voir {link:../skin-dev/index.md|Écrire un habillage} et le dépôt squelette
+Voir {link:../skin-dev/index.nomen|Écrire un habillage} et le dépôt squelette
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

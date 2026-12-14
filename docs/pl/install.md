@@ -103,7 +103,7 @@ curl -s https://你的站点/api/version
 
 `doctor` zgłosi połączenie z bazą danych, uprawnienia katalogów, pepper i rozszerzenia opcjonalne.
 
-Wtyczki takie jak GeoIP i wyszukiwanie wymagają dodatkowych zależności (geoip2 / mmdb, zewnętrzna wyszukiwarka); bez nich też działają, tylko ich funkcje są puste; sposób instalacji opisano w [Oficjalne wtyczki](plugins/index.md).
+Wtyczki takie jak GeoIP i wyszukiwanie wymagają dodatkowych zależności (geoip2 / mmdb, zewnętrzna wyszukiwarka); bez nich też działają, tylko ich funkcje są puste; sposób instalacji opisano w [Oficjalne wtyczki](plugins/index.nomen).
 
 ## 5. Instalacja z wiersza poleceń
 
@@ -147,9 +147,9 @@ php bin/nomen plugins migrate
 curl -s https://你的站点/api/version
 ```
 
-Witryna może też sama przejść przez [automatyczne aktualizacje](ops/auto-update.md) — najpierw tworzy kopię zapasową bazy i plików, a potem nadpisuje, migruje i wraca.
+Witryna może też sama przejść przez [automatyczne aktualizacje](ops/auto-update.nomen) — najpierw tworzy kopię zapasową bazy i plików, a potem nadpisuje, migruje i wraca.
 
-Szczegóły aktualizacji i „co uznaje się za zmianę destrukcyjną" znajdziesz w [Zgodność i aktualizacje](internals/compatibility.md).
+Szczegóły aktualizacji i „co uznaje się za zmianę destrukcyjną" znajdziesz w [Zgodność i aktualizacje](internals/compatibility.nomen).
 
 ## 7. Uruchomienie lokalnie
 

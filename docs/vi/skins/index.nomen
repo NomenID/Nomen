@@ -5,8 +5,8 @@ Tất cả đều là kho lưu trữ độc lập dưới giấy phép Apache-2.
 ::table
 | Giao diện | Vai trò | Cài đặt |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | Giao diện mặc định: nền sao, trang xác thực dạng thẻ | Kèm theo gói |
-| {link:nomen-ssr.md|nomen-ssr} | Nhẹ: không có nền sao, đầu ra PHP thuần, đọc cột hẹp | Cài đặt thủ công |
+| {link:nomen-2026.nomen|nomen-2026} | Giao diện mặc định: nền sao, trang xác thực dạng thẻ | Kèm theo gói |
+| {link:nomen-ssr.nomen|nomen-ssr} | Nhẹ: không có nền sao, đầu ra PHP thuần, đọc cột hẹp | Cài đặt thủ công |
 ::end
 
 Cài đặt {code}nomen-ssr{/code}: clone vào {code}skins/nomen-ssr/{/code}, rồi thêm {code}nomen-ssr{/code} vào {code}enabled{/code} trong {code}config/skins.php{/code}.
@@ -42,5 +42,5 @@ Mọi kiểu dáng đều dùng lại {code}public/css/style.css{/code} của l�
 
 :: Tự viết một giao diện
 
-Xem {link:../skin-dev/index.md|Viết một giao diện} và kho lưu trữ khung mẫu
+Xem {link:../skin-dev/index.nomen|Viết một giao diện} và kho lưu trữ khung mẫu
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

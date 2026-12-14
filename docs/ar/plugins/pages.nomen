@@ -53,7 +53,7 @@
 {code}sitemap{/code} مفعَّل افتراضيًا؛ {code}sitemap_interval{/code} هو الفاصل الزمني لإعادة الإنشاء (بالثواني، 60–86400، الافتراضي 3600).
 بعد إنشاء الصفحات أو تعديلها أو حذفها أو استيرادها يتغير مفتاح التخزين المؤقت معها، فتُعاد الخريطة عند الطلب التالي ولا تُقدَّم الخريطة القديمة.
 
-إذا كان الموقع مزودًا بـ{link:../ops/schedule.md|مهام مجدولة}، يولِّد {code}pages.sitemap{/code} الخريطة مسبقًا وفق {code}sitemap_interval{/code}؛
+إذا كان الموقع مزودًا بـ{link:../ops/schedule.nomen|مهام مجدولة}، يولِّد {code}pages.sitemap{/code} الخريطة مسبقًا وفق {code}sitemap_interval{/code}؛
 أما المواقع بدون cron فتحسبها عند الطلب وتخزنها مؤقتًا لنفس المدة. عند ضبط {code}sitemap{/code} على {code}false{/code} يعيد {code}/w/sitemap{/code} 404،
 ويُخرج {code}/sitemap.xml{/code} الأساسي أيضًا {code}urlset{/code} فارغًا.
 

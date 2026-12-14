@@ -17,7 +17,7 @@ To funkcja opcjonalna, domyślnie wyłączona. Sposób włączenia: dodaj {code}
 
 Strony internetowe wydawania i zarządzania kluczami wymagają włączonego {code}features.botkeys{/code}; aby aplikacja OAuth wydawała klucze użytkownikom, {code}bot.keys{/code} musi być zarejestrowane w zakresach klienta aplikacji i odwzorowane na odpowiedniego odbiorcę (audience) w {code}clients{/code} pliku {code}config/botkeys.php{/code} (wtyczki mogą też rejestrować się przez hook {code}bot.clients{/code} — patrz «Punkty rozszerzeń» poniżej). Klucze wydane przez aplikację mogą pozostać tylko na platformie tej aplikacji, a użytkownik nie może przenieść ich na inną platformę nawet ze strony.
 
-{code}bot.keys{/code} jest na stronie autoryzacji oznaczone jako {b}wysokiego ryzyka{/b}: domyślnie nie zaznaczone, a zaznaczenie wymaga jednego dodatkowego potwierdzenia przed wysłaniem. Poziomy ryzyka są opisane w {link:oidc.md|OpenID Connect}, w sekcji «Zakresy i ryzyko». Na stronach z wtyczką szybkiego logowania aplikacje pierwszej strony pomijają całą stronę potwierdzenia, więc użytkownik nigdy nie widzi tego komunikatu.
+{code}bot.keys{/code} jest na stronie autoryzacji oznaczone jako {b}wysokiego ryzyka{/b}: domyślnie nie zaznaczone, a zaznaczenie wymaga jednego dodatkowego potwierdzenia przed wysłaniem. Poziomy ryzyka są opisane w {link:oidc.nomen|OpenID Connect}, w sekcji «Zakresy i ryzyko». Na stronach z wtyczką szybkiego logowania aplikacje pierwszej strony pomijają całą stronę potwierdzenia, więc użytkownik nigdy nie widzi tego komunikatu.
 
 :: Jak korzystają z tego użytkownicy
 

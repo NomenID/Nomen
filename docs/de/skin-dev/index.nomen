@@ -80,7 +80,7 @@ Farben stellst du über CSS-Variablen um, nicht Stelle für Stelle:
 ::end
 
 Die Variablennamen richten sich nach denen in {code}public/css/style.css{/code} des Kerns ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} usw.; die vollständige Liste steht in {link:assets.md|Statische Ressourcen}). {b}Ändere keine Kern-CSS-Dateien{/b} – die teilen sich alle Skins.
+{code}--color-border{/code} / {code}--color-primary{/code} usw.; die vollständige Liste steht in {link:assets.nomen|Statische Ressourcen}). {b}Ändere keine Kern-CSS-Dateien{/b} – die teilen sich alle Skins.
 
 :: 5. Verifizieren
 
@@ -95,8 +95,8 @@ Die Variablennamen richten sich nach denen in {code}public/css/style.css{/code} 
 ::table
 | Was du wissen willst | Wohin |
 | --- | --- |
-| Welche Hooks du in Layouts ansprechen solltest, welche Variablen es gibt | {link:layouts.md|Layouts} |
-| Die Suchreihenfolge beim Überschreiben von Templates | {link:templates.md|Template-Überschreibungen} |
-| Wohin CSS / JS gehören, wie Asset-URLs erzeugt werden | {link:assets.md|Statische Ressourcen} |
-| Die Regeln für Veröffentlichung und Aktivierung | {link:release.md|Veröffentlichung} |
+| Welche Hooks du in Layouts ansprechen solltest, welche Variablen es gibt | {link:layouts.nomen|Layouts} |
+| Die Suchreihenfolge beim Überschreiben von Templates | {link:templates.nomen|Template-Überschreibungen} |
+| Wohin CSS / JS gehören, wie Asset-URLs erzeugt werden | {link:assets.nomen|Statische Ressourcen} |
+| Die Regeln für Veröffentlichung und Aktivierung | {link:release.nomen|Veröffentlichung} |
 ::end

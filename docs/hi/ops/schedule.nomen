@@ -24,8 +24,8 @@ BT पैनल: निर्धारित कार्य → Shell स्क
 :: कार्य कहाँ से आते हैं
 
 ::* कोर: {code}core.tick{/code}, हर मिनट एक बार, खुद कुछ नहीं करता — इसका {code}last_run_at{/code} cron का स्वास्थ्य संकेत है।
-::* कोर: {code}update.check{/code} हर घंटे बुलाया जाता है, लेकिन वास्तव में जाँच करेगा या नहीं, यह {link:auto-update.md|स्वचालित अपडेट} का {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) तय करता है; एडमिन स्विच बंद होने पर केवल जाँच करता है, इंस्टॉल नहीं करता।
-::* प्लगइन: {code}schedule.tasks{/code} हुक पंजीकृत करते हैं; देखें {link:../hooks/index.md|हुक संदर्भ}।
+::* कोर: {code}update.check{/code} हर घंटे बुलाया जाता है, लेकिन वास्तव में जाँच करेगा या नहीं, यह {link:auto-update.nomen|स्वचालित अपडेट} का {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) तय करता है; एडमिन स्विच बंद होने पर केवल जाँच करता है, इंस्टॉल नहीं करता।
+::* प्लगइन: {code}schedule.tasks{/code} हुक पंजीकृत करते हैं; देखें {link:../hooks/index.nomen|हुक संदर्भ}।
 
 कार्य id में डॉट होता है ({code}pages.sitemap{/code}); उसी id के लिए पहले पंजीकृत वाला प्रभावी होता है, और कोर के कार्य प्लगइन द्वारा हटाए नहीं जा सकते।
 
@@ -54,5 +54,5 @@ php bin/nomen schedule list
 
 :: मेल कतार से संबंध
 
-सूचना ईमेल के पुनः प्रयास अभी भी {code}scripts/mail-drain.php{/code} निवासी प्रोसेस से होते हैं (देखें {link:../install.md|इंस्टॉलेशन दस्तावेज़} का «मेल» भाग),
+सूचना ईमेल के पुनः प्रयास अभी भी {code}scripts/mail-drain.php{/code} निवासी प्रोसेस से होते हैं (देखें {link:../install.nomen|इंस्टॉलेशन दस्तावेज़} का «मेल» भाग),
 इस शेड्यूलर में नहीं।

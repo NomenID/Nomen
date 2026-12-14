@@ -111,7 +111,7 @@ Il est levé une fois la procédure de récupération terminée ({code}status = 
 
 ::# {code}smtp.host{/code} est-il vide ? (vide = aucun envoi, et la {b}page affiche quand même un succès{/b}).
 ::# Cherchez {code}SMTP{/code} dans le journal des erreurs.
-::# Testez séparément en ligne de commande : {code}swaks ...{/code} (voir {link:../integrate/smtp.md|SMTP}).
+::# Testez séparément en ligne de commande : {code}swaks ...{/code} (voir {link:../integrate/smtp.nomen|SMTP}).
 ::# Spam du destinataire : vérifiez SPF / DKIM / DMARC.
 
 :: Contenu modifié mais la page reste ancienne

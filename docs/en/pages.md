@@ -49,4 +49,4 @@ Two tables, created by the plugin itself (`CREATE TABLE IF NOT EXISTS`, no migra
 
 ## Details
 
-Route list, import details, the boundary between templates and skins, and the limits of Markdown: see [Official plugin / Pages](plugins/pages.md).
+Route list, import details, the boundary between templates and skins, and the limits of Markdown: see [Official plugin / Pages](plugins/pages.nomen).

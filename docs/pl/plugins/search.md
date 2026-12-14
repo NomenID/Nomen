@@ -25,7 +25,7 @@ Bez wtyczki Pages nic nie znajdzie (przeszukuje tabelę `pages`).
 }
 ```
 
-Pełna konfiguracja przejścia na zewnętrzny silnik jest w [backends wyszukiwania](../integrate/search-backends.md).
+Pełna konfiguracja przejścia na zewnętrzny silnik jest w [backends wyszukiwania](../integrate/search-backends.nomen).
 
 ## Otwierane trasy
 
@@ -63,7 +63,7 @@ Wyniki są buforowane przez `cache_ttl` sekund według „silnik + słowo kluczo
 
 - **Wersje robocze nie trafiają do indeksu**. Wysyłane są tylko strony `published`, więc to normalne, że świeżo napisana treść nie jest znajdowana.
 - **Segmentacja chińskiego**: silnik bazodanowy to `LIKE`, dopasowuje chiński dosłownie, bez potrzeby segmentacji; przy Meilisearch trzeba dla chińskiego wybrać właściwy tokenizer, inaczej wyniki są gorsze.
-- **`--fresh` ma lukę**: najpierw czyści, potem wypełnia; w tym czasie wyszukiwanie jest puste. Duże strony wymagające zerowych przerw nie powinny używać `--fresh`; zobacz metodę wymiany indeksów w [backends wyszukiwania](../integrate/search-backends.md).
+- **`--fresh` ma lukę**: najpierw czyści, potem wypełnia; w tym czasie wyszukiwanie jest puste. Duże strony wymagające zerowych przerw nie powinny używać `--fresh`; zobacz metodę wymiany indeksów w [backends wyszukiwania](../integrate/search-backends.nomen).
 - **Stronę wyszukiwania trzeba samemu dodać do nawigacji**. Wtyczka nie wstawia wpisu do głównej nawigacji; dodaj go hookiem `nav.items` albo po prostu pomiń go w menu panelu.
 
 ## Lista kontrolna

@@ -25,7 +25,7 @@ Không có plugin Pages thì nó không tìm được gì (thứ nó tìm chính
 }
 ::end
 
-Cấu hình đầy đủ để chuyển sang engine ngoài xem tại {link:../integrate/search-backends.md|các backend tìm kiếm}.
+Cấu hình đầy đủ để chuyển sang engine ngoài xem tại {link:../integrate/search-backends.nomen|các backend tìm kiếm}.
 
 :: Các địa chỉ được mở
 
@@ -71,7 +71,7 @@ mới phản ánh. Đặt {code}0{/code} để tắt đệm.
 ::* {b}Tách từ tiếng Trung{/b}: engine cơ sở dữ liệu dùng {code}LIKE{/code}, tiếng Trung khớp theo ký tự, không cần tách từ; với Meilisearch phải chọn đúng bộ tách từ cho tiếng Trung,
 không thì hiệu quả còn tệ hơn.
 ::* {b}{code}--fresh{/code} có khoảng trống{/b}: xóa sạch trước rồi mới đổ vào, trong lúc đó tìm kiếm trống rỗng. Trang lớn cần không gián đoạn thì đừng dùng {code}--fresh{/code}, xem
-  {link:../integrate/search-backends.md|các backend tìm kiếm} cách đổi chỉ mục.
+  {link:../integrate/search-backends.nomen|các backend tìm kiếm} cách đổi chỉ mục.
 ::* {b}Phải tự đưa trang tìm kiếm vào điều hướng{/b}. Plugin không nhét lối vào vào thanh điều hướng chính; thêm bằng hook {code}nav.items{/code}, hoặc không đặt trong menu bảng điều khiển cũng hoàn toàn được.
 
 :: Danh sách kiểm tra

@@ -110,7 +110,7 @@ public static function renderStatus(): string
 :: 七、别做的事
 
 ::* {b}不要 ALTER 核心表。{/b} 核心表结构不是插件 API，升级时会变。要存数据就用插件自己的表（见
-  {link:migrations.md|迁移与命令}）。
+  {link:migrations.nomen|迁移与命令}）。
 ::* {b}不要把 {code}vendor/{/code} 塞进插件目录。{/b} 依赖装到项目根，插件直接用自动加载。
 ::* {b}不要把密钥、Token、密码写进 {code}ActivityLog{/code} 或通知正文。{/b} 后台和 CSV 都会把它们导出来。
 ::* {b}插件跑的是全权限 PHP{/b}，等于站点代码权限。只装信得过的插件。
@@ -120,16 +120,16 @@ public static function renderStatus(): string
 ::table
 | 想看什么 | 去哪 |
 | --- | --- |
-| {code}plugin.json{/code} 每个字段 | {link:manifest.md|清单字段} |
-| 写说明文字、注册语法 | {link:../nomencode.md|NomenCode} |
-| 挂钩子改行为 | {link:hooks.md|钩子} |
-| 加页面、加路由、加公开入口 | {link:pages-and-routes.md|页面与路由} |
-| 加后台页面 | {link:admin-pages.md|后台页面} |
-| 往前端页面里挂 UI | {link:ui-slots.md|前端插槽} |
-| 模板与静态资源 | {link:templates-and-assets.md|模板与资源} |
-| 建表、跑迁移、注册命令 | {link:migrations.md|迁移与命令} |
-| 启用、停用、卸载、升级 | {link:lifecycle.md|生命周期} |
-| 给 {code}/nomen-api{/code} 加模块 | {link:api.md|站点 API} |
-| 多语言 | {link:i18n.md|多语言} |
-| 发版 | {link:release.md|发布} |
+| {code}plugin.json{/code} 每个字段 | {link:manifest.nomen|清单字段} |
+| 写说明文字、注册语法 | {link:../nomencode.nomen|NomenCode} |
+| 挂钩子改行为 | {link:hooks.nomen|钩子} |
+| 加页面、加路由、加公开入口 | {link:pages-and-routes.nomen|页面与路由} |
+| 加后台页面 | {link:admin-pages.nomen|后台页面} |
+| 往前端页面里挂 UI | {link:ui-slots.nomen|前端插槽} |
+| 模板与静态资源 | {link:templates-and-assets.nomen|模板与资源} |
+| 建表、跑迁移、注册命令 | {link:migrations.nomen|迁移与命令} |
+| 启用、停用、卸载、升级 | {link:lifecycle.nomen|生命周期} |
+| 给 {code}/nomen-api{/code} 加模块 | {link:api.nomen|站点 API} |
+| 多语言 | {link:i18n.nomen|多语言} |
+| 发版 | {link:release.nomen|发布} |
 ::end

@@ -4,8 +4,8 @@
 
 | スキン | 役割 | インストール |
 | --- | --- | --- |
-| [nomen-2026](nomen-2026.md) | デフォルトスキン：星空の背景、カード型認証ページ | 同梱 |
-| [nomen-ssr](nomen-ssr.md) | 軽量：星空なし、純粋な PHP 出力、狭い欄での読書 | 手動 |
+| [nomen-2026](nomen-2026.nomen) | デフォルトスキン：星空の背景、カード型認証ページ | 同梱 |
+| [nomen-ssr](nomen-ssr.nomen) | 軽量：星空なし、純粋な PHP 出力、狭い欄での読書 | 手動 |
 
 `nomen-ssr` のインストール：`skins/nomen-ssr/` に clone し、`nomen-ssr` を `config/skins.php` の `enabled` に追加します。
 
@@ -40,4 +40,4 @@ i18n/                   皮肤特有词条
 
 ## 自分で作る
 
-[スキンを作る](../skin-dev/index.md) とスケルトンリポジトリ [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton) を参照してください。
+[スキンを作る](../skin-dev/index.nomen) とスケルトンリポジトリ [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton) を参照してください。

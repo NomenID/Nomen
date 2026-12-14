@@ -81,7 +81,7 @@ Rute plugin didaftarkan lebih dulu, tetapi rute inti yang didaftarkan kemudian a
 | `admin.*` | Sebelum `/api/admin/*` mengembalikan data |
 | `meta.tags` | Setelah meta di head selesai disusun |
 
-Daftar lengkap lihat [referensi hook](../hooks/index.md).
+Daftar lengkap lihat [referensi hook](../hooks/index.nomen).
 
 ## Urutan untuk menelusuri masalah
 

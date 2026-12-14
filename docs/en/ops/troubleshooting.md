@@ -101,7 +101,7 @@ Once the fix flow finishes (`status = completed`) it's lifted. If it's stuck, ch
 
 1. Is `smtp.host` empty (empty = nothing is sent, and **the page still says success**).
 1. Search the error log for `SMTP`.
-1. Try it alone from the command line: `swaks ...` (see [SMTP](../integrate/smtp.md)).
+1. Try it alone from the command line: `swaks ...` (see [SMTP](../integrate/smtp.nomen)).
 1. Check the recipient's spam folder: look at SPF / DKIM / DMARC.
 
 ## Changed something but the page is still old

@@ -47,7 +47,7 @@ Le manifeste du squelette :
 | {code}requires.php{/code} | Tableau | Extensions PHP requises; s'il en manque une, le plugin est ignoré, ex. {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | Objet | PSR-4 : préfixe d'espace de noms → répertoire, relatif à la racine du plugin |
 | {code}boot{/code} | Tableau | {code}[classe, méthode]{/code}, appelé une fois après tous les enregistrements |
-| {code}hooks{/code} | Objet | Nom d'événement → callback, voir {link:hooks.md|Hooks} |
+| {code}hooks{/code} | Objet | Nom d'événement → callback, voir {link:hooks.nomen|Hooks} |
 | {code}nomenCode{/code} | Objet | Enregistrer des balises / fonctions / directives NomenCode dans le manifeste |
 | {code}provides{/code} | Objet | Hooks que vous déclencherez → description; doit commencer par le slug du plugin plus un point; voir {link:hooks.md#vos-propres-hooks|Vos propres hooks} |
 | {code}specialPages{/code} | Objet | Pages {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@ Pas pour : requêtes de base de données, envoi d'e-mails, écriture de journaux
 ::* {code}access{/code} n'accepte que {code}public{/code} et {code}admin{/code}. {code}admin{/code} exige un administrateur connecté; sinon, 302 vers la page de connexion ou 403.
 ::* {code}handler{/code} renvoie une chaîne HTML; le noyau la place dans l'enveloppe de la page spéciale ({code}templates/special.php{/code}).
 
-Détails dans {link:pages-and-routes.md|Pages et routes}.
+Détails dans {link:pages-and-routes.nomen|Pages et routes}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@ Détails dans {link:pages-and-routes.md|Pages et routes}.
 ::* {code}group{/code} est le nom du groupe de la barre latérale; sans lui, la page reste à plat à côté des pages du noyau.
 ::* Plus {code}order{/code} est petit, plus la page apparaît tôt.
 
-Détails dans {link:admin-pages.md|Pages d'administration}.
+Détails dans {link:admin-pages.nomen|Pages d'administration}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ Facultatif, un morceau de NomenCode expliquant pourquoi ces plugins sont nécess
 }
 ::end
 
-{code}message{/code} s'écrit comme phrase source en anglais et passe par {code}t(){/code} avant le rendu; pour le traduire, copiez toute la phrase (y compris la syntaxe {code}{}{/code}) dans le {code}i18n/<langue>.json{/code} propre du plugin. La syntaxe est dans {link:../nomencode.md|NomenCode}.
+{code}message{/code} s'écrit comme phrase source en anglais et passe par {code}t(){/code} avant le rendu; pour le traduire, copiez toute la phrase (y compris la syntaxe {code}{}{/code}) dans le {code}i18n/<langue>.json{/code} propre du plugin. La syntaxe est dans {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ Un plugin peut enregistrer sa propre syntaxe NomenCode sans toucher au noyau. Un
 ::* {code}functions{/code} : {code}{references}{/code} / {code}{references:arg|arg}{/code}, callback {code}($args, $context){/code}.
 ::* {code}directives{/code} : {code}@cite|...{/code}, valeurs identiques aux options de {code}NomenCode::registerDirective(){/code}; pour une utilisation nue, écrivez {code}"bare": true{/code}.
 ::* Un callback renvoyant une chaîne est échappé comme texte brut; renvoyer {code}['html' => ...]{/code} l'affiche tel quel.
-::* Vous pouvez aussi appeler {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} directement dans {code}boot{/code}; même effet. La syntaxe est dans {link:../nomencode.md|NomenCode}.
+::* Vous pouvez aussi appeler {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} directement dans {code}boot{/code}; même effet. La syntaxe est dans {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* Ordre : migrations → {code}install{/code} (première fois uniquement) → {code}enable{/code}. {code}enable{/code} reçoit un argument indiquant si c'est la première installation.
 ::* {code}upgrade($from, $to){/code} n'est appelé que lorsque la version du manifeste change; le {code}$purge{/code} de {code}uninstall($purge){/code} signifie que le propriétaire du site a demandé de vider la configuration du site.
 ::* Une exception dans un callback interrompt l'activation / la désactivation; la liste {code}enabled{/code} n'est pas écrite.
-::* Détails et retour en arrière dans {link:lifecycle.md|Cycle de vie}.
+::* Détails et retour en arrière dans {link:lifecycle.nomen|Cycle de vie}.
 
 :: Erreurs courantes
 

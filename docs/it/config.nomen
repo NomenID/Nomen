@@ -133,7 +133,7 @@ Alcune chiavi facili da trascurare:
 
 :: config/*.php
 
-Le spiegazioni dettagliate di ogni chiave di ogni file hanno le loro pagine in {link:config/index.md|riferimento di configurazione}. Qui solo come modificarli:
+Le spiegazioni dettagliate di ogni chiave di ogni file hanno le loro pagine in {link:config/index.nomen|riferimento di configurazione}. Qui solo come modificarli:
 
 ::code php
 // config/brand.php: modifica dei valori predefiniti

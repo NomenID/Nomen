@@ -39,7 +39,7 @@ php bin/nomen plugins search:reindex            # 补新增
 php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ```
 
-`db` لا يحتاج إلى بناء فهرس. `--fresh` له نافذة (مسح أولًا ثم ملء)؛ كيف تحقق المواقع الكبيرة صفر انقطاع، انظر [محركات البحث الخلفية](integrate/search-backends.md).
+`db` لا يحتاج إلى بناء فهرس. `--fresh` له نافذة (مسح أولًا ثم ملء)؛ كيف تحقق المواقع الكبيرة صفر انقطاع، انظر [محركات البحث الخلفية](integrate/search-backends.nomen).
 
 ## الواجهة
 
@@ -51,4 +51,4 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 ## تفاصيل
 
-خيارات التكوين وذاكرة التخزين المؤقت وتقسيم الكلمات الصينية ونافذة إعادة البناء: انظر [الإضافة الرسمية / Search](plugins/search.md) و [محركات البحث الخلفية](integrate/search-backends.md).
+خيارات التكوين وذاكرة التخزين المؤقت وتقسيم الكلمات الصينية ونافذة إعادة البناء: انظر [الإضافة الرسمية / Search](plugins/search.nomen) و [محركات البحث الخلفية](integrate/search-backends.nomen).

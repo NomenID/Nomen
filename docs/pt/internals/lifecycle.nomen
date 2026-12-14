@@ -88,7 +88,7 @@ As rotas de plugins são registradas primeiro, mas o núcleo, registrado depois,
 | {code}meta.tags{/code} | Depois que os meta no head são montados |
 ::end
 
-A lista completa está em {link:../hooks/index.md|referência de hooks}.
+A lista completa está em {link:../hooks/index.nomen|referência de hooks}.
 
 :: Ordem para investigar problemas
 

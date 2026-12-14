@@ -75,7 +75,7 @@ Jika tapak disambungkan dengan program luaran untuk antara muka ini, sahkan dahu
 
 :: Tambah modul sendiri
 
-Lihat {link:plugin-dev/api.md|Pembangunan pemalam / API tapak}.
+Lihat {link:plugin-dev/api.nomen|Pembangunan pemalam / API tapak}.
 
 :: Pada tapak tanpa penulisan semula URL
 
@@ -115,7 +115,7 @@ Sumber keluaran mengembalikan:
 ::end
 
 {code}priority{/code} ialah {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Peraturan kemas kini automatik lihat
-{link:ops/auto-update.md|Kemas kini automatik}.
+{link:ops/auto-update.nomen|Kemas kini automatik}.
 
 :: Perangkap
 

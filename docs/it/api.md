@@ -68,7 +68,7 @@ Se il sito usa programmi esterni per dialogare con questa interfaccia, conferma 
 
 ## Aggiungere i propri moduli
 
-Vedi [Sviluppo plugin / API del sito](plugin-dev/api.md).
+Vedi [Sviluppo plugin / API del sito](plugin-dev/api.nomen).
 
 ## Sui siti senza riscrittura degli URL
 
@@ -105,7 +105,7 @@ Il feed di rilascio restituisce:
 }
 ```
 
-`priority` è `security` / `critical` / `normal` / `feature`. Le regole dell'aggiornamento automatico sono in [Aggiornamento automatico](ops/auto-update.md).
+`priority` è `security` / `critical` / `normal` / `feature`. Le regole dell'aggiornamento automatico sono in [Aggiornamento automatico](ops/auto-update.nomen).
 
 ## Insidie
 

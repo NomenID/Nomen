@@ -56,4 +56,4 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 :: Подробнее
 
 Список адресов, детали импорта, границы между шаблонами и скинами, ограничения возможностей Markdown: см.
-{link:plugins/pages.md|Официальный плагин / Pages}.
+{link:plugins/pages.nomen|Официальный плагин / Pages}.

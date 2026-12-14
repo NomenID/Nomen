@@ -4,8 +4,8 @@
 
 | 皮膚 | 定位 | 安裝 |
 | --- | --- | --- |
-| [nomen-2026](nomen-2026.md) | 預設皮膚：星野背景、卡片式認證頁 | 隨套件 |
-| [nomen-ssr](nomen-ssr.md) | 輕量：無星圖、純 PHP 輸出、窄欄閱讀 | 手動安裝 |
+| [nomen-2026](nomen-2026.nomen) | 預設皮膚：星野背景、卡片式認證頁 | 隨套件 |
+| [nomen-ssr](nomen-ssr.nomen) | 輕量：無星圖、純 PHP 輸出、窄欄閱讀 | 手動安裝 |
 
 `nomen-ssr` 安裝：clone 到 `skins/nomen-ssr/`，再把 `nomen-ssr` 加進 `config/skins.php` 的 `enabled`。
 
@@ -40,4 +40,4 @@ i18n/                   皮肤特有词条
 
 ## 自己寫一個
 
-見 [寫一個皮膚](../skin-dev/index.md) 和骨架倉庫 [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton)。
+見 [寫一個皮膚](../skin-dev/index.nomen) 和骨架倉庫 [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton)。

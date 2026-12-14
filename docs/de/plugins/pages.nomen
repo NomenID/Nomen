@@ -53,7 +53,7 @@ auch eine Seite mit demselben Namen hat. Seiten-Einträge tragen {code}lastmod{/
 {code}sitemap{/code} ist standardmäßig aktiviert; {code}sitemap_interval{/code} ist das Intervall für die Neuerzeugung (Sekunden, 60–86400, Standard 3600).
 Nach dem Anlegen, Ändern, Löschen oder Importieren von Seiten wechselt der Cache-Schlüssel mit, sodass die Sitemap beim nächsten Request neu erzeugt wird und nicht die alte Fassung weitergereicht wird.
 
-Wenn die Site {link:../ops/schedule.md|geplante Aufgaben} konfiguriert hat, erzeugt {code}pages.sitemap{/code} sie vorab gemäß {code}sitemap_interval{/code};
+Wenn die Site {link:../ops/schedule.nomen|geplante Aufgaben} konfiguriert hat, erzeugt {code}pages.sitemap{/code} sie vorab gemäß {code}sitemap_interval{/code};
 Sites ohne cron rechnen sie bei Bedarf beim Request aus und cachen sie gleich lang. Wird {code}sitemap{/code} auf {code}false{/code} gesetzt, liefert {code}/w/sitemap{/code} ein 404,
 und auch das zentrale {code}/sitemap.xml{/code} gibt dann ein leeres {code}urlset{/code} aus.
 

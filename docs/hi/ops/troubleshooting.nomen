@@ -110,7 +110,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 ::# देखें {code}smtp.host{/code} खाली है या नहीं (खाली = भेजता ही नहीं, और{b}पेज फिर भी सफलता दिखाता है{/b})।
 ::# एरर लॉग में {code}SMTP{/code} खोजें।
-::# कमांड लाइन से अलग से आज़माएँ: {code}swaks ...{/code} (देखें {link:../integrate/smtp.md|SMTP})।
+::# कमांड लाइन से अलग से आज़माएँ: {code}swaks ...{/code} (देखें {link:../integrate/smtp.nomen|SMTP})।
 ::# पाने वाले का स्पैम फ़ोल्डर: SPF / DKIM / DMARC जाँचें।
 
 :: कॉन्टेंट बदला लेकिन पेज अब भी पुराना

@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 {code}db{/code}-তে ইনডেক্স তৈরি লাগে না। {code}--fresh{/code}-এর একটি জানালা আছে (আগে মুছে তারপর ভরা); বড় সাইট কীভাবে শূন্য বিঘ্নে করে তা দেখুন
-{link:integrate/search-backends.md|সার্চ ব্যাকএন্ড}।
+{link:integrate/search-backends.nomen|সার্চ ব্যাকএন্ড}।
 
 :: ইন্টারফেস
 
@@ -54,5 +54,5 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 :: বিস্তারিত
 
-কনফিগারেশন আইটেম, ক্যাশ, চাইনিজ শব্দ বিভাজন, পুনর্নির্মাণের জানালা: দেখুন {link:plugins/search.md|অফিসিয়াল প্লাগইন / Search} এবং
-{link:integrate/search-backends.md|সার্চ ব্যাকএন্ড}।
+কনফিগারেশন আইটেম, ক্যাশ, চাইনিজ শব্দ বিভাজন, পুনর্নির্মাণের জানালা: দেখুন {link:plugins/search.nomen|অফিসিয়াল প্লাগইন / Search} এবং
+{link:integrate/search-backends.nomen|সার্চ ব্যাকএন্ড}।

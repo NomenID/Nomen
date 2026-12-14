@@ -1,6 +1,6 @@
 <h1>Security policy</h1>
 
-This page covers "which factory defaults are security-related and should not be touched". Deployment-level concerns (nginx, permissions, backups) live in [Reverse proxy](integrate/reverse-proxy.md) and [Backup and restore](integrate/backup-restore.md).
+This page covers "which factory defaults are security-related and should not be touched". Deployment-level concerns (nginx, permissions, backups) live in [Reverse proxy](integrate/reverse-proxy.nomen) and [Backup and restore](integrate/backup-restore.nomen).
 
 ## Password hashing
 

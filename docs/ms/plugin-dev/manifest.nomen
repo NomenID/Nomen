@@ -47,7 +47,7 @@ Manifest daripada kerangka (skeleton):
 | {code}requires.php{/code} | Array | Ekstensi PHP yang diperlukan; kurang satu pun dilangkau, contohnya {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | Objek | PSR-4: awalan ruang nama → direktori, relatif kepada akar pemalam |
 | {code}boot{/code} | Array | {code}[kelas, kaedah]{/code}, dipanggil sekali selepas semua pendaftaran selesai |
-| {code}hooks{/code} | Objek | Nama peristiwa → callback, lihat {link:hooks.md|Hook} |
+| {code}hooks{/code} | Objek | Nama peristiwa → callback, lihat {link:hooks.nomen|Hook} |
 | {code}nomenCode{/code} | Objek | Mendaftar tag / fungsi / direktif NomenCode dalam manifest |
 | {code}provides{/code} | Objek | Hook yang anda akan picu → penerangan; mesti bermula dengan slug pemalam ditambah titik; lihat {link:hooks.md#hook-sendiri|Hook sendiri} |
 | {code}specialPages{/code} | Objek | Halaman {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@ Tidak sesuai untuk: pertanyaan pangkalan data, menghantar e-mel, menulis log. {c
 ::* {code}access{/code} hanya {code}public{/code} dan {code}admin{/code}. {code}admin{/code} memerlukan pentadbir yang telah log masuk; jika tidak, 302 ke halaman log masuk atau 403.
 ::* {code}handler{/code} mengembalikan rentetan HTML; teras meletakkannya ke dalam kerangka halaman khas ({code}templates/special.php{/code}).
 
-Butiran dalam {link:pages-and-routes.md|Halaman dan laluan}.
+Butiran dalam {link:pages-and-routes.nomen|Halaman dan laluan}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@ Butiran dalam {link:pages-and-routes.md|Halaman dan laluan}.
 ::* {code}group{/code} ialah nama kumpulan bar sisi; tidak ditulis bermakna halaman rata bersebelahan dengan halaman teras.
 ::* Semakin kecil {code}order{/code}, semakin ke hadapan.
 
-Butiran dalam {link:admin-pages.md|Halaman admin}.
+Butiran dalam {link:admin-pages.nomen|Halaman admin}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ Pilihan, sekeping NomenCode untuk menerangkan mengapa pemalam ini diperlukan. Ha
 }
 ::end
 
-{code}message{/code} ditulis sebagai ayat sumber Inggeris dan melalui {code}t(){/code} sebelum dirender; untuk menterjemah, salin keseluruhan ayat (termasuk sintaks {code}{}{/code}) ke dalam {code}i18n/<bahasa>.json{/code} pemalam sendiri. Sintaks lihat {link:../nomencode.md|NomenCode}.
+{code}message{/code} ditulis sebagai ayat sumber Inggeris dan melalui {code}t(){/code} sebelum dirender; untuk menterjemah, salin keseluruhan ayat (termasuk sintaks {code}{}{/code}) ke dalam {code}i18n/<bahasa>.json{/code} pemalam sendiri. Sintaks lihat {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ Pemalam boleh mendaftar sintaks NomenCode sendiri tanpa menyentuh teras. Selepas
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:arg|arg}{/code}, callback {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, nilai sama dengan pilihan {code}NomenCode::registerDirective(){/code}; untuk kegunaan tanpa bingkai tulis {code}"bare": true{/code}.
 ::* Callback yang mengembalikan rentetan di-escape sebagai teks biasa; mengembalikan {code}['html' => ...]{/code} dikeluarkan seadanya.
-::* Anda juga boleh memanggil {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} terus dalam {code}boot{/code}; kesannya sama. Sintaks lihat {link:../nomencode.md|NomenCode}.
+::* Anda juga boleh memanggil {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} terus dalam {code}boot{/code}; kesannya sama. Sintaks lihat {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* Urutan: migrasi → {code}install{/code} (hanya kali pertama) → {code}enable{/code}. {code}enable{/code} menerima satu hujah yang menunjukkan sama ada ini pemasangan pertama.
 ::* {code}upgrade($from, $to){/code} hanya dipanggil apabila versi manifest berubah; {code}$purge{/code} pada {code}uninstall($purge){/code} bermakna pemilik laman meminta konfigurasi laman dibersihkan.
 ::* Jika callback melempar pengecualian, pendayaan / penyahdayaan terbatal; senarai {code}enabled{/code} tidak ditulis.
-::* Butiran dan cara rollback dalam {link:lifecycle.md|Kitaran hayat}.
+::* Butiran dan cara rollback dalam {link:lifecycle.nomen|Kitaran hayat}.
 
 :: Kesilapan biasa
 

@@ -34,4 +34,4 @@ The plugin is in `enabled` by default. Put the mmdb in `data/`, **not `public/`*
 
 ## Details
 
-Dependency versions, mmdb updates, real IPs behind a CDN, privacy notes: see [official plugin / GeoIP](plugins/geoip.md).
+Dependency versions, mmdb updates, real IPs behind a CDN, privacy notes: see [official plugin / GeoIP](plugins/geoip.nomen).

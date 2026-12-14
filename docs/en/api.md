@@ -68,7 +68,7 @@ If the site has external programs talking to this endpoint, confirm with them be
 
 ## Adding your own modules
 
-See [plugin development / site API](plugin-dev/api.md).
+See [plugin development / site API](plugin-dev/api.nomen).
 
 ## On sites without pretty URLs
 
@@ -105,7 +105,7 @@ The release source returns:
 }
 ```
 
-`priority` is one of `security` / `critical` / `normal` / `feature`. The auto-update rules are in [auto-update](ops/auto-update.md).
+`priority` is one of `security` / `critical` / `normal` / `feature`. The auto-update rules are in [auto-update](ops/auto-update.nomen).
 
 ## Pitfalls
 

@@ -88,7 +88,7 @@ Eklenti rotaları önce kaydedilir; ancak çekirdek daha sonra kaydolurken {b}ay
 | {code}meta.tags{/code} | head içindeki meta birleştirildikten sonra |
 ::end
 
-Tam liste için {link:../hooks/index.md|hook referansına} bakın.
+Tam liste için {link:../hooks/index.nomen|hook referansına} bakın.
 
 :: Sorun giderme sırası
 

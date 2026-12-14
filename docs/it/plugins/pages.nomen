@@ -53,7 +53,7 @@ la risposta ha {code}ETag{/code} e {code}Cache-Control: public, max-age=...{/cod
 {code}sitemap{/code} è attivo di default; {code}sitemap_interval{/code} è l'intervallo di rigenerazione (in secondi, 60–86400, default 3600). Dopo la creazione, modifica, eliminazione o importazione di pagine, la chiave di cache cambia di conseguenza,
 quindi la richiesta successiva rigenera la sitemap: quella vecchia non viene mai servita stantia.
 
-Se il sito ha configurato {link:../ops/schedule.md|attività pianificate}, {code}pages.sitemap{/code} la pre-genera secondo {code}sitemap_interval{/code};
+Se il sito ha configurato {link:../ops/schedule.nomen|attività pianificate}, {code}pages.sitemap{/code} la pre-genera secondo {code}sitemap_interval{/code};
 i siti senza cron la calcolano su richiesta e la mettono in cache per la stessa durata. Impostare {code}sitemap{/code} su {code}false{/code} fa sì che {code}/w/sitemap{/code} restituisca 404,
 e la {code}/sitemap.xml{/code} del core emette anche un {code}urlset{/code} vuoto.
 

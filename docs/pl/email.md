@@ -2,7 +2,7 @@
 
 E-mail służy do dwóch celów: **związane z kontem** (aktywacja, odzyskiwanie, kod weryfikacji dwuetapowej) oraz **kopie powiadomień wewnętrznych witryny**. Gdy SMTP nie jest skonfigurowane, oba są po cichu pomijane——funkcja nie jest zepsuta, po prostu użytkownik ich nie otrzymuje.
 
-Jak skonfigurować SMTP i ustawić SPF/DKIM, zobacz [E-mail (SMTP)](integrate/smtp.md). Ta strona opisuje wewnętrzny mechanizm e-maili i powiadomień witryny.
+Jak skonfigurować SMTP i ustawić SPF/DKIM, zobacz [E-mail (SMTP)](integrate/smtp.nomen). Ta strona opisuje wewnętrzny mechanizm e-maili i powiadomień witryny.
 
 ## Szablony e-maili
 
@@ -64,7 +64,7 @@ Dodawanie domen, z których nie chcesz otrzymywać e-maili:
 
 1. Sprawdź, czy `smtp.host` w `.env` / `installed.php` nie jest pusty.
 1. Poszukaj `SMTP` lub `mail` w dzienniku błędów, sprawdź wynik połączenia i kod błędu.
-1. Spróbuj raz osobno z wiersza poleceń za pomocą `swaks` (polecenie jest w [SMTP](integrate/smtp.md)).
+1. Spróbuj raz osobno z wiersza poleceń za pomocą `swaks` (polecenie jest w [SMTP](integrate/smtp.nomen)).
 1. Odbiorca trafia do spamu? Sprawdź SPF / DKIM / DMARC.
 
 **Strona zawsze pokazuje „Wysłano"**, niezależnie od tego, czy faktycznie wysłano——to zapobiega wykrywaniu istnienia adresu e-mail na podstawie „czy wysłano pomyślnie". Więc można oceniać tylko na podstawie logów.

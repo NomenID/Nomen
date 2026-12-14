@@ -73,7 +73,7 @@ return [
 }
 ```
 
-변수 이름은 코어의 `public/css/style.css`에 있는 것을 기준으로 합니다(`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` 등. 전체 목록은 [정적 리소스](assets.md)에 있습니다). **코어 CSS 파일은 수정하지 마세요**. 모든 스킨이 공유하는 파일입니다.
+변수 이름은 코어의 `public/css/style.css`에 있는 것을 기준으로 합니다(`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` 등. 전체 목록은 [정적 리소스](assets.nomen)에 있습니다). **코어 CSS 파일은 수정하지 마세요**. 모든 스킨이 공유하는 파일입니다.
 
 ## 5. 검증
 
@@ -87,7 +87,7 @@ return [
 
 | 보고 싶은 것 | 어디로 |
 | --- | --- |
-| 레이아웃에서 어떤 훅을 호출해야 하는지, 어떤 변수가 있는지 | [레이아웃](layouts.md) |
-| 템플릿 오버라이드의 검색 순서 | [템플릿 오버라이드](templates.md) |
-| CSS / JS를 어디에 둘지, 리소스 URL을 어떻게 생성하는지 | [정적 리소스](assets.md) |
-| 릴리스와 활성화 규칙 | [릴리스](release.md) |
+| 레이아웃에서 어떤 훅을 호출해야 하는지, 어떤 변수가 있는지 | [레이아웃](layouts.nomen) |
+| 템플릿 오버라이드의 검색 순서 | [템플릿 오버라이드](templates.nomen) |
+| CSS / JS를 어디에 둘지, 리소스 URL을 어떻게 생성하는지 | [정적 리소스](assets.nomen) |
+| 릴리스와 활성화 규칙 | [릴리스](release.nomen) |

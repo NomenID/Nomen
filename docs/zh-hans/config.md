@@ -122,7 +122,7 @@ return [
 
 ## config/\*.php
 
-每个文件一页的逐项说明在 [配置参考](config/index.md)。这里只说怎么改：
+每个文件一页的逐项说明在 [配置参考](config/index.nomen)。这里只说怎么改：
 
 ```php
 // config/brand.php：改默认值

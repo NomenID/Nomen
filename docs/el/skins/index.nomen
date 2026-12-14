@@ -5,8 +5,8 @@
 ::table
 | Skin | Ρόλος | Εγκατάσταση |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | Προεπιλεγμένο Skin: φόντο με αστέρια, σελίδες ελέγχου ταυτότητας σε στυλ κάρτας | Περιλαμβάνεται στο πακέτο |
-| {link:nomen-ssr.md|nomen-ssr} | Ελαφρύ: χωρίς αστέρια, καθαρή έξοδος PHP, ανάγνωση σε στενή στήλη | Χειροκίνητη εγκατάσταση |
+| {link:nomen-2026.nomen|nomen-2026} | Προεπιλεγμένο Skin: φόντο με αστέρια, σελίδες ελέγχου ταυτότητας σε στυλ κάρτας | Περιλαμβάνεται στο πακέτο |
+| {link:nomen-ssr.nomen|nomen-ssr} | Ελαφρύ: χωρίς αστέρια, καθαρή έξοδος PHP, ανάγνωση σε στενή στήλη | Χειροκίνητη εγκατάσταση |
 ::end
 
 Εγκατάσταση του {code}nomen-ssr{/code}: κάντε clone στο {code}skins/nomen-ssr/{/code} και προσθέστε το {code}nomen-ssr{/code} στο {code}enabled{/code} του {code}config/skins.php{/code}.
@@ -42,5 +42,5 @@ i18n/                   皮肤特有词条
 
 :: Γράψτε το δικό σας
 
-Δείτε {link:../skin-dev/index.md|Πώς να γράψετε ένα Skin} και το αποθετήριο σκελετού
+Δείτε {link:../skin-dev/index.nomen|Πώς να γράψετε ένα Skin} και το αποθετήριο σκελετού
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

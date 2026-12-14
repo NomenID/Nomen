@@ -33,5 +33,5 @@ Las aplicaciones siguen existiendo y pueden seguir autorizando; solo que los des
 
 :: Detalles
 
-Tablas de datos, lista de rutas, trampas: ver {link:plugins/open-platform.md|Plugin oficial / Open Platform}.
-Cómo usan estas aplicaciones los integradores para obtener la identidad: ver {link:oidc.md|OpenID Connect}.
+Tablas de datos, lista de rutas, trampas: ver {link:plugins/open-platform.nomen|Plugin oficial / Open Platform}.
+Cómo usan estas aplicaciones los integradores para obtener la identidad: ver {link:oidc.nomen|OpenID Connect}.

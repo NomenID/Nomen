@@ -23,7 +23,7 @@
 Les pages de plugins sont enregistrées via {code}adminPages{/code} ou {code}Admin::page(){/code} ; le texte du menu et le regroupement viennent du plugin.
 
 Un élément de menu n'apparaît que si la capacité correspondante est détenue (par exemple, sans {code}users.manage{/code}, il n'y a pas d'entrée « Utilisateurs »), mais le vrai garde-fou se trouve sur les endpoints : chaque
-{code}/api/admin/*{/code} porte son propre middleware {code}can:<capacité>{/code}. Voir {link:internals/permissions.md|modèle de permissions}.
+{code}/api/admin/*{/code} porte son propre middleware {code}can:<capacité>{/code}. Voir {link:internals/permissions.nomen|modèle de permissions}.
 
 :: Page des autorisations
 
@@ -91,7 +91,7 @@ Les changements prennent effet immédiatement (stockés dans {code}site_settings
 
 La page d'examen affiche les informations soumises par l'utilisateur, les pièces justificatives, le résultat de la comparaison avec la base, et les facteurs actuellement disponibles du compte. À l'approbation, un lien à usage unique est émis.
 
-Détails dans {link:recovery.md|récupération de compte}.
+Détails dans {link:recovery.nomen|récupération de compte}.
 
 :: Angles morts
 

@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-Tiêu chuẩn của bản sao lưu là «khôi phục được», không phải «tồn tại file». Ít nhất mỗi tháng diễn tập một lần (xem [Sao lưu và khôi phục](../integrate/backup-restore.md)).
+Tiêu chuẩn của bản sao lưu là «khôi phục được», không phải «tồn tại file». Ít nhất mỗi tháng diễn tập một lần (xem [Sao lưu và khôi phục](../integrate/backup-restore.nomen)).
 
 ## Hằng tháng
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-Quy trình đầy đủ và các trường hợp loại trừ xem tại [Cài đặt / nâng cấp](../install.md) và [Tương thích và nâng cấp](../internals/compatibility.md).
+Quy trình đầy đủ và các trường hợp loại trừ xem tại [Cài đặt / nâng cấp](../install.nomen) và [Tương thích và nâng cấp](../internals/compatibility.nomen).
 
 ## Việc theo mùa
 

@@ -30,4 +30,4 @@ Aplikacje pozostają i mogą nadal autoryzować; tylko deweloperzy nie widzą ju
 
 ## Szczegóły
 
-Tabele danych, lista tras, pułapki: zobacz [Oficjalna wtyczka / Open Platform](plugins/open-platform.md). Jak podmioty integrujące się używają tych aplikacji do uzyskania tożsamości: zobacz [OpenID Connect](oidc.md).
+Tabele danych, lista tras, pułapki: zobacz [Oficjalna wtyczka / Open Platform](plugins/open-platform.nomen). Jak podmioty integrujące się używają tych aplikacji do uzyskania tożsamości: zobacz [OpenID Connect](oidc.nomen).

@@ -80,7 +80,7 @@ As cores se ajustam pelas variáveis CSS, não cor por cor:
 ::end
 
 Os nomes das variáveis seguem os do núcleo em {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} etc.; a lista completa está em {link:assets.md|Recursos estáticos}). {b}Não mexa nos arquivos CSS do núcleo{/b} — eles são compartilhados por todas as aparências.
+{code}--color-border{/code} / {code}--color-primary{/code} etc.; a lista completa está em {link:assets.nomen|Recursos estáticos}). {b}Não mexa nos arquivos CSS do núcleo{/b} — eles são compartilhados por todas as aparências.
 
 :: 5. Verificação
 
@@ -95,8 +95,8 @@ Os nomes das variáveis seguem os do núcleo em {code}public/css/style.css{/code
 ::table
 | O que você quer ver | Onde |
 | --- | --- |
-| Quais ganchos ajustar no leiaute e quais variáveis existem | {link:layouts.md|Leiautes} |
-| A ordem de busca ao sobrescrever templates | {link:templates.md|Sobrescrita de templates} |
-| Onde colocar CSS / JS e como os endereços de recursos são gerados | {link:assets.md|Recursos estáticos} |
-| As regras de publicação de versões e ativação | {link:release.md|Publicação} |
+| Quais ganchos ajustar no leiaute e quais variáveis existem | {link:layouts.nomen|Leiautes} |
+| A ordem de busca ao sobrescrever templates | {link:templates.nomen|Sobrescrita de templates} |
+| Onde colocar CSS / JS e como os endereços de recursos são gerados | {link:assets.nomen|Recursos estáticos} |
+| As regras de publicação de versões e ativação | {link:release.nomen|Publicação} |
 ::end

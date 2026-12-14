@@ -103,7 +103,7 @@ curl -s https://你的站点/api/version
 
 `doctor` rapporteert de databaseverbinding, maprechten, pepper en optionele extensies.
 
-Plugins als GeoIP en zoeken vereisen extra afhankelijkheden (geoip2 / mmdb, externe zoekmachine); zonder installatie werken ze wel, maar doen ze niets; hoe je ze installeert, staat in [Officiële plugins](plugins/index.md).
+Plugins als GeoIP en zoeken vereisen extra afhankelijkheden (geoip2 / mmdb, externe zoekmachine); zonder installatie werken ze wel, maar doen ze niets; hoe je ze installeert, staat in [Officiële plugins](plugins/index.nomen).
 
 ## 5. Installatie via opdrachtregel
 
@@ -147,9 +147,9 @@ php bin/nomen plugins migrate
 curl -s https://你的站点/api/version
 ```
 
-Je kunt de site ook zelf [automatische updates](ops/auto-update.md) laten uitvoeren; die maakt eerst een back-up van de database en bestanden en overschrijft, migreert en keert daarna terug.
+Je kunt de site ook zelf [automatische updates](ops/auto-update.nomen) laten uitvoeren; die maakt eerst een back-up van de database en bestanden en overschrijft, migreert en keert daarna terug.
 
-Upgradedetails en „wat geldt als een destructieve wijziging" staan in [Compatibiliteit en upgrades](internals/compatibility.md).
+Upgradedetails en „wat geldt als een destructieve wijziging" staan in [Compatibiliteit en upgrades](internals/compatibility.nomen).
 
 ## 7. Lokaal draaien
 

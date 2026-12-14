@@ -56,4 +56,4 @@ Eski siteler yükseltildikten sonra {code}page_menus{/code} tablosunun yeni süt
 :: Ayrıntılar
 
 Adres listesi, içe aktarma ayrıntıları, şablon ile skin arasındaki sınır, Markdown yeteneklerinin kısıtları: bkz.
-{link:plugins/pages.md|Resmî Eklenti / Pages}
+{link:plugins/pages.nomen|Resmî Eklenti / Pages}

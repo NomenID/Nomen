@@ -68,7 +68,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ## 自己加模块
 
-见 [插件开发 / 站点 API](plugin-dev/api.md)。
+见 [插件开发 / 站点 API](plugin-dev/api.nomen)。
 
 ## 在无伪静态的站点上
 
@@ -105,7 +105,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 }
 ```
 
-`priority` 是 `security` / `critical` / `normal` / `feature`。自动更新的规则见 [自动更新](ops/auto-update.md)。
+`priority` 是 `security` / `critical` / `normal` / `feature`。自动更新的规则见 [自动更新](ops/auto-update.nomen)。
 
 ## 坑
 

@@ -53,7 +53,7 @@
 {code}sitemap{/code} はデフォルトでオンです。{code}sitemap_interval{/code} は再生成の間隔（秒、60〜86400、デフォルト 3600）です。ページの新規作成・編集・削除・インポート後はキャッシュキーも一緒に変わるので、
 次のリクエストで再生成され、古い sitemap が使われ続けることはありません。
 
-サイトに{link:../ops/schedule.md|スケジュールタスク}が設定されている場合、{code}pages.sitemap{/code} が {code}sitemap_interval{/code} に従って事前生成します。
+サイトに{link:../ops/schedule.nomen|スケジュールタスク}が設定されている場合、{code}pages.sitemap{/code} が {code}sitemap_interval{/code} に従って事前生成します。
 cron 未設定のサイトはリクエスト時に計算し、同じ時間キャッシュします。{code}sitemap{/code} を {code}false{/code} にすると {code}/w/sitemap{/code} は 404 を返し、
 コアの {code}/sitemap.xml{/code} も空の {code}urlset{/code} を出力します。
 

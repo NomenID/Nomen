@@ -5,8 +5,8 @@
 ::table
 | 스킨 | 역할 | 설치 |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | 기본 스킨: 별이 빛나는 배경, 카드형 인증 페이지 | 패키지에 포함 |
-| {link:nomen-ssr.md|nomen-ssr} | 경량: 별 배경 없음, 순수 PHP 출력, 좁은 단 읽기 | 수동 설치 |
+| {link:nomen-2026.nomen|nomen-2026} | 기본 스킨: 별이 빛나는 배경, 카드형 인증 페이지 | 패키지에 포함 |
+| {link:nomen-ssr.nomen|nomen-ssr} | 경량: 별 배경 없음, 순수 PHP 출력, 좁은 단 읽기 | 수동 설치 |
 ::end
 
 {code}nomen-ssr{/code} 설치: {code}skins/nomen-ssr/{/code}에 clone한 다음, {code}nomen-ssr{/code}을 {code}config/skins.php{/code}의 {code}enabled{/code}에 추가하세요.
@@ -42,5 +42,5 @@ i18n/                   皮肤特有词条
 
 :: 직접 만들기
 
-{link:../skin-dev/index.md|스킨 작성} 및 스켈레톤 저장소
+{link:../skin-dev/index.nomen|스킨 작성} 및 스켈레톤 저장소
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}를 참고하세요.

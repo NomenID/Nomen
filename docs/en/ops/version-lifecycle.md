@@ -18,4 +18,4 @@ Support dates are fixed at release time; they can only be extended, never pulled
 
 Versions before 1.11 are no longer supported.
 
-Security issues are only fixed for versions still in their support period; how to report them is in [SECURITY.md](SECURITY.md). The "Nomen support" item in the admin's Site Health shows which phase the current version is in; below the minimum supported version, both automatic updates and the dashboard also show a notice.
+Security issues are only fixed for versions still in their support period; how to report them is in [SECURITY.md](SECURITY.nomen). The "Nomen support" item in the admin's Site Health shows which phase the current version is in; below the minimum supported version, both automatic updates and the dashboard also show a notice.

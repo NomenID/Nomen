@@ -36,4 +36,4 @@ cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
 :: Детальніше
 
-Версії залежностей, оновлення mmdb, реальні IP за CDN, зауваження щодо конфіденційності: див. {link:plugins/geoip.md|офіційний плагін / GeoIP}.
+Версії залежностей, оновлення mmdb, реальні IP за CDN, зауваження щодо конфіденційності: див. {link:plugins/geoip.nomen|офіційний плагін / GeoIP}.

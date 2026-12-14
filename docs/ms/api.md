@@ -68,7 +68,7 @@ Jika tapak disambungkan dengan program luaran untuk antara muka ini, sahkan dahu
 
 ## Tambah modul sendiri
 
-Lihat [Pembangunan pemalam / API tapak](plugin-dev/api.md).
+Lihat [Pembangunan pemalam / API tapak](plugin-dev/api.nomen).
 
 ## Pada tapak tanpa penulisan semula URL
 
@@ -105,7 +105,7 @@ Sumber keluaran mengembalikan:
 }
 ```
 
-`priority` ialah `security` / `critical` / `normal` / `feature`. Peraturan kemas kini automatik lihat [Kemas kini automatik](ops/auto-update.md).
+`priority` ialah `security` / `critical` / `normal` / `feature`. Peraturan kemas kini automatik lihat [Kemas kini automatik](ops/auto-update.nomen).
 
 ## Perangkap
 

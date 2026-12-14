@@ -25,14 +25,14 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::* همراه‌بسته نیستند: {code}quick-central-login{/code} و {code}site-notice{/code} — خودتان کلون کنید.
 ::* هرکدام مخزن مستقلی است، با مجوز Apache-2.0، و به ریتم انتشار هسته وابسته نیست.
 
-فهرست در {link:plugins/index.md|افزونه‌های رسمی} آمده است.
+فهرست در {link:plugins/index.nomen|افزونه‌های رسمی} آمده است.
 
 :: هسته کلی می‌ماند
 
 هستهٔ Nomen فقط چیزهایی را در بر می‌گیرد که همهٔ سایت‌ها به آن نیاز دارند. جریان‌ها، صفحه‌ها، روش‌های ورود و اجزای تأیید مختص یک سایت باید به‌صورت افزونه ساخته شوند،
 نه با تغییر هسته — وگرنه آن سایت در هر ارتقا باید یک فورک را نگهداری کند. سایت‌های طرف اول هم همین قاعده را دنبال می‌کنند: هسته وابستگی بالادستی است
 و سفارشی‌سازی سایت در {code}plugins/{/code} قرار می‌گیرد. نقاط گسترش فرانت‌اند برای صفحه‌های ورود / ثبت‌نام / تأیید دومرحله‌ای در
-{link:plugin-dev/ui-slots.md|اسلات‌های فرانت‌اند} آمده است.
+{link:plugin-dev/ui-slots.nomen|اسلات‌های فرانت‌اند} آمده است.
 
 :: فایل پیکربندی کجا قرار می‌گیرد
 
@@ -51,19 +51,19 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::table
 | موضوع | مستندات |
 | --- | --- |
-| پوشه، مانیفست، اولین تغییر | {link:plugin-dev/index.md|نوشتن یک افزونه} |
-| تک‌تک فیلدهای مانیفست | {link:plugin-dev/manifest.md|فیلدهای مانیفست} |
-| هوک‌ها | {link:plugin-dev/hooks.md|هوک‌ها} |
-| صفحه‌ها و مسیرها | {link:plugin-dev/pages-and-routes.md|صفحه‌ها و مسیرها} |
-| صفحه‌های مدیریت | {link:plugin-dev/admin-pages.md|صفحه‌های مدیریت} |
-| قالب‌ها و منابع | {link:plugin-dev/templates-and-assets.md|قالب‌ها و منابع} |
-| جدول‌ها و دستورها | {link:plugin-dev/migrations.md|مهاجرت‌ها و دستورها} |
-| API سایت | {link:plugin-dev/api.md|API سایت} |
-| چندزبانه | {link:plugin-dev/i18n.md|چندزبانه} |
-| انتشار | {link:plugin-dev/release.md|انتشار یک افزونه} |
+| پوشه، مانیفست، اولین تغییر | {link:plugin-dev/index.nomen|نوشتن یک افزونه} |
+| تک‌تک فیلدهای مانیفست | {link:plugin-dev/manifest.nomen|فیلدهای مانیفست} |
+| هوک‌ها | {link:plugin-dev/hooks.nomen|هوک‌ها} |
+| صفحه‌ها و مسیرها | {link:plugin-dev/pages-and-routes.nomen|صفحه‌ها و مسیرها} |
+| صفحه‌های مدیریت | {link:plugin-dev/admin-pages.nomen|صفحه‌های مدیریت} |
+| قالب‌ها و منابع | {link:plugin-dev/templates-and-assets.nomen|قالب‌ها و منابع} |
+| جدول‌ها و دستورها | {link:plugin-dev/migrations.nomen|مهاجرت‌ها و دستورها} |
+| API سایت | {link:plugin-dev/api.nomen|API سایت} |
+| چندزبانه | {link:plugin-dev/i18n.nomen|چندزبانه} |
+| انتشار | {link:plugin-dev/release.nomen|انتشار یک افزونه} |
 ::end
 
-فهرست کامل هوک‌ها در {link:hooks/index.md|مرجع هوک‌ها} آمده است (آن سند تولید می‌شود؛ اگر هوکی از کد حذف شود و مستندات به‌روز نشود، CI خطا می‌دهد).
+فهرست کامل هوک‌ها در {link:hooks/index.nomen|مرجع هوک‌ها} آمده است (آن سند تولید می‌شود؛ اگر هوکی از کد حذف شود و مستندات به‌روز نشود، CI خطا می‌دهد).
 
 :: کارهایی که نباید انجام دهید
 

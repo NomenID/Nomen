@@ -34,8 +34,8 @@ return [
 ::table
 | 스킨 | 위치 | 설치 |
 | --- | --- | --- |
-| {link:skins/nomen-2026.md|nomen-2026} | 기본: 별이 빛나는 배경, 카드형 인증 페이지 | 패키지 동봉 |
-| {link:skins/nomen-ssr.md|nomen-ssr} | 경량: 별지도 없음, 텍스트 우선, 좁은 컬럼 | 수동 설치 |
+| {link:skins/nomen-2026.nomen|nomen-2026} | 기본: 별이 빛나는 배경, 카드형 인증 페이지 | 패키지 동봉 |
+| {link:skins/nomen-ssr.nomen|nomen-ssr} | 경량: 별지도 없음, 텍스트 우선, 좁은 컬럼 | 수동 설치 |
 ::end
 
 2026-11-25부터 {code}nomen-ssr{/code}는 릴리스 패키지에 더 이상 동봉되지 않습니다. 필요하면 {code}skins/nomen-ssr/{/code}에 수동으로 clone하세요.
@@ -49,9 +49,9 @@ return [
 ::table
 | 주제 | 문서 |
 | --- | --- |
-| 디렉터리, 설치, 첫 변경 | {link:skin-dev/index.md|스킨 작성} |
-| 레이아웃의 역할과 필수 호출 | {link:skin-dev/layouts.md|레이아웃} |
-| 템플릿 덮어쓰기의 검색 순서 | {link:skin-dev/templates.md|템플릿 덮어쓰기} |
-| CSS 변수, 밝음/어두움, RTL, {code}?v={/code} | {link:skin-dev/assets.md|정적 리소스} |
-| 릴리스 및 활성화 규칙 | {link:skin-dev/release.md|스킨 출시} |
+| 디렉터리, 설치, 첫 변경 | {link:skin-dev/index.nomen|스킨 작성} |
+| 레이아웃의 역할과 필수 호출 | {link:skin-dev/layouts.nomen|레이아웃} |
+| 템플릿 덮어쓰기의 검색 순서 | {link:skin-dev/templates.nomen|템플릿 덮어쓰기} |
+| CSS 변수, 밝음/어두움, RTL, {code}?v={/code} | {link:skin-dev/assets.nomen|정적 리소스} |
+| 릴리스 및 활성화 규칙 | {link:skin-dev/release.nomen|스킨 출시} |
 ::end

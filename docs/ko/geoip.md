@@ -34,4 +34,4 @@ cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
 ## 자세한 내용
 
-의존성 버전, mmdb 업데이트, CDN 뒤의 실제 IP, 개인정보 보호 참고: [공식 플러그인 / GeoIP](plugins/geoip.md)를 참조하세요.
+의존성 버전, mmdb 업데이트, CDN 뒤의 실제 IP, 개인정보 보호 참고: [공식 플러그인 / GeoIP](plugins/geoip.nomen)를 참조하세요.

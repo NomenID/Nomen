@@ -25,7 +25,7 @@ Tanpa plugin Pages, ia tidak dapat mencari apa-apa (yang dicari ialah jadual `pa
 }
 ```
 
-Konfigurasi penuh untuk bertukar ke enjin luaran ada dalam [backend carian](../integrate/search-backends.md).
+Konfigurasi penuh untuk bertukar ke enjin luaran ada dalam [backend carian](../integrate/search-backends.nomen).
 
 ## Alamat yang dibuka
 
@@ -63,7 +63,7 @@ Hasil dicache selama `cache_ttl` saat berdasarkan « enjin + kata kunci + nombor
 
 - **Draf tidak masuk indeks**. Hanya halaman `published` yang didorong masuk, jadi kandungan yang baharu ditulis tidak dijumpai adalah perkara biasa.
 - **Pembahagian perkataan Cina**: enjin pangkalan data ialah `LIKE` yang memadankan bahasa Cina secara literal, tanpa perlu pembahagian perkataan; untuk bahasa Cina, Meilisearch perlu memilih tokenizer yang betul, jika tidak hasilnya menjadi lebih buruk.
-- **`--fresh` ada jurang kosong**: ia mengosongkan dahulu kemudian mengisi, dan dalam tempoh itu carian kosong. Laman besar yang mahu sifar gangguan jangan gunakan `--fresh`; lihat kaedah pertukaran indeks dalam [backend carian](../integrate/search-backends.md).
+- **`--fresh` ada jurang kosong**: ia mengosongkan dahulu kemudian mengisi, dan dalam tempoh itu carian kosong. Laman besar yang mahu sifar gangguan jangan gunakan `--fresh`; lihat kaedah pertukaran indeks dalam [backend carian](../integrate/search-backends.nomen).
 - **Halaman carian perlu dimasukkan ke navigasi sendiri**. Plugin tidak meletakkan entri dalam navigasi utama; tambahkannya dengan hook `nav.items`, atau tidak perlu dimasukkan ke menu panel pun tiada masalah.
 
 ## Senarai semak

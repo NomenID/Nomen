@@ -81,7 +81,7 @@ Le route dei plugin vengono registrate per prime, ma il core, registrandosi dopo
 | `admin.*` | Prima che `/api/admin/*` restituisca i dati |
 | `meta.tags` | Quando i meta nell'head sono stati assemblati |
 
-L'elenco completo è in [riferimento hook](../hooks/index.md).
+L'elenco completo è in [riferimento hook](../hooks/index.nomen).
 
 ## Ordine per la risoluzione dei problemi
 

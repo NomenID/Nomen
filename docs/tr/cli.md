@@ -102,7 +102,7 @@ php bin/nomen schedule list
 php bin/nomen schedule run
 ```
 
-Sunucuda crontab `schedule run` komutunu her dakika çağırır. Kurulumdan sonra `schedule list` ile kalp atışı (heartbeat) zamanını kontrol edin; çalışmadıysa yazdırdığı satıra göre inceleyin. Ayrıntılar için [zamanlanmış görevler](ops/schedule.md).
+Sunucuda crontab `schedule run` komutunu her dakika çağırır. Kurulumdan sonra `schedule list` ile kalp atışı (heartbeat) zamanını kontrol edin; çalışmadıysa yazdırdığı satıra göre inceleyin. Ayrıntılar için [zamanlanmış görevler](ops/schedule.nomen).
 
 ### Yedekleme
 
@@ -111,7 +111,7 @@ php bin/nomen backup /tmp
 php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ```
 
-Yalnızca veritabanı işlenir. Dosyalar (`config/installed.php`, `.env`, `data/`, yükleme dizini) ayrıca yedeklenir, bkz. [yedekleme ve geri yükleme](integrate/backup-restore.md).
+Yalnızca veritabanı işlenir. Dosyalar (`config/installed.php`, `.env`, `data/`, yükleme dizini) ayrıca yedeklenir, bkz. [yedekleme ve geri yükleme](integrate/backup-restore.nomen).
 
 ## Çıkış kodları
 

@@ -80,7 +80,7 @@ return [
 ::end
 
 變數名以核心 {code}public/css/style.css{/code} 裡的為準（{code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} 等，完整列表見 {link:assets.md|靜態資源}）。{b}別改核心 CSS 檔案{/b}，那是所有皮膚共用的。
+{code}--color-border{/code} / {code}--color-primary{/code} 等，完整列表見 {link:assets.nomen|靜態資源}）。{b}別改核心 CSS 檔案{/b}，那是所有皮膚共用的。
 
 :: 五、驗證
 
@@ -95,8 +95,8 @@ return [
 ::table
 | 想看什麼 | 去哪 |
 | --- | --- |
-| 佈局裡該調哪些鉤子、有哪些變數 | {link:layouts.md|佈局} |
-| 覆蓋模板的查找順序 | {link:templates.md|模板覆蓋} |
-| CSS / JS 放哪、資源位址怎麼生成 | {link:assets.md|靜態資源} |
-| 發佈和啟用的規則 | {link:release.md|發佈} |
+| 佈局裡該調哪些鉤子、有哪些變數 | {link:layouts.nomen|佈局} |
+| 覆蓋模板的查找順序 | {link:templates.nomen|模板覆蓋} |
+| CSS / JS 放哪、資源位址怎麼生成 | {link:assets.nomen|靜態資源} |
+| 發佈和啟用的規則 | {link:release.nomen|發佈} |
 ::end

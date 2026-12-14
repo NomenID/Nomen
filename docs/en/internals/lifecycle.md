@@ -81,7 +81,7 @@ Plugin routes register first, but the core's later registration overrides them w
 | `admin.*` | Before `/api/admin/*` returns data |
 | `meta.tags` | After the meta in the head is assembled |
 
-For the full list see [Hook reference](../hooks/index.md).
+For the full list see [Hook reference](../hooks/index.nomen).
 
 ## The order to debug in
 

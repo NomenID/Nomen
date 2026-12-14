@@ -23,7 +23,7 @@
 Las páginas de los plugins se registran mediante {code}adminPages{/code} o {code}Admin::page(){/code}; el texto del menú y la agrupación los aporta el plugin.
 
 Un elemento del menú solo aparece cuando se tiene la capacidad correspondiente (por ejemplo, sin {code}users.manage{/code} no hay entrada «Usuarios»), pero el control real está en los endpoints: cada
-{code}/api/admin/*{/code} lleva su propio middleware {code}can:<capacidad>{/code}. Ver {link:internals/permissions.md|modelo de permisos}.
+{code}/api/admin/*{/code} lleva su propio middleware {code}can:<capacidad>{/code}. Ver {link:internals/permissions.nomen|modelo de permisos}.
 
 :: Página de permisos
 
@@ -91,7 +91,7 @@ Los cambios surten efecto de inmediato (se guardan en {code}site_settings{/code}
 
 La página de revisión muestra la información enviada por el usuario, los documentos de respaldo, el resultado de la comparación con la base de datos y los factores disponibles actualmente en la cuenta. Al aprobarse se emite un enlace de un solo uso.
 
-Detalles en {link:recovery.md|recuperación de cuentas}.
+Detalles en {link:recovery.nomen|recuperación de cuentas}.
 
 :: Puntos ciegos
 

@@ -25,7 +25,7 @@ Without the Pages plugin it finds nothing (what it searches is the `pages` table
 }
 ```
 
-The full configuration for switching to an external engine is in [search backend](../integrate/search-backends.md).
+The full configuration for switching to an external engine is in [search backend](../integrate/search-backends.nomen).
 
 ## Routes it opens
 
@@ -63,7 +63,7 @@ Results are cached for `cache_ttl` seconds keyed by "engine + keyword + page num
 
 - **Drafts aren't indexed**. Only `published` pages are pushed, so freshly written content not showing up is normal.
 - **Chinese tokenization**: the database engine is `LIKE`, matching Chinese literally with no tokenization needed; Meilisearch needs the right tokenizer for Chinese, otherwise results get worse.
-- **`--fresh` has a gap**: it wipes first, then fills, and search is empty during that window. If a large site needs zero downtime, don't use `--fresh`; see the index-swapping approach in [search backend](../integrate/search-backends.md).
+- **`--fresh` has a gap**: it wipes first, then fills, and search is empty during that window. If a large site needs zero downtime, don't use `--fresh`; see the index-swapping approach in [search backend](../integrate/search-backends.nomen).
 - **You need to add the search page to the navigation yourself**. The plugin doesn't put an entry in the main navigation; add one with the `nav.items` hook, or simply leave it out of the backend menu.
 
 ## Checklist

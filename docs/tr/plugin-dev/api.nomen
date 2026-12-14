@@ -160,7 +160,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ::end
 
-Yerelde pretty URL yokken yol {code}/index.php?page=nomen-api&action=...{/code} olur (bkz. {link:../config.md|Pretty URL'siz mod}).
+Yerelde pretty URL yokken yol {code}/index.php?page=nomen-api&action=...{/code} olur (bkz. {link:../config.nomen|Pretty URL'siz mod}).
 
 :: Kontrol listesi
 

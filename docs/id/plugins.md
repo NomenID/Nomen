@@ -22,11 +22,11 @@ Kegagalan memuat** tidak membuat situs error**; hanya mencatat satu baris di `er
 - Tidak bawaan: `quick-central-login`, `site-notice`; clone sendiri.
 - Masing-masing adalah repositori independen, berlisensi Apache-2.0, dan tidak terikat ritme rilis inti.
 
-Daftarnya ada di [plugin resmi](plugins/index.md).
+Daftarnya ada di [plugin resmi](plugins/index.nomen).
 
 ## Inti tetap generik
 
-Inti Nomen hanya berisi hal yang dipakai semua situs. Alur, halaman, cara masuk, dan komponen verifikasi yang khusus untuk satu situs sebaiknya dibuat sebagai plugin, bukan dengan mengubah inti — kalau tidak, situs itu harus memelihara fork setiap kali upgrade. Situs first-party juga mengikuti aturan ini: inti adalah dependensi hulu, dan kustomisasi situs diletakkan di `plugins/`. Titik ekstensi front-end untuk halaman masuk / daftar / verifikasi dua langkah ada di [slot front-end](plugin-dev/ui-slots.md).
+Inti Nomen hanya berisi hal yang dipakai semua situs. Alur, halaman, cara masuk, dan komponen verifikasi yang khusus untuk satu situs sebaiknya dibuat sebagai plugin, bukan dengan mengubah inti — kalau tidak, situs itu harus memelihara fork setiap kali upgrade. Situs first-party juga mengikuti aturan ini: inti adalah dependensi hulu, dan kustomisasi situs diletakkan di `plugins/`. Titik ekstensi front-end untuk halaman masuk / daftar / verifikasi dua langkah ada di [slot front-end](plugin-dev/ui-slots.nomen).
 
 ## Di mana file konfigurasi diletakkan
 
@@ -44,18 +44,18 @@ Mulai dari kerangka: [https://github.com/NomenID/plugin-skeleton](https://github
 
 | Topik | Dokumentasi |
 | --- | --- |
-| Direktori, manifest, perubahan pertama | [Menulis plugin](plugin-dev/index.md) |
-| Setiap kolom manifest | [Kolom manifest](plugin-dev/manifest.md) |
-| Hook | [Hook](plugin-dev/hooks.md) |
-| Halaman dan rute | [Halaman dan rute](plugin-dev/pages-and-routes.md) |
-| Halaman admin | [Halaman admin](plugin-dev/admin-pages.md) |
-| Templat dan aset | [Templat dan aset](plugin-dev/templates-and-assets.md) |
-| Tabel dan perintah | [Migrasi dan perintah](plugin-dev/migrations.md) |
-| API situs | [API situs](plugin-dev/api.md) |
-| Multibahasa | [Multibahasa](plugin-dev/i18n.md) |
-| Rilis | [Menerbitkan plugin](plugin-dev/release.md) |
+| Direktori, manifest, perubahan pertama | [Menulis plugin](plugin-dev/index.nomen) |
+| Setiap kolom manifest | [Kolom manifest](plugin-dev/manifest.nomen) |
+| Hook | [Hook](plugin-dev/hooks.nomen) |
+| Halaman dan rute | [Halaman dan rute](plugin-dev/pages-and-routes.nomen) |
+| Halaman admin | [Halaman admin](plugin-dev/admin-pages.nomen) |
+| Templat dan aset | [Templat dan aset](plugin-dev/templates-and-assets.nomen) |
+| Tabel dan perintah | [Migrasi dan perintah](plugin-dev/migrations.nomen) |
+| API situs | [API situs](plugin-dev/api.nomen) |
+| Multibahasa | [Multibahasa](plugin-dev/i18n.nomen) |
+| Rilis | [Menerbitkan plugin](plugin-dev/release.nomen) |
 
-Daftar lengkap hook ada di [referensi hook](hooks/index.md) (itu dokumen yang dibuat otomatis; CI akan error jika sebuah hook dihapus dari kode tetapi dokumentasinya tidak diperbarui).
+Daftar lengkap hook ada di [referensi hook](hooks/index.nomen) (itu dokumen yang dibuat otomatis; CI akan error jika sebuah hook dihapus dari kode tetapi dokumentasinya tidak diperbarui).
 
 ## Hal yang jangan dilakukan
 

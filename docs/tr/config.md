@@ -122,7 +122,7 @@ Gözden kaçması kolay birkaç anahtar:
 
 ## config/\*.php
 
-Her dosyanın her anahtarının ayrıntılı açıklaması [yapılandırma başvurusu](config/index.md) içinde kendi sayfalarındadır. Burada yalnızca nasıl değiştirileceği:
+Her dosyanın her anahtarının ayrıntılı açıklaması [yapılandırma başvurusu](config/index.nomen) içinde kendi sayfalarındadır. Burada yalnızca nasıl değiştirileceği:
 
 ```php
 // config/brand.php: varsayılan değerleri değiştirin

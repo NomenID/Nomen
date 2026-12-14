@@ -3,7 +3,7 @@
 E-mail heeft twee doelen: {b}accountgerelateerd{/b} (activering, herstel, verificatiecode voor tweestapsverificatie) en {b}e-mailkopieën van meldingen binnen de site{/b}.
 Als SMTP niet is geconfigureerd, worden beide stilzwijgend overgeslagen——de functie is niet kapot, de gebruiker krijgt het alleen niet binnen.
 
-Hoe SMTP wordt ingesteld en SPF/DKIM wordt geconfigureerd, zie {link:integrate/smtp.md|E-mail (SMTP)}. Deze pagina behandelt het interne e-mail- en meldingenmechanisme van de site.
+Hoe SMTP wordt ingesteld en SPF/DKIM wordt geconfigureerd, zie {link:integrate/smtp.nomen|E-mail (SMTP)}. Deze pagina behandelt het interne e-mail- en meldingenmechanisme van de site.
 
 :: E-mailsjablonen
 
@@ -76,7 +76,7 @@ Extra domeinen die je niet wilt ontvangen:
 
 ::# Controleer of {code}smtp.host{/code} in {code}.env{/code} / {code}installed.php{/code} niet leeg is.
 ::# Zoek in het foutenlogboek naar {code}SMTP{/code} of {code}mail{/code} en bekijk het verbindingsresultaat en de foutcode.
-::# Probeer het één keer los van de opdrachtregel met {code}swaks{/code} (de opdracht staat in {link:integrate/smtp.md|SMTP}).
+::# Probeer het één keer los van de opdrachtregel met {code}swaks{/code} (de opdracht staat in {link:integrate/smtp.nomen|SMTP}).
 ::# Komt de ontvanger in de spammap terecht? Controleer SPF / DKIM / DMARC.
 
 {b}De pagina toont altijd「Verzonden」{/b}, ongeacht of het werkelijk is verzonden——dit voorkomt dat het bestaan van een e-mailadres wordt gepolst via「wel of niet verzonden」.

@@ -22,11 +22,11 @@ Un échec de chargement** ne fait pas planter le site** ; il se contente d'écri
 - Non intégrés : `quick-central-login`, `site-notice` – à cloner soi-même.
 - Chacun est un dépôt indépendant sous licence Apache-2.0, sans lien avec le rythme des versions du cœur.
 
-La liste figure dans [les plugins officiels](plugins/index.md).
+La liste figure dans [les plugins officiels](plugins/index.nomen).
 
 ## Le cœur reste générique
 
-Le cœur de Nomen ne contient que ce dont tous les sites ont besoin. Les processus, pages, méthodes de connexion et composants de vérification propres à un site doivent être réalisés en plugin, plutôt qu'en modifiant le cœur – sinon ce site doit maintenir un fork à chaque mise à jour. Les sites first-party suivent aussi cette règle : le cœur est une dépendance en amont, et les personnalisations du site se placent dans `plugins/`. Les points d'extension front-end des pages de connexion, d'inscription et de double vérification sont décrits dans [les emplacements front-end](plugin-dev/ui-slots.md).
+Le cœur de Nomen ne contient que ce dont tous les sites ont besoin. Les processus, pages, méthodes de connexion et composants de vérification propres à un site doivent être réalisés en plugin, plutôt qu'en modifiant le cœur – sinon ce site doit maintenir un fork à chaque mise à jour. Les sites first-party suivent aussi cette règle : le cœur est une dépendance en amont, et les personnalisations du site se placent dans `plugins/`. Les points d'extension front-end des pages de connexion, d'inscription et de double vérification sont décrits dans [les emplacements front-end](plugin-dev/ui-slots.nomen).
 
 ## Où placer le fichier de configuration
 
@@ -44,18 +44,18 @@ Partez du squelette : [https://github.com/NomenID/plugin-skeleton](https://githu
 
 | Sujet | Documentation |
 | --- | --- |
-| Dossier, manifeste, premier changement | [Écrire un plugin](plugin-dev/index.md) |
-| Chaque champ du manifeste | [Champs du manifeste](plugin-dev/manifest.md) |
-| Hooks | [Hooks](plugin-dev/hooks.md) |
-| Pages et routes | [Pages et routes](plugin-dev/pages-and-routes.md) |
-| Pages d'administration | [Pages d'administration](plugin-dev/admin-pages.md) |
-| Modèles et ressources | [Modèles et ressources](plugin-dev/templates-and-assets.md) |
-| Tables et commandes | [Migrations et commandes](plugin-dev/migrations.md) |
-| API du site | [API du site](plugin-dev/api.md) |
-| Multilingue | [Multilingue](plugin-dev/i18n.md) |
-| Publication | [Publier un plugin](plugin-dev/release.md) |
+| Dossier, manifeste, premier changement | [Écrire un plugin](plugin-dev/index.nomen) |
+| Chaque champ du manifeste | [Champs du manifeste](plugin-dev/manifest.nomen) |
+| Hooks | [Hooks](plugin-dev/hooks.nomen) |
+| Pages et routes | [Pages et routes](plugin-dev/pages-and-routes.nomen) |
+| Pages d'administration | [Pages d'administration](plugin-dev/admin-pages.nomen) |
+| Modèles et ressources | [Modèles et ressources](plugin-dev/templates-and-assets.nomen) |
+| Tables et commandes | [Migrations et commandes](plugin-dev/migrations.nomen) |
+| API du site | [API du site](plugin-dev/api.nomen) |
+| Multilingue | [Multilingue](plugin-dev/i18n.nomen) |
+| Publication | [Publier un plugin](plugin-dev/release.nomen) |
 
-La liste complète des hooks se trouve dans [la référence des hooks](hooks/index.md) (elle est générée ; la CI signale une erreur si un hook est retiré du code sans que la doc suive).
+La liste complète des hooks se trouve dans [la référence des hooks](hooks/index.nomen) (elle est générée ; la CI signale une erreur si un hook est retiré du code sans que la doc suive).
 
 ## Ce qu'il ne faut pas faire
 

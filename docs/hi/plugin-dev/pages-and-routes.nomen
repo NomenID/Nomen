@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# फ़ाइलें भेजने के लिए अपना रूट पंजीकृत करना (जब अनुमति जाँच ज़रूरी हो, या फ़ाइल {code}assets/{/code} के नीचे न हो)। कोर का {code}/plugin-assets/{/code} केवल व्हाइटलिस्ट में मौजूद
     प्रकार (css, js, चित्र, फ़ॉन्ट, json) भेजता है; पथ {code}assets/{/code} से बाहर नहीं निकल सकता।
 
-विवरण के लिए देखें {link:templates-and-assets.md|टेम्पलेट और संसाधन}।
+विवरण के लिए देखें {link:templates-and-assets.nomen|टेम्पलेट और संसाधन}।
 
 :: एक पूरा उदाहरण
 

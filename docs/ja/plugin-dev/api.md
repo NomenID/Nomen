@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-ローカルに擬似静的（URL 書き換え）がない場合、パスは `/index.php?page=nomen-api&action=...` です（[擬似静的なしモード](../config.md) を参照）。
+ローカルに擬似静的（URL 書き換え）がない場合、パスは `/index.php?page=nomen-api&action=...` です（[擬似静的なしモード](../config.nomen) を参照）。
 
 ## チェックリスト
 

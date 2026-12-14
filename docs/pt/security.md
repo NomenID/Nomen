@@ -1,6 +1,6 @@
 <h1>Política de segurança</h1>
 
-Esta página trata de «quais configurações de fábrica são relacionadas à segurança — não mexa nelas». As questões de implantação (nginx, permissões, backups) estão em [proxy reverso](integrate/reverse-proxy.md) e [backup e restauração](integrate/backup-restore.md).
+Esta página trata de «quais configurações de fábrica são relacionadas à segurança — não mexa nelas». As questões de implantação (nginx, permissões, backups) estão em [proxy reverso](integrate/reverse-proxy.nomen) e [backup e restauração](integrate/backup-restore.nomen).
 
 ## Hash de senhas
 

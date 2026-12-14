@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 {code}db{/code} does not need an index. {code}--fresh{/code} has a window (clear first, then fill); how large sites achieve zero downtime is covered in
-{link:integrate/search-backends.md|Search backends}.
+{link:integrate/search-backends.nomen|Search backends}.
 
 :: API
 
@@ -54,5 +54,5 @@ Returns {code}total{/code}, {code}engine{/code} and {code}results{/code} in {cod
 
 :: Details
 
-Configuration options, caching, Chinese tokenization and the rebuild window: see {link:plugins/search.md|Official plugin / Search} and
-{link:integrate/search-backends.md|Search backends}.
+Configuration options, caching, Chinese tokenization and the rebuild window: see {link:plugins/search.nomen|Official plugin / Search} and
+{link:integrate/search-backends.nomen|Search backends}.

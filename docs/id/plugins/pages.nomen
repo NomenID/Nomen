@@ -53,7 +53,7 @@ respons membawa {code}ETag{/code} dan {code}Cache-Control: public, max-age=...{/
 {code}sitemap{/code} aktif secara default; {code}sitemap_interval{/code} adalah interval pembuatan ulang (dalam detik, 60–86400, default 3600). Setelah halaman dibuat, diedit, dihapus, atau diimpor, kunci cache ikut berubah,
 sehingga permintaan berikutnya membuat ulang sitemap — yang lama tidak pernah disajikan basi.
 
-Jika situs mengonfigurasi {link:../ops/schedule.md|tugas terjadwal}, {code}pages.sitemap{/code} membuatnya lebih dulu sesuai {code}sitemap_interval{/code};
+Jika situs mengonfigurasi {link:../ops/schedule.nomen|tugas terjadwal}, {code}pages.sitemap{/code} membuatnya lebih dulu sesuai {code}sitemap_interval{/code};
 situs tanpa cron menghitungnya saat diminta dan menyimpannya dalam cache dengan durasi yang sama. Menyetel {code}sitemap{/code} ke {code}false{/code} membuat {code}/w/sitemap{/code} mengembalikan 404,
 dan {code}/sitemap.xml{/code} dari inti juga mengeluarkan {code}urlset{/code} kosong.
 

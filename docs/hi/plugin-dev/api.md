@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-लोकल में प्रिटी URL न होने पर पथ `/index.php?page=nomen-api&action=...` है (देखें [प्रिटी URL के बिना मोड](../config.md))।
+लोकल में प्रिटी URL न होने पर पथ `/index.php?page=nomen-api&action=...` है (देखें [प्रिटी URL के बिना मोड](../config.nomen))।
 
 ## जाँच सूची
 

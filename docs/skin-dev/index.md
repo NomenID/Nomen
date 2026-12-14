@@ -73,7 +73,7 @@ return [
 }
 ```
 
-变量名以核心 `public/css/style.css` 里的为准（`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` 等，完整列表见 [静态资源](assets.md)）。**别改核心 CSS 文件**，那是所有皮肤共用的。
+变量名以核心 `public/css/style.css` 里的为准（`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` 等，完整列表见 [静态资源](assets.nomen)）。**别改核心 CSS 文件**，那是所有皮肤共用的。
 
 ## 五、验证
 
@@ -87,7 +87,7 @@ return [
 
 | 想看什么 | 去哪 |
 | --- | --- |
-| 布局里该调哪些钩子、有哪些变量 | [布局](layouts.md) |
-| 覆盖模板的查找顺序 | [模板覆盖](templates.md) |
-| CSS / JS 放哪、资源地址怎么生成 | [静态资源](assets.md) |
-| 发版和启用的规则 | [发布](release.md) |
+| 布局里该调哪些钩子、有哪些变量 | [布局](layouts.nomen) |
+| 覆盖模板的查找顺序 | [模板覆盖](templates.nomen) |
+| CSS / JS 放哪、资源地址怎么生成 | [静态资源](assets.nomen) |
+| 发版和启用的规则 | [发布](release.nomen) |

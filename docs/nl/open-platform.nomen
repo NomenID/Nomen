@@ -33,5 +33,5 @@ De apps blijven bestaan en kunnen nog steeds autoriseren; ontwikkelaars zien all
 
 :: Details
 
-Datatabellen, routenlijst, valkuilen: zie {link:plugins/open-platform.md|Officieel plugin / Open Platform}.
-Hoe aangesloten partijen deze apps gebruiken om identiteit te verkrijgen: zie {link:oidc.md|OpenID Connect}.
+Datatabellen, routenlijst, valkuilen: zie {link:plugins/open-platform.nomen|Officieel plugin / Open Platform}.
+Hoe aangesloten partijen deze apps gebruiken om identiteit te verkrijgen: zie {link:oidc.nomen|OpenID Connect}.

@@ -24,9 +24,9 @@ crontab 加一行，路徑換成站點根目錄：
 :: 任務從哪來
 
 ::* 核心：{code}core.tick{/code}，每分鐘一次，本身什麼都不做 —— 它的 {code}last_run_at{/code} 就是 cron 的健康訊號。
-::* 核心：{code}update.check{/code}，每小時被叫一次，但真正要不要查由 {link:auto-update.md|自動更新} 的
+::* 核心：{code}update.check{/code}，每小時被叫一次，但真正要不要查由 {link:auto-update.nomen|自動更新} 的
   {code}config/autoupdate.php{/code}（{code}interval{/code} / {code}check_at{/code}）決定；後台開關關著時只查不裝。
-::* 外掛：註冊 {code}schedule.tasks{/code} 鉤子，見 {link:../hooks/index.md|鉤子參考}。
+::* 外掛：註冊 {code}schedule.tasks{/code} 鉤子，見 {link:../hooks/index.nomen|鉤子參考}。
 
 任務 id 帶點（{code}pages.sitemap{/code}），同 id 先註冊的生效，核心的不會被外掛頂掉。
 
@@ -55,5 +55,5 @@ php bin/nomen schedule list
 
 :: 和郵件佇列的關係
 
-通知郵件的補發還是 {code}scripts/mail-drain.php{/code} 常駐程序（見{link:../install.md|安裝文件}的「郵件」一節），
+通知郵件的補發還是 {code}scripts/mail-drain.php{/code} 常駐程序（見{link:../install.nomen|安裝文件}的「郵件」一節），
 不在這個排程器裡。

@@ -6,14 +6,14 @@
 
 | 플러그인 | 기본 활성화 | 하는 일 | 추가로 필요한 것 |
 | --- | --- | --- | --- |
-| [pages](pages.md) | 예 | 사이트 내 문서: 사이트 안에 Markdown 페이지 작성 | 없음 |
-| [open-platform](open-platform.md) | 예 | 개발자 포털: 다른 사람이 스스로 OAuth 앱을 만들게 함 | 없음 |
-| [geoip](geoip.md) | 예 | IP로 국가 / 위치 조회 | **geoip2와 mmdb를 직접 설치해야 함** |
-| [totp-qr](totp-qr.md) | 예 | 브라우저에서 2단계 인증 QR 코드를 그림 | 없음 |
-| [search](search.md) | **아니요** | 사이트 내 검색 | 선택적 외부 엔진 |
-| [api-code](../api-code.md) | **아니요** | 식별자 바인딩 + HTTP 엔드포인트로 인증 코드 로그인 | 코드를 보낼 수 있는 HTTP 엔드포인트 |
-| [quick-central-login](quick-central-login.md) | 패키지에 없음 | 퍼스트파티 앱의 동의 없이 로그인 | 코어 ≥ 1.3.2 |
-| [site-notice](site-notice.md) | 패키지에 없음 | 로그인 페이지의 안내 바 | 코어 ≥ 1.5.0 |
+| [pages](pages.nomen) | 예 | 사이트 내 문서: 사이트 안에 Markdown 페이지 작성 | 없음 |
+| [open-platform](open-platform.nomen) | 예 | 개발자 포털: 다른 사람이 스스로 OAuth 앱을 만들게 함 | 없음 |
+| [geoip](geoip.nomen) | 예 | IP로 국가 / 위치 조회 | **geoip2와 mmdb를 직접 설치해야 함** |
+| [totp-qr](totp-qr.nomen) | 예 | 브라우저에서 2단계 인증 QR 코드를 그림 | 없음 |
+| [search](search.nomen) | **아니요** | 사이트 내 검색 | 선택적 외부 엔진 |
+| [api-code](../api-code.nomen) | **아니요** | 식별자 바인딩 + HTTP 엔드포인트로 인증 코드 로그인 | 코드를 보낼 수 있는 HTTP 엔드포인트 |
+| [quick-central-login](quick-central-login.nomen) | 패키지에 없음 | 퍼스트파티 앱의 동의 없이 로그인 | 코어 ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | 패키지에 없음 | 로그인 페이지의 안내 바 | 코어 ≥ 1.5.0 |
 
 ## 패키지에 없는 것 설치하기
 

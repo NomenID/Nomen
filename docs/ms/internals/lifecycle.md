@@ -81,7 +81,7 @@ Laluan plugin didaftarkan dahulu, tetapi laluan teras yang didaftarkan kemudian 
 | `admin.*` | Sebelum `/api/admin/*` memulangkan data |
 | `meta.tags` | Selepas meta dalam head selesai dipasang |
 
-Senarai lengkap lihat [rujukan hook](../hooks/index.md).
+Senarai lengkap lihat [rujukan hook](../hooks/index.nomen).
 
 ## Urutan untuk menyiasat masalah
 

@@ -69,7 +69,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 - Her kod bir kez kullanılabilir; kullanıldığında `used_at` yazılır.
 - Hem oluşturma hem silme parola girmeyi gerektirir; hesap kurtarma modunda atlanır (eski parola tam da sorunun kendisidir).
 
-Kurtarma kodları**yalnızca giriş için ikinci faktördür**, hesap kurtarma değildir. Hesaba hiç giremiyorsanız [Hesap kurtarma](recovery.md) bölümünü kullanın.
+Kurtarma kodları**yalnızca giriş için ikinci faktördür**, hesap kurtarma değildir. Hesaba hiç giremiyorsanız [Hesap kurtarma](recovery.nomen) bölümünü kullanın.
 
 ## Bekleyen oturumlar
 

@@ -1,7 +1,7 @@
 <h1>Politica di sicurezza</h1>
 
 Questa pagina spiega "quali impostazioni di fabbrica sono legate alla sicurezza e non vanno toccate". Gli aspetti a livello di distribuzione (nginx, permessi, backup) sono in
-{link:integrate/reverse-proxy.md|Reverse proxy} e {link:integrate/backup-restore.md|Backup e ripristino}.
+{link:integrate/reverse-proxy.nomen|Reverse proxy} e {link:integrate/backup-restore.nomen|Backup e ripristino}.
 
 :: Hash delle password
 

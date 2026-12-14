@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 {code}db{/code} ไม่ต้องสร้างดัชนี {code}--fresh{/code} มีช่วงเวลา (ล้างก่อนแล้วค่อยเติม); ไซต์ใหญ่ทำอย่างไรให้หยุดชะงักเป็นศูนย์ ดู
-{link:integrate/search-backends.md|แบ็กเอนด์ค้นหา}
+{link:integrate/search-backends.nomen|แบ็กเอนด์ค้นหา}
 
 :: อินเทอร์เฟซ
 
@@ -54,5 +54,5 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 :: รายละเอียด
 
-รายการกำหนดค่า แคช การแบ่งคำภาษาจีน ช่วงเวลาสร้างใหม่: ดู {link:plugins/search.md|ปลั๊กอินทางการ / Search} และ
-{link:integrate/search-backends.md|แบ็กเอนด์ค้นหา}
+รายการกำหนดค่า แคช การแบ่งคำภาษาจีน ช่วงเวลาสร้างใหม่: ดู {link:plugins/search.nomen|ปลั๊กอินทางการ / Search} และ
+{link:integrate/search-backends.nomen|แบ็กเอนด์ค้นหา}

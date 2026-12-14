@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-معیار قضاوت درباره پشتیبانگیری، «قابلیت بازیابی» است، نه «وجود فایل». حداقل ماهی یک بار تمرین کنید (ببینید [پشتیبانگیری و بازیابی](../integrate/backup-restore.md)).
+معیار قضاوت درباره پشتیبانگیری، «قابلیت بازیابی» است، نه «وجود فایل». حداقل ماهی یک بار تمرین کنید (ببینید [پشتیبانگیری و بازیابی](../integrate/backup-restore.nomen)).
 
 ## ماهانه
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-برای روند کامل و موارد استثنا، ببینید [نصب / ارتقا](../install.md) و [سازگاری و ارتقا](../internals/compatibility.md).
+برای روند کامل و موارد استثنا، ببینید [نصب / ارتقا](../install.nomen) و [سازگاری و ارتقا](../internals/compatibility.nomen).
 
 ## مسائل فصلی
 

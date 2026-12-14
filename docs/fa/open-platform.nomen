@@ -33,5 +33,5 @@
 
 :: توضیحات بیشتر
 
-جدولهای داده، فهرست مسیرها و تلهها: ببینید {link:plugins/open-platform.md|افزونه رسمی / Open Platform}.
-طرفهای متصل چگونه با این برنامهها هویت میگیرند: ببینید {link:oidc.md|OpenID Connect}.
+جدولهای داده، فهرست مسیرها و تلهها: ببینید {link:plugins/open-platform.nomen|افزونه رسمی / Open Platform}.
+طرفهای متصل چگونه با این برنامهها هویت میگیرند: ببینید {link:oidc.nomen|OpenID Connect}.

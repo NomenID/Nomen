@@ -439,7 +439,7 @@ Działa w obie strony: wywołanie nowej nazwy uruchamia starych słuchaczy, a wy
 
 ## Wszystkie hooki
 
-Pełna lista pogrupowana według domen (typy, parametry, moment i plik wyzwalający) znajduje się w [Referencja hooków](../hooks/index.md). Jest ona generowana; jeśli hook zostanie usunięty z kodu, a dokumentacja nie zostanie zaktualizowana, CI zgłosi błąd.
+Pełna lista pogrupowana według domen (typy, parametry, moment i plik wyzwalający) znajduje się w [Referencja hooków](../hooks/index.nomen). Jest ona generowana; jeśli hook zostanie usunięty z kodu, a dokumentacja nie zostanie zaktualizowana, CI zgłosi błąd.
 
 ## Debugowanie
 

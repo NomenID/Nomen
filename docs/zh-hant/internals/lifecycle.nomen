@@ -88,7 +88,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | {code}meta.tags{/code} | head 裡 meta 組裝完 |
 ::end
 
-完整清單看 {link:../hooks/index.md|鉤子參考}。
+完整清單看 {link:../hooks/index.nomen|鉤子參考}。
 
 :: 排查用的順序
 

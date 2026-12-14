@@ -25,7 +25,7 @@
 }
 ```
 
-换外部引擎的完整配置见 [搜索后端](../integrate/search-backends.md)。
+换外部引擎的完整配置见 [搜索后端](../integrate/search-backends.nomen)。
 
 ## 开了哪些地址
 
@@ -63,7 +63,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
 
 - **草稿不进索引**。只推 `published` 的页面，所以刚写的内容搜不到是正常的。
 - **中文分词**：数据库引擎是 `LIKE`，中文按字面匹配，不需要分词；Meilisearch 对中文要选对分词器， 不然效果反而更差。
-- **`--fresh` 有空窗**：先清空再填，期间搜索是空的。大站要零中断就别用 `--fresh`，见 [搜索后端](../integrate/search-backends.md) 的换索引办法。
+- **`--fresh` 有空窗**：先清空再填，期间搜索是空的。大站要零中断就别用 `--fresh`，见 [搜索后端](../integrate/search-backends.nomen) 的换索引办法。
 - **搜索页要自己放进导航**。插件不往主导航里塞入口，用 `nav.items` 钩子加，或者后台菜单里不放也完全可以。
 
 ## 检查清单

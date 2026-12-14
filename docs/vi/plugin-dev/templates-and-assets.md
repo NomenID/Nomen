@@ -133,7 +133,7 @@ Kiểu của plugin phải theo chế độ sáng/tối của trang, đừng vi�
 }
 ```
 
-Tham số thứ hai của `var()` là giá trị dự phòng, dùng khi giao diện chưa định nghĩa biến đó. Bảng biến đầy đủ xem tại [tài nguyên tĩnh của giao diện](../skin-dev/assets.md). Màu thương hiệu chỉ để làm điểm nhấn, đừng phủ cả khối.
+Tham số thứ hai của `var()` là giá trị dự phòng, dùng khi giao diện chưa định nghĩa biến đó. Bảng biến đầy đủ xem tại [tài nguyên tĩnh của giao diện](../skin-dev/assets.nomen). Màu thương hiệu chỉ để làm điểm nhấn, đừng phủ cả khối.
 
 ## Bổ sung cho thành phần khác
 

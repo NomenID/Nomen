@@ -110,7 +110,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 ::# בדקו אם {code}smtp.host{/code} ריק (ריק = לא שולחים, וגם{b}העמוד עדיין מציג הצלחה{/b}).
 ::# חפשו {code}SMTP{/code} ביומן השגיאות.
-::# נסו בנפרד משורת הפקודה: {code}swaks ...{/code} (ראו {link:../integrate/smtp.md|SMTP}).
+::# נסו בנפרד משורת הפקודה: {code}swaks ...{/code} (ראו {link:../integrate/smtp.nomen|SMTP}).
 ::# תיקיית הספאם של הנמען: בדקו SPF / DKIM / DMARC.
 
 :: שיניתם תוכן אבל העמוד עדיין ישן

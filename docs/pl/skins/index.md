@@ -4,8 +4,8 @@ Wszystkie są niezależnymi repozytoriami na licencji Apache-2.0. `nomen-2026` j
 
 | Skórka | Rola | Instalacja |
 | --- | --- | --- |
-| [nomen-2026](nomen-2026.md) | Domyślna skórka: gwiezdne tło, strony uwierzytelniania w stylu kart | Dołączony do pakietu |
-| [nomen-ssr](nomen-ssr.md) | Lekki: bez gwiazd, czysty wynik PHP, czytanie w wąskiej kolumnie | Instalacja ręczna |
+| [nomen-2026](nomen-2026.nomen) | Domyślna skórka: gwiezdne tło, strony uwierzytelniania w stylu kart | Dołączony do pakietu |
+| [nomen-ssr](nomen-ssr.nomen) | Lekki: bez gwiazd, czysty wynik PHP, czytanie w wąskiej kolumnie | Instalacja ręczna |
 
 Instalacja `nomen-ssr`: sklonuj do `skins/nomen-ssr/`, a następnie dodaj `nomen-ssr` do `enabled` w `config/skins.php`.
 
@@ -40,4 +40,4 @@ Wszystkie style korzystają z `public/css/style.css` rdzenia; skórka sama nie z
 
 ## Stworzenie własnej
 
-Zobacz [Pisanie skórki](../skin-dev/index.md) i repozytorium szkieletowe [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).
+Zobacz [Pisanie skórki](../skin-dev/index.nomen) i repozytorium szkieletowe [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).

@@ -34,4 +34,4 @@ cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
 ## Λεπτομέρειες
 
-Εκδόσεις εξαρτήσεων, ενημερώσεις mmdb, πραγματικές IP πίσω από CDN, σημειώσεις απορρήτου: δείτε [επίσημο plugin / GeoIP](plugins/geoip.md).
+Εκδόσεις εξαρτήσεων, ενημερώσεις mmdb, πραγματικές IP πίσω από CDN, σημειώσεις απορρήτου: δείτε [επίσημο plugin / GeoIP](plugins/geoip.nomen).

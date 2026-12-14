@@ -21,8 +21,8 @@ El sitio sigue funcionando con normalidad. Sin cron, las tareas no se ejecutan a
 ## De dónde salen las tareas
 
 - Núcleo: `core.tick`, una vez por minuto, no hace nada por sí mismo — su `last_run_at` es la señal de salud del cron.
-- Núcleo: `update.check` se llama cada hora, pero si comprueba realmente lo decide `config/autoupdate.php` (`interval` / `check_at`) en [Actualización automática](auto-update.md); con el interruptor del panel apagado, solo comprueba y no instala.
-- Complementos: registran un hook `schedule.tasks`; ver [Referencia de hooks](../hooks/index.md).
+- Núcleo: `update.check` se llama cada hora, pero si comprueba realmente lo decide `config/autoupdate.php` (`interval` / `check_at`) en [Actualización automática](auto-update.nomen); con el interruptor del panel apagado, solo comprueba y no instala.
+- Complementos: registran un hook `schedule.tasks`; ver [Referencia de hooks](../hooks/index.nomen).
 
 Los id de las tareas contienen puntos (`pages.sitemap`); para el mismo id vale el que se registró primero, y las tareas del núcleo no pueden ser desplazadas por los complementos.
 
@@ -48,4 +48,4 @@ Enumera el intervalo de cada tarea, la última / próxima hora de ejecución, el
 
 ## Relación con la cola de correo
 
-Los reintentos de los correos de notificación siguen pasando por el proceso residente `scripts/mail-drain.php` (ver la sección «Correo» de [la documentación de instalación](../install.md)), no por este programador.
+Los reintentos de los correos de notificación siguen pasando por el proceso residente `scripts/mail-drain.php` (ver la sección «Correo» de [la documentación de instalación](../install.nomen)), no por este programador.

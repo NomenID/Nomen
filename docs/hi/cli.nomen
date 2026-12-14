@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 सर्वर पर crontab हर मिनट {code}schedule run{/code} कॉल करता है। कॉन्फ़िगर करने के बाद {code}schedule list{/code} से हार्टबीट समय देखें;
-अगर यह नहीं चला, तो उसके प्रिंट की गई पंक्ति के अनुसार जाँचें। विवरण {link:ops/schedule.md|निर्धारित कार्य} में।
+अगर यह नहीं चला, तो उसके प्रिंट की गई पंक्ति के अनुसार जाँचें। विवरण {link:ops/schedule.nomen|निर्धारित कार्य} में।
 
 ::: बैकअप
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 केवल डेटाबेस संभाला जाता है। फ़ाइलें ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, अपलोड निर्देशिका) अलग से बैकअप करनी होती हैं,
-देखें {link:integrate/backup-restore.md|बैकअप और पुनर्स्थापना}।
+देखें {link:integrate/backup-restore.nomen|बैकअप और पुनर्स्थापना}।
 
 :: एग्ज़िट कोड
 

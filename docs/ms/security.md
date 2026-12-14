@@ -1,6 +1,6 @@
 <h1>Dasar keselamatan</h1>
 
-Halaman ini menerangkan "tetapan kilang mana yang berkaitan dengan keselamatan dan tidak boleh diusik". Perkara peringkat penggunaan (nginx, kebenaran, sandaran) ada dalam [Proksi songsang](integrate/reverse-proxy.md) dan [Sandaran dan pemulihan](integrate/backup-restore.md).
+Halaman ini menerangkan "tetapan kilang mana yang berkaitan dengan keselamatan dan tidak boleh diusik". Perkara peringkat penggunaan (nginx, kebenaran, sandaran) ada dalam [Proksi songsang](integrate/reverse-proxy.nomen) dan [Sandaran dan pemulihan](integrate/backup-restore.nomen).
 
 ## Hash kata laluan
 

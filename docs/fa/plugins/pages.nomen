@@ -53,7 +53,7 @@
 {code}sitemap{/code} به‌طور پیش‌فرض روشن است؛ {code}sitemap_interval{/code} فاصلهٔ بازتولید است (به ثانیه، 60–86400، پیش‌فرض 3600).
 بعد از ایجاد، تغییر، حذف یا وارد کردن صفحه، کلید کش هم همراه آن عوض می‌شود، بنابراین در درخواست بعدی دوباره تولید می‌شود و نقشهٔ قدیمی سرو نمی‌شود.
 
-اگر سایت {link:../ops/schedule.md|کارهای زمان‌بندی‌شده} را پیکربندی کرده باشد، {code}pages.sitemap{/code} نقشه را طبق {code}sitemap_interval{/code} از پیش تولید می‌کند؛
+اگر سایت {link:../ops/schedule.nomen|کارهای زمان‌بندی‌شده} را پیکربندی کرده باشد، {code}pages.sitemap{/code} نقشه را طبق {code}sitemap_interval{/code} از پیش تولید می‌کند؛
 سایت‌هایی که cron ندارند هنگام درخواست همان لحظه حساب می‌کنند و به همان مدت کش می‌کنند. اگر {code}sitemap{/code} را روی {code}false{/code} بگذارید، {code}/w/sitemap{/code} کد 404 برمی‌گرداند
 و {code}/sitemap.xml{/code} اصلی هم یک {code}urlset{/code} خالی خروجی می‌دهد.
 

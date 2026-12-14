@@ -1,7 +1,7 @@
 <h1>خط‌مشی امنیتی</h1>
 
 این صفحه درباره این است که کدام تنظیمات پیش‌فرض به امنیت مربوط می‌شوند و نباید دست‌به‌سرشان بگذارید. جنبه‌های استقرار (nginx، مجوزها، پشتیبان‌گیری) در
-{link:integrate/reverse-proxy.md|پروکسی معکوس} و {link:integrate/backup-restore.md|پشتیبان‌گیری و بازیابی} آمده‌اند.
+{link:integrate/reverse-proxy.nomen|پروکسی معکوس} و {link:integrate/backup-restore.nomen|پشتیبان‌گیری و بازیابی} آمده‌اند.
 
 :: هش رمز عبور
 

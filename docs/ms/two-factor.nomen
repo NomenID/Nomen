@@ -77,7 +77,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 ::* Setiap kod hanya boleh digunakan sekali; selepas digunakan, {code}used_at{/code} ditulis.
 ::* Menjana dan memadam kedua-duanya memerlukan memasukkan kata laluan; dalam mod pemulihan akaun ini dilangkau (kata laluan lama itulah masalahnya).
 
-Kod pemulihan {b}hanyalah faktor kedua untuk log masuk{/b}, bukan pemulihan akaun. Apabila akaun benar-benar tidak dapat diakses, gunakan {link:recovery.md|Pemulihan akaun}.
+Kod pemulihan {b}hanyalah faktor kedua untuk log masuk{/b}, bukan pemulihan akaun. Apabila akaun benar-benar tidak dapat diakses, gunakan {link:recovery.nomen|Pemulihan akaun}.
 
 :: Sesi tertunda
 

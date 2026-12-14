@@ -39,7 +39,7 @@ php bin/nomen plugins search:reindex            # 补新增
 php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ```
 
-`db` не потребує побудови індексу. У `--fresh` є вікно (спершу очищення, потім заповнення); як великі сайти досягають нульового простою, див. [Пошукові бекенди](integrate/search-backends.md).
+`db` не потребує побудови індексу. У `--fresh` є вікно (спершу очищення, потім заповнення); як великі сайти досягають нульового простою, див. [Пошукові бекенди](integrate/search-backends.nomen).
 
 ## Інтерфейс
 
@@ -51,4 +51,4 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 ## Деталі
 
-Параметри конфігурації, кеш, сегментація китайських слів, вікно перебудови: див. [Офіційний плагін / Search](plugins/search.md) і [Пошукові бекенди](integrate/search-backends.md).
+Параметри конфігурації, кеш, сегментація китайських слів, вікно перебудови: див. [Офіційний плагін / Search](plugins/search.nomen) і [Пошукові бекенди](integrate/search-backends.nomen).

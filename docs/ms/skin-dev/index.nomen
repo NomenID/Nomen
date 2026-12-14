@@ -80,7 +80,7 @@ Warna diurus melalui pemboleh ubah CSS, jangan ubah satu per satu:
 ::end
 
 Nama pemboleh ubah mengikut yang ada dalam {code}public/css/style.css{/code} teras ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code}, dsb.; senarai penuh ada dalam {link:assets.md|Aset statik}). {b}Jangan ubah fail CSS teras{/b}; itu dikongsi oleh semua skin.
+{code}--color-border{/code} / {code}--color-primary{/code}, dsb.; senarai penuh ada dalam {link:assets.nomen|Aset statik}). {b}Jangan ubah fail CSS teras{/b}; itu dikongsi oleh semua skin.
 
 :: 5. Pengesahan
 
@@ -95,8 +95,8 @@ Nama pemboleh ubah mengikut yang ada dalam {code}public/css/style.css{/code} ter
 ::table
 | Apa yang hendak dilihat | Ke mana |
 | --- | --- |
-| Hook mana yang patut dipanggil dalam susun atur, pemboleh ubah apa yang ada | {link:layouts.md|Susun atur} |
-| Urutan carian untuk penggantian templat | {link:templates.md|Penggantian templat} |
-| CSS / JS diletak di mana, bagaimana URL aset dijana | {link:assets.md|Aset statik} |
-| Peraturan penerbitan dan pengaktifan | {link:release.md|Penerbitan} |
+| Hook mana yang patut dipanggil dalam susun atur, pemboleh ubah apa yang ada | {link:layouts.nomen|Susun atur} |
+| Urutan carian untuk penggantian templat | {link:templates.nomen|Penggantian templat} |
+| CSS / JS diletak di mana, bagaimana URL aset dijana | {link:assets.nomen|Aset statik} |
+| Peraturan penerbitan dan pengaktifan | {link:release.nomen|Penerbitan} |
 ::end

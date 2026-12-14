@@ -1,7 +1,7 @@
 <h1>Dasar keselamatan</h1>
 
 Halaman ini menerangkan "tetapan kilang mana yang berkaitan dengan keselamatan dan tidak boleh diusik". Perkara peringkat penggunaan (nginx, kebenaran, sandaran) ada dalam
-{link:integrate/reverse-proxy.md|Proksi songsang} dan {link:integrate/backup-restore.md|Sandaran dan pemulihan}.
+{link:integrate/reverse-proxy.nomen|Proksi songsang} dan {link:integrate/backup-restore.nomen|Sandaran dan pemulihan}.
 
 :: Hash kata laluan
 

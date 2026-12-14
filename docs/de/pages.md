@@ -49,4 +49,4 @@ Zwei Tabellen, die das Plugin selbst anlegt (`CREATE TABLE IF NOT EXISTS`, keine
 
 ## Ausführliche Hinweise
 
-URL-Liste, Importdetails, die Grenze zwischen Vorlagen und Skins sowie die Grenzen der Markdown-Fähigkeiten: siehe [Offizielles Plugin / Pages](plugins/pages.md).
+URL-Liste, Importdetails, die Grenze zwischen Vorlagen und Skins sowie die Grenzen der Markdown-Fähigkeiten: siehe [Offizielles Plugin / Pages](plugins/pages.nomen).

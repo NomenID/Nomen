@@ -31,8 +31,8 @@ return [
 
 | Tema | Konum | Kurulum |
 | --- | --- | --- |
-| [nomen-2026](skins/nomen-2026.md) | Varsayılan: yıldızlı gökyüzü arka planı, kart tarzı kimlik doğrulama sayfaları | Paketle birlikte |
-| [nomen-ssr](skins/nomen-ssr.md) | Hafif: yıldız haritası yok, metin önce, dar sütun | Elle kurulum |
+| [nomen-2026](skins/nomen-2026.nomen) | Varsayılan: yıldızlı gökyüzü arka planı, kart tarzı kimlik doğrulama sayfaları | Paketle birlikte |
+| [nomen-ssr](skins/nomen-ssr.nomen) | Hafif: yıldız haritası yok, metin önce, dar sütun | Elle kurulum |
 
 2026-11-25'ten itibaren `nomen-ssr` artık sürüm paketiyle dağıtılmıyor; gerekirse `skins/nomen-ssr/` konumuna elle clone'layın.
 
@@ -44,8 +44,8 @@ return [
 
 | Konu | Dokümantasyon |
 | --- | --- |
-| Dizin, kurulum, ilk değişiklikler | [Tema yazmak](skin-dev/index.md) |
-| Düzenlerin sorumlulukları ve gerekli çağrılar | [Düzenler](skin-dev/layouts.md) |
-| Şablonları geçersiz kılarken arama sırası | [Şablon geçersiz kılmaları](skin-dev/templates.md) |
-| CSS değişkenleri, açık/koyu, RTL, `?v=` | [Statik kaynaklar](skin-dev/assets.md) |
-| Yayımlama ve etkinleştirme kuralları | [Tema yayımlamak](skin-dev/release.md) |
+| Dizin, kurulum, ilk değişiklikler | [Tema yazmak](skin-dev/index.nomen) |
+| Düzenlerin sorumlulukları ve gerekli çağrılar | [Düzenler](skin-dev/layouts.nomen) |
+| Şablonları geçersiz kılarken arama sırası | [Şablon geçersiz kılmaları](skin-dev/templates.nomen) |
+| CSS değişkenleri, açık/koyu, RTL, `?v=` | [Statik kaynaklar](skin-dev/assets.nomen) |
+| Yayımlama ve etkinleştirme kuralları | [Tema yayımlamak](skin-dev/release.nomen) |

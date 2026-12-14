@@ -482,7 +482,7 @@ akan menulis satu peringatan usang ke {code}error_log{/code}. {b}Parameter mesti
 
 :: Semua cangkuk
 
-Senarai lengkap yang dikumpulkan mengikut domain (jenis, parameter, masa, fail pencetus) ada dalam {link:../hooks/index.md|Rujukan cangkuk}. Dokumen itu dijana;
+Senarai lengkap yang dikumpulkan mengikut domain (jenis, parameter, masa, fail pencetus) ada dalam {link:../hooks/index.nomen|Rujukan cangkuk}. Dokumen itu dijana;
 apabila cangkuk dipadam dalam kod tetapi dokumentasi tidak dikemas kini, CI akan melaporkan ralat.
 
 :: Nyahpepijat

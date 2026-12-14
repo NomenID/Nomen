@@ -6,14 +6,14 @@ Setiap pemalam ialah **repositori sendiri, Apache-2.0**, dengan rentak keluaran 
 
 | Pemalam | Aktif secara lalai | Fungsinya | Keperluan tambahan |
 | --- | --- | --- | --- |
-| [pages](pages.md) | Ya | Dokumentasi dalam tapak: menulis halaman Markdown dalam tapak | Tiada |
-| [open-platform](open-platform.md) | Ya | Portal pembangun: membenarkan orang lain mencipta aplikasi OAuth sendiri | Tiada |
-| [geoip](geoip.md) | Ya | Mencari negara / lokasi mengikut IP | **Anda perlu memasang geoip2 dan mmdb sendiri** |
-| [totp-qr](totp-qr.md) | Ya | Melukis kod QR pengesahan dua langkah dalam pelayar | Tiada |
-| [search](search.md) | **Tidak** | Carian dalam tapak | Enjin luaran pilihan |
-| [api-code](../api-code.md) | **Tidak** | Pengikatan pengecam + log masuk kod melalui titik akhir HTTP | Titik akhir HTTP yang boleh menghantar kod |
-| [quick-central-login](quick-central-login.md) | Tiada dalam pakej | Log masuk tanpa persetujuan untuk aplikasi pihak pertama | Teras ≥ 1.3.2 |
-| [site-notice](site-notice.md) | Tiada dalam pakej | Bar notis pada halaman log masuk | Teras ≥ 1.5.0 |
+| [pages](pages.nomen) | Ya | Dokumentasi dalam tapak: menulis halaman Markdown dalam tapak | Tiada |
+| [open-platform](open-platform.nomen) | Ya | Portal pembangun: membenarkan orang lain mencipta aplikasi OAuth sendiri | Tiada |
+| [geoip](geoip.nomen) | Ya | Mencari negara / lokasi mengikut IP | **Anda perlu memasang geoip2 dan mmdb sendiri** |
+| [totp-qr](totp-qr.nomen) | Ya | Melukis kod QR pengesahan dua langkah dalam pelayar | Tiada |
+| [search](search.nomen) | **Tidak** | Carian dalam tapak | Enjin luaran pilihan |
+| [api-code](../api-code.nomen) | **Tidak** | Pengikatan pengecam + log masuk kod melalui titik akhir HTTP | Titik akhir HTTP yang boleh menghantar kod |
+| [quick-central-login](quick-central-login.nomen) | Tiada dalam pakej | Log masuk tanpa persetujuan untuk aplikasi pihak pertama | Teras ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | Tiada dalam pakej | Bar notis pada halaman log masuk | Teras ≥ 1.5.0 |
 
 ## Memasang yang tiada dalam pakej
 

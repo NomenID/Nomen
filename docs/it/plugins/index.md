@@ -6,14 +6,14 @@ Ogni plugin è **un repository proprio, Apache-2.0**, con un proprio ritmo di re
 
 | Plugin | Attivo di default | Cosa fa | Requisiti aggiuntivi |
 | --- | --- | --- | --- |
-| [pages](pages.md) | Sì | Documentazione sul sito: scrivere pagine Markdown dentro il sito | Nessuno |
-| [open-platform](open-platform.md) | Sì | Portale sviluppatori: lasciare che altri creino app OAuth in autonomia | Nessuno |
-| [geoip](geoip.md) | Sì | Cercare paese / località per IP | **Devi installare geoip2 e il mmdb da solo** |
-| [totp-qr](totp-qr.md) | Sì | Disegna il codice QR di verifica in due passaggi nel browser | Nessuno |
-| [search](search.md) | **No** | Ricerca nel sito | Motore esterno facoltativo |
-| [api-code](../api-code.md) | **No** | Binding dell'identificatore + accesso tramite codice via endpoint HTTP | Un endpoint HTTP in grado di inviare codici |
-| [quick-central-login](quick-central-login.md) | Non nel pacchetto | Accesso senza consenso per le app di prima parte | Nucleo ≥ 1.3.2 |
-| [site-notice](site-notice.md) | Non nel pacchetto | Barra di avviso nella pagina di accesso | Nucleo ≥ 1.5.0 |
+| [pages](pages.nomen) | Sì | Documentazione sul sito: scrivere pagine Markdown dentro il sito | Nessuno |
+| [open-platform](open-platform.nomen) | Sì | Portale sviluppatori: lasciare che altri creino app OAuth in autonomia | Nessuno |
+| [geoip](geoip.nomen) | Sì | Cercare paese / località per IP | **Devi installare geoip2 e il mmdb da solo** |
+| [totp-qr](totp-qr.nomen) | Sì | Disegna il codice QR di verifica in due passaggi nel browser | Nessuno |
+| [search](search.nomen) | **No** | Ricerca nel sito | Motore esterno facoltativo |
+| [api-code](../api-code.nomen) | **No** | Binding dell'identificatore + accesso tramite codice via endpoint HTTP | Un endpoint HTTP in grado di inviare codici |
+| [quick-central-login](quick-central-login.nomen) | Non nel pacchetto | Accesso senza consenso per le app di prima parte | Nucleo ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | Non nel pacchetto | Barra di avviso nella pagina di accesso | Nucleo ≥ 1.5.0 |
 
 ## Installarne uno che non è nel pacchetto
 

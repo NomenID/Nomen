@@ -73,7 +73,7 @@ Renkleri CSS değişkenleri üzerinden yönetin, renk renk değiştirmeyin:
 }
 ```
 
-Değişken adları çekirdekteki `public/css/style.css` dosyasına göredir (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` vb.; tam liste [Statik kaynaklar](assets.md) içindedir). **Çekirdek CSS dosyalarını değiştirmeyin** — onlar tüm temaların ortak kullanımındadır.
+Değişken adları çekirdekteki `public/css/style.css` dosyasına göredir (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` vb.; tam liste [Statik kaynaklar](assets.nomen) içindedir). **Çekirdek CSS dosyalarını değiştirmeyin** — onlar tüm temaların ortak kullanımındadır.
 
 ## 5. Doğrulama
 
@@ -87,7 +87,7 @@ Değişken adları çekirdekteki `public/css/style.css` dosyasına göredir (`--
 
 | Ne görmek istiyorsun | Nereye |
 | --- | --- |
-| Bir düzende hangi hook'ların çağrılması gerektiği ve hangi değişkenlerin olduğu | [Düzenler](layouts.md) |
-| Şablon geçersiz kılmada arama sırası | [Şablon geçersiz kılma](templates.md) |
-| CSS / JS'in nereye konacağı ve kaynak adreslerinin nasıl üretildiği | [Statik kaynaklar](assets.md) |
-| Sürüm yayınlama ve etkinleştirme kuralları | [Sürüm yayınlama](release.md) |
+| Bir düzende hangi hook'ların çağrılması gerektiği ve hangi değişkenlerin olduğu | [Düzenler](layouts.nomen) |
+| Şablon geçersiz kılmada arama sırası | [Şablon geçersiz kılma](templates.nomen) |
+| CSS / JS'in nereye konacağı ve kaynak adreslerinin nasıl üretildiği | [Statik kaynaklar](assets.nomen) |
+| Sürüm yayınlama ve etkinleştirme kuralları | [Sürüm yayınlama](release.nomen) |

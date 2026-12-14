@@ -25,7 +25,7 @@
 }
 ```
 
-欄位含義見 [串接外部身分提供方](integrate/oauth-provider.md)。
+欄位含義見 [串接外部身分提供方](integrate/oauth-provider.nomen)。
 
 **回呼位址是固定的**：`https://你的站点/auth/<slug>/callback`，後台表單會即時顯示並附複製按鈕。 填進對方後台時必須逐位元組一致。
 

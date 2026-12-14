@@ -81,7 +81,7 @@ Trasy pluginów są rejestrowane jako pierwsze, ale rdzeń rejestrowany późnie
 | `admin.*` | Zanim `/api/admin/*` zwróci dane |
 | `meta.tags` | Gdy meta w sekcji head jest już złożona |
 
-Pełna lista: [referencja haków](../hooks/index.md).
+Pełna lista: [referencja haków](../hooks/index.nomen).
 
 ## Kolejność przydatna przy diagnozowaniu
 

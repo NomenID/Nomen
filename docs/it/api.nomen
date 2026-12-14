@@ -75,7 +75,7 @@ Se il sito usa programmi esterni per dialogare con questa interfaccia, conferma 
 
 :: Aggiungere i propri moduli
 
-Vedi {link:plugin-dev/api.md|Sviluppo plugin / API del sito}.
+Vedi {link:plugin-dev/api.nomen|Sviluppo plugin / API del sito}.
 
 :: Sui siti senza riscrittura degli URL
 
@@ -115,7 +115,7 @@ Il feed di rilascio restituisce:
 ::end
 
 {code}priority{/code} è {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Le regole dell'aggiornamento automatico sono in
-{link:ops/auto-update.md|Aggiornamento automatico}.
+{link:ops/auto-update.nomen|Aggiornamento automatico}.
 
 :: Insidie
 

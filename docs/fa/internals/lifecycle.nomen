@@ -87,7 +87,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | {code}meta.tags{/code} | بعد از تکمیل مونتاژ meta در head |
 ::end
 
-فهرست کامل را در {link:../hooks/index.md|مرجع هوکها} ببینید.
+فهرست کامل را در {link:../hooks/index.nomen|مرجع هوکها} ببینید.
 
 :: ترتیب اشکالزدایی
 

@@ -75,7 +75,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 :: إضافة وحدات خاصة بك
 
-انظر {link:plugin-dev/api.md|تطوير الإضافات / API الموقع}.
+انظر {link:plugin-dev/api.nomen|تطوير الإضافات / API الموقع}.
 
 :: على المواقع دون إعادة كتابة عناوين URL
 
@@ -115,7 +115,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 {code}priority{/code} هو {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. قواعد التحديث التلقائي مذكورة في
-{link:ops/auto-update.md|التحديث التلقائي}.
+{link:ops/auto-update.nomen|التحديث التلقائي}.
 
 :: المزالق
 

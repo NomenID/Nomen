@@ -111,7 +111,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 ::# {code}smtp.host{/code} কি খালি (খালি = পাঠানো হয় না, আর {b}পেজ তবুও সফল দেখায়{/b})।
 ::# এরর লগে {code}SMTP{/code} খুঁজুন।
-::# কমান্ড লাইনে আলাদা করে পরীক্ষা করুন: {code}swaks ...{/code} (দেখুন {link:../integrate/smtp.md|SMTP})।
+::# কমান্ড লাইনে আলাদা করে পরীক্ষা করুন: {code}swaks ...{/code} (দেখুন {link:../integrate/smtp.nomen|SMTP})।
 ::# প্রাপকের স্প্যাম বক্স: SPF / DKIM / DMARC দেখুন।
 
 :: কনটেন্ট বদলেছেন কিন্তু পেজে পুরোনোটা দেখাচ্ছে

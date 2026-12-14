@@ -17,7 +17,7 @@ Este é um recurso opcional, desativado por padrão. Como ativá-lo: adicione {c
 
 As páginas web de emissão e gerenciamento de chaves exigem {code}features.botkeys{/code} ativado; para um aplicativo OAuth emitir chaves aos usuários, {code}bot.keys{/code} deve ser registrado nos scopes do cliente do aplicativo e mapeado para o audience correspondente em {code}clients{/code} de {code}config/botkeys.php{/code} (os plugins também podem se registrar pelo hook {code}bot.clients{/code} — veja «Pontos de extensão» abaixo). Chaves emitidas por um aplicativo só podem permanecer na plataforma desse próprio aplicativo, e os usuários também não podem movê-las para outra plataforma pela página.
 
-{code}bot.keys{/code} é listado na página de autorização como {b}de alto risco{/b}: não marcado por padrão, e marcá-lo exige mais uma confirmação antes do envio. Os níveis de risco estão em {link:oidc.md|OpenID Connect}, na seção «Scopes e risco». Em sites com o plugin de login rápido, os aplicativos de primeira parte pulam toda a página de confirmação, então o usuário nunca vê este aviso.
+{code}bot.keys{/code} é listado na página de autorização como {b}de alto risco{/b}: não marcado por padrão, e marcá-lo exige mais uma confirmação antes do envio. Os níveis de risco estão em {link:oidc.nomen|OpenID Connect}, na seção «Scopes e risco». Em sites com o plugin de login rápido, os aplicativos de primeira parte pulam toda a página de confirmação, então o usuário nunca vê este aviso.
 
 :: Como os usuários usam
 

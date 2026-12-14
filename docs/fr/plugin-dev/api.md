@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-Sans URLs propres en local, le chemin est `/index.php?page=nomen-api&action=...` (voir [mode sans URLs propres](../config.md)).
+Sans URLs propres en local, le chemin est `/index.php?page=nomen-api&action=...` (voir [mode sans URLs propres](../config.nomen)).
 
 ## Liste de contrôle
 

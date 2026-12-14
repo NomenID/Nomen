@@ -53,7 +53,7 @@
 {code}sitemap{/code} ডিফল্টভাবে চালু; {code}sitemap_interval{/code} হলো পুনরায় তৈরি হওয়ার ব্যবধান (সেকেন্ডে, 60–86400, ডিফল্ট 3600)।
 পৃষ্ঠা তৈরি, পরিবর্তন, মুছে ফেলা বা ইমপোর্টের পরে ক্যাশ চাবিও পাল্টে যায়, তাই পরের রিকোয়েস্টেই আবার তৈরি হয় এবং পুরোনো সাইটম্যাপ দেওয়া চলতে থাকে না।
 
-সাইটে {link:../ops/schedule.md|নির্ধারিত কাজ} কনফিগার করা থাকলে {code}pages.sitemap{/code} {code}sitemap_interval{/code} অনুযায়ী আগে থেকেই তৈরি করে;
+সাইটে {link:../ops/schedule.nomen|নির্ধারিত কাজ} কনফিগার করা থাকলে {code}pages.sitemap{/code} {code}sitemap_interval{/code} অনুযায়ী আগে থেকেই তৈরি করে;
 cron কনফিগার করা নেই এমন সাইট রিকোয়েস্টের সময় হিসাব করে এবং একই সময়ের জন্য ক্যাশ করে। {code}sitemap{/code} কে {code}false{/code} করলে {code}/w/sitemap{/code} 404 ফেরত দেয়,
 আর মূল {code}/sitemap.xml{/code}-ও একটি খালি {code}urlset{/code} আউটপুট করে।
 

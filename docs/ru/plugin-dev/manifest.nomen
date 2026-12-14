@@ -47,7 +47,7 @@
 | {code}requires.php{/code} | Массив | Требуемые расширения PHP; не хватает одного — пропуск, например {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | Объект | PSR-4: префикс пространства имён → каталог, относительно корня плагина |
 | {code}boot{/code} | Массив | {code}[класс, метод]{/code}, вызывается один раз после всех регистраций |
-| {code}hooks{/code} | Объект | Имя события → колбэк, см. {link:hooks.md|Хуки} |
+| {code}hooks{/code} | Объект | Имя события → колбэк, см. {link:hooks.nomen|Хуки} |
 | {code}nomenCode{/code} | Объект | Регистрация тегов / функций / директив NomenCode в манифесте |
 | {code}provides{/code} | Объект | Хуки, которые вы сами будете вызывать → описание; должны начинаться со слага плагина плюс точка; см. {link:hooks.md#собственные-хуки|Собственные хуки} |
 | {code}specialPages{/code} | Объект | Страницы {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@
 ::* {code}access{/code} бывает только {code}public{/code} и {code}admin{/code}. {code}admin{/code} требует вошедшего администратора; иначе 302 на страницу входа или 403.
 ::* {code}handler{/code} возвращает строку HTML; ядро помещает её в оболочку служебной страницы ({code}templates/special.php{/code}).
 
-Подробности в {link:pages-and-routes.md|Страницы и маршруты}.
+Подробности в {link:pages-and-routes.nomen|Страницы и маршруты}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@
 ::* {code}group{/code} — имя группы в боковой панели; без него страница лежит плоско рядом со страницами ядра.
 ::* Чем меньше {code}order{/code}, тем раньше она появляется.
 
-Подробности в {link:admin-pages.md|Админ-страницы}.
+Подробности в {link:admin-pages.nomen|Админ-страницы}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ::end
 
-{code}message{/code} пишется как исходная английская фраза и проходит через {code}t(){/code} перед рендерингом; для перевода скопируйте всю фразу (включая синтаксис {code}{}{/code}) в собственный {code}i18n/<язык>.json{/code} плагина. Синтаксис — в {link:../nomencode.md|NomenCode}.
+{code}message{/code} пишется как исходная английская фраза и проходит через {code}t(){/code} перед рендерингом; для перевода скопируйте всю фразу (включая синтаксис {code}{}{/code}) в собственный {code}i18n/<язык>.json{/code} плагина. Синтаксис — в {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:арг|арг}{/code}, колбэк {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, значения как в опциях {code}NomenCode::registerDirective(){/code}; для использования без обёртки напишите {code}"bare": true{/code}.
 ::* Колбэк, возвращающий строку, экранируется как обычный текст; возврат {code}['html' => ...]{/code} выводится как есть.
-::* Можно также вызывать {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} прямо в {code}boot{/code}; эффект тот же. Синтаксис — в {link:../nomencode.md|NomenCode}.
+::* Можно также вызывать {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} прямо в {code}boot{/code}; эффект тот же. Синтаксис — в {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* Порядок: миграции → {code}install{/code} (только в первый раз) → {code}enable{/code}. {code}enable{/code} получает аргумент, сообщающий, первая ли это установка.
 ::* {code}upgrade($from, $to){/code} вызывается только при изменении версии манифеста; {code}$purge{/code} у {code}uninstall($purge){/code} означает, что владелец сайта запросил очистку конфигурации сайта.
 ::* Исключение в колбэке прерывает включение / отключение; список {code}enabled{/code} не записывается.
-::* Подробности и способ отката — в {link:lifecycle.md|Жизненный цикл}.
+::* Подробности и способ отката — в {link:lifecycle.nomen|Жизненный цикл}.
 
 :: Частые ошибки
 

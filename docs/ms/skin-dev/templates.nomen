@@ -30,7 +30,7 @@ Jadi {b}templat plugin juga boleh diseragamkan penampilannya oleh kulit{/b} — 
 | Empat halaman pemulihan akaun | {code}templates/recovery*.php{/code} | Keempat-empatnya satu kumpulan; ubah satu, ubah semuanya |
 ::end
 
-Untuk melihat pemboleh ubah yang boleh digunakan setiap templat, rujuk {link:../templates/index.md|Rujukan Templat} — dokumen itu dijana daripada semua titik panggilan {code}Response::view(){/code}, lebih boleh dipercayai daripada senarai tulisan tangan.
+Untuk melihat pemboleh ubah yang boleh digunakan setiap templat, rujuk {link:../templates/index.nomen|Rujukan Templat} — dokumen itu dijana daripada semua titik panggilan {code}Response::view(){/code}, lebih boleh dipercayai daripada senarai tulisan tangan.
 
 :: Pemboleh ubah diberikan oleh pemanggil
 
@@ -57,7 +57,7 @@ Susun atur ({code}layouts/{/code}) bertanggungjawab untuk kulit, manakala templa
 
 ::* Hanya menukar pengepala/kaki halaman → sentuh susun atur
 ::* Hanya menukar bahagian dalam sesebuah halaman → sentuh templat
-::* Menukar warna → sentuh pemboleh ubah CSS (lihat {link:assets.md|Aset Statik})
+::* Menukar warna → sentuh pemboleh ubah CSS (lihat {link:assets.nomen|Aset Statik})
 
 Menyalin semua HTML halaman ke dalam templat dan meninggalkan susun atur dengan hanya {code}$content{/code} juga boleh berfungsi, tetapi apabila teras mengemas kini susun atur (misalnya menambah meta baharu), anda akan ketinggalan. {b}Jika anda boleh mengubah hanya susun atur, jangan salin templat.{/b}
 

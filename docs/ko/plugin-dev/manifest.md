@@ -45,7 +45,7 @@
 | `requires.php` | 배열 | 필요한 PHP 확장, 하나라도 없으면 건너뜀. 예: `["curl", "fileinfo"]` |
 | `autoload` | 객체 | PSR-4: 네임스페이스 접두사 → 디렉터리, 플러그인 루트 기준 |
 | `boot` | 배열 | `[클래스, 메서드]`, 모든 등록이 끝난 뒤 한 번 호출됨 |
-| `hooks` | 객체 | 이벤트 이름 → 콜백, [훅](hooks.md) 참조 |
+| `hooks` | 객체 | 이벤트 이름 → 콜백, [훅](hooks.nomen) 참조 |
 | `nomenCode` | 객체 | 매니페스트에서 NomenCode 태그 / 함수 / 디렉티브 등록 |
 | `provides` | 객체 | 자신이 발생시키는 훅 → 설명. 플러그인 slug에 점을 붙인 형태로 시작해야 함. [플러그인 자체 훅](hooks.md#플러그인-자체-훅) 참조 |
 | `specialPages` | 객체 | `/special/<slug>` 페이지 |
@@ -113,7 +113,7 @@
 - `access`는 `public`과 `admin` 두 가지뿐입니다. `admin`은 로그인한 관리자를 요구하며, 그렇지 않으면 로그인 페이지로 302 또는 403입니다.
 - `handler`는 HTML 문자열을 반환하고, 코어가 이를 특별 페이지 셸(`templates/special.php`)에 넣습니다.
 
-자세한 내용은 [페이지와 라우트](pages-and-routes.md) 참조.
+자세한 내용은 [페이지와 라우트](pages-and-routes.nomen) 참조.
 
 ## adminPages
 
@@ -134,7 +134,7 @@
 - `group`은 사이드바 그룹 이름입니다. 작성하지 않으면 코어 페이지와 함께 평평하게 늘어섭니다.
 - `order`가 작을수록 앞에 표시됩니다.
 
-자세한 내용은 [관리자 페이지](admin-pages.md) 참조.
+자세한 내용은 [관리자 페이지](admin-pages.nomen) 참조.
 
 ## mounts
 
@@ -190,7 +190,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ```
 
-`message`는 영어 원문으로 작성하고 렌더링 전에 `t()`를 거칩니다. 번역하려면 문장 전체(`{}` 문법 포함)를 플러그인 자신의 `i18n/<언어>.json`에 복사하세요. 문법은 [NomenCode](../nomencode.md) 참조.
+`message`는 영어 원문으로 작성하고 렌더링 전에 `t()`를 거칩니다. 번역하려면 문장 전체(`{}` 문법 포함)를 플러그인 자신의 `i18n/<언어>.json`에 복사하세요. 문법은 [NomenCode](../nomencode.nomen) 참조.
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - `functions`: `{references}` / `{references:인수|인수}`, 콜백 `($args, $context)`.
 - `directives`: `@cite|...`, 값은 `NomenCode::registerDirective()`의 옵션과 동일. 장식 없이 쓰려면 `"bare": true`를 작성.
 - 콜백이 문자열을 반환하면 일반 텍스트로 이스케이프되고, `['html' => ...]`을 반환하면 그대로 출력됩니다.
-- `boot`에서 `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()`를 직접 호출할 수도 있습니다. 효과는 동일합니다. 문법은 [NomenCode](../nomencode.md) 참조.
+- `boot`에서 `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()`를 직접 호출할 수도 있습니다. 효과는 동일합니다. 문법은 [NomenCode](../nomencode.nomen) 참조.
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - 순서: 마이그레이션 → `install`(첫 번째만) → `enable`. `enable`는 첫 설치인지 알려주는 인수를 하나 받습니다.
 - `upgrade($from, $to)`는 매니페스트 버전 번호가 바뀌었을 때만 호출됩니다. `uninstall($purge)`의 `$purge`는 사이트 소유자가 사이트 설정을 지우라고 요청했음을 의미합니다.
 - 콜백이 예외를 던지면 활성화 / 비활성화가 중단되고 `enabled` 목록이 작성되지 않습니다.
-- 자세한 내용과 롤백 방법은 [수명 주기](lifecycle.md) 참조.
+- 자세한 내용과 롤백 방법은 [수명 주기](lifecycle.nomen) 참조.
 
 ## 흔한 실수
 

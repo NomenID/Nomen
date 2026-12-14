@@ -17,7 +17,7 @@ Khóa bị giới hạn dành cho tập lệnh, công việc CI hoặc công c�
 
 Các trang web cấp và quản lý khóa yêu cầu `features.botkeys` được bật; để ứng dụng OAuth cấp khóa cho người dùng, `bot.keys` phải được đăng ký trong scope của máy khách ứng dụng và ánh xạ đến audience tương ứng trong `clients` của `config/botkeys.php` (plugin cũng có thể đăng ký qua hook `bot.clients` — xem «Điểm mở rộng» bên dưới). Khóa do một ứng dụng cấp chỉ có thể ở trên nền tảng của chính ứng dụng đó và người dùng cũng không thể chuyển chúng sang nền tảng khác từ trang.
 
-`bot.keys` được xếp loại **rủi ro cao** trên trang ủy quyền: không được đánh dấu theo mặc định và đánh dấu nó cần thêm một xác nhận nữa trước khi gửi. Các bậc rủi ro nằm trong [OpenID Connect](oidc.md), mục «scope và rủi ro». Trên các trang cài plugin đăng nhập nhanh, ứng dụng bên thứ nhất bỏ qua toàn bộ trang xác nhận, nên người dùng không bao giờ thấy thông báo này.
+`bot.keys` được xếp loại **rủi ro cao** trên trang ủy quyền: không được đánh dấu theo mặc định và đánh dấu nó cần thêm một xác nhận nữa trước khi gửi. Các bậc rủi ro nằm trong [OpenID Connect](oidc.nomen), mục «scope và rủi ro». Trên các trang cài plugin đăng nhập nhanh, ứng dụng bên thứ nhất bỏ qua toàn bộ trang xác nhận, nên người dùng không bao giờ thấy thông báo này.
 
 ## Người dùng sử dụng như thế nào
 

@@ -3,7 +3,7 @@
 Email phục vụ hai mục đích: {b}liên quan đến tài khoản{/b} (kích hoạt, khôi phục, mã xác minh hai yếu tố) và {b}bản sao email của thông báo trong trang{/b}.
 Khi SMTP chưa được cấu hình, cả hai đều bị bỏ qua một cách âm thầm——chức năng không hỏng, chỉ là người dùng không nhận được.
 
-Cách cấu hình SMTP và thiết lập SPF/DKIM, xem {link:integrate/smtp.md|Email (SMTP)}. Trang này nói về cơ chế email và thông báo nội bộ của trang web.
+Cách cấu hình SMTP và thiết lập SPF/DKIM, xem {link:integrate/smtp.nomen|Email (SMTP)}. Trang này nói về cơ chế email và thông báo nội bộ của trang web.
 
 :: Mẫu email
 
@@ -76,7 +76,7 @@ Thêm tên miền bạn không muốn nhận thư:
 
 ::# Kiểm tra {code}smtp.host{/code} trong {code}.env{/code} / {code}installed.php{/code} có trống không.
 ::# Tìm {code}SMTP{/code} hoặc {code}mail{/code} trong nhật ký lỗi, xem kết quả kết nối và mã lỗi.
-::# Thử một lần riêng từ dòng lệnh bằng {code}swaks{/code} (lệnh nằm trong {link:integrate/smtp.md|SMTP}).
+::# Thử một lần riêng từ dòng lệnh bằng {code}swaks{/code} (lệnh nằm trong {link:integrate/smtp.nomen|SMTP}).
 ::# Người nhận rơi vào thư rác? Kiểm tra SPF / DKIM / DMARC.
 
 {b}Trang luôn hiển thị「Đã gửi」{/b}, bất kể thực tế có gửi hay không——điều này nhằm ngăn việc dùng「gửi thành công hay không」để dò xem email có tồn tại.

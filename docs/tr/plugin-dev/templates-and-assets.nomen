@@ -138,7 +138,7 @@ Eklenti stilleri sitenin açık/koyu temasını izlemeli, renkleri sabitlemeyin 
 }
 ::end
 
-{code}var(){/code} işlevinin ikinci parametresi yedek değerdir; tema bu değişkeni tanımlamamışsa onu kullanır. Tam değişken listesi için bkz. {link:../skin-dev/assets.md|temanın statik kaynakları}.
+{code}var(){/code} işlevinin ikinci parametresi yedek değerdir; tema bu değişkeni tanımlamamışsa onu kullanır. Tam değişken listesi için bkz. {link:../skin-dev/assets.nomen|temanın statik kaynakları}.
 Marka rengi yalnızca vurgu için kullanılır, tüm alanı boyamayın.
 
 :: Başka bileşenlere yetenek ekleme

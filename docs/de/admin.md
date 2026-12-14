@@ -20,7 +20,7 @@
 
 Plug-in-Seiten werden über `adminPages` oder `Admin::page()` registriert; Menütext und Gruppierung kommen vom Plug-in.
 
-Ein Menüpunkt erscheint nur, wenn die zugehörige Fähigkeit vorhanden ist (z. B. gibt es ohne `users.manage` keinen Eintrag „Benutzer“), aber die echte Absperrung liegt an den Endpunkten: Jeder `/api/admin/*`-Endpunkt trägt seine eigene `can:<Fähigkeit>`-Middleware. Siehe [Berechtigungsmodell](internals/permissions.md).
+Ein Menüpunkt erscheint nur, wenn die zugehörige Fähigkeit vorhanden ist (z. B. gibt es ohne `users.manage` keinen Eintrag „Benutzer“), aber die echte Absperrung liegt an den Endpunkten: Jeder `/api/admin/*`-Endpunkt trägt seine eigene `can:<Fähigkeit>`-Middleware. Siehe [Berechtigungsmodell](internals/permissions.nomen).
 
 ## Berechtigungsseite
 
@@ -75,7 +75,7 @@ Protokolliert Anmeldungen, Passwortänderungen, Admin-Aktionen und Änderungen d
 
 Die Prüfseite zeigt die vom Benutzer eingereichten Angaben, Belege, das Vergleichsergebnis mit der Datenbank und die aktuell verfügbaren Faktoren des Kontos. Bei Genehmigung wird ein Einmal-Link ausgestellt.
 
-Details in [Kontowiederherstellung](recovery.md).
+Details in [Kontowiederherstellung](recovery.nomen).
 
 ## Blinde Flecken
 

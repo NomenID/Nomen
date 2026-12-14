@@ -88,7 +88,7 @@ Pluginroutes worden eerst geregistreerd, maar de kern overschrijft ze bij latere
 | {code}meta.tags{/code} | Nadat de meta in de head is opgebouwd |
 ::end
 
-De volledige lijst staat in {link:../hooks/index.md|hookreferentie}.
+De volledige lijst staat in {link:../hooks/index.nomen|hookreferentie}.
 
 :: Volgorde voor het opsporen van problemen
 

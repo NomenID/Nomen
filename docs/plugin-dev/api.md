@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-本地没伪静态时路径是 `/index.php?page=nomen-api&action=...`（见 [无伪静态模式](../config.md)）。
+本地没伪静态时路径是 `/index.php?page=nomen-api&action=...`（见 [无伪静态模式](../config.nomen)）。
 
 ## 检查清单
 

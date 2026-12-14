@@ -45,7 +45,7 @@
 | `requires.php` | 配列 | 必要な PHP 拡張。1 つ欠けてもスキップ。例: `["curl", "fileinfo"]` |
 | `autoload` | オブジェクト | PSR-4: 名前空間プレフィックス → ディレクトリ。プラグインのルートからの相対 |
 | `boot` | 配列 | `[クラス, メソッド]`。すべての登録が終わった後に 1 回呼ばれます |
-| `hooks` | オブジェクト | イベント名 → コールバック。[フック](hooks.md) を参照 |
+| `hooks` | オブジェクト | イベント名 → コールバック。[フック](hooks.nomen) を参照 |
 | `nomenCode` | オブジェクト | マニフェスト内で NomenCode のタグ / 関数 / ディレクティブを登録 |
 | `provides` | オブジェクト | 自分が発火するフック → 説明。プラグインの slug にドットを付けた形で始める必要があります。[プラグイン独自のフック](hooks.md#プラグイン独自のフック) を参照 |
 | `specialPages` | オブジェクト | `/special/<slug>` ページ |
@@ -113,7 +113,7 @@
 - `access` は `public` と `admin` の 2 つだけです。`admin` はログイン済みの管理者を要求し、そうでなければログインページへ 302 または 403 になります。
 - `handler` は HTML 文字列を返し、コアがそれを特別ページのシェル（`templates/special.php`）に入れます。
 
-詳細は [ページとルート](pages-and-routes.md) を参照。
+詳細は [ページとルート](pages-and-routes.nomen) を参照。
 
 ## adminPages
 
@@ -134,7 +134,7 @@
 - `group` はサイドバーのグループ名です。書かないとコアのページと同じフラットな並びになります。
 - `order` が小さいほど前に表示されます。
 
-詳細は [管理ページ](admin-pages.md) を参照。
+詳細は [管理ページ](admin-pages.nomen) を参照。
 
 ## mounts
 
@@ -190,7 +190,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ```
 
-`message` は英語の原文で書き、レンダリング前に `t()` を通します。翻訳するには、文全体（`{}` 構文を含む）をプラグイン自身の `i18n/<言語>.json` にコピーします。構文は [NomenCode](../nomencode.md) を参照。
+`message` は英語の原文で書き、レンダリング前に `t()` を通します。翻訳するには、文全体（`{}` 構文を含む）をプラグイン自身の `i18n/<言語>.json` にコピーします。構文は [NomenCode](../nomencode.nomen) を参照。
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - `functions`: `{references}` / `{references:引数|引数}`。コールバックは `($args, $context)`。
 - `directives`: `@cite|...`。値は `NomenCode::registerDirective()` のオプションと同じ。裸で書くには `"bare": true` を書きます。
 - コールバックが文字列を返すとプレーンテキストとしてエスケープされ、`['html' => ...]` を返すとそのまま出力されます。
-- `boot` 内で `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` を直接呼ぶこともできます。効果は同じです。構文は [NomenCode](../nomencode.md) を参照。
+- `boot` 内で `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` を直接呼ぶこともできます。効果は同じです。構文は [NomenCode](../nomencode.nomen) を参照。
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - 順序: マイグレーション → `install`（初回のみ） → `enable`。`enable` は最初のインストールかを示す引数を 1 つ受け取ります。
 - `upgrade($from, $to)` はマニフェストのバージョン番号が変わったときだけ呼ばれます。`uninstall($purge)` の `$purge` は、サイト運営者がサイトの設定を消去するよう要求したことを意味します。
 - コールバックが例外を投げると有効化 / 無効化は中止され、`enabled` リストは書き込まれません。
-- 詳細とロールバック方法は [ライフサイクル](lifecycle.md) を参照。
+- 詳細とロールバック方法は [ライフサイクル](lifecycle.nomen) を参照。
 
 ## よくある間違い
 

@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 服务器上由 crontab 每分钟调用 {code}schedule run{/code}。配完用 {code}schedule list{/code} 看心跳时间，
-没跑起来就照它打印的那行检查。细节见{link:ops/schedule.md|定时任务}。
+没跑起来就照它打印的那行检查。细节见{link:ops/schedule.nomen|定时任务}。
 
 ::: 备份
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 只处理数据库。文件（{code}config/installed.php{/code}、{code}.env{/code}、{code}data/{/code}、上传目录）要另外备，
-见 {link:integrate/backup-restore.md|备份与恢复}。
+见 {link:integrate/backup-restore.nomen|备份与恢复}。
 
 :: 退出码
 

@@ -87,7 +87,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | {code}meta.tags{/code} | بعد اكتمال تجميع وسوم meta في head |
 ::end
 
-القائمة الكاملة في {link:../hooks/index.md|مرجع الخطافات}.
+القائمة الكاملة في {link:../hooks/index.nomen|مرجع الخطافات}.
 
 :: ترتيب التفحص
 

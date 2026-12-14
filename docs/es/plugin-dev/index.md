@@ -98,7 +98,7 @@ Así que añadir un texto nuevo implica dos cosas: escribe `t('English sentence.
 
 ## 7. Lo que no debes hacer
 
-- **No hagas ALTER a las tablas del núcleo.** Las estructuras de las tablas del núcleo no son una API de plugins y cambian entre actualizaciones. Para guardar datos, usa tus propias tablas (consulta [Migraciones y comandos](migrations.md)).
+- **No hagas ALTER a las tablas del núcleo.** Las estructuras de las tablas del núcleo no son una API de plugins y cambian entre actualizaciones. Para guardar datos, usa tus propias tablas (consulta [Migraciones y comandos](migrations.nomen)).
 - **No metas `vendor/` en el directorio del plugin.** Instala las dependencias en la raíz del proyecto; el plugin solo usa el autocargador.
 - **No escribas secretos, tokens o contraseñas en `ActivityLog` ni en los cuerpos de las notificaciones.** El área de administración y las exportaciones CSV los sacarán ambos.
 - **Los plugins ejecutan PHP con todos los permisos**, equivalente al código del sitio. Instala solo plugins de confianza.
@@ -107,15 +107,15 @@ Así que añadir un texto nuevo implica dos cosas: escribe `t('English sentence.
 
 | Lo que quiero ver | Ir a |
 | --- | --- |
-| Cada campo de `plugin.json` | [Campos del manifiesto](manifest.md) |
-| Escribir descripciones, registrar sintaxis | [NomenCode](../nomencode.md) |
-| Engancharme y cambiar el comportamiento | [Hooks](hooks.md) |
-| Añadir páginas, rutas y puntos de entrada públicos | [Páginas y rutas](pages-and-routes.md) |
-| Añadir páginas de administración | [Páginas de administración](admin-pages.md) |
-| Colocar UI en páginas del front-end | [Slots del front-end](ui-slots.md) |
-| Plantillas y recursos estáticos | [Plantillas y recursos](templates-and-assets.md) |
-| Crear tablas, ejecutar migraciones, registrar comandos | [Migraciones y comandos](migrations.md) |
-| Habilitar, deshabilitar, desinstalar, actualizar | [Ciclo de vida](lifecycle.md) |
-| Añadir módulos a `/nomen-api` | [API del sitio](api.md) |
-| Soporte multilingüe | [Soporte multilingüe](i18n.md) |
-| Publicar | [Lanzamiento](release.md) |
+| Cada campo de `plugin.json` | [Campos del manifiesto](manifest.nomen) |
+| Escribir descripciones, registrar sintaxis | [NomenCode](../nomencode.nomen) |
+| Engancharme y cambiar el comportamiento | [Hooks](hooks.nomen) |
+| Añadir páginas, rutas y puntos de entrada públicos | [Páginas y rutas](pages-and-routes.nomen) |
+| Añadir páginas de administración | [Páginas de administración](admin-pages.nomen) |
+| Colocar UI en páginas del front-end | [Slots del front-end](ui-slots.nomen) |
+| Plantillas y recursos estáticos | [Plantillas y recursos](templates-and-assets.nomen) |
+| Crear tablas, ejecutar migraciones, registrar comandos | [Migraciones y comandos](migrations.nomen) |
+| Habilitar, deshabilitar, desinstalar, actualizar | [Ciclo de vida](lifecycle.nomen) |
+| Añadir módulos a `/nomen-api` | [API del sitio](api.nomen) |
+| Soporte multilingüe | [Soporte multilingüe](i18n.nomen) |
+| Publicar | [Lanzamiento](release.nomen) |

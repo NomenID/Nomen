@@ -122,7 +122,7 @@ Kilka kluczy, które łatwo przeoczyć:
 
 ## config/\*.php
 
-Szczegółowe wyjaśnienie każdego klucza każdego pliku ma własne strony w [referencji konfiguracji](config/index.md). Tutaj tylko jak je zmieniać:
+Szczegółowe wyjaśnienie każdego klucza każdego pliku ma własne strony w [referencji konfiguracji](config/index.nomen). Tutaj tylko jak je zmieniać:
 
 ```php
 // config/brand.php: zmiana wartości domyślnych

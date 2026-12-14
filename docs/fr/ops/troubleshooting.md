@@ -101,7 +101,7 @@ Il est levé une fois la procédure de récupération terminée (`status = compl
 
 1. `smtp.host` est-il vide ? (vide = aucun envoi, et la **page affiche quand même un succès**).
 1. Cherchez `SMTP` dans le journal des erreurs.
-1. Testez séparément en ligne de commande : `swaks ...` (voir [SMTP](../integrate/smtp.md)).
+1. Testez séparément en ligne de commande : `swaks ...` (voir [SMTP](../integrate/smtp.nomen)).
 1. Spam du destinataire : vérifiez SPF / DKIM / DMARC.
 
 ## Contenu modifié mais la page reste ancienne

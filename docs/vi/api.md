@@ -68,7 +68,7 @@ Nếu trang web đang dùng chương trình bên ngoài để tích hợp giao d
 
 ## Tự thêm mô-đun
 
-Xem [Phát triển plugin / API trang web](plugin-dev/api.md).
+Xem [Phát triển plugin / API trang web](plugin-dev/api.nomen).
 
 ## Trên các trang web không có rewrite URL
 
@@ -105,7 +105,7 @@ Nguồn phát hành trả về:
 }
 ```
 
-`priority` là `security` / `critical` / `normal` / `feature`. Quy tắc cập nhật tự động xem tại [Cập nhật tự động](ops/auto-update.md).
+`priority` là `security` / `critical` / `normal` / `feature`. Quy tắc cập nhật tự động xem tại [Cập nhật tự động](ops/auto-update.nomen).
 
 ## Lưu ý
 

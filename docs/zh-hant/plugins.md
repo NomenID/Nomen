@@ -22,11 +22,11 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 - 不隨包：`quick-central-login`、`site-notice`，自己 clone。
 - 每個都是獨立倉庫、Apache-2.0，跟核心版本節奏無關。
 
-清單見 [官方外掛](plugins/index.md)。
+清單見 [官方外掛](plugins/index.nomen)。
 
 ## 核心保持通用
 
-Nomen 核心只放所有站點都會用到的東西。某個站特有的流程、頁面、登入方式、驗證元件，應該做成外掛， 而不是改核心——否則那個站每次升級都要維護一個分叉。第一方站點也按這個規矩來：核心是上游依賴， 站點定製放在 `plugins/` 裡。登入 / 註冊 / 兩步驟驗證頁的前端擴充點見 [前端插槽](plugin-dev/ui-slots.md)。
+Nomen 核心只放所有站點都會用到的東西。某個站特有的流程、頁面、登入方式、驗證元件，應該做成外掛， 而不是改核心——否則那個站每次升級都要維護一個分叉。第一方站點也按這個規矩來：核心是上游依賴， 站點定製放在 `plugins/` 裡。登入 / 註冊 / 兩步驟驗證頁的前端擴充點見 [前端插槽](plugin-dev/ui-slots.nomen)。
 
 ## 設定檔放哪
 
@@ -44,18 +44,18 @@ Nomen 核心只放所有站點都會用到的東西。某個站特有的流程�
 
 | 主題 | 文件 |
 | --- | --- |
-| 目錄、清單、第一次改動 | [寫一個外掛](plugin-dev/index.md) |
-| 清單每個欄位 | [清單欄位](plugin-dev/manifest.md) |
-| 鉤子 | [鉤子](plugin-dev/hooks.md) |
-| 頁面與路由 | [頁面與路由](plugin-dev/pages-and-routes.md) |
-| 後台頁面 | [後台頁面](plugin-dev/admin-pages.md) |
-| 模板與資源 | [模板與資源](plugin-dev/templates-and-assets.md) |
-| 建表與命令 | [遷移與命令](plugin-dev/migrations.md) |
-| 站點 API | [站點 API](plugin-dev/api.md) |
-| 多語言 | [多語言](plugin-dev/i18n.md) |
-| 發版 | [發布外掛](plugin-dev/release.md) |
+| 目錄、清單、第一次改動 | [寫一個外掛](plugin-dev/index.nomen) |
+| 清單每個欄位 | [清單欄位](plugin-dev/manifest.nomen) |
+| 鉤子 | [鉤子](plugin-dev/hooks.nomen) |
+| 頁面與路由 | [頁面與路由](plugin-dev/pages-and-routes.nomen) |
+| 後台頁面 | [後台頁面](plugin-dev/admin-pages.nomen) |
+| 模板與資源 | [模板與資源](plugin-dev/templates-and-assets.nomen) |
+| 建表與命令 | [遷移與命令](plugin-dev/migrations.nomen) |
+| 站點 API | [站點 API](plugin-dev/api.nomen) |
+| 多語言 | [多語言](plugin-dev/i18n.nomen) |
+| 發版 | [發布外掛](plugin-dev/release.nomen) |
 
-鉤子的完整清單在 [鉤子參考](hooks/index.md)（那份是生成的，程式碼裡刪了鉤子而文件沒跟上時 CI 會報錯）。
+鉤子的完整清單在 [鉤子參考](hooks/index.nomen)（那份是生成的，程式碼裡刪了鉤子而文件沒跟上時 CI 會報錯）。
 
 ## 別做的事
 

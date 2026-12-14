@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-লোকালে প্রিটি URL না থাকলে পথটি `/index.php?page=nomen-api&action=...` (দেখুন [প্রিটি URL ছাড়া মোড](../config.md))।
+লোকালে প্রিটি URL না থাকলে পথটি `/index.php?page=nomen-api&action=...` (দেখুন [প্রিটি URL ছাড়া মোড](../config.nomen))।
 
 ## যাচাই তালিকা
 

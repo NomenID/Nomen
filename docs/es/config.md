@@ -122,7 +122,7 @@ Unas cuantas claves fáciles de pasar por alto:
 
 ## config/\*.php
 
-La explicación detallada de cada clave de cada archivo tiene sus propias páginas en [referencia de configuración](config/index.md). Aquí solo cómo cambiarlos:
+La explicación detallada de cada clave de cada archivo tiene sus propias páginas en [referencia de configuración](config/index.nomen). Aquí solo cómo cambiarlos:
 
 ```php
 // config/brand.php: editar los valores predeterminados

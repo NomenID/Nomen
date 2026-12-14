@@ -1,7 +1,7 @@
 <h1>سياسة الأمان</h1>
 
 تصف هذه الصفحة الإعدادات الافتراضية المرتبطة بالأمان التي لا ينبغي تغييرها. أما الجوانب المتعلقة بالنشر (nginx والصلاحيات والنسخ الاحتياطي) فتجدها في
-{link:integrate/reverse-proxy.md|الوكيل العكسي} و {link:integrate/backup-restore.md|النسخ الاحتياطي والاستعادة}.
+{link:integrate/reverse-proxy.nomen|الوكيل العكسي} و {link:integrate/backup-restore.nomen|النسخ الاحتياطي والاستعادة}.
 
 :: تجزئة كلمات المرور
 

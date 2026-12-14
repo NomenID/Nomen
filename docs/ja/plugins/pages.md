@@ -46,7 +46,7 @@
 
 `sitemap` はデフォルトでオンです。`sitemap_interval` は再生成の間隔（秒、60〜86400、デフォルト 3600）です。ページの新規作成・編集・削除・インポート後はキャッシュキーも一緒に変わるので、 次のリクエストで再生成され、古い sitemap が使われ続けることはありません。
 
-サイトに[スケジュールタスク](../ops/schedule.md)が設定されている場合、`pages.sitemap` が `sitemap_interval` に従って事前生成します。 cron 未設定のサイトはリクエスト時に計算し、同じ時間キャッシュします。`sitemap` を `false` にすると `/w/sitemap` は 404 を返し、 コアの `/sitemap.xml` も空の `urlset` を出力します。
+サイトに[スケジュールタスク](../ops/schedule.nomen)が設定されている場合、`pages.sitemap` が `sitemap_interval` に従って事前生成します。 cron 未設定のサイトはリクエスト時に計算し、同じ時間キャッシュします。`sitemap` を `false` にすると `/w/sitemap` は 404 を返し、 コアの `/sitemap.xml` も空の `urlset` を出力します。
 
 サイトルートの `/sitemap.xml` はコアが提供し、このドキュメントの sitemap を指すインデックスです。`/robots.txt` もすでにそれを指しています。
 

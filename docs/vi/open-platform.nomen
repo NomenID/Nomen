@@ -33,5 +33,5 @@ Quản trị viên thấy mọi ứng dụng trong trang «Ứng dụng» của 
 
 :: Chi tiết
 
-Bảng dữ liệu, danh sách route, bẫy: xem {link:plugins/open-platform.md|Trình cắm chính thức / Open Platform}.
-Bên kết nối dùng các ứng dụng này để lấy danh tính như thế nào: xem {link:oidc.md|OpenID Connect}.
+Bảng dữ liệu, danh sách route, bẫy: xem {link:plugins/open-platform.nomen|Trình cắm chính thức / Open Platform}.
+Bên kết nối dùng các ứng dụng này để lấy danh tính như thế nào: xem {link:oidc.nomen|OpenID Connect}.

@@ -102,7 +102,7 @@ php bin/nomen schedule list
 php bin/nomen schedule run
 ```
 
-Trên máy chủ, crontab gọi `schedule run` mỗi phút. Sau khi cấu hình, dùng `schedule list` để xem thời gian heartbeat; nếu không chạy thì kiểm tra theo dòng nó in ra. Chi tiết xem [tác vụ định kỳ](ops/schedule.md).
+Trên máy chủ, crontab gọi `schedule run` mỗi phút. Sau khi cấu hình, dùng `schedule list` để xem thời gian heartbeat; nếu không chạy thì kiểm tra theo dòng nó in ra. Chi tiết xem [tác vụ định kỳ](ops/schedule.nomen).
 
 ### Sao lưu
 
@@ -111,7 +111,7 @@ php bin/nomen backup /tmp
 php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ```
 
-Chỉ xử lý cơ sở dữ liệu. Các tệp (`config/installed.php`, `.env`, `data/`, thư mục tải lên) phải sao lưu riêng, xem [sao lưu và khôi phục](integrate/backup-restore.md).
+Chỉ xử lý cơ sở dữ liệu. Các tệp (`config/installed.php`, `.env`, `data/`, thư mục tải lên) phải sao lưu riêng, xem [sao lưu và khôi phục](integrate/backup-restore.nomen).
 
 ## Mã thoát
 

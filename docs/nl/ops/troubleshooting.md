@@ -101,7 +101,7 @@ Het wordt opgeheven zodra de herstelprocedure is doorlopen (`status = completed`
 
 1. Is `smtp.host` leeg (leeg = er wordt niets verzonden, en **de pagina meldt toch succes**).
 1. Zoek in de foutlogboeken naar `SMTP`.
-1. Test apart vanaf de commandoregel: `swaks ...` (zie [SMTP](../integrate/smtp.md)).
+1. Test apart vanaf de commandoregel: `swaks ...` (zie [SMTP](../integrate/smtp.nomen)).
 1. Spam van de ontvanger: controleer SPF / DKIM / DMARC.
 
 ## Inhoud gewijzigd maar de pagina is nog steeds oud

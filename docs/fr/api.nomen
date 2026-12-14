@@ -75,7 +75,7 @@ Si le site utilise des programmes externes pour dialoguer avec cette interface, 
 
 :: Ajouter vos propres modules
 
-Voir {link:plugin-dev/api.md|Développement de plugins / API du site}.
+Voir {link:plugin-dev/api.nomen|Développement de plugins / API du site}.
 
 :: Sur les sites sans réécriture d'URL
 
@@ -115,7 +115,7 @@ Le flux de versions renvoie :
 ::end
 
 {code}priority{/code} est {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Les règles de l'actualisation automatique sont décrites dans
-{link:ops/auto-update.md|Actualisation automatique}.
+{link:ops/auto-update.nomen|Actualisation automatique}.
 
 :: Pièges
 

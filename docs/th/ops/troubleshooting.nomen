@@ -111,7 +111,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 ::# {code}smtp.host{/code} ว่างเปล่าหรือไม่ (ว่าง = ไม่ส่งจดหมาย และ{b}หน้ายังแสดงว่าสำเร็จ{/b})
 ::# ค้น {code}SMTP{/code} ใน error log
-::# ลองแยกจาก command line: {code}swaks ...{/code} (ดู {link:../integrate/smtp.md|SMTP})
+::# ลองแยกจาก command line: {code}swaks ...{/code} (ดู {link:../integrate/smtp.nomen|SMTP})
 ::# สแปมฝั่งผู้รับ: ตรวจ SPF / DKIM / DMARC
 
 :: แก้เนื้อหาแล้วแต่หน้าเพจยังเป็นของเก่า

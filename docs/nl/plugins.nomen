@@ -25,14 +25,14 @@ Een laadfout{b} laat de site niet in foutmodus gaan{/b}; er wordt alleen een reg
 ::* Niet gebundeld: {code}quick-central-login{/code}, {code}site-notice{/code} – zelf clonen.
 ::* Elk is een eigen repository, Apache-2.0, en volgt het release-tempo van de kern niet.
 
-De lijst staat in {link:plugins/index.md|officiële plugins}.
+De lijst staat in {link:plugins/index.nomen|officiële plugins}.
 
 :: De kern blijft generiek
 
 De Nomen-kern bevat alleen wat elke site nodig heeft. Sitespecifieke flows, pagina's, inlogmethoden en verificatiecomponenten moeten als plugin worden gebouwd,
 niet door de kern te wijzigen – anders moet die site bij elke upgrade een fork onderhouden. Ook first-party-sites houden zich hieraan: de kern is een upstream-afhankelijkheid,
 en sitespecifieke aanpassingen leven in {code}plugins/{/code}. De front-end-extensiepunten voor de inlog-, registratie- en tweestapsverificatiepagina's vind je in
-{link:plugin-dev/ui-slots.md|front-end-slots}.
+{link:plugin-dev/ui-slots.nomen|front-end-slots}.
 
 :: Waar het configuratiebestand komt
 
@@ -51,19 +51,19 @@ Begint met het skelet: {url:https://github.com/NomenID/plugin-skeleton|https://g
 ::table
 | Onderwerp | Documentatie |
 | --- | --- |
-| Map, manifest, eerste wijziging | {link:plugin-dev/index.md|Een plugin schrijven} |
-| Elk manifest-veld | {link:plugin-dev/manifest.md|Manifest-velden} |
-| Hooks | {link:plugin-dev/hooks.md|Hooks} |
-| Pagina's en routes | {link:plugin-dev/pages-and-routes.md|Pagina's en routes} |
-| Beheerpagina's | {link:plugin-dev/admin-pages.md|Beheerpagina's} |
-| Sjablonen en resources | {link:plugin-dev/templates-and-assets.md|Sjablonen en resources} |
-| Tabellen en opdrachten | {link:plugin-dev/migrations.md|Migraties en opdrachten} |
-| Site-API | {link:plugin-dev/api.md|Site-API} |
-| Meertalig | {link:plugin-dev/i18n.md|Meertalig} |
-| Publiceren | {link:plugin-dev/release.md|Een plugin publiceren} |
+| Map, manifest, eerste wijziging | {link:plugin-dev/index.nomen|Een plugin schrijven} |
+| Elk manifest-veld | {link:plugin-dev/manifest.nomen|Manifest-velden} |
+| Hooks | {link:plugin-dev/hooks.nomen|Hooks} |
+| Pagina's en routes | {link:plugin-dev/pages-and-routes.nomen|Pagina's en routes} |
+| Beheerpagina's | {link:plugin-dev/admin-pages.nomen|Beheerpagina's} |
+| Sjablonen en resources | {link:plugin-dev/templates-and-assets.nomen|Sjablonen en resources} |
+| Tabellen en opdrachten | {link:plugin-dev/migrations.nomen|Migraties en opdrachten} |
+| Site-API | {link:plugin-dev/api.nomen|Site-API} |
+| Meertalig | {link:plugin-dev/i18n.nomen|Meertalig} |
+| Publiceren | {link:plugin-dev/release.nomen|Een plugin publiceren} |
 ::end
 
-De volledige lijst van hooks staat in {link:hooks/index.md|de hooks-referentie} (die wordt gegenereerd; de CI geeft een fout als een hook uit de code wordt verwijderd zonder dat de documentatie wordt aangepast).
+De volledige lijst van hooks staat in {link:hooks/index.nomen|de hooks-referentie} (die wordt gegenereerd; de CI geeft een fout als een hook uit de code wordt verwijderd zonder dat de documentatie wordt aangepast).
 
 :: Wat je niet moet doen
 

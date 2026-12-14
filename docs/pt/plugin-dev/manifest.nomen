@@ -47,7 +47,7 @@ O manifesto do esqueleto:
 | {code}requires.php{/code} | Array | Extensões PHP necessárias; faltar uma já ignora, ex. {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | Objeto | PSR-4: prefixo de namespace → diretório, relativo à raiz do plugin |
 | {code}boot{/code} | Array | {code}[classe, método]{/code}, chamado uma vez após todos os registros |
-| {code}hooks{/code} | Objeto | Nome do evento → callback, ver {link:hooks.md|Hooks} |
+| {code}hooks{/code} | Objeto | Nome do evento → callback, ver {link:hooks.nomen|Hooks} |
 | {code}nomenCode{/code} | Objeto | Registrar tags / funções / diretivas NomenCode no manifesto |
 | {code}provides{/code} | Objeto | Hooks que você mesmo disparará → descrição; devem começar pelo slug do plugin mais um ponto; ver {link:hooks.md#seus-proprios-hooks|Seus próprios hooks} |
 | {code}specialPages{/code} | Objeto | Páginas {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@ Não é adequado para: consultas ao banco, envio de e-mail, escrita de logs. {co
 ::* {code}access{/code} só tem {code}public{/code} e {code}admin{/code}. {code}admin{/code} exige um administrador conectado; caso contrário, 302 para a página de login ou 403.
 ::* {code}handler{/code} retorna uma string HTML; o núcleo a coloca dentro do invólucro da página especial ({code}templates/special.php{/code}).
 
-Detalhes em {link:pages-and-routes.md|Páginas e rotas}.
+Detalhes em {link:pages-and-routes.nomen|Páginas e rotas}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@ Detalhes em {link:pages-and-routes.md|Páginas e rotas}.
 ::* {code}group{/code} é o nome do grupo da barra lateral; sem ele, a página fica plana ao lado das páginas do núcleo.
 ::* Quanto menor o {code}order{/code}, mais à frente aparece.
 
-Detalhes em {link:admin-pages.md|Páginas de administração}.
+Detalhes em {link:admin-pages.nomen|Páginas de administração}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ Opcional, um pedaço de NomenCode explicando por que esses plugins são necessá
 }
 ::end
 
-{code}message{/code} é escrito como frase-fonte em inglês e passa por {code}t(){/code} antes de renderizar; para traduzir, copie a frase inteira (incluindo a sintaxe {code}{}{/code}) para o {code}i18n/<idioma>.json{/code} próprio do plugin. A sintaxe está em {link:../nomencode.md|NomenCode}.
+{code}message{/code} é escrito como frase-fonte em inglês e passa por {code}t(){/code} antes de renderizar; para traduzir, copie a frase inteira (incluindo a sintaxe {code}{}{/code}) para o {code}i18n/<idioma>.json{/code} próprio do plugin. A sintaxe está em {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ Um plugin pode registrar sua própria sintaxe NomenCode sem tocar no núcleo. De
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:arg|arg}{/code}, callback {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, valores iguais às opções de {code}NomenCode::registerDirective(){/code}; para uso nu, escreva {code}"bare": true{/code}.
 ::* Um callback que retorna uma string é escapado como texto simples; retornar {code}['html' => ...]{/code} o emite tal qual.
-::* Você também pode chamar {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} diretamente em {code}boot{/code}; mesmo efeito. A sintaxe está em {link:../nomencode.md|NomenCode}.
+::* Você também pode chamar {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} diretamente em {code}boot{/code}; mesmo efeito. A sintaxe está em {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* Ordem: migrações → {code}install{/code} (só na primeira vez) → {code}enable{/code}. {code}enable{/code} recebe um argumento dizendo se é a primeira instalação.
 ::* {code}upgrade($from, $to){/code} só é chamado quando a versão do manifesto muda; o {code}$purge{/code} de {code}uninstall($purge){/code} significa que o proprietário do site pediu para limpar a configuração do site.
 ::* Uma exceção em um callback aborta a habilitação / desabilitação; a lista {code}enabled{/code} não é gravada.
-::* Detalhes e reversão em {link:lifecycle.md|Ciclo de vida}.
+::* Detalhes e reversão em {link:lifecycle.nomen|Ciclo de vida}.
 
 :: Erros comuns
 

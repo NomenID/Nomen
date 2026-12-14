@@ -6,14 +6,14 @@ Każda wtyczka jest **osobnym repozytorium, Apache-2.0**, we własnym rytmie wyd
 
 | Wtyczka | Włączona domyślnie | Co robi | Dodatkowe wymagania |
 | --- | --- | --- | --- |
-| [pages](pages.md) | Tak | Dokumentacja w witrynie: pisanie stron Markdown wewnątrz witryny | Brak |
-| [open-platform](open-platform.md) | Tak | Portal deweloperów: pozwól innym samodzielnie tworzyć aplikacje OAuth | Brak |
-| [geoip](geoip.md) | Tak | Wyszukiwanie kraju / lokalizacji po IP | **Musisz samodzielnie zainstalować geoip2 i mmdb** |
-| [totp-qr](totp-qr.md) | Tak | Rysuje kod QR weryfikacji dwustopniowej w przeglądarce | Brak |
-| [search](search.md) | **Nie** | Wyszukiwanie w witrynie | Opcjonalna zewnętrzna wyszukiwarka |
-| [api-code](../api-code.md) | **Nie** | Wiązanie identyfikatora + logowanie kodem przez punkt końcowy HTTP | Punkt końcowy HTTP zdolny wysyłać kody |
-| [quick-central-login](quick-central-login.md) | Nie w pakiecie | Logowanie bez zgody dla aplikacji pierwszej strony | Rdzeń ≥ 1.3.2 |
-| [site-notice](site-notice.md) | Nie w pakiecie | Pasek komunikatu na stronie logowania | Rdzeń ≥ 1.5.0 |
+| [pages](pages.nomen) | Tak | Dokumentacja w witrynie: pisanie stron Markdown wewnątrz witryny | Brak |
+| [open-platform](open-platform.nomen) | Tak | Portal deweloperów: pozwól innym samodzielnie tworzyć aplikacje OAuth | Brak |
+| [geoip](geoip.nomen) | Tak | Wyszukiwanie kraju / lokalizacji po IP | **Musisz samodzielnie zainstalować geoip2 i mmdb** |
+| [totp-qr](totp-qr.nomen) | Tak | Rysuje kod QR weryfikacji dwustopniowej w przeglądarce | Brak |
+| [search](search.nomen) | **Nie** | Wyszukiwanie w witrynie | Opcjonalna zewnętrzna wyszukiwarka |
+| [api-code](../api-code.nomen) | **Nie** | Wiązanie identyfikatora + logowanie kodem przez punkt końcowy HTTP | Punkt końcowy HTTP zdolny wysyłać kody |
+| [quick-central-login](quick-central-login.nomen) | Nie w pakiecie | Logowanie bez zgody dla aplikacji pierwszej strony | Rdzeń ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | Nie w pakiecie | Pasek komunikatu na stronie logowania | Rdzeń ≥ 1.5.0 |
 
 ## Instalacja wtyczki spoza pakietu
 

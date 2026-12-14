@@ -24,8 +24,8 @@
 :: מאיפה המשימות מגיעות
 
 ::* ליבה: {code}core.tick{/code}, פעם בדקה, לא עושה כלום בעצמה — ה-{code}last_run_at{/code} שלה הוא אות הבריאות של cron.
-::* ליבה: {code}update.check{/code} נקרא כל שעה, אבל האם הוא באמת בודק נקבע על ידי {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) ב-{link:auto-update.md|עדכון אוטומטי}; כשמתג לוח הניהול כבוי הוא רק בודק ולא מתקין.
-::* תוספים: רושמים hook {code}schedule.tasks{/code}; ראו {link:../hooks/index.md|עיון בהוקים}.
+::* ליבה: {code}update.check{/code} נקרא כל שעה, אבל האם הוא באמת בודק נקבע על ידי {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) ב-{link:auto-update.nomen|עדכון אוטומטי}; כשמתג לוח הניהול כבוי הוא רק בודק ולא מתקין.
+::* תוספים: רושמים hook {code}schedule.tasks{/code}; ראו {link:../hooks/index.nomen|עיון בהוקים}.
 
 מזהי המשימות מכילים נקודות ({code}pages.sitemap{/code}); לאותו מזהה, הראשון שנרשם מנצח, ומשימות הליבה לא יכולות להידחק על ידי תוספים.
 
@@ -54,5 +54,5 @@ php bin/nomen schedule list
 
 :: היחס לתור הדואר
 
-שליחות חוזרת של הודעות דוא״ל עדיין עוברת דרך התהליך הקבוע {code}scripts/mail-drain.php{/code} (ראו את החלק „דוא״ל“ ב-{link:../install.md|תיעוד ההתקנה}),
+שליחות חוזרת של הודעות דוא״ל עדיין עוברת דרך התהליך הקבוע {code}scripts/mail-drain.php{/code} (ראו את החלק „דוא״ל“ ב-{link:../install.nomen|תיעוד ההתקנה}),
 לא במתזמן הזה.

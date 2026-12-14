@@ -33,5 +33,5 @@
 
 :: 詳細
 
-データテーブル、ルート一覧、落とし穴: {link:plugins/open-platform.md|公式プラグイン / Open Platform} を参照。
-連携側がこれらのアプリでどうアイデンティティを取得するか: {link:oidc.md|OpenID Connect} を参照。
+データテーブル、ルート一覧、落とし穴: {link:plugins/open-platform.nomen|公式プラグイン / Open Platform} を参照。
+連携側がこれらのアプリでどうアイデンティティを取得するか: {link:oidc.nomen|OpenID Connect} を参照。

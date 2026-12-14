@@ -167,7 +167,7 @@ Plugins::script('example', 'example.js');
 
 1. Registrare una rotta propria per servire file (quando serve un controllo dei permessi, oppure il file non sta sotto `assets/`). Il `/plugin-assets/` del core serve solo i tipi in whitelist (css, js, immagini, font, json); il percorso non può uscire da `assets/`.
 
-Dettagli in [Template e risorse](templates-and-assets.md).
+Dettagli in [Template e risorse](templates-and-assets.nomen).
 
 ## Un esempio completo
 

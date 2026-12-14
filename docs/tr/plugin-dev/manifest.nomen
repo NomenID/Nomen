@@ -47,7 +47,7 @@ Skeleton (iskelet) eklentisinin manifesti:
 | {code}requires.php{/code} | Dizi | Gerekli PHP uzantıları; biri eksikse atlanır, örn. {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | Nesne | PSR-4: ad alanı öneki → dizin, eklenti köküne göre |
 | {code}boot{/code} | Dizi | {code}[sınıf, yöntem]{/code}, tüm kayıtlar tamamlandıktan sonra bir kez çağrılır |
-| {code}hooks{/code} | Nesne | Olay adı → geri çağırma, bkz. {link:hooks.md|Hook'lar} |
+| {code}hooks{/code} | Nesne | Olay adı → geri çağırma, bkz. {link:hooks.nomen|Hook'lar} |
 | {code}nomenCode{/code} | Nesne | Manifest içinde NomenCode etiketlerini / fonksiyonlarını / direktiflerini kaydetme |
 | {code}provides{/code} | Nesne | Kendi tetikleyeceğiniz hook'lar → açıklama; eklenti slug'ı artı nokta ile başlamalı; bkz. {link:hooks.md#kendi-hooklariniz|Kendi hook'larınız} |
 | {code}specialPages{/code} | Nesne | {code}/special/<slug>{/code} sayfaları |
@@ -116,7 +116,7 @@ Kayıt sırası: {code}autoload{/code} → {code}hooks{/code} → {code}provides
 ::* {code}access{/code} yalnızca {code}public{/code} ve {code}admin{/code} olur. {code}admin{/code} oturum açmış bir yönetici gerektirir; aksi halde oturum açma sayfasına 302 veya 403.
 ::* {code}handler{/code} bir HTML dizesi döndürür; çekirdek bunu özel sayfanın kabuğuna koyar ({code}templates/special.php{/code}).
 
-Ayrıntılar: {link:pages-and-routes.md|Sayfalar ve rotalar}.
+Ayrıntılar: {link:pages-and-routes.nomen|Sayfalar ve rotalar}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@ Ayrıntılar: {link:pages-and-routes.md|Sayfalar ve rotalar}.
 ::* {code}group{/code} kenar çubuğu grup adıdır; yazılmazsa sayfa çekirdek sayfalarının yanında düz durur.
 ::* {code}order{/code} küçüldükçe sayfa daha önde görünür.
 
-Ayrıntılar: {link:admin-pages.md|Yönetim sayfaları}.
+Ayrıntılar: {link:admin-pages.nomen|Yönetim sayfaları}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ Gerçek rotalar yine {code}boot{/code} içinde {code}Plugins::route(){/code} ile
 }
 ::end
 
-{code}message{/code} İngilizce kaynak cümle olarak yazılır ve render öncesinde {code}t(){/code} işlevinden geçer; çevirmek için cümlenin tamamını ({code}{}{/code} sözdizimi dahil) eklentinin kendi {code}i18n/<dil>.json{/code} dosyasına kopyalayın. Sözdizimi için bkz. {link:../nomencode.md|NomenCode}.
+{code}message{/code} İngilizce kaynak cümle olarak yazılır ve render öncesinde {code}t(){/code} işlevinden geçer; çevirmek için cümlenin tamamını ({code}{}{/code} sözdizimi dahil) eklentinin kendi {code}i18n/<dil>.json{/code} dosyasına kopyalayın. Sözdizimi için bkz. {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ Bir eklenti, çekirdeğe dokunmadan kendi NomenCode sözdizimini kaydedebilir. K
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:arg|arg}{/code}, geri çağırma {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, değerler {code}NomenCode::registerDirective(){/code} seçenekleriyle aynı; çıplak kullanım için {code}"bare": true{/code} yazın.
 ::* Dize döndüren geri çağırma düz metin olarak kaçışlanır; {code}['html' => ...]{/code} döndürmek onu olduğu gibi çıkarır.
-::* {code}boot{/code} içinde {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} işlevlerini doğrudan çağırabilirsiniz; etkisi aynı. Sözdizimi için bkz. {link:../nomencode.md|NomenCode}.
+::* {code}boot{/code} içinde {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} işlevlerini doğrudan çağırabilirsiniz; etkisi aynı. Sözdizimi için bkz. {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* Sıra: geçişler (migration) → {code}install{/code} (yalnızca ilk kez) → {code}enable{/code}. {code}enable{/code} ilk kurulum olup olmadığını söyleyen bir argüman alır.
 ::* {code}upgrade($from, $to){/code} yalnızca manifest sürüm numarası değiştiğinde çağrılır; {code}uninstall($purge){/code} içindeki {code}$purge{/code}, site sahibinin site yapılandırmasının temizlenmesini istediği anlamına gelir.
 ::* Bir geri çağırma istisna fırlatırsa etkinleştirme / devre dışı bırakma durur; {code}enabled{/code} listesi yazılmaz.
-::* Ayrıntılar ve geri alma: {link:lifecycle.md|Yaşam döngüsü}.
+::* Ayrıntılar ve geri alma: {link:lifecycle.nomen|Yaşam döngüsü}.
 
 :: Sık karşılaşılan hatalar
 

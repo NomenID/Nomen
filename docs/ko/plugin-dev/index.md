@@ -98,7 +98,7 @@ public static function renderStatus(): string
 
 ## 7. 하지 말아야 할 일
 
-- **코어 테이블을 ALTER하지 마세요.** 코어 테이블 구조는 플러그인 API가 아니며 업그레이드 때 바뀝니다. 데이터를 저장하려면 플러그인 자신의 테이블을 사용하세요( [마이그레이션과 명령](migrations.md) 참조).
+- **코어 테이블을 ALTER하지 마세요.** 코어 테이블 구조는 플러그인 API가 아니며 업그레이드 때 바뀝니다. 데이터를 저장하려면 플러그인 자신의 테이블을 사용하세요( [마이그레이션과 명령](migrations.nomen) 참조).
 - **`vendor/`를 플러그인 디렉터리에 넣지 마세요.** 의존성은 프로젝트 루트에 설치하고 플러그인은 오토로더를 그대로 사용합니다.
 - **비밀키, 토큰, 비밀번호를 `ActivityLog`나 알림 본문에 적지 마세요.** 관리자 영역과 CSV 내보내기 둘 다 그것들을 내보냅니다.
 - **플러그인은 전체 권한 PHP로 실행됩니다**. 사이트 코드와 같은 권한입니다. 신뢰하는 플러그인만 설치하세요.
@@ -107,15 +107,15 @@ public static function renderStatus(): string
 
 | 보고 싶은 것 | 어디로 |
 | --- | --- |
-| `plugin.json`의 각 필드 | [매니페스트 필드](manifest.md) |
-| 설명 작성, 문법 등록 | [NomenCode](../nomencode.md) |
-| 훅을 걸어 동작 바꾸기 | [훅](hooks.md) |
-| 페이지, 라우트, 공개 진입점 추가 | [페이지와 라우트](pages-and-routes.md) |
-| 관리 페이지 추가 | [관리 페이지](admin-pages.md) |
-| 프런트엔드 페이지에 UI 달기 | [프런트엔드 슬롯](ui-slots.md) |
-| 템플릿과 정적 리소스 | [템플릿과 리소스](templates-and-assets.md) |
-| 테이블 생성, 마이그레이션 실행, 명령 등록 | [마이그레이션과 명령](migrations.md) |
-| 활성화, 비활성화, 제거, 업그레이드 | [라이프사이클](lifecycle.md) |
-| `/nomen-api`에 모듈 추가 | [사이트 API](api.md) |
-| 다국어 | [다국어](i18n.md) |
-| 릴리스 | [릴리스](release.md) |
+| `plugin.json`의 각 필드 | [매니페스트 필드](manifest.nomen) |
+| 설명 작성, 문법 등록 | [NomenCode](../nomencode.nomen) |
+| 훅을 걸어 동작 바꾸기 | [훅](hooks.nomen) |
+| 페이지, 라우트, 공개 진입점 추가 | [페이지와 라우트](pages-and-routes.nomen) |
+| 관리 페이지 추가 | [관리 페이지](admin-pages.nomen) |
+| 프런트엔드 페이지에 UI 달기 | [프런트엔드 슬롯](ui-slots.nomen) |
+| 템플릿과 정적 리소스 | [템플릿과 리소스](templates-and-assets.nomen) |
+| 테이블 생성, 마이그레이션 실행, 명령 등록 | [마이그레이션과 명령](migrations.nomen) |
+| 활성화, 비활성화, 제거, 업그레이드 | [라이프사이클](lifecycle.nomen) |
+| `/nomen-api`에 모듈 추가 | [사이트 API](api.nomen) |
+| 다국어 | [다국어](i18n.nomen) |
+| 릴리스 | [릴리스](release.nomen) |

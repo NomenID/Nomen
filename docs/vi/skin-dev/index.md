@@ -73,7 +73,7 @@ Màu sắc nên chỉnh qua biến CSS, đừng đổi từng màu một:
 }
 ```
 
-Tên biến theo đúng trong core `public/css/style.css` (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` v.v.; danh sách đầy đủ ở [Tài nguyên tĩnh](assets.md)). **Đừng sửa tệp CSS của core** — chúng dùng chung cho mọi skin.
+Tên biến theo đúng trong core `public/css/style.css` (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` v.v.; danh sách đầy đủ ở [Tài nguyên tĩnh](assets.nomen)). **Đừng sửa tệp CSS của core** — chúng dùng chung cho mọi skin.
 
 ## 5. Kiểm tra
 
@@ -87,7 +87,7 @@ Tên biến theo đúng trong core `public/css/style.css` (`--color-bg` / `--col
 
 | Muốn xem gì | Đi đâu |
 | --- | --- |
-| Trong bố cục nên gọi những hook nào, có những biến nào | [Bố cục](layouts.md) |
-| Thứ tự tìm kiếm khi ghi đè template | [Ghi đè template](templates.md) |
-| Đặt CSS / JS ở đâu, địa chỉ tài nguyên được sinh ra thế nào | [Tài nguyên tĩnh](assets.md) |
-| Quy tắc phát hành phiên bản và kích hoạt | [Phát hành](release.md) |
+| Trong bố cục nên gọi những hook nào, có những biến nào | [Bố cục](layouts.nomen) |
+| Thứ tự tìm kiếm khi ghi đè template | [Ghi đè template](templates.nomen) |
+| Đặt CSS / JS ở đâu, địa chỉ tài nguyên được sinh ra thế nào | [Tài nguyên tĩnh](assets.nomen) |
+| Quy tắc phát hành phiên bản và kích hoạt | [Phát hành](release.nomen) |

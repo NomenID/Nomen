@@ -36,4 +36,4 @@ Plugin nằm trong {code}enabled{/code} theo mặc định. Đặt mmdb vào {co
 
 :: Chi tiết
 
-Phiên bản phụ thuộc, cập nhật mmdb, IP thật sau CDN, lưu ý về quyền riêng tư: xem {link:plugins/geoip.md|plugin chính thức / GeoIP}.
+Phiên bản phụ thuộc, cập nhật mmdb, IP thật sau CDN, lưu ý về quyền riêng tư: xem {link:plugins/geoip.nomen|plugin chính thức / GeoIP}.

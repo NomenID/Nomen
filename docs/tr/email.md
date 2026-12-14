@@ -2,7 +2,7 @@
 
 E-postanın iki kullanım amacı vardır: **hesapla ilgili** (etkinleştirme, kurtarma, iki faktörlü doğrulama kodu) ve **site içi bildirimlerin e-posta kopyaları**. SMTP yapılandırılmamışsa ikisi de sessizce atlanır——işlev bozuk değildir, sadece kullanıcı almaz.
 
-SMTP'nin nasıl yapılandırılacağı ve SPF/DKIM'in nasıl ayarlanacağı için [E-posta (SMTP)](integrate/smtp.md) bölümüne bakın. Bu sayfa sitenin dahili e-posta ve bildirim mekanizmasını anlatır.
+SMTP'nin nasıl yapılandırılacağı ve SPF/DKIM'in nasıl ayarlanacağı için [E-posta (SMTP)](integrate/smtp.nomen) bölümüne bakın. Bu sayfa sitenin dahili e-posta ve bildirim mekanizmasını anlatır.
 
 ## E-posta şablonları
 
@@ -64,7 +64,7 @@ Almak istemediğiniz alan adlarını ekleyin:
 
 1. `.env` / `installed.php` içindeki `smtp.host` boş mu kontrol edin.
 1. Hata günlüğünde `SMTP` veya `mail` arayın, bağlantı sonucunu ve hata kodunu inceleyin.
-1. `swaks` ile komut satırından tek başına bir kez deneyin (komut [SMTP](integrate/smtp.md) içindedir).
+1. `swaks` ile komut satırından tek başına bir kez deneyin (komut [SMTP](integrate/smtp.nomen) içindedir).
 1. Alıcı spam kutusuna mı düşüyor? SPF / DKIM / DMARC'ı kontrol edin.
 
 **Sayfa her zaman「Gönderildi」gösterir**, gerçekten gönderilip gönderilmediğinden bağımsız olarak——bu, e-postanın var olup olmadığının「gönderim başarısı」ile tespit edilmesini önlemek içindir. Bu yüzden yalnızca günlüklerden anlaşılabilir.

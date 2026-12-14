@@ -167,7 +167,7 @@ Plugins::script('example', 'example.js');
 
 1. Eine eigene Route registrieren, um Dateien auszuliefern (wenn eine Berechtigungsprüfung nötig ist oder die Datei nicht unter `assets/` liegt). Der `/plugin-assets/` des Kerns liefert nur Whitelist-Typen aus (css, js, Bilder, Fonts, json); der Pfad darf `assets/` nicht verlassen.
 
-Details siehe [Vorlagen und Ressourcen](templates-and-assets.md).
+Details siehe [Vorlagen und Ressourcen](templates-and-assets.nomen).
 
 ## Ein vollständiges Beispiel
 

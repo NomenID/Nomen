@@ -80,7 +80,7 @@ return [
 ::end
 
 أسماء المتغيرات تتبع تلك الموجودة في {code}public/css/style.css{/code} بالنواة ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} وغيرها؛ القائمة الكاملة في {link:assets.md|الملفات الثابتة}). {b}لا تعدّل ملفات CSS الخاصة بالنواة{/b}، فكل المظاهر تتشاركها.
+{code}--color-border{/code} / {code}--color-primary{/code} وغيرها؛ القائمة الكاملة في {link:assets.nomen|الملفات الثابتة}). {b}لا تعدّل ملفات CSS الخاصة بالنواة{/b}، فكل المظاهر تتشاركها.
 
 :: 5. التحقق
 
@@ -95,8 +95,8 @@ return [
 ::table
 | ما تريد أن تراه | إلى أين |
 | --- | --- |
-| أي خطافات تستدعيها في التخطيطات، وما المتغيرات الموجودة | {link:layouts.md|التخطيطات} |
-| ترتيب البحث عند تراكب القوالب | {link:templates.md|تراكب القوالب} |
-| أين توضع CSS / JS، وكيف تُنشأ عناوين الموارد | {link:assets.md|الملفات الثابتة} |
-| قواعد النشر والتفعيل | {link:release.md|النشر} |
+| أي خطافات تستدعيها في التخطيطات، وما المتغيرات الموجودة | {link:layouts.nomen|التخطيطات} |
+| ترتيب البحث عند تراكب القوالب | {link:templates.nomen|تراكب القوالب} |
+| أين توضع CSS / JS، وكيف تُنشأ عناوين الموارد | {link:assets.nomen|الملفات الثابتة} |
+| قواعد النشر والتفعيل | {link:release.nomen|النشر} |
 ::end

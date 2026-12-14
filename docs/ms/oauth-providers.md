@@ -27,7 +27,7 @@ Panel admin → «Kaedah Log Masuk» → Tambah:
 }
 ```
 
-Maksud medan boleh dilihat dalam [Menyambung Pembekal Identiti Luaran](integrate/oauth-provider.md).
+Maksud medan boleh dilihat dalam [Menyambung Pembekal Identiti Luaran](integrate/oauth-provider.nomen).
 
 **URL panggilan balik (callback) adalah tetap**: `https://你的站点/auth/<slug>/callback` — ia dipaparkan secara langsung dalam borang admin dengan butang salin. Apabila diisi ke dalam panel pembekal, ia mesti sama tepat bait demi bait.
 

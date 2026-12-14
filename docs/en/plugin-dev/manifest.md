@@ -45,7 +45,7 @@ The skeleton's manifest:
 | `requires.php` | Array | Required PHP extensions; missing one skips the plugin, e.g. `["curl", "fileinfo"]` |
 | `autoload` | Object | PSR-4: namespace prefix → directory, relative to the plugin root |
 | `boot` | Array | `[class, method]`, called once after all registrations |
-| `hooks` | Object | Event name → callback, see [Hooks](hooks.md) |
+| `hooks` | Object | Event name → callback, see [Hooks](hooks.nomen) |
 | `nomenCode` | Object | Register NomenCode tags / functions / directives in the manifest |
 | `provides` | Object | Hooks you will fire → description; must start with the plugin slug plus a dot; see [Your own hooks](hooks.md#hooks-of-your-own) |
 | `specialPages` | Object | `/special/<slug>` pages |
@@ -113,7 +113,7 @@ Not right for: database queries, sending mail, writing logs. `boot` runs on ever
 - `access` is only `public` or `admin`. `admin` requires a signed-in administrator; otherwise it's a 302 to the sign-in page or a 403.
 - `handler` returns an HTML string; the core puts it inside the special-page shell (`templates/special.php`).
 
-Details in [Pages and routes](pages-and-routes.md).
+Details in [Pages and routes](pages-and-routes.nomen).
 
 ## adminPages
 
@@ -134,7 +134,7 @@ Details in [Pages and routes](pages-and-routes.md).
 - `group` is the sidebar group name; omit it to keep the page flat alongside core pages.
 - A smaller `order` appears earlier.
 
-Details in [Admin pages](admin-pages.md).
+Details in [Admin pages](admin-pages.nomen).
 
 ## mounts
 
@@ -190,7 +190,7 @@ Optional, a piece of NomenCode explaining why these plugins are needed. The admi
 }
 ```
 
-`message` is written as an English source sentence and passes `t()` before rendering; to translate it, copy the whole sentence (including the `{}` syntax) into the plugin's own `i18n/<language>.json`. See [NomenCode](../nomencode.md) for the syntax.
+`message` is written as an English source sentence and passes `t()` before rendering; to translate it, copy the whole sentence (including the `{}` syntax) into the plugin's own `i18n/<language>.json`. See [NomenCode](../nomencode.nomen) for the syntax.
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ A plugin can register its own NomenCode syntax without touching the core. Once i
 - `functions`: `{references}` / `{references:arg|arg}`, callback `($args, $context)`.
 - `directives`: `@cite|...`, values same as `NomenCode::registerDirective()` options; write `"bare": true` to allow bare use.
 - A callback returning a string has it escaped as plain text; returning `['html' => ...]` outputs it verbatim.
-- You can also call `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` directly in `boot`; same effect. See [NomenCode](../nomencode.md) for the syntax.
+- You can also call `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` directly in `boot`; same effect. See [NomenCode](../nomencode.nomen) for the syntax.
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - Order: migrations → `install` (first time only) → `enable`. `enable` receives an argument telling whether it's the first install.
 - `upgrade($from, $to)` is only called when the manifest version changed; `uninstall($purge)`'s `$purge` means the site owner asked to clear the site config.
 - An exception in a callback aborts the enable / disable; the `enabled` list isn't written.
-- Details and rollback in [Lifecycle](lifecycle.md).
+- Details and rollback in [Lifecycle](lifecycle.nomen).
 
 ## Common mistakes
 

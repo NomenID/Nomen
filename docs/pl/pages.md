@@ -49,4 +49,4 @@ Dwie tabele, które wtyczka tworzy sama (`CREATE TABLE IF NOT EXISTS`, bez uruch
 
 ## Szczegółowe wyjaśnienia
 
-Lista adresów, szczegóły importu, granica między szablonami a skórkami oraz ograniczenia możliwości Markdown: zobacz [Oficjalna wtyczka / Pages](plugins/pages.md).
+Lista adresów, szczegóły importu, granica między szablonami a skórkami oraz ograniczenia możliwości Markdown: zobacz [Oficjalna wtyczka / Pages](plugins/pages.nomen).

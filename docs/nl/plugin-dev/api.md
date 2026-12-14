@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-Zonder modus voor URL-rewriting is het pad `/index.php?page=nomen-api&action=...` (zie [modus zonder URL-rewriting](../config.md)).
+Zonder modus voor URL-rewriting is het pad `/index.php?page=nomen-api&action=...` (zie [modus zonder URL-rewriting](../config.nomen)).
 
 ## Checklist
 

@@ -24,7 +24,7 @@
 プラグインページは {code}adminPages{/code} または {code}Admin::page(){/code} で登録され、メニューの文言とグループはプラグインが指定します。
 
 メニューは対応する能力があるときだけ表示されます（たとえば {code}users.manage{/code} がなければ「ユーザー」が見えない）。ただし本当の遮断は API 側にあります。各
-{code}/api/admin/*{/code} には専用の {code}can:<能力>{/code} ミドルウェアが付いています。詳細は {link:internals/permissions.md|権限モデル} を参照。
+{code}/api/admin/*{/code} には専用の {code}can:<能力>{/code} ミドルウェアが付いています。詳細は {link:internals/permissions.nomen|権限モデル} を参照。
 
 :: 権限ページ
 
@@ -92,7 +92,7 @@
 
 審査ページでは、ユーザーが入力した情報、証明資料、データベースとの突き合わせ結果、アカウントの現在利用可能な要素が確認できます。承認後、ワンタイムリンクが送信されます。
 
-詳細は {link:recovery.md|アカウント復旧} を参照。
+詳細は {link:recovery.nomen|アカウント復旧} を参照。
 
 :: 盲点
 

@@ -34,4 +34,4 @@ Plugin aktif di `enabled` secara bawaan. Letakkan mmdb di `data/`, **bukan di `p
 
 ## Detail
 
-Versi dependensi, pembaruan mmdb, IP asli di balik CDN, catatan privasi: lihat [plugin resmi / GeoIP](plugins/geoip.md).
+Versi dependensi, pembaruan mmdb, IP asli di balik CDN, catatan privasi: lihat [plugin resmi / GeoIP](plugins/geoip.nomen).

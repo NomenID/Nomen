@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 {code}db{/code} 不需要建索引。{code}--fresh{/code} 有窗口期（先清后填），大站怎么做到零中断见
-{link:integrate/search-backends.md|搜索后端}。
+{link:integrate/search-backends.nomen|搜索后端}。
 
 :: 接口
 
@@ -54,5 +54,5 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 :: 详细说明
 
-配置项、缓存、中文分词、重建窗口期：见 {link:plugins/search.md|官方插件 / Search} 和
-{link:integrate/search-backends.md|搜索后端}。
+配置项、缓存、中文分词、重建窗口期：见 {link:plugins/search.nomen|官方插件 / Search} 和
+{link:integrate/search-backends.nomen|搜索后端}。

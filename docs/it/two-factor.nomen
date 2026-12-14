@@ -77,7 +77,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 ::* Ogni codice è utilizzabile una sola volta; a uso avvenuto viene scritto {code}used_at{/code}.
 ::* Sia la generazione sia l'eliminazione richiedono l'inserimento della password; in modalità recupero account viene saltato (la vecchia password è proprio il problema).
 
-I codici di recupero sono {b}solo un secondo fattore per l'accesso{/b}, non il recupero dell'account. Quando un account è del tutto irraggiungibile, si usa {link:recovery.md|Recupero dell'account}.
+I codici di recupero sono {b}solo un secondo fattore per l'accesso{/b}, non il recupero dell'account. Quando un account è del tutto irraggiungibile, si usa {link:recovery.nomen|Recupero dell'account}.
 
 :: Sessioni in attesa
 

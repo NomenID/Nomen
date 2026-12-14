@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-本機沒偽靜態時路徑是 `/index.php?page=nomen-api&action=...`（見 [無偽靜態模式](../config.md)）。
+本機沒偽靜態時路徑是 `/index.php?page=nomen-api&action=...`（見 [無偽靜態模式](../config.nomen)）。
 
 ## 檢查清單
 

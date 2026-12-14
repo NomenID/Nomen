@@ -1,6 +1,6 @@
 <h1>보안 정책</h1>
 
-이 페이지는 "출고 시 기본 설정 중 보안과 관련된 것, 만져서는 안 되는 것"을 다룹니다. 배포 수준의 사항(nginx, 권한, 백업)은 [리버스 프록시](integrate/reverse-proxy.md) 및 [백업 및 복원](integrate/backup-restore.md)에 있습니다.
+이 페이지는 "출고 시 기본 설정 중 보안과 관련된 것, 만져서는 안 되는 것"을 다룹니다. 배포 수준의 사항(nginx, 권한, 백업)은 [리버스 프록시](integrate/reverse-proxy.nomen) 및 [백업 및 복원](integrate/backup-restore.nomen)에 있습니다.
 
 ## 비밀번호 해싱
 

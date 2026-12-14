@@ -73,7 +73,7 @@ Les couleurs se règlent par variables CSS, pas une à une :
 }
 ```
 
-Les noms de variables suivent ceux du cœur dans `public/css/style.css` (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary`, etc. ; la liste complète figure dans [Ressources statiques](assets.md)). **Ne modifie pas les fichiers CSS du cœur** : tous les skins les partagent.
+Les noms de variables suivent ceux du cœur dans `public/css/style.css` (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary`, etc. ; la liste complète figure dans [Ressources statiques](assets.nomen)). **Ne modifie pas les fichiers CSS du cœur** : tous les skins les partagent.
 
 ## 5. Vérification
 
@@ -87,7 +87,7 @@ Les noms de variables suivent ceux du cœur dans `public/css/style.css` (`--colo
 
 | Ce que tu veux voir | Où |
 | --- | --- |
-| Quels hooks régler dans les layouts, quelles variables existent | [Layouts](layouts.md) |
-| L'ordre de recherche des surcharges de templates | [Surcharge de templates](templates.md) |
-| Où vont les CSS / JS, comment sont générées les URL de ressources | [Ressources statiques](assets.md) |
-| Les règles de publication et d'activation | [Publication](release.md) |
+| Quels hooks régler dans les layouts, quelles variables existent | [Layouts](layouts.nomen) |
+| L'ordre de recherche des surcharges de templates | [Surcharge de templates](templates.nomen) |
+| Où vont les CSS / JS, comment sont générées les URL de ressources | [Ressources statiques](assets.nomen) |
+| Les règles de publication et d'activation | [Publication](release.nomen) |

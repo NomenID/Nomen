@@ -83,7 +83,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | `admin.*` | `/api/admin/*` के डेटा लौटाने से पहले |
 | `meta.tags` | head में meta इकट्ठा हो जाने के बाद |
 
-पूरी सूची के लिए देखें [हुक संदर्भ](../hooks/index.md)।
+पूरी सूची के लिए देखें [हुक संदर्भ](../hooks/index.nomen)।
 
 ## समस्या जाँचने का क्रम
 

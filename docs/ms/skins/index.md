@@ -4,8 +4,8 @@ Semuanya repositori bebas berlesen Apache-2.0. `nomen-2026` disertakan dalam pak
 
 | Skin | Peranan | Pemasangan |
 | --- | --- | --- |
-| [nomen-2026](nomen-2026.md) | Skin lalai: latar langit berbintang, halaman pengesahan gaya kad | Disertakan dalam pakej |
-| [nomen-ssr](nomen-ssr.md) | Ringan: tanpa langit berbintang, output PHP tulen, membaca lajur sempit | Pemasangan manual |
+| [nomen-2026](nomen-2026.nomen) | Skin lalai: latar langit berbintang, halaman pengesahan gaya kad | Disertakan dalam pakej |
+| [nomen-ssr](nomen-ssr.nomen) | Ringan: tanpa langit berbintang, output PHP tulen, membaca lajur sempit | Pemasangan manual |
 
 Pemasangan `nomen-ssr`: clone ke `skins/nomen-ssr/`, kemudian tambah `nomen-ssr` ke `enabled` dalam `config/skins.php`.
 
@@ -40,4 +40,4 @@ Semua gaya menggunakan semula `public/css/style.css` teras; skin itu sendiri tid
 
 ## Menulis skin sendiri
 
-Lihat [Menulis skin](../skin-dev/index.md) dan repositori rangka [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).
+Lihat [Menulis skin](../skin-dev/index.nomen) dan repositori rangka [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).

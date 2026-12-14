@@ -24,7 +24,7 @@ a powłoka wstawia je do panelu.
 Strony wtyczek rejestruje się przez {code}adminPages{/code} lub {code}Admin::page(){/code}; tekst menu i grupę podaje wtyczka.
 
 Menu pojawia się tylko wtedy, gdy istnieje odpowiadająca możliwość (np. bez {code}users.manage{/code} nie zobaczysz „Użytkownicy”), ale prawdziwa blokada siedzi na API: każdy
-{code}/api/admin/*{/code} ma własny middleware {code}can:<能力>{/code}. Szczegóły w {link:internals/permissions.md|Model uprawnień}.
+{code}/api/admin/*{/code} ma własny middleware {code}can:<能力>{/code}. Szczegóły w {link:internals/permissions.nomen|Model uprawnień}.
 
 :: Strona uprawnień
 
@@ -92,7 +92,7 @@ Zmiany działają od razu (zapisywane w {code}site_settings{/code}; następne ż
 
 Na stronie weryfikacji widać dane wypełnione przez użytkownika, dowody, wynik porównania z bazą i czynniki aktualnie dostępne na koncie. Po zatwierdzeniu wysyłany jest jednorazowy link.
 
-Szczegóły w {link:recovery.md|Odzyskiwanie konta}.
+Szczegóły w {link:recovery.nomen|Odzyskiwanie konta}.
 
 :: Ślepe punkty
 

@@ -80,7 +80,7 @@ return [
 ::end
 
 نام متغیرها باید مطابق آن‌هایی باشد که در {code}public/css/style.css{/code} هسته هست ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} و غیره؛ فهرست کامل در {link:assets.md|منابع استاتیک} است). {b}فایل‌های CSS هسته را تغییر نده{/b}؛ همه‌ی اسکین‌ها از آن‌ها استفاده مشترک می‌کنند.
+{code}--color-border{/code} / {code}--color-primary{/code} و غیره؛ فهرست کامل در {link:assets.nomen|منابع استاتیک} است). {b}فایل‌های CSS هسته را تغییر نده{/b}؛ همه‌ی اسکین‌ها از آن‌ها استفاده مشترک می‌کنند.
 
 :: ۵. بررسی
 
@@ -95,8 +95,8 @@ return [
 ::table
 | چه چیزی می‌خواهی ببینی | کجا |
 | --- | --- |
-| در چیدمان‌ها کدام هوک‌ها را صدا بزنی، چه متغیرهایی هست | {link:layouts.md|چیدمان‌ها} |
-| ترتیب جستجو برای بازنویسی قالب‌ها | {link:templates.md|بازنویسی قالب‌ها} |
-| CSS / JS کجا بگذاریم، URL منابع چطور ساخته می‌شود | {link:assets.md|منابع استاتیک} |
-| قوانین انتشار و فعال‌سازی | {link:release.md|انتشار} |
+| در چیدمان‌ها کدام هوک‌ها را صدا بزنی، چه متغیرهایی هست | {link:layouts.nomen|چیدمان‌ها} |
+| ترتیب جستجو برای بازنویسی قالب‌ها | {link:templates.nomen|بازنویسی قالب‌ها} |
+| CSS / JS کجا بگذاریم، URL منابع چطور ساخته می‌شود | {link:assets.nomen|منابع استاتیک} |
+| قوانین انتشار و فعال‌سازی | {link:release.nomen|انتشار} |
 ::end

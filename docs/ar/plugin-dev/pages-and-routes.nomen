@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# أن تسجل مسارًا خاصًا بك لإرسال الملفات (عند الحاجة إلى التحقق من الصلاحيات، أو عندما لا يكون الملف داخل {code}assets/{/code}). مسار {code}/plugin-assets/{/code} الخاص بالنواة يرسل فقط أنواع القائمة البيضاء
    (css و js والصور والخطوط و json)، ولا يمكن للمسار الخروج من {code}assets/{/code}.
 
-التفاصيل في {link:templates-and-assets.md|القالب والموارد}.
+التفاصيل في {link:templates-and-assets.nomen|القالب والموارد}.
 
 :: مثال كامل
 

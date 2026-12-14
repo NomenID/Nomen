@@ -73,7 +73,7 @@ Farben stellst du über CSS-Variablen um, nicht Stelle für Stelle:
 }
 ```
 
-Die Variablennamen richten sich nach denen in `public/css/style.css` des Kerns (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` usw.; die vollständige Liste steht in [Statische Ressourcen](assets.md)). **Ändere keine Kern-CSS-Dateien** – die teilen sich alle Skins.
+Die Variablennamen richten sich nach denen in `public/css/style.css` des Kerns (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` usw.; die vollständige Liste steht in [Statische Ressourcen](assets.nomen)). **Ändere keine Kern-CSS-Dateien** – die teilen sich alle Skins.
 
 ## 5. Verifizieren
 
@@ -87,7 +87,7 @@ Die Variablennamen richten sich nach denen in `public/css/style.css` des Kerns (
 
 | Was du wissen willst | Wohin |
 | --- | --- |
-| Welche Hooks du in Layouts ansprechen solltest, welche Variablen es gibt | [Layouts](layouts.md) |
-| Die Suchreihenfolge beim Überschreiben von Templates | [Template-Überschreibungen](templates.md) |
-| Wohin CSS / JS gehören, wie Asset-URLs erzeugt werden | [Statische Ressourcen](assets.md) |
-| Die Regeln für Veröffentlichung und Aktivierung | [Veröffentlichung](release.md) |
+| Welche Hooks du in Layouts ansprechen solltest, welche Variablen es gibt | [Layouts](layouts.nomen) |
+| Die Suchreihenfolge beim Überschreiben von Templates | [Template-Überschreibungen](templates.nomen) |
+| Wohin CSS / JS gehören, wie Asset-URLs erzeugt werden | [Statische Ressourcen](assets.nomen) |
+| Die Regeln für Veröffentlichung und Aktivierung | [Veröffentlichung](release.nomen) |

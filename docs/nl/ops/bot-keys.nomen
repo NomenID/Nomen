@@ -17,7 +17,7 @@ Dit is een optionele functie, standaard uitgeschakeld. Zo schakel je hem in: voe
 
 De webpagina's voor uitgifte en beheer van sleutels vereisen dat {code}features.botkeys{/code} aan staat; om een OAuth-app sleutels aan gebruikers te laten uitgeven, moet {code}bot.keys{/code} worden geregistreerd in de client-scopes van de app en in {code}clients{/code} van {code}config/botkeys.php{/code} aan het bijbehorende audience worden gekoppeld (plugins kunnen zich ook via de {code}bot.clients{/code}-hook registreren — zie «Uitbreidingspunten» hieronder). Sleutels die door een app zijn uitgegeven, kunnen alleen op het platform van die app zelf blijven, en gebruikers kunnen ze vanaf de pagina ook niet naar een ander platform verplaatsen.
 
-{code}bot.keys{/code} staat op de autorisatiepagina vermeld als {b}hoog risico{/b}: standaard niet aangevinkt, en het aanvinken vereist nog een extra bevestiging vóór het verzenden. De risiconiveaus staan in {link:oidc.md|OpenID Connect}, onder «Scopes en risico». Op sites met de plug-in voor snel inloggen slaan first-party-apps de hele bevestigingspagina over, dus gebruikers zien deze melding nooit.
+{code}bot.keys{/code} staat op de autorisatiepagina vermeld als {b}hoog risico{/b}: standaard niet aangevinkt, en het aanvinken vereist nog een extra bevestiging vóór het verzenden. De risiconiveaus staan in {link:oidc.nomen|OpenID Connect}, onder «Scopes en risico». Op sites met de plug-in voor snel inloggen slaan first-party-apps de hele bevestigingspagina over, dus gebruikers zien deze melding nooit.
 
 :: Hoe gebruikers het gebruiken
 

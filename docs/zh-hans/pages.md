@@ -49,4 +49,4 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 
 ## 详细说明
 
-地址清单、导入细节、模板与皮肤的边界、Markdown 能力的限制：见 [官方插件 / Pages](plugins/pages.md)。
+地址清单、导入细节、模板与皮肤的边界、Markdown 能力的限制：见 [官方插件 / Pages](plugins/pages.nomen)。

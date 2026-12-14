@@ -73,7 +73,7 @@ I colori si sistemano dalle variabili CSS, non uno alla volta:
 }
 ```
 
-I nomi delle variabili seguono quelli del core in `public/css/style.css` (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary`, ecc.; l'elenco completo è in [Risorse statiche](assets.md)). **Non modificare i file CSS del core**: sono condivisi da tutti gli skin.
+I nomi delle variabili seguono quelli del core in `public/css/style.css` (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary`, ecc.; l'elenco completo è in [Risorse statiche](assets.nomen)). **Non modificare i file CSS del core**: sono condivisi da tutti gli skin.
 
 ## 5. Verifica
 
@@ -87,7 +87,7 @@ I nomi delle variabili seguono quelli del core in `public/css/style.css` (`--col
 
 | Cosa vuoi vedere | Dove |
 | --- | --- |
-| Quali hook regolare nei layout, quali variabili esistono | [Layout](layouts.md) |
-| L'ordine di ricerca per gli override dei template | [Override dei template](templates.md) |
-| Dove vanno CSS / JS, come si generano gli URL delle risorse | [Risorse statiche](assets.md) |
-| Le regole di rilascio e attivazione | [Rilascio](release.md) |
+| Quali hook regolare nei layout, quali variabili esistono | [Layout](layouts.nomen) |
+| L'ordine di ricerca per gli override dei template | [Override dei template](templates.nomen) |
+| Dove vanno CSS / JS, come si generano gli URL delle risorse | [Risorse statiche](assets.nomen) |
+| Le regole di rilascio e attivazione | [Rilascio](release.nomen) |

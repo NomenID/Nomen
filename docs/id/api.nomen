@@ -75,7 +75,7 @@ Jika situs memakai program eksternal untuk terhubung ke antarmuka ini, konfirmas
 
 :: Menambahkan modul sendiri
 
-Lihat {link:plugin-dev/api.md|Pengembangan plugin / API situs}.
+Lihat {link:plugin-dev/api.nomen|Pengembangan plugin / API situs}.
 
 :: Di situs tanpa penulisan ulang URL
 
@@ -115,7 +115,7 @@ Feed rilis mengembalikan:
 ::end
 
 {code}priority{/code} adalah {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Aturan pembaruan otomatis ada di
-{link:ops/auto-update.md|Pembaruan otomatis}.
+{link:ops/auto-update.nomen|Pembaruan otomatis}.
 
 :: Jebakan
 

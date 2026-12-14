@@ -27,7 +27,7 @@ Administration → « Méthodes de connexion » → Ajouter :
 }
 ```
 
-La signification des champs est expliquée dans [Intégration d'un fournisseur d'identité externe](integrate/oauth-provider.md).
+La signification des champs est expliquée dans [Intégration d'un fournisseur d'identité externe](integrate/oauth-provider.nomen).
 
 **L'URL de rappel (callback) est fixe** : `https://你的站点/auth/<slug>/callback` — elle s'affiche en temps réel dans le formulaire d'administration avec un bouton de copie. Elle doit correspondre octet par octet lorsqu'elle est renseignée dans le panneau du fournisseur.
 

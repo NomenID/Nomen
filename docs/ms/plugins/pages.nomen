@@ -53,7 +53,7 @@ membawa {code}lastmod{/code}, dan respons membawa {code}ETag{/code} serta {code}
 {code}sitemap{/code} diaktifkan secara lalai; {code}sitemap_interval{/code} ialah selang penjanaan semula (saat, 60–86400, lalai 3600).
 Selepas halaman dicipta, diubah, dipadam atau diimport, kunci cache turut bertukar, jadi ia akan dijana semula pada permintaan berikutnya dan sitemap lama tidak akan terus digunakan.
 
-Jika tapak mengkonfigurasikan {link:../ops/schedule.md|tugas berjadual}, {code}pages.sitemap{/code} dijana lebih awal mengikut {code}sitemap_interval{/code};
+Jika tapak mengkonfigurasikan {link:../ops/schedule.nomen|tugas berjadual}, {code}pages.sitemap{/code} dijana lebih awal mengikut {code}sitemap_interval{/code};
 tapak tanpa cron akan mengiranya semasa permintaan, dengan cache pada tempoh yang sama. Setelah {code}sitemap{/code} ditetapkan kepada {code}false{/code}, {code}/w/sitemap{/code} akan mengembalikan 404,
 dan {code}/sitemap.xml{/code} teras turut mengeluarkan {code}urlset{/code} kosong.
 

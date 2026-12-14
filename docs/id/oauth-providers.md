@@ -27,7 +27,7 @@ Panel admin → «Metode Masuk» → Tambah:
 }
 ```
 
-Arti kolom dapat dilihat di [Menghubungkan Penyedia Identitas Eksternal](integrate/oauth-provider.md).
+Arti kolom dapat dilihat di [Menghubungkan Penyedia Identitas Eksternal](integrate/oauth-provider.nomen).
 
 **URL callback sudah tetap**: `https://你的站点/auth/<slug>/callback` — ditampilkan langsung di formulir admin lengkap dengan tombol salin. Saat diisi ke panel penyedia, harus sama persis byte demi byte.
 

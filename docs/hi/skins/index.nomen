@@ -5,8 +5,8 @@
 ::table
 | स्किन | भूमिका | इंस्टॉलेशन |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | डिफ़ॉल्ट स्किन: तारों वाला बैकग्राउंड, कार्ड शैली वाले प्रमाणीकरण पेज | पैकेज के साथ शामिल |
-| {link:nomen-ssr.md|nomen-ssr} | हल्का: बिना तारों वाला, शुद्ध PHP आउटपुट, संकीर्ण कॉलम में पढ़ना | मैन्युअल इंस्टॉलेशन |
+| {link:nomen-2026.nomen|nomen-2026} | डिफ़ॉल्ट स्किन: तारों वाला बैकग्राउंड, कार्ड शैली वाले प्रमाणीकरण पेज | पैकेज के साथ शामिल |
+| {link:nomen-ssr.nomen|nomen-ssr} | हल्का: बिना तारों वाला, शुद्ध PHP आउटपुट, संकीर्ण कॉलम में पढ़ना | मैन्युअल इंस्टॉलेशन |
 ::end
 
 {code}nomen-ssr{/code} इंस्टॉल करना: {code}skins/nomen-ssr/{/code} में clone करें, फिर {code}nomen-ssr{/code} को {code}config/skins.php{/code} के {code}enabled{/code} में जोड़ें।
@@ -42,5 +42,5 @@ i18n/                   皮肤特有词条
 
 :: अपना खुद का लिखना
 
-देखें {link:../skin-dev/index.md|एक स्किन लिखना} और स्केलेटन रिपॉजिटरी
+देखें {link:../skin-dev/index.nomen|एक स्किन लिखना} और स्केलेटन रिपॉजिटरी
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}।

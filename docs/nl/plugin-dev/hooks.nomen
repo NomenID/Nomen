@@ -481,7 +481,7 @@ verouderingsmelding naar {code}error_log{/code} geschreven. {b}De parameters moe
 
 :: Alle hooks
 
-De volledige lijst, gegroepeerd per domein (typen, parameters, moment en triggerbestand), staat in {link:../hooks/index.md|Hooks-referentie}. Die is gegenereerd;
+De volledige lijst, gegroepeerd per domein (typen, parameters, moment en triggerbestand), staat in {link:../hooks/index.nomen|Hooks-referentie}. Die is gegenereerd;
 wordt er een hook uit de code verwijderd zonder dat de documentatie wordt bijgewerkt, dan geeft de CI een fout.
 
 :: Debuggen

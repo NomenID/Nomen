@@ -30,7 +30,7 @@ du -sh /www/wwwlogs/
 ::end
 
 Kryterium oceny kopii zapasowej to «możliwość przywrócenia», a nie «istnienie pliku». Przeprowadzaj ćwiczenie co najmniej raz w miesiącu (zob.
-{link:../integrate/backup-restore.md|Kopia zapasowa i przywracanie}).
+{link:../integrate/backup-restore.nomen|Kopia zapasowa i przywracanie}).
 
 :: Co miesiąc
 
@@ -91,8 +91,8 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-Pełną procedurę i wyjątki znajdziesz w {link:../install.md|Instalacja / Aktualizacja} oraz
-{link:../internals/compatibility.md|Zgodność i aktualizacje}.
+Pełną procedurę i wyjątki znajdziesz w {link:../install.nomen|Instalacja / Aktualizacja} oraz
+{link:../internals/compatibility.nomen|Zgodność i aktualizacje}.
 
 :: Sprawy sezonowe
 

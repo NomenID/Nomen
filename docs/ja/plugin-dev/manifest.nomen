@@ -47,7 +47,7 @@
 | {code}requires.php{/code} | 配列 | 必要な PHP 拡張。1 つ欠けてもスキップ。例: {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | オブジェクト | PSR-4: 名前空間プレフィックス → ディレクトリ。プラグインのルートからの相対 |
 | {code}boot{/code} | 配列 | {code}[クラス, メソッド]{/code}。すべての登録が終わった後に 1 回呼ばれます |
-| {code}hooks{/code} | オブジェクト | イベント名 → コールバック。{link:hooks.md|フック} を参照 |
+| {code}hooks{/code} | オブジェクト | イベント名 → コールバック。{link:hooks.nomen|フック} を参照 |
 | {code}nomenCode{/code} | オブジェクト | マニフェスト内で NomenCode のタグ / 関数 / ディレクティブを登録 |
 | {code}provides{/code} | オブジェクト | 自分が発火するフック → 説明。プラグインの slug にドットを付けた形で始める必要があります。{link:hooks.md#プラグイン独自のフック|プラグイン独自のフック} を参照 |
 | {code}specialPages{/code} | オブジェクト | {code}/special/<slug>{/code} ページ |
@@ -116,7 +116,7 @@
 ::* {code}access{/code} は {code}public{/code} と {code}admin{/code} の 2 つだけです。{code}admin{/code} はログイン済みの管理者を要求し、そうでなければログインページへ 302 または 403 になります。
 ::* {code}handler{/code} は HTML 文字列を返し、コアがそれを特別ページのシェル（{code}templates/special.php{/code}）に入れます。
 
-詳細は {link:pages-and-routes.md|ページとルート} を参照。
+詳細は {link:pages-and-routes.nomen|ページとルート} を参照。
 
 :: adminPages
 
@@ -137,7 +137,7 @@
 ::* {code}group{/code} はサイドバーのグループ名です。書かないとコアのページと同じフラットな並びになります。
 ::* {code}order{/code} が小さいほど前に表示されます。
 
-詳細は {link:admin-pages.md|管理ページ} を参照。
+詳細は {link:admin-pages.nomen|管理ページ} を参照。
 
 :: mounts
 
@@ -193,7 +193,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ::end
 
-{code}message{/code} は英語の原文で書き、レンダリング前に {code}t(){/code} を通します。翻訳するには、文全体（{code}{}{/code} 構文を含む）をプラグイン自身の {code}i18n/<言語>.json{/code} にコピーします。構文は {link:../nomencode.md|NomenCode} を参照。
+{code}message{/code} は英語の原文で書き、レンダリング前に {code}t(){/code} を通します。翻訳するには、文全体（{code}{}{/code} 構文を含む）をプラグイン自身の {code}i18n/<言語>.json{/code} にコピーします。構文は {link:../nomencode.nomen|NomenCode} を参照。
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:引数|引数}{/code}。コールバックは {code}($args, $context){/code}。
 ::* {code}directives{/code}: {code}@cite|...{/code}。値は {code}NomenCode::registerDirective(){/code} のオプションと同じ。裸で書くには {code}"bare": true{/code} を書きます。
 ::* コールバックが文字列を返すとプレーンテキストとしてエスケープされ、{code}['html' => ...]{/code} を返すとそのまま出力されます。
-::* {code}boot{/code} 内で {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} を直接呼ぶこともできます。効果は同じです。構文は {link:../nomencode.md|NomenCode} を参照。
+::* {code}boot{/code} 内で {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} を直接呼ぶこともできます。効果は同じです。構文は {link:../nomencode.nomen|NomenCode} を参照。
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* 順序: マイグレーション → {code}install{/code}（初回のみ） → {code}enable{/code}。{code}enable{/code} は最初のインストールかを示す引数を 1 つ受け取ります。
 ::* {code}upgrade($from, $to){/code} はマニフェストのバージョン番号が変わったときだけ呼ばれます。{code}uninstall($purge){/code} の {code}$purge{/code} は、サイト運営者がサイトの設定を消去するよう要求したことを意味します。
 ::* コールバックが例外を投げると有効化 / 無効化は中止され、{code}enabled{/code} リストは書き込まれません。
-::* 詳細とロールバック方法は {link:lifecycle.md|ライフサイクル} を参照。
+::* 詳細とロールバック方法は {link:lifecycle.nomen|ライフサイクル} を参照。
 
 :: よくある間違い
 

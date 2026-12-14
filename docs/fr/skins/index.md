@@ -4,8 +4,8 @@ Ce sont tous des dépôts indépendants sous Apache-2.0. `nomen-2026` est distri
 
 | Habillage | Rôle | Installation |
 | --- | --- | --- |
-| [nomen-2026](nomen-2026.md) | Habillage par défaut : fond étoilé, pages d'authentification en forme de cartes | Inclus dans le paquet |
-| [nomen-ssr](nomen-ssr.md) | Léger : sans ciel étoilé, sortie PHP pure, lecture sur colonne étroite | Installation manuelle |
+| [nomen-2026](nomen-2026.nomen) | Habillage par défaut : fond étoilé, pages d'authentification en forme de cartes | Inclus dans le paquet |
+| [nomen-ssr](nomen-ssr.nomen) | Léger : sans ciel étoilé, sortie PHP pure, lecture sur colonne étroite | Installation manuelle |
 
 Installation de `nomen-ssr` : clonez dans `skins/nomen-ssr/`, puis ajoutez `nomen-ssr` à `enabled` dans `config/skins.php`.
 
@@ -40,4 +40,4 @@ Tous les styles réutilisent le `public/css/style.css` du cœur ; l'habillage n'
 
 ## Créer le vôtre
 
-Voir [Écrire un habillage](../skin-dev/index.md) et le dépôt squelette [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).
+Voir [Écrire un habillage](../skin-dev/index.nomen) et le dépôt squelette [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).

@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 Το {code}db{/code} δεν χρειάζεται δημιουργία ευρετηρίου. Το {code}--fresh{/code} έχει ένα παράθυρο (πρώτα καθαρισμός, μετά συμπλήρωση)· πώς επιτυγχάνουν οι μεγάλοι ιστότοποι μηδενική διακοπή, δείτε
-{link:integrate/search-backends.md|Μηχανές αναζήτησης υποδομής}.
+{link:integrate/search-backends.nomen|Μηχανές αναζήτησης υποδομής}.
 
 :: Διεπαφή
 
@@ -54,5 +54,5 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 :: Λεπτομέρειες
 
-Επιλογές διαμόρφωσης, cache, τμηματοποίηση κινεζικών λέξεων, παράθυρο αναδημιουργίας: δείτε {link:plugins/search.md|Επίσημο πρόσθετο / Search} και
-{link:integrate/search-backends.md|Μηχανές αναζήτησης υποδομής}.
+Επιλογές διαμόρφωσης, cache, τμηματοποίηση κινεζικών λέξεων, παράθυρο αναδημιουργίας: δείτε {link:plugins/search.nomen|Επίσημο πρόσθετο / Search} και
+{link:integrate/search-backends.nomen|Μηχανές αναζήτησης υποδομής}.

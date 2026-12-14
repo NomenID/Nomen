@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-Jika tiada mod URL mesra di tempatan, laluannya ialah `/index.php?page=nomen-api&action=...` (lihat [mod tanpa URL mesra](../config.md)).
+Jika tiada mod URL mesra di tempatan, laluannya ialah `/index.php?page=nomen-api&action=...` (lihat [mod tanpa URL mesra](../config.nomen)).
 
 ## Senarai semak
 

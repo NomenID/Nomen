@@ -4,8 +4,8 @@
 
 | السمة | الدور | التثبيت |
 | --- | --- | --- |
-| [nomen-2026](nomen-2026.md) | السمة الافتراضية: خلفية نجوم، صفحات مصادقة بنمط البطاقات | مرفق مع الحزمة |
-| [nomen-ssr](nomen-ssr.md) | خفيف: بدون نجوم، إخراج PHP خالص، قراءة بعمود ضيق | تثبيت يدوي |
+| [nomen-2026](nomen-2026.nomen) | السمة الافتراضية: خلفية نجوم، صفحات مصادقة بنمط البطاقات | مرفق مع الحزمة |
+| [nomen-ssr](nomen-ssr.nomen) | خفيف: بدون نجوم، إخراج PHP خالص، قراءة بعمود ضيق | تثبيت يدوي |
 
 تثبيت `nomen-ssr`: انسخ (clone) المستودع إلى `skins/nomen-ssr/`، ثم أضف `nomen-ssr` إلى `enabled` في `config/skins.php`.
 
@@ -40,4 +40,4 @@ i18n/                   皮肤特有词条
 
 ## كتابة سمة خاصة بك
 
-انظر [كتابة سمة](../skin-dev/index.md) ومستودع الهيكل الأساسي [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).
+انظر [كتابة سمة](../skin-dev/index.nomen) ومستودع الهيكل الأساسي [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).

@@ -25,14 +25,14 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::* ไม่แถมมากับแพ็กเกจ: {code}quick-central-login{/code}, {code}site-notice{/code} ให้ clone เอง
 ::* แต่ละตัวเป็น repository อิสระ, Apache-2.0, ไม่ผูกกับจังหวะเวอร์ชันของแกนหลัก
 
-รายการดูที่ {link:plugins/index.md|ปลั๊กอินทางการ}
+รายการดูที่ {link:plugins/index.nomen|ปลั๊กอินทางการ}
 
 :: แกนหลักคงความเป็นสากล
 
 แกนหลักของ Nomen มีเฉพาะสิ่งที่ทุกเว็บไซต์ใช้งาน กระบวนการ, หน้าเว็บ, วิธีเข้าสู่ระบบ และคอมโพเนนต์ยืนยันตัวตนเฉพาะของเว็บไซต์หนึ่ง ควรทำเป็นปลั๊กอิน
 ไม่ใช่แก้แกนหลัก — ไม่งั้นเว็บไซต์นั้นต้องดูแล fork ทุกครั้งที่อัปเกรด เว็บไซต์ฝ่ายแรกก็ทำตามกฎนี้: แกนหลักคือ dependency ต้นทาง
 และการปรับแต่งเว็บไซต์วางไว้ใน {code}plugins/{/code} จุดขยายส่วน frontend ของหน้าเข้าสู่ระบบ / ลงทะเบียน / ยืนยันสองขั้นตอนดูที่
-{link:plugin-dev/ui-slots.md|ช่องส่วน frontend}
+{link:plugin-dev/ui-slots.nomen|ช่องส่วน frontend}
 
 :: ไฟล์คอนฟิกวางไว้ที่ไหน
 
@@ -51,19 +51,19 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::table
 | หัวข้อ | เอกสาร |
 | --- | --- |
-| โฟลเดอร์, manifest, การแก้ไขครั้งแรก | {link:plugin-dev/index.md|เขียนปลั๊กอิน} |
-| แต่ละฟิลด์ของ manifest | {link:plugin-dev/manifest.md|ฟิลด์ของ manifest} |
-| ฮุค | {link:plugin-dev/hooks.md|ฮุค} |
-| หน้าและเส้นทาง | {link:plugin-dev/pages-and-routes.md|หน้าและเส้นทาง} |
-| หน้าหลังบ้าน | {link:plugin-dev/admin-pages.md|หน้าหลังบ้าน} |
-| เทมเพลตและทรัพยากร | {link:plugin-dev/templates-and-assets.md|เทมเพลตและทรัพยากร} |
-| สร้างตารางและคำสั่ง | {link:plugin-dev/migrations.md|การย้ายข้อมูลและคำสั่ง} |
-| API ของเว็บไซต์ | {link:plugin-dev/api.md|API ของเว็บไซต์} |
-| หลายภาษา | {link:plugin-dev/i18n.md|หลายภาษา} |
-| เผยแพร่ | {link:plugin-dev/release.md|เผยแพร่ปลั๊กอิน} |
+| โฟลเดอร์, manifest, การแก้ไขครั้งแรก | {link:plugin-dev/index.nomen|เขียนปลั๊กอิน} |
+| แต่ละฟิลด์ของ manifest | {link:plugin-dev/manifest.nomen|ฟิลด์ของ manifest} |
+| ฮุค | {link:plugin-dev/hooks.nomen|ฮุค} |
+| หน้าและเส้นทาง | {link:plugin-dev/pages-and-routes.nomen|หน้าและเส้นทาง} |
+| หน้าหลังบ้าน | {link:plugin-dev/admin-pages.nomen|หน้าหลังบ้าน} |
+| เทมเพลตและทรัพยากร | {link:plugin-dev/templates-and-assets.nomen|เทมเพลตและทรัพยากร} |
+| สร้างตารางและคำสั่ง | {link:plugin-dev/migrations.nomen|การย้ายข้อมูลและคำสั่ง} |
+| API ของเว็บไซต์ | {link:plugin-dev/api.nomen|API ของเว็บไซต์} |
+| หลายภาษา | {link:plugin-dev/i18n.nomen|หลายภาษา} |
+| เผยแพร่ | {link:plugin-dev/release.nomen|เผยแพร่ปลั๊กอิน} |
 ::end
 
-รายการฮุคทั้งหมดอยู่ใน {link:hooks/index.md|เอกสารอ้างอิงฮุค} (ไฟล์นั้นถูกสร้างอัตโนมัติ; ถ้าลบฮุคในโค้ดแต่เอกสารไม่อัปเดตตาม CI จะรายงานข้อผิดพลาด)
+รายการฮุคทั้งหมดอยู่ใน {link:hooks/index.nomen|เอกสารอ้างอิงฮุค} (ไฟล์นั้นถูกสร้างอัตโนมัติ; ถ้าลบฮุคในโค้ดแต่เอกสารไม่อัปเดตตาม CI จะรายงานข้อผิดพลาด)
 
 :: สิ่งที่ไม่ควรทำ
 

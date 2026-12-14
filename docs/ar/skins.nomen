@@ -34,8 +34,8 @@ return [
 ::table
 | السمة | التموضع | التثبيت |
 | --- | --- | --- |
-| {link:skins/nomen-2026.md|nomen-2026} | الافتراضية: خلفية سماء نجوم، صفحات مصادقة على شكل بطاقة | مرفقة |
-| {link:skins/nomen-ssr.md|nomen-ssr} | خفيفة: بلا خريطة نجوم، نص أولاً، عمود ضيق | تثبيت يدوي |
+| {link:skins/nomen-2026.nomen|nomen-2026} | الافتراضية: خلفية سماء نجوم، صفحات مصادقة على شكل بطاقة | مرفقة |
+| {link:skins/nomen-ssr.nomen|nomen-ssr} | خفيفة: بلا خريطة نجوم، نص أولاً، عمود ضيق | تثبيت يدوي |
 ::end
 
 منذ 2026-11-25 لم يعد {code}nomen-ssr{/code} يُوزَّع مع حزمة الإصدار؛ إذا احتجته فانسخه يدوياً إلى {code}skins/nomen-ssr/{/code}.
@@ -49,9 +49,9 @@ return [
 ::table
 | الموضوع | الوثائق |
 | --- | --- |
-| الدليل، التثبيت، أول التغييرات | {link:skin-dev/index.md|كتابة سمة} |
-| مسؤوليات التخطيط والاستدعاءات المطلوبة | {link:skin-dev/layouts.md|التخطيطات} |
-| ترتيب البحث عند تجاوز القوالب | {link:skin-dev/templates.md|تجاوز القوالب} |
-| متغيرات CSS، الفاتح/الداكن، RTL، {code}?v={/code} | {link:skin-dev/assets.md|الموارد الثابتة} |
-| قواعد الإصدار والتفعيل | {link:skin-dev/release.md|نشر سمة} |
+| الدليل، التثبيت، أول التغييرات | {link:skin-dev/index.nomen|كتابة سمة} |
+| مسؤوليات التخطيط والاستدعاءات المطلوبة | {link:skin-dev/layouts.nomen|التخطيطات} |
+| ترتيب البحث عند تجاوز القوالب | {link:skin-dev/templates.nomen|تجاوز القوالب} |
+| متغيرات CSS، الفاتح/الداكن، RTL، {code}?v={/code} | {link:skin-dev/assets.nomen|الموارد الثابتة} |
+| قواعد الإصدار والتفعيل | {link:skin-dev/release.nomen|نشر سمة} |
 ::end

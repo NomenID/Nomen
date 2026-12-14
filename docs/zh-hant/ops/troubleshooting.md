@@ -101,7 +101,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 1. `smtp.host` 是不是空的（空的 = 不發信，而且**頁面照樣顯示成功**）。
 1. 錯誤記錄檔裡搜 `SMTP`。
-1. 用命令列單獨試：`swaks ...`（見 [SMTP](../integrate/smtp.md)）。
+1. 用命令列單獨試：`swaks ...`（見 [SMTP](../integrate/smtp.nomen)）。
 1. 收件端垃圾郵件匣：查 SPF / DKIM / DMARC。
 
 ## 改了內容但頁面還是舊的

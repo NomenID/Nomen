@@ -30,7 +30,7 @@ Por eso el skin puede {b}unificar también la apariencia de las plantillas de pl
 | Las cuatro páginas de recuperación de cuenta | {code}templates/recovery*.php{/code} | Las cuatro forman un grupo; si cambias una, cambia todas |
 ::end
 
-Qué variables admite cada plantilla lo verás en la {link:../templates/index.md|Referencia de plantillas} — esa se genera desde todos los puntos donde se llama a {code}Response::view(){/code}, así que es más fiable que una lista escrita a mano.
+Qué variables admite cada plantilla lo verás en la {link:../templates/index.nomen|Referencia de plantillas} — esa se genera desde todos los puntos donde se llama a {code}Response::view(){/code}, así que es más fiable que una lista escrita a mano.
 
 :: Las variables las da quien llama
 
@@ -57,7 +57,7 @@ El layout ({code}layouts/{/code}) se encarga de la carcasa; la plantilla ({code}
 
 ::* Cambiar solo cabecera y pie → toca el layout
 ::* Cambiar solo el interior de una página → toca la plantilla
-::* Cambiar los colores → toca las variables CSS (ver {link:assets.md|Recursos estáticos})
+::* Cambiar los colores → toca las variables CSS (ver {link:assets.nomen|Recursos estáticos})
 
 También puedes copiar todo el HTML de la página a la plantilla y dejar en el layout solo {code}$content{/code}, y funcionará; pero entonces, cuando el núcleo actualice el layout (por ejemplo, añada un meta nuevo), te quedarás atrás. {b}Si puedes cambiar solo el layout, no copies la plantilla.{/b}
 

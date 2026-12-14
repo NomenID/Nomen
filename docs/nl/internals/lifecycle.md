@@ -81,7 +81,7 @@ Pluginroutes worden eerst geregistreerd, maar de kern overschrijft ze bij latere
 | `admin.*` | Voordat `/api/admin/*` gegevens teruggeeft |
 | `meta.tags` | Nadat de meta in de head is opgebouwd |
 
-De volledige lijst staat in [hookreferentie](../hooks/index.md).
+De volledige lijst staat in [hookreferentie](../hooks/index.nomen).
 
 ## Volgorde voor het opsporen van problemen
 

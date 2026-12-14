@@ -33,5 +33,5 @@ Les applications restent et peuvent encore autoriser ; les développeurs ne voie
 
 :: Détails
 
-Tables de données, liste des routes, pièges : voir {link:plugins/open-platform.md|Plugin officiel / Open Platform}.
-Comment les intégrateurs utilisent ces applications pour obtenir l'identité : voir {link:oidc.md|OpenID Connect}.
+Tables de données, liste des routes, pièges : voir {link:plugins/open-platform.nomen|Plugin officiel / Open Platform}.
+Comment les intégrateurs utilisent ces applications pour obtenir l'identité : voir {link:oidc.nomen|OpenID Connect}.

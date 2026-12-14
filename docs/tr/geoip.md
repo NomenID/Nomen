@@ -34,4 +34,4 @@ Eklenti varsayılan olarak `enabled` içindedir. mmdb'yi `data/` içine koyun, *
 
 ## Ayrıntılar
 
-Bağımlılık sürümleri, mmdb güncellemeleri, CDN arkasındaki gerçek IP'ler, gizlilik notları: bkz. [resmî eklenti / GeoIP](plugins/geoip.md).
+Bağımlılık sürümleri, mmdb güncellemeleri, CDN arkasındaki gerçek IP'ler, gizlilik notları: bkz. [resmî eklenti / GeoIP](plugins/geoip.nomen).

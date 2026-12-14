@@ -2,7 +2,7 @@
 
 El correo tiene dos usos: **asuntos de la cuenta** (activación, recuperación, código de verificación en dos pasos) y **copias por correo de las notificaciones del sitio**. Si SMTP no está configurado, ambos se omiten en silencio: la función no se rompe, solo el usuario no los recibe.
 
-Cómo configurar SMTP y cómo ajustar SPF/DKIM se explica en [Correo (SMTP)](integrate/smtp.md). Esta página trata el mecanismo interno de correo y notificaciones del sitio.
+Cómo configurar SMTP y cómo ajustar SPF/DKIM se explica en [Correo (SMTP)](integrate/smtp.nomen). Esta página trata el mecanismo interno de correo y notificaciones del sitio.
 
 ## Plantillas de correo
 
@@ -64,7 +64,7 @@ Para añadir dominios de los que no quieres recibir correo:
 
 1. ¿Está vacío `smtp.host` en `.env` / `installed.php`?
 1. Busca `SMTP` o `mail` en el registro de errores y revisa el resultado de la conexión y los códigos de error.
-1. Prueba una vez por separado desde la línea de comandos con `swaks` (el comando está en [SMTP](integrate/smtp.md)).
+1. Prueba una vez por separado desde la línea de comandos con `swaks` (el comando está en [SMTP](integrate/smtp.nomen)).
 1. ¿El correo cae en spam? Revisa SPF / DKIM / DMARC.
 
 **La página siempre muestra «Enviado»**, haya salido realmente o no: esto evita que se detecte la existencia de un correo mediante el éxito o el fracaso del envío. Por eso solo se puede juzgar por los registros.

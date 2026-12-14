@@ -88,7 +88,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | {code}meta.tags{/code} | head 内の meta の組み立てが終わった後 |
 ::end
 
-完全な一覧は {link:../hooks/index.md|フックリファレンス} を参照。
+完全な一覧は {link:../hooks/index.nomen|フックリファレンス} を参照。
 
 :: 調査に使う順序
 

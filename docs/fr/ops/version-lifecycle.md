@@ -18,4 +18,4 @@ Les dates de prise en charge sont fixées à la sortie ; elles ne peuvent que re
 
 Les versions antérieures à 1.11 ne sont plus prises en charge.
 
-Les problèmes de sécurité ne sont corrigés que dans les versions encore dans la période de prise en charge ; la procédure de signalement figure dans [SECURITY.md](SECURITY.md). Dans « Santé du site » de l'interface d'administration, l'élément « Prise en charge de Nomen » indique dans quelle phase se trouve la version actuelle ; en dessous de la version minimale prise en charge, la mise à jour automatique et la page de vue d'ensemble alertent aussi.
+Les problèmes de sécurité ne sont corrigés que dans les versions encore dans la période de prise en charge ; la procédure de signalement figure dans [SECURITY.md](SECURITY.nomen). Dans « Santé du site » de l'interface d'administration, l'élément « Prise en charge de Nomen » indique dans quelle phase se trouve la version actuelle ; en dessous de la version minimale prise en charge, la mise à jour automatique et la page de vue d'ensemble alertent aussi.

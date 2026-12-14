@@ -25,14 +25,14 @@ Un fallo de carga{b} no hace fallar el sitio{/b}; solo registra una línea en {c
 ::* No integrados: {code}quick-central-login{/code}, {code}site-notice{/code}; clónalos tú mismo.
 ::* Cada uno es un repositorio independiente, con licencia Apache-2.0, y no sigue el ritmo de versiones del núcleo.
 
-La lista está en {link:plugins/index.md|plugins oficiales}.
+La lista está en {link:plugins/index.nomen|plugins oficiales}.
 
 :: El núcleo se mantiene genérico
 
 El núcleo de Nomen solo contiene lo que todos los sitios van a usar. Los flujos, páginas, métodos de inicio de sesión y componentes de verificación propios de un sitio deben hacerse como plugin,
 no modificando el núcleo; de lo contrario, ese sitio tendrá que mantener un fork en cada actualización. Los sitios de primera parte siguen también esta regla: el núcleo es una dependencia upstream,
 y la personalización del sitio vive en {code}plugins/{/code}. Los puntos de extensión front-end de las páginas de inicio de sesión, registro y verificación en dos pasos están en
-{link:plugin-dev/ui-slots.md|ranuras front-end}.
+{link:plugin-dev/ui-slots.nomen|ranuras front-end}.
 
 :: Dónde va el archivo de configuración
 
@@ -51,19 +51,19 @@ Empieza por el esqueleto: {url:https://github.com/NomenID/plugin-skeleton|https:
 ::table
 | Tema | Documentación |
 | --- | --- |
-| Directorio, manifiesto, primer cambio | {link:plugin-dev/index.md|Escribir un plugin} |
-| Cada campo del manifiesto | {link:plugin-dev/manifest.md|Campos del manifiesto} |
-| Hooks | {link:plugin-dev/hooks.md|Hooks} |
-| Páginas y rutas | {link:plugin-dev/pages-and-routes.md|Páginas y rutas} |
-| Páginas de administración | {link:plugin-dev/admin-pages.md|Páginas de administración} |
-| Plantillas y recursos | {link:plugin-dev/templates-and-assets.md|Plantillas y recursos} |
-| Tablas y comandos | {link:plugin-dev/migrations.md|Migraciones y comandos} |
-| API del sitio | {link:plugin-dev/api.md|API del sitio} |
-| Multilingüe | {link:plugin-dev/i18n.md|Multilingüe} |
-| Publicación | {link:plugin-dev/release.md|Publicar un plugin} |
+| Directorio, manifiesto, primer cambio | {link:plugin-dev/index.nomen|Escribir un plugin} |
+| Cada campo del manifiesto | {link:plugin-dev/manifest.nomen|Campos del manifiesto} |
+| Hooks | {link:plugin-dev/hooks.nomen|Hooks} |
+| Páginas y rutas | {link:plugin-dev/pages-and-routes.nomen|Páginas y rutas} |
+| Páginas de administración | {link:plugin-dev/admin-pages.nomen|Páginas de administración} |
+| Plantillas y recursos | {link:plugin-dev/templates-and-assets.nomen|Plantillas y recursos} |
+| Tablas y comandos | {link:plugin-dev/migrations.nomen|Migraciones y comandos} |
+| API del sitio | {link:plugin-dev/api.nomen|API del sitio} |
+| Multilingüe | {link:plugin-dev/i18n.nomen|Multilingüe} |
+| Publicación | {link:plugin-dev/release.nomen|Publicar un plugin} |
 ::end
 
-La lista completa de hooks está en {link:hooks/index.md|la referencia de hooks} (esa se genera; la CI falla si se elimina un hook del código y la documentación no se actualiza).
+La lista completa de hooks está en {link:hooks/index.nomen|la referencia de hooks} (esa se genera; la CI falla si se elimina un hook del código y la documentación no se actualiza).
 
 :: Lo que no hay que hacer
 

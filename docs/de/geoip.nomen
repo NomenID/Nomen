@@ -36,4 +36,4 @@ Das Plugin ist standardmäßig in {code}enabled{/code}. Legt die mmdb in {code}d
 
 :: Details
 
-Abhängigkeitsversionen, mmdb-Updates, echte IPs hinter einem CDN, Hinweise zur Privatsphäre: siehe {link:plugins/geoip.md|offizielles Plugin / GeoIP}.
+Abhängigkeitsversionen, mmdb-Updates, echte IPs hinter einem CDN, Hinweise zur Privatsphäre: siehe {link:plugins/geoip.nomen|offizielles Plugin / GeoIP}.

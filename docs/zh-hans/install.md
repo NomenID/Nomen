@@ -103,7 +103,7 @@ curl -s https://你的站点/api/version
 
 `doctor` 会报数据库连接、目录权限、pepper、可选扩展。
 
-GeoIP 和搜索这些插件要额外的依赖（geoip2 / mmdb、外部搜索引擎），不装也能跑，只是功能空转； 装法见[官方插件](plugins/index.md)。
+GeoIP 和搜索这些插件要额外的依赖（geoip2 / mmdb、外部搜索引擎），不装也能跑，只是功能空转； 装法见[官方插件](plugins/index.nomen)。
 
 ## 五、命令行安装
 
@@ -147,9 +147,9 @@ php bin/nomen plugins migrate
 curl -s https://你的站点/api/version
 ```
 
-也可以让站点自己走[自动更新](ops/auto-update.md)，它会先备份数据库和文件，再覆盖、迁移、回访。
+也可以让站点自己走[自动更新](ops/auto-update.nomen)，它会先备份数据库和文件，再覆盖、迁移、回访。
 
-升级细节和「什么算破坏性改动」见 [兼容与升级](internals/compatibility.md)。
+升级细节和「什么算破坏性改动」见 [兼容与升级](internals/compatibility.nomen)。
 
 ## 七、本地跑一个
 

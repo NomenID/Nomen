@@ -68,7 +68,7 @@ Si le site utilise des programmes externes pour dialoguer avec cette interface, 
 
 ## Ajouter vos propres modules
 
-Voir [Développement de plugins / API du site](plugin-dev/api.md).
+Voir [Développement de plugins / API du site](plugin-dev/api.nomen).
 
 ## Sur les sites sans réécriture d'URL
 
@@ -105,7 +105,7 @@ Le flux de versions renvoie :
 }
 ```
 
-`priority` est `security` / `critical` / `normal` / `feature`. Les règles de l'actualisation automatique sont décrites dans [Actualisation automatique](ops/auto-update.md).
+`priority` est `security` / `critical` / `normal` / `feature`. Les règles de l'actualisation automatique sont décrites dans [Actualisation automatique](ops/auto-update.nomen).
 
 ## Pièges
 

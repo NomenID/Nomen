@@ -160,7 +160,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ::end
 
-本機沒偽靜態時路徑是 {code}/index.php?page=nomen-api&action=...{/code}（見 {link:../config.md|無偽靜態模式}）。
+本機沒偽靜態時路徑是 {code}/index.php?page=nomen-api&action=...{/code}（見 {link:../config.nomen|無偽靜態模式}）。
 
 :: 檢查清單
 

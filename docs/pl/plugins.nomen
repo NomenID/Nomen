@@ -25,14 +25,14 @@ Nieudane ładowanie{b} nie powoduje błędu strony{/b}; zapisywany jest tylko je
 ::* Niedołączone: {code}quick-central-login{/code}, {code}site-notice{/code} – sklonuj je samodzielnie.
 ::* Każda jest niezależnym repozytorium na licencji Apache-2.0, niezwiązanym z rytmem wersji rdzenia.
 
-Lista znajduje się w {link:plugins/index.md|oficjalne wtyczki}.
+Lista znajduje się w {link:plugins/index.nomen|oficjalne wtyczki}.
 
 :: Rdzeń pozostaje uniwersalny
 
 Rdzeń Nomen zawiera tylko to, czego używają wszystkie strony. Specyficzne dla danej strony procesy, strony, metody logowania i komponenty weryfikacji należy robić jako wtyczki,
 a nie modyfikując rdzeń – inaczej ta strona będzie musiała utrzymywać fork przy każdej aktualizacji. Strony first-party również się tym kierują: rdzeń jest zależnością upstream,
 a dostosowania strony znajdują się w {code}plugins/{/code}. Punkty rozszerzeń front-end dla stron logowania, rejestracji i weryfikacji dwuetapowej znajdziesz w
-{link:plugin-dev/ui-slots.md|slotach front-end}.
+{link:plugin-dev/ui-slots.nomen|slotach front-end}.
 
 :: Gdzie umieścić plik konfiguracyjny
 
@@ -51,19 +51,19 @@ Zacznij od szkieletu: {url:https://github.com/NomenID/plugin-skeleton|https://gi
 ::table
 | Temat | Dokumentacja |
 | --- | --- |
-| Katalog, manifest, pierwsza zmiana | {link:plugin-dev/index.md|Pisanie wtyczki} |
-| Każde pole manifestu | {link:plugin-dev/manifest.md|Pola manifestu} |
-| Hooks | {link:plugin-dev/hooks.md|Hooks} |
-| Strony i trasy | {link:plugin-dev/pages-and-routes.md|Strony i trasy} |
-| Strony administracyjne | {link:plugin-dev/admin-pages.md|Strony administracyjne} |
-| Szablony i zasoby | {link:plugin-dev/templates-and-assets.md|Szablony i zasoby} |
-| Tabele i polecenia | {link:plugin-dev/migrations.md|Migracje i polecenia} |
-| API strony | {link:plugin-dev/api.md|API strony} |
-| Wielojęzyczność | {link:plugin-dev/i18n.md|Wielojęzyczność} |
-| Wydanie | {link:plugin-dev/release.md|Publikowanie wtyczki} |
+| Katalog, manifest, pierwsza zmiana | {link:plugin-dev/index.nomen|Pisanie wtyczki} |
+| Każde pole manifestu | {link:plugin-dev/manifest.nomen|Pola manifestu} |
+| Hooks | {link:plugin-dev/hooks.nomen|Hooks} |
+| Strony i trasy | {link:plugin-dev/pages-and-routes.nomen|Strony i trasy} |
+| Strony administracyjne | {link:plugin-dev/admin-pages.nomen|Strony administracyjne} |
+| Szablony i zasoby | {link:plugin-dev/templates-and-assets.nomen|Szablony i zasoby} |
+| Tabele i polecenia | {link:plugin-dev/migrations.nomen|Migracje i polecenia} |
+| API strony | {link:plugin-dev/api.nomen|API strony} |
+| Wielojęzyczność | {link:plugin-dev/i18n.nomen|Wielojęzyczność} |
+| Wydanie | {link:plugin-dev/release.nomen|Publikowanie wtyczki} |
 ::end
 
-Pełna lista hooków znajduje się w {link:hooks/index.md|dokumentacji hooks} (jest ona generowana; CI zgłosi błąd, jeśli hook zostanie usunięty z kodu, a dokumentacja nie nadąży).
+Pełna lista hooków znajduje się w {link:hooks/index.nomen|dokumentacji hooks} (jest ona generowana; CI zgłosi błąd, jeśli hook zostanie usunięty z kodu, a dokumentacja nie nadąży).
 
 :: Czego nie robić
 

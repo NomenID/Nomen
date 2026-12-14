@@ -21,8 +21,8 @@ O site continua funcionando normalmente. Sem cron, as tarefas não rodam no hor�
 ## De onde vêm as tarefas
 
 - Núcleo: `core.tick`, uma vez por minuto, não faz nada por si só — seu `last_run_at` é o sinal de saúde do cron.
-- Núcleo: `update.check` é chamado a cada hora, mas se ele verifica de fato é decidido por `config/autoupdate.php` (`interval` / `check_at`) em [Atualização automática](auto-update.md); com o interruptor administrativo desligado, ele só verifica, não instala.
-- Plugins: registram um hook `schedule.tasks`; veja [Referência de hooks](../hooks/index.md).
+- Núcleo: `update.check` é chamado a cada hora, mas se ele verifica de fato é decidido por `config/autoupdate.php` (`interval` / `check_at`) em [Atualização automática](auto-update.nomen); com o interruptor administrativo desligado, ele só verifica, não instala.
+- Plugins: registram um hook `schedule.tasks`; veja [Referência de hooks](../hooks/index.nomen).
 
 Os ids das tarefas contêm pontos (`pages.sitemap`); para o mesmo id, vale o primeiro registrado, e tarefas do núcleo não podem ser deslocadas por plugins.
 
@@ -48,4 +48,4 @@ Ele lista o intervalo de cada tarefa, o último / próximo horário de execuçã
 
 ## Relação com a fila de e-mail
 
-As novas tentativas de e-mails de notificação ainda passam pelo processo residente `scripts/mail-drain.php` (veja a seção "E-mail" da [documentação de instalação](../install.md)), não por este agendador.
+As novas tentativas de e-mails de notificação ainda passam pelo processo residente `scripts/mail-drain.php` (veja a seção "E-mail" da [documentação de instalação](../install.nomen)), não por este agendador.

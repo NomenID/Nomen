@@ -5,8 +5,8 @@
 ::table
 | স্কিন | ভূমিকা | ইনস্টল |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | ডিফল্ট স্কিন: তারাময় ব্যাকগ্রাউন্ড, কার্ড-স্টাইল প্রমাণীকরণ পৃষ্ঠা | প্যাকেজের সাথে অন্তর্ভুক্ত |
-| {link:nomen-ssr.md|nomen-ssr} | হালকা: তারা ছাড়া, বিশুদ্ধ PHP আউটপুট, সংকীর্ণ কলামে পড়া | ম্যানুয়াল ইনস্টল |
+| {link:nomen-2026.nomen|nomen-2026} | ডিফল্ট স্কিন: তারাময় ব্যাকগ্রাউন্ড, কার্ড-স্টাইল প্রমাণীকরণ পৃষ্ঠা | প্যাকেজের সাথে অন্তর্ভুক্ত |
+| {link:nomen-ssr.nomen|nomen-ssr} | হালকা: তারা ছাড়া, বিশুদ্ধ PHP আউটপুট, সংকীর্ণ কলামে পড়া | ম্যানুয়াল ইনস্টল |
 ::end
 
 {code}nomen-ssr{/code} ইনস্টল: {code}skins/nomen-ssr/{/code}-তে clone করুন, তারপর {code}nomen-ssr{/code} যোগ করুন {code}config/skins.php{/code}-এর {code}enabled{/code}-তে।
@@ -42,5 +42,5 @@ i18n/                   皮肤特有词条
 
 :: নিজের একটি তৈরি করা
 
-দেখুন {link:../skin-dev/index.md|একটি স্কিন লেখা} এবং স্কেলিটন রিপোজিটরি
+দেখুন {link:../skin-dev/index.nomen|একটি স্কিন লেখা} এবং স্কেলিটন রিপোজিটরি
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}।

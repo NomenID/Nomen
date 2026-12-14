@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 על השרת, crontab קורא ל-{code}schedule run{/code} כל דקה. אחרי ההגדרה, השתמשו ב-{code}schedule list{/code} כדי לבדוק את זמן פעימות הלב;
-אם הוא לא רץ, בדקו לפי השורה שהוא מדפיס. פרטים ב-{link:ops/schedule.md|משימות מתוזמנות}.
+אם הוא לא רץ, בדקו לפי השורה שהוא מדפיס. פרטים ב-{link:ops/schedule.nomen|משימות מתוזמנות}.
 
 ::: גיבוי
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 מטופל רק מסד הנתונים. הקבצים ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, תיקיית ההעלאה) מגובים בנפרד,
-ראו {link:integrate/backup-restore.md|גיבוי ושחזור}.
+ראו {link:integrate/backup-restore.nomen|גיבוי ושחזור}.
 
 :: קודי יציאה
 

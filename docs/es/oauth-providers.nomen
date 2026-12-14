@@ -27,7 +27,7 @@ Panel de administración → «Métodos de inicio de sesión» → Añadir:
 }
 ::end
 
-El significado de los campos se explica en {link:integrate/oauth-provider.md|Integración de un proveedor de identidad externo}.
+El significado de los campos se explica en {link:integrate/oauth-provider.nomen|Integración de un proveedor de identidad externo}.
 
 {b}La URL de devolución (callback) es fija{/b}: {code}https://你的站点/auth/<slug>/callback{/code} — en el formulario del panel se muestra en tiempo real con un botón de copiar.
 Debe coincidir byte a byte al introducirla en el panel del proveedor.

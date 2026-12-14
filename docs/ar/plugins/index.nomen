@@ -10,14 +10,14 @@
 ::table
 | الإضافة | مفعّلة افتراضياً | الوظيفة | متطلبات إضافية |
 | --- | --- | --- | --- |
-| {link:pages.md|pages} | نعم | توثيق داخل الموقع: اكتب صفحات Markdown داخل الموقع | لا شيء |
-| {link:open-platform.md|open-platform} | نعم | بوابة المطوّرين: دع الآخرين ينشئون تطبيقات OAuth بأنفسهم | لا شيء |
-| {link:geoip.md|geoip} | نعم | الاستعلام عن الدولة / الموقع حسب IP | {b}يجب تثبيت geoip2 وملف mmdb بنفسك{/b} |
-| {link:totp-qr.md|totp-qr} | نعم | رسم رمز QR للتحقق بخطوتين في المتصفح | لا شيء |
-| {link:search.md|search} | {b}لا{/b} | البحث داخل الموقع | محرك خارجي اختياري |
-| {link:../api-code.md|api-code} | {b}لا{/b} | ربط المعرّف + تسجيل دخول برمز عبر واجهة HTTP | واجهة HTTP قادرة على إرسال الرموز |
-| {link:quick-central-login.md|quick-central-login} | ليست في الحزمة | تسجيل دخول التطبيقات الطرف الأول دون موافقة | النواة ≥ 1.3.2 |
-| {link:site-notice.md|site-notice} | ليست في الحزمة | شريط تنبيه في صفحة تسجيل الدخول | النواة ≥ 1.5.0 |
+| {link:pages.nomen|pages} | نعم | توثيق داخل الموقع: اكتب صفحات Markdown داخل الموقع | لا شيء |
+| {link:open-platform.nomen|open-platform} | نعم | بوابة المطوّرين: دع الآخرين ينشئون تطبيقات OAuth بأنفسهم | لا شيء |
+| {link:geoip.nomen|geoip} | نعم | الاستعلام عن الدولة / الموقع حسب IP | {b}يجب تثبيت geoip2 وملف mmdb بنفسك{/b} |
+| {link:totp-qr.nomen|totp-qr} | نعم | رسم رمز QR للتحقق بخطوتين في المتصفح | لا شيء |
+| {link:search.nomen|search} | {b}لا{/b} | البحث داخل الموقع | محرك خارجي اختياري |
+| {link:../api-code.nomen|api-code} | {b}لا{/b} | ربط المعرّف + تسجيل دخول برمز عبر واجهة HTTP | واجهة HTTP قادرة على إرسال الرموز |
+| {link:quick-central-login.nomen|quick-central-login} | ليست في الحزمة | تسجيل دخول التطبيقات الطرف الأول دون موافقة | النواة ≥ 1.3.2 |
+| {link:site-notice.nomen|site-notice} | ليست في الحزمة | شريط تنبيه في صفحة تسجيل الدخول | النواة ≥ 1.5.0 |
 ::end
 
 :: تثبيت إضافة ليست في الحزمة

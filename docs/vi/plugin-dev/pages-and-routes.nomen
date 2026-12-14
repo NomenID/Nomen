@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# Tự đăng ký một route để phát tệp (khi cần kiểm tra quyền, hoặc khi tệp không nằm dưới {code}assets/{/code}). {code}/plugin-assets/{/code} của phần lõi chỉ phát các
    loại nằm trong danh sách cho phép (css, js, hình ảnh, font, json), đường dẫn không được vượt ra ngoài {code}assets/{/code}.
 
-Chi tiết xem {link:templates-and-assets.md|Template và tài nguyên}.
+Chi tiết xem {link:templates-and-assets.nomen|Template và tài nguyên}.
 
 :: Một ví dụ hoàn chỉnh
 

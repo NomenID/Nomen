@@ -110,7 +110,7 @@ Akan lepas setelah alur pemulihan selesai ({code}status = completed{/code}). Kal
 
 ::# Cek {code}smtp.host{/code} kosong atau tidak (kosong = tidak mengirim, dan{b}halaman tetap menampilkan sukses{/b}).
 ::# Cari {code}SMTP{/code} di log error.
-::# Coba sendiri lewat baris perintah: {code}swaks ...{/code} (lihat {link:../integrate/smtp.md|SMTP}).
+::# Coba sendiri lewat baris perintah: {code}swaks ...{/code} (lihat {link:../integrate/smtp.nomen|SMTP}).
 ::# Folder spam penerima: periksa SPF / DKIM / DMARC.
 
 :: Konten sudah diubah tapi halaman masih yang lama

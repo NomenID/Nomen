@@ -47,7 +47,7 @@ manifest ของโครงร่าง (skeleton):
 | {code}requires.php{/code} | อาร์เรย์ | เอ็กซ์เทนชัน PHP ที่ต้องการ ถ้าขาดหนึ่งก็ข้าม เช่น {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | ออบเจกต์ | PSR-4: คำนำหน้าเนมสเปซ → ไดเรกทอรี เทียบกับรากของปลั๊กอิน |
 | {code}boot{/code} | อาร์เรย์ | {code}[คลาส, เมธอด]{/code} เรียกหนึ่งครั้งหลังจากลงทะเบียนทั้งหมดเสร็จ |
-| {code}hooks{/code} | ออบเจกต์ | ชื่ออีเวนต์ → คอลแบ็ก ดู {link:hooks.md|ฮุก} |
+| {code}hooks{/code} | ออบเจกต์ | ชื่ออีเวนต์ → คอลแบ็ก ดู {link:hooks.nomen|ฮุก} |
 | {code}nomenCode{/code} | ออบเจกต์ | ลงทะเบียนแท็ก / ฟังก์ชัน / ไดเรกทีฟของ NomenCode ใน manifest |
 | {code}provides{/code} | ออบเจกต์ | ฮุกที่คุณจะเรียก → คำอธิบาย ต้องเริ่มต้นด้วย slug ของปลั๊กอินบวกจุด ดู {link:hooks.md#ฮุกของตัวเอง|ฮุกของตัวเอง} |
 | {code}specialPages{/code} | ออบเจกต์ | หน้า {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@ manifest ของโครงร่าง (skeleton):
 ::* {code}access{/code} มีเพียง {code}public{/code} และ {code}admin{/code} {code}admin{/code} ต้องเป็นผู้ดูแลที่เข้าสู่ระบบแล้ว มิฉะนั้น 302 ไปที่หน้าเข้าสู่ระบบ หรือ 403
 ::* {code}handler{/code} คืนสตริง HTML คอร์วางมันลงในโครงของหน้าพิเศษ ({code}templates/special.php{/code})
 
-รายละเอียดใน {link:pages-and-routes.md|หน้าและเส้นทาง}
+รายละเอียดใน {link:pages-and-routes.nomen|หน้าและเส้นทาง}
 
 :: adminPages
 
@@ -137,7 +137,7 @@ manifest ของโครงร่าง (skeleton):
 ::* {code}group{/code} คือชื่อกลุ่มในแถบข้าง ถ้าไม่เขียน หน้าจะเรียงราบติดกับหน้าของคอร์
 ::* ยิ่ง {code}order{/code} เล็กลงเท่าไร ปรากฏยิ่งข้างหน้า
 
-รายละเอียดใน {link:admin-pages.md|หน้าผู้ดูแลระบบ}
+รายละเอียดใน {link:admin-pages.nomen|หน้าผู้ดูแลระบบ}
 
 :: mounts
 
@@ -193,7 +193,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ::end
 
-{code}message{/code} เขียนเป็นประโยคต้นฉบับภาษาอังกฤษและผ่าน {code}t(){/code} ก่อนเรนเดอร์ เพื่อแปล ให้คัดลอกทั้งประโยค (รวมถึงไวยากรณ์ {code}{}{/code}) ลงใน {code}i18n/<ภาษา>.json{/code} ของปลั๊กอินเอง ไวยากรณ์ดูใน {link:../nomencode.md|NomenCode}
+{code}message{/code} เขียนเป็นประโยคต้นฉบับภาษาอังกฤษและผ่าน {code}t(){/code} ก่อนเรนเดอร์ เพื่อแปล ให้คัดลอกทั้งประโยค (รวมถึงไวยากรณ์ {code}{}{/code}) ลงใน {code}i18n/<ภาษา>.json{/code} ของปลั๊กอินเอง ไวยากรณ์ดูใน {link:../nomencode.nomen|NomenCode}
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:อาร์กิวเมนต์|อาร์กิวเมนต์}{/code} คอลแบ็ก {code}($args, $context){/code}
 ::* {code}directives{/code}: {code}@cite|...{/code} ค่าเหมือนกับตัวเลือกของ {code}NomenCode::registerDirective(){/code} ถ้าต้องการใช้งานแบบเปลือย เขียน {code}"bare": true{/code}
 ::* คอลแบ็กที่คืนสตริงจะถูก escape เป็นข้อความธรรมดา การคืน {code}['html' => ...]{/code} จะส่งออกตามเดิม
-::* คุณยังสามารถเรียก {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} โดยตรงใน {code}boot{/code} ได้ ผลเหมือนกัน ไวยากรณ์ดูใน {link:../nomencode.md|NomenCode}
+::* คุณยังสามารถเรียก {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} โดยตรงใน {code}boot{/code} ได้ ผลเหมือนกัน ไวยากรณ์ดูใน {link:../nomencode.nomen|NomenCode}
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* ลำดับ: ไมเกรชัน → {code}install{/code} (ครั้งแรกเท่านั้น) → {code}enable{/code} {code}enable{/code} รับอาร์กิวเมนต์หนึ่งตัวบอกว่าเป็นการติดตั้งครั้งแรกหรือไม่
 ::* {code}upgrade($from, $to){/code} ถูกเรียกเฉพาะเมื่อหมายเลขเวอร์ชันของ manifest เปลี่ยน {code}$purge{/code} ใน {code}uninstall($purge){/code} หมายความว่าเจ้าของเว็บไซต์ขอให้ล้างการตั้งค่าเว็บไซต์
 ::* ถ้าคอลแบ็กขว้าง exception การเปิดใช้งาน / ปิดใช้งานจะหยุด รายการ {code}enabled{/code} จะไม่ถูกเขียน
-::* รายละเอียดและวิธีย้อนกลับดูใน {link:lifecycle.md|วงจรชีวิต}
+::* รายละเอียดและวิธีย้อนกลับดูใน {link:lifecycle.nomen|วงจรชีวิต}
 
 :: ข้อผิดพลาดทั่วไป
 

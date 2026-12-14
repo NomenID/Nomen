@@ -68,7 +68,7 @@ Falls die Site über externe Programme auf dieses Interface zugreift, erst abkl�
 
 ## Eigene Module hinzufügen
 
-Siehe [Plugin-Entwicklung / Site-API](plugin-dev/api.md).
+Siehe [Plugin-Entwicklung / Site-API](plugin-dev/api.nomen).
 
 ## Auf Websites ohne URL-Umschreibung
 
@@ -105,7 +105,7 @@ Der Release-Feed liefert:
 }
 ```
 
-`priority` ist `security` / `critical` / `normal` / `feature`. Die Regeln für die automatische Aktualisierung finden Sie in [Automatische Aktualisierung](ops/auto-update.md).
+`priority` ist `security` / `critical` / `normal` / `feature`. Die Regeln für die automatische Aktualisierung finden Sie in [Automatische Aktualisierung](ops/auto-update.nomen).
 
 ## Stolperfallen
 

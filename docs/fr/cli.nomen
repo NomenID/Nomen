@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 Sur le serveur, un crontab appelle {code}schedule run{/code} chaque minute. Après la configuration, utilisez {code}schedule list{/code} pour vérifier l'heure du battement ;
-s'il ne s'exécute pas, vérifiez la ligne qu'il affiche. Détails dans {link:ops/schedule.md|Tâches planifiées}.
+s'il ne s'exécute pas, vérifiez la ligne qu'il affiche. Détails dans {link:ops/schedule.nomen|Tâches planifiées}.
 
 ::: Sauvegarde
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 Seule la base de données est traitée. Les fichiers ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, le répertoire d'upload) sont sauvegardés à part,
-voir {link:integrate/backup-restore.md|Sauvegarde et restauration}.
+voir {link:integrate/backup-restore.nomen|Sauvegarde et restauration}.
 
 :: Codes de sortie
 

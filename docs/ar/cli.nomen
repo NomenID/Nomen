@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 على الخادم، يستدعي crontab الأمر {code}schedule run{/code} كل دقيقة. بعد الإعداد، استخدم {code}schedule list{/code} للتحقق من وقت النبض؛
-إذا لم يعمل، راجع السطر الذي يطبعه. التفاصيل في {link:ops/schedule.md|المهام المجدولة}.
+إذا لم يعمل، راجع السطر الذي يطبعه. التفاصيل في {link:ops/schedule.nomen|المهام المجدولة}.
 
 ::: النسخ الاحتياطي
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 يُعنى بقاعدة البيانات فقط. الملفات ({code}config/installed.php{/code}، {code}.env{/code}، {code}data/{/code}، دليل الرفع) تُنسخ احتياطيًا بشكل منفصل،
-انظر {link:integrate/backup-restore.md|النسخ الاحتياطي والاستعادة}.
+انظر {link:integrate/backup-restore.nomen|النسخ الاحتياطي والاستعادة}.
 
 :: أكواد الخروج
 

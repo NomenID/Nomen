@@ -167,7 +167,7 @@ Plugins::script('example', 'example.js');
 
 1. 自己注册一条路由发文件（需要权限判断、或者文件不在 `assets/` 下时）。核心的 `/plugin-assets/` 只发白名单 类型（css、js、图片、字体、json），路径不能跳出 `assets/`。
 
-细节见 [模板与资源](templates-and-assets.md)。
+细节见 [模板与资源](templates-and-assets.nomen)。
 
 ## 一个完整的例子
 

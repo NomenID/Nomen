@@ -21,8 +21,8 @@ Witryna działa normalnie dalej. Bez cron zadania nie uruchamiają się o czasie
 ## Skąd pochodzą zadania
 
 - Rdzeń: `core.tick`, raz na minutę, sam nic nie robi — jego `last_run_at` jest sygnałem zdrowia cron.
-- Rdzeń: `update.check` jest wywoływany co godzinę, ale to, czy faktycznie sprawdzi, określa `config/autoupdate.php` (`interval` / `check_at`) w [Automatyczna aktualizacja](auto-update.md); przy wyłączonym przełączniku administracyjnym tylko sprawdza, nie instaluje.
-- Wtyczki: rejestrują hook `schedule.tasks`; zobacz [Dokumentacja hooków](../hooks/index.md).
+- Rdzeń: `update.check` jest wywoływany co godzinę, ale to, czy faktycznie sprawdzi, określa `config/autoupdate.php` (`interval` / `check_at`) w [Automatyczna aktualizacja](auto-update.nomen); przy wyłączonym przełączniku administracyjnym tylko sprawdza, nie instaluje.
+- Wtyczki: rejestrują hook `schedule.tasks`; zobacz [Dokumentacja hooków](../hooks/index.nomen).
 
 Identyfikatory zadań zawierają kropki (`pages.sitemap`); dla tego samego identyfikatora liczy się pierwszy zarejestrowany, a zadań rdzenia nie da się wyprzeć wtyczkami.
 
@@ -48,4 +48,4 @@ Wymienia interwał każdego zadania, czas ostatniego / następnego uruchomienia,
 
 ## Związek z kolejką e-mail
 
-Ponowne wysyłki e-maili powiadamiających nadal przechodzą przez proces rezydentny `scripts/mail-drain.php` (zobacz sekcję „E-mail“ w [dokumentacji instalacji](../install.md)), a nie przez ten harmonogram.
+Ponowne wysyłki e-maili powiadamiających nadal przechodzą przez proces rezydentny `scripts/mail-drain.php` (zobacz sekcję „E-mail“ w [dokumentacji instalacji](../install.nomen)), a nie przez ten harmonogram.

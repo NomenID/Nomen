@@ -2,7 +2,7 @@
 
 邮件有两个用途：**账号相关**（激活、找回、二验验证码）和**站内通知的邮件副本**。 SMTP 没配时两者都静默跳过——功能不坏，只是用户收不到。
 
-SMTP 怎么配、SPF/DKIM 怎么设，见 [邮件（SMTP）](integrate/smtp.md)。这一页讲站点内部的邮件和通知机制。
+SMTP 怎么配、SPF/DKIM 怎么设，见 [邮件（SMTP）](integrate/smtp.nomen)。这一页讲站点内部的邮件和通知机制。
 
 ## 邮件模板
 
@@ -64,7 +64,7 @@ SMTP 怎么配、SPF/DKIM 怎么设，见 [邮件（SMTP）](integrate/smtp.md)�
 
 1. `.env` / `installed.php` 里 `smtp.host` 是不是空的。
 1. 错误日志里搜 `SMTP` 或 `mail`，看连接结果和错误码。
-1. 用 `swaks` 从命令行单独试一次（命令在 [SMTP](integrate/smtp.md) 里）。
+1. 用 `swaks` 从命令行单独试一次（命令在 [SMTP](integrate/smtp.nomen) 里）。
 1. 收件方进垃圾箱？查 SPF / DKIM / DMARC。
 
 **页面上永远显示「已发送」**，不管实际发没发——这是为了防止用「发信成功与否」探测邮箱是否存在。 所以只能靠日志判断。

@@ -6,14 +6,14 @@ Every plugin is **its own repository, Apache-2.0**, on its own release cadence i
 
 | Plugin | Enabled by default | What it does | Extra requirements |
 | --- | --- | --- | --- |
-| [pages](pages.md) | Yes | On-site documentation: write Markdown pages inside the site | None |
-| [open-platform](open-platform.md) | Yes | Developer portal: let others create OAuth apps self-service | None |
-| [geoip](geoip.md) | Yes | Look up country / location by IP | **You must install geoip2 and the mmdb yourself** |
-| [totp-qr](totp-qr.md) | Yes | Draw the two-step verification QR code in the browser | None |
-| [search](search.md) | **No** | Site search | Optional external engine |
-| [api-code](../api-code.md) | **No** | Identifier binding + code-based sign-in via an HTTP endpoint | An HTTP endpoint that can send codes |
-| [quick-central-login](quick-central-login.md) | Not in the package | Skip-consent sign-in for first-party apps | Core ≥ 1.3.2 |
-| [site-notice](site-notice.md) | Not in the package | Notice bar on the sign-in page | Core ≥ 1.5.0 |
+| [pages](pages.nomen) | Yes | On-site documentation: write Markdown pages inside the site | None |
+| [open-platform](open-platform.nomen) | Yes | Developer portal: let others create OAuth apps self-service | None |
+| [geoip](geoip.nomen) | Yes | Look up country / location by IP | **You must install geoip2 and the mmdb yourself** |
+| [totp-qr](totp-qr.nomen) | Yes | Draw the two-step verification QR code in the browser | None |
+| [search](search.nomen) | **No** | Site search | Optional external engine |
+| [api-code](../api-code.nomen) | **No** | Identifier binding + code-based sign-in via an HTTP endpoint | An HTTP endpoint that can send codes |
+| [quick-central-login](quick-central-login.nomen) | Not in the package | Skip-consent sign-in for first-party apps | Core ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | Not in the package | Notice bar on the sign-in page | Core ≥ 1.5.0 |
 
 ## Installing one that isn't in the package
 

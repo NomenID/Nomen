@@ -34,4 +34,4 @@ cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
 ## 詳細
 
-依存パッケージのバージョン、mmdb の更新、CDN の背後にある実際の IP、プライバシーに関する注意: [公式プラグイン / GeoIP](plugins/geoip.md) を参照してください。
+依存パッケージのバージョン、mmdb の更新、CDN の背後にある実際の IP、プライバシーに関する注意: [公式プラグイン / GeoIP](plugins/geoip.nomen) を参照してください。

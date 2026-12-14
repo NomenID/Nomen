@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-Якщо локально немає ЧПУ, шлях буде `/index.php?page=nomen-api&action=...` (див. [Режим без ЧПУ](../config.md)).
+Якщо локально немає ЧПУ, шлях буде `/index.php?page=nomen-api&action=...` (див. [Режим без ЧПУ](../config.nomen)).
 
 ## Контрольний список
 

@@ -68,7 +68,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ## अपने मॉड्यूल जोड़ना
 
-देखें [प्लगइन विकास / साइट API](plugin-dev/api.md)।
+देखें [प्लगइन विकास / साइट API](plugin-dev/api.nomen)।
 
 ## ऐसी साइटों पर जहाँ URL रीराइटिंग नहीं है
 
@@ -105,7 +105,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 }
 ```
 
-`priority` `security` / `critical` / `normal` / `feature` में से एक है। स्वचालित अपडेट के नियम यहाँ हैं: [स्वचालित अपडेट](ops/auto-update.md)।
+`priority` `security` / `critical` / `normal` / `feature` में से एक है। स्वचालित अपडेट के नियम यहाँ हैं: [स्वचालित अपडेट](ops/auto-update.nomen)।
 
 ## सामान्य गलतियाँ
 

@@ -3,7 +3,7 @@
 郵件有兩個用途：{b}帳號相關{/b}（啟用、找回、二驗驗證碼）和{b}站內通知的郵件副本{/b}。
 SMTP 沒配時兩者都靜默略過——功能不壞，只是使用者收不到。
 
-SMTP 怎麼配、SPF/DKIM 怎麼設，見 {link:integrate/smtp.md|郵件（SMTP）}。這一頁講站點內部的郵件和通知機制。
+SMTP 怎麼配、SPF/DKIM 怎麼設，見 {link:integrate/smtp.nomen|郵件（SMTP）}。這一頁講站點內部的郵件和通知機制。
 
 :: 郵件範本
 
@@ -76,7 +76,7 @@ SMTP 怎麼配、SPF/DKIM 怎麼設，見 {link:integrate/smtp.md|郵件（SMTP�
 
 ::# {code}.env{/code} / {code}installed.php{/code} 裡 {code}smtp.host{/code} 是不是空的。
 ::# 錯誤紀錄裡搜 {code}SMTP{/code} 或 {code}mail{/code}，看連線結果和錯誤碼。
-::# 用 {code}swaks{/code} 從命令列單獨試一次（命令在 {link:integrate/smtp.md|SMTP} 裡）。
+::# 用 {code}swaks{/code} 從命令列單獨試一次（命令在 {link:integrate/smtp.nomen|SMTP} 裡）。
 ::# 收件方進垃圾郵件匣？查 SPF / DKIM / DMARC。
 
 {b}頁面上永遠顯示「已傳送」{/b}，不管實際發沒發——這是為了防止用「發信成功與否」探測信箱是否存在。

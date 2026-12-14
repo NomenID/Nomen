@@ -45,7 +45,7 @@ Das Manifest aus dem Skelett:
 | `requires.php` | Array | Benötigte PHP-Erweiterungen; fehlt eine, wird übersprungen, z. B. `["curl", "fileinfo"]` |
 | `autoload` | Objekt | PSR-4: Namensraum-Präfix → Verzeichnis, relativ zur Plugin-Wurzel |
 | `boot` | Array | `[Klasse, Methode]`, wird einmal nach allen Registrierungen aufgerufen |
-| `hooks` | Objekt | Ereignisname → Callback, siehe [Hooks](hooks.md) |
+| `hooks` | Objekt | Ereignisname → Callback, siehe [Hooks](hooks.nomen) |
 | `nomenCode` | Objekt | NomenCode-Tags / -Funktionen / -Direktiven im Manifest registrieren |
 | `provides` | Objekt | Hooks, die man selbst auslöst → Beschreibung; müssen mit Plugin-Slug plus Punkt beginnen; siehe [Eigene Hooks](hooks.md#eigene-hooks) |
 | `specialPages` | Objekt | `/special/<slug>`-Seiten |
@@ -113,7 +113,7 @@ Nicht richtig für: Datenbankabfragen, E-Mails senden, Logs schreiben. `boot` wi
 - `access` kennt nur `public` und `admin`. `admin` verlangt einen angemeldeten Administrator; sonst 302 zur Anmeldeseite oder 403.
 - `handler` liefert eine HTML-Zeichenkette; der Kern setzt sie in die Spezialseiten-Hülle (`templates/special.php`).
 
-Details in [Seiten und Routen](pages-and-routes.md).
+Details in [Seiten und Routen](pages-and-routes.nomen).
 
 ## adminPages
 
@@ -134,7 +134,7 @@ Details in [Seiten und Routen](pages-and-routes.md).
 - `group` ist der Name der Seitenleisten-Gruppe; ohne Angabe liegt die Seite flach neben den Kernseiten.
 - Ein kleinerer `order` erscheint weiter vorne.
 
-Details in [Admin-Seiten](admin-pages.md).
+Details in [Admin-Seiten](admin-pages.nomen).
 
 ## mounts
 
@@ -190,7 +190,7 @@ Optional, ein Stück NomenCode, das erklärt, warum diese Plugins gebraucht werd
 }
 ```
 
-`message` wird als englischer Quellsatz geschrieben und läuft vor dem Rendern durch `t()`; zum Übersetzen den ganzen Satz (einschließlich der `{}`-Syntax) in das eigene `i18n/<Sprache>.json` des Plugins übernehmen. Syntax siehe [NomenCode](../nomencode.md).
+`message` wird als englischer Quellsatz geschrieben und läuft vor dem Rendern durch `t()`; zum Übersetzen den ganzen Satz (einschließlich der `{}`-Syntax) in das eigene `i18n/<Sprache>.json` des Plugins übernehmen. Syntax siehe [NomenCode](../nomencode.nomen).
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ Ein Plugin kann ohne Kernänderung eigene NomenCode-Syntax registrieren. Nach In
 - `functions`: `{references}` / `{references:arg|arg}`, Callback `($args, $context)`.
 - `directives`: `@cite|...`, Werte wie bei den Optionen von `NomenCode::registerDirective()`; für nackte Verwendung `"bare": true` schreiben.
 - Ein Callback, der eine Zeichenkette zurückgibt, wird als reiner Text maskiert; `['html' => ...]` wird unverändert ausgegeben.
-- Man kann auch direkt in `boot` `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` aufrufen; gleicher Effekt. Syntax siehe [NomenCode](../nomencode.md).
+- Man kann auch direkt in `boot` `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` aufrufen; gleicher Effekt. Syntax siehe [NomenCode](../nomencode.nomen).
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - Reihenfolge: Migrationen → `install` (nur beim ersten Mal) → `enable`. `enable` bekommt ein Argument, das sagt, ob es die erste Installation ist.
 - `upgrade($from, $to)` wird nur aufgerufen, wenn sich die Manifest-Version geändert hat; `$purge` von `uninstall($purge)` bedeutet, dass der Seitenbetreiber das Entfernen der Standortkonfiguration verlangt.
 - Wirft ein Callback eine Exception, wird das Aktivieren / Deaktivieren abgebrochen; die `enabled`-Liste wird nicht geschrieben.
-- Details und Rollback in [Lebenszyklus](lifecycle.md).
+- Details und Rollback in [Lebenszyklus](lifecycle.nomen).
 
 ## Häufige Fehler
 

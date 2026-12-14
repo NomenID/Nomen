@@ -53,7 +53,7 @@ también tiene una página con el mismo nombre. Las entradas de página llevan {
 {code}sitemap{/code} está activado por defecto; {code}sitemap_interval{/code} es el intervalo de regeneración (segundos, 60–86400, por defecto 3600).
 Tras crear, modificar, eliminar o importar páginas, la clave de caché cambia con ellas, de modo que la próxima petición la regenera y no se sigue sirviendo el sitemap antiguo.
 
-Si el sitio tiene {link:../ops/schedule.md|tareas programadas} configuradas, {code}pages.sitemap{/code} la pregenera según {code}sitemap_interval{/code};
+Si el sitio tiene {link:../ops/schedule.nomen|tareas programadas} configuradas, {code}pages.sitemap{/code} la pregenera según {code}sitemap_interval{/code};
 en sitios sin cron se calcula sobre la marcha en la petición y se cachea durante el mismo tiempo. Si {code}sitemap{/code} se pone en {code}false{/code}, {code}/w/sitemap{/code} devuelve un 404,
 y el {code}/sitemap.xml{/code} del núcleo también emite un {code}urlset{/code} vacío.
 

@@ -138,7 +138,7 @@ Lo stile del plugin deve seguire il tema chiaro/scuro del sito, niente colori fi
 }
 ::end
 
-Il secondo parametro di {code}var(){/code} è il valore di fallback, usato quando lo skin non definisce quella variabile. La tabella completa delle variabili è in {link:../skin-dev/assets.md|risorse statiche degli skin}.
+Il secondo parametro di {code}var(){/code} è il valore di fallback, usato quando lo skin non definisce quella variabile. La tabella completa delle variabili è in {link:../skin-dev/assets.nomen|risorse statiche degli skin}.
 Il colore del marchio va usato solo come accento, non a blocchi interi.
 
 :: Estendere altri componenti

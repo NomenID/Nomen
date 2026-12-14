@@ -159,7 +159,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ::end
 
-Jika tidak ada mode URL ramah di lokal, jalurnya adalah {code}/index.php?page=nomen-api&action=...{/code} (lihat {link:../config.md|mode tanpa URL ramah}).
+Jika tidak ada mode URL ramah di lokal, jalurnya adalah {code}/index.php?page=nomen-api&action=...{/code} (lihat {link:../config.nomen|mode tanpa URL ramah}).
 
 :: Daftar periksa
 

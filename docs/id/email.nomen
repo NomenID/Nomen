@@ -3,7 +3,7 @@
 Email memiliki dua kegunaan: {b}hal terkait akun{/b} (aktivasi, pemulihan, kode verifikasi dua langkah) dan {b}salinan email dari notifikasi situs{/b}.
 Jika SMTP belum dikonfigurasi, keduanya dilewati secara diam-diam — fungsinya tidak rusak, hanya saja pengguna tidak menerimanya.
 
-Cara mengonfigurasi SMTP dan mengatur SPF/DKIM, lihat {link:integrate/smtp.md|Email (SMTP)}. Halaman ini membahas mekanisme email dan notifikasi internal situs.
+Cara mengonfigurasi SMTP dan mengatur SPF/DKIM, lihat {link:integrate/smtp.nomen|Email (SMTP)}. Halaman ini membahas mekanisme email dan notifikasi internal situs.
 
 :: Templat email
 
@@ -76,7 +76,7 @@ Untuk menambahkan domain yang tidak ingin Anda terima emailnya:
 
 ::# Apakah {code}smtp.host{/code} di {code}.env{/code} / {code}installed.php{/code} kosong?
 ::# Cari {code}SMTP{/code} atau {code}mail{/code} di log error dan lihat hasil koneksi serta kode errornya.
-::# Coba sekali terpisah dari baris perintah dengan {code}swaks{/code} (perintahnya ada di {link:integrate/smtp.md|SMTP}).
+::# Coba sekali terpisah dari baris perintah dengan {code}swaks{/code} (perintahnya ada di {link:integrate/smtp.nomen|SMTP}).
 ::# Email masuk ke spam? Periksa SPF / DKIM / DMARC.
 
 {b}Halaman selalu menampilkan «Terkirim»{/b} baik benar-benar terkirim atau tidak — ini untuk mencegah keberadaan email dideteksi melalui sukses atau gagalnya pengiriman.

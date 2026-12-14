@@ -69,7 +69,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 - Cada código só pode ser usado uma vez; após o uso, `used_at` é gravado.
 - Gerar e excluir exigem inserir a senha; no modo de recuperação da conta isso é ignorado (a senha antiga é justamente o problema).
 
-Os códigos de recuperação são **apenas um segundo fator para o login**, não recuperação da conta. Quando uma conta está totalmente inacessível, use [Recuperação da conta](recovery.md).
+Os códigos de recuperação são **apenas um segundo fator para o login**, não recuperação da conta. Quando uma conta está totalmente inacessível, use [Recuperação da conta](recovery.nomen).
 
 ## Sessões pendentes
 

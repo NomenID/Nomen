@@ -46,7 +46,7 @@ Panelde “İçerik” altında üç sekme vardır: “Tümü / Yayınlanmış /
 
 `sitemap` varsayılan olarak açıktır; `sitemap_interval` yeniden üretim aralığıdır (saniye, 60–86400, varsayılan 3600). Sayfa oluşturulduktan, değiştirildikten, silindikten veya içe aktarıldıktan sonra önbellek anahtarı değişir; bir sonraki istekte yeniden üretilir, eski sitemap kullanılmaz.
 
-Site [zamanlanmış görevler](../ops/schedule.md) ile yapılandırıldıysa, `pages.sitemap` `sitemap_interval` aralığında önceden üretilir; cron yapılandırılmamış siteler istek anında hesaplar ve aynı süre önbelleğe alır. `sitemap` `false` yapıldığında `/w/sitemap` 404 döndürür, çekirdeğin `/sitemap.xml` de boş bir `urlset` çıkarır.
+Site [zamanlanmış görevler](../ops/schedule.nomen) ile yapılandırıldıysa, `pages.sitemap` `sitemap_interval` aralığında önceden üretilir; cron yapılandırılmamış siteler istek anında hesaplar ve aynı süre önbelleğe alır. `sitemap` `false` yapıldığında `/w/sitemap` 404 döndürür, çekirdeğin `/sitemap.xml` de boş bir `urlset` çıkarır.
 
 Sitenin kökündeki `/sitemap.xml` çekirdek tarafından sağlanır ve bu belgenin sitemap'ine işaret eden bir indekstir; `/robots.txt` da zaten onu işaret eder.
 

@@ -17,7 +17,7 @@ This is an optional feature, off by default. To enable it: add `'botkeys' => tru
 
 The web pages for issuing and managing keys require `features.botkeys` to be on; for an OAuth app to issue keys to users, `bot.keys` must be registered in the app's client scopes and mapped to the matching audience in `clients` in `config/botkeys.php` (plugins can also register through the `bot.clients` hook — see "Extension points" below). Keys issued by an app can only stay on that app's own platform, and users can't move them to another platform on the page either.
 
-`bot.keys` is listed as **high risk** on the authorization page: unchecked by default, and checking it requires one more confirmation before submitting. The risk tiers are in [OpenID Connect](oidc.md), under "Scopes and risk". On sites with the quick-login plugin, first-party apps skip the whole confirmation page, so users never see this notice.
+`bot.keys` is listed as **high risk** on the authorization page: unchecked by default, and checking it requires one more confirmation before submitting. The risk tiers are in [OpenID Connect](oidc.nomen), under "Scopes and risk". On sites with the quick-login plugin, first-party apps skip the whole confirmation page, so users never see this notice.
 
 ## How users use it
 

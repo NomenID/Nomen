@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ::end
 
-Критерий резервной копии — «можно восстановить», а не «файл существует». Проводите тренировку восстановления хотя бы раз в месяц (см. {link:../integrate/backup-restore.md|Резервное копирование и восстановление}).
+Критерий резервной копии — «можно восстановить», а не «файл существует». Проводите тренировку восстановления хотя бы раз в месяц (см. {link:../integrate/backup-restore.nomen|Резервное копирование и восстановление}).
 
 :: Ежемесячно
 
@@ -90,7 +90,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-Полный порядок действий и исключения — см. {link:../install.md|Установка / обновление} и {link:../internals/compatibility.md|Совместимость и обновление}.
+Полный порядок действий и исключения — см. {link:../install.nomen|Установка / обновление} и {link:../internals/compatibility.nomen|Совместимость и обновление}.
 
 :: Сезонные дела
 

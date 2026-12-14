@@ -98,7 +98,7 @@ Yani yeni bir metin eklemek iki iş demektir: kodda `t('English sentence.')` yaz
 
 ## 7. Yapılmaması gerekenler
 
-- **Çekirdek tablolarına ALTER yapmayın.** Çekirdek tablo yapıları bir eklenti API'si değildir ve sürümler arasında değişir. Veri saklamak için kendi tablolarınızı kullanın (bkz. [Migrasyonlar ve komutlar](migrations.md)).
+- **Çekirdek tablolarına ALTER yapmayın.** Çekirdek tablo yapıları bir eklenti API'si değildir ve sürümler arasında değişir. Veri saklamak için kendi tablolarınızı kullanın (bkz. [Migrasyonlar ve komutlar](migrations.nomen)).
 - **`vendor/` dizinini eklenti dizinine doldurmayın.** Bağımlılıkları proje köküne kurun; eklenti otomatik yükleyiciyi doğrudan kullanır.
 - **Sırları, token'ları veya parolaları `ActivityLog` içine ya da bildirim metinlerine yazmayın.** Yönetim paneli ve CSV dışa aktarımları bunları dışarı taşır.
 - **Eklentiler tam yetkili PHP çalıştırır** — site kodunun yetkisiyle aynıdır. Yalnızca güvendiğiniz eklentileri kurun.
@@ -107,15 +107,15 @@ Yani yeni bir metin eklemek iki iş demektir: kodda `t('English sentence.')` yaz
 
 | Görmek istediğiniz | Nereye gideceğiniz |
 | --- | --- |
-| `plugin.json` dosyasının her alanı | [Manifest alanları](manifest.md) |
-| Açıklama yazmak, sözdizimi kaydetmek | [NomenCode](../nomencode.md) |
-| Hook takıp davranışı değiştirmek | [Hook'lar](hooks.md) |
-| Sayfa, rota ve genel giriş noktası eklemek | [Sayfalar ve rotalar](pages-and-routes.md) |
-| Yönetim sayfası eklemek | [Yönetim sayfaları](admin-pages.md) |
-| Ön uç sayfalarına UI iliştirmek | [Ön uç slotları](ui-slots.md) |
-| Şablonlar ve statik varlıklar | [Şablonlar ve varlıklar](templates-and-assets.md) |
-| Tablo oluşturmak, migrasyon çalıştırmak, komut kaydetmek | [Migrasyonlar ve komutlar](migrations.md) |
-| Etkinleştirme, devre dışı bırakma, kaldırma, yükseltme | [Yaşam döngüsü](lifecycle.md) |
-| `/nomen-api` için modül eklemek | [Site API'si](api.md) |
-| Çok dillilik | [Çok dillilik](i18n.md) |
-| Sürüm yayınlama | [Sürüm](release.md) |
+| `plugin.json` dosyasının her alanı | [Manifest alanları](manifest.nomen) |
+| Açıklama yazmak, sözdizimi kaydetmek | [NomenCode](../nomencode.nomen) |
+| Hook takıp davranışı değiştirmek | [Hook'lar](hooks.nomen) |
+| Sayfa, rota ve genel giriş noktası eklemek | [Sayfalar ve rotalar](pages-and-routes.nomen) |
+| Yönetim sayfası eklemek | [Yönetim sayfaları](admin-pages.nomen) |
+| Ön uç sayfalarına UI iliştirmek | [Ön uç slotları](ui-slots.nomen) |
+| Şablonlar ve statik varlıklar | [Şablonlar ve varlıklar](templates-and-assets.nomen) |
+| Tablo oluşturmak, migrasyon çalıştırmak, komut kaydetmek | [Migrasyonlar ve komutlar](migrations.nomen) |
+| Etkinleştirme, devre dışı bırakma, kaldırma, yükseltme | [Yaşam döngüsü](lifecycle.nomen) |
+| `/nomen-api` için modül eklemek | [Site API'si](api.nomen) |
+| Çok dillilik | [Çok dillilik](i18n.nomen) |
+| Sürüm yayınlama | [Sürüm](release.nomen) |

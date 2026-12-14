@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-בלי URL נקיים בסביבה מקומית, הנתיב הוא `/index.php?page=nomen-api&action=...` (ראה [מצב ללא URLs נקיים](../config.md)).
+בלי URL נקיים בסביבה מקומית, הנתיב הוא `/index.php?page=nomen-api&action=...` (ראה [מצב ללא URLs נקיים](../config.nomen)).
 
 ## רשימת בדיקה
 

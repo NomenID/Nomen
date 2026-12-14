@@ -112,7 +112,7 @@ curl -s https://deine-site.example/api/version
 {code}doctor{/code} meldet Datenbankverbindung, Verzeichnisberechtigungen, Pepper und optionale Erweiterungen.
 
 Plugins wie GeoIP und Suche brauchen zusätzliche Abhängigkeiten (geoip2 / mmdb, eine externe Suchmaschine); ohne sie laufen sie, nur mit leerlaufenden Funktionen;
-die Installation steht in {link:plugins/index.md|offizielle Plugins}.
+die Installation steht in {link:plugins/index.nomen|offizielle Plugins}.
 
 :: 5. Installation per Kommandozeile
 
@@ -156,9 +156,9 @@ php bin/nomen plugins migrate
 curl -s https://deine-site.example/api/version
 ::end
 
-Die Site kann auch selbst {link:ops/auto-update.md|Auto-Update} laufen lassen: Sie sichert zuerst Datenbank und Dateien, überschreibt dann, migriert und besucht die Site erneut.
+Die Site kann auch selbst {link:ops/auto-update.nomen|Auto-Update} laufen lassen: Sie sichert zuerst Datenbank und Dateien, überschreibt dann, migriert und besucht die Site erneut.
 
-Upgrade-Details und „was als breaking change gilt" stehen in {link:internals/compatibility.md|Kompatibilität und Upgrades}.
+Upgrade-Details und „was als breaking change gilt" stehen in {link:internals/compatibility.nomen|Kompatibilität und Upgrades}.
 
 :: 7. Lokal eine Instanz betreiben
 

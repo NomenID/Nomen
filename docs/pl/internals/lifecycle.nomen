@@ -88,7 +88,7 @@ Trasy pluginów są rejestrowane jako pierwsze, ale rdzeń rejestrowany późnie
 | {code}meta.tags{/code} | Gdy meta w sekcji head jest już złożona |
 ::end
 
-Pełna lista: {link:../hooks/index.md|referencja haków}.
+Pełna lista: {link:../hooks/index.nomen|referencja haków}.
 
 :: Kolejność przydatna przy diagnozowaniu
 

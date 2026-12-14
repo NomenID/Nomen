@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 サーバー上では crontab が毎分 {code}schedule run{/code} を呼び出します。設定後は {code}schedule list{/code} でハートビート時刻を確認し、
-動いていなければ、出力された行に従って確認してください。詳細は{link:ops/schedule.md|スケジュールタスク}をご覧ください。
+動いていなければ、出力された行に従って確認してください。詳細は{link:ops/schedule.nomen|スケジュールタスク}をご覧ください。
 
 ::: バックアップ
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 データベースのみを扱います。ファイル（{code}config/installed.php{/code}、{code}.env{/code}、{code}data/{/code}、アップロードディレクトリ）は別途バックアップしてください。
-{link:integrate/backup-restore.md|バックアップと復元}をご覧ください。
+{link:integrate/backup-restore.nomen|バックアップと復元}をご覧ください。
 
 :: 終了コード
 

@@ -31,8 +31,8 @@ return [
 
 | Skin | Định vị | Cài đặt |
 | --- | --- | --- |
-| [nomen-2026](skins/nomen-2026.md) | Mặc định: nền bầu trời đầy sao, trang xác thực dạng thẻ | Kèm theo gói |
-| [nomen-ssr](skins/nomen-ssr.md) | Nhẹ: không có bản đồ sao, ưu tiên chữ, cột hẹp | Cài thủ công |
+| [nomen-2026](skins/nomen-2026.nomen) | Mặc định: nền bầu trời đầy sao, trang xác thực dạng thẻ | Kèm theo gói |
+| [nomen-ssr](skins/nomen-ssr.nomen) | Nhẹ: không có bản đồ sao, ưu tiên chữ, cột hẹp | Cài thủ công |
 
 Từ 2026-11-25, `nomen-ssr` không còn được phân phối kèm gói phát hành; nếu cần hãy tự clone vào `skins/nomen-ssr/`.
 
@@ -44,8 +44,8 @@ Bắt đầu từ bộ khung: [https://github.com/NomenID/skin-skeleton](https:/
 
 | Chủ đề | Tài liệu |
 | --- | --- |
-| Thư mục, cài đặt, thay đổi đầu tiên | [Viết một skin](skin-dev/index.md) |
-| Trách nhiệm của layout và các lệnh gọi bắt buộc | [Layout](skin-dev/layouts.md) |
-| Thứ tự tìm kiếm khi ghi đè template | [Ghi đè template](skin-dev/templates.md) |
-| Biến CSS, sáng/tối, RTL, `?v=` | [Tài nguyên tĩnh](skin-dev/assets.md) |
-| Quy tắc phát hành và bật | [Phát hành skin](skin-dev/release.md) |
+| Thư mục, cài đặt, thay đổi đầu tiên | [Viết một skin](skin-dev/index.nomen) |
+| Trách nhiệm của layout và các lệnh gọi bắt buộc | [Layout](skin-dev/layouts.nomen) |
+| Thứ tự tìm kiếm khi ghi đè template | [Ghi đè template](skin-dev/templates.nomen) |
+| Biến CSS, sáng/tối, RTL, `?v=` | [Tài nguyên tĩnh](skin-dev/assets.nomen) |
+| Quy tắc phát hành và bật | [Phát hành skin](skin-dev/release.nomen) |

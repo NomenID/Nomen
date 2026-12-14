@@ -45,7 +45,7 @@
 | `requires.php` | מערך | הרחבות PHP נדרשות; אם חסרה אחת, נדלג, למשל `["curl", "fileinfo"]` |
 | `autoload` | אובייקט | PSR-4: קידומת מרחב שמות ← תיקייה, יחסית לשורש התוסף |
 | `boot` | מערך | `[מחלקה, מתודה]`, נקרא פעם אחת אחרי כל ההרשמות |
-| `hooks` | אובייקט | שם אירוע ← קריאה חוזרת, ראו [הוקים](hooks.md) |
+| `hooks` | אובייקט | שם אירוע ← קריאה חוזרת, ראו [הוקים](hooks.nomen) |
 | `nomenCode` | אובייקט | הרשמת תגיות / פונקציות / פקודות NomenCode במניפסט |
 | `provides` | אובייקט | הוקים שאתם תפעילו ← תיאור; חייבים להתחיל ב-slug של התוסף פלוס נקודה; ראו [הוקים משלכם](hooks.md#הוקים-משלכם) |
 | `specialPages` | אובייקט | דפים `/special/<slug>` |
@@ -113,7 +113,7 @@
 - `access` מקבל רק `public` ו-`admin`. `admin` דורש מנהל מחובר; אחרת 302 לדף ההתחברות או 403.
 - `handler` מחזיר מחרוזת HTML; הליבה מכניסה אותה למעטפת הדף המיוחד (`templates/special.php`).
 
-פרטים ב-[דפים ונתיבים](pages-and-routes.md).
+פרטים ב-[דפים ונתיבים](pages-and-routes.nomen).
 
 ## adminPages
 
@@ -134,7 +134,7 @@
 - `group` הוא שם הקבוצה בסרגל הצד; בלי זה הדף נשאר שטוח לצד דפי הליבה.
 - ככל ש-`order` קטן יותר, כך הוא מופיע מוקדם יותר.
 
-פרטים ב-[דפי ניהול](admin-pages.md).
+פרטים ב-[דפי ניהול](admin-pages.nomen).
 
 ## mounts
 
@@ -190,7 +190,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ```
 
-`message` נכתב כמשפט מקור באנגלית ועובר דרך `t()` לפני הרינדור; כדי לתרגם, העתיקו את כל המשפט (כולל התחביר `{}`) אל `i18n/<שפה>.json` של התוסף עצמו. התחביר ב-[NomenCode](../nomencode.md).
+`message` נכתב כמשפט מקור באנגלית ועובר דרך `t()` לפני הרינדור; כדי לתרגם, העתיקו את כל המשפט (כולל התחביר `{}`) אל `i18n/<שפה>.json` של התוסף עצמו. התחביר ב-[NomenCode](../nomencode.nomen).
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - `functions`: `{references}` / `{references:ארגומנט|ארגומנט}`, קריאה חוזרת `($args, $context)`.
 - `directives`: `@cite|...`, ערכים כמו באפשרויות של `NomenCode::registerDirective()`; לשימוש חשוף כתבו `"bare": true`.
 - קריאה חוזרת שמחזירה מחרוזת עוברת escape כטקסט פשוט; החזרת `['html' => ...]` מוצאת כפי שהיא.
-- אפשר גם לקרוא ל-`NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` ישירות ב-`boot`; אותה תוצאה. התחביר ב-[NomenCode](../nomencode.md).
+- אפשר גם לקרוא ל-`NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` ישירות ב-`boot`; אותה תוצאה. התחביר ב-[NomenCode](../nomencode.nomen).
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - סדר: מיגרציות ← `install` (רק בפעם הראשונה) ← `enable`. `enable` מקבל ארגומנט שאומר אם זו ההתקנה הראשונה.
 - `upgrade($from, $to)` נקרא רק כשגרסת המניפסט השתנתה; ה-`$purge` של `uninstall($purge)` אומר שבעל האתר ביקש לנקות את הגדרות האתר.
 - חריגה בקריאה חוזרת עוצרת את ההפעלה / ההשבתה; רשימת `enabled` לא נכתבת.
-- פרטים וגלגול לאחור ב-[מחזור חיים](lifecycle.md).
+- פרטים וגלגול לאחור ב-[מחזור חיים](lifecycle.nomen).
 
 ## טעויות נפוצות
 

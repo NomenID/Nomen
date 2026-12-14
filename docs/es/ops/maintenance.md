@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-El criterio para un respaldo es «que se pueda restaurar», no «que el archivo exista». Haz una práctica al menos una vez al mes (ver [Copias de seguridad y restauración](../integrate/backup-restore.md)).
+El criterio para un respaldo es «que se pueda restaurar», no «que el archivo exista». Haz una práctica al menos una vez al mes (ver [Copias de seguridad y restauración](../integrate/backup-restore.nomen)).
 
 ## Mensualmente
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-Para el procedimiento completo y las exclusiones, ver [Instalación / Actualización](../install.md) y [Compatibilidad y actualizaciones](../internals/compatibility.md).
+Para el procedimiento completo y las exclusiones, ver [Instalación / Actualización](../install.nomen) y [Compatibilidad y actualizaciones](../internals/compatibility.nomen).
 
 ## Asuntos estacionales
 

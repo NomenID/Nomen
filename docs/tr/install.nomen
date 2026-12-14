@@ -106,7 +106,7 @@ curl -s https://你的站点/api/version
 
 {code}doctor{/code} veritabanı bağlantısını, dizin izinlerini, pepper'ı ve isteğe bağlı eklentileri bildirir.
 
-GeoIP ve arama gibi eklentiler ek bağımlılıklar gerektirir (geoip2 / mmdb, harici arama motoru); kurulu olmasalar da çalışır, yalnızca işlevleri boşta kalır; kurulum yöntemi {link:plugins/index.md|Resmî eklentiler} sayfasındadır.
+GeoIP ve arama gibi eklentiler ek bağımlılıklar gerektirir (geoip2 / mmdb, harici arama motoru); kurulu olmasalar da çalışır, yalnızca işlevleri boşta kalır; kurulum yöntemi {link:plugins/index.nomen|Resmî eklentiler} sayfasındadır.
 
 :: 5. Komut satırıyla kurulum
 
@@ -150,9 +150,9 @@ php bin/nomen plugins migrate
 curl -s https://你的站点/api/version
 ::end
 
-Site ayrıca kendi başına {link:ops/auto-update.md|otomatik güncelleme} yapabilir; önce veritabanını ve dosyaları yedekler, sonra üzerine yazar, geçiş yapar ve geri döner.
+Site ayrıca kendi başına {link:ops/auto-update.nomen|otomatik güncelleme} yapabilir; önce veritabanını ve dosyaları yedekler, sonra üzerine yazar, geçiş yapar ve geri döner.
 
-Yükseltme ayrıntıları ve "ne yıkıcı değişiklik sayılır" için {link:internals/compatibility.md|Uyumluluk ve yükseltme} bölümüne bakın.
+Yükseltme ayrıntıları ve "ne yıkıcı değişiklik sayılır" için {link:internals/compatibility.nomen|Uyumluluk ve yükseltme} bölümüne bakın.
 
 :: 7. Yerelde çalıştırma
 

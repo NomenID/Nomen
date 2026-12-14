@@ -33,5 +33,5 @@
 
 :: تفاصيل
 
-جداول البيانات وقائمة المسارات والمزالق: انظر {link:plugins/open-platform.md|الإضافة الرسمية / Open Platform}.
-كيف يستخدم الأطراف المتكاملة هذه التطبيقات للحصول على الهوية: انظر {link:oidc.md|OpenID Connect}.
+جداول البيانات وقائمة المسارات والمزالق: انظر {link:plugins/open-platform.nomen|الإضافة الرسمية / Open Platform}.
+كيف يستخدم الأطراف المتكاملة هذه التطبيقات للحصول على الهوية: انظر {link:oidc.nomen|OpenID Connect}.

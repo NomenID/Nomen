@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 {code}db{/code} не требует построения индекса. У {code}--fresh{/code} есть окно (сначала очистка, потом заполнение); как крупные сайты добиваются нулевого простоя, см.
-{link:integrate/search-backends.md|Поисковые бэкенды}.
+{link:integrate/search-backends.nomen|Поисковые бэкенды}.
 
 :: Интерфейс
 
@@ -54,5 +54,5 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 :: Подробности
 
-Параметры конфигурации, кеш, сегментация китайских слов, окно перестройки: см. {link:plugins/search.md|Официальный плагин / Search} и
-{link:integrate/search-backends.md|Поисковые бэкенды}.
+Параметры конфигурации, кеш, сегментация китайских слов, окно перестройки: см. {link:plugins/search.nomen|Официальный плагин / Search} и
+{link:integrate/search-backends.nomen|Поисковые бэкенды}.

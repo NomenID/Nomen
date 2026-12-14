@@ -30,7 +30,7 @@ Ainsi le skin peut {b}uniformiser aussi l'apparence des modèles de plugins{/b} 
 | Les quatre pages de récupération de compte | {code}templates/recovery*.php{/code} | Les quatre forment un groupe ; si vous en changez une, changez-les toutes |
 ::end
 
-Les variables disponibles dans chaque modèle sont décrites dans la {link:../templates/index.md|Référence des modèles} — celle-ci est générée depuis tous les points d'appel de {code}Response::view(){/code}, donc plus fiable qu'une liste écrite à la main.
+Les variables disponibles dans chaque modèle sont décrites dans la {link:../templates/index.nomen|Référence des modèles} — celle-ci est générée depuis tous les points d'appel de {code}Response::view(){/code}, donc plus fiable qu'une liste écrite à la main.
 
 :: Les variables sont fournies par l'appelant
 
@@ -57,7 +57,7 @@ Le layout ({code}layouts/{/code}) s'occupe de l'enveloppe, le modèle ({code}tem
 
 ::* Changer seulement l'en-tête et le pied de page → toucher au layout
 ::* Changer seulement l'intérieur d'une page → toucher au modèle
-::* Changer les couleurs → toucher aux variables CSS (voir {link:assets.md|Ressources statiques})
+::* Changer les couleurs → toucher aux variables CSS (voir {link:assets.nomen|Ressources statiques})
 
 Vous pouvez aussi copier tout le HTML de la page dans le modèle et laisser dans le layout seulement {code}$content{/code}, cela fonctionne ; mais alors, quand le noyau met à jour le layout (par exemple en ajoutant un nouveau meta), vous restez en arrière. {b}S'il suffit de modifier le layout, ne copiez pas le modèle.{/b}
 

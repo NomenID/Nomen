@@ -3,7 +3,7 @@
 メールには2つの用途があります：{b}アカウント関連{/b}（アクティベーション、アカウント復旧、2段階認証コード）と{b}サイト内通知のメールコピー{/b}です。
 SMTP が未設定の場合、どちらも静かにスキップされます——機能は壊れませんが、ユーザーには届かないだけです。
 
-SMTP の設定方法と SPF/DKIM の設定方法は {link:integrate/smtp.md|メール（SMTP）} を参照してください。このページではサイト内部のメールと通知の仕組みについて説明します。
+SMTP の設定方法と SPF/DKIM の設定方法は {link:integrate/smtp.nomen|メール（SMTP）} を参照してください。このページではサイト内部のメールと通知の仕組みについて説明します。
 
 :: メールテンプレート
 
@@ -76,7 +76,7 @@ SMTP の設定方法と SPF/DKIM の設定方法は {link:integrate/smtp.md|メ�
 
 ::# {code}.env{/code} / {code}installed.php{/code} の {code}smtp.host{/code} が空になっていないか確認します。
 ::# エラーログで {code}SMTP{/code} または {code}mail{/code} を検索し、接続結果とエラーコードを確認します。
-::# コマンドラインから {code}swaks{/code} で単独で一度試します（コマンドは {link:integrate/smtp.md|SMTP} にあります）。
+::# コマンドラインから {code}swaks{/code} で単独で一度試します（コマンドは {link:integrate/smtp.nomen|SMTP} にあります）。
 ::# 受信側でスパムフォルダに入る？SPF / DKIM / DMARC を確認します。
 
 {b}ページには常に「送信しました」と表示されます{/b}。実際に送信されたかどうかに関係なく——これは送信の成否でメールアドレスの存在を探るのを防ぐためです。

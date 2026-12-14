@@ -25,7 +25,7 @@ Ohne das Pages-Plugin findet es nichts (durchsucht wird die {code}pages{/code}-T
 }
 ::end
 
-Die vollständige Konfiguration für den Umstieg auf einen externen Suchdienst findest du unter {link:../integrate/search-backends.md|Such-Backends}.
+Die vollständige Konfiguration für den Umstieg auf einen externen Suchdienst findest du unter {link:../integrate/search-backends.nomen|Such-Backends}.
 
 :: Freigeschaltete Routen
 
@@ -71,7 +71,7 @@ die Änderung widerspiegelt. Mit {code}0{/code} wird der Cache deaktiviert.
 ::* {b}Chinesische Wortsegmentierung{/b}: Die Datenbank-Engine ist {code}LIKE{/code} und matcht Chinesisch wörtlich, Segmentierung ist nicht nötig; bei Meilisearch muss für Chinesisch der richtige Tokenizer gewählt werden,
    sonst wird das Ergebnis schlechter.
 ::* {b}{code}--fresh{/code} hat eine Lücke{/b}: Zuerst wird geleert, dann befüllt; in dieser Zeit ist die Suche leer. Große Websites, die null Ausfallzeit brauchen, sollten {code}--fresh{/code} nicht verwenden;
-  siehe den Index-Tausch-Ansatz unter {link:../integrate/search-backends.md|Such-Backends}.
+  siehe den Index-Tausch-Ansatz unter {link:../integrate/search-backends.nomen|Such-Backends}.
 ::* {b}Die Suchseite muss selbst in die Navigation aufgenommen werden{/b}. Das Plugin fügt keinen Eintrag in die Hauptnavigation ein; füge einen über den {code}nav.items{/code}-Hook hinzu, oder lasse ihn im Backend-Menü einfach weg.
 
 :: Checkliste

@@ -30,7 +30,7 @@ du -sh /www/wwwlogs/
 ::end
 
 Het criterium voor een back-up is «dat je hem kunt terugzetten», niet «dat het bestand bestaat». Oefen minstens één keer per maand (zie
-{link:../integrate/backup-restore.md|Back-up en herstel}).
+{link:../integrate/backup-restore.nomen|Back-up en herstel}).
 
 :: Maandelijks
 
@@ -91,8 +91,8 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-Voor de volledige procedure en uitzonderingen, zie {link:../install.md|Installatie / Upgrade} en
-{link:../internals/compatibility.md|Compatibiliteit en upgrades}.
+Voor de volledige procedure en uitzonderingen, zie {link:../install.nomen|Installatie / Upgrade} en
+{link:../internals/compatibility.nomen|Compatibiliteit en upgrades}.
 
 :: Seizoensgebonden zaken
 

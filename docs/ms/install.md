@@ -103,7 +103,7 @@ curl -s https://your-site.example/api/version
 
 `doctor` melaporkan sambungan pangkalan data, kebenaran direktori, pepper dan ekstensi pilihan.
 
-Plugin seperti GeoIP dan carian memerlukan kebergantungan tambahan (geoip2 / mmdb, enjin carian luaran); tanpanya ia tetap berjalan, cuma fungsinya kosong; cara memasangnya ada dalam [plugin rasmi](plugins/index.md).
+Plugin seperti GeoIP dan carian memerlukan kebergantungan tambahan (geoip2 / mmdb, enjin carian luaran); tanpanya ia tetap berjalan, cuma fungsinya kosong; cara memasangnya ada dalam [plugin rasmi](plugins/index.nomen).
 
 ## 5. Pemasangan baris arahan
 
@@ -147,9 +147,9 @@ php bin/nomen plugins migrate
 curl -s https://your-site.example/api/version
 ```
 
-Tapak juga boleh menjalankan [kemas kini automatik](ops/auto-update.md) sendiri: ia membuat sandaran pangkalan data dan fail dahulu, kemudian menimpa, memindah dan kembali.
+Tapak juga boleh menjalankan [kemas kini automatik](ops/auto-update.nomen) sendiri: ia membuat sandaran pangkalan data dan fail dahulu, kemudian menimpa, memindah dan kembali.
 
-Butiran naik taraf dan "apa yang dikira sebagai perubahan yang merosakkan" ada dalam [keserasian dan naik taraf](internals/compatibility.md).
+Butiran naik taraf dan "apa yang dikira sebagai perubahan yang merosakkan" ada dalam [keserasian dan naik taraf](internals/compatibility.nomen).
 
 ## 7. Menjalankan satu secara setempat
 

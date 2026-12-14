@@ -73,7 +73,7 @@ Kleuren regel je via CSS-variabelen, niet door elke kleur apart aan te passen:
 }
 ```
 
-De variabelenamen volgen die van de core in `public/css/style.css` (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` enz.; de volledige lijst staat in [Statische assets](assets.md)). **Pas de CSS-bestanden van de core niet aan** — die worden door alle skins gebruikt.
+De variabelenamen volgen die van de core in `public/css/style.css` (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` enz.; de volledige lijst staat in [Statische assets](assets.nomen)). **Pas de CSS-bestanden van de core niet aan** — die worden door alle skins gebruikt.
 
 ## 5. Verifiëren
 
@@ -87,7 +87,7 @@ De variabelenamen volgen die van de core in `public/css/style.css` (`--color-bg`
 
 | Wat je zoekt | Waar |
 | --- | --- |
-| Welke hooks je in een indeling moet aanroepen en welke variabelen er zijn | [Indelingen](layouts.md) |
-| De zoekvolgorde voor het overschrijven van sjablonen | [Sjablonen overschrijven](templates.md) |
-| Waar CSS / JS moeten staan en hoe asset-URL's worden gegenereerd | [Statische assets](assets.md) |
-| De regels voor publiceren en inschakelen | [Publiceren](release.md) |
+| Welke hooks je in een indeling moet aanroepen en welke variabelen er zijn | [Indelingen](layouts.nomen) |
+| De zoekvolgorde voor het overschrijven van sjablonen | [Sjablonen overschrijven](templates.nomen) |
+| Waar CSS / JS moeten staan en hoe asset-URL's worden gegenereerd | [Statische assets](assets.nomen) |
+| De regels voor publiceren en inschakelen | [Publiceren](release.nomen) |

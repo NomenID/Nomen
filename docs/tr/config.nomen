@@ -133,7 +133,7 @@ Gözden kaçması kolay birkaç anahtar:
 
 :: config/*.php
 
-Her dosyanın her anahtarının ayrıntılı açıklaması {link:config/index.md|yapılandırma başvurusu} içinde kendi sayfalarındadır. Burada yalnızca nasıl değiştirileceği:
+Her dosyanın her anahtarının ayrıntılı açıklaması {link:config/index.nomen|yapılandırma başvurusu} içinde kendi sayfalarındadır. Burada yalnızca nasıl değiştirileceği:
 
 ::code php
 // config/brand.php: varsayılan değerleri değiştirin

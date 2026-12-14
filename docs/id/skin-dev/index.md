@@ -73,7 +73,7 @@ Warna diatur lewat variabel CSS, jangan diubah satu per satu:
 }
 ```
 
-Nama variabel mengikuti yang ada di `public/css/style.css` inti (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary`, dst.; daftar lengkap ada di [Aset statis](assets.md)). **Jangan mengubah file CSS inti**; itu dipakai bersama oleh semua skin.
+Nama variabel mengikuti yang ada di `public/css/style.css` inti (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary`, dst.; daftar lengkap ada di [Aset statis](assets.nomen)). **Jangan mengubah file CSS inti**; itu dipakai bersama oleh semua skin.
 
 ## 5. Verifikasi
 
@@ -87,7 +87,7 @@ Nama variabel mengikuti yang ada di `public/css/style.css` inti (`--color-bg` / 
 
 | Ingin melihat apa | Ke mana |
 | --- | --- |
-| Hook mana yang harus dipanggil di layout, variabel apa saja yang ada | [Layout](layouts.md) |
-| Urutan pencarian untuk override template | [Override template](templates.md) |
-| CSS / JS ditaruh di mana, bagaimana URL aset dibuat | [Aset statis](assets.md) |
-| Aturan rilis dan aktivasi | [Rilis](release.md) |
+| Hook mana yang harus dipanggil di layout, variabel apa saja yang ada | [Layout](layouts.nomen) |
+| Urutan pencarian untuk override template | [Override template](templates.nomen) |
+| CSS / JS ditaruh di mana, bagaimana URL aset dibuat | [Aset statis](assets.nomen) |
+| Aturan rilis dan aktivasi | [Rilis](release.nomen) |

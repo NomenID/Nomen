@@ -111,7 +111,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 ::# آیا {code}smtp.host{/code} خالی است؟ (خالی = ارسال نمیشود، و {b}صفحه همانطور موفقیت نشان میدهد{/b}).
 ::# در لاگ خطا دنبال {code}SMTP{/code} بگردید.
-::# از خط فرمان جداگانه تست کنید: {code}swaks ...{/code} (ببینید {link:../integrate/smtp.md|SMTP}).
+::# از خط فرمان جداگانه تست کنید: {code}swaks ...{/code} (ببینید {link:../integrate/smtp.nomen|SMTP}).
 ::# اسپم گیرنده: SPF / DKIM / DMARC را بررسی کنید.
 
 :: محتوا را تغییر دادید اما صفحه هنوز قدیمی است

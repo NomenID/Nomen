@@ -30,7 +30,7 @@ Daarom {b}kunnen plugintemplates ook door de skin een uniforme uitstraling krijg
 | De vier pagina's voor accountherstel | {code}templates/recovery*.php{/code} | De vier horen bij elkaar; verander je er één, verander ze dan allemaal |
 ::end
 
-Welke variabelen elk template kan gebruiken, zie je in {link:../templates/index.md|Template-referentie} — dat document wordt gegenereerd vanuit alle {code}Response::view(){/code}-aanroepen en is betrouwbaarder dan een handgeschreven lijst.
+Welke variabelen elk template kan gebruiken, zie je in {link:../templates/index.nomen|Template-referentie} — dat document wordt gegenereerd vanuit alle {code}Response::view(){/code}-aanroepen en is betrouwbaarder dan een handgeschreven lijst.
 
 :: Variabelen komen van de aanroeper
 
@@ -57,7 +57,7 @@ Layouts ({code}layouts/{/code}) verzorgen het omhulsel; templates ({code}templat
 
 ::* Alleen koptekst/voettekst veranderen → pas het layout aan
 ::* Alleen de binnenkant van een pagina veranderen → pas het template aan
-::* Kleuren veranderen → pas CSS-variabelen aan (zie {link:assets.md|Statische bronnen})
+::* Kleuren veranderen → pas CSS-variabelen aan (zie {link:assets.nomen|Statische bronnen})
 
 Alle HTML van de pagina in het template kopiëren en het layout alleen {code}$content{/code} laten bevatten werkt ook, maar dan loop je achter wanneer de core het layout bijwerkt (bijvoorbeeld met een nieuwe meta-tag). {b}Kun je alleen het layout aanpassen, kopieer het template dan niet.{/b}
 

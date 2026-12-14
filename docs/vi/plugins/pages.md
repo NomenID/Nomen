@@ -46,7 +46,7 @@ Trong bảng điều khiển, dưới “Nội dung” có ba tab: “Tất cả
 
 `sitemap` bật theo mặc định; `sitemap_interval` là khoảng thời gian tạo lại (giây, 60–86400, mặc định 3600). Sau khi tạo, sửa, xóa hay nhập trang, khóa bộ nhớ đệm sẽ đổi theo và lần yêu cầu kế tiếp sẽ tạo lại, không tiếp tục dùng sitemap cũ.
 
-Nếu site đã cấu hình [tác vụ định kỳ](../ops/schedule.md), `pages.sitemap` sẽ được tạo trước theo `sitemap_interval`; site không cấu hình cron sẽ tính ngay lúc có yêu cầu và lưu đệm cùng thời lượng đó. Khi đặt `sitemap` thành `false`, `/w/sitemap` trả về 404 và `/sitemap.xml` của lõi cũng xuất ra một `urlset` rỗng.
+Nếu site đã cấu hình [tác vụ định kỳ](../ops/schedule.nomen), `pages.sitemap` sẽ được tạo trước theo `sitemap_interval`; site không cấu hình cron sẽ tính ngay lúc có yêu cầu và lưu đệm cùng thời lượng đó. Khi đặt `sitemap` thành `false`, `/w/sitemap` trả về 404 và `/sitemap.xml` của lõi cũng xuất ra một `urlset` rỗng.
 
 `/sitemap.xml` ở gốc site do lõi cung cấp, là chỉ mục trỏ tới sitemap của tài liệu này; `/robots.txt` cũng đã trỏ tới nó.
 

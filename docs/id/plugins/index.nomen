@@ -10,14 +10,14 @@ semua: taruh direktori ke {code}plugins/{/code}, lalu tambahkan nama ke {code}en
 ::table
 | Plugin | Aktif secara bawaan | Fungsinya | Kebutuhan tambahan |
 | --- | --- | --- | --- |
-| {link:pages.md|pages} | Ya | Dokumentasi dalam situs: menulis halaman Markdown di dalam situs | Tidak ada |
-| {link:open-platform.md|open-platform} | Ya | Portal pengembang: membiarkan orang lain membuat aplikasi OAuth sendiri | Tidak ada |
-| {link:geoip.md|geoip} | Ya | Mencari negara / lokasi berdasarkan IP | {b}Harus memasang geoip2 dan mmdb sendiri{/b} |
-| {link:totp-qr.md|totp-qr} | Ya | Menggambar kode QR verifikasi dua langkah di peramban | Tidak ada |
-| {link:search.md|search} | {b}Tidak{/b} | Pencarian dalam situs | Mesin eksternal opsional |
-| {link:../api-code.md|api-code} | {b}Tidak{/b} | Pengikatan identifikator + masuk dengan kode via endpoint HTTP | Endpoint HTTP yang bisa mengirim kode |
-| {link:quick-central-login.md|quick-central-login} | Tidak di paket | Masuk tanpa persetujuan untuk aplikasi pihak pertama | Inti ≥ 1.3.2 |
-| {link:site-notice.md|site-notice} | Tidak di paket | Baris pemberitahuan di halaman masuk | Inti ≥ 1.5.0 |
+| {link:pages.nomen|pages} | Ya | Dokumentasi dalam situs: menulis halaman Markdown di dalam situs | Tidak ada |
+| {link:open-platform.nomen|open-platform} | Ya | Portal pengembang: membiarkan orang lain membuat aplikasi OAuth sendiri | Tidak ada |
+| {link:geoip.nomen|geoip} | Ya | Mencari negara / lokasi berdasarkan IP | {b}Harus memasang geoip2 dan mmdb sendiri{/b} |
+| {link:totp-qr.nomen|totp-qr} | Ya | Menggambar kode QR verifikasi dua langkah di peramban | Tidak ada |
+| {link:search.nomen|search} | {b}Tidak{/b} | Pencarian dalam situs | Mesin eksternal opsional |
+| {link:../api-code.nomen|api-code} | {b}Tidak{/b} | Pengikatan identifikator + masuk dengan kode via endpoint HTTP | Endpoint HTTP yang bisa mengirim kode |
+| {link:quick-central-login.nomen|quick-central-login} | Tidak di paket | Masuk tanpa persetujuan untuk aplikasi pihak pertama | Inti ≥ 1.3.2 |
+| {link:site-notice.nomen|site-notice} | Tidak di paket | Baris pemberitahuan di halaman masuk | Inti ≥ 1.5.0 |
 ::end
 
 :: Memasang plugin yang tidak ada di paket

@@ -21,8 +21,8 @@ BT パネル: スケジュールタスク → Shell スクリプト → 毎分 1
 ## タスクはどこから来るか
 
 - コア: `core.tick`。毎分 1 回呼ばれ、それ自体は何もしません。その `last_run_at` が cron の健全性シグナルです。
-- コア: `update.check` は毎時呼ばれますが、実際に確認するかどうかは [自動更新](auto-update.md) の `config/autoupdate.php`（`interval` / `check_at`）が決めます。管理画面のスイッチがオフのときは確認のみで、インストールはしません。
-- プラグイン: `schedule.tasks` フックを登録します。[フックリファレンス](../hooks/index.md) を参照してください。
+- コア: `update.check` は毎時呼ばれますが、実際に確認するかどうかは [自動更新](auto-update.nomen) の `config/autoupdate.php`（`interval` / `check_at`）が決めます。管理画面のスイッチがオフのときは確認のみで、インストールはしません。
+- プラグイン: `schedule.tasks` フックを登録します。[フックリファレンス](../hooks/index.nomen) を参照してください。
 
 タスク id にはドットが含まれます（`pages.sitemap`）。同じ id では先に登録したものが有効になり、コアのタスクはプラグインに取って代わられません。
 
@@ -48,4 +48,4 @@ php bin/nomen schedule list
 
 ## メールキューの関係
 
-通知メールの再送は引き続き `scripts/mail-drain.php` の常駐プロセスで行います（[インストールドキュメント](../install.md)の「メール」の節を参照）。 このスケジューラーには入っていません。
+通知メールの再送は引き続き `scripts/mail-drain.php` の常駐プロセスで行います（[インストールドキュメント](../install.nomen)の「メール」の節を参照）。 このスケジューラーには入っていません。

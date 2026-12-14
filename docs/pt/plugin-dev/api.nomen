@@ -159,7 +159,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ::end
 
-Sem o modo de URLs amigáveis no ambiente local, o caminho é {code}/index.php?page=nomen-api&action=...{/code} (veja {link:../config.md|modo sem URLs amigáveis}).
+Sem o modo de URLs amigáveis no ambiente local, o caminho é {code}/index.php?page=nomen-api&action=...{/code} (veja {link:../config.nomen|modo sem URLs amigáveis}).
 
 :: Lista de verificação
 

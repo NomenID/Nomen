@@ -4,8 +4,8 @@
 
 | סקין | תפקיד | התקנה |
 | --- | --- | --- |
-| [nomen-2026](nomen-2026.md) | סקין ברירת מחדל: רקע כוכבים, דפי אימות בסגנון כרטיסים | כלול בחבילה |
-| [nomen-ssr](nomen-ssr.md) | קל משקל: ללא כוכבים, פלט PHP טהור, קריאה בעמודה צרה | התקנה ידנית |
+| [nomen-2026](nomen-2026.nomen) | סקין ברירת מחדל: רקע כוכבים, דפי אימות בסגנון כרטיסים | כלול בחבילה |
+| [nomen-ssr](nomen-ssr.nomen) | קל משקל: ללא כוכבים, פלט PHP טהור, קריאה בעמודה צרה | התקנה ידנית |
 
 התקנת `nomen-ssr`: clone אל `skins/nomen-ssr/`, ואז הוסיפו את `nomen-ssr` ל־`enabled` בתוך `config/skins.php`.
 
@@ -40,4 +40,4 @@ i18n/                   皮肤特有词条
 
 ## כתיבת סקין משלך
 
-ראו [כתיבת סקין](../skin-dev/index.md) ומאגר השלד [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).
+ראו [כתיבת סקין](../skin-dev/index.nomen) ומאגר השלד [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).

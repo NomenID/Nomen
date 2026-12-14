@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-بدون URL تمیز در محیط محلی، مسیر `/index.php?page=nomen-api&action=...` است (ببین [حالت بدون URL تمیز](../config.md)).
+بدون URL تمیز در محیط محلی، مسیر `/index.php?page=nomen-api&action=...` است (ببین [حالت بدون URL تمیز](../config.nomen)).
 
 ## فهرست بررسی
 

@@ -36,4 +36,4 @@ Plugin aktif di {code}enabled{/code} secara bawaan. Letakkan mmdb di {code}data/
 
 :: Detail
 
-Versi dependensi, pembaruan mmdb, IP asli di balik CDN, catatan privasi: lihat {link:plugins/geoip.md|plugin resmi / GeoIP}.
+Versi dependensi, pembaruan mmdb, IP asli di balik CDN, catatan privasi: lihat {link:plugins/geoip.nomen|plugin resmi / GeoIP}.

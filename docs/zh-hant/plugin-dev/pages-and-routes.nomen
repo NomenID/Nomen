@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# 自己註冊一條路由來發檔案（需要權限判斷、或檔案不在 {code}assets/{/code} 底下時）。核心的 {code}/plugin-assets/{/code} 只發白名單
    類型（css、js、圖片、字型、json），路徑不能跳出 {code}assets/{/code}。
 
-細節見 {link:templates-and-assets.md|模板與資源}。
+細節見 {link:templates-and-assets.nomen|模板與資源}。
 
 :: 一個完整的例子
 

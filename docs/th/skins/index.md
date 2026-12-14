@@ -4,8 +4,8 @@
 
 | สกิน | บทบาท | การติดตั้ง |
 | --- | --- | --- |
-| [nomen-2026](nomen-2026.md) | สกินเริ่มต้น: พื้นหลังดาว, หน้าแบบคาร์ดสำหรับยืนยันตัวตน | มาพร้อมกับแพ็กเกจ |
-| [nomen-ssr](nomen-ssr.md) | น้ำหนักเบา: ไม่มีพื้นหลังดาว, ผลลัพธ์ PHP ล้วน, อ่านแบบแถบแคบ | ติดตั้งด้วยตนเอง |
+| [nomen-2026](nomen-2026.nomen) | สกินเริ่มต้น: พื้นหลังดาว, หน้าแบบคาร์ดสำหรับยืนยันตัวตน | มาพร้อมกับแพ็กเกจ |
+| [nomen-ssr](nomen-ssr.nomen) | น้ำหนักเบา: ไม่มีพื้นหลังดาว, ผลลัพธ์ PHP ล้วน, อ่านแบบแถบแคบ | ติดตั้งด้วยตนเอง |
 
 การติดตั้ง `nomen-ssr`: clone ไปยัง `skins/nomen-ssr/` แล้วเพิ่ม `nomen-ssr` ใน `enabled` ของ `config/skins.php`
 
@@ -40,4 +40,4 @@ i18n/                   皮肤特有词条
 
 ## สร้างสกินของคุณเอง
 
-ดู [การเขียนสกิน](../skin-dev/index.md) และ repo ต้นแบบ [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton)
+ดู [การเขียนสกิน](../skin-dev/index.nomen) และ repo ต้นแบบ [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton)

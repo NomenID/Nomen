@@ -439,7 +439,7 @@ Vale nos dois sentidos: ao disparar o nome novo, os ouvintes antigos rodam; ao d
 
 ## Todos os ganchos
 
-A lista completa, agrupada por domínio (tipos, parâmetros, momento, arquivo de disparo), está em [referência de ganchos](../hooks/index.md). Ela é gerada; quando um gancho é removido do código e a documentação não acompanha, o CI acusa erro.
+A lista completa, agrupada por domínio (tipos, parâmetros, momento, arquivo de disparo), está em [referência de ganchos](../hooks/index.nomen). Ela é gerada; quando um gancho é removido do código e a documentação não acompanha, o CI acusa erro.
 
 ## Depuração
 

@@ -17,7 +17,7 @@ Esta es una función opcional, desactivada por defecto. Para activarla: añade `
 
 Las páginas web de emisión y gestión de claves requieren que `features.botkeys` esté activado; para que una aplicación OAuth emita claves a los usuarios, `bot.keys` debe estar registrado en los scopes del cliente de la aplicación y asignado al audience correspondiente en `clients` de `config/botkeys.php` (los complementos también pueden registrarse mediante el hook `bot.clients` — ver «Puntos de extensión» más abajo). Las claves emitidas por una aplicación solo pueden quedarse en la plataforma de esa aplicación, y los usuarios tampoco pueden moverlas a otra plataforma desde la página.
 
-`bot.keys` aparece en la página de autorización como **de alto riesgo**: sin marcar por defecto, y marcarlo requiere una confirmación más antes de enviar. Los niveles de riesgo están en [OpenID Connect](oidc.md), en «Scopes y riesgo». En los sitios con el complemento de inicio de sesión rápido, las aplicaciones de primera parte se saltan toda la página de confirmación, así que el usuario nunca ve este aviso.
+`bot.keys` aparece en la página de autorización como **de alto riesgo**: sin marcar por defecto, y marcarlo requiere una confirmación más antes de enviar. Los niveles de riesgo están en [OpenID Connect](oidc.nomen), en «Scopes y riesgo». En los sitios con el complemento de inicio de sesión rápido, las aplicaciones de primera parte se saltan toda la página de confirmación, así que el usuario nunca ve este aviso.
 
 ## Cómo lo usan los usuarios
 

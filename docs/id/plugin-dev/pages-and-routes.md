@@ -167,7 +167,7 @@ Plugins::script('example', 'example.js');
 
 1. Mendaftarkan rute sendiri untuk mengirim berkas (saat perlu pemeriksaan izin, atau berkasnya tidak berada di bawah `assets/`). `/plugin-assets/` dari inti hanya mengirim tipe yang ada dalam daftar putih (css, js, gambar, font, json); jalur tidak boleh keluar dari `assets/`.
 
-Rincian lihat [Template dan Aset](templates-and-assets.md).
+Rincian lihat [Template dan Aset](templates-and-assets.nomen).
 
 ## Satu contoh lengkap
 

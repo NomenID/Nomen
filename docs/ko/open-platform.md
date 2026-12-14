@@ -30,4 +30,4 @@
 
 ## 상세 설명
 
-데이터 테이블, 라우트 목록, 함정: [공식 플러그인 / Open Platform](plugins/open-platform.md)을 보세요. 연결하는 측이 이 앱들로 어떻게 신원을 얻는지: [OpenID Connect](oidc.md)를 보세요.
+데이터 테이블, 라우트 목록, 함정: [공식 플러그인 / Open Platform](plugins/open-platform.nomen)을 보세요. 연결하는 측이 이 앱들로 어떻게 신원을 얻는지: [OpenID Connect](oidc.nomen)를 보세요.

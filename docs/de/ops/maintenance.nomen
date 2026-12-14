@@ -30,7 +30,7 @@ du -sh /www/wwwlogs/
 ::end
 
 Der Maßstab für ein Backup ist „wiederherstellbar", nicht „Datei vorhanden". Mindestens einmal im Monat üben (siehe
-{link:../integrate/backup-restore.md|Backup und Wiederherstellung}).
+{link:../integrate/backup-restore.nomen|Backup und Wiederherstellung}).
 
 :: Monatlich
 
@@ -91,8 +91,8 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-Den vollständigen Ablauf und Ausnahmen findest du unter {link:../install.md|Installation / Upgrade} und
-{link:../internals/compatibility.md|Kompatibilität und Upgrades}.
+Den vollständigen Ablauf und Ausnahmen findest du unter {link:../install.nomen|Installation / Upgrade} und
+{link:../internals/compatibility.nomen|Kompatibilität und Upgrades}.
 
 :: Saisonale Angelegenheiten
 

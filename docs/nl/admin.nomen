@@ -24,7 +24,7 @@ en door de shell in het paneel geplaatst.
 Plug-inpagina's worden geregistreerd via {code}adminPages{/code} of {code}Admin::page(){/code}; de menutekst en de groep levert de plug-in.
 
 Het menu verschijnt alleen als de bijbehorende capaciteit bestaat (zonder {code}users.manage{/code} zie je bijvoorbeeld geen 'Gebruikers'), maar de echte afscherming zit op de API: elke
-{code}/api/admin/*{/code} heeft zijn eigen {code}can:<能力>{/code}-middleware. Zie {link:internals/permissions.md|Rechtenmodel} voor details.
+{code}/api/admin/*{/code} heeft zijn eigen {code}can:<能力>{/code}-middleware. Zie {link:internals/permissions.nomen|Rechtenmodel} voor details.
 
 :: Rechtenpagina
 
@@ -92,7 +92,7 @@ Wijzigingen gelden direct (opgeslagen in {code}site_settings{/code}; het volgend
 
 Op de beoordelingspagina zie je de door de gebruiker ingevulde gegevens, bewijsstukken, de vergelijking met de database en de factoren die op het account beschikbaar zijn. Na goedkeuring wordt een eenmalige link verstuurd.
 
-Details in {link:recovery.md|Accountherstel}.
+Details in {link:recovery.nomen|Accountherstel}.
 
 :: Blinde vlekken
 

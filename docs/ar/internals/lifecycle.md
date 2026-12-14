@@ -83,7 +83,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | `admin.*` | قبل أن يعيد `/api/admin/*` البيانات |
 | `meta.tags` | بعد اكتمال تجميع وسوم meta في head |
 
-القائمة الكاملة في [مرجع الخطافات](../hooks/index.md).
+القائمة الكاملة في [مرجع الخطافات](../hooks/index.nomen).
 
 ## ترتيب التفحص
 

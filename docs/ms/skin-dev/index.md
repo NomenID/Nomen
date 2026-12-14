@@ -73,7 +73,7 @@ Warna diurus melalui pemboleh ubah CSS, jangan ubah satu per satu:
 }
 ```
 
-Nama pemboleh ubah mengikut yang ada dalam `public/css/style.css` teras (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary`, dsb.; senarai penuh ada dalam [Aset statik](assets.md)). **Jangan ubah fail CSS teras**; itu dikongsi oleh semua skin.
+Nama pemboleh ubah mengikut yang ada dalam `public/css/style.css` teras (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary`, dsb.; senarai penuh ada dalam [Aset statik](assets.nomen)). **Jangan ubah fail CSS teras**; itu dikongsi oleh semua skin.
 
 ## 5. Pengesahan
 
@@ -87,7 +87,7 @@ Nama pemboleh ubah mengikut yang ada dalam `public/css/style.css` teras (`--colo
 
 | Apa yang hendak dilihat | Ke mana |
 | --- | --- |
-| Hook mana yang patut dipanggil dalam susun atur, pemboleh ubah apa yang ada | [Susun atur](layouts.md) |
-| Urutan carian untuk penggantian templat | [Penggantian templat](templates.md) |
-| CSS / JS diletak di mana, bagaimana URL aset dijana | [Aset statik](assets.md) |
-| Peraturan penerbitan dan pengaktifan | [Penerbitan](release.md) |
+| Hook mana yang patut dipanggil dalam susun atur, pemboleh ubah apa yang ada | [Susun atur](layouts.nomen) |
+| Urutan carian untuk penggantian templat | [Penggantian templat](templates.nomen) |
+| CSS / JS diletak di mana, bagaimana URL aset dijana | [Aset statik](assets.nomen) |
+| Peraturan penerbitan dan pengaktifan | [Penerbitan](release.nomen) |

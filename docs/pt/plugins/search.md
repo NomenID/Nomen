@@ -25,7 +25,7 @@ Sem o plugin Pages, ele não encontra nada (o que ele pesquisa é a tabela `page
 }
 ```
 
-A configuração completa para trocar para um motor externo está em [backends de pesquisa](../integrate/search-backends.md).
+A configuração completa para trocar para um motor externo está em [backends de pesquisa](../integrate/search-backends.nomen).
 
 ## Rotas abertas
 
@@ -63,7 +63,7 @@ Os resultados são armazenados em cache por `cache_ttl` segundos com base em « 
 
 - **Rascunhos não entram no índice**. Apenas páginas `published` são enviadas, então é normal que o conteúdo recém-escrito não seja encontrado.
 - **Segmentação de chinês**: o motor do banco de dados é `LIKE`, que casa o chinês literalmente, sem precisar de segmentação; com o Meilisearch, é preciso escolher o tokenizador certo para chinês, senão o resultado piora.
-- **`--fresh` deixa uma lacuna**: primeiro limpa e depois preenche; durante esse período, a pesquisa fica vazia. Se um site grande precisa de zero interrupção, não use `--fresh`; veja o método de troca de índice em [backends de pesquisa](../integrate/search-backends.md).
+- **`--fresh` deixa uma lacuna**: primeiro limpa e depois preenche; durante esse período, a pesquisa fica vazia. Se um site grande precisa de zero interrupção, não use `--fresh`; veja o método de troca de índice em [backends de pesquisa](../integrate/search-backends.nomen).
 - **A página de pesquisa precisa ser colocada na navegação por conta própria**. O plugin não insere uma entrada na navegação principal; adicione uma com o hook `nav.items`, ou simplesmente deixe fora do menu do painel.
 
 ## Lista de verificação

@@ -138,7 +138,7 @@ public static function boot(): void
 }
 ::end
 
-{code}var(){/code} 的第二个参数是兜底值，皮肤没定义这个变量时用它。完整的变量表见 {link:../skin-dev/assets.md|皮肤的静态资源}。
+{code}var(){/code} 的第二个参数是兜底值，皮肤没定义这个变量时用它。完整的变量表见 {link:../skin-dev/assets.nomen|皮肤的静态资源}。
 品牌色只做点缀，别整块铺。
 
 :: 给别的组件补东西

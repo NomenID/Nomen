@@ -25,7 +25,7 @@ Ohne das Pages-Plugin findet es nichts (durchsucht wird die `pages`-Tabelle).
 }
 ```
 
-Die vollständige Konfiguration für den Umstieg auf einen externen Suchdienst findest du unter [Such-Backends](../integrate/search-backends.md).
+Die vollständige Konfiguration für den Umstieg auf einen externen Suchdienst findest du unter [Such-Backends](../integrate/search-backends.nomen).
 
 ## Freigeschaltete Routen
 
@@ -63,7 +63,7 @@ Ergebnisse werden nach „Engine + Schlüsselwort + Seitenzahl + Treffer pro Sei
 
 - **Entwürfe kommen nicht in den Index**. Es werden nur `published`-Seiten aufgenommen, daher ist es normal, dass frisch geschriebene Inhalte nicht gefunden werden.
 - **Chinesische Wortsegmentierung**: Die Datenbank-Engine ist `LIKE` und matcht Chinesisch wörtlich, Segmentierung ist nicht nötig; bei Meilisearch muss für Chinesisch der richtige Tokenizer gewählt werden, sonst wird das Ergebnis schlechter.
-- **`--fresh` hat eine Lücke**: Zuerst wird geleert, dann befüllt; in dieser Zeit ist die Suche leer. Große Websites, die null Ausfallzeit brauchen, sollten `--fresh` nicht verwenden; siehe den Index-Tausch-Ansatz unter [Such-Backends](../integrate/search-backends.md).
+- **`--fresh` hat eine Lücke**: Zuerst wird geleert, dann befüllt; in dieser Zeit ist die Suche leer. Große Websites, die null Ausfallzeit brauchen, sollten `--fresh` nicht verwenden; siehe den Index-Tausch-Ansatz unter [Such-Backends](../integrate/search-backends.nomen).
 - **Die Suchseite muss selbst in die Navigation aufgenommen werden**. Das Plugin fügt keinen Eintrag in die Hauptnavigation ein; füge einen über den `nav.items`-Hook hinzu, oder lasse ihn im Backend-Menü einfach weg.
 
 ## Checkliste

@@ -87,7 +87,7 @@ Plugin-Routen registrieren sich zuerst, aber die spätere Registrierung durch de
 | {code}meta.tags{/code} | Nachdem die Meta-Tags im head zusammengebaut sind |
 ::end
 
-Die vollständige Liste findest du in {link:../hooks/index.md|Hook-Referenz}.
+Die vollständige Liste findest du in {link:../hooks/index.nomen|Hook-Referenz}.
 
 :: Die Reihenfolge zum Debuggen
 

@@ -39,7 +39,7 @@ php bin/nomen plugins search:reindex            # 补新增
 php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ```
 
-`db` לא צריך בניית אינדקס. ל־`--fresh` יש חלון (קודם מנקים, אחר כך ממלאים); איך אתרים גדולים מגיעים לאפס הפרעות, ראו [מנועי חיפוש אחוריים](integrate/search-backends.md).
+`db` לא צריך בניית אינדקס. ל־`--fresh` יש חלון (קודם מנקים, אחר כך ממלאים); איך אתרים גדולים מגיעים לאפס הפרעות, ראו [מנועי חיפוש אחוריים](integrate/search-backends.nomen).
 
 ## ממשק
 
@@ -51,4 +51,4 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 ## פרטים
 
-אפשרויות תצורה, מטמון, פילוח מילים סיניות, חלון בנייה מחדש: ראו [תוסף רשמי / Search](plugins/search.md) ו [מנועי חיפוש אחוריים](integrate/search-backends.md).
+אפשרויות תצורה, מטמון, פילוח מילים סיניות, חלון בנייה מחדש: ראו [תוסף רשמי / Search](plugins/search.nomen) ו [מנועי חיפוש אחוריים](integrate/search-backends.nomen).

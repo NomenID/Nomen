@@ -111,7 +111,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 ::# Чи порожній {code}smtp.host{/code} (порожньо = не надсилає, і {b}сторінка все одно показує успіх{/b}).
 ::# У журналі помилок шукайте {code}SMTP{/code}.
-::# Спробуйте окремо з командного рядка: {code}swaks ...{/code} (див. {link:../integrate/smtp.md|SMTP}).
+::# Спробуйте окремо з командного рядка: {code}swaks ...{/code} (див. {link:../integrate/smtp.nomen|SMTP}).
 ::# Спам у отримувача: перевірте SPF / DKIM / DMARC.
 
 :: Контент змінено, а сторінка все ще стара

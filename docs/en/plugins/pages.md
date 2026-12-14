@@ -46,7 +46,7 @@ In the backend it lives under "Content": three tabs "All / Published / Draft", p
 
 `sitemap` is on by default; `sitemap_interval` is the regeneration interval (seconds, 60–86400, default 3600). After pages are created, edited, deleted or imported the cache key changes with it, so the next request regenerates the sitemap — the old one is never served stale.
 
-If the site has [scheduled tasks](../ops/schedule.md) configured, `pages.sitemap` pre-generates it on the `sitemap_interval`; sites without cron compute it on demand and cache it for the same duration. Setting `sitemap` to `false` makes `/w/sitemap` return 404, and the core's `/sitemap.xml` also outputs an empty `urlset`.
+If the site has [scheduled tasks](../ops/schedule.nomen) configured, `pages.sitemap` pre-generates it on the `sitemap_interval`; sites without cron compute it on demand and cache it for the same duration. Setting `sitemap` to `false` makes `/w/sitemap` return 404, and the core's `/sitemap.xml` also outputs an empty `urlset`.
 
 The `/sitemap.xml` at the site root is provided by the core and is an index pointing to this docs sitemap; `/robots.txt` already points to it as well.
 

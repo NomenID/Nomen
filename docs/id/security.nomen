@@ -1,7 +1,7 @@
 <h1>Kebijakan keamanan</h1>
 
 Halaman ini menjelaskan "setelan bawaan mana yang terkait keamanan dan sebaiknya tidak diutak-atik". Hal-hal tingkat penerapan (nginx, izin, cadangan) ada di
-{link:integrate/reverse-proxy.md|Reverse proxy} dan {link:integrate/backup-restore.md|Cadangan dan pemulihan}.
+{link:integrate/reverse-proxy.nomen|Reverse proxy} dan {link:integrate/backup-restore.nomen|Cadangan dan pemulihan}.
 
 :: Hash kata sandi
 

@@ -31,8 +31,8 @@ return [
 
 | スキン | 位置付け | インストール |
 | --- | --- | --- |
-| [nomen-2026](skins/nomen-2026.md) | デフォルト: 星空の背景、カード式認証ページ | 同梱 |
-| [nomen-ssr](skins/nomen-ssr.md) | 軽量: 星図なし、文字優先、狭いカラム | 手動インストール |
+| [nomen-2026](skins/nomen-2026.nomen) | デフォルト: 星空の背景、カード式認証ページ | 同梱 |
+| [nomen-ssr](skins/nomen-ssr.nomen) | 軽量: 星図なし、文字優先、狭いカラム | 手動インストール |
 
 2026-11-25 以降、`nomen-ssr` はリリースパッケージに同梱されなくなりました。必要なら `skins/nomen-ssr/` に手動で clone してください。
 
@@ -44,8 +44,8 @@ return [
 
 | テーマ | ドキュメント |
 | --- | --- |
-| ディレクトリ、インストール、最初の変更 | [スキンを作る](skin-dev/index.md) |
-| レイアウトの役割と必須の呼び出し | [レイアウト](skin-dev/layouts.md) |
-| テンプレート上書きの検索順 | [テンプレート上書き](skin-dev/templates.md) |
-| CSS 変数、ライト/ダーク、RTL、`?v=` | [静的リソース](skin-dev/assets.md) |
-| リリースと有効化のルール | [スキンを公開する](skin-dev/release.md) |
+| ディレクトリ、インストール、最初の変更 | [スキンを作る](skin-dev/index.nomen) |
+| レイアウトの役割と必須の呼び出し | [レイアウト](skin-dev/layouts.nomen) |
+| テンプレート上書きの検索順 | [テンプレート上書き](skin-dev/templates.nomen) |
+| CSS 変数、ライト/ダーク、RTL、`?v=` | [静的リソース](skin-dev/assets.nomen) |
+| リリースと有効化のルール | [スキンを公開する](skin-dev/release.nomen) |

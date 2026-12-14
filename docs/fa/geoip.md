@@ -34,4 +34,4 @@ cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
 ## جزئیات
 
-نسخههای وابستگی، بهروزرسانی mmdb، IP واقعی پشت CDN، نکات حریم خصوصی: ببینید [افزونه رسمی / GeoIP](plugins/geoip.md).
+نسخههای وابستگی، بهروزرسانی mmdb، IP واقعی پشت CDN، نکات حریم خصوصی: ببینید [افزونه رسمی / GeoIP](plugins/geoip.nomen).

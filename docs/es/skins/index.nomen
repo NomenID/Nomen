@@ -5,8 +5,8 @@ Todos son repositorios independientes con licencia Apache-2.0. {code}nomen-2026{
 ::table
 | Skin | Rol | Instalación |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | Skin predeterminado: fondo estrellado, páginas de autenticación tipo tarjeta | Incluido en el paquete |
-| {link:nomen-ssr.md|nomen-ssr} | Ligero: sin cielo estrellado, salida PHP pura, lectura en columna estrecha | Instalación manual |
+| {link:nomen-2026.nomen|nomen-2026} | Skin predeterminado: fondo estrellado, páginas de autenticación tipo tarjeta | Incluido en el paquete |
+| {link:nomen-ssr.nomen|nomen-ssr} | Ligero: sin cielo estrellado, salida PHP pura, lectura en columna estrecha | Instalación manual |
 ::end
 
 Instalación de {code}nomen-ssr{/code}: clona en {code}skins/nomen-ssr/{/code} y añade {code}nomen-ssr{/code} a {code}enabled{/code} en {code}config/skins.php{/code}.
@@ -42,5 +42,5 @@ Todos los estilos reutilizan el {code}public/css/style.css{/code} del núcleo; e
 
 :: Crear el tuyo
 
-Consulta {link:../skin-dev/index.md|Escribir un skin} y el repositorio esqueleto
+Consulta {link:../skin-dev/index.nomen|Escribir un skin} y el repositorio esqueleto
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

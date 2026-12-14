@@ -33,5 +33,5 @@ Aplikasi tetap ada dan masih bisa memberikan otorisasi; hanya pengembang tidak m
 
 :: Penjelasan rinci
 
-Tabel data, daftar rute, jebakan: lihat {link:plugins/open-platform.md|Plugin resmi / Open Platform}.
-Bagaimana pihak yang terhubung memakai aplikasi ini untuk mendapatkan identitas: lihat {link:oidc.md|OpenID Connect}.
+Tabel data, daftar rute, jebakan: lihat {link:plugins/open-platform.nomen|Plugin resmi / Open Platform}.
+Bagaimana pihak yang terhubung memakai aplikasi ini untuk mendapatkan identitas: lihat {link:oidc.nomen|OpenID Connect}.

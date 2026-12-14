@@ -25,7 +25,7 @@ Yönetim → "Oturum açma yöntemleri" → Yeni ekle:
 }
 ```
 
-Alanların anlamları için bkz. [harici kimlik sağlayıcısını bağlama](integrate/oauth-provider.md).
+Alanların anlamları için bkz. [harici kimlik sağlayıcısını bağlama](integrate/oauth-provider.nomen).
 
 **Callback adresi sabittir**: `https://你的站点/auth/<slug>/callback`; yönetim formunda kopyalama düğmesiyle birlikte gerçek zamanlı olarak gösterilir. Sağlayıcının yönetim paneline girilirken bayt bayt aynı olmalıdır.
 

@@ -102,7 +102,7 @@ php bin/nomen schedule list
 php bin/nomen schedule run
 ```
 
-伺服器上由 crontab 每分鐘呼叫 `schedule run`。配完用 `schedule list` 看心跳時間， 沒跑起來就照它印出的那行檢查。細節見[定時任務](ops/schedule.md)。
+伺服器上由 crontab 每分鐘呼叫 `schedule run`。配完用 `schedule list` 看心跳時間， 沒跑起來就照它印出的那行檢查。細節見[定時任務](ops/schedule.nomen)。
 
 ### 備份
 
@@ -111,7 +111,7 @@ php bin/nomen backup /tmp
 php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ```
 
-只處理資料庫。檔案（`config/installed.php`、`.env`、`data/`、上傳目錄）要另外備份， 見 [備份與還原](integrate/backup-restore.md)。
+只處理資料庫。檔案（`config/installed.php`、`.env`、`data/`、上傳目錄）要另外備份， 見 [備份與還原](integrate/backup-restore.nomen)。
 
 ## 退出代碼
 

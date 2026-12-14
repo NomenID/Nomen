@@ -102,7 +102,7 @@ php bin/nomen schedule list
 php bin/nomen schedule run
 ```
 
-서버에서는 crontab이 매분 `schedule run`을 호출합니다. 설정한 뒤에는 `schedule list`로 하트비트 시간을 확인하고, 실행되지 않으면 출력된 줄대로 점검하세요. 자세한 내용은 [예약 작업](ops/schedule.md)을 참조하세요.
+서버에서는 crontab이 매분 `schedule run`을 호출합니다. 설정한 뒤에는 `schedule list`로 하트비트 시간을 확인하고, 실행되지 않으면 출력된 줄대로 점검하세요. 자세한 내용은 [예약 작업](ops/schedule.nomen)을 참조하세요.
 
 ### 백업
 
@@ -111,7 +111,7 @@ php bin/nomen backup /tmp
 php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ```
 
-데이터베이스만 처리합니다. 파일(`config/installed.php`, `.env`, `data/`, 업로드 디렉터리)은 따로 백업해야 합니다. [백업 및 복원](integrate/backup-restore.md)을 참조하세요.
+데이터베이스만 처리합니다. 파일(`config/installed.php`, `.env`, `data/`, 업로드 디렉터리)은 따로 백업해야 합니다. [백업 및 복원](integrate/backup-restore.nomen)을 참조하세요.
 
 ## 종료 코드
 

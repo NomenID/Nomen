@@ -20,7 +20,7 @@
 
 Le pagine dei plugin sono registrate tramite `adminPages` o `Admin::page()`; testo della voce di menu e gruppo li fornisce il plugin.
 
-La voce di menu appare solo quando esiste la capacità corrispondente (ad esempio senza `users.manage` "Utenti" non si vede), ma il filtro vero è sulle API: ogni `/api/admin/*` ha il proprio middleware `can:<capacità>`. Vedi [Modello dei permessi](internals/permissions.md).
+La voce di menu appare solo quando esiste la capacità corrispondente (ad esempio senza `users.manage` "Utenti" non si vede), ma il filtro vero è sulle API: ogni `/api/admin/*` ha il proprio middleware `can:<capacità>`. Vedi [Modello dei permessi](internals/permissions.nomen).
 
 ## Pagina permessi
 
@@ -75,7 +75,7 @@ Le modifiche hanno effetto immediato (salvate in `site_settings`, alla richiesta
 
 La pagina di revisione mostra i dati compilati dall'utente, i materiali di prova, i risultati del confronto con il database e i fattori disponibili dell'account. Dopo l'approvazione viene inviato un link monouso.
 
-Dettagli in [Recupero account](recovery.md).
+Dettagli in [Recupero account](recovery.nomen).
 
 ## Punti ciechi
 

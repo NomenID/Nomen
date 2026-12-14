@@ -36,4 +36,4 @@ Il plugin è attivo in {code}enabled{/code} per impostazione predefinita. Metti 
 
 :: Dettagli
 
-Versioni delle dipendenze, aggiornamenti del mmdb, IP reali dietro un CDN, note sulla privacy: vedi {link:plugins/geoip.md|plugin ufficiale / GeoIP}.
+Versioni delle dipendenze, aggiornamenti del mmdb, IP reali dietro un CDN, note sulla privacy: vedi {link:plugins/geoip.nomen|plugin ufficiale / GeoIP}.

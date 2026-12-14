@@ -33,5 +33,5 @@
 
 :: รายละเอียด
 
-ตารางข้อมูล รายการเส้นทาง กับดัก: ดู {link:plugins/open-platform.md|ปลั๊กอินทางการ / Open Platform}
-ฝ่ายที่เชื่อมต่อใช้แอปเหล่านี้เพื่อรับข้อมูลประจำตัวอย่างไร: ดู {link:oidc.md|OpenID Connect}
+ตารางข้อมูล รายการเส้นทาง กับดัก: ดู {link:plugins/open-platform.nomen|ปลั๊กอินทางการ / Open Platform}
+ฝ่ายที่เชื่อมต่อใช้แอปเหล่านี้เพื่อรับข้อมูลประจำตัวอย่างไร: ดู {link:oidc.nomen|OpenID Connect}

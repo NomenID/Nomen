@@ -25,7 +25,7 @@ Bez wtyczki Pages nic nie znajdzie (przeszukuje tabelę {code}pages{/code}).
 }
 ::end
 
-Pełna konfiguracja przejścia na zewnętrzny silnik jest w {link:../integrate/search-backends.md|backends wyszukiwania}.
+Pełna konfiguracja przejścia na zewnętrzny silnik jest w {link:../integrate/search-backends.nomen|backends wyszukiwania}.
 
 :: Otwierane trasy
 
@@ -71,7 +71,7 @@ odzwierciedli ją maksymalnie po 5 minutach. Ustawienie {code}0{/code} wyłącza
 ::* {b}Segmentacja chińskiego{/b}: silnik bazodanowy to {code}LIKE{/code}, dopasowuje chiński dosłownie, bez potrzeby segmentacji; przy Meilisearch trzeba dla chińskiego wybrać właściwy tokenizer,
    inaczej wyniki są gorsze.
 ::* {b}{code}--fresh{/code} ma lukę{/b}: najpierw czyści, potem wypełnia; w tym czasie wyszukiwanie jest puste. Duże strony wymagające zerowych przerw nie powinny używać {code}--fresh{/code};
-  zobacz metodę wymiany indeksów w {link:../integrate/search-backends.md|backends wyszukiwania}.
+  zobacz metodę wymiany indeksów w {link:../integrate/search-backends.nomen|backends wyszukiwania}.
 ::* {b}Stronę wyszukiwania trzeba samemu dodać do nawigacji{/b}. Wtyczka nie wstawia wpisu do głównej nawigacji; dodaj go hookiem {code}nav.items{/code} albo po prostu pomiń go w menu panelu.
 
 :: Lista kontrolna

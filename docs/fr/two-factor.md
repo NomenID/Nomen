@@ -69,7 +69,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 - Chaque code ne sert qu'une fois ; `used_at` est écrit après usage.
 - La génération comme la suppression exigent la saisie du mot de passe ; en mode de récupération du compte, c'est ignoré (l'ancien mot de passe est précisément le problème).
 
-Les codes de récupération ne sont**qu'un deuxième facteur pour la connexion**, pas une récupération du compte. Lorsqu'un compte est totalement inaccessible, utilisez [Récupération du compte](recovery.md).
+Les codes de récupération ne sont**qu'un deuxième facteur pour la connexion**, pas une récupération du compte. Lorsqu'un compte est totalement inaccessible, utilisez [Récupération du compte](recovery.nomen).
 
 ## Sessions en attente de vérification
 

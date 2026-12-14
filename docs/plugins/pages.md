@@ -46,7 +46,7 @@
 
 `sitemap` 默认打开；`sitemap_interval` 是重新生成的间隔（秒，60–86400，默认 3600）。 页面新建、修改、删除、导入后缓存键会跟着换，下一次请求就会重新生成，不会继续拿旧 sitemap。
 
-站点配了[定时任务](../ops/schedule.md)的话，`pages.sitemap` 按 `sitemap_interval` 预生成； 没配 cron 的站在请求时现算，缓存同样时长。`sitemap` 设成 `false` 后 `/w/sitemap` 返回 404， 核心的 `/sitemap.xml` 也输出一个空的 `urlset`。
+站点配了[定时任务](../ops/schedule.nomen)的话，`pages.sitemap` 按 `sitemap_interval` 预生成； 没配 cron 的站在请求时现算，缓存同样时长。`sitemap` 设成 `false` 后 `/w/sitemap` 返回 404， 核心的 `/sitemap.xml` 也输出一个空的 `urlset`。
 
 站点根部的 `/sitemap.xml` 由核心提供，是指向这份文档 sitemap 的索引；`/robots.txt` 也已经指向它。
 

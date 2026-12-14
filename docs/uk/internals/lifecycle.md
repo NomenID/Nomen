@@ -81,7 +81,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | `admin.*` | Перед тим, як `/api/admin/*` поверне дані |
 | `meta.tags` | Після збирання meta у head |
 
-Повний перелік — у [довіднику хук](../hooks/index.md).
+Повний перелік — у [довіднику хук](../hooks/index.nomen).
 
 ## Порядок для пошуку проблем
 

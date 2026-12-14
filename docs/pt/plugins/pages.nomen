@@ -53,7 +53,7 @@ levam {code}lastmod{/code}, e a resposta leva {code}ETag{/code} e {code}Cache-Co
 {code}sitemap{/code} vem ativado por padrão; {code}sitemap_interval{/code} é o intervalo de regeneração (segundos, 60–86400, padrão 3600).
 Depois de criar, modificar, excluir ou importar uma página, a chave de cache muda junto, então a próxima requisição regenera o sitemap e o antigo não continua sendo usado.
 
-Se o site configurar {link:../ops/schedule.md|tarefas agendadas}, {code}pages.sitemap{/code} é gerado previamente conforme {code}sitemap_interval{/code};
+Se o site configurar {link:../ops/schedule.nomen|tarefas agendadas}, {code}pages.sitemap{/code} é gerado previamente conforme {code}sitemap_interval{/code};
 sites sem cron calculam na hora da requisição, com o cache pelo mesmo tempo. Depois que {code}sitemap{/code} for definido como {code}false{/code}, {code}/w/sitemap{/code} retorna 404,
 e o {code}/sitemap.xml{/code} do núcleo também gera um {code}urlset{/code} vazio.
 

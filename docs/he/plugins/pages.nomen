@@ -53,7 +53,7 @@
 {code}sitemap{/code} מופעל כברירת מחדל; {code}sitemap_interval{/code} הוא מרווח הייצור מחדש (בשניות, 60–86400, ברירת מחדל 3600). אחרי יצירה, עריכה, מחיקה או ייבוא של דף, מפתח המטמון מתחלף יחד איתו,
 כך שהבקשה הבאה מייצרת מחדש את ה-sitemap — הישן לעולם לא מוגש כמיושן.
 
-אם האתר מוגדר עם {link:../ops/schedule.md|משימות מתוזמנות}, {code}pages.sitemap{/code} מייצר אותו מראש לפי {code}sitemap_interval{/code};
+אם האתר מוגדר עם {link:../ops/schedule.nomen|משימות מתוזמנות}, {code}pages.sitemap{/code} מייצר אותו מראש לפי {code}sitemap_interval{/code};
 אתרים בלי cron מחשבים אותו לפי דרישה ושומרים אותו במטמון לאותו משך. הגדרת {code}sitemap{/code} לערך {code}false{/code} גורמת לכתובת {code}/w/sitemap{/code} להחזיר 404,
 וגם {code}/sitemap.xml{/code} של הליבה פולט {code}urlset{/code} ריק.
 

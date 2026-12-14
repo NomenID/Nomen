@@ -34,8 +34,8 @@ return [
 ::table
 | 皮膚 | 定位 | 安裝 |
 | --- | --- | --- |
-| {link:skins/nomen-2026.md|nomen-2026} | 預設：星野背景、卡片式認證頁 | 隨包 |
-| {link:skins/nomen-ssr.md|nomen-ssr} | 輕量：無星圖、文字優先、窄欄 | 手動安裝 |
+| {link:skins/nomen-2026.nomen|nomen-2026} | 預設：星野背景、卡片式認證頁 | 隨包 |
+| {link:skins/nomen-ssr.nomen|nomen-ssr} | 輕量：無星圖、文字優先、窄欄 | 手動安裝 |
 ::end
 
 {code}nomen-ssr{/code} 從 2026-11-25 起不再隨發布包分發，需要的話手動 clone 到 {code}skins/nomen-ssr/{/code}。
@@ -49,9 +49,9 @@ return [
 ::table
 | 主題 | 文件 |
 | --- | --- |
-| 目錄、安裝、第一次改動 | {link:skin-dev/index.md|寫一個皮膚} |
-| 佈局的職責和必備呼叫 | {link:skin-dev/layouts.md|佈局} |
-| 覆蓋模板的查找順序 | {link:skin-dev/templates.md|模板覆蓋} |
-| CSS 變數、深淺色、RTL、{code}?v={/code} | {link:skin-dev/assets.md|靜態資源} |
-| 發版與啟用規則 | {link:skin-dev/release.md|發布皮膚} |
+| 目錄、安裝、第一次改動 | {link:skin-dev/index.nomen|寫一個皮膚} |
+| 佈局的職責和必備呼叫 | {link:skin-dev/layouts.nomen|佈局} |
+| 覆蓋模板的查找順序 | {link:skin-dev/templates.nomen|模板覆蓋} |
+| CSS 變數、深淺色、RTL、{code}?v={/code} | {link:skin-dev/assets.nomen|靜態資源} |
+| 發版與啟用規則 | {link:skin-dev/release.nomen|發布皮膚} |
 ::end

@@ -122,7 +122,7 @@ Beberapa kunci yang mudah terlepas pandang:
 
 ## config/\*.php
 
-Penjelasan terperinci setiap kunci setiap fail ada di halamannya sendiri dalam [rujukan konfigurasi](config/index.md). Di sini hanya cara mengubahnya:
+Penjelasan terperinci setiap kunci setiap fail ada di halamannya sendiri dalam [rujukan konfigurasi](config/index.nomen). Di sini hanya cara mengubahnya:
 
 ```php
 // config/brand.php: ubah nilai lalai

@@ -111,7 +111,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 ::# هل {code}smtp.host{/code} فارغ؟ (فارغ = لا يُرسل، و{b}الصفحة تُظهر نجاحًا مع ذلك{/b}).
 ::# ابحث عن {code}SMTP{/code} في سجل الأخطاء.
-::# جرّبه وحدها من سطر الأوامر: {code}swaks ...{/code} (انظر {link:../integrate/smtp.md|SMTP}).
+::# جرّبه وحدها من سطر الأوامر: {code}swaks ...{/code} (انظر {link:../integrate/smtp.nomen|SMTP}).
 ::# علبة الرسائل غير المرغوب فيها لدى المرسَل إليه: افحص SPF / DKIM / DMARC.
 
 :: غيّرت المحتوى لكن الصفحة ما زالت قديمة

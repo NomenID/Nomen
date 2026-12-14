@@ -77,7 +77,7 @@ Start colors from the CSS variables, not one-by-one color edits:
 }
 ::end
 
-Variable names follow the core's {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} / {code}--color-border{/code} / {code}--color-primary{/code} and so on; see {link:assets.md|Static assets} for the full list). {b}Do not modify core CSS files{/b} — they are shared by all skins.
+Variable names follow the core's {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} / {code}--color-border{/code} / {code}--color-primary{/code} and so on; see {link:assets.nomen|Static assets} for the full list). {b}Do not modify core CSS files{/b} — they are shared by all skins.
 
 :: 5. Verification
 
@@ -92,8 +92,8 @@ Variable names follow the core's {code}public/css/style.css{/code} ({code}--colo
 ::table
 | What you want | Where to look |
 | --- | --- |
-| Which hooks to call in a layout and which variables are available | {link:layouts.md|Layouts} |
-| The lookup order for template overrides | {link:templates.md|Template overrides} |
-| Where CSS / JS go and how asset URLs are generated | {link:assets.md|Static assets} |
-| The rules for releasing and enabling | {link:release.md|Releases} |
+| Which hooks to call in a layout and which variables are available | {link:layouts.nomen|Layouts} |
+| The lookup order for template overrides | {link:templates.nomen|Template overrides} |
+| Where CSS / JS go and how asset URLs are generated | {link:assets.nomen|Static assets} |
+| The rules for releasing and enabling | {link:release.nomen|Releases} |
 ::end

@@ -45,7 +45,7 @@ Manifest dari kerangka (skeleton):
 | `requires.php` | Array | Ekstensi PHP yang dibutuhkan; kurang satu saja dilewati, misalnya `["curl", "fileinfo"]` |
 | `autoload` | Objek | PSR-4: prefiks namespace → direktori, relatif terhadap akar plugin |
 | `boot` | Array | `[kelas, metode]`, dipanggil sekali setelah semua pendaftaran selesai |
-| `hooks` | Objek | Nama event → callback, lihat [Hook](hooks.md) |
+| `hooks` | Objek | Nama event → callback, lihat [Hook](hooks.nomen) |
 | `nomenCode` | Objek | Mendaftarkan tag / fungsi / direktif NomenCode di manifest |
 | `provides` | Objek | Hook yang akan Anda picu → deskripsi; harus diawali slug plugin ditambah titik; lihat [Hook sendiri](hooks.md#hook-sendiri) |
 | `specialPages` | Objek | Halaman `/special/<slug>` |
@@ -113,7 +113,7 @@ Tidak cocok untuk: query database, mengirim email, menulis log. `boot` dijalanka
 - `access` hanya `public` dan `admin`. `admin` mensyaratkan administrator yang sudah masuk; jika tidak, 302 ke halaman masuk atau 403.
 - `handler` mengembalikan string HTML; inti menaruhnya ke dalam kerangka halaman khusus (`templates/special.php`).
 
-Detail di [Halaman dan rute](pages-and-routes.md).
+Detail di [Halaman dan rute](pages-and-routes.nomen).
 
 ## adminPages
 
@@ -134,7 +134,7 @@ Detail di [Halaman dan rute](pages-and-routes.md).
 - `group` adalah nama grup sidebar; tidak ditulis berarti halaman rata berdampingan dengan halaman inti.
 - Semakin kecil `order`, semakin depan.
 
-Detail di [Halaman admin](admin-pages.md).
+Detail di [Halaman admin](admin-pages.nomen).
 
 ## mounts
 
@@ -190,7 +190,7 @@ Opsional, sepotong NomenCode untuk menjelaskan mengapa plugin-plugin ini dibutuh
 }
 ```
 
-`message` ditulis sebagai kalimat sumber bahasa Inggris dan melewati `t()` sebelum dirender; untuk menerjemahkan, salin seluruh kalimat (termasuk sintaks `{}`) ke `i18n/<bahasa>.json` milik plugin sendiri. Sintaksnya lihat [NomenCode](../nomencode.md).
+`message` ditulis sebagai kalimat sumber bahasa Inggris dan melewati `t()` sebelum dirender; untuk menerjemahkan, salin seluruh kalimat (termasuk sintaks `{}`) ke `i18n/<bahasa>.json` milik plugin sendiri. Sintaksnya lihat [NomenCode](../nomencode.nomen).
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ Plugin dapat mendaftarkan sintaks NomenCode sendiri tanpa mengubah inti. Setelah
 - `functions`: `{references}` / `{references:arg|arg}`, callback `($args, $context)`.
 - `directives`: `@cite|...`, nilainya sama dengan opsi `NomenCode::registerDirective()`; untuk pemakaian telanjang tulis `"bare": true`.
 - Callback yang mengembalikan string di-escape sebagai teks biasa; mengembalikan `['html' => ...]` dikeluarkan apa adanya.
-- Anda juga bisa memanggil `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` langsung di `boot`; efeknya sama. Sintaksnya lihat [NomenCode](../nomencode.md).
+- Anda juga bisa memanggil `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` langsung di `boot`; efeknya sama. Sintaksnya lihat [NomenCode](../nomencode.nomen).
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - Urutan: migrasi → `install` (hanya pertama kali) → `enable`. `enable` menerima satu argumen yang menunjukkan apakah ini instalasi pertama.
 - `upgrade($from, $to)` hanya dipanggil saat versi manifest berubah; `$purge` pada `uninstall($purge)` berarti pemilik situs meminta konfigurasi situs dibersihkan.
 - Jika callback melempar eksepsi, aktivasi / nonaktivasi dibatalkan; daftar `enabled` tidak ditulis.
-- Detail dan cara rollback di [Siklus hidup](lifecycle.md).
+- Detail dan cara rollback di [Siklus hidup](lifecycle.nomen).
 
 ## Kesalahan umum
 

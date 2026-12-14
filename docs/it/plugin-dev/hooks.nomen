@@ -482,7 +482,7 @@ un avviso di deprecazione in {code}error_log{/code}. {b}Gli argomenti devono res
 
 :: Tutti gli hook
 
-L'elenco completo raggruppato per dominio (tipi, argomenti, tempistiche, file che li attivano) è in {link:../hooks/index.md|Riferimento agli hook}. Quella è generata:
+L'elenco completo raggruppato per dominio (tipi, argomenti, tempistiche, file che li attivano) è in {link:../hooks/index.nomen|Riferimento agli hook}. Quella è generata:
 quando un hook viene rimosso dal codice e la documentazione non lo segue, CI segnala un errore.
 
 :: Debug

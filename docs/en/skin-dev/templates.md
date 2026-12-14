@@ -28,7 +28,7 @@ So **plugin templates can also be unified under the skin's look** — this is wh
 | Special page shell | `templates/special.php` | Used by the version page, the license page, etc. |
 | The four account recovery pages | `templates/recovery*.php` | The four are one group; if you change one, change them all |
 
-For which variables each template can use, see [Template reference](../templates/index.md) — it is generated from every `Response::view()` call site, more reliable than a hand-written list.
+For which variables each template can use, see [Template reference](../templates/index.nomen) — it is generated from every `Response::view()` call site, more reliable than a hand-written list.
 
 ## Variables come from the caller
 
@@ -55,7 +55,7 @@ Layouts (`layouts/`) own the shell; templates (`templates/`) own the body. Keep 
 
 - Changing only the header / footer → touch the layout
 - Changing only the inside of one page → touch the template
-- Changing colors → touch the CSS variables (see [Static assets](assets.md))
+- Changing colors → touch the CSS variables (see [Static assets](assets.nomen))
 
 Copying the whole page HTML into a template and leaving the layout with only `$content` also works, but then when the core updates the layout (say, adds a new meta tag) you fall behind. **If a layout change is enough, do not copy the template.**
 

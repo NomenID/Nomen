@@ -1,6 +1,6 @@
 <h1>安全策略</h1>
 
-這一頁是「出廠設定裡哪些是安全相關的、別亂動」。部署層面的（nginx、權限、備份）在 [反向代理](integrate/reverse-proxy.md) 和 [備份還原](integrate/backup-restore.md)。
+這一頁是「出廠設定裡哪些是安全相關的、別亂動」。部署層面的（nginx、權限、備份）在 [反向代理](integrate/reverse-proxy.nomen) 和 [備份還原](integrate/backup-restore.nomen)。
 
 ## 密碼雜湊
 

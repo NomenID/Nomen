@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 روی سرور، crontab هر دقیقه {code}schedule run{/code} را صدا می‌زند. بعد از پیکربندی، با {code}schedule list{/code} زمان نبض را ببینید؛
-اگر راه نیفتاد، طبق خطی که چاپ می‌کند بررسی کنید. جزئیات در {link:ops/schedule.md|وظایف زمان‌بندی‌شده}.
+اگر راه نیفتاد، طبق خطی که چاپ می‌کند بررسی کنید. جزئیات در {link:ops/schedule.nomen|وظایف زمان‌بندی‌شده}.
 
 ::: پشتیبان‌گیری
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 فقط پایگاه‌داده را اداره می‌کند. فایل‌ها ({code}config/installed.php{/code}، {code}.env{/code}، {code}data/{/code}، دایرکتوری بارگذاری) باید جداگانه پشتیبان گرفته شوند،
-ببینید {link:integrate/backup-restore.md|پشتیبان‌گیری و بازیابی}.
+ببینید {link:integrate/backup-restore.nomen|پشتیبان‌گیری و بازیابی}.
 
 :: کدهای خروج
 

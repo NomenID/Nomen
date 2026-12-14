@@ -53,7 +53,7 @@
 {code}sitemap{/code} включён по умолчанию; {code}sitemap_interval{/code} — интервал перегенерации (секунды, 60–86400, по умолчанию 3600).
 После создания, изменения, удаления или импорта страницы ключ кэша меняется вместе с этим, так что следующий запрос сгенерирует sitemap заново, и старый sitemap не будет использоваться дальше.
 
-Если на сайте настроены {link:../ops/schedule.md|запланированные задачи}, {code}pages.sitemap{/code} генерируется заранее по {code}sitemap_interval{/code};
+Если на сайте настроены {link:../ops/schedule.nomen|запланированные задачи}, {code}pages.sitemap{/code} генерируется заранее по {code}sitemap_interval{/code};
 на сайтах без cron он вычисляется при запросе, с кэшем на тот же срок. После установки {code}sitemap{/code} в {code}false{/code} адрес {code}/w/sitemap{/code} возвращает 404,
 а основной {code}/sitemap.xml{/code} тоже выводит пустой {code}urlset{/code}.
 

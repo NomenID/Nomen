@@ -24,8 +24,8 @@ faccia clic su «Esegui ora» nel pannello di amministrazione. Le funzionalità 
 :: Da dove arrivano le attività
 
 ::* Nucleo: {code}core.tick{/code}, una volta al minuto, non fa nulla di per sé — il suo {code}last_run_at{/code} è il segnale di salute del cron.
-::* Nucleo: {code}update.check{/code} viene chiamato ogni ora, ma se controlla davvero lo decide {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) in {link:auto-update.md|Aggiornamento automatico}; con l'interruttore di amministrazione spento controlla soltanto, non installa.
-::* Plugin: registrano un hook {code}schedule.tasks{/code}; vedi {link:../hooks/index.md|Riferimento hook}.
+::* Nucleo: {code}update.check{/code} viene chiamato ogni ora, ma se controlla davvero lo decide {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) in {link:auto-update.nomen|Aggiornamento automatico}; con l'interruttore di amministrazione spento controlla soltanto, non installa.
+::* Plugin: registrano un hook {code}schedule.tasks{/code}; vedi {link:../hooks/index.nomen|Riferimento hook}.
 
 Gli id delle attività contengono punti ({code}pages.sitemap{/code}); per lo stesso id vale il primo registrato, e le attività del nucleo non possono essere scalzate dai plugin.
 
@@ -54,5 +54,5 @@ eliminare l'intera riga fa sì che il prossimo battito la ricrei, trattata come 
 
 :: Relazione con la coda delle email
 
-I nuovi tentativi delle email di notifica passano ancora dal processo residente {code}scripts/mail-drain.php{/code} (vedi la sezione «Email» di {link:../install.md|documentazione di installazione}),
+I nuovi tentativi delle email di notifica passano ancora dal processo residente {code}scripts/mail-drain.php{/code} (vedi la sezione «Email» di {link:../install.nomen|documentazione di installazione}),
 non da questo pianificatore.

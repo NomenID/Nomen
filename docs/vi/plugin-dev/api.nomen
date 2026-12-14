@@ -160,7 +160,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ::end
 
-Khi trang cục bộ không có URL tĩnh, đường dẫn là {code}/index.php?page=nomen-api&action=...{/code} (xem {link:../config.md|Chế độ không dùng URL tĩnh}).
+Khi trang cục bộ không có URL tĩnh, đường dẫn là {code}/index.php?page=nomen-api&action=...{/code} (xem {link:../config.nomen|Chế độ không dùng URL tĩnh}).
 
 :: Danh sách kiểm tra
 

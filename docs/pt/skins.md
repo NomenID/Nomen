@@ -31,8 +31,8 @@ return [
 
 | Skin | Posicionamento | Instalação |
 | --- | --- | --- |
-| [nomen-2026](skins/nomen-2026.md) | Padrão: fundo de céu estrelado, páginas de autenticação em estilo cartão | Acompanha o pacote |
-| [nomen-ssr](skins/nomen-ssr.md) | Leve: sem mapa de estrelas, texto primeiro, coluna estreita | Instalação manual |
+| [nomen-2026](skins/nomen-2026.nomen) | Padrão: fundo de céu estrelado, páginas de autenticação em estilo cartão | Acompanha o pacote |
+| [nomen-ssr](skins/nomen-ssr.nomen) | Leve: sem mapa de estrelas, texto primeiro, coluna estreita | Instalação manual |
 
 Desde 2026-11-25, `nomen-ssr` não é mais distribuído com o pacote de versão; se precisar, clone manualmente para `skins/nomen-ssr/`.
 
@@ -44,8 +44,8 @@ Comece pelo esqueleto: [https://github.com/NomenID/skin-skeleton](https://github
 
 | Tópico | Documentação |
 | --- | --- |
-| Diretório, instalação, primeiras mudanças | [Escrever um skin](skin-dev/index.md) |
-| Responsabilidades dos layouts e chamadas necessárias | [Layouts](skin-dev/layouts.md) |
-| Ordem de busca ao sobrescrever templates | [Sobrescritas de templates](skin-dev/templates.md) |
-| Variáveis CSS, claro/escuro, RTL, `?v=` | [Recursos estáticos](skin-dev/assets.md) |
-| Regras de publicação e ativação | [Publicar um skin](skin-dev/release.md) |
+| Diretório, instalação, primeiras mudanças | [Escrever um skin](skin-dev/index.nomen) |
+| Responsabilidades dos layouts e chamadas necessárias | [Layouts](skin-dev/layouts.nomen) |
+| Ordem de busca ao sobrescrever templates | [Sobrescritas de templates](skin-dev/templates.nomen) |
+| Variáveis CSS, claro/escuro, RTL, `?v=` | [Recursos estáticos](skin-dev/assets.nomen) |
+| Regras de publicação e ativação | [Publicar um skin](skin-dev/release.nomen) |

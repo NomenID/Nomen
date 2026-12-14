@@ -439,7 +439,7 @@ Both directions work: firing the new name still runs old listeners, and firing t
 
 ## All hooks
 
-The complete list grouped by domain (types, arguments, timing, triggering files) is in [Hooks reference](../hooks/index.md). It's generated; when a hook is removed from the code and the docs lag behind, CI reports an error.
+The complete list grouped by domain (types, arguments, timing, triggering files) is in [Hooks reference](../hooks/index.nomen). It's generated; when a hook is removed from the code and the docs lag behind, CI reports an error.
 
 ## Debugging
 

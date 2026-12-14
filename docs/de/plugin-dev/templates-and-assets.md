@@ -133,7 +133,7 @@ Plugin-Stile sollen dem Hell-/Dunkel-Modus der Site folgen; schreibe keine feste
 }
 ```
 
-Der zweite Parameter von `var()` ist der Fallback-Wert; er greift, wenn das Skin die Variable nicht definiert. Die vollständige Variablenliste siehe [Statische Ressourcen von Skins](../skin-dev/assets.md). Markenfarben nur als Akzente – nicht flächig.
+Der zweite Parameter von `var()` ist der Fallback-Wert; er greift, wenn das Skin die Variable nicht definiert. Die vollständige Variablenliste siehe [Statische Ressourcen von Skins](../skin-dev/assets.nomen). Markenfarben nur als Akzente – nicht flächig.
 
 ## Anderen Komponenten etwas hinzufügen
 

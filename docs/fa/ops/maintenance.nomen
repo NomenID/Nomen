@@ -30,7 +30,7 @@ du -sh /www/wwwlogs/
 ::end
 
 معیار قضاوت درباره پشتیبانگیری، «قابلیت بازیابی» است، نه «وجود فایل». حداقل ماهی یک بار تمرین کنید (ببینید
-{link:../integrate/backup-restore.md|پشتیبانگیری و بازیابی}).
+{link:../integrate/backup-restore.nomen|پشتیبانگیری و بازیابی}).
 
 :: ماهانه
 
@@ -91,8 +91,8 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-برای روند کامل و موارد استثنا، ببینید {link:../install.md|نصب / ارتقا} و
-{link:../internals/compatibility.md|سازگاری و ارتقا}.
+برای روند کامل و موارد استثنا، ببینید {link:../install.nomen|نصب / ارتقا} و
+{link:../internals/compatibility.nomen|سازگاری و ارتقا}.
 
 :: مسائل فصلی
 

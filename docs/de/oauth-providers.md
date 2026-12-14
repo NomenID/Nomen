@@ -27,7 +27,7 @@ Admin-Bereich → „Anmeldemethoden“ → Hinzufügen:
 }
 ```
 
-Die Bedeutung der Felder siehe [Einbindung eines externen Identitätsanbieters](integrate/oauth-provider.md).
+Die Bedeutung der Felder siehe [Einbindung eines externen Identitätsanbieters](integrate/oauth-provider.nomen).
 
 **Die Callback-URL ist fest**: `https://你的站点/auth/<slug>/callback` – sie wird im Admin-Formular live angezeigt und mit einer Kopier-Schaltfläche versehen. Beim Eintragen in das Admin-Panel des Anbieters muss sie byteweise identisch sein.
 

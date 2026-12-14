@@ -5,8 +5,8 @@ Hepsi Apache-2.0 lisanslı bağımsız depolardır. {code}nomen-2026{/code} pake
 ::table
 | Görünüm | Rol | Kurulum |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | Varsayılan görünüm: yıldızlı arka plan, kart tarzı kimlik doğrulama sayfaları | Paketle birlikte gelir |
-| {link:nomen-ssr.md|nomen-ssr} | Hafif: yıldızlı arka plan yok, saf PHP çıktısı, dar sütunlu okuma | Manuel kurulum |
+| {link:nomen-2026.nomen|nomen-2026} | Varsayılan görünüm: yıldızlı arka plan, kart tarzı kimlik doğrulama sayfaları | Paketle birlikte gelir |
+| {link:nomen-ssr.nomen|nomen-ssr} | Hafif: yıldızlı arka plan yok, saf PHP çıktısı, dar sütunlu okuma | Manuel kurulum |
 ::end
 
 {code}nomen-ssr{/code} kurulumu: {code}skins/nomen-ssr/{/code} içine clone edin, ardından {code}nomen-ssr{/code} öğesini {code}config/skins.php{/code} içindeki {code}enabled{/code} değerine ekleyin.
@@ -42,5 +42,5 @@ Tüm stiller çekirdeğin {code}public/css/style.css{/code} dosyasını yeniden 
 
 :: Kendi görünümünüzü yazma
 
-Bkz. {link:../skin-dev/index.md|Görünüm yazma} ve iskelet deposu
+Bkz. {link:../skin-dev/index.nomen|Görünüm yazma} ve iskelet deposu
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

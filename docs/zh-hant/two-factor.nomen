@@ -78,7 +78,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 ::* 每個碼只能用一次，用掉後寫 {code}used_at{/code}。
 ::* 產生和刪除都要求輸入密碼；帳號復原模式下跳過（舊密碼正是問題所在）。
 
-復原碼{b}只是登入時的第二因素{/b}，不是帳號找回。帳號徹底進不去時走 {link:recovery.md|帳號復原}。
+復原碼{b}只是登入時的第二因素{/b}，不是帳號找回。帳號徹底進不去時走 {link:recovery.nomen|帳號復原}。
 
 :: 待驗證工作階段
 

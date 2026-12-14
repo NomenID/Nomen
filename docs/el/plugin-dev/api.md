@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-Χωρίς καθαρές διευθύνσεις τοπικά, η διαδρομή είναι `/index.php?page=nomen-api&action=...` (δείτε [λειτουργία χωρίς καθαρές διευθύνσεις](../config.md)).
+Χωρίς καθαρές διευθύνσεις τοπικά, η διαδρομή είναι `/index.php?page=nomen-api&action=...` (δείτε [λειτουργία χωρίς καθαρές διευθύνσεις](../config.nomen)).
 
 ## Λίστα ελέγχου
 

@@ -101,7 +101,7 @@ Akan lepas setelah alur pemulihan selesai (`status = completed`). Kalau macet, c
 
 1. Cek `smtp.host` kosong atau tidak (kosong = tidak mengirim, dan**halaman tetap menampilkan sukses**).
 1. Cari `SMTP` di log error.
-1. Coba sendiri lewat baris perintah: `swaks ...` (lihat [SMTP](../integrate/smtp.md)).
+1. Coba sendiri lewat baris perintah: `swaks ...` (lihat [SMTP](../integrate/smtp.nomen)).
 1. Folder spam penerima: periksa SPF / DKIM / DMARC.
 
 ## Konten sudah diubah tapi halaman masih yang lama

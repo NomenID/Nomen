@@ -133,7 +133,7 @@ Gaya pemalam mesti mengikut warna terang/gelap tapak, jangan tulis warna tetap:
 }
 ```
 
-Parameter kedua `var()` ialah nilai sandaran, digunakan apabila kulit tidak mentakrifkan pemboleh ubah itu. Jadual pemboleh ubah lengkap lihat [aset statik kulit](../skin-dev/assets.md). Warna jenama hanya sebagai aksen, jangan tutup seluruh blok.
+Parameter kedua `var()` ialah nilai sandaran, digunakan apabila kulit tidak mentakrifkan pemboleh ubah itu. Jadual pemboleh ubah lengkap lihat [aset statik kulit](../skin-dev/assets.nomen). Warna jenama hanya sebagai aksen, jangan tutup seluruh blok.
 
 ## Menambah keupayaan kepada komponen lain
 

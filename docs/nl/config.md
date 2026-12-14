@@ -122,7 +122,7 @@ Een paar sleutels die snel over het hoofd worden gezien:
 
 ## config/\*.php
 
-De sleutel-voor-sleutel uitleg van elk bestand heeft eigen pagina's in [configuratiereferentie](config/index.md). Hier alleen hoe je ze wijzigt:
+De sleutel-voor-sleutel uitleg van elk bestand heeft eigen pagina's in [configuratiereferentie](config/index.nomen). Hier alleen hoe je ze wijzigt:
 
 ```php
 // config/brand.php: standaardwaarden bewerken

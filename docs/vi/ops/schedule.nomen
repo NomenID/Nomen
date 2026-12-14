@@ -24,9 +24,9 @@ bấm "Chạy ngay" trong bảng quản trị. Chức năng không biến mất 
 :: Tác vụ từ đâu ra
 
 ::* Nhân: {code}core.tick{/code}, mỗi phút một lần, bản thân nó không làm gì — {code}last_run_at{/code} của nó chính là tín hiệu sức khỏe của cron.
-::* Nhân: {code}update.check{/code}, được gọi mỗi giờ một lần, nhưng có thực sự kiểm tra hay không do {link:auto-update.md|cập nhật tự động} và
+::* Nhân: {code}update.check{/code}, được gọi mỗi giờ một lần, nhưng có thực sự kiểm tra hay không do {link:auto-update.nomen|cập nhật tự động} và
   {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) quyết định; khi công tắc trong bảng quản trị tắt thì chỉ kiểm tra chứ không cài.
-::* Plugin: đăng ký hook {code}schedule.tasks{/code}, xem {link:../hooks/index.md|tài liệu tham khảo hook}.
+::* Plugin: đăng ký hook {code}schedule.tasks{/code}, xem {link:../hooks/index.nomen|tài liệu tham khảo hook}.
 
 Id của tác vụ có dấu chấm ({code}pages.sitemap{/code}); với cùng một id, tác vụ đăng ký trước sẽ có hiệu lực, và của nhân không bị plugin chiếm chỗ.
 
@@ -55,5 +55,5 @@ xóa hẳn dòng thì lần heartbeat kế tiếp sẽ tạo lại và xử lý 
 
 :: Quan hệ với hàng đợi email
 
-Việc gửi bù email thông báo vẫn thuộc về tiến trình thường trực {code}scripts/mail-drain.php{/code} (xem mục "Email" trong {link:../install.md|tài liệu cài đặt}),
+Việc gửi bù email thông báo vẫn thuộc về tiến trình thường trực {code}scripts/mail-drain.php{/code} (xem mục "Email" trong {link:../install.nomen|tài liệu cài đặt}),
 không nằm trong bộ lập lịch này.

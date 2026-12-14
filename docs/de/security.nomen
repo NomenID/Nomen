@@ -1,7 +1,7 @@
 <h1>Sicherheitsrichtlinie</h1>
 
 Diese Seite behandelt, welche Einstellungen ab Werk sicherheitsrelevant sind und nicht verändert werden sollten. Die Aspekte der Bereitstellung (nginx, Berechtigungen, Sicherungen) findest du unter
-{link:integrate/reverse-proxy.md|Reverse-Proxy} und {link:integrate/backup-restore.md|Sichern und Wiederherstellen}.
+{link:integrate/reverse-proxy.nomen|Reverse-Proxy} und {link:integrate/backup-restore.nomen|Sichern und Wiederherstellen}.
 
 :: Passwort-Hashing
 

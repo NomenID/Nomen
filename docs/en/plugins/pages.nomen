@@ -58,7 +58,7 @@ when the directory itself also has a page of that name. Page entries carry {code
 default 3600). After pages are created, edited, deleted or imported the cache key changes with it, so the next request
 regenerates the sitemap — the old one is never served stale.
 
-If the site has {link:../ops/schedule.md|scheduled tasks} configured, {code}pages.sitemap{/code} pre-generates it on the
+If the site has {link:../ops/schedule.nomen|scheduled tasks} configured, {code}pages.sitemap{/code} pre-generates it on the
 {code}sitemap_interval{/code}; sites without cron compute it on demand and cache it for the same duration. Setting
 {code}sitemap{/code} to {code}false{/code} makes {code}/w/sitemap{/code} return 404, and the core's {code}/sitemap.xml{/code}
 also outputs an empty {code}urlset{/code}.

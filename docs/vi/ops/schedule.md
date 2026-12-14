@@ -21,8 +21,8 @@ Site vẫn hoạt động bình thường. Không có cron thì tác vụ không
 ## Tác vụ từ đâu ra
 
 - Nhân: `core.tick`, mỗi phút một lần, bản thân nó không làm gì — `last_run_at` của nó chính là tín hiệu sức khỏe của cron.
-- Nhân: `update.check`, được gọi mỗi giờ một lần, nhưng có thực sự kiểm tra hay không do [cập nhật tự động](auto-update.md) và `config/autoupdate.php` (`interval` / `check_at`) quyết định; khi công tắc trong bảng quản trị tắt thì chỉ kiểm tra chứ không cài.
-- Plugin: đăng ký hook `schedule.tasks`, xem [tài liệu tham khảo hook](../hooks/index.md).
+- Nhân: `update.check`, được gọi mỗi giờ một lần, nhưng có thực sự kiểm tra hay không do [cập nhật tự động](auto-update.nomen) và `config/autoupdate.php` (`interval` / `check_at`) quyết định; khi công tắc trong bảng quản trị tắt thì chỉ kiểm tra chứ không cài.
+- Plugin: đăng ký hook `schedule.tasks`, xem [tài liệu tham khảo hook](../hooks/index.nomen).
 
 Id của tác vụ có dấu chấm (`pages.sitemap`); với cùng một id, tác vụ đăng ký trước sẽ có hiệu lực, và của nhân không bị plugin chiếm chỗ.
 
@@ -48,4 +48,4 @@ Bảng `scheduled_tasks` được tạo khi chạy `php bin/nomen upgrade`. Các
 
 ## Quan hệ với hàng đợi email
 
-Việc gửi bù email thông báo vẫn thuộc về tiến trình thường trực `scripts/mail-drain.php` (xem mục "Email" trong [tài liệu cài đặt](../install.md)), không nằm trong bộ lập lịch này.
+Việc gửi bù email thông báo vẫn thuộc về tiến trình thường trực `scripts/mail-drain.php` (xem mục "Email" trong [tài liệu cài đặt](../install.nomen)), không nằm trong bộ lập lịch này.

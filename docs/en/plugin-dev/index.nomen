@@ -102,7 +102,7 @@ So adding a new string means two things: write {code}t('English sentence.'){/cod
 
 :: 7. Don'ts
 
-::* {b}Don't ALTER core tables.{/b} Core table structures aren't a plugin API and change between upgrades. To store data, use your own tables (see {link:migrations.md|Migrations and commands}).
+::* {b}Don't ALTER core tables.{/b} Core table structures aren't a plugin API and change between upgrades. To store data, use your own tables (see {link:migrations.nomen|Migrations and commands}).
 ::* {b}Don't stuff {code}vendor/{/code} into the plugin directory.{/b} Install dependencies at the project root; the plugin just uses the autoloader.
 ::* {b}Don't write secrets, tokens or passwords into {code}ActivityLog{/code} or notification bodies.{/b} The admin area and CSV exports will both carry them out.
 ::* {b}Plugins run full-privilege PHP{/b}, equivalent to site code. Only install plugins you trust.
@@ -112,16 +112,16 @@ So adding a new string means two things: write {code}t('English sentence.'){/cod
 ::table
 | I want to see | Go to |
 | --- | --- |
-| Every field of {code}plugin.json{/code} | {link:manifest.md|Manifest fields} |
-| Write descriptions, register syntax | {link:../nomencode.md|NomenCode} |
-| Hook in and change behavior | {link:hooks.md|Hooks} |
-| Add pages, routes and public entry points | {link:pages-and-routes.md|Pages and routes} |
-| Add admin pages | {link:admin-pages.md|Admin pages} |
-| Attach UI to front-end pages | {link:ui-slots.md|Front-end slots} |
-| Templates and static assets | {link:templates-and-assets.md|Templates and assets} |
-| Create tables, run migrations, register commands | {link:migrations.md|Migrations and commands} |
-| Enable, disable, uninstall, upgrade | {link:lifecycle.md|Lifecycle} |
-| Add modules to {code}/nomen-api{/code} | {link:api.md|Site API} |
-| Multilingual support | {link:i18n.md|Multilingual support} |
-| Releasing | {link:release.md|Release} |
+| Every field of {code}plugin.json{/code} | {link:manifest.nomen|Manifest fields} |
+| Write descriptions, register syntax | {link:../nomencode.nomen|NomenCode} |
+| Hook in and change behavior | {link:hooks.nomen|Hooks} |
+| Add pages, routes and public entry points | {link:pages-and-routes.nomen|Pages and routes} |
+| Add admin pages | {link:admin-pages.nomen|Admin pages} |
+| Attach UI to front-end pages | {link:ui-slots.nomen|Front-end slots} |
+| Templates and static assets | {link:templates-and-assets.nomen|Templates and assets} |
+| Create tables, run migrations, register commands | {link:migrations.nomen|Migrations and commands} |
+| Enable, disable, uninstall, upgrade | {link:lifecycle.nomen|Lifecycle} |
+| Add modules to {code}/nomen-api{/code} | {link:api.nomen|Site API} |
+| Multilingual support | {link:i18n.nomen|Multilingual support} |
+| Releasing | {link:release.nomen|Release} |
 ::end

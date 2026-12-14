@@ -33,5 +33,5 @@
 
 :: विस्तृत विवरण
 
-डेटा तालिकाएँ, रूटों की सूची, जाल: देखें {link:plugins/open-platform.md|आधिकारिक प्लगइन / Open Platform}।
-जुड़ने वाले पक्ष इन ऐप से पहचान कैसे लेते हैं: देखें {link:oidc.md|OpenID Connect}।
+डेटा तालिकाएँ, रूटों की सूची, जाल: देखें {link:plugins/open-platform.nomen|आधिकारिक प्लगइन / Open Platform}।
+जुड़ने वाले पक्ष इन ऐप से पहचान कैसे लेते हैं: देखें {link:oidc.nomen|OpenID Connect}।

@@ -110,7 +110,7 @@ public static function renderStatus(): string
 :: 7. สิ่งที่ไม่ควรทำ
 
 ::* {b}อย่า ALTER ตารางของแกนกลาง{/b} โครงสร้างตารางแกนกลางไม่ใช่ API ของปลั๊กอินและจะเปลี่ยนไปเมื่ออัปเกรด อยากเก็บข้อมูลให้ใช้ตารางของปลั๊กอินเอง (ดู
-  {link:migrations.md|Migration และคำสั่ง})
+  {link:migrations.nomen|Migration และคำสั่ง})
 ::* {b}อย่ายัด {code}vendor/{/code} ลงในไดเรกทอรีปลั๊กอิน{/b} ติดตั้ง dependency ที่รากของโปรเจกต์; ปลั๊กอินใช้ autoload โดยตรง
 ::* {b}อย่าเขียนความลับ, Token หรือรหัสผ่านลงใน {code}ActivityLog{/code} หรือเนื้อหาการแจ้งเตือน{/b} แผงผู้ดูแลและ CSV export จะพาพวกมันออกไป
 ::* {b}ปลั๊กอินรัน PHP ด้วยสิทธิ์เต็ม{/b} เท่ากับสิทธิ์ของโค้ดไซต์ ติดตั้งเฉพาะปลั๊กอินที่ไว้ใจได้
@@ -120,16 +120,16 @@ public static function renderStatus(): string
 ::table
 | อยากดูอะไร | ไปที่ไหน |
 | --- | --- |
-| ทุกฟิลด์ของ {code}plugin.json{/code} | {link:manifest.md|ฟิลด์ของ manifest} |
-| เขียนคำอธิบาย, ลงทะเบียนไวยากรณ์ | {link:../nomencode.md|NomenCode} |
-| ต่อ hook เพื่อเปลี่ยนพฤติกรรม | {link:hooks.md|Hooks} |
-| เพิ่มหน้า, route และจุดเข้าใช้งานสาธารณะ | {link:pages-and-routes.md|หน้าและ route} |
-| เพิ่มหน้าแผงผู้ดูแล | {link:admin-pages.md|หน้าแผงผู้ดูแล} |
-| ต่อ UI เข้ากับหน้าส่วนหน้า | {link:ui-slots.md|สล็อตส่วนหน้า} |
-| เทมเพลตและทรัพยากรแบบคงที่ | {link:templates-and-assets.md|เทมเพลตและทรัพยากร} |
-| สร้างตาราง, รัน migration, ลงทะเบียนคำสั่ง | {link:migrations.md|Migration และคำสั่ง} |
-| เปิดใช้งาน, ปิดใช้งาน, ถอนการติดตั้ง, อัปเกรด | {link:lifecycle.md|วงจรชีวิต} |
-| เพิ่มโมดูลให้ {code}/nomen-api{/code} | {link:api.md|API ของไซต์} |
-| หลายภาษา | {link:i18n.md|หลายภาษา} |
-| การปล่อยเวอร์ชัน | {link:release.md|การปล่อยเวอร์ชัน} |
+| ทุกฟิลด์ของ {code}plugin.json{/code} | {link:manifest.nomen|ฟิลด์ของ manifest} |
+| เขียนคำอธิบาย, ลงทะเบียนไวยากรณ์ | {link:../nomencode.nomen|NomenCode} |
+| ต่อ hook เพื่อเปลี่ยนพฤติกรรม | {link:hooks.nomen|Hooks} |
+| เพิ่มหน้า, route และจุดเข้าใช้งานสาธารณะ | {link:pages-and-routes.nomen|หน้าและ route} |
+| เพิ่มหน้าแผงผู้ดูแล | {link:admin-pages.nomen|หน้าแผงผู้ดูแล} |
+| ต่อ UI เข้ากับหน้าส่วนหน้า | {link:ui-slots.nomen|สล็อตส่วนหน้า} |
+| เทมเพลตและทรัพยากรแบบคงที่ | {link:templates-and-assets.nomen|เทมเพลตและทรัพยากร} |
+| สร้างตาราง, รัน migration, ลงทะเบียนคำสั่ง | {link:migrations.nomen|Migration และคำสั่ง} |
+| เปิดใช้งาน, ปิดใช้งาน, ถอนการติดตั้ง, อัปเกรด | {link:lifecycle.nomen|วงจรชีวิต} |
+| เพิ่มโมดูลให้ {code}/nomen-api{/code} | {link:api.nomen|API ของไซต์} |
+| หลายภาษา | {link:i18n.nomen|หลายภาษา} |
+| การปล่อยเวอร์ชัน | {link:release.nomen|การปล่อยเวอร์ชัน} |
 ::end

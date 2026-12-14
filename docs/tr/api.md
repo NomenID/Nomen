@@ -68,7 +68,7 @@ Site bu arayüzü harici programlarla kullanıyorsa, kapatmadan önce teyit edin
 
 ## Kendi modülünüzü ekleme
 
-Bkz. [Eklenti geliştirme / Site API](plugin-dev/api.md).
+Bkz. [Eklenti geliştirme / Site API](plugin-dev/api.nomen).
 
 ## URL yeniden yazmanın olmadığı sitelerde
 
@@ -105,7 +105,7 @@ Sürüm kaynağı şunu döndürür:
 }
 ```
 
-`priority` değeri `security` / `critical` / `normal` / `feature` olur. Otomatik güncelleme kuralları için bkz. [Otomatik güncelleme](ops/auto-update.md).
+`priority` değeri `security` / `critical` / `normal` / `feature` olur. Otomatik güncelleme kuralları için bkz. [Otomatik güncelleme](ops/auto-update.nomen).
 
 ## Tuzaklar
 

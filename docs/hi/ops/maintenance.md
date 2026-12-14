@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-बैकअप का मापदंड «पुनर्स्थापित किया जा सकता है» है, न कि «फ़ाइल मौजूद है»। महीने में कम से कम एक बार अभ्यास करें (देखें [बैकअप और पुनर्स्थापना](../integrate/backup-restore.md))।
+बैकअप का मापदंड «पुनर्स्थापित किया जा सकता है» है, न कि «फ़ाइल मौजूद है»। महीने में कम से कम एक बार अभ्यास करें (देखें [बैकअप और पुनर्स्थापना](../integrate/backup-restore.nomen))।
 
 ## मासिक
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-पूरी प्रक्रिया और अपवादों के लिए देखें [इंस्टॉल / अपग्रेड](../install.md) और [संगतता और अपग्रेड](../internals/compatibility.md)।
+पूरी प्रक्रिया और अपवादों के लिए देखें [इंस्टॉल / अपग्रेड](../install.nomen) और [संगतता और अपग्रेड](../internals/compatibility.nomen)।
 
 ## मौसमी मामले
 

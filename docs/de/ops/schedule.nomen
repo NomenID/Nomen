@@ -24,8 +24,8 @@ im Admin „Jetzt ausführen“ anklickt. Funktionen verschwinden ohne cron nich
 :: Woher die Aufgaben kommen
 
 ::* Core: {code}core.tick{/code}, einmal pro Minute, macht selbst nichts — sein {code}last_run_at{/code} ist das Health-Signal für cron.
-::* Core: {code}update.check{/code} wird stündlich aufgerufen, aber ob tatsächlich geprüft wird, entscheidet {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) in {link:auto-update.md|Automatische Updates}; bei ausgeschaltetem Admin-Schalter wird nur geprüft, nicht installiert.
-::* Plugins: registrieren einen {code}schedule.tasks{/code}-Hook; siehe {link:../hooks/index.md|Hook-Referenz}.
+::* Core: {code}update.check{/code} wird stündlich aufgerufen, aber ob tatsächlich geprüft wird, entscheidet {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) in {link:auto-update.nomen|Automatische Updates}; bei ausgeschaltetem Admin-Schalter wird nur geprüft, nicht installiert.
+::* Plugins: registrieren einen {code}schedule.tasks{/code}-Hook; siehe {link:../hooks/index.nomen|Hook-Referenz}.
 
 Aufgaben-IDs enthalten Punkte ({code}pages.sitemap{/code}); bei gleicher ID gewinnt der zuerst Registrierte, und Core-Aufgaben lassen sich nicht von Plugins verdrängen.
 
@@ -54,5 +54,5 @@ wird die ganze Zeile gelöscht, erstellt der nächste Heartbeat sie neu, behande
 
 :: Beziehung zur Mail-Warteschlange
 
-E-Mail-Retries für Benachrichtigungen laufen weiterhin über den {code}scripts/mail-drain.php{/code}-Dauerprozess (siehe Abschnitt „Mail“ in {link:../install.md|der Installationsdokumentation}),
+E-Mail-Retries für Benachrichtigungen laufen weiterhin über den {code}scripts/mail-drain.php{/code}-Dauerprozess (siehe Abschnitt „Mail“ in {link:../install.nomen|der Installationsdokumentation}),
 nicht über diesen Scheduler.

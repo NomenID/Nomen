@@ -24,8 +24,8 @@ kliknął „Uruchom teraz“ w panelu administracyjnym. Funkcje nie znikają be
 :: Skąd pochodzą zadania
 
 ::* Rdzeń: {code}core.tick{/code}, raz na minutę, sam nic nie robi — jego {code}last_run_at{/code} jest sygnałem zdrowia cron.
-::* Rdzeń: {code}update.check{/code} jest wywoływany co godzinę, ale to, czy faktycznie sprawdzi, określa {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) w {link:auto-update.md|Automatyczna aktualizacja}; przy wyłączonym przełączniku administracyjnym tylko sprawdza, nie instaluje.
-::* Wtyczki: rejestrują hook {code}schedule.tasks{/code}; zobacz {link:../hooks/index.md|Dokumentacja hooków}.
+::* Rdzeń: {code}update.check{/code} jest wywoływany co godzinę, ale to, czy faktycznie sprawdzi, określa {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) w {link:auto-update.nomen|Automatyczna aktualizacja}; przy wyłączonym przełączniku administracyjnym tylko sprawdza, nie instaluje.
+::* Wtyczki: rejestrują hook {code}schedule.tasks{/code}; zobacz {link:../hooks/index.nomen|Dokumentacja hooków}.
 
 Identyfikatory zadań zawierają kropki ({code}pages.sitemap{/code}); dla tego samego identyfikatora liczy się pierwszy zarejestrowany, a zadań rdzenia nie da się wyprzeć wtyczkami.
 
@@ -54,5 +54,5 @@ usunięcie całego wiersza sprawia, że następny sygnał utworzy go ponownie, t
 
 :: Związek z kolejką e-mail
 
-Ponowne wysyłki e-maili powiadamiających nadal przechodzą przez proces rezydentny {code}scripts/mail-drain.php{/code} (zobacz sekcję „E-mail“ w {link:../install.md|dokumentacji instalacji}),
+Ponowne wysyłki e-maili powiadamiających nadal przechodzą przez proces rezydentny {code}scripts/mail-drain.php{/code} (zobacz sekcję „E-mail“ w {link:../install.nomen|dokumentacji instalacji}),
 a nie przez ten harmonogram.

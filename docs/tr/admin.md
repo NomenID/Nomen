@@ -20,7 +20,7 @@
 
 Eklenti sayfaları `adminPages` veya `Admin::page()` ile kaydedilir; menü metnini ve grubu eklenti verir.
 
-Menü yalnızca ilgili yetenek varsa görünür (örneğin `users.manage` yoksa "Kullanıcılar" görünmez), ama asıl engelleme API'de: her `/api/admin/*` kendi `can:<能力>` middleware'ine sahip. Ayrıntı için [İzin modeli](internals/permissions.md).
+Menü yalnızca ilgili yetenek varsa görünür (örneğin `users.manage` yoksa "Kullanıcılar" görünmez), ama asıl engelleme API'de: her `/api/admin/*` kendi `can:<能力>` middleware'ine sahip. Ayrıntı için [İzin modeli](internals/permissions.nomen).
 
 ## İzin sayfası
 
@@ -75,7 +75,7 @@ Değişiklikler anında geçerli olur (`site_settings` içine kaydedilir; sonrak
 
 İnceleme sayfasında kullanıcının doldurduğu bilgiler, kanıtlar, veritabanıyla karşılaştırma sonucu ve hesapta mevcut kullanılabilir faktörler görünür. Onaydan sonra tek kullanımlık bir bağlantı gönderilir.
 
-Ayrıntılar için [Hesap kurtarma](recovery.md).
+Ayrıntılar için [Hesap kurtarma](recovery.nomen).
 
 ## Kör noktalar
 

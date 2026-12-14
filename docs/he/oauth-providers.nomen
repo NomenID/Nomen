@@ -27,7 +27,7 @@
 }
 ::end
 
-משמעות השדות מוסברת ב-{link:integrate/oauth-provider.md|חיבור ספק זהויות חיצוני}.
+משמעות השדות מוסברת ב-{link:integrate/oauth-provider.nomen|חיבור ספק זהויות חיצוני}.
 
 {b}כתובת ה-callback קבועה{/b}: {code}https://你的站点/auth/<slug>/callback{/code} — היא מוצגת בזמן אמת בטופס לוח הניהול עם כפתור העתקה.
 יש להזין אותה באתר הספק בדיוק באותן תווים (byte-for-byte).

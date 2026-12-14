@@ -122,7 +122,7 @@ Alcune chiavi facili da trascurare:
 
 ## config/\*.php
 
-Le spiegazioni dettagliate di ogni chiave di ogni file hanno le loro pagine in [riferimento di configurazione](config/index.md). Qui solo come modificarli:
+Le spiegazioni dettagliate di ogni chiave di ogni file hanno le loro pagine in [riferimento di configurazione](config/index.nomen). Qui solo come modificarli:
 
 ```php
 // config/brand.php: modifica dei valori predefiniti

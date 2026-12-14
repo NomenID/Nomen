@@ -75,7 +75,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 :: 직접 모듈 추가
 
-{link:plugin-dev/api.md|플러그인 개발 / 사이트 API}를 참조하세요.
+{link:plugin-dev/api.nomen|플러그인 개발 / 사이트 API}를 참조하세요.
 
 :: 재작성(의사 정적)이 없는 사이트에서
 
@@ -115,7 +115,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 {code}priority{/code}는 {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} 중 하나입니다. 자동 업데이트 규칙은
-{link:ops/auto-update.md|자동 업데이트}를 참조하세요.
+{link:ops/auto-update.nomen|자동 업데이트}를 참조하세요.
 
 :: 함정
 

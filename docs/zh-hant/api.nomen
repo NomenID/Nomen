@@ -75,7 +75,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 :: 自己加模組
 
-見 {link:plugin-dev/api.md|外掛開發 / 站點 API}。
+見 {link:plugin-dev/api.nomen|外掛開發 / 站點 API}。
 
 :: 在無偽靜態的站點上
 
@@ -115,7 +115,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 {code}priority{/code} 是 {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}。自動更新的規則見
-{link:ops/auto-update.md|自動更新}。
+{link:ops/auto-update.nomen|自動更新}。
 
 :: 坑
 

@@ -111,7 +111,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 ::# {code}smtp.host{/code} está vazio? (vazio = não envia nada, e {b}a página ainda mostra sucesso{/b}).
 ::# Procure {code}SMTP{/code} nos logs de erro.
-::# Teste separado pela linha de comando: {code}swaks ...{/code} (ver {link:../integrate/smtp.md|SMTP}).
+::# Teste separado pela linha de comando: {code}swaks ...{/code} (ver {link:../integrate/smtp.nomen|SMTP}).
 ::# Spam do destinatário: confira SPF / DKIM / DMARC.
 
 :: Conteúdo mudou, mas a página ainda é antiga

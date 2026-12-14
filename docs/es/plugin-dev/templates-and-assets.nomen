@@ -130,7 +130,7 @@ Los estilos del plugin deben seguir el tema claro/oscuro del sitio; no fijes col
     border: 1px solid var(--color-border, #d0d7de);
 }
 ::end
-El segundo parámetro de {code}var(){/code} es el valor de reserva; se usa cuando el skin no define la variable. La lista completa de variables está en {link:../skin-dev/assets.md|Recursos estáticos de los skins}.
+El segundo parámetro de {code}var(){/code} es el valor de reserva; se usa cuando el skin no define la variable. La lista completa de variables está en {link:../skin-dev/assets.nomen|Recursos estáticos de los skins}.
 Los colores de marca solo como acentos, no en bloques enteros.
 
 :: Añadir cosas a otros componentes

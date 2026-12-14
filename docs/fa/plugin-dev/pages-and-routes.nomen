@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# اینکه برای ارائهٔ فایل‌ها مسیر خودت را ثبت کنی (وقتی بررسی مجوز لازم است یا فایل زیر {code}assets/{/code} نیست). مسیر {code}/plugin-assets/{/code} هسته فقط نوع‌های فهرست سفید را ارائه می‌دهد (css، js، تصویر، فونت، json)
    و مسیر نمی‌تواند از {code}assets/{/code} بیرون برود.
 
-جزئیات در {link:templates-and-assets.md|قالب‌ها و منابع}.
+جزئیات در {link:templates-and-assets.nomen|قالب‌ها و منابع}.
 
 :: یک مثال کامل
 

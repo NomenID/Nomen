@@ -25,7 +25,7 @@ Administração → «Métodos de início de sessão» → Adicionar:
 }
 ```
 
-O significado dos campos: ver [ligar um provedor de identidade externo](integrate/oauth-provider.md).
+O significado dos campos: ver [ligar um provedor de identidade externo](integrate/oauth-provider.nomen).
 
 **O endereço de callback é fixo**: `https://你的站点/auth/<slug>/callback`; aparece em tempo real no formulário da administração, com um botão para copiar. Ao inseri-lo na administração do provedor, deve corresponder byte a byte.
 

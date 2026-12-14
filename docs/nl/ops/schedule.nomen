@@ -24,8 +24,8 @@ in het beheerscherm op "Nu uitvoeren" klikt. Functionaliteit verdwijnt niet zond
 :: Waar taken vandaan komen
 
 ::* Core: {code}core.tick{/code}, één keer per minuut, doet zelf niets — zijn {code}last_run_at{/code} is het gezondheidssignaal voor cron.
-::* Core: {code}update.check{/code} wordt elk uur aangeroepen, maar of er werkelijk wordt gecontroleerd, bepaalt {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) in {link:auto-update.md|Automatische updates}; met de beheerschakelaar uit wordt er alleen gecontroleerd, niet geïnstalleerd.
-::* Plugins: registreren een {code}schedule.tasks{/code}-hook; zie {link:../hooks/index.md|Hook-referentie}.
+::* Core: {code}update.check{/code} wordt elk uur aangeroepen, maar of er werkelijk wordt gecontroleerd, bepaalt {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) in {link:auto-update.nomen|Automatische updates}; met de beheerschakelaar uit wordt er alleen gecontroleerd, niet geïnstalleerd.
+::* Plugins: registreren een {code}schedule.tasks{/code}-hook; zie {link:../hooks/index.nomen|Hook-referentie}.
 
 Taak-id's bevatten punten ({code}pages.sitemap{/code}); bij dezelfde id geldt de eerst geregistreerde, en core-taken kunnen niet door plugins worden verdrongen.
 
@@ -54,5 +54,5 @@ als je de hele rij verwijderd, maakt de volgende heartbeat hem opnieuw aan, beha
 
 :: Relatie met de e-mailwachtrij
 
-Retries van notificatie-e-mails verlopen nog steeds via het residente proces {code}scripts/mail-drain.php{/code} (zie de sectie "E-mail" van {link:../install.md|de installatiedocumentatie}),
+Retries van notificatie-e-mails verlopen nog steeds via het residente proces {code}scripts/mail-drain.php{/code} (zie de sectie "E-mail" van {link:../install.nomen|de installatiedocumentatie}),
 niet via deze planner.

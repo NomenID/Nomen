@@ -47,7 +47,7 @@ Manifest của bộ khung (skeleton):
 | {code}requires.php{/code} | Mảng | Các extension PHP cần thiết; thiếu một là bỏ qua, ví dụ {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | Đối tượng | PSR-4: tiền tố không gian tên → thư mục, tương đối với gốc plugin |
 | {code}boot{/code} | Mảng | {code}[lớp, phương thức]{/code}, được gọi một lần sau khi mọi đăng ký hoàn tất |
-| {code}hooks{/code} | Đối tượng | Tên sự kiện → callback, xem {link:hooks.md|Hook} |
+| {code}hooks{/code} | Đối tượng | Tên sự kiện → callback, xem {link:hooks.nomen|Hook} |
 | {code}nomenCode{/code} | Đối tượng | Đăng ký tag / hàm / directive NomenCode trong manifest |
 | {code}provides{/code} | Đối tượng | Hook bạn sẽ kích hoạt → mô tả; phải bắt đầu bằng slug của plugin cộng dấu chấm; xem {link:hooks.md#hook-cua-rieng-ban|Hook của riêng bạn} |
 | {code}specialPages{/code} | Đối tượng | Trang {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@ Không phù hợp để: truy vấn cơ sở dữ liệu, gửi email, ghi log. 
 ::* {code}access{/code} chỉ có {code}public{/code} và {code}admin{/code}. {code}admin{/code} yêu cầu quản trị viên đã đăng nhập; nếu không sẽ 302 đến trang đăng nhập hoặc 403.
 ::* {code}handler{/code} trả về chuỗi HTML; lõi đặt nó vào khung của trang đặc biệt ({code}templates/special.php{/code}).
 
-Chi tiết trong {link:pages-and-routes.md|Trang và tuyến}.
+Chi tiết trong {link:pages-and-routes.nomen|Trang và tuyến}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@ Chi tiết trong {link:pages-and-routes.md|Trang và tuyến}.
 ::* {code}group{/code} là tên nhóm ở thanh bên; không viết thì trang nằm phẳng cạnh các trang của lõi.
 ::* {code}order{/code} càng nhỏ càng xuất hiện trước.
 
-Chi tiết trong {link:admin-pages.md|Trang quản trị}.
+Chi tiết trong {link:admin-pages.nomen|Trang quản trị}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ Tùy chọn, một đoạn NomenCode giải thích vì sao cần các plugin nà
 }
 ::end
 
-{code}message{/code} được viết dưới dạng câu gốc tiếng Anh và đi qua {code}t(){/code} trước khi render; để dịch, hãy sao chép toàn bộ câu (bao gồm cú pháp {code}{}{/code}) vào {code}i18n/<ngôn ngữ>.json{/code} của riêng plugin. Cú pháp xem trong {link:../nomencode.md|NomenCode}.
+{code}message{/code} được viết dưới dạng câu gốc tiếng Anh và đi qua {code}t(){/code} trước khi render; để dịch, hãy sao chép toàn bộ câu (bao gồm cú pháp {code}{}{/code}) vào {code}i18n/<ngôn ngữ>.json{/code} của riêng plugin. Cú pháp xem trong {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ Plugin có thể đăng ký cú pháp NomenCode riêng mà không đụng đến
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:đối số|đối số}{/code}, callback {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, giá trị giống các tùy chọn của {code}NomenCode::registerDirective(){/code}; muốn dùng trần thì viết {code}"bare": true{/code}.
 ::* Callback trả về chuỗi sẽ được escape dưới dạng văn bản thuần; trả về {code}['html' => ...]{/code} thì xuất nguyên văn.
-::* Bạn cũng có thể gọi {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} trực tiếp trong {code}boot{/code}; hiệu quả như nhau. Cú pháp xem trong {link:../nomencode.md|NomenCode}.
+::* Bạn cũng có thể gọi {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} trực tiếp trong {code}boot{/code}; hiệu quả như nhau. Cú pháp xem trong {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* Thứ tự: migration → {code}install{/code} (chỉ lần đầu) → {code}enable{/code}. {code}enable{/code} nhận một đối số cho biết có phải lần cài đầu tiên không.
 ::* {code}upgrade($from, $to){/code} chỉ được gọi khi số phiên bản manifest thay đổi; {code}$purge{/code} trong {code}uninstall($purge){/code} nghĩa là chủ sở hữu trang web yêu cầu xóa cấu hình trang web.
 ::* Nếu callback ném exception, việc kích hoạt / vô hiệu hóa sẽ dừng; danh sách {code}enabled{/code} không được ghi.
-::* Chi tiết và cách khôi phục trong {link:lifecycle.md|Vòng đời}.
+::* Chi tiết và cách khôi phục trong {link:lifecycle.nomen|Vòng đời}.
 
 :: Lỗi thường gặp
 

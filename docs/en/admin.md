@@ -20,7 +20,7 @@
 
 Plugin pages are registered via `adminPages` or `Admin::page()`; the menu text and grouping come from the plugin.
 
-A menu item appears only when the matching ability is held (for example, without `users.manage` there is no "Users" entry), but the real gate is on the endpoints: every `/api/admin/*` carries its own `can:<ability>` middleware. See [permission model](internals/permissions.md).
+A menu item appears only when the matching ability is held (for example, without `users.manage` there is no "Users" entry), but the real gate is on the endpoints: every `/api/admin/*` carries its own `can:<ability>` middleware. See [permission model](internals/permissions.nomen).
 
 ## Permissions page
 
@@ -75,7 +75,7 @@ Changes take effect immediately (stored in `site_settings`; the next request rea
 
 The review page shows the user's submitted information, supporting documents, the comparison result against the database, and the account's currently available factors. On approval a one-time link is issued.
 
-Details in [account recovery](recovery.md).
+Details in [account recovery](recovery.nomen).
 
 ## Blind spots
 

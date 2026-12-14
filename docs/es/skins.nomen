@@ -34,8 +34,8 @@ return [
 ::table
 | Skin | Posicionamiento | Instalación |
 | --- | --- | --- |
-| {link:skins/nomen-2026.md|nomen-2026} | Predeterminado: fondo de cielo estrellado, páginas de autenticación estilo tarjeta | Incluido |
-| {link:skins/nomen-ssr.md|nomen-ssr} | Ligero: sin cielo estrellado, texto primero, columna estrecha | Instalación manual |
+| {link:skins/nomen-2026.nomen|nomen-2026} | Predeterminado: fondo de cielo estrellado, páginas de autenticación estilo tarjeta | Incluido |
+| {link:skins/nomen-ssr.nomen|nomen-ssr} | Ligero: sin cielo estrellado, texto primero, columna estrecha | Instalación manual |
 ::end
 
 Desde 2026-11-25, {code}nomen-ssr{/code} ya no se distribuye con el paquete de versión; si lo necesitas, clónalo manualmente en {code}skins/nomen-ssr/{/code}.
@@ -49,9 +49,9 @@ Empieza por el esqueleto: {url:https://github.com/NomenID/skin-skeleton|https://
 ::table
 | Tema | Documentación |
 | --- | --- |
-| Directorio, instalación, primeros cambios | {link:skin-dev/index.md|Escribir un skin} |
-| Responsabilidades de los layouts y llamadas necesarias | {link:skin-dev/layouts.md|Layouts} |
-| Orden de búsqueda al sobrescribir plantillas | {link:skin-dev/templates.md|Sobrescrituras de plantillas} |
-| Variables CSS, claro/oscuro, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Recursos estáticos} |
-| Reglas de publicación y activación | {link:skin-dev/release.md|Publicar un skin} |
+| Directorio, instalación, primeros cambios | {link:skin-dev/index.nomen|Escribir un skin} |
+| Responsabilidades de los layouts y llamadas necesarias | {link:skin-dev/layouts.nomen|Layouts} |
+| Orden de búsqueda al sobrescribir plantillas | {link:skin-dev/templates.nomen|Sobrescrituras de plantillas} |
+| Variables CSS, claro/oscuro, RTL, {code}?v={/code} | {link:skin-dev/assets.nomen|Recursos estáticos} |
+| Reglas de publicación y activación | {link:skin-dev/release.nomen|Publicar un skin} |
 ::end

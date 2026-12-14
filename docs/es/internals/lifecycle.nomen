@@ -87,7 +87,7 @@ Las rutas de los plugins se registran primero, pero el registro posterior del n�
 | {code}meta.tags{/code} | Después de ensamblar el meta del head |
 ::end
 
-La lista completa está en {link:../hooks/index.md|Referencia de hooks}.
+La lista completa está en {link:../hooks/index.nomen|Referencia de hooks}.
 
 :: El orden para depurar
 

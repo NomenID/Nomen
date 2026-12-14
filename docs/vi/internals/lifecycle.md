@@ -81,7 +81,7 @@ Route của plugin được đăng ký trước, nhưng lõi đăng ký sau sẽ
 | `admin.*` | Trước khi `/api/admin/*` trả dữ liệu |
 | `meta.tags` | Sau khi meta trong head được lắp ráp xong |
 
-Danh sách đầy đủ xem [tham chiếu hook](../hooks/index.md).
+Danh sách đầy đủ xem [tham chiếu hook](../hooks/index.nomen).
 
 ## Thứ tự truy tìm vấn đề
 

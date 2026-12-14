@@ -27,7 +27,7 @@
 }
 ::end
 
-各フィールドの意味は {link:integrate/oauth-provider.md|外部アイデンティティプロバイダーの連携} を参照してください。
+各フィールドの意味は {link:integrate/oauth-provider.nomen|外部アイデンティティプロバイダーの連携} を参照してください。
 
 {b}コールバック URL は固定です{/b}：{code}https://你的站点/auth/<slug>/callback{/code}。管理画面のフォームにリアルタイムで表示され、コピーボタン付きです。
 相手側の管理画面に入力する際は、必ずバイト単位で一致させてください。

@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 {code}db{/code} はインデックス構築不要です。{code}--fresh{/code} にはウィンドウ期間があります（先に消してから入れる）。大規模サイトがゼロ中断をどう実現するかは
-{link:integrate/search-backends.md|検索バックエンド} を参照。
+{link:integrate/search-backends.nomen|検索バックエンド} を参照。
 
 :: API
 
@@ -54,5 +54,5 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 :: 詳細
 
-設定項目、キャッシュ、中国語の分かち書き、再構築ウィンドウ: {link:plugins/search.md|公式プラグイン / Search} と
-{link:integrate/search-backends.md|検索バックエンド} を参照。
+設定項目、キャッシュ、中国語の分かち書き、再構築ウィンドウ: {link:plugins/search.nomen|公式プラグイン / Search} と
+{link:integrate/search-backends.nomen|検索バックエンド} を参照。

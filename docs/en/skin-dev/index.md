@@ -73,7 +73,7 @@ Start colors from the CSS variables, not one-by-one color edits:
 }
 ```
 
-Variable names follow the core's `public/css/style.css` (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` and so on; see [Static assets](assets.md) for the full list). **Do not modify core CSS files** — they are shared by all skins.
+Variable names follow the core's `public/css/style.css` (`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` and so on; see [Static assets](assets.nomen) for the full list). **Do not modify core CSS files** — they are shared by all skins.
 
 ## 5. Verification
 
@@ -87,7 +87,7 @@ Variable names follow the core's `public/css/style.css` (`--color-bg` / `--color
 
 | What you want | Where to look |
 | --- | --- |
-| Which hooks to call in a layout and which variables are available | [Layouts](layouts.md) |
-| The lookup order for template overrides | [Template overrides](templates.md) |
-| Where CSS / JS go and how asset URLs are generated | [Static assets](assets.md) |
-| The rules for releasing and enabling | [Releases](release.md) |
+| Which hooks to call in a layout and which variables are available | [Layouts](layouts.nomen) |
+| The lookup order for template overrides | [Template overrides](templates.nomen) |
+| Where CSS / JS go and how asset URLs are generated | [Static assets](assets.nomen) |
+| The rules for releasing and enabling | [Releases](release.nomen) |

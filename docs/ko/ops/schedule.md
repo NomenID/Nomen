@@ -21,8 +21,8 @@ BT 패널: 예약 작업 → Shell 스크립트 → 매분 1회, 명령은 `php 
 ## 작업은 어디서 오나요
 
 - 코어: `core.tick`, 매분 1회, 그 자체로는 아무것도 하지 않습니다. 그 `last_run_at`이 cron의 상태 신호입니다.
-- 코어: `update.check`는 매시간 호출되지만, 실제로 확인할지는 [자동 업데이트](auto-update.md)의 `config/autoupdate.php`(`interval` / `check_at`)가 결정합니다. 관리자 스위치가 꺼져 있으면 확인만 하고 설치하지 않습니다.
-- 플러그인: `schedule.tasks` 훅을 등록합니다. [훅 참조](../hooks/index.md)를 참고하세요.
+- 코어: `update.check`는 매시간 호출되지만, 실제로 확인할지는 [자동 업데이트](auto-update.nomen)의 `config/autoupdate.php`(`interval` / `check_at`)가 결정합니다. 관리자 스위치가 꺼져 있으면 확인만 하고 설치하지 않습니다.
+- 플러그인: `schedule.tasks` 훅을 등록합니다. [훅 참조](../hooks/index.nomen)를 참고하세요.
 
 작업 id에는 점이 포함됩니다(`pages.sitemap`). 같은 id라면 먼저 등록된 것이 적용되고, 코어의 작업은 플러그인이 대체할 수 없습니다.
 
@@ -48,4 +48,4 @@ php bin/nomen schedule list
 
 ## 메일 큐와의 관계
 
-알림 메일의 재전송은 여전히 `scripts/mail-drain.php` 상주 프로세스가 처리합니다([설치 문서](../install.md)의 「메일」 절 참고). 이 스케줄러에 포함되지 않습니다.
+알림 메일의 재전송은 여전히 `scripts/mail-drain.php` 상주 프로세스가 처리합니다([설치 문서](../install.nomen)의 「메일」 절 참고). 이 스케줄러에 포함되지 않습니다.

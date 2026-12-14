@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-Gdy lokalnie nie ma trybu przyjaznych adresów, ścieżka to `/index.php?page=nomen-api&action=...` (zobacz [tryb bez przyjaznych adresów](../config.md)).
+Gdy lokalnie nie ma trybu przyjaznych adresów, ścieżka to `/index.php?page=nomen-api&action=...` (zobacz [tryb bez przyjaznych adresów](../config.nomen)).
 
 ## Lista kontrolna
 

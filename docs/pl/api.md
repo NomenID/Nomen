@@ -68,7 +68,7 @@ Jeśli witryna łączy się z tym interfejsem za pomocą programów zewnętrznyc
 
 ## Dodawanie własnych modułów
 
-Zobacz [Tworzenie wtyczek / API witryny](plugin-dev/api.md).
+Zobacz [Tworzenie wtyczek / API witryny](plugin-dev/api.nomen).
 
 ## Na witrynach bez przepisywania adresów URL
 
@@ -105,7 +105,7 @@ Te dwa to małe interfejsy niezależne od `/nomen-api`:
 }
 ```
 
-`priority` ma wartość `security` / `critical` / `normal` / `feature`. Zasady automatycznej aktualizacji znajdziesz w [Automatyczna aktualizacja](ops/auto-update.md).
+`priority` ma wartość `security` / `critical` / `normal` / `feature`. Zasady automatycznej aktualizacji znajdziesz w [Automatyczna aktualizacja](ops/auto-update.nomen).
 
 ## Pułapki
 

@@ -53,7 +53,7 @@
 {code}sitemap{/code} เปิดตามค่าเริ่มต้น {code}sitemap_interval{/code} คือช่วงเวลาสร้างใหม่ (วินาที 60–86400 ค่าเริ่มต้น 3600)
 เมื่อสร้าง แก้ไข ลบ หรือนำเข้าหน้าแล้ว คีย์แคชจะเปลี่ยนตามไปด้วย การร้องขอครั้งถัดไปจะสร้างใหม่ ไม่ใช้ sitemap เก่าต่อ
 
-ถ้าเว็บไซต์ได้ตั้งค่า{link:../ops/schedule.md|งานตามกำหนดเวลา}ไว้ {code}pages.sitemap{/code} จะถูกสร้างล่วงหน้าตาม {code}sitemap_interval{/code}
+ถ้าเว็บไซต์ได้ตั้งค่า{link:../ops/schedule.nomen|งานตามกำหนดเวลา}ไว้ {code}pages.sitemap{/code} จะถูกสร้างล่วงหน้าตาม {code}sitemap_interval{/code}
 เว็บไซต์ที่ไม่ตั้งค่า cron จะคำนวณตอนมีคำขอ และแคชเป็นระยะเวลาเท่ากัน เมื่อตั้ง {code}sitemap{/code} เป็น {code}false{/code} แล้ว {code}/w/sitemap{/code} จะคืน 404
 {code}/sitemap.xml{/code} ของแกนหลักก็จะส่งออก {code}urlset{/code} ว่างเปล่า
 

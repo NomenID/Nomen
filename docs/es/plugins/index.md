@@ -6,14 +6,14 @@ Cada plugin es **su propio repositorio, Apache-2.0**, con su propio ritmo de ver
 
 | Plugin | Activado por defecto | Qué hace | Requisitos adicionales |
 | --- | --- | --- | --- |
-| [pages](pages.md) | Sí | Documentación en el sitio: escribir páginas Markdown dentro del sitio | Ninguno |
-| [open-platform](open-platform.md) | Sí | Portal de desarrolladores: permitir que otros creen apps OAuth por su cuenta | Ninguno |
-| [geoip](geoip.md) | Sí | Consultar país / ubicación por IP | **Debes instalar geoip2 y el mmdb tú mismo** |
-| [totp-qr](totp-qr.md) | Sí | Dibujar el código QR de verificación en dos pasos en el navegador | Ninguno |
-| [search](search.md) | **No** | Búsqueda en el sitio | Motor externo opcional |
-| [api-code](../api-code.md) | **No** | Vinculación de identificador + inicio de sesión con código vía un endpoint HTTP | Un endpoint HTTP que pueda enviar códigos |
-| [quick-central-login](quick-central-login.md) | No está en el paquete | Inicio de sesión sin consentimiento para apps de primera parte | Núcleo ≥ 1.3.2 |
-| [site-notice](site-notice.md) | No está en el paquete | Barra de aviso en la página de inicio de sesión | Núcleo ≥ 1.5.0 |
+| [pages](pages.nomen) | Sí | Documentación en el sitio: escribir páginas Markdown dentro del sitio | Ninguno |
+| [open-platform](open-platform.nomen) | Sí | Portal de desarrolladores: permitir que otros creen apps OAuth por su cuenta | Ninguno |
+| [geoip](geoip.nomen) | Sí | Consultar país / ubicación por IP | **Debes instalar geoip2 y el mmdb tú mismo** |
+| [totp-qr](totp-qr.nomen) | Sí | Dibujar el código QR de verificación en dos pasos en el navegador | Ninguno |
+| [search](search.nomen) | **No** | Búsqueda en el sitio | Motor externo opcional |
+| [api-code](../api-code.nomen) | **No** | Vinculación de identificador + inicio de sesión con código vía un endpoint HTTP | Un endpoint HTTP que pueda enviar códigos |
+| [quick-central-login](quick-central-login.nomen) | No está en el paquete | Inicio de sesión sin consentimiento para apps de primera parte | Núcleo ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | No está en el paquete | Barra de aviso en la página de inicio de sesión | Núcleo ≥ 1.5.0 |
 
 ## Instalar uno que no está en el paquete
 

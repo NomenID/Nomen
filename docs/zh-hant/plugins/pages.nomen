@@ -53,7 +53,7 @@
 {code}sitemap{/code} 預設開啟；{code}sitemap_interval{/code} 是重新產生的間隔（秒，60–86400，預設 3600）。
 頁面新建、修改、刪除、匯入後快取鍵會跟著換，下一次請求就會重新產生，不會繼續拿舊的 sitemap。
 
-站點配了{link:../ops/schedule.md|排程任務}的話，{code}pages.sitemap{/code} 會按 {code}sitemap_interval{/code} 預先產生；
+站點配了{link:../ops/schedule.nomen|排程任務}的話，{code}pages.sitemap{/code} 會按 {code}sitemap_interval{/code} 預先產生；
 沒配 cron 的站點在請求時現算，快取同樣時長。{code}sitemap{/code} 設成 {code}false{/code} 後 {code}/w/sitemap{/code} 回傳 404，
 核心的 {code}/sitemap.xml{/code} 也會輸出一個空的 {code}urlset{/code}。
 

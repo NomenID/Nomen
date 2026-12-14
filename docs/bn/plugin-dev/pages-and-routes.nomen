@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# নিজে একটি রাউট নিবন্ধন করে ফাইল পাঠানো (যখন অনুমতি যাচাই দরকার, বা ফাইলটি {code}assets/{/code}-এর নিচে নেই)। কোরের {code}/plugin-assets/{/code} শুধু হোয়াইটলিস্টভুক্ত ধরন পাঠায় (css, js, ছবি, ফন্ট, json),
    আর পাথ {code}assets/{/code}-এর বাইরে যেতে পারে না।
 
-বিস্তারিত দেখো {link:templates-and-assets.md|টেমপ্লেট ও রিসোর্স}।
+বিস্তারিত দেখো {link:templates-and-assets.nomen|টেমপ্লেট ও রিসোর্স}।
 
 :: একটি সম্পূর্ণ উদাহরণ
 

@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 Na serwerze crontab wywołuje {code}schedule run{/code} co minutę. Po skonfigurowaniu sprawdź czas „serca" za pomocą {code}schedule list{/code};
-jeśli nie działa, sprawdź zgodnie z wypisaną linią. Szczegóły: {link:ops/schedule.md|Zaplanowane zadania}.
+jeśli nie działa, sprawdź zgodnie z wypisaną linią. Szczegóły: {link:ops/schedule.nomen|Zaplanowane zadania}.
 
 ::: Kopia zapasowa
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 Obsługuje tylko bazę danych. Pliki ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, katalog przesyłania) wymagają osobnej kopii zapasowej;
-zobacz {link:integrate/backup-restore.md|Kopia zapasowa i przywracanie}.
+zobacz {link:integrate/backup-restore.nomen|Kopia zapasowa i przywracanie}.
 
 :: Kody wyjścia
 

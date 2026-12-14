@@ -83,7 +83,7 @@ Les routes des plugins s'enregistrent d'abord, mais l'enregistrement ultérieur 
 | `admin.*` | Avant que `/api/admin/*` ne renvoie des données |
 | `meta.tags` | Une fois le meta du head assemblé |
 
-La liste complète se trouve dans [Référence des hooks](../hooks/index.md).
+La liste complète se trouve dans [Référence des hooks](../hooks/index.nomen).
 
 ## L'ordre pour déboguer
 

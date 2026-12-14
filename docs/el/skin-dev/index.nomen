@@ -80,7 +80,7 @@ return [
 ::end
 
 Τα ονόματα μεταβλητών ακολουθούν εκείνα του πυρήνα στο {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} κ.λπ.· η πλήρης λίστα βρίσκεται στο {link:assets.md|Στατικοί πόροι}). {b}Μην τροποποιείς τα αρχεία CSS του πυρήνα{/b}· τα μοιράζονται όλα τα skins.
+{code}--color-border{/code} / {code}--color-primary{/code} κ.λπ.· η πλήρης λίστα βρίσκεται στο {link:assets.nomen|Στατικοί πόροι}). {b}Μην τροποποιείς τα αρχεία CSS του πυρήνα{/b}· τα μοιράζονται όλα τα skins.
 
 :: 5. Επαλήθευση
 
@@ -95,8 +95,8 @@ return [
 ::table
 | Τι θέλεις να δεις | Πού |
 | --- | --- |
-| Ποια hooks να καλέσεις στα layouts, ποιες μεταβλητές υπάρχουν | {link:layouts.md|Layouts} |
-| Η σειρά αναζήτησης για τις παρακάμψεις προτύπων | {link:templates.md|Παρακάμψεις προτύπων} |
-| Πού πηγαίνουν τα CSS / JS, πώς δημιουργούνται τα URL των πόρων | {link:assets.md|Στατικοί πόροι} |
-| Οι κανόνες έκδοσης και ενεργοποίησης | {link:release.md|Έκδοση} |
+| Ποια hooks να καλέσεις στα layouts, ποιες μεταβλητές υπάρχουν | {link:layouts.nomen|Layouts} |
+| Η σειρά αναζήτησης για τις παρακάμψεις προτύπων | {link:templates.nomen|Παρακάμψεις προτύπων} |
+| Πού πηγαίνουν τα CSS / JS, πώς δημιουργούνται τα URL των πόρων | {link:assets.nomen|Στατικοί πόροι} |
+| Οι κανόνες έκδοσης και ενεργοποίησης | {link:release.nomen|Έκδοση} |
 ::end

@@ -49,4 +49,4 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 
 ## รายละเอียดเพิ่มเติม
 
-รายการที่อยู่ รายละเอียดการนำเข้า ขอบเขตระหว่างเทมเพลตกับสกิน ข้อจำกัดของความสามารถ Markdown: ดู [ปลั๊กอินทางการ / Pages](plugins/pages.md)
+รายการที่อยู่ รายละเอียดการนำเข้า ขอบเขตระหว่างเทมเพลตกับสกิน ข้อจำกัดของความสามารถ Markdown: ดู [ปลั๊กอินทางการ / Pages](plugins/pages.nomen)

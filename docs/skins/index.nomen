@@ -5,8 +5,8 @@
 ::table
 | 皮肤 | 定位 | 安装 |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | 默认皮肤：星野背景、卡片式认证页 | 随包 |
-| {link:nomen-ssr.md|nomen-ssr} | 轻量：无星图、纯 PHP 输出、窄栏阅读 | 手动安装 |
+| {link:nomen-2026.nomen|nomen-2026} | 默认皮肤：星野背景、卡片式认证页 | 随包 |
+| {link:nomen-ssr.nomen|nomen-ssr} | 轻量：无星图、纯 PHP 输出、窄栏阅读 | 手动安装 |
 ::end
 
 {code}nomen-ssr{/code} 安装：clone 到 {code}skins/nomen-ssr/{/code}，再把 {code}nomen-ssr{/code} 加进 {code}config/skins.php{/code} 的 {code}enabled{/code}。
@@ -42,5 +42,5 @@ i18n/                   皮肤特有词条
 
 :: 自己写一个
 
-见 {link:../skin-dev/index.md|写一个皮肤} 和骨架仓
+见 {link:../skin-dev/index.nomen|写一个皮肤} 和骨架仓
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}。

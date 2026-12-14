@@ -24,7 +24,7 @@ dan disisipkan ke dalam panel oleh shell.
 Halaman pemalam didaftarkan melalui {code}adminPages{/code} atau {code}Admin::page(){/code}; teks menu dan kumpulan disediakan oleh pemalam.
 
 Menu hanya muncul apabila keupayaan yang sepadan wujud (contohnya tanpa {code}users.manage{/code} "Pengguna" tidak kelihatan), tetapi sekatan sebenar ada pada API: setiap
-{code}/api/admin/*{/code} memasang middleware {code}can:<keupayaan>{/code} sendiri. Lihat {link:internals/permissions.md|Model kebenaran}.
+{code}/api/admin/*{/code} memasang middleware {code}can:<keupayaan>{/code} sendiri. Lihat {link:internals/permissions.nomen|Model kebenaran}.
 
 :: Halaman kebenaran
 
@@ -92,7 +92,7 @@ Perubahan berkuat kuasa serta-merta (disimpan dalam {code}site_settings{/code}, 
 
 Halaman semakan memaparkan data yang diisi pengguna, bahan bukti, hasil perbandingan dengan pangkalan data, dan faktor sedia ada akaun. Selepas diluluskan, pautan sekali guna dihantar.
 
-Butiran di {link:recovery.md|Pemulihan akaun}.
+Butiran di {link:recovery.nomen|Pemulihan akaun}.
 
 :: Titik buta
 

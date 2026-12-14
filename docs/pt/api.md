@@ -68,7 +68,7 @@ Se o site usa programas externos para integrar esta interface, confirme antes de
 
 ## Adicionar seus próprios módulos
 
-Veja [Desenvolvimento de plugins / API do site](plugin-dev/api.md).
+Veja [Desenvolvimento de plugins / API do site](plugin-dev/api.nomen).
 
 ## Em sites sem reescrita de URL
 
@@ -105,7 +105,7 @@ A fonte de lançamento retorna:
 }
 ```
 
-`priority` é `security` / `critical` / `normal` / `feature`. As regras de atualização automática, veja [Atualização automática](ops/auto-update.md).
+`priority` é `security` / `critical` / `normal` / `feature`. As regras de atualização automática, veja [Atualização automática](ops/auto-update.nomen).
 
 ## Armadilhas
 

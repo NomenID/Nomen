@@ -45,7 +45,7 @@
 | `requires.php` | آرایه | افزونههای PHP مورد نیاز؛ اگر یکی نباشد رد میشود، مانند `["curl", "fileinfo"]` |
 | `autoload` | شیء | PSR-4: پیشوند فضای نام ← دایرکتوری، نسبت به ریشه افزونه |
 | `boot` | آرایه | `[کلاس، متد]`، پس از پایان همه ثبتها یک بار صدا زده میشود |
-| `hooks` | شیء | نام رویداد ← بازخوانی (callback)، ببینید [هوکها](hooks.md) |
+| `hooks` | شیء | نام رویداد ← بازخوانی (callback)، ببینید [هوکها](hooks.nomen) |
 | `nomenCode` | شیء | ثبت تگها / توابع / دستورهای NomenCode در مانیفست |
 | `provides` | شیء | هوکهایی که خودتان صادر میکنید ← توضیح؛ باید با slug افزونه بهعلاوه یک نقطه شروع شوند؛ ببینید [هوکهای خودتان](hooks.md#هوکهای-خودتان) |
 | `specialPages` | شیء | صفحات `/special/<slug>` |
@@ -113,7 +113,7 @@
 - `access` فقط `public` و `admin` است. `admin` به مدیر واردشده نیاز دارد؛ در غیر این صورت 302 به صفحه ورود یا 403.
 - `handler` یک رشته HTML برمیگرداند؛ هسته آن را داخل پوسته صفحه ویژه قرار میدهد (`templates/special.php`).
 
-جزئیات در [صفحهها و مسیرها](pages-and-routes.md).
+جزئیات در [صفحهها و مسیرها](pages-and-routes.nomen).
 
 ## adminPages
 
@@ -134,7 +134,7 @@
 - `group` نام گروه نوار کناری است؛ ننویسید تا صفحه کنار صفحات هسته تخت بماند.
 - هرچه `order` کوچکتر باشد، جلوتر میآید.
 
-جزئیات در [صفحههای مدیریت](admin-pages.md).
+جزئیات در [صفحههای مدیریت](admin-pages.nomen).
 
 ## mounts
 
@@ -190,7 +190,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ```
 
-`message` بهصورت جمله منبع انگلیسی نوشته میشود و قبل از رندر از `t()` میگذرد؛ برای ترجمه، کل جمله (شامل سینتکس `{}`) را در `i18n/<زبان>.json` خود افزونه کپی کنید. سینتکس در [NomenCode](../nomencode.md).
+`message` بهصورت جمله منبع انگلیسی نوشته میشود و قبل از رندر از `t()` میگذرد؛ برای ترجمه، کل جمله (شامل سینتکس `{}`) را در `i18n/<زبان>.json` خود افزونه کپی کنید. سینتکس در [NomenCode](../nomencode.nomen).
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - `functions`: `{references}` / `{references:آرگومان|آرگومان}`، بازخوانی `($args, $context)`.
 - `directives`: `@cite|...`، مقادیر مانند گزینههای `NomenCode::registerDirective()`؛ برای استفاده بدون قالب `"bare": true` بنویسید.
 - بازخوانیای که رشته برمیگرداند بهصورت متن ساده escape میشود؛ برگرداندن `['html' => ...]` عیناً خروجی داده میشود.
-- میتوانید مستقیماً در `boot` هم `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` صدا بزنید؛ نتیجه یکسان است. سینتکس در [NomenCode](../nomencode.md).
+- میتوانید مستقیماً در `boot` هم `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` صدا بزنید؛ نتیجه یکسان است. سینتکس در [NomenCode](../nomencode.nomen).
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - ترتیب: مهاجرتها ← `install` (فقط بار اول) ← `enable`. `enable` یک آرگومان میگیرد که میگوید آیا اولین نصب است.
 - `upgrade($from, $to)` فقط وقتی صدا زده میشود که نسخه مانیفست تغییر کرده باشد؛ `$purge` در `uninstall($purge)` یعنی صاحب سایت خواسته تنظیمات سایت پاک شود.
 - اگر بازخوانیای استثنا پرتاب کند، فعالسازی / غیرفعالسازی متوقف میشود؛ فهرست `enabled` نوشته نمیشود.
-- جزئیات و روش بازگشت در [چرخه عمر](lifecycle.md).
+- جزئیات و روش بازگشت در [چرخه عمر](lifecycle.nomen).
 
 ## خطاهای رایج
 

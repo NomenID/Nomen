@@ -25,14 +25,14 @@ Ein Ladefehler{b} lässt die Site nicht abstürzen{/b}, es wird nur eine Zeile i
 ::* Nicht gebündelt: {code}quick-central-login{/code}, {code}site-notice{/code} – selbst klonen.
 ::* Jedes ist ein eigenes Repository unter Apache-2.0 und folgt nicht dem Release-Rhythmus des Core.
 
-Die Liste findest du unter {link:plugins/index.md|offizielle Plugins}.
+Die Liste findest du unter {link:plugins/index.nomen|offizielle Plugins}.
 
 :: Der Core bleibt allgemein
 
 Der Nomen-Core enthält nur, was alle Sites brauchen. Sitespezifische Abläufe, Seiten, Login-Methoden und Verifizierungskomponenten sollten als Plugin umgesetzt werden,
 nicht durch Änderungen am Core – sonst muss die Site bei jedem Upgrade einen Fork pflegen. Auch First-Party-Sites halten sich daran: Der Core ist eine Upstream-Abhängigkeit,
 die Anpassungen der Site liegen in {code}plugins/{/code}. Die Frontend-Erweiterungspunkte für die Login-, Registrierungs- und Zwei-Faktor-Seiten findest du unter
-{link:plugin-dev/ui-slots.md|Frontend-Slots}.
+{link:plugin-dev/ui-slots.nomen|Frontend-Slots}.
 
 :: Wo die Konfigurationsdatei liegt
 
@@ -51,19 +51,19 @@ Beginne mit dem Gerüst: {url:https://github.com/NomenID/plugin-skeleton|https:/
 ::table
 | Thema | Dokumentation |
 | --- | --- |
-| Verzeichnis, Manifest, erste Änderung | {link:plugin-dev/index.md|Ein Plugin schreiben} |
-| Jedes Manifest-Feld | {link:plugin-dev/manifest.md|Manifest-Felder} |
-| Hooks | {link:plugin-dev/hooks.md|Hooks} |
-| Seiten und Routen | {link:plugin-dev/pages-and-routes.md|Seiten und Routen} |
-| Admin-Seiten | {link:plugin-dev/admin-pages.md|Admin-Seiten} |
-| Vorlagen und Ressourcen | {link:plugin-dev/templates-and-assets.md|Vorlagen und Ressourcen} |
-| Tabellen und Befehle | {link:plugin-dev/migrations.md|Migrationen und Befehle} |
-| Site-API | {link:plugin-dev/api.md|Site-API} |
-| Mehrsprachigkeit | {link:plugin-dev/i18n.md|Mehrsprachigkeit} |
-| Veröffentlichung | {link:plugin-dev/release.md|Ein Plugin veröffentlichen} |
+| Verzeichnis, Manifest, erste Änderung | {link:plugin-dev/index.nomen|Ein Plugin schreiben} |
+| Jedes Manifest-Feld | {link:plugin-dev/manifest.nomen|Manifest-Felder} |
+| Hooks | {link:plugin-dev/hooks.nomen|Hooks} |
+| Seiten und Routen | {link:plugin-dev/pages-and-routes.nomen|Seiten und Routen} |
+| Admin-Seiten | {link:plugin-dev/admin-pages.nomen|Admin-Seiten} |
+| Vorlagen und Ressourcen | {link:plugin-dev/templates-and-assets.nomen|Vorlagen und Ressourcen} |
+| Tabellen und Befehle | {link:plugin-dev/migrations.nomen|Migrationen und Befehle} |
+| Site-API | {link:plugin-dev/api.nomen|Site-API} |
+| Mehrsprachigkeit | {link:plugin-dev/i18n.nomen|Mehrsprachigkeit} |
+| Veröffentlichung | {link:plugin-dev/release.nomen|Ein Plugin veröffentlichen} |
 ::end
 
-Die vollständige Liste der Hooks steht in {link:hooks/index.md|der Hooks-Referenz} (diese wird generiert; die CI meldet einen Fehler, wenn ein Hook aus dem Code entfernt wird und die Doku nicht mitzieht).
+Die vollständige Liste der Hooks steht in {link:hooks/index.nomen|der Hooks-Referenz} (diese wird generiert; die CI meldet einen Fehler, wenn ein Hook aus dem Code entfernt wird und die Doku nicht mitzieht).
 
 :: Was du nicht tun solltest
 

@@ -24,8 +24,8 @@
 :: وظایف از کجا می‌آیند
 
 ::* هسته: {code}core.tick{/code}، یک‌بار در دقیقه، خودش هیچ کاری نمی‌کند — {code}last_run_at{/code} آن سیگنال سلامت cron است.
-::* هسته: {code}update.check{/code} هر ساعت صدا زده می‌شود، اما این که واقعاً بررسی کند را {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) در {link:auto-update.md|به‌روزرسانی خودکار} تعیین می‌کند؛ وقتی کلید پنل مدیریت خاموش باشد فقط بررسی می‌کند و نصب نمی‌کند.
-::* افزونه‌ها: هوک {code}schedule.tasks{/code} را ثبت می‌کنند؛ ببینید {link:../hooks/index.md|مرجع هوک‌ها}.
+::* هسته: {code}update.check{/code} هر ساعت صدا زده می‌شود، اما این که واقعاً بررسی کند را {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) در {link:auto-update.nomen|به‌روزرسانی خودکار} تعیین می‌کند؛ وقتی کلید پنل مدیریت خاموش باشد فقط بررسی می‌کند و نصب نمی‌کند.
+::* افزونه‌ها: هوک {code}schedule.tasks{/code} را ثبت می‌کنند؛ ببینید {link:../hooks/index.nomen|مرجع هوک‌ها}.
 
 شناسه وظایف نقطه دارد ({code}pages.sitemap{/code})؛ برای همان شناسه، اولی که ثبت شده اعمال می‌شود و وظایف هسته با افزونه‌ها کنار زده نمی‌شوند.
 
@@ -54,5 +54,5 @@ php bin/nomen schedule list
 
 :: رابطه با صف ایمیل
 
-ارسال مجدد ایمیل‌های اطلاع‌رسانی همچنان از طریق فرایند مقیم {code}scripts/mail-drain.php{/code} انجام می‌شود (بخش «ایمیل» در {link:../install.md|مستندات نصب} را ببینید)،
+ارسال مجدد ایمیل‌های اطلاع‌رسانی همچنان از طریق فرایند مقیم {code}scripts/mail-drain.php{/code} انجام می‌شود (بخش «ایمیل» در {link:../install.nomen|مستندات نصب} را ببینید)،
 نه در این زمان‌بند.

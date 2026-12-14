@@ -133,7 +133,7 @@ Kilka kluczy, które łatwo przeoczyć:
 
 :: config/*.php
 
-Szczegółowe wyjaśnienie każdego klucza każdego pliku ma własne strony w {link:config/index.md|referencji konfiguracji}. Tutaj tylko jak je zmieniać:
+Szczegółowe wyjaśnienie każdego klucza każdego pliku ma własne strony w {link:config/index.nomen|referencji konfiguracji}. Tutaj tylko jak je zmieniać:
 
 ::code php
 // config/brand.php: zmiana wartości domyślnych

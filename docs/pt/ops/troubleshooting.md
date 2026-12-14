@@ -101,7 +101,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 1. `smtp.host` está vazio? (vazio = não envia nada, e **a página ainda mostra sucesso**).
 1. Procure `SMTP` nos logs de erro.
-1. Teste separado pela linha de comando: `swaks ...` (ver [SMTP](../integrate/smtp.md)).
+1. Teste separado pela linha de comando: `swaks ...` (ver [SMTP](../integrate/smtp.nomen)).
 1. Spam do destinatário: confira SPF / DKIM / DMARC.
 
 ## Conteúdo mudou, mas a página ainda é antiga

@@ -33,5 +33,5 @@ Aplikasi kekal dan masih boleh memberi kebenaran; cuma pemaju tidak melihat anta
 
 :: Butiran lanjut
 
-Jadual data, senarai laluan, perangkap: lihat {link:plugins/open-platform.md|Pemalam rasmi / Open Platform}.
-Cara pihak yang bersambung menggunakan aplikasi ini untuk mendapatkan identiti: lihat {link:oidc.md|OpenID Connect}.
+Jadual data, senarai laluan, perangkap: lihat {link:plugins/open-platform.nomen|Pemalam rasmi / Open Platform}.
+Cara pihak yang bersambung menggunakan aplikasi ini untuk mendapatkan identiti: lihat {link:oidc.nomen|OpenID Connect}.

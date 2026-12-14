@@ -30,4 +30,4 @@ The apps stay and can still authorize; only the developer loses the management i
 
 ## Details
 
-Tables, route list and pitfalls: see [Official plugin / Open Platform](plugins/open-platform.md). How integrators use these apps to get identity: see [OpenID Connect](oidc.md).
+Tables, route list and pitfalls: see [Official plugin / Open Platform](plugins/open-platform.nomen). How integrators use these apps to get identity: see [OpenID Connect](oidc.nomen).

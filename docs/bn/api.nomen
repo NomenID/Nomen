@@ -75,7 +75,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 :: নিজের মডিউল যোগ করা
 
-দেখুন {link:plugin-dev/api.md|প্লাগইন ডেভেলপমেন্ট / সাইট API}।
+দেখুন {link:plugin-dev/api.nomen|প্লাগইন ডেভেলপমেন্ট / সাইট API}।
 
 :: যে সাইটে URL রিরাইটিং নেই
 
@@ -115,7 +115,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 {code}priority{/code} হলো {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}। স্বয়ংক্রিয় আপডেটের নিয়ম দেখুন
-{link:ops/auto-update.md|স্বয়ংক্রিয় আপডেট}।
+{link:ops/auto-update.nomen|স্বয়ংক্রিয় আপডেট}।
 
 :: সাধারণ ভুল
 

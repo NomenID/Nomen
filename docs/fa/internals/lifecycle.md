@@ -83,7 +83,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | `admin.*` | قبل از اینکه `/api/admin/*` دادهها را برگرداند |
 | `meta.tags` | بعد از تکمیل مونتاژ meta در head |
 
-فهرست کامل را در [مرجع هوکها](../hooks/index.md) ببینید.
+فهرست کامل را در [مرجع هوکها](../hooks/index.nomen) ببینید.
 
 ## ترتیب اشکالزدایی
 

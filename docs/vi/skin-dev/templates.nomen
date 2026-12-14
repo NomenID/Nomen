@@ -30,7 +30,7 @@ Vì vậy {b}mẫu của plugin cũng có thể được skin thống nhất gia
 | Bốn trang khôi phục tài khoản | {code}templates/recovery*.php{/code} | Bốn trang là một nhóm; đổi một trang thì đổi luôn cả bốn |
 ::end
 
-Mỗi mẫu dùng được những biến nào, xem {link:../templates/index.md|tham chiếu mẫu} — tài liệu đó được sinh ra từ tất cả điểm gọi {code}Response::view(){/code}, đáng tin hơn danh sách viết tay.
+Mỗi mẫu dùng được những biến nào, xem {link:../templates/index.nomen|tham chiếu mẫu} — tài liệu đó được sinh ra từ tất cả điểm gọi {code}Response::view(){/code}, đáng tin hơn danh sách viết tay.
 
 :: Biến do bên gọi cung cấp
 
@@ -57,7 +57,7 @@ Layout ({code}layouts/{/code}) đảm nhiệm vỏ ngoài, mẫu ({code}template
 
 ::* Chỉ đổi đầu/cuối trang → sửa layout
 ::* Chỉ đổi phần bên trong của một trang nào đó → sửa mẫu
-::* Đổi màu sắc → sửa biến CSS (xem {link:assets.md|Tài nguyên tĩnh})
+::* Đổi màu sắc → sửa biến CSS (xem {link:assets.nomen|Tài nguyên tĩnh})
 
 Chép toàn bộ HTML của trang vào mẫu và để layout chỉ còn {code}$content{/code} cũng chạy được, nhưng khi ấy lõi cập nhật layout (ví dụ thêm meta mới) thì bạn sẽ tụt lại phía sau. {b}Nếu chỉ cần sửa layout thì đừng chép mẫu.{/b}
 

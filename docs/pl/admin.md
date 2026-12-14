@@ -20,7 +20,7 @@
 
 Strony wtyczek rejestruje się przez `adminPages` lub `Admin::page()`; tekst menu i grupę podaje wtyczka.
 
-Menu pojawia się tylko wtedy, gdy istnieje odpowiadająca możliwość (np. bez `users.manage` nie zobaczysz „Użytkownicy”), ale prawdziwa blokada siedzi na API: każdy `/api/admin/*` ma własny middleware `can:<能力>`. Szczegóły w [Model uprawnień](internals/permissions.md).
+Menu pojawia się tylko wtedy, gdy istnieje odpowiadająca możliwość (np. bez `users.manage` nie zobaczysz „Użytkownicy”), ale prawdziwa blokada siedzi na API: każdy `/api/admin/*` ma własny middleware `can:<能力>`. Szczegóły w [Model uprawnień](internals/permissions.nomen).
 
 ## Strona uprawnień
 
@@ -75,7 +75,7 @@ Zmiany działają od razu (zapisywane w `site_settings`; następne żądanie czy
 
 Na stronie weryfikacji widać dane wypełnione przez użytkownika, dowody, wynik porównania z bazą i czynniki aktualnie dostępne na koncie. Po zatwierdzeniu wysyłany jest jednorazowy link.
 
-Szczegóły w [Odzyskiwanie konta](recovery.md).
+Szczegóły w [Odzyskiwanie konta](recovery.nomen).
 
 ## Ślepe punkty
 

@@ -75,7 +75,7 @@ Nếu trang web đang dùng chương trình bên ngoài để tích hợp giao d
 
 :: Tự thêm mô-đun
 
-Xem {link:plugin-dev/api.md|Phát triển plugin / API trang web}.
+Xem {link:plugin-dev/api.nomen|Phát triển plugin / API trang web}.
 
 :: Trên các trang web không có rewrite URL
 
@@ -115,7 +115,7 @@ Nguồn phát hành trả về:
 ::end
 
 {code}priority{/code} là {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Quy tắc cập nhật tự động xem tại
-{link:ops/auto-update.md|Cập nhật tự động}.
+{link:ops/auto-update.nomen|Cập nhật tự động}.
 
 :: Lưu ý
 

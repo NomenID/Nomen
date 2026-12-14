@@ -25,14 +25,14 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::* সাথে থাকে না: {code}quick-central-login{/code}, {code}site-notice{/code} — নিজে clone করুন।
 ::* প্রতিটি আলাদা রিপোজিটরি, Apache-2.0 লাইসেন্স, এবং কোরের ভার্সন চক্রের সাথে সম্পর্কিত নয়।
 
-তালিকাটি {link:plugins/index.md|অফিসিয়াল প্লাগইন} দেখুন।
+তালিকাটি {link:plugins/index.nomen|অফিসিয়াল প্লাগইন} দেখুন।
 
 :: কোর সাধারণ থাকে
 
 Nomen কোর-এ শুধু সেই জিনিসগুলো রাখা হয় যা সব সাইট ব্যবহার করে। কোনো নির্দিষ্ট সাইটের বিশেষ প্রক্রিয়া, পৃষ্ঠা, লগইন পদ্ধতি ও যাচাইকরণ উপাদান প্লাগইন হিসেবে বানানো উচিত,
 কোর পরিবর্তন করে নয় — নইলে সেই সাইটকে প্রতি আপগ্রেডে একটি fork রক্ষণাবেক্ষণ করতে হয়। ফার্স্ট-পার্টি সাইটগুলোও এই নিয়ম মেনে চলে: কোর হলো ঊর্ধ্বমুখী নির্ভরতা (upstream),
 আর সাইটের কাস্টমাইজেশন {code}plugins/{/code}-এ থাকে। লগইন / রেজিস্ট্রেশন / দুই-ধাপ যাচাইকরণ পৃষ্ঠার ফ্রন্ট-এন্ড এক্সটেনশন পয়েন্ট
-{link:plugin-dev/ui-slots.md|ফ্রন্ট-এন্ড স্লট} দেখুন।
+{link:plugin-dev/ui-slots.nomen|ফ্রন্ট-এন্ড স্লট} দেখুন।
 
 :: কনফিগারেশন ফাইল কোথায় রাখবেন
 
@@ -51,19 +51,19 @@ Nomen কোর-এ শুধু সেই জিনিসগুলো রাখ
 ::table
 | বিষয় | ডকুমেন্টেশন |
 | --- | --- |
-| ডিরেক্টরি, ম্যানিফেস্ট, প্রথম পরিবর্তন | {link:plugin-dev/index.md|একটি প্লাগইন লেখা} |
-| ম্যানিফেস্টের প্রতিটি ফিল্ড | {link:plugin-dev/manifest.md|ম্যানিফেস্ট ফিল্ড} |
-| হুক | {link:plugin-dev/hooks.md|হুক} |
-| পৃষ্ঠা ও রুট | {link:plugin-dev/pages-and-routes.md|পৃষ্ঠা ও রুট} |
-| অ্যাডমিন পৃষ্ঠা | {link:plugin-dev/admin-pages.md|অ্যাডমিন পৃষ্ঠা} |
-| টেমপ্লেট ও সম্পদ | {link:plugin-dev/templates-and-assets.md|টেমপ্লেট ও সম্পদ} |
-| টেবিল ও কমান্ড | {link:plugin-dev/migrations.md|মাইগ্রেশন ও কমান্ড} |
-| সাইট API | {link:plugin-dev/api.md|সাইট API} |
-| বহুভাষা | {link:plugin-dev/i18n.md|বহুভাষা} |
-| প্রকাশ | {link:plugin-dev/release.md|একটি প্লাগইন প্রকাশ করা} |
+| ডিরেক্টরি, ম্যানিফেস্ট, প্রথম পরিবর্তন | {link:plugin-dev/index.nomen|একটি প্লাগইন লেখা} |
+| ম্যানিফেস্টের প্রতিটি ফিল্ড | {link:plugin-dev/manifest.nomen|ম্যানিফেস্ট ফিল্ড} |
+| হুক | {link:plugin-dev/hooks.nomen|হুক} |
+| পৃষ্ঠা ও রুট | {link:plugin-dev/pages-and-routes.nomen|পৃষ্ঠা ও রুট} |
+| অ্যাডমিন পৃষ্ঠা | {link:plugin-dev/admin-pages.nomen|অ্যাডমিন পৃষ্ঠা} |
+| টেমপ্লেট ও সম্পদ | {link:plugin-dev/templates-and-assets.nomen|টেমপ্লেট ও সম্পদ} |
+| টেবিল ও কমান্ড | {link:plugin-dev/migrations.nomen|মাইগ্রেশন ও কমান্ড} |
+| সাইট API | {link:plugin-dev/api.nomen|সাইট API} |
+| বহুভাষা | {link:plugin-dev/i18n.nomen|বহুভাষা} |
+| প্রকাশ | {link:plugin-dev/release.nomen|একটি প্লাগইন প্রকাশ করা} |
 ::end
 
-হুকের সম্পূর্ণ তালিকা {link:hooks/index.md|হুক রেফারেন্স} এ আছে (এটি তৈরি করা ফাইল; কোড থেকে হুক মুছে দিলে ডকুমেন্টেশন আপডেট না হলে CI ত্রুটি দেখাবে)।
+হুকের সম্পূর্ণ তালিকা {link:hooks/index.nomen|হুক রেফারেন্স} এ আছে (এটি তৈরি করা ফাইল; কোড থেকে হুক মুছে দিলে ডকুমেন্টেশন আপডেট না হলে CI ত্রুটি দেখাবে)।
 
 :: যা করা উচিত নয়
 

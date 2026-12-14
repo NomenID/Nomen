@@ -56,4 +56,4 @@ After an older site upgrades, the first visit automatically adds the new columns
 :: Details
 
 Route list, import details, the boundary between templates and skins, and the limits of Markdown: see
-{link:plugins/pages.md|Official plugin / Pages}.
+{link:plugins/pages.nomen|Official plugin / Pages}.

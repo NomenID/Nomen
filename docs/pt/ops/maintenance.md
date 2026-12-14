@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-O critério de um backup é «poder ser restaurado», não «o arquivo existir». Faça um exercício de restauração pelo menos uma vez por mês (veja [Backup e restauração](../integrate/backup-restore.md)).
+O critério de um backup é «poder ser restaurado», não «o arquivo existir». Faça um exercício de restauração pelo menos uma vez por mês (veja [Backup e restauração](../integrate/backup-restore.nomen)).
 
 ## Mensalmente
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-O procedimento completo e as exclusões estão em [Instalação / atualização](../install.md) e [Compatibilidade e atualização](../internals/compatibility.md).
+O procedimento completo e as exclusões estão em [Instalação / atualização](../install.nomen) e [Compatibilidade e atualização](../internals/compatibility.nomen).
 
 ## Questões sazonais
 

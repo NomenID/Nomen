@@ -101,7 +101,7 @@ Kurtarma akışı bitince (`status = completed`) kalkar. Takılıysa, token kull
 
 1. `smtp.host` boş mu (boş = gönderim yok, ve **sayfa yine de başarı gösterir**).
 1. Hata loglarında `SMTP` arayın.
-1. Komut satırından ayrı deneyin: `swaks ...` (bkz. [SMTP](../integrate/smtp.md)).
+1. Komut satırından ayrı deneyin: `swaks ...` (bkz. [SMTP](../integrate/smtp.nomen)).
 1. Alıcının spam kutusu: SPF / DKIM / DMARC kontrol edin.
 
 ## İçerik değişti ama sayfa hâlâ eski

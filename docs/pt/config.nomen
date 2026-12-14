@@ -133,7 +133,7 @@ Algumas chaves fáceis de ignorar:
 
 :: config/*.php
 
-A explicação detalhada de cada chave de cada arquivo tem páginas próprias em {link:config/index.md|referência de configuração}. Aqui apenas como alterá-los:
+A explicação detalhada de cada chave de cada arquivo tem páginas próprias em {link:config/index.nomen|referência de configuração}. Aqui apenas como alterá-los:
 
 ::code php
 // config/brand.php: editar os padrões

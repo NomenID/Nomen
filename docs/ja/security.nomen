@@ -1,7 +1,7 @@
 <h1>セキュリティポリシー</h1>
 
 このページは「出荷時の初期設定のうち、セキュリティに関わるもので触るべきでないもの」を説明します。デプロイレベルの事項（nginx、権限、バックアップ）は
-{link:integrate/reverse-proxy.md|リバースプロキシ} と {link:integrate/backup-restore.md|バックアップと復元} にあります。
+{link:integrate/reverse-proxy.nomen|リバースプロキシ} と {link:integrate/backup-restore.nomen|バックアップと復元} にあります。
 
 :: パスワードのハッシュ化
 

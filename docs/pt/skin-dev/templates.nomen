@@ -30,7 +30,7 @@ Por isso {b}os modelos de plugins também podem ganhar uma aparência unificada 
 | As quatro páginas de recuperação de conta | {code}templates/recovery*.php{/code} | As quatro formam um grupo; mudou uma, mude todas |
 ::end
 
-Quais variáveis cada modelo pode usar, veja {link:../templates/index.md|Referência de modelos} — esse documento é gerado a partir de todos os pontos de chamada de {code}Response::view(){/code}, mais confiável do que uma lista escrita à mão.
+Quais variáveis cada modelo pode usar, veja {link:../templates/index.nomen|Referência de modelos} — esse documento é gerado a partir de todos os pontos de chamada de {code}Response::view(){/code}, mais confiável do que uma lista escrita à mão.
 
 :: As variáveis são fornecidas pelo chamador
 
@@ -57,7 +57,7 @@ Os layouts ({code}layouts/{/code}) cuidam da casca; os modelos ({code}templates/
 
 ::* Só mudar cabeçalho/rodapé → mexa no layout
 ::* Só mudar o interior de uma página → mexa no modelo
-::* Mudar cores → mexa nas variáveis CSS (veja {link:assets.md|Recursos estáticos})
+::* Mudar cores → mexa nas variáveis CSS (veja {link:assets.nomen|Recursos estáticos})
 
 Copiar todo o HTML da página para o modelo e deixar o layout só com {code}$content{/code} também funciona, mas aí, quando o núcleo atualizar o layout (por exemplo, adicionar um novo meta), você fica para trás. {b}Se dá para mudar só o layout, não copie o modelo.{/b}
 

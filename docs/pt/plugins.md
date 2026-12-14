@@ -22,11 +22,11 @@ Uma falha de carregamento **não causa erro no site**; apenas registra uma linha
 - Não vêm com o pacote: `quick-central-login`, `site-notice` — clone você mesmo.
 - Cada um é um repositório independente, Apache-2.0, sem relação com o ritmo de versões do núcleo.
 
-A lista está em [Plugins oficiais](plugins/index.md).
+A lista está em [Plugins oficiais](plugins/index.nomen).
 
 ## O núcleo permanece genérico
 
-O núcleo do Nomen contém apenas o que todos os sites usam. Fluxos, páginas, métodos de login e componentes de verificação específicos de um site devem ser feitos como plugins, em vez de alterar o núcleo — caso contrário, esse site precisaria manter um fork a cada atualização. Os sites próprios seguem a mesma regra: o núcleo é uma dependência a montante, e a personalização do site fica em `plugins/`. Os pontos de extensão no front-end das páginas de login / registro / verificação em duas etapas estão em [Slots do front-end](plugin-dev/ui-slots.md).
+O núcleo do Nomen contém apenas o que todos os sites usam. Fluxos, páginas, métodos de login e componentes de verificação específicos de um site devem ser feitos como plugins, em vez de alterar o núcleo — caso contrário, esse site precisaria manter um fork a cada atualização. Os sites próprios seguem a mesma regra: o núcleo é uma dependência a montante, e a personalização do site fica em `plugins/`. Os pontos de extensão no front-end das páginas de login / registro / verificação em duas etapas estão em [Slots do front-end](plugin-dev/ui-slots.nomen).
 
 ## Onde ficam os arquivos de configuração
 
@@ -44,18 +44,18 @@ Comece pelo esqueleto: [https://github.com/NomenID/plugin-skeleton](https://gith
 
 | Tema | Documentação |
 | --- | --- |
-| Diretório, manifesto e primeira alteração | [Escrever um plugin](plugin-dev/index.md) |
-| Cada campo do manifesto | [Campos do manifesto](plugin-dev/manifest.md) |
-| Ganchos | [Ganchos](plugin-dev/hooks.md) |
-| Páginas e rotas | [Páginas e rotas](plugin-dev/pages-and-routes.md) |
-| Páginas do painel administrativo | [Páginas administrativas](plugin-dev/admin-pages.md) |
-| Modelos e recursos | [Modelos e recursos](plugin-dev/templates-and-assets.md) |
-| Criação de tabelas e comandos | [Migrações e comandos](plugin-dev/migrations.md) |
-| API do site | [API do site](plugin-dev/api.md) |
-| Multilíngue | [Multilíngue](plugin-dev/i18n.md) |
-| Lançamento | [Publicar um plugin](plugin-dev/release.md) |
+| Diretório, manifesto e primeira alteração | [Escrever um plugin](plugin-dev/index.nomen) |
+| Cada campo do manifesto | [Campos do manifesto](plugin-dev/manifest.nomen) |
+| Ganchos | [Ganchos](plugin-dev/hooks.nomen) |
+| Páginas e rotas | [Páginas e rotas](plugin-dev/pages-and-routes.nomen) |
+| Páginas do painel administrativo | [Páginas administrativas](plugin-dev/admin-pages.nomen) |
+| Modelos e recursos | [Modelos e recursos](plugin-dev/templates-and-assets.nomen) |
+| Criação de tabelas e comandos | [Migrações e comandos](plugin-dev/migrations.nomen) |
+| API do site | [API do site](plugin-dev/api.nomen) |
+| Multilíngue | [Multilíngue](plugin-dev/i18n.nomen) |
+| Lançamento | [Publicar um plugin](plugin-dev/release.nomen) |
 
-A lista completa de ganchos está em [Referência de ganchos](hooks/index.md) (esse documento é gerado; se um gancho for removido do código e a documentação não acompanhar, o CI reportará um erro).
+A lista completa de ganchos está em [Referência de ganchos](hooks/index.nomen) (esse documento é gerado; se um gancho for removido do código e a documentação não acompanhar, o CI reportará um erro).
 
 ## O que não fazer
 

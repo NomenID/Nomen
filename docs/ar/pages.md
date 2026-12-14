@@ -49,4 +49,4 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 
 ## ملاحظات تفصيلية
 
-قائمة العناوين، وتفاصيل الاستيراد، والحدود بين القوالب والأسطح، وقيود إمكانات Markdown: انظر [الإضافة الرسمية / Pages](plugins/pages.md).
+قائمة العناوين، وتفاصيل الاستيراد، والحدود بين القوالب والأسطح، وقيود إمكانات Markdown: انظر [الإضافة الرسمية / Pages](plugins/pages.nomen).

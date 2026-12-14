@@ -39,7 +39,7 @@ php bin/nomen plugins search:reindex            # 补新增
 php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ```
 
-`db` không cần xây chỉ mục. `--fresh` có cửa sổ thời gian (xóa trước rồi mới điền); cách trang lớn đạt gián đoạn bằng không, xem [Backend tìm kiếm](integrate/search-backends.md).
+`db` không cần xây chỉ mục. `--fresh` có cửa sổ thời gian (xóa trước rồi mới điền); cách trang lớn đạt gián đoạn bằng không, xem [Backend tìm kiếm](integrate/search-backends.nomen).
 
 ## Giao diện
 
@@ -51,4 +51,4 @@ Trả về `total`, `engine`, `results` từ `query.search` (`slug` / `title` / 
 
 ## Chi tiết
 
-Mục cấu hình, bộ đệm, tách từ tiếng Trung, cửa sổ xây lại: xem [Plugin chính thức / Search](plugins/search.md) và [Backend tìm kiếm](integrate/search-backends.md).
+Mục cấu hình, bộ đệm, tách từ tiếng Trung, cửa sổ xây lại: xem [Plugin chính thức / Search](plugins/search.nomen) và [Backend tìm kiếm](integrate/search-backends.nomen).

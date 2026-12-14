@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-로컬에 URL 재작성이 없으면 경로는 `/index.php?page=nomen-api&action=...`입니다([URL 재작성 없는 모드](../config.md) 참조).
+로컬에 URL 재작성이 없으면 경로는 `/index.php?page=nomen-api&action=...`입니다([URL 재작성 없는 모드](../config.nomen) 참조).
 
 ## 체크리스트
 

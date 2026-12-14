@@ -28,7 +28,7 @@ Bu sayede **eklenti şablonları da tema tarafından tek bir görünüme kavuşt
 | Özel sayfa kabuğu | `templates/special.php` | Sürüm sayfaları ve lisans sayfaları bunu kullanır |
 | Hesap kurtarmanın dört sayfası | `templates/recovery*.php` | Dördü bir grup; birini değiştirirsen hepsini değiştir |
 
-Her şablonun hangi değişkenleri kullanabileceğini [şablon başvurusundan](../templates/index.md) öğrenin — o belge tüm `Response::view()` çağrı noktalarından üretilir, elle yazılmış listeden daha güvenilirdir.
+Her şablonun hangi değişkenleri kullanabileceğini [şablon başvurusundan](../templates/index.nomen) öğrenin — o belge tüm `Response::view()` çağrı noktalarından üretilir, elle yazılmış listeden daha güvenilirdir.
 
 ## Değişkenleri çağıran taraf verir
 
@@ -55,7 +55,7 @@ Düzenler (`layouts/`) kabuktan, şablonlar (`templates/`) içerikten sorumludur
 
 - Sadece başlık/alt bilgi değişecek → düzeni değiştirin
 - Sadece bir sayfanın içini değiştireceksiniz → şablonu değiştirin
-- Renkleri değiştireceksiniz → CSS değişkenlerini değiştirin (bkz. [Statik kaynaklar](assets.md))
+- Renkleri değiştireceksiniz → CSS değişkenlerini değiştirin (bkz. [Statik kaynaklar](assets.nomen))
 
 Sayfanın tüm HTML'ini şablona kopyalayıp düzeni yalnızca `$content` ile bırakmak da çalışır; ancak bu durumda çekirdek düzeni güncellediğinde (örneğin yeni bir meta eklediğinde) geri kalırsınız. **Yalnızca düzeni değiştirebiliyorsanız şablonu kopyalamayın.**
 

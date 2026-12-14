@@ -24,7 +24,7 @@ ve kabuk (shell) bunları panelin içine yerleştirir.
 Eklenti sayfaları {code}adminPages{/code} veya {code}Admin::page(){/code} ile kaydedilir; menü metnini ve grubu eklenti verir.
 
 Menü yalnızca ilgili yetenek varsa görünür (örneğin {code}users.manage{/code} yoksa "Kullanıcılar" görünmez), ama asıl engelleme API'de: her
-{code}/api/admin/*{/code} kendi {code}can:<能力>{/code} middleware'ine sahip. Ayrıntı için {link:internals/permissions.md|İzin modeli}.
+{code}/api/admin/*{/code} kendi {code}can:<能力>{/code} middleware'ine sahip. Ayrıntı için {link:internals/permissions.nomen|İzin modeli}.
 
 :: İzin sayfası
 
@@ -92,7 +92,7 @@ Değişiklikler anında geçerli olur ({code}site_settings{/code} içine kaydedi
 
 İnceleme sayfasında kullanıcının doldurduğu bilgiler, kanıtlar, veritabanıyla karşılaştırma sonucu ve hesapta mevcut kullanılabilir faktörler görünür. Onaydan sonra tek kullanımlık bir bağlantı gönderilir.
 
-Ayrıntılar için {link:recovery.md|Hesap kurtarma}.
+Ayrıntılar için {link:recovery.nomen|Hesap kurtarma}.
 
 :: Kör noktalar
 

@@ -22,11 +22,11 @@ Un fallo de carga** no hace fallar el sitio**; solo registra una línea en `erro
 - No integrados: `quick-central-login`, `site-notice`; clónalos tú mismo.
 - Cada uno es un repositorio independiente, con licencia Apache-2.0, y no sigue el ritmo de versiones del núcleo.
 
-La lista está en [plugins oficiales](plugins/index.md).
+La lista está en [plugins oficiales](plugins/index.nomen).
 
 ## El núcleo se mantiene genérico
 
-El núcleo de Nomen solo contiene lo que todos los sitios van a usar. Los flujos, páginas, métodos de inicio de sesión y componentes de verificación propios de un sitio deben hacerse como plugin, no modificando el núcleo; de lo contrario, ese sitio tendrá que mantener un fork en cada actualización. Los sitios de primera parte siguen también esta regla: el núcleo es una dependencia upstream, y la personalización del sitio vive en `plugins/`. Los puntos de extensión front-end de las páginas de inicio de sesión, registro y verificación en dos pasos están en [ranuras front-end](plugin-dev/ui-slots.md).
+El núcleo de Nomen solo contiene lo que todos los sitios van a usar. Los flujos, páginas, métodos de inicio de sesión y componentes de verificación propios de un sitio deben hacerse como plugin, no modificando el núcleo; de lo contrario, ese sitio tendrá que mantener un fork en cada actualización. Los sitios de primera parte siguen también esta regla: el núcleo es una dependencia upstream, y la personalización del sitio vive en `plugins/`. Los puntos de extensión front-end de las páginas de inicio de sesión, registro y verificación en dos pasos están en [ranuras front-end](plugin-dev/ui-slots.nomen).
 
 ## Dónde va el archivo de configuración
 
@@ -44,18 +44,18 @@ Empieza por el esqueleto: [https://github.com/NomenID/plugin-skeleton](https://g
 
 | Tema | Documentación |
 | --- | --- |
-| Directorio, manifiesto, primer cambio | [Escribir un plugin](plugin-dev/index.md) |
-| Cada campo del manifiesto | [Campos del manifiesto](plugin-dev/manifest.md) |
-| Hooks | [Hooks](plugin-dev/hooks.md) |
-| Páginas y rutas | [Páginas y rutas](plugin-dev/pages-and-routes.md) |
-| Páginas de administración | [Páginas de administración](plugin-dev/admin-pages.md) |
-| Plantillas y recursos | [Plantillas y recursos](plugin-dev/templates-and-assets.md) |
-| Tablas y comandos | [Migraciones y comandos](plugin-dev/migrations.md) |
-| API del sitio | [API del sitio](plugin-dev/api.md) |
-| Multilingüe | [Multilingüe](plugin-dev/i18n.md) |
-| Publicación | [Publicar un plugin](plugin-dev/release.md) |
+| Directorio, manifiesto, primer cambio | [Escribir un plugin](plugin-dev/index.nomen) |
+| Cada campo del manifiesto | [Campos del manifiesto](plugin-dev/manifest.nomen) |
+| Hooks | [Hooks](plugin-dev/hooks.nomen) |
+| Páginas y rutas | [Páginas y rutas](plugin-dev/pages-and-routes.nomen) |
+| Páginas de administración | [Páginas de administración](plugin-dev/admin-pages.nomen) |
+| Plantillas y recursos | [Plantillas y recursos](plugin-dev/templates-and-assets.nomen) |
+| Tablas y comandos | [Migraciones y comandos](plugin-dev/migrations.nomen) |
+| API del sitio | [API del sitio](plugin-dev/api.nomen) |
+| Multilingüe | [Multilingüe](plugin-dev/i18n.nomen) |
+| Publicación | [Publicar un plugin](plugin-dev/release.nomen) |
 
-La lista completa de hooks está en [la referencia de hooks](hooks/index.md) (esa se genera; la CI falla si se elimina un hook del código y la documentación no se actualiza).
+La lista completa de hooks está en [la referencia de hooks](hooks/index.nomen) (esa se genera; la CI falla si se elimina un hook del código y la documentación no se actualiza).
 
 ## Lo que no hay que hacer
 

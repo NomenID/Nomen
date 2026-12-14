@@ -482,7 +482,7 @@ Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
 
 :: 全部鉤子
 
-依領域分組的完整清單（類型、參數、時機、觸發檔案）在 {link:../hooks/index.md|鉤子參考}。那份是產生的，
+依領域分組的完整清單（類型、參數、時機、觸發檔案）在 {link:../hooks/index.nomen|鉤子參考}。那份是產生的，
 程式碼裡刪了鉤子而文件沒跟上時 CI 會報錯。
 
 :: 除錯

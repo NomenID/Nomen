@@ -53,7 +53,7 @@
 {code}sitemap{/code} डिफ़ॉल्ट रूप से चालू है; {code}sitemap_interval{/code} पुनर्जनन का अंतराल है (सेकंड में, 60–86400, डिफ़ॉल्ट 3600)। पेज बनाने, संपादित करने, हटाने या आयात करने के बाद कैश कुंजी भी बदल जाती है,
 इसलिए अगला अनुरोध sitemap को पुनर्जनित करता है — पुराना कभी नहीं परोसा जाता।
 
-यदि साइट पर {link:../ops/schedule.md|निर्धारित कार्य} कॉन्फ़िगर हैं, तो {code}pages.sitemap{/code} इसे {code}sitemap_interval{/code} के अनुसार पहले से जनित करता है;
+यदि साइट पर {link:../ops/schedule.nomen|निर्धारित कार्य} कॉन्फ़िगर हैं, तो {code}pages.sitemap{/code} इसे {code}sitemap_interval{/code} के अनुसार पहले से जनित करता है;
 cron के बिना साइटें इसे अनुरोध पर गणना करती हैं और उसी अवधि के लिए कैश करती हैं। {code}sitemap{/code} को {code}false{/code} पर सेट करने से {code}/w/sitemap{/code} 404 लौटाता है,
 और कोर का {code}/sitemap.xml{/code} भी खाली {code}urlset{/code} आउटपुट करता है।
 

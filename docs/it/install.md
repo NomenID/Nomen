@@ -103,7 +103,7 @@ curl -s https://your-site.example/api/version
 
 `doctor` riferisce su connessione al database, permessi delle directory, pepper ed estensioni opzionali.
 
-Plugin come GeoIP e ricerca richiedono dipendenze extra (geoip2 / mmdb, un motore di ricerca esterno); senza, girano comunque, solo con le funzionalità a vuoto; come installarli è in [plugin ufficiali](plugins/index.md).
+Plugin come GeoIP e ricerca richiedono dipendenze extra (geoip2 / mmdb, un motore di ricerca esterno); senza, girano comunque, solo con le funzionalità a vuoto; come installarli è in [plugin ufficiali](plugins/index.nomen).
 
 ## 5. Installazione da riga di comando
 
@@ -147,9 +147,9 @@ php bin/nomen plugins migrate
 curl -s https://your-site.example/api/version
 ```
 
-Il sito può anche eseguire [l'aggiornamento automatico](ops/auto-update.md) da solo: prima fa il backup di database e file, poi sovrascrive, migra e torna.
+Il sito può anche eseguire [l'aggiornamento automatico](ops/auto-update.nomen) da solo: prima fa il backup di database e file, poi sovrascrive, migra e torna.
 
-I dettagli dell'aggiornamento e "cosa conta come modifica che rompe" sono in [compatibilità e aggiornamenti](internals/compatibility.md).
+I dettagli dell'aggiornamento e "cosa conta come modifica che rompe" sono in [compatibilità e aggiornamenti](internals/compatibility.nomen).
 
 ## 7. Eseguirne uno in locale
 

@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-備份的判定標準是「能還原」，不是「檔案存在」。至少每月演練一次（見 [備份與還原](../integrate/backup-restore.md)）。
+備份的判定標準是「能還原」，不是「檔案存在」。至少每月演練一次（見 [備份與還原](../integrate/backup-restore.nomen)）。
 
 ## 每月
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-完整流程和排除項見 [安裝 / 升級](../install.md) 和 [相容與升級](../internals/compatibility.md)。
+完整流程和排除項見 [安裝 / 升級](../install.nomen) 和 [相容與升級](../internals/compatibility.nomen)。
 
 ## 季節性的事
 

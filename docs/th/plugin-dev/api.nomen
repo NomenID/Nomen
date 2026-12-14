@@ -160,7 +160,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ::end
 
-เมื่อเว็บไซต์ในเครื่องไม่มี pretty URL เส้นทางคือ {code}/index.php?page=nomen-api&action=...{/code} (ดู {link:../config.md|โหมดไม่มี pretty URL})
+เมื่อเว็บไซต์ในเครื่องไม่มี pretty URL เส้นทางคือ {code}/index.php?page=nomen-api&action=...{/code} (ดู {link:../config.nomen|โหมดไม่มี pretty URL})
 
 :: รายการตรวจสอบ
 

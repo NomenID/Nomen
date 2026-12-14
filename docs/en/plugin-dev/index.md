@@ -98,7 +98,7 @@ So adding a new string means two things: write `t('English sentence.')` in code,
 
 ## 7. Don'ts
 
-- **Don't ALTER core tables.** Core table structures aren't a plugin API and change between upgrades. To store data, use your own tables (see [Migrations and commands](migrations.md)).
+- **Don't ALTER core tables.** Core table structures aren't a plugin API and change between upgrades. To store data, use your own tables (see [Migrations and commands](migrations.nomen)).
 - **Don't stuff `vendor/` into the plugin directory.** Install dependencies at the project root; the plugin just uses the autoloader.
 - **Don't write secrets, tokens or passwords into `ActivityLog` or notification bodies.** The admin area and CSV exports will both carry them out.
 - **Plugins run full-privilege PHP**, equivalent to site code. Only install plugins you trust.
@@ -107,15 +107,15 @@ So adding a new string means two things: write `t('English sentence.')` in code,
 
 | I want to see | Go to |
 | --- | --- |
-| Every field of `plugin.json` | [Manifest fields](manifest.md) |
-| Write descriptions, register syntax | [NomenCode](../nomencode.md) |
-| Hook in and change behavior | [Hooks](hooks.md) |
-| Add pages, routes and public entry points | [Pages and routes](pages-and-routes.md) |
-| Add admin pages | [Admin pages](admin-pages.md) |
-| Attach UI to front-end pages | [Front-end slots](ui-slots.md) |
-| Templates and static assets | [Templates and assets](templates-and-assets.md) |
-| Create tables, run migrations, register commands | [Migrations and commands](migrations.md) |
-| Enable, disable, uninstall, upgrade | [Lifecycle](lifecycle.md) |
-| Add modules to `/nomen-api` | [Site API](api.md) |
-| Multilingual support | [Multilingual support](i18n.md) |
-| Releasing | [Release](release.md) |
+| Every field of `plugin.json` | [Manifest fields](manifest.nomen) |
+| Write descriptions, register syntax | [NomenCode](../nomencode.nomen) |
+| Hook in and change behavior | [Hooks](hooks.nomen) |
+| Add pages, routes and public entry points | [Pages and routes](pages-and-routes.nomen) |
+| Add admin pages | [Admin pages](admin-pages.nomen) |
+| Attach UI to front-end pages | [Front-end slots](ui-slots.nomen) |
+| Templates and static assets | [Templates and assets](templates-and-assets.nomen) |
+| Create tables, run migrations, register commands | [Migrations and commands](migrations.nomen) |
+| Enable, disable, uninstall, upgrade | [Lifecycle](lifecycle.nomen) |
+| Add modules to `/nomen-api` | [Site API](api.nomen) |
+| Multilingual support | [Multilingual support](i18n.nomen) |
+| Releasing | [Release](release.nomen) |

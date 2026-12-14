@@ -39,7 +39,7 @@ php bin/nomen plugins search:reindex            # 补新增
 php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ```
 
-`db` 不需要建索引。`--fresh` 有視窗期（先清後填），大站怎麼做到零中斷見 [搜尋後端](integrate/search-backends.md)。
+`db` 不需要建索引。`--fresh` 有視窗期（先清後填），大站怎麼做到零中斷見 [搜尋後端](integrate/search-backends.nomen)。
 
 ## 介面
 
@@ -51,4 +51,4 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 ## 詳細說明
 
-設定項目、快取、中文斷詞、重建視窗期：見 [官方外掛 / Search](plugins/search.md) 和 [搜尋後端](integrate/search-backends.md)。
+設定項目、快取、中文斷詞、重建視窗期：見 [官方外掛 / Search](plugins/search.nomen) 和 [搜尋後端](integrate/search-backends.nomen)。

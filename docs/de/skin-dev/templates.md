@@ -28,7 +28,7 @@ Daher kann der Skin **auch Plugin-Vorlagen ein einheitliches Aussehen geben** �
 | Hülle für Spezialseiten | `templates/special.php` | Wird für die Versionsseite und die Lizenzseite verwendet |
 | Die vier Seiten der Kontowiederherstellung | `templates/recovery*.php` | Die vier gehören zusammen; wenn du eine änderst, ändere alle |
 
-Welche Variablen in jedem Template verfügbar sind, siehst du in der [Vorlagen-Referenz](../templates/index.md) – sie wird aus allen `Response::view()`-Aufrufstellen generiert und ist zuverlässiger als eine handgeschriebene Liste.
+Welche Variablen in jedem Template verfügbar sind, siehst du in der [Vorlagen-Referenz](../templates/index.nomen) – sie wird aus allen `Response::view()`-Aufrufstellen generiert und ist zuverlässiger als eine handgeschriebene Liste.
 
 ## Variablen kommen vom Aufrufer
 
@@ -55,7 +55,7 @@ Das Layout (`layouts/`) ist für die Hülle zuständig, das Template (`templates
 
 - Nur Kopf- und Fußzeile ändern → Layout anpassen
 - Nur das Innere einer Seite ändern → Template anpassen
-- Farben ändern → CSS-Variablen anpassen (siehe [Statische Ressourcen](assets.md))
+- Farben ändern → CSS-Variablen anpassen (siehe [Statische Ressourcen](assets.nomen))
 
 Du kannst auch das gesamte HTML der Seite ins Template kopieren und im Layout nur noch `$content` lassen, das funktioniert. Aber wenn der Kern dann das Layout aktualisiert (z. B. ein neues meta hinzufügt), bleibst du zurück. **Wenn du nur das Layout ändern kannst, kopiere nicht das Template.**
 

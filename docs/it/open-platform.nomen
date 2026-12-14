@@ -33,5 +33,5 @@ Le applicazioni restano e possono ancora autorizzare; solo che gli sviluppatori 
 
 :: Dettagli
 
-Tabelle dati, elenco delle rotte, insidie: vedi {link:plugins/open-platform.md|Plugin ufficiale / Open Platform}.
-Come gli integrati usano queste applicazioni per ottenere l'identità: vedi {link:oidc.md|OpenID Connect}.
+Tabelle dati, elenco delle rotte, insidie: vedi {link:plugins/open-platform.nomen|Plugin ufficiale / Open Platform}.
+Come gli integrati usano queste applicazioni per ottenere l'identità: vedi {link:oidc.nomen|OpenID Connect}.

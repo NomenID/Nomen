@@ -101,7 +101,7 @@ Si sblocca quando la procedura di recupero è completata (`status = completed`).
 
 1. Controlla se `smtp.host` è vuoto (vuoto = non invia email, e **la pagina mostra comunque «invio riuscito»**).
 1. Cerca `SMTP` nel log degli errori.
-1. Prova separatamente da riga di comando: `swaks ...` (vedi [SMTP](../integrate/smtp.md)).
+1. Prova separatamente da riga di comando: `swaks ...` (vedi [SMTP](../integrate/smtp.nomen)).
 1. Controlla la cartella spam del destinatario: verifica SPF / DKIM / DMARC.
 
 ## Hai modificato i contenuti ma la pagina è ancora vecchia

@@ -75,7 +75,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 :: Добавление собственных модулей
 
-См. {link:plugin-dev/api.md|Разработка плагинов / API сайта}.
+См. {link:plugin-dev/api.nomen|Разработка плагинов / API сайта}.
 
 :: На сайтах без перезаписи URL
 
@@ -115,7 +115,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 {code}priority{/code} — это {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Правила автоматического обновления см. в
-{link:ops/auto-update.md|Автоматическое обновление}.
+{link:ops/auto-update.nomen|Автоматическое обновление}.
 
 :: Подводные камни
 

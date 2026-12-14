@@ -17,7 +17,7 @@
 
 網頁簽發和管理需要 {code}features.botkeys{/code} 打開；OAuth 應用要給使用者簽發金鑰，需要在自己的用戶端 scope 裡登記 {code}bot.keys{/code}，並且在 {code}config/botkeys.php{/code} 的 {code}clients{/code} 裡對應到相應 audience（外掛程式也可以走 {code}bot.clients{/code} 鉤子登記，見下面「擴充點」）。應用簽出來的金鑰只能留在它自己那個平台，使用者也沒辦法在頁面上把它改到別的平台。
 
-{code}bot.keys{/code} 在授權頁按{b}高風險{/b}排：預設不勾，勾了提交前還要再確認一次。等級見 {link:oidc.md|OpenID Connect} 的「scope 與風險」。裝了快速登入外掛程式的站，第一方應用整頁跳過確認，使用者不會看到這條提示。
+{code}bot.keys{/code} 在授權頁按{b}高風險{/b}排：預設不勾，勾了提交前還要再確認一次。等級見 {link:oidc.nomen|OpenID Connect} 的「scope 與風險」。裝了快速登入外掛程式的站，第一方應用整頁跳過確認，使用者不會看到這條提示。
 
 :: 使用者怎麼用
 

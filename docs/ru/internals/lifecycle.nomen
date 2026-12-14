@@ -88,7 +88,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | {code}meta.tags{/code} | Когда meta в head собраны |
 ::end
 
-Полный список — в {link:../hooks/index.md|справочнике хуков}.
+Полный список — в {link:../hooks/index.nomen|справочнике хуков}.
 
 :: Порядок для отладки
 

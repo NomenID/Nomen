@@ -56,4 +56,4 @@ Sau khi nâng cấp site cũ, cột mới của {code}page_menus{/code} sẽ đ�
 :: Chi tiết
 
 Danh sách địa chỉ, chi tiết nhập, ranh giới giữa mẫu và skin, giới hạn khả năng Markdown: xem
-{link:plugins/pages.md|Plugin chính thức / Pages}
+{link:plugins/pages.nomen|Plugin chính thức / Pages}

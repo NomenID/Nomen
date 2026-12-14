@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# Mendaftar rute sendiri untuk menghantar fail (apabila perlu semakan kebenaran, atau fail tidak berada di bawah {code}assets/{/code}). {code}/plugin-assets/{/code} teras hanya menghantar
     jenis dalam senarai putih (css, js, imej, fon, json); laluan tidak boleh keluar daripada {code}assets/{/code}.
 
-Butiran lihat {link:templates-and-assets.md|Templat dan Aset}.
+Butiran lihat {link:templates-and-assets.nomen|Templat dan Aset}.
 
 :: Satu contoh lengkap
 

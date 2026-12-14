@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-קריטריון השיפוט לגיבוי הוא «ניתן לשחזור», לא «הקובץ קיים». בצעו תרגול לפחות פעם בחודש (ראו [גיבוי ושחזור](../integrate/backup-restore.md)).
+קריטריון השיפוט לגיבוי הוא «ניתן לשחזור», לא «הקובץ קיים». בצעו תרגול לפחות פעם בחודש (ראו [גיבוי ושחזור](../integrate/backup-restore.nomen)).
 
 ## חודשי
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-להליך המלא ולחריגים ראו [התקנה / שדרוג](../install.md) ו־ [תאימות ושדרוגים](../internals/compatibility.md).
+להליך המלא ולחריגים ראו [התקנה / שדרוג](../install.nomen) ו־ [תאימות ושדרוגים](../internals/compatibility.nomen).
 
 ## עניינים עונתיים
 

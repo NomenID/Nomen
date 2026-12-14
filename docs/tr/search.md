@@ -39,7 +39,7 @@ php bin/nomen plugins search:reindex            # 补新增
 php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ```
 
-`db` dizin oluşturma gerektirmez. `--fresh` bir pencereye sahiptir (önce temizle, sonra doldur); büyük siteler sıfır kesintiye nasıl ulaşır, [Arama arka uçları](integrate/search-backends.md) bölümüne bakın.
+`db` dizin oluşturma gerektirmez. `--fresh` bir pencereye sahiptir (önce temizle, sonra doldur); büyük siteler sıfır kesintiye nasıl ulaşır, [Arama arka uçları](integrate/search-backends.nomen) bölümüne bakın.
 
 ## Arayüz
 
@@ -51,4 +51,4 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 ## Ayrıntılar
 
-Yapılandırma öğeleri, önbellek, Çince sözcük bölümleme, yeniden oluşturma penceresi: [Resmî eklenti / Search](plugins/search.md) ve [Arama arka uçları](integrate/search-backends.md) bölümlerine bakın.
+Yapılandırma öğeleri, önbellek, Çince sözcük bölümleme, yeniden oluşturma penceresi: [Resmî eklenti / Search](plugins/search.nomen) ve [Arama arka uçları](integrate/search-backends.nomen) bölümlerine bakın.

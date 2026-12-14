@@ -3,7 +3,7 @@
 이메일은 두 가지 용도로 쓰입니다: {b}계정 관련{/b}(활성화, 복구, 2단계 인증 코드)과 {b}사이트 내 알림의 이메일 사본{/b}.
 SMTP가 설정되어 있지 않으면 둘 다 조용히 건너뜁니다——기능이 고장 나는 게 아니라 사용자가 받지 못할 뿐입니다.
 
-SMTP 설정 방법과 SPF/DKIM 설정 방법은 {link:integrate/smtp.md|이메일(SMTP)}을 참고하세요. 이 페이지에서는 사이트 내부의 이메일 및 알림 메커니즘을 설명합니다.
+SMTP 설정 방법과 SPF/DKIM 설정 방법은 {link:integrate/smtp.nomen|이메일(SMTP)}을 참고하세요. 이 페이지에서는 사이트 내부의 이메일 및 알림 메커니즘을 설명합니다.
 
 :: 이메일 템플릿
 
@@ -76,7 +76,7 @@ SMTP 설정 방법과 SPF/DKIM 설정 방법은 {link:integrate/smtp.md|이메�
 
 ::# {code}.env{/code} / {code}installed.php{/code}에서 {code}smtp.host{/code}가 비어 있지 않은지 확인하세요.
 ::# 오류 로그에서 {code}SMTP{/code} 또는 {code}mail{/code}을 검색해 연결 결과와 오류 코드를 확인하세요.
-::# {code}swaks{/code}로 명령줄에서 단독으로 한 번 테스트하세요(명령은 {link:integrate/smtp.md|SMTP}에 있습니다).
+::# {code}swaks{/code}로 명령줄에서 단독으로 한 번 테스트하세요(명령은 {link:integrate/smtp.nomen|SMTP}에 있습니다).
 ::# 수신처가 스팸함에 들어가나요? SPF / DKIM / DMARC를 확인하세요.
 
 {b}페이지에는 항상「발송 완료」가 표시됩니다{/b}, 실제로 발송되었는지와 무관하게——이메일 존재 여부를 「발송 성공 여부」로 탐지하는 것을 막기 위해서입니다.

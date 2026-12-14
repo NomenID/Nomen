@@ -130,7 +130,7 @@ Plugin-Stile sollen dem Hell-/Dunkel-Modus der Site folgen; schreibe keine feste
     border: 1px solid var(--color-border, #d0d7de);
 }
 ::end
-Der zweite Parameter von {code}var(){/code} ist der Fallback-Wert; er greift, wenn das Skin die Variable nicht definiert. Die vollständige Variablenliste siehe {link:../skin-dev/assets.md|Statische Ressourcen von Skins}.
+Der zweite Parameter von {code}var(){/code} ist der Fallback-Wert; er greift, wenn das Skin die Variable nicht definiert. Die vollständige Variablenliste siehe {link:../skin-dev/assets.nomen|Statische Ressourcen von Skins}.
 Markenfarben nur als Akzente – nicht flächig.
 
 :: Anderen Komponenten etwas hinzufügen

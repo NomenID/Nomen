@@ -26,7 +26,7 @@ Quản trị → "Phương thức đăng nhập" → Thêm mới:
 }
 ::end
 
-Ý nghĩa các trường: xem {link:integrate/oauth-provider.md|kết nối nhà cung cấp danh tính bên ngoài}.
+Ý nghĩa các trường: xem {link:integrate/oauth-provider.nomen|kết nối nhà cung cấp danh tính bên ngoài}.
 
 {b}URL callback là cố định{/b}: {code}https://你的站点/auth/<slug>/callback{/code}; URL này hiển thị theo thời gian thực trong biểu mẫu quản trị kèm nút sao chép.
 Khi điền vào trang quản trị của nhà cung cấp, phải khớp từng byte một.

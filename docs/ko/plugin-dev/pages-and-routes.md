@@ -167,7 +167,7 @@ Plugins::script('example', 'example.js');
 
 1. 라우트를 직접 등록해 파일을 내보내는 경우(권한 판단이 필요하거나 파일이 `assets/` 밖에 있을 때). 코어의 `/plugin-assets/`는 허용 목록에 있는 유형(css, js, 이미지, 폰트, json)만 내보내며, 경로는 `assets/` 밖으로 나갈 수 없습니다.
 
-자세한 내용은 [템플릿과 리소스](templates-and-assets.md)를 참조하세요.
+자세한 내용은 [템플릿과 리소스](templates-and-assets.nomen)를 참조하세요.
 
 ## 하나의 완전한 예제
 

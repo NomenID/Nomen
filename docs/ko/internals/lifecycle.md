@@ -81,7 +81,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | `admin.*` | `/api/admin/*`가 데이터를 반환하기 전 |
 | `meta.tags` | head 안의 meta 조립이 끝난 뒤 |
 
-전체 목록은 [훅 참조](../hooks/index.md)를 보라.
+전체 목록은 [훅 참조](../hooks/index.nomen)를 보라.
 
 ## 문제 조사 순서
 

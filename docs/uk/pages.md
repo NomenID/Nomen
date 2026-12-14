@@ -49,4 +49,4 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 
 ## Докладніше
 
-Список адрес, деталі імпорту, межа між шаблонами та скінами, обмеження можливостей Markdown: див. [Офіційний плагін / Pages](plugins/pages.md)
+Список адрес, деталі імпорту, межа між шаблонами та скінами, обмеження можливостей Markdown: див. [Офіційний плагін / Pages](plugins/pages.nomen)

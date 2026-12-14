@@ -88,7 +88,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | {code}meta.tags{/code} | หลังจาก meta ใน head ประกอบเสร็จ |
 ::end
 
-รายการทั้งหมดดู {link:../hooks/index.md|อ้างอิงฮุก}
+รายการทั้งหมดดู {link:../hooks/index.nomen|อ้างอิงฮุก}
 
 :: ลำดับการตรวจสอบปัญหา
 

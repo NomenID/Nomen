@@ -111,7 +111,7 @@ Kurtarma akışı bitince ({code}status = completed{/code}) kalkar. Takılıysa,
 
 ::# {code}smtp.host{/code} boş mu (boş = gönderim yok, ve {b}sayfa yine de başarı gösterir{/b}).
 ::# Hata loglarında {code}SMTP{/code} arayın.
-::# Komut satırından ayrı deneyin: {code}swaks ...{/code} (bkz. {link:../integrate/smtp.md|SMTP}).
+::# Komut satırından ayrı deneyin: {code}swaks ...{/code} (bkz. {link:../integrate/smtp.nomen|SMTP}).
 ::# Alıcının spam kutusu: SPF / DKIM / DMARC kontrol edin.
 
 :: İçerik değişti ama sayfa hâlâ eski

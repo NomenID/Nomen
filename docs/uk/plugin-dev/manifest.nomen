@@ -47,7 +47,7 @@
 | {code}requires.php{/code} | Масив | Потрібні розширення PHP; бракує одного — пропуск, наприклад {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | Об'єкт | PSR-4: префікс простору імен → каталог, відносно кореня плагіна |
 | {code}boot{/code} | Масив | {code}[клас, метод]{/code}, викликається один раз після всіх реєстрацій |
-| {code}hooks{/code} | Об'єкт | Ім'я події → колбек, див. {link:hooks.md|Хуки} |
+| {code}hooks{/code} | Об'єкт | Ім'я події → колбек, див. {link:hooks.nomen|Хуки} |
 | {code}nomenCode{/code} | Об'єкт | Реєстрація тегів / функцій / директив NomenCode у маніфесті |
 | {code}provides{/code} | Об'єкт | Хуки, які ви самі викликатимете → опис; повинні починатися зі слага плагіна плюс крапка; див. {link:hooks.md#власні-хуки|Власні хуки} |
 | {code}specialPages{/code} | Об'єкт | Сторінки {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@
 ::* {code}access{/code} буває лише {code}public{/code} та {code}admin{/code}. {code}admin{/code} вимагає увійшовшого адміністратора; інакше 302 на сторінку входу або 403.
 ::* {code}handler{/code} повертає рядок HTML; ядро поміщає його в оболонку службової сторінки ({code}templates/special.php{/code}).
 
-Деталі в {link:pages-and-routes.md|Сторінки та маршрути}.
+Деталі в {link:pages-and-routes.nomen|Сторінки та маршрути}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@
 ::* {code}group{/code} — ім'я групи в бічній панелі; без нього сторінка лежить пласко поруч зі сторінками ядра.
 ::* Чим менше {code}order{/code}, тим раніше вона з'являється.
 
-Деталі в {link:admin-pages.md|Адмін-сторінки}.
+Деталі в {link:admin-pages.nomen|Адмін-сторінки}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ::end
 
-{code}message{/code} пишеться як вихідна англійська фраза і проходить через {code}t(){/code} перед рендерингом; для перекладу скопіюйте всю фразу (включно з синтаксисом {code}{}{/code}) у власний {code}i18n/<мова>.json{/code} плагіна. Синтаксис — у {link:../nomencode.md|NomenCode}.
+{code}message{/code} пишеться як вихідна англійська фраза і проходить через {code}t(){/code} перед рендерингом; для перекладу скопіюйте всю фразу (включно з синтаксисом {code}{}{/code}) у власний {code}i18n/<мова>.json{/code} плагіна. Синтаксис — у {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:арг|арг}{/code}, колбек {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, значення як в опціях {code}NomenCode::registerDirective(){/code}; для використання без обгортки напишіть {code}"bare": true{/code}.
 ::* Колбек, що повертає рядок, екранується як звичайний текст; повернення {code}['html' => ...]{/code} виводиться як є.
-::* Можна також викликати {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} прямо в {code}boot{/code}; ефект той самий. Синтаксис — у {link:../nomencode.md|NomenCode}.
+::* Можна також викликати {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} прямо в {code}boot{/code}; ефект той самий. Синтаксис — у {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* Порядок: міграції → {code}install{/code} (лише вперше) → {code}enable{/code}. {code}enable{/code} отримує аргумент, що повідомляє, чи це перше встановлення.
 ::* {code}upgrade($from, $to){/code} викликається лише при зміні версії маніфесту; {code}$purge{/code} у {code}uninstall($purge){/code} означає, що власник сайту запросив очищення конфігурації сайту.
 ::* Виняток у колбеку перериває ввімкнення / вимкнення; список {code}enabled{/code} не записується.
-::* Деталі та спосіб відкату — у {link:lifecycle.md|Життєвий цикл}.
+::* Деталі та спосіб відкату — у {link:lifecycle.nomen|Життєвий цикл}.
 
 :: Поширені помилки
 

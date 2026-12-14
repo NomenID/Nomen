@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# Registrar tu propia ruta para servir archivos (cuando se necesita comprobar permisos, o cuando el archivo no está en {code}assets/{/code}). El {code}/plugin-assets/{/code} del núcleo solo sirve tipos de la lista blanca
    (css, js, imágenes, fuentes, json), y la ruta no puede salir de {code}assets/{/code}.
 
-Los detalles están en {link:templates-and-assets.md|Plantillas y recursos}.
+Los detalles están en {link:templates-and-assets.nomen|Plantillas y recursos}.
 
 :: Un ejemplo completo
 

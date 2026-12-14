@@ -20,7 +20,7 @@
 
 Páginas de plugins são registradas por `adminPages` ou `Admin::page()`; o texto do menu e o grupo são fornecidos pelo plugin.
 
-O menu só aparece quando a capacidade correspondente existe (sem `users.manage`, por exemplo, não se vê "Usuários"), mas o bloqueio de verdade está na API: cada `/api/admin/*` tem seu próprio middleware `can:<能力>`. Veja [Modelo de permissões](internals/permissions.md) para detalhes.
+O menu só aparece quando a capacidade correspondente existe (sem `users.manage`, por exemplo, não se vê "Usuários"), mas o bloqueio de verdade está na API: cada `/api/admin/*` tem seu próprio middleware `can:<能力>`. Veja [Modelo de permissões](internals/permissions.nomen) para detalhes.
 
 ## Página de permissões
 
@@ -75,7 +75,7 @@ As mudanças valem na hora (gravadas em `site_settings`; a próxima requisição
 
 A página de análise mostra os dados preenchidos pelo usuário, as provas, o resultado da comparação com o banco e os fatores disponíveis na conta. Após a aprovação, um link de uso único é enviado.
 
-Detalhes em [Recuperação de conta](recovery.md).
+Detalhes em [Recuperação de conta](recovery.nomen).
 
 ## Pontos cegos
 

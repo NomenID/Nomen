@@ -75,7 +75,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 :: הוספת מודולים משלכם
 
-ראו {link:plugin-dev/api.md|פיתוח תוספים / API של האתר}.
+ראו {link:plugin-dev/api.nomen|פיתוח תוספים / API של האתר}.
 
 :: באתרים ללא שכתב URL
 
@@ -115,7 +115,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 {code}priority{/code} הוא {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. כללי העדכון האוטומטי נמצאים ב־
-{link:ops/auto-update.md|עדכון אוטומטי}.
+{link:ops/auto-update.nomen|עדכון אוטומטי}.
 
 :: מלכודות
 

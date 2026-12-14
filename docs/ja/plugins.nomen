@@ -25,13 +25,13 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::* 同梱されないもの：{code}quick-central-login{/code}、{code}site-notice{/code}。自分で clone する。
 ::* どれも独立したリポジトリで、Apache-2.0、コアのバージョン周期とは無関係。
 
-一覧は {link:plugins/index.md|公式プラグイン} を参照してください。
+一覧は {link:plugins/index.nomen|公式プラグイン} を参照してください。
 
 :: コアは汎用のまま
 
 Nomen のコアには、すべてのサイトが使うものだけを置きます。特定のサイト固有のフロー、ページ、ログイン方式、検証コンポーネントは、コアを変更するのではなくプラグインとして作るべきです。そうしないと、そのサイトはアップグレードのたびにフォークを保守しなければなりません。ファーストパーティのサイトも同じルールです。コアは上流の依存関係であり、
 サイトのカスタマイズは {code}plugins/{/code} に置きます。ログイン / 登録 / 二段階認証ページのフロントエンド拡張ポイントは
-{link:plugin-dev/ui-slots.md|フロントエンドスロット} を参照してください。
+{link:plugin-dev/ui-slots.nomen|フロントエンドスロット} を参照してください。
 
 :: 設定ファイルの置き場所
 
@@ -50,19 +50,19 @@ Nomen のコアには、すべてのサイトが使うものだけを置きま�
 ::table
 | テーマ | ドキュメント |
 | --- | --- |
-| ディレクトリ、マニフェスト、最初の変更 | {link:plugin-dev/index.md|プラグインを書く} |
-| マニフェストの各フィールド | {link:plugin-dev/manifest.md|マニフェストのフィールド} |
-| フック | {link:plugin-dev/hooks.md|フック} |
-| ページとルート | {link:plugin-dev/pages-and-routes.md|ページとルート} |
-| 管理ページ | {link:plugin-dev/admin-pages.md|管理ページ} |
-| テンプレートとリソース | {link:plugin-dev/templates-and-assets.md|テンプレートとリソース} |
-| テーブルとコマンド | {link:plugin-dev/migrations.md|マイグレーションとコマンド} |
-| サイト API | {link:plugin-dev/api.md|サイト API} |
-| 多言語 | {link:plugin-dev/i18n.md|多言語} |
-| リリース | {link:plugin-dev/release.md|プラグインを公開する} |
+| ディレクトリ、マニフェスト、最初の変更 | {link:plugin-dev/index.nomen|プラグインを書く} |
+| マニフェストの各フィールド | {link:plugin-dev/manifest.nomen|マニフェストのフィールド} |
+| フック | {link:plugin-dev/hooks.nomen|フック} |
+| ページとルート | {link:plugin-dev/pages-and-routes.nomen|ページとルート} |
+| 管理ページ | {link:plugin-dev/admin-pages.nomen|管理ページ} |
+| テンプレートとリソース | {link:plugin-dev/templates-and-assets.nomen|テンプレートとリソース} |
+| テーブルとコマンド | {link:plugin-dev/migrations.nomen|マイグレーションとコマンド} |
+| サイト API | {link:plugin-dev/api.nomen|サイト API} |
+| 多言語 | {link:plugin-dev/i18n.nomen|多言語} |
+| リリース | {link:plugin-dev/release.nomen|プラグインを公開する} |
 ::end
 
-フックの完全な一覧は {link:hooks/index.md|フックリファレンス} にあります（これは生成されたもので、コードからフックを削除してドキュメントが追いつかないと CI がエラーを出します）。
+フックの完全な一覧は {link:hooks/index.nomen|フックリファレンス} にあります（これは生成されたもので、コードからフックを削除してドキュメントが追いつかないと CI がエラーを出します）。
 
 :: やってはいけないこと
 

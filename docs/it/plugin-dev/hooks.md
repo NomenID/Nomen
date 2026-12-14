@@ -439,7 +439,7 @@ Funziona in entrambe le direzioni: attivando il nuovo nome i vecchi listener gir
 
 ## Tutti gli hook
 
-L'elenco completo raggruppato per dominio (tipi, argomenti, tempistiche, file che li attivano) è in [Riferimento agli hook](../hooks/index.md). Quella è generata: quando un hook viene rimosso dal codice e la documentazione non lo segue, CI segnala un errore.
+L'elenco completo raggruppato per dominio (tipi, argomenti, tempistiche, file che li attivano) è in [Riferimento agli hook](../hooks/index.nomen). Quella è generata: quando un hook viene rimosso dal codice e la documentazione non lo segue, CI segnala un errore.
 
 ## Debug
 

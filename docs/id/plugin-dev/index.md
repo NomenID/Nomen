@@ -98,7 +98,7 @@ Jadi menambah satu teks berarti dua hal: tulis `t('English sentence.')` di kode,
 
 ## 7. Hal yang tidak boleh dilakukan
 
-- **Jangan ALTER tabel inti.** Struktur tabel inti bukan API plugin dan berubah saat upgrade. Untuk menyimpan data, gunakan tabel milik plugin sendiri (lihat [Migrasi dan perintah](migrations.md)).
+- **Jangan ALTER tabel inti.** Struktur tabel inti bukan API plugin dan berubah saat upgrade. Untuk menyimpan data, gunakan tabel milik plugin sendiri (lihat [Migrasi dan perintah](migrations.nomen)).
 - **Jangan memasukkan `vendor/` ke direktori plugin.** Pasang dependensi di akar proyek; plugin langsung memakai autoloader.
 - **Jangan menulis rahasia, Token, atau kata sandi ke `ActivityLog` atau isi notifikasi.** Area admin dan ekspor CSV sama-sama akan membawanya keluar.
 - **Plugin berjalan dengan PHP berhak penuh**, setara dengan kode situs. Hanya pasang plugin yang tepercaya.
@@ -107,15 +107,15 @@ Jadi menambah satu teks berarti dua hal: tulis `t('English sentence.')` di kode,
 
 | Ingin melihat | Ke mana |
 | --- | --- |
-| Setiap kolom `plugin.json` | [Kolom manifes](manifest.md) |
-| Menulis deskripsi, mendaftarkan sintaks | [NomenCode](../nomencode.md) |
-| Memasang hook untuk mengubah perilaku | [Hook](hooks.md) |
-| Menambah halaman, rute, dan pintu masuk publik | [Halaman dan rute](pages-and-routes.md) |
-| Menambah halaman admin | [Halaman admin](admin-pages.md) |
-| Menempelkan UI ke halaman front-end | [Slot front-end](ui-slots.md) |
-| Templat dan aset statis | [Templat dan aset](templates-and-assets.md) |
-| Membuat tabel, menjalankan migrasi, mendaftarkan perintah | [Migrasi dan perintah](migrations.md) |
-| Mengaktifkan, menonaktifkan, mencopot, mengupgrade | [Siklus hidup](lifecycle.md) |
-| Menambah modul ke `/nomen-api` | [API situs](api.md) |
-| Multibahasa | [Multibahasa](i18n.md) |
-| Rilis | [Rilis](release.md) |
+| Setiap kolom `plugin.json` | [Kolom manifes](manifest.nomen) |
+| Menulis deskripsi, mendaftarkan sintaks | [NomenCode](../nomencode.nomen) |
+| Memasang hook untuk mengubah perilaku | [Hook](hooks.nomen) |
+| Menambah halaman, rute, dan pintu masuk publik | [Halaman dan rute](pages-and-routes.nomen) |
+| Menambah halaman admin | [Halaman admin](admin-pages.nomen) |
+| Menempelkan UI ke halaman front-end | [Slot front-end](ui-slots.nomen) |
+| Templat dan aset statis | [Templat dan aset](templates-and-assets.nomen) |
+| Membuat tabel, menjalankan migrasi, mendaftarkan perintah | [Migrasi dan perintah](migrations.nomen) |
+| Mengaktifkan, menonaktifkan, mencopot, mengupgrade | [Siklus hidup](lifecycle.nomen) |
+| Menambah modul ke `/nomen-api` | [API situs](api.nomen) |
+| Multibahasa | [Multibahasa](i18n.nomen) |
+| Rilis | [Rilis](release.nomen) |

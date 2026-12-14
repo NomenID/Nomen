@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# 自分でルートを登録してファイルを配信する場合（権限チェックが必要なとき、またはファイルが {code}assets/{/code} の外にあるとき）。コアの
     {code}/plugin-assets/{/code} はホワイトリストの種類（css、js、画像、フォント、json）だけを配信し、パスは {code}assets/{/code} の外に出せません。
 
-詳細は {link:templates-and-assets.md|テンプレートとリソース} を参照してください。
+詳細は {link:templates-and-assets.nomen|テンプレートとリソース} を参照してください。
 
 :: 完全な例
 

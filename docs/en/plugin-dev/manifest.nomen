@@ -46,7 +46,7 @@ The skeleton's manifest:
 | {code}requires.php{/code} | Array | Required PHP extensions; missing one skips the plugin, e.g. {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | Object | PSR-4: namespace prefix → directory, relative to the plugin root |
 | {code}boot{/code} | Array | {code}[class, method]{/code}, called once after all registrations |
-| {code}hooks{/code} | Object | Event name → callback, see {link:hooks.md|Hooks} |
+| {code}hooks{/code} | Object | Event name → callback, see {link:hooks.nomen|Hooks} |
 | {code}nomenCode{/code} | Object | Register NomenCode tags / functions / directives in the manifest |
 | {code}provides{/code} | Object | Hooks you will fire → description; must start with the plugin slug plus a dot; see {link:hooks.md#hooks-of-your-own|Your own hooks} |
 | {code}specialPages{/code} | Object | {code}/special/<slug>{/code} pages |
@@ -115,7 +115,7 @@ Not right for: database queries, sending mail, writing logs. {code}boot{/code} r
 ::* {code}access{/code} is only {code}public{/code} or {code}admin{/code}. {code}admin{/code} requires a signed-in administrator; otherwise it's a 302 to the sign-in page or a 403.
 ::* {code}handler{/code} returns an HTML string; the core puts it inside the special-page shell ({code}templates/special.php{/code}).
 
-Details in {link:pages-and-routes.md|Pages and routes}.
+Details in {link:pages-and-routes.nomen|Pages and routes}.
 
 :: adminPages
 
@@ -136,7 +136,7 @@ Details in {link:pages-and-routes.md|Pages and routes}.
 ::* {code}group{/code} is the sidebar group name; omit it to keep the page flat alongside core pages.
 ::* A smaller {code}order{/code} appears earlier.
 
-Details in {link:admin-pages.md|Admin pages}.
+Details in {link:admin-pages.nomen|Admin pages}.
 
 :: mounts
 
@@ -192,7 +192,7 @@ Optional, a piece of NomenCode explaining why these plugins are needed. The admi
 }
 ::end
 
-{code}message{/code} is written as an English source sentence and passes {code}t(){/code} before rendering; to translate it, copy the whole sentence (including the {code}{}{/code} syntax) into the plugin's own {code}i18n/<language>.json{/code}. See {link:../nomencode.md|NomenCode} for the syntax.
+{code}message{/code} is written as an English source sentence and passes {code}t(){/code} before rendering; to translate it, copy the whole sentence (including the {code}{}{/code} syntax) into the plugin's own {code}i18n/<language>.json{/code}. See {link:../nomencode.nomen|NomenCode} for the syntax.
 
 :: nomenCode
 
@@ -216,7 +216,7 @@ A plugin can register its own NomenCode syntax without touching the core. Once i
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:arg|arg}{/code}, callback {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, values same as {code}NomenCode::registerDirective(){/code} options; write {code}"bare": true{/code} to allow bare use.
 ::* A callback returning a string has it escaped as plain text; returning {code}['html' => ...]{/code} outputs it verbatim.
-::* You can also call {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} directly in {code}boot{/code}; same effect. See {link:../nomencode.md|NomenCode} for the syntax.
+::* You can also call {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} directly in {code}boot{/code}; same effect. See {link:../nomencode.nomen|NomenCode} for the syntax.
 
 :: permissions
 
@@ -345,7 +345,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* Order: migrations → {code}install{/code} (first time only) → {code}enable{/code}. {code}enable{/code} receives an argument telling whether it's the first install.
 ::* {code}upgrade($from, $to){/code} is only called when the manifest version changed; {code}uninstall($purge){/code}'s {code}$purge{/code} means the site owner asked to clear the site config.
 ::* An exception in a callback aborts the enable / disable; the {code}enabled{/code} list isn't written.
-::* Details and rollback in {link:lifecycle.md|Lifecycle}.
+::* Details and rollback in {link:lifecycle.nomen|Lifecycle}.
 
 :: Common mistakes
 

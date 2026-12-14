@@ -1,6 +1,6 @@
 <h1>Política de seguridad</h1>
 
-Esta página trata sobre qué ajustes de fábrica están relacionados con la seguridad y no deben tocarse. Los aspectos de despliegue (nginx, permisos, copias de seguridad) están en [proxy inverso](integrate/reverse-proxy.md) y [copia de seguridad y restauración](integrate/backup-restore.md).
+Esta página trata sobre qué ajustes de fábrica están relacionados con la seguridad y no deben tocarse. Los aspectos de despliegue (nginx, permisos, copias de seguridad) están en [proxy inverso](integrate/reverse-proxy.nomen) y [copia de seguridad y restauración](integrate/backup-restore.nomen).
 
 ## Hash de contraseñas
 

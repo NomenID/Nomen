@@ -69,7 +69,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 - Mỗi mã chỉ dùng được một lần; sau khi dùng sẽ ghi `used_at`.
 - Cả tạo và xóa đều yêu cầu nhập mật khẩu; ở chế độ khôi phục tài khoản thì bỏ qua (mật khẩu cũ đúng là vấn đề).
 
-Mã khôi phục**chỉ là yếu tố thứ hai khi đăng nhập**, không phải cách khôi phục tài khoản. Khi không vào được tài khoản, hãy dùng [Khôi phục tài khoản](recovery.md).
+Mã khôi phục**chỉ là yếu tố thứ hai khi đăng nhập**, không phải cách khôi phục tài khoản. Khi không vào được tài khoản, hãy dùng [Khôi phục tài khoản](recovery.nomen).
 
 ## Phiên chờ xác minh
 

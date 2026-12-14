@@ -439,7 +439,7 @@ Les deux directions fonctionnent : quand le nouveau nom est déclenché, les anc
 
 ## Tous les hooks
 
-La liste complète, groupée par domaine (types, paramètres, moments, fichiers déclencheurs), se trouve dans [la référence des hooks](../hooks/index.md). Ce document est généré ; si un hook est supprimé dans le code sans que la documentation suive, la CI signalera une erreur.
+La liste complète, groupée par domaine (types, paramètres, moments, fichiers déclencheurs), se trouve dans [la référence des hooks](../hooks/index.nomen). Ce document est généré ; si un hook est supprimé dans le code sans que la documentation suive, la CI signalera une erreur.
 
 ## Débogage
 

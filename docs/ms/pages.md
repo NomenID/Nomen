@@ -49,4 +49,4 @@ Dua jadual yang dicipta sendiri oleh plugin (`CREATE TABLE IF NOT EXISTS`, tanpa
 
 ## Penerangan terperinci
 
-Senarai alamat, butiran import, sempadan antara templat dan kulit, serta had keupayaan Markdown: lihat [Plugin rasmi / Pages](plugins/pages.md)。
+Senarai alamat, butiran import, sempadan antara templat dan kulit, serta had keupayaan Markdown: lihat [Plugin rasmi / Pages](plugins/pages.nomen)。

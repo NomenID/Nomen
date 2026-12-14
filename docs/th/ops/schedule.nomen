@@ -24,9 +24,9 @@ BaoTa: งานกำหนดเวลา → Shell Script → ทุก 1 น
 :: งานมาจากไหน
 
 ::* แกนกลาง: {code}core.tick{/code} ทุกนาที ตัวมันเองไม่ทำอะไรเลย — {code}last_run_at{/code} ของมันคือสัญญาณสุขภาพของ cron
-::* แกนกลาง: {code}update.check{/code} ถูกเรียกทุกชั่วโมง แต่จะตรวจจริงหรือไม่ขึ้นอยู่กับ {link:auto-update.md|การอัปเดตอัตโนมัติ} และ
+::* แกนกลาง: {code}update.check{/code} ถูกเรียกทุกชั่วโมง แต่จะตรวจจริงหรือไม่ขึ้นอยู่กับ {link:auto-update.nomen|การอัปเดตอัตโนมัติ} และ
   {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}); เมื่อปิดสวิตช์ในแผงหลังบ้าน จะตรวจเท่านั้นไม่ติดตั้ง
-::* ปลั๊กอิน: ลงทะเบียนฮุก {code}schedule.tasks{/code} ดู {link:../hooks/index.md|เอกสารอ้างอิงฮุก}
+::* ปลั๊กอิน: ลงทะเบียนฮุก {code}schedule.tasks{/code} ดู {link:../hooks/index.nomen|เอกสารอ้างอิงฮุก}
 
 id ของงานมีจุด ({code}pages.sitemap{/code}); สำหรับ id เดียวกัน งานที่ลงทะเบียนก่อนจะทำงาน และงานของแกนกลางไม่ถูกปลั๊กอินแย่ง
 
@@ -55,5 +55,5 @@ php bin/nomen schedule list
 
 :: ความสัมพันธ์กับคิวอีเมล
 
-การส่งจดหมายแจ้งเตือนที่ค้างอยู่ยังคงเป็นหน้าที่ของโปรเซสประจำ {code}scripts/mail-drain.php{/code} (ดูหัวข้อ "อีเมล" ใน {link:../install.md|เอกสารการติดตั้ง})
+การส่งจดหมายแจ้งเตือนที่ค้างอยู่ยังคงเป็นหน้าที่ของโปรเซสประจำ {code}scripts/mail-drain.php{/code} (ดูหัวข้อ "อีเมล" ใน {link:../install.nomen|เอกสารการติดตั้ง})
 และไม่อยู่ในตัวจัดกำหนดเวลานี้

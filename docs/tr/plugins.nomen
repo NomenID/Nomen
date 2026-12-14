@@ -25,14 +25,14 @@ Yükleme hatası {b}sitede hata verdirmez{/b}, yalnızca {code}error_log{/code} 
 ::* Paketle gelmeyenler: {code}quick-central-login{/code}, {code}site-notice{/code} — kendiniz clone edin.
 ::* Her biri ayrı bir depodur, Apache-2.0, çekirdek sürüm ritmiyle ilgisi yoktur.
 
-Liste şurada: {link:plugins/index.md|Resmî eklentiler}.
+Liste şurada: {link:plugins/index.nomen|Resmî eklentiler}.
 
 :: Çekirdek genel kalır
 
 Nomen çekirdeği yalnızca tüm sitelerin kullandığı şeyleri içerir. Bir siteye özgü akışlar, sayfalar, giriş yöntemleri ve doğrulama bileşenleri, çekirdeği değiştirmek yerine eklenti yapılmalıdır —
 aksi halde o site her güncellemede bir çatal (fork) bakımı yapmak zorunda kalır. Birinci taraf siteler de aynı kurala uyar: çekirdek yukarı akış bir bağımlılıktır,
 site özelleştirmesi {code}plugins/{/code} içinde durur. Giriş / kayıt / iki aşamalı doğrulama sayfalarının ön uç genişletme noktaları için bkz.
-{link:plugin-dev/ui-slots.md|Ön uç yuvaları}.
+{link:plugin-dev/ui-slots.nomen|Ön uç yuvaları}.
 
 :: Yapılandırma dosyaları nerede
 
@@ -51,19 +51,19 @@ Okurken varsayılan değerlerle birleştirilir; dosya yoksa varsayılan değerle
 ::table
 | Konu | Belge |
 | --- | --- |
-| Dizin, manifest, ilk değişiklik | {link:plugin-dev/index.md|Eklenti yazmak} |
-| Manifestin her alanı | {link:plugin-dev/manifest.md|Manifest alanları} |
-| Kancalar | {link:plugin-dev/hooks.md|Kancalar} |
-| Sayfalar ve rotalar | {link:plugin-dev/pages-and-routes.md|Sayfalar ve rotalar} |
-| Yönetim paneli sayfaları | {link:plugin-dev/admin-pages.md|Yönetim paneli sayfaları} |
-| Şablonlar ve kaynaklar | {link:plugin-dev/templates-and-assets.md|Şablonlar ve kaynaklar} |
-| Tablo oluşturma ve komutlar | {link:plugin-dev/migrations.md|Geçişler ve komutlar} |
-| Site API'si | {link:plugin-dev/api.md|Site API'si} |
-| Çok dillilik | {link:plugin-dev/i18n.md|Çok dillilik} |
-| Sürüm yayınlama | {link:plugin-dev/release.md|Eklenti yayınlamak} |
+| Dizin, manifest, ilk değişiklik | {link:plugin-dev/index.nomen|Eklenti yazmak} |
+| Manifestin her alanı | {link:plugin-dev/manifest.nomen|Manifest alanları} |
+| Kancalar | {link:plugin-dev/hooks.nomen|Kancalar} |
+| Sayfalar ve rotalar | {link:plugin-dev/pages-and-routes.nomen|Sayfalar ve rotalar} |
+| Yönetim paneli sayfaları | {link:plugin-dev/admin-pages.nomen|Yönetim paneli sayfaları} |
+| Şablonlar ve kaynaklar | {link:plugin-dev/templates-and-assets.nomen|Şablonlar ve kaynaklar} |
+| Tablo oluşturma ve komutlar | {link:plugin-dev/migrations.nomen|Geçişler ve komutlar} |
+| Site API'si | {link:plugin-dev/api.nomen|Site API'si} |
+| Çok dillilik | {link:plugin-dev/i18n.nomen|Çok dillilik} |
+| Sürüm yayınlama | {link:plugin-dev/release.nomen|Eklenti yayınlamak} |
 ::end
 
-Kancaların tam listesi {link:hooks/index.md|Kanca başvurusu} içindedir (bu belge üretilir; kodda bir kanca silinip belge güncellenmezse CI hata verir).
+Kancaların tam listesi {link:hooks/index.nomen|Kanca başvurusu} içindedir (bu belge üretilir; kodda bir kanca silinip belge güncellenmezse CI hata verir).
 
 :: Yapılmaması gerekenler
 

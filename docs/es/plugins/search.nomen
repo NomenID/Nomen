@@ -25,7 +25,7 @@ Sin el plugin Pages no encuentra nada (lo que busca es la tabla {code}pages{/cod
 }
 ::end
 
-La configuración completa para cambiar a un motor externo está en {link:../integrate/search-backends.md|backends de búsqueda}.
+La configuración completa para cambiar a un motor externo está en {link:../integrate/search-backends.nomen|backends de búsqueda}.
 
 :: Rutas que abre
 
@@ -71,7 +71,7 @@ lo refleja en un máximo de 5 minutos. Poner {code}0{/code} desactiva la caché.
 ::* {b}Segmentación del chino{/b}: el motor de base de datos es {code}LIKE{/code} y empareja el chino literalmente, sin necesidad de segmentación; con Meilisearch hay que elegir el tokenizador correcto para chino,
    o los resultados empeoran.
 ::* {b}{code}--fresh{/code} deja un hueco{/b}: primero vacía y luego rellena; durante ese intervalo la búsqueda está vacía. Si un sitio grande necesita cero interrupciones, no uses {code}--fresh{/code};
-  consulta el método de intercambio de índices en {link:../integrate/search-backends.md|backends de búsqueda}.
+  consulta el método de intercambio de índices en {link:../integrate/search-backends.nomen|backends de búsqueda}.
 ::* {b}La página de búsqueda hay que añadirla a la navegación uno mismo{/b}. El plugin no pone una entrada en la navegación principal; añádela con el hook {code}nav.items{/code}, o simplemente déjala fuera del menú del panel.
 
 :: Lista de verificación

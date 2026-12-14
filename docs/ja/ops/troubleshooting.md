@@ -101,7 +101,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 1. `smtp.host` が空ではないか（空 = 送信しない。しかも**ページは成功と表示する**）。
 1. エラーログで `SMTP` を検索。
-1. コマンドラインで単独テスト：`swaks ...`（[SMTP](../integrate/smtp.md) を参照）。
+1. コマンドラインで単独テスト：`swaks ...`（[SMTP](../integrate/smtp.nomen) を参照）。
 1. 受信側のスパムフォルダ：SPF / DKIM / DMARC を確認。
 
 ## 内容を変えたのにページが古いまま

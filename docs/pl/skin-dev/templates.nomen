@@ -30,7 +30,7 @@ Dzięki temu {b}szablony wtyczek też mogą uzyskać spójny wygląd dzięki sk�
 | Cztery strony odzyskiwania konta | {code}templates/recovery*.php{/code} | Cztery strony to jedna grupa; zmieniasz jedną, zmieniasz wszystkie |
 ::end
 
-Których zmiennych może używać każdy szablon, sprawdź w {link:../templates/index.md|referencji szablonów} — ten dokument jest generowany ze wszystkich miejsc wywołania {code}Response::view(){/code} i jest bardziej wiarygodny niż lista pisana ręcznie.
+Których zmiennych może używać każdy szablon, sprawdź w {link:../templates/index.nomen|referencji szablonów} — ten dokument jest generowany ze wszystkich miejsc wywołania {code}Response::view(){/code} i jest bardziej wiarygodny niż lista pisana ręcznie.
 
 :: Zmienne pochodzą od wywołującego
 
@@ -57,7 +57,7 @@ Layouty ({code}layouts/{/code}) odpowiadają za powłokę, szablony ({code}templ
 
 ::* Zmieniasz tylko nagłówek/stopkę → ruszasz layout
 ::* Zmieniasz tylko wnętrze jednej strony → ruszasz szablon
-::* Zmieniasz kolorystykę → ruszasz zmienne CSS (zobacz {link:assets.md|Zasoby statyczne})
+::* Zmieniasz kolorystykę → ruszasz zmienne CSS (zobacz {link:assets.nomen|Zasoby statyczne})
 
 Skopiowanie całego HTML strony do szablonu i zostawienie layoutowi tylko {code}$content{/code} też zadziała, ale wtedy gdy rdzeń zaktualizuje layout (np. doda nowy meta), zostaniesz w tyle. {b}Jeśli możesz zmienić tylko layout, nie kopiuj szablonu.{/b}
 

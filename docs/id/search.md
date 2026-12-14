@@ -39,7 +39,7 @@ php bin/nomen plugins search:reindex            # 补新增
 php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ```
 
-`db` tidak perlu membangun indeks. `--fresh` punya jendela (bersihkan dulu, lalu isi); bagaimana situs besar mencapai nol gangguan, lihat [Backend pencarian](integrate/search-backends.md).
+`db` tidak perlu membangun indeks. `--fresh` punya jendela (bersihkan dulu, lalu isi); bagaimana situs besar mencapai nol gangguan, lihat [Backend pencarian](integrate/search-backends.nomen).
 
 ## Antarmuka
 
@@ -51,4 +51,4 @@ Mengembalikan `total`, `engine`, `results` dari `query.search` (`slug` / `title`
 
 ## Detail
 
-Item konfigurasi, cache, pemisahan kata bahasa Mandarin, jendela pembangunan ulang: lihat [Plugin resmi / Search](plugins/search.md) dan [Backend pencarian](integrate/search-backends.md).
+Item konfigurasi, cache, pemisahan kata bahasa Mandarin, jendela pembangunan ulang: lihat [Plugin resmi / Search](plugins/search.nomen) dan [Backend pencarian](integrate/search-backends.nomen).

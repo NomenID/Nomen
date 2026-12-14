@@ -87,7 +87,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | {code}meta.tags{/code} | head में meta इकट्ठा हो जाने के बाद |
 ::end
 
-पूरी सूची के लिए देखें {link:../hooks/index.md|हुक संदर्भ}।
+पूरी सूची के लिए देखें {link:../hooks/index.nomen|हुक संदर्भ}।
 
 :: समस्या जाँचने का क्रम
 

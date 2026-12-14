@@ -439,7 +439,7 @@ Berlaku dua arah: saat nama baru dipicu, pendengar lama tetap berjalan; saat nam
 
 ## Semua hook
 
-Daftar lengkap yang dikelompokkan per domain (tipe, parameter, waktu, file pemicu) ada di [Referensi hook](../hooks/index.md). Itu dibuat otomatis; jika hook dihapus dari kode tetapi dokumen tidak mengikutinya, CI akan melaporkan error.
+Daftar lengkap yang dikelompokkan per domain (tipe, parameter, waktu, file pemicu) ada di [Referensi hook](../hooks/index.nomen). Itu dibuat otomatis; jika hook dihapus dari kode tetapi dokumen tidak mengikutinya, CI akan melaporkan error.
 
 ## Debugging
 

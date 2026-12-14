@@ -133,7 +133,7 @@ return [
 
 :: config/*.php
 
-每個檔案一頁的逐項說明在 {link:config/index.md|設定參考}。這裡只說怎麼改：
+每個檔案一頁的逐項說明在 {link:config/index.nomen|設定參考}。這裡只說怎麼改：
 
 ::code php
 // config/brand.php：改預設值

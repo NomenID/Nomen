@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-Ohne Pretty-URLs vor Ort lautet der Pfad `/index.php?page=nomen-api&action=...` (siehe [Modus ohne Pretty-URLs](../config.md)).
+Ohne Pretty-URLs vor Ort lautet der Pfad `/index.php?page=nomen-api&action=...` (siehe [Modus ohne Pretty-URLs](../config.nomen)).
 
 ## Checkliste
 

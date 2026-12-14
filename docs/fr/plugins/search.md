@@ -25,7 +25,7 @@ Sans le plugin Pages, il ne trouve rien (il recherche dans la table `pages`).
 }
 ```
 
-La configuration complète pour passer à un moteur externe se trouve dans [backends de recherche](../integrate/search-backends.md).
+La configuration complète pour passer à un moteur externe se trouve dans [backends de recherche](../integrate/search-backends.nomen).
 
 ## Routes ouvertes
 
@@ -63,7 +63,7 @@ Les résultats sont mis en cache pendant `cache_ttl` secondes selon « moteur + 
 
 - **Les brouillons ne sont pas indexés**. Seules les pages `published` sont envoyées, donc il est normal que le contenu fraîchement écrit ne soit pas trouvé.
 - **Segmentation du chinois** : le moteur de base de données est `LIKE`, il correspond au chinois au sens littéral, sans segmentation nécessaire ; avec Meilisearch, il faut choisir le bon tokenizer pour le chinois, sinon le résultat est pire.
-- **`--fresh` laisse un vide** : il vide d'abord, puis remplit ; pendant ce temps, la recherche est vide. Si un gros site exige zéro interruption, n'utilisez pas `--fresh` ; voir la méthode d'échange d'index dans [backends de recherche](../integrate/search-backends.md).
+- **`--fresh` laisse un vide** : il vide d'abord, puis remplit ; pendant ce temps, la recherche est vide. Si un gros site exige zéro interruption, n'utilisez pas `--fresh` ; voir la méthode d'échange d'index dans [backends de recherche](../integrate/search-backends.nomen).
 - **Il faut ajouter la page de recherche à la navigation soi-même**. Le plugin n'insère pas d'entrée dans la navigation principale ; ajoutez-en une avec le hook `nav.items`, ou laissez-la simplement hors du menu du panneau.
 
 ## Liste de contrôle

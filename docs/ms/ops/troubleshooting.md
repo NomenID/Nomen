@@ -101,7 +101,7 @@ Akan terbuka setelah alur pemulihan selesai (`status = completed`). Jika terseka
 
 1. Semak `smtp.host` kosong atau tidak (kosong = tidak hantar, dan**halaman tetap memaparkan berjaya**).
 1. Cari `SMTP` dalam log ralat.
-1. Cuba sendiri melalui baris arahan: `swaks ...` (lihat [SMTP](../integrate/smtp.md)).
+1. Cuba sendiri melalui baris arahan: `swaks ...` (lihat [SMTP](../integrate/smtp.nomen)).
 1. Folder spam penerima: periksa SPF / DKIM / DMARC.
 
 ## Kandungan sudah diubah tetapi halaman masih yang lama

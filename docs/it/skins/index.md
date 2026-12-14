@@ -4,8 +4,8 @@ Sono tutti repository indipendenti con licenza Apache-2.0. `nomen-2026` è inclu
 
 | Skin | Ruolo | Installazione |
 | --- | --- | --- |
-| [nomen-2026](nomen-2026.md) | Skin predefinito: sfondo stellato, pagine di autenticazione a schede | Incluso nel pacchetto |
-| [nomen-ssr](nomen-ssr.md) | Leggero: senza cielo stellato, output PHP puro, lettura a colonna stretta | Installazione manuale |
+| [nomen-2026](nomen-2026.nomen) | Skin predefinito: sfondo stellato, pagine di autenticazione a schede | Incluso nel pacchetto |
+| [nomen-ssr](nomen-ssr.nomen) | Leggero: senza cielo stellato, output PHP puro, lettura a colonna stretta | Installazione manuale |
 
 Installazione di `nomen-ssr`: clonare in `skins/nomen-ssr/`, quindi aggiungere `nomen-ssr` a `enabled` in `config/skins.php`.
 
@@ -40,4 +40,4 @@ Tutti gli stili riutilizzano il `public/css/style.css` del nucleo; lo skin non i
 
 ## Scrivere il proprio
 
-Consulta [Scrivere uno skin](../skin-dev/index.md) e il repository scheletro [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).
+Consulta [Scrivere uno skin](../skin-dev/index.nomen) e il repository scheletro [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).

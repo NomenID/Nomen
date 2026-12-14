@@ -162,7 +162,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ::end
 
-Without pretty URLs locally, the path is {code}/index.php?page=nomen-api&action=...{/code} (see {link:../config.md|no-pretty-URL mode}).
+Without pretty URLs locally, the path is {code}/index.php?page=nomen-api&action=...{/code} (see {link:../config.nomen|no-pretty-URL mode}).
 
 :: Checklist
 

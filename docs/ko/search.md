@@ -39,7 +39,7 @@ php bin/nomen plugins search:reindex            # 补新增
 php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ```
 
-`db`는 인덱스 구축이 필요 없습니다. `--fresh`에는 창이 있습니다(먼저 비우고 채우기). 대형 사이트가 무중단을 어떻게 실현하는지는 [검색 백엔드](integrate/search-backends.md) 참조.
+`db`는 인덱스 구축이 필요 없습니다. `--fresh`에는 창이 있습니다(먼저 비우고 채우기). 대형 사이트가 무중단을 어떻게 실현하는지는 [검색 백엔드](integrate/search-backends.nomen) 참조.
 
 ## API
 
@@ -51,4 +51,4 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 ## 상세
 
-설정 항목, 캐시, 중국어 형태소 분석, 재구축 창: [공식 플러그인 / Search](plugins/search.md) 및 [검색 백엔드](integrate/search-backends.md) 참조.
+설정 항목, 캐시, 중국어 형태소 분석, 재구축 창: [공식 플러그인 / Search](plugins/search.nomen) 및 [검색 백엔드](integrate/search-backends.nomen) 참조.

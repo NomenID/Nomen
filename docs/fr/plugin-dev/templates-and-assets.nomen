@@ -130,7 +130,7 @@ Les styles du plugin doivent suivre le thème clair/sombre du site ; ne figez pa
     border: 1px solid var(--color-border, #d0d7de);
 }
 ::end
-Le deuxième paramètre de {code}var(){/code} est la valeur de repli ; il est utilisé quand le skin ne définit pas la variable. La liste complète des variables se trouve dans {link:../skin-dev/assets.md|Ressources statiques des skins}.
+Le deuxième paramètre de {code}var(){/code} est la valeur de repli ; il est utilisé quand le skin ne définit pas la variable. La liste complète des variables se trouve dans {link:../skin-dev/assets.nomen|Ressources statiques des skins}.
 Les couleurs de marque seulement en accent, pas sur des blocs entiers.
 
 :: Ajouter des choses à d'autres composants

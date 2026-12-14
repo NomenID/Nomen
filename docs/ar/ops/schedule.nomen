@@ -24,8 +24,8 @@
 :: من أين تأتي المهام
 
 ::* النواة: {code}core.tick{/code}، مرة كل دقيقة، لا يفعل شيئًا بحد ذاته — إن {code}last_run_at{/code} الخاص به هو إشارة صحة cron.
-::* النواة: {code}update.check{/code} يُستدعى كل ساعة، لكن ما إذا كان سيتحقق فعلًا يقرره {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) في {link:auto-update.md|التحديث التلقائي}؛ عندما يكون مفتاح لوحة الإدارة مغلقًا فإنه يتحقق فقط ولا يثبّت.
-::* الإضافات: تسجّل خطاف {code}schedule.tasks{/code}؛ انظر {link:../hooks/index.md|مرجع الخطافات}.
+::* النواة: {code}update.check{/code} يُستدعى كل ساعة، لكن ما إذا كان سيتحقق فعلًا يقرره {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) في {link:auto-update.nomen|التحديث التلقائي}؛ عندما يكون مفتاح لوحة الإدارة مغلقًا فإنه يتحقق فقط ولا يثبّت.
+::* الإضافات: تسجّل خطاف {code}schedule.tasks{/code}؛ انظر {link:../hooks/index.nomen|مرجع الخطافات}.
 
 معرّفات المهام تحتوي على نقاط ({code}pages.sitemap{/code})؛ لنفس المعرّف يكون التسجيل الأول هو الفاعل، ولا يمكن للإضافات إزاحة مهام النواة.
 
@@ -54,5 +54,5 @@ php bin/nomen schedule list
 
 :: العلاقة بقائمة انتظار البريد
 
-إعادة إرسال رسائل الإشعارات ما زالت عبر العملية المقيمة {code}scripts/mail-drain.php{/code} (انظر قسم «البريد» في {link:../install.md|وثائق التثبيت})،
+إعادة إرسال رسائل الإشعارات ما زالت عبر العملية المقيمة {code}scripts/mail-drain.php{/code} (انظر قسم «البريد» في {link:../install.nomen|وثائق التثبيت})،
 وليست في هذا المجدول.

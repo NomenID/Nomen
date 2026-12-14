@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 Trên máy chủ, crontab gọi {code}schedule run{/code} mỗi phút. Sau khi cấu hình, dùng {code}schedule list{/code} để xem thời gian heartbeat;
-nếu không chạy thì kiểm tra theo dòng nó in ra. Chi tiết xem {link:ops/schedule.md|tác vụ định kỳ}.
+nếu không chạy thì kiểm tra theo dòng nó in ra. Chi tiết xem {link:ops/schedule.nomen|tác vụ định kỳ}.
 
 ::: Sao lưu
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 Chỉ xử lý cơ sở dữ liệu. Các tệp ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, thư mục tải lên) phải sao lưu riêng,
-xem {link:integrate/backup-restore.md|sao lưu và khôi phục}.
+xem {link:integrate/backup-restore.nomen|sao lưu và khôi phục}.
 
 :: Mã thoát
 

@@ -5,8 +5,8 @@ Alle sind unabhängige Repositories unter Apache-2.0. {code}nomen-2026{/code} wi
 ::table
 | Skin | Rolle | Installation |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | Standard-Skin: Sternenhimmel-Hintergrund, kartenförmige Authentifizierungsseiten | Im Paket enthalten |
-| {link:nomen-ssr.md|nomen-ssr} | Schlank: ohne Sternenhimmel, reine PHP-Ausgabe, Lesen im schmalen Bereich | Manuelle Installation |
+| {link:nomen-2026.nomen|nomen-2026} | Standard-Skin: Sternenhimmel-Hintergrund, kartenförmige Authentifizierungsseiten | Im Paket enthalten |
+| {link:nomen-ssr.nomen|nomen-ssr} | Schlank: ohne Sternenhimmel, reine PHP-Ausgabe, Lesen im schmalen Bereich | Manuelle Installation |
 ::end
 
 {code}nomen-ssr{/code} installieren: in {code}skins/nomen-ssr/{/code} klonen und dann {code}nomen-ssr{/code} in {code}config/skins.php{/code} unter {code}enabled{/code} eintragen.
@@ -42,5 +42,5 @@ Alle Stile verwenden das zentrale {code}public/css/style.css{/code}; der Skin se
 
 :: Einen eigenen schreiben
 
-Siehe {link:../skin-dev/index.md|Einen Skin schreiben} und das Skeleton-Repository
+Siehe {link:../skin-dev/index.nomen|Einen Skin schreiben} und das Skeleton-Repository
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

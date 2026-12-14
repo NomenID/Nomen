@@ -53,7 +53,7 @@ et la réponse porte {code}ETag{/code} et {code}Cache-Control: public, max-age=.
 {code}sitemap{/code} est activé par défaut ; {code}sitemap_interval{/code} est l'intervalle de régénération (en secondes, 60–86400, défaut 3600). Après une création, une modification, une suppression ou un import de page, la clé de cache change avec lui,
 donc la requête suivante régénère le sitemap — l'ancien n'est jamais servi périmé.
 
-Si le site a {link:../ops/schedule.md|des tâches planifiées} configurées, {code}pages.sitemap{/code} le pré-génère selon {code}sitemap_interval{/code} ;
+Si le site a {link:../ops/schedule.nomen|des tâches planifiées} configurées, {code}pages.sitemap{/code} le pré-génère selon {code}sitemap_interval{/code} ;
 les sites sans cron le calculent à la demande et le mettent en cache pour la même durée. Passer {code}sitemap{/code} à {code}false{/code} fait renvoyer un 404 à {code}/w/sitemap{/code},
 et le {code}/sitemap.xml{/code} du cœur émet aussi un {code}urlset{/code} vide.
 

@@ -34,4 +34,4 @@ Das Plugin ist standardmäßig in `enabled`. Legt die mmdb in `data/` ab, **nich
 
 ## Details
 
-Abhängigkeitsversionen, mmdb-Updates, echte IPs hinter einem CDN, Hinweise zur Privatsphäre: siehe [offizielles Plugin / GeoIP](plugins/geoip.md).
+Abhängigkeitsversionen, mmdb-Updates, echte IPs hinter einem CDN, Hinweise zur Privatsphäre: siehe [offizielles Plugin / GeoIP](plugins/geoip.nomen).

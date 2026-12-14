@@ -133,7 +133,7 @@ A few keys that are easy to overlook:
 
 :: {code}config/*.php{/code}
 
-Per-key details for each file have their own pages in {link:config/index.md|configuration reference}. Here's just how to change them:
+Per-key details for each file have their own pages in {link:config/index.nomen|configuration reference}. Here's just how to change them:
 
 ::code php
 // config/brand.php: edit the defaults

@@ -68,7 +68,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ## Додавання власних модулів
 
-Див. [Розробка плагінів / API сайту](plugin-dev/api.md).
+Див. [Розробка плагінів / API сайту](plugin-dev/api.nomen).
 
 ## На сайтах без перезапису URL
 
@@ -105,7 +105,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 }
 ```
 
-`priority` — це `security` / `critical` / `normal` / `feature`. Правила автоматичного оновлення див. у [Автоматичне оновлення](ops/auto-update.md).
+`priority` — це `security` / `critical` / `normal` / `feature`. Правила автоматичного оновлення див. у [Автоматичне оновлення](ops/auto-update.nomen).
 
 ## Підводні камені
 

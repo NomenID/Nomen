@@ -81,7 +81,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | `admin.*` | `/api/admin/*` がデータを返す前 |
 | `meta.tags` | head 内の meta の組み立てが終わった後 |
 
-完全な一覧は [フックリファレンス](../hooks/index.md) を参照。
+完全な一覧は [フックリファレンス](../hooks/index.nomen) を参照。
 
 ## 調査に使う順序
 

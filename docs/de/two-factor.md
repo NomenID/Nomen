@@ -69,7 +69,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 - Jeder Code ist nur einmal verwendbar; nach Gebrauch wird `used_at` geschrieben.
 - Erzeugen wie Löschen erfordern die Passworteingabe; im Kontowiederherstellungsmodus wird das übersprungen (das alte Passwort ist ja genau das Problem).
 
-Wiederherstellungscodes sind**nur ein zweiter Faktor für die Anmeldung**, keine Kontowiederherstellung. Ist ein Konto komplett unzugänglich, nutze [Kontowiederherstellung](recovery.md).
+Wiederherstellungscodes sind**nur ein zweiter Faktor für die Anmeldung**, keine Kontowiederherstellung. Ist ein Konto komplett unzugänglich, nutze [Kontowiederherstellung](recovery.nomen).
 
 ## Sitzungen mit ausstehender Verifizierung
 

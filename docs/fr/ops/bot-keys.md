@@ -17,7 +17,7 @@ Il s'agit d'une fonctionnalité optionnelle, désactivée par défaut. Pour l'ac
 
 Les pages web d'émission et de gestion des clés nécessitent `features.botkeys` activé ; pour qu'une application OAuth émette des clés aux utilisateurs, `bot.keys` doit être enregistré dans les scopes du client de l'application et mappé à l'audience correspondante dans `clients` de `config/botkeys.php` (les plugins peuvent aussi s'enregistrer via le hook `bot.clients` — voir « Points d'extension » ci-dessous). Les clés émises par une application ne peuvent rester que sur la plateforme de cette application, et les utilisateurs ne peuvent pas non plus les déplacer vers une autre plateforme depuis la page.
 
-`bot.keys` est répertorié comme **à haut risque** sur la page d'autorisation : non coché par défaut, et le cocher exige une confirmation supplémentaire avant l'envoi. Les niveaux de risque se trouvent dans [OpenID Connect](oidc.md), sous « Scopes et risque ». Sur les sites disposant du plugin de connexion rapide, les applications propriétaires sautent toute la page de confirmation, donc l'utilisateur ne voit jamais cet avis.
+`bot.keys` est répertorié comme **à haut risque** sur la page d'autorisation : non coché par défaut, et le cocher exige une confirmation supplémentaire avant l'envoi. Les niveaux de risque se trouvent dans [OpenID Connect](oidc.nomen), sous « Scopes et risque ». Sur les sites disposant du plugin de connexion rapide, les applications propriétaires sautent toute la page de confirmation, donc l'utilisateur ne voit jamais cet avis.
 
 ## Comment les utilisateurs l'utilisent
 

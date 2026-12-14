@@ -122,7 +122,7 @@ A few keys that are easy to overlook:
 
 ## `config/*.php`
 
-Per-key details for each file have their own pages in [configuration reference](config/index.md). Here's just how to change them:
+Per-key details for each file have their own pages in [configuration reference](config/index.nomen). Here's just how to change them:
 
 ```php
 // config/brand.php: edit the defaults

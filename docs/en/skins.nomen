@@ -34,8 +34,8 @@ return [
 ::table
 | Skin | Positioning | Installation |
 | --- | --- | --- |
-| {link:skins/nomen-2026.md|nomen-2026} | Default: starfield background, card-style auth pages | Bundled |
-| {link:skins/nomen-ssr.md|nomen-ssr} | Lightweight: no starfield, text-first, narrow column | Manual install |
+| {link:skins/nomen-2026.nomen|nomen-2026} | Default: starfield background, card-style auth pages | Bundled |
+| {link:skins/nomen-ssr.nomen|nomen-ssr} | Lightweight: no starfield, text-first, narrow column | Manual install |
 ::end
 
 Since 2026-11-25, {code}nomen-ssr{/code} is no longer distributed with the release package; if needed, clone it manually into {code}skins/nomen-ssr/{/code}.
@@ -49,9 +49,9 @@ Start from the skeleton: {url:https://github.com/NomenID/skin-skeleton|https://g
 ::table
 | Topic | Documentation |
 | --- | --- |
-| Directory, installation, first changes | {link:skin-dev/index.md|Writing a skin} |
-| Layout responsibilities and required calls | {link:skin-dev/layouts.md|Layouts} |
-| Lookup order for overriding templates | {link:skin-dev/templates.md|Template overrides} |
-| CSS variables, light/dark, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Static assets} |
-| Releasing and enabling rules | {link:skin-dev/release.md|Releasing a skin} |
+| Directory, installation, first changes | {link:skin-dev/index.nomen|Writing a skin} |
+| Layout responsibilities and required calls | {link:skin-dev/layouts.nomen|Layouts} |
+| Lookup order for overriding templates | {link:skin-dev/templates.nomen|Template overrides} |
+| CSS variables, light/dark, RTL, {code}?v={/code} | {link:skin-dev/assets.nomen|Static assets} |
+| Releasing and enabling rules | {link:skin-dev/release.nomen|Releasing a skin} |
 ::end

@@ -53,7 +53,7 @@
 {code}sitemap{/code} 默认打开；{code}sitemap_interval{/code} 是重新生成的间隔（秒，60–86400，默认 3600）。
 页面新建、修改、删除、导入后缓存键会跟着换，下一次请求就会重新生成，不会继续拿旧 sitemap。
 
-站点配了{link:../ops/schedule.md|定时任务}的话，{code}pages.sitemap{/code} 按 {code}sitemap_interval{/code} 预生成；
+站点配了{link:../ops/schedule.nomen|定时任务}的话，{code}pages.sitemap{/code} 按 {code}sitemap_interval{/code} 预生成；
 没配 cron 的站在请求时现算，缓存同样时长。{code}sitemap{/code} 设成 {code}false{/code} 后 {code}/w/sitemap{/code} 返回 404，
 核心的 {code}/sitemap.xml{/code} 也输出一个空的 {code}urlset{/code}。
 

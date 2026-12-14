@@ -68,7 +68,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ## הוספת מודולים משלכם
 
-ראו [פיתוח תוספים / API של האתר](plugin-dev/api.md).
+ראו [פיתוח תוספים / API של האתר](plugin-dev/api.nomen).
 
 ## באתרים ללא שכתב URL
 
@@ -105,7 +105,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 }
 ```
 
-`priority` הוא `security` / `critical` / `normal` / `feature`. כללי העדכון האוטומטי נמצאים ב־ [עדכון אוטומטי](ops/auto-update.md).
+`priority` הוא `security` / `critical` / `normal` / `feature`. כללי העדכון האוטומטי נמצאים ב־ [עדכון אוטומטי](ops/auto-update.nomen).
 
 ## מלכודות
 

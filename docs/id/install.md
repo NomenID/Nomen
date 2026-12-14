@@ -103,7 +103,7 @@ curl -s https://your-site.example/api/version
 
 `doctor` melaporkan koneksi basis data, izin direktori, pepper dan ekstensi opsional.
 
-Plugin seperti GeoIP dan pencarian butuh dependensi tambahan (geoip2 / mmdb, mesin pencari eksternal); tanpa itu tetap berjalan, hanya fiturnya kosong; cara memasangnya ada di [plugin resmi](plugins/index.md).
+Plugin seperti GeoIP dan pencarian butuh dependensi tambahan (geoip2 / mmdb, mesin pencari eksternal); tanpa itu tetap berjalan, hanya fiturnya kosong; cara memasangnya ada di [plugin resmi](plugins/index.nomen).
 
 ## 5. Instalasi baris perintah
 
@@ -147,9 +147,9 @@ php bin/nomen plugins migrate
 curl -s https://your-site.example/api/version
 ```
 
-Situs juga bisa menjalankan [pembaruan otomatis](ops/auto-update.md) sendiri: ia membackup basis data dan file dulu, lalu menimpa, memigrasi dan kembali.
+Situs juga bisa menjalankan [pembaruan otomatis](ops/auto-update.nomen) sendiri: ia membackup basis data dan file dulu, lalu menimpa, memigrasi dan kembali.
 
-Detail peningkatan dan "apa yang dianggap perubahan merusak" ada di [kompatibilitas dan peningkatan](internals/compatibility.md).
+Detail peningkatan dan "apa yang dianggap perubahan merusak" ada di [kompatibilitas dan peningkatan](internals/compatibility.nomen).
 
 ## 7. Menjalankan satu secara lokal
 

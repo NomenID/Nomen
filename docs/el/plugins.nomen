@@ -25,14 +25,14 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::* Δεν είναι ενσωματωμένα: {code}quick-central-login{/code}, {code}site-notice{/code} — κλωνοποιήστε τα μόνοι σας.
 ::* Κάθε ένα είναι ανεξάρτητο αποθετήριο, με άδεια Apache-2.0, και δεν ακολουθεί τον ρυθμό εκδόσεων του πυρήνα.
 
-Η λίστα βρίσκεται στο {link:plugins/index.md|επίσημα πρόσθετα}.
+Η λίστα βρίσκεται στο {link:plugins/index.nomen|επίσημα πρόσθετα}.
 
 :: Ο πυρήνας παραμένει γενικός
 
 Ο πυρήνας του Nomen περιέχει μόνο ό,τι χρειάζονται όλοι οι ιστότοποι. Οι ροές, οι σελίδες, οι μέθοδοι σύνδεσης και τα στοιχεία επαλήθευσης που αφορούν έναν συγκεκριμένο ιστότοπο θα πρέπει να γίνονται ως πρόσθετο,
 όχι τροποποιώντας τον πυρήνα — αλλιώς αυτός ο ιστότοπος θα πρέπει να συντηρεί ένα fork σε κάθε αναβάθμιση. Οι ιστότοποι πρώτου μέρους ακολουθούν τον ίδιο κανόνα: ο πυρήνας είναι εξάρτηση από τα πάνω,
 και οι προσαρμογές του ιστότοπου ζουν στο {code}plugins/{/code}. Τα σημεία επέκτασης του front-end για τις σελίδες σύνδεσης / εγγραφής / επαλήθευσης δύο βημάτων είναι στο
-{link:plugin-dev/ui-slots.md|slots του front-end}.
+{link:plugin-dev/ui-slots.nomen|slots του front-end}.
 
 :: Πού πάει το αρχείο διαμόρφωσης
 
@@ -51,19 +51,19 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::table
 | Θέμα | Τεκμηρίωση |
 | --- | --- |
-| Κατάλογος, manifest, πρώτη αλλαγή | {link:plugin-dev/index.md|Γράφοντας ένα πρόσθετο} |
-| Κάθε πεδίο του manifest | {link:plugin-dev/manifest.md|Πεδία του manifest} |
-| Hooks | {link:plugin-dev/hooks.md|Hooks} |
-| Σελίδες και διαδρομές | {link:plugin-dev/pages-and-routes.md|Σελίδες και διαδρομές} |
-| Σελίδες διαχείρισης | {link:plugin-dev/admin-pages.md|Σελίδες διαχείρισης} |
-| Πρότυπα και πόροι | {link:plugin-dev/templates-and-assets.md|Πρότυπα και πόροι} |
-| Πίνακες και εντολές | {link:plugin-dev/migrations.md|Μεταναστεύσεις και εντολές} |
-| API του ιστότοπου | {link:plugin-dev/api.md|API του ιστότοπου} |
-| Πολυγλωσσικό | {link:plugin-dev/i18n.md|Πολυγλωσσικό} |
-| Έκδοση | {link:plugin-dev/release.md|Δημοσίευση ενός πρόσθετου} |
+| Κατάλογος, manifest, πρώτη αλλαγή | {link:plugin-dev/index.nomen|Γράφοντας ένα πρόσθετο} |
+| Κάθε πεδίο του manifest | {link:plugin-dev/manifest.nomen|Πεδία του manifest} |
+| Hooks | {link:plugin-dev/hooks.nomen|Hooks} |
+| Σελίδες και διαδρομές | {link:plugin-dev/pages-and-routes.nomen|Σελίδες και διαδρομές} |
+| Σελίδες διαχείρισης | {link:plugin-dev/admin-pages.nomen|Σελίδες διαχείρισης} |
+| Πρότυπα και πόροι | {link:plugin-dev/templates-and-assets.nomen|Πρότυπα και πόροι} |
+| Πίνακες και εντολές | {link:plugin-dev/migrations.nomen|Μεταναστεύσεις και εντολές} |
+| API του ιστότοπου | {link:plugin-dev/api.nomen|API του ιστότοπου} |
+| Πολυγλωσσικό | {link:plugin-dev/i18n.nomen|Πολυγλωσσικό} |
+| Έκδοση | {link:plugin-dev/release.nomen|Δημοσίευση ενός πρόσθετου} |
 ::end
 
-Η πλήρης λίστα των hooks είναι στο {link:hooks/index.md|η αναφορά hooks} (αυτή παράγεται· το CI αναφέρει σφάλμα αν αφαιρεθεί ένα hook από τον κώδικα χωρίς να ενημερωθεί η τεκμηρίωση).
+Η πλήρης λίστα των hooks είναι στο {link:hooks/index.nomen|η αναφορά hooks} (αυτή παράγεται· το CI αναφέρει σφάλμα αν αφαιρεθεί ένα hook από τον κώδικα χωρίς να ενημερωθεί η τεκμηρίωση).
 
 :: Τι δεν πρέπει να κάνετε
 

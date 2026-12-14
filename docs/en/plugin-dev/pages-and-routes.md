@@ -167,7 +167,7 @@ Plugins::script('example', 'example.js');
 
 1. Register a route yourself to serve files (when permission checks are needed, or the files aren't under `assets/`). The core's `/plugin-assets/` only serves whitelisted types (css, js, images, fonts, json) and paths can't escape `assets/`.
 
-Details in [Templates and assets](templates-and-assets.md).
+Details in [Templates and assets](templates-and-assets.nomen).
 
 ## A complete example
 

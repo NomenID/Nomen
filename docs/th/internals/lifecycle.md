@@ -81,7 +81,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | `admin.*` | ก่อนที่ `/api/admin/*` จะคืนข้อมูล |
 | `meta.tags` | หลังจาก meta ใน head ประกอบเสร็จ |
 
-รายการทั้งหมดดู [อ้างอิงฮุก](../hooks/index.md)
+รายการทั้งหมดดู [อ้างอิงฮุก](../hooks/index.nomen)
 
 ## ลำดับการตรวจสอบปัญหา
 

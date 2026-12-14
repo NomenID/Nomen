@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-Der Maßstab für ein Backup ist „wiederherstellbar", nicht „Datei vorhanden". Mindestens einmal im Monat üben (siehe [Backup und Wiederherstellung](../integrate/backup-restore.md)).
+Der Maßstab für ein Backup ist „wiederherstellbar", nicht „Datei vorhanden". Mindestens einmal im Monat üben (siehe [Backup und Wiederherstellung](../integrate/backup-restore.nomen)).
 
 ## Monatlich
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-Den vollständigen Ablauf und Ausnahmen findest du unter [Installation / Upgrade](../install.md) und [Kompatibilität und Upgrades](../internals/compatibility.md).
+Den vollständigen Ablauf und Ausnahmen findest du unter [Installation / Upgrade](../install.nomen) und [Kompatibilität und Upgrades](../internals/compatibility.nomen).
 
 ## Saisonale Angelegenheiten
 

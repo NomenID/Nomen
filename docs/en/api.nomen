@@ -75,7 +75,7 @@ If the site has external programs talking to this endpoint, confirm with them be
 
 :: Adding your own modules
 
-See {link:plugin-dev/api.md|plugin development / site API}.
+See {link:plugin-dev/api.nomen|plugin development / site API}.
 
 :: On sites without pretty URLs
 
@@ -115,7 +115,7 @@ The release source returns:
 ::end
 
 {code}priority{/code} is one of {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. The auto-update rules are in
-{link:ops/auto-update.md|auto-update}.
+{link:ops/auto-update.nomen|auto-update}.
 
 :: Pitfalls
 

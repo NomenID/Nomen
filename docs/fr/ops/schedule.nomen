@@ -24,8 +24,8 @@ clique sur « Exécuter maintenant » dans le panneau d'administration. Les fonc
 :: D'où viennent les tâches
 
 ::* Noyau : {code}core.tick{/code}, une fois par minute, ne fait rien en soi — son {code}last_run_at{/code} est le signal de santé du cron.
-::* Noyau : {code}update.check{/code} est appelé toutes les heures, mais s'il vérifie réellement, c'est {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) dans {link:auto-update.md|Mise à jour automatique} qui en décide ; interrupteur du panneau éteint, il ne fait que vérifier, sans installer.
-::* Plugins : enregistrent un hook {code}schedule.tasks{/code} ; voir {link:../hooks/index.md|Référence des hooks}.
+::* Noyau : {code}update.check{/code} est appelé toutes les heures, mais s'il vérifie réellement, c'est {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) dans {link:auto-update.nomen|Mise à jour automatique} qui en décide ; interrupteur du panneau éteint, il ne fait que vérifier, sans installer.
+::* Plugins : enregistrent un hook {code}schedule.tasks{/code} ; voir {link:../hooks/index.nomen|Référence des hooks}.
 
 Les id des tâches contiennent des points ({code}pages.sitemap{/code}) ; pour un même id, le premier enregistré l'emporte, et les tâches du noyau ne peuvent pas être évincées par les plugins.
 
@@ -54,5 +54,5 @@ supprimer toute la ligne fait que le prochain battement la recrée, traitée com
 
 :: Relation avec la file des e-mails
 
-Les relances des e-mails de notification passent toujours par le processus résident {code}scripts/mail-drain.php{/code} (voir la section « E-mail » de {link:../install.md|la documentation d'installation}),
+Les relances des e-mails de notification passent toujours par le processus résident {code}scripts/mail-drain.php{/code} (voir la section « E-mail » de {link:../install.nomen|la documentation d'installation}),
 pas par ce planificateur.

@@ -133,7 +133,7 @@ Quelques clés faciles à négliger :
 
 :: config/*.php
 
-Les explications détaillées de chaque clé de chaque fichier ont leurs propres pages dans {link:config/index.md|référence de configuration}. Ici seulement comment les modifier :
+Les explications détaillées de chaque clé de chaque fichier ont leurs propres pages dans {link:config/index.nomen|référence de configuration}. Ici seulement comment les modifier :
 
 ::code php
 // config/brand.php : modifier les valeurs par défaut

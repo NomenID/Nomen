@@ -101,7 +101,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 1. `smtp.host`가 비어 있는지(비어 있음 = 발송 안 함. 그리고**페이지는 그래도 성공이라고 표시**).
 1. 오류 로그에서 `SMTP` 검색.
-1. 명령줄에서 단독 테스트: `swaks ...`([SMTP](../integrate/smtp.md) 참조).
+1. 명령줄에서 단독 테스트: `swaks ...`([SMTP](../integrate/smtp.nomen) 참조).
 1. 받는 쪽 스팸함: SPF / DKIM / DMARC 확인.
 
 ## 내용을 바꿨는데 페이지가 여전히 옛것

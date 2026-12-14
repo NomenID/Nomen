@@ -30,7 +30,7 @@ du -sh /www/wwwlogs/
 ::end
 
 El criterio para un respaldo es «que se pueda restaurar», no «que el archivo exista». Haz una práctica al menos una vez al mes (ver
-{link:../integrate/backup-restore.md|Copias de seguridad y restauración}).
+{link:../integrate/backup-restore.nomen|Copias de seguridad y restauración}).
 
 :: Mensualmente
 
@@ -91,8 +91,8 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-Para el procedimiento completo y las exclusiones, ver {link:../install.md|Instalación / Actualización} y
-{link:../internals/compatibility.md|Compatibilidad y actualizaciones}.
+Para el procedimiento completo y las exclusiones, ver {link:../install.nomen|Instalación / Actualización} y
+{link:../internals/compatibility.nomen|Compatibilidad y actualizaciones}.
 
 :: Asuntos estacionales
 

@@ -111,7 +111,7 @@ Zostanie zdjęte, gdy procedura odzyskiwania dobiegnie końca ({code}status = co
 
 ::# Czy {code}smtp.host{/code} jest pusty (pusty = nic nie wysyła, a {b}strona i tak pokazuje sukces{/b}).
 ::# W logach błędów szukaj {code}SMTP{/code}.
-::# Spróbuj osobno z linii poleceń: {code}swaks ...{/code} (patrz {link:../integrate/smtp.md|SMTP}).
+::# Spróbuj osobno z linii poleceń: {code}swaks ...{/code} (patrz {link:../integrate/smtp.nomen|SMTP}).
 ::# Spam odbiorcy: sprawdź SPF / DKIM / DMARC.
 
 :: Treść zmieniona, a strona wciąż stara

@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-Sin URLs limpias en local, la ruta es `/index.php?page=nomen-api&action=...` (ver [modo sin URLs limpias](../config.md)).
+Sin URLs limpias en local, la ruta es `/index.php?page=nomen-api&action=...` (ver [modo sin URLs limpias](../config.nomen)).
 
 ## Lista de comprobación
 

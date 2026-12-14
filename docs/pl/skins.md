@@ -31,8 +31,8 @@ return [
 
 | Skórka | Pozycjonowanie | Instalacja |
 | --- | --- | --- |
-| [nomen-2026](skins/nomen-2026.md) | Domyślna: tło z gwiazdami, strony uwierzytelniania w stylu karty | W pakiecie |
-| [nomen-ssr](skins/nomen-ssr.md) | Lekka: bez mapy gwiazd, tekst najpierw, wąska kolumna | Ręczna instalacja |
+| [nomen-2026](skins/nomen-2026.nomen) | Domyślna: tło z gwiazdami, strony uwierzytelniania w stylu karty | W pakiecie |
+| [nomen-ssr](skins/nomen-ssr.nomen) | Lekka: bez mapy gwiazd, tekst najpierw, wąska kolumna | Ręczna instalacja |
 
 Od 2026-11-25 `nomen-ssr` nie jest już dystrybuowana z pakietem wydania; w razie potrzeby sklonuj ją ręcznie do `skins/nomen-ssr/`.
 
@@ -44,8 +44,8 @@ Zacznij od szkieletu: [https://github.com/NomenID/skin-skeleton](https://github.
 
 | Temat | Dokumentacja |
 | --- | --- |
-| Katalog, instalacja, pierwsze zmiany | [Napisanie skórki](skin-dev/index.md) |
-| Obowiązki layoutów i wymagane wywołania | [Layouty](skin-dev/layouts.md) |
-| Kolejność wyszukiwania przy nadpisywaniu szablonów | [Nadpisywanie szablonów](skin-dev/templates.md) |
-| Zmienne CSS, jasny/ciemny, RTL, `?v=` | [Statyczne zasoby](skin-dev/assets.md) |
-| Zasady wydawania i włączania | [Wydanie skórki](skin-dev/release.md) |
+| Katalog, instalacja, pierwsze zmiany | [Napisanie skórki](skin-dev/index.nomen) |
+| Obowiązki layoutów i wymagane wywołania | [Layouty](skin-dev/layouts.nomen) |
+| Kolejność wyszukiwania przy nadpisywaniu szablonów | [Nadpisywanie szablonów](skin-dev/templates.nomen) |
+| Zmienne CSS, jasny/ciemny, RTL, `?v=` | [Statyczne zasoby](skin-dev/assets.nomen) |
+| Zasady wydawania i włączania | [Wydanie skórki](skin-dev/release.nomen) |

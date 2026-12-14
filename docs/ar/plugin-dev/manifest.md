@@ -45,7 +45,7 @@
 | `requires.php` | مصفوفة | امتدادات PHP المطلوبة؛ نقص واحد يعني التخطي، مثل `["curl", "fileinfo"]` |
 | `autoload` | كائن | PSR-4: بادئة مساحة الاسم ← دليل، نسبة إلى جذر الإضافة |
 | `boot` | مصفوفة | `[صنف, دالة]`، يُستدعى مرة واحدة بعد اكتمال كل التسجيلات |
-| `hooks` | كائن | اسم الحدث ← استدعاء، انظر [الخطافات](hooks.md) |
+| `hooks` | كائن | اسم الحدث ← استدعاء، انظر [الخطافات](hooks.nomen) |
 | `nomenCode` | كائن | تسجيل وسوم / دوال / توجيهات NomenCode في المانيفست |
 | `provides` | كائن | خطافات ستُطلقها أنت ← وصف؛ يجب أن تبدأ بمعرّف الإضافة (slug) متبوعًا بنقطة؛ انظر [الخطافات الخاصة بك](hooks.md#خطافاتك-الخاصة) |
 | `specialPages` | كائن | صفحات `/special/<slug>` |
@@ -113,7 +113,7 @@
 - `access` لا يقبل إلا `public` و`admin`. `admin` يتطلب مديرًا مسجّل الدخول؛ وإلا 302 إلى صفحة تسجيل الدخول أو 403.
 - `handler` يعيد سلسلة HTML؛ النواة تضعها داخل غلاف الصفحة الخاصة (`templates/special.php`).
 
-التفاصيل في [الصفحات والمسارات](pages-and-routes.md).
+التفاصيل في [الصفحات والمسارات](pages-and-routes.nomen).
 
 ## adminPages
 
@@ -134,7 +134,7 @@
 - `group` هو اسم مجموعة الشريط الجانبي؛ إذا لم يُكتب، تُعرض الصفحة مسطحة بجانب صفحات النواة.
 - كلما كان `order` أصغر، ظهرت أكثر في المقدمة.
 
-التفاصيل في [صفحات الإدارة](admin-pages.md).
+التفاصيل في [صفحات الإدارة](admin-pages.nomen).
 
 ## mounts
 
@@ -190,7 +190,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ```
 
-`message` تُكتب جملة مصدرية بالإنجليزية وتمر عبر `t()` قبل العرض؛ للترجمة انسخ الجملة كاملة (بما في ذلك صيغة `{}`) إلى `i18n/<اللغة>.json` الخاص بالإضافة. الصيغة في [NomenCode](../nomencode.md).
+`message` تُكتب جملة مصدرية بالإنجليزية وتمر عبر `t()` قبل العرض؛ للترجمة انسخ الجملة كاملة (بما في ذلك صيغة `{}`) إلى `i18n/<اللغة>.json` الخاص بالإضافة. الصيغة في [NomenCode](../nomencode.nomen).
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - `functions`: `{references}` / `{references:وسيط|وسيط}`، الاستدعاء `($args, $context)`.
 - `directives`: `@cite|...`، القيم مثل خيارات `NomenCode::registerDirective()`؛ للكتابة المجرّدة اكتب `"bare": true`.
 - الاستدعاء الذي يعيد سلسلة يُهرَّب كنص عادي؛ إعادة `['html' => ...]` تُخرج كما هي.
-- يمكنك أيضًا استدعاء `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` مباشرة في `boot`؛ النتيجة نفسها. الصيغة في [NomenCode](../nomencode.md).
+- يمكنك أيضًا استدعاء `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` مباشرة في `boot`؛ النتيجة نفسها. الصيغة في [NomenCode](../nomencode.nomen).
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - الترتيب: الترحيلات ← `install` (المرة الأولى فقط) ← `enable`. يستقبل `enable` وسيطًا يخبر ما إذا كان هذا أول تثبيت.
 - `upgrade($from, $to)` يُستدعى فقط عندما يتغير رقم إصدار المانيفست؛ `$purge` في `uninstall($purge)` يعني أن مالك الموقع طلب مسح إعدادات الموقع.
 - إذا ألقى استدعاء استثناءً، يتوقف التفعيل / إلغاء التفعيل؛ لا تُكتب قائمة `enabled`.
-- التفاصيل وطريقة التراجع في [دورة الحياة](lifecycle.md).
+- التفاصيل وطريقة التراجع في [دورة الحياة](lifecycle.nomen).
 
 ## أخطاء شائعة
 

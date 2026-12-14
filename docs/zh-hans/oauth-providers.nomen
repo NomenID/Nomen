@@ -26,7 +26,7 @@
 }
 ::end
 
-字段含义见 {link:integrate/oauth-provider.md|接入外部身份提供方}。
+字段含义见 {link:integrate/oauth-provider.nomen|接入外部身份提供方}。
 
 {b}回调地址是固定的{/b}：{code}https://你的站点/auth/<slug>/callback{/code}，后台表单里实时显示并带复制按钮。
 填进对方后台时必须逐字节一致。

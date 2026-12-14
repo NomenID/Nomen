@@ -34,4 +34,4 @@ Plugin aktif dalam `enabled` secara lalai. Letakkan mmdb dalam `data/`, **bukan 
 
 ## Butiran
 
-Versi kebergantungan, kemas kini mmdb, IP sebenar di belakang CDN, nota privasi: lihat [plugin rasmi / GeoIP](plugins/geoip.md).
+Versi kebergantungan, kemas kini mmdb, IP sebenar di belakang CDN, nota privasi: lihat [plugin rasmi / GeoIP](plugins/geoip.nomen).

@@ -441,7 +441,7 @@ Beide Richtungen wirken: Wird der neue Name ausgelöst, laufen die alten Listene
 
 ## Alle Hooks
 
-Die vollständige, nach Domänen gruppierte Liste (Typen, Parameter, Zeitpunkt, auslösende Datei) findest du in [Hook-Referenz](../hooks/index.md). Sie wird generiert; entfernt der Code einen Hook und die Dokumentation zieht nicht nach, meldet CI einen Fehler.
+Die vollständige, nach Domänen gruppierte Liste (Typen, Parameter, Zeitpunkt, auslösende Datei) findest du in [Hook-Referenz](../hooks/index.nomen). Sie wird generiert; entfernt der Code einen Hook und die Dokumentation zieht nicht nach, meldet CI einen Fehler.
 
 ## Debugging
 

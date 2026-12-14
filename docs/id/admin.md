@@ -20,7 +20,7 @@
 
 Halaman plugin didaftarkan melalui `adminPages` atau `Admin::page()`; teks menu dan grupnya diberikan oleh plugin.
 
-Menu hanya muncul jika kapabilitas terkait ada (misalnya tanpa `users.manage` "Pengguna" tidak terlihat), tetapi penyaringan sebenarnya ada di API: setiap `/api/admin/*` memasang middleware `can:<kapabilitas>` sendiri. Lihat [Model izin](internals/permissions.md).
+Menu hanya muncul jika kapabilitas terkait ada (misalnya tanpa `users.manage` "Pengguna" tidak terlihat), tetapi penyaringan sebenarnya ada di API: setiap `/api/admin/*` memasang middleware `can:<kapabilitas>` sendiri. Lihat [Model izin](internals/permissions.nomen).
 
 ## Halaman izin
 
@@ -75,7 +75,7 @@ Perubahan berlaku langsung (disimpan di `site_settings`, dibaca dari database pa
 
 Halaman tinjauan menampilkan data yang diisi pengguna, bukti pendukung, hasil perbandingan dengan database, dan faktor yang tersedia pada akun. Setelah disetujui, tautan sekali pakai dikirim.
 
-Detail di [Pemulihan akun](recovery.md).
+Detail di [Pemulihan akun](recovery.nomen).
 
 ## Titik buta
 

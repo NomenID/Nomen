@@ -33,5 +33,5 @@
 
 :: বিস্তারিত
 
-ডেটা টেবিল, রুটের তালিকা, ফাঁদ: দেখুন {link:plugins/open-platform.md|অফিসিয়াল প্লাগইন / Open Platform}।
-সংযোগকারীরা কীভাবে এই অ্যাপগুলো দিয়ে পরিচয় নেয়: দেখুন {link:oidc.md|OpenID Connect}।
+ডেটা টেবিল, রুটের তালিকা, ফাঁদ: দেখুন {link:plugins/open-platform.nomen|অফিসিয়াল প্লাগইন / Open Platform}।
+সংযোগকারীরা কীভাবে এই অ্যাপগুলো দিয়ে পরিচয় নেয়: দেখুন {link:oidc.nomen|OpenID Connect}।

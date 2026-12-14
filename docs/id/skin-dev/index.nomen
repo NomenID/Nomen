@@ -80,7 +80,7 @@ Warna diatur lewat variabel CSS, jangan diubah satu per satu:
 ::end
 
 Nama variabel mengikuti yang ada di {code}public/css/style.css{/code} inti ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code}, dst.; daftar lengkap ada di {link:assets.md|Aset statis}). {b}Jangan mengubah file CSS inti{/b}; itu dipakai bersama oleh semua skin.
+{code}--color-border{/code} / {code}--color-primary{/code}, dst.; daftar lengkap ada di {link:assets.nomen|Aset statis}). {b}Jangan mengubah file CSS inti{/b}; itu dipakai bersama oleh semua skin.
 
 :: 5. Verifikasi
 
@@ -95,8 +95,8 @@ Nama variabel mengikuti yang ada di {code}public/css/style.css{/code} inti ({cod
 ::table
 | Ingin melihat apa | Ke mana |
 | --- | --- |
-| Hook mana yang harus dipanggil di layout, variabel apa saja yang ada | {link:layouts.md|Layout} |
-| Urutan pencarian untuk override template | {link:templates.md|Override template} |
-| CSS / JS ditaruh di mana, bagaimana URL aset dibuat | {link:assets.md|Aset statis} |
-| Aturan rilis dan aktivasi | {link:release.md|Rilis} |
+| Hook mana yang harus dipanggil di layout, variabel apa saja yang ada | {link:layouts.nomen|Layout} |
+| Urutan pencarian untuk override template | {link:templates.nomen|Override template} |
+| CSS / JS ditaruh di mana, bagaimana URL aset dibuat | {link:assets.nomen|Aset statis} |
+| Aturan rilis dan aktivasi | {link:release.nomen|Rilis} |
 ::end

@@ -46,7 +46,7 @@ Dans le panneau d'administration, il se trouve sous « Contenu » : trois onglet
 
 `sitemap` est activé par défaut ; `sitemap_interval` est l'intervalle de régénération (en secondes, 60–86400, défaut 3600). Après une création, une modification, une suppression ou un import de page, la clé de cache change avec lui, donc la requête suivante régénère le sitemap — l'ancien n'est jamais servi périmé.
 
-Si le site a [des tâches planifiées](../ops/schedule.md) configurées, `pages.sitemap` le pré-génère selon `sitemap_interval` ; les sites sans cron le calculent à la demande et le mettent en cache pour la même durée. Passer `sitemap` à `false` fait renvoyer un 404 à `/w/sitemap`, et le `/sitemap.xml` du cœur émet aussi un `urlset` vide.
+Si le site a [des tâches planifiées](../ops/schedule.nomen) configurées, `pages.sitemap` le pré-génère selon `sitemap_interval` ; les sites sans cron le calculent à la demande et le mettent en cache pour la même durée. Passer `sitemap` à `false` fait renvoyer un 404 à `/w/sitemap`, et le `/sitemap.xml` du cœur émet aussi un `urlset` vide.
 
 Le `/sitemap.xml` à la racine du site est fourni par le cœur et sert d'index qui pointe vers ce sitemap de documentation ; `/robots.txt` y pointe déjà aussi.
 

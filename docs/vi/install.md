@@ -103,7 +103,7 @@ curl -s https://你的站点/api/version
 
 `doctor` sẽ báo kết nối cơ sở dữ liệu, quyền thư mục, pepper, tiện ích mở rộng tùy chọn.
 
-Các plugin như GeoIP và tìm kiếm cần thêm phụ thuộc (geoip2 / mmdb, công cụ tìm kiếm bên ngoài), không cài vẫn chạy được, chỉ là tính năng chạy không hiệu quả; cách cài xem [plugin chính thức](plugins/index.md).
+Các plugin như GeoIP và tìm kiếm cần thêm phụ thuộc (geoip2 / mmdb, công cụ tìm kiếm bên ngoài), không cài vẫn chạy được, chỉ là tính năng chạy không hiệu quả; cách cài xem [plugin chính thức](plugins/index.nomen).
 
 ## 5. Cài đặt bằng dòng lệnh
 
@@ -147,9 +147,9 @@ php bin/nomen plugins migrate
 curl -s https://你的站点/api/version
 ```
 
-Cũng có thể để trang web tự chạy [cập nhật tự động](ops/auto-update.md), nó sẽ sao lưu cơ sở dữ liệu và tệp trước, rồi ghi đè, di trú, kiểm tra lại.
+Cũng có thể để trang web tự chạy [cập nhật tự động](ops/auto-update.nomen), nó sẽ sao lưu cơ sở dữ liệu và tệp trước, rồi ghi đè, di trú, kiểm tra lại.
 
-Chi tiết nâng cấp và "thế nào là thay đổi phá vỡ" xem [tương thích và nâng cấp](internals/compatibility.md).
+Chi tiết nâng cấp và "thế nào là thay đổi phá vỡ" xem [tương thích và nâng cấp](internals/compatibility.nomen).
 
 ## 7. Chạy một bản cục bộ
 

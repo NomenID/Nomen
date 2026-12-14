@@ -49,4 +49,4 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 
 ## 자세한 설명
 
-주소 목록, 가져오기 세부 사항, 템플릿과 스킨의 경계, Markdown 기능의 제한: 다음 참조 [공식 플러그인 / Pages](plugins/pages.md).
+주소 목록, 가져오기 세부 사항, 템플릿과 스킨의 경계, Markdown 기능의 제한: 다음 참조 [공식 플러그인 / Pages](plugins/pages.nomen).

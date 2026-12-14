@@ -24,7 +24,7 @@
 插件页由 {code}adminPages{/code} 或 {code}Admin::page(){/code} 注册，菜单文字和分组由插件给。
 
 菜单只在有对应能力时出现（如没有 {code}users.manage{/code} 就看不到「用户」），但真正的拦截在接口上：每个
-{code}/api/admin/*{/code} 都挂了自己的 {code}can:<能力>{/code} 中间件。详见{link:internals/permissions.md|权限模型}。
+{code}/api/admin/*{/code} 都挂了自己的 {code}can:<能力>{/code} 中间件。详见{link:internals/permissions.nomen|权限模型}。
 
 :: 权限页
 
@@ -92,7 +92,7 @@
 
 审核页能看到用户填的资料、证明材料、和库里的比对结果、账号现有可用因素。通过后发一次性链接。
 
-细节见 {link:recovery.md|账号恢复}。
+细节见 {link:recovery.nomen|账号恢复}。
 
 :: 盲区
 

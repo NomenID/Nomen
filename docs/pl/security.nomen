@@ -1,7 +1,7 @@
 <h1>Polityka bezpieczeństwa</h1>
 
 Ta strona dotyczy "które ustawienia fabryczne są związane z bezpieczeństwem i których nie należy ruszać". Kwestie na poziomie wdrożenia (nginx, uprawnienia, kopie zapasowe) znajdują się w
-{link:integrate/reverse-proxy.md|Reverse proxy} i {link:integrate/backup-restore.md|Kopie zapasowe i przywracanie}.
+{link:integrate/reverse-proxy.nomen|Reverse proxy} i {link:integrate/backup-restore.nomen|Kopie zapasowe i przywracanie}.
 
 :: Haszowanie haseł
 

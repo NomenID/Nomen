@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-백업의 판정 기준은 «복원 가능한지»이지 «파일이 존재하는지»가 아니다. 최소 한 달에 한 번 연습한다( [백업과 복원](../integrate/backup-restore.md) 참조).
+백업의 판정 기준은 «복원 가능한지»이지 «파일이 존재하는지»가 아니다. 최소 한 달에 한 번 연습한다( [백업과 복원](../integrate/backup-restore.nomen) 참조).
 
 ## 매월
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-전체 절차와 제외 항목은 [설치 / 업그레이드](../install.md)와 [호환성과 업그레이드](../internals/compatibility.md)를 참조한다.
+전체 절차와 제외 항목은 [설치 / 업그레이드](../install.nomen)와 [호환성과 업그레이드](../internals/compatibility.nomen)를 참조한다.
 
 ## 계절별 할 일
 

@@ -24,7 +24,7 @@ lalu disisipkan ke dalam panel oleh shell.
 Halaman plugin didaftarkan melalui {code}adminPages{/code} atau {code}Admin::page(){/code}; teks menu dan grupnya diberikan oleh plugin.
 
 Menu hanya muncul jika kapabilitas terkait ada (misalnya tanpa {code}users.manage{/code} "Pengguna" tidak terlihat), tetapi penyaringan sebenarnya ada di API: setiap
-{code}/api/admin/*{/code} memasang middleware {code}can:<kapabilitas>{/code} sendiri. Lihat {link:internals/permissions.md|Model izin}.
+{code}/api/admin/*{/code} memasang middleware {code}can:<kapabilitas>{/code} sendiri. Lihat {link:internals/permissions.nomen|Model izin}.
 
 :: Halaman izin
 
@@ -92,7 +92,7 @@ Perubahan berlaku langsung (disimpan di {code}site_settings{/code}, dibaca dari 
 
 Halaman tinjauan menampilkan data yang diisi pengguna, bukti pendukung, hasil perbandingan dengan database, dan faktor yang tersedia pada akun. Setelah disetujui, tautan sekali pakai dikirim.
 
-Detail di {link:recovery.md|Pemulihan akun}.
+Detail di {link:recovery.nomen|Pemulihan akun}.
 
 :: Titik buta
 

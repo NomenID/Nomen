@@ -482,7 +482,7 @@ escribe un aviso de desuso en {code}error_log{/code}. {b}Los parámetros deben s
 
 :: Todos los ganchos
 
-La lista completa agrupada por dominio (tipo, parámetros, momento, archivo que lo dispara) está en {link:../hooks/index.md|la referencia de ganchos}. Esa lista se genera automáticamente:
+La lista completa agrupada por dominio (tipo, parámetros, momento, archivo que lo dispara) está en {link:../hooks/index.nomen|la referencia de ganchos}. Esa lista se genera automáticamente:
 si se elimina un gancho en el código y la documentación no se actualiza, CI dará error.
 
 :: Depuración

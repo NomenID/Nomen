@@ -25,14 +25,14 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::* غير مرفقة: {code}quick-central-login{/code} و{code}site-notice{/code} — استنسِخهما بنفسك.
 ::* كل واحدة منها مستودع مستقل، برخصة Apache-2.0، ولا ترتبط بإيقاع إصدارات النواة.
 
-القائمة في {link:plugins/index.md|الإضافات الرسمية}.
+القائمة في {link:plugins/index.nomen|الإضافات الرسمية}.
 
 :: النواة تبقى عامة
 
 لا تحتوي نواة Nomen إلا على ما تحتاجه جميع المواقع. المسارات والصفحات وطرق تسجيل الدخول ومكوّنات التحقق الخاصة بموقع معيّن ينبغي تنفيذها كإضافات،
 لا بتعديل النواة — وإلا فسيتعين على ذلك الموقع صيانة نسخة متفرعة (fork) عند كل ترقية. مواقع الطرف الأول تتبع القاعدة نفسها: النواة اعتماديّة من المنبع،
 والتخصيصات الخاصة بالموقع توضع في {code}plugins/{/code}. نقاط التوسعة لواجهة المستخدم لصفحات تسجيل الدخول / التسجيل / التحقق بخطوتين موجودة في
-{link:plugin-dev/ui-slots.md|فتحات الواجهة الأمامية}.
+{link:plugin-dev/ui-slots.nomen|فتحات الواجهة الأمامية}.
 
 :: أين يوضع ملف الإعدادات
 
@@ -51,19 +51,19 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::table
 | الموضوع | الوثائق |
 | --- | --- |
-| المجلد والمانيفست وأول تغيير | {link:plugin-dev/index.md|كتابة إضافة} |
-| كل حقل في المانيفست | {link:plugin-dev/manifest.md|حقول المانيفست} |
-| الخطافات (hooks) | {link:plugin-dev/hooks.md|الخطافات} |
-| الصفحات والمسارات | {link:plugin-dev/pages-and-routes.md|الصفحات والمسارات} |
-| صفحات الإدارة | {link:plugin-dev/admin-pages.md|صفحات الإدارة} |
-| القوالب والموارد | {link:plugin-dev/templates-and-assets.md|القوالب والموارد} |
-| الجداول والأوامر | {link:plugin-dev/migrations.md|الترحيلات والأوامر} |
-| واجهة برمجة الموقع | {link:plugin-dev/api.md|واجهة برمجة الموقع} |
-| تعدد اللغات | {link:plugin-dev/i18n.md|تعدد اللغات} |
-| الإصدار | {link:plugin-dev/release.md|نشر إضافة} |
+| المجلد والمانيفست وأول تغيير | {link:plugin-dev/index.nomen|كتابة إضافة} |
+| كل حقل في المانيفست | {link:plugin-dev/manifest.nomen|حقول المانيفست} |
+| الخطافات (hooks) | {link:plugin-dev/hooks.nomen|الخطافات} |
+| الصفحات والمسارات | {link:plugin-dev/pages-and-routes.nomen|الصفحات والمسارات} |
+| صفحات الإدارة | {link:plugin-dev/admin-pages.nomen|صفحات الإدارة} |
+| القوالب والموارد | {link:plugin-dev/templates-and-assets.nomen|القوالب والموارد} |
+| الجداول والأوامر | {link:plugin-dev/migrations.nomen|الترحيلات والأوامر} |
+| واجهة برمجة الموقع | {link:plugin-dev/api.nomen|واجهة برمجة الموقع} |
+| تعدد اللغات | {link:plugin-dev/i18n.nomen|تعدد اللغات} |
+| الإصدار | {link:plugin-dev/release.nomen|نشر إضافة} |
 ::end
 
-القائمة الكاملة للخطافات في {link:hooks/index.md|مرجع الخطافات} (هذه الوثيقة مولَّدة؛ فإذا حُذف خطاف من الكود دون مواكبة الوثائق، يرفع CI خطأً).
+القائمة الكاملة للخطافات في {link:hooks/index.nomen|مرجع الخطافات} (هذه الوثيقة مولَّدة؛ فإذا حُذف خطاف من الكود دون مواكبة الوثائق، يرفع CI خطأً).
 
 :: أمور لا تفعلها
 

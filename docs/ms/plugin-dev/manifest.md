@@ -45,7 +45,7 @@ Manifest daripada kerangka (skeleton):
 | `requires.php` | Array | Ekstensi PHP yang diperlukan; kurang satu pun dilangkau, contohnya `["curl", "fileinfo"]` |
 | `autoload` | Objek | PSR-4: awalan ruang nama → direktori, relatif kepada akar pemalam |
 | `boot` | Array | `[kelas, kaedah]`, dipanggil sekali selepas semua pendaftaran selesai |
-| `hooks` | Objek | Nama peristiwa → callback, lihat [Hook](hooks.md) |
+| `hooks` | Objek | Nama peristiwa → callback, lihat [Hook](hooks.nomen) |
 | `nomenCode` | Objek | Mendaftar tag / fungsi / direktif NomenCode dalam manifest |
 | `provides` | Objek | Hook yang anda akan picu → penerangan; mesti bermula dengan slug pemalam ditambah titik; lihat [Hook sendiri](hooks.md#hook-sendiri) |
 | `specialPages` | Objek | Halaman `/special/<slug>` |
@@ -113,7 +113,7 @@ Tidak sesuai untuk: pertanyaan pangkalan data, menghantar e-mel, menulis log. `b
 - `access` hanya `public` dan `admin`. `admin` memerlukan pentadbir yang telah log masuk; jika tidak, 302 ke halaman log masuk atau 403.
 - `handler` mengembalikan rentetan HTML; teras meletakkannya ke dalam kerangka halaman khas (`templates/special.php`).
 
-Butiran dalam [Halaman dan laluan](pages-and-routes.md).
+Butiran dalam [Halaman dan laluan](pages-and-routes.nomen).
 
 ## adminPages
 
@@ -134,7 +134,7 @@ Butiran dalam [Halaman dan laluan](pages-and-routes.md).
 - `group` ialah nama kumpulan bar sisi; tidak ditulis bermakna halaman rata bersebelahan dengan halaman teras.
 - Semakin kecil `order`, semakin ke hadapan.
 
-Butiran dalam [Halaman admin](admin-pages.md).
+Butiran dalam [Halaman admin](admin-pages.nomen).
 
 ## mounts
 
@@ -190,7 +190,7 @@ Pilihan, sekeping NomenCode untuk menerangkan mengapa pemalam ini diperlukan. Ha
 }
 ```
 
-`message` ditulis sebagai ayat sumber Inggeris dan melalui `t()` sebelum dirender; untuk menterjemah, salin keseluruhan ayat (termasuk sintaks `{}`) ke dalam `i18n/<bahasa>.json` pemalam sendiri. Sintaks lihat [NomenCode](../nomencode.md).
+`message` ditulis sebagai ayat sumber Inggeris dan melalui `t()` sebelum dirender; untuk menterjemah, salin keseluruhan ayat (termasuk sintaks `{}`) ke dalam `i18n/<bahasa>.json` pemalam sendiri. Sintaks lihat [NomenCode](../nomencode.nomen).
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ Pemalam boleh mendaftar sintaks NomenCode sendiri tanpa menyentuh teras. Selepas
 - `functions`: `{references}` / `{references:arg|arg}`, callback `($args, $context)`.
 - `directives`: `@cite|...`, nilai sama dengan pilihan `NomenCode::registerDirective()`; untuk kegunaan tanpa bingkai tulis `"bare": true`.
 - Callback yang mengembalikan rentetan di-escape sebagai teks biasa; mengembalikan `['html' => ...]` dikeluarkan seadanya.
-- Anda juga boleh memanggil `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` terus dalam `boot`; kesannya sama. Sintaks lihat [NomenCode](../nomencode.md).
+- Anda juga boleh memanggil `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` terus dalam `boot`; kesannya sama. Sintaks lihat [NomenCode](../nomencode.nomen).
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - Urutan: migrasi → `install` (hanya kali pertama) → `enable`. `enable` menerima satu hujah yang menunjukkan sama ada ini pemasangan pertama.
 - `upgrade($from, $to)` hanya dipanggil apabila versi manifest berubah; `$purge` pada `uninstall($purge)` bermakna pemilik laman meminta konfigurasi laman dibersihkan.
 - Jika callback melempar pengecualian, pendayaan / penyahdayaan terbatal; senarai `enabled` tidak ditulis.
-- Butiran dan cara rollback dalam [Kitaran hayat](lifecycle.md).
+- Butiran dan cara rollback dalam [Kitaran hayat](lifecycle.nomen).
 
 ## Kesilapan biasa
 

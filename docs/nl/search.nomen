@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 {code}db{/code} hoeft geen index op te bouwen. {code}--fresh{/code} heeft een venster (eerst legen, dan vullen); hoe grote sites nul onderbreking bereiken, zie
-{link:integrate/search-backends.md|Zoek-backends}.
+{link:integrate/search-backends.nomen|Zoek-backends}.
 
 :: Interface
 
@@ -54,5 +54,5 @@ Geeft {code}total{/code}, {code}engine{/code}, {code}results{/code} uit {code}qu
 
 :: Details
 
-Configuratieopties, cache, Chinese woordsegmentatie, venster voor herbouw: zie {link:plugins/search.md|Officiële plugin / Search} en
-{link:integrate/search-backends.md|Zoek-backends}.
+Configuratieopties, cache, Chinese woordsegmentatie, venster voor herbouw: zie {link:plugins/search.nomen|Officiële plugin / Search} en
+{link:integrate/search-backends.nomen|Zoek-backends}.

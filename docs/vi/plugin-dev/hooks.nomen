@@ -480,7 +480,7 @@ thông báo không dùng nữa vào {code}error_log{/code}. {b}Tham số phải 
 
 :: Tất cả các hook
 
-Danh sách đầy đủ nhóm theo lĩnh vực (loại, tham số, thời điểm, tệp kích hoạt) nằm ở {link:../hooks/index.md|tham khảo hook}. Bản đó được sinh tự động; nếu xóa hook trong mã mà tài liệu chưa theo kịp,
+Danh sách đầy đủ nhóm theo lĩnh vực (loại, tham số, thời điểm, tệp kích hoạt) nằm ở {link:../hooks/index.nomen|tham khảo hook}. Bản đó được sinh tự động; nếu xóa hook trong mã mà tài liệu chưa theo kịp,
 CI sẽ báo lỗi.
 
 :: Gỡ lỗi

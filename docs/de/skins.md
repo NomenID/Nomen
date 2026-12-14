@@ -31,8 +31,8 @@ return [
 
 | Skin | Positionierung | Installation |
 | --- | --- | --- |
-| [nomen-2026](skins/nomen-2026.md) | Standard: Sternenhimmel-Hintergrund, Kartenstil-Authentifizierungsseiten | Im Paket enthalten |
-| [nomen-ssr](skins/nomen-ssr.md) | Leichtgewichtig: kein Sternenhimmel, textfirst, schmale Spalte | Manuelle Installation |
+| [nomen-2026](skins/nomen-2026.nomen) | Standard: Sternenhimmel-Hintergrund, Kartenstil-Authentifizierungsseiten | Im Paket enthalten |
+| [nomen-ssr](skins/nomen-ssr.nomen) | Leichtgewichtig: kein Sternenhimmel, textfirst, schmale Spalte | Manuelle Installation |
 
 Seit 2026-11-25 wird `nomen-ssr` nicht mehr mit dem Release-Paket ausgeliefert; bei Bedarf manuell nach `skins/nomen-ssr/` klonen.
 
@@ -44,8 +44,8 @@ Vom Skelett ausgehen: [https://github.com/NomenID/skin-skeleton](https://github.
 
 | Thema | Dokumentation |
 | --- | --- |
-| Verzeichnis, Installation, erste Änderungen | [Einen Skin schreiben](skin-dev/index.md) |
-| Aufgaben der Layouts und erforderliche Aufrufe | [Layouts](skin-dev/layouts.md) |
-| Suchreihenfolge beim Überschreiben von Templates | [Template-Overrides](skin-dev/templates.md) |
-| CSS-Variablen, hell/dunkel, RTL, `?v=` | [Statische Ressourcen](skin-dev/assets.md) |
-| Regeln für Release und Aktivierung | [Einen Skin veröffentlichen](skin-dev/release.md) |
+| Verzeichnis, Installation, erste Änderungen | [Einen Skin schreiben](skin-dev/index.nomen) |
+| Aufgaben der Layouts und erforderliche Aufrufe | [Layouts](skin-dev/layouts.nomen) |
+| Suchreihenfolge beim Überschreiben von Templates | [Template-Overrides](skin-dev/templates.nomen) |
+| CSS-Variablen, hell/dunkel, RTL, `?v=` | [Statische Ressourcen](skin-dev/assets.nomen) |
+| Regeln für Release und Aktivierung | [Einen Skin veröffentlichen](skin-dev/release.nomen) |

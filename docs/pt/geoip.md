@@ -34,4 +34,4 @@ O plugin está ativado em `enabled` por predefinição. Coloca o mmdb em `data/`
 
 ## Detalhes
 
-Versões das dependências, atualizações do mmdb, IPs reais atrás de um CDN, notas de privacidade: ver [plugin oficial / GeoIP](plugins/geoip.md).
+Versões das dependências, atualizações do mmdb, IPs reais atrás de um CDN, notas de privacidade: ver [plugin oficial / GeoIP](plugins/geoip.nomen).

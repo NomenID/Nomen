@@ -83,7 +83,7 @@ Las rutas de los plugins se registran primero, pero el registro posterior del n�
 | `admin.*` | Antes de que `/api/admin/*` devuelva datos |
 | `meta.tags` | Después de ensamblar el meta del head |
 
-La lista completa está en [Referencia de hooks](../hooks/index.md).
+La lista completa está en [Referencia de hooks](../hooks/index.nomen).
 
 ## El orden para depurar
 

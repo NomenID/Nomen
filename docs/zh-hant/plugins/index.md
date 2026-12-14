@@ -6,14 +6,14 @@
 
 | 外掛 | 預設啟用 | 做什麼 | 需要額外東西 |
 | --- | --- | --- | --- |
-| [pages](pages.md) | 是 | 站內文件：在站點裡寫 Markdown 頁面 | 無 |
-| [open-platform](open-platform.md) | 是 | 開發者入口：讓別人自助建 OAuth 應用 | 無 |
-| [geoip](geoip.md) | 是 | 按 IP 查國家 / 地點 | **要自己裝 geoip2 和 mmdb** |
-| [totp-qr](totp-qr.md) | 是 | 在瀏覽器裡畫兩步驟驗證 QR Code | 無 |
-| [search](search.md) | **否** | 站內搜尋 | 可選外部引擎 |
-| [api-code](../api-code.md) | **否** | 識別符綁定 + HTTP 介面發驗證碼登入 | 一個能發碼的 HTTP 介面 |
-| [quick-central-login](quick-central-login.md) | 不隨包 | 第一方應用免確認登入 | 核心 ≥ 1.3.2 |
-| [site-notice](site-notice.md) | 不隨包 | 登入頁的提示條 | 核心 ≥ 1.5.0 |
+| [pages](pages.nomen) | 是 | 站內文件：在站點裡寫 Markdown 頁面 | 無 |
+| [open-platform](open-platform.nomen) | 是 | 開發者入口：讓別人自助建 OAuth 應用 | 無 |
+| [geoip](geoip.nomen) | 是 | 按 IP 查國家 / 地點 | **要自己裝 geoip2 和 mmdb** |
+| [totp-qr](totp-qr.nomen) | 是 | 在瀏覽器裡畫兩步驟驗證 QR Code | 無 |
+| [search](search.nomen) | **否** | 站內搜尋 | 可選外部引擎 |
+| [api-code](../api-code.nomen) | **否** | 識別符綁定 + HTTP 介面發驗證碼登入 | 一個能發碼的 HTTP 介面 |
+| [quick-central-login](quick-central-login.nomen) | 不隨包 | 第一方應用免確認登入 | 核心 ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | 不隨包 | 登入頁的提示條 | 核心 ≥ 1.5.0 |
 
 ## 裝一個不隨包的
 

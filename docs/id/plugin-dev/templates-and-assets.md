@@ -133,7 +133,7 @@ Gaya plugin harus mengikuti mode terang/gelap situs, jangan tulis warna mati:
 }
 ```
 
-Parameter kedua dari `var()` adalah nilai fallback, dipakai saat skin tidak mendefinisikan variabel itu. Tabel variabel lengkap lihat [aset statis skin](../skin-dev/assets.md). Warna merek hanya sebagai aksen, jangan menutupi seluruh blok.
+Parameter kedua dari `var()` adalah nilai fallback, dipakai saat skin tidak mendefinisikan variabel itu. Tabel variabel lengkap lihat [aset statis skin](../skin-dev/assets.nomen). Warna merek hanya sebagai aksen, jangan menutupi seluruh blok.
 
 ## Menambahkan kemampuan untuk komponen lain
 

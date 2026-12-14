@@ -30,7 +30,7 @@ du -sh /www/wwwlogs/
 ::end
 
 ব্যাকআপের বিচারের মানদণ্ড হলো «পুনরুদ্ধার করা যায় কি না», «ফাইল আছে কি না» নয়। অন্তত মাসে একবার অনুশীলন করুন (দেখুন
-{link:../integrate/backup-restore.md|ব্যাকআপ ও পুনরুদ্ধার})।
+{link:../integrate/backup-restore.nomen|ব্যাকআপ ও পুনরুদ্ধার})।
 
 :: মাসিক
 
@@ -91,8 +91,8 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-সম্পূর্ণ প্রক্রিয়া ও বর্জনীয় বিষয় দেখুন {link:../install.md|ইনস্টল / আপগ্রেড} এবং
-{link:../internals/compatibility.md|সামঞ্জস্য ও আপগ্রেড}।
+সম্পূর্ণ প্রক্রিয়া ও বর্জনীয় বিষয় দেখুন {link:../install.nomen|ইনস্টল / আপগ্রেড} এবং
+{link:../internals/compatibility.nomen|সামঞ্জস্য ও আপগ্রেড}।
 
 :: মৌসুমি বিষয়
 

@@ -87,7 +87,7 @@ Les routes des plugins s'enregistrent d'abord, mais l'enregistrement ultérieur 
 | {code}meta.tags{/code} | Une fois le meta du head assemblé |
 ::end
 
-La liste complète se trouve dans {link:../hooks/index.md|Référence des hooks}.
+La liste complète se trouve dans {link:../hooks/index.nomen|Référence des hooks}.
 
 :: L'ordre pour déboguer
 

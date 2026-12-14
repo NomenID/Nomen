@@ -88,7 +88,7 @@ Rute plugin didaftarkan lebih dulu, tetapi rute inti yang didaftarkan kemudian a
 | {code}meta.tags{/code} | Setelah meta di head selesai disusun |
 ::end
 
-Daftar lengkap lihat {link:../hooks/index.md|referensi hook}.
+Daftar lengkap lihat {link:../hooks/index.nomen|referensi hook}.
 
 :: Urutan untuk menelusuri masalah
 

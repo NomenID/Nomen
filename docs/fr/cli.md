@@ -102,7 +102,7 @@ php bin/nomen schedule list
 php bin/nomen schedule run
 ```
 
-Sur le serveur, un crontab appelle `schedule run` chaque minute. Après la configuration, utilisez `schedule list` pour vérifier l'heure du battement ; s'il ne s'exécute pas, vérifiez la ligne qu'il affiche. Détails dans [Tâches planifiées](ops/schedule.md).
+Sur le serveur, un crontab appelle `schedule run` chaque minute. Après la configuration, utilisez `schedule list` pour vérifier l'heure du battement ; s'il ne s'exécute pas, vérifiez la ligne qu'il affiche. Détails dans [Tâches planifiées](ops/schedule.nomen).
 
 ### Sauvegarde
 
@@ -111,7 +111,7 @@ php bin/nomen backup /tmp
 php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ```
 
-Seule la base de données est traitée. Les fichiers (`config/installed.php`, `.env`, `data/`, le répertoire d'upload) sont sauvegardés à part, voir [Sauvegarde et restauration](integrate/backup-restore.md).
+Seule la base de données est traitée. Les fichiers (`config/installed.php`, `.env`, `data/`, le répertoire d'upload) sont sauvegardés à part, voir [Sauvegarde et restauration](integrate/backup-restore.nomen).
 
 ## Codes de sortie
 

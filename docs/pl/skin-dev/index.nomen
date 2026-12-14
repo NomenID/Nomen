@@ -80,7 +80,7 @@ Kolory ustawiaj przez zmienne CSS, nie zmieniaj każdego koloru osobno:
 ::end
 
 Nazwy zmiennych biorą wzór z rdzenia — {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} itd.; pełna lista znajduje się w {link:assets.md|Zasoby statyczne}). {b}Nie zmieniaj plików CSS rdzenia{/b} — są wspólne dla wszystkich skórek.
+{code}--color-border{/code} / {code}--color-primary{/code} itd.; pełna lista znajduje się w {link:assets.nomen|Zasoby statyczne}). {b}Nie zmieniaj plików CSS rdzenia{/b} — są wspólne dla wszystkich skórek.
 
 :: 5. Weryfikacja
 
@@ -95,8 +95,8 @@ Nazwy zmiennych biorą wzór z rdzenia — {code}public/css/style.css{/code} ({c
 ::table
 | Czego szukasz | Gdzie |
 | --- | --- |
-| Które haki wywołać w układzie i jakie są zmienne | {link:layouts.md|Układy} |
-| Kolejność wyszukiwania przy nadpisywaniu szablonów | {link:templates.md|Nadpisywanie szablonów} |
-| Gdzie umieścić CSS / JS i jak generowane są adresy zasobów | {link:assets.md|Zasoby statyczne} |
-| Zasady publikowania wersji i włączania | {link:release.md|Publikowanie wersji} |
+| Które haki wywołać w układzie i jakie są zmienne | {link:layouts.nomen|Układy} |
+| Kolejność wyszukiwania przy nadpisywaniu szablonów | {link:templates.nomen|Nadpisywanie szablonów} |
+| Gdzie umieścić CSS / JS i jak generowane są adresy zasobów | {link:assets.nomen|Zasoby statyczne} |
+| Zasady publikowania wersji i włączania | {link:release.nomen|Publikowanie wersji} |
 ::end

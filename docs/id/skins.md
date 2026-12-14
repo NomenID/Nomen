@@ -31,8 +31,8 @@ return [
 
 | Skin | Posisi | Pemasangan |
 | --- | --- | --- |
-| [nomen-2026](skins/nomen-2026.md) | Bawaan: latar langit berbintang, halaman autentikasi gaya kartu | Ikut paket |
-| [nomen-ssr](skins/nomen-ssr.md) | Ringan: tanpa peta bintang, teks dulu, kolom sempit | Pasang manual |
+| [nomen-2026](skins/nomen-2026.nomen) | Bawaan: latar langit berbintang, halaman autentikasi gaya kartu | Ikut paket |
+| [nomen-ssr](skins/nomen-ssr.nomen) | Ringan: tanpa peta bintang, teks dulu, kolom sempit | Pasang manual |
 
 Sejak 2026-11-25, `nomen-ssr` tidak lagi disertakan dalam paket rilis; jika perlu, klon manual ke `skins/nomen-ssr/`.
 
@@ -44,8 +44,8 @@ Mulai dari kerangka: [https://github.com/NomenID/skin-skeleton](https://github.c
 
 | Topik | Dokumentasi |
 | --- | --- |
-| Direktori, pemasangan, perubahan pertama | [Menulis skin](skin-dev/index.md) |
-| Tanggung jawab layout dan panggilan yang wajib | [Layout](skin-dev/layouts.md) |
-| Urutan pencarian saat menimpa templat | [Penimpaan templat](skin-dev/templates.md) |
-| Variabel CSS, terang/gelap, RTL, `?v=` | [Aset statis](skin-dev/assets.md) |
-| Aturan rilis dan pengaktifan | [Menerbitkan skin](skin-dev/release.md) |
+| Direktori, pemasangan, perubahan pertama | [Menulis skin](skin-dev/index.nomen) |
+| Tanggung jawab layout dan panggilan yang wajib | [Layout](skin-dev/layouts.nomen) |
+| Urutan pencarian saat menimpa templat | [Penimpaan templat](skin-dev/templates.nomen) |
+| Variabel CSS, terang/gelap, RTL, `?v=` | [Aset statis](skin-dev/assets.nomen) |
+| Aturan rilis dan pengaktifan | [Menerbitkan skin](skin-dev/release.nomen) |

@@ -46,7 +46,7 @@
 
 `sitemap`은 기본으로 켜져 있습니다. `sitemap_interval`은 다시 생성하는 간격입니다(초, 60–86400, 기본 3600). 페이지를 새로 만들거나 수정하거나 삭제하거나 가져온 뒤에는 캐시 키도 함께 바뀌므로, 다음 요청에서 다시 생성되고 이전 sitemap을 계속 사용하지 않습니다.
 
-사이트에서 [예약 작업](../ops/schedule.md)을 설정했다면 `pages.sitemap`은 `sitemap_interval`에 따라 미리 생성됩니다. cron을 설정하지 않은 사이트는 요청 시점에 계산하며, 캐시도 같은 시간 동안 유지됩니다. `sitemap`을 `false`로 설정하면 `/w/sitemap`은 404를 반환하고, 코어의 `/sitemap.xml`도 빈 `urlset`을 출력합니다.
+사이트에서 [예약 작업](../ops/schedule.nomen)을 설정했다면 `pages.sitemap`은 `sitemap_interval`에 따라 미리 생성됩니다. cron을 설정하지 않은 사이트는 요청 시점에 계산하며, 캐시도 같은 시간 동안 유지됩니다. `sitemap`을 `false`로 설정하면 `/w/sitemap`은 404를 반환하고, 코어의 `/sitemap.xml`도 빈 `urlset`을 출력합니다.
 
 사이트 루트의 `/sitemap.xml`은 코어가 제공하며, 이 문서 sitemap을 가리키는 인덱스입니다. `/robots.txt`도 이미 그쪽을 가리킵니다.
 

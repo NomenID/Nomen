@@ -88,7 +88,7 @@ Laluan plugin didaftarkan dahulu, tetapi laluan teras yang didaftarkan kemudian 
 | {code}meta.tags{/code} | Selepas meta dalam head selesai dipasang |
 ::end
 
-Senarai lengkap lihat {link:../hooks/index.md|rujukan hook}.
+Senarai lengkap lihat {link:../hooks/index.nomen|rujukan hook}.
 
 :: Urutan untuk menyiasat masalah
 

@@ -6,14 +6,14 @@ Elke plugin is **een eigen repository, Apache-2.0**, in een eigen releaseritme o
 
 | Plugin | Standaard ingeschakeld | Wat het doet | Extra vereisten |
 | --- | --- | --- | --- |
-| [pages](pages.md) | Ja | Documentatie in de site: Markdown-pagina's binnen de site schrijven | Geen |
-| [open-platform](open-platform.md) | Ja | Ontwikkelaarsportaal: anderen zelf OAuth-apps laten maken | Geen |
-| [geoip](geoip.md) | Ja | Land / locatie opzoeken op IP | **Je moet geoip2 en het mmdb zelf installeren** |
-| [totp-qr](totp-qr.md) | Ja | De QR-code voor verificatie in twee stappen in de browser tekenen | Geen |
-| [search](search.md) | **Nee** | Sitezoekopdracht | Optionele externe engine |
-| [api-code](../api-code.md) | **Nee** | Identificatorbinding + codegebaseerde aanmelding via een HTTP-endpoint | Een HTTP-endpoint dat codes kan versturen |
-| [quick-central-login](quick-central-login.md) | Niet in het pakket | Aanmelding zonder toestemming voor first-party apps | Kern ≥ 1.3.2 |
-| [site-notice](site-notice.md) | Niet in het pakket | Meldingenbalk op de aanmeldpagina | Kern ≥ 1.5.0 |
+| [pages](pages.nomen) | Ja | Documentatie in de site: Markdown-pagina's binnen de site schrijven | Geen |
+| [open-platform](open-platform.nomen) | Ja | Ontwikkelaarsportaal: anderen zelf OAuth-apps laten maken | Geen |
+| [geoip](geoip.nomen) | Ja | Land / locatie opzoeken op IP | **Je moet geoip2 en het mmdb zelf installeren** |
+| [totp-qr](totp-qr.nomen) | Ja | De QR-code voor verificatie in twee stappen in de browser tekenen | Geen |
+| [search](search.nomen) | **Nee** | Sitezoekopdracht | Optionele externe engine |
+| [api-code](../api-code.nomen) | **Nee** | Identificatorbinding + codegebaseerde aanmelding via een HTTP-endpoint | Een HTTP-endpoint dat codes kan versturen |
+| [quick-central-login](quick-central-login.nomen) | Niet in het pakket | Aanmelding zonder toestemming voor first-party apps | Kern ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | Niet in het pakket | Meldingenbalk op de aanmeldpagina | Kern ≥ 1.5.0 |
 
 ## Een plugin installeren die niet in het pakket zit
 

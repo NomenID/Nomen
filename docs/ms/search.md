@@ -39,7 +39,7 @@ php bin/nomen plugins search:reindex            # 补新增
 php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ```
 
-`db` tidak perlu membina indeks. `--fresh` ada tetingkap (bersih dahulu, kemudian isi); bagaimana situs besar mencapai sifar gangguan, lihat [Backend carian](integrate/search-backends.md).
+`db` tidak perlu membina indeks. `--fresh` ada tetingkap (bersih dahulu, kemudian isi); bagaimana situs besar mencapai sifar gangguan, lihat [Backend carian](integrate/search-backends.nomen).
 
 ## Antara muka
 
@@ -51,4 +51,4 @@ Memulangkan `total`, `engine`, `results` daripada `query.search` (`slug` / `titl
 
 ## Butiran
 
-Item konfigurasi, cache, pembahagian perkataan Cina, tetingkap pembinaan semula: lihat [Pemalam rasmi / Search](plugins/search.md) dan [Backend carian](integrate/search-backends.md).
+Item konfigurasi, cache, pembahagian perkataan Cina, tetingkap pembinaan semula: lihat [Pemalam rasmi / Search](plugins/search.nomen) dan [Backend carian](integrate/search-backends.nomen).

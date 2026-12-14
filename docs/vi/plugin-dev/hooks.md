@@ -439,7 +439,7 @@ Hiệu lực cả hai chiều: kích hoạt tên mới thì listener cũ vẫn c
 
 ## Tất cả các hook
 
-Danh sách đầy đủ nhóm theo lĩnh vực (loại, tham số, thời điểm, tệp kích hoạt) nằm ở [tham khảo hook](../hooks/index.md). Bản đó được sinh tự động; nếu xóa hook trong mã mà tài liệu chưa theo kịp, CI sẽ báo lỗi.
+Danh sách đầy đủ nhóm theo lĩnh vực (loại, tham số, thời điểm, tệp kích hoạt) nằm ở [tham khảo hook](../hooks/index.nomen). Bản đó được sinh tự động; nếu xóa hook trong mã mà tài liệu chưa theo kịp, CI sẽ báo lỗi.
 
 ## Gỡ lỗi
 

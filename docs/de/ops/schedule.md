@@ -21,8 +21,8 @@ Die Site funktioniert normal weiter. Ohne cron laufen Aufgaben nicht nach Plan: 
 ## Woher die Aufgaben kommen
 
 - Core: `core.tick`, einmal pro Minute, macht selbst nichts — sein `last_run_at` ist das Health-Signal für cron.
-- Core: `update.check` wird stündlich aufgerufen, aber ob tatsächlich geprüft wird, entscheidet `config/autoupdate.php` (`interval` / `check_at`) in [Automatische Updates](auto-update.md); bei ausgeschaltetem Admin-Schalter wird nur geprüft, nicht installiert.
-- Plugins: registrieren einen `schedule.tasks`-Hook; siehe [Hook-Referenz](../hooks/index.md).
+- Core: `update.check` wird stündlich aufgerufen, aber ob tatsächlich geprüft wird, entscheidet `config/autoupdate.php` (`interval` / `check_at`) in [Automatische Updates](auto-update.nomen); bei ausgeschaltetem Admin-Schalter wird nur geprüft, nicht installiert.
+- Plugins: registrieren einen `schedule.tasks`-Hook; siehe [Hook-Referenz](../hooks/index.nomen).
 
 Aufgaben-IDs enthalten Punkte (`pages.sitemap`); bei gleicher ID gewinnt der zuerst Registrierte, und Core-Aufgaben lassen sich nicht von Plugins verdrängen.
 
@@ -48,4 +48,4 @@ Listet Intervall, letzte / nächste Ausführungszeit, Fehlerzahl und die hinzuzu
 
 ## Beziehung zur Mail-Warteschlange
 
-E-Mail-Retries für Benachrichtigungen laufen weiterhin über den `scripts/mail-drain.php`-Dauerprozess (siehe Abschnitt „Mail“ in [der Installationsdokumentation](../install.md)), nicht über diesen Scheduler.
+E-Mail-Retries für Benachrichtigungen laufen weiterhin über den `scripts/mail-drain.php`-Dauerprozess (siehe Abschnitt „Mail“ in [der Installationsdokumentation](../install.nomen)), nicht über diesen Scheduler.

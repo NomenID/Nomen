@@ -101,7 +101,7 @@ Sobald der Wiederherstellungsablauf durchgelaufen ist (`status = completed`), wi
 
 1. Ist `smtp.host` leer? (Leer = es wird nichts versendet, und die **Seite meldet trotzdem Erfolg**).
 1. Im Fehlerprotokoll nach `SMTP` suchen.
-1. Auf der Kommandozeile einzeln testen: `swaks ...` (siehe [SMTP](../integrate/smtp.md)).
+1. Auf der Kommandozeile einzeln testen: `swaks ...` (siehe [SMTP](../integrate/smtp.nomen)).
 1. Spam-Ordner des Empfängers: SPF / DKIM / DMARC prüfen.
 
 ## Inhalt geändert, aber die Seite zeigt noch den alten Stand

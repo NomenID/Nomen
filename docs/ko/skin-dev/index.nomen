@@ -80,7 +80,7 @@ return [
 ::end
 
 변수 이름은 코어의 {code}public/css/style.css{/code}에 있는 것을 기준으로 합니다({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} 등. 전체 목록은 {link:assets.md|정적 리소스}에 있습니다). {b}코어 CSS 파일은 수정하지 마세요{/b}. 모든 스킨이 공유하는 파일입니다.
+{code}--color-border{/code} / {code}--color-primary{/code} 등. 전체 목록은 {link:assets.nomen|정적 리소스}에 있습니다). {b}코어 CSS 파일은 수정하지 마세요{/b}. 모든 스킨이 공유하는 파일입니다.
 
 :: 5. 검증
 
@@ -95,8 +95,8 @@ return [
 ::table
 | 보고 싶은 것 | 어디로 |
 | --- | --- |
-| 레이아웃에서 어떤 훅을 호출해야 하는지, 어떤 변수가 있는지 | {link:layouts.md|레이아웃} |
-| 템플릿 오버라이드의 검색 순서 | {link:templates.md|템플릿 오버라이드} |
-| CSS / JS를 어디에 둘지, 리소스 URL을 어떻게 생성하는지 | {link:assets.md|정적 리소스} |
-| 릴리스와 활성화 규칙 | {link:release.md|릴리스} |
+| 레이아웃에서 어떤 훅을 호출해야 하는지, 어떤 변수가 있는지 | {link:layouts.nomen|레이아웃} |
+| 템플릿 오버라이드의 검색 순서 | {link:templates.nomen|템플릿 오버라이드} |
+| CSS / JS를 어디에 둘지, 리소스 URL을 어떻게 생성하는지 | {link:assets.nomen|정적 리소스} |
+| 릴리스와 활성화 규칙 | {link:release.nomen|릴리스} |
 ::end

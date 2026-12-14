@@ -68,7 +68,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ## เพิ่มโมดูลของคุณเอง
 
-ดู [การพัฒนาปลั๊กอิน / API ของเว็บไซต์](plugin-dev/api.md).
+ดู [การพัฒนาปลั๊กอิน / API ของเว็บไซต์](plugin-dev/api.nomen).
 
 ## บนเว็บไซต์ที่ไม่มี URL rewriting
 
@@ -105,7 +105,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 }
 ```
 
-`priority` คือ `security` / `critical` / `normal` / `feature` ดูกฎการอัปเดตอัตโนมัติได้ที่ [การอัปเดตอัตโนมัติ](ops/auto-update.md)
+`priority` คือ `security` / `critical` / `normal` / `feature` ดูกฎการอัปเดตอัตโนมัติได้ที่ [การอัปเดตอัตโนมัติ](ops/auto-update.nomen)
 
 ## ข้อควรระวัง
 

@@ -68,7 +68,7 @@ Si el sitio usa programas externos para conectarse a esta interfaz, confírmalo 
 
 ## Añadir módulos propios
 
-Consulta [Desarrollo de plugins / API del sitio](plugin-dev/api.md).
+Consulta [Desarrollo de plugins / API del sitio](plugin-dev/api.nomen).
 
 ## En sitios sin reescritura de URLs
 
@@ -105,7 +105,7 @@ La fuente de lanzamientos devuelve:
 }
 ```
 
-`priority` es `security` / `critical` / `normal` / `feature`. Las reglas de la actualización automática están en [Actualización automática](ops/auto-update.md).
+`priority` es `security` / `critical` / `normal` / `feature`. Las reglas de la actualización automática están en [Actualización automática](ops/auto-update.nomen).
 
 ## Escollos
 

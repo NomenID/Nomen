@@ -6,14 +6,14 @@ Mỗi plugin là **một kho lưu trữ riêng, Apache-2.0**, theo nhịp phát 
 
 | Plugin | Bật mặc định | Chức năng | Yêu cầu thêm |
 | --- | --- | --- | --- |
-| [pages](pages.md) | Có | Tài liệu trong trang: viết trang Markdown bên trong trang | Không |
-| [open-platform](open-platform.md) | Có | Cổng nhà phát triển: cho người khác tự tạo ứng dụng OAuth | Không |
-| [geoip](geoip.md) | Có | Tra cứu quốc gia / vị trí theo IP | **Bạn phải tự cài geoip2 và mmdb** |
-| [totp-qr](totp-qr.md) | Có | Vẽ mã QR xác minh hai bước trong trình duyệt | Không |
-| [search](search.md) | **Không** | Tìm kiếm trong trang | Công cụ ngoài tùy chọn |
-| [api-code](../api-code.md) | **Không** | Gắn định danh + đăng nhập bằng mã qua HTTP endpoint | Một HTTP endpoint có thể gửi mã |
-| [quick-central-login](quick-central-login.md) | Không có trong gói | Đăng nhập không cần xác nhận cho ứng dụng bên thứ nhất | Lõi ≥ 1.3.2 |
-| [site-notice](site-notice.md) | Không có trong gói | Thanh thông báo trên trang đăng nhập | Lõi ≥ 1.5.0 |
+| [pages](pages.nomen) | Có | Tài liệu trong trang: viết trang Markdown bên trong trang | Không |
+| [open-platform](open-platform.nomen) | Có | Cổng nhà phát triển: cho người khác tự tạo ứng dụng OAuth | Không |
+| [geoip](geoip.nomen) | Có | Tra cứu quốc gia / vị trí theo IP | **Bạn phải tự cài geoip2 và mmdb** |
+| [totp-qr](totp-qr.nomen) | Có | Vẽ mã QR xác minh hai bước trong trình duyệt | Không |
+| [search](search.nomen) | **Không** | Tìm kiếm trong trang | Công cụ ngoài tùy chọn |
+| [api-code](../api-code.nomen) | **Không** | Gắn định danh + đăng nhập bằng mã qua HTTP endpoint | Một HTTP endpoint có thể gửi mã |
+| [quick-central-login](quick-central-login.nomen) | Không có trong gói | Đăng nhập không cần xác nhận cho ứng dụng bên thứ nhất | Lõi ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | Không có trong gói | Thanh thông báo trên trang đăng nhập | Lõi ≥ 1.5.0 |
 
 ## Cài một plugin không có trong gói
 

@@ -25,14 +25,14 @@ Kegagalan memuat{b} tidak menyebabkan laman ralat{/b}; hanya mencatat satu baris
 ::* Tidak dibungkus: {code}quick-central-login{/code}, {code}site-notice{/code} – clone sendiri.
 ::* Setiap satu ialah repositori berasingan, Apache-2.0, dan tidak terikat dengan rentak versi teras.
 
-Senarainya ada dalam {link:plugins/index.md|pemalam rasmi}.
+Senarainya ada dalam {link:plugins/index.nomen|pemalam rasmi}.
 
 :: Teras kekal generik
 
 Teras Nomen hanya mengandungi perkara yang digunakan oleh semua laman. Aliran, halaman, kaedah log masuk, dan komponen pengesahan khusus sesebuah laman sepatutnya dijadikan pemalam,
 bukan dengan mengubah teras – jika tidak, laman itu terpaksa menyelenggara fork pada setiap naik taraf. Laman pihak pertama juga mengikut peraturan ini: teras ialah kebergantungan huluan,
 dan penyesuaian laman diletakkan dalam {code}plugins/{/code}. Titik sambungan front-end untuk halaman log masuk / daftar / pengesahan dua langkah ada dalam
-{link:plugin-dev/ui-slots.md|slot front-end}.
+{link:plugin-dev/ui-slots.nomen|slot front-end}.
 
 :: Tempat fail konfigurasi
 
@@ -51,19 +51,19 @@ Mulakan daripada rangka: {url:https://github.com/NomenID/plugin-skeleton|https:/
 ::table
 | Topik | Dokumentasi |
 | --- | --- |
-| Direktori, manifest, perubahan pertama | {link:plugin-dev/index.md|Menulis pemalam} |
-| Setiap medan manifest | {link:plugin-dev/manifest.md|Medan manifest} |
-| Hook | {link:plugin-dev/hooks.md|Hook} |
-| Halaman dan laluan | {link:plugin-dev/pages-and-routes.md|Halaman dan laluan} |
-| Halaman admin | {link:plugin-dev/admin-pages.md|Halaman admin} |
-| Templat dan aset | {link:plugin-dev/templates-and-assets.md|Templat dan aset} |
-| Jadual dan arahan | {link:plugin-dev/migrations.md|Migrasi dan arahan} |
-| API laman | {link:plugin-dev/api.md|API laman} |
-| Pelbagai bahasa | {link:plugin-dev/i18n.md|Pelbagai bahasa} |
-| Keluaran | {link:plugin-dev/release.md|Menerbitkan pemalam} |
+| Direktori, manifest, perubahan pertama | {link:plugin-dev/index.nomen|Menulis pemalam} |
+| Setiap medan manifest | {link:plugin-dev/manifest.nomen|Medan manifest} |
+| Hook | {link:plugin-dev/hooks.nomen|Hook} |
+| Halaman dan laluan | {link:plugin-dev/pages-and-routes.nomen|Halaman dan laluan} |
+| Halaman admin | {link:plugin-dev/admin-pages.nomen|Halaman admin} |
+| Templat dan aset | {link:plugin-dev/templates-and-assets.nomen|Templat dan aset} |
+| Jadual dan arahan | {link:plugin-dev/migrations.nomen|Migrasi dan arahan} |
+| API laman | {link:plugin-dev/api.nomen|API laman} |
+| Pelbagai bahasa | {link:plugin-dev/i18n.nomen|Pelbagai bahasa} |
+| Keluaran | {link:plugin-dev/release.nomen|Menerbitkan pemalam} |
 ::end
 
-Senarai lengkap hook ada dalam {link:hooks/index.md|rujukan hook} (dokumen itu dijana; CI akan melaporkan ralat jika hook dibuang daripada kod tetapi dokumentasi tidak dikemas kini).
+Senarai lengkap hook ada dalam {link:hooks/index.nomen|rujukan hook} (dokumen itu dijana; CI akan melaporkan ralat jika hook dibuang daripada kod tetapi dokumentasi tidak dikemas kini).
 
 :: Perkara yang tidak boleh dilakukan
 

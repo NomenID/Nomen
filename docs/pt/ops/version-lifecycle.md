@@ -18,4 +18,4 @@ As datas de suporte são definidas no lançamento; podem apenas ser adiadas, nun
 
 Versões anteriores à 1.11 não são mais suportadas.
 
-Problemas de segurança são corrigidos apenas em versões ainda dentro do período de suporte; a forma de reportar está em [SECURITY.md](SECURITY.md). Em «Saúde do site» do painel, o item «Suporte do Nomen» mostra em que fase a versão atual está; abaixo da versão mínima suportada, a atualização automática e a página de visão geral também avisam.
+Problemas de segurança são corrigidos apenas em versões ainda dentro do período de suporte; a forma de reportar está em [SECURITY.md](SECURITY.nomen). Em «Saúde do site» do painel, o item «Suporte do Nomen» mostra em que fase a versão atual está; abaixo da versão mínima suportada, a atualização automática e a página de visão geral também avisam.

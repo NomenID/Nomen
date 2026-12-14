@@ -112,7 +112,7 @@ curl -s https://your-site.example/api/version
 {code}doctor{/code}는 데이터베이스 연결, 디렉터리 권한, pepper, 선택적 확장을 보고합니다.
 
 GeoIP나 검색 같은 플러그인은 추가 의존성(geoip2 / mmdb, 외부 검색 엔진)이 필요합니다. 없어도 실행되며, 기능만 공회전할 뿐입니다.
-설치 방법은 {link:plugins/index.md|공식 플러그인}에 있습니다.
+설치 방법은 {link:plugins/index.nomen|공식 플러그인}에 있습니다.
 
 :: 5. 명령줄 설치
 
@@ -156,9 +156,9 @@ php bin/nomen plugins migrate
 curl -s https://your-site.example/api/version
 ::end
 
-사이트가 직접 {link:ops/auto-update.md|자동 업데이트}를 실행할 수도 있습니다: 먼저 데이터베이스와 파일을 백업한 다음 덮어쓰고, 마이그레이션하고, 다시 확인합니다.
+사이트가 직접 {link:ops/auto-update.nomen|자동 업데이트}를 실행할 수도 있습니다: 먼저 데이터베이스와 파일을 백업한 다음 덮어쓰고, 마이그레이션하고, 다시 확인합니다.
 
-업그레이드 세부 사항과 '무엇이 파괴적 변경인지'는 {link:internals/compatibility.md|호환성 및 업그레이드}에 있습니다.
+업그레이드 세부 사항과 '무엇이 파괴적 변경인지'는 {link:internals/compatibility.nomen|호환성 및 업그레이드}에 있습니다.
 
 :: 7. 로컬에서 하나 실행
 

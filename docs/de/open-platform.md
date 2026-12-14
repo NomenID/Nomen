@@ -30,4 +30,4 @@ Die Apps bleiben bestehen und können weiter autorisieren; nur sehen Entwickler 
 
 ## Details
 
-Datentabellen, Routenliste, Stolperfallen: siehe [Offizielles Plugin / Open Platform](plugins/open-platform.md). Wie angebundene Dienste diese Apps zur Identitätsermittlung nutzen: siehe [OpenID Connect](oidc.md).
+Datentabellen, Routenliste, Stolperfallen: siehe [Offizielles Plugin / Open Platform](plugins/open-platform.nomen). Wie angebundene Dienste diese Apps zur Identitätsermittlung nutzen: siehe [OpenID Connect](oidc.nomen).

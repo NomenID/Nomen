@@ -6,14 +6,14 @@ Setiap plugin adalah **repositori sendiri, Apache-2.0**, dengan irama rilis send
 
 | Plugin | Aktif secara bawaan | Fungsinya | Kebutuhan tambahan |
 | --- | --- | --- | --- |
-| [pages](pages.md) | Ya | Dokumentasi dalam situs: menulis halaman Markdown di dalam situs | Tidak ada |
-| [open-platform](open-platform.md) | Ya | Portal pengembang: membiarkan orang lain membuat aplikasi OAuth sendiri | Tidak ada |
-| [geoip](geoip.md) | Ya | Mencari negara / lokasi berdasarkan IP | **Harus memasang geoip2 dan mmdb sendiri** |
-| [totp-qr](totp-qr.md) | Ya | Menggambar kode QR verifikasi dua langkah di peramban | Tidak ada |
-| [search](search.md) | **Tidak** | Pencarian dalam situs | Mesin eksternal opsional |
-| [api-code](../api-code.md) | **Tidak** | Pengikatan identifikator + masuk dengan kode via endpoint HTTP | Endpoint HTTP yang bisa mengirim kode |
-| [quick-central-login](quick-central-login.md) | Tidak di paket | Masuk tanpa persetujuan untuk aplikasi pihak pertama | Inti ≥ 1.3.2 |
-| [site-notice](site-notice.md) | Tidak di paket | Baris pemberitahuan di halaman masuk | Inti ≥ 1.5.0 |
+| [pages](pages.nomen) | Ya | Dokumentasi dalam situs: menulis halaman Markdown di dalam situs | Tidak ada |
+| [open-platform](open-platform.nomen) | Ya | Portal pengembang: membiarkan orang lain membuat aplikasi OAuth sendiri | Tidak ada |
+| [geoip](geoip.nomen) | Ya | Mencari negara / lokasi berdasarkan IP | **Harus memasang geoip2 dan mmdb sendiri** |
+| [totp-qr](totp-qr.nomen) | Ya | Menggambar kode QR verifikasi dua langkah di peramban | Tidak ada |
+| [search](search.nomen) | **Tidak** | Pencarian dalam situs | Mesin eksternal opsional |
+| [api-code](../api-code.nomen) | **Tidak** | Pengikatan identifikator + masuk dengan kode via endpoint HTTP | Endpoint HTTP yang bisa mengirim kode |
+| [quick-central-login](quick-central-login.nomen) | Tidak di paket | Masuk tanpa persetujuan untuk aplikasi pihak pertama | Inti ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | Tidak di paket | Baris pemberitahuan di halaman masuk | Inti ≥ 1.5.0 |
 
 ## Memasang plugin yang tidak ada di paket
 

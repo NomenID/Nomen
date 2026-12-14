@@ -36,4 +36,4 @@ cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
 :: פרטים
 
-גרסאות תלויות, עדכוני mmdb, IP אמיתי מאחורי CDN, הערות פרטיות: ראו {link:plugins/geoip.md|פלאגין רשמי / GeoIP}.
+גרסאות תלויות, עדכוני mmdb, IP אמיתי מאחורי CDN, הערות פרטיות: ראו {link:plugins/geoip.nomen|פלאגין רשמי / GeoIP}.

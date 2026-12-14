@@ -111,7 +111,7 @@ Het wordt opgeheven zodra de herstelprocedure is doorlopen ({code}status = compl
 
 ::# Is {code}smtp.host{/code} leeg (leeg = er wordt niets verzonden, en {b}de pagina meldt toch succes{/b}).
 ::# Zoek in de foutlogboeken naar {code}SMTP{/code}.
-::# Test apart vanaf de commandoregel: {code}swaks ...{/code} (zie {link:../integrate/smtp.md|SMTP}).
+::# Test apart vanaf de commandoregel: {code}swaks ...{/code} (zie {link:../integrate/smtp.nomen|SMTP}).
 ::# Spam van de ontvanger: controleer SPF / DKIM / DMARC.
 
 :: Inhoud gewijzigd maar de pagina is nog steeds oud

@@ -30,4 +30,4 @@
 
 ## 詳細說明
 
-資料表、路由清單、坑：見 [官方外掛 / Open Platform](plugins/open-platform.md)。 接入方怎麼用這些應用程式拿身分：見 [OpenID Connect](oidc.md)。
+資料表、路由清單、坑：見 [官方外掛 / Open Platform](plugins/open-platform.nomen)。 接入方怎麼用這些應用程式拿身分：見 [OpenID Connect](oidc.nomen)。

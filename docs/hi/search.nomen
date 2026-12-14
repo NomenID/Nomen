@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 {code}db{/code} को इंडेक्स बनाने की आवश्यकता नहीं है। {code}--fresh{/code} में एक विंडो है (पहले साफ़ करें, फिर भरें); बड़ी साइटें शून्य व्यवधान कैसे पाती हैं, देखें
-{link:integrate/search-backends.md|खोज बैकएंड}।
+{link:integrate/search-backends.nomen|खोज बैकएंड}।
 
 :: इंटरफ़ेस
 
@@ -54,5 +54,5 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 :: विवरण
 
-कॉन्फ़िगरेशन आइटम, कैश, चीनी शब्द विभाजन, पुनर्निर्माण विंडो: देखें {link:plugins/search.md|आधिकारिक प्लगइन / Search} और
-{link:integrate/search-backends.md|खोज बैकएंड}।
+कॉन्फ़िगरेशन आइटम, कैश, चीनी शब्द विभाजन, पुनर्निर्माण विंडो: देखें {link:plugins/search.nomen|आधिकारिक प्लगइन / Search} और
+{link:integrate/search-backends.nomen|खोज बैकएंड}।

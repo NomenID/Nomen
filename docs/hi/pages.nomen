@@ -56,4 +56,4 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 :: विस्तृत विवरण
 
 पतों की सूची, आयात के विवरण, टेम्पलेट और स्किन के बीच की सीमा, और Markdown क्षमताओं की सीमाएँ: देखें
-{link:plugins/pages.md|आधिकारिक प्लगइन / Pages}.
+{link:plugins/pages.nomen|आधिकारिक प्लगइन / Pages}.

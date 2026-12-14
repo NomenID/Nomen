@@ -83,7 +83,7 @@ Plugin-Routen registrieren sich zuerst, aber die spätere Registrierung durch de
 | `admin.*` | Bevor `/api/admin/*` Daten zurückgibt |
 | `meta.tags` | Nachdem die Meta-Tags im head zusammengebaut sind |
 
-Die vollständige Liste findest du in [Hook-Referenz](../hooks/index.md).
+Die vollständige Liste findest du in [Hook-Referenz](../hooks/index.nomen).
 
 ## Die Reihenfolge zum Debuggen
 

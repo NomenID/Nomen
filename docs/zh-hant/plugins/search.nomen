@@ -25,7 +25,7 @@
 }
 ::end
 
-換外部引擎的完整設定見 {link:../integrate/search-backends.md|搜尋後端}。
+換外部引擎的完整設定見 {link:../integrate/search-backends.nomen|搜尋後端}。
 
 :: 開了哪些位址
 
@@ -71,7 +71,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
 ::* {b}中文分詞{/b}：資料庫引擎是 {code}LIKE{/code}，中文按字面比對，不需要分詞；Meilisearch 對中文要選對分詞器，
    不然效果反而更差。
 ::* {b}{code}--fresh{/code} 有空窗期{/b}：先清空再填入，期間搜尋是空的。大站要零中斷就別用 {code}--fresh{/code}，見
-  {link:../integrate/search-backends.md|搜尋後端} 的換索引辦法。
+  {link:../integrate/search-backends.nomen|搜尋後端} 的換索引辦法。
 ::* {b}搜尋頁要自己放進導覽{/b}。外掛不會往主導覽塞入口，用 {code}nav.items{/code} 鉤子加，或者後台選單不放也完全可以。
 
 :: 檢查清單

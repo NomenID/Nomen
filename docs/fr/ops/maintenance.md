@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-Le critère d'une sauvegarde, c'est « pouvoir la restaurer », pas « le fichier existe ». Entraînez-vous au moins une fois par mois (voir [Sauvegarde et restauration](../integrate/backup-restore.md)).
+Le critère d'une sauvegarde, c'est « pouvoir la restaurer », pas « le fichier existe ». Entraînez-vous au moins une fois par mois (voir [Sauvegarde et restauration](../integrate/backup-restore.nomen)).
 
 ## Mensuel
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-Pour la procédure complète et les exclusions, voir [Installation / Mise à niveau](../install.md) et [Compatibilité et mises à niveau](../internals/compatibility.md).
+Pour la procédure complète et les exclusions, voir [Installation / Mise à niveau](../install.nomen) et [Compatibilité et mises à niveau](../internals/compatibility.nomen).
 
 ## Sujets saisonniers
 

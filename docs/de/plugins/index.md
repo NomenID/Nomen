@@ -6,14 +6,14 @@ Jedes Plugin ist **ein eigenes Repository, Apache-2.0**, in einem eigenen Releas
 
 | Plugin | Standardmäßig aktiviert | Funktion | Zusätzliche Voraussetzungen |
 | --- | --- | --- | --- |
-| [pages](pages.md) | Ja | On-Site-Dokumentation: Markdown-Seiten innerhalb der Site schreiben | Keine |
-| [open-platform](open-platform.md) | Ja | Entwicklerportal: anderen erlauben, OAuth-Apps selbst anzulegen | Keine |
-| [geoip](geoip.md) | Ja | Land / Ort per IP nachschlagen | **geoip2 und die mmdb selbst installieren** |
-| [totp-qr](totp-qr.md) | Ja | Den QR-Code für die Zwei-Schritte-Verifizierung im Browser zeichnen | Keine |
-| [search](search.md) | **Nein** | Site-Suche | Optionale externe Engine |
-| [api-code](../api-code.md) | **Nein** | Identifikator-Bindung + codebasierte Anmeldung über einen HTTP-Endpunkt | Ein HTTP-Endpunkt, der Codes senden kann |
-| [quick-central-login](quick-central-login.md) | Nicht im Paket | Anmeldung ohne Zustimmung für First-Party-Apps | Kern ≥ 1.3.2 |
-| [site-notice](site-notice.md) | Nicht im Paket | Hinweisleiste auf der Anmeldeseite | Kern ≥ 1.5.0 |
+| [pages](pages.nomen) | Ja | On-Site-Dokumentation: Markdown-Seiten innerhalb der Site schreiben | Keine |
+| [open-platform](open-platform.nomen) | Ja | Entwicklerportal: anderen erlauben, OAuth-Apps selbst anzulegen | Keine |
+| [geoip](geoip.nomen) | Ja | Land / Ort per IP nachschlagen | **geoip2 und die mmdb selbst installieren** |
+| [totp-qr](totp-qr.nomen) | Ja | Den QR-Code für die Zwei-Schritte-Verifizierung im Browser zeichnen | Keine |
+| [search](search.nomen) | **Nein** | Site-Suche | Optionale externe Engine |
+| [api-code](../api-code.nomen) | **Nein** | Identifikator-Bindung + codebasierte Anmeldung über einen HTTP-Endpunkt | Ein HTTP-Endpunkt, der Codes senden kann |
+| [quick-central-login](quick-central-login.nomen) | Nicht im Paket | Anmeldung ohne Zustimmung für First-Party-Apps | Kern ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | Nicht im Paket | Hinweisleiste auf der Anmeldeseite | Kern ≥ 1.5.0 |
 
 ## Ein Plugin installieren, das nicht im Paket ist
 

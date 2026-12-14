@@ -1,6 +1,6 @@
 <h1>Chính sách bảo mật</h1>
 
-Trang này nói về «trong các thiết lập mặc định, cái nào liên quan đến bảo mật — đừng động vào». Các vấn đề ở cấp triển khai (nginx, quyền hạn, sao lưu) nằm ở [proxy ngược (reverse proxy)](integrate/reverse-proxy.md) và [sao lưu và phục hồi](integrate/backup-restore.md)
+Trang này nói về «trong các thiết lập mặc định, cái nào liên quan đến bảo mật — đừng động vào». Các vấn đề ở cấp triển khai (nginx, quyền hạn, sao lưu) nằm ở [proxy ngược (reverse proxy)](integrate/reverse-proxy.nomen) và [sao lưu và phục hồi](integrate/backup-restore.nomen)
 
 ## Băm mật khẩu
 

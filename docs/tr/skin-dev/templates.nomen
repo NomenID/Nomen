@@ -30,7 +30,7 @@ Bu sayede {b}eklenti şablonları da tema tarafından tek bir görünüme kavuş
 | Hesap kurtarmanın dört sayfası | {code}templates/recovery*.php{/code} | Dördü bir grup; birini değiştirirsen hepsini değiştir |
 ::end
 
-Her şablonun hangi değişkenleri kullanabileceğini {link:../templates/index.md|şablon başvurusundan} öğrenin — o belge tüm {code}Response::view(){/code} çağrı noktalarından üretilir, elle yazılmış listeden daha güvenilirdir.
+Her şablonun hangi değişkenleri kullanabileceğini {link:../templates/index.nomen|şablon başvurusundan} öğrenin — o belge tüm {code}Response::view(){/code} çağrı noktalarından üretilir, elle yazılmış listeden daha güvenilirdir.
 
 :: Değişkenleri çağıran taraf verir
 
@@ -57,7 +57,7 @@ Düzenler ({code}layouts/{/code}) kabuktan, şablonlar ({code}templates/{/code})
 
 ::* Sadece başlık/alt bilgi değişecek → düzeni değiştirin
 ::* Sadece bir sayfanın içini değiştireceksiniz → şablonu değiştirin
-::* Renkleri değiştireceksiniz → CSS değişkenlerini değiştirin (bkz. {link:assets.md|Statik kaynaklar})
+::* Renkleri değiştireceksiniz → CSS değişkenlerini değiştirin (bkz. {link:assets.nomen|Statik kaynaklar})
 
 Sayfanın tüm HTML'ini şablona kopyalayıp düzeni yalnızca {code}$content{/code} ile bırakmak da çalışır; ancak bu durumda çekirdek düzeni güncellediğinde (örneğin yeni bir meta eklediğinde) geri kalırsınız. {b}Yalnızca düzeni değiştirebiliyorsanız şablonu kopyalamayın.{/b}
 

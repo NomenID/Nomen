@@ -47,7 +47,7 @@
 | {code}requires.php{/code} | مصفوفة | امتدادات PHP المطلوبة؛ نقص واحد يعني التخطي، مثل {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | كائن | PSR-4: بادئة مساحة الاسم ← دليل، نسبة إلى جذر الإضافة |
 | {code}boot{/code} | مصفوفة | {code}[صنف, دالة]{/code}، يُستدعى مرة واحدة بعد اكتمال كل التسجيلات |
-| {code}hooks{/code} | كائن | اسم الحدث ← استدعاء، انظر {link:hooks.md|الخطافات} |
+| {code}hooks{/code} | كائن | اسم الحدث ← استدعاء، انظر {link:hooks.nomen|الخطافات} |
 | {code}nomenCode{/code} | كائن | تسجيل وسوم / دوال / توجيهات NomenCode في المانيفست |
 | {code}provides{/code} | كائن | خطافات ستُطلقها أنت ← وصف؛ يجب أن تبدأ بمعرّف الإضافة (slug) متبوعًا بنقطة؛ انظر {link:hooks.md#خطافاتك-الخاصة|الخطافات الخاصة بك} |
 | {code}specialPages{/code} | كائن | صفحات {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@
 ::* {code}access{/code} لا يقبل إلا {code}public{/code} و{code}admin{/code}. {code}admin{/code} يتطلب مديرًا مسجّل الدخول؛ وإلا 302 إلى صفحة تسجيل الدخول أو 403.
 ::* {code}handler{/code} يعيد سلسلة HTML؛ النواة تضعها داخل غلاف الصفحة الخاصة ({code}templates/special.php{/code}).
 
-التفاصيل في {link:pages-and-routes.md|الصفحات والمسارات}.
+التفاصيل في {link:pages-and-routes.nomen|الصفحات والمسارات}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@
 ::* {code}group{/code} هو اسم مجموعة الشريط الجانبي؛ إذا لم يُكتب، تُعرض الصفحة مسطحة بجانب صفحات النواة.
 ::* كلما كان {code}order{/code} أصغر، ظهرت أكثر في المقدمة.
 
-التفاصيل في {link:admin-pages.md|صفحات الإدارة}.
+التفاصيل في {link:admin-pages.nomen|صفحات الإدارة}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ::end
 
-{code}message{/code} تُكتب جملة مصدرية بالإنجليزية وتمر عبر {code}t(){/code} قبل العرض؛ للترجمة انسخ الجملة كاملة (بما في ذلك صيغة {code}{}{/code}) إلى {code}i18n/<اللغة>.json{/code} الخاص بالإضافة. الصيغة في {link:../nomencode.md|NomenCode}.
+{code}message{/code} تُكتب جملة مصدرية بالإنجليزية وتمر عبر {code}t(){/code} قبل العرض؛ للترجمة انسخ الجملة كاملة (بما في ذلك صيغة {code}{}{/code}) إلى {code}i18n/<اللغة>.json{/code} الخاص بالإضافة. الصيغة في {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:وسيط|وسيط}{/code}، الاستدعاء {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}، القيم مثل خيارات {code}NomenCode::registerDirective(){/code}؛ للكتابة المجرّدة اكتب {code}"bare": true{/code}.
 ::* الاستدعاء الذي يعيد سلسلة يُهرَّب كنص عادي؛ إعادة {code}['html' => ...]{/code} تُخرج كما هي.
-::* يمكنك أيضًا استدعاء {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} مباشرة في {code}boot{/code}؛ النتيجة نفسها. الصيغة في {link:../nomencode.md|NomenCode}.
+::* يمكنك أيضًا استدعاء {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} مباشرة في {code}boot{/code}؛ النتيجة نفسها. الصيغة في {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* الترتيب: الترحيلات ← {code}install{/code} (المرة الأولى فقط) ← {code}enable{/code}. يستقبل {code}enable{/code} وسيطًا يخبر ما إذا كان هذا أول تثبيت.
 ::* {code}upgrade($from, $to){/code} يُستدعى فقط عندما يتغير رقم إصدار المانيفست؛ {code}$purge{/code} في {code}uninstall($purge){/code} يعني أن مالك الموقع طلب مسح إعدادات الموقع.
 ::* إذا ألقى استدعاء استثناءً، يتوقف التفعيل / إلغاء التفعيل؛ لا تُكتب قائمة {code}enabled{/code}.
-::* التفاصيل وطريقة التراجع في {link:lifecycle.md|دورة الحياة}.
+::* التفاصيل وطريقة التراجع في {link:lifecycle.nomen|دورة الحياة}.
 
 :: أخطاء شائعة
 

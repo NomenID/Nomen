@@ -26,7 +26,7 @@ Admin → "Sign-in methods" → add:
 }
 ::end
 
-See {link:integrate/oauth-provider.md|Integrating an external identity provider} for what the fields mean.
+See {link:integrate/oauth-provider.nomen|Integrating an external identity provider} for what the fields mean.
 
 {b}The callback address is fixed{/b}: {code}https://你的站点/auth/<slug>/callback{/code}, shown live in the admin form with a copy button.
 It must match byte-for-byte when entered into the provider's admin panel.

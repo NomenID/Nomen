@@ -439,7 +439,7 @@ Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
 
 ## Tüm kancalar
 
-Alana göre gruplanmış eksiksiz liste (tür, parametreler, zamanlama, tetikleyen dosya) [Kanca referansı](../hooks/index.md) içindedir; bu belge üretilir, kodda bir kanca silinip belge güncellenmezse CI hata verir.
+Alana göre gruplanmış eksiksiz liste (tür, parametreler, zamanlama, tetikleyen dosya) [Kanca referansı](../hooks/index.nomen) içindedir; bu belge üretilir, kodda bir kanca silinip belge güncellenmezse CI hata verir.
 
 ## Hata ayıklama
 

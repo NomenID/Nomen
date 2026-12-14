@@ -26,7 +26,7 @@
 }
 ::end
 
-欄位含義見 {link:integrate/oauth-provider.md|串接外部身分提供方}。
+欄位含義見 {link:integrate/oauth-provider.nomen|串接外部身分提供方}。
 
 {b}回呼位址是固定的{/b}：{code}https://你的站点/auth/<slug>/callback{/code}，後台表單會即時顯示並附複製按鈕。
 填進對方後台時必須逐位元組一致。

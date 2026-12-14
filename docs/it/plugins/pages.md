@@ -46,7 +46,7 @@ Nel backend sta sotto «Contenuti»: tre schede «Tutti / Pubblicati / Bozza», 
 
 `sitemap` è attivo di default; `sitemap_interval` è l'intervallo di rigenerazione (in secondi, 60–86400, default 3600). Dopo la creazione, modifica, eliminazione o importazione di pagine, la chiave di cache cambia di conseguenza, quindi la richiesta successiva rigenera la sitemap: quella vecchia non viene mai servita stantia.
 
-Se il sito ha configurato [attività pianificate](../ops/schedule.md), `pages.sitemap` la pre-genera secondo `sitemap_interval`; i siti senza cron la calcolano su richiesta e la mettono in cache per la stessa durata. Impostare `sitemap` su `false` fa sì che `/w/sitemap` restituisca 404, e la `/sitemap.xml` del core emette anche un `urlset` vuoto.
+Se il sito ha configurato [attività pianificate](../ops/schedule.nomen), `pages.sitemap` la pre-genera secondo `sitemap_interval`; i siti senza cron la calcolano su richiesta e la mettono in cache per la stessa durata. Impostare `sitemap` su `false` fa sì che `/w/sitemap` restituisca 404, e la `/sitemap.xml` del core emette anche un `urlset` vuoto.
 
 La `/sitemap.xml` alla root del sito è fornita dal core ed è un indice che punta a questa sitemap della documentazione; anche `/robots.txt` vi punta già.
 

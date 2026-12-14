@@ -25,7 +25,7 @@ Pages 플러그인이 없으면 검색할 수 없습니다(검색 대상은 {cod
 }
 ::end
 
-외부 엔진으로 바꾸는 전체 설정은 {link:../integrate/search-backends.md|검색 백엔드}를 참고하세요.
+외부 엔진으로 바꾸는 전체 설정은 {link:../integrate/search-backends.nomen|검색 백엔드}를 참고하세요.
 
 :: 열리는 주소
 
@@ -71,7 +71,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
 ::* {b}중국어 토큰화{/b}: 데이터베이스 엔진은 {code}LIKE{/code}라서 중국어를 글자 그대로 매칭하며 토큰화가 필요 없습니다. Meilisearch는 중국어에 맞는 토크나이저를 선택해야 하며, 그렇지 않으면
    오히려 결과가 나빠집니다.
 ::* {b}{code}--fresh{/code}에는 공백 시간이 있습니다{/b}: 먼저 비우고 나서 채우므로 그 사이 검색 결과가 비어 있습니다. 대형 사이트에서 무중단이 필요하면 {code}--fresh{/code}를 쓰지 말고,
-  {link:../integrate/search-backends.md|검색 백엔드}의 인덱스 교체 방법을 참고하세요.
+  {link:../integrate/search-backends.nomen|검색 백엔드}의 인덱스 교체 방법을 참고하세요.
 ::* {b}검색 페이지는 내비게이션에 직접 넣어야 합니다{/b}. 플러그인이 메인 내비게이션에 항목을 넣지 않으므로 {code}nav.items{/code} 훅으로 추가하거나, 백엔드 메뉴에 넣지 않아도 전혀 문제없습니다.
 
 :: 체크리스트

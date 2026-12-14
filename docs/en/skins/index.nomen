@@ -5,8 +5,8 @@ All are independent repositories under Apache-2.0. {code}nomen-2026{/code} ships
 ::table
 | Skin | Role | Installation |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | Default skin: starfield background, card-style auth pages | Bundled |
-| {link:nomen-ssr.md|nomen-ssr} | Lightweight: no starfield, pure PHP output, narrow-column reading | Manual |
+| {link:nomen-2026.nomen|nomen-2026} | Default skin: starfield background, card-style auth pages | Bundled |
+| {link:nomen-ssr.nomen|nomen-ssr} | Lightweight: no starfield, pure PHP output, narrow-column reading | Manual |
 ::end
 
 Installing {code}nomen-ssr{/code}: clone it into {code}skins/nomen-ssr/{/code}, then add {code}nomen-ssr{/code} to {code}enabled{/code} in {code}config/skins.php{/code}.
@@ -42,4 +42,4 @@ Both reuse the core's {code}public/css/style.css{/code}; the skins ship no CSS f
 
 :: Writing your own
 
-See {link:../skin-dev/index.md|Writing a skin} and the skeleton repository {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.
+See {link:../skin-dev/index.nomen|Writing a skin} and the skeleton repository {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

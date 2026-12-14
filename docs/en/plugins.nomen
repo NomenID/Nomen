@@ -25,14 +25,14 @@ A load failure{b}does not make the site error{/b}; it only writes one line to {c
 ::* Not bundled: {code}quick-central-login{/code} and {code}site-notice{/code}; clone them yourself.
 ::* Each is an independent repository, Apache-2.0, and not tied to the core's version cadence.
 
-The list is in {link:plugins/index.md|Official plugins}.
+The list is in {link:plugins/index.nomen|Official plugins}.
 
 :: The core stays generic
 
 The Nomen core only contains what every site needs. Site-specific flows, pages, sign-in methods and verification components should be plugins,
 not core changes — otherwise that site maintains a fork on every upgrade. First-party sites follow the same rule: the core is an upstream dependency,
 and site customization lives in {code}plugins/{/code}. The front-end extension points of the sign-in / registration / two-step verification pages are in
-{link:plugin-dev/ui-slots.md|Front-end slots}.
+{link:plugin-dev/ui-slots.nomen|Front-end slots}.
 
 :: Where configuration files live
 
@@ -51,19 +51,19 @@ Start from the skeleton: {url:https://github.com/NomenID/plugin-skeleton|https:/
 ::table
 | Topic | Documentation |
 | --- | --- |
-| Directory, manifest, first changes | {link:plugin-dev/index.md|Writing a plugin} |
-| Every manifest field | {link:plugin-dev/manifest.md|Manifest fields} |
-| Hooks | {link:plugin-dev/hooks.md|Hooks} |
-| Pages and routes | {link:plugin-dev/pages-and-routes.md|Pages and routes} |
-| Admin pages | {link:plugin-dev/admin-pages.md|Admin pages} |
-| Templates and assets | {link:plugin-dev/templates-and-assets.md|Templates and assets} |
-| Migrations and commands | {link:plugin-dev/migrations.md|Migrations and commands} |
-| Site API | {link:plugin-dev/api.md|Site API} |
-| Localization | {link:plugin-dev/i18n.md|Localization} |
-| Releasing | {link:plugin-dev/release.md|Releasing a plugin} |
+| Directory, manifest, first changes | {link:plugin-dev/index.nomen|Writing a plugin} |
+| Every manifest field | {link:plugin-dev/manifest.nomen|Manifest fields} |
+| Hooks | {link:plugin-dev/hooks.nomen|Hooks} |
+| Pages and routes | {link:plugin-dev/pages-and-routes.nomen|Pages and routes} |
+| Admin pages | {link:plugin-dev/admin-pages.nomen|Admin pages} |
+| Templates and assets | {link:plugin-dev/templates-and-assets.nomen|Templates and assets} |
+| Migrations and commands | {link:plugin-dev/migrations.nomen|Migrations and commands} |
+| Site API | {link:plugin-dev/api.nomen|Site API} |
+| Localization | {link:plugin-dev/i18n.nomen|Localization} |
+| Releasing | {link:plugin-dev/release.nomen|Releasing a plugin} |
 ::end
 
-The full hook list is in {link:hooks/index.md|the hooks reference} (generated; CI fails when a hook is removed from the code but the documentation does not follow).
+The full hook list is in {link:hooks/index.nomen|the hooks reference} (generated; CI fails when a hook is removed from the code but the documentation does not follow).
 
 :: Things not to do
 

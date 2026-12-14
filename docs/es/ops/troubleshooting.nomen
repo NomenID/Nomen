@@ -111,7 +111,7 @@ Se libera cuando el flujo de recuperación termina ({code}status = completed{/co
 
 ::# ¿Está vacío {code}smtp.host{/code}? (vacío = no se envía, y la {b}página avisa éxito igualmente{/b}).
 ::# Busca {code}SMTP{/code} en el registro de errores.
-::# Pruébalo aparte en la línea de comandos: {code}swaks ...{/code} (ver {link:../integrate/smtp.md|SMTP}).
+::# Pruébalo aparte en la línea de comandos: {code}swaks ...{/code} (ver {link:../integrate/smtp.nomen|SMTP}).
 ::# Bandeja de spam del destinatario: revisa SPF / DKIM / DMARC.
 
 :: Cambiaste el contenido pero la página sigue mostrando lo viejo

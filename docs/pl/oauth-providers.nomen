@@ -26,7 +26,7 @@ Panel administracyjny → „Metody logowania" → Dodaj:
 }
 ::end
 
-Znaczenie pól: zobacz {link:integrate/oauth-provider.md|podłączanie zewnętrznego dostawcy tożsamości}.
+Znaczenie pól: zobacz {link:integrate/oauth-provider.nomen|podłączanie zewnętrznego dostawcy tożsamości}.
 
 {b}Adres zwrotny (callback) jest stały{/b}: {code}https://你的站点/auth/<slug>/callback{/code}; jest wyświetlany na żywo w formularzu panelu administracyjnego z przyciskiem kopiowania.
 Podczas wypełniania go w panelu dostawcy musi być zgodny co do bajtu.

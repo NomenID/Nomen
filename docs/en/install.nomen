@@ -112,7 +112,7 @@ curl -s https://your-site.example/api/version
 {code}doctor{/code} reports the database connection, directory permissions, pepper and optional extensions.
 
 Plugins like GeoIP and search need extra dependencies (geoip2 / mmdb, an external search engine); they run without them, just idling on features;
-how to install them is in {link:plugins/index.md|official plugins}.
+how to install them is in {link:plugins/index.nomen|official plugins}.
 
 :: 5. Command-line installation
 
@@ -156,9 +156,9 @@ php bin/nomen plugins migrate
 curl -s https://your-site.example/api/version
 ::end
 
-The site can also run {link:ops/auto-update.md|auto-update} itself: it backs up the database and files first, then overwrites, migrates and revisits.
+The site can also run {link:ops/auto-update.nomen|auto-update} itself: it backs up the database and files first, then overwrites, migrates and revisits.
 
-Upgrade details and "what counts as a breaking change" are in {link:internals/compatibility.md|compatibility and upgrades}.
+Upgrade details and "what counts as a breaking change" are in {link:internals/compatibility.nomen|compatibility and upgrades}.
 
 :: 7. Running one locally
 

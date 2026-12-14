@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# רישום מסלול משלך לשרת קבצים (כשצריך בדיקת הרשאות, או כשהקובץ לא נמצא תחת {code}assets/{/code}). ה-{code}/plugin-assets/{/code} של הליבה משרת רק
     סוגים מרשימת ההיתר (css, js, תמונות, פונטים, json); הנתיב לא יכול לצאת מ-{code}assets/{/code}.
 
-פרטים ב-{link:templates-and-assets.md|תבניות ונכסים}.
+פרטים ב-{link:templates-and-assets.nomen|תבניות ונכסים}.
 
 :: דוגמה מלאה
 

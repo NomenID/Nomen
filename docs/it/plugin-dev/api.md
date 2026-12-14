@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-In locale, senza il modo URL amichevoli, il percorso è `/index.php?page=nomen-api&action=...` (vedi [modo senza URL amichevoli](../config.md)).
+In locale, senza il modo URL amichevoli, il percorso è `/index.php?page=nomen-api&action=...` (vedi [modo senza URL amichevoli](../config.nomen)).
 
 ## Lista di controllo
 

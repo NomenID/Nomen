@@ -34,4 +34,4 @@ cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
 ## تفاصيل
 
-إصدارات الاعتماديات وتحديثات mmdb وعناوين IP الحقيقية خلف CDN وملاحظات الخصوصية: انظر [الإضافة الرسمية / GeoIP](plugins/geoip.md).
+إصدارات الاعتماديات وتحديثات mmdb وعناوين IP الحقيقية خلف CDN وملاحظات الخصوصية: انظر [الإضافة الرسمية / GeoIP](plugins/geoip.nomen).

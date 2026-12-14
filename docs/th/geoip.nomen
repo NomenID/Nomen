@@ -36,4 +36,4 @@ cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
 :: รายละเอียด
 
-เวอร์ชันของการขึ้นต่อกัน, การอัปเดต mmdb, IP จริงหลัง CDN, หมายเหตุความเป็นส่วนตัว: ดู {link:plugins/geoip.md|ปลั๊กอินทางการ / GeoIP}
+เวอร์ชันของการขึ้นต่อกัน, การอัปเดต mmdb, IP จริงหลัง CDN, หมายเหตุความเป็นส่วนตัว: ดู {link:plugins/geoip.nomen|ปลั๊กอินทางการ / GeoIP}

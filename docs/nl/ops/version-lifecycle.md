@@ -18,4 +18,4 @@ De ondersteuningsdata worden bij de release vastgesteld; ze kunnen alleen worden
 
 Versies vóór 1.11 worden niet meer ondersteund.
 
-Beveiligingsproblemen worden alleen verholpen in versies die nog binnen de ondersteuningsperiode vallen; de meldwijze staat in [SECURITY.md](SECURITY.md). Onder «Sitegezondheid» in het beheerpaneel toont het item «Nomen-ondersteuning» in welke fase de huidige versie zit; onder de minimaal ondersteunde versie waarschuwen ook de automatische updates en de overzichtspagina.
+Beveiligingsproblemen worden alleen verholpen in versies die nog binnen de ondersteuningsperiode vallen; de meldwijze staat in [SECURITY.md](SECURITY.nomen). Onder «Sitegezondheid» in het beheerpaneel toont het item «Nomen-ondersteuning» in welke fase de huidige versie zit; onder de minimaal ondersteunde versie waarschuwen ook de automatische updates en de overzichtspagina.

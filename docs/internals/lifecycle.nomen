@@ -89,7 +89,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | {code}meta.tags{/code} | head 里 meta 组装完 |
 ::end
 
-完整清单看 {link:../hooks/index.md|钩子参考}。
+完整清单看 {link:../hooks/index.nomen|钩子参考}。
 
 :: 排查用的顺序
 

@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-Het criterium voor een back-up is «dat je hem kunt terugzetten», niet «dat het bestand bestaat». Oefen minstens één keer per maand (zie [Back-up en herstel](../integrate/backup-restore.md)).
+Het criterium voor een back-up is «dat je hem kunt terugzetten», niet «dat het bestand bestaat». Oefen minstens één keer per maand (zie [Back-up en herstel](../integrate/backup-restore.nomen)).
 
 ## Maandelijks
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-Voor de volledige procedure en uitzonderingen, zie [Installatie / Upgrade](../install.md) en [Compatibiliteit en upgrades](../internals/compatibility.md).
+Voor de volledige procedure en uitzonderingen, zie [Installatie / Upgrade](../install.nomen) en [Compatibiliteit en upgrades](../internals/compatibility.nomen).
 
 ## Seizoensgebonden zaken
 

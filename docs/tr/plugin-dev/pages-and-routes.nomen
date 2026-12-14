@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# Dosya sunmak için kendiniz bir rota kaydedin (izin denetimi gerektiğinde ya da dosyalar {code}assets/{/code} altında olmadığında). Çekirdeğin {code}/plugin-assets/{/code} yolu yalnızca beyaz listedeki türleri sunar
    (css, js, görseller, yazı tipleri, json); yollar {code}assets/{/code} dışına çıkamaz.
 
-Ayrıntılar: {link:templates-and-assets.md|Şablonlar ve kaynaklar}.
+Ayrıntılar: {link:templates-and-assets.nomen|Şablonlar ve kaynaklar}.
 
 :: Tam bir örnek
 

@@ -6,14 +6,14 @@
 
 | プラグイン | デフォルトで有効 | 機能 | 追加で必要なもの |
 | --- | --- | --- | --- |
-| [pages](pages.md) | はい | サイト内ドキュメント: サイト内に Markdown ページを書く | なし |
-| [open-platform](open-platform.md) | はい | 開発者ポータル: 他の人が自分で OAuth アプリを作れる | なし |
-| [geoip](geoip.md) | はい | IP から国 / 場所を調べる | **geoip2 と mmdb を自分でインストールする必要があります** |
-| [totp-qr](totp-qr.md) | はい | ブラウザで2段階認証の QR コードを描く | なし |
-| [search](search.md) | **いいえ** | サイト内検索 | 外部エンジンは任意 |
-| [api-code](../api-code.md) | **いいえ** | 識別子のバインド + HTTP エンドポイントで認証コードログイン | コードを送ることができる HTTP エンドポイント |
-| [quick-central-login](quick-central-login.md) | 同梱なし | ファーストパーティアプリの確認なしログイン | コア ≥ 1.3.2 |
-| [site-notice](site-notice.md) | 同梱なし | ログインページの通知バー | コア ≥ 1.5.0 |
+| [pages](pages.nomen) | はい | サイト内ドキュメント: サイト内に Markdown ページを書く | なし |
+| [open-platform](open-platform.nomen) | はい | 開発者ポータル: 他の人が自分で OAuth アプリを作れる | なし |
+| [geoip](geoip.nomen) | はい | IP から国 / 場所を調べる | **geoip2 と mmdb を自分でインストールする必要があります** |
+| [totp-qr](totp-qr.nomen) | はい | ブラウザで2段階認証の QR コードを描く | なし |
+| [search](search.nomen) | **いいえ** | サイト内検索 | 外部エンジンは任意 |
+| [api-code](../api-code.nomen) | **いいえ** | 識別子のバインド + HTTP エンドポイントで認証コードログイン | コードを送ることができる HTTP エンドポイント |
+| [quick-central-login](quick-central-login.nomen) | 同梱なし | ファーストパーティアプリの確認なしログイン | コア ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | 同梱なし | ログインページの通知バー | コア ≥ 1.5.0 |
 
 ## 同梱されていないものをインストールする
 

@@ -34,8 +34,8 @@ return [
 ::table
 | Skin | Τοποθέτηση | Εγκατάσταση |
 | --- | --- | --- |
-| {link:skins/nomen-2026.md|nomen-2026} | Προεπιλογή: φόντο με αστέρια, σελίδες ταυτοποίησης σε στυλ κάρτας | Συνοδεύει το πακέτο |
-| {link:skins/nomen-ssr.md|nomen-ssr} | Ελαφρύ: χωρίς χάρτη αστεριών, πρώτα το κείμενο, στενή στήλη | Χειροκίνητη εγκατάσταση |
+| {link:skins/nomen-2026.nomen|nomen-2026} | Προεπιλογή: φόντο με αστέρια, σελίδες ταυτοποίησης σε στυλ κάρτας | Συνοδεύει το πακέτο |
+| {link:skins/nomen-ssr.nomen|nomen-ssr} | Ελαφρύ: χωρίς χάρτη αστεριών, πρώτα το κείμενο, στενή στήλη | Χειροκίνητη εγκατάσταση |
 ::end
 
 Από τις 2026-11-25 το {code}nomen-ssr{/code} δεν διανέμεται πλέον με το πακέτο έκδοσης· αν το χρειάζεστε, κλωνοποιήστε το χειροκίνητα στο {code}skins/nomen-ssr/{/code}.
@@ -49,9 +49,9 @@ return [
 ::table
 | Θέμα | Τεκμηρίωση |
 | --- | --- |
-| Κατάλογος, εγκατάσταση, πρώτες αλλαγές | {link:skin-dev/index.md|Γράψτε ένα skin} |
-| Ευθύνες των layouts και απαραίτητες κλήσεις | {link:skin-dev/layouts.md|Layouts} |
-| Σειρά αναζήτησης κατά την παράκαμψη templates | {link:skin-dev/templates.md|Παρακάμψεις templates} |
-| Μεταβλητές CSS, ανοιχτό/σκούρο, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Στατικά στοιχεία} |
-| Κανόνες έκδοσης και ενεργοποίησης | {link:skin-dev/release.md|Δημοσίευση ενός skin} |
+| Κατάλογος, εγκατάσταση, πρώτες αλλαγές | {link:skin-dev/index.nomen|Γράψτε ένα skin} |
+| Ευθύνες των layouts και απαραίτητες κλήσεις | {link:skin-dev/layouts.nomen|Layouts} |
+| Σειρά αναζήτησης κατά την παράκαμψη templates | {link:skin-dev/templates.nomen|Παρακάμψεις templates} |
+| Μεταβλητές CSS, ανοιχτό/σκούρο, RTL, {code}?v={/code} | {link:skin-dev/assets.nomen|Στατικά στοιχεία} |
+| Κανόνες έκδοσης και ενεργοποίησης | {link:skin-dev/release.nomen|Δημοσίευση ενός skin} |
 ::end

@@ -28,7 +28,7 @@ Dzięki temu **szablony wtyczek też mogą uzyskać spójny wygląd dzięki skó
 | Powłoka stron specjalnych | `templates/special.php` | Używają jej zarówno strony wersji, jak i strony licencji |
 | Cztery strony odzyskiwania konta | `templates/recovery*.php` | Cztery strony to jedna grupa; zmieniasz jedną, zmieniasz wszystkie |
 
-Których zmiennych może używać każdy szablon, sprawdź w [referencji szablonów](../templates/index.md) — ten dokument jest generowany ze wszystkich miejsc wywołania `Response::view()` i jest bardziej wiarygodny niż lista pisana ręcznie.
+Których zmiennych może używać każdy szablon, sprawdź w [referencji szablonów](../templates/index.nomen) — ten dokument jest generowany ze wszystkich miejsc wywołania `Response::view()` i jest bardziej wiarygodny niż lista pisana ręcznie.
 
 ## Zmienne pochodzą od wywołującego
 
@@ -55,7 +55,7 @@ Layouty (`layouts/`) odpowiadają za powłokę, szablony (`templates/`) za treś
 
 - Zmieniasz tylko nagłówek/stopkę → ruszasz layout
 - Zmieniasz tylko wnętrze jednej strony → ruszasz szablon
-- Zmieniasz kolorystykę → ruszasz zmienne CSS (zobacz [Zasoby statyczne](assets.md))
+- Zmieniasz kolorystykę → ruszasz zmienne CSS (zobacz [Zasoby statyczne](assets.nomen))
 
 Skopiowanie całego HTML strony do szablonu i zostawienie layoutowi tylko `$content` też zadziała, ale wtedy gdy rdzeń zaktualizuje layout (np. doda nowy meta), zostaniesz w tyle. **Jeśli możesz zmienić tylko layout, nie kopiuj szablonu.**
 

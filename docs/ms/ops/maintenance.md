@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-Kriteria penilaian sandaran ialah «boleh dipulihkan», bukan «fail wujud». Lakukan latihan sekurang-kurangnya sekali sebulan (lihat [Sandaran dan pemulihan](../integrate/backup-restore.md)).
+Kriteria penilaian sandaran ialah «boleh dipulihkan», bukan «fail wujud». Lakukan latihan sekurang-kurangnya sekali sebulan (lihat [Sandaran dan pemulihan](../integrate/backup-restore.nomen)).
 
 ## Bulanan
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-Untuk prosedur lengkap dan pengecualian, lihat [Pemasangan / Naik taraf](../install.md) dan [Keserasian dan naik taraf](../internals/compatibility.md).
+Untuk prosedur lengkap dan pengecualian, lihat [Pemasangan / Naik taraf](../install.nomen) dan [Keserasian dan naik taraf](../internals/compatibility.nomen).
 
 ## Perkara bermusim
 

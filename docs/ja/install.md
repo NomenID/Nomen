@@ -103,7 +103,7 @@ curl -s https://your-site.example/api/version
 
 `doctor` はデータベース接続、ディレクトリ権限、pepper、任意の拡張機能を報告します。
 
-GeoIP や検索などのプラグインは追加の依存関係（geoip2 / mmdb、外部検索エンジン）を必要とします。無くても動きますが、機能は空回りします。 インストール方法は[公式プラグイン](plugins/index.md)を参照してください。
+GeoIP や検索などのプラグインは追加の依存関係（geoip2 / mmdb、外部検索エンジン）を必要とします。無くても動きますが、機能は空回りします。 インストール方法は[公式プラグイン](plugins/index.nomen)を参照してください。
 
 ## 5. コマンドラインでのインストール
 
@@ -147,9 +147,9 @@ php bin/nomen plugins migrate
 curl -s https://your-site.example/api/version
 ```
 
-サイト自身に[自動更新](ops/auto-update.md)を実行させることもできます：まずデータベースとファイルをバックアップし、それから上書き、マイグレーション、再確認を行います。
+サイト自身に[自動更新](ops/auto-update.nomen)を実行させることもできます：まずデータベースとファイルをバックアップし、それから上書き、マイグレーション、再確認を行います。
 
-アップグレードの詳細と「破壊的変更と見なされるもの」は[互換性とアップグレード](internals/compatibility.md)を参照してください。
+アップグレードの詳細と「破壊的変更と見なされるもの」は[互換性とアップグレード](internals/compatibility.nomen)を参照してください。
 
 ## 7. ローカルで一つ動かす
 

@@ -122,7 +122,7 @@ return [
 
 ## config/\*.php
 
-각 파일의 키별 상세 설명은 [설정 참조](config/index.md)에 페이지가 있습니다. 여기서는 바꾸는 방법만 다룹니다:
+각 파일의 키별 상세 설명은 [설정 참조](config/index.nomen)에 페이지가 있습니다. 여기서는 바꾸는 방법만 다룹니다:
 
 ```php
 // config/brand.php: 기본값 수정

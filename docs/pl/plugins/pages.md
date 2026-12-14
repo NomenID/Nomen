@@ -46,7 +46,7 @@ W panelu administracyjnym, pod „Treść”: trzy zakładki „Wszystkie / Opub
 
 `sitemap` jest domyślnie włączony; `sitemap_interval` to odstęp ponownego generowania (sekundy, 60–86400, domyślnie 3600). Po utworzeniu, zmodyfikowaniu, usunięciu lub zaimportowaniu strony klucz pamięci podręcznej również się zmienia, więc następne żądanie generuje go od nowa i stary sitemap nie będzie dalej używany.
 
-Jeśli witryna ma skonfigurowane [zaplanowane zadania](../ops/schedule.md), `pages.sitemap` jest generowany z wyprzedzeniem według `sitemap_interval`; witryny bez cron liczą go na bieżąco przy żądaniu, z pamięcią podręczną przez ten sam czas. Po ustawieniu `sitemap` na `false`, `/w/sitemap` zwraca 404, a główny `/sitemap.xml` również generuje pusty `urlset`.
+Jeśli witryna ma skonfigurowane [zaplanowane zadania](../ops/schedule.nomen), `pages.sitemap` jest generowany z wyprzedzeniem według `sitemap_interval`; witryny bez cron liczą go na bieżąco przy żądaniu, z pamięcią podręczną przez ten sam czas. Po ustawieniu `sitemap` na `false`, `/w/sitemap` zwraca 404, a główny `/sitemap.xml` również generuje pusty `urlset`.
 
 `/sitemap.xml` w katalogu głównym witryny jest dostarczany przez rdzeń i jest indeksem wskazującym na sitemap tej dokumentacji; `/robots.txt` również już na niego wskazuje.
 

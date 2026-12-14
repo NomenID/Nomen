@@ -47,7 +47,7 @@
 | {code}requires.php{/code} | 数组 | 需要的 PHP 扩展，缺一个就跳过，比如 {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | 对象 | PSR-4：命名空间前缀 → 目录，相对插件根 |
 | {code}boot{/code} | 数组 | {code}[类, 方法]{/code}，所有注册做完之后调一次 |
-| {code}hooks{/code} | 对象 | 事件名 → 回调，见 {link:hooks.md|钩子} |
+| {code}hooks{/code} | 对象 | 事件名 → 回调，见 {link:hooks.nomen|钩子} |
 | {code}nomenCode{/code} | 对象 | 在清单里注册 NomenCode 标签 / 函数 / 指令 |
 | {code}provides{/code} | 对象 | 自己会触发的钩子 → 说明，必须以插件 slug 加点开头；见 {link:hooks.md#插件自己的钩子|插件自己的钩子} |
 | {code}specialPages{/code} | 对象 | {code}/special/<slug>{/code} 页面 |
@@ -121,7 +121,7 @@
 ::* {code}access{/code} 只有 {code}public{/code} 和 {code}admin{/code}。{code}admin{/code} 要求已登录且是管理员，否则 302 到登录页或 403。
 ::* {code}handler{/code} 返回 HTML 字符串，核心把它放进特殊页外壳（{code}templates/special.php{/code}）。
 
-细节见 {link:pages-and-routes.md|页面与路由}。
+细节见 {link:pages-and-routes.nomen|页面与路由}。
 
 :: adminPages
 
@@ -142,7 +142,7 @@
 ::* {code}group{/code} 是侧栏分组名，不写就跟核心页面平铺。
 ::* {code}order{/code} 越小越靠前。
 
-细节见 {link:admin-pages.md|后台页面}。
+细节见 {link:admin-pages.nomen|后台页面}。
 
 :: mounts
 
@@ -201,7 +201,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::end
 
 {code}message{/code} 按英文原句写，渲染前会过 {code}t(){/code}；要翻译就把整句（包括 {code}{}{/code} 语法）抄进插件自己的
-{code}i18n/<语言>.json{/code}。语法见 {link:../nomencode.md|NomenCode}。
+{code}i18n/<语言>.json{/code}。语法见 {link:../nomencode.nomen|NomenCode}。
 
 :: nomenCode
 
@@ -226,7 +226,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}directives{/code}：{code}@cite|...{/code}，值和 {code}NomenCode::registerDirective(){/code} 的选项一样；要裸写就写 {code}"bare": true{/code}。
 ::* 回调返回字符串按纯文本转义；返回 {code}['html' => ...]{/code} 原样输出。
 ::* 也可以在 {code}boot{/code} 里直接调 {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code}，
-  效果一样。语法见 {link:../nomencode.md|NomenCode}。
+  效果一样。语法见 {link:../nomencode.nomen|NomenCode}。
 
 :: permissions
 
@@ -356,7 +356,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* 顺序：迁移 → {code}install{/code}（只有第一次）→ {code}enable{/code}。{code}enable{/code} 拿到一个参数表示是不是第一次装。
 ::* {code}upgrade($from, $to){/code} 只在清单版本号变了时调用；{code}uninstall($purge){/code} 的 {code}$purge{/code} 表示站长要求清掉本站配置。
 ::* 回调抛异常时启用 / 停用会中止，{code}enabled{/code} 列表不会写进去。
-::* 细节和回滚方式见 {link:lifecycle.md|生命周期}。
+::* 细节和回滚方式见 {link:lifecycle.nomen|生命周期}。
 
 :: 常见错误
 

@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 On the server a crontab calls {code}schedule run{/code} every minute. After setting it up, use {code}schedule list{/code} to check the heartbeat time;
-if it hasn't run, check the line it prints. Details in {link:ops/schedule.md|scheduled tasks}.
+if it hasn't run, check the line it prints. Details in {link:ops/schedule.nomen|scheduled tasks}.
 
 ::: Backup
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 Only the database is handled. Files ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, the upload directory) are backed up separately,
-see {link:integrate/backup-restore.md|backup and restore}.
+see {link:integrate/backup-restore.nomen|backup and restore}.
 
 :: Exit codes
 

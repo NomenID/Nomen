@@ -69,7 +69,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 - Elke code werkt één keer; na gebruik wordt `used_at` geschreven.
 - Zowel genereren als verwijderen vereist het invoeren van het wachtwoord; in accountherstelmodus wordt dit overgeslagen (het oude wachtwoord is precies het probleem).
 
-Herstelcodes zijn **alleen een tweede factor voor aanmelding**, geen accountherstel. Als een account volledig onbereikbaar is, gebruik je [Accountherstel](recovery.md).
+Herstelcodes zijn **alleen een tweede factor voor aanmelding**, geen accountherstel. Als een account volledig onbereikbaar is, gebruik je [Accountherstel](recovery.nomen).
 
 ## Sessies in afwachting
 

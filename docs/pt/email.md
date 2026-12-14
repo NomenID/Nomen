@@ -2,7 +2,7 @@
 
 O email tem dois usos: **relacionados à conta** (ativação, recuperação, código de verificação em duas etapas) e **cópias por email das notificações do site**. Quando o SMTP não está configurado, ambos são ignorados silenciosamente——a função não quebra, apenas o usuário não recebe.
 
-Como configurar o SMTP e definir SPF/DKIM, veja [Email (SMTP)](integrate/smtp.md). Esta página trata do mecanismo interno de email e notificações do site.
+Como configurar o SMTP e definir SPF/DKIM, veja [Email (SMTP)](integrate/smtp.nomen). Esta página trata do mecanismo interno de email e notificações do site.
 
 ## Modelos de email
 
@@ -64,7 +64,7 @@ Adicionar domínios dos quais você não quer receber:
 
 1. Verifique se `smtp.host` em `.env` / `installed.php` está vazio.
 1. Procure por `SMTP` ou `mail` no log de erros, veja o resultado da conexão e o código do erro.
-1. Tente uma vez separadamente pela linha de comando com `swaks` (o comando está em [SMTP](integrate/smtp.md)).
+1. Tente uma vez separadamente pela linha de comando com `swaks` (o comando está em [SMTP](integrate/smtp.nomen)).
 1. O destinatário cai no spam? Verifique SPF / DKIM / DMARC.
 
 **A página sempre mostra「Enviado」**, independentemente de ter sido enviado de fato——isso evita usar「se o envio foi bem-sucedido」para descobrir se o email existe. Por isso só dá para julgar pelos logs.

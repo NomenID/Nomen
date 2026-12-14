@@ -439,7 +439,7 @@ Het werkt beide kanten op: bij het triggeren van de nieuwe naam draaien oude lui
 
 ## Alle hooks
 
-De volledige lijst, gegroepeerd per domein (typen, parameters, moment en triggerbestand), staat in [Hooks-referentie](../hooks/index.md). Die is gegenereerd; wordt er een hook uit de code verwijderd zonder dat de documentatie wordt bijgewerkt, dan geeft de CI een fout.
+De volledige lijst, gegroepeerd per domein (typen, parameters, moment en triggerbestand), staat in [Hooks-referentie](../hooks/index.nomen). Die is gegenereerd; wordt er een hook uit de code verwijderd zonder dat de documentatie wordt bijgewerkt, dan geeft de CI een fout.
 
 ## Debuggen
 

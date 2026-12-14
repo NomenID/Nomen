@@ -110,7 +110,7 @@ public static function renderStatus(): string
 :: 七、別做的事
 
 ::* {b}不要 ALTER 核心表。{/b} 核心表結構不是外掛 API，升級時會變。要存資料就用外掛自己的表（見
-  {link:migrations.md|遷移與命令}）。
+  {link:migrations.nomen|遷移與命令}）。
 ::* {b}不要把 {code}vendor/{/code} 塞進外掛目錄。{/b} 依賴裝到專案根，外掛直接用自動載入。
 ::* {b}不要把金鑰、Token、密碼寫進 {code}ActivityLog{/code} 或通知內容。{/b} 後台和 CSV 匯出都會把它們帶出來。
 ::* {b}外掛跑的是全權限 PHP{/b}，等於站點程式碼權限。只裝信得過的外掛。
@@ -120,16 +120,16 @@ public static function renderStatus(): string
 ::table
 | 想看什麼 | 去哪 |
 | --- | --- |
-| {code}plugin.json{/code} 每個欄位 | {link:manifest.md|清單欄位} |
-| 寫說明文字、註冊語法 | {link:../nomencode.md|NomenCode} |
-| 掛鉤子改行為 | {link:hooks.md|鉤子} |
-| 加頁面、加路由、加公開入口 | {link:pages-and-routes.md|頁面與路由} |
-| 加後台頁面 | {link:admin-pages.md|後台頁面} |
-| 往前端頁面裡掛 UI | {link:ui-slots.md|前端插槽} |
-| 模板與靜態資源 | {link:templates-and-assets.md|模板與資源} |
-| 建表、跑遷移、註冊命令 | {link:migrations.md|遷移與命令} |
-| 啟用、停用、卸載、升級 | {link:lifecycle.md|生命週期} |
-| 給 {code}/nomen-api{/code} 加模組 | {link:api.md|站點 API} |
-| 多語言 | {link:i18n.md|多語言} |
-| 發佈 | {link:release.md|發佈} |
+| {code}plugin.json{/code} 每個欄位 | {link:manifest.nomen|清單欄位} |
+| 寫說明文字、註冊語法 | {link:../nomencode.nomen|NomenCode} |
+| 掛鉤子改行為 | {link:hooks.nomen|鉤子} |
+| 加頁面、加路由、加公開入口 | {link:pages-and-routes.nomen|頁面與路由} |
+| 加後台頁面 | {link:admin-pages.nomen|後台頁面} |
+| 往前端頁面裡掛 UI | {link:ui-slots.nomen|前端插槽} |
+| 模板與靜態資源 | {link:templates-and-assets.nomen|模板與資源} |
+| 建表、跑遷移、註冊命令 | {link:migrations.nomen|遷移與命令} |
+| 啟用、停用、卸載、升級 | {link:lifecycle.nomen|生命週期} |
+| 給 {code}/nomen-api{/code} 加模組 | {link:api.nomen|站點 API} |
+| 多語言 | {link:i18n.nomen|多語言} |
+| 發佈 | {link:release.nomen|發佈} |
 ::end

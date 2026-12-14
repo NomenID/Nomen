@@ -31,8 +31,8 @@ return [
 
 | 皮肤 | 定位 | 安装 |
 | --- | --- | --- |
-| [nomen-2026](skins/nomen-2026.md) | 默认：星野背景、卡片式认证页 | 随包 |
-| [nomen-ssr](skins/nomen-ssr.md) | 轻量：无星图、文字优先、窄栏 | 手动安装 |
+| [nomen-2026](skins/nomen-2026.nomen) | 默认：星野背景、卡片式认证页 | 随包 |
+| [nomen-ssr](skins/nomen-ssr.nomen) | 轻量：无星图、文字优先、窄栏 | 手动安装 |
 
 `nomen-ssr` 从 2026-11-25 起不再随发布包分发，需要的话手动 clone 到 `skins/nomen-ssr/`。
 
@@ -44,8 +44,8 @@ return [
 
 | 主题 | 文档 |
 | --- | --- |
-| 目录、安装、第一次改动 | [写一个皮肤](skin-dev/index.md) |
-| 布局的职责和必备调用 | [布局](skin-dev/layouts.md) |
-| 覆盖模板的查找顺序 | [模板覆盖](skin-dev/templates.md) |
-| CSS 变量、深浅色、RTL、`?v=` | [静态资源](skin-dev/assets.md) |
-| 发版与启用规则 | [发布皮肤](skin-dev/release.md) |
+| 目录、安装、第一次改动 | [写一个皮肤](skin-dev/index.nomen) |
+| 布局的职责和必备调用 | [布局](skin-dev/layouts.nomen) |
+| 覆盖模板的查找顺序 | [模板覆盖](skin-dev/templates.nomen) |
+| CSS 变量、深浅色、RTL、`?v=` | [静态资源](skin-dev/assets.nomen) |
+| 发版与启用规则 | [发布皮肤](skin-dev/release.nomen) |

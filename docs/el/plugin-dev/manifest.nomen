@@ -47,7 +47,7 @@
 | {code}requires.php{/code} | Πίνακας | Απαιτούμενες επεκτάσεις PHP· αν λείπει μία, παραλείπεται, π.χ. {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | Αντικείμενο | PSR-4: πρόθεμα χώρου ονομάτων → κατάλογος, σχετικά με τη ρίζα του πρόσθετου |
 | {code}boot{/code} | Πίνακας | {code}[κλάση, μέθοδος]{/code}, καλείται μία φορά μετά από όλες τις εγγραφές |
-| {code}hooks{/code} | Αντικείμενο | Όνομα συμβάντος → callback, βλ. {link:hooks.md|Hooks} |
+| {code}hooks{/code} | Αντικείμενο | Όνομα συμβάντος → callback, βλ. {link:hooks.nomen|Hooks} |
 | {code}nomenCode{/code} | Αντικείμενο | Καταχώριση tags / συναρτήσεων / εντολών NomenCode στο manifest |
 | {code}provides{/code} | Αντικείμενο | Hooks που θα ενεργοποιήσετε εσείς → περιγραφή· πρέπει να ξεκινούν με το slug του πρόσθετου συν μια τελεία· βλ. {link:hooks.md#τα-δικα-σας-hooks|Τα δικά σας hooks} |
 | {code}specialPages{/code} | Αντικείμενο | Σελίδες {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@
 ::* Το {code}access{/code} είναι μόνο {code}public{/code} ή {code}admin{/code}. Το {code}admin{/code} απαιτεί συνδεδεμένο διαχειριστή· αλλιώς 302 στη σελίδα σύνδεσης ή 403.
 ::* Το {code}handler{/code} επιστρέφει μια συμβολοσειρά HTML· ο πυρήνας τη βάζει μέσα στο περίβλημα της ειδικής σελίδας ({code}templates/special.php{/code}).
 
-Λεπτομέρειες στο {link:pages-and-routes.md|Σελίδες και διαδρομές}.
+Λεπτομέρειες στο {link:pages-and-routes.nomen|Σελίδες και διαδρομές}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@
 ::* Το {code}group{/code} είναι το όνομα της ομάδας στο πλευρικό μενού· χωρίς αυτό, η σελίδα μένει επίπεδη δίπλα στις σελίδες του πυρήνα.
 ::* Όσο μικρότερο το {code}order{/code}, τόσο πιο μπροστά εμφανίζεται.
 
-Λεπτομέρειες στο {link:admin-pages.md|Σελίδες διαχείρισης}.
+Λεπτομέρειες στο {link:admin-pages.nomen|Σελίδες διαχείρισης}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ::end
 
-Το {code}message{/code} γράφεται ως αγγλική πρόταση-πηγή και περνά από το {code}t(){/code} πριν από την απόδοση· για μετάφραση, αντιγράψτε ολόκληρη την πρόταση (συμπεριλαμβανομένου του συντακτικού {code}{}{/code}) στο δικό του {code}i18n/<γλώσσα>.json{/code} του πρόσθετου. Το συντακτικό στο {link:../nomencode.md|NomenCode}.
+Το {code}message{/code} γράφεται ως αγγλική πρόταση-πηγή και περνά από το {code}t(){/code} πριν από την απόδοση· για μετάφραση, αντιγράψτε ολόκληρη την πρόταση (συμπεριλαμβανομένου του συντακτικού {code}{}{/code}) στο δικό του {code}i18n/<γλώσσα>.json{/code} του πρόσθετου. Το συντακτικό στο {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:όρισμα|όρισμα}{/code}, callback {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, τιμές όπως στις επιλογές του {code}NomenCode::registerDirective(){/code}· για γυμνή χρήση γράψτε {code}"bare": true{/code}.
 ::* Ένα callback που επιστρέφει συμβολοσειρά γίνεται escape ως απλό κείμενο· η επιστροφή {code}['html' => ...]{/code} εξάγεται ως έχει.
-::* Μπορείτε επίσης να καλέσετε {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} απευθείας στο {code}boot{/code}· ίδιο αποτέλεσμα. Το συντακτικό στο {link:../nomencode.md|NomenCode}.
+::* Μπορείτε επίσης να καλέσετε {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} απευθείας στο {code}boot{/code}· ίδιο αποτέλεσμα. Το συντακτικό στο {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* Σειρά: μεταναστεύσεις → {code}install{/code} (μόνο την πρώτη φορά) → {code}enable{/code}. Το {code}enable{/code} δέχεται ένα όρισμα που λέει αν είναι η πρώτη εγκατάσταση.
 ::* Το {code}upgrade($from, $to){/code} καλείται μόνο όταν αλλάξει η έκδοση του manifest· το {code}$purge{/code} του {code}uninstall($purge){/code} σημαίνει ότι ο ιδιοκτήτης ζήτησε να διαγραφεί η διαμόρφωση του ιστότοπου.
 ::* Μια εξαίρεση σε callback διακόπτει την ενεργοποίηση / απενεργοποίηση· η λίστα {code}enabled{/code} δεν γράφεται.
-::* Λεπτομέρειες και επαναφορά στο {link:lifecycle.md|Κύκλος ζωής}.
+::* Λεπτομέρειες και επαναφορά στο {link:lifecycle.nomen|Κύκλος ζωής}.
 
 :: Συχνά λάθη
 

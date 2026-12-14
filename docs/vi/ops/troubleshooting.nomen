@@ -111,7 +111,7 @@ Chạy xong quy trình sửa chữa ({code}status = completed{/code}) thì đư�
 
 ::# {code}smtp.host{/code} có đang để trống không (trống = không gửi thư, mà {b}trang vẫn báo thành công{/b}).
 ::# Tìm {code}SMTP{/code} trong nhật ký lỗi.
-::# Thử riêng bằng dòng lệnh: {code}swaks ...{/code} (xem {link:../integrate/smtp.md|SMTP}).
+::# Thử riêng bằng dòng lệnh: {code}swaks ...{/code} (xem {link:../integrate/smtp.nomen|SMTP}).
 ::# Hộp thư rác phía người nhận: kiểm tra SPF / DKIM / DMARC.
 
 :: Đã sửa nội dung nhưng trang vẫn hiện bản cũ

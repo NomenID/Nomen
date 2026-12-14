@@ -83,7 +83,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | `admin.*` | לפני ש-`/api/admin/*` מחזיר נתונים |
 | `meta.tags` | אחרי שהרכבת ה-meta ב-head הושלמה |
 
-הרשימה המלאה נמצאת ב-[מדריך ההוקס](../hooks/index.md).
+הרשימה המלאה נמצאת ב-[מדריך ההוקס](../hooks/index.nomen).
 
 ## הסדר לניפוי שגיאות
 

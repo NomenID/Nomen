@@ -49,4 +49,4 @@ Twee tabellen die de plugin zelf aanmaakt (`CREATE TABLE IF NOT EXISTS`, geen mi
 
 ## Gedetailleerde toelichting
 
-De adreslijst, importdetails, de grens tussen sjablonen en skins en de beperkingen van de Markdown-mogelijkheden: zie [Officiële plugin / Pages](plugins/pages.md).
+De adreslijst, importdetails, de grens tussen sjablonen en skins en de beperkingen van de Markdown-mogelijkheden: zie [Officiële plugin / Pages](plugins/pages.nomen).

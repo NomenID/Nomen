@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 {code}db{/code} benötigt keinen Indexaufbau. {code}--fresh{/code} hat ein Zeitfenster (erst leeren, dann befüllen); wie große Sites ohne Ausfallzeiten vorgehen, siehe
-{link:integrate/search-backends.md|Such-Backends}.
+{link:integrate/search-backends.nomen|Such-Backends}.
 
 :: API
 
@@ -54,5 +54,5 @@ Gibt {code}total{/code}, {code}engine{/code} und {code}results{/code} aus {code}
 
 :: Details
 
-Konfigurationsoptionen, Cache, chinesische Wortsegmentierung, Fenster für den Neuaufbau: siehe {link:plugins/search.md|Offizielles Plugin / Search} und
-{link:integrate/search-backends.md|Such-Backends}.
+Konfigurationsoptionen, Cache, chinesische Wortsegmentierung, Fenster für den Neuaufbau: siehe {link:plugins/search.nomen|Offizielles Plugin / Search} und
+{link:integrate/search-backends.nomen|Such-Backends}.

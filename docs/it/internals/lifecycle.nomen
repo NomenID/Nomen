@@ -88,7 +88,7 @@ Le route dei plugin vengono registrate per prime, ma il core, registrandosi dopo
 | {code}meta.tags{/code} | Quando i meta nell'head sono stati assemblati |
 ::end
 
-L'elenco completo è in {link:../hooks/index.md|riferimento hook}.
+L'elenco completo è in {link:../hooks/index.nomen|riferimento hook}.
 
 :: Ordine per la risoluzione dei problemi
 

@@ -138,7 +138,7 @@ public static function boot(): void
 }
 ::end
 
-{code}var(){/code} 的第二個參數是後備值，皮膚沒定義這個變數時就用它。完整的變數表見 {link:../skin-dev/assets.md|皮膚的靜態資源}。
+{code}var(){/code} 的第二個參數是後備值，皮膚沒定義這個變數時就用它。完整的變數表見 {link:../skin-dev/assets.nomen|皮膚的靜態資源}。
 品牌色只做點綴，別整塊鋪。
 
 :: 幫別的元件補東西

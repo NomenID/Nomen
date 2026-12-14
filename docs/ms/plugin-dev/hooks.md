@@ -439,7 +439,7 @@ Kedua-dua arah berfungsi: mencetuskan nama baharu tetap menjalankan pendengar la
 
 ## Semua cangkuk
 
-Senarai lengkap yang dikumpulkan mengikut domain (jenis, parameter, masa, fail pencetus) ada dalam [Rujukan cangkuk](../hooks/index.md). Dokumen itu dijana; apabila cangkuk dipadam dalam kod tetapi dokumentasi tidak dikemas kini, CI akan melaporkan ralat.
+Senarai lengkap yang dikumpulkan mengikut domain (jenis, parameter, masa, fail pencetus) ada dalam [Rujukan cangkuk](../hooks/index.nomen). Dokumen itu dijana; apabila cangkuk dipadam dalam kod tetapi dokumentasi tidak dikemas kini, CI akan melaporkan ralat.
 
 ## Nyahpepijat
 

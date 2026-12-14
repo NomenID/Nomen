@@ -24,9 +24,9 @@ crontab 加一行，路径换成站点根目录：
 :: 任务从哪来
 
 ::* 核心：{code}core.tick{/code}，每分钟一次，本身什么都不做 —— 它的 {code}last_run_at{/code} 就是 cron 的健康信号。
-::* 核心：{code}update.check{/code}，每小时被叫一次，但真正要不要查由 {link:auto-update.md|自动更新} 的
+::* 核心：{code}update.check{/code}，每小时被叫一次，但真正要不要查由 {link:auto-update.nomen|自动更新} 的
   {code}config/autoupdate.php{/code}（{code}interval{/code} / {code}check_at{/code}）决定；后台开关关着时只查不装。
-::* 插件：注册 {code}schedule.tasks{/code} 钩子，见 {link:../hooks/index.md|钩子参考}。
+::* 插件：注册 {code}schedule.tasks{/code} 钩子，见 {link:../hooks/index.nomen|钩子参考}。
 
 任务 id 带点（{code}pages.sitemap{/code}），同 id 先注册的生效，核心的不会被插件顶掉。
 
@@ -55,5 +55,5 @@ php bin/nomen schedule list
 
 :: 和邮件队列的关系
 
-通知邮件的补发还是 {code}scripts/mail-drain.php{/code} 常驻进程（见{link:../install.md|安装文档}的「邮件」一节），
+通知邮件的补发还是 {code}scripts/mail-drain.php{/code} 常驻进程（见{link:../install.nomen|安装文档}的「邮件」一节），
 不在这个调度器里。

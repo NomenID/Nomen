@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# Registreer zelf een route om bestanden te serveren (als je rechten moet controleren, of als de bestanden niet onder {code}assets/{/code} staan). De {code}/plugin-assets/{/code} van de core serveert alleen whitelist-typen
    (css, js, afbeeldingen, lettertypen, json); paden kunnen niet buiten {code}assets/{/code} uitbreken.
 
-Details in {link:templates-and-assets.md|Sjablonen en assets}.
+Details in {link:templates-and-assets.nomen|Sjablonen en assets}.
 
 :: Een volledig voorbeeld
 

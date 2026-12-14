@@ -80,7 +80,7 @@ I colori si sistemano dalle variabili CSS, non uno alla volta:
 ::end
 
 I nomi delle variabili seguono quelli del core in {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code}, ecc.; l'elenco completo è in {link:assets.md|Risorse statiche}). {b}Non modificare i file CSS del core{/b}: sono condivisi da tutti gli skin.
+{code}--color-border{/code} / {code}--color-primary{/code}, ecc.; l'elenco completo è in {link:assets.nomen|Risorse statiche}). {b}Non modificare i file CSS del core{/b}: sono condivisi da tutti gli skin.
 
 :: 5. Verifica
 
@@ -95,8 +95,8 @@ I nomi delle variabili seguono quelli del core in {code}public/css/style.css{/co
 ::table
 | Cosa vuoi vedere | Dove |
 | --- | --- |
-| Quali hook regolare nei layout, quali variabili esistono | {link:layouts.md|Layout} |
-| L'ordine di ricerca per gli override dei template | {link:templates.md|Override dei template} |
-| Dove vanno CSS / JS, come si generano gli URL delle risorse | {link:assets.md|Risorse statiche} |
-| Le regole di rilascio e attivazione | {link:release.md|Rilascio} |
+| Quali hook regolare nei layout, quali variabili esistono | {link:layouts.nomen|Layout} |
+| L'ordine di ricerca per gli override dei template | {link:templates.nomen|Override dei template} |
+| Dove vanno CSS / JS, come si generano gli URL delle risorse | {link:assets.nomen|Risorse statiche} |
+| Le regole di rilascio e attivazione | {link:release.nomen|Rilascio} |
 ::end

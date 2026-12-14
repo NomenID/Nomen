@@ -77,7 +77,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 ::* Każdy kod można użyć tylko raz; po użyciu zapisywane jest {code}used_at{/code}.
 ::* Zarówno generowanie, jak i usuwanie wymaga podania hasła; w trybie odzyskiwania konta jest to pomijane (stare hasło jest właśnie problemem).
 
-Kody odzyskiwania to {b}tylko drugi czynnik przy logowaniu{/b}, nie odzyskiwanie konta. Gdy konto jest całkowicie niedostępne, skorzystaj z {link:recovery.md|Odzyskiwanie konta}.
+Kody odzyskiwania to {b}tylko drugi czynnik przy logowaniu{/b}, nie odzyskiwanie konta. Gdy konto jest całkowicie niedostępne, skorzystaj z {link:recovery.nomen|Odzyskiwanie konta}.
 
 :: Oczekujące sesje
 

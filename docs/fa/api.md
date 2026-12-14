@@ -68,7 +68,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ## افزودن ماژولهای خودتان
 
-ببینید: [توسعهٔ افزونه / API سایت](plugin-dev/api.md).
+ببینید: [توسعهٔ افزونه / API سایت](plugin-dev/api.nomen).
 
 ## در سایتهای بدون بازنویسی URL
 
@@ -105,7 +105,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 }
 ```
 
-`priority` یکی از `security` / `critical` / `normal` / `feature` است. قواعد بهروزرسانی خودکار در [بهروزرسانی خودکار](ops/auto-update.md) آمده است.
+`priority` یکی از `security` / `critical` / `normal` / `feature` است. قواعد بهروزرسانی خودکار در [بهروزرسانی خودکار](ops/auto-update.nomen) آمده است.
 
 ## تلهها
 

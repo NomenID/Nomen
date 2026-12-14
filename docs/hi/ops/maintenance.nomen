@@ -30,7 +30,7 @@ du -sh /www/wwwlogs/
 ::end
 
 बैकअप का मापदंड «पुनर्स्थापित किया जा सकता है» है, न कि «फ़ाइल मौजूद है»। महीने में कम से कम एक बार अभ्यास करें (देखें
-{link:../integrate/backup-restore.md|बैकअप और पुनर्स्थापना})।
+{link:../integrate/backup-restore.nomen|बैकअप और पुनर्स्थापना})।
 
 :: मासिक
 
@@ -91,8 +91,8 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-पूरी प्रक्रिया और अपवादों के लिए देखें {link:../install.md|इंस्टॉल / अपग्रेड} और
-{link:../internals/compatibility.md|संगतता और अपग्रेड}।
+पूरी प्रक्रिया और अपवादों के लिए देखें {link:../install.nomen|इंस्टॉल / अपग्रेड} और
+{link:../internals/compatibility.nomen|संगतता और अपग्रेड}।
 
 :: मौसमी मामले
 

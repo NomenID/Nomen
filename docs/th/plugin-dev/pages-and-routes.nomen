@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# ลงทะเบียนเส้นทางเองเพื่อเซิร์ฟไฟล์ (เมื่อต้องตรวจสอบสิทธิ์ หรือไฟล์ไม่ได้อยู่ใน {code}assets/{/code}) {code}/plugin-assets/{/code} ของระบบหลักเซิร์ฟเฉพาะประเภทในบัญชีขาว
    (css, js, รูปภาพ, ฟอนต์, json) เส้นทางไม่สามารถออกนอก {code}assets/{/code} ได้
 
-รายละเอียดใน {link:templates-and-assets.md|เทมเพลตและทรัพยากร}
+รายละเอียดใน {link:templates-and-assets.nomen|เทมเพลตและทรัพยากร}
 
 :: ตัวอย่างที่สมบูรณ์
 

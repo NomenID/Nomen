@@ -56,4 +56,4 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 :: توضیحات تفصیلی
 
 فهرست آدرسها، جزئیات وارد کردن، مرز بین قالبها و پوستهها و محدودیتهای قابلیتهای Markdown: ببینید
-{link:plugins/pages.md|افزونهٔ رسمی / Pages}。
+{link:plugins/pages.nomen|افزونهٔ رسمی / Pages}。

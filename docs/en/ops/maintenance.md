@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-The bar for a backup is "restorable", not "file exists". Drill it at least once a month (see [Backup and restore](../integrate/backup-restore.md)).
+The bar for a backup is "restorable", not "file exists". Drill it at least once a month (see [Backup and restore](../integrate/backup-restore.nomen)).
 
 ## Monthly
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-The full flow and exclusions are in [Installation / upgrade](../install.md) and [Compatibility and upgrades](../internals/compatibility.md).
+The full flow and exclusions are in [Installation / upgrade](../install.nomen) and [Compatibility and upgrades](../internals/compatibility.nomen).
 
 ## Seasonal things
 

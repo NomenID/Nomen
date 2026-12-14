@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 {code}db{/code} نیازی به ساخت ایندکس ندارد. {code}--fresh{/code} یک بازه دارد (اول پاک‌سازی، بعد پر کردن)؛ اینکه سایت‌های بزرگ چطور قطعی صفر می‌کنند، ببینید
-{link:integrate/search-backends.md|بک‌اندهای جستجو}.
+{link:integrate/search-backends.nomen|بک‌اندهای جستجو}.
 
 :: رابط
 
@@ -54,5 +54,5 @@ GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
 
 :: جزئیات
 
-گزینه‌های پیکربندی، کش، بخش‌بندی کلمات چینی، بازه بازسازی: ببینید {link:plugins/search.md|افزونه رسمی / Search} و
-{link:integrate/search-backends.md|بک‌اندهای جستجو}.
+گزینه‌های پیکربندی، کش، بخش‌بندی کلمات چینی، بازه بازسازی: ببینید {link:plugins/search.nomen|افزونه رسمی / Search} و
+{link:integrate/search-backends.nomen|بک‌اندهای جستجو}.

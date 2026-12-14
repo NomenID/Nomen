@@ -33,5 +33,5 @@ Uygulamalar kalır ve yetkilendirme yapmaya devam edebilir; yalnızca geliştiri
 
 :: Ayrıntılar
 
-Veri tabloları, rota listesi, tuzaklar: bkz. {link:plugins/open-platform.md|Resmi eklenti / Open Platform}.
-Bağlanan taraflar bu uygulamalarla kimliği nasıl alır: bkz. {link:oidc.md|OpenID Connect}.
+Veri tabloları, rota listesi, tuzaklar: bkz. {link:plugins/open-platform.nomen|Resmi eklenti / Open Platform}.
+Bağlanan taraflar bu uygulamalarla kimliği nasıl alır: bkz. {link:oidc.nomen|OpenID Connect}.

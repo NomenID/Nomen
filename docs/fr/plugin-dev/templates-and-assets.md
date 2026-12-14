@@ -133,7 +133,7 @@ Les styles du plugin doivent suivre le thème clair/sombre du site ; ne figez pa
 }
 ```
 
-Le deuxième paramètre de `var()` est la valeur de repli ; il est utilisé quand le skin ne définit pas la variable. La liste complète des variables se trouve dans [Ressources statiques des skins](../skin-dev/assets.md). Les couleurs de marque seulement en accent, pas sur des blocs entiers.
+Le deuxième paramètre de `var()` est la valeur de repli ; il est utilisé quand le skin ne définit pas la variable. La liste complète des variables se trouve dans [Ressources statiques des skins](../skin-dev/assets.nomen). Les couleurs de marque seulement en accent, pas sur des blocs entiers.
 
 ## Ajouter des choses à d'autres composants
 

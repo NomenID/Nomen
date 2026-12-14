@@ -109,7 +109,7 @@ Een nieuwe tekst toevoegen betekent dus twee dingen: schrijf in de code {code}t(
 :: 7. Wat je niet moet doen
 
 ::* {b}Alter geen kerntabellen.{/b} De structuur van kerntabellen is geen plugin-API en verandert bij upgrades. Wil je gegevens opslaan, gebruik dan je eigen tabellen (zie
-  {link:migrations.md|Migraties en opdrachten}).
+  {link:migrations.nomen|Migraties en opdrachten}).
 ::* {b}Stop {code}vendor/{/code} niet in de pluginmap.{/b} Installeer afhankelijkheden in de projectroot; de plugin gebruikt gewoon de autoloader.
 ::* {b}Schrijf geheimen, tokens of wachtwoorden niet in {code}ActivityLog{/code} of in meldingsteksten.{/b} Zowel de beheeromgeving als CSV-export voert ze uit.
 ::* {b}Plugins draaien PHP met volledige rechten{/b}, gelijk aan sitecode. Installeer alleen plugins die je vertrouwt.
@@ -119,16 +119,16 @@ Een nieuwe tekst toevoegen betekent dus twee dingen: schrijf in de code {code}t(
 ::table
 | Wat wil je zien | Waar naartoe |
 | --- | --- |
-| Elk veld van {code}plugin.json{/code} | {link:manifest.md|Manifestvelden} |
-| Beschrijvingen schrijven, syntaxis registreren | {link:../nomencode.md|NomenCode} |
-| Hooks koppelen om gedrag te wijzigen | {link:hooks.md|Hooks} |
-| Pagina's, routes en publieke ingangen toevoegen | {link:pages-and-routes.md|Pagina's en routes} |
-| Beheerpagina's toevoegen | {link:admin-pages.md|Beheerpagina's} |
-| UI aan front-endpagina's koppelen | {link:ui-slots.md|Front-end-slots} |
-| Templates en statische assets | {link:templates-and-assets.md|Templates en assets} |
-| Tabellen maken, migraties draaien, opdrachten registreren | {link:migrations.md|Migraties en opdrachten} |
-| Inschakelen, uitschakelen, verwijderen, upgraden | {link:lifecycle.md|Levenscyclus} |
-| Modules toevoegen aan {code}/nomen-api{/code} | {link:api.md|Site-API} |
-| Meertaligheid | {link:i18n.md|Meertaligheid} |
-| Uitbrengen | {link:release.md|Release} |
+| Elk veld van {code}plugin.json{/code} | {link:manifest.nomen|Manifestvelden} |
+| Beschrijvingen schrijven, syntaxis registreren | {link:../nomencode.nomen|NomenCode} |
+| Hooks koppelen om gedrag te wijzigen | {link:hooks.nomen|Hooks} |
+| Pagina's, routes en publieke ingangen toevoegen | {link:pages-and-routes.nomen|Pagina's en routes} |
+| Beheerpagina's toevoegen | {link:admin-pages.nomen|Beheerpagina's} |
+| UI aan front-endpagina's koppelen | {link:ui-slots.nomen|Front-end-slots} |
+| Templates en statische assets | {link:templates-and-assets.nomen|Templates en assets} |
+| Tabellen maken, migraties draaien, opdrachten registreren | {link:migrations.nomen|Migraties en opdrachten} |
+| Inschakelen, uitschakelen, verwijderen, upgraden | {link:lifecycle.nomen|Levenscyclus} |
+| Modules toevoegen aan {code}/nomen-api{/code} | {link:api.nomen|Site-API} |
+| Meertaligheid | {link:i18n.nomen|Meertaligheid} |
+| Uitbrengen | {link:release.nomen|Release} |
 ::end

@@ -1,6 +1,6 @@
 <h1>安全策略</h1>
 
-这一页是「出厂设置里哪些是安全相关的、别乱动」。部署层面的（nginx、权限、备份）在 [反向代理](integrate/reverse-proxy.md) 和 [备份恢复](integrate/backup-restore.md)。
+这一页是「出厂设置里哪些是安全相关的、别乱动」。部署层面的（nginx、权限、备份）在 [反向代理](integrate/reverse-proxy.nomen) 和 [备份恢复](integrate/backup-restore.nomen)。
 
 ## 密码哈希
 

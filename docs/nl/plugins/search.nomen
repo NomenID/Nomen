@@ -25,7 +25,7 @@ Zonder de Pages-plugin vindt het niks (het zoekt in de tabel {code}pages{/code})
 }
 ::end
 
-De volledige configuratie voor het overstappen op een externe engine staat in {link:../integrate/search-backends.md|zoekbackends}.
+De volledige configuratie voor het overstappen op een externe engine staat in {link:../integrate/search-backends.nomen|zoekbackends}.
 
 :: Routes die het opent
 
@@ -71,7 +71,7 @@ dit reflecteert. {code}0{/code} zetten schakelt de cache uit.
 ::* {b}Chinese woordsegmentatie{/b}: de database-engine is {code}LIKE{/code} en matcht Chinees letterlijk, zonder dat segmentatie nodig is; bij Meilisearch moet je voor Chinees de juiste tokenizer kiezen,
    anders wordt het resultaat juist slechter.
 ::* {b}{code}--fresh{/code} heeft een gat{/b}: eerst wordt geleegd, dan gevuld; in die periode is de zoekopdracht leeg. Grote sites die nul onderbreking willen, moeten {code}--fresh{/code} niet gebruiken;
-  zie de index-omwisselingsmethode in {link:../integrate/search-backends.md|zoekbackends}.
+  zie de index-omwisselingsmethode in {link:../integrate/search-backends.nomen|zoekbackends}.
 ::* {b}De zoekpagina moet je zelf in de navigatie zetten{/b}. De plugin voegt geen vermelding toe aan de hoofdnavigatie; voeg er een toe met de {code}nav.items{/code}-hook, of laat hem gewoon weg uit het beheermenu.
 
 :: Checklist

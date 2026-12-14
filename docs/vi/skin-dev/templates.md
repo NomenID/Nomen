@@ -28,7 +28,7 @@ Vì vậy **mẫu của plugin cũng có thể được skin thống nhất giao
 | Vỏ ngoài của trang đặc biệt | `templates/special.php` | Trang phiên bản và trang giấy phép đều dùng tệp này |
 | Bốn trang khôi phục tài khoản | `templates/recovery*.php` | Bốn trang là một nhóm; đổi một trang thì đổi luôn cả bốn |
 
-Mỗi mẫu dùng được những biến nào, xem [tham chiếu mẫu](../templates/index.md) — tài liệu đó được sinh ra từ tất cả điểm gọi `Response::view()`, đáng tin hơn danh sách viết tay.
+Mỗi mẫu dùng được những biến nào, xem [tham chiếu mẫu](../templates/index.nomen) — tài liệu đó được sinh ra từ tất cả điểm gọi `Response::view()`, đáng tin hơn danh sách viết tay.
 
 ## Biến do bên gọi cung cấp
 
@@ -55,7 +55,7 @@ Layout (`layouts/`) đảm nhiệm vỏ ngoài, mẫu (`templates/`) đảm nhi�
 
 - Chỉ đổi đầu/cuối trang → sửa layout
 - Chỉ đổi phần bên trong của một trang nào đó → sửa mẫu
-- Đổi màu sắc → sửa biến CSS (xem [Tài nguyên tĩnh](assets.md))
+- Đổi màu sắc → sửa biến CSS (xem [Tài nguyên tĩnh](assets.nomen))
 
 Chép toàn bộ HTML của trang vào mẫu và để layout chỉ còn `$content` cũng chạy được, nhưng khi ấy lõi cập nhật layout (ví dụ thêm meta mới) thì bạn sẽ tụt lại phía sau. **Nếu chỉ cần sửa layout thì đừng chép mẫu.**
 

@@ -98,7 +98,7 @@ Een nieuwe tekst toevoegen betekent dus twee dingen: schrijf in de code `t('Engl
 
 ## 7. Wat je niet moet doen
 
-- **Alter geen kerntabellen.** De structuur van kerntabellen is geen plugin-API en verandert bij upgrades. Wil je gegevens opslaan, gebruik dan je eigen tabellen (zie [Migraties en opdrachten](migrations.md)).
+- **Alter geen kerntabellen.** De structuur van kerntabellen is geen plugin-API en verandert bij upgrades. Wil je gegevens opslaan, gebruik dan je eigen tabellen (zie [Migraties en opdrachten](migrations.nomen)).
 - **Stop `vendor/` niet in de pluginmap.** Installeer afhankelijkheden in de projectroot; de plugin gebruikt gewoon de autoloader.
 - **Schrijf geheimen, tokens of wachtwoorden niet in `ActivityLog` of in meldingsteksten.** Zowel de beheeromgeving als CSV-export voert ze uit.
 - **Plugins draaien PHP met volledige rechten**, gelijk aan sitecode. Installeer alleen plugins die je vertrouwt.
@@ -107,15 +107,15 @@ Een nieuwe tekst toevoegen betekent dus twee dingen: schrijf in de code `t('Engl
 
 | Wat wil je zien | Waar naartoe |
 | --- | --- |
-| Elk veld van `plugin.json` | [Manifestvelden](manifest.md) |
-| Beschrijvingen schrijven, syntaxis registreren | [NomenCode](../nomencode.md) |
-| Hooks koppelen om gedrag te wijzigen | [Hooks](hooks.md) |
-| Pagina's, routes en publieke ingangen toevoegen | [Pagina's en routes](pages-and-routes.md) |
-| Beheerpagina's toevoegen | [Beheerpagina's](admin-pages.md) |
-| UI aan front-endpagina's koppelen | [Front-end-slots](ui-slots.md) |
-| Templates en statische assets | [Templates en assets](templates-and-assets.md) |
-| Tabellen maken, migraties draaien, opdrachten registreren | [Migraties en opdrachten](migrations.md) |
-| Inschakelen, uitschakelen, verwijderen, upgraden | [Levenscyclus](lifecycle.md) |
-| Modules toevoegen aan `/nomen-api` | [Site-API](api.md) |
-| Meertaligheid | [Meertaligheid](i18n.md) |
-| Uitbrengen | [Release](release.md) |
+| Elk veld van `plugin.json` | [Manifestvelden](manifest.nomen) |
+| Beschrijvingen schrijven, syntaxis registreren | [NomenCode](../nomencode.nomen) |
+| Hooks koppelen om gedrag te wijzigen | [Hooks](hooks.nomen) |
+| Pagina's, routes en publieke ingangen toevoegen | [Pagina's en routes](pages-and-routes.nomen) |
+| Beheerpagina's toevoegen | [Beheerpagina's](admin-pages.nomen) |
+| UI aan front-endpagina's koppelen | [Front-end-slots](ui-slots.nomen) |
+| Templates en statische assets | [Templates en assets](templates-and-assets.nomen) |
+| Tabellen maken, migraties draaien, opdrachten registreren | [Migraties en opdrachten](migrations.nomen) |
+| Inschakelen, uitschakelen, verwijderen, upgraden | [Levenscyclus](lifecycle.nomen) |
+| Modules toevoegen aan `/nomen-api` | [Site-API](api.nomen) |
+| Meertaligheid | [Meertaligheid](i18n.nomen) |
+| Uitbrengen | [Release](release.nomen) |

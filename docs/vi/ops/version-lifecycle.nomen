@@ -20,4 +20,4 @@ Ngày hỗ trợ được chốt khi phát hành; chỉ có thể lùi lại, kh
 
 Các phiên bản trước 1.11 không còn được hỗ trợ.
 
-Vấn đề bảo mật chỉ được sửa trong các phiên bản còn trong thời gian hỗ trợ; cách báo cáo nằm trong {link:SECURITY.md|SECURITY.md}. Trong «Tình trạng trang» của trang quản trị, mục «Hỗ trợ Nomen» cho biết phiên bản hiện tại đang ở giai đoạn nào; khi thấp hơn phiên bản tối thiểu được hỗ trợ, cập nhật tự động và trang tổng quan cũng cảnh báo.
+Vấn đề bảo mật chỉ được sửa trong các phiên bản còn trong thời gian hỗ trợ; cách báo cáo nằm trong {link:SECURITY.nomen|SECURITY.md}. Trong «Tình trạng trang» của trang quản trị, mục «Hỗ trợ Nomen» cho biết phiên bản hiện tại đang ở giai đoạn nào; khi thấp hơn phiên bản tối thiểu được hỗ trợ, cập nhật tự động và trang tổng quan cũng cảnh báo.

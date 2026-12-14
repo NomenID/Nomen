@@ -2,7 +2,7 @@
 
 Email has two purposes: **account-related** (activation, recovery, two-step verification codes) and **email copies of in-site notifications**. When SMTP isn't configured both are silently skipped — nothing breaks, users just don't receive them.
 
-How to set up SMTP and SPF/DKIM is covered in [email (SMTP)](integrate/smtp.md). This page is about the site's internal email and notification machinery.
+How to set up SMTP and SPF/DKIM is covered in [email (SMTP)](integrate/smtp.nomen). This page is about the site's internal email and notification machinery.
 
 ## Email templates
 
@@ -64,7 +64,7 @@ Add domains you don't want to receive:
 
 1. Is `smtp.host` empty in `.env` / `installed.php`?
 1. Search `SMTP` or `mail` in the error log and look at the connection result and error codes.
-1. Try once from the command line with `swaks` (the command is in [SMTP](integrate/smtp.md)).
+1. Try once from the command line with `swaks` (the command is in [SMTP](integrate/smtp.nomen)).
 1. Landed in the recipient's spam? Check SPF / DKIM / DMARC.
 
 **The page always shows "sent"**, whether it actually went out or not — that's to stop people probing whether an email exists via "did the send succeed". So you can only judge from the logs.

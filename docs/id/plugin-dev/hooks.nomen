@@ -482,7 +482,7 @@ satu peringatan usang ke {code}error_log{/code}. {b}Parameter harus tetap kompat
 
 :: Semua hook
 
-Daftar lengkap yang dikelompokkan per domain (tipe, parameter, waktu, file pemicu) ada di {link:../hooks/index.md|Referensi hook}. Itu dibuat otomatis;
+Daftar lengkap yang dikelompokkan per domain (tipe, parameter, waktu, file pemicu) ada di {link:../hooks/index.nomen|Referensi hook}. Itu dibuat otomatis;
 jika hook dihapus dari kode tetapi dokumen tidak mengikutinya, CI akan melaporkan error.
 
 :: Debugging

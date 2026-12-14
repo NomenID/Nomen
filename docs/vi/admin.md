@@ -20,7 +20,7 @@
 
 Trang plugin được đăng ký bằng `adminPages` hoặc `Admin::page()`; văn bản menu và nhóm do plugin cung cấp.
 
-Mục menu chỉ xuất hiện khi có khả năng tương ứng (ví dụ không có `users.manage` thì không thấy mục «Người dùng»), nhưng sự chặn thực sự nằm ở các endpoint: mỗi `/api/admin/*` đều gắn middleware `can:<khả năng>` của riêng nó. Chi tiết trong [Mô hình quyền](internals/permissions.md).
+Mục menu chỉ xuất hiện khi có khả năng tương ứng (ví dụ không có `users.manage` thì không thấy mục «Người dùng»), nhưng sự chặn thực sự nằm ở các endpoint: mỗi `/api/admin/*` đều gắn middleware `can:<khả năng>` của riêng nó. Chi tiết trong [Mô hình quyền](internals/permissions.nomen).
 
 ## Trang quyền
 
@@ -75,7 +75,7 @@ Thay đổi có hiệu lực ngay lập tức (lưu trong `site_settings`; yêu 
 
 Trang duyệt xem được thông tin người dùng điền, tài liệu chứng minh, kết quả đối chiếu với cơ sở dữ liệu và các yếu tố hiện có của tài khoản. Sau khi duyệt qua sẽ gửi liên kết dùng một lần.
 
-Chi tiết trong [Khôi phục tài khoản](recovery.md).
+Chi tiết trong [Khôi phục tài khoản](recovery.nomen).
 
 ## Điểm mù
 

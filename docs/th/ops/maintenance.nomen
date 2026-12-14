@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ::end
 
-เกณฑ์ของสำรองข้อมูลคือ «กู้คืนได้» ไม่ใช่ «มีไฟล์อยู่» ควรซ้อมกู้คืนอย่างน้อยเดือนละครั้ง (ดู {link:../integrate/backup-restore.md|สำรองข้อมูลและการกู้คืน})
+เกณฑ์ของสำรองข้อมูลคือ «กู้คืนได้» ไม่ใช่ «มีไฟล์อยู่» ควรซ้อมกู้คืนอย่างน้อยเดือนละครั้ง (ดู {link:../integrate/backup-restore.nomen|สำรองข้อมูลและการกู้คืน})
 
 :: ทุกเดือน
 
@@ -90,7 +90,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-ขั้นตอนเต็มและข้อที่ต้องตัดออกดูได้ที่ {link:../install.md|ติดตั้ง / อัปเกรด} และ {link:../internals/compatibility.md|ความเข้ากันได้และการอัปเกรด}
+ขั้นตอนเต็มและข้อที่ต้องตัดออกดูได้ที่ {link:../install.nomen|ติดตั้ง / อัปเกรด} และ {link:../internals/compatibility.nomen|ความเข้ากันได้และการอัปเกรด}
 
 :: เรื่องตามฤดูกาล
 

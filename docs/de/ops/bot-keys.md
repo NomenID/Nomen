@@ -17,7 +17,7 @@ Dies ist eine optionale Funktion, standardmäßig aus. So schaltest du sie ein: 
 
 Die Websiten zum Ausstellen und Verwalten von Schlüsseln erfordern `features.botkeys` an; damit eine OAuth-App Benutzern Schlüssel ausstellen kann, muss `bot.keys` in den Client-Scopes der App registriert und in `clients` in `config/botkeys.php` dem passenden Audience zugeordnet sein (Plugins können sich auch über den `bot.clients`-Hook registrieren — siehe „Erweiterungspunkte" unten). Von einer App ausgestellte Schlüssel können nur auf der Plattform dieser App bleiben, und Benutzer können sie auch auf der Seite nicht auf eine andere Plattform verschieben.
 
-`bot.keys` wird auf der Autorisierungsseite als **hohes Risiko** gelistet: standardmäßig nicht angehakt, und das Anhaken erfordert vor dem Senden eine weitere Bestätigung. Die Risikostufen stehen in [OpenID Connect](oidc.md) unter „Scopes und Risiko". Auf Sites mit dem Schnell-Login-Plugin überspringen Erstanbieter-Apps die gesamte Bestätigungsseite, Benutzer sehen diesen Hinweis also nie.
+`bot.keys` wird auf der Autorisierungsseite als **hohes Risiko** gelistet: standardmäßig nicht angehakt, und das Anhaken erfordert vor dem Senden eine weitere Bestätigung. Die Risikostufen stehen in [OpenID Connect](oidc.nomen) unter „Scopes und Risiko". Auf Sites mit dem Schnell-Login-Plugin überspringen Erstanbieter-Apps die gesamte Bestätigungsseite, Benutzer sehen diesen Hinweis also nie.
 
 ## Wie Benutzer es verwenden
 

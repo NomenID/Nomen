@@ -80,7 +80,7 @@ return [
 ::end
 
 ভেরিয়েবলের নাম কোরের {code}public/css/style.css{/code}-এর অনুযায়ী রাখুন ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} ইত্যাদি; সম্পূর্ণ তালিকা {link:assets.md|স্ট্যাটিক রিসোর্স}-এ আছে)। {b}কোরের CSS ফাইল বদলাবেন না{/b}; সেগুলো সব স্কিন ভাগ করে নেয়।
+{code}--color-border{/code} / {code}--color-primary{/code} ইত্যাদি; সম্পূর্ণ তালিকা {link:assets.nomen|স্ট্যাটিক রিসোর্স}-এ আছে)। {b}কোরের CSS ফাইল বদলাবেন না{/b}; সেগুলো সব স্কিন ভাগ করে নেয়।
 
 :: ৫. যাচাই
 
@@ -95,8 +95,8 @@ return [
 ::table
 | কী দেখতে চান | কোথায় |
 | --- | --- |
-| লেআউটে কোন হুক লাগাতে হবে, কোন ভেরিয়েবল আছে | {link:layouts.md|লেআউট} |
-| টেমপ্লেট ওভাররাইডের খোঁজের ক্রম | {link:templates.md|টেমপ্লেট ওভাররাইড} |
-| CSS / JS কোথায় রাখবেন, রিসোর্স URL কীভাবে তৈরি হয় | {link:assets.md|স্ট্যাটিক রিসোর্স} |
-| রিলিজ এবং সক্রিয়করণের নিয়ম | {link:release.md|রিলিজ} |
+| লেআউটে কোন হুক লাগাতে হবে, কোন ভেরিয়েবল আছে | {link:layouts.nomen|লেআউট} |
+| টেমপ্লেট ওভাররাইডের খোঁজের ক্রম | {link:templates.nomen|টেমপ্লেট ওভাররাইড} |
+| CSS / JS কোথায় রাখবেন, রিসোর্স URL কীভাবে তৈরি হয় | {link:assets.nomen|স্ট্যাটিক রিসোর্স} |
+| রিলিজ এবং সক্রিয়করণের নিয়ম | {link:release.nomen|রিলিজ} |
 ::end

@@ -20,7 +20,7 @@
 
 外掛頁面由 `adminPages` 或 `Admin::page()` 註冊，選單文字和群組由外掛提供。
 
-選單只在有對應能力時出現（如沒有 `users.manage` 就看不到「使用者」），但真正的攔截在介面端點上：每個 `/api/admin/*` 都掛了自己的 `can:<能力>` 中介層。詳見[權限模型](internals/permissions.md)。
+選單只在有對應能力時出現（如沒有 `users.manage` 就看不到「使用者」），但真正的攔截在介面端點上：每個 `/api/admin/*` 都掛了自己的 `can:<能力>` 中介層。詳見[權限模型](internals/permissions.nomen)。
 
 ## 權限頁
 
@@ -75,7 +75,7 @@
 
 審核頁能看到使用者填的資料、證明文件、和資料庫的比對結果、帳號現有可用因素。通過後發一次性連結。
 
-細節見 [帳號恢復](recovery.md)。
+細節見 [帳號恢復](recovery.nomen)。
 
 ## 盲區
 

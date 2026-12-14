@@ -1,6 +1,6 @@
 <h1>Politique de sécurité</h1>
 
-Cette page traite des réglages par défaut liés à la sécurité à ne pas modifier. Les aspects de déploiement (nginx, permissions, sauvegardes) sont abordés dans [proxy inverse](integrate/reverse-proxy.md) et [sauvegarde et restauration](integrate/backup-restore.md).
+Cette page traite des réglages par défaut liés à la sécurité à ne pas modifier. Les aspects de déploiement (nginx, permissions, sauvegardes) sont abordés dans [proxy inverse](integrate/reverse-proxy.nomen) et [sauvegarde et restauration](integrate/backup-restore.nomen).
 
 ## Hachage des mots de passe
 

@@ -112,7 +112,7 @@ curl -s https://你的網站/api/version
 {code}doctor{/code} 會回報資料庫連線、目錄權限、pepper、選用擴充。
 
 GeoIP 和搜尋這些外掛需要額外的相依套件（geoip2 / mmdb、外部搜尋引擎），不裝也能跑，只是功能空轉；
-裝法見{link:plugins/index.md|官方外掛}。
+裝法見{link:plugins/index.nomen|官方外掛}。
 
 :: 五、命令列安裝
 
@@ -156,9 +156,9 @@ php bin/nomen plugins migrate
 curl -s https://你的網站/api/version
 ::end
 
-也可以讓網站自己走{link:ops/auto-update.md|自動更新}，它會先備份資料庫和檔案，再覆蓋、遷移、回訪。
+也可以讓網站自己走{link:ops/auto-update.nomen|自動更新}，它會先備份資料庫和檔案，再覆蓋、遷移、回訪。
 
-升級細節和「什麼算破壞性變更」見 {link:internals/compatibility.md|相容與升級}。
+升級細節和「什麼算破壞性變更」見 {link:internals/compatibility.nomen|相容與升級}。
 
 :: 七、本地跑一個
 

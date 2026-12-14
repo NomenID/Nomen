@@ -24,8 +24,8 @@ pulse «Ejecutar ahora» en el panel de administración. Las funciones no desapa
 :: De dónde salen las tareas
 
 ::* Núcleo: {code}core.tick{/code}, una vez por minuto, no hace nada por sí mismo — su {code}last_run_at{/code} es la señal de salud del cron.
-::* Núcleo: {code}update.check{/code} se llama cada hora, pero si comprueba realmente lo decide {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) en {link:auto-update.md|Actualización automática}; con el interruptor del panel apagado, solo comprueba y no instala.
-::* Complementos: registran un hook {code}schedule.tasks{/code}; ver {link:../hooks/index.md|Referencia de hooks}.
+::* Núcleo: {code}update.check{/code} se llama cada hora, pero si comprueba realmente lo decide {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) en {link:auto-update.nomen|Actualización automática}; con el interruptor del panel apagado, solo comprueba y no instala.
+::* Complementos: registran un hook {code}schedule.tasks{/code}; ver {link:../hooks/index.nomen|Referencia de hooks}.
 
 Los id de las tareas contienen puntos ({code}pages.sitemap{/code}); para el mismo id vale el que se registró primero, y las tareas del núcleo no pueden ser desplazadas por los complementos.
 
@@ -54,5 +54,5 @@ si se borra toda la fila, el siguiente latido la recrea, tratándola como «venc
 
 :: Relación con la cola de correo
 
-Los reintentos de los correos de notificación siguen pasando por el proceso residente {code}scripts/mail-drain.php{/code} (ver la sección «Correo» de {link:../install.md|la documentación de instalación}),
+Los reintentos de los correos de notificación siguen pasando por el proceso residente {code}scripts/mail-drain.php{/code} (ver la sección «Correo» de {link:../install.nomen|la documentación de instalación}),
 no por este programador.

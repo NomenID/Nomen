@@ -45,7 +45,7 @@ manifest ของโครงร่าง (skeleton):
 | `requires.php` | อาร์เรย์ | เอ็กซ์เทนชัน PHP ที่ต้องการ ถ้าขาดหนึ่งก็ข้าม เช่น `["curl", "fileinfo"]` |
 | `autoload` | ออบเจกต์ | PSR-4: คำนำหน้าเนมสเปซ → ไดเรกทอรี เทียบกับรากของปลั๊กอิน |
 | `boot` | อาร์เรย์ | `[คลาส, เมธอด]` เรียกหนึ่งครั้งหลังจากลงทะเบียนทั้งหมดเสร็จ |
-| `hooks` | ออบเจกต์ | ชื่ออีเวนต์ → คอลแบ็ก ดู [ฮุก](hooks.md) |
+| `hooks` | ออบเจกต์ | ชื่ออีเวนต์ → คอลแบ็ก ดู [ฮุก](hooks.nomen) |
 | `nomenCode` | ออบเจกต์ | ลงทะเบียนแท็ก / ฟังก์ชัน / ไดเรกทีฟของ NomenCode ใน manifest |
 | `provides` | ออบเจกต์ | ฮุกที่คุณจะเรียก → คำอธิบาย ต้องเริ่มต้นด้วย slug ของปลั๊กอินบวกจุด ดู [ฮุกของตัวเอง](hooks.md#ฮุกของตัวเอง) |
 | `specialPages` | ออบเจกต์ | หน้า `/special/<slug>` |
@@ -113,7 +113,7 @@ manifest ของโครงร่าง (skeleton):
 - `access` มีเพียง `public` และ `admin` `admin` ต้องเป็นผู้ดูแลที่เข้าสู่ระบบแล้ว มิฉะนั้น 302 ไปที่หน้าเข้าสู่ระบบ หรือ 403
 - `handler` คืนสตริง HTML คอร์วางมันลงในโครงของหน้าพิเศษ (`templates/special.php`)
 
-รายละเอียดใน [หน้าและเส้นทาง](pages-and-routes.md)
+รายละเอียดใน [หน้าและเส้นทาง](pages-and-routes.nomen)
 
 ## adminPages
 
@@ -134,7 +134,7 @@ manifest ของโครงร่าง (skeleton):
 - `group` คือชื่อกลุ่มในแถบข้าง ถ้าไม่เขียน หน้าจะเรียงราบติดกับหน้าของคอร์
 - ยิ่ง `order` เล็กลงเท่าไร ปรากฏยิ่งข้างหน้า
 
-รายละเอียดใน [หน้าผู้ดูแลระบบ](admin-pages.md)
+รายละเอียดใน [หน้าผู้ดูแลระบบ](admin-pages.nomen)
 
 ## mounts
 
@@ -190,7 +190,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ```
 
-`message` เขียนเป็นประโยคต้นฉบับภาษาอังกฤษและผ่าน `t()` ก่อนเรนเดอร์ เพื่อแปล ให้คัดลอกทั้งประโยค (รวมถึงไวยากรณ์ `{}`) ลงใน `i18n/<ภาษา>.json` ของปลั๊กอินเอง ไวยากรณ์ดูใน [NomenCode](../nomencode.md)
+`message` เขียนเป็นประโยคต้นฉบับภาษาอังกฤษและผ่าน `t()` ก่อนเรนเดอร์ เพื่อแปล ให้คัดลอกทั้งประโยค (รวมถึงไวยากรณ์ `{}`) ลงใน `i18n/<ภาษา>.json` ของปลั๊กอินเอง ไวยากรณ์ดูใน [NomenCode](../nomencode.nomen)
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - `functions`: `{references}` / `{references:อาร์กิวเมนต์|อาร์กิวเมนต์}` คอลแบ็ก `($args, $context)`
 - `directives`: `@cite|...` ค่าเหมือนกับตัวเลือกของ `NomenCode::registerDirective()` ถ้าต้องการใช้งานแบบเปลือย เขียน `"bare": true`
 - คอลแบ็กที่คืนสตริงจะถูก escape เป็นข้อความธรรมดา การคืน `['html' => ...]` จะส่งออกตามเดิม
-- คุณยังสามารถเรียก `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` โดยตรงใน `boot` ได้ ผลเหมือนกัน ไวยากรณ์ดูใน [NomenCode](../nomencode.md)
+- คุณยังสามารถเรียก `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` โดยตรงใน `boot` ได้ ผลเหมือนกัน ไวยากรณ์ดูใน [NomenCode](../nomencode.nomen)
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - ลำดับ: ไมเกรชัน → `install` (ครั้งแรกเท่านั้น) → `enable` `enable` รับอาร์กิวเมนต์หนึ่งตัวบอกว่าเป็นการติดตั้งครั้งแรกหรือไม่
 - `upgrade($from, $to)` ถูกเรียกเฉพาะเมื่อหมายเลขเวอร์ชันของ manifest เปลี่ยน `$purge` ใน `uninstall($purge)` หมายความว่าเจ้าของเว็บไซต์ขอให้ล้างการตั้งค่าเว็บไซต์
 - ถ้าคอลแบ็กขว้าง exception การเปิดใช้งาน / ปิดใช้งานจะหยุด รายการ `enabled` จะไม่ถูกเขียน
-- รายละเอียดและวิธีย้อนกลับดูใน [วงจรชีวิต](lifecycle.md)
+- รายละเอียดและวิธีย้อนกลับดูใน [วงจรชีวิต](lifecycle.nomen)
 
 ## ข้อผิดพลาดทั่วไป
 

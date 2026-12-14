@@ -49,4 +49,4 @@ Dua tabel yang dibuat sendiri oleh plugin (`CREATE TABLE IF NOT EXISTS`, tidak p
 
 ## Penjelasan terperinci
 
-Daftar alamat, detail impor, batas antara templat dan skin, serta keterbatasan kemampuan Markdown: lihat [Plugin resmi / Pages](plugins/pages.md)。
+Daftar alamat, detail impor, batas antara templat dan skin, serta keterbatasan kemampuan Markdown: lihat [Plugin resmi / Pages](plugins/pages.nomen)。

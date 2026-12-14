@@ -24,8 +24,8 @@ mengklik «Jalankan sekarang» dalam panel pentadbir. Fungsi tidak hilang tanpa 
 :: Dari mana tugas datang
 
 ::* Teras: {code}core.tick{/code}, sekali setiap minit, tidak melakukan apa-apa sendiri — {code}last_run_at{/code}nya ialah isyarat kesihatan cron.
-::* Teras: {code}update.check{/code} dipanggil setiap jam, tetapi sama ada ia benar-benar menyemak ditentukan oleh {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) dalam {link:auto-update.md|Kemas kini automatik}; apabila suis pentadbir dimatikan, ia hanya menyemak, tidak memasang.
-::* Pemalam: mendaftarkan hook {code}schedule.tasks{/code}; lihat {link:../hooks/index.md|Rujukan hook}.
+::* Teras: {code}update.check{/code} dipanggil setiap jam, tetapi sama ada ia benar-benar menyemak ditentukan oleh {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) dalam {link:auto-update.nomen|Kemas kini automatik}; apabila suis pentadbir dimatikan, ia hanya menyemak, tidak memasang.
+::* Pemalam: mendaftarkan hook {code}schedule.tasks{/code}; lihat {link:../hooks/index.nomen|Rujukan hook}.
 
 Id tugas mengandungi titik ({code}pages.sitemap{/code}); untuk id yang sama, yang didaftarkan dahulu yang berkuat kuasa, dan tugas teras tidak boleh diganti oleh pemalam.
 
@@ -54,5 +54,5 @@ memadam keseluruhan baris membuat denyutan seterusnya mencipta semula, dianggap 
 
 :: Hubungan dengan baris gilir e-mel
 
-Percubaan semula e-mel pemberitahuan masih melalui proses bermastautin {code}scripts/mail-drain.php{/code} (lihat bahagian «E-mel» dalam {link:../install.md|dokumentasi pemasangan}),
+Percubaan semula e-mel pemberitahuan masih melalui proses bermastautin {code}scripts/mail-drain.php{/code} (lihat bahagian «E-mel» dalam {link:../install.nomen|dokumentasi pemasangan}),
 bukan dalam penjadual ini.

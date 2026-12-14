@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 সার্ভারে crontab প্রতি মিনিটে {code}schedule run{/code} ডাকে। কনফিগার করার পর {code}schedule list{/code} দিয়ে হার্টবিট সময় দেখুন;
-চালু না হলে ওই প্রিন্ট করা লাইন অনুযায়ী দেখুন। বিস্তারিত {link:ops/schedule.md|নির্ধারিত কাজ}।
+চালু না হলে ওই প্রিন্ট করা লাইন অনুযায়ী দেখুন। বিস্তারিত {link:ops/schedule.nomen|নির্ধারিত কাজ}।
 
 ::: ব্যাকআপ
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 শুধু ডেটাবেজ নিয়ে কাজ করে। ফাইল ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, আপলোড ডিরেক্টরি) আলাদা করে ব্যাকআপ নিতে হবে,
-দেখুন {link:integrate/backup-restore.md|ব্যাকআপ ও পুনরুদ্ধার}।
+দেখুন {link:integrate/backup-restore.nomen|ব্যাকআপ ও পুনরুদ্ধার}।
 
 :: এক্সিট কোড
 

@@ -5,8 +5,8 @@
 ::table
 | Скин | Роль | Установка |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | Скин по умолчанию: звёздный фон, страницы аутентификации в виде карточек | Входит в пакет |
-| {link:nomen-ssr.md|nomen-ssr} | Лёгкий: без звёздного фона, чистый вывод PHP, чтение в узкой колонке | Установка вручную |
+| {link:nomen-2026.nomen|nomen-2026} | Скин по умолчанию: звёздный фон, страницы аутентификации в виде карточек | Входит в пакет |
+| {link:nomen-ssr.nomen|nomen-ssr} | Лёгкий: без звёздного фона, чистый вывод PHP, чтение в узкой колонке | Установка вручную |
 ::end
 
 Установка {code}nomen-ssr{/code}: склонируйте в {code}skins/nomen-ssr/{/code}, затем добавьте {code}nomen-ssr{/code} в {code}enabled{/code} в {code}config/skins.php{/code}.
@@ -42,5 +42,5 @@ i18n/                   皮肤特有词条
 
 :: Создание своего
 
-См. {link:../skin-dev/index.md|Создание скина} и репозиторий-скелет
+См. {link:../skin-dev/index.nomen|Создание скина} и репозиторий-скелет
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

@@ -77,7 +77,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 ::* Cada código sirve una sola vez; al usarlo se escribe {code}used_at{/code}.
 ::* Tanto generar como borrar exigen introducir la contraseña; en el modo de recuperación de cuenta se omite (la contraseña antigua es precisamente el problema).
 
-Los códigos de recuperación son{b}solo un segundo factor para iniciar sesión{/b}, no una recuperación de cuenta. Cuando una cuenta es totalmente inaccesible, usa {link:recovery.md|Recuperación de cuenta}.
+Los códigos de recuperación son{b}solo un segundo factor para iniciar sesión{/b}, no una recuperación de cuenta. Cuando una cuenta es totalmente inaccesible, usa {link:recovery.nomen|Recuperación de cuenta}.
 
 :: Sesiones pendientes de verificación
 

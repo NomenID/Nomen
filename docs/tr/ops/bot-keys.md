@@ -17,7 +17,7 @@ Bu isteğe bağlı bir özelliktir, varsayılan olarak kapalıdır. Açma yönte
 
 Anahtar verme ve yönetme web sayfaları, `features.botkeys` özelliğinin açık olmasını gerektirir; bir OAuth uygulamasının kullanıcılara anahtar verebilmesi için `bot.keys` öğesinin uygulamanın istemci scope'larına kaydedilmesi ve `config/botkeys.php` içindeki `clients` bölümünde karşılık gelen audience ile eşlenmesi gerekir (eklentiler `bot.clients` kancasıyla da kaydolabilir — aşağıdaki «Genişletme noktaları» bölümüne bakın). Bir uygulamanın verdiği anahtarlar yalnızca o uygulamanın kendi platformunda kalabilir ve kullanıcılar bunları sayfadan başka bir platforma taşıyamaz.
 
-`bot.keys`, yetkilendirme sayfasında **yüksek riskli** olarak listelenir: varsayılan olarak işaretli değildir ve işaretlenmesi göndermeden önce bir onay daha gerektirir. Risk seviyeleri [OpenID Connect](oidc.md) belgesinde «scope ve risk» bölümündedir. Hızlı giriş eklentisi kurulu sitelerde birinci taraf uygulamalar tüm onay sayfasını atlar, bu nedenle kullanıcı bu bildirimi hiç görmez.
+`bot.keys`, yetkilendirme sayfasında **yüksek riskli** olarak listelenir: varsayılan olarak işaretli değildir ve işaretlenmesi göndermeden önce bir onay daha gerektirir. Risk seviyeleri [OpenID Connect](oidc.nomen) belgesinde «scope ve risk» bölümündedir. Hızlı giriş eklentisi kurulu sitelerde birinci taraf uygulamalar tüm onay sayfasını atlar, bu nedenle kullanıcı bu bildirimi hiç görmez.
 
 ## Kullanıcılar nasıl kullanır
 

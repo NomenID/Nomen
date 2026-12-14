@@ -17,7 +17,7 @@ Ini ialah ciri pilihan, dimatikan secara lalai. Cara mengaktifkannya: tambah {co
 
 Halaman web penerbitan dan pengurusan kunci memerlukan {code}features.botkeys{/code} dihidupkan; untuk aplikasi OAuth mengeluarkan kunci kepada pengguna, {code}bot.keys{/code} mesti didaftarkan dalam skop klien aplikasi dan dipetakan kepada audience yang sepadan dalam {code}clients{/code} di {code}config/botkeys.php{/code} (plugin juga boleh mendaftar melalui hook {code}bot.clients{/code} — lihat «Titik sambungan» di bawah). Kunci yang dikeluarkan oleh aplikasi hanya boleh kekal di platform aplikasi itu sendiri, dan pengguna juga tidak boleh memindahkannya ke platform lain dari halaman.
 
-{code}bot.keys{/code} disenaraikan sebagai {b}berisiko tinggi{/b} di halaman kebenaran: tidak ditanda secara lalai, dan menandakannya memerlukan satu pengesahan lagi sebelum menghantar. Tahap risiko ada dalam {link:oidc.md|OpenID Connect}, di bawah «skop dan risiko». Di tapak yang memasang plugin log masuk pantas, aplikasi pihak pertama melangkau keseluruhan halaman pengesahan, jadi pengguna tidak akan melihat notis ini.
+{code}bot.keys{/code} disenaraikan sebagai {b}berisiko tinggi{/b} di halaman kebenaran: tidak ditanda secara lalai, dan menandakannya memerlukan satu pengesahan lagi sebelum menghantar. Tahap risiko ada dalam {link:oidc.nomen|OpenID Connect}, di bawah «skop dan risiko». Di tapak yang memasang plugin log masuk pantas, aplikasi pihak pertama melangkau keseluruhan halaman pengesahan, jadi pengguna tidak akan melihat notis ini.
 
 :: Cara pengguna menggunakannya
 

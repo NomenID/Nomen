@@ -25,7 +25,7 @@ Tanpa plugin Pages, ia tidak bisa menemukan apa pun (yang dicari adalah tabel {c
 }
 ::end
 
-Konfigurasi lengkap untuk pindah ke mesin eksternal ada di {link:../integrate/search-backends.md|backend pencarian}.
+Konfigurasi lengkap untuk pindah ke mesin eksternal ada di {link:../integrate/search-backends.nomen|backend pencarian}.
 
 :: Alamat yang dibuka
 
@@ -71,7 +71,7 @@ Setel {code}0{/code} untuk menonaktifkan cache.
 ::* {b}Tokenisasi bahasa Tionghoa{/b}: mesin database adalah {code}LIKE{/code} yang mencocokkan bahasa Tionghoa secara harfiah, tanpa perlu tokenisasi; untuk Meilisearch dengan bahasa Tionghoa harus memilih tokenizer yang tepat,
    kalau tidak hasilnya malah lebih buruk.
 ::* {b}{code}--fresh{/code} punya jeda kosong{/b}: mengosongkan dulu lalu mengisi, dan selama itu pencarian kosong. Situs besar yang butuh nol gangguan jangan pakai {code}--fresh{/code};
-  lihat cara menukar indeks di {link:../integrate/search-backends.md|backend pencarian}.
+  lihat cara menukar indeks di {link:../integrate/search-backends.nomen|backend pencarian}.
 ::* {b}Halaman pencarian harus dimasukkan ke navigasi sendiri{/b}. Plugin tidak memasukkan entri ke navigasi utama; tambahkan dengan hook {code}nav.items{/code}, atau tidak usah dimasukkan ke menu panel juga tidak apa-apa.
 
 :: Daftar periksa

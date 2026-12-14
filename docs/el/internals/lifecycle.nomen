@@ -87,7 +87,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | {code}meta.tags{/code} | Αφού συναρμολογηθούν τα meta στο head |
 ::end
 
-Η πλήρης λίστα βρίσκεται στο {link:../hooks/index.md|Αναφορά hooks}.
+Η πλήρης λίστα βρίσκεται στο {link:../hooks/index.nomen|Αναφορά hooks}.
 
 :: Η σειρά για αποσφαλμάτωση
 

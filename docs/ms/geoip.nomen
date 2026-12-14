@@ -36,4 +36,4 @@ Plugin aktif dalam {code}enabled{/code} secara lalai. Letakkan mmdb dalam {code}
 
 :: Butiran
 
-Versi kebergantungan, kemas kini mmdb, IP sebenar di belakang CDN, nota privasi: lihat {link:plugins/geoip.md|plugin rasmi / GeoIP}.
+Versi kebergantungan, kemas kini mmdb, IP sebenar di belakang CDN, nota privasi: lihat {link:plugins/geoip.nomen|plugin rasmi / GeoIP}.

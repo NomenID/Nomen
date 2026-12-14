@@ -109,7 +109,7 @@ Dlatego dodanie jednego tekstu wymaga dwóch rzeczy: napisz w kodzie {code}t('En
 :: 7. Czego nie robić
 
 ::* {b}Nie rób ALTER na tabelach rdzenia.{/b} Struktura tabel rdzenia nie jest API wtyczek i zmienia się przy aktualizacjach. Jeśli chcesz przechowywać dane, użyj własnych tabel (zobacz
-  {link:migrations.md|Migracje i polecenia}).
+  {link:migrations.nomen|Migracje i polecenia}).
 ::* {b}Nie wkładaj {code}vendor/{/code} do katalogu wtyczki.{/b} Zależności instaluj w katalogu głównym projektu; wtyczka po prostu korzysta z autoloadera.
 ::* {b}Nie zapisuj sekretów, tokenów ani haseł w {code}ActivityLog{/code} ani w treści powiadomień.{/b} Zarówno panel administracyjny, jak i eksport CSV je wyprowadzą.
 ::* {b}Wtyczki działają z PHP o pełnych uprawnieniach{/b}, czyli na poziomie kodu strony. Instaluj tylko wtyczki, którym ufasz.
@@ -119,16 +119,16 @@ Dlatego dodanie jednego tekstu wymaga dwóch rzeczy: napisz w kodzie {code}t('En
 ::table
 | Co chcesz zobaczyć | Gdzie |
 | --- | --- |
-| Każde pole {code}plugin.json{/code} | {link:manifest.md|Pola manifestu} |
-| Pisanie opisów, rejestrowanie składni | {link:../nomencode.md|NomenCode} |
-| Podpinanie hooków do zmiany zachowania | {link:hooks.md|Hooki} |
-| Dodawanie stron, tras i publicznych wejść | {link:pages-and-routes.md|Strony i trasy} |
-| Dodawanie stron administracyjnych | {link:admin-pages.md|Strony administracyjne} |
-| Doczepianie UI do stron front-endowych | {link:ui-slots.md|Sloty front-endowe} |
-| Szablony i zasoby statyczne | {link:templates-and-assets.md|Szablony i zasoby} |
-| Tworzenie tabel, migracje, rejestrowanie poleceń | {link:migrations.md|Migracje i polecenia} |
-| Włączanie, wyłączanie, odinstalowywanie, aktualizacja | {link:lifecycle.md|Cykl życia} |
-| Dodawanie modułów do {code}/nomen-api{/code} | {link:api.md|API strony} |
-| Wiele języków | {link:i18n.md|Wiele języków} |
-| Wydanie | {link:release.md|Wydanie} |
+| Każde pole {code}plugin.json{/code} | {link:manifest.nomen|Pola manifestu} |
+| Pisanie opisów, rejestrowanie składni | {link:../nomencode.nomen|NomenCode} |
+| Podpinanie hooków do zmiany zachowania | {link:hooks.nomen|Hooki} |
+| Dodawanie stron, tras i publicznych wejść | {link:pages-and-routes.nomen|Strony i trasy} |
+| Dodawanie stron administracyjnych | {link:admin-pages.nomen|Strony administracyjne} |
+| Doczepianie UI do stron front-endowych | {link:ui-slots.nomen|Sloty front-endowe} |
+| Szablony i zasoby statyczne | {link:templates-and-assets.nomen|Szablony i zasoby} |
+| Tworzenie tabel, migracje, rejestrowanie poleceń | {link:migrations.nomen|Migracje i polecenia} |
+| Włączanie, wyłączanie, odinstalowywanie, aktualizacja | {link:lifecycle.nomen|Cykl życia} |
+| Dodawanie modułów do {code}/nomen-api{/code} | {link:api.nomen|API strony} |
+| Wiele języków | {link:i18n.nomen|Wiele języków} |
+| Wydanie | {link:release.nomen|Wydanie} |
 ::end

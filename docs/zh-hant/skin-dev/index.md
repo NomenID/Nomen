@@ -73,7 +73,7 @@ return [
 }
 ```
 
-變數名以核心 `public/css/style.css` 裡的為準（`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` 等，完整列表見 [靜態資源](assets.md)）。**別改核心 CSS 檔案**，那是所有皮膚共用的。
+變數名以核心 `public/css/style.css` 裡的為準（`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` 等，完整列表見 [靜態資源](assets.nomen)）。**別改核心 CSS 檔案**，那是所有皮膚共用的。
 
 ## 五、驗證
 
@@ -87,7 +87,7 @@ return [
 
 | 想看什麼 | 去哪 |
 | --- | --- |
-| 佈局裡該調哪些鉤子、有哪些變數 | [佈局](layouts.md) |
-| 覆蓋模板的查找順序 | [模板覆蓋](templates.md) |
-| CSS / JS 放哪、資源位址怎麼生成 | [靜態資源](assets.md) |
-| 發佈和啟用的規則 | [發佈](release.md) |
+| 佈局裡該調哪些鉤子、有哪些變數 | [佈局](layouts.nomen) |
+| 覆蓋模板的查找順序 | [模板覆蓋](templates.nomen) |
+| CSS / JS 放哪、資源位址怎麼生成 | [靜態資源](assets.nomen) |
+| 發佈和啟用的規則 | [發佈](release.nomen) |

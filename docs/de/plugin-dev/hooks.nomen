@@ -483,7 +483,7 @@ schreibt es einen Veraltungshinweis in {code}error_log{/code}. {b}Die Parameter 
 
 :: Alle Hooks
 
-Die vollständige, nach Domänen gruppierte Liste (Typen, Parameter, Zeitpunkt, auslösende Datei) findest du in {link:../hooks/index.md|Hook-Referenz}. Sie wird generiert;
+Die vollständige, nach Domänen gruppierte Liste (Typen, Parameter, Zeitpunkt, auslösende Datei) findest du in {link:../hooks/index.nomen|Hook-Referenz}. Sie wird generiert;
 entfernt der Code einen Hook und die Dokumentation zieht nicht nach, meldet CI einen Fehler.
 
 :: Debugging

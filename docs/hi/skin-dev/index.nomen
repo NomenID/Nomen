@@ -80,7 +80,7 @@ return [
 ::end
 
 वेरिएबल नाम कोर की {code}public/css/style.css{/code} में दिए गए नामों के अनुसार रखें ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} आदि; पूरी सूची {link:assets.md|स्टैटिक रिसोर्स} में है)। {b}कोर CSS फ़ाइलें न बदलें{/b}; वे सभी स्किन साझा करते हैं।
+{code}--color-border{/code} / {code}--color-primary{/code} आदि; पूरी सूची {link:assets.nomen|स्टैटिक रिसोर्स} में है)। {b}कोर CSS फ़ाइलें न बदलें{/b}; वे सभी स्किन साझा करते हैं।
 
 :: 5. जाँच
 
@@ -95,8 +95,8 @@ return [
 ::table
 | क्या देखना चाहते हैं | कहाँ |
 | --- | --- |
-| लेआउट में कौन-से हुक लगाने हैं, कौन-से वेरिएबल मौजूद हैं | {link:layouts.md|लेआउट} |
-| टेम्पलेट ओवरराइड की खोज का क्रम | {link:templates.md|टेम्पलेट ओवरराइड} |
-| CSS / JS कहाँ रखें, रिसोर्स URL कैसे बनते हैं | {link:assets.md|स्टैटिक रिसोर्स} |
-| रिलीज़ और सक्रियण के नियम | {link:release.md|रिलीज़} |
+| लेआउट में कौन-से हुक लगाने हैं, कौन-से वेरिएबल मौजूद हैं | {link:layouts.nomen|लेआउट} |
+| टेम्पलेट ओवरराइड की खोज का क्रम | {link:templates.nomen|टेम्पलेट ओवरराइड} |
+| CSS / JS कहाँ रखें, रिसोर्स URL कैसे बनते हैं | {link:assets.nomen|स्टैटिक रिसोर्स} |
+| रिलीज़ और सक्रियण के नियम | {link:release.nomen|रिलीज़} |
 ::end

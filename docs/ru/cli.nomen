@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 На сервере crontab вызывает {code}schedule run{/code} каждую минуту. После настройки смотрите время «сердцебиения» через {code}schedule list{/code};
-если не запустилось, проверяйте по выведенной строке. Подробности: {link:ops/schedule.md|Запланированные задачи}.
+если не запустилось, проверяйте по выведенной строке. Подробности: {link:ops/schedule.nomen|Запланированные задачи}.
 
 ::: Резервное копирование
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 Работает только с базой данных. Файлы ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, каталог загрузок) нужно копировать отдельно;
-см. {link:integrate/backup-restore.md|Резервное копирование и восстановление}.
+см. {link:integrate/backup-restore.nomen|Резервное копирование и восстановление}.
 
 :: Коды выхода
 

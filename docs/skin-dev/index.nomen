@@ -80,7 +80,7 @@ return [
 ::end
 
 变量名以核心 {code}public/css/style.css{/code} 里的为准（{code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} 等，完整列表见 {link:assets.md|静态资源}）。{b}别改核心 CSS 文件{/b}，那是所有皮肤共用的。
+{code}--color-border{/code} / {code}--color-primary{/code} 等，完整列表见 {link:assets.nomen|静态资源}）。{b}别改核心 CSS 文件{/b}，那是所有皮肤共用的。
 
 :: 五、验证
 
@@ -95,8 +95,8 @@ return [
 ::table
 | 想看什么 | 去哪 |
 | --- | --- |
-| 布局里该调哪些钩子、有哪些变量 | {link:layouts.md|布局} |
-| 覆盖模板的查找顺序 | {link:templates.md|模板覆盖} |
-| CSS / JS 放哪、资源地址怎么生成 | {link:assets.md|静态资源} |
-| 发版和启用的规则 | {link:release.md|发布} |
+| 布局里该调哪些钩子、有哪些变量 | {link:layouts.nomen|布局} |
+| 覆盖模板的查找顺序 | {link:templates.nomen|模板覆盖} |
+| CSS / JS 放哪、资源地址怎么生成 | {link:assets.nomen|静态资源} |
+| 发版和启用的规则 | {link:release.nomen|发布} |
 ::end

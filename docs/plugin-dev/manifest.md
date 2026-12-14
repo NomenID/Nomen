@@ -45,7 +45,7 @@
 | `requires.php` | 数组 | 需要的 PHP 扩展，缺一个就跳过，比如 `["curl", "fileinfo"]` |
 | `autoload` | 对象 | PSR-4：命名空间前缀 → 目录，相对插件根 |
 | `boot` | 数组 | `[类, 方法]`，所有注册做完之后调一次 |
-| `hooks` | 对象 | 事件名 → 回调，见 [钩子](hooks.md) |
+| `hooks` | 对象 | 事件名 → 回调，见 [钩子](hooks.nomen) |
 | `nomenCode` | 对象 | 在清单里注册 NomenCode 标签 / 函数 / 指令 |
 | `provides` | 对象 | 自己会触发的钩子 → 说明，必须以插件 slug 加点开头；见 [插件自己的钩子](hooks.md#插件自己的钩子) |
 | `specialPages` | 对象 | `/special/<slug>` 页面 |
@@ -113,7 +113,7 @@
 - `access` 只有 `public` 和 `admin`。`admin` 要求已登录且是管理员，否则 302 到登录页或 403。
 - `handler` 返回 HTML 字符串，核心把它放进特殊页外壳（`templates/special.php`）。
 
-细节见 [页面与路由](pages-and-routes.md)。
+细节见 [页面与路由](pages-and-routes.nomen)。
 
 ## adminPages
 
@@ -134,7 +134,7 @@
 - `group` 是侧栏分组名，不写就跟核心页面平铺。
 - `order` 越小越靠前。
 
-细节见 [后台页面](admin-pages.md)。
+细节见 [后台页面](admin-pages.nomen)。
 
 ## mounts
 
@@ -190,7 +190,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ```
 
-`message` 按英文原句写，渲染前会过 `t()`；要翻译就把整句（包括 `{}` 语法）抄进插件自己的 `i18n/<语言>.json`。语法见 [NomenCode](../nomencode.md)。
+`message` 按英文原句写，渲染前会过 `t()`；要翻译就把整句（包括 `{}` 语法）抄进插件自己的 `i18n/<语言>.json`。语法见 [NomenCode](../nomencode.nomen)。
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - `functions`：`{references}` / `{references:参数|参数}`，回调 `($args, $context)`。
 - `directives`：`@cite|...`，值和 `NomenCode::registerDirective()` 的选项一样；要裸写就写 `"bare": true`。
 - 回调返回字符串按纯文本转义；返回 `['html' => ...]` 原样输出。
-- 也可以在 `boot` 里直接调 `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()`， 效果一样。语法见 [NomenCode](../nomencode.md)。
+- 也可以在 `boot` 里直接调 `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()`， 效果一样。语法见 [NomenCode](../nomencode.nomen)。
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - 顺序：迁移 → `install`（只有第一次）→ `enable`。`enable` 拿到一个参数表示是不是第一次装。
 - `upgrade($from, $to)` 只在清单版本号变了时调用；`uninstall($purge)` 的 `$purge` 表示站长要求清掉本站配置。
 - 回调抛异常时启用 / 停用会中止，`enabled` 列表不会写进去。
-- 细节和回滚方式见 [生命周期](lifecycle.md)。
+- 细节和回滚方式见 [生命周期](lifecycle.nomen)。
 
 ## 常见错误
 

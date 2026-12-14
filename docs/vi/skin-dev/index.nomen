@@ -80,7 +80,7 @@ Màu sắc nên chỉnh qua biến CSS, đừng đổi từng màu một:
 ::end
 
 Tên biến theo đúng trong core {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} v.v.; danh sách đầy đủ ở {link:assets.md|Tài nguyên tĩnh}). {b}Đừng sửa tệp CSS của core{/b} — chúng dùng chung cho mọi skin.
+{code}--color-border{/code} / {code}--color-primary{/code} v.v.; danh sách đầy đủ ở {link:assets.nomen|Tài nguyên tĩnh}). {b}Đừng sửa tệp CSS của core{/b} — chúng dùng chung cho mọi skin.
 
 :: 5. Kiểm tra
 
@@ -95,8 +95,8 @@ Tên biến theo đúng trong core {code}public/css/style.css{/code} ({code}--co
 ::table
 | Muốn xem gì | Đi đâu |
 | --- | --- |
-| Trong bố cục nên gọi những hook nào, có những biến nào | {link:layouts.md|Bố cục} |
-| Thứ tự tìm kiếm khi ghi đè template | {link:templates.md|Ghi đè template} |
-| Đặt CSS / JS ở đâu, địa chỉ tài nguyên được sinh ra thế nào | {link:assets.md|Tài nguyên tĩnh} |
-| Quy tắc phát hành phiên bản và kích hoạt | {link:release.md|Phát hành} |
+| Trong bố cục nên gọi những hook nào, có những biến nào | {link:layouts.nomen|Bố cục} |
+| Thứ tự tìm kiếm khi ghi đè template | {link:templates.nomen|Ghi đè template} |
+| Đặt CSS / JS ở đâu, địa chỉ tài nguyên được sinh ra thế nào | {link:assets.nomen|Tài nguyên tĩnh} |
+| Quy tắc phát hành phiên bản và kích hoạt | {link:release.nomen|Phát hành} |
 ::end

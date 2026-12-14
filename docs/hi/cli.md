@@ -102,7 +102,7 @@ php bin/nomen schedule list
 php bin/nomen schedule run
 ```
 
-सर्वर पर crontab हर मिनट `schedule run` कॉल करता है। कॉन्फ़िगर करने के बाद `schedule list` से हार्टबीट समय देखें; अगर यह नहीं चला, तो उसके प्रिंट की गई पंक्ति के अनुसार जाँचें। विवरण [निर्धारित कार्य](ops/schedule.md) में।
+सर्वर पर crontab हर मिनट `schedule run` कॉल करता है। कॉन्फ़िगर करने के बाद `schedule list` से हार्टबीट समय देखें; अगर यह नहीं चला, तो उसके प्रिंट की गई पंक्ति के अनुसार जाँचें। विवरण [निर्धारित कार्य](ops/schedule.nomen) में।
 
 ### बैकअप
 
@@ -111,7 +111,7 @@ php bin/nomen backup /tmp
 php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ```
 
-केवल डेटाबेस संभाला जाता है। फ़ाइलें (`config/installed.php`, `.env`, `data/`, अपलोड निर्देशिका) अलग से बैकअप करनी होती हैं, देखें [बैकअप और पुनर्स्थापना](integrate/backup-restore.md)।
+केवल डेटाबेस संभाला जाता है। फ़ाइलें (`config/installed.php`, `.env`, `data/`, अपलोड निर्देशिका) अलग से बैकअप करनी होती हैं, देखें [बैकअप और पुनर्स्थापना](integrate/backup-restore.nomen)।
 
 ## एग्ज़िट कोड
 

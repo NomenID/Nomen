@@ -167,7 +167,7 @@ Plugins::script('example', 'example.js');
 
 1. רישום מסלול משלך לשרת קבצים (כשצריך בדיקת הרשאות, או כשהקובץ לא נמצא תחת `assets/`). ה-`/plugin-assets/` של הליבה משרת רק סוגים מרשימת ההיתר (css, js, תמונות, פונטים, json); הנתיב לא יכול לצאת מ-`assets/`.
 
-פרטים ב-[תבניות ונכסים](templates-and-assets.md).
+פרטים ב-[תבניות ונכסים](templates-and-assets.nomen).
 
 ## דוגמה מלאה
 

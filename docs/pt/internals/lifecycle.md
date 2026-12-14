@@ -81,7 +81,7 @@ As rotas de plugins são registradas primeiro, mas o núcleo, registrado depois,
 | `admin.*` | Antes de `/api/admin/*` devolver dados |
 | `meta.tags` | Depois que os meta no head são montados |
 
-A lista completa está em [referência de hooks](../hooks/index.md).
+A lista completa está em [referência de hooks](../hooks/index.nomen).
 
 ## Ordem para investigar problemas
 

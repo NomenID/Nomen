@@ -27,7 +27,7 @@ Pannello di amministrazione → «Metodi di accesso» → Aggiungi:
 }
 ```
 
-Il significato dei campi è illustrato in [Integrazione di un provider di identità esterno](integrate/oauth-provider.md).
+Il significato dei campi è illustrato in [Integrazione di un provider di identità esterno](integrate/oauth-provider.nomen).
 
 **L'URL di callback è fissa**: `https://你的站点/auth/<slug>/callback` — nel modulo di amministrazione viene mostrato in tempo reale con un pulsante di copia. Quando viene inserito nel pannello del provider deve corrispondere byte per byte.
 

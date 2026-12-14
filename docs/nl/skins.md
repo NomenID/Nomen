@@ -31,8 +31,8 @@ return [
 
 | Skin | Positionering | Installatie |
 | --- | --- | --- |
-| [nomen-2026](skins/nomen-2026.md) | Standaard: sterrenhemel-achtergrond, authenticatiepagina's in kaartstijl | Gebundeld |
-| [nomen-ssr](skins/nomen-ssr.md) | Lichtgewicht: geen sterrenkaart, tekst eerst, smalle kolom | Handmatige installatie |
+| [nomen-2026](skins/nomen-2026.nomen) | Standaard: sterrenhemel-achtergrond, authenticatiepagina's in kaartstijl | Gebundeld |
+| [nomen-ssr](skins/nomen-ssr.nomen) | Lichtgewicht: geen sterrenkaart, tekst eerst, smalle kolom | Handmatige installatie |
 
 Sinds 2026-11-25 wordt `nomen-ssr` niet meer met het releasepakket meegeleverd; klonen indien nodig handmatig naar `skins/nomen-ssr/`.
 
@@ -44,8 +44,8 @@ Begin met het skelet: [https://github.com/NomenID/skin-skeleton](https://github.
 
 | Onderwerp | Documentatie |
 | --- | --- |
-| Map, installatie, eerste wijzigingen | [Een skin schrijven](skin-dev/index.md) |
-| Verantwoordelijkheden van de layouts en vereiste aanroepen | [Layouts](skin-dev/layouts.md) |
-| Zoekvolgorde bij het overschrijven van templates | [Template-overrides](skin-dev/templates.md) |
-| CSS-variabelen, licht/donker, RTL, `?v=` | [Statische assets](skin-dev/assets.md) |
-| Regels voor release en inschakelen | [Een skin uitbrengen](skin-dev/release.md) |
+| Map, installatie, eerste wijzigingen | [Een skin schrijven](skin-dev/index.nomen) |
+| Verantwoordelijkheden van de layouts en vereiste aanroepen | [Layouts](skin-dev/layouts.nomen) |
+| Zoekvolgorde bij het overschrijven van templates | [Template-overrides](skin-dev/templates.nomen) |
+| CSS-variabelen, licht/donker, RTL, `?v=` | [Statische assets](skin-dev/assets.nomen) |
+| Regels voor release en inschakelen | [Een skin uitbrengen](skin-dev/release.nomen) |

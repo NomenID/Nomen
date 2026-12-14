@@ -133,7 +133,7 @@ De pluginstijl moet de licht/donker-modus van de site volgen; schrijf geen vaste
 }
 ```
 
-De tweede parameter van `var()` is de terugvalwaarde, gebruikt wanneer de skin die variabele niet definieert. Zie [statische assets van skins](../skin-dev/assets.md) voor de volledige variabelentabel. De merkkleur alleen als accent, niet als groot vlak.
+De tweede parameter van `var()` is de terugvalwaarde, gebruikt wanneer de skin die variabele niet definieert. Zie [statische assets van skins](../skin-dev/assets.nomen) voor de volledige variabelentabel. De merkkleur alleen als accent, niet als groot vlak.
 
 ## Componenten van anderen uitbreiden
 

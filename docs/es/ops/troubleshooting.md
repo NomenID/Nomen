@@ -101,7 +101,7 @@ Se libera cuando el flujo de recuperación termina (`status = completed`). Si se
 
 1. ¿Está vacío `smtp.host`? (vacío = no se envía, y la **página avisa éxito igualmente**).
 1. Busca `SMTP` en el registro de errores.
-1. Pruébalo aparte en la línea de comandos: `swaks ...` (ver [SMTP](../integrate/smtp.md)).
+1. Pruébalo aparte en la línea de comandos: `swaks ...` (ver [SMTP](../integrate/smtp.nomen)).
 1. Bandeja de spam del destinatario: revisa SPF / DKIM / DMARC.
 
 ## Cambiaste el contenido pero la página sigue mostrando lo viejo

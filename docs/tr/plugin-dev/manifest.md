@@ -45,7 +45,7 @@ Skeleton (iskelet) eklentisinin manifesti:
 | `requires.php` | Dizi | Gerekli PHP uzantıları; biri eksikse atlanır, örn. `["curl", "fileinfo"]` |
 | `autoload` | Nesne | PSR-4: ad alanı öneki → dizin, eklenti köküne göre |
 | `boot` | Dizi | `[sınıf, yöntem]`, tüm kayıtlar tamamlandıktan sonra bir kez çağrılır |
-| `hooks` | Nesne | Olay adı → geri çağırma, bkz. [Hook'lar](hooks.md) |
+| `hooks` | Nesne | Olay adı → geri çağırma, bkz. [Hook'lar](hooks.nomen) |
 | `nomenCode` | Nesne | Manifest içinde NomenCode etiketlerini / fonksiyonlarını / direktiflerini kaydetme |
 | `provides` | Nesne | Kendi tetikleyeceğiniz hook'lar → açıklama; eklenti slug'ı artı nokta ile başlamalı; bkz. [Kendi hook'larınız](hooks.md#kendi-hooklariniz) |
 | `specialPages` | Nesne | `/special/<slug>` sayfaları |
@@ -113,7 +113,7 @@ Kayıt sırası: `autoload` → `hooks` → `provides` (yalnızca kayıt) → `s
 - `access` yalnızca `public` ve `admin` olur. `admin` oturum açmış bir yönetici gerektirir; aksi halde oturum açma sayfasına 302 veya 403.
 - `handler` bir HTML dizesi döndürür; çekirdek bunu özel sayfanın kabuğuna koyar (`templates/special.php`).
 
-Ayrıntılar: [Sayfalar ve rotalar](pages-and-routes.md).
+Ayrıntılar: [Sayfalar ve rotalar](pages-and-routes.nomen).
 
 ## adminPages
 
@@ -134,7 +134,7 @@ Ayrıntılar: [Sayfalar ve rotalar](pages-and-routes.md).
 - `group` kenar çubuğu grup adıdır; yazılmazsa sayfa çekirdek sayfalarının yanında düz durur.
 - `order` küçüldükçe sayfa daha önde görünür.
 
-Ayrıntılar: [Yönetim sayfaları](admin-pages.md).
+Ayrıntılar: [Yönetim sayfaları](admin-pages.nomen).
 
 ## mounts
 
@@ -190,7 +190,7 @@ Gerçek rotalar yine `boot` içinde `Plugins::route()` ile kaydedilir ve yol `mo
 }
 ```
 
-`message` İngilizce kaynak cümle olarak yazılır ve render öncesinde `t()` işlevinden geçer; çevirmek için cümlenin tamamını (`{}` sözdizimi dahil) eklentinin kendi `i18n/<dil>.json` dosyasına kopyalayın. Sözdizimi için bkz. [NomenCode](../nomencode.md).
+`message` İngilizce kaynak cümle olarak yazılır ve render öncesinde `t()` işlevinden geçer; çevirmek için cümlenin tamamını (`{}` sözdizimi dahil) eklentinin kendi `i18n/<dil>.json` dosyasına kopyalayın. Sözdizimi için bkz. [NomenCode](../nomencode.nomen).
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ Bir eklenti, çekirdeğe dokunmadan kendi NomenCode sözdizimini kaydedebilir. K
 - `functions`: `{references}` / `{references:arg|arg}`, geri çağırma `($args, $context)`.
 - `directives`: `@cite|...`, değerler `NomenCode::registerDirective()` seçenekleriyle aynı; çıplak kullanım için `"bare": true` yazın.
 - Dize döndüren geri çağırma düz metin olarak kaçışlanır; `['html' => ...]` döndürmek onu olduğu gibi çıkarır.
-- `boot` içinde `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` işlevlerini doğrudan çağırabilirsiniz; etkisi aynı. Sözdizimi için bkz. [NomenCode](../nomencode.md).
+- `boot` içinde `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` işlevlerini doğrudan çağırabilirsiniz; etkisi aynı. Sözdizimi için bkz. [NomenCode](../nomencode.nomen).
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - Sıra: geçişler (migration) → `install` (yalnızca ilk kez) → `enable`. `enable` ilk kurulum olup olmadığını söyleyen bir argüman alır.
 - `upgrade($from, $to)` yalnızca manifest sürüm numarası değiştiğinde çağrılır; `uninstall($purge)` içindeki `$purge`, site sahibinin site yapılandırmasının temizlenmesini istediği anlamına gelir.
 - Bir geri çağırma istisna fırlatırsa etkinleştirme / devre dışı bırakma durur; `enabled` listesi yazılmaz.
-- Ayrıntılar ve geri alma: [Yaşam döngüsü](lifecycle.md).
+- Ayrıntılar ve geri alma: [Yaşam döngüsü](lifecycle.nomen).
 
 ## Sık karşılaşılan hatalar
 

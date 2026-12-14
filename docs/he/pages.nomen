@@ -56,4 +56,4 @@ php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入
 :: הערות מפורטות
 
 רשימת הכתובות, פרטי הייבוא, הגבול בין תבניות לעורות ומגבלות היכולות של Markdown: ראו
-{link:plugins/pages.md|תוסף רשמי / Pages}.
+{link:plugins/pages.nomen|תוסף רשמי / Pages}.

@@ -21,8 +21,8 @@ Le site continue de fonctionner normalement. Sans cron, les tâches ne s'exécut
 ## D'où viennent les tâches
 
 - Noyau : `core.tick`, une fois par minute, ne fait rien en soi — son `last_run_at` est le signal de santé du cron.
-- Noyau : `update.check` est appelé toutes les heures, mais s'il vérifie réellement, c'est `config/autoupdate.php` (`interval` / `check_at`) dans [Mise à jour automatique](auto-update.md) qui en décide ; interrupteur du panneau éteint, il ne fait que vérifier, sans installer.
-- Plugins : enregistrent un hook `schedule.tasks` ; voir [Référence des hooks](../hooks/index.md).
+- Noyau : `update.check` est appelé toutes les heures, mais s'il vérifie réellement, c'est `config/autoupdate.php` (`interval` / `check_at`) dans [Mise à jour automatique](auto-update.nomen) qui en décide ; interrupteur du panneau éteint, il ne fait que vérifier, sans installer.
+- Plugins : enregistrent un hook `schedule.tasks` ; voir [Référence des hooks](../hooks/index.nomen).
 
 Les id des tâches contiennent des points (`pages.sitemap`) ; pour un même id, le premier enregistré l'emporte, et les tâches du noyau ne peuvent pas être évincées par les plugins.
 
@@ -48,4 +48,4 @@ Il liste l'intervalle de chaque tâche, la dernière / prochaine heure d'exécut
 
 ## Relation avec la file des e-mails
 
-Les relances des e-mails de notification passent toujours par le processus résident `scripts/mail-drain.php` (voir la section « E-mail » de [la documentation d'installation](../install.md)), pas par ce planificateur.
+Les relances des e-mails de notification passent toujours par le processus résident `scripts/mail-drain.php` (voir la section « E-mail » de [la documentation d'installation](../install.nomen)), pas par ce planificateur.

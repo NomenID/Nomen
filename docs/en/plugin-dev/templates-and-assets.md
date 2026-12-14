@@ -133,7 +133,7 @@ Plugin styles should follow the site's light/dark colors — don't hardcode them
 }
 ```
 
-The second argument of `var()` is the fallback used when the skin doesn't define that variable. The full variable table is in [Skin assets](../skin-dev/assets.md). Brand colors are accents only — don't paint whole blocks with them.
+The second argument of `var()` is the fallback used when the skin doesn't define that variable. The full variable table is in [Skin assets](../skin-dev/assets.nomen). Brand colors are accents only — don't paint whole blocks with them.
 
 ## Augmenting other components
 

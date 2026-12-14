@@ -53,7 +53,7 @@ Bản nháp không xuất hiện; trang {code}index{/code} của thư mục đư
 {code}sitemap{/code} bật theo mặc định; {code}sitemap_interval{/code} là khoảng thời gian tạo lại (giây, 60–86400, mặc định 3600).
 Sau khi tạo, sửa, xóa hay nhập trang, khóa bộ nhớ đệm sẽ đổi theo và lần yêu cầu kế tiếp sẽ tạo lại, không tiếp tục dùng sitemap cũ.
 
-Nếu site đã cấu hình {link:../ops/schedule.md|tác vụ định kỳ}, {code}pages.sitemap{/code} sẽ được tạo trước theo {code}sitemap_interval{/code};
+Nếu site đã cấu hình {link:../ops/schedule.nomen|tác vụ định kỳ}, {code}pages.sitemap{/code} sẽ được tạo trước theo {code}sitemap_interval{/code};
 site không cấu hình cron sẽ tính ngay lúc có yêu cầu và lưu đệm cùng thời lượng đó. Khi đặt {code}sitemap{/code} thành {code}false{/code}, {code}/w/sitemap{/code} trả về 404
 và {code}/sitemap.xml{/code} của lõi cũng xuất ra một {code}urlset{/code} rỗng.
 

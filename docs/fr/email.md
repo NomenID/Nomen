@@ -2,7 +2,7 @@
 
 L'e-mail a deux usages : **les questions de compte** (activation, récupération, code de vérification en deux étapes) et **les copies par e-mail des notifications du site**. Si SMTP n'est pas configuré, les deux sont ignorés silencieusement — la fonction n'est pas cassée, l'utilisateur ne reçoit simplement rien.
 
-La configuration de SMTP et de SPF/DKIM est expliquée dans [E-mail (SMTP)](integrate/smtp.md). Cette page traite du mécanisme interne des e-mails et des notifications du site.
+La configuration de SMTP et de SPF/DKIM est expliquée dans [E-mail (SMTP)](integrate/smtp.nomen). Cette page traite du mécanisme interne des e-mails et des notifications du site.
 
 ## Modèles d'e-mail
 
@@ -64,7 +64,7 @@ Pour ajouter des domaines dont vous ne voulez pas recevoir d'e-mails :
 
 1. `smtp.host` dans `.env` / `installed.php` est-il vide ?
 1. Cherchez `SMTP` ou `mail` dans le journal des erreurs et consultez le résultat de la connexion et les codes d'erreur.
-1. Testez une fois séparément en ligne de commande avec `swaks` (la commande figure dans [SMTP](integrate/smtp.md)).
+1. Testez une fois séparément en ligne de commande avec `swaks` (la commande figure dans [SMTP](integrate/smtp.nomen)).
 1. Le message tombe-t-il dans les indésirables ? Vérifiez SPF / DKIM / DMARC.
 
 **La page affiche toujours « Envoyé »**, que l'envoi ait réellement eu lieu ou non — cela empêche de détecter l'existence d'une adresse e-mail via la réussite ou l'échec de l'envoi. On ne peut donc juger que par les journaux.

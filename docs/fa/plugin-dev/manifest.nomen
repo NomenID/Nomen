@@ -47,7 +47,7 @@
 | {code}requires.php{/code} | آرایه | افزونههای PHP مورد نیاز؛ اگر یکی نباشد رد میشود، مانند {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | شیء | PSR-4: پیشوند فضای نام ← دایرکتوری، نسبت به ریشه افزونه |
 | {code}boot{/code} | آرایه | {code}[کلاس، متد]{/code}، پس از پایان همه ثبتها یک بار صدا زده میشود |
-| {code}hooks{/code} | شیء | نام رویداد ← بازخوانی (callback)، ببینید {link:hooks.md|هوکها} |
+| {code}hooks{/code} | شیء | نام رویداد ← بازخوانی (callback)، ببینید {link:hooks.nomen|هوکها} |
 | {code}nomenCode{/code} | شیء | ثبت تگها / توابع / دستورهای NomenCode در مانیفست |
 | {code}provides{/code} | شیء | هوکهایی که خودتان صادر میکنید ← توضیح؛ باید با slug افزونه بهعلاوه یک نقطه شروع شوند؛ ببینید {link:hooks.md#هوکهای-خودتان|هوکهای خودتان} |
 | {code}specialPages{/code} | شیء | صفحات {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@
 ::* {code}access{/code} فقط {code}public{/code} و {code}admin{/code} است. {code}admin{/code} به مدیر واردشده نیاز دارد؛ در غیر این صورت 302 به صفحه ورود یا 403.
 ::* {code}handler{/code} یک رشته HTML برمیگرداند؛ هسته آن را داخل پوسته صفحه ویژه قرار میدهد ({code}templates/special.php{/code}).
 
-جزئیات در {link:pages-and-routes.md|صفحهها و مسیرها}.
+جزئیات در {link:pages-and-routes.nomen|صفحهها و مسیرها}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@
 ::* {code}group{/code} نام گروه نوار کناری است؛ ننویسید تا صفحه کنار صفحات هسته تخت بماند.
 ::* هرچه {code}order{/code} کوچکتر باشد، جلوتر میآید.
 
-جزئیات در {link:admin-pages.md|صفحههای مدیریت}.
+جزئیات در {link:admin-pages.nomen|صفحههای مدیریت}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ::end
 
-{code}message{/code} بهصورت جمله منبع انگلیسی نوشته میشود و قبل از رندر از {code}t(){/code} میگذرد؛ برای ترجمه، کل جمله (شامل سینتکس {code}{}{/code}) را در {code}i18n/<زبان>.json{/code} خود افزونه کپی کنید. سینتکس در {link:../nomencode.md|NomenCode}.
+{code}message{/code} بهصورت جمله منبع انگلیسی نوشته میشود و قبل از رندر از {code}t(){/code} میگذرد؛ برای ترجمه، کل جمله (شامل سینتکس {code}{}{/code}) را در {code}i18n/<زبان>.json{/code} خود افزونه کپی کنید. سینتکس در {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:آرگومان|آرگومان}{/code}، بازخوانی {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}، مقادیر مانند گزینههای {code}NomenCode::registerDirective(){/code}؛ برای استفاده بدون قالب {code}"bare": true{/code} بنویسید.
 ::* بازخوانیای که رشته برمیگرداند بهصورت متن ساده escape میشود؛ برگرداندن {code}['html' => ...]{/code} عیناً خروجی داده میشود.
-::* میتوانید مستقیماً در {code}boot{/code} هم {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} صدا بزنید؛ نتیجه یکسان است. سینتکس در {link:../nomencode.md|NomenCode}.
+::* میتوانید مستقیماً در {code}boot{/code} هم {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} صدا بزنید؛ نتیجه یکسان است. سینتکس در {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* ترتیب: مهاجرتها ← {code}install{/code} (فقط بار اول) ← {code}enable{/code}. {code}enable{/code} یک آرگومان میگیرد که میگوید آیا اولین نصب است.
 ::* {code}upgrade($from, $to){/code} فقط وقتی صدا زده میشود که نسخه مانیفست تغییر کرده باشد؛ {code}$purge{/code} در {code}uninstall($purge){/code} یعنی صاحب سایت خواسته تنظیمات سایت پاک شود.
 ::* اگر بازخوانیای استثنا پرتاب کند، فعالسازی / غیرفعالسازی متوقف میشود؛ فهرست {code}enabled{/code} نوشته نمیشود.
-::* جزئیات و روش بازگشت در {link:lifecycle.md|چرخه عمر}.
+::* جزئیات و روش بازگشت در {link:lifecycle.nomen|چرخه عمر}.
 
 :: خطاهای رایج
 

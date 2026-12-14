@@ -106,7 +106,7 @@ curl -s https://你的站点/api/version
 
 O {code}doctor{/code} informa a conexão com o banco, permissões de diretório, pepper e extensões opcionais.
 
-Plugins como GeoIP e busca exigem dependências extras (geoip2 / mmdb, mecanismo de busca externo); sem elas, funcionam mas ficam ociosos; a forma de instalar está em {link:plugins/index.md|Plugins oficiais}.
+Plugins como GeoIP e busca exigem dependências extras (geoip2 / mmdb, mecanismo de busca externo); sem elas, funcionam mas ficam ociosos; a forma de instalar está em {link:plugins/index.nomen|Plugins oficiais}.
 
 :: 5. Instalação por linha de comando
 
@@ -150,9 +150,9 @@ php bin/nomen plugins migrate
 curl -s https://你的站点/api/version
 ::end
 
-O site também pode usar a {link:ops/auto-update.md|atualização automática}; ela primeiro faz backup do banco e dos arquivos e depois sobrescreve, migra e retorna.
+O site também pode usar a {link:ops/auto-update.nomen|atualização automática}; ela primeiro faz backup do banco e dos arquivos e depois sobrescreve, migra e retorna.
 
-Detalhes de atualização e "o que conta como mudança destrutiva" estão em {link:internals/compatibility.md|Compatibilidade e atualização}.
+Detalhes de atualização e "o que conta como mudança destrutiva" estão em {link:internals/compatibility.nomen|Compatibilidade e atualização}.
 
 :: 7. Rodar localmente
 

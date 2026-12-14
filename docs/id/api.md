@@ -68,7 +68,7 @@ Jika situs memakai program eksternal untuk terhubung ke antarmuka ini, konfirmas
 
 ## Menambahkan modul sendiri
 
-Lihat [Pengembangan plugin / API situs](plugin-dev/api.md).
+Lihat [Pengembangan plugin / API situs](plugin-dev/api.nomen).
 
 ## Di situs tanpa penulisan ulang URL
 
@@ -105,7 +105,7 @@ Feed rilis mengembalikan:
 }
 ```
 
-`priority` adalah `security` / `critical` / `normal` / `feature`. Aturan pembaruan otomatis ada di [Pembaruan otomatis](ops/auto-update.md).
+`priority` adalah `security` / `critical` / `normal` / `feature`. Aturan pembaruan otomatis ada di [Pembaruan otomatis](ops/auto-update.nomen).
 
 ## Jebakan
 

@@ -109,7 +109,7 @@ Jadi menambah satu teks bermaksud dua perkara: tulis {code}t('English sentence.'
 :: 7. Perkara yang tidak patut dilakukan
 
 ::* {b}Jangan ALTER jadual teras.{/b} Struktur jadual teras bukan API pemalam dan akan berubah semasa naik taraf. Untuk menyimpan data, gunakan jadual pemalam sendiri (lihat
-  {link:migrations.md|Migrasi dan perintah}).
+  {link:migrations.nomen|Migrasi dan perintah}).
 ::* {b}Jangan masukkan {code}vendor/{/code} ke direktori pemalam.{/b} Pasang kebergantungan di akar projek; pemalam terus menggunakan pemuat automatik.
 ::* {b}Jangan tulis rahsia, Token atau kata laluan ke {code}ActivityLog{/code} atau isi notifikasi.{/b} Kawasan admin dan eksport CSV kedua-duanya akan membawanya keluar.
 ::* {b}Pemalam berjalan dengan PHP penuh keizinan{/b}, setara dengan kod laman. Hanya pasang pemalam yang dipercayai.
@@ -119,16 +119,16 @@ Jadi menambah satu teks bermaksud dua perkara: tulis {code}t('English sentence.'
 ::table
 | Ingin melihat | Ke mana |
 | --- | --- |
-| Setiap medan {code}plugin.json{/code} | {link:manifest.md|Medan manifes} |
-| Menulis penerangan, mendaftarkan sintaks | {link:../nomencode.md|NomenCode} |
-| Memasang cangkuk untuk mengubah tingkah laku | {link:hooks.md|Cangkuk} |
-| Menambah halaman, laluan dan pintu masuk awam | {link:pages-and-routes.md|Halaman dan laluan} |
-| Menambah halaman admin | {link:admin-pages.md|Halaman admin} |
-| Melekatkan UI pada halaman hadapan | {link:ui-slots.md|Slot hadapan} |
-| Templat dan aset statik | {link:templates-and-assets.md|Templat dan aset} |
-| Membina jadual, menjalankan migrasi, mendaftarkan perintah | {link:migrations.md|Migrasi dan perintah} |
-| Mengaktifkan, menyahaktifkan, menyahpasang, menaik taraf | {link:lifecycle.md|Kitaran hayat} |
-| Menambah modul ke {code}/nomen-api{/code} | {link:api.md|API laman} |
-| Berbilang bahasa | {link:i18n.md|Berbilang bahasa} |
-| Keluaran | {link:release.md|Keluaran} |
+| Setiap medan {code}plugin.json{/code} | {link:manifest.nomen|Medan manifes} |
+| Menulis penerangan, mendaftarkan sintaks | {link:../nomencode.nomen|NomenCode} |
+| Memasang cangkuk untuk mengubah tingkah laku | {link:hooks.nomen|Cangkuk} |
+| Menambah halaman, laluan dan pintu masuk awam | {link:pages-and-routes.nomen|Halaman dan laluan} |
+| Menambah halaman admin | {link:admin-pages.nomen|Halaman admin} |
+| Melekatkan UI pada halaman hadapan | {link:ui-slots.nomen|Slot hadapan} |
+| Templat dan aset statik | {link:templates-and-assets.nomen|Templat dan aset} |
+| Membina jadual, menjalankan migrasi, mendaftarkan perintah | {link:migrations.nomen|Migrasi dan perintah} |
+| Mengaktifkan, menyahaktifkan, menyahpasang, menaik taraf | {link:lifecycle.nomen|Kitaran hayat} |
+| Menambah modul ke {code}/nomen-api{/code} | {link:api.nomen|API laman} |
+| Berbilang bahasa | {link:i18n.nomen|Berbilang bahasa} |
+| Keluaran | {link:release.nomen|Keluaran} |
 ::end

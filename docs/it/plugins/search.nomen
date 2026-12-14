@@ -25,7 +25,7 @@ Senza il plugin Pages non trova nulla (cerca nella tabella {code}pages{/code}).
 }
 ::end
 
-La configurazione completa per passare a un motore esterno è in {link:../integrate/search-backends.md|backend di ricerca}.
+La configurazione completa per passare a un motore esterno è in {link:../integrate/search-backends.nomen|backend di ricerca}.
 
 :: Rotte esposte
 
@@ -71,7 +71,7 @@ lo riflette entro al massimo 5 minuti. Impostare {code}0{/code} disattiva la cac
 ::* {b}Segmentazione del cinese{/b}: il motore del database è {code}LIKE{/code} e corrisponde al cinese in modo letterale, senza bisogno di segmentazione; con Meilisearch per il cinese bisogna scegliere il tokenizer giusto,
    altrimenti i risultati peggiorano.
 ::* {b}{code}--fresh{/code} lascia un vuoto{/b}: prima svuota, poi riempie; durante quel periodo la ricerca è vuota. Se un sito grande richiede zero interruzioni, non usare {code}--fresh{/code};
-  vedi il metodo di scambio dell'indice in {link:../integrate/search-backends.md|backend di ricerca}.
+  vedi il metodo di scambio dell'indice in {link:../integrate/search-backends.nomen|backend di ricerca}.
 ::* {b}La pagina di ricerca va aggiunta alla navigazione da soli{/b}. Il plugin non inserisce una voce nella navigazione principale; aggiungila con l'hook {code}nav.items{/code}, oppure lasciala semplicemente fuori dal menu del pannello.
 
 :: Lista di controllo

@@ -30,7 +30,7 @@ du -sh /www/wwwlogs/
 ::end
 
 Il criterio per un backup è «ripristinabile», non «il file esiste». Esercitati almeno una volta al mese (vedi
-{link:../integrate/backup-restore.md|Backup e ripristino}).
+{link:../integrate/backup-restore.nomen|Backup e ripristino}).
 
 :: Mensilmente
 
@@ -91,8 +91,8 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-Per la procedura completa e le esclusioni, vedi {link:../install.md|Installazione / Aggiornamento} e
-{link:../internals/compatibility.md|Compatibilità e aggiornamenti}.
+Per la procedura completa e le esclusioni, vedi {link:../install.nomen|Installazione / Aggiornamento} e
+{link:../internals/compatibility.nomen|Compatibilità e aggiornamenti}.
 
 :: Questioni stagionali
 

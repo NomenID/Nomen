@@ -18,4 +18,4 @@ Tanggal dukungan ditetapkan saat rilis; hanya bisa mundur, tidak pernah maju.
 
 Versi sebelum 1.11 sudah tidak didukung.
 
-Masalah keamanan hanya diperbaiki pada versi yang masih dalam masa dukungan; cara melaporkannya ada di [SECURITY.md](SECURITY.md). Di «Kesehatan situs» panel admin, item «Dukungan Nomen» menunjukkan fase versi saat ini; saat berada di bawah versi minimum yang didukung, pembaruan otomatis dan halaman ringkasan juga memberi peringatan.
+Masalah keamanan hanya diperbaiki pada versi yang masih dalam masa dukungan; cara melaporkannya ada di [SECURITY.md](SECURITY.nomen). Di «Kesehatan situs» panel admin, item «Dukungan Nomen» menunjukkan fase versi saat ini; saat berada di bawah versi minimum yang didukung, pembaruan otomatis dan halaman ringkasan juga memberi peringatan.

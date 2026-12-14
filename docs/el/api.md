@@ -68,7 +68,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ## Προσθήκη δικών σας modules
 
-Δείτε [Ανάπτυξη plugins / API ιστότοπου](plugin-dev/api.md).
+Δείτε [Ανάπτυξη plugins / API ιστότοπου](plugin-dev/api.nomen).
 
 ## Σε ιστότοπους χωρίς επανεγγραφή URL
 
@@ -105,7 +105,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 }
 ```
 
-Το `priority` είναι `security` / `critical` / `normal` / `feature`. Οι κανόνες της αυτόματης ενημέρωσης αναφέρονται στο [Αυτόματη ενημέρωση](ops/auto-update.md).
+Το `priority` είναι `security` / `critical` / `normal` / `feature`. Οι κανόνες της αυτόματης ενημέρωσης αναφέρονται στο [Αυτόματη ενημέρωση](ops/auto-update.nomen).
 
 ## Παγίδες
 

@@ -5,8 +5,8 @@ Todos são repositórios independentes sob licença Apache-2.0. {code}nomen-2026
 ::table
 | Skin | Função | Instalação |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | Skin padrão: fundo estrelado, páginas de autenticação em estilo cartão | Incluído no pacote |
-| {link:nomen-ssr.md|nomen-ssr} | Leve: sem céu estrelado, saída PHP pura, leitura em coluna estreita | Instalação manual |
+| {link:nomen-2026.nomen|nomen-2026} | Skin padrão: fundo estrelado, páginas de autenticação em estilo cartão | Incluído no pacote |
+| {link:nomen-ssr.nomen|nomen-ssr} | Leve: sem céu estrelado, saída PHP pura, leitura em coluna estreita | Instalação manual |
 ::end
 
 Instalação do {code}nomen-ssr{/code}: clone em {code}skins/nomen-ssr/{/code} e adicione {code}nomen-ssr{/code} a {code}enabled{/code} em {code}config/skins.php{/code}.
@@ -42,5 +42,5 @@ Todos os estilos reutilizam o {code}public/css/style.css{/code} do núcleo; o sk
 
 :: Criar o seu
 
-Consulte {link:../skin-dev/index.md|Escrever um skin} e o repositório esqueleto
+Consulte {link:../skin-dev/index.nomen|Escrever um skin} e o repositório esqueleto
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

@@ -18,4 +18,4 @@ Destek tarihleri yayım sırasında belirlenir; yalnızca ertelenebilir, asla ö
 
 1.11'den önceki sürümlerin desteği sona ermiştir.
 
-Güvenlik sorunları yalnızca destek süresi içindeki sürümlerde düzeltilir; bildirim yöntemi [SECURITY.md](SECURITY.md) içindedir. Yönetim panelindeki «Site sağlığı» bölümünde «Nomen desteği» öğesi, mevcut sürümün hangi aşamada olduğunu gösterir; desteklenen en düşük sürümün altındaysa otomatik güncelleme ve genel bakış sayfası da uyarır.
+Güvenlik sorunları yalnızca destek süresi içindeki sürümlerde düzeltilir; bildirim yöntemi [SECURITY.md](SECURITY.nomen) içindedir. Yönetim panelindeki «Site sağlığı» bölümünde «Nomen desteği» öğesi, mevcut sürümün hangi aşamada olduğunu gösterir; desteklenen en düşük sürümün altındaysa otomatik güncelleme ve genel bakış sayfası da uyarır.

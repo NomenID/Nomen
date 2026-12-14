@@ -83,7 +83,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | `admin.*` | Πριν επιστρέψει δεδομένα το `/api/admin/*` |
 | `meta.tags` | Αφού συναρμολογηθούν τα meta στο head |
 
-Η πλήρης λίστα βρίσκεται στο [Αναφορά hooks](../hooks/index.md).
+Η πλήρης λίστα βρίσκεται στο [Αναφορά hooks](../hooks/index.nomen).
 
 ## Η σειρά για αποσφαλμάτωση
 

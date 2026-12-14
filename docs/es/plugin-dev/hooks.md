@@ -439,7 +439,7 @@ Funciona en ambos sentidos: al disparar el nombre nuevo, los oyentes antiguos si
 
 ## Todos los ganchos
 
-La lista completa agrupada por dominio (tipo, parámetros, momento, archivo que lo dispara) está en [la referencia de ganchos](../hooks/index.md). Esa lista se genera automáticamente: si se elimina un gancho en el código y la documentación no se actualiza, CI dará error.
+La lista completa agrupada por dominio (tipo, parámetros, momento, archivo que lo dispara) está en [la referencia de ganchos](../hooks/index.nomen). Esa lista se genera automáticamente: si se elimina un gancho en el código y la documentación no se actualiza, CI dará error.
 
 ## Depuración
 

@@ -47,7 +47,7 @@ Manifest dari kerangka (skeleton):
 | {code}requires.php{/code} | Array | Ekstensi PHP yang dibutuhkan; kurang satu saja dilewati, misalnya {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | Objek | PSR-4: prefiks namespace → direktori, relatif terhadap akar plugin |
 | {code}boot{/code} | Array | {code}[kelas, metode]{/code}, dipanggil sekali setelah semua pendaftaran selesai |
-| {code}hooks{/code} | Objek | Nama event → callback, lihat {link:hooks.md|Hook} |
+| {code}hooks{/code} | Objek | Nama event → callback, lihat {link:hooks.nomen|Hook} |
 | {code}nomenCode{/code} | Objek | Mendaftarkan tag / fungsi / direktif NomenCode di manifest |
 | {code}provides{/code} | Objek | Hook yang akan Anda picu → deskripsi; harus diawali slug plugin ditambah titik; lihat {link:hooks.md#hook-sendiri|Hook sendiri} |
 | {code}specialPages{/code} | Objek | Halaman {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@ Tidak cocok untuk: query database, mengirim email, menulis log. {code}boot{/code
 ::* {code}access{/code} hanya {code}public{/code} dan {code}admin{/code}. {code}admin{/code} mensyaratkan administrator yang sudah masuk; jika tidak, 302 ke halaman masuk atau 403.
 ::* {code}handler{/code} mengembalikan string HTML; inti menaruhnya ke dalam kerangka halaman khusus ({code}templates/special.php{/code}).
 
-Detail di {link:pages-and-routes.md|Halaman dan rute}.
+Detail di {link:pages-and-routes.nomen|Halaman dan rute}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@ Detail di {link:pages-and-routes.md|Halaman dan rute}.
 ::* {code}group{/code} adalah nama grup sidebar; tidak ditulis berarti halaman rata berdampingan dengan halaman inti.
 ::* Semakin kecil {code}order{/code}, semakin depan.
 
-Detail di {link:admin-pages.md|Halaman admin}.
+Detail di {link:admin-pages.nomen|Halaman admin}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ Opsional, sepotong NomenCode untuk menjelaskan mengapa plugin-plugin ini dibutuh
 }
 ::end
 
-{code}message{/code} ditulis sebagai kalimat sumber bahasa Inggris dan melewati {code}t(){/code} sebelum dirender; untuk menerjemahkan, salin seluruh kalimat (termasuk sintaks {code}{}{/code}) ke {code}i18n/<bahasa>.json{/code} milik plugin sendiri. Sintaksnya lihat {link:../nomencode.md|NomenCode}.
+{code}message{/code} ditulis sebagai kalimat sumber bahasa Inggris dan melewati {code}t(){/code} sebelum dirender; untuk menerjemahkan, salin seluruh kalimat (termasuk sintaks {code}{}{/code}) ke {code}i18n/<bahasa>.json{/code} milik plugin sendiri. Sintaksnya lihat {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ Plugin dapat mendaftarkan sintaks NomenCode sendiri tanpa mengubah inti. Setelah
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:arg|arg}{/code}, callback {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, nilainya sama dengan opsi {code}NomenCode::registerDirective(){/code}; untuk pemakaian telanjang tulis {code}"bare": true{/code}.
 ::* Callback yang mengembalikan string di-escape sebagai teks biasa; mengembalikan {code}['html' => ...]{/code} dikeluarkan apa adanya.
-::* Anda juga bisa memanggil {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} langsung di {code}boot{/code}; efeknya sama. Sintaksnya lihat {link:../nomencode.md|NomenCode}.
+::* Anda juga bisa memanggil {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} langsung di {code}boot{/code}; efeknya sama. Sintaksnya lihat {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* Urutan: migrasi → {code}install{/code} (hanya pertama kali) → {code}enable{/code}. {code}enable{/code} menerima satu argumen yang menunjukkan apakah ini instalasi pertama.
 ::* {code}upgrade($from, $to){/code} hanya dipanggil saat versi manifest berubah; {code}$purge{/code} pada {code}uninstall($purge){/code} berarti pemilik situs meminta konfigurasi situs dibersihkan.
 ::* Jika callback melempar eksepsi, aktivasi / nonaktivasi dibatalkan; daftar {code}enabled{/code} tidak ditulis.
-::* Detail dan cara rollback di {link:lifecycle.md|Siklus hidup}.
+::* Detail dan cara rollback di {link:lifecycle.nomen|Siklus hidup}.
 
 :: Kesalahan umum
 

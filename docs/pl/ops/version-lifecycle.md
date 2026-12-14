@@ -18,4 +18,4 @@ Daty wsparcia ustala się w momencie wydania; mogą być tylko przesuwane w czas
 
 Wersje starsze niż 1.11 nie są już wspierane.
 
-Problemy bezpieczeństwa są naprawiane tylko w wersjach znajdujących się jeszcze w okresie wsparcia; sposób zgłaszania znajduje się w [SECURITY.md](SECURITY.md). W „Kondycji witryny" w panelu pozycja „Wsparcie Nomen" pokazuje, w jakiej fazie znajduje się bieżąca wersja; gdy jest poniżej minimalnej wspieranej wersji, ostrzegają także automatyczna aktualizacja i strona przeglądu.
+Problemy bezpieczeństwa są naprawiane tylko w wersjach znajdujących się jeszcze w okresie wsparcia; sposób zgłaszania znajduje się w [SECURITY.md](SECURITY.nomen). W „Kondycji witryny" w panelu pozycja „Wsparcie Nomen" pokazuje, w jakiej fazie znajduje się bieżąca wersja; gdy jest poniżej minimalnej wspieranej wersji, ostrzegają także automatyczna aktualizacja i strona przeglądu.

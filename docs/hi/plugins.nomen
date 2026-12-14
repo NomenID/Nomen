@@ -25,14 +25,14 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::* साथ में नहीं आते: {code}quick-central-login{/code}, {code}site-notice{/code} — खुद clone करें।
 ::* हर एक अलग रिपॉज़िटरी है, Apache-2.0 लाइसेंस, और कोर के वर्शन चक्र से जुड़ा नहीं है।
 
-सूची {link:plugins/index.md|आधिकारिक प्लगइन} में देखें।
+सूची {link:plugins/index.nomen|आधिकारिक प्लगइन} में देखें।
 
 :: कोर सामान्य बना रहता है
 
 Nomen कोर में सिर्फ़ वही रखा जाता है जो सभी साइटें इस्तेमाल करती हैं। किसी एक साइट की ख़ास प्रक्रियाएँ, पेज, लॉगिन तरीके और वेरिफिकेशन कंपोनेंट प्लगइन के रूप में बनाए जाने चाहिए,
 कोर बदलकर नहीं — वरना उस साइट को हर अपग्रेड पर एक fork संभालना पड़ता है। फ़र्स्ट-पार्टी साइटें भी यही नियम मानती हैं: कोर ऊपरी निर्भरता (upstream) है,
 और साइट का कस्टमाइज़ेशन {code}plugins/{/code} में रहता है। लॉगिन / रजिस्टर / दो-चरणीय वेरिफिकेशन पेजों के फ़्रंट-एंड एक्सटेंशन पॉइंट
-{link:plugin-dev/ui-slots.md|फ़्रंट-एंड स्लॉट} में देखें।
+{link:plugin-dev/ui-slots.nomen|फ़्रंट-एंड स्लॉट} में देखें।
 
 :: कॉन्फ़िगरेशन फ़ाइल कहाँ रखें
 
@@ -51,19 +51,19 @@ Nomen कोर में सिर्फ़ वही रखा जाता �
 ::table
 | विषय | दस्तावेज़ |
 | --- | --- |
-| डायरेक्टरी, मैनिफ़ेस्ट, पहला बदलाव | {link:plugin-dev/index.md|प्लगइन लिखना} |
-| मैनिफ़ेस्ट का हर फ़ील्ड | {link:plugin-dev/manifest.md|मैनिफ़ेस्ट फ़ील्ड} |
-| हुक | {link:plugin-dev/hooks.md|हुक} |
-| पेज और रूट | {link:plugin-dev/pages-and-routes.md|पेज और रूट} |
-| एडमिन पेज | {link:plugin-dev/admin-pages.md|एडमिन पेज} |
-| टेम्प्लेट और संसाधन | {link:plugin-dev/templates-and-assets.md|टेम्प्लेट और संसाधन} |
-| टेबल और कमांड | {link:plugin-dev/migrations.md|माइग्रेशन और कमांड} |
-| साइट API | {link:plugin-dev/api.md|साइट API} |
-| बहुभाषी | {link:plugin-dev/i18n.md|बहुभाषी} |
-| रिलीज़ | {link:plugin-dev/release.md|प्लगइन प्रकाशित करना} |
+| डायरेक्टरी, मैनिफ़ेस्ट, पहला बदलाव | {link:plugin-dev/index.nomen|प्लगइन लिखना} |
+| मैनिफ़ेस्ट का हर फ़ील्ड | {link:plugin-dev/manifest.nomen|मैनिफ़ेस्ट फ़ील्ड} |
+| हुक | {link:plugin-dev/hooks.nomen|हुक} |
+| पेज और रूट | {link:plugin-dev/pages-and-routes.nomen|पेज और रूट} |
+| एडमिन पेज | {link:plugin-dev/admin-pages.nomen|एडमिन पेज} |
+| टेम्प्लेट और संसाधन | {link:plugin-dev/templates-and-assets.nomen|टेम्प्लेट और संसाधन} |
+| टेबल और कमांड | {link:plugin-dev/migrations.nomen|माइग्रेशन और कमांड} |
+| साइट API | {link:plugin-dev/api.nomen|साइट API} |
+| बहुभाषी | {link:plugin-dev/i18n.nomen|बहुभाषी} |
+| रिलीज़ | {link:plugin-dev/release.nomen|प्लगइन प्रकाशित करना} |
 ::end
 
-हुक की पूरी सूची {link:hooks/index.md|हुक रेफ़रेंस} में है (वह जनरेट होती है; कोड से हुक हटाने पर अगर दस्तावेज़ अपडेट नहीं होता तो CI त्रुटि देता है)।
+हुक की पूरी सूची {link:hooks/index.nomen|हुक रेफ़रेंस} में है (वह जनरेट होती है; कोड से हुक हटाने पर अगर दस्तावेज़ अपडेट नहीं होता तो CI त्रुटि देता है)।
 
 :: क्या नहीं करना चाहिए
 

@@ -75,7 +75,7 @@ Site bu arayüzü harici programlarla kullanıyorsa, kapatmadan önce teyit edin
 
 :: Kendi modülünüzü ekleme
 
-Bkz. {link:plugin-dev/api.md|Eklenti geliştirme / Site API}.
+Bkz. {link:plugin-dev/api.nomen|Eklenti geliştirme / Site API}.
 
 :: URL yeniden yazmanın olmadığı sitelerde
 
@@ -115,7 +115,7 @@ Sürüm kaynağı şunu döndürür:
 ::end
 
 {code}priority{/code} değeri {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} olur. Otomatik güncelleme kuralları için bkz.
-{link:ops/auto-update.md|Otomatik güncelleme}.
+{link:ops/auto-update.nomen|Otomatik güncelleme}.
 
 :: Tuzaklar
 

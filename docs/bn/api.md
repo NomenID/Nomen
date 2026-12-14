@@ -68,7 +68,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 ## নিজের মডিউল যোগ করা
 
-দেখুন [প্লাগইন ডেভেলপমেন্ট / সাইট API](plugin-dev/api.md)।
+দেখুন [প্লাগইন ডেভেলপমেন্ট / সাইট API](plugin-dev/api.nomen)।
 
 ## যে সাইটে URL রিরাইটিং নেই
 
@@ -105,7 +105,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 }
 ```
 
-`priority` হলো `security` / `critical` / `normal` / `feature`। স্বয়ংক্রিয় আপডেটের নিয়ম দেখুন [স্বয়ংক্রিয় আপডেট](ops/auto-update.md)।
+`priority` হলো `security` / `critical` / `normal` / `feature`। স্বয়ংক্রিয় আপডেটের নিয়ম দেখুন [স্বয়ংক্রিয় আপডেট](ops/auto-update.nomen)।
 
 ## সাধারণ ভুল
 

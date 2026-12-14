@@ -138,7 +138,7 @@ Kiểu của plugin phải theo chế độ sáng/tối của trang, đừng vi�
 }
 ::end
 
-Tham số thứ hai của {code}var(){/code} là giá trị dự phòng, dùng khi giao diện chưa định nghĩa biến đó. Bảng biến đầy đủ xem tại {link:../skin-dev/assets.md|tài nguyên tĩnh của giao diện}.
+Tham số thứ hai của {code}var(){/code} là giá trị dự phòng, dùng khi giao diện chưa định nghĩa biến đó. Bảng biến đầy đủ xem tại {link:../skin-dev/assets.nomen|tài nguyên tĩnh của giao diện}.
 Màu thương hiệu chỉ để làm điểm nhấn, đừng phủ cả khối.
 
 :: Bổ sung cho thành phần khác

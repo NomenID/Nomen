@@ -133,7 +133,7 @@ O estilo do plugin deve acompanhar o tema claro/escuro do site; não fixe cores:
 }
 ```
 
-O segundo parâmetro de `var()` é o valor de fallback, usado quando o skin não define essa variável. Veja [recursos estáticos dos skins](../skin-dev/assets.md) para a tabela completa de variáveis. A cor da marca é só um acento, não cubra blocos inteiros.
+O segundo parâmetro de `var()` é o valor de fallback, usado quando o skin não define essa variável. Veja [recursos estáticos dos skins](../skin-dev/assets.nomen) para a tabela completa de variáveis. A cor da marca é só um acento, não cubra blocos inteiros.
 
 ## Adicionar recursos a outros componentes
 

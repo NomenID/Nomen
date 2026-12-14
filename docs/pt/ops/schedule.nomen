@@ -24,8 +24,8 @@ clique em "Executar agora" no painel administrativo. Os recursos não desaparece
 :: De onde vêm as tarefas
 
 ::* Núcleo: {code}core.tick{/code}, uma vez por minuto, não faz nada por si só — seu {code}last_run_at{/code} é o sinal de saúde do cron.
-::* Núcleo: {code}update.check{/code} é chamado a cada hora, mas se ele verifica de fato é decidido por {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) em {link:auto-update.md|Atualização automática}; com o interruptor administrativo desligado, ele só verifica, não instala.
-::* Plugins: registram um hook {code}schedule.tasks{/code}; veja {link:../hooks/index.md|Referência de hooks}.
+::* Núcleo: {code}update.check{/code} é chamado a cada hora, mas se ele verifica de fato é decidido por {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) em {link:auto-update.nomen|Atualização automática}; com o interruptor administrativo desligado, ele só verifica, não instala.
+::* Plugins: registram um hook {code}schedule.tasks{/code}; veja {link:../hooks/index.nomen|Referência de hooks}.
 
 Os ids das tarefas contêm pontos ({code}pages.sitemap{/code}); para o mesmo id, vale o primeiro registrado, e tarefas do núcleo não podem ser deslocadas por plugins.
 
@@ -54,5 +54,5 @@ excluir a linha inteira faz o próximo heartbeat recriá-la, tratada como "venci
 
 :: Relação com a fila de e-mail
 
-As novas tentativas de e-mails de notificação ainda passam pelo processo residente {code}scripts/mail-drain.php{/code} (veja a seção "E-mail" da {link:../install.md|documentação de instalação}),
+As novas tentativas de e-mails de notificação ainda passam pelo processo residente {code}scripts/mail-drain.php{/code} (veja a seção "E-mail" da {link:../install.nomen|documentação de instalação}),
 não por este agendador.

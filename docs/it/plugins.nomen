@@ -25,14 +25,14 @@ Un caricamento fallito{b} non causa errori al sito{/b}; viene solo scritta una r
 ::* Non inclusi: {code}quick-central-login{/code}, {code}site-notice{/code}: li cloni tu.
 ::* Ognuno è un repository indipendente, con licenza Apache-2.0, e non segue il ritmo delle versioni del core.
 
-L'elenco è in {link:plugins/index.md|plugin ufficiali}.
+L'elenco è in {link:plugins/index.nomen|plugin ufficiali}.
 
 :: Il core resta generico
 
 Il core di Nomen contiene solo ciò che tutti i siti useranno. Flussi, pagine, metodi di accesso e componenti di verifica specifici di un sito vanno realizzati come plugin,
 non modificando il core: altrimenti quel sito deve mantenere un fork a ogni aggiornamento. Anche i siti di prima parte seguono questa regola: il core è una dipendenza a monte,
 e la personalizzazione del sito sta in {code}plugins/{/code}. I punti di estensione front-end per le pagine di accesso, registrazione e verifica in due passaggi sono in
-{link:plugin-dev/ui-slots.md|slot front-end}.
+{link:plugin-dev/ui-slots.nomen|slot front-end}.
 
 :: Dove va il file di configurazione
 
@@ -51,19 +51,19 @@ Parti dallo scheletro: {url:https://github.com/NomenID/plugin-skeleton|https://g
 ::table
 | Argomento | Documentazione |
 | --- | --- |
-| Directory, manifest, prima modifica | {link:plugin-dev/index.md|Scrivere un plugin} |
-| Ogni campo del manifest | {link:plugin-dev/manifest.md|Campi del manifest} |
-| Hook | {link:plugin-dev/hooks.md|Hook} |
-| Pagine e rotte | {link:plugin-dev/pages-and-routes.md|Pagine e rotte} |
-| Pagine di amministrazione | {link:plugin-dev/admin-pages.md|Pagine di amministrazione} |
-| Template e risorse | {link:plugin-dev/templates-and-assets.md|Template e risorse} |
-| Tabelle e comandi | {link:plugin-dev/migrations.md|Migrazioni e comandi} |
-| API del sito | {link:plugin-dev/api.md|API del sito} |
-| Multilingua | {link:plugin-dev/i18n.md|Multilingua} |
-| Pubblicazione | {link:plugin-dev/release.md|Pubblicare un plugin} |
+| Directory, manifest, prima modifica | {link:plugin-dev/index.nomen|Scrivere un plugin} |
+| Ogni campo del manifest | {link:plugin-dev/manifest.nomen|Campi del manifest} |
+| Hook | {link:plugin-dev/hooks.nomen|Hook} |
+| Pagine e rotte | {link:plugin-dev/pages-and-routes.nomen|Pagine e rotte} |
+| Pagine di amministrazione | {link:plugin-dev/admin-pages.nomen|Pagine di amministrazione} |
+| Template e risorse | {link:plugin-dev/templates-and-assets.nomen|Template e risorse} |
+| Tabelle e comandi | {link:plugin-dev/migrations.nomen|Migrazioni e comandi} |
+| API del sito | {link:plugin-dev/api.nomen|API del sito} |
+| Multilingua | {link:plugin-dev/i18n.nomen|Multilingua} |
+| Pubblicazione | {link:plugin-dev/release.nomen|Pubblicare un plugin} |
 ::end
 
-L'elenco completo degli hook è in {link:hooks/index.md|il riferimento degli hook} (quella è generata; la CI segnala un errore se un hook viene rimosso dal codice senza aggiornare la documentazione).
+L'elenco completo degli hook è in {link:hooks/index.nomen|il riferimento degli hook} (quella è generata; la CI segnala un errore se un hook viene rimosso dal codice senza aggiornare la documentazione).
 
 :: Cosa non fare
 

@@ -160,7 +160,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ::end
 
-Якщо локально немає ЧПУ, шлях буде {code}/index.php?page=nomen-api&action=...{/code} (див. {link:../config.md|Режим без ЧПУ}).
+Якщо локально немає ЧПУ, шлях буде {code}/index.php?page=nomen-api&action=...{/code} (див. {link:../config.nomen|Режим без ЧПУ}).
 
 :: Контрольний список
 

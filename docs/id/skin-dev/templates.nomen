@@ -30,7 +30,7 @@ Karena itu skin bisa {b}menyatukan tampilan template plugin juga{/b} — inilah 
 | Empat halaman pemulihan akun | {code}templates/recovery*.php{/code} | Keempatnya satu kelompok; mengubah satu berarti mengubah semuanya |
 ::end
 
-Variabel apa saja yang tersedia di setiap template, lihat {link:../templates/index.md|Referensi template} — dokumen itu dihasilkan dari semua titik pemanggilan {code}Response::view(){/code}, jadi lebih andal daripada daftar yang ditulis tangan.
+Variabel apa saja yang tersedia di setiap template, lihat {link:../templates/index.nomen|Referensi template} — dokumen itu dihasilkan dari semua titik pemanggilan {code}Response::view(){/code}, jadi lebih andal daripada daftar yang ditulis tangan.
 
 :: Variabel diberikan oleh pemanggil
 
@@ -57,7 +57,7 @@ Layout ({code}layouts/{/code}) mengurus kulit, template ({code}templates/{/code}
 
 ::* Hanya mengubah header dan footer → ubah layout
 ::* Hanya mengubah bagian dalam satu halaman → ubah template
-::* Mengubah warna → ubah variabel CSS (lihat {link:assets.md|Aset statis})
+::* Mengubah warna → ubah variabel CSS (lihat {link:assets.nomen|Aset statis})
 
 Kamu juga bisa menyalin seluruh HTML halaman ke template dan menyisakan {code}$content{/code} saja di layout, itu tetap jalan; tetapi begitu inti memperbarui layout (misalnya menambah meta baru), kamu tertinggal. {b}Kalau cukup dengan mengubah layout, jangan salin template-nya.{/b}
 

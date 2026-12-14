@@ -25,7 +25,7 @@ Pages eklentisi yokken hiçbir şey bulamaz (aradığı şey `pages` tablosudur)
 }
 ```
 
-Harici bir motora geçmenin tam yapılandırması için bkz. [Arama altyapıları](../integrate/search-backends.md).
+Harici bir motora geçmenin tam yapılandırması için bkz. [Arama altyapıları](../integrate/search-backends.nomen).
 
 ## Açılan adresler
 
@@ -63,7 +63,7 @@ Sonuçlar «motor + anahtar kelime + sayfa numarası + sayfa başına kayıt say
 
 - **Taslaklar dizine girmez**. Yalnızca `published` sayfalar gönderilir; yeni yazılmış içeriğin bulunamaması normaldir.
 - **Çince sözcük bölümleme**: Veritabanı motoru `LIKE` kullanır; Çince harfi harfine eşleşir, bölümleme gerekmez. Meilisearch'te Çince için doğru tokenizer'ı seçmek gerekir, yoksa sonuçlar daha da kötüleşir.
-- **`--fresh` boşluk bırakır**: Önce temizler, sonra doldurur; bu sırada arama boştur. Kesintisiz çalışması gereken büyük siteler `--fresh` kullanmasın; dizin değiştirme yöntemi için bkz. [Arama altyapıları](../integrate/search-backends.md).
+- **`--fresh` boşluk bırakır**: Önce temizler, sonra doldurur; bu sırada arama boştur. Kesintisiz çalışması gereken büyük siteler `--fresh` kullanmasın; dizin değiştirme yöntemi için bkz. [Arama altyapıları](../integrate/search-backends.nomen).
 - **Arama sayfasını gezinmeye kendin eklemelisin**. Eklenti ana gezinmeye giriş koymaz; `nav.items` kancasıyla ekleyin ya da yönetim paneli menüsüne koymamanız da tamamen sorun değil.
 
 ## Kontrol listesi

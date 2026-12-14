@@ -30,7 +30,7 @@ du -sh /www/wwwlogs/
 ::end
 
 备份的判定标准是「能恢复」，不是「文件存在」。至少每月演练一次（见
-{link:../integrate/backup-restore.md|备份与恢复}）。
+{link:../integrate/backup-restore.nomen|备份与恢复}）。
 
 :: 每月
 
@@ -91,8 +91,8 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-完整流程和排除项见 {link:../install.md|安装 / 升级} 和
-{link:../internals/compatibility.md|兼容与升级}。
+完整流程和排除项见 {link:../install.nomen|安装 / 升级} 和
+{link:../internals/compatibility.nomen|兼容与升级}。
 
 :: 季节性的事
 

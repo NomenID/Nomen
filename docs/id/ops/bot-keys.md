@@ -17,7 +17,7 @@ Ini adalah fitur opsional, mati secara bawaan. Cara mengaktifkannya: tambahkan `
 
 Halaman web penerbitan dan pengelolaan kunci memerlukan `features.botkeys` aktif; agar aplikasi OAuth menerbitkan kunci kepada pengguna, `bot.keys` harus didaftarkan di scope klien aplikasi dan dipetakan ke audience yang sesuai di `clients` dalam `config/botkeys.php` (plugin juga dapat mendaftar melalui hook `bot.clients` — lihat «Titik ekstensi» di bawah). Kunci yang diterbitkan oleh sebuah aplikasi hanya bisa berada di platform aplikasi itu sendiri, dan pengguna juga tidak dapat memindahkannya ke platform lain dari halaman.
 
-`bot.keys` terdaftar sebagai **berisiko tinggi** di halaman otorisasi: tidak dicentang secara bawaan, dan mencentangnya memerlukan satu konfirmasi lagi sebelum mengirim. Tingkat risiko ada di [OpenID Connect](oidc.md), bagian «scope dan risiko». Di situs dengan plugin login cepat, aplikasi pihak pertama melewati seluruh halaman konfirmasi, jadi pengguna tidak pernah melihat pemberitahuan ini.
+`bot.keys` terdaftar sebagai **berisiko tinggi** di halaman otorisasi: tidak dicentang secara bawaan, dan mencentangnya memerlukan satu konfirmasi lagi sebelum mengirim. Tingkat risiko ada di [OpenID Connect](oidc.nomen), bagian «scope dan risiko». Di situs dengan plugin login cepat, aplikasi pihak pertama melewati seluruh halaman konfirmasi, jadi pengguna tidak pernah melihat pemberitahuan ini.
 
 ## Cara pengguna menggunakannya
 

@@ -34,8 +34,8 @@ return [
 ::table
 | סקין | מיצוב | התקנה |
 | --- | --- | --- |
-| {link:skins/nomen-2026.md|nomen-2026} | ברירת מחדל: רקע שמיים מכוכבים, עמודי אימות בסגנון כרטיס | כלול |
-| {link:skins/nomen-ssr.md|nomen-ssr} | קל: בלי מפת כוכבים, טקסט קודם, עמודה צרה | התקנה ידנית |
+| {link:skins/nomen-2026.nomen|nomen-2026} | ברירת מחדל: רקע שמיים מכוכבים, עמודי אימות בסגנון כרטיס | כלול |
+| {link:skins/nomen-ssr.nomen|nomen-ssr} | קל: בלי מפת כוכבים, טקסט קודם, עמודה צרה | התקנה ידנית |
 ::end
 
 מ-2026-11-25 ואילך {code}nomen-ssr{/code} כבר לא מופץ עם חבילת הגרסה; אם צריך, שכפלו אותו ידנית אל {code}skins/nomen-ssr/{/code}.
@@ -49,9 +49,9 @@ return [
 ::table
 | נושא | תיעוד |
 | --- | --- |
-| תיקייה, התקנה, שינויים ראשונים | {link:skin-dev/index.md|כתיבת סקין} |
-| תפקידי ה-layouts והקריאות הנדרשות | {link:skin-dev/layouts.md|Layouts} |
-| סדר חיפוש כשמדריסים תבניות | {link:skin-dev/templates.md|דריסת תבניות} |
-| משתני CSS, בהיר/כהה, RTL, {code}?v={/code} | {link:skin-dev/assets.md|נכסים סטטיים} |
-| כללי פרסום והפעלה | {link:skin-dev/release.md|פרסום סקין} |
+| תיקייה, התקנה, שינויים ראשונים | {link:skin-dev/index.nomen|כתיבת סקין} |
+| תפקידי ה-layouts והקריאות הנדרשות | {link:skin-dev/layouts.nomen|Layouts} |
+| סדר חיפוש כשמדריסים תבניות | {link:skin-dev/templates.nomen|דריסת תבניות} |
+| משתני CSS, בהיר/כהה, RTL, {code}?v={/code} | {link:skin-dev/assets.nomen|נכסים סטטיים} |
+| כללי פרסום והפעלה | {link:skin-dev/release.nomen|פרסום סקין} |
 ::end

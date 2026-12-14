@@ -1,6 +1,6 @@
 <h1>Beveiligingsbeleid</h1>
 
-Deze pagina gaat over "welke fabrieksinstellingen beveiligingsrelevant zijn en niet aangeraakt mogen worden". Zaken op implementatieniveau (nginx, rechten, back-ups) staan in [Reverse proxy](integrate/reverse-proxy.md) en [Back-up en herstel](integrate/backup-restore.md).
+Deze pagina gaat over "welke fabrieksinstellingen beveiligingsrelevant zijn en niet aangeraakt mogen worden". Zaken op implementatieniveau (nginx, rechten, back-ups) staan in [Reverse proxy](integrate/reverse-proxy.nomen) en [Back-up en herstel](integrate/backup-restore.nomen).
 
 ## Wachtwoord-hashing
 

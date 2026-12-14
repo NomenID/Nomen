@@ -46,7 +46,7 @@ In het beheerpaneel, onder "Inhoud": drie tabbladen "Alles / Gepubliceerd / Conc
 
 `sitemap` staat standaard aan; `sitemap_interval` is het interval voor hergeneratie (seconden, 60–86400, standaard 3600). Na het aanmaken, wijzigen, verwijderen of importeren van pagina's wisselt de cachesleutel mee, zodat de volgende aanvraag opnieuw genereert en de oude sitemap niet langer wordt gebruikt.
 
-Als de site [geplande taken](../ops/schedule.md) configureert, wordt `pages.sitemap` vooraf gegenereerd volgens `sitemap_interval`; sites zonder cron berekenen het bij de aanvraag, met dezelfde cacheduur. Zodra `sitemap` op `false` is gezet, geeft `/w/sitemap` een 404 terug en levert de core-`/sitemap.xml` ook een lege `urlset` op.
+Als de site [geplande taken](../ops/schedule.nomen) configureert, wordt `pages.sitemap` vooraf gegenereerd volgens `sitemap_interval`; sites zonder cron berekenen het bij de aanvraag, met dezelfde cacheduur. Zodra `sitemap` op `false` is gezet, geeft `/w/sitemap` een 404 terug en levert de core-`/sitemap.xml` ook een lege `urlset` op.
 
 `/sitemap.xml` aan de sitewortel wordt door de core geleverd en is een index die naar deze documentatiesitemap wijst; `/robots.txt` wijst er ook al naar.
 

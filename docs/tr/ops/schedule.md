@@ -21,8 +21,8 @@ Site normal şekilde çalışmaya devam eder. Cron yokken görevler zamanında �
 ## Görevler nereden gelir
 
 - Çekirdek: `core.tick`, dakikada bir, kendisi hiçbir şey yapmaz — onun `last_run_at` değeri cron'un sağlık sinyalidir.
-- Çekirdek: `update.check`, saatte bir çağrılır ama gerçekten kontrol edip etmeyeceğine [otomatik güncelleme](auto-update.md) ve `config/autoupdate.php` (`interval` / `check_at`) ayarları karar verir; paneldeki anahtar kapalıyken sadece kontrol eder, kurmaz.
-- Eklentiler: `schedule.tasks` kancasını kaydeder, bkz. [kanca referansı](../hooks/index.md).
+- Çekirdek: `update.check`, saatte bir çağrılır ama gerçekten kontrol edip etmeyeceğine [otomatik güncelleme](auto-update.nomen) ve `config/autoupdate.php` (`interval` / `check_at`) ayarları karar verir; paneldeki anahtar kapalıyken sadece kontrol eder, kurmaz.
+- Eklentiler: `schedule.tasks` kancasını kaydeder, bkz. [kanca referansı](../hooks/index.nomen).
 
 Görev kimlikleri nokta içerir (`pages.sitemap`); aynı kimlik için önce kaydedilen görev geçerli olur ve çekirdeğinki eklenti tarafından ezilemez.
 
@@ -48,4 +48,4 @@ Her görevin aralığını, son / sonraki zamanını, hata sayısını ve eklenm
 
 ## E-posta kuyruğuyla ilişkisi
 
-Bildirim e-postalarının toplu gönderimi hâlâ `scripts/mail-drain.php` sürekli sürecine aittir (bkz. [kurulum belgesi](../install.md) "E-posta" bölümü), bu zamanlayıcının kapsamında değildir.
+Bildirim e-postalarının toplu gönderimi hâlâ `scripts/mail-drain.php` sürekli sürecine aittir (bkz. [kurulum belgesi](../install.nomen) "E-posta" bölümü), bu zamanlayıcının kapsamında değildir.

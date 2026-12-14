@@ -122,7 +122,7 @@ Ein paar leicht zu übersehende Schlüssel:
 
 ## config/\*.php
 
-Die schlüsselweise Erklärung jeder Datei hat eigene Seiten im [Konfigurationsreferenz](config/index.md). Hier nur, wie man sie ändert:
+Die schlüsselweise Erklärung jeder Datei hat eigene Seiten im [Konfigurationsreferenz](config/index.nomen). Hier nur, wie man sie ändert:
 
 ```php
 // config/brand.php: Standardwerte ändern

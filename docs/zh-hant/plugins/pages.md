@@ -46,7 +46,7 @@
 
 `sitemap` 預設開啟；`sitemap_interval` 是重新產生的間隔（秒，60–86400，預設 3600）。 頁面新建、修改、刪除、匯入後快取鍵會跟著換，下一次請求就會重新產生，不會繼續拿舊的 sitemap。
 
-站點配了[排程任務](../ops/schedule.md)的話，`pages.sitemap` 會按 `sitemap_interval` 預先產生； 沒配 cron 的站點在請求時現算，快取同樣時長。`sitemap` 設成 `false` 後 `/w/sitemap` 回傳 404， 核心的 `/sitemap.xml` 也會輸出一個空的 `urlset`。
+站點配了[排程任務](../ops/schedule.nomen)的話，`pages.sitemap` 會按 `sitemap_interval` 預先產生； 沒配 cron 的站點在請求時現算，快取同樣時長。`sitemap` 設成 `false` 後 `/w/sitemap` 回傳 404， 核心的 `/sitemap.xml` 也會輸出一個空的 `urlset`。
 
 站點根部的 `/sitemap.xml` 由核心提供，是指向這份文件 sitemap 的索引；`/robots.txt` 也已經指向它。
 

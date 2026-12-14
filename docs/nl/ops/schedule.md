@@ -21,8 +21,8 @@ De site blijft gewoon werken. Zonder cron draaien taken niet op tijd: de sitemap
 ## Waar taken vandaan komen
 
 - Core: `core.tick`, één keer per minuut, doet zelf niets — zijn `last_run_at` is het gezondheidssignaal voor cron.
-- Core: `update.check` wordt elk uur aangeroepen, maar of er werkelijk wordt gecontroleerd, bepaalt `config/autoupdate.php` (`interval` / `check_at`) in [Automatische updates](auto-update.md); met de beheerschakelaar uit wordt er alleen gecontroleerd, niet geïnstalleerd.
-- Plugins: registreren een `schedule.tasks`-hook; zie [Hook-referentie](../hooks/index.md).
+- Core: `update.check` wordt elk uur aangeroepen, maar of er werkelijk wordt gecontroleerd, bepaalt `config/autoupdate.php` (`interval` / `check_at`) in [Automatische updates](auto-update.nomen); met de beheerschakelaar uit wordt er alleen gecontroleerd, niet geïnstalleerd.
+- Plugins: registreren een `schedule.tasks`-hook; zie [Hook-referentie](../hooks/index.nomen).
 
 Taak-id's bevatten punten (`pages.sitemap`); bij dezelfde id geldt de eerst geregistreerde, en core-taken kunnen niet door plugins worden verdrongen.
 
@@ -48,4 +48,4 @@ Het vermeldt het interval van elke taak, de laatste / volgende uitvoeringstijd, 
 
 ## Relatie met de e-mailwachtrij
 
-Retries van notificatie-e-mails verlopen nog steeds via het residente proces `scripts/mail-drain.php` (zie de sectie "E-mail" van [de installatiedocumentatie](../install.md)), niet via deze planner.
+Retries van notificatie-e-mails verlopen nog steeds via het residente proces `scripts/mail-drain.php` (zie de sectie "E-mail" van [de installatiedocumentatie](../install.nomen)), niet via deze planner.

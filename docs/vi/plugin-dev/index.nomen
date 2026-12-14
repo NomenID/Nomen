@@ -110,7 +110,7 @@ Vì vậy, thêm một câu nội dung mới phải làm hai việc: viết {cod
 :: 7. Những điều không nên làm
 
 ::* {b}Đừng ALTER bảng của lõi.{/b} Cấu trúc bảng của lõi không phải API plugin và sẽ thay đổi khi nâng cấp. Muốn lưu dữ liệu thì dùng bảng riêng của plugin (xem
-  {link:migrations.md|Migration và lệnh}).
+  {link:migrations.nomen|Migration và lệnh}).
 ::* {b}Đừng nhét {code}vendor/{/code} vào thư mục plugin.{/b} Cài dependency ở thư mục gốc của dự án; plugin dùng thẳng autoload.
 ::* {b}Đừng ghi bí mật, token hay mật khẩu vào {code}ActivityLog{/code} hoặc nội dung thông báo.{/b} Khu quản trị và bản xuất CSV sẽ đưa chúng ra ngoài.
 ::* {b}Plugin chạy PHP với toàn quyền{/b}, ngang với mã của site. Chỉ cài những plugin bạn tin tưởng.
@@ -120,16 +120,16 @@ Vì vậy, thêm một câu nội dung mới phải làm hai việc: viết {cod
 ::table
 | Muốn xem gì | Đi đâu |
 | --- | --- |
-| Từng trường của {code}plugin.json{/code} | {link:manifest.md|Các trường manifest} |
-| Viết mô tả, đăng ký cú pháp | {link:../nomencode.md|NomenCode} |
-| Gắn hook để đổi hành vi | {link:hooks.md|Hooks} |
-| Thêm trang, route và điểm truy cập công khai | {link:pages-and-routes.md|Trang và route} |
-| Thêm trang quản trị | {link:admin-pages.md|Trang quản trị} |
-| Gắn UI vào trang giao diện | {link:ui-slots.md|Slot giao diện} |
-| Template và tài nguyên tĩnh | {link:templates-and-assets.md|Template và tài nguyên} |
-| Tạo bảng, chạy migration, đăng ký lệnh | {link:migrations.md|Migration và lệnh} |
-| Kích hoạt, tắt, gỡ cài đặt, nâng cấp | {link:lifecycle.md|Vòng đời} |
-| Thêm module cho {code}/nomen-api{/code} | {link:api.md|API của site} |
-| Đa ngôn ngữ | {link:i18n.md|Đa ngôn ngữ} |
-| Phát hành | {link:release.md|Phát hành} |
+| Từng trường của {code}plugin.json{/code} | {link:manifest.nomen|Các trường manifest} |
+| Viết mô tả, đăng ký cú pháp | {link:../nomencode.nomen|NomenCode} |
+| Gắn hook để đổi hành vi | {link:hooks.nomen|Hooks} |
+| Thêm trang, route và điểm truy cập công khai | {link:pages-and-routes.nomen|Trang và route} |
+| Thêm trang quản trị | {link:admin-pages.nomen|Trang quản trị} |
+| Gắn UI vào trang giao diện | {link:ui-slots.nomen|Slot giao diện} |
+| Template và tài nguyên tĩnh | {link:templates-and-assets.nomen|Template và tài nguyên} |
+| Tạo bảng, chạy migration, đăng ký lệnh | {link:migrations.nomen|Migration và lệnh} |
+| Kích hoạt, tắt, gỡ cài đặt, nâng cấp | {link:lifecycle.nomen|Vòng đời} |
+| Thêm module cho {code}/nomen-api{/code} | {link:api.nomen|API của site} |
+| Đa ngôn ngữ | {link:i18n.nomen|Đa ngôn ngữ} |
+| Phát hành | {link:release.nomen|Phát hành} |
 ::end

@@ -53,7 +53,7 @@ mają {code}lastmod{/code}, a odpowiedź ma {code}ETag{/code} oraz {code}Cache-C
 {code}sitemap{/code} jest domyślnie włączony; {code}sitemap_interval{/code} to odstęp ponownego generowania (sekundy, 60–86400, domyślnie 3600).
 Po utworzeniu, zmodyfikowaniu, usunięciu lub zaimportowaniu strony klucz pamięci podręcznej również się zmienia, więc następne żądanie generuje go od nowa i stary sitemap nie będzie dalej używany.
 
-Jeśli witryna ma skonfigurowane {link:../ops/schedule.md|zaplanowane zadania}, {code}pages.sitemap{/code} jest generowany z wyprzedzeniem według {code}sitemap_interval{/code};
+Jeśli witryna ma skonfigurowane {link:../ops/schedule.nomen|zaplanowane zadania}, {code}pages.sitemap{/code} jest generowany z wyprzedzeniem według {code}sitemap_interval{/code};
 witryny bez cron liczą go na bieżąco przy żądaniu, z pamięcią podręczną przez ten sam czas. Po ustawieniu {code}sitemap{/code} na {code}false{/code}, {code}/w/sitemap{/code} zwraca 404,
 a główny {code}/sitemap.xml{/code} również generuje pusty {code}urlset{/code}.
 

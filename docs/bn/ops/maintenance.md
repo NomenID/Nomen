@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-ব্যাকআপের বিচারের মানদণ্ড হলো «পুনরুদ্ধার করা যায় কি না», «ফাইল আছে কি না» নয়। অন্তত মাসে একবার অনুশীলন করুন (দেখুন [ব্যাকআপ ও পুনরুদ্ধার](../integrate/backup-restore.md))।
+ব্যাকআপের বিচারের মানদণ্ড হলো «পুনরুদ্ধার করা যায় কি না», «ফাইল আছে কি না» নয়। অন্তত মাসে একবার অনুশীলন করুন (দেখুন [ব্যাকআপ ও পুনরুদ্ধার](../integrate/backup-restore.nomen))।
 
 ## মাসিক
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-সম্পূর্ণ প্রক্রিয়া ও বর্জনীয় বিষয় দেখুন [ইনস্টল / আপগ্রেড](../install.md) এবং [সামঞ্জস্য ও আপগ্রেড](../internals/compatibility.md)।
+সম্পূর্ণ প্রক্রিয়া ও বর্জনীয় বিষয় দেখুন [ইনস্টল / আপগ্রেড](../install.nomen) এবং [সামঞ্জস্য ও আপগ্রেড](../internals/compatibility.nomen)।
 
 ## মৌসুমি বিষয়
 

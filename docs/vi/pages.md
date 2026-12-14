@@ -49,4 +49,4 @@ Hai bảng do plugin tự tạo (`CREATE TABLE IF NOT EXISTS`, không cần ch�
 
 ## Chi tiết
 
-Danh sách địa chỉ, chi tiết nhập, ranh giới giữa mẫu và skin, giới hạn khả năng Markdown: xem [Plugin chính thức / Pages](plugins/pages.md)
+Danh sách địa chỉ, chi tiết nhập, ranh giới giữa mẫu và skin, giới hạn khả năng Markdown: xem [Plugin chính thức / Pages](plugins/pages.nomen)

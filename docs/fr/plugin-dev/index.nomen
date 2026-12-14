@@ -102,7 +102,7 @@ Donc ajouter un nouveau texte implique deux choses : écrire {code}t('English se
 
 :: 7. Ce qu'il ne faut pas faire
 
-::* {b}N'exécutez pas d'ALTER sur les tables du noyau.{/b} Les structures des tables du noyau ne sont pas une API de plugins et changent lors des mises à niveau. Pour stocker des données, utilisez vos propres tables (voir {link:migrations.md|Migrations et commandes}).
+::* {b}N'exécutez pas d'ALTER sur les tables du noyau.{/b} Les structures des tables du noyau ne sont pas une API de plugins et changent lors des mises à niveau. Pour stocker des données, utilisez vos propres tables (voir {link:migrations.nomen|Migrations et commandes}).
 ::* {b}Ne mettez pas {code}vendor/{/code} dans le répertoire du plugin.{/b} Installez les dépendances à la racine du projet ; le plugin se contente d'utiliser l'autoloader.
 ::* {b}N'écrivez pas de secrets, de jetons ou de mots de passe dans {code}ActivityLog{/code} ni dans les corps de notifications.{/b} La zone d'administration et les exportations CSV les exporteront tous les deux.
 ::* {b}Les plugins exécutent du PHP en pleins pouvoirs{/b}, équivalent au code du site. N'installez que des plugins de confiance.
@@ -112,16 +112,16 @@ Donc ajouter un nouveau texte implique deux choses : écrire {code}t('English se
 ::table
 | Ce que vous voulez voir | Aller à |
 | --- | --- |
-| Chaque champ de {code}plugin.json{/code} | {link:manifest.md|Champs du manifeste} |
-| Écrire des descriptions, enregistrer de la syntaxe | {link:../nomencode.md|NomenCode} |
-| Vous accrocher et changer le comportement | {link:hooks.md|Hooks} |
-| Ajouter des pages, des routes et des points d'entrée publics | {link:pages-and-routes.md|Pages et routes} |
-| Ajouter des pages d'administration | {link:admin-pages.md|Pages d'administration} |
-| Attacher de l'interface aux pages front-end | {link:ui-slots.md|Emplacements front-end} |
-| Modèles et ressources statiques | {link:templates-and-assets.md|Modèles et ressources} |
-| Créer des tables, exécuter des migrations, enregistrer des commandes | {link:migrations.md|Migrations et commandes} |
-| Activer, désactiver, désinstaller, mettre à niveau | {link:lifecycle.md|Cycle de vie} |
-| Ajouter des modules à {code}/nomen-api{/code} | {link:api.md|API du site} |
-| Multilingue | {link:i18n.md|Multilingue} |
-| Publier | {link:release.md|Publication} |
+| Chaque champ de {code}plugin.json{/code} | {link:manifest.nomen|Champs du manifeste} |
+| Écrire des descriptions, enregistrer de la syntaxe | {link:../nomencode.nomen|NomenCode} |
+| Vous accrocher et changer le comportement | {link:hooks.nomen|Hooks} |
+| Ajouter des pages, des routes et des points d'entrée publics | {link:pages-and-routes.nomen|Pages et routes} |
+| Ajouter des pages d'administration | {link:admin-pages.nomen|Pages d'administration} |
+| Attacher de l'interface aux pages front-end | {link:ui-slots.nomen|Emplacements front-end} |
+| Modèles et ressources statiques | {link:templates-and-assets.nomen|Modèles et ressources} |
+| Créer des tables, exécuter des migrations, enregistrer des commandes | {link:migrations.nomen|Migrations et commandes} |
+| Activer, désactiver, désinstaller, mettre à niveau | {link:lifecycle.nomen|Cycle de vie} |
+| Ajouter des modules à {code}/nomen-api{/code} | {link:api.nomen|API du site} |
+| Multilingue | {link:i18n.nomen|Multilingue} |
+| Publier | {link:release.nomen|Publication} |
 ::end

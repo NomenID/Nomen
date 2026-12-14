@@ -80,7 +80,7 @@ return [
 ::end
 
 変数名はコアの {code}public/css/style.css{/code} のものを基準にします（{code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} など。完全なリストは {link:assets.md|静的リソース} にあります）。{b}コアの CSS ファイルは変更しないでください{/b}。それはすべてのスキンが共有しています。
+{code}--color-border{/code} / {code}--color-primary{/code} など。完全なリストは {link:assets.nomen|静的リソース} にあります）。{b}コアの CSS ファイルは変更しないでください{/b}。それはすべてのスキンが共有しています。
 
 :: 5. 検証
 
@@ -95,8 +95,8 @@ return [
 ::table
 | 見たいもの | どこへ |
 | --- | --- |
-| レイアウトでどのフックを呼ぶべきか、どの変数があるか | {link:layouts.md|レイアウト} |
-| テンプレート上書きの検索順序 | {link:templates.md|テンプレートの上書き} |
-| CSS / JS をどこに置くか、リソースURLの生成方法 | {link:assets.md|静的リソース} |
-| リリースと有効化のルール | {link:release.md|リリース} |
+| レイアウトでどのフックを呼ぶべきか、どの変数があるか | {link:layouts.nomen|レイアウト} |
+| テンプレート上書きの検索順序 | {link:templates.nomen|テンプレートの上書き} |
+| CSS / JS をどこに置くか、リソースURLの生成方法 | {link:assets.nomen|静的リソース} |
+| リリースと有効化のルール | {link:release.nomen|リリース} |
 ::end

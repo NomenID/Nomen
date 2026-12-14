@@ -167,7 +167,7 @@ Plugins::script('example', 'example.js');
 
 1. Enregistrer ta propre route pour servir des fichiers (quand il faut vérifier les permissions, ou quand le fichier n'est pas dans `assets/`). Le `/plugin-assets/` du noyau ne sert que les types de la liste blanche (css, js, images, polices, json) et le chemin ne peut pas sortir de `assets/`.
 
-Les détails figurent dans [Gabarits et ressources](templates-and-assets.md).
+Les détails figurent dans [Gabarits et ressources](templates-and-assets.nomen).
 
 ## Un exemple complet
 

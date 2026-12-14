@@ -46,7 +46,7 @@ Di panel admin, di bawah "Kandungan": tiga tab "Semua / Diterbitkan / Draf", ser
 
 `sitemap` diaktifkan secara lalai; `sitemap_interval` ialah selang penjanaan semula (saat, 60–86400, lalai 3600). Selepas halaman dicipta, diubah, dipadam atau diimport, kunci cache turut bertukar, jadi ia akan dijana semula pada permintaan berikutnya dan sitemap lama tidak akan terus digunakan.
 
-Jika tapak mengkonfigurasikan [tugas berjadual](../ops/schedule.md), `pages.sitemap` dijana lebih awal mengikut `sitemap_interval`; tapak tanpa cron akan mengiranya semasa permintaan, dengan cache pada tempoh yang sama. Setelah `sitemap` ditetapkan kepada `false`, `/w/sitemap` akan mengembalikan 404, dan `/sitemap.xml` teras turut mengeluarkan `urlset` kosong.
+Jika tapak mengkonfigurasikan [tugas berjadual](../ops/schedule.nomen), `pages.sitemap` dijana lebih awal mengikut `sitemap_interval`; tapak tanpa cron akan mengiranya semasa permintaan, dengan cache pada tempoh yang sama. Setelah `sitemap` ditetapkan kepada `false`, `/w/sitemap` akan mengembalikan 404, dan `/sitemap.xml` teras turut mengeluarkan `urlset` kosong.
 
 `/sitemap.xml` di akar tapak disediakan oleh teras dan merupakan indeks yang menunjuk kepada sitemap dokumentasi ini; `/robots.txt` juga telah menunjuk kepadanya.
 

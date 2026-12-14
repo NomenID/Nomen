@@ -1,7 +1,7 @@
 <h1>מדיניות אבטחה</h1>
 
 דף זה עוסק באילו הגדרות ברירת־מחדל קשורות לאבטחה ואסור לגעת בהן. ההיבטים של הפריסה (nginx, הרשאות, גיבויים) נמצאים ב־
-{link:integrate/reverse-proxy.md|פרוקסי הפוך} וב־{link:integrate/backup-restore.md|גיבוי ושחזור}.
+{link:integrate/reverse-proxy.nomen|פרוקסי הפוך} וב־{link:integrate/backup-restore.nomen|גיבוי ושחזור}.
 
 :: גיבוב סיסמאות
 

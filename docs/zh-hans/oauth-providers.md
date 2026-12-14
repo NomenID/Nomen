@@ -25,7 +25,7 @@
 }
 ```
 
-字段含义见 [接入外部身份提供方](integrate/oauth-provider.md)。
+字段含义见 [接入外部身份提供方](integrate/oauth-provider.nomen)。
 
 **回调地址是固定的**：`https://你的站点/auth/<slug>/callback`，后台表单里实时显示并带复制按钮。 填进对方后台时必须逐字节一致。
 

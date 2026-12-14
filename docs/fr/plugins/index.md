@@ -6,14 +6,14 @@ Chaque plugin est **son propre dépôt, Apache-2.0**, avec son propre rythme de 
 
 | Plugin | Activé par défaut | Rôle | Exigences supplémentaires |
 | --- | --- | --- | --- |
-| [pages](pages.md) | Oui | Documentation sur site : écrire des pages Markdown dans le site | Aucune |
-| [open-platform](open-platform.md) | Oui | Portail développeurs : laisser d'autres créer des applications OAuth en libre-service | Aucune |
-| [geoip](geoip.md) | Oui | Rechercher le pays / le lieu par IP | **Vous devez installer geoip2 et le mmdb vous-même** |
-| [totp-qr](totp-qr.md) | Oui | Dessiner le QR code de vérification en deux étapes dans le navigateur | Aucune |
-| [search](search.md) | **Non** | Recherche dans le site | Moteur externe facultatif |
-| [api-code](../api-code.md) | **Non** | Liaison d'identifiant + connexion par code via un point de terminaison HTTP | Un point de terminaison HTTP capable d'envoyer des codes |
-| [quick-central-login](quick-central-login.md) | Pas dans le paquet | Connexion sans consentement pour les applications propriétaires | Noyau ≥ 1.3.2 |
-| [site-notice](site-notice.md) | Pas dans le paquet | Barre d'avis sur la page de connexion | Noyau ≥ 1.5.0 |
+| [pages](pages.nomen) | Oui | Documentation sur site : écrire des pages Markdown dans le site | Aucune |
+| [open-platform](open-platform.nomen) | Oui | Portail développeurs : laisser d'autres créer des applications OAuth en libre-service | Aucune |
+| [geoip](geoip.nomen) | Oui | Rechercher le pays / le lieu par IP | **Vous devez installer geoip2 et le mmdb vous-même** |
+| [totp-qr](totp-qr.nomen) | Oui | Dessiner le QR code de vérification en deux étapes dans le navigateur | Aucune |
+| [search](search.nomen) | **Non** | Recherche dans le site | Moteur externe facultatif |
+| [api-code](../api-code.nomen) | **Non** | Liaison d'identifiant + connexion par code via un point de terminaison HTTP | Un point de terminaison HTTP capable d'envoyer des codes |
+| [quick-central-login](quick-central-login.nomen) | Pas dans le paquet | Connexion sans consentement pour les applications propriétaires | Noyau ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | Pas dans le paquet | Barre d'avis sur la page de connexion | Noyau ≥ 1.5.0 |
 
 ## Installer un plugin absent du paquet
 

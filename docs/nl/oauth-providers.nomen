@@ -26,7 +26,7 @@ Beheer → 'Inlogmethoden' → Nieuw:
 }
 ::end
 
-Betekenis van de velden: zie {link:integrate/oauth-provider.md|een externe identiteitsprovider aansluiten}.
+Betekenis van de velden: zie {link:integrate/oauth-provider.nomen|een externe identiteitsprovider aansluiten}.
 
 {b}De callback-URL is vast{/b}: {code}https://你的站点/auth/<slug>/callback{/code}; het beheerformulier toont hem in realtime, met een kopieerknop.
 Vul hem byte-voor-byte in in het beheer van de provider.

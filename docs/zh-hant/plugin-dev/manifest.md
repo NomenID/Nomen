@@ -45,7 +45,7 @@
 | `requires.php` | 陣列 | 需要的 PHP 擴充套件，缺一個就跳過，例如 `["curl", "fileinfo"]` |
 | `autoload` | 物件 | PSR-4：命名空間前綴 → 目錄，相對外掛根目錄 |
 | `boot` | 陣列 | `[類別, 方法]`，所有註冊做完之後呼叫一次 |
-| `hooks` | 物件 | 事件名稱 → 回呼，見 [鉤子](hooks.md) |
+| `hooks` | 物件 | 事件名稱 → 回呼，見 [鉤子](hooks.nomen) |
 | `nomenCode` | 物件 | 在清單裡註冊 NomenCode 標籤 / 函式 / 指令 |
 | `provides` | 物件 | 自己會觸發的鉤子 → 說明，必須以外掛 slug 加點開頭；見 [外掛自己的鉤子](hooks.md#外掛自己的鉤子) |
 | `specialPages` | 物件 | `/special/<slug>` 頁面 |
@@ -113,7 +113,7 @@
 - `access` 只有 `public` 和 `admin`。`admin` 要求已登入且是管理員，否則 302 到登入頁或 403。
 - `handler` 回傳 HTML 字串，核心把它放進特殊頁外殼（`templates/special.php`）。
 
-細節見 [頁面與路由](pages-and-routes.md)。
+細節見 [頁面與路由](pages-and-routes.nomen)。
 
 ## adminPages
 
@@ -134,7 +134,7 @@
 - `group` 是側欄分組名稱，不寫就跟核心頁面平鋪。
 - `order` 越小越靠前。
 
-細節見 [後台頁面](admin-pages.md)。
+細節見 [後台頁面](admin-pages.nomen)。
 
 ## mounts
 
@@ -190,7 +190,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ```
 
-`message` 按英文原句寫，渲染前會過 `t()`；要翻譯就把整句（包括 `{}` 語法）抄進外掛自己的 `i18n/<語言>.json`。語法見 [NomenCode](../nomencode.md)。
+`message` 按英文原句寫，渲染前會過 `t()`；要翻譯就把整句（包括 `{}` 語法）抄進外掛自己的 `i18n/<語言>.json`。語法見 [NomenCode](../nomencode.nomen)。
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - `functions`：`{references}` / `{references:參數|參數}`，回呼 `($args, $context)`。
 - `directives`：`@cite|...`，值和 `NomenCode::registerDirective()` 的選項一樣；要裸寫就寫 `"bare": true`。
 - 回呼回傳字串按純文字跳脫；回傳 `['html' => ...]` 原樣輸出。
-- 也可以在 `boot` 裡直接呼叫 `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()`， 效果一樣。語法見 [NomenCode](../nomencode.md)。
+- 也可以在 `boot` 裡直接呼叫 `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()`， 效果一樣。語法見 [NomenCode](../nomencode.nomen)。
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - 順序：遷移 → `install`（只有第一次）→ `enable`。`enable` 拿到一個參數表示是不是第一次裝。
 - `upgrade($from, $to)` 只在清單版本號變了時呼叫；`uninstall($purge)` 的 `$purge` 表示站長要求清掉本站設定。
 - 回呼拋例外時啟用 / 停用會中止，`enabled` 列表不會寫進去。
-- 細節和回滾方式見 [生命週期](lifecycle.md)。
+- 細節和回滾方式見 [生命週期](lifecycle.nomen)。
 
 ## 常見錯誤
 

@@ -49,4 +49,4 @@ Her kayıt bir sürüm bırakır; sayfanın sağ üstündeki «Geçmiş» ile ka
 
 ## Ayrıntılar
 
-Adres listesi, içe aktarma ayrıntıları, şablon ile skin arasındaki sınır, Markdown yeteneklerinin kısıtları: bkz. [Resmî Eklenti / Pages](plugins/pages.md)
+Adres listesi, içe aktarma ayrıntıları, şablon ile skin arasındaki sınır, Markdown yeteneklerinin kısıtları: bkz. [Resmî Eklenti / Pages](plugins/pages.nomen)

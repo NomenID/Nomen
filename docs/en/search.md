@@ -39,7 +39,7 @@ php bin/nomen plugins search:reindex            # 补新增
 php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ```
 
-`db` does not need an index. `--fresh` has a window (clear first, then fill); how large sites achieve zero downtime is covered in [Search backends](integrate/search-backends.md).
+`db` does not need an index. `--fresh` has a window (clear first, then fill); how large sites achieve zero downtime is covered in [Search backends](integrate/search-backends.nomen).
 
 ## API
 
@@ -51,4 +51,4 @@ Returns `total`, `engine` and `results` in `query.search` (`slug` / `title` / `s
 
 ## Details
 
-Configuration options, caching, Chinese tokenization and the rebuild window: see [Official plugin / Search](plugins/search.md) and [Search backends](integrate/search-backends.md).
+Configuration options, caching, Chinese tokenization and the rebuild window: see [Official plugin / Search](plugins/search.nomen) and [Search backends](integrate/search-backends.nomen).

@@ -75,7 +75,7 @@ Jeśli witryna łączy się z tym interfejsem za pomocą programów zewnętrznyc
 
 :: Dodawanie własnych modułów
 
-Zobacz {link:plugin-dev/api.md|Tworzenie wtyczek / API witryny}.
+Zobacz {link:plugin-dev/api.nomen|Tworzenie wtyczek / API witryny}.
 
 :: Na witrynach bez przepisywania adresów URL
 
@@ -115,7 +115,7 @@ Te dwa to małe interfejsy niezależne od {code}/nomen-api{/code}:
 ::end
 
 {code}priority{/code} ma wartość {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Zasady automatycznej aktualizacji znajdziesz w
-{link:ops/auto-update.md|Automatyczna aktualizacja}.
+{link:ops/auto-update.nomen|Automatyczna aktualizacja}.
 
 :: Pułapki
 

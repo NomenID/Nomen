@@ -138,7 +138,7 @@ Styl wtyczki ma podążać za jasnym/ciemnym trybem serwisu, nie wpisuj kolorów
 }
 ::end
 
-Drugi parametr {code}var(){/code} to wartość zapasowa, używana, gdy skórka nie definiuje tej zmiennej. Pełną tabelę zmiennych znajdziesz w {link:../skin-dev/assets.md|zasobach statycznych skórek}.
+Drugi parametr {code}var(){/code} to wartość zapasowa, używana, gdy skórka nie definiuje tej zmiennej. Pełną tabelę zmiennych znajdziesz w {link:../skin-dev/assets.nomen|zasobach statycznych skórek}.
 Kolor marki tylko jako akcent, nie na całe bloki.
 
 :: Dodawanie możliwości innym komponentom

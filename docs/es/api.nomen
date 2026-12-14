@@ -75,7 +75,7 @@ Si el sitio usa programas externos para conectarse a esta interfaz, confírmalo 
 
 :: Añadir módulos propios
 
-Consulta {link:plugin-dev/api.md|Desarrollo de plugins / API del sitio}.
+Consulta {link:plugin-dev/api.nomen|Desarrollo de plugins / API del sitio}.
 
 :: En sitios sin reescritura de URLs
 
@@ -115,7 +115,7 @@ La fuente de lanzamientos devuelve:
 ::end
 
 {code}priority{/code} es {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Las reglas de la actualización automática están en
-{link:ops/auto-update.md|Actualización automática}.
+{link:ops/auto-update.nomen|Actualización automática}.
 
 :: Escollos
 

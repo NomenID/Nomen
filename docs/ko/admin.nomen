@@ -24,7 +24,7 @@
 플러그인 페이지는 {code}adminPages{/code} 또는 {code}Admin::page(){/code} 로 등록되며, 메뉴 문구와 그룹은 플러그인이 제공합니다.
 
 메뉴는 해당 능력이 있을 때만 나타납니다(예: {code}users.manage{/code} 가 없으면 "사용자"가 보이지 않음). 하지만 실제 차단은 API 쪽에 있습니다. 각
-{code}/api/admin/*{/code} 에는 저마다 {code}can:<능력>{/code} 미들웨어가 붙어 있습니다. 자세한 내용은 {link:internals/permissions.md|권한 모델} 참조.
+{code}/api/admin/*{/code} 에는 저마다 {code}can:<능력>{/code} 미들웨어가 붙어 있습니다. 자세한 내용은 {link:internals/permissions.nomen|권한 모델} 참조.
 
 :: 권한 페이지
 
@@ -92,7 +92,7 @@
 
 심사 페이지에서 사용자가 입력한 자료, 증빙 자료, 데이터베이스와의 대조 결과, 계정의 현재 사용 가능한 요소를 볼 수 있습니다. 승인 후 일회용 링크가 발송됩니다.
 
-자세한 내용은 {link:recovery.md|계정 복구} 참조.
+자세한 내용은 {link:recovery.nomen|계정 복구} 참조.
 
 :: 맹점
 

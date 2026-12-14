@@ -21,8 +21,8 @@ Situs tetap bekerja normal. Tanpa cron, tugas tidak berjalan sesuai jadwal: site
 ## Dari mana tugas berasal
 
 - Inti: `core.tick`, sekali setiap menit, tidak melakukan apa-apa sendiri — `last_run_at`-nya adalah sinyal kesehatan cron.
-- Inti: `update.check` dipanggil setiap jam, tetapi apakah benar-benar memeriksa ditentukan oleh `config/autoupdate.php` (`interval` / `check_at`) di [Pembaruan otomatis](auto-update.md); saat sakelar admin mati, ia hanya memeriksa, tidak menginstal.
-- Plugin: mendaftarkan hook `schedule.tasks`; lihat [Referensi hook](../hooks/index.md).
+- Inti: `update.check` dipanggil setiap jam, tetapi apakah benar-benar memeriksa ditentukan oleh `config/autoupdate.php` (`interval` / `check_at`) di [Pembaruan otomatis](auto-update.nomen); saat sakelar admin mati, ia hanya memeriksa, tidak menginstal.
+- Plugin: mendaftarkan hook `schedule.tasks`; lihat [Referensi hook](../hooks/index.nomen).
 
 Id tugas mengandung titik (`pages.sitemap`); untuk id yang sama, yang didaftarkan lebih dulu yang berlaku, dan tugas inti tidak bisa disingkirkan oleh plugin.
 
@@ -48,4 +48,4 @@ Ini mencantumkan interval setiap tugas, waktu terakhir / berikutnya, jumlah kega
 
 ## Hubungan dengan antrean email
 
-Percobaan ulang email notifikasi tetap lewat proses residen `scripts/mail-drain.php` (lihat bagian «Email» di [dokumentasi instalasi](../install.md)), bukan di penjadwal ini.
+Percobaan ulang email notifikasi tetap lewat proses residen `scripts/mail-drain.php` (lihat bagian «Email» di [dokumentasi instalasi](../install.nomen)), bukan di penjadwal ini.

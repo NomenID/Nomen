@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 En el servidor, un crontab llama a {code}schedule run{/code} cada minuto. Tras configurarlo, usa {code}schedule list{/code} para ver la hora del latido;
-si no se ha ejecutado, revisa la línea que imprime. Detalles en {link:ops/schedule.md|Tareas programadas}.
+si no se ha ejecutado, revisa la línea que imprime. Detalles en {link:ops/schedule.nomen|Tareas programadas}.
 
 ::: Copia de seguridad
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 Solo se trata la base de datos. Los archivos ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, el directorio de subida) se respaldan aparte,
-ver {link:integrate/backup-restore.md|Copia de seguridad y restauración}.
+ver {link:integrate/backup-restore.nomen|Copia de seguridad y restauración}.
 
 :: Códigos de salida
 

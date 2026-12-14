@@ -112,7 +112,7 @@ curl -s https://tu-sitio.example/api/version
 {code}doctor{/code} informa de la conexión a la base de datos, los permisos de directorios, el pepper y las extensiones opcionales.
 
 Plugins como GeoIP y búsqueda necesitan dependencias adicionales (geoip2 / mmdb, un motor de búsqueda externo); sin ellas funcionan, con las funciones en vacío;
-cómo instalarlos está en {link:plugins/index.md|plugins oficiales}.
+cómo instalarlos está en {link:plugins/index.nomen|plugins oficiales}.
 
 :: 5. Instalación por línea de comandos
 
@@ -156,9 +156,9 @@ php bin/nomen plugins migrate
 curl -s https://tu-sitio.example/api/version
 ::end
 
-El sitio también puede ejecutar él mismo {link:ops/auto-update.md|autoactualización}: primero hace copia de la base y los archivos, luego sobrescribe, migra y vuelve a visitarlo.
+El sitio también puede ejecutar él mismo {link:ops/auto-update.nomen|autoactualización}: primero hace copia de la base y los archivos, luego sobrescribe, migra y vuelve a visitarlo.
 
-Los detalles de la actualización y «qué cuenta como cambio incompatible» están en {link:internals/compatibility.md|compatibilidad y actualizaciones}.
+Los detalles de la actualización y «qué cuenta como cambio incompatible» están en {link:internals/compatibility.nomen|compatibilidad y actualizaciones}.
 
 :: 7. Montar uno en local
 

@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# Зарегистрируйте собственный маршрут для отдачи файлов (когда нужны проверки прав или файлы лежат не в {code}assets/{/code}). {code}/plugin-assets/{/code} ядра отдаёт только типы из белого списка
    (css, js, изображения, шрифты, json); пути не могут выйти за пределы {code}assets/{/code}.
 
-Подробности: {link:templates-and-assets.md|Шаблоны и ресурсы}.
+Подробности: {link:templates-and-assets.nomen|Шаблоны и ресурсы}.
 
 :: Полный пример
 

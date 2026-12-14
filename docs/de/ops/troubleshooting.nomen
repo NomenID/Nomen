@@ -111,7 +111,7 @@ Sobald der Wiederherstellungsablauf durchgelaufen ist ({code}status = completed{
 
 ::# Ist {code}smtp.host{/code} leer? (Leer = es wird nichts versendet, und die {b}Seite meldet trotzdem Erfolg{/b}).
 ::# Im Fehlerprotokoll nach {code}SMTP{/code} suchen.
-::# Auf der Kommandozeile einzeln testen: {code}swaks ...{/code} (siehe {link:../integrate/smtp.md|SMTP}).
+::# Auf der Kommandozeile einzeln testen: {code}swaks ...{/code} (siehe {link:../integrate/smtp.nomen|SMTP}).
 ::# Spam-Ordner des Empfängers: SPF / DKIM / DMARC prüfen.
 
 :: Inhalt geändert, aber die Seite zeigt noch den alten Stand

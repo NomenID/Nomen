@@ -47,7 +47,7 @@ Manifest szkieletu:
 | {code}requires.php{/code} | Tablica | Wymagane rozszerzenia PHP; brak jednego pomija wtyczkę, np. {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | Obiekt | PSR-4: prefiks przestrzeni nazw → katalog, względem katalogu głównego wtyczki |
 | {code}boot{/code} | Tablica | {code}[klasa, metoda]{/code}, wywoływane raz po zakończeniu wszystkich rejestracji |
-| {code}hooks{/code} | Obiekt | Nazwa zdarzenia → funkcja zwrotna, zobacz {link:hooks.md|Hooki} |
+| {code}hooks{/code} | Obiekt | Nazwa zdarzenia → funkcja zwrotna, zobacz {link:hooks.nomen|Hooki} |
 | {code}nomenCode{/code} | Obiekt | Rejestrowanie tagów / funkcji / dyrektyw NomenCode w manifeście |
 | {code}provides{/code} | Obiekt | Hooki, które sam wywołasz → opis; muszą zaczynać się od sluga wtyczki plus kropki; zobacz {link:hooks.md#wlasne-hooki|Własne hooki} |
 | {code}specialPages{/code} | Obiekt | Strony {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@ Nie nadaje się do: zapytań do bazy, wysyłania maili, pisania logów. {code}bo
 ::* {code}access{/code} ma tylko {code}public{/code} i {code}admin{/code}. {code}admin{/code} wymaga zalogowanego administratora; w przeciwnym razie 302 na stronę logowania lub 403.
 ::* {code}handler{/code} zwraca ciąg HTML; rdzeń umieszcza go w otoczce strony specjalnej ({code}templates/special.php{/code}).
 
-Szczegóły w {link:pages-and-routes.md|Strony i trasy}.
+Szczegóły w {link:pages-and-routes.nomen|Strony i trasy}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@ Szczegóły w {link:pages-and-routes.md|Strony i trasy}.
 ::* {code}group{/code} to nazwa grupy w panelu bocznym; bez niej strona leży płasko obok stron rdzenia.
 ::* Im mniejsze {code}order{/code}, tym wcześniej się pojawia.
 
-Szczegóły w {link:admin-pages.md|Strony administracyjne}.
+Szczegóły w {link:admin-pages.nomen|Strony administracyjne}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ Opcjonalnie, kawałek NomenCode wyjaśniający, dlaczego te wtyczki są potrzebn
 }
 ::end
 
-{code}message{/code} pisze się jako angielskie zdanie źródłowe i przechodzi przez {code}t(){/code} przed renderowaniem; aby przetłumaczyć, skopiuj całe zdanie (łącznie ze składnią {code}{}{/code}) do własnego {code}i18n/<język>.json{/code} wtyczki. Składnia w {link:../nomencode.md|NomenCode}.
+{code}message{/code} pisze się jako angielskie zdanie źródłowe i przechodzi przez {code}t(){/code} przed renderowaniem; aby przetłumaczyć, skopiuj całe zdanie (łącznie ze składnią {code}{}{/code}) do własnego {code}i18n/<język>.json{/code} wtyczki. Składnia w {link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ Wtyczka może zarejestrować własną składnię NomenCode bez ruszania rdzenia.
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:arg|arg}{/code}, funkcja zwrotna {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, wartości takie jak opcje {code}NomenCode::registerDirective(){/code}; do użycia bez otoczki napisz {code}"bare": true{/code}.
 ::* Funkcja zwrotna zwracająca ciąg jest maskowana jako czysty tekst; zwrócenie {code}['html' => ...]{/code} wypisuje go bez zmian.
-::* Możesz też wywołać {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} bezpośrednio w {code}boot{/code}; efekt ten sam. Składnia w {link:../nomencode.md|NomenCode}.
+::* Możesz też wywołać {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} bezpośrednio w {code}boot{/code}; efekt ten sam. Składnia w {link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* Kolejność: migracje → {code}install{/code} (tylko za pierwszym razem) → {code}enable{/code}. {code}enable{/code} otrzymuje argument mówiący, czy to pierwsza instalacja.
 ::* {code}upgrade($from, $to){/code} jest wywoływane tylko wtedy, gdy zmieni się wersja manifestu; {code}$purge{/code} w {code}uninstall($purge){/code} oznacza, że właściciel strony poprosił o wyczyszczenie konfiguracji strony.
 ::* Wyjątek w funkcji zwrotnej przerywa włączanie / wyłączanie; lista {code}enabled{/code} nie jest zapisywana.
-::* Szczegóły i wycofanie w {link:lifecycle.md|Cykl życia}.
+::* Szczegóły i wycofanie w {link:lifecycle.nomen|Cykl życia}.
 
 :: Częste błędy
 

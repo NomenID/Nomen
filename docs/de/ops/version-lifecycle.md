@@ -18,4 +18,4 @@ Die Support-Daten werden bei der Veröffentlichung festgelegt; sie können nur v
 
 Versionen vor 1.11 werden nicht mehr unterstützt.
 
-Sicherheitsprobleme werden nur in Versionen behoben, die sich noch in der Unterstützungszeit befinden; der Meldeweg steht in [SECURITY.md](SECURITY.md). Unter „Site-Health" im Backend zeigt der Punkt „Nomen-Support", in welcher Phase sich die aktuelle Version befindet; liegt sie unter der minimal unterstützten Version, warnen auch die automatischen Updates und die Übersichtsseite.
+Sicherheitsprobleme werden nur in Versionen behoben, die sich noch in der Unterstützungszeit befinden; der Meldeweg steht in [SECURITY.md](SECURITY.nomen). Unter „Site-Health" im Backend zeigt der Punkt „Nomen-Support", in welcher Phase sich die aktuelle Version befindet; liegt sie unter der minimal unterstützten Version, warnen auch die automatischen Updates und die Übersichtsseite.

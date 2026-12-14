@@ -6,14 +6,14 @@
 
 | 插件 | 默认启用 | 干什么 | 需要额外东西 |
 | --- | --- | --- | --- |
-| [pages](pages.md) | 是 | 站内文档：在站点里写 Markdown 页面 | 无 |
-| [open-platform](open-platform.md) | 是 | 开发者门户：让别人自助建 OAuth 应用 | 无 |
-| [geoip](geoip.md) | 是 | 按 IP 查国家 / 地点 | **要自己装 geoip2 和 mmdb** |
-| [totp-qr](totp-qr.md) | 是 | 在浏览器里画两步验证二维码 | 无 |
-| [search](search.md) | **否** | 站内搜索 | 可选外部引擎 |
-| [api-code](../api-code.md) | **否** | 标识符绑定 + HTTP 接口发验证码登录 | 一个能发码的 HTTP 接口 |
-| [quick-central-login](quick-central-login.md) | 不随包 | 第一方应用免确认登录 | 核心 ≥ 1.3.2 |
-| [site-notice](site-notice.md) | 不随包 | 登录页的提示条 | 核心 ≥ 1.5.0 |
+| [pages](pages.nomen) | 是 | 站内文档：在站点里写 Markdown 页面 | 无 |
+| [open-platform](open-platform.nomen) | 是 | 开发者门户：让别人自助建 OAuth 应用 | 无 |
+| [geoip](geoip.nomen) | 是 | 按 IP 查国家 / 地点 | **要自己装 geoip2 和 mmdb** |
+| [totp-qr](totp-qr.nomen) | 是 | 在浏览器里画两步验证二维码 | 无 |
+| [search](search.nomen) | **否** | 站内搜索 | 可选外部引擎 |
+| [api-code](../api-code.nomen) | **否** | 标识符绑定 + HTTP 接口发验证码登录 | 一个能发码的 HTTP 接口 |
+| [quick-central-login](quick-central-login.nomen) | 不随包 | 第一方应用免确认登录 | 核心 ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | 不随包 | 登录页的提示条 | 核心 ≥ 1.5.0 |
 
 ## 装一个不随包的
 

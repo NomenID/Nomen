@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-Kryterium oceny kopii zapasowej to «możliwość przywrócenia», a nie «istnienie pliku». Przeprowadzaj ćwiczenie co najmniej raz w miesiącu (zob. [Kopia zapasowa i przywracanie](../integrate/backup-restore.md)).
+Kryterium oceny kopii zapasowej to «możliwość przywrócenia», a nie «istnienie pliku». Przeprowadzaj ćwiczenie co najmniej raz w miesiącu (zob. [Kopia zapasowa i przywracanie](../integrate/backup-restore.nomen)).
 
 ## Co miesiąc
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-Pełną procedurę i wyjątki znajdziesz w [Instalacja / Aktualizacja](../install.md) oraz [Zgodność i aktualizacje](../internals/compatibility.md).
+Pełną procedurę i wyjątki znajdziesz w [Instalacja / Aktualizacja](../install.nomen) oraz [Zgodność i aktualizacje](../internals/compatibility.nomen).
 
 ## Sprawy sezonowe
 

@@ -53,7 +53,7 @@ aynı adlı bir sayfa da varsa {code}/w/local-docs/index{/code} korunur. Sayfa g
 {code}sitemap{/code} varsayılan olarak açıktır; {code}sitemap_interval{/code} yeniden üretim aralığıdır (saniye, 60–86400, varsayılan 3600).
 Sayfa oluşturulduktan, değiştirildikten, silindikten veya içe aktarıldıktan sonra önbellek anahtarı değişir; bir sonraki istekte yeniden üretilir, eski sitemap kullanılmaz.
 
-Site {link:../ops/schedule.md|zamanlanmış görevler} ile yapılandırıldıysa, {code}pages.sitemap{/code} {code}sitemap_interval{/code} aralığında önceden üretilir;
+Site {link:../ops/schedule.nomen|zamanlanmış görevler} ile yapılandırıldıysa, {code}pages.sitemap{/code} {code}sitemap_interval{/code} aralığında önceden üretilir;
 cron yapılandırılmamış siteler istek anında hesaplar ve aynı süre önbelleğe alır. {code}sitemap{/code} {code}false{/code} yapıldığında {code}/w/sitemap{/code} 404 döndürür,
 çekirdeğin {code}/sitemap.xml{/code} de boş bir {code}urlset{/code} çıkarır.
 

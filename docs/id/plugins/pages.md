@@ -46,7 +46,7 @@ Di panel admin, ia berada di bawah "Konten": tiga tab "Semua / Terbit / Draf", d
 
 `sitemap` aktif secara default; `sitemap_interval` adalah interval pembuatan ulang (dalam detik, 60–86400, default 3600). Setelah halaman dibuat, diedit, dihapus, atau diimpor, kunci cache ikut berubah, sehingga permintaan berikutnya membuat ulang sitemap — yang lama tidak pernah disajikan basi.
 
-Jika situs mengonfigurasi [tugas terjadwal](../ops/schedule.md), `pages.sitemap` membuatnya lebih dulu sesuai `sitemap_interval`; situs tanpa cron menghitungnya saat diminta dan menyimpannya dalam cache dengan durasi yang sama. Menyetel `sitemap` ke `false` membuat `/w/sitemap` mengembalikan 404, dan `/sitemap.xml` dari inti juga mengeluarkan `urlset` kosong.
+Jika situs mengonfigurasi [tugas terjadwal](../ops/schedule.nomen), `pages.sitemap` membuatnya lebih dulu sesuai `sitemap_interval`; situs tanpa cron menghitungnya saat diminta dan menyimpannya dalam cache dengan durasi yang sama. Menyetel `sitemap` ke `false` membuat `/w/sitemap` mengembalikan 404, dan `/sitemap.xml` dari inti juga mengeluarkan `urlset` kosong.
 
 `/sitemap.xml` di root situs disediakan oleh inti dan merupakan indeks yang menunjuk ke sitemap dokumentasi ini; `/robots.txt` juga sudah menunjuk ke sana.
 

@@ -28,7 +28,7 @@ Karena itu skin bisa **menyatukan tampilan template plugin juga** — inilah kun
 | Kulit halaman khusus | `templates/special.php` | Halaman versi dan halaman lisensi sama-sama memakainya |
 | Empat halaman pemulihan akun | `templates/recovery*.php` | Keempatnya satu kelompok; mengubah satu berarti mengubah semuanya |
 
-Variabel apa saja yang tersedia di setiap template, lihat [Referensi template](../templates/index.md) — dokumen itu dihasilkan dari semua titik pemanggilan `Response::view()`, jadi lebih andal daripada daftar yang ditulis tangan.
+Variabel apa saja yang tersedia di setiap template, lihat [Referensi template](../templates/index.nomen) — dokumen itu dihasilkan dari semua titik pemanggilan `Response::view()`, jadi lebih andal daripada daftar yang ditulis tangan.
 
 ## Variabel diberikan oleh pemanggil
 
@@ -55,7 +55,7 @@ Layout (`layouts/`) mengurus kulit, template (`templates/`) mengurus isi. Dua ha
 
 - Hanya mengubah header dan footer → ubah layout
 - Hanya mengubah bagian dalam satu halaman → ubah template
-- Mengubah warna → ubah variabel CSS (lihat [Aset statis](assets.md))
+- Mengubah warna → ubah variabel CSS (lihat [Aset statis](assets.nomen))
 
 Kamu juga bisa menyalin seluruh HTML halaman ke template dan menyisakan `$content` saja di layout, itu tetap jalan; tetapi begitu inti memperbarui layout (misalnya menambah meta baru), kamu tertinggal. **Kalau cukup dengan mengubah layout, jangan salin template-nya.**
 

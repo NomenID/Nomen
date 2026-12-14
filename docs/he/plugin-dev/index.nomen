@@ -102,7 +102,7 @@ public static function renderStatus(): string
 
 :: 7. מה לא לעשות
 
-::* {b}אל תבצעו ALTER על טבלאות הליבה.{/b} מבנה טבלאות הליבה אינו API לתוספים ומשתנה בשדרוגים. כדי לאחסן נתונים, השתמשו בטבלאות משלכם (ראו {link:migrations.md|מיגרציות ופקודות}).
+::* {b}אל תבצעו ALTER על טבלאות הליבה.{/b} מבנה טבלאות הליבה אינו API לתוספים ומשתנה בשדרוגים. כדי לאחסן נתונים, השתמשו בטבלאות משלכם (ראו {link:migrations.nomen|מיגרציות ופקודות}).
 ::* {b}אל תכניסו את {code}vendor/{/code} לתיקיית התוסף.{/b} התקינו תלויות בשורש הפרויקט; התוסף פשוט משתמש ב-autoloader.
 ::* {b}אל תכתבו סודות, טוקנים או סיסמאות לתוך {code}ActivityLog{/code} או לגוף ההודעות.{/b} אזור הניהול וייצוא ה-CSV יוציאו את שניהם החוצה.
 ::* {b}תוספים מריצים PHP בהרשאות מלאות{/b}, השווה לקוד האתר. התקינו רק תוספים שאתם סומכים עליהם.
@@ -112,16 +112,16 @@ public static function renderStatus(): string
 ::table
 | מה תרצו לראות | עברו אל |
 | --- | --- |
-| כל שדה של {code}plugin.json{/code} | {link:manifest.md|שדות המניפסט} |
-| כתיבת תיאורים, רישום תחביר | {link:../nomencode.md|NomenCode} |
-| התחברות ושינוי התנהגות | {link:hooks.md|הוקים} |
-| הוספת דפים, נתיבים ונקודות כניסה ציבוריות | {link:pages-and-routes.md|דפים ונתיבים} |
-| הוספת דפי ניהול | {link:admin-pages.md|דפי ניהול} |
-| חיבור UI לדפי ה-front-end | {link:ui-slots.md|חריצי front-end} |
-| תבניות ומשאבים סטטיים | {link:templates-and-assets.md|תבניות ומשאבים} |
-| יצירת טבלאות, הרצת מיגרציות, רישום פקודות | {link:migrations.md|מיגרציות ופקודות} |
-| הפעלה, השבתה, הסרת התקנה, שדרוג | {link:lifecycle.md|מחזור חיים} |
-| הוספת מודולים ל-{code}/nomen-api{/code} | {link:api.md|API של האתר} |
-| תמיכה מרובת שפות | {link:i18n.md|תמיכה מרובת שפות} |
-| שחרור | {link:release.md|שחרור} |
+| כל שדה של {code}plugin.json{/code} | {link:manifest.nomen|שדות המניפסט} |
+| כתיבת תיאורים, רישום תחביר | {link:../nomencode.nomen|NomenCode} |
+| התחברות ושינוי התנהגות | {link:hooks.nomen|הוקים} |
+| הוספת דפים, נתיבים ונקודות כניסה ציבוריות | {link:pages-and-routes.nomen|דפים ונתיבים} |
+| הוספת דפי ניהול | {link:admin-pages.nomen|דפי ניהול} |
+| חיבור UI לדפי ה-front-end | {link:ui-slots.nomen|חריצי front-end} |
+| תבניות ומשאבים סטטיים | {link:templates-and-assets.nomen|תבניות ומשאבים} |
+| יצירת טבלאות, הרצת מיגרציות, רישום פקודות | {link:migrations.nomen|מיגרציות ופקודות} |
+| הפעלה, השבתה, הסרת התקנה, שדרוג | {link:lifecycle.nomen|מחזור חיים} |
+| הוספת מודולים ל-{code}/nomen-api{/code} | {link:api.nomen|API של האתר} |
+| תמיכה מרובת שפות | {link:i18n.nomen|תמיכה מרובת שפות} |
+| שחרור | {link:release.nomen|שחרור} |
 ::end

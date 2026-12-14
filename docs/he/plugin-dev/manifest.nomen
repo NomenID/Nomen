@@ -47,7 +47,7 @@
 | {code}requires.php{/code} | מערך | הרחבות PHP נדרשות; אם חסרה אחת, נדלג, למשל {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | אובייקט | PSR-4: קידומת מרחב שמות ← תיקייה, יחסית לשורש התוסף |
 | {code}boot{/code} | מערך | {code}[מחלקה, מתודה]{/code}, נקרא פעם אחת אחרי כל ההרשמות |
-| {code}hooks{/code} | אובייקט | שם אירוע ← קריאה חוזרת, ראו {link:hooks.md|הוקים} |
+| {code}hooks{/code} | אובייקט | שם אירוע ← קריאה חוזרת, ראו {link:hooks.nomen|הוקים} |
 | {code}nomenCode{/code} | אובייקט | הרשמת תגיות / פונקציות / פקודות NomenCode במניפסט |
 | {code}provides{/code} | אובייקט | הוקים שאתם תפעילו ← תיאור; חייבים להתחיל ב-slug של התוסף פלוס נקודה; ראו {link:hooks.md#הוקים-משלכם|הוקים משלכם} |
 | {code}specialPages{/code} | אובייקט | דפים {code}/special/<slug>{/code} |
@@ -116,7 +116,7 @@
 ::* {code}access{/code} מקבל רק {code}public{/code} ו-{code}admin{/code}. {code}admin{/code} דורש מנהל מחובר; אחרת 302 לדף ההתחברות או 403.
 ::* {code}handler{/code} מחזיר מחרוזת HTML; הליבה מכניסה אותה למעטפת הדף המיוחד ({code}templates/special.php{/code}).
 
-פרטים ב-{link:pages-and-routes.md|דפים ונתיבים}.
+פרטים ב-{link:pages-and-routes.nomen|דפים ונתיבים}.
 
 :: adminPages
 
@@ -137,7 +137,7 @@
 ::* {code}group{/code} הוא שם הקבוצה בסרגל הצד; בלי זה הדף נשאר שטוח לצד דפי הליבה.
 ::* ככל ש-{code}order{/code} קטן יותר, כך הוא מופיע מוקדם יותר.
 
-פרטים ב-{link:admin-pages.md|דפי ניהול}.
+פרטים ב-{link:admin-pages.nomen|דפי ניהול}.
 
 :: mounts
 
@@ -193,7 +193,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ::end
 
-{code}message{/code} נכתב כמשפט מקור באנגלית ועובר דרך {code}t(){/code} לפני הרינדור; כדי לתרגם, העתיקו את כל המשפט (כולל התחביר {code}{}{/code}) אל {code}i18n/<שפה>.json{/code} של התוסף עצמו. התחביר ב-{link:../nomencode.md|NomenCode}.
+{code}message{/code} נכתב כמשפט מקור באנגלית ועובר דרך {code}t(){/code} לפני הרינדור; כדי לתרגם, העתיקו את כל המשפט (כולל התחביר {code}{}{/code}) אל {code}i18n/<שפה>.json{/code} של התוסף עצמו. התחביר ב-{link:../nomencode.nomen|NomenCode}.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:ארגומנט|ארגומנט}{/code}, קריאה חוזרת {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, ערכים כמו באפשרויות של {code}NomenCode::registerDirective(){/code}; לשימוש חשוף כתבו {code}"bare": true{/code}.
 ::* קריאה חוזרת שמחזירה מחרוזת עוברת escape כטקסט פשוט; החזרת {code}['html' => ...]{/code} מוצאת כפי שהיא.
-::* אפשר גם לקרוא ל-{code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} ישירות ב-{code}boot{/code}; אותה תוצאה. התחביר ב-{link:../nomencode.md|NomenCode}.
+::* אפשר גם לקרוא ל-{code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} ישירות ב-{code}boot{/code}; אותה תוצאה. התחביר ב-{link:../nomencode.nomen|NomenCode}.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* סדר: מיגרציות ← {code}install{/code} (רק בפעם הראשונה) ← {code}enable{/code}. {code}enable{/code} מקבל ארגומנט שאומר אם זו ההתקנה הראשונה.
 ::* {code}upgrade($from, $to){/code} נקרא רק כשגרסת המניפסט השתנתה; ה-{code}$purge{/code} של {code}uninstall($purge){/code} אומר שבעל האתר ביקש לנקות את הגדרות האתר.
 ::* חריגה בקריאה חוזרת עוצרת את ההפעלה / ההשבתה; רשימת {code}enabled{/code} לא נכתבת.
-::* פרטים וגלגול לאחור ב-{link:lifecycle.md|מחזור חיים}.
+::* פרטים וגלגול לאחור ב-{link:lifecycle.nomen|מחזור חיים}.
 
 :: טעויות נפוצות
 

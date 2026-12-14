@@ -101,7 +101,7 @@ Chạy xong quy trình sửa chữa (`status = completed`) thì được gỡ. N
 
 1. `smtp.host` có đang để trống không (trống = không gửi thư, mà **trang vẫn báo thành công**).
 1. Tìm `SMTP` trong nhật ký lỗi.
-1. Thử riêng bằng dòng lệnh: `swaks ...` (xem [SMTP](../integrate/smtp.md)).
+1. Thử riêng bằng dòng lệnh: `swaks ...` (xem [SMTP](../integrate/smtp.nomen)).
 1. Hộp thư rác phía người nhận: kiểm tra SPF / DKIM / DMARC.
 
 ## Đã sửa nội dung nhưng trang vẫn hiện bản cũ

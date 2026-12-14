@@ -42,7 +42,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ::end
 
 {code}db{/code} không cần xây chỉ mục. {code}--fresh{/code} có cửa sổ thời gian (xóa trước rồi mới điền); cách trang lớn đạt gián đoạn bằng không, xem
-{link:integrate/search-backends.md|Backend tìm kiếm}.
+{link:integrate/search-backends.nomen|Backend tìm kiếm}.
 
 :: Giao diện
 
@@ -54,5 +54,5 @@ Trả về {code}total{/code}, {code}engine{/code}, {code}results{/code} từ {c
 
 :: Chi tiết
 
-Mục cấu hình, bộ đệm, tách từ tiếng Trung, cửa sổ xây lại: xem {link:plugins/search.md|Plugin chính thức / Search} và
-{link:integrate/search-backends.md|Backend tìm kiếm}.
+Mục cấu hình, bộ đệm, tách từ tiếng Trung, cửa sổ xây lại: xem {link:plugins/search.nomen|Plugin chính thức / Search} và
+{link:integrate/search-backends.nomen|Backend tìm kiếm}.

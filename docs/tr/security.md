@@ -1,6 +1,6 @@
 <h1>Güvenlik politikası</h1>
 
-Bu sayfa, «fabrika ayarlarındaki hangi öğeler güvenlikle ilgili — onlara dokunmayın» konusunu ele alır. Dağıtım düzeyindeki konular (nginx, izinler, yedekleme) şurada: [ters vekil (reverse proxy)](integrate/reverse-proxy.md) ve [yedekleme ve geri yükleme](integrate/backup-restore.md)
+Bu sayfa, «fabrika ayarlarındaki hangi öğeler güvenlikle ilgili — onlara dokunmayın» konusunu ele alır. Dağıtım düzeyindeki konular (nginx, izinler, yedekleme) şurada: [ters vekil (reverse proxy)](integrate/reverse-proxy.nomen) ve [yedekleme ve geri yükleme](integrate/backup-restore.nomen)
 
 ## Parola karması
 

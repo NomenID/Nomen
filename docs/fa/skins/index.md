@@ -4,8 +4,8 @@
 
 | پوسته | نقش | نصب |
 | --- | --- | --- |
-| [nomen-2026](nomen-2026.md) | پوسته پیش‌فرض: پس‌زمینه ستاره‌ای، صفحات احراز هویت کارتی | همراه با بسته |
-| [nomen-ssr](nomen-ssr.md) | سبک: بدون ستاره، خروجی PHP خالص، مطالعه در ستون باریک | نصب دستی |
+| [nomen-2026](nomen-2026.nomen) | پوسته پیش‌فرض: پس‌زمینه ستاره‌ای، صفحات احراز هویت کارتی | همراه با بسته |
+| [nomen-ssr](nomen-ssr.nomen) | سبک: بدون ستاره، خروجی PHP خالص، مطالعه در ستون باریک | نصب دستی |
 
 نصب `nomen-ssr`: در `skins/nomen-ssr/` کلون کنید، سپس `nomen-ssr` را به `enabled` در `config/skins.php` اضافه کنید.
 
@@ -40,4 +40,4 @@ i18n/                   皮肤特有词条
 
 ## نوشتن پوسته اختصاصی
 
-به [نوشتن یک پوسته](../skin-dev/index.md) و مخزن اسکلت مراجعه کنید [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).
+به [نوشتن یک پوسته](../skin-dev/index.nomen) و مخزن اسکلت مراجعه کنید [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).

@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# Zarejestruj własną trasę do serwowania plików (gdy potrzebne są kontrole uprawnień albo pliki nie leżą w {code}assets/{/code}). {code}/plugin-assets/{/code} rdzenia serwuje tylko typy z białej listy
    (css, js, obrazy, czcionki, json); ścieżka nie może wydostać się poza {code}assets/{/code}.
 
-Szczegóły: {link:templates-and-assets.md|Szablony i zasoby}.
+Szczegóły: {link:templates-and-assets.nomen|Szablony i zasoby}.
 
 :: Kompletny przykład
 

@@ -25,7 +25,7 @@ Zonder de Pages-plugin vindt het niks (het zoekt in de tabel `pages`).
 }
 ```
 
-De volledige configuratie voor het overstappen op een externe engine staat in [zoekbackends](../integrate/search-backends.md).
+De volledige configuratie voor het overstappen op een externe engine staat in [zoekbackends](../integrate/search-backends.nomen).
 
 ## Routes die het opent
 
@@ -63,7 +63,7 @@ Resultaten worden voor `cache_ttl` seconden gecached op basis van « engine + tr
 
 - **Concepten komen niet in de index**. Er worden alleen `published` pagina's ingevoerd, dus het is normaal dat net geschreven content niet gevonden wordt.
 - **Chinese woordsegmentatie**: de database-engine is `LIKE` en matcht Chinees letterlijk, zonder dat segmentatie nodig is; bij Meilisearch moet je voor Chinees de juiste tokenizer kiezen, anders wordt het resultaat juist slechter.
-- **`--fresh` heeft een gat**: eerst wordt geleegd, dan gevuld; in die periode is de zoekopdracht leeg. Grote sites die nul onderbreking willen, moeten `--fresh` niet gebruiken; zie de index-omwisselingsmethode in [zoekbackends](../integrate/search-backends.md).
+- **`--fresh` heeft een gat**: eerst wordt geleegd, dan gevuld; in die periode is de zoekopdracht leeg. Grote sites die nul onderbreking willen, moeten `--fresh` niet gebruiken; zie de index-omwisselingsmethode in [zoekbackends](../integrate/search-backends.nomen).
 - **De zoekpagina moet je zelf in de navigatie zetten**. De plugin voegt geen vermelding toe aan de hoofdnavigatie; voeg er een toe met de `nav.items`-hook, of laat hem gewoon weg uit het beheermenu.
 
 ## Checklist

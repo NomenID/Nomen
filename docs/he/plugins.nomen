@@ -25,14 +25,14 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::* לא מצורפים: {code}quick-central-login{/code}, {code}site-notice{/code} — שכפל אותם בעצמך.
 ::* כל אחד הוא מאגר עצמאי, ברישיון Apache-2.0, ואינו קשור לקצב הגרסאות של הליבה.
 
-הרשימה נמצאת ב־{link:plugins/index.md|תוספים רשמיים}.
+הרשימה נמצאת ב־{link:plugins/index.nomen|תוספים רשמיים}.
 
 :: הליבה נשארת גנרית
 
 הליבה של Nomen מכילה רק מה שכל האתרים צריכים. תהליכים, עמודים, שיטות התחברות ורכיבי אימות ייחודיים לאתר מסוים צריכים להיבנות כתוסף,
 ולא על ידי שינוי הליבה — אחרת אותו אתר יצטרך לתחזק פורק בכל שדרוג. גם אתרי צד ראשון פועלים לפי הכלל הזה: הליבה היא תלות במעלה הזרם,
 וההתאמות של האתר שוכנות ב־{code}plugins/{/code}. נקודות ההרחבה של החזית לעמודי התחברות / הרשמה / אימות דו־שלבי מפורטות ב־
-{link:plugin-dev/ui-slots.md|חריצי החזית}.
+{link:plugin-dev/ui-slots.nomen|חריצי החזית}.
 
 :: היכן מניחים את קובץ התצורה
 
@@ -51,19 +51,19 @@ php bin/nomen plugins list          # 看装了哪些、加载成功没
 ::table
 | נושא | תיעוד |
 | --- | --- |
-| תיקייה, מניפסט, שינוי ראשון | {link:plugin-dev/index.md|כתיבת תוסף} |
-| כל שדה במניפסט | {link:plugin-dev/manifest.md|שדות המניפסט} |
-| הוקס | {link:plugin-dev/hooks.md|הוקס} |
-| עמודים ונתיבים | {link:plugin-dev/pages-and-routes.md|עמודים ונתיבים} |
-| עמודי ניהול | {link:plugin-dev/admin-pages.md|עמודי ניהול} |
-| תבניות ומשאבים | {link:plugin-dev/templates-and-assets.md|תבניות ומשאבים} |
-| טבלאות ופקודות | {link:plugin-dev/migrations.md|מיגרציות ופקודות} |
-| API של האתר | {link:plugin-dev/api.md|API של האתר} |
-| רב־לשוני | {link:plugin-dev/i18n.md|רב־לשוני} |
-| פרסום | {link:plugin-dev/release.md|פרסום תוסף} |
+| תיקייה, מניפסט, שינוי ראשון | {link:plugin-dev/index.nomen|כתיבת תוסף} |
+| כל שדה במניפסט | {link:plugin-dev/manifest.nomen|שדות המניפסט} |
+| הוקס | {link:plugin-dev/hooks.nomen|הוקס} |
+| עמודים ונתיבים | {link:plugin-dev/pages-and-routes.nomen|עמודים ונתיבים} |
+| עמודי ניהול | {link:plugin-dev/admin-pages.nomen|עמודי ניהול} |
+| תבניות ומשאבים | {link:plugin-dev/templates-and-assets.nomen|תבניות ומשאבים} |
+| טבלאות ופקודות | {link:plugin-dev/migrations.nomen|מיגרציות ופקודות} |
+| API של האתר | {link:plugin-dev/api.nomen|API של האתר} |
+| רב־לשוני | {link:plugin-dev/i18n.nomen|רב־לשוני} |
+| פרסום | {link:plugin-dev/release.nomen|פרסום תוסף} |
 ::end
 
-הרשימה המלאה של ההוקס נמצאת ב־{link:hooks/index.md|המדריך להוקס} (המסמך הזה נוצר אוטומטית; CI ייתן שגיאה אם מוחקים הוק מהקוד והתיעוד לא מתעדכן).
+הרשימה המלאה של ההוקס נמצאת ב־{link:hooks/index.nomen|המדריך להוקס} (המסמך הזה נוצר אוטומטית; CI ייתן שגיאה אם מוחקים הוק מהקוד והתיעוד לא מתעדכן).
 
 :: דברים שאסור לעשות
 

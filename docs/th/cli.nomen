@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 บนเซิร์ฟเวอร์ crontab เรียก {code}schedule run{/code} ทุกนาที หลังตั้งค่าแล้วใช้ {code}schedule list{/code} ดูเวลาสัญญาณชีพ
-ถ้าไม่ทำงานให้ตรวจตามบรรทัดที่มันพิมพ์ รายละเอียดใน{link:ops/schedule.md|งานตามกำหนดเวลา}
+ถ้าไม่ทำงานให้ตรวจตามบรรทัดที่มันพิมพ์ รายละเอียดใน{link:ops/schedule.nomen|งานตามกำหนดเวลา}
 
 ::: การสำรองข้อมูล
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 จัดการเฉพาะฐานข้อมูล ไฟล์ ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, ไดเรกทอรีอัปโหลด) ต้องสำรองแยกต่างหาก
-ดู {link:integrate/backup-restore.md|การสำรองข้อมูลและการกู้คืน}
+ดู {link:integrate/backup-restore.nomen|การสำรองข้อมูลและการกู้คืน}
 
 :: รหัสออก
 

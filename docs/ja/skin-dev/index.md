@@ -73,7 +73,7 @@ return [
 }
 ```
 
-変数名はコアの `public/css/style.css` のものを基準にします（`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` など。完全なリストは [静的リソース](assets.md) にあります）。**コアの CSS ファイルは変更しないでください**。それはすべてのスキンが共有しています。
+変数名はコアの `public/css/style.css` のものを基準にします（`--color-bg` / `--color-bg-secondary` / `--color-text` / `--color-border` / `--color-primary` など。完全なリストは [静的リソース](assets.nomen) にあります）。**コアの CSS ファイルは変更しないでください**。それはすべてのスキンが共有しています。
 
 ## 5. 検証
 
@@ -87,7 +87,7 @@ return [
 
 | 見たいもの | どこへ |
 | --- | --- |
-| レイアウトでどのフックを呼ぶべきか、どの変数があるか | [レイアウト](layouts.md) |
-| テンプレート上書きの検索順序 | [テンプレートの上書き](templates.md) |
-| CSS / JS をどこに置くか、リソースURLの生成方法 | [静的リソース](assets.md) |
-| リリースと有効化のルール | [リリース](release.md) |
+| レイアウトでどのフックを呼ぶべきか、どの変数があるか | [レイアウト](layouts.nomen) |
+| テンプレート上書きの検索順序 | [テンプレートの上書き](templates.nomen) |
+| CSS / JS をどこに置くか、リソースURLの生成方法 | [静的リソース](assets.nomen) |
+| リリースと有効化のルール | [リリース](release.nomen) |

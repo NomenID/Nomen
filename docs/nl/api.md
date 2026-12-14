@@ -68,7 +68,7 @@ Als de site met externe programma's op deze interface aansluit, overleg dan eers
 
 ## Zelf modules toevoegen
 
-Zie [Plug-inontwikkeling / Site-API](plugin-dev/api.md).
+Zie [Plug-inontwikkeling / Site-API](plugin-dev/api.nomen).
 
 ## Op sites zonder URL-herschrijving
 
@@ -105,7 +105,7 @@ De releasebron retourneert:
 }
 ```
 
-`priority` is `security` / `critical` / `normal` / `feature`. De regels voor automatische updates vind je in [Automatische updates](ops/auto-update.md).
+`priority` is `security` / `critical` / `normal` / `feature`. De regels voor automatische updates vind je in [Automatische updates](ops/auto-update.nomen).
 
 ## Valkuilen
 

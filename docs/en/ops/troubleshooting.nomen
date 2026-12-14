@@ -109,7 +109,7 @@ Once the fix flow finishes ({code}status = completed{/code}) it's lifted. If it'
 
 ::# Is {code}smtp.host{/code} empty (empty = nothing is sent, and {b}the page still says success{/b}).
 ::# Search the error log for {code}SMTP{/code}.
-::# Try it alone from the command line: {code}swaks ...{/code} (see {link:../integrate/smtp.md|SMTP}).
+::# Try it alone from the command line: {code}swaks ...{/code} (see {link:../integrate/smtp.nomen|SMTP}).
 ::# Check the recipient's spam folder: look at SPF / DKIM / DMARC.
 
 :: Changed something but the page is still old

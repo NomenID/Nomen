@@ -45,7 +45,7 @@ Het manifest van de skeleton:
 | `requires.php` | Array | Benodigde PHP-extensies; ontbreekt er een, dan wordt overgeslagen, bijv. `["curl", "fileinfo"]` |
 | `autoload` | Object | PSR-4: naamruimtevoorvoegsel → map, relatief ten opzichte van de plug-inroot |
 | `boot` | Array | `[klasse, methode]`, wordt één keer aangeroepen nadat alle registraties zijn gedaan |
-| `hooks` | Object | Gebeurtenisnaam → callback, zie [Hooks](hooks.md) |
+| `hooks` | Object | Gebeurtenisnaam → callback, zie [Hooks](hooks.nomen) |
 | `nomenCode` | Object | NomenCode-tags / -functies / -directives in het manifest registreren |
 | `provides` | Object | Hooks die je zelf afvuurt → beschrijving; moeten beginnen met de plug-inslug plus een punt; zie [Je eigen hooks](hooks.md#je-eigen-hooks) |
 | `specialPages` | Object | `/special/<slug>`-pagina's |
@@ -113,7 +113,7 @@ Niet geschikt voor: database-query's, e-mail sturen, logs schrijven. `boot` word
 - `access` kent alleen `public` en `admin`. `admin` vereist een aangemelde beheerder; anders 302 naar de aanmeldingspagina of 403.
 - `handler` geeft een HTML-string terug; de kern plaatst die in de omhulling van de speciale pagina (`templates/special.php`).
 
-Details in [Pagina's en routes](pages-and-routes.md).
+Details in [Pagina's en routes](pages-and-routes.nomen).
 
 ## adminPages
 
@@ -134,7 +134,7 @@ Details in [Pagina's en routes](pages-and-routes.md).
 - `group` is de naam van de zijbalkgroep; zonder blijft de pagina plat naast de kernpagina's.
 - Hoe kleiner `order`, hoe eerder het verschijnt.
 
-Details in [Beheerpagina's](admin-pages.md).
+Details in [Beheerpagina's](admin-pages.nomen).
 
 ## mounts
 
@@ -190,7 +190,7 @@ Optioneel, een stuk NomenCode dat uitlegt waarom deze plug-ins nodig zijn. De pa
 }
 ```
 
-`message` wordt als Engelse bronzin geschreven en gaat vóór de rendering door `t()`; om te vertalen, kopieer je de hele zin (inclusief de `{}`-syntax) naar het eigen `i18n/<taal>.json` van het plug-in. De syntax staat in [NomenCode](../nomencode.md).
+`message` wordt als Engelse bronzin geschreven en gaat vóór de rendering door `t()`; om te vertalen, kopieer je de hele zin (inclusief de `{}`-syntax) naar het eigen `i18n/<taal>.json` van het plug-in. De syntax staat in [NomenCode](../nomencode.nomen).
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ Een plug-in kan zijn eigen NomenCode-syntax registreren zonder de kern aan te ra
 - `functions`: `{references}` / `{references:arg|arg}`, callback `($args, $context)`.
 - `directives`: `@cite|...`, waarden gelijk aan de opties van `NomenCode::registerDirective()`; voor kale toepassing schrijf je `"bare": true`.
 - Een callback die een string teruggeeft, wordt als platte tekst ge-escaped; `['html' => ...]` teruggeven voert het ongewijzigd uit.
-- Je kunt `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` ook direct in `boot` aanroepen;zelfde effect. De syntax staat in [NomenCode](../nomencode.md).
+- Je kunt `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` ook direct in `boot` aanroepen;zelfde effect. De syntax staat in [NomenCode](../nomencode.nomen).
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - Volgorde: migraties → `install` (alleen de eerste keer) → `enable`. `enable` ontvangt een argument dat zegt of het de eerste installatie is.
 - `upgrade($from, $to)` wordt alleen aangeroepen wanneer de manifestversie is gewijzigd; de `$purge` van `uninstall($purge)` betekent dat de site-eigenaar vroeg om de siteconfiguratie te wissen.
 - Een uitzondering in een callback breekt de inschakeling / uitschakeling af; de `enabled`-lijst wordt niet geschreven.
-- Details en rollback in [Levenscyclus](lifecycle.md).
+- Details en rollback in [Levenscyclus](lifecycle.nomen).
 
 ## Veelvoorkomende fouten
 

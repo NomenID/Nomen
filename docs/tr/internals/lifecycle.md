@@ -81,7 +81,7 @@ Eklenti rotaları önce kaydedilir; ancak çekirdek daha sonra kaydolurken **ayn
 | `admin.*` | `/api/admin/*` veri döndürmeden önce |
 | `meta.tags` | head içindeki meta birleştirildikten sonra |
 
-Tam liste için [hook referansına](../hooks/index.md) bakın.
+Tam liste için [hook referansına](../hooks/index.nomen) bakın.
 
 ## Sorun giderme sırası
 

@@ -80,7 +80,7 @@ Los colores se ajustan desde las variables CSS, no color a color:
 ::end
 
 Los nombres de variables siguen los del núcleo en {code}public/css/style.css{/code} ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code}, etc.; la lista completa está en {link:assets.md|Recursos estáticos}). {b}No modifiques los archivos CSS del núcleo{/b}; los comparten todos los skins.
+{code}--color-border{/code} / {code}--color-primary{/code}, etc.; la lista completa está en {link:assets.nomen|Recursos estáticos}). {b}No modifiques los archivos CSS del núcleo{/b}; los comparten todos los skins.
 
 :: 5. Verificación
 
@@ -95,8 +95,8 @@ Los nombres de variables siguen los del núcleo en {code}public/css/style.css{/c
 ::table
 | Qué quieres ver | Dónde |
 | --- | --- |
-| Qué hooks ajustar en los layouts, qué variables existen | {link:layouts.md|Layouts} |
-| El orden de búsqueda al sobrescribir plantillas | {link:templates.md|Sobrescritura de plantillas} |
-| Dónde van CSS / JS, cómo se generan las URLs de recursos | {link:assets.md|Recursos estáticos} |
-| Las reglas de lanzamiento y activación | {link:release.md|Lanzamiento} |
+| Qué hooks ajustar en los layouts, qué variables existen | {link:layouts.nomen|Layouts} |
+| El orden de búsqueda al sobrescribir plantillas | {link:templates.nomen|Sobrescritura de plantillas} |
+| Dónde van CSS / JS, cómo se generan las URLs de recursos | {link:assets.nomen|Recursos estáticos} |
+| Las reglas de lanzamiento y activación | {link:release.nomen|Lanzamiento} |
 ::end

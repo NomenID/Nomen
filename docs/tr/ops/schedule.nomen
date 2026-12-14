@@ -24,9 +24,9 @@ panelden "Hemen Çalıştır" ile başlatmak zorundadır. Cron eksikliği işlev
 :: Görevler nereden gelir
 
 ::* Çekirdek: {code}core.tick{/code}, dakikada bir, kendisi hiçbir şey yapmaz — onun {code}last_run_at{/code} değeri cron'un sağlık sinyalidir.
-::* Çekirdek: {code}update.check{/code}, saatte bir çağrılır ama gerçekten kontrol edip etmeyeceğine {link:auto-update.md|otomatik güncelleme} ve
+::* Çekirdek: {code}update.check{/code}, saatte bir çağrılır ama gerçekten kontrol edip etmeyeceğine {link:auto-update.nomen|otomatik güncelleme} ve
   {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) ayarları karar verir; paneldeki anahtar kapalıyken sadece kontrol eder, kurmaz.
-::* Eklentiler: {code}schedule.tasks{/code} kancasını kaydeder, bkz. {link:../hooks/index.md|kanca referansı}.
+::* Eklentiler: {code}schedule.tasks{/code} kancasını kaydeder, bkz. {link:../hooks/index.nomen|kanca referansı}.
 
 Görev kimlikleri nokta içerir ({code}pages.sitemap{/code}); aynı kimlik için önce kaydedilen görev geçerli olur ve çekirdeğinki eklenti tarafından ezilemez.
 
@@ -55,5 +55,5 @@ satırın tamamı silinirse bir sonraki heartbeat'te yeniden oluşturulur ve "he
 
 :: E-posta kuyruğuyla ilişkisi
 
-Bildirim e-postalarının toplu gönderimi hâlâ {code}scripts/mail-drain.php{/code} sürekli sürecine aittir (bkz. {link:../install.md|kurulum belgesi} "E-posta" bölümü),
+Bildirim e-postalarının toplu gönderimi hâlâ {code}scripts/mail-drain.php{/code} sürekli sürecine aittir (bkz. {link:../install.nomen|kurulum belgesi} "E-posta" bölümü),
 bu zamanlayıcının kapsamında değildir.

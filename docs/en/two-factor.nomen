@@ -77,7 +77,7 @@ curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "
 ::* Each code works once; {code}used_at{/code} is written when used.
 ::* Both generating and deleting require entering the password; in account recovery mode this is skipped (the old password is exactly the problem).
 
-Recovery codes are{b}only a second factor for sign-in{/b}, not account recovery. When an account is completely unreachable, use {link:recovery.md|Account recovery}.
+Recovery codes are{b}only a second factor for sign-in{/b}, not account recovery. When an account is completely unreachable, use {link:recovery.nomen|Account recovery}.
 
 :: Pending sessions
 

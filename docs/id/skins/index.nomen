@@ -5,8 +5,8 @@ Semuanya repositori independen berlisensi Apache-2.0. {code}nomen-2026{/code} di
 ::table
 | Skin | Peran | Instalasi |
 | --- | --- | --- |
-| {link:nomen-2026.md|nomen-2026} | Skin bawaan: latar langit berbintang, halaman autentikasi bergaya kartu | Disertakan dalam paket |
-| {link:nomen-ssr.md|nomen-ssr} | Ringan: tanpa langit berbintang, output PHP murni, membaca dengan kolom sempit | Instalasi manual |
+| {link:nomen-2026.nomen|nomen-2026} | Skin bawaan: latar langit berbintang, halaman autentikasi bergaya kartu | Disertakan dalam paket |
+| {link:nomen-ssr.nomen|nomen-ssr} | Ringan: tanpa langit berbintang, output PHP murni, membaca dengan kolom sempit | Instalasi manual |
 ::end
 
 Memasang {code}nomen-ssr{/code}: clone ke {code}skins/nomen-ssr/{/code}, lalu tambahkan {code}nomen-ssr{/code} ke {code}enabled{/code} di {code}config/skins.php{/code}.
@@ -42,5 +42,5 @@ Semua gaya memakai ulang {code}public/css/style.css{/code} milik inti; skin itu 
 
 :: Membuat skin sendiri
 
-Lihat {link:../skin-dev/index.md|Menulis skin} dan repositori kerangka
+Lihat {link:../skin-dev/index.nomen|Menulis skin} dan repositori kerangka
 {url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

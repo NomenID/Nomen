@@ -28,7 +28,7 @@ Quindi lo skin può **uniformare l'aspetto anche dei template dei plugin** — �
 | Guscio delle pagine speciali | `templates/special.php` | Lo usano la pagina delle versioni e la pagina della licenza |
 | Le quattro pagine di recupero account | `templates/recovery*.php` | Le quattro formano un gruppo; se ne cambi una, cambiale tutte |
 
-Quali variabili sono disponibili in ogni template, lo vedi nella [Riferimento dei template](../templates/index.md) — è generata da tutti i punti di chiamata di `Response::view()`, quindi è più affidabile di un elenco scritto a mano.
+Quali variabili sono disponibili in ogni template, lo vedi nella [Riferimento dei template](../templates/index.nomen) — è generata da tutti i punti di chiamata di `Response::view()`, quindi è più affidabile di un elenco scritto a mano.
 
 ## Le variabili le fornisce il chiamante
 
@@ -55,7 +55,7 @@ Il layout (`layouts/`) si occupa del guscio, il template (`templates/`) del cont
 
 - Cambiare solo intestazione e piè di pagina → tocca il layout
 - Cambiare solo l'interno di una pagina → tocca il template
-- Cambiare i colori → tocca le variabili CSS (vedi [Risorse statiche](assets.md))
+- Cambiare i colori → tocca le variabili CSS (vedi [Risorse statiche](assets.nomen))
 
 Puoi anche copiare tutto l'HTML della pagina nel template e lasciare nel layout solo `$content`, e funziona; ma allora, quando il nucleo aggiorna il layout (per esempio aggiunge un nuovo meta), resti indietro. **Se puoi limitarti a modificare il layout, non copiare il template.**
 

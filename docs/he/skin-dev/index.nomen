@@ -80,7 +80,7 @@ return [
 ::end
 
 שמות המשתנים צריכים להתאים לאלה שב־{code}public/css/style.css{/code} של הליבה ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
-{code}--color-border{/code} / {code}--color-primary{/code} וכו'; הרשימה המלאה נמצאת ב־{link:assets.md|משאבים סטטיים}). {b}אל תשנה קבצי CSS של הליבה{/b}; כולם משותפים לכל הסקינים.
+{code}--color-border{/code} / {code}--color-primary{/code} וכו'; הרשימה המלאה נמצאת ב־{link:assets.nomen|משאבים סטטיים}). {b}אל תשנה קבצי CSS של הליבה{/b}; כולם משותפים לכל הסקינים.
 
 :: 5. בדיקה
 
@@ -95,8 +95,8 @@ return [
 ::table
 | מה אתה רוצה לראות | לאן |
 | --- | --- |
-| אילו הוקס לקרוא בפריסות, אילו משתנים קיימים | {link:layouts.md|פריסות} |
-| סדר החיפוש לעקיפת תבניות | {link:templates.md|עקיפת תבניות} |
-| איפה שמים CSS / JS, איך נוצרות כתובות המשאבים | {link:assets.md|משאבים סטטיים} |
-| כללי פרסום הגרסה וההפעלה | {link:release.md|פרסום גרסה} |
+| אילו הוקס לקרוא בפריסות, אילו משתנים קיימים | {link:layouts.nomen|פריסות} |
+| סדר החיפוש לעקיפת תבניות | {link:templates.nomen|עקיפת תבניות} |
+| איפה שמים CSS / JS, איך נוצרות כתובות המשאבים | {link:assets.nomen|משאבים סטטיים} |
+| כללי פרסום הגרסה וההפעלה | {link:release.nomen|פרסום גרסה} |
 ::end

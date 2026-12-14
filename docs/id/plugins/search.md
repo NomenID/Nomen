@@ -25,7 +25,7 @@ Tanpa plugin Pages, ia tidak bisa menemukan apa pun (yang dicari adalah tabel `p
 }
 ```
 
-Konfigurasi lengkap untuk pindah ke mesin eksternal ada di [backend pencarian](../integrate/search-backends.md).
+Konfigurasi lengkap untuk pindah ke mesin eksternal ada di [backend pencarian](../integrate/search-backends.nomen).
 
 ## Alamat yang dibuka
 
@@ -63,7 +63,7 @@ Hasil dicache selama `cache_ttl` detik berdasarkan « mesin + kata kunci + nomor
 
 - **Draf tidak masuk indeks**. Hanya halaman `published` yang didorong masuk, jadi konten yang baru ditulis tidak ditemukan adalah hal normal.
 - **Tokenisasi bahasa Tionghoa**: mesin database adalah `LIKE` yang mencocokkan bahasa Tionghoa secara harfiah, tanpa perlu tokenisasi; untuk Meilisearch dengan bahasa Tionghoa harus memilih tokenizer yang tepat, kalau tidak hasilnya malah lebih buruk.
-- **`--fresh` punya jeda kosong**: mengosongkan dulu lalu mengisi, dan selama itu pencarian kosong. Situs besar yang butuh nol gangguan jangan pakai `--fresh`; lihat cara menukar indeks di [backend pencarian](../integrate/search-backends.md).
+- **`--fresh` punya jeda kosong**: mengosongkan dulu lalu mengisi, dan selama itu pencarian kosong. Situs besar yang butuh nol gangguan jangan pakai `--fresh`; lihat cara menukar indeks di [backend pencarian](../integrate/search-backends.nomen).
 - **Halaman pencarian harus dimasukkan ke navigasi sendiri**. Plugin tidak memasukkan entri ke navigasi utama; tambahkan dengan hook `nav.items`, atau tidak usah dimasukkan ke menu panel juga tidak apa-apa.
 
 ## Daftar periksa

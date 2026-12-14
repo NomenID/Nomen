@@ -4,8 +4,8 @@ All are independent repositories under Apache-2.0. `nomen-2026` ships with the p
 
 | Skin | Role | Installation |
 | --- | --- | --- |
-| [nomen-2026](nomen-2026.md) | Default skin: starfield background, card-style auth pages | Bundled |
-| [nomen-ssr](nomen-ssr.md) | Lightweight: no starfield, pure PHP output, narrow-column reading | Manual |
+| [nomen-2026](nomen-2026.nomen) | Default skin: starfield background, card-style auth pages | Bundled |
+| [nomen-ssr](nomen-ssr.nomen) | Lightweight: no starfield, pure PHP output, narrow-column reading | Manual |
 
 Installing `nomen-ssr`: clone it into `skins/nomen-ssr/`, then add `nomen-ssr` to `enabled` in `config/skins.php`.
 
@@ -40,4 +40,4 @@ Both reuse the core's `public/css/style.css`; the skins ship no CSS files of the
 
 ## Writing your own
 
-See [Writing a skin](../skin-dev/index.md) and the skeleton repository [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).
+See [Writing a skin](../skin-dev/index.nomen) and the skeleton repository [NomenID/skin-skeleton](https://github.com/NomenID/skin-skeleton).

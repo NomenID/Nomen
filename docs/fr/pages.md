@@ -49,4 +49,4 @@ Deux tables créées par le plugin lui-même (`CREATE TABLE IF NOT EXISTS`, aucu
 
 ## Notes détaillées
 
-La liste des adresses, les détails d'importation, la frontière entre modèles et skins et les limites des capacités de Markdown : voir [Plugin officiel / Pages](plugins/pages.md).
+La liste des adresses, les détails d'importation, la frontière entre modèles et skins et les limites des capacités de Markdown : voir [Plugin officiel / Pages](plugins/pages.nomen).

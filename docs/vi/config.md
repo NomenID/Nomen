@@ -122,7 +122,7 @@ Một vài khóa dễ bị bỏ sót:
 
 ## config/\*.php
 
-Giải thích chi tiết từng khóa của từng tệp nằm ở các trang riêng trong [tài liệu tham khảo cấu hình](config/index.md). Ở đây chỉ nói cách đổi:
+Giải thích chi tiết từng khóa của từng tệp nằm ở các trang riêng trong [tài liệu tham khảo cấu hình](config/index.nomen). Ở đây chỉ nói cách đổi:
 
 ```php
 // config/brand.php: sửa giá trị mặc định

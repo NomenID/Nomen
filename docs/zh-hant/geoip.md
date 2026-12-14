@@ -34,4 +34,4 @@ cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
 ## 詳細說明
 
-依賴套件版本、mmdb 更新、CDN 後的真實 IP、隱私提示：見 [官方外掛 / GeoIP](plugins/geoip.md)。
+依賴套件版本、mmdb 更新、CDN 後的真實 IP、隱私提示：見 [官方外掛 / GeoIP](plugins/geoip.nomen)。

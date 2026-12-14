@@ -75,7 +75,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 
 :: अपने मॉड्यूल जोड़ना
 
-देखें {link:plugin-dev/api.md|प्लगइन विकास / साइट API}।
+देखें {link:plugin-dev/api.nomen|प्लगइन विकास / साइट API}।
 
 :: ऐसी साइटों पर जहाँ URL रीराइटिंग नहीं है
 
@@ -115,7 +115,7 @@ curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ::end
 
 {code}priority{/code} {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} में से एक है। स्वचालित अपडेट के नियम यहाँ हैं:
-{link:ops/auto-update.md|स्वचालित अपडेट}।
+{link:ops/auto-update.nomen|स्वचालित अपडेट}।
 
 :: सामान्य गलतियाँ
 

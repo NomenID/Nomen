@@ -18,4 +18,4 @@ Tarikh sokongan ditetapkan pada masa keluaran; hanya boleh dilanjutkan, tidak pe
 
 Versi sebelum 1.11 sudah tidak disokong.
 
-Masalah keselamatan hanya dibetulkan dalam versi yang masih dalam tempoh sokongan; cara melaporkan terdapat dalam [SECURITY.md](SECURITY.md). Dalam «Kesihatan laman» panel pentadbiran, item «Sokongan Nomen» menunjukkan fasa versi semasa; apabila berada di bawah versi minimum yang disokong, kemas kini automatik dan halaman gambaran keseluruhan juga memberi amaran.
+Masalah keselamatan hanya dibetulkan dalam versi yang masih dalam tempoh sokongan; cara melaporkan terdapat dalam [SECURITY.md](SECURITY.nomen). Dalam «Kesihatan laman» panel pentadbiran, item «Sokongan Nomen» menunjukkan fasa versi semasa; apabila berada di bawah versi minimum yang disokong, kemas kini automatik dan halaman gambaran keseluruhan juga memberi amaran.

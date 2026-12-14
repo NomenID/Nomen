@@ -25,14 +25,14 @@ Tải thất bại {b}không làm trang web báo lỗi{/b}, chỉ ghi một dòn
 ::* Không đi kèm: {code}quick-central-login{/code}, {code}site-notice{/code} — tự clone.
 ::* Mỗi plugin là một kho riêng, Apache-2.0, không liên quan đến nhịp phát hành phiên bản của lõi.
 
-Danh sách xem tại {link:plugins/index.md|Plugin chính thức}.
+Danh sách xem tại {link:plugins/index.nomen|Plugin chính thức}.
 
 :: Lõi giữ tính phổ dụng
 
 Lõi Nomen chỉ chứa những gì mọi trang web đều dùng. Quy trình, trang, cách đăng nhập và thành phần xác minh riêng của một trang web nên làm thành plugin,
 thay vì sửa lõi — nếu không trang đó phải duy trì một fork mỗi lần nâng cấp. Trang web của bên thứ nhất cũng theo quy tắc này: lõi là dependency thượng nguồn,
 phần tùy biến của trang nằm trong {code}plugins/{/code}. Điểm mở rộng frontend của các trang đăng nhập / đăng ký / xác minh hai bước xem tại
-{link:plugin-dev/ui-slots.md|Slot frontend}.
+{link:plugin-dev/ui-slots.nomen|Slot frontend}.
 
 :: Tệp cấu hình để ở đâu
 
@@ -51,19 +51,19 @@ Bắt đầu từ khung mẫu: {url:https://github.com/NomenID/plugin-skeleton|h
 ::table
 | Chủ đề | Tài liệu |
 | --- | --- |
-| Thư mục, manifest, thay đổi đầu tiên | {link:plugin-dev/index.md|Viết một plugin} |
-| Từng trường của manifest | {link:plugin-dev/manifest.md|Các trường manifest} |
-| Hook | {link:plugin-dev/hooks.md|Hook} |
-| Trang và route | {link:plugin-dev/pages-and-routes.md|Trang và route} |
-| Trang quản trị | {link:plugin-dev/admin-pages.md|Trang quản trị} |
-| Mẫu và tài nguyên | {link:plugin-dev/templates-and-assets.md|Mẫu và tài nguyên} |
-| Tạo bảng và lệnh | {link:plugin-dev/migrations.md|Migration và lệnh} |
-| API trang web | {link:plugin-dev/api.md|API trang web} |
-| Đa ngôn ngữ | {link:plugin-dev/i18n.md|Đa ngôn ngữ} |
-| Phát hành | {link:plugin-dev/release.md|Xuất bản plugin} |
+| Thư mục, manifest, thay đổi đầu tiên | {link:plugin-dev/index.nomen|Viết một plugin} |
+| Từng trường của manifest | {link:plugin-dev/manifest.nomen|Các trường manifest} |
+| Hook | {link:plugin-dev/hooks.nomen|Hook} |
+| Trang và route | {link:plugin-dev/pages-and-routes.nomen|Trang và route} |
+| Trang quản trị | {link:plugin-dev/admin-pages.nomen|Trang quản trị} |
+| Mẫu và tài nguyên | {link:plugin-dev/templates-and-assets.nomen|Mẫu và tài nguyên} |
+| Tạo bảng và lệnh | {link:plugin-dev/migrations.nomen|Migration và lệnh} |
+| API trang web | {link:plugin-dev/api.nomen|API trang web} |
+| Đa ngôn ngữ | {link:plugin-dev/i18n.nomen|Đa ngôn ngữ} |
+| Phát hành | {link:plugin-dev/release.nomen|Xuất bản plugin} |
 ::end
 
-Danh sách đầy đủ các hook nằm trong {link:hooks/index.md|Tài liệu tham khảo hook} (tài liệu đó được sinh tự động; nếu xóa hook trong mã mà tài liệu không cập nhật theo, CI sẽ báo lỗi).
+Danh sách đầy đủ các hook nằm trong {link:hooks/index.nomen|Tài liệu tham khảo hook} (tài liệu đó được sinh tự động; nếu xóa hook trong mã mà tài liệu không cập nhật theo, CI sẽ báo lỗi).
 
 :: Những điều không nên làm
 

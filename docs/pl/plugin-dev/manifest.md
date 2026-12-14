@@ -45,7 +45,7 @@ Manifest szkieletu:
 | `requires.php` | Tablica | Wymagane rozszerzenia PHP; brak jednego pomija wtyczkę, np. `["curl", "fileinfo"]` |
 | `autoload` | Obiekt | PSR-4: prefiks przestrzeni nazw → katalog, względem katalogu głównego wtyczki |
 | `boot` | Tablica | `[klasa, metoda]`, wywoływane raz po zakończeniu wszystkich rejestracji |
-| `hooks` | Obiekt | Nazwa zdarzenia → funkcja zwrotna, zobacz [Hooki](hooks.md) |
+| `hooks` | Obiekt | Nazwa zdarzenia → funkcja zwrotna, zobacz [Hooki](hooks.nomen) |
 | `nomenCode` | Obiekt | Rejestrowanie tagów / funkcji / dyrektyw NomenCode w manifeście |
 | `provides` | Obiekt | Hooki, które sam wywołasz → opis; muszą zaczynać się od sluga wtyczki plus kropki; zobacz [Własne hooki](hooks.md#wlasne-hooki) |
 | `specialPages` | Obiekt | Strony `/special/<slug>` |
@@ -113,7 +113,7 @@ Nie nadaje się do: zapytań do bazy, wysyłania maili, pisania logów. `boot` w
 - `access` ma tylko `public` i `admin`. `admin` wymaga zalogowanego administratora; w przeciwnym razie 302 na stronę logowania lub 403.
 - `handler` zwraca ciąg HTML; rdzeń umieszcza go w otoczce strony specjalnej (`templates/special.php`).
 
-Szczegóły w [Strony i trasy](pages-and-routes.md).
+Szczegóły w [Strony i trasy](pages-and-routes.nomen).
 
 ## adminPages
 
@@ -134,7 +134,7 @@ Szczegóły w [Strony i trasy](pages-and-routes.md).
 - `group` to nazwa grupy w panelu bocznym; bez niej strona leży płasko obok stron rdzenia.
 - Im mniejsze `order`, tym wcześniej się pojawia.
 
-Szczegóły w [Strony administracyjne](admin-pages.md).
+Szczegóły w [Strony administracyjne](admin-pages.nomen).
 
 ## mounts
 
@@ -190,7 +190,7 @@ Opcjonalnie, kawałek NomenCode wyjaśniający, dlaczego te wtyczki są potrzebn
 }
 ```
 
-`message` pisze się jako angielskie zdanie źródłowe i przechodzi przez `t()` przed renderowaniem; aby przetłumaczyć, skopiuj całe zdanie (łącznie ze składnią `{}`) do własnego `i18n/<język>.json` wtyczki. Składnia w [NomenCode](../nomencode.md).
+`message` pisze się jako angielskie zdanie źródłowe i przechodzi przez `t()` przed renderowaniem; aby przetłumaczyć, skopiuj całe zdanie (łącznie ze składnią `{}`) do własnego `i18n/<język>.json` wtyczki. Składnia w [NomenCode](../nomencode.nomen).
 
 ## nomenCode
 
@@ -214,7 +214,7 @@ Wtyczka może zarejestrować własną składnię NomenCode bez ruszania rdzenia.
 - `functions`: `{references}` / `{references:arg|arg}`, funkcja zwrotna `($args, $context)`.
 - `directives`: `@cite|...`, wartości takie jak opcje `NomenCode::registerDirective()`; do użycia bez otoczki napisz `"bare": true`.
 - Funkcja zwrotna zwracająca ciąg jest maskowana jako czysty tekst; zwrócenie `['html' => ...]` wypisuje go bez zmian.
-- Możesz też wywołać `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` bezpośrednio w `boot`; efekt ten sam. Składnia w [NomenCode](../nomencode.md).
+- Możesz też wywołać `NomenCode::registerTag()` / `registerFunction()` / `registerDirective()` bezpośrednio w `boot`; efekt ten sam. Składnia w [NomenCode](../nomencode.nomen).
 
 ## permissions
 
@@ -341,7 +341,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 - Kolejność: migracje → `install` (tylko za pierwszym razem) → `enable`. `enable` otrzymuje argument mówiący, czy to pierwsza instalacja.
 - `upgrade($from, $to)` jest wywoływane tylko wtedy, gdy zmieni się wersja manifestu; `$purge` w `uninstall($purge)` oznacza, że właściciel strony poprosił o wyczyszczenie konfiguracji strony.
 - Wyjątek w funkcji zwrotnej przerywa włączanie / wyłączanie; lista `enabled` nie jest zapisywana.
-- Szczegóły i wycofanie w [Cykl życia](lifecycle.md).
+- Szczegóły i wycofanie w [Cykl życia](lifecycle.nomen).
 
 ## Częste błędy
 

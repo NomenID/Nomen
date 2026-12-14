@@ -21,8 +21,8 @@ Laman terus berfungsi seperti biasa. Tanpa cron, tugas tidak berjalan mengikut m
 ## Dari mana tugas datang
 
 - Teras: `core.tick`, sekali setiap minit, tidak melakukan apa-apa sendiri — `last_run_at`nya ialah isyarat kesihatan cron.
-- Teras: `update.check` dipanggil setiap jam, tetapi sama ada ia benar-benar menyemak ditentukan oleh `config/autoupdate.php` (`interval` / `check_at`) dalam [Kemas kini automatik](auto-update.md); apabila suis pentadbir dimatikan, ia hanya menyemak, tidak memasang.
-- Pemalam: mendaftarkan hook `schedule.tasks`; lihat [Rujukan hook](../hooks/index.md).
+- Teras: `update.check` dipanggil setiap jam, tetapi sama ada ia benar-benar menyemak ditentukan oleh `config/autoupdate.php` (`interval` / `check_at`) dalam [Kemas kini automatik](auto-update.nomen); apabila suis pentadbir dimatikan, ia hanya menyemak, tidak memasang.
+- Pemalam: mendaftarkan hook `schedule.tasks`; lihat [Rujukan hook](../hooks/index.nomen).
 
 Id tugas mengandungi titik (`pages.sitemap`); untuk id yang sama, yang didaftarkan dahulu yang berkuat kuasa, dan tugas teras tidak boleh diganti oleh pemalam.
 
@@ -48,4 +48,4 @@ Ia menyenaraikan selang setiap tugas, masa terakhir / masa seterusnya, bilangan 
 
 ## Hubungan dengan baris gilir e-mel
 
-Percubaan semula e-mel pemberitahuan masih melalui proses bermastautin `scripts/mail-drain.php` (lihat bahagian «E-mel» dalam [dokumentasi pemasangan](../install.md)), bukan dalam penjadual ini.
+Percubaan semula e-mel pemberitahuan masih melalui proses bermastautin `scripts/mail-drain.php` (lihat bahagian «E-mel» dalam [dokumentasi pemasangan](../install.nomen)), bukan dalam penjadual ini.

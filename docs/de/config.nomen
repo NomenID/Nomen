@@ -133,7 +133,7 @@ Ein paar leicht zu übersehende Schlüssel:
 
 :: config/*.php
 
-Die schlüsselweise Erklärung jeder Datei hat eigene Seiten im {link:config/index.md|Konfigurationsreferenz}. Hier nur, wie man sie ändert:
+Die schlüsselweise Erklärung jeder Datei hat eigene Seiten im {link:config/index.nomen|Konfigurationsreferenz}. Hier nur, wie man sie ändert:
 
 ::code php
 // config/brand.php: Standardwerte ändern

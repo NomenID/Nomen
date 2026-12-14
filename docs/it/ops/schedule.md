@@ -21,8 +21,8 @@ Il sito continua a funzionare normalmente. Senza cron le attività non partono i
 ## Da dove arrivano le attività
 
 - Nucleo: `core.tick`, una volta al minuto, non fa nulla di per sé — il suo `last_run_at` è il segnale di salute del cron.
-- Nucleo: `update.check` viene chiamato ogni ora, ma se controlla davvero lo decide `config/autoupdate.php` (`interval` / `check_at`) in [Aggiornamento automatico](auto-update.md); con l'interruttore di amministrazione spento controlla soltanto, non installa.
-- Plugin: registrano un hook `schedule.tasks`; vedi [Riferimento hook](../hooks/index.md).
+- Nucleo: `update.check` viene chiamato ogni ora, ma se controlla davvero lo decide `config/autoupdate.php` (`interval` / `check_at`) in [Aggiornamento automatico](auto-update.nomen); con l'interruttore di amministrazione spento controlla soltanto, non installa.
+- Plugin: registrano un hook `schedule.tasks`; vedi [Riferimento hook](../hooks/index.nomen).
 
 Gli id delle attività contengono punti (`pages.sitemap`); per lo stesso id vale il primo registrato, e le attività del nucleo non possono essere scalzate dai plugin.
 
@@ -48,4 +48,4 @@ Elenca l'intervallo di ogni attività, l'ultima / prossima ora di esecuzione, il
 
 ## Relazione con la coda delle email
 
-I nuovi tentativi delle email di notifica passano ancora dal processo residente `scripts/mail-drain.php` (vedi la sezione «Email» di [documentazione di installazione](../install.md)), non da questo pianificatore.
+I nuovi tentativi delle email di notifica passano ancora dal processo residente `scripts/mail-drain.php` (vedi la sezione «Email» di [documentazione di installazione](../install.nomen)), non da questo pianificatore.

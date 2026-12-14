@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ::end
 
-Yedek için ölçüt «geri yüklenebilir olmasıdır», «dosyanın var olması» değil. Ayda en az bir kez tatbikat yapın (bkz. {link:../integrate/backup-restore.md|Yedekleme ve geri yükleme}).
+Yedek için ölçüt «geri yüklenebilir olmasıdır», «dosyanın var olması» değil. Ayda en az bir kez tatbikat yapın (bkz. {link:../integrate/backup-restore.nomen|Yedekleme ve geri yükleme}).
 
 :: Her ay
 
@@ -90,7 +90,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ::end
 
-Tam prosedür ve kapsam dışı durumlar için {link:../install.md|Kurulum / yükseltme} ve {link:../internals/compatibility.md|Uyumluluk ve yükseltme} bölümlerine bakın.
+Tam prosedür ve kapsam dışı durumlar için {link:../install.nomen|Kurulum / yükseltme} ve {link:../internals/compatibility.nomen|Uyumluluk ve yükseltme} bölümlerine bakın.
 
 :: Mevsimsel işler
 

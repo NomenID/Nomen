@@ -109,7 +109,7 @@ php bin/nomen schedule run
 ::end
 
 Di server, crontab memanggil {code}schedule run{/code} setiap menit. Setelah dikonfigurasi, gunakan {code}schedule list{/code} untuk melihat waktu detak jantung;
-jika tidak berjalan, periksa sesuai baris yang dicetaknya. Detail lihat{link:ops/schedule.md|Tugas terjadwal}.
+jika tidak berjalan, periksa sesuai baris yang dicetaknya. Detail lihat{link:ops/schedule.nomen|Tugas terjadwal}.
 
 ::: Cadangan
 
@@ -119,7 +119,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ::end
 
 Hanya menangani basis data. File ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, direktori unggahan) harus dicadangkan terpisah;
-lihat {link:integrate/backup-restore.md|Cadangan dan pemulihan}.
+lihat {link:integrate/backup-restore.nomen|Cadangan dan pemulihan}.
 
 :: Kode keluar
 

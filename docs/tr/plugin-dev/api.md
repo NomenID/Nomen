@@ -155,7 +155,7 @@ curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
 curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
 ```
 
-Yerelde pretty URL yokken yol `/index.php?page=nomen-api&action=...` olur (bkz. [Pretty URL'siz mod](../config.md)).
+Yerelde pretty URL yokken yol `/index.php?page=nomen-api&action=...` olur (bkz. [Pretty URL'siz mod](../config.nomen)).
 
 ## Kontrol listesi
 

@@ -53,7 +53,7 @@
 {code}sitemap{/code} увімкнено за замовчуванням; {code}sitemap_interval{/code} — інтервал повторної генерації (секунди, 60–86400, за замовчуванням 3600).
 Після створення, зміни, видалення чи імпорту сторінки ключ кешу змінюється, і наступний запит згенерує його заново — старий sitemap не використовуватиметься.
 
-Якщо на сайті налаштовано {link:../ops/schedule.md|заплановані завдання}, {code}pages.sitemap{/code} генерується заздалегідь через {code}sitemap_interval{/code};
+Якщо на сайті налаштовано {link:../ops/schedule.nomen|заплановані завдання}, {code}pages.sitemap{/code} генерується заздалегідь через {code}sitemap_interval{/code};
 на сайтах без cron він обчислюється під час запиту й кешується на той самий термін. Коли {code}sitemap{/code} встановлено в {code}false{/code}, {code}/w/sitemap{/code} повертає 404,
 а {code}/sitemap.xml{/code} ядра виводить порожній {code}urlset{/code}.
 

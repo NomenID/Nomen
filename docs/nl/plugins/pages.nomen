@@ -53,7 +53,7 @@ dragen {code}lastmod{/code}, en de respons draagt {code}ETag{/code} en {code}Cac
 {code}sitemap{/code} staat standaard aan; {code}sitemap_interval{/code} is het interval voor hergeneratie (seconden, 60–86400, standaard 3600).
 Na het aanmaken, wijzigen, verwijderen of importeren van pagina's wisselt de cachesleutel mee, zodat de volgende aanvraag opnieuw genereert en de oude sitemap niet langer wordt gebruikt.
 
-Als de site {link:../ops/schedule.md|geplande taken} configureert, wordt {code}pages.sitemap{/code} vooraf gegenereerd volgens {code}sitemap_interval{/code};
+Als de site {link:../ops/schedule.nomen|geplande taken} configureert, wordt {code}pages.sitemap{/code} vooraf gegenereerd volgens {code}sitemap_interval{/code};
 sites zonder cron berekenen het bij de aanvraag, met dezelfde cacheduur. Zodra {code}sitemap{/code} op {code}false{/code} is gezet, geeft {code}/w/sitemap{/code} een 404 terug
 en levert de core-{code}/sitemap.xml{/code} ook een lege {code}urlset{/code} op.
 

@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-バックアップの判定基準は「復元できること」であり、「ファイルが存在すること」ではない。少なくとも月1回は演習する（ [バックアップと復元](../integrate/backup-restore.md) 参照）。
+バックアップの判定基準は「復元できること」であり、「ファイルが存在すること」ではない。少なくとも月1回は演習する（ [バックアップと復元](../integrate/backup-restore.nomen) 参照）。
 
 ## 毎月
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-完全な手順と除外事項は [インストール / アップグレード](../install.md) と [互換性とアップグレード](../internals/compatibility.md) を参照。
+完全な手順と除外事項は [インストール / アップグレード](../install.nomen) と [互換性とアップグレード](../internals/compatibility.nomen) を参照。
 
 ## 季節ごとのこと
 

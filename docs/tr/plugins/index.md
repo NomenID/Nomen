@@ -6,14 +6,14 @@ Her eklenti **ayrı bir depodur, Apache-2.0** ve çekirdekten bağımsız kendi 
 
 | Eklenti | Varsayılan etkin | Ne yapar | Ek gereksinimler |
 | --- | --- | --- | --- |
-| [pages](pages.md) | Evet | Sitede dokümantasyon: site içinde Markdown sayfaları yazmak | Yok |
-| [open-platform](open-platform.md) | Evet | Geliştirici portalı: başkalarının kendi başına OAuth uygulamaları oluşturmasını sağlamak | Yok |
-| [geoip](geoip.md) | Evet | IP'ye göre ülke / konum sorgulamak | **geoip2 ve mmdb dosyasını kendiniz kurmalısınız** |
-| [totp-qr](totp-qr.md) | Evet | Tarayıcıda iki adımlı doğrulama QR kodunu çizmek | Yok |
-| [search](search.md) | **Hayır** | Sitede arama | İsteğe bağlı harici motor |
-| [api-code](../api-code.md) | **Hayır** | Tanımlayıcı bağlama + HTTP uç noktasıyla kod tabanlı oturum açma | Kod gönderebilen bir HTTP uç noktası |
-| [quick-central-login](quick-central-login.md) | Pakette yok | Birinci taraf uygulamalar için onaysız oturum açma | Çekirdek ≥ 1.3.2 |
-| [site-notice](site-notice.md) | Pakette yok | Oturum açma sayfasındaki bildirim çubuğu | Çekirdek ≥ 1.5.0 |
+| [pages](pages.nomen) | Evet | Sitede dokümantasyon: site içinde Markdown sayfaları yazmak | Yok |
+| [open-platform](open-platform.nomen) | Evet | Geliştirici portalı: başkalarının kendi başına OAuth uygulamaları oluşturmasını sağlamak | Yok |
+| [geoip](geoip.nomen) | Evet | IP'ye göre ülke / konum sorgulamak | **geoip2 ve mmdb dosyasını kendiniz kurmalısınız** |
+| [totp-qr](totp-qr.nomen) | Evet | Tarayıcıda iki adımlı doğrulama QR kodunu çizmek | Yok |
+| [search](search.nomen) | **Hayır** | Sitede arama | İsteğe bağlı harici motor |
+| [api-code](../api-code.nomen) | **Hayır** | Tanımlayıcı bağlama + HTTP uç noktasıyla kod tabanlı oturum açma | Kod gönderebilen bir HTTP uç noktası |
+| [quick-central-login](quick-central-login.nomen) | Pakette yok | Birinci taraf uygulamalar için onaysız oturum açma | Çekirdek ≥ 1.3.2 |
+| [site-notice](site-notice.nomen) | Pakette yok | Oturum açma sayfasındaki bildirim çubuğu | Çekirdek ≥ 1.5.0 |
 
 ## Pakette olmayan birini kurma
 

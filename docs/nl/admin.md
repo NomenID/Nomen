@@ -20,7 +20,7 @@
 
 Plug-inpagina's worden geregistreerd via `adminPages` of `Admin::page()`; de menutekst en de groep levert de plug-in.
 
-Het menu verschijnt alleen als de bijbehorende capaciteit bestaat (zonder `users.manage` zie je bijvoorbeeld geen 'Gebruikers'), maar de echte afscherming zit op de API: elke `/api/admin/*` heeft zijn eigen `can:<能力>`-middleware. Zie [Rechtenmodel](internals/permissions.md) voor details.
+Het menu verschijnt alleen als de bijbehorende capaciteit bestaat (zonder `users.manage` zie je bijvoorbeeld geen 'Gebruikers'), maar de echte afscherming zit op de API: elke `/api/admin/*` heeft zijn eigen `can:<能力>`-middleware. Zie [Rechtenmodel](internals/permissions.nomen) voor details.
 
 ## Rechtenpagina
 
@@ -75,7 +75,7 @@ Wijzigingen gelden direct (opgeslagen in `site_settings`; het volgende verzoek l
 
 Op de beoordelingspagina zie je de door de gebruiker ingevulde gegevens, bewijsstukken, de vergelijking met de database en de factoren die op het account beschikbaar zijn. Na goedkeuring wordt een eenmalige link verstuurd.
 
-Details in [Accountherstel](recovery.md).
+Details in [Accountherstel](recovery.nomen).
 
 ## Blinde vlekken
 

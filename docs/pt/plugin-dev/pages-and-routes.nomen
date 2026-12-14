@@ -172,7 +172,7 @@ Plugins::script('example', 'example.js');
 ::# Registre você mesmo uma rota para servir arquivos (quando forem necessárias verificações de permissão, ou quando os arquivos não estiverem sob {code}assets/{/code}). O {code}/plugin-assets/{/code} do núcleo só serve tipos da lista de permissões
    (css, js, imagens, fontes, json); os caminhos não podem sair de {code}assets/{/code}.
 
-Detalhes em {link:templates-and-assets.md|Modelos e assets}.
+Detalhes em {link:templates-and-assets.nomen|Modelos e assets}.
 
 :: Um exemplo completo
 

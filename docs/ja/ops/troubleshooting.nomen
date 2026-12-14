@@ -110,7 +110,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 ::# {code}smtp.host{/code} が空ではないか（空 = 送信しない。しかも{b}ページは成功と表示する{/b}）。
 ::# エラーログで {code}SMTP{/code} を検索。
-::# コマンドラインで単独テスト：{code}swaks ...{/code}（{link:../integrate/smtp.md|SMTP} を参照）。
+::# コマンドラインで単独テスト：{code}swaks ...{/code}（{link:../integrate/smtp.nomen|SMTP} を参照）。
 ::# 受信側のスパムフォルダ：SPF / DKIM / DMARC を確認。
 
 :: 内容を変えたのにページが古いまま

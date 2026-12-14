@@ -2,7 +2,7 @@
 
 E-mel mempunyai dua kegunaan: **berkaitan akaun** (pengaktifan, pemulihan, kod pengesahan dua faktor) dan **salinan e-mel untuk notifikasi dalam tapak**. Apabila SMTP tidak dikonfigurasikan, kedua-duanya dilangkau secara senyap——fungsi tidak rosak, cuma pengguna tidak menerimanya.
 
-Cara mengonfigurasi SMTP dan menyediakan SPF/DKIM, lihat [E-mel (SMTP)](integrate/smtp.md). Halaman ini menerangkan mekanisme e-mel dan notifikasi dalaman tapak.
+Cara mengonfigurasi SMTP dan menyediakan SPF/DKIM, lihat [E-mel (SMTP)](integrate/smtp.nomen). Halaman ini menerangkan mekanisme e-mel dan notifikasi dalaman tapak.
 
 ## Templat e-mel
 
@@ -64,7 +64,7 @@ Untuk menambah domain yang anda tidak mahu terima:
 
 1. Periksa sama ada `smtp.host` dalam `.env` / `installed.php` kosong.
 1. Cari `SMTP` atau `mail` dalam log ralat, lihat hasil sambungan dan kod ralat.
-1. Cuba sekali secara berasingan dari baris arahan dengan `swaks` (perintahnya ada dalam [SMTP](integrate/smtp.md)).
+1. Cuba sekali secara berasingan dari baris arahan dengan `swaks` (perintahnya ada dalam [SMTP](integrate/smtp.nomen)).
 1. Penerima masuk ke folder spam? Periksa SPF / DKIM / DMARC.
 
 **Halaman sentiasa memaparkan「Dihantar」**, tidak kira sama ada ia benar-benar dihantar——ini untuk mengelakkan penggunaan「kejayaan penghantaran」untuk mengesan sama ada e-mel wujud. Jadi hanya boleh dinilai melalui log.

@@ -24,8 +24,8 @@ mengeklik «Jalankan sekarang» di panel admin. Fitur tidak hilang tanpa cron �
 :: Dari mana tugas berasal
 
 ::* Inti: {code}core.tick{/code}, sekali setiap menit, tidak melakukan apa-apa sendiri — {code}last_run_at{/code}-nya adalah sinyal kesehatan cron.
-::* Inti: {code}update.check{/code} dipanggil setiap jam, tetapi apakah benar-benar memeriksa ditentukan oleh {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) di {link:auto-update.md|Pembaruan otomatis}; saat sakelar admin mati, ia hanya memeriksa, tidak menginstal.
-::* Plugin: mendaftarkan hook {code}schedule.tasks{/code}; lihat {link:../hooks/index.md|Referensi hook}.
+::* Inti: {code}update.check{/code} dipanggil setiap jam, tetapi apakah benar-benar memeriksa ditentukan oleh {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) di {link:auto-update.nomen|Pembaruan otomatis}; saat sakelar admin mati, ia hanya memeriksa, tidak menginstal.
+::* Plugin: mendaftarkan hook {code}schedule.tasks{/code}; lihat {link:../hooks/index.nomen|Referensi hook}.
 
 Id tugas mengandung titik ({code}pages.sitemap{/code}); untuk id yang sama, yang didaftarkan lebih dulu yang berlaku, dan tugas inti tidak bisa disingkirkan oleh plugin.
 
@@ -54,5 +54,5 @@ menghapus seluruh baris membuat heartbeat berikutnya membuatnya lagi, diperlakuk
 
 :: Hubungan dengan antrean email
 
-Percobaan ulang email notifikasi tetap lewat proses residen {code}scripts/mail-drain.php{/code} (lihat bagian «Email» di {link:../install.md|dokumentasi instalasi}),
+Percobaan ulang email notifikasi tetap lewat proses residen {code}scripts/mail-drain.php{/code} (lihat bagian «Email» di {link:../install.nomen|dokumentasi instalasi}),
 bukan di penjadwal ini.

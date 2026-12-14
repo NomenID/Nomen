@@ -101,7 +101,7 @@ WHERE user_id = <id> ORDER BY id DESC LIMIT 3;
 
 1. `smtp.host` ว่างเปล่าหรือไม่ (ว่าง = ไม่ส่งจดหมาย และ**หน้ายังแสดงว่าสำเร็จ**)
 1. ค้น `SMTP` ใน error log
-1. ลองแยกจาก command line: `swaks ...` (ดู [SMTP](../integrate/smtp.md))
+1. ลองแยกจาก command line: `swaks ...` (ดู [SMTP](../integrate/smtp.nomen))
 1. สแปมฝั่งผู้รับ: ตรวจ SPF / DKIM / DMARC
 
 ## แก้เนื้อหาแล้วแต่หน้าเพจยังเป็นของเก่า

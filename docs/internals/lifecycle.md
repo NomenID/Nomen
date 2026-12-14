@@ -81,7 +81,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | `admin.*` | `/api/admin/*` 返回数据前 |
 | `meta.tags` | head 里 meta 组装完 |
 
-完整清单看 [钩子参考](../hooks/index.md)。
+完整清单看 [钩子参考](../hooks/index.nomen)。
 
 ## 排查用的顺序
 

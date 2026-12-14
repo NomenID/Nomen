@@ -109,7 +109,7 @@ public static function renderStatus(): string
 :: 7. やってはいけないこと
 
 ::* {b}コアテーブルを ALTER しないでください。{/b} コアのテーブル構造はプラグイン API ではなく、アップグレードで変わります。データを保存するならプラグイン自身のテーブルを使います（
-  {link:migrations.md|マイグレーションとコマンド} を参照）。
+  {link:migrations.nomen|マイグレーションとコマンド} を参照）。
 ::* {b}{code}vendor/{/code} をプラグインディレクトリに入れないでください。{/b} 依存関係はプロジェクトルートにインストールし、プラグインはオートローダーをそのまま使います。
 ::* {b}シークレット、トークン、パスワードを {code}ActivityLog{/code} や通知の本文に書かないでください。{/b} 管理画面と CSV エクスポートの両方がそれらを書き出します。
 ::* {b}プラグインはフル権限の PHP で実行されます{/b}。サイトコードと同等の権限です。信頼できるプラグインだけをインストールしてください。
@@ -119,16 +119,16 @@ public static function renderStatus(): string
 ::table
 | 見たいもの | 移動先 |
 | --- | --- |
-| {code}plugin.json{/code} の各フィールド | {link:manifest.md|マニフェストのフィールド} |
-| 説明文の書き方、構文の登録 | {link:../nomencode.md|NomenCode} |
-| フックで挙動を変える | {link:hooks.md|フック} |
-| ページ、ルート、公開エントリを追加する | {link:pages-and-routes.md|ページとルート} |
-| 管理ページを追加する | {link:admin-pages.md|管理ページ} |
-| フロントエンドのページに UI を組み込む | {link:ui-slots.md|フロントエンドのスロット} |
-| テンプレートと静的リソース | {link:templates-and-assets.md|テンプレートとリソース} |
-| テーブル作成、マイグレーション実行、コマンド登録 | {link:migrations.md|マイグレーションとコマンド} |
-| 有効化、無効化、アンインストール、アップグレード | {link:lifecycle.md|ライフサイクル} |
-| {code}/nomen-api{/code} にモジュールを追加する | {link:api.md|サイト API} |
-| 多言語 | {link:i18n.md|多言語} |
-| リリース | {link:release.md|リリース} |
+| {code}plugin.json{/code} の各フィールド | {link:manifest.nomen|マニフェストのフィールド} |
+| 説明文の書き方、構文の登録 | {link:../nomencode.nomen|NomenCode} |
+| フックで挙動を変える | {link:hooks.nomen|フック} |
+| ページ、ルート、公開エントリを追加する | {link:pages-and-routes.nomen|ページとルート} |
+| 管理ページを追加する | {link:admin-pages.nomen|管理ページ} |
+| フロントエンドのページに UI を組み込む | {link:ui-slots.nomen|フロントエンドのスロット} |
+| テンプレートと静的リソース | {link:templates-and-assets.nomen|テンプレートとリソース} |
+| テーブル作成、マイグレーション実行、コマンド登録 | {link:migrations.nomen|マイグレーションとコマンド} |
+| 有効化、無効化、アンインストール、アップグレード | {link:lifecycle.nomen|ライフサイクル} |
+| {code}/nomen-api{/code} にモジュールを追加する | {link:api.nomen|サイト API} |
+| 多言語 | {link:i18n.nomen|多言語} |
+| リリース | {link:release.nomen|リリース} |
 ::end

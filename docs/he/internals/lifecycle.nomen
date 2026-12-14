@@ -87,7 +87,7 @@ $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 | {code}meta.tags{/code} | אחרי שהרכבת ה-meta ב-head הושלמה |
 ::end
 
-הרשימה המלאה נמצאת ב-{link:../hooks/index.md|מדריך ההוקס}.
+הרשימה המלאה נמצאת ב-{link:../hooks/index.nomen|מדריך ההוקס}.
 
 :: הסדר לניפוי שגיאות
 

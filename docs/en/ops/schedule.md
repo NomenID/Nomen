@@ -21,8 +21,8 @@ The site keeps working normally. Without cron, tasks don't run on schedule: Page
 ## Where tasks come from
 
 - Core: `core.tick`, once a minute, does nothing itself — its `last_run_at` is the health signal for cron.
-- Core: `update.check` is called hourly, but whether it actually checks is decided by `config/autoupdate.php` (`interval` / `check_at`) in [Automatic updates](auto-update.md); with the admin switch off it only checks, never installs.
-- Plugins: register a `schedule.tasks` hook; see [Hooks reference](../hooks/index.md).
+- Core: `update.check` is called hourly, but whether it actually checks is decided by `config/autoupdate.php` (`interval` / `check_at`) in [Automatic updates](auto-update.nomen); with the admin switch off it only checks, never installs.
+- Plugins: register a `schedule.tasks` hook; see [Hooks reference](../hooks/index.nomen).
 
 Task ids contain dots (`pages.sitemap`); for the same id the first registered wins, and core tasks can't be displaced by plugins.
 
@@ -48,4 +48,4 @@ It lists each task's interval, last / next run time, failure count, and the cron
 
 ## Relation to the mail queue
 
-Notification email retries still go through the `scripts/mail-drain.php` resident process (see the "Mail" section of [the installation docs](../install.md)), not this scheduler.
+Notification email retries still go through the `scripts/mail-drain.php` resident process (see the "Mail" section of [the installation docs](../install.nomen)), not this scheduler.

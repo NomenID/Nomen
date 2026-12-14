@@ -20,7 +20,7 @@
 
 Halaman pemalam didaftarkan melalui `adminPages` atau `Admin::page()`; teks menu dan kumpulan disediakan oleh pemalam.
 
-Menu hanya muncul apabila keupayaan yang sepadan wujud (contohnya tanpa `users.manage` "Pengguna" tidak kelihatan), tetapi sekatan sebenar ada pada API: setiap `/api/admin/*` memasang middleware `can:<keupayaan>` sendiri. Lihat [Model kebenaran](internals/permissions.md).
+Menu hanya muncul apabila keupayaan yang sepadan wujud (contohnya tanpa `users.manage` "Pengguna" tidak kelihatan), tetapi sekatan sebenar ada pada API: setiap `/api/admin/*` memasang middleware `can:<keupayaan>` sendiri. Lihat [Model kebenaran](internals/permissions.nomen).
 
 ## Halaman kebenaran
 
@@ -75,7 +75,7 @@ Perubahan berkuat kuasa serta-merta (disimpan dalam `site_settings`, dibaca dari
 
 Halaman semakan memaparkan data yang diisi pengguna, bahan bukti, hasil perbandingan dengan pangkalan data, dan faktor sedia ada akaun. Selepas diluluskan, pautan sekali guna dihantar.
 
-Butiran di [Pemulihan akaun](recovery.md).
+Butiran di [Pemulihan akaun](recovery.nomen).
 
 ## Titik buta
 

@@ -36,4 +36,4 @@ cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
 :: विवरण
 
-निर्भरता संस्करण, mmdb अपडेट, CDN के पीछे की वास्तविक IP, निजता नोट: देखें {link:plugins/geoip.md|आधिकारिक प्लगइन / GeoIP}।
+निर्भरता संस्करण, mmdb अपडेट, CDN के पीछे की वास्तविक IP, निजता नोट: देखें {link:plugins/geoip.nomen|आधिकारिक प्लगइन / GeoIP}।

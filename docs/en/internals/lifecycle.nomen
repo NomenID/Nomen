@@ -85,7 +85,7 @@ Plugin routes register first, but the core's later registration overrides them w
 | {code}meta.tags{/code} | After the meta in the head is assembled |
 ::end
 
-For the full list see {link:../hooks/index.md|Hook reference}.
+For the full list see {link:../hooks/index.nomen|Hook reference}.
 
 :: The order to debug in
 

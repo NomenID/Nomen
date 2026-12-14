@@ -47,7 +47,7 @@
 | {code}requires.php{/code} | 陣列 | 需要的 PHP 擴充套件，缺一個就跳過，例如 {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | 物件 | PSR-4：命名空間前綴 → 目錄，相對外掛根目錄 |
 | {code}boot{/code} | 陣列 | {code}[類別, 方法]{/code}，所有註冊做完之後呼叫一次 |
-| {code}hooks{/code} | 物件 | 事件名稱 → 回呼，見 {link:hooks.md|鉤子} |
+| {code}hooks{/code} | 物件 | 事件名稱 → 回呼，見 {link:hooks.nomen|鉤子} |
 | {code}nomenCode{/code} | 物件 | 在清單裡註冊 NomenCode 標籤 / 函式 / 指令 |
 | {code}provides{/code} | 物件 | 自己會觸發的鉤子 → 說明，必須以外掛 slug 加點開頭；見 {link:hooks.md#外掛自己的鉤子|外掛自己的鉤子} |
 | {code}specialPages{/code} | 物件 | {code}/special/<slug>{/code} 頁面 |
@@ -121,7 +121,7 @@
 ::* {code}access{/code} 只有 {code}public{/code} 和 {code}admin{/code}。{code}admin{/code} 要求已登入且是管理員，否則 302 到登入頁或 403。
 ::* {code}handler{/code} 回傳 HTML 字串，核心把它放進特殊頁外殼（{code}templates/special.php{/code}）。
 
-細節見 {link:pages-and-routes.md|頁面與路由}。
+細節見 {link:pages-and-routes.nomen|頁面與路由}。
 
 :: adminPages
 
@@ -142,7 +142,7 @@
 ::* {code}group{/code} 是側欄分組名稱，不寫就跟核心頁面平鋪。
 ::* {code}order{/code} 越小越靠前。
 
-細節見 {link:admin-pages.md|後台頁面}。
+細節見 {link:admin-pages.nomen|後台頁面}。
 
 :: mounts
 
@@ -201,7 +201,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::end
 
 {code}message{/code} 按英文原句寫，渲染前會過 {code}t(){/code}；要翻譯就把整句（包括 {code}{}{/code} 語法）抄進外掛自己的
-{code}i18n/<語言>.json{/code}。語法見 {link:../nomencode.md|NomenCode}。
+{code}i18n/<語言>.json{/code}。語法見 {link:../nomencode.nomen|NomenCode}。
 
 :: nomenCode
 
@@ -226,7 +226,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}directives{/code}：{code}@cite|...{/code}，值和 {code}NomenCode::registerDirective(){/code} 的選項一樣；要裸寫就寫 {code}"bare": true{/code}。
 ::* 回呼回傳字串按純文字跳脫；回傳 {code}['html' => ...]{/code} 原樣輸出。
 ::* 也可以在 {code}boot{/code} 裡直接呼叫 {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code}，
-  效果一樣。語法見 {link:../nomencode.md|NomenCode}。
+  效果一樣。語法見 {link:../nomencode.nomen|NomenCode}。
 
 :: permissions
 
@@ -356,7 +356,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* 順序：遷移 → {code}install{/code}（只有第一次）→ {code}enable{/code}。{code}enable{/code} 拿到一個參數表示是不是第一次裝。
 ::* {code}upgrade($from, $to){/code} 只在清單版本號變了時呼叫；{code}uninstall($purge){/code} 的 {code}$purge{/code} 表示站長要求清掉本站設定。
 ::* 回呼拋例外時啟用 / 停用會中止，{code}enabled{/code} 列表不會寫進去。
-::* 細節和回滾方式見 {link:lifecycle.md|生命週期}。
+::* 細節和回滾方式見 {link:lifecycle.nomen|生命週期}。
 
 :: 常見錯誤
 

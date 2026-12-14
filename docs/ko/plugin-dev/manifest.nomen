@@ -47,7 +47,7 @@
 | {code}requires.php{/code} | 배열 | 필요한 PHP 확장, 하나라도 없으면 건너뜀. 예: {code}["curl", "fileinfo"]{/code} |
 | {code}autoload{/code} | 객체 | PSR-4: 네임스페이스 접두사 → 디렉터리, 플러그인 루트 기준 |
 | {code}boot{/code} | 배열 | {code}[클래스, 메서드]{/code}, 모든 등록이 끝난 뒤 한 번 호출됨 |
-| {code}hooks{/code} | 객체 | 이벤트 이름 → 콜백, {link:hooks.md|훅} 참조 |
+| {code}hooks{/code} | 객체 | 이벤트 이름 → 콜백, {link:hooks.nomen|훅} 참조 |
 | {code}nomenCode{/code} | 객체 | 매니페스트에서 NomenCode 태그 / 함수 / 디렉티브 등록 |
 | {code}provides{/code} | 객체 | 자신이 발생시키는 훅 → 설명. 플러그인 slug에 점을 붙인 형태로 시작해야 함. {link:hooks.md#플러그인-자체-훅|플러그인 자체 훅} 참조 |
 | {code}specialPages{/code} | 객체 | {code}/special/<slug>{/code} 페이지 |
@@ -116,7 +116,7 @@
 ::* {code}access{/code}는 {code}public{/code}과 {code}admin{/code} 두 가지뿐입니다. {code}admin{/code}은 로그인한 관리자를 요구하며, 그렇지 않으면 로그인 페이지로 302 또는 403입니다.
 ::* {code}handler{/code}는 HTML 문자열을 반환하고, 코어가 이를 특별 페이지 셸({code}templates/special.php{/code})에 넣습니다.
 
-자세한 내용은 {link:pages-and-routes.md|페이지와 라우트} 참조.
+자세한 내용은 {link:pages-and-routes.nomen|페이지와 라우트} 참조.
 
 :: adminPages
 
@@ -137,7 +137,7 @@
 ::* {code}group{/code}은 사이드바 그룹 이름입니다. 작성하지 않으면 코어 페이지와 함께 평평하게 늘어섭니다.
 ::* {code}order{/code}가 작을수록 앞에 표시됩니다.
 
-자세한 내용은 {link:admin-pages.md|관리자 페이지} 참조.
+자세한 내용은 {link:admin-pages.nomen|관리자 페이지} 참조.
 
 :: mounts
 
@@ -193,7 +193,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 }
 ::end
 
-{code}message{/code}는 영어 원문으로 작성하고 렌더링 전에 {code}t(){/code}를 거칩니다. 번역하려면 문장 전체({code}{}{/code} 문법 포함)를 플러그인 자신의 {code}i18n/<언어>.json{/code}에 복사하세요. 문법은 {link:../nomencode.md|NomenCode} 참조.
+{code}message{/code}는 영어 원문으로 작성하고 렌더링 전에 {code}t(){/code}를 거칩니다. 번역하려면 문장 전체({code}{}{/code} 문법 포함)를 플러그인 자신의 {code}i18n/<언어>.json{/code}에 복사하세요. 문법은 {link:../nomencode.nomen|NomenCode} 참조.
 
 :: nomenCode
 
@@ -217,7 +217,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}functions{/code}: {code}{references}{/code} / {code}{references:인수|인수}{/code}, 콜백 {code}($args, $context){/code}.
 ::* {code}directives{/code}: {code}@cite|...{/code}, 값은 {code}NomenCode::registerDirective(){/code}의 옵션과 동일. 장식 없이 쓰려면 {code}"bare": true{/code}를 작성.
 ::* 콜백이 문자열을 반환하면 일반 텍스트로 이스케이프되고, {code}['html' => ...]{/code}을 반환하면 그대로 출력됩니다.
-::* {code}boot{/code}에서 {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code}를 직접 호출할 수도 있습니다. 효과는 동일합니다. 문법은 {link:../nomencode.md|NomenCode} 참조.
+::* {code}boot{/code}에서 {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code}를 직접 호출할 수도 있습니다. 효과는 동일합니다. 문법은 {link:../nomencode.nomen|NomenCode} 참조.
 
 :: permissions
 
@@ -346,7 +346,7 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 ::* 순서: 마이그레이션 → {code}install{/code}(첫 번째만) → {code}enable{/code}. {code}enable{/code}는 첫 설치인지 알려주는 인수를 하나 받습니다.
 ::* {code}upgrade($from, $to){/code}는 매니페스트 버전 번호가 바뀌었을 때만 호출됩니다. {code}uninstall($purge){/code}의 {code}$purge{/code}는 사이트 소유자가 사이트 설정을 지우라고 요청했음을 의미합니다.
 ::* 콜백이 예외를 던지면 활성화 / 비활성화가 중단되고 {code}enabled{/code} 목록이 작성되지 않습니다.
-::* 자세한 내용과 롤백 방법은 {link:lifecycle.md|수명 주기} 참조.
+::* 자세한 내용과 롤백 방법은 {link:lifecycle.nomen|수명 주기} 참조.
 
 :: 흔한 실수
 

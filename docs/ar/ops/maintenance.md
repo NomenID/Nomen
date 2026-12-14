@@ -29,7 +29,7 @@ mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS
 du -sh /www/wwwlogs/
 ```
 
-معيار الحكم على النسخ الاحتياطي هو «إمكانية الاستعادة»، وليس «وجود الملف». قم بالتمرين مرة واحدة على الأقل شهريًا (انظر [النسخ الاحتياطي والاستعادة](../integrate/backup-restore.md)).
+معيار الحكم على النسخ الاحتياطي هو «إمكانية الاستعادة»، وليس «وجود الملف». قم بالتمرين مرة واحدة على الأقل شهريًا (انظر [النسخ الاحتياطي والاستعادة](../integrate/backup-restore.nomen)).
 
 ## شهريًا
 
@@ -86,7 +86,7 @@ git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
 # 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
 ```
 
-للاطلاع على الإجراء الكامل والاستثناءات، انظر [التثبيت / الترقية](../install.md) و [التوافق والترقية](../internals/compatibility.md).
+للاطلاع على الإجراء الكامل والاستثناءات، انظر [التثبيت / الترقية](../install.nomen) و [التوافق والترقية](../internals/compatibility.nomen).
 
 ## أمور موسمية
 
