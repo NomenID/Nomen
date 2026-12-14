@@ -15,6 +15,7 @@ class AdminIdentityController
             unset($row['client_secret']);
             $row['has_secret'] = $hasSecret;
             $row['callback_url'] = IdentityProviders::callbackUrl((string)$row['slug']);
+            $row['logo_url'] = IdentityProviders::logoUrl((string)($row['logo'] ?? ''));
 
             return $row;
         }, IdentityProviders::all());
@@ -51,7 +52,7 @@ class AdminIdentityController
                 'enabled' => SecondFactors::on($key),
                 'name'    => (string)$provider['name'],
                 'slug'    => (string)$provider['slug'],
-                'logo'    => (string)$provider['logo'],
+                'logo'    => IdentityProviders::logoUrl((string)$provider['logo']),
             ];
         }
 
@@ -221,7 +222,7 @@ class AdminIdentityController
             if ($file === null) {
                 Response::json(['success' => false, 'message' => '图标上传失败：只支持 PNG / JPG / GIF / WebP，2MB 以内'], 422);
             }
-            $_POST['logo'] = IconUpload::url($file);
+            $_POST['logo'] = IconUpload::path($file);
         } elseif (!empty($_POST['logo_clear'])) {
             $_POST['logo'] = '';
         }

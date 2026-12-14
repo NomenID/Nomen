@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AppData, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Gender, Profile, Skins, Password, Hooks, Time, Gate, SecurityScreen};
+use Nomen\Src\{ActivityLog, AppData, Assets, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Gender, Profile, Skins, Password, Hooks, Time, Gate, SecurityScreen};
 use Nomen\Controllers\DeviceController;
 use PDO;
 
@@ -478,7 +478,14 @@ class DashboardController
         );
         $stmt->execute([':u' => $userId]);
 
-        return Time::localizeRows($stmt->fetchAll());
+        return array_map(static function (array $row): array {
+            $icon = (string)($row['icon'] ?? '');
+            $developerIcon = (string)($row['developer_icon'] ?? '');
+            $row['icon_url'] = $icon !== '' ? Assets::url('develops', $icon) : '';
+            $row['developer_icon_url'] = $developerIcon !== '' ? Assets::url('develops', $developerIcon) : '';
+
+            return $row;
+        }, Time::localizeRows($stmt->fetchAll()));
     }
 
     public static function activityFeedFor(int $userId, int $limit = 10): array
@@ -1176,7 +1183,7 @@ class DashboardController
     {
         if (empty($avatar)) return null;
         if (str_starts_with($avatar, 'http')) return $avatar;
-        return '/assets/avatars/' . $avatar;
+        return Assets::url('avatars', $avatar);
     }
 
     /**
@@ -1404,8 +1411,8 @@ class DashboardController
         // 删除旧头像文件（如果是本地文件）
         if ($oldAvatar && !str_starts_with($oldAvatar, 'http')) {
             $oldPath = __DIR__ . '/../public/assets/avatars/' . $oldAvatar;
-            if (file_exists($oldPath)) {
-                @unlink($oldPath);
+            if (file_exists($oldPath) && @unlink($oldPath)) {
+                Assets::deleted('avatars', $oldAvatar, ['user_id' => (int)$userId]);
             }
         }
 
@@ -1423,10 +1430,14 @@ class DashboardController
             'summary'     => '更换头像',
         ]);
 
+        Assets::stored('avatars', $filename, [
+            'user_id'  => (int)$userId,
+            'previous' => $oldAvatar ?: null,
+        ]);
         Hooks::run('user.avatar.changed', [(int)$userId, $oldAvatar ?: null, $filename]);
 
         if ($isAjax) {
-            Response::json(['success' => true, 'message' => t('Avatar updated'), 'avatar_url' => '/assets/avatars/' . $filename]);
+            Response::json(['success' => true, 'message' => t('Avatar updated'), 'avatar_url' => self::resolveAvatarUrl($filename)]);
         }
         Session::flash('success', t('Avatar updated'));
         Response::redirect('/settings/profile#sec-avatar');

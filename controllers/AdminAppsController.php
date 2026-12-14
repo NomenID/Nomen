@@ -14,9 +14,16 @@ class AdminAppsController
     {
         Admin::requireAdmin();
 
+        $apps = array_map(static function (array $app): array {
+            $icon = (string)($app['icon'] ?? '');
+            $app['icon_url'] = $icon !== '' ? IconUpload::url($icon) : '';
+
+            return $app;
+        }, Time::localizeRows(OAuthClients::all()));
+
         Response::json([
             'success' => true,
-            'apps'    => Hooks::filter('admin.apps.list', Time::localizeRows(OAuthClients::all())),
+            'apps'    => Hooks::filter('admin.apps.list', $apps),
         ]);
     }
 
@@ -85,6 +92,8 @@ class AdminAppsController
         }
 
         $app = Time::localizeRow($app);
+        $icon = (string)($app['icon'] ?? '');
+        $app['icon_url'] = $icon !== '' ? IconUpload::url($icon) : '';
         $redirectUris = json_decode((string)$app['redirect_uris'], true) ?: [];
         $scopes = preg_split('/[\s,]+/', trim((string)$app['scopes']), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $isPublic = ($app['client_type'] ?? 'confidential') === 'public';

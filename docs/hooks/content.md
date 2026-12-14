@@ -12,6 +12,11 @@
 | `api.request` | filter | params | `/nomen-api` 的参数（`$_GET` + `$_POST`）合并、类型过滤之后，format / action 校验之前；可以改参数或按 action 分流 |
 | `api.response` | filter | data | `/nomen-api` 正常响应编码成 JSON 之前；错误响应（`api.error`）不走这里 |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` 的 siteinfo 组装完 |
+| `asset.base_url` | filter | base, kind, config | `Assets::url()` 决定某种上传资源的基址时；`base` 是按 `config/assets.php` 和 `asset.kinds` 算出的前缀（空串 = 本站相对路径），`config` 是已读取的配置数组。返回非 null 覆盖基址 |
+| `asset.deleted` | run | kind, file, context | 本地旧文件实际删除后；目前头像更换会触发，`context` 有 user_id |
+| `asset.kinds` | filter | kinds | 读取上传资源类型表时；`kinds` 是「类型 => 站内默认前缀」（默认 avatars / develops / recovery），插件可新增或改类型前缀 |
+| `asset.stored` | run | kind, file, context | 上传文件写入后；`file` 相对 `/assets/<kind>/`（恢复附件是「工单 id/文件名」），`context` 带来源信息（头像有 user_id / previous；恢复附件有 request_id / name） |
+| `asset.url` | filter | url, kind, path, context | 上传资源 URL 生成时（头像、应用图标 / 登录图标、账号恢复附件）；`url` 是拼好的最终地址，`kind` 是 `avatars` / `develops` / `recovery`，`path` 是相对 `/assets/<kind>/` 的路径，`context` 有 `base`（外域前缀，空串表示本站相对路径）。返回非 null 替换最终 URL |
 | `bot.action` | filter | actions | 本站 BotKey 的动作清单组装完；插件可以注册、替换或移除动作 |
 | `bot.action.approval` | filter | needs, action, key, input | 决定一次动作要不要走审批之前；返回 true 强制审批，false 直接执行（destructive 动作也会直接执行） |
 | `bot.approval.decide` | run | approval, approved | 用户批准或拒绝一条 BotKey 审批之后 |
@@ -105,6 +110,46 @@
 - 时机：`/nomen-api` 的 siteinfo 组装完
 - 触发点：
   - `src/Api/Core.php`（filter）
+
+### asset.base_url
+
+- 类型：filter
+- 参数：base, kind, config
+- 时机：`Assets::url()` 决定某种上传资源的基址时；`base` 是按 `config/assets.php` 和 `asset.kinds` 算出的前缀（空串 = 本站相对路径），`config` 是已读取的配置数组。返回非 null 覆盖基址
+- 触发点：
+  - `src/Assets.php`（filter）
+
+### asset.deleted
+
+- 类型：run
+- 参数：kind, file, context
+- 时机：本地旧文件实际删除后；目前头像更换会触发，`context` 有 user_id
+- 触发点：
+  - `src/Assets.php`（run）
+
+### asset.kinds
+
+- 类型：filter
+- 参数：kinds
+- 时机：读取上传资源类型表时；`kinds` 是「类型 => 站内默认前缀」（默认 avatars / develops / recovery），插件可新增或改类型前缀
+- 触发点：
+  - `src/Assets.php`（filter）
+
+### asset.stored
+
+- 类型：run
+- 参数：kind, file, context
+- 时机：上传文件写入后；`file` 相对 `/assets/<kind>/`（恢复附件是「工单 id/文件名」），`context` 带来源信息（头像有 user_id / previous；恢复附件有 request_id / name）
+- 触发点：
+  - `src/Assets.php`（run）
+
+### asset.url
+
+- 类型：filter
+- 参数：url, kind, path, context
+- 时机：上传资源 URL 生成时（头像、应用图标 / 登录图标、账号恢复附件）；`url` 是拼好的最终地址，`kind` 是 `avatars` / `develops` / `recovery`，`path` 是相对 `/assets/<kind>/` 的路径，`context` 有 `base`（外域前缀，空串表示本站相对路径）。返回非 null 替换最终 URL
+- 触发点：
+  - `src/Assets.php`（filter）
 
 ### bot.action
 

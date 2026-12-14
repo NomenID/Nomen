@@ -67,12 +67,12 @@ function initialOf(name) {
       <div v-else class="app-list">
         <div v-for="auth in authorizations" :key="auth.client_id" class="app-card">
           <div class="app-info">
-            <div v-if="auth.icon || auth.developer_icon" class="app-logo-wrap">
-              <template v-if="auth.icon">
-                <img :src="'/assets/develops/' + auth.icon" alt="" class="app-logo" width="40" height="40">
-                <img v-if="auth.developer_icon" :src="'/assets/develops/' + auth.developer_icon" alt="" class="app-logo-dev-icon" width="16" height="16">
+            <div v-if="auth.icon_url || auth.developer_icon_url" class="app-logo-wrap">
+              <template v-if="auth.icon_url">
+                <img :src="auth.icon_url" alt="" class="app-logo" width="40" height="40">
+                <img v-if="auth.developer_icon_url" :src="auth.developer_icon_url" alt="" class="app-logo-dev-icon" width="16" height="16">
               </template>
-              <img v-else :src="'/assets/develops/' + auth.developer_icon" alt="" class="app-logo" width="40" height="40">
+              <img v-else :src="auth.developer_icon_url" alt="" class="app-logo" width="40" height="40">
             </div>
             <div v-else class="app-logo-placeholder">{{ initialOf(auth.client_name) }}</div>
 

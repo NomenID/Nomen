@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Response, SecurityScreen, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity, UserDeletion};
+use Nomen\Src\{ActivityLog, Assets, AutoUpdate, Cache, Csrf, Database, Email, EmailPolicy, EmailSet, EmailTemplate, FamilyHelper, Features, Gate, Gender, Hooks, I18n, Password, Permissions, Plugins, RecoveryHelper, RedisClient, Response, SecurityScreen, Session, SiteHealth, TextDiff, Time, Unid, UpdateCheck, Upgrade, UserActivity, UserDeletion};
 use PDO;
 
 /**
@@ -2326,11 +2326,14 @@ class AdminController
         }
 
         $file = basename($file);
-        if (!is_file(dirname(__DIR__) . '/public/assets/' . $dir . '/' . $file)) {
+        $url = Assets::url($dir, rawurlencode($file));
+        if (str_starts_with($url, '/assets/' . $dir . '/')
+            && !is_file(dirname(__DIR__) . '/public/assets/' . $dir . '/' . $file)
+        ) {
             return null;
         }
 
-        return '/assets/' . $dir . '/' . rawurlencode($file);
+        return $url;
     }
 
     private static function textDiffTable(string $old, string $new): string

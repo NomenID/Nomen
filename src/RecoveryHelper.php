@@ -357,7 +357,7 @@ class RecoveryHelper
 
     public static function attachmentUrl(int $requestId, string $name): string
     {
-        return '/assets/recovery/' . $requestId . '/' . rawurlencode($name);
+        return Assets::url('recovery', $requestId . '/' . rawurlencode($name));
     }
 
     public static function formatBytes(int $bytes): string

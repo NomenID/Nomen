@@ -31,6 +31,8 @@ $props = [
         'developer_name' => (string)($client['developer_name'] ?? ''),
         'icon' => (string)($client['icon'] ?? ''),
         'developer_icon' => (string)($client['developer_icon'] ?? ''),
+        'icon_url' => \Nomen\Src\IconUpload::url((string)($client['icon'] ?? '')),
+        'developer_icon_url' => \Nomen\Src\IconUpload::url((string)($client['developer_icon'] ?? '')),
         'homepage_url' => (string)($client['homepage_url'] ?? ''),
     ],
     'user' => [
