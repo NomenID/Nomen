@@ -1,4 +1,4 @@
-﻿<h1>NomenCode 3.0</h1>
+<h1>NomenCode 3.0</h1>
 
 NomenCode 的 PHP 实现随核心发布，不能单独安装；C 解析器是可选的守护进程或可执行文件。
 核心只认下面的原生 `{}` / `::` 写法；Markdown 兼容由 Pages 插件处理，HTML 按白名单过滤后可以直接写。
