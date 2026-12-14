@@ -123,7 +123,7 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 ## Pages에서 페이지 전체 사용
 
-페이지는 기본적으로 Markdown으로 렌더링됩니다. 첫 줄에 `@nomencode`만 단독으로 작성하면 Pages가 페이지 전체를 NomenCode로 렌더링합니다. 제목에는 자동으로 앵커가 생기고 오른쪽 목차도 따라갑니다. 템플릿은 계속 `templates/`에서 가져옵니다.
+페이지는 Markdown이나 NomenCode로 쓸 수 있고, Pages가 본문에서 형식을 판단합니다. 한 줄에 `@nomencode`만 있으면 선언으로 보고 페이지 전체를 NomenCode로 렌더링합니다. 제목에는 자동으로 앵커가 생기고 오른쪽 목차도 따라갑니다. 선언이 없으면 본문에 먼저 나타난 Markdown 또는 NomenCode 특징으로 결정합니다. 템플릿은 계속 `templates/`에서 가져옵니다.
 
 ## 파서
 

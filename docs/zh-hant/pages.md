@@ -22,7 +22,7 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ```
 
-- 頁面預設按 Markdown 轉譯。第一行單獨寫 `@nomencode`，整頁改用 NomenCode 轉譯，標題和右側目錄照常產生。
+- 頁面可以用 Markdown 或 NomenCode 寫，Pages 按正文判斷格式：單獨一行寫 `@nomencode` 是宣告，整頁按 NomenCode 轉譯；沒寫宣告時看特徵，Markdown 的 `#` 標題、清單、連結和 NomenCode 的 `::` 標題、行內標籤等誰先出現就按誰轉譯，都沒有的話按 Markdown 轉譯。標題和右側目錄照常產生。
 - 正文可以直接寫 HTML：區塊級標籤（`<div>`、`<table>`、`<details>` 等）讀到空行結束，行內標籤（`<b>`、`<span>`、`<a>` 等） 照常混在文字裡。標籤和屬性都會過白名單，腳本、事件屬性、`javascript:` 網址會被丟掉。
 - `@nomencode` 頁面和 `templates/` 範本同樣能用 HTML；範本參數展開後仍然會再過一遍過濾。
 - `--prefix` 決定站內路徑（`local-docs/install`）。

@@ -123,7 +123,7 @@ In de template-inhoud leest `{{{name}}}` het aanroepargument, en `{{{name|默认
 
 ## Een hele pagina gebruiken in Pages
 
-Pagina's worden standaard als Markdown gerenderd. Schrijf `@nomencode` alleen op de eerste regel, en Pages rendert de hele pagina met NomenCode; koppen krijgen automatisch ankers en de inhoudsopgave rechts volgt mee. Templates worden nog steeds uit `templates/` gehaald.
+Pagina's kun je in Markdown of NomenCode schrijven; Pages bepaalt het formaat aan de hand van de inhoud. `@nomencode` alleen op een regel is een declaratie en de hele pagina wordt met NomenCode weergegeven; koppen krijgen automatisch ankers en de inhoudsopgave rechts volgt mee. Zonder declaratie beslist het eerste Markdown- of NomenCode-kenmerk in de tekst. Sjablonen worden nog steeds uit `templates/` gehaald.
 
 ## Parser
 

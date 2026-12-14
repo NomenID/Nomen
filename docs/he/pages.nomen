@@ -25,7 +25,7 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ::end
 
-::* דפים מוצגים כברירת מחדל כ-Markdown. אם השורה הראשונה מכילה {code}@nomencode{/code} בלבד, כל הדף מוצג עם NomenCode; הכותרות ותוכן העניינים מימין נוצרים כרגיל.
+::* אפשר לכתוב דפים ב-Markdown או ב-NomenCode, ו-Pages מזהה את הפורמט לפי התוכן: {code}@nomencode{/code} לבדו בשורה הוא הצהרה והדף כולו מוצג עם NomenCode. בלי הצהרה, המאפיין הראשון שקובע — מאפיין Markdown כמו כותרת {code}#{/code}, רשימה או קישור, או מאפיין NomenCode כמו כותרת {code}::{/code} או תגית בתוך השורה; אם אין אף אחד מהם, משתמשים ב-Markdown. הכותרות ותוכן העניינים מימין נוצרים כרגיל.
 ::* אפשר לכתוב HTML ישירות בגוף הדף: תגיות ברמת בלוק ({code}<div>{/code}, {code}<table>{/code}, {code}<details>{/code} וכו') מסתיימות בשורה ריקה, ותגיות שורה ({code}<b>{/code}, {code}<span>{/code}, {code}<a>{/code} וכו')
   משתלבות בטקסט כרגיל. תגיות ומאפיינים עוברים ברשימת היתרים; סקריפטים, מאפייני אירוע וכתובות {code}javascript:{/code} נמחקים.
 ::* דפי {code}@nomencode{/code} ותבניות {code}templates/{/code} יכולים להשתמש ב-HTML גם כן; אחרי הרחבת פרמטרי התבנית, התוכן עובר שוב דרך המסנן.

@@ -22,7 +22,7 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ```
 
-- Trang mặc định được kết xuất dạng Markdown. Nếu viết `@nomencode` riêng trên dòng đầu tiên, cả trang sẽ kết xuất bằng NomenCode; tiêu đề và mục lục bên phải vẫn được tạo như thường.
+- Trang có thể viết bằng Markdown hoặc NomenCode và Pages nhận diện định dạng từ nội dung: `@nomencode` một mình trên một dòng là khai báo và toàn bộ trang được kết xuất bằng NomenCode. Không có khai báo thì đặc điểm xuất hiện đầu tiên quyết định — đặc điểm Markdown như tiêu đề `#`, danh sách, liên kết, hoặc đặc điểm NomenCode như tiêu đề `::`, thẻ nội tuyến; nếu không có cả hai thì dùng Markdown. Tiêu đề và mục lục bên phải vẫn được tạo như thường.
 - Nội dung có thể viết HTML trực tiếp: thẻ khối (`<div>`, `<table>`, `<details>` v.v.) đọc đến dòng trống là kết thúc, thẻ nội dòng (`<b>`, `<span>`, `<a>` v.v.) vẫn xen lẫn vào chữ như thường. Thẻ và thuộc tính đều qua danh sách cho phép; tập lệnh, thuộc tính sự kiện và địa chỉ `javascript:` sẽ bị bỏ đi.
 - Trang `@nomencode` và mẫu trong `templates/` cũng dùng được HTML; sau khi khai triển tham số mẫu, nội dung vẫn được lọc lại một lượt.
 - `--prefix` quyết định đường dẫn trong site (`local-docs/install`).

@@ -22,7 +22,7 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ```
 
-- Les pages sont rendues en Markdown par défaut. Si la première ligne contient uniquement `@nomencode`, toute la page est rendue avec NomenCode ; les titres et le sommaire de droite sont toujours générés.
+- Les pages peuvent être écrites en Markdown ou en NomenCode, et Pages détecte le format d'après le contenu : `@nomencode` seul sur une ligne est une déclaration et rend toute la page avec NomenCode. Sans déclaration, la première caractéristique rencontrée décide — Markdown (`#` de titre, liste, lien) ou NomenCode (`::` de titre, balise en ligne) ; si aucune n'apparaît, Markdown est utilisé. Les titres et le sommaire de droite sont toujours générés.
 - Le corps peut contenir du HTML directement : les éléments de bloc (`<div>`, `<table>`, `<details>`, etc.) se terminent à une ligne vide, et les éléments en ligne (`<b>`, `<span>`, `<a>`, etc.) se mêlent normalement au texte. Étiquettes et attributs passent par une liste blanche ; les scripts, les attributs d'événement et les adresses `javascript:` sont supprimés.
 - Les pages `@nomencode` et les modèles de `templates/` peuvent aussi utiliser du HTML ; après l'expansion des paramètres du modèle, le contenu repasse par le filtre.
 - `--prefix` détermine le chemin dans le site (`local-docs/install`).

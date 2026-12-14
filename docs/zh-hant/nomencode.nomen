@@ -159,8 +159,8 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 :: 在 Pages 中整頁使用
 
-頁面預設按 Markdown 渲染。在第一行單獨寫 {code}@nomencode{/code}，Pages 會改用 NomenCode 渲染整頁，
-標題會自動生成錨點，右側目錄也跟著走。模板仍然從 {code}templates/{/code} 取。
+頁面可以用 Markdown 或 NomenCode 寫，Pages 按正文判斷用哪種格式。單獨一行寫 {code}@nomencode{/code} 是宣告，整頁按 NomenCode 轉譯，
+標題會自動生成錨點，右側目錄也跟著走；沒寫宣告時按正文裡先出現的 Markdown 或 NomenCode 特徵決定。模板仍然從 {code}templates/{/code} 取。
 
 :: 解析器
 

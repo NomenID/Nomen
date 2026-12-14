@@ -25,7 +25,7 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ::end
 
-::* 페이지는 기본적으로 Markdown으로 렌더링됩니다. 첫 줄에 {code}@nomencode{/code}만 쓰면 페이지 전체가 NomenCode로 렌더링되며, 제목과 오른쪽 목차는 평소대로 생성됩니다.
+::* 페이지는 Markdown이나 NomenCode로 쓸 수 있고, Pages가 본문에서 형식을 판단합니다. 한 줄에 {code}@nomencode{/code}만 있으면 선언으로 보고 페이지 전체를 NomenCode로 렌더링합니다. 선언이 없으면 먼저 나타난 특징을 따릅니다. Markdown의 {code}#{/code} 제목·목록·링크, NomenCode의 {code}::{/code} 제목·인라인 태그 중 먼저 나온 쪽을 쓰고, 둘 다 없으면 Markdown입니다. 제목과 오른쪽 목차는 평소대로 생성됩니다.
 ::* 본문에 HTML을 직접 쓸 수 있습니다. 블록 수준 태그({code}<div>{/code}, {code}<table>{/code}, {code}<details>{/code} 등)는 빈 줄까지 읽히고, 인라인 태그({code}<b>{/code}, {code}<span>{/code}, {code}<a>{/code} 등)는
   평소대로 텍스트에 섞입니다. 태그와 속성은 모두 화이트리스트를 거치며, 스크립트, 이벤트 속성, {code}javascript:{/code} 주소는 제거됩니다.
 ::* {code}@nomencode{/code} 페이지와 {code}templates/{/code} 템플릿도 동일하게 HTML을 사용할 수 있습니다. 템플릿 매개변수가 전개된 후에도 필터를 한 번 더 거칩니다.

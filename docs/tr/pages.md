@@ -22,7 +22,7 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ```
 
-- Sayfalar varsayılan olarak Markdown ile işlenir. İlk satıra tek başına `@nomencode` yazılırsa sayfanın tamamı NomenCode ile işlenir; başlık ve sağdaki içindekiler her zamanki gibi oluşturulur.
+- Sayfalar Markdown veya NomenCode ile yazılabilir; Pages biçimi içerikten algılar: tek başına bir satırdaki `@nomencode` bir bildirimdir ve sayfanın tamamı NomenCode ile işlenir. Bildirim yoksa ilk karşılaşılan özellik belirler — Markdown'ın `#` başlığı, listesi, bağlantısı veya NomenCode'un `::` başlığı, satır içi etiketi; ikisi de yoksa Markdown kullanılır. Başlık ve sağdaki içindekiler her zamanki gibi oluşturulur.
 - Gövdeye doğrudan HTML yazılabilir: blok etiketleri (`<div>`, `<table>`, `<details>` vb.) boş satıra kadar okunur, satır içi etiketler (`<b>`, `<span>`, `<a>` vb.) her zamanki gibi metne karışır. Etiketler ve öznitelikler beyaz listeden geçer; betikler, olay öznitelikleri ve `javascript:` adresleri atılır.
 - `@nomencode` sayfaları ve `templates/` şablonları da HTML kullanabilir; şablon parametreleri genişletildikten sonra içerik bir kez daha filtreden geçer.
 - `--prefix` site içi yolu belirler (`local-docs/install`).

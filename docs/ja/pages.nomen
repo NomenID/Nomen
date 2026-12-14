@@ -25,7 +25,7 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ::end
 
-::* ページはデフォルトで Markdown としてレンダリングされます。最初の行に {code}@nomencode{/code} だけを書くと、ページ全体が NomenCode でレンダリングされます。見出しと右側の目次は従来どおり生成されます。
+::* ページは Markdown でも NomenCode でも書け、Pages が本文から形式を判断します。{code}@nomencode{/code} だけの行は宣言として扱われ、ページ全体を NomenCode でレンダリングします。宣言がなければ、最初に現れた特徴で決まります。Markdown の {code}#{/code} 見出し・リスト・リンク、NomenCode の {code}::{/code} 見出し・インラインタグのどちらが先でもそちらを使い、どちらもなければ Markdown です。見出しと右側の目次は従来どおり生成されます。
 ::* 本文には HTML を直接書けます。ブロックレベルのタグ（{code}<div>{/code}、{code}<table>{/code}、{code}<details>{/code} など）は空行まで読み取られ、インラインのタグ（{code}<b>{/code}、{code}<span>{/code}、{code}<a>{/code} など）は
   従来どおりテキストに混在できます。タグと属性はホワイトリストを通り、スクリプト、イベント属性、{code}javascript:{/code} のアドレスは取り除かれます。
 ::* {code}@nomencode{/code} ページと {code}templates/{/code} のテンプレートでも同様に HTML を使えます。テンプレートのパラメータ展開後も、もう一度フィルタが適用されます。

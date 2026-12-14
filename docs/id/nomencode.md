@@ -123,7 +123,7 @@ Di isi templat, `{{{name}}}` membaca argumen panggilan, dan `{{{name|默认值}}
 
 ## Menggunakan satu halaman penuh di Pages
 
-Halaman dirender sebagai Markdown secara default. Tulis `@nomencode` sendirian di baris pertama, dan Pages akan merender seluruh halaman dengan NomenCode; judul otomatis mendapat jangkar dan daftar isi di kanan mengikutinya. Templat tetap diambil dari `templates/`.
+Halaman dapat ditulis dalam Markdown atau NomenCode, dan Pages mendeteksi format dari isinya. `@nomencode` sendirian di satu baris adalah deklarasi dan seluruh halaman dirender dengan NomenCode; judul otomatis mendapat jangkar dan daftar isi di kanan mengikutinya. Tanpa deklarasi, fitur Markdown atau NomenCode pertama dalam isi yang menentukan. Templat tetap diambil dari `templates/`.
 
 ## Parser
 

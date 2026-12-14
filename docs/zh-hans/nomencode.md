@@ -123,7 +123,7 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 ## 在 Pages 里整页使用
 
-页面默认按 Markdown 渲染。在第一行单独写 `@nomencode`，Pages 会改用 NomenCode 渲染整页， 标题会自动生成锚点，右侧目录也跟着走。模板仍然从 `templates/` 取。
+页面可以用 Markdown 或 NomenCode 写，Pages 按正文判断用哪种格式。单独一行写 `@nomencode` 是声明，整页按 NomenCode 渲染， 标题会自动生成锚点，右侧目录也跟着走；没写声明时按正文里先出现的 Markdown 或 NomenCode 特征决定。模板仍然从 `templates/` 取。
 
 ## 解析器
 

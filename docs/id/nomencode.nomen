@@ -159,8 +159,8 @@ Di isi templat, {code}{{{name}}}{/code} membaca argumen panggilan, dan {code}{{{
 
 :: Menggunakan satu halaman penuh di Pages
 
-Halaman dirender sebagai Markdown secara default. Tulis {code}@nomencode{/code} sendirian di baris pertama, dan Pages akan merender seluruh halaman dengan NomenCode;
-judul otomatis mendapat jangkar dan daftar isi di kanan mengikutinya. Templat tetap diambil dari {code}templates/{/code}.
+Halaman dapat ditulis dalam Markdown atau NomenCode, dan Pages mendeteksi format dari isinya. {code}@nomencode{/code} sendirian di satu baris adalah deklarasi dan seluruh halaman dirender dengan NomenCode;
+judul otomatis mendapat jangkar dan daftar isi di kanan mengikutinya. Tanpa deklarasi, fitur Markdown atau NomenCode pertama dalam isi yang menentukan. Templat tetap diambil dari {code}templates/{/code}.
 
 :: Parser
 

@@ -123,7 +123,7 @@ Trong nội dung mẫu, `{{{name}}}` đọc đối số của lời gọi, và `
 
 ## Dùng cả trang trong Pages
 
-Các trang được kết xuất dưới dạng Markdown theo mặc định. Viết `@nomencode` một mình trên dòng đầu tiên, và Pages sẽ kết xuất toàn bộ trang bằng NomenCode; tiêu đề tự động có neo và mục lục bên phải cũng đi theo. Mẫu vẫn được lấy từ `templates/`.
+Trang có thể viết bằng Markdown hoặc NomenCode và Pages nhận diện định dạng từ nội dung. `@nomencode` một mình trên một dòng là khai báo và toàn bộ trang được kết xuất bằng NomenCode; tiêu đề tự động có neo và mục lục bên phải cũng đi theo. Không có khai báo thì đặc điểm Markdown hoặc NomenCode xuất hiện đầu tiên trong nội dung quyết định. Mẫu vẫn được lấy từ `templates/`.
 
 ## Trình phân tích
 

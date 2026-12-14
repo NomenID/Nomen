@@ -123,7 +123,7 @@ In the template body, `{{{name}}}` reads the call argument, and `{{{name|默认�
 
 ## Using a whole page in Pages
 
-Pages render as Markdown by default. Write `@nomencode` alone on the first line and Pages renders the whole page with NomenCode; headings automatically get anchors and the table of contents on the right follows along. Templates are still taken from `templates/`.
+Pages can be written in Markdown or NomenCode, and Pages detects the format from the body. A `@nomencode` line on its own is a declaration and renders the whole page with NomenCode; headings automatically get anchors and the table of contents on the right follows along. Without a declaration, the first Markdown or NomenCode feature in the body decides. Templates are still taken from `templates/`.
 
 ## Parser
 

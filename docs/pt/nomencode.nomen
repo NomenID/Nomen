@@ -159,8 +159,8 @@ No conteúdo do modelo, {code}{{{name}}}{/code} lê o argumento da chamada, e {c
 
 :: Usar uma página inteira no Pages
 
-As páginas são renderizadas como Markdown por padrão. Escreva {code}@nomencode{/code} sozinho na primeira linha, e o Pages renderiza a página inteira com NomenCode;
-os cabeçalhos recebem âncoras automaticamente e o índice à direita acompanha. Os modelos ainda são tirados de {code}templates/{/code}.
+As páginas podem ser escritas em Markdown ou NomenCode, e o Pages detecta o formato pelo conteúdo. {code}@nomencode{/code} sozinho em uma linha é uma declaração e renderiza a página inteira com NomenCode;
+os cabeçalhos recebem âncoras automaticamente e o índice à direita acompanha. Sem declaração, decide o primeiro recurso de Markdown ou NomenCode no conteúdo. Os modelos ainda são tirados de {code}templates/{/code}.
 
 :: Analisador
 

@@ -123,7 +123,7 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 ## Pages でページ全体を使う
 
-ページは既定で Markdown としてレンダリングされます。1 行目に `@nomencode` を単独で書くと、Pages はページ全体を NomenCode でレンダリングします。 見出しには自動でアンカーが付き、右側の目次もそれに追随します。テンプレートは引き続き `templates/` から取得されます。
+ページは Markdown でも NomenCode でも書け、Pages が本文から形式を判断します。`@nomencode` だけの行は宣言として扱われ、ページ全体を NomenCode でレンダリングします。 見出しには自動でアンカーが付き、右側の目次もそれに追随します。宣言がなければ本文に最初に現れた Markdown または NomenCode の特徴で決まります。テンプレートは引き続き `templates/` から取得されます。
 
 ## パーサー
 

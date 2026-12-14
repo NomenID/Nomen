@@ -123,7 +123,7 @@ Dans le contenu du modèle, `{{{name}}}` lit l'argument de l'appel, et `{{{name|
 
 ## Utiliser une page entière dans Pages
 
-Pages rend en Markdown par défaut. Écrivez `@nomencode` seul sur la première ligne, et Pages rend toute la page avec NomenCode ; les titres reçoivent automatiquement des ancres et la table des matières à droite suit. Les modèles sont toujours pris depuis `templates/`.
+Les pages peuvent être écrites en Markdown ou en NomenCode, et Pages détecte le format d'après le contenu. `@nomencode` seul sur une ligne est une déclaration et rend toute la page avec NomenCode ; les titres reçoivent automatiquement des ancres et le sommaire à droite suit. Sans déclaration, la première caractéristique Markdown ou NomenCode du texte décide. Les modèles sont toujours pris depuis `templates/`.
 
 ## Analyseur
 

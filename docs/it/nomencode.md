@@ -123,7 +123,7 @@ Nel contenuto del template, `{{{name}}}` legge l'argomento della chiamata, e `{{
 
 ## Usare un'intera pagina in Pages
 
-Le pagine vengono renderizzate come Markdown per impostazione predefinita. Scrivi `@nomencode` da solo nella prima riga, e Pages renderizza l'intera pagina con NomenCode; le intestazioni ricevono automaticamente le ancore e l'indice a destra segue di conseguenza. I template vengono ancora presi da `templates/`.
+Le pagine si possono scrivere in Markdown o NomenCode e Pages rileva il formato dal contenuto. `@nomencode` da solo su una riga è una dichiarazione e rende l'intera pagina con NomenCode; i titoli ricevono automaticamente le ancore e l'indice a destra segue di conseguenza. Senza dichiarazione decide il primo elemento Markdown o NomenCode nel contenuto. I template vengono ancora presi da `templates/`.
 
 ## Analizzatore
 

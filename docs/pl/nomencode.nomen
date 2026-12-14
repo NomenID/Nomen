@@ -159,8 +159,8 @@ W treści szablonu {code}{{{name}}}{/code} czyta argument wywołania, a {code}{{
 
 :: Używanie całej strony w Pages
 
-Strony są domyślnie renderowane jako Markdown. Napisz {code}@nomencode{/code} samodzielnie w pierwszym wierszu, a Pages wyrenderuje całą stronę za pomocą NomenCode;
-nagłówki automatycznie otrzymują kotwice, a spis treści po prawej podąża za nimi. Szablony są nadal pobierane z {code}templates/{/code}.
+Strony można pisać w Markdownie lub NomenCode, a Pages rozpoznaje format po treści. {code}@nomencode{/code} samo w linii to deklaracja i cała strona jest renderowana jako NomenCode;
+nagłówki automatycznie otrzymują kotwice, a spis treści po prawej podąża za nimi. Bez deklaracji decyduje pierwsza cecha Markdown lub NomenCode w treści. Szablony są nadal pobierane z {code}templates/{/code}.
 
 :: Parser
 

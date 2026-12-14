@@ -159,8 +159,8 @@ Im Vorlageninhalt liest {code}{{{name}}}{/code} das Aufrufargument, und {code}{{
 
 :: Eine ganze Seite in Pages verwenden
 
-Pages rendern standardmäßig als Markdown. Schreibe {code}@nomencode{/code} allein in die erste Zeile, und Pages rendert die gesamte Seite mit NomenCode;
-Überschriften erhalten automatisch Anker, und das Inhaltsverzeichnis auf der rechten Seite folgt entsprechend. Vorlagen werden weiterhin aus {code}templates/{/code} genommen.
+Seiten lassen sich in Markdown oder NomenCode schreiben; Pages erkennt das Format am Text. Steht {code}@nomencode{/code} allein auf einer Zeile, ist das eine Deklaration und die ganze Seite wird mit NomenCode gerendert;
+Überschriften erhalten automatisch Anker, und das Inhaltsverzeichnis auf der rechten Seite folgt entsprechend. Ohne Deklaration entscheidet das erste Markdown- oder NomenCode-Merkmal im Text. Vorlagen werden weiterhin aus {code}templates/{/code} genommen.
 
 :: Parser
 

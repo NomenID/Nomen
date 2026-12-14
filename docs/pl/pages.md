@@ -22,7 +22,7 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ```
 
-- Strony są domyślnie renderowane jako Markdown. Jeśli w pierwszej linii znajduje się samo `@nomencode`, cała strona jest renderowana w NomenCode; nagłówki i spis treści po prawej są nadal generowane.
+- Strony można pisać w Markdownie lub NomenCode, a Pages rozpoznaje format po treści: `@nomencode` samo w linii to deklaracja i cała strona jest renderowana jako NomenCode. Bez deklaracji decyduje pierwsza napotkana cecha — Markdown, jak nagłówek `#`, lista czy link, albo NomenCode, jak nagłówek `::` lub znacznik w linii; jeśli nie ma żadnej, używany jest Markdown. Nagłówki i spis treści po prawej są nadal generowane.
 - W treści można pisać HTML bezpośrednio: elementy blokowe (`<div>`, `<table>`, `<details>` itd.) kończą się przy pustej linii, a znaczniki liniowe (`<b>`, `<span>`, `<a>` itd.) zwykle mieszają się z tekstem. Znaczniki i atrybuty przechodzą przez białą listę; skrypty, atrybuty zdarzeń i adresy `javascript:` są odrzucane.
 - Strony `@nomencode` i szablony z `templates/` również mogą używać HTML; po rozwinięciu parametrów szablonu treść ponownie przechodzi przez filtr.
 - `--prefix` określa ścieżkę w witrynie (`local-docs/install`).

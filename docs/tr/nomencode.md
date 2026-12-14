@@ -123,7 +123,7 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 ## Pages'te tam sayfa kullanma
 
-Sayfalar varsayılan olarak Markdown olarak işlenir. İlk satıra tek başına `@nomencode` yazın; Pages tüm sayfayı NomenCode ile işler, başlıklar otomatik olarak çapa alır ve sağdaki içindekiler tablosu da onu izler. Şablonlar yine `templates/` konumundan alınır.
+Sayfalar Markdown veya NomenCode ile yazılabilir; Pages biçimi içerikten algılar. Tek başına bir satırdaki `@nomencode` bir bildirimdir ve sayfanın tamamı NomenCode ile işlenir; başlıklar otomatik olarak çapa alır ve sağdaki içindekiler tablosu da onu izler. Bildirim yoksa içerikte ilk karşılaşılan Markdown veya NomenCode özelliği belirler. Şablonlar yine `templates/` konumundan alınır.
 
 ## Ayrıştırıcı
 

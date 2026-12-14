@@ -159,8 +159,8 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 :: שימוש בעמוד שלם ב-Pages
 
-דפים מרונדרים כ-Markdown כברירת מחדל. כתוב {code}@nomencode{/code} לבד בשורה הראשונה, ו-Pages ירנדר את כל העמוד עם NomenCode;
-כותרות מקבלות עוגנים אוטומטית ותוכן העניינים מימין עוקב בהתאם. תבניות עדיין נלקחות מ-{code}templates/{/code}.
+אפשר לכתוב דפים ב-Markdown או ב-NomenCode, ו-Pages מזהה את הפורמט לפי התוכן. {code}@nomencode{/code} לבדו בשורה הוא הצהרה והדף כולו מוצג עם NomenCode;
+הכותרות מקבלות עוגנים אוטומטית ותוכן העניינים מימין עוקב בהתאם. בלי הצהרה, המאפיין הראשון של Markdown או NomenCode בתוכן קובע. תבניות עדיין נלקחות מ-{code}templates/{/code}.
 
 :: מנתח
 

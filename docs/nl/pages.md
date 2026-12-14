@@ -22,7 +22,7 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ```
 
-- Pagina's worden standaard als Markdown weergegeven. Staat in de eerste regel alleen `@nomencode`, dan wordt de hele pagina met NomenCode weergegeven; koppen en de inhoudsopgave rechts worden gewoon gegenereerd.
+- Pagina's kun je in Markdown of NomenCode schrijven; Pages bepaalt het formaat aan de hand van de inhoud: `@nomencode` alleen op een regel is een declaratie en de hele pagina wordt met NomenCode weergegeven. Zonder declaratie beslist het eerste kenmerk — Markdown zoals `#`-kop, lijst of link, of NomenCode zoals `::`-kop of inline-tag; ontbreekt beide, dan wordt Markdown gebruikt. Koppen en de inhoudsopgave rechts worden gewoon gegenereerd.
 - In de inhoud kan direct HTML worden geschreven: blokelementen (`<div>`, `<table>`, `<details>`, enz.) eindigen bij een lege regel, en inline-tags (`<b>`, `<span>`, `<a>`, enz.) staan zoals gewoonlijk door de tekst heen. Tags en attributen gaan door een whitelist; scripts, gebeurtenisattributen en `javascript:`-adressen worden verwijderd.
 - `@nomencode`-pagina's en `templates/`-sjablonen kunnen ook HTML gebruiken; na het uitvouwen van sjabloonparameters loopt de inhoud opnieuw door de filter.
 - `--prefix` bepaalt het pad binnen de site (`local-docs/install`).

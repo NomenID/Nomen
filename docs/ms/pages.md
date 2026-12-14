@@ -22,7 +22,7 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ```
 
-- Halaman dirender sebagai Markdown secara lalai. Jika baris pertama mengandungi `@nomencode` sahaja, keseluruhan halaman dirender dengan NomenCode; tajuk dan jadual kandungan di kanan tetap dijana seperti biasa.
+- Halaman boleh ditulis dalam Markdown atau NomenCode, dan Pages mengesan format daripada isi: `@nomencode` sendirian pada satu baris ialah pengisytiharan dan keseluruhan halaman dirender dengan NomenCode. Tanpa pengisytiharan, ciri pertama yang muncul menentukan — ciri Markdown seperti tajuk `#`, senarai, pautan, atau ciri NomenCode seperti tajuk `::`, tag sebaris; jika tiada kedua-duanya, Markdown digunakan. Tajuk dan jadual kandungan di kanan tetap dijana seperti biasa.
 - Isi halaman boleh memuatkan HTML terus: tag aras blok (`<div>`, `<table>`, `<details>`, dsb.) berakhir pada baris kosong, dan tag sebaris (`<b>`, `<span>`, `<a>`, dsb.) bercampur dengan teks seperti biasa. Tag dan atribut semuanya melalui senarai putih; skrip, atribut peristiwa dan alamat `javascript:` dibuang.
 - Halaman `@nomencode` dan templat dalam `templates/` juga boleh menggunakan HTML; selepas parameter templat dikembangkan, kandungan melalui penapis sekali lagi.
 - `--prefix` menentukan laluan dalam tapak (`local-docs/install`).

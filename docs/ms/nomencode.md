@@ -123,7 +123,7 @@ Dalam kandungan templat, `{{{name}}}` membaca hujah panggilan, dan `{{{name|é»˜è
 
 ## Menggunakan keseluruhan halaman dalam Pages
 
-Halaman dirender sebagai Markdown secara lalai. Tulis `@nomencode` sendirian pada baris pertama, dan Pages akan merender keseluruhan halaman dengan NomenCode; tajuk secara automatik mendapat jangkar dan jadual kandungan di sebelah kanan mengikutinya. Templat masih diambil daripada `templates/`.
+Halaman boleh ditulis dalam Markdown atau NomenCode, dan Pages mengesan format daripada isi. `@nomencode` sendirian pada satu baris ialah pengisytiharan dan keseluruhan halaman dirender dengan NomenCode; tajuk secara automatik mendapat jangkar dan jadual kandungan di sebelah kanan mengikutinya. Tanpa pengisytiharan, ciri Markdown atau NomenCode pertama dalam isi menentukan. Templat masih diambil daripada `templates/`.
 
 ## Parser
 

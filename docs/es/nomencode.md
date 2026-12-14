@@ -123,7 +123,7 @@ En el cuerpo de la plantilla, `{{{name}}}` lee el argumento de la llamada, y `{{
 
 ## Uso de una página completa en Pages
 
-Pages renderiza como Markdown por defecto. Escribe `@nomencode` solo en la primera línea, y Pages renderiza la página completa con NomenCode; los encabezados reciben anclas automáticamente y la tabla de contenido de la derecha lo sigue. Las plantillas se siguen tomando de `templates/`.
+Las páginas se pueden escribir en Markdown o NomenCode, y Pages detecta el formato por el contenido. `@nomencode` solo en una línea es una declaración y renderiza toda la página con NomenCode; los encabezados reciben anclas automáticamente y el índice de la derecha lo sigue. Sin declaración decide la primera característica de Markdown o NomenCode que aparezca en el texto. Las plantillas se siguen tomando de `templates/`.
 
 ## Analizador
 

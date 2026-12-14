@@ -25,7 +25,7 @@ php bin/nomen plugins pages:sync                                        # 插件
 php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
 ::end
 
-::* Pagina's worden standaard als Markdown weergegeven. Staat in de eerste regel alleen {code}@nomencode{/code}, dan wordt de hele pagina met NomenCode weergegeven; koppen en de inhoudsopgave rechts worden gewoon gegenereerd.
+::* Pagina's kun je in Markdown of NomenCode schrijven; Pages bepaalt het formaat aan de hand van de inhoud: {code}@nomencode{/code} alleen op een regel is een declaratie en de hele pagina wordt met NomenCode weergegeven. Zonder declaratie beslist het eerste kenmerk — Markdown zoals {code}#{/code}-kop, lijst of link, of NomenCode zoals {code}::{/code}-kop of inline-tag; ontbreekt beide, dan wordt Markdown gebruikt. Koppen en de inhoudsopgave rechts worden gewoon gegenereerd.
 ::* In de inhoud kan direct HTML worden geschreven: blokelementen ({code}<div>{/code}, {code}<table>{/code}, {code}<details>{/code}, enz.) eindigen bij een lege regel, en inline-tags ({code}<b>{/code}, {code}<span>{/code}, {code}<a>{/code}, enz.)
   staan zoals gewoonlijk door de tekst heen. Tags en attributen gaan door een whitelist; scripts, gebeurtenisattributen en {code}javascript:{/code}-adressen worden verwijderd.
 ::* {code}@nomencode{/code}-pagina's en {code}templates/{/code}-sjablonen kunnen ook HTML gebruiken; na het uitvouwen van sjabloonparameters loopt de inhoud opnieuw door de filter.
