@@ -1,4 +1,4 @@
-nomencode-editor 0.1.0
+nomencode-editor 1.0
 
 Source: https://github.com/NomenID/nomencode-js/tree/main/packages/editor
 Built with: cd C:\Users\yunyun\Desktop\111\nomencode-js && npm run build
