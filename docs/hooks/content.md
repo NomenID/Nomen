@@ -1,0 +1,577 @@
+# 钩子：内容与站点 API
+
+> 本页由 `code-scripts/docgen.php` 生成，改代码后重新生成即可；手改会被覆盖。
+>
+> 来源：`docs-internal/docmeta/hooks.json` 和代码里的 `Hooks::filter` / `Hooks::emit` 调用点
+
+## 本组钩子
+
+| 钩子 | 类型 | 参数 | 时机 |
+|---|---|---|---|
+| `activity.levels` | filter | levels | 活动日志写入 / 展示前；插件用「动作名 => white\|blue\|amber\|red」补自己的颜色 |
+| `api.request` | filter | params | `/nomen-api` 的参数（`$_GET` + `$_POST`）合并、类型过滤之后，format / action 校验之前；可以改参数或按 action 分流 |
+| `api.response` | filter | data | `/nomen-api` 正常响应编码成 JSON 之前；错误响应（`api.error`）不走这里 |
+| `api.siteinfo` | filter | info, siprops, params | `/nomen-api` 的 siteinfo 组装完 |
+| `bot.action` | filter | actions | 本站 BotKey 的动作清单组装完；插件可以注册、替换或移除动作 |
+| `bot.action.approval` | filter | needs, action, key, input | 决定一次动作要不要走审批之前；返回 true 强制审批，false 直接执行（destructive 动作也会直接执行） |
+| `bot.approval.decide` | run | approval, approved | 用户批准或拒绝一条 BotKey 审批之后 |
+| `bot.approval.ttl` | filter | seconds, key, scope, action | 生成审批事件时；调整有效期，核心限制在 60–3600 秒 |
+| `bot.clients` | filter | clients | 读取「OAuth 客户端 → 可签发平台」映射时；插件可以追加自己的客户端，不用改站点配置 |
+| `bot.event` | run | event | BotKey 事件写入之后；`event` 是原始数组（不含原始密钥） |
+| `bot.key.create` | filter | plan, user, clientId | 创建 BotKey 之前；`plan` 含 name / platforms / expires_at / full_access，插件可收紧或抛异常拒绝，改完仍会被核心重新校验 |
+| `bot.key.created` | run | key, user | BotKey 写入数据库之后；`key` 是数据库行（不含原始密钥），插件可以在这一步做通知或同步 |
+| `bot.key.deleted` | run | key, userId | 已吊销 / 已过期的 BotKey 被删除之后；活动日志和审批记录仍然保留 |
+| `bot.key.revoked` | run | key | BotKey 被吊销之后 |
+| `bot.key.updated` | run | key, before, userId | BotKey 的名字 / 平台 / 权限改完之后；`before` 是改之前的 publicRow |
+| `bot.resource.allowed` | filter | allowed, key, resource, audience | 校验密钥能不能操作某个资源时；非 sites 的资源类型（项目 / 仓库 / 频道）用这个扩展 |
+| `bot.resources` | filter | items, audience, user, meta | 签发页组装某个平台的资源列表时；返回数组（可为空）就由插件接管，返回 null 才走站点配置的 provider |
+| `bot.scopes` | filter | audiences | BotKey 的 audience / scope 目录组装完；插件可以追加生态站点的 scope，或修改 label / risk |
+| `bot.verify` | filter | result, key, client | 资源站校验 BotKey 的响应组装完、返回之前；插件可以改判（IP 段、风险级别） |
+| `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()` 算完组判定之后；插件可以改判（按 IP 段、按站点开关），返回布尔值覆盖结果 |
+| `http.headers` | filter | headers, kind | 响应输出前；`kind` 是 `view` / `json` / `redirect`。返回 `名称 => 值` 数组，值再给数组就发多条同名头。只加头，不改状态码 |
+| `login.methods` | filter | methods | 登录页组装登录方式时；插件返回条目注册自己的登录方式（id / label 成品文案 / url 入口 / logo 可选 / by 插件显示名），登录页渲染成独立选项，可被设为默认方式 |
+| `nomencode.cache.key` | filter | key, text, context | NomenCode 解析前；返回自定义缓存键，默认按指令表和正文哈希生成 |
+| `nomencode.cache.ttl` | filter | ttl, context | NomenCode 解析前；返回缓存秒数，0 表示这次不缓存。`context` 是调用方传进来的上下文 |
+| `nomencode.directives` | filter | directives | NomenCode 指令表组装时；返回 `name => ['bare' => bool, 'strip' => bool]` 或 name 列表，登记过的指令才会被解析 |
+| `nomencode.functions` | filter | functions | NomenCode 函数表组装时；返回 `name => callable`，插件可以补原生 `{name:arg\|arg}` 函数 |
+| `nomencode.link` | filter | url, target, context | 原生内部链接 `{link:目标}` 解析时；返回 URL 字符串，返回 null 表示没解析到（渲染成红链） |
+| `nomencode.link.cache.key` | filter | key, target, context | 内部链接解析缓存键；上下文会影响解析结果时把它加进键里 |
+| `nomencode.link.cache.ttl` | filter | ttl, target, context | 内部链接解析缓存；返回秒数，0 表示这次不缓存 |
+| `nomencode.parse` | filter | parsed, context | NomenCode 解析完成或命中缓存后；返回 `text` / `directives` 结构，可以改写结果 |
+| `nomencode.render` | filter | html, context | NomenCode 渲染成 HTML 之后、返回之前；可以改整段结果 |
+| `nomencode.render.cache.key` | filter | key, text, context | NomenCode 渲染缓存键；上下文会影响输出时把它加进键里 |
+| `nomencode.render.cache.ttl` | filter | ttl, context | NomenCode 渲染缓存；返回秒数，0 表示这次不缓存 |
+| `nomencode.tags` | filter | tags | NomenCode 标签表组装时；返回 `name => callable`，插件可以补原生 `{name}...{/name}` 标签 |
+| `nomencode.template` | filter | template, name, context | 展开 `{{名称\|参数}}` 时取模板正文；参数是模板名和上下文，返回字符串作为正文源，返回 null 表示没有这个模板（保留原文） |
+| `nomencode.template.signature` | filter | signature | 模板正文变化后让旧解析 / 渲染缓存失效；返回能代表当前模板版本的字符串 |
+| `pages.admin.editor.extras` | filter | html, page | Pages 插件后台的 Markdown 编辑器下方，返回值原样输出，用来给编辑器加额外表单片段 |
+| `pages.content.before_save` | filter | data, existing, isNew | Pages 插件写库前，可改字段 |
+| `pages.content.deleted` | run | pageId, page, userId | Pages 插件删除前 |
+| `pages.content.saved` | run | pageId, data, isNew, userId | Pages 插件保存后 |
+| `plugin.disabled` | run | slug, manifest | 插件停用完成、enabled 列表已写回之后；数据与设置都还在 |
+| `plugin.enabled` | run | slug, manifest, firstTime | 插件启用完成、enabled 列表已写回之后；`firstTime` 表示是不是第一次装 |
+| `plugin.installed` | run | slug, manifest | 插件第一次启用、install 回调跑完之后（`plugins enable`；不是每次请求） |
+| `plugin.settings.saved` | run | slug, changed, before | 插件设置写入成功之后；`changed` 只含真正变了的键，`before` 是保存前的完整值 |
+| `plugin.uninstalled` | run | slug, purge | 插件卸载之后；`purge` 为 true 表示本站配置文件已被删除 |
+| `plugin.upgraded` | run | slug, from, to, manifest | 插件版本号变化、迁移和 upgrade 回调跑完之后（`plugins upgrade`） |
+| `recovery.review.pre` | filter | screen, context | 管理员审核恢复工单时（通过 / 拒绝 / 重发链接）执行动作之前；`context` 有 action（`approve` / `reject` / `resend`）、request、user、admin_id、admin_username、note、ip、user_agent |
+| `recovery.submit.pre` | filter | screen, context | 恢复申诉写库、发通知之前；`context` 有 user_id、username、account_email、contact_email、description、birth_match / gender_match、attachments、ip、user_agent。block 会回到申诉页并保留已填内容 |
+| `response.html` | filter | html, layout | 页面布局渲染完、`Url::filterHtml` 之后、输出之前；适合注入分析脚本、改全站链接这类整页处理 |
+| `response.minify` | filter | enabled, layout | 页面 HTML 输出前；返回 false 跳过标签之间空白和缩进的压缩，`pre` / `textarea` / `script` / `style` 里的内容不受影响 |
+| `robots.txt` | filter | body | `/robots.txt` 输出前；返回完整正文 |
+| `schedule.budget` | filter | budget | `schedule run` 开始时；返回这次心跳允许占用的秒数，下限 5 秒 |
+| `schedule.enqueued` | run | id, payload, dueAt, rowId | `Schedule::soon()` 把任务写进队列表之后；`rowId` 是队列行 id |
+| `schedule.handlers` | filter | handlers | 执行一次性队列任务前；返回 `id => callable(payload)`，只有登记过的任务才能用 `Schedule::soon()` 排进下一分钟 |
+| `schedule.run.after` | run | lines | `schedule run` 结束时；`lines` 是这次要打印的日志行 |
+| `schedule.run.before` | run | budget | `schedule run` 开始、执行任何任务之前；`budget` 是这次的时间预算 |
+| `schedule.task.after` | run | id, source, status, error, seconds | 普通任务或队列任务执行后；`status` 是 `ok` / `skipped` / `error` |
+| `schedule.task.before` | run | id, source, payload | 普通任务或队列任务执行前；`source` 是 `task` / `queue`，返回 false 跳过这次任务 |
+| `schedule.tasks` | filter | tasks | 定时任务清单组装时（`schedule run`、后台设置页）；返回条目注册插件自己的任务，id 用 `slug.name`，间隔写 `every`（秒）或 `daily_at`（HH:MM），`run` 是回调 |
+| `sitemap.xml` | filter | xml | `/sitemap.xml` 输出前；返回完整 XML |
+| `sudo.commands` | filter | commands, actorId | sudo 终端命令表组装时（后台终端、`php bin/nomen sudo`）；返回「命令名 => 表项」补自己的命令，表项的 `run` 是 `(Commander $shell, array $args, array $flags)`，`actorId` 是当前账号 |
+| `update.completed` | run | from, to, info | 自动更新成功后的第一次正常站点请求（插件已按新代码启动）；更新进程内不会触发，一次更新只触发一次 |
+| `update.preflight` | filter | reason, offer, current | 自动更新下载并校验完包、覆盖文件之前；返回非空字符串就中止这次更新（此时插件仍是旧代码，文件与数据库都完整，中止是安全的） |
+
+## 触发点
+
+### activity.levels
+
+- 类型：filter
+- 参数：levels
+- 时机：活动日志写入 / 展示前；插件用「动作名 => white|blue|amber|red」补自己的颜色
+- 触发点：
+  - `src/ActivityLog.php`（filter）
+
+### api.request
+
+- 类型：filter
+- 参数：params
+- 时机：`/nomen-api` 的参数（`$_GET` + `$_POST`）合并、类型过滤之后，format / action 校验之前；可以改参数或按 action 分流
+- 触发点：
+  - `src/Api.php`（filter）
+
+### api.response
+
+- 类型：filter
+- 参数：data
+- 时机：`/nomen-api` 正常响应编码成 JSON 之前；错误响应（`api.error`）不走这里
+- 触发点：
+  - `src/Api.php`（filter）
+
+### api.siteinfo
+
+- 类型：filter
+- 参数：info, siprops, params
+- 时机：`/nomen-api` 的 siteinfo 组装完
+- 触发点：
+  - `src/Api/Core.php`（filter）
+
+### bot.action
+
+- 类型：filter
+- 参数：actions
+- 时机：本站 BotKey 的动作清单组装完；插件可以注册、替换或移除动作
+- 触发点：
+  - `src/BotActions.php`（filter）
+
+### bot.action.approval
+
+- 类型：filter
+- 参数：needs, action, key, input
+- 时机：决定一次动作要不要走审批之前；返回 true 强制审批，false 直接执行（destructive 动作也会直接执行）
+- 触发点：
+  - `src/BotActions.php`（filter，2 处）
+
+### bot.approval.decide
+
+- 类型：run
+- 参数：approval, approved
+- 时机：用户批准或拒绝一条 BotKey 审批之后
+- 触发点：
+  - `src/BotApprovals.php`（run）
+
+### bot.approval.ttl
+
+- 类型：filter
+- 参数：seconds, key, scope, action
+- 时机：生成审批事件时；调整有效期，核心限制在 60–3600 秒
+- 触发点：
+  - `src/BotApprovals.php`（filter）
+
+### bot.clients
+
+- 类型：filter
+- 参数：clients
+- 时机：读取「OAuth 客户端 → 可签发平台」映射时；插件可以追加自己的客户端，不用改站点配置
+- 触发点：
+  - `src/BotScopes.php`（filter）
+
+### bot.event
+
+- 类型：run
+- 参数：event
+- 时机：BotKey 事件写入之后；`event` 是原始数组（不含原始密钥）
+- 触发点：
+  - `src/BotEvents.php`（run）
+
+### bot.key.create
+
+- 类型：filter
+- 参数：plan, user, clientId
+- 时机：创建 BotKey 之前；`plan` 含 name / platforms / expires_at / full_access，插件可收紧或抛异常拒绝，改完仍会被核心重新校验
+- 触发点：
+  - `src/BotKeys.php`（filter）
+
+### bot.key.created
+
+- 类型：run
+- 参数：key, user
+- 时机：BotKey 写入数据库之后；`key` 是数据库行（不含原始密钥），插件可以在这一步做通知或同步
+- 触发点：
+  - `src/BotKeys.php`（run）
+
+### bot.key.deleted
+
+- 类型：run
+- 参数：key, userId
+- 时机：已吊销 / 已过期的 BotKey 被删除之后；活动日志和审批记录仍然保留
+- 触发点：
+  - `src/BotKeys.php`（run）
+
+### bot.key.revoked
+
+- 类型：run
+- 参数：key
+- 时机：BotKey 被吊销之后
+- 触发点：
+  - `src/BotKeys.php`（run）
+
+### bot.key.updated
+
+- 类型：run
+- 参数：key, before, userId
+- 时机：BotKey 的名字 / 平台 / 权限改完之后；`before` 是改之前的 publicRow
+- 触发点：
+  - `src/BotKeys.php`（run）
+
+### bot.resource.allowed
+
+- 类型：filter
+- 参数：allowed, key, resource, audience
+- 时机：校验密钥能不能操作某个资源时；非 sites 的资源类型（项目 / 仓库 / 频道）用这个扩展
+- 触发点：
+  - `src/BotScopes.php`（filter）
+
+### bot.resources
+
+- 类型：filter
+- 参数：items, audience, user, meta
+- 时机：签发页组装某个平台的资源列表时；返回数组（可为空）就由插件接管，返回 null 才走站点配置的 provider
+- 触发点：
+  - `src/BotScopes.php`（filter）
+
+### bot.scopes
+
+- 类型：filter
+- 参数：audiences
+- 时机：BotKey 的 audience / scope 目录组装完；插件可以追加生态站点的 scope，或修改 label / risk
+- 触发点：
+  - `src/BotScopes.php`（filter）
+
+### bot.verify
+
+- 类型：filter
+- 参数：result, key, client
+- 时机：资源站校验 BotKey 的响应组装完、返回之前；插件可以改判（IP 段、风险级别）
+- 触发点：
+  - `controllers/BotApiController.php`（filter）
+
+### gate.check
+
+- 类型：filter
+- 参数：allowed, ability, userId, context
+- 时机：`Gate::userCan()` 算完组判定之后；插件可以改判（按 IP 段、按站点开关），返回布尔值覆盖结果
+- 触发点：
+  - `src/Gate.php`（filter）
+
+### http.headers
+
+- 类型：filter
+- 参数：headers, kind
+- 时机：响应输出前；`kind` 是 `view` / `json` / `redirect`。返回 `名称 => 值` 数组，值再给数组就发多条同名头。只加头，不改状态码
+- 触发点：
+  - `src/Response.php`（filter）
+
+### login.methods
+
+- 类型：filter
+- 参数：methods
+- 时机：登录页组装登录方式时；插件返回条目注册自己的登录方式（id / label 成品文案 / url 入口 / logo 可选 / by 插件显示名），登录页渲染成独立选项，可被设为默认方式
+- 触发点：
+  - `src/LoginMethods.php`（filter）
+
+### nomencode.cache.key
+
+- 类型：filter
+- 参数：key, text, context
+- 时机：NomenCode 解析前；返回自定义缓存键，默认按指令表和正文哈希生成
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.cache.ttl
+
+- 类型：filter
+- 参数：ttl, context
+- 时机：NomenCode 解析前；返回缓存秒数，0 表示这次不缓存。`context` 是调用方传进来的上下文
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.directives
+
+- 类型：filter
+- 参数：directives
+- 时机：NomenCode 指令表组装时；返回 `name => ['bare' => bool, 'strip' => bool]` 或 name 列表，登记过的指令才会被解析
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.functions
+
+- 类型：filter
+- 参数：functions
+- 时机：NomenCode 函数表组装时；返回 `name => callable`，插件可以补原生 `{name:arg|arg}` 函数
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.link
+
+- 类型：filter
+- 参数：url, target, context
+- 时机：原生内部链接 `{link:目标}` 解析时；返回 URL 字符串，返回 null 表示没解析到（渲染成红链）
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.link.cache.key
+
+- 类型：filter
+- 参数：key, target, context
+- 时机：内部链接解析缓存键；上下文会影响解析结果时把它加进键里
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.link.cache.ttl
+
+- 类型：filter
+- 参数：ttl, target, context
+- 时机：内部链接解析缓存；返回秒数，0 表示这次不缓存
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.parse
+
+- 类型：filter
+- 参数：parsed, context
+- 时机：NomenCode 解析完成或命中缓存后；返回 `text` / `directives` 结构，可以改写结果
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.render
+
+- 类型：filter
+- 参数：html, context
+- 时机：NomenCode 渲染成 HTML 之后、返回之前；可以改整段结果
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.render.cache.key
+
+- 类型：filter
+- 参数：key, text, context
+- 时机：NomenCode 渲染缓存键；上下文会影响输出时把它加进键里
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.render.cache.ttl
+
+- 类型：filter
+- 参数：ttl, context
+- 时机：NomenCode 渲染缓存；返回秒数，0 表示这次不缓存
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.tags
+
+- 类型：filter
+- 参数：tags
+- 时机：NomenCode 标签表组装时；返回 `name => callable`，插件可以补原生 `{name}...{/name}` 标签
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### nomencode.template
+
+- 类型：filter
+- 参数：template, name, context
+- 时机：展开 `{{名称|参数}}` 时取模板正文；参数是模板名和上下文，返回字符串作为正文源，返回 null 表示没有这个模板（保留原文）
+- 触发点：
+  - `src/NomenCode/Templates.php`（filter）
+
+### nomencode.template.signature
+
+- 类型：filter
+- 参数：signature
+- 时机：模板正文变化后让旧解析 / 渲染缓存失效；返回能代表当前模板版本的字符串
+- 触发点：
+  - `src/NomenCode.php`（filter）
+
+### pages.admin.editor.extras
+
+- 类型：filter
+- 参数：html, page
+- 时机：Pages 插件后台的 Markdown 编辑器下方，返回值原样输出，用来给编辑器加额外表单片段
+- 注意：Pages 插件自己的钩子，核心不触发；没启用 Pages 就没有这个钩子。
+- 触发点：Pages 插件 那边触发，源码在它自己的仓库里
+
+### pages.content.before_save
+
+- 类型：filter
+- 参数：data, existing, isNew
+- 时机：Pages 插件写库前，可改字段
+- 触发点：Pages 插件 那边触发，源码在它自己的仓库里
+
+### pages.content.deleted
+
+- 类型：run
+- 参数：pageId, page, userId
+- 时机：Pages 插件删除前
+- 触发点：Pages 插件 那边触发，源码在它自己的仓库里
+
+### pages.content.saved
+
+- 类型：run
+- 参数：pageId, data, isNew, userId
+- 时机：Pages 插件保存后
+- 触发点：Pages 插件 那边触发，源码在它自己的仓库里
+
+### plugin.disabled
+
+- 类型：run
+- 参数：slug, manifest
+- 时机：插件停用完成、enabled 列表已写回之后；数据与设置都还在
+- 触发点：
+  - `src/PluginLifecycle.php`（run）
+
+### plugin.enabled
+
+- 类型：run
+- 参数：slug, manifest, firstTime
+- 时机：插件启用完成、enabled 列表已写回之后；`firstTime` 表示是不是第一次装
+- 触发点：
+  - `src/PluginLifecycle.php`（run）
+
+### plugin.installed
+
+- 类型：run
+- 参数：slug, manifest
+- 时机：插件第一次启用、install 回调跑完之后（`plugins enable`；不是每次请求）
+- 触发点：
+  - `src/PluginLifecycle.php`（run）
+
+### plugin.settings.saved
+
+- 类型：run
+- 参数：slug, changed, before
+- 时机：插件设置写入成功之后；`changed` 只含真正变了的键，`before` 是保存前的完整值
+- 触发点：
+  - `src/PluginSettings.php`（run）
+
+### plugin.uninstalled
+
+- 类型：run
+- 参数：slug, purge
+- 时机：插件卸载之后；`purge` 为 true 表示本站配置文件已被删除
+- 触发点：
+  - `src/PluginLifecycle.php`（run）
+
+### plugin.upgraded
+
+- 类型：run
+- 参数：slug, from, to, manifest
+- 时机：插件版本号变化、迁移和 upgrade 回调跑完之后（`plugins upgrade`）
+- 触发点：
+  - `src/PluginLifecycle.php`（run）
+
+### recovery.review.pre
+
+- 类型：filter
+- 参数：screen, context
+- 时机：管理员审核恢复工单时（通过 / 拒绝 / 重发链接）执行动作之前；`context` 有 action（`approve` / `reject` / `resend`）、request、user、admin_id、admin_username、note、ip、user_agent
+- 触发点：
+  - `controllers/AdminController.php`（filter）
+
+### recovery.submit.pre
+
+- 类型：filter
+- 参数：screen, context
+- 时机：恢复申诉写库、发通知之前；`context` 有 user_id、username、account_email、contact_email、description、birth_match / gender_match、attachments、ip、user_agent。block 会回到申诉页并保留已填内容
+- 触发点：
+  - `controllers/RecoveryController.php`（filter）
+
+### response.html
+
+- 类型：filter
+- 参数：html, layout
+- 时机：页面布局渲染完、`Url::filterHtml` 之后、输出之前；适合注入分析脚本、改全站链接这类整页处理
+- 触发点：
+  - `src/Response.php`（filter）
+
+### response.minify
+
+- 类型：filter
+- 参数：enabled, layout
+- 时机：页面 HTML 输出前；返回 false 跳过标签之间空白和缩进的压缩，`pre` / `textarea` / `script` / `style` 里的内容不受影响
+- 触发点：
+  - `src/Response.php`（filter）
+
+### robots.txt
+
+- 类型：filter
+- 参数：body
+- 时机：`/robots.txt` 输出前；返回完整正文
+- 触发点：
+  - `public/index.php`（filter）
+
+### schedule.budget
+
+- 类型：filter
+- 参数：budget
+- 时机：`schedule run` 开始时；返回这次心跳允许占用的秒数，下限 5 秒
+- 触发点：
+  - `src/Schedule.php`（filter）
+
+### schedule.enqueued
+
+- 类型：run
+- 参数：id, payload, dueAt, rowId
+- 时机：`Schedule::soon()` 把任务写进队列表之后；`rowId` 是队列行 id
+- 触发点：
+  - `src/Schedule.php`（run）
+
+### schedule.handlers
+
+- 类型：filter
+- 参数：handlers
+- 时机：执行一次性队列任务前；返回 `id => callable(payload)`，只有登记过的任务才能用 `Schedule::soon()` 排进下一分钟
+- 触发点：
+  - `src/Schedule.php`（filter）
+
+### schedule.run.after
+
+- 类型：run
+- 参数：lines
+- 时机：`schedule run` 结束时；`lines` 是这次要打印的日志行
+- 触发点：
+  - `src/Schedule.php`（run）
+
+### schedule.run.before
+
+- 类型：run
+- 参数：budget
+- 时机：`schedule run` 开始、执行任何任务之前；`budget` 是这次的时间预算
+- 触发点：
+  - `src/Schedule.php`（run）
+
+### schedule.task.after
+
+- 类型：run
+- 参数：id, source, status, error, seconds
+- 时机：普通任务或队列任务执行后；`status` 是 `ok` / `skipped` / `error`
+- 触发点：
+  - `src/Schedule.php`（run，2 处）
+
+### schedule.task.before
+
+- 类型：run
+- 参数：id, source, payload
+- 时机：普通任务或队列任务执行前；`source` 是 `task` / `queue`，返回 false 跳过这次任务
+- 触发点：
+  - `src/Schedule.php`（run，2 处）
+
+### schedule.tasks
+
+- 类型：filter
+- 参数：tasks
+- 时机：定时任务清单组装时（`schedule run`、后台设置页）；返回条目注册插件自己的任务，id 用 `slug.name`，间隔写 `every`（秒）或 `daily_at`（HH:MM），`run` 是回调
+- 触发点：
+  - `src/Schedule.php`（filter）
+
+### sitemap.xml
+
+- 类型：filter
+- 参数：xml
+- 时机：`/sitemap.xml` 输出前；返回完整 XML
+- 触发点：
+  - `public/index.php`（filter）
+
+### sudo.commands
+
+- 类型：filter
+- 参数：commands, actorId
+- 时机：sudo 终端命令表组装时（后台终端、`php bin/nomen sudo`）；返回「命令名 => 表项」补自己的命令，表项的 `run` 是 `(Commander $shell, array $args, array $flags)`，`actorId` 是当前账号
+- 触发点：
+  - `src/Sudo/Commands.php`（filter）
+
+### update.completed
+
+- 类型：run
+- 参数：from, to, info
+- 时机：自动更新成功后的第一次正常站点请求（插件已按新代码启动）；更新进程内不会触发，一次更新只触发一次
+- 触发点：
+  - `src/AutoUpdate.php`（run）
+
+### update.preflight
+
+- 类型：filter
+- 参数：reason, offer, current
+- 时机：自动更新下载并校验完包、覆盖文件之前；返回非空字符串就中止这次更新（此时插件仍是旧代码，文件与数据库都完整，中止是安全的）
+- 触发点：
+  - `src/AutoUpdate.php`（filter）
+
