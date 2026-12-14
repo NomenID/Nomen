@@ -120,7 +120,7 @@ final class UserActivity
             $since = Time::nowPlus(-$window);
 
             $stmt = $db->prepare(
-                'SELECT u.id, u.unid, u.username, u.display_name, ua.last_active_at
+                'SELECT u.id, u.unid, u.username, u.display_name, u.avatar, ua.last_active_at
                    FROM user_activity ua
                    JOIN users u ON u.id = ua.user_id
                   WHERE ua.last_active_at >= :since AND u.status = 1
@@ -129,6 +129,10 @@ final class UserActivity
             );
             $stmt->execute([':since' => $since]);
             $users = Time::localizeRows($stmt->fetchAll());
+            foreach ($users as &$user) {
+                $user['avatar_url'] = \Nomen\Controllers\DashboardController::resolveAvatarUrl($user['avatar'] ?? null) ?? '';
+            }
+            unset($user);
 
             $countStmt = $db->prepare(
                 'SELECT COUNT(*) FROM user_activity ua

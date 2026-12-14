@@ -1392,17 +1392,20 @@ class DashboardController
             Response::redirect('/settings/profile#sec-avatar');
         }
 
-        $filename = $this->processAvatarUpload($_FILES['avatar']);
+        // 新头像文件名用 UNID 前缀，顺便取旧头像以便删除
+        $stmt = $this->db->prepare('SELECT unid, avatar FROM users WHERE id = :id');
+        $stmt->execute([':id' => $userId]);
+        $userRow = $stmt->fetch() ?: [];
+        $prefix = (string)($userRow['unid'] ?? '') !== '' ? (string)$userRow['unid'] : 'u' . $userId;
+
+        $filename = $this->processAvatarUpload($_FILES['avatar'], $prefix);
 
         if ($filename === null) {
             if ($isAjax) Response::json(['success' => false, 'message' => t('Avatar upload failed — check the file format and size')]);
             Response::redirect('/settings/profile#sec-avatar');
         }
 
-        // 获取旧头像文件名，以便删除
-        $stmt = $this->db->prepare('SELECT avatar FROM users WHERE id = :id');
-        $stmt->execute([':id' => $userId]);
-        $oldAvatar = $stmt->fetchColumn();
+        $oldAvatar = $userRow['avatar'] ?? null;
 
         // 更新数据库
         $stmt = $this->db->prepare('UPDATE users SET avatar = :avatar WHERE id = :id');
@@ -1446,7 +1449,7 @@ class DashboardController
     /**
      * 处理头像文件上传
      */
-    private function processAvatarUpload(array $file): ?string
+    private function processAvatarUpload(array $file, string $prefix): ?string
     {
         if ($file['error'] !== UPLOAD_ERR_OK) {
             error_log("Avatar upload error: file error code " . $file['error']);
@@ -1532,31 +1535,35 @@ class DashboardController
             $cropSize, $cropSize
         );
 
-        $hash = substr(md5(uniqid(mt_rand(), true)), 0, 8);
-        $base = time() . '-' . $hash;
+        $base = $prefix . '-' . bin2hex(random_bytes(6));
 
         $uploadDir = __DIR__ . '/../public/assets/avatars/';
-        if (!is_dir($uploadDir)) {
-            if (!mkdir($uploadDir, 0755, true)) {
-                error_log("Avatar upload error: failed to create directory " . $uploadDir);
-                imagedestroy($src);
-                imagedestroy($dst);
-                return null;
-            }
-        }
 
         // 传上来的就是 webp 才留 webp，其余一律存 PNG；135×135 的 PNG 极少压不进 80KB，超了才退回 webp
         $savePng = $mimeType !== 'image/webp';
         $filename = $base . ($savePng ? '.png' : '.webp');
-        $destPath = $uploadDir . $filename;
+        $relative = Assets::storePath('avatars', $filename);
+        $destPath = $uploadDir . $relative;
+        $bucketDir = dirname($destPath);
+        if (!is_dir($bucketDir) && !mkdir($bucketDir, 0755, true) && !is_dir($bucketDir)) {
+            error_log("Avatar upload error: failed to create directory " . $bucketDir);
+            imagedestroy($src);
+            imagedestroy($dst);
+            return null;
+        }
 
         $result = $savePng ? @imagepng($dst, $destPath, 9) : @imagewebp($dst, $destPath, 85);
 
         if ($result && $savePng && filesize($destPath) > 80 * 1024) {
-            $webpPath = $uploadDir . $base . '.webp';
-            if (@imagewebp($dst, $webpPath, 85)) {
+            $webpRelative = Assets::storePath('avatars', $base . '.webp');
+            $webpPath = $uploadDir . $webpRelative;
+            $webpDir = dirname($webpPath);
+            if (!is_dir($webpDir) && !mkdir($webpDir, 0755, true) && !is_dir($webpDir)) {
+                $webpPath = null;
+            }
+            if ($webpPath !== null && @imagewebp($dst, $webpPath, 85)) {
                 @unlink($destPath);
-                $filename = $base . '.webp';
+                $relative = $webpRelative;
             }
         }
 
@@ -1568,7 +1575,7 @@ class DashboardController
             return null;
         }
 
-        return $filename;
+        return $relative;
     }
 
     /**

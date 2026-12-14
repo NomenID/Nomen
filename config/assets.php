@@ -15,4 +15,9 @@ return [
     // Per-type URL prefixes; replaces /assets/<type>/ for that type.
     // Example: 'avatars' => 'https://avatars.example.com/u'
     'types' => [],
+
+    // Upload types stored in two-character hash subdirectories (currently avatars).
+    // Example: ['avatars'] -> /assets/avatars/ab/<unid>-<hash>.png
+    // Empty = flat /assets/<type>/ directories; existing files are not moved.
+    'buckets' => ['avatars'],
 ];

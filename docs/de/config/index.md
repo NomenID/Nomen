@@ -6,7 +6,7 @@ Jede Konfigurationsdatei hat eine eigene Seite. Die Reihenfolge beim Lesen der K
 |---|---|
 | [activity.php](activity.md) | 3 |
 | [app.php](app.md) | 59 |
-| [assets.php](assets.md) | 2 |
+| [assets.php](assets.md) | 3 |
 | [autoupdate.php](autoupdate.md) | 25 |
 | [brand.php](brand.md) | 18 |
 | [consent-age.php](consent-age.md) | 46 |

@@ -37,6 +37,20 @@ class Assets
         return is_array($filtered) ? $filtered : $kinds;
     }
 
+    /**
+     * 新上传文件存到 /assets/<kind>/ 下的相对路径；config/assets.php 的 buckets
+     * 里列出的类型会多一级两位哈希目录。
+     */
+    public static function storePath(string $kind, string $filename): string
+    {
+        $buckets = self::config()['buckets'] ?? [];
+        if (!is_array($buckets) || !in_array($kind, $buckets, true)) {
+            return $filename;
+        }
+
+        return self::bucketDir($filename) . '/' . $filename;
+    }
+
     public static function url(string $kind, string $path): string
     {
         $path = ltrim($path, '/');
@@ -93,6 +107,14 @@ class Assets
         }
 
         return (string)Hooks::filter('asset.base_url', $base, $kind, $config);
+    }
+
+    private static function bucketDir(string $filename): string
+    {
+        $alphabet = '0123456789abcdefghijklmnopqrstuvwxyz';
+        $n = hexdec(substr(md5($filename), 0, 4)) % 1296;
+
+        return $alphabet[intdiv($n, 36)] . $alphabet[$n % 36];
     }
 
     private static function normalizeBase(string $value): string

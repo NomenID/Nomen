@@ -263,6 +263,23 @@
     color: var(--color-text-muted);
 }
 
+.a-user-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.a-user-cell .a-user__avatar {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+}
+
+.a-user-cell__text {
+    min-width: 0;
+}
+
 /* ========== 内容 ========== */
 
 .a-content {

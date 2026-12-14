@@ -5,9 +5,9 @@
 >
 > Source: `config/assets.php`
 
-URL prefixes for uploaded assets (avatars, app icons, sign-in icons, account recovery attachments). Returns site-relative /assets/... paths by default; with an external domain configured, only the links Nomen outputs change — files remain in public/assets/ on this site, and the site owner must sync or reverse-proxy that domain themselves.
+URL prefixes for uploaded assets (avatars, app icons, sign-in icons, account recovery attachments). Returns site-relative /assets/... paths by default; with an external domain configured, only the links Nomen outputs change — files remain in public/assets/ on this site, and the site owner must sync or reverse-proxy that domain themselves. Types listed in `buckets` store new uploads under a two-character hash subdirectory (currently avatars); existing files stay where they are.
 
-2 items in total.
+3 items in total.
 
 ## Configuration items
 
@@ -15,3 +15,4 @@ URL prefixes for uploaded assets (avatars, app icons, sign-in icons, account rec
 |---|---|---|---|
 | `base_url` | — | '' | Base URL for every upload type, keeping the /assets/<type>/ path. Example: https://static.example.com -> https://static.example.com/assets/avatars/a.png Empty = relative URLs on this site. |
 | `types` | — | empty array | Per-type URL prefixes; replaces /assets/<type>/ for that type. Example: 'avatars' => 'https://avatars.example.com/u' |
+| `buckets` | — | avatars | Upload types stored in two-character hash subdirectories (currently avatars). Example: ['avatars'] -> /assets/avatars/ab/<unid>-<hash>.png Empty = flat /assets/<type>/ directories; existing files are not moved. |

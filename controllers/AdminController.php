@@ -642,7 +642,7 @@ class AdminController
         }
 
         $select = "users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
-                    users.role, users.status, users.country, users.birth_date, users.gender,
+                    users.avatar, users.role, users.status, users.country, users.birth_date, users.gender,
                     users.created_at, users.last_login_at, users.last_login_ip, ua.last_active_at,
                     (SELECT COUNT(*) FROM user_biometrics b WHERE b.user_id = users.id AND b.revoked = 0) AS biometric_count,
                     (SELECT COUNT(*) FROM user_totp_secrets t WHERE t.user_id = users.id AND t.verified = 1) AS totp_count,
@@ -713,6 +713,7 @@ class AdminController
                 (int)$user['recovery_code_count'] > 0 ? 1 : 0,
                 1, // 密码恒定存在
             ]);
+            $user['avatar_url'] = DashboardController::resolveAvatarUrl($user['avatar'] ?? null) ?? '';
         }
         unset($user);
 
@@ -740,7 +741,7 @@ class AdminController
 
         $stmt = $this->db->prepare(
             'SELECT users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
-                    users.email_send_disabled, users.two_factor_disabled,
+                    users.avatar, users.email_send_disabled, users.two_factor_disabled,
                     users.role, users.status, users.country, users.birth_date, users.gender,
                     users.created_at, users.created_by, users.last_login_at, users.last_login_ip, users.two_factor_policy,
                     ua.last_active_at, ua.last_active_ip
@@ -786,6 +787,7 @@ class AdminController
             }
         }
 
+        $user['avatar_url'] = DashboardController::resolveAvatarUrl($user['avatar'] ?? null) ?? '';
         $user = Time::localizeRow($user);
         $authorizations = Time::localizeRows($authorizations);
         $recoveryHistory = Time::localizeRows($recoveryHistory);
@@ -2418,8 +2420,11 @@ class AdminController
             return $file;
         }
 
-        $file = basename($file);
-        $url = Assets::url($dir, rawurlencode($file));
+        $file = ltrim($file, '/');
+        if (str_contains($file, '..')) {
+            return null;
+        }
+        $url = Assets::url($dir, implode('/', array_map('rawurlencode', explode('/', $file))));
         if (str_starts_with($url, '/assets/' . $dir . '/')
             && !is_file(dirname(__DIR__) . '/public/assets/' . $dir . '/' . $file)
         ) {

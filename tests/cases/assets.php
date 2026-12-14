@@ -20,6 +20,18 @@ test('Assets::url 默认保持站内相对路径', function (): void {
     assertSame('/assets/recovery/12/1-a.png', RecoveryHelper::attachmentUrl(12, '1-a.png'));
 });
 
+test('Assets::storePath 为启用分桶的类型生成两位哈希子目录', function (): void {
+    $path = Assets::storePath('avatars', 'a.png');
+    $alphabet = '0123456789abcdefghijklmnopqrstuvwxyz';
+    $n = hexdec(substr(md5('a.png'), 0, 4)) % 1296;
+    $bucket = $alphabet[intdiv($n, 36)] . $alphabet[$n % 36];
+
+    assertMatches('#^[0-9a-z]{2}/a\.png$#', $path);
+    assertSame($bucket . '/a.png', $path);
+    assertSame('i.png', Assets::storePath('develops', 'i.png'));
+    assertSame('/assets/avatars/' . $bucket . '/a.png', Assets::url('avatars', $path));
+});
+
 test('Assets::resolve 只解析站内 /assets/<kind>/ 路径', function (): void {
     assertSame('/assets/develops/logo.png', Assets::resolve('/assets/develops/logo.png'));
     assertSame('/assets/providers/github.svg', Assets::resolve('/assets/providers/github.svg'));

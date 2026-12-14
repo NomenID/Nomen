@@ -310,8 +310,14 @@ onMounted(() => {
                 <tbody>
                   <tr v-for="user in data.online.users" :key="user.unid">
                     <td :data-label="t('User')">
-                      <router-link class="a-link a-link--strong" :to="`/admin/users/${user.unid}`">{{ user.username }}</router-link>
-                      <div v-if="user.display_name" class="a-sub">{{ user.display_name }}</div>
+                      <div class="a-user-cell">
+                        <img v-if="user.avatar_url" :src="user.avatar_url" alt="" class="a-user__avatar">
+                        <span v-else class="a-user__avatar a-user__avatar--text">{{ (user.username || '?').slice(0, 1).toUpperCase() }}</span>
+                        <div class="a-user-cell__text">
+                          <router-link class="a-link a-link--strong" :to="`/admin/users/${user.unid}`">{{ user.username }}</router-link>
+                          <div v-if="user.display_name" class="a-sub">{{ user.display_name }}</div>
+                        </div>
+                      </div>
                     </td>
                     <td class="a-nowrap" :data-label="t('Last active')">{{ user.last_active_at }}</td>
                   </tr>

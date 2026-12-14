@@ -270,7 +270,8 @@ onMounted(load)
 
     <template v-else-if="data">
       <div class="a-profile">
-        <div class="a-profile__avatar">{{ (data.user.username || '?').slice(0, 1).toUpperCase() }}</div>
+        <img v-if="data.user.avatar_url" :src="data.user.avatar_url" alt="" class="a-profile__avatar a-profile__avatar--img">
+        <div v-else class="a-profile__avatar">{{ (data.user.username || '?').slice(0, 1).toUpperCase() }}</div>
         <div>
           <h2>{{ data.user.display_name || data.user.username }}</h2>
           <p class="a-text a-text--muted">@{{ data.user.username }} · UNID {{ data.user.unid }}</p>
