@@ -85,6 +85,7 @@ class Response
         $html = (string)ob_get_clean();
         $html = Url::filterHtml($html);
         $html = (string)Hooks::filter('response.html', $html, $layout);
+        $html = StaticAssets::rewriteHtml($html);
 
         if (Hooks::filter('response.minify', true, $layout) !== false) {
             $html = Html::minify($html);

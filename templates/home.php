@@ -10,7 +10,7 @@
 /** @var array $home @var array $brand @var array $urls @var array $links */
 $title = $home['title'] !== '' ? $home['title'] : (string)$brand['name'];
 $subtitle = $home['subtitle'] !== '' ? $home['subtitle'] : t('A galaxy of accounts');
-$extraCss = ['/css/home.css?v=h7m2q9xw'];
+$extraCss = ['/css/home.css'];
 
 $primary = [
     'label' => $home['primary_label'] !== '' ? $home['primary_label'] : $urls['primary']['label'],

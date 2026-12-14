@@ -8,7 +8,7 @@
  */
 
 /** @var array $page @var string $html */
-$extraCss = ['/css/home.css?v=h7m2q9xw'];
+$extraCss = ['/css/home.css'];
 ?>
 <article class="home-doc">
     <header class="home-doc__head">

@@ -12,7 +12,7 @@
 /** @var string $detectedCountry */
 /** @var string $redirect_to 注册完成后要回去的站内地址（应用发起登录时带过来） */
 $title = t('Sign up');
-$extraCss = '/css/register.css?v=83568981';
+$extraCss = '/css/register.css';
 
 $featureCountry = \Nomen\Src\Features::country();
 $featureGuardians = \Nomen\Src\Features::guardians();

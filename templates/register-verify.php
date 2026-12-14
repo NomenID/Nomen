@@ -15,7 +15,7 @@
 /** @var int $resendAfter */
 /** @var string $redirect_to 验证完成后要回去的站内地址 */
 $title = t('Verify email');
-$extraCss = ['/css/activate.css?v=16054932', '/css/register-verify.css?v=16054932'];
+$extraCss = ['/css/activate.css', '/css/register-verify.css'];
 
 $props = [
     'csrf' => \Nomen\Src\Csrf::getToken(),

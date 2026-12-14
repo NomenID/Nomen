@@ -111,7 +111,7 @@ final class Loading
 
     public static function styleTag(string $href, bool $critical = true): string
     {
-        $href = htmlspecialchars($href);
+        $href = htmlspecialchars(StaticAssets::resolve($href));
 
         if (!self::needed()) {
             return '<link rel="stylesheet" href="' . $href . '">';
@@ -125,7 +125,7 @@ final class Loading
         // 交给一次性的外置脚本，脚本加载完就把 data-nomen-style 的链接换过来
         $flip = self::$styleFlipEmitted
             ? ''
-            : '<script src="/js/lazy-css.js?v=1" defer></script>';
+            : '<script src="' . htmlspecialchars(StaticAssets::url('/js/lazy-css.js')) . '" defer></script>';
         self::$styleFlipEmitted = true;
 
         return '<link rel="preload" as="style" href="' . $href . '"' . $marker . '>'

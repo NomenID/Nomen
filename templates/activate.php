@@ -14,7 +14,7 @@
 /** @var bool $uses_guardian_address 收信地址是家长的（账号没有自己的邮箱） */
 /** @var string $redirect_to 验证完成后要回去的站内地址 */
 $title = t('Email verification');
-$extraCss = '/css/activate.css?v=16054932';
+$extraCss = '/css/activate.css';
 
 $props = [
     'csrf' => \Nomen\Src\Csrf::getToken(),

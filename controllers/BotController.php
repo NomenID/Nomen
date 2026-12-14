@@ -148,7 +148,7 @@ final class BotController
 
         Response::view('bot/approval', [
             'title' => 'Bot approval',
-            'extraCss' => ['/css/bot.css?v=20261205'],
+            'extraCss' => ['/css/bot.css'],
             'approval' => BotApprovals::publicRow($approval, true),
             'key' => $key ? BotKeys::publicRow($key) : null,
             'fresh' => $this->freshAuth(),

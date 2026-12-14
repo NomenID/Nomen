@@ -102,38 +102,49 @@ foreach ($bundledSkins as $bundled) {
     }
 }
 
-// 随包皮肤布局引用的核心 CSS 版本号必须跟当前 public/css/*.css 的内容哈希一致，
-// 否则发布后浏览器 / CDN 还会命中旧样式（1.20.0 的 chevron 图标空白就是漏换 ?v=）。
-$cssHashes = [];
-foreach (['style', 'ui', 'admin', 'rtl'] as $css) {
-    $file = $root . '/public/css/' . $css . '.css';
-    if (is_file($file)) {
-        $cssHashes[$css] = substr((string)md5_file($file), 0, 8);
-    }
+// 核心 CSS / JS 由 frontend/scripts/build-static-assets.mjs 压缩后写到
+// public/assets/dist/core/，文件名带内容哈希，清单是 public/assets/dist/core-manifest.json。
+// --skip-frontend 时如果源文件变了、清单过期，打出来的包就会引用旧资源，必须拦住。
+$coreManifestFile = $root . '/public/assets/dist/core-manifest.json';
+if (!is_file($coreManifestFile)) {
+    fwrite(STDERR, '没有核心静态资源清单：' . $coreManifestFile . '（先在 frontend/ 跑 npm run build）' . PHP_EOL);
+    exit(1);
 }
-$staleCss = [];
-foreach ($bundledSkins as $bundled) {
-    foreach (glob($skinsDir . '/' . $bundled . '/layouts/*.php') ?: [] as $layout) {
-        $source = (string)file_get_contents($layout);
-        if (!preg_match_all('~/css/(style|ui|admin|rtl)\.css(?:\?v=([A-Za-z0-9]+))?~', $source, $matches, PREG_SET_ORDER)) {
+$coreManifest = json_decode((string)file_get_contents($coreManifestFile), true);
+if (!is_array($coreManifest)) {
+    fwrite(STDERR, '核心静态资源清单解析失败：' . $coreManifestFile . PHP_EOL);
+    exit(1);
+}
+$assetProblems = [];
+foreach (['css', 'js'] as $assetType) {
+    $sourceDir = $root . '/public/' . $assetType;
+    foreach (glob($sourceDir . '/*.' . $assetType) ?: [] as $sourceFile) {
+        $key = $assetType . '/' . basename($sourceFile);
+        $entry = $coreManifest[$key] ?? null;
+        $file = is_array($entry) ? (string)($entry['file'] ?? '') : '';
+        if ($file === '') {
+            $assetProblems[] = $key . ' 不在清单里';
             continue;
         }
-        foreach ($matches as $m) {
-            $want = $cssHashes[$m[1]] ?? null;
-            $got = $m[2] ?? '';
-            if ($want !== null && $got !== $want) {
-                $staleCss[$bundled . '/layouts/' . basename($layout) . ' /css/' . $m[1] . '.css'] =
-                    ($got === '' ? '(无 ?v=)' : '?v=' . $got) . ' → 应为 ?v=' . $want;
-            }
+        if ((string)($entry['source_hash'] ?? '') !== (string)md5_file($sourceFile)) {
+            $assetProblems[] = $key . ' 源文件已变更，清单过期';
+            continue;
+        }
+        if (!is_file($root . '/public/assets/dist/' . ltrim($file, '/'))) {
+            $assetProblems[] = $key . ' 的产物不存在：' . $file;
+        }
+    }
+    foreach (array_keys($coreManifest) as $key) {
+        if (is_string($key) && str_starts_with($key, $assetType . '/') && !is_file($root . '/public/' . $key)) {
+            $assetProblems[] = '清单里多出已删除的源文件：' . $key;
         }
     }
 }
-if ($staleCss !== []) {
-    fwrite(STDERR, "皮肤布局里的核心 CSS 版本号过期：\n");
-    foreach ($staleCss as $where => $detail) {
-        fwrite(STDERR, '  ' . $where . '：' . $detail . "\n");
+if ($assetProblems !== []) {
+    fwrite(STDERR, "核心静态资源清单与源文件不一致，先在 frontend/ 重新构建：\n");
+    foreach (array_unique($assetProblems) as $problem) {
+        fwrite(STDERR, '  - ' . $problem . "\n");
     }
-    fwrite(STDERR, "先更新皮肤布局里的 ?v=（md5 前 8 位）再打包，见 AGENTS/release.md\n");
     exit(1);
 }
 

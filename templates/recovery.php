@@ -16,7 +16,7 @@
  * @var string      $attachMaxLabel  上限的可读写法（1 MB）
  */
 $title = t('Account recovery request');
-$extraCss = ['/css/register.css?v=83568981', '/css/recovery.css?v=66989184'];
+$extraCss = ['/css/register.css', '/css/recovery.css'];
 
 $old = $old ?? [];
 $currentStep = (int)($old['current_step'] ?? 1);
