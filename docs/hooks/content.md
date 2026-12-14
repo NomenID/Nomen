@@ -12,6 +12,7 @@
 | `api.request` | filter | params | `/nomen-api` 的参数（`$_GET` + `$_POST`）合并、类型过滤之后，format / action 校验之前；可以改参数或按 action 分流 |
 | `api.response` | filter | data | `/nomen-api` 正常响应编码成 JSON 之前；错误响应（`api.error`）不走这里 |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` 的 siteinfo 组装完 |
+| `app.shell.props` | filter | props, userId, page | 应用区 SPA 外壳组装完整 props（viewer / brand / footerHtml / csrf / locales / page）之后；`/api/app/*` 和首屏共用，`page` 是当前页的 page / data 数组。返回非 null 替换整份 props |
 | `asset.base_url` | filter | base, kind, config | `Assets::url()` 决定某种上传资源的基址时；`base` 是按 `config/assets.php` 和 `asset.kinds` 算出的前缀（空串 = 本站相对路径），`config` 是已读取的配置数组。返回非 null 覆盖基址 |
 | `asset.deleted` | run | kind, file, context | 本地旧文件实际删除后；目前头像更换会触发，`context` 有 user_id |
 | `asset.kinds` | filter | kinds | 读取上传资源类型表时；`kinds` 是「类型 => 站内默认前缀」（默认 avatars / develops / recovery），插件可新增或改类型前缀 |
@@ -32,6 +33,8 @@
 | `bot.resources` | filter | items, audience, user, meta | 签发页组装某个平台的资源列表时；返回数组（可为空）就由插件接管，返回 null 才走站点配置的 provider |
 | `bot.scopes` | filter | audiences | BotKey 的 audience / scope 目录组装完；插件可以追加生态站点的 scope，或修改 label / risk |
 | `bot.verify` | filter | result, key, client | 资源站校验 BotKey 的响应组装完、返回之前；插件可以改判（IP 段、风险级别） |
+| `brand.data` | filter | data | `Brand::all()` 首次加载 `config/brand.php` 之后；`data` 是完整品牌配置数组，返回数组替换；只过滤一次并缓存 |
+| `error.page` | filter | html, code, message, id | 独立报错页生成 HTML 之后、输出之前（`ErrorPage::show()` / 未捕获异常 / 致命错误）；`id` 只有 5xx 非调试模式才有。返回字符串替换整页 HTML |
 | `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()` 算完组判定之后；插件可以改判（按 IP 段、按站点开关），返回布尔值覆盖结果 |
 | `http.headers` | filter | headers, kind | 响应输出前；`kind` 是 `view` / `json` / `redirect`。返回 `名称 => 值` 数组，值再给数组就发多条同名头。只加头，不改状态码 |
 | `login.methods` | filter | methods | 登录页组装登录方式时；插件返回条目注册自己的登录方式（id / label 成品文案 / url 入口 / logo 可选 / by 插件显示名），登录页渲染成独立选项，可被设为默认方式 |
@@ -62,7 +65,9 @@
 | `recovery.review.pre` | filter | screen, context | 管理员审核恢复工单时（通过 / 拒绝 / 重发链接）执行动作之前；`context` 有 action（`approve` / `reject` / `resend`）、request、user、admin_id、admin_username、note、ip、user_agent |
 | `recovery.submit.pre` | filter | screen, context | 恢复申诉写库、发通知之前；`context` 有 user_id、username、account_email、contact_email、description、birth_match / gender_match、attachments、ip、user_agent。block 会回到申诉页并保留已填内容 |
 | `response.html` | filter | html, layout | 页面布局渲染完、`Url::filterHtml` 之后、输出之前；适合注入分析脚本、改全站链接这类整页处理 |
+| `response.json` | filter | data, status, context | `Response::json()` 编码输出前；所有走 Response 的 JSON 接口（含 /api/app/*、后台接口、上传响应、验证码）都会经过这里。`context` 是 method / path / ajax；返回非 null 替换响应数据，状态码不在这里改 |
 | `response.minify` | filter | enabled, layout | 页面 HTML 输出前；返回 false 跳过标签之间空白和缩进的压缩，`pre` / `textarea` / `script` / `style` 里的内容不受影响 |
+| `response.redirect` | filter | url, status, context | `Response::redirect()` 发送 Location 头之前；`url` 已经过 `Url::to()`，`context` 是 method / path / ajax。返回非空字符串替换最终跳转地址 |
 | `robots.txt` | filter | body | `/robots.txt` 输出前；返回完整正文 |
 | `schedule.budget` | filter | budget | `schedule run` 开始时；返回这次心跳允许占用的秒数，下限 5 秒 |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | `Schedule::soon()` 把任务写进队列表之后；`rowId` 是队列行 id |
@@ -72,10 +77,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | 普通任务或队列任务执行后；`status` 是 `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | 普通任务或队列任务执行前；`source` 是 `task` / `queue`，返回 false 跳过这次任务 |
 | `schedule.tasks` | filter | tasks | 定时任务清单组装时（`schedule run`、后台设置页）；返回条目注册插件自己的任务，id 用 `slug.name`，间隔写 `every`（秒）或 `daily_at`（HH:MM），`run` 是回调 |
+| `site.settings.get` | filter | value, key, default | `Settings::get()` 读取单个站点设置时；`value` 是数据库值或默认值，`key` 是设置名，`default` 是传入的默认值；返回非 null 替换结果 |
 | `sitemap.xml` | filter | xml | `/sitemap.xml` 输出前；返回完整 XML |
 | `sudo.commands` | filter | commands, actorId | sudo 终端命令表组装时（后台终端、`php bin/nomen sudo`）；返回「命令名 => 表项」补自己的命令，表项的 `run` 是 `(Commander $shell, array $args, array $flags)`，`actorId` 是当前账号 |
 | `update.completed` | run | from, to, info | 自动更新成功后的第一次正常站点请求（插件已按新代码启动）；更新进程内不会触发，一次更新只触发一次 |
 | `update.preflight` | filter | reason, offer, current | 自动更新下载并校验完包、覆盖文件之前；返回非空字符串就中止这次更新（此时插件仍是旧代码，文件与数据库都完整，中止是安全的） |
+| `upload.allowed_mimes` | filter | mimes, kind, context | 上传校验真实 MIME 之前（头像 kind=avatars、应用 / 登录图标 kind=develops、恢复附件 kind=recovery）；返回允许的 MIME 数组，空数组或非数组按默认处理 |
+| `upload.max_bytes` | filter | bytes, kind, context | 上传文件大小上限校验之前；`bytes` 是默认 / 配置上限（头像与图标 2MB、恢复附件读 `config/recovery.php`），返回正整数覆盖；0 或非数字按默认处理 |
+| `view.data` | filter | data, template, layout | `Response::view()` 渲染模板之前；`data` 是模板变量数组，可增删改；返回值不是数组时按原始数据渲染 |
 
 ## 触发点
 
@@ -110,6 +119,14 @@
 - 时机：`/nomen-api` 的 siteinfo 组装完
 - 触发点：
   - `src/Api/Core.php`（filter）
+
+### app.shell.props
+
+- 类型：filter
+- 参数：props, userId, page
+- 时机：应用区 SPA 外壳组装完整 props（viewer / brand / footerHtml / csrf / locales / page）之后；`/api/app/*` 和首屏共用，`page` 是当前页的 page / data 数组。返回非 null 替换整份 props
+- 触发点：
+  - `src/AppData.php`（filter）
 
 ### asset.base_url
 
@@ -270,6 +287,22 @@
 - 时机：资源站校验 BotKey 的响应组装完、返回之前；插件可以改判（IP 段、风险级别）
 - 触发点：
   - `controllers/BotApiController.php`（filter）
+
+### brand.data
+
+- 类型：filter
+- 参数：data
+- 时机：`Brand::all()` 首次加载 `config/brand.php` 之后；`data` 是完整品牌配置数组，返回数组替换；只过滤一次并缓存
+- 触发点：
+  - `src/Brand.php`（filter）
+
+### error.page
+
+- 类型：filter
+- 参数：html, code, message, id
+- 时机：独立报错页生成 HTML 之后、输出之前（`ErrorPage::show()` / 未捕获异常 / 致命错误）；`id` 只有 5xx 非调试模式才有。返回字符串替换整页 HTML
+- 触发点：
+  - `src/ErrorPage.php`（filter）
 
 ### gate.check
 
@@ -508,11 +541,27 @@
 - 触发点：
   - `src/Response.php`（filter）
 
+### response.json
+
+- 类型：filter
+- 参数：data, status, context
+- 时机：`Response::json()` 编码输出前；所有走 Response 的 JSON 接口（含 /api/app/*、后台接口、上传响应、验证码）都会经过这里。`context` 是 method / path / ajax；返回非 null 替换响应数据，状态码不在这里改
+- 触发点：
+  - `src/Response.php`（filter）
+
 ### response.minify
 
 - 类型：filter
 - 参数：enabled, layout
 - 时机：页面 HTML 输出前；返回 false 跳过标签之间空白和缩进的压缩，`pre` / `textarea` / `script` / `style` 里的内容不受影响
+- 触发点：
+  - `src/Response.php`（filter）
+
+### response.redirect
+
+- 类型：filter
+- 参数：url, status, context
+- 时机：`Response::redirect()` 发送 Location 头之前；`url` 已经过 `Url::to()`，`context` 是 method / path / ajax。返回非空字符串替换最终跳转地址
 - 触发点：
   - `src/Response.php`（filter）
 
@@ -588,6 +637,14 @@
 - 触发点：
   - `src/Schedule.php`（filter）
 
+### site.settings.get
+
+- 类型：filter
+- 参数：value, key, default
+- 时机：`Settings::get()` 读取单个站点设置时；`value` 是数据库值或默认值，`key` 是设置名，`default` 是传入的默认值；返回非 null 替换结果
+- 触发点：
+  - `src/Settings.php`（filter）
+
 ### sitemap.xml
 
 - 类型：filter
@@ -619,4 +676,32 @@
 - 时机：自动更新下载并校验完包、覆盖文件之前；返回非空字符串就中止这次更新（此时插件仍是旧代码，文件与数据库都完整，中止是安全的）
 - 触发点：
   - `src/AutoUpdate.php`（filter）
+
+### upload.allowed_mimes
+
+- 类型：filter
+- 参数：mimes, kind, context
+- 时机：上传校验真实 MIME 之前（头像 kind=avatars、应用 / 登录图标 kind=develops、恢复附件 kind=recovery）；返回允许的 MIME 数组，空数组或非数组按默认处理
+- 触发点：
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### upload.max_bytes
+
+- 类型：filter
+- 参数：bytes, kind, context
+- 时机：上传文件大小上限校验之前；`bytes` 是默认 / 配置上限（头像与图标 2MB、恢复附件读 `config/recovery.php`），返回正整数覆盖；0 或非数字按默认处理
+- 触发点：
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### view.data
+
+- 类型：filter
+- 参数：data, template, layout
+- 时机：`Response::view()` 渲染模板之前；`data` 是模板变量数组，可增删改；返回值不是数组时按原始数据渲染
+- 触发点：
+  - `src/Response.php`（filter）
 

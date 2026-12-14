@@ -6,12 +6,16 @@
 | 钩子 | 类型 | 触发点 |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | 1 处 |
+| [auth.login.accounts](auth.md) | filter | 1 处 |
+| [auth.login.addresses](auth.md) | filter | 1 处 |
+| [auth.login.candidates](auth.md) | filter | 1 处 |
 | [auth.login.failed](auth.md) | run | 1 处 |
 | [auth.login.pre](auth.md) | filter | 1 处 |
 | [auth.notice](auth.md) | filter | 2 处 |
 | [auth.page](auth.md) | run | 3 处 |
 | [auth.register.pre](auth.md) | filter | 1 处 |
 | [user.avatar.changed](auth.md) | run | 1 处 |
+| [user.delete.pre](auth.md) | filter | 2 处 |
 | [user.deleted](auth.md) | run | 2 处 |
 | [user.email.changed](auth.md) | run | 1 处 |
 | [user.login.succeeded](auth.md) | run | 1 处 |
@@ -74,6 +78,7 @@
 | [api.request](content.md) | filter | 1 处 |
 | [api.response](content.md) | filter | 1 处 |
 | [api.siteinfo](content.md) | filter | 1 处 |
+| [app.shell.props](content.md) | filter | 1 处 |
 | [asset.base_url](content.md) | filter | 1 处 |
 | [asset.deleted](content.md) | run | 1 处 |
 | [asset.kinds](content.md) | filter | 1 处 |
@@ -94,6 +99,8 @@
 | [bot.resources](content.md) | filter | 1 处 |
 | [bot.scopes](content.md) | filter | 1 处 |
 | [bot.verify](content.md) | filter | 1 处 |
+| [brand.data](content.md) | filter | 1 处 |
+| [error.page](content.md) | filter | 1 处 |
 | [gate.check](content.md) | filter | 1 处 |
 | [http.headers](content.md) | filter | 1 处 |
 | [login.methods](content.md) | filter | 1 处 |
@@ -124,7 +131,9 @@
 | [recovery.review.pre](content.md) | filter | 1 处 |
 | [recovery.submit.pre](content.md) | filter | 1 处 |
 | [response.html](content.md) | filter | 1 处 |
+| [response.json](content.md) | filter | 1 处 |
 | [response.minify](content.md) | filter | 1 处 |
+| [response.redirect](content.md) | filter | 1 处 |
 | [robots.txt](content.md) | filter | 1 处 |
 | [schedule.budget](content.md) | filter | 1 处 |
 | [schedule.enqueued](content.md) | run | 1 处 |
@@ -134,10 +143,17 @@
 | [schedule.task.after](content.md) | run | 2 处 |
 | [schedule.task.before](content.md) | run | 2 处 |
 | [schedule.tasks](content.md) | filter | 1 处 |
+| [site.settings.get](content.md) | filter | 1 处 |
 | [sitemap.xml](content.md) | filter | 1 处 |
 | [sudo.commands](content.md) | filter | 1 处 |
 | [update.completed](content.md) | run | 1 处 |
 | [update.preflight](content.md) | filter | 1 处 |
+| [upload.allowed_mimes](content.md) | filter | 3 处 |
+| [upload.max_bytes](content.md) | filter | 3 处 |
+| [view.data](content.md) | filter | 1 处 |
+| [email.recipients](notify.md) | filter | 1 处 |
 | [email.sending](notify.md) | filter | 1 处 |
 | [email.sent](notify.md) | run | 1 处 |
+| [email.template.data](notify.md) | filter | 1 处 |
 | [notification.created](notify.md) | run | 1 处 |
+| [notification.recipient](notify.md) | filter | 1 处 |
