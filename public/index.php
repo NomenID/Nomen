@@ -471,6 +471,7 @@ $router->get('/admin/{path:.*}', function (string $path): void {
 // administrator 组默认 '*'，管理员看到的行为与旧版完全一致。
 $router->get('/api/admin/dashboard',        [AdminController::class, 'index'], ['admin']);
 $router->post('/admin/dashboard/order',     [AdminController::class, 'saveDashboardOrder'], ['admin']);
+$router->post('/admin/dashboard/hidden',    [AdminController::class, 'saveDashboardHidden'], ['admin']);
 $router->get('/api/admin/version',          [AdminController::class, 'version'], ['admin']);
 $router->get('/api/admin/users',            [AdminController::class, 'users'], ['can:users.manage']);
 // 具体路径要排在 {id} 前面，否则 create 会被当成 UNID 查详情

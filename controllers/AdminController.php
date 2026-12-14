@@ -116,6 +116,7 @@ class AdminController
             'online'           => Hooks::filter('admin.dashboard.online', UserActivity::onlineSummary()),
             'news'             => Hooks::filter('admin.dashboard.news', self::newsItems(), []),
             'dashboardOrder'   => self::dashboardOrder((int)$admin['id']),
+            'dashboardHidden'  => self::dashboardHidden((int)$admin['id']),
             'site'             => Hooks::filter('admin.dashboard.site', [
                 'version' => (string)(self::config()['version'] ?? ''),
             ]),
@@ -126,6 +127,16 @@ class AdminController
 
     /** 概览页可上下移动的卡片；数字统计固定在最上面 */
     private const DASHBOARD_SECTIONS = ['health', 'redis', 'plugins', 'online', 'news', 'activity'];
+
+    /** 概览卡片标题；和概览页模板里的卡片标题保持一致 */
+    private const DASHBOARD_SECTION_LABELS = [
+        'health'   => 'Site Health',
+        'redis'    => 'Redis',
+        'plugins'  => 'Plugin',
+        'online'   => 'Online users',
+        'news'     => 'News',
+        'activity' => 'Activity',
+    ];
 
     /** @return string[] */
     private static function defaultDashboardOrder(): array
@@ -201,6 +212,84 @@ class AdminController
         }
 
         Response::json(['success' => true, 'order' => $order]);
+    }
+
+    /** @return string[] 当前管理员从概览移除的卡片 id */
+    public static function dashboardHidden(int $userId): array
+    {
+        try {
+            $stmt = Database::getInstance()->prepare('SELECT dashboard_hidden FROM users WHERE id = :id LIMIT 1');
+            $stmt->execute([':id' => $userId]);
+            $raw = $stmt->fetchColumn();
+        } catch (\PDOException) {
+            return [];
+        }
+
+        $saved = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($saved)) {
+            return [];
+        }
+
+        $hidden = [];
+        foreach (self::DASHBOARD_SECTIONS as $id) {
+            if (in_array($id, $saved, true)) {
+                $hidden[] = $id;
+            }
+        }
+
+        return $hidden;
+    }
+
+    /** @return array<int, array{id: string, label: string}> */
+    public static function removedDashboardCards(int $userId): array
+    {
+        $out = [];
+        foreach (self::dashboardHidden($userId) as $id) {
+            $key = self::DASHBOARD_SECTION_LABELS[$id] ?? $id;
+            $out[] = [
+                'id'    => $id,
+                'label' => $key === 'Redis' ? 'Redis' : I18n::t($key),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** POST /admin/dashboard/hidden - 保存当前管理员移除的概览卡片，空数组表示全部恢复 */
+    public function saveDashboardHidden(): void
+    {
+        $admin = $this->requireAdmin();
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => '请求无效，请重试'], 422);
+        }
+
+        $raw = $_POST['hidden'] ?? '';
+        $list = is_array($raw) ? $raw : json_decode((string)$raw, true);
+        if (!is_array($list)) {
+            Response::json(['success' => false, 'message' => '已移除卡片格式不正确'], 422);
+        }
+
+        $hidden = [];
+        foreach ($list as $id) {
+            $id = (string)$id;
+            if (in_array($id, self::DASHBOARD_SECTIONS, true) && !in_array($id, $hidden, true)) {
+                $hidden[] = $id;
+            }
+        }
+        if ($list !== [] && $hidden === []) {
+            Response::json(['success' => false, 'message' => '已移除卡片里没有可识别的卡片'], 422);
+        }
+
+        try {
+            $this->db->prepare('UPDATE users SET dashboard_hidden = :hidden WHERE id = :id')
+                ->execute([':hidden' => json_encode($hidden, JSON_UNESCAPED_SLASHES), ':id' => (int)$admin['id']]);
+        } catch (\PDOException $e) {
+            error_log('[admin] 保存已移除概览卡片失败: ' . $e->getMessage());
+            Response::json(['success' => false, 'message' => '数据库还没升级，先跑 php bin/nomen upgrade'], 500);
+        }
+
+        Response::json(['success' => true, 'hidden' => $hidden]);
     }
 
     /** @return array{status: string, counts: array<string, int>, generatedAt: int} */

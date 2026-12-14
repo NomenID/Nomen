@@ -450,6 +450,7 @@ CREATE TABLE `users` (
   `skin` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `timezone` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `dashboard_order` text COLLATE utf8mb4_unicode_ci,
+  `dashboard_hidden` text COLLATE utf8mb4_unicode_ci,
   `admin_columns` text COLLATE utf8mb4_unicode_ci,
   `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
   `display_name` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
