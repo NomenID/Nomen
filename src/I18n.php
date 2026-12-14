@@ -50,7 +50,7 @@ class I18n
                 return $entry;
             }
         }
-        return self::registry()[0];
+        return self::entry(self::SOURCE);
     }
 
     /** BCP-47，给 <html lang> 用 */
