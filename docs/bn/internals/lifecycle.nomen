@@ -1,0 +1,105 @@
+<h1>একটি অনুরোধের পথ</h1>
+
+একজন দর্শক লিংকে ক্লিক করার মুহূর্ত থেকে ব্রাউজার HTML পাওয়া পর্যন্ত, মাঝে প্রায় এক ডজন নির্দিষ্ট ধাপ থাকে। "এখানে কেন কাজ হচ্ছে না" বা "কেন আমাকে অন্য পেজে পাঠানো হলো" — এই ধরনের সমস্যা খুঁজতে গেলে, ক্রম অনুযায়ী ধাপগুলো দেখা সর্বত্র {code}var_dump{/code} ছড়ানোর চেয়ে দ্রুত।
+
+:: পর্বগুলো
+
+::table
+| # | কোথায় | কী ঘটে |
+| --- | --- | --- |
+| 1 | nginx | স্ট্যাটিক ফাইল সরাসরি পাঠানো হয়; {code}try_files{/code} বাকি অনুরোধগুলো {code}public/index.php{/code}-কে দিয়ে দেয় |
+| 2 | {code}public/index.php{/code} | সাইট ইনস্টল করা আছে কিনা দেখে; না থাকলে {code}/nomen-install/{/code}-এ 302 |
+| 3 | একই | {code}src/I18n.php{/code} লোড করে; গ্লোবাল {code}t(){/code} এখান থেকে সংজ্ঞায়িত হয় |
+| 4 | একই | সিকিউরিটি রেসপন্স হেডার আউটপুট করে (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | কুকিজ পড়ে, সেশন পুনরুদ্ধার করে এবং {code}login_ttl{/code} / {code}login_max_ttl{/code} অনুযায়ী নবায়ন করবে কিনা সিদ্ধান্ত নেয় |
+| 6 | {code}I18n::init(){/code} | ভাষা নির্ধারণ করে: {code}?lang{/code} > অ্যাকাউন্টের পছন্দ > কুকি > ব্রাউজার > সাইটের ডিফল্ট |
+| 7 | {code}Plugins::boot(){/code} | {code}config/plugins.php{/code} পড়ে, {code}requires{/code} যাচাই করে, autoload / হুক / বিশেষ পেজ / অ্যাডমিন পেজ / মাউন্ট পয়েন্ট নিবন্ধন করে, তারপর প্রতিটি প্লাগইনের {code}boot{/code} কল করে |
+| 8 | কোরের {code}Nav::add(){/code} ইত্যাদি | কোর নেভিগেশন এবং অ্যাডমিন মেনু নিবন্ধন করে |
+| 9 | দুটি গেট | ইমেইল যাচাই করা হয়নি → {code}/activate{/code}; রিকভারি মোড → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | প্লাগইন রুট আগে লোড হয়, কোর রুট পরে (একই নামের কোর রুট জেতে); প্লাগইনের অ্যাডমিন-পেজ রুট কোর রুটের আগে আসে |
+| 11 | {code}Router::dispatch(){/code} | সঠিক মিল → প্যারামিটারসহ মিল → কোনোটি না মিললে 404 |
+| 12 | কন্ট্রোলার | ডেটাবেস থেকে জিজ্ঞাসা করে, CSRF যাচাই করে, ডেটা প্রস্তুত করে |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} টেমপ্লেট খুঁজে → {code}$content{/code}-এ রেন্ডার করে → {code}Skins::layoutFile(){/code} লেআউট খুঁজে → আউটপুট দেয় |
+| 14 | {code}Url::filterHtml(){/code} | নন-প্রিটি-URL মোডে সাইটের ভেতরের লিংক আবার লেখে, তারপর ব্রাউজারে পাঠায় |
+::end
+
+:: দুটি গেট (ধাপ ৯)
+
+দুটিই রাউটিংয়ের {b}আগে{/b} চলে, তাই প্লাগইন পেজও এগুলোর আওতায় পড়ে।
+
+{b}ইমেইল যাচাই গেট{/b}: যে অ্যাকাউন্ট সাইন ইন করা কিন্তু একটিও গ্রহণকারী ঠিকানা যাচাই করেনি, সক্রিয়করণ প্রবাহের নিজের পেজ ছাড়া বাকি সব জায়গায় সে {code}/activate{/code}-এ 302 পায়। সাদা তালিকা হলো {code}/activate*{/code}, {code}/logout{/code}, {code}/settings/emails/verify*{/code}।
+
+দুটি ব্যতিক্রম ব্লক করা হয় না:
+
+::* {code}/nomen-api*{/code}: সাইট API টোকেন দিয়ে নিজেই অনুমতি নির্ধারণ করে; সক্রিয়করণ পেজে পাঠানো হলে প্রোগ্রামের মাধ্যমে আর অ্যাক্সেস করা যেত না।
+::* {code}/.well-known/openid-configuration{/code} এবং {code}/oidc/*{/code}: OIDC-এর ডিসকভারি ডকুমেন্ট এবং পাবলিক কী বেনামে পৌঁছানোর উপযোগী হতে হবে।
+
+{b}রিকভারি মোড গেট{/b}: অ্যাকাউন্টটি নিরাপদ রিকভারি প্রবাহে ঢুকলে, সব {b}পেজ-ধরনের GET{/b} আবার {code}/recovery/secure{/code}-এ টেনে আনা হয়; শুধু {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code} এবং {code}/captcha{/code} পার হতে পারে।
+
+POST / AJAX ব্লক করা হয় না — রিকভারির কাজগুলো নিজেই POST; ব্লক করলে এন্ডপয়েন্টগুলো অকেজো হয়ে যাবে।
+
+প্লাগইনের ভেতরে এই দুটি অবস্থা নিজে যাচাই করতে:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: রুটের ক্রম
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+প্লাগইন রুট আগে নিবন্ধিত হয়, কিন্তু কোরের পরে নিবন্ধন {b}একই নামের সঠিক পাথ{/b} দিয়ে সেগুলো ঢেকে দেয়। তাই:
+
+::* প্লাগইন {code}/login{/code} এবং {code}/oauth/*{/code}-এর মতো কোর এন্ট্রি পয়েন্ট ঢাকতে পারে না — এটা ইচ্ছাকৃত;
+::* উল্টো দিকে, একটি প্লাগইন খুব চওড়া ওয়াইল্ডকার্ড রুট দিয়ে অনেক ঠিকানা আটকে নিতে পারে — এমন করবেন না।
+
+:: রেন্ডারিং
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: বর্তমান স্কিন → ডিফল্ট স্কিন → কোরের {code}templates/{/code}।
+::# {code}extract($data){/code}-এর পরে টেমপ্লেট {code}require{/code} করা হয় এবং {code}$content{/code}-এ বাফার হয়।
+::# {code}Skins::layoutFile('default'){/code}: বর্তমান স্কিন → {b}ডিফল্ট স্কিন{/b} (কোর থেকে কোনো ফলব্যাক নেই, তাই স্কিনকে তিনটি লেআউটই সঙ্গে রাখতে হবে)।
+::# বাফার করা লেআউট আউটপুট পুরোটা {code}Url::filterHtml(){/code} দিয়ে যায় — এটি শুধু নন-প্রিটি-URL মোডে ভেতরের লিংক আবার লেখে।
+
+{code}Response::viewPartial(){/code} প্রথম ও দ্বিতীয় ধাপে যায়, কোনো লেআউট জড়ায় না এবং সরাসরি স্ট্রিং ফেরত দেয়। প্লাগইনরা নিজেদের খণ্ডাংশ জোড়াতে এটি ব্যবহার করে।
+
+:: হুক কোন ধাপে চলে
+
+::table
+| হুক | কখন |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | কন্ট্রোলারে, সেশন পরিবর্তনের আশেপাশে |
+| {code}nav.items{/code} | লেআউট যখন {code}Nav::items(){/code} কল করে |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | লেআউট রেন্ডারের সময় (স্কিন কল করে) |
+| {code}footer.links{/code} / {code}footer.html{/code} | {code}Footer::render(){/code}-এ |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | হোমপেজ রেন্ডারিংয়ে |
+| {code}admin.*{/code} | {code}/api/admin/*{/code} ডেটা ফেরত দেওয়ার আগে |
+| {code}meta.tags{/code} | head-এর meta জোড়া শেষ হওয়ার পরে |
+::end
+
+সম্পূর্ণ তালিকা দেখুন {link:../hooks/index.md|হুক রেফারেন্স}।
+
+:: সমস্যা খোঁজার ক্রম
+
+সমস্যা হলে প্রথমে ধাপটি চিহ্নিত করুন:
+
+::table
+| উপসর্গ | মোটামুটি কোন ধাপ |
+| --- | --- |
+| বারবার {code}/activate{/code}-এ 302 | ধাপ ৯, ইমেইল গেট |
+| বারবার {code}/recovery/secure{/code}-এ 302 | ধাপ ৯, রিকভারি মোড |
+| 404 কিন্তু ঠিকানা ঠিক আছে | ধাপ ১১ মেলেনি (প্লাগইন রুট নিবন্ধিত নয়? প্রিটি URL কনফিগার করা হয়নি?) |
+| 500 এবং পেজে শুধু খালি টেক্সট | {code}ErrorPage{/code} ফলব্যাক; এরর লগ দেখুন |
+| স্টাইল লোড হচ্ছে না | ধাপ ১ (nginx {code}/plugin-assets/{/code} আটকে দিয়েছে) বা ধাপ ১৩ (অ্যাসেট নিবন্ধিত নয়) |
+| ভেতরের সব লিংক {code}?page={/code} হয়ে গেছে | নন-প্রিটি-URL মোড চালু আছে; এটা স্বাভাবিক |
+::end

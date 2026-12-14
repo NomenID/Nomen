@@ -1,0 +1,127 @@
+<h1>একটি প্লাগইন লেখা</h1>
+
+একটি প্লাগইন হল একটি ডিরেক্টরি {code}plugins/<slug>/{/code} যাতে একটি {code}plugin.json{/code} থাকে। এটি ইনস্টল করতে কোর কোড স্পর্শ করতে হয় না: এটিকে
+{code}plugins/{/code} ডিরেক্টরিতে রাখুন এবং {code}php bin/nomen plugins enable <slug>{/code} দিয়ে সক্রিয় করুন (এটি ডিরেক্টরির নাম {code}config/plugins.php{/code}-এর {code}enabled{/code}-এ লেখে)।
+
+এই পৃষ্ঠাটি স্কেলিটন রিপোজিটরি থেকে শুরু করে ধাপে ধাপে এটিকে একটি কাজের প্লাগইনে রূপান্তর করে। পরের পৃষ্ঠাগুলিতে ম্যানিফেস্ট, হুক, পৃষ্ঠা,
+অ্যাডমিন পৃষ্ঠা, টেমপ্লেট, ফ্রন্ট-এন্ড স্লট, মাইগ্রেশন, API এবং বহুভাষিক সমর্থন নিয়ে আলোচনা করা হয়েছে।
+
+:: 1. স্কেলিটন পাওয়া
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+অথবা সরাসরি ডিরেক্টরিটি কপি করুন। স্কেলিটনের সাথে ইতিমধ্যে একটি বিশেষ পৃষ্ঠা, একটি হুক এবং একটি স্টাইলশিট থাকে:
+
+::code
+example/
+├── plugin.json            清单
+├── src/Plugin.php         boot + 钩子处理函数
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+এটি সক্রিয় করুন:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+এই ধাপে প্লাগইনের নিজস্ব মাইগ্রেশন চলে, ম্যানিফেস্টের {code}install{/code} / {code}enable{/code} কলব্যাক ডাকা হয়, তারপর {code}config/plugins.php{/code} লেখা হয়। আপনি সেই ফাইলের {code}enabled{/code} অ্যারে সরাসরি সম্পাদনাও করতে পারেন — একই ফলাফল, শুধু কলব্যাকগুলো বাদ যায়।
+
+{code}/special/example{/code} দেখুন — স্কেলিটনের সাথে থাকা ছোট টেবিলটি দেখতে পাবেন; সাইন-ইন পৃষ্ঠার উপরে একটি বিজ্ঞপ্তি লাইন যুক্ত হবে।
+
+::code bash
+php bin/nomen plugins list
+::end
+
+সব প্লাগইন এবং তাদের তিনটি অবস্থা তালিকাভুক্ত করে: {code}সক্রিয়{/code} / {code}সক্রিয় নয়{/code} / {code}সক্রিয় কিন্তু লোড ব্যর্থ{/code}। ব্যর্থ সারির উপরে সাধারণত একটি কারণের লাইন থাকে, যেমন {code}Nomen >=1.5.0 প্রয়োজন, বর্তমানে 1.3.10{/code}।
+
+:: 2. একটি অনুরোধ এলে কী ঘটে
+
+::# {code}public/index.php{/code} কল করে {code}Plugins::boot(){/code}।
+::# {code}config/plugins.php{/code} থেকে {code}enabled{/code} পড়ে, {code}requires.plugins{/code} অনুযায়ী ক্রম সাজায়, তারপর প্রতিটি {code}plugins/<slug>/plugin.json{/code} পড়ে।
+::# {code}requires{/code} যাচাই করে (Nomen সংস্করণ, PHP এক্সটেনশন, নির্ভরশীল প্লাগইন)। যা পূরণ হয় না তা প্লাগইনকে বাদ দেয়, {code}error_log{/code}-এ একটি লাইন যায় এবং পৃষ্ঠায় কিছুই দেখানো হয় না।
+::# {code}autoload{/code}-এর PSR-4 প্রিফিক্স নিবন্ধন করে, {code}hooks{/code}, {code}provides{/code}, {code}permissions{/code}, {code}settings{/code}, পৃষ্ঠা, মাউন্ট পয়েন্ট, {code}assets{/code} এবং {code}schedule{/code} সংযুক্ত করে এবং সবশেষে {code}boot{/code} কল করে।
+::# কোর রুটগুলো প্লাগইন রুটের পরে নিবন্ধিত হয়, তাই প্লাগইনগুলো {code}/login{/code} বা {code}/oauth/*{/code}-এর মতো প্রবেশপথ ওভাররাইড করতে পারে না।
+
+{code}boot{/code} প্রতি প্রক্রিয়ায় একবার চলে এবং রুট, অ্যাডমিন পৃষ্ঠা ও CLI কমান্ড নিবন্ধনের জন্য উপযুক্ত। {b}করবেন না{/b} {code}boot{/code}-এর মধ্যে ডেটাবেস কোয়েরি, মেইল পাঠানো বা লগ লেখা — এটি প্রতিটি অনুরোধে চলে।
+
+:: 3. প্রথম পরিবর্তন: slug-এর নাম বদলানো
+
+স্কেলিটনের slug হল {code}example{/code}; নিজের নামে (যেমন {code}bookmarks{/code}) বদলাতে চারটি জায়গা স্পর্শ করতে হয়:
+
+::table
+| স্থান | কী পরিবর্তন করতে হবে |
+| --- | --- |
+| ডিরেক্টরির নাম | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code}, {code}description{/code}, {code}autoload{/code}-এর প্রিফিক্স এবং {code}boot{/code} ও হুকগুলোর ক্লাসের নাম |
+| {code}src/Plugin.php{/code} | {code}namespace Nomen\Plugin\Bookmarks;{/code} লাইনটি |
+| {code}Assets{/code} নিবন্ধন | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}, সাথে রিসোর্স ফাইলের নাম |
+::end
+
+প্রচলিত নেমস্পেস প্রিফিক্স হল {code}Nomen\Plugin\<বড় হাতের শুরুযুক্ত slug>{/code}, ডিরেক্টরি {code}src/{/code}। ক্লাসের নাম ও ফাইলের নাম মিলতে হবে, নাহলে PSR-4 সেগুলো খুঁজে পাবে না।
+
+:: 4. এই পৃষ্ঠাটি বদলানো
+
+{code}src/Plugin.php{/code}-এর {code}renderStatus(){/code} একটি HTML স্ট্রিং ফেরত দেয় এবং কোর সেটিকে বিশেষ পৃষ্ঠার শেলে রাখে:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+{code}Response::viewPartial('@<slug>/<টেমপ্লেট>', $তথ্য){/code} {code}templates/status.php{/code} রেন্ডার করে এবং ফলাফল একটি স্ট্রিং হিসেবে ফেরত দেয়। ডেটা অ্যাসোসিয়েটিভ অ্যারে হিসেবে পাঠানো হয় এবং টেমপ্লেটে সরাসরি ভেরিয়েবল হিসেবে ব্যবহৃত হয় ({code}extract(){/code}-এ দেওয়া হয়)।
+
+টেমপ্লেটের প্রতিটি আউটপুট এস্কেপ করতে হবে — এটি একটি কঠোর প্রয়োজনীয়তা:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. লেখা বদলাতে হলে অভিধান বদলাতে হবে
+
+{code}t(){/code}-এর চাবিগুলি {b}ইংরেজি মূল বাক্য{/b}, কোনো ছোট শনাক্তকারী নয়। {code}t('Bookmarks'){/code} ইংরেজি সাইটে যেভাবে আছে সেভাবেই আউটপুট হয়; চীনা সাইটে এটি {code}i18n/zh-hans.json{/code}-এ {code}"Bookmarks"{/code}-এর অনুবাদ খোঁজে; না পেলে ইংরেজি বাক্যে ফিরে যায়।
+
+তাই নতুন একটি লেখা যোগ করতে দুটি কাজ করতে হয়: কোডে {code}t('English sentence.'){/code} লিখুন, তারপর বাক্যটি {code}i18n/en.json{/code} (চাবি = মান) এবং {code}i18n/zh-hans.json{/code} (চাবি = চীনা অনুবাদ)-এ যোগ করুন। যেসব ভাষার অনুবাদ নেই সেগুলো কেবল ইংরেজিতে ফিরে যায়, কোনো ত্রুটি নয়।
+
+:: 6. ডিবাগিং
+
+::* {b}সাদা পৃষ্ঠা / 500{/b}: PHP ত্রুটির লগ দেখুন ({code}/www/wwwlogs/<ডোমেইন>.error.log{/code}; স্থানীয়ভাবে {code}php -S{/code}-এর আউটপুট দেখুন)। প্লাগইন লোড ব্যর্থ হওয়া অগত্যা মারাত্মক ত্রুটি নয়; {code}plugins list{/code} এটি চিহ্নিত করে।
+::* {b}পরিবর্তন কার্যকর হচ্ছে না{/b}: opcache চালু ও টাইমস্ট্যাম্প যাচাই বন্ধ থাকলে PHP-FPM রিলোড করুন; সাধারণ PHP ফাইল সেভ ও রিফ্রেশের পরে সাধারণত কার্যকর হয়।
+::* {b}রুট 404 দিচ্ছে{/b}: {code}Plugins::route(){/code} শুধু {code}boot{/code}-এর ভিতরে কাজ করে; {code}plugin.json{/code}-এ মাউন্ট পয়েন্ট ঘোষণা করলেও আপনাকে নিজেই রুট নিবন্ধন করতে হয়।
+::* {b}হুক চলছে না{/b}: প্রথমে {code}php bin/nomen plugins list{/code} দিয়ে নিশ্চিত করুন প্লাগইনটি {code}সক্রিয়{/code}, তারপর ম্যানিফেস্টের {code}hooks{/code}-এ ক্লাস ও মেথডের নামের বানান ঠিক আছে কিনা দেখুন।
+
+:: 7. যা করবেন না
+
+::* {b}কোর টেবিলে ALTER করবেন না।{/b} কোর টেবিলের কাঠামো প্লাগইন API নয় এবং আপগ্রেডে বদলায়। ডেটা রাখতে নিজের টেবিল ব্যবহার করুন (দেখুন {link:migrations.md|মাইগ্রেশন ও কমান্ড})।
+::* {b}{code}vendor/{/code} প্লাগইন ডিরেক্টরিতে রাখবেন না।{/b} নির্ভরতাগুলো প্রজেক্টের রুটে ইনস্টল করুন; প্লাগইন কেবল অটোলোডার ব্যবহার করে।
+::* {b}{code}ActivityLog{/code}-এ বা নোটিফিকেশনের মূল লেখায় গোপন তথ্য, টোকেন বা পাসওয়ার্ড লিখবেন না।{/b} অ্যাডমিন এলাকা এবং CSV এক্সপোর্ট দুটোই সেগুলো বের করে নিয়ে যাবে।
+::* {b}প্লাগইন পূর্ণ ক্ষমতাসম্পন্ন PHP চালায়{/b}, সাইটের কোডের সমান। শুধু বিশ্বস্ত প্লাগইন ইনস্টল করুন।
+
+:: এরপর কী
+
+::table
+| কী দেখতে চান | এখানে যান |
+| --- | --- |
+| {code}plugin.json{/code}-এর প্রতিটি ক্ষেত্র | {link:manifest.md|ম্যানিফেস্টের ক্ষেত্র} |
+| বিবরণ লেখা, সিনট্যাক্স নিবন্ধন | {link:../nomencode.md|NomenCode} |
+| হুক লাগিয়ে আচরণ বদলানো | {link:hooks.md|হুক} |
+| পৃষ্ঠা, রুট ও পাবলিক প্রবেশপথ যোগ করা | {link:pages-and-routes.md|পৃষ্ঠা ও রুট} |
+| অ্যাডমিন পৃষ্ঠা যোগ করা | {link:admin-pages.md|অ্যাডমিন পৃষ্ঠা} |
+| ফ্রন্ট-এন্ড পৃষ্ঠায় UI যুক্ত করা | {link:ui-slots.md|ফ্রন্ট-এন্ড স্লট} |
+| টেমপ্লেট ও স্ট্যাটিক রিসোর্স | {link:templates-and-assets.md|টেমপ্লেট ও রিসোর্স} |
+| টেবিল তৈরি, মাইগ্রেশন চালানো, কমান্ড নিবন্ধন | {link:migrations.md|মাইগ্রেশন ও কমান্ড} |
+| সক্রিয় করা, নিষ্ক্রিয় করা, আনইনস্টল, আপগ্রেড | {link:lifecycle.md|লাইফসাইকেল} |
+| {code}/nomen-api{/code}-এ মডিউল যোগ করা | {link:api.md|সাইট API} |
+| বহুভাষিক সমর্থন | {link:i18n.md|বহুভাষিক সমর্থন} |
+| রিলিজ | {link:release.md|রিলিজ} |
+::end

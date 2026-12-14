@@ -1,0 +1,202 @@
+<h1>কনফিগারেশন ওভারভিউ</h1>
+
+কনফিগারেশন তিনটি স্তরে সাজানো, অগ্রাধিকার উঁচু থেকে নিচু:
+
+::code
+.env  →  config/installed.php  →  config/*.php-তে লেখা লিটারাল মান
+::end
+
+{code}config/app.php{/code} এর মতো ফাইলগুলো প্রথমে {code}.env{/code} পড়ে; না পেলে {code}installed.php{/code} পড়ে; দুটোই না থাকলে ফাইলে লেখা ডিফল্ট মান ব্যবহার করে।
+অ্যাডমিন প্যানেলের «সেটিংস» পেজে যা পরিবর্তন করেন তা ডেটাবেসের {code}site_settings{/code} টেবিলে যায়, এবং এর অগ্রাধিকার {b}আগের তিন স্তরের চেয়ে বেশি{/b} (এটি রানটাইম ওভাররাইড)।
+
+:: তিন জায়গা কী কী পরিচালনা করে
+
+::table
+| অবস্থান | কে পরিবর্তন করে | git-এ যায় কি না |
+| --- | --- | --- |
+| {code}.env{/code} | অপারেশন টিম, হাতে | যায় না ({code}.gitignore{/code} ব্লক করে) |
+| {code}config/installed.php{/code} | ইনস্টলার তৈরি করে, পরে হাতে পরিবর্তন | যায় না (ডিপ্লয়ের সময় বাদ দেওয়া হয়) |
+| {code}config/*.php{/code} | ডেভেলপার / সাইট অ্যাডমিন ডিফল্ট মান বদলান | যায় |
+| {code}config/autoupdate.php{/code} | সাইট অ্যাডমিন আপডেট সোর্স / ব্যাকআপ / সময়সূচি সেট করেন | টেমপ্লেটে যায়; সাইট পরিবর্তিত সংস্করণ আপগ্রেডের সময় রক্ষিত থাকে |
+| {code}config/passwords.php{/code} | পাসওয়ার্ড হ্যাশ অ্যালগরিদম / প্যারামিটার / আপগ্রেড নীতি | টেমপ্লেটে যায়; সাইট পরিবর্তিত সংস্করণ আপগ্রেডের সময় রক্ষিত থাকে |
+| অ্যাডমিন প্যানেলের «সেটিংস» | সাইট অ্যাডমিন | ডেটাবেসে যায় |
+::end
+
+{b}আপগ্রেডের সময় {code}config/installed.php{/code} এবং {code}.env{/code} বাদ দিন{/b} নইলে আবার ইনস্টল করার সমান হবে; যে সাইট {code}config/autoupdate.php{/code} পরিবর্তন করেছে সেটিও
+এটি বাদ দিন (অটো-আপডেট নিজে এটি ওভাররাইট করে না)।
+
+ঐচ্ছিক কনফিগারেশন ফাইলগুলো ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}না থাকলে বিল্ট-ইন ডিফল্ট মান ব্যবহার হয়{/b}, কোনো এরর হয় না; {code}config/app.php{/code} (ডেটাবেস সংযোগসহ) এবং {code}installed.php{/code} এখনও আবশ্যক।
+
+:: সাইটের লোকাল পরিবর্তন: {code}config/NomenModification.php{/code}
+
+ছোটখাটো পরিবর্তনের জন্য প্লাগইন লিখতে না চাইলে কোডটি এই ফাইলে লিখুন। এটি প্লাগইন লোড হওয়ার পরে চলে, এবং সরাসরি ব্যবহার করা যায়
+{code}Nomen\Src\Hooks::add(){/code} ও {code}Nomen\Src\Nav::add(){/code} — হুক ও নেভিগেশনের ব্যবহার প্লাগইনের মতোই হুবহু।
+আপগ্রেড এটি ওভাররাইট করে না (অন্য {code}config/*.php{/code} ফাইলের মতো সাইটের সংস্করণ রক্ষা করে)।
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+নেভিগেশন আইটেমগুলো কোর নেভিগেশনের আগে নিবন্ধিত হয়; কোরের সাথে একই নামের আইটেমগুলো কোর নিয়ে নেয়। কোর নেভিগেশন আইটেমের লেখা / দৃশ্যমানতা বদলাতে
+{code}nav.items{/code} হুক ব্যবহার করুন। এই ফাইলটি রিকোয়েস্টের শুরুতে চলে, তাই এতে আউটপুট, ভারী কাজ বা লগইন অবস্থার ওপর নির্ভরশীল লজিক রাখবেন না।
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64টি র্যান্ডম অক্ষর>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<পাসওয়ার্ড>
+# SQLite-এর জন্য এই লাইনটি ব্যবহার করুন, driver লিখুন sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<পাসওয়ার্ড>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}{code}.env{/code} CRLF হলেও সমস্যা নেই{/b} (পার্সের সময় trim হয়), তবে মানের মধ্যে কোটেশনের বাইরে স্পেস রাখবেন না।
+
+:: installed.php
+
+ইনস্টলার যা লেখে, মোটামুটি:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64টি র্যান্ডম অক্ষর>',
+    'secret' => '<র্যান্ডম>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+কয়েকটি কী যা সহজেই উপেক্ষিত হয়:
+
+::table
+| কী | ব্যাখ্যা |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, OAuth {code}redirect_uri{/code} এবং ইমেইল লিংক সবই এটি ব্যবহার করে — {b}ডোমেইন বদলালে এখানে বদলাতে হবে{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} হলে {code}index.php?page={/code} ব্যবহার হয়; প্রিটি URL কনফিগার না থাকলে এটি সেট করুন |
+| {code}app.features{/code} | {code}guardians{/code} / {code}country{/code} দুটি ঐচ্ছিক ফিচার, ডিফল্টে বন্ধ |
+| {code}pepper{/code} | পাসওয়ার্ড হ্যাশিংয়ে অংশ নেয়; {b}ইউজার থাকার পরে কখনো বদলাবেন না{/b} |
+| {code}redis.db{/code} | একই Redis-এ একাধিক প্রোগ্রাম চালালে প্রতিটি সাইটের জন্য আলাদা db বরাদ্দ করুন |
+::end
+
+:: config/*.php
+
+প্রতিটি ফাইলের প্রতিটি কী-এর বিস্তারিত ব্যাখ্যা {link:config/index.md|কনফিগারেশন রেফারেন্স} পেজে আছে। এখানে শুধু কীভাবে বদলাবেন:
+
+::code php
+// config/brand.php: ডিফল্ট মান বদলানো
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+এখানে লিটারাল বদলানো শুধু «দুই স্তরই না থাকা» অবস্থাকে প্রভাবিত করে। অ্যাডমিন প্যানেলে আগে সেট করা মান পরে ওভাররাইট হয় না।
+
+:: অ্যাডমিন প্যানেলের সেটিংস
+
+অ্যাডমিন প্যানেল ← «সেটিংস» পেজ, {code}site_settings{/code}-এ লেখা হয়:
+
+::table
+| কী | ব্যাখ্যা |
+| --- | --- |
+| {code}security.login_2fa{/code} | সাইট-ব্যাপী দুই-ধাপ যাচাইকরণ নীতি |
+| {code}cache.backend{/code} | ক্যাশ ব্যাকএন্ড |
+| {code}api.nomen_api{/code} | সাইট API-র প্রধান সুইচ |
+| {code}homepage.*{/code} | হোমপেজ মোড, শিরোনাম, বাটন, লিংক |
+| {code}login.method_*{/code} | পাঁচটি লগইন পদ্ধতির সুইচ |
+| {code}security.2fa_method_*{/code} | দুই-ধাপ যাচাইকরণ পদ্ধতির সুইচ ({code}oauth_<slug>{/code} তৃতীয় পক্ষের প্রোভাইডারকে বোঝায়) |
+::end
+
+অ্যাডমিন প্যানেলের পরিবর্তন {b}সাথে সাথে কার্যকর হয়{/b} (পরের রিকোয়েস্টে ডেটাবেস থেকে পড়ে); PHP reload করার দরকার নেই।
+
+:: কখন কার্যকর হয়
+
+::table
+| কী বদলালেন | কীভাবে কার্যকর হয় |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | পরের রিকোয়েস্ট। opcache চালু ও টাইমস্ট্যাম্প চেক বন্ধ থাকলে PHP-FPM reload করুন |
+| অ্যাডমিন প্যানেল সেটিংস | পরের রিকোয়েস্ট |
+| ফ্রন্টএন্ড {code}frontend/{/code} | পুনরায় বিল্ড করুন ({code}npm run build{/code}); রিলিজ প্যাকেজ থেকে ডিপ্লয় করলে কিছু লাগবে না |
+| স্কিন / প্লাগইন | পরের রিকোয়েস্ট |
+| nginx | {code}nginx -t{/code} পাস করার পরে {code}reload{/code} |
+::end
+
+:: কনফিগারেশন কার্যকর যাচাই
+
+::code bash
+# এই সাইটে আসলে যে সংস্করণ চলছে
+curl -s https://your-site.example/api/version
+
+# অফিসিয়াল রিলিজ সোর্স (official প্লাগইন; শুধু অফিসিয়াল সাইটেই আছে)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# ভার্সন পেজে সাইটের নাম, স্কিন ও ভাষা দেখায়
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+ভুল কনফিগারের কারণে সাইট চালু না হলে {code}APP_DEBUG=1{/code} সাময়িকভাবে চালু করুন ({b}যাচাই শেষে সাথে বন্ধ করুন{/b}), দেখতে পাবেন ঠিক কোন ফাইল কোন লাইনে সমস্যা।
+
+:: যেসব জায়গায় ভুল হয়
+
+::* {b}{code}config/app.php{/code} বদলালেন কিন্তু কার্যকর হলো না{/b}: {code}.env{/code} বা {code}installed.php{/code}-এ একই নামের কী আছে, অগ্রাধিকার বেশি।
+::* {b}ডোমেইন বদলালেন শুধু nginx-এ{/b}: {code}base_url{/code} বদলায়নি, তাই লগইন কলব্যাক ও ইমেইল লিংক সব পুরোনো ডোমেইনে।
+::* {b}{code}config('app.pepper'){/code} দিয়ে পাওয়া যায় না{/b}: কনফিগারেশন ফাইলগুলো পুরো {code}require{/code} করা হয়; কী পড়তে {code}$config['pepper']{/code} ব্যবহার করুন।
+::* {b}{code}installed.php{/code} আপগ্রেড প্যাকেজে ওভাররাইট হলো{/b}: এটা আবার ইনস্টল করার সমান — ডেটাবেস সংযোগ হবে না, {code}pepper{/code}-ও বদলে যাবে।
+
+:: চেকলিস্ট
+
+::* [ ] {code}.env{/code} এবং {code}installed.php{/code} দুটোই ব্যাকআপে আছে
+::* [ ] {code}base_url{/code} প্রকৃত ঠিকানার সাথে মেলে (https-সহ)
+::* [ ] {code}APP_PEPPER{/code} নিরাপদ জায়গায় রাখা আছে
+::* [ ] প্রোডাকশনে {code}APP_DEBUG{/code} বন্ধ
+::* [ ] কনফিগ বদলানোর পরে {code}/api/version{/code} দিয়ে যাচাই করা হয়েছে

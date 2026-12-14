@@ -1,0 +1,223 @@
+<h1>অ্যাডমিন পেজ</h1>
+
+অ্যাডমিন শেলটি একটি Vue সিঙ্গেল-পেজ অ্যাপ্লিকেশন; প্লাগইনের পেজগুলো এখনও {b}সার্ভার থেকে ফেরত আসা HTML{/b}: ফ্রন্টএন্ড {code}/api/admin/plugin/<slug>{/code} থেকে {code}{title, description, tabs, body}{/code} নেয় এবং {code}body{/code} প্যানেলে বসায়। তাই প্লাগইনকে Vue জানতে হবে না; শুধু HTML আউটপুট করলেই চলবে।
+
+:: রেজিস্ট্রেশন
+
+ম্যানিফেস্টে লিখুন:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+অথবা {code}boot{/code}-এ কোড লিখুন (সমতুল্য):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| ফিল্ড | বিবরণ |
+| --- | --- |
+| {code}title{/code} | পেজের নাম, ইংরেজি মূল বাক্য হিসেবে লিখুন; রেন্ডার করার সময় {code}t(){/code}-এর মধ্য দিয়ে যায় |
+| {code}description{/code} | পেজের নামের নিচের বিবরণ লাইন; একইভাবে {code}t(){/code}-এর মধ্য দিয়ে যায় |
+| {code}handler{/code} | HTML স্ট্রিং ফেরত দেয় |
+| {code}menu{/code} | স্ট্রিং = মেনু টেক্সট; {code}false{/code} = মেনুতে আসে না, শুধু {code}/admin/<slug>{/code} থেকে সরাসরি খোলা যায় |
+| {code}group{/code} | সাইডবার গ্রুপের নাম; না লিখলে মূল পেজগুলোর সাথে সমানভাবে দেখানো হয় |
+| {code}order{/code} | যত ছোট, তত সামনে; মূল পেজগুলো 10–30 ব্যবহার করে |
+::end
+
+slug-এ শুধু {code}a-z{/code}, {code}0-9{/code} এবং হাইফেন থাকতে পারে; ভুল লিখলে লগে একটি এন্ট্রি থাকবে এবং পেজটি রেজিস্টার হবে না।
+
+:: ট্যাব
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+{code}tabs{/code} থাকলে {code}handler{/code} আর ব্যবহার হয় না। ফ্রন্টএন্ড {code}?tab=<id>{/code} বদলে আবার JSON নিয়ে আসে ট্যাব বদলাতে, তাই প্রতিটি ট্যাবের handler আলাদাভাবে রেন্ডার করতে পারতে হবে।
+
+:: ফর্ম
+
+ফর্মে {code}data-admin-ajax{/code} যোগ করুন; সাবমিশন শেল নেয়: ফর্মের {code}action{/code}-এ POST পাঠায়, সফল হলে প্যানেল নিজে থেকেই রিফ্রেশ হয়।
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* আগে একটি কনফার্মেশন বক্স দেখাতে চাইলে: {code}data-admin-confirm="Delete this bookmark?"{/code} (টেক্সট escape হয়, তাই সরাসরি লেখা লিখুন)।
+::* প্রসেস শেষে কোনো অ্যাডমিন পেজে ফিরতে চাইলে: ফর্মে {code}<input type="hidden" name="_return" value="admin">{/code} রাখুন, কন্ট্রোলারে নিজে দেখে নিন।
+::* {b}CSRF অবশ্যই দিতে হবে{/b}: {code}Csrf::field(){/code} একটি হিডেন ফিল্ড আউটপুট করে; প্রসেস ফাংশনে {code}Csrf::verify(){/code}।
+::* {code}/admin/...{/code}-এ যাওয়া লিংকগুলো SPA নিয়ে নেয়; বাহ্যিক লিংকে {code}target="_blank"{/code} যোগ করুন।
+
+:: স্টাইল
+
+অ্যাডমিনের নিজস্ব এক সেট ক্লাস আছে, সরাসরি ব্যবহার করুন, আলাদা করে কপি করবেন না:
+
+::table
+| ক্লাস | ব্যবহার |
+| --- | --- |
+| {code}a-card{/code} | সাদা কার্ড কন্টেইনার |
+| {code}a-table{/code} | টেবিল |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | বাটন |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | ফর্ম কন্ট্রোল |
+| {code}a-field{/code} | লেবেল + কন্ট্রোলের র্যাপার |
+| {code}a-tabs{/code} | ট্যাব বার |
+| {code}a-empty{/code} | খালি অবস্থা |
+::end
+
+অতিরিক্ত CSS / JS দরকার:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+দুটোই শুধু অ্যাডমিন লেআউটে আউটপুট হয়। পাথগুলো সাইটের রুটের সাপেক্ষে, প্লাগইন ডিরেক্টরির নয়।
+
+:: মূল অ্যাডমিন পেজ পরিবর্তন
+
+অ্যাডমিনের প্রতিটি লিস্টে {code}filter{/code} খোলা থাকে, প্লাগইন ডেটায় কিছু যোগ করতে পারে (মূল ফিল্ডের সেম্যানটিক্স সরানো যায় না):
+
+::table
+| হুক | কী পায় | কী যোগ করে |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | সাইডবার মেনু আইটেম | কাস্টম মেনু আইটেম ({code}pages{/code} রেজিস্ট্রিতে না ঢোকা ধরনের) |
+| {code}admin.dashboard.stats{/code} | ওভারভিউ পেজের পরিসংখ্যান সংখ্যা | সাইটের মানদণ্ড অনুযায়ী বিশেষ অ্যাকাউন্ট বাদ দেওয়া |
+| {code}admin.dashboard.cards{/code} | ওভারভিউ পেজের পরিসংখ্যান কার্ড | প্লাগইনের নিজের কাউন্টার কার্ড |
+| {code}admin.dashboard.online{/code} | অনলাইন ইউজার | অনলাইন লিস্ট ফিল্টার করা |
+| {code}admin.dashboard.recent_logs{/code} | সাম্প্রতিক কার্যকলাপ | সাম্প্রতিক লগ ফিল্টার করা |
+| {code}admin.dashboard.site{/code} | ওভারভিউ পেজের সাইট ইনফো ব্লক | চলমান অবস্থা, ভার্সন ইত্যাদির পরিপূরক |
+| {code}admin.dashboard.news{/code} | ওভারভিউ পেজের নিউজ কার্ড | প্লাগইনের নিজের ঘোষণা / খবর |
+| {code}admin.dashboard.data{/code} | ওভারভিউর পুরো ডেটা | শেষ ভরসা: ফিল্ড বা পেজিনেশন বদলানো |
+| {code}admin.site_health.tests{/code} | সাইট হেলথ টেস্টের তালিকা | প্লাগইনের নিজের হেলথ চেক |
+| {code}admin.users.query{/code} | ইউজার লিস্ট কোয়েরি | {code}where{/code} / {code}from{/code} / {code}order{/code} যোগ করা |
+| {code}admin.users.filters{/code} | ইউজার লিস্ট ফিল্টার অপশন | ফিল্টার অপশন যোগ করা |
+| {code}admin.users.sorts{/code} | ইউজার লিস্ট সর্ট অপশন | সর্টিং পদ্ধতি যোগ করা |
+| {code}admin.users.rows{/code} | ইউজার লিস্টের সারি | প্রতিটি ইউজারে এক কলাম ডেটা যোগ করা |
+| {code}admin.users.data{/code} | ইউজার লিস্টের পুরো ডেটা | শেষ ভরসা: ফিল্ড বা পেজিনেশন বদলানো |
+| {code}admin.user.detail{/code} | ইউজার ডিটেইল payload | ডিটেইল পেজে একটা ব্লক যোগ করা |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | অ্যাপ লিস্ট / ডিটেইল | উপরের মতো |
+| {code}admin.logs.rows{/code} | অ্যাক্টিভিটি লগের সারি | উপরের মতো |
+| {code}admin.settings.data{/code} | সেটিংস পেজের ডেটা | সেটিংস পেজে সেকশন যোগ করা |
+| {code}admin.settings.saved{/code} | সেভ করা সেটিংসের মান | সে অনুযায়ী ডেটাবেজে রাখা বা ক্যাশ মুছে ফেলা |
+| {code}admin.plugin.page.body{/code} | প্লাগইন অ্যাডমিন পেজের HTML | অন্য প্লাগইনের পেজে কিছু যোগ করা (কম ব্যবহৃত) |
+::end
+
+::: ইউজার লিস্ট কোয়েরি
+
+{code}admin.users.query{/code} {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code}, {code}limit{/code}, {code}offset{/code} এবং {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code} পায় এবং একই কাঠামো ফেরত দেয়। {code}where{/code} হল SQL খণ্ডের অ্যারে, {code}params{/code} হল নামকরণ করা প্লেসহোল্ডার; {code}from{/code} এবং {code}order{/code} যেমন আছে তেমনই SQL-এ বসে, নিরাপত্তা প্লাগইন নিজেই নিশ্চিত করে। সম্পর্কিত টেবিল দিয়ে ফিল্টার করতে {code}EXISTS{/code} ব্যবহার করুন, এক-থেকে-অনেক JOIN দেবেন না, নইলে পেজিনেশনের মোট সংখ্যা দ্বিগুণ হবে। ফিল্টার অপশন {code}admin.users.filters{/code}-এ যোগ করুন, আর কোয়েরিতে {code}filter{/code} অনুযায়ী সংশ্লিষ্ট {code}where{/code} বসান।
+
+::: সাইট হেলথ টেস্টের ফরম্যাট
+
+{code}admin.site_health.tests{/code}-এ যোগ করা প্রতিটি আইটেম:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} প্লাগইন নিজে অনুবাদ করে; কোর শুধু শ্রেণিবদ্ধ করে ও দেখায়।
+
+ওভারভিউ পেজের নিউজ আইটেম ({code}admin.dashboard.news{/code}) {code}{id, title, date, url, priority, summary}{/code} ব্যবহার করে; {code}priority{/code}-তে {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} হয়, শুধু ব্যাজের রঙ বদলায়।
+
+{code}admin.users.rows{/code}-এ ফিল্ড যোগ করার সময় খেয়াল রাখুন: {b}সংবেদনশীল মান রাখবেন না{/b}; অ্যাডমিনের লিস্ট CSV হিসেবে এক্সপোর্ট হয়।
+
+:: একটি সম্পূর্ণ উদাহরণ
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+{code}save{/code}-এর ঠিকানা {code}/admin/...{/code} পেজ নয়, একটি সাধারণ POST রুট, {code}boot{/code}-এ রেজিস্টার করা হয়:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+অ্যাডমিন ফর্মের POST টার্গেট যেকোনো ঠিকানা হতে পারে; {code}data-admin-ajax{/code} শুধু JSON ফেরত দিতে বলে।

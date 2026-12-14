@@ -1,0 +1,136 @@
+<h1>Konten und Anmeldung</h1>
+
+Vom Registrieren bis zum Löschen durchläuft ein Konto alle Einstiegspunkte und Datenstrukturen, die hier beschrieben sind. Alles, was der Betrieb wissen muss, steht in dieser Seite.
+
+:: Registrierungsablauf
+
+::code
+填表 → 存 pending_registrations → 发激活邮件 → 点链接 → 建 users 行 → 自动登录
+::end
+
+::* Das Formular wird zuerst durch die E-Mail-Richtlinie ({code}config/email-policy.php{/code}) geprüft; gesperrte Domains und gesperrte TLDs werden direkt abgelehnt.
+::* Die Altersfreigabe richtet sich nach {code}config/consent-age.php{/code}; Konten unter der Altersschwelle benötigen eine erziehungsberechtigte Person.
+::* Konten bleiben höchstens so lange in {code}pending_registrations{/code}, wie die Ablaufzeit von {code}pending_registrations{/code} erlaubt; danach werden sie automatisch gelöscht.
+::* {b}Der Aktivierungslink enthält ein Einmal-Token{/b}; erst nach erfolgreicher Verifizierung wird das Konto angelegt.
+
+Die Aktivierungsseite ist {code}/activate{/code}, das erneute Senden läuft über {code}POST /activate/send{/code}.
+
+:: Anmeldemethoden
+
+Es gibt fünf Kernmethoden; auf der Seite „Anmeldemethoden“ im Backend lässt sich jede einzeln ein- und ausschalten. Sie stehen in {code}site_settings{/code} unter {code}login.method_*{/code}:
+
+::table
+| Methode | Einstieg | Abhängigkeit |
+| --- | --- | --- |
+| Passwort | {code}POST /login{/code} | Keine |
+| E-Mail-Code | {code}POST /login/send-code{/code} → {code}/login/code{/code} | SMTP + verifizierte E-Mail |
+| Temporärer Schlüssel | {code}GET /fast-pass{/code}, {code}POST /login/temp-key{/code} | Der Nutzer erzeugt ihn zuerst auf seiner Einstellungsseite |
+| Biometrie | {code}/biometric/auth/options{/code} → {code}verify{/code} | Browser mit WebAuthn-Unterstützung, der Nutzer hat ein Credential registriert |
+| Drittanbieter | {code}/auth/<slug>/redirect{/code} | Ein Anbieter wurde im Backend angelegt |
+::end
+
+Plugins können ebenfalls eigene Anmeldemethoden registrieren ({code}login.methods{/code}-Hook, etwa die Code-Anmeldung über die Schnittstelle von api-code). Plugin-Methoden erscheinen unter „Weitere Anmeldeoptionen“ auf der Anmeldeseite und können wie Kernmethoden als Standard festgelegt werden; ist der Einstieg eines Plugins nicht konfiguriert, wird es nicht registriert – es bleibt kein toter Klick übrig.
+
+{b}Standard-Anmeldemethode{/b}: Sie kann auf der Seite „Anmeldemethoden“ im Backend festgelegt werden ({code}login.default{/code} in {code}site_settings{/code}); die Anmeldeseite empfiehlt sie zuerst. Wird der Wert ungültig (Methode deaktiviert, Anbieter deaktiviert, Plugin deaktiviert), greift automatisch die Reihenfolge „aktive Kernmethoden → Plugin-Methoden“.
+
+{b}Mindestens eine nutzbare Methode behalten{/b}: Wenn keine nutzbare Methode mehr übrig ist, schlägt das Speichern mit 422 fehl. Eine Drittanbieter-Anmeldung zählt nur als „nutzbar“, wenn mindestens ein aktivierter Anbieter vorhanden ist.
+
+Deaktivierte Methoden werden auf der Seite nicht angezeigt; die Schnittstelle lehnt sie direkt ab – ein Umweg ist nicht möglich.
+
+:: Sitzungen
+
+::table
+| Szenario | Gültigkeit |
+| --- | --- |
+| Nicht angemeldete Besucher | 2 Stunden ({code}session_lifetime{/code}) |
+| Normale Anmeldung | 30 Tage, gleitend; bei jedem Besuch verlängert ({code}login_ttl{/code}) |
+| Ab der Anmeldung gerechnet | Höchstens 90 Tage ({code}login_max_ttl{/code}) |
+| „Dies ist ein öffentliches Gerät“ aktiviert | Browser-Session-Cookie; erlischt beim Schließen des Browsers |
+::end
+
+{b}Es gibt keine Option „Angemeldet bleiben“{/b} (seit 1.4.1). Standardmäßig ist die Sitzung langfristig; nur auf öffentlichen Geräten wird sie herabgestuft – so verhalten sich alle Anmeldemethoden einheitlich.
+
+{code}last_login_at{/code} wird nur an erfolgreichen Login-Einstiegspunkten geschrieben ({code}AuthController::touchLogin(){/code}); „Nie angemeldet“ im Backend bedeutet, dass es nie geschrieben wurde.
+
+:: Einstellungsseiten
+
+{code}/settings{/code} leitet zu {code}/settings/profile{/code} weiter; insgesamt gibt es vier Unterseiten, die nach der Anmeldung erreichbar sind:
+
+::table
+| Unterseite | Inhalt |
+| --- | --- |
+| {code}/settings/profile{/code} | Profil, Avatar, Kontoinformationen, Familie |
+| {code}/settings/security{/code} | E-Mail, Passwort, Code-Reset, Zwei-Faktor-Authentifizierung, TOTP, Wiederherstellungscodes, Biometrie |
+| {code}/settings/access{/code} | Drittanbieter-Login-Verknüpfungen, aktive Geräte, temporäre Schlüssel, alle Geräte |
+| {code}/settings/prefs{/code} | Sprache, Darstellung, Benachrichtigungen |
+::end
+
+Alte Links der Form {code}/settings#sec-xxx{/code} werden auf den Anker der jeweiligen Unterseite gemappt; nach einer OAuth-Verknüpfung landet man auf {code}/settings/access#sec-identities{/code}.
+
+Die Schnittstellen sind unverändert, nach Funktion gruppiert:
+
+::table
+| Funktion | Adresse |
+| --- | --- |
+| Profil (Anzeigename, Kurzbeschreibung) | {code}POST /settings/profile{/code} |
+| Avatar | {code}POST /settings/avatar{/code} |
+| Passwort | {code}POST /settings/password{/code} (ein Code kann anstelle des alten Passworts gesendet werden) |
+| E-Mail-Verwaltung | {code}/settings/emails/{add,primary,remove,resend,verify}{/code} |
+| Geräte | {code}POST /settings/devices/revoke{/code}, {code}revoke-all{/code} |
+| Biometrie | {code}/settings/biometrics{/code}, {code}/delete{/code} |
+| Temporäre Schlüssel | {code}/settings/temp-keys{/code}, {code}/generate{/code}, {code}/delete{/code} |
+| Zwei-Faktor-Authentifizierung | {code}/settings/two-factor/policy{/code}, {code}/2fa/*{/code} |
+| Benachrichtigungs-Schalter | {code}POST /settings/notifications{/code} |
+| Sprache | {code}POST /settings/locale{/code} |
+| Skin | {code}POST /settings/skin{/code} |
+| Drittanbieter-Verknüpfung | {code}POST /settings/identities/unlink{/code} |
+::end
+
+:: Mehrere E-Mail-Adressen
+
+Ein Konto kann mehrere E-Mail-Adressen haben; eine davon ist die Hauptadresse:
+
+::* Die Hauptadresse bestimmt die Standardadresse für Anmeldung und Benachrichtigungen.
+::* {code}users.email{/code} ist ein {b}altes Feld{/b}; die echten Daten liegen in {code}user_emails{/code}.
+::* Beim Wechsel der Hauptadresse muss die neue Adresse verifiziert werden; umgestellt wird erst nach erfolgreicher Verifizierung.
+::* Das Ändern der E-Mail-Adresse läuft in zwei Schritten: {code}pending_email{/code} hält die neue Adresse vor; nach erfolgreicher Verifizierung wird sie in {code}user_emails{/code} geschrieben.
+
+{b}Ob eine verifizierte E-Mail existiert, muss auf beiden Seiten geprüft werden{/b}: {code}users.email_verified{/code} betrifft nur die Hauptadresse; Kinderkonten haben unter Umständen gar keine.
+
+:: Geräte
+
+Geräte, mit denen man sich angemeldet hat, werden in {code}user_devices{/code} erfasst: {code}device_id{/code}, Name, IP, UA, Zeitpunkt des ersten/letzten Auftretens und ob das Gerät vertraut ist.
+
+::* Nutzer können auf der Einstellungsseite einzelne oder alle Geräte widerrufen.
+::* Ein nicht leeres {code}trusted_at{/code} bedeutet, dass das Gerät als vertraut markiert wurde – bei der Zwei-Faktor-Strategie {code}new_device{/code} verlangen vertraute Geräte keinen zweiten Faktor.
+
+:: Konto löschen
+
+{code}POST /activate/delete-account{/code}: löscht das Konto und die Sitzungen. {b}Die zugehörigen Daten werden je Tabelle separat behandelt{/b}:
+
+::* E-Mail-Adressen, Geräte, Zwei-Faktor, Wiederherstellungscodes, temporäre Schlüssel: werden mitgelöscht.
+::* Aktivitätsprotokoll und Benachrichtigungen: bleiben erhalten (für die Prüfung), sind aber keiner konkreten Person mehr zugeordnet.
+::* Drittanbieter-Verknüpfungen: werden gelöscht.
+::* Die eigenen Tabellen von Plugins: behandelt das Plugin selbst (das Kernsystem weiß nichts davon).
+
+Wer das Konto „vollständig löschen“ will, muss danach auch die {code}user_id{/code}-Verweise in den Plugin-Tabellen entfernen.
+
+:: Fehlersuche
+
+::table
+| Symptom | Ursache |
+| --- | --- |
+| Direkt nach dem Login zu {code}/activate{/code} umgeleitet | Es gibt keine verifizierte E-Mail-Adresse |
+| Passwort korrekt, aber Login schlägt fehl | Das pepper wurde geändert (Datenbank und {code}installed.php{/code} passen nicht zusammen) |
+| Kein Code empfangen | SMTP nicht konfiguriert oder die E-Mail wird von der Richtlinie blockiert |
+| Derselbe Browser erscheint mehrfach in der Geräteliste | {code}device_id{/code} liegt im Cookie; nach dem Löschen der Cookies gilt es als neues Gerät |
+| Im Backend steht „Nie angemeldet“ | Das Konto ist nie durch {code}touchLogin(){/code} gelaufen (auch der direkte Login nach der Registrierung und der Weg über den Aktivierungslink schreiben das Feld) |
+::end
+
+:: Checkliste
+
+::* [ ] Mindestens eine Anmeldemethode ist aktiviert
+::* [ ] SMTP funktioniert (E-Mail-Codes und Aktivierung hängen davon ab)
+::* [ ] Konten ohne verifizierte E-Mail werden zur Aktivierungsseite umgeleitet (nicht direkt nutzbar)
+::* [ ] Sitzungen auf öffentlichen Geräten bleiben nicht dauerhaft bestehen
+::* [ ] Der Löschvorgang entfernt Zwei-Faktor und Wiederherstellungscodes

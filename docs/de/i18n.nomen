@@ -1,0 +1,92 @@
+<h1>Mehrsprachigkeit</h1>
+
+Die Site-Oberfläche unterstützt {b}25 Sprachen{/b} ({code}locales/*.json{/code}); der Schlüssel ist der englische Originaltext. Beim Sprachwechsel ändert sich die URL nicht; es kommen Cookie + Kontoeinstellung zum Einsatz.
+
+:: Wie die Sprache bestimmt wird
+
+Priorität von hoch nach niedrig:
+
+::# {code}?lang=<code>{/code} Abfrageparameter (Kompatibilitäts-Einstieg)
+::# Kontoeinstellung ({code}users.locale{/code})
+::# Cookie
+::# Browser-{code}Accept-Language{/code}
+::# Site-Standard ({code}app.language_default{/code})
+
+{code}?lang={/code} wird in das Cookie zurückgeschrieben; beim nächsten Mal muss es daher nicht mitgegeben werden.
+
+:: Format der Einträge
+
+::code json
+{
+  "Sign in": "登录",
+  "Saved by {:name}": "由 {:name} 保存"
+}
+::end
+
+::* {b}Der Schlüssel ist der englische Originaltext{/b}, kein Bezeichner. Übersetzer erkennen den Kontext sofort am Satz.
+::* {b}Fehlende Werte fallen zurück{/b}: aktuelle Sprache → Englisch → Originaltext.
+::* {b}Platzhalter werden als {code}{:名字}{/code} geschrieben{/b}; {code}--check{/code} prüft, dass die Platzhalter in Original und Übersetzung übereinstimmen.
+::* {code}{:sitename}{/code} ist ein globaler Platzhalter, der automatisch durch den Sitenamen ersetzt wird; Aufrufer müssen ihn nicht übergeben.
+
+:: Einstiege zum Wechseln
+
+::table
+| Einstieg | Verhalten |
+| --- | --- |
+| Kopfbereich-Auswahl (mit JS) | Dropdown; nach Auswahl Wechsel zu {code}/special/lang?select=<code>&rt=<当前页>{/code} |
+| Kopfbereich-Auswahl (ohne JS) | Normaler Link auf {code}/special/lang{/code} |
+| Mobil-Drawer | Nur ein Einstieg {code}/special/lang{/code}; {b}die Startseite trägt kein {code}rt{/code}{/b} |
+| {code}?lang=<code>{/code} | Wirkt sofort und schreibt ein Cookie |
+::end
+
+{code}/special/lang?select=en&rt=/login{/code} setzt die Sprache und leitet per 303 zurück zu {code}/login{/code}. {code}rt{/code} akzeptiert nur Pfade innerhalb der Site.
+
+{b}Im Seitenquelltext kommen keine {code}?lang={/code}-Links vor{/b} (aus SEO-Gründen); {code}?lang={/code} ist nur ein Kompatibilitäts-Einstieg.
+
+:: Admin-Bereich und E-Mails
+
+::* {b}Der Admin-Bereich ist fest auf Chinesisch{/b}: Die Oberfläche nutzt {code}tIn('zh-hans', ...){/code}, das Vue-Wörterbuch ist auf {code}zh-hans{/code} fixiert. Das ist beabsichtigt, keine fehlende Übersetzung.
+::* {b}E-Mails folgen der Sprache des Empfängers{/b}: {code}I18n::emailLocale(){/code} richtet sich nach Kontoeinstellung → Site-Standard. Sprache nicht hartkodieren.
+
+:: Neue Einträge hinzufügen
+
+::code bash
+php docs-internal/i18n/extract.php          # 生成/补齐
+php docs-internal/i18n/extract.php --check  # 验收
+::end
+
+Erst wenn {code}--check{/code} komplett grün ist, ist die Arbeit abgeschlossen. Es meldet:
+
+::table
+| Meldung | Bedeutung |
+| --- | --- |
+| {code}[缺] 代码里有、en 没有{/code} | Neu geschriebene Schlüssel sind noch nicht im Wörterbuch |
+| {code}[悬] en 里有、代码里扫不到{/code} | Text geändert, aber der alte Schlüssel ist noch da; nach Prüfung löschen |
+| {code}[缺条目] <语言> <键>{/code} | Dieser Spracheintrag fehlt in dieser Sprachdatei |
+| {code}[占位符不一致]{/code} | Die {code}{}{/code} von Original und Übersetzung passen nicht zusammen |
+::end
+
+{b}Der Scan erkennt nur Literale{/b}: {code}t('Sign in'){/code} wird erfasst, {code}t($label){/code} nicht. Baue Texte also nicht aus Variablen zusammen.
+
+:: Eine neue Sprache hinzufügen
+
+::# Sprachdefinition in {code}locales/languages.php{/code} hinzufügen (code, Name, ob RTL).
+::# Eine Kopie von {code}en.json{/code} als {code}<code>.json{/code} anlegen und übersetzen.
+::# {code}php docs-internal/i18n/extract.php --check{/code}.
+::# Bei RTL-Sprachen prüfen, dass {code}public/css/rtl.css{/code} sie abdeckt.
+
+:: Stolperfallen
+
+::* {b}Die Formulierung eines vorhandenen Schlüssels zu ändern, betrifft alle 25 Sprachdateien{/b}. Bei Änderungen einen neuen Schlüssel anlegen, den alten als hängend markieren und dann löschen.
+::* {b}{code}tIn('zh-hans', $x ?? $y){/code}{/b} führt dazu, dass der Extraktor {code}'zh-hans'{/code} als Schlüssel ansieht; den zweiten Parameter als reine Variable lassen.
+::* {b}Die Ausgabe von {code}t(){/code} wird als HTML zusammengesetzt{/b} (manche Schlüssel enthalten {code}<a>{/code}); Dinge wie {code}+{/code} im Text sind daher unproblematisch, aber eingefügte Parameter müssen selbst maskiert werden.
+::* {b}{code}?lang={/code} im Seitenquelltext{/b}: Die Umstellung auf {code}/special/lang{/code} dient SEO; füge {code}?lang={/code} nicht wieder in Templates ein.
+::* {b}Reihenfolge für die Übersetzungsqualität{/b}: Zuerst Chinesisch und Englisch richtig schreiben; die übrigen Sprachen maschinell übersetzen und dann die Terminologie manuell durchgehen.
+
+:: Checkliste
+
+::* [ ] {code}--check{/code} komplett grün
+::* [ ] Neue Sprache in {code}languages.php{/code}
+::* [ ] RTL-Sprachlayout korrekt gespiegelt
+::* [ ] E-Mails verwenden die Sprache des Empfängers
+::* [ ] Kein Chinesisch in Templates hartkodiert

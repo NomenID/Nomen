@@ -1,0 +1,68 @@
+<h1>GeoIP: Standort anhand der IP ermitteln</h1>
+
+Die Registrierungsseite füllt das Land anhand der IP vor und das Aktivitätsprotokoll zeigt den Anmeldeort. Verwendet wird die GeoLite2-Datenbank von MaxMind; {b}Datenbank und PHP-Abhängigkeit müsst ihr selbst installieren{/b} —
+sie sind nicht im Release-Paket enthalten.
+
+:: Installation
+
+Wird mit dem Paket mitgeliefert und ist standardmäßig aktiviert, aber {b}ohne die Abhängigkeit läuft es ins Leere{/b}:
+
+::* {code}class_exists(\GeoIp2\Database\Reader::class){/code} ist false → es wird nur „Datenbank nicht installiert" angezeigt, kein Fehler.
+::* Die mmdb-Datei fehlt → dasselbe.
+
+„Installiert, aber es passiert nichts" ist also normales Verhalten, kein Defekt.
+
+:: Abhängigkeit installieren
+
+::code bash
+cd /www/wwwroot/<站点>
+composer require geoip2/geoip2:^3.4
+::end
+
+::* {b}Installiert nicht 2.x{/b}: Bei 2.x wird ein {code}TypeError{/code} geworfen, wenn {code}names{/code} null ist, und es endet direkt fatal.
+::* Mit einem lokalen Mirror geht es viel schneller: {code}composer config repos.packagist composer https://mirrors.tencent.com/composer/{/code}.
+::* {b}Standorte ohne composer{/b}: Ladet die drei Pakete {code}geoip2/geoip2{/code}, {code}maxmind-db/reader{/code} und {code}maxmind/web-service-common{/code} von GitHub herunter
+  und legt sie manuell in {code}vendor/{/code} ab, oder lasst das Plugin einfach weg — es ist nicht zwingend erforderlich.
+
+Danach die Datenbank herunterladen (MaxMind-Konto erforderlich; GeoLite2 ist kostenlos):
+
+::code bash
+mkdir -p data
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<你的key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+::end
+
+{b}Legt sie in {code}data/{/code}{/b} ab (das ist der Standardort), nicht in {code}public/{/code} — das sind kostenpflichtige Daten, die nicht öffentlich herunterladbar sein sollten.
+
+:: Status anzeigen
+
+Admins rufen {code}/special/geoip{/code} auf: Es listet auf, ob die PHP-Bibliothek vorhanden ist, den mmdb-Pfad, die Dateigröße, die Datenbankversion und das Copyright-Datum.
+
+:: Was es konkret ändert
+
+::table
+| Verhalten | Beschreibung |
+| --- | --- |
+| Land bei der Registrierung vorausfüllen | Betrifft nur Standorte mit der optionalen Funktion {code}country{/code} ({code}features.country{/code}) |
+| Ort im Aktivitätsprotokoll anzeigen | Fügt den Anmeldedatensätzen eine Spalte Land / Stadt hinzu |
+| Blockiert die Anmeldung nicht | Eine fehlgeschlagene Abfrage ist einfach leer; eine kaputte Datenbank sperrt niemanden aus |
+::end
+
+{b}Es ändert das Länderfeld des Kontos nicht{/b} — Nutzer können es weiterhin manuell ändern; die Vorausfüllung ist nur Komfort.
+
+:: Fallstricke
+
+::* {b}Haltet die Datenbank aktuell{/b}. GeoLite2 wird wöchentlich aktualisiert; lässt man sie liegen, driftet die stadtgenaue Ortung nach einem halben Jahr. Schreibt einen Cron-Job, der sie monatlich zieht.
+::* {b}Hinter einer CDN sind alle IPs die der CDN{/b}. Steht Cloudflare davor, müsst ihr {code}real_ip_header CF-Connecting-IP{/code} setzen,
+  sonst erscheinen alle Besucher am Cloudflare-Standort.
+::* {b}IPv6{/b}: Die mmdb unterstützt es, aber die Spalte {code}ip_address{/code} der Log-Tabelle ist {code}varchar(45){/code} — ändert sie nicht auf 15.
+::* {b}Datenschutz{/b}: Die IP-basierte Ortung gilt in manchen Rechtsräumen als personenbezogene Daten; erwähnt das in der Datenschutzerklärung.
+
+:: Checkliste
+
+::* [ ] {code}composer require geoip2/geoip2:^3.4{/code} ausgeführt
+::* [ ] {code}data/GeoLite2-City.mmdb{/code} existiert und ist nicht 0 Byte groß
+::* [ ] {code}/special/geoip{/code} zeigt „Bereit"
+::* [ ] Die CDN reicht die echte IP durch
+::* [ ] Es gibt eine Möglichkeit, die Datenbank regelmäßig zu aktualisieren

@@ -1,0 +1,112 @@
+<h1>Vorlagen überschreiben</h1>
+
+Die Methode des Skins, das Erscheinungsbild zu ändern, besteht darin, {b}eine Datei mit demselben Namen abzulegen{/b}. Wenn der Kern {code}login{/code} rendert, sucht er zuerst im Skin-Verzeichnis: findet er deine Datei, verwendet er sie; findet er sie nicht, verwendet er die des Kerns.
+
+:: Suchreihenfolge
+
+{code}Response::view('login', $data){/code}:
+
+::# im aktuellen Skin {code}skins/<skin>/templates/login.php{/code}
+::# im Standard-Skin {code}skins/<default>/templates/login.php{/code}
+::# im Kern {code}templates/login.php{/code}
+
+Plugin-Vorlagen ({code}@<slug>/<name>{/code}) haben eine Ebene mehr:
+
+::# aktueller Skin {code}skins/<skin>/templates/@example/list.php{/code}
+::# Standard-Skin {code}skins/<default>/templates/@example/list.php{/code}
+::# Plugin selbst {code}plugins/example/templates/list.php{/code}
+
+Daher kann der Skin {b}auch Plugin-Vorlagen ein einheitliches Aussehen geben{/b} – das ist der Schlüssel dafür, dass Plugins und Skins getrennt gepflegt werden können.
+
+:: Was überschreiben
+
+::table
+| Was du ändern willst | Überschreibung | Hinweis |
+| --- | --- | --- |
+| Layout der Anmeldeseite | {code}templates/login.php{/code} | Feldnamen des Formulars und {code}action{/code} dürfen nicht geändert werden, sonst funktioniert die Anmeldung nicht mehr |
+| Registrierungsseite | {code}templates/register.php{/code} | Wie oben |
+| Startseite | {code}templates/home.php{/code} | Wenn es nur ums Layout geht, ist es einfacher, Titel und Schaltflächen im Adminbereich unter „Startseite“ zu ändern |
+| Hülle für Spezialseiten | {code}templates/special.php{/code} | Wird für die Versionsseite und die Lizenzseite verwendet |
+| Die vier Seiten der Kontowiederherstellung | {code}templates/recovery*.php{/code} | Die vier gehören zusammen; wenn du eine änderst, ändere alle |
+::end
+
+Welche Variablen in jedem Template verfügbar sind, siehst du in der {link:../templates/index.md|Vorlagen-Referenz} – sie wird aus allen {code}Response::view(){/code}-Aufrufstellen generiert und ist zuverlässiger als eine handgeschriebene Liste.
+
+:: Variablen kommen vom Aufrufer
+
+Die Variablen im Template stammen aus dem Array von {code}Response::view('login', [...]){/code}; der Skin kann nicht einfach eine weitere verlangen. Wenn das Template eine weitere Variable bekommen soll, muss der Kern-Code geändert werden – {b}beim Überschreiben eines Templates musst du also die ursprünglichen Variablen verwenden{/b}, nicht selbst welche hinzufügen.
+
+Ein praktisches Beispiel (Variablen von {code}templates/login.php{/code}):
+
+::code php
+/**
+ * @var string $error
+ * @var bool $success
+ * @var string $redirect_to
+ * @var bool $requireCaptcha
+ * @var array $failedMethods
+ * @var array $methods
+ */
+::end
+
+Behalte beim Ändern des Layouts alle diese Variablen und verändere nur die HTML-Struktur und die Klassen.
+
+:: Seitenhülle und Hierarchie des Inhalts
+
+Das Layout ({code}layouts/{/code}) ist für die Hülle zuständig, das Template ({code}templates/{/code}) für den Inhalt. Das sind zwei getrennte Dinge:
+
+::* Nur Kopf- und Fußzeile ändern → Layout anpassen
+::* Nur das Innere einer Seite ändern → Template anpassen
+::* Farben ändern → CSS-Variablen anpassen (siehe {link:assets.md|Statische Ressourcen})
+
+Du kannst auch das gesamte HTML der Seite ins Template kopieren und im Layout nur noch {code}$content{/code} lassen, das funktioniert. Aber wenn der Kern dann das Layout aktualisiert (z. B. ein neues meta hinzufügt), bleibst du zurück. {b}Wenn du nur das Layout ändern kannst, kopiere nicht das Template.{/b}
+
+:: Die drei Modi der Startseite
+
+Die Startseite ist kein festes Template; sie hängt davon ab, wie „Startseite“ im Adminbereich konfiguriert ist:
+
+::table
+| Modus | Rendering |
+| --- | --- |
+| Standard | {code}templates/home.php{/code} |
+| Bestimmte Pages-Seite | {code}templates/home-page.php{/code} (Inhalt kommt vom Seiteninhalt) |
+| {code}config/home-*.php{/code} | {code}templates/home-custom.php{/code} (Hülle, Inhalt liefert jene Datei) |
+::end
+
+Das Überschreiben von {code}home.php{/code} betrifft nur den ersten Modus. Wechselt der Seitenbetreiber den Modus, greift deine Überschreibung nicht mehr – das ist erwartetes Verhalten, kein Bug.
+
+:: Eigene Partials des Skins
+
+Der Skin kann eigene {code}partials/{/code} haben und sie im Layout direkt mit {code}require{/code} einbinden:
+
+::code php
+<?php require __DIR__ . '/../partials/header-ad.php'; ?>
+::end
+
+{b}Partials, die nicht überschrieben werden sollen, kann man so schreiben{/b}; wenn dieses Partial aber ebenfalls von einem anderen Skin ersetzt werden können soll (z. B. wenn du eine Skin-Familie machst), leg es in {code}templates/{/code} ab und hol es über {code}Skins::template(){/code}:
+
+::code php
+<?php require \Nomen\Src\Skins::template('_site_sky'); ?>
+::end
+
+Die zwei öffentlichen Partials des Kerns ({code}_lang_picker{/code}, {code}_mobile_menu{/code}) verwenden genau diese Methode; Skins können sie überschreiben, Plugins können sie wiederverwenden.
+
+:: Keine Kern-Dateien ändern
+
+{code}templates/{/code} und {code}public/css/{/code} gehören dem Kern; wenn du sie im Skin änderst, werden sie beim nächsten Update überschrieben. Alle Änderungen gehören in das Skin-Verzeichnis:
+
+::code
+skins/example/
+├── layouts/
+├── templates/
+├── partials/
+├── i18n/
+└── assets/          由 /skin-assets/example/ 发出
+::end
+
+:: Checkliste
+
+::* [ ] In den überschriebenen Templates fehlt keine Variable
+::* [ ] {code}method{/code} / {code}action{/code} der Formulare, Feldnamen und das CSRF-Feld sind unverändert
+::* [ ] Die drei Modi der Startseite je einmal durchgeschaltet
+::* [ ] Nach Rückkehr zum Standard-Skin funktioniert die Site noch normal (dann hat die Überschreibung den Kern nicht verunreinigt)

@@ -1,0 +1,210 @@
+<h1>التثبيت</h1>
+
+طريقتان للتثبيت: معالج الويب (موصى به) وسطر الأوامر. بعد التثبيت هناك بضعة أمور إلزامية؛ تخطّيها يترك مشاكل خفية.
+
+:: المتطلبات
+
+::table
+| العنصر | المتطلب | أمر الفحص |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| الامتدادات | {code}openssl{/code} أو {code}pdo_mysql{/code} أو {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| امتدادات اختيارية | {code}gd{/code} و{code}fileinfo{/code} و{code}curl{/code} و{code}redis{/code} | كما سبق |
+| قاعدة البيانات | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| خادم الويب | nginx (Apache صالح أيضًا؛ الأمثلة مكتوبة لـ nginx) | — |
+::end
+
+الامتدادات الاختيارية المفقودة تؤدي إلى {b}تخفيض{/b} وليس خطأ: بدون {code}gd{/code} يصبح رفع الصورة الرمزية حقل رابط؛ بدون {code}fileinfo{/code} يحسم امتداد الملف؛
+بدون {code}redis{/code} تعود الجلسات والكاش إلى الملفات. {code}php bin/nomen doctor{/code} يعرض ما هو متاح حاليًا.
+
+Argon2 اختياري أيضًا: عندما لا يكون PHP مبنيًا مع Argon2، تتحول كلمات المرور تلقائيًا إلى bcrypt، مع سطر
+{code}[SECURITY] تم تخفيض إعدادات تجزئة كلمات المرور{/code} في السجل. على الخوادم ذات الذاكرة المحدودة يمكنك ضبط
+{code}memory_cost{/code} إلى 19456 (19 ميبيبايت) في {code}config/passwords.php{/code} والاستمرار في استخدام Argon2id.
+
+:: 1. وضع الملفات
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<version>.zip -d nomenid
+::end
+
+{b}وجّه جذر الويب إلى {code}public/{/code}، وليس إلى جذر المشروع.{/b} إذا وجهته خطأً، يصبح كل من {code}config/{/code} و{code}data/{/code} قابلين للتنزيل.
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+بدون {code}try_files{/code} لا يفتح إلا الصفحة الرئيسية؛ بدون {code}/plugin-assets/{/code} تختفي كل أنماط الإضافات؛ بدون {code}/.well-known/{/code} يعيد مستند اكتشاف OIDC خطأ 404.
+
+:: 2. الصلاحيات
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+الملفات المستخرجة من حزمة الإصدار تكون غالبًا 666؛ {b}يجب أن تكون 644{/b}، وإلا فلن تستطع اللوحة والبرامج النصية تعديلها وقد تُعامل كملفات قابلة للتنفيذ.
+
+:: 3. تشغيل معالج التثبيت
+
+افتح جذر الموقع في المتصفح؛ سيعيد توجيه 302 إلى {code}/nomen-install/{/code}. الخطوات:
+
+::# {b}فحص البيئة{/b}: الامتدادات، صلاحيات الكتابة في الدلائل، إصدار PHP. أصلح ما يظهر بالأحمر أولًا.
+::# {b}قاعدة البيانات{/b}: أدخل المضيف واسم القاعدة والحساب وكلمة المرور. {b}استخدم حسابًا مخصصًا لهذه القاعدة، وليس root{/b}.
+::# {b}معلومات الموقع{/b}: اسم الموقع، العنوان (يبدأ بـ {code}https://{/code}، دون شرطة مائلة في النهاية)، اللغة الافتراضية، وهل يُسمح بتغيير اللغة.
+   تتضمن هذه الخطوة أيضًا مفتاح «العناوين القصيرة» — أطفئه إذا لم يكن الخادم يملك إعادة كتابة عناوين.
+::# {b}المشرف{/b}: الحساب، البريد الإلكتروني، كلمة المرور.
+::# {b}الامتدادات{/b}: حدد الإضافات التي تريد تفعيلها.
+::# {b}البريد{/b}: SMTP. يمكن تركه فارغًا وإكماله لاحقًا في لوحة الإدارة.
+::# {b}التأكيد{/b}: راجع كل شيء ثم انقر على تثبيت.
+
+بعد التثبيت، احذف أو أعد تسمية {code}public/nomen-install/{/code} (اختياري، لكنه موصى به للمواقع العامة).
+
+:: 4. إلزامي بعد التثبيت
+
+::: 1. تعيين pepper
+
+::code env
+APP_PEPPER=<64 حرفًا عشوائيًا>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}بمجرد وجود مستخدمين، لا يجوز تغيير pepper أبدًا{/b}: فهو يدخل في كل تجزئة كلمة مرور — تغييره يقفل الجميع خارجًا بلا عودة.
+المثبت يولد واحدًا، لكن {b}عند ترحيل موقع قديم من برنامج آخر، تأكد من ضبطه{/b}. إذا لم يكن مضبوطًا، يظهر في سجل الأخطاء
+{code}[SECURITY] APP_PEPPER غير مضبوط{/code}.
+
+::: 2. إيقاف التصحيح
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. إعداد SMTP
+
+يعمل بدونه أيضًا، فقط لا يرسل شيئًا (تفعيل التسجيل واستعادة كلمة المرور والإشعارات كلها تُتجاوز بصمت).
+
+::: 4. راجع كل شيء
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://mawqik.example/api/version
+::end
+
+{code}doctor{/code} يبلغ عن اتصال قاعدة البيانات وصلاحيات الدلائل وpepper والامتدادات الاختيارية.
+
+إضافات مثل GeoIP والبحث تحتاج تبعيات إضافية (geoip2 / mmdb، محرك بحث خارجي)؛ تعمل بدونها، مع وظائف في وضع خامل فقط؛
+طريقة تثبيتها في {link:plugins/index.md|الإضافات الرسمية}.
+
+:: 5. التثبيت عبر سطر الأوامر
+
+لا تريد معالج الويب:
+
+::code bash
+php bin/nomen install
+::end
+
+يسأل نفس الأسئلة بشكل تفاعلي. مناسب للنشر عبر البرمجة النصية؛ وبعده تنطبق نفس الأمور الأربعة أعلاه.
+
+:: 6. الترقية
+
+منذ 1.9.1 يُنصح باستخدام {code}bin/nomen deploy{/code}: يشارك قواعد التحديث التلقائي — محاكاة أولًا، ثم بعد التأكيد نسخ احتياطي تلقائي، وتجاوز ملفات الموقع الخاصة، وتشغيل عمليات الترحيل.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<version>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<version>.zip
+::end
+
+الاستبدال اليدوي:
+
+::code bash
+# 1. النسخ الاحتياطي
+mysqldump --single-transaction -u<المستخدم> -p <القاعدة> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. استبدل الملفات، باستثناء هذه
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini (مقفل بـ chattr +i)
+#    config/autoupdate.php (إذا عدلت مصدر التحديث / النسخ الاحتياطية / الجدولة)
+#
+#    قائمتا enabled في plugins.php وskins.php هما إعداد للموقع، وليستا قوالب من الحزمة —
+#    استبدالهما من الحزمة يعيد إضافاتك / أسطحك المفعّلة إلى الافتراضي.
+
+# 3. الترحيل
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. التحقق
+curl -s https://mawqik.example/api/version
+::end
+
+يمكن للموقع أيضًا أن يشغل {link:ops/auto-update.md|التحديث التلقائي} بنفسه: ينسخ قاعدة البيانات والملفات أولًا، ثم يستبدل ويرحّل ويعيد الزيارة.
+
+تفاصيل الترقية و«ما يُعدّ تغييرًا كاسرًا للتوافق» في {link:internals/compatibility.md|التوافق والترقيات}.
+
+:: 7. تشغيل نسخة محليًا
+
+يعمل دون nginx؛ خادم PHP المدمج يكفي:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} يحاكي {code}try_files{/code} الخاص بـ nginx:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// خادم PHP المدمج يضع SCRIPT_NAME على المسار المطلوب نفسه للعناوين ذات الامتداد؛
+// تحت nginx الحقيقي يكون /index.php. بدون هذا التصحيح، يعيد /plugin-assets/*.css و/sitemap.xml خطأ 404.
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: استكشاف الأخطاء
+
+::table
+| العرض | السبب |
+| --- | --- |
+| كل الصفحات 404، ولا يفتح إلا الرئيسية | {code}try_files{/code} مفقود |
+| عناوين الدلائل ({code}/w/{/code}) تعيد 404 | {code}try_files{/code} ينقصه {code}$uri/{/code} |
+| كل أنماط الإضافات تختفي والصفحات تفتح | في vhost قاعدة {code}location ~ .*\.(js|css)?${/code} تسبق PHP؛ أضف {code}^~ /plugin-assets/{/code} |
+| خطأ 500 مع {code}[nomen] [xxxxxxxx]{/code} في السجل | ابحث في سجل الأخطاء بهذا الرقم |
+| يعيد التوجيه دائمًا إلى {code}/nomen-install/{/code} | لم يُنشأ {code}config/installed.php{/code}؛ التثبيت لم يكتمل |
+| لا أحد يستطيع تسجيل الدخول | تغيّر pepper، أو أن القاعدة و{code}installed.php{/code} غير متطابقين |
+| الصينية تتحول إلى علامات استفهام | اتصال القاعدة ليس utf8mb4 |
+::end
+
+:: قائمة التحقق
+
+::* [ ] الجذر يشير إلى {code}public/{/code}
+::* [ ] {code}try_files{/code} يحوي {code}$uri/{/code}؛ و{code}/plugin-assets/{/code} و{code}/.well-known/{/code} تمر
+::* [ ] مالك الملفات {code}www:www{/code}، 644؛ الدلائل القابلة للكتابة 775
+::* [ ] {code}APP_PEPPER{/code} قيمة عشوائية مخزنة في مكان آمن
+::* [ ] {code}APP_DEBUG{/code} مطفأ
+::* [ ] SMTP مضبوط (أو قرار صريح بعدم إرسال البريد)
+::* [ ] {code}/api/version{/code} يستجيب
+::* [ ] سكربت النسخ الاحتياطي مجدول

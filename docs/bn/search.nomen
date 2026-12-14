@@ -1,0 +1,58 @@
+<h1>অনুসন্ধান</h1>
+
+অনুসন্ধান প্যাকেজের সাথে থাকা একটি প্লাগইন ({code}plugins/search/{/code}) এবং {b}ডিফল্টভাবে সক্রিয় নয়{/b}। এটি Pages প্লাগইনের প্রকাশিত পৃষ্ঠাগুলো খোঁজে; খসড়া দেখা যায় না।
+
+:: সক্রিয় করা
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} হল মাউন্ট পয়েন্ট; অ্যাডমিন এলাকার «অ্যাক্সেস পয়েন্ট» থেকেও বদলানো যায়।
+
+:: ইঞ্জিন
+
+::table
+| {code}engine{/code} | বিবরণ |
+| --- | --- |
+| {code}db{/code} (ডিফল্ট) | {code}pages{/code} টেবিলে {code}LIKE{/code} চালায়; শিরোনামে মিল পাওয়া ফলাফল আগে আসে। কিছু ইনস্টল করতে হয় না |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | OpenSearch-এর মতো, কনফিগারেশন {code}elasticsearch{/code} অংশে লেখা হয় |
+::end
+
+বাহ্যিক ইঞ্জিনের সাথে সংযোগ না হলে {b}স্বয়ংক্রিয়ভাবে {code}db{/code}-তে ফিরে যায়{/b}, লগে শুধু একটি লাইন লেখা হয়; সার্চ বক্স 500 দেয় না।
+
+:: ইনডেক্স তৈরি
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code}-তে ইনডেক্স তৈরি লাগে না। {code}--fresh{/code}-এর একটি জানালা আছে (আগে মুছে তারপর ভরা); বড় সাইট কীভাবে শূন্য বিঘ্নে করে তা দেখুন
+{link:integrate/search-backends.md|সার্চ ব্যাকএন্ড}।
+
+:: ইন্টারফেস
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+{code}query.search{/code} থেকে {code}total{/code}, {code}engine{/code}, {code}results{/code} ফেরত দেয় ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code})।
+
+:: বিস্তারিত
+
+কনফিগারেশন আইটেম, ক্যাশ, চাইনিজ শব্দ বিভাজন, পুনর্নির্মাণের জানালা: দেখুন {link:plugins/search.md|অফিসিয়াল প্লাগইন / Search} এবং
+{link:integrate/search-backends.md|সার্চ ব্যাকএন্ড}।

@@ -1,0 +1,169 @@
+<h1>API του ιστοτόπου</h1>
+
+Το {code}/nomen-api{/code} είναι μια διεπαφή μόνο ανάγνωσης για την άντληση δεδομένων από εξωτερικά προγράμματα· οι παράμετροι ακολουθούν τη σύμβαση του MediaWiki: {code}action=query{/code} συν {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Ο πυρήνας παρέχει μόνο πληροφορίες για τον ιστότοπο· τα modules που σχετίζονται με σελίδες τα καταχωρίζει το ίδιο το plugin Pages — άλλα plugins μπορούν επίσης να «κρεμάσουν» τα δικά τους modules στο {code}boot{/code}.
+
+:: Καταχώριση
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+Οι τέσσερις μέθοδοι καταχώρισης έχουν την ίδια υπογραφή: {code}(όνομα, callback, δικαίωμα, περιγραφή){/code}. Το δικαίωμα έχει τρεις τιμές:
+
+::table
+| Τιμή | Ποιος μπορεί να διαβάσει |
+| --- | --- |
+| {code}public{/code} | Οποιοσδήποτε, ακόμη και ανώνυμος |
+| {code}admin{/code} | Συνεδρία διαχειριστή, ή {code}Authorization: Bearer{/code} με token OAuth διαχειριστή |
+| Όνομα ικανότητας, π.χ. {code}users.manage{/code} | Ο λογαριασμός που αντιστοιχεί στη συνεδρία ή στο token διαθέτει αυτή την ικανότητα (καταχωρίστε την πρώτα με {code}Permissions::register(){/code}) |
+::end
+
+{b}Ένα λάθος όνομα δικαιώματος δίνει κατευθείαν 500{/b} και δεν αντιμετωπίζεται ως public. Αυτό είναι σκόπιμο: τα σφάλματα στον έλεγχο δικαιωμάτων πρέπει να είναι εκκωφαντικά.
+
+Τα ονόματα ικανοτήτων καταχωρίζονται στο {code}boot(){/code} του plugin· τότε εμφανίζεται μια επιπλέον στήλη στη σελίδα «Δικαιώματα» του πίνακα διαχείρισης, και ο διαχειριστής του ιστοτόπου αποφασίζει σε ποια ομάδα θα τη δώσει:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: Τέσσερις τύποι modules
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+Ο πίνακας που επιστρέφεται χρησιμοποιείται απευθείας ως σώμα της απόκρισης.
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+Ο πίνακας που επιστρέφεται ενσωματώνεται στο {code}query{/code}. Ένα κλειδί {code}continue{/code} ανυψώνεται στο ανώτερο επίπεδο (όπως στο MediaWiki) και ο πελάτης το χρησιμοποιεί για σελιδοποίηση.
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+Ο πυρήνας συνθέτει το {code}query.pages{/code} με τη σειρά του {code}titles{/code}· όσα δεν υπάρχουν στην απόκριση σημειώνονται ως {code}missing{/code}. {b}Τη σειρά την εγγυάται ο πυρήνας{/b} — εσύ απλώς δίνεις τον πίνακα.
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+Συγχωνεύεται στο ίδιο επίπεδο με το {code}query{/code}· ταιριάζει για «μικρά στατιστικά σε επίπεδο ιστοτόπου».
+
+:: Παράμετροι
+
+Το {code}$params{/code} είναι οι αναλυμένες παράμετροι ερωτήματος: εκτός από τα {code}action{/code} / {code}format{/code}, τα {code}limit{/code}, {code}offset{/code}, {code}titles{/code} κ.λπ. περνούν ήδη διαχωρισμένα· το {code}titles{/code} είναι πίνακας (χωρισμένος με {code}|{/code}). {b}Μην υποθέτεις ότι υπάρχουν κλειδιά που δεν δόθηκαν{/b} — δώστε σε όλα προεπιλεγμένη τιμή.
+
+Βάλε μόνος σου ανώτατο όριο στο {code}limit{/code}. Μην αφήσεις ένα μόνο αίτημα να τραβήξει ολόκληρο τον πίνακα — το API είναι δημόσιο και θα σκαναριστεί.
+
+:: Σφάλματα
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+Η έξοδος είναι ομοιόμορφη:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+Το {code}error(){/code} καλεί κατευθείαν {code}exit{/code}, οπότε δεν χρειάζεται άλλο {code}return{/code}.
+
+:: Εγγραφές (write)
+
+Ο πυρήνας αναλαμβάνει μόνο το δικαίωμα{b}ανάγνωσης{/b}. Για να προσφέρεις διεπαφή εγγραφής, κάνε μόνος σου την επαλήθευση:
+
+::* Συνεδρία + CSRF: το {code}Api::requireAdmin(){/code} αναλαμβάνει το δικαίωμα· το CSRF το επαληθεύεις μόνος σου με {code}Csrf::verify(){/code}
+::* Token Bearer: σχεδίασε το δικό σου· μην επαναχρησιμοποιείς tokens άλλων μέσα στο {code}oauth_access_tokens{/code}
+
+Η τοποθέτηση διεπαφής εγγραφής στο {code}/nomen-api{/code} θέλει προσοχή: ο γενικός διακόπτης του είναι σχεδιασμένος για «δεδομένα μόνο ανάγνωσης»· αν τον απενεργοποιήσει ο διαχειριστής, οι διεπαφές εγγραφής σου εξαφανίζονται μαζί του.
+Αν χρειάζεσαι εγγραφές, συνήθως είναι πιο καθαρό να ανοίξεις μια ξεχωριστή συνηθισμένη διαδρομή.
+
+:: Γενικός διακόπτης
+
+Στις «Ρυθμίσεις» του πίνακα διαχείρισης υπάρχει το {code}api.nomen_api{/code}, ενεργό από προεπιλογή. Μόλις απενεργοποιηθεί, όλο το {code}/nomen-api{/code} επιστρέφει 404, συμπεριλαμβανομένων των modules που καταχώρισες.
+
+Το {code}action=help{/code} παραθέτει όλα τα εγκατεστημένα modules — {b}γράψε το κείμενο περιγραφής (τέταρτη παράμετρος) καθαρά{/b}· είναι ο μόνος τρόπος να ανακαλύψουν οι άλλοι το module σου.
+
+:: Δοκιμή
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+Χωρίς καθαρές διευθύνσεις τοπικά, η διαδρομή είναι {code}/index.php?page=nomen-api&action=...{/code} (δείτε {link:../config.md|λειτουργία χωρίς καθαρές διευθύνσεις}).
+
+:: Λίστα ελέγχου
+
+::* [ ] Κάθε module έχει περιγραφή κατανοητή στο {code}action=help{/code}
+::* [ ] Το {code}limit{/code} έχει ανώτατο όριο
+::* [ ] Το {code}titles{/code} δεν καταρρέει με 200 τιμές ταυτόχρονα (ερώτηση κατά παρτίδες)
+::* [ ] Τα δημόσια modules δεν εκθέτουν προσωπικά δεδομένα χρηστών (ούτε email, ούτε IP, ούτε εσωτερικά id)

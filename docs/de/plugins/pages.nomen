@@ -1,0 +1,141 @@
+<h1>Pages: Site-Dokumentation</h1>
+
+Schreib Markdown-Seiten direkt in der Site, ohne eine separate Dokumentations-Site aufzusetzen. Standardmäßig ist sie unter {code}/w{/code} eingehängt.
+
+:: Installation
+
+Wird mit dem Paket mitgeliefert und ist standardmäßig aktiviert:
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'totp-qr'],
+::end
+
+:: Konfiguration
+
+{code}config/plugins/pages.json{/code}:
+
+::code json
+{
+    "base_path": "/w",
+    "sitemap": true,
+    "sitemap_interval": 3600
+}
+::end
+
+{code}base_path{/code} ist der Einhängepunkt. Geändert werden kann er auch über die Seite „Endpunkte“ im Adminbereich (dabei wird dieselbe Datei bearbeitet). Das Plugin fällt {code}/{/code} und leere Werte auf {code}/w{/code} zurück,
+also erwarte nicht, damit die Dokumentation in den Root-Pfad zu legen – das würde mit der Startseite kollidieren.
+
+:: Freigeschaltete Adressen
+
+::table
+| Adresse | Wer | Zweck |
+| --- | --- | --- |
+| {code}GET /w{/code} | öffentlich | Übersichtsseite, listet die Seiten gruppiert nach Verzeichnissen |
+| {code}GET /w/{slug}{/code} | öffentlich | Einzelne Seite, slug unterstützt Ebenen ({code}local-docs/install{/code}) |
+| {code}GET /w/{slug}/edit{/code} | Administrator | Markdown-Editor (das alte Direktformular; der Adminbereich ist jetzt eine SPA) |
+| {code}POST /w/{slug}/edit{/code} | Administrator | Speichern |
+| {code}POST /w/{slug}/delete{/code} | Administrator | Löschen |
+| {code}POST /w/-/nav{/code} | Administrator | Seitenleiste speichern |
+| {code}GET /w/sitemap{/code} | öffentlich | Sitemap der Dokumentation (automatisch erzeugt; {code}/w/sitemap.xml{/code} gleichbedeutend) |
+| {code}GET /w/assets/pages{/code} | öffentlich | Stylesheet der Dokumentation |
+::end
+
+Im Adminbereich unter „Inhalte“: die drei Tabs „Alle / Veröffentlicht / Entwürfe“, dazu eine Seite „Verzeichnisse“ für die Seitenleiste und die Verzeichnis-Einträge.
+
+:: Sitemap
+
+{code}/w/sitemap{/code} (Alias {code}/w/sitemap.xml{/code}) wird aus den veröffentlichten Seiten in der Datenbank erzeugt; nach dem Anlegen, Ändern oder Löschen von Seiten
+ist kein manuelles Update nötig. Entwürfe tauchen nicht auf; die {code}index{/code}-Seite eines Verzeichnisses wird unter der Verzeichnis-Adresse ausgegeben ({code}/w/local-docs{/code}), und {code}/w/local-docs/index{/code} bleibt nur dann bestehen, wenn das Verzeichnis selbst
+auch eine Seite mit demselben Namen hat. Seiten-Einträge tragen {code}lastmod{/code}, die Antwort {code}ETag{/code} und
+{code}Cache-Control: public, max-age=...{/code} (höchstens 3600 Sekunden).
+
+{code}sitemap{/code} ist standardmäßig aktiviert; {code}sitemap_interval{/code} ist das Intervall für die Neuerzeugung (Sekunden, 60–86400, Standard 3600).
+Nach dem Anlegen, Ändern, Löschen oder Importieren von Seiten wechselt der Cache-Schlüssel mit, sodass die Sitemap beim nächsten Request neu erzeugt wird und nicht die alte Fassung weitergereicht wird.
+
+Wenn die Site {link:../ops/schedule.md|geplante Aufgaben} konfiguriert hat, erzeugt {code}pages.sitemap{/code} sie vorab gemäß {code}sitemap_interval{/code};
+Sites ohne cron rechnen sie bei Bedarf beim Request aus und cachen sie gleich lang. Wird {code}sitemap{/code} auf {code}false{/code} gesetzt, liefert {code}/w/sitemap{/code} ein 404,
+und auch das zentrale {code}/sitemap.xml{/code} gibt dann ein leeres {code}urlset{/code} aus.
+
+Das {code}/sitemap.xml{/code} an der Site-Wurzel kommt vom Kern und ist ein Index, der auf die Sitemap dieser Dokumentation zeigt; {code}/robots.txt{/code} verweist ebenfalls darauf.
+
+:: Cache
+
+Die Seitenliste wird 10 Minuten gecacht, das HTML des Texts und das Seiten-Inhaltsverzeichnis werden anhand des Text-Hash 7 Tage gecacht, die Sitemap
+{code}sitemap_interval{/code} (Standard 1 Stunde, von der geplanten Aufgabe aktualisiert; fehlt sie bei einem Request, wird sie direkt berechnet und gleich lang gecacht).
+Anlegen, Bearbeiten, Löschen, Importieren oder Ändern des Verzeichnis-Menüs erhöht die Generationsnummer um 1, alte Schlüssel verlieren sofort ihre Gültigkeit; ein einziges geändertes Zeichen im Text ergibt einen neuen Hash.
+Im Adminbereich lässt sich über „Einstellungen → Cache → Cache leeren“ alles auf einmal leeren.
+
+:: Daten
+
+Zwei Tabellen, die das Plugin selbst anlegt ({code}CREATE TABLE IF NOT EXISTS{/code}, keine Migration nötig):
+
+::table
+| Tabelle | Enthält |
+| --- | --- |
+| {code}pages{/code} | Seiten: slug, Titel, Text (Markdown), Status, Sortierung, Zusammenfassung, Änderungszeitpunkt |
+| {code}page_menus{/code} | Verzeichnis-Einträge: Pfad, Titel, Zusammenfassung, Sortierung, {code}mode{/code} ({code}auto{/code} / {code}manual{/code}) |
+::end
+
+Die Spalten von {code}page_menus{/code} werden {b}automatisch ergänzt{/b}: Beim ersten Zugriff nach dem Upgrade einer alten Site auf 1.2.0 ergänzt das Plugin per {code}ALTER TABLE{/code}
+{code}title{/code} / {code}summary{/code} / {code}sort_order{/code} / {code}mode{/code}, eine manuelle Migration ist nicht nötig.
+
+:: Zwei Modi der Seitenleiste
+
+::* {code}manual{/code}: im Adminbereich wird eine Eintragsliste handschriftlich gepflegt; das ist der Standard für alte Sites, das Verhalten bleibt unverändert.
+::* {code}auto{/code}: wird anhand des slug-Baums live erzeugt. Unterverzeichnisse bilden eine Gruppe, {b}nur die Kette, in der die aktuelle Seite liegt, ist ausgeklappt{/b}, der Rest bleibt eingeklappt;
+   Blätter werden nach {code}sort_order{/code}, dann nach Titel sortiert. Der Gruppentitel ist ein Link zum ersten Dokument der Gruppe (bevorzugt {code}index{/code}) – ohne JS
+   springt er direkt dorthin, mit JS dient der Klick nur zum Auf-/Zuklappen, Ctrl / Mittelklick öffnet wie gewohnt einen neuen Tab.
+
+Nach dem Umstellen auf auto erscheinen neu hinzugefügte Seiten automatisch in der Seitenleiste, ohne sie jedes Mal manuell einzutragen.
+
+:: Lesenavigation
+
+::* {b}Inhaltsverzeichnis der Seite{/b}: die h2 / h3 des Texts erzeugen das Inhaltsverzeichnis; bei breiten Fenstern liegt es rechts, bei schmalen wird es zu einem einklappbaren Block
+   „Inhaltsverzeichnis der Seite“ über dem Text; Seiten ohne h2 / h3 zeigen es nicht. Überschriften tragen alle Anker ({code}## Installation{/code} → {code}#Installation{/code}),
+   man kann also direkt auf einen Abschnitt verlinken.
+::* {b}Brotkrumen{/b}: eine Zeile {code}Dokumente / Verzeichnis / Unterverzeichnis / Aktuelle Seite{/code} über dem Text. Der Verzeichnisname stammt aus dem Titel im Verzeichnis-Eintrag,
+   sonst aus dem Titel der {code}index{/code}-Seite des Verzeichnisses, sonst werden die Bindestriche des slugs durch Leerzeichen ersetzt.
+::* {b}Vorherige / Nächste Seite{/b}: in der Reihenfolge der aktuellen Seitenleiste (auto wie beim manuellen Menü); Seiten ohne Seitenleiste werden
+   nach {code}sort_order{/code} im selben Verzeichnis sortiert.
+::* {b}Seitenleiste einklappen{/b}: bei breiten Fenstern haben die linke Leiste und das rechte Inhaltsverzeichnis jeweils einen „Verbergen“-Knopf; danach bleibt über dem Text ein kleiner Knopf zum Wieder-Ausklappen;
+   der Einklapp-Zustand steht in einem Cookie ({code}nomen_docs_panes{/code}) und bleibt beim Umblättern und Neuladen erhalten. Unter 1080px werden diese beiden Knöpfe nicht angezeigt.
+
+:: Markdown importieren
+
+::code bash
+php bin/nomen plugins pages:sync                                # 导入插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
+::end
+
+::* {code}--prefix{/code} ist das Pfad-Präfix für den Import in die Site und bestimmt den slug ({code}local-docs/install{/code}).
+::* Der Titel kommt zuerst aus {code}title{/code} im frontmatter, sonst aus dem ersten H1 des Texts (diese Zeile wird dann aus dem Text entfernt); fehlt beides, wird der Dateiname verwendet.
+::* {code}--update{/code} überschreibt vorhandene Seiten; ohne das Flag werden nur fehlende ergänzt, in der Site geänderte Seiten werden nicht überschrieben. Fehlt {code}sort:{/code} in der Datei, bleibt die in der Site gepflegte Reihenfolge erhalten.
+::* Verzeichnisse werden {b}rekursiv{/b} verarbeitet: lege keine Verzeichnisse, die du nicht importieren willst, in das zu importierende Verzeichnis (z. B. interne Notizen nicht unter {code}docs/{/code} ablegen).
+::* Relative {code}.md{/code}-Links werden automatisch zu {code}/w/<prefix>/xxx{/code} umgeschrieben; Verweise, die aus dem Verzeichnis hinausführen, brauchen absolute Adressen, sonst sind es tote Links.
+
+:: Templates und Skins
+
+Die Text-Templates ({code}templates/page.php{/code}, {code}templates/index.php{/code}) liegen im eigenen Verzeichnis des Plugins und werden {b}direkt per {code}require{/code} eingebunden, ein Skin kann sie nicht überschreiben{/b}.
+Die äußere Hülle nutzt das zentrale {code}templates/special.php{/code}, das ein Skin überschreiben kann, sodass Kopf und Fuß der Seite mit der Site übereinstimmen.
+
+Um das Layout der Dokumentationsseiten anzupassen:
+
+::* Stylesheet ändern: das CSS hinter {code}GET /w/assets/pages{/code} (im Plugin enthalten) oder eigene Überschreibungsregeln im eigenen Skin ergänzen.
+::* Hülle ändern: das zentrale {code}special{/code}-Template überschreiben; beachte, dass es die drei Variablen {code}hideTitle{/code} / {code}pageClass{/code} / {code}extraCss{/code} mitbringt.
+
+:: Fallstricke
+
+::* {b}{code}README{/code} im slug{/b}: {code}/w/*{/code} von Pages hat eine nginx-Whitelist ({code}pages-mount.conf{/code}), heikle Wörter als slug ergeben kein 404;
+   versuche aber keine Pfad-Traversierung wie {code}..{/code}.
+::* {b}Nach Änderung von {code}base_path{/code} springen alte Adressen nicht um{/b}: alte Links geben direkt 404, interne Links werden umgeschrieben, externe musst du selbst behandeln.
+::* {b}Der Text existiert nur in der Datenbank{/b}: Seiten wie {code}/w/readme{/code} oder {code}/w/download{/code} werden im Adminbereich bearbeitet, nicht im Repository; das {code}docs/{/code} im Repository ist nur die Importquelle.
+::* {b}Markdown unterstützt kein rohes HTML{/b}: erst {code}htmlspecialchars{/code}, dann Rendering – ein {code}<div>{/code} wird wörtlich als Text angezeigt.
+
+:: Checkliste
+
+::* [ ] {code}base_path{/code} kollidiert nicht mit anderen Routen
+::* [ ] Der Import hat das richtige {code}--prefix{/code} verwendet
+::* [ ] Der Seitenleisten-Modus ist richtig gewählt (für neue Sites empfohlen: auto)
+::* [ ] Interne Links einmal durchgeklickt, keine {code}/w/../{/code} dabei

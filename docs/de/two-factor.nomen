@@ -1,0 +1,117 @@
+<h1>Zwei-Faktor-Verifizierung</h1>
+
+Zwei Ebenen: die Website-Richtlinie (Admin-Bereich) und die Benutzerrichtlinie (Einstellungen-Seite). {b}Beide gelten gleichzeitig, die strengere gewinnt{/b}.
+
+:: Website-Richtlinie
+
+Admin-Bereich → „Einstellungen" → „Zwei-Faktor-Verifizierung beim Anmelden", gespeichert in {code}security.login_2fa{/code} in {code}site_settings{/code}:
+
+::table
+| Wert | Verhalten |
+| --- | --- |
+| {code}off{/code} (Standard) | Kein zweiter Verifizierungsschritt |
+| {code}new_device{/code} | Der zweite Faktor ist nur erforderlich, wenn das aktuelle Gerät kein vertrauenswürdiges Gerät ist |
+| {code}every_login{/code} | Bei jeder Anmeldung erforderlich |
+::end
+
+{b}Vor dem Aktivieren prüfen{/b}: die Website hat SMTP konfiguriert, Benutzer haben bereits TOTP eingerichtet oder Drittanbieter-Konten gebunden. Sonst haben Benutzer unter Umständen gar keinen brauchbaren zweiten Faktor —
+in dem Fall lässt das System sie durch (siehe „Degradierung" unten), das Aktivieren wäre also zwecklos.
+
+:: Benutzerrichtlinie
+
+Auf der Einstellungen-Seite kann man „Nur auf neuen Geräten verifizieren" oder „Bei jeder Anmeldung verifizieren" wählen ({code}POST /settings/two-factor/policy{/code}).
+
+Bei „Bei jeder Anmeldung verifizieren" muss das Konto mindestens einen brauchbaren zweiten Faktor haben, sonst{b}verweigert das Backend das Speichern{/b} — damit man sich nicht selbst aussperrt.
+
+Ist die Website-Richtlinie {code}off{/code}, greift die Benutzerrichtlinie nicht.
+
+:: Zweiter Faktor
+
+Im Admin-Bereich kann man unter „Anmeldemethoden" → „Zwei-Faktor-Methoden" eine Kategorie websiteweit abschalten; standardmäßig ist alles aktiviert. Ein Faktor erscheint nur, wenn das Konto ihn tatsächlich besitzt.
+Wiederherstellungscodes sind von den Schaltern nicht betroffen und bleiben immer die Rückfallebene.
+
+Eine bereits als erster Faktor verwendete Art erscheint nicht erneut (wer sich mit Passwort anmeldet, wird im zweiten Schritt nicht wieder nach dem Passwort gefragt; wer sich mit GitHub anmeldet, dem wird im zweiten Schritt GitHub nicht erneut angeboten).
+
+::table
+| Faktor | Bedingung | Wo er lebt |
+| --- | --- | --- |
+| E-Mail-Code | SMTP verfügbar + Konto hat eine verifizierte E-Mail | Keiner (temporäre Codes laufen über die Sitzung) |
+| Authenticator-App (TOTP) | Vom Benutzer auf der Einstellungen-Seite aktiviert | {code}user_totp_secrets{/code} |
+| Wiederherstellungscodes | Erzeugt und es sind noch ungenutzte übrig | {code}user_recovery_codes{/code} |
+| Passwort | Nur verfügbar, wenn der erste Faktor kein Passwort ist | {code}users.password_hash{/code} |
+| Drittanbieter-Konto | Anbieter aktiviert + Konto gebunden + im Admin-Bereich nicht abgeschaltet | {code}user_identities{/code} |
+::end
+
+::: Drittanbieter-Konto als zweiter Faktor
+
+Wählt der Benutzer diese Option, springt er zur Autorisierung beim Anbieter; bei der Rückkehr werden nur Identitäten akzeptiert, die{b}bereits an das aktuelle Konto gebunden{/b} sind; es wird kein Konto angelegt und nichts automatisch gebunden.
+Die eigene Sicherheitsstärke des Anbieters bestimmt die Stärke dieses Schritts.
+
+::: Degradierung: durchlassen, wenn kein brauchbarer Faktor vorhanden ist
+
+Das ist{b}bewusste Absicht{/b}, kein Fehler: ist auf der Website {code}every_login{/code} aktiv, hat der Benutzer aber kein TOTP, keine E-Mail, keine Wiederherstellungscodes und kein gebundenes Drittanbieter-Konto, würde eine harte Sperre den Menschen aussperren.
+In diesem Fall wird also einfach durchgelassen.
+
+Der Preis: {b}websiteweite Zwei-Faktor-Verifizierung heißt nicht, dass alle geschützt sind{/b}. Für echten Schutz TOTP verwenden oder E-Mail-Verifizierung erzwingen.
+
+:: TOTP einrichten
+
+Einstellungen-Seite → „Zwei-Faktor-Verifizierung" → „Authenticator-App":
+
+::# Der Server erzeugt ein Secret und einen {code}otpauth://{/code}-Link ({code}/2fa/totp/setup{/code}).
+::# Die Seite zeigt einen QR-Code (im Browser gezeichnet, wenn das {code}totp-qr{/code}-Plugin installiert ist) und das Secret zur manuellen Eingabe.
+::# Der Benutzer gibt einen 6-stelligen dynamischen Code ein; nachdem {code}/2fa/totp/verify{/code} ihn geprüft und {code}verified = 1{/code} gesetzt hat, ist TOTP offiziell aktiviert.
+::# Auch das Deaktivieren ({code}/2fa/totp/disable{/code}) erfordert eine Identitätsbestätigung.
+
+Pro Konto wird nur ein Datensatz geführt. Das Secret liegt in {code}user_totp_secrets{/code};{b}wer diese Zeile löscht, schaltet die Zwei-Faktor-Verifizierung ab{/b}.
+
+:: Wiederherstellungscodes
+
+::code bash
+# 生成（需要密码确认）
+curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
+::end
+
+::* 8 auf einmal, je 12 Zeichen,{b}werden nur einmal angezeigt{/b}.
+::* Eine neue Charge zu erzeugen löscht die alte.
+::* Jeder Code ist nur einmal verwendbar; nach Gebrauch wird {code}used_at{/code} geschrieben.
+::* Erzeugen wie Löschen erfordern die Passworteingabe; im Kontowiederherstellungsmodus wird das übersprungen (das alte Passwort ist ja genau das Problem).
+
+Wiederherstellungscodes sind{b}nur ein zweiter Faktor für die Anmeldung{/b}, keine Kontowiederherstellung. Ist ein Konto komplett unzugänglich, nutze {link:recovery.md|Kontowiederherstellung}.
+
+:: Sitzungen mit ausstehender Verifizierung
+
+Wenn der erste Faktor durch ist, aber ein zweiter Faktor verlangt wird, wird eine {code}2fa_pending{/code}-Sitzung geschrieben, gültig für {code}two_factor_pending_ttl{/code} (Standard 600 Sekunden).
+Bei Zeitüberschreitung oder Browserwechsel muss man sich neu anmelden.
+
+Die Sitzung trägt auch ein Konto-Snapshot: wer auf der Zwei-Faktor-Seite „Nicht verifizierbar" anklickt, nimmt es mit in den Beschwerdeprozess, der Benutzer muss Benutzername und E-Mail nicht erneut ausfüllen.
+
+:: Die vollständige Anmeldekette
+
+::code
+POST /login
+  ├─ 密码正确、站点策略 off        → 建会话，完成
+  ├─ 需要第二因素
+  │    ├─ 有 TOTP        → /2fa/verify（输码）
+  │    ├─ 有邮箱         → /2fa/verify（发码）
+  │    ├─ 有第三方账号   → 跳提供方确认后回来完成
+  │    ├─ 有恢复码       → /2fa/verify（输恢复码）
+  │    └─ 一个都没有     → 放行
+  └─ 密码错误            → 记一次失败，超阈值要验证码
+::end
+
+:: Stolperfallen
+
+::* {b}Website hat {code}every_login{/code} aktiv, aber niemand hat TOTP eingerichtet{/b}: als wäre es aus.
+::* {b}Im Admin-Bereich wurde eine Kategorie abgeschaltet und das Konto hat keinen anderen brauchbaren Faktor{/b}: es greift die Degradierung oben, Durchlass.
+::* {b}SMTP ist down und der E-Mail-Code-Pfad ist gekappt{/b}: dem Benutzer bleiben nur TOTP, Wiederherstellungscodes oder ein gebundenes Drittanbieter-Konto.
+::* {b}Wiederherstellungscodes werden einmal angezeigt{/b}: hat der Benutzer sie nicht gespeichert, bleibt nur die Neuerzeugung, und die erfordert eine Anmeldung — harte Sperre.
+::* {b}{code}two_factor_pending_ttl{/code} zu kurz{/b}: wer den Code etwas langsam eintippt, läuft in die Zeitüberschreitung; es wirkt wie „Code war richtig, trotzdem zurück zur Anmeldeseite".
+
+:: Prüfliste
+
+::* [ ] Vor dem Aktivieren der Website-Richtlinie prüfen, dass SMTP verfügbar ist oder ein Benutzer TOTP eingerichtet hat
+::* [ ] Mindestens ein Administratorkonto hat TOTP eingerichtet und die Wiederherstellungscodes gespeichert
+::* [ ] Die Seite {code}/2fa/verify{/code} zeigt den QR-Code korrekt an
+::* [ ] Wiederherstellungscodes direkt nach der Erzeugung speichern (werden nur einmal angezeigt)
+::* [ ] Das Abschalten der Zwei-Faktor-Verifizierung erfordert eine Identitätsbestätigung

@@ -1,0 +1,157 @@
+<h1>سطر الأوامر</h1>
+
+{code}php bin/nomen{/code} هو نقطة الدخول الوحيدة. جميع الأوامر تُنفَّذ من جذر الموقع، وتحتاج إلى قراءة {code}config/installed.php{/code}.
+
+::code bash
+php bin/nomen help
+::end
+
+:: كل الأوامر
+
+::table
+| الأمر | الوظيفة |
+| --- | --- |
+| {code}install{/code} | تثبيت عبر سطر الأوامر (تفاعلي) |
+| {code}upgrade{/code} | تشغيل ترحيلات النواة، وملء UNID، وتحديث سجل الإصدار |
+| {code}migrate{/code} | تشغيل ترحيلات النواة وحدها (دون تحديث رقم الإصدار) |
+| {code}deploy <包.zip> [--dry-run]{/code} | نشر يدوي: تثبيت حزمة محلية بنفس قواعد التحديث التلقائي |
+| {code}deploy:exclude{/code} | طباعة معاملات الاستبعاد الخاصة بـ rsync (القواعد من {code}src/PackageRules.php{/code}) |
+| {code}update check\|run\|status\|reset{/code} | التحديث التلقائي: فحص، تثبيت، عرض الحالة، مسح سجلات الفشل |
+| {code}doctor{/code} | فحص شامل: قاعدة البيانات، صلاحيات الدلائل، pepper، الإضافات، دلائل السمات/الإضافات |
+| {code}plugins list{/code} | سرد الحالات الثلاث للإضافات والأوامر التي تسجّلها |
+| {code}plugins migrate [slug]{/code} | تشغيل ترحيلات الإضافات |
+| {code}plugins <命令>{/code} | تشغيل أوامر تسجّلها الإضافات (مثل {code}pages:import{/code}) |
+| {code}schedule run{/code} | تشغيل المهام المجدولة المستحقة في هذه الدقيقة (يستدعيها crontab كل دقيقة) |
+| {code}schedule list{/code} | سرد المهام، وأوقات السابقة / التالية، وسطر crontab الذي يجب إضافته |
+| {code}user:passwd <用户>{/code} | تغيير كلمة المرور |
+| {code}user:promote <用户>{/code} | تعيينه مشرفًا |
+| {code}user:demote <用户>{/code} | إلغاء كونه مشرفًا |
+| {code}group:assign <用户> <组>{/code} | إضافة مستخدم إلى مجموعات الصلاحيات (يمكن أن تكون عدة مجموعات؛ تُدمج القدرات) |
+| {code}group:remove <用户> <组>{/code} | إزالته من مجموعة |
+| {code}group:list{/code} | سرد المجموعات، وعدد الأعضاء، والقدرات الموسّعة |
+| {code}perms:list{/code} | سرد جميع القدرات المسجّلة (بما فيها المسجّلة بواسطة الإضافات) |
+| {code}auth:reset{/code} | إعادة تفعيل طرق تسجيل الدخول الخمس جميعها (شبكة الأمان عند إغلاق كل الطرق) |
+| {code}backup [目录]{/code} | نسخ قاعدة البيانات احتياطيًا |
+| {code}restore <文件> [--yes]{/code} | استعادة قاعدة البيانات |
+::end
+
+:: سيناريوهات شائعة
+
+::: الفحص الشامل أولًا بعد التثبيت
+
+::code bash
+php bin/nomen doctor
+::end
+
+يُظهر: هل يمكن الاتصال بقاعدة البيانات، صلاحيات الدلائل، هل pepper هو القيمة الافتراضية، خوارزمية تجزئة كلمات المرور (بما فيها التخفيض التلقائي)، الإضافات الاختيارية،
+وهل دلائل السمات والإضافات قابلة للقراءة.
+{b}اشغله بعد تبديل الجهاز، وبعد الترقية، وقبل حدوث أي شيء غريب.{/b}
+
+::: مشرف حبس نفسه خارج الموقع
+
+::code bash
+# 密码忘了但有 SSH
+php bin/nomen user:passwd yunyun
+
+# 权限没了
+php bin/nomen user:promote yunyun
+
+# 五种登录方式全被关掉了
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} يطلب كلمة المرور الجديدة دون إظهارها.
+
+::: الترقية
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} عديم الأثر التجميعي (idempotent): الترحيلات المنفذة مسبقًا لا تُعاد، وUNID يملأ الفراغات فقط.
+
+::: نشر يدوي (تثبيت حزمة محلية)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+::end
+
+يمر عبر نفس {code}UpdatePackage{/code} الخاص بالتحديث التلقائي: نفس قواعد «الملفات التي لا يجوز لمسها» ({code}src/PackageRules.php{/code})،
+نفس التبرّع (التجربة الجافة)، ونفس نسخ الملفات الاحتياطية. قائمة «المتجاوز» التي يطبعها {code}--dry-run{/code} هي بالضبط ما يخص الموقع نفسه ({code}config/{/code}، {code}vendor/{/code}،
+دلائل الرفع...).
+
+الخيارات: {code}--yes{/code} يتجاوز التأكيد (للسكربتات)، {code}--sha256=<值>{/code} يتحقق من المصدر، {code}--no-backup{/code} / {code}--no-migrate{/code} يتجاوزان الخطوة المقابلة (غير مستحسن).
+
+إذا أصررت على استخدام rsync، فلا تنسخ معاملات الاستبعاد يدويًا:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+يطبع سطر معاملات rsync جاهزًا؛ القواعد من نفس مصدر منطق تثبيت الحزم. القاعدة الأساسية واحدة: استبعاد {code}config/{/code} بالكامل، مع السماح بـ {code}config/app.php{/code} فقط.
+
+::: أوامر الإضافات
+
+::code bash
+php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: المهام المجدولة
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+على الخادم، يستدعي crontab الأمر {code}schedule run{/code} كل دقيقة. بعد الإعداد، استخدم {code}schedule list{/code} للتحقق من وقت النبض؛
+إذا لم يعمل، راجع السطر الذي يطبعه. التفاصيل في {link:ops/schedule.md|المهام المجدولة}.
+
+::: النسخ الاحتياطي
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+يُعنى بقاعدة البيانات فقط. الملفات ({code}config/installed.php{/code}، {code}.env{/code}، {code}data/{/code}، دليل الرفع) تُنسخ احتياطيًا بشكل منفصل،
+انظر {link:integrate/backup-restore.md|النسخ الاحتياطي والاستعادة}.
+
+:: أكواد الخروج
+
+::table
+| الرمز | المعنى |
+| --- | --- |
+| 0 | نجاح |
+| 1 | فشل (انظر stderr) |
+::end
+
+قبل ربط الأوامر بـ {code}&&{/code} في السكربتات، تأكد أولًا أن الأمر السابق يرجع 0 فعلًا — {code}doctor{/code} أيضًا يخرج برمز 1 عند اكتشاف مشاكل.
+
+:: في CI / الحاويات
+
+::code bash
+php bin/nomen upgrade --yes     # 非交互
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} تفاعلي؛ في الحاويات يكون أسهل استخدام متغيرات البيئة بالإضافة إلى {code}installed.php{/code} الذي كتبه المثبّت.
+
+:: المزالق
+
+::* {b}التشغيل في دليل خاطئ{/b}: {code}bin/nomen{/code} يبحث عن الإعدادات عبر {code}dirname(__DIR__){/code}؛ و{code}php /path/bin/nomen{/code} من مكان آخر يعمل أيضًا،
+  طالما {code}config/{/code} بجانبه.
+::* {b}عدم عمل نسخة احتياطية قبل {code}upgrade{/code}{/b}: فهو يغير بنية الجداول؛ إذا حدثت مشكلة، لن ينقذك إلا النسخ الاحتياطي.
+::* {b}{code}restore{/code} يستبدل دون تأكيد{/b}: يسأل افتراضيًا، و{code}--yes{/code} يتجاوز؛ استخدام {code}--yes{/code} في السكربتات يتطلب حذرًا إضافيًا.
+::* {b}PHP المستخدم في CLI وFPM ليس واحدًا{/b}: الإضافات والإصدارات قد تختلف. قارن {code}which php{/code} مع إصدار FPM في اللوحة.
+
+:: قائمة التحقق
+
+::* [ ] تشغيل {code}doctor{/code} بعد التثبيت
+::* [ ] عمل نسخة احتياطية قبل الترقية
+::* [ ] السكربتات تتحقق من أكواد الخروج
+::* [ ] يمكن تسجيل الدخول بعد {code}user:passwd{/code}

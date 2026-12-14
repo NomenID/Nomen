@@ -1,0 +1,91 @@
+<h1>Frontend-Slots</h1>
+
+Die Anmelde-, Registrierungs- und Zwei-Faktor-Seiten des Kerns lassen ein paar leere Slots frei. Ein Plugin muss nur HTML einhängen – keine Vue-Seiten des Kerns zu ändern, kein Frontend-Fork zu pflegen.
+
+:: Verfügbare Slots
+
+::table
+| Name | Position |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | Über dem Hauptknopf der Anmeldeseite (von den drei Panels Passwort, E-Mail-Code und biometrische Erkennung gemeinsam genutzt) |
+| {code}auth.register.before_submit{/code} | Über „Registrierung abschließen“ beim letzten Schritt des Registrierungsformulars (wird nur im letzten Schritt gerendert) |
+| {code}auth.2fa.before_submit{/code} | Über dem Hauptknopf der Zwei-Faktor-Seite |
+::end
+
+:: Der Vertrag
+
+Der Kern rendert einen leeren Container auf der Seite:
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+Beim Ein- und Aushängen werden zwei Ereignisse auf {code}document{/code} ausgelöst:
+
+::table
+| Ereignis | {code}detail{/code} | Wann |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | Nachdem der Slot ins DOM gelangt |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | Bevor der Slot entfernt wird |
+::end
+
+Das Plugin-Skript wird mit {code}Plugins::script('<slug>', 'js/your-slot.js'){/code} geladen. Im Skript:
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: Hinweise
+
+::* {b}Die Anmeldeseite hat drei Elemente mit demselben Namen{/b} (die Panels für Passwort, E-Mail-Code und biometrische Erkennung), aber nur das aktuelle Panel wird gleichzeitig eingehängt. Beim Wechsel des Panels wird zuerst {code}nomen:slot-unmount{/code} ausgelöst, dann {code}nomen:slot{/code} für das neue Panel – unbedingt in unmount aufräumen.
+::* {b}Das Skript kann später als der Kern geladen werden{/b}: Wenn das passiert, scannt es zuerst die vorhandenen Slots mit {code}querySelectorAll('[data-nomen-slot="..."]'){/code}.
+::* {b}Slots sind standardmäßig leer{/b}: Geh nicht davon aus, dass ein Plugin existiert; der Kern meldet keinen Fehler wegen eines leeren Slots.
+::* Die äußere Hülle des Slots ist {code}display: contents{/code}, der Plugin-Inhalt nimmt also direkt am Layout des Elternelements teil; verlass dich nicht darauf, dass es eine Blockbox ist.
+::* Häng nur deine eigene UI ein; ersetze oder entferne keine Formulare und Knöpfe des Kerns.
+
+Neue Slots werden in dieser Tabelle ergänzt; Plugins sollten {code}data-*{/code}-Namen nicht erraten.

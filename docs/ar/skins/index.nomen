@@ -1,0 +1,46 @@
+<h1>السمات الرسمية</h1>
+
+جميعها مستودعات مستقلة تحت رخصة Apache-2.0. {code}nomen-2026{/code} يُرفق مع الحزمة؛ و{code}nomen-ssr{/code} أصبح يتطلب تثبيتًا يدويًا اعتبارًا من 2026-11-25:
+
+::table
+| السمة | الدور | التثبيت |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | السمة الافتراضية: خلفية نجوم، صفحات مصادقة بنمط البطاقات | مرفق مع الحزمة |
+| {link:nomen-ssr.md|nomen-ssr} | خفيف: بدون نجوم، إخراج PHP خالص، قراءة بعمود ضيق | تثبيت يدوي |
+::end
+
+تثبيت {code}nomen-ssr{/code}: انسخ (clone) المستودع إلى {code}skins/nomen-ssr/{/code}، ثم أضف {code}nomen-ssr{/code} إلى {code}enabled{/code} في {code}config/skins.php{/code}.
+
+:: التفعيل والتبديل
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: السمة التي يراها الزوار غير المسجّلين؛ متغير البيئة {code}DEFAULT_SKIN{/code} له الأولوية.
+::* {code}enabled{/code}: السمات التي يمكن للمستخدمين اختيارها في صفحة الإعدادات. عدم كتابة المفتاح بالكامل يعني عدم وجود قيود.
+::* عندما يشير {code}default{/code} إلى سمة غير موجودة، يتم تلقائيًا الرجوع إلى أول سمة متاحة في القائمة.
+
+اختيار المستخدم له الأولوية على الإعداد الافتراضي للموقع: إعدادات الحساب ← ملف تعريف الارتباط {code}nomen_skin{/code} ← الإعداد الافتراضي للموقع. لذا تغيير السمة الافتراضية {b}لا يؤثر على المستخدمين الحاليين{/b}.
+
+:: البنية المشتركة
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+جميع الأنماط تعيد استخدام {code}public/css/style.css{/code} الأساسي؛ السمة نفسها لا تحوي ملفات CSS — تغيير الألوان يتم عبر متغيرات CSS، لا عبر تجاوز أوراق الأنماط.
+
+:: كتابة سمة خاصة بك
+
+انظر {link:../skin-dev/index.md|كتابة سمة} ومستودع الهيكل الأساسي
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

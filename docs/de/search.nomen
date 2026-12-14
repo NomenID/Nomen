@@ -1,0 +1,58 @@
+<h1>Suche</h1>
+
+Suche ist ein mitgeliefertes Plugin ({code}plugins/search/{/code}) und {b}standardmäßig nicht aktiviert{/b}. Durchsucht werden die veröffentlichten Seiten des Pages-Plugins; Entwürfe erscheinen nicht.
+
+:: Aktivieren
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} ist der Einhängepunkt; er kann auch im Adminbereich unter „Einhängepunkte“ geändert werden.
+
+:: Engines
+
+::table
+| {code}engine{/code} | Beschreibung |
+| --- | --- |
+| {code}db{/code} (Standard) | Führt {code}LIKE{/code} auf der Tabelle {code}pages{/code} aus; Titel-Treffer stehen weiter oben. Keine Installation nötig |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | Wie OpenSearch, Konfiguration im Abschnitt {code}elasticsearch{/code} |
+::end
+
+Wenn eine externe Engine nicht erreichbar ist, {b}fällt automatisch auf {code}db{/code} zurück{/b}; es wird nur eine Zeile ins Log geschrieben, das Suchfeld liefert keinen 500.
+
+:: Index aufbauen
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} benötigt keinen Indexaufbau. {code}--fresh{/code} hat ein Zeitfenster (erst leeren, dann befüllen); wie große Sites ohne Ausfallzeiten vorgehen, siehe
+{link:integrate/search-backends.md|Such-Backends}.
+
+:: API
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+Gibt {code}total{/code}, {code}engine{/code} und {code}results{/code} aus {code}query.search{/code} zurück ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: Details
+
+Konfigurationsoptionen, Cache, chinesische Wortsegmentierung, Fenster für den Neuaufbau: siehe {link:plugins/search.md|Offizielles Plugin / Search} und
+{link:integrate/search-backends.md|Such-Backends}.

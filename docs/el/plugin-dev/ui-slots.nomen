@@ -1,0 +1,91 @@
+<h1>Υποδοχές διεπαφής</h1>
+
+Οι σελίδες σύνδεσης, εγγραφής και ελέγχου δύο βημάτων του πυρήνα αφήνουν μερικές κενές υποδοχές. Ένα πρόσθετο απλώς εισάγει HTML σε αυτές — δεν χρειάζεται να επεξεργαστείτε τις σελίδες Vue του πυρήνα ούτε να διατηρήσετε ένα fork του front-end.
+
+:: Διαθέσιμες υποδοχές
+
+::table
+| Όνομα | Θέση |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | Πάνω από το κύριο κουμπί της σελίδας σύνδεσης (κοινό για τα τρία πάνελ: κωδικός πρόσβασης, κωδικός email και βιομετρικά) |
+| {code}auth.register.before_submit{/code} | Πάνω από το «Ολοκλήρωση εγγραφής» στο τελευταίο βήμα της φόρμας εγγραφής (αποδίδεται μόνο σε εκείνο το βήμα) |
+| {code}auth.2fa.before_submit{/code} | Πάνω από το κύριο κουμπί της σελίδας ελέγχου δύο βημάτων |
+::end
+
+:: Η σύμβαση
+
+Ο πυρήνας αποδίδει ένα κενό δοχείο στη σελίδα:
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+Κατά την προσάρτηση και την αποπροσάρτηση, αποστέλλονται δύο συμβάντα στο {code}document{/code}:
+
+::table
+| Συμβάν | {code}detail{/code} | Πότε |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | Αφού η υποδοχή μπει στο DOM |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | Πριν αφαιρεθεί η υποδοχή |
+::end
+
+Το σενάριο του πρόσθετου φορτώνεται με {code}Plugins::script('<slug>', 'js/your-slot.js'){/code}. Μέσα στο σενάριο:
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: Σημειώσεις
+
+::* {b}Η σελίδα σύνδεσης έχει τρία στοιχεία με το ίδιο όνομα{/b} (τα πάνελ κωδικού πρόσβασης, κωδικού email και βιομετρικών), αλλά προσαρτάται μόνο το τρέχον πάνελ κάθε φορά. Όταν αλλάζετε πάνελ, πρώτα αποστέλλεται το {code}nomen:slot-unmount{/code} και μετά το {code}nomen:slot{/code} για το νέο πάνελ — κάνετε πάντα καθαρισμό στο unmount.
+::* {b}Το σενάριο μπορεί να φορτωθεί αργότερα από τον πυρήνα{/b}: σε αυτή την περίπτωση, σαρώστε πρώτα τις υπάρχουσες υποδοχές με {code}querySelectorAll('[data-nomen-slot="..."]'){/code}.
+::* {b}Οι υποδοχές είναι κενές από προεπιλογή{/b}: μην υποθέτετε ότι υπάρχει πρόσθετο· ο πυρήνας δεν βγάζει σφάλμα για κενή υποδοχή.
+::* Το εξωτερικό περίβλημα της υποδοχής είναι {code}display: contents{/code}, οπότε το περιεχόμενο του πρόσθετου συμμετέχει άμεσα στη διάταξη του γονέα· μην βασίζεστε στο ότι είναι κουτί επιπέδου μπλοκ.
+::* Προσαρτάτε μόνο το δικό σας UI· μην αντικαθιστάτε ή αφαιρείτε φόρμες και κουμπιά του πυρήνα.
+
+Οι νέες υποδοχές προστίθενται σε αυτόν τον πίνακα· τα πρόσθετα δεν πρέπει να μαντεύουν ονόματα {code}data-*{/code}.

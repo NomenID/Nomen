@@ -1,0 +1,144 @@
+<h1>Migrationen und Befehle</h1>
+
+Wenn ein Plugin Daten speichern will, legt es {b}eigene Tabellen{/b} an. Die Tabellenstruktur des Kerns ist keine Plugin-API – sie ändert sich mit jeder Version, und Plugins dürfen sie nicht anfassen.
+
+:: Migrationsdateien
+
+::code
+plugins/example/database/migrations/
+├── 20261113_create_bookmarks.mysql.sql
+└── 20261113_create_bookmarks.sqlite.sql
+::end
+
+Namensregel: {code}<datum>_<was>.sql{/code}; wenn zwischen Datenbanken unterschieden werden muss, verwende das Suffix {code}.mysql.sql{/code} / {code}.sqlite.sql{/code}.
+
+::table
+| Suffix | Wann es läuft |
+| --- | --- |
+| {code}.mysql.sql{/code} | MySQL / MariaDB ({code}mariadb{/code} wird wie {code}mysql{/code} behandelt) |
+| {code}.sqlite.sql{/code} | SQLite |
+| {code}.sql{/code} | Läuft auf beiden (das SQL muss in einer Form geschrieben sein, die beide verstehen) |
+::end
+
+Ausgeführt wird in {b}lexikografischer Reihenfolge des Dateinamens{/b}, daher muss das Datumspräfix ein Format fester Länge wie {code}YYYYMMDD{/code} sein – schreibe nicht {code}2026-1-3{/code}.
+
+Ausführen:
+
+::code bash
+php bin/nomen plugins migrate            # 所有已启用的插件
+php bin/nomen plugins migrate example    # 只跑这一个
+::end
+
+Bereits ausgeführte Dateien werden in der Tabelle {code}plugin_migrations{/code} festgehalten (Primärschlüssel {code}plugin{/code} + {code}filename{/code}). {b}Ändere keine{/b} bereits veröffentlichten Migrationsdateien – sie laufen nicht erneut,
+und eine Änderung hat für Websites, die sie bereits ausgeführt haben, keinerlei Wirkung; sie macht nur die Tabellenstruktur neuer Websites anders als die der alten. Für Änderungen füge eine neue hinzu.
+
+:: Hinweise zum Schreiben von Migrationen
+
+::code sql
+-- MySQL
+CREATE TABLE `bookmarks` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `url` varchar(2048) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_unid` (`unid`),
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+::end
+
+::code sql
+-- SQLite
+CREATE TABLE bookmarks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  unid TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX idx_bookmarks_user ON bookmarks (user_id);
+::end
+
+Ein paar Erfahrungen:
+
+::* Tabellennamen ohne Präfix (der Kern nutzt ebenfalls nackte Tabellennamen).
+::* Willst du eine Nummer nach außen geben, füge {code}unid{/code} hinzu, erzeugt mit {code}\Nomen\Src\Unid::generate(){/code}; gib die Auto-Increment-ID nicht an Benutzer weiter.
+::* {code}user_id{/code} darf auf {code}users.id{/code} des Kerns verweisen (eine Referenz, keine Änderung), aber {b}füge keine Fremdschlüssel-Constraints hinzu{/b}: Der Kern will beim Löschen von Benutzern nicht von Plugins blockiert werden,
+  das Plugin räumt nach dem Löschen des Benutzers selbst auf oder lässt verwaiste Zeilen stehen.
+::* Für Zeitangaben einheitlich {code}datetime{/code} verwenden, nicht {code}timestamp{/code} (Zeitzonen- und 2038-Probleme bei MySQL).
+::* Indizes nach den Abfragen anlegen; solche wie {code}user_id{/code} braucht man fast immer.
+
+:: Befehle
+
+Plugins können CLI-Befehle registrieren, um Daten nachzutragen, Indizes neu aufzubauen oder einmalige Reparaturen auszuführen:
+
+::code php
+public static function boot(): void
+{
+    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+}
+::end
+
+::code php
+final class Commands
+{
+    public static function prune(): int
+    {
+        $db = \Nomen\Src\Database::getInstance();
+        $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
+        $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
+
+        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+    }
+}
+::end
+
+Rückgabewert-Konvention:
+
+::table
+| Rückgabe | Ausgabe |
+| --- | --- |
+| Zeichenkette | Wird unverändert ausgegeben |
+| Ganzzahl | {code}Fertig (N){/code} |
+| {code}null{/code} | Es wird nichts ausgegeben |
+::end
+
+::code bash
+php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins example:prune
+::end
+
+Befehlsnamen folgen der Konvention {code}<slug>:<aktion>{/code}. Die Argumentbehandlung liegt bei dir: {code}$argv{/code} enthält die gesamte Befehlszeile; für eine Schreibweise wie {code}php bin/nomen plugins example:sync --dry-run{/code}
+musst du {code}$GLOBALS['argv']{/code} selbst in deiner Funktion auswerten.
+
+:: Unterschiede zu Kern-Migrationen
+
+::table
+|  | Kern | Plugin |
+| --- | --- | --- |
+| Verzeichnis | {code}database/migrations/{/code} | {code}plugins/<slug>/database/migrations/{/code} |
+| Befehl | {code}php bin/nomen upgrade{/code} | {code}php bin/nomen plugins migrate{/code} |
+| Registriertabelle | Version wird in {code}app_meta{/code} festgehalten | {code}plugin_migrations{/code} |
+| Zuständig | Kern-Wartungsteam | Plugin-Autoren |
+::end
+
+{code}upgrade{/code} erledigt außerdem die Versionsnummer-Erfassung und das Nachfüllen von Daten (z. B. UNID-Nummern ergänzen); Plugins müssen sich darum nicht kümmern.
+
+:: Sicherungen
+
+Sichere die Datenbank vor der Migration – das ist gesunder Menschenverstand, gehört aber trotzdem ins README des Plugins:
+
+::code bash
+mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+::end
+
+{b}Lege Sicherungen nicht ins Web-Root{/b}; {code}.sql{/code}-Dateien können direkt heruntergeladen werden.
+
+:: Checkliste
+
+::* [ ] Sowohl {code}.mysql.sql{/code} als auch {code}.sqlite.sql{/code} geschrieben und beide lokal ausgeführt
+::* [ ] Dateiname beginnt mit {code}YYYYMMDD_{/code}
+::* [ ] Kein ALTER auf Kern-Tabellen
+::* [ ] Keine Fremdschlüssel, die auf Kern-Tabellen zeigen
+::* [ ] Der Befehl gibt am Ende eine verständliche Ausgabe (eine Zahl oder einen Satz)

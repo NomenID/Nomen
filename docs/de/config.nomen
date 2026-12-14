@@ -1,0 +1,202 @@
+<h1>Konfigurationsübersicht</h1>
+
+Die Konfiguration hat drei Schichten, von höchster Priorität absteigend:
+
+::code
+.env  →  config/installed.php  →  Literalwerte in config/*.php
+::end
+
+Dateien wie {code}config/app.php{/code} lesen zuerst {code}.env{/code}, dann {code}installed.php{/code}, und verwenden nur die im File geschriebenen Standardwerte, wenn keines von beiden existiert.
+Was im Admin-Bereich auf der Seite „Einstellungen“ geändert wird, geht in die Datenbanktabelle {code}site_settings{/code} und hat eine {b}höhere{/b} Priorität als die drei Schichten oben (es ist eine Laufzeit-Überschreibung).
+
+:: Was die drei Stellen jeweils verwalten
+
+::table
+| Ort | Wer ändert | Geht in git |
+| --- | --- | --- |
+| {code}.env{/code} | Betrieb (Ops), von Hand | nein (durch {code}.gitignore{/code} blockiert) |
+| {code}config/installed.php{/code} | vom Installer erzeugt, danach von Hand geändert | nein (beim Deployment ausgenommen) |
+| {code}config/*.php{/code} | Entwickler / Site-Betreiber ändern Standardwerte | ja |
+| {code}config/autoupdate.php{/code} | Site-Betreiber konfiguriert Update-Quelle / Backups / Zeitplan | die Vorlage schon; eine site-eigene Version bleibt beim Upgrade erhalten |
+| {code}config/passwords.php{/code} | Passwort-Hash-Algorithmus / Parameter / Upgrade-Richtlinie | die Vorlage schon; eine site-eigene Version bleibt beim Upgrade erhalten |
+| „Einstellungen“ im Admin-Bereich | Site-Betreiber | in die Datenbank |
+::end
+
+{b}Schließen Sie {code}config/installed.php{/code} und {code}.env{/code} beim Upgrade aus{/b}, sonst ist es eine Neuinstallation; Sites, die {code}config/autoupdate.php{/code} geändert haben, sollten
+es ebenfalls ausschließen (das automatische Update überschreibt es selbst nicht).
+
+Optionale Konfigurationsdateien ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+verwenden {b}bei Fehlen eingebaute Standardwerte{/b} ohne Fehlermeldung; {code}config/app.php{/code} (einschließlich der Datenbankverbindung) und {code}installed.php{/code} sind weiterhin erforderlich.
+
+:: Site-lokale Änderungen: {code}config/NomenModification.php{/code}
+
+Wenn Sie für eine kleine Änderung kein Plugin schreiben möchten, legen Sie den Code in diese Datei. Sie wird nach dem Laden der Plugins ausgeführt und kann
+{code}Nomen\Src\Hooks::add(){/code} und {code}Nomen\Src\Nav::add(){/code} direkt verwenden — Hooks und Navigation funktionieren genau wie in Plugins.
+Upgrades überschreiben sie nicht (wie bei anderen {code}config/*.php{/code}-Dateien bleibt die Site-Version erhalten).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+Navigationseinträge werden vor der Kern-Navigation registriert; Einträge mit demselben Namen wie Kern-Einträge übernimmt der Kern. Um Beschriftung / Sichtbarkeit eines Kern-Navigationseintrags zu ändern, verwenden Sie
+den {code}nav.items{/code}-Hook. Diese Datei läuft früh im Request; legen Sie keine Ausgaben, schwere Arbeit oder Logik hinein, die vom Anmeldestatus abhängt.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 Zufallszeichen>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<Passwort>
+# Für SQLite diese Zeile verwenden, driver auf sqlite setzen
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<Passwort>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}Ein {code}.env{/code} mit CRLF ist in Ordnung{/b} (wird beim Parsen getrimmt), aber keine Leerzeichen in Werten außerhalb von Anführungszeichen.
+
+:: installed.php
+
+Was der Installer schreibt, ungefähr:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 Zufallszeichen>',
+    'secret' => '<Zufallswert>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+Ein paar leicht zu übersehende Schlüssel:
+
+::table
+| Schlüssel | Beschreibung |
+| --- | --- |
+| {code}app.base_url{/code} | canonical, OAuth {code}redirect_uri{/code} und Mail-Links verwenden alle diesen Wert — {b}bei einem Domainwechsel muss er hier geändert werden{/b} |
+| {code}app.pretty_urls{/code} | {code}false{/code} verwendet {code}index.php?page={/code}; setzen Sie es, wenn keine Pretty-URLs konfiguriert sind |
+| {code}app.features{/code} | die optionalen Funktionen {code}guardians{/code} / {code}country{/code}, standardmäßig aus |
+| {code}pepper{/code} | beteiligt sich am Passwort-Hashing; {b}niemals ändern, wenn erst einmal Nutzer existieren{/b} |
+| {code}redis.db{/code} | wenn mehrere Programme einen Redis teilen, geben Sie jeder Site ihre eigene Datenbank |
+::end
+
+:: config/*.php
+
+Die schlüsselweise Erklärung jeder Datei hat eigene Seiten im {link:config/index.md|Konfigurationsreferenz}. Hier nur, wie man sie ändert:
+
+::code php
+// config/brand.php: Standardwerte ändern
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+Das Ändern der Literale hier betrifft nur den Fall „keine der ersten beiden Schichten existiert“. Bereits im Admin-Bereich gesetzte Werte werden nicht zurücküberschrieben.
+
+:: Admin-Einstellungen
+
+Admin → Seite „Einstellungen“, geschrieben in {code}site_settings{/code}:
+
+::table
+| Schlüssel | Beschreibung |
+| --- | --- |
+| {code}security.login_2fa{/code} | Site-weite Zwei-Schritte-Verifizierungsrichtlinie |
+| {code}cache.backend{/code} | Cache-Backend |
+| {code}api.nomen_api{/code} | Hauptschalter für die Site-API |
+| {code}homepage.*{/code} | Startseiten-Modus, Titel, Buttons, Links |
+| {code}login.method_*{/code} | Schalter für die fünf Anmeldeverfahren |
+| {code}security.2fa_method_*{/code} | Schalter für Zwei-Schritte-Verifizierungsverfahren ({code}oauth_<slug>{/code} entspricht Drittanbietern) |
+::end
+
+Admin-Änderungen gelten {b}sofort{/b} (der nächste Request liest die Datenbank); kein PHP-Reload nötig.
+
+:: Wann Änderungen wirken
+
+::table
+| Was geändert | Wie es wirkt |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | nächster Request. Bei aktivem opcache und deaktivierter Zeitstempel-Prüfung PHP-FPM neu laden |
+| Admin-Einstellungen | nächster Request |
+| Frontend {code}frontend/{/code} | neu bauen ({code}npm run build{/code}); bei Deployment aus einem Release-Paket nichts nötig |
+| Skin / Plugin | nächster Request |
+| nginx | erst {code}nginx -t{/code}, dann {code}reload{/code} |
+::end
+
+:: Prüfen, dass die Konfiguration wirkt
+
+::code bash
+# Die auf dieser Site tatsächlich laufende Version
+curl -s https://your-site.example/api/version
+
+# Die offizielle Release-Quelle (official-Plugin; nur die offizielle Site hat es)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# Die Versionsseite zeigt Site-Name, Skin und Sprache
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+Wenn eine Fehlkonfiguration die Site am Starten hindert, aktivieren Sie {code}APP_DEBUG=1{/code} vorübergehend ({b}nach der Prüfung sofort wieder aus{/b}), um exakt zu sehen, welche Datei und Zeile.
+
+:: Fallstricke
+
+::* {b}{code}config/app.php{/code} geändert, aber keine Wirkung{/b}: ein gleichnamiger Schlüssel in {code}.env{/code} oder {code}installed.php{/code} gewinnt (höhere Priorität).
+::* {b}Domain nur in nginx geändert{/b}: {code}base_url{/code} unverändert, daher zeigen Anmelde-Callbacks und Mail-Links alle auf die alte Domain.
+::* {b}{code}config('app.pepper'){/code} liefert nichts{/b}: Die Konfigurationsdateien werden komplett per {code}require{/code} eingebunden; Schlüssel mit {code}$config['pepper']{/code} lesen.
+::* {b}{code}installed.php{/code} durch ein Upgrade-Paket überschrieben{/b}: das ist eine Neuinstallation — die Datenbank verbindet nicht, und der {code}pepper{/code} hat sich geändert.
+
+:: Checkliste
+
+::* [ ] {code}.env{/code} und {code}installed.php{/code} sind beide in den Backups
+::* [ ] {code}base_url{/code} entspricht der echten Adresse (inklusive https)
+::* [ ] {code}APP_PEPPER{/code} ist an einem sicheren Ort gespeichert
+::* [ ] {code}APP_DEBUG{/code} ist in Produktion aus
+::* [ ] Nach Konfig-Änderungen mit {code}/api/version{/code} geprüft

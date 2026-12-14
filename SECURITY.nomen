@@ -1,15 +1,15 @@
-<h1>报安全问题</h1>
+<h1>Reporting security issues</h1>
 
-发邮件到 {url:mailto:id@caellab.com|id@caellab.com}，别开 issue。收到会回一封确认。
+Email {url:mailto:id@caellab.com|id@caellab.com} instead of opening an issue. You'll get a confirmation reply.
 
-邮件里写三样：哪个版本（{code}/special/version{/code} 上的版本号和提交）、怎么复现、能拿到什么。能读到别人的会话、令牌或密码哈希的，标一下，优先处理。
+Include three things in the email: which version (the version number and commit shown on {code}/special/version{/code}), how to reproduce, and what you can access. If you can read other people's sessions, tokens or password hashes, mark that clearly — it gets priority handling.
 
-认证绕过、越权、读到别的账号的数据、XSS、CSRF、SQL 注入、命令执行、上传的文件被当成脚本跑，这些都算；拿不准的也发邮件问，不用先判断。
+Authentication bypass, privilege escalation, reading another account's data, XSS, CSRF, SQL injection, command execution and uploaded files being executed as scripts all count; if you're not sure, email to ask — no need to decide first.
 
-:: 支持范围
+:: Supported scope
 
-安全更新覆盖仍在支持期内的版本。从 1.18 起，每个次版本（x.y）在发布后 6 个月内收安全修复，前 1 个月同时收普通修复；更早的版本不再修，除非碰到影响面大的重大漏洞。各条线的日期见 {link:docs/ops/version-lifecycle.md|版本支持周期}。
+Security updates cover versions still within their support period. From 1.18 on, each minor version (x.y) receives security fixes for 6 months after release, and regular fixes for the first 1 month as well; earlier versions are no longer fixed, unless a major vulnerability with wide impact shows up. Dates for each line are in {link:docs/ops/version-lifecycle.md|Version lifecycle}.
 
-:: 修复之后
+:: After a fix
 
-补丁发在下一个版本里，release notes 只说修了哪一块，不写利用方式。想署名就写，不想署名就匿名。
+Patches ship in the next release; the release notes only say which part was fixed, not how to exploit it. Credit is given if you want it; if you don't, you stay anonymous.

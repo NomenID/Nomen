@@ -1,0 +1,101 @@
+<h1>দৈনিক রক্ষণাবেক্ষণ</h1>
+
+ফ্রিকোয়েন্সি অনুযায়ী তালিকাভুক্ত। প্রতিটি বিষয় একটি কমান্ড দিয়ে নিশ্চিত করা যায়, স্মৃতির ওপর নির্ভর করতে হয় না।
+
+:: প্রতিদিন (বা অ্যালার্ম ট্রিগার হলে)
+
+::code bash
+# 站点活着
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
+
+# 错误日志有没有新的
+tail -50 /www/wwwlogs/example.com.error.log | grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]'
+
+# 磁盘
+df -h /
+::end
+
+:: সাপ্তাহিক
+
+::code bash
+# 备份有没有真的生成（不是看脚本退出码，是看文件大小）
+ls -lh /backup/nomen-*.sql.gz | tail -3
+
+# 数据库大小
+mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS mb
+          FROM information_schema.tables WHERE table_schema='<库>' GROUP BY 1;"
+
+# 日志目录
+du -sh /www/wwwlogs/
+::end
+
+ব্যাকআপের বিচারের মানদণ্ড হলো «পুনরুদ্ধার করা যায় কি না», «ফাইল আছে কি না» নয়। অন্তত মাসে একবার অনুশীলন করুন (দেখুন
+{link:../integrate/backup-restore.md|ব্যাকআপ ও পুনরুদ্ধার})।
+
+:: মাসিক
+
+::table
+| বিষয় | কীভাবে দেখবেন |
+| --- | --- |
+| সার্টিফিকেটের মেয়াদ | {code}echo \| openssl s_client -connect example.com:443 2>/dev/null \| openssl x509 -noout -dates{/code} |
+| GeoIP ডেটাবেস আপডেট | mmdb আবার ডাউনলোড করুন (GeoLite2 প্রতি সপ্তাহে আপডেট হয়; আপডেট না করলে শহর-স্তরের লোকেশন ভেসে যাবে) |
+| অ্যাক্টিভিটি লগের বৃদ্ধি | {code}SELECT COUNT(*) FROM activity_logs;{/code}، খুব বড় হলে সময় অনুযায়ী আর্কাইভ করুন |
+| ডিপেন্ডেন্সি নিরাপত্তা | {code}composer audit{/code} (composer থাকলে) |
+| স্লো কোয়েরি | {code}slow_query_log{/code} -এ নতুন কিছু এসেছে কি না দেখুন |
+::end
+
+:: ত্রৈমাসিক
+
+::* {b}পুনরুদ্ধার অনুশীলন{/b}: টেস্ট পরিবেশে ব্যাকআপ থেকে একবার পুনরুদ্ধার করুন, লগইন করতে পারলেই সফল ধরা হবে।
+::* {b}অনুমতি পর্যালোচনা{/b}: {code}SELECT id, unid, username, role FROM users WHERE role='admin';{/code} যা সরানোর দরকার তা সরান।
+::* {b}টোকেন পরিষ্কার{/b}: মেয়াদোত্তীর্ণ {code}oauth_access_tokens{/code} / {code}oauth_refresh_tokens{/code} মুছে ফেলা যায়।
+::* {b}প্লাগইন আপডেট{/b}: {code}php bin/nomen plugins list{/code} দিয়ে দেখুন কোনো কিছু ভার্সন প্রয়োজনের কারণে বাদ পড়েছে কি না।
+
+:: লগ রোটেশন
+
+রোটেশন না করলে লগ একদিন ডিস্ক ভরেই ফেলবে।
+
+::code
+/www/wwwlogs/*.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 640 www www
+}
+::end
+
+PHP-FPM-এর এরর লগ এবং nginx-এর লগ দুটোই কভার করতে হবে। {b}বদলের পর {code}logrotate -d{/code} দিয়ে ড্রাই-রান করুন{/b} যাতে ফাইল ম্যাচ হয়েছে তা নিশ্চিত হন।
+
+:: কী মনিটর করতে হবে
+
+::table
+| মেট্রিক | স্বাভাবিক | অ্যালার্ম থ্রেশহোল্ড |
+| --- | --- |
+| HTTP স্ট্যাটাস কোড | 2xx/3xx | 5xx টানা দেখা যাচ্ছে |
+| রেসপন্স টাইম | < 500ms | > 2s এক মিনিট ধরে |
+| মেমরি প্রেশার {code}full avg300{/code} | < 5 | > 10 |
+| IO প্রেশার {code}full avg300{/code} | < 10 | > 20 |
+| ডিস্ক ব্যবহার | < 80% | > 90% |
+| ডেটাবেস সংযোগ সংখ্যা | স্থিতিশীল | সীমার কাছাকাছি |
+::end
+
+বাহ্যিক প্রোবের জন্য এমন একটি ঠিকানা ব্যবহার করার পরামর্শ দেওয়া হয় {b}যা আসলে PHP রেন্ডার করে{/b} (যেমন {code}/special/version{/code}), এটি স্থির হোমপেজের চেয়ে প্রকৃত অবস্থা ভালো প্রতিফলিত করে।
+
+:: প্রোগ্রাম আপডেট
+
+::code bash
+git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
+# 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
+::end
+
+সম্পূর্ণ প্রক্রিয়া ও বর্জনীয় বিষয় দেখুন {link:../install.md|ইনস্টল / আপগ্রেড} এবং
+{link:../internals/compatibility.md|সামঞ্জস্য ও আপগ্রেড}।
+
+:: মৌসুমি বিষয়
+
+::* স্কুল শুরু / কোনো ইভেন্টের আগে ক্যাপাসিটি দেখে নিন, ইভেন্টের দিনই বাড়াবেন না।
+::* ডোমেইন ও সার্টিফিকেটের মেয়াদ শেষের তারিখ ক্যালেন্ডারে লিখে রাখুন।
+::* রক্ষণাবেক্ষণ হস্তান্তরের আগে (তিন মাস পরে নিজের স্মৃতিকেও হস্তান্তর করা সহ), «কোন মেশিন, কোন ডিরেক্টরি, ব্যাকআপ কোথায়» লিখে রাখুন।

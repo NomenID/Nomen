@@ -1,0 +1,320 @@
+<h1>NomenCode 3.0</h1>
+
+NomenCode-এর PHP বাস্তবায়ন কোরের সাথে আসে এবং আলাদাভাবে ইনস্টল করা যায় না; C পার্সার একটি ঐচ্ছিক ডেমন বা এক্সিকিউটেবল।
+কোর শুধুমাত্র নিচের নেটিভ {code}{}{/code} / {code}::{/code} ফর্ম্যাটগুলো বোঝে; Markdown সামঞ্জস্য পরিচালনা করে Pages প্লাগইন, এবং HTML সরাসরি লেখা যায় — আউটপুটের আগে তা হোয়াইটলিস্ট ফিল্টারের মধ্য দিয়ে যায়।
+2.0 যোগ করেছে টেমপ্লেট এক্সপানশন ও নেটিভ টেবিল, 3.0 যোগ করেছে নিরাপদ HTML; ডিফল্টভাবে পার্সিং করে PHP, এবং সাইট মালিকরা চাইলে NomenCode ডেমন বা এক্সিকিউটেবল ইনস্টল করে দ্রুততর C পার্সারে স্যুইচ করতে পারেন।
+
+:: ইনলাইন
+
+::table
+| লিখন | ফলাফল |
+| --- | --- |
+| {code}{b}গাঢ়{/b}{/code} | {b}গাঢ়{/b} |
+| {code}{i}তির্যক{/i}{/code} | {i}তির্যক{/i} |
+| {code}{u}আন্ডারলাইন{/u}{/code} | {u}আন্ডারলাইন{/u} |
+| {code}{s}স্ট্রাইকথ্রু{/s}{/code} | {s}স্ট্রাইকথ্রু{/s} |
+| {code}{sub}2{/sub}{/code} / {code}{sup}2{/sup}{/code} | সাবস্ক্রিপ্ট / সুপারস্ক্রিপ্ট |
+| {code}{mark}হাইলাইট{/mark}{/code} | {mark}হাইলাইট{/mark} |
+| {code}{small}ছোট লেখা{/small}{/code} | {small}ছোট লেখা{/small} |
+| {code}{link:/w/start|শুরু}{/code} | {link:/w/start|শুরু} |
+| {code}{url:https://example.com|ওয়েবসাইট}{/code} | {url:https://example.com|ওয়েবসাইট} |
+| {code}{img:https://example.com/a.png|চিত্র}{/code} | {img:https://example.com/a.png|চিত্র} |
+| {code}{br}{/code} | লাইন বিরতি |
+::end
+
+- ট্যাগ নেস্ট করা যায়: {code}{b}গাঢ়ের ভেতরে {i}তির্যক{/i}{/b}{/code}।
+- নিবন্ধিত নয় এমন {code}{...}{/code} হুবহু দেখানো হয়; কোনো ত্রুটি হয় না এবং তা কার্যকরও হয় না।
+- আক্ষরিক {code}{b}{/code} দেখাতে চাইলে বন্ধনীর আগে ব্যাকস্ল্যাশ দিন; {code}::code{/code} ব্লকের ভেতরের বিষয়বস্তু পার্স করা হয় না।
+- লিংক টার্গেট হিসেবে {code}plugin:slug{/code}, {code}/পাথ{/code}, {code}#অ্যাংকর{/code}, {code}?কোয়েরি{/code} সমর্থিত; অন্যান্য টার্গেট
+  {code}nomencode.link{/code} হুক সমাধান করে, আর সমাধান করা যায়নি এমন টার্গেট লাল লিংক হিসেবে দেখানো হয়।
+
+:: ব্লক
+
+নেটিভ ব্লক-স্তরের কনস্ট্রাক্ট সবগুলো {code}::{/code} দিয়ে শুরু হয়:
+
+::code text
+:: 二级标题
+::: 三级标题
+
+::* 无序项
+::** 嵌套项
+::# 有序项
+
+::> 引用
+
+::---
+::end
+
+- তালিকার নেস্টিং স্তর {code}*{/code} / {code}#{/code} এর সংখ্যা অনুযায়ী নির্ধারিত হয়।
+- কোড ব্লক তিনটি অংশে লেখা হয়: {code}::code php{/code}, বিষয়বস্তু এবং {code}::end{/code}; বিষয়বস্তুর ভেতরের NomenCode ট্যাগ পার্স করা হয় না।
+
+:: টেবিল
+
+টেবিল {code}::table{/code} এবং {code}::end{/code} দিয়ে ঘেরা হয়, আর সারিগুলো {code}|{/code} দিয়ে আলাদা হয়।
+প্রথম সারি হেডার; দ্বিতীয় সারিতে সারিবদ্ধকরণ সারি লেখা যায়: {code}:---{/code} বামে সারিবদ্ধ, {code}---:{/code} ডানে সারিবদ্ধ,
+{code}:---:{/code} মাঝে সারিবদ্ধ। সারিবদ্ধকরণ সারি পেজে দেখানো হয় না।
+
+::table
+| কী | বিবরণ |
+| :--- | ---: |
+| {code}engine{/code} | পার্সারের বাস্তবায়ন |
+| {code}html{/code} | HTML অনুমোদিত কিনা ({code}::html{/code} এবং বেয়ার ট্যাগ) |
+::end
+
+- সেলের ভেতরের {code}{link:...|...}{/code} বা কোড ট্যাগের ভেতরের {code}|{/code} কলাম ভাগ করে না।
+- আক্ষরিক পাইপের প্রয়োজন হলে তার আগে ব্যাকস্ল্যাশ দিন; টেবিল পার্সার তা আবার পাইপ হিসেবে ফিরিয়ে দেয়।
+- টেবিলের সারি অবশ্যই {code}::table{/code} ব্লকের ভেতরে লিখতে হবে; ব্লকের বাইরে {code}|{/code} দিয়ে শুরু হওয়া লাইন এখনও সাধারণ অনুচ্ছেদ।
+
+:: নিরাপদ HTML
+
+HTML সরাসরি বিষয়বস্তুতে লেখা যায়; আউটপুটের আগে তা হোয়াইটলিস্টের মধ্য দিয়ে যায়। নিজের লাইনে থাকা ব্লক-স্তরের ট্যাগ একটি HTML ব্লক হিসেবে গণ্য হয়:
+
+::code text
+<div class="infobox" style="border:1px solid #ccc;padding:8px">
+<b>Infobox</b>
+</div>
+::end
+
+ইনলাইন ট্যাগ যথারীতি লেখার ভেতরে বসানো হয়; টেমপ্লেটের বিষয়বস্তুতেও একই:
+
+::code text
+温度 <b>26°C</b>，适合出门。
+::end
+
+{code}::html{/code} এবং {code}::end{/code} দিয়েও একটি কাঠামো স্পষ্টভাবে ঘেরা যায় — যেখানে ভেতরে খালি লাইন থাকে বা আপনি স্পষ্টতা চান সেখানে উপযুক্ত:
+
+::html
+<pre><code>&lt;div class="infobox" style="border:1px solid #ccc;padding:8px"&gt;
+&lt;h3&gt;Infobox&lt;/h3&gt;
+&lt;p&gt;常用结构标签和属性保留。&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+::end
+
+- সংরক্ষিত ট্যাগের মধ্যে রয়েছে অনুচ্ছেদ, শিরোনাম, তালিকা, টেবিল, {code}div{/code}, {code}span{/code}, {code}a{/code}, {code}img{/code},
+  {code}figure{/code}, {code}details{/code}, {code}summary{/code}, {code}blockquote{/code}, {code}code{/code},
+  {code}pre{/code}, {code}kbd{/code} এবং {code}time{/code}।
+- {code}script{/code}, {code}style{/code}, {code}iframe{/code}, {code}object{/code}, ফর্ম কন্ট্রোল, SVG এবং MathML বাদ দেওয়া হয়;
+  ইভেন্ট অ্যাট্রিবিউট (যেমন {code}onclick{/code}) এবং {code}javascript:{/code} / {code}data:{/code} ঠিকানাও রাখা হয় না।
+- ইনলাইন স্টাইলে কেবল রঙ, বর্ডার, ফাঁক, প্রস্থ/উচ্চতা এবং সারিবদ্ধকরণের মতো বৈশিষ্ট্য অনুমোদিত; {code}url(){/code} বা {code}expression{/code} বহনকারী মান বাদ দেওয়া হয়।
+- একটি বেয়ার HTML ব্লক খালি লাইনে এসে শেষ হয়; {code}pre{/code} শেষ হয় {code}</pre>{/code} এ এবং কমেন্ট শেষ হয় {code}-->{/code} এ।
+  ভেতরের বিষয়বস্তু হুবহু হোয়াইটলিস্টে দেওয়া হয়, আর Markdown বা NomenCode হিসেবে পার্স করা হয় না।
+- সাইট {code}config/nomencode.php{/code} এ {code}html{/code} কে {code}false{/code} করে HTML বন্ধ করতে পারে;
+  বন্ধ করলে {code}::html{/code} এবং বেয়ার ট্যাগ কোড হিসেবে দেখানো হয়।
+- ট্যাগ, অ্যাট্রিবিউট, মান ও উদাহরণের সম্পূর্ণ তালিকা দেখুন {url:https://nomenid.org/w/nomencode/html|NomenCode-এর HTML ডকুমেন্টেশন}।
+- কমান্ড-লাইন C পার্সার একই হোয়াইটলিস্ট ফিল্টার প্রয়োগ করে; নিজের লেখা লোকাল ফাইল প্রক্রিয়া করার সময় {code}--allow-html{/code} যোগ করলে
+  {code}::html{/code} বিষয়বস্তু হুবহু আউটপুট হয়। Nomen যখন C ইঞ্জিন ব্যবহার করে, HTML-সহ বিষয়বস্তু এখনও PHP দিয়ে ফিল্টার হয়, যাতে আউটপুট Pages পেজের সাথে সামঞ্জস্যপূর্ণ থাকে।
+
+:: ডিরেকটিভ
+
+নিয়ন্ত্রণ লাইন এখনও NomenCode-এর নেটিভ অংশ:
+
+::code text
+@redirect|target=/w/start
+::end
+
+{code}@redirect{/code} কোরের অন্তর্নির্মিত ডিরেকটিভ, নিজের লাইনে লেখা হয় এবং এই ঠিকানা কীভাবে সরবরাহ করা হবে তা নির্ধারণ করে, বিষয়বস্তুতে কোনো চিহ্ন রেখে যায় না।
+টার্গেট {code}target={/code} বা প্রথম পজিশনাল আর্গুমেন্ট হিসেবে লেখা যায়; স্ট্যাটাস কোড এই ফর্ম্যাটগুলো গ্রহণ করে:
+
+::code text
+@redirect|target=/w/old|code=301
+@redirect|target=/w/old|status=302
+@redirect|target=/w/old|permanent
+@redirect|target=/w/old|temporary
+@redirect|/w/old|301
+::end
+
+স্ট্যাটাস কোড না লিখলে {code}config/nomencode.php{/code} এর {code}redirect_status{/code} ব্যবহার হয়, ডিফল্ট 301।
+Pages পেজ {code}NomenCode::redirect(){/code} দিয়ে নরমালাইজড টার্গেট ও স্ট্যাটাস পায়; অবৈধ টার্গেটকে না লেখা হিসেবেই গণ্য করা হয়,
+আর পুরনো পেজের {code}way=temporary{/code} এখনও স্বীকৃত।
+
+বিষয়বস্তুর সাথে বিভ্রান্ত হতে পারে এমন ডিরেকটিভ অবশ্যই {code}@{/code} বহন করবে। দ্ব্যর্থহীন ডিরেকটিভ বেয়ার লেখা সক্রিয় করে নিবন্ধন করা যায়:
+
+::code php
+NomenCode::registerDirective('notice', ['bare' => true]);
+::end
+
+বেয়ার লেখা কেবল স্পষ্টভাবে নিবন্ধিত নামের ক্ষেত্রে প্রযোজ্য; {code}redirect{/code} এর মতো ডিরেকটিভ {code}@{/code} ধরে রাখে।
+
+:: টেমপ্লেট
+
+টেমপ্লেট ডাবল ব্রেস দিয়ে কল করা হয়, আর্গুমেন্ট {code}|{/code} দিয়ে আলাদা হয়, এবং {code}键=值{/code} বা পজিশনাল আর্গুমেন্ট হিসেবে লেখা যায়:
+
+::code text
+{{Notice|type=warning|正文}}
+::end
+
+টেমপ্লেটের বিষয়বস্তুতে {code}{{{name}}}{/code} কলের আর্গুমেন্ট পড়ে, আর {code}{{{name|默认值}}}{/code} কিছু না পাঠালে ডিফল্ট মান ব্যবহার করে:
+
+::code text
+:: {{{title}}}
+
+{{{body|还没有正文。}}}
+::end
+
+- টেমপ্লেটের বিষয়বস্তু {code}nomencode.template{/code} হুক সরবরাহ করে; কোর নিজে কোনো ফাইল পড়ে না এবং কিছুই কার্যকর করে না।
+- Pages প্লাগইন {code}templates/{/code} এর অধীনে প্রকাশিত পেজকে টেমপ্লেট হিসেবে গণ্য করে: {code}{{Notice}}{/code} {code}templates/notice{/code} পেজ পড়ে।
+- টেমপ্লেট আরেকটি টেমপ্লেট কল করতে পারে, তবে সর্বোচ্চ 16 স্তর এবং প্রতি কল 512 বার এক্সপানশন; বেশি হলে মূল লেখা রাখা হয় এবং লগ লেখা হয়।
+- টেমপ্লেট আর্গুমেন্ট এক্সপানশনের সময় মূল্যায়ন হয়; টেমপ্লেটে লেখা {code}@redirect{/code} এর মতো ডিরেকটিভও প্রথমে তৈরি হয়, পরে পার্স হয়।
+- {code}{{{name}}}{/code} কেবল টেমপ্লেটের বিষয়বস্তুর ভেতরে অর্থপূর্ণ; সাধারণ লেখায় তা আক্ষরিক থাকে।
+
+:: Pages-এ পুরো পেজ ব্যবহার
+
+পেজ ডিফল্টভাবে Markdown হিসেবে রেন্ডার হয়। প্রথম লাইনে একা {code}@nomencode{/code} লিখুন, তাহলে Pages পুরো পেজ NomenCode দিয়ে রেন্ডার করবে,
+শিরোনামে স্বয়ংক্রিয়ভাবে অ্যাংকর তৈরি হবে এবং ডানপাশের বিষয়সূচীও সেই অনুযায়ী চলবে। টেমপ্লেট এখনও {code}templates/{/code} থেকে নেওয়া হয়।
+
+:: পার্সার
+
+ডিফল্টভাবে PHP পার্সিং করে এবং ইনস্টলেশনের পরই কাজ করে। {b}পাশাপাশি একটি C পার্সার ইনস্টল করার পরামর্শ দেওয়া হয়{/b}: একই সিনট্যাক্সে পার্সিং ও রেন্ডারিং অনেক দ্রুত,
+সবচেয়ে বেশি লক্ষণীয় ডকুমেন্টেশন সাইটে যেখানে পুরো পেজ NomenCode; C অনুপলব্ধ বা ত্রুটি দিলে সেই কলের জন্য কোর PHP-তে ফিরে যায়, পেজ আউটপুটে কোনো প্রভাব পড়ে না।
+
+দ্রুততম উপায় হলো {code}nomencode daemon{/code} কে স্থায়ী রাখা: প্রসেস চালু থাকলে এবং কনফিগারেশন আগে থেকেই পড়া হলে, একবার রেন্ডার করতে কেবল একটি লোকাল রাউন্ড ট্রিপ লাগে।
+এটি systemd-এর মতো সার্ভিস ম্যানেজারের হাতে দিন, তারপর Nomen কে Unix socket-এর সাথে যুক্ত করুন:
+
+::code php
+return [
+    'engine' => 'c',
+    'socket' => '/run/nomencode/render.sock',
+    'templates' => true,
+    'html' => true,
+    'timeout' => 1.5,
+];
+::end
+
+ডেমন না থাকলে প্রতিবার একটি {code}nomencode{/code} সাবপ্রসেস চালু করা যায়:
+
+::code php
+return [
+    'engine' => 'c',
+    'binary' => '/usr/local/bin/nomencode',
+    'templates' => true,
+    'html' => true,
+    'timeout' => 1.5,
+];
+::end
+
+Windows-এ, বা ডেমন অন্য মেশিনে চললে, {code}endpoint{/code} ব্যবহার করে {code}host:port{/code} লিখুন; {code}socket{/code} এর অগ্রাধিকার বেশি।
+{code}engine{/code} যখন {code}auto{/code} হয়, {code}socket{/code} / {code}endpoint{/code} / {code}binary{/code} এর যেকোনো একটি থাকলেই C ব্যবহৃত হয়।
+
+- সংস্করণ পেজ বর্তমান বাস্তবায়ন দেখায়: PHP সংস্করণ ভাষার সংস্করণ লেখে, যেমন {code}3.0 (PHP Edition){/code}; C সংস্করণ ডেমন বা এক্সিকিউটেবল থেকে সংস্করণ সরাসরি পড়ে,
+  যেমন {code}3.4 (C Edition){/code}, পরিবর্তন অনুসরণ করে, আর ফলাফল এক দিনের জন্য ক্যাশে থাকে।
+- ডেমন সংযোগ করা না গেলে, বা status 1 ফেরত দিলে (বিষয়বস্তুতে পার্স ত্রুটি), সেই কল {code}binary{/code} ব্যবহার করে; তাও ব্যর্থ হলে PHP-তে ফিরে যায়।
+- BaoTa প্যানেলের মতো হোস্ট যারা {code}open_basedir{/code} কে সাইট ডিরেক্টরিতে সীমাবদ্ধ করে, socket-এর ডিরেক্টরি বা এক্সিকিউটেবল ডিরেক্টরি অনুমোদিত তালিকায় যোগ করুন;
+  অন্যথায় কোর ফাইল দেখতে পাবে না এবং সবকিছু PHP হিসেবে পরিচালনা করবে।
+- C প্রসেস কেবল পার্সিং ও রেন্ডারিংয়ের জন্য; টেমপ্লেট, লিংক সমাধান এবং ক্যাশিং এখনও PHP-এর দায়িত্ব।
+- কোনো প্লাগইন ট্যাগ বা ফাংশন নিবন্ধন করলে Nomen স্বয়ংক্রিয়ভাবে PHP ব্যবহার করে, কারণ C প্রসেস PHP কলব্যাক চালাতে পারে না।
+- বেয়ার HTML এবং {code}::html{/code} ব্লক সবসময় PHP পরিচালনা করে, যাতে হোয়াইটলিস্ট ফিল্টার কার্যকর থাকে।
+- ডেমন ও সাবপ্রসেস দুটোই {code}--safe{/code} নিয়ে চলে: সাইট কনফিগারেশন পড়া হয় না, ফাইল টেমপ্লেট সম্প্রসারিত হয় না, কোনো Module কার্যকর হয় না।
+- কোর Module সরবরাহ করে না। Module প্রয়োজন এমন সাইট নিজেরাই NomenCode কমান্ড লাইন ব্যবহার করে এবং কনফিগারেশনে
+  {code}"modules_enabled": true{/code} লেখে, বা রানটাইমে {code}--allow-modules{/code} যোগ করে; দুটোই না থাকলে Module শুরু হয় না।
+
+:: প্লাগইন এক্সটেনশন
+
+::: ম্যানিফেস্টে ঘোষণা
+
+প্লাগইন {code}plugin.json{/code} এ সরাসরি নিবন্ধন করতে পারে, কোর পরিবর্তন ছাড়াই:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+প্লাগইন সক্রিয় ও অটোলোডার যুক্ত হওয়ার পর কোর এইগুলো নিবন্ধন করে। ট্যাগ কলব্যাক {code}($inner, $context){/code} এবং ফাংশন কলব্যাক
+{code}($args, $context){/code}; শূন্য-আর্গুমেন্ট ফাংশন {code}{references}{/code} বা {code}{references:}{/code} হিসেবে লেখা যায়।
+ফিল্ডের বিবরণ দেখুন {link:/w/local-docs/plugin-dev/manifest#nomencode|ম্যানিফেস্ট ফিল্ড}।
+
+::: একটি Cite উদাহরণ
+
+::code php
+final class Refs
+{
+    /** @var array<string, array<int, string>> */
+    private static array $items = [];
+
+    public static function tag(string $inner, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        self::$items[$page][] = $inner;
+
+        return ['html' => '<sup class="cite">' . count(self::$items[$page]) . '</sup>'];
+    }
+
+    public static function list(array $args, array $context): array
+    {
+        $page = (string)($context['page'] ?? 'default');
+        $html = '<ol class="cite-list">';
+        foreach (self::$items[$page] ?? [] as $item) {
+            $html .= '<li>' . htmlspecialchars($item, ENT_QUOTES, 'UTF-8') . '</li>';
+        }
+
+        return ['html' => $html . '</ol>'];
+    }
+}
+::end
+
+বিষয়বস্তুতে {code}{ref}来源一{/ref}{/code} লিখুন এবং শেষে {code}{references}{/code} লিখুন। স্টেটফুল ট্যাগের ক্ষেত্রে {code}nomencode.render.cache.ttl{/code}
+থেকে {code}0{/code} ফেরত দিন, অথবা পেজ / রিকোয়েস্ট {code}context{/code} ও ক্যাশে কী-তে রাখুন;
+অন্যথায় দ্বিতীয় রেন্ডার সরাসরি ক্যাশে আঘাত করবে এবং রেফারেন্স তালিকা কখনো আপডেট হবে না।
+
+::: ট্যাগ নিবন্ধন
+
+::code php
+NomenCode::registerTag('badge', static function (string $inner, array $context): array {
+    return ['html' => '<span class="badge">' . htmlspecialchars($inner, ENT_QUOTES, 'UTF-8') . '</span>'];
+});
+::end
+
+ব্যবহার: {code}{badge}新{/badge}{/code}।
+
+- স্ট্রিং ফেরত দিলে: প্লেইন টেক্সট হিসেবে এস্কেপ করার পর আউটপুট হয়।
+- {code}['html' => '...']{/code} ফেরত দিলে: হুবহু আউটপুট হয়; এস্কেপের দায়িত্ব প্লাগইনের।
+- ট্যাগের নামে কেবল ছোট হাতের অক্ষর, সংখ্যা এবং হাইফেন থাকতে পারে।
+
+::: ফাংশন নিবন্ধন
+
+::code php
+NomenCode::registerFunction('upper', static function (array $args, array $context): string {
+    return strtoupper($args[0] ?? '');
+});
+::end
+
+ব্যবহার: {code}{upper:abc}{/code}। আর্গুমেন্ট {code}|{/code} দিয়ে ভাগ হয় এবং আশপাশের হোয়াইটস্পেস ছাঁটা হয়।
+
+::: হুক
+
+::table
+| হুক | উদ্দেশ্য |
+| --- | --- |
+| {code}nomencode.link{/code} | অভ্যন্তরীণ লিংক টার্গেটকে URL-এ রূপান্তর করে; {code}null{/code} ফেরত মানে সমাধান করা যায়নি |
+| {code}nomencode.template{/code} | টেমপ্লেটের বিষয়বস্তু সরবরাহ করে; আর্গুমেন্ট হলো টেমপ্লেটের নাম ও কনটেক্সট, {code}null{/code} ফেরত মানে টেমপ্লেটটি নেই |
+| {code}nomencode.template.signature{/code} | টেমপ্লেট বিষয়বস্তুর সংস্করণ; পরিবর্তন হলে পুরনো পার্স / রেন্ডার ক্যাশে অবৈধ হয়ে যায় |
+| {code}nomencode.tags{/code} | ট্যাগ তালিকায় যোগ করে, {code}name => callable{/code} ফেরত দেয় |
+| {code}nomencode.functions{/code} | ফাংশন তালিকায় যোগ করে, {code}name => callable{/code} ফেরত দেয় |
+| {code}nomencode.render{/code} | পুরো HTML আউটপুটের আগে ফলাফল পরিবর্তন করে |
+| {code}nomencode.render.cache.ttl{/code} / {code}.key{/code} | রেন্ডার ক্যাশে; {code}0{/code} ফেরত দিলে তা বন্ধ হয়, কী-তে আউটপুটকে প্রভাবিত করে এমন কনটেক্সট থাকতে হবে |
+| {code}nomencode.link.cache.ttl{/code} / {code}.key{/code} | লিংক সমাধান ক্যাশে, নিয়ম উপরের মতোই |
+| {code}nomencode.parse{/code} | ডিরেকটিভ পার্স ফলাফল তৈরি হওয়ার পর তা পুনর্লিখন করে |
+| {code}nomencode.directives{/code} | {code}@{/code} ডিরেকটিভ তালিকায় যোগ করে |
+::end
+
+:: নিরাপত্তা
+
+- নেটিভ ট্যাগ, ফাংশন ও লিংকের আউটপুট ডিফল্টভাবে এস্কেপ হয়; শুধুমাত্র প্লাগইন স্পষ্টভাবে {code}['html' => ...]{/code} ফেরত দিলে হুবহু আউটপুট হয়।
+- বাহ্যিক লিংকে কেবল {code}http{/code} / {code}https{/code} / {code}mailto{/code} এবং সাইট-আপেক্ষিক ঠিকানা অনুমোদিত;
+  {code}javascript:{/code} ও {code}data:{/code} কখনো লিংক হয় না।
+- নিবন্ধিত নয় এমন {code}{...}{/code} এবং HTML ট্যাগ টেক্সট হিসেবে গণ্য হয়; HTML কেবল {code}::html{/code} দিয়ে প্রবেশ করে এবং হোয়াইটলিস্টের মধ্য দিয়ে যায়।
+
+:: ক্যাশিং
+
+- ডিরেকটিভ পার্সিং ও টেমপ্লেট এক্সপানশনের ফলাফল বিষয়বস্তুর হ্যাশ অনুযায়ী ক্যাশে থাকে, ডিফল্টভাবে এক ঘণ্টা; টেমপ্লেট সংস্করণ ক্যাশে কী-তে যায়।
+- রেন্ডার ফলাফল ও লিংক সমাধান আলাদাভাবে ক্যাশে থাকে, ডিফল্টভাবে এক ঘণ্টা; কনটেক্সট ক্যাশে কী-তে যায়।
+- আপনার ট্যাগ ব্যবহারকারী / রিকোয়েস্ট অনুযায়ী ভিন্ন বিষয়বস্তু ফেরত দিলে, {code}nomencode.render.cache.ttl{/code} থেকে {code}0{/code} ফেরত দিন, অথবা
+  {code}nomencode.render.cache.key{/code} এ নিজের কনটেক্সট যোগ করুন।

@@ -1,0 +1,54 @@
+<h1>nomen-2026 (Standard-Skin)</h1>
+
+Sternenhimmel-Hintergrund + Kartenstil-Authentifizierungsseiten. Es ist das Standard-Skin – eine frisch installierte Website bringt es direkt mit.
+
+:: Inhaltsverzeichnis
+
+::code
+nomen-2026/
+├── skin.json
+├── layouts/
+│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
+│   ├── app.php            应用区：只出挂载点 + Vite 入口
+│   └── admin-app.php      后台：同上，换 admin 入口
+├── partials/footer.php
+├── templates/landing.php  落地页模板（覆盖核心同名模板）
+└── i18n/
+::end
+
+:: Eigenschaften
+
+::* {b}Sternenhimmel-Hintergrund{/b}: {code}require Skins::template('_site_sky'){/code} bindet das Kern-Partial ein und legt es als unterste Ebene der Seite an.
+   Wer ihn nicht möchte, überschreibt {code}_site_sky{/code} mit einer leeren Datei – das ist zugleich das Beispiel dafür, dass „ein Skin gemeinsame Partials überschreiben kann“.
+::* {b}Hell/Dunkel{/b}: {code}data-theme{/code} hängt am {code}<html>{/code}-Tag, in {code}style.css{/code} gibt es zwei Variablensätze. Ein Inline-Skript beim ersten Rendern verhindert das Flackern.
+::* {b}Kartenstil-Authentifizierungsseiten{/b}: Login / Registrierung / Zwei-Schritt-Verifizierung sind zentrierte Karten; die Stile kommen aus dem Kern-CSS, das Skin übernimmt nur das Layout.
+::* {b}Mobiles Drawer-Menü{/b}: das Partial {code}_mobile_menu{/code}, nach dem Login mit Benachrichtigungs-Badge.
+
+:: Was Benutzer sehen
+
+::* Startseite: Titel + Untertitel + zwei Schaltflächen + Inhaltsblöcke (die Blöcke kommen vom Hook {code}homepage.sections{/code}).
+::* Kopfbereich: Logo, Navigation ({code}Nav::items(){/code}), Sprachauswahl (wenn Wechseln erlaubt ist), Design-Umschalter, Benachrichtigungs-Symbol.
+::* Fußzeile: Copyright-Zeile (unterstützt {code}[Text](Link){/code}), Richtlinien-Links, {code}Powered by Nomen{/code}.
+
+:: Anpassungsvorschläge
+
+::table
+| Was ändern | Wo |
+| --- | --- |
+| Farben | CSS-Variablen an beiden Stellen {code}:root{/code} und {code}[data-theme="light"]{/code} überschreiben |
+| Startseiten-Texte / Schaltflächen | Admin „Startseite“, kein Skin-Eingriff nötig |
+| Sternenhimmel entfernen | Template {code}_site_sky{/code} überschreiben |
+| Fußzeile | {code}config/footer.example.php{/code} nach {code}config/footer.php{/code} kopieren |
+| Navigationspunkte im Kopfbereich | Hook {code}nav.items{/code}, nicht das Layout ändern |
+::end
+
+:: Stolperfallen
+
+::* {b}{code}landing.php{/code} und {code}home.php{/code} nicht verwechseln{/b}: Ersteres ist das eigene Landing-Template dieses Skins, Letzteres die Standard-Startseite des Kerns.
+   Wenn die Admin-Oberfläche die Startseite auf „Standardmodus“ umstellt, wird {code}home.php{/code} verwendet.
+::* {b}Keinen PHP-Header in {code}app.php{/code} / {code}admin-app.php{/code} einfügen{/b}: Die Vue-Komponenten zeichnen ihre eigene Navigation; ein zusätzlicher ergibt zwei übereinanderliegende Ebenen.
+::* {b}Nach CSS-Änderungen {code}?v={/code} erhöhen{/b}: Die Versionsnummer von {code}style.css{/code} ist im Layout fest verdrahtet; wird die Datei geändert, ohne die Version zu erhöhen, liefern Browser und CDN weiterhin die alte aus.
+
+:: Quellcode
+
+{url:https://github.com/NomenID/skin-nomen-2026|https://github.com/NomenID/skin-nomen-2026}（Apache-2.0）

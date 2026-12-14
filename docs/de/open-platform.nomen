@@ -1,0 +1,37 @@
+<h1>Offene Plattform</h1>
+
+Ein Self-Service-Eingang für Drittanbieter-Apps: Entwickler registrieren sich, legen OAuth-Apps an, ändern Callback-Adresse und Scopes. {b}Apps lassen sich auch ohne Installation im Backend anlegen{/b}; 
+der Core-{code}OAuthClients{/code} hängt nicht von Plugins ab.
+
+:: Wo es aktiviert wird
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{"base_path": "/open"}
+::end
+
+Auf der Seite „Zugangspunkt" im Backend änderbar. Standardadresse {code}/open{/code}.
+
+:: Was Entwickler können
+
+::table
+| Adresse | Funktion |
+| --- | --- |
+| {code}/open{/code} | Portal-Startseite |
+| {code}/open/dashboard{/code} | Meine Apps |
+| {code}/open/apps/create{/code} | Neue App anlegen |
+| {code}/open/apps/{clientId}{/code} | Details, Konfiguration ändern, secret zurücksetzen, löschen |
+| {code}/open/settings{/code} | Entwicklerprofil |
+::end
+
+Administratoren sehen alle Apps auf der „Apps"-Seite im Backend und können Entwicklerkonten auf der „Entwickler"-Seite aktivieren oder deaktivieren.
+
+:: Nach dem Deaktivieren
+
+Die Apps bleiben bestehen und können weiter autorisieren; nur sehen Entwickler die Verwaltungsoberfläche nicht mehr. Die Autorisierungs- und Token-Abläufe im Core sind davon völlig unberührt.
+
+:: Details
+
+Datentabellen, Routenliste, Stolperfallen: siehe {link:plugins/open-platform.md|Offizielles Plugin / Open Platform}.
+Wie angebundene Dienste diese Apps zur Identitätsermittlung nutzen: siehe {link:oidc.md|OpenID Connect}.

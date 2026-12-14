@@ -1,0 +1,102 @@
+<h1>Ein Skin schreiben</h1>
+
+Ein Skin bestimmt, wie eine Site aussieht – er fasst weder Routing noch Daten an. Ein Skin ist ein Verzeichnis {code}skins/<slug>/{/code} mit einer {code}skin.json{/code} darin.
+
+Dieser Artikel beginnt mit dem Grundgerüst. Die folgenden Artikel behandeln Layouts, Template-Überschreibungen, statische Ressourcen und das Veröffentlichen.
+
+:: 1. Das Grundgerüst holen
+
+::code bash
+git clone https://github.com/NomenID/skin-skeleton skins/example
+::end
+
+Das Grundgerüst enthält alle drei Layouts, das Footer-Partial und zwei Einträge:
+
+::code
+example/
+├── skin.json
+├── layouts/
+│   ├── default.php     普通页面（首页、登录、文档、特殊页）
+│   ├── app.php         登录后的应用区（Vue 单页外壳）
+│   └── admin-app.php   后台（Vue 单页外壳）
+├── partials/footer.php
+├── i18n/               25 份词条
+└── LICENSE
+::end
+
+Aktivieren:
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+Um es zur Standarddarstellung einer neuen Site zu machen, ändere auch {code}default{/code} auf {code}example{/code}. Die persönliche Wahl des Nutzers steht in {code}users.skin{/code};
+nicht eingeloggte Besucher bekommen {code}default{/code}.
+
+:: 2. Alle drei Layouts sind Pflicht
+
+::table
+| Layout | Wer nutzt es |
+| --- | --- |
+| {code}default{/code} | Alle "direkt gerenderten" Seiten: Startseite, Login, Registrierung, Doku, Sonderseiten, Plugin-Seiten |
+| {code}app{/code} | Der Anwendungsbereich nach dem Login (Dashboard, Einstellungen, Nachrichten); der Inhalt ist der Mount-Punkt der Vue-Single-Page-App |
+| {code}admin-app{/code} | Der Admin-Bereich, ebenfalls eine Vue-Single-Page-App |
+::end
+
+{b}Fehlt eines, fällt es nicht auf den Kern zurück{/b} (der Kern hat keine Layouts), sondern nur auf das gleichnamige Layout des {b}Standardskins{/b}. Ist dieser Skin selbst der Standardskin,
+gibt die Seite direkt 500. Schreibe also alle drei, selbst wenn {code}app{/code} / {code}admin-app{/code} nur das Grundgerüst kopieren.
+
+:: 3. Woran ein Skin herankommen darf
+
+::table
+| Darf | Darf nicht |
+| --- | --- |
+| Layouts, Farben und Typografie ändern | Routing oder POST-Verarbeitungslogik ändern |
+| Beliebige Kern-Templates überschreiben | CSRF umgehen |
+| Plugin-Templates überschreiben, damit Plugins dem Look der Site folgen | Voraussetzen, dass ein Plugin sicher installiert ist |
+| Eigenes CSS / JS hinzufügen | Geschäftsdaten in Templates hineinrechnen |
+::end
+
+Skin-Templates sind PHP, das direkt per {code}require{/code} eingebunden wird – {b}das entspricht Site-Code-Berechtigungen{/b}. Drittanbieter-Skins sind genauso vorsichtig zu behandeln wie Drittanbieter-Plugins.
+
+:: 4. Die erste Änderung
+
+Ändere den {code}<header>{/code}-Block in {code}layouts/default.php{/code} und du siehst den Effekt – Speichern und neu laden genügt, kein Cache-Leeren nötig.
+
+Farben stellst du über CSS-Variablen um, nicht Stelle für Stelle:
+
+::code css
+:root {
+    --color-bg: #fbfaf7;
+    --color-bg-secondary: #f3f0e9;
+    --color-text: #23262d;
+    --color-border: #e5e1d8;
+    --color-primary: #2f6b5f;
+}
+::end
+
+Die Variablennamen richten sich nach denen in {code}public/css/style.css{/code} des Kerns ({code}--color-bg{/code} / {code}--color-bg-secondary{/code} / {code}--color-text{/code} /
+{code}--color-border{/code} / {code}--color-primary{/code} usw.; die vollständige Liste steht in {link:assets.md|Statische Ressourcen}). {b}Ändere keine Kern-CSS-Dateien{/b} – die teilen sich alle Skins.
+
+:: 5. Verifizieren
+
+::* Startseite, {code}/login{/code}, {code}/register{/code}, {code}/w/*{/code} (nur wenn Pages installiert ist) und {code}/special/version{/code} je einmal öffnen.
+::* Nach dem Login {code}/dashboard{/code} und {code}/settings{/code} aufrufen – die nutzen das {code}app{/code}-Layout.
+::* {code}/admin{/code} aufrufen – das nutzt das {code}admin-app{/code}-Layout.
+::* Einmal auf dem Handy öffnen; Navigation und Tabellen brechen am ehesten.
+::* Einmal auf Arabisch umschalten und prüfen, ob RTL falsch gespiegelt wird.
+
+:: 6. Erst diese drei Artikel lesen, dann loslegen
+
+::table
+| Was du wissen willst | Wohin |
+| --- | --- |
+| Welche Hooks du in Layouts ansprechen solltest, welche Variablen es gibt | {link:layouts.md|Layouts} |
+| Die Suchreihenfolge beim Überschreiben von Templates | {link:templates.md|Template-Überschreibungen} |
+| Wohin CSS / JS gehören, wie Asset-URLs erzeugt werden | {link:assets.md|Statische Ressourcen} |
+| Die Regeln für Veröffentlichung und Aktivierung | {link:release.md|Veröffentlichung} |
+::end

@@ -1,0 +1,506 @@
+<h1>Hook</h1>
+
+Τα hooks είναι σημεία που ανοίγει σκόπιμα ο πυρήνας, και είναι δύο ειδών: το {code}run{/code} σημαίνει «κάτι συνέβη, ενημέρωσέ με», το {code}filter{/code} σημαίνει «αυτή την τιμή μπορείς να την αλλάξεις ακόμη».
+
+{b}Το αν «περνάει» κάτι – επαλήθευση κωδικού, έλεγχος δύο βημάτων, αξιολόγηση ανάκτησης – το αποφασίζει ακόμη ο πυρήνας{/b}. Ένα plugin δεν μπορεί να απαλλάξει τον χρήστη από την επαλήθευση.
+Όταν θέλεις να αποφασίσεις με βάση την IP, τη συσκευή ή το επίπεδο κινδύνου αν «αυτή η σύνδεση πρέπει να μπλοκαριστεί πρώτα», χρησιμοποίησε τα {code}auth.login.pre{/code} / {code}auth.register.pre{/code}:
+μπορούν μόνο να επιτρέψουν, να απορρίψουν ή να ζητήσουν επιπλέον έλεγχο «άνθρωπος ή μηχανή»· δεν λαμβάνουν τον κωδικό πρόσβασης και δεν μπορούν να παρακάμψουν τον δεύτερο παράγοντα.
+
+:: Οι δύο σημασιολογίες
+
+::table
+|  | Λαμβάνει το callback | Επιστρέφει το callback | Ποιος επηρεάζεται |
+| --- | --- | --- | --- |
+| {code}run{/code} | παραμέτρους συμβάντος | {code}null{/code} / {code}true{/code} συνεχίζει, {code}false{/code} διακόπτει | μόνο τα επόμενα callbacks |
+| {code}filter{/code} | τρέχουσα τιμή + παραμέτρους πλαισίου | {code}null{/code} δεν αλλάζει, άλλες τιμές αντικαθιστούν | το αποτέλεσμα που λαμβάνει ο πυρήνας |
+::end
+
+Τα callbacks του {code}run{/code} {b}μπορούν να επιστρέψουν μόνο {code}null{/code}, {code}true{/code} ή {code}false{/code}{/b}. Άλλες τιμές, όπως πίνακες ή συμβολοσειρές, πετούν
+{code}UnexpectedValueException{/code} και ολόκληρο το αίτημα καταλήγει σε 500 – είναι η πιο συνηθισμένη παγίδα, π.χ. το {code}return $this->log(...){/code} είναι λάθος.
+
+Τα συμβάντα του {code}run{/code} είναι εξ ορισμού διακόψιμα (το πρώτο callback που επιστρέφει {code}false{/code} σταματά όλα τα επόμενα). Σε συμβάντα που δηλώνονται ως {code}abortable: false{/code},
+η επιστροφή {code}false{/code} πετάει κατευθείαν {code}RuntimeException{/code}.
+
+:: Καταγραφή στο manifest
+
+Τρεις τρόποι γραφής, προτεραιότητα εξ ορισμού 10· όσο μικρότερος ο αριθμός, τόσο νωρίτερα τρέχει:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+Μπορείς επίσης να τα καταγράψεις στον κώδικα (μέσα στο {code}boot{/code}):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+Ό,τι μπορεί να εκφραστεί στο manifest δεν χρειάζεται κώδικα: οι καταγραφές στον κώδικα είναι πιο δύσκολο να εντοπιστούν· για τον έλεγχο πρέπει να κοιτάξεις σε δύο σημεία.
+
+:: Αφαίρεση και αντικατάσταση callbacks άλλων
+
+Τα plugins δεν χρειάζεται να αλλάξουν τον κώδικα του άλλου: όποιος φορτώνεται αργότερα μπορεί να αφαιρέσει ό,τι έχει καταγράψει ο άλλος:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+Το {code}remove(){/code} επιστρέφει αν όντως αφαιρέθηκε. Λαμβάνονται υπόψη και τα παλιά ονόματα που καταγράφηκαν με ψευδώνυμα ({code}Hooks::alias(){/code})· δεν χρειάζεται να αφαιρέσεις από δύο σημεία.
+
+Για να αντικαταστήσεις τη συμπεριφορά του πυρήνα, καταγράφεις τη δική σου υλοποίηση στο {code}Hooks::EARLY{/code} και μετά αφαιρείς με {code}remove(){/code} το callback του πυρήνα. Η προέλευση των callbacks του πυρήνα σημειώνεται ως
+{code}core{/code}· με το {code}php bin/nomen hooks{/code} βλέπεις ποιος είναι καταγραμμένος σε κάθε συμβάν.
+
+Σταθερές προτεραιότητας: {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIORITY{/code} (10), {code}Hooks::LATE{/code} (20). Μπορείς να γράψεις και αριθμούς.
+
+:: Έλεγχος πλαισίου μέσα στο callback
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: πόσες φορές ενεργοποιήθηκε στο τρέχον αίτημα, συμπεριλαμβανομένης αυτής που διακόπηκε.
+::* {code}Hooks::doing($event){/code}: αν βρισκόμαστε αυτή τη στιγμή στη στοίβα callbacks αυτού του συμβάντος (χρήσιμο σε ένθετες ενεργοποιήσεις).
+::* {code}Hooks::current(){/code}: το όνομα του συμβάντος που εκτελείται τώρα· εκτός callback επιστρέφει {code}null{/code}.
+
+:: all: ένα hook που βλέπει όλα τα συμβάντα
+
+Για αποσφαλμάτωση, παρακολούθηση και στατιστικά δεν χρειάζεται να καταγράψεις κάθε συμβάν ξεχωριστά:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+Καλείται πριν από κάθε συμβάν και λαμβάνει το όνομα του συμβάντος και τον πίνακα παραμέτρων. {b}Η τιμή επιστροφής αγνοείται πάντα{/b} και δεν μπορεί να διακόψει – για να αλλάξεις τιμές, καταγράφεις κανονικά το συγκεκριμένο συμβάν.
+Το {code}all{/code} δεν ενεργοποιεί ξανά το {code}all{/code}· δεν υπάρχει αναδρομή.
+
+:: Η γραφή του filter
+
+Η πρώτη παράμετρος είναι η τρέχουσα τιμή· οι επόμενες παράμετροι είναι το πλαίσιο:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+Η επιστροφή {code}null{/code} σημαίνει «μην αλλάξεις». Θέλεις «να αλλάξουν πρώτα οι άλλοι και να τελειώσω εγώ»; κάνε το {code}priority{/code} λίγο μεγαλύτερο.
+
+{b}Η τιμή επιστροφής του {code}filter{/code} χρησιμοποιείται ως έχει{/b}. Γι' αυτό, όταν βάζεις συμβολοσειρές σε hooks όπως τα {code}meta.tags{/code} ή το {code}layout.head{/code}, πρέπει να κάνεις μόνος σου escape στις εισροές χρηστών που περιέχουν:
+{code}htmlspecialchars(){/code}.
+
+:: Μερικά συχνά χρησιμοποιούμενα
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: εισαγωγή περιεχομένου στη σελίδα
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+Το {code}auth.notice{/code} εμφανίζεται κάτω από την κεφαλίδα των σελίδων σύνδεσης και εγγραφής και ισχύει και στα δύο μονοπάτια απόδοσης (PHP και Vue)· είναι το πιο βολικό σημείο για να «αναρτήσεις μια ανακοίνωση».
+Το {code}homepage.sections{/code} είναι πίνακας: επιστρέφεις έναν πίνακα με HTML τμήματα και προστίθενται στο κανονικό περιεχόμενο της αρχικής σελίδας.
+
+::: {code}nav.items{/code}: προσθήκη συνδέσμων στη γραμμή πλοήγησης
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+Η διάταξη PHP και το κέλυφος Vue μοιράζονται αυτό το αποτέλεσμα· το προσθέτεις μία φορά και υπάρχει και στα δύο. Το {code}href{/code} πρέπει να είναι εσωτερική διεύθυνση του ιστοτόπου ή πλήρης απόλυτη διεύθυνση.
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: δική σου καταγραφή
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+Για τα callbacks του {code}run{/code}, {b}η απουσία τιμής επιστροφής{/b} ισοδυναμεί με {code}null{/code}· μην γράφεις εκφράσεις άλλες από το {code}return true;{/code}.
+
+::: {code}meta.tags{/code}: προσθήκη meta ετικετών
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+Όσα ξεκινούν με {code}og:{/code} εξάγονται ως {code}property{/code}, τα υπόλοιπα ως {code}name{/code}. Οι τιμές υφίσταται escape μία φορά.
+
+::: {code}oauth.authorize.quick{/code}: παράλειψη της σελίδας επιβεβαίωσης
+
+Είναι ένα hook στρατηγικής προϊόντος· η πρώτη παράμετρος που λαμβάνει είναι {code}null{/code}:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+Η συμβολοσειρά που επιστρέφεις στέλνεται στον συνδεδεμένο φορέα ως παράμετρος {code}spicallogin{/code}· μην βάζεις λοιπόν δεδομένα χρηστών εκεί μέσα. Πρέπει να γράψεις μόνος σου καθαρά τη λογική απόφασης·
+εξ ορισμού το να επιστρέφεις {code}null{/code} είναι το ασφαλέστερο.
+
+Οι ήδη εξουσιοδοτημένες εφαρμογές ανακατευθύνονται κατευθείαν (ο χρήστης έχει πατήσει προηγουμένως «συμφωνώ»)· όσες δεν έχουν εξουσιοδοτηθεί εμφανίζουν πρώτα μια ενδιάμεση σελίδα (animation με τικ) και μετά υποβάλλουν αυτόματα.
+Η ενδιάμεση σελίδα δεν περιέχει {code}spicallogin{/code}, ώστε ο συνδεδεμένος φορέας να μην ξαναεμφανίσει υπόδειξη.
+
+::: {code}oauth.authorize.quick.settings{/code}: η είσοδος ρυθμίσεων της ενδιάμεσης σελίδας
+
+Στην ενδιάμεση σελίδα υπάρχει η φράση «μπορείτε να απενεργοποιήσετε τη γρήγορη σύνδεση ανά πάσα στιγμή από τις ρυθμίσεις»· αυτό το hook καθορίζει πού οδηγεί ο σύνδεσμος:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+Ενεργοποιείται μόνο όταν το {code}oauth.authorize.quick{/code} έχει επιτρέψει τη γρήγορη σύνδεση και πρόκειται να αποδοθεί η ενδιάμεση σελίδα. Ο πυρήνας δεν έχει σκληροκωδικοποιημένη τη διεύθυνση σελίδας ρυθμίσεων κανενός plugin.
+
+::: {code}oauth.scopes{/code}: το plugin προσθέτει τα δικά του scopes
+
+Επιστρέφεις τον πλήρη πίνακα «scope => περιγραφή στη σελίδα εξουσιοδότησης». Ο πυρήνας περιλαμβάνει ενσωματωμένα τα {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} /
+{code}bot.keys{/code}· το plugin προσθέτει απλώς τα δικά του στοιχεία. Η σελίδα εξουσιοδότησης, η καταγραφή εφαρμογών και το έγγραφο ανακάλυψης OIDC τα διαβάζουν από κοινού:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+Το scope καθορίζει μόνο το «αν μπορείς να το λάβεις»· τα δεδομένα πρέπει να τα προσθέσεις μόνος σου στα {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) ή στα {code}oidc.claims{/code} (id_token).
+Η εφαρμογή πρέπει επίσης να τσεκάρει αυτό το scope κατά την καταγραφή της, αλλιώς θα απορρίπτεται στα αιτήματα εξουσιοδότησης.
+
+:: Έλεγχος κινδύνου σύνδεσης / εγγραφής: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+Αυτά τα δύο είναι hooks «μπλοκαρίσματος»· επιστρέφουν έναν πίνακα:
+
+::table
+| Κλειδί | Περιγραφή |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (επιτρέπεται), {code}block{/code} (απόρριψη), {code}challenge{/code} (ζητείται έλεγχος «άνθρωπος ή μηχανή»), {code}degraded{/code} (η εξαρτώμενη υπηρεσία δεν είναι διαθέσιμη) |
+| {code}message{/code} | το τελικό κείμενο που εμφανίζεται στον χρήστη· αν είναι κενό, ο πυρήνας χρησιμοποιεί το ενσωματωμένο εφεδρικό κείμενο |
+| {code}payload{/code} | περιλαμβάνεται μόνο στις αποτυχημένες AJAX απαντήσεις, για να το διαχειριστεί το ίδιο το frontend (π.χ. να ενεργοποιήσει απόδειξη εργασίας) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+Το {code}auth.login.pre{/code} καλύπτει τη σύνδεση με κωδικό πρόσβασης, με κωδικό μέσω email και μέσω τρίτων· το {code}auth.register.pre{/code} καλύπτει τη σελίδα εγγραφής του πυρήνα και την πρώτη δημιουργία λογαριασμού μέσω τρίτων.
+Το {code}context{/code} περιέχει {code}identifier{/code}, {code}accounts{/code} (μόνο {code}id{/code} / {code}username{/code} / {code}email{/code}), {code}ip{/code} και {code}user_agent{/code} – {b}όχι κωδικό πρόσβασης{/b}.
+Η επιστροφή {code}challenge{/code} θα κάνει αυτό το πρόγραμμα-πελάτη να ζητά εικόνα CAPTCHA στην επόμενη προσπάθειά του.
+
+Όταν η υπηρεσία ελέγχου κινδύνου δεν είναι διαθέσιμη, διάλεξε ρητά μια στρατηγική: επιστρέψε {code}allow{/code} (επίτρεψε) ή {code}degraded{/code} (απόρριψη με υπόδειξη ότι η υπηρεσία δεν είναι διαθέσιμη).
+Μην αφήσεις exceptions να βγουν έξω από το hook – αυτό θα ρίξει τη σύνδεση όλων σε 500.
+
+Για να καταγράφεις τις αποτυχημένες προσπάθειες και να αναφέρεις το αποτέλεσμα του ελέγχου κινδύνου, χρησιμοποίησε το {code}auth.login.failed{/code} ({code}message, userId, context{/code}).
+Για επιτυχημένη σύνδεση χρησιμοποίησε το {code}user.login.succeeded{/code}, για επιτυχημένη εγγραφή το {code}user.registered{/code}.
+
+Το {code}auth.page{/code} ({code}page, context{/code}) ενεργοποιείται πριν από την απόδοση των σελίδων σύνδεσης, εγγραφής και προσωρινών κλειδιών· κατάλληλο για cookies συσκευής ή για να προετοιμάσεις την κατάσταση πρόκλησης (challenge).
+Τρέχει μόνο όταν αυτές οι σελίδες όντως αποδίδονται, όχι σε κάθε αίτημα.
+
+:: Φραγή στις ροές κωδικού / ανάκτησης: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+Αυτά τα τρία hooks χρησιμοποιούν την ίδια δομή απόφασης με τον έλεγχο κινδύνου σύνδεσης, αλλά {b}δεν έχουν {code}challenge{/code}{/b} – οι ροές κωδικού και ανάκτησης δεν έχουν είσοδο ελέγχου «άνθρωπος ή μηχανή».
+Το {code}decision{/code} μπορεί να είναι μόνο {code}allow{/code} (επίτρεψε), {code}block{/code} (ακύρωσε αυτή την ενέργεια) ή {code}degraded{/code} (η εξαρτώμενη υπηρεσία δεν είναι διαθέσιμη),
+το {code}message{/code} είναι το τελικό κείμενο και το {code}payload{/code} περιλαμβάνεται μόνο στις αποτυχημένες AJAX απαντήσεις.
+
+{code}user.password.change.pre{/code} ενεργοποιείται πριν εγγραφεί ο νέος κωδικός ως νέο hash· καλύπτει τέσσερις εισόδους, που διακρίνονται μέσω του {code}context.source{/code}:
+{code}settings{/code} (αλλαγή κωδικού στη σελίδα ρυθμίσεων), {code}recovery{/code} (αλλαγή κωδικού στη ροή ανάκτησης), {code}email_code{/code} (επαναφορά με κωδικό μέσω email),
+{code}admin{/code} (επαναφορά από διαχειριστή, με επιπλέον {code}admin_id{/code} / {code}admin_username{/code}).
+Το {code}context.new_password{/code} είναι ο {b}νέος κωδικός σε καθαρό κείμενο{/b}· κατάλληλο για σύγκριση με αδύναμους κωδικούς ή βάσεις δεδομένων διαρροών. Πρόσεξε μόνος σου να μην τον γράφεις στα αρχεία καταγραφής.
+
+Οι έλεγχοι του πυρήνα για το μήκος, την επιβεβαίωση κωδικού και τον παλιό κωδικό έχουν ήδη ολοκληρωθεί πριν από αυτό· το plugin φράζει την περίπτωση «ο έλεγχος πέρασε, αλλά η πολιτική δεν το επιτρέπει».
+
+{code}recovery.submit.pre{/code} ενεργοποιείται πριν γραφεί στη βάση το αίτημα ανάκτησης και σταλούν οι ειδοποιήσεις· το {code}context{/code} περιέχει {code}user_id{/code}, {code}username{/code},
+{code}account_email{/code}, {code}contact_email{/code}, {code}description{/code}, {code}birth_match{/code} / {code}gender_match{/code},
+{code}attachments{/code}, {code}ip{/code} και {code}user_agent{/code}. Αν φραχτεί, επιστρέφει στη σελίδα του αιτήματος με τα συμπληρωμένα στοιχεία διατηρημένα και δεν δημιουργείται δελτίο.
+
+{code}recovery.review.pre{/code} ενεργοποιείται πριν ο διαχειριστής εγκρίνει, απορρίψει ή ξαναστείλει τον σύνδεσμο ανάκτησης· το {code}context.action{/code} είναι
+{code}approve{/code} / {code}reject{/code} / {code}resend{/code}. Επιπλέον δίνονται {code}request{/code} (η γραμμή του δελτίου), {code}user{/code} (η γραμμή του λογαριασμού),
+{code}admin_id{/code}, {code}admin_username{/code} και {code}note{/code}. Κατάλληλο για πολιτικές ιστοτόπου όπως «τα δελτία υψηλού κινδύνου πρέπει να ελέγχονται από δύο άτομα».
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: Έλεγχος «άνθρωπος ή μηχανή»: {code}auth.human_check{/code}
+
+Αν ο ιστότοπος θέλει να αντικαταστήσει το αριθμητικό CAPTCHA του πυρήνα με λύσεις όπως PoW ή προκλήσεις τρίτων, χρησιμοποίησε αυτό το filter:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: αν χρειάζεται CAPTCHA αυτή τη φορά· με {code}false{/code} η σελίδα δεν εμφανίζει πεδίο εισαγωγής.
+::* {code}verified{/code}: το plugin έχει ήδη ολοκληρώσει τον έλεγχο «άνθρωπος ή μηχανή»· με {code}true{/code} ο πυρήνας δεν επαληθεύει ξανά το CAPTCHA.
+::* Το {code}context.page{/code} είναι {code}login{/code} / {code}register{/code}· το {code}context.stage{/code} είναι {code}render{/code} (απόδοση σελίδας) / {code}verify{/code} (κατά την υποβολή).
+::* Η προεπιλεγμένη τιμή είναι η αρχική συμπεριφορά του πυρήνα: στη σύνδεση αποφασίζει η συχνότητα ανά IP, στην εγγραφή ζητείται πάντα. Μη-πίνακες ή exceptions αντιμετωπίζονται ως η προεπιλεγμένη τιμή.
+
+:: SEO και κεφαλίδες απόκρισης
+
+::: {code}meta.robots{/code}: έλεγχος του noindex
+
+Επιστρέφεις έναν πίνακα οδηγιών. Η διάταξη του πίνακα ελέγχου είναι εξ ορισμού ήδη {code}noindex, nofollow{/code}· για τις άλλες σελίδες μπορείς να αποφασίσεις με βάση τη διαδρομή:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+Οι οδηγίες συνενώνονται σε {code}<meta name="robots" content="noindex, nofollow">{/code}· ένας κενός πίνακας σημαίνει ότι αυτή η γραμμή δεν εξάγεται.
+Το {code}meta.tags{/code} μπορεί επίσης να αλλάξει το {code}robots{/code}, αλλά το {code}meta.robots{/code} είναι πιο σαφές· για αποφάσεις με βάση τη διαδρομή προτίμησέ το.
+
+::: {code}http.headers{/code}: κεφαλίδες απόκρισης όπως CSP, HSTS
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+Το {code}kind{/code} είναι {code}view{/code} / {code}json{/code} / {code}redirect{/code}. Ένας πίνακας τιμών στέλνεται ως πολλές κεφαλίδες με το ίδιο όνομα· οι αλλαγές γραμμής σε ονόματα και τιμές κεφαλίδων αφαιρούνται.
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): πριν από την εξαγωγή ολόκληρου του HTML της σελίδας· κατάλληλο για ένεση σεναρίων ανάλυσης ή για ομοιόμορφες αλλαγές συνδέσμων.
+::* {code}robots.txt{/code} ({code}body{/code}): επιστρέφεις το πλήρες σώμα· μπορείς να προσθέσεις {code}Disallow{/code}.
+::* {code}sitemap.xml{/code} ({code}xml{/code}): επιστρέφεις πλήρες XML.
+
+:: Κύκλος ζωής αιτήματος
+
+Αυτά τα hooks δεν αφορούν συγκεκριμένες λειτουργίες· δίνουν τα σημεία επαφής του {b}ίδιου του αιτήματος{/b}:
+
+::table
+| Hook | Τύπος | Παράμετροι | Χρήση |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | πριν από την αντιστοίχιση δρομολόγησης· η επιστροφή {code}false{/code} σημαίνει ότι έχεις ήδη εξάγει απόκριση και δεν γίνεται άλλη αντιστοίχιση |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | δεν ταιριάζει καμία δρομολόγηση, πριν από το ομοιόμορφο 404· η επιστροφή {code}false{/code} σημαίνει ότι το διαχειρίστηκες εσύ |
+| {code}api.request{/code} | filter | {code}params{/code} | μετά τη συγχώνευση των παραμέτρων του {code}/nomen-api{/code}, πριν από την επικύρωση· μπορούν να αλλάξουν παράμετροι |
+| {code}api.response{/code} | filter | {code}data{/code} | πριν από την κωδικοποίηση κανονικών απαντήσεων του {code}/nomen-api{/code} |
+::end
+
+Το {code}request.before{/code} είναι κατάλληλο για σελίδες συντήρησης, φραγή IP και ανακατευθύνσεις ολόκληρου του ιστοτόπου· το {code}route.not_found{/code} για προσαρμοσμένους μόνιμους συνδέσμους και ανακατευθύνσεις παλιών διευθύνσεων.
+Όταν και τα δύο επιστρέφουν {code}false{/code}, {b}πρέπει να στείλεις μόνος σου την απόκριση{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} – όλα επιτρέπονται),
+αλλιώς ο επισκέπτης θα δει ένα κενό 200.
+
+:: Ειδοποιήσεις αλλαγών λογαριασμού
+
+{code}user.password.changed{/code} ({code}userId, source{/code}), {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code}),
+{code}user.profile.changed{/code} ({code}userId, profile, before{/code}), {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code}) και
+{code}user.deleted{/code} ({code}userId, username, email{/code}) ενεργοποιούνται μετά την επιτυχία της αντίστοιχης ενέργειας. Το {code}source{/code} είναι {code}settings{/code} / {code}recovery{/code} /
+{code}email_code{/code}· χρησιμοποίησέ το όταν θέλεις να διακρίνεις την προέλευση της αλλαγής κωδικού. Το hook του avatar δίνει το όνομα αρχείου χωρίς το πρόθεμα {code}/assets/avatars/{/code}.
+Αυτά τα hooks τρέχουν μετά την εγγραφή στη βάση δεδομένων· αυτό της διαγραφής λογαριασμού τρέχει πριν από αυτήν.
+
+:: Τα δικά σου hooks
+
+Μπορείς επίσης να προσφέρεις δικά σου hooks, στα οποία συνδέονται άλλα plugins. Δήλωσέ τα πρώτα στο {code}plugin.json{/code}:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+Μια συμβολοσειρά ως τιμή είναι μια σύντομη περιγραφή· ένα αντικείμενο μπορεί να περιέχει {code}type{/code} ({code}run{/code} / {code}filter{/code}), {code}args{/code} και {code}since{/code}.
+
+Κανόνες:
+
+::* Τα ονόματα hooks πρέπει να ξεκινούν με το slug του plugin και μια τελεία ({code}bookmarks.{/code})· για μη συμμορφούμενα ονόματα ο πυρήνας καταγράφει μια εγγραφή στο ημερολόγιο και τα παραλείπει.
+::* Η δήλωση απλώς καταγράφει· η πραγματική ενεργοποίηση γίνεται και πάλι με {code}Hooks::run(){/code} / {code}Hooks::filter(){/code}:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* Μπορείς επίσης να τα καταγράψεις με κώδικα μέσα στο {code}boot{/code}· το αποτέλεσμα είναι το ίδιο:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* Άλλα plugins τα εγγράφονται όπως τα κανονικά hooks – είτε στο manifest κάτω από το {code}hooks{/code} είτε μέσα στο {code}boot{/code}.
+::* Το {code}php bin/nomen hooks{/code} παραθέτει τον κατάλογο hooks του πυρήνα (τύποι, παράμετροι), τους ακροατές {b}κατά τον χρόνο εκτέλεσης{/b}, ποια hooks έχουν δηλώσει τα plugins και
+   ποια έχουν παρωχθεί· το {code}php bin/nomen hooks bookmarks.saved{/code} δείχνει τον τύπο, τις παραμέτρους και τους ακροατές ενός μεμονωμένου hook.
+   Ο κατάλογος του πυρήνα παρέχεται από το {code}src/HookCatalog.php{/code}· το docgen τον δημιουργεί από το {code}hooks.json{/code} και το CI ελέγχει αν είναι παρωχημένος.
+
+::: Μετονομασία και παρώχθηση: {code}Hooks::alias(){/code}
+
+Όταν πρέπει να αλλάξει ένα όνομα hook, μην διαγράψεις απλώς το παλιό όνομα – τα παλιά plugins θα χάσουν σιωπηλά την ισχύ τους. Πρόσθεσε ένα ψευδώνυμο:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+Ισχύουν και οι δύο κατευθύνσεις: όταν ενεργοποιείται το νέο όνομα, τρέχουν και οι παλιοί ακροατές· όταν ενεργοποιείται το παλιό όνομα, τρέχουν και οι νέοι ακροατές. Η πρώτη χρήση του παλιού ονόματος
+γράφει μια υπόδειξη παρώχθησης στο {code}error_log{/code}. {b}Οι παράμετροι πρέπει να παραμείνουν συμβατές{/b}· ένα ψευδώνυμο αλλάζει μόνο το όνομα, όχι τη σειρά ή τη σημασία των παραμέτρων.
+
+:: Όλα τα hooks
+
+Η πλήρης λίστα ομαδοποιημένη ανά τομέα (τύποι, παράμετροι, χρονική στιγμή, αρχείο ενεργοποίησης) βρίσκεται στο {link:../hooks/index.md|Αναφορά hooks}. Είναι παραγόμενη·
+αν ο κώδικας αφαιρέσει ένα hook χωρίς να ακολουθήσει η τεκμηρίωση, το CI θα αναφέρει σφάλμα.
+
+:: Αποσφαλμάτωση
+
+Πρώτα επιβεβαίωσε ότι το plugin έχει φορτωθεί:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+Έπειτα δες αν το hook καταγράφηκε. Ο πιο γρήγορος τρόπος είναι να γράψεις προσωρινά στην πρώτη γραμμή του callback σου:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+Το {code}error_log{/code} γράφει στο ημερολόγιο σφαλμάτων του διακομιστή και δεν εμφανίζεται στη σελίδα. Θυμήσου να το αφαιρέσεις μετά την αποσφαλμάτωση.
+
+Αν ένα hook δεν ισχύει σε σελίδες που αποδίδονται με Vue, ξεκαθάρισε πρώτα ποιο είναι το μονοπάτι απόδοσης: το {code}auth.notice{/code} τρέχει και στα δύο μονοπάτια,
+η ομάδα {code}admin.*{/code} επηρεάζει μόνο τα δεδομένα που επιστρέφει το {code}/api/admin/*{/code}. Η προσωρινή μνήμη ή η κατάσταση του frontend στη σελίδα μπορεί να σε κάνει να το δεις ως μη ενεργό.

@@ -1,0 +1,190 @@
+<h1>Διάταξη</h1>
+
+Η διάταξη είναι το εξωτερικό περίβλημα της σελίδας: {code}<html>{/code}, head, κεφαλίδα, υποσέλιδο, σκριπτ. Το πρότυπο του πυρήνα ασχολείται μόνο με το περιεχόμενο· η {code}Response::view(){/code} μετατρέπει
+το περιεχόμενο σε συμβολοσειρά, την τοποθετεί στο {code}$content{/code} και στη συνέχεια κάνει {code}require{/code} τη διάταξη.
+
+Οι τρεις διατάξεις έχουν διαφορετικές αρμοδιότητες και διαφορετική δομή:
+
+::table
+| Διάταξη | Χαρακτηριστικά |
+| --- | --- |
+| {code}default{/code} | Πλήρης έξοδος PHP: η πλοήγηση της κεφαλίδας, το υποσέλιδο, το συρτάρι κινητού και τα σκριπτ είναι όλα εδώ |
+| {code}app{/code} | Μόνο το σημείο προσάρτησης και οι πόροι· το περίβλημα της διεπαφής το αποδίδουν τα στοιχεία του frontend |
+| {code}admin-app{/code} | Όπως παραπάνω, για την περιοχή διαχείρισης |
+::end
+
+:: Η προεπιλεγμένη διάταξη
+
+Η δομή της έκδοσης-σκελετού ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: Οι τέσσερις γραμμές που δεν πρέπει να λείπουν
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* Η {code}layout.head{/code} αναλαμβάνει να εξάγει τα meta generator / έκδοση / εμφάνιση / γλώσσα του πυρήνα, καθώς και το περιεχόμενο head των προσθέτων. Αν λείψουν, χάνονται και οι ετικέτες.
+::* Τα {code}body.start{/code} / {code}body.end{/code} είναι τα σημεία όπου τα πρόσθετα προσθέτουν σκριπτ και επικαλύψεις.
+::* Η τρίτη παράμετρος είναι το όνομα της διάταξης ({code}default{/code} / {code}app{/code} / {code}admin{/code})· από αυτή διακρίνουν τα πρόσθετα: «Αυτό το προσθέτω μόνο στη διάταξη app».
+
+Η {code}Csrf::field(){/code} εξάγει ένα καθολικό κρυφό πεδίο CSRF· από αυτό παίρνουν τα σκριπτ του frontend το token. {b}Μην το παραλείψετε.{/b}
+
+::: Ποια μεταβλητές υπάρχουν
+
+::table
+| Μεταβλητή | Επεξήγηση |
+| --- | --- |
+| {code}$content{/code} | Το περιεχόμενο της σελίδας, πρέπει να εξάγεται |
+| {code}$title{/code} | Ο τίτλος της σελίδας, μπορεί να μην έχει οριστεί |
+| {code}$extraCss{/code} | Πίνακας με επιπλέον διευθύνσεις στυλ, μπορεί να μην υπάρχει |
+| {code}$extraJs{/code} | Επιπλέον διευθύνσεις σκριπτ, μπορεί να μην υπάρχουν |
+::end
+
+Η σύνθεση του {code}$title{/code} είναι ίδια με τον πυρήνα:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: Πλοήγηση
+
+Τα στοιχεία πλοήγησης τα δίνει η {code}Nav::items($userId){/code}· προσθέτουν σε αυτά τόσο ο πυρήνας όσο και τα πρόσθετα, γι' αυτό μην τα γράφετε σταθερά στη διάταξη:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+Κάθε στοιχείο έχει {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code}. Το {code}key{/code} χρησιμεύει για ειδική επεξεργασία (π.χ. το {code}notifications{/code} παίρνει αριθμό μη αναγνωσμένων).
+
+::: Υποσέλιδο
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+Ψάχνει πρώτα το {code}config/footer.php{/code} (αυτό που αλλάζει ο ίδιος ο ιδιοκτήτης του ιστοτόπου)· αν δεν υπάρχει, χρησιμοποιεί το {code}partials/footer.php{/code} της τρέχουσας εμφάνισης.
+Άρα {b}η εμφάνιση πρέπει να περιλαμβάνει ένα {code}partials/footer.php{/code}{/b}· διαφορετικά το υποσέλιδο μένει κενό όταν ο ιδιοκτήτης δεν έχει ρυθμίσει τίποτα.
+
+Μεταβλητές διαθέσιμες μέσα στο μερικό: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}.
+
+::: Γλώσσα και RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+Οι γλώσσες RTL πρέπει να φορτώνουν τα κατοπτρικά στυλ:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+Ο επιλογέας γλώσσας εμφανίζεται μόνο όταν επιτρέπεται η εναλλαγή:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: Συρτάρι κινητού
+
+Το {code}_mobile_menu{/code} είναι μερικό του πυρήνα και η εμφάνιση μπορεί να το παρακάμψει. Χρήση:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+Αν δεν θέλετε συρτάρι, απλώς μην το εξάγετε καθόλου· κανένα άλλο σημείο του πυρήνα δεν εξαρτάται από αυτό.
+
+::: Εναλλαγή θέματος
+
+Στο {code}app.js{/code} του πυρήνα υπάρχει η {code}toggleTheme(){/code}· αρκεί ένα κουμπί στη διάταξη για να τη χρησιμοποιήσετε:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+Μην αφήνετε την πρώτη οθόνη να τρεμοπαίζει: ορίστε το {code}data-theme{/code} με ενσωματωμένο σκριπτ πριν από το CSS (τόσο ο σκελετός όσο και η επίσημη εμφάνιση έχουν αυτό το απόσπασμα· αντιγράψτε το ως έχει).
+
+:: Οι διατάξεις app / admin-app
+
+Αυτές οι δύο εξάγουν μόνο τον σκελετό του εγγράφου και τους πόρους· τη διεπαφή την αποδίδει το frontend:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* Η {code}ViteAssets::entry(){/code} αναλαμβάνει να βρίσκει τα σωστά ονόματα αρχείων με hash από τα προϊόντα της μεταγλώττισης· μην γράφετε με το χέρι το {code}/assets/dist/app-xxxx.js{/code}.
+::* Η έκδοση διαχείρισης αλλάζει σε {code}src/entries/admin.js{/code} και προσθέτει το {code}admin.css{/code} στο head.
+::* Αυτές οι δύο σελίδες {b}δεν{/b} πρέπει να εξάγουν κεφαλίδα και υποσέλιδο PHP· τα στοιχεία Vue τα σχεδιάζουν μόνα τους· η διπλή πλοήγηση στοιβάζεται σε δύο επίπεδα.
+::* Προσθέστε {code}<meta name="robots" content="noindex">{/code}· οι σελίδες μετά τη σύνδεση δεν θα έπρεπε να ευρετηριάζονται.
+
+:: Λίστα ελέγχου
+
+::* [ ] Υπάρχουν και οι τρεις διατάξεις
+::* [ ] Έχουν κληθεί και τα τρία hooks {code}layout.*{/code} και η τρίτη παράμετρος είναι σωστή
+::* [ ] Το {code}$content{/code} εξάγεται
+::* [ ] Η {code}Csrf::field(){/code} είναι πριν από το {code}</body>{/code}
+::* [ ] Έχει κληθεί η {code}Footer::render(){/code} και υπάρχει το {code}partials/footer.php{/code}
+::* [ ] Και τα {code}Plugins::styles(){/code} / {code}scripts(){/code} επαναλαμβάνονται και εξάγονται (έτσι φορτώνονται οι πόροι των προσθέτων)
+::* [ ] Τα στυλ RTL έχουν συνδεθεί
+::* [ ] Η πλοήγηση στο κινητό δεν στριμώχνεται σε ένα σημείο

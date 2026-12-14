@@ -1,0 +1,476 @@
+<h1>الخطافات</h1>
+
+الخطافات هي فتحات يفتحها النواة عمدًا، بنوعين: {code}run{/code} يعني «حدث شيء، أبلغ عنه»، و{code}filter{/code} يعني «هذه القيمة ما زال بإمكانك تغييرها».
+
+{b}مصادقة كلمة المرور والتحقق بخطوتين ومراجعة الاسترداد — هذه القرارات «هل يُسمح بالمرور» ما تزال يقررها النواة{/b}، ولا يمكن للإضافة أن تتجاوز التحقق عن المستخدم.
+عندما تريد أن تقرر حسب عنوان IP والجهاز ودرجة المخاطر «هل يجب اعتراض محاولة الدخول هذه أولًا»، استخدم {code}auth.login.pre{/code} / {code}auth.register.pre{/code}:
+هما لا يستطيعان إلا السماح أو الرفض أو طلب تحقق إنساني-آلي إضافي؛ لا يحصلان على كلمة المرور، ولا يمكنهما تجاوز العامل الثاني.
+
+:: دلالتان
+
+::table
+|  | ما يحصل عليه الاستدعاء | ما يعيده الاستدعاء | من يتأثر |
+| --- | --- | --- | --- |
+| {code}run{/code} | معاملات الحدث | {code}null{/code} / {code}true{/code} المتابعة، {code}false{/code} الاعتراض | فقط الاستدعاءات اللاحقة |
+| {code}filter{/code} | القيمة الحالية + معاملات السياق | {code}null{/code} عدم التغيير، أي قيمة أخرى تحل محل | النتيجة التي يحصل عليها النواة |
+::end
+
+استدعاء {code}run{/code} {b}لا يمكنه إلا إعادة {code}null{/code} أو {code}true{/code} أو {code}false{/code}{/b}. أي قيمة أخرى مثل مصفوفة أو سلسلة ستُحدث {code}UnexpectedValueException{/code} وسيرجع الطلب بالكامل 500 — هذه أسهل حفرة تقع فيها، وكتابة {code}return $this->log(...){/code} خطأ.
+
+أحداث {code}run{/code} قابلة للاعتراض افتراضيًا (أول استدعاء يعيد {code}false{/code} يوقف كل الاستدعاءات اللاحقة). في الأحداث المُعلنة بـ {code}abortable: false{/code}، إعادة {code}false{/code} ستُحدث {code}RuntimeException{/code} مباشرة.
+
+:: التسجيل في البيان
+
+ثلاث طرق للكتابة، الأولوية الافتراضية 10، وكلما صغُر الرقم تشغَّل أولًا:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+يمكن أيضًا كتابتها في الكود (داخل {code}boot{/code}):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+ما يمكن التعبير عنه في البيان لا تكتبه كودًا: التسجيل في الكود أصعب اكتشافًا، وعند التحري عليك فحص موضعين.
+
+:: إزالة أو استبدال استدعاءات الآخرين
+
+لا تحتاج الإضافات إلى تعديل كود بعضها: من يُحمَّل لاحقًا يستطيع إزالة ما علَّقه الآخر:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+تعيد {code}remove(){/code} ما إذا أُزيل فعلًا. الأسماء القديمة المسجلة عبر الأسماء المستعارة ({code}Hooks::alias(){/code}) تُحسب معًا، فلا تحتاج إلى إزالتها من الموضعين.
+
+استبدال سلوك النواة يكون بتعليق تنفيذك الخاص على {code}Hooks::EARLY{/code} ثم إزالة استدعاء النواة بـ {code}remove(){/code}. مصدر استدعاء النواة يُوسَم بـ {code}core{/code}، و{code}php bin/nomen hooks{/code} يريك من الموجود على كل حدث.
+
+ثوابت الأولوية: {code}Hooks::EARLY{/code} (5) و{code}Hooks::DEFAULT_PRIORITY{/code} (10) و{code}Hooks::LATE{/code} (20). يمكنك كتابة الأرقام مباشرة أيضًا.
+
+:: التحقق من السياق داخل الاستدعاء
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: عدد مرات الإطلاق في الطلب الحالي، بما فيها المحاولة المُعترَضة.
+::* {code}Hooks::doing($event){/code}: هل نحن داخل مكدس استدعاءات هذا الحدث الآن (مفيد عند الإطلاق المتداخل).
+::* {code}Hooks::current(){/code}: اسم الحدث المنفَّذ حاليًا؛ خارج الاستدعاء يُرجع {code}null{/code}.
+
+:: all: خطاف يرى كل الأحداث
+
+عند تصحيح الأخطاء أو التقييم أو الإحصاء لا تحتاج إلى التعليق على كل حدث على حدة:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+يُستدعى قبل إطلاق كل حدث، ويحصل على اسم الحدث ومصفوفة المعاملات. {b}قيمة الإرجاع تُهمَل دائمًا{/b}، ولا يمكنه الاعتراض — لتغيير قيمة ما زال عليك التعليق على حدث محدد.
+{code}all{/code} نفسه لن يُطلق {code}all{/code} مجددًا، فلا يحدث تكرار استدعاء.
+
+:: طريقة كتابة filter
+
+المعامل الأول هو القيمة الحالية، والمعاملات التالية هي السياق:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+إعادة {code}null{/code} تعني عدم التغيير. إذا أردت «أن يعدِّل الآخرون أولًا وأختم أنا أخيرًا» فاكتب {code}priority{/code} أكبر.
+
+{b}قيمة إرجاع {code}filter{/code} تُستخدم كما هي{/b}، لذا عندما تضع سلاسل في خطافات مثل {code}meta.tags{/code} أو {code}layout.head{/code}، يجب تهريب مدخلات المستخدم داخلها بنفسك: {code}htmlspecialchars(){/code}.
+
+:: بعض الاستخدامات الشائعة
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: إضافة محتوى إلى الصفحة
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} يقع أسفل رأس صفحتي الدخول والتسجيل، ويعمل في مساري العرض PHP و Vue معًا، وهو أسهل موضع «لتعليق إعلان». {code}homepage.sections{/code} مصفوفة: يُرجع مصفوفة مقاطع HTML تُلحق بنص الصفحة الرئيسية الافتراضية.
+
+::: {code}nav.items{/code}: إضافة روابط إلى التنقل
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+تخطيط PHP وواجهة Vue يتشاركان هذه النتيجة، فأضفها مرة واحدة فتظهر في الاثنين. يجب أن يكون {code}href{/code} عنوانًا داخل الموقع أو عنوانًا مطلقًا كاملًا.
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: تسجيل نسختك الخاصة
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+استدعاء {code}run{/code} الذي {b}لا يُرجع قيمة{/b} يُرجع {code}null{/code}؛ فلا تكتب تعبيرًا غير {code}return true;{/code}.
+
+::: {code}meta.tags{/code}: إضافة وسوم meta
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+المفاتيح التي تبدأ بـ {code}og:{/code} تُخرج بصفتها {code}property{/code}، والباقي بصفتها {code}name{/code}. القيم تُهرب مرة واحدة.
+
+::: {code}oauth.authorize.quick{/code}: تَجاوز صفحة التأكيد
+
+هذا خطاف استراتيجية منتج، وأول معامل يحصل عليه هو {code}null{/code}:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+السلسلة المُعادة ستُرسل إلى الطرف المتصل بوصفها معامل {code}spicallogin{/code}، فلا تضع فيها معلومات المستخدم. يجب أن تكتب منطق القرار بنفسك بوضوح، وإعادة {code}null{/code} افتراضيًا هي الأسلم.
+
+التطبيقات المصرَّح لها سابقًا تُعاد توجيهها مباشرة (المستخدم نقر الموافقة من قبل)؛ أما غير المصرَّح لها فتعرض صفحة وسيطة (رسوم علامة الصح) ثم تُرسل توتوماتيكيًا، والصفحة الوسيطة لا تحمل {code}spicallogin{/code} حتى لا يُظهر الطرف المتصل تنبيهًا آخر.
+
+::: {code}oauth.authorize.quick.settings{/code}: مدخل الإعدادات في الصفحة الوسيطة
+
+على الصفحة الوسيطة جملة «يمكنك إيقاف الدخول السريع من الإعدادات في أي وقت»، وهذا الخطاف يحدد إلى أين يشير الرابط:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+يُطلق فقط عندما يسمح {code}oauth.authorize.quick{/code} بالدخول السريع ويُطلَب عرض الصفحة الوسيطة. لا تُثبَّت في النواة عناوين صفحات إعدادات أي إضافة.
+
+::: {code}oauth.scopes{/code}: الإضافة تُضيف scope خاصًا بها
+
+يُرجع جدولًا كاملًا من «scope => وصف صفحة التفويض». النواة مدمج فيها {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} / {code}bot.keys{/code}، والإضافة تضيف مدخلاتها فقط؛ صفحة التفويض وبيانات التطبيقات ووثيقة اكتشاف OIDC ستقرأها جميعًا:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+scope مسؤول فقط عن «هل يمكن الحصول عليه»؛ أما البيانات فعليك إضافتها بنفسك في {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) أو {code}oidc.claims{/code} (id_token). كما يجب أن يُحدَّد هذا scope في تسجيل التطبيق، وإلا فسيُهمَل في طلب التفويض.
+
+:: التحكم في مخاطر الدخول / التسجيل: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+هذان خطافان «ياعترضان»، ويعيدان مصفوفة:
+
+::table
+| المفتاح | الوصف |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (سماح) أو {code}block{/code} (رفض) أو {code}challenge{/code} (طلب تحقق إنساني-آلي) أو {code}degraded{/code} (الخدمة المعتمدة غير متاحة) |
+| {code}message{/code} | نص جاهز يُعرض للمستخدم؛ عند تركه فارغًا تستخدم النواة نصها الاحتياطي المدمج |
+| {code}payload{/code} | يُدمج فقط في استجابة AJAX الفاشلة، لتتعامل معه الواجهة الأمامية بنفسها (مثل إطلاق إثبات العمل) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} يغطي كلمة المرور ورمز التحقق عبر البريد والطرف الثالث؛ و{code}auth.register.pre{/code} يغطي صفحة التسجيل الأساسية وأول إنشاء حساب عبر طرف ثالث.
+{code}context{/code} يحمل {code}identifier{/code} و{code}accounts{/code} (فقط {code}id{/code} / {code}username{/code} / {code}email{/code}) و{code}ip{/code} و{code}user_agent{/code}، {b}بلا كلمة مرور{/b}. إعادة {code}challenge{/code} تجعل محاولة هذا العميل التالية تتطلب رمز تحقق صوري.
+
+عندما تكون خدمة التحكم بالمخاطر نفسها غير متاحة، اختر استراتيجية بوضوح: أعد {code}allow{/code} (سماح) أو {code}degraded{/code} (رفض مع تنبيه بأن الخدمة غير متاحة). لا تدع الاستثناء يتسرب خارج الخطاف — فهذا سيحول دخول الجميع إلى 500.
+
+لتسجيل عدد المحاولات الفاشلة أو الإبلاغ عن نتيجة التحكم بالمخاطر، استخدم {code}auth.login.failed{/code} ({code}message, userId, context{/code}). للدخول الناجح استخدم {code}user.login.succeeded{/code}، وللتسجيل الناجح {code}user.registered{/code}.
+
+{code}auth.page{/code} ({code}page, context{/code}) يُطلق قبل عرض صفحات الدخول / التسجيل / المفتاح المؤقت، وهو مناسب لوضع cookie للجهاز أو تجهيز حالة التحدي مسبقًا. يعمل فقط عندما تُعرض هذه الصفحات فعلًا، وليس في كل طلب.
+
+:: اعتراض مساري كلمة المرور / الاسترداد: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+هذه الخطافات الثلاثة تستخدم نفس شكل القرار الخاص بتحكم مخاطر الدخول، لكن {b}بلا {code}challenge{/code}{/b} — فمسارا كلمة المرور والاسترداد لا يملكان مدخلًا للتحقق الإنساني-الآلي.
+{code}decision{/code} يمكن أن يكون {code}allow{/code} (سماح) أو {code}block{/code} (إيقاف هذه العملية) أو {code}degraded{/code} (الخدمة المعتمدة غير متاحة)، و{code}message{/code} نص جاهز، و{code}payload{/code} يُدمج فقط في استجابة AJAX الفاشلة.
+
+{code}user.password.change.pre{/code} يُطلق قبل كتابة كلمة المرور في تجزئة جديدة، ويغطي أربعة مداخل، ويميز بينها عبر {code}context.source{/code}:
+{code}settings{/code} (تغيير كلمة المرور من صفحة الإعدادات) و{code}recovery{/code} (تغيير كلمة المرور عبر مسار الاسترداد) و{code}email_code{/code} (إعادة التعيين برمز البريد) و{code}admin{/code} (إعادة تعيين المشرف، مع إعطاء {code}admin_id{/code} / {code}admin_username{/code} أيضًا).
+{code}context.new_password{/code} هو {b}كلمة المرور الجديدة بنصها الصريح{/b}، مناسب للمقارنة مع قوائم كلمات المرور الضعيفة / المسربة؛ وانتبه ألا تكتبها الإضافة في السجلات.
+فحوصات الطول وتأكيد كلمة المرور وكلمة المرور القديمة كلها تجري قبل ذلك في النواة؛ ما يعترضه الخطاف هو حالة «اجتاز الفحص لكن السياسة لا تسمح».
+
+{code}recovery.submit.pre{/code} يُطلق قبل كتابة طلب الاسترداد في قاعدة البيانات وإرسال الإشعار، و{code}context{/code} يحمل {code}user_id{/code} و{code}username{/code} و{code}account_email{/code} و{code}contact_email{/code} و{code}description{/code} و{code}birth_match{/code} / {code}gender_match{/code} و{code}attachments{/code} و{code}ip{/code} و{code}user_agent{/code}. عند الاعتراض تعود الصفحة إلى نموذج الطلب مع الاحتفاظ بالمحتوى المُدخل، ولا يُنشأ تذكرة.
+
+{code}recovery.review.pre{/code} يُطلق قبل موافقة المشرف / رفضه / إعادة إرسال رابط الاسترداد، و{code}context.action{/code} هو {code}approve{/code} / {code}reject{/code} / {code}resend{/code}، مع إعطاء {code}request{/code} (سجل التذكرة) و{code}user{/code} (سجل الحساب) و{code}admin_id{/code} و{code}admin_username{/code} و{code}note{/code}. مناسب لسياسات مثل «التذاكر عالية الخطورة تتطلب مراجعة شخصين».
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: التحقق الإنساني-الآلي: {code}auth.human_check{/code}
+
+إذا أراد الموقع استخدام حلول مثل PoW أو تحديات طرف ثالث بدل رمز التحقق الحسابي الأساسي، فاستخدم هذا filter:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: هل نحتاج رمز تحقق هذه المرة؛ عند {code}false{/code} لا تعرض الصفحة حقل الإدخال.
+::* {code}verified{/code}: الإضافة أكملت التحقق الإنساني-الآلي؛ عند {code}true{/code} لا تتحقق النواة من الرمز بعد الآن.
+::* {code}context.page{/code} هو {code}login{/code} / {code}register{/code}، و{code}context.stage{/code} هو {code}render{/code} (عرض الصفحة) / {code}verify{/code} (عند الإرسال).
+::* القيمة الافتراضية هي سلوك النواة الأصلي: الدخول يُقرر حسب تكرار IP، والتسجيل يتطلب دائمًا. أي قيمة غير مصفوفة أو استثناء تُعامل بالقيمة الافتراضية.
+
+:: SEO ورؤوس الاستجابة
+
+::: {code}meta.robots{/code}: التحكم في noindex
+
+يُرجع مصفوفة توجيهات. تخطيط لوحة الإدارة بالفعل {code}noindex, nofollow{/code} افتراضيًا؛ أما الصفحات الأخرى فيمكن تحديد ذلك حسب المسار:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+التوجيهات تُجمع في {code}<meta name="robots" content="noindex, nofollow">{/code}، والمصفوفة الفارغة تعني عدم إخراج هذا السطر.
+{code}meta.tags{/code} يمكنه أيضًا تعديل {code}robots{/code}، لكن {code}meta.robots{/code} أوضح، ويفضَّل استخدامه عند التحديد حسب المسار.
+
+::: {code}http.headers{/code}: رؤوس استجابة مثل CSP وHSTS
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} هو {code}view{/code} / {code}json{/code} / {code}redirect{/code}. مصفوفة القيم تُرسل رؤوسًا متعددة بنفس الاسم؛ وستُحذف الأسطر الجديدة في أسماء الرؤوس وقيمها.
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): قبل إخراج HTML الكامل للصفحة، مناسب لحقن سكربتات التحليلات أو تعديل الروابط بشكل موحد.
+::* {code}robots.txt{/code} ({code}body{/code}): يُرجع النص الكامل، ويمكن إلحاق {code}Disallow{/code}.
+::* {code}sitemap.xml{/code} ({code}xml{/code}): يُرجع XML الكامل.
+
+:: دورة حياة الطلب
+
+هذه الخطافات لا تهتم بوظيفة محددة؛ تعطي مفاصل {b}الطلب نفسه{/b}:
+
+::table
+| الخطاف | النوع | المعاملات | الاستخدام |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | قبل مطابقة التوجيه؛ إعادة {code}false{/code} تعني أنك أخرجت الاستجابة بالفعل، فلا تطابق بعد |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | قبل عدم مطابقة أي توجيه و404 الموحدة؛ إعادة {code}false{/code} تعني أنك عالجتها |
+| {code}api.request{/code} | filter | {code}params{/code} | بعد دمج معاملات {code}/nomen-api{/code} وقبل التحقق؛ يمكن تعديل المعاملات |
+| {code}api.response{/code} | filter | {code}data{/code} | قبل ترميز الاستجابة العادية لـ {code}/nomen-api{/code} |
+::end
+
+{code}request.before{/code} مناسب لصفحات الصيانة واعتراض IP وتحويل الموقع كاملًا؛ و{code}route.not_found{/code} مناسب للروابط الدائمة المخصصة وتحويل العناوين القديمة.
+عندما يُعيد الاثنان {code}false{/code}، {b}يجب عليك إرسال الاستجابة بنفسك{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} كلها صالحة)، وإلا سيرى الزائر 200 فارغًا.
+
+:: إشعارات تغيير الحساب
+
+{code}user.password.changed{/code} ({code}userId, source{/code}) و{code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code}) و{code}user.profile.changed{/code} ({code}userId, profile, before{/code}) و{code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code}) و{code}user.deleted{/code} ({code}userId, username, email{/code}) تُطلق بعد نجاح الإجراء المقابل. {code}source{/code} هو {code}settings{/code} / {code}recovery{/code} / {code}email_code{/code}، ويُستخدم عند الحاجة إلى تمييز مصدر تغيير كلمة المرور. خطاف الصورة الرمزية يعطي اسم الملف، دون بادئة {code}/assets/avatars/{/code}. هذه الخطافات تعمل بعد الكتابة في قاعدة البيانات، وخطاف حذف الحساب قبل الحذف.
+
+:: خطافات الإضافة نفسها
+
+يمكن للإضافة أيضًا فتح خطافات خاصة بها لتربطها إضافات أخرى. أعلن عنها أولًا في {code}plugin.json{/code}:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+كتابة القيمة سلسلةً تعني وصفًا واحدًا؛ وكتابتها كائنًا تسمح بإضافة {code}type{/code} ({code}run{/code} / {code}filter{/code}) و{code}args{/code} و{code}since{/code}.
+
+القواعد:
+
+::* يجب أن يبدأ اسم الخطاف بـ slug الإضافة ونقطة ({code}bookmarks.{/code})؛ النواة تسجل رسالة في السجل للأسماء غير المطابقة وتتجاوزها.
+::* الإعلان مجرد تسجيل؛ الإطلاق الفعلي ما زال بنداء {code}Hooks::run(){/code} / {code}Hooks::filter(){/code}:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* يمكن أيضًا التسجيل بالكود داخل {code}boot{/code}، والنتيجة نفسها:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* الإضافات الأخرى تشترك فيها كخطاف عادي، سواء في مقطع {code}hooks{/code} من البيان أو داخل {code}boot{/code}.
+::* {code}php bin/nomen hooks{/code} يسرد كتالوج خطافات النواة (الأنواع والمعاملات) والمستمعين {b}في وقت التشغيل{/b} والخطافات التي أعلنتها الإضافات وأيها مهمل؛ و{code}php bin/nomen hooks bookmarks.saved{/code} يعرض نوع خطاف واحد ومعاملاته ومستمعيه. كتالوج النواة يقدمه {code}src/HookCatalog.php{/code}، وdocgen يولده من {code}hooks.json{/code}، وCI يتحقق مما إذا كان قديمًا.
+
+::: إعادة التسمية والإهمال: {code}Hooks::alias(){/code}
+
+عندما تريد تغيير اسم خطاف، لا تحذف الاسم القديم مباشرة — فالإضافات القديمة ستتعطل بصمت. أضف اسمًا مستعارًا:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+يعمل في الاتجاهين: عند إطلاق الاسم الجديد يعمل المستمعون القدامى، وعند إطلاق الاسم القديم يعمل المستمعون الجدد أيضًا؛ وأول استخدام للاسم القديم يكتب رسالة إهمال في {code}error_log{/code}. {b}يجب أن تبقى المعاملات متوافقة{/b}؛ الاسم المستعار يغير الاسم فقط، لا ترتيب المعاملات أو معناها.
+
+:: جميع الخطافات
+
+القائمة الكاملة المجمعة حسب النطاق (النوع والمعاملات والتوقيت وملف الإطلاق) في {link:../hooks/index.md|مرجع الخطافات}. تلك القائمة مولّدة، وإذا حُذف خطاف من الكود دون تحديث الوثيقة سيُعلم CI بخطأ.
+
+:: تصحيح الأخطاء
+
+تأكد أولًا من تحميل الإضافة:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+ثم انظر هل سُجِّل الخطاف. أسرع طريقة هي كتابة سطر مؤقت في أول سطر من استدعائك:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} يكتب في سجل أخطاء الخادم، ولا يظهر على الصفحة. تذكر حذفه بعد انتهاء التصحيح.
+
+إذا لم يعمل خطاف على صفحة تُعرض عبر Vue، فميّز أولًا مسار العرض: {code}auth.notice{/code} يعمل في المسارين معًا، ومجموعة {code}admin.*{/code} تؤثر فقط على البيانات التي يُرجعها {code}/api/admin/*{/code}؛ قد يجعلك التخزين المؤقت أو حالة الواجهة الأمامية على الصفحة تظن أنه لم يعمل.

@@ -1,0 +1,223 @@
+<h1>صفحات الإدارة</h1>
+
+غلاف الإدارة هو تطبيق Vue أحادي الصفحة، وصفحات الإضافات ما زالت {b}HTML يُرجعها الخادم{/b}: يجلب الواجهة الأمامية {code}{title, description, tabs, body}{/code} من {code}/api/admin/plugin/<slug>{/code} ويضع {code}body{/code} في اللوحة. لذا لا تحتاج الإضافة إلى معرفة Vue؛ يكفي أن تُخرج HTML.
+
+:: التسجيل
+
+اكتب في البيان:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+أو اكتب كودًا في {code}boot{/code} (مكافئ):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| الحقل | الوصف |
+| --- | --- |
+| {code}title{/code} | اسم الصفحة، يُكتب بالجملة الإنجليزية الأصلية، ويُمرَّر عبر {code}t(){/code} عند العرض |
+| {code}description{/code} | سطر الوصف أسفل اسم الصفحة، ويُمرَّر عبر {code}t(){/code} أيضًا |
+| {code}handler{/code} | يُرجع سلسلة HTML |
+| {code}menu{/code} | سلسلة = نص القائمة؛ {code}false{/code} = لا يدخل القائمة، ولا يُفتح إلا مباشرة عبر {code}/admin/<slug>{/code} |
+| {code}group{/code} | اسم مجموعة الشريط الجانبي؛ إن لم يُكتب تُعرض الصفحة مع صفحات النواة |
+| {code}order{/code} | كلما صغُر الرقم تقدَّمت الصفحة؛ صفحات النواة تستخدم 10–30 |
+::end
+
+لا يجوز أن يحتوي slug إلا على {code}a-z{/code} و{code}0-9{/code} والواصلات؛ إذا أُخطئ فيه ستظهر رسالة في السجل ولن تُسجَّل الصفحة.
+
+:: التبويبات
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+عند وجود {code}tabs{/code} لم يعد {code}handler{/code} مستخدمًا. الواجهة الأمامية تبدّل التبويبات بتغيير {code}?tab=<id>{/code} وإعادة جلب JSON، لذا يجب أن يتمكن معالج كل تبويب من العرض بشكل مستقل.
+
+:: النماذج
+
+أضف {code}data-admin-ajax{/code} إلى النموذج؛ يتولى الغلاف عملية الإرسال: يرسل POST إلى {code}action{/code} الخاص بالنموذج، وبعد نجاح العملية تُحدَّث اللوحة أوتوماتيكيًا.
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* لإظهار مربع تأكيد أولًا: {code}data-admin-confirm="Delete this bookmark?"{/code} (النص يُهرب، لذا اكتب النص مباشرة).
+::* للعودة إلى صفحة إدارة بعد المعالجة: ضع {code}<input type="hidden" name="_return" value="admin">{/code} في النموذج، وافحصه بنفسك في المتحكم.
+::* {b}CSRF إلزامي{/b}: يُخرج {code}Csrf::field(){/code} حقلًا مخفيًا؛ وفي دالة المعالجة استخدم {code}Csrf::verify(){/code}.
+::* الروابط التي تشير إلى {code}/admin/...{/code} يتولى أمرها ال SPA؛ أضف {code}target="_blank"{/code} إلى الروابط الخارجية.
+
+:: الأنماط
+
+تأتي الإدارة مع مجموعة أصناف جاهزة، استخدمها مباشرة ولا تنسخ مجموعة أخرى:
+
+::table
+| الصنف | الاستخدام |
+| --- | --- |
+| {code}a-card{/code} | حاوية بطاقة بيضاء |
+| {code}a-table{/code} | جدول |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | أزرار |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | عناصر تحكم النماذج |
+| {code}a-field{/code} | غلاف التسمية + عنصر التحكم |
+| {code}a-tabs{/code} | شريط التبويبات |
+| {code}a-empty{/code} | حالة فارغة |
+::end
+
+تحتاج إلى CSS / JS إضافي:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+كلاهما يُخرج في تخطيط الإدارة فقط. المسارات نسبية إلى جذر الموقع، وليست إلى دليل الإضافة.
+
+:: تعديل صفحات الإدارة الأساسية
+
+كل قائمة في الإدارة تفتح {code}filter{/code}، ويمكن للإضافات إضافة بيانات (دون إزالة دلالات حقول النواة):
+
+::table
+| الخطاف | يحصل على | يضيف |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | عناصر قائمة الشريط الجانبي | عناصر قائمة مخصصة (النوع الذي لا يدخل سجل {code}pages{/code}) |
+| {code}admin.dashboard.stats{/code} | أرقام إحصائيات صفحة الملخص | خصم الحسابات الخاصة وفق معايير الموقع |
+| {code}admin.dashboard.cards{/code} | بطاقات إحصائيات صفحة الملخص | بطاقات العد الخاصة بالإضافة |
+| {code}admin.dashboard.online{/code} | المستخدمون المتصلون | تصفية قائمة المتصلين |
+| {code}admin.dashboard.recent_logs{/code} | الأنشطة الأخيرة | تصفية السجلات الأخيرة |
+| {code}admin.dashboard.site{/code} | كتلة معلومات الموقع في صفحة الملخص | إضافات مثل حالة التشغيل والإصدار |
+| {code}admin.dashboard.news{/code} | بطاقة الأخبار في صفحة الملخص | إعلانات / تحديثات الإضافة نفسها |
+| {code}admin.dashboard.data{/code} | كامل بيانات صفحة الملخص | الملاذ الأخير: تعديل الحقول أو الترقيم |
+| {code}admin.site_health.tests{/code} | قائمة اختبارات صحة الموقع | فحوصات الصحة الخاصة بالإضافة |
+| {code}admin.users.query{/code} | استعلام قائمة المستخدمين | إلحاق {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | خيارات تصفية قائمة المستخدمين | إلحاق خيارات تصفية |
+| {code}admin.users.sorts{/code} | خيارات فرز قائمة المستخدمين | إلحاق طرق فرز |
+| {code}admin.users.rows{/code} | صفوف قائمة المستخدمين | إضافة عمود بيانات لكل مستخدم |
+| {code}admin.users.data{/code} | كامل بيانات قائمة المستخدمين | الملاذ الأخير: تعديل الحقول أو الترقيم |
+| {code}admin.user.detail{/code} | حمولة تفاصيل المستخدم | إضافة كتلة إلى صفحة التفاصيل |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | قائمة التطبيقات / التفاصيل | كما سبق |
+| {code}admin.logs.rows{/code} | صفوف سجل النشاط | كما سبق |
+| {code}admin.settings.data{/code} | بيانات صفحة الإعدادات | إضافة قسم إلى صفحة الإعدادات |
+| {code}admin.settings.saved{/code} | قيم الإعدادات المحفوظة | حفظها أو مسح ذاكرة التخزين المؤقت وفقًا لذلك |
+| {code}admin.plugin.page.body{/code} | HTML لصفحة إدارة الإضافة | إضافة أشياء إلى صفحات إضافات أخرى (نادر الاستخدام) |
+::end
+
+::: استعلام قائمة المستخدمين
+
+يستقبل {code}admin.users.query{/code} {code}select{/code} و{code}from{/code} و{code}where{/code} و{code}params{/code} و{code}order{/code} و{code}limit{/code} و{code}offset{/code} و{code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code}، ويُرجع البنية نفسها. {code}where{/code} مصفوفة مقاطع SQL، و{code}params{/code} عناصر نائبة مسماة؛ يُدمج {code}from{/code} و{code}order{/code} في SQL كما هما، والإضافة مسؤولة عن سلامتهما. للتصفية بجدول مرتبط استخدم {code}EXISTS{/code}، ولا تستخدم JOIN واحد-إلى-متعدد، وإلا تكرر إجمالي الترقيم. ألحق خيارات التصفية في {code}admin.users.filters{/code}، وفي الاستعلام أضف {code}where{/code} المناسب بناءً على {code}filter{/code}.
+
+::: تنسيق اختبارات صحة الموقع
+
+كل عنصر يُلحق بـ {code}admin.site_health.tests{/code}:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+{code}label{/code} / {code}description{/code} تترجمهما الإضافة نفسها؛ النواة تتصنف وتعرض فقط.
+
+تستخدم عناصر الأخبار في صفحة الملخص ({code}admin.dashboard.news{/code}) {code}{id, title, date, url, priority, summary}{/code}؛ ويستخدم {code}priority{/code} {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}، وهو يؤثر على لون الشارة فقط.
+
+عند إضافة حقول إلى {code}admin.users.rows{/code} انتبه: {b}لا تضع قيمًا حساسة فيها{/b}؛ تُصدَّر قوائم الإدارة إلى CSV.
+
+:: مثال كامل
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+عنوان {code}save{/code} ليس صفحة {code}/admin/...{/code}، بل مسار POST عادي، يُسجَّل في {code}boot{/code}:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+يمكن أن يكون هدف POST لأي نموذج إدارة أي عنوان؛ {code}data-admin-ajax{/code} لا يتطلب سوى إرجاع JSON.

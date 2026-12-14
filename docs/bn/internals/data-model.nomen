@@ -1,0 +1,132 @@
+<h1>ডেটা মডেল</h1>
+
+30টি টেবিল, যার কেন্দ্র {code}users{/code}। টেবিলগুলোর মধ্যে {b}কোনো ফরেন-কি সীমাবদ্ধতা নেই{/b}; রেফারেন্স সম্পর্কগুলো অ্যাপ্লিকেশন লেয়ারে রক্ষণাবেক্ষণ করা হয় — ফলে ইউজার মুছলে, ডেটাবেস সরালে বা টেস্ট ডেটা ঢাললেও সীমাবদ্ধতা কখনো আটকায় না। এর বিনিময়ে এতিম রো (orphan row) গুলো নিজেকে পরিষ্কার করতে হয়।
+
+:: অ্যাকাউন্ট
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+আরও একটা {code}group_rules{/code} টেবিল আছে: অ্যাডমিন প্যানেলের "অনুমতি" পেজে লেখা ওভাররাইড অনুমোদনগুলো (গ্রুপ × সামর্থ্য = অনুমতি / অস্বীকার) গ্রুপের নাম দিয়ে {code}user_groups{/code}-এর সাথে যুক্ত থাকে, কোনো নির্দিষ্ট ইউজারের ওপর ঝুলে না।
+
+কয়েকটি সহজে ফাঁদে পড়ার জায়গা:
+
+::* {code}users.email{/code} হলো {b}পুরোনো ফিল্ড{/b}; একাধিক ইমেইলের প্রকৃত ডেটা থাকে {code}user_emails{/code}-এ। "যাচাই করা ইমেইল আছে কি না" বোঝার জন্য দুই পাশই দেখতে হবে।
+::* {code}users.unid{/code} হলো 26 অক্ষরের ULID এবং {b}বাইরে শুধু এটিই প্রকাশ করা হয়{/b}; {code}users.id{/code} এখনও অটো-ইনক্রিমেন্ট প্রাইমারি কি, প্লাগইন ও হুক সবসময় int দেখে।
+::* {code}email_verified{/code} শুধু প্রধান ইমেইল কভার করে। শিশুর অ্যাকাউন্টের নিজের ইমেইল না থাকলে পিতা-মাতার নিশ্চিতকরণে যায় ({code}FamilyHelper::guardianConfirmed(){/code})।
+::* ডিভাইসগুলো "দেখলেই মনে রাখা হয়", হোয়াইটলিস্ট নয়: {code}trusted_at{/code} শুধু দুই-ধাপ যাচাইয়ের নীতি নির্ধারণে প্রভাব ফেলে।
+
+:: থার্ড-পার্টি পরিচয় ও sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+{code}user_app_subjects{/code} হলো OIDC-এর চাবিকাঠি: {b}{code}sub{/code} অ্যাপ অনুযায়ী তৈরি হয়{/b} — একই ইউজার ভিন্ন অ্যাপে ভিন্ন sub পায়, তাই অ্যাপগুলো sub দিয়ে একে অপরের অ্যাকাউন্ট মেলাতে পারে না। {code}users.id{/code} ইন্টিগ্রেটেড পক্ষকে পাঠাবে না।
+
+যাচাই করা ইমেইলসহ থার্ড-পার্টি পরিচয় স্বয়ংক্রিয়ভাবে একই ইমেইলের অ্যাকাউন্টে মিশে যায়; যাচাই না হওয়া বা ইমেইলবিহীন পরিচয় নতুন অ্যাকাউন্ট তৈরি করে।
+
+:: ওপেন প্ল্যাটফর্ম
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+টোকেন টেবিলে {b}কোনো প্লেইনটেক্সট নেই{/b}। প্লেইনটেক্সট শুধু ইস্যু করার সেই একবারই অ্যাপে ফেরত যায়; এরপর হারালে একমাত্র উপায় নতুন করে অনুমোদন নেওয়া।
+
+:: পরিবার ও পুনরুদ্ধার
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+{code}account_recovery_requests{/code}-এ থাকে একবার-ব্যবহারযোগ্য রিকভারি টোকেন (হ্যাশ করা) এবং প্রমাণপত্রের পাথ। রিকোয়েস্ট অনুমোদিত হলে 7 দিন বৈধ একটি একবার-ব্যবহারযোগ্য লিংক পাঠানো হয়; ব্যবহার করলেই তা বাতিল হয়ে যায়।
+
+:: সাইট পরিচালনা
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+{code}cache_items{/code} ও {code}plugin_migrations{/code} {b}হারালেও ক্ষতি নেই{/b}: ক্যাশ মুছলে ব্যবসায় কোনো প্রভাব পড়ে না, আর মাইগ্রেশন রেকর্ড হারালে পরের {code}plugins migrate{/code} আবার চালাবে (তাই মাইগ্রেশন স্ক্রিপ্ট পুনরায় চালানো যায় এমন হতে হবে, নয়তো নিজে নিশ্চিত হতে হবে যে আগে চালানো হয়নি)।
+
+:: কোনগুলো ব্যাকআপ করা জরুরি
+
+::table
+| টেবিল | হারালে কী হবে |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | সব অ্যাকাউন্ট চলে যায় |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | সবার দুই-ধাপ যাচাই ও বায়োমেট্রিক অকেজো হয়ে যায়; শুধু রিকভারি প্রক্রিয়া থাকে |
+| {code}oauth_clients{/code} | সব ইন্টিগ্রেটেড পক্ষ সঙ্গে সঙ্গে অকেজো হয়ে যায় |
+| {code}site_settings{/code} | অ্যাডমিন সেটিংস {code}config/{/code}-এর ডিফল্ট মানে ফিরে যায় |
+| {code}activity_logs{/code} / {code}notifications{/code} | ইতিহাস হারায়; ব্যবসায় কোনো প্রভাব পড়ে না |
+::end
+
+{code}cache_items{/code} / {code}plugin_migrations{/code} হারালে কার্যত টেরই পাওয়া যায় না।
+
+:: UNID-এর বাছবিচার
+
+প্রাইমারি কি এখনও অটো-ইনক্রিমেন্ট int: এটি বদলালে সব সম্পর্কিত টেবিল, প্লাগইন কন্ট্রাক্ট ও হুক প্যারামিটার নাড়তে হবে — খুবই ধ্বংসাত্মক। তাই আলাদা একটি {code}unid{/code} কলাম যোগ করা হয়েছে:
+
+::* নতুন ইনস্টলে {code}schema.sql{/code}-এ এটি {code}NOT NULL{/code} থাকে, ইনসার্ট কোড স্পষ্টভাবে তৈরি করে ({code}Unid::generate(){/code})।
+::* পুরোনো সাইট মাইগ্রেশনের মাধ্যমে {b}nullable{/b} কলাম হিসেবে যোগ করে; {code}php bin/nomen upgrade{/code}-এর ভেতরের {code}Unid::backfill(){/code} ব্যাচে ব্যাচে পূরণ করে (প্রতি ব্যাচে 500 রো)।
+::* অ্যাডমিনের URL, লগ ও CSV UNID ব্যবহার করে; প্লাগইন এখনও int পায়।
+
+কোন টেবিলে {code}unid{/code} আছে: {code}users{/code}, {code}activity_logs{/code}, {code}account_recovery_requests{/code}, {code}family_groups{/code}। বাকি টেবিল বাইরে নম্বর প্রকাশ করে না, তাই সেগুলোতে যোগ করা হয়নি।
+
+:: দুটি ডেটাবেস
+
+{code}database/schema.sql{/code} (MySQL/MariaDB) ও {code}database/schema.sqlite.sql{/code} (SQLite) {b}সমান্তরালে রক্ষণাবেক্ষণ করা হয়{/b}; মাইগ্রেশন স্ক্রিপ্টও জোড়ায় জোড়ায় ({code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code})।
+
+SQL লেখার সময় দুই পাশের পার্থক্য খেয়াল রাখুন:
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | নেই |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + অ্যাপ্লিকেশন-লেয়ার যাচাই |
+::end
+
+টেবিলের কাঠামো বদলালে {b}দুটোই বদলাতে হবে{/b}; ডেলিভারির আগে দুটোই লোকালে একবার চালিয়ে নিন। CI শুধু SQLite চালায় ({code}tests/run.php{/code}), তাই MySQL-এর সিনট্যাক্স ত্রুটি নিজে লোকালে যাচাই করতে হবে।
+
+:: কোয়েরি
+
+প্লাগইন নিজের টেবিলে কোয়েরি করতে {code}Database::getInstance(){/code} থেকে PDO নেয়, সাইটের ড্রাইভার অনুসরণ করে:
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+তিনটি নিয়ম:
+
+::* {b}সবসময় প্রিপেয়ার্ড স্টেটমেন্ট{/b}; ইউজারের ইনপুট SQL-এ জুড়বেন না।
+::* লুপের ভেতরে কোয়েরি চালাবেন না (সেই ধরনের "একটি কোয়েরি শেষ হয়নি, আবার আরেকটি") — হয় একবারে {code}IN (...){/code} দিয়ে সব আনুন, নয়তো ক্যাশ করুন।
+::* বড় টেবিল পেজিনেট করতে {code}WHERE id < :last ORDER BY id DESC LIMIT n{/code} ব্যবহার করুন, {code}LIMIT offset, n{/code} নয় — শেষের দিকে গেলে আরও আরও ধীর হয়ে যায়।

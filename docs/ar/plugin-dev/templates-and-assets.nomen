@@ -1,0 +1,166 @@
+<h1>القالب والموارد</h1>
+
+ليس أمام HTML الخاص بالملحق سوى مسارين: ملفات PHP داخل {code}templates/{/code}، أو تجميع سلاسل نصية مباشرة في دالة المعالجة. {b}لا تجمّع HTML يزيد عن عشرين سطرًا{/b}،
+انقله إلى قالب، وسيتمكن الجلد من تجاوزه.
+
+:: القوالب
+
+::code
+plugins/example/
+├── templates/
+│   ├── status.php        面板正文
+│   └── list.php          列表页
+├── layouts/
+│   └── wide.php          插件自带的布局（可选）
+└── assets/
+    └── example.css
+::end
+العارض:
+
+::code php
+Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+::end
+بعد {code}@{/code} يأتي معرف الملحق (slug). المتغيرات المتاحة داخل القالب هي مفاتيح المصفوفة في المعامل الثاني (تمر عبر {code}extract(){/code})، لذا:
+
+::code php
+<?php
+/**
+ * @var array<int,array<string,string>> $rows
+ */
+?>
+<ul>
+    <?php foreach ($rows as $row): ?>
+        <li><?= htmlspecialchars($row['title']) ?></li>
+    <?php endforeach; ?>
+</ul>
+::end
+تعليق {code}@var{/code} في بداية الملف موجّه للبشر، وهو ليس إجباريًا، لكن محرّرات PHP تعتمد عليه للإكمال التلقائي، ويستحق الكتابة.
+
+{b}كل المخرجات يجب ترميزها (escape).{/b} القوالب PHP خالصة، بلا طبقة ترميز تلقائي، و{code}<?= $row['title'] ?>{/code} يعني XSS.
+
+::: يمكن للجلد التجاوز
+
+ترتيب البحث ({code}Skins::template(){/code}):
+
+::# الجلد الحالي {code}skins/<skin>/templates/@example/list.php{/code}
+::# الجلد الافتراضي {code}skins/<skin>/templates/@example/list.php{/code}
+::# الملحق نفسه {code}plugins/example/templates/list.php{/code}
+
+تخطيطات الملحق الخاصة تعمل بالمثل؛ يضعها الجلد في {code}skins/<skin>/layouts/@example/wide.php{/code}. إذن الملحق يتحكم في المحتوى والجلد في المظهر،
+وعندما يغيّر مدير الموقع الجلد تتغير صفحات الملحق معه.
+
+::: لا تنسخ المقاطع المشتركة بنفسك
+
+المقاطع الموجودة بالفعل في الموقع، استخدم ما يوفره النواة ولا تنسخ نسخة داخل الملحق:
+
+::code php
+require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+::end
+{code}Skins::template(){/code} يعيد مسارًا؛ مرّره إلى {code}require{/code}، والمتغيرات تؤخذ من النطاق الحالي. يمكن للجلد تجاوز هذه المقاطع أيضًا.
+
+:: الموارد الثابتة
+
+ضعها في {code}plugins/example/assets/{/code}، وتُقدَّم عبر المسار المسجّل مسبقًا {code}/plugin-assets/<slug>/<路径>{/code}.
+
+فضلًا أعلن عنها في قائمة المكونات (manifest)؛ سيخرجها التخطيط تلقائيًا، ويمكنك أيضًا تحديد التبعيات والصفحات التي تُحمَّل فيها فقط:
+
+::code json
+"assets": {
+    "styles": {
+        "example.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "example.js": {"deps": ["vendor.js"], "when": ["/special/example", "/example*"]}
+    }
+}
+::end
+{code}when{/code} نمط بدل للمسارات؛ تركه فارغًا يعني الموقع كله. تفاصيل الحقول في {link:manifest.md#assets|حقول قائمة المكونات}.
+
+إذا احتجت إلى تحديد ما يُحمَّل بناءً على قيم وقت التشغيل، سجّلها في {code}boot{/code}:
+
+::code php
+public static function boot(): void
+{
+    $path = rtrim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''), '/') ?: '/';
+
+    if ($path === '/special/example' || str_starts_with($path, '/example')) {
+        Plugins::style('example', 'example.css');
+    }
+}
+::end
+الطريقتان تُدمجان وتُزال التكرارات؛ وما صُرّح به في قائمة المكونات يأتي أولًا.
+
+الحصول على عنوان مورد (عند كتابة {code}<img>{/code} يدويًا في قالب):
+
+::code php
+<img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
+::end
+يولّد {code}assetUrl(){/code} الرابط {code}/plugin-assets/example/icon.svg?v=<内容哈希前 8 位>{/code} — يتغير العنوان عند تغيير الملف، فلا حاجة لتعديل {code}?v={/code} يدويًا.
+
+::: ما يمكن تقديمه
+
+::table
+| النوع | الامتداد |
+| --- | --- |
+| أنماط | css |
+| سكربتات | js |
+| صور | svg png jpg jpeg gif webp ico |
+| خطوط | woff woff2 ttf |
+| بيانات | json |
+::end
+
+أي نوع آخر يُرجع 404. {code}.php{/code} و{code}.sql{/code} و{code}.env{/code} لن تُقدَّم أبدًا، ولا يمكن للمسارات الخروج من {code}assets/{/code}.
+
+تحمل استجابات الموارد {code}Cache-Control: public, max-age=604800{/code} (7 أيام). {b}عندما تعدّل ملفًا دون أن يتغير رقم الإصدار{/b}، قد يحصل CDN والمتصفح على القديم؛
+رقم إصدار mtime في {code}assetUrl(){/code} يحل هذه المشكلة؛ وإذا كتبت العنوان يدويًا أضف {code}?v=<8 位随机>{/code} بنفسك.
+
+::: استخدم متغيرات الموقع في CSS
+
+أنماط الملحق يجب أن تتبع الوضع الفاتح/الداكن للموقع، ولا تكتب ألوانًا ثابتة:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary, #f6f8fa);
+    color: var(--color-text, #1f2328);
+    border: 1px solid var(--color-border, #d0d7de);
+}
+::end
+المعامل الثاني في {code}var(){/code} هو القيمة الاحتياطية؛ تُستخدم عندما لا يعرّف الجلد هذا المتغير. جدول المتغيرات الكامل في {link:../skin-dev/assets.md|الموارد الثابتة للجلود}.
+ألوان العلامة التجارية للزينة فقط؛ لا تملأ بها مساحات كاملة.
+
+:: إضافة أشياء لمكونات أخرى
+
+هناك حالة لا يُخرج فيها الملحق صفحة، بل يضيف قدرة إلى أحد مكونات النواة. الاتفاقية هي {b}كائن عام + اكتشاف القدرات{/b}؛ وإذا لم تحصل عليها النواة تتراجع:
+
+::code js
+// assets/example-qr.js
+window.NomenQr = {
+    render: function (uri) {
+        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+    }
+};
+::end
+في جانب النواة:
+
+::code js
+if (window.NomenQr && typeof window.NomenQr.render === 'function') {
+    // 用插件给的能力
+} else {
+    // 降级：显示文字让用户手动输
+}
+::end
+المثال الموجود هو ملحق {code}totp-qr{/code}: يرسم رمز QR للتحقق بخطوتين في المتصفح، والمفتاح لا يخرج من الموقع؛ وعند عدم تثبيت هذا الملحق تعرض صفحة الإعدادات نص المفتاح فقط.
+عند كتابة هذا النوع من الملحقات تذكر: {b}النواة يجب أن تعمل حتى لو لم تعلم بوجودك{/b}؛ ولا تجعل غياب ملحق يتسبب في شاشة بيضاء.
+
+:: قائمة التحقق
+
+::* [ ] كل {code}<?={/code} في القوالب لديه {code}htmlspecialchars(){/code}
+::* [ ] {code}@<slug>{/code} مطابق لاسم الدليل
+::* [ ] الموارد مسجلة عبر {code}Plugins::style(){/code} / {code}script(){/code}، ولا {code}<link>{/code} مكتوب يدويًا في القوالب
+::* [ ] الألوان عبر متغيرات CSS، وجُرّب الوضعان الفاتح والداكن
+::* [ ] فتحته على الهاتف (صفحات قوائم الملحقات هي الأكثر عرضة للتمدد الأفقي)

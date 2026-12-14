@@ -1,0 +1,357 @@
+<p align="center">
+  <img src="https://nomenid.org/assets/brand/nomen-icon.svg" alt="Nomen" width="96">
+</p>
+
+<h1>Nomen</h1>
+
+Das freie Universum für Konten.
+
+Nomen ist eine freie Software für das Kontosystem deiner Website: Registrierung, Anmeldung und Autorisierung übernimmt es komplett. Du stellst eine Instanz bereit und alle deine Websites nutzen dieselben Konten – die Nutzer merken sich nur eine Identität und müssen sich nicht auf jeder Website neu registrieren.
+
+Die Kontodaten liegen auf deinem eigenen Server und laufen nicht über Dritte. Der Code wird unter GPL-3.0-only veröffentlicht und kann selbst bereitgestellt, geändert und weitergegeben werden.
+
+Der Technik-Stack ist PHP + MySQL / MariaDB / SQLite.
+
+:: Offizielle Instanzen
+
+::* {url:https://nomenid.org/|nomenid.org}: die offizielle Website mit In-Site-Dokumentation ({code}/w{/code}), Downloads und Versionsinformationen
+::* {url:https://id.caellab.com/|id.caellab.com}
+
+Beide Instanzen nutzen denselben Kern.
+
+:: So funktioniert es
+
+Nomen kümmert sich nur um Konten und Identitäten; die angebundenen Websites verwalten ihr eigenes Geschäft. Klickt ein Nutzer auf Website A auf „Anmelden", wird er zu Nomen weitergeleitet, wo die Authentifizierung stattfindet, und kehrt mit dem Ergebnis zu Website A zurück. Auf Website B kann er die bereits angemeldete Identität direkt verwenden.
+
+Websites verbinden sich über OAuth 2.0 mit Nomen. Ein standardkonformer OIDC-Client kann das Discovery-Dokument ({code}/.well-known/openid-configuration{/code}) lesen und sich ebenfalls direkt anbinden.
+
+::code
+            Nomen
+        （账号 / 身份）
+             │
+     ┌───────┼───────┐
+   站点 A   站点 B   应用 C
+::end
+
+Ob eine Website Nomen verwendet und ob sie Konten mit anderen Websites teilt, entscheidet der jeweilige Betreiber der Website.
+
+:: Schnellstart
+
+::# Lade die passende Version vom {url:https://dl.caellab.com/file/nomen/|Veröffentlichungspaket} herunter und entpacke sie in das Website-Verzeichnis
+::# Richte das Web-Root auf {code}public/{/code}
+::# Rufe die Website auf und folge dem Installationsassistenten
+
+Die Installation ist auch über die Befehlszeile möglich: {code}php bin/nomen install{/code}.
+
+Nach der Installation und nach jedem Upgrade wird nomenid.org jeweils einmal der Hostname der Website, die Versionsnummer und der Ereignistyp (Installation / Upgrade) gemeldet; Websites, die lokal oder im internen Netzwerk installiert sind, senden nichts. Wenn du nichts melden möchtest, setze {code}enabled{/code} in {code}config/report.php{/code} auf {code}false{/code} – das geht sowohl vor der Installation als auch vor einem Upgrade.
+
+Nginx benötigt eine URL-Umschreibungsregel; Serverumgebung, geplante Aufgaben und Upgrades findest du weiter unten unter {link:#bereitstellung|Bereitstellung}, die übrigen Details in {link:INSTALL.nomen|INSTALL.nomen}.
+
+:: Funktionen
+
+{b}Konten{/b}
+
+::* Ein Benutzername kann bis zu 5 E-Mail-Adressen binden, eine davon wird als bevorzugt festgelegt
+::* Sechs Anmeldeverfahren: Passwort, E-Mail-Code, temporärer Schlüssel, Passkey (WebAuthn), Anmeldung über Dritte und Anmeldung per QR-Code
+::* Die Drittanbieter-Anmeldung unterstützt GitHub, Google, Microsoft und CaelLabID und kann auch jeden standardkonformen OAuth-2.0-Anbieter anbinden
+::* Die Anmeldung bleibt standardmäßig 30 Tage aktiv und verlängert sich bei jeder Nutzung, maximal 90 Tage. Wird „Dies ist ein öffentliches Gerät" angehakt, gilt sie nur für die Browser-Sitzung
+::* Aktive Geräte können eingesehen und einzelne Sitzungen gezielt beendet werden
+::* Avatar, Sprache, Skin-Präferenzen, E-Mail-Verwaltung, Passwort ändern und Konto löschen
+
+{b}Sicherheit{/b}
+
+::* Passkey-Anmeldung ohne Passwort; für die Zwei-Faktor-Verifizierung stehen TOTP, E-Mail-Code, Kontopasswort oder eine aktivierte Drittanbieter-Anmeldung zur Verfügung; Wiederherstellungscodes sind immer nutzbar
+::* Anmeldeverfahren und Zwei-Faktor-Verfahren lassen sich im Backend einzeln ein- und ausschalten; für Websites kann ein Standard-Anmeldeverfahren festgelegt werden, und Plugins können neue Anmeldeverfahren registrieren
+::* Bei vergessenen Zugangsdaten läuft ein Antragsverfahren: Der Nutzer reicht einen Antrag ein, der Administrator prüft ihn, und nach der Genehmigung wird ein Einmal-Wiederherstellungslink versendet
+::* Arithmetische Captchas, Rate-Limiting für Anmeldung und Schnittstellen, CSP und weitere Sicherheits-Response-Header
+
+{b}Identität und Schnittstellen nach außen{/b}
+
+::* OAuth-2.0-Autorisierungscode-Ablauf; PKCE akzeptiert nur S256
+::* OpenID Connect: {code}/oidc/jwks.json{/code}, das id_token enthält einen Nonce
+::* {code}/api/userinfo{/code} liefert je nach Scope {code}sub{/code}, Benutzername, Anzeigename, Avatar und E-Mail
+::* Entwickler können auf der offenen Plattform eigene Anwendungen erstellen und die Callback-Adresse sowie Scopes konfigurieren
+::* Nur-lesende Website-API: {code}/nomen-api{/code}
+::* Bot-Schlüssel (optional): eingeschränkte Schlüssel für Skripte, CI und angebundene Websites, autorisiert nach Plattform und Scope; Website-Whitelist und Gültigkeitsdauer sind möglich, jederzeit widerrufbar
+
+{b}Familien- und Jugendschutz (optional){/b}
+
+::* Ein Mechanismus für die Einwilligung der Eltern, der deren E-Mail-Adresse verlangt
+::* Eltern können das Passwort des Kindes zurücksetzen und das Konto vorübergehend sperren, sehen aber keine weiteren persönlichen Daten des Kindes
+::* Je nach bei der Registrierung gewähltem Land oder Region gelten die dortigen Regeln für das Einwilligungsalter
+
+{b}Dokumentation und Suche{/b}
+
+::* Integrierte Dokumentationsseiten: Inhalte können in Markdown oder NomenCode verfasst werden; mit Inhaltsverzeichnis, Seitenbaum-Sidebar und vorherige/nächste Seite. Alle Änderungen werden als Schnappschüsse gespeichert und können zeilenweise verglichen werden. Dokumente lassen sich importieren; eine sitemap wird automatisch erzeugt
+::* Die In-Site-Suche durchsucht standardmäßig die Datenbank, kann aber auf Meilisearch, OpenSearch oder Elasticsearch umgestellt werden
+::* In-Site-Benachrichtigungen
+
+{b}Verwaltung und Betrieb{/b}
+
+::* Ein Vue-Single-Page-Backend: Seiten für Nutzer, Anwendungen, Anbindungen, Wiederherstellungsanträge, Berechtigungen, Logs, Terminal, Website-Einstellungen und Plugins
+::* Backend-Berechtigungen werden über Gruppen vergeben: Auf der Seite „Berechtigungen" werden Gruppen Fähigkeiten zugewiesen, in den Nutzerdetails Gruppen angehakt; Menü und Schnittstellen greifen gemeinsam
+::* Die Fähigkeiten Updates installieren, geplante Aufgaben ausführen, Logs leeren, beliebige Konten löschen und Terminal öffnen kann der {code}*{/code}-Platzhalter nicht abdecken; sie müssen Gruppen einzeln zugewiesen werden. Die Gruppe {code}superadmin{/code} besitzt alle; der bei der Installation angelegte Administrator gehört dazu
+::* Administratoren mit Terminal-Berechtigung können auf der Seite „Terminal" im Backend {code}sudo{/code} eingeben, um den Nomen Sudo Mode zu betreten: Öffne den Verifizierungslink; Passkey, TOTP, E-Mail-Code oder Passwort sind möglich. Auf dem Server gelangt man über {code}php bin/nomen sudo{/code} in dieselbe Befehlsreihe
+::* Das Backend kann Konten direkt anlegen, Passwörter zurücksetzen und die Zwei-Faktor-Verifizierung eines Kontos abschalten; selbst angelegte Konten, die noch keine 3 Tage alt sind, können gelöscht werden, alle übrigen werden im Nomen Sudo Mode gelöscht
+::* Das Aktivitätsprotokoll ist nach Schweregrad in vier Stufen unterteilt; gefiltert werden kann nach Stufe, Typ, Ausführendem und Ziel; Feld-Vorher/Nachher-Vergleiche sind möglich, ebenso ein CSV-Export
+::* Website-Gesundheitscheck: PHP und Erweiterungen, Datenbank, Verzeichnisberechtigungen, cron, E-Mail, Cache, Updates, Festplatte usw.; Plugins können weitere Prüfungen hinzufügen
+::* Die Aktivitäts-/News-Karten der Übersichtsseite lassen sich nach oben und unten sortieren, gespeichert pro Administrator
+::* Für geplante Aufgaben genügt eine einzige cron-Zeile. Ohne cron bleibt alles nutzbar, nur laufen geplante Aufgaben nicht zeitgerecht
+::* Automatische Updates im Backend: standardmäßig aktiviert; installiert werden automatisch nur Patch-Versionen; vor dem Update werden Datenbank und Dateien gesichert, bei Fehlern wird automatisch zurückgerollt, und offizielle Veröffentlichungspakete werden signaturgeprüft
+::* Der Cache unterstützt Redis, Dateien und Datenbank; wenn Redis nicht erreichbar ist, wird automatisch herabgestuft
+::* Titel, Schaltflächen und Vorlagen der Startseite lassen sich im Backend ändern; auch eine In-Site-Seite kann direkt als Startseite festgelegt werden
+
+{b}Oberfläche und Erweiterungen{/b}
+
+::* 25 Oberflächensprachen; die Standardsprache und ob Nutzer wechseln dürfen, legt der Website-Betreiber fest
+::* Skins sind austauschbar; zwei sind im Paket enthalten, eigene können geschrieben werden; in den Einstellungen können Nutzer wählen, welchen sie verwenden
+::* Funktionen werden über Plugins erweitert
+::* Website-Name, Icon, Copyright, Footer und Rechtslinks sind konfigurierbar
+
+Einige Funktionen sind standardmäßig deaktiviert; sie können bei der Installation gewählt oder nach der Installation über {code}config/installed.php{/code} geändert werden.
+
+::---
+
+:: Bereitstellung
+
+::: Umgebung
+
+::table
+| Komponente | Anforderung |
+| --- | --- |
+| PHP | 8.1+ |
+| Datenbank | MySQL 8+, MariaDB 10.6+ oder SQLite 3.35+ – eines davon |
+| Composer | Nur bei Bereitstellung aus dem Quellcode nötig; das Veröffentlichungspaket enthält {code}vendor/{/code} bereits |
+| Redis | Optional, für Rate-Limiting, Cache und das Beenden von Sitzungen auf anderen Geräten |
+| Node.js | 20.19+ oder 22.12+, nur nötig, wenn das Frontend geändert wird |
+::end
+
+::: Nginx
+
+Eine URL-Umschreibungsregel ist nötig:
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+Fehlt diese Regel, ist meist nur die Startseite erreichbar. Kann der Server keine Umschreibung, kann im Installationsassistenten „Kurze URLs" deaktiviert und auf Adressen der Form {code}index.php?page=…{/code} umgestellt werden.
+
+Datenbankvorbereitung, Verzeichnisberechtigungen, E-Mail, GeoIP und Fehlerbehebung findest du in {link:INSTALL.nomen|INSTALL.nomen}.
+
+::: Geplante Aufgaben
+
+Auch ohne cron ist alles nutzbar, aber die Vorabgenerierung der sitemap von Pages, die geplanten Aufgaben der Plugins und die automatischen Update-Prüfungen hängen davon ab. Eine Zeile genügt:
+
+::code cron
+* * * * * php /path/to/nomen/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+Im BaoTa-Panel fügst du sie unter „Geplante Aufgaben → Shell-Skript" hinzu und wählst als Zeitraum „jede Minute".
+
+Ohne cron wird die sitemap bei Anfragen spontan berechnet; Plugin-Aufgaben können im Backend manuell ausgeführt werden.
+
+::: Upgrades
+
+Seit 1.9.1 wird empfohlen, ein lokales Paket mit {code}bin/nomen deploy{/code} zu installieren: Es führt zuerst eine Vorschau aus, sichert nach Bestätigung automatisch, überspringt site-private Dateien und führt Migrationen aus.
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
+::end
+
+Manuelles Überschreiben ist ebenfalls möglich; dabei solltest du Folgendes erhalten:
+
+::* {code}config/installed.php{/code}
+::* {code}.env{/code}
+::* {code}data/{/code}
+::* Das Upload-Verzeichnis
+
+Bei Git-basierter Bereitstellung genügt {code}git pull{/code}. Führe nach dem Aktualisieren des Codes Folgendes aus:
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen doctor
+::end
+
+Bei einer Quellcode-Bereitstellung muss zuvor einmal {code}composer install --no-dev{/code} ausgeführt werden. {code}upgrade{/code} führt die Datenbank-Migrationen von Kern und Plugins aus; die Backup-Anforderungen vor einem Upgrade findest du in {link:INSTALL.nomen#upgrade|der Upgrade-Dokumentation}.
+
+Bei Websites mit aktivierten automatischen Updates erledigt das Backend diese Schritte von selbst.
+
+::: Versionsunterstützung
+
+Seit 1.18 hat jede Nebenversion (x.y) einen festen Unterstützungszeitraum, gerechnet ab dem Veröffentlichungstag von x.y.0:
+
+::table
+| Phase | Erhaltene Updates | Dauer |
+| --- | --- | --- |
+| Funktionsunterstützung | Fixes, kleine Funktionen, Sicherheits-Fixes | 1 Monat |
+| Sicherheitsunterstützung | nur Sicherheits-Fixes | bis 6 Monate nach Veröffentlichung |
+::end
+
+Die Daten werden bei der Veröffentlichung festgelegt; sie können sich nur nach hinten, nie nach vorne verschieben. Nebenversionen erscheinen etwa einmal im Monat.
+
+Die Funktionsunterstützung für 1.11 bis 1.17 ist beendet; die Sicherheitsunterstützung läuft bis 6 Monate nach der jeweiligen Veröffentlichung. Versionen vor 1.11 werden vollständig nicht mehr unterstützt. Die Daten je Linie findest du in {link:docs/ops/version-lifecycle.nomen|der Versionslebenszyklus-Seite}.
+
+Wer auf einer nicht mehr unterstützten Version bleibt, erhält keine Sicherheits-Fixes. Im Bereich „Website-Gesundheit" des Backends zeigt der Eintrag „Nomen-Unterstützung" den Status der aktuellen Version.
+
+::---
+
+:: Betrieb
+
+{code}bin/nomen{/code} ist der Befehlszeilen-Einstieg und hängt nicht von der Web-Umgebung ab. Die vollständige Dokumentation findest du in {link:docs/cli.nomen|docs/cli.nomen}; hier die häufig genutzten Befehle:
+
+::table
+| Befehl | Funktion |
+| --- | --- |
+| {code}install{/code} | Interaktive Installation: Datenbank anlegen, Tabellen importieren, Administrator anlegen, {code}config/installed.php{/code} schreiben |
+| {code}upgrade{/code} | Nach dem Überschreiben der Dateien der neuen Version ausführen: Kern-Migrationen + Plugin-Migrationen |
+| {code}plugins enable <Plugin>{/code} | Plugin aktivieren: Migrationen ausführen, Installations-Callbacks ausführen, {code}config/plugins.php{/code} schreiben |
+| {code}deploy <Paket.zip> [--dry-run]{/code} | Lokales Veröffentlichungspaket installieren: Vorschau, Backup, site-private Dateien überspringen, Migrationen ausführen |
+| {code}doctor{/code} | Selbstprüfung: Erweiterungen, beschreibbare Verzeichnisse, Konfiguration, Datenbankverbindung, ausstehende Migrationen |
+| {code}backup [Verzeichnis]{/code} | Datenbank sichern, standardmäßig in {code}data/backups/{/code} |
+| {code}restore <Datei>{/code} | Aus einem Backup wiederherstellen; vorher wird die aktuelle Datenbank nochmals gesichert |
+| {code}user:passwd <Konto>{/code} | Passwort direkt ändern; die Tokens des Nutzers werden dabei widerrufen |
+| {code}auth:reset{/code} | Wenn alle Anmeldeverfahren deaktiviert sind und das Backend nicht erreichbar ist, damit die Standardwerte wiederherstellen |
+| {code}sudo [--as <Konto>]{/code} | Befehlszeilen-Terminal für den Nomen Sudo Mode; nutzt dieselben Befehle wie das Backend-Terminal |
+| {code}schedule run{/code} / {code}schedule list{/code} | Fällige Aufgaben ausführen / Aufgaben und nächste Ausführungszeit anzeigen |
+| {code}hooks [Ereignis]{/code} | Anzeigen, wer Hooks abonniert hat und welche Hooks Plugins deklarieren |
+| {code}update status{/code} / {code}check{/code} / {code}run{/code} / {code}reset{/code} | Automatische Updates: Status prüfen, neue Version prüfen, sofort installieren, fehlgeschlagene Einträge löschen |
+::end
+
+Außerdem gibt es {code}migrate{/code}, {code}user:grant-superadmin{/code} / {code}user:revoke-superadmin{/code}, {code}group:assign{/code} / {code}group:remove{/code}, {code}perms:list{/code} und weitere; siehe die Befehlszeilen-Dokumentation.
+
+Die Datenbank wird mit {code}php bin/nomen backup{/code} exportiert; Dateien sicherst du, indem du das Website-Verzeichnis direkt kopierst, wobei Cache- und temporäre Dateien ausgenommen werden können. Den vollständigen Ablauf findest du in {link:docs/integrate/backup-restore.nomen|Sichern und Wiederherstellen}.
+
+Der Gesundheitscheck befindet sich auf der Seite „Website-Gesundheit" im Backend; auch {code}GET /api/admin/site-health{/code} kann aufgerufen werden. Die Log-Standorte und Probe-Adressen findest du in {link:docs/ops/maintenance.nomen|Täglicher Betrieb} und {link:docs/ops/logs.nomen|Protokolle und Überwachung}.
+
+::---
+
+:: Entwicklung und Erweiterungen
+
+Funktionen erweiterst du mit Plugins, die Oberfläche wechselst du mit Skins – beides ohne Änderungen am Kerncode.
+
+::: Plugins
+
+Plugins liegen in {code}plugins/<slug>/{/code} und werden über {code}plugin.json{/code} beschrieben. Nach dem Ablegen des Verzeichnisses führt {code}php bin/nomen plugins enable <slug>{/code} die Migrationen aus, ruft die Installations-Callbacks auf und schreibt in {code}config/plugins.php{/code}; {code}plugins list{/code}, {code}plugins disable{/code} und {code}plugins uninstall{/code} funktionieren entsprechend.
+
+Plugins greifen über Hooks in den Kern ein; im Manifest lassen sich Berechtigungen, Einstellungen, statische Ressourcen, geplante Aufgaben und Lebenszyklus-Callbacks deklarieren. {code}php bin/nomen hooks{/code} zeigt die aktuellen Abonnements.
+
+Das Veröffentlichungspaket enthält sieben:
+
+::table
+| Plugin | Standardmäßig bei Installation angehakt | Zweck |
+| --- | --- | --- |
+| {url:https://github.com/NomenID/plugin-pages|{code}pages{/code}} | Ja | In-Site-Dokumentation |
+| {url:https://github.com/NomenID/plugin-open-platform|{code}open-platform{/code}} | Ja | Offene Entwicklerplattform |
+| {url:https://github.com/NomenID/plugin-qr-login|{code}qr-login{/code}} | Ja | Anmeldung per QR-Code: Mit dem bereits auf dem Handy angemeldeten Konto den QR-Code auf dem Computer scannen |
+| {url:https://github.com/NomenID/plugin-totp-qr|{code}totp-qr{/code}} | Ja, außer bei Installation über die Befehlszeile | Erzeugt den Zwei-Faktor-QR-Code lokal |
+| {url:https://github.com/NomenID/plugin-geoip|{code}geoip{/code}} | Nein | Land und Ort anhand der IP ermitteln (geoip2 und mmdb müssen selbst installiert werden) |
+| {url:https://github.com/NomenID/plugin-search|{code}search{/code}} | Nein | In-Site-Suche |
+| {url:https://github.com/NomenID/plugin-api-code|{code}api-code{/code}} | Nein | Kennungsbindung: Anmeldung über einen per HTTP-Schnittstelle versendeten Code |
+::end
+
+Drei weitere werden nicht mit dem Paket verteilt und müssen bei Bedarf selbst installiert werden: {code}attribution{/code} (Registrierungsquelle aufzeichnen), {code}quick-central-login{/code} (Anmeldung von Erstanbieter-Apps ohne Bestätigung) und {code}site-notice{/code} (Hinweiszeile auf der Anmelde-/Registrierungsseite).
+
+Entwicklerdokumentation: {link:docs/plugin-dev/index.nomen|Plugin-Entwicklung}
+
+::: Skins
+
+Skins liegen in {code}skins/<slug>/{/code} und werden über {code}skin.json{/code} beschrieben; sie können jede Vorlage überschreiben, sodass das gesamte Erscheinungsbild des Kontosystems austauschbar ist. Offizielle Skins werden separat veröffentlicht; das Veröffentlichungspaket enthält zwei:
+
+::table
+| Skin | Beschreibung |
+| --- | --- |
+| {url:https://github.com/NomenID/skin-nomen-2026|{code}nomen-2026{/code}} | Standardskin (im Paket enthalten) |
+| {url:https://github.com/NomenID/skin-nomen-2027|{code}nomen-2027{/code}} | Im Paket enthalten; nach der Installation in den Einstellungen wählbar; hell/dunkel folgt dem System, mit Sternenhimmel-Hintergrund |
+| {url:https://github.com/NomenID/skin-nomen-ssr|{code}nomen-ssr{/code}} | Leichter Skin (manuelle Installation nötig) |
+::end
+
+Entwicklerdokumentation: {link:docs/skin-dev/index.nomen|Skin-Entwicklung}
+
+::: Frontend und Tests
+
+Das Frontend nutzt Vue 3 + Vite; der Quellcode liegt in {code}frontend/{/code}, die Build-Ausgabe geht nach {code}public/assets/dist/{/code}. Bei Bereitstellung aus dem Veröffentlichungspaket ist kein eigener Build nötig.
+
+::code bash
+cd frontend
+npm install
+npm run build
+::end
+
+Für die Tests sind keine Composer-Abhängigkeiten nötig; abgedeckt werden Kernlogiken wie TOTP, UNID, Captchas und OIDC:
+
+::code bash
+php tests/run.php
+::end
+
+::: Verzeichnisstruktur
+
+::table
+| Pfad | Inhalt |
+| --- | --- |
+| {code}src/{/code} | Kernklassen: Routing, Sitzungen, Datenbank, E-Mail, i18n, Cache, Aktivitätsprotokoll |
+| {code}controllers/{/code} {code}templates/{/code} | Anfragebehandlung und PHP-Vorlagen |
+| {code}frontend/{/code} | Vue + Vite-Frontend-Quellcode |
+| {code}public/{/code} | Web-Root-Verzeichnis |
+| {code}bin/nomen{/code} | Befehlszeilenwerkzeug |
+| {code}database/{/code} | Tabellenstrukturen, Migrationen, Seed-Daten |
+| {code}config/{/code} | Konfiguration für Anwendung, Marke, E-Mail, offene Plattform usw. |
+| {code}locales/{/code} | Die 25 Sprachfassungen des Kerns (die Begriffe von Plugins und Skins liegen in deren jeweiligem {code}i18n/{/code}) |
+| {code}plugins/{/code} {code}skins/{/code} | Plugins und Skins |
+| {code}docs/{/code} | Im Paket enthaltene Dokumentation |
+| {code}tests/{/code} | Tests |
+| {code}code-scripts/{/code} | Build- und Dokumentgenerierungs-Skripte (nicht im Veröffentlichungspaket) |
+| {code}scripts/{/code} | Hintergrundskripte: Benachrichtigungs-E-Mail-Warteschlange, Session-Index-Nachfüllung |
+::end
+
+::---
+
+:: Dokumentation
+
+::* {url:https://nomenid.org/w|In-Site-Dokumentation}: Installation, Konfiguration, Erweiterungsentwicklung, Betrieb
+::* {link:docs/README.nomen|docs/README.nomen}: Inhaltsverzeichnis und Lesereihenfolge der mitgelieferten Dokumentation
+::* {link:INSTALL.nomen|INSTALL.nomen}: Installation, Bereitstellung, Upgrade
+::* {link:docs/ops/bot-keys.nomen|Bot-Schlüssel}: eingeschränkte Schlüssel für Skripte und externe Websites ausstellen
+::* {url:https://nomenid.org/w/changelog|Änderungsprotokoll} und {url:https://github.com/NomenID/Nomen/releases|GitHub Releases}: was sich in jeder Version geändert hat, sowie die Downloads
+::* {link:SECURITY.nomen|SECURITY.nomen}: Sicherheitslücken melden
+
+Die Quelldateien der Dokumentation sind in NomenCode verfasst ({code}README.nomen{/code} und {code}docs/**/*.nomen{/code}); die {code}.md{/code}-Dateien im Repository werden von {code}php code-scripts/docs-build.php{/code} erzeugt.
+
+:: Feedback und Mitwirkung
+
+Fragen, Vorschläge und Dokumentationskorrekturen kannst du direkt als Issue einreichen oder über {url:https://caellab.org/who-we-are/contact/|diese Seite} mit uns Kontakt aufnehmen.
+
+Bei Sicherheitsproblemen lies bitte zuerst {link:SECURITY.nomen|SECURITY.nomen} und veröffentliche nichts öffentlich.
+
+::---
+
+:: Lizenz
+
+::table
+| Umfang | Lizenz |
+| --- | --- |
+| Code, Vorlagen, Konfiguration und Sprachbegriffe (Kern-Repository und Veröffentlichungspaket) | {link:LICENSE|GPL-3.0-only} |
+| Dokumentation und Hilfetexte ({code}docs/{/code}, {code}README.md{/code}, {code}INSTALL.md{/code} usw.) | {link:LICENSES/CZS-v1.txt|CZS v1} |
+| Seiteninhalte der offiziellen Website {url:https://nomenid.org/|nomenid.org} (sofern nicht anders angegeben) | {url:https://creativecommons.org/licenses/by-sa/4.0/|CC BY-SA 4.0} |
+::end
+
+Die Software steht unter GPL-3.0-only, ausschließlich Version 3, ohne „oder jede neuere Version". Dokumentation und Hilfetexte stehen unter der CaelLab Zero Subject License, Version 1 (CZS v1); auch die In-Site-Dokumentation der offiziellen Website ({code}/w{/code}) ist entsprechend lizenziert.
+
+Code, Plugins, Skins, Dokumentation und Sprachbegriffe wurden vom NomenID Team und weiteren Mitwirkenden gemeinsam erstellt. Die Copyright-Zeile nennt den Rechteinhaber, nicht die vollständige Autorenliste.
+
+::: Über NOTICE
+
+{link:NOTICE|NOTICE} ist keine Lizenz und fügt keine Bedingungen hinzu – es sind lediglich Empfehlungen:
+
+::* Copyright-Hinweise, Lizenzhinweise und Autorenangaben beibehalten. Bei Weiterverbreitung verlangt GPLv3 dies ohnehin; bei eigener Bereitstellung ist es nur eine Empfehlung.
+::* Die Versionsseite {code}/special/version{/code} beibehalten; sie listet die Zuschreibungen von Programm, PHP, Datenbank, abhängigen Bibliotheken, Plugins und Skins. Die Lizenzen einzelner Plugins und Skins können die Anzeige von Hinweisen verlangen – das musst du selbst prüfen.
+::* Unverändertes Nomen darf weiterhin Nomen heißen; bei einem Fork mit geändertem Code wird ein anderer Name empfohlen. Name und Logo fallen nicht unter die GPLv3-Lizenz; das ist eine Bitte, keine Markenlizenz.
+::* Sobald du etwas weiterverbreitest, gelten alle Anforderungen von GPLv3 erneut: Quellcode bereitstellen, Copyright- und Lizenzhinweise beibehalten, Änderungen kennzeichnen. Eine Umbenennung ist keine Weiterverbreitung und befreit auch nicht von diesen Pflichten.
+
+„Powered by Nomen" auf der Seite kann in {code}config/brand.php{/code} deaktiviert werden – ganz wie du möchtest.
+
+::---
+
+Copyright (C) 2025–2026 Yunyun (Wang Yaoze)

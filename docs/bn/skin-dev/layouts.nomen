@@ -1,0 +1,190 @@
+<h1>লেআউট</h1>
+
+লেআউট হলো পৃষ্ঠার বাইরের খোলস: {code}<html>{/code}, head, হেডার, ফুটার ও স্ক্রিপ্ট। কোর টেমপ্লেট শুধু মূল কনটেন্টের জন্য দায়ী; {code}Response::view(){/code} কনটেন্ট
+রেন্ডার করে স্ট্রিং আকারে {code}$content{/code}-এ রাখে, তারপর {code}require{/code} করে লেআউট।
+
+তিনটি লেআউটের দায়িত্ব আলাদা, লেখার ধরনও আলাদা:
+
+::table
+| লেআউট | বৈশিষ্ট্য |
+| --- | --- |
+| {code}default{/code} | সম্পূর্ণ PHP আউটপুট: হেডার নেভিগেশন, ফুটার, মোবাইল ড্রয়ার ও স্ক্রিপ্ট — সব এখানে |
+| {code}app{/code} | শুধু মাউন্ট পয়েন্ট ও অ্যাসেট; ইন্টারফেসের খোলস ফ্রন্টএন্ড কম্পোনেন্ট রেন্ডার করে |
+| {code}admin-app{/code} | আগেরটির মতোই, অ্যাডমিন এলাকার জন্য |
+::end
+
+:: ডিফল্ট লেআউট
+
+স্কেলেটন সংস্করণের ({code}layouts/default.php{/code}) গঠন:
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: যেগুলো বাদ দেওয়া যাবে না সেই চারটি লাইন
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} কোরের generator / সংস্করণ / স্কিন / ভাষার meta আর প্লাগইনের head কনটেন্ট আউটপুটের দায়িত্বে আছে। এগুলো বাদ দিলে ট্যাগগুলোই থাকবে না।
+::* {code}body.start{/code} / {code}body.end{/code} হলো সেই জায়গা যেখানে প্লাগইন স্ক্রিপ্ট ও ওভারলে যোগ করে।
+::* তৃতীয় প্যারামিটারটি হলো লেআউটের নাম ({code}default{/code} / {code}app{/code} / {code}admin{/code}); প্লাগইন এটির সাহায্যে বোঝে — «এই আইটেমটি আমি শুধু app লেআউটে যোগ করব»।
+
+{code}Csrf::field(){/code} একটি গ্লোবাল লুকানো CSRF ফিল্ড আউটপুট করে; ফ্রন্টএন্ড স্ক্রিপ্ট এটি থেকে token নেয়। {b}বাদ দেবেন না।{/b}
+
+::: কী কী ভেরিয়েবল আছে
+
+::table
+| ভেরিয়েবল | ব্যাখ্যা |
+| --- | --- |
+| {code}$content{/code} | পৃষ্ঠার মূল কনটেন্ট, আউটপুট করতেই হবে |
+| {code}$title{/code} | পৃষ্ঠার শিরোনাম, সেট না-ও থাকতে পারে |
+| {code}$extraCss{/code} | অতিরিক্ত স্টাইল ঠিকানার অ্যারে, নাও থাকতে পারে |
+| {code}$extraJs{/code} | অতিরিক্ত স্ক্রিপ্ট ঠিকানা, নাও থাকতে পারে |
+::end
+
+{code}$title{/code}-এর যুক্ত করার পদ্ধতি কোরের মতোই:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: নেভিগেশন
+
+নেভিগেশন আইটেম {code}Nav::items($userId){/code} দেয়; কোর ও প্লাগইন দুটোই এতে যোগ করে, তাই লেআউটে হาร์্ডকোড করবেন না:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+প্রতিটি আইটেমে {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code} থাকে। {code}key{/code} বিশেষ প্রক্রিয়াকরণের জন্য ব্যবহৃত হয় (যেমন {code}notifications{/code}-এ অপঠিত সংখ্যা যোগ করা)।
+
+::: ফুটার
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+এটি আগে {code}config/footer.php{/code} খোঁজে (যা সাইট মালিক নিজে বদলান); না থাকলে বর্তমান স্কিনের {code}partials/footer.php{/code} ব্যবহার করে।
+তাই {b}স্কিনের সঙ্গে একটি {code}partials/footer.php{/code} থাকতে হবে{/b}; নইলে সাইট মালিক কনফিগ না করলে ফুটার খালি থেকে যায়।
+
+পার্শিয়ালের ভেতরে ব্যবহারযোগ্য ভেরিয়েবল: {code}$brand{/code}, {code}$links{/code}, {code}$layout{/code}।
+
+::: ভাষা ও RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+RTL ভাষাগুলোকে মিরর করা স্টাইল লোড করতে হবে:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+ভাষা নির্বাচক শুধু তখনই দেখা যায় যখন ভাষা পরিবর্তনের অনুমতি আছে:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: মোবাইল ড্রয়ার
+
+{code}_mobile_menu{/code} কোরের একটি পার্শিয়াল; স্কিন এটি ওভাররাইড করতে পারে। ব্যবহার:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+ড্রয়ার না চাইলে পুরোটা আউটপুটই করবেন না; কোরের আর কোথাও এটির উপর নির্ভর নেই।
+
+::: থিম পরিবর্তন
+
+কোরের {code}app.js{/code}-এর ভেতরে {code}toggleTheme(){/code} আছে; লেআউটে একটি বাটন যোগ করলেই কাজ হবে:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+প্রথম লোডে ঝলকানি এড়ান: CSS-এর আগে একটি ইনলাইন স্ক্রিপ্ট দিয়ে {code}data-theme{/code} সেট করে নিন (স্কেলেটন ও অফিসিয়াল স্কিন দুটোতেই এই অংশ আছে, হুবহু কপি করুন)।
+
+:: app / admin-app লেআউট
+
+এই দুটি শুধু ডকুমেন্টের খোলস ও অ্যাসেট আউটপুট করে; ইন্টারফেস ফ্রন্টএন্ড রেন্ডার করে:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} বিল্ড আউটপুট থেকে সঠিক হ্যাশযুক্ত ফাইল নাম খোঁজার দায়িত্বে আছে; {code}/assets/dist/app-xxxx.js{/code} হাতে লিখবেন না।
+::* অ্যাডমিন সংস্করণে {code}src/entries/admin.js{/code} বসান, আর {code}admin.css{/code} head-এ যোগ করুন।
+::* এই দুটি পৃষ্ঠা {b}নয়{/b} PHP হেডার-ফুটার আউটপুট করবে; Vue কম্পোনেন্ট নিজে আঁকে; ডুপ্লিকেট নেভিগেশন দুই স্তরে জমে যায়।
+::* {code}<meta name="robots" content="noindex">{/code} যোগ করুন; লগইনের পরে থাকা পৃষ্ঠা ইনডেক্স হওয়া উচিত নয়।
+
+:: চেকলিস্ট
+
+::* [ ] তিনটি লেআউটই আছে
+::* [ ] তিনটি {code}layout.*{/code} হুকই কল করা হয়েছে, তৃতীয় প্যারামিটার সঠিক লেখা
+::* [ ] {code}$content{/code} আউটপুট হয়েছে
+::* [ ] {code}Csrf::field(){/code} {code}</body>{/code}-এর আগে আছে
+::* [ ] {code}Footer::render(){/code} কল হয়েছে, {code}partials/footer.php{/code} আছে
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} দুটোই লুপ করে আউটপুট হয়েছে (প্লাগইনের অ্যাসেট এভাবেই লোড হয়)
+::* [ ] RTL স্টাইল যুক্ত হয়েছে
+::* [ ] মোবাইলে নেভিগেশন জড়ো হয়ে যায় না

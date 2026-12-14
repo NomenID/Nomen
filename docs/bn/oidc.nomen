@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Nomen একই সাথে OAuth 2.0 এবং OpenID Connect প্রদান করে। সংযোগকারী পক্ষ পায় «এই ব্যবহারকারী কে» — সাইটের অন্য কোনো তথ্য নয়:
+
+::* শুধু পরিচয় দরকার এবং নিজে {code}/api/userinfo{/code} কল করতে রাজি: OAuth 2.0 অথোরাইজেশন কোড ফ্লো ব্যবহার করুন।
+::* মানসম্মত OIDC ক্লায়েন্ট: ডিসকভারি ডকুমেন্ট পড়ুন এবং {code}id_token{/code} থেকে সরাসরি পরিচয় নিন, আর কোনো API কল ছাড়াই।
+
+{b}কোনো সুইচের প্রয়োজন নেই{/b}: PHP-তে openssl এক্সটেনশন থাকলে এটি সবসময়ই উপলব্ধ; openssl না থাকলে শুধু সাধারণ OAuth দেওয়া হয় এবং কোনো {code}id_token{/code} ইস্যু করা হয় না।
+
+:: প্রথমে একটি অ্যাপ তৈরি করুন
+
+অ্যাডমিন প্যানেলের «অ্যাপ» বিভাগে তৈরি করুন, অথবা ওপেন প্ল্যাটফর্মে ({code}open-platform{/code} ইনস্টল করা থাকলে) ডেভেলপারদের নিজে থেকে তৈরি করতে দিন। দুটি জিনিস পূরণ করতে হবে:
+
+::table
+| ফিল্ড | বিবরণ |
+| --- | --- |
+| কলব্যাক ঠিকানা | অথোরাইজেশন কোড কোথায় পাঠানো হবে। {b}অক্ষরে অক্ষরে হুবহু মিলতে হবে{/b} — একটা অতিরিক্ত স্ল্যাশও চলবে না |
+| scope | যে scope-গুলো অনুমোদিত, সেগুলো টিক দিন |
+::end
+
+তৈরি শেষে {code}client_id{/code} এবং {code}client_secret{/code} পাবেন। {b}secret শুধু একবারই দেখানো হয়{/b} — হারিয়ে গেলে কেবল রিসেট করা যায়। PKCE দরকার এমন অ্যাপগুলোতে অ্যাপের ওপর «Force PKCE» টিক দেওয়া যায় ({code}oauth_clients.pkce_required{/code})।
+
+CaelLabID এরকম একটি ইনস্ট্যান্স, এর ওপেন প্ল্যাটফর্ম এখানে: {url:https://id.caellab.com/open|https://id.caellab.com/open}; অন্য Nomen ইনস্ট্যান্সগুলো উদাহরণের ডোমেইন নিজেদের দিয়ে বদলে নেবে।
+
+:: scope ও ঝুঁকি
+
+অথোরাইজেশন পেজ ঝুঁকির স্তর অনুযায়ী সাজানো: কম ঝুঁকির scope ডিফল্টভাবে টিক করা, মাঝারি ও উচ্চ ঝুঁকিরগুলো ডিফল্টভাবে টিক করা নয় — ব্যবহারকারীকে নিজে টিক দিতে হয়; মাঝারি বা উচ্চ ঝুঁকি টিক দিলে সাবমিট করার আগে আরেকবার কনফার্মেশন পপআপ দেখায়।
+
+::table
+| scope | ঝুঁকি | যা দেয় |
+| --- | --- | --- |
+| {code}openid{/code} | কম | সবসময় দেওয়া হয়, শুধু {code}sub{/code} |
+| {code}profile{/code} | কম | ইউজারনেম, ডিসপ্লে নাম, অবতার |
+| {code}email{/code} | মাঝারি | যাচাই করা ইমেইল |
+| {code}gender{/code} | মাঝারি | লিঙ্গ |
+| {code}birthdate{/code} | মাঝারি | জন্ম তারিখ, {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | উচ্চ | ব্যবহারকারীর পক্ষে Bot কী ইস্যু করে, কীগুলো ব্যবহারকারীর পক্ষে লিখতে পারে |
+::end
+
+স্তরগুলো {code}config/app.php{/code}-এর {code}scope_risks{/code}-এ বদলানো হয়, শুধু {code}low{/code} / {code}medium{/code} / {code}high{/code} মানা হয়; প্লাগইন যোগ করা scope যদি ঝুঁকি ঘোষণা না করে তবে তা {code}high{/code} ধরা হয়। বদলের পর ডিসকভারি ডকুমেন্টের scope তালিকা হালনাগাদ না হলে, এখানেই ঘাটতি।
+
+{code}quick-central-login{/code} ইনস্টল করা সাইটে ফার্স্ট-পার্টি অ্যাপ কনফার্মেশন পুরোপুরি এড়িয়ে যায় — এটা «এই অ্যাপ এই সাইটেরই» ধারণায় ডিজাইন করা, ব্যবহারকারীর কাছে শুধু কলব্যাকের {code}spicallogin{/code} ইঙ্গিতটুকু থাকে।
+
+:: এন্ডপয়েন্ট
+
+::table
+| ঠিকানা | কাজ |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | ডিসকভারি ডকুমেন্ট: এন্ডপয়েন্ট, scope, সিগনেচার অ্যালগরিদম; মানসম্মত ক্লায়েন্ট সাধারণত শুধু এটাই পড়ে |
+| {code}/oidc/jwks.json{/code} | id_token-এর সিগনেচার পাবলিক কী (RS256), {code}kid{/code} সহ |
+| {code}/oauth/authorize{/code} | অথোরাইজেশন পেজ (OAuth ও OIDC-তে সাধারণ) |
+| {code}/oauth/token{/code} | অথোরাইজেশন কোড বদলে টোকেন নেওয়া, টোকেন রিফ্রেশ করা |
+| {code}/api/userinfo{/code} | ব্যবহারকারীর তথ্য পড়া (Bearer) |
+| {code}/api/token-info{/code} | টোকেন বৈধ কিনা যাচাই |
+| {code}/oauth/revoke{/code} | টোকেন বাতিল |
+::end
+
+ডিসকভারি ডকুমেন্টের {code}issuer{/code} {code}base_url{/code} থেকে নেওয়া হয়; সংযোগকারী পক্ষ এটির ভিত্তিতে {code}iss{/code} যাচাই করে।
+
+{b}nginx-কে {code}/.well-known/{/code} পাস করতে দিতেই হবে{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+ঘাটতির লক্ষণ: «ডিসকভারি ডকুমেন্ট 404 দেয়, বাকি এন্ডপয়েন্ট ঠিকঠাক» — এতে সহজেই ভুল ধারণা হয় OIDC বাস্তবায়িত হয়নি।
+
+:: অথোরাইজেশন কোড ফ্লো
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+ব্যবহারকারী নিশ্চিত করার পর ফিরিয়ে আনা হয়:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}{code}state{/code} যাচাই করতেই হবে{/b}, নাহলে এটা CSRF।
+::* {b}{code}spicallogin{/code} শুধু একটি «দ্রুত লগইন» চিহ্ন{/b}, এর মান তুলনা করবেন না (সাইটে সাইটে আলাদা), দেখলেই ইঙ্গিত হিসেবে ধরুন।
+::* {code}code{/code} {b}১০ মিনিট{/b} বৈধ, একবার ব্যবহার করলেই সঙ্গে সঙ্গে বাতিল।
+
+টোকেন বদলে নেওয়া:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+{code}client_id{/code} / {code}client_secret{/code} ফর্মেও দেওয়া যায়, দুটোই সমর্থিত। রেসপন্স:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: টোকেন
+
+::table
+| ধরন | মেয়াদ |
+| --- | --- |
+| অথোরাইজেশন কোড | ১০ মিনিট |
+| access_token | ১ ঘণ্টা |
+| refresh_token | ১৮০ দিন, {b}একবার রিফ্রেশ করলেই পুরোনোটির মেয়াদ সঙ্গে সঙ্গে শেষ{/b} |
+::end
+
+টোকেন শুধু হ্যাশ আকারে সংরক্ষিত হয়; ইস্যু হওয়ার পর সাইট নিজেও আসল টেক্সট পায় না। বাতিল করতে {code}POST /oauth/revoke{/code} ({code}token{/code} + ঐচ্ছিক {code}token_type_hint=access_token|refresh_token{/code}), সবসময় 200 ফেরে।
+
+রিফ্রেশের সময় নতুন refresh_token-এর মেয়াদ আবার ১৮০ দিন ধরে গণনা হয়।
+
+:: id_token
+
+{code}id_token{/code} হলো RS256 দিয়ে সাইন করা JWT, {code}kid{/code} JWKS-এর সাথে মেলে।
+
+::table
+| claim | কখন থাকে | বিবরণ |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | সবসময় | {code}aud{/code} হলো client_id; {code}exp{/code} {code}access_token_ttl{/code} অনুযায়ী |
+| {code}nonce{/code} | অথোরাইজেশন রিকোয়েস্টে {code}nonce{/code} থাকলে | যেমন আছে তেমনই লেখা হয়, ক্লায়েন্ট নিজে মিলিয়ে দেখে |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | scope-এ {code}profile{/code} থাকলে | {code}picture{/code} একটি পরম ঠিকানা |
+| {code}email{/code} / {code}email_verified{/code} | scope-এ {code}email{/code} থাকলে |  |
+| {code}gender{/code} | scope-এ {code}gender{/code} থাকলে | মান নির্ধারণ করে {code}config/genders.php{/code} |
+| {code}birthdate{/code} | scope-এ {code}birthdate{/code} থাকলে | {code}YYYY-MM-DD{/code}, পূরণ না করলে এই claim থাকে না |
+::end
+
+{b}{code}sub{/code} অ্যাপ-স্তরের{/b}: একই ব্যক্তি ভিন্ন ভিন্ন অ্যাপে ভিন্ন {code}sub{/code} পায়, আর {code}/api/userinfo{/code} যে মান ফেরে সেটিই। অ্যাপের মধ্যে সম্পর্ক স্থাপন করতে হলে অন্য উপায় লাগবে।
+
+টোকেন রিফ্রেশ করলেও {code}id_token{/code} নতুন করে ইস্যু হয়, তবে {code}nonce{/code} আর লেখা হয় না (স্পেক শুধু অথোরাইজেশন কোড ধাপে এটি চায়)।
+
+:: সাইনিং কী
+
+প্রথম ব্যবহারের সময় RSA 2048 তৈরি হয়, {code}data/oidc-key.json{/code}-এ সংরক্ষিত হয় (0600, রিপোজিটরিতে যায় না, রিলিজ প্যাকেজে যায় না)।
+
+::* {b}এই ফাইল মুছে ফেলা মানে কী বদলানো{/b}: যেসব সংযোগকারী পক্ষ JWKS ক্যাশে করেছে তাদের আবার আনতে হবে, আর আগে ইস্যু করা প্রতিটি id_token-এর যাচাই ব্যর্থ হবে।
+::* একাধিক মেশিনে একই কী ভাগ করতে চাইলে {code}data/{/code} শেয়ার করতে হবে।
+::* openssl না থাকলে {code}jwks.json{/code} খালি তালিকা ফেরায় এবং {code}/oauth/token{/code} কোনো {code}id_token{/code} ইস্যু করে না; বাকি প্রক্রিয়া স্বাভাবিক।
+
+:: id_token যাচাই
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}শুধু payload পড়ে সিগনেচার যাচাই না করা ঠিক নয়{/b}: {code}id_token{/code} একটি JWT, payload হলো base64 — যে কেউ বদলাতে পারে।
+
+:: ব্যবহারকারীর তথ্য
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+scope অনুযায়ী ফিল্ড দেওয়া হয়: {code}openid{/code} দেয় {code}sub{/code}; {code}profile{/code} দেয় {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} দেয় {code}email{/code} / {code}email_verified{/code};
+{code}gender{/code} দেয় {code}gender{/code}; {code}birthdate{/code} দেয় {code}birthdate{/code} ({code}YYYY-MM-DD{/code})। শেষ দুটি পূরণ না হলে {code}null{/code} ফেরে, সংযোগকারী পক্ষ সে অনুযায়ী পুরোনো মান মুছে ফেলতে পারে।
+
+::* {b}{code}avatar{/code} সাইটের আপেক্ষিক পথও হতে পারে{/b}, ব্যবহারের আগে সাইটের ঠিকানা জুড়ে নিন।
+::* {b}{code}sub{/code} অ্যাপ-স্তরের{/b}, একই ব্যক্তি চেনার জন্য অ্যাপের মধ্যে এটি ব্যবহার করবেন না।
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| রূপ | একবারের জন্য সাইন করা টোকেন | প্রতি বার Bearer দিয়ে কল করতে হয় |
+| {code}picture{/code} | পরম ঠিকানা | {code}avatar{/code} সাইটের আপেক্ষিক পথ |
+| claim কাস্টমাইজেশন | {code}oidc.claims{/code} হুক | {code}userinfo.claims{/code} হুক |
+::end
+
+দুটি হুক একে অপরের সাথে মেশে না: {code}oidc.claims{/code} শুধু id_token-কে প্রভাবিত করে।
+
+:: রেট লিমিট
+
+::table
+| এন্ডপয়েন্ট | সীমা (অনুরোধকারী IP অনুযায়ী) |
+| --- | --- |
+| {code}/oauth/token{/code} | ৩০ বার / মিনিট |
+| {code}/api/userinfo{/code} | ৬০ বার / মিনিট |
+| {code}/api/token-info{/code} | ৩০ বার / মিনিট |
+::end
+
+সীমা ছাড়ালে 429 ফেরে, রেসপন্স হেডারে {code}Retry-After{/code} থাকে। {b}সার্ভার থেকে সার্ভারে কলের ক্ষেত্রে প্রতি ব্যবহারকারীর জন্য টোকেন বদলাবেন না{/b}, access_token মেয়াদ শেষ হওয়া পর্যন্ত ক্যাশে রাখুন।
+
+:: ত্রুটি
+
+অভিন্ন বিন্যাস:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | সাধারণ কারণ |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret ভুল, বা প্রমাণীকরণ পদ্ধতি ঠিক নয় |
+| {code}invalid_grant{/code} | কোড মেয়াদোত্তীর্ণ, ব্যবহার হয়ে গেছে, বা redirect_uri মেলেনি |
+| {code}invalid_request{/code} | প্যারামিটার কম, বা {code}response_type{/code} ভুল |
+| {code}invalid_scope{/code} | টিক দেওয়া হয়নি এমন scope চাওয়া হয়েছে |
+| {code}rate_limited{/code} | রেট লিমিট ট্রিগার হয়েছে |
+::end
+
+{code}redirect_uri{/code} না মেলা সবচেয়ে সাধারণ সমস্যা। ডিবাগের সময় দুটি ঠিকানাই প্রিন্ট করে অক্ষরে অক্ষরে তুলনা করুন, শেষের স্ল্যাশ, http/https ও পোর্ট নম্বরে খেয়াল রাখুন।
+
+:: পরীক্ষা
+
+আসল অ্যাকাউন্ট ছাড়াই অনেকটা যাচাই করা যায়:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+গঠন ঠিক থাকলে ও {code}kid{/code} পাবলিক কী-র সাথে মিললে, সাইনিং চেইন সচল। আসলে লগইন চালাতে এখনও ব্যবহারকারীর অথোরাইজেশন প্রয়োজন (সাথে দ্বি-ধাপ যাচাইও হতে পারে)।
+
+:: ফাঁদ
+
+::* {b}রিভার্স প্রক্সি শুধু {code}/oauth/*{/code} পাস করে{/b}: ডিসকভারি ডকুমেন্ট 404 দেয়।
+::* {b}Cloudflare {code}/.well-known/*{/code} ক্যাশে করেছে{/b}: কী রোটেশন করলেও সংযোগকারী পক্ষ এখনও পুরোনোটাই পায়। এই পাথে ছোট ক্যাশ দিন।
+::* {b}{code}iss{/code} ও {code}base_url{/code} মেলেনি{/b}: ডোমেইন বদলেছে কিন্তু {code}base_url{/code} বদলানো হয়নি, ফলে সব সংযোগকারী পক্ষের {code}iss{/code} যাচাই ব্যর্থ হবে।
+::* {b}প্রাইভেট কী ফাইলের অনুমতি{/b}: {code}data/oidc-key.json{/code}-এর অবশ্যই 0600 হতে হবে এবং মালিক {code}www{/code}।
+::* {b}{code}redirect_uri{/code}-তে একটা অতিরিক্ত স্ল্যাশ{/b}: অথোরাইজেশন কোড বদলে টোকেন নিতে গেলেই {code}invalid_grant{/code}।
+
+:: চেকলিস্ট
+
+::* [ ] ডিসকভারি ডকুমেন্ট 200 ফেরায়, {code}issuer{/code} সঠিক ঠিকানা
+::* [ ] {code}jwks.json{/code}-এ {code}kid{/code} আছে
+::* [ ] nginx {code}/.well-known/{/code} পাস করে
+::* [ ] {code}data/oidc-key.json{/code} ব্যাকআপে আছে
+::* [ ] {code}state{/code} যাচাই করা হয়েছে
+::* [ ] সিগনেচার যাচাই করা হয়েছে এবং {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code} মিলিয়ে দেখা হয়েছে
+::* [ ] {code}sub{/code} ব্যবহারকারীর প্রাইমারি কী হিসেবে ব্যবহৃত, ইমেইল নয়
+::* [ ] {code}refresh_token{/code} সংরক্ষিত এবং «পুরোনো বাতিল» সামলানো হয়েছে
+::* [ ] টোকেন মেয়াদ শেষ হওয়া পর্যন্ত ক্যাশে করা হয়, প্রতিটি রিকোয়েস্টে বদলানো হয় না

@@ -1,0 +1,105 @@
+<h1>مسار الطلب الواحد</h1>
+
+من اللحظة التي ينقر فيها الزائر على رابط حتى يستلم المتصفح HTML، تمر العملية بعشر خطوات ثابتة تقريبًا في الوسط. عند تفحّص «لماذا لا يسري هذا هنا» أو «لماذا أُعيد توجيهي إلى صفحة أخرى»، مراجعة الخطوات بالترتيب أسرع من نثر {code}var_dump{/code} في كل مكان.
+
+:: المراحل
+
+::table
+| # | أين | ماذا يحدث |
+| --- | --- | --- |
+| 1 | nginx | تُرسَل الملفات الثابتة مباشرة؛ و{code}try_files{/code} يسلّم بقية الطلبات إلى {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | يتحقق مما إذا كان الموقع مثبَّتًا؛ إن لم يكن، 302 إلى {code}/nomen-install/{/code} |
+| 3 | نفسه | يحمّل {code}src/I18n.php{/code}؛ وتُعرَّف الدالة العامة {code}t(){/code} من هنا |
+| 4 | نفسه | يُخرج تروس أمان الاستجابة (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | يقرأ ملفات تعريف الارتباط، ويعيد استعادة الجلسة، ويقرر ما إذا كان سيجدّدها وفقًا لـ {code}login_ttl{/code} / {code}login_max_ttl{/code} |
+| 6 | {code}I18n::init(){/code} | يحدد اللغة: {code}?lang{/code} > تفضيل الحساب > ملف تعريف الارتباط > المتصفح > الافتراضي في الموقع |
+| 7 | {code}Plugins::boot(){/code} | يقرأ {code}config/plugins.php{/code}، ويتحقق من {code}requires{/code}، ويسجّل التحميل التلقائي / الخطافات / الصفحات الخاصة / صفحات الإدارة / نقاط التركيب، ثم يستدعي {code}boot{/code} لكل إضافة |
+| 8 | {code}Nav::add(){/code} للنواة وغيره | يسجّل تنقّل النواة وقوائم الإدارة |
+| 9 | البوابتان | البريد غير موثَّق → {code}/activate{/code}؛ وضع الاسترداد → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | تُحمَّل مسارات الإضافات أولًا ثم مسارات النواة (مسارات النواة المتطابقة بالاسم تفوز)؛ ومسارات صفحات إدارة الإضافات تأتي قبل مسارات النواة |
+| 11 | {code}Router::dispatch(){/code} | تطابق دقيق → تطابق مع معاملات → 404 إن لم يُصب أيٌّ منها |
+| 12 | المتحكم | يستعلم من قاعدة البيانات، ويتحقق من CSRF، ويجهّز البيانات |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} يبحث عن قالب → يقدّمه في {code}$content{/code} → {code}Skins::layoutFile(){/code} يبحث عن تخطيط → يُخرجه |
+| 14 | {code}Url::filterHtml(){/code} | يعيد كتابة الروابط الداخلية في وضع الروابط غير النظيفة، ثم يسلّمها إلى المتصفح |
+::end
+
+:: البوابتان (الخطوة 9)
+
+تعمل هاتان المرحلتان {b}قبل{/b} التوجيه، لذا فصفحات الإضافات أيضًا ضمن نطاقهما.
+
+{b}بوابة التحقق من البريد{/b}: أي حساب مسجَّل الدخول لكنه لم يتحقق من أي عنوان استلام يستقبل 302 إلى {code}/activate{/code}، باستثناء الصفحات التابعة لمسار التفعيل نفسه. القائمة البيضاء هي {code}/activate*{/code} و{code}/logout{/code} و{code}/settings/emails/verify*{/code}.
+
+استثناءان لا يُحظران:
+
+::* {code}/nomen-api*{/code}: واجهة برمجة الموقع تحدد الصلاحيات بنفسها عبر الرموز؛ لو أُعيد توجيهها إلى صفحة التفعيل فلن يمكن الوصول إليها برمجيًا.
+::* {code}/.well-known/openid-configuration{/code} و{code}/oidc/*{/code}: يجب أن يكون مستند الاكتشاف والمفاتيح العامة لـ OIDC متاحَين بشكل مجهول.
+
+{b}بوابة وضع الاسترداد{/b}: بمجرد أن يدخل حساب في مسار الاسترداد الآمن، تُسحب جميع {b}طلبات GET الخاصة بالصفحات{/b} إلى {code}/recovery/secure{/code}؛ ولا يُسمح بمرور سوى {code}/recovery*{/code} و{code}/2fa/*{/code} و{code}/biometric/*{/code} و{code}/settings/biometrics{/code} و{code}/settings/emails/verify{/code} و{code}/activate*{/code} و{code}/logout{/code} و{code}/captcha{/code}.
+
+POST / AJAX لا تُحظر — فإجراءات الاسترداد نفسها هي POST؛ لو حُظرت لصارت الواجهات بلا فائدة.
+
+للتحقق من هاتين الحالتين بنفسك داخل إضافة:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: ترتيب المسارات
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+مسارات الإضافات تُسجَّل أولًا، لكن تسجيل النواة اللاحق يستبدلها بمسارات {b}دقيقة بنفس الاسم{/b}. لذا:
+
+::* لا تستطيع الإضافات تغطية مداخل النواة مثل {code}/login{/code} و{code}/oauth/*{/code} — وهذا مقصود؛
+::* وبالعكس، يمكن لإضافة أن تستخدم مسارًا بدلًا (wildcard) واسعًا جدًا لاعتراض أعداد كبيرة من العناوين — لا تفعل ذلك.
+
+:: التقديم
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: السمة الحالية → السمة الافتراضية → {code}templates/{/code} للنواة.
+::# بعد {code}extract($data){/code}، يُستدعى القالب عبر {code}require{/code} وتُخزَّن مخرجاته في {code}$content{/code}.
+::# {code}Skins::layoutFile('default'){/code}: السمة الحالية → {b}السمة الافتراضية{/b} (لا يوجد سقوط احتياطي من النواة، لذا يجب أن تحمل السمة التخطيطات الثلاثة معها).
+::# مخرجات التخطيط المخزَّنة تمر كاملة عبر {code}Url::filterHtml(){/code} — وهي تعيد كتابة الروابط الداخلية فقط في وضع الروابط غير النظيفة.
+
+{code}Response::viewPartial(){/code} يمر بالخطوتين الأولى والثانية، ولا يغلفه تخطيط، ويعيد سلسلة نصية مباشرة. تستخدمه الإضافات لتجميع أجزائها الخاصة.
+
+:: في أي خطوة تعمل الخطافات
+
+::table
+| الخطاف | متى |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | في المتحكم، حول تغييرات الجلسة |
+| {code}nav.items{/code} | عندما يستدعي التخطيط {code}Nav::items(){/code} |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | أثناء تقديم التخطيط (يستدعيه السمة) |
+| {code}footer.links{/code} / {code}footer.html{/code} | في {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | عند تقديم الصفحة الرئيسية |
+| {code}admin.*{/code} | قبل أن يعيد {code}/api/admin/*{/code} البيانات |
+| {code}meta.tags{/code} | بعد اكتمال تجميع وسوم meta في head |
+::end
+
+القائمة الكاملة في {link:../hooks/index.md|مرجع الخطافات}.
+
+:: ترتيب التفحص
+
+عند حدوث مشكلة، حدد الخطوة أولًا:
+
+::table
+| العَرَض | الخطوة التقريبية |
+| --- | --- |
+| 302 متكرر إلى {code}/activate{/code} | الخطوة 9، بوابة البريد |
+| 302 متكرر إلى {code}/recovery/secure{/code} | الخطوة 9، وضع الاسترداد |
+| 404 لكن العنوان صحيح | الخطوة 11 لم تجد تطابقًا (مسار إضافة غير مسجَّل؟ روابط نظيفة غير مكوَّنة؟) |
+| 500 والصفحة تحتوي نصًا خامًا فقط | سقوط احتياطي من {code}ErrorPage{/code}؛ اطلع على سجل الأخطاء |
+| الأنماط لا تُحمَّل | الخطوة 1 (اعترض nginx مسار {code}/plugin-assets/{/code}) أو الخطوة 13 (موارد غير مسجَّلة) |
+| كل الروابط الداخلية أصبحت {code}?page={/code} | وضع الروابط غير النظيفة مفعَّل؛ هذا طبيعي |
+::end

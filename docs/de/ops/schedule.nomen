@@ -1,0 +1,58 @@
+<h1>Geplante Aufgaben</h1>
+
+Eine crontab-Zeile auf dem Server ruft den Core jede Minute auf; was tatsächlich läuft, entscheidet das Intervall, das jede Aufgabe für sich selbst deklariert.
+
+:: Einrichtung
+
+Fügen Sie crontab eine Zeile hinzu und ersetzen Sie den Pfad durch das Site-Verzeichnis:
+
+::code bash
+* * * * * php /www/wwwroot/example.org/bin/nomen schedule run >/dev/null 2>&1
+::end
+
+BT-Panel: Geplante Aufgaben → Shell-Skript → einmal pro Minute, Befehl {code}php /www/wwwroot/.../bin/nomen schedule run{/code}.
+Die im Panel gewählte PHP-Version muss mit der Site übereinstimmen; wenn der Befehl {code}php{/code} nicht im PATH steht, den vollständigen Pfad angeben
+({code}/www/server/php/83/bin/php{/code}).
+
+Nach der Einrichtung eine Minute warten — im Admin unter „Einstellungen → Geplante Aufgaben“ ist die Heartbeat-Zeit sichtbar; wenn nichts läuft, wird angezeigt, wann der letzte Heartbeat war.
+
+:: Was passiert ohne Einrichtung
+
+Die Site funktioniert normal weiter. Ohne cron laufen Aufgaben nicht nach Plan: Pages' sitemap fällt zurück auf Berechnung bei Anfrage, und plugin-registrierte Aufgaben verlangen, dass der Site-Inhaber
+im Admin „Jetzt ausführen“ anklickt. Funktionen verschwinden ohne cron nicht — sie werden nur veraltet.
+
+:: Woher die Aufgaben kommen
+
+::* Core: {code}core.tick{/code}, einmal pro Minute, macht selbst nichts — sein {code}last_run_at{/code} ist das Health-Signal für cron.
+::* Core: {code}update.check{/code} wird stündlich aufgerufen, aber ob tatsächlich geprüft wird, entscheidet {code}config/autoupdate.php{/code} ({code}interval{/code} / {code}check_at{/code}) in {link:auto-update.md|Automatische Updates}; bei ausgeschaltetem Admin-Schalter wird nur geprüft, nicht installiert.
+::* Plugins: registrieren einen {code}schedule.tasks{/code}-Hook; siehe {link:../hooks/index.md|Hook-Referenz}.
+
+Aufgaben-IDs enthalten Punkte ({code}pages.sitemap{/code}); bei gleicher ID gewinnt der zuerst Registrierte, und Core-Aufgaben lassen sich nicht von Plugins verdrängen.
+
+:: Status ansehen / manuell ausführen
+
+::code bash
+php bin/nomen schedule list
+::end
+
+Listet Intervall, letzte / nächste Ausführungszeit, Fehlerzahl und die hinzuzufügende crontab-Zeile jeder Aufgabe auf.
+Im Admin zeigt „Einstellungen → Geplante Aufgaben“ dieselben Daten; „Jetzt ausführen“ stellt die Aufgabe nur für den nächsten Heartbeat in die Warteschlange — sie läuft nicht innerhalb der Web-Anfrage.
+
+:: Verhalten
+
+::* Vor dem Laufen nimmt es eine Lock-Zeile in {code}scheduled_tasks{/code}, höchstens 10 Minuten lang; starten zwei Prozesse in derselben Minute, führt nur einer aus.
+::* Ein {code}schedule run{/code} läuft höchstens 45 Sekunden; restliche Aufgaben warten auf die nächste Minute ({code}NOMEN_SCHEDULE_BUDGET{/code} ist anpassbar).
+::* Eine fehlgeschlagene Aufgabe protokolliert nur {code}last_error{/code} und die Fehlerzahl — sie wird nicht automatisch deaktiviert und lässt die Site nicht fehlschlagen.
+::* Verpasste Aufgaben werden nicht nachgeholt: nach einem Tag Ausfall läuft eine Aufgabe einmal und stellt dann ihren Timer nach eigenem Intervall neu.
+::* {code}daily_at{/code} wird in der PHP-Zeitzone berechnet ({code}date_default_timezone_get(){/code}), nicht UTC.
+
+:: Die Tabelle
+
+{code}scheduled_tasks{/code}, erstellt von {code}php bin/nomen upgrade{/code}. Die Zeit-Spalten sind Unix-Zeitstempel.
+Um eine Aufgabe vorübergehend zu stoppen, {code}next_run_at{/code} weit in die Zukunft setzen (z. B. ein Jahr) — der Heartbeat füllt nur fehlende Zeilen auf und ändert diesen Wert nicht;
+wird die ganze Zeile gelöscht, erstellt der nächste Heartbeat sie neu, behandelt als „jetzt fällig“.
+
+:: Beziehung zur Mail-Warteschlange
+
+E-Mail-Retries für Benachrichtigungen laufen weiterhin über den {code}scripts/mail-drain.php{/code}-Dauerprozess (siehe Abschnitt „Mail“ in {link:../install.md|der Installationsdokumentation}),
+nicht über diesen Scheduler.

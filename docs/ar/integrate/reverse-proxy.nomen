@@ -1,0 +1,136 @@
+<h1>الوكيل العكسي و CDN</h1>
+
+الوضع خلف nginx + Cloudflare هو التوزيع الأكثر شيوعًا. تغطي هذه الصفحة «النقاط التي يجب أن تتزاوج» و«أين تبحث عندما يحدث شيء غريب».
+
+:: توجيه root إلى public
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+::end
+
+{b}يجب أن يشير root إلى {code}public/{/code}{/b}، وليس إلى جذر المشروع. في جذر المشروع توجد {code}config/{/code} و{code}docs/{/code} و{code}data/{/code}؛ إذا أشرت بشكل خاطئ، يمكن تنزيل كلمات المرور والإعدادات
+الخاصة بالموقع بأكمله.
+
+:: روابط نظيفة
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+::* بدون {code}try_files{/code}: تعمل الصفحة الرئيسية فقط، وكل {code}/login{/code} يعيد 404.
+::* بدون {code}$uri/{/code}: العناوين من نوع الدليل ({code}/w/{/code}) تعيد 404.
+::* لوحة BT: إعدادات الموقع ← روابط نظيفة، ألصق هذا المقطع.
+
+المواقع التي لا تستخدم روابط نظيفة تضع {code}app.pretty_urls{/code} في {code}config/installed.php{/code} على {code}false{/code} وتستخدم {code}index.php?page={/code} بدلًا منه.
+
+:: مساران يجب السماح بمرورهما
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{b}{code}/plugin-assets/{/code}{/b}: كثير من اللوحات تأتي في vhost الخاص بها مع {code}location ~ .*\.(js|css)?${/code} يسبق PHP ويبحث على القرص عن
+{code}/plugin-assets/xxx/portal.css{/code}؛ إذا لم يجده يعيد 404. العَرَض هو «الصفحة تُفتح، لكن كل أنماط وسكربتات الإضافات مفقودة».
+
+البادئة {code}^~{/code} تتفوق على التعبير النمطي وتضمن وصولها إلى PHP.
+
+{b}{code}/.well-known/{/code}{/b}: مستند الاكتشاف الخاص بـ OIDC. إذا لم يُسمح بمروره، يكون العَرَض «مستند الاكتشاف يعيد 404 بينما تعمل كل نقاط نهاية OAuth الأخرى» — يتعطل الطرف المدمج
+في الخطوة الأولى، ويبدو الأمر وكأن OIDC غير مُطبَّق.
+
+:: عنوان IP الحقيقي
+
+الجلسات وحدود المعدل وحماية تسجيل الدخول تُحسب جميعها حسب IP. عندما يكون هناك CDN في المقدمة، لا يرى PHP سوى IP الخاص بـ CDN، أي أن الموقع بأكمله يتشارك سلة واحدة لحد المعدل.
+
+::code nginx
+set_real_ip_from 173.245.48.0/20;   # نطاقات Cloudflare؛ أكملها وفقًا للقائمة الرسمية
+real_ip_header CF-Connecting-IP;
+::end
+
+بعد الإعداد، افحص إدخالًا واحدًا في السجلات للتأكد من تسجيل IP الزائر. {b}لا تثق في المقطع الأول من {code}X-Forwarded-For{/code}{/b} — يمكن للعميل كتابة ما يشاء هناك؛
+يضع Cloudflare عنوان IP الحقيقي في {code}CF-Connecting-IP{/code}.
+
+فخ في حدود المعدل: {code}login_ip_hard_limit{/code} هو 20 في الدقيقة. عندما لا ينقل CDN عنوان IP الحقيقي، قد يفعّله مكتب بأكمله يسجّل دخوله في الوقت نفسه.
+
+:: التخزين المؤقت
+
+::table
+| المحتوى | هل يُخزَّن مؤقتًا؟ |
+| --- | --- |
+| صفحات HTML | لا (ديناميكية وتحمل حالة الجلسة) |
+| {code}/css/*{/code} {code}/js/*{/code} {code}/assets/*{/code} | نعم، مع الإصدارات عبر {code}?v={/code} |
+| {code}/plugin-assets/*{/code} | نعم؛ الإصدار هو وقت تعديل الملف |
+| {code}/.well-known/*{/code} | يكفي تخزين قصير (5 دقائق) |
+| {code}/oauth/*{/code} {code}/api/*{/code} | لا أبدًا |
+::end
+
+افتراضيًا، يخزّن Cloudflare الاستجابات التي يبدو امتدادها وكأنه مورد ثابت. {b}لمعرفة ما إذا كان عنوان ما يُقدَّم من الكاش أو يذهب إلى المصدر{/b}:
+
+::code bash
+curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
+# انظر إلى cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
+::end
+
+{code}BYPASS{/code} ليس خطأ؛ معناه أن هذا الطلب لم يمر عبر الكاش وذهب إلى المصدر؛ {code}DYNAMIC{/code} يعني محتوى ديناميكيًا لا يُخزَّن مؤقتًا.
+
+{b}أخطاء 404 تُخزَّن مؤقتًا أيضًا{/b} (عندما يحمل 404 الخاص بالمصدر {code}Cache-Control{/code}). إذا استمر عنوان قديم في إعادة 404 بعد إصلاحه، انظر أولًا إلى {code}cf-cache-status{/code}.
+طريقة الالتفاف هي تغيير {code}?v={/code} ليصبح العنوان مختلفًا.
+
+عندما يحمل مورد ثابت {code}Set-Cookie{/code} (بعض أنظمة WAF تضيفه)، لا يخزّنه CF مؤقتًا. هذا سلوك WAF الخاص باللوحة، وليس مشكلة Nomen.
+
+:: HTTPS
+
+::* HTTPS في كل الموقع، مع تحويل HTTP عبر 301. ضع {code}base_url{/code} على {code}https://{/code}.
+::* يجب أن يتطابق {code}webauthn_origin{/code} مع شريط العنوان في المتصفح، وإلا يفشل التسجيل البيومتري ({code}SecurityError{/code}).
+::* يجب أن يكون {code}redirect_uri{/code} الخاص بـ OAuth أيضًا https (باستثناء {code}localhost{/code}).
+
+:: النشر في مسار فرعي
+
+{b}غير موصى به{/b}، لكنه يعمل:
+
+::code nginx
+location /nomen/ {
+    alias /www/wwwroot/nomen/public/;
+    try_files $uri $uri/ /nomen/index.php$is_args$args;
+}
+::end
+
+يجب أيضًا تغيير {code}base_url{/code} في {code}config/brand.php{/code} ليشمل {code}/nomen{/code}؛ وإلا ستشير الروابط المُنشأة والعناوين الأساسية (canonical) وعمليات إعادة استدعاء OAuth كلها إلى المسار الجذري. أماكن كثيرة تبني مسارات مطلقة، وتحت مسار فرعي يسهل تفويت أحدها؛
+استخدم نطاقًا فرعيًا كلما أمكن.
+
+:: صلاحيات الملفات
+
+::code bash
+chown -R www:www /www/wwwroot/<الموقع>
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+::end
+
+الأدلة التي تحتاج إلى الكتابة: {code}data/{/code} و{code}public/assets/{avatars,recovery,develops}/{/code} و{code}public/assets/skins/{/code}.
+
+الملفات المستخرجة من حزمة الإصدار تكون غالبًا 666؛ غيّرها كلها إلى 644 قبل الإطلاق.
+
+:: الاعتراضات الشائعة من اللوحة
+
+::* {b}يُقفل {code}.user.ini{/code} بـ {code}chattr +i{/code}{/b}: عندها يبلّغ {code}rsync --delete{/code} عن خطأ 23؛ استبعدها أثناء النشر.
+::* {b}قواعد الملفات الحساسة تحظر حسب النهاية{/b}: عناوين مثل {code}/license{/code} أو {code}/w/changelog{/code} قد تصطدم بهذه القواعد — الصفحة تحتوي محتوى لكن رمز الحالة 404.
+   ضع السماح في extension conf الخاص بالموقع.
+::* {b}اللوحة تعيد كتابة vhost{/b}: بعد تغيير إعدادات الموقع في اللوحة، نفّذ {code}grep{/code} مجددًا للتأكد من أن المقاطع أعلاه ما تزال موجودة.
+
+:: قائمة التحقق
+
+::* [ ] يشير root إلى {code}public/{/code}
+::* [ ] يتضمن {code}try_files{/code} قيمة {code}$uri/{/code}
+::* [ ] يُسمح بمرور {code}/plugin-assets/{/code} و{code}/.well-known/{/code}
+::* [ ] ينقل CDN عنوان IP الحقيقي
+::* [ ] لا يُخزَّن HTML مؤقتًا؛ الموارد الثابتة تحمل {code}?v={/code}
+::* [ ] يتطابق {code}base_url{/code} / {code}webauthn_origin{/code} مع العنوان الفعلي
+::* [ ] الملفات مملوكة لـ {code}www:www{/code}؛ الملفات 644 والأدلة 755

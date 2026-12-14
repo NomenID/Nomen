@@ -1,0 +1,223 @@
+<h1>Σελίδες διαχείρισης</h1>
+
+Ο φλοιός διαχείρισης είναι μια εφαρμογή Vue μοναδικής σελίδας· οι σελίδες πρόσθετων εξακολουθούν να είναι {b}HTML που επιστρέφει ο διακομιστής{/b}: το frontend παίρνει το {code}{title, description, tabs, body}{/code} από το {code}/api/admin/plugin/<slug>{/code} και τοποθετεί το {code}body{/code} στον πίνακα. Άρα το πρόσθετο δεν χρειάζεται να ξέρει Vue· αρκεί να εξάγει HTML.
+
+:: Καταχώριση
+
+Γράψτε στο manifest:
+
+::code json
+"adminPages": {
+    "bookmarks": {
+        "title": "Bookmarks",
+        "description": "Saved links and notes",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
+        "menu": "Bookmarks",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+Ή γράψτε κώδικα στο {code}boot{/code} (ισοδύναμο):
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title'       => 'Bookmarks',
+    'description' => 'Saved links and notes',
+    'handler'     => [AdminPage::class, 'render'],
+    'menu'        => 'Bookmarks',
+    'group'       => 'Site',
+    'order'       => 35,
+]);
+::end
+
+::table
+| Πεδίο | Περιγραφή |
+| --- | --- |
+| {code}title{/code} | Όνομα σελίδας, γραμμένο ως το αγγλικό πρωτότυπο· περνά από το {code}t(){/code} κατά την απόδοση |
+| {code}description{/code} | Η γραμμή περιγραφής κάτω από το όνομα της σελίδας· περνά επίσης από το {code}t(){/code} |
+| {code}handler{/code} | Επιστρέφει συμβολοσειρά HTML |
+| {code}menu{/code} | Συμβολοσειρά = κείμενο μενού· {code}false{/code} = δεν μπαίνει στο μενού, προσβάσιμο μόνο απευθείας στο {code}/admin/<slug>{/code} |
+| {code}group{/code} | Όνομα ομάδας πλευρικής στήλης· αν δεν δοθεί, εμφανίζεται μαζί με τις σελίδες του πυρήνα |
+| {code}order{/code} | Όσο μικρότερο, τόσο πιο μπροστά· οι σελίδες του πυρήνα χρησιμοποιούν 10–30 |
+::end
+
+Το slug επιτρέπεται να περιέχει μόνο {code}a-z{/code}, {code}0-9{/code} και ενωτικά· αν γραφτεί λάθος, θα υπάρχει μια εγγραφή στο log και η σελίδα δεν καταχωρίζεται.
+
+:: Καρτέλες
+
+::code php
+\Nomen\Src\Admin::page('bookmarks', [
+    'title' => 'Bookmarks',
+    'tabs'  => [
+        ['id' => 'all',    'label' => 'All',    'handler' => [AdminPage::class, 'all']],
+        ['id' => 'drafts', 'label' => 'Drafts', 'handler' => [AdminPage::class, 'drafts']],
+    ],
+]);
+::end
+
+Όταν υπάρχει {code}tabs{/code}, το {code}handler{/code} δεν χρησιμοποιείται πλέον. Το frontend αλλάζει καρτέλα αλλάζοντας το {code}?tab=<id>{/code} και ξαναπαίρνοντας το JSON, οπότε ο handler κάθε καρτέλας πρέπει να μπορεί να αποδίδει ανεξάρτητα.
+
+:: Φόρμες
+
+Προσθέστε {code}data-admin-ajax{/code} στη φόρμα· την υποβολή την αναλαμβάνει ο φλοιός: στέλνει POST στο {code}action{/code} της φόρμας και μετά την επιτυχία ο πίνακας ανανεώνεται αυτόματα.
+
+::code php
+<form method="post" action="/admin/bookmarks/save" data-admin-ajax>
+    <?= \Nomen\Src\Csrf::field() ?>
+    <label class="a-field">
+        <span><?= htmlspecialchars(t('URL')) ?></span>
+        <input class="a-input" type="url" name="url" required>
+    </label>
+    <button class="a-btn a-btn--primary" type="submit"><?= htmlspecialchars(t('Save')) ?></button>
+</form>
+::end
+
+::* Για να εμφανιστεί πρώτα ένα παράθυρο επιβεβαίωσης: {code}data-admin-confirm="Delete this bookmark?"{/code} (το κείμενο διαφεύγει, γράψτε το κείμενο κατευθείαν).
+::* Για να επιστρέψετε σε μια σελίδα διαχείρισης μετά την επεξεργασία: βάλτε στη φόρμα {code}<input type="hidden" name="_return" value="admin">{/code} και κρίνετε το ίδιο στον ελεγκτή.
+::* {b}Το CSRF είναι υποχρεωτικό{/b}: το {code}Csrf::field(){/code} εξάγει κρυφό πεδίο· στη συνάρτηση επεξεργασίας {code}Csrf::verify(){/code}.
+::* Οι σύνδεσμοι που δείχνουν σε {code}/admin/...{/code} αναλαμβάνονται από το SPA· στους εξωτερικούς συνδέσμους προσθέστε {code}target="_blank"{/code}.
+
+:: Στυλ
+
+Η διαχείριση συνοδεύεται από ένα σύνολο κλάσεων· χρησιμοποιήστε τις απευθείας, μην αντιγράφετε άλλες:
+
+::table
+| Κλάση | Χρήση |
+| --- | --- |
+| {code}a-card{/code} | Λευκός περιέκτης καρτέλας |
+| {code}a-table{/code} | Πίνακας |
+| {code}a-btn{/code} / {code}a-btn--primary{/code} / {code}a-btn--danger{/code} | Κουμπιά |
+| {code}a-input{/code} / {code}a-select{/code} / {code}a-textarea{/code} | Στοιχεία ελέγχου φόρμας |
+| {code}a-field{/code} | Περίβλημα ετικέτας + στοιχείου ελέγχου |
+| {code}a-tabs{/code} | Γραμμή καρτελών |
+| {code}a-empty{/code} | Κενή κατάσταση |
+::end
+
+Χρειάζεστε επιπλέον CSS / JS:
+
+::code php
+\Nomen\Src\Admin::style('/assets/skins/example/admin.css');
+\Nomen\Src\Admin::script('/js/example-admin.js');
+::end
+
+Και τα δύο εξάγονται μόνο στη διάταξη διαχείρισης. Οι διαδρομές είναι σχετικές ως προς τη ρίζα του ιστοτόπου, όχι τον κατάλογο του πρόσθετου.
+
+:: Τροποποίηση σελίδων του πυρήνα στη διαχείριση
+
+Κάθε λίστα στη διαχείριση ανοίγει ένα {code}filter{/code}· τα πρόσθετα μπορούν να προσθέτουν δεδομένα (χωρίς να αφαιρούν τη σημασιολογία των πεδίων του πυρήνα):
+
+::table
+| Hook | Παίρνει | Προσθέτει |
+| --- | --- | --- |
+| {code}admin.menu.items{/code} | Στοιχεία μενού πλευρικής στήλης | Προσαρμοσμένα στοιχεία μενού (αυτά που δεν μπαίνουν στο μητρώο {code}pages{/code}) |
+| {code}admin.dashboard.stats{/code} | Στατιστικά της σύνοψης | Αφαίρεση ειδικών λογαριασμών σύμφωνα με τα κριτήρια του ιστοτόπου |
+| {code}admin.dashboard.cards{/code} | Κάρτες στατιστικών της σύνοψης | Δικές του κάρτες μετρητών του πρόσθετου |
+| {code}admin.dashboard.online{/code} | Συνδεδεμένοι χρήστες | Φιλτράρισμα της λίστας συνδεδεμένων |
+| {code}admin.dashboard.recent_logs{/code} | Πρόσφατη δραστηριότητα | Φιλτράρισμα πρόσφατων καταγραφών |
+| {code}admin.dashboard.site{/code} | Μπλοκ πληροφοριών ιστοτόπου στη σύνοψη | Συμπληρώσεις όπως κατάσταση λειτουργίας, έκδοση |
+| {code}admin.dashboard.news{/code} | Κάρτα νέων στη σύνοψη | Δικές του ανακοινώσεις / ενημερώσεις του πρόσθετου |
+| {code}admin.dashboard.data{/code} | Ολόκληρα τα δεδομένα της σύνοψης | Τελευταία ασφάλεια: αλλαγή πεδίων ή σελιδοποίησης |
+| {code}admin.site_health.tests{/code} | Λίστα ελέγχων υγείας ιστοτόπου | Δικοί του έλεγχοι υγείας του πρόσθετου |
+| {code}admin.users.query{/code} | Ερώτημα λίστας χρηστών | Προσάρτηση {code}where{/code} / {code}from{/code} / {code}order{/code} |
+| {code}admin.users.filters{/code} | Επιλογές φίλτρων λίστας χρηστών | Προσάρτηση επιλογών φίλτρων |
+| {code}admin.users.sorts{/code} | Επιλογές ταξινόμησης λίστας χρηστών | Προσάρτηση τρόπων ταξινόμησης |
+| {code}admin.users.rows{/code} | Γραμμές λίστας χρηστών | Μια στήλη δεδομένων ανά χρήστη |
+| {code}admin.users.data{/code} | Ολόκληρα τα δεδομένα της λίστας χρηστών | Τελευταία ασφάλεια: αλλαγή πεδίων ή σελιδοποίησης |
+| {code}admin.user.detail{/code} | Payload λεπτομερειών χρήστη | Ένα μπλοκ στη σελίδα λεπτομερειών |
+| {code}admin.apps.list{/code} / {code}admin.apps.detail{/code} | Λίστα εφαρμογών / λεπτομέρειες | Όπως παραπάνω |
+| {code}admin.logs.rows{/code} | Γραμμές καταγραφής δραστηριότητας | Όπως παραπάνω |
+| {code}admin.settings.data{/code} | Δεδομένα σελίδας ρυθμίσεων | Προσθήκη ενότητας στη σελίδα ρυθμίσεων |
+| {code}admin.settings.saved{/code} | Αποθηκευμένες τιμές ρυθμίσεων | Αποθήκευση ή εκκαθάριση cache αναλόγως |
+| {code}admin.plugin.page.body{/code} | HTML σελίδας διαχείρισης πρόσθετου | Προσθήκη πραγμάτων σε σελίδες άλλων πρόσθετων (σπάνια) |
+::end
+
+::: Ερώτημα λίστας χρηστών
+
+Το {code}admin.users.query{/code} λαμβάνει {code}select{/code}, {code}from{/code}, {code}where{/code}, {code}params{/code}, {code}order{/code}, {code}limit{/code}, {code}offset{/code} και {code}search{/code} / {code}filter{/code} / {code}sort{/code} / {code}page{/code} και επιστρέφει την ίδια δομή. Το {code}where{/code} είναι πίνακας SQL τμημάτων, το {code}params{/code} είναι ονομασμένα placeholders· το {code}from{/code} και το {code}order{/code} μπαίνουν στο SQL ως έχουν, το πρόσθετο εξασφαλίζει μόνο του την ασφάλεια. Για φιλτράρισμα με σχετικό πίνακα χρησιμοποιήστε {code}EXISTS{/code}, όχι JOIN ένα-προς-πολλά, αλλιώς το σύνολο της σελιδοποίησης θα διπλασιαστεί. Προσαρτήστε επιλογές φίλτρων στο {code}admin.users.filters{/code} και στο ερώτημα προσθέστε το αντίστοιχο {code}where{/code} βάσει του {code}filter{/code}.
+
+::: Μορφή ελέγχων υγείας ιστοτόπου
+
+Κάθε στοιχείο που προστίθεται στο {code}admin.site_health.tests{/code}:
+
+::code php
+[
+    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
+    'label'       => t('Queue worker'),     // 直接给最终文案
+    'status'      => 'recommended',         // good / recommended / critical
+    'description' => t('The queue is not running.'),
+    'value'       => '0 jobs',              // 可选
+    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+        ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
+    ],
+]
+::end
+
+Το {code}label{/code} / {code}description{/code} τα μεταφράζει το ίδιο το πρόσθετο· ο πυρήνας μόνο κατηγοριοποιεί και εμφανίζει.
+
+Τα στοιχεία νέων της σύνοψης ({code}admin.dashboard.news{/code}) χρησιμοποιούν {code}{id, title, date, url, priority, summary}{/code}· το {code}priority{/code} χρησιμοποιεί {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code} και επηρεάζει μόνο το χρώμα του σήματος.
+
+Όταν προσθέτετε πεδία στο {code}admin.users.rows{/code} προσέξτε: {b}μην βάζετε ευαίσθητες τιμές{/b}· οι λίστες της διαχείρισης εξάγονται σε CSV.
+
+:: Ένα πλήρες παράδειγμα
+
+::code php
+namespace Nomen\Plugin\Bookmarks;
+
+use Nomen\Src\Admin;
+use Nomen\Src\Csrf;
+use Nomen\Src\Response;
+
+final class AdminPage
+{
+    public static function render(): string
+    {
+        $rows = Store::all();
+
+        $html = '<div class="a-card">';
+        $html .= '<form method="post" action="/admin/bookmarks/save" data-admin-ajax class="a-field">';
+        $html .= Csrf::field();
+        $html .= '<input class="a-input" type="url" name="url" placeholder="https://" required>';
+        $html .= '<button class="a-btn a-btn--primary" type="submit">' . htmlspecialchars(t('Save')) . '</button>';
+        $html .= '</form>';
+        $html .= '</div>';
+
+        if ($rows === []) {
+            return $html . '<p class="a-empty">' . htmlspecialchars(t('Nothing saved yet.')) . '</p>';
+        }
+
+        $html .= '<table class="a-table"><thead><tr>';
+        $html .= '<th>' . htmlspecialchars(t('URL')) . '</th>';
+        $html .= '<th>' . htmlspecialchars(t('Added')) . '</th>';
+        $html .= '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            $html .= '<tr><td>' . htmlspecialchars($row['url']) . '</td>'
+                . '<td>' . htmlspecialchars($row['created_at']) . '</td></tr>';
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    public static function save(): void
+    {
+        Csrf::verify();
+
+        $url = trim((string)($_POST['url'] ?? ''));
+        if ($url !== '') {
+            Store::add($url);
+        }
+
+        Response::json(['success' => true]);
+    }
+}
+::end
+
+Η διεύθυνση του {code}save{/code} δεν είναι σελίδα {code}/admin/...{/code} αλλά μια κανονική διαδρομή POST, που καταχωρίζεται στο {code}boot{/code}:
+
+::code php
+Plugins::route('POST', '/admin/bookmarks/save', [AdminPage::class, 'save'], ['auth', 'admin']);
+::end
+
+Ο στόχος POST μιας φόρμας διαχείρισης μπορεί να είναι οποιαδήποτε διεύθυνση· το {code}data-admin-ajax{/code} απαιτεί μόνο να επιστρέφεται JSON.

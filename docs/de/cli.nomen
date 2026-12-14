@@ -1,0 +1,157 @@
+<h1>Befehlszeile</h1>
+
+{code}php bin/nomen{/code} ist der einzige Einstiegspunkt. Alle Befehle laufen im Stammverzeichnis der Site und müssen {code}config/installed.php{/code} lesen können.
+
+::code bash
+php bin/nomen help
+::end
+
+:: Alle Befehle
+
+::table
+| Befehl | Zweck |
+| --- | --- |
+| {code}install{/code} | Installation über die Befehlszeile (interaktiv) |
+| {code}upgrade{/code} | Kern-Migrationen ausführen, UNIDs auffüllen, Versionsdatensatz aktualisieren |
+| {code}migrate{/code} | Nur Kern-Migrationen ausführen (ohne Versionsnummer zu erhöhen) |
+| {code}deploy <包.zip> [--dry-run]{/code} | Manuelle Bereitstellung: ein lokales Paket installieren, mit denselben Regeln wie die automatische Aktualisierung |
+| {code}deploy:exclude{/code} | Die Ausschluss-Parameter von rsync ausgeben (Regeln aus {code}src/PackageRules.php{/code}) |
+| {code}update check\|run\|status\|reset{/code} | Automatische Aktualisierung: prüfen, installieren, Status anzeigen, fehlgeschlagene Einträge löschen |
+| {code}doctor{/code} | Gesundheitscheck: Datenbank, Verzeichnisberechtigungen, pepper, Erweiterungen, Skin-/Plugin-Verzeichnisse |
+| {code}plugins list{/code} | Die drei Zustände der Plugins und ihre registrierten Befehle auflisten |
+| {code}plugins migrate [slug]{/code} | Plugin-Migrationen ausführen |
+| {code}plugins <命令>{/code} | Von Plugins registrierte Befehle ausführen (z. B. {code}pages:import{/code}) |
+| {code}schedule run{/code} | Die in dieser Minute fälligen geplanten Aufgaben ausführen (crontab ruft jede Minute auf) |
+| {code}schedule list{/code} | Aufgaben, letzte / nächste Zeiten und die hinzuzufügende crontab-Zeile auflisten |
+| {code}user:passwd <用户>{/code} | Passwort ändern |
+| {code}user:promote <用户>{/code} | Zum Administrator machen |
+| {code}user:demote <用户>{/code} | Administratorstatus entziehen |
+| {code}group:assign <用户> <组>{/code} | Benutzer zu Berechtigungsgruppen hinzufügen (mehrere Gruppen möglich; Fähigkeiten vereinigen sich) |
+| {code}group:remove <用户> <组>{/code} | Aus einer Gruppe entfernen |
+| {code}group:list{/code} | Gruppen, Mitgliederzahlen und die aufgefächerten Fähigkeiten auflisten |
+| {code}perms:list{/code} | Alle registrierten Fähigkeiten auflisten (einschließlich von Plugins registrierter) |
+| {code}auth:reset{/code} | Alle fünf Anmeldemethoden wieder aktivieren (das Sicherheitsnetz, wenn alles abgeschaltet wurde) |
+| {code}backup [目录]{/code} | Datenbank sichern |
+| {code}restore <文件> [--yes]{/code} | Datenbank wiederherstellen |
+::end
+
+:: Häufige Szenarien
+
+::: Nach der Installation erst der Gesundheitscheck
+
+::code bash
+php bin/nomen doctor
+::end
+
+Es meldet: ob die Datenbank erreichbar ist, Verzeichnisberechtigungen, ob pepper den Standardwert hat, den Algorithmus der Passwort-Hashes (einschließlich automatischer Herabstufungen), optionale Erweiterungen,
+und ob die Skin- und Plugin-Verzeichnisse lesbar sind.
+{b}Vor einem Maschinenwechsel, nach Upgrades und bevor etwas Seltsames passiert, immer einmal ausführen.{/b}
+
+::: Administrator hat sich ausgesperrt
+
+::code bash
+# 密码忘了但有 SSH
+php bin/nomen user:passwd yunyun
+
+# 权限没了
+php bin/nomen user:promote yunyun
+
+# 五种登录方式全被关掉了
+php bin/nomen auth:reset
+::end
+
+{code}user:passwd{/code} fragt nach dem neuen Passwort, ohne es anzuzeigen.
+
+::: Upgrade
+
+::code bash
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+::end
+
+{code}upgrade{/code} ist idempotent: Bereits ausgeführte Migrationen laufen nicht erneut, UNIDs füllen nur Leerstellen auf.
+
+::: Manuelle Bereitstellung (ein lokales Paket installieren)
+
+::code bash
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+::end
+
+Es läuft über dasselbe {code}UpdatePackage{/code} wie die automatische Aktualisierung: dieselben Regeln „welche Dateien nicht angefasst werden dürfen" ({code}src/PackageRules.php{/code}),
+dieselbe Vorschau, dasselbe Datei-Backup. Die „übersprungen"-Liste, die {code}--dry-run{/code} ausgibt, sind genau die eigenen Dateien der Site ({code}config/{/code}, {code}vendor/{/code},
+Upload-Verzeichnisse …).
+
+Optionen: {code}--yes{/code} überspringt die Bestätigung (für Skripte), {code}--sha256=<值>{/code} verifiziert die Quelle, {code}--no-backup{/code} / {code}--no-migrate{/code} überspringen den jeweiligen Schritt (nicht empfohlen).
+
+Wenn es unbedingt rsync sein muss, die Ausschluss-Parameter nicht abtippen:
+
+::code bash
+php bin/nomen deploy:exclude
+::end
+
+Er gibt eine fertige rsync-Parameterzeile aus; die Regeln stammen aus derselben Quelle wie die Paketinstallations-Logik. Die Kernregel ist eine einzige: {code}config/{/code} komplett ausschließen, nur {code}config/app.php{/code} durchlassen.
+
+::: Plugin-Befehle
+
+::code bash
+php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
+php bin/nomen plugins search:reindex --fresh
+::end
+
+::: Geplante Aufgaben
+
+::code bash
+php bin/nomen schedule list
+php bin/nomen schedule run
+::end
+
+Auf dem Server ruft ein crontab jede Minute {code}schedule run{/code} auf. Nach der Einrichtung mit {code}schedule list{/code} die Herzschlag-Zeit prüfen;
+wenn es nicht läuft, nach der ausgegebenen Zeile prüfen. Details unter {link:ops/schedule.md|Geplante Aufgaben}.
+
+::: Backup
+
+::code bash
+php bin/nomen backup /tmp
+php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
+::end
+
+Nur die Datenbank wird behandelt. Dateien ({code}config/installed.php{/code}, {code}.env{/code}, {code}data/{/code}, Upload-Verzeichnis) werden separat gesichert,
+siehe {link:integrate/backup-restore.md|Backup und Wiederherstellung}.
+
+:: Exit-Codes
+
+::table
+| Code | Bedeutung |
+| --- | --- |
+| 0 | Erfolg |
+| 1 | Fehler (siehe stderr) |
+::end
+
+Bevor Befehle in Skripten mit {code}&&{/code} verkettet werden, zuerst prüfen, dass der vorherige wirklich 0 zurückgibt — {code}doctor{/code} endet ebenfalls mit 1, wenn er Probleme findet.
+
+:: In CI / Containern
+
+::code bash
+php bin/nomen upgrade --yes     # 非交互
+php bin/nomen doctor || exit 1
+::end
+
+{code}install{/code} ist interaktiv; in Containern ist es einfacher, Umgebungsvariablen plus die vom Installer geschriebene {code}installed.php{/code} zu verwenden.
+
+:: Stolperfallen
+
+::* {b}Im falschen Verzeichnis ausführen{/b}: {code}bin/nomen{/code} findet die Konfiguration über {code}dirname(__DIR__){/code}; {code}php /path/bin/nomen{/code} von woanders funktioniert auch,
+  solange {code}config/{/code} daneben liegt.
+::* {b}Vor {code}upgrade{/code} kein Backup{/b}: Es ändert Tabellenstrukturen; wenn etwas schiefgeht, rettet nur das Backup.
+::* {b}{code}restore{/code} überschreibt ohne Bestätigung{/b}: Standardmäßig fragt es nach, {code}--yes{/code} überspringt; {code}--yes{/code} in Skripten erfordert besondere Vorsicht.
+::* {b}CLI und FPM nutzen nicht dasselbe PHP{/b}: Erweiterungen und Versionen können abweichen. {code}which php{/code} mit der FPM-Version im Panel abgleichen.
+
+:: Checkliste
+
+::* [ ] Nach der Installation {code}doctor{/code} ausgeführt
+::* [ ] Vor dem Upgrade ein Backup erstellt
+::* [ ] Skripte prüfen Exit-Codes
+::* [ ] Nach {code}user:passwd{/code} kann man sich anmelden

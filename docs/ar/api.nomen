@@ -1,0 +1,133 @@
+<h1>API الموقع</h1>
+
+{code}/nomen-api{/code} واجهة للقراءة فقط تسمح للبرامج بقراءة البيانات؛ وتتبع المعاملات اصطلاح MediaWiki: {code}action=query{/code} مع {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+الاستجابة دائمًا بصيغة JSON بشكل ثابت {code}{...}{/code}، ولا تُتفاوض مع ترويسات الطلب.
+
+:: الاستخدام الأساسي
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| المعامل | الوصف |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / actions تُسجِّلها الإضافات؛ في حال عدم الإرسال يعادل {code}help{/code} |
+| {code}format{/code} | يدعم {code}json{/code} فقط (القيم الأخرى تعطي 400) |
+| {code}meta{/code} | وحدة معلومات على مستوى الموقع |
+| {code}list{/code} | وحدة قوائم؛ تدعم {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | جلب الحقول حسب العنوان؛ تُفصل القيم المتعددة بـ {code}|{/code} |
+::end
+
+{b}تُهمَل معاملات المصفوفات{/b} (مثل {code}?x[]=1{/code})؛ وتُعامل جميع القيم كنصوص.
+
+:: الوحدات الأساسية
+
+::table
+| الوحدة | الشكل | المحتوى |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | اسم الموقع والعنوان واللغة والإصدار والقالب وقائمة الإضافات |
+| {code}meta=version{/code} | query | إصدار البرنامج وإصدار PHP ونوع قاعدة البيانات |
+| {code}list=allpages{/code} | query | صفحات Pages المنشورة (يتطلب إضافة Pages) |
+| {code}prop=info{/code} | titles | بيانات وصفية للصفحة |
+| {code}prop=content{/code} | titles | محتوى الصفحة (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} تسجِّلها إضافة Pages؛ بدون Pages لا توجد هذه الثلاثة.
+
+:: حدود الطلبات والأذونات
+
+::* {b}120 طلبًا في الدقيقة لكل IP على مستوى الموقع كله{/b}؛ عند تجاوزها، 429 + {code}Retry-After{/code}.
+::* للوحدات مستويان من الأذونات: {code}public{/code} (مجهول) و{code}admin{/code} (جلسة مدير، أو رمز OAuth Bearer لمدير).
+::* وحدة إضافة باسم إذن مكتوب خطأً تُرجع {b}500 مباشرةً{/b}، ولا يُسمح بمرورها افتراضيًا.
+
+:: المفتاح الرئيسي
+
+يوجد {code}api.nomen_api{/code} في الإعدادات بلوحة الإدارة، مفعَّل افتراضيًا. عند إيقافه، يعود كل {code}/nomen-api{/code} بـ 404 — بما في ذلك الوحدات التي تسجِّلها الإضافات.
+
+إذا كان الموقع يتصل بهذه الواجهة عبر برامج خارجية، فتأكد قبل الإيقاف.
+
+:: الأخطاء
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | المعنى |
+| --- | --- |
+| {code}badvalue{/code} | معامل غير صالح (مثل {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | لا يوجد هذا الـ action |
+| {code}ratelimited{/code} | تم تفعيل حد الطلبات |
+| {code}api-disabled{/code} | المفتاح الرئيسي مغلق |
+| {code}permissiondenied{/code} | يتطلب مديرًا |
+::end
+
+:: إضافة وحدات خاصة بك
+
+انظر {link:plugin-dev/api.md|تطوير الإضافات / API الموقع}.
+
+:: على المواقع دون إعادة كتابة عناوين URL
+
+يصبح العنوان:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+الجزء {code}page=nomen-api{/code} هو المسار؛ والمعاملات بعده تعمل كما في الوضع العادي.
+
+:: الإصدار ومصدر الإصدارات
+
+هاتان واجهتان صغيرتان مستقلتان عن {code}/nomen-api{/code}:
+
+::table
+| نقطة الوصول | الوصف |
+| --- | --- |
+| {code}GET /api/version{/code} | الإصدار الذي يعمل عليه الموقع فعليًا ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | مصدر الإصدارات الرسمي، تقدمه إضافة {code}official{/code} الخاصة بالموقع الرسمي؛ المواقع العادية لا تحصل عليه افتراضيًا |
+::end
+
+يعيد مصدر الإصدارات:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} هو {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. قواعد التحديث التلقائي مذكورة في
+{link:ops/auto-update.md|التحديث التلقائي}.
+
+:: المزالق
+
+::* {b}{code}formatversion{/code}{/b}: شكل الاستجابة ثابت على نمط {code}formatversion=2{/code} (مصفوفة كائنات)؛ ولا يُعرَف معامل {code}formatversion{/code}.
+::* {b}{code}continue{/code}{/b}: عندما لا تتسع القائمة كاملةً، يُضمَّن {code}continue{/code}؛ يستخدمه العميل للتنقل بين الصفحات، فلا تحسب offset بنفسك.
+::* {b}عدد كبير جدًا من العناوين في {code}titles{/code} دفعة واحدة{/b}: العشرات لا مشكلة فيها، أما الآلاف فستؤدي إلى انتهاء المهلة — أرسلها على دفعات.
+::* {b}وحدات {code}admin{/code} برمز OAuth{/b}: يجب أن يكون الرمز صادرًا عن حساب مدير؛ رمز مستخدم عادي يعطي 403 أيضًا.
+
+:: قائمة التحقق
+
+::* [ ] يستطيع {code}action=help{/code} سرد الوحدات
+::* [ ] البرامج الخارجية تستخدم {code}/nomen-api{/code} بدل قراءة قاعدة البيانات مباشرة
+::* [ ] حد الطلبات كافٍ (120 طلبًا/دقيقة/IP)
+::* [ ] تم التواصل قبل إيقاف المفتاح الرئيسي
+::* [ ] الوحدات التي تحوي بيانات خاصة كلها موسومة بـ {code}admin{/code}

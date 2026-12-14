@@ -1,0 +1,73 @@
+<h1>Plugins</h1>
+
+Ein Plugin besteht aus einem Verzeichnis {code}plugins/<slug>/{/code} und einer {code}plugin.json{/code}. Die Installation eines Plugins ändert keinen Core-Code: Das Verzeichnis wird in {code}plugins/{/code} abgelegt,
+und der Name wird in {code}enabled{/code} in {code}config/plugins.php{/code} eingetragen.
+
+::code bash
+php bin/nomen plugins list          # 看装了哪些、加载成功没
+::end
+
+:: Drei Status
+
+::table
+| Status | Bedeutung |
+| --- | --- |
+| Aktiviert | Wird normal geladen |
+| Nicht aktiviert | In {code}plugins/{/code}, aber nicht in {code}enabled{/code} |
+| Aktiviert, aber Laden fehlgeschlagen | In {code}enabled{/code}, aber übersprungen; die Zeile darüber nennt den Grund (Version nicht erfüllt / PHP-Erweiterung fehlt / Klasse nicht aufrufbar) |
+::end
+
+Ein Ladefehler{b} lässt die Site nicht abstürzen{/b}, es wird nur eine Zeile in {code}error_log{/code} geschrieben. Wenn ein Plugin „plötzlich nicht mehr reagiert", prüfe zuerst diesen Status.
+
+:: Gebündelt und eigenständig
+
+::* Sechs sind gebündelt: {code}pages{/code}, {code}open-platform{/code}, {code}geoip{/code}, {code}totp-qr{/code}, {code}search{/code}, {code}api-code{/code} ({code}search{/code} und {code}api-code{/code} sind nach der Installation standardmäßig deaktiviert).
+::* Nicht gebündelt: {code}quick-central-login{/code}, {code}site-notice{/code} – selbst klonen.
+::* Jedes ist ein eigenes Repository unter Apache-2.0 und folgt nicht dem Release-Rhythmus des Core.
+
+Die Liste findest du unter {link:plugins/index.md|offizielle Plugins}.
+
+:: Der Core bleibt allgemein
+
+Der Nomen-Core enthält nur, was alle Sites brauchen. Sitespezifische Abläufe, Seiten, Login-Methoden und Verifizierungskomponenten sollten als Plugin umgesetzt werden,
+nicht durch Änderungen am Core – sonst muss die Site bei jedem Upgrade einen Fork pflegen. Auch First-Party-Sites halten sich daran: Der Core ist eine Upstream-Abhängigkeit,
+die Anpassungen der Site liegen in {code}plugins/{/code}. Die Frontend-Erweiterungspunkte für die Login-, Registrierungs- und Zwei-Faktor-Seiten findest du unter
+{link:plugin-dev/ui-slots.md|Frontend-Slots}.
+
+:: Wo die Konfigurationsdatei liegt
+
+Die Plugin-Konfiguration liegt in {code}config/plugins/<slug>.json{/code}, nicht im Plugin-Verzeichnis. Ein Plugin-Upgrade überschreibt die Einstellungen des Site-Administrators nicht.
+
+::code json
+{"base_path": "/w"}
+::end
+
+Beim Lesen wird sie über die Standardwerte gelegt; fehlt die Datei, gelten die Standardwerte. In diese Datei schreibt der Eintrag „Zugangspunkt" im Admin-Bereich, wenn dort der Pfad geändert wird.
+
+:: Selbst schreiben
+
+Beginne mit dem Gerüst: {url:https://github.com/NomenID/plugin-skeleton|https://github.com/NomenID/plugin-skeleton}
+
+::table
+| Thema | Dokumentation |
+| --- | --- |
+| Verzeichnis, Manifest, erste Änderung | {link:plugin-dev/index.md|Ein Plugin schreiben} |
+| Jedes Manifest-Feld | {link:plugin-dev/manifest.md|Manifest-Felder} |
+| Hooks | {link:plugin-dev/hooks.md|Hooks} |
+| Seiten und Routen | {link:plugin-dev/pages-and-routes.md|Seiten und Routen} |
+| Admin-Seiten | {link:plugin-dev/admin-pages.md|Admin-Seiten} |
+| Vorlagen und Ressourcen | {link:plugin-dev/templates-and-assets.md|Vorlagen und Ressourcen} |
+| Tabellen und Befehle | {link:plugin-dev/migrations.md|Migrationen und Befehle} |
+| Site-API | {link:plugin-dev/api.md|Site-API} |
+| Mehrsprachigkeit | {link:plugin-dev/i18n.md|Mehrsprachigkeit} |
+| Veröffentlichung | {link:plugin-dev/release.md|Ein Plugin veröffentlichen} |
+::end
+
+Die vollständige Liste der Hooks steht in {link:hooks/index.md|der Hooks-Referenz} (diese wird generiert; die CI meldet einen Fehler, wenn ein Hook aus dem Code entfernt wird und die Doku nicht mitzieht).
+
+:: Was du nicht tun solltest
+
+::* {b}Verändere keine Core-Tabellen mit ALTER{/b}. Die Tabellenstruktur des Core ist keine Plugin-API und ändert sich bei Upgrades.
+::* {b}Packe {code}vendor/{/code} nicht in das Plugin-Verzeichnis{/b}. Abhängigkeiten gehören in das Projektverzeichnis.
+::* {b}Schreibe keine Schlüssel oder Tokens in das Aktivitätsprotokoll oder in Benachrichtigungstexte{/b}.
+::* {b}Plugins laufen mit vollberechtigtem PHP{/b}. Installiere nur, was du vertrauenswürdig findest.

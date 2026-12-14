@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Nomen bietet sowohl OAuth 2.0 als auch OpenID Connect. Der Integrator erhält „wer dieser Benutzer ist", ohne weitere Daten der Website:
+
+::* Du brauchst nur die Identität und bist bereit, {code}/api/userinfo{/code} selbst aufzurufen: nutze den OAuth-2.0-Autorisierungscode-Flow.
+::* Standard-OIDC-Clients: Lies das Discovery-Dokument und hol die Identität direkt aus dem {code}id_token{/code}, ohne erneuten API-Aufruf.
+
+{b}Kein Schalter nötig{/b}: Es ist immer verfügbar, wenn PHP die openssl-Erweiterung hat; ohne openssl wird nur normales OAuth angeboten und kein {code}id_token{/code} ausgestellt.
+
+:: Zuerst eine App anlegen
+
+Leg eine im Adminbereich unter „Apps" an, oder auf der offenen Plattform (mit installiertem {code}open-platform{/code}) können Entwickler selbst Apps anlegen. Zwei Dinge sind auszufüllen:
+
+::table
+| Feld | Beschreibung |
+| --- | --- |
+| Callback-Adresse | Wohin der Autorisierungscode geht. {b}Muss byteweise übereinstimmen{/b}, nicht einmal ein Schrägstrich zu viel |
+| scope | Häkchen für die erlaubten Scopes |
+::end
+
+Nach dem Anlegen erhältst du {code}client_id{/code} und {code}client_secret{/code}. {b}Das Secret wird nur einmal gezeigt{/b}; verliert man es, bleibt nur das Zurücksetzen. Apps, die PKCE brauchen, können auf der App „PKCE erzwingen" ankreuzen ({code}oauth_clients.pkce_required{/code}).
+
+CaelLabID ist eine solche Instanz, die offene Plattform unter {url:https://id.caellab.com/open|https://id.caellab.com/open}; andere Nomen-Instanzen ersetzen die Domain in den Beispielen durch ihre eigene.
+
+:: Scopes und Risiken
+
+Die Autorisierungsseite ist nach Risikostufen geordnet: niedrige Risiken sind standardmäßig angekreuzt, mittlere und hohe nicht — der Benutzer muss sie selbst ankreuzen; wird ein mittleres oder hohes Risiko angekreuzt, erscheint vor dem Absenden noch einmal eine Bestätigung.
+
+::table
+| scope | Risiko | Was es gewährt |
+| --- | --- | --- |
+| {code}openid{/code} | niedrig | Wird immer gewährt, nur {code}sub{/code} |
+| {code}profile{/code} | niedrig | Benutzername, Anzeigename, Avatar |
+| {code}email{/code} | mittel | Die verifizierte E-Mail-Adresse |
+| {code}gender{/code} | mittel | Geschlecht |
+| {code}birthdate{/code} | mittel | Geburtsdatum, {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | hoch | Stellt Bot-Schlüssel im Namen des Benutzers aus; die Schlüssel können im Namen des Benutzers schreiben |
+::end
+
+Die Stufen werden in {code}scope_risks{/code} in {code}config/app.php{/code} geändert; nur {code}low{/code} / {code}medium{/code} / {code}high{/code} werden akzeptiert; Scopes, die Plugins ergänzen, gelten als {code}high{/code}, wenn sie kein Risiko angeben. Wenn die Scope-Liste im Discovery-Dokument nach einer Änderung nicht mitgeht, wurde hier etwas übersehen.
+
+Auf Websites mit installiertem {code}quick-central-login{/code} überspringen Erstanbieter-Apps die Bestätigung komplett — das ist nach dem Prinzip „diese App gehört zu dieser Website" entworfen; als Hinweis für den Benutzer bleibt nur {code}spicallogin{/code} im Callback.
+
+:: Endpunkte
+
+::table
+| Adresse | Zweck |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | Discovery-Dokument: Endpunkte, Scopes, Signaturalgorithmen; Standard-Clients lesen meist nur dieses |
+| {code}/oidc/jwks.json{/code} | Öffentliche Signaturschlüssel für {code}id_token{/code} (RS256), mit {code}kid{/code} |
+| {code}/oauth/authorize{/code} | Die Autorisierungsseite (von OAuth und OIDC gemeinsam genutzt) |
+| {code}/oauth/token{/code} | Autorisierungscode gegen Token eintauschen, Token erneuern |
+| {code}/api/userinfo{/code} | Benutzerinformationen lesen (Bearer) |
+| {code}/api/token-info{/code} | Prüfen, ob ein Token gültig ist |
+| {code}/oauth/revoke{/code} | Token widerrufen |
+::end
+
+Der {code}issuer{/code} des Discovery-Dokuments stammt aus {code}base_url{/code}; Integratoren prüfen {code}iss{/code} dagegen.
+
+{b}nginx muss {code}/.well-known/{/code} durchlassen{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Fehlt das, lautet das Symptom „Discovery-Dokument liefert 404, alle anderen Endpunkte funktionieren" — das wird leicht fälschlich als nicht implementiertes OIDC gewertet.
+
+:: Autorisierungscode-Flow
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+Nach der Bestätigung durch den Benutzer wird zurückgeleitet:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}{code}state{/code} muss geprüft werden{/b}, sonst ist es CSRF.
+::* {b}{code}spicallogin{/code} ist nur ein „Schnell-Login"-Marker{/b}; vergleich den Wert nicht (er ist zwischen Websites unterschiedlich), behandle ihn als Hinweis, wenn du ihn siehst.
+::* {code}code{/code} ist {b}10 Minuten{/b} gültig und wird nach einer Nutzung sofort ungültig.
+
+Token eintauschen:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+Man kann {code}client_id{/code} / {code}client_secret{/code} auch in das Formular legen; beides wird unterstützt. Antwort:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: Token
+
+::table
+| Typ | Gültigkeit |
+| --- | --- |
+| Autorisierungscode | 10 Minuten |
+| access_token | 1 Stunde |
+| refresh_token | 180 Tage; {b}einmal erneuert, ist das alte sofort ungültig{/b} |
+::end
+
+Token werden nur als Hash gespeichert; nach der Ausstellung kann selbst die Website den Klartext nicht mehr bekommen. Widerruf über {code}POST /oauth/revoke{/code} ({code}token{/code} + optional {code}token_type_hint=access_token|refresh_token{/code}), gibt immer 200 zurück.
+
+Beim Erneuern wird die Gültigkeit des neuen {code}refresh_token{/code} wieder ab 180 Tagen berechnet.
+
+:: id_token
+
+{code}id_token{/code} ist ein RS256-signiertes JWT, dessen {code}kid{/code} zu JWKS passt.
+
+::table
+| claim | Wann vorhanden | Beschreibung |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | immer | {code}aud{/code} ist die client_id; {code}exp{/code} folgt {code}access_token_ttl{/code} |
+| {code}nonce{/code} | wenn die Autorisierungsanfrage ein {code}nonce{/code} trug | Wird unverändert zurückgeschrieben; der Client vergleicht selbst |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | wenn der scope {code}profile{/code} enthält | {code}picture{/code} ist eine absolute Adresse |
+| {code}email{/code} / {code}email_verified{/code} | wenn der scope {code}email{/code} enthält |  |
+| {code}gender{/code} | wenn der scope {code}gender{/code} enthält | Werte legt {code}config/genders.php{/code} fest |
+| {code}birthdate{/code} | wenn der scope {code}birthdate{/code} enthält | {code}YYYY-MM-DD{/code}; ohne Eingabe fehlt dieser claim |
+::end
+
+{b}{code}sub{/code} ist app-spezifisch{/b}: Dieselbe Person erhält in verschiedenen Apps verschiedene {code}sub{/code}-Werte, und er stimmt mit dem Wert von {code}/api/userinfo{/code} überein. Für eine Verknüpfung über Apps hinweg braucht es andere Mittel.
+
+Beim Erneuern des Tokens wird auch {code}id_token{/code} neu ausgestellt, aber {code}nonce{/code} wird nicht mehr zurückgeschrieben (die Spezifikation verlangt es nur beim Autorisierungscode-Schritt).
+
+:: Signaturschlüssel
+
+Bei der ersten Nutzung wird ein RSA-2048-Schlüssel erzeugt und in {code}data/oidc-key.json{/code} gespeichert (0600, nicht im Repository, nicht im Release-Paket).
+
+::* {b}Diese Datei zu löschen bedeutet, den Schlüssel zu wechseln{/b}: Integratoren, die JWKS gecacht haben, müssen neu laden, und jedes bereits ausgestellte id_token scheitert an der Prüfung.
+::* Das Teilen des Schlüssels über mehrere Maschinen erfordert das Teilen von {code}data/{/code}.
+::* Ohne openssl liefert {code}jwks.json{/code} eine leere Liste und {code}/oauth/token{/code} stellt kein {code}id_token{/code} aus; der Rest läuft normal.
+
+:: id_token prüfen
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}Nicht nur den Payload lesen, ohne die Signatur zu prüfen{/b}: {code}id_token{/code} ist ein JWT, dessen Payload base64 ist — jeder kann ihn ändern.
+
+:: Benutzerinformationen
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+Die Felder werden nach scope vergeben: {code}openid{/code} gibt {code}sub{/code}; {code}profile{/code} gibt {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} gibt {code}email{/code} / {code}email_verified{/code};
+{code}gender{/code} gibt {code}gender{/code}; {code}birthdate{/code} gibt {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Sind die letzten beiden nicht ausgefüllt, wird {code}null{/code} zurückgegeben; Integratoren können daran alte Werte aufräumen.
+
+::* {b}{code}avatar{/code} kann ein relativer Pfad der Website sein{/b}; setz die Website-Adresse davor, bevor du ihn verwendest.
+::* {b}{code}sub{/code} ist app-spezifisch{/b}; verwend ihn nicht, um dieselbe Person über Apps hinweg zu erkennen.
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| Form | Einmaliges signiertes Token | Muss jedes Mal per Bearer abgerufen werden |
+| {code}picture{/code} | Absolute Adresse | {code}avatar{/code} ist ein relativer Pfad der Website |
+| claim-Anpassung | {code}oidc.claims{/code}-Hook | {code}userinfo.claims{/code}-Hook |
+::end
+
+Die beiden Hooks greifen nicht ineinander: {code}oidc.claims{/code} wirkt nur auf id_token.
+
+:: Ratenbegrenzung
+
+::table
+| Endpunkt | Limit (pro anfragender IP) |
+| --- | --- |
+| {code}/oauth/token{/code} | 30 pro Minute |
+| {code}/api/userinfo{/code} | 60 pro Minute |
+| {code}/api/token-info{/code} | 30 pro Minute |
+::end
+
+Bei Überschreitung kommt 429 zurück, der Antwortheader trägt {code}Retry-After{/code}. {b}Bei Aufrufen zwischen Servern nicht pro Benutzer ein Token eintauschen{/b}; access_token bis zum Ablauf cachen.
+
+:: Fehler
+
+Einheitliches Format:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | Häufige Ursachen |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret falsch, oder falsche Authentifizierungsmethode |
+| {code}invalid_grant{/code} | Code abgelaufen, bereits verwendet, oder redirect_uri passt nicht |
+| {code}invalid_request{/code} | Parameter fehlen oder {code}response_type{/code} falsch |
+| {code}invalid_scope{/code} | Ein nicht angekreuzter scope wurde angefragt |
+| {code}rate_limited{/code} | Ratenbegrenzung greift |
+::end
+
+Nicht übereinstimmende {code}redirect_uri{/code} ist die häufigste Art. Beim Debuggen beide Adressen je einmal ausdrucken und Zeichen für Zeichen vergleichen; auf den abschließenden Schrägstrich, http/https und die Portnummer achten.
+
+:: Testen
+
+Ohne echtes Konto lässt sich ein Großteil prüfen:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+Stimmen die Struktur und {code}kid{/code} mit dem öffentlichen Schlüssel überein, ist die Signaturkette durchgängig. Ein echter Login erfordert weiterhin, dass der Benutzer der Autorisierung zustimmt (möglicherweise plus Zwei-Faktor-Verifizierung).
+
+:: Stolperfallen
+
+::* {b}Der Reverse-Proxy lässt nur {code}/oauth/*{/code} durch{/b}: Discovery-Dokument liefert 404.
+::* {b}Cloudflare hat {code}/.well-known/*{/code} gecacht{/b}: Nach dem Schlüsselwechsel bekommen Integratoren noch das alte. Gib diesem Pfad einen kurzen Cache.
+::* {b}{code}iss{/code} und {code}base_url{/code} stimmen nicht überein{/b}: Die Domain wurde geändert, {code}base_url{/code} aber nicht, daher scheitert die {code}iss{/code}-Prüfung aller Integratoren.
+::* {b}Berechtigungen der privaten Schlüsseldatei{/b}: {code}data/oidc-key.json{/code} muss 0600 sein und dem Benutzer {code}www{/code} gehören.
+::* {b}Ein Schrägstrich zu viel in {code}redirect_uri{/code}{/b}: Der Tausch des Autorisierungscodes gegen ein Token scheitert sofort mit {code}invalid_grant{/code}.
+
+:: Checkliste
+
+::* [ ] Discovery-Dokument liefert 200, {code}issuer{/code} ist die richtige Adresse
+::* [ ] {code}jwks.json{/code} hat ein {code}kid{/code}
+::* [ ] nginx lässt {code}/.well-known/{/code} durch
+::* [ ] {code}data/oidc-key.json{/code} ist im Backup
+::* [ ] {code}state{/code} wurde geprüft
+::* [ ] Signatur geprüft und {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code} validiert
+::* [ ] {code}sub{/code} wird als Primärschlüssel des Benutzers verwendet, nicht die E-Mail
+::* [ ] {code}refresh_token{/code} wird gespeichert und „altes ungültig" behandelt
+::* [ ] Token werden bis zum Ablauf gecacht, nicht bei jeder Anfrage neu eingetauscht

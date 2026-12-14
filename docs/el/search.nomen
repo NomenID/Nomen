@@ -1,0 +1,58 @@
+<h1>Αναζήτηση</h1>
+
+Η αναζήτηση είναι πρόσθετο που συνοδεύει το πακέτο ({code}plugins/search/{/code}) και {b}δεν είναι ενεργοποιημένη από προεπιλογή{/b}. Αναζητά στις δημοσιευμένες σελίδες του πρόσθετου Pages· τα προσχέδια δεν εμφανίζονται.
+
+:: Ενεργοποίηση
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+Το {code}base_path{/code} είναι το σημείο προσάρτησης· μπορεί επίσης να αλλάξει από τα «Σημεία πρόσβασης» στην περιοχή διαχείρισης.
+
+:: Μηχανές
+
+::table
+| {code}engine{/code} | Περιγραφή |
+| --- | --- |
+| {code}db{/code} (προεπιλογή) | Εκτελεί {code}LIKE{/code} στον πίνακα {code}pages{/code}· τα αποτελέσματα με τίτλο έρχονται πρώτα. Δεν χρειάζεται εγκατάσταση τίποτα |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | Όπως το OpenSearch, η διαμόρφωση γράφεται στην ενότητα {code}elasticsearch{/code} |
+::end
+
+Όταν η εξωτερική μηχανή δεν είναι προσβάσιμη, {b}γίνεται αυτόματη επαναφορά στο {code}db{/code}{/b}· γράφεται μόνο μία γραμμή στο αρχείο καταγραφής και το πεδίο αναζήτησης δεν επιστρέφει 500.
+
+:: Δημιουργία ευρετηρίου
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+Το {code}db{/code} δεν χρειάζεται δημιουργία ευρετηρίου. Το {code}--fresh{/code} έχει ένα παράθυρο (πρώτα καθαρισμός, μετά συμπλήρωση)· πώς επιτυγχάνουν οι μεγάλοι ιστότοποι μηδενική διακοπή, δείτε
+{link:integrate/search-backends.md|Μηχανές αναζήτησης υποδομής}.
+
+:: Διεπαφή
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+Επιστρέφει {code}total{/code}, {code}engine{/code}, {code}results{/code} από το {code}query.search{/code} ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: Λεπτομέρειες
+
+Επιλογές διαμόρφωσης, cache, τμηματοποίηση κινεζικών λέξεων, παράθυρο αναδημιουργίας: δείτε {link:plugins/search.md|Επίσημο πρόσθετο / Search} και
+{link:integrate/search-backends.md|Μηχανές αναζήτησης υποδομής}.

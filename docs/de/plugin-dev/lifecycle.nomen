@@ -1,0 +1,84 @@
+<h1>Aktivieren, Deaktivieren, Deinstallieren, Aktualisieren</h1>
+
+Ein Plugin-Verzeichnis in {code}plugins/{/code} zu legen, bedeutet nur „installiert“. Wann die Installationslogik läuft und wann die Konfiguration aufgeräumt wird, entscheiden die folgenden vier Befehle:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} ändert das {code}enabled{/code}-Array in {code}config/plugins.php{/code}; vor der Änderung wird eine Kopie {code}config/plugins.php.bak{/code} angelegt. Kommentare und andere Konfigurationen in der Datei bleiben unverändert. Auch ein manuelles Bearbeiten der Datei kann ein Plugin aktivieren, überspringt dann aber Migrationen und Lifecycle-Rückrufe.
+
+:: enable 做了什么
+
+::# Prüft {code}requires{/code}: Die Nomen-Version, PHP-Erweiterungen und die in {code}requires.plugins{/code} aufgeführten Abhängigkeiten müssen bereits aktiviert sein.
+::# Führt {code}plugins/<slug>/database/migrations/*.sql{/code} aus.
+::# Bei der ersten Aktivierung wird {code}lifecycle.install{/code} des Manifests aufgerufen, danach {code}lifecycle.enable{/code}.
+::# Schreibt den Slug in {code}config/plugins.php{/code}.
+::# Hält die installierte Version und den Zeitpunkt in {code}config/plugins/state.json{/code} fest.
+
+Schlägt irgendein Schritt fehl, wird abgebrochen und {code}enabled{/code} nicht geschrieben. Bei einem Migrationsfehler wird der SQL-Fehler unverändert ausgegeben; SQL zuerst korrigieren, dann erneut versuchen.
+
+:: disable 做了什么
+
+Ruft {code}lifecycle.disable{/code} auf und entfernt dann den Slug aus {code}enabled{/code}. {b}Daten und Einstellungen bleiben erhalten{/b}; ein erneutes {code}enable{/code} führt {code}install{/code} nicht erneut aus (die Versionsnummer steht weiterhin in {code}state.json{/code}).
+
+:: uninstall 做了什么
+
+Vorher muss {code}disable{/code} ausgeführt worden sein, sonst wird abgelehnt. Ruft {code}lifecycle.uninstall($purge){/code} auf. Der Befehl {b}entfernt das Plugin-Verzeichnis nicht{/b}; das Code-Verzeichnis löschst du selbst (oder es wird im Rahmen von Deployment/Packaging bereinigt):
+
+::* Standardmäßig wird nur der Plugin-Code entfernt; {code}config/plugins/<slug>.json{/code} und {code}<slug>.settings.json{/code} bleiben erhalten.
+::* Nur mit {code}--purge{/code} werden diese beiden Site-Konfigurationsdateien gelöscht und die Einträge aus {code}state.json{/code} entfernt.
+::* {b}Datentabellen werden niemals automatisch gelöscht.{/b} Ein versehentlicher Aufruf soll nicht jahrelange Daten mitnehmen; zum Leeren der Tabellen schreibst du selbst SQL.
+
+:: upgrade 做了什么
+
+Vergleicht einzeln die in {code}state.json{/code} notierte Version mit der {code}version{/code} in {code}plugin.json{/code}:
+
+::# Verarbeitet wird nur, wenn die Version höher ist; Downgrades und gleiche Versionen werden übersprungen.
+::# Führt neu hinzugekommene Migrationen aus.
+::# Ruft {code}lifecycle.upgrade($from, $to){/code} auf.
+::# Aktualisiert {code}state.json{/code} und löst {code}plugin.upgraded{/code} aus.
+
+Ohne Slug werden alle aktivierten Plugins aktualisiert. Die automatische Kern-Aktualisierung führt Plugin-Migrationen nebenbei aus, ruft aber den {code}lifecycle.upgrade{/code}-Rückruf nicht auf; wenn ein Plugin zwischen eigenen Versionen Daten umziehen muss, führe nach dem Update einmal {code}php bin/nomen plugins upgrade{/code} aus.
+
+:: 状态文件
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+Es gehört zur Site, nicht zum Plugin-Verzeichnis; es geht auch bei einem Überschreiben oder Neuinstallieren des Plugins nicht verloren. Die Datei zu löschen bedeutet „vergessen, was installiert war“; beim nächsten {code}enable{/code} wird {code}install{/code} erneut ausgeführt.
+
+:: 生命周期钩子
+
+Auch Aktivieren/Deaktivieren und ähnliche Aktionen sind nach außen Ereignisse, auf die andere Plugins reagieren können:
+
+::table
+| Hook | Zeitpunkt | Parameter |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | Bei der ersten Aktivierung, nach dem {code}install{/code}-Rückruf | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | Nach abgeschlossener Aktivierung, {code}enabled{/code} wurde zurückgeschrieben | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | Nach abgeschlossener Deaktivierung | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | Nach der Deinstallation | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | Nach abgeschlossenem Versions-Upgrade | {code}slug, from, to, manifest{/code} |
+::end
+
+Beim Schreiben von Rückrufen beachten: Diese Hooks werden nur auf der Kommandozeile (oder in künftig angeschlossenen Hintergrundoperationen) ausgelöst; nicht annehmen, dass ein eingeloggter Benutzer existiert.
+
+:: 回滚
+
+::* Aktivierung kaputt: {code}php bin/nomen plugins disable <slug>{/code} ausführen oder {code}plugins.php.bak{/code} zurückkopieren.
+::* Migration kaputt: Die Migrationsdatei ist bereits in der Tabelle {code}plugin_migrations{/code} vermerkt; geändertes SQL wird nicht erneut ausgeführt. Zuerst die Tabellenstruktur manuell zurückrollen, dann den betreffenden Eintrag aus {code}plugin_migrations{/code} löschen und {code}enable{/code} erneut ausführen.
+::* Upgrade kaputt: Zurück zum alten Plugin-Verzeichnis, {code}installed_version{/code} in {code}state.json{/code} wieder auf die alte Version setzen und einmal {code}plugins upgrade{/code} ausführen (wenn die alte Version keine passende Migration hat, wird einfach übersprungen).

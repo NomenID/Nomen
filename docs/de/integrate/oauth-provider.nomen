@@ -1,0 +1,122 @@
+<h1>Externe Identitätsanbieter anbinden</h1>
+
+Außer den integrierten GitHub / Google / Microsoft / CaelLabID lässt sich jeder standardkonforme OAuth2-Anbieter anbinden. Geändert wird die Konfiguration im Adminbereich
+unter „Anmeldemethoden“, nicht im Code.
+
+:: Anlegen im Adminbereich
+
+Adminbereich → „Anmeldemethoden“ → Neuen Anbieter anlegen. Felder:
+
+::table
+| Feld | Beschreibung |
+| --- | --- |
+| slug | Wird in der Adresse verwendet: {code}/auth/<slug>/redirect{/code} |
+| Name | Text auf dem Button; den Originalwortlaut auf Englisch angeben (läuft durch {code}t(){/code}) |
+| Typ | Derzeit nur {code}oauth2{/code} |
+| Autorisierungs-URL | Wohin der Browser weitergeleitet wird |
+| Token-URL | Wo der Token eingetauscht wird |
+| Benutzerdaten-URL | Wo die Profildaten abgerufen werden |
+| E-Mail-Listen-URL | Optional; beim Abruf mehrerer E-Mail-Adressen |
+| scopes | Durch Leerzeichen getrennt, z. B. {code}read:user user:email{/code} |
+| Feldzuordnung | Welcher Schlüssel ihres JSON die eindeutige ID / E-Mail / den Anzeigenamen / das Profilbild liefert |
+| Token-Authentifizierung | {code}post{/code} (Standard) oder {code}basic{/code} |
+::end
+
+{b}Die Rückruf-URL hat ein festes Format innerhalb der Site{/b} und wird auf der Verwaltungsseite live mit Kopier-Button angezeigt:
+
+::code
+https://deine-site/auth/<slug>/callback
+::end
+
+Trage sie in die Verwaltung der anderen Anwendung ein. Sie muss {b}byte für byte{/b} übereinstimmen, einschließlich http/https und des abschließenden Schrägstrichs.
+
+:: Voreinstellungen
+
+Die Adressen und Feldzuordnungen der vier Anbieter sind in {code}config/identity-providers.php{/code} voreingestellt und werden beim Anlegen im Adminbereich mitgebracht. Diese Datei zu ändern wirkt sich nur auf die Anfangswerte
+{b}beim Anlegen{/b} aus; was bereits im Adminbereich angelegt wurde, richtet sich nach der Datenbank.
+
+::table
+| Voreinstellung | Besonderheiten der Feldzuordnung |
+| --- | --- |
+| GitHub | {code}subject_field: id{/code}; die E-Mail muss separat über {code}emails_url{/code} abgerufen werden |
+| Google | Liefert {code}email_verified{/code} |
+| Microsoft | Verwendet {code}sub{/code} als ID, nicht {code}id{/code} |
+| CaelLabID | {code}avatar{/code} ist ein relativer Pfad innerhalb der Site; ein Präfix muss ergänzt werden |
+::end
+
+:: Was die Feldzuordnung eigentlich bedeutet
+
+Das zurückgegebene JSON sieht so aus (Beispiel):
+
+::code json
+{
+  "id": 12345,
+  "login": "someone",
+  "name": "Someone",
+  "email": "someone@example.com",
+  "avatar_url": "https://..."
+}
+::end
+
+Die Zuordnung füllt man so aus:
+
+::code json
+{
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": ""
+}
+::end
+
+::* {code}subject_field{/code} ist die {b}eindeutige ID{/b} und muss stabil bleiben. Die E-Mail als ID zu verwenden ist falsch — E-Mail-Adressen ändern sich.
+::* {code}email_verified_field{/code} leer zu lassen bedeutet, der {b}zurückgegebenen E-Mail zu vertrauen{/b}. Wenn sie ein Verifizierungsmerkmal haben (z. B. {code}email_verified: true{/code}), fülle es aus —
+   sonst kann eine unverifizierte E-Mail automatisch in ein bestehendes Konto übernommen werden, was eine Einfallstür für Identitätsdiebstahl wäre.
+::* Bei {b}Punktpfaden{/b} wird verschachtelt gelesen (wie {code}user.email{/code}); die Hinweise auf der Verwaltungsseite zeigen Details.
+
+:: Nur verifizierte E-Mails werden zusammengeführt
+
+Wenn die E-Mail des Anbieters {b}verifiziert{/b} ist und mit der verifizierten E-Mail eines Kontos auf der Site übereinstimmt, wird in dieses Konto zusammengeführt; sonst wird ein neues angelegt.
+
+Diese Regel entscheidet, ob eine E-Mail als Identität über Sites hinweg verwendet werden kann:
+
+::* Verifiziert → dieselbe Person, zusammenführen.
+::* Nicht verifiziert → könnte jemand anderem gehören; eigenes Konto anlegen, nicht zusammenführen.
+
+:: Entkoppeln und Konflikte
+
+Unter „Einstellungen“ können Benutzer eine Drittanbieter-Identität entkoppeln. Danach besteht das Konto weiter; man kann sich nur nicht mehr über diesen Einstieg anmelden.
+
+Ein Konto kann mehrere Anbieter binden. Wenn zwei Identitäten auf dieselbe E-Mail zeigen, eine davon aber nie verifiziert wurde, bekommt jede ihr eigenes Konto — das ist beabsichtigt.
+
+:: Fallstricke bei eigenen Anbietern
+
+::* {b}PKCE{/b}: Wenn der Anbieter PKCE verlangt ({code}S256{/code}), muss es beim Anlegen im Adminbereich angekreuzt werden; Nomen erzeugt und prüft den Verifier selbst.
+::* {b}Token-Authentifizierung{/b}: GitHub verwendet {code}post{/code}; manche Dienste akzeptieren nur {code}Authorization: Basic{/code}. Bei falscher Angabe erscheint {code}invalid_client{/code}.
+::* {b}Trennzeichen der scopes{/b}: Die meisten verwenden Leerzeichen. Einige Dienste verlangen Kommas; dafür braucht es eine eigene Implementierung.
+::* {b}Die Benutzerdaten-URL benötigt ein Token{/b}: Nomen sendet automatisch {code}Authorization: Bearer <token>{/code}.
+::* {b}Die Antwort ist kein JSON{/b}: Manche Dienste liefern ein Formularformat oder verlangen einen bestimmten {code}Accept{/code}-Header; dafür muss ein eigener Adapter geschrieben werden.
+
+:: Fehlersuche
+
+Wenn der Anmeldevorgang hängen bleibt, prüfe zuerst, auf welcher Domain der Browser stehen bleibt:
+
+::table
+| Steht auf | Bedeutung |
+| --- | --- |
+| deren Domain | Angelegenheit der Gegenseite: Konto nicht angemeldet, App nicht autorisiert, Rückruf-URL nicht registriert |
+| {code}/auth/<slug>/callback{/code} der eigenen Site, aber 500 | Feldzuordnung oder Token-Austausch fehlerhaft; Fehlerprotokoll prüfen |
+| Wieder auf {code}/login{/code} der eigenen Site, keine Anmeldung | {code}state{/code} im Rückruf passt nicht, oder die Logik zum Anlegen des Benutzers hat abgelehnt (E-Mail durch eine Richtlinie blockiert) |
+::end
+
+Im Protokoll stehen der von der Gegenseite zurückgegebene Statuscode und Fehlertext; es {b}enthält keine Token{/b}.
+
+:: Checkliste
+
+::* [ ] Die Rückruf-URL wurde byte für byte in die Verwaltung der Gegenseite übernommen
+::* [ ] {code}subject_field{/code} verwendet ein stabiles Feld
+::* [ ] {code}email_verified_field{/code} ausgefüllt (sofern die Gegenseite es liefert)
+::* [ ] Die scopes fragen die E-Mail an (sonst bekommt man sie nicht)
+::* [ ] Der Anbieter ist im Adminbereich aktiviert
+::* [ ] Mit einem neuen Konto einmal über den Anbieter angemeldet; Kontoanlage und Anmeldung funktionieren

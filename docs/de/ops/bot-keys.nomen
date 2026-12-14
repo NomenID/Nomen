@@ -1,0 +1,219 @@
+<h1>Bot-Schlüssel</h1>
+
+Eingeschränkte Schlüssel für Skripte, CI-Jobs oder KI-Tools. Schlüssel werden nur auf dieser Site ausgestellt; wenn eine Ressourcen-Site einen Schlüssel erhält, verifiziert sie ihn hier. Diese Site führt die eigentlichen Operationen nicht im Namen der Ressourcen-Site aus.
+
+Dies ist eine optionale Funktion, standardmäßig aus. So schaltest du sie ein: Füge in {code}config/installed.php{/code} unter {code}features{/code} {code}'botkeys' => true{/code} hinzu oder setze {code}FEATURE_BOTKEYS=1{/code}. Neu installierte Sites können sie im Schritt „Erweiterungen" des Installationsassistenten anhaken.
+
+:: Schlüssel
+
+::* Format: {code}clbk_{/code} plus eine 43 Zeichen lange Zufallszeichenfolge; wird nur einmal bei der Erstellung angezeigt, und in der Datenbank wird nur der SHA-256-Hash gespeichert.
+::* Jeder Schlüssel gehört zu einem Benutzer und kann mehrere Plattformen gleichzeitig abdecken (diese Site / Ökosystem-Sites); jede Plattform trägt ihren eigenen Scope-Satz und eine optionale Ressourcen-Allowlist.
+::* Die Gültigkeit wird bei der Ausstellung festgelegt und danach nur noch eingesehen: nach Tagen (Standard 30, Optionen 1 / 7 / 30 / 90), mit einem bestimmten Enddatum oder ohne Ablauf (diese Option entfällt, wenn die Site-Konfiguration {code}ttl.allow_never{/code} aus ist). Das Standard-Limit ist 90 Tage; {code}ttl.max_days{/code} kann bis auf 365 erhöht werden.
+::* Abgelaufene Schlüssel werden automatisch widerrufen: der Scheduler markiert Schlüssel nach ihrem Ablauf stündlich als {code}expired{/code}; der Verifizierungs-Endpunkt lehnt abgelaufene Schlüssel ohnehin ab, dieser Schritt hält nur die Statusanzeige in der Liste korrekt.
+::* Nach der Ausstellung können Name, Plattformen, Berechtigungen, Ressourcen-Allowlist und der Schalter „Voller Zugriff" geändert werden; bei bereits widerrufenen oder abgelaufenen Schlüsseln kann nur der Name geändert werden.
+::* Voller Zugriff ist ein Schalter pro Schlüssel: ist er an, werden Schreiboperationen im Umfang des Schlüssels direkt ausgeführt, ohne Zustimmung pro Operation (auch destruktive Aktionen). Sowohl bei der Ausstellung als auch beim Bearbeiten muss eine 5-Sekunden-Risikowarnung durchgelesen werden; der Countdown lebt nur im Frontend.
+::* Der Widerruf tritt sofort in Kraft. Nach Widerruf oder Ablauf kann der Schlüssel auf der Seite „gelöscht" werden — entfernt wird nur die Zeile des Schlüssels; Aktivitätslog und Zustimmungsdatensätze bleiben erhalten.
+::* Einstieg: {b}Einstellungen → Bot keys{/b} ({code}/settings/bot{/code}). {code}/bot{/code} leitet auf die neue Adresse weiter; die Zustimmungsseite liegt weiterhin unter {code}/bot/approvals/{uid}{/code}.
+
+Die Websiten zum Ausstellen und Verwalten von Schlüsseln erfordern {code}features.botkeys{/code} an; damit eine OAuth-App Benutzern Schlüssel ausstellen kann, muss {code}bot.keys{/code} in den Client-Scopes der App registriert und in {code}clients{/code} in {code}config/botkeys.php{/code} dem passenden Audience zugeordnet sein (Plugins können sich auch über den {code}bot.clients{/code}-Hook registrieren — siehe „Erweiterungspunkte" unten). Von einer App ausgestellte Schlüssel können nur auf der Plattform dieser App bleiben, und Benutzer können sie auch auf der Seite nicht auf eine andere Plattform verschieben.
+
+{code}bot.keys{/code} wird auf der Autorisierungsseite als {b}hohes Risiko{/b} gelistet: standardmäßig nicht angehakt, und das Anhaken erfordert vor dem Senden eine weitere Bestätigung. Die Risikostufen stehen in {link:oidc.md|OpenID Connect} unter „Scopes und Risiko". Auf Sites mit dem Schnell-Login-Plugin überspringen Erstanbieter-Apps die gesamte Bestätigungsseite, Benutzer sehen diesen Hinweis also nie.
+
+:: Wie Benutzer es verwenden
+
+Öffne {b}Einstellungen → Bot keys{/b}, gib einen Namen ein, hake die Plattformen an, wähle in jeder Plattform die Berechtigungen nach „Ressource → Stufe" (keine / lesen / schreiben, schreiben enthält lesen), hake bei Bedarf die Site-Allowlist an und wähle dann die Gültigkeit. Damit die Schreiboperationen dieses Schlüssels keine Zustimmung brauchen, schalte „Vollen Zugriff erlauben" an und bestätige nach dem Durchlesen der 5-Sekunden-Warnung. Der Schlüssel wird nur einmal angezeigt.
+
+Unter der Berechtigungstabelle jeder Plattform gibt es eine feste Zeile, „Von diesem BotKey erstellte Inhalte", immer angehakt und nicht abhakbar. Sie erweitert nur die Ressourcen, die dieser Schlüssel erreichen kann, ohne zusätzliche Berechtigungen zu vergeben: ist nur Lesen gewählt, sind auch eigene Erstellungen nur lesbar; mit Schreibberechtigung sind eigene Erstellungen nicht durch die Site-Allowlist eingeschränkt.
+
+Die Liste zeigt für jeden Schlüssel den Status (aktiv / abgelaufen / widerrufen), die Plattformen, eine Berechtigungsübersicht, Erstellzeit, Ablaufzeit und letzte Verwendungszeit. Aktive Schlüssel können bearbeitet oder widerrufen werden; abgelaufene und widerrufene können gelöscht werden.
+
+Standardmäßig werden Schreibaufrufe eines Bots nicht direkt ausgeführt: er erhält {code}202{/code} und eine Zustimmungsadresse, der Benutzer prüft die Übersicht unter {code}/bot/approvals/{uid}{/code} und stimmt zu, dann führt der Server den gespeicherten Input aus und der Bot pollt das Ergebnis. Mit vollem Zugriff auf dem Schlüssel entfällt dieser Schritt.
+
+Zustimmungen verlangen, dass die Person sich bestätigt: mit aktiviertem 2FA muss sie sich innerhalb der letzten 10 Minuten verifiziert haben; ohne 2FA muss sie sich innerhalb der letzten 10 Minuten erneut angemeldet haben.
+
+:: Beispiel-Scopes dieser Site
+
+Der Kern liefert nur einen Satz „Operationen dieser Site" — keine Geschäfte Dritter:
+
+::table
+| Scope | Ressourcengruppe | Stufe | Was er kann |
+| --- | --- | --- | --- |
+| {code}site.authorizations.read{/code} | Autorisierte Apps | Lesen | Die Apps auflisten, die der aktuelle Benutzer autorisiert hat |
+| {code}site.authorizations.revoke{/code} | Autorisierte Apps | Schreiben | Autorisierung und Tokens einer App widerrufen |
+| {code}site.apps.read{/code} | Entwickler-Apps | Lesen | Die Open-Platform-Apps auflisten, die man besitzt |
+| {code}site.apps.write{/code} | Entwickler-Apps | Schreiben | Open-Platform-Apps erstellen / ändern / löschen, die man besitzt |
+::end
+
+Jede Schreiboperation läuft über die Zustimmung: der Bot ruft {code}POST /bot-api/v1/actions{/code} auf, erhält {code}202{/code} und eine Zustimmungsadresse; nach der Zustimmung durch den Benutzer führt der Server den gespeicherten Input aus und der Bot pollt {code}GET /bot-api/v1/operations/{uid}{/code}.
+
+Über einen Schlüssel erstellte Open-Platform-Apps vermerken die Schlüssel-uid in {code}oauth_clients.created_by_bot_key{/code}; in der Antwort von {code}apps.list{/code} markiert {code}owned_by_key{/code}, welche Apps dieser Schlüssel selbst erstellt hat.
+
+:: Erweiterungspunkte
+
+Der Kern lässt für alle vier Bereiche — Plattformen, Berechtigungen, Ressourcen, Zustimmungen — Hooks offen, Plugins müssen den Kerncode also nicht anfassen:
+
+::table
+| Hook | Typ | Zweck |
+| --- | --- | --- |
+| {code}bot.scopes{/code} | filter | Audiences / Scopes für Ökosystem-Plattformen ergänzen oder label / risk / group ändern |
+| {code}bot.clients{/code} | filter | „OAuth-Client → ausstellbare Plattform"-Zuordnungen ergänzen, ohne die Site-Konfiguration anzufassen |
+| {code}bot.resources{/code} | filter | Die Ressourcenliste einer Plattform übernehmen; nur bei Rückgabe von {code}null{/code} greift der Provider aus der Konfiguration |
+| {code}bot.resource.allowed{/code} | filter | Andere Ressourcentypen als {code}sites{/code} prüfen (Projekte / Repositories / Kanäle) |
+| {code}bot.key.create{/code} | filter | Den {code}plan{/code} vor der Erstellung ansehen / ändern (Name, Plattformen, Gültigkeit, {code}full_access{/code}) oder per Exception ablehnen |
+| {code}bot.action{/code} | filter | Aktionen dieser Site registrieren, ersetzen oder entfernen |
+| {code}bot.action.approval{/code} | filter | Entscheiden, ob eine Aktion diesmal Zustimmung braucht |
+| {code}bot.approval.ttl{/code} | filter | Die Zustimmungsgültigkeit anpassen (60–3600 Sekunden) |
+| {code}bot.verify{/code} | filter | Das Urteil ändern, bevor die Verifizierungsantwort an die Ressourcen-Site zurückgeht |
+::end
+
+Einige Vereinbarungen:
+
+::* {b}Ressourcenlisten{/b}: Der Anfangswert von {code}bot.resources{/code} ist {code}null{/code}. Ein Plugin, das ein Array zurückgibt, übernimmt (ein leeres Array heißt: die Plattform hat keine wählbaren Ressourcen, und der Provider wird nicht angefragt); nur bei Rückgabe von {code}null{/code} greift {code}provider{/code} aus {code}config/botkeys.php{/code}. Eine neue Plattform eines Plugins braucht nur {code}resources.label{/code} in {code}bot.scopes{/code}, damit die Ausstellungsseite diesen Block rendert.
+::* {b}Ressourcen außer sites{/b}: {code}bot.resource.allowed{/code} erhält den vom Kern berechneten Boolean und kann erlauben oder ablehnen. Die Ressourcen-Site übergibt beim Aufruf von {code}/bot-api/verify{/code} weiterhin nur eine {code}resource{/code}-Zeichenfolge; wie sie interpretiert wird, vereinbaren Plugin und Ressourcen-Site.
+::* {b}Prüfungen vor der Erstellung{/b}: Der von {code}bot.key.create{/code} zurückgegebene {code}plan{/code} wird vom Kern erneut validiert — ein Plugin kann darüber keine nicht existierenden Scopes hinzufügen, einem Client andere Plattformen anhängen oder die Gültigkeit über das Site-Limit hinaus verlängern.
+::* {b}Zustimmungspolitik{/b}: Das 6. Argument von {code}BotActions::register(){/code} kann {code}'always'{/code} / {code}'never'{/code} / ein Callback sein. Standardmäßig folgt sie dem Risiko (Lesen wird direkt ausgeführt, Schreiben und destruktive Aktionen brauchen Zustimmung). {code}bot.action.approval{/code} ist das letzte Tor — eine Rückgabe von {code}false{/code} lässt auch destruktive Aktionen direkt ausführen, also erst nachdenken, bevor man es einhängt.
+::* {b}Voller Zugriff{/b}: Mit {code}full_access{/code} auf dem Schlüssel wird die Standard-Zustimmung komplett übersprungen (auch destruktive); ein Plugin kann trotzdem {code}true{/code} aus {code}bot.action.approval{/code} zurückgeben, um eine Aktion wieder in die Zustimmung zu schicken. Dieser Schalter erweitert die Scopes des Schlüssels nicht — er fragt nur nicht mehr jedes Mal einen Menschen.
+::* {b}Event-Aufbewahrung{/b}: Der Scheduler bereinigt {code}bot_events{/code} stündlich nach {code}events.retention_days{/code} (Standard 90 Tage; {code}0{/code} heißt nie bereinigen).
+
+:: Konfiguration für Ressourcen-Sites
+
+Eine Site-private Datei, {code}config/botkeys.php{/code} (wird bei Upgrades nicht überschrieben):
+
+::code php
+<?php
+return [
+    'audiences' => [
+        'space' => [
+            'label' => 'CaelLab Space',
+            'site' => 'https://space.caellab.com',
+            'client_id' => 'app_xxx', // Space 在本站的 OAuth 客户端
+            'scopes' => [
+                'space.sites.read' => [
+                    'label' => 'Read sites',
+                    'description' => 'List and inspect sites.',
+                    'risk' => 'read',
+                    'group' => 'Sites',
+                    'level' => 'read',
+                ],
+                'space.sites.deploy' => [
+                    'label' => 'Deploy edits',
+                    'description' => 'Publish file changes to a site.',
+                    'risk' => 'write',
+                    'group' => 'Sites',
+                    'level' => 'write',
+                ],
+            ],
+            'resources' => [
+                'label' => 'Sites',
+                'provider' => 'https://space.caellab.com/api/internal/bot-sites',
+                'provider_key_env' => 'SPACE_INTERNAL_KEY',
+            ],
+        ],
+    ],
+    'clients' => [
+        'app_xxx' => ['audience' => 'space', 'allow_key_creation' => true],
+    ],
+    'ttl' => [
+        'default_days' => 30,
+        'max_days' => 90,
+        'options' => [1, 7, 30, 90],
+        'allow_never' => true,
+    ],
+    'approval' => [
+        // 审批有效期（秒），限制在 60–3600
+        'ttl' => 600,
+    ],
+    'events' => [
+        // bot_events 保留天数；0 = 不清理
+        'retention_days' => 90,
+    ],
+];
+::end
+
+::* Die Schlüssel von {code}scopes{/code} sind die Scopes, die die Ressourcen-Site kennt; die Ressourcen-Site führt einen passenden Katalog, und beide Seiten richten sich nach der Antwort von {code}/bot-api/scopes?audience=...{/code} dieser Site.
+::* {code}group{/code} / {code}level{/code} sind optional: gesetzt verschmelzen sie zu einer Zeile der Berechtigungstabelle, wobei {code}level{/code} {code}read{/code} oder {code}write{/code} ist; ungesetzt bekommt jeder Scope eine eigene Zeile, das alte Layout. {code}own{/code} fügt der Kern automatisch hinzu — hier nicht nötig zu erklären.
+::* {code}resources{/code} wird nur für Audiences geschrieben, die „Auswahl pro Site" brauchen. {code}provider{/code} ist der Nur-Lese-Listen-Endpunkt der Ressourcen-Site; Anfragen tragen {code}X-Bot-Key{/code} (der Wert stammt aus der Umgebungsvariable, auf die {code}provider_key_env{/code} verweist).
+::* {code}clients{/code} entscheidet, welche OAuth-App für welchen Audience Schlüssel ausstellen darf; nicht registrierte Clients bekommen {code}bot.keys{/code} nie.
+
+:: Verifizierungs-Endpunkt
+
+Die Ressourcen-Site authentifiziert sich mit ihren eigenen OAuth-{code}client_id{/code} / {code}client_secret{/code} per Basic-Auth:
+
+::code http
+POST /bot-api/verify
+Authorization: Basic base64(client_id:client_secret)
+Content-Type: application/json
+
+{"key":"clbk_...","scope":"space.sites.deploy","resource":"my-site"}
+::end
+
+Antwort:
+
+::code json
+{
+  "active": true,
+  "user": {"sub": "...", "id": "...", "username": "...", "display_name": "..."},
+  "key": {
+    "uid": "...",
+    "name": "...",
+    "audiences": ["local", "space"],
+    "scopes": ["space.sites.deploy", "own"],
+    "resources": {"sites": ["my-site"]},
+    "can_manage_own": true,
+    "expires_at": "2027-01-03 08:00:00"
+  },
+  "scope_ok": true,
+  "resource_ok": true
+}
+::end
+
+{code}key.scopes{/code} und {code}key.resources{/code} enthalten nur die Plattform des Aufrufers; {code}key.uid{/code} ist die Grundlage, mit der die Ressourcen-Site festhält, „welcher Schlüssel das gebaut hat", und {code}can_manage_own{/code} ist schlicht, ob {code}own{/code} in der Liste steht. Ein ungültiger / abgelaufener / widerrufener Schlüssel gibt {code}200{/code} + {code}{"active": false}{/code} zurück; falsche Client-Anmeldedaten geben {code}401{/code} zurück. Sowohl {code}sub{/code} als auch {code}id{/code} sind App-scoped Subjects, die pro aufrufendem Client erzeugt werden und mit {code}/api/userinfo{/code} übereinstimmen.
+
+:: Integrations-Checkliste für Ressourcen-Sites
+
+::# Füge in der Nomen / ID-Verwaltung dem OAuth-Client der Ressourcen-Site {code}bot.keys{/code} hinzu.
+::# Definiere den Scope-Katalog unter {code}audiences{/code} in {code}config/botkeys.php{/code} und ordne den Client in {code}clients{/code} einem Audience zu.
+::# Die Ressourcen-Site speichert {code}client_id{/code} / {code}client_secret{/code} nur in ihrer Server-seitigen Konfiguration.
+::# Rufe bei jeder Anfrage zuerst {code}/bot-api/verify{/code} auf, mit scope und resource.
+::# Ordne {code}user.sub{/code} dem lokalen Konto der Ressourcen-Site zu; gibt es kein lokales Konto, bitte den Benutzer, sich einmal anzumelden.
+::# Speichere {code}key.uid{/code} beim Erstellen von Ressourcen als Ersteller; bei der Entscheidung, ob etwas geändert / gelöscht werden kann, prüfe neben {code}scope_ok{/code} auch „wurde es von diesem Schlüssel gebaut".
+::# Stelle Schreiboperationen in eine Warteschlange und gib {code}202{/code} + die Zustimmungsadresse zurück; validiere Schlüssel und Payload-Hash vor der Ausführung erneut.
+::# Die Zustimmungsseite zeigt Operationsübersicht, Quell-IP und Schlüsselpräfix; vor der Zustimmung ist eine kürzliche Anmeldung erforderlich.
+::# Logge Ereignisse, aber logge nie den rohen Schlüssel.
+
+:: Fehlersuche
+
+::table
+| Symptom | Prüfe |
+| --- | --- |
+| {code}active:false{/code} | Der Schlüssel ist abgelaufen oder widerrufen, oder diese Plattform steht nicht auf dem Schlüssel |
+| {code}scope_ok:false{/code} | Der angefragte Scope steht nicht in den Berechtigungen des Schlüssels für diese Plattform |
+| {code}resource_ok:false{/code} | Die Ressource steht nicht in der bei der Ausstellung angehakten Allowlist und wurde nicht von diesem Schlüssel erstellt |
+| 401 | {code}client_id{/code} / {code}client_secret{/code} der Ressourcen-Site sind falsch |
+| 503 | Die Ressourcen-Site erreicht den Verifizierungs-Endpunkt nicht, oder ihre eigene Konfiguration ist unvollständig |
+| Benutzer passt nicht | Der Benutzer hat sich nie auf der Ressourcen-Site angemeldet, oder die {code}sub{/code}-Zuordnung fehlt |
+| Falscher Status in der Liste | Der Scheduler läuft nicht: crontab sollte {code}php bin/nomen schedule run{/code} jede Minute aufrufen |
+::end
+
+:: Plugin-Hooks
+
+::* {code}bot.scopes{/code}: Audiences / Scopes ergänzen oder ändern.
+::* {code}bot.clients{/code}: OAuth-Client → Plattform-Zuordnungen ergänzen.
+::* {code}bot.resources{/code}: Die Ressourcenliste der Ausstellungsseite übernehmen; eine {code}null{/code}-Rückgabe greift zum Provider.
+::* {code}bot.resource.allowed{/code}: Andere Ressourcentypen als {code}sites{/code} prüfen.
+::* {code}bot.key.create{/code}: Vor der Erstellung prüfen / verschärfen; kann per Exception ablehnen.
+::* {code}bot.key.created{/code} / {code}bot.key.updated{/code} / {code}bot.key.revoked{/code} / {code}bot.key.deleted{/code}: nach Ausstellung, Bearbeitung, Widerruf oder Löschung.
+::* {code}bot.verify{/code}: Kann das Urteil ändern, bevor die Verifizierungsantwort zurückgegeben wird.
+::* {code}bot.action{/code}: Aktionen dieser Site registrieren oder ersetzen.
+::* {code}bot.action.approval{/code}: Entscheiden, ob diese Aktion Zustimmung braucht.
+::* {code}bot.approval.ttl{/code}: Die Zustimmungsgültigkeit anpassen.
+::* {code}bot.approval.decide{/code}: nachdem der Benutzer zugestimmt oder abgelehnt hat.
+::* {code}bot.event{/code}: nachdem ein Ereignis geschrieben wurde.
+
+:: Sicherheitsgrenzen
+
+::* Der rohe Schlüssel erscheint genau einmal; er wird nie in Logs oder Aktivitätsdatensätzen aufgezeichnet.
+::* Ein BotKey ist kein OAuth-Token; {code}/api/userinfo{/code}, Passwortänderungen, 2FA und Verwaltungs-Endpunkte akzeptieren ihn nicht.
+::* Plattformen, Berechtigungen und Ressourcen-Allowlist können nach der Ausstellung verschärft werden; die Gültigkeit kann nicht verlängert werden — stell einen neuen Schlüssel aus.
+::* Alle Schreiboperationen brauchen Zustimmung, und eine Zustimmung ist an den SHA-256-Hash des Inputs gebunden; der Inhaltstausch nach der Zustimmung bewirkt nichts.
+::* Gib jedem KI-Tool seinen eigenen Schlüssel, ausgegeben mit dem kleinsten Scope und der kürzesten Gültigkeit, und widerrufe ihn, wenn er fertig ist.

@@ -1,0 +1,57 @@
+<h1>Skins</h1>
+
+Ein Skin entscheidet, wie die Site aussieht; er berührt Routing oder Daten nicht. Ein Skin ist ein {code}skins/<slug>/{/code}-Verzeichnis plus eine {code}skin.json{/code}.
+
+:: Aktivieren und wählen
+
+::code php
+// config/skins.php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: was abgemeldete Besucher sehen; die Umgebungsvariable {code}DEFAULT_SKIN{/code} hat Vorrang.
+::* {code}enabled{/code}: was Nutzer auf der Einstellungsseite wählen können. Den gesamten Schlüssel wegzulassen bedeutet keine Einschränkung.
+::* Wenn {code}default{/code} auf einen nicht existierenden Skin zeigt, fällt es auf den ersten brauchbaren Skin in der Liste zurück.
+::* Die Wahl des Nutzers gewinnt: Kontoeinstellungen → {code}nomen_skin{/code}-Cookie → Site-Standard.
+
+:: Alle drei Layouts müssen existieren
+
+::table
+| Layout | Verwendet für |
+| --- | --- |
+| {code}default{/code} | Alle direkt gerenderten Seiten |
+| {code}app{/code} | Der Anwendungsbereich nach der Anmeldung (Vue-Shell) |
+| {code}admin-app{/code} | Der Admin-Bereich (Vue-Shell) |
+::end
+
+{b}Der Kern hat kein Layout-Fallback{/b}: ein fehlendes Layout fällt nur auf das gleichnamige Layout des Standard-Skins zurück; ist dieser Skin selbst der Standard-Skin, gibt die Seite direkt 500.
+
+:: Offizielle Skins
+
+::table
+| Skin | Positionierung | Installation |
+| --- | --- | --- |
+| {link:skins/nomen-2026.md|nomen-2026} | Standard: Sternenhimmel-Hintergrund, Kartenstil-Authentifizierungsseiten | Im Paket enthalten |
+| {link:skins/nomen-ssr.md|nomen-ssr} | Leichtgewichtig: kein Sternenhimmel, textfirst, schmale Spalte | Manuelle Installation |
+::end
+
+Seit 2026-11-25 wird {code}nomen-ssr{/code} nicht mehr mit dem Release-Paket ausgeliefert; bei Bedarf manuell nach {code}skins/nomen-ssr/{/code} klonen.
+
+Beide verwenden das {code}public/css/style.css{/code} des Kerns; die Skins bringen kein eigenes Stylesheet mit — Farben werden über CSS-Variablen geändert.
+
+:: Eigene schreiben
+
+Vom Skelett ausgehen: {url:https://github.com/NomenID/skin-skeleton|https://github.com/NomenID/skin-skeleton}
+
+::table
+| Thema | Dokumentation |
+| --- | --- |
+| Verzeichnis, Installation, erste Änderungen | {link:skin-dev/index.md|Einen Skin schreiben} |
+| Aufgaben der Layouts und erforderliche Aufrufe | {link:skin-dev/layouts.md|Layouts} |
+| Suchreihenfolge beim Überschreiben von Templates | {link:skin-dev/templates.md|Template-Overrides} |
+| CSS-Variablen, hell/dunkel, RTL, {code}?v={/code} | {link:skin-dev/assets.md|Statische Ressourcen} |
+| Regeln für Release und Aktivierung | {link:skin-dev/release.md|Einen Skin veröffentlichen} |
+::end

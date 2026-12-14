@@ -1,0 +1,39 @@
+<h1>GeoIP</h1>
+
+আইপি অনুযায়ী দেশ ও অবস্থান খোঁজে, দুটি জায়গায় ব্যবহৃত হয়: নিবন্ধন পৃষ্ঠায় দেশ প্রি-ফিল করা ({code}country{/code} ফিচার চালু করতে হবে) এবং অ্যাক্টিভিটি লগে সাইন-ইন অবস্থান দেখানো।
+
+{b}নির্ভরতা ও ডেটাবেস রিলিজ প্যাকেজে নেই{/b} — নিজে ইনস্টল করতে হবে। না ইনস্টল করলে ফিচারটি নীরবে ডিগ্রেড হয়; পৃষ্ঠাগুলো স্বাভাবিকভাবে কাজ করে।
+
+:: তিনটি ধাপ
+
+::code bash
+# 1. 装库（别装 2.x，names 为 null 时会 fatal）
+composer require geoip2/geoip2:^3.4
+
+# 2. 下 mmdb（要 MaxMind 账号，GeoLite2 免费）
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<key>&suffix=tar.gz" \
+  | tar xz -C /tmp
+cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
+
+# 3. 看状态
+# 管理员打开 /special/geoip
+::end
+
+প্লাগইন ডিফল্টভাবে {code}enabled{/code}-এ থাকে। mmdb রাখুন {code}data/{/code}-এ, {b}{code}public/{/code}-এ নয়{/b}।
+
+:: ডিগ্রেডেশন আচরণ
+
+::table
+| পরিস্থিতি | আচরণ |
+| --- | --- |
+| প্লাগইন চালু নেই | প্রি-ফিল নেই; লগে «অজানা অবস্থান» দেখায় |
+| {code}geoip2{/code} ইনস্টল নেই | একই; {code}/special/geoip{/code} লাইব্রেরি নেই দেখায় |
+| mmdb অনুপস্থিত / নষ্ট | একই; লগে {code}[GeoIP]{/code} থাকে |
+| ইন্ট্রানেট / লোকাল আইপি | «লোকাল» বা «অজানা অবস্থান» |
+::end
+
+{b}নিবন্ধন ও সাইন-ইনে প্রভাব নেই{/b}, শুধু একটি সুবিধাজনক ফিচার কম।
+
+:: বিস্তারিত
+
+নির্ভরতার ভার্সন, mmdb আপডেট, CDN-এর পেছনের প্রকৃত আইপি, গোপনীয়তার নোট: দেখুন {link:plugins/geoip.md|অফিসিয়াল প্লাগইন / GeoIP}।

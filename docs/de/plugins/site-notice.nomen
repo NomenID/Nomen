@@ -1,0 +1,51 @@
+<h1>Site Notice: Hinweisbalken der Anmeldeseite</h1>
+
+Hängt eine Hinweiszeile unter den Kopf von Anmelde- und Registrierungsseite. Die offizielle Demo-Site nutzt sie, um zu erklären: „Die Konten dieser Site gehören nur dieser Site, nicht CaelLabID“.
+
+{b}Wird nicht mit dem Veröffentlichungspaket verteilt{/b}. Der Text steht im Code und ist für die Demo-Site gedacht; andere Sites ändern den Text oder schreiben einen eigenen.
+
+:: Installieren
+
+::code bash
+git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
+::end
+
+::code php
+'enabled' => ['open-platform', 'geoip', 'pages', 'site-notice'],
+::end
+
+Erfordert Kern {b}≥ 1.5.0{/b}.
+
+:: Was es tut
+
+Hängt an {code}auth.notice{/code}: gibt unter dem Kopf von Anmelde-/Registrierungsseite ein HTML-Fragment aus. Wenn bereits Inhalt geschrieben wurde, wird nicht überschrieben (der ursprüngliche Wert wird zurückgegeben).
+
+Registriert auch den Hook {code}homepage.notice{/code}, aber der {b}Kern sendet dieses Ereignis derzeit nicht{/b} — er schläft praktisch. Der Hinweis auf der Startseite läuft über einen anderen Weg (Einstellung unter „Startseite“ im Adminbereich); erwarte nicht, dass dieses Plugin auf der Startseite etwas anzeigt.
+
+:: Text ändern
+
+Der Text steht in {code}src/Plugin.php{/code} als {code}t(){/code}-Schlüssel:
+
+::code php
+t('This is a demo site. Accounts created here belong to this site only, not to CaelLabID.')
+::end
+
+Zum Ändern müssen auch die 25 Einträge unter {code}i18n/{/code} angepasst werden (der Schlüssel ist genau dieser englische Satz). Danach ausführen:
+
+::code bash
+php docs-internal/i18n/extract.php --check
+::end
+
+:: Stil
+
+{code}assets/notice.css{/code}: verwendet Site-Variablen für die Farben und folgt hellen wie dunklen Themes. Zum Ändern des Aussehens diese Datei bearbeiten; für unterschiedliche Darstellung pro Seite werden die Klassen {code}site-notice{/code} und {code}site-notice--plain{/code} übergeben.
+
+:: Stolperfallen
+
+::* {b}Nicht als echtes Ankündigungssystem verwenden{/b}. Es erscheint nur auf Anmelde-/Registrierungsseiten, hat keinen „Schließen“-Knopf und verfolgt kein „gelesen“. Für Ankündigungen selbst einen {code}auth.notice{/code}-Hook schreiben oder die Startseiten-Einstellung im Adminbereich verwenden.
+::* {b}Nach Deaktivierung des Plugins verschwindet der Hinweis sofort{/b}, kein Cache-Löschen nötig.
+::* {b}Die Domain im Text{/b} ({code}id.caellab.com{/code}) ist fest verdrahtet; bei einem Domainwechsel der Site anpassen.
+
+:: Als Vorlage verwenden
+
+Wer ein eigenes Hinweis-Plugin schreiben will: dieses Plugin ist das kleinste vollständige Beispiel — ein Hook + ein CSS + 25 Einträge, keine Routen, keine Tabellen. Es zu kopieren und den Text zu ändern ist schneller als mit einem Gerüst zu beginnen.

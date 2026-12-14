@@ -1,0 +1,116 @@
+<h1>Mehrsprachigkeit</h1>
+
+Die Oberflächentexte der Site laufen über ein einziges System: {b}der Schlüssel ist der englische Originaltext{/b}; zur Laufzeit wird im Wörterbuch der Besuchersprache nachgeschlagen, und wenn nichts gefunden wird, wird der Originaltext angezeigt.
+Der Kern enthält 25 Sprachen ({code}locales/*.json{/code}); die Einträge eines Plugins liegen in dessen eigenem {code}i18n/{/code}.
+
+:: So schreibt man es im Code
+
+::code php
+echo t('Bookmarks');                                   // 简单一句
+echo t('Saved by {:name}', ['name' => $username]);      // 带参数
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+::end
+
+Im Template:
+
+::code php
+<h1><?= htmlspecialchars(t('Bookmarks')) ?></h1>
+::end
+
+Drei Regeln:
+
+::# {b}Schlüssel sind vollständige englische Sätze{/b}, keine Bezeichner. Schreibe {code}'Bookmarks'{/code}, nicht {code}'bookmarks.title'{/code}.
+   Übersetzer erhalten den Satz selbst und wissen auch ohne den Code, worum es geht.
+::# {b}Platzhalter verwenden {code}{:Name}{/code}{/b}, Argumente werden als assoziatives Array übergeben. {code}--check{/code} prüft, ob die Platzhalter in Original und Übersetzung übereinstimmen, und meldet einen Fehler, wenn nicht.
+::# {b}Der Wörterbuchinhalt muss escaped werden{/b}. {code}t(){/code} gibt den Originaltext zurück, und manche Schlüssel enthalten {code}<a>{/code} (so auch im Kern); also nicht alles durch {code}htmlspecialchars(){/code} jagen;
+   was escaped werden muss, sind die eingesetzten Argumente und die Nutzereingaben.
+
+{code}{:sitename}{/code} wird automatisch durch den Sitenamen ersetzt; Aufrufstellen übergeben ihn nicht, und beim Übersetzen übersetzt man ihn ebenfalls nicht.
+
+:: Das Wörterbuch des Plugins
+
+::code
+plugins/example/i18n/
+├── en.json        键 = 值（母键，英文原句）
+├── zh-hans.json   英文键 → 中文译文
+├── zh-hant.json
+└── ...            核心支持的 25 种语言各一份
+::end
+
+Das Format ist flaches JSON:
+
+::code json
+{
+  "Bookmarks": "Bookmarks",
+  "Saved by {:name}": "Saved by {:name}"
+}
+::end
+
+Die Nachschlagereihenfolge zur Laufzeit: {b}Kernwörterbuch{/b} der aktuellen Sprache → {b}Plugin-Wörterbuch{/b} der aktuellen Sprache → englisches Kernwörterbuch → englisches Plugin-Wörterbuch → Originaltext.
+Schlüssel des Plugins überschreiben also keine gleichnamigen Kernschlüssel, und Einträge, die der Kern schon hat, müssen nicht dupliziert werden.
+
+:: Auch Manifest-Texte gelten als Schlüssel
+
+{code}description{/code}, {code}specialPages.title{/code} und {code}adminPages.title{/code} / {code}description{/code} aus {code}plugin.json{/code} laufen beim Rendern alle durch {code}t(){/code},
+sind also ebenfalls Schlüssel und müssen ins Wörterbuch:
+
+::code json
+"description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet."
+::end
+
+::code json
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+::end
+
+:: Alle 25 Dateien: fehlt eine, wird es rot
+
+{code}extract.php{/code} scannt die {code}t('...'){/code}-Aufrufe und Manifest-Texte im Plugin-Verzeichnis und verlangt dann, dass unter {code}i18n/{/code} {b}für jede Sprache eine Datei und jeder Schlüssel darin vorhanden ist{/b}.
+Nicht übersetzte Sprachen können vorerst mit Englisch gefüllt werden, aber Dateien dürfen nicht fehlen.
+
+Der minimale Ablauf zum Hinzufügen eines neuen Texts:
+
+::code bash
+# 1. 代码里写 t('English sentence.')
+# 2. 生成/补齐词典（只新增，不动已有）
+php docs-internal/i18n/extract.php
+# 3. 验收
+php docs-internal/i18n/extract.php --check
+::end
+
+{code}--check{/code} gilt erst als bestanden, wenn es {code}Prüfung bestanden: N Domänen, M Schlüssel, jede Sprachdatei vollständig.{/code} ausgibt. Es meldet außerdem:
+
+::table
+| Meldung | Bedeutung |
+| --- | --- |
+| {code}[fehlt] im Code, aber nicht im Kern-en{/code} | Ein neuer Schlüssel wurde nicht in {code}en.json{/code} aufgenommen |
+| {code}[verwaist] im Kern-en, aber im Code nicht gefunden{/code} | Text geändert, aber der alte Schlüssel blieb stehen; nach Prüfung löschen |
+| {code}[Eintrag fehlt] <Sprache> <Schlüssel>{/code} | In dieser Sprachdatei fehlt dieser Eintrag |
+| {code}[Platzhalter-Mismatch]{/code} | Das Original enthält {code}{:name}{/code}, die Übersetzung nicht (oder umgekehrt) |
+::end
+
+{b}Bei alten Schlüsseln nicht beiläufig die Formulierung ändern.{/b} Eine Schlüsseländerung bedeutet, alle 25 Sprachdateien anzufassen, und die Zuordnung der Übersetzungen bricht. Änderungen gehören auf neue Schlüssel;
+alte als verwaist markieren und löschen.
+
+:: Die Grenzen des Scans
+
+{code}extract.php{/code} erkennt nur {b}Literal-Argumente{/b}:
+
+::code php
+t('Bookmarks');                 // 收得到
+t($label);                      // 收不到
+tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+::end
+
+Texte also nicht aus Variablen zusammenbauen, sondern direkt als Literale schreiben. Bei Admin-Oberflächen, die fest auf Chinesisch stehen, bleibt bei {code}tIn('zh-hans', ...){/code} das zweite Argument eine reine Variable.
+
+:: Frontend und eigenständige Einstiegspunkte
+
+::* Das Frontend-Wörterbuch kommt von {code}/i18n/<Sprache>{/code}; der Kern liefert die Einträge aus dem {code}i18n/{/code} des Plugins gleich mit, und in Vue / JS funktioniert {code}t(){/code} wie gewohnt.
+::* Eigenständige Einstiegspunkte wie der Installationsassistent verwenden {code}nomen_install_t(){/code}; die Schlüssel sind ebenfalls englische Originaltexte.
+::* Die Schlüssel der E-Mail-Vorlagen werden in {code}src/EmailTemplate.php{/code} separat eingesammelt und nicht wie normale Aufrufstellen gescannt.
+
+:: Was man nicht tun sollte
+
+::* {b}In einem Plugin nicht {code}locales/{/code} lesen.{/b} Das sind Kerndateien; Pfad und Format können sich ändern; {code}t(){/code} verwenden.
+::* {b}Keine Logik nach Sprache verzweigen.{/b} Wer „die chinesische Site zeigt A, die englische B“ will, nimmt verschiedene Schlüssel mit {code}t(){/code}, nicht {code}if (locale === 'zh-hans'){/code}.
+::* {b}Nutzerinput nicht direkt in Schlüssel stecken.{/b} Schlüssel sind fest; Argumente laufen über {code}{}{/code}.

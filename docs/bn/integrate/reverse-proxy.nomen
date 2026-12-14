@@ -1,0 +1,136 @@
+<h1>রিভার্স প্রক্সি এবং CDN</h1>
+
+nginx + Cloudflare-এর পেছনে রাখা সবচেয়ে সাধারণ ডিপ্লয়মেন্ট। এই পৃষ্ঠাটি "যে জায়গাগুলো অবশ্যই জোড়া লাগাতে হবে" এবং "অদ্ভুত কিছু ঘটলে কোথায় দেখতে হবে" সম্পর্কে।
+
+:: root public-এর দিকে নির্দেশ করুন
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+::end
+
+{b}root অবশ্যই {code}public/{/code}{/b}-এর দিকে নির্দেশ করবে, প্রজেক্ট রুটের দিকে নয়। প্রজেক্ট রুটে থাকে {code}config/{/code}, {code}docs/{/code} এবং {code}data/{/code}; ভুলভাবে নির্দেশ করলে পুরো সাইটের পাসওয়ার্ড ও কনফিগারেশন
+ডাউনলোড হয়ে যেতে পারে।
+
+:: সুন্দর URL
+
+::code nginx
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+::end
+
+::* {code}try_files{/code} না থাকলে: শুধু হোম পেজ খোলে, আর প্রতিটি {code}/login{/code} 404 দেয়।
+::* {code}$uri/{/code} না থাকলে: ডিরেক্টরি-ধরনের ঠিকানা ({code}/w/{/code}) 404 দেয়।
+::* BT প্যানেল: সাইট সেটিংস → সুন্দর URL, এই ব্লকটি পেস্ট করুন।
+
+যে সাইটগুলো সুন্দর URL ব্যবহার করে না, তারা {code}config/installed.php{/code}-এ {code}app.pretty_urls{/code} কে {code}false{/code} করে এবং বদলে {code}index.php?page={/code} ব্যবহার করে।
+
+:: দুটি পাথ যা পার হতে দিতেই হবে
+
+::code nginx
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{b}{code}/plugin-assets/{/code}{/b}: অনেক প্যানেলের vhost-এ {code}location ~ .*\.(js|css)?${/code} থাকে, যা PHP-র আগেই ডিস্কে
+{code}/plugin-assets/xxx/portal.css{/code} খোঁজে; না পেলে 404 দেয়। লক্ষণ হলো "পেজ খোলে, কিন্তু প্লাগইনের সব স্টাইল ও স্ক্রিপ্ট উধাও"।
+
+{code}^~{/code} প্রিফিক্স রেজেক্সের ওপর জেতে, ফলে এটি নিশ্চিতভাবে PHP-তে পৌঁছায়।
+
+{b}{code}/.well-known/{/code}{/b}: OIDC-র ডিসকভারি ডকুমেন্ট। পার হতে না দিলে লক্ষণ হলো "ডিসকভারি ডকুমেন্ট 404 দেয়, কিন্তু অন্য সব OAuth এন্ডপয়েন্ট ঠিকঠাক কাজ করে" — ইন্টিগ্রেটর
+প্রথম ধাপেই আটকে যায়, আর দেখে মনে হয় OIDC বাস্তবায়িত হয়নি।
+
+:: আসল IP
+
+সেশন, রেট লিমিট আর লগইন সুরক্ষা — সবই IP অনুযায়ী গণনা হয়। সামনে CDN থাকলে PHP শুধু CDN-এর IP দেখে, অর্থাৎ পুরো সাইট একটি রেট-লিমিট বালতি ভাগাভাগি করে।
+
+::code nginx
+set_real_ip_from 173.245.48.0/20;   # Cloudflare রেঞ্জ; অফিসিয়াল তালিকা অনুযায়ী পূরণ করুন
+real_ip_header CF-Connecting-IP;
+::end
+
+কনফিগার করার পর লগে একটি এন্ট্রি খতিয়ে দেখুন যে দর্শকের IP লেখা হচ্ছে। {b}{code}X-Forwarded-For{/code}-এর প্রথম অংশকে বিশ্বাস করবেন না{/b} — ক্লায়েন্ট সেখানে যা খুশি লিখতে পারে;
+Cloudflare আসল IP রাখে {code}CF-Connecting-IP{/code}-এ।
+
+রেট লিমিটের একটি ফাঁদ: {code}login_ip_hard_limit{/code} প্রতি মিনিটে ২০ বার। CDN আসল IP পার না করালে, একটা অফিসের সবাই একসঙ্গে লগইন করলেই এটি ট্রিগার হতে পারে।
+
+:: ক্যাশিং
+
+::table
+| বিষয়বস্তু | ক্যাশ করবেন কি না |
+| --- | --- |
+| HTML পেজ | ক্যাশ নয় (ডায়নামিক, সেশন স্টেট বহন করে) |
+| {code}/css/*{/code} {code}/js/*{/code} {code}/assets/*{/code} | ক্যাশ করুন, {code}?v={/code} দিয়ে ভার্সন বদলান |
+| {code}/plugin-assets/*{/code} | ক্যাশ করুন; ভার্সন হলো ফাইলের পরিবর্তনের সময় |
+| {code}/.well-known/*{/code} | ছোট ক্যাশ (৫ মিনিট) যথেষ্ট |
+| {code}/oauth/*{/code} {code}/api/*{/code} | কখনোই ক্যাশ নয় |
+::end
+
+ডিফল্টভাবে Cloudflare এমন রেসপন্স ক্যাশ করে যার এক্সটেনশন স্ট্যাটিক রিসোর্সের মতো দেখায়। {b}কোনো ঠিকানা ক্যাশ থেকে পরিবেশন হচ্ছে নাকি অরিজিনে যাচ্ছে তা জানতে{/b}:
+
+::code bash
+curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
+# cf-cache-status দেখুন: HIT / MISS / BYPASS / DYNAMIC
+::end
+
+{code}BYPASS{/code} কোনো ত্রুটি নয়; মানে এই রিকোয়েস্টটি ক্যাশ ছুঁয়ে অরিজিনে গেছে; {code}DYNAMIC{/code} মানে ডায়নামিক কনটেন্ট যা ক্যাশ হয় না।
+
+{b}404-ও ক্যাশ হয়{/b} (যখন অরিজিনের 404-এর সঙ্গে {code}Cache-Control{/code} থাকে)। ঠিক করার পরও কোনো পুরোনো ঠিকানা 404 দিতে থাকলে আগে {code}cf-cache-status{/code} দেখুন।
+এড়ানোর উপায় হলো {code}?v={/code} বদলানো, যাতে URL বদলে যায়।
+
+যখন স্ট্যাটিক রিসোর্সের সঙ্গে {code}Set-Cookie{/code} থাকে (কিছু WAF যোগ করে), CF তা ক্যাশ করে না। এটা প্যানেলের WAF-এর আচরণ, Nomen-এর সমস্যা নয়।
+
+:: HTTPS
+
+::* সব জায়গায় HTTPS, HTTP 301 দিয়ে রিডাইরেক্ট করুন। {code}base_url{/code}-এ {code}https://{/code} দিন।
+::* {code}webauthn_origin{/code} ব্রাউজারের অ্যাড্রেস বারের সঙ্গে মিলতে হবে, নইলে বায়োমেট্রিক রেজিস্ট্রেশন ব্যর্থ হয় ({code}SecurityError{/code})।
+::* OAuth-এর {code}redirect_uri{/code}-ও https হতে হবে ({code}localhost{/code} ছাড়া)।
+
+:: সাবপাথে ডিপ্লয়মেন্ট
+
+{b}সুপারিশ করা হয় না{/b}, তবে চলে:
+
+::code nginx
+location /nomen/ {
+    alias /www/wwwroot/nomen/public/;
+    try_files $uri $uri/ /nomen/index.php$is_args$args;
+}
+::end
+
+আরও {code}config/brand.php{/code}-এ {code}base_url{/code} বদলে {code}/nomen{/code} অন্তর্ভুক্ত করতে হবে; নইলে তৈরি হওয়া লিংক, canonical এবং OAuth কলব্যাক সব রুট পাথে নির্দেশ করবে। অনেক জায়গায় অ্যাবসোলিউট পাথ জোড়া হয়, আর সাবপাথের নিচে একটা মিস করা সহজ;
+সম্ভব হলে সাবডোমেন ব্যবহার করুন।
+
+:: ফাইল পারমিশন
+
+::code bash
+chown -R www:www /www/wwwroot/<সাইট>
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+::end
+
+যে ডিরেক্টরিগুলোতে লেখার দরকার: {code}data/{/code}, {code}public/assets/{avatars,recovery,develops}/{/code} এবং {code}public/assets/skins/{/code}।
+
+রিলিজ প্যাকেজ থেকে বের করা ফাইলগুলো প্রায়ই 666 হয়; লাইভ হওয়ার আগে সবগুলো 644 করে নিন।
+
+:: প্যানেলের সাধারণ বাধাগুলো
+
+::* {b}{code}.user.ini{/code} কে {code}chattr +i{/code}{/b} দিয়ে লক করা: তখন {code}rsync --delete{/code} ২৩ নম্বর ত্রুটি দেখায়; ডিপ্লয়ের সময় এটি বাদ দিন।
+::* {b}সংবেদনশীল-ফাইল নিয়ম শেষাংশ দিয়ে ব্লক করে{/b}: {code}/license{/code} বা {code}/w/changelog{/code}-এর মতো ঠিকানা এমন নিয়মের কবলে পড়তে পারে — পেজে কনটেন্ট আছে কিন্তু স্ট্যাটাস কোড 404।
+   অনুমতিটি সাইটের extension conf-এ লিখুন।
+::* {b}প্যানেল vhost পুনর্লিখন করে{/b}: প্যানেলে সাইট সেটিংস বদলানোর পর আবার {code}grep{/code} করে দেখুন উপরের ব্লকগুলো এখনও আছে কি না।
+
+:: চেকলিস্ট
+
+::* [ ] root {code}public/{/code}-এর দিকে নির্দেশ করে
+::* [ ] {code}try_files{/code}-এ {code}$uri/{/code} আছে
+::* [ ] {code}/plugin-assets/{/code} ও {code}/.well-known/{/code} পার হতে দেওয়া হয়েছে
+::* [ ] CDN আসল IP পার করে
+::* [ ] HTML ক্যাশ হয় না; স্ট্যাটিক রিসোর্সে {code}?v={/code} থাকে
+::* [ ] {code}base_url{/code} / {code}webauthn_origin{/code} আসল ঠিকানার সঙ্গে মেলে
+::* [ ] ফাইলের মালিক {code}www:www{/code}; ফাইল 644, ডিরেক্টরি 755

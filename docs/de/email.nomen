@@ -1,0 +1,108 @@
+<h1>E-Mail und Benachrichtigungen</h1>
+
+E-Mail dient zwei Zwecken: {b}Kontoangelegenheiten{/b} (Aktivierung, Wiederherstellung, Code für die Zwei-Schritt-Verifizierung) und {b}E-Mail-Kopien von Benachrichtigungen der Site{/b}.
+Ist SMTP nicht konfiguriert, werden beide still übersprungen – die Funktion ist nicht kaputt, nur der Nutzer bekommt nichts.
+
+Wie man SMTP konfiguriert und SPF/DKIM einrichtet, steht unter {link:integrate/smtp.md|E-Mail (SMTP)}. Diese Seite behandelt die internen E-Mail- und Benachrichtigungsmechanismen der Site.
+
+:: E-Mail-Vorlagen
+
+::table
+| E-Mail | Auslöser | Vorlage |
+| --- | --- | --- |
+| Aktivierung | Nach der Registrierung | Eingebaut, Button zeigt auf {code}/activate{/code} |
+| Bestätigung der E-Mail-Änderung | Nutzer fügt eine E-Mail hinzu oder ändert sie | Eingebaut |
+| Passwort zurücksetzen | Auf Wunsch des Nutzers | Eingebaut |
+| Zwei-Schritt-Verifizierungscode | Login benötigt einen zweiten Faktor und E-Mail ist gewählt | Eingebaut (Kurztext) |
+| Wiederherstellungsanfrage genehmigt | Freigabe durch einen Admin | Eingebaut, Button zeigt auf einen Einmal-Link |
+| Benachrichtigung des Admins über neue Anfrage | Eine neue Anfrage ist eingegangen | Eingebaut, nach Fenster zusammengefasst |
+| Benachrichtigungs-E-Mail | Nachdem die Benachrichtigung der Site gespeichert wurde | Je nach Benachrichtigungsinhalt |
+::end
+
+Alle E-Mails laufen über {code}EmailTemplate{/code}: einheitlicher Kopf (Site-Name, Logo), Button-Stil und Fußzeile (Marke + Support-E-Mail).
+{b}Site-Name, Logo und Adresse kommen alle aus der Markenkonfiguration{/b} – nicht fest in der Vorlage verdrahten.
+
+Das Subjekt-Präfix ist {code}EmailTemplate::subjectPrefix(){/code}, der Inhalt hat die Form {code}[Seitenname] Betreff{/code}.
+
+:: Was Nutzer steuern können
+
+::table
+| Einstellung | Wo sie liegt |
+| --- | --- |
+| Schalter für Benachrichtigungskategorien | {code}user_notification_settings{/code} |
+| E-Mail-Adresse | {code}user_emails{/code} (die Haupt-E-Mail bestimmt die Empfangsadresse) |
+::end
+
+Kein Eintrag bedeutet Standardverhalten (senden). Nutzer ändern das unter {code}/settings/notifications{/code}.
+
+:: Benachrichtigungskategorien
+
+Benachrichtigungen der Site gibt es in drei Kategorien ({code}NotificationHelper::CATEGORY_LABELS{/code}):
+
+::table
+| Typ | Beschreibung |
+| --- | --- |
+| Wichtige Systembenachrichtigungen | Sicherheitsrelevant, {b}nicht durch Nutzerschalter beeinflussbar{/b} |
+| Allgemeine Systembenachrichtigungen | Ankündigungen der Site |
+| System-Interaktionen | Jemand erwähnt dich, etwas von dir wurde bearbeitet, so etwas |
+::end
+
+Wichtige Benachrichtigungen kann man nicht abschalten – Abschalten hieße, dass Leute Nachrichten wie „dein Passwort wurde geändert“ verpassen.
+
+:: Versand-Drosselung
+
+::table
+| Szenario | Drosselung |
+| --- | --- |
+| Erneutes Senden der Aktivierungs-E-Mail | {code}email_verify_last_sent_at{/code}, pro Adresse in kurzer Zeit nur einmal |
+| Benachrichtigung des Admins über neue Anfrage | {code}admin_notify_window{/code} (Standard 86400 Sekunden = höchstens eine pro Tag) |
+::end
+
+Regel für Anfrage-Benachrichtigungen: Bei der {b}ersten{/b} Anfrage im Fenster wird sofort eine Zusammenfassung gesendet; spätere Anfragen im Fenster werden nur gespeichert, nicht versendet,
+und wenn das nächste Fenster beginnt, werden sie zusammen mitgesendet.
+
+:: Abgelehnte Adressen
+
+{code}config/email-policy.php{/code} blockt reservierte Domains und reservierte TLDs (wie {code}example.com{/code}, {code}.test{/code}, {code}.invalid{/code}).
+Geblockte Antworten erhalten alle {b}denselben Text{/b}, ohne nach Domain unterschiedliche Gründe.
+
+Um Domains hinzuzufügen, von denen du keine E-Mails empfangen möchtest:
+
+::code php
+'blocked_domains' => ['mailinator.com', 'tempmail.example'],
+::end
+
+:: Fehlersuche bei nicht zugestellten E-Mails
+
+::# Ist {code}smtp.host{/code} in {code}.env{/code} / {code}installed.php{/code} leer?
+::# Suche im Fehlerprotokoll nach {code}SMTP{/code} oder {code}mail{/code} und prüfe Verbindungsergebnis und Fehlercodes.
+::# Teste einmal separat von der Kommandozeile mit {code}swaks{/code} (der Befehl steht in {link:integrate/smtp.md|SMTP}).
+::# Landet die E-Mail im Spam-Ordner? Prüfe SPF / DKIM / DMARC.
+
+{b}Die Seite zeigt immer „Gesendet“{/b}, ob tatsächlich gesendet wurde oder nicht – das verhindert, dass über Erfolg oder Misserfolg des Versands die Existenz einer E-Mail-Adresse ermittelt wird.
+Man kann also nur über die Protokolle urteilen.
+
+:: E-Mail-Vorlagen ändern
+
+Die Kernvorlagen liegen in {code}src/EmailTemplate.php{/code} (Struktur) und in den E-Mail-Texten der Controller. Texte ändert man über {code}t(){/code}-Schlüssel,
+nicht direkt die Strings: E-Mails müssen der Sprache folgen.
+
+::code php
+$subject = t('Your password was changed');
+::end
+
+:: Stolperfallen
+
+::* {b}{code}from_email{/code} passt nicht zum SMTP-Konto{/b}: vom Empfänger abgelehnt.
+::* {b}Relative Links in E-Mails{/b}: Nutzer öffnen {code}http://localhost/...{/code}. Baue Links immer mit {code}base_url{/code} zu absoluten Adressen.
+::* {b}Große Anhänge{/b}: Beweisdokumente nicht in die E-Mail packen, nur Links senden.
+::* {b}Sensible Informationen in Benachrichtigungs-E-Mails{/b}: E-Mails können weitergeleitet werden – im Text nur „was passiert ist“ schreiben, keine Details.
+
+:: Checkliste
+
+::* [ ] SMTP konfiguriert und eine E-Mail auf einer echten Adresse empfangen
+::* [ ] Das Subjekt-Präfix zeigt den Site-Namen, nicht einen Standardwert
+::* [ ] Links in E-Mails sind absolute Adressen und lassen sich öffnen
+::* [ ] Wichtige Benachrichtigungen wurden nicht durch Nutzerschalter deaktiviert
+::* [ ] Abgelehnte Domains nach Bedarf hinzugefügt
+::* [ ] Keine SMTP-Authentifizierungsfehler im Fehlerprotokoll

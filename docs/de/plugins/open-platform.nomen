@@ -1,0 +1,76 @@
+<h1>Open Platform: Entwicklerportal</h1>
+
+Ein Selbstbedienungszugang für Anwendungen von Drittanbietern: als Entwickler registrieren, OAuth-Apps erstellen, eigene Apps ansehen, Callback-Adresse und Scopes ändern. Auch ohne dieses Plugin kann der Administrator weiterhin Apps im Bereich „Apps“ im Admin-Panel anlegen — der Kern {code}OAuthClients{/code} hängt nicht vom Plugin ab.
+
+:: Installation
+
+Wird mit dem Paket ausgeliefert und ist standardmäßig aktiviert. Wenn du es nicht willst, entferne es aus {code}enabled{/code} — {code}/open{/code} verschwindet sofort, bestehende Apps können weiterhin normal autorisieren.
+
+:: Konfiguration
+
+{code}config/plugins/open-platform.json{/code}:
+
+::code json
+{
+    "base_path": "/open"
+}
+::end
+
+Änderbar über die Seite „Endpunkte“ im Admin-Panel.
+
+:: Welche Adressen werden geöffnet
+
+::table
+| Adresse | Für wen | Zweck |
+| --- | --- | --- |
+| {code}GET /open{/code} | Öffentlich | Startseite des Portals, zeigt, was möglich ist |
+| {code}GET /open/dashboard{/code} | Angemeldet | Liste meiner Apps |
+| {code}GET /open/settings{/code} | Angemeldet | Entwicklerprofil |
+| {code}POST /open/register{/code} | Angemeldet | Als Entwickler registrieren |
+| {code}POST /open/profile{/code} | Angemeldet | Entwicklerprofil ändern |
+| {code}GET/POST /open/apps/create{/code} | Angemeldet | Neue App anlegen |
+| {code}GET /open/apps/{clientId}{/code} | Angemeldet | App-Details |
+| {code}POST /open/apps/{clientId}/update{/code} | Angemeldet | Callback-Adresse, Scopes und Name ändern |
+| {code}POST /open/apps/{clientId}/reset-secret{/code} | Angemeldet | Secret zurücksetzen (das alte verliert sofort seine Gültigkeit) |
+| {code}POST /open/apps/{clientId}/delete{/code} | Angemeldet | App löschen |
+::end
+
+Im Admin-Panel gibt es außerdem die Seite „Entwickler“ ({code}/admin/developers{/code}), auf der der Administrator alle Entwickler einsehen und einzelne Konten aktivieren oder deaktivieren kann.
+
+:: Daten
+
+::table
+| Tabelle | Inhalt |
+| --- | --- |
+| {code}developers{/code} | Entwicklerprofile: zugehöriges Konto, Name, Symbol, API-Token-Hash, Status |
+| {code}oauth_clients{/code} | Die App selbst (Kern-Tabelle); {code}developer_id{/code} verweist auf den Entwickler |
+::end
+
+Entwickler sehen nur Apps, deren {code}developer_id{/code} auf sie selbst zeigt. {b}Diese Zuordnung passiert im Plugin{/b}, der Kern kümmert sich nicht darum.
+
+:: Arbeitsteilung mit dem Kern
+
+::table
+| Aufgabe | Wer macht es |
+| --- | --- |
+| Apps anlegen / ändern / löschen | Plugin (auch aus dem Admin-Panel möglich) |
+| Autorisierungsseite, Codes ausgeben, Token tauschen | Kern {code}OAuthController{/code} |
+| Autorisierungsaufzeichnungen der Benutzer | Kern {code}user_authorizations{/code} |
+| Spalte „Entwickler“ in der App-Liste | Plugin ergänzt sie über den Hook {code}admin.apps.list{/code} |
+::end
+
+Nach dem Deaktivieren des Plugins bleiben die Apps also erhalten und können weiter autorisieren — nur die Entwickler sehen ihre Verwaltungsoberfläche nicht mehr.
+
+:: Stolperfallen
+
+::* {b}Das Secret wird nur einmal angezeigt{/b}. Nach dem Zurücksetzen verliert das alte Secret sofort seine Gültigkeit und die Verbindung bricht ab — erinnere den Benutzer vor dem Zurücksetzen daran.
+::* {b}Die Callback-Adresse muss bytegenau übereinstimmen{/b}. Nach Änderungen im Portal muss die Gegenseite informiert und synchron geändert werden, sonst gibt es {code}invalid_grant{/code}.
+::* {b}Entwickler ≠ Administrator{/b}. Entwickler können Apps anlegen, aber nicht ins Admin-Panel; der Administrator kann die Konfiguration jeder App ändern.
+::* {b}Das Löschen einer App widerruft bereits ausgestellte Tokens nicht{/b}. Auch nach dem Löschen der App bleiben bereits ausgestellte access_tokens bis zum Ablauf ihrer Gültigkeit verwendbar.
+
+:: Checkliste
+
+::* [ ] {code}base_path{/code} kollidiert mit keiner anderen Route
+::* [ ] Die Portal-Startseite lässt sich öffnen
+::* [ ] Mit einem normalen Konto den Ablauf „Als Entwickler registrieren → App anlegen → Secret erhalten“ durchspielen
+::* [ ] Die Autorisierungsseite der neuen App bestätigt normal

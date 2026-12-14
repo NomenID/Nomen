@@ -1,0 +1,146 @@
+<h1>ব্র্যান্ডিং এবং চেহারা</h1>
+
+সাইটের নাম, লোগো, কপিরাইট, আইনি লিংক, ফুটার এবং হোম পেজ — সবকিছু দুটি জায়গা থেকে আসে: {code}config/brand.php{/code}-এর ডিফল্ট মান এবং অ্যাডমিন "সেটিংস"-এর প্রকৃত মান।
+{b}লেআউট এবং টেমপ্লেটে এগুলো হার্ডকোড করবেন না{/b} — তা না হলে সাইটের নাম বদলাতে গেলে অনেকগুলো ফাইল এডিট করতে হবে।
+
+:: brand.php-এর সমস্ত কী
+
+::table
+| কী | এনভায়রনমেন্ট ভেরিয়েবল | বিবরণ |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | সাইটের নাম; টাইটেল, হেডার, ফুটার এবং ইমেইলের সাবজেক্ট উপসর্গে ব্যবহৃত হয় |
+| {code}base_url{/code} | {code}APP_URL{/code} | সম্পূর্ণ ঠিকানা ({code}https://example.com{/code}, শেষে স্ল্যাশ নেই) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | জনসাধারণের সাপোর্ট ইমেইল, পেজে দেখানো হয় |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | অ্যাডমিন টিকিট নোটিফিকেশনের প্রাপক, উপরের ঠিকানা থেকে আলাদা |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | সেশন কুকির নাম |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | সাইটের লোগো; হেডার / ফেভিকন / ফুটার সব জায়গায় ব্যবহৃত হয়; খালি রাখলে প্যাকেজের আইকন ব্যবহার হয় |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | ফুটারের কপিরাইট লাইন; খালি রাখলে দেখানো হয় না |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | নিজ নিজ এনভায়রনমেন্ট ভেরিয়েবল | নীতিমালা পেজ; খালি রাখলে দেখানো হয় না |
+| {code}policies{/code} | — | সর্বোচ্চ তিনটি নীতিমালা; {code}role{/code} হয় {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | অতিরিক্ত শর্তাবলী, সংখ্যার কোনো সীমা নেই, আলাদা গ্রুপ হিসেবে দেখানো হয় |
+| {code}legal_links{/code} | — | প্রমাণীকরণ পেজগুলোর আইনি বিবৃতি লিংকের তালিকা |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | সাপোর্ট টিমের নাম; খালি রাখলে লেখা হয় "সাপোর্ট টিম" |
+| {code}footer_links{/code} | — | ফুটার লিংকের অ্যারে |
+| {code}powered_by{/code} | — | ফুটারে {code}Powered by Nomen{/code}; {code}false{/code} হলে বন্ধ হয় |
+::end
+
+:: কপিরাইট লাইনে লিংক দেওয়া যায়
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[文字](链接){/code} রেন্ডার হয়ে {code}<a>{/code} হয়; বাকিটা escape হয়। শুধু এই একটা সিনট্যাক্স সমর্থিত — HTML ঢোকাবেন না।
+
+:: তিন ধরনের আইনি লিংকের পার্থক্য
+
+::table
+| কী | কোথায় দেখা যায় | সংখ্যা |
+| --- | --- | --- |
+| {code}policies{/code} | রেজিস্ট্রেশন চেকবক্স, ফুটার | সর্বোচ্চ ৩টি, {code}role{/code} উদ্দেশ্য নির্ধারণ করে |
+| {code}additional_terms{/code} | আলাদা গ্রুপ | সীমাহীন |
+| {code}legal_links{/code} | লগইন পেজ / অস্থায়ী কী পেজের নিচে | সীমাহীন; খালি রাখলে {code}privacy_url{/code}-এর তিনটি ব্যবহার হয় |
+::end
+
+কোনো {code}policies{/code} এন্ট্রির {code}label{/code} খালি থাকলে, {code}privacy{/code} / {code}terms{/code} ডিকশনারি কী ব্যবহার করে (যেগুলো অনুবাদ হয়), আর {code}other{/code}-এর জন্য নিজের label লিখতেই হবে।
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}অ্যাডমিনে যা বদলানো হয়েছে সেটাই চূড়ান্ত{/b}; {code}brand.php{/code} শুধু ডিফল্ট মান রাখে।
+
+:: লোগো
+
+দুটি উপায়:
+
+::# অ্যাডমিন "সেটিংস"-এ আপলোড করুন (135×135, সর্বোচ্চ 2 MB, জমা হয় {code}public/assets/develops/{/code}-এ)।
+::# সরাসরি ঠিকানা দিন: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}।
+
+সার্ভারে GD না থাকলে বা ডিরেক্টরি লেখার অযোগ্য হলে, আপলোড স্বয়ংক্রিয়ভাবে "লিংক দিন" মোডে নেমে যায়। {b}ফেভিকনও এই একই ফাইল ব্যবহার করে{/b},
+তাই বর্গাকার SVG বা PNG হওয়াই ভালো।
+
+:: হোম পেজের তিনটি মোড
+
+অ্যাডমিনের "হোম পেজ" থেকে বেছে নেওয়া হয়:
+
+::table
+| মোড | রেন্ডার | কখন ব্যবহার করবেন |
+| --- | --- | --- |
+| ডিফল্ট | {code}templates/home.php{/code} | বেশিরভাগ সাইট |
+| একটি Pages পেজ | {code}templates/home-page.php{/code} | হোম পেজ যখন কোনো ডকুমেন্ট |
+| কাস্টম টেমপ্লেট | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | সম্পূর্ণ কাস্টম লেআউট চাইলে |
+::end
+
+কাস্টম টেমপ্লেটের উদাহরণ ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+টেমপ্লেট ফাইল যে অ্যারে রিটার্ন করে, তাতে {code}sections{/code} হলো HTML খণ্ডগুলোর অ্যারে। {b}এই HTML escape হয় না{/b}, তাই শুধু নিজের নিয়ন্ত্রণে থাকা স্ট্রিং লিখুন।
+
+:: হোম পেজের টাইটেল / সাবটাইটেল / বাটন
+
+ডিফল্ট হোম পেজের এই জিনিসগুলো অ্যাডমিন থেকে পড়া হয়; খালি রাখলে ডিকশনারির ডিফল্ট মান ব্যবহার হয়:
+
+::table
+| সেটিং আইটেম | খালি থাকলে |
+| --- | --- |
+| টাইটেল | সাইটের নাম |
+| সাবটাইটেল | "স্বাধীন অ্যাকাউন্টের এক গ্যালাক্সি" (ভাষা অনুযায়ী অনুবাদ হয়) |
+| প্রধান বাটন | "ডাউনলোড", পয়েন্ট করে {code}/w/download{/code}-এ |
+| দ্বিতীয় বাটন | "ডেমো", পয়েন্ট করে {code}/login{/code}-এ |
+::end
+
+নিচের লিংক সারি (ডকুমেন্টেশন / ভার্সন তথ্য / GitHub) আলাদাভাবে লুকানো যায়, আর কাস্টম লিংক যোগ করা যায়।
+
+:: ফুটার
+
+সবকিছু {code}Footer::render(){/code} দিয়ে যায়: প্রথমে {code}config/footer.php{/code} খোঁজে, না পেলে বর্তমান স্কিনের {code}partials/footer.php{/code} ব্যবহার করে।
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+ফ্র্যাগমেন্টে {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code} ব্যবহার করা যায়। প্লাগইন {code}footer.links{/code} দিয়ে লিংক যোগ করে, আর {code}footer.html{/code} দিয়ে চূড়ান্ত HTML বদলায়।
+
+{code}config/footer.php{/code} {b}git-এ থাকে না{/b} (এতে সাইটের নিজস্ব জিনিস থাকে) এবং আপগ্রেডে ওভাররাইট হয় না।
+
+:: ব্র্যান্ড ব্যবহারের অন্যান্য জায়গা
+
+{code}Brand{/code}-এর মান আরও ব্যবহার হয়:
+
+::* ইমেইল সাবজেক্ট উপসর্গে ({code}EmailTemplate::subjectPrefix(){/code})
+::* TOTP ইস্যুয়ারে (অথেন্টিকেটর অ্যাপে দেখানো নাম)
+::* WebAuthn RP নামে (বায়োমেট্রিক প্রম্পটে দেখানো নাম)
+::* সাইটের ভেতরের নোটিফিকেশনের টাইটেল উপসর্গে
+
+সাইটের নাম বদলালে এগুলো সব সাথে সাথে বদলে যায়; একে একে এডিট করার দরকার নেই।
+
+:: ফাঁদ
+
+::* {b}{code}base_url{/code} শেষে স্ল্যাশ দেওয়া{/b}: জোড়া দেওয়া লিংকগুলো {code}//login{/code} হয়ে যায়, আর OAuth কলব্যাকও মেলে না।
+::* {b}অ্যাডমিনে সাইটের নাম বদলানো হয়েছে কিন্তু ইমেইলে এখনও পুরনো নাম{/b}: ইমেইল উপসর্গ একই ব্র্যান্ড কনফিগ পড়ে — {code}installed.php{/code}-এ {code}app.name{/code} চেক করুন।
+::* {b}কপিরাইট লাইনে HTML লেখা{/b}: শুধু {code}[文字](链接){/code} সমর্থিত; {code}<br>{/code}-এর মতো জিনিস আক্ষরিকভাবে টেক্সট হিসেবে দেখায়।
+::* {b}{code}powered_by{/code} বন্ধ করার পর{/b}: ফুটারে ভার্সন পেজের এন্ট্রি আর থাকে না, তাই খালি HTML-এ {code}/special/version{/code}-এর কোনো লিংক থাকে না।
+
+:: চেকলিস্ট
+
+::* [ ] সাইটের নাম, {code}base_url{/code} এবং সাপোর্ট ইমেইল সব পূরণ করা হয়েছে
+::* [ ] লোগো বর্গাকার এবং ফেভিকন ঠিকমতো দেখায়
+::* [ ] আইনি লিংকগুলো সব খুললে আসল পেজ আসে
+::* [ ] হোম পেজের তিনটি মোডই একবার করে দেখা হয়েছে
+::* [ ] ফুটারের কপিরাইট লাইন এবং লিংক ঠিক আছে
+::* [ ] মোবাইলে খুলে দেখা হয়েছে

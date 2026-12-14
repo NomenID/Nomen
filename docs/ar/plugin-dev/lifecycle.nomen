@@ -1,0 +1,84 @@
+<h1>التفعيل والتعطيل وإلغاء التثبيت والترقية</h1>
+
+وضع مجلد الإضافة في {code}plugins/{/code} يعني فقط «تم التثبيت». متى تُنفَّذ منطق التثبيت ومتى تُمسَح الإعدادات، يقرّر ذلك الأوامر الأربعة التالية:
+
+::code bash
+php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins disable <slug>
+php bin/nomen plugins uninstall <slug> [--purge]
+php bin/nomen plugins upgrade [<slug>]
+::end
+
+{code}enable{/code} يعدّل مصفوفة {code}enabled{/code} في {code}config/plugins.php{/code}، وقبل التعديل يحتفظ بنسخة {code}config/plugins.php.bak{/code}. التعليقات وبقية الإعدادات في الملف تبقى كما هي. تعديل الملف يدويًا يمكن أن يُفعّل الإضافة أيضًا، لكنه يتجاوز عمليات الترحيل واستدعاءات دورة الحياة.
+
+:: enable 做了什么
+
+::# يفحص {code}requires{/code}: يجب أن يكون إصدار Nomen وامتدادات PHP والاعتماديات الموجودة في {code}requires.plugins{/code} مفعّلة بالفعل.
+::# ينفّذ {code}plugins/<slug>/database/migrations/*.sql{/code}.
+::# عند أول تفعيل يستدعي {code}lifecycle.install{/code} من ملف البيان، ثم يستدعي {code}lifecycle.enable{/code}.
+::# يكتب slug في {code}config/plugins.php{/code}.
+::# يسجّل الإصدار المثبَّت والوقت في {code}config/plugins/state.json{/code}.
+
+أي خطوة تفشل توقف العملية، ولا يُكتب {code}enabled{/code}. إذا فشل الترحيل تُطبع رسالة خطأ SQL كما هي؛ أصلح SQL أولًا ثم أعد المحاولة.
+
+:: disable 做了什么
+
+يستدعي {code}lifecycle.disable{/code} ثم يزيل slug من {code}enabled{/code}. {b}البيانات والإعدادات تبقى محفوظة{/b}، و{code}enable{/code} لاحق لن يعيد تشغيل {code}install{/code} (رقم الإصدار ما زال في {code}state.json{/code}).
+
+:: uninstall 做了什么
+
+يجب تنفيذ {code}disable{/code} أولًا، وإلا يُرفض الأمر. يستدعي {code}lifecycle.uninstall($purge){/code}. الأمر {b}لا يحذف مجلد الإضافة{/b}؛ مجلد الكود تحذفه بنفسك (أو يُنظَّف ضمن سير النشر/التعبئة):
+
+::* افتراضيًا يحذف كود الإضافة فقط، مع الإبقاء على {code}config/plugins/<slug>.json{/code} و{code}<slug>.settings.json{/code}.
+::* إضافة {code}--purge{/code} فقط تحذف هذين الملفين الخاصين بإعدادات الموقع وتزيل السجلّ من {code}state.json{/code}.
+::* {b}جداول البيانات لا تُحذف تائيًا أبدًا.{/b} تنفيذ خاطئ لا ينبغي أن يأخذ سنوات من البيانات معه؛ لتنظيف الجداول اكتب SQL بنفسك.
+
+:: upgrade 做了什么
+
+يقارن واحدًا تائيًا الإصدار المسجّل في {code}state.json{/code} مع {code}version{/code} في {code}plugin.json{/code}:
+
+::# يعالج فقط إذا كان الإصدار أعلى؛ الإصدارات الأدنى والمتطابقة تُتجاوز.
+::# ينفّذ عمليات الترحيل الجديدة.
+::# يستدعي {code}lifecycle.upgrade($from, $to){/code}.
+::# يحدّث {code}state.json{/code} ويطلق {code}plugin.upgraded{/code}.
+
+بدون slug تُترقّى جميع الإضافات المفعّلة. التحديث التائي للنواة ينفّذ ترحيلات الإضافات في طريقه، لكنه لا يستدعي استدعاء {code}lifecycle.upgrade{/code}؛ إذا كانت الإضافة بحاجة إلى نقل بيانات بين إصداراتها، نفّذ {code}php bin/nomen plugins upgrade{/code} مرة واحدة بعد التحديث.
+
+:: 状态文件
+
+{code}config/plugins/state.json{/code}:
+
+::code json
+{
+    "bookmarks": {
+        "installed_version": "1.2.0",
+        "installed_at": "2026-12-04 08:00:00",
+        "enabled_at": "2026-12-04 08:00:00",
+        "disabled_at": "2026-12-05 09:00:00"
+    }
+}
+::end
+
+يرافق الموقع، وليس داخل مجلد الإضافة؛ لا يضيع إذا أُعيدت كتابة الإضافة أو أُعيد تثبيتها. حذف هذا الملف يعني «نسيان ما كان مثبّتًا»، وسيعيد {code}enable{/code} التالي تشغيل {code}install{/code}.
+
+:: 生命周期钩子
+
+عمليات مثل التفعيل/التعطيل هي أحداث موجهة للخارج أيضًا، ويمكن للإضافات الأخرى أن تتفاعل معها:
+
+::table
+| الخطاف | التوقيت | المعاملات |
+| --- | --- | --- |
+| {code}plugin.installed{/code} | بعد أول تفعيل، بعد استدعاء {code}install{/code} | {code}slug, manifest{/code} |
+| {code}plugin.enabled{/code} | عند اكتمال التفعيل وبعد كتابة {code}enabled{/code} | {code}slug, manifest, firstTime{/code} |
+| {code}plugin.disabled{/code} | عند اكتمال التعطيل | {code}slug, manifest{/code} |
+| {code}plugin.uninstalled{/code} | بعد إلغاء التثبيت | {code}slug, purge{/code} |
+| {code}plugin.upgraded{/code} | عند اكتمال ترقية الإصدار | {code}slug, from, to, manifest{/code} |
+::end
+
+انتبه عند كتابة الاستدعاءات: هذه الخطافات تُطلق في سطر الأوامر فقط (أو في العمليات الخلفية التي ستُربط لاحقًا)؛ لا تفترض وجود مستخدم مسجّل دخول.
+
+:: 回滚
+
+::* التفعيل أفسد شيئًا: نفّذ {code}php bin/nomen plugins disable <slug>{/code}، أو أعد {code}plugins.php.bak{/code} فوق الملف.
+::* الترحيل أفسد شيئًا: ملف الترحيل مسجّل بالفعل في جدول {code}plugin_migrations{/code}؛ تعديل SQL لن يعيد تشغيله. أولًا تراجع يدويًا عن بنية الجدول، ثم احذف السطر المقابل من {code}plugin_migrations{/code} وأعد تنفيذ {code}enable{/code}.
+::* الترقية أفسدت شيئًا: أعد مجلد الإضافة القديم، وأرجع {code}installed_version{/code} في {code}state.json{/code} إلى رقم الإصدار القديم، ثم نفّذ {code}plugins upgrade{/code} مرة أخرى (إذا لم يكن للإصدار القديم ترحيل مقابل فسيتجاوزه مباشرة).

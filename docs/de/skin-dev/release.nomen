@@ -1,0 +1,104 @@
+<h1>Skin veröffentlichen</h1>
+
+Ein Skin ist ein eigenständiges Projekt: eigenes Repository, eigene Versionsnummer, eigene Lizenz – unabhängig vom Veröffentlichungsrhythmus des Kerns.
+
+:: Versionsnummer
+
+{code}major.minor.patch{/code}, eingetragen in {code}version{/code} in der {code}skin.json{/code}:
+
+::table
+| Stelle | Wann ändern |
+| --- | --- |
+| {code}patch{/code} | Farben ändern, Layout korrigieren, Texte austauschen |
+| {code}minor{/code} | Neues hinzufügen: neue Template-Überschreibungen, neue Konfigurationsoptionen, neue Partials |
+| {code}major{/code} | Die Layout-Struktur hat sich geändert oder ein Layout älterer Kernversionen wird nicht mehr unterstützt |
+::end
+
+:: Manifest
+
+::code json
+{
+    "name": "Example",
+    "version": "1.0.0",
+    "description": "A calm paper-like skin with a narrow column",
+    "license": "Apache-2.0",
+    "author": ["Your Name"]
+}
+::end
+
+::* {code}description{/code} ist der {b}englische Originaltext{/b}; beim Rendern läuft er durch {code}t(){/code}, die Übersetzung liegt in {code}i18n/<Sprache>.json{/code}.
+::* {code}license{/code} wird als SPDX-Kennung angegeben und muss mit dem vollständigen Text der {code}LICENSE{/code} im Verzeichnis übereinstimmen.
+::* {code}slug{/code} ist einfach der Verzeichnisname und muss nicht ins Manifest.
+
+:: Aktivierungsregeln
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'example',
+    'enabled' => ['nomen-2026', 'example'],
+];
+::end
+
+::* {code}default{/code} ist der Standard-Skin der Site; die Umgebungsvariable {code}DEFAULT_SKIN{/code} hat Vorrang.
+::* {code}enabled{/code} ist die Liste der erlaubten Skins; die Benutzereinstellungsseite zeigt nur diese an. Fehlt der Schlüssel ganz, gibt es keine Einschränkung.
+::* {b}Wenn {code}default{/code} auf einen nicht vorhandenen Skin verweist, fällt er automatisch auf den ersten verfügbaren Skin der Liste zurück{/b}; die Site bleibt nicht weiß.
+::* Die eigene Wahl des Benutzers hat Vorrang: Konto-Einstellungen → Cookie → Site-Standard. Wechselt der Admin also den Standard-Skin, sehen Bestandsnutzer weiterhin ihren gewählten Skin.
+
+:: Installieren
+
+Zip vom Release herunterladen, in das {code}skins/{/code}-Verzeichnis der Site entpacken und prüfen, dass {code}skins/example/skin.json{/code} existiert; dann {code}example{/code} in {code}enabled{/code} eintragen.
+
+CSS / JS liegen im eigenen {code}assets/{/code}-Ordner des Skins; der Kern liefert sie unter {code}/skin-assets/example/{/code} aus, sie müssen nicht nach {code}public/{/code} kopiert werden. Im Layout wird die Adresse mit
+{code}Skins::assetUrl($self, 'file.css'){/code} erzeugt.
+
+:: Vor der Veröffentlichung
+
+::code bash
+# 1. 清单能读
+php bin/nomen doctor
+
+# 2. 25 份词条齐全
+php docs-internal/i18n/extract.php --check
+
+# 3. 语法
+find skins/example -name '*.php' -exec php -l {} \;
+::end
+
+Danach die folgende Checkliste einmal von Hand durchgehen:
+
+::* [ ] Startseite (einmal in jedem der drei Modi)
+::* [ ] {code}/login{/code} {code}/register{/code} (Formulare lassen sich absenden)
+::* [ ] {code}/special/version{/code} {code}/special/lang{/code}
+::* [ ] {code}/dashboard{/code} {code}/settings{/code} nach dem Anmelden ({code}app{/code}-Layout)
+::* [ ] {code}/admin{/code} ({code}admin-app{/code}-Layout)
+::* [ ] Helles / dunkles Farbschema jeweils ansehen
+::* [ ] Arabisch einmal auf RTL prüfen
+::* [ ] Einmal bei Handybreite prüfen
+
+:: Committen und veröffentlichen
+
+::code bash
+git tag v1.0.0
+git push origin main --tags
+::end
+
+Im Release-Text die {b}sichtbaren Änderungen{/b} klar beschreiben („Die Anmeldeseite hat jetzt zwei Spalten und stapelt sich auf schmalen Bildschirmen"), nicht die Commit-Titel auflisten.
+Ein Skin braucht keine eigene Download-Seite; {code}git clone{/code} ist die Installationsmethode.
+
+:: Mit dem Kernpaket ausliefern
+
+Von den offiziellen Skins wird derzeit nur {code}nomen-2026{/code} mit dem Release-Paket ausgeliefert ({code}nomen-ssr{/code} wird seit 2026-11-25 manuell installiert). Damit ein Drittanbieter-Skin ins Paket kommt, muss in der Kern-
+{code}code-scripts/build-dist.php{/code} {code}$bundledSkins{/code} angepasst werden – und man akzeptiert, dass „jede neue Site ihn mitbringt". Das ist meist nicht zu empfehlen: Ein Skin ist eine Design-Entscheidung;
+es passt besser, wenn der Betreiber selbst clont.
+
+:: Nach dem Kern-Update prüfen
+
+Wenn der Kern neue Layout-Variablen, neue Hooks oder neue Templates bekommt, muss der Skin eventuell mitziehen. Nach dem Update die obige Checkliste durchgehen, besonders auf:
+
+::* Ob die meta im Seitenkopf noch da ist (ob der {code}layout.head{/code}-Hook verändert wurde)
+::* Ob Plugin-Seiten noch normal angezeigt werden (ob sich die Suchkette der Plugin-Templates geändert hat)
+::* Ob der Adminbereich noch erreichbar ist (Asset-Pfade im {code}admin-app{/code}-Layout)
+
+{b}Ein defekter Skin fällt meist sehr unangenehm auf{/b} (die ganze Site 500 oder alle Styles weg), daher sollte der offizielle Skin bei Kern-Upgrades mitgetestet werden.

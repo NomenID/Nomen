@@ -1,0 +1,107 @@
+<h1>Logs und Überwachung</h1>
+
+Wenn etwas schiefgeht, sind Logs am wertvollsten. Die Logs von Nomen gibt es in drei Ebenen: nginx, PHP-FPM und die Anwendung.
+
+:: Wo sie liegen
+
+::table
+| Log | Speicherort (BT-Panel) | Inhalt |
+| --- | --- | --- |
+| nginx-Zugriff | {code}/www/wwwlogs/<domain>.log{/code} | Pro Anfrage: IP, UA, Statuscode, Dauer |
+| nginx-Fehler | {code}/www/wwwlogs/<domain>.error.log{/code} | Upstream-Timeouts, PHP-Abstürze |
+| PHP-FPM | Derselbe ({code}error_log{/code} verweist darauf) | {code}[nomen]{/code} / {code}[Plugins]{/code} / {code}[SECURITY]{/code} |
+| Anwendung | Derselbe | Ausgabe von {code}error_log(){/code} |
+::end
+
+Ohne BT-Panel: Schauen Sie in {code}php.ini{/code} auf {code}error_log{/code} sowie auf die {code}access_log{/code} / {code}error_log{/code}-Direktiven von nginx.
+
+:: Präfix-Konventionen
+
+::table
+| Präfix | Quelle | Handlungsbedarf? |
+| --- | --- | --- |
+| {code}[nomen]{/code} | Kernfehler; 500er haben eine 8-stellige Kennung | Ja |
+| {code}[Plugins]{/code} | Fehler beim Laden von Plugins / Registrieren von Hooks | Ja |
+| {code}[SECURITY]{/code} | Dinge wie ein nicht gesetztes pepper | {b}Unbedingt{/b} |
+| {code}[Session]{/code} / {code}[redis]{/code} / {code}[cache]{/code} | Backend-Fallbacks | Gelegentlich |
+| {code}[GeoIP]{/code} | Fehlende Bibliothek / Parsing-Fehler | Ignorieren |
+::end
+
+::code bash
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+::end
+
+:: Fehler eines Nutzers nachschlagen
+
+Der Nutzer gibt dir eine 8-stellige Kennung (diejenige, die auf der Seite angezeigt wird):
+
+::code bash
+grep '3f9a1c7e' <域名>.error.log
+::end
+
+Kennungen gibt es nur bei Fehlern über 500; 4xx erzeugt keine (das ist eine normale Ablehnung).
+
+Keine Kennung? Dann einen Zeitpunkt plus die Seitenadresse angeben:
+
+::code bash
+grep 'GET /admin/users' <域名>.log | tail -20
+grep '07:5[0-9]' <域名>.error.log | tail -20
+::end
+
+:: Was das Zugriffslog zeigt
+
+::code bash
+# 今天 5xx 的请求
+awk '$9 >= 500' <域名>.log | tail -20
+
+# 请求最多的 IP
+awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+
+# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
+awk '{print $NF, $7}' <域名>.log | sort -rn | head
+::end
+
+{b}Achtung bei nginx' log_format{/b}: Das Standardformat enthält keine Dauer; füge {code}$request_time{/code} selbst im vhost hinzu.
+
+:: Was man von Logs nicht erwarten sollte
+
+::* {b}Das PHP-Fehlerlog kann aus sein{/b}: Mit {code}display_errors=Off{/code} und {code}log_errors=Off{/code} wird nichts geschrieben. Prüfe mit
+  {code}php -i | grep log_errors{/code}.
+::* {b}CLI- und FPM-Logs sind nicht derselbe Ort{/b}: Fehler von {code}php bin/nomen{/code} gehen nach stderr, nicht in die nginx-Logs.
+::* {b}{code}error_log(){/code} schreibt in das error_log von PHP{/b}, nicht in eine eigene Datei der Anwendung. Zur Trennung benutze {code}error_log($msg, 3, '/path'){/code}.
+
+:: Überwachung
+
+Wenn externe Sonden reichen, installiere keinen Haufen Agenten. Mindestens empfohlen:
+
+::# {b}HTTP-Sonde{/b}: Eine Adresse abfragen, die wirklich PHP rendert ({code}/special/version{/code}), einmal pro Minute, Alarm nach 3 Fehlschlägen in Folge.
+::# {b}Festplatte{/b}: Alarm über 85 %.
+::# {b}Zertifikate{/b}: Alarm 14 Tage vor Ablauf.
+::# {b}Backups{/b}: Alarm, wenn eine Datei länger als 26 Stunden nicht aktualisiert wurde.
+
+Wenn du Uptime Kuma selbst hostest, liegen die Heartbeat-Daten in MySQL (nicht in SQLite). Abfrage des letzten Status:
+
+::code sql
+SELECT m.name, CONVERT_TZ(h.time,'+00:00','+08:00') AS t,
+       CASE h.status WHEN 1 THEN 'UP' WHEN 0 THEN 'DOWN' ELSE h.status END AS st,
+       h.ping, h.msg
+FROM uptimekuma.heartbeat h
+JOIN uptimekuma.monitor m ON m.id = h.monitor_id
+WHERE h.id IN (SELECT MAX(id) FROM uptimekuma.heartbeat GROUP BY monitor_id);
+::end
+
+Bei Ausfällen zuerst die {b}Zeitlinie{/b} ansehen (wann, welche Sites, welcher Grund) — zuverlässiger als ständiges eigenes Abtasten.
+
+:: Aufbewahrung und Privatsphäre
+
+::* Zugriffslogs enthalten IPs und UAs — persönliche Daten; trage die Aufbewahrungsdauer in die Datenschutzerklärung ein.
+::* {b}Logge keine Tokens, Passwörter oder E-Mail-Codes{/b}. Nach dem Debuggen daran denken, die {code}error_log{/code}-Zeile zu entfernen.
+::* Komprimierte Logs 14 Tage aufzubewahren reicht, um aktuelle Probleme zu finden; langfristige Trends sieht man in der Überwachung, nicht in Logs.
+
+:: Checkliste
+
+::* [ ] {code}log_errors{/code} ist aktiviert und Fehler haben einen Platz
+::* [ ] Log-Rotation ist konfiguriert und {code}logrotate -d{/code} wurde trocken ausgeführt
+::* [ ] 500-Kennungen sind in den Logs zu finden
+::* [ ] Es gibt eine HTTP-Sonde, die eine dynamische Seite abfragt
+::* [ ] Keine sensiblen Werte in den Logs

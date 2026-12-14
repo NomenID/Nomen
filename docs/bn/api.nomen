@@ -1,0 +1,133 @@
+<h1>সাইট API</h1>
+
+{code}/nomen-api{/code} একটি শুধু-পঠনযোগ্য ইন্টারফেস, যার মাধ্যমে প্রোগ্রামগুলো ডেটা পড়ে; প্যারামিটারগুলো MediaWiki-এর রীতি অনুসরণ করে: {code}action=query{/code} এর সাথে {code}meta{/code} / {code}list{/code} / {code}titles{/code}।
+উত্তর সবসময় JSON হয়, নির্দিষ্ট আকারে {code}{...}{/code}; অনুরোধের হেডারের সাথে কোনো আলোচনা হয় না।
+
+:: মৌলিক ব্যবহার
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| প্যারামিটার | বিবরণ |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / প্লাগইন নিবন্ধিত action; না পাঠালে {code}help{/code}-এর সমান |
+| {code}format{/code} | শুধু {code}json{/code} সমর্থিত (অন্য মান 400 দেয়) |
+| {code}meta{/code} | সাইট-স্তরের তথ্যের মডিউল |
+| {code}list{/code} | তালিকা মডিউল; {code}limit{/code} / {code}offset{/code} সমর্থন করে |
+| {code}titles{/code} / {code}prop{/code} | শিরোনাম অনুযায়ী ফিল্ড নেয়; একাধিক মান {code}|{/code} দিয়ে আলাদা করা হয় |
+::end
+
+{b}অ্যারে প্যারামিটারগুলো বাদ দেওয়া হয়{/b} (যেমন {code}?x[]=1{/code}); সব মান স্ট্রিং হিসেবে গণ্য হয়।
+
+:: মূল মডিউল
+
+::table
+| মডিউল | রূপ | বিষয়বস্তু |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | সাইটের নাম, ঠিকানা, ভাষা, সংস্করণ, স্কিন, প্লাগইন তালিকা |
+| {code}meta=version{/code} | query | প্রোগ্রাম সংস্করণ, PHP সংস্করণ, ডেটাবেসের ধরন |
+| {code}list=allpages{/code} | query | প্রকাশিত Pages পৃষ্ঠা (Pages প্লাগইন প্রয়োজন) |
+| {code}prop=info{/code} | titles | পৃষ্ঠার মেটা তথ্য |
+| {code}prop=content{/code} | titles | পৃষ্ঠার মূল লেখা (Markdown) |
+::end
+
+{code}allpages{/code} / {code}info{/code} / {code}content{/code} নিবন্ধিত করে Pages প্লাগইন; Pages ছাড়া এই তিনটি থাকে না।
+
+:: রেট সীমা ও অনুমতি
+
+::* {b}পুরো সাইটে প্রতি মিনিটে প্রতি IP-এর জন্য 120টি অনুরোধ{/b}; তার বেশি হলে 429 + {code}Retry-After{/code}।
+::* মডিউলের অনুমতির দুটি স্তর: {code}public{/code} (বেনামি) এবং {code}admin{/code} (অ্যাডমিন সেশন, বা অ্যাডমিনের OAuth Bearer টোকেন)।
+::* ভুল বানানে লেখা অনুমতি-নামের প্লাগইন মডিউল {b}সরাসরি 500{/b} দেয়; ডিফল্টভাবে পাস হয় না।
+
+:: মূল টগল
+
+{code}api.nomen_api{/code} অ্যাডমিন প্যানেলের সেটিংসে আছে, ডিফল্টভাবে চালু। বন্ধ করলে পুরো {code}/nomen-api{/code} 404 দেয় — প্লাগইন নিবন্ধিত মডিউলগুলোও।
+
+সাইট যদি বাইরের প্রোগ্রাম দিয়ে এই ইন্টারফেসে যুক্ত হয়, বন্ধ করার আগে নিশ্চিত করুন।
+
+:: ত্রুটি
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | অর্থ |
+| --- | --- |
+| {code}badvalue{/code} | অবৈধ প্যারামিটার (যেমন {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | এমন কোনো action নেই |
+| {code}ratelimited{/code} | রেট সীমা সক্রিয় হয়েছে |
+| {code}api-disabled{/code} | মূল টগল বন্ধ আছে |
+| {code}permissiondenied{/code} | অ্যাডমিন প্রয়োজন |
+::end
+
+:: নিজের মডিউল যোগ করা
+
+দেখুন {link:plugin-dev/api.md|প্লাগইন ডেভেলপমেন্ট / সাইট API}।
+
+:: যে সাইটে URL রিরাইটিং নেই
+
+ঠিকানাটি হয়ে যায়:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+{code}page=nomen-api{/code} অংশটি রুট; এর পরে থাকা প্যারামিটারগুলো স্বাভাবিক মোডের মতোই কাজ করে।
+
+:: সংস্করণ ও রিলিজ ফিড
+
+এগুলো দুটি ছোট ইন্টারফেস, {code}/nomen-api{/code} থেকে স্বাধীন:
+
+::table
+| এন্ডপয়েন্ট | বিবরণ |
+| --- | --- |
+| {code}GET /api/version{/code} | এই সাইট যে সংস্করণ আসলে চালাচ্ছে ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | অফিসিয়াল রিলিজ ফিড, অফিসিয়াল সাইটের {code}official{/code} প্লাগইন সরবরাহ করে; সাধারণ সাইটে ডিফল্টভাবে থাকে না |
+::end
+
+রিলিজ ফিড যা দেয়:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+{code}priority{/code} হলো {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}। স্বয়ংক্রিয় আপডেটের নিয়ম দেখুন
+{link:ops/auto-update.md|স্বয়ংক্রিয় আপডেট}।
+
+:: সাধারণ ভুল
+
+::* {b}{code}formatversion{/code}{/b}: উত্তরের আকার সবসময় {code}formatversion=2{/code} শৈলীর (অবজেক্টের অ্যারে); {code}formatversion{/code} প্যারামিটার চেনা হয় না।
+::* {b}{code}continue{/code}{/b}: তালিকা পুরো না এলে {code}continue{/code} দেওয়া হয়; ক্লায়েন্ট তা দিয়ে পাতা ঘুরায়, নিজে offset হিসাব করবেন না।
+::* {b}{code}titles{/code}-এ একবারে অনেক শিরোনাম{/b}: কয়েক ডজন সমস্যা নয়; হাজারের বেশি হলে টাইমআউট হবে — ভাগে ভাগে পাঠান।
+::* {b}OAuth টোকেনসহ {code}admin{/code} মডিউল{/b}: টোকেন অ্যাডমিন অ্যাকাউন্ট থেকে জারি করা আবশ্যক; সাধারণ ব্যবহারকারীর টোকেনও 403 দেয়।
+
+:: চেকলিস্ট
+
+::* [ ] {code}action=help{/code} মডিউল তালিকাভুক্ত করতে পারে
+::* [ ] বাইরের প্রোগ্রাম {code}/nomen-api{/code} ব্যবহার করে, সরাসরি ডেটাবেস পড়ে না
+::* [ ] রেট সীমা যথেষ্ট (120টি অনুরোধ/মিনিট/IP)
+::* [ ] মূল টগল বন্ধ করার আগে যোগাযোগ করা হয়েছে
+::* [ ] ব্যক্তিগত ডেটার মডিউলগুলো সব {code}admin{/code} চিহ্নিত

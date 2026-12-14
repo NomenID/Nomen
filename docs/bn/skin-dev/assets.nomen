@@ -1,0 +1,123 @@
+<h1>স্ট্যাটিক অ্যাসেট</h1>
+
+স্কিনের CSS/JS স্কিনের নিজস্ব {code}assets/{/code} ডিরেক্টরিতে থাকে এবং কোরের {code}/skin-assets/<slug>/{/code} রাউট থেকে সার্ভ হয়, কন্টেন্ট হ্যাশ এবং ৭ দিনের ক্যাশেসহ। আর {code}public/assets/skins/{/code}-এ ফাইল কপি করবেন না।
+
+কোরের CSS {code}public/css/{/code}-এ থাকে, সব স্কিন এটা ভাগাভাগি করে। {b}স্কিনে কোরের ফাইল বদলাবেন না{/b}—আপগ্রেডে ওগুলো ঢেকে যাবে।
+
+:: ফাইল হিসেবে রাখা
+
+::code
+skins/example/
+├── skin.json
+├── layouts/default.php
+└── assets/
+    ├── skin.css
+    └── skin.js
+::end
+
+লেআউটে {code}Skins::assetUrl(){/code} দিয়ে ঠিকানা তৈরি করুন:
+
+::code php
+<?php $self = basename(dirname(__DIR__)); ?>
+<link rel="stylesheet" href="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.css') ?>">
+<script src="<?= \Nomen\Src\Skins::assetUrl($self, 'skin.js') ?>"></script>
+::end
+
+{code}?v={/code} হল ফাইলের কন্টেন্টের md5-এর প্রথম ৮ অক্ষর; ফাইল বদলালে এটা নিজে থেকেই বদলায়, হাতে লিখতে হয় না। স্কিন ইনস্টল করা থাকলেই শুধু অ্যাসেট সার্ভ হয় ({code}skins/<slug>/skin.json{/code} থাকলে); পাথ ট্রাভার্সাল এবং হোয়াইটলিস্টে নেই এমন এক্সটেনশন বাতিল করা হয়। এই ফিচারের জন্য Nomen 1.14.3+ দরকার।
+
+কয়েক ডজন লাইনের ছোটখাটো পরিবর্তন সরাসরি লেআউটে ইনলাইনও করা যায়, কিন্তু তা ক্যাশ করা যায় না, আর প্রতিটি পরিবর্তনে পুরো পেজ ভারী হয়; গোছানো স্কিন উপরের {code}assets/{/code} পদ্ধতি ব্যবহার করে।
+
+:: CSS ভেরিয়েবল
+
+স্কিনের রং বদলাতে এই ভেরিয়েবলগুলো ওভাররাইড করুন, সিলেক্টরের ভেতরের রং বদলাবেন না। কোর {code}public/css/style.css{/code}-এ একটি সেট সংজ্ঞায়িত আছে (ডার্ক ডিফল্ট,
+{code}[data-theme="light"]{/code}-এর নিচে হালকা); স্কিনে {code}:root{/code} এবং {code}[data-theme="light"]{/code} দুটি জায়গা ওভাররাইড করলেই যথেষ্ট:
+
+::code css
+:root {
+    --color-bg: #0d1117;              /* 页面底色 */
+    --color-bg-secondary: #161b22;    /* 卡片、面板 */
+    --color-bg-tertiary: #21262d;     /* 更浅一层 */
+    --color-border: #30363d;
+    --color-border-hover: #484f58;
+    --color-text: #e6edf3;
+    --color-text-muted: #8b949e;      /* 次要文字 */
+    --color-text-subtle: #6e7681;     /* 更弱的说明 */
+    --color-primary: #2f81f7;         /* 品牌色 / 主按钮 */
+    --color-primary-hover: #1f6feb;
+    --color-primary-light: rgba(47, 129, 247, 0.15);
+    --color-danger: #f85149;
+    --color-success: #3fb950;
+    --color-warning: #d29922;
+    --color-radius: 8px;
+    --color-radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+::end
+
+হালকা থিমের জন্য {code}[data-theme="light"] { --color-bg: #ffffff; ... }{/code} লিখুন, {b}দুটি সেটই দিতে হবে{/b}, না হলে ব্যবহারকারী থিম বদলালে অর্ধেক রং মিলবে না।
+
+কম্পোনেন্টে ব্যবহার:
+
+::code css
+.example-card {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--color-radius);
+}
+
+.example-card__hint {
+    color: var(--color-text-muted);
+}
+::end
+
+{code}var(--color-bg-secondary, #161b22){/code}-এর মতো ফলব্যাক মান যোগ করলে আরও নিশ্চিত হয়: স্কিন কোনো ভেরিয়েবল সংজ্ঞায়িত করতে ভুলে গেলেও রং স্বচ্ছ হয়ে যাবে না।
+
+:: ডার্ক / হালকা
+
+::* শুধু এক সেট রং লেখা মানে শুধু একটি থিম সাপোর্ট করা। হয় দুটি সেটই লিখুন, নয়তো সব ভেরিয়েবল দিয়ে করুন।
+::* থিমের চূড়ান্ত মান লেআউট {code}<html data-theme>{/code}-এ লেখে: ব্যবহারকারীর পছন্দ না থাকলে সিস্টেম অনুসরণ করে, ব্যবহারকারী হালকা/ডার্ক ঠিকও করতে পারেন। কম্পোনেন্টের CSS শুধু {code}[data-theme="light"]{/code} চেনে; নিজে {code}prefers-color-scheme{/code} শুনবেন না, না হলে সাইটের স্থানীয় পছন্দের সঙ্গে সংঘাত হবে।
+::* প্রথম স্ক্রিনের ঝলক ঠেকানো: লেআউটে CSS-এর আগে একটি ইনলাইন স্ক্রিপ্ট দিয়ে {code}data-theme{/code} সেট করুন (স্কেলেটনে এই অংশ আছে)।
+
+:: RTL
+
+আরবি, হিব্রু এবং ফার্সি ভাষায় মিরর করতে হয়। কোরের কাছে {code}public/css/rtl.css{/code} আছে, RTL ভাষায় এটি লোড হয়:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+স্কিনের নিজস্ব CSS-এ {code}margin-left{/code} / {code}padding-right{/code}-এর মতো দিকনির্দেশক প্রপার্টি লিখবেন না; {code}margin-inline-start{/code},
+{code}padding-inline-end{/code}, {code}text-align: start{/code} ব্যবহার করুন। দিকনির্দেশক প্রপার্টি লিখলে {code}rtl.css{/code}-এ আবার মিরর করতে হয়, যেটা সহজেই বাদ পড়ে।
+
+{code}<html dir="...">{/code} লেআউট আউটপুট করে ({code}I18n::dir(){/code}), {code}ltr{/code} হার্ড-কোড করবেন না।
+
+:: ফন্ট
+
+{code}--font{/code}-এ চাইনিজ ফলব্যাক ({code}Noto Sans SC{/code}) আগে থেকেই আছে। স্কিন ফন্ট বদলাতে চাইলে:
+
+::code css
+:root {
+    --font: "Inter", -apple-system, "Noto Sans SC", sans-serif;
+}
+::end
+
+নিজের ফন্ট ফাইল {code}assets/fonts/{/code}-এ রাখুন, CSS-এ {code}url("fonts/foo.woff2"){/code}-এর মতো রিলেটিভ পাথ ব্যবহার করুন — CSS {code}/skin-assets/<slug>/skin.css{/code} থেকে সার্ভ হয়, তাই রিলেটিভ পাথ স্কিনের নিজস্ব {code}assets/{/code}-এর ভেতরে পড়ে। {code}.woff2{/code} অগ্রাধিকার পায়, {code}.woff{/code} ফলব্যাক।
+{b}বাহ্যিক ফন্ট CDN ব্যবহার করবেন না{/b}, কোনো কোনো অঞ্চলে তা একদম লোড হয় না, আর পেজ ঝলকাবে।
+
+:: ছবি
+
+::* স্কিনে ব্যবহৃত আইকনগুলোর জন্য SVG অগ্রাধিকার দিন, {code}assets/{/code}-এ রাখুন।
+::* CSS-এ {code}url("images/foo.svg"){/code} রিলেটিভ পাথ ব্যবহার করুন, অথবা PHP-তে {code}Skins::assetUrl($self, 'images/foo.svg'){/code} দিয়ে অ্যাবসলিউট ঠিকানা তৈরি করুন।
+::* সাজসজ্জার ছবিতে {code}alt=""{/code} দিন, তথ্যবাহী ছবিতে {code}alt{/code} স্পষ্ট করে লিখুন।
+
+:: চেকলিস্ট
+
+::* [ ] অ্যাসেট {code}Skins::assetUrl(){/code} দিয়ে তৈরি, হাতে লেখা {code}/assets/skins/{/code} পাথ নেই
+::* [ ] হালকা থিমে দেখেছি (শুধু ডার্ক নয়)
+::* [ ] RTL ভাষায় দেখেছি
+::* [ ] মোবাইলে খুলেছি, অনুভূমিক স্ক্রলবার নেই
+::* [ ] {code}public/css/{/code}-এর কোনো ফাইল বদলাইনি

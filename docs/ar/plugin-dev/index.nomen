@@ -1,0 +1,127 @@
+<h1>كتابة إضافة</h1>
+
+الإضافة هي دليل {code}plugins/<slug>/{/code} يحتوي على {code}plugin.json{/code}. تثبيتها لا يلمس كود النواة: ضعها في
+{code}plugins/{/code} وفعّلها بالأمر {code}php bin/nomen plugins enable <slug>{/code} (وهو ما يكتب اسم الدليل في {code}enabled{/code} داخل {code}config/plugins.php{/code}).
+
+تبدأ هذه الصفحة من مستودع الهيكل الأساسي وتحوّله خطوة بخطوة إلى إضافة صالحة للعمل. الصفحات التالية تتناول البيان والخطافات والصفحات
+وصفحات الإدارة والقوالب وفتحات الواجهة الأمامية والترحيلات وAPI وتعدد اللغات.
+
+:: 1. الحصول على الهيكل
+
+::code bash
+git clone https://github.com/NomenID/plugin-skeleton plugins/example
+::end
+
+أو انسخ الدليل مباشرة. يأتي الهيكل بالفعل بصفحة خاصة وخطاف واحد وورقة أنماط واحدة:
+
+::code
+example/
+├── plugin.json            清单
+├── src/Plugin.php         boot + 钩子处理函数
+├── templates/status.php   /special/example 的正文
+├── assets/example.css
+├── i18n/en.json
+├── i18n/zh-hans.json
+└── LICENSE
+::end
+
+فعّلها:
+
+::code bash
+php bin/nomen plugins enable example
+::end
+
+تشغّل هذه الخطوة ترحيلات الإضافة نفسها، وتستدعي استدعاءَي {code}install{/code} و{code}enable{/code} من البيان، ثم تكتب {code}config/plugins.php{/code}. يمكنك أيضًا تعديل مصفوفة {code}enabled{/code} في ذلك الملف مباشرة — نفس النتيجة، مع تخطي الاستدعاءين فقط.
+
+زر {code}/special/example{/code} لترى الجدول الصغير الذي يأتي به الهيكل؛ ستحصل صفحة تسجيل الدخول على سطر تنبيه في الأعلى.
+
+::code bash
+php bin/nomen plugins list
+::end
+
+يعرض كل الإضافات وحالاتها الثلاث: {code}مفعّلة{/code} / {code}غير مفعّلة{/code} / {code}مفعّلة لكن فشل تحميلها{/code}. فوق السطر الفاشل يوجد عادةً سطر سبب، مثل {code}يتطلب Nomen >=1.5.0، الحالي 1.3.10{/code}.
+
+:: 2. ماذا يحدث عندما يصل طلب
+
+::# يستدعي {code}public/index.php{/code} الدالة {code}Plugins::boot(){/code}.
+::# يقرأ {code}enabled{/code} من {code}config/plugins.php{/code}، ويرتّب الترتيب حسب {code}requires.plugins{/code}، ثم يقرأ كل {code}plugins/<slug>/plugin.json{/code}.
+::# يتحقق من {code}requires{/code} (إصدار Nomen، امتدادات PHP، الإضافات المعتمدة عليها). أي شرط غير مستوفى يُسقِط الإضافة، ويُسجَّل سطر في {code}error_log{/code} ولا يظهر شيء على الصفحة.
+::# يسجّل بادئة PSR-4 الخاصة بـ {code}autoload{/code}، ويربط {code}hooks{/code} و{code}provides{/code} و{code}permissions{/code} و{code}settings{/code} والصفحات ونقاط التثبيت و{code}assets{/code} و{code}schedule{/code}، ثم يستدعي {code}boot{/code} أخيرًا.
+::# تُسجَّل مسارات النواة بعد مسارات الإضافات، لذا لا يمكن للإضافات تجاوز مداخل مثل {code}/login{/code} أو {code}/oauth/*{/code}.
+
+يُشغَّل {code}boot{/code} مرة واحدة لكل عملية، وهو مناسب لتسجيل المسارات وصفحات الإدارة وأوامر CLI. {b}لا تفعل{/b} استعلامات قاعدة بيانات، ولا ترسل رسائل، ولا تكتب سجلات داخل {code}boot{/code} — فهو يعمل مع كل طلب.
+
+:: 3. أول تغيير: تغيير اسم slug
+
+slug الهيكل هو {code}example{/code}؛ تغييره إلى اسمك الخاص (مثل {code}bookmarks{/code}) يلمس أربعة مواضع:
+
+::table
+| الموقع | ما الذي تغيّره |
+| --- | --- |
+| اسم الدليل | {code}plugins/bookmarks/{/code} |
+| {code}plugin.json{/code} | {code}name{/code} و{code}description{/code} وبادئة {code}autoload{/code} وأسماء الفئات في {code}boot{/code} والخطافات |
+| {code}src/Plugin.php{/code} | سطر {code}namespace Nomen\Plugin\Bookmarks;{/code} |
+| تسجيل {code}Assets{/code} | {code}Plugins::style('bookmarks', 'bookmarks.css'){/code}، مع تغيير اسم ملف الموارد |
+::end
+
+الاصطلاح الشائع لبادئة مساحة الأسماء هو {code}Nomen\Plugin\<slug بحرف أول كبير>{/code}، والدليل {code}src/{/code}. يجب أن تتطابق أسماء الفئات مع أسماء الملفات، وإلا فلن تجدها PSR-4.
+
+:: 4. تعديل هذه الصفحة
+
+تعيد {code}renderStatus(){/code} في {code}src/Plugin.php{/code} سلسلة HTML، وتضعها النواة داخل غلاف الصفحة الخاصة:
+
+::code php
+public static function renderStatus(): string
+{
+    return Response::viewPartial('@example/status', [
+        'version' => self::version(),
+    ]);
+}
+::end
+
+تعرض {code}Response::viewPartial('@<slug>/<قالب>', $البيانات){/code} القالب {code}templates/status.php{/code} وتعيد النتيجة كسلسلة. تُمرَّر البيانات كمصفوفة ترابطية وتُستخدم مباشرة كمتغيرات في القالب (بعد تمريرها إلى {code}extract(){/code}).
+
+كل مخرجات في القوالب يجب تهريبها — وهذا مطلب صارم:
+
+::code php
+<h2><?= htmlspecialchars(t('Bookmarks')) ?></h2>
+::end
+
+:: 5. تغيير النص يعني تغيير القاموس
+
+مفاتيح {code}t(){/code} هي {b}الجمل الأصلية بالإنجليزية{/b}، وليست معرّفات قصيرة. يُخرج {code}t('Bookmarks'){/code} كما هو في موقع إنجليزي؛ وفي موقع صيني يبحث عن ترجمة {code}"Bookmarks"{/code} في {code}i18n/zh-hans.json{/code}، ويعود إلى الجملة الإنجليزية إذا لم يجدها.
+
+لذا فإن إضافة نص جديد تتطلب أمرين: اكتب {code}t('English sentence.'){/code} في الكود، ثم أضف الجملة إلى {code}i18n/en.json{/code} (المفتاح = القيمة) وإلى {code}i18n/zh-hans.json{/code} (المفتاح = الترجمة الصينية). اللغات الناقصة تعود ببساطة إلى الإنجليزية دون أي خطأ.
+
+:: 6. تصحيح الأخطاء
+
+::* {b}شاشة بيضاء / 500{/b}: افحص سجل أخطاء PHP ({code}/www/wwwlogs/<النطاق>.error.log{/code}؛ محليًا، انظر إلى مخرجات {code}php -S{/code}). فشل تحميل الإضافة ليس بالضرورة خطأً قاتلًا؛ {code}plugins list{/code} يشير إليه.
+::* {b}التغييرات لا تسري{/b}: عند تفعيل opcache وتعطيل التحقق من الطابع الزمني، أعد تحميل PHP-FPM؛ ملفات PHP الخالصة تسري عادةً بعد الحفظ والتحديث.
+::* {b}المسار يعيد 404{/b}: {code}Plugins::route(){/code} يعمل فقط داخل {code}boot{/code}؛ حتى مع إعلان نقطة تثبيت في {code}plugin.json{/code}، عليك تسجيل المسارات بنفسك.
+::* {b}الخطافات لا تعمل{/b}: تأكد أولًا من أن الإضافة {code}مفعّلة{/code} عبر {code}php bin/nomen plugins list{/code}، ثم تحقق من صحة تهجئة أسماء الفئات والدوال في {code}hooks{/code} داخل البيان.
+
+:: 7. ما لا يجب فعله
+
+::* {b}لا تنفّذ ALTER على جداول النواة.{/b} بنية جداول النواة ليست API للإضافات وتتغير عند الترقية. لتخزين البيانات، استخدم جداولك الخاصة (انظر {link:migrations.md|الترحيلات والأوامر}).
+::* {b}لا تضع {code}vendor/{/code} داخل دليل الإضافة.{/b} ثبّت الاعتماديات في جذر المشروع؛ تستخدم الإضافة المحمّل التلقائي مباشرة.
+::* {b}لا تكتب أسرارًا أو رموزًا أو كلمات مرور في {code}ActivityLog{/code} أو في نص الإشعارات.{/b} منطقة الإدارة وتصديرات CSV ستصدّرها جميعًا.
+::* {b}تشغَّل الإضافات PHP بصلاحيات كاملة{/b}، بما يعادل صلاحية كود الموقع. ثبّت فقط الإضافات التي تثق بها.
+
+:: ماذا بعد
+
+::table
+| ماذا تريد أن ترى | اذهب إلى |
+| --- | --- |
+| كل حقل في {code}plugin.json{/code} | {link:manifest.md|حقول البيان} |
+| كتابة الأوصاف وتسجيل الصياغة | {link:../nomencode.md|NomenCode} |
+| الربط بالخطافات وتغيير السلوك | {link:hooks.md|الخطافات} |
+| إضافة صفحات ومسارات ومداخل عامة | {link:pages-and-routes.md|الصفحات والمسارات} |
+| إضافة صفحات إدارة | {link:admin-pages.md|صفحات الإدارة} |
+| تثبيت واجهة على صفحات الواجهة الأمامية | {link:ui-slots.md|فتحات الواجهة الأمامية} |
+| القوالب والموارد الثابتة | {link:templates-and-assets.md|القوالب والموارد} |
+| إنشاء جداول وتشغيل الترحيلات وتسجيل أوامر | {link:migrations.md|الترحيلات والأوامر} |
+| التفعيل والتعطيل وإلغاء التثبيت والترقية | {link:lifecycle.md|دورة الحياة} |
+| إضافة وحدات إلى {code}/nomen-api{/code} | {link:api.md|API الموقع} |
+| تعدد اللغات | {link:i18n.md|تعدد اللغات} |
+| الإصدار | {link:release.md|الإصدار} |
+::end

@@ -1,0 +1,105 @@
+<h1>Der Weg einer einzelnen Anfrage</h1>
+
+Vom Moment, in dem ein Besucher auf einen Link klickt, bis der Browser das HTML erhält, liegen etwa ein Dutzend feste Schritte dazwischen. Wenn du debuggen willst, „warum greift das hier nicht" oder „warum wurde ich auf eine andere Seite weitergeleitet", ist es schneller, die Schritte der Reihe nach durchzugehen, als überall {code}var_dump{/code} zu streuen.
+
+:: Die Schritte
+
+::table
+| # | Wo | Was passiert |
+| --- | --- | --- |
+| 1 | nginx | Statische Dateien werden direkt ausgeliefert; {code}try_files{/code} übergibt alle übrigen Anfragen an {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | Prüft, ob die Seite installiert ist; wenn nicht, 302 auf {code}/nomen-install/{/code} |
+| 3 | Wie oben | Lädt {code}src/I18n.php{/code}; das globale {code}t(){/code} wird hier definiert |
+| 4 | Wie oben | Gibt die Sicherheits-Header der Antwort aus (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | Liest Cookies, stellt die Sitzung wieder her und entscheidet anhand von {code}login_ttl{/code} / {code}login_max_ttl{/code}, ob sie verlängert wird |
+| 6 | {code}I18n::init(){/code} | Legt die Sprache fest: {code}?lang{/code} > Kontopräferenz > Cookie > Browser > Standard der Seite |
+| 7 | {code}Plugins::boot(){/code} | Liest {code}config/plugins.php{/code}, prüft {code}requires{/code}, registriert Autoload / Hooks / Sonderseiten / Adminseiten / Mount-Points und ruft dann das {code}boot{/code} jedes Plugins auf |
+| 8 | Kern-{code}Nav::add(){/code} usw. | Registriert die Kernnavigation und die Adminmenüs |
+| 9 | Die beiden Schleusen | E-Mail nicht verifiziert → {code}/activate{/code}; Wiederherstellungsmodus → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | Plugin-Routen werden zuerst geladen, Kernrouten danach (gleichnamige Kernrouten gewinnen); Adminseiten-Routen der Plugins kommen vor den Kernrouten |
+| 11 | {code}Router::dispatch(){/code} | Exakte Übereinstimmung → Übereinstimmung mit Parametern → 404, wenn nichts passt |
+| 12 | Controller | Fragt die Datenbank ab, prüft CSRF und bereitet die Daten vor |
+| 13 | {code}Response::view(){/code} | {code}Skins::template(){/code} findet ein Template → rendert es in {code}$content{/code} → {code}Skins::layoutFile(){/code} findet ein Layout → gibt aus |
+| 14 | {code}Url::filterHtml(){/code} | Schreibt die internen Links in einem Modus ohne Pretty-URLs um und übergibt sie dann an den Browser |
+::end
+
+:: Die beiden Schleusen (Schritt 9)
+
+Beide laufen {b}vor{/b} dem Routing ab, also fallen auch Plugin-Seiten unter ihre Kontrolle.
+
+{b}Die E-Mail-Verifizierungsschleuse{/b}: ein Konto, das angemeldet ist, aber noch keine einzige Zustelladresse verifiziert hat, bekommt ein 302 auf {code}/activate{/code} – außer für Seiten, die zum Aktivierungsablauf selbst gehören. Die Whitelist ist {code}/activate*{/code}, {code}/logout{/code}, {code}/settings/emails/verify*{/code}.
+
+Zwei Ausnahmen werden nicht blockiert:
+
+::* {code}/nomen-api*{/code}: Die Site-API entscheidet selbst anhand von Token über Berechtigungen; würde sie auf die Aktivierungsseite umgeleitet, wäre sie nicht mehr programmatisch zugänglich.
+::* {code}/.well-known/openid-configuration{/code} und {code}/oidc/*{/code}: Das Discovery-Dokument und die öffentlichen Schlüssel von OIDC müssen anonym erreichbar sein.
+
+{b}Die Schleuse für den Wiederherstellungsmodus{/b}: Sobald ein Konto den sicheren Wiederherstellungsablauf betritt, werden alle {b}Seiten-GETs{/b} auf {code}/recovery/secure{/code} zurückgezogen; durchgelassen werden nur {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code} und {code}/captcha{/code}.
+
+POST / AJAX werden nicht blockiert – die Wiederherstellungsaktionen selbst sind POSTs; würden sie blockiert, wären die Endpunkte nutzlos.
+
+Um diese beiden Zustände selbst in einem Plugin zu prüfen:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: Reihenfolge der Routen
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+Plugin-Routen registrieren sich zuerst, aber die spätere Registrierung durch den Kern überschreibt sie mit {b}gleichnamigen exakten Pfaden{/b}. Also:
+
+::* Plugins können Kern-Einstiegspunkte wie {code}/login{/code} und {code}/oauth/*{/code} nicht überdecken – das ist beabsichtigt;
+::* Umgekehrt könnte ein Plugin mit einer einzigen sehr breiten Wildcard-Route eine große Menge Adressen abfangen – tu das nicht.
+
+:: Rendern
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: aktuelles Skin → Standard-Skin → Kern-{code}templates/{/code}.
+::# Nach {code}extract($data){/code} wird das Template {code}require{/code}d und in {code}$content{/code} gepuffert.
+::# {code}Skins::layoutFile('default'){/code}: aktuelles Skin → {b}Standard-Skin{/b} (es gibt kein Fallback im Kern, also muss ein Skin alle drei Layouts mitbringen).
+::# Die gepufferte Layout-Ausgabe geht als Ganzes durch {code}Url::filterHtml(){/code} – nur in einem Modus ohne Pretty-URLs werden interne Links umgeschrieben.
+
+{code}Response::viewPartial(){/code} durchläuft den ersten und zweiten Schritt, legt kein Layout darum und gibt direkt einen String zurück. Plugins verwenden es, um eigene Fragmente zusammenzusetzen.
+
+:: In welchem Schritt die Hooks laufen
+
+::table
+| Hook | Wann |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | Im Controller, rund um Sitzungsänderungen |
+| {code}nav.items{/code} | Wenn das Layout {code}Nav::items(){/code} aufruft |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | Beim Rendern des Layouts (vom Skin aufgerufen) |
+| {code}footer.links{/code} / {code}footer.html{/code} | In {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | Beim Rendern der Startseite |
+| {code}admin.*{/code} | Bevor {code}/api/admin/*{/code} Daten zurückgibt |
+| {code}meta.tags{/code} | Nachdem die Meta-Tags im head zusammengebaut sind |
+::end
+
+Die vollständige Liste findest du in {link:../hooks/index.md|Hook-Referenz}.
+
+:: Die Reihenfolge zum Debuggen
+
+Wenn etwas schiefgeht, lokalisiere zuerst den Schritt:
+
+::table
+| Symptom | Ungefähr welcher Schritt |
+| --- | --- |
+| Ständiges 302 auf {code}/activate{/code} | Schritt 9, die E-Mail-Schleuse |
+| Ständiges 302 auf {code}/recovery/secure{/code} | Schritt 9, der Wiederherstellungsmodus |
+| 404, aber die Adresse stimmt | Schritt 11 hat nichts gematcht (Plugin-Route nicht registriert? Pretty-URLs nicht konfiguriert?) |
+| 500 und die Seite ist nur reiner Text | {code}ErrorPage{/code}-Fallback; schau ins Fehlerprotokoll |
+| Styles werden nicht geladen | Schritt 1 (nginx hat {code}/plugin-assets/{/code} abgefangen) oder Schritt 13 (Assets nicht registriert) |
+| Alle internen Links sind zu {code}?page={/code} geworden | Der Modus ohne Pretty-URLs ist aktiv; das ist normal |
+::end

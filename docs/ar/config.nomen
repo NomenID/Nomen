@@ -1,0 +1,202 @@
+<h1>نظرة عامة على الإعدادات</h1>
+
+تتكون الإعدادات من ثلاث طبقات، من الأعلى أولوية إلى الأقل:
+
+::code
+.env  →  config/installed.php  →  القيم الحرفية في config/*.php
+::end
+
+تقرأ ملفات مثل {code}config/app.php{/code} ملف {code}.env{/code} أولاً، ثم {code}installed.php{/code} إذا لم يوجد، وإلا فتُستخدم القيم الافتراضية المكتوبة في الملف.
+ما تُغيّره في صفحة «الإعدادات» في لوحة الإدارة يُحفظ في جدول {code}site_settings{/code} بقاعدة البيانات، وأولويته {b}أعلى{/b} من الطبقات الثلاث السابقة (إنه تجاوز في وقت التشغيل).
+
+:: ما الذي تديره المواضع الثلاثة
+
+::table
+| الموضع | من يعدّله | هل يدخل git |
+| --- | --- | --- |
+| {code}.env{/code} | التشغيل (العمليات)، يدوياً | لا ({code}.gitignore{/code} يمنعه) |
+| {code}config/installed.php{/code} | يُنشئه المثبّت، ثم يُعدَّل يدوياً | لا (مُستبعد أثناء النشر) |
+| {code}config/*.php{/code} | المطوّرون / مدير الموقع يعدّلون القيم الافتراضية | نعم |
+| {code}config/autoupdate.php{/code} | مدير الموقع يهيئ مصدر التحديث / النسخ الاحتياطي / الجدول | يدخل القالب، ويُحتفظ بإصدار الموقع المعدَّل عند الترقية |
+| {code}config/passwords.php{/code} | خوارزمية تجزئة كلمات المرور / المعاملات / سياسة الترقية | يدخل القالب، ويُحتفظ بإصدار الموقع المعدَّل عند الترقية |
+| «الإعدادات» في لوحة الإدارة | مدير الموقع | يدخل قاعدة البيانات |
+::end
+
+{b}استبعد {code}config/installed.php{/code} و{code}.env{/code} عند الترقية{/b}، وإلا فالأمر أشبه بإعادة التثبيت؛ والمواقع التي عدّلت {code}config/autoupdate.php{/code} تستبعده
+أيضاً (التحديث التلقائي لا يغطيه بنفسه).
+
+ملفات الإعداد الاختيارية ({code}genders.php{/code}، {code}countries.php{/code}، {code}consent-age*.php{/code}، {code}email-policy.php{/code}،
+{code}identity-providers.php{/code}، {code}plugins.php{/code}، {code}skins.php{/code}، {code}brand.php{/code}، {code}autoupdate.php{/code}، {code}passwords.php{/code})
+{b}تستخدم القيم الافتراضية المدمجة عند غيابها{/b} دون أي خطأ؛ ويظل {code}config/app.php{/code} (الذي يتضمن اتصال قاعدة البيانات) و{code}installed.php{/code} إلزاميين.
+
+:: تعديل محلي للموقع: {code}config/NomenModification.php{/code}
+
+عندما لا تريد كتابة إضافة لتغيير صغير، ضع الكود في هذا الملف. يُنفَّذ بعد تحميل الإضافات، ويمكنك استخدام
+{code}Nomen\Src\Hooks::add(){/code} و{code}Nomen\Src\Nav::add(){/code} مباشرة — استخدام الخطافات والتنقل مماثل تماماً لما في الإضافات.
+الترقية لا تغطيه (يحتفظ بإصدار الموقع مثل بقية ملفات {code}config/*.php{/code}).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+تُسجَّل عناصر التنقل قبل تنقل النواة؛ العناصر التي تحمل نفس اسم عناصر النواة تتولّاها النواة. لتغيير نص / ظهور عناصر تنقل النواة، استخدم
+خطاف {code}nav.items{/code}. يُنفَّذ هذا الملف في وقت مبكر من الطلب، فلا تضع فيه أي مخرجات أو أعمالاً ثقيلة أو منطقاً يعتمد على حالة تسجيل الدخول.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 حرفًا عشوائيًا>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<كلمة المرور>
+# استخدم هذا السطر مع SQLite، واجعل driver يساوي sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<كلمة المرور>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}لا مشكلة إذا كان {code}.env{/code} بصيغة CRLF{/b} (يُقتطع أثناء التحليل)، لكن لا تضع مسافات خارج علامات الاقتباس في القيم.
+
+:: installed.php
+
+ما يكتبه المثبّت تقريباً:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 حرفًا عشوائيًا>',
+    'secret' => '<عشوائي>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+بعض المفاتيح التي يسهل إغفالها:
+
+::table
+| المفتاح | الشرح |
+| --- | --- |
+| {code}app.base_url{/code} | canonical و{code}redirect_uri{/code} الخاص بـ OAuth وروابط البريد تستخدمه كلها — {b}تغيير النطاق يتطلب تعديله هنا{/b} |
+| {code}app.pretty_urls{/code} | القيمة {code}false{/code} تستخدم {code}index.php?page={/code}؛ فعّله عندما لا تكون العناوين الجميلة مهيأة |
+| {code}app.features{/code} | الميزتان الاختياريتان {code}guardians{/code} و{code}country{/code}، مغلقتان افتراضياً |
+| {code}pepper{/code} | يشارك في تجزئة كلمات المرور؛ {b}لا تغيّره أبداً بعد وجود مستخدمين{/b} |
+| {code}redis.db{/code} | عند تشغيل عدة برامج على نفس Redis، خصّص لكل موقع قاعدة خاصة به |
+::end
+
+:: config/*.php
+
+الشرح التفصيلي لكل مفتاح في كل ملف له صفحاته في {link:config/index.md|مرجع الإعدادات}. هنا فقط طريقة التغيير:
+
+::code php
+// config/brand.php: تعديل القيم الافتراضية
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+تعديل القيم الحرفية هنا لا يؤثر إلا في حالة «غياب الطبقتين الأوليين». القيم المضبوطة مسبقاً في لوحة الإدارة لا تُستبدل لاحقاً.
+
+:: إعدادات لوحة الإدارة
+
+لوحة الإدارة ← صفحة «الإعدادات»، تُكتب في {code}site_settings{/code}:
+
+::table
+| المفتاح | الشرح |
+| --- | --- |
+| {code}security.login_2fa{/code} | سياسة التحقق بخطوتين على مستوى الموقع |
+| {code}cache.backend{/code} | نهاية خلفية للتخزين المؤقت |
+| {code}api.nomen_api{/code} | المفتاح العام لواجهة API الخاصة بالموقع |
+| {code}homepage.*{/code} | نمط الصفحة الرئيسية والعنوان والأزرار والروابط |
+| {code}login.method_*{/code} | مفاتيح طرق تسجيل الدخول الخمس |
+| {code}security.2fa_method_*{/code} | مفاتيح طرق التحقق بخطوتين ({code}oauth_<slug>{/code} يقابل مزوّدي الطرف الثالث) |
+::end
+
+تغييرات لوحة الإدارة تسري {b}فوراً{/b} (يقرأ الطلب التالي قاعدة البيانات)؛ لا حاجة لإعادة تحميل PHP.
+
+:: متى تسري التغييرات
+
+::table
+| ما الذي تغيّر | كيفية السريان |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | الطلب التالي. مع تفعيل opcache وتعطيل التحقق من الطابع الزمني، أعد تحميل PHP-FPM |
+| إعدادات لوحة الإدارة | الطلب التالي |
+| الواجهة الأمامية {code}frontend/{/code} | أعد البناء ({code}npm run build{/code})؛ لا حاجة لأي شيء عند النشر من حزمة الإصدار |
+| سمة / إضافة | الطلب التالي |
+| nginx | مرر {code}nginx -t{/code} أولاً، ثم {code}reload{/code} |
+::end
+
+:: التحقق من سريان الإعداد
+
+::code bash
+# الإصدار الذي يعمل فعلياً على هذا الموقع
+curl -s https://your-site.example/api/version
+
+# مصدر الإصدارات الرسمي (إضافة official؛ يوجَد فقط في الموقع الرسمي)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# صفحة الإصدار تعرض اسم الموقع والسمة واللغة
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+عندما يمنع إعداد خاطئ الموقع من الإقلاع، فعّل {code}APP_DEBUG=1{/code} مؤقتاً ({b}أغلقه فور الانتهاء من التحقق{/b}) لترى أي ملف وأي سطر بالضبط.
+
+:: مطبات
+
+::* {b}عدّلت {code}config/app.php{/code} ولم يسري التغيير{/b}: يوجد مفتاح بنفس الاسم في {code}.env{/code} أو {code}installed.php{/code} بأولوية أعلى.
+::* {b}غيّرت النطاق في nginx فقط{/b}: {code}base_url{/code} لم يتغير، فتبقى عمليات رد تسجيل الدخول وروابط البريد على النطاق القديم.
+::* {b}{code}config('app.pepper'){/code} لا يُرجع شيئاً{/b}: ملفات الإعداد تُستدعى كاملة عبر {code}require{/code}؛ اقرأ المفاتيح بـ {code}$config['pepper']{/code}.
+::* {b}تم استبدال {code}installed.php{/code} بحزمة ترقية{/b}: الأمر إعادة تثبيت — لا يتصل بقاعدة البيانات ويتغير {code}pepper{/code}.
+
+:: قائمة التحقق
+
+::* [ ] {code}.env{/code} و{code}installed.php{/code} كلاهما في النسخ الاحتياطية
+::* [ ] {code}base_url{/code} مطابق للعنوان الفعلي (يشمل https)
+::* [ ] {code}APP_PEPPER{/code} محفوظ في مكان آمن
+::* [ ] {code}APP_DEBUG{/code} مغلق في بيئة الإنتاج
+::* [ ] بعد تعديل الإعداد، تحققت عبر {code}/api/version{/code}

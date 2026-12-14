@@ -1,0 +1,58 @@
+<h1>البحث</h1>
+
+البحث إضافة مرفقة بالحزمة ({code}plugins/search/{/code}) و{b}غير مفعّلة افتراضيًا{/b}. يبحث في الصفحات المنشورة لإضافة Pages؛ المسودات لا تظهر.
+
+:: التفعيل
+
+::code php
+// config/plugins.php
+'enabled' => ['open-platform', 'geoip', 'pages', 'search', 'totp-qr'],
+::end
+
+::code json
+// config/plugins/search.json（不写也能用，全走默认值）
+{
+    "base_path": "/search",
+    "engine": "db",
+    "per_page": 10,
+    "cache_ttl": 300
+}
+::end
+
+{code}base_path{/code} هو نقطة التربيط؛ يمكن أيضًا تغييره من «نقاط الوصول» في لوحة الإدارة.
+
+:: المحركات
+
+::table
+| {code}engine{/code} | الوصف |
+| --- | --- |
+| {code}db{/code} (الافتراضي) | يجري {code}LIKE{/code} على جدول {code}pages{/code}؛ مطابقات العنوان تُرتب أولًا. لا يتطلب تثبيت أي شيء |
+| {code}meilisearch{/code} | {code}meilisearch.host{/code} / {code}api_key{/code} / {code}index{/code} |
+| {code}opensearch{/code} | {code}opensearch.host{/code} / {code}username{/code} / {code}password{/code} / {code}index{/code} |
+| {code}elasticsearch{/code} | مثل OpenSearch، التكوين في قسم {code}elasticsearch{/code} |
+::end
+
+عندما لا يمكن الاتصال بالمحرك الخارجي {b}يُعاد تلقائيًا إلى {code}db{/code}{/b}، مع كتابة سطر واحد فقط في السجل؛ لا يخطئ مربع البحث.
+
+:: بناء الفهرس
+
+::code bash
+php bin/nomen plugins search:reindex            # 补新增
+php bin/nomen plugins search:reindex --fresh    # 清空后全量
+::end
+
+{code}db{/code} لا يحتاج إلى بناء فهرس. {code}--fresh{/code} له نافذة (مسح أولًا ثم ملء)؛ كيف تحقق المواقع الكبيرة صفر انقطاع، انظر
+{link:integrate/search-backends.md|محركات البحث الخلفية}.
+
+:: الواجهة
+
+::code
+GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+::end
+
+يعيد {code}total{/code} و{code}engine{/code} و{code}results{/code} من {code}query.search{/code} ({code}slug{/code} / {code}title{/code} / {code}summary{/code} / {code}excerpt{/code} / {code}url{/code}).
+
+:: تفاصيل
+
+خيارات التكوين وذاكرة التخزين المؤقت وتقسيم الكلمات الصينية ونافذة إعادة البناء: انظر {link:plugins/search.md|الإضافة الرسمية / Search} و
+{link:integrate/search-backends.md|محركات البحث الخلفية}.

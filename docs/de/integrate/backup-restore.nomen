@@ -1,0 +1,119 @@
+<h1>Sicherung und Wiederherstellung</h1>
+
+Die Sicherung umfasst zwei Teile: {b}die Datenbank{/b} und {b}die Dateien{/b}. Fehlt einer davon, ist eine Wiederherstellung zwar möglich, aber es geht etwas verloren — ohne Datenbank sind alle Konten weg, ohne Dateien sind Avatare, Nachweisdokumente
+und die Site-Konfiguration weg.
+
+:: Was in der Datenbank steckt
+
+Tabellen, die gesichert werden müssen: {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} / {code}user_biometrics{/code} / {code}user_totp_secrets{/code} /
+{code}user_recovery_codes{/code} / {code}oauth_clients{/code} / {code}site_settings{/code}.
+
+Neu aufbaubar: {code}cache_items{/code} (Cache), {code}plugin_migrations{/code} (Migrationsprotokoll; wenn verloren, werden die Migrationen erneut ausgeführt).
+
+:: Was in den Dateien steckt
+
+::table
+| Pfad | Was passiert, wenn er fehlt |
+| --- | --- |
+| {code}config/installed.php{/code} | Installationsinformationen, DB-Zugangsdaten und pepper sind alle weg, die Site ist sofort unbrauchbar |
+| {code}.env{/code} | Die Umgebungsübersteuerungen sind weg, es fällt auf die Standardwerte zurück (sieht aus wie „Konfiguration zurückgesetzt“) |
+| {code}data/{/code} | OIDC-Privatschlüssel, Sicherungen, Cache-Dateien; {b}den OIDC-Privatschlüssel zu verlieren bedeutet einen Schlüsseltausch{/b}, alle bereits ausgestellten id_token lassen sich nicht mehr verifizieren |
+| {code}public/assets/avatars/{/code} | Benutzer-Avatare |
+| {code}public/assets/recovery/{/code} | Nachweisdokumente der Wiederherstellungstickets |
+| {code}public/assets/develops/{/code} | Site-Icon und Anbieter-Icons |
+| {code}config/plugins/*.json{/code} | Plugin-Konfiguration (Mount-Point-Pfade usw.) |
+| {code}config/skins.php{/code} | Skin-Auswahl |
+::end
+
+{code}vendor/{/code} und {code}public/assets/dist/{/code} müssen nicht gesichert werden — sie sind im Release-Paket enthalten.
+
+:: Die CLI verwenden
+
+::code bash
+php bin/nomen backup                  # 默认写到 data/backups/
+php bin/nomen backup /tmp/nomen-bak    # 指定目录
+::end
+
+Es wird nur die Datenbank exportiert; bei MySQL entsteht eine {code}.sql{/code}-Datei, bei SQLite eine {code}.sqlite{/code}-Datei. Die Dateien weisen darauf hin: „Sie enthalten alle Konten der Site und Passwort-Hashes, legen Sie sie nicht in ein Web-Verzeichnis.“
+
+Wiederherstellung:
+
+::code bash
+php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
+php bin/nomen restore <文件> --yes      # 不再问确认
+::end
+
+Die Wiederherstellung {b}überschreibt vorhandene Daten{/b}, also stoppen Sie zuerst die Site oder zumindest das Schreiben.
+
+:: Manuelle Sicherung (sicherer)
+
+Die CLI verarbeitet nur die Datenbank; auf dem Host wird eher dieses Vorgehen verwendet:
+
+::code bash
+# 1. 库
+mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
+  -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+
+# 2. 文件（排除不用备的）
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
+  -C /www/wwwroot/nomenid \
+  --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \
+  .
+::end
+
+::* {code}--single-transaction{/code} lässt InnoDB einen konsistenten Snapshot ohne Tabellensperren exportieren, {b}nicht entfernen{/b}.
+::* Sicherungsdateien {b}niemals in den web root legen{/b}, eine {code}.sql{/code}-Datei kann direkt heruntergeladen werden.
+::* Gleich nach dem Export die Größe prüfen: eine {code}.sql{/code}-Datei von wenigen KB ist praktisch leer (falsche Zugangsdaten, falscher Datenbankname).
+
+:: SQLite-Sites
+
+{code}database/nomen.sqlite{/code} ist {b}eine einzelne Datei{/b}; einfach kopieren, aber sicherstellen, dass nichts geschrieben wird:
+
+::code bash
+sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
+::end
+
+{code}.backup{/code} statt {code}cp{/code} verwenden — eine gerade beschriebene Datenbank per {code}cp{/code} zu kopieren kann inkonsistent sein.
+
+:: Wiederherstellungsübung
+
+Eine Sicherung ohne Übung ist keine Sicherung. {b}Einmal pro Quartal in einer Testumgebung durchspielen{/b}:
+
+::# Eine neue leere Datenbank anlegen und die {code}.sql{/code}-Datei importieren.
+::# Den {code}db{/code}-Abschnitt in {code}config/installed.php{/code} dorthin verweisen (oder eine Kopie der ganzen Site anlegen).
+::# Die Startseite öffnen und prüfen, dass sie auf geht.
+::# Mit einem bekannten Konto einmal einloggen — {b}dieser Schritt zeigt, ob der pepper passt{/b}. Wenn der pepper nicht stimmt, schlagen alle Passwortprüfungen fehl.
+::# {code}/special/version{/code} öffnen und prüfen, ob die Versionsnummer mit dem Tag der Sicherung übereinstimmt.
+
+Schritt 4 wird am häufigsten übersehen: Datenbank gesichert, aber Dateien nicht, oder der pepper in {code}installed.php{/code} ist nicht derselbe wie bei den Passwort-Hashes in der Datenbank,
+die Site geht auf, aber niemand kann sich einloggen.
+
+:: Reihenfolge der Wiederherstellung
+
+::code
+1. 停站点（或维护模式）
+2. 恢复文件（先不动 config/installed.php，除非它也是从备份里恢复）
+3. 恢复数据库
+4. 清缓存（data/cache/ 或后台清）
+5. php bin/nomen upgrade        # 备份可能比代码旧，跑一遍迁移
+6. 起站点，验首页 / 登录 / 版本页
+::end
+
+Schritt 5 darf nicht ausgelassen werden: Die Sicherung ist von letzter Woche, der Code ist von heute, dazwischen können neue Migrationen liegen. {code}upgrade{/code} holt das nach.
+
+:: Offsite-Kopien und Aufbewahrung
+
+::* Mindestens drei Kopien: lokal, auf einer anderen Maschine und im Objektstorage.
+::* Die Aufbewahrungsrichtlinie richtet sich danach, „wie lange es dauern würde, den schlimmsten Fall zu bemerken“; üblich sind 7 Tage tägliche Sicherung + 4 Wochen wöchentliche + 12 Monate monatliche.
+::* {b}Sicherungen müssen verschlüsselt werden{/b}. Sie enthalten alle Konten der Site und Passwort-Hashes; Hashes sind zwar Hashes, aber zusammen mit dem pepper ist ein Leck eine Katastrophe.
+::* Der Sicherungsdateiname trägt ein Datum, überschreiben Sie nicht dieselbe Datei.
+
+:: Checkliste
+
+::* [ ] Datenbank und Dateien sind gesichert
+::* [ ] {code}config/installed.php{/code} und {code}.env{/code} sind in der Sicherung
+::* [ ] {code}data/{/code} (einschließlich OIDC-Privatschlüssel) ist in der Sicherung
+::* [ ] Das Upload-Verzeichnis ist in der Sicherung
+::* [ ] Die Sicherung liegt nicht im web root
+::* [ ] Die Wiederherstellung wurde geübt, Login funktioniert
+::* [ ] Es gibt eine Offsite-Kopie der Sicherung

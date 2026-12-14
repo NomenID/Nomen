@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+Το Nomen παρέχει ταυτόχρονα OAuth 2.0 και OpenID Connect. Αυτό που παίρνει ο συνδεδεμένος φορέας είναι «ποιος είναι αυτός ο χρήστης», χωρίς κανένα άλλο δεδομένο του ιστοτόπου:
+
+::* Χρειάζεσαι μόνο την ταυτότητα και είσαι διατεθειμένος να καλέσεις μόνος σου το {code}/api/userinfo{/code}: χρησιμοποίησε τη ροή κωδικού εξουσιοδότησης OAuth 2.0.
+::* Τυπικοί πελάτες OIDC: διάβασε το έγγραφο ανακάλυψης και πάρε την ταυτότητα απευθείας από το {code}id_token{/code}, χωρίς νέα κλήση διεπαφής.
+
+{b}Δεν χρειάζεται διακόπτης{/b}: είναι πάντα διαθέσιμο όταν η PHP έχει την επέκταση openssl· χωρίς openssl παρέχεται μόνο κοινό OAuth και δεν εκδίδεται {code}id_token{/code}.
+
+:: Πρώτα δημιούργησε μια εφαρμογή
+
+Δημιούργησέ τη στην ενότητα «Εφαρμογές» του πίνακα διαχείρισης, ή στην ανοιχτή πλατφόρμα (με εγκατεστημένο το {code}open-platform{/code}) ώστε οι προγραμματιστές να τη δημιουργούν μόνοι τους. Δύο πράγματα πρέπει να συμπληρωθούν:
+
+::table
+| Πεδίο | Περιγραφή |
+| --- | --- |
+| Διεύθυνση επιστροφής | Πού πηγαίνει ο κωδικός εξουσιοδότησης. {b}Πρέπει να ταιριάζει byte προς byte{/b}, ούτε μία κάθετος παραπάνω |
+| scope | Σημείωσε τα scopes που επιτρέπεται να ζητηθούν |
+::end
+
+Μετά τη δημιουργία παίρνεις {code}client_id{/code} και {code}client_secret{/code}. {b}Το secret εμφανίζεται μόνο μία φορά{/b}· αν χαθεί, μόνο επαναφορά γίνεται. Οι εφαρμογές που χρειάζονται PKCE μπορούν να σημειώσουν «Υποχρεωτικό PKCE» στην εφαρμογή ({code}oauth_clients.pkce_required{/code}).
+
+Το CaelLabID είναι μία τέτοια περίπτωση, με την ανοιχτή πλατφόρμα στο {url:https://id.caellab.com/open|https://id.caellab.com/open}· οι άλλες περιπτώσεις Nomen αντικαθιστούν το domain στα παραδείγματα με το δικό τους.
+
+:: Scopes και κίνδυνοι
+
+Η σελίδα εξουσιοδότησης είναι διατεταγμένη ανά βαθμίδα κινδύνου: τα χαμηλού κινδύνου είναι σημειωμένα από προεπιλογή, τα μέσου και υψηλού κινδύνου δεν είναι και πρέπει να τα σημειώσει ο χρήστης· αν σημειωθεί μέσος ή υψηλός κίνδυνος, εμφανίζεται άλλη μια επιβεβαίωση πριν την υποβολή.
+
+::table
+| scope | Κίνδυνος | Τι δίνει |
+| --- | --- | --- |
+| {code}openid{/code} | χαμηλός | Πάντα δίνεται, μόνο {code}sub{/code} |
+| {code}profile{/code} | χαμηλός | Όνομα χρήστη, εμφανιζόμενο όνομα, avatar |
+| {code}email{/code} | μέσος | Το επαληθευμένο email |
+| {code}gender{/code} | μέσος | Φύλο |
+| {code}birthdate{/code} | μέσος | Ημερομηνία γέννησης, {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | υψηλός | Εκδίδει κλειδιά Bot εκ μέρους του χρήστη· τα κλειδιά μπορούν να γράφουν εκ μέρους του |
+::end
+
+Οι βαθμίδες αλλάζουν στο {code}scope_risks{/code} του {code}config/app.php{/code}· γίνονται δεκτά μόνο {code}low{/code} / {code}medium{/code} / {code}high{/code}· τα scopes που προσθέτουν τα πρόσθετα, αν δεν δηλώνουν κίνδυνο, λογίζονται ως {code}high{/code}. Αν μετά την αλλαγή η λίστα scopes στο έγγραφο ανακάλυψης δεν συμβαδίζει, κάτι χάθηκε εδώ.
+
+Σε ιστοτόπους με εγκατεστημένο το {code}quick-central-login{/code}, οι εφαρμογές πρώτου μέρους παρακάμπτουν εντελώς την επιβεβαίωση — αυτό είναι σχεδιασμένο βάσει του «αυτή η εφαρμογή ανήκει σε αυτόν τον ιστότοπο»· ως ένδειξη για τον χρήστη μένει μόνο το {code}spicallogin{/code} στην επιστροφή.
+
+:: Τελικά σημεία
+
+::table
+| Διεύθυνση | Σκοπός |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | Έγγραφο ανακάλυψης: τελικά σημεία, scopes, αλγόριθμοι υπογραφής· οι τυπικοί πελάτες διαβάζουν συνήθως μόνο αυτό |
+| {code}/oidc/jwks.json{/code} | Δημόσια κλειδιά υπογραφής για το {code}id_token{/code} (RS256), με {code}kid{/code} |
+| {code}/oauth/authorize{/code} | Η σελίδα εξουσιοδότησης (κοινή για OAuth και OIDC) |
+| {code}/oauth/token{/code} | Ανταλλαγή κωδικού εξουσιοδότησης με token, ανανέωση token |
+| {code}/api/userinfo{/code} | Ανάγνωση πληροφοριών χρήστη (Bearer) |
+| {code}/api/token-info{/code} | Έλεγχος αν το token είναι έγκυρο |
+| {code}/oauth/revoke{/code} | Ανάκληση token |
+::end
+
+Το {code}issuer{/code} του εγγράφου ανακάλυψης προέρχεται από το {code}base_url{/code}· οι συνδεδεμένοι φορείς επαληθεύουν το {code}iss{/code} βάσει αυτού.
+
+{b}Το nginx πρέπει να επιτρέπει το {code}/.well-known/{/code}{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+Αν λείπει, το σύμπτωμα είναι «το έγγραφο ανακάλυψης επιστρέφει 404, τα υπόλοιπα τελικά σημεία δουλεύουν» — εύκολα παρεξηγείται ως μη υλοποιημένο OIDC.
+
+:: Ροή κωδικού εξουσιοδότησης
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+Αφού επιβεβαιώσει ο χρήστης, γίνεται ανακατεύθυνση πίσω:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}Το {code}state{/code} πρέπει να επαληθεύεται{/b}, αλλιώς είναι CSRF.
+::* {b}Το {code}spicallogin{/code} είναι μόνο σήμα «γρήγορης σύνδεσης»{/b}· μην συγκρίνεις την τιμή του (διαφέρει μεταξύ ιστοτόπων), όταν το δεις θεώρησέ το ένδειξη.
+::* Το {code}code{/code} ισχύει {b}10 λεπτά{/b} και ακυρώνεται αμέσως μετά από μία χρήση.
+
+Ανταλλαγή με token:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+Μπορείς επίσης να βάλεις {code}client_id{/code} / {code}client_secret{/code} στη φόρμα· υποστηρίζονται και τα δύο. Απάντηση:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: Token
+
+::table
+| Τύπος | Ισχύς |
+| --- | --- |
+| Κωδικός εξουσιοδότησης | 10 λεπτά |
+| access_token | 1 ώρα |
+| refresh_token | 180 ημέρες· {b}με μία ανανέωση το παλιό ακυρώνεται αμέσως{/b} |
+::end
+
+Τα token αποθηκεύονται μόνο ως κατακερματισμοί· μετά την έκδοση ούτε ο ίδιος ο ιστότοπος μπορεί να δει το καθαρό κείμενο. Η ανάκληση γίνεται με {code}POST /oauth/revoke{/code} ({code}token{/code} + προαιρετικά {code}token_type_hint=access_token|refresh_token{/code})· επιστρέφει πάντα 200.
+
+Κατά την ανανέωση, η ισχύς του νέου {code}refresh_token{/code} υπολογίζεται πάλι από 180 ημέρες.
+
+:: id_token
+
+Το {code}id_token{/code} είναι ένα JWT υπογεγραμμένο με RS256, του οποίου το {code}kid{/code} αντιστοιχεί στο JWKS.
+
+::table
+| claim | Πότε υπάρχει | Περιγραφή |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | πάντα | Το {code}aud{/code} είναι το client_id· το {code}exp{/code} ακολουθεί το {code}access_token_ttl{/code} |
+| {code}nonce{/code} | όταν το αίτημα εξουσιοδότησης είχε {code}nonce{/code} | Επιστρέφεται ως έχει· το συγκρίνει ο πελάτης μόνος του |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | όταν το scope περιέχει {code}profile{/code} | Το {code}picture{/code} είναι απόλυτη διεύθυνση |
+| {code}email{/code} / {code}email_verified{/code} | όταν το scope περιέχει {code}email{/code} |  |
+| {code}gender{/code} | όταν το scope περιέχει {code}gender{/code} | Οι τιμές καθορίζονται από το {code}config/genders.php{/code} |
+| {code}birthdate{/code} | όταν το scope περιέχει {code}birthdate{/code} | {code}YYYY-MM-DD{/code}· αν δεν συμπληρωθεί, αυτό το claim δεν βγαίνει |
+::end
+
+{b}Το {code}sub{/code} είναι σε επίπεδο εφαρμογής{/b}: το ίδιο άτομο παίρνει διαφορετικό {code}sub{/code} σε διαφορετικές εφαρμογές, και είναι η ίδια τιμή που επιστρέφει το {code}/api/userinfo{/code}. Η συσχέτιση μεταξύ εφαρμογών απαιτεί άλλα μέσα.
+
+Η ανανέωση του token εκδίδει και πάλι {code}id_token{/code}, αλλά το {code}nonce{/code} δεν επιστρέφεται (η προδιαγραφή το ζητά μόνο στο βήμα του κωδικού εξουσιοδότησης).
+
+:: Κλειδιά υπογραφής
+
+Δημιουργείται RSA 2048 στην πρώτη χρήση και αποθηκεύεται στο {code}data/oidc-key.json{/code} (0600, δεν μπαίνει στο αποθετήριο ούτε στο πακέτο έκδοσης).
+
+::* {b}Η διαγραφή αυτού του αρχείου ισοδυναμεί με αλλαγή κλειδιού{/b}: οι συνδεδεμένοι φορείς που έχουν στη μνήμη το JWKS πρέπει να το κατεβάσουν ξανά, και κάθε ήδη εκδοθέν id_token αποτυγχάνει στην επαλήθευση.
+::* Το να μοιράζονται το κλειδί πολλά μηχανήματα απαιτεί κοινόχρηστο {code}data/{/code}.
+::* Χωρίς openssl, το {code}jwks.json{/code} επιστρέφει κενή λίστα και το {code}/oauth/token{/code} δεν εκδίδει {code}id_token{/code}· τα υπόλοιπα συνεχίζονται κανονικά.
+
+:: Επαλήθευση id_token
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}Μην κοιτάς μόνο το payload χωρίς να ελέγξεις την υπογραφή{/b}: το {code}id_token{/code} είναι JWT, το payload είναι base64 — μπορεί να το αλλάξει οποιοσδήποτε.
+
+:: Πληροφορίες χρήστη
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+Τα πεδία δίνονται ανάλογα με το scope: το {code}openid{/code} δίνει {code}sub{/code}· το {code}profile{/code} δίνει {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}· το {code}email{/code} δίνει {code}email{/code} / {code}email_verified{/code}·
+το {code}gender{/code} δίνει {code}gender{/code}· το {code}birthdate{/code} δίνει {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Όταν τα δύο τελευταία δεν συμπληρωθούν, επιστρέφεται {code}null{/code} και ο συνδεδεμένος φορέας μπορεί να καθαρίσει παλιές τιμές βάσει αυτού.
+
+::* {b}Το {code}avatar{/code} μπορεί να είναι σχετική διαδρομή του ιστοτόπου{/b}· πρόσθεσε τη διεύθυνση του ιστοτόπου πριν το χρησιμοποιήσεις.
+::* {b}Το {code}sub{/code} είναι σε επίπεδο εφαρμογής{/b}· μην το χρησιμοποιείς για να αναγνωρίσεις το ίδιο άτομο μεταξύ εφαρμογών.
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| Μορφή | Υπογεγραμμένο token μιας χρήσης | Απαιτεί κλήση με Bearer κάθε φορά |
+| {code}picture{/code} | Απόλυτη διεύθυνση | Το {code}avatar{/code} είναι σχετική διαδρομή του ιστοτόπου |
+| Προσαρμογή claim | Hook {code}oidc.claims{/code} | Hook {code}userinfo.claims{/code} |
+::end
+
+Τα δύο hooks δεν επικοινωνούν: το {code}oidc.claims{/code} επηρεάζει μόνο το id_token.
+
+:: Όρια ρυθμού
+
+::table
+| Τελικό σημείο | Όριο (ανά IP που αιτείται) |
+| --- | --- |
+| {code}/oauth/token{/code} | 30 / λεπτό |
+| {code}/api/userinfo{/code} | 60 / λεπτό |
+| {code}/api/token-info{/code} | 30 / λεπτό |
+::end
+
+Πάνω από το όριο επιστρέφει 429, με κεφαλίδα {code}Retry-After{/code} στην απάντηση. {b}Σε κλήσεις μεταξύ διακομιστών μην ανταλλάσσεις token ανά χρήστη{/b}· βάλε το access_token στη μνήμη μέχρι τη λήξη του.
+
+:: Σφάλματα
+
+Ενιαία μορφή:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | Συχνές αιτίες |
+| --- | --- |
+| {code}invalid_client{/code} | Λάθος client_id / secret, ή λάθος μέθοδος πιστοποίησης |
+| {code}invalid_grant{/code} | Ο κωδικός έληξε, χρησιμοποιήθηκε, ή το redirect_uri δεν ταιριάζει |
+| {code}invalid_request{/code} | Λείπουν παράμετροι ή λάθος {code}response_type{/code} |
+| {code}invalid_scope{/code} | Ζητήθηκε scope που δεν ήταν σημειωμένο |
+| {code}rate_limited{/code} | Ενεργοποιήθηκε το όριο ρυθμού |
+::end
+
+Η αναντιστοιχία {code}redirect_uri{/code} είναι η συχνότερη κατηγορία. Κατά τον έλεγχο, τύπωσε και τις δύο διευθύνσεις και σύγκρινέ τις χαρακτήρα προς χαρακτήρα· πρόσεξε την κάθετο στο τέλος, το http/https και τον αριθμό θύρας.
+
+:: Δοκιμή
+
+Χωρίς πραγματικό λογαριασμό μπορείς να ελέγξεις το μεγαλύτερο μέρος:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+Αν η δομή είναι σωστή και το {code}kid{/code} ταιριάζει με το δημόσιο κλειδί, η αλυσίδα υπογραφής είναι έγκυρη. Μια πραγματική σύνδεση εξακολουθεί να απαιτεί την έγκριση του χρήστη στην εξουσιοδότηση (πιθανώς συν επαλήθευση δύο βημάτων).
+
+:: Παγίδες
+
+::* {b}Το αντίστροφο proxy επιτρέπει μόνο το {code}/oauth/*{/code}{/b}: το έγγραφο ανακάλυψης δίνει 404.
+::* {b}Το Cloudflare έχει στη μνήμη το {code}/.well-known/*{/code}{/b}: μετά την αλλαγή κλειδιού οι συνδεδεμένοι φορείς παίρνουν ακόμα το παλιό. Δώσε σε αυτή τη διαδρομή μικρή μνήμη.
+::* {b}Το {code}iss{/code} και το {code}base_url{/code} δεν συμφωνούν{/b}: άλλαξε το domain αλλά όχι το {code}base_url{/code}, οπότε η επαλήθευση {code}iss{/code} όλων των συνδεδεμένων φορέων αποτυγχάνει.
+::* {b}Δικαιώματα αρχείου ιδιωτικού κλειδιού{/b}: το {code}data/oidc-key.json{/code} πρέπει να είναι 0600 και ιδιοκτήτης το {code}www{/code}.
+::* {b}Μία κάθετος παραπάνω στο {code}redirect_uri{/code}{/b}: η ανταλλαγή του κωδικού εξουσιοδότησης με token αποτυγχάνει αμέσως με {code}invalid_grant{/code}.
+
+:: Λίστα ελέγχου
+
+::* [ ] Το έγγραφο ανακάλυψης επιστρέφει 200 και το {code}issuer{/code} είναι η σωστή διεύθυνση
+::* [ ] Το {code}jwks.json{/code} έχει {code}kid{/code}
+::* [ ] Το nginx επιτρέπει το {code}/.well-known/{/code}
+::* [ ] Το {code}data/oidc-key.json{/code} είναι στα αντίγραφα ασφαλείας
+::* [ ] Το {code}state{/code} επαληθεύτηκε
+::* [ ] Επαληθεύτηκε η υπογραφή και τα {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code}
+::* [ ] Το {code}sub{/code} χρησιμοποιείται ως πρωτεύον κλειδί χρήστη, όχι το email
+::* [ ] Το {code}refresh_token{/code} αποθηκεύεται και αντιμετωπίζεται το «παλιό ακυρώθηκε»
+::* [ ] Τα token μένουν στη μνήμη μέχρι τη λήξη, δεν ανταλλάσσονται σε κάθε αίτημα

@@ -1,0 +1,105 @@
+<h1>Η διαδρομή ενός αιτήματος</h1>
+
+Από τη στιγμή που ο επισκέπτης κάνει κλικ σε έναν σύνδεσμο μέχρι να λάβει το HTML ο browser, μεσολαβούν περίπου δώδεκα σταθερά βήματα. Όταν ψάχνετε «γιατί αυτό δεν ισχύει εδώ» ή «γιατί με έστειλε σε άλλη σελίδα», το να τα διατρέξετε με τη σειρά είναι πιο γρήγορο από το να σκορπάτε {code}var_dump{/code} παντού.
+
+:: Τα στάδια
+
+::table
+| # | Πού | Τι γίνεται |
+| --- | --- | --- |
+| 1 | nginx | Τα στατικά αρχεία εξυπηρετούνται απευθείας· το {code}try_files{/code} δίνει τα υπόλοιπα αιτήματα στο {code}public/index.php{/code} |
+| 2 | {code}public/index.php{/code} | Ελέγχει αν ο ιστότοπος είναι εγκατεστημένος· αν δεν είναι, 302 στο {code}/nomen-install/{/code} |
+| 3 | Ίδιο με παραπάνω | Φορτώνει το {code}src/I18n.php{/code}· το καθολικό {code}t(){/code} ορίζεται εδώ |
+| 4 | Ίδιο με παραπάνω | Εξάγει τις κεφαλίδες ασφαλείας της απόκρισης (nosniff / DENY / Referrer-Policy / CSP frame-ancestors) |
+| 5 | {code}Session::start(){/code} | Διαβάζει τα cookies, επαναφέρει τη συνεδρία και αποφασίζει αν θα την ανανεώσει βάσει των {code}login_ttl{/code} / {code}login_max_ttl{/code} |
+| 6 | {code}I18n::init(){/code} | Καθορίζει τη γλώσσα: {code}?lang{/code} > προτίμηση λογαριασμού > cookie > browser > προεπιλογή ιστότοπου |
+| 7 | {code}Plugins::boot(){/code} | Διαβάζει το {code}config/plugins.php{/code}, επικυρώνει το {code}requires{/code}, καταχωρεί autoload / hooks / ειδικές σελίδες / σελίδες διαχείρισης / σημεία προσάρτησης και καλεί το {code}boot{/code} κάθε plugin |
+| 8 | {code}Nav::add(){/code} του πυρήνα κ.λπ. | Καταχωρεί την πλοήγηση του πυρήνα και τα μενού διαχείρισης |
+| 9 | Οι δύο πύλες | Μη επαληθευμένο email → {code}/activate{/code}· λειτουργία ανάκτησης → {code}/recovery/secure{/code} |
+| 10 | {code}new Router(){/code} | Οι διαδρομές των plugins φορτώνονται πρώτα, μετά αυτές του πυρήνα (κερδίζουν οι ομώνυμες του πυρήνα)· οι διαδρομές των σελίδων διαχείρισης των plugins έρχονται πριν από εκείνες του πυρήνα |
+| 11 | {code}Router::dispatch(){/code} | Ακριβής αντιστοίχιση → αντιστοίχιση με παραμέτρους → 404 αν καμία δεν ταιριάζει |
+| 12 | Controller | Ρωτά τη βάση δεδομένων, ελέγχει το CSRF και προετοιμάζει τα δεδομένα |
+| 13 | {code}Response::view(){/code} | Το {code}Skins::template(){/code} βρίσκει πρότυπο → το εμφανίζει στο {code}$content{/code} → το {code}Skins::layoutFile(){/code} βρίσκει διάταξη → εξάγει |
+| 14 | {code}Url::filterHtml(){/code} | Ξαναγράφει τους εσωτερικούς συνδέσμους στη λειτουργία χωρίς όμορφα URLs και μετά τα παραδίδει στον browser |
+::end
+
+:: Οι δύο πύλες (βήμα 9)
+
+Και τα δύο εκτελούνται {b}πριν{/b} από τη δρομολόγηση, οπότε και οι σελίδες των plugins είναι υπό τη δικαιοδοσία τους.
+
+{b}Η πύλη επαλήθευσης email{/b}: ένας λογαριασμός που έχει συνδεθεί αλλά δεν έχει επαληθεύσει ούτε μία διεύθυνση παραλαβής λαμβάνει 302 στο {code}/activate{/code}, εκτός από τις σελίδες που ανήκουν στην ίδια τη ροή ενεργοποίησης. Η λίστα επιτρεπόμενων είναι {code}/activate*{/code}, {code}/logout{/code}, {code}/settings/emails/verify*{/code}.
+
+Δύο εξαιρέσεις δεν μπλοκάρονται:
+
+::* {code}/nomen-api*{/code}: το API του ιστότοπου αποφασίζει μόνο του για τα δικαιώματα βάσει token· αν ανακατευθυνθεί στη σελίδα ενεργοποίησης, δεν θα ήταν πλέον προσβάσιμο προγραμματιστικά.
+::* {code}/.well-known/openid-configuration{/code} και {code}/oidc/*{/code}: το έγγραφο ανακάλυψης και τα δημόσια κλειδιά του OIDC πρέπει να είναι προσβάσιμα ανώνυμα.
+
+{b}Η πύλη λειτουργίας ανάκτησης{/b}: μόλις ένας λογαριασμός μπει στη ροή ασφαλούς ανάκτησης, όλα τα {b}GET τύπου σελίδας{/b} επιστρέφουν στο {code}/recovery/secure{/code}· περνούν μόνο τα {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code}, {code}/activate*{/code}, {code}/logout{/code} και {code}/captcha{/code}.
+
+POST / AJAX δεν μπλοκάρονται — οι ενέργειες ανάκτησης είναι οι ίδιες POST· αν μπλοκαριστούν, τα endpoints μένουν άχρηστα.
+
+Για να ελέγξετε μόνοι σας αυτές τις δύο καταστάσεις μέσα σε ένα plugin:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+}
+::end
+
+:: Σειρά των διαδρομών
+
+::code php
+$router = new Router();
+
+Plugins::applyRoutes($router);   // 插件路由
+Admin::applyRoutes($router);     // 插件后台页的数据接口
+$router->get('/plugin-assets/{slug}/{path:.*}', ...);
+// ... 核心路由
+::end
+
+Οι διαδρομές των plugins καταχωρούνται πρώτα, αλλά η μεταγενέστερη καταχώρηση του πυρήνα τις αντικαθιστά με {b}ακριβείς ομώνυμες διαδρομές{/b}. Άρα:
+
+::* Τα plugins δεν μπορούν να καλύψουν τις εισόδους του πυρήνα όπως τα {code}/login{/code} και {code}/oauth/*{/code} — είναι σκόπιμο·
+::* Αντίστροφα, ένα plugin μπορεί με μία πολύ ευρεία διαδρομή μπαλαντέρ να αρπάξει πολλές διευθύνσεις — μην το κάνετε αυτό.
+
+:: Εμφάνιση (render)
+
+{code}Response::view('login', $data, 'default'){/code}:
+
+::# {code}Skins::template('login'){/code}: τρέχον skin → προεπιλεγμένο skin → {code}templates/{/code} του πυρήνα.
+::# Μετά το {code}extract($data){/code}, το πρότυπο γίνεται {code}require{/code} και μπαίνει σε buffer στο {code}$content{/code}.
+::# {code}Skins::layoutFile('default'){/code}: τρέχον skin → {b}προεπιλεγμένο skin{/b} (δεν υπάρχει εφεδρικό από τον πυρήνα, άρα το skin πρέπει να περιέχει και τις τρεις διατάξεις).
+::# Η έξοδος της διάταξης από το buffer περνά ολόκληρη από το {code}Url::filterHtml(){/code} — ξαναγράφει τους εσωτερικούς συνδέσμους μόνο στη λειτουργία χωρίς όμορφα URLs.
+
+Το {code}Response::viewPartial(){/code} περνά από το πρώτο και το δεύτερο βήμα, δεν περιβάλλει διάταξη και επιστρέφει απευθείας ένα string. Τα plugins το χρησιμοποιούν για να συνθέτουν τα δικά τους τμήματα.
+
+:: Σε ποιο βήμα τρέχουν τα hooks
+
+::table
+| Hook | Πότε |
+| --- | --- |
+| {code}user.registered{/code} / {code}user.login.succeeded{/code} / {code}user.logout{/code} | Στον controller, γύρω από τις αλλαγές συνεδρίας |
+| {code}nav.items{/code} | Όταν η διάταξη καλεί το {code}Nav::items(){/code} |
+| {code}layout.head{/code} / {code}layout.body.start{/code} / {code}layout.body.end{/code} | Κατά την εμφάνιση της διάταξης (καλείται από το skin) |
+| {code}footer.links{/code} / {code}footer.html{/code} | Στο {code}Footer::render(){/code} |
+| {code}homepage.sections{/code} / {code}homepage.links{/code} | Στην εμφάνιση της αρχικής σελίδας |
+| {code}admin.*{/code} | Πριν επιστρέψει δεδομένα το {code}/api/admin/*{/code} |
+| {code}meta.tags{/code} | Αφού συναρμολογηθούν τα meta στο head |
+::end
+
+Η πλήρης λίστα βρίσκεται στο {link:../hooks/index.md|Αναφορά hooks}.
+
+:: Η σειρά για αποσφαλμάτωση
+
+Όταν κάτι πάει στραβά, εντοπίστε πρώτα το βήμα:
+
+::table
+| Σύμπτωμα | Περίπου ποιο βήμα |
+| --- | --- |
+| Συνεχές 302 στο {code}/activate{/code} | Βήμα 9, η πύλη email |
+| Συνεχές 302 στο {code}/recovery/secure{/code} | Βήμα 9, λειτουργία ανάκτησης |
+| 404 αλλά η διεύθυνση είναι σωστή | Το βήμα 11 δεν ταίριαξε (διαδρομή plugin μη καταχωρημένη; όμορφα URLs μη ρυθμισμένα;) |
+| 500 και η σελίδα έχει μόνο απλό κείμενο | Εφεδρικό του {code}ErrorPage{/code}· δείτε το αρχείο καταγραφής σφαλμάτων |
+| Τα στυλ δεν φορτώνονται | Βήμα 1 (το nginx αναχαίτισε το {code}/plugin-assets/{/code}) ή βήμα 13 (πόροι μη καταχωρημένοι) |
+| Όλοι οι εσωτερικοί σύνδεσμοι έγιναν {code}?page={/code} | Η λειτουργία χωρίς όμορφα URLs είναι ενεργή· είναι φυσιολογικό |
+::end

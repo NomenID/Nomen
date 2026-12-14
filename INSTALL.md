@@ -1,25 +1,25 @@
-<h1>安装</h1>
+<h1>Installation</h1>
 
-Nomen 最后只需要一份配置文件：`config/installed.php`。里面有数据库密码和 pepper，**不要提交、不要外传**。
+Nomen only needs one configuration file in the end: `config/installed.php`. It contains the database password and the pepper, **don't commit it and don't share it**.
 
-装法有两种，结果一样：网页向导（推荐）和命令行。
+There are two ways to install, with the same result: the web installation wizard (recommended) and the command line.
 
-## 先确认 web root 是 `public/`
+## Make sure the web root is `public/`
 
-入口在 `public/index.php`，nginx / Apache 的 root 必须指到 `public/`。
+The entry point is `public/index.php`; the nginx / Apache root must point to `public/`.
 
-指到项目根的话，你会看到根目录那个 `index.html`——它在提醒你改这里，不是一个正常页面。
+If it points to the project root, you'll see the `index.html` at the root — it's there to remind you to change this, not a normal page.
 
-root 改到 `public/` 之后这个文件就打不开了，可以删掉。删的是项目根目录那个 `index.html`，`public/` 里的文件别动。
+Once the root points to `public/`, that file can no longer be opened and can be deleted. Delete the `index.html` at the project root; don't touch the files inside `public/`.
 
-## 伪静态（装之前先测）
+## URL rewriting (test before installing)
 
-安装页第 1 步会自动检测。也可以直接访问 `/__rewrite_probe`：
+Step 1 of the installation page checks automatically. You can also visit `/__rewrite_probe` directly:
 
-- 返回 `ok` → 伪静态没问题
-- 返回 404 → 没配，除首页外的地址（`/login`、`/special/version`）都会 404
+- Returns `ok` → URL rewriting works
+- Returns 404 → not configured; every address except the home page (`/login`, `/special/version`) will 404
 
-nginx：
+nginx:
 
 ```nginx
 location / {
@@ -27,65 +27,65 @@ location / {
 }
 ```
 
-Apache：`public/.htaccess` 已经带了规则，确认 `mod_rewrite` 开了、站点允许 `AllowOverride All`。
+Apache: `public/.htaccess` already carries the rules; make sure `mod_rewrite` is enabled and the site allows `AllowOverride All`.
 
-装完打开 `/login` 是 404 或者直接报错，先回来看这里，不用怀疑程序。
+If `/login` returns 404 or errors right after installing, come back here first — don't suspect the program.
 
-### 加不了伪静态也能用
+### Works without URL rewriting
 
-虚拟主机不让改配置时，安装向导里不加伪静态也能装完：站点改用查询串地址 （`index.php?page=login`、`index.php?page=admin`），功能一样，只是地址长一点。
+When the virtual host won't let you change the configuration, you can still finish installing without URL rewriting: the site switches to query-string addresses (`index.php?page=login`, `index.php?page=admin`) — same functionality, just longer addresses.
 
-开关在 `config/installed.php` 的 `app.pretty_urls`：`false` 表示查询串模式，`true` 表示短地址。 **没写这一项时按短地址处理**，所以老站升级不会因为少了这个键就整站换地址。 以后配好伪静态，把这一项改成 `true` 即可。
+The switch is `app.pretty_urls` in `config/installed.php`: `false` means query-string mode, `true` means short addresses. **If this key is absent, short addresses are assumed**, so an old site won't change every address on upgrade just because the key is missing. Once URL rewriting is set up, change this to `true`.
 
-注意：OAuth 应用登记的授权地址要跟着变，查询串模式下是 `https://你的域名/index.php?page=oauth/authorize`（回调地址不变）。
+Note: the authorize URLs registered for OAuth apps must change accordingly; in query-string mode they are `https://your-domain/index.php?page=oauth/authorize` (the callback URL stays the same).
 
-## 方式一：网页向导
+## Method one: web installation wizard
 
-1. 把代码放到站点目录（发布 zip 解压即可，`vendor/` 和前端产物都在里面）
-1. 浏览器打开站点，没装过会自动跳到 `/nomen-install/`
-1. 七步：环境检查 → 数据库 → 站点 → 管理员 → 扩展 → 邮件（先问要不要现在配）→ 确认 站点一步可以填自己的图标 URL，留空就用 Nomen 图标；装完也能改 `config/installed.php` 的 `app.logo`
-1. 装完按页面提示收尾：
-  - PHP 能写 `config/` 时，页面会显示「进入网站」和「用管理员账号登录」两个按钮，`installed.php` 已经自己生成好了
-  - 不能写时，页面会给一份内容，下载成 `installed.php` 传到 `config/`
-  - **把 `public/nomen-install/` 删掉或改名**——留着等于把安装页开放给所有人
-1. 之后从站点首页或 `/login` 都能进，管理员账号就是向导里填的那个
+1. Put the code in the site directory (just unpack the release zip; `vendor/` and the frontend build are included)
+1. Open the site in a browser; if it isn't installed, it redirects to `/nomen-install/` automatically
+1. Seven steps: environment check → database → site → administrator → extensions → email (asks whether to configure it now) → confirmation In the site step you can fill in your own icon URL; leave it empty to use the Nomen icon. You can also change `app.logo` in `config/installed.php` after installing
+1. Finish up as the page instructs after installing:
+  - When PHP can write to `config/`, the page shows two buttons, "Enter site" and "Log in with the administrator account", and `installed.php` has already been generated
+  - When it can't write, the page shows the content; download it as `installed.php` and upload it to `config/`
+  - **Delete or rename `public/nomen-install/`** — leaving it means the installation page is open to everyone
+1. From then on you can enter via the site home page or `/login`; the administrator account is the one you filled in during the wizard
 
-## 方式二：命令行
+## Method two: command line
 
 ```bash
 php bin/nomen install
 ```
 
-会依次问数据库、站点信息、要启用的扩展、管理员账号，然后建库、导表、建管理员、写 `config/installed.php` 和 `config/plugins.php`。
+It asks for the database, site information, extensions to enable and the administrator account in turn, then creates the database, imports the schema, creates the administrator and writes `config/installed.php` and `config/plugins.php`.
 
-已经装过会拒绝，确实要重装加 `--force`。用 root 跑的时候配置文件会自动改成目录属主，免得 PHP-FPM 读不到。
+It refuses when already installed; add `--force` to really reinstall. When run as root, the configuration file is chowned to the directory owner automatically, so PHP-FPM doesn't fail to read it.
 
-## 数据库怎么准备
+## Preparing the database
 
-支持 MySQL 8、MariaDB 10.6+ 和 SQLite 3.35+，装的时候选一种。
+MySQL 8, MariaDB 10.6+ and SQLite 3.35+ are supported; pick one when installing.
 
 ### SQLite
 
-不用建库、不用账号，填一个文件路径就行（默认 `database/nomen.sqlite`，相对路径按项目根算）。目录得让 PHP 能写，安装器会自己建文件。并发写入靠 WAL + `busy_timeout`，小站够用；站点被多个应用共用、写入频繁时用 MySQL / MariaDB 更稳。
+No database or account to create; just give a file path (default `database/nomen.sqlite`, relative paths are resolved from the project root). The directory must be writable by PHP; the installer creates the file itself. Concurrent writes rely on WAL + `busy_timeout`, which is enough for small sites; when the site is shared by several applications or written to frequently, MySQL / MariaDB is more stable.
 
 ### MySQL / MariaDB
 
-安装器会尽量自己建库，但面板建的数据库账号通常没有建库权限，先建好更省事。宝塔面板：数据库 → 添加数据库，字符集选 `utf8mb4`。
+The installer tries to create the database itself, but the database accounts created by control panels usually have no CREATE DATABASE privilege, so creating it first saves trouble. 宝塔 (BT) panel: Databases → Add database, pick `utf8mb4` as the charset.
 
-或者自己来：
+Or do it yourself:
 
 ```sql
 CREATE DATABASE `nomen` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'nomen'@'localhost' IDENTIFIED BY '换成随机密码';
+CREATE USER 'nomen'@'localhost' IDENTIFIED BY 'replace-with-a-random-password';
 GRANT ALL PRIVILEGES ON `nomen`.* TO 'nomen'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-表结构不用手动导，安装器会跑对应方言的 schema（`database/schema.sql` 或 `database/schema.sqlite.sql`，各 30 张表）。
+No need to import the schema by hand; the installer runs the schema for the chosen dialect (`database/schema.sql` or `database/schema.sqlite.sql`, 30 tables each).
 
-## 前端
+## Frontend
 
-发布 zip 里已经带好 `public/assets/dist/`，跳过这步。从源码部署才需要：
+The release zip already contains `public/assets/dist/`; skip this step. Only needed when deploying from source:
 
 ```bash
 cd frontend
@@ -95,7 +95,7 @@ npm run build
 
 ## nginx
 
-样例在 `config/nginx.conf`。关键两行：
+A sample is in `config/nginx.conf`. The key lines:
 
 ```nginx
 root /path/to/nomen/public;
@@ -113,166 +113,166 @@ location ^~ /.well-known/ {
 }
 ```
 
-宝塔用户：站点设置 → 伪静态，把这行填进去。**少了 `try_files` 就只有首页能开，`/login` 这些全是 404。**
+宝塔 (BT) panel users: Site settings → Rewrite, paste this line in. **Without the `try_files` rule only the home page opens; everything else like `/login` is 404.**
 
-`/plugin-assets/` 那段是给插件静态资源用的：很多面板默认 vhost 带 `location ~ .*\.(js|css)?$` 这种按后缀拦截的块，会抢在 PHP 前面去磁盘找 `/plugin-assets/**.css`，找不到就 404，插件的样式和脚本 全部失效（页面能开但样式崩）。`^~` 前缀匹配优先于正则，保证这段路径一定进 PHP。 没装带静态块的 vhost 就不加，也无副作用。
+The `/plugin-assets/` block is for plugin static assets: many panels' default vhost includes a `location ~ .*\.(js|css)?$` block that intercepts by extension and looks for `/plugin-assets/**.css` on disk ahead of PHP; when it can't find it, it returns 404 and the plugin's styles and scripts all fail (the page opens but the styling breaks). The `^~` prefix match takes priority over regex, so this path always reaches PHP. If your vhost has no such static block, omitting it causes no side effects.
 
-## 邮件
+## Email
 
-验证码、恢复链接、通知都走 SMTP。装完在 `config/installed.php` 的 `smtp` 段里填，或者用 `.env` 覆盖（见下面）。
+Verification codes, recovery links and notifications all go through SMTP. Fill in the `smtp` section of `config/installed.php` after installing, or override it with `.env` (see below).
 
-通知邮件是排队发的（`notifications.email_sent_at`），要有个常驻进程消费：
+Notification emails are sent from a queue (`notifications.email_sent_at`); a long-running process has to consume it:
 
 ```bash
 php scripts/mail-drain.php
 ```
 
-用 systemd 或 cron 拉起，同时只能有一个实例（脚本自己用 `scripts/mail-drain.lock` 加锁）。
+Bring it up with systemd or cron; only one instance may run at a time (the script locks itself with `scripts/mail-drain.lock`).
 
-## 定时任务
+## Scheduled tasks
 
-插件有周期性的活（Pages 的 sitemap 预生成这类），由一条 cron 统一驱动：
+Plugins have periodic work (like Pages' sitemap pre-generation), driven by one cron entry:
 
 ```bash
 * * * * * php /path/to/site/bin/nomen schedule run >/dev/null 2>&1
 ```
 
-不配也能用，只是任务要在后台手动触发；配完在后台「设置 → 定时任务」能看到心跳。细节见 `docs/ops/schedule.md`。
+It works without this — tasks just have to be triggered manually in the admin area; once configured, you can see the heartbeat in the admin area under "Settings → Scheduled tasks". Details in `docs/ops/schedule.md`.
 
-## 可选：GeoIP
+## Optional: GeoIP
 
-注册页按 IP 预填国家、活动日志显示地点，靠 `plugins/geoip`。
+The registration page pre-fills the country from the IP and the activity log shows locations, via `plugins/geoip`.
 
 ```bash
 composer require geoip2/geoip2
 ```
 
-再去 MaxMind 下载 GeoLite2-City 放到 `data/GeoLite2-City.mmdb`（要同意它的条款，文件不进仓库）。管理员打开 `/special/geoip` 能看状态。
+Then download GeoLite2-City from MaxMind and put it at `data/GeoLite2-City.mmdb` (you must agree to its terms; the file doesn't go into the repo). Administrators can check the status at `/special/geoip`.
 
-## 插件与后台
+## Plugins and the admin area
 
-安装向导的「扩展」一步可以勾选要启用的扩展，默认是 `open-platform`（开发者门户）和 `pages`（站内文档）。`geoip` 按需勾。装完还能直接改 `config/plugins.php`。
+In the "Extensions" step of the installation wizard you can tick the extensions to enable; the defaults are `open-platform` (developer portal) and `pages` (site docs). Tick `geoip` as needed. You can also edit `config/plugins.php` directly after installing.
 
-- `php bin/nomen plugins list`：看插件状态和插件注册的命令。
-- `php bin/nomen plugins migrate`：跑插件自己的 `database/migrations`。
-- `php bin/nomen plugins pages:sync`：把 Pages 插件 `content/` 里新增的文档补进库，不覆盖已经改过的页面。
+- `php bin/nomen plugins list`: see plugin status and the commands plugins register.
+- `php bin/nomen plugins migrate`: run a plugin's own `database/migrations`.
+- `php bin/nomen plugins pages:sync`: add documents newly placed in the Pages plugin's `content/` to the database, without overwriting pages already edited.
 
-管理后台的「应用」页可以不依赖开放平台直接建 OAuth 应用；「接入点」页列出协议端点和插件挂载点，Pages 的 `/w`、开放平台的 `/open` 都能在那里看到，能改路径的还能直接改。
+The "Apps" page in the admin area can create OAuth apps without depending on the open platform; the "Endpoints" page lists protocol endpoints and plugin mount points — Pages' `/w` and the open platform's `/open` are visible there, and the paths that can be changed can be changed directly.
 
-## 配置覆盖（`.env`）
+## Configuration overrides (`.env`)
 
-`config/installed.php` 是主配置；想临时覆盖某一项，可以在项目根放一份 `.env`（格式 `KEY=value`），优先级高于 `installed.php`。常用的键：`APP_URL`、`BRAND_NAME`、`BRAND_LOGO`、`BRAND_COPYRIGHT`、`BRAND_PRIVACY_URL`、`BRAND_TERMS_URL`、`BRAND_DEVELOPER_GUIDELINES_URL`、`BRAND_SUPPORT_NAME`、`DB_*`、`SMTP_*`、`SUPPORT_EMAIL`、`ADMIN_NOTIFY_EMAIL`、`DEFAULT_SKIN`、`APP_LANGUAGE`、`FEATURE_*`。切数据库用 `DB_DRIVER=mysql|mariadb|sqlite`，SQLite 另给 `DB_PATH`。
+`config/installed.php` is the main configuration; to temporarily override a single item, put a `.env` in the project root (format `KEY=value`), which takes priority over `installed.php`. Common keys: `APP_URL`, `BRAND_NAME`, `BRAND_LOGO`, `BRAND_COPYRIGHT`, `BRAND_PRIVACY_URL`, `BRAND_TERMS_URL`, `BRAND_DEVELOPER_GUIDELINES_URL`, `BRAND_SUPPORT_NAME`, `DB_*`, `SMTP_*`, `SUPPORT_EMAIL`, `ADMIN_NOTIFY_EMAIL`, `DEFAULT_SKIN`, `APP_LANGUAGE`, `FEATURE_*`. To switch databases use `DB_DRIVER=mysql|mariadb|sqlite`; SQLite additionally takes `DB_PATH`.
 
-`APP_DEBUG=1` 开调试模式：报错页会显示异常类型、信息和调用栈。**只在本机排查问题时开**，公开站点开着会把路径等内部信息露给访客。平时报错页只显示一句通用提示和一个错误编号，管理员拿编号去 PHP 错误日志里搜就能找到完整原因。
+`APP_DEBUG=1` turns on debug mode: error pages show the exception type, message and call stack. **Only enable it while troubleshooting locally**; on a public site it exposes internal information like paths to visitors. Normally the error page only shows a generic message and an error code, which the administrator can search for in the PHP error log to find the full cause.
 
-## 语言
+## Language
 
-- 网页向导的「站点」一步可以选**默认语言**（浏览器语言匹配不上时用的那个）和**是否允许用户自己切换**；命令行安装器同样会问。
-- 两项都写进 `config/installed.php` 的 `app.language_default` / `app.language_allow_switch`，手改这两个键也一样。`language_allow_switch` 关掉后全站固定默认语言：语言选择器、`?lang=`、账号里的语言偏好全部停用。
-- 装完的站点想换默认语言，改 `installed.php` 里这两个键即可，不用重装。
+- In the "Site" step of the web wizard you can pick the **default language** (the one used when no browser language matches) and **whether users may switch on their own**; the CLI installer asks the same.
+- Both are written to `app.language_default` / `app.language_allow_switch` in `config/installed.php`; editing these two keys by hand works the same. With `language_allow_switch` off, the whole site is locked to the default language: the language selector, `?lang=` and the language preference in accounts are all disabled.
+- To change an installed site's default language, edit these two keys in `installed.php` — no reinstall needed.
 
-## 可选功能
+## Optional features
 
-下面两项**默认关闭**，安装向导的「扩展」一步可以勾选；装完也能改 `config/installed.php` 的 `app.features`：
+Both of the following are **off by default**; tick them in the "Extensions" step of the installation wizard. You can also edit `app.features` in `config/installed.php` after installing:
 
 ```php
 'app' => [
     // ...
     'features' => [
-        'guardians' => true,   // 家庭与未成年监护：家长同意、家长邮箱、家庭页
-        'country'   => true,   // 注册时填写国家 / 地区（含按 IP 预填）
+        'guardians' => true,   // family and minors guardianship: parental consent, parent email, family page
+        'country'   => true,   // country / region at registration (including pre-fill from IP)
     ],
 ],
 ```
 
-也可以用环境变量覆盖：`FEATURE_GUARDIANS=1`、`FEATURE_COUNTRY=1`（`0` 为关闭）。
+You can also override with environment variables: `FEATURE_GUARDIANS=1`, `FEATURE_COUNTRY=1` (`0` disables).
 
-- 关掉 `guardians`：注册不按年龄要求家长邮箱，激活就是普通邮箱验证，`/family` 和家庭相关入口不出现；登录、恢复、后台统计里的家庭分支也一并停用。
-- 关掉 `country`：注册流程不再有国家 / 地区这一步，资料里也不显示这一项。`guardians` 还开着时按平台默认同意年龄（16 岁）判断。
-- 已装好的站点升级后两项都是关的。要让老用户继续用家庭功能，记得在 `installed.php` 里把 `guardians` 打开。
+- With `guardians` off: registration no longer requires a parent email by age, activation is plain email verification, `/family` and family-related entries don't appear; the family branches in login, recovery and admin stats are disabled too.
+- With `country` off: the country / region step disappears from registration and the field isn't shown in profiles. While `guardians` is still on, the platform default consent age (16) applies.
+- Installed sites are off for both after upgrading. To keep family features working for existing users, remember to turn `guardians` on in `installed.php`.
 
-GeoIP（按 IP 查地点）本来就是一个插件，不需要就在 `config/plugins.php` 里把 `geoip` 去掉。
+GeoIP (looking up locations by IP) is already a plugin; if you don't need it, remove `geoip` from `config/plugins.php`.
 
-## 升级
+## Upgrading
 
-### 升级前备份
+### Backup before upgrading
 
-升级只覆盖程序文件，不碰运行期数据，但备份还是先做一份。在站点根目录执行：
+Upgrades only overwrite program files and don't touch runtime data, but make a backup anyway. Run this in the site root:
 
 ```bash
 tar czf /tmp/nomen-backup-$(date +%F).tar.gz --ignore-failed-read \
   config data database public/assets/avatars public/assets/recovery public/assets/develops \
   skins plugins
-mysqldump -u <数据库用户> -p <数据库名> > /tmp/nomen-backup-$(date +%F).sql
+mysqldump -u <database-user> -p <database-name> > /tmp/nomen-backup-$(date +%F).sql
 ```
 
-- `config/`：`installed.php` 是站点配置和密钥，`brand.php`、`plugins.php`、`skins.php`、`plugins/*.json` 是站点定制。
-- `data/`：上传的文件、GeoIP 数据。`database/` 只在用 SQLite 时有用，库文件默认是 `database/nomen.sqlite`。
-- `public/assets/{avatars,recovery,develops}/`：头像、恢复工单附件、站点和应用图标。这三个目录不在发布包里，被 `rsync --delete` 带上就会整个删掉，删了找不回来。
-- 装了非随包的插件或皮肤，`plugins/`、`skins/` 要一起打进去。
+- `config/`: `installed.php` is the site configuration and secrets; `brand.php`, `plugins.php`, `skins.php`, `plugins/*.json` are site customizations.
+- `data/`: uploaded files, GeoIP data. `database/` only matters when using SQLite; the database file defaults to `database/nomen.sqlite`.
+- `public/assets/{avatars,recovery,develops}/`: avatars, recovery request attachments, site and app icons. These three directories aren't in the release package; if `rsync --delete` covers them they get wiped entirely, and wiped files can't be recovered.
+- If you installed plugins or skins that don't ship with the package, `plugins/` and `skins/` must be included too.
 
-备份文件放在 web root 之外（`/tmp` 或专门的备份目录）。放在 `public/` 下等于对外公开。
+Keep backups outside the web root (`/tmp` or a dedicated backup directory). Putting them under `public/` is the same as publishing them.
 
-### 用 `bin/nomen deploy`（1.9.1 起推荐）
+### Upgrading with `bin/nomen deploy` (recommended since 1.9.1)
 
-1.9.1 起可以直接用命令装本地包，规则和自动更新是同一套：
+Since 1.9.1 you can install a local package directly with the command; it uses the same rules as the automatic updater:
 
 ```bash
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行，自动备份并跑迁移
+php bin/nomen deploy /tmp/nomen-<version>.zip --dry-run   # first see: what gets overwritten, skipped, deleted
+php bin/nomen deploy /tmp/nomen-<version>.zip             # run after confirming; backs up automatically and runs migrations
 ```
 
-`--dry-run` 打印的「跳过」列表就是站点自己的东西：`config/installed.php`、`.env`、`data/`、上传目录、 `config/plugins.php`、`config/skins.php` 这些都不会被碰。加 `--sha256=<值>` 可以顺带校验包来源。
+The "skipped" list printed by `--dry-run` is your site's own stuff: `config/installed.php`, `.env`, `data/`, the upload directories, `config/plugins.php`, `config/skins.php` and so on are never touched. Add `--sha256=<value>` to also verify the package's origin.
 
-下面的手工覆盖流程适用于更老的版本，或者需要自己控制文件的时候。
+The manual overwrite flow below applies to older versions, or when you need to control the files yourself.
 
-### 覆盖文件
+### Overwriting files
 
-下面这几个不会随升级包走，覆盖时别动：
+The following don't travel with the upgrade package; don't touch them when overwriting:
 
 ```
-config/installed.php   站点配置和密钥，覆盖掉就得以这个为准
-.env                   本地覆盖（没改过就不用管）
-data/                  上传的文件、GeoIP 数据
-public/assets/avatars/ 头像
-public/assets/recovery/ 恢复工单里的截图
-public/assets/develops/ 站点图标、应用图标、第三方登录图标
+config/installed.php    site configuration and secrets; if overwritten, this file is authoritative
+.env                    local overrides (ignore if you haven't changed it)
+data/                   uploaded files, GeoIP data
+public/assets/avatars/  avatars
+public/assets/recovery/ screenshots in recovery requests
+public/assets/develops/ site icon, app icons, third-party login icons
 ```
 
-用 rsync 这类带删除的同步方式覆盖时，上面这些目录都要排除；装了自定义皮肤的话 `skins/` 和 `public/assets/skins/` 也一起排除。
+When overwriting with a sync method that deletes, like rsync, all of the above must be excluded; if you installed a custom skin, `skins/` and `public/assets/skins/` are excluded too.
 
-**下载 zip 的**：把新包里除上面几项以外的文件覆盖上去就行。**用 git 的**：`git pull`。然后跑：
+**If you downloaded the zip**: overwrite the new package's files except the ones above. **If you use git**: `git pull`. Then run:
 
 ```bash
-composer install --no-dev   # 依赖有变时
+composer install --no-dev   # when dependencies changed
 php bin/nomen upgrade
 ```
 
-`upgrade` 就是核心迁移 + 插件迁移两条命令一起跑，跑完把库里的版本号更新成当前程序版本。
+`upgrade` runs the core migrations and the plugin migrations together, then updates the version number in the database to the current program version.
 
-- `migrate` 只跑 `database/migrations/` 下没跑过的 SQL，记录在 `schema_migrations` 表； 插件自己的迁移在 `plugins/<slug>/database/migrations/`，记录在 `plugin_migrations`。
-- 方言专属的迁移按后缀区分：`.mysql.sql`、`.sqlite.sql`；不带后缀的 `.sql` 是通用写法。
-- 忘了跑升级时后台概览页会挂一条「数据库版本和程序不一致」，跑完自己消失。
+- `migrate` only runs the SQL under `database/migrations/` that hasn't run yet, recorded in the `schema_migrations` table; a plugin's own migrations live in `plugins/<slug>/database/migrations/`, recorded in `plugin_migrations`.
+- Dialect-specific migrations are distinguished by suffix: `.mysql.sql`, `.sqlite.sql`; a `.sql` without a suffix is dialect-neutral.
+- If you forget to run the upgrade, the admin overview page shows a notice that the database version doesn't match the program; it disappears by itself after running.
 
-已经发布的迁移文件不会再执行，重复跑 `upgrade` 是安全的。
+Already-released migration files never run again; re-running `upgrade` is safe.
 
-### 升级到 1.4.1
+### Upgrading to 1.4.1
 
-这个版本不需要手动改库，但**必须跑一次 `php bin/nomen upgrade`**（只覆盖文件不跑它，登录和日志会报错）：
+This version needs no manual database changes, but **you must run `php bin/nomen upgrade` once** (if you only overwrite files and skip it, login and logs will error):
 
-- 四张表会加对外编号列 `unid`：`users`、`activity_logs`、`account_recovery_requests`、`family_groups`， 老数据由 `upgrade` 自动补号。日志表大的站点这一步会慢一点（每批 500 行），别中途打断。
-- 后台地址从 `/admin/users/3` 这类自增号换成 `/admin/users/01M7…`，旧书签会回到后台首页。
-- 登录行为变了：默认登录保持 30 天（每次访问续期，最长 90 天），登录页的「记住我」换成 「这是公共设备」。升级前已经登录的会话会在浏览器关闭后失效，重新登录一次就会拿到新的 30 天会话。
-- `config/app.php` 里 `remember_me_ttl` 换成了 `login_ttl`（30 天）和 `login_max_ttl`（90 天）； 自己改过这份文件的，把这两行合并进去。
-- 回滚：旧版程序配新库（多出的 `unid` 列可空）能继续跑；但**新装站**的 schema 里 `unid` 是 `NOT NULL`，不要直接降级到 1.3.x，老代码不会写这个列。
+- Four tables get an external id column `unid`: `users`, `activity_logs`, `account_recovery_requests`, `family_groups`; old rows are numbered automatically by `upgrade`. Sites with large log tables will find this step a bit slow (500 rows per batch); don't interrupt it midway.
+- Admin URLs change from auto-increment ids like `/admin/users/3` to `/admin/users/01M7…`; old bookmarks land on the admin home page.
+- Login behavior changed: by default a login lasts 30 days (renewed on each visit, up to 90 days); the "remember me" on the login page is replaced by "This is a public device". Sessions logged in before the upgrade expire when the browser closes; log in once more and you get a fresh 30-day session.
+- `remember_me_ttl` in `config/app.php` was replaced by `login_ttl` (30 days) and `login_max_ttl` (90 days); if you edited that file yourself, merge these two lines in.
+- Rollback: old program versions with a new database (the extra `unid` column is nullable) keep running; but in the schema for **newly installed sites** `unid` is `NOT NULL` — don't downgrade straight to 1.3.x, old code doesn't write this column.
 
-## 排错
+## Troubleshooting
 
-| 现象 | 原因 |
+| Symptom | Cause |
 | --- | --- |
-| 首页只有一句「服务器内部错误，请稍后重试」 | 数据库连不上：看 `config/installed.php` 的 `db`，或者 `/www/wwwlogs/<域名>.error.log` |
-| 首页能开，其它路径全 404 | 伪静态没配：`/__rewrite_probe` 返回 404 就是它，加 `try_files` 或 .htaccess 规则 |
-| 页面能开但没样式 / 空白 | `public/assets/dist/` 没构建（发布 zip 里带了，源码部署要 `cd frontend && npm run build`） |
-| 一直跳安装页 | `config/installed.php` 不在，或 PHP 读不到它（权限） |
-| 收不到验证码 | SMTP 没填，或 `mail-drain.php` 没跑 |
-| SQLite 报 `database is locked` | 写入撞车：确认库文件目录可写、`database/nomen.sqlite-wal` 没被删；并发高就换 MySQL / MariaDB |
+| Home page only shows "Internal server error, please try again later" | Database unreachable: check `db` in `config/installed.php`, or `/www/wwwlogs/<domain>.error.log` |
+| Home page opens, every other path is 404 | URL rewriting not configured: `/__rewrite_probe` returning 404 is the tell; add the `try_files` or .htaccess rules |
+| Page opens but unstyled / blank | `public/assets/dist/` not built (the release zip includes it; source deploys need `cd frontend && npm run build`) |
+| Keeps redirecting to the installation page | `config/installed.php` missing, or PHP can't read it (permissions) |
+| No verification code arrives | SMTP not filled in, or `mail-drain.php` not running |
+| SQLite reports `database is locked` | Write collision: make sure the database file's directory is writable and `database/nomen.sqlite-wal` wasn't deleted; switch to MySQL / MariaDB under heavy concurrency |

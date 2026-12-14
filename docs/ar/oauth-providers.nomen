@@ -1,0 +1,90 @@
+<h1>تسجيل الدخول عبر أطراف خارجية</h1>
+
+يمكن للمستخدمين تسجيل الدخول عبر GitHub أو Google أو Microsoft أو CaelLabID أو أي مزوّد متوافق مع OAuth2 / OIDC.
+
+تُخزَّن المزوّدات في قاعدة البيانات {code}identity_providers{/code}؛ و{code}config/identity-providers.php{/code} مجرد «إعداد مسبق» عند الإنشاء.
+
+:: إنشاء مزوّد جديد
+
+لوحة الإدارة ← «طرق تسجيل الدخول» ← إضافة:
+
+::code json
+{
+  "slug": "github",
+  "name": "GitHub",
+  "type": "oauth2",
+  "authorize_url": "https://github.com/login/oauth/authorize",
+  "token_url": "https://github.com/login/oauth/access_token",
+  "userinfo_url": "https://api.github.com/user",
+  "emails_url": "https://api.github.com/user/emails",
+  "scopes": "read:user user:email",
+  "subject_field": "id",
+  "email_field": "email",
+  "name_field": "name",
+  "avatar_field": "avatar_url",
+  "email_verified_field": "",
+  "token_auth": "post"
+}
+::end
+
+معاني الحقول في {link:integrate/oauth-provider.md|دمج مزوّد هوية خارجي}.
+
+{b}عنوان إعادة التوجيه ثابت{/b}: {code}https://你的站点/auth/<slug>/callback{/code}، ويظهر في نموذج لوحة الإدارة مباشرة مع زر نسخ.
+يجب أن يتطابق حرفًا بحرف عند إدخاله في لوحة إدارة الطرف الآخر.
+
+:: تفاصيل البروتوكول
+
+::* نمط رمز التفويض، مع {code}state{/code} لمنع CSRF، و{b}PKCE S256{/b} (يُفعَّل إذا دعمه المزوّد).
+::* حد معدّل الطلبات حسب IP: {code}/auth/<slug>/redirect{/code} بمعدل 120 مرة في الدقيقة.
+::* {code}type{/code} يكون {code}oauth2{/code} أو {code}oidc{/code}؛ يستخدم {code}oidc{/code} مستند الاكتشاف للحصول على نقاط النهاية (إن وُجدت لدى المزوّد).
+::* {code}token_auth{/code} يكون {code}post{/code} أو {code}basic{/code}، ويحدد مكان وضع بيانات الاعتماد عند تبادل الرمز.
+
+:: قواعد ربط الحسابات
+
+::table
+| الحالة | السلوك |
+| --- | --- |
+| أرسل المزوّد بريدًا إلكترونيًا {b}موثَّقًا{/b} وكان هناك حساب بنفس البريد في الموقع | ربط تلقائي بهذا الحساب |
+| بريد غير موثَّق / لم يُقدَّم بريد | إنشاء حساب جديد (تضاف لاحقة تلقائيًا عند تعارض اسم المستخدم) |
+| تسجيل دخول متكرر لنفس الحساب الخارجي | استخدام الربط الموجود |
+::end
+
+{b}ترك {code}email_verified_field{/code} فارغًا يعني الثقة بالبريد الذي أرسله المزوّد{/b}. هذه مقايضة أمنية: عند تركه فارغًا، يمكن دمج بريد غير موثَّق في حساب موجود،
+وقد يسمح بانتحال الهوية. إذا وفّر المزوّد علامة تحقق، فيجب ملء هذا الحقل حتمًا.
+
+:: الإعدادات المسبقة
+
+::table
+| المعرّف | النوع | scope الافتراضي | ملاحظات |
+| --- | --- | --- | --- |
+| {code}github{/code} | oauth2 | {code}read:user user:email{/code} | قد يكون البريد فارغًا في بيانات المستخدم؛ يُستعلم بعدها عن {code}/user/emails{/code} |
+| {code}google{/code} | oidc | {code}openid profile email{/code} | يفحص {code}email_verified{/code} |
+| {code}microsoft{/code} | oidc | {code}openid profile email{/code} | يستخدم {code}sub{/code} كمعرّف، وليس {code}id{/code} |
+| {code}caellabid{/code} | oidc | {code}openid profile{/code} | {code}avatar{/code} مسار نسبي داخل الموقع؛ scope البريد الإلكتروني غير مفعّل افتراضيًا |
+::end
+
+:: العلاقة مع المفتاح العام لطرق تسجيل الدخول
+
+::* «تسجيل الدخول عبر أطراف خارجية» في صفحة «طرق تسجيل الدخول» بلوحة الإدارة هو {b}المفتاح العام{/b}؛ عند إيقافه، تعيد جميع {code}/auth/*{/code} خطأ 404.
+::* «التمكين» لمزوّد واحد يتحكم فقط في إظهار الزر وإمكانية بدء التفويض.
+::* عند إيقاف المفتاح العام، لا يعتبر فحص التوفر تسجيل الدخول عبر أطراف خارجية طريقة متاحة.
+
+:: استكشاف الأخطاء
+
+::table
+| العَرَض | السبب |
+| --- | --- |
+| 400 {code}invalid_client{/code} | client_id / secret خاطئان، أو {code}token_auth{/code} مكتوب خطأ |
+| صفحة إعادة التوجيه تعطي 500 | تعيين الحقول خاطئ أو فشل تبادل الرمز؛ راجع السجلات |
+| لم يُدمج في حساب موجود بعد تسجيل الدخول | بريد المزوّد غير موثَّق |
+| الزر لا يظهر | المزوّد غير مفعّل، أو المفتاح العام مطفأ |
+| إعادة توجيه مستمرة إلى صفحة تسجيل الدخول | {code}state{/code} غير متطابق (هل مُسحت الكوكيز؟ عبر نطاقات؟) |
+::end
+
+:: قائمة التحقق
+
+::* [ ] أدخل عنوان إعادة التوجيه حرفًا بحرف في لوحة إدارة الطرف الآخر
+::* [ ] {code}subject_field{/code} حقل مستقر
+::* [ ] ملأ {code}email_verified_field{/code} (إذا وفّره المزوّد)
+::* [ ] طلب البريد الإلكتروني في scope
+::* [ ] تسجيل دخول كامل مرة واحدة بحساب جديد

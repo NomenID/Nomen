@@ -1,0 +1,202 @@
+<h1>Επισκόπηση διαμόρφωσης</h1>
+
+Η διαμόρφωση έχει τρία επίπεδα, από την υψηλότερη προτεραιότητα προς τη χαμηλότερη:
+
+::code
+.env  →  config/installed.php  →  κυριολεκτικές τιμές στο config/*.php
+::end
+
+Αρχεία όπως το {code}config/app.php{/code} διαβάζουν πρώτα το {code}.env{/code}, μετά το {code}installed.php{/code}, και μόνο αν δεν υπάρχει κανένα χρησιμοποιούν τις προεπιλεγμένες τιμές που είναι γραμμένες στο αρχείο.
+Ό,τι αλλάζει η σελίδα «Ρυθμίσεις» στον πίνακα διαχείρισης αποθηκεύεται στον πίνακα {code}site_settings{/code} της βάσης δεδομένων, με {b}μεγαλύτερη{/b} προτεραιότητα από τα τρία επίπεδα παραπάνω (είναι παράκαμψη κατά τον χρόνο εκτέλεσης).
+
+:: Τι διαχειρίζεται το καθένα από τα τρία σημεία
+
+::table
+| Σημείο | Ποιος το αλλάζει | Πάει στο git |
+| --- | --- | --- |
+| {code}.env{/code} | λειτουργία (ops), χειροκίνητα | όχι (το αποκλείει το {code}.gitignore{/code}) |
+| {code}config/installed.php{/code} | το δημιουργεί ο εγκαταστάτης, μετά αλλαγές χειροκίνητα | όχι (εξαιρείται κατά την ανάπτυξη) |
+| {code}config/*.php{/code} | οι προγραμματιστές / ο διαχειριστής της ιστοσελίδας αλλάζουν τις προεπιλογές | ναι |
+| {code}config/autoupdate.php{/code} | ο διαχειριστής ρυθμίζει πηγή ενημερώσεων / αντίγραφα ασφαλείας / πρόγραμμα | το πρότυπο ναι· η έκδοση που άλλαξε ο ιστότοπος διατηρείται κατά την αναβάθμιση |
+| {code}config/passwords.php{/code} | αλγόριθμος κατακερματισμού κωδικών / παράμετροι / πολιτική αναβάθμισης | το πρότυπο ναι· η έκδοση που άλλαξε ο ιστότοπος διατηρείται κατά την αναβάθμιση |
+| «Ρυθμίσεις» στον πίνακα διαχείρισης | διαχειριστής ιστοτόπου | στη βάση δεδομένων |
+::end
+
+{b}Κατά την αναβάθμιση εξαιρέστε τα {code}config/installed.php{/code} και {code}.env{/code}{/b}, αλλιώς είναι σαν να κάνετε νέα εγκατάσταση· οι ιστότοποι που άλλαξαν το {code}config/autoupdate.php{/code} θα πρέπει
+να το εξαιρούν επίσης (η αυτόματη ενημέρωση δεν το αντικαθιστά από μόνη της).
+
+Προαιρετικά αρχεία διαμόρφωσης ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{b}όταν λείπουν χρησιμοποιούν τις ενσωματωμένες προεπιλογές{/b} χωρίς σφάλμα· το {code}config/app.php{/code} (συμπεριλαμβανομένης της σύνδεσης στη βάση) και το {code}installed.php{/code} παραμένουν υποχρεωτικά.
+
+:: Τοπικές αλλαγές του ιστοτόπου: {code}config/NomenModification.php{/code}
+
+Όταν δεν θέλετε να γράψετε πρόσθετο για μια μικρή αλλαγή, βάλτε τον κώδικα σε αυτό το αρχείο. Εκτελείται αφού φορτωθούν τα πρόσθετα και μπορεί να χρησιμοποιήσει
+{code}Nomen\Src\Hooks::add(){/code} και {code}Nomen\Src\Nav::add(){/code} απευθείας — τα hooks και η πλοήγηση δουλεύουν ακριβώς όπως στα πρόσθετα.
+Οι αναβαθμίσεις δεν το αντικαθιστούν (όπως και στα άλλα {code}config/*.php{/code} διατηρείται η έκδοση του ιστοτόπου).
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('oauth.scopes', static function (array $scopes): array {
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+});
+::end
+
+Τα στοιχεία πλοήγησης καταγράφονται πριν από την κεντρική πλοήγηση· όσα έχουν το ίδιο όνομα με στοιχεία του πυρήνα τα αναλαμβάνει ο πυρήνας. Για να αλλάξετε το κείμενο / την ορατότητα ενός στοιχείου της κεντρικής πλοήγησης, χρησιμοποιήστε
+το hook {code}nav.items{/code}. Το αρχείο αυτό εκτελείται νωρίς στο αίτημα· μην βάζετε σε αυτό εξόδους, βαριές εργασίες ή λογική που εξαρτάται από την κατάσταση σύνδεσης.
+
+:: .env
+
+::code env
+APP_URL=https://id.example.com
+APP_PEPPER=<64 τυχαίοι χαρακτήρες>
+APP_DEBUG=0
+APP_LANGUAGE=zh-hans
+
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=nomen
+DB_USER=nomen
+DB_PASS=<κωδικός πρόσβασης>
+# Για SQLite χρησιμοποιήστε αυτή τη γραμμή, με driver ίσο με sqlite
+# DB_PATH=database/nomen.sqlite
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=
+
+BRAND_NAME=Example
+BRAND_LOGO=/assets/brand/icon.svg
+BRAND_COPYRIGHT=© 2026 Example
+BRAND_PRIVACY_URL=https://example.com/privacy
+BRAND_SUPPORT_NAME=Support
+BRAND_SUPPORT_EMAIL=support@example.com
+
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=noreply@example.com
+SMTP_PASSWORD=<κωδικός πρόσβασης>
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME=Example
+SMTP_ENCRYPTION=tls
+
+DEFAULT_SKIN=nomen-2026
+FEATURE_GUARDIANS=0
+FEATURE_COUNTRY=0
+::end
+
+{b}Ένα {code}.env{/code} με CRLF είναι εντάξει{/b} (περικόπτεται κατά την ανάλυση), αλλά μην βάζετε κενά στις τιμές εκτός από τα εντός εισαγωγικών.
+
+:: installed.php
+
+Τι γράφει ο εγκαταστάτης, περίπου:
+
+::code php
+<?php
+return [
+    'db'    => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
+                'name' => 'nomen', 'user' => 'nomen', 'pass' => '...'],
+    'redis' => ['host' => '127.0.0.1', 'port' => 6379, 'db' => 0, 'password' => ''],
+    'app'   => [
+        'name'             => 'Example',
+        'base_url'         => 'https://id.example.com',
+        'language_default' => 'zh-hans',
+        'language_allow_switch' => true,
+        'pretty_urls'      => true,
+        'logo'             => '/assets/brand/icon.svg',
+        'copyright'        => '© 2026 Example',
+        'features'         => ['guardians' => false, 'country' => false],
+    ],
+    'pepper' => '<64 τυχαίοι χαρακτήρες>',
+    'secret' => '<τυχαίο>',
+    'smtp'   => ['host' => '', 'port' => 587, 'username' => '', 'password' => '',
+                 'from_email' => '', 'from_name' => '', 'encryption' => 'tls'],
+];
+::end
+
+Μερικά κλειδιά που είναι εύκολο να παραβλέψετε:
+
+::table
+| Κλειδί | Περιγραφή |
+| --- | --- |
+| {code}app.base_url{/code} | το canonical, το {code}redirect_uri{/code} του OAuth και οι σύνδεσμοι αλληλογραφίας το χρησιμοποιούν όλα — {b}η αλλαγή τομέα απαιτεί αλλαγή εδώ{/b} |
+| {code}app.pretty_urls{/code} | η τιμή {code}false{/code} χρησιμοποιεί {code}index.php?page={/code}· ορίστε το όταν δεν έχουν ρυθμιστεί καθαρές διευθύνσεις URL |
+| {code}app.features{/code} | τα προαιρετικά χαρακτηριστικά {code}guardians{/code} / {code}country{/code}, απενεργοποιημένα από προεπιλογή |
+| {code}pepper{/code} | συμμετέχει στον κατακερματισμό κωδικών· {b}μην το αλλάξετε ποτέ όταν υπάρχουν χρήστες{/b} |
+| {code}redis.db{/code} | όταν πολλά προγράμματα μοιράζονται ένα Redis, δώστε σε κάθε ιστότοπο τη δική του βάση |
+::end
+
+:: config/*.php
+
+Οι αναλυτικές εξηγήσεις κάθε αρχείου έχουν τις δικές τους σελίδες στο {link:config/index.md|αναφορά διαμόρφωσης}. Εδώ μόνο πώς να τα αλλάξετε:
+
+::code php
+// config/brand.php: αλλαγή των προεπιλογών
+'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+::end
+
+Η αλλαγή των κυριολεκτικών τιμών εδώ επηρεάζει μόνο την περίπτωση «δεν υπάρχει κανένα από τα δύο πρώτα επίπεδα». Τιμές που έχουν ήδη οριστεί στον πίνακα διαχείρισης δεν αντικαθίστανται αναδρομικά.
+
+:: Ρυθμίσεις διαχειριστή
+
+Πίνακας διαχείρισης → σελίδα «Ρυθμίσεις», γράφονται στο {code}site_settings{/code}:
+
+::table
+| Κλειδί | Περιγραφή |
+| --- | --- |
+| {code}security.login_2fa{/code} | πολιτική επαλήθευσης δύο βημάτων σε επίπεδο ιστοτόπου |
+| {code}cache.backend{/code} | backend κρυφής μνήμης |
+| {code}api.nomen_api{/code} | κύριος διακόπτης του API του ιστοτόπου |
+| {code}homepage.*{/code} | λειτουργία αρχικής σελίδας, τίτλος, κουμπιά, σύνδεσμοι |
+| {code}login.method_*{/code} | διακόπτες για τις πέντε μεθόδους σύνδεσης |
+| {code}security.2fa_method_*{/code} | διακόπτες για τις μεθόδους επαλήθευσης δύο βημάτων ({code}oauth_<slug>{/code} αντιστοιχεί σε παρόχους τρίτων) |
+::end
+
+Οι αλλαγές του διαχειριστή ισχύουν {b}άμεσα{/b} (το επόμενο αίτημα διαβάζει τη βάση)· δεν χρειάζεται reload του PHP.
+
+:: Πότε ισχύουν οι αλλαγές
+
+::table
+| Τι άλλαξε | Πώς ισχύει |
+| --- | --- |
+| {code}.env{/code} / {code}config/*.php{/code} | επόμενο αίτημα. Με ενεργό opcache και απενεργοποιημένο έλεγχο χρονικής σήμανσης, κάντε reload στο PHP-FPM |
+| Ρυθμίσεις διαχειριστή | επόμενο αίτημα |
+| Frontend {code}frontend/{/code} | ξαναχτίστε ({code}npm run build{/code})· τίποτα δεν χρειάζεται όταν γίνεται ανάπτυξη από πακέτο έκδοσης |
+| Skin / πρόσθετο | επόμενο αίτημα |
+| nginx | πρώτα {code}nginx -t{/code}, μετά {code}reload{/code} |
+::end
+
+:: Έλεγχος ότι ισχύει η διαμόρφωση
+
+::code bash
+# Η έκδοση που τρέχει πραγματικά σε αυτόν τον ιστότοπο
+curl -s https://your-site.example/api/version
+
+# Η επίσημη πηγή εκδόσεων (πρόσθετο official· υπάρχει μόνο στον επίσημο ιστότοπο)
+curl -s https://nomenid.org/official-api/releases/latest
+
+# Η σελίδα έκδοσης δείχνει το όνομα του ιστοτόπου, το skin και τη γλώσσα
+curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
+::end
+
+Όταν μια λάθος διαμόρφωση εμποδίζει την εκκίνηση του ιστοτόπου, ενεργοποιήστε προσωρινά το {code}APP_DEBUG=1{/code} ({b}κλείστε το αμέσως μετά τον έλεγχο{/b}) για να δείτε ακριβώς ποιο αρχείο και ποια γραμμή.
+
+:: Παγίδες
+
+::* {b}Άλλαξα το {code}config/app.php{/code} αλλά δεν ισχύει{/b}: υπάρχει κλειδί με το ίδιο όνομα στο {code}.env{/code} ή στο {code}installed.php{/code} (υψηλότερη προτεραιότητα).
+::* {b}Άλλαξα τον τομέα μόνο στο nginx{/b}: το {code}base_url{/code} έμεινε ως έχει, άρα τα callbacks σύνδεσης και οι σύνδεσμοι αλληλογραφίας δείχνουν όλα στον παλιό τομέα.
+::* {b}Το {code}config('app.pepper'){/code} δεν επιστρέφει τίποτα{/b}: τα αρχεία διαμόρφωσης γίνονται {code}require{/code} ως σύνολο· διαβάστε τα κλειδιά με {code}$config['pepper']{/code}.
+::* {b}Το {code}installed.php{/code} αντικαταστάθηκε από πακέτο αναβάθμισης{/b}: είναι νέα εγκατάσταση — η βάση δεν συνδέεται και το {code}pepper{/code} άλλαξε.
+
+:: Λίστα ελέγχου
+
+::* [ ] Τα {code}.env{/code} και {code}installed.php{/code} είναι και τα δύο στα αντίγραφα ασφαλείας
+::* [ ] Το {code}base_url{/code} ταιριάζει με την πραγματική διεύθυνση (συμπεριλαμβανομένου του https)
+::* [ ] Το {code}APP_PEPPER{/code} είναι αποθηκευμένο σε ασφαλές μέρος
+::* [ ] Το {code}APP_DEBUG{/code} είναι κλειστό στην παραγωγή
+::* [ ] Μετά τις αλλαγές διαμόρφωσης, έγινε έλεγχος με {code}/api/version{/code}

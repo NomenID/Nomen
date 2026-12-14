@@ -1,0 +1,371 @@
+<h1>Πεδία του manifest</h1>
+
+Το {code}plugin.json{/code} είναι αυστηρό JSON (δεν επιτρέπονται σχόλια {code}//{/code} — μία μόνο γραμμή και ολόκληρο το πρόσθετο δεν φορτώνει). Χρειάζεστε τουλάχιστον {code}name{/code}, {code}version{/code} και
+τουλάχιστον ένα από {code}autoload{/code} / {code}boot{/code}; τα υπόλοιπα τα προσθέτετε ανάλογα με τις ανάγκες.
+
+Το manifest του σκελετού (skeleton):
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: Επισκόπηση πεδίων
+
+::table
+| Πεδίο | Τύπος | Περιγραφή |
+| --- | --- | --- |
+| {code}name{/code} | Συμβολοσειρά | Εμφανιζόμενο όνομα, εμφανίζεται στο {code}/special/version{/code} |
+| {code}version{/code} | Συμβολοσειρά | Η δική του έκδοση του πρόσθετου, άσχετη με την έκδοση του πυρήνα |
+| {code}description{/code} | Συμβολοσειρά | {b}Γράψτε το ως αγγλική πρόταση-πηγή{/b}; κατά την απόδοση περνά από το {code}t(){/code}; οι μεταφράσεις στο {code}i18n/<γλώσσα>.json{/code} |
+| {code}license{/code} | Συμβολοσειρά | Αναγνωριστικό SPDX, π.χ. {code}Apache-2.0{/code}, {code}GPL-3.0-only{/code} |
+| {code}author{/code} | Πίνακας | Όνομα ή ονόματα συγγραφέα, ένα ή περισσότερα |
+| {code}homepage{/code} | Συμβολοσειρά | Διεύθυνση της σελίδας παρουσίασης του πρόσθετου, συνδέεται από το {code}/special/version{/code} |
+| {code}requires.Nomen{/code} | Συμβολοσειρά | Περιορισμός έκδοσης όπως {code}>=1.2.0{/code}, {code}>=1.5{/code}; αν δεν ικανοποιείται, παραλείπεται ολόκληρο το πρόσθετο |
+| {code}requires.php{/code} | Πίνακας | Απαιτούμενες επεκτάσεις PHP· αν λείπει μία, παραλείπεται, π.χ. {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | Αντικείμενο | PSR-4: πρόθεμα χώρου ονομάτων → κατάλογος, σχετικά με τη ρίζα του πρόσθετου |
+| {code}boot{/code} | Πίνακας | {code}[κλάση, μέθοδος]{/code}, καλείται μία φορά μετά από όλες τις εγγραφές |
+| {code}hooks{/code} | Αντικείμενο | Όνομα συμβάντος → callback, βλ. {link:hooks.md|Hooks} |
+| {code}nomenCode{/code} | Αντικείμενο | Καταχώριση tags / συναρτήσεων / εντολών NomenCode στο manifest |
+| {code}provides{/code} | Αντικείμενο | Hooks που θα ενεργοποιήσετε εσείς → περιγραφή· πρέπει να ξεκινούν με το slug του πρόσθετου συν μια τελεία· βλ. {link:hooks.md#τα-δικα-σας-hooks|Τα δικά σας hooks} |
+| {code}specialPages{/code} | Αντικείμενο | Σελίδες {code}/special/<slug>{/code} |
+| {code}adminPages{/code} | Αντικείμενο | Σελίδες {code}/admin/<slug>{/code} |
+| {code}mounts{/code} | Αντικείμενο | Δηλώσεις δημόσιων σημείων σύνδεσης· η σελίδα «Σημεία προσάρτησης πρόσθετων» στη διαχείριση εμφανίζει και τροποποιεί τα paths |
+| {code}requires.plugins{/code} | Αντικείμενο | Άλλα πρόσθετα από τα οποία εξαρτάστε· καθορίζουν τη σειρά φόρτωσης· αν λείπουν, δεν φορτώνει |
+| {code}requires.message{/code} | Συμβολοσειρά | Εξηγήστε τις προϋποθέσεις σε NomenCode· χωρίς αυτό η διαχείριση εμφανίζει αυτόματα την κατάσταση από τις εξαρτήσεις |
+| {code}permissions{/code} | Αντικείμενο | Δήλωση ικανοτήτων (abilities) και προεπιλεγμένων παραχωρήσεων |
+| {code}settings{/code} | Αντικείμενο | Δήλωση πεδίων ρυθμίσεων· ο πυρήνας τα επικυρώνει και τα αποθηκεύει |
+| {code}assets{/code} | Αντικείμενο | Δήλωση στυλ / scripts με εξαρτήσεις και συνθήκες σελίδων |
+| {code}schedule{/code} | Αντικείμενο | Δήλωση προγραμματισμένων εργασιών |
+| {code}lifecycle{/code} | Αντικείμενο | Callbacks ενεργοποίησης / απενεργοποίησης / αναβάθμισης / απεγκατάστασης |
+::end
+
+:: Οι δύο τύποι requires
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+Η σύγκριση εκδόσεων χρησιμοποιεί το {code}version_compare{/code} της PHP· όλες οι μορφές όπως {code}>={/code}, {code}<{/code} και {code}^{/code} αναγνωρίζονται. Στους αριθμούς έκδοσης quick-build ({code}1.5.0+qb.20261112{/code}) αφαιρείται το μέρος μετά το {code}+{/code} πριν από τη σύγκριση, οπότε η ανάπτυξη έναντι έκδοσης qb δεν χρειάζεται αλλαγή περιορισμών.
+
+{b}Μη ικανοποιημένη απαίτηση δεν δημιουργεί σελίδα σφάλματος{/b} — μόνο μια γραμμή στο {code}error_log{/code}, και το {code}php bin/nomen plugins list{/code} δείχνει {code}δεν είναι ενεργοποιημένο{/code} ή {code}ενεργοποιημένο αλλά η φόρτωση απέτυχε{/code}. Ξεκινήστε από εδώ όταν αναρωτιέστε γιατί ένα πρόσθετο δεν αντιδρά.
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+Το πρόθεμα πρέπει να τελειώνει σε {code}\\{/code} (ανεστραμμένη κάθετος με escape στο JSON). Η κλάση {code}Nomen\Plugin\Example\Hooks{/code} αντιστοιχεί στο {code}src/Hooks.php{/code}. Το όνομα αρχείου και το όνομα κλάσης πρέπει να συμπίπτουν ακριβώς, και στα πεζά/κεφαλαία — το Linux κάνει διάκριση πεζών/κεφαλαίων, και τα πεζά τεστ στα Windows ξεγελούν.
+
+Ένα πρόσθετο μπορεί να καταχωρίσει πολλά προθέματα ή να γράψει ένα που δεν χρειάζεται καθόλου κατάλογο {code}src/{/code} (καθαρές συναρτήσεις hook γραμμένες μέσα στο {code}boot{/code}).
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+Σειρά εγγραφής: {code}autoload{/code} → {code}hooks{/code} → {code}provides{/code} (μόνο καταχώριση) → {code}specialPages{/code} → {code}adminPages{/code} → {code}mounts{/code} → {b}{code}boot{/code}{/b}. Άρα το {code}boot{/code} μπορεί να χρησιμοποιήσει άμεσα ό,τι έχει ήδη καταχωριστεί, αλλά ο κώδικας μέσα στα hooks δεν μπορεί να υποθέσει ότι το {code}boot{/code} έχει τρέξει (τρέχει τελευταίο).
+
+Το {code}boot{/code} είναι κατάλληλο για: εγγραφή routes ({code}Plugins::route(){/code}), εγγραφή σελίδων διαχείρισης ({code}Admin::page(){/code}), εγγραφή εντολών ({code}Plugins::command(){/code}) και εγγραφή cache drivers ({code}Cache::registerDriver(){/code}).
+
+Όχι κατάλληλο για: ερωτήματα βάσης, αποστολή email, εγγραφή logs. Το {code}boot{/code} εκτελείται σε κάθε αίτημα.
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* Η διεύθυνση είναι {code}/special/<slug>{/code}, με το slug να είναι το κλειδί εδώ.
+::* Το {code}title{/code} γράφεται ως αγγλική πρόταση-πηγή και περνά από το {code}t(){/code} κατά την απόδοση.
+::* Το {code}access{/code} είναι μόνο {code}public{/code} ή {code}admin{/code}. Το {code}admin{/code} απαιτεί συνδεδεμένο διαχειριστή· αλλιώς 302 στη σελίδα σύνδεσης ή 403.
+::* Το {code}handler{/code} επιστρέφει μια συμβολοσειρά HTML· ο πυρήνας τη βάζει μέσα στο περίβλημα της ειδικής σελίδας ({code}templates/special.php{/code}).
+
+Λεπτομέρειες στο {link:pages-and-routes.md|Σελίδες και διαδρομές}.
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* Το {code}menu{/code} ως συμβολοσειρά είναι το κείμενο μενού· ως {code}false{/code} η σελίδα μένει εκτός μενού (προσβάσιμη μόνο απευθείας στο {code}/admin/<slug>{/code}).
+::* Το {code}group{/code} είναι το όνομα της ομάδας στο πλευρικό μενού· χωρίς αυτό, η σελίδα μένει επίπεδη δίπλα στις σελίδες του πυρήνα.
+::* Όσο μικρότερο το {code}order{/code}, τόσο πιο μπροστά εμφανίζεται.
+
+Λεπτομέρειες στο {link:admin-pages.md|Σελίδες διαχείρισης}.
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+Ένα σημείο σύνδεσης είναι μια {b}δήλωση δημόσιας εισόδου{/b}, όχι route. Ο ρόλος του: η σελίδα «Σημεία προσάρτησης πρόσθετων» στη διαχείριση εμφανίζει ποια διεύθυνση καταλαμβάνει το πρόσθετο και ο ιδιοκτήτης του ιστότοπου μπορεί να αλλάξει το path· η αλλαγή γράφεται πίσω στο {code}config/plugins/<slug>.json{/code} και το πρόσθετο το ξαναδιαβάζει με {code}Plugins::config(){/code}.
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+Τα πραγματικά routes εξακολουθούν να καταχωρίζονται στο {code}boot{/code} με {code}Plugins::route(){/code}, παίρνοντας το path από το {code}mountUrl(){/code} — μην το σκληροκοδήσετε.
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* Κατά την εκκίνηση γίνεται ταξινόμηση βάσει αυτού του πίνακα· τα πρόσθετα από τα οποία εξαρτάστε φορτώνουν πρώτα.
+::* Εξάρτηση που δεν είναι εγκατεστημένη, δεν είναι ενεργοποιημένη ή δεν πληροί την έκδοση σημαίνει: {b}αυτό το πρόσθετο δεν φορτώνει καθόλου{/b}· ο λόγος φαίνεται στο {code}error_log{/code} και στο {code}plugins list{/code}.
+::* Οι περιορισμοί γράφονται όπως το {code}requires.Nomen{/code}: {code}>=1.4{/code}, {code}^1.4{/code}, {code}~1.4.2{/code}· η κενή συμβολοσειρά σημαίνει οποιαδήποτε έκδοση.
+::* Οι ενοποιήσεις που «δουλεύουν όταν υπάρχει και τρέχουν μια χαρά χωρίς αυτό» δεν ανήκουν εδώ· αποφασίστε με {code}class_exists{/code} / hooks.
+
+:: requires.message
+
+Προαιρετικό, ένα κομμάτι NomenCode που εξηγεί γιατί χρειάζονται αυτά τα πρόσθετα. Η σελίδα {code}/special/plugins{/code} της διαχείρισης το αποδίδει ως περιγραφικό κείμενο· χωρίς αυτό: με εξαρτήσεις εμφανίζονται ετικέτες κατάστασης (ενεργοποιημένο / δεν είναι εγκατεστημένο / έκδοση πολύ παλιά / αποτυχία φόρτωσης), και χωρίς εξαρτήσεις εμφανίζεται «Δεν υπάρχουν προαπαιτούμενα πρόσθετα».
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+Το {code}message{/code} γράφεται ως αγγλική πρόταση-πηγή και περνά από το {code}t(){/code} πριν από την απόδοση· για μετάφραση, αντιγράψτε ολόκληρη την πρόταση (συμπεριλαμβανομένου του συντακτικού {code}{}{/code}) στο δικό του {code}i18n/<γλώσσα>.json{/code} του πρόσθετου. Το συντακτικό στο {link:../nomencode.md|NomenCode}.
+
+:: nomenCode
+
+Ένα πρόσθετο μπορεί να καταχωρίσει δικό του συντακτικό NomenCode χωρίς να αγγίξει τον πυρήνα. Μόλις εγκατασταθεί, ενεργοποιηθεί και φορτωθεί αυτόματα, ο πυρήνας το καταχωρίζει από αυτόν τον πίνακα:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}, callback {code}($inner, $context){/code}.
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:όρισμα|όρισμα}{/code}, callback {code}($args, $context){/code}.
+::* {code}directives{/code}: {code}@cite|...{/code}, τιμές όπως στις επιλογές του {code}NomenCode::registerDirective(){/code}· για γυμνή χρήση γράψτε {code}"bare": true{/code}.
+::* Ένα callback που επιστρέφει συμβολοσειρά γίνεται escape ως απλό κείμενο· η επιστροφή {code}['html' => ...]{/code} εξάγεται ως έχει.
+::* Μπορείτε επίσης να καλέσετε {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} απευθείας στο {code}boot{/code}· ίδιο αποτέλεσμα. Το συντακτικό στο {link:../nomencode.md|NomenCode}.
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* Τα ονόματα ικανοτήτων χρησιμοποιούν πεζά γράμματα, ψηφία και τελείες· συνιστάται πρόθεμα πρόσθετου ({code}bookmarks.{/code}) ώστε να μη συγκρούονται με τον πυρήνα ή άλλα πρόσθετα.
+::* Τα {code}label{/code} / {code}description{/code} είναι κλειδιά λεξικού, περνούν από το {code}t(){/code} κατά την απόδοση.
+::* Το {code}defaults{/code} γεμίζει μόνο τα κενά όπου κανείς δεν έχει ορίσει κάτι: οι κανόνες που γράφονται στη διαχείριση και το {code}config/permissions.php{/code} το υπερκαλύπτουν και τα δύο. Μια αναβάθμιση πρόσθετου που αλλάζει τις προεπιλογές δεν θα επαναφέρει σιωπηλά τις επιλογές του ιδιοκτήτη.
+::* Ο έλεγχος εξακολουθεί να κοιτά μόνο ικανότητες: το middleware της διαδρομής παίρνει {code}['can:bookmarks.manage']{/code}, ή στον κώδικα {code}Gate::can('bookmarks.manage'){/code}.
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| Κλειδί | Περιγραφή |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | Χρησιμοποιείται όταν δεν έχει αποθηκευτεί τιμή· μια μη έγκυρη τιμή επιστρέφει στο προεπιλεγμένο του τύπου και καταγράφεται |
+| {code}label{/code} / {code}description{/code} | Κλειδιά λεξικού |
+| {code}required{/code} | Απορρίπτει την αποθήκευση όταν υποβάλλεται κενό |
+| {code}secret{/code} | Δεν εμφανίζεται ξανά στις εξαγωγές της διαχείρισης· εμφανίζεται μόνο μάσκα |
+| {code}min{/code} / {code}max{/code} | Εύρος για αριθμητικά πεδία |
+| {code}max_length{/code} | Μήκος περικοπής για συμβολοσειρές |
+| {code}pattern{/code} | Το regex που πρέπει να ταιριάζει η συμβολοσειρά, π.χ. {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | Υποψήφιες τιμές για {code}enum{/code} |
+::end
+
+Οι τιμές βρίσκονται στο {code}config/plugins/<slug>.settings.json{/code}, όχι στον κατάλογο του πρόσθετου, οπότε η αναβάθμιση του πρόσθετου δεν τις αντικαθιστά. Ανάγνωση και εγγραφή:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+Μπορούν να αλλάξουν και από τη γραμμή εντολών:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* Τα paths είναι σχετικά με τον κατάλογο {code}assets/{/code} του πρόσθετου· το {code}styles{/code} δέχεται μόνο {code}.css{/code} και το {code}scripts{/code} μόνο {code}.js{/code}.
+::* Το {code}deps{/code} εξασφαλίζει τη σειρά δείχνοντας σε άλλο αρχείο του ίδιου τύπου· ένα τυπογραφικό λάθος απλώς καταγράφεται, το στοιχείο δεν χάνεται.
+::* Το {code}when{/code} είναι μπαλαντέρ path, το {code}*{/code} ταιριάζει με οποιουσδήποτε χαρακτήρες· χωρίς αυτό φορτώνεται σε όλο τον ιστότοπο. Το {code}/admin*{/code} ταιριάζει και με το {code}/admin{/code} και με το {code}/admin/users{/code}.
+::* Όσο μικρότερο το {code}priority{/code}, τόσο νωρίτερα εξάγεται· συγκρίνεται μόνο μεταξύ στοιχείων χωρίς σχέση εξάρτησης.
+::* Μπορείτε επίσης να καταχωρίσετε δυναμικά στο {code}boot{/code} με {code}Plugins::style(){/code} / {code}Plugins::script(){/code}· και οι δύο τρόποι συγχωνεύονται και αφαιρούνται τα διπλότυπα.
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* Τα IDs εργασιών χωρίς τελεία παίρνουν αυτόματα πρόθεμα {code}<slug>.{/code}· το {code}every{/code} είναι σε δευτερόλεπτα, ελάχιστο 30.
+::* Το {code}daily_at{/code} χρησιμοποιεί {code}HH:MM{/code} της ζώνης ώρας του ιστότοπου· επιλέξτε είτε αυτό είτε το {code}every{/code}.
+::* Οι εργασίες εμφανίζονται στη λίστα εργασιών της σελίδας ρυθμίσεων διαχείρισης και εκτελούνται και με {code}php bin/nomen schedule run{/code}.
+::* Για περισσότερο έλεγχο (δυναμική εγγραφή, εργασίες με συνθήκες), το hook {code}schedule.tasks{/code} παραμένει διαθέσιμο.
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* Τρέχουν μόνο από {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code}· τα κανονικά αιτήματα δεν τα αγγίζουν.
+::* Σειρά: μεταναστεύσεις → {code}install{/code} (μόνο την πρώτη φορά) → {code}enable{/code}. Το {code}enable{/code} δέχεται ένα όρισμα που λέει αν είναι η πρώτη εγκατάσταση.
+::* Το {code}upgrade($from, $to){/code} καλείται μόνο όταν αλλάξει η έκδοση του manifest· το {code}$purge{/code} του {code}uninstall($purge){/code} σημαίνει ότι ο ιδιοκτήτης ζήτησε να διαγραφεί η διαμόρφωση του ιστότοπου.
+::* Μια εξαίρεση σε callback διακόπτει την ενεργοποίηση / απενεργοποίηση· η λίστα {code}enabled{/code} δεν γράφεται.
+::* Λεπτομέρειες και επαναφορά στο {link:lifecycle.md|Κύκλος ζωής}.
+
+:: Συχνά λάθη
+
+::table
+| Σύμπτωμα | Αιτία |
+| --- | --- |
+| Η λίστα πρόσθετων δείχνει {code}ενεργοποιημένο αλλά η φόρτωση απέτυχε{/code} και το log λέει «δεν είναι καλέσιμο» | Ένα όνομα κλάσης ή μεθόδου στα {code}hooks{/code} είναι γραμμένο λάθος, ή το πρόθεμα {code}autoload{/code} δεν ταιριάζει με το {code}namespace{/code} |
+| Οι αλλαγές δεν ισχύουν | Τα αρχεία υπάρχουν αλλά δεν προστέθηκαν στο {code}enabled{/code}· ή το opcache δεν ανανεώθηκε |
+| Το {code}plugin.json{/code} δηλώνει {code}specialPages{/code} και όμως 404 | Αν τα πεζά/κεφαλαία του κλειδιού είναι σωστά, ελέγξτε αν το {code}handler{/code} είναι καλέσιμο· τα slugs των ειδικών σελίδων ταιριάζουν με πεζά |
+| Η περιγραφή είναι ακόμα στα αγγλικά στον κινεζικό ιστότοπο | Το {code}i18n/zh-hans.json{/code} δεν έχει αυτή την εγγραφή· το κλειδί του {code}description{/code} είναι η ίδια η αγγλική πρόταση-πηγή |
+::end
+
+Όταν διαβάζετε διαμόρφωση / μεταβλητές περιβάλλοντος, σε κλειδιά όπου το 0 είναι έγκυρη τιμή (όπως ένα ανώτερο όριο για διακόπτη) {b}μην κάνετε fallback με {code}?:{/code}{/b} — στην PHP το {code}"0"{/code} είναι falsy, οπότε ένα 0 που έβαλε ο χρήστης επιστρέφει σιωπηλά στην προεπιλογή χωρίς να φανεί κανένα σφάλμα. Χρησιμοποιήστε {code}??{/code} για πίνακες και ρητό έλεγχο κενού για τις μεταβλητές περιβάλλοντος:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

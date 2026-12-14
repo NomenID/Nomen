@@ -1,0 +1,140 @@
+<h1>Leistung und Kapazität</h1>
+
+Die Kosten einer Anfrage entstehen hauptsächlich an vier Stellen: PHP-Start und Framework-Laden, Datenbankabfragen, Vorlagen und Hooks sowie externe Dienste (Redis / Suche / SMTP).
+Optimieren Sie in dieser Reihenfolge; der Nutzen nimmt von oben nach unten ab.
+
+:: Zuerst messen
+
+::code bash
+# 单次请求耗时（排除网络）
+curl -s -o /dev/null -w '%{time_total}\n' -H 'Host: example.com' http://127.0.0.1/login
+
+# 数据库：哪些查询最慢
+mysql -e "SELECT * FROM performance_schema.events_statements_summary_by_digest
+          ORDER BY SUM_TIMER_WAIT DESC LIMIT 10\G"
+::end
+
+Langsame-Abfragen-Log der Datenbank (MySQL):
+
+::code sql
+SET GLOBAL slow_query_log = 'ON';
+SET GLOBAL long_query_time = 0.5;
+::end
+
+:: opcache
+
+PHP muss bei jeder Anfrage alle Dateien parsen. Mit opcache bleibt das Kompilierungsergebnis im Speicher — {b}das ist der Punkt mit dem besten Preis-Leistungs-Verhältnis{/b}.
+
+::code ini
+opcache.enable=1
+opcache.memory_consumption=192
+opcache.max_accelerated_files=20000
+opcache.validate_timestamps=1
+opcache.revalidate_freq=2
+::end
+
+{code}validate_timestamps=1{/code} bedeutet, dass Änderungen an Dateien nach höchstens 2 Sekunden wirksam werden — {b}beim Bereitstellen ist kein reload nötig{/b}.
+Wenn Sie es ausschalten ({code}=0{/code}), ist die Leistung etwas besser, aber nach jeder Code-Änderung muss PHP-FPM neu geladen werden — vergisst man das, heißt es „geändert, aber keine Wirkung".
+
+::code bash
+php -i | grep opcache
+::end
+
+:: Redis
+
+Sessions und Cache können beide in Redis liegen. Fällt Redis aus, wird auf Dateien zurückgegriffen, aber parallele Schreibvorgänge in den Datei-Cache warten gegenseitig auf Sperren; bei hoher Parallelität ist der Unterschied deutlich.
+
+::code bash
+redis-cli -n <REDIS_DB> info stats | grep -E 'keyspace_hits|keyspace_misses'
+::end
+
+Liegt die Trefferquote dauerhaft unter 80 %, deutet das auf ein Problem beim Design der Cache-Schlüssel hin (TTL zu kurz, Schlüssel zu fein zerstückelt); mehr Cache hilft dann nicht.
+
+Wenn Sie sich eine Redis-Instanz teilen, setzen Sie {code}maxmemory-policy{/code} auf {code}volatile-lru{/code}. {code}noeviction{/code} verweigert bei vollem Speicher schlicht das Schreiben:
+Kann der Cache nicht schreiben, ist das nur ein Fehlschlag; {b}kann die Session nicht schreiben, ist der Benutzer abgemeldet{/b}. Jede Site verwendet eine eigene {code}REDIS_DB{/code}; drängen Sie sich nicht alle in dieselbe Datenbank.
+
+:: Datenbank
+
+::table
+| Problem | Erscheinung | Behandlung |
+| --- | --- | --- |
+| Fehlender Index | Listen-Seiten werden nach hinten immer langsamer | Index nach {code}WHERE{/code} / {code}ORDER BY{/code} anlegen |
+| {code}LIKE '%Wort%'{/code} | Suche langsam (Standard-Engine des Such-Plugins) | Ab etwa 10.000 Seiten auf Meilisearch umstellen |
+| {code}COUNT(*){/code} auf großen Tabellen | Gesamtzahl der Seitenzählung langsam | Gesamtzahl cachen oder auf „es gibt mehr" umstellen |
+| N+1-Abfragen | Hunderte Abfragen auf Listen-Seiten | Alles mit einem {code}IN (...){/code} auf einmal holen |
+::end
+
+Prüfen, ob ein Index wirklich benutzt wird:
+
+::code sql
+EXPLAIN SELECT * FROM pages WHERE slug = 'start'\G
+::end
+
+Ist {code}type{/code} gleich {code}ALL{/code}, handelt es sich um einen vollständigen Tabellenscan.
+
+:: Disk: Zufälliges Lesen und sequenzielles Lesen/Schreiben sind zweierlei
+
+Zwei Platten auf derselben Maschine: Sequenzielles Schreiben kann auf beiden schnell sein, {b}beim zufälligen Lesen kann der Unterschied das Zehnfache oder mehr betragen{/b}:
+
+::table
+| Szenario | Wohin damit |
+| --- | --- |
+| Logs, Backups, Archive | Langsame Platte ist egal (sequenzielles Schreiben) |
+| Datenbank, Suchindex | Muss auf die schnelle Platte (intensives zufälliges Lesen) |
+::end
+
+Gemessene Daten: Der Meilisearch-Index lag auf der langsamen Platte — dieselbe Abfrage ging von {b}60ms auf 9645ms{/b}; zurück auf der schnellen Platte sofort wieder 46ms.
+
+Die wahre Geschwindigkeit einer Platte messen ({b}{code}iflag=direct{/code} ist Pflicht{/b}, sonst liest man den Seiten-Cache und beide Platten wirken blitzschnell):
+
+::code bash
+dd if=/dev/sdX of=/dev/null bs=1M count=200 iflag=direct
+::end
+
+Trauen Sie {code}/sys/block/*/queue/rotational{/code} nicht: In virtuellen Maschinen ist dieser Wert oft genau verkehrt.
+
+:: Speicher
+
+{b}Urteilen Sie nicht anhand des {code}used{/code} von {code}free{/code} oder der RSS-Summe aus {code}ps{/code}{/b}: gemeinsame Bibliotheken und opcache werden doppelt gezählt — der Wert liegt zwei- bis dreimal zu hoch.
+
+::code bash
+# 真实占用：每个进程的 Pss 累加
+for f in /proc/*/smaps_rollup; do awk '/^Pss:/{s+=$2} END{print s}' "$f"; done \
+  | awk '{t+=$1} END{print t/1024 " MB"}'
+
+# 压力：看 avg300，不是看瞬时
+cat /proc/pressure/memory
+::end
+
+{code}full avg300{/code} über 10 ist erst wirklich angespannt. Hohe Swap-Nutzung bei {code}so{/code} gleich 0 in {code}vmstat{/code} bedeutet nur kalte Seiten vom historischen Peak,
+{b}reinigen Sie sie nicht mit {code}swapoff -a{/code}{/b} — wenn der verfügbare Speicher diese Seiten nicht fasst, kommt es direkt zum OOM.
+
+:: Nebenläufigkeit
+
+{code}pm.max_children{/code} von PHP-FPM bestimmt das Nebenläufigkeitslimit. Erfahrungswert:
+
+::code
+max_children ≈ 可用内存(MB) / 单进程实际占用(MB) - 余量
+::end
+
+Die tatsächliche Nutzung pro Prozess zählt nach Pss (nicht RSS). Zu groß → Speicher aufgebraucht; zu klein → Anfragen warten in der Warteschlange (502 / 504).
+
+:: Frontend-Artefakte
+
+{code}public/assets/dist/{/code} enthält das fertig gebaute JS/CSS. Das Release-Paket bringt es mit; vor Ort muss nichts gebaut werden.
+
+::* Wer den Quellcode von {code}frontend/{/code} ändert, muss {code}npm run build{/code} ausführen.
+::* Statische Ressourcen tragen {code}?v={/code}; bei Änderungen die Versionsnummer wechseln.
+::* Nehmen Sie {code}dist/{/code} nicht mit der Begründung „kann neu gebaut werden, also egal" aus dem Backup — auf dem Server ist kein node installiert, neu bauen ist nicht möglich.
+
+:: Kapazitätsreferenz
+
+::table
+| Umfang | Empfehlung |
+| --- | --- |
+| Einige hundert Benutzer, einige tausend Seiten | Eine Maschine 2C4G + SQLite oder MySQL, Datei-Cache reicht |
+| Zehntausende Benutzer, hunderttausend Seiten | 4C8G + MySQL + Redis, Meilisearch für die Suche (auf der schnellen Platte) |
+| Darüber hinaus | Datenbank und Suche auf getrennte Maschinen, davor ein CDN |
+::end
+
+{b}Erst messen, dann erweitern{/b}. Mehr Speicher und eine schnellere Platte sind oft wirksamer als ein Architekturwechsel, und „Mikroservices" bringen auf dieser Größenordnung keinen Nutzen.

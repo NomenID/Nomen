@@ -1,0 +1,86 @@
+<h1>Familien und Vormundschaft</h1>
+
+Für minderjährige Konten entwickelt: eine Familiengruppe, mehrere Vormünder, die beaufsichtigten Konten. {b}Standardmäßig deaktiviert{/b}; zum Verwenden zuerst in
+{code}config/installed.php{/code} unter {code}app.features{/code} {code}guardians{/code} aktivieren (oder {code}FEATURE_GUARDIANS=1{/code}).
+
+:: Was nach dem Aktivieren dazukommt
+
+::table
+| Fähigkeit | Beschreibung |
+| --- | --- |
+| Bestimmung des Einwilligungsalters | Prüft bei der Registrierung länderspezifisch, ob jemand minderjährig ist ({code}config/consent-age.php{/code}) |
+| Einwilligung der Eltern | Ein minderjähriges Konto hat entweder eine verifizierte E-Mail oder die Bestätigung eines Elternteils ({code}consent_at{/code}) |
+| E-Mail der Eltern | Die Adresse eines Elternteils kann Bestätigungsmails für das Kind empfangen |
+| Familienseite | {code}/family{/code}, zum Verwalten von Mitgliedern, Einladungen und Auflösung von Beziehungen |
+::end
+
+Die Altersliste ist länderspezifisch; nicht gelistete Länder verwenden {code}default{/code} (16). Die Werte sind Produktpolitik; die rechtliche Grundlage steht in
+{code}config/consent-age-sources.php{/code}.
+
+:: Daten
+
+::code
+family_groups    家庭组（有 unid）
+family_members   成员：谁是谁的监护人、邀请状态、关系是否已解除
+::end
+
+Ein minderjähriges Konto gehört zu einer Familiengruppe; ein Vormund kann in mehreren Gruppen sein. {b}Eine Beziehung aufzulösen ist kein Löschen einer Zeile{/b}, sondern das Markieren eines Zeitpunkts, das einen Prüfpfad hinterlässt.
+
+:: Seiten und Schnittstellen
+
+::table
+| Pfad | Zweck |
+| --- | --- |
+| {code}/family{/code} | Familienseite: Mitgliederliste, ausstehende Einladungen |
+| {code}POST /family/invite-parent{/code} | Elternteil einladen |
+| {code}POST /family/accept{/code} | Einladung annehmen |
+| {code}POST /family/guardian/add{/code} | Vormund hinzufügen |
+| {code}POST /family/child/create{/code} | Kinderkonto erstellen |
+| {code}POST /family/child/profile{/code} | Elternteil ändert Geschlecht / Geburtsdatum des Kindes |
+| {code}POST /family/claim{/code}、{code}/claim/send{/code} | Beanspruchen (Kinderkonto an die aktuelle Familie binden) |
+| {code}POST /family/leave{/code} | Familiengruppe verlassen |
+| {code}POST /family/release{/code} | Vormundschaftsbeziehung auflösen |
+| {code}POST /family/child/reset{/code}、{code}/reset/send{/code} | Passwort des Kindes zurücksetzen |
+| {code}GET /family/child/status{/code} | Status des Kinderkontos |
+::end
+
+:: Verhältnis zum Verifizierungs-Gate
+
+Das „E-Mail-Verifizierungs-Gate" nach dem Anmelden lässt zwei Fälle durch:
+
+::# {code}users.email_verified = 1{/code} (die eigene E-Mail wurde verifiziert);
+::# {code}FamilyHelper::guardianConfirmed($userId){/code} ist wahr (ein Elternteil hat bestätigt).
+
+Ein Kinderkonto kann also ganz ohne E-Mail auskommen und über den Weg der Eltern zur normalen Nutzung gelangen. {b}Das bedeutet auch, dass von einem Elternteil bestätigte Konten die E-Mail-Verifizierung überspringen können{/b}
+— das ist beabsichtigt, sonst könnten Minderjährige das Angebot nicht nutzen.
+
+:: Vormundschaft in Plugins prüfen
+
+Schreiben Sie kein eigenes SQL:
+
+::code php
+use Nomen\Src\FamilyHelper;
+
+if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
+    // 允许监护人看孩子的某些数据
+}
+::end
+
+{code}FamilyHelper{/code} bietet außerdem {code}childMembership(){/code}, {code}guardianConfirmed(){/code} und {code}createUnclaimedGroup(){/code}.
+
+:: Stolperfallen
+
+::* {b}Der Funktionsschalter entscheidet nur über An/Aus, nicht über das Ergebnis{/b}: Nach dem Aktivieren wird das Einwilligungsalter weiterhin nach {code}consent-age.php{/code} berechnet
+   und nicht allein deshalb entschärft, weil die Funktion aktiviert ist.
+::* {b}Ein Kinderkonto ohne E-Mail ist ein normaler Zustand{/b}: Gehen Sie in Plugins nicht davon aus, dass jedes Konto eine E-Mail hat.
+::* {b}Die E-Mail der Eltern und das Konto der Eltern sind nicht dasselbe{/b}: Ein Elternteil hat möglicherweise kein Konto, sondern nur eine Empfangsadresse.
+::* {b}Die Auflösung der Vormundschaft wirkt sofort{/b}: Danach ist das Kinderkonto wieder im Zustand „E-Mail selbst verifizieren müssen" und kann zur Aktivierungsseite weitergeleitet werden.
+::* {b}Die Einwilligungsalters-Liste muss gepflegt werden{/b}: Bei Rechtsänderungen anpassen und nach der Änderung neu starten (PHP liest die Konfigurationsdateien erneut).
+
+:: Checkliste
+
+::* [ ] {code}features.guardians{/code} ist aktiviert
+::* [ ] {code}consent-age.php{/code} enthält die Altersangaben für die Zielländer
+::* [ ] Eltern können Einladungsmails empfangen (SMTP funktioniert)
+::* [ ] Ein Elternteil kann das Kinderkonto bestätigen; danach funktioniert es normal
+::* [ ] Das Verhalten nach Auflösung der Vormundschaft entspricht den Erwartungen

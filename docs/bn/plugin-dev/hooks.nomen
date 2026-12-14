@@ -1,0 +1,476 @@
+<h1>হুক</h1>
+
+হুক হল কোর ইচ্ছা করে খোলা জায়গা, দুই ধরনের: {code}run{/code} মানে «কিছু ঘটেছে, জানিয়ে দেওয়া», {code}filter{/code} মানে «এই মানটা তুমি এখনও বদলাতে পারো»।
+
+{b}পাসওয়ার্ড যাচাই, টু-ফ্যাক্টর ভেরিফিকেশন, রিকভারি রিভিউ — এই «যেতে পারবে কি না» সিদ্ধান্তগুলো এখনও কোরই নেয়{/b}, প্লাগইন ব্যবহারকারীর হয়ে যাচাই এড়িয়ে যেতে পারে না।
+IP, ডিভাইস, রিস্ক স্কোর অনুযায়ী ঠিক করতে চাইলে «এই লগইনটা আগে আটকানো দরকার কি না», ব্যবহার করুন {code}auth.login.pre{/code} / {code}auth.register.pre{/code}:
+এগুলো শুধু অনুমতি দিতে, ব্লক করতে বা একবার হিউম্যান ভেরিফিকেশন চাইতে পারে; পাসওয়ার্ড পায় না, দ্বিতীয় ফ্যাক্টরও বাইপাস করতে পারে না।
+
+:: দুটি অর্থ
+
+::table
+|  | কলব্যাক যা পায় | কলব্যাক যা ফেরত দেয় | কে প্রভাবিত হয় |
+| --- | --- | --- | --- |
+| {code}run{/code} | ইভেন্ট প্যারামিটার | {code}null{/code} / {code}true{/code} মানে চালিয়ে যাওয়া, {code}false{/code} মানে থামানো | শুধু পরের কলব্যাকগুলো |
+| {code}filter{/code} | বর্তমান মান + কনটেক্সট প্যারামিটার | {code}null{/code} মানে বদলানো না, অন্য মান প্রতিস্থাপন করে | কোর যা পায় |
+::end
+
+{code}run{/code}-এর কলব্যাক {b}শুধু {code}null{/code}, {code}true{/code} বা {code}false{/code} ফেরত দিতে পারে{/b}। অ্যারে, স্ট্রিং ইত্যাদি অন্য কোনো মান দিলে {code}UnexpectedValueException{/code} ছড়াবে এবং পুরো রিকোয়েস্ট 500 হয়ে যাবে — এটাই সবচেয়ে সহজে লাগে এমন ফাঁদ, {code}return $this->log(...){/code} এমন লেখা ভুল।
+
+{code}run{/code} ইভেন্টগুলো ডিফল্টভাবে বাধা দেওয়া যায় (প্রথম কলব্যাক {code}false{/code} ফেরত দিলে পরের সব কলব্যাক থেমে যায়)। {code}abortable: false{/code} হিসেবে ঘোষিত ইভেন্টে {code}false{/code} ফেরত দিলে সরাসরি {code}RuntimeException{/code} ছড়াবে।
+
+:: ম্যানিফেস্টে নিবন্ধন
+
+তিন রকমের লেখা, প্রায়োরিটি ডিফল্ট 10, সংখ্যা যত ছোট তত আগে চলে:
+
+::code json
+"hooks": {
+    "auth.notice": ["Nomen\\Plugin\\Example\\Hooks", "notice"],
+
+    "user.registered": [
+        ["Nomen\\Plugin\\Example\\Hooks", "sendWelcome"],
+        ["Nomen\\Plugin\\Example\\Hooks", "syncProfile"]
+    ],
+
+    "userinfo.claims": [
+        {"handler": ["Nomen\\Plugin\\Example\\Hooks", "addClaims"], "priority": 5}
+    ]
+}
+::end
+
+কোডেও লেখা যায় ({code}boot{/code}-এর ভিতরে):
+
+::code php
+use Nomen\Src\Hooks;
+
+Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
+::end
+
+ম্যানিফেস্টে যা প্রকাশ করা যায় তা কোডে লেখার দরকার নেই: কোডে রেজিস্ট্রেশন খুঁজে পাওয়া কঠিন, সমস্যা খুঁজতে গেলে দুই জায়গা দেখতে হয়।
+
+:: অন্যের কলব্যাক সরানো / বদলানো
+
+প্লাগইনগুলোর একে অপরের কোড বদলাতে হবে না; যে পরে লোড হয় সে অন্যের লাগানো জিনিস সরিয়ে ফেলতে পারে:
+
+::code php
+use Nomen\Src\Hooks;
+
+// 按回调摘，不管当时用的什么优先级
+Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
+
+// 只摘某个优先级上的
+Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
+
+// 整个事件清空
+Hooks::removeAll('homepage.sections');
+::end
+
+{code}remove(){/code} ফেরত দেয় আসলে সরানো হয়েছে কি না। অ্যালিয়াস ({code}Hooks::alias(){/code}) দিয়ে নিবন্ধিত পুরনো নামগুলো একসাথে হিসাব হয়, দুই জায়গাতেই সরাতে হয় না।
+
+কোরের আচরণ বদলাতে {code}Hooks::EARLY{/code}-এ নিজের ইমপ্লিমেন্টেশন লাগান, তারপর {code}remove(){/code} দিয়ে কোরের সেই কলব্যাকটা সরান। কোর কলব্যাকের উৎস {code}core{/code} হিসেবে চিহ্নিত হয়, {code}php bin/nomen hooks{/code} দিয়ে দেখা যায় প্রতিটি ইভেন্টে কে কে আছে।
+
+প্রায়োরিটি কনস্ট্যান্ট: {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIORITY{/code} (10), {code}Hooks::LATE{/code} (20)। সংখ্যা সরাসরি লেখাও চলে।
+
+:: কলব্যাকের ভিতরে কনটেক্সট যাচাই
+
+::code php
+Hooks::add('pages.rendered', static function (string $html): string {
+    if (Hooks::doing('pages.rendered')) {
+        // 自己触发的，别再嵌套一遍
+    }
+
+    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    if (Hooks::did('pages.rendered') > 1) {
+        return $html;
+    }
+
+    return $html . '<footer>...</footer>';
+});
+::end
+
+::* {code}Hooks::did($event){/code}: বর্তমান রিকোয়েস্টে ট্রিগার হওয়ার সংখ্যা, বাধা দেওয়া বারসহ।
+::* {code}Hooks::doing($event){/code}: এই ইভেন্টের কলব্যাক স্ট্যাকের ভিতরে আছি কি না (নেস্টেড ট্রিগারে কাজে লাগে)।
+::* {code}Hooks::current(){/code}: বর্তমানে চলমান ইভেন্টের নাম; কলব্যাকের বাইরে {code}null{/code} ফেরত দেয়।
+
+:: all: সব ইভেন্ট দেখা যায় এমন একটি হুক
+
+ডিবাগ, ট্র্যাকিং, স্ট্যাটিস্টিক্সের জন্য এক এক করে ইভেন্টে লাগাতে হয় না:
+
+::code php
+Hooks::add('all', static function (string $event, array $args): void {
+    error_log('[hook] ' . $event);
+}, 1);
+::end
+
+এটা প্রতিটি ইভেন্ট ট্রিগারের আগে কল হয়, ইভেন্টের নাম এবং প্যারামিটার অ্যারে পায়। {b}রিটার্ন ভ্যালু সবসময় উপেক্ষা করা হয়{/b}, বাধাও দেওয়া যায় না — মান বদলাতে চাইলে এখনও নির্দিষ্ট ইভেন্টে লাগাতে হবে।
+{code}all{/code} নিজে আর {code}all{/code} ট্রিগার করে না, রিকার্শন হয় না।
+
+:: filter লেখার নিয়ম
+
+প্রথম প্যারামিটার হল বর্তমান মান, পরের প্যারামিটারগুলো হল কনটেক্সট:
+
+::code php
+final class Hooks
+{
+    /** @param array<string,mixed> $claims */
+    public static function addClaims(array $claims, array $user, array $scopes): array
+    {
+        if (in_array('profile', $scopes, true)) {
+            $claims['team'] = 'docs';
+        }
+
+        return $claims;
+    }
+}
+::end
+
+{code}null{/code} ফেরত দিলে মানে বদলানো হয় না। «অন্যরা আগে বদলাক, আমি শেষে গুছিয়ে নেব» চাইলে {code}priority{/code} বড় করে লিখুন।
+
+{b}{code}filter{/code}-এর রিটার্ন ভ্যালু হুবহু ব্যবহার করা হয়{/b}, তাই {code}meta.tags{/code}, {code}layout.head{/code} এই ধরনের হুকে স্ট্রিং ঢোকালে ভিতরের ইউজার ইনপুট নিজে escape করতে হবে: {code}htmlspecialchars(){/code}।
+
+:: কিছু সাধারণ ব্যবহার
+
+::: {code}auth.notice{/code} / {code}homepage.sections{/code}: পেজে কিছু ঢোকানো
+
+::code php
+public static function notice(string $html): string
+{
+    if ($html !== '') {
+        return $html;                       // 别人已经写了，不覆盖
+    }
+
+    return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
+}
+::end
+
+{code}auth.notice{/code} লগইন ও রেজিস্ট্রেশন পেজের হেডারের নিচে থাকে, PHP এবং Vue দুই রেন্ডার পাথেই কাজ করে, «নোটিশ লাগানোর» সবচেয়ে সহজ জায়গা। {code}homepage.sections{/code} একটা অ্যারে, HTML খণ্ডের অ্যারে ফেরত দেয়, ডিফল্ট হোমপেজের বডিতে যুক্ত হয়।
+
+::: {code}nav.items{/code}: নেভিগেশনে লিংক যোগ করা
+
+::code php
+/** @param array<int,array<string,string>> $items */
+public static function nav(array $items, ?int $userId): array
+{
+    if ($userId === null) {
+        return $items;
+    }
+
+    $items[] = [
+        'key'   => 'bookmarks',
+        'href'  => '/bookmarks',
+        'label' => t('Bookmarks'),
+        'icon'  => 'file',
+    ];
+
+    return $items;
+}
+::end
+
+PHP লেআউট এবং Vue শেল দুই জায়গাতেই এই ফলাফল ব্যবহার করে, একবার যোগ করলেই দুদিকে থাকে। {code}href{/code} অবশ্যই সাইটের ভিতরের ঠিকানা বা সম্পূর্ণ অ্যাবসলিউট ঠিকানা হতে হবে।
+
+::: {code}user.registered{/code} / {code}user.login.succeeded{/code}: নিজের একটা নোট রাখা
+
+::code php
+public static function registered(int $userId, string $username, ?string $email): void
+{
+    error_log("[example] 新用户 {$userId}");
+}
+::end
+
+{code}run{/code}-এর কলব্যাকের {b}কোনো রিটার্ন মান না থাকলে{/b} মানে {code}null{/code} ফেরত দেয়, {code}return true;{/code} ছাড়া অন্য কোনো এক্সপ্রেশন লিখবেন না।
+
+::: {code}meta.tags{/code}: meta ট্যাগ যোগ করা
+
+::code php
+/** @param array<string,string> $tags */
+public static function tags(array $tags, string $layout): array
+{
+    $tags['og:image'] = 'https://example.com/card.png';
+    $tags['robots'] = 'index,follow';
+
+    return $tags;
+}
+::end
+
+{code}og:{/code} দিয়ে শুরু হওয়া কীগুলো {code}property{/code} হিসেবে আউটপুট হয়, বাকিগুলো {code}name{/code} হিসেবে। মানগুলো একবার escape হয়।
+
+::: {code}oauth.authorize.quick{/code}: কনফার্মেশন পেজ এড়িয়ে যাওয়া
+
+এটা একটা প্রোডাক্ট স্ট্র্যাটেজি হুক, প্রথম প্যারামিটার হিসেবে {code}null{/code} পায়:
+
+::code php
+public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
+{
+    if ((int)$client['developer_id'] !== 1) {
+        return null;                       // 不是第一方应用，走普通确认流程
+    }
+
+    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+}
+::end
+
+ফেরত দেওয়া স্ট্রিংটা {code}spicallogin{/code} প্যারামিটার হিসেবে ইন্টিগ্রেটরকে পাঠানো হয়, তাই ভিতরে ইউজারের তথ্য রাখবেন না। সিদ্ধান্তের লজিক নিজে পরিষ্কার লিখতে হবে, ডিফল্ট {code}null{/code} ফেরত দেওয়াই সবচেয়ে নিরাপদ।
+
+আগে থেকে অনুমোদিত অ্যাপ সরাসরি রিডিরেক্ট হয় (ব্যবহারকারী আগে সম্মতি দিয়েছিল); এখনও অনুমোদিত নয় এমনগুলো প্রথমে একটি মাঝের পেজ (টিক মার্ক অ্যানিমেশন) দেখিয়ে তারপর অটো সাবমিট করে, মাঝের পেজে {code}spicallogin{/code} থাকে না, যাতে ইন্টিগ্রেটর আরেকবার প্রম্পট না দেখায়।
+
+::: {code}oauth.authorize.quick.settings{/code}: মাঝের পেজের সেটিংস এন্ট্রি
+
+মাঝের পেজে একটা লাইন আছে — «যেকোনো সময় সেটিংসে গিয়ে কুইক লগইন বন্ধ করা যায়», এই হুক ঠিক করে লিংকটা কোথায় যাবে:
+
+::code php
+public static function quickSettings(mixed $url, int $userId, array $client): string
+{
+    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+}
+::end
+
+শুধু {code}oauth.authorize.quick{/code} কুইক লগইন অনুমোদন করলে এবং মাঝের পেজ রেন্ডার করতে হলে ট্রিগার হয়। কোরের ভিতরে কোনো প্লাগইনের সেটিংস পেজ ঠিকানা হার্ডকোড করা নেই।
+
+::: {code}oauth.scopes{/code}: প্লাগইন নিজের scope যোগ করা
+
+সম্পূর্ণ «scope => অথরাইজেশন পেজের বর্ণনা» টেবিল ফেরত দেয়। কোরে {code}openid{/code} / {code}profile{/code} / {code}email{/code} / {code}gender{/code} / {code}birthdate{/code} / {code}bot.keys{/code} বিল্ট-ইন আছে, প্লাগইন নিজের এন্ট্রি যোগ করলেই হয়; অথরাইজেশন পেজ, অ্যাপ রেজিস্ট্রেশন এবং OIDC ডিসকভারি ডকুমেন্ট সব একসাথে পড়ে:
+
+::code php
+/** @param array<string,string> $scopes */
+public static function scopes(array $scopes): array
+{
+    $scopes['bookmarks'] = 'Read and write your bookmarks';
+
+    return $scopes;
+}
+::end
+
+scope শুধু «পাওয়া যাবে কি না» দেখে; ডেটা নিজে {code}userinfo.claims{/code} ({code}/api/userinfo{/code}) বা {code}oidc.claims{/code} (id_token)-এ যোগ করতে হবে। অ্যাপের পাশে রেজিস্ট্রেশনের সময়ও এই scope টিক দেওয়া লাগবে, নইলে অথরাইজেশন রিকোয়েস্টে সেটা বাদ পড়ে যায়।
+
+:: লগইন / রেজিস্ট্রেশন রিস্ক কন্ট্রোল: {code}auth.login.pre{/code} / {code}auth.register.pre{/code}
+
+এই দুটো «আটকানো» হুক, একটা অ্যারে ফেরত দেয়:
+
+::table
+| কী | বর্ণনা |
+| --- | --- |
+| {code}decision{/code} | {code}allow{/code} (অনুমতি), {code}block{/code} (ব্লক), {code}challenge{/code} (হিউম্যান ভেরিফিকেশন চাওয়া), {code}degraded{/code} (নির্ভরশীল সার্ভিস অপ্রাপ্ত) |
+| {code}message{/code} | ব্যবহারকারীকে দেখানো প্রস্তুত টেক্সট; ফাঁকা রাখলে কোরের বিল্ট-ইন ফলব্যাক টেক্সট ব্যবহৃত হয় |
+| {code}payload{/code} | শুধু AJAX ফেইল রেসপন্সে যুক্ত হয়, ফ্রন্টএন্ড নিজে হ্যান্ডেল করবে (যেমন প্রুফ-অফ-ওয়ার্ক ট্রিগার করা) |
+::end
+
+::code php
+public static function screenLogin(array $screen, array $context): array
+{
+    if ($context['method'] !== 'password') {
+        return $screen;                    // 只管密码登录，其它入口放行
+    }
+
+    if (risk_ok($context['ip'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '登录尝试被拒绝，请稍后再试',
+        'payload'  => ['reason' => 'risk'],
+    ];
+}
+::end
+
+{code}auth.login.pre{/code} পাসওয়ার্ড, ইমেইল ভেরিফিকেশন কোড এবং থার্ড-পার্টি লগইন কভার করে; {code}auth.register.pre{/code} কোরের রেজিস্ট্রেশন পেজ এবং থার্ড-পার্টির প্রথম অ্যাকাউন্ট তৈরিও কভার করে।
+{code}context{/code}-এ থাকে {code}identifier{/code}, {code}accounts{/code} (শুধু {code}id{/code} / {code}username{/code} / {code}email{/code}), {code}ip{/code}, {code}user_agent{/code}, {b}পাসওয়ার্ড থাকে না{/b}। {code}challenge{/code} ফেরত দিলে এই ক্লায়েন্টের পরের চেষ্টায় ইমেজ ক্যাপচা লাগবে।
+
+রিস্ক কন্ট্রোল সার্ভিস নিজে অপ্রাপ্ত হলে স্পষ্ট একটা স্ট্র্যাটেজি বেছে নিন: {code}allow{/code} (অনুমতি) বা {code}degraded{/code} (ব্লক করে সার্ভিস অপ্রাপ্ত জানানো) ফেরত দিন। এক্সেপশন হুকের বাইরে ছড়াতে দেবেন না — তাতে সবার লগইন 500 হয়ে যাবে।
+
+ফেইল কাউন্ট রেকর্ড করতে বা রিস্ক কন্ট্রোলের ফলাফল জানাতে {code}auth.login.failed{/code} ({code}message, userId, context{/code}) ব্যবহার করুন। লগইন সফল হলে {code}user.login.succeeded{/code}, রেজিস্ট্রেশন সফল হলে {code}user.registered{/code}।
+
+{code}auth.page{/code} ({code}page, context{/code}) লগইন / রেজিস্ট্রেশন / টেম্পোরারি কী পেজ রেন্ডারের আগে ট্রিগার হয়, ডিভাইস কুকি সেট করা বা চ্যালেঞ্জ স্টেট প্রি-সেট করার জন্য ভালো। এটা শুধু এই পেজগুলো সত্যিই রেন্ডার হলেই চলে, প্রতি রিকোয়েস্টে নয়।
+
+:: পাসওয়ার্ড / রিকভারি ফ্লোতে বাধা: {code}user.password.change.pre{/code} / {code}recovery.submit.pre{/code} / {code}recovery.review.pre{/code}
+
+এই তিনটি হুক লগইন রিস্ক কন্ট্রোলের মতোই একই ডিসিশন কাঠামো ব্যবহার করে, কিন্তু {b}{code}challenge{/code} নেই{/b} — পাসওয়ার্ড ও রিকভারি ফ্লোতে হিউম্যান ভেরিফিকেশন এন্ট্রি নেই।
+{code}decision{/code} শুধু {code}allow{/code} (অনুমতি), {code}block{/code} (এই অপারেশন বন্ধ করা), {code}degraded{/code} (নির্ভরশীল সার্ভিস অপ্রাপ্ত) হতে পারে, {code}message{/code} প্রস্তুত টেক্সট, {code}payload{/code} শুধু AJAX ফেইল রেসপন্সে যুক্ত হয়।
+
+{code}user.password.change.pre{/code} পাসওয়ার্ড নতুন হ্যাশে লেখার আগে ট্রিগার হয়, চারটি এন্ট্রি কভার করে, {code}context.source{/code} দেখে আলাদা করা যায়:
+{code}settings{/code} (সেটিংস পেজ থেকে পাসওয়ার্ড বদলানো), {code}recovery{/code} (রিকভারি ফ্লো দিয়ে পাসওয়ার্ড বদলানো), {code}email_code{/code} (ইমেইল কোড দিয়ে রিসেট), {code}admin{/code} (অ্যাডমিন রিসেট, সাথে {code}admin_id{/code} / {code}admin_username{/code}ও দেওয়া হয়)।
+{code}context.new_password{/code} হল {b}নতুন পাসওয়ার্ডের প্লেইন টেক্সট{/b}, দুর্বল পাসওয়ার্ড / লিক হওয়া লিস্টের সাথে তুলনার জন্য ভালো; প্লাগইন নিজে খেয়াল রাখবে যেন এটা লগে না লেখে।
+কোরের লেন্থ, কনফার্ম পাসওয়ার্ড, পুরনো পাসওয়ার্ড যাচাই — সব আগেই চলে শেষ হয়; প্লাগইন আটকায় «যাচাই পাস হয়েছে কিন্তু পলিসি অনুমতি দেয় না» এমন পরিস্থিতি।
+
+{code}recovery.submit.pre{/code} রিকভারি অনুরোধ ডিবিতে লেখা ও নোটিফিকেশন পাঠানোর আগে ট্রিগার হয়, {code}context{/code}-এ থাকে {code}user_id{/code}, {code}username{/code}, {code}account_email{/code}, {code}contact_email{/code}, {code}description{/code}, {code}birth_match{/code} / {code}gender_match{/code}, {code}attachments{/code}, {code}ip{/code}, {code}user_agent{/code}। আটকালে অনুরোধ পেজে ফিরে যায় এবং ভরা কনটেন্ট থেকে যায়, কোনো টিকেট তৈরি হয় না।
+
+{code}recovery.review.pre{/code} অ্যাডমিন অনুমোদন / প্রত্যাখ্যান / রিকভারি লিংক আবার পাঠানোর আগে ট্রিগার হয়, {code}context.action{/code} হয় {code}approve{/code} / {code}reject{/code} / {code}resend{/code}, সাথে {code}request{/code} (টিকেট রেকর্ড), {code}user{/code} (অ্যাকাউন্ট রেকর্ড), {code}admin_id{/code}, {code}admin_username{/code}, {code}note{/code} দেওয়া হয়। «উচ্চ ঝুঁকির টিকেটে অবশ্যই দুইজনের রিভিউ লাগবে» এমন সাইট পলিসির জন্য ভালো।
+
+::code php
+public static function screenPasswordChange(array $screen, array $context): array
+{
+    if ($context['source'] === 'admin') {
+        return $screen;                    // 管理员重置不走普通用户的密码策略
+    }
+
+    if (!password_is_leaked($context['new_password'])) {
+        return $screen;                    // decision 仍是 allow
+    }
+
+    return [
+        'decision' => 'block',
+        'message'  => '这个密码出现在泄露库里，换一个',
+    ];
+}
+::end
+
+:: হিউম্যান ভেরিফিকেশন: {code}auth.human_check{/code}
+
+সাইট যদি কোরের অ্যারিথমেটিক ক্যাপচা বদলে PoW, থার্ড-পার্টি চ্যালেঞ্জ এই ধরনের সমাধান ব্যবহার করতে চায়, এই filter ব্যবহার করুন:
+
+::code php
+public static function humanCheck(array $check, array $context): array
+{
+    if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
+        return ['required' => false, 'verified' => false]; // 不显示验证码
+    }
+
+    if ($context['stage'] === 'verify' && pow_passed()) {
+        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+    }
+
+    return $check;
+}
+::end
+
+::* {code}required{/code}: এবার ক্যাপচা লাগবে কি না; {code}false{/code} হলে পেজে ইনপুট বক্স দেখায় না।
+::* {code}verified{/code}: প্লাগইন হিউম্যান ভেরিফিকেশন শেষ করেছে; {code}true{/code} হলে কোর আর ক্যাপচা যাচাই করে না।
+::* {code}context.page{/code} হয় {code}login{/code} / {code}register{/code}, {code}context.stage{/code} হয় {code}render{/code} (পেজ রেন্ডার করা) / {code}verify{/code} (সাবমিটের সময়)।
+::* ডিফল্ট মান কোরের আগের আচরণ: লগইন IP ফ্রিকোয়েন্সি অনুযায়ী ঠিক হয়, রেজিস্ট্রেশনে সবসময় লাগে। অ-অ্যারে মান বা এক্সেপশন ডিফল্ট মান হিসেবে গণ্য হয়।
+
+:: SEO ও রেসপন্স হেডার
+
+::: {code}meta.robots{/code}: noindex নিয়ন্ত্রণ
+
+নির্দেশনার অ্যারে ফেরত দেয়। অ্যাডমিন লেআউট ডিফল্টভাবে ইতিমধ্যেই {code}noindex, nofollow{/code}; অন্য পেজগুলো পাথ অনুযায়ী ঠিক করা যায়:
+
+::code php
+/** @param string[] $directives */
+public static function robots(array $directives, string $layout, string $path): array
+{
+    if (str_starts_with($path, '/preview/')) {
+        return ['noindex', 'nofollow'];
+    }
+
+    return $directives;
+}
+::end
+
+নির্দেশনাগুলো {code}<meta name="robots" content="noindex, nofollow">{/code} হিসেবে জোড়া হয়, ফাঁকা অ্যারে মানে এই লাইনটা আউটপুট না করা।
+{code}meta.tags{/code} দিয়েও {code}robots{/code} বদলানো যায়, কিন্তু {code}meta.robots{/code} বেশি স্পষ্ট, পাথ অনুযায়ী সিদ্ধান্ত নেওয়ার সময় এটাই ব্যবহার করুন।
+
+::: {code}http.headers{/code}: CSP, HSTS এই ধরনের রেসপন্স হেডার
+
+::code php
+public static function headers(array $headers, string $kind): array
+{
+    if ($kind === 'view') {
+        $headers['Content-Security-Policy'] = "default-src 'self'";
+    }
+
+    return $headers;
+}
+::end
+
+{code}kind{/code} হয় {code}view{/code} / {code}json{/code} / {code}redirect{/code}। মানের অ্যারে একই নামের একাধিক হেডার হিসেবে পাঠানো হয়; হেডারের নাম ও মানের ভিতরের নিউলাইন মুছে যায়।
+
+::: {code}response.html{/code} / {code}robots.txt{/code} / {code}sitemap.xml{/code}
+
+::* {code}response.html{/code} ({code}html, layout{/code}): পুরো পেজের HTML আউটপুটের আগে, অ্যানালিটিক্স স্ক্রিপ্ট ইনজেক্ট করা বা লিংকগুলো একসাথে বদলানোর জন্য ভালো।
+::* {code}robots.txt{/code} ({code}body{/code}): সম্পূর্ণ বডি ফেরত দেয়, {code}Disallow{/code} যোগ করা যায়।
+::* {code}sitemap.xml{/code} ({code}xml{/code}): সম্পূর্ণ XML ফেরত দেয়।
+
+:: রিকোয়েস্ট লাইফসাইকেল
+
+এই হুকগুলো নির্দিষ্ট কোনো ফিচারের জন্য নয়; এগুলো {b}রিকোয়েস্ট নিজের{/b} জয়েন্টগুলো দেয়:
+
+::table
+| হুক | টাইপ | প্যারামিটার | ব্যবহার |
+| --- | --- | --- | --- |
+| {code}request.before{/code} | run | {code}method, path{/code} | রাউট ম্যাচিংয়ের আগে; {code}false{/code} ফেরত দিলে মানে তুমি রেসপন্স আউটপুট করে ফেলেছ, আর ম্যাচ হবে না |
+| {code}route.not_found{/code} | run | {code}method, path{/code} | কোনো রাউট না মেলা ও ইউনিফর্ম 404-এর আগে; {code}false{/code} ফেরত দিলে মানে তুমি হ্যান্ডেল করেছ |
+| {code}api.request{/code} | filter | {code}params{/code} | {code}/nomen-api{/code} প্যারামিটার মার্জ হওয়ার পরে, ভ্যালিডেশনের আগে; প্যারামিটার বদলানো যায় |
+| {code}api.response{/code} | filter | {code}data{/code} | {code}/nomen-api{/code} স্বাভাবিক রেসপন্স এনকোড হওয়ার আগে |
+::end
+
+{code}request.before{/code} মেইনটেন্যান্স পেজ, IP ব্লক, পুরো সাইট রিডিরেক্টের জন্য ভালো; {code}route.not_found{/code} কাস্টম পারমালিংক, পুরনো ঠিকানা রিডিরেক্টের জন্য ভালো।
+দুটো {code}false{/code} ফেরত দিলে {b}নিজেই রেসপন্স পাঠাতে হবে{/b} ({code}Response::redirect(){/code} / {code}Response::view(){/code} / {code}echo{/code} যেকোনোটাই চলবে), নইলে ভিজিটর একটা ফাঁকা 200 দেখবে।
+
+:: অ্যাকাউন্ট পরিবর্তনের নোটিফিকেশন
+
+{code}user.password.changed{/code} ({code}userId, source{/code}), {code}user.email.changed{/code} ({code}userId, oldEmail, newEmail{/code}), {code}user.profile.changed{/code} ({code}userId, profile, before{/code}), {code}user.avatar.changed{/code} ({code}userId, oldAvatar, newAvatar{/code}), {code}user.deleted{/code} ({code}userId, username, email{/code}) — এইগুলো সংশ্লিষ্ট কাজ সফল হওয়ার পরে ট্রিগার হয়। {code}source{/code} হয় {code}settings{/code} / {code}recovery{/code} / {code}email_code{/code}, পাসওয়ার্ড বদলের উৎস আলাদা করতে লাগলে এটা ব্যবহার করুন। অ্যাভাটার হুক ফাইলনেম দেয়, {code}/assets/avatars/{/code} প্রিফিক্স ছাড়া। এই হুকগুলো ডেটাবেসে লেখার পরে চলে, অ্যাকাউন্ট মুছে ফেলার হুক মুছে ফেলার আগে।
+
+:: প্লাগইনের নিজের হুক
+
+প্লাগইন নিজের হুকও খুলতে পারে, অন্য প্লাগইনগুলো যেন সেগুলোতে লাগতে পারে। আগে {code}plugin.json{/code}-এ ঘোষণা করুন:
+
+::code json
+{
+    "provides": {
+        "bookmarks.saved": "书签保存之后",
+        "bookmarks.page.rendered": {
+            "description": "书签页正文渲染完之后",
+            "type": "filter",
+            "args": "html, userId"
+        }
+    }
+}
+::end
+
+মান হিসেবে স্ট্রিং লিখলে সেটা একটা বর্ণনা; অবজেক্ট লিখলে {code}type{/code} ({code}run{/code} / {code}filter{/code}), {code}args{/code}, {code}since{/code} দেওয়া যায়।
+
+নিয়ম:
+
+::* হুকের নাম অবশ্যই প্লাগইন slug এবং ডট দিয়ে শুরু হতে হবে ({code}bookmarks.{/code}); কোর নিয়ম না মানা নামের জন্য একটা লগ লিখে সেগুলো স্কিপ করে।
+::* ঘোষণা শুধু নিবন্ধন; আসল ট্রিগার এখনও {code}Hooks::run(){/code} / {code}Hooks::filter(){/code} কল করেই:
+
+::code php
+Hooks::run('bookmarks.saved', [$userId, $bookmarkId]);
+$html = Hooks::filter('bookmarks.page.rendered', $html, $userId);
+::end
+
+::* {code}boot{/code}-এ কোড দিয়েও নিবন্ধন করা যায়, ফলাফল একই:
+
+::code php
+Hooks::define('bookmarks.saved', [
+    'owner'       => 'bookmarks',
+    'type'        => 'run',
+    'args'        => 'userId, bookmarkId',
+    'description' => '书签保存之后',
+]);
+::end
+
+::* অন্য প্লাগইনগুলো সাধারণ হুকের মতো সাবস্ক্রাইব করে, ম্যানিফেস্টের {code}hooks{/code} অংশে বা {code}boot{/code}-এ যেকোনো জায়গায় লিখলেই চলে।
+::* {code}php bin/nomen hooks{/code} কোর হুক ক্যাটালগ (টাইপ, প্যারামিটার), {b}রানটাইমে{/b} থাকা লিসেনার, প্লাগইনগুলো কোন হুক ঘোষণা করেছে, কোনগুলো ডিপ্রিকেটেড — সব তালিকা করে; {code}php bin/nomen hooks bookmarks.saved{/code} দিয়ে একটা হুকের টাইপ, প্যারামিটার ও লিসেনার দেখা যায়। কোর ক্যাটালগ আসে {code}src/HookCatalog.php{/code} থেকে, docgen {code}hooks.json{/code} থেকে তৈরি করে, CI চেক করে সেটা পুরনো হয়ে গেছে কি না।
+
+::: নাম বদলানো ও ডিপ্রিকেশন: {code}Hooks::alias(){/code}
+
+হুকের নাম বদলাতে চাইলে পুরনো নামটা সরাসরি মুছে ফেলবেন না — পুরনো প্লাগইনগুলো নীরবে অচল হয়ে যাবে। একটা অ্যালিয়াস যোগ করুন:
+
+::code php
+Hooks::alias('bookmarks.saved', 'bookmarks.saved.v2', '2.0.0');
+::end
+
+দুই দিকেই কাজ করে: নতুন নাম ট্রিগার করলে পুরনো লিসেনাররা চলে, পুরনো নাম ট্রিগার করলে নতুন লিসেনাররাও চলে; প্রথমবার পুরনো নাম ব্যবহার করলে {code}error_log{/code}-এ একটা ডিপ্রিকেশন নোটিশ লেখে। {b}প্যারামিটার অবশ্যই কম্প্যাটিবল থাকতে হবে{/b}, অ্যালিয়াস শুধু নাম বদলায়, প্যারামিটারের ক্রম ও অর্থ বদলায় না।
+
+:: সব হুক
+
+ডোমেন অনুযায়ী গ্রুপ করা সম্পূর্ণ তালিকা (টাইপ, প্যারামিটার, টাইমিং, ট্রিগার ফাইল) {link:../hooks/index.md|হুক রেফারেন্স}-এ পাওয়া যায়। ওটা জেনারেটেড; কোড থেকে হুক মুছে ফেললে আর ডকুমেন্ট আপডেট না হলে CI এরর দেখাবে।
+
+:: ডিবাগিং
+
+আগে নিশ্চিত হোন প্লাগইন লোড হয়েছে:
+
+::code bash
+php bin/nomen plugins list
+::end
+
+তারপর দেখুন হুক নিবন্ধিত হয়েছে কি না। সবচেয়ে দ্রুত উপায় হল নিজের কলব্যাকের প্রথম লাইনে সাময়িকভাবে লেখা:
+
+::code php
+error_log('[example] hook fired: ' . __FUNCTION__);
+::end
+
+{code}error_log{/code} সার্ভারের এরর লগে লেখে, পেজে দেখা যায় না। ডিবাগ শেষে মুছে ফেলতে ভুলবেন না।
+
+ভিউ রেন্ডার করা পেজে হুক কাজ না করলে, আগে আলাদা করুন কোন রেন্ডার পাথ: {code}auth.notice{/code} দুই পাথেই চলে, {code}admin.*{/code} গ্রুপটা শুধু {code}/api/admin/*{/code} ফেরত দেওয়া ডেটাকে প্রভাবিত করে; পেজের ক্যাশ বা ফ্রন্টএন্ড স্টেটের কারণে মনে হতে পারে কাজ করেনি।

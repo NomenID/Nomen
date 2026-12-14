@@ -1,0 +1,46 @@
+<h1>Offizielle Skins</h1>
+
+Alle sind unabhängige Repositories unter Apache-2.0. {code}nomen-2026{/code} wird mit dem Paket ausgeliefert; {code}nomen-ssr{/code} erfordert seit dem 2026-11-25 eine manuelle Installation:
+
+::table
+| Skin | Rolle | Installation |
+| --- | --- | --- |
+| {link:nomen-2026.md|nomen-2026} | Standard-Skin: Sternenhimmel-Hintergrund, kartenförmige Authentifizierungsseiten | Im Paket enthalten |
+| {link:nomen-ssr.md|nomen-ssr} | Schlank: ohne Sternenhimmel, reine PHP-Ausgabe, Lesen im schmalen Bereich | Manuelle Installation |
+::end
+
+{code}nomen-ssr{/code} installieren: in {code}skins/nomen-ssr/{/code} klonen und dann {code}nomen-ssr{/code} in {code}config/skins.php{/code} unter {code}enabled{/code} eintragen.
+
+:: Aktivieren und Umschalten
+
+{code}config/skins.php{/code}:
+
+::code php
+return [
+    'default' => 'nomen-2026',
+    'enabled' => ['nomen-2026'],
+];
+::end
+
+::* {code}default{/code}: der Skin für nicht angemeldete Besucher; die Umgebungsvariable {code}DEFAULT_SKIN{/code} hat Vorrang.
+::* {code}enabled{/code}: die Skins, die Benutzer auf der Einstellungsseite auswählen können. Den gesamten Schlüssel wegzulassen bedeutet keine Einschränkung.
+::* Wenn {code}default{/code} auf einen nicht vorhandenen Skin verweist, wird automatisch auf den ersten verfügbaren in der Liste zurückgegriffen.
+
+Die Wahl des Benutzers hat Vorrang vor der Site-Standardeinstellung: Kontoeinstellungen → Cookie {code}nomen_skin{/code} → Site-Standardeinstellung. Das Ändern des Standard-Skins {b}wirkt sich also nicht auf bestehende Benutzer aus{/b}.
+
+:: Gemeinsame Struktur
+
+::code
+layouts/default.php     普通页面
+layouts/app.php         登录后的应用区（Vue 外壳）
+layouts/admin-app.php   后台（Vue 外壳）
+partials/footer.php     页脚
+i18n/                   皮肤特有词条
+::end
+
+Alle Stile verwenden das zentrale {code}public/css/style.css{/code}; der Skin selbst bringt keine eigenen CSS-Dateien mit — Farbänderungen laufen über CSS-Variablen, nicht über das Überschreiben von Stylesheets.
+
+:: Einen eigenen schreiben
+
+Siehe {link:../skin-dev/index.md|Einen Skin schreiben} und das Skeleton-Repository
+{url:https://github.com/NomenID/skin-skeleton|NomenID/skin-skeleton}.

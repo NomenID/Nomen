@@ -1,0 +1,59 @@
+<h1>Site-Seiten (Pages)</h1>
+
+Schreibe Markdown-Seiten direkt in der Website, ohne eine separate Dokumentationsseite aufzusetzen. Standardmäßig unter {code}/w{/code} erreichbar.
+
+:: Aktivieren
+
+Im Paket enthalten und standardmäßig aktiviert. Einhängepunkt:
+
+::code json
+// config/plugins/pages.json
+{"base_path": "/w", "history": "public", "html": true, "sitemap": true, "sitemap_interval": 3600}
+::end
+
+Der Einhängepunkt kann im Adminbereich geändert werden. {code}history{/code} ist {code}public{/code}, {code}editors{/code} oder {code}admin{/code}; bei {code}admin{/code} können nur Administratoren die Seitenhistorie sehen,
+normale Besucher (einschließlich Personen mit Bearbeitungsrechten) erhalten beim Öffnen der Historien-URL eine 404. {code}html{/code} ist standardmäßig aktiviert, HTML im Seiteninhalt wird über eine Whitelist gefiltert;
+bei {code}false{/code} wird alles als Text maskiert. {code}sitemap{/code} ist standardmäßig aktiviert, {code}sitemap_interval{/code} ist das Intervall für die Neugenerierung (Sekunden,
+60–86400, Standard 3600); sobald eine Seite geändert wird, wechselt der Cache-Schlüssel und die nächste Anfrage generiert sofort neu.
+
+:: Seiten erstellen
+
+Adminbereich → „Inhalte" → Neu anlegen, oder einen Ordner importieren:
+
+::code bash
+php bin/nomen plugins pages:sync                                        # 插件自带 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+::end
+
+::* Seiten werden standardmäßig als Markdown gerendert. Steht in der ersten Zeile allein {code}@nomencode{/code}, wird die ganze Seite mit NomenCode gerendert; Überschriften und das Inhaltsverzeichnis rechts werden weiterhin erzeugt.
+::* Im Inhalt kann direkt HTML geschrieben werden: Blockelemente ({code}<div>{/code}, {code}<table>{/code}, {code}<details>{/code} usw.) enden an einer Leerzeile, Inline-Tags ({code}<b>{/code}, {code}<span>{/code}, {code}<a>{/code} usw.)
+  bleiben normal im Text gemischt. Tags und Attribute laufen durch eine Whitelist; Skripte, Ereignisattribute und {code}javascript:{/code}-Adressen werden verworfen.
+::* {code}@nomencode{/code}-Seiten und {code}templates/{/code}-Vorlagen können ebenfalls HTML verwenden; nach der Expansion der Vorlagenparameter läuft der Inhalt erneut durch die Filter.
+::* {code}--prefix{/code} bestimmt den Pfad in der Website ({code}local-docs/install{/code}).
+::* {code}--update{/code} überschreibt vorhandene Seiten; ohne die Option werden nur fehlende ergänzt.
+::* Der Ordner wird {b}rekursiv{/b} eingelesen; lege keine internen Notizen in den importierten Ordner.
+::* Relative {code}.md{/code}-Links werden zu internen Adressen umgeschrieben; Verweise über Ordner hinweg brauchen absolute Adressen.
+
+Hängt man an die Seiten-URL {code}?view=nomenpagesraw{/code} an, sieht man den ungerenderten Inhalt; die Ausgabe ist {code}text/plain{/code}. Entwürfe sind nur für Personen mit Bearbeitungsrechten abrufbar.
+
+:: Verlauf
+
+Jeder Speichervorgang hinterlässt eine Version; mit „Verlauf" oben rechts auf der Seite kann man vergleichen und wiederherstellen. Administratoren können auf der Verlaufsseite einzelne Versionen löschen und auch die gesamte Seitenhistorie leeren;
+der Seiteninhalt bleibt davon unberührt. Das Löschen von Versionen wird im Aktivitätsprotokoll festgehalten.
+
+:: Seitenleiste
+
+{code}page_menus{/code} hat zwei Modi:
+
+::* {code}manual{/code}: Einträge von Hand im Adminbereich (Standard bei älteren Websites).
+::* {code}auto{/code}: Wird aus dem Slug-Baum erzeugt; Unterordner bilden eine Gruppe, die Gruppe der aktuellen Seite wird aufgeklappt. Neue Seiten erscheinen automatisch.
+
+:: Daten
+
+Zwei Tabellen, die das Plugin selbst anlegt ({code}CREATE TABLE IF NOT EXISTS{/code}, keine Migration nötig): {code}pages{/code}, {code}page_menus{/code}.
+Nach einem Upgrade ergänzt eine ältere Website die neuen Spalten von {code}page_menus{/code} beim ersten Besuch automatisch.
+
+:: Ausführliche Hinweise
+
+URL-Liste, Importdetails, die Grenze zwischen Vorlagen und Skins sowie die Grenzen der Markdown-Fähigkeiten: siehe
+{link:plugins/pages.md|Offizielles Plugin / Pages}.

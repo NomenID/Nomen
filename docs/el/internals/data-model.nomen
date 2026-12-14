@@ -1,0 +1,132 @@
+<h1>Μοντέλο δεδομένων</h1>
+
+30 πίνακες, με κέντρο τον {code}users{/code}. Μεταξύ των πινάκων {b}δεν υπάρχουν περιορισμοί ξένων κλειδιών{/b}· οι σχέσεις αναφοράς διατηρούνται σε επίπεδο εφαρμογής — έτσι η διαγραφή χρηστών, η μεταφορά της βάσης ή η εισαγωγή δοκιμαστικών δεδομένων δεν μπλοκάρονται ποτέ από περιορισμούς. Το τίμημα είναι ότι οι ορφανές εγγραφές πρέπει να καθαριστούν μόνος σου.
+
+:: Λογαριασμοί
+
+::code
+users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
+       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
+       ├─ user_totp_secrets      两步验证密钥
+       ├─ user_recovery_codes    一次性恢复码
+       ├─ user_temp_keys         临时密钥
+       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
+       ├─ pending_registrations  没点激活链接的注册（临时数据）
+       └─ user_identities ─────── identity_providers   第三方身份绑定
+::end
+
+Υπάρχει επίσης ένας πίνακας {code}group_rules{/code}: οι καλύπτουσες εξουσιοδοτήσεις που γράφονται στη σελίδα «Δικαιώματα» του πίνακα διαχείρισης (ομάδα × ικανότητα = επιτρέπεται / απορρίπτεται) συνδέονται με τον {code}user_groups{/code} βάσει του ονόματος ομάδας και δεν κρέμονται από κάποιον συγκεκριμένο χρήστη.
+
+Μερικές εύκολες παγίδες:
+
+::* Το {code}users.email{/code} είναι το {b}παλιό πεδίο{/b}· τα πραγματικά δεδομένα για πολλά email ζουν στον {code}user_emails{/code}. Για να κρίνεις «αν υπάρχει επιβεβαιωμένο email», πρέπει να δεις και τις δύο πλευρές.
+::* Το {code}users.unid{/code} είναι ένα ULID 26 χαρακτήρων και {b}είναι το μόνο που εκτίθεται προς τα έξω{/b}· το {code}users.id{/code} παραμένει το αυτόματο αυξητικό πρωτεύον κλειδί, και τα plugins και τα hooks βλέπουν πάντα int.
+::* Το {code}email_verified{/code} καλύπτει μόνο το κύριο email. Όταν ένας λογαριασμός παιδιού δεν έχει δικό του email, η επιβεβαίωση περνά από τον γονέα ({code}FamilyHelper::guardianConfirmed(){/code}).
+::* Οι συσκευές «καταγράφονται μόλις τις δεις», δεν είναι λίστα επιτρεπόμενων: το {code}trusted_at{/code} επηρεάζει μόνο την απόφαση πολιτικής του ελέγχου δύο βημάτων.
+
+:: Ταυτότητες τρίτων και sub
+
+::code
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
+user_identities       谁绑了哪个提供方的哪个外部 ID
+user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+::end
+
+Ο {code}user_app_subjects{/code} είναι το κλειδί για το OIDC: {b}το {code}sub{/code} παράγεται ανά εφαρμογή{/b} — ο ίδιος χρήστης παίρνει διαφορετικό sub σε διαφορετικές εφαρμογές, οπότε οι εφαρμογές δεν μπορούν να συσχετίσουν λογαριασμούς μεταξύ τους μέσω του sub. Μην στέλνεις το {code}users.id{/code} στους συνδεδεμένους φορείς.
+
+Μια ταυτότητα τρίτου με επιβεβαιωμένο email συγχωνεύεται αυτόματα στον λογαριασμό με το ίδιο email· οι μη επιβεβαιωμένες ταυτότητες ή όσες δεν έχουν email δημιουργούν νέο λογαριασμό.
+
+:: Ανοικτή πλατφόρμα
+
+::code
+developers             开发者档案（一个开发者可以有多个应用）
+oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
+user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
+oauth_authorization_codes   一次性授权码（10 分钟）
+oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+::end
+
+Στους πίνακες token {b}δεν αποθηκεύεται καθαρό κείμενο{/b}. Το καθαρό κείμενο επιστρέφεται στην εφαρμογή μόνο μία φορά, κατά την έκδοση· αν χαθεί μετά, η μόνη λύση είναι η εκ νέου εξουσιοδότηση.
+
+:: Οικογένεια και ανάκτηση
+
+::code
+family_groups                  家庭组
+family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
+account_recovery_requests      找回账号的申诉工单
+::end
+
+Ο {code}account_recovery_requests{/code} περιέχει ένα μίας χρήσης token ανάκτησης (με hash) και τα μονοπάτια των αποδεικτικών εγγράφων. Αφού εγκριθεί ένα αίτημα, στέλνεται ένας σύνδεσμος μίας χρήσης με ισχύ 7 ημέρες· μόλις χρησιμοποιηθεί, ακυρώνεται.
+
+:: Λειτουργία του ιστότοπου
+
+::code
+site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
+app_meta                      已安装版本、升级状态
+activity_logs                 登录与后台操作日志
+notifications                 站内通知
+user_notification_settings    通知分类开关（没有记录表示走默认）
+cache_items                   数据库缓存驱动的存储
+plugin_migrations             插件迁移执行记录
+::end
+
+Ο {code}cache_items{/code} και ο {code}plugin_migrations{/code} είναι {b}ασφαλείς να χαθούν{/b}: το καθάρισμα της κρυφής μνήμης δεν επηρεάζει τη λειτουργία, και αν χαθούν τα αρχεία μεταναστεύσεων, η επόμενη {code}plugins migrate{/code} τα τρέχει ξανά (άρα τα σενάρια μετανάστευσης πρέπει να μπορούν να επαναληφθούν, ή να επιβεβαιώνουν ότι δεν έχουν τρέξει).
+
+:: Τι πρέπει να γίνεται backup
+
+::table
+| Πίνακας | Τι γίνεται αν χαθεί |
+| --- | --- |
+| {code}users{/code} / {code}user_emails{/code} / {code}user_identities{/code} | Χάνονται όλοι οι λογαριασμοί |
+| {code}user_biometrics{/code} / {code}user_totp_secrets{/code} / {code}user_recovery_codes{/code} | Ο έλεγχος δύο βημάτων και τα βιομετρικά όλων των χρηστών παύουν να λειτουργούν· μένει μόνο η διαδικασία ανάκτησης |
+| {code}oauth_clients{/code} | Όλοι οι συνδεδεμένοι φορείς παύουν αμέσως να λειτουργούν |
+| {code}site_settings{/code} | Οι ρυθμίσεις του πίνακα διαχείρισης επιστρέφουν στις προεπιλογές του {code}config/{/code} |
+| {code}activity_logs{/code} / {code}notifications{/code} | Χάνεται το ιστορικό· η λειτουργία δεν επηρεάζεται |
+::end
+
+Η απώλεια των {code}cache_items{/code} / {code}plugin_migrations{/code} είναι πρακτικά απαρατήρητη.
+
+:: Ο συμβιβασμός του UNID
+
+Το πρωτεύον κλειδί παραμένει αυτόματο αυξητικό int: η αλλαγή του θα άγγιζε όλους τους σχετικούς πίνακες, το συμβόλαιο των plugins και τις παραμέτρους των hooks — πολύ καταστροφική. Γι' αυτό προστέθηκε μια ξεχωριστή στήλη {code}unid{/code}:
+
+::* Σε νέες εγκαταστάσεις, το {code}schema.sql{/code} το ορίζει {code}NOT NULL{/code}, παραγόμενο ρητά από τον κώδικα εισαγωγής ({code}Unid::generate(){/code}).
+::* Οι παλιοί ιστότοποι το προσθέτουν μέσω μετανάστευσης ως στήλη {b}nullable{/b}· το {code}Unid::backfill(){/code} μέσα στο {code}php bin/nomen upgrade{/code} τη γεμίζει κατά παρτίδες (500 εγγραφές ανά παρτίδα).
+::* Οι διευθύνσεις URL, τα αρχεία καταγραφής και το CSV του πίνακα διαχείρισης χρησιμοποιούν το UNID· τα plugins συνεχίζουν να λαμβάνουν int.
+
+Ποιοι πίνακες έχουν {code}unid{/code}: {code}users{/code}, {code}activity_logs{/code}, {code}account_recovery_requests{/code}, {code}family_groups{/code}. Οι υπόλοιποι δεν εκθέτουν αριθμό προς τα έξω, άρα δεν τον παίρνουν.
+
+:: Οι δύο βάσεις δεδομένων
+
+Το {code}database/schema.sql{/code} (MySQL/MariaDB) και το {code}database/schema.sqlite.sql{/code} (SQLite) {b}συντηρούνται παράλληλα{/b}· τα σενάρια μετανάστευσης έρχονται επίσης σε ζεύγη ({code}*.mysql.sql{/code} / {code}*.sqlite.sql{/code}).
+
+Πρόσεξε τις διαφορές μεταξύ των δύο όταν γράφεις SQL:
+
+::table
+| MySQL | SQLite |
+| --- | --- |
+| {code}AUTO_INCREMENT{/code} | {code}INTEGER PRIMARY KEY AUTOINCREMENT{/code} |
+| {code}ENGINE=InnoDB DEFAULT CHARSET=utf8mb4{/code} | δεν υπάρχει |
+| {code}datetime DEFAULT CURRENT_TIMESTAMP{/code} | {code}TEXT NOT NULL DEFAULT (datetime('now','localtime')){/code} |
+| {code}enum('a','b'){/code} | {code}TEXT{/code} + έλεγχος σε επίπεδο εφαρμογής |
+::end
+
+Όταν αλλάζεις τη δομή των πινάκων, {b}πρέπει να αλλάξεις και τους δύο{/b}· τρέξε και τους δύο τοπικά πριν παραδώσεις. Το CI τρέχει μόνο SQLite ({code}tests/run.php{/code})· τα συντακτικά σφάλματα του MySQL πρέπει να τα ελέγξεις μόνος σου τοπικά.
+
+:: Ερωτήματα
+
+Για να ερωτήσει τους δικούς του πίνακες, ένα plugin παίρνει PDO από το {code}Database::getInstance(){/code}, ακολουθώντας τον driver του ιστότοπου:
+
+::code php
+$db = \Nomen\Src\Database::getInstance();
+$stmt = $db->prepare('SELECT * FROM bookmarks WHERE user_id = :id ORDER BY id DESC LIMIT 20');
+$stmt->execute([':id' => $userId]);
+::end
+
+Τρεις κανόνες:
+
+::* {b}Πάντα προετοιμασμένα statements{/b}· μην κολλάς την είσοδο του χρήστη μέσα στο SQL.
+::* Μην κάνεις ερωτήματα μέσα σε βρόχους (αυτού του είδους «ένα ερώτημα που δεν τελείωσε και να το ξανακάνεις»)· είτε φέρε τα πάντα με ένα {code}IN (...){/code}, είτε βάλε στην κρυφή μνήμη.
+::* Για σελιδοποίηση μεγάλων πινάκων χρησιμοποίησε {code}WHERE id < :last ORDER BY id DESC LIMIT n{/code}, όχι {code}LIMIT offset, n{/code} — όσο προχωράς προς το τέλος, γίνεται όλο και πιο αργό.

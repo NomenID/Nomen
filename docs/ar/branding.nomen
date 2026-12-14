@@ -1,0 +1,146 @@
+<h1>العلامة التجارية والمظهر</h1>
+
+اسم الموقع والشعار وحقوق النشر والروابط القانونية وتذييل الصفحة والصفحة الرئيسية، كلها تأتي من مكانين: القيم الافتراضية في {code}config/brand.php{/code} والقيم الفعلية في «الإعدادات» بلوحة الإدارة.
+{b}لا تثبّت هذه الأشياء داخل التخطيطات والقوالب{/b}، وإلا فسيتطلب تغيير اسم الموقع تعديل كومة من الملفات.
+
+:: جميع مفاتيح brand.php
+
+::table
+| المفتاح | متغير البيئة | الوصف |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | اسم الموقع؛ يُستخدم في العناوين والترويسة وتذييل الصفحة وبادئة موضوع البريد |
+| {code}base_url{/code} | {code}APP_URL{/code} | العنوان المطلق ({code}https://example.com{/code}، بدون شرطة مائلة في النهاية) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | بريد الدعم العام، يظهر في الصفحات |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | مستلم إشعارات تذاكر الإدارة، منفصل عن ما سبق |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | اسم كوكي الجلسة |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | شعار الموقع؛ تستخدمه الترويسة / الأيقونة المفضلة / تذييل الصفحة؛ تركه فارغًا يستخدم أيقونة الحزمة |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | سطر حقوق النشر في التذييل؛ تركه فارغًا يخفيه |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | متغير بيئة خاص بكل منها | صفحات السياسات؛ تركها فارغة يخفيها |
+| {code}policies{/code} | — | ثلاث سياسات كحد أقصى؛ {code}role{/code} يأخذ {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | شروط إضافية، بلا حد للعدد، تُعرض كمجموعة مستقلة |
+| {code}legal_links{/code} | — | قائمة روابط البيانات القانونية في صفحات المصادقة |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | اسم فريق الدعم؛ تركه فارغًا يكتب «فريق الدعم» |
+| {code}footer_links{/code} | — | مصفوفة روابط التذييل |
+| {code}powered_by{/code} | — | في التذييل {code}Powered by Nomen{/code}؛ القيمة {code}false{/code} تُغلقه |
+::end
+
+:: يمكن أن يحمل سطر حقوق النشر رابطًا
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[文字](链接){/code} يُحوَّل إلى وسم {code}<a>{/code}، وبقية المحتوى يُرمَّز. لا يُدعم سوى هذه الصيغة الواحدة — لا تحشُر HTML.
+
+:: الفرق بين الأنواع الثلاثة للروابط القانونية
+
+::table
+| المفتاح | أين يظهر | العدد |
+| --- | --- | --- |
+| {code}policies{/code} | خانة الاختيار في صفحة التسجيل، تذييل الصفحة | 3 كحد أقصى، و{code}role{/code} يحدد الغرض |
+| {code}additional_terms{/code} | مجموعة مستقلة | بلا حد |
+| {code}legal_links{/code} | أسفل صفحة تسجيل الدخول / صفحات المفاتيح المؤقتة | بلا حد؛ تركه فارغًا يتراجع إلى الثلاثة في {code}privacy_url{/code} |
+::end
+
+عندما يكون {code}label{/code} الخاص بأحد عناصر {code}policies{/code} فارغًا، يستخدم {code}privacy{/code} / {code}terms{/code} مفاتيح القاموس (التي تُترجم)، بينما يجب كتابة label خاص لـ {code}other{/code}.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}ما غُيِّر في لوحة الإدارة هو المعتمد{/b}؛ {code}brand.php{/code} يحمل القيم الافتراضية فقط.
+
+:: الشعار
+
+طريقتان:
+
+::# رفعه في «الإعدادات» بلوحة الإدارة (135×135، حد أقصى 2 ميجابايت، يُحفظ في {code}public/assets/develops/{/code}).
+::# إعطاء عنوان مباشرة: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+عندما يفتقد الخادم مكتبة GD أو لا يكون الدليل قابلًا للكتابة، يتحول الرفع تلقائيًا إلى «إدخال رابط». {b}يستخدم favicon هذا الملف نفسه{/b}،
+لذا من الأفضل أن يكون SVG أو PNG مربعًا.
+
+:: الأنماط الثلاثة للصفحة الرئيسية
+
+يُختار من «الصفحة الرئيسية» في لوحة الإدارة:
+
+::table
+| النمط | العرض | متى تستخدمه |
+| --- | --- | --- |
+| الافتراضي | {code}templates/home.php{/code} | معظم المواقع |
+| صفحة من Pages | {code}templates/home-page.php{/code} | عندما تكون الصفحة الرئيسية مستندًا |
+| قالب مخصص | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | لتخطيط مخصص بالكامل |
+::end
+
+مثال على قالب مخصص ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+في المصفوفة التي يعيدها ملف القالب، {code}sections{/code} هي مصفوفة من أجزاء HTML. {b}هذا HTML لا يُرمَّز{/b}، لذا اكتب فقط سلاسل تتحكم فيها بنفسك.
+
+:: عنوان / عنوان فرعي / أزرار الصفحة الرئيسية
+
+تُقرأ هذه العناصر في الصفحة الرئيسية الافتراضية من لوحة الإدارة؛ عند تركها فارغة تتراجع إلى القيم الافتراضية في القاموس:
+
+::table
+| عنصر الإعداد | عند تركه فارغًا |
+| --- | --- |
+| العنوان | اسم الموقع |
+| العنوان الفرعي | «مجرة من الحسابات المجانية» (تُترجم حسب اللغة) |
+| الزر الأساسي | «تنزيل»، يشير إلى {code}/w/download{/code} |
+| الزر الثانوي | «عرض توضيحي»، يشير إلى {code}/login{/code} |
+::end
+
+يمكن إخفاء صف الروابط السفلي (المستندات / معلومات الإصدار / GitHub) كلًا على حدة، ويمكن إضافة روابط مخصصة.
+
+:: تذييل الصفحة
+
+كل شيء يمر عبر {code}Footer::render(){/code}: يبحث أولًا عن {code}config/footer.php{/code}، وإن لم يوجد يستخدم {code}partials/footer.php{/code} الخاص بالجلد الحالي.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+يمكن للجزء استخدام {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code}. تضيف الإضافات روابط عبر {code}footer.links{/code} وتعدّل HTML النهائي عبر {code}footer.html{/code}.
+
+{code}config/footer.php{/code} {b}ليس ضمن git{/b} (يحتوي أشياء خاصة بالموقع) ولا يُستبدل عند الترقية.
+
+:: أماكن أخرى تستخدم العلامة التجارية
+
+قيم {code}Brand{/code} تُستخدم أيضًا في:
+
+::* بادئة موضوع البريد ({code}EmailTemplate::subjectPrefix(){/code})
+::* مُصدِر TOTP (الاسم الظاهر في تطبيقات المصادقة)
+::* اسم RP الخاص بـ WebAuthn (الاسم الظاهر في نافذة التحقق البيومتري)
+::* بادئة عنوان الإشعارات داخل الموقع
+
+بعد تغيير اسم الموقع تتغير كل هذه تلقائيًا، ولا حاجة لتعديل كل واحد على حدة.
+
+:: المزالق
+
+::* {b}{code}base_url{/code} بشرطة مائلة في النهاية{/b}: تصبح الروابط المركبة {code}//login{/code}، ولم تعد استدعاءات OAuth متطابقة أيضًا.
+::* {b}تغيير اسم الموقع في لوحة الإدارة لكن البريد ما زال يظهر الاسم القديم{/b}: بادئة البريد تقرأ نفس إعداد العلامة التجارية — تحقق من {code}app.name{/code} في {code}installed.php{/code}.
+::* {b}كتابة HTML في سطر حقوق النشر{/b}: لا يُدعم سوى {code}[文字](链接){/code}؛ أشياء مثل {code}<br>{/code} ستظهر كنص حرفي.
+::* {b}بعد إيقاف {code}powered_by{/code}{/b}: لن يعد التذييل يحتوي على مدخل صفحة الإصدار، وبالتالي لن يكون في HTML الخالص أي رابط إلى {code}/special/version{/code}.
+
+:: قائمة التحقق
+
+::* [ ] اسم الموقع و{code}base_url{/code} وبريد الدعم — تم ملؤها جميعًا
+::* [ ] الشعار مربع وfavicon يظهر بشكل صحيح
+::* [ ] جميع الروابط القانونية تفتح صفحات حقيقية
+::* [ ] تمت تجربة كل نمط من الأنماط الثلاثة للصفحة الرئيسية مرة واحدة
+::* [ ] سطر حقوق النشر وروابط التذييل صحيحة
+::* [ ] فُتحت الصفحة على الهاتف

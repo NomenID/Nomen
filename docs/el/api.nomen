@@ -1,0 +1,133 @@
+<h1>API ιστότοπου</h1>
+
+Το {code}/nomen-api{/code} είναι μια διεπαφή μόνο για ανάγνωση, με την οποία τα προγράμματα διαβάζουν δεδομένα. Οι παράμετροι ακολουθούν τη σύμβαση του MediaWiki: {code}action=query{/code} μαζί με {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+Η απάντηση είναι πάντα JSON, με σταθερή μορφή {code}{...}{/code}· δεν γίνεται διαπραγμάτευση με τις κεφαλίδες του αιτήματος.
+
+:: Βασική χρήση
+
+::code bash
+# 列出所有模块
+curl -s 'https://你的站点/nomen-api?action=help'
+
+# 站点信息
+curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+
+# 列出页面
+curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+
+# 取页面内容
+curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+::end
+
+::table
+| Παράμετρος | Περιγραφή |
+| --- | --- |
+| {code}action{/code} | {code}query{/code} / {code}help{/code} / actions που καταγράφουν τα plugins· χωρίς τιμή ισοδυναμεί με {code}help{/code} |
+| {code}format{/code} | Υποστηρίζεται μόνο το {code}json{/code} (άλλες τιμές δίνουν 400) |
+| {code}meta{/code} | Μονάδα πληροφοριών σε επίπεδο ιστότοπου |
+| {code}list{/code} | Μονάδα λιστών· υποστηρίζει {code}limit{/code} / {code}offset{/code} |
+| {code}titles{/code} / {code}prop{/code} | Λήψη πεδίων ανά τίτλο· πολλές τιμές χωρισμένες με {code}|{/code} |
+::end
+
+{b}Οι παράμετροι τύπου array απορρίπτονται{/b} (όπως το {code}?x[]=1{/code})· όλες οι τιμές αντιμετωπίζονται ως συμβολοσειρές.
+
+:: Βασικά modules
+
+::table
+| Module | Μορφή | Περιεχόμενο |
+| --- | --- | --- |
+| {code}meta=siteinfo{/code} | query | Όνομα ιστότοπου, διεύθυνση, γλώσσα, έκδοση, skin, λίστα plugins |
+| {code}meta=version{/code} | query | Έκδοση προγράμματος, έκδοση PHP, τύπος βάσης δεδομένων |
+| {code}list=allpages{/code} | query | Δημοσιευμένες σελίδες Pages (απαιτείται το plugin Pages) |
+| {code}prop=info{/code} | titles | Μεταπληροφορίες σελίδας |
+| {code}prop=content{/code} | titles | Περιεχόμενο σελίδας (Markdown) |
+::end
+
+Τα {code}allpages{/code} / {code}info{/code} / {code}content{/code} τα καταγράφει το plugin Pages· χωρίς Pages δεν υπάρχουν αυτά τα τρία.
+
+:: Όρια συχνότητας και δικαιώματα
+
+::* {b}120 αιτήματα ανά λεπτό ανά IP σε όλο τον ιστότοπο{/b}· πέρα από αυτό, 429 + {code}Retry-After{/code}.
+::* Τα modules έχουν δύο επίπεδα δικαιωμάτων: {code}public{/code} (ανώνυμο) και {code}admin{/code} (συνεδρία διαχειριστή ή OAuth Bearer token διαχειριστή).
+::* Ένα module plugin με λάθος γραμμένο όνομα δικαιώματος επιστρέφει {b}απευθείας 500{/b}· δεν επιτρέπεται από προεπιλογή.
+
+:: Κύριος διακόπτης
+
+Το {code}api.nomen_api{/code} βρίσκεται στις Ρυθμίσεις του πίνακα διαχείρισης, ενεργό από προεπιλογή. Μόλις απενεργοποιηθεί, ολόκληρο το {code}/nomen-api{/code} απαντά 404 — συμπεριλαμβανομένων των modules που καταγράφουν τα plugins.
+
+Αν ο ιστότοπος χρησιμοποιεί εξωτερικά προγράμματα για να συνδεθεί με αυτή τη διεπαφή, επιβεβαίωσε πριν την απενεργοποιήσεις.
+
+:: Σφάλματα
+
+::code json
+{"error": {"code": "nosuchaction", "info": "Unknown action: foo"}}
+::end
+
+::table
+| code | Σημασία |
+| --- | --- |
+| {code}badvalue{/code} | Μη έγκυρη παράμετρος (π.χ. {code}format=xml{/code}) |
+| {code}nosuchaction{/code} | Δεν υπάρχει αυτό το action |
+| {code}ratelimited{/code} | Ενεργοποιήθηκε το όριο συχνότητας |
+| {code}api-disabled{/code} | Ο κύριος διακόπτης είναι κλειστός |
+| {code}permissiondenied{/code} | Απαιτείται διαχειριστής |
+::end
+
+:: Προσθήκη δικών σας modules
+
+Δείτε {link:plugin-dev/api.md|Ανάπτυξη plugins / API ιστότοπου}.
+
+:: Σε ιστότοπους χωρίς επανεγγραφή URL
+
+Η διεύθυνση γίνεται:
+
+::code
+/index.php?page=nomen-api&action=query&list=allpages
+::end
+
+Το τμήμα {code}page=nomen-api{/code} είναι η διαδρομή· οι επόμενες παράμετροι λειτουργούν όπως στην κανονική λειτουργία.
+
+:: Έκδοση και ροή εκδόσεων
+
+Αυτά τα δύο είναι μικρές διεπαφές, ανεξάρτητες από το {code}/nomen-api{/code}:
+
+::table
+| Endpoint | Περιγραφή |
+| --- | --- |
+| {code}GET /api/version{/code} | Η έκδοση που πραγματικά τρέχει αυτός ο ιστότοπος ({code}product{/code} / {code}version{/code} / {code}url{/code}) |
+| {code}GET /official-api/releases/latest{/code} | Επίσημη ροή εκδόσεων, την παρέχει το plugin {code}official{/code} του επίσημου ιστότοπου· οι κανονικοί ιστότοποι δεν την έχουν από προεπιλογή |
+::end
+
+Η ροή εκδόσεων επιστρέφει:
+
+::code json
+{
+  "product": "Nomen",
+  "version": "1.7.1",
+  "priority": "normal",
+  "released_at": "2026-11-20T00:00:00Z",
+  "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
+  "sha256": "<64 位>",
+  "min_php": "8.1",
+  "min_supported": "1.7.0",
+  "notes": "https://nomenid.org/w/changelog"
+}
+::end
+
+Το {code}priority{/code} είναι {code}security{/code} / {code}critical{/code} / {code}normal{/code} / {code}feature{/code}. Οι κανόνες της αυτόματης ενημέρωσης αναφέρονται στο
+{link:ops/auto-update.md|Αυτόματη ενημέρωση}.
+
+:: Παγίδες
+
+::* {b}{code}formatversion{/code}{/b}: η μορφή της απάντησης είναι σταθερή στο στυλ του {code}formatversion=2{/code} (πίνακας αντικειμένων)· η παράμετρος {code}formatversion{/code} δεν αναγνωρίζεται.
+::* {b}{code}continue{/code}{/b}: αν η λίστα δεν χωράει ολόκληρη, συμπεριλαμβάνεται το {code}continue{/code}· ο πελάτης το χρησιμοποιεί για σελιδοποίηση, μην υπολογίζεις μόνος σου το offset.
+::* {b}Πάρα πολλοί τίτλοι ταυτόχρονα στο {code}titles{/code}{/b}: μερικές δεκάδες δεν είναι πρόβλημα· πάνω από χίλιους έχουμε timeout — σπάσε σε παρτίδες.
+::* {b}Modules {code}admin{/code} με OAuth token{/b}: το token πρέπει να έχει εκδοθεί από λογαριασμό διαχειριστή· το token ενός κανονικού χρήστη δίνει επίσης 403.
+
+:: Λίστα ελέγχου
+
+::* [ ] Το {code}action=help{/code} μπορεί να απαριθμήσει τα modules
+::* [ ] Τα εξωτερικά προγράμματα χρησιμοποιούν το {code}/nomen-api{/code} αντί να διαβάζουν απευθείας τη βάση δεδομένων
+::* [ ] Το όριο συχνότητας αρκεί (120 αιτήματα/λεπτό/IP)
+::* [ ] Έχει προηγηθεί συνεννόηση πριν κλείσει ο κύριος διακόπτης
+::* [ ] Τα modules με ιδιωτικά δεδομένα είναι όλα χαρακτηρισμένα ως {code}admin{/code}

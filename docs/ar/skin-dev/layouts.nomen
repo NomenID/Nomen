@@ -1,0 +1,190 @@
+<h1>التخطيط</h1>
+
+التخطيط هو الهيكل الخارجي للصفحة: {code}<html>{/code} وhead ورأس الصفحة وتذييلها والسكربتات. قالب النواة مسؤول فقط عن المحتوى،
+و{code}Response::view(){/code} يحوّل المحتوى إلى سلسلة نصية ويضعه في {code}$content{/code}، ثم يستدعي {code}require{/code} التخطيط.
+
+المسؤوليات مختلفة بين التخطيطات الثلاثة، وكذلك طريقة كتابتها:
+
+::table
+| التخطيط | الخصائص |
+| --- | --- |
+| {code}default{/code} | مخرجات PHP كاملة: ناوبرية رأس الصفحة، التذييل، درج الجوال، والسكربتات كلها هنا |
+| {code}app{/code} | فقط نقطة التثبيت والأصول، هيكل الواجهة ترسمه مكونات الواجهة الأمامية |
+| {code}admin-app{/code} | مثل السابق، مخصص للوحة الإدارة |
+::end
+
+:: التخطيط الافتراضي
+
+هيكل النسخة الأساسية ({code}layouts/default.php{/code}):
+
+::code php
+<?php $brand = \Nomen\Src\Brand::all(); ?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="...">
+    <title>...</title>
+    <link rel="stylesheet" href="/css/style.css?v=k2f9xw6t">
+    <?php foreach (\Nomen\Src\Plugins::styles() as $href): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars($href) ?>">
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+</head>
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+
+    <header>... 导航 ...</header>
+
+    <main><?= $content ?></main>
+
+    <?php \Nomen\Src\Footer::render('default'); ?>
+
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <script src="/js/app.js?v=kbjnj594"></script>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+    <?= \Nomen\Src\Csrf::field() ?>
+</body>
+</html>
+::end
+
+::: الأسطر الأربعة التي لا يجوز تفويتها
+
+::code php
+<?= \Nomen\Src\Hooks::filter('layout.head', '', 'default') ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
+<?= $content ?>
+<?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'default') ?>
+::end
+
+::* {code}layout.head{/code} مسؤول عن إخراج وسوم meta الخاصة بـ generator / الإصدار / المظهر / اللغة في النواة، إضافةً إلى محتوى head للإضافات. إن حذفت هذه الأسطر، اختفت الوسوم.
+::* {code}body.start{/code} / {code}body.end{/code} هما موضع إضافة السكربتات والطبقات العائمة من قبل الإضافات.
+::* المعامل الثالث هو اسم التخطيط ({code}default{/code} / {code}app{/code} / {code}admin{/code})، وتعتمد عليه الإضافات للتمييز: «هذا العنصر أضيفه في تخطيط app فقط».
+
+{code}Csrf::field(){/code} يخرج حقل CSRF خفيًا عامًا، تعتمد عليه سكربتات الواجهة الأمامية للحصول على token. {b}لا تحذفه.{/b}
+
+::: ما المتغيرات الموجودة
+
+::table
+| المتغير | الوصف |
+| --- | --- |
+| {code}$content{/code} | محتوى الصفحة، يجب إخراجه |
+| {code}$title{/code} | عنوان الصفحة، قد لا يكون مضبوطًا |
+| {code}$extraCss{/code} | مصفوفة عناوين أنماط إضافية، قد لا تكون موجودة |
+| {code}$extraJs{/code} | عناوين سكربتات إضافية، قد لا تكون موجودة |
+::end
+
+طريقة تركيب {code}$title{/code} مطابقة للنواة:
+
+::code php
+<?php $pageTitle = $title ?? $brand['name']; ?>
+<title><?= htmlspecialchars($pageTitle === $brand['name'] ? $pageTitle : "$pageTitle - " . $brand['name']) ?></title>
+::end
+
+::: التنقل
+
+عناصر التنقل تُعطى بواسطة {code}Nav::items($userId){/code}، وتضيف إليها النواة والإضافات على حد سواء، فلا تكتبها بشكل ثابت في التخطيط:
+
+::code php
+<?php
+$navUserId = \Nomen\Src\Session::get('user_id');
+$navUserId = $navUserId ? (int)$navUserId : null;
+$navItems = \Nomen\Src\Nav::items($navUserId);
+?>
+<?php foreach ($navItems as $item): ?>
+    <a href="<?= htmlspecialchars($item['href']) ?>"><?= htmlspecialchars($item['label']) ?></a>
+<?php endforeach; ?>
+::end
+
+كل عنصر له {code}key{/code} / {code}href{/code} / {code}label{/code} / {code}icon{/code}. يُستخدم {code}key{/code} للمعالجة الخاصة (مثل إضافة عدد غير المقروء إلى {code}notifications{/code}).
+
+::: التذييل
+
+::code php
+<?php \Nomen\Src\Footer::render('default'); ?>
+::end
+
+يبحث أولًا عن {code}config/footer.php{/code} (الذي يعدله مالك الموقع بنفسه)، وإن لم يوجد يستخدم {code}partials/footer.php{/code} الخاص بالمظهر الحالي.
+لذلك {b}يجب أن يتضمن المظهر {code}partials/footer.php{/code}{/b}، وإلا كان التذييل فارغًا عندما لا يهيئه مالك الموقع.
+
+المتغيرات المتاحة داخل الجزء: {code}$brand{/code} و{code}$links{/code} و{code}$layout{/code}.
+
+::: اللغة و RTL
+
+::code php
+<html lang="<?= htmlspecialchars(\Nomen\Src\I18n::code()) ?>" dir="<?= \Nomen\Src\I18n::dir() ?>">
+::end
+
+اللغات ذات الاتجاه من اليمين إلى اليسار (RTL) يجب أن تحمّل الأنماط المعكوسة:
+
+::code php
+<?php if (\Nomen\Src\I18n::isRtl()): ?>
+    <link rel="stylesheet" href="/css/rtl.css?v=31472968">
+<?php endif; ?>
+::end
+
+منتقي اللغة لا يظهر إلا عندما يكون تبديل اللغة مسموحًا:
+
+::code php
+<?php if (\Nomen\Src\I18n::switchingAllowed()): require \Nomen\Src\Skins::template('_lang_picker'); endif; ?>
+::end
+
+::: درج الجوال
+
+{code}_mobile_menu{/code} جزء من النواة، ويمكن للمظهر تجاوزه. الاستخدام:
+
+::code php
+<?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuUser'  => ['name' => ..., 'avatar' => ...],
+]) ?>
+::end
+
+إن لم ترد الدرج فلا تخرجه إطلاقًا؛ لا يعتمد عليه أي موضع آخر في النواة.
+
+::: تبديل السمة
+
+يوجد {code}toggleTheme(){/code} داخل {code}app.js{/code} الخاص بالنواة، ويكفي إضافة زر في التخطيط لاستخدامه:
+
+::code php
+<button type="button" onclick="toggleTheme()" title="<?= t('Switch theme') ?>">…</button>
+::end
+
+تجنّب الوميض عند أول عرض: اضبط {code}data-theme{/code} بسكربت مضمّن قبل CSS (الهيكل الأساسي والمظهر الرسمي كلاهما يحوي هذا المقطع، انسخه كما هو).
+
+:: التخطيطان app / admin-app
+
+هذان لا يخرجان سوى هيكل المستند والأصول، وتُرسم الواجهة بواسطة الواجهة الأمامية:
+
+::code php
+<body>
+    <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'app') ?>
+    <?= $content ?>
+    <script src="<?= \Nomen\Src\I18n::catalogUrl() ?>"></script>
+    <?= \Nomen\Src\ViteAssets::entry('src/entries/app.js') ?>
+    <?php foreach (\Nomen\Src\Plugins::scripts() as $src): ?>
+        <script src="<?= htmlspecialchars($src) ?>"></script>
+    <?php endforeach; ?>
+    <?= \Nomen\Src\Hooks::filter('layout.body.end', '', 'app') ?>
+</body>
+::end
+
+::* {code}ViteAssets::entry(){/code} مسؤول عن إيجاد اسم الملف الصحيح ذي التجزئة (hash) من مخرجات البناء، فلا تكتب {code}/assets/dist/app-xxxx.js{/code} يدويًا.
+::* نسخة لوحة الإدارة تستبدله بـ {code}src/entries/admin.js{/code}، ثم أضف {code}admin.css{/code} إلى head.
+::* {b}لا تخرج{/b} هاتان الصفحتان رأس PHP وتذييله؛ مكونات Vue ترسم بنفسها؛ التنقل المكرر سيتكدس في طبقتين.
+::* أضف {code}<meta name="robots" content="noindex">{/code}؛ الصفحات التي تتطلب تسجيل الدخول لا ينبغي أن تُفهرس.
+
+:: قائمة التحقق
+
+::* [ ] التخطيطات الثلاثة موجودة
+::* [ ] خطافات {code}layout.*{/code} الثلاثة استُدعيت كلها، والمعامل الثالث مكتوب صحيحًا
+::* [ ] {code}$content{/code} أُخرج
+::* [ ] {code}Csrf::field(){/code} قبل {code}</body>{/code}
+::* [ ] {code}Footer::render(){/code} استُدعيت، و{code}partials/footer.php{/code} موجود
+::* [ ] {code}Plugins::styles(){/code} / {code}scripts(){/code} كلاهما عُدّ عليه وأُخرج (أصول الإضافات تُحمَّل بهذا)
+::* [ ] أنماط RTL موصولة
+::* [ ] التنقل على الهاتف لا يتزاحم

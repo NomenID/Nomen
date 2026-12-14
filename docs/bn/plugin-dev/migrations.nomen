@@ -1,0 +1,144 @@
+<h1>মাইগ্রেশন ও কমান্ড</h1>
+
+প্লাগইনকে ডেটা সংরক্ষণ করতে হলে {b}নিজের টেবিল{/b} তৈরি করুন। কোরের টেবিল কাঠামো প্লাগইন API নয় — এটি সংস্করণের সাথে বদলায়, প্লাগইন সেটি ছুঁতে পারে না।
+
+:: মাইগ্রেশন ফাইল
+
+::code
+plugins/example/database/migrations/
+├── 20261113_create_bookmarks.mysql.sql
+└── 20261113_create_bookmarks.sqlite.sql
+::end
+
+নামকরণের নিয়ম: {code}<তারিখ>_<কী>.sql{/code}; ডেটাবেস আলাদা করতে হলে {code}.mysql.sql{/code} / {code}.sqlite.sql{/code} সাফিক্স ব্যবহার করুন।
+
+::table
+| সাফিক্স | কখন চলে |
+| --- | --- |
+| {code}.mysql.sql{/code} | MySQL / MariaDB ({code}mariadb{/code} কে {code}mysql{/code} হিসেবে গণ্য করা হয়) |
+| {code}.sqlite.sql{/code} | SQLite |
+| {code}.sql{/code} | দুটোতেই চলে (SQL এমন আকারে লিখতে হবে যা দুটোই বোঝে) |
+::end
+
+ফাইলগুলো {b}ফাইলের নামের অভিধানিক ক্রমে{/b} চলে, তাই তারিখের উপসর্গ {code}YYYYMMDD{/code} এর মতো নির্দিষ্ট-দৈর্ঘ্যের ফরম্যাট হতে হবে, {code}2026-1-3{/code} লিখবেন না।
+
+চালান:
+
+::code bash
+php bin/nomen plugins migrate            # 所有已启用的插件
+php bin/nomen plugins migrate example    # 只跑这一个
+::end
+
+চালিয়ে ফেলা ফাইলগুলো {code}plugin_migrations{/code} টেবিলে নথিভুক্ত হয় (প্রাথমিক কী {code}plugin{/code} + {code}filename{/code})। আগেই প্রকাশিত মাইগ্রেশন ফাইল {b}বদলাবেন না{/b} — এটি আবার চালানো হবে না,
+আর বদলালে যেসব সাইট ইতিমধ্যে চালিয়েছে তাদের উপর কোনো প্রভাব পড়ে না; শুধু নতুন সাইটের টেবিল কাঠামো পুরোনো সাইটের থেকে আলাদা হয়ে যায়। বদলাতে হলে নতুন একটি যোগ করুন।
+
+:: মাইগ্রেশন লেখার নোট
+
+::code sql
+-- MySQL
+CREATE TABLE `bookmarks` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `unid` char(26) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `url` varchar(2048) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_unid` (`unid`),
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+::end
+
+::code sql
+-- SQLite
+CREATE TABLE bookmarks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  unid TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX idx_bookmarks_user ON bookmarks (user_id);
+::end
+
+কয়েকটি অভিজ্ঞতা:
+
+::* টেবিলের নামে উপসর্গ নেই (কোরও উপসর্গ ছাড়া টেবিলের নাম ব্যবহার করে)।
+::* বাইরে নম্বর দেখাতে হলে {code}unid{/code} যোগ করুন, {code}\Nomen\Src\Unid::generate(){/code} দিয়ে তৈরি; অটো-ইনক্রিমেন্ট id ব্যবহারকারীদের সামনে আনবেন না।
+::* {code}user_id{/code} কোরের {code}users.id{/code} এর দিকে ইঙ্গিত করা যায় (এটি রেফারেন্স, পরিবর্তন নয়), কিন্তু {b}ফরেন কী বাধা যোগ করবেন না{/b}: ব্যবহারকারী মুছলে কোর চায় না প্লাগইন তাকে আটকাক,
+  প্লাগইন নিজেই ব্যবহারকারী মুছে ফেলার পর পরিষ্কার করবে, বা এতিম সারি রেখে দেবে।
+::* সময়ের জন্য একই রকম {code}datetime{/code} ব্যবহার করুন, {code}timestamp{/code} নয় (MySQL-এ টাইমজোন ও ২০৩৮-এর সমস্যা)।
+::* কোয়েরি অনুযায়ী ইনডেক্স তৈরি করুন; {code}user_id{/code} এর মতো প্রায় সব সময়ই লাগে।
+
+:: কমান্ড
+
+প্লাগইন CLI কমান্ড নিবন্ধন করতে পারে — ডেটা পূরণ, ইনডেক্স পুনর্নির্মাণ বা এককালীন মেরামত চালাতে:
+
+::code php
+public static function boot(): void
+{
+    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+}
+::end
+
+::code php
+final class Commands
+{
+    public static function prune(): int
+    {
+        $db = \Nomen\Src\Database::getInstance();
+        $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
+        $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
+
+        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+    }
+}
+::end
+
+ফেরতের মানের রীতি:
+
+::table
+| ফেরত | আউটপুট |
+| --- | --- |
+| স্ট্রিং | যেমন আছে তেমনই ছাপা হয় |
+| পূর্ণসংখ্যা | {code}সম্পন্ন (N){/code} |
+| {code}null{/code} | কিছুই ছাপা হয় না |
+::end
+
+::code bash
+php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins example:prune
+::end
+
+কমান্ডের নামের রীতি {code}<slug>:<কাজ>{/code}। আর্গুমেন্ট প্রক্রিয়াকরণ নিজে করুন: {code}$argv{/code} তে পুরো কমান্ড পাওয়া যায়; {code}php bin/nomen plugins example:sync --dry-run{/code}
+এর মতো লেখার জন্য নিজের হ্যান্ডলিং ফাংশনে {code}$GLOBALS['argv']{/code} নিজে পার্স করতে হবে।
+
+:: কোর মাইগ্রেশনের সাথে পার্থক্য
+
+::table
+|  | কোর | প্লাগইন |
+| --- | --- | --- |
+| ডিরেক্টরি | {code}database/migrations/{/code} | {code}plugins/<slug>/database/migrations/{/code} |
+| কমান্ড | {code}php bin/nomen upgrade{/code} | {code}php bin/nomen plugins migrate{/code} |
+| রেকর্ড টেবিল | সংস্করণ {code}app_meta{/code} এ নথিভুক্ত হয় | {code}plugin_migrations{/code} |
+| কার দায়িত্ব | কোরের রক্ষণাবেক্ষণকারী | প্লাগইন লেখক |
+::end
+
+{code}upgrade{/code} সংস্করণ নম্বর নথিভুক্ত করা ও ডেটা পূরণ (যেমন UNID নম্বর সম্পূর্ণ করা) এসবও করে; প্লাগইনকে এসব নিয়ে ভাবতে হয় না।
+
+:: ব্যাকআপ
+
+মাইগ্রেশনের আগে ডেটাবেসের ব্যাকআপ নিন — এটা সাধারণ জ্ঞান, তবে প্লাগইনের README-এ লেখা উচিত:
+
+::code bash
+mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+::end
+
+{b}ব্যাকআপ web root-এ রাখবেন না{/b}; {code}.sql{/code} ফাইল সরাসরি ডাউনলোড হয়ে যেতে পারে।
+
+:: যাচাইয়ের তালিকা
+
+::* [ ] {code}.mysql.sql{/code} এবং {code}.sqlite.sql{/code} দুটোই লেখা হয়েছে, আর দুটোই লোকালে চালানো হয়েছে
+::* [ ] ফাইলের নাম {code}YYYYMMDD_{/code} দিয়ে শুরু হয়
+::* [ ] কোর টেবিলে কোনো ALTER নেই
+::* [ ] কোর টেবিলের দিকে ইঙ্গিত করা কোনো ফরেন কী নেই
+::* [ ] কমান্ড শেষে বোধগম্য আউটপুট দেয় (সংখ্যা বা একটি বাক্য)

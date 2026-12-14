@@ -1,0 +1,224 @@
+<h1>Σελίδες και διαδρομές</h1>
+
+Ένα πρόσθετο μπορεί να εκθέσει διευθύνσεις με τρεις τρόπους, ο καθένας με διαφορετική χρήση:
+
+::table
+| Τρόπος | Διεύθυνση | Κατάλληλο για |
+| --- | --- | --- |
+| Ειδική σελίδα | {code}/special/<slug>{/code} | Σελίδες κατάστασης, επεξηγηματικές σελίδες, σελίδες ελέγχου για διαχειριστές |
+| Σημείο προσάρτησης + διαδρομή | Το ορίζεις εσύ· από προεπιλογή {code}/example{/code} | Η κανονική είσοδος του πρόσθετου· ο διαχειριστής του ιστοτόπου μπορεί να αλλάξει τη διαδρομή |
+| Μόνο καταγραφή διαδρομής | Σταθερή διαδρομή | Εσωτερικές διεπαφές, έξοδοι πόρων, διευθύνσεις callback |
+::end
+
+:: Ειδική σελίδα
+
+Αρκεί να την καταγράψεις στο manifest· δεν χρειάζεται να γράψεις διαδρομή:
+
+::code json
+"specialPages": {
+    "example": {
+        "title": "Example status",
+        "access": "public",
+        "handler": ["Nomen\\Plugin\\Example\\Status", "render"],
+        "styles": ["/plugin-assets/example/status.css"]
+    }
+}
+::end
+
+Το slug μπορεί να περιέχει καθέτους: {code}"pages/allpages"{/code} αντιστοιχεί στο {code}/special/pages/allpages{/code}· δεν απαιτείται δικό σου πρόθεμα του πρόσθετου.
+
+::code php
+namespace Nomen\Plugin\Example;
+
+use Nomen\Src\Response;
+
+final class Status
+{
+    public static function render(): string
+    {
+        return Response::viewPartial('@example/status', [
+            'rows' => 42,
+        ]);
+    }
+}
+::end
+
+::* Η συνάρτηση χειρισμού επιστρέφει μια {b}συμβολοσειρά HTML{/b}· ο πυρήνας τη βάζει μέσα στο περίβλημα {code}templates/special.php{/code} (τον τίτλο και το breadcrumb τα αναλαμβάνει το περίβλημα).
+::* Το {code}access{/code} είναι {code}public{/code}, {code}auth{/code} ή {code}admin{/code}. Με {code}auth{/code}, αν δεν έχει γίνει σύνδεση, γίνεται ανακατεύθυνση 302 στη σελίδα σύνδεσης με τη διεύθυνση επιστροφής· με {code}admin{/code} αποκλείονται επίσης οι μη διαχειριστές.
+::* Το {code}styles{/code} είναι μια λίστα διευθύνσεων επιπλέον φύλλων στυλ, που εμφανίζονται στο <head> της σελίδας· τα αρχεία στυλ τα εξυπηρετείς εσύ μέσω μιας διαδρομής ή ενός σημείου προσάρτησης.
+::* Το {code}title{/code} γράφεται ως πρωτότυπη αγγλική φράση και περνά από το {code}t(){/code} κατά την απόδοση.
+
+Το πλεονέκτημα των ειδικών σελίδων είναι ότι δεν χρειάζεται να φροντίσεις τίποτα: σταθερή διεύθυνση, δεν πιάνουν θέση στην πλοήγηση και το περίβλημα συμφωνεί με το skin του ιστοτόπου. {b}Αν μπορείς να χρησιμοποιήσεις ειδική σελίδα, μην φτιάξεις δική σου διαδρομή.{/b}
+
+:: Σημείο προσάρτησης + διαδρομή
+
+Το σημείο προσάρτησης δηλώνει «ποια δημόσια διεύθυνση καταλαμβάνει αυτό το πρόσθετο»· ο διαχειριστής του ιστοτόπου μπορεί να το δει και να το αλλάξει στη σελίδα «Σημεία πρόσβασης» του πίνακα διαχείρισης:
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Bookmarks and notes",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+Το {code}config{/code} αναφέρεται στο όνομα κλειδιού στο {code}config/plugins/<slug>.json{/code}. Όταν ο διαχειριστής αλλάζει τη διαδρομή, τη γράφει σε αυτό το αρχείο και το πρόσθετο το ξαναδιαβάζει:
+
+::code php
+public static function basePath(): string
+{
+    $path = \Nomen\Src\Plugins::mountUrl('example');
+
+    return $path ?? '/example';
+}
+::end
+
+Το {code}mountUrl(){/code} επιστρέφει {code}null{/code} όταν το πρόσθετο δεν είναι εγκατεστημένο· μέσα στον δικό σου ιστότοπο μπορείς απλώς να χρησιμοποιήσεις την προεπιλεγμένη τιμή.
+
+Οι διαδρομές καταγράφονται στο {code}boot{/code} και η διαδρομή παίρνεται από το {code}basePath(){/code}:
+
+::code php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Controller::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth']);
+    Plugins::route('GET', $base . '/assets/{path:.*}', [Controller::class, 'asset']);
+}
+::end
+
+::: Παράμετροι διαδρομής
+
+Το {code}{name}{/code} ταιριάζει με ένα τμήμα (χωρίς {code}/{/code}), ενώ το {code}{path:.*}{/code} ταιριάζει με πολλά τμήματα. Οι παράμετροι περνούν στη συνάρτηση χειρισμού με το {b}όνομά{/b} τους:
+
+::code php
+final class Controller
+{
+    public function show(string $slug): void      // 对应 {slug}
+    {
+        // ...
+    }
+
+    public function asset(string $path): void     // 对应 {path:.*}
+    {
+        // ...
+    }
+}
+::end
+
+Το όνομα πρέπει να συμπίπτει ακριβώς με εκείνο μέσα στα {code}{}{/code}. Αν γράψεις {code}$name{/code} ενώ στη διαδρομή είναι {code}{slug}{/code}, θα προκύψει σφάλμα παραμέτρων.
+
+Δύο τρόποι γραφής:
+
+::code php
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+::end
+
+::: Middleware
+
+Η τρίτη παράμετρος είναι ένας πίνακας middleware· υπάρχουν δύο:
+
+::table
+| Όνομα | Αποτέλεσμα |
+| --- | --- |
+| {code}auth{/code} | Χωρίς σύνδεση: 302 στο {code}/login{/code}, με διεύθυνση επιστροφής |
+| {code}admin{/code} | Πάνω από το {code}auth{/code} απαιτεί και διαχειριστή, αλλιώς 403 |
+::end
+
+::code php
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+::end
+
+Στους χειρισμούς POST πρέπει να επαληθεύεις μόνος σου το CSRF ({code}Csrf::verify(){/code})· το επίπεδο δρομολόγησης δεν το κάνει.
+
+:: Δύο καθολικοί φύλακες
+
+Οι δύο φύλακες (μη επιβεβαιωμένο email και «λειτουργία ανάκτησης») εκτελούνται πριν από τις διαδρομές:
+
+::* Λογαριασμοί με μη επιβεβαιωμένο email ανακατευθύνονται με 302 στο {code}/activate{/code}. Οι σελίδες του πρόσθετου δεν είναι στη λίστα επιτρεπόμενων, {b}οπότε μην υπολογίζεις στο ότι θα προσφέρεις σελίδες σε μη επιβεβαιωμένους χρήστες{/b}.
+::* Όταν η λειτουργία ανάκτησης είναι ενεργή, οι κανονικές σελίδες μπλοκάρονται, αλλά τα POST endpoints του πρόσθετου παραμένουν προσβάσιμα. Αν χρειάζεται πραγματικά να μπλοκάρεις κάτι, κρίνε μόνος σου:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    Response::error(403);
+}
+::end
+
+:: Σειρά των διαδρομών
+
+Οι διαδρομές του πρόσθετου καταγράφονται {b}πριν{/b} από αυτές του πυρήνα· μια ακριβής διαδρομή με το ίδιο όνομα υπερκαλύπτεται από τον πυρήνα. Άρα:
+
+::* το να υπερκαλύψεις μια διεύθυνση δεν είναι δυνατό για το πρόσθετο (είναι σκόπιμο)·
+::* μια πολύ γενική wildcard διαδρομή (π.χ. {code}/{path:.*}{/code}) θα παρασύρει όλες τις διευθύνσεις του πυρήνα· μην το κάνεις.
+
+:: Στατικοί πόροι
+
+Δύο τρόποι:
+
+::# Ο κατάλογος {code}assets/{/code} + {code}/plugin-assets/<slug>/<path>{/code}: ο πυρήνας τον έχει ήδη καταγράψει, αρκεί να δηλώσεις τα στυλ:
+
+::code php
+Plugins::style('example', 'example.css');
+Plugins::script('example', 'example.js');
+::end
+
+::# Να καταγράψεις δική σου διαδρομή για την εξυπηρέτηση αρχείων (όταν χρειάζεται έλεγχος δικαιωμάτων ή το αρχείο δεν είναι κάτω από το {code}assets/{/code}). Το {code}/plugin-assets/{/code} του πυρήνα εξυπηρετεί μόνο τύπους της λίστας επιτρεπόμενων
+   (css, js, εικόνες, γραμματοσειρές, json) και η διαδρομή δεν μπορεί να βγει έξω από το {code}assets/{/code}.
+
+Λεπτομέρειες στο {link:templates-and-assets.md|Πρότυπα και πόροι}.
+
+:: Ένα πλήρες παράδειγμα
+
+::code php
+// plugin.json
+"mounts": {
+    "board": {"path": "/board", "title": "Board", "config": "base_path"}
+}
+::end
+
+::code php
+// src/Plugin.php
+public static function boot(): void
+{
+    $base = self::basePath();
+
+    Plugins::route('GET', $base, [Board::class, 'index']);
+    Plugins::route('GET', $base . '/{slug}', [Board::class, 'show']);
+    Plugins::route('POST', $base . '/{slug}/reply', [Board::class, 'reply'], ['auth']);
+}
+::end
+
+::code php
+// src/Board.php
+final class Board
+{
+    public function index(): void
+    {
+        Response::view('@board/list', ['threads' => Threads::recent(20)], 'default');
+    }
+
+    public function show(string $slug): void
+    {
+        $thread = Threads::find($slug) ?? Response::error(404);
+
+        Response::view('@board/thread', ['thread' => $thread], 'default');
+    }
+
+    public function reply(string $slug): void
+    {
+        Csrf::verify();
+        // ... 写库
+        Response::redirect(self::basePath() . '/' . rawurlencode($slug));
+    }
+}
+::end
+
+Το {code}Response::view('@<slug>/<模板>', $数据, 'default'){/code} χρησιμοποιεί την προεπιλεγμένη διάταξη του ιστοτόπου· αν θέλεις το πρόσθετο να έχει δική του διάταξη, γράψε
+{code}'@<slug>/<布局名>'{/code}· το skin μπορεί ακόμα να την υπερκαλύψει.

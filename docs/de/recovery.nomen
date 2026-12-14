@@ -1,0 +1,119 @@
+<h1>Kontowiederherstellung</h1>
+
+Der letzte Ausweg, wenn Passwort, E-Mail und Zwei-Faktor-Verifizierung alle verloren sind. {b}Es ist ein manueller Prüfprozess, keine automatische Zurücksetzung{/b} – das ist bewusste Gestaltung:
+Eine automatische Zurücksetzung würde Social Engineering Tür und Tor öffnen.
+
+:: Ablauf
+
+::code
+用户填申诉  →  工单 pending  →  管理员审核
+                                 ├─ 驳回 → rejected（用户看到统一回复，不透露原因）
+                                 └─ 通过 → approved，发一次性恢复链接（7 天）
+                                            ↓
+                                     用户点链接 → 强制安全修复
+                                            ↓
+                                     completed（新密码 + 新二验）
+::end
+
+:: Nutzerseite
+
+Einstieg: {code}/recovery{/code}.
+
+::# Kontoinformationen ausfüllen (Benutzername, mögliche E-Mail, bei der Registrierung angegebenes Geburtsdatum/Geschlecht usw.).
+::# Kontaktdaten hinterlassen.
+::# Belegmaterial hochladen (optional, höchstens 5 Bilder, je 1 MB).
+::# Absenden.
+
+Nach dem Absenden gelangt man zu {code}/recovery/sent{/code}; {b}es wird dieselbe Meldung gezeigt, egal ob das Ticket tatsächlich existiert{/b} – um das Ausspähen von Konten zu verhindern.
+
+Zugehörige Schnittstellen:
+
+::table
+| Pfad | Zweck |
+| --- | --- |
+| {code}POST /recovery{/code} | Beschwerde einreichen |
+| {code}POST /recovery/upload{/code} | Belegmaterial hochladen (zwischengespeichert) |
+| {code}GET /recovery/ticket{/code} | Eigenen Ticketstatus abfragen |
+| {code}GET /recovery/secure{/code} | Die über den Einmal-Link erreichbare Seite zur Sicherheitswiederherstellung |
+| {code}POST /recovery/secure/finish{/code} | Neues Passwort / neue Zwei-Faktor-Verifizierung absenden und den Wiederherstellungsmodus beenden |
+::end
+
+:: Adminseite
+
+Die „Wiederherstellung“-Seite im Backend listet Tickets auf und zeigt:
+
+::* Die vom Nutzer ausgefüllten Angaben sowie {b}den Abgleich mit der Datenbank{/b} (ob Geburtsdatum/Geschlecht übereinstimmen: {code}birth_date_match{/code} / {code}gender_match{/code}).
+::* Das hochgeladene Belegmaterial.
+::* Welche nutzbaren Faktoren das Konto noch hat (Passwort vorhanden? verifizierte E-Mail? TOTP?) – die Grundlage für die Glaubwürdigkeitsprüfung.
+
+Prüfaktionen laufen über etwas wie {code}POST /admin/recovery/{unid}/{approve,reject}{/code}; Tickets werden über die UNID adressiert, die automatisch hochzählende id wird nie offengelegt.
+
+Nach der Freigabe sendet das System eine E-Mail mit einem Einmal-Link; der Link enthält den Hash des Tokens und {b}verfällt nach einmaliger Verwendung{/b}.
+
+:: Wiederherstellungsmodus
+
+Nachdem der Nutzer den Link geöffnet hat, wechselt das Konto in den „Wiederherstellungsmodus“:
+
+::* Alle {b}GET-Seiten{/b} außer denen, die für die Wiederherstellung nötig sind, werden per 302 zu {code}/recovery/secure{/code} umgeleitet.
+::* POST / AJAX wird nicht blockiert (die Wiederherstellungsaktionen selbst sind POSTs).
+::* Freigabeliste: {code}/recovery*{/code}, {code}/2fa/*{/code}, {code}/biometric/*{/code}, {code}/settings/biometrics{/code}, {code}/settings/emails/verify{/code},
+  {code}/activate*{/code}, {code}/logout{/code}, {code}/captcha{/code}.
+
+Diesen Zustand in einem Plugin erkennen:
+
+::code php
+if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
+    // 这个账号正在强制修复，插件自己的接口要不要拒？
+}
+::end
+
+Nach Abschluss der Wiederherstellung wird {code}completed{/code} gesetzt und der Wiederherstellungsmodus aufgehoben.
+
+:: Daten
+
+{code}account_recovery_requests{/code}:
+
+::table
+| Feld | Beschreibung |
+| --- | --- |
+| {code}unid{/code} | Externe Kennung, von den Backend-URLs verwendet |
+| {code}status{/code} | {code}pending{/code} / {code}approved{/code} / {code}rejected{/code} / {code}completed{/code} |
+| {code}birth_date_match{/code} / {code}gender_match{/code} | Ergebnis des Abgleichs zwischen Nutzereingabe und Datenbank |
+| {code}recovery_token_hash{/code} | Token-Hash des Einmal-Links |
+| {code}recovery_token_expires_at{/code} | 7 Tage |
+| {code}recovery_token_used_at{/code} | Zeitpunkt der Verwendung |
+| {code}admin_note{/code} / {code}reviewed_by{/code} / {code}reviewed_at{/code} | Prüfprotokoll |
+::end
+
+Die Belegdateien liegen unter {code}public/assets/recovery/{/code}; {b}nur Administratoren haben Zugriff{/b} – nicht in ein öffentliches Verzeichnis legen.
+
+:: Ratenbegrenzung
+
+::table
+| Posten | Standard |
+| --- | --- |
+| Beschwerden pro IP | 5 pro Stunde |
+| Uploads pro IP | 40 pro Stunde |
+| Bereinigung zwischengespeicherter Bilder | Löschen, wenn nicht innerhalb von 2 Stunden abgesendet |
+| Einmal-Link | 7 Tage |
+::end
+
+Alles in {code}recovery_*{/code} in {code}config/app.php{/code}.
+
+:: Stolperfallen
+
+::* {b}Das Belegverzeichnis muss beschreibbar, aber nicht ausführbar sein{/b}: {code}public/assets/recovery/{/code} akzeptiert kein {code}.php{/code}.
+::* {b}Keine Ticketdetails in die E-Mail{/b}: E-Mails werden weitergeleitet. Nur den Link senden.
+::* {b}E-Mail-Clients laden den Einmal-Link vorab{/b}: Manche Firmen-Mail-Clients laden Links vorab und verbrauchen dadurch das Token. Abhilfe: Der Link führt zuerst auf eine Bestätigungsseite,
+  und das Token wird erst beim Klick auf den Button verbraucht.
+::* {b}Zwei Personen sollten prüfen{/b}: Bei Einzelprüfung ist das Social-Engineering-Risiko hoch; kleine Seiten mögen es so hinnehmen, aber dieser Kompromiss sollte bewusst sein.
+::* {b}Alte Sitzungen werden nach der Wiederherstellung nicht gelöscht{/b}: Der Nutzer könnte in anderen Browsern noch angemeldet sein; andere Sitzungen am Ende der Wiederherstellung beenden.
+
+:: Checkliste
+
+::* [ ] Die Beschwerdeseite lässt sich absenden und Belegmaterial hochladen
+::* [ ] Das Ticket ist im Backend sichtbar und die Abgleichsergebnisse stimmen
+::* [ ] Nach Freigabe kommt die E-Mail an und der Link funktioniert genau einmal
+::* [ ] Im Wiederherstellungsmodus werden normale Seiten tatsächlich blockiert
+::* [ ] Nach Abschluss der Wiederherstellung wird der Modus aufgehoben
+::* [ ] Das Belegverzeichnis ist nicht öffentlich

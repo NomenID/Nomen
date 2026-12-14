@@ -1,0 +1,146 @@
+<h1>Branding und Erscheinungsbild</h1>
+
+Seitenname, Logo, Copyright, rechtliche Links, Fußzeile und Startseite kommen alle aus zwei Quellen: den Standardwerten in {code}config/brand.php{/code} und den tatsächlichen Werten unter „Einstellungen" im Admin-Bereich.
+{b}Verdrahten Sie diese Dinge nicht fest in Layouts und Vorlagen{/b} – sonst müssen Sie für eine Änderung des Seitennamens einen ganzen Stapel Dateien anpassen.
+
+:: Alle brand.php-Schlüssel
+
+::table
+| Schlüssel | Umgebungsvariable | Beschreibung |
+| --- | --- | --- |
+| {code}name{/code} | {code}BRAND_NAME{/code} | Seitenname; wird für Titel, Kopfzeile, Fußzeile und das Präfix des E-Mail-Betreffs verwendet |
+| {code}base_url{/code} | {code}APP_URL{/code} | absolute Adresse ({code}https://example.com{/code}, ohne abschließenden Schrägstrich) |
+| {code}support_email{/code} | {code}SUPPORT_EMAIL{/code} | öffentliche Support-E-Mail, wird auf Seiten angezeigt |
+| {code}admin_notify_email{/code} | {code}ADMIN_NOTIFY_EMAIL{/code} | Empfänger für Admin-Ticket-Benachrichtigungen, getrennt von der obigen Adresse |
+| {code}session_name{/code} | {code}SESSION_NAME{/code} | der Name des Session-Cookies |
+| {code}logo{/code} | {code}BRAND_LOGO{/code} | Seitenlogo; wird von Kopfzeile / Favicon / Fußzeile verwendet; leer fällt es auf das mitgelieferte Icon zurück |
+| {code}copyright{/code} | {code}BRAND_COPYRIGHT{/code} | Copyright-Zeile in der Fußzeile; leer versteckt sie |
+| {code}privacy_url{/code} / {code}terms_url{/code} / {code}developer_guidelines_url{/code} | jeweils eigene Umgebungsvariable | Richtlinien-Seiten; leer versteckt sie |
+| {code}policies{/code} | — | höchstens drei Richtlinien; {code}role{/code} nimmt {code}privacy{/code} / {code}terms{/code} / {code}other{/code} |
+| {code}additional_terms{/code} | — | zusätzliche Bedingungen, unbegrenzt, als eigene Gruppe angezeigt |
+| {code}legal_links{/code} | — | Liste der Links zu rechtlichen Angaben auf den Authentifizierungsseiten |
+| {code}support_name{/code} | {code}BRAND_SUPPORT_NAME{/code} | Name des Support-Teams; leer schreibt es „Support-Team" |
+| {code}footer_links{/code} | — | Array mit Fußzeilen-Links |
+| {code}powered_by{/code} | — | in der Fußzeile {code}Powered by Nomen{/code}; {code}false{/code} deaktiviert es |
+::end
+
+:: Die Copyright-Zeile kann einen Link enthalten
+
+::code php
+'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+::end
+
+{code}[文字](链接){/code} wird zu einem {code}<a>{/code} gerendert; der Rest wird maskiert. Nur diese eine Syntax wird unterstützt – kein HTML hineinpacken.
+
+:: Die drei Arten rechtlicher Links
+
+::table
+| Schlüssel | Wo es erscheint | Anzahl |
+| --- | --- | --- |
+| {code}policies{/code} | das Häkchenfeld bei der Registrierung, die Fußzeile | höchstens 3, {code}role{/code} entscheidet über den Zweck |
+| {code}additional_terms{/code} | eigene Gruppe | unbegrenzt |
+| {code}legal_links{/code} | unten auf den Anmeldeseiten und Seiten für temporäre Schlüssel | unbegrenzt; leer fällt auf die drei {code}privacy_url{/code}-Einträge zurück |
+::end
+
+Wenn das {code}label{/code} eines {code}policies{/code}-Eintrags leer ist, verwenden {code}privacy{/code} / {code}terms{/code} Wörterbuchschlüssel (die übersetzt werden), und {code}other{/code} muss sein eigenes Label schreiben.
+
+::code php
+'policies' => [
+    ['role' => 'privacy', 'url' => 'https://example.com/privacy'],
+    ['role' => 'terms',   'url' => 'https://example.com/terms'],
+    ['role' => 'other',   'label' => 'Community rules', 'url' => 'https://example.com/rules'],
+],
+::end
+
+{b}Was in der Verwaltung geändert wurde, hat Vorrang{/b}; {code}brand.php{/code} enthält nur Standardwerte.
+
+:: Logo
+
+Zwei Wege:
+
+::# Im Admin-Bereich unter „Einstellungen" hochladen (135×135, max. 2 MB, landet in {code}public/assets/develops/{/code}).
+::# Direkt eine Adresse angeben: {code}BRAND_LOGO=/assets/brand/icon.svg{/code}.
+
+Wenn dem Server GD fehlt oder das Verzeichnis nicht beschreibbar ist, wird aus dem Hochladen automatisch „Link eingeben". {b}Das Favicon verwendet dieselbe Datei{/b},
+daher ist ein quadratisches SVG oder PNG am besten.
+
+:: Die drei Startseiten-Modi
+
+Wird unter „Startseite" im Admin-Bereich gewählt:
+
+::table
+| Modus | Rendert | Wann verwenden |
+| --- | --- | --- |
+| Standard | {code}templates/home.php{/code} | die meisten Sites |
+| eine Pages-Seite | {code}templates/home-page.php{/code} | wenn die Startseite ein Dokument ist |
+| Benutzerdefinierte Vorlage | {code}templates/home-custom.php{/code} + {code}config/home-*.php{/code} | komplett eigenes Layout |
+::end
+
+Beispiel einer benutzerdefinierten Vorlage ({code}config/home-example.php{/code}):
+
+::code php
+<?php
+return [
+    'title'    => 'Example',
+    'subtitle' => '一段话说明这是干什么的',
+    'sections' => [
+        '<section class="hero">...</section>',
+    ],
+];
+::end
+
+In dem Array, das die Vorlagendatei zurückgibt, ist {code}sections{/code} ein Array aus HTML-Fragmenten. {b}Dieses HTML wird nicht maskiert{/b}, schreiben Sie also nur Strings, die Sie selbst kontrollieren.
+
+:: Titel / Untertitel / Buttons der Startseite
+
+Diese Werte der Standard-Startseite werden aus dem Admin-Bereich gelesen; bei Leerwert greifen die Wörterbuch-Standardwerte:
+
+::table
+| Einstellung | Bei Leerwert |
+| --- | --- |
+| Titel | der Seitenname |
+| Untertitel | „Eine Galaxie freier Konten" (übersetzt je nach Sprache) |
+| Primär-Button | „Herunterladen", zeigt auf {code}/w/download{/code} |
+| Sekundär-Button | „Demo", zeigt auf {code}/login{/code} |
+::end
+
+Die untere Link-Reihe (Dokumente / Versionsinfo / GitHub) lässt sich einzeln verstecken, und eigene Links lassen sich ergänzen.
+
+:: Fußzeile
+
+Alles läuft über {code}Footer::render(){/code}: zuerst wird {code}config/footer.php{/code} gesucht, sonst das {code}partials/footer.php{/code} des aktuellen Skins verwendet.
+
+::code bash
+cp config/footer.example.php config/footer.php
+::end
+
+Im Fragment stehen {code}$brand{/code} / {code}$links{/code} / {code}$layout{/code} zur Verfügung. Plugins ergänzen Links über {code}footer.links{/code} und ändern das finale HTML über {code}footer.html{/code}.
+
+{code}config/footer.php{/code} ist {b}nicht in git{/b} (es enthält Seiten-Eigenes) und wird bei Updates nicht überschrieben.
+
+:: Andere Stellen, die die Marke verwenden
+
+Die Werte von {code}Brand{/code} werden außerdem verwendet für:
+
+::* das Präfix des E-Mail-Betreffs ({code}EmailTemplate::subjectPrefix(){/code})
+::* den TOTP-Aussteller (der Name, der in Authenticator-Apps angezeigt wird)
+::* den WebAuthn-RP-Namen (der Name im Biometrie-Dialog)
+::* das Präfix des Titels für In-Site-Benachrichtigungen
+
+Nach einer Änderung des Seitennamens ändern sich alle diese Stellen automatisch mit; es ist nicht nötig, jede einzeln anzupassen.
+
+:: Stolperfallen
+
+::* {b}{code}base_url{/code} mit abschließendem Schrägstrich{/b}: zusammengesetzte Links werden zu {code}//login{/code}, und OAuth-Rückrufe passen ebenfalls nicht mehr.
+::* {b}Seitenname in der Verwaltung geändert, aber E-Mails zeigen noch den alten Namen{/b}: das E-Mail-Präfix liest dieselbe Markenkonfiguration – prüfen Sie {code}app.name{/code} in {code}installed.php{/code}.
+::* {b}HTML in der Copyright-Zeile{/b}: nur {code}[文字](链接){/code} wird unterstützt; Dinge wie {code}<br>{/code} erscheinen wörtlich als Text.
+::* {b}Wenn {code}powered_by{/code} deaktiviert ist{/b}: Die Fußzeile hat dann keinen Eintrag für die Versionsseite mehr, und reines HTML enthält keinen Link zu {code}/special/version{/code}.
+
+:: Checkliste
+
+::* [ ] Seitenname, {code}base_url{/code} und Support-E-Mail sind alle ausgefüllt
+::* [ ] Das Logo ist quadratisch und das Favicon wird korrekt angezeigt
+::* [ ] Die rechtlichen Links öffnen alle echte Seiten
+::* [ ] Jeder der drei Startseiten-Modi wurde einmal ausprobiert
+::* [ ] Copyright-Zeile und Links in der Fußzeile sind korrekt
+::* [ ] Auf einem Telefon geöffnet und angesehen

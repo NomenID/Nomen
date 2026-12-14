@@ -1,0 +1,91 @@
+<h1>فتحات الواجهة الأمامية</h1>
+
+تترك صفحات تسجيل الدخول والتسجيل والتحقق بخطوتين في النواة عدة فتحات فارغة. يكفي أن يضع البرنامج الإضافي HTML داخلها — لا حاجة لتعديل صفحات Vue في النواة، ولا لصيانة نسخة متفرعة من الواجهة الأمامية.
+
+:: الفتحات المتاحة
+
+::table
+| الاسم | الموقع |
+| --- | --- |
+| {code}auth.login.before_submit{/code} | فوق الزر الرئيسي في صفحة تسجيل الدخول (مشترك بين اللوحات الثلاث: كلمة المرور، ورمز البريد الإلكتروني، والقياسات الحيوية) |
+| {code}auth.register.before_submit{/code} | فوق «إكمال التسجيل» في الخطوة الأخيرة من نموذج التسجيل (يُعرض في تلك الخطوة فقط) |
+| {code}auth.2fa.before_submit{/code} | فوق الزر الرئيسي في صفحة التحقق بخطوتين |
+::end
+
+:: العقد
+
+تعرض النواة حاوية فارغة على الصفحة:
+
+::code html
+<div data-nomen-slot="auth.login.before_submit"></div>
+::end
+
+عند التثبيت وإلغاء التثبيت، يتم إرسال حدثين على {code}document{/code}:
+
+::table
+| الحدث | {code}detail{/code} | متى |
+| --- | --- | --- |
+| {code}nomen:slot{/code} | {code}{ name, element }{/code} | بعد دخول الفتحة إلى DOM |
+| {code}nomen:slot-unmount{/code} | {code}{ name, element }{/code} | قبل إزالة الفتحة |
+::end
+
+يُحمَّل سكربت البرنامج الإضافي عبر {code}Plugins::script('<slug>', 'js/your-slot.js'){/code}. داخل السكربت:
+
+::code js
+(function () {
+  'use strict';
+
+  var mounted = new WeakMap();
+
+  function mount(element) {
+    if (mounted.has(element)) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.textContent = '...';
+    element.appendChild(box);
+    mounted.set(element, function () {
+      box.remove();
+    });
+  }
+
+  function unmount(element) {
+    var cleanup = mounted.get(element);
+    if (cleanup) {
+      cleanup();
+      mounted.delete(element);
+    }
+  }
+
+  function scan() {
+    document.querySelectorAll('[data-nomen-slot="auth.login.before_submit"]').forEach(mount);
+  }
+
+  document.addEventListener('nomen:slot', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      mount(event.detail.element);
+    }
+  });
+  document.addEventListener('nomen:slot-unmount', function (event) {
+    if (event.detail.name === 'auth.login.before_submit') {
+      unmount(event.detail.element);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scan);
+  } else {
+    scan();
+  }
+})();
+::end
+
+:: ملاحظات
+
+::* {b}صفحة تسجيل الدخول تحتوي على ثلاثة عناصر بنفس الاسم{/b} (اللوحات الثلاث: كلمة المرور، ورمز البريد الإلكتروني، والقياسات الحيوية)، لكن لا يُثبَّت إلا اللوحة الحالية في كل مرة. عند تبديل اللوحة، يُرسل {code}nomen:slot-unmount{/code} أولاً، ثم {code}nomen:slot{/code} للوحة الجديدة — نظّف دائمًا داخل unmount.
+::* {b}قد يُحمَّل السكربت بعد النواة{/b}: في هذه الحالة، امسح الفتحات الموجودة أولاً عبر {code}querySelectorAll('[data-nomen-slot="..."]'){/code}.
+::* {b}الفتحات فارغة افتراضيًا{/b}: لا تفترض أن البرنامج الإضافي موجود بالتأكيد؛ النواة لا تُبلغ عن خطأ بسبب فتحة فارغة.
+::* الغلاف الخارجي للفتحة هو {code}display: contents{/code}، لذا يشارك محتوى البرنامج الإضافي مباشرةً في تخطيط العنصر الأب؛ لا تعتمد على أنه صندوق على مستوى الكتلة.
+::* ثبّت واجهة المستخدم الخاصة بك فقط؛ لا تستبدل أو تحذف نماذج وأزرار النواة.
+
+تُضاف الفتحات الجديدة إلى هذا الجدول؛ لا ينبغي للبرامج الإضافية تخمين أسماء {code}data-*{/code}.

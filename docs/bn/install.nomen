@@ -1,0 +1,210 @@
+<h1>ইনস্টলেশন</h1>
+
+দুটি উপায়ে ইনস্টল করা যায়: ওয়েব উইজার্ড (প্রস্তাবিত) এবং কমান্ড লাইন। ইনস্টল করার পরে কয়েকটি কাজ করা বাধ্যতামূলক; এগুলো এড়িয়ে গেলে সমস্যা থেকে যায়।
+
+:: প্রয়োজনীয়তা
+
+::table
+| বিষয় | প্রয়োজনীয়তা | পরীক্ষার কমান্ড |
+| --- | --- | --- |
+| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
+| এক্সটেনশন | {code}openssl{/code}, {code}pdo_mysql{/code} বা {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| ঐচ্ছিক এক্সটেনশন | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | উপরের মতোই |
+| ডেটাবেস | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
+| ওয়েব সার্ভার | nginx (Apache-ও চলবে; উদাহরণগুলো nginx-এর) | — |
+::end
+
+ঐচ্ছিক এক্সটেনশন না থাকলে {b}অবনমন{/b} ঘটে, ত্রুটি নয়: {code}gd{/code} না থাকলে অ্যাভাটার আপলোড লিংক পূরণ হয়ে যায়; {code}fileinfo{/code} না থাকলে ফাইলের এক্সটেনশনই সিদ্ধান্ত নেয়;
+{code}redis{/code} না থাকলে সেশন ও ক্যাশ ফাইলে ফিরে যায়। {code}php bin/nomen doctor{/code} বর্তমানে কী কী উপলব্ধ তা তালিকাভুক্ত করে।
+
+Argon2-ও ঐচ্ছিক: PHP Argon2 দিয়ে কম্পাইল করা না হলে পাসওয়ার্ড স্বয়ংক্রিয়ভাবে bcrypt-এ চলে যায়, লগে একটি
+{code}[SECURITY] পাসওয়ার্ড হ্যাশিং কনফিগারেশন অবনমিত হয়েছে{/code} লাইন আসে। মেমরি সীমিত হোস্টে আপনি
+{code}config/passwords.php{/code}-এ {code}memory_cost{/code} 19456 (19 MiB)-তে সেট করে Argon2id ব্যবহার চালিয়ে যেতে পারেন।
+
+:: 1. ফাইল রাখা
+
+::code bash
+cd /www/wwwroot
+unzip nomen-<version>.zip -d nomenid
+::end
+
+{b}ওয়েব রুট {code}public/{/code}-তে দেখান, প্রজেক্ট রুটে নয়।{/b} ভুল দেখালে {code}config/{/code} ও {code}data/{/code} — সবই ডাউনলোডযোগ্য হয়ে যায়।
+
+::code nginx
+root /www/wwwroot/nomenid/public;
+index index.php;
+
+location / {
+    try_files $uri $uri/ /index.php$is_args$args;
+}
+
+location ^~ /plugin-assets/ {
+    try_files $uri /index.php$is_args$args;
+}
+
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+{code}try_files{/code} না থাকলে শুধু হোমপেজ খোলে; {code}/plugin-assets/{/code} না থাকলে প্লাগইনের সব স্টাইল হারিয়ে যায়; {code}/.well-known/{/code} না থাকলে OIDC ডিসকভারি ডকুমেন্ট 404 দেয়।
+
+:: 2. অনুমতি
+
+::code bash
+chown -R www:www /www/wwwroot/nomenid
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod -R 775 data public/assets/avatars public/assets/recovery public/assets/develops
+::end
+
+রিলিজ প্যাকেজ থেকে বের করা ফাইলগুলো প্রায়ই 666 থাকে; {b}অবশ্যই 644 করতে হবে{/b}, নইলে প্যানেল ও স্ক্রিপ্ট এগুলো পরিবর্তন করতে পারবে না এবং এগুলো executable হিসেবে গণ্য হতে পারে।
+
+:: 3. ইনস্টলেশন উইজার্ড চালান
+
+ব্রাউজারে সাইটের রুট খুলুন; এটি {code}/nomen-install/{/code}-তে 302 রিডাইরেক্ট করবে। ধাপগুলো:
+
+::# {b}পরিবেশ পরীক্ষা{/b}: এক্সটেনশন, ডিরেক্টরির লেখার অনুমতি, PHP সংস্করণ। আগে লালগুলো ঠিক করুন।
+::# {b}ডেটাবেস{/b}: হোস্ট, ডেটাবেসের নাম, অ্যাকাউন্ট, পাসওয়ার্ড দিন। {b}এই ডেটাবেসের জন্য একটি ডেডিকেটেড অ্যাকাউন্ট ব্যবহার করুন, root নয়{/b}।
+::# {b}সাইটের তথ্য{/b}: সাইটের নাম, ঠিকানা ({code}https://{/code} দিয়ে শুরু, শেষে স্ল্যাশ নেই), ডিফল্ট ভাষা, ভাষা পরিবর্তনের অনুমতি আছে কি না।
+   এই ধাপে «সংক্ষিপ্ত ঠিকানা» সুইচও আছে — সার্ভারে URL রিরাইটিং না থাকলে বন্ধ করে দিন।
+::# {b}অ্যাডমিন{/b}: অ্যাকাউন্ট, ইমেইল, পাসওয়ার্ড।
+::# {b}এক্সটেনশন{/b}: চালু করতে চাওয়া প্লাগইনগুলো টিক দিন।
+::# {b}ইমেইল{/b}: SMTP। খালি রাখা যায়, পরে অ্যাডমিন প্যানেলে পূরণ করবেন।
+::# {b}নিশ্চিতকরণ{/b}: একবার দেখে নিন, তারপর ইনস্টল-এ ক্লিক করুন।
+
+ইনস্টলের পরে {code}public/nomen-install/{/code} মুছে ফেলুন বা নাম বদলান (ঐচ্ছিক, তবে পাবলিক সাইটে মুছতে বলা হয়)।
+
+:: 4. ইনস্টলের পরে বাধ্যতামূলক
+
+::: 1. pepper সেট করুন
+
+::code env
+APP_PEPPER=<64-অক্ষরের এলোমেলো স্ট্রিং>
+::end
+
+::code bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+::end
+
+{b}একবার ব্যবহারকারী থাকলে pepper আর কখনো বদলানো যাবে না{/b}: এটি প্রতিটি পাসওয়ার্ড হ্যাশে অংশ নেয় — বদলালে সবাই লগইন করতে পারবে না, ফেরার পথও নেই।
+ইনস্টলার একটি তৈরি করে, তবে {b}পুরোনো সাইট অন্য প্রোগ্রাম থেকে স্থানান্তর করলে সেট করা আছে কি না নিশ্চিত হোন{/b}। না থাকলে এরর লগে দেখায়
+{code}[SECURITY] APP_PEPPER কনফিগার করা হয়নি{/code}।
+
+::: 2. ডিবাগিং বন্ধ করুন
+
+::code env
+APP_DEBUG=0
+::end
+
+::: 3. SMTP কনফিগার করুন
+
+না করলেও চলে, শুধু কিছু পাঠায় না (রেজিস্ট্রেশন অ্যাক্টিভেশন, পাসওয়ার্ড পুনরুদ্ধার ও নোটিফিকেশন সব নীরবে বাদ যায়)।
+
+::: 4. সবকিছু পরীক্ষা করুন
+
+::code bash
+php bin/nomen doctor
+php bin/nomen plugins list
+curl -s https://apnar-site.example/api/version
+::end
+
+{code}doctor{/code} ডেটাবেস সংযোগ, ডিরেক্টরি অনুমতি, pepper ও ঐচ্ছিক এক্সটেনশন রিপোর্ট করে।
+
+GeoIP ও সার্চের মতো প্লাগইনগুলোর অতিরিক্ত নির্ভরতা দরকার (geoip2 / mmdb, বাহ্যিক সার্চ ইঞ্জিন); এগুলো ছাড়াও চলে, শুধু ফিচারগুলো অলস ঘোরে;
+কীভাবে ইনস্টল করবেন তা {link:plugins/index.md|অফিসিয়াল প্লাগইন}-এ আছে।
+
+:: 5. কমান্ড লাইন ইনস্টলেশন
+
+ওয়েব উইজার্ড চান না:
+
+::code bash
+php bin/nomen install
+::end
+
+একই প্রশ্নগুলো ইন্টারঅ্যাক্টিভভাবে জিজ্ঞেস করে। স্ক্রিপ্ট-ভিত্তিক ডিপ্লয়মেন্টের জন্য উপযুক্ত; তারপরও উপরের চারটি কাজই প্রযোজ্য।
+
+:: 6. আপগ্রেড
+
+1.9.1 থেকে {code}bin/nomen deploy{/code} প্রস্তাবিত: এটি অটো-আপডেটের সঙ্গে একই নিয়ম ভাগ করে — প্রথমে ড্রাই-রান, নিশ্চিত হলে স্বয়ংক্রিয় ব্যাকআপ, সাইটের ব্যক্তিগত ফাইল বাদ দিয়ে মাইগ্রেশন চালানো।
+
+::code bash
+php bin/nomen deploy /tmp/nomen-<version>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<version>.zip
+::end
+
+হাতে ওভাররাইট করলে:
+
+::code bash
+# 1. ব্যাকআপ
+mysqldump --single-transaction -u<ব্যবহারকারী> -p <ডেটাবেস> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
+
+# 2. ফাইল প্রতিস্থাপন করুন, এগুলো বাদ দিয়ে
+#    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
+#    config/plugins.php  config/skins.php  public/.user.ini (chattr +i দিয়ে লক করা)
+#    config/autoupdate.php (আপডেট সোর্স / ব্যাকআপ / সময়সূচি বদলালে)
+#
+#    plugins.php ও skins.php-এর enabled তালিকা সাইটের কনফিগারেশন, রিলিজ প্যাকেজের টেমপ্লেট নয় —
+#    প্যাকেজ ওভাররাইট করলে আপনার চালু প্লাগইন / স্কিন ডিফল্টে ফিরে যাবে।
+
+# 3. মাইগ্রেট
+php bin/nomen upgrade
+php bin/nomen plugins migrate
+
+# 4. যাচাই
+curl -s https://apnar-site.example/api/version
+::end
+
+সাইটটি নিজেও {link:ops/auto-update.md|অটো-আপডেট} চালাতে পারে: এটি আগে ডেটাবেস ও ফাইল ব্যাকআপ নেয়, তারপর ওভাররাইট, মাইগ্রেট ও পুনঃপরিদর্শন করে।
+
+আপগ্রেডের বিস্তারিত এবং «কী ব্রেকিং চেঞ্জ হিসেবে গণ্য» তা {link:internals/compatibility.md|সামঞ্জস্য ও আপগ্রেড}-এ আছে।
+
+:: 7. লোকালে একটি চালানো
+
+nginx ছাড়াও চলে; PHP-র বিল্ট-ইন সার্ভারই যথেষ্ট:
+
+::code bash
+php -S 127.0.0.1:8002 -t public router.php
+::end
+
+{code}router.php{/code} nginx-এর {code}try_files{/code} অনুকরণ করে:
+
+::code php
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$target = __DIR__ . '/public' . rtrim($path, '/');
+if ($path !== '/' && is_file($target)) {
+    return false;
+}
+// PHP-র বিল্ট-ইন সার্ভার এক্সটেনশনসহ ঠিকানায় SCRIPT_NAME-কে নিজে অনুরোধ করা পাথে বসায়;
+// আসল nginx-এ এটি /index.php। এই সংশোধন না করলে /plugin-assets/*.css ও /sitemap.xml 404 দেয়।
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require __DIR__ . '/public/index.php';
+::end
+
+:: সমস্যা সমাধান
+
+::table
+| লক্ষণ | কারণ |
+| --- | --- |
+| সব পেজ 404, শুধু হোমপেজ খোলে | {code}try_files{/code} নেই |
+| ডিরেক্টরি ঠিকানা ({code}/w/{/code}) 404 দেয় | {code}try_files{/code}-এ {code}$uri/{/code} নেই |
+| প্লাগইনের সব স্টাইল হারায়, পেজ খোলে | vhost-এ {code}location ~ .*\.(js|css)?${/code} PHP-র আগে ধরে; {code}^~ /plugin-assets/{/code} যোগ করুন |
+| লগে {code}[nomen] [xxxxxxxx]{/code}সহ 500 | এই নম্বর দিয়ে এরর লগে grep করুন |
+| সব সময় {code}/nomen-install/{/code}-তে 302 হয় | {code}config/installed.php{/code} তৈরি হয়নি; ইনস্টলেশন সম্পূর্ণ হয়নি |
+| কেউ লগইন করতে পারে না | pepper বদলেছে, বা ডেটাবেস ও {code}installed.php{/code} একসেট নয় |
+| চীনা অক্ষর প্রশ্নচিহ্ন হয়ে যায় | ডেটাবেস সংযোগ utf8mb4 নয় |
+::end
+
+:: চেকলিস্ট
+
+::* [ ] রুট {code}public/{/code}-তে দেখায়
+::* [ ] {code}try_files{/code}-এ {code}$uri/{/code} আছে; {code}/plugin-assets/{/code} ও {code}/.well-known/{/code} পাস করে
+::* [ ] ফাইলের মালিক {code}www:www{/code}, 644; লেখাযোগ্য ডিরেক্টরি 775
+::* [ ] {code}APP_PEPPER{/code} এলোমেলো মান, নিরাপদ জায়গায় রাখা
+::* [ ] {code}APP_DEBUG{/code} বন্ধ
+::* [ ] SMTP কনফিগার করা (বা স্পষ্টভাবে মেইল পাঠানো হবে না)
+::* [ ] {code}/api/version{/code} সাড়া দেয়
+::* [ ] ব্যাকআপ স্ক্রিপ্ট শিডিউল করা

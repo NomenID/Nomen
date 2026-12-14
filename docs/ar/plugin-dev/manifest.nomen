@@ -1,0 +1,371 @@
+<h1>حقول المانيفست</h1>
+
+{code}plugin.json{/code} ملف JSON صارم (لا يمكن كتابة تعليقات {code}//{/code} — سطر واحد شاذ وكل الإضافة لن تُحمَّل). الحد الأدنى هو {code}name{/code} و{code}version{/code} و
+عنصر واحد على الأقل من {code}autoload{/code} و{code}boot{/code}؛ أضف الباقي حسب الحاجة.
+
+مانيفست القالب (Skeleton):
+
+::code json
+{
+    "name": "Skeleton",
+    "version": "0.1.0",
+    "description": "A starting point for a Nomen plugin: one special page, one hook, one stylesheet.",
+    "license": "Apache-2.0",
+    "author": ["Your Name"],
+    "requires": {
+        "Nomen": ">=1.2.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\Skeleton\\": "src/"
+    },
+    "boot": ["Nomen\\Plugin\\Skeleton\\Plugin", "boot"],
+    "hooks": {
+        "auth.notice": ["Nomen\\Plugin\\Skeleton\\Plugin", "authNotice"]
+    },
+    "specialPages": {
+        "skeleton": {
+            "title": "Skeleton",
+            "access": "public",
+            "handler": ["Nomen\\Plugin\\Skeleton\\Plugin", "renderStatus"]
+        }
+    }
+}
+::end
+
+:: نظرة عامة على الحقول
+
+::table
+| الحقل | النوع | الوصف |
+| --- | --- | --- |
+| {code}name{/code} | سلسلة | الاسم المعروض، مُدرج في {code}/special/version{/code} |
+| {code}version{/code} | سلسلة | رقم إصدار الإضافة نفسها، لا علاقة له بإصدار النواة |
+| {code}description{/code} | سلسلة | {b}اكتبها جملة مصدرية بالإنجليزية{/b}؛ عند العرض تمر عبر {code}t(){/code}؛ الترجمات في {code}i18n/<اللغة>.json{/code} |
+| {code}license{/code} | سلسلة | معرّف SPDX، مثل {code}Apache-2.0{/code} أو {code}GPL-3.0-only{/code} |
+| {code}author{/code} | مصفوفة | اسم المؤلف أو أسماؤه، واحد أو أكثر |
+| {code}homepage{/code} | سلسلة | عنوان صفحة تقديم الإضافة، يُربط منه في {code}/special/version{/code} |
+| {code}requires.Nomen{/code} | سلسلة | قيد إصدار مثل {code}>=1.2.0{/code} أو {code}>=1.5{/code}؛ إذا لم يتحقق، تُتخطى الإضافة كلها |
+| {code}requires.php{/code} | مصفوفة | امتدادات PHP المطلوبة؛ نقص واحد يعني التخطي، مثل {code}["curl", "fileinfo"]{/code} |
+| {code}autoload{/code} | كائن | PSR-4: بادئة مساحة الاسم ← دليل، نسبة إلى جذر الإضافة |
+| {code}boot{/code} | مصفوفة | {code}[صنف, دالة]{/code}، يُستدعى مرة واحدة بعد اكتمال كل التسجيلات |
+| {code}hooks{/code} | كائن | اسم الحدث ← استدعاء، انظر {link:hooks.md|الخطافات} |
+| {code}nomenCode{/code} | كائن | تسجيل وسوم / دوال / توجيهات NomenCode في المانيفست |
+| {code}provides{/code} | كائن | خطافات ستُطلقها أنت ← وصف؛ يجب أن تبدأ بمعرّف الإضافة (slug) متبوعًا بنقطة؛ انظر {link:hooks.md#خطافاتك-الخاصة|الخطافات الخاصة بك} |
+| {code}specialPages{/code} | كائن | صفحات {code}/special/<slug>{/code} |
+| {code}adminPages{/code} | كائن | صفحات {code}/admin/<slug>{/code} |
+| {code}mounts{/code} | كائن | إعلانات نقاط التوصيل العامة؛ صفحة «نقاط تثبيت الإضافات» في لوحة الإدارة تعرض المسارات وتعدّلها |
+| {code}requires.plugins{/code} | كائن | إضافات أخرى تعتمد عليها، تحدد ترتيب التحميل؛ نقصها يمنع التحميل |
+| {code}requires.message{/code} | سلسلة | شرح المتطلبات المسبقة بـ NomenCode؛ عند عدم كتابتها تعرض لوحة الإدارة الحالة تلقائيًا حسب الاعتماديات |
+| {code}permissions{/code} | كائن | إعلان القدرات (abilities) والمنح الافتراضية |
+| {code}settings{/code} | كائن | إعلان حقول الإعدادات؛ النواة تتولى التحقق والحفظ |
+| {code}assets{/code} | كائن | إعلان الأنماط / البرامج النصية مع الاعتماديات وشروط الصفحات |
+| {code}schedule{/code} | كائن | إعلان المهام المجدولة |
+| {code}lifecycle{/code} | كائن | استدعاءات التفعيل / إلغاء التفعيل / الترقية / إزالة التثبيت |
+::end
+
+:: نوعا requires
+
+::code json
+"requires": {
+    "Nomen": ">=1.5.0",
+    "php": ["curl", "fileinfo", "gd"]
+}
+::end
+
+مقارنة الإصدارات تستخدم {code}version_compare{/code} في PHP؛ كل الصيغ مثل {code}>={/code} و{code}<{/code} و{code}^{/code} مقبولة. في أرقام إصدار quick-build ({code}1.5.0+qb.20261112{/code}) يُحذف الجزء بعد {code}+{/code} قبل المقارنة، لذلك لا يحتاج التطوير مقابل إصدار qb إلى تغيير القيود.
+
+{b}عدم تحقق المتطلب لا يُظهر صفحة خطأ{/b} — فقط سطر في {code}error_log{/code}، ويعرض {code}php bin/nomen plugins list{/code} {code}غير مفعّل{/code} أو {code}مفعّل لكن فشل التحميل{/code}. إذا تساءلت لماذا لا تستجيب إضافة، ابدأ من هنا.
+
+:: autoload
+
+::code json
+"autoload": {
+    "Nomen\\Plugin\\Example\\": "src/"
+}
+::end
+
+يجب أن تنتهي البادئة بـ {code}\\{/code} (شرطة مائلة معكوسة مُهرَّبة في JSON). الصنف {code}Nomen\Plugin\Example\Hooks{/code} يقابل {code}src/Hooks.php{/code}. يجب أن يتطابق اسم الملف واسم الصنف تمامًا، بما في ذلك حالة الأحرف — لينكس حساس لحالة الأحرف، والاختبارات بالأحرف الصغيرة على ويندوز خادعة.
+
+يمكن للإضافة تسجيل عدة بادئات، أو كتابة إضافة لا تحتاج دليل {code}src/{/code} أصلًا (دوال خطاف خالصة مكتوبة داخل {code}boot{/code}).
+
+:: boot
+
+::code json
+"boot": ["Nomen\\Plugin\\Example\\Plugin", "boot"]
+::end
+
+ترتيب التسجيل: {code}autoload{/code} ← {code}hooks{/code} ← {code}provides{/code} (تسجيل فقط) ← {code}specialPages{/code} ← {code}adminPages{/code} ← {code}mounts{/code} ← {b}{code}boot{/code}{/b}. لذلك يستطيع {code}boot{/code} استخدام كل ما سُجِّل مسبقًا مباشرة، لكن الكود داخل الخطافات لا يمكنه افتراض أن {code}boot{/code} قد عمل (يعمل أخيرًا).
+
+{code}boot{/code} مناسب لـ: تسجيل المسارات ({code}Plugins::route(){/code})، تسجيل صفحات الإدارة ({code}Admin::page(){/code})، تسجيل الأوامر ({code}Plugins::command(){/code})، تسجيل مشغّلات التخزين المؤقت ({code}Cache::registerDriver(){/code}).
+
+غير مناسب لـ: استعلامات قاعدة البيانات، إرسال البريد، كتابة السجلات. {code}boot{/code} يُنفَّذ في كل طلب.
+
+:: specialPages
+
+::code json
+"specialPages": {
+    "health": {
+        "title": "Plugin health",
+        "access": "admin",
+        "handler": ["Nomen\\Plugin\\Example\\Health", "render"]
+    }
+}
+::end
+
+::* العنوان هو {code}/special/<slug>{/code}؛ slug هو المفتاح هنا.
+::* {code}title{/code} يُكتب جملة مصدرية بالإنجليزية ويمر عبر {code}t(){/code} عند العرض.
+::* {code}access{/code} لا يقبل إلا {code}public{/code} و{code}admin{/code}. {code}admin{/code} يتطلب مديرًا مسجّل الدخول؛ وإلا 302 إلى صفحة تسجيل الدخول أو 403.
+::* {code}handler{/code} يعيد سلسلة HTML؛ النواة تضعها داخل غلاف الصفحة الخاصة ({code}templates/special.php{/code}).
+
+التفاصيل في {link:pages-and-routes.md|الصفحات والمسارات}.
+
+:: adminPages
+
+::code json
+"adminPages": {
+    "example": {
+        "title": "Example",
+        "description": "What this page is for",
+        "handler": ["Nomen\\Plugin\\Example\\AdminPage", "render"],
+        "menu": "Example",
+        "group": "Site",
+        "order": 35
+    }
+}
+::end
+
+::* {code}menu{/code} إذا كُتبت سلسلة فهي نص القائمة؛ إذا كُتبت {code}false{/code} فلا تظهر في القائمة (يمكن الوصول إليها مباشرة فقط عبر {code}/admin/<slug>{/code}).
+::* {code}group{/code} هو اسم مجموعة الشريط الجانبي؛ إذا لم يُكتب، تُعرض الصفحة مسطحة بجانب صفحات النواة.
+::* كلما كان {code}order{/code} أصغر، ظهرت أكثر في المقدمة.
+
+التفاصيل في {link:admin-pages.md|صفحات الإدارة}.
+
+:: mounts
+
+::code json
+"mounts": {
+    "portal": {
+        "path": "/example",
+        "title": "Example portal",
+        "description": "Public entry point",
+        "access": "public",
+        "config": "base_path"
+    }
+}
+::end
+
+نقطة التوصيل هي {b}إعلان مدخل عام{/b}، وليست مسارًا (route). وظيفتها: صفحة «نقاط تثبيت الإضافات» في لوحة الإدارة تعرض العنوان الذي تشغله الإضافة ويستطيع مالك الموقع تغيير المسار؛ بعد التغيير يُكتب مرة أخرى إلى {code}config/plugins/<slug>.json{/code} وتعيد الإضافة قراءته عبر {code}Plugins::config(){/code}.
+
+::code php
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+::end
+
+المسارات الفعلية تُسجَّل مع ذلك في {code}boot{/code} عبر {code}Plugins::route(){/code}، مأخوذة من {code}mountUrl(){/code} — لا تكتبها ثابتة.
+
+:: requires.plugins
+
+::code json
+"requires": {
+    "Nomen": ">=1.12.0",
+    "php": ["curl"],
+    "plugins": {
+        "pages": ">=1.4",
+        "geoip": ""
+    }
+}
+::end
+
+::* عند التشغيل يُرتَّب الترتيب حسب هذا الجدول؛ الإضافات المُعتمَد عليها تُحمَّل أولًا.
+::* اعتمادية غير مثبّتة أو غير مفعّلة أو لا تفي بالإصدار تعني: {b}هذه الإضافة لا تُحمَّل إطلاقًا{/b}؛ السبب يظهر في {code}error_log{/code} و{code}plugins list{/code}.
+::* صيغة القيد مثل {code}requires.Nomen{/code}: {code}>=1.4{/code} أو {code}^1.4{/code} أو {code}~1.4.2{/code}؛ السلسلة الفارغة تعني أي إصدار.
+::* التكاملات التي «تعمل عند وجودها وتعمل جيدًا بدونها» لا مكان لها هنا؛ قرّر باستخدام {code}class_exists{/code} / الخطافات.
+
+:: requires.message
+
+اختياري، قطعة NomenCode تشرح لماذا هذه الإضافات مطلوبة. صفحة الإدارة {code}/special/plugins{/code} تعرضها كنص وصفي؛ عند عدم كتابتها: مع الاعتماديات تُعرض وسوم حالة (مفعّل / غير مثبّت / الإصدار قديم جدًا / فشل التحميل)، وبدون اعتماديات يُعرض «لا توجد متطلبات إضافية».
+
+::code json
+"requires": {
+    "Nomen": ">=1.16.0",
+    "plugins": {
+        "pages": ">=2.0"
+    },
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+}
+::end
+
+{code}message{/code} تُكتب جملة مصدرية بالإنجليزية وتمر عبر {code}t(){/code} قبل العرض؛ للترجمة انسخ الجملة كاملة (بما في ذلك صيغة {code}{}{/code}) إلى {code}i18n/<اللغة>.json{/code} الخاص بالإضافة. الصيغة في {link:../nomencode.md|NomenCode}.
+
+:: nomenCode
+
+يمكن للإضافة تسجيل صيغة NomenCode خاصة بها دون تعديل النواة. بعد التثبيت والتفعيل وربط التحميل التلقائي، تسجّلها النواة من هذا الجدول:
+
+::code json
+"nomenCode": {
+    "tags": {
+        "ref": ["Nomen\\Plugin\\Cite\\Refs", "tag"]
+    },
+    "functions": {
+        "references": ["Nomen\\Plugin\\Cite\\Refs", "list"]
+    },
+    "directives": {
+        "cite": {"bare": false, "strip": true}
+    }
+}
+::end
+
+::* {code}tags{/code}: {code}{ref}...{/ref}{/code}، الاستدعاء {code}($inner, $context){/code}.
+::* {code}functions{/code}: {code}{references}{/code} / {code}{references:وسيط|وسيط}{/code}، الاستدعاء {code}($args, $context){/code}.
+::* {code}directives{/code}: {code}@cite|...{/code}، القيم مثل خيارات {code}NomenCode::registerDirective(){/code}؛ للكتابة المجرّدة اكتب {code}"bare": true{/code}.
+::* الاستدعاء الذي يعيد سلسلة يُهرَّب كنص عادي؛ إعادة {code}['html' => ...]{/code} تُخرج كما هي.
+::* يمكنك أيضًا استدعاء {code}NomenCode::registerTag(){/code} / {code}registerFunction(){/code} / {code}registerDirective(){/code} مباشرة في {code}boot{/code}؛ النتيجة نفسها. الصيغة في {link:../nomencode.md|NomenCode}.
+
+:: permissions
+
+::code json
+"permissions": {
+    "bookmarks.manage": {
+        "label": "Manage bookmarks",
+        "description": "Delete anyone's bookmarks",
+        "defaults": {"user": true, "moderator": false}
+    }
+}
+::end
+
+::* أسماء القدرات تستخدم أحرفًا صغيرة وأرقامًا ونقاطًا؛ يُنصح ببادئة إضافة ({code}bookmarks.{/code}) حتى لا تتصادم مع النواة أو إضافات أخرى.
+::* {code}label{/code} / {code}description{/code} مفتاحان في القاموس، يمران عبر {code}t(){/code} عند العرض.
+::* {code}defaults{/code} يملأ فقط الفجوات التي لم يحكم فيها أحد: القواعد المكتوبة في لوحة الإدارة و{code}config/permissions.php{/code} تتغلب عليه كلتاهما. ترقية إضافة تغيّر القيم الافتراضية لن تعيد بصمت تغييرات مالك الموقع.
+::* التحقق ما زال ينظر إلى القدرات فقط: وسيط المسار يأخذ {code}['can:bookmarks.manage']{/code}، أو في الكود {code}Gate::can('bookmarks.manage'){/code}.
+
+:: settings
+
+::code json
+"settings": {
+    "endpoint": {
+        "type": "url",
+        "default": "https://example.com/hook",
+        "label": "Webhook endpoint",
+        "required": true
+    },
+    "retries": {"type": "int", "default": 3, "min": 0, "max": 20},
+    "mode":    {"type": "enum", "options": ["fast", "safe"], "default": "safe"},
+    "token":   {"type": "string", "default": "", "secret": true}
+}
+::end
+
+::table
+| المفتاح | الوصف |
+| --- | --- |
+| {code}type{/code} | {code}string{/code} / {code}text{/code} / {code}bool{/code} / {code}int{/code} / {code}float{/code} / {code}enum{/code} / {code}list{/code} / {code}url{/code} / {code}email{/code} |
+| {code}default{/code} | يُستخدم عندما لا توجد قيمة مخزنة؛ القيمة غير الصالحة ترجع إلى القيمة الافتراضية للنوع وتُسجَّل |
+| {code}label{/code} / {code}description{/code} | مفتاحان في القاموس |
+| {code}required{/code} | يرفض الحفظ عند إرسال قيمة فارغة |
+| {code}secret{/code} | لا يُعاد عرضه عند التصدير من لوحة الإدارة؛ يظهر قناع فقط |
+| {code}min{/code} / {code}max{/code} | نطاق الحقول الرقمية |
+| {code}max_length{/code} | طول اقتطاع السلاسل |
+| {code}pattern{/code} | التعبير النمطي الذي يجب أن تطابقه السلسلة، مثل {code}/^[a-z0-9-]+$/{/code} |
+| {code}options{/code} | القيم المرشحة لـ {code}enum{/code} |
+::end
+
+القيم محفوظة في {code}config/plugins/<slug>.settings.json{/code}، وليس داخل دليل الإضافة، لذلك لا تكتب ترقية الإضافة فوقها. القراءة والكتابة:
+
+::code php
+use Nomen\Src\PluginSettings;
+
+$endpoint = PluginSettings::get('bookmarks', 'endpoint');
+
+// 后台表单：schema + 当前值一起拿，自己渲染
+$data = PluginSettings::export('bookmarks');
+
+// 提交：只收声明过的键，类型不对整批不写
+$result = PluginSettings::save('bookmarks', $_POST);
+// ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
+::end
+
+يمكن لسطر الأوامر تغييرها أيضًا:
+
+::code bash
+php bin/nomen plugins settings bookmarks retries=5 mode=fast
+::end
+
+:: assets
+
+::code json
+"assets": {
+    "styles": {
+        "base.css": {},
+        "admin.css": {"when": ["/admin*"]}
+    },
+    "scripts": {
+        "vendor.js": {"priority": 5},
+        "portal.js": {"deps": ["vendor.js"], "when": ["/admin*", "/w/*"]}
+    }
+}
+::end
+
+::* المسارات نسبية إلى دليل {code}assets/{/code} الخاص بالإضافة؛ {code}styles{/code} يقبل {code}.css{/code} فقط و{code}scripts{/code} يقبل {code}.js{/code} فقط.
+::* {code}deps{/code} يضمن الترتيب بالإشارة إلى ملف آخر من النوع نفسه؛ الخطأ المطبعي يُسجَّل فقط ولا يُفقد المورد.
+::* {code}when{/code} حرف بدل للمسار، {code}*{/code} يطابق أي أحرف؛ عدم كتابته يعني التحميل في كل الموقع. {code}/admin*{/code} يطابق كلا من {code}/admin{/code} و{code}/admin/users{/code}.
+::* {code}priority{/code} الأصغر يُخرج أولًا؛ تُقارَن فقط بين الموارد التي لا توجد بينها علاقة اعتمادية.
+::* يمكنك أيضًا التسجيل ديناميكيًا في {code}boot{/code} عبر {code}Plugins::style(){/code} / {code}Plugins::script(){/code}؛ الطريقتان تُدمجان وتُزال المكررات.
+
+:: schedule
+
+::code json
+"schedule": {
+    "sync": {
+        "every": 600,
+        "label": "Sync bookmarks",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "sync"]
+    },
+    "digest": {
+        "daily_at": "03:10",
+        "label": "Daily digest",
+        "handler": ["Nomen\\Plugin\\Bookmarks\\Cron", "digest"]
+    }
+}
+::end
+
+::* معرّفات المهام التي لا تحتوي نقطة تحصل تلقائيًا على بادئة {code}<slug>.{/code}؛ {code}every{/code} بالثواني، الحد الأدنى 30.
+::* {code}daily_at{/code} يستخدم {code}HH:MM{/code} بمنطقة زمنية للموقع؛ اختر إما هذا أو {code}every{/code}.
+::* تظهر المهام في قائمة المهام بصفحة إعدادات الإدارة وتُنفَّذ أيضًا عبر {code}php bin/nomen schedule run{/code}.
+::* عند الحاجة إلى تحكم أكبر (تسجيل ديناميكي، مهام مشروطة)، يبقى خطاف {code}schedule.tasks{/code} متاحًا.
+
+:: lifecycle
+
+::code json
+"lifecycle": {
+    "install":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "install"],
+    "enable":   ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "enable"],
+    "disable":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "disable"],
+    "upgrade":  ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "upgrade"],
+    "uninstall": ["Nomen\\Plugin\\Bookmarks\\Lifecycle", "uninstall"]
+}
+::end
+
+::* تعمل فقط عند {code}php bin/nomen plugins enable/disable/upgrade/uninstall{/code}؛ الطلبات العادية لا تلمسها.
+::* الترتيب: الترحيلات ← {code}install{/code} (المرة الأولى فقط) ← {code}enable{/code}. يستقبل {code}enable{/code} وسيطًا يخبر ما إذا كان هذا أول تثبيت.
+::* {code}upgrade($from, $to){/code} يُستدعى فقط عندما يتغير رقم إصدار المانيفست؛ {code}$purge{/code} في {code}uninstall($purge){/code} يعني أن مالك الموقع طلب مسح إعدادات الموقع.
+::* إذا ألقى استدعاء استثناءً، يتوقف التفعيل / إلغاء التفعيل؛ لا تُكتب قائمة {code}enabled{/code}.
+::* التفاصيل وطريقة التراجع في {link:lifecycle.md|دورة الحياة}.
+
+:: أخطاء شائعة
+
+::table
+| العرض | السبب |
+| --- | --- |
+| تعرض قائمة الإضافات {code}مفعّل لكن فشل التحميل{/code} ويقول السجل «غير قابل للاستدعاء» | اسم صنف أو دالة في {code}hooks{/code} مكتوب خطأ، أو بادئة {code}autoload{/code} لا تطابق {code}namespace{/code} |
+| التغييرات لا تسري | الملفات موجودة لكنها لم تُضف إلى {code}enabled{/code}؛ أو opcache لم يُحدَّث |
+| {code}plugin.json{/code} يعلن {code}specialPages{/code} ومع ذلك 404 | إذا كانت حالة أحرف المفتاح سليمة، انظر هل {code}handler{/code} قابل للاستدعاء؛ معرّفات الصفحات الخاصة تطابق بالأحرف الصغيرة |
+| الوصف ما زال بالإنجليزية في الموقع الصيني | {code}i18n/zh-hans.json{/code} ينقصه هذا الإدخال؛ مفتاح {code}description{/code} هو الجملة المصدرية الإنجليزية نفسها |
+::end
+
+عند قراءة الإعدادات / متغيرات البيئة، في المفاتيح التي يكون فيها 0 قيمة مشروعة (مثل حد أعلى لمفتاح) {b}لا تستخدم {code}?:{/code} كاحتياط{/b} — في PHP، {code}"0"{/code} قيمة falsy، لذا فإن 0 يضبطه المستخدم سيعود بصمت إلى القيمة الافتراضية دون أن يظهر أي خطأ. استخدم {code}??{/code} للمصفوفات، وللبيئة فحصًا صريحًا للفراغ:
+
+::code php
+// 错：设 0 会被吞掉，永远拿到 64
+$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+
+// 对：0 就是 0
+$env = getenv('EXAMPLE_MAX');
+$max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
+::end

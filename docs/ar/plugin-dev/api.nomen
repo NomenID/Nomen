@@ -1,0 +1,169 @@
+<h1>واجهة برمجة تطبيقات الموقع</h1>
+
+{code}/nomen-api{/code} واجهة للقراءة فقط يجلب منها البرامج الخارجية البيانات، وبارامتراتها تتبع اصطلاح MediaWiki: {code}action=query{/code} مع {code}meta{/code} / {code}list{/code} / {code}titles{/code}.
+لا يوفّر النواة سوى معلومات الموقع؛ أما الوحدات المتعلقة بالصفحات فيسجّلها إضافة Pages بنفسها — ويمكن للإضافات الأخرى أيضًا تعليق وحداتها الخاصة في {code}boot{/code}.
+
+:: التسجيل
+
+::code php
+use Nomen\Src\Api;
+
+public static function boot(): void
+{
+    Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+    Api::prop('bookmark', [Modules::class, 'fields'], 'public', 'Bookmark fields (titles)');
+    Api::meta('bookmarks', [Modules::class, 'summary'], 'public', 'Bookmark count for siteinfo');
+    Api::action('bookmark-count', [Modules::class, 'count'], 'public', 'Total bookmarks');
+}
+::end
+
+طرق التسجيل الأربع لها نفس التوقيع: {code}(الاسم، الاستدعاء، الصلاحية، الوصف){/code}. للصلاحية ثلاث قيم:
+
+::table
+| القيمة | من يمكنه القراءة |
+| --- | --- |
+| {code}public{/code} | أي شخص، حتى بدون تسجيل دخول |
+| {code}admin{/code} | جلسة مدير، أو {code}Authorization: Bearer{/code} مع رمز OAuth لمدير |
+| اسم قدرة، مثل {code}users.manage{/code} | الحساب المقابل للجلسة أو الرمز يملك هذه القدرة (سجّلها أولًا بـ {code}Permissions::register(){/code}) |
+::end
+
+{b}كتابة اسم صلاحية خاطئ يسبب خطأ 500 مباشرة{/b}، ولا يُعامل على أنه public. هذا مقصود: أخطاء فحص الصلاحيات يجب أن تكون صارخة.
+
+تُسجَّل أسماء القدرات في {code}boot(){/code} للإضافة؛ حينها يظهر عمود إضافي في صفحة «الصلاحيات» بلوحة الإدارة، ويقرر مدير الموقع أي مجموعة تمنحها:
+
+::code php
+Permissions::register('bookmarks.manage', [
+    'label' => 'Manage bookmarks',
+    'description' => 'Delete and reorder other users\' bookmarks',
+]);
+
+Api::list('bookmarks', [Modules::class, 'bookmarks'], 'public', 'List bookmarks (limit / offset)');
+Api::action('bookmark-purge', [Modules::class, 'purge'], 'bookmarks.manage', 'Purge all bookmarks');
+::end
+
+:: أنواع الوحدات الأربعة
+
+::: {code}action{/code}
+
+::code php
+public static function count(array $params): array
+{
+    return ['count' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=bookmark-count&format=json
+::end
+
+المصفوفة المرتجعة تُستخدم مباشرةً كجسم الاستجابة.
+
+::: {code}list{/code}
+
+::code php
+public static function bookmarks(array $params): array
+{
+    $limit = min(50, max(1, (int)($params['limit'] ?? 20)));
+    $offset = max(0, (int)($params['offset'] ?? 0));
+
+    return [
+        'bookmarks' => Store::page($limit, $offset),
+        'continue'  => Store::hasMore($offset + $limit)
+            ? ['bookmarkcontinue' => (string)($offset + $limit)]
+            : null,
+    ];
+}
+::end
+
+::code
+GET /nomen-api?action=query&list=bookmarks&limit=10
+::end
+
+تُدمج المصفوفة المرتجعة في {code}query{/code}. ويُرفع أي مفتاح {code}continue{/code} إلى المستوى الأعلى (مثل MediaWiki)، ويستخدمه العميل للتنقل بين الصفحات.
+
+::: {code}prop{/code}
+
+::code php
+public static function fields(array $titles, array $params): array
+{
+    $out = [];
+    foreach ($titles as $title) {
+        $out[$title] = Store::fields($title);   // slug => 字段
+    }
+
+    return $out;
+}
+::end
+
+::code
+GET /nomen-api?action=query&titles=a|b&prop=bookmark
+::end
+
+يبني النواة {code}query.pages{/code} بترتيب {code}titles{/code}، وما لا يظهر في الاستجابة يُعلَّم {code}missing{/code}. {b}النواة تضمن الترتيب{/b}، عليك فقط تسليم المصفوفة.
+
+::: {code}meta{/code}
+
+::code php
+public static function summary(array $params): array
+{
+    return ['bookmarks' => Store::count()];
+}
+::end
+
+::code
+GET /nomen-api?action=query&meta=bookmarks
+::end
+
+تُدمج في نفس مستوى {code}query{/code}، وهي مناسبة «لإحصاءات صغيرة على مستوى الموقع».
+
+:: البارامترات
+
+{code}$params{/code} هي بارامترات الاستعلام بعد تحليلها: إلى جانب {code}action{/code} / {code}format{/code}، تُمرَّر {code}limit{/code} و{code}offset{/code} و{code}titles{/code} وغيرها مفكَّكة جاهزة؛ {code}titles{/code} مصفوفة (مفصولة بـ {code}|{/code}). {b}لا تفترض وجود مفاتيح لم تُمرَّر{/b}، أعطِ جميعها قيمة افتراضية.
+
+ضع سقفًا لـ {code}limit{/code} بنفسك. لا تدع طلبًا واحدًا يسحب الجدول كاملًا — الواجهة عامة وسيتم فحصها.
+
+:: الأخطاء
+
+::code php
+Api::error(400, 'badvalue', 'limit must be between 1 and 50');
+::end
+
+المخرجات موحّدة:
+
+::code json
+{"error":{"code":"badvalue","info":"limit must be between 1 and 50"}}
+::end
+
+{code}error(){/code} يستدعي {code}exit{/code} مباشرة، فلا حاجة إلى {code}return{/code} بعده.
+
+:: عمليات الكتابة
+
+النواة مسؤولة عن صلاحية{b}القراءة{/b} فقط. لتقديم واجهة كتابة، تحقق بنفسك:
+
+::* جلسة + CSRF: {code}Api::requireAdmin(){/code} يتولى الصلاحية، وتحقق من CSRF بنفسك عبر {code}Csrf::verify(){/code}
+::* رمز Bearer: صمم رمزك الخاص، ولا تعِد استخدام رموز الآخرين في {code}oauth_access_tokens{/code}
+
+وضع واجهة كتابة على {code}/nomen-api{/code} يحتاج حذرًا: مفتاحه العام مصمم «لبيانات القراءة فقط»، فإذا أغلقه مدير الموقع اختفت واجهات الكتابة لديك معه.
+إن احتجت عمليات كتابة، فعادةً ما يكون فتح مسار عادي منفصل أوضح.
+
+:: المفتاح العام
+
+في «الإعدادات» بلوحة الإدارة يوجد {code}api.nomen_api{/code}، وهو مفعّل افتراضيًا. بعد إغلاقه، يعيد {code}/nomen-api{/code} بأكمله 404، بما فيه الوحدات التي سجلتها.
+
+{code}action=help{/code} يسرد كل الوحدات المثبتة حاليًا — {b}اكتب نص الوصف (المعامل الرابع) بوضوح{/b}، فهو السبيل الوحيد لاكتشاف الآخرين لوحدتك.
+
+:: جرّبها
+
+::code bash
+curl -s 'https://example.com/nomen-api?action=help' | python -m json.tool
+curl -s 'https://example.com/nomen-api?action=query&list=bookmarks&limit=5'
+::end
+
+بدون روابط نظيفة محليًا يكون المسار {code}/index.php?page=nomen-api&action=...{/code} (انظر {link:../config.md|وضع بدون روابط نظيفة}).
+
+:: قائمة التحقق
+
+::* [ ] كل وحدة لها وصف مفهوم في {code}action=help{/code}
+::* [ ] لـ {code}limit{/code} سقف أعلى
+::* [ ] {code}titles{/code} لا ينهار عند إعطاء 200 قيمة دفعة واحدة (استعلم على دفعات)
+::* [ ] الوحدات العامة لا تكشف خصوصية المستخدمين (لا بريد إلكتروني ولا IP ولا معرّفات داخلية)

@@ -1,0 +1,263 @@
+<h1>OpenID Connect</h1>
+
+توفر Nomen كلاً من OAuth 2.0 وOpenID Connect. ما يحصل عليه الطرف المتصل هو «من هو هذا المستخدم»، دون أي شيء آخر من بيانات الموقع:
+
+::* إن كنت تحتاج الهوية فقط وترغب في استدعاء {code}/api/userinfo{/code} بنفسك: استخدم تدفق رمز التفويض OAuth 2.0.
+::* عملاء OIDC القياسيون: اقرأ مستند الاكتشاف واحصل على الهوية مباشرة من {code}id_token{/code} دون استدعاء واجهة مرة أخرى.
+
+{b}لا حاجة إلى مفتاح{/b}: الخدمة متاحة دائمًا عندما تتوفر إضافة openssl في PHP؛ وبدون openssl يُتاح OAuth عادي فقط ولا يُصدر {code}id_token{/code}.
+
+:: أنشئ تطبيقًا أولاً
+
+أنشئ تطبيقًا في قسم «التطبيقات» بلوحة الإدارة، أو على المنصة المفتوحة (مع تثبيت {code}open-platform{/code}) ليُنشئ المطورون تطبيقاتهم بأنفسهم. أمران يجب ملؤهما:
+
+::table
+| الحقل | الوصف |
+| --- | --- |
+| عنوان ردّ الاتصال | أين يُرسل رمز التفويض. {b}يجب أن يطابق حرفًا بحرف{/b}، حتى شرطة مائلة إضافية واحدة لا تُقبل |
+| scope | حدد النطاقات المسموح بطلبها |
+::end
+
+بعد الإنشاء تحصل على {code}client_id{/code} و{code}client_secret{/code}. {b}السر يُعرض مرة واحدة فقط{/b}، وإن ضاع فلا يمكن إلا إعادة تعيينه. التطبيقات التي تحتاج PKCE يمكنها تحديد «فرض PKCE» على التطبيق ({code}oauth_clients.pkce_required{/code}).
+
+CaelLabID إحدى هذه الحالات، ومنصتها المفتوحة على {url:https://id.caellab.com/open|https://id.caellab.com/open}؛ أما حالات Nomen الأخرى فاستبدل اسم النطاق في الأمثلة بخصوصك.
+
+:: النطاقات والمخاطر
+
+صفحة التفويض مرتبة حسب مستوى الخطر: النطاقات منخفضة الخطورة محددة افتراضيًا، ومتوسطة وعالية الخطورة غير محددة ويجب على المستخدم تحديدها بنفسه؛ وعند تحديد مستوى متوسط أو عالٍ تظهر رسالة تأكيد إضافية قبل الإرسال.
+
+::table
+| scope | الخطر | ما يمنحه |
+| --- | --- | --- |
+| {code}openid{/code} | منخفض | يُمنح دائمًا، فقط {code}sub{/code} |
+| {code}profile{/code} | منخفض | اسم المستخدم واسم العرض والصورة الرمزية |
+| {code}email{/code} | متوسط | البريد الإلكتروني الموثق |
+| {code}gender{/code} | متوسط | الجنس |
+| {code}birthdate{/code} | متوسط | تاريخ الميلاد، {code}YYYY-MM-DD{/code} |
+| {code}bot.keys{/code} | مرتفع | إصدار مفاتيح Bot نيابةً عن المستخدم، والمفاتيح قادرة على الكتابة نيابةً عنه |
+::end
+
+تُعدَّل المستويات في {code}scope_risks{/code} داخل {code}config/app.php{/code}، ويُقبل فقط {code}low{/code} / {code}medium{/code} / {code}high{/code}؛ النطاقات التي تضيفها الإضافات دون إعلان خطر تُحسب {code}high{/code}. إن لاحظت بعد التغيير أن قائمة النطاقات في مستند الاكتشاف لم تتحدَّث، فالنقص هنا.
+
+في المواقع المثبت عليها {code}quick-central-login{/code}، تتجاوز تطبيقات الطرف الأول صفحة التأكيد بالكامل — فهذا مصمَّم على أساس «هذا التطبيق خاص بهذا الموقع»، ولا يتبقى للمستخدم سوى إشارة {code}spicallogin{/code} في رد الاتصال.
+
+:: نقاط النهاية
+
+::table
+| العنوان | الغرض |
+| --- | --- |
+| {code}/.well-known/openid-configuration{/code} | مستند الاكتشاف: نقاط النهاية والنطاقات وخوارزميات التوقع، وعادةً ما يقرأ العملاء القياسيون هذا المستند فقط |
+| {code}/oidc/jwks.json{/code} | مفاتيح التوقع العامة لـ {code}id_token{/code} (RS256)، مع {code}kid{/code} |
+| {code}/oauth/authorize{/code} | صفحة التفويض (مشتركة بين OAuth وOIDC) |
+| {code}/oauth/token{/code} | استبدال رمز التفويض بالتوكن وتحديث التوكن |
+| {code}/api/userinfo{/code} | قراءة معلومات المستخدم (Bearer) |
+| {code}/api/token-info{/code} | التحقق من صحة التوكن |
+| {code}/oauth/revoke{/code} | إلغاء التوكن |
+::end
+
+{code}issuer{/code} في مستند الاكتشاف مأخوذ من {code}base_url{/code}، ويتحقق الطرف المتصل من {code}iss{/code} بناءً عليه.
+
+{b}يجب أن يسمح nginx بمرور {code}/.well-known/{/code}{/b}:
+
+::code nginx
+location ^~ /.well-known/ {
+    try_files $uri /index.php$is_args$args;
+}
+::end
+
+أعراض هذا النقص: «مستند الاكتشاف يعطي 404 بينما بقية نقاط النهاية تعمل» — ومن السهل الخلط بينه وبين عدم تطبيق OIDC.
+
+:: تدفق رمز التفويض
+
+::code
+GET /oauth/authorize
+    ?response_type=code
+    &client_id=<client_id>
+    &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
+    &scope=openid%20profile%20email
+    &state=<随机串，回来要校验>
+    &code_challenge=<base64url(sha256(verifier))>
+    &code_challenge_method=S256
+    &nonce=<随机串，只有 OIDC 用>
+::end
+
+بعد تأكيد المستخدم، يُعاد التوجيه إلى:
+
+::code
+https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+::end
+
+::* {b}يجب التحقق من {code}state{/code}{/b}، وإلا فهو CSRF.
+::* {b}{code}spicallogin{/code} مجرد علامة «دخول سريع»{/b}، لا تقارن قيمته (تختلف بين المواقع)، واعتبره مجرد إشارة عند رؤيته.
+::* {code}code{/code} صالح لمدة {b}10 دقائق{/b} ويُلغى فورًا بعد استخدامه مرة واحدة.
+
+استبدال الرمز بتوكن:
+
+::code bash
+curl -s -X POST https://id.example.com/oauth/token \
+  -u "<client_id>:<client_secret>" \
+  -d grant_type=authorization_code \
+  -d code="<码>" \
+  -d redirect_uri="https://app.example.com/callback" \
+  -d code_verifier="<原始 verifier>"
+::end
+
+يمكنك أيضًا وضع {code}client_id{/code} / {code}client_secret{/code} في النموذج، وكلاهما مدعوم. الاستجابة:
+
+::code json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "scope": "openid profile email",
+  "id_token": "eyJhbGciOiJSUzI1NiIs..."
+}
+::end
+
+:: التوكنات
+
+::table
+| النوع | مدة الصلاحية |
+| --- | --- |
+| رمز التفويض | 10 دقائق |
+| access_token | ساعة واحدة |
+| refresh_token | 180 يومًا، {b}بمجرد التحديث يُلغى القديم فورًا{/b} |
+::end
+
+التوكنات تُخزَّن كمفاتيح تجزئة فقط، وبعد إصدارها لا يستطيع الموقع نفسه استرجاع نصها الأصلي. الإلغاء عبر {code}POST /oauth/revoke{/code} ({code}token{/code} + اختياريًا {code}token_type_hint=access_token|refresh_token{/code})، ويرد دائمًا 200.
+
+عند التحديث، تُحسب صلاحية refresh_token الجديد 180 يومًا من جديد.
+
+:: id_token
+
+{code}id_token{/code} هو JWT موقَّع بـ RS256، و{code}kid{/code} يقابله في JWKS.
+
+::table
+| claim | متى يوجد | الوصف |
+| --- | --- | --- |
+| {code}iss{/code} / {code}sub{/code} / {code}aud{/code} / {code}iat{/code} / {code}exp{/code} | دائمًا | {code}aud{/code} هو client_id؛ {code}exp{/code} حسب {code}access_token_ttl{/code} |
+| {code}nonce{/code} | عندما يحمل طلب التفويض {code}nonce{/code} | يُعاد كتابته كما هو، ويقارنه العميل بنفسه |
+| {code}preferred_username{/code} / {code}name{/code} / {code}picture{/code} | عندما يتضمن scope النطاق {code}profile{/code} | {code}picture{/code} عنوان مطلق |
+| {code}email{/code} / {code}email_verified{/code} | عندما يتضمن scope النطاق {code}email{/code} |  |
+| {code}gender{/code} | عندما يتضمن scope النطاق {code}gender{/code} | القيم يحددها {code}config/genders.php{/code} |
+| {code}birthdate{/code} | عندما يتضمن scope النطاق {code}birthdate{/code} | {code}YYYY-MM-DD{/code}، وإن لم يُملأ لا يُصدر هذا claim |
+::end
+
+{b}{code}sub{/code} على مستوى التطبيق{/b}: يحصل الشخص نفسه على {code}sub{/code} مختلف في كل تطبيق، وهو نفس القيمة التي يعيدها {code}/api/userinfo{/code}. الربط بين التطبيقات يتطلب وسيلة أخرى.
+
+عند تحديث التوكن يُصدر {code}id_token{/code} من جديد، لكن لا يُعاد كتابة {code}nonce{/code} (المواصفة تطلبه في خطوة رمز التفويض فقط).
+
+:: مفاتيح التوقع
+
+يُولد مفتاح RSA 2048 عند أول استخدام ويُخزن في {code}data/oidc-key.json{/code} (0600، لا يدخل المستودع ولا حزمة الإصدار).
+
+::* {b}حذف هذا الملف يعني تغيير المفتاح{/b}: على الطرف المتصل الذي خزّن JWKS مؤقتًا إعادة جلبه، وكل id_token صدر سابقًا يفشل في التحقق.
+::* مشاركة المفتاح بين عدة أجهزة تتطلب مشاركة {code}data/{/code}.
+::* بدون openssl، يُعيد {code}jwks.json{/code} قائمة فارغة ولا يُصدر {code}/oauth/token{/code} أي {code}id_token{/code}، بينما تستمر بقية العمليات بشكل طبيعي.
+
+:: التحقق من id_token
+
+::code php
+$jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
+// 用 kid 找到对应公钥，验证 RS256 签名
+// 再校验 iss / aud / exp / nonce
+::end
+
+{b}لا تكتفِ بقراءة payload دون التحقق من التوقع{/b}: {code}id_token{/code} هو JWT وpayload فيه base64، يمكن لأي شخص تعديله.
+
+:: معلومات المستخدم
+
+::code bash
+curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_token>"
+::end
+
+::code json
+{
+  "sub": "01J8ZK...",
+  "username": "yunyun",
+  "display_name": "云云",
+  "avatar": "/assets/avatars/xxxx.webp",
+  "email": "user@example.com",
+  "email_verified": true
+}
+::end
+
+تُمنح الحقول حسب scope: {code}openid{/code} يمنح {code}sub{/code}؛ {code}profile{/code} يمنح {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}؛ {code}email{/code} يمنح {code}email{/code} / {code}email_verified{/code}؛
+{code}gender{/code} يمنح {code}gender{/code}؛ {code}birthdate{/code} يمنح {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). وعندما لا يُملأ الأخيران يُعاد {code}null{/code}، ويمكن للطرف المتصل بناءً عليه مسح القيم القديمة.
+
+::* {b}قد يكون {code}avatar{/code} مسارًا نسبيًا داخل الموقع{/b}، فأضِف عنوان الموقع قبل استخدامه.
+::* {b}{code}sub{/code} على مستوى التطبيق{/b}، فلا تستخدمه للتعرف على الشخص نفسه عبر تطبيقات مختلفة.
+
+::table
+|  | id_token | userinfo |
+| --- | --- | --- |
+| الشكل | توكن موقَّع لمرة واحدة | يتطلب استدعاء Bearer في كل مرة |
+| {code}picture{/code} | عنوان مطلق | {code}avatar{/code} مسار نسبي داخل الموقع |
+| تخصيص claims | خطاف {code}oidc.claims{/code} | خطاف {code}userinfo.claims{/code} |
+::end
+
+الخطافان لا يتصلان: {code}oidc.claims{/code} يؤثر على id_token فقط.
+
+:: حد المعدل
+
+::table
+| نقطة النهاية | الحد (حسب عنوان IP للطالب) |
+| --- | --- |
+| {code}/oauth/token{/code} | 30 مرة / دقيقة |
+| {code}/api/userinfo{/code} | 60 مرة / دقيقة |
+| {code}/api/token-info{/code} | 30 مرة / دقيقة |
+::end
+
+عند تجاوز الحد يُرَد 429 مع ترويسة {code}Retry-After{/code} في الاستجابة. {b}لا تستبدل توكنًا لكل مستخدم في الاستدعاءات بين الخوادم{/b}، بل خزِّن access_token مؤقتًا حتى انتهاء صلاحيته.
+
+:: الأخطاء
+
+صيغة موحدة:
+
+::code json
+{"error": "invalid_grant", "error_description": "Authorization code is invalid or expired"}
+::end
+
+::table
+| error | الأسباب الشائعة |
+| --- | --- |
+| {code}invalid_client{/code} | client_id / secret خاطئ، أو طريقة المصادقة غير صحيحة |
+| {code}invalid_grant{/code} | الرمز منتهي أو مستخدم أو redirect_uri غير متطابق |
+| {code}invalid_request{/code} | معاملات ناقصة أو {code}response_type{/code} غير صحيح |
+| {code}invalid_scope{/code} | طلب scope غير محدد |
+| {code}rate_limited{/code} | تجاوز حد المعدل |
+::end
+
+عدم تطابق {code}redirect_uri{/code} هو النوع الأكثر شيوعًا. عند التصحيح، اطبع العنوانين وقارنهما حرفًا بحرف، مع الانتباه إلى الشرطة المائلة في النهاية وhttp/https ورقم المنفذ.
+
+:: الاختبار
+
+يمكنك التحقق من معظمه دون حساب حقيقي:
+
+::code bash
+curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+::end
+
+إذا كان البناء صحيحًا و{code}kid{/code} يطابق المفتاح العام، فسلسلة التوقع سليمة. أما تشغيل تسجيل دخول فعلي فلا يزال يتطلب موافقة المستخدم على التفويض (وربما تحققًا من خطوتين).
+
+:: المزالق
+
+::* {b}الوكيل العكسي يسمح فقط بـ {code}/oauth/*{/code}{/b}: مستند الاكتشاف يعطي 404.
+::* {b}Cloudflare خزّن {code}/.well-known/*{/code} مؤقتًا{/b}: بعد تدوير المفتاح ما زال الطرف المتصل يحصل على القديم. أعطِ هذا المسار ذاكرة تخزين مؤقت قصيرة.
+::* {b}عدم تطابق {code}iss{/code} و{code}base_url{/code}{/b}: تغيّر النطاق دون تغيير {code}base_url{/code}، فتفشل جميع عمليات التحقق من {code}iss{/code} لدى الطرف المتصل.
+::* {b}أذونات ملف المفتاح الخاص{/b}: يجب أن يكون {code}data/oidc-key.json{/code} بصلاحيات 0600 ومالكه {code}www{/code}.
+::* {b}شرطة مائلة إضافية في {code}redirect_uri{/code}{/b}: استبدال رمز التفويض بتوكن يفشل فورًا بـ {code}invalid_grant{/code}.
+
+:: قائمة التحقق
+
+::* [ ] مستند الاكتشاف يعطي 200 و{code}issuer{/code} هو العنوان الصحيح
+::* [ ] {code}jwks.json{/code} يحتوي على {code}kid{/code}
+::* [ ] nginx يسمح بمرور {code}/.well-known/{/code}
+::* [ ] {code}data/oidc-key.json{/code} موجود في النسخ الاحتياطية
+::* [ ] تم التحقق من {code}state{/code}
+::* [ ] تم التحقق من التوقع ومن {code}iss{/code} / {code}aud{/code} / {code}exp{/code} / {code}nonce{/code}
+::* [ ] يُستخدم {code}sub{/code} كمفتاح أساسي للمستخدم، لا البريد الإلكتروني
+::* [ ] يُخزَّن {code}refresh_token{/code} ويُعامل معاملة «القديم ملغى»
+::* [ ] تُخزَّن التوكنات مؤقتًا حتى انتهاء الصلاحية، لا يُستبدل في كل طلب
