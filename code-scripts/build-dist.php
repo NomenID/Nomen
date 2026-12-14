@@ -102,6 +102,41 @@ foreach ($bundledSkins as $bundled) {
     }
 }
 
+// 随包皮肤布局引用的核心 CSS 版本号必须跟当前 public/css/*.css 的内容哈希一致，
+// 否则发布后浏览器 / CDN 还会命中旧样式（1.20.0 的 chevron 图标空白就是漏换 ?v=）。
+$cssHashes = [];
+foreach (['style', 'ui', 'admin', 'rtl'] as $css) {
+    $file = $root . '/public/css/' . $css . '.css';
+    if (is_file($file)) {
+        $cssHashes[$css] = substr((string)md5_file($file), 0, 8);
+    }
+}
+$staleCss = [];
+foreach ($bundledSkins as $bundled) {
+    foreach (glob($skinsDir . '/' . $bundled . '/layouts/*.php') ?: [] as $layout) {
+        $source = (string)file_get_contents($layout);
+        if (!preg_match_all('~/css/(style|ui|admin|rtl)\.css(?:\?v=([A-Za-z0-9]+))?~', $source, $matches, PREG_SET_ORDER)) {
+            continue;
+        }
+        foreach ($matches as $m) {
+            $want = $cssHashes[$m[1]] ?? null;
+            $got = $m[2] ?? '';
+            if ($want !== null && $got !== $want) {
+                $staleCss[$bundled . '/layouts/' . basename($layout) . ' /css/' . $m[1] . '.css'] =
+                    ($got === '' ? '(无 ?v=)' : '?v=' . $got) . ' → 应为 ?v=' . $want;
+            }
+        }
+    }
+}
+if ($staleCss !== []) {
+    fwrite(STDERR, "皮肤布局里的核心 CSS 版本号过期：\n");
+    foreach ($staleCss as $where => $detail) {
+        fwrite(STDERR, '  ' . $where . '：' . $detail . "\n");
+    }
+    fwrite(STDERR, "先更新皮肤布局里的 ?v=（md5 前 8 位）再打包，见 AGENTS/release.md\n");
+    exit(1);
+}
+
 // 「哪些文件不进包」的规则在 src/PackageRules.php，和自动更新共用一份。
 // 以前这里和部署命令各写一份，加一个站点私有文件要改两处，漏一处就在下次部署时丢文件。
 require_once $root . '/src/PackageRules.php';
