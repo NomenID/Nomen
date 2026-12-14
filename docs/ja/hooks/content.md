@@ -12,6 +12,11 @@
 | `api.request` | filter | params | `/nomen-api` のパラメータ（`$_GET` + `$_POST`）のマージと型フィルタの後、format / action の検証の前；パラメータを変更したり action で分岐したりできる |
 | `api.response` | filter | data | `/nomen-api` の正常レスポンスが JSON にエンコードされる前；エラーレスポンス（`api.error`）はここを通らない |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` の siteinfo が組み立てられた後 |
+| `asset.base_url` | filter | base, kind, config | `Assets::url()` がリソース種類の基底を決めるとき。`base` は `config/assets.php` と `asset.kinds` から計算した接頭辞（空文字列 = サイト相対パス）、`config` は読み込んだ設定配列です。非 null を返すと基底を上書きします |
+| `asset.deleted` | run | kind, file, context | ローカルの古いファイルが実際に削除された後。現在はアバター変更時に発火し、`context` に user_id が入ります |
+| `asset.kinds` | filter | kinds | アップロードリソース種類の表を読むとき。`kinds` は 種類 => サイト既定の接頭辞（既定は avatars / develops / recovery）。プラグインは種類の追加や接頭辞の変更ができます |
+| `asset.stored` | run | kind, file, context | アップロードされたファイルが書き込まれた後。`file` は `/assets/<kind>/` からの相対パス（復旧添付は「リクエスト ID/ファイル名」）、`context` に由来情報が入ります（アバターは user_id / previous、復旧添付は request_id / name） |
+| `asset.url` | filter | url, kind, path, context | アップロードリソースの URL を生成するとき（アバター、アプリ / ログインアイコン、アカウント復旧の添付ファイル）。`url` は組み立て済みの最終 URL、`kind` は `avatars` / `develops` / `recovery`、`path` は `/assets/<kind>/` からの相対パス、`context` に `base`（外部の接頭辞、空文字列はサイト相対）が入ります。非 null を返すと最終 URL を置き換えます |
 | `bot.action` | filter | actions | このサイトの BotKey のアクション一覧が組み立てられた後；プラグインはアクションの登録・置き換え・削除ができる |
 | `bot.action.approval` | filter | needs, action, key, input | アクションを承認プロセスに通すかどうかを決定する前；true を返すと承認を強制し、false なら直接実行する（destructive アクションも直接実行される） |
 | `bot.approval.decide` | run | approval, approved | ユーザーが BotKey の承認を承認または拒否した後 |
@@ -105,6 +110,46 @@
 - タイミング：`/nomen-api` の siteinfo が組み立てられた後
 - 発火点：
   - `src/Api/Core.php`（filter）
+
+### asset.base_url
+
+- タイプ：filter
+- パラメータ：base, kind, config
+- タイミング：`Assets::url()` がリソース種類の基底を決めるとき。`base` は `config/assets.php` と `asset.kinds` から計算した接頭辞（空文字列 = サイト相対パス）、`config` は読み込んだ設定配列です。非 null を返すと基底を上書きします
+- 発火点：
+  - `src/Assets.php`（filter）
+
+### asset.deleted
+
+- タイプ：run
+- パラメータ：kind, file, context
+- タイミング：ローカルの古いファイルが実際に削除された後。現在はアバター変更時に発火し、`context` に user_id が入ります
+- 発火点：
+  - `src/Assets.php`（run）
+
+### asset.kinds
+
+- タイプ：filter
+- パラメータ：kinds
+- タイミング：アップロードリソース種類の表を読むとき。`kinds` は 種類 => サイト既定の接頭辞（既定は avatars / develops / recovery）。プラグインは種類の追加や接頭辞の変更ができます
+- 発火点：
+  - `src/Assets.php`（filter）
+
+### asset.stored
+
+- タイプ：run
+- パラメータ：kind, file, context
+- タイミング：アップロードされたファイルが書き込まれた後。`file` は `/assets/<kind>/` からの相対パス（復旧添付は「リクエスト ID/ファイル名」）、`context` に由来情報が入ります（アバターは user_id / previous、復旧添付は request_id / name）
+- 発火点：
+  - `src/Assets.php`（run）
+
+### asset.url
+
+- タイプ：filter
+- パラメータ：url, kind, path, context
+- タイミング：アップロードリソースの URL を生成するとき（アバター、アプリ / ログインアイコン、アカウント復旧の添付ファイル）。`url` は組み立て済みの最終 URL、`kind` は `avatars` / `develops` / `recovery`、`path` は `/assets/<kind>/` からの相対パス、`context` に `base`（外部の接頭辞、空文字列はサイト相対）が入ります。非 null を返すと最終 URL を置き換えます
+- 発火点：
+  - `src/Assets.php`（filter）
 
 ### bot.action
 

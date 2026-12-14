@@ -73,6 +73,11 @@ Penerangan hook ditulis dalam `docs-internal/docmeta/hooks.json`; halaman ini di
 | [api.request](content.md) | filter | 1 titik |
 | [api.response](content.md) | filter | 1 titik |
 | [api.siteinfo](content.md) | filter | 1 titik |
+| [asset.base_url](content.md) | filter | 1 titik |
+| [asset.deleted](content.md) | run | 1 titik |
+| [asset.kinds](content.md) | filter | 1 titik |
+| [asset.stored](content.md) | run | 1 titik |
+| [asset.url](content.md) | filter | 1 titik |
 | [bot.action](content.md) | filter | 1 titik |
 | [bot.action.approval](content.md) | filter | 2 titik |
 | [bot.approval.decide](content.md) | run | 1 titik |

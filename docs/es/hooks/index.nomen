@@ -74,6 +74,11 @@ Las descripciones de los hooks están escritas en `docs-internal/docmeta/hooks.j
 | [api.request](content.md) | filter | 1 lugar |
 | [api.response](content.md) | filter | 1 lugar |
 | [api.siteinfo](content.md) | filter | 1 lugar |
+| [asset.base_url](content.md) | filter | 1 lugar |
+| [asset.deleted](content.md) | run | 1 lugar |
+| [asset.kinds](content.md) | filter | 1 lugar |
+| [asset.stored](content.md) | run | 1 lugar |
+| [asset.url](content.md) | filter | 1 lugar |
 | [bot.action](content.md) | filter | 1 lugar |
 | [bot.action.approval](content.md) | filter | 2 lugares |
 | [bot.approval.decide](content.md) | run | 1 lugar |

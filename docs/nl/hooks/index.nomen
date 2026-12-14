@@ -74,6 +74,11 @@ De beschrijvingen van de hooks staan in `docs-internal/docmeta/hooks.json`; deze
 | [api.request](content.md) | filter | 1 plaats |
 | [api.response](content.md) | filter | 1 plaats |
 | [api.siteinfo](content.md) | filter | 1 plaats |
+| [asset.base_url](content.md) | filter | 1 plaats |
+| [asset.deleted](content.md) | run | 1 plaats |
+| [asset.kinds](content.md) | filter | 1 plaats |
+| [asset.stored](content.md) | run | 1 plaats |
+| [asset.url](content.md) | filter | 1 plaats |
 | [bot.action](content.md) | filter | 1 plaats |
 | [bot.action.approval](content.md) | filter | 2 plaatsen |
 | [bot.approval.decide](content.md) | run | 1 plaats |

@@ -12,6 +12,11 @@
 | `api.request` | filter | params | `/nomen-api` 的參數（`$_GET` + `$_POST`）合併、類型過濾之後，format / action 校驗之前；可以改參數或按 action 分流 |
 | `api.response` | filter | data | `/nomen-api` 正常回應編碼成 JSON 之前；錯誤回應（`api.error`）不走這裡 |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` 的 siteinfo 組裝完 |
+| `asset.base_url` | filter | base, kind, config | `Assets::url()` 決定某種上傳資源的基底時；`base` 是依 `config/assets.php` 和 `asset.kinds` 算出的前綴（空字串 = 本站相對路徑），`config` 是已讀取的設定陣列。回傳非 null 覆蓋基底 |
+| `asset.deleted` | run | kind, file, context | 本地舊檔案實際刪除後；目前更換頭像會觸發，`context` 有 user_id |
+| `asset.kinds` | filter | kinds | 讀取上傳資源類型表時；`kinds` 是「類型 => 站內預設前綴」（預設 avatars / develops / recovery），外掛可新增或改類型前綴 |
+| `asset.stored` | run | kind, file, context | 上傳檔案寫入後；`file` 相對 `/assets/<kind>/`（復原附件是「工單 id/檔名」），`context` 帶來源資訊（頭像有 user_id / previous；復原附件有 request_id / name） |
+| `asset.url` | filter | url, kind, path, context | 上傳資源 URL 產生時（頭像、應用圖示 / 登入圖示、帳號復原附件）；`url` 是拼好的最終位址，`kind` 是 `avatars` / `develops` / `recovery`，`path` 是相對 `/assets/<kind>/` 的路徑，`context` 有 `base`（外域前綴，空字串表示本站相對路徑）。回傳非 null 取代最終 URL |
 | `bot.action` | filter | actions | 本站 BotKey 的動作清單組裝完；外掛可以註冊、替換或移除動作 |
 | `bot.action.approval` | filter | needs, action, key, input | 決定一次動作要不要走審核之前；回傳 true 強制審核，false 直接執行（destructive 動作也會直接執行） |
 | `bot.approval.decide` | run | approval, approved | 使用者核准或拒絕一筆 BotKey 審核之後 |
@@ -105,6 +110,46 @@
 - 時機：`/nomen-api` 的 siteinfo 組裝完
 - 觸發點：
   - `src/Api/Core.php`（filter）
+
+### asset.base_url
+
+- 類型：filter
+- 參數：base, kind, config
+- 時機：`Assets::url()` 決定某種上傳資源的基底時；`base` 是依 `config/assets.php` 和 `asset.kinds` 算出的前綴（空字串 = 本站相對路徑），`config` 是已讀取的設定陣列。回傳非 null 覆蓋基底
+- 觸發點：
+  - `src/Assets.php`（filter）
+
+### asset.deleted
+
+- 類型：run
+- 參數：kind, file, context
+- 時機：本地舊檔案實際刪除後；目前更換頭像會觸發，`context` 有 user_id
+- 觸發點：
+  - `src/Assets.php`（run）
+
+### asset.kinds
+
+- 類型：filter
+- 參數：kinds
+- 時機：讀取上傳資源類型表時；`kinds` 是「類型 => 站內預設前綴」（預設 avatars / develops / recovery），外掛可新增或改類型前綴
+- 觸發點：
+  - `src/Assets.php`（filter）
+
+### asset.stored
+
+- 類型：run
+- 參數：kind, file, context
+- 時機：上傳檔案寫入後；`file` 相對 `/assets/<kind>/`（復原附件是「工單 id/檔名」），`context` 帶來源資訊（頭像有 user_id / previous；復原附件有 request_id / name）
+- 觸發點：
+  - `src/Assets.php`（run）
+
+### asset.url
+
+- 類型：filter
+- 參數：url, kind, path, context
+- 時機：上傳資源 URL 產生時（頭像、應用圖示 / 登入圖示、帳號復原附件）；`url` 是拼好的最終位址，`kind` 是 `avatars` / `develops` / `recovery`，`path` 是相對 `/assets/<kind>/` 的路徑，`context` 有 `base`（外域前綴，空字串表示本站相對路徑）。回傳非 null 取代最終 URL
+- 觸發點：
+  - `src/Assets.php`（filter）
 
 ### bot.action
 

@@ -26,7 +26,7 @@
 أيضاً (التحديث التلقائي لا يغطيه بنفسه).
 
 ملفات الإعداد الاختيارية ({code}genders.php{/code}، {code}countries.php{/code}، {code}consent-age*.php{/code}، {code}email-policy.php{/code}،
-{code}identity-providers.php{/code}، {code}plugins.php{/code}، {code}skins.php{/code}، {code}brand.php{/code}، {code}autoupdate.php{/code}، {code}passwords.php{/code})
+{code}identity-providers.php{/code}، {code}plugins.php{/code}، {code}skins.php{/code}، {code}brand.php{/code}، {code}autoupdate.php{/code}، {code}passwords.php{/code}، {code}assets.php{/code})
 {b}تستخدم القيم الافتراضية المدمجة عند غيابها{/b} دون أي خطأ؛ ويظل {code}config/app.php{/code} (الذي يتضمن اتصال قاعدة البيانات) و{code}installed.php{/code} إلزاميين.
 
 :: تعديل محلي للموقع: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 تُسجَّل عناصر التنقل قبل تنقل النواة؛ العناصر التي تحمل نفس اسم عناصر النواة تتولّاها النواة. لتغيير نص / ظهور عناصر تنقل النواة، استخدم
 خطاف {code}nav.items{/code}. يُنفَّذ هذا الملف في وقت مبكر من الطلب، فلا تضع فيه أي مخرجات أو أعمالاً ثقيلة أو منطقاً يعتمد على حالة تسجيل الدخول.
+
+:: نطاق خارجي لموارد الرفع
+
+الصور الرمزية وأيقونات التطبيقات وتسجيل الدخول ومرفقات استعادة الحساب تستخدم افتراضيًا {code}/assets/...{/code} في هذا الموقع. لجعل المتصفحات تحمّل هذه الملفات من نطاق آخر، اضبطه في {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} يغيّر النطاق فقط ويحتفظ بمسار {code}/assets/<type>/...{/code}؛ أما {code}types{/code} فيستبدل البادئة كاملة لنوع واحد (وإلا يُستخدم {code}base_url{/code}).
+لا يغيّر Nomen سوى الروابط التي يُخرجها؛ {b}تبقى الملفات على هذا الموقع{/b}: عليك أنت انسخ المجلدات المقابلة تحت {code}public/assets/{/code} أو اعكسها أو زامنها إلى ذلك النطاق، بما يشمل الملفات الجديدة، وإلا ستعيد 404.
+يُفضّل استخدام HTTPS للنطاق الخارجي: سياسة CSP الافتراضية {code}img-src{/code} تسمح فقط بـ {code}https:{/code}؛ وسيمنع المتصفح نطاق http عند التبديل إلى enforce.
+تبقى الصور الرمزية التي هي أصلًا روابط {code}http(s)://{/code} كما هي ولا تستخدم النطاق الخارجي. يمكن للإضافات تعديل الروابط عبر خطافات {code}asset.*{/code}؛ راجع مرجع الخطافات.
 
 :: .env
 

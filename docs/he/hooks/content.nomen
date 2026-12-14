@@ -13,6 +13,11 @@
 | `api.request` | filter | params | אחרי מיזוג הפרמטרים של `/nomen-api` (`$_GET` + `$_POST`) וסינון הסוגים, לפני בדיקת format / action; אפשר לשנות פרמטרים או לנתב לפי action |
 | `api.response` | filter | data | לפני קידוד התגובה הרגילה של `/nomen-api` ל-JSON; תגובות שגיאה (`api.error`) לא עוברות כאן |
 | `api.siteinfo` | filter | info, siprops, params | לאחר הרכבת ה-siteinfo של `/nomen-api` |
+| `asset.base_url` | filter | base, kind, config | כאשר `Assets::url()` קובע את הבסיס לסוג משאב; `base` הוא הקידומת שחושבה מ-`config/assets.php` ו-`asset.kinds` (מחרוזת ריקה = נתיב יחסי לאתר), `config` הוא מערך ההגדרות שנטען. החזירו non-null כדי לעקוף את הבסיס |
+| `asset.deleted` | run | kind, file, context | לאחר מחיקה ממשית של קובץ מקומי ישן; כרגע מופעל בעת החלפת אווטר, `context` מכיל user_id |
+| `asset.kinds` | filter | kinds | בעת קריאת טבלת סוגי המשאבים שהועלו; `kinds` ממפה סוג => קידומת ברירת מחדל של האתר (כברירת מחדל avatars / develops / recovery); תוספים יכולים להוסיף סוגים או לשנות את הקידומת שלהם |
+| `asset.stored` | run | kind, file, context | לאחר כתיבת קובץ שהועלה; `file` יחסי ל-`/assets/<kind>/` (קבצים מצורפים של שחזור משתמשים ב-`מזהה בקשה/שם קובץ`), `context` נושא מידע מקור (לאווטרים יש user_id / previous; לקבצים מצורפים יש request_id / name) |
+| `asset.url` | filter | url, kind, path, context | כאשר נוצרת כתובת URL של משאב שהועלה (אווטרים, סמלי אפליקציות / כניסה, קבצים מצורפים של שחזור חשבון); `url` היא כתובת ה-URL הסופית שכבר הורכבה, `kind` הוא `avatars` / `develops` / `recovery`, `path` יחסי ל-`/assets/<kind>/`, `context` מכיל `base` (קידומת חיצונית, מחרוזת ריקה = יחסי לאתר). החזירו non-null כדי להחליף את כתובת ה-URL הסופית |
 | `bot.action` | filter | actions | לאחר הרכבת רשימת הפעולות BotKey של האתר; הפלאגין יכול לרשום, להחליף או להסיר פעולות |
 | `bot.action.approval` | filter | needs, action, key, input | לפני קבלת ההחלטה אם פעולה צריכה לעבור אישור; החזרת true כופה אישור, false מבצע ישירות (גם פעולות destructive מבוצעות ישירות) |
 | `bot.approval.decide` | run | approval, approved | לאחר שהמשתמש אישר או דחה אישור BotKey |
@@ -106,6 +111,46 @@
 - מתי: לאחר הרכבת ה-siteinfo של `/nomen-api`
 - נקודות קריאה:
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- סוג: filter
+- ארגומנטים: base, kind, config
+- מתי: כאשר `Assets::url()` קובע את הבסיס לסוג משאב; `base` הוא הקידומת שחושבה מ-`config/assets.php` ו-`asset.kinds` (מחרוזת ריקה = נתיב יחסי לאתר), `config` הוא מערך ההגדרות שנטען. החזירו non-null כדי לעקוף את הבסיס
+- נקודות קריאה:
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- סוג: run
+- ארגומנטים: kind, file, context
+- מתי: לאחר מחיקה ממשית של קובץ מקומי ישן; כרגע מופעל בעת החלפת אווטר, `context` מכיל user_id
+- נקודות קריאה:
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- סוג: filter
+- ארגומנטים: kinds
+- מתי: בעת קריאת טבלת סוגי המשאבים שהועלו; `kinds` ממפה סוג => קידומת ברירת מחדל של האתר (כברירת מחדל avatars / develops / recovery); תוספים יכולים להוסיף סוגים או לשנות את הקידומת שלהם
+- נקודות קריאה:
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- סוג: run
+- ארגומנטים: kind, file, context
+- מתי: לאחר כתיבת קובץ שהועלה; `file` יחסי ל-`/assets/<kind>/` (קבצים מצורפים של שחזור משתמשים ב-`מזהה בקשה/שם קובץ`), `context` נושא מידע מקור (לאווטרים יש user_id / previous; לקבצים מצורפים יש request_id / name)
+- נקודות קריאה:
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- סוג: filter
+- ארגומנטים: url, kind, path, context
+- מתי: כאשר נוצרת כתובת URL של משאב שהועלה (אווטרים, סמלי אפליקציות / כניסה, קבצים מצורפים של שחזור חשבון); `url` היא כתובת ה-URL הסופית שכבר הורכבה, `kind` הוא `avatars` / `develops` / `recovery`, `path` יחסי ל-`/assets/<kind>/`, `context` מכיל `base` (קידומת חיצונית, מחרוזת ריקה = יחסי לאתר). החזירו non-null כדי להחליף את כתובת ה-URL הסופית
+- נקודות קריאה:
+  - `src/Assets.php` (filter)
 
 ### bot.action
 

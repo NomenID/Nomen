@@ -26,7 +26,7 @@ Apa yang diubah pada halaman «Tetapan» dalam panel pentadbir disimpan ke jadua
 patut mengecualikannya (kemas kini automatik tidak menimpa fail itu sendiri).
 
 Fail konfigurasi pilihan ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}apabila tiada menggunakan nilai lalai terbina{/b} tanpa ralat; {code}config/app.php{/code} (termasuk sambungan pangkalan data) dan {code}installed.php{/code} tetap wajib.
 
 :: Pengubahsuaian setempat tapak: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Item navigasi didaftarkan sebelum navigasi teras; item yang sama nama dengan item teras diambil alih oleh teras. Untuk mengubah teks / keterlihatan item navigasi teras, gunakan
 cangkuk {code}nav.items{/code}. Fail ini berjalan pada awal permintaan; jangan letak output, kerja berat, atau logik yang bergantung pada status log masuk di dalamnya.
+
+:: Domain luaran untuk aset muat naik
+
+Avatar, ikon aplikasi dan log masuk serta lampiran pemulihan akaun menggunakan {code}/assets/...{/code} laman ini secara lalai. Untuk membiarkan pelayar memuatkan fail ini dari domain lain, konfigurkannya dalam {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} hanya menukar domain dan mengekalkan laluan {code}/assets/<type>/...{/code}; {code}types{/code} menggantikan keseluruhan awalan untuk satu jenis (jika tidak, {code}base_url{/code} digunakan).
+Nomen hanya mengubah pautan yang dikeluarkan; {b}fail masih kekal di laman ini{/b}: anda perlu menyalin (mirror), reverse-proxy atau menyegerakkan folder berkaitan di bawah {code}public/assets/{/code} ke domain itu, termasuk fail baharu dimuat naik, jika tidak akan 404.
+HTTPS disyorkan untuk domain luaran: CSP lalai {code}img-src{/code} hanya membenarkan {code}https:{/code}; domain http akan disekat pelayar selepas beralih ke enforce.
+Avatar yang sudah berupa pautan {code}http(s)://{/code} dikekalkan dan tidak menggunakan domain luaran. Pemalam boleh menimpa URL dengan cangkuk {code}asset.*{/code}; lihat rujukan cangkuk.
 
 :: .env
 

@@ -13,6 +13,11 @@
 | `api.request` | filter | params | po scaleniu parametrów `/nomen-api` (`$_GET` + `$_POST`) i filtrowaniu po typie, przed walidacją format / action; można zmienić parametry lub rozdzielić według action |
 | `api.response` | filter | data | przed zakodowaniem normalnej odpowiedzi `/nomen-api` do JSON; odpowiedzi błędów (`api.error`) nie przechodzą tędy |
 | `api.siteinfo` | filter | info, siprops, params | po złożeniu siteinfo w `/nomen-api` |
+| `asset.base_url` | filter | base, kind, config | gdy `Assets::url()` ustala bazę dla typu zasobu; `base` to prefiks wyliczony z `config/assets.php` i `asset.kinds` (pusty ciąg = ścieżka względna witryny), `config` to wczytana tablica konfiguracji. Zwróć wartość różną od null, aby nadpisać bazę |
+| `asset.deleted` | run | kind, file, context | po faktycznym usunięciu starego pliku lokalnego; obecnie wywoływane przy zmianie awatara, `context` zawiera user_id |
+| `asset.kinds` | filter | kinds | podczas odczytu tabeli typów przesłanych zasobów; `kinds` mapuje typ => domyślny prefiks witryny (domyślnie avatars / develops / recovery); wtyczki mogą dodawać typy lub zmieniać ich prefiks |
+| `asset.stored` | run | kind, file, context | po zapisaniu przesłanego pliku; `file` jest względem `/assets/<kind>/` (załączniki odzyskiwania używają `id zgłoszenia/nazwa pliku`), `context` zawiera informacje o źródle (awatary: user_id / previous; załączniki: request_id / name) |
+| `asset.url` | filter | url, kind, path, context | gdy generowany jest URL przesłanego zasobu (awatary, ikony aplikacji / logowania, załączniki odzyskiwania konta); `url` to już złożony końcowy adres, `kind` to `avatars` / `develops` / `recovery`, `path` jest względem `/assets/<kind>/`, `context` zawiera `base` (zewnętrzny prefiks, pusty ciąg = względny do witryny). Zwróć wartość różną od null, aby zastąpić końcowy URL |
 | `bot.action` | filter | actions | po złożeniu listy akcji BotKey tej witryny; wtyczki mogą rejestrować, zastępować lub usuwać akcje |
 | `bot.action.approval` | filter | needs, action, key, input | przed podjęciem decyzji, czy akcja wymaga zatwierdzenia; zwrócenie true wymusza zatwierdzenie, false wykonuje bezpośrednio (akcje destructive również wykonują się bezpośrednio) |
 | `bot.approval.decide` | run | approval, approved | po zatwierdzeniu lub odrzuceniu zatwierdzenia BotKey przez użytkownika |
@@ -106,6 +111,46 @@
 - Kiedy: po złożeniu siteinfo w `/nomen-api`
 - Miejsca wywołań:
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- Typ: filter
+- Parametry: base, kind, config
+- Kiedy: gdy `Assets::url()` ustala bazę dla typu zasobu; `base` to prefiks wyliczony z `config/assets.php` i `asset.kinds` (pusty ciąg = ścieżka względna witryny), `config` to wczytana tablica konfiguracji. Zwróć wartość różną od null, aby nadpisać bazę
+- Miejsca wywołań:
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- Typ: run
+- Parametry: kind, file, context
+- Kiedy: po faktycznym usunięciu starego pliku lokalnego; obecnie wywoływane przy zmianie awatara, `context` zawiera user_id
+- Miejsca wywołań:
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- Typ: filter
+- Parametry: kinds
+- Kiedy: podczas odczytu tabeli typów przesłanych zasobów; `kinds` mapuje typ => domyślny prefiks witryny (domyślnie avatars / develops / recovery); wtyczki mogą dodawać typy lub zmieniać ich prefiks
+- Miejsca wywołań:
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- Typ: run
+- Parametry: kind, file, context
+- Kiedy: po zapisaniu przesłanego pliku; `file` jest względem `/assets/<kind>/` (załączniki odzyskiwania używają `id zgłoszenia/nazwa pliku`), `context` zawiera informacje o źródle (awatary: user_id / previous; załączniki: request_id / name)
+- Miejsca wywołań:
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- Typ: filter
+- Parametry: url, kind, path, context
+- Kiedy: gdy generowany jest URL przesłanego zasobu (awatary, ikony aplikacji / logowania, załączniki odzyskiwania konta); `url` to już złożony końcowy adres, `kind` to `avatars` / `develops` / `recovery`, `path` jest względem `/assets/<kind>/`, `context` zawiera `base` (zewnętrzny prefiks, pusty ciąg = względny do witryny). Zwróć wartość różną od null, aby zastąpić końcowy URL
+- Miejsca wywołań:
+  - `src/Assets.php` (filter)
 
 ### bot.action
 

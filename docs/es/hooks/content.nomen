@@ -13,6 +13,11 @@
 | `api.request` | filter | params | después de combinar los parámetros de `/nomen-api` (`$_GET` + `$_POST`) y filtrarlos por tipo, antes de validar format / action; se pueden modificar los parámetros o enrutar según la action |
 | `api.response` | filter | data | antes de codificar como JSON la respuesta normal de `/nomen-api`; las respuestas de error (`api.error`) no pasan por aquí |
 | `api.siteinfo` | filter | info, siprops, params | cuando el siteinfo de `/nomen-api` está ensamblado |
+| `asset.base_url` | filter | base, kind, config | cuando `Assets::url()` determina la base de un tipo de recurso; `base` es el prefijo calculado a partir de `config/assets.php` y `asset.kinds` (cadena vacía = ruta relativa al sitio), `config` es el array de configuración cargado. Devuelve non-null para reemplazar la base |
+| `asset.deleted` | run | kind, file, context | después de que se elimine realmente un archivo local antiguo; actualmente se dispara al cambiar el avatar, `context` incluye user_id |
+| `asset.kinds` | filter | kinds | al leer la tabla de tipos de recursos subidos; `kinds` asigna tipo => prefijo predeterminado del sitio (avatars / develops / recovery por defecto); los plugins pueden añadir tipos o cambiar su prefijo |
+| `asset.stored` | run | kind, file, context | después de escribir un archivo subido; `file` es relativo a `/assets/<kind>/` (los adjuntos de recuperación usan `id de solicitud/nombre de archivo`), `context` incluye información de origen (avatares: user_id / previous; adjuntos de recuperación: request_id / name) |
+| `asset.url` | filter | url, kind, path, context | cuando se genera una URL de recurso subido (avatares, iconos de aplicación / inicio de sesión, adjuntos de recuperación de cuentas); `url` es la URL final ya compuesta, `kind` es `avatars` / `develops` / `recovery`, `path` es relativo a `/assets/<kind>/`, `context` incluye `base` (prefijo externo, cadena vacía = relativo al sitio). Devuelve non-null para reemplazar la URL final |
 | `bot.action` | filter | actions | cuando la lista de acciones de BotKey de este sitio está ensamblada; los plugins pueden registrar, reemplazar o eliminar acciones |
 | `bot.action.approval` | filter | needs, action, key, input | antes de decidir si una acción necesita aprobación; devolver true fuerza la aprobación, false la ejecuta directamente (las acciones destructivas también se ejecutan directamente) |
 | `bot.approval.decide` | run | approval, approved | después de que el usuario apruebe o rechace una aprobación de BotKey |
@@ -106,6 +111,46 @@
 - Cuándo: cuando el siteinfo de `/nomen-api` está ensamblado
 - Puntos de llamada:
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- Tipo: filter
+- Argumentos: base, kind, config
+- Cuándo: cuando `Assets::url()` determina la base de un tipo de recurso; `base` es el prefijo calculado a partir de `config/assets.php` y `asset.kinds` (cadena vacía = ruta relativa al sitio), `config` es el array de configuración cargado. Devuelve non-null para reemplazar la base
+- Puntos de llamada:
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- Tipo: run
+- Argumentos: kind, file, context
+- Cuándo: después de que se elimine realmente un archivo local antiguo; actualmente se dispara al cambiar el avatar, `context` incluye user_id
+- Puntos de llamada:
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- Tipo: filter
+- Argumentos: kinds
+- Cuándo: al leer la tabla de tipos de recursos subidos; `kinds` asigna tipo => prefijo predeterminado del sitio (avatars / develops / recovery por defecto); los plugins pueden añadir tipos o cambiar su prefijo
+- Puntos de llamada:
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- Tipo: run
+- Argumentos: kind, file, context
+- Cuándo: después de escribir un archivo subido; `file` es relativo a `/assets/<kind>/` (los adjuntos de recuperación usan `id de solicitud/nombre de archivo`), `context` incluye información de origen (avatares: user_id / previous; adjuntos de recuperación: request_id / name)
+- Puntos de llamada:
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- Tipo: filter
+- Argumentos: url, kind, path, context
+- Cuándo: cuando se genera una URL de recurso subido (avatares, iconos de aplicación / inicio de sesión, adjuntos de recuperación de cuentas); `url` es la URL final ya compuesta, `kind` es `avatars` / `develops` / `recovery`, `path` es relativo a `/assets/<kind>/`, `context` incluye `base` (prefijo externo, cadena vacía = relativo al sitio). Devuelve non-null para reemplazar la URL final
+- Puntos de llamada:
+  - `src/Assets.php` (filter)
 
 ### bot.action
 

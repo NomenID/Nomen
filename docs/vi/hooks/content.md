@@ -12,6 +12,11 @@
 | `api.request` | filter | params | Sau khi gộp và lọc theo kiểu các tham số của `/nomen-api` (`$_GET` + `$_POST`), trước khi kiểm tra format / action; có thể sửa tham số hoặc rẽ nhánh theo action |
 | `api.response` | filter | data | Trước khi mã hóa phản hồi bình thường của `/nomen-api` thành JSON; phản hồi lỗi (`api.error`) không đi qua đây |
 | `api.siteinfo` | filter | info, siprops, params | Sau khi lắp ráp xong siteinfo của `/nomen-api` |
+| `asset.base_url` | filter | base, kind, config | khi `Assets::url()` xác định gốc cho một loại tài nguyên; `base` là tiền tố tính từ `config/assets.php` và `asset.kinds` (chuỗi rỗng = đường dẫn tương đối của trang), `config` là mảng cấu hình đã nạp. Trả về non-null để ghi đè gốc |
+| `asset.deleted` | run | kind, file, context | sau khi tệp cũ trên máy thực sự bị xóa; hiện được kích hoạt khi đổi ảnh đại diện, `context` có user_id |
+| `asset.kinds` | filter | kinds | khi đọc bảng loại tài nguyên tải lên; `kinds` ánh xạ loại => tiền tố mặc định của trang (mặc định avatars / develops / recovery); plugin có thể thêm loại hoặc đổi tiền tố |
+| `asset.stored` | run | kind, file, context | sau khi tệp tải lên được ghi; `file` tương đối với `/assets/<kind>/` (tệp đính kèm khôi phục dùng `id yêu cầu/tên tệp`), `context` mang thông tin nguồn (ảnh đại diện có user_id / previous; tệp đính kèm có request_id / name) |
+| `asset.url` | filter | url, kind, path, context | khi tạo URL tài nguyên tải lên (ảnh đại diện, biểu tượng ứng dụng / đăng nhập, tệp đính kèm khôi phục tài khoản); `url` là địa chỉ cuối đã ghép, `kind` là `avatars` / `develops` / `recovery`, `path` tương đối với `/assets/<kind>/`, `context` chứa `base` (tiền tố ngoài, chuỗi rỗng = tương đối của trang). Trả về non-null để thay thế URL cuối |
 | `bot.action` | filter | actions | Sau khi lắp ráp xong danh sách hành động BotKey của trang; plugin có thể đăng ký, thay thế hoặc gỡ bỏ hành động |
 | `bot.action.approval` | filter | needs, action, key, input | Trước khi quyết định một hành động có cần phê duyệt hay không; trả về true thì buộc phê duyệt, false thì thực thi ngay (kể cả hành động destructive) |
 | `bot.approval.decide` | run | approval, approved | Sau khi người dùng phê duyệt hoặc từ chối một yêu cầu phê duyệt BotKey |
@@ -105,6 +110,46 @@
 - Thời điểm: sau khi lắp ráp xong siteinfo của `/nomen-api`
 - Điểm kích hoạt:
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- Loại: filter
+- Tham số: base, kind, config
+- Thời điểm: khi `Assets::url()` xác định gốc cho một loại tài nguyên; `base` là tiền tố tính từ `config/assets.php` và `asset.kinds` (chuỗi rỗng = đường dẫn tương đối của trang), `config` là mảng cấu hình đã nạp. Trả về non-null để ghi đè gốc
+- Điểm kích hoạt:
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- Loại: run
+- Tham số: kind, file, context
+- Thời điểm: sau khi tệp cũ trên máy thực sự bị xóa; hiện được kích hoạt khi đổi ảnh đại diện, `context` có user_id
+- Điểm kích hoạt:
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- Loại: filter
+- Tham số: kinds
+- Thời điểm: khi đọc bảng loại tài nguyên tải lên; `kinds` ánh xạ loại => tiền tố mặc định của trang (mặc định avatars / develops / recovery); plugin có thể thêm loại hoặc đổi tiền tố
+- Điểm kích hoạt:
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- Loại: run
+- Tham số: kind, file, context
+- Thời điểm: sau khi tệp tải lên được ghi; `file` tương đối với `/assets/<kind>/` (tệp đính kèm khôi phục dùng `id yêu cầu/tên tệp`), `context` mang thông tin nguồn (ảnh đại diện có user_id / previous; tệp đính kèm có request_id / name)
+- Điểm kích hoạt:
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- Loại: filter
+- Tham số: url, kind, path, context
+- Thời điểm: khi tạo URL tài nguyên tải lên (ảnh đại diện, biểu tượng ứng dụng / đăng nhập, tệp đính kèm khôi phục tài khoản); `url` là địa chỉ cuối đã ghép, `kind` là `avatars` / `develops` / `recovery`, `path` tương đối với `/assets/<kind>/`, `context` chứa `base` (tiền tố ngoài, chuỗi rỗng = tương đối của trang). Trả về non-null để thay thế URL cuối
+- Điểm kích hoạt:
+  - `src/Assets.php` (filter)
 
 ### bot.action
 

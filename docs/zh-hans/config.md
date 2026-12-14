@@ -21,7 +21,22 @@
 
 **升级时排除 `config/installed.php` 和 `.env`**，否则等于重新装一遍；改过 `config/autoupdate.php` 的站点也 把它排除（自动更新本身不会覆盖它）。
 
-可选配置文件（`genders.php`、`countries.php`、`consent-age*.php`、`email-policy.php`、 `identity-providers.php`、`plugins.php`、`skins.php`、`brand.php`、`autoupdate.php`、`passwords.php`） **不在时用内置默认值**，不会报错；`config/app.php`（含数据库连接）和 `installed.php` 仍是必需的。
+可选配置文件（`genders.php`、`countries.php`、`consent-age*.php`、`email-policy.php`、 `identity-providers.php`、`plugins.php`、`skins.php`、`brand.php`、`autoupdate.php`、`passwords.php`、`assets.php`） **不在时用内置默认值**，不会报错；`config/app.php`（含数据库连接）和 `installed.php` 仍是必需的。
+
+## 上传资源外域
+
+头像、应用和登录图标、账号恢复附件默认走本站的 `/assets/...`。如果想让浏览器从另一个域取这些文件，在 `config/assets.php` 里配外域：
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` 只换域名，保留 `/assets/<类型>/...` 路径；`types` 按类型整段替换前缀（不写就用 `base_url`）。 Nomen 只改输出的链接，**文件仍然保存在本站**：需要你自己把 `public/assets/` 下对应的目录镜像、反代或同步到那个域，新上传的文件也一样，否则会 404。 建议外域用 HTTPS：默认 CSP 的 `img-src` 只放行 `https:`，切到 enforce 后 http 外域会被浏览器拦下。 头像里已经是 `http(s)://` 的外链原样保留，不套外域。插件可以用 `asset.*` 钩子改写，详见钩子参考。
 
 ## 站点本地修改：`config/NomenModification.php`
 

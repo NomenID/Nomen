@@ -26,8 +26,26 @@
 把它排除（自动更新本身不会覆盖它）。
 
 可选配置文件（{code}genders.php{/code}、{code}countries.php{/code}、{code}consent-age*.php{/code}、{code}email-policy.php{/code}、
-{code}identity-providers.php{/code}、{code}plugins.php{/code}、{code}skins.php{/code}、{code}brand.php{/code}、{code}autoupdate.php{/code}、{code}passwords.php{/code}）
+{code}identity-providers.php{/code}、{code}plugins.php{/code}、{code}skins.php{/code}、{code}brand.php{/code}、{code}autoupdate.php{/code}、{code}passwords.php{/code}、{code}assets.php{/code}）
 {b}不在时用内置默认值{/b}，不会报错；{code}config/app.php{/code}（含数据库连接）和 {code}installed.php{/code} 仍是必需的。
+
+:: 上传资源外域
+
+头像、应用和登录图标、账号恢复附件默认走本站的 {code}/assets/...{/code}。如果想让浏览器从另一个域取这些文件，在 {code}config/assets.php{/code} 里配外域：
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} 只换域名，保留 {code}/assets/<类型>/...{/code} 路径；{code}types{/code} 按类型整段替换前缀（不写就用 {code}base_url{/code}）。
+Nomen 只改输出的链接，{b}文件仍然保存在本站{/b}：需要你自己把 {code}public/assets/{/code} 下对应的目录镜像、反代或同步到那个域，新上传的文件也一样，否则会 404。
+建议外域用 HTTPS：默认 CSP 的 {code}img-src{/code} 只放行 {code}https:{/code}，切到 enforce 后 http 外域会被浏览器拦下。
+头像里已经是 {code}http(s)://{/code} 的外链原样保留，不套外域。插件可以用 {code}asset.*{/code} 钩子改写，详见钩子参考。
 
 :: 站点本地修改：{code}config/NomenModification.php{/code}
 

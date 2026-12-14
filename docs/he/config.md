@@ -21,7 +21,7 @@
 
 **בשדרוג החריגו את `config/installed.php` ואת `.env`**, אחרת זה כמו התקנה מחדש; אתרים ששינו את `config/autoupdate.php` צריכים גם להחריג אותו (העדכון האוטומטי לא דורס אותו בעצמו).
 
-קבצי הגדרות אופציונליים (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`) **בהיעדרם משתמשים בערכי ברירת מחדל מובנים** בלי שגיאה; `config/app.php` (כולל חיבור בסיס הנתונים) ו-`installed.php` עדיין חובה.
+קבצי הגדרות אופציונליים (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`) **בהיעדרם משתמשים בערכי ברירת מחדל מובנים** בלי שגיאה; `config/app.php` (כולל חיבור בסיס הנתונים) ו-`installed.php` עדיין חובה.
 
 ## שינויים מקומיים של האתר: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 פריטי הניווט נרשמים לפני ניווט הליבה; פריטים בעלי שם זהה לפריטי הליבה נקלטים על ידי הליבה. כדי לשנות את הטקסט / הנראות של פריט ניווט של הליבה, השתמשו בהוק `nav.items`. הקובץ הזה רץ בשלב מוקדם של הבקשה; אל תשימו בו פלט, עבודה כבדה או לוגיקה שתלויה במצב ההתחברות.
+
+## דומיין חיצוני למשאבים שהועלו
+
+אווטרים, סמלי אפליקציות וכניסה וקבצים מצורפים של שחזור חשבון משתמשים כברירת מחדל ב-`/assets/...` של אתר זה. כדי שדפדפנים יטענו קבצים אלה מדומיין אחר, הגדרו אותו ב-`config/assets.php`:
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` מחליף רק את הדומיין ושומר על הנתיב `/assets/<type>/...`; `types` מחליף את כל הקידומת עבור סוג אחד (אחרת משתמשים ב-`base_url`). Nomen משנה רק את הקישורים שמופקים; **הקבצים נשארים באתר זה**: עליכם לשקף, להעביר ב-reverse proxy או לסנכרן את התיקיות המתאימות תחת `public/assets/` לדומיין הזה, כולל העלאות חדשות, אחרת יופיע 404. מומלץ HTTPS לדומיין החיצוני: ה-CSP המוגדר כברירת מחדל `img-src` מתיר רק `https:`; דומיין http ייחסם על ידי הדפדפן לאחר מעבר ל-enforce. אווטרים שכבר הם קישורי `http(s)://` נשמרים כפי שהם ואינם משתמשים בדומיין החיצוני. תוספים יכולים לעקוף כתובות URL באמצעות ההוקים `asset.*`; ראו את מדריך ההוקים.
 
 ## .env
 

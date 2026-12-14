@@ -12,6 +12,11 @@
 | `api.request` | filter | params | หลังรวมพารามิเตอร์ของ `/nomen-api` (`$_GET` + `$_POST`) และกรองประเภทแล้ว ก่อนตรวจสอบ format / action; เปลี่ยนแปลงพารามิเตอร์หรือแยกการทำงานตาม action ได้ |
 | `api.response` | filter | data | ก่อนที่การตอบสนองปกติของ `/nomen-api` จะถูกเข้ารหัสเป็น JSON; การตอบสนองข้อผิดพลาด (`api.error`) ไม่ผ่านจุดนี้ |
 | `api.siteinfo` | filter | info, siprops, params | หลังประกอบ siteinfo ของ `/nomen-api` เสร็จ |
+| `asset.base_url` | filter | base, kind, config | เมื่อ `Assets::url()` กำหนดฐานสำหรับประเภททรัพยากร; `base` คือคำนำหน้าที่คำนวณจาก `config/assets.php` และ `asset.kinds` (สตริงว่าง = พาธสัมพัทธ์กับไซต์), `config` คืออาร์เรย์การกำหนดค่าที่โหลดแล้ว คืนค่า non-null เพื่อแทนที่ฐาน |
+| `asset.deleted` | run | kind, file, context | หลังจากไฟล์เก่าบนเครื่องถูกลบจริง; ปัจจุบันทริกเกอร์เมื่อเปลี่ยนอวาตาร์ `context` มี user_id |
+| `asset.kinds` | filter | kinds | เมื่ออ่านตารางประเภททรัพยากรที่อัปโหลด; `kinds` จับคู่ประเภท => คำนำหน้าเริ่มต้นของไซต์ (ค่าเริ่มต้น avatars / develops / recovery) ปลั๊กอินสามารถเพิ่มประเภทหรือเปลี่ยนคำนำหน้าได้ |
+| `asset.stored` | run | kind, file, context | หลังจากไฟล์ที่อัปโหลดถูกเขียน; `file` สัมพัทธ์กับ `/assets/<kind>/` (ไฟล์แนบการกู้คืนใช้ `รหัสคำขอ/ชื่อไฟล์`), `context` มีข้อมูลแหล่งที่มา (อวาตาร์มี user_id / previous; ไฟล์แนบมี request_id / name) |
+| `asset.url` | filter | url, kind, path, context | เมื่อสร้าง URL ของทรัพยากรที่อัปโหลด (อวาตาร์ ไอคอนแอป / ลงชื่อเข้าใช้ ไฟล์แนบการกู้คืนบัญชี); `url` คือ URL สุดท้ายที่ประกอบแล้ว, `kind` คือ `avatars` / `develops` / `recovery`, `path` สัมพัทธ์กับ `/assets/<kind>/`, `context` มี `base` (คำนำหน้าภายนอก สตริงว่าง = สัมพัทธ์กับไซต์) คืนค่า non-null เพื่อแทนที่ URL สุดท้าย |
 | `bot.action` | filter | actions | หลังประกอบรายการแอ็กชันของ BotKey ในไซต์นี้เสร็จ; ปลั๊กอินลงทะเบียน แทนที่ หรือลบแอ็กชันได้ |
 | `bot.action.approval` | filter | needs, action, key, input | ก่อนตัดสินว่าแอ็กชันหนึ่งต้องผ่านการอนุมัติหรือไม่; คืนค่า true เพื่อบังคับให้อนุมัติ false เพื่อดำเนินการทันที (แอ็กชัน destructive ก็จะดำเนินการทันทีเช่นกัน) |
 | `bot.approval.decide` | run | approval, approved | หลังจากผู้ใช้อนุมัติหรือปฏิเสธการอนุมัติ BotKey หนึ่งรายการ |
@@ -105,6 +110,46 @@
 - จังหวะ: หลังประกอบ siteinfo ของ `/nomen-api` เสร็จ
 - จุดเรียกใช้:
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- ประเภท: filter
+- พารามิเตอร์: base, kind, config
+- จังหวะ: เมื่อ `Assets::url()` กำหนดฐานสำหรับประเภททรัพยากร; `base` คือคำนำหน้าที่คำนวณจาก `config/assets.php` และ `asset.kinds` (สตริงว่าง = พาธสัมพัทธ์กับไซต์), `config` คืออาร์เรย์การกำหนดค่าที่โหลดแล้ว คืนค่า non-null เพื่อแทนที่ฐาน
+- จุดเรียกใช้:
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- ประเภท: run
+- พารามิเตอร์: kind, file, context
+- จังหวะ: หลังจากไฟล์เก่าบนเครื่องถูกลบจริง; ปัจจุบันทริกเกอร์เมื่อเปลี่ยนอวาตาร์ `context` มี user_id
+- จุดเรียกใช้:
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- ประเภท: filter
+- พารามิเตอร์: kinds
+- จังหวะ: เมื่ออ่านตารางประเภททรัพยากรที่อัปโหลด; `kinds` จับคู่ประเภท => คำนำหน้าเริ่มต้นของไซต์ (ค่าเริ่มต้น avatars / develops / recovery) ปลั๊กอินสามารถเพิ่มประเภทหรือเปลี่ยนคำนำหน้าได้
+- จุดเรียกใช้:
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- ประเภท: run
+- พารามิเตอร์: kind, file, context
+- จังหวะ: หลังจากไฟล์ที่อัปโหลดถูกเขียน; `file` สัมพัทธ์กับ `/assets/<kind>/` (ไฟล์แนบการกู้คืนใช้ `รหัสคำขอ/ชื่อไฟล์`), `context` มีข้อมูลแหล่งที่มา (อวาตาร์มี user_id / previous; ไฟล์แนบมี request_id / name)
+- จุดเรียกใช้:
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- ประเภท: filter
+- พารามิเตอร์: url, kind, path, context
+- จังหวะ: เมื่อสร้าง URL ของทรัพยากรที่อัปโหลด (อวาตาร์ ไอคอนแอป / ลงชื่อเข้าใช้ ไฟล์แนบการกู้คืนบัญชี); `url` คือ URL สุดท้ายที่ประกอบแล้ว, `kind` คือ `avatars` / `develops` / `recovery`, `path` สัมพัทธ์กับ `/assets/<kind>/`, `context` มี `base` (คำนำหน้าภายนอก สตริงว่าง = สัมพัทธ์กับไซต์) คืนค่า non-null เพื่อแทนที่ URL สุดท้าย
+- จุดเรียกใช้:
+  - `src/Assets.php` (filter)
 
 ### bot.action
 

@@ -12,6 +12,11 @@
 | `api.request` | filter | params | nadat de `/nomen-api`-parameters (`$_GET` + `$_POST`) zijn samengevoegd en op type gefilterd, vóór de validatie van format / action; je kunt parameters wijzigen of per action routeren |
 | `api.response` | filter | data | vóórdat een normale `/nomen-api`-respons naar JSON wordt gecodeerd; foutresponsen (`api.error`) passeren dit niet |
 | `api.siteinfo` | filter | info, siprops, params | nadat de siteinfo van `/nomen-api` is samengesteld |
+| `asset.base_url` | filter | base, kind, config | wanneer `Assets::url()` de basis voor een uploadtype bepaalt; `base` is de prefix berekend uit `config/assets.php` en `asset.kinds` (lege string = site-relatief pad), `config` is de geladen configuratiearray. Geef non-null terug om de basis te overschrijven |
+| `asset.deleted` | run | kind, file, context | nadat een lokaal oud bestand daadwerkelijk is verwijderd; wordt momenteel geactiveerd bij een avatarchange, `context` bevat user_id |
+| `asset.kinds` | filter | kinds | bij het lezen van de tabel met uploadtypen; `kinds` koppelt type => standaardprefix van de site (standaard avatars / develops / recovery); plugins kunnen typen toevoegen of hun prefix wijzigen |
+| `asset.stored` | run | kind, file, context | nadat een geüpload bestand is geschreven; `file` is relatief ten opzichte van `/assets/<kind>/` (herstelbijlagen gebruiken `aanvraag-id/bestandsnaam`), `context` bevat broninformatie (avatars hebben user_id / previous; herstelbijlagen hebben request_id / name) |
+| `asset.url` | filter | url, kind, path, context | wanneer een URL voor een uploadbestand wordt gegenereerd (avatars, app-pictogrammen / inlogpictogrammen, bijlagen bij accountherstel); `url` is de al samengestelde eind-URL, `kind` is `avatars` / `develops` / `recovery`, `path` is relatief ten opzichte van `/assets/<kind>/`, `context` bevat `base` (externe prefix, lege string = site-relatief). Geef non-null terug om de eind-URL te vervangen |
 | `bot.action` | filter | actions | nadat de actielijst van de BotKey van deze site is samengesteld; plugins kunnen acties registreren, vervangen of verwijderen |
 | `bot.action.approval` | filter | needs, action, key, input | vóórdat wordt bepaald of een actie goedkeuring nodig heeft; true retourneren dwingt goedkeuring af, false voert direct uit (destructive-acties worden ook direct uitgevoerd) |
 | `bot.approval.decide` | run | approval, approved | nadat een gebruiker een BotKey-goedkeuring heeft goedgekeurd of afgewezen |
@@ -105,6 +110,46 @@
 - Wanneer: nadat de siteinfo van `/nomen-api` is samengesteld
 - Aanroeplocaties:
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- Type: filter
+- Parameters: base, kind, config
+- Wanneer: wanneer `Assets::url()` de basis voor een uploadtype bepaalt; `base` is de prefix berekend uit `config/assets.php` en `asset.kinds` (lege string = site-relatief pad), `config` is de geladen configuratiearray. Geef non-null terug om de basis te overschrijven
+- Aanroeplocaties:
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- Type: run
+- Parameters: kind, file, context
+- Wanneer: nadat een lokaal oud bestand daadwerkelijk is verwijderd; wordt momenteel geactiveerd bij een avatarchange, `context` bevat user_id
+- Aanroeplocaties:
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- Type: filter
+- Parameters: kinds
+- Wanneer: bij het lezen van de tabel met uploadtypen; `kinds` koppelt type => standaardprefix van de site (standaard avatars / develops / recovery); plugins kunnen typen toevoegen of hun prefix wijzigen
+- Aanroeplocaties:
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- Type: run
+- Parameters: kind, file, context
+- Wanneer: nadat een geüpload bestand is geschreven; `file` is relatief ten opzichte van `/assets/<kind>/` (herstelbijlagen gebruiken `aanvraag-id/bestandsnaam`), `context` bevat broninformatie (avatars hebben user_id / previous; herstelbijlagen hebben request_id / name)
+- Aanroeplocaties:
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- Type: filter
+- Parameters: url, kind, path, context
+- Wanneer: wanneer een URL voor een uploadbestand wordt gegenereerd (avatars, app-pictogrammen / inlogpictogrammen, bijlagen bij accountherstel); `url` is de al samengestelde eind-URL, `kind` is `avatars` / `develops` / `recovery`, `path` is relatief ten opzichte van `/assets/<kind>/`, `context` bevat `base` (externe prefix, lege string = site-relatief). Geef non-null terug om de eind-URL te vervangen
+- Aanroeplocaties:
+  - `src/Assets.php` (filter)
 
 ### bot.action
 

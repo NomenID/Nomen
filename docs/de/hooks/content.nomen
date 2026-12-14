@@ -13,6 +13,11 @@
 | `api.request` | filter | params | Nach dem Zusammenführen und Typfiltern der `/nomen-api`-Parameter (`$_GET` + `$_POST`), vor der Prüfung von format / action; Parameter können geändert oder nach action verteilt werden |
 | `api.response` | filter | data | Bevor die normale `/nomen-api`-Antwort als JSON codiert wird; Fehlerantworten (`api.error`) laufen hier nicht durch |
 | `api.siteinfo` | filter | info, siprops, params | Wenn das siteinfo von `/nomen-api` zusammengesetzt ist |
+| `asset.base_url` | filter | base, kind, config | wenn `Assets::url()` die Basis für einen Upload-Typ bestimmt; `base` ist das aus `config/assets.php` und `asset.kinds` berechnete Präfix (leerer String = site-relativer Pfad), `config` ist das geladene Konfigurationsarray. Nicht-null zurückgeben, um die Basis zu überschreiben |
+| `asset.deleted` | run | kind, file, context | nachdem eine lokale alte Datei tatsächlich gelöscht wurde; wird derzeit beim Avatar-Wechsel ausgelöst, `context` enthält user_id |
+| `asset.kinds` | filter | kinds | beim Lesen der Tabelle der Upload-Ressourcentypen; `kinds` ordnet Typ => Standard-Präfix der Site zu (standardmäßig avatars / develops / recovery); Plugins können Typen hinzufügen oder ihr Präfix ändern |
+| `asset.stored` | run | kind, file, context | nachdem eine hochgeladene Datei geschrieben wurde; `file` ist relativ zu `/assets/<kind>/` (Wiederherstellungsanhänge nutzen `Anfrage-ID/Dateiname`), `context` enthält Quellinformationen (Avatare: user_id / previous; Wiederherstellungsanhänge: request_id / name) |
+| `asset.url` | filter | url, kind, path, context | wenn eine Upload-Ressourcen-URL erzeugt wird (Avatare, App-Icons / Anmelde-Icons, Anhänge von Kontowiederherstellungen); `url` ist die bereits zusammengesetzte endgültige URL, `kind` ist `avatars` / `develops` / `recovery`, `path` ist relativ zu `/assets/<kind>/`, `context` enthält `base` (externes Präfix, leerer String = site-relativ). Nicht-null zurückgeben, um die endgültige URL zu ersetzen |
 | `bot.action` | filter | actions | Wenn die Aktionsliste der BotKeys dieser Site zusammengesetzt ist; Plugins können Aktionen registrieren, ersetzen oder entfernen |
 | `bot.action.approval` | filter | needs, action, key, input | Bevor entschieden wird, ob eine Aktion eine Freigabe benötigt; true erzwingt die Freigabe, false führt direkt aus (destructive-Aktionen werden ebenfalls direkt ausgeführt) |
 | `bot.approval.decide` | run | approval, approved | Nachdem ein Benutzer eine BotKey-Freigabe genehmigt oder abgelehnt hat |
@@ -106,6 +111,46 @@
 - Zeitpunkt: Wenn das siteinfo von `/nomen-api` zusammengesetzt ist
 - Auslösepunkt:
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- Typ: filter
+- Parameter: base, kind, config
+- Zeitpunkt: wenn `Assets::url()` die Basis für einen Upload-Typ bestimmt; `base` ist das aus `config/assets.php` und `asset.kinds` berechnete Präfix (leerer String = site-relativer Pfad), `config` ist das geladene Konfigurationsarray. Nicht-null zurückgeben, um die Basis zu überschreiben
+- Auslösepunkt:
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- Typ: run
+- Parameter: kind, file, context
+- Zeitpunkt: nachdem eine lokale alte Datei tatsächlich gelöscht wurde; wird derzeit beim Avatar-Wechsel ausgelöst, `context` enthält user_id
+- Auslösepunkt:
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- Typ: filter
+- Parameter: kinds
+- Zeitpunkt: beim Lesen der Tabelle der Upload-Ressourcentypen; `kinds` ordnet Typ => Standard-Präfix der Site zu (standardmäßig avatars / develops / recovery); Plugins können Typen hinzufügen oder ihr Präfix ändern
+- Auslösepunkt:
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- Typ: run
+- Parameter: kind, file, context
+- Zeitpunkt: nachdem eine hochgeladene Datei geschrieben wurde; `file` ist relativ zu `/assets/<kind>/` (Wiederherstellungsanhänge nutzen `Anfrage-ID/Dateiname`), `context` enthält Quellinformationen (Avatare: user_id / previous; Wiederherstellungsanhänge: request_id / name)
+- Auslösepunkt:
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- Typ: filter
+- Parameter: url, kind, path, context
+- Zeitpunkt: wenn eine Upload-Ressourcen-URL erzeugt wird (Avatare, App-Icons / Anmelde-Icons, Anhänge von Kontowiederherstellungen); `url` ist die bereits zusammengesetzte endgültige URL, `kind` ist `avatars` / `develops` / `recovery`, `path` ist relativ zu `/assets/<kind>/`, `context` enthält `base` (externes Präfix, leerer String = site-relativ). Nicht-null zurückgeben, um die endgültige URL zu ersetzen
+- Auslösepunkt:
+  - `src/Assets.php` (filter)
 
 ### bot.action
 

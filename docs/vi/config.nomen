@@ -26,7 +26,7 @@ Những gì thay đổi ở trang «Cài đặt» trong bảng quản trị sẽ
 loại trừ tệp đó (cập nhật tự động không tự ghi đè nó).
 
 Các tệp cấu hình tùy chọn ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}khi không có sẽ dùng giá trị mặc định tích hợp{/b} mà không báo lỗi; {code}config/app.php{/code} (bao gồm kết nối cơ sở dữ liệu) và {code}installed.php{/code} vẫn bắt buộc.
 
 :: Thay đổi cục bộ của trang: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Mục điều hướng được đăng ký trước điều hướng lõi; mục trùng tên với mục của lõi sẽ bị lõi tiếp quản. Để đổi văn bản / độ hiển thị của mục điều hướng lõi, hãy dùng
 hook {code}nav.items{/code}. Tệp này chạy sớm trong yêu cầu; đừng đặt output, việc nặng hay logic phụ thuộc trạng thái đăng nhập vào đó.
+
+:: Tên miền ngoài cho tài nguyên tải lên
+
+Ảnh đại diện, biểu tượng ứng dụng và đăng nhập, tệp đính kèm khôi phục tài khoản mặc định dùng {code}/assets/...{/code} của trang này. Nếu muốn trình duyệt tải các tệp này từ tên miền khác, hãy cấu hình trong {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} chỉ thay tên miền và giữ đường dẫn {code}/assets/<type>/...{/code}; {code}types{/code} thay toàn bộ tiền tố cho một loại (nếu không sẽ dùng {code}base_url{/code}).
+Nomen chỉ thay đổi các liên kết xuất ra; {b}các tệp vẫn nằm trên trang này{/b}: bạn phải tự sao chép, đặt reverse proxy hoặc đồng bộ các thư mục tương ứng trong {code}public/assets/{/code} lên tên miền đó, kể cả tệp mới tải lên, nếu không sẽ 404.
+Nên dùng HTTPS cho tên miền ngoài: CSP mặc định {code}img-src{/code} chỉ cho phép {code}https:{/code}; tên miền http sẽ bị trình duyệt chặn khi chuyển sang enforce.
+Ảnh đại diện đã là liên kết {code}http(s)://{/code} được giữ nguyên và không dùng tên miền ngoài. Plugin có thể ghi đè URL bằng các hook {code}asset.*{/code}; xem tài liệu hook.
 
 :: .env
 

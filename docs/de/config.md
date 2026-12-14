@@ -21,7 +21,7 @@ Dateien wie `config/app.php` lesen zuerst `.env`, dann `installed.php`, und verw
 
 **Schließen Sie `config/installed.php` und `.env` beim Upgrade aus**, sonst ist es eine Neuinstallation; Sites, die `config/autoupdate.php` geändert haben, sollten es ebenfalls ausschließen (das automatische Update überschreibt es selbst nicht).
 
-Optionale Konfigurationsdateien (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`) verwenden **bei Fehlen eingebaute Standardwerte** ohne Fehlermeldung; `config/app.php` (einschließlich der Datenbankverbindung) und `installed.php` sind weiterhin erforderlich.
+Optionale Konfigurationsdateien (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`) verwenden **bei Fehlen eingebaute Standardwerte** ohne Fehlermeldung; `config/app.php` (einschließlich der Datenbankverbindung) und `installed.php` sind weiterhin erforderlich.
 
 ## Site-lokale Änderungen: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 Navigationseinträge werden vor der Kern-Navigation registriert; Einträge mit demselben Namen wie Kern-Einträge übernimmt der Kern. Um Beschriftung / Sichtbarkeit eines Kern-Navigationseintrags zu ändern, verwenden Sie den `nav.items`-Hook. Diese Datei läuft früh im Request; legen Sie keine Ausgaben, schwere Arbeit oder Logik hinein, die vom Anmeldestatus abhängt.
+
+## Externe Domain für Upload-Ressourcen
+
+Avatare, App- und Anmelde-Icons sowie Anhänge von Kontowiederherstellungen laufen standardmäßig über `/assets/...` dieser Site. Sollen Browser diese Dateien von einer anderen Domain laden, konfiguriere sie in `config/assets.php`:
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` tauscht nur die Domain aus und behält den Pfad `/assets/<type>/...`; `types` ersetzt den ganzen Präfix für einen Typ (sonst gilt `base_url`). Nomen ändert nur die ausgegebenen Links; **die Dateien bleiben weiterhin auf dieser Site**: Spiegele, proxy oder synchronisiere die passenden Ordner unter `public/assets/` selbst auf diese Domain — auch neue Uploads, sonst gibt es 404. Für die externe Domain wird HTTPS empfohlen: Das Standard-CSP `img-src` erlaubt nur `https:`; eine http-Domain wird im enforce-Modus vom Browser blockiert. Avatare, die bereits `http(s)://`-Links sind, bleiben unverändert und nutzen die externe Domain nicht. Plugins können URLs über die `asset.*`-Hooks überschreiben; siehe Hook-Referenz.
 
 ## .env
 

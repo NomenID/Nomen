@@ -12,6 +12,11 @@
 | `api.request` | filter | params | setelah parameter `/nomen-api` (`$_GET` + `$_POST`) digabung dan difilter jenisnya, sebelum validasi format / action; parameter dapat diubah atau dialihkan berdasarkan action |
 | `api.response` | filter | data | sebelum respons normal `/nomen-api` dienkode menjadi JSON; respons kesalahan (`api.error`) tidak melewati sini |
 | `api.siteinfo` | filter | info, siprops, params | setelah siteinfo `/nomen-api` selesai disusun |
+| `asset.base_url` | filter | base, kind, config | saat `Assets::url()` menentukan basis untuk suatu jenis aset; `base` adalah awalan yang dihitung dari `config/assets.php` dan `asset.kinds` (string kosong = jalur relatif situs), `config` adalah array konfigurasi yang dimuat. Kembalikan non-null untuk menimpa basis |
+| `asset.deleted` | run | kind, file, context | setelah berkas lokal lama benar-benar dihapus; saat ini terpicu saat mengganti avatar, `context` berisi user_id |
+| `asset.kinds` | filter | kinds | saat membaca tabel jenis aset unggahan; `kinds` memetakan jenis => awalan bawaan situs (bawaan avatars / develops / recovery); plugin dapat menambah jenis atau mengubah awalannya |
+| `asset.stored` | run | kind, file, context | setelah berkas unggahan ditulis; `file` relatif terhadap `/assets/<kind>/` (lampiran pemulihan memakai `id permintaan/nama berkas`), `context` membawa info sumber (avatar punya user_id / previous; lampiran punya request_id / name) |
+| `asset.url` | filter | url, kind, path, context | saat URL aset unggahan dibuat (avatar, ikon aplikasi / masuk, lampiran pemulihan akun); `url` adalah URL akhir yang sudah dirangkai, `kind` adalah `avatars` / `develops` / `recovery`, `path` relatif terhadap `/assets/<kind>/`, `context` berisi `base` (awalan eksternal, string kosong = relatif situs). Kembalikan non-null untuk mengganti URL akhir |
 | `bot.action` | filter | actions | setelah daftar aksi BotKey situs ini selesai disusun; plugin dapat mendaftarkan, mengganti, atau menghapus aksi |
 | `bot.action.approval` | filter | needs, action, key, input | sebelum memutuskan apakah suatu aksi perlu melewati persetujuan; mengembalikan true memaksa persetujuan, false langsung dieksekusi (aksi destructive juga langsung dieksekusi) |
 | `bot.approval.decide` | run | approval, approved | setelah pengguna menyetujui atau menolak sebuah persetujuan BotKey |
@@ -105,6 +110,46 @@
 - Waktu: setelah siteinfo `/nomen-api` selesai disusun
 - Titik pemicu:
   - `src/Api/Core.php`（filter）
+
+### asset.base_url
+
+- Tipe: filter
+- Parameter: base, kind, config
+- Waktu: saat `Assets::url()` menentukan basis untuk suatu jenis aset; `base` adalah awalan yang dihitung dari `config/assets.php` dan `asset.kinds` (string kosong = jalur relatif situs), `config` adalah array konfigurasi yang dimuat. Kembalikan non-null untuk menimpa basis
+- Titik pemicu:
+  - `src/Assets.php`（filter）
+
+### asset.deleted
+
+- Tipe: run
+- Parameter: kind, file, context
+- Waktu: setelah berkas lokal lama benar-benar dihapus; saat ini terpicu saat mengganti avatar, `context` berisi user_id
+- Titik pemicu:
+  - `src/Assets.php`（run）
+
+### asset.kinds
+
+- Tipe: filter
+- Parameter: kinds
+- Waktu: saat membaca tabel jenis aset unggahan; `kinds` memetakan jenis => awalan bawaan situs (bawaan avatars / develops / recovery); plugin dapat menambah jenis atau mengubah awalannya
+- Titik pemicu:
+  - `src/Assets.php`（filter）
+
+### asset.stored
+
+- Tipe: run
+- Parameter: kind, file, context
+- Waktu: setelah berkas unggahan ditulis; `file` relatif terhadap `/assets/<kind>/` (lampiran pemulihan memakai `id permintaan/nama berkas`), `context` membawa info sumber (avatar punya user_id / previous; lampiran punya request_id / name)
+- Titik pemicu:
+  - `src/Assets.php`（run）
+
+### asset.url
+
+- Tipe: filter
+- Parameter: url, kind, path, context
+- Waktu: saat URL aset unggahan dibuat (avatar, ikon aplikasi / masuk, lampiran pemulihan akun); `url` adalah URL akhir yang sudah dirangkai, `kind` adalah `avatars` / `develops` / `recovery`, `path` relatif terhadap `/assets/<kind>/`, `context` berisi `base` (awalan eksternal, string kosong = relatif situs). Kembalikan non-null untuk mengganti URL akhir
+- Titik pemicu:
+  - `src/Assets.php`（filter）
 
 ### bot.action
 

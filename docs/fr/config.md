@@ -21,7 +21,7 @@ Les fichiers comme `config/app.php` lisent d'abord `.env`, puis `installed.php`,
 
 **Excluez `config/installed.php` et `.env` lors de la mise à niveau**, sinon c'est une réinstallation ; les sites qui ont modifié `config/autoupdate.php` devraient aussi l'exclure (la mise à jour automatique ne l'écrase pas elle-même).
 
-Fichiers de configuration facultatifs (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`) **utilisent les valeurs par défaut intégrées s'ils sont absents** sans erreur ; `config/app.php` (y compris la connexion à la base) et `installed.php` restent obligatoires.
+Fichiers de configuration facultatifs (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`) **utilisent les valeurs par défaut intégrées s'ils sont absents** sans erreur ; `config/app.php` (y compris la connexion à la base) et `installed.php` restent obligatoires.
 
 ## Modifications locales du site : `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 Les éléments de navigation sont enregistrés avant la navigation du noyau ; ceux qui portent le même nom que des éléments du noyau sont repris par le noyau. Pour changer le libellé / la visibilité d'un élément de navigation du noyau, utilisez le hook `nav.items`. Ce fichier s'exécute tôt dans la requête ; n'y mettez pas de sortie, de travail lourd ou de logique dépendant de l'état de connexion.
+
+## Domaine externe pour les ressources téléversées
+
+Les avatars, les icônes d'application et de connexion ainsi que les pièces jointes de récupération de compte utilisent par défaut `/assets/...` de ce site. Pour que les navigateurs chargent ces fichiers depuis un autre domaine, configurez-le dans `config/assets.php` :
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` remplace seulement le domaine et conserve le chemin `/assets/<type>/...` ; `types` remplace tout le préfixe pour un type (sinon `base_url` s'applique). Nomen ne modifie que les liens produits ; **les fichiers restent sur ce site** : il faut vous-même copier, mettre en miroir ou faire un reverse-proxy des dossiers correspondants sous `public/assets/` vers ce domaine, y compris pour les nouveaux téléversements, sinon ils renverront 404. HTTPS est recommandé pour le domaine externe : la CSP par défaut `img-src` n'autorise que `https:` ; un domaine http sera bloqué par le navigateur en mode enforce. Les avatars déjà au format `http(s)://` sont conservés tels quels et n'utilisent pas le domaine externe. Les plugins peuvent réécrire les URL avec les hooks `asset.*` ; voir la référence des hooks.
 
 ## .env
 

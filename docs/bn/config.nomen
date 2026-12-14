@@ -26,7 +26,7 @@
 এটি বাদ দিন (অটো-আপডেট নিজে এটি ওভাররাইট করে না)।
 
 ঐচ্ছিক কনফিগারেশন ফাইলগুলো ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}না থাকলে বিল্ট-ইন ডিফল্ট মান ব্যবহার হয়{/b}, কোনো এরর হয় না; {code}config/app.php{/code} (ডেটাবেস সংযোগসহ) এবং {code}installed.php{/code} এখনও আবশ্যক।
 
 :: সাইটের লোকাল পরিবর্তন: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 নেভিগেশন আইটেমগুলো কোর নেভিগেশনের আগে নিবন্ধিত হয়; কোরের সাথে একই নামের আইটেমগুলো কোর নিয়ে নেয়। কোর নেভিগেশন আইটেমের লেখা / দৃশ্যমানতা বদলাতে
 {code}nav.items{/code} হুক ব্যবহার করুন। এই ফাইলটি রিকোয়েস্টের শুরুতে চলে, তাই এতে আউটপুট, ভারী কাজ বা লগইন অবস্থার ওপর নির্ভরশীল লজিক রাখবেন না।
+
+:: আপলোড করা রিসোর্সের জন্য বাহ্যিক ডোমেইন
+
+অ্যাভাটার, অ্যাপ ও সাইন-ইন আইকন এবং অ্যাকাউন্ট পুনরুদ্ধারের সংযুক্তি ডিফল্টভাবে এই সাইটের {code}/assets/...{/code} ব্যবহার করে। ব্রাউজার যেন এই ফাইলগুলো অন্য ডোমেইন থেকে লোড করে, তা {code}config/assets.php{/code}-এ কনফিগার করুন:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} শুধু ডোমেইন বদলায় এবং {code}/assets/<type>/...{/code} পথ বজায় রাখে; {code}types{/code} একটি প্রকারের জন্য পুরো প্রিফিক্স প্রতিস্থাপন করে (না দিলে {code}base_url{/code} ব্যবহৃত হয়)।
+Nomen শুধু আউটপুট লিংক পরিবর্তন করে; {b}ফাইলগুলো এখনও এই সাইটেই থাকে{/b}: {code}public/assets/{/code}-এর অধীনে সংশ্লিষ্ট ফোল্ডারগুলো আপনাকেই সেই ডোমেইনে মিরর, রিভার্স-প্রক্সি বা সিঙ্ক করতে হবে, নতুন আপলোড করা ফাইলসহ, নাহলে 404 আসবে।
+বাহ্যিক ডোমেইনের জন্য HTTPS সুপারিশ করা হয়: ডিফল্ট CSP {code}img-src{/code} শুধু {code}https:{/code} অনুমোদন করে; enforce-এ গেলে http ডোমেইন ব্রাউজার ব্লক করবে।
+যে অ্যাভাটারগুলো আগে থেকেই {code}http(s)://{/code} লিংক সেগুলো অপরিবর্তিত থাকে এবং বাহ্যিক ডোমেইন ব্যবহার করে না। প্লাগইন {code}asset.*{/code} হুক দিয়ে URL বদলাতে পারে; হুক রেফারেন্স দেখুন।
 
 :: .env
 

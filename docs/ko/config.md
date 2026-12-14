@@ -21,7 +21,7 @@
 
 **업그레이드 시 `config/installed.php`와 `.env`를 제외하세요**. 그렇지 않으면 다시 설치하는 것과 같습니다. `config/autoupdate.php`를 수정한 사이트도 그 파일을 제외하세요(자동 업데이트가 그 파일을 덮어쓰지 않습니다).
 
-선택 설정 파일(`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`)은 **없으면 내장 기본값을 사용하며** 오류가 나지 않습니다. `config/app.php`(데이터베이스 연결 포함)와 `installed.php`는 여전히 필수입니다.
+선택 설정 파일(`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`)은 **없으면 내장 기본값을 사용하며** 오류가 나지 않습니다. `config/app.php`(데이터베이스 연결 포함)와 `installed.php`는 여전히 필수입니다.
 
 ## 사이트 로컬 수정: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 내비게이션 항목은 코어 내비게이션보다 먼저 등록됩니다. 코어 항목과 같은 이름의 항목은 코어가 가져갑니다. 코어 내비게이션 항목의 텍스트 / 표시 여부를 바꾸려면 `nav.items` 훅을 사용하세요. 이 파일은 요청 초반에 실행되므로 출력, 무거운 작업, 로그인 상태에 의존하는 로직을 넣지 마세요.
+
+## 업로드 리소스 외부 도메인
+
+아바타, 앱 및 로그인 아이콘, 계정 복구 첨부 파일은 기본적으로 이 사이트의 `/assets/...`를 사용합니다. 브라우저가 이 파일들을 다른 도메인에서 불러오게 하려면 `config/assets.php`에서 설정하세요:
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url`은 도메인만 바꾸고 `/assets/<type>/...` 경로는 유지합니다. `types`는 특정 유형의 접두사 전체를 바꿉니다(지정하지 않으면 `base_url` 사용). Nomen은 출력 링크만 바꿉니다. **파일은 여전히 이 사이트에 남습니다**: `public/assets/` 아래의 해당 폴더들을 직접 그 도메인으로 미러링, 리버스 프록시 또는 동기화해야 하며, 새로 업로드한 파일도 마찬가지입니다. 그렇지 않으면 404가 납니다. 외부 도메인은 HTTPS를 권장합니다. 기본 CSP `img-src`는 `https:`만 허용하므로 enforce로 전환하면 http 도메인은 브라우저에서 차단됩니다. 아바타 값이 이미 `http(s)://` 링크이면 그대로 두며 외부 도메인을 적용하지 않습니다. 플러그인은 `asset.*` 훅으로 URL을 덮어쓸 수 있습니다. 훅 참고 문서를 보세요.
 
 ## .env
 

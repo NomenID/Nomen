@@ -21,7 +21,7 @@ Bestanden zoals `config/app.php` lezen eerst `.env`, daarna `installed.php`, en 
 
 **Sluit `config/installed.php` en `.env` uit bij upgrade**, anders is het een herinstallatie; sites die `config/autoupdate.php` hebben gewijzigd, moeten het ook uitsluiten (automatische updates overschrijven het zelf niet).
 
-Optionele configuratiebestanden (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`) **gebruiken bij afwezigheid ingebouwde standaardwaarden** zonder foutmelding; `config/app.php` (inclusief de databaseverbinding) en `installed.php` blijven verplicht.
+Optionele configuratiebestanden (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`) **gebruiken bij afwezigheid ingebouwde standaardwaarden** zonder foutmelding; `config/app.php` (inclusief de databaseverbinding) en `installed.php` blijven verplicht.
 
 ## Site-lokale wijzigingen: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 Navigatie-items worden geregistreerd vóór de kernnavigatie; items met dezelfde naam als kernitems worden overgenomen door de kern. Om label / zichtbaarheid van een kernnavigatie-item te wijzigen, gebruik je de `nav.items`-hook. Dit bestand draait vroeg in de request; zet er geen output, zwaar werk of logica in die afhangt van de aanmeldstatus.
+
+## Extern domein voor uploadbestanden
+
+Avatars, app- en inlogpictogrammen en bijlagen bij accountherstel gebruiken standaard `/assets/...` van deze site. Wil je dat browsers deze bestanden van een ander domein laden, configureer dat dan in `config/assets.php`:
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` vervangt alleen het domein en behoudt het pad `/assets/<type>/...`; `types` vervangt de volledige prefix voor één type (anders wordt `base_url` gebruikt). Nomen wijzigt alleen de gegenereerde links; **de bestanden blijven op deze site staan**: spiegel, proxy of synchroniseer de bijbehorende mappen onder `public/assets/` zelf naar dat domein, ook nieuwe uploads, anders krijg je 404. Voor het externe domein wordt HTTPS aanbevolen: de standaard CSP `img-src` staat alleen `https:` toe, dus een http-domein wordt geblokkeerd zodra je op enforce staat. Avatars die al een `http(s)://`-link zijn blijven ongewijzigd en gebruiken het externe domein niet. Plugins kunnen URL's overschrijven met de `asset.*`-hooks; zie de hookreferentie.
 
 ## .env
 

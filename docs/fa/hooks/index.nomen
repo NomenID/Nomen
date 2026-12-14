@@ -74,6 +74,11 @@
 | [api.request](content.md) | filter | 1 مورد |
 | [api.response](content.md) | filter | 1 مورد |
 | [api.siteinfo](content.md) | filter | 1 مورد |
+| [asset.base_url](content.md) | filter | 1 مورد |
+| [asset.deleted](content.md) | run | 1 مورد |
+| [asset.kinds](content.md) | filter | 1 مورد |
+| [asset.stored](content.md) | run | 1 مورد |
+| [asset.url](content.md) | filter | 1 مورد |
 | [bot.action](content.md) | filter | 1 مورد |
 | [bot.action.approval](content.md) | filter | 2 مورد |
 | [bot.approval.decide](content.md) | run | 1 مورد |

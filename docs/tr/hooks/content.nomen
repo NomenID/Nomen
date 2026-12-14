@@ -13,6 +13,11 @@
 | `api.request` | filter | params | `/nomen-api` parametreleri (`$_GET` + `$_POST`) birleştirilip tür filtrelemesi yapıldıktan sonra, format / action doğrulamasından önce; parametreler değiştirilebilir veya action'a göre dallara ayrılabilir |
 | `api.response` | filter | data | `/nomen-api` normal yanıtı JSON olarak kodlanmadan önce; hata yanıtları (`api.error`) buradan geçmez |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` siteinfo'su derlendikten sonra |
+| `asset.base_url` | filter | base, kind, config | `Assets::url()` bir varlık türü için temeli belirlerken; `base`, `config/assets.php` ve `asset.kinds` üzerinden hesaplanan önektir (boş dize = siteye göreli yol), `config` yüklenen yapılandırma dizisidir. Temeli geçersiz kılmak için null olmayan bir değer döndürün |
+| `asset.deleted` | run | kind, file, context | yerel bir eski dosya gerçekten silindikten sonra; şu anda avatar değişikliğinde tetiklenir, `context` user_id içerir |
+| `asset.kinds` | filter | kinds | yüklenen varlık türleri tablosu okunurken; `kinds` tür => sitenin varsayılan öneki eşlemesidir (varsayılan avatars / develops / recovery); eklentiler tür ekleyebilir veya önekini değiştirebilir |
+| `asset.stored` | run | kind, file, context | yüklenen bir dosya yazıldıktan sonra; `file` `/assets/<kind>/` yoluna görelidir (kurtarma ekleri `istek kimliği/dosya adı` biçiminde), `context` kaynak bilgisini taşır (avatar için user_id / previous; kurtarma eklerinde request_id / name) |
+| `asset.url` | filter | url, kind, path, context | yüklenen bir varlığın URL'si üretilirken (avatar, uygulama / oturum açma simgeleri, hesap kurtarma ekleri); `url` bileştirilmiş nihai adrestir, `kind` `avatars` / `develops` / `recovery` değerlerinden biridir, `path` `/assets/<kind>/` yoluna görelidir, `context` `base` değerini içerir (harici önek, boş dize = siteye göreli). Nihai URL'yi değiştirmek için null olmayan bir değer döndürün |
 | `bot.action` | filter | actions | Bu sitenin BotKey eylem listesi derlendikten sonra; eklenti eylem kaydedebilir, değiştirebilir veya kaldırabilir |
 | `bot.action.approval` | filter | needs, action, key, input | Bir eylemin onay gerektirip gerektirmediğine karar verilmeden önce; true döndürmek onayı zorunlu kılar, false doğrudan yürütülür (destructive eylemler de doğrudan yürütülür) |
 | `bot.approval.decide` | run | approval, approved | Kullanıcı bir BotKey onayını onayladıktan veya reddettikten sonra |
@@ -106,6 +111,46 @@
 - Zamanlama: `/nomen-api` siteinfo'su derlendikten sonra
 - Tetiklenme noktaları:
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- Tür: filter
+- Parametreler: base, kind, config
+- Zamanlama: `Assets::url()` bir varlık türü için temeli belirlerken; `base`, `config/assets.php` ve `asset.kinds` üzerinden hesaplanan önektir (boş dize = siteye göreli yol), `config` yüklenen yapılandırma dizisidir. Temeli geçersiz kılmak için null olmayan bir değer döndürün
+- Tetiklenme noktaları:
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- Tür: run
+- Parametreler: kind, file, context
+- Zamanlama: yerel bir eski dosya gerçekten silindikten sonra; şu anda avatar değişikliğinde tetiklenir, `context` user_id içerir
+- Tetiklenme noktaları:
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- Tür: filter
+- Parametreler: kinds
+- Zamanlama: yüklenen varlık türleri tablosu okunurken; `kinds` tür => sitenin varsayılan öneki eşlemesidir (varsayılan avatars / develops / recovery); eklentiler tür ekleyebilir veya önekini değiştirebilir
+- Tetiklenme noktaları:
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- Tür: run
+- Parametreler: kind, file, context
+- Zamanlama: yüklenen bir dosya yazıldıktan sonra; `file` `/assets/<kind>/` yoluna görelidir (kurtarma ekleri `istek kimliği/dosya adı` biçiminde), `context` kaynak bilgisini taşır (avatar için user_id / previous; kurtarma eklerinde request_id / name)
+- Tetiklenme noktaları:
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- Tür: filter
+- Parametreler: url, kind, path, context
+- Zamanlama: yüklenen bir varlığın URL'si üretilirken (avatar, uygulama / oturum açma simgeleri, hesap kurtarma ekleri); `url` bileştirilmiş nihai adrestir, `kind` `avatars` / `develops` / `recovery` değerlerinden biridir, `path` `/assets/<kind>/` yoluna görelidir, `context` `base` değerini içerir (harici önek, boş dize = siteye göreli). Nihai URL'yi değiştirmek için null olmayan bir değer döndürün
+- Tetiklenme noktaları:
+  - `src/Assets.php` (filter)
 
 ### bot.action
 

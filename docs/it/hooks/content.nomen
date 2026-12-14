@@ -13,6 +13,11 @@
 | `api.request` | filter | params | Dopo l'unione dei parametri di `/nomen-api` (`$_GET` + `$_POST`) e il filtraggio dei tipi, prima della validazione di format / action; puoi modificare i parametri o diramare in base all'action |
 | `api.response` | filter | data | Prima che la risposta normale di `/nomen-api` venga codificata in JSON; le risposte di errore (`api.error`) non passano di qui |
 | `api.siteinfo` | filter | info, siprops, params | Quando la siteinfo di `/nomen-api` è stata assemblata |
+| `asset.base_url` | filter | base, kind, config | quando `Assets::url()` determina la base per un tipo di risorsa; `base` è il prefisso calcolato da `config/assets.php` e `asset.kinds` (stringa vuota = percorso relativo al sito), `config` è l'array di configurazione caricato. Restituisci non-null per sostituire la base |
+| `asset.deleted` | run | kind, file, context | dopo che un vecchio file locale è stato effettivamente eliminato; al momento viene attivato al cambio avatar, `context` contiene user_id |
+| `asset.kinds` | filter | kinds | quando si legge la tabella dei tipi di risorse caricate; `kinds` associa tipo => prefisso predefinito del sito (predefinito avatars / develops / recovery); i plugin possono aggiungere tipi o cambiarne il prefisso |
+| `asset.stored` | run | kind, file, context | dopo che un file caricato è stato scritto; `file` è relativo a `/assets/<kind>/` (gli allegati di recupero usano `id richiesta/nome file`), `context` contiene informazioni sulla sorgente (avatar: user_id / previous; allegati: request_id / name) |
+| `asset.url` | filter | url, kind, path, context | quando viene generato un URL di risorsa caricata (avatar, icone di app / accesso, allegati di recupero account); `url` è l'URL finale già composto, `kind` è `avatars` / `develops` / `recovery`, `path` è relativo a `/assets/<kind>/`, `context` contiene `base` (prefisso esterno, stringa vuota = relativo al sito). Restituisci non-null per sostituire l'URL finale |
 | `bot.action` | filter | actions | Quando l'elenco delle azioni BotKey di questo sito è stato assemblato; i plugin possono registrare, sostituire o rimuovere azioni |
 | `bot.action.approval` | filter | needs, action, key, input | Prima di decidere se un'azione debba passare dall'approvazione; restituire true forza l'approvazione, false esegue direttamente (anche le azioni destructive vengono eseguite direttamente) |
 | `bot.approval.decide` | run | approval, approved | Dopo che l'utente ha approvato o rifiutato un'approvazione BotKey |
@@ -106,6 +111,46 @@
 - Momento: quando la siteinfo di `/nomen-api` è stata assemblata
 - Punti di innesco:
   - `src/Api/Core.php`（filter）
+
+### asset.base_url
+
+- Tipo: filter
+- Parametri: base, kind, config
+- Momento: quando `Assets::url()` determina la base per un tipo di risorsa; `base` è il prefisso calcolato da `config/assets.php` e `asset.kinds` (stringa vuota = percorso relativo al sito), `config` è l'array di configurazione caricato. Restituisci non-null per sostituire la base
+- Punti di innesco:
+  - `src/Assets.php`（filter）
+
+### asset.deleted
+
+- Tipo: run
+- Parametri: kind, file, context
+- Momento: dopo che un vecchio file locale è stato effettivamente eliminato; al momento viene attivato al cambio avatar, `context` contiene user_id
+- Punti di innesco:
+  - `src/Assets.php`（run）
+
+### asset.kinds
+
+- Tipo: filter
+- Parametri: kinds
+- Momento: quando si legge la tabella dei tipi di risorse caricate; `kinds` associa tipo => prefisso predefinito del sito (predefinito avatars / develops / recovery); i plugin possono aggiungere tipi o cambiarne il prefisso
+- Punti di innesco:
+  - `src/Assets.php`（filter）
+
+### asset.stored
+
+- Tipo: run
+- Parametri: kind, file, context
+- Momento: dopo che un file caricato è stato scritto; `file` è relativo a `/assets/<kind>/` (gli allegati di recupero usano `id richiesta/nome file`), `context` contiene informazioni sulla sorgente (avatar: user_id / previous; allegati: request_id / name)
+- Punti di innesco:
+  - `src/Assets.php`（run）
+
+### asset.url
+
+- Tipo: filter
+- Parametri: url, kind, path, context
+- Momento: quando viene generato un URL di risorsa caricata (avatar, icone di app / accesso, allegati di recupero account); `url` è l'URL finale già composto, `kind` è `avatars` / `develops` / `recovery`, `path` è relativo a `/assets/<kind>/`, `context` contiene `base` (prefisso esterno, stringa vuota = relativo al sito). Restituisci non-null per sostituire l'URL finale
+- Punti di innesco:
+  - `src/Assets.php`（filter）
 
 ### bot.action
 

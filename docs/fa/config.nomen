@@ -26,7 +26,7 @@
 آن را حذف کنند (به‌روزرسانی خودکار خودش آن را بازنویسی نمی‌کند).
 
 فایل‌های پیکربندی اختیاری ({code}genders.php{/code}، {code}countries.php{/code}، {code}consent-age*.php{/code}، {code}email-policy.php{/code}،
-{code}identity-providers.php{/code}، {code}plugins.php{/code}، {code}skins.php{/code}، {code}brand.php{/code}، {code}autoupdate.php{/code}، {code}passwords.php{/code})
+{code}identity-providers.php{/code}، {code}plugins.php{/code}، {code}skins.php{/code}، {code}brand.php{/code}، {code}autoupdate.php{/code}، {code}passwords.php{/code}، {code}assets.php{/code})
 {b}در صورت نبود، از مقادیر پیش‌فرض داخلی استفاده می‌کنند{/b} بدون خطا؛ {code}config/app.php{/code} (شامل اتصال پایگاه داده) و {code}installed.php{/code} همچنان الزامی هستند.
 
 :: تغییرات محلی سایت: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 موارد ناوبری قبل از ناوبری هسته ثبت می‌شوند؛ مواردی که نامی همسان با موارد هسته دارند توسط هسته گرفته می‌شوند. برای تغییر متن / نمایان بودن یک مورد ناوبری هسته، از
 هوک {code}nav.items{/code} استفاده کنید. این فایل در ابتدای درخواست اجرا می‌شود؛ خروجی، کار سنگین یا منطقی که به وضعیت ورود وابسته است در آن نگذارید.
+
+:: دامنه خارجی برای منابع بارگذاری‌شده
+
+آواتارها، آیکون‌های برنامه و ورود و پیوست‌های بازیابی حساب به‌طور پیش‌فرض از {code}/assets/...{/code} همین سایت استفاده می‌کنند. اگر می‌خواهید مرورگرها این فایل‌ها را از دامنه دیگری بارگذاری کنند، آن را در {code}config/assets.php{/code} تنظیم کنید:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} فقط دامنه را عوض می‌کند و مسیر {code}/assets/<type>/...{/code} را نگه می‌دارد؛ {code}types{/code} کل پیشوند را برای یک نوع جایگزین می‌کند (در غیر این صورت {code}base_url{/code} استفاده می‌شود).
+Nomen فقط لینک‌های خروجی را تغییر می‌دهد؛ {b}فایل‌ها همچنان روی همین سایت می‌مانند{/b}: باید پوشه‌های متناظر زیر {code}public/assets/{/code} را خودتان آینه، پراکسی معکوس یا با آن دامنه همگام کنید، از جمله فایل‌های تازه‌بارگذاری‌شده، وگرنه 404 می‌دهند.
+برای دامنه خارجی HTTPS توصیه می‌شود: CSP پیش‌فرض {code}img-src{/code} فقط {code}https:{/code} را مجاز می‌کند؛ دامنه http پس از سوییچ به enforce توسط مرورگر مسدود می‌شود.
+آواتارهایی که از قبل لینک {code}http(s)://{/code} هستند بدون تغییر می‌مانند و از دامنه خارجی استفاده نمی‌کنند. افزونه‌ها می‌توانند URLها را با هوک‌های {code}asset.*{/code} بازنویسی کنند؛ مرجع هوک‌ها را ببینید.
 
 :: .env
 

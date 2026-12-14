@@ -13,6 +13,11 @@
 | `api.request` | filter | params | پس از ادغام پارامترهای `/nomen-api` (`$_GET` + `$_POST`) و فیلتر نوع، پیش از اعتبارسنجی format / action؛ میتوانید پارامترها را تغییر دهید یا بر اساس action جدا کنید |
 | `api.response` | filter | data | پیش از کدگذاری پاسخ عادی `/nomen-api` به JSON؛ پاسخهای خطا (`api.error`) از اینجا عبور نمیکنند |
 | `api.siteinfo` | filter | info, siprops, params | پس از مونتاژ siteinfo در `/nomen-api` |
+| `asset.base_url` | filter | base, kind, config | وقتی `Assets::url()` پایه یک نوع منبع را تعیین می‌کند؛ `base` پیشوند محاسبه‌شده از `config/assets.php` و `asset.kinds` است (رشته خالی = مسیر نسبی سایت)، `config` آرایه پیکربندی بارگذاری‌شده است. برای جایگزینی پایه مقدار غیر null برگردانید |
+| `asset.deleted` | run | kind, file, context | پس از حذف واقعی یک فایل محلی قدیمی؛ اکنون هنگام تغییر آواتار فعال می‌شود، `context` شامل user_id است |
+| `asset.kinds` | filter | kinds | هنگام خواندن جدول انواع منابع بارگذاری‌شده؛ `kinds` نوع => پیشوند پیش‌فرض سایت را نگاشت می‌کند (پیش‌فرض avatars / develops / recovery)؛ افزونه‌ها می‌توانند نوع اضافه یا پیشوند آن را تغییر دهند |
+| `asset.stored` | run | kind, file, context | پس از نوشته‌شدن فایل بارگذاری‌شده؛ `file` نسبت به `/assets/<kind>/` است (پیوست‌های بازیابی از `شناسه درخواست/نام فایل` استفاده می‌کنند)، `context` اطلاعات منبع را دارد (آواتارها user_id / previous؛ پیوست‌ها request_id / name) |
+| `asset.url` | filter | url, kind, path, context | هنگام تولید URL یک منبع بارگذاری‌شده (آواتارها، آیکون‌های برنامه / ورود، پیوست‌های بازیابی حساب)؛ `url` آدرس نهایی مونتاژشده است، `kind` یکی از `avatars` / `develops` / `recovery`، `path` نسبت به `/assets/<kind>/`، و `context` شامل `base` است (پیشوند خارجی، رشته خالی = نسبی سایت). برای جایگزینی URL نهایی مقدار غیر null برگردانید |
 | `bot.action` | filter | actions | پس از مونتاژ فهرست اقدامات BotKey این سایت؛ افزونهها میتوانند اقدام ثبت، جایگزین یا حذف کنند |
 | `bot.action.approval` | filter | needs, action, key, input | پیش از تصمیمگیری دربارهٔ نیاز یک اقدام به تأیید؛ برگرداندن true تأیید را اجباری میکند، false مستقیم اجرا میشود (اقدامات مخرب نیز مستقیم اجرا میشوند) |
 | `bot.approval.decide` | run | approval, approved | پس از تأیید یا رد یک تأییدیهٔ BotKey توسط کاربر |
@@ -106,6 +111,46 @@
 - زمان: پس از مونتاژ siteinfo در `/nomen-api`
 - محلهای فراخوانی:
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- نوع: filter
+- آرگومانها: base, kind, config
+- زمان: وقتی `Assets::url()` پایه یک نوع منبع را تعیین می‌کند؛ `base` پیشوند محاسبه‌شده از `config/assets.php` و `asset.kinds` است (رشته خالی = مسیر نسبی سایت)، `config` آرایه پیکربندی بارگذاری‌شده است. برای جایگزینی پایه مقدار غیر null برگردانید
+- محلهای فراخوانی:
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- نوع: run
+- آرگومانها: kind, file, context
+- زمان: پس از حذف واقعی یک فایل محلی قدیمی؛ اکنون هنگام تغییر آواتار فعال می‌شود، `context` شامل user_id است
+- محلهای فراخوانی:
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- نوع: filter
+- آرگومانها: kinds
+- زمان: هنگام خواندن جدول انواع منابع بارگذاری‌شده؛ `kinds` نوع => پیشوند پیش‌فرض سایت را نگاشت می‌کند (پیش‌فرض avatars / develops / recovery)؛ افزونه‌ها می‌توانند نوع اضافه یا پیشوند آن را تغییر دهند
+- محلهای فراخوانی:
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- نوع: run
+- آرگومانها: kind, file, context
+- زمان: پس از نوشته‌شدن فایل بارگذاری‌شده؛ `file` نسبت به `/assets/<kind>/` است (پیوست‌های بازیابی از `شناسه درخواست/نام فایل` استفاده می‌کنند)، `context` اطلاعات منبع را دارد (آواتارها user_id / previous؛ پیوست‌ها request_id / name)
+- محلهای فراخوانی:
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- نوع: filter
+- آرگومانها: url, kind, path, context
+- زمان: هنگام تولید URL یک منبع بارگذاری‌شده (آواتارها، آیکون‌های برنامه / ورود، پیوست‌های بازیابی حساب)؛ `url` آدرس نهایی مونتاژشده است، `kind` یکی از `avatars` / `develops` / `recovery`، `path` نسبت به `/assets/<kind>/`، و `context` شامل `base` است (پیشوند خارجی، رشته خالی = نسبی سایت). برای جایگزینی URL نهایی مقدار غیر null برگردانید
+- محلهای فراخوانی:
+  - `src/Assets.php` (filter)
 
 ### bot.action
 

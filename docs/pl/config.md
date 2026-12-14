@@ -21,7 +21,7 @@ Pliki takie jak `config/app.php` czytają najpierw `.env`, potem `installed.php`
 
 **Przy aktualizacji wyklucz `config/installed.php` i `.env`**, inaczej to jak ponowna instalacja; witryny, które zmieniły `config/autoupdate.php`, powinny też je wykluczyć (automatyczna aktualizacja sama go nie nadpisuje).
 
-Opcjonalne pliki konfiguracyjne (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`) **przy braku używają wbudowanych wartości domyślnych** bez błędu; `config/app.php` (wraz z połączeniem z bazą) i `installed.php` pozostają wymagane.
+Opcjonalne pliki konfiguracyjne (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`) **przy braku używają wbudowanych wartości domyślnych** bez błędu; `config/app.php` (wraz z połączeniem z bazą) i `installed.php` pozostają wymagane.
 
 ## Lokalne modyfikacje witryny: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 Pozycje nawigacji są rejestrowane przed nawigacją rdzenia; pozycje o tej samej nazwie co pozycje rdzenia przejmuje rdzeń. Aby zmienić tekst / widoczność pozycji nawigacji rdzenia, użyj haka `nav.items`. Ten plik działa wcześnie w żądaniu; nie umieszczaj w nim wyników, ciężkich prac ani logiki zależnej od stanu logowania.
+
+## Zewnętrzna domena dla przesłanych zasobów
+
+Awatary, ikony aplikacji i logowania oraz załączniki odzyskiwania konta domyślnie korzystają z `/assets/...` tej witryny. Aby przeglądarki ładowały te pliki z innej domeny, skonfiguruj ją w `config/assets.php`:
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` podmienia tylko domenę i zachowuje ścieżkę `/assets/<type>/...`; `types` zastępuje cały prefiks dla danego typu (w przeciwnym razie używany jest `base_url`). Nomen zmienia tylko generowane linki; **pliki nadal zostają na tej witrynie**: musisz samodzielnie skopiować, ustawić reverse proxy lub zsynchronizować odpowiednie katalogi z `public/assets/` na tę domenę, także nowe przesłane pliki, inaczej zwrócą 404. Dla zewnętrznej domeny zalecane jest HTTPS: domyślny CSP `img-src` dopuszcza tylko `https:`; domena http zostanie zablokowana przez przeglądarkę po przełączeniu na enforce. Awatary będące już linkami `http(s)://` pozostają bez zmian i nie korzystają z zewnętrznej domeny. Wtyczki mogą nadpisywać adresy URL przez hooki `asset.*`; zobacz dokumentację hooków.
 
 ## .env
 

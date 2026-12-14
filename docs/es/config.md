@@ -21,7 +21,7 @@ Archivos como `config/app.php` leen primero `.env`, luego `installed.php`, y sol
 
 **Excluye `config/installed.php` y `.env` al actualizar**; si no, es como reinstalar; los sitios que modificaron `config/autoupdate.php` deberían también excluirlo (la actualización automática no lo sobrescribe por sí sola).
 
-Archivos de configuración opcionales (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`) **usan valores predeterminados integrados si faltan** sin dar error; `config/app.php` (incluida la conexión a la base de datos) y `installed.php` siguen siendo obligatorios.
+Archivos de configuración opcionales (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`) **usan valores predeterminados integrados si faltan** sin dar error; `config/app.php` (incluida la conexión a la base de datos) y `installed.php` siguen siendo obligatorios.
 
 ## Modificaciones locales del sitio: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 Los elementos de navegación se registran antes de la navegación del núcleo; los que tienen el mismo nombre que elementos del núcleo los asume el núcleo. Para cambiar el texto / la visibilidad de un elemento de navegación del núcleo, usa el hook `nav.items`. Este archivo se ejecuta temprano en la petición; no le pongas salidas, trabajo pesado ni lógica que dependa del estado de inicio de sesión.
+
+## Dominio externo para recursos subidos
+
+Los avatares, los iconos de aplicaciones e inicio de sesión y los adjuntos de recuperación de cuentas usan por defecto `/assets/...` de este sitio. Si quieres que los navegadores carguen estos archivos desde otro dominio, configúralo en `config/assets.php`:
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` solo cambia el dominio y conserva la ruta `/assets/<type>/...`; `types` reemplaza todo el prefijo de un tipo (si no, se usa `base_url`). Nomen solo cambia los enlaces generados; **los archivos siguen en este sitio**: tendrás que replicar, hacer proxy inverso o sincronizar las carpetas correspondientes de `public/assets/` a ese dominio, incluidos los archivos nuevos, o darán 404. Se recomienda HTTPS para el dominio externo: la CSP predeterminada `img-src` solo permite `https:`; un dominio http quedará bloqueado por el navegador al pasar a enforce. Los avatares que ya son enlaces `http(s)://` se mantienen tal cual y no usan el dominio externo. Los plugins pueden reescribir las URL con los hooks `asset.*`; consulta la referencia de hooks.
 
 ## .env
 

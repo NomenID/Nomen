@@ -73,6 +73,11 @@ Hook açıklamaları `docs-internal/docmeta/hooks.json` dosyasında bulunur; bu 
 | [api.request](content.md) | filter | 1 nokta |
 | [api.response](content.md) | filter | 1 nokta |
 | [api.siteinfo](content.md) | filter | 1 nokta |
+| [asset.base_url](content.md) | filter | 1 nokta |
+| [asset.deleted](content.md) | run | 1 nokta |
+| [asset.kinds](content.md) | filter | 1 nokta |
+| [asset.stored](content.md) | run | 1 nokta |
+| [asset.url](content.md) | filter | 1 nokta |
 | [bot.action](content.md) | filter | 1 nokta |
 | [bot.action.approval](content.md) | filter | 2 nokta |
 | [bot.approval.decide](content.md) | run | 1 nokta |

@@ -12,6 +12,11 @@
 | `api.request` | filter | params | after the `/nomen-api` params (`$_GET` + `$_POST`) are merged and type-filtered, before format / action validation; can modify params or route by action |
 | `api.response` | filter | data | before a normal `/nomen-api` response is encoded to JSON; error responses (`api.error`) do not go through here |
 | `api.siteinfo` | filter | info, siprops, params | after `/nomen-api` siteinfo is assembled |
+| `asset.base_url` | filter | base, kind, config | when `Assets::url()` resolves the base for an upload kind; `base` is the prefix computed from `config/assets.php` and `asset.kinds` (empty string = site-relative path), `config` is the loaded config array. Return non-null to override the base |
+| `asset.deleted` | run | kind, file, context | after a local old file is actually deleted; currently triggered when a user changes their avatar, `context` contains user_id |
+| `asset.kinds` | filter | kinds | when reading the upload asset kind table; `kinds` maps type => default site prefix (avatars / develops / recovery by default); plugins can add kinds or change their prefix |
+| `asset.stored` | run | kind, file, context | after an uploaded file is written; `file` is relative to `/assets/<kind>/` (recovery attachments use `request id/filename`), `context` carries source info (avatars have user_id / previous; recovery attachments have request_id / name) |
+| `asset.url` | filter | url, kind, path, context | when an upload asset URL is generated (avatars, app icons / sign-in icons, account recovery attachments); `url` is the final URL already assembled, `kind` is `avatars` / `develops` / `recovery`, `path` is relative to `/assets/<kind>/`, `context` contains `base` (external prefix, empty string means site-relative). Return non-null to replace the final URL |
 | `bot.action` | filter | actions | after this site's BotKey action list is assembled; plugins can register, replace or remove actions |
 | `bot.action.approval` | filter | needs, action, key, input | before deciding whether an action needs approval; returning true forces approval, false executes directly (destructive actions are also executed directly) |
 | `bot.approval.decide` | run | approval, approved | after a user approves or rejects a BotKey approval |
@@ -105,6 +110,46 @@
 - When: after `/nomen-api` siteinfo is assembled
 - Call sites:
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- Type: filter
+- Args: base, kind, config
+- When: when `Assets::url()` resolves the base for an upload kind; `base` is the prefix computed from `config/assets.php` and `asset.kinds` (empty string = site-relative path), `config` is the loaded config array. Return non-null to override the base
+- Call sites:
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- Type: run
+- Args: kind, file, context
+- When: after a local old file is actually deleted; currently triggered when a user changes their avatar, `context` contains user_id
+- Call sites:
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- Type: filter
+- Args: kinds
+- When: when reading the upload asset kind table; `kinds` maps type => default site prefix (avatars / develops / recovery by default); plugins can add kinds or change their prefix
+- Call sites:
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- Type: run
+- Args: kind, file, context
+- When: after an uploaded file is written; `file` is relative to `/assets/<kind>/` (recovery attachments use `request id/filename`), `context` carries source info (avatars have user_id / previous; recovery attachments have request_id / name)
+- Call sites:
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- Type: filter
+- Args: url, kind, path, context
+- When: when an upload asset URL is generated (avatars, app icons / sign-in icons, account recovery attachments); `url` is the final URL already assembled, `kind` is `avatars` / `develops` / `recovery`, `path` is relative to `/assets/<kind>/`, `context` contains `base` (external prefix, empty string means site-relative). Return non-null to replace the final URL
+- Call sites:
+  - `src/Assets.php` (filter)
 
 ### bot.action
 
