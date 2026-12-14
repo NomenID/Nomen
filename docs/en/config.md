@@ -21,7 +21,7 @@ Files like `config/app.php` read `.env` first, then `installed.php`, and only fa
 
 **Exclude `config/installed.php` and `.env` on upgrade**, otherwise it's a reinstall; sites that modified `config/autoupdate.php` should also exclude it (auto-update itself doesn't overwrite it).
 
-Optional config files (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`) use built-in defaults **when missing** without erroring; `config/app.php` (including the database connection) and `installed.php` are still required.
+Optional config files (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`) use built-in defaults **when missing** without erroring; `config/app.php` (including the database connection) and `installed.php` are still required.
 
 ## Site-local modifications: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 Navigation items are registered before the core navigation; ones with the same name as core items are taken over by the core. To change a core nav item's label / visibility, use the `nav.items` hook. This file runs early in the request; don't put output, heavy work or sign-in-dependent logic in it.
+
+## External upload asset domain
+
+Avatars, app and sign-in icons, and account recovery attachments use this site's `/assets/...` by default. To have browsers load these files from another domain, configure it in `config/assets.php`:
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` only replaces the domain and keeps the `/assets/<type>/...` path; `types` replaces the whole prefix for one type (otherwise `base_url` is used). Nomen only changes the output links; **the files still stay on this site**: mirror, reverse-proxy or sync the matching folders under `public/assets/` to that domain yourself, including newly uploaded files, or they will 404. HTTPS is recommended for the external domain: the default CSP `img-src` only allows `https:`, so an http domain is blocked by browsers once switched to enforce. Avatar values that are already `http(s)://` links are kept as-is and do not use the external domain. Plugins can override URLs with the `asset.*` hooks; see the hook reference.
 
 ## .env
 

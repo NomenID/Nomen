@@ -26,7 +26,7 @@ Yönetim panelindeki «Ayarlar» sayfasında değiştirilenler veritabanındaki 
 onu hariç tutmalıdır (otomatik güncelleme onu kendisi üzerine yazmaz).
 
 İsteğe bağlı yapılandırma dosyaları ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}yokken yerleşik varsayılan değerleri kullanır{/b} ve hata vermez; {code}config/app.php{/code} (veritabanı bağlantısı dahil) ve {code}installed.php{/code} yine de zorunludur.
 
 :: Siteye özel değişiklikler: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Gezinme öğeleri çekirdek gezinmesinden önce kaydedilir; çekirdek öğeleriyle aynı ada sahip olanları çekirdek devralır. Çekirdek gezinme öğesinin metnini / görünürlüğünü değiştirmek için
 {code}nav.items{/code} kancasını kullanın. Bu dosya isteğin erken aşamasında çalışır; içine çıktı, ağır iş veya oturum durumuna bağlı mantık koymayın.
+
+:: Yüklenen varlıklar için harici alan adı
+
+Avatar, uygulama ve oturum açma simgeleri ve hesap kurtarma ekleri varsayılan olarak bu sitenin {code}/assets/...{/code} yolunu kullanır. Tarayıcıların bu dosyaları başka bir alan adından yüklemesini istiyorsanız {code}config/assets.php{/code} içinde yapılandırın:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} yalnızca alan adını değiştirir ve {code}/assets/<type>/...{/code} yolunu korur; {code}types{/code} tek bir tür için tüm öneki değiştirir (aksi halde {code}base_url{/code} kullanılır).
+Nomen yalnızca üretilen bağlantıları değiştirir; {b}dosyalar yine bu sitede kalır{/b}: {code}public/assets/{/code} altındaki ilgili klasörleri kendiniz o alan adına aynalamanız, ters vekil yapmanız veya eşitlemeniz gerekir; yeni yüklemeler dahil, aksi halde 404 döner.
+Harici alan adı için HTTPS önerilir: varsayılan CSP {code}img-src{/code} yalnızca {code}https:{/code} izin verir; enforce moduna geçildiğinde http alan adı tarayıcıda engellenir.
+Zaten {code}http(s)://{/code} bağlantısı olan avatar olduğu gibi kalır ve harici alan adını kullanmaz. Eklentiler URL'leri {code}asset.*{/code} kancalarıyla değiştirebilir; kanca başvurusuna bakın.
 
 :: .env
 

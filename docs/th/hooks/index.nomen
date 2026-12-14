@@ -74,6 +74,11 @@
 | [api.request](content.md) | filter | 1 จุด |
 | [api.response](content.md) | filter | 1 จุด |
 | [api.siteinfo](content.md) | filter | 1 จุด |
+| [asset.base_url](content.md) | filter | 1 จุด |
+| [asset.deleted](content.md) | run | 1 จุด |
+| [asset.kinds](content.md) | filter | 1 จุด |
+| [asset.stored](content.md) | run | 1 จุด |
+| [asset.url](content.md) | filter | 1 จุด |
 | [bot.action](content.md) | filter | 1 จุด |
 | [bot.action.approval](content.md) | filter | 2 จุด |
 | [bot.approval.decide](content.md) | run | 1 จุด |

@@ -73,6 +73,11 @@
 | [api.request](content.md) | filter | نقطة واحدة |
 | [api.response](content.md) | filter | نقطة واحدة |
 | [api.siteinfo](content.md) | filter | نقطة واحدة |
+| [asset.base_url](content.md) | filter | نقطة واحدة |
+| [asset.deleted](content.md) | run | نقطة واحدة |
+| [asset.kinds](content.md) | filter | نقطة واحدة |
+| [asset.stored](content.md) | run | نقطة واحدة |
+| [asset.url](content.md) | filter | نقطة واحدة |
 | [bot.action](content.md) | filter | نقطة واحدة |
 | [bot.action.approval](content.md) | filter | نقطتان |
 | [bot.approval.decide](content.md) | run | نقطة واحدة |

@@ -12,6 +12,11 @@
 | `api.request` | filter | params | `/nomen-api`-এর প্যারামিটার (`$_GET` + `$_POST`) মার্জ ও টাইপ ফিল্টারের পর, format / action যাচাইয়ের আগে; প্যারামিটার বদলানো যায় বা অ্যাকশন অনুযায়ী আলাদা করা যায় |
 | `api.response` | filter | data | `/nomen-api`-এর স্বাভাবিক রেসপন্স JSON-এ এনকোড করার আগে; ত্রুটির রেসপন্স (`api.error`) এখানে আসে না |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api`-এর siteinfo একত্র হওয়ার পর |
+| `asset.base_url` | filter | base, kind, config | যখন `Assets::url()` একটি রিসোর্স প্রকারের বেস নির্ধারণ করে; `base` হলো `config/assets.php` ও `asset.kinds` থেকে হিসাব করা প্রিফিক্স (খালি স্ট্রিং = সাইট-সাপেক্ষ পথ), `config` হলো লোড করা কনফিগ অ্যারে। বেস ওভাররাইড করতে non-null ফেরত দিন |
+| `asset.deleted` | run | kind, file, context | স্থানীয় পুরোনো ফাইল সত্যিই ডিলিট হওয়ার পরে; বর্তমানে অ্যাভাটার বদলানোর সময় ট্রিগার হয়, `context`-এ user_id থাকে |
+| `asset.kinds` | filter | kinds | আপলোড করা রিসোর্স প্রকারের তালিকা পড়ার সময়; `kinds` প্রকার => সাইটের ডিফল্ট প্রিফিক্স ম্যাপ করে (ডিফল্ট avatars / develops / recovery); প্লাগইন প্রকার যোগ বা প্রিফিক্স পরিবর্তন করতে পারে |
+| `asset.stored` | run | kind, file, context | আপলোড করা ফাইল লেখার পরে; `file` `/assets/<kind>/`-এর সাপেক্ষে (পুনরুদ্ধার সংযুক্তি `অনুরোধ আইডি/ফাইলের নাম` ব্যবহার করে), `context`-এ উৎস তথ্য থাকে (অ্যাভাটারে user_id / previous; সংযুক্তিতে request_id / name) |
+| `asset.url` | filter | url, kind, path, context | আপলোড করা রিসোর্সের URL তৈরি করার সময় (অ্যাভাটার, অ্যাপ / সাইন-ইন আইকন, অ্যাকাউন্ট পুনরুদ্ধারের সংযুক্তি); `url` হলো জোড়া দেওয়া চূড়ান্ত ঠিকানা, `kind` হলো `avatars` / `develops` / `recovery`, `path` হলো `/assets/<kind>/`-এর সাপেক্ষ পথ, `context`-এ `base` (বাহ্যিক প্রিফিক্স, খালি স্ট্রিং = সাইট-সাপেক্ষ) থাকে। চূড়ান্ত URL প্রতিস্থাপন করতে non-null ফেরত দিন |
 | `bot.action` | filter | actions | এই সাইটের BotKey অ্যাকশন তালিকা একত্র হওয়ার পর; প্লাগইন অ্যাকশন নিবন্ধন, প্রতিস্থাপন বা সরাতে পারে |
 | `bot.action.approval` | filter | needs, action, key, input | কোনো অ্যাকশনের অনুমোদন প্রয়োজন কি না তা ঠিক করার আগে; true ফেরত দিলে অনুমোদন বাধ্যতামূলক, false দিলে সরাসরি চলে (destructive অ্যাকশনও সরাসরি চলে) |
 | `bot.approval.decide` | run | approval, approved | ব্যবহারকারী কোনো BotKey অনুমোদনের অনুরোধ গ্রহণ বা প্রত্যাখ্যান করার পর |
@@ -105,6 +110,46 @@
 - সময়: `/nomen-api`-এর siteinfo একত্র হওয়ার পর
 - ট্রিগার পয়েন্ট:
   - `src/Api/Core.php`（filter）
+
+### asset.base_url
+
+- ধরন: filter
+- প্যারামিটার: base, kind, config
+- সময়: যখন `Assets::url()` একটি রিসোর্স প্রকারের বেস নির্ধারণ করে; `base` হলো `config/assets.php` ও `asset.kinds` থেকে হিসাব করা প্রিফিক্স (খালি স্ট্রিং = সাইট-সাপেক্ষ পথ), `config` হলো লোড করা কনফিগ অ্যারে। বেস ওভাররাইড করতে non-null ফেরত দিন
+- ট্রিগার পয়েন্ট:
+  - `src/Assets.php`（filter）
+
+### asset.deleted
+
+- ধরন: run
+- প্যারামিটার: kind, file, context
+- সময়: স্থানীয় পুরোনো ফাইল সত্যিই ডিলিট হওয়ার পরে; বর্তমানে অ্যাভাটার বদলানোর সময় ট্রিগার হয়, `context`-এ user_id থাকে
+- ট্রিগার পয়েন্ট:
+  - `src/Assets.php`（run）
+
+### asset.kinds
+
+- ধরন: filter
+- প্যারামিটার: kinds
+- সময়: আপলোড করা রিসোর্স প্রকারের তালিকা পড়ার সময়; `kinds` প্রকার => সাইটের ডিফল্ট প্রিফিক্স ম্যাপ করে (ডিফল্ট avatars / develops / recovery); প্লাগইন প্রকার যোগ বা প্রিফিক্স পরিবর্তন করতে পারে
+- ট্রিগার পয়েন্ট:
+  - `src/Assets.php`（filter）
+
+### asset.stored
+
+- ধরন: run
+- প্যারামিটার: kind, file, context
+- সময়: আপলোড করা ফাইল লেখার পরে; `file` `/assets/<kind>/`-এর সাপেক্ষে (পুনরুদ্ধার সংযুক্তি `অনুরোধ আইডি/ফাইলের নাম` ব্যবহার করে), `context`-এ উৎস তথ্য থাকে (অ্যাভাটারে user_id / previous; সংযুক্তিতে request_id / name)
+- ট্রিগার পয়েন্ট:
+  - `src/Assets.php`（run）
+
+### asset.url
+
+- ধরন: filter
+- প্যারামিটার: url, kind, path, context
+- সময়: আপলোড করা রিসোর্সের URL তৈরি করার সময় (অ্যাভাটার, অ্যাপ / সাইন-ইন আইকন, অ্যাকাউন্ট পুনরুদ্ধারের সংযুক্তি); `url` হলো জোড়া দেওয়া চূড়ান্ত ঠিকানা, `kind` হলো `avatars` / `develops` / `recovery`, `path` হলো `/assets/<kind>/`-এর সাপেক্ষ পথ, `context`-এ `base` (বাহ্যিক প্রিফিক্স, খালি স্ট্রিং = সাইট-সাপেক্ষ) থাকে। চূড়ান্ত URL প্রতিস্থাপন করতে non-null ফেরত দিন
+- ট্রিগার পয়েন্ট:
+  - `src/Assets.php`（filter）
 
 ### bot.action
 

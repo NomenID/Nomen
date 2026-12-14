@@ -74,6 +74,11 @@ Mô tả của các hook được viết trong `docs-internal/docmeta/hooks.json
 | [api.request](content.md) | filter | 1 vị trí |
 | [api.response](content.md) | filter | 1 vị trí |
 | [api.siteinfo](content.md) | filter | 1 vị trí |
+| [asset.base_url](content.md) | filter | 1 vị trí |
+| [asset.deleted](content.md) | run | 1 vị trí |
+| [asset.kinds](content.md) | filter | 1 vị trí |
+| [asset.stored](content.md) | run | 1 vị trí |
+| [asset.url](content.md) | filter | 1 vị trí |
 | [bot.action](content.md) | filter | 1 vị trí |
 | [bot.action.approval](content.md) | filter | 2 vị trí |
 | [bot.approval.decide](content.md) | run | 1 vị trí |

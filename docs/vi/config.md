@@ -21,7 +21,7 @@ Các tệp như `config/app.php` đọc `.env` trước, rồi đến `installed
 
 **Khi nâng cấp hãy loại trừ `config/installed.php` và `.env`**, nếu không thì chẳng khác gì cài lại; các trang đã sửa `config/autoupdate.php` cũng nên loại trừ tệp đó (cập nhật tự động không tự ghi đè nó).
 
-Các tệp cấu hình tùy chọn (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`) **khi không có sẽ dùng giá trị mặc định tích hợp** mà không báo lỗi; `config/app.php` (bao gồm kết nối cơ sở dữ liệu) và `installed.php` vẫn bắt buộc.
+Các tệp cấu hình tùy chọn (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`) **khi không có sẽ dùng giá trị mặc định tích hợp** mà không báo lỗi; `config/app.php` (bao gồm kết nối cơ sở dữ liệu) và `installed.php` vẫn bắt buộc.
 
 ## Thay đổi cục bộ của trang: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 Mục điều hướng được đăng ký trước điều hướng lõi; mục trùng tên với mục của lõi sẽ bị lõi tiếp quản. Để đổi văn bản / độ hiển thị của mục điều hướng lõi, hãy dùng hook `nav.items`. Tệp này chạy sớm trong yêu cầu; đừng đặt output, việc nặng hay logic phụ thuộc trạng thái đăng nhập vào đó.
+
+## Tên miền ngoài cho tài nguyên tải lên
+
+Ảnh đại diện, biểu tượng ứng dụng và đăng nhập, tệp đính kèm khôi phục tài khoản mặc định dùng `/assets/...` của trang này. Nếu muốn trình duyệt tải các tệp này từ tên miền khác, hãy cấu hình trong `config/assets.php`:
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` chỉ thay tên miền và giữ đường dẫn `/assets/<type>/...`; `types` thay toàn bộ tiền tố cho một loại (nếu không sẽ dùng `base_url`). Nomen chỉ thay đổi các liên kết xuất ra; **các tệp vẫn nằm trên trang này**: bạn phải tự sao chép, đặt reverse proxy hoặc đồng bộ các thư mục tương ứng trong `public/assets/` lên tên miền đó, kể cả tệp mới tải lên, nếu không sẽ 404. Nên dùng HTTPS cho tên miền ngoài: CSP mặc định `img-src` chỉ cho phép `https:`; tên miền http sẽ bị trình duyệt chặn khi chuyển sang enforce. Ảnh đại diện đã là liên kết `http(s)://` được giữ nguyên và không dùng tên miền ngoài. Plugin có thể ghi đè URL bằng các hook `asset.*`; xem tài liệu hook.
 
 ## .env
 

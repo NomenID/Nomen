@@ -26,7 +26,7 @@
 його виключити (автооновлення саме його не перезаписує).
 
 Необов'язкові файли конфігурації ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}за відсутності використовують вбудовані значення за замовчуванням{/b} без помилок; {code}config/app.php{/code} (включно з підключенням до бази даних) і {code}installed.php{/code} залишаються обов'язковими.
 
 :: Локальні зміни сайту: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Елементи навігації реєструються до навігації ядра; елементи з тими самими іменами, що й у ядра, забирає ядро. Щоб змінити текст / видимість елемента навігації ядра, використовуйте
 хук {code}nav.items{/code}. Цей файл виконується на ранньому етапі запиту; не кладіть у нього вивід, важку роботу чи логіку, що залежить від стану входу.
+
+:: Зовнішній домен для завантажених ресурсів
+
+Аватари, значки застосунків і входу та вкладення відновлення облікового запису за замовчуванням використовують {code}/assets/...{/code} цього сайту. Щоб браузери завантажували ці файли з іншого домену, налаштуйте його в {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} замінює лише домен і зберігає шлях {code}/assets/<type>/...{/code}; {code}types{/code} замінює весь префікс для одного типу (інакше використовується {code}base_url{/code}).
+Nomen змінює лише виведені посилання; {b}файли й далі залишаються на цьому сайті{/b}: потрібно самостійно дзеркалити, проксіювати або синхронізувати відповідні каталоги в {code}public/assets/{/code} на цей домен, включно з новими завантаженнями, інакше буде 404.
+Для зовнішнього домену рекомендовано HTTPS: стандартний CSP {code}img-src{/code} дозволяє лише {code}https:{/code}; http-домен буде заблоковано браузером після перемикання на enforce.
+Аватари, які вже є посиланнями {code}http(s)://{/code}, залишаються без змін і не використовують зовнішній домен. Плагіни можуть перевизначати URL через хуки {code}asset.*{/code}; див. довідник хуків.
 
 :: .env
 

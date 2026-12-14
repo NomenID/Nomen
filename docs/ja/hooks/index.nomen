@@ -74,6 +74,11 @@
 | [api.request](content.md) | filter | 1 箇所 |
 | [api.response](content.md) | filter | 1 箇所 |
 | [api.siteinfo](content.md) | filter | 1 箇所 |
+| [asset.base_url](content.md) | filter | 1 箇所 |
+| [asset.deleted](content.md) | run | 1 箇所 |
+| [asset.kinds](content.md) | filter | 1 箇所 |
+| [asset.stored](content.md) | run | 1 箇所 |
+| [asset.url](content.md) | filter | 1 箇所 |
 | [bot.action](content.md) | filter | 1 箇所 |
 | [bot.action.approval](content.md) | filter | 2 箇所 |
 | [bot.approval.decide](content.md) | run | 1 箇所 |

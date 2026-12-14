@@ -74,6 +74,11 @@ Hook descriptions live in `docs-internal/docmeta/hooks.json`; this page is gener
 | [api.request](content.md) | filter | 1 site |
 | [api.response](content.md) | filter | 1 site |
 | [api.siteinfo](content.md) | filter | 1 site |
+| [asset.base_url](content.md) | filter | 1 site |
+| [asset.deleted](content.md) | run | 1 site |
+| [asset.kinds](content.md) | filter | 1 site |
+| [asset.stored](content.md) | run | 1 site |
+| [asset.url](content.md) | filter | 1 site |
 | [bot.action](content.md) | filter | 1 site |
 | [bot.action.approval](content.md) | filter | 2 sites |
 | [bot.approval.decide](content.md) | run | 1 site |

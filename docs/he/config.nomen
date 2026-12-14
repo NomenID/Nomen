@@ -26,7 +26,7 @@
 גם להחריג אותו (העדכון האוטומטי לא דורס אותו בעצמו).
 
 קבצי הגדרות אופציונליים ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}בהיעדרם משתמשים בערכי ברירת מחדל מובנים{/b} בלי שגיאה; {code}config/app.php{/code} (כולל חיבור בסיס הנתונים) ו-{code}installed.php{/code} עדיין חובה.
 
 :: שינויים מקומיים של האתר: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 פריטי הניווט נרשמים לפני ניווט הליבה; פריטים בעלי שם זהה לפריטי הליבה נקלטים על ידי הליבה. כדי לשנות את הטקסט / הנראות של פריט ניווט של הליבה, השתמשו
 בהוק {code}nav.items{/code}. הקובץ הזה רץ בשלב מוקדם של הבקשה; אל תשימו בו פלט, עבודה כבדה או לוגיקה שתלויה במצב ההתחברות.
+
+:: דומיין חיצוני למשאבים שהועלו
+
+אווטרים, סמלי אפליקציות וכניסה וקבצים מצורפים של שחזור חשבון משתמשים כברירת מחדל ב-{code}/assets/...{/code} של אתר זה. כדי שדפדפנים יטענו קבצים אלה מדומיין אחר, הגדרו אותו ב-{code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} מחליף רק את הדומיין ושומר על הנתיב {code}/assets/<type>/...{/code}; {code}types{/code} מחליף את כל הקידומת עבור סוג אחד (אחרת משתמשים ב-{code}base_url{/code}).
+Nomen משנה רק את הקישורים שמופקים; {b}הקבצים נשארים באתר זה{/b}: עליכם לשקף, להעביר ב-reverse proxy או לסנכרן את התיקיות המתאימות תחת {code}public/assets/{/code} לדומיין הזה, כולל העלאות חדשות, אחרת יופיע 404.
+מומלץ HTTPS לדומיין החיצוני: ה-CSP המוגדר כברירת מחדל {code}img-src{/code} מתיר רק {code}https:{/code}; דומיין http ייחסם על ידי הדפדפן לאחר מעבר ל-enforce.
+אווטרים שכבר הם קישורי {code}http(s)://{/code} נשמרים כפי שהם ואינם משתמשים בדומיין החיצוני. תוספים יכולים לעקוף כתובות URL באמצעות ההוקים {code}asset.*{/code}; ראו את מדריך ההוקים.
 
 :: .env
 

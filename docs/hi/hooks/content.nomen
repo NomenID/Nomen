@@ -13,6 +13,11 @@
 | `api.request` | filter | params | `/nomen-api` के पैरामीटर (`$_GET` + `$_POST`) मर्ज होने और प्रकार फ़िल्टर होने के बाद, format / action सत्यापन से पहले; पैरामीटर बदले जा सकते हैं या action के अनुसार रूट किए जा सकते हैं |
 | `api.response` | filter | data | `/nomen-api` की सामान्य प्रतिक्रिया को JSON में एन्कोड करने से पहले; त्रुटि प्रतिक्रिया (`api.error`) यहाँ से नहीं गुजरती |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` की siteinfo तैयार होने के बाद |
+| `asset.base_url` | filter | base, kind, config | जब `Assets::url()` किसी अपलोड प्रकार का आधार तय करता है; `base` वह प्रीफ़िक्स है जो `config/assets.php` और `asset.kinds` से निकलता है (खाली स्ट्रिंग = साइट-सापेक्ष पथ), `config` लोड किया गया कॉन्फ़िग ऐरे है। आधार बदलने के लिए non-null लौटाएँ |
+| `asset.deleted` | run | kind, file, context | स्थानीय पुरानी फ़ाइल वास्तव में हटने के बाद; अभी अवतार बदलने पर सक्रिय होता है, `context` में user_id होता है |
+| `asset.kinds` | filter | kinds | अपलोड संसाधन प्रकारों की तालिका पढ़ते समय; `kinds` प्रकार => साइट का डिफ़ॉल्ट प्रीफ़िक्स मैप करता है (डिफ़ॉल्ट avatars / develops / recovery); प्लगइन प्रकार जोड़ सकते हैं या उनका प्रीफ़िक्स बदल सकते हैं |
+| `asset.stored` | run | kind, file, context | अपलोड की गई फ़ाइल लिखे जाने के बाद; `file` `/assets/<kind>/` के सापेक्ष है (पुनर्प्राप्ति अटैचमेंट `अनुरोध आईडी/फ़ाइल नाम` रूप में), `context` में स्रोत जानकारी होती है (अवतार में user_id / previous; अटैचमेंट में request_id / name) |
+| `asset.url` | filter | url, kind, path, context | अपलोड संसाधन का URL बनते समय (अवतार, ऐप / साइन-इन आइकन, खाता पुनर्प्राप्ति अटैचमेंट); `url` पहले से जोड़ा गया अंतिम पता है, `kind` `avatars` / `develops` / `recovery` में से एक है, `path` `/assets/<kind>/` के सापेक्ष है, `context` में `base` है (बाहरी प्रीफ़िक्स, खाली स्ट्रिंग = साइट-सापेक्ष)। अंतिम URL बदलने के लिए non-null लौटाएँ |
 | `bot.action` | filter | actions | इस साइट के BotKey की क्रिया सूची तैयार होने के बाद; प्लगइन क्रियाएँ पंजीकृत, प्रतिस्थापित या हटा सकते हैं |
 | `bot.action.approval` | filter | needs, action, key, input | यह तय करने से पहले कि किसी क्रिया को अनुमोदन से गुज़ारना है या नहीं; true लौटाने पर अनुमोदन अनिवार्य होता है, false पर सीधे निष्पादित किया जाता है (destructive क्रियाएँ भी सीधे निष्पादित होंगी) |
 | `bot.approval.decide` | run | approval, approved | उपयोगकर्ता द्वारा BotKey अनुमोदन स्वीकृत या अस्वीकृत करने के बाद |
@@ -106,6 +111,46 @@
 - समय: `/nomen-api` की siteinfo तैयार होने के बाद
 - ट्रिगर पॉइंट:
   - `src/Api/Core.php`（filter）
+
+### asset.base_url
+
+- प्रकार: filter
+- पैरामीटर: base, kind, config
+- समय: जब `Assets::url()` किसी अपलोड प्रकार का आधार तय करता है; `base` वह प्रीफ़िक्स है जो `config/assets.php` और `asset.kinds` से निकलता है (खाली स्ट्रिंग = साइट-सापेक्ष पथ), `config` लोड किया गया कॉन्फ़िग ऐरे है। आधार बदलने के लिए non-null लौटाएँ
+- ट्रिगर पॉइंट:
+  - `src/Assets.php`（filter）
+
+### asset.deleted
+
+- प्रकार: run
+- पैरामीटर: kind, file, context
+- समय: स्थानीय पुरानी फ़ाइल वास्तव में हटने के बाद; अभी अवतार बदलने पर सक्रिय होता है, `context` में user_id होता है
+- ट्रिगर पॉइंट:
+  - `src/Assets.php`（run）
+
+### asset.kinds
+
+- प्रकार: filter
+- पैरामीटर: kinds
+- समय: अपलोड संसाधन प्रकारों की तालिका पढ़ते समय; `kinds` प्रकार => साइट का डिफ़ॉल्ट प्रीफ़िक्स मैप करता है (डिफ़ॉल्ट avatars / develops / recovery); प्लगइन प्रकार जोड़ सकते हैं या उनका प्रीफ़िक्स बदल सकते हैं
+- ट्रिगर पॉइंट:
+  - `src/Assets.php`（filter）
+
+### asset.stored
+
+- प्रकार: run
+- पैरामीटर: kind, file, context
+- समय: अपलोड की गई फ़ाइल लिखे जाने के बाद; `file` `/assets/<kind>/` के सापेक्ष है (पुनर्प्राप्ति अटैचमेंट `अनुरोध आईडी/फ़ाइल नाम` रूप में), `context` में स्रोत जानकारी होती है (अवतार में user_id / previous; अटैचमेंट में request_id / name)
+- ट्रिगर पॉइंट:
+  - `src/Assets.php`（run）
+
+### asset.url
+
+- प्रकार: filter
+- पैरामीटर: url, kind, path, context
+- समय: अपलोड संसाधन का URL बनते समय (अवतार, ऐप / साइन-इन आइकन, खाता पुनर्प्राप्ति अटैचमेंट); `url` पहले से जोड़ा गया अंतिम पता है, `kind` `avatars` / `develops` / `recovery` में से एक है, `path` `/assets/<kind>/` के सापेक्ष है, `context` में `base` है (बाहरी प्रीफ़िक्स, खाली स्ट्रिंग = साइट-सापेक्ष)। अंतिम URL बदलने के लिए non-null लौटाएँ
+- ट्रिगर पॉइंट:
+  - `src/Assets.php`（filter）
 
 ### bot.action
 

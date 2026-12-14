@@ -74,6 +74,11 @@ As descrições dos hooks ficam em `docs-internal/docmeta/hooks.json`; esta pág
 | [api.request](content.md) | filter | 1 ponto |
 | [api.response](content.md) | filter | 1 ponto |
 | [api.siteinfo](content.md) | filter | 1 ponto |
+| [asset.base_url](content.md) | filter | 1 ponto |
+| [asset.deleted](content.md) | run | 1 ponto |
+| [asset.kinds](content.md) | filter | 1 ponto |
+| [asset.stored](content.md) | run | 1 ponto |
+| [asset.url](content.md) | filter | 1 ponto |
 | [bot.action](content.md) | filter | 1 ponto |
 | [bot.action.approval](content.md) | filter | 2 pontos |
 | [bot.approval.decide](content.md) | run | 1 ponto |

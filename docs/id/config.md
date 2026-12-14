@@ -21,7 +21,7 @@ Berkas seperti `config/app.php` membaca `.env` lebih dulu, lalu `installed.php`,
 
 **Kecualikan `config/installed.php` dan `.env` saat peningkatan**, kalau tidak sama dengan instal ulang; situs yang mengubah `config/autoupdate.php` sebaiknya juga mengecualikannya (pembaruan otomatis tidak menimpa berkas itu sendiri).
 
-Berkas konfigurasi opsional (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`) **saat tidak ada memakai nilai bawaan bawaan** tanpa error; `config/app.php` (termasuk koneksi basis data) dan `installed.php` tetap wajib.
+Berkas konfigurasi opsional (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`) **saat tidak ada memakai nilai bawaan bawaan** tanpa error; `config/app.php` (termasuk koneksi basis data) dan `installed.php` tetap wajib.
 
 ## Modifikasi lokal situs: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 Item navigasi didaftarkan sebelum navigasi inti; item yang namanya sama dengan item inti diambil alih inti. Untuk mengubah teks / visibilitas item navigasi inti, gunakan hook `nav.items`. Berkas ini berjalan di awal permintaan; jangan taruh output, kerja berat, atau logika yang bergantung pada status masuk di dalamnya.
+
+## Domain eksternal untuk aset unggahan
+
+Avatar, ikon aplikasi dan masuk, serta lampiran pemulihan akun secara bawaan memakai `/assets/...` situs ini. Jika ingin browser memuat berkas tersebut dari domain lain, atur di `config/assets.php`:
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` hanya mengganti domain dan mempertahankan jalur `/assets/<type>/...`; `types` mengganti seluruh awalan untuk satu jenis (jika tidak, `base_url` dipakai). Nomen hanya mengubah tautan yang dihasilkan; **berkas tetap berada di situs ini**: Anda harus menyalin (mirror), reverse-proxy, atau menyinkronkan folder terkait di bawah `public/assets/` ke domain itu, termasuk unggahan baru, jika tidak akan 404. HTTPS disarankan untuk domain eksternal: CSP bawaan `img-src` hanya mengizinkan `https:`; domain http akan diblokir browser setelah beralih ke enforce. Avatar yang sudah berupa tautan `http(s)://` dibiarkan apa adanya dan tidak memakai domain eksternal. Plugin dapat menimpa URL lewat hook `asset.*`; lihat referensi hook.
 
 ## .env
 

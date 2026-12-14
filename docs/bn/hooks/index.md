@@ -73,6 +73,11 @@
 | [api.request](content.md) | filter | 1টি স্থান |
 | [api.response](content.md) | filter | 1টি স্থান |
 | [api.siteinfo](content.md) | filter | 1টি স্থান |
+| [asset.base_url](content.md) | filter | 1টি স্থান |
+| [asset.deleted](content.md) | run | 1টি স্থান |
+| [asset.kinds](content.md) | filter | 1টি স্থান |
+| [asset.stored](content.md) | run | 1টি স্থান |
+| [asset.url](content.md) | filter | 1টি স্থান |
 | [bot.action](content.md) | filter | 1টি স্থান |
 | [bot.action.approval](content.md) | filter | 2টি স্থান |
 | [bot.approval.decide](content.md) | run | 1টি স্থান |

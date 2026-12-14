@@ -21,7 +21,7 @@
 
 **升級時排除 `config/installed.php` 和 `.env`**，否則等於重新裝一遍；改過 `config/autoupdate.php` 的站點也 把它排除（自動更新本身不會覆蓋它）。
 
-可選設定檔（`genders.php`、`countries.php`、`consent-age*.php`、`email-policy.php`、 `identity-providers.php`、`plugins.php`、`skins.php`、`brand.php`、`autoupdate.php`、`passwords.php`） **不在時用內建預設值**，不會報錯；`config/app.php`（含資料庫連線）和 `installed.php` 仍是必需的。
+可選設定檔（`genders.php`、`countries.php`、`consent-age*.php`、`email-policy.php`、 `identity-providers.php`、`plugins.php`、`skins.php`、`brand.php`、`autoupdate.php`、`passwords.php`、`assets.php`） **不在時用內建預設值**，不會報錯；`config/app.php`（含資料庫連線）和 `installed.php` 仍是必需的。
 
 ## 站點本地修改：`config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 導覽項目在核心導覽之前登記，和核心同名的會被核心接管；要改核心導覽項目的文案 / 可見性，用 `nav.items` 鉤子。這個檔案在請求早期執行，別在裡面放輸出、重活或依賴登入態的邏輯。
+
+## 上傳資源外域
+
+頭像、應用與登入圖示、帳號復原附件預設走本站的 `/assets/...`。如果想讓瀏覽器從另一個網域取這些檔案，在 `config/assets.php` 裡設定外域：
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` 只換網域，保留 `/assets/<類型>/...` 路徑；`types` 按類型整段替換前綴（不寫就用 `base_url`）。 Nomen 只改輸出的連結，**檔案仍然保存在本站**：需要你自己把 `public/assets/` 下對應的目錄鏡像、反向代理或同步到那個網域，新上傳的檔案也一樣，否則會 404。 建議外域用 HTTPS：預設 CSP 的 `img-src` 只放行 `https:`，切到 enforce 後 http 外域會被瀏覽器攔下。 頭像裡已經是 `http(s)://` 的外鏈原樣保留，不套外域。外掛可以用 `asset.*` 鉤子改寫，詳見鉤子參考。
 
 ## .env
 

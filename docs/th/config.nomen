@@ -26,7 +26,7 @@
 แยกมันออกด้วย (การอัปเดตอัตโนมัติไม่เขียนทับไฟล์นั้นเอง)
 
 ไฟล์กำหนดค่าแบบไม่บังคับ ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}ถ้าไม่มีจะใช้ค่าเริ่มต้นในตัว{/b} โดยไม่ขึ้นข้อผิดพลาด; {code}config/app.php{/code} (รวมถึงการเชื่อมต่อฐานข้อมูล) และ {code}installed.php{/code} ยังคงจำเป็น
 
 :: การแก้ไขเฉพาะเว็บไซต์: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 รายการนำทางจะถูกลงทะเบียนก่อนการนำทางของแกนกลาง; รายการที่ชื่อเหมือนกับของแกนกลางจะถูกแกนกลางรับช่วงต่อ ในการเปลี่ยนข้อความ / การมองเห็นของรายการนำทางของแกนกลาง ให้ใช้
 ฮุค {code}nav.items{/code} ไฟล์นี้ทำงานตั้งแต่ช่วงต้นของคำขอ; อย่าใส่เอาต์พุต งานหนัก หรือลอจิกที่ขึ้นกับสถานะการเข้าสู่ระบบลงไป
+
+:: โดเมนภายนอกสำหรับทรัพยากรที่อัปโหลด
+
+อวาตาร์ ไอคอนแอปและไอคอนลงชื่อเข้าใช้ และไฟล์แนบการกู้คืนบัญชีใช้ {code}/assets/...{/code} ของไซต์นี้โดยค่าเริ่มต้น หากต้องการให้เบราว์เซอร์โหลดไฟล์เหล่านี้จากโดเมนอื่น ให้กำหนดใน {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} เปลี่ยนเฉพาะโดเมนและคงพาธ {code}/assets/<type>/...{/code} ไว้ ส่วน {code}types{/code} แทนที่คำนำหน้าทั้งหมดสำหรับประเภทนั้น (หากไม่กำหนดจะใช้ {code}base_url{/code})
+Nomen เปลี่ยนเฉพาะลิงก์ที่ส่งออกเท่านั้น {b}ไฟล์ยังคงอยู่บนไซต์นี้{/b}: คุณต้อง mirror, reverse proxy หรือซิงก์โฟลเดอร์ที่เกี่ยวข้องใต้ {code}public/assets/{/code} ไปยังโดเมนนั้นเอง รวมถึงไฟล์ที่อัปโหลดใหม่ด้วย มิฉะนั้นจะได้ 404
+แนะนำให้ใช้ HTTPS กับโดเมนภายนอก: CSP ค่าเริ่มต้น {code}img-src{/code} อนุญาตเฉพาะ {code}https:{/code} เท่านั้น โดเมน http จะถูกบล็อกโดยเบราว์เซอร์เมื่อเปลี่ยนเป็น enforce
+อวาตาร์ที่เป็นลิงก์ {code}http(s)://{/code} อยู่แล้วจะคงไว้ตามเดิมและไม่ใช้โดเมนภายนอก ปลั๊กอินสามารถเขียน URL ใหม่ผ่านฮุก {code}asset.*{/code} ได้ ดูเอกสารอ้างอิงฮุก
 
 :: .env
 

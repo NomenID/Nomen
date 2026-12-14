@@ -13,6 +13,11 @@
 | `api.request` | filter | params | بعد دمج معاملات `/nomen-api` (`$_GET` + `$_POST`) وتصفية أنواعها، وقبل التحقق من format / action؛ يمكن تعديل المعاملات أو توجيه الطلب حسب action |
 | `api.response` | filter | data | قبل ترميز الاستجابة العادية لـ `/nomen-api` إلى JSON؛ استجابات الخطأ (`api.error`) لا تمر هنا |
 | `api.siteinfo` | filter | info, siprops, params | بعد اكتمال تجميع siteinfo الخاص بـ `/nomen-api` |
+| `asset.base_url` | filter | base, kind, config | عندما يحدد `Assets::url()` الأساس لنوع مورد؛ `base` هي البادئة المحسوبة من `config/assets.php` و`asset.kinds` (سلسلة فارغة = مسار نسبي للموقع)، و`config` هو مصفوفة الإعدادات المحمّلة. أعد قيمة غير null لتجاوز الأساس |
+| `asset.deleted` | run | kind, file, context | بعد حذف ملف محلي قديم فعليًا؛ يُطلق حاليًا عند تغيير الصورة الرمزية، و`context` يحتوي على user_id |
+| `asset.kinds` | filter | kinds | عند قراءة جدول أنواع موارد الرفع؛ `kinds` يربط النوع => البادئة الافتراضية للموقع (افتراضيًا avatars / develops / recovery)؛ يمكن للإضافات إضافة أنواع أو تغيير بادئتها |
+| `asset.stored` | run | kind, file, context | بعد كتابة ملف مرفوع؛ `file` نسبي إلى `/assets/<kind>/` (مرفقات الاستعادة تستخدم `معرّف الطلب/اسم الملف`)، و`context` يحمل معلومات المصدر (الصور الرمزية فيها user_id / previous؛ والمرفقات فيها request_id / name) |
+| `asset.url` | filter | url, kind, path, context | عند توليد URL لمورد مرفوع (الصور الرمزية، أيقونات التطبيقات / تسجيل الدخول، مرفقات استعادة الحساب)؛ `url` هو العنوان النهائي المجمّع، و`kind` هو `avatars` / `develops` / `recovery`، و`path` نسبي إلى `/assets/<kind>/`، و`context` يحتوي على `base` (البادئة الخارجية، سلسلة فارغة = نسبي للموقع). أعد قيمة غير null لاستبدال العنوان النهائي |
 | `bot.action` | filter | actions | بعد اكتمال تجميع قائمة إجراءات BotKey لهذا الموقع؛ يمكن للإضافات تسجيل الإجراءات أو استبدالها أو إزالتها |
 | `bot.action.approval` | filter | needs, action, key, input | قبل تحديد ما إذا كان الإجراء يحتاج موافقة؛ إرجاع true يفرض الموافقة، وfalse ينفّذ مباشرة (حتى الإجراءات destructive تُنفَّذ مباشرة) |
 | `bot.approval.decide` | run | approval, approved | بعد أن يقبل المستخدم طلب موافقة BotKey أو يرفضه |
@@ -106,6 +111,46 @@
 - التوقيت: بعد اكتمال تجميع siteinfo الخاص بـ `/nomen-api`
 - نقطة الاستدعاء:
   - `src/Api/Core.php`（filter）
+
+### asset.base_url
+
+- النوع: filter
+- المعاملات: base, kind, config
+- التوقيت: عندما يحدد `Assets::url()` الأساس لنوع مورد؛ `base` هي البادئة المحسوبة من `config/assets.php` و`asset.kinds` (سلسلة فارغة = مسار نسبي للموقع)، و`config` هو مصفوفة الإعدادات المحمّلة. أعد قيمة غير null لتجاوز الأساس
+- نقطة الاستدعاء:
+  - `src/Assets.php`（filter）
+
+### asset.deleted
+
+- النوع: run
+- المعاملات: kind, file, context
+- التوقيت: بعد حذف ملف محلي قديم فعليًا؛ يُطلق حاليًا عند تغيير الصورة الرمزية، و`context` يحتوي على user_id
+- نقطة الاستدعاء:
+  - `src/Assets.php`（run）
+
+### asset.kinds
+
+- النوع: filter
+- المعاملات: kinds
+- التوقيت: عند قراءة جدول أنواع موارد الرفع؛ `kinds` يربط النوع => البادئة الافتراضية للموقع (افتراضيًا avatars / develops / recovery)؛ يمكن للإضافات إضافة أنواع أو تغيير بادئتها
+- نقطة الاستدعاء:
+  - `src/Assets.php`（filter）
+
+### asset.stored
+
+- النوع: run
+- المعاملات: kind, file, context
+- التوقيت: بعد كتابة ملف مرفوع؛ `file` نسبي إلى `/assets/<kind>/` (مرفقات الاستعادة تستخدم `معرّف الطلب/اسم الملف`)، و`context` يحمل معلومات المصدر (الصور الرمزية فيها user_id / previous؛ والمرفقات فيها request_id / name)
+- نقطة الاستدعاء:
+  - `src/Assets.php`（run）
+
+### asset.url
+
+- النوع: filter
+- المعاملات: url, kind, path, context
+- التوقيت: عند توليد URL لمورد مرفوع (الصور الرمزية، أيقونات التطبيقات / تسجيل الدخول، مرفقات استعادة الحساب)؛ `url` هو العنوان النهائي المجمّع، و`kind` هو `avatars` / `develops` / `recovery`، و`path` نسبي إلى `/assets/<kind>/`، و`context` يحتوي على `base` (البادئة الخارجية، سلسلة فارغة = نسبي للموقع). أعد قيمة غير null لاستبدال العنوان النهائي
+- نقطة الاستدعاء:
+  - `src/Assets.php`（filter）
 
 ### bot.action
 

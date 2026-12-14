@@ -21,7 +21,7 @@ Fail seperti `config/app.php` membaca `.env` dahulu, kemudian `installed.php`, d
 
 **Kecualikan `config/installed.php` dan `.env` semasa naik taraf**, jika tidak ia sama seperti memasang semula; tapak yang mengubah `config/autoupdate.php` juga patut mengecualikannya (kemas kini automatik tidak menimpa fail itu sendiri).
 
-Fail konfigurasi pilihan (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`) **apabila tiada menggunakan nilai lalai terbina** tanpa ralat; `config/app.php` (termasuk sambungan pangkalan data) dan `installed.php` tetap wajib.
+Fail konfigurasi pilihan (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`) **apabila tiada menggunakan nilai lalai terbina** tanpa ralat; `config/app.php` (termasuk sambungan pangkalan data) dan `installed.php` tetap wajib.
 
 ## Pengubahsuaian setempat tapak: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 Item navigasi didaftarkan sebelum navigasi teras; item yang sama nama dengan item teras diambil alih oleh teras. Untuk mengubah teks / keterlihatan item navigasi teras, gunakan cangkuk `nav.items`. Fail ini berjalan pada awal permintaan; jangan letak output, kerja berat, atau logik yang bergantung pada status log masuk di dalamnya.
+
+## Domain luaran untuk aset muat naik
+
+Avatar, ikon aplikasi dan log masuk serta lampiran pemulihan akaun menggunakan `/assets/...` laman ini secara lalai. Untuk membiarkan pelayar memuatkan fail ini dari domain lain, konfigurkannya dalam `config/assets.php`:
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` hanya menukar domain dan mengekalkan laluan `/assets/<type>/...`; `types` menggantikan keseluruhan awalan untuk satu jenis (jika tidak, `base_url` digunakan). Nomen hanya mengubah pautan yang dikeluarkan; **fail masih kekal di laman ini**: anda perlu menyalin (mirror), reverse-proxy atau menyegerakkan folder berkaitan di bawah `public/assets/` ke domain itu, termasuk fail baharu dimuat naik, jika tidak akan 404. HTTPS disyorkan untuk domain luaran: CSP lalai `img-src` hanya membenarkan `https:`; domain http akan disekat pelayar selepas beralih ke enforce. Avatar yang sudah berupa pautan `http(s)://` dikekalkan dan tidak menggunakan domain luaran. Pemalam boleh menimpa URL dengan cangkuk `asset.*`; lihat rujukan cangkuk.
 
 ## .env
 

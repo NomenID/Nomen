@@ -26,7 +26,7 @@
 να το εξαιρούν επίσης (η αυτόματη ενημέρωση δεν το αντικαθιστά από μόνη της).
 
 Προαιρετικά αρχεία διαμόρφωσης ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}όταν λείπουν χρησιμοποιούν τις ενσωματωμένες προεπιλογές{/b} χωρίς σφάλμα· το {code}config/app.php{/code} (συμπεριλαμβανομένης της σύνδεσης στη βάση) και το {code}installed.php{/code} παραμένουν υποχρεωτικά.
 
 :: Τοπικές αλλαγές του ιστοτόπου: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Τα στοιχεία πλοήγησης καταγράφονται πριν από την κεντρική πλοήγηση· όσα έχουν το ίδιο όνομα με στοιχεία του πυρήνα τα αναλαμβάνει ο πυρήνας. Για να αλλάξετε το κείμενο / την ορατότητα ενός στοιχείου της κεντρικής πλοήγησης, χρησιμοποιήστε
 το hook {code}nav.items{/code}. Το αρχείο αυτό εκτελείται νωρίς στο αίτημα· μην βάζετε σε αυτό εξόδους, βαριές εργασίες ή λογική που εξαρτάται από την κατάσταση σύνδεσης.
+
+:: Εξωτερικός τομέας για μεταφορτωμένους πόρους
+
+Τα avatar, τα εικονίδια εφαρμογών και σύνδεσης και τα συνημμένα ανάκτησης λογαριασμού χρησιμοποιούν από προεπιλογή το {code}/assets/...{/code} αυτού του ιστότοπου. Για να φορτώνουν οι browsers αυτά τα αρχεία από άλλο τομέα, ρυθμίστε τον στο {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+Το {code}base_url{/code} αλλάζει μόνο τον τομέα και διατηρεί τη διαδρομή {code}/assets/<type>/...{/code}· το {code}types{/code} αντικαθιστά ολόκληρο το πρόθεμα για έναν τύπο (αλλιώς χρησιμοποιείται το {code}base_url{/code}).
+Το Nomen αλλάζει μόνο τους συνδέσμους που παράγει· {b}τα αρχεία παραμένουν σε αυτόν τον ιστότοπο{/b}: πρέπει να κάνετε mirror, reverse proxy ή συγχρονισμό των αντίστοιχων φακέλων κάτω από το {code}public/assets/{/code} προς αυτόν τον τομέα, μαζί με τα νέα ανεβάσματα, αλλιώς θα επιστρέφουν 404.
+Συνιστάται HTTPS για τον εξωτερικό τομέα: η προεπιλεγμένη CSP {code}img-src{/code} επιτρέπει μόνο {code}https:{/code}· ένας τομέας http θα μπλοκαριστεί από τον browser όταν περάσει σε enforce.
+Τα avatar που είναι ήδη σύνδεσμοι {code}http(s)://{/code} διατηρούνται ως έχουν και δεν χρησιμοποιούν τον εξωτερικό τομέα. Τα πρόσθετα μπορούν να αλλάξουν τα URLs με τα hooks {code}asset.*{/code}· δείτε την αναφορά hooks.
 
 :: .env
 

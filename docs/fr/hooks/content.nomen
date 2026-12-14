@@ -13,6 +13,11 @@
 | `api.request` | filter | params | après la fusion des paramètres de `/nomen-api` (`$_GET` + `$_POST`) et le filtrage de types, avant la validation de format / action ; permet de modifier les paramètres ou de router selon l'action |
 | `api.response` | filter | data | avant l'encodage en JSON de la réponse normale de `/nomen-api` ; les réponses d'erreur (`api.error`) ne passent pas ici |
 | `api.siteinfo` | filter | info, siprops, params | une fois le siteinfo de `/nomen-api` assemblé |
+| `asset.base_url` | filter | base, kind, config | lorsque `Assets::url()` détermine la base d'un type de ressource ; `base` est le préfixe calculé depuis `config/assets.php` et `asset.kinds` (chaîne vide = chemin relatif au site), `config` est le tableau de configuration chargé. Renvoyer non-null pour remplacer la base |
+| `asset.deleted` | run | kind, file, context | après la suppression effective d'un ancien fichier local ; déclenché actuellement lors d'un changement d'avatar, `context` contient user_id |
+| `asset.kinds` | filter | kinds | à la lecture de la table des types de ressources téléversées ; `kinds` associe type => préfixe par défaut du site (avatars / develops / recovery par défaut) ; les plugins peuvent ajouter des types ou modifier leur préfixe |
+| `asset.stored` | run | kind, file, context | après l'écriture d'un fichier téléversé ; `file` est relatif à `/assets/<kind>/` (les pièces jointes de récupération utilisent `id de demande/nom de fichier`), `context` contient des informations de source (avatars : user_id / previous ; pièces jointes : request_id / name) |
+| `asset.url` | filter | url, kind, path, context | lors de la génération d'une URL de ressource téléversée (avatars, icônes d'application / de connexion, pièces jointes de récupération de compte) ; `url` est l'URL finale assemblée, `kind` vaut `avatars` / `develops` / `recovery`, `path` est relatif à `/assets/<kind>/`, `context` contient `base` (préfixe externe, chaîne vide = relatif au site). Renvoyer non-null pour remplacer l'URL finale |
 | `bot.action` | filter | actions | une fois la liste d'actions BotKey de ce site assemblée ; le plugin peut enregistrer, remplacer ou retirer des actions |
 | `bot.action.approval` | filter | needs, action, key, input | avant de décider si une action doit passer par une approbation ; renvoyer true force l'approbation, false exécute directement (les actions destructives sont aussi exécutées directement) |
 | `bot.approval.decide` | run | approval, approved | après que l'utilisateur a approuvé ou refusé une approbation BotKey |
@@ -106,6 +111,46 @@
 - Moment : une fois le siteinfo de `/nomen-api` assemblé
 - Points d'appel :
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- Type : filter
+- Arguments : base, kind, config
+- Moment : lorsque `Assets::url()` détermine la base d'un type de ressource ; `base` est le préfixe calculé depuis `config/assets.php` et `asset.kinds` (chaîne vide = chemin relatif au site), `config` est le tableau de configuration chargé. Renvoyer non-null pour remplacer la base
+- Points d'appel :
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- Type : run
+- Arguments : kind, file, context
+- Moment : après la suppression effective d'un ancien fichier local ; déclenché actuellement lors d'un changement d'avatar, `context` contient user_id
+- Points d'appel :
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- Type : filter
+- Arguments : kinds
+- Moment : à la lecture de la table des types de ressources téléversées ; `kinds` associe type => préfixe par défaut du site (avatars / develops / recovery par défaut) ; les plugins peuvent ajouter des types ou modifier leur préfixe
+- Points d'appel :
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- Type : run
+- Arguments : kind, file, context
+- Moment : après l'écriture d'un fichier téléversé ; `file` est relatif à `/assets/<kind>/` (les pièces jointes de récupération utilisent `id de demande/nom de fichier`), `context` contient des informations de source (avatars : user_id / previous ; pièces jointes : request_id / name)
+- Points d'appel :
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- Type : filter
+- Arguments : url, kind, path, context
+- Moment : lors de la génération d'une URL de ressource téléversée (avatars, icônes d'application / de connexion, pièces jointes de récupération de compte) ; `url` est l'URL finale assemblée, `kind` vaut `avatars` / `develops` / `recovery`, `path` est relatif à `/assets/<kind>/`, `context` contient `base` (préfixe externe, chaîne vide = relatif au site). Renvoyer non-null pour remplacer l'URL finale
+- Points d'appel :
+  - `src/Assets.php` (filter)
 
 ### bot.action
 

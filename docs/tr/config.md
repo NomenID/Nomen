@@ -21,7 +21,7 @@ Yapılandırma üç katmandan oluşur, en yüksek öncelikten en düşüğe:
 
 **Yükseltme sırasında `config/installed.php` ve `.env` dosyalarını hariç tutun**, yoksa yeniden kurulum gibi olur; `config/autoupdate.php` dosyasını değiştiren siteler de onu hariç tutmalıdır (otomatik güncelleme onu kendisi üzerine yazmaz).
 
-İsteğe bağlı yapılandırma dosyaları (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`) **yokken yerleşik varsayılan değerleri kullanır** ve hata vermez; `config/app.php` (veritabanı bağlantısı dahil) ve `installed.php` yine de zorunludur.
+İsteğe bağlı yapılandırma dosyaları (`genders.php`, `countries.php`, `consent-age*.php`, `email-policy.php`, `identity-providers.php`, `plugins.php`, `skins.php`, `brand.php`, `autoupdate.php`, `passwords.php`, `assets.php`) **yokken yerleşik varsayılan değerleri kullanır** ve hata vermez; `config/app.php` (veritabanı bağlantısı dahil) ve `installed.php` yine de zorunludur.
 
 ## Siteye özel değişiklikler: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 Gezinme öğeleri çekirdek gezinmesinden önce kaydedilir; çekirdek öğeleriyle aynı ada sahip olanları çekirdek devralır. Çekirdek gezinme öğesinin metnini / görünürlüğünü değiştirmek için `nav.items` kancasını kullanın. Bu dosya isteğin erken aşamasında çalışır; içine çıktı, ağır iş veya oturum durumuna bağlı mantık koymayın.
+
+## Yüklenen varlıklar için harici alan adı
+
+Avatar, uygulama ve oturum açma simgeleri ve hesap kurtarma ekleri varsayılan olarak bu sitenin `/assets/...` yolunu kullanır. Tarayıcıların bu dosyaları başka bir alan adından yüklemesini istiyorsanız `config/assets.php` içinde yapılandırın:
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` yalnızca alan adını değiştirir ve `/assets/<type>/...` yolunu korur; `types` tek bir tür için tüm öneki değiştirir (aksi halde `base_url` kullanılır). Nomen yalnızca üretilen bağlantıları değiştirir; **dosyalar yine bu sitede kalır**: `public/assets/` altındaki ilgili klasörleri kendiniz o alan adına aynalamanız, ters vekil yapmanız veya eşitlemeniz gerekir; yeni yüklemeler dahil, aksi halde 404 döner. Harici alan adı için HTTPS önerilir: varsayılan CSP `img-src` yalnızca `https:` izin verir; enforce moduna geçildiğinde http alan adı tarayıcıda engellenir. Zaten `http(s)://` bağlantısı olan avatar olduğu gibi kalır ve harici alan adını kullanmaz. Eklentiler URL'leri `asset.*` kancalarıyla değiştirebilir; kanca başvurusuna bakın.
 
 ## .env
 

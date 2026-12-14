@@ -26,7 +26,7 @@ Apa yang diubah di halaman «Pengaturan» panel admin disimpan ke tabel {code}si
 juga mengecualikannya (pembaruan otomatis tidak menimpa berkas itu sendiri).
 
 Berkas konfigurasi opsional ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}saat tidak ada memakai nilai bawaan bawaan{/b} tanpa error; {code}config/app.php{/code} (termasuk koneksi basis data) dan {code}installed.php{/code} tetap wajib.
 
 :: Modifikasi lokal situs: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Item navigasi didaftarkan sebelum navigasi inti; item yang namanya sama dengan item inti diambil alih inti. Untuk mengubah teks / visibilitas item navigasi inti, gunakan
 hook {code}nav.items{/code}. Berkas ini berjalan di awal permintaan; jangan taruh output, kerja berat, atau logika yang bergantung pada status masuk di dalamnya.
+
+:: Domain eksternal untuk aset unggahan
+
+Avatar, ikon aplikasi dan masuk, serta lampiran pemulihan akun secara bawaan memakai {code}/assets/...{/code} situs ini. Jika ingin browser memuat berkas tersebut dari domain lain, atur di {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} hanya mengganti domain dan mempertahankan jalur {code}/assets/<type>/...{/code}; {code}types{/code} mengganti seluruh awalan untuk satu jenis (jika tidak, {code}base_url{/code} dipakai).
+Nomen hanya mengubah tautan yang dihasilkan; {b}berkas tetap berada di situs ini{/b}: Anda harus menyalin (mirror), reverse-proxy, atau menyinkronkan folder terkait di bawah {code}public/assets/{/code} ke domain itu, termasuk unggahan baru, jika tidak akan 404.
+HTTPS disarankan untuk domain eksternal: CSP bawaan {code}img-src{/code} hanya mengizinkan {code}https:{/code}; domain http akan diblokir browser setelah beralih ke enforce.
+Avatar yang sudah berupa tautan {code}http(s)://{/code} dibiarkan apa adanya dan tidak memakai domain eksternal. Plugin dapat menimpa URL lewat hook {code}asset.*{/code}; lihat referensi hook.
 
 :: .env
 

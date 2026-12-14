@@ -26,7 +26,7 @@
 इसे बाहर रखना चाहिए (ऑटो-अपडेट खुद इसे ओवरराइट नहीं करता)।
 
 वैकल्पिक कॉन्फ़िगरेशन फ़ाइलें ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}न होने पर बिल्ट-इन डिफ़ॉल्ट मान इस्तेमाल होते हैं{/b}, कोई त्रुटि नहीं; {code}config/app.php{/code} (डेटाबेस कनेक्शन सहित) और {code}installed.php{/code} फिर भी अनिवार्य हैं।
 
 :: साइट-स्थानीय संशोधन: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 नेविगेशन आइटम कोर नेविगेशन से पहले रजिस्टर होते हैं; कोर आइटम के समान नाम वाले कोर ले लेता है। कोर नेविगेशन आइटम का टेक्स्ट / दृश्यता बदलने के लिए
 {code}nav.items{/code} हुक इस्तेमाल करें। यह फ़ाइल रिक्वेस्ट की शुरुआत में चलती है; इसमें आउटपुट, भारी काम या लॉगिन स्थिति पर निर्भर लॉजिक न डालें।
+
+:: अपलोड संसाधनों के लिए बाहरी डोमेन
+
+अवतार, ऐप और साइन-इन आइकन तथा खाता पुनर्प्राप्ति अटैचमेंट डिफ़ॉल्ट रूप से इस साइट के {code}/assets/...{/code} का उपयोग करते हैं। यदि ब्राउज़र इन फ़ाइलों को किसी अन्य डोमेन से लोड करें, तो इसे {code}config/assets.php{/code} में कॉन्फ़िगर करें:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} केवल डोमेन बदलता है और {code}/assets/<type>/...{/code} पथ बनाए रखता है; {code}types{/code} किसी एक प्रकार के लिए पूरा प्रीफ़िक्स बदल देता है (अन्यथा {code}base_url{/code} उपयोग होता है)।
+Nomen केवल आउटपुट लिंक बदलता है; {b}फ़ाइलें अभी भी इसी साइट पर रहती हैं{/b}: आपको {code}public/assets/{/code} के अंतर्गत संबंधित फ़ोल्डरों को स्वयं उस डोमेन पर मिरर, रिवर्स-प्रॉक्सी या सिंक करना होगा, नई अपलोड की गई फ़ाइलों सहित, वरना 404 आएगा।
+बाहरी डोमेन के लिए HTTPS अनुशंसित है: डिफ़ॉल्ट CSP {code}img-src{/code} केवल {code}https:{/code} की अनुमति देता है; enforce पर जाने के बाद http डोमेन ब्राउज़र द्वारा अवरुद्ध हो जाएगा।
+जो अवतार पहले से {code}http(s)://{/code} लिंक हैं वे जैसे हैं वैसे रहते हैं और बाहरी डोमेन का उपयोग नहीं करते। प्लगइन {code}asset.*{/code} हुक से URL बदल सकते हैं; हुक संदर्भ देखें।
 
 :: .env
 

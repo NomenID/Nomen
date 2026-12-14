@@ -26,7 +26,7 @@ O que a página «Configurações» do painel de administração altera vai para
 excluí-lo (a atualização automática não o sobrescreve por conta própria).
 
 Arquivos de configuração opcionais ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}quando ausentes, usam os padrões internos{/b} sem erro; {code}config/app.php{/code} (incluindo a conexão com o banco) e {code}installed.php{/code} continuam obrigatórios.
 
 :: Modificações locais do site: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Os itens de navegação são registrados antes da navegação do núcleo; os que têm o mesmo nome de itens do núcleo são assumidos pelo núcleo. Para alterar o texto / a visibilidade de um item de navegação do núcleo, use
 o hook {code}nav.items{/code}. Este arquivo é executado cedo na requisição; não coloque saídas, trabalho pesado ou lógica dependente do estado de login nele.
+
+:: Domínio externo para recursos enviados
+
+Avatares, ícones de aplicativos e de login e anexos de recuperação de conta usam por padrão {code}/assets/...{/code} deste site. Para que os navegadores carreguem esses arquivos de outro domínio, configure-o em {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} só troca o domínio e mantém o caminho {code}/assets/<type>/...{/code}; {code}types{/code} substitui todo o prefixo de um tipo (se não for definido, usa {code}base_url{/code}).
+O Nomen só altera os links gerados; {b}os arquivos continuam neste site{/b}: você precisa espelhar, colocar um proxy reverso ou sincronizar as pastas correspondentes em {code}public/assets/{/code} para aquele domínio, incluindo novos uploads, senão darão 404.
+Recomenda-se HTTPS no domínio externo: o CSP padrão {code}img-src{/code} só permite {code}https:{/code}; um domínio http será bloqueado pelo navegador no modo enforce.
+Avatares que já são links {code}http(s)://{/code} ficam como estão e não usam o domínio externo. Plugins podem reescrever URLs com os hooks {code}asset.*{/code}; veja a referência de hooks.
 
 :: .env
 

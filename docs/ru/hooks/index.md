@@ -73,6 +73,11 @@
 | [api.request](content.md) | filter | 1 точка |
 | [api.response](content.md) | filter | 1 точка |
 | [api.siteinfo](content.md) | filter | 1 точка |
+| [asset.base_url](content.md) | filter | 1 точка |
+| [asset.deleted](content.md) | run | 1 точка |
+| [asset.kinds](content.md) | filter | 1 точка |
+| [asset.stored](content.md) | run | 1 точка |
+| [asset.url](content.md) | filter | 1 точка |
 | [bot.action](content.md) | filter | 1 точка |
 | [bot.action.approval](content.md) | filter | 2 точки |
 | [bot.approval.decide](content.md) | run | 1 точка |

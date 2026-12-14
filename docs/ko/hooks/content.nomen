@@ -13,6 +13,11 @@
 | `api.request` | filter | params | `/nomen-api` 매개변수(`$_GET` + `$_POST`) 병합 및 유형 필터링 후, format / action 검증 전; 매개변수를 변경하거나 action별로 분기할 수 있습니다 |
 | `api.response` | filter | data | `/nomen-api` 정상 응답이 JSON으로 인코딩되기 전; 오류 응답(`api.error`)은 여기를 거치지 않습니다 |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api`의 siteinfo 조립이 완료된 후 |
+| `asset.base_url` | filter | base, kind, config | `Assets::url()`이 리소스 유형의 기본 주소를 결정할 때; `base`는 `config/assets.php`와 `asset.kinds`로 계산한 접두사(빈 문자열 = 사이트 상대 경로), `config`는 읽어들인 설정 배열입니다. non-null을 반환하면 기본 주소를 덮어씁니다 |
+| `asset.deleted` | run | kind, file, context | 로컬의 오래된 파일이 실제로 삭제된 후; 현재 아바타 변경 시 발생하며 `context`에 user_id가 있습니다 |
+| `asset.kinds` | filter | kinds | 업로드 리소스 유형 표를 읽을 때; `kinds`는 유형 => 사이트 기본 접두사 매핑(기본값 avatars / develops / recovery)입니다. 플러그인은 유형을 추가하거나 접두사를 바꿀 수 있습니다 |
+| `asset.stored` | run | kind, file, context | 업로드한 파일이 기록된 후; `file`은 `/assets/<kind>/` 기준 상대 경로(복구 첨부는 `요청 id/파일 이름`), `context`에는 출처 정보가 있습니다(아바타는 user_id / previous, 복구 첨부는 request_id / name) |
+| `asset.url` | filter | url, kind, path, context | 업로드 리소스 URL을 생성할 때(아바타, 앱 / 로그인 아이콘, 계정 복구 첨부 파일); `url`은 조립된 최종 주소, `kind`는 `avatars` / `develops` / `recovery`, `path`는 `/assets/<kind>/` 기준 상대 경로, `context`에는 `base`(외부 접두사, 빈 문자열 = 사이트 상대)가 있습니다. non-null을 반환하면 최종 URL을 대체합니다 |
 | `bot.action` | filter | actions | 이 사이트 BotKey의 동작 목록 조립 완료 후; 플러그인이 동작을 등록, 교체 또는 제거할 수 있습니다 |
 | `bot.action.approval` | filter | needs, action, key, input | 동작이 승인 절차를 거칠지 결정하기 전; true를 반환하면 승인을 강제하고, false를 반환하면 바로 실행합니다(destructive 동작도 바로 실행됩니다) |
 | `bot.approval.decide` | run | approval, approved | 사용자가 BotKey 승인 하나를 승인하거나 거부한 후 |
@@ -106,6 +111,46 @@
 - 시점: `/nomen-api`의 siteinfo 조립이 완료된 후
 - 트리거 지점:
   - `src/Api/Core.php`(filter)
+
+### asset.base_url
+
+- 유형: filter
+- 매개변수: base, kind, config
+- 시점: `Assets::url()`이 리소스 유형의 기본 주소를 결정할 때; `base`는 `config/assets.php`와 `asset.kinds`로 계산한 접두사(빈 문자열 = 사이트 상대 경로), `config`는 읽어들인 설정 배열입니다. non-null을 반환하면 기본 주소를 덮어씁니다
+- 트리거 지점:
+  - `src/Assets.php`(filter)
+
+### asset.deleted
+
+- 유형: run
+- 매개변수: kind, file, context
+- 시점: 로컬의 오래된 파일이 실제로 삭제된 후; 현재 아바타 변경 시 발생하며 `context`에 user_id가 있습니다
+- 트리거 지점:
+  - `src/Assets.php`(run)
+
+### asset.kinds
+
+- 유형: filter
+- 매개변수: kinds
+- 시점: 업로드 리소스 유형 표를 읽을 때; `kinds`는 유형 => 사이트 기본 접두사 매핑(기본값 avatars / develops / recovery)입니다. 플러그인은 유형을 추가하거나 접두사를 바꿀 수 있습니다
+- 트리거 지점:
+  - `src/Assets.php`(filter)
+
+### asset.stored
+
+- 유형: run
+- 매개변수: kind, file, context
+- 시점: 업로드한 파일이 기록된 후; `file`은 `/assets/<kind>/` 기준 상대 경로(복구 첨부는 `요청 id/파일 이름`), `context`에는 출처 정보가 있습니다(아바타는 user_id / previous, 복구 첨부는 request_id / name)
+- 트리거 지점:
+  - `src/Assets.php`(run)
+
+### asset.url
+
+- 유형: filter
+- 매개변수: url, kind, path, context
+- 시점: 업로드 리소스 URL을 생성할 때(아바타, 앱 / 로그인 아이콘, 계정 복구 첨부 파일); `url`은 조립된 최종 주소, `kind`는 `avatars` / `develops` / `recovery`, `path`는 `/assets/<kind>/` 기준 상대 경로, `context`에는 `base`(외부 접두사, 빈 문자열 = 사이트 상대)가 있습니다. non-null을 반환하면 최종 URL을 대체합니다
+- 트리거 지점:
+  - `src/Assets.php`(filter)
 
 ### bot.action
 

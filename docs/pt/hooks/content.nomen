@@ -13,6 +13,11 @@
 | `api.request` | filter | params | depois que os parâmetros de `/nomen-api` (`$_GET` + `$_POST`) são mesclados e filtrados por tipo, antes da validação de format / action; pode modificar parâmetros ou rotear por action |
 | `api.response` | filter | data | antes de uma resposta normal de `/nomen-api` ser codificada em JSON; respostas de erro (`api.error`) não passam por aqui |
 | `api.siteinfo` | filter | info, siprops, params | depois que o siteinfo de `/nomen-api` é montado |
+| `asset.base_url` | filter | base, kind, config | quando `Assets::url()` resolve a base de um tipo de recurso; `base` é o prefixo calculado a partir de `config/assets.php` e `asset.kinds` (string vazia = caminho relativo ao site), `config` é o array de configuração carregado. Retorne non-null para substituir a base |
+| `asset.deleted` | run | kind, file, context | depois que um arquivo local antigo é realmente excluído; atualmente disparado ao trocar o avatar, `context` contém user_id |
+| `asset.kinds` | filter | kinds | ao ler a tabela de tipos de recursos enviados; `kinds` mapeia tipo => prefixo padrão do site (avatars / develops / recovery por padrão); plugins podem adicionar tipos ou alterar seu prefixo |
+| `asset.stored` | run | kind, file, context | depois que um arquivo enviado é gravado; `file` é relativo a `/assets/<kind>/` (anexos de recuperação usam `id da solicitação/nome do arquivo`), `context` traz informações de origem (avatares têm user_id / previous; anexos têm request_id / name) |
+| `asset.url` | filter | url, kind, path, context | quando uma URL de recurso enviado é gerada (avatares, ícones de aplicativo / login, anexos de recuperação de conta); `url` é a URL final já montada, `kind` é `avatars` / `develops` / `recovery`, `path` é relativo a `/assets/<kind>/`, `context` contém `base` (prefixo externo, string vazia = relativo ao site). Retorne non-null para substituir a URL final |
 | `bot.action` | filter | actions | depois que a lista de ações de BotKey deste site é montada; plugins podem registrar, substituir ou remover ações |
 | `bot.action.approval` | filter | needs, action, key, input | antes de decidir se uma ação precisa de aprovação; retornar true força a aprovação, false executa diretamente (ações destructive também são executadas diretamente) |
 | `bot.approval.decide` | run | approval, approved | depois que um usuário aprova ou rejeita uma aprovação de BotKey |
@@ -106,6 +111,46 @@
 - Momento: depois que o siteinfo de `/nomen-api` é montado
 - Pontos de chamada:
   - `src/Api/Core.php` (filter)
+
+### asset.base_url
+
+- Tipo: filter
+- Parâmetros: base, kind, config
+- Momento: quando `Assets::url()` resolve a base de um tipo de recurso; `base` é o prefixo calculado a partir de `config/assets.php` e `asset.kinds` (string vazia = caminho relativo ao site), `config` é o array de configuração carregado. Retorne non-null para substituir a base
+- Pontos de chamada:
+  - `src/Assets.php` (filter)
+
+### asset.deleted
+
+- Tipo: run
+- Parâmetros: kind, file, context
+- Momento: depois que um arquivo local antigo é realmente excluído; atualmente disparado ao trocar o avatar, `context` contém user_id
+- Pontos de chamada:
+  - `src/Assets.php` (run)
+
+### asset.kinds
+
+- Tipo: filter
+- Parâmetros: kinds
+- Momento: ao ler a tabela de tipos de recursos enviados; `kinds` mapeia tipo => prefixo padrão do site (avatars / develops / recovery por padrão); plugins podem adicionar tipos ou alterar seu prefixo
+- Pontos de chamada:
+  - `src/Assets.php` (filter)
+
+### asset.stored
+
+- Tipo: run
+- Parâmetros: kind, file, context
+- Momento: depois que um arquivo enviado é gravado; `file` é relativo a `/assets/<kind>/` (anexos de recuperação usam `id da solicitação/nome do arquivo`), `context` traz informações de origem (avatares têm user_id / previous; anexos têm request_id / name)
+- Pontos de chamada:
+  - `src/Assets.php` (run)
+
+### asset.url
+
+- Tipo: filter
+- Parâmetros: url, kind, path, context
+- Momento: quando uma URL de recurso enviado é gerada (avatares, ícones de aplicativo / login, anexos de recuperação de conta); `url` é a URL final já montada, `kind` é `avatars` / `develops` / `recovery`, `path` é relativo a `/assets/<kind>/`, `context` contém `base` (prefixo externo, string vazia = relativo ao site). Retorne non-null para substituir a URL final
+- Pontos de chamada:
+  - `src/Assets.php` (filter)
 
 ### bot.action
 

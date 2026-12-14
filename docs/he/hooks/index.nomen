@@ -74,6 +74,11 @@
 | [api.request](content.md) | filter | נקודה אחת |
 | [api.response](content.md) | filter | נקודה אחת |
 | [api.siteinfo](content.md) | filter | נקודה אחת |
+| [asset.base_url](content.md) | filter | נקודה אחת |
+| [asset.deleted](content.md) | run | נקודה אחת |
+| [asset.kinds](content.md) | filter | נקודה אחת |
+| [asset.stored](content.md) | run | נקודה אחת |
+| [asset.url](content.md) | filter | נקודה אחת |
 | [bot.action](content.md) | filter | נקודה אחת |
 | [bot.action.approval](content.md) | filter | 2 נקודות |
 | [bot.approval.decide](content.md) | run | נקודה אחת |

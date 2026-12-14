@@ -26,7 +26,7 @@ Was im Admin-Bereich auf der Seite „Einstellungen“ geändert wird, geht in d
 es ebenfalls ausschließen (das automatische Update überschreibt es selbst nicht).
 
 Optionale Konfigurationsdateien ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 verwenden {b}bei Fehlen eingebaute Standardwerte{/b} ohne Fehlermeldung; {code}config/app.php{/code} (einschließlich der Datenbankverbindung) und {code}installed.php{/code} sind weiterhin erforderlich.
 
 :: Site-lokale Änderungen: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Navigationseinträge werden vor der Kern-Navigation registriert; Einträge mit demselben Namen wie Kern-Einträge übernimmt der Kern. Um Beschriftung / Sichtbarkeit eines Kern-Navigationseintrags zu ändern, verwenden Sie
 den {code}nav.items{/code}-Hook. Diese Datei läuft früh im Request; legen Sie keine Ausgaben, schwere Arbeit oder Logik hinein, die vom Anmeldestatus abhängt.
+
+:: Externe Domain für Upload-Ressourcen
+
+Avatare, App- und Anmelde-Icons sowie Anhänge von Kontowiederherstellungen laufen standardmäßig über {code}/assets/...{/code} dieser Site. Sollen Browser diese Dateien von einer anderen Domain laden, konfiguriere sie in {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} tauscht nur die Domain aus und behält den Pfad {code}/assets/<type>/...{/code}; {code}types{/code} ersetzt den ganzen Präfix für einen Typ (sonst gilt {code}base_url{/code}).
+Nomen ändert nur die ausgegebenen Links; {b}die Dateien bleiben weiterhin auf dieser Site{/b}: Spiegele, proxy oder synchronisiere die passenden Ordner unter {code}public/assets/{/code} selbst auf diese Domain — auch neue Uploads, sonst gibt es 404.
+Für die externe Domain wird HTTPS empfohlen: Das Standard-CSP {code}img-src{/code} erlaubt nur {code}https:{/code}; eine http-Domain wird im enforce-Modus vom Browser blockiert.
+Avatare, die bereits {code}http(s)://{/code}-Links sind, bleiben unverändert und nutzen die externe Domain nicht. Plugins können URLs über die {code}asset.*{/code}-Hooks überschreiben; siehe Hook-Referenz.
 
 :: .env
 

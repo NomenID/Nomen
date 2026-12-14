@@ -12,6 +12,11 @@
 | `api.request` | filter | params | Selepas parameter `/nomen-api` (`$_GET` + `$_POST`) digabung dan ditapis mengikut jenis, sebelum pengesahan format / action; parameter boleh diubah atau dihalakan mengikut action |
 | `api.response` | filter | data | Sebelum respons normal `/nomen-api` dikodkan sebagai JSON; respons ralat (`api.error`) tidak melalui sini |
 | `api.siteinfo` | filter | info, siprops, params | Selepas siteinfo `/nomen-api` selesai dipasang |
+| `asset.base_url` | filter | base, kind, config | apabila `Assets::url()` menentukan asas bagi sesuatu jenis aset; `base` ialah awalan yang dikira daripada `config/assets.php` dan `asset.kinds` (rentetan kosong = laluan relatif laman), `config` ialah tatasusunan konfigurasi yang dimuatkan. Kembalikan non-null untuk menimpa asas |
+| `asset.deleted` | run | kind, file, context | selepas fail lama tempatan benar-benar dipadam; buat masa ini dicetuskan semasa menukar avatar, `context` mengandungi user_id |
+| `asset.kinds` | filter | kinds | semasa membaca jadual jenis aset muat naik; `kinds` memetakan jenis => awalan lalai laman (lalai avatars / develops / recovery); pemalam boleh menambah jenis atau menukar awalan |
+| `asset.stored` | run | kind, file, context | selepas fail muat naik ditulis; `file` adalah relatif kepada `/assets/<kind>/` (lampiran pemulihan menggunakan `id permintaan/nama fail`), `context` membawa maklumat sumber (avatar ada user_id / previous; lampiran ada request_id / name) |
+| `asset.url` | filter | url, kind, path, context | semasa URL aset muat naik dijana (avatar, ikon aplikasi / log masuk, lampiran pemulihan akaun); `url` ialah URL akhir yang telah dipasang, `kind` ialah `avatars` / `develops` / `recovery`, `path` adalah relatif kepada `/assets/<kind>/`, `context` mengandungi `base` (awalan luaran, rentetan kosong = relatif laman). Kembalikan non-null untuk menggantikan URL akhir |
 | `bot.action` | filter | actions | Selepas senarai tindakan BotKey laman ini selesai dipasang; pemalam boleh mendaftar, menggantikan atau membuang tindakan |
 | `bot.action.approval` | filter | needs, action, key, input | Sebelum memutuskan sama ada sesuatu tindakan perlu melalui kelulusan; memulangkan true memaksa kelulusan, false melaksanakannya terus (tindakan destructive juga dilaksanakan terus) |
 | `bot.approval.decide` | run | approval, approved | Selepas pengguna meluluskan atau menolak satu kelulusan BotKey |
@@ -105,6 +110,46 @@
 - Masa: Selepas siteinfo `/nomen-api` selesai dipasang
 - Titik cetusan:
   - `src/Api/Core.php`(filter)
+
+### asset.base_url
+
+- Jenis: filter
+- Parameter: base, kind, config
+- Masa: apabila `Assets::url()` menentukan asas bagi sesuatu jenis aset; `base` ialah awalan yang dikira daripada `config/assets.php` dan `asset.kinds` (rentetan kosong = laluan relatif laman), `config` ialah tatasusunan konfigurasi yang dimuatkan. Kembalikan non-null untuk menimpa asas
+- Titik cetusan:
+  - `src/Assets.php`(filter)
+
+### asset.deleted
+
+- Jenis: run
+- Parameter: kind, file, context
+- Masa: selepas fail lama tempatan benar-benar dipadam; buat masa ini dicetuskan semasa menukar avatar, `context` mengandungi user_id
+- Titik cetusan:
+  - `src/Assets.php`(run)
+
+### asset.kinds
+
+- Jenis: filter
+- Parameter: kinds
+- Masa: semasa membaca jadual jenis aset muat naik; `kinds` memetakan jenis => awalan lalai laman (lalai avatars / develops / recovery); pemalam boleh menambah jenis atau menukar awalan
+- Titik cetusan:
+  - `src/Assets.php`(filter)
+
+### asset.stored
+
+- Jenis: run
+- Parameter: kind, file, context
+- Masa: selepas fail muat naik ditulis; `file` adalah relatif kepada `/assets/<kind>/` (lampiran pemulihan menggunakan `id permintaan/nama fail`), `context` membawa maklumat sumber (avatar ada user_id / previous; lampiran ada request_id / name)
+- Titik cetusan:
+  - `src/Assets.php`(run)
+
+### asset.url
+
+- Jenis: filter
+- Parameter: url, kind, path, context
+- Masa: semasa URL aset muat naik dijana (avatar, ikon aplikasi / log masuk, lampiran pemulihan akaun); `url` ialah URL akhir yang telah dipasang, `kind` ialah `avatars` / `develops` / `recovery`, `path` adalah relatif kepada `/assets/<kind>/`, `context` mengandungi `base` (awalan luaran, rentetan kosong = relatif laman). Kembalikan non-null untuk menggantikan URL akhir
+- Titik cetusan:
+  - `src/Assets.php`(filter)
 
 ### bot.action
 

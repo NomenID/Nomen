@@ -73,6 +73,11 @@
 | [api.request](content.md) | filter | 1 處 |
 | [api.response](content.md) | filter | 1 處 |
 | [api.siteinfo](content.md) | filter | 1 處 |
+| [asset.base_url](content.md) | filter | 1 處 |
+| [asset.deleted](content.md) | run | 1 處 |
+| [asset.kinds](content.md) | filter | 1 處 |
+| [asset.stored](content.md) | run | 1 處 |
+| [asset.url](content.md) | filter | 1 處 |
 | [bot.action](content.md) | filter | 1 處 |
 | [bot.action.approval](content.md) | filter | 2 處 |
 | [bot.approval.decide](content.md) | run | 1 處 |

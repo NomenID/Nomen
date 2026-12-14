@@ -21,7 +21,7 @@
 
 **アップグレード時は `config/installed.php` と `.env` を除外してください**。除外しないと再インストールと同じになります。`config/autoupdate.php` を変更したサイトも それを除外してください（自動更新自体は上書きしません）。
 
-任意の設定ファイル（`genders.php`、`countries.php`、`consent-age*.php`、`email-policy.php`、 `identity-providers.php`、`plugins.php`、`skins.php`、`brand.php`、`autoupdate.php`、`passwords.php`）は **ない場合に組み込みのデフォルト値を使います**（エラーにはなりません）。`config/app.php`（データベース接続を含む）と `installed.php` は引き続き必須です。
+任意の設定ファイル（`genders.php`、`countries.php`、`consent-age*.php`、`email-policy.php`、 `identity-providers.php`、`plugins.php`、`skins.php`、`brand.php`、`autoupdate.php`、`passwords.php`、`assets.php`）は **ない場合に組み込みのデフォルト値を使います**（エラーにはなりません）。`config/app.php`（データベース接続を含む）と `installed.php` は引き続き必須です。
 
 ## サイトローカルな変更: `config/NomenModification.php`
 
@@ -38,6 +38,21 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 ```
 
 ナビゲーション項目はコアナビゲーションより前に登録されます。コアの項目と同じ名前のものはコアが引き継ぎます。コアナビゲーション項目のラベル / 表示を変更するには `nav.items` フックを使います。このファイルはリクエストの早い段階で実行されるので、出力、重い処理、ログイン状態に依存するロジックを置かないでください。
+
+## アップロードリソースの外部ドメイン
+
+アバター、アプリとログインのアイコン、アカウント復旧の添付ファイルは既定でこのサイトの `/assets/...` を使います。ブラウザにこれらのファイルを別ドメインから読み込ませたい場合は `config/assets.php` で設定します：
+
+```php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+```
+
+`base_url` はドメインだけを置き換え、`/assets/<type>/...` のパスを維持します。`types` は種類ごとに接頭辞全体を置き換えます（未指定なら `base_url` を使用）。 Nomen は出力するリンクだけを変えます。**ファイルはこのサイトに残ります**：`public/assets/` 下の対応するディレクトリを自分でそのドメインへミラー、リバースプロキシ、または同期してください。新しくアップロードしたファイルも同様で、ないと 404 になります。 外部ドメインは HTTPS を推奨します。既定の CSP `img-src` は `https:` のみ許可しており、enforce に切り替えると http ドメインはブラウザにブロックされます。 アバターの値が既に `http(s)://` のリンクならそのまま使い、外部ドメインは適用しません。プラグインは `asset.*` フックで URL を書き換えられます。フックリファレンスを参照してください。
 
 ## .env
 

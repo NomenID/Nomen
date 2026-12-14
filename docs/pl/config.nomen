@@ -26,7 +26,7 @@ To, co zmienia strona «Ustawienia» w panelu administracyjnym, trafia do tabeli
 też je wykluczyć (automatyczna aktualizacja sama go nie nadpisuje).
 
 Opcjonalne pliki konfiguracyjne ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}przy braku używają wbudowanych wartości domyślnych{/b} bez błędu; {code}config/app.php{/code} (wraz z połączeniem z bazą) i {code}installed.php{/code} pozostają wymagane.
 
 :: Lokalne modyfikacje witryny: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Pozycje nawigacji są rejestrowane przed nawigacją rdzenia; pozycje o tej samej nazwie co pozycje rdzenia przejmuje rdzeń. Aby zmienić tekst / widoczność pozycji nawigacji rdzenia, użyj
 haka {code}nav.items{/code}. Ten plik działa wcześnie w żądaniu; nie umieszczaj w nim wyników, ciężkich prac ani logiki zależnej od stanu logowania.
+
+:: Zewnętrzna domena dla przesłanych zasobów
+
+Awatary, ikony aplikacji i logowania oraz załączniki odzyskiwania konta domyślnie korzystają z {code}/assets/...{/code} tej witryny. Aby przeglądarki ładowały te pliki z innej domeny, skonfiguruj ją w {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} podmienia tylko domenę i zachowuje ścieżkę {code}/assets/<type>/...{/code}; {code}types{/code} zastępuje cały prefiks dla danego typu (w przeciwnym razie używany jest {code}base_url{/code}).
+Nomen zmienia tylko generowane linki; {b}pliki nadal zostają na tej witrynie{/b}: musisz samodzielnie skopiować, ustawić reverse proxy lub zsynchronizować odpowiednie katalogi z {code}public/assets/{/code} na tę domenę, także nowe przesłane pliki, inaczej zwrócą 404.
+Dla zewnętrznej domeny zalecane jest HTTPS: domyślny CSP {code}img-src{/code} dopuszcza tylko {code}https:{/code}; domena http zostanie zablokowana przez przeglądarkę po przełączeniu na enforce.
+Awatary będące już linkami {code}http(s)://{/code} pozostają bez zmian i nie korzystają z zewnętrznej domeny. Wtyczki mogą nadpisywać adresy URL przez hooki {code}asset.*{/code}; zobacz dokumentację hooków.
 
 :: .env
 

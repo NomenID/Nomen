@@ -6,6 +6,7 @@ Une page par fichier de configuration. La priorité de lecture de la configurati
 |---|---|
 | [activity.php](activity.md) | 3 |
 | [app.php](app.md) | 59 |
+| [assets.php](assets.md) | 2 |
 | [autoupdate.php](autoupdate.md) | 25 |
 | [brand.php](brand.md) | 18 |
 | [consent-age.php](consent-age.md) | 46 |

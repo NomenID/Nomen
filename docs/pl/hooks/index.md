@@ -73,6 +73,11 @@ Opisy haków znajdują się w pliku `docs-internal/docmeta/hooks.json`; ta stron
 | [api.request](content.md) | filter | 1 miejsce |
 | [api.response](content.md) | filter | 1 miejsce |
 | [api.siteinfo](content.md) | filter | 1 miejsce |
+| [asset.base_url](content.md) | filter | 1 miejsce |
+| [asset.deleted](content.md) | run | 1 miejsce |
+| [asset.kinds](content.md) | filter | 1 miejsce |
+| [asset.stored](content.md) | run | 1 miejsce |
+| [asset.url](content.md) | filter | 1 miejsce |
 | [bot.action](content.md) | filter | 1 miejsce |
 | [bot.action.approval](content.md) | filter | 2 miejsca |
 | [bot.approval.decide](content.md) | run | 1 miejsce |

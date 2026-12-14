@@ -26,7 +26,7 @@ Wat de pagina 'Instellingen' in het beheerpaneel verandert, gaat naar de tabel {
 het ook uitsluiten (automatische updates overschrijven het zelf niet).
 
 Optionele configuratiebestanden ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}gebruiken bij afwezigheid ingebouwde standaardwaarden{/b} zonder foutmelding; {code}config/app.php{/code} (inclusief de databaseverbinding) en {code}installed.php{/code} blijven verplicht.
 
 :: Site-lokale wijzigingen: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Navigatie-items worden geregistreerd vóór de kernnavigatie; items met dezelfde naam als kernitems worden overgenomen door de kern. Om label / zichtbaarheid van een kernnavigatie-item te wijzigen, gebruik je
 de {code}nav.items{/code}-hook. Dit bestand draait vroeg in de request; zet er geen output, zwaar werk of logica in die afhangt van de aanmeldstatus.
+
+:: Extern domein voor uploadbestanden
+
+Avatars, app- en inlogpictogrammen en bijlagen bij accountherstel gebruiken standaard {code}/assets/...{/code} van deze site. Wil je dat browsers deze bestanden van een ander domein laden, configureer dat dan in {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} vervangt alleen het domein en behoudt het pad {code}/assets/<type>/...{/code}; {code}types{/code} vervangt de volledige prefix voor één type (anders wordt {code}base_url{/code} gebruikt).
+Nomen wijzigt alleen de gegenereerde links; {b}de bestanden blijven op deze site staan{/b}: spiegel, proxy of synchroniseer de bijbehorende mappen onder {code}public/assets/{/code} zelf naar dat domein, ook nieuwe uploads, anders krijg je 404.
+Voor het externe domein wordt HTTPS aanbevolen: de standaard CSP {code}img-src{/code} staat alleen {code}https:{/code} toe, dus een http-domein wordt geblokkeerd zodra je op enforce staat.
+Avatars die al een {code}http(s)://{/code}-link zijn blijven ongewijzigd en gebruiken het externe domein niet. Plugins kunnen URL's overschrijven met de {code}asset.*{/code}-hooks; zie de hookreferentie.
 
 :: .env
 

@@ -26,7 +26,7 @@ Ciò che viene modificato nella pagina «Impostazioni» del pannello di amminist
 anche escluderlo (l'aggiornamento automatico non lo sovrascrive da sé).
 
 File di configurazione facoltativi ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}se assenti usano i valori predefiniti integrati{/b} senza errori; {code}config/app.php{/code} (inclusa la connessione al database) e {code}installed.php{/code} restano obbligatori.
 
 :: Modifiche locali del sito: {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Le voci di navigazione vengono registrate prima della navigazione del nucleo; quelle con lo stesso nome di voci del nucleo vengono rilevate dal nucleo. Per cambiare testo / visibilità di una voce di navigazione del nucleo, usa
 l'hook {code}nav.items{/code}. Questo file gira all'inizio della richiesta; non inserirci output, lavori pesanti o logica che dipende dallo stato di accesso.
+
+:: Dominio esterno per le risorse caricate
+
+Avatar, icone di app e accesso e allegati di recupero account usano per impostazione predefinita {code}/assets/...{/code} di questo sito. Per far caricare questi file da un altro dominio, configuralo in {code}config/assets.php{/code}:
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} sostituisce solo il dominio e mantiene il percorso {code}/assets/<type>/...{/code}; {code}types{/code} sostituisce l'intero prefisso per un tipo (altrimenti usa {code}base_url{/code}).
+Nomen modifica solo i link generati; {b}i file restano su questo sito{/b}: devi replicare, fare reverse proxy o sincronizzare le cartelle corrispondenti in {code}public/assets/{/code} su quel dominio, compresi i nuovi caricamenti, altrimenti daranno 404.
+Per il dominio esterno è consigliato HTTPS: la CSP predefinita {code}img-src{/code} consente solo {code}https:{/code}; un dominio http viene bloccato dal browser in modalità enforce.
+Gli avatar che sono già link {code}http(s)://{/code} restano invariati e non usano il dominio esterno. I plugin possono riscrivere gli URL con gli hook {code}asset.*{/code}; vedi il riferimento degli hook.
 
 :: .env
 

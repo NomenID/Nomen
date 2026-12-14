@@ -73,6 +73,11 @@
 | [api.request](content.md) | filter | 1 θέση |
 | [api.response](content.md) | filter | 1 θέση |
 | [api.siteinfo](content.md) | filter | 1 θέση |
+| [asset.base_url](content.md) | filter | 1 θέση |
+| [asset.deleted](content.md) | run | 1 θέση |
+| [asset.kinds](content.md) | filter | 1 θέση |
+| [asset.stored](content.md) | run | 1 θέση |
+| [asset.url](content.md) | filter | 1 θέση |
 | [bot.action](content.md) | filter | 1 θέση |
 | [bot.action.approval](content.md) | filter | 2 θέσεις |
 | [bot.approval.decide](content.md) | run | 1 θέση |

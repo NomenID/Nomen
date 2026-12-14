@@ -26,7 +26,7 @@ Ce que la page « Réglages » du panneau d'administration change est enregistr�
 aussi l'exclure (la mise à jour automatique ne l'écrase pas elle-même).
 
 Fichiers de configuration facultatifs ({code}genders.php{/code}, {code}countries.php{/code}, {code}consent-age*.php{/code}, {code}email-policy.php{/code},
-{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code})
+{code}identity-providers.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}brand.php{/code}, {code}autoupdate.php{/code}, {code}passwords.php{/code}, {code}assets.php{/code})
 {b}utilisent les valeurs par défaut intégrées s'ils sont absents{/b} sans erreur ; {code}config/app.php{/code} (y compris la connexion à la base) et {code}installed.php{/code} restent obligatoires.
 
 :: Modifications locales du site : {code}config/NomenModification.php{/code}
@@ -47,6 +47,24 @@ Hooks::add('oauth.scopes', static function (array $scopes): array {
 
 Les éléments de navigation sont enregistrés avant la navigation du noyau ; ceux qui portent le même nom que des éléments du noyau sont repris par le noyau. Pour changer le libellé / la visibilité d'un élément de navigation du noyau, utilisez
 le hook {code}nav.items{/code}. Ce fichier s'exécute tôt dans la requête ; n'y mettez pas de sortie, de travail lourd ou de logique dépendant de l'état de connexion.
+
+:: Domaine externe pour les ressources téléversées
+
+Les avatars, les icônes d'application et de connexion ainsi que les pièces jointes de récupération de compte utilisent par défaut {code}/assets/...{/code} de ce site. Pour que les navigateurs chargent ces fichiers depuis un autre domaine, configurez-le dans {code}config/assets.php{/code} :
+
+::code php
+return [
+    'base_url' => 'https://static.example.com',
+    'types' => [
+        // 'avatars' => 'https://avatars.example.com/u',
+    ],
+];
+::end
+
+{code}base_url{/code} remplace seulement le domaine et conserve le chemin {code}/assets/<type>/...{/code} ; {code}types{/code} remplace tout le préfixe pour un type (sinon {code}base_url{/code} s'applique).
+Nomen ne modifie que les liens produits ; {b}les fichiers restent sur ce site{/b} : il faut vous-même copier, mettre en miroir ou faire un reverse-proxy des dossiers correspondants sous {code}public/assets/{/code} vers ce domaine, y compris pour les nouveaux téléversements, sinon ils renverront 404.
+HTTPS est recommandé pour le domaine externe : la CSP par défaut {code}img-src{/code} n'autorise que {code}https:{/code} ; un domaine http sera bloqué par le navigateur en mode enforce.
+Les avatars déjà au format {code}http(s)://{/code} sont conservés tels quels et n'utilisent pas le domaine externe. Les plugins peuvent réécrire les URL avec les hooks {code}asset.*{/code} ; voir la référence des hooks.
 
 :: .env
 
