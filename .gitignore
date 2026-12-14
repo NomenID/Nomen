@@ -51,3 +51,6 @@ config/home-nomenid.php
 
 # 本地测试实例（php -S localhost:8002 用的那份）
 test/
+
+# 本地目录
+docs-internal/
