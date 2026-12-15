@@ -15,6 +15,9 @@ class Version
 {
     public const PROJECT_URL = 'https://nomenid.org/';
 
+    private const VERSION_URL = 'https://nomenid.org/w/version/';
+    private const QUICKBUILD_VERSION_URL = 'https://nomenid.org/w/quickbuild-version/';
+
     // 版本页要查库、扫插件，内容又不常变：缓存一分钟，够挡住刷新风暴
     // 键里带语言：渲染结果是翻译过的 HTML，串语言就等于给所有人发英文
     private const CACHE_TTL = 60;
@@ -24,6 +27,20 @@ class Version
         $key = 'special:version:' . I18n::locale();
 
         return (string)Cache::remember($key, self::CACHE_TTL, static fn(): string => self::build());
+    }
+
+    /** 版本号对应的官方页面：认不出的版本号（空、非官方后缀）不给链接 */
+    public static function versionUrl(string $version): ?string
+    {
+        $version = trim($version);
+        if (preg_match('/^\d+\.\d+\.\d+\+qb\.(\d{8}|\d{12})$/', $version) === 1) {
+            return self::QUICKBUILD_VERSION_URL . str_replace('+', '-', $version);
+        }
+        if (preg_match('/^\d+\.\d+\.\d+$/', $version) === 1) {
+            return self::VERSION_URL . $version;
+        }
+
+        return null;
     }
 
     private static function build(): string
@@ -61,9 +78,10 @@ class Version
 
     private static function software(array $config): string
     {
+        $version = self::plain($config['version'] ?? '');
         $rows = [[
             self::link('Nomen', self::PROJECT_URL),
-            self::esc(self::plain($config['version'] ?? '')),
+            self::versionCell((string)($config['version'] ?? '')),
         ]];
 
         $build = Build::summary((string)($config['version'] ?? ''));
@@ -107,6 +125,14 @@ class Version
 
         return '<h2>' . t('Installed software') . '</h2>'
             . self::table([t('Product'), t('Version')], $rows);
+    }
+
+    private static function versionCell(string $version): string
+    {
+        $url = self::versionUrl($version);
+        $label = self::plain($version);
+
+        return $url === null ? self::esc($label) : self::link($label, $url);
     }
 
     private static function entryPoints(array $config): string
