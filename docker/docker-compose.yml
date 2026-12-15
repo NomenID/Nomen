@@ -1,0 +1,25 @@
+services:
+  nomen:
+    build:
+      context: .
+      args:
+        NOMEN_VERSION: 1.20.2
+    image: nomen:1.20.2
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      APP_URL: http://localhost:8080
+      # Leave empty to generate a password on first start; see docker logs or admin-password.txt in the volume.
+      NOMEN_ADMIN_USER: admin
+      NOMEN_ADMIN_EMAIL: admin@nomenid.org
+      NOMEN_ADMIN_PASSWORD: ""
+      NOMEN_PLUGINS: open-platform,pages,qr-login
+      DB_DRIVER: sqlite
+      DB_PATH: /var/lib/nomen/nomen.sqlite
+      NOMEN_UPDATE_FEED: "off"
+    volumes:
+      - nomen-data:/var/lib/nomen
+
+volumes:
+  nomen-data:

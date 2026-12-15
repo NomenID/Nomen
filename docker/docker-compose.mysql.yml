@@ -1,0 +1,51 @@
+services:
+  nomen:
+    build:
+      context: .
+      args:
+        NOMEN_VERSION: 1.20.2
+    image: nomen:1.20.2
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      APP_URL: http://localhost:8080
+      NOMEN_ADMIN_USER: admin
+      NOMEN_ADMIN_EMAIL: admin@nomenid.org
+      NOMEN_ADMIN_PASSWORD: ""
+      NOMEN_PLUGINS: open-platform,pages,qr-login
+      DB_DRIVER: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: nomen
+      DB_USER: nomen
+      DB_PASS: change-me-db-password
+      NOMEN_UPDATE_FEED: "off"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - nomen-data:/var/lib/nomen
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: nomen
+      MYSQL_USER: nomen
+      MYSQL_PASSWORD: change-me-db-password
+      MYSQL_RANDOM_ROOT_PASSWORD: "1"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-unomen", "-pchange-me-db-password"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - nomen-db:/var/lib/mysql
+
+volumes:
+  nomen-data:
+  nomen-db:
