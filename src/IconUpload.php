@@ -37,7 +37,6 @@ class IconUpload
         }
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mimeType = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
 
         if (!in_array($mimeType, $allowedTypes, true)) {
             error_log('Icon upload error: invalid mime type ' . $mimeType);
@@ -98,8 +97,6 @@ class IconUpload
         $uploadDir = dirname(__DIR__) . '/public/assets/develops/';
         if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
             error_log('Icon upload error: failed to create directory ' . $uploadDir);
-            imagedestroy($src);
-            imagedestroy($dst);
             return null;
         }
 
@@ -115,9 +112,6 @@ class IconUpload
                 $filename = $base . '.webp';
             }
         }
-
-        imagedestroy($src);
-        imagedestroy($dst);
 
         if (!$result) {
             error_log('Icon upload error: failed to save image ' . $destPath);

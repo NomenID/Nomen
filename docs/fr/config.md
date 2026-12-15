@@ -141,7 +141,7 @@ Les explications détaillées de chaque clé de chaque fichier ont leurs propres
 
 ```php
 // config/brand.php : modifier les valeurs par défaut
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 Modifier les littéraux ici n'affecte que le cas « aucun des deux premiers niveaux n'existe ». Les valeurs déjà définies dans le panneau d'administration ne sont pas écrasées a posteriori.

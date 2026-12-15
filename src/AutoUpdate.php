@@ -1091,7 +1091,6 @@ final class AutoUpdate
             $raw = curl_exec($ch);
             $lastStatus = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
             $lastError = curl_error($ch);
-            curl_close($ch);
 
             if (!is_string($raw) || $lastStatus !== 200) {
                 continue;

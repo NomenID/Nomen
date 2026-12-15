@@ -10,10 +10,10 @@
  */
 return [
     // Site zone: used for signed-out visitors, CLI, scheduled tasks, and maintenance windows.
-    'timezone' => getenv('NOMEN_TIME_ZONE') === false || getenv('NOMEN_TIME_ZONE') === '' ? 'UTC' : getenv('NOMEN_TIME_ZONE'),
+    'timezone' => \Nomen\Src\Env::get('NOMEN_TIME_ZONE') === false || \Nomen\Src\Env::get('NOMEN_TIME_ZONE') === '' ? 'UTC' : \Nomen\Src\Env::get('NOMEN_TIME_ZONE'),
 
     // Let each user pick a zone under Settings -> Preferences; false = use the site zone everywhere.
-    'user_timezone' => getenv('NOMEN_TIME_USER_ZONE') === false || getenv('NOMEN_TIME_USER_ZONE') === '' ? '1' : getenv('NOMEN_TIME_USER_ZONE'),
+    'user_timezone' => \Nomen\Src\Env::get('NOMEN_TIME_USER_ZONE') === false || \Nomen\Src\Env::get('NOMEN_TIME_USER_ZONE') === '' ? '1' : \Nomen\Src\Env::get('NOMEN_TIME_USER_ZONE'),
 
     /*
      * Zone used to convert legacy data to UTC once during an upgrade.
@@ -28,7 +28,7 @@ return [
      * from PHP, set the old data's zone explicitly here.
      * Fresh installs can ignore this (the installer marks them as converted).
      */
-    'legacy_timezone' => getenv('NOMEN_TIME_LEGACY_ZONE') ?: null,
+    'legacy_timezone' => \Nomen\Src\Env::get('NOMEN_TIME_LEGACY_ZONE') ?: null,
 
     /*
      * Custom resolver: use it when the zone depends on the historical date,

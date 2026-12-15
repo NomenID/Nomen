@@ -141,7 +141,7 @@ La explicación detallada de cada clave de cada archivo tiene sus propias págin
 
 ```php
 // config/brand.php: editar los valores predeterminados
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 Editar los literales aquí solo afecta al caso «no existe ninguna de las dos primeras capas». Los valores ya fijados en el panel de administración no se sobrescriben retroactivamente.

@@ -33,7 +33,7 @@ class Schedule
             return 1;
         }
 
-        $budget = (int)(getenv('NOMEN_SCHEDULE_BUDGET') ?: 45);
+        $budget = (int)(\Nomen\Src\Env::get('NOMEN_SCHEDULE_BUDGET') ?: 45);
         foreach (Scheduler::run($budget) as $line) {
             echo $line, PHP_EOL;
         }

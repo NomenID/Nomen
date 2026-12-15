@@ -375,7 +375,7 @@ final class SiteHealth
     /** @return array{0: string, 1: string} */
     private static function debugTest(): array
     {
-        $debug = filter_var(getenv('APP_DEBUG') ?: '0', FILTER_VALIDATE_BOOLEAN);
+        $debug = filter_var(\Nomen\Src\Env::get('APP_DEBUG') ?: '0', FILTER_VALIDATE_BOOLEAN);
 
         return $debug
             ? ['recommended', t('APP_DEBUG is on. Turn it off in production.')]

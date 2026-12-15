@@ -141,7 +141,7 @@ return [
 
 ```php
 // config/brand.php: تعديل القيم الافتراضية
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 تعديل القيم الحرفية هنا لا يؤثر إلا في حالة «غياب الطبقتين الأوليين». القيم المضبوطة مسبقاً في لوحة الإدارة لا تُستبدل لاحقاً.

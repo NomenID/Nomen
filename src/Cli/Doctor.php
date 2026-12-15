@@ -37,7 +37,7 @@ class Doctor
             self::check('扩展 ' . $ext, extension_loaded($ext), extension_loaded($ext) ? '已加载' : '缺失');
         }
 
-        $driver = strtolower((string)getenv('DB_DRIVER'));
+        $driver = strtolower((string)\Nomen\Src\Env::get('DB_DRIVER'));
         $installed = is_file($root . '/config/installed.php') ? require $root . '/config/installed.php' : [];
         $driver = $driver !== '' ? $driver : strtolower((string)($installed['db']['driver'] ?? 'mysql'));
         $pdoExt = $driver === 'sqlite' ? 'pdo_sqlite' : 'pdo_mysql';
@@ -62,7 +62,7 @@ class Doctor
             self::check('可写 ' . $label, is_dir($dir) && is_writable($dir), is_dir($dir) ? (is_writable($dir) ? '可写' : '不可写') : '目录不存在');
         }
 
-        $pepper = (string)(getenv('APP_PEPPER') ?: ($installed['pepper'] ?? ''));
+        $pepper = (string)(\Nomen\Src\Env::get('APP_PEPPER') ?: ($installed['pepper'] ?? ''));
         self::check('APP_PEPPER', $pepper !== '' && !str_starts_with($pepper, 'change-me-to'), $pepper === '' ? '没配置' : '已配置');
 
         try {

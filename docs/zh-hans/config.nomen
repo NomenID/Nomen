@@ -155,7 +155,7 @@ return [
 
 ::code php
 // config/brand.php：改默认值
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ::end
 
 改这里的字面量只影响「前两层都没有」的情况。已经在后台设置过的值不会回头覆盖。

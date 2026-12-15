@@ -141,7 +141,7 @@ Her dosyanın her anahtarının ayrıntılı açıklaması [yapılandırma başv
 
 ```php
 // config/brand.php: varsayılan değerleri değiştirin
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 Buradaki değişmez değerleri değiştirmek yalnızca «ilk iki katmanın da bulunmadığı» durumu etkiler. Yönetim panelinde zaten ayarlanmış değerler geriye dönük olarak üzerine yazılmaz.

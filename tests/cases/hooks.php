@@ -54,7 +54,6 @@ test('auth.register.pre 的 degraded 用兜底文案', function (): void {
 
 test('插件 provides 只收自己 slug 前缀的钩子', function (): void {
     $method = new ReflectionMethod(Plugins::class, 'registerProvides');
-    $method->setAccessible(true);
     $method->invoke(null, 'bookmarks', ['provides' => [
         'bookmarks.saved' => '书签保存之后',
         'bookmarks.page.rendered' => '书签页渲染完之后',
@@ -86,7 +85,6 @@ test('Hooks::define 记定义，别的命名空间不能抢', function (): void 
 
 test('auth.human_check 的默认值与插件返回约定', function (): void {
     $method = new ReflectionMethod(AuthController::class, 'humanCheck');
-    $method->setAccessible(true);
 
     assertSame(
         ['required' => true, 'verified' => false],

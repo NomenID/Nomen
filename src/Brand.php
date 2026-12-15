@@ -21,9 +21,9 @@ final class Brand
         if (self::$data === null) {
             $file = dirname(__DIR__) . '/config/brand.php';
             $loaded = is_file($file) ? require $file : [
-                'name'     => getenv('BRAND_NAME') ?: 'Nomen',
-                'base_url' => rtrim(getenv('APP_URL') ?: 'http://localhost:8080', '/'),
-                'logo'     => getenv('BRAND_LOGO') ?: '/assets/brand/nomen-icon.svg',
+                'name'     => \Nomen\Src\Env::get('BRAND_NAME') ?: 'Nomen',
+                'base_url' => rtrim(\Nomen\Src\Env::get('APP_URL') ?: 'http://localhost:8080', '/'),
+                'logo'     => \Nomen\Src\Env::get('BRAND_LOGO') ?: '/assets/brand/nomen-icon.svg',
             ];
             self::$data = is_array($loaded) ? $loaded : [];
 

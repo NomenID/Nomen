@@ -356,9 +356,9 @@ Saat membaca konfigurasi / variabel lingkungan, untuk kunci yang 0-nya nilai sah
 
 ```php
 // 错：设 0 会被吞掉，永远拿到 64
-$max = (int)(getenv('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
+$max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
 // 对：0 就是 0
-$env = getenv('EXAMPLE_MAX');
+$env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

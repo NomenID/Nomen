@@ -141,7 +141,7 @@ Giải thích chi tiết từng khóa của từng tệp nằm ở các trang ri
 
 ```php
 // config/brand.php: sửa giá trị mặc định
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 Đổi literal ở đây chỉ ảnh hưởng đến trường hợp «cả hai lớp đầu đều không tồn tại». Giá trị đã đặt trong bảng quản trị sẽ không bị ghi đè ngược.

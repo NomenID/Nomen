@@ -141,7 +141,7 @@ return [
 
 ```php
 // config/brand.php: ডিফল্ট মান বদলানো
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 এখানে লিটারাল বদলানো শুধু «দুই স্তরই না থাকা» অবস্থাকে প্রভাবিত করে। অ্যাডমিন প্যানেলে আগে সেট করা মান পরে ওভাররাইট হয় না।

@@ -141,7 +141,7 @@ De sleutel-voor-sleutel uitleg van elk bestand heeft eigen pagina's in [configur
 
 ```php
 // config/brand.php: standaardwaarden bewerken
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 De letterlijke waarden hier bewerken heeft alleen effect op het geval 'geen van beide eerste twee lagen bestaat'. Waarden die al in het beheerpaneel zijn ingesteld, worden niet terug overschreven.

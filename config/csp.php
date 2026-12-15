@@ -11,7 +11,7 @@
  * Run report for a while, read the violations in the log, then switch to enforce.
  */
 return [
-    'mode' => getenv('NOMEN_CSP_MODE') ?: 'report',
+    'mode' => \Nomen\Src\Env::get('NOMEN_CSP_MODE') ?: 'report',
 
     // Violation report URL. Empty = no report-uri.
     'report_uri' => '/csp-report',

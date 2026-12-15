@@ -8,13 +8,13 @@ SMTP कॉन्फ़िगर न होने पर भी साइट च
 
 ```php
 return [
-    'host'       => getenv('SMTP_HOST') ?: ($smtp['host'] ?? ''),
-    'port'       => (int)(getenv('SMTP_PORT') ?: ($smtp['port'] ?? 587)),
-    'username'   => getenv('SMTP_USERNAME') ?: ($smtp['username'] ?? ''),
-    'password'   => getenv('SMTP_PASSWORD') ?: ($smtp['password'] ?? ''),
-    'from_email' => getenv('SMTP_FROM_EMAIL') ?: ($smtp['from_email'] ?? ''),
-    'from_name'  => getenv('SMTP_FROM_NAME') ?: ($smtp['from_name'] ?? $brand['name']),
-    'encryption' => getenv('SMTP_ENCRYPTION') ?: ($smtp['encryption'] ?? 'tls'),
+    'host'       => \Nomen\Src\Env::get('SMTP_HOST') ?: ($smtp['host'] ?? ''),
+    'port'       => (int)(\Nomen\Src\Env::get('SMTP_PORT') ?: ($smtp['port'] ?? 587)),
+    'username'   => \Nomen\Src\Env::get('SMTP_USERNAME') ?: ($smtp['username'] ?? ''),
+    'password'   => \Nomen\Src\Env::get('SMTP_PASSWORD') ?: ($smtp['password'] ?? ''),
+    'from_email' => \Nomen\Src\Env::get('SMTP_FROM_EMAIL') ?: ($smtp['from_email'] ?? ''),
+    'from_name'  => \Nomen\Src\Env::get('SMTP_FROM_NAME') ?: ($smtp['from_name'] ?? $brand['name']),
+    'encryption' => \Nomen\Src\Env::get('SMTP_ENCRYPTION') ?: ($smtp['encryption'] ?? 'tls'),
 ];
 ```
 

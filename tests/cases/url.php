@@ -17,7 +17,6 @@ use Nomen\Src\Url;
  */
 test('CLI 生成的绝对地址不会把 bin/ 当成子目录', static function (): void {
     $base = new ReflectionProperty(Url::class, 'base');
-    $base->setAccessible(true);
     $before = $base->getValue();
     $base->setValue(null, null);
 
@@ -42,11 +41,9 @@ test('CLI 生成的绝对地址不会把 bin/ 当成子目录', static function 
 
 test('子目录安装时绝对地址不重复拼前缀', static function (): void {
     $brand = new ReflectionProperty(Brand::class, 'data');
-    $brand->setAccessible(true);
     $beforeBrand = $brand->getValue();
 
     $base = new ReflectionProperty(Url::class, 'base');
-    $base->setAccessible(true);
     $beforeBase = $base->getValue();
 
     $brand->setValue(null, ['name' => 'Test', 'base_url' => 'https://example.com/sub']);

@@ -20,13 +20,13 @@ class Email
             self::$config = require $configFile;
         } else {
             self::$config = [
-                'host'       => getenv('SMTP_HOST') ?: '',
-                'port'       => getenv('SMTP_PORT') ?: 587,
-                'username'   => getenv('SMTP_USERNAME') ?: '',
-                'password'   => getenv('SMTP_PASSWORD') ?: '',
-                'from_email' => getenv('SMTP_FROM_EMAIL') ?: '',
-                'from_name'  => getenv('SMTP_FROM_NAME') ?: (string)Brand::get('name', 'Nomen'),
-                'encryption' => getenv('SMTP_ENCRYPTION') ?: 'tls',
+                'host'       => \Nomen\Src\Env::get('SMTP_HOST') ?: '',
+                'port'       => \Nomen\Src\Env::get('SMTP_PORT') ?: 587,
+                'username'   => \Nomen\Src\Env::get('SMTP_USERNAME') ?: '',
+                'password'   => \Nomen\Src\Env::get('SMTP_PASSWORD') ?: '',
+                'from_email' => \Nomen\Src\Env::get('SMTP_FROM_EMAIL') ?: '',
+                'from_name'  => \Nomen\Src\Env::get('SMTP_FROM_NAME') ?: (string)Brand::get('name', 'Nomen'),
+                'encryption' => \Nomen\Src\Env::get('SMTP_ENCRYPTION') ?: 'tls',
             ];
         }
     }

@@ -11,17 +11,8 @@
 
 $root = dirname(__DIR__);
 
-$envFile = $root . '/.env';
-if (file_exists($envFile)) {
-    foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        $line = trim($line);
-        if ($line === '' || $line[0] === '#' || strpos($line, '=') === false) {
-            continue;
-        }
-        [$key, $value] = explode('=', $line, 2);
-        putenv(trim($key) . '=' . trim($value, " \t\n\r\0\x0B\"'"));
-    }
-}
+require_once __DIR__ . '/Env.php';
+\Nomen\Src\Env::load($root . '/.env');
 
 if (file_exists($root . '/vendor/autoload.php')) {
     require $root . '/vendor/autoload.php';

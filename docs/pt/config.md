@@ -141,7 +141,7 @@ A explicação detalhada de cada chave de cada arquivo tem páginas próprias em
 
 ```php
 // config/brand.php: editar os padrões
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 Alterar os literais aqui afeta apenas o caso «nenhuma das duas primeiras camadas existe». Valores já definidos no painel de administração não são sobrescritos retroativamente.

@@ -1936,7 +1936,7 @@ class AdminController
             I18n::t('Category'), I18n::t('Level'), I18n::t('Action'), I18n::t('Action code'),
             I18n::t('Target type'), I18n::t('Target ID'), I18n::t('Target name'),
             I18n::t('Summary'), I18n::t('Changes'), 'IP', I18n::t('Device'), 'User-Agent',
-        ]);
+        ], ',', '"', '\\');
 
         $userUnids = self::unidsFor('users', array_column($rows, 'actor_id'));
         $nameIds = array_column($rows, 'actor_id');
@@ -1994,7 +1994,7 @@ class AdminController
                 $row['ip_address'],
                 $row['device_name'],
                 $row['user_agent'],
-            ]));
+            ]), ',', '"', '\\');
         }
 
         fclose($out);

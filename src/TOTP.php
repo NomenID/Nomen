@@ -30,7 +30,7 @@ class TOTP
     /**
      * 获取当前TOTP值
      */
-    public static function getCode(string $secret, int $timeSlice = null): string
+    public static function getCode(string $secret, ?int $timeSlice = null): string
     {
         if ($timeSlice === null) {
             $timeSlice = self::getTimeSlice();

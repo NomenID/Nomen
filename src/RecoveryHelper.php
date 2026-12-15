@@ -431,7 +431,6 @@ class RecoveryHelper
         $srcW = imagesx($src);
         $srcH = imagesy($src);
         if ($srcW < 1 || $srcH < 1) {
-            imagedestroy($src);
             return null;
         }
 
@@ -447,9 +446,6 @@ class RecoveryHelper
         ob_start();
         $ok = imagejpeg($dst, null, 72);
         $data = ob_get_clean();
-
-        imagedestroy($src);
-        imagedestroy($dst);
 
         if (!$ok || !is_string($data) || $data === '') {
             return null;

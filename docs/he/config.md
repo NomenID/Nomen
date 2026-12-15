@@ -141,7 +141,7 @@ return [
 
 ```php
 // config/brand.php: שינוי ערכי ברירת המחדל
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 שינוי הערכים המילוליים כאן משפיע רק על המצב «אף אחת משתי השכבות הראשונות לא קיימת». ערכים שכבר נקבעו בלוח הניהול לא נדרסים לאחור.

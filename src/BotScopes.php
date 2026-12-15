@@ -376,7 +376,7 @@ final class BotScopes
 
         $key = '';
         if (!empty($resources['provider_key_env'])) {
-            $key = (string)(getenv((string)$resources['provider_key_env']) ?: '');
+            $key = (string)(\Nomen\Src\Env::get((string)$resources['provider_key_env']) ?: '');
         }
         if ($key === '' && !empty($resources['provider_key'])) {
             $key = (string)$resources['provider_key'];
@@ -390,7 +390,6 @@ final class BotScopes
         ]);
         $body = curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
 
         if (!is_string($body) || $code !== 200) {
             throw new \RuntimeException('读取站点列表失败');

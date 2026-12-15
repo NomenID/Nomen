@@ -181,7 +181,6 @@ test('动作 scope 不在目录里会被挡掉', static function (): void {
 
 test('审批策略：默认按风险，never / always / 回调 / 过滤器都能改', static function (): void {
     $method = new ReflectionMethod(BotActions::class, 'needsApproval');
-    $method->setAccessible(true);
 
     $key = ['id' => 1, 'user_id' => 1];
     $input = ['x' => 1];
@@ -269,7 +268,6 @@ test('完全访问写进密钥，写操作默认跳过审批', static function (
 
         $row = BotKeys::findByUid($created['key']['uid']);
         $method = new ReflectionMethod(BotActions::class, 'needsApproval');
-        $method->setAccessible(true);
         assertSame(false, $method->invoke(null, ['risk' => 'write'], $row, []), '完全访问不再走默认审批');
 
         $updated = BotKeys::update(1, $created['key']['uid'], ['full_access' => false]);

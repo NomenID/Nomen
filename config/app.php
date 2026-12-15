@@ -1,17 +1,6 @@
 <?php
-// Load the .env file
-$envFile = dirname(__DIR__) . '/.env';
-if (file_exists($envFile)) {
-    foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        $line = trim($line);
-        if ($line === '' || $line[0] === '#') continue;
-        if (strpos($line, '=') === false) continue;
-        [$key, $value] = explode('=', $line, 2);
-        $key = trim($key);
-        $value = trim($value, " \t\n\r\0\x0B\"'");
-        putenv("{$key}={$value}");
-    }
-}
+require_once dirname(__DIR__) . '/src/Env.php';
+\Nomen\Src\Env::load(dirname(__DIR__) . '/.env');
 
 $brand = require __DIR__ . '/brand.php';
 $installed = is_file(__DIR__ . '/installed.php') ? require __DIR__ . '/installed.php' : [];
@@ -21,7 +10,7 @@ $appConf = $installed['app'] ?? [];
 
 // Optional features: environment variable first, then the features section in installed.php, off otherwise
 $feature = static function (string $envKey, string $configKey) use ($appConf): bool {
-    $env = getenv($envKey);
+    $env = \Nomen\Src\Env::get($envKey);
     if ($env !== false && $env !== '') {
         return filter_var($env, FILTER_VALIDATE_BOOLEAN);
     }
@@ -37,9 +26,9 @@ return [
     // Security
     // WARNING: the pepper is part of every password hash. Once live it must never change;
     // changing it makes every existing password unverifiable, with no rollback.
-    'pepper'       => getenv('APP_PEPPER') ?: ($installed['pepper'] ?? 'change-me-to-another-random-string'),
+    'pepper'       => \Nomen\Src\Env::get('APP_PEPPER') ?: ($installed['pepper'] ?? 'change-me-to-another-random-string'),
     // Currently unused; kept for future use.
-    'secret_key'   => getenv('APP_SECRET') ?: ($installed['secret'] ?? 'change-me-to-a-random-string'),
+    'secret_key'   => \Nomen\Src\Env::get('APP_SECRET') ?: ($installed['secret'] ?? 'change-me-to-a-random-string'),
     'csrf_enabled' => true,
 
     // Session
@@ -100,34 +89,34 @@ return [
 
     // Languages
     // Fallback when signed out and the browser language matches nothing; the installer's "Site" step sets it.
-    'language_default'      => getenv('APP_LANGUAGE') ?: ($appConf['language_default'] ?? 'zh-hans'),
+    'language_default'      => \Nomen\Src\Env::get('APP_LANGUAGE') ?: ($appConf['language_default'] ?? 'zh-hans'),
     // When off, the site always uses the default language: language picker, ?lang=, and per-account preference stop working.
     'language_allow_switch' => filter_var($appConf['language_allow_switch'] ?? true, FILTER_VALIDATE_BOOLEAN),
 
     // Database: driver is mysql / mariadb / sqlite
     // SQLite uses path, relative to the project root; the other fields are ignored.
     'db' => [
-        'driver' => strtolower(getenv('DB_DRIVER') ?: ($dbConf['driver'] ?? 'mysql')),
-        'host' => getenv('DB_HOST') ?: ($dbConf['host'] ?? '127.0.0.1'),
-        'port' => getenv('DB_PORT') ?: ($dbConf['port'] ?? '3306'),
-        'name' => getenv('DB_NAME') ?: ($dbConf['name'] ?? 'nomen'),
-        'user' => getenv('DB_USER') ?: ($dbConf['user'] ?? 'nomen'),
-        'pass' => getenv('DB_PASS') ?: ($dbConf['pass'] ?? ''),
-        'path' => getenv('DB_PATH') ?: ($dbConf['path'] ?? 'database/nomen.sqlite'),
+        'driver' => strtolower(\Nomen\Src\Env::get('DB_DRIVER') ?: ($dbConf['driver'] ?? 'mysql')),
+        'host' => \Nomen\Src\Env::get('DB_HOST') ?: ($dbConf['host'] ?? '127.0.0.1'),
+        'port' => \Nomen\Src\Env::get('DB_PORT') ?: ($dbConf['port'] ?? '3306'),
+        'name' => \Nomen\Src\Env::get('DB_NAME') ?: ($dbConf['name'] ?? 'nomen'),
+        'user' => \Nomen\Src\Env::get('DB_USER') ?: ($dbConf['user'] ?? 'nomen'),
+        'pass' => \Nomen\Src\Env::get('DB_PASS') ?: ($dbConf['pass'] ?? ''),
+        'path' => \Nomen\Src\Env::get('DB_PATH') ?: ($dbConf['path'] ?? 'database/nomen.sqlite'),
     ],
 
     // Redis
     'redis' => [
-        'host'     => getenv('REDIS_HOST') ?: ($redisConf['host'] ?? '127.0.0.1'),
-        'port'     => getenv('REDIS_PORT') ?: ($redisConf['port'] ?? 6379),
-        'db'       => ($env = getenv('REDIS_DB')) !== false && $env !== '' ? (int)$env : (int)($redisConf['db'] ?? 0),
-        'password' => getenv('REDIS_PASSWORD') ?: ($redisConf['password'] ?? ''),
+        'host'     => \Nomen\Src\Env::get('REDIS_HOST') ?: ($redisConf['host'] ?? '127.0.0.1'),
+        'port'     => \Nomen\Src\Env::get('REDIS_PORT') ?: ($redisConf['port'] ?? 6379),
+        'db'       => ($env = \Nomen\Src\Env::get('REDIS_DB')) !== false && $env !== '' ? (int)$env : (int)($redisConf['db'] ?? 0),
+        'password' => \Nomen\Src\Env::get('REDIS_PASSWORD') ?: ($redisConf['password'] ?? ''),
     ],
 
     // Cache
     'cache' => [
         // File cache directory limit; oldest entries are evicted first. 0 = unlimited.
-        'file_max_mb' => ($env = getenv('CACHE_FILE_MAX_MB')) !== false && $env !== '' ? (int)$env : (int)($appConf['cache']['file_max_mb'] ?? 64),
+        'file_max_mb' => ($env = \Nomen\Src\Env::get('CACHE_FILE_MAX_MB')) !== false && $env !== '' ? (int)$env : (int)($appConf['cache']['file_max_mb'] ?? 64),
     ],
 
     // Automatic update settings live in config/autoupdate.php (site-owned, not overwritten by updates)

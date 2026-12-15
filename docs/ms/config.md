@@ -141,7 +141,7 @@ Penjelasan terperinci setiap kunci setiap fail ada di halamannya sendiri dalam [
 
 ```php
 // config/brand.php: ubah nilai lalai
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 Mengubah literal di sini hanya mempengaruhi kes «kedua-dua lapisan pertama tidak wujud». Nilai yang sudah ditetapkan dalam panel pentadbir tidak ditimpa semula.

@@ -141,7 +141,7 @@ Per-key details for each file have their own pages in [configuration reference](
 
 ```php
 // config/brand.php: edit the defaults
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 Editing the literals here only affects the "neither of the first two layers exists" case. Values already set in the admin are not overwritten back.

@@ -17,17 +17,17 @@
 return [
     // Release feed; empty = official site. The official site serves this URL through the official plugin;
     // ordinary sites do not install it and just point feed at this URL. Use 'off' to disable checks.
-    'feed' => getenv('NOMEN_UPDATE_FEED') ?: 'https://nomenid.org/official-api/releases/latest',
+    'feed' => \Nomen\Src\Env::get('NOMEN_UPDATE_FEED') ?: 'https://nomenid.org/official-api/releases/latest',
 
     // Release package directory; used to build nomen-<version>.zip when the feed omits download.
-    'download_base' => getenv('NOMEN_UPDATE_DOWNLOAD_BASE') ?: 'https://dl.caellab.com/file/nomen/',
+    'download_base' => \Nomen\Src\Env::get('NOMEN_UPDATE_DOWNLOAD_BASE') ?: 'https://dl.caellab.com/file/nomen/',
 
     // Minimum PHP version required by new releases; below this, automatic updates are skipped.
     'min_php' => '8.1',
 
     // Allowed automatic update range: patch = last component only (default); minor = second component too;
     // major = everything. The NOMEN_UPDATE_SCOPE environment variable overrides this.
-    'scope' => getenv('NOMEN_UPDATE_SCOPE') ?: 'patch',
+    'scope' => \Nomen\Src\Env::get('NOMEN_UPDATE_SCOPE') ?: 'patch',
 
     // Minimum seconds between checks; when check_at is set, check once per day at that time instead.
     'interval' => 43200,
@@ -79,7 +79,7 @@ return [
 
     // Update package signatures: the .sig next to a release is verified with Ed25519; failure aborts the install.
     // For a self-hosted feed without signing tools, set this to false: only SHA-256 remains, i.e. trust the feed.
-    'verify_signature' => getenv('NOMEN_UPDATE_VERIFY_SIGNATURE') !== '0',
+    'verify_signature' => \Nomen\Src\Env::get('NOMEN_UPDATE_VERIFY_SIGNATURE') !== '0',
 
     // Extra trusted signing keys: key_id => base64-encoded 32-byte Ed25519 public key.
     // Official packages use the built-in key; add your own when switching to a private feed.
@@ -88,7 +88,7 @@ return [
     // Update policy: a small signed file from the publisher stating from which version signatures are
     // mandatory, and allowing keys to be added / revoked without waiting for sites to upgrade.
     // Empty or 'off' = do not fetch; fall back to the local rule (a configured key requires signatures).
-    'policy_url' => getenv('NOMEN_UPDATE_POLICY_URL') ?: 'https://nomenid.org/api/update-policy',
+    'policy_url' => \Nomen\Src\Env::get('NOMEN_UPDATE_POLICY_URL') ?: 'https://nomenid.org/api/update-policy',
 
     // Update package size limit (MB)
     'max_package_mb' => 200,

@@ -141,7 +141,7 @@ Le spiegazioni dettagliate di ogni chiave di ogni file hanno le loro pagine in [
 
 ```php
 // config/brand.php: modifica dei valori predefiniti
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 Modificare i letterali qui influenza solo il caso «nessuno dei primi due livelli esiste». I valori già impostati nel pannello di amministrazione non vengono sovrascritti a posteriori.

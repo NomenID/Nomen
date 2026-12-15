@@ -141,7 +141,7 @@ Die schlüsselweise Erklärung jeder Datei hat eigene Seiten im [Konfigurationsr
 
 ```php
 // config/brand.php: Standardwerte ändern
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 Das Ändern der Literale hier betrifft nur den Fall „keine der ersten beiden Schichten existiert“. Bereits im Admin-Bereich gesetzte Werte werden nicht zurücküberschrieben.

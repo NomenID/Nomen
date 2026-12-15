@@ -141,7 +141,7 @@ return [
 
 ```php
 // config/brand.php：改預設值
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 改這裡的字面值只影響「前兩層都沒有」的情況。已經在後台設定過的值不會回頭覆蓋。

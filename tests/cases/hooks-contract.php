@@ -208,7 +208,6 @@ namespace {
         return "HOOKED|{$code}|{$message}|" . ($id ?? '') . "\n" . $html;
     }, 1);
     $render = new ReflectionMethod(\Nomen\Src\ErrorPage::class, 'render');
-    $render->setAccessible(true);
     $render->invoke(null, 404, 'Missing page', null, null);
 }
 PHP;
@@ -298,7 +297,6 @@ test('email.template.data 的 filter 能改邮件模板数据', function (): voi
 
 test('brand.data 的 filter 能改品牌配置', function (): void {
     $prop = new ReflectionProperty(Brand::class, 'data');
-    $prop->setAccessible(true);
     $before = $prop->getValue();
     $prop->setValue(null, null);
 
@@ -320,7 +318,6 @@ test('site.settings.get 的 filter 能改单个站点设置', function (): void 
     $pdo->exec("INSERT INTO site_settings (k, v) VALUES ('demo.key', 'stored')");
 
     $settingsProp = new ReflectionProperty(Settings::class, 'data');
-    $settingsProp->setAccessible(true);
     $beforeSettings = $settingsProp->getValue();
     $settingsProp->setValue(null, null);
 
@@ -354,7 +351,6 @@ test('auth.login.accounts 只收到公开字段，可按 id 过滤和重排候�
     try {
         $controller = new AuthController();
         $method = new ReflectionMethod(AuthController::class, 'filterLoginAccounts');
-        $method->setAccessible(true);
         $rows = [
             ['id' => 2, 'username' => 'b', 'password_hash' => 'HASH_B', 'display_name' => 'B', 'email' => 'b@example.test', 'status' => 1, 'role' => 'user', 'email_verified' => 1, 'two_factor_policy' => 'new_device', 'two_factor_disabled' => 0, 'locale' => 'en', 'skin' => ''],
             ['id' => 1, 'username' => 'a', 'password_hash' => 'HASH_A', 'display_name' => 'A', 'email' => 'a@example.test', 'status' => 1, 'role' => 'user', 'email_verified' => 1, 'two_factor_policy' => 'new_device', 'two_factor_disabled' => 0, 'locale' => 'en', 'skin' => ''],

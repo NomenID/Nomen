@@ -141,7 +141,7 @@ return [
 
 ```php
 // config/brand.php: デフォルト値の変更
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 ここでリテラルを変更しても影響があるのは「最初の2層がどちらもない」場合だけです。管理画面ですでに設定した値が後から上書きされることはありません。

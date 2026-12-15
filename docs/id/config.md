@@ -141,7 +141,7 @@ Penjelasan rinci tiap kunci dari tiap berkas ada di halamannya masing-masing di 
 
 ```php
 // config/brand.php: ubah nilai bawaan
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 Mengubah literal di sini hanya memengaruhi kasus «kedua lapisan pertama tidak ada». Nilai yang sudah diatur di panel admin tidak ditimpa ulang.

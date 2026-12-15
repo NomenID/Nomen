@@ -199,7 +199,6 @@ final class UpdatePolicy
         ]);
         $raw = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
 
         if (!is_string($raw) || $status !== 200 || strlen($raw) > 65536) {
             return null;

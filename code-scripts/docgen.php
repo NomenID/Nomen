@@ -245,7 +245,8 @@ function configDefault(string $expr): string
         }
     }
 
-    $stripped = preg_replace("/getenv\\('[A-Z0-9_]+'\\)/", '', $expr);
+    $envCall = "(?:\\\\Nomen\\\\Src\\\\Env::get|getenv)";
+    $stripped = preg_replace("/{$envCall}\\('[A-Z0-9_]+'\\)/", '', $expr);
     $stripped = preg_replace("/\\\$[A-Za-z_][A-Za-z0-9_]*(\\[[^\\]]*\\])?/", '', (string)$stripped);
 
     preg_match_all("/'((?:[^'\\\\]|\\\\.)*)'|\"((?:[^\"\\\\]|\\\\.)*)\"|\\b(true|false|null)\\b|\\b(\\d+)\\b/i", (string)$stripped, $found, PREG_SET_ORDER);
@@ -265,7 +266,8 @@ function configDefault(string $expr): string
 
 function configEnv(string $expr): string
 {
-    if (!preg_match_all("/getenv\\('([A-Z0-9_]+)'\\)/", $expr, $m)) {
+    $envCall = "(?:\\\\Nomen\\\\Src\\\\Env::get|getenv)";
+    if (!preg_match_all("/{$envCall}\\('([A-Z0-9_]+)'\\)/", $expr, $m)) {
         return '—';
     }
     return implode(' / ', array_map('code', array_unique($m[1])));

@@ -141,7 +141,7 @@ return [
 
 ```php
 // config/brand.php: डिफ़ॉल्ट मान बदलना
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 यहाँ लिटरल बदलना सिर्फ़ «पहली दो परतें न होने» वाली स्थिति को प्रभावित करता है। एडमिन पैनल में पहले से सेट मान पीछे से ओवरराइट नहीं होते।

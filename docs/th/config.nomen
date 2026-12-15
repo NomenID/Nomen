@@ -155,7 +155,7 @@ return [
 
 ::code php
 // config/brand.php: แก้ค่าเริ่มต้น
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ::end
 
 การแก้ค่าลิเทอรัลตรงนี้มีผลเฉพาะกรณี «ไม่มีทั้งสองชั้นแรก» เท่านั้น ค่าที่ตั้งไว้ในแผงผู้ดูแลระบบแล้วจะไม่ถูกเขียนทับย้อนหลัง

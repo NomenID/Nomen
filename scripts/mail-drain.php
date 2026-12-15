@@ -20,14 +20,8 @@ use Nomen\Src\EmailTemplate;
 use Nomen\Src\NotificationHelper;
 
 // 配置只在 Web 入口加载过，CLI 下自己读 .env
-$envFile = __DIR__ . '/../.env';
-if (file_exists($envFile)) {
-    foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        if (strpos(trim($line), '#') === 0 || strpos($line, '=') === false) continue;
-        [$key, $value] = explode('=', $line, 2);
-        putenv(trim($key) . '=' . trim($value));
-    }
-}
+require_once __DIR__ . '/../src/Env.php';
+\Nomen\Src\Env::load(__DIR__ . '/../.env');
 
 const REJECT_WAIT   = 120;   // 普通拒收（限流/临时失败）后等多久重试同一封（秒）
 const QUOTA_WAIT    = 1800;  // 配额类拒收（飞书 external recipient exceeds quota）等更久 —— 配额按天重置，试勤无益

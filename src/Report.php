@@ -114,7 +114,6 @@ final class Report
             CURLOPT_USERAGENT      => 'Nomen-Report/' . $version,
         ]);
         @curl_exec($ch);
-        curl_close($ch);
     }
 
     private static function publicHost(string $host): ?string

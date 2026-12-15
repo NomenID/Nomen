@@ -95,7 +95,6 @@ test('requires.plugins 成环不会死循环，也不吞掉插件', static funct
 
 test('assets 依赖把被依赖的资源排在前面，priority 只管同层', static function (): void {
     $method = new ReflectionMethod(Plugins::class, 'orderAssets');
-    $method->setAccessible(true);
 
     $defs = [
         'app.js'    => ['deps' => ['vendor.js'], 'when' => [], 'priority' => 10],
@@ -108,7 +107,6 @@ test('assets 依赖把被依赖的资源排在前面，priority 只管同层', s
 
 test('assets 的 when 是路径通配，空数组表示全站', static function (): void {
     $method = new ReflectionMethod(Plugins::class, 'whenMatches');
-    $method->setAccessible(true);
 
     assertTrue($method->invoke(null, [], '/anything'));
     assertTrue($method->invoke(null, ['/admin*'], '/admin/users'));
@@ -158,7 +156,6 @@ test('插件 settings：默认值、类型校验、只存声明过的键', stati
         }
 
         $prop = new ReflectionProperty(PluginSettings::class, 'schemas');
-        $prop->setAccessible(true);
         $schemas = $prop->getValue();
         unset($schemas[$slug]);
         $prop->setValue(null, $schemas);

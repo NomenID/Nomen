@@ -1472,7 +1472,6 @@ class DashboardController
         }
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mimeType = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
 
         if (!in_array($mimeType, $allowedTypes, true)) {
             error_log("Avatar upload error: invalid mime type " . $mimeType);
@@ -1547,8 +1546,6 @@ class DashboardController
         $bucketDir = dirname($destPath);
         if (!is_dir($bucketDir) && !mkdir($bucketDir, 0755, true) && !is_dir($bucketDir)) {
             error_log("Avatar upload error: failed to create directory " . $bucketDir);
-            imagedestroy($src);
-            imagedestroy($dst);
             return null;
         }
 
@@ -1566,9 +1563,6 @@ class DashboardController
                 $relative = $webpRelative;
             }
         }
-
-        imagedestroy($src);
-        imagedestroy($dst);
 
         if (!$result) {
             error_log("Avatar upload error: failed to save image " . $destPath);

@@ -34,8 +34,8 @@ class PolicySign
     public static function run(array $args): int
     {
         $source = '';
-        $keyId = (string)(getenv('NOMEN_SIGNING_KEY_ID') ?: '');
-        $keyFile = (string)(getenv('NOMEN_SIGNING_KEY') ?: '');
+        $keyId = (string)(\Nomen\Src\Env::get('NOMEN_SIGNING_KEY_ID') ?: '');
+        $keyFile = (string)(\Nomen\Src\Env::get('NOMEN_SIGNING_KEY') ?: '');
         $out = '';
 
         foreach ($args as $arg) {

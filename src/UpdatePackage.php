@@ -116,7 +116,6 @@ final class UpdatePackage
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $error = curl_error($ch);
         $size = (int)curl_getinfo($ch, CURLINFO_SIZE_DOWNLOAD);
-        curl_close($ch);
         fclose($fh);
 
         if ($ok === false || $status !== 200) {
@@ -839,7 +838,6 @@ final class UpdatePackage
         ]);
         $raw = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
 
         if (!is_string($raw) || !in_array($status, [200, 206], true)) {
             return null;

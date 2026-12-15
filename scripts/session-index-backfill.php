@@ -15,15 +15,8 @@ require_once __DIR__ . '/../src/Session.php';
 use Nomen\Src\RedisClient;
 use Nomen\Src\Session;
 
-$envFile = __DIR__ . '/../.env';
-if (file_exists($envFile)) {
-    foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        $line = trim($line);
-        if ($line === '' || $line[0] === '#' || strpos($line, '=') === false) continue;
-        [$key, $value] = explode('=', $line, 2);
-        putenv(trim($key) . '=' . trim($value, " \t\n\r\0\x0B\"'"));
-    }
-}
+require_once __DIR__ . '/../src/Env.php';
+\Nomen\Src\Env::load(__DIR__ . '/../.env');
 
 $redis = RedisClient::get();
 if ($redis === null) {

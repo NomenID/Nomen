@@ -197,7 +197,7 @@ final class ReleasePrepare
         $opt = [
             'version'       => '',
             'skin'          => '',
-            'skin_repo'     => (string)(getenv('NOMEN_SKIN_REPO') ?: ''),
+            'skin_repo'     => (string)(\Nomen\Src\Env::get('NOMEN_SKIN_REPO') ?: ''),
             'priority'      => 'normal',
             'min_supported' => '',
             'notes'         => '',

@@ -65,7 +65,7 @@ final class ErrorPage
     public static function debug(): bool
     {
         if (self::$debug === null) {
-            $v = strtolower((string)getenv('APP_DEBUG'));
+            $v = strtolower((string)\Nomen\Src\Env::get('APP_DEBUG'));
             self::$debug = in_array($v, ['1', 'true', 'yes', 'on'], true);
         }
 

@@ -141,7 +141,7 @@ Szczegółowe wyjaśnienie każdego klucza każdego pliku ma własne strony w [r
 
 ```php
 // config/brand.php: zmiana wartości domyślnych
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 Zmiana literałów tutaj wpływa tylko na przypadek «żaden z dwóch pierwszych poziomów nie istnieje». Wartości już ustawione w panelu administracyjnym nie są nadpisywane wstecz.

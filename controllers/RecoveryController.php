@@ -389,9 +389,6 @@ class RecoveryController
         if (function_exists('finfo_open')) {
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             $mime = $finfo ? (finfo_file($finfo, $file['tmp_name']) ?: null) : null;
-            if ($finfo) {
-                finfo_close($finfo);
-            }
         }
 
         $info = @getimagesize($file['tmp_name']);

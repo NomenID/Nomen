@@ -402,7 +402,6 @@ final class UpdateCheck
         ]);
         $raw = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
 
         if ($raw === false || $status !== 200) {
             return null;

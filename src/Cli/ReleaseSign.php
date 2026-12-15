@@ -51,7 +51,7 @@ class ReleaseSign
             return 1;
         }
 
-        $keyFile = (string)getenv('NOMEN_SIGNING_KEY');
+        $keyFile = (string)\Nomen\Src\Env::get('NOMEN_SIGNING_KEY');
         if ($keyFile === '' || !is_file($keyFile)) {
             fwrite(STDERR, 'NOMEN_SIGNING_KEY 没指向私钥文件' . PHP_EOL);
             return 1;

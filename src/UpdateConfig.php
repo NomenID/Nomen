@@ -76,7 +76,7 @@ final class UpdateConfig
             'scope'         => 'NOMEN_UPDATE_SCOPE',
             'policy_url'    => 'NOMEN_UPDATE_POLICY_URL',
         ] as $key => $env) {
-            $value = getenv($env);
+            $value = \Nomen\Src\Env::get($env);
             if ($value !== false && $value !== '') {
                 $config[$key] = $value;
             }

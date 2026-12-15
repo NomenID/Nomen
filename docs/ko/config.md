@@ -141,7 +141,7 @@ return [
 
 ```php
 // config/brand.php: 기본값 수정
-'name' => getenv('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
+'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ```
 
 여기서 리터럴을 바꿔도 영향은 «처음 두 층이 모두 없을 때»뿐입니다. 관리자 패널에서 이미 설정한 값이 나중에 덮어써지지 않습니다.
