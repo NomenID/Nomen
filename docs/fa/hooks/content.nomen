@@ -13,6 +13,7 @@
 | `api.request` | filter | params | پس از ادغام پارامترهای `/nomen-api` (`$_GET` + `$_POST`) و فیلتر نوع، پیش از اعتبارسنجی format / action؛ میتوانید پارامترها را تغییر دهید یا بر اساس action جدا کنید |
 | `api.response` | filter | data | پیش از کدگذاری پاسخ عادی `/nomen-api` به JSON؛ پاسخهای خطا (`api.error`) از اینجا عبور نمیکنند |
 | `api.siteinfo` | filter | info, siprops, params | پس از مونتاژ siteinfo در `/nomen-api` |
+| `app.shell.props` | filter | props, userId, page | پس از اینکه پوستهٔ SPA ناحیهٔ برنامه همهٔ props را مونتاژ کرد (viewer / brand / footerHtml / csrf / locales / page)؛ مشترک بین `/api/app/*` و نمایش اول، و `page` آرایهٔ page / data صفحهٔ فعلی است. برگرداندن مقدار غیر null جایگزین کل props می‌شود |
 | `asset.base_url` | filter | base, kind, config | وقتی `Assets::url()` پایه یک نوع منبع را تعیین می‌کند؛ `base` پیشوند محاسبه‌شده از `config/assets.php` و `asset.kinds` است (رشته خالی = مسیر نسبی سایت)، `config` آرایه پیکربندی بارگذاری‌شده است. برای جایگزینی پایه مقدار غیر null برگردانید |
 | `asset.deleted` | run | kind, file, context | پس از حذف واقعی یک فایل محلی قدیمی؛ اکنون هنگام تغییر آواتار فعال می‌شود، `context` شامل user_id است |
 | `asset.kinds` | filter | kinds | هنگام خواندن جدول انواع منابع بارگذاری‌شده؛ `kinds` نوع => پیشوند پیش‌فرض سایت را نگاشت می‌کند (پیش‌فرض avatars / develops / recovery)؛ افزونه‌ها می‌توانند نوع اضافه یا پیشوند آن را تغییر دهند |
@@ -33,7 +34,10 @@
 | `bot.resources` | filter | items, audience, user, meta | هنگام مونتاژ فهرست منابع یک پلتفرم در صفحهٔ صدور؛ اگر آرایه برگرداند (میتواند خالی باشد) افزونه کنترل را میگیرد؛ فقط بازگشت null به provider پیکربندی سایت میرسد |
 | `bot.scopes` | filter | audiences | پس از مونتاژ فهرست audience / scope کلید BotKey؛ افزونهها میتوانند scopeهای سایتهای اکوسیستم را اضافه کنند یا label / risk را تغییر دهند |
 | `bot.verify` | filter | result, key, client | پس از مونتاژ پاسخ اعتبارسنجی BotKey توسط سایت منبع، پیش از بازگرداندن؛ افزونه میتواند رأی را تغییر دهد (بازههای IP، سطح ریسک) |
+| `brand.data` | filter | data | پس از اینکه `Brand::all()` بار اول `config/brand.php` را بارگذاری کرد؛ `data` آرایهٔ کامل پیکربندی برند است و برگرداندن آرایه جایگزین آن می‌شود؛ فقط یک بار فیلتر و کش می‌شود |
+| `error.page` | filter | html, code, message, id | پس از اینکه صفحهٔ خطای مستقل HTML را ساخت و پیش از خروجی (`ErrorPage::show()` / استثناهای گرفته‌نشده / خطاهای کشنده)؛ `id` فقط برای 5xx در حالت غیر اشکال‌زدایی وجود دارد. برگرداندن رشته جایگزین کل HTML صفحه می‌شود |
 | `gate.check` | filter | allowed, ability, userId, context | پس از آنکه `Gate::userCan()` تصمیم گروه را محاسبه کرد؛ افزونه میتواند رأی را تغییر دهد (بر اساس بازههای IP، بر اساس کلیدهای روشن/خاموش سایت)؛ برگرداندن مقدار بولی نتیجه را بازنویسی میکند |
+| `gate.groups` | filter | groups, userId | پس از اینکه `Gate::userGroups()` گروه‌های پایگاه داده را خواند و پیش از داوری مجوز؛ `groups` فهرست نام گروه‌هاست (ناشناس فقط `*` دارد)، افزونه می‌تواند بر اساس منبع بیرونی گروه اضافه یا حذف کند (نگاشت SSO سازمانی، هویت بازهٔ IP و غیره) و برگرداندن آرایه جایگزین می‌شود؛ نام گروه‌های نامعتبر نادیده گرفته می‌شوند |
 | `http.headers` | filter | headers, kind | پیش از خروجی پاسخ؛ `kind` مقدار `view` / `json` / `redirect` است. آرایهٔ «名称 => 值» برگردانید؛ اگر مقدار خودش آرایه باشد، چند هدر همنام ارسال میشود. فقط هدر اضافه کنید؛ کد وضعیت را تغییر ندهید |
 | `login.methods` | filter | methods | هنگام مونتاژ روشهای ورود در صفحهٔ ورود؛ افزونه موردی برمیگرداند تا روش ورود خودش را ثبت کند (id / label با متن آماده / url بهعنوان نقطهٔ ورود / logo اختیاری / by با نام نمایشی افزونه)؛ صفحهٔ ورود آن را بهصورت گزینهای مستقل رندر میکند و میتواند بهعنوان روش پیشفرض تعیین شود |
 | `nomencode.cache.key` | filter | key, text, context | پیش از تجزیهٔ NomenCode؛ کلید کش سفارشی برگردانید؛ بهطور پیشفرض از هش جدول دستورها و متن تولید میشود |
@@ -54,6 +58,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | پیش از نوشتن افزونهٔ Pages در پایگاه داده؛ میتوانید فیلدها را تغییر دهید |
 | `pages.content.deleted` | run | pageId, page, userId | پیش از حذف توسط افزونهٔ Pages |
 | `pages.content.saved` | run | pageId, data, isNew, userId | پس از ذخیره توسط افزونهٔ Pages |
+| `permissions.changed` | run | event, context | پس از ذخیرهٔ تغییرات قواعد مجوز / اعمال نقش / گروه‌های سفارشی / عضویت کاربران؛ `event` برابر `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups` است و `context` فیلدهای متناظر group، ability، allowed، label، user_id، actor_id و غیره را دارد؛ افزونه می‌تواند بر این اساس کش را پاک یا با سامانه‌های بیرونی همگام کند |
 | `plugin.disabled` | run | slug, manifest | پس از تکمیل غیرفعالسازی افزونه و بازنویسی فهرست enabled؛ دادهها و تنظیمات همچنان باقیاند |
 | `plugin.enabled` | run | slug, manifest, firstTime | پس از تکمیل فعالسازی افزونه و بازنویسی فهرست enabled؛ `firstTime` نشان میدهد آیا اولین نصب است |
 | `plugin.installed` | run | slug, manifest | پس از اولین فعالسازی افزونه و اجرای کالبک install (`plugins enable`؛ نه در هر درخواست) |
@@ -63,7 +68,9 @@
 | `recovery.review.pre` | filter | screen, context | هنگام بررسی تیکت بازیابی توسط مدیر (تأیید / رد / ارسال مجدد پیوند)، پیش از اجرای اقدام؛ `context` شامل action (`approve` / `reject` / `resend`)، request، user، admin_id، admin_username، note، ip، user_agent است |
 | `recovery.submit.pre` | filter | screen, context | پیش از نوشتن درخواست بازیابی در پایگاه داده و ارسال اعلان؛ `context` شامل user_id، username، account_email، contact_email، description، birth_match / gender_match، attachments، ip، user_agent است. block به صفحهٔ درخواست برمیگردد و محتوای پر شده را حفظ میکند |
 | `response.html` | filter | html, layout | پس از رندر چیدمان صفحه و `Url::filterHtml`، پیش از خروجی؛ برای پردازشهای تمامصفحه مانند تزریق اسکریپتهای تحلیل یا تغییر پیوندهای کل سایت مناسب است |
+| `response.json` | filter | data, status, context | پیش از اینکه `Response::json()` خروجی را کدگذاری کند؛ همهٔ APIهای JSON که از Response عبور می‌کنند (از جمله /api/app/*، APIهای مدیریت، پاسخ‌های بارگذاری، کپچا) از اینجا می‌گذرند. `context` برابر method / path / ajax است؛ برگرداندن مقدار غیر null جایگزین داده‌های پاسخ می‌شود و کد وضعیت اینجا تغییر نمی‌کند |
 | `response.minify` | filter | enabled, layout | پیش از خروجی HTML صفحه؛ برگرداندن false فشردهسازی فاصلههای خالی و تورفتگی بین برچسبها را رد میکند؛ محتوای داخل `pre` / `textarea` / `script` / `style` تحت تأثیر قرار نمیگیرد |
+| `response.redirect` | filter | url, status, context | پیش از اینکه `Response::redirect()` سرآیند Location را بفرستد؛ `url` قبلاً از `Url::to()` گذشته است و `context` برابر method / path / ajax است. برگرداندن رشتهٔ غیرخالی جایگزین نشانی نهایی تغییر مسیر می‌شود |
 | `robots.txt` | filter | body | پیش از خروجی `/robots.txt`؛ متن کامل را برمیگرداند |
 | `schedule.budget` | filter | budget | هنگام شروع `schedule run`؛ ثانیههایی را برمیگرداند که این ضربان مجاز است اشغال کند؛ حداقل ۵ ثانیه |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | پس از آنکه `Schedule::soon()` کار را در جدول صف نوشت؛ `rowId` شناسهٔ ردیف صف است |
@@ -73,10 +80,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | پس از اجرای کار عادی یا کار صف؛ `status` مقدار `ok` / `skipped` / `error` است |
 | `schedule.task.before` | run | id, source, payload | پیش از اجرای کار عادی یا کار صف؛ `source` مقدار `task` / `queue` است؛ برگرداندن false این کار را رد میکند |
 | `schedule.tasks` | filter | tasks | هنگام مونتاژ فهرست کارهای زمانبندیشده (`schedule run`، صفحهٔ تنظیمات پنل)؛ برای ثبت کارهای خود افزونه مورد برمیگردانید؛ id به شکل `slug.name` است، بازه در `every` (ثانیه) یا `daily_at` (HH:MM) نوشته میشود و `run` کالبک است |
+| `site.settings.get` | filter | value, key, default | وقتی `Settings::get()` یک تنظیم سایت را می‌خواند؛ `value` مقدار پایگاه داده یا پیش‌فرض است، `key` نام تنظیم و `default` پیش‌فرض ورودی است؛ برگرداندن مقدار غیر null جایگزین نتیجه می‌شود |
 | `sitemap.xml` | filter | xml | پیش از خروجی `/sitemap.xml`؛ XML کامل را برمیگرداند |
 | `sudo.commands` | filter | commands, actorId | هنگام مونتاژ جدول فرمانهای ترمینال sudo (ترمینال پنل، `php bin/nomen sudo`)؛ «نام فرمان => مورد» برگردانید تا فرمانهای خودتان را اضافه کنید؛ `run` مورد `(Commander $shell, array $args, array $flags)` است؛ `actorId` حساب فعلی است |
 | `update.completed` | run | from, to, info | اولین درخواست عادی سایت پس از موفقیت بهروزرسانی خودکار (افزونه با کد جدید راهاندازی شده است)؛ در فرایند بهروزرسانی فعال نمیشود و هر بهروزرسانی فقط یکبار آن را فعال میکند |
 | `update.preflight` | filter | reason, offer, current | پس از دانلود و اعتبارسنجی بسته توسط بهروزرسانی خودکار، پیش از بازنویسی فایلها؛ برگرداندن رشتهٔ غیرخالی این بهروزرسانی را متوقف میکند (در این لحظه افزونه همچنان با کد قدیمی است؛ فایلها و پایگاه داده کاملاند؛ توقف ایمن است) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | پیش از اینکه اعتبارسنجی بارگذاری MIME واقعی را بررسی کند (آواتار kind=avatars، آیکون برنامه / ورود kind=develops، پیوست بازیابی kind=recovery)؛ آرایهٔ انواع MIME مجاز را برگردانید؛ آرایهٔ خالی یا غیرآرایه به‌صورت پیش‌فرض رفتار می‌شود |
+| `upload.max_bytes` | filter | bytes, kind, context | پیش از بررسی حد اندازهٔ پروندهٔ بارگذاری؛ `bytes` حد پیش‌فرض / پیکربندی‌شده است (2MB برای آواتار و آیکون‌ها؛ پیوست‌های بازیابی `config/recovery.php` را می‌خوانند)، برگرداندن عدد صحیح مثبت جایگزین آن می‌شود؛ 0 یا غیرعدد به‌صورت پیش‌فرض رفتار می‌شود |
+| `view.data` | filter | data, template, layout | پیش از اینکه `Response::view()` قالب را رندر کند؛ `data` آرایهٔ متغیرهای قالب است و می‌توان به آن افزود، از آن حذف کرد یا آن را تغییر داد؛ اگر مقدار برگشتی آرایه نباشد، با داده‌های اصلی رندر می‌شود |
 
 ## محلهای فراخوانی
 
@@ -111,6 +122,14 @@
 - زمان: پس از مونتاژ siteinfo در `/nomen-api`
 - محلهای فراخوانی:
   - `src/Api/Core.php` (filter)
+
+### app.shell.props
+
+- نوع: filter
+- آرگومانها: props, userId, page
+- زمان: پس از اینکه پوستهٔ SPA ناحیهٔ برنامه همهٔ props را مونتاژ کرد (viewer / brand / footerHtml / csrf / locales / page)؛ مشترک بین `/api/app/*` و نمایش اول، و `page` آرایهٔ page / data صفحهٔ فعلی است. برگرداندن مقدار غیر null جایگزین کل props می‌شود
+- محلهای فراخوانی:
+  - `src/AppData.php` (filter)
 
 ### asset.base_url
 
@@ -272,11 +291,35 @@
 - محلهای فراخوانی:
   - `controllers/BotApiController.php` (filter)
 
+### brand.data
+
+- نوع: filter
+- آرگومانها: data
+- زمان: پس از اینکه `Brand::all()` بار اول `config/brand.php` را بارگذاری کرد؛ `data` آرایهٔ کامل پیکربندی برند است و برگرداندن آرایه جایگزین آن می‌شود؛ فقط یک بار فیلتر و کش می‌شود
+- محلهای فراخوانی:
+  - `src/Brand.php` (filter)
+
+### error.page
+
+- نوع: filter
+- آرگومانها: html, code, message, id
+- زمان: پس از اینکه صفحهٔ خطای مستقل HTML را ساخت و پیش از خروجی (`ErrorPage::show()` / استثناهای گرفته‌نشده / خطاهای کشنده)؛ `id` فقط برای 5xx در حالت غیر اشکال‌زدایی وجود دارد. برگرداندن رشته جایگزین کل HTML صفحه می‌شود
+- محلهای فراخوانی:
+  - `src/ErrorPage.php` (filter)
+
 ### gate.check
 
 - نوع: filter
 - آرگومانها: allowed, ability, userId, context
 - زمان: پس از آنکه `Gate::userCan()` تصمیم گروه را محاسبه کرد؛ افزونه میتواند رأی را تغییر دهد (بر اساس بازههای IP، بر اساس کلیدهای روشن/خاموش سایت)؛ برگرداندن مقدار بولی نتیجه را بازنویسی میکند
+- محلهای فراخوانی:
+  - `src/Gate.php` (filter)
+
+### gate.groups
+
+- نوع: filter
+- آرگومانها: groups, userId
+- زمان: پس از اینکه `Gate::userGroups()` گروه‌های پایگاه داده را خواند و پیش از داوری مجوز؛ `groups` فهرست نام گروه‌هاست (ناشناس فقط `*` دارد)، افزونه می‌تواند بر اساس منبع بیرونی گروه اضافه یا حذف کند (نگاشت SSO سازمانی، هویت بازهٔ IP و غیره) و برگرداندن آرایه جایگزین می‌شود؛ نام گروه‌های نامعتبر نادیده گرفته می‌شوند
 - محلهای فراخوانی:
   - `src/Gate.php` (filter)
 
@@ -437,6 +480,14 @@
 - زمان: پس از ذخیره توسط افزونهٔ Pages
 - محلهای فراخوانی: از سوی افزونهٔ Pages فراخوانی میشود؛ کد منبع در مخزن خود آن است
 
+### permissions.changed
+
+- نوع: run
+- آرگومانها: event, context
+- زمان: پس از ذخیرهٔ تغییرات قواعد مجوز / اعمال نقش / گروه‌های سفارشی / عضویت کاربران؛ `event` برابر `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups` است و `context` فیلدهای متناظر group، ability، allowed، label، user_id، actor_id و غیره را دارد؛ افزونه می‌تواند بر این اساس کش را پاک یا با سامانه‌های بیرونی همگام کند
+- محلهای فراخوانی:
+  - `src/Permissions.php` (run، 8 نقطه)
+
 ### plugin.disabled
 
 - نوع: run
@@ -509,11 +560,27 @@
 - محلهای فراخوانی:
   - `src/Response.php` (filter)
 
+### response.json
+
+- نوع: filter
+- آرگومانها: data, status, context
+- زمان: پیش از اینکه `Response::json()` خروجی را کدگذاری کند؛ همهٔ APIهای JSON که از Response عبور می‌کنند (از جمله /api/app/*، APIهای مدیریت، پاسخ‌های بارگذاری، کپچا) از اینجا می‌گذرند. `context` برابر method / path / ajax است؛ برگرداندن مقدار غیر null جایگزین داده‌های پاسخ می‌شود و کد وضعیت اینجا تغییر نمی‌کند
+- محلهای فراخوانی:
+  - `src/Response.php` (filter)
+
 ### response.minify
 
 - نوع: filter
 - آرگومانها: enabled, layout
 - زمان: پیش از خروجی HTML صفحه؛ برگرداندن false فشردهسازی فاصلههای خالی و تورفتگی بین برچسبها را رد میکند؛ محتوای داخل `pre` / `textarea` / `script` / `style` تحت تأثیر قرار نمیگیرد
+- محلهای فراخوانی:
+  - `src/Response.php` (filter)
+
+### response.redirect
+
+- نوع: filter
+- آرگومانها: url, status, context
+- زمان: پیش از اینکه `Response::redirect()` سرآیند Location را بفرستد؛ `url` قبلاً از `Url::to()` گذشته است و `context` برابر method / path / ajax است. برگرداندن رشتهٔ غیرخالی جایگزین نشانی نهایی تغییر مسیر می‌شود
 - محلهای فراخوانی:
   - `src/Response.php` (filter)
 
@@ -589,6 +656,14 @@
 - محلهای فراخوانی:
   - `src/Schedule.php` (filter)
 
+### site.settings.get
+
+- نوع: filter
+- آرگومانها: value, key, default
+- زمان: وقتی `Settings::get()` یک تنظیم سایت را می‌خواند؛ `value` مقدار پایگاه داده یا پیش‌فرض است، `key` نام تنظیم و `default` پیش‌فرض ورودی است؛ برگرداندن مقدار غیر null جایگزین نتیجه می‌شود
+- محلهای فراخوانی:
+  - `src/Settings.php` (filter)
+
 ### sitemap.xml
 
 - نوع: filter
@@ -620,3 +695,31 @@
 - زمان: پس از دانلود و اعتبارسنجی بسته توسط بهروزرسانی خودکار، پیش از بازنویسی فایلها؛ برگرداندن رشتهٔ غیرخالی این بهروزرسانی را متوقف میکند (در این لحظه افزونه همچنان با کد قدیمی است؛ فایلها و پایگاه داده کاملاند؛ توقف ایمن است)
 - محلهای فراخوانی:
   - `src/AutoUpdate.php` (filter)
+
+### upload.allowed_mimes
+
+- نوع: filter
+- آرگومانها: mimes, kind, context
+- زمان: پیش از اینکه اعتبارسنجی بارگذاری MIME واقعی را بررسی کند (آواتار kind=avatars، آیکون برنامه / ورود kind=develops، پیوست بازیابی kind=recovery)؛ آرایهٔ انواع MIME مجاز را برگردانید؛ آرایهٔ خالی یا غیرآرایه به‌صورت پیش‌فرض رفتار می‌شود
+- محلهای فراخوانی:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### upload.max_bytes
+
+- نوع: filter
+- آرگومانها: bytes, kind, context
+- زمان: پیش از بررسی حد اندازهٔ پروندهٔ بارگذاری؛ `bytes` حد پیش‌فرض / پیکربندی‌شده است (2MB برای آواتار و آیکون‌ها؛ پیوست‌های بازیابی `config/recovery.php` را می‌خوانند)، برگرداندن عدد صحیح مثبت جایگزین آن می‌شود؛ 0 یا غیرعدد به‌صورت پیش‌فرض رفتار می‌شود
+- محلهای فراخوانی:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### view.data
+
+- نوع: filter
+- آرگومانها: data, template, layout
+- زمان: پیش از اینکه `Response::view()` قالب را رندر کند؛ `data` آرایهٔ متغیرهای قالب است و می‌توان به آن افزود، از آن حذف کرد یا آن را تغییر داد؛ اگر مقدار برگشتی آرایه نباشد، با داده‌های اصلی رندر می‌شود
+- محلهای فراخوانی:
+  - `src/Response.php` (filter)

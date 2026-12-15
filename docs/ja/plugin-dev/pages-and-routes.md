@@ -42,7 +42,7 @@ final class Status
 ```
 
 - 処理関数は **HTML 文字列**を返します。コアはそれを `templates/special.php` のシェルの中に埋め込みます（タイトルとパンくずリストはシェルが担当します）。
-- `access` は `public`・`auth`・`admin` のいずれかです。`auth` の場合、未ログインならログインページへ 302 リダイレクトされ、戻り先の URL が付きます。`admin` の場合はさらに管理者以外をブロックします。
+- `access` は `public`、`auth`、`admin`、または `can:bookmarks.manage`（複数の場合は `can:a|b`）です。`auth` は未ログインなら戻り先 URL 付きでログインページへ 302 します。`admin` は管理者以外もブロックします。`can:` はログイン済みで対応する権限を持つことを要求します。
 - `styles` は追加スタイルシートの URL のリストで、ページの head に含まれます。スタイルファイル自体は、ルートまたはマウントポイントを使って自分で配信します。
 - `title` は英語の原文のまま書き、レンダリング時に `t()` を通します。
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ final class Controller
 書き方は 2 通りあります：
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### ミドルウェア
 
-第 3 引数はミドルウェアの配列で、現時点では 2 つあります：
+3 番目の引数はミドルウェア配列です：
 
 | 名前 | 効果 |
 | --- | --- |
 | `auth` | 未ログインを `/login` へ 302 リダイレクトし、戻り先の URL を付ける |
 | `admin` | `auth` に加えて管理者であることを要求し、管理者以外は 403 |
+| `can:<権限>` | 現在のユーザーがその権限を持つことを要求し、なければ 403。複数の場合は `can:a\|b` と書き、いずれか 1 つを満たせば通過します |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 POST の処理関数内では、CSRF を自分で検証する必要があります（`Csrf::verify()`）。ルーティング層では行いません。
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

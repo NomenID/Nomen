@@ -20,8 +20,8 @@
 {code}Response::error(){/code} підтримує коди: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Викликайте просто з плагіна:
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}Перевищення прав — завжди 404, а не 403{/b}: 403 підтверджує, що «цей запис існує», і це можна використати для розвідки.
@@ -44,7 +44,7 @@ Response::error(403, 'You cannot edit this page.');    // 明确拒绝
 {b}Ніколи не вмикайте на проді.{/b} Це розкриває шляхи файлів і внутрішню структуру. Локально з ним зручно налагоджувати, але перед здачею перевірте:
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: Журнал

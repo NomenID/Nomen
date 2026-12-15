@@ -18,8 +18,8 @@
 پنل مدیریت ← «محتوا» ← جدید، یا یک دایرکتوری را وارد کنید:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - صفحه‌ها را می‌توان با Markdown یا NomenCode نوشت و Pages قالب را از متن تشخیص می‌دهد: نوشتن `@nomencode` به‌تنهایی در یک خط اعلام است و کل صفحه با NomenCode رندر می‌شود. بدون اعلام، اولین ویژگی تعیین‌کننده است — ویژگی Markdown مثل عنوان `#`، فهرست یا پیوند، یا ویژگی NomenCode مثل عنوان `::` یا برچسب درون‌خطی؛ اگر هیچ‌کدام نباشد Markdown استفاده می‌شود. عنوان‌ها و فهرست سمت راست همچنان مثل قبل تولید می‌شوند.

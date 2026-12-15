@@ -26,8 +26,8 @@
 ## CLI ব্যবহার করুন
 
 ```bash
-php bin/nomen backup                  # 默认写到 data/backups/
-php bin/nomen backup /tmp/nomen-bak    # 指定目录
+php bin/nomen backup
+php bin/nomen backup /tmp/nomen-bak
 ```
 
 শুধু ডেটাবেস এক্সপোর্ট হয়; MySQL-এ `.sql` তৈরি হয়, SQLite-এ `.sqlite`। ফাইলগুলো জানিয়ে দেবে যে «এর ভিতরে সাইটের সব অ্যাকাউন্ট ও পাসওয়ার্ড হ্যাশ আছে, ওয়েব ডিরেক্টরিতে রাখবেন না»।
@@ -36,7 +36,7 @@ php bin/nomen backup /tmp/nomen-bak    # 指定目录
 
 ```bash
 php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
-php bin/nomen restore <文件> --yes      # 不再问确认
+php bin/nomen restore <文件> --yes
 ```
 
 পুনরুদ্ধার **বিদ্যমান ডেটা ওভাররাইট করবে**, তাই আগে সাইট বন্ধ করুন বা অন্তত লেখা বন্ধ করুন।
@@ -46,11 +46,9 @@ php bin/nomen restore <文件> --yes      # 不再问确认
 CLI শুধু ডেটাবেস নিয়ে কাজ করে; হোস্টে সবচেয়ে বেশি ব্যবহৃত হয় এই সেটটি:
 
 ```bash
-# 1. 库
 mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
   -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
 
-# 2. 文件（排除不用备的）
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
   -C /www/wwwroot/nomenid \
   --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \

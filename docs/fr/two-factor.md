@@ -60,7 +60,6 @@ Un seul enregistrement est conservé par compte. Le secret vit dans `user_totp_s
 ## Codes de récupération
 
 ```bash
-# 生成（需要密码确认）
 curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
 ```
 

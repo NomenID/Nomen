@@ -150,8 +150,6 @@ Uma RSA 2048 é gerada no primeiro uso e armazenada em `data/oidc-key.json` (060
 
 ```php
 $jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
-// 用 kid 找到对应公钥，验证 RS256 签名
-// 再校验 iss / aud / exp / nonce
 ```
 
 **Não fique só no payload sem verificar a assinatura**: o `id_token` é um JWT, o payload é base64 — qualquer um pode alterá-lo.

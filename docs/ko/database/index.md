@@ -15,6 +15,7 @@
 | 계정 및 신원 | [user_temp_keys](account.md) | 임시 키. 비밀번호 입력이 불편한 상황을 위한 일회용 자격 증명으로, 만료되면 더 이상 유효하지 않습니다. |
 | 계정 및 신원 | [user_groups](account.md) | 사용자와 권한 그룹의 소속. 한 사용자는 동시에 여러 그룹에 속할 수 있고 권한은 합집합으로 적용됩니다. 암시적 그룹(`*` / `user`)은 여기에 기록되지 않습니다. |
 | 계정 및 신원 | [group_rules](account.md) | 관리자 "권한" 페이지에서 작성하는 재정의 규칙으로, `config/permissions.php`의 기본값보다 우선합니다. 한 행을 삭제하면 설정으로 되돌아갑니다. |
+| 계정 및 신원 | [permission_groups](account.md) | 관리자 페이지의 “권한” 화면에서 새로 만든 사용자 지정 권한 그룹; 기본 제공 그룹은 여전히 `config/permissions.php`에 정의합니다. |
 | OAuth 및 개방형 플랫폼 | [oauth_clients](oauth.md) | OAuth 애플리케이션. `client_id` / `client_secret`, 콜백 허용 목록, 허용된 scope, 소속 개발자가 모두 이 테이블에 있습니다. |
 | OAuth 및 개방형 플랫폼 | [oauth_authorization_codes](oauth.md) | 일회용 인가 코드. 유효 기간은 10분이며, 토큰으로 교환하면 즉시 무효화됩니다. 하나의 코드는 한 번만 교환할 수 있습니다. |
 | OAuth 및 개방형 플랫폼 | [oauth_access_tokens](oauth.md) | 발급된 액세스 토큰. 테이블에는 해시만 있고, 평문은 발급할 때 한 번만 애플리케이션에 반환됩니다. |

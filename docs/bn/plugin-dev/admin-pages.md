@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | পেজের নামের নিচের বিবরণ লাইন; একইভাবে `t()`-এর মধ্য দিয়ে যায় |
 | `handler` | HTML স্ট্রিং ফেরত দেয় |
 | `menu` | স্ট্রিং = মেনু টেক্সট; `false` = মেনুতে আসে না, শুধু `/admin/<slug>` থেকে সরাসরি খোলা যায় |
+| `ability` | ঐচ্ছিক। পাতা দেখা ও ডেটা API ডাকার জন্য প্রয়োজনীয় ক্ষমতা (যেমন `bookmarks.manage`); না লিখলে শুধু `admin.access` লাগে। মেনু, `/api/admin/plugin/<slug>` ও কন্ট্রোলার সবই তা দিয়ে আটকানো হয় |
 | `group` | সাইডবার গ্রুপের নাম; না লিখলে মূল পেজগুলোর সাথে সমানভাবে দেখানো হয় |
 | `order` | যত ছোট, তত সামনে; মূল পেজগুলো 10–30 ব্যবহার করে |
 
-slug-এ শুধু `a-z`, `0-9` এবং হাইফেন থাকতে পারে; ভুল লিখলে লগে একটি এন্ট্রি থাকবে এবং পেজটি রেজিস্টার হবে না।
+slug-এ শুধু `a-z`, `0-9` ও হাইফেন চলবে; ভুল লিখলে লগে একটি লাইন পড়বে, পাতা নিবন্ধিত হবে না। ফর্ম জমা দেওয়ার POST এন্ডপয়েন্ট নিজে রুট নিবন্ধন করলে একই ক্ষমতার মিডলওয়্যার দিতে হবে, শুধু পাতার API-তে আটকানি দিলে হবে না।
 
 ## ট্যাব
 
@@ -137,12 +140,12 @@ slug-এ শুধু `a-z`, `0-9` এবং হাইফেন থাকতে 
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

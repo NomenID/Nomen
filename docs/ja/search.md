@@ -35,8 +35,8 @@
 ## インデックス構築
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` はインデックス構築不要です。`--fresh` にはウィンドウ期間があります（先に消してから入れる）。大規模サイトがゼロ中断をどう実現するかは [検索バックエンド](integrate/search-backends.nomen) を参照。

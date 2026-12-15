@@ -12,6 +12,7 @@
 | `api.request` | filter | params | setelah parameter `/nomen-api` (`$_GET` + `$_POST`) digabung dan difilter jenisnya, sebelum validasi format / action; parameter dapat diubah atau dialihkan berdasarkan action |
 | `api.response` | filter | data | sebelum respons normal `/nomen-api` dienkode menjadi JSON; respons kesalahan (`api.error`) tidak melewati sini |
 | `api.siteinfo` | filter | info, siprops, params | setelah siteinfo `/nomen-api` selesai disusun |
+| `app.shell.props` | filter | props, userId, page | Setelah cangkang SPA area aplikasi menyusun props lengkap (viewer / brand / footerHtml / csrf / locales / page); `/api/app/*` dan tampilan awal memakai yang sama, `page` adalah array page / data halaman saat ini. Mengembalikan non-null mengganti seluruh props |
 | `asset.base_url` | filter | base, kind, config | saat `Assets::url()` menentukan basis untuk suatu jenis aset; `base` adalah awalan yang dihitung dari `config/assets.php` dan `asset.kinds` (string kosong = jalur relatif situs), `config` adalah array konfigurasi yang dimuat. Kembalikan non-null untuk menimpa basis |
 | `asset.deleted` | run | kind, file, context | setelah berkas lokal lama benar-benar dihapus; saat ini terpicu saat mengganti avatar, `context` berisi user_id |
 | `asset.kinds` | filter | kinds | saat membaca tabel jenis aset unggahan; `kinds` memetakan jenis => awalan bawaan situs (bawaan avatars / develops / recovery); plugin dapat menambah jenis atau mengubah awalannya |
@@ -32,7 +33,10 @@
 | `bot.resources` | filter | items, audience, user, meta | saat halaman penerbitan menyusun daftar sumber daya suatu platform; jika mengembalikan array (boleh kosong) maka plugin yang menangani, hanya jika mengembalikan null barulah provider dari konfigurasi situs digunakan |
 | `bot.scopes` | filter | audiences | setelah katalog audience / scope BotKey selesai disusun; plugin dapat menambahkan scope situs ekosistem, atau mengubah label / risk |
 | `bot.verify` | filter | result, key, client | setelah respons verifikasi BotKey oleh situs sumber daya selesai disusun, sebelum dikembalikan; plugin dapat mengubah keputusan (rentang IP, tingkat risiko) |
+| `brand.data` | filter | data | Setelah `Brand::all()` pertama kali memuat `config/brand.php`; `data` adalah array konfigurasi merek lengkap, mengembalikan array menggantikannya; hanya disaring sekali lalu di-cache |
+| `error.page` | filter | html, code, message, id | Setelah halaman kesalahan mandiri menghasilkan HTML dan sebelum ditampilkan (`ErrorPage::show()` / pengecualian tak tertangani / kesalahan fatal); `id` hanya ada pada 5xx non-debug. Mengembalikan string mengganti seluruh HTML halaman |
 | `gate.check` | filter | allowed, ability, userId, context | setelah `Gate::userCan()` selesai menghitung keputusan grup; plugin dapat mengubah keputusan (berdasarkan rentang IP, berdasarkan sakelar situs), mengembalikan nilai boolean untuk menimpa hasil |
+| `gate.groups` | filter | groups, userId | Setelah `Gate::userGroups()` membaca grup dari basis data dan sebelum menilai izin; `groups` adalah daftar nama grup (untuk anonim hanya `*`), plugin dapat menambah/menghapus grup berdasarkan sumber eksternal (pemetaan SSO perusahaan, identitas rentang IP, dll.), mengembalikan array menggantikannya; nama grup tidak valid diabaikan |
 | `http.headers` | filter | headers, kind | sebelum respons dikeluarkan; `kind` adalah `view` / `json` / `redirect`. Kembalikan array `nama => nilai`, jika nilai berupa array lagi maka beberapa header bernama sama dikirim. Hanya menambah header, tidak mengubah kode status |
 | `login.methods` | filter | methods | saat halaman masuk menyusun cara masuk; plugin mengembalikan entri untuk mendaftarkan cara masuknya sendiri (id / label teks jadi / url pintu masuk / logo opsional / by nama tampilan plugin), halaman masuk merendernya sebagai opsi terpisah yang dapat dijadikan cara bawaan |
 | `nomencode.cache.key` | filter | key, text, context | sebelum NomenCode diurai; kembalikan kunci cache kustom, secara bawaan dibuat dari tabel direktif dan hash teks |
@@ -53,6 +57,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | sebelum plugin Pages menulis ke basis data, field dapat diubah |
 | `pages.content.deleted` | run | pageId, page, userId | sebelum plugin Pages menghapus |
 | `pages.content.saved` | run | pageId, data, isNew, userId | setelah plugin Pages menyimpan |
+| `permissions.changed` | run | event, context | Setelah perubahan aturan izin / penerapan peran / grup khusus / keanggotaan grup pengguna tersimpan ke basis data; `event` adalah `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, `context` membawa field terkait group, ability, allowed, label, user_id, actor_id, dll.; plugin dapat membersihkan cache atau menyinkronkan sistem eksternal berdasarkan ini |
 | `plugin.disabled` | run | slug, manifest | setelah plugin dinonaktifkan dan daftar enabled ditulis kembali; data dan pengaturan masih ada |
 | `plugin.enabled` | run | slug, manifest, firstTime | setelah plugin diaktifkan dan daftar enabled ditulis kembali; `firstTime` menunjukkan apakah ini pemasangan pertama |
 | `plugin.installed` | run | slug, manifest | setelah plugin diaktifkan pertama kali dan panggilan balik install selesai (`plugins enable`; bukan setiap permintaan) |
@@ -62,7 +67,9 @@
 | `recovery.review.pre` | filter | screen, context | sebelum tindakan dieksekusi saat admin meninjau tiket pemulihan (setujui / tolak / kirim ulang tautan); `context` berisi action (`approve` / `reject` / `resend`), request, user, admin_id, admin_username, note, ip, user_agent |
 | `recovery.submit.pre` | filter | screen, context | sebelum pengajuan pemulihan ditulis ke basis data dan notifikasi dikirim; `context` berisi user_id, username, account_email, contact_email, description, birth_match / gender_match, attachments, ip, user_agent. Block akan kembali ke halaman pengajuan dan mempertahankan konten yang sudah diisi |
 | `response.html` | filter | html, layout | setelah tata letak halaman dirender dan `Url::filterHtml`, sebelum dikeluarkan; cocok untuk menyuntikkan skrip analitik, mengubah tautan seluruh situs, dan pemrosesan satu halaman penuh lainnya |
+| `response.json` | filter | data, status, context | Sebelum `Response::json()` mengodekan dan mengeluarkan; semua endpoint JSON yang lewat Response (termasuk /api/app/*, endpoint admin, respons unggahan, kode verifikasi) melewati sini. `context` adalah method / path / ajax; mengembalikan non-null mengganti data respons, kode status tidak diubah di sini |
 | `response.minify` | filter | enabled, layout | sebelum HTML halaman dikeluarkan; mengembalikan false melewati pemampatan spasi dan indentasi di antara tag, konten di dalam `pre` / `textarea` / `script` / `style` tidak terpengaruh |
+| `response.redirect` | filter | url, status, context | Sebelum `Response::redirect()` mengirim header Location; `url` sudah melewati `Url::to()`, `context` adalah method / path / ajax. Mengembalikan string tidak kosong menggantikan alamat pengalihan akhir |
 | `robots.txt` | filter | body | sebelum `/robots.txt` dikeluarkan; kembalikan teks lengkap |
 | `schedule.budget` | filter | budget | saat `schedule run` dimulai; kembalikan jumlah detik yang boleh dipakai denyut ini, batas bawah 5 detik |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | setelah `Schedule::soon()` menulis tugas ke tabel antrean; `rowId` adalah id baris antrean |
@@ -72,10 +79,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | setelah tugas biasa atau tugas antrean dieksekusi; `status` adalah `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | sebelum tugas biasa atau tugas antrean dieksekusi; `source` adalah `task` / `queue`, mengembalikan false melewati tugas ini |
 | `schedule.tasks` | filter | tasks | saat daftar tugas terjadwal disusun (`schedule run`, halaman pengaturan admin); kembalikan entri untuk mendaftarkan tugas plugin sendiri, id menggunakan `slug.name`, interval ditulis `every` (detik) atau `daily_at` (HH:MM), `run` adalah panggilan balik |
+| `site.settings.get` | filter | value, key, default | Saat `Settings::get()` membaca satu pengaturan situs; `value` adalah nilai basis data atau nilai bawaan, `key` adalah nama pengaturan, `default` adalah nilai bawaan yang diteruskan; mengembalikan non-null mengganti hasilnya |
 | `sitemap.xml` | filter | xml | sebelum `/sitemap.xml` dikeluarkan; kembalikan XML lengkap |
 | `sudo.commands` | filter | commands, actorId | saat tabel perintah terminal sudo disusun (terminal admin, `php bin/nomen sudo`); kembalikan "nama perintah => entri tabel" untuk menambahkan perintah sendiri, `run` entri adalah `(Commander $shell, array $args, array $flags)`, `actorId` adalah akun saat ini |
 | `update.completed` | run | from, to, info | permintaan situs normal pertama setelah pembaruan otomatis berhasil (plugin telah dimulai dengan kode baru); tidak terpicu di dalam proses pembaruan, hanya terpicu sekali untuk satu pembaruan |
 | `update.preflight` | filter | reason, offer, current | setelah paket pembaruan otomatis diunduh dan divalidasi, sebelum menimpa berkas; mengembalikan string tidak kosong akan menghentikan pembaruan ini (saat ini plugin masih pada kode lama, berkas dan basis data keduanya utuh, menghentikan aman) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | Sebelum unggahan memeriksa MIME sebenarnya (avatar kind=avatars, ikon aplikasi / login kind=develops, lampiran pemulihan kind=recovery); kembalikan array MIME yang diizinkan, array kosong atau bukan array ditangani sebagai bawaan |
+| `upload.max_bytes` | filter | bytes, kind, context | Sebelum pemeriksaan batas ukuran berkas unggahan; `bytes` adalah batas bawaan / konfigurasi (avatar dan ikon 2MB, lampiran pemulihan membaca `config/recovery.php`), kembalikan bilangan bulat positif untuk menimpa; 0 atau bukan angka ditangani sebagai bawaan |
+| `view.data` | filter | data, template, layout | Sebelum `Response::view()` merender templat; `data` adalah array variabel templat dan bisa ditambah, dihapus, atau diubah; jika nilai kembalian bukan array, dirender dengan data asli |
 
 ## Titik pemicu
 
@@ -110,6 +121,14 @@
 - Waktu: setelah siteinfo `/nomen-api` selesai disusun
 - Titik pemicu:
   - `src/Api/Core.php`（filter）
+
+### app.shell.props
+
+- Tipe: filter
+- Parameter: props, userId, page
+- Waktu: Setelah cangkang SPA area aplikasi menyusun props lengkap (viewer / brand / footerHtml / csrf / locales / page); `/api/app/*` dan tampilan awal memakai yang sama, `page` adalah array page / data halaman saat ini. Mengembalikan non-null mengganti seluruh props
+- Titik pemicu:
+  - `src/AppData.php`（filter）
 
 ### asset.base_url
 
@@ -271,11 +290,35 @@
 - Titik pemicu:
   - `controllers/BotApiController.php`（filter）
 
+### brand.data
+
+- Tipe: filter
+- Parameter: data
+- Waktu: Setelah `Brand::all()` pertama kali memuat `config/brand.php`; `data` adalah array konfigurasi merek lengkap, mengembalikan array menggantikannya; hanya disaring sekali lalu di-cache
+- Titik pemicu:
+  - `src/Brand.php`（filter）
+
+### error.page
+
+- Tipe: filter
+- Parameter: html, code, message, id
+- Waktu: Setelah halaman kesalahan mandiri menghasilkan HTML dan sebelum ditampilkan (`ErrorPage::show()` / pengecualian tak tertangani / kesalahan fatal); `id` hanya ada pada 5xx non-debug. Mengembalikan string mengganti seluruh HTML halaman
+- Titik pemicu:
+  - `src/ErrorPage.php`（filter）
+
 ### gate.check
 
 - Tipe: filter
 - Parameter: allowed, ability, userId, context
 - Waktu: setelah `Gate::userCan()` selesai menghitung keputusan grup; plugin dapat mengubah keputusan (berdasarkan rentang IP, berdasarkan sakelar situs), mengembalikan nilai boolean untuk menimpa hasil
+- Titik pemicu:
+  - `src/Gate.php`（filter）
+
+### gate.groups
+
+- Tipe: filter
+- Parameter: groups, userId
+- Waktu: Setelah `Gate::userGroups()` membaca grup dari basis data dan sebelum menilai izin; `groups` adalah daftar nama grup (untuk anonim hanya `*`), plugin dapat menambah/menghapus grup berdasarkan sumber eksternal (pemetaan SSO perusahaan, identitas rentang IP, dll.), mengembalikan array menggantikannya; nama grup tidak valid diabaikan
 - Titik pemicu:
   - `src/Gate.php`（filter）
 
@@ -436,6 +479,14 @@
 - Waktu: setelah plugin Pages menyimpan
 - Titik pemicu: dipicu di sisi plugin Pages, kode sumbernya ada di repositorinya sendiri
 
+### permissions.changed
+
+- Tipe: run
+- Parameter: event, context
+- Waktu: Setelah perubahan aturan izin / penerapan peran / grup khusus / keanggotaan grup pengguna tersimpan ke basis data; `event` adalah `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, `context` membawa field terkait group, ability, allowed, label, user_id, actor_id, dll.; plugin dapat membersihkan cache atau menyinkronkan sistem eksternal berdasarkan ini
+- Titik pemicu:
+  - `src/Permissions.php`（run，8 titik）
+
 ### plugin.disabled
 
 - Tipe: run
@@ -508,11 +559,27 @@
 - Titik pemicu:
   - `src/Response.php`（filter）
 
+### response.json
+
+- Tipe: filter
+- Parameter: data, status, context
+- Waktu: Sebelum `Response::json()` mengodekan dan mengeluarkan; semua endpoint JSON yang lewat Response (termasuk /api/app/*, endpoint admin, respons unggahan, kode verifikasi) melewati sini. `context` adalah method / path / ajax; mengembalikan non-null mengganti data respons, kode status tidak diubah di sini
+- Titik pemicu:
+  - `src/Response.php`（filter）
+
 ### response.minify
 
 - Tipe: filter
 - Parameter: enabled, layout
 - Waktu: sebelum HTML halaman dikeluarkan; mengembalikan false melewati pemampatan spasi dan indentasi di antara tag, konten di dalam `pre` / `textarea` / `script` / `style` tidak terpengaruh
+- Titik pemicu:
+  - `src/Response.php`（filter）
+
+### response.redirect
+
+- Tipe: filter
+- Parameter: url, status, context
+- Waktu: Sebelum `Response::redirect()` mengirim header Location; `url` sudah melewati `Url::to()`, `context` adalah method / path / ajax. Mengembalikan string tidak kosong menggantikan alamat pengalihan akhir
 - Titik pemicu:
   - `src/Response.php`（filter）
 
@@ -588,6 +655,14 @@
 - Titik pemicu:
   - `src/Schedule.php`（filter）
 
+### site.settings.get
+
+- Tipe: filter
+- Parameter: value, key, default
+- Waktu: Saat `Settings::get()` membaca satu pengaturan situs; `value` adalah nilai basis data atau nilai bawaan, `key` adalah nama pengaturan, `default` adalah nilai bawaan yang diteruskan; mengembalikan non-null mengganti hasilnya
+- Titik pemicu:
+  - `src/Settings.php`（filter）
+
 ### sitemap.xml
 
 - Tipe: filter
@@ -619,3 +694,31 @@
 - Waktu: setelah paket pembaruan otomatis diunduh dan divalidasi, sebelum menimpa berkas; mengembalikan string tidak kosong akan menghentikan pembaruan ini (saat ini plugin masih pada kode lama, berkas dan basis data keduanya utuh, menghentikan aman)
 - Titik pemicu:
   - `src/AutoUpdate.php`（filter）
+
+### upload.allowed_mimes
+
+- Tipe: filter
+- Parameter: mimes, kind, context
+- Waktu: Sebelum unggahan memeriksa MIME sebenarnya (avatar kind=avatars, ikon aplikasi / login kind=develops, lampiran pemulihan kind=recovery); kembalikan array MIME yang diizinkan, array kosong atau bukan array ditangani sebagai bawaan
+- Titik pemicu:
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### upload.max_bytes
+
+- Tipe: filter
+- Parameter: bytes, kind, context
+- Waktu: Sebelum pemeriksaan batas ukuran berkas unggahan; `bytes` adalah batas bawaan / konfigurasi (avatar dan ikon 2MB, lampiran pemulihan membaca `config/recovery.php`), kembalikan bilangan bulat positif untuk menimpa; 0 atau bukan angka ditangani sebagai bawaan
+- Titik pemicu:
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### view.data
+
+- Tipe: filter
+- Parameter: data, template, layout
+- Waktu: Sebelum `Response::view()` merender templat; `data` adalah array variabel templat dan bisa ditambah, dihapus, atau diubah; jika nilai kembalian bukan array, dirender dengan data asli
+- Titik pemicu:
+  - `src/Response.php`（filter）

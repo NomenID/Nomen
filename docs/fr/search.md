@@ -35,8 +35,8 @@ Quand le moteur externe est injoignable, il **retombe automatiquement sur `db`**
 ## Construire l'index
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` n'a pas besoin de construire d'index. `--fresh` a une fenêtre (d'abord vider, puis remplir) ; comment les gros sites obtiennent zéro interruption, voir [Backends de recherche](integrate/search-backends.nomen).

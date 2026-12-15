@@ -39,8 +39,8 @@ Pages プラグインがないと何も検索できません（検索するの�
 ## コマンド
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 エンジンが `db` の場合、このコマンドは何もしません（データベースにインデックスは不要です）。

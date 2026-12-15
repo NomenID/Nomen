@@ -60,7 +60,6 @@
 ## पुनर्प्राप्ति कोड
 
 ```bash
-# 生成（需要密码确认）
 curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
 ```
 

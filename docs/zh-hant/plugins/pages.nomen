@@ -92,9 +92,9 @@
 :: 閱讀導覽
 
 ::* {b}本頁目錄{/b}：由正文的 h2 / h3 產生目錄，寬螢幕時掛在右側，窄螢幕收成正文上方一塊可摺疊的
-  「本頁目錄」；沒有 h2 / h3 的頁面不顯示。標題都帶錨點（{code}## 安装{/code} → {code}#安装{/code}），
+  「本頁目錄」；沒有 h2 / h3 的頁面不顯示。標題都帶錨點（{code}## 安裝{/code} → {code}#安裝{/code}），
   可以直接連到某一節。
-::* {b}麵包屑{/b}：正文上方一行 {code}文档 / 目录 / 子目录 / 当前页{/code}。目錄名取目錄記錄裡的標題，
+::* {b}麵包屑{/b}：正文上方一行 {code}文檔 / 目錄 / 子目錄 / 當前頁{/code}。目錄名取目錄記錄裡的標題，
   沒有就用該目錄 {code}index{/code} 頁的標題，再沒有就把 slug 的連字號換成空格。
 ::* {b}上一頁 / 下一頁{/b}：按目前側邊欄的順序排（auto 和手寫選單一樣），沒掛側邊欄的頁面
   按同目錄的 {code}sort_order{/code} 排。
@@ -104,8 +104,8 @@
 :: 匯入 Markdown
 
 ::code bash
-php bin/nomen plugins pages:sync                                # 导入插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:sync                                # 導入插件自帶 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 導入某個目錄
 php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
 ::end
 
@@ -113,7 +113,7 @@ php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
 ::* 標題先看 frontmatter 的 {code}title{/code}，沒有就取正文第一個 H1（並從正文刪掉那一行），都沒有才用檔名。
 ::* {code}--update{/code} 覆蓋已存在的頁面；不加就只補缺漏，站內改過的不會被蓋。檔案裡沒寫 {code}sort:{/code} 時保留站內排好的順序。
 ::* 目錄是{b}遞迴{/b}的：別把不想匯入的目錄放進被匯入的目錄裡（例如把內部筆記放在 {code}docs/{/code} 下面）。
-::* 相對 {code}.md{/code} 連結會被自動改寫成 {code}/w/<前缀>/xxx{/code}；跨出目錄的引用要寫絕對位址，不然會是死鏈。
+::* 相對 {code}.md{/code} 連結會被自動改寫成 {code}/w/<前綴>/xxx{/code}；跨出目錄的引用要寫絕對位址，不然會是死鏈。
 
 :: 模板與皮膚
 

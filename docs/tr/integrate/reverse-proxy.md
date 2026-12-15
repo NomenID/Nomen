@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 Oturumlar, hız sınırlama ve oturum açma koruması IP üzerinden hesaplanır. Önünde CDN varken PHP yalnızca CDN'nin IP'sini görür; bu da tüm sitenin tek bir hız sınırlama kovasını paylaşması demektir.
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Cloudflare varsayılan olarak uzantısı statik kaynak gibi görünen yanıtlar�
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS` bir hata değildir; bu isteğin önbelleğe girmediği ve kaynağa döndüğü anlamına gelir. `DYNAMIC` ise dinamik içeriğin önbelleğe alınmadığıdır.

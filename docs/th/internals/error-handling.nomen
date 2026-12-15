@@ -20,8 +20,8 @@
 {code}Response::error(){/code} รองรับรหัส: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code} เรียกใช้ตรง ๆ จากปลั๊กอินได้เลย:
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}การเกินสิทธิต้องใช้ 404 เสมอ อย่าใช้ 403{/b}: 403 เท่ากับยืนยันว่า "บันทึกนี้มีอยู่จริง" ซึ่งอาจถูกใช้เพื่อลองเจาะข้อมูลได้
@@ -44,7 +44,7 @@ Response::error(403, 'You cannot edit this page.');    // 明确拒绝
 {b}ห้ามเปิดบนระบบจริงเด็ดขาด{/b} มันจะเผยเส้นทางไฟล์และโครงสร้างภายใน การเปิดไว้สะดวกสำหรับดีบักในเครื่อง แต่ก่อนส่งมอบให้ตรวจสักครั้ง:
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: ล็อก

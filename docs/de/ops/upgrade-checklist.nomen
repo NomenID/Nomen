@@ -21,9 +21,9 @@ Code fertig, Paket gebaut — der Schritt, an dem wirklich etwas schiefgehen kan
 ::: Bevorzugt: Das Programm installieren lassen (empfohlen)
 
 ::code bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+# Paket an beliebige Stelle auf den Server übertragen, dann:
+php bin/nomen deploy /tmp/nomen-<Version>.zip --dry-run   # Vorschau: was überschrieben, übersprungen, gelöscht wird
+php bin/nomen deploy /tmp/nomen-<Version>.zip             # Nach Bestätigung ausführen
 ::end
 
 Es läuft über dieselbe {code}UpdatePackage{/code}-Pipeline wie die automatische Aktualisierung: dieselben Regeln dafür, welche Dateien nicht angefasst werden dürfen, denselben Probelauf, dasselbe Backup und denselben Rollback. Die Liste der übersprungenen Dateien, die {code}--dry-run{/code} ausgibt, ist genau das, was zur Site selbst gehört ({code}config/{/code}, {code}vendor/{/code}, Upload-Verzeichnisse …) — kein einziges Byte wird angefasst. Bei diesem Weg {b}müssen Sie sich keine Exklusionsliste merken{/b}.
@@ -63,19 +63,19 @@ chown -R www:www .
 :: 4. Nach der Bereitstellung
 
 ::code bash
-# 迁移
+# Migration
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
+# Version
 curl -s https://example.com/api/version
 
-# 页面
+# Seiten
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
+# Fehlerprotokoll
 tail -30 /www/wwwlogs/example.com.error.log
 ::end
 
@@ -97,11 +97,11 @@ tail -30 /www/wwwlogs/example.com.error.log
 Vor dem Handeln gut überlegen:
 
 ::code bash
-# 文件回滚
-tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
+# Dateien zurückrollen
+tar xzf /tmp/nomen-files-<Datum>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+# Datenbank zurückrollen
+mysql <Datenbank> < /tmp/nomen-db-<Datum>.sql.gz     # oder gunzip -c | mysql
 ::end
 
 ::* {b}Migrationen sind nicht immer zurückrollbar{/b} (eine hinzugefügte Spalte ist zu verkraften, eine gelöschte nicht). Destruktive Migrationen gehören daher in eine eigene Version — zuerst eine Runde „nur hinzufügen, nichts löschen".

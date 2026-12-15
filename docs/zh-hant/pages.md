@@ -18,8 +18,8 @@
 後台 →「內容」→ 新增，或匯入目錄：
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync                                        # 插件自帶 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 導入目錄
 ```
 
 - 頁面可以用 Markdown 或 NomenCode 寫，Pages 按正文判斷格式：單獨一行寫 `@nomencode` 是宣告，整頁按 NomenCode 轉譯；沒寫宣告時看特徵，Markdown 的 `#` 標題、清單、連結和 NomenCode 的 `::` 標題、行內標籤等誰先出現就按誰轉譯，都沒有的話按 Markdown 轉譯。標題和右側目錄照常產生。

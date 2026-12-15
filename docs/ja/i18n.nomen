@@ -51,8 +51,8 @@
 :: エントリの追加
 
 ::code bash
-php docs-internal/i18n/extract.php          # 生成/补齐
-php docs-internal/i18n/extract.php --check  # 验收
+php docs-internal/i18n/extract.php
+php docs-internal/i18n/extract.php --check
 ::end
 
 {code}--check{/code} がすべて緑になって初めて完了です。次の項目を報告します:

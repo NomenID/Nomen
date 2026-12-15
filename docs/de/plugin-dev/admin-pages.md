@@ -13,6 +13,7 @@ Im Manifest schreiben:
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@ Oder Code in `boot` schreiben (äquivalent):
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@ Oder Code in `boot` schreiben (äquivalent):
 | `description` | Die Beschreibungszeile unter dem Seitennamen; wird ebenfalls durch `t()` geleitet |
 | `handler` | Gibt einen HTML-String zurück |
 | `menu` | Zeichenkette = Menütext; `false` = nicht im Menü, nur direkt unter `/admin/<slug>` erreichbar |
+| `ability` | Optional. Fähigkeit zum Ansehen der Seite und zum Aufrufen der Datenschnittstelle (z. B. `bookmarks.manage`); ohne Angabe wird nur `admin.access` verlangt. Menü, `/api/admin/plugin/<slug>` und Controller prüfen sie |
 | `group` | Name der Seitenleisten-Gruppe; wenn nicht angegeben, wird sie zusammen mit den Kernseiten aufgelistet |
 | `order` | Je kleiner, desto weiter vorne; die Kernseiten verwenden 10–30 |
 
-Der Slug darf nur `a-z`, `0-9` und Bindestriche enthalten; bei einem Fehler steht ein Eintrag im Log und die Seite wird nicht registriert.
+Der slug darf nur `a-z`, `0-9` und Bindestriche enthalten; bei einem Fehler erscheint ein Eintrag im Protokoll und die Seite wird nicht registriert. Auch wenn der POST-Endpunkt für das Formular seine Route selbst registriert, muss er dieselbe Fähigkeits-Middleware tragen; nicht nur die Seitenschnittstelle absichern.
 
 ## Tabs
 
@@ -137,12 +140,12 @@ Jeder Eintrag, der zu `admin.site_health.tests` hinzugefügt wird:
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',      // beginnt mit Kleinbuchstaben, höchstens 64
+    'label'       => t('Queue worker'),     // direkt den fertigen Text angeben
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',              // optional
+    'links'       => [                      // optional, höchstens 6 http(s)-Links
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

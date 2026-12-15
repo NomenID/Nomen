@@ -6,9 +6,9 @@ Il core dispone di 25 lingue ({code}locales/*.json{/code}); le voci del plugin s
 :: Come scriverlo nel codice
 
 ::code php
-echo t('Bookmarks');                                   // 简单一句
-echo t('Saved by {:name}', ['name' => $username]);      // 带参数
-echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+echo t('Bookmarks');
+echo t('Saved by {:name}', ['name' => $username]);
+echo t('Welcome to {:sitename}', []);
 ::end
 
 Nel template:
@@ -69,10 +69,7 @@ Le lingue non tradotte possono per ora contenere l'inglese, ma il file non può 
 Procedura minima per aggiungere un nuovo testo:
 
 ::code bash
-# 1. 代码里写 t('English sentence.')
-# 2. 生成/补齐词典（只新增，不动已有）
 php docs-internal/i18n/extract.php
-# 3. 验收
 php docs-internal/i18n/extract.php --check
 ::end
 
@@ -94,9 +91,9 @@ php docs-internal/i18n/extract.php --check
 {code}extract.php{/code} riconosce solo {b}argomenti letterali{/b}:
 
 ::code php
-t('Bookmarks');                 // 收得到
-t($label);                      // 收不到
-tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+t('Bookmarks');
+t($label);
+tIn('zh-hans', $x ?? $y);
 ::end
 
 Quindi non comporre i testi con variabili: scrivi direttamente il letterale. Per le interfacce di back-end fisse in cinese, quando usi {code}tIn('zh-hans', ...){/code} tieni il secondo argomento come pura variabile.

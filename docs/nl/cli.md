@@ -46,13 +46,10 @@ Het meldt: of de database bereikbaar is, de maprechten, of pepper de standaardwa
 ### Beheerder sluit zichzelf buiten
 
 ```bash
-# 密码忘了但有 SSH
 php bin/nomen user:passwd yunyun
 
-# 权限没了
 php bin/nomen user:promote yunyun
 
-# 五种登录方式全被关掉了
 php bin/nomen auth:reset
 ```
 
@@ -70,8 +67,8 @@ php bin/nomen plugins migrate
 ### Handmatige deploy (een lokaal pakket installeren)
 
 ```bash
-php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
-php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run
+php bin/nomen deploy /tmp/nomen-1.9.0.zip
 ```
 
 Het gebruikt dezelfde `UpdatePackage` als automatische updates: dezelfde regel over "welke bestanden niet aangeraakt mogen worden" (`src/PackageRules.php`), dezelfde preview en dezelfde bestandsback-up. De "overgeslagen"-lijst die `--dry-run` afdrukt, is eigen spul van de site (`config/`, `vendor/`, uploadmap…).
@@ -89,7 +86,7 @@ Het drukt een kant-en-klare regel rsync-parameters af; de regels delen dezelfde 
 ### Plug-inopdrachten
 
 ```bash
-php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins list
 php bin/nomen plugins pages:sync
 php bin/nomen plugins pages:import docs --prefix=local-docs --update
 php bin/nomen plugins search:reindex --fresh
@@ -125,7 +122,7 @@ Controleer in scripts voordat je met `&&` koppelt eerst of de vorige opdracht ec
 ## In CI / containers
 
 ```bash
-php bin/nomen upgrade --yes     # 非交互
+php bin/nomen upgrade --yes
 php bin/nomen doctor || exit 1
 ```
 

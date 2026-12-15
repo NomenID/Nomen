@@ -11,7 +11,7 @@
 ```php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off',
     // ...
 ];
 ```
@@ -68,10 +68,10 @@ NOMEN_UPDATE_SCOPE=patch
 모두 `config/autoupdate.php`에 작성합니다:
 
 ```php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,
+'check_at' => '03:30',
+'window'   => '03:00-05:00',
+'window_mode' => 'allow',
 ```
 
 `window`를 비워 두면 두 모드 모두 설치 시간을 제한하지 않습니다(기본적으로 언제든 설치할 수 있습니다). `window_mode`의 기본값은 `allow`이며, 반대로 사용하려면 `deny`를 쓰면 됩니다. 예를 들어 `window => '09:00-18:00', window_mode => 'deny'`는 업무 시간에는 설치하지 않음을 뜻합니다.
@@ -153,11 +153,9 @@ NOMEN_UPDATE_SCOPE=patch
 발표 측이 서명하는 방법은 두 가지입니다:
 
 ```bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ```
 
@@ -266,10 +264,10 @@ CLI에서는 `php bin/nomen update status`로 최근 10건을 확인합니다.
 관리 영역의「설정 → 자동 업데이트」에서 새 버전이 발견되면「x.y.z로 지금 업데이트」가 표시됩니다. 클릭하면**대기열에 들어갈** 뿐이며, 스케줄러가 다음 1분 안에 실행합니다(코어 작업 `update.manual`). 페이지는 진행 상황을 폴링합니다. 관리자의 수동 설치는 자동 스위치, `scope`, `min_priority`, 유지 관리 시간대를 건너뛰지만, 여전히 preflight, 파일 / 데이터베이스 백업, 실패 기억을 거칩니다. 이전에 실패한 버전은 먼저「실패 기록 지우기」를 해야 합니다. 대기열에 넣은 요청은 10분 안에 스케줄러가 집어 올리지 않으면 무효화됩니다.
 
 ```bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status
+php bin/nomen update check
+php bin/nomen update run
+php bin/nomen update reset
 ```
 
 ## PHP에 CA가 없음 / 서버가 업데이트 소스에 연결할 수 없음

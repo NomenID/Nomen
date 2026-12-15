@@ -10,7 +10,7 @@ Nomen में «कौन क्या कर सकता है» एक {b}
 | स्तर | कहाँ रहता है | कौन बदलता है |
 | --- | --- | --- |
 | क्षमता ability | कोड में पंजीकृत, जैसे {code}users.manage{/code} | कोर और प्लगइन |
-| समूह group | {code}config/permissions.php{/code} में घोषित; एडमिन पैनल के नियम {code}group_rules{/code} तालिका को अधिलेखित करते हैं | साइट प्रशासक |
+| समूह group | अंतर्निहित समूह {code}config/permissions.php{/code} में घोषित होते हैं, एडमिन में बनाए गए समूह {code}permission_groups{/code} में संग्रहीत होते हैं; नियमों के ओवरराइड {code}group_rules{/code} तालिका में लिखे जाते हैं | साइट मालिक |
 | उपयोगकर्ता के समूह | {code}user_groups{/code} तालिका | एडमिन पैनल का उपयोगकर्ता विवरण पेज / CLI |
 ::end
 
@@ -25,10 +25,11 @@ Nomen में «कौन क्या कर सकता है» एक {b}
 :: जाँच
 
 ::code php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // कोई भी एक क्षमता पास होने पर पर्याप्त है
 ::end
 
 नियम, क्रम से:
@@ -40,17 +41,33 @@ Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI
 
 जाँच का परिणाम प्रति अनुरोध कैश किया जाता है, सत्र में नहीं: {b}समूह या नियम बदलने का असर वर्तमान सत्र में तुरंत होता है{/b}, दोबारा लॉगिन की ज़रूरत नहीं।
 
+:: देखना और गोपनीयता
+
+देखना भी एक अनुमति है; पढ़ना और लिखना अलग हैं:
+
+::table
+| क्षमता | क्या दिखाई देता है / क्या कर सकते हैं |
+| --- | --- |
+| {code}users.view{/code} | उपयोगकर्ता सूची और बुनियादी जानकारी |
+| {code}users.view.private{/code} | ईमेल, जन्मदिन, देश/क्षेत्र, लिंग, लॉगिन / सक्रिय IP, साथ ही लॉगिन विधियाँ, अधिकृत ऐप्स, रिकवरी रिकॉर्ड, पारिवारिक संबंध |
+| {code}users.manage{/code} | खाता बनाना, सक्रिय/निष्क्रिय करना, पासवर्ड रीसेट, डिलीवरी स्विच, दो-चरणीय सत्यापन नीति |
+| {code}users.groups{/code} | उपयोगकर्ता के समूह और administrator पहचान बदलना |
+| {code}permissions.manage{/code} | अनुमति ग्रिड और कस्टम समूह देखना व बदलना |
+::end
+
+उपयोगकर्ता सूची और विवरण के लिए {code}users.view{/code}, {code}users.manage{/code} या {code}users.groups{/code} में से एक आवश्यक है; {code}users.view.private{/code} न होने पर सर्वर गोपनीयता फ़ील्ड सीधे हटा देता है और ईमेल खोज भी उपलब्ध नहीं रहती। लॉग के लिए अलग से {code}logs.view{/code} आवश्यक है; अवलोकन पृष्ठ पर लॉग, ऑनलाइन उपयोगकर्ता, साइट स्वास्थ्य, Redis और सांख्यिकी कार्ड भी अपनी-अपनी क्षमताओं के अनुसार दिखाए जाते हैं।
+
 :: रूट मिडलवेयर
 
 ::code php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ::end
 
-मिडलवेयर के बिना रूट सार्वजनिक हैं, अनाम रूप से सुलभ। मिडलवेयर का नाम गलत लिखने पर 500 आता है, कभी डिफ़ॉल्ट पास नहीं।
+बिना मिडलवेयर वाले रूट सार्वजनिक हैं और अनाम रूप से सुलभ हैं। मिडलवेयर का नाम गलत लिखने पर 500 आएगा, डिफ़ॉल्ट रूप से अनुमति नहीं दी जाएगी। {code}can:pages.view|pages.manage{/code} का अर्थ है कोई भी एक क्षमता पास होना पर्याप्त है।
 
-एडमिन पैनल के अपने एंडपॉइंट क्षमता के अनुसार अलग किए गए हैं: उपयोगकर्ता पेज को {code}users.manage{/code} चाहिए, लॉग पेज को {code}logs.view{/code}, सेटिंग्स पेज को {code}settings.manage{/code}… शेल {code}/admin{/code} को केवल {code}admin.access{/code} चाहिए। {code}administrator{/code} समूह {code}*{/code} है, इसलिए प्रशासक पहले जैसा ही देखते हैं।
+एडमिन के अपने एंडपॉइंट क्षमताओं के अनुसार अलग किए गए हैं: उपयोगकर्ता सूची और विवरण के लिए {code}users.view{/code}, {code}users.manage{/code} या {code}users.groups{/code}; लॉग पृष्ठ के लिए {code}logs.view{/code}; सेटिंग्स पृष्ठ के लिए {code}settings.manage{/code}; अनुमति पृष्ठ के लिए {code}permissions.manage{/code}… शेल {code}/admin{/code} को केवल {code}admin.access{/code} चाहिए। {code}administrator{/code} समूह {code}*{/code} है, इसलिए एडमिनिस्ट्रेटर को पहले जैसा ही दिखता है।
 
 :: साइट API
 
@@ -86,11 +103,10 @@ access का नाम गलत लिखने पर 500 आता है, �
 
 ::code php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -108,7 +124,7 @@ Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages
 फिर:
 
 ::code php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ::end
 
 एडमिन पैनल के «अनुमतियाँ» पेज पर यह कॉलम अपने आप दिखाई देता है; साइट प्रशासक जिस समूह को देता है वही समूह इसका उपयोग कर सकता है — {b}प्लगइन को न कोर बदलना पड़ता है, न एडमिन पैनल में स्विच जोड़ना{/b}।
@@ -123,7 +139,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -136,11 +151,31 @@ public static function destroy(string $slug): void
 
 {b}अनुमतियों से परे जाने का सबसे आम तरीका{/b} है पहले id लेना और फिर स्वामित्व जाँचे बिना हटाना। ऊपर वाले कोड में मुख्य बात {code}$row['user_id'] !== $userId{/code} वाली पंक्ति है।
 
+प्लगइन को अनुमति प्रणाली से जोड़ने के प्रवेश बिंदु:
+
+::* एडमिन पृष्ठ में {code}ability{/code} लिखें (मैनिफ़ेस्ट में {code}adminPages.<slug>.ability{/code} या {code}Admin::page()['ability']{/code}); मेनू, एंडपॉइंट रूट और कंट्रोलर सभी इसी से रोके जाते हैं।
+::* विशेष पृष्ठों के {code}access{/code} में {code}can:bookmarks.manage{/code} (या {code}can:a|b{/code}) लिख सकते हैं; लॉगिन और एडमिन की जाँच खुद लिखने की ज़रूरत नहीं।
+::* कोड में {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} से “कोई भी क्षमता” जाँचें, और {code}Permissions::canManageTarget(){/code} / {code}canGrantGroup(){/code} से संचालन की सीमा जाँचें।
+::* {code}gate.groups{/code} फ़िल्टर हुक निर्णय से पहले उपयोगकर्ता में समूह जोड़ता/हटाता है (SSO मैपिंग, बाहरी निर्देशिका); {code}permissions.changed{/code} नियम, भूमिका, कस्टम समूह और सदस्यता संबद्धता बदलने के बाद ट्रिगर होता है, कैश साफ़ करने या बाहरी सिस्टम सिंक करने के लिए।
+::* कस्टम समूह और नियम एडमिन एंडपॉइंट से बना/बदल सकते हैं, या {code}Permissions::createGroup(){/code} / {code}renameGroup(){/code} / {code}deleteGroup(){/code} / {code}setRule(){/code} कॉल करें (वर्तमान ऑपरेटर की id दें; जाँच एडमिन जैसी ही रहती है)।
+
 :: पूर्वनिर्धारित भूमिकाएँ
 
 साइट प्रशासक को एक-एक कर क्षमताएँ टिक करनी नहीं पड़ती। {code}config/permissions.php{/code} का {code}roles{/code} खंड सामान्य संयोजनों को नाम देता है (जैसे {code}moderator{/code} = उपयोगकर्ता प्रबंधन + रिकवरी समीक्षा + लॉग देखना); एडमिन पैनल के «अनुमतियाँ» पेज पर समूह + भूमिका चुनकर एक क्लिक में लागू करते हैं।
 
 लागू करने का मतलब भूमिका की क्षमताओं को एक-एक कर उस समूह के allow नियमों के रूप में लिखना है, {b}केवल जोड़ना, कभी हटाना नहीं{/b} — लागू करने के बाद भी किसी एक आइटम को अलग से बदला जा सकता है। यह तालिका वाली ही जाँच से गुजरता है: निहित समूह और superadmin समूह पर लागू नहीं होता, संरक्षित क्षमताएँ देने के लिए फिर भी sudo आवश्यक है। भूमिका परिभाषा बदलने का असर केवल अगली बार लागू करने पर होता है, पहले से लागू समूहों को पीछे से नहीं बदलता।
+
+:: कस्टम समूह
+
+एडमिन के “अनुमति” पृष्ठ पर कस्टम समूह बनाए, नाम बदले और हटाए जा सकते हैं ({code}permission_groups{/code} में संग्रहीत); अंतर्निहित समूह अब भी कॉन्फ़िग में लिखे जाते हैं। केवल खाली समूह ही हटाए जा सकते हैं, अंतर्निहित समूह और {code}superadmin{/code} नहीं हटाए जा सकते; नियम पहले की तरह {code}group_rules{/code} में लिखे जाते हैं।
+
+:: प्रत्यायोजन सीमाएँ
+
+एडमिनिस्ट्रेटर अपने आप अनुमति-प्रबंधक नहीं होता; हर क्रिया के लिए क्षमता और दायरा दोनों का पूरा होना ज़रूरी है:
+
+::* अनुमति ग्रिड बदलने के लिए {code}permissions.manage{/code} चाहिए। अनुमति देते समय केवल अपनी मौजूदा क्षमताएँ ही दी जा सकती हैं (वाइल्डकार्ड को वर्तमान पंजीकृत क्षमताओं में खोलकर एक-एक जाँचा जाता है), और ऐसे समूह के नियम भी नहीं बदले जा सकते जिनकी क्षमताएँ अपनी क्षमताओं से आगे हों; संरक्षित क्षमताओं के लिए अब भी केवल {code}sudo.access{/code} मान्य है।
+::* समूह बदलने के लिए {code}users.groups{/code} चाहिए। केवल वे समूह जोड़े जा सकते हैं जिन्हें आप कवर कर सकते हैं; अपनी क्षमताओं से अधिक क्षमताओं वाले खाते नहीं बदले जा सकते (सुपर एडमिनिस्ट्रेटर को छोड़कर), अपना समूह नहीं बदला जा सकता; अंतिम root को हटाया नहीं जा सकता।
+::* खाता बदलने (पासवर्ड रीसेट, दो-चरणीय सत्यापन नीति, निष्क्रिय करना आदि) का लक्ष्य खाता ऑपरेटर से अधिक अनुमति वाला नहीं हो सकता; एडमिनिस्ट्रेटर हटाने के लिए अब भी {code}users.delete.any{/code} चाहिए।
 
 :: उपयोगकर्ता क्या देख सकता है
 
@@ -149,12 +184,12 @@ public static function destroy(string $slug): void
 :: कमांड लाइन
 
 ::code bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ::end
 
 एडमिन पैनल की तालिका {code}administrator{/code} समूह को «कुछ भी नहीं» करने की अनुमति देती है — यह साइट प्रशासक की स्वतंत्रता है। सच में लॉक हो जाएँ तो आखिरी कमांड से बचाव करें।
@@ -182,5 +217,7 @@ php bin/nomen group:assign alice administrator # 把自己锁在门外时的救�
 ::* [ ] हर POST {code}Csrf::verify(){/code} कॉल करता है
 ::* [ ] हर id-आधारित डेटा लाने में स्वामित्व जाँचा जाता है
 ::* [ ] प्रशासनिक एंडपॉइंट मिडलवेयर का उपयोग करते हैं ({code}can:xxx{/code} / {code}admin{/code}), फ़ंक्शन के अंदर हाथ से {code}if (!isAdmin()) return 404;{/code} नहीं लिखा जाता
+::* [ ] गोपनीयता फ़ील्ड देखने वाले एंडपॉइंट के लिए अलग से {code}users.view.private{/code} चाहिए; “एडमिन में जा सकते हैं तो देख सकते हैं” जैसा नहीं है
+::* [ ] अनुमति देने वाली क्रियाएँ जाँचती हैं कि ऑपरेटर के पास यह क्षमता है या नहीं और लक्ष्य खाता उससे ऊँचा है या नहीं; केवल मेनू या भूमिका का नाम नहीं देखा जाता
 ::* [ ] प्लगइन की नई सुविधाएँ क्षमताएँ पंजीकृत करती हैं, न कि साइट प्रशासक को खुद कॉन्फ़िगर करने देती हैं
 ::* [ ] निजी संसाधन पर अनधिकृत पहुँच में 404 लौटता है, 403 नहीं

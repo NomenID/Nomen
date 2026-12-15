@@ -5,12 +5,16 @@ De beschrijvingen van de hooks staan in `docs-internal/docmeta/hooks.json`; deze
 | Hook | Type | Aanroepspunten |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | 1 plaats |
+| [auth.login.accounts](auth.md) | filter | 1 plaats |
+| [auth.login.addresses](auth.md) | filter | 1 plaats |
+| [auth.login.candidates](auth.md) | filter | 1 plaats |
 | [auth.login.failed](auth.md) | run | 1 plaats |
 | [auth.login.pre](auth.md) | filter | 1 plaats |
 | [auth.notice](auth.md) | filter | 2 plaatsen |
 | [auth.page](auth.md) | run | 3 plaatsen |
 | [auth.register.pre](auth.md) | filter | 1 plaats |
 | [user.avatar.changed](auth.md) | run | 1 plaats |
+| [user.delete.pre](auth.md) | filter | 2 plaatsen |
 | [user.deleted](auth.md) | run | 2 plaatsen |
 | [user.email.changed](auth.md) | run | 1 plaats |
 | [user.login.succeeded](auth.md) | run | 1 plaats |
@@ -73,6 +77,7 @@ De beschrijvingen van de hooks staan in `docs-internal/docmeta/hooks.json`; deze
 | [api.request](content.md) | filter | 1 plaats |
 | [api.response](content.md) | filter | 1 plaats |
 | [api.siteinfo](content.md) | filter | 1 plaats |
+| [app.shell.props](content.md) | filter | 1 plaats |
 | [asset.base_url](content.md) | filter | 1 plaats |
 | [asset.deleted](content.md) | run | 1 plaats |
 | [asset.kinds](content.md) | filter | 1 plaats |
@@ -93,7 +98,10 @@ De beschrijvingen van de hooks staan in `docs-internal/docmeta/hooks.json`; deze
 | [bot.resources](content.md) | filter | 1 plaats |
 | [bot.scopes](content.md) | filter | 1 plaats |
 | [bot.verify](content.md) | filter | 1 plaats |
+| [brand.data](content.md) | filter | 1 plaats |
+| [error.page](content.md) | filter | 1 plaats |
 | [gate.check](content.md) | filter | 1 plaats |
+| [gate.groups](content.md) | filter | 1 plaats |
 | [http.headers](content.md) | filter | 1 plaats |
 | [login.methods](content.md) | filter | 1 plaats |
 | [nomencode.cache.key](content.md) | filter | 1 plaats |
@@ -114,6 +122,7 @@ De beschrijvingen van de hooks staan in `docs-internal/docmeta/hooks.json`; deze
 | [pages.content.before_save](content.md) | filter | extensiezijde |
 | [pages.content.deleted](content.md) | run | extensiezijde |
 | [pages.content.saved](content.md) | run | extensiezijde |
+| [permissions.changed](content.md) | run | 8 plaatsen |
 | [plugin.disabled](content.md) | run | 1 plaats |
 | [plugin.enabled](content.md) | run | 1 plaats |
 | [plugin.installed](content.md) | run | 1 plaats |
@@ -123,20 +132,29 @@ De beschrijvingen van de hooks staan in `docs-internal/docmeta/hooks.json`; deze
 | [recovery.review.pre](content.md) | filter | 1 plaats |
 | [recovery.submit.pre](content.md) | filter | 1 plaats |
 | [response.html](content.md) | filter | 1 plaats |
+| [response.json](content.md) | filter | 1 plaats |
 | [response.minify](content.md) | filter | 1 plaats |
+| [response.redirect](content.md) | filter | 1 plaats |
 | [robots.txt](content.md) | filter | 1 plaats |
 | [schedule.budget](content.md) | filter | 1 plaats |
+| [email.recipients](notify.md) | filter | 1 plaats |
 | [schedule.enqueued](content.md) | run | 1 plaats |
 | [schedule.handlers](content.md) | filter | 1 plaats |
+| [email.template.data](notify.md) | filter | 1 plaats |
 | [schedule.run.after](content.md) | run | 1 plaats |
+| [notification.recipient](notify.md) | filter | 1 plaats |
 | [schedule.run.before](content.md) | run | 1 plaats |
 | [schedule.task.after](content.md) | run | 2 plaatsen |
 | [schedule.task.before](content.md) | run | 2 plaatsen |
 | [schedule.tasks](content.md) | filter | 1 plaats |
+| [site.settings.get](content.md) | filter | 1 plaats |
 | [sitemap.xml](content.md) | filter | 1 plaats |
 | [sudo.commands](content.md) | filter | 1 plaats |
 | [update.completed](content.md) | run | 1 plaats |
 | [update.preflight](content.md) | filter | 1 plaats |
+| [upload.allowed_mimes](content.md) | filter | 3 plaatsen |
+| [upload.max_bytes](content.md) | filter | 3 plaatsen |
+| [view.data](content.md) | filter | 1 plaats |
 | [email.sending](notify.md) | filter | 1 plaats |
 | [email.sent](notify.md) | run | 1 plaats |
 | [notification.created](notify.md) | run | 1 plaats |

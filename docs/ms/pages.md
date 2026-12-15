@@ -18,8 +18,8 @@ Titik pasang boleh diubah dalam panel admin. `history` boleh berupa `public`, `e
 Panel admin → 'Kandungan' → Baharu, atau import direktori:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - Halaman boleh ditulis dalam Markdown atau NomenCode, dan Pages mengesan format daripada isi: `@nomencode` sendirian pada satu baris ialah pengisytiharan dan keseluruhan halaman dirender dengan NomenCode. Tanpa pengisytiharan, ciri pertama yang muncul menentukan — ciri Markdown seperti tajuk `#`, senarai, pautan, atau ciri NomenCode seperti tajuk `::`, tag sebaris; jika tiada kedua-duanya, Markdown digunakan. Tajuk dan jadual kandungan di kanan tetap dijana seperti biasa.

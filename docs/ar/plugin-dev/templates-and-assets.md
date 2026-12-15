@@ -18,9 +18,9 @@ plugins/example/
 العارض:
 
 ```php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ```
 
 بعد `@` يأتي معرف الملحق (slug). المتغيرات المتاحة داخل القالب هي مفاتيح المصفوفة في المعامل الثاني (تمر عبر `extract()`)، لذا:
@@ -57,8 +57,8 @@ $html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片�
 المقاطع الموجودة بالفعل في الموقع، استخدم ما يوفره النواة ولا تنسخ نسخة داخل الملحق:
 
 ```php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ```
 
 `Skins::template()` يعيد مسارًا؛ مرّره إلى `require`، والمتغيرات تؤخذ من النطاق الحالي. يمكن للجلد تجاوز هذه المقاطع أيضًا.
@@ -143,7 +143,7 @@ public static function boot(): void
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };
     }
 };
 ```
@@ -152,9 +152,7 @@ window.NomenQr = {
 
 ```js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
 } else {
-    // 降级：显示文字让用户手动输
 }
 ```
 

@@ -39,8 +39,8 @@ Pages প্লাগইন না থাকলে কিছুই খুঁজ�
 ## কমান্ড
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 ইঞ্জিন `db` হলে এই কমান্ড কিছুই করে না (ডেটাবেসে ইনডেক্স লাগে না)।

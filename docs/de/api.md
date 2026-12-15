@@ -5,17 +5,17 @@
 ## Grundlegende Verwendung
 
 ```bash
-# 列出所有模块
-curl -s 'https://你的站点/nomen-api?action=help'
+# Alle Module auflisten
+curl -s 'https://deine-site/nomen-api?action=help'
 
-# 站点信息
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+# Site-Informationen
+curl -s 'https://deine-site/nomen-api?action=query&meta=siteinfo'
 
-# 列出页面
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+# Seiten auflisten
+curl -s 'https://deine-site/nomen-api?action=query&list=allpages&limit=20'
 
-# 取页面内容
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+# Seiteninhalt abrufen
+curl -s 'https://deine-site/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | Parameter | Beschreibung |
@@ -98,7 +98,7 @@ Der Release-Feed liefert:
   "priority": "normal",
   "released_at": "2026-11-20T00:00:00Z",
   "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
+  "sha256": "<64 Zeichen>",
   "min_php": "8.1",
   "min_supported": "1.7.0",
   "notes": "https://nomenid.org/w/changelog"

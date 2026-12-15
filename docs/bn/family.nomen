@@ -62,7 +62,6 @@ family_members   成员：谁是谁的监护人、邀请状态、关系是否已
 use Nomen\Src\FamilyHelper;
 
 if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
-    // 允许监护人看孩子的某些数据
 }
 ::end
 

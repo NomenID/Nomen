@@ -5,16 +5,12 @@
 ## Βασική χρήση
 
 ```bash
-# 列出所有模块
 curl -s 'https://你的站点/nomen-api?action=help'
 
-# 站点信息
 curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
 
-# 列出页面
 curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
 
-# 取页面内容
 curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
 ```
 

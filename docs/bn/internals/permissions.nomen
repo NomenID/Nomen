@@ -10,7 +10,7 @@ Nomen-এ «কে কী করতে পারে» হলো একটি {b}
 | স্তর | কোথায় থাকে | কে বদলায় |
 | --- | --- | --- |
 | ক্ষমতা ability | কোডে নিবন্ধিত, যেমন {code}users.manage{/code} | কোর ও প্লাগইন |
-| গ্রুপ group | {code}config/permissions.php{/code}-এ ঘোষিত; অ্যাডমিন প্যানেলের নিয়ম {code}group_rules{/code} টেবিলে নতুন করে লেখে | সাইটের প্রশাসক |
+| গ্রুপ group | অন্তর্নির্মিত গ্রুপগুলো {code}config/permissions.php{/code}-এ ঘোষণা করা হয়, অ্যাডমিন প্যানেল থেকে তৈরি করা গ্রুপ {code}permission_groups{/code}-এ সংরক্ষিত হয়; নিয়মের ওভাররাইড {code}group_rules{/code} টেবিলে লেখা হয় | সাইটের মালিক |
 | ব্যবহারকারীর গ্রুপ | {code}user_groups{/code} টেবিল | অ্যাডমিন প্যানেলের ব্যবহারকারী বিবরণ পৃষ্ঠা / CLI |
 ::end
 
@@ -25,10 +25,11 @@ Nomen-এ «কে কী করতে পারে» হলো একটি {b}
 :: নির্ধারণ
 
 ::code php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // যেকোনো একটি ক্ষমতা থাকলেই হবে
 ::end
 
 নিয়মগুলো, ক্রমানুসারে:
@@ -40,17 +41,33 @@ Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI
 
 নির্ধারণের ফল প্রতি অনুরোধে ক্যাশে থাকে, সেশনে নয়: {b}গ্রুপ বা নিয়ম বদলালে বর্তমান সেশনে সঙ্গে সঙ্গে কার্যকর হয়{/b}, নতুন করে লগইন করতে হয় না।
 
+:: দেখা ও গোপনীয়তা
+
+দেখাও একটি অনুমতি, পড়া ও লেখা আলাদা:
+
+::table
+| ক্ষমতা | কী দেখা / করা যায় |
+| --- | --- |
+| {code}users.view{/code} | ব্যবহারকারীর তালিকা ও মৌলিক তথ্য |
+| {code}users.view.private{/code} | ইমেইল, জন্ম তারিখ, দেশ/অঞ্চল, লিঙ্গ, লগইন / সক্রিয় IP, এবং লগইন পদ্ধতি, অনুমোদিত অ্যাপ, পুনরুদ্ধার রেকর্ড, পারিবারিক সম্পর্ক |
+| {code}users.manage{/code} | অ্যাকাউন্ট তৈরি, সক্রিয়/নিষ্ক্রিয় করা, পাসওয়ার্ড রিসেট, ডেলিভারি সুইচ, দুই-ধাপ যাচাইকরণ নীতি |
+| {code}users.groups{/code} | ব্যবহারকারীর গ্রুপ ও administrator মর্যাদা পরিবর্তন |
+| {code}permissions.manage{/code} | অনুমতি গ্রিড ও কাস্টম গ্রুপ দেখা এবং পরিবর্তন |
+::end
+
+ব্যবহারকারীর তালিকা ও বিবরণের জন্য {code}users.view{/code}, {code}users.manage{/code} বা {code}users.groups{/code}-এর যেকোনো একটি লাগে; {code}users.view.private{/code} না থাকলে সার্ভার সরাসরি গোপনীয়তা ফিল্ডগুলো বাদ দেয়, এবং ইমেইল দিয়ে খোঁজাও কাজ করে না। লগের জন্য আলাদাভাবে {code}logs.view{/code} লাগে, আর ওভারভিউ পাতার লগ, অনলাইন ব্যবহারকারী, সাইট স্বাস্থ্য, Redis ও পরিসংখ্যান কার্ডও নিজেদের ক্ষমতা অনুযায়ী দেখানো হয়।
+
 :: রুট মিডলওয়্যার
 
 ::code php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ::end
 
-মিডলওয়্যার ছাড়া রুটগুলো পাবলিক, অনামী দর্শকদের অ্যাক্সেসযোগ্য। মিডলওয়্যারের নাম ভুল হলে 500 আসে, ডিফল্টভাবে পাস হয় না।
+মিডলওয়্যার ছাড়া রুটগুলো পাবলিক, বেনামেও ঢোকা যায়। মিডলওয়্যারের নাম ভুল লিখলে 500 হয়, ডিফল্টে ছেড়ে দেওয়া হয় না। {code}can:pages.view|pages.manage{/code} মানে যেকোনো একটি ক্ষমতা থাকলেই হবে।
 
-অ্যাডমিন প্যানেলের নিজস্ব এন্ডপয়েন্টগুলো ক্ষমতা অনুযায়ী আলাদা করা হয়েছে: ব্যবহারকারী পৃষ্ঠায় {code}users.manage{/code} লাগে, লগ পৃষ্ঠায় {code}logs.view{/code}, সেটিংস পৃষ্ঠায় {code}settings.manage{/code}… শেল {code}/admin{/code}-এর জন্য শুধু {code}admin.access{/code} যথেষ্ট। {code}administrator{/code} গ্রুপ হলো {code}*{/code}, তাই প্রশাসক আগের মতোই সব দেখেন।
+অ্যাডমিন প্যানেলের নিজের API-গুলো ক্ষমতা অনুযায়ী ভাগ করা: ব্যবহারকারীর তালিকা ও বিবরণের জন্য {code}users.view{/code}, {code}users.manage{/code} বা {code}users.groups{/code}, লগ পাতার জন্য {code}logs.view{/code}, সেটিংস পাতার জন্য {code}settings.manage{/code}, অনুমতি পাতার জন্য {code}permissions.manage{/code}…… শেল {code}/admin{/code}-এর জন্য শুধু {code}admin.access{/code} লাগে। {code}administrator{/code} গ্রুপটি {code}*{/code}, তাই অ্যাডমিন আগের মতোই সব দেখতে পান।
 
 :: সাইট API
 
@@ -86,11 +103,10 @@ access-এর নাম ভুল লিখলে 500 আসে, ডিফল্
 
 ::code php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -108,7 +124,7 @@ Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages
 তারপর:
 
 ::code php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ::end
 
 অ্যাডমিন প্যানেলের «অনুমতি» পৃষ্ঠায় এই কলামটি স্বয়ংক্রিয়ভাবে আসে; সাইটের প্রশাসক যেকোনো গ্রুপকে দিলেই সেই গ্রুপ ব্যবহার করতে পারবে — {b}প্লাগইনকে কোর বদলাতে হবে না, অ্যাডমিন প্যানেলে সুইচও যোগ করতে হয় না{/b}।
@@ -123,7 +139,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -136,11 +151,31 @@ public static function destroy(string $slug): void
 
 {b}অনুমতি ছাড়িয়ে যাওয়ার সবচেয়ে সাধারণ প্যাটার্ন{/b} হলো id নিয়ে মালিকানা যাচাই না করেই মুছে ফেলা। উপরের অংশের মূল কথা হলো {code}$row['user_id'] !== $userId{/code} লাইনটি।
 
+প্লাগইনকে অনুমতি ব্যবস্থার সাথে যুক্ত করার প্রবেশপথ:
+
+::* অ্যাডমিন পাতা {code}ability{/code} লেখে (ম্যানিফেস্টে {code}adminPages.<slug>.ability{/code} বা {code}Admin::page()['ability']{/code}); মেনু, API রুট ও কন্ট্রোলার সবই তা দিয়ে আটকানো হয়।
+::* বিশেষ পাতার {code}access{/code}-এ {code}can:bookmarks.manage{/code} (বা {code}can:a|b{/code}) লেখা যায়, নিজে লগইন ও অ্যাডমিন যাচাই লেখার দরকার নেই।
+::* কোডে {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} দিয়ে «যেকোনো ক্ষমতা» এবং {code}Permissions::canManageTarget(){/code} / {code}canGrantGroup(){/code} দিয়ে কাজের সীমা যাচাই করুন।
+::* {code}gate.groups{/code} ফিল্টার হুক রায়ের আগে ব্যবহারকারীর গ্রুপ যোগ বা বাদ দেয় (SSO ম্যাপিং, বাহ্যিক ডিরেক্টরি); আর {code}permissions.changed{/code} নিয়ম, ভূমিকা, কাস্টম গ্রুপ ও সদস্যপদ বদলানোর পর চালু হয়, ক্যাশ পরিষ্কার বা বাহ্যিক সিস্টেমের সাথে সিঙ্কের জন্য।
+::* কাস্টম গ্রুপ ও নিয়ম অ্যাডমিন প্যানেলের API দিয়ে, অথবা {code}Permissions::createGroup(){/code} / {code}renameGroup(){/code} / {code}deleteGroup(){/code} / {code}setRule(){/code} কল করে করা যায় (বর্তমান কাজ করা ব্যক্তির id দিন, যাচাই অ্যাডমিন প্যানেলের মতোই)।
+
 :: প্রি-নির্ধারিত ভূমিকা
 
 সাইটের প্রশাসককে ঘরে ঘরে ক্ষমতা টিক দিতে হয় না। {code}config/permissions.php{/code}-এর {code}roles{/code} অংশ সাধারণ সংমিশ্রণের নাম দেয় (যেমন {code}moderator{/code} = ব্যবহারকারী ব্যবস্থাপনা + রিকভারি পর্যালোচনা + লগ দেখা), এবং অ্যাডমিন প্যানেলের «অনুমতি» পৃষ্ঠায় গ্রুপ + ভূমিকা বাছাই করে এক ক্লিকে প্রয়োগ করা যায়।
 
 প্রয়োগ মানে ভূমিকার ক্ষমতাগুলো একে একে ওই গ্রুপের allow নিয়ম হিসেবে লেখা, {b}শুধু যোগ, কখনো মুছে না{/b} — প্রয়োগের পরও নির্দিষ্ট একটি বদলানো যায়। এটি গ্রিডের মতোই যাচাই করে: অন্তর্নিহিত গ্রুপ ও superadmin গ্রুপে প্রযোজ্য নয়, সুরক্ষিত ক্ষমতা দিতে এখনও sudo প্রয়োজন। ভূমিকার সংজ্ঞা বদলালে শুধু পরের প্রয়োগে প্রভাব পড়ে, আগে প্রয়োগ করা গ্রুপে ফিরে গিয়ে বদলায় না।
+
+:: কাস্টম গ্রুপ
+
+অ্যাডমিন প্যানেলের «অনুমতি» পাতায় কাস্টম গ্রুপ তৈরি, নাম বদল ও মুছে ফেলা যায় ({code}permission_groups{/code}-এ সংরক্ষিত); অন্তর্নির্মিত গ্রুপগুলো এখনও কনফিগে লেখা থাকে। শুধু খালি গ্রুপ মোছা যায়, অন্তর্নির্মিত গ্রুপ ও {code}superadmin{/code} মোছা যায় না; নিয়মগুলো আগের মতোই {code}group_rules{/code}-এ লেখা হয়।
+
+:: অর্পণের সীমা
+
+অ্যাডমিন স্বয়ংক্রিয়ভাবে অনুমতি-অ্যাডমিন নয়; প্রতিটি কাজে ক্ষমতা ও পরিধি দুটোই মিলতে হবে:
+
+::* অনুমতি গ্রিড পরিবর্তনে {code}permissions.manage{/code} লাগে। কেবল নিজের থাকা ক্ষমতাই দেওয়া যায় (ওয়াইল্ডকার্ড বর্তমানে নিবন্ধিত ক্ষমতায় ছড়িয়ে এক এক করে যাচাই হয়), আর নিজের গ্রুপের বাইরের ক্ষমতার নিয়মও বদলানো যায় না; সুরক্ষিত ক্ষমতা এখনও শুধু {code}sudo.access{/code} মেনে চলে।
+::* গ্রুপ বদলাতে {code}users.groups{/code} লাগে। কেবল নিজে কভার করতে পারা গ্রুপ যোগ করা যায়, নিজের চেয়ে বেশি ক্ষমতার অ্যাকাউন্ট বদলানো যায় না (সুপার অ্যাডমিন ছাড়া), নিজের গ্রুপ বদলানো যায় না; শেষ root-কে সরানো যায় না।
+::* অ্যাকাউন্ট পরিবর্তনের (পাসওয়ার্ড রিসেট, দুই-ধাপ নীতি, নিষ্ক্রিয় করা ইত্যাদি) লক্ষ্য অ্যাকাউন্টের ক্ষমতা কাজ করা ব্যক্তির চেয়ে বেশি হতে পারবে না; অ্যাডমিন মোছার জন্য এখনও {code}users.delete.any{/code} লাগে।
 
 :: ব্যবহারকারী কী দেখতে পারে
 
@@ -149,12 +184,12 @@ public static function destroy(string $slug): void
 :: কমান্ড লাইন
 
 ::code bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ::end
 
 অ্যাডমিন প্যানেলের গ্রিডে {code}administrator{/code} গ্রুপকে কিছুই না করতে দেওয়ার অনুমতি রয়েছে — এটাই সাইটের প্রশাসকের স্বাধীনতা। সত্যিই লক হয়ে গেলে শেষ কমান্ডটি দিয়ে রক্ষা পান।
@@ -182,5 +217,7 @@ php bin/nomen group:assign alice administrator # 把自己锁在门外时的救�
 ::* [ ] প্রতিটি POST {code}Csrf::verify(){/code} ডাকে
 ::* [ ] প্রতিটি id দিয়ে ডেটা তোলার সময় মালিকানা যাচাই করা হয়
 ::* [ ] প্রশাসনিক এন্ডপয়েন্ট মিডলওয়্যার ব্যবহার করে ({code}can:xxx{/code} / {code}admin{/code}), ফাংশনের ভেতরে হাতে {code}if (!isAdmin()) return 404;{/code} লেখা হয় না
+::* [ ] গোপনীয়তা ফিল্ড দেখানো API-গুলোর জন্য আলাদাভাবে {code}users.view.private{/code} লাগে, «অ্যাডমিনে ঢুকলেই দেখা যাবে» নয়
+::* [ ] অর্পণমূলক কাজে দেখা হয় কাজ করা ব্যক্তির এই ক্ষমতা আছে কি না এবং লক্ষ্য অ্যাকাউন্ট তার চেয়ে উপরস্থ কি না, শুধু মেনু বা ভূমিকার নাম দেখে নয়
 ::* [ ] প্লাগইনের নতুন ফিচার ক্ষমতা নিবন্ধন করে, সাইটের প্রশাসককে নিজে সাজাতে না দিয়ে
 ::* [ ] ব্যক্তিগত রিসোর্সে অনুমতির বাইরে গেলে 404 ফেরত আসে, 403 নয়

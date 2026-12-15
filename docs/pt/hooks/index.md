@@ -5,12 +5,16 @@ As descrições dos hooks ficam em `docs-internal/docmeta/hooks.json`; esta pág
 | Hook | Tipo | Pontos de chamada |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | 1 ponto |
+| [auth.login.accounts](auth.md) | filter | 1 ponto |
+| [auth.login.addresses](auth.md) | filter | 1 ponto |
+| [auth.login.candidates](auth.md) | filter | 1 ponto |
 | [auth.login.failed](auth.md) | run | 1 ponto |
 | [auth.login.pre](auth.md) | filter | 1 ponto |
 | [auth.notice](auth.md) | filter | 2 pontos |
 | [auth.page](auth.md) | run | 3 pontos |
 | [auth.register.pre](auth.md) | filter | 1 ponto |
 | [user.avatar.changed](auth.md) | run | 1 ponto |
+| [user.delete.pre](auth.md) | filter | 2 pontos |
 | [user.deleted](auth.md) | run | 2 pontos |
 | [user.email.changed](auth.md) | run | 1 ponto |
 | [user.login.succeeded](auth.md) | run | 1 ponto |
@@ -73,6 +77,7 @@ As descrições dos hooks ficam em `docs-internal/docmeta/hooks.json`; esta pág
 | [api.request](content.md) | filter | 1 ponto |
 | [api.response](content.md) | filter | 1 ponto |
 | [api.siteinfo](content.md) | filter | 1 ponto |
+| [app.shell.props](content.md) | filter | 1 ponto |
 | [asset.base_url](content.md) | filter | 1 ponto |
 | [asset.deleted](content.md) | run | 1 ponto |
 | [asset.kinds](content.md) | filter | 1 ponto |
@@ -93,7 +98,10 @@ As descrições dos hooks ficam em `docs-internal/docmeta/hooks.json`; esta pág
 | [bot.resources](content.md) | filter | 1 ponto |
 | [bot.scopes](content.md) | filter | 1 ponto |
 | [bot.verify](content.md) | filter | 1 ponto |
+| [brand.data](content.md) | filter | 1 ponto |
+| [error.page](content.md) | filter | 1 ponto |
 | [gate.check](content.md) | filter | 1 ponto |
+| [gate.groups](content.md) | filter | 1 ponto |
 | [http.headers](content.md) | filter | 1 ponto |
 | [login.methods](content.md) | filter | 1 ponto |
 | [nomencode.cache.key](content.md) | filter | 1 ponto |
@@ -114,6 +122,7 @@ As descrições dos hooks ficam em `docs-internal/docmeta/hooks.json`; esta pág
 | [pages.content.before_save](content.md) | filter | lado da extensão |
 | [pages.content.deleted](content.md) | run | lado da extensão |
 | [pages.content.saved](content.md) | run | lado da extensão |
+| [permissions.changed](content.md) | run | 8 pontos |
 | [plugin.disabled](content.md) | run | 1 ponto |
 | [plugin.enabled](content.md) | run | 1 ponto |
 | [plugin.installed](content.md) | run | 1 ponto |
@@ -123,20 +132,29 @@ As descrições dos hooks ficam em `docs-internal/docmeta/hooks.json`; esta pág
 | [recovery.review.pre](content.md) | filter | 1 ponto |
 | [recovery.submit.pre](content.md) | filter | 1 ponto |
 | [response.html](content.md) | filter | 1 ponto |
+| [response.json](content.md) | filter | 1 ponto |
 | [response.minify](content.md) | filter | 1 ponto |
+| [response.redirect](content.md) | filter | 1 ponto |
 | [robots.txt](content.md) | filter | 1 ponto |
 | [schedule.budget](content.md) | filter | 1 ponto |
+| [email.recipients](notify.md) | filter | 1 ponto |
 | [schedule.enqueued](content.md) | run | 1 ponto |
 | [schedule.handlers](content.md) | filter | 1 ponto |
+| [email.template.data](notify.md) | filter | 1 ponto |
 | [schedule.run.after](content.md) | run | 1 ponto |
+| [notification.recipient](notify.md) | filter | 1 ponto |
 | [schedule.run.before](content.md) | run | 1 ponto |
 | [schedule.task.after](content.md) | run | 2 pontos |
 | [schedule.task.before](content.md) | run | 2 pontos |
 | [schedule.tasks](content.md) | filter | 1 ponto |
+| [site.settings.get](content.md) | filter | 1 ponto |
 | [sitemap.xml](content.md) | filter | 1 ponto |
 | [sudo.commands](content.md) | filter | 1 ponto |
 | [update.completed](content.md) | run | 1 ponto |
 | [update.preflight](content.md) | filter | 1 ponto |
+| [upload.allowed_mimes](content.md) | filter | 3 pontos |
+| [upload.max_bytes](content.md) | filter | 3 pontos |
+| [view.data](content.md) | filter | 1 ponto |
 | [email.sending](notify.md) | filter | 1 ponto |
 | [email.sent](notify.md) | run | 1 ponto |
 | [notification.created](notify.md) | run | 1 ponto |

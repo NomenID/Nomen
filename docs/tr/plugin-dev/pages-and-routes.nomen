@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* İşleyici bir {b}HTML dizesi{/b} döndürür; çekirdek onu {code}templates/special.php{/code} kabuğuna yerleştirir (başlık ve breadcrumb'lar kabuğun işidir).
-::* {code}access{/code} değeri {code}public{/code}, {code}auth{/code} veya {code}admin{/code} olabilir. {code}auth{/code} ile oturum açmamış ziyaretçiler, geri dönüş bağlantısıyla birlikte giriş sayfasına 302 alır; {code}admin{/code} ayrıca yönetici olmayanları da engeller.
+::* {code}access{/code} {code}public{/code}, {code}auth{/code}, {code}admin{/code} veya {code}can:bookmarks.manage{/code} olabilir (birden fazla için {code}can:a|b{/code} yazın). {code}auth{/code} oturum açılmamışsa dönüş adresiyle giriş sayfasına 302 yapar; {code}admin{/code} ayrıca yönetici olmayanları engeller; {code}can:{/code} oturum açmış olmayı ve ilgili yeteneğe sahip olmayı gerektirir.
 ::* {code}styles{/code}, sayfanın head bölümünde görünen ek stil sayfalarının URL listesidir; stil sayfası dosyalarını rotalar veya bağlama noktaları üzerinden siz sunarsınız.
 ::* {code}title{/code} özgün İngilizce cümle olarak yazılır; işlenirken {code}t(){/code} işlevinden geçer.
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -117,23 +117,24 @@ Ad, {code}{}{/code} içindekiyle birebir aynı olmalıdır. Rota {code}{slug}{/c
 İki biçim:
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ::end
 
 ::: Ara katman (middleware)
 
-Üçüncü bağımsız değişken bir ara katman dizisidir; iki tane vardır:
+Üçüncü parametre ara yazılım dizisidir:
 
 ::table
 | Ad | Etki |
 | --- | --- |
 | {code}auth{/code} | Oturum açmamış ziyaretçiler, geri dönüş bağlantısıyla {code}/login{/code} adresine 302 alır |
 | {code}admin{/code} | {code}auth{/code} üzerine ayrıca bir yönetici ister, aksi halde 403 |
+| {code}can:<yetenek>{/code} | Geçerli kullanıcının bu yeteneğe sahip olmasını gerektirir, aksi hâlde 403; birden fazla için {code}can:a|b{/code} yazın, herhangi birinin geçmesi yeterlidir |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 POST işleyicileri CSRF'yi kendileri doğrulamalıdır ({code}Csrf::verify(){/code}); rota katmanı bunu yapmaz.
@@ -214,7 +215,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

@@ -6,12 +6,16 @@
 | 鉤子 | 類型 | 觸發點 |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | 1 處 |
+| [auth.login.accounts](auth.md) | filter | 1 處 |
+| [auth.login.addresses](auth.md) | filter | 1 處 |
+| [auth.login.candidates](auth.md) | filter | 1 處 |
 | [auth.login.failed](auth.md) | run | 1 處 |
 | [auth.login.pre](auth.md) | filter | 1 處 |
 | [auth.notice](auth.md) | filter | 2 處 |
 | [auth.page](auth.md) | run | 3 處 |
 | [auth.register.pre](auth.md) | filter | 1 處 |
 | [user.avatar.changed](auth.md) | run | 1 處 |
+| [user.delete.pre](auth.md) | filter | 2 處 |
 | [user.deleted](auth.md) | run | 2 處 |
 | [user.email.changed](auth.md) | run | 1 處 |
 | [user.login.succeeded](auth.md) | run | 1 處 |
@@ -74,6 +78,7 @@
 | [api.request](content.md) | filter | 1 處 |
 | [api.response](content.md) | filter | 1 處 |
 | [api.siteinfo](content.md) | filter | 1 處 |
+| [app.shell.props](content.md) | filter | 1 處 |
 | [asset.base_url](content.md) | filter | 1 處 |
 | [asset.deleted](content.md) | run | 1 處 |
 | [asset.kinds](content.md) | filter | 1 處 |
@@ -94,7 +99,10 @@
 | [bot.resources](content.md) | filter | 1 處 |
 | [bot.scopes](content.md) | filter | 1 處 |
 | [bot.verify](content.md) | filter | 1 處 |
+| [brand.data](content.md) | filter | 1 處 |
+| [error.page](content.md) | filter | 1 處 |
 | [gate.check](content.md) | filter | 1 處 |
+| [gate.groups](content.md) | filter | 1 處 |
 | [http.headers](content.md) | filter | 1 處 |
 | [login.methods](content.md) | filter | 1 處 |
 | [nomencode.cache.key](content.md) | filter | 1 處 |
@@ -115,6 +123,7 @@
 | [pages.content.before_save](content.md) | filter | 擴充側 |
 | [pages.content.deleted](content.md) | run | 擴充側 |
 | [pages.content.saved](content.md) | run | 擴充側 |
+| [permissions.changed](content.md) | run | 8 處 |
 | [plugin.disabled](content.md) | run | 1 處 |
 | [plugin.enabled](content.md) | run | 1 處 |
 | [plugin.installed](content.md) | run | 1 處 |
@@ -124,20 +133,29 @@
 | [recovery.review.pre](content.md) | filter | 1 處 |
 | [recovery.submit.pre](content.md) | filter | 1 處 |
 | [response.html](content.md) | filter | 1 處 |
+| [response.json](content.md) | filter | 1 處 |
 | [response.minify](content.md) | filter | 1 處 |
+| [response.redirect](content.md) | filter | 1 處 |
 | [robots.txt](content.md) | filter | 1 處 |
 | [schedule.budget](content.md) | filter | 1 處 |
+| [email.recipients](notify.md) | filter | 1 處 |
 | [schedule.enqueued](content.md) | run | 1 處 |
 | [schedule.handlers](content.md) | filter | 1 處 |
+| [email.template.data](notify.md) | filter | 1 處 |
 | [schedule.run.after](content.md) | run | 1 處 |
+| [notification.recipient](notify.md) | filter | 1 處 |
 | [schedule.run.before](content.md) | run | 1 處 |
 | [schedule.task.after](content.md) | run | 2 處 |
 | [schedule.task.before](content.md) | run | 2 處 |
 | [schedule.tasks](content.md) | filter | 1 處 |
+| [site.settings.get](content.md) | filter | 1 處 |
 | [sitemap.xml](content.md) | filter | 1 處 |
 | [sudo.commands](content.md) | filter | 1 處 |
 | [update.completed](content.md) | run | 1 處 |
 | [update.preflight](content.md) | filter | 1 處 |
+| [upload.allowed_mimes](content.md) | filter | 3 處 |
+| [upload.max_bytes](content.md) | filter | 3 處 |
+| [view.data](content.md) | filter | 1 處 |
 | [email.sending](notify.md) | filter | 1 處 |
 | [email.sent](notify.md) | run | 1 處 |
 | [notification.created](notify.md) | run | 1 處 |

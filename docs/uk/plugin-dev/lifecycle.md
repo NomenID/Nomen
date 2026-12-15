@@ -3,7 +3,7 @@
 Розміщення каталогу плагіна в `plugins/` означає лише «встановлено». Коли виконується логіка встановлення та коли очищається конфігурація, визначають чотири команди нижче:
 
 ```bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

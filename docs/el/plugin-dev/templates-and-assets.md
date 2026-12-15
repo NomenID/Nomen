@@ -18,9 +18,9 @@ plugins/example/
 Απόδοση (rendering):
 
 ```php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ```
 
 Μετά το `@` έρχεται το slug του πρόσθετου. Οι μεταβλητές που είναι διαθέσιμες στο πρότυπο είναι τα κλειδιά του πίνακα της δεύτερης παραμέτρου (περνά από `extract()`), οπότε:
@@ -57,8 +57,8 @@ $html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片�
 Για τμήματα που υπάρχουν ήδη στον ιστότοπο, χρησιμοποιήστε όσα παρέχει ο πυρήνας· μην αντιγράφετε δική σας έκδοση στο πρόσθετο:
 
 ```php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ```
 
 Το `Skins::template()` επιστρέφει μια διαδρομή· κάντε `require` σε αυτήν, και οι μεταβλητές παίρνονται από το τρέχον πεδίο εμβέλειας. Το skin μπορεί να παρακάμψει και αυτά τα τμήματα.
@@ -143,7 +143,7 @@ public static function boot(): void
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };
     }
 };
 ```
@@ -152,9 +152,7 @@ window.NomenQr = {
 
 ```js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
 } else {
-    // 降级：显示文字让用户手动输
 }
 ```
 

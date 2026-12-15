@@ -60,8 +60,8 @@ Pro Konto wird nur ein Datensatz geführt. Das Secret liegt in `user_totp_secret
 ## Wiederherstellungscodes
 
 ```bash
-# 生成（需要密码确认）
-curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
+# Erzeugen (Passwortbestätigung erforderlich)
+curl -X POST https://deine-site/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
 ```
 
 - 8 auf einmal, je 12 Zeichen,**werden nur einmal angezeigt**.
@@ -81,14 +81,14 @@ Die Sitzung trägt auch ein Konto-Snapshot: wer auf der Zwei-Faktor-Seite „Nic
 
 ```
 POST /login
-  ├─ 密码正确、站点策略 off        → 建会话，完成
-  ├─ 需要第二因素
-  │    ├─ 有 TOTP        → /2fa/verify（输码）
-  │    ├─ 有邮箱         → /2fa/verify（发码）
-  │    ├─ 有第三方账号   → 跳提供方确认后回来完成
-  │    ├─ 有恢复码       → /2fa/verify（输恢复码）
-  │    └─ 一个都没有     → 放行
-  └─ 密码错误            → 记一次失败，超阈值要验证码
+  ├─ Passwort korrekt, Site-Richtlinie off        → Sitzung anlegen, fertig
+  ├─ Zweiter Faktor erforderlich
+  │    ├─ TOTP vorhanden        → /2fa/verify (Code eingeben)
+  │    ├─ E-Mail vorhanden         → /2fa/verify (Code senden)
+  │    ├─ Drittanbieter-Konto vorhanden   → zum Anbieter springen, nach Bestätigung zurückkehren und abschließen
+  │    ├─ Wiederherstellungscode vorhanden       → /2fa/verify (Wiederherstellungscode eingeben)
+  │    └─ Nichts davon vorhanden     → durchlassen
+  └─ Passwort falsch            → Fehlversuch zählen, ab Schwelle CAPTCHA verlangen
 ```
 
 ## Stolperfallen

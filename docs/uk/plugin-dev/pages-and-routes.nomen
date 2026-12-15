@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* Обробник повертає {b}рядок HTML{/b}; ядро розміщує його в оболонці {code}templates/special.php{/code} (за заголовок і хлібні крихти відповідає оболонка).
-::* {code}access{/code} може бути {code}public{/code}, {code}auth{/code} або {code}admin{/code}. При {code}auth{/code} неавторизовані відвідувачі отримують 302 на сторінку входу з посиланням повернення; {code}admin{/code} додатково блокує не-адміністраторів.
+::* {code}access{/code} — це {code}public{/code}, {code}auth{/code}, {code}admin{/code} або {code}can:bookmarks.manage{/code} (для кількох — {code}can:a|b{/code}). {code}auth{/code} без входу робить 302 на сторінку входу з адресою повернення; {code}admin{/code} також відсікає не-адміністраторів; {code}can:{/code} вимагає входу й наявності відповідної можливості.
 ::* {code}styles{/code} — список адрес додаткових таблиць стилів, які з'являються в head сторінки; файли таблиць стилів віддаєте самі, через маршрути або точки підключення.
 ::* {code}title{/code} пишеться оригінальною англійською фразою і під час рендерингу проходить через {code}t(){/code}.
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -117,23 +117,24 @@ final class Controller
 Дві форми:
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ::end
 
 ::: Проміжне ПЗ
 
-Третій аргумент — масив проміжного ПЗ; їх два:
+Третій параметр — масив middleware:
 
 ::table
 | Ім'я | Ефект |
 | --- | --- |
 | {code}auth{/code} | Неавторизовані відвідувачі отримують 302 на {code}/login{/code} з посиланням повернення |
 | {code}admin{/code} | Поверх {code}auth{/code} також вимагає адміністратора, інакше 403 |
+| {code}can:<можливість>{/code} | Вимагає, щоб у поточного користувача була ця можливість, інакше 403; для кількох пишіть {code}can:a|b{/code}, достатньо будь-якої |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 POST-обробники мають самі перевіряти CSRF ({code}Csrf::verify(){/code}); шар маршрутів цього не робить.
@@ -214,7 +215,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

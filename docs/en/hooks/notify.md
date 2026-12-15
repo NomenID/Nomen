@@ -8,11 +8,22 @@
 
 | Hook | Type | Args | When |
 |---|---|---|---|
+| `email.recipients` | filter | to, subject | `Email::sendDetailed()` after `email.sending` and before the suppression-flag check and delivery; `to` is the current recipient address; return a non-empty string to redirect delivery (e.g. route everything to one mailbox in a test environment) |
 | `email.sending` | filter | payload (to / subject / body), embedded | before actual SMTP delivery; the returned array replaces it |
 | `email.sent` | run | to, subject, ok, error | after SMTP delivery finishes (fires on success or failure); SMTP not configured / vendor missing also counts as `ok=false` |
+| `email.template.data` | filter | opts, locale | Before `EmailTemplate::render()` translates the copy and assembles HTML; `opts` is title / subtitle / preheader / badge / blocks / button / footnote / prefs_url, and `locale` is the recipient language. Return an array to replace the template data |
 | `notification.created` | run | userId, category, title, body, notificationId | after the in-site notification is stored, before the email is sent |
+| `notification.recipient` | filter | to, userId, context | After a system notification is about to send email and the recipient address has been resolved (including minor accounts routed to guardian emails); `context` has category / title / email. Return a non-empty string to replace the recipient address |
 
 ## Call sites
+
+### email.recipients
+
+- Type: filter
+- Args: to, subject
+- When: `Email::sendDetailed()` after `email.sending` and before the suppression-flag check and delivery; `to` is the current recipient address; return a non-empty string to redirect delivery (e.g. route everything to one mailbox in a test environment)
+- Call sites:
+  - `src/Email.php` (filter)
 
 ### email.sending
 
@@ -30,6 +41,14 @@
 - Call sites:
   - `src/Email.php` (run)
 
+### email.template.data
+
+- Type: filter
+- Args: opts, locale
+- When: Before `EmailTemplate::render()` translates the copy and assembles HTML; `opts` is title / subtitle / preheader / badge / blocks / button / footnote / prefs_url, and `locale` is the recipient language. Return an array to replace the template data
+- Call sites:
+  - `src/EmailTemplate.php` (filter)
+
 ### notification.created
 
 - Type: run
@@ -37,3 +56,11 @@
 - When: after the in-site notification is stored, before the email is sent
 - Call sites:
   - `src/NotificationHelper.php` (run)
+
+### notification.recipient
+
+- Type: filter
+- Args: to, userId, context
+- When: After a system notification is about to send email and the recipient address has been resolved (including minor accounts routed to guardian emails); `context` has category / title / email. Return a non-empty string to replace the recipient address
+- Call sites:
+  - `src/NotificationHelper.php` (filter)

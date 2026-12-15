@@ -133,7 +133,7 @@ El selector de idioma solo aparece cuando está permitido cambiar:
 
 ```php
 <?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
-    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuLinks' => $drawerLinks,
     'menuUser'  => ['name' => ..., 'avatar' => ...],
 ]) ?>
 ```

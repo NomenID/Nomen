@@ -46,13 +46,10 @@ Ia akan melaporkan: sama ada pangkalan data dapat disambung, kebenaran direktori
 ### Pentadbir mengunci diri di luar
 
 ```bash
-# 密码忘了但有 SSH
 php bin/nomen user:passwd yunyun
 
-# 权限没了
 php bin/nomen user:promote yunyun
 
-# 五种登录方式全被关掉了
 php bin/nomen auth:reset
 ```
 
@@ -70,8 +67,8 @@ php bin/nomen plugins migrate
 ### Deploy manual (memasang pakej tempatan)
 
 ```bash
-php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
-php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run
+php bin/nomen deploy /tmp/nomen-1.9.0.zip
 ```
 
 Menggunakan `UpdatePackage` yang sama dengan kemas kini automatik: peraturan "fail mana yang tidak boleh disentuh" yang sama (`src/PackageRules.php`), pratonton yang sama, sandaran fail yang sama. Senarai "dilangkau" yang dicetak `--dry-run` ialah barang milik laman sendiri (`config/`, `vendor/`, direktori muat naik…).
@@ -89,7 +86,7 @@ Ia mencetak satu baris parameter rsync sedia untuk digunakan; peraturannya sepun
 ### Arahan plugin
 
 ```bash
-php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins list
 php bin/nomen plugins pages:sync
 php bin/nomen plugins pages:import docs --prefix=local-docs --update
 php bin/nomen plugins search:reindex --fresh
@@ -125,7 +122,7 @@ Sebelum merangkaikan dengan `&&` dalam skrip, sahkan dahulu arahan sebelumnya be
 ## Dalam CI / kontena
 
 ```bash
-php bin/nomen upgrade --yes     # 非交互
+php bin/nomen upgrade --yes
 php bin/nomen doctor || exit 1
 ```
 

@@ -5,10 +5,8 @@ El costo de una solicitud se concentra en cuatro cosas: el arranque de PHP y la 
 ## Primero, mida
 
 ```bash
-# 单次请求耗时（排除网络）
 curl -s -o /dev/null -w '%{time_total}\n' -H 'Host: example.com' http://127.0.0.1/login
 
-# 数据库：哪些查询最慢
 mysql -e "SELECT * FROM performance_schema.events_statements_summary_by_digest
           ORDER BY SUM_TIMER_WAIT DESC LIMIT 10\G"
 ```
@@ -91,11 +89,9 @@ No confíe en `/sys/block/*/queue/rotational`: en las máquinas virtuales ese va
 **No juzgue por el `used` de `free` ni por la suma de RSS de `ps`**: las bibliotecas compartidas y opcache se cuentan dos veces, y el número queda inflado dos o tres veces.
 
 ```bash
-# 真实占用：每个进程的 Pss 累加
 for f in /proc/*/smaps_rollup; do awk '/^Pss:/{s+=$2} END{print s}' "$f"; done \
   | awk '{t+=$1} END{print t/1024 " MB"}'
 
-# 压力：看 avg300，不是看瞬时
 cat /proc/pressure/memory
 ```
 

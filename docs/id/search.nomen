@@ -37,8 +37,8 @@ Saat mesin eksternal tidak dapat dihubungi, {b}otomatis kembali ke {code}db{/cod
 :: Membangun indeks
 
 ::code bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ::end
 
 {code}db{/code} tidak perlu membangun indeks. {code}--fresh{/code} punya jendela (bersihkan dulu, lalu isi); bagaimana situs besar mencapai nol gangguan, lihat

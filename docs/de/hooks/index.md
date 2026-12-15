@@ -5,12 +5,16 @@ Die Beschreibungen der Hooks stehen in `docs-internal/docmeta/hooks.json`; diese
 | Hook | Typ | Triggerpunkt |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | 1 Stelle |
+| [auth.login.accounts](auth.md) | filter | 1 Stelle |
+| [auth.login.addresses](auth.md) | filter | 1 Stelle |
+| [auth.login.candidates](auth.md) | filter | 1 Stelle |
 | [auth.login.failed](auth.md) | run | 1 Stelle |
 | [auth.login.pre](auth.md) | filter | 1 Stelle |
 | [auth.notice](auth.md) | filter | 2 Stellen |
 | [auth.page](auth.md) | run | 3 Stellen |
 | [auth.register.pre](auth.md) | filter | 1 Stelle |
 | [user.avatar.changed](auth.md) | run | 1 Stelle |
+| [user.delete.pre](auth.md) | filter | 2 Stellen |
 | [user.deleted](auth.md) | run | 2 Stellen |
 | [user.email.changed](auth.md) | run | 1 Stelle |
 | [user.login.succeeded](auth.md) | run | 1 Stelle |
@@ -73,6 +77,7 @@ Die Beschreibungen der Hooks stehen in `docs-internal/docmeta/hooks.json`; diese
 | [api.request](content.md) | filter | 1 Stelle |
 | [api.response](content.md) | filter | 1 Stelle |
 | [api.siteinfo](content.md) | filter | 1 Stelle |
+| [app.shell.props](content.md) | filter | 1 Stelle |
 | [asset.base_url](content.md) | filter | 1 Stelle |
 | [asset.deleted](content.md) | run | 1 Stelle |
 | [asset.kinds](content.md) | filter | 1 Stelle |
@@ -93,7 +98,10 @@ Die Beschreibungen der Hooks stehen in `docs-internal/docmeta/hooks.json`; diese
 | [bot.resources](content.md) | filter | 1 Stelle |
 | [bot.scopes](content.md) | filter | 1 Stelle |
 | [bot.verify](content.md) | filter | 1 Stelle |
+| [brand.data](content.md) | filter | 1 Stelle |
+| [error.page](content.md) | filter | 1 Stelle |
 | [gate.check](content.md) | filter | 1 Stelle |
+| [gate.groups](content.md) | filter | 1 Stelle |
 | [http.headers](content.md) | filter | 1 Stelle |
 | [login.methods](content.md) | filter | 1 Stelle |
 | [nomencode.cache.key](content.md) | filter | 1 Stelle |
@@ -114,6 +122,7 @@ Die Beschreibungen der Hooks stehen in `docs-internal/docmeta/hooks.json`; diese
 | [pages.content.before_save](content.md) | filter | Erweiterungsseite |
 | [pages.content.deleted](content.md) | run | Erweiterungsseite |
 | [pages.content.saved](content.md) | run | Erweiterungsseite |
+| [permissions.changed](content.md) | run | 8 Stellen |
 | [plugin.disabled](content.md) | run | 1 Stelle |
 | [plugin.enabled](content.md) | run | 1 Stelle |
 | [plugin.installed](content.md) | run | 1 Stelle |
@@ -123,20 +132,29 @@ Die Beschreibungen der Hooks stehen in `docs-internal/docmeta/hooks.json`; diese
 | [recovery.review.pre](content.md) | filter | 1 Stelle |
 | [recovery.submit.pre](content.md) | filter | 1 Stelle |
 | [response.html](content.md) | filter | 1 Stelle |
+| [response.json](content.md) | filter | 1 Stelle |
 | [response.minify](content.md) | filter | 1 Stelle |
+| [response.redirect](content.md) | filter | 1 Stelle |
 | [robots.txt](content.md) | filter | 1 Stelle |
 | [schedule.budget](content.md) | filter | 1 Stelle |
+| [email.recipients](notify.md) | filter | 1 Stelle |
 | [schedule.enqueued](content.md) | run | 1 Stelle |
 | [schedule.handlers](content.md) | filter | 1 Stelle |
+| [email.template.data](notify.md) | filter | 1 Stelle |
 | [schedule.run.after](content.md) | run | 1 Stelle |
+| [notification.recipient](notify.md) | filter | 1 Stelle |
 | [schedule.run.before](content.md) | run | 1 Stelle |
 | [schedule.task.after](content.md) | run | 2 Stellen |
 | [schedule.task.before](content.md) | run | 2 Stellen |
 | [schedule.tasks](content.md) | filter | 1 Stelle |
+| [site.settings.get](content.md) | filter | 1 Stelle |
 | [sitemap.xml](content.md) | filter | 1 Stelle |
 | [sudo.commands](content.md) | filter | 1 Stelle |
 | [update.completed](content.md) | run | 1 Stelle |
 | [update.preflight](content.md) | filter | 1 Stelle |
+| [upload.allowed_mimes](content.md) | filter | 3 Stellen |
+| [upload.max_bytes](content.md) | filter | 3 Stellen |
+| [view.data](content.md) | filter | 1 Stelle |
 | [email.sending](notify.md) | filter | 1 Stelle |
 | [email.sent](notify.md) | run | 1 Stelle |
 | [notification.created](notify.md) | run | 1 Stelle |

@@ -21,9 +21,8 @@
 ### পছন্দের: প্রোগ্রাম দিয়ে নিজেই ইনস্টল করানো (সুপারিশকৃত)
 
 ```bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ```
 
 এটি স্বয়ংক্রিয় আপডেটের মতোই একই `UpdatePackage` ব্যবহার করে: একই «কোন ফাইল স্পর্শ করা যাবে না» নিয়ম, একই ড্রাই-রান, একই ব্যাকআপ ও একই রোলব্যাক। `--dry-run` যে «স্কিপড» তালিকা ছাপে সেটা সাইটের নিজস্ব জিনিসই (`config/`, `vendor/`, আপলোড ডিরেক্টরি…) — একটা বাইটও নড়ে না। এই পথে **এক্সক্লুশন তালিকা মুখস্থ রাখার দরকার নেই**।
@@ -61,19 +60,15 @@ chown -R www:www .
 ## 4. ডিপ্লয়ের পরে
 
 ```bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ```
 
@@ -95,11 +90,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 কাজ শুরুর আগেই ভেবে নিন:
 
 ```bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ```
 
 - **মাইগ্রেশন সবসময় রোলব্যাক করা যায় না** (কলাম যোগ করা সই যায়, মুছে ফেলা যায় না)। তাই ধ্বংসাত্মক মাইগ্রেশন আলাদা ভার্সনে দিন — আগে একটা রাউন্ড «শুধু যোগ, কোনো মুছে ফেলা নয়»।

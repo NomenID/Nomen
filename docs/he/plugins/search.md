@@ -39,8 +39,8 @@
 ## פקודות
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 כשהמנוע הוא `db` הפקודה הזו לא עושה כלום (מסד הנתונים לא צריך אינדקס).

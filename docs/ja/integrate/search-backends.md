@@ -68,7 +68,6 @@ php bin/nomen plugins search:reindex --fresh
 マシンが機械式ディスク（HDD）の場合、**インデックスは必ず速いディスクに置いてください**。Meilisearch の LMDB インデックスを遅いディスクに置いた実測では、検索レイテンシが 60ms から 9.6 秒になりました。 順次読み書きのログやバックアップは遅いディスクで問題ありませんが、ランダム読みが中心のデータはダメです。
 
 ```bash
-# データディレクトリを確認
 grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 ```
 

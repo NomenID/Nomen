@@ -46,13 +46,10 @@ php bin/nomen doctor
 ### प्रशासक खुद को लॉकआउट कर बैठा
 
 ```bash
-# 密码忘了但有 SSH
 php bin/nomen user:passwd yunyun
 
-# 权限没了
 php bin/nomen user:promote yunyun
 
-# 五种登录方式全被关掉了
 php bin/nomen auth:reset
 ```
 
@@ -70,8 +67,8 @@ php bin/nomen plugins migrate
 ### मैन्युअल डिप्लॉयमेंट (लोकल पैकेज इंस्टॉल करना)
 
 ```bash
-php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
-php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run
+php bin/nomen deploy /tmp/nomen-1.9.0.zip
 ```
 
 यह ऑटो-अपडेट के समान `UpdatePackage` से गुजरता है: वही नियम «किन फ़ाइलों को नहीं छूना चाहिए» (`src/PackageRules.php`), वही ड्राई-रन, वही फ़ाइल बैकअप। `--dry-run` जो «छोड़ी गई» सूची प्रिंट करता है, वह बिल्कुल साइट की अपनी चीज़ें हैं (`config/`, `vendor/`, अपलोड निर्देशिकाएँ...)।
@@ -89,7 +86,7 @@ php bin/nomen deploy:exclude
 ### प्लगइन कमांड
 
 ```bash
-php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins list
 php bin/nomen plugins pages:sync
 php bin/nomen plugins pages:import docs --prefix=local-docs --update
 php bin/nomen plugins search:reindex --fresh
@@ -125,7 +122,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ## CI / कंटेनर में
 
 ```bash
-php bin/nomen upgrade --yes     # 非交互
+php bin/nomen upgrade --yes
 php bin/nomen doctor || exit 1
 ```
 

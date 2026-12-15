@@ -217,3 +217,18 @@ Override rules written on the admin "Permissions" page; they take priority over 
 | `updated_at` | TIMESTAMP | No | CURRENT_TIMESTAMP | Last modified at |
 
 Indexes: primary key `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Custom permission groups created on the admin “Permissions” page; built-in groups are still defined in `config/permissions.php`.
+
+> Membership lives in `user_groups` and ability rules in `group_rules`; only empty groups can be deleted.
+
+| Column | Type | Nullable | Default | Description |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | No | — | Group name, unique; lowercase letters, digits, and hyphens |
+| `label` | VARCHAR(191) | No | — | Group name shown in the admin panel |
+| `created_by` | INT | No | 0 | Creator account id |
+| `created_at` | TIMESTAMP | No | CURRENT_TIMESTAMP | Creation time |
+
+Indexes: primary key `PRIMARY` (name)

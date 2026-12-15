@@ -9,7 +9,7 @@ Z każdego z trzech systemów referencyjnych po jednym punkcie: sprawdzanie zdol
 | Warstwa | Gdzie istnieje | Kto ją zmienia |
 | --- | --- | --- |
 | Zdolność ability | zarejestrowana w kodzie, np. `users.manage` | rdzeń i wtyczki |
-| Grupa group | zadeklarowana w `config/permissions.php`; reguły z panelu administracyjnego nadpisują tabelę `group_rules` | administrator witryny |
+| Grupa group | Grupy wbudowane są deklarowane w `config/permissions.php`, a grupy utworzone w panelu są przechowywane w `permission_groups`; nadpisania reguł zapisuje się w tabeli `group_rules` | Właściciel strony |
 | Grupy użytkownika | tabela `user_groups` | strona szczegółów użytkownika w panelu / CLI |
 
 Użytkownik może należeć do kilku grup jednocześnie; zdolności są sumowane. Grupy domyślne znajdują się w `config/permissions.php`:
@@ -23,10 +23,11 @@ Użytkownik może należeć do kilku grup jednocześnie; zdolności są sumowane
 ## Sprawdzanie
 
 ```php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // wystarczy, że dowolna zdolność zostanie spełniona
 ```
 
 Zasady, w kolejności:
@@ -38,17 +39,31 @@ Zasady, w kolejności:
 
 Wynik sprawdzania jest buforowany per żądanie, nie w sesji: **zmiana grup lub reguł działa natychmiast w bieżącej sesji**, bez ponownego logowania.
 
+## Wyświetlanie i prywatność
+
+Wyświetlanie też jest uprawnieniem; odczyt i zapis są rozdzielone:
+
+| Zdolność | Co widać / co można zrobić |
+| --- | --- |
+| `users.view` | Lista użytkowników i podstawowe dane |
+| `users.view.private` | E-mail, data urodzenia, kraj/region, płeć, IP logowania / aktywności oraz metody logowania, autoryzowane aplikacje, zapisy odzyskiwania i relacje rodzinne |
+| `users.manage` | Tworzenie kont, włączanie/wyłączanie, resetowanie hasła, przełącznik dostarczania, polityka uwierzytelniania dwuskładnikowego |
+| `users.groups` | Zmiana grup użytkownika i uprawnień administrator |
+| `permissions.manage` | Wyświetlanie i zmiana siatki uprawnień oraz grup niestandardowych |
+
+Lista i szczegóły użytkowników wymagają jednego z: `users.view`, `users.manage` lub `users.groups`; bez `users.view.private` serwer po prostu usuwa pola prywatne, a wyszukiwanie po e-mailu również jest niedostępne. Dzienniki nadal wymagają osobnego `logs.view`; na stronie przeglądu dzienniki, użytkownicy online, stan strony, Redis i karty statystyk są wyświetlane zgodnie z odpowiednimi zdolnościami.
+
 ## Middleware tras
 
 ```php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ```
 
-Trasy bez middleware są publiczne i dostępne anonimowo. Błędna nazwa middleware daje 500, nigdy domyślne przepuszczenie.
+Trasy bez middleware są publiczne i dostępne anonimowo. Błędnie zapisana nazwa middleware powoduje błąd 500 i nie przepuszcza domyślnie. `can:pages.view|pages.manage` oznacza, że wystarczy, iż dowolna zdolność zostanie spełniona.
 
-Własne endpointy panelu administracyjnego są podzielone według zdolności: strona użytkowników wymaga `users.manage`, strona logów `logs.view`, strona ustawień `settings.manage`… powłoka `/admin` wymaga tylko `admin.access`. Grupa `administrator` to `*`, więc administratorzy widzą to samo co wcześniej.
+Własne endpointy panelu administracyjnego są podzielone według zdolności: lista i szczegóły użytkowników wymagają `users.view`, `users.manage` lub `users.groups`; strona dzienników wymaga `logs.view`; strona ustawień wymaga `settings.manage`; strona uprawnień wymaga `permissions.manage`… powłoka `/admin` wymaga tylko `admin.access`. Grupa `administrator` to `*`, więc administratorzy widzą to samo co wcześniej.
 
 ## API witryny
 
@@ -80,11 +95,10 @@ Wtyczki rejestrują własne zdolności (wywoływane w `boot()`):
 
 ```php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -102,7 +116,7 @@ Gdy drugi parametr zawiera nazwę zdolności zarządzania, jej posiadacz może e
 Następnie:
 
 ```php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ```
 
 Ta kolumna pojawia się automatycznie na stronie „Uprawnienia" w panelu; administrator witryny przyznaje ją dowolnej grupie i tylko ta grupa może jej używać — **wtyczka nie musi zmieniać rdzenia ani dodawać przełącznika w panelu**.
@@ -117,7 +131,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -130,11 +143,31 @@ public static function destroy(string $slug): void
 
 **Najczęstszy wzorzec przekraczania uprawnień** to pobranie id, a potem usunięcie bez weryfikacji przynależności. Istotą powyższego kodu jest linia `$row['user_id'] !== $userId`.
 
+Punkty wejścia do podłączenia wtyczki do systemu uprawnień:
+
+- Dla stron panelu wpisz `ability` (manifest `adminPages.<slug>.ability` lub `Admin::page()['ability']`); menu, trasy endpointów i kontrolery są blokowane na tej podstawie.
+- Na stronach specjalnych `access` może wynosić `can:bookmarks.manage` (lub `can:a|b`) — nie trzeba pisać własnych sprawdzeń logowania i administratora.
+- W kodzie używaj `Gate::canAny()` / `Gate::userCanAny()` do sprawdzania „dowolnej zdolności”, a `Permissions::canManageTarget()` / `canGrantGroup()` do granic operacji.
+- Hook filtra `gate.groups` dodaje lub usuwa grupy użytkownika przed oceną (mapowanie SSO, katalog zewnętrzny); `permissions.changed` jest wyzwalany po zmianie reguł, ról, grup niestandardowych i przynależności, służąc do czyszczenia cache lub synchronizacji z systemami zewnętrznymi.
+- Grupy niestandardowe i reguły można obsługiwać przez endpointy panelu albo wywoływać `Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()` (przekaż id bieżącego operatora; walidacja jest taka sama jak w panelu).
+
 ## Role wstępnie zdefiniowane
 
 Administrator witryny nie musi zaznaczać zdolności pole po polu. Sekcja `roles` w `config/permissions.php` nadaje nazwy typowym kombinacjom (np. `moderator` = zarządzanie użytkownikami + przegląd odzyskiwań + podgląd logów); na stronie „Uprawnienia" w panelu wybierasz grupę + rolę i stosujesz jednym kliknięciem.
 
 Zastosowanie zapisuje zdolności roli pojedynczo jako reguły allow tej grupy, **tylko dodaje, nigdy nie usuwa** — po zastosowaniu można jeszcze zmienić konkretną pozycję. Przechodzi przez tę samą weryfikację co tabela: grupy niejawne i grupa superadmin nie mają zastosowania, zdolności chronione nadal wymagają sudo do nadania. Zmiana definicji roli wpływa tylko na kolejne zastosowania, nie cofa się do już zastosowanych grup.
+
+## Grupy niestandardowe
+
+Na stronie „Uprawnienia” w panelu można utworzyć, zmienić nazwę i usunąć grupy niestandardowe (przechowywane w `permission_groups`); grupy wbudowane nadal definiuje się w konfiguracji. Usunąć można tylko puste grupy, grup wbudowanych i `superadmin` nie można usunąć; reguły jak zwykle zapisuje się w `group_rules`.
+
+## Granice delegowania
+
+Administrator nie jest z definicji menedżerem uprawnień; każda akcja musi spełniać jednocześnie zdolność i zakres:
+
+- Zmiana siatki uprawnień wymaga `permissions.manage`. Przyznawać można tylko zdolności, które się samemu ma (wildcardy są rozwijane na aktualnie zarejestrowane zdolności i sprawdzane po kolei), a reguł grup o zdolnościach wykraczających poza własne nie można zmieniać; chronione zdolności nadal uznają wyłącznie `sudo.access`.
+- Zmiana grup wymaga `users.groups`. Można dodawać tylko grupy, które się obejmuje, nie można zmieniać kont o zdolnościach wyższych niż własne (poza superadministratorem), nie można zmieniać własnych grup, a ostatniego roota nie można odebrać.
+- Konto docelowe modyfikacji konta (reset hasła, polityka uwierzytelniania dwuskładnikowego, dezaktywacja itp.) nie może mieć uprawnień wyższych niż operator; usunięcie administratora nadal wymaga `users.delete.any`.
 
 ## Co widzi użytkownik
 
@@ -143,12 +176,12 @@ W „Ustawienia → Co mogę zrobić" użytkownik widzi listę zdolności otrzym
 ## Wiersz poleceń
 
 ```bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ```
 
 Tabela w panelu pozwala ustawić grupę `administrator` na „nic nie wolno" — to swoboda administratora witryny. Jeśli naprawdę się zablokujesz, ratuj się ostatnim poleceniem.
@@ -176,5 +209,7 @@ Do tego, co w wtyczce ma być „widoczne tylko dla opiekunów", użyj `FamilyHe
 - [ ] Każdy POST wywołuje `Csrf::verify()`
 - [ ] Każde pobranie danych po id weryfikuje przynależność
 - [ ] Endpointy zarządzania używają middleware (`can:xxx` / `admin`), a nie ręcznie napisanego `if (!isAdmin()) return 404;` w funkcjach
+- [ ] Endpointy do przeglądania pól prywatnych wymagają osobnego `users.view.private` — to nie jest „skoro można wejść do panelu, to można zobaczyć”
+- [ ] Operacje przyznawania sprawdzają, czy operator ma tę zdolność i czy konto docelowe stoi wyżej niż on — nie patrzą tylko na menu czy nazwę roli
 - [ ] Nowe funkcje wtyczek rejestrują zdolności, zamiast zostawiać konfigurację administratorowi witryny
 - [ ] Nieuprawniony dostęp do prywatnego zasobu zwraca 404, nie 403

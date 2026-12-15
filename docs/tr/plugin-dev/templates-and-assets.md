@@ -18,9 +18,9 @@ plugins/example/
 Oluşturma (render):
 
 ```php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ```
 
 `@` işaretinin ardından eklentinin slug'ı gelir. Şablonda kullanabileceğiniz değişkenler, ikinci parametre dizisinin anahtarlarıdır (`extract()` uygulanmıştır), yani:
@@ -57,8 +57,8 @@ Eklentinin kendi düzenleri için de aynı şey geçerli; tema `skins/<skin>/lay
 Sitede hazır olan parçalar için çekirdeğin sunduklarını kullanın, eklenti içinde bir kopya daha oluşturmayın:
 
 ```php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ```
 
 `Skins::template()` bir yol döndürür; `require` ile içeri alın, değişkenleri geçerli kapsamdan alır. Tema bu parçaları da geçersiz kılabilir.
@@ -143,7 +143,7 @@ Bir durumda eklenti sayfa üretmez; çekirdekteki bir bileşene yetenek ekler. K
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };
     }
 };
 ```
@@ -152,9 +152,7 @@ window.NomenQr = {
 
 ```js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
 } else {
-    // 降级：显示文字让用户手动输
 }
 ```
 

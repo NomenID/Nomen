@@ -11,7 +11,7 @@
 ```php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off',
     // ...
 ];
 ```
@@ -68,10 +68,10 @@ NOMEN_UPDATE_SCOPE=patch
 הכל כתוב ב-`config/autoupdate.php`:
 
 ```php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,
+'check_at' => '03:30',
+'window'   => '03:00-05:00',
+'window_mode' => 'allow',
 ```
 
 כאשר `window` ריק, אף אחד משני המצבים לא מגביל את זמן ההתקנה (כברירת מחדל אפשר להתקין בכל עת). `window_mode` הוא `allow` כברירת מחדל, וכדי להשתמש הפוך, כתבו `deny`; למשל `window => '09:00-18:00', window_mode => 'deny'` אומר שלא מתקינים בשעות העבודה.
@@ -153,11 +153,9 @@ NOMEN_UPDATE_SCOPE=patch
 בצד המפרסם חותמים בשתי דרכים:
 
 ```bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ```
 
@@ -266,10 +264,10 @@ GET https://nomenid.org/api/update-policy
 בלוח הניהול, «הגדרות → עדכון אוטומטי» מציג «עדכן ל-x.y.z» לאחר שמתגלה גרסה חדשה. הלחיצה רק **מכניסה לתור**: המתזמן מבצע זאת בדקה הבאה (משימת הליבה `update.manual`) והעמוד בודק את ההתקדמות. התקנה ידנית של המנהל עוקפת את המתג האוטומטי, את `scope`, את `min_priority` ואת חלון התחזוקה, אבל עדיין עוברת את ה-preflight, את גיבוי הקבצים / מסד הנתונים ואת זכרון הכשלונות; לגרסה שנכשלה בעבר יש קודם «נקה רשומות כשלון». בקשה בתור שלא נאספה על ידי המתזמן תוך 10 דקות מתבטלת.
 
 ```bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status
+php bin/nomen update check
+php bin/nomen update run
+php bin/nomen update reset
 ```
 
 ## PHP ללא CA / השרת לא מצליח להתחבר למקור העדכון

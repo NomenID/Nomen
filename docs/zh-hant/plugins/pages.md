@@ -74,16 +74,16 @@
 
 ## 閱讀導覽
 
-- **本頁目錄**：由正文的 h2 / h3 產生目錄，寬螢幕時掛在右側，窄螢幕收成正文上方一塊可摺疊的 「本頁目錄」；沒有 h2 / h3 的頁面不顯示。標題都帶錨點（`## 安装` → `#安装`）， 可以直接連到某一節。
-- **麵包屑**：正文上方一行 `文档 / 目录 / 子目录 / 当前页`。目錄名取目錄記錄裡的標題， 沒有就用該目錄 `index` 頁的標題，再沒有就把 slug 的連字號換成空格。
+- **本頁目錄**：由正文的 h2 / h3 產生目錄，寬螢幕時掛在右側，窄螢幕收成正文上方一塊可摺疊的 「本頁目錄」；沒有 h2 / h3 的頁面不顯示。標題都帶錨點（`## 安裝` → `#安裝`）， 可以直接連到某一節。
+- **麵包屑**：正文上方一行 `文檔 / 目錄 / 子目錄 / 當前頁`。目錄名取目錄記錄裡的標題， 沒有就用該目錄 `index` 頁的標題，再沒有就把 slug 的連字號換成空格。
 - **上一頁 / 下一頁**：按目前側邊欄的順序排（auto 和手寫選單一樣），沒掛側邊欄的頁面 按同目錄的 `sort_order` 排。
 - **收合側欄**：寬螢幕時左側欄和右邊目錄各有一個「隱藏」，收走後正文頂上留一個小按鈕可以展開； 摺疊狀態記在 cookie 裡（`nomen_docs_panes`），換頁和重新整理都會保持。1080px 以下不顯示這兩個按鈕。
 
 ## 匯入 Markdown
 
 ```bash
-php bin/nomen plugins pages:sync                                # 导入插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:sync                                # 導入插件自帶 content/
+php bin/nomen plugins pages:import docs --prefix=local-docs     # 導入某個目錄
 php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
 ```
 
@@ -91,7 +91,7 @@ php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
 - 標題先看 frontmatter 的 `title`，沒有就取正文第一個 H1（並從正文刪掉那一行），都沒有才用檔名。
 - `--update` 覆蓋已存在的頁面；不加就只補缺漏，站內改過的不會被蓋。檔案裡沒寫 `sort:` 時保留站內排好的順序。
 - 目錄是**遞迴**的：別把不想匯入的目錄放進被匯入的目錄裡（例如把內部筆記放在 `docs/` 下面）。
-- 相對 `.md` 連結會被自動改寫成 `/w/<前缀>/xxx`；跨出目錄的引用要寫絕對位址，不然會是死鏈。
+- 相對 `.md` 連結會被自動改寫成 `/w/<前綴>/xxx`；跨出目錄的引用要寫絕對位址，不然會是死鏈。
 
 ## 模板與皮膚
 

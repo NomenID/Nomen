@@ -6,12 +6,16 @@ Le descrizioni degli hook sono scritte in `docs-internal/docmeta/hooks.json`; qu
 | Hook | Tipo | Punti di attivazione |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | 1 punto |
+| [auth.login.accounts](auth.md) | filter | 1 punto |
+| [auth.login.addresses](auth.md) | filter | 1 punto |
+| [auth.login.candidates](auth.md) | filter | 1 punto |
 | [auth.login.failed](auth.md) | run | 1 punto |
 | [auth.login.pre](auth.md) | filter | 1 punto |
 | [auth.notice](auth.md) | filter | 2 punti |
 | [auth.page](auth.md) | run | 3 punti |
 | [auth.register.pre](auth.md) | filter | 1 punto |
 | [user.avatar.changed](auth.md) | run | 1 punto |
+| [user.delete.pre](auth.md) | filter | 2 punti |
 | [user.deleted](auth.md) | run | 2 punti |
 | [user.email.changed](auth.md) | run | 1 punto |
 | [user.login.succeeded](auth.md) | run | 1 punto |
@@ -74,6 +78,7 @@ Le descrizioni degli hook sono scritte in `docs-internal/docmeta/hooks.json`; qu
 | [api.request](content.md) | filter | 1 punto |
 | [api.response](content.md) | filter | 1 punto |
 | [api.siteinfo](content.md) | filter | 1 punto |
+| [app.shell.props](content.md) | filter | 1 punto |
 | [asset.base_url](content.md) | filter | 1 punto |
 | [asset.deleted](content.md) | run | 1 punto |
 | [asset.kinds](content.md) | filter | 1 punto |
@@ -94,7 +99,10 @@ Le descrizioni degli hook sono scritte in `docs-internal/docmeta/hooks.json`; qu
 | [bot.resources](content.md) | filter | 1 punto |
 | [bot.scopes](content.md) | filter | 1 punto |
 | [bot.verify](content.md) | filter | 1 punto |
+| [brand.data](content.md) | filter | 1 punto |
+| [error.page](content.md) | filter | 1 punto |
 | [gate.check](content.md) | filter | 1 punto |
+| [gate.groups](content.md) | filter | 1 punto |
 | [http.headers](content.md) | filter | 1 punto |
 | [login.methods](content.md) | filter | 1 punto |
 | [nomencode.cache.key](content.md) | filter | 1 punto |
@@ -115,6 +123,7 @@ Le descrizioni degli hook sono scritte in `docs-internal/docmeta/hooks.json`; qu
 | [pages.content.before_save](content.md) | filter | lato estensione |
 | [pages.content.deleted](content.md) | run | lato estensione |
 | [pages.content.saved](content.md) | run | lato estensione |
+| [permissions.changed](content.md) | run | 8 punti |
 | [plugin.disabled](content.md) | run | 1 punto |
 | [plugin.enabled](content.md) | run | 1 punto |
 | [plugin.installed](content.md) | run | 1 punto |
@@ -124,20 +133,29 @@ Le descrizioni degli hook sono scritte in `docs-internal/docmeta/hooks.json`; qu
 | [recovery.review.pre](content.md) | filter | 1 punto |
 | [recovery.submit.pre](content.md) | filter | 1 punto |
 | [response.html](content.md) | filter | 1 punto |
+| [response.json](content.md) | filter | 1 punto |
 | [response.minify](content.md) | filter | 1 punto |
+| [response.redirect](content.md) | filter | 1 punto |
 | [robots.txt](content.md) | filter | 1 punto |
 | [schedule.budget](content.md) | filter | 1 punto |
+| [email.recipients](notify.md) | filter | 1 punto |
 | [schedule.enqueued](content.md) | run | 1 punto |
 | [schedule.handlers](content.md) | filter | 1 punto |
+| [email.template.data](notify.md) | filter | 1 punto |
 | [schedule.run.after](content.md) | run | 1 punto |
+| [notification.recipient](notify.md) | filter | 1 punto |
 | [schedule.run.before](content.md) | run | 1 punto |
 | [schedule.task.after](content.md) | run | 2 punti |
 | [schedule.task.before](content.md) | run | 2 punti |
 | [schedule.tasks](content.md) | filter | 1 punto |
+| [site.settings.get](content.md) | filter | 1 punto |
 | [sitemap.xml](content.md) | filter | 1 punto |
 | [sudo.commands](content.md) | filter | 1 punto |
 | [update.completed](content.md) | run | 1 punto |
 | [update.preflight](content.md) | filter | 1 punto |
+| [upload.allowed_mimes](content.md) | filter | 3 punti |
+| [upload.max_bytes](content.md) | filter | 3 punti |
+| [view.data](content.md) | filter | 1 punto |
 | [email.sending](notify.md) | filter | 1 punto |
 | [email.sent](notify.md) | run | 1 punto |
 | [notification.created](notify.md) | run | 1 punto |

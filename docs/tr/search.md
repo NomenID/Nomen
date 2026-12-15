@@ -35,8 +35,8 @@ Dış motor bağlanamadığında **otomatik olarak `db` kapsamına döner**, gü
 ## Dizin oluşturma
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` dizin oluşturma gerektirmez. `--fresh` bir pencereye sahiptir (önce temizle, sonra doldur); büyük siteler sıfır kesintiye nasıl ulaşır, [Arama arka uçları](integrate/search-backends.nomen) bölümüne bakın.

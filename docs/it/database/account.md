@@ -216,3 +216,18 @@ Regole di override scritte dalla pagina «Permessi» del pannello di amministraz
 | `updated_at` | TIMESTAMP | No | CURRENT_TIMESTAMP | Ora dell'ultima modifica |
 
 Indici: chiave primaria `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Gruppi di permessi personalizzati creati nella pagina “Permessi” del pannello; i gruppi predefiniti restano definiti in `config/permissions.php`.
+
+> Le appartenenze sono in `user_groups`, le regole di capacità in `group_rules`; si possono eliminare solo i gruppi vuoti.
+
+| Colonna | Tipo | Nullabile | Predefinito | Descrizione |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | No | — | Nome del gruppo, univoco; lettere minuscole, cifre e trattini |
+| `label` | VARCHAR(191) | No | — | Nome del gruppo mostrato nel pannello di amministrazione |
+| `created_by` | INT | No | 0 | id dell'account creatore |
+| `created_at` | TIMESTAMP | No | CURRENT_TIMESTAMP | Ora di creazione |
+
+Indici: chiave primaria `PRIMARY` (name)

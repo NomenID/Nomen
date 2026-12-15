@@ -42,7 +42,7 @@ final class Status
 ```
 
 - Обработчик возвращает **строку HTML**; ядро помещает её в оболочку `templates/special.php` (за заголовок и хлебные крошки отвечает оболочка).
-- `access` может быть `public`, `auth` или `admin`. При `auth` неавторизованные посетители получают 302 на страницу входа со ссылкой возврата; `admin` дополнительно блокирует не-администраторов.
+- `access` — это `public`, `auth`, `admin` или `can:bookmarks.manage` (для нескольких — `can:a|b`). `auth` без входа делает 302 на страницу входа с адресом возврата; `admin` также отсекает не-администраторов; `can:` требует входа и наличия соответствующей возможности.
 - `styles` — список адресов дополнительных таблиц стилей, которые появляются в head страницы; файлы таблиц стилей отдаёте сами, через маршруты или точки подключения.
 - `title` пишется исходной английской фразой и при рендеринге проходит через `t()`.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ final class Controller
 Две формы:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### Промежуточное ПО
 
-Третий аргумент — массив промежуточного ПО; их два:
+Третий параметр — массив middleware:
 
 | Имя | Эффект |
 | --- | --- |
 | `auth` | Неавторизованные посетители получают 302 на `/login` со ссылкой возврата |
 | `admin` | Поверх `auth` также требует администратора, иначе 403 |
+| `can:<возможность>` | Требует, чтобы у текущего пользователя была эта возможность, иначе 403; для нескольких пишите `can:a\|b`, достаточно любой |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 POST-обработчики должны сами проверять CSRF (`Csrf::verify()`); слой маршрутов этого не делает.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

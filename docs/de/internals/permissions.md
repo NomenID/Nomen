@@ -9,7 +9,7 @@ Von drei Referenzsystemen jeweils ein Stück: Fähigkeitsprüfung nach WordPress
 | Schicht | Wo sie lebt | Wer sie ändert |
 | --- | --- | --- |
 | Fähigkeit ability | im Code registriert, z. B. `users.manage` | Core und Plugins |
-| Gruppe group | deklariert in `config/permissions.php`; Regeln aus dem Backend überschreiben die Tabelle `group_rules` | Site-Betreiber |
+| Gruppe group | Eingebaute Gruppen werden in `config/permissions.php` deklariert, im Admin-Bereich neu erstellte Gruppen werden in `permission_groups` gespeichert; Regelüberschreibungen stehen in der Tabelle `group_rules` | Site-Betreiber |
 | Gruppen des Benutzers | Tabelle `user_groups` | Benutzerdetailseite im Backend / CLI |
 
 Ein Benutzer kann gleichzeitig in mehreren Gruppen sein; die Fähigkeiten werden vereinigt. Die Standardgruppen stehen in `config/permissions.php`:
@@ -23,10 +23,11 @@ Ein Benutzer kann gleichzeitig in mehreren Gruppen sein; die Fähigkeiten werden
 ## Prüfung
 
 ```php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');                  // aktuelle Sitzung
+Gate::can('pages.edit', $page);             // mit Kontext, nutzt den vom Plugin registrierten checker
+Gate::allows('logs.view');                  // vorlagenfreundlicher Alias
+Gate::userCan($userId, 'logs.view');        // angegebener Benutzer (OAuth-Token, CLI, Admin-Bereich)
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // Eine beliebige der Fähigkeiten genügt
 ```
 
 Die Regeln, in dieser Reihenfolge:
@@ -38,17 +39,31 @@ Die Regeln, in dieser Reihenfolge:
 
 Das Prüfergebnis wird je Anfrage gecacht, nicht in der Session: **Gruppen- oder Regeländerungen wirken sofort auf die laufende Session**, ohne erneutes Anmelden.
 
+## Ansehen und Datenschutz
+
+Auch das Ansehen ist eine Berechtigung; Lesen und Schreiben sind getrennt:
+
+| Fähigkeit | Was man sieht / tun kann |
+| --- | --- |
+| `users.view` | Benutzerliste und Basisprofil |
+| `users.view.private` | E-Mail, Geburtstag, Land/Region, Geschlecht, Anmelde-/Aktivitäts-IP sowie Anmeldemethoden, autorisierte Anwendungen, Wiederherstellungsprotokolle, Familienverhältnisse |
+| `users.manage` | Konten anlegen, aktivieren/deaktivieren, Passwort zurücksetzen, Zustellschalter, Zwei-Faktor-Authentifizierungsrichtlinie |
+| `users.groups` | Gruppen und administrator-Status von Benutzern ändern |
+| `permissions.manage` | Berechtigungsraster und benutzerdefinierte Gruppen ansehen und ändern |
+
+Benutzerliste und -details erfordern eine von `users.view`, `users.manage` oder `users.groups`; ohne `users.view.private` entfernt der Server die privaten Felder direkt, und die E-Mail-Suche ist nicht verfügbar. Protokolle erfordern weiterhin separat `logs.view`; Protokolle, Online-Benutzer, Site-Gesundheit, Redis- und Statistik-Karten auf der Übersichtsseite werden ebenfalls nach ihren jeweiligen Fähigkeiten angezeigt.
+
 ## Routen-Middleware
 
 ```php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // Anmeldung genügt
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // alte Schreibweise, entspricht can:admin.access
 ```
 
-Routen ohne Middleware sind öffentlich und anonym aufrufbar. Ein falsch geschriebener Middleware-Name führt zu 500, nie zu einer Standardfreigabe.
+Routen ohne Middleware sind öffentlich und anonym zugänglich. Ein falsch geschriebener Middleware-Name führt zu 500, es wird nicht standardmäßig durchgelassen. `can:pages.view|pages.manage` bedeutet, dass eine der beiden Fähigkeiten genügt.
 
-Die eigenen Endpunkte des Backends sind nach Fähigkeiten getrennt: Benutzerseite braucht `users.manage`, Logseite `logs.view`, Einstellungsseite `settings.manage`… die Hülle `/admin` braucht nur `admin.access`. Die Gruppe `administrator` ist `*`, Administratoren sehen also dasselbe wie zuvor.
+Die eigenen Schnittstellen des Admin-Bereichs sind nach Fähigkeiten aufgeteilt: Benutzerliste und -details erfordern `users.view`, `users.manage` oder `users.groups`, die Protokollseite `logs.view`, die Einstellungsseite `settings.manage`, die Berechtigungsseite `permissions.manage` … Die Shell `/admin` benötigt nur `admin.access`. Die Gruppe `administrator` ist `*`, daher sehen Administratoren weiterhin dasselbe wie zuvor.
 
 ## Website-API
 
@@ -80,11 +95,11 @@ Plugins registrieren ihre eigenen Fähigkeiten (aufgerufen in `boot()`):
 
 ```php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',            // Wörterbuchschlüssel, wird im Admin-Raster angezeigt
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
+// Fähigkeit mit Eigentumsprüfung: Nach der Gruppenfreigabe muss auch diese Closure zustimmen
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -102,7 +117,7 @@ Wird der zweite Parameter mit dem Namen einer Verwaltungsfähigkeit gefüllt, d�
 Danach:
 
 ```php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)   // false: nicht der Autor
 ```
 
 Diese Spalte erscheint automatisch auf der „Berechtigungen"-Seite im Backend; der Site-Betreiber vergibt sie an jede Gruppe seiner Wahl — **das Plugin muss weder den Core ändern noch einen Schalter im Backend einbauen**.
@@ -117,7 +132,7 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
+    // Gehört nicht dem Benutzer: 404 statt 403 liefern, damit niemand ausspähen kann, dass es diesen Eintrag gibt
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -130,11 +145,31 @@ public static function destroy(string $slug): void
 
 **Der häufigste Weg, wie Rechte überschritten werden**, ist: erst die id holen, dann löschen, ohne die Zuordnung zu prüfen. Der Kern des Codes oben ist der Satz `$row['user_id'] !== $userId`.
 
+Einstiegspunkte für Plugins in das Berechtigungssystem:
+
+- Admin-Seiten geben `ability` an (Manifest `adminPages.<slug>.ability` oder `Admin::page()['ability']`); Menü, API-Routen und Controller prüfen es.
+- Bei Spezialseiten kann `access` als `can:bookmarks.manage` (oder `can:a|b`) geschrieben werden; eigene Anmelde- und Admin-Prüfungen sind nicht nötig.
+- Im Code mit `Gate::canAny()` / `Gate::userCanAny()` „eine beliebige Fähigkeit“ prüfen und mit `Permissions::canManageTarget()` / `canGrantGroup()` die Grenzen einer Aktion prüfen.
+- Der Filter-Hook `gate.groups` fügt Benutzern vor der Prüfung Gruppen hinzu oder entfernt sie (SSO-Zuordnung, externes Verzeichnis); `permissions.changed` wird nach Änderungen an Regeln, Rollen, benutzerdefinierten Gruppen und Mitgliedszuordnungen ausgelöst, um Caches zu leeren oder externe Systeme zu synchronisieren.
+- Benutzerdefinierte Gruppen und Regeln lassen sich über die Admin-Schnittstelle oder per `Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()` verwalten (ID des aktuellen Akteurs übergeben; die Prüfung ist identisch mit der im Admin-Bereich).
+
 ## Vordefinierte Rollen
 
 Der Site-Betreiber muss Fähigkeiten nicht Feld für Feld anklicken. Der Abschnitt `roles` in `config/permissions.php` benennt gängige Kombinationen (z. B. `moderator` = Benutzer verwalten + Wiederherstellungen prüfen + Logs ansehen); auf der „Berechtigungen"-Seite im Backend wählt man Gruppe + Rolle und wendet sie mit einem Klick an.
 
 Anwenden schreibt die Fähigkeiten der Rolle einzeln als allow-Regeln der Gruppe, **nur hinzufügen, nie entfernen** — einzelne Einträge lassen sich danach trotzdem ändern. Es läuft durch dieselbe Prüfung wie die Tabelle: implizite Gruppen und die superadmin-Gruppe sind ausgenommen, geschützte Fähigkeiten erfordern weiterhin sudo. Eine geänderte Rollendefinition betrifft nur künftige Anwendungen, nicht bereits angewendete Gruppen.
+
+## Benutzerdefinierte Gruppen
+
+Auf der Admin-Seite „Berechtigungen“ lassen sich benutzerdefinierte Gruppen erstellen, umbenennen und löschen (gespeichert in `permission_groups`); eingebaute Gruppen stehen weiterhin in der Konfiguration. Nur leere Gruppen können gelöscht werden; eingebaute Gruppen und `superadmin` sind nicht löschbar; Regeln werden wie gewohnt in `group_rules` geschrieben.
+
+## Delegationsgrenzen
+
+Administratoren sind nicht automatisch Berechtigungsadministratoren; jede Aktion muss sowohl die Fähigkeit als auch den Geltungsbereich erfüllen:
+
+- Das Ändern des Berechtigungsrasters erfordert `permissions.manage`. Gewährt werden dürfen nur Fähigkeiten, die man selbst besitzt (Wildcards werden auf die aktuell registrierten Fähigkeiten expandiert und einzeln geprüft); Regeln für Fähigkeiten, die über die eigene Gruppe hinausgehen, dürfen nicht geändert werden; geschützte Fähigkeiten akzeptieren weiterhin nur `sudo.access`.
+- Das Ändern von Gruppen erfordert `users.groups`. Nur Gruppen, die man selbst abdecken kann, dürfen hinzugefügt werden; Konten mit mehr Fähigkeiten als man selbst dürfen nicht geändert werden (Superadministratoren ausgenommen), die eigenen Gruppen nicht geändert; der letzte root darf nicht entfernt werden.
+- Das Zielkonto einer Kontoänderung (Passwort zurücksetzen, Zwei-Faktor-Richtlinie, Deaktivierung usw.) darf keine höheren Berechtigungen haben als der Akteur; zum Löschen eines Administrators ist weiterhin `users.delete.any` erforderlich.
 
 ## Was Benutzer sehen
 
@@ -143,12 +178,12 @@ Unter „Einstellungen → Was ich tun kann" sieht der Benutzer die Fähigkeitsl
 ## Kommandozeile
 
 ```bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list                       # Gruppen, Mitgliederzahl, je Gruppe wirksame Fähigkeiten
+php bin/nomen group:list alice                 # In welchen Gruppen sich jemand befindet
+php bin/nomen group:assign alice support       # Zur Gruppe hinzufügen
+php bin/nomen group:remove alice support       # Aus der Gruppe entfernen
+php bin/nomen perms:list                       # Alle registrierten Fähigkeiten
+php bin/nomen group:assign alice administrator # Rettungsbefehl, wenn man sich selbst ausgesperrt hat
 ```
 
 Die Tabelle im Backend erlaubt es, die Gruppe `administrator` auf „darf nichts" zu setzen — das ist die Freiheit des Site-Betreibers. Wer sich wirklich aussperrt, rettet sich mit dem letzten Befehl.
@@ -176,5 +211,7 @@ Für Plugin-Funktionen, die „nur Vormünder dürfen sehen" brauchen, verwende 
 - [ ] Jeder POST ruft `Csrf::verify()` auf
 - [ ] Jeder Datenabruf per id prüft die Zuordnung
 - [ ] Verwaltungs-Endpunkte nutzen Middleware (`can:xxx` / `admin`), statt `if (!isAdmin()) return 404;` handschriftlich in Funktionen zu schreiben
+- [ ] Schnittstellen zum Ansehen privater Felder erfordern separat `users.view.private` – „Zugang zum Admin-Bereich reicht nicht“
+- [ ] Autorisierungsaktionen prüfen, ob der Akteur die Fähigkeit besitzt und ob das Zielkonto höher steht, nicht nur Menü oder Rollenname
 - [ ] Neue Plugin-Funktionen registrieren Fähigkeiten, statt den Site-Betreiber selbst konfigurieren zu lassen
 - [ ] Bei unerlaubtem Zugriff auf private Ressourcen kommt 404, nicht 403

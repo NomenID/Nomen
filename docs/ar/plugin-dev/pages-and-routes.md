@@ -42,7 +42,7 @@ final class Status
 ```
 
 - تعيد دالة المعالجة **سلسلة HTML**، ويضعها النواة داخل القالب الخارجي `templates/special.php` (العنوان ومسار التنقل Breadcrumb مسؤولية القالب الخارجي).
-- `access` هو `public` أو `auth` أو `admin`. مع `auth`، يُعاد توجيه غير المسجّل بـ 302 إلى صفحة تسجيل الدخول مع عنوان الرجوع؛ ومع `admin` يُحجب أيضًا غير المشرفين.
+- `access` هو `public` أو `auth` أو `admin`، أو `can:bookmarks.manage` (ولعناصر متعددة يُكتب `can:a|b`). `auth` يعيد 302 إلى صفحة الدخول مع عنوان العودة عند عدم تسجيل الدخول؛ و`admin` يمنع غير المسؤولين أيضًا؛ و`can:` يتطلب تسجيل الدخول وامتلاك القدرة المقابلة.
 - `styles` قائمة بعناوين أوراق أنماط إضافية تظهر في \<head\> الصفحة؛ ملفات الأنماط ترسلها بنفسك عبر مسار أو نقطة تثبيت.
 - `title` يُكتب كجملة إنجليزية أصلية، ويُمرَّر عبر `t()` عند العرض.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ final class Controller
 طريقتان للكتابة:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### الوسيط (Middleware)
 
-المعامل الثالث مصفوفة وسيطات (middleware)؛ يوجد اثنان منها:
+المعامل الثالث هو مصفوفة middleware:
 
 | الاسم | التأثير |
 | --- | --- |
 | `auth` | بدون تسجيل دخول: إعادة توجيه 302 إلى `/login` مع عنوان الرجوع |
 | `admin` | فوق `auth` يتطلب أيضًا أن يكون المشرف، وإلا 403 |
+| `can:<القدرة>` | يتطلب أن يملك المستخدم الحالي هذه القدرة، وإلا 403؛ ولعناصر متعددة يُكتب `can:a\|b`، وتكفي أي واحدة |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 في دوال معالجة POST يجب عليك التحقق من CSRF بنفسك (`Csrf::verify()`)، وطبقة التوجيه لا تفعل ذلك.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

@@ -23,8 +23,8 @@ Các tệp chạy theo **thứ tự từ điển của tên tệp**, nên tiền
 Chạy:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 Các tệp đã chạy được ghi vào bảng `plugin_migrations` (khóa chính `plugin` + `filename`). Tệp migration đã phát hành **đừng sửa** — nó sẽ không chạy lại, sửa sẽ không có tác dụng gì với site đã chạy, chỉ khiến cấu trúc bảng của site mới khác site cũ. Muốn đổi thì thêm một tệp mới.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ Quy ước giá trị trả về:
 | `null` | Không in gì |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

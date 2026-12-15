@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 工作階段、限流、登入防護都按 IP 計算。前面有 CDN 時，PHP 看到的都是 CDN 的 IP，等於全站共用一個限流桶。
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;   # Cloudflare 網段，按官方列表補全
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -99,7 +99,7 @@ location /nomen/ {
 ## 檔案權限
 
 ```bash
-chown -R www:www /www/wwwroot/<站点>
+chown -R www:www /www/wwwroot/<站點>
 find . -type d -exec chmod 755 {} \;
 find . -type f -exec chmod 644 {} \;
 ```

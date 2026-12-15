@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* La funzione handler restituisce una {b}stringa HTML{/b}; il core la inserisce nell'involucro {code}templates/special.php{/code} (titolo e breadcrumb li gestisce l'involucro).
-::* {code}access{/code} è {code}public{/code}, {code}auth{/code} o {code}admin{/code}. Con {code}auth{/code}, chi non ha effettuato l'accesso riceve un 302 verso la pagina di login con l'indirizzo di ritorno; {code}admin{/code} blocca inoltre chi non è amministratore.
+::* {code}access{/code} è {code}public{/code}, {code}auth{/code}, {code}admin{/code} oppure {code}can:bookmarks.manage{/code} (per più voci scrivi {code}can:a|b{/code}). {code}auth{/code} senza login fa 302 alla pagina di login con l'URL di ritorno; {code}admin{/code} blocca anche i non amministratori; {code}can:{/code} richiede di essere loggati e di possedere la capacità corrispondente.
 ::* {code}styles{/code} è l'elenco degli indirizzi dei fogli di stile aggiuntivi che finiscono nell'head della pagina; i file di stile li eroghi tu tramite una rotta o un punto di mount.
 ::* {code}title{/code} si scrive con la frase originale in inglese; durante il rendering passa attraverso {code}t(){/code}.
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -117,23 +117,24 @@ Il nome deve coincidere esattamente con quello dentro {code}{}{/code}. Scrivere 
 Due modi di scriverla:
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ::end
 
 ::: Middleware
 
-Il terzo argomento è l'array dei middleware; attualmente ce ne sono due:
+Il terzo parametro è un array di middleware:
 
 ::table
 | Nome | Effetto |
 | --- | --- |
 | {code}auth{/code} | Reindirizza con 302 chi non ha effettuato l'accesso a {code}/login{/code}, con indirizzo di ritorno |
 | {code}admin{/code} | Oltre a {code}auth{/code}, richiede anche l'amministratore; altrimenti 403 |
+| {code}can:<capacità>{/code} | Richiede che l'utente corrente possieda questa capacità, altrimenti 403; per più voci scrivi {code}can:a|b{/code}, basta che una sia soddisfatta |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 Nelle funzioni handler POST devi verificare tu stesso il CSRF ({code}Csrf::verify(){/code}); il livello delle rotte non lo fa.
@@ -214,7 +215,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

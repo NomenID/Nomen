@@ -11,7 +11,7 @@ Si `feed` est laissé vide, la source de publication officielle est utilisée ; 
 ```php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off',
     // ...
 ];
 ```
@@ -68,10 +68,10 @@ La source de publication associe un `priority` à chaque publication :
 Tout se configure dans `config/autoupdate.php` :
 
 ```php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,
+'check_at' => '03:30',
+'window'   => '03:00-05:00',
+'window_mode' => 'allow',
 ```
 
 Quand `window` est vide, aucun des deux modes ne limite le moment de l'installation (par défaut, l'installation est possible à tout moment). `window_mode` vaut `allow` par défaut ; pour inverser, écrivez `deny` ; par exemple `window => '09:00-18:00', window_mode => 'deny'` signifie qu'aucune installation n'a lieu pendant les heures de travail.
@@ -153,11 +153,9 @@ Le noyau embarque deux clés : `nomen-2026` (principale, empreinte `9e806c401ddb
 Côté publication, deux façons de signer :
 
 ```bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ```
 
@@ -266,10 +264,10 @@ Une branche en fin de support n'est pas jetée directement sur la dernière vers
 Dans l'administration, « Paramètres → Mise à jour automatique » affiche « Mettre à jour vers x.y.z » après détection d'une nouvelle version. Cliquer ne fait que la **mettre en file d'attente** : le planificateur l'exécute à la minute suivante (tâche du noyau `update.manual`) et la page interroge la progression. L'installation manuelle par l'administrateur contourne le commutateur automatique, `scope`, `min_priority` et la fenêtre de maintenance, mais passe quand même par le preflight, la sauvegarde des fichiers / de la base de données et la mémoire des échecs ; pour une version déjà en échec, il faut d'abord « Effacer les relevés d'échec ». Une demande en file d'attente non prise en charge par le planificateur dans les 10 minutes est annulée.
 
 ```bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status
+php bin/nomen update check
+php bin/nomen update run
+php bin/nomen update reset
 ```
 
 ## PHP sans CA / le serveur ne joint pas la source de mise à jour

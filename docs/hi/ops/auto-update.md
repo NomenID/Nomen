@@ -11,7 +11,7 @@
 ```php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off',
     // ...
 ];
 ```
@@ -68,10 +68,10 @@ NOMEN_UPDATE_SCOPE=patch
 ये सब `config/autoupdate.php` में लिखे जाते हैं:
 
 ```php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,
+'check_at' => '03:30',
+'window'   => '03:00-05:00',
+'window_mode' => 'allow',
 ```
 
 `window` खाली रहने पर दोनों मोड इंस्टॉल का समय सीमित नहीं करते (डिफ़ॉल्ट रूप से कभी भी इंस्टॉल हो सकता है)। `window_mode` डिफ़ॉल्ट रूप से `allow` है, उल्टा चाहिए तो `deny` लिखें, जैसे `window => '09:00-18:00', window_mode => 'deny'` का मतलब है काम के समय इंस्टॉल नहीं होगा।
@@ -154,11 +154,9 @@ NOMEN_UPDATE_SCOPE=patch
 रिलीज़ करने वाली तरफ़ हस्ताक्षर करना, दो तरीके:
 
 ```bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ```
 
@@ -267,10 +265,10 @@ CLI में `php bin/nomen update status` से आख़िरी 10 एं�
 बैकएंड में "सेटिंग्स → स्वचालित अपडेट" नया संस्करण मिलने पर "x.y.z पर अभी अपडेट करें" दिखाता है। उस पर क्लिक करना सिर्फ़ **कतार में लगाना** है — शेड्यूलर अगले मिनट में उसे चलाता है (कोर टास्क `update.manual`), और पेज प्रगति पोल करता है। व्यवस्थापक का मैन्युअल इंस्टॉल ऑटो स्विच, `scope`, `min_priority` और रखरखाव विंडो को दरकिनार करता है, लेकिन preflight, फ़ाइल / डेटाबेस बैकअप और विफलता याददाश्त फिर भी चलती है; जो संस्करण पिछली बार विफल हुआ था, उसके लिए पहले "विफलता रिकॉर्ड साफ़ करें" करना होगा। कतार में लगा अनुरोध 10 मिनट में शेड्यूलर द्वारा नहीं उठाया गया तो रद्द हो जाता है।
 
 ```bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status
+php bin/nomen update check
+php bin/nomen update run
+php bin/nomen update reset
 ```
 
 ## PHP में CA नहीं है / सर्वर अपडेट स्रोत से नहीं जुड़ पा रहा

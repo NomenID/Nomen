@@ -11,7 +11,7 @@ La actualización automática está activada por defecto: la fuente de actualiza
 ::code php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off',
     // ...
 ];
 ::end
@@ -72,10 +72,10 @@ La fuente de publicación asigna a cada lanzamiento una {code}priority{/code}:
 Todo se escribe en {code}config/autoupdate.php{/code}:
 
 ::code php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,
+'check_at' => '03:30',
+'window'   => '03:00-05:00',
+'window_mode' => 'allow',
 ::end
 
 Si {code}window{/code} está vacío, ninguna de las dos modalidades restringe el momento de la instalación (por defecto se puede instalar en cualquier momento). {code}window_mode{/code} por defecto es {code}allow{/code}; para invertirlo escribe {code}deny{/code}, por ejemplo {code}window => '09:00-18:00', window_mode => 'deny'{/code} significa que no se instala durante la jornada laboral.
@@ -158,11 +158,9 @@ El núcleo integra dos: {code}nomen-2026{/code} (principal, huella {code}9e806c4
 El editor firma de dos maneras:
 
 ::code bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ::end
 
@@ -275,10 +273,10 @@ Una rama sin soporte no se empuja directamente a la última versión:
 Cuando «Ajustes → Actualización automática» del panel detecta una versión nueva, muestra «Actualizar a x.y.z ahora». Pulsarlo solo {b}pone en cola{/b}; el programador lo ejecuta en el minuto siguiente (tarea del núcleo {code}update.manual{/code}) y la página sondea el progreso. La instalación manual del administrador se salta el interruptor automático, {code}scope{/code}, {code}min_priority{/code} y la ventana de mantenimiento, pero sigue pasando por el preflight, las copias de seguridad de archivos / base de datos y el registro de fallos; si una versión falló la última vez, primero hay que «Borrar registro de fallos». Una petición en cola se descarta si el programador no la recoge en 10 minutos.
 
 ::code bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status
+php bin/nomen update check
+php bin/nomen update run
+php bin/nomen update reset
 ::end
 
 :: PHP sin CA / el servidor no alcanza la fuente de actualización

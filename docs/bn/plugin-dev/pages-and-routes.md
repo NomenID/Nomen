@@ -42,7 +42,7 @@ final class Status
 ```
 
 - হ্যান্ডলার ফাংশন একটি **HTML স্ট্রিং** ফেরত দেয়; কোর সেটিকে `templates/special.php` শেলের ভেতরে রাখে (টাইটেল ও ব্রেডক্রাম্বের দায়িত্ব শেলের)।
-- `access` হলো `public`, `auth` বা `admin`। `auth` থাকলে লগইন না করা ব্যবহারকারী 302 দিয়ে লগইন পেজে যায়, ফেরার ঠিকানা বহন করে; `admin` থাকলে অ-প্রশাসকদেরও আটকানো হয়।
+- `access` হলো `public`, `auth`, `admin`, অথবা `can:bookmarks.manage` (একাধিক হলে `can:a|b`)। `auth` লগইন না থাকলে ফেরত যাওয়ার ঠিকানা সহ লগইন পাতায় 302 করে; `admin` অ-অ্যাডমিনকেও আটকায়; `can:`-এর জন্য লগইন ও সংশ্লিষ্ট ক্ষমতা থাকা লাগে।
 - `styles` হলো অতিরিক্ত স্টাইলশিটের ঠিকানার তালিকা, যা পেজের \<head\>-এ দেখা যায়; স্টাইল ফাইলগুলো তুমি নিজে রাউট বা মাউন্ট পয়েন্ট দিয়ে প্রকাশ করো।
 - `title` ইংরেজি মূল বাক্য হিসেবে লেখা হয়; রেন্ডার করার সময় `t()`-এর ভেতর দিয়ে যায়।
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ final class Controller
 লেখার দুটি উপায়:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### মিডলওয়্যার
 
-তৃতীয় প্যারামিটার হলো মিডলওয়্যার অ্যারে; দুটি আছে:
+তৃতীয় আর্গুমেন্টটি মিডলওয়্যারের অ্যারে:
 
 | নাম | প্রভাব |
 | --- | --- |
 | `auth` | লগইন না থাকলে `/login`-এ 302, ফেরার ঠিকানা সহ |
 | `admin` | `auth`-এর উপরে প্রশাসক হওয়াও চায়, নইলে 403 |
+| `can:<ক্ষমতা>` | বর্তমান ব্যবহারকারীর এই ক্ষমতা থাকা লাগে, নইলে 403; একাধিক হলে `can:a\|b`, যেকোনোটি থাকলেই হবে |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 POST হ্যান্ডলারে CSRF নিজেই যাচাই করতে হবে (`Csrf::verify()`); রাউটিং স্তর এটি করে না।
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

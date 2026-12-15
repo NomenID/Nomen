@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | Строка описания под названием страницы; тоже проходит через `t()` |
 | `handler` | Возвращает строку HTML |
 | `menu` | Строка = текст меню; `false` = не попадает в меню, доступна только напрямую по `/admin/<slug>` |
+| `ability` | Необязательно. Возможность, нужная для просмотра страницы и вызова API данных (например, `bookmarks.manage`); если не указана, требуется только `admin.access`. По ней блокируются меню, `/api/admin/plugin/<slug>` и контроллеры |
 | `group` | Имя группы в боковой панели; если не указано, страница идёт вровень со страницами ядра |
 | `order` | Чем меньше, тем ближе к началу; страницы ядра используют 10–30 |
 
-slug может содержать только `a-z`, `0-9` и дефисы; если написан неверно, в логе появится запись, а страница не зарегистрируется.
+В slug допустимы только `a-z`, `0-9` и дефис; при ошибке в журнале появится запись, а страница не зарегистрируется. Когда сами регистрируете маршрут POST-эндпоинта формы, добавляйте то же самое middleware возможности — не ограничивайте только API страницы.
 
 ## Вкладки
 
@@ -137,12 +140,12 @@ slug может содержать только `a-z`, `0-9` и дефисы; е
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

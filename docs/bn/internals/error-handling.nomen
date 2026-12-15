@@ -20,8 +20,8 @@
 {code}Response::error(){/code} যে কোডগুলো সাপোর্ট করে: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}। প্লাগইন থেকে সরাসরি কল করলেই হয়:
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}অননুমোদিত অ্যাক্সেসের জন্য সবসময় 404, 403 নয়{/b}: 403 মানে নিশ্চিত করা «এই রেকর্ডটি আছে», যা খোঁজাখুঁজির কাজে লাগানো যেতে পারে।
@@ -44,7 +44,7 @@ Response::error(403, 'You cannot edit this page.');    // 明确拒绝
 {b}প্রোডাকশনে কখনো চালু করো না।{/b} এতে ফাইলের পাথ আর ভেতরের কাঠামো প্রকাশ হয়ে যায়। লোকাল ডিবাগিংয়ের জন্য সুবিধাজনক; ডেলিভারির আগে একবার চেক করে নাও:
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: লগ

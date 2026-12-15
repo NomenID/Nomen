@@ -11,7 +11,7 @@ Deixe `feed` vazio para usar a fonte de lançamentos oficial; preencha `'off'` a
 ```php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off',
     // ...
 ];
 ```
@@ -68,10 +68,10 @@ A fonte de lançamentos dá a cada lançamento um `priority`:
 Tudo fica em `config/autoupdate.php`:
 
 ```php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,
+'check_at' => '03:30',
+'window'   => '03:00-05:00',
+'window_mode' => 'allow',
 ```
 
 Com `window` vazio, nenhum dos dois modos restringe o horário de instalação (por padrão, pode instalar a qualquer momento). `window_mode` é `allow` por padrão; para usar ao contrário, escreva `deny` — por exemplo, `window => '09:00-18:00', window_mode => 'deny'` significa não instalar no horário de trabalho.
@@ -153,11 +153,9 @@ O oficial embute duas: `nomen-2026` (principal, impressão digital `9e806c401ddb
 Quem publica assina de dois jeitos:
 
 ```bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ```
 
@@ -266,10 +264,10 @@ Um ramo com suporte encerrado não é jogado direto na versão mais nova:
 Quando «Configurações → Automatic updates» da administração encontra uma versão nova, mostra «Update now to x.y.z». Clicar só **coloca na fila**: o agendador executa no minuto seguinte (tarefa do núcleo `update.manual`) e a página faz polling do progresso. A instalação manual do administrador ignora o interruptor automático, `scope`, `min_priority` e a janela de manutenção, mas ainda passa pelo preflight, pelos backups de arquivos / banco e pela memória de falhas; a versão que falhou da última vez precisa primeiro de «Limpar registros de falha». Um pedido enfileirado que o agendador não pega em 10 minutos é descartado.
 
 ```bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status
+php bin/nomen update check
+php bin/nomen update run
+php bin/nomen update reset
 ```
 
 ## PHP sem CA / servidor não alcança a fonte de atualização

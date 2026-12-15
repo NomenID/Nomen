@@ -110,7 +110,7 @@ Tidak sesuai untuk: pertanyaan pangkalan data, menghantar e-mel, menulis log. `b
 
 - Alamatnya ialah `/special/<slug>`; slug itulah kunci di sini.
 - `title` ditulis sebagai ayat sumber Inggeris dan melalui `t()` semasa dirender.
-- `access` hanya `public` dan `admin`. `admin` memerlukan pentadbir yang telah log masuk; jika tidak, 302 ke halaman log masuk atau 403.
+- `access` boleh jadi `public`, `auth`, `admin`, atau `can:bookmarks.manage` (untuk berbilang, tulis `can:a|b`). `admin` memerlukan sudah log masuk dan merupakan pentadbir; `can:` memerlukan sudah log masuk dan memiliki keupayaan itu; jika tidak, 302 ke halaman log masuk atau 403.
 - `handler` mengembalikan rentetan HTML; teras meletakkannya ke dalam kerangka halaman khas (`templates/special.php`).
 
 Butiran dalam [Halaman dan laluan](pages-and-routes.nomen).
@@ -131,6 +131,7 @@ Butiran dalam [Halaman dan laluan](pages-and-routes.nomen).
 ```
 
 - `menu` jika rentetan ialah teks menu; jika `false`, halaman tidak masuk menu (hanya boleh diakses terus di `/admin/<slug>`).
+- `ability` ialah keupayaan untuk melihat halaman dan memanggil endpoint data; jika tidak ditulis, hanya `admin.access` yang diminta. Menu, endpoint halaman dan pengawal semuanya disekat berdasarkannya.
 - `group` ialah nama kumpulan bar sisi; tidak ditulis bermakna halaman rata bersebelahan dengan halaman teras.
 - Semakin kecil `order`, semakin ke hadapan.
 
@@ -153,7 +154,7 @@ Butiran dalam [Halaman admin](admin-pages.nomen).
 Titik pelekap ialah **isytihar pintu masuk awam**, bukan laluan. Fungsinya: halaman «Titik lekap pemalam» dalam panel admin menyenaraikan alamat yang diduduki pemalam dan pemilik laman boleh mengubah laluan; selepas diubah, ia ditulis semula ke `config/plugins/<slug>.json` dan pemalam membacanya semula dengan `Plugins::config()`.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 Laluan sebenar tetap didaftarkan dalam `boot` dengan `Plugins::route()`, laluannya diambil daripada `mountUrl()` — jangan hardcode.
@@ -231,7 +232,9 @@ Pemalam boleh mendaftar sintaks NomenCode sendiri tanpa menyentuh teras. Selepas
 - Nama kebolehan menggunakan huruf kecil, angka dan titik; awalan pemalam (`bookmarks.`) disyorkan supaya tidak bertembung dengan teras atau pemalam lain.
 - `label` / `description` ialah kunci kamus, melalui `t()` semasa dirender.
 - `defaults` hanya mengisi ruang kosong yang belum ditetapkan sesiapa: peraturan yang ditulis dalam panel admin dan `config/permissions.php` kedua-duanya mengatasinya. Naik taraf pemalam yang mengubah nilai lalai tidak akan mengembalikan secara senyap pilihan pemilik laman.
-- Pemeriksaan tetap hanya melihat kebolehan: middleware laluan menerima `['can:bookmarks.manage']`, atau dalam kod `Gate::can('bookmarks.manage')`.
+- Penilaian masih hanya berdasarkan keupayaan: tulis `['can:bookmarks.manage']` dalam middleware laluan, atau `Gate::can('bookmarks.manage')` dalam kod. Untuk mana-mana keupayaan, gunakan `Gate::canAny()` / `Gate::userCanAny()` atau middleware `can:a|b`.
+- Untuk penilaian pemilikan, dalam `boot` panggil `Permissions::register('bookmarks.edit', [...], $checker)`, atau guna `Permissions::owns()` secara terus.
+- Cangkuk penapis `gate.groups` boleh menambah/membuang kumpulan pengguna mengikut sumber luaran; `permissions.changed` dicetuskan selepas peraturan, peranan, kumpulan tersuai dan keahlian berubah, untuk membersihkan cache atau menyegerakkan sistem luaran. Kedua-duanya hanya digunakan dalam kod pemalam sebelah pelayan.
 
 ## settings
 
@@ -268,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Semasa membaca konfigurasi / pemboleh ubah persekitaran, untuk kunci yang 0 ialah nilai sah (seperti had atas suis) **jangan gunakan `?:` sebagai fallback** — dalam PHP, `"0"` ialah falsy, jadi 0 yang ditetapkan pengguna akan kembali secara senyap kepada nilai lalai tanpa sebarang ralat kelihatan. Gunakan `??` untuk tatasusunan, dan semakan kosong eksplisit untuk pemboleh ubah persekitaran:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

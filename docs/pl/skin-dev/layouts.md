@@ -133,7 +133,7 @@ Selektor języka pojawia się tylko wtedy, gdy przełączanie jest dozwolone:
 
 ```php
 <?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
-    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuLinks' => $drawerLinks,
     'menuUser'  => ['name' => ..., 'avatar' => ...],
 ]) ?>
 ```

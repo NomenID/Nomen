@@ -53,13 +53,13 @@ CSS / JS liegen im eigenen `assets/`-Ordner des Skins; der Kern liefert sie unte
 ## Vor der Veröffentlichung
 
 ```bash
-# 1. 清单能读
+# 1. Manifest lesbar
 php bin/nomen doctor
 
-# 2. 25 份词条齐全
+# 2. Alle 25 Sprachdateien vorhanden
 php docs-internal/i18n/extract.php --check
 
-# 3. 语法
+# 3. Syntax
 find skins/example -name '*.php' -exec php -l {} \;
 ```
 

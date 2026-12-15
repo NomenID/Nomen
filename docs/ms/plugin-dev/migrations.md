@@ -23,8 +23,8 @@ Fail dijalankan mengikut **susunan kamus nama fail**, jadi awalan tarikh mesti d
 Jalankan:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 Fail yang sudah dijalankan direkod dalam jadual `plugin_migrations` (kunci utama `plugin` + `filename`). Fail migrasi yang sudah diterbitkan **jangan ubah** — ia tidak akan dijalankan semula. Mengubahnya tiada kesan pada tapak yang sudah menjalankannya, cuma menjadikan struktur jadual tapak baharu berbeza daripada tapak lama. Nak ubah, tambah fail baharu.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ Konvensyen nilai pulangan:
 | `null` | Tiada apa-apa dicetak |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

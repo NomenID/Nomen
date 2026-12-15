@@ -21,9 +21,8 @@
 ### ตัวเลือกแรก: ให้โปรแกรมติดตั้งเอง (แนะนำ)
 
 ```bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ```
 
 มันใช้ `UpdatePackage` ชุดเดียวกับ auto-update: กฎ «ไฟล์ไหนห้ามแตะต้อง» ชุดเดียวกัน, preview ชุดเดียวกัน, backup และ rollback ชุดเดียวกัน รายการ «skip» ที่ `--dry-run` พิมพ์ออกมาคือของของเว็บไซต์เอง (`config/`, `vendor/`, โฟลเดอร์ upload…) ไม่ได้แตะต้องแม้แต่ byte เดียว ทางนี้**ไม่ต้องจำรายการ exclude**
@@ -61,19 +60,15 @@ chown -R www:www .
 ## 4. หลัง deploy
 
 ```bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ```
 
@@ -95,11 +90,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 ต้องคิดไว้ก่อนเริ่ม:
 
 ```bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ```
 
 - **Migration ไม่ได้ rollback ได้เสมอ** (เพิ่ม column ทนได้, ลบ column ไม่ได้) ดังนั้น destructive migration ต้องแยกเป็นเวอร์ชันหนึ่งต่างหาก — ปล่อยรอบแรกแบบ «เพิ่มอย่างเดียวไม่ลบ»

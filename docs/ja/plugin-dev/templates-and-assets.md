@@ -18,9 +18,9 @@ plugins/example/
 レンダリング：
 
 ```php
-Response::view('@example/list', ['rows' => $rows], 'default');   // サイトのデフォルトレイアウトを適用
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // プラグイン自身のレイアウトを適用
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 断片だけ取得、レイアウトなし
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ```
 
 `@` の後ろはプラグインの slug です。テンプレートで使える変数は第2引数の配列のキー（`extract()` 済み）なので：
@@ -57,8 +57,8 @@ $html = Response::viewPartial('@example/status', ['rows' => 3]);   // 断片だ�
 サイト内に既にある断片はコアが提供するものを使い、プラグイン内に写しを作らないでください：
 
 ```php
-require \Nomen\Src\Skins::template('_lang_picker');          // 言語セレクタ
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // モバイル用ドロワー
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ```
 
 `Skins::template()` はパスを返すので、`require` で読み込み、変数は現在のスコープから取ります。スキンはこれらの断片も上書きできます。
@@ -143,7 +143,7 @@ public static function boot(): void
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // コアはこの2つのフィールドで <svg> を描画する
+        return { size: 200, path: '...' };
     }
 };
 ```
@@ -152,9 +152,7 @@ window.NomenQr = {
 
 ```js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // プラグインが提供する能力を使う
 } else {
-    // フォールバック：テキストを表示して手動入力してもらう
 }
 ```
 

@@ -9,7 +9,7 @@ Nomen'de «kim neyi yapabilir» bir **gruplar + yetenekler** sistemidir: belirle
 | Katman | Nerede durur | Kim değiştirir |
 | --- | --- | --- |
 | Yetenek ability | kodda kayıtlı, örn. `users.manage` | çekirdek ve eklentiler |
-| Grup group | `config/permissions.php` içinde bildirilir; yönetim paneli kuralları `group_rules` tablosunu üzerine yazar | site yöneticisi |
+| Grup group | Yerleşik gruplar `config/permissions.php` içinde bildirilir, yönetim panelinde oluşturulan gruplar `permission_groups` içinde saklanır; kural geçersiz kılmaları `group_rules` tablosuna yazılır | Site sahibi |
 | Kullanıcının grupları | `user_groups` tablosu | yönetim panelindeki kullanıcı ayrıntı sayfası / CLI |
 
 Bir kullanıcı aynı anda birden çok grupta olabilir; yetenekler birleşir. Varsayılan gruplar `config/permissions.php` içindedir:
@@ -23,10 +23,11 @@ Bir kullanıcı aynı anda birden çok grupta olabilir; yetenekler birleşir. Va
 ## Belirleme
 
 ```php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // herhangi birinin geçmesi yeterlidir
 ```
 
 Kurallar sırasıyla şöyledir:
@@ -38,17 +39,31 @@ Kurallar sırasıyla şöyledir:
 
 Belirleme sonucu istek başına önbelleğe alınır, oturuma girmez: **grup veya kural değişikliği mevcut oturumda anında geçerli olur**, yeniden giriş gerekmez.
 
+## Görüntüleme ve gizlilik
+
+Görüntüleme de bir izindir; okuma ve yazma ayrıdır:
+
+| Yetenek | Ne görür / ne yapabilir |
+| --- | --- |
+| `users.view` | Kullanıcı listesi ve temel bilgiler |
+| `users.view.private` | E-posta, doğum günü, ülke/bölge, cinsiyet, giriş / etkinlik IP'si; ayrıca giriş yöntemleri, yetkili uygulamalar, kurtarma kayıtları ve aile ilişkileri |
+| `users.manage` | Hesap oluşturma, etkinleştirme/devre dışı bırakma, parola sıfırlama, teslimat anahtarı, iki adımlı doğrulama politikası |
+| `users.groups` | Kullanıcının gruplarını ve administrator kimliğini değiştirme |
+| `permissions.manage` | İzin ızgarasını ve özel grupları görüntüleme ve değiştirme |
+
+Kullanıcı listesi ve ayrıntıları `users.view`, `users.manage` veya `users.groups` yeteneklerinden birini gerektirir; `users.view.private` yoksa sunucu gizlilik alanlarını doğrudan çıkarır ve e-posta araması da kullanılamaz. Günlükler yine ayrı olarak `logs.view` gerektirir; genel bakıştaki günlükler, çevrimiçi kullanıcılar, site sağlığı, Redis ve istatistik kartları da kendi yeteneklerine göre gösterilir.
+
 ## Rota middleware'i
 
 ```php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ```
 
-Middleware'siz rotalar halka açıktır, anonim erişilebilir. Middleware adı yanlış yazılırsa 500 döner, asla varsayılan geçiş olmaz.
+Ara yazılımı olmayan rotalar herkese açıktır ve anonim olarak erişilebilir. Ara yazılım adı yanlış yazılırsa 500 verir, varsayılan olarak geçirmez. `can:pages.view|pages.manage` yeteneklerden herhangi birinin geçmesinin yeterli olduğu anlamına gelir.
 
-Yönetim panelinin kendi uç noktaları yeteneğe göre ayrılmıştır: kullanıcı sayfası `users.manage`, log sayfası `logs.view`, ayarlar sayfası `settings.manage` ister… `/admin` kabuğu yalnızca `admin.access` ister. `administrator` grubu `*` olduğundan yöneticiler eskisiyle aynısını görür.
+Yönetim panelinin kendi API'leri yeteneğe göre ayrıldı: kullanıcı listesi ve ayrıntıları `users.view`, `users.manage` veya `users.groups` gerektirir; günlükler sayfası `logs.view`, ayarlar sayfası `settings.manage`, izinler sayfası `permissions.manage` gerektirir… `/admin` kabuğu yalnızca `admin.access` ister. `administrator` grubu `*` olduğundan yöneticiler eskisiyle aynı şeyleri görür.
 
 ## Site API'si
 
@@ -80,11 +95,10 @@ Eklentiler kendi yeteneklerini kaydeder (`boot()` içinde çağrılır):
 
 ```php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -102,7 +116,7 @@ Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages
 Sonra:
 
 ```php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ```
 
 Bu sütun yönetim panelinin «İzinler» sayfasında otomatik görünür; site yöneticisi hangi gruba verirse o grup kullanabilir — **eklenti çekirdeği değiştirmek zorunda değildir, yönetim panelinde anahtar eklemesi de gerekmez**.
@@ -117,7 +131,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -130,11 +143,31 @@ public static function destroy(string $slug): void
 
 **Yetki aşımının en yaygın yazım şekli** önce id'yi alıp aidiyeti doğrulamadan silmektir. Yukarıdaki kodun anahtarı `$row['user_id'] !== $userId` satırıdır.
 
+Eklentilerin izin sistemine bağlanma giriş noktaları:
+
+- Yönetim sayfası `ability` değerini belirtir (manifest dosyasında `adminPages.<slug>.ability` veya `Admin::page()['ability']`); menüler, API rotaları ve denetleyiciler buna göre engellenir.
+- Özel sayfaların `access` değerine `can:bookmarks.manage` (veya `can:a|b`) yazılabilir; oturum açma ve yönetici denetimini kendiniz yazmanız gerekmez.
+- Kodda «herhangi bir yetenek» için `Gate::canAny()` / `Gate::userCanAny()`, işlem sınırları için `Permissions::canManageTarget()` / `canGrantGroup()` kullanın.
+- `gate.groups` filtre kancası, değerlendirmeden önce kullanıcıya grup ekler/çıkarır (SSO eşlemesi, harici dizinler); `permissions.changed` kural, rol, özel grup ve üyelik değişikliklerinden sonra tetiklenir; önbelleği temizlemek veya harici sistemlerle eşitlemek için kullanılır.
+- Özel gruplar ve kurallar yönetim API'leriyle veya `Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()` çağrılarıyla yönetilebilir (geçerli işlemi yapanın id'sini geçirin; doğrulama yönetim paneliyle aynıdır).
+
 ## Önceden tanımlı roller
 
 Site yöneticisinin yetenekleri tek tek işaretlemesi gerekmez. `config/permissions.php` içindeki `roles` bölümü sık kullanılan kombinasyonlara ad verir (örn. `moderator` = kullanıcı yönetimi + kurtarma incelemesi + log görme); yönetim panelinin «İzinler» sayfasında grup + rol seçip tek tıkla uygulanır.
 
 Uygulama, rolün yeteneklerini tek tek o grubun allow kuralları olarak yazar; **yalnızca ekler, asla silmez** — uyguladıktan sonra tek bir madde yine ayrıca değiştirilebilir. Tabloyla aynı doğrulamadan geçer: örtük gruplar ve superadmin grubu geçerli değildir, korumalı yetenekler vermek için hâlâ sudo gerekir. Rol tanımını değiştirmek yalnızca sonraki uygulamaları etkiler, önceden uygulanmış grupları geriye dönük değiştirmez.
+
+## Özel gruplar
+
+Yönetim panelindeki «İzinler» sayfasında özel gruplar oluşturulabilir, yeniden adlandırılabilir ve silinebilir (`permission_groups` içinde saklanır); yerleşik gruplar hâlâ yapılandırmada tanımlanır. Yalnızca boş gruplar silinebilir; yerleşik gruplar ve `superadmin` silinemez; kurallar her zamanki gibi `group_rules` tablosuna yazılır.
+
+## Yetki devri sınırları
+
+Yönetici, doğal olarak izin yöneticisi değildir; her işlem hem yeteneğin hem de kapsamın aynı anda sağlanmasını gerektirir:
+
+- İzin ızgarasını değiştirmek `permissions.manage` gerektirir. Yalnızca hâlihazırda sahip olduğunuz yetenekleri verebilirsiniz (joker karakterler kayıtlı yeteneklere açılıp tek tek denetlenir); kendi grubunuzun dışındaki yeteneklerin kurallarını değiştiremezsiniz; korumalı yetenekler yine yalnızca `sudo.access` kabul eder.
+- Grup değiştirmek `users.groups` gerektirir. Yalnızca kendi kapsayabildiğiniz grupları ekleyebilirsiniz; sizden daha yüksek yetenekli hesapları değiştiremezsiniz (süper yöneticiler hariç) ve kendi grubunuzu değiştiremezsiniz; son root kaldırılamaz.
+- Değiştirilen hedef hesap (parola sıfırlama, iki adımlı doğrulama politikası, devre dışı bırakma vb.) işlemi yapanın izinlerinden yüksek olamaz; yöneticileri silmek yine `users.delete.any` gerektirir.
 
 ## Kullanıcı ne görür
 
@@ -143,12 +176,12 @@ Uygulama, rolün yeteneklerini tek tek o grubun allow kuralları olarak yazar; *
 ## Komut satırı
 
 ```bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ```
 
 Yönetim panelindeki tablo, `administrator` grubunu «hiçbir şeye izin yok» yapmaya izin verir — site yöneticisinin özgürlüğü budur. Gerçekten kilitlenirseniz son komutla kurtulun.
@@ -176,5 +209,7 @@ Eklentide «yalnızca velilerin görebildiği» bir şey için `FamilyHelper` ku
 - [ ] Her POST `Csrf::verify()` çağırır
 - [ ] id ile her veri alma işleminde aidiyet doğrulanır
 - [ ] Yönetim uç noktaları middleware kullanır (`can:xxx` / `admin`), fonksiyon içine elle `if (!isAdmin()) return 404;` yazılmaz
+- [ ] Gizlilik alanlarını görüntüleme API'si ayrıca `users.view.private` gerektirir; «yönetim paneline girebilen görür» değildir
+- [ ] İzin verme işlemleri, işlemi yapanın bu yeteneğe sahip olup olmadığını ve hedef hesabın kendisinden yüksek olup olmadığını denetler; yalnızca menüye veya rol adına bakmaz
 - [ ] Eklentinin yeni özellikleri yetenek kaydeder, site yöneticisinin kendisinin ayarlamasına bırakmaz
 - [ ] Özel kaynağa yetkisiz erişimde 403 değil 404 döner

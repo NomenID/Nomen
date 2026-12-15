@@ -57,7 +57,6 @@ Pages의 생성, 편집, 삭제, 가져오기, 목차 메뉴 변경은 모두 `C
 $key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
 $items = Cache::remember($key, 600, static fn(): array => Store::items($id));
 
-// 数据改动后
 Cache::bump('bookmarks');
 ```
 
@@ -74,10 +73,8 @@ Cache::bump('bookmarks');
 명령줄에서의 동일한 작업:
 
 ```bash
-# 文件缓存
 rm -rf data/cache/*
 
-# Redis：只清本站前缀（库编号在 .env 的 REDIS_DB）
 redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<站点哈希>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
 ```
 

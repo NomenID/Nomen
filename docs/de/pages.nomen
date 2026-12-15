@@ -21,8 +21,8 @@ bei {code}false{/code} wird alles als Text maskiert. {code}sitemap{/code} ist st
 Adminbereich → „Inhalte" → Neu anlegen, oder einen Ordner importieren:
 
 ::code bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync                                        # mitgeliefertes content/ des Plugins
+php bin/nomen plugins pages:import docs --prefix=local-docs --update    # Verzeichnis importieren
 ::end
 
 ::* Seiten lassen sich in Markdown oder NomenCode schreiben; Pages erkennt das Format am Text: Steht {code}@nomencode{/code} allein auf einer Zeile, ist das eine Deklaration und die ganze Seite wird mit NomenCode gerendert. Ohne Deklaration entscheidet das erste Merkmal — Markdown wie {code}#{/code}-Überschrift, Liste oder Link, oder NomenCode wie {code}::{/code}-Überschrift oder Inline-Tag; fehlen beide, wird Markdown verwendet. Überschriften und das Inhaltsverzeichnis rechts werden weiterhin erzeugt.

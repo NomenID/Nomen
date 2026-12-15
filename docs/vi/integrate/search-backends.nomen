@@ -77,7 +77,6 @@ Nếu máy dùng ổ cơ (HDD) thì {b}chỉ mục phải đặt trên ổ nhanh
 thì để trên ổ chậm không sao, còn thứ đọc ngẫu nhiên nhiều thì không được.
 
 ::code bash
-# 确认数据目录
 grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 ::end
 

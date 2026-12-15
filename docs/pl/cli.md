@@ -46,13 +46,10 @@ Raportuje: czy baza danych jest osiągalna, uprawnienia katalogów, czy pepper m
 ### Administrator zamknął sobie dostęp
 
 ```bash
-# 密码忘了但有 SSH
 php bin/nomen user:passwd yunyun
 
-# 权限没了
 php bin/nomen user:promote yunyun
 
-# 五种登录方式全被关掉了
 php bin/nomen auth:reset
 ```
 
@@ -70,8 +67,8 @@ php bin/nomen plugins migrate
 ### Ręczne wdrożenie (instalacja lokalnego pakietu)
 
 ```bash
-php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
-php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run
+php bin/nomen deploy /tmp/nomen-1.9.0.zip
 ```
 
 Używa tego samego `UpdatePackage` co aktualizacja automatyczna: ta sama zasada „których plików nie wolno dotykać" (`src/PackageRules.php`), ta sama próba, ta sama kopia zapasowa plików. Lista „pominięte" wypisana przez `--dry-run` to rzeczy samej witryny (`config/`, `vendor/`, katalog przesyłania…).
@@ -89,7 +86,7 @@ Wypisuje gotową linię parametrów rsync; zasady mają wspólne źródło z log
 ### Polecenia wtyczek
 
 ```bash
-php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins list
 php bin/nomen plugins pages:sync
 php bin/nomen plugins pages:import docs --prefix=local-docs --update
 php bin/nomen plugins search:reindex --fresh
@@ -125,7 +122,7 @@ Zanim połączysz polecenia operatorem `&&` w skrypcie, upewnij się, że poprze
 ## W CI / kontenerach
 
 ```bash
-php bin/nomen upgrade --yes     # 非交互
+php bin/nomen upgrade --yes
 php bin/nomen doctor || exit 1
 ```
 

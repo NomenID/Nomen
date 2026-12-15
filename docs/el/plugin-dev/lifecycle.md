@@ -3,7 +3,7 @@
 Το να βάλεις έναν κατάλογο πρόσθετου στο `plugins/` σημαίνει απλώς «εγκαταστάθηκε». Πότε τρέχει η λογική εγκατάστασης και πότε καθαρίζεται η διαμόρφωση, το καθορίζουν οι τέσσερις παρακάτω εντολές:
 
 ```bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

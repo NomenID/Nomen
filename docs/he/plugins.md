@@ -3,7 +3,7 @@
 תוסף הוא תיקיית `plugins/<slug>/` בתוספת קובץ `plugin.json`. התקנת תוסף אינה משנה קוד של הליבה: התיקייה מונחת ב־`plugins/`, והשם נכתב ב־`enabled` שבתוך `config/plugins.php`.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## שלושה מצבים

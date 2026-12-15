@@ -150,8 +150,6 @@ Bij het eerste gebruik wordt een RSA 2048 gegenereerd en opgeslagen in `data/oid
 
 ```php
 $jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
-// 用 kid 找到对应公钥，验证 RS256 签名
-// 再校验 iss / aud / exp / nonce
 ```
 
 **Kijk niet alleen naar de payload zonder de handtekening te verifiëren**: `id_token` is een JWT, de payload is base64 — iedereen kan hem wijzigen.

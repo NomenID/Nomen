@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* Funkcja obsługi zwraca {b}łańcuch HTML{/b}; rdzeń umieszcza go w powłoce {code}templates/special.php{/code} (powłoka odpowiada za tytuł i breadcrumbs).
-::* {code}access{/code} to {code}public{/code}, {code}auth{/code} lub {code}admin{/code}. Przy {code}auth{/code} niezalogowany odwiedzający dostaje 302 na stronę logowania z linkiem powrotu; {code}admin{/code} dodatkowo blokuje nie-administratorów.
+::* {code}access{/code} to {code}public{/code}, {code}auth{/code}, {code}admin{/code} lub {code}can:bookmarks.manage{/code} (dla wielu wpisz {code}can:a|b{/code}). {code}auth{/code} przy braku logowania zwraca 302 do strony logowania z adresem powrotu; {code}admin{/code} blokuje też nie-administratorów; {code}can:{/code} wymaga zalogowania i posiadania odpowiedniej zdolności.
 ::* {code}styles{/code} to lista adresów dodatkowych arkuszy stylów, które trafiają do sekcji head strony; pliki arkuszy stylów udostępniasz sam, przez trasy lub punkty montowania.
 ::* {code}title{/code} piszesz jako oryginalne zdanie angielskie; podczas renderowania przechodzi przez {code}t(){/code}.
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -117,23 +117,24 @@ Nazwa musi dokładnie odpowiadać temu, co jest w {code}{}{/code}. Jeśli napisz
 Dwie formy:
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ::end
 
 ::: Middleware
 
-Trzeci argument to tablica middleware; są dwa:
+Trzeci parametr to tablica middleware:
 
 ::table
 | Nazwa | Działanie |
 | --- | --- |
 | {code}auth{/code} | Niezalogowani odwiedzający dostają 302 na {code}/login{/code} z linkiem powrotu |
 | {code}admin{/code} | Oprócz {code}auth{/code} wymaga również administratora, w przeciwnym razie 403 |
+| {code}can:<zdolność>{/code} | Wymaga, by bieżący użytkownik miał tę zdolność, inaczej 403; dla wielu wpisz {code}can:a|b{/code}, wystarczy jedna spełniona |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 Handlery POST muszą same zweryfikować CSRF ({code}Csrf::verify(){/code}); warstwa tras tego nie robi.
@@ -214,7 +215,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

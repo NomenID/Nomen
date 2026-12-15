@@ -4,7 +4,7 @@ Plugin adalah direktori {code}plugins/<slug>/{/code} ditambah satu {code}plugin.
 dan namanya ditulis ke {code}enabled{/code} pada {code}config/plugins.php{/code}.
 
 ::code bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ::end
 
 :: Tiga status

@@ -160,8 +160,6 @@ curl -s -X POST https://id.example.com/oauth/token \
 
 ::code php
 $jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
-// 用 kid 找到对应公钥，验证 RS256 签名
-// 再校验 iss / aud / exp / nonce
 ::end
 
 {b}لا تكتفِ بقراءة payload دون التحقق من التوقع{/b}: {code}id_token{/code} هو JWT وpayload فيه base64، يمكن لأي شخص تعديله.

@@ -21,9 +21,8 @@ Kod gotowy, pakiet zbudowany — krokiem, na którym naprawdę dochodzi do awari
 ::: Preferowane: niech program zainstaluje sam (zalecane)
 
 ::code bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ::end
 
 Przechodzi przez ten sam {code}UpdatePackage{/code} co automatyczne aktualizacje: te same zasady 'których plików nie wolno dotykać', ten sam dry run, ta sama kopia zapasowa i rollback.
@@ -66,19 +65,15 @@ chown -R www:www .
 :: 4. Po wdrożeniu
 
 ::code bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ::end
 
@@ -100,11 +95,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 Pomyśl o tym, zanim cokolwiek ruszysz:
 
 ::code bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ::end
 
 ::* {b}Migracje mogą nie dać się cofnąć{/b} (dodanie kolumny da się znieść, usunięcie nie). Dlatego destrukcyjne migracje idą w osobnej wersji — najpierw wyślij rundę 'tylko dodawanie, bez usuwania'.

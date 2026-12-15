@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* تعيد دالة المعالجة {b}سلسلة HTML{/b}، ويضعها النواة داخل القالب الخارجي {code}templates/special.php{/code} (العنوان ومسار التنقل Breadcrumb مسؤولية القالب الخارجي).
-::* {code}access{/code} هو {code}public{/code} أو {code}auth{/code} أو {code}admin{/code}. مع {code}auth{/code}، يُعاد توجيه غير المسجّل بـ 302 إلى صفحة تسجيل الدخول مع عنوان الرجوع؛ ومع {code}admin{/code} يُحجب أيضًا غير المشرفين.
+::* {code}access{/code} هو {code}public{/code} أو {code}auth{/code} أو {code}admin{/code}، أو {code}can:bookmarks.manage{/code} (ولعناصر متعددة يُكتب {code}can:a|b{/code}). {code}auth{/code} يعيد 302 إلى صفحة الدخول مع عنوان العودة عند عدم تسجيل الدخول؛ و{code}admin{/code} يمنع غير المسؤولين أيضًا؛ و{code}can:{/code} يتطلب تسجيل الدخول وامتلاك القدرة المقابلة.
 ::* {code}styles{/code} قائمة بعناوين أوراق أنماط إضافية تظهر في <head> الصفحة؛ ملفات الأنماط ترسلها بنفسك عبر مسار أو نقطة تثبيت.
 ::* {code}title{/code} يُكتب كجملة إنجليزية أصلية، ويُمرَّر عبر {code}t(){/code} عند العرض.
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -117,23 +117,24 @@ final class Controller
 طريقتان للكتابة:
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ::end
 
 ::: الوسيط (Middleware)
 
-المعامل الثالث مصفوفة وسيطات (middleware)؛ يوجد اثنان منها:
+المعامل الثالث هو مصفوفة middleware:
 
 ::table
 | الاسم | التأثير |
 | --- | --- |
 | {code}auth{/code} | بدون تسجيل دخول: إعادة توجيه 302 إلى {code}/login{/code} مع عنوان الرجوع |
 | {code}admin{/code} | فوق {code}auth{/code} يتطلب أيضًا أن يكون المشرف، وإلا 403 |
+| {code}can:<القدرة>{/code} | يتطلب أن يملك المستخدم الحالي هذه القدرة، وإلا 403؛ ولعناصر متعددة يُكتب {code}can:a|b{/code}، وتكفي أي واحدة |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 في دوال معالجة POST يجب عليك التحقق من CSRF بنفسك ({code}Csrf::verify(){/code})، وطبقة التوجيه لا تفعل ذلك.
@@ -214,7 +215,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

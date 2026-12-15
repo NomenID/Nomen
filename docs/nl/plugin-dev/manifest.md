@@ -110,7 +110,7 @@ Niet geschikt voor: database-query's, e-mail sturen, logs schrijven. `boot` word
 
 - Het adres is `/special/<slug>`, waarbij de slug de sleutel hier is.
 - `title` wordt als Engelse bronzin geschreven en gaat bij rendering door `t()`.
-- `access` kent alleen `public` en `admin`. `admin` vereist een aangemelde beheerder; anders 302 naar de aanmeldingspagina of 403.
+- `access` kan `public`, `auth`, `admin` of `can:bookmarks.manage` zijn (bij meerdere schrijf je `can:a|b`). `admin` vereist ingelogd en beheerder zijn; `can:` vereist ingelogd zijn en die capaciteit hebben; anders 302 naar de inlogpagina of 403.
 - `handler` geeft een HTML-string terug; de kern plaatst die in de omhulling van de speciale pagina (`templates/special.php`).
 
 Details in [Pagina's en routes](pages-and-routes.nomen).
@@ -131,6 +131,7 @@ Details in [Pagina's en routes](pages-and-routes.nomen).
 ```
 
 - `menu` als string is de menutekst; als `false` blijft de pagina buiten het menu (alleen direct bereikbaar op `/admin/<slug>`).
+- `ability` is de capaciteit die nodig is om de pagina te bekijken en data-endpoints aan te roepen; laat je het weg, dan is alleen `admin.access` vereist. Menu's, pagina-endpoints en controllers worden allemaal daarop geblokkeerd.
 - `group` is de naam van de zijbalkgroep; zonder blijft de pagina plat naast de kernpagina's.
 - Hoe kleiner `order`, hoe eerder het verschijnt.
 
@@ -153,7 +154,7 @@ Details in [Beheerpagina's](admin-pages.nomen).
 Een koppelpunt is een **declaratie van een publiek toegangspunt**, geen route. Zijn functie: de pagina «Koppelpunten van plug-ins» in het beheer toont welk adres het plug-in bezet en de site-eigenaar kan het pad wijzigen; de wijziging wordt teruggeschreven naar `config/plugins/<slug>.json` en het plug-in leest het opnieuw met `Plugins::config()`.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 De echte routes worden nog steeds in `boot` geregistreerd met `Plugins::route()`, waarbij het pad uit `mountUrl()` komt — hardcode het niet.
@@ -231,7 +232,9 @@ Een plug-in kan zijn eigen NomenCode-syntax registreren zonder de kern aan te ra
 - Vaardigheidsnamen gebruiken kleine letters, cijfers en punten; een plug-invoorvoegsel (`bookmarks.`) wordt aanbevolen zodat ze niet botsen met de kern of andere plug-ins.
 - `label` / `description` zijn woordenboeksleutels, die bij rendering door `t()` gaan.
 - `defaults` vult alleen de gaten waar niemand iets heeft bepaald: regels in het beheer en `config/permissions.php` winnen beide van hem. Een plug-in-upgrade die de standaardwaarden wijzigt, zal de keuzes van de site-eigenaar niet stil terugdraaien.
-- Controles kijken nog steeds alleen naar vaardigheden: routemiddleware neemt `['can:bookmarks.manage']`, of in code `Gate::can('bookmarks.manage')`.
+- De beoordeling blijft uitsluitend op capaciteit: schrijf `['can:bookmarks.manage']` in de routemiddleware, of `Gate::can('bookmarks.manage')` in code. Voor een van de capaciteiten gebruik je `Gate::canAny()` / `Gate::userCanAny()` of de middleware `can:a|b`.
+- Voor de eigenaarschapstoets roep je in `boot` `Permissions::register('bookmarks.edit', [...], $checker)` aan, of gebruik je direct `Permissions::owns()`.
+- De filterhook `gate.groups` kan groepen aan een gebruiker toevoegen of verwijderen op basis van externe bronnen; `permissions.changed` wordt geactiveerd nadat regels, rollen, aangepaste groepen en lidmaatschappen zijn gewijzigd, om cache te legen of externe systemen te synchroniseren. Beide gebruik je alleen in server-side plug-incode.
 
 ## settings
 
@@ -268,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Bij het lezen van configuratie / omgevingsvariabelen: voor sleutels waar 0 een legitieme waarde is (zoals een bovengrens voor een schakelaar) **geen `?:`-fallback gebruiken** — in PHP is `"0"` falsy, dus een door de gebruiker ingestelde 0 valt stil terug op de standaardwaarde zonder dat er een fout te zien is. Gebruik `??` voor arrays en een expliciete leegtecontrole voor omgevingsvariabelen:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

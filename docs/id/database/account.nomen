@@ -217,3 +217,18 @@ Aturan penimpaan yang ditulis dari halaman «Izin» di panel admin; lebih diutam
 | `updated_at` | TIMESTAMP | Tidak | CURRENT_TIMESTAMP | Waktu perubahan terakhir |
 
 Indeks: kunci utama `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Grup izin khusus yang dibuat di halaman “Izin” panel admin; grup bawaan masih didefinisikan di `config/permissions.php`.
+
+> Keanggotaan ada di `user_groups`, aturan kemampuan ada di `group_rules`; hanya grup kosong yang dapat dihapus.
+
+| Kolom | Tipe | Dapat null | Default | Deskripsi |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | Tidak | — | Nama grup, unik; huruf kecil, angka, dan tanda hubung |
+| `label` | VARCHAR(191) | Tidak | — | Nama grup yang ditampilkan di panel admin |
+| `created_by` | INT | Tidak | 0 | id akun pembuat |
+| `created_at` | TIMESTAMP | Tidak | CURRENT_TIMESTAMP | Waktu pembuatan |
+
+Indeks: kunci utama `PRIMARY` (name)

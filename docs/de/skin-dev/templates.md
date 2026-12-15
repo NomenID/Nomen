@@ -97,7 +97,7 @@ skins/example/
 ├── templates/
 ├── partials/
 ├── i18n/
-└── assets/          由 /skin-assets/example/ 发出
+└── assets/          wird über /skin-assets/example/ ausgeliefert
 ```
 
 ## Checkliste

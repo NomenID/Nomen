@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | שורת התיאור מתחת לשם הדף; עוברת גם דרך `t()` |
 | `handler` | מחזיר מחרוזת HTML |
 | `menu` | מחרוזת = טקסט תפריט; `false` = לא נכנס לתפריט, נגיש רק ישירות ב-`/admin/<slug>` |
+| `ability` | אופציונלי. היכולת הנדרשת לצפייה בעמוד ולקריאה ל-API של הנתונים (למשל `bookmarks.manage`); אם לא נכתב, נדרשת רק `admin.access`. תפריטים, `/api/admin/plugin/<slug>` והבקרים נחסמים לפיה |
 | `group` | שם קבוצת סרגל הצד; אם לא נכתב, מוצג יחד עם דפי הליבה באותו מישור |
 | `order` | ככל שהמספר קטן יותר כך הדף מוקדם יותר; דפי הליבה משתמשים ב-10–30 |
 
-ה-slug יכול להכיל רק `a-z`, `0-9` ומקפים; אם נכתב שגוי תופיע רשומה בלוג והדף לא יירשם.
+ב-slug מותרים רק `a-z`, `0-9` ומקף; אם נכתב בטעות, תיווסף שורה ביומן והעמוד לא יירשם. נקודות קצה POST של שליחת טפסים, כשאלו רושמות נתיב בעצמן, צריכות גם הן middleware של אותה יכולת, ולא להגן רק על ה-API של העמוד.
 
 ## טאבים
 
@@ -137,12 +140,12 @@
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

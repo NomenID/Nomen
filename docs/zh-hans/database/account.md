@@ -217,3 +217,17 @@ WebAuthn / 生物识别的凭据。公钥存这里，私钥在用户设备上，
 
 索引：主键 `PRIMARY`（grp, ability）
 
+### permission_groups
+
+后台「权限」页新建的自定义权限组；内置组仍在 `config/permissions.php` 里定义。
+
+> 成员归属在 `user_groups`，能力规则在 `group_rules`；空组才能删除。
+
+| 字段 | 类型 | 可空 | 默认 | 说明 |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | 否 | — | 组名，唯一；小写字母、数字和连字符 |
+| `label` | VARCHAR(191) | 否 | — | 后台显示的组名 |
+| `created_by` | INT | 否 | 0 | 创建者账号 id |
+| `created_at` | TIMESTAMP | 否 | CURRENT_TIMESTAMP | 创建时间 |
+
+索引：主键 `PRIMARY`（name）

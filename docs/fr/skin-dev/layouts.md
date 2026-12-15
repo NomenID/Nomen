@@ -133,7 +133,7 @@ Le sélecteur de langue n'apparaît que lorsque le changement de langue est auto
 
 ```php
 <?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
-    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuLinks' => $drawerLinks,
     'menuUser'  => ['name' => ..., 'avatar' => ...],
 ]) ?>
 ```

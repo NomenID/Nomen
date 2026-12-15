@@ -133,7 +133,7 @@ De taalselector verschijnt alleen als het schakelen is toegestaan:
 
 ```php
 <?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
-    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuLinks' => $drawerLinks,
     'menuUser'  => ['name' => ..., 'avatar' => ...],
 ]) ?>
 ```

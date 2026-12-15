@@ -51,13 +51,10 @@ Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
 ```php
 use Nomen\Src\Hooks;
 
-// 按回调摘，不管当时用的什么优先级
 Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
 
-// 只摘某个优先级上的
 Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
 
-// 整个事件清空
 Hooks::removeAll('homepage.sections');
 ```
 
@@ -72,10 +69,8 @@ Hooks::removeAll('homepage.sections');
 ```php
 Hooks::add('pages.rendered', static function (string $html): string {
     if (Hooks::doing('pages.rendered')) {
-        // 自己触发的，别再嵌套一遍
     }
 
-    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
     if (Hooks::did('pages.rendered') > 1) {
         return $html;
     }
@@ -131,7 +126,7 @@ final class Hooks
 public static function notice(string $html): string
 {
     if ($html !== '') {
-        return $html;                       // 别人已经写了，不覆盖
+        return $html;
     }
 
     return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
@@ -197,10 +192,10 @@ public static function tags(array $tags, string $layout): array
 public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
 {
     if ((int)$client['developer_id'] !== 1) {
-        return null;                       // 不是第一方应用，走普通确认流程
+        return null;
     }
 
-    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+    return 'example-quick-login';
 }
 ```
 
@@ -215,7 +210,7 @@ public static function quick(?string $decision, int $userId, array $client, arra
 ```php
 public static function quickSettings(mixed $url, int $userId, array $client): string
 {
-    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+    return '/special/quick-login';
 }
 ```
 
@@ -251,11 +246,11 @@ Scope відповідає лише за «чи можна отримати»; �
 public static function screenLogin(array $screen, array $context): array
 {
     if ($context['method'] !== 'password') {
-        return $screen;                    // 只管密码登录，其它入口放行
+        return $screen;
     }
 
     if (risk_ok($context['ip'])) {
-        return $screen;                    // decision 仍是 allow
+        return $screen;
     }
 
     return [
@@ -288,11 +283,11 @@ public static function screenLogin(array $screen, array $context): array
 public static function screenPasswordChange(array $screen, array $context): array
 {
     if ($context['source'] === 'admin') {
-        return $screen;                    // 管理员重置不走普通用户的密码策略
+        return $screen;
     }
 
     if (!password_is_leaked($context['new_password'])) {
-        return $screen;                    // decision 仍是 allow
+        return $screen;
     }
 
     return [
@@ -310,11 +305,11 @@ public static function screenPasswordChange(array $screen, array $context): arra
 public static function humanCheck(array $check, array $context): array
 {
     if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
-        return ['required' => false, 'verified' => false]; // 不显示验证码
+        return ['required' => false, 'verified' => false];
     }
 
     if ($context['stage'] === 'verify' && pow_passed()) {
-        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+        return ['required' => true, 'verified' => true];
     }
 
     return $check;

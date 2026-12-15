@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* פונקציית הטיפול מחזירה {b}מחרוזת HTML{/b}; הליבה מכניסה אותה למעטפת {code}templates/special.php{/code} (הכותרת ופירורי הלחם מטופלים על ידי המעטפת).
-::* {code}access{/code} הוא {code}public{/code}, {code}auth{/code} או {code}admin{/code}. עם {code}auth{/code}, משתמש לא מחובר מופנה ב-302 אל דף ההתחברות עם כתובת חזרה; {code}admin{/code} חוסם בנוסף גם מי שאינו מנהל.
+::* {code}access{/code} הוא {code}public{/code}, {code}auth{/code}, {code}admin{/code} או {code}can:bookmarks.manage{/code} (לכמה אפשרויות נכתב {code}can:a|b{/code}). {code}auth{/code} מפנה ב-302 לעמוד ההתחברות עם כתובת החזרה כשאין התחברות; {code}admin{/code} חוסם גם מי שאינו מנהל; {code}can:{/code} דורש התחברות והחזקה ביכולת המתאימה.
 ::* {code}styles{/code} הוא רשימת כתובות של גיליונות עיצוב נוספים שיופיעו ב-head של הדף; את קובצי העיצוב יש לשרת בעצמך דרך מסלול או נקודת הרכבה.
 ::* את {code}title{/code} כותבים כנוסח המקורי באנגלית; בזמן הרינדור הוא עובר דרך {code}t(){/code}.
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -117,23 +117,24 @@ final class Controller
 יש שתי דרכי כתיבה:
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ::end
 
 ::: מידלוור
 
-הארגומנט השלישי הוא מערך המידלוור; כיום יש שניים:
+הארגומנט השלישי הוא מערך של middleware:
 
 ::table
 | שם | השפעה |
 | --- | --- |
 | {code}auth{/code} | מפנה ב-302 משתמש לא מחובר אל {code}/login{/code}, עם כתובת חזרה |
 | {code}admin{/code} | בנוסף ל-{code}auth{/code} דורש גם הרשאת מנהל; אחרת 403 |
+| {code}can:<יכולת>{/code} | דורש שלמשתמש הנוכחי תהיה היכולת הזו, אחרת 403; לכמה אפשרויות נכתב {code}can:a|b{/code} ודי שאחת תתקיים |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 בפונקציית טיפול מסוג POST צריך לאמת CSRF בעצמך ({code}Csrf::verify(){/code}); שכבת המסלולים לא עושה את זה.
@@ -214,7 +215,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

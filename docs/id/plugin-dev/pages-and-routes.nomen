@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* Fungsi penangan mengembalikan {b}string HTML{/b}; inti memasukkannya ke dalam kerangka {code}templates/special.php{/code} (judul dan breadcrumb ditangani oleh kerangka).
-::* {code}access{/code} berupa {code}public{/code}, {code}auth{/code}, atau {code}admin{/code}. Dengan {code}auth{/code}, pengguna yang belum masuk akan di-302 ke halaman login dengan alamat kembali; {code}admin{/code} juga memblokir yang bukan administrator.
+::* {code}access{/code} adalah {code}public{/code}, {code}auth{/code}, {code}admin{/code}, atau {code}can:bookmarks.manage{/code} (untuk beberapa, tulis {code}can:a|b{/code}). {code}auth{/code} yang belum login akan 302 ke halaman login dengan alamat kembali; {code}admin{/code} juga menolak non-administrator; {code}can:{/code} mengharuskan sudah login dan memiliki kemampuan terkait.
 ::* {code}styles{/code} adalah daftar alamat stylesheet tambahan yang muncul di head halaman; berkas gaya dikirim sendiri lewat rute atau titik mount.
 ::* {code}title{/code} ditulis apa adanya dalam kalimat asli bahasa Inggris; saat dirender melewati {code}t(){/code}.
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -117,23 +117,24 @@ Nama harus persis sama dengan yang ada di dalam {code}{}{/code}. Menulis {code}$
 Ada dua cara penulisan:
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ::end
 
 ::: Middleware
 
-Argumen ketiga adalah larik middleware; saat ini ada dua:
+Parameter ketiga adalah array middleware:
 
 ::table
 | Nama | Efek |
 | --- | --- |
 | {code}auth{/code} | Mengarahkan pengguna yang belum masuk ke {code}/login{/code} dengan 302, beserta alamat kembali |
 | {code}admin{/code} | Di atas {code}auth{/code}, juga mewajibkan administrator; jika tidak, 403 |
+| {code}can:<kemampuan>{/code} | Mengharuskan pengguna saat ini memiliki kemampuan tersebut, jika tidak 403; untuk beberapa tulis {code}can:a|b{/code}, cukup salah satu lolos |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 Di dalam fungsi penangan POST, Anda harus memverifikasi CSRF sendiri ({code}Csrf::verify(){/code}); lapisan rute tidak melakukan hal ini.
@@ -214,7 +215,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

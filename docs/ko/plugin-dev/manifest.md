@@ -110,7 +110,7 @@
 
 - 주소는 `/special/<slug>`이며, slug가 여기서의 키입니다.
 - `title`은 영어 원문으로 작성하고 렌더링 시 `t()`를 거칩니다.
-- `access`는 `public`과 `admin` 두 가지뿐입니다. `admin`은 로그인한 관리자를 요구하며, 그렇지 않으면 로그인 페이지로 302 또는 403입니다.
+- `access`는 `public`, `auth`, `admin`, 또는 `can:bookmarks.manage`일 수 있습니다(여러 개면 `can:a|b`). `admin`은 로그인한 관리자여야 하고, `can:`는 로그인했으며 해당 능력을 보유해야 합니다. 그렇지 않으면 로그인 페이지로 302 또는 403.
 - `handler`는 HTML 문자열을 반환하고, 코어가 이를 특별 페이지 셸(`templates/special.php`)에 넣습니다.
 
 자세한 내용은 [페이지와 라우트](pages-and-routes.nomen) 참조.
@@ -131,6 +131,7 @@
 ```
 
 - `menu`에 문자열을 쓰면 메뉴 문구가 되고, `false`를 쓰면 메뉴에 들어가지 않습니다(`/admin/<slug>`로 직접 접근만 가능).
+- `ability`는 페이지 조회와 데이터 엔드포인트 호출에 필요한 능력입니다. 쓰지 않으면 `admin.access`만 요구합니다. 메뉴, 페이지 엔드포인트, 컨트롤러 모두 이 값으로 막힙니다.
 - `group`은 사이드바 그룹 이름입니다. 작성하지 않으면 코어 페이지와 함께 평평하게 늘어섭니다.
 - `order`가 작을수록 앞에 표시됩니다.
 
@@ -153,7 +154,7 @@
 마운트 지점은 **공개 진입점의 선언**이지 라우트가 아닙니다. 하는 일: 관리자 페이지의 «플러그인 마운트 지점» 페이지에서 플러그인이 어떤 주소를 차지하는지 확인할 수 있고 사이트 소유자가 경로를 바꿀 수 있습니다. 변경 후 `config/plugins/<slug>.json`에 다시 쓰이며, 플러그인은 `Plugins::config()`로 다시 읽습니다.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 실제 라우트는 여전히 `boot`에서 `Plugins::route()`로 등록하고, 경로는 `mountUrl()`에서 가져옵니다. 하드코딩하지 마세요.
@@ -231,7 +232,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - 능력 이름은 소문자, 숫자, 점을 사용합니다. 코어나 다른 플러그인과 충돌하지 않도록 플러그인 접두사(`bookmarks.`)를 붙이는 것을 권장합니다.
 - `label` / `description`은 사전 키이며, 렌더링 시 `t()`를 거칩니다.
 - `defaults`는 "아무도 규정하지 않은" 빈자리만 채웁니다. 관리자 페이지에서 작성한 규칙과 `config/permissions.php`가 모두 이를 덮어씁니다. 플러그인 업그레이드로 기본값이 바뀌어도 사이트 소유자가 바꾼 내용이 조용히 되돌려지지 않습니다.
-- 판정은 여전히 능력만 봅니다. 라우트 미들웨어에는 `['can:bookmarks.manage']`를, 코드에서는 `Gate::can('bookmarks.manage')`를 씁니다.
+- 판별은 여전히 능력만으로 합니다. 라우트 미들웨어에 `['can:bookmarks.manage']`를 쓰거나 코드에서 `Gate::can('bookmarks.manage')`를 씁니다. 어떤 능력이든은 `Gate::canAny()` / `Gate::userCanAny()` 또는 미들웨어 `can:a|b`를 씁니다.
+- 소유권 판별은 `boot`에서 `Permissions::register('bookmarks.edit', [...], $checker)`를 호출하거나 `Permissions::owns()`를 바로 사용합니다.
+- 필터 훅 `gate.groups`는 외부 소스에 따라 사용자의 그룹을 추가/제거할 수 있습니다. `permissions.changed`는 규칙, 역할, 사용자 지정 그룹, 멤버십 소속이 변경된 뒤 발생하며 캐시 정리나 외부 시스템 동기화에 사용합니다. 둘 다 서버 측 플러그인 코드에서만 씁니다.
 
 ## settings
 
@@ -268,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 설정 / 환경 변수를 읽을 때, 0이 유효한 값인 키(스위치 상한 등)에서는 **`?:`로 폴백하지 마세요**. PHP에서 `"0"`은 falsy이므로, 사용자가 설정한 0이 조용히 기본값으로 돌아가고 오류도 보이지 않습니다. 배열 읽기에는 `??`를, 환경 변수에는 명시적 빈 값 검사를 사용합니다:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

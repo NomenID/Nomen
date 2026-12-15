@@ -17,8 +17,8 @@
 `Response::error()` が対応するコード：`400` `403` `404` `405` `429` `500` `503`。プラグインから直接呼べばいい：
 
 ```php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ```
 
 **権限外は一律 404、403 にしない**：403 は「このレコードは存在する」と認めたことになり、探りに使われる恐れがある。
@@ -41,7 +41,7 @@ Response::error(403, 'You cannot edit this page.');    // 明确拒绝
 **本番では絶対に有効にしない。** ファイルパスや内部構造が露呈する。ローカルでのデバッグには便利なので、納品前に一度確認する：
 
 ```bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ```
 
 ## ログ

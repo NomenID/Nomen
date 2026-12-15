@@ -3,7 +3,7 @@
 Plugin là một thư mục `plugins/<slug>/` cộng với một tệp `plugin.json`. Cài plugin không sửa mã lõi: đưa thư mục vào `plugins/` và ghi tên vào `enabled` trong `config/plugins.php`.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## Ba trạng thái

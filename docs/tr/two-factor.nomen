@@ -69,7 +69,6 @@ Hesap başına yalnızca bir kayıt tutulur. Gizli anahtar {code}user_totp_secre
 :: Kurtarma kodları
 
 ::code bash
-# 生成（需要密码确认）
 curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
 ::end
 

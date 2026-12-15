@@ -3,7 +3,7 @@
 Đặt thư mục plugin vào `plugins/` chỉ có nghĩa là "đã cài". Khi nào chạy logic cài đặt và khi nào dọn cấu hình do bốn lệnh dưới đây quyết định:
 
 ```bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

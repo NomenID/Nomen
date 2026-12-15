@@ -35,8 +35,8 @@
 ## इंडेक्स बनाना
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` को इंडेक्स बनाने की आवश्यकता नहीं है। `--fresh` में एक विंडो है (पहले साफ़ करें, फिर भरें); बड़ी साइटें शून्य व्यवधान कैसे पाती हैं, देखें [खोज बैकएंड](integrate/search-backends.nomen)।

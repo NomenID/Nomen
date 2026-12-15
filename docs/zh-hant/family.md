@@ -16,8 +16,8 @@
 ## 資料
 
 ```
-family_groups    家庭组（有 unid）
-family_members   成员：谁是谁的监护人、邀请状态、关系是否已解除
+family_groups    家庭組（有 unid）
+family_members   成員：誰是誰的監護人、邀請狀態、關係是否已解除
 ```
 
 一個未成年帳號屬於一個家庭群組；一個監護人可以在多個群組中。**解除關係不是刪除資料列**，而是標記時間，留下稽核痕跡。
@@ -55,7 +55,7 @@ family_members   成员：谁是谁的监护人、邀请状态、关系是否已
 use Nomen\Src\FamilyHelper;
 
 if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
-    // 允许监护人看孩子的某些数据
+    // 允許監護人看孩子的某些數據
 }
 ```
 

@@ -20,8 +20,8 @@
 {code}Response::error(){/code} が対応するコード：{code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}。プラグインから直接呼べばいい：
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}権限外は一律 404、403 にしない{/b}：403 は「このレコードは存在する」と認めたことになり、探りに使われる恐れがある。
@@ -44,7 +44,7 @@ Response::error(403, 'You cannot edit this page.');    // 明确拒绝
 {b}本番では絶対に有効にしない。{/b} ファイルパスや内部構造が露呈する。ローカルでのデバッグには便利なので、納品前に一度確認する：
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: ログ

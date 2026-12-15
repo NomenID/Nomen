@@ -39,8 +39,8 @@ Bağlama noktası varsayılan olarak `/search`'tir; yönetim panelindeki «Uç n
 ## Komutlar
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 Motor `db` iken bu komut hiçbir şey yapmaz (veritabanının dizin oluşturması gerekmez).

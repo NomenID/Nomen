@@ -3,7 +3,7 @@
 Een plugin is een map `plugins/<slug>/` plus een `plugin.json`. Een plugin installeren wijzigt geen kerncode: de map wordt in `plugins/` geplaatst, en de naam wordt in `enabled` van `config/plugins.php` geschreven.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## Drie statussen

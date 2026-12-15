@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* हैंडलर फ़ंक्शन {b}HTML स्ट्रिंग{/b} लौटाता है; कोर उसे {code}templates/special.php{/code} शेल के अंदर रखता है (शीर्षक और ब्रेडक्रंब का ज़िम्मा शेल का है)।
-::* {code}access{/code} या तो {code}public{/code}, {code}auth{/code} या {code}admin{/code} होता है। {code}auth{/code} होने पर, बिना लॉगिन वाला उपयोगकर्ता वापसी पते के साथ लॉगिन पेज पर 302 हो जाता है; {code}admin{/code} होने पर गैर-प्रशासकों को भी रोकता है।
+::* {code}access{/code} {code}public{/code}, {code}auth{/code}, {code}admin{/code}, या {code}can:bookmarks.manage{/code} है (कई में से कोई हो तो {code}can:a|b{/code})। {code}auth{/code} में लॉग इन न होने पर लॉगिन पृष्ठ पर 302 और वापसी पता साथ जाता है; {code}admin{/code} गैर-एडमिनिस्ट्रेटर को भी रोकता है; {code}can:{/code} के लिए लॉग इन और संबंधित क्षमता चाहिए।
 ::* {code}styles{/code} अतिरिक्त स्टाइलशीट पतों की सूची है जो पेज के head में आती हैं; स्टाइल फ़ाइलें आप खुद रूट या माउंट पॉइंट से भेजते हैं।
 ::* {code}title{/code} अंग्रेज़ी के मूल वाक्य के रूप में लिखा जाता है; रेंडर होते समय {code}t(){/code} से गुज़रता है।
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -117,23 +117,24 @@ final class Controller
 लिखने के दो तरीके हैं:
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ::end
 
 ::: मिडलवेयर
 
-तीसरा आर्गुमेंट मिडलवेयर की सूची (array) है; अभी दो हैं:
+तीसरा पैरामीटर मिडलवेयर ऐरे है:
 
 ::table
 | नाम | प्रभाव |
 | --- | --- |
 | {code}auth{/code} | बिना लॉगिन वाले उपयोगकर्ता को वापसी पते के साथ {code}/login{/code} पर 302 करता है |
 | {code}admin{/code} | {code}auth{/code} के ऊपर प्रशासक होना भी ज़रूरी करता है; नहीं तो 403 |
+| {code}can:<क्षमता>{/code} | वर्तमान उपयोगकर्ता के पास यह क्षमता होनी चाहिए, नहीं तो 403; कई हों तो {code}can:a|b{/code} लिखें, कोई भी एक पास होना पर्याप्त है |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 POST हैंडलर फ़ंक्शन में CSRF की जाँच आपको खुद करनी होती है ({code}Csrf::verify(){/code}); रूट लेयर यह काम नहीं करती।
@@ -214,7 +215,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

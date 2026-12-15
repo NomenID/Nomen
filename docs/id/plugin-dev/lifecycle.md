@@ -3,7 +3,7 @@
 Menaruh direktori plugin di `plugins/` hanya berarti «terpasang». Kapan logika pemasangan dijalankan dan kapan konfigurasi dibersihkan ditentukan oleh empat perintah berikut:
 
 ```bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

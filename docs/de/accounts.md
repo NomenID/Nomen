@@ -5,7 +5,7 @@ Vom Registrieren bis zum Löschen durchläuft ein Konto alle Einstiegspunkte und
 ## Registrierungsablauf
 
 ```
-填表 → 存 pending_registrations → 发激活邮件 → 点链接 → 建 users 行 → 自动登录
+Formular ausfüllen → in pending_registrations speichern → Aktivierungs-E-Mail senden → Link anklicken → users-Zeile anlegen → automatisch anmelden
 ```
 
 - Das Formular wird zuerst durch die E-Mail-Richtlinie (`config/email-policy.php`) geprüft; gesperrte Domains und gesperrte TLDs werden direkt abgelehnt.

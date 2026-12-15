@@ -6,9 +6,9 @@ Lõi (core) có 25 ngôn ngữ ({code}locales/*.json{/code}), còn các mục t�
 :: Viết trong mã như thế nào
 
 ::code php
-echo t('Bookmarks');                                   // 简单一句
-echo t('Saved by {:name}', ['name' => $username]);      // 带参数
-echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+echo t('Bookmarks');
+echo t('Saved by {:name}', ['name' => $username]);
+echo t('Welcome to {:sitename}', []);
 ::end
 
 Trong template:
@@ -70,10 +70,7 @@ Ngôn ngữ chưa dịch có thể tạm điền tiếng Anh, nhưng không đư
 Quy trình tối thiểu để thêm một chuỗi văn bản mới:
 
 ::code bash
-# 1. 代码里写 t('English sentence.')
-# 2. 生成/补齐词典（只新增，不动已有）
 php docs-internal/i18n/extract.php
-# 3. 验收
 php docs-internal/i18n/extract.php --check
 ::end
 
@@ -96,9 +93,9 @@ php docs-internal/i18n/extract.php --check
 {code}extract.php{/code} chỉ nhận {b}đối số literal{/b}:
 
 ::code php
-t('Bookmarks');                 // 收得到
-t($label);                      // 收不到
-tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+t('Bookmarks');
+t($label);
+tIn('zh-hans', $x ?? $y);
 ::end
 
 Vậy nên đừng ghép văn bản bằng biến, hãy viết thẳng literal. Với giao diện bảng điều khiển cố định tiếng Trung, khi dùng {code}tIn('zh-hans', ...){/code}, hãy giữ tham số thứ hai là biến thuần.

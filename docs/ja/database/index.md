@@ -15,6 +15,7 @@
 | アカウントと身元 | [user_temp_keys](account.md) | 一時キー。パスワード入力が不便な場面向けの使い捨て資格情報で、期限切れで無効になります。 |
 | アカウントと身元 | [user_groups](account.md) | ユーザーと権限グループの所属。1 人のユーザーは同時に複数のグループに入れ、権限は和集合になります。暗黙のグループ（`*` / `user`）はここに書き込まれません。 |
 | アカウントと身元 | [group_rules](account.md) | 管理画面の「権限」ページで書き込む上書きルールで、`config/permissions.php` の既定値より優先されます。1 行削除すると設定に戻ります。 |
+| アカウントと身元 | [permission_groups](account.md) | 管理画面の「権限」ページで新規作成したカスタム権限グループ。組み込みグループは引き続き `config/permissions.php` で定義します。 |
 | OAuth とオープンプラットフォーム | [oauth_clients](oauth.md) | OAuth アプリ。`client_id` / `client_secret`、コールバックのホワイトリスト、許可された scope、所属開発者がすべてこのテーブルにあります。 |
 | OAuth とオープンプラットフォーム | [oauth_authorization_codes](oauth.md) | 使い捨ての認可コード。有効期限は 10 分で、トークンとの交換時にすぐ無効になります。1 つのコードは 1 回しか交換できません。 |
 | OAuth とオープンプラットフォーム | [oauth_access_tokens](oauth.md) | 発行済みのアクセス トークン。テーブルにはハッシュしかなく、平文は発行時に一度だけアプリへ返されます。 |

@@ -18,8 +18,8 @@
 管理画面 →「コンテンツ」→ 新規作成、またはディレクトリをインポート:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - ページは Markdown でも NomenCode でも書け、Pages が本文から形式を判断します。`@nomencode` だけの行は宣言として扱われ、ページ全体を NomenCode でレンダリングします。宣言がなければ、最初に現れた特徴で決まります。Markdown の `#` 見出し・リスト・リンク、NomenCode の `::` 見出し・インラインタグのどちらが先でもそちらを使い、どちらもなければ Markdown です。見出しと右側の目次は従来どおり生成されます。

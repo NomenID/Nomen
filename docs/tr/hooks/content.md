@@ -12,6 +12,7 @@
 | `api.request` | filter | params | `/nomen-api` parametreleri (`$_GET` + `$_POST`) birleştirilip tür filtrelemesi yapıldıktan sonra, format / action doğrulamasından önce; parametreler değiştirilebilir veya action'a göre dallara ayrılabilir |
 | `api.response` | filter | data | `/nomen-api` normal yanıtı JSON olarak kodlanmadan önce; hata yanıtları (`api.error`) buradan geçmez |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` siteinfo'su derlendikten sonra |
+| `app.shell.props` | filter | props, userId, page | Uygulama alanı SPA kabuğu tam props kümesini (viewer / brand / footerHtml / csrf / locales / page) oluşturduktan sonra; `/api/app/*` ve ilk yükleme bunu paylaşır; `page`, geçerli sayfanın page / data dizisidir. null olmayan dönüş, tüm props'u değiştirir |
 | `asset.base_url` | filter | base, kind, config | `Assets::url()` bir varlık türü için temeli belirlerken; `base`, `config/assets.php` ve `asset.kinds` üzerinden hesaplanan önektir (boş dize = siteye göreli yol), `config` yüklenen yapılandırma dizisidir. Temeli geçersiz kılmak için null olmayan bir değer döndürün |
 | `asset.deleted` | run | kind, file, context | yerel bir eski dosya gerçekten silindikten sonra; şu anda avatar değişikliğinde tetiklenir, `context` user_id içerir |
 | `asset.kinds` | filter | kinds | yüklenen varlık türleri tablosu okunurken; `kinds` tür => sitenin varsayılan öneki eşlemesidir (varsayılan avatars / develops / recovery); eklentiler tür ekleyebilir veya önekini değiştirebilir |
@@ -32,7 +33,10 @@
 | `bot.resources` | filter | items, audience, user, meta | Anahtar düzenleme sayfası bir platformun kaynak listesini derlerken; dizi döndürülürse (boş olabilir) eklenti devralır, yalnızca null döndürülürse site yapılandırmasındaki provider kullanılır |
 | `bot.scopes` | filter | audiences | BotKey'in audience / scope kataloğu derlendikten sonra; eklenti ekosistem sitelerinin scope'larını ekleyebilir veya label / risk değiştirebilir |
 | `bot.verify` | filter | result, key, client | Kaynak sitesinin BotKey doğrulama yanıtı derlenip döndürülmeden önce; eklenti kararı değiştirebilir (IP aralığı, risk seviyesi) |
+| `brand.data` | filter | data | `Brand::all()` ilk kez `config/brand.php` dosyasını yükledikten sonra; `data` tam marka yapılandırma dizisidir, dizi döndürmek değiştirir; yalnızca bir kez süzülür ve önbelleğe alınır |
+| `error.page` | filter | html, code, message, id | Bağımsız hata sayfası HTML'i oluşturduktan sonra ve çıktıdan önce (`ErrorPage::show()` / yakalanmamış istisna / ölümcül hata); `id` yalnızca hata ayıklama dışı modda 5xx için bulunur. Bir dize döndürmek sayfanın tüm HTML'ini değiştirir |
 | `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()` grup kararını hesapladıktan sonra; eklenti kararı değiştirebilir (IP aralığına veya site bayrağına göre), sonucu ezen bir boolean döndürür |
+| `gate.groups` | filter | groups, userId | `Gate::userGroups()` grupları veritabanından okuduktan sonra ve izinleri değerlendirmeden önce; `groups` grup adları listesidir (anonim yalnızca `*` taşır); eklentiler harici kaynaklara göre grup ekleyebilir/çıkarabilir (kurumsal SSO eşlemesi, IP aralığı kimliği vb.); bir dizi döndürmek değiştirir; geçersiz grup adları yok sayılır |
 | `http.headers` | filter | headers, kind | Yanıt gönderilmeden önce; `kind` `view` / `json` / `redirect` değerindedir. `ad => değer` dizisi döndürür, değer yine dizi ise aynı adla birden çok başlık gönderilir. Yalnızca başlık ekleyin, durum kodunu değiştirmeyin |
 | `login.methods` | filter | methods | Giriş sayfası giriş yöntemlerini derlerken; eklenti kendi giriş yöntemini kaydetmek için giriş döndürür (id / label hazır etiket metni / url giriş noktası / logo isteğe bağlı / by eklentinin görünen adı), giriş sayfası bunu ayrı bir seçenek olarak oluşturur ve varsayılan yöntem olarak ayarlanabilir |
 | `nomencode.cache.key` | filter | key, text, context | NomenCode ayrıştırılmadan önce; özel önbellek anahtarı döndürür, varsayılan olarak direktif tablosu ve içerik karmasından üretilir |
@@ -53,6 +57,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | Pages eklentisi veritabanına yazmadan önce, alanlar değiştirilebilir |
 | `pages.content.deleted` | run | pageId, page, userId | Pages eklentisi silmeden önce |
 | `pages.content.saved` | run | pageId, data, isNew, userId | Pages eklentisi kaydettikten sonra |
+| `permissions.changed` | run | event, context | İzin kuralları / rol uygulaması / özel gruplar / kullanıcı grubu üyeliği değişiklikleri veritabanına yazıldıktan sonra; `event` `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups` değerlerinden biridir ve `context` ilgili group, ability, allowed, label, user_id, actor_id gibi alanları taşır; eklentiler buna göre önbelleği temizleyebilir veya harici sistemlerle eşitleyebilir |
 | `plugin.disabled` | run | slug, manifest | Eklenti devre dışı bırakma tamamlanıp enabled listesi geri yazıldıktan sonra; veriler ve ayarlar hâlâ yerinde |
 | `plugin.enabled` | run | slug, manifest, firstTime | Eklenti etkinleştirme tamamlanıp enabled listesi geri yazıldıktan sonra; `firstTime` ilk kurulum olup olmadığını belirtir |
 | `plugin.installed` | run | slug, manifest | Eklenti ilk kez etkinleştirilip install callback'i çalıştıktan sonra (`plugins enable`; her istekte değil) |
@@ -62,7 +67,9 @@
 | `recovery.review.pre` | filter | screen, context | Yönetici kurtarma talebini incelerken (onaylama / reddetme / bağlantıyı yeniden gönderme) işlem yapılmadan önce; `context` action (`approve` / `reject` / `resend`), request, user, admin_id, admin_username, note, ip, user_agent içerir |
 | `recovery.submit.pre` | filter | screen, context | Kurtarma itirazı veritabanına yazılıp bildirim gönderilmeden önce; `context` user_id, username, account_email, contact_email, description, birth_match / gender_match, attachments, ip, user_agent içerir. block, itiraz sayfasına geri döner ve doldurulan içerik korunur |
 | `response.html` | filter | html, layout | Sayfa düzeni oluşturulup `Url::filterHtml` çalıştıktan sonra, çıktıdan önce; analiz betiği enjekte etmek, sitedeki bağlantıları değiştirmek gibi tüm sayfa işlemleri için uygundur |
+| `response.json` | filter | data, status, context | `Response::json()` kodlamadan ve çıktı vermeden önce; Response üzerinden geçen tüm JSON API'leri (/api/app/*, yönetim API'leri, yükleme yanıtları, doğrulama kodları dâhil) buradan geçer. `context` method / path / ajax içerir; null olmayan dönüş yanıt verisini değiştirir; durum kodu burada değiştirilmez |
 | `response.minify` | filter | enabled, layout | Sayfa HTML'i gönderilmeden önce; false döndürmek etiketler arasındaki boşluk ve girinti sıkıştırmasını atlar, `pre` / `textarea` / `script` / `style` içindeki içerik etkilenmez |
+| `response.redirect` | filter | url, status, context | `Response::redirect()` Location başlığını göndermeden önce; `url` zaten `Url::to()` işleminden geçmiştir ve `context` method / path / ajax içerir. Boş olmayan bir dize döndürmek son yönlendirme adresini değiştirir |
 | `robots.txt` | filter | body | `/robots.txt` gönderilmeden önce; tam içerik döndürür |
 | `schedule.budget` | filter | budget | `schedule run` başlarken; bu heartbeat'ın kullanabileceği saniye sayısını döndürür, alt sınır 5 saniye |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | `Schedule::soon()` görevi kuyruk tablosuna yazdıktan sonra; `rowId` kuyruk satırı id'sidir |
@@ -72,10 +79,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | Normal veya kuyruk görevi çalıştıktan sonra; `status` `ok` / `skipped` / `error` değerindedir |
 | `schedule.task.before` | run | id, source, payload | Normal veya kuyruk görevi çalıştırılmadan önce; `source` `task` / `queue` değerindedir, false döndürmek bu görevi atlar |
 | `schedule.tasks` | filter | tasks | Zamanlanmış görev listesi derlenirken (`schedule run`, paneldeki ayarlar sayfası); eklentinin kendi görevlerini kaydetmek için girişler döndürür, id `slug.name` olarak kullanılır, aralık `every` (saniye) veya `daily_at` (HH:MM) olarak yazılır, `run` bir callback'tir |
+| `site.settings.get` | filter | value, key, default | `Settings::get()` tek bir site ayarını okurken; `value` veritabanı değeri veya varsayılandır, `key` ayar adıdır, `default` iletilen varsayılan değerdir; null olmayan dönüş sonucu değiştirir |
 | `sitemap.xml` | filter | xml | `/sitemap.xml` gönderilmeden önce; tam XML döndürür |
 | `sudo.commands` | filter | commands, actorId | sudo terminal komut tablosu derlenirken (paneldeki terminal, `php bin/nomen sudo`); kendi komutlarını eklemek için 「komut adı => giriş」 döndürür, girişin `run`'ı `(Commander $shell, array $args, array $flags)` şeklindedir, `actorId` geçerli hesaptır |
 | `update.completed` | run | from, to, info | Otomatik güncelleme başarılı olduktan sonraki ilk normal site isteği (eklentiler yeni kodla başlatılmıştır); güncelleme süreci içinde tetiklenmez, bir güncellemede yalnızca bir kez tetiklenir |
 | `update.preflight` | filter | reason, offer, current | Otomatik güncelleme paketi indirip doğruladıktan ve dosyaların üzerine yazmadan önce; boş olmayan bir dize döndürmek bu güncellemeyi durdurur (bu noktada eklenti hâlâ eski koddadır, dosyalar ve veritabanı eksiksizdir, durdurmak güvenlidir) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | Yükleme doğrulaması gerçek MIME'ı denetlemeden önce (avatar kind=avatars, uygulama / giriş simgeleri kind=develops, kurtarma ekleri kind=recovery); izin verilen MIME dizisini döndürün; boş dizi veya dizi olmayan değer varsayılanı kullanır |
+| `upload.max_bytes` | filter | bytes, kind, context | Yüklenen dosya boyutu üst sınırı denetlenmeden önce; `bytes` varsayılan / yapılandırılmış üst sınırdır (avatar ve simgeler 2MB, kurtarma ekleri `config/recovery.php` dosyasını okur); geçersiz kılmak için pozitif bir tamsayı döndürün; 0 veya sayı olmayan değer varsayılanı kullanır |
+| `view.data` | filter | data, template, layout | `Response::view()` şablonu işlemeden önce; `data` şablon değişkenleri dizisidir, eklenebilir/silinip değiştirilebilir; dönen değer dizi değilse özgün verilerle işlenir |
 
 ## Tetiklenme Noktaları
 
@@ -110,6 +121,14 @@
 - Zamanlama: `/nomen-api` siteinfo'su derlendikten sonra
 - Tetiklenme noktaları:
   - `src/Api/Core.php` (filter)
+
+### app.shell.props
+
+- Tür: filter
+- Parametreler: props, userId, page
+- Zamanlama: Uygulama alanı SPA kabuğu tam props kümesini (viewer / brand / footerHtml / csrf / locales / page) oluşturduktan sonra; `/api/app/*` ve ilk yükleme bunu paylaşır; `page`, geçerli sayfanın page / data dizisidir. null olmayan dönüş, tüm props'u değiştirir
+- Tetiklenme noktaları:
+  - `src/AppData.php` (filter)
 
 ### asset.base_url
 
@@ -271,11 +290,35 @@
 - Tetiklenme noktaları:
   - `controllers/BotApiController.php` (filter)
 
+### brand.data
+
+- Tür: filter
+- Parametreler: data
+- Zamanlama: `Brand::all()` ilk kez `config/brand.php` dosyasını yükledikten sonra; `data` tam marka yapılandırma dizisidir, dizi döndürmek değiştirir; yalnızca bir kez süzülür ve önbelleğe alınır
+- Tetiklenme noktaları:
+  - `src/Brand.php` (filter)
+
+### error.page
+
+- Tür: filter
+- Parametreler: html, code, message, id
+- Zamanlama: Bağımsız hata sayfası HTML'i oluşturduktan sonra ve çıktıdan önce (`ErrorPage::show()` / yakalanmamış istisna / ölümcül hata); `id` yalnızca hata ayıklama dışı modda 5xx için bulunur. Bir dize döndürmek sayfanın tüm HTML'ini değiştirir
+- Tetiklenme noktaları:
+  - `src/ErrorPage.php` (filter)
+
 ### gate.check
 
 - Tür: filter
 - Parametreler: allowed, ability, userId, context
 - Zamanlama: `Gate::userCan()` grup kararını hesapladıktan sonra; eklenti kararı değiştirebilir (IP aralığına veya site bayrağına göre), sonucu ezen bir boolean döndürür
+- Tetiklenme noktaları:
+  - `src/Gate.php` (filter)
+
+### gate.groups
+
+- Tür: filter
+- Parametreler: groups, userId
+- Zamanlama: `Gate::userGroups()` grupları veritabanından okuduktan sonra ve izinleri değerlendirmeden önce; `groups` grup adları listesidir (anonim yalnızca `*` taşır); eklentiler harici kaynaklara göre grup ekleyebilir/çıkarabilir (kurumsal SSO eşlemesi, IP aralığı kimliği vb.); bir dizi döndürmek değiştirir; geçersiz grup adları yok sayılır
 - Tetiklenme noktaları:
   - `src/Gate.php` (filter)
 
@@ -436,6 +479,14 @@
 - Zamanlama: Pages eklentisi kaydettikten sonra
 - Tetiklenme noktaları: Pages eklentisi tarafında tetiklenir; kaynak kendi deposundadır
 
+### permissions.changed
+
+- Tür: run
+- Parametreler: event, context
+- Zamanlama: İzin kuralları / rol uygulaması / özel gruplar / kullanıcı grubu üyeliği değişiklikleri veritabanına yazıldıktan sonra; `event` `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups` değerlerinden biridir ve `context` ilgili group, ability, allowed, label, user_id, actor_id gibi alanları taşır; eklentiler buna göre önbelleği temizleyebilir veya harici sistemlerle eşitleyebilir
+- Tetiklenme noktaları:
+  - `src/Permissions.php` (run, 8 nokta)
+
 ### plugin.disabled
 
 - Tür: run
@@ -508,11 +559,27 @@
 - Tetiklenme noktaları:
   - `src/Response.php` (filter)
 
+### response.json
+
+- Tür: filter
+- Parametreler: data, status, context
+- Zamanlama: `Response::json()` kodlamadan ve çıktı vermeden önce; Response üzerinden geçen tüm JSON API'leri (/api/app/*, yönetim API'leri, yükleme yanıtları, doğrulama kodları dâhil) buradan geçer. `context` method / path / ajax içerir; null olmayan dönüş yanıt verisini değiştirir; durum kodu burada değiştirilmez
+- Tetiklenme noktaları:
+  - `src/Response.php` (filter)
+
 ### response.minify
 
 - Tür: filter
 - Parametreler: enabled, layout
 - Zamanlama: Sayfa HTML'i gönderilmeden önce; false döndürmek etiketler arasındaki boşluk ve girinti sıkıştırmasını atlar, `pre` / `textarea` / `script` / `style` içindeki içerik etkilenmez
+- Tetiklenme noktaları:
+  - `src/Response.php` (filter)
+
+### response.redirect
+
+- Tür: filter
+- Parametreler: url, status, context
+- Zamanlama: `Response::redirect()` Location başlığını göndermeden önce; `url` zaten `Url::to()` işleminden geçmiştir ve `context` method / path / ajax içerir. Boş olmayan bir dize döndürmek son yönlendirme adresini değiştirir
 - Tetiklenme noktaları:
   - `src/Response.php` (filter)
 
@@ -588,6 +655,14 @@
 - Tetiklenme noktaları:
   - `src/Schedule.php` (filter)
 
+### site.settings.get
+
+- Tür: filter
+- Parametreler: value, key, default
+- Zamanlama: `Settings::get()` tek bir site ayarını okurken; `value` veritabanı değeri veya varsayılandır, `key` ayar adıdır, `default` iletilen varsayılan değerdir; null olmayan dönüş sonucu değiştirir
+- Tetiklenme noktaları:
+  - `src/Settings.php` (filter)
+
 ### sitemap.xml
 
 - Tür: filter
@@ -619,3 +694,31 @@
 - Zamanlama: Otomatik güncelleme paketi indirip doğruladıktan ve dosyaların üzerine yazmadan önce; boş olmayan bir dize döndürmek bu güncellemeyi durdurur (bu noktada eklenti hâlâ eski koddadır, dosyalar ve veritabanı eksiksizdir, durdurmak güvenlidir)
 - Tetiklenme noktaları:
   - `src/AutoUpdate.php` (filter)
+
+### upload.allowed_mimes
+
+- Tür: filter
+- Parametreler: mimes, kind, context
+- Zamanlama: Yükleme doğrulaması gerçek MIME'ı denetlemeden önce (avatar kind=avatars, uygulama / giriş simgeleri kind=develops, kurtarma ekleri kind=recovery); izin verilen MIME dizisini döndürün; boş dizi veya dizi olmayan değer varsayılanı kullanır
+- Tetiklenme noktaları:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### upload.max_bytes
+
+- Tür: filter
+- Parametreler: bytes, kind, context
+- Zamanlama: Yüklenen dosya boyutu üst sınırı denetlenmeden önce; `bytes` varsayılan / yapılandırılmış üst sınırdır (avatar ve simgeler 2MB, kurtarma ekleri `config/recovery.php` dosyasını okur); geçersiz kılmak için pozitif bir tamsayı döndürün; 0 veya sayı olmayan değer varsayılanı kullanır
+- Tetiklenme noktaları:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### view.data
+
+- Tür: filter
+- Parametreler: data, template, layout
+- Zamanlama: `Response::view()` şablonu işlemeden önce; `data` şablon değişkenleri dizisidir, eklenebilir/silinip değiştirilebilir; dönen değer dizi değilse özgün verilerle işlenir
+- Tetiklenme noktaları:
+  - `src/Response.php` (filter)

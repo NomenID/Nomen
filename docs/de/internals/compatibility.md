@@ -13,16 +13,16 @@ Ob es eine neue Version gibt, zeigt die Release-Quelle: Die offizielle Site stel
 Am sichersten ist es, das Programm selbst installieren zu lassen — es kennt die privaten Dateien der Site, sichert selbst und führt selbst die Migrationen aus:
 
 ```bash
-# 1. 备份（库 + 文件），备份别放 web root
-mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
-tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
+# 1. Sichern (Datenbank + Dateien); Backups nicht im Webroot ablegen
+mysqldump --single-transaction -u<Benutzer> -p <Datenbank> > /tmp/nomen-$(date +%Y%m%d).sql
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <Site-Verzeichnis>
 
-# 2. 装包：先预演，再执行
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
-php bin/nomen deploy /tmp/nomen-<版本>.zip
+# 2. Paket installieren: erst Probelauf, dann ausführen
+php bin/nomen deploy /tmp/nomen-<Version>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<Version>.zip
 
-# 3. 验版本
-curl -s https://<域名>/api/version
+# 3. Version prüfen
+curl -s https://<Domain>/api/version
 ```
 
 `deploy` und das automatische Update nutzen dasselbe `UpdatePackage`: dieselben Regeln, dieselbe Vorschau, dasselbe Datei-Backup. Die „übersprungen“-Liste, die `--dry-run` ausgibt, sind genau die eigenen Dateien der Site — kein Byte wird angetastet.
@@ -120,10 +120,10 @@ Ohne `openssl` sendet OIDC nur normales OAuth (kein id\_token); ohne `gd` wird d
 Beim Schreiben von Migrationen davon ausgehen, dass „die Version dieser Site sehr alt sein könnte“:
 
 ```sql
--- 好：可空列，老数据不用回填
+-- Gut: Spalte darf NULL sein, alte Daten müssen nicht nachgetragen werden
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
 
--- 坏：非空列没有默认值，老数据直接违反约束
+-- Schlecht: NOT-NULL-Spalte ohne Standardwert, alte Daten verletzen sofort die Bedingung
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
 ```
 

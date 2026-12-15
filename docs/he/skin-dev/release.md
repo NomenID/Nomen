@@ -53,13 +53,10 @@ CSS / JS מונחים בתיקיית `assets/` של הסקין עצמו; הלי�
 ## לפני הפרסום
 
 ```bash
-# 1. 清单能读
 php bin/nomen doctor
 
-# 2. 25 份词条齐全
 php docs-internal/i18n/extract.php --check
 
-# 3. 语法
 find skins/example -name '*.php' -exec php -l {} \;
 ```
 

@@ -217,3 +217,18 @@ WebAuthn / 생체 인식 자격 증명. 공개 키는 여기에 저장되고 개
 | `updated_at` | TIMESTAMP | 아니요 | CURRENT_TIMESTAMP | 마지막 수정 시간 |
 
 인덱스: 기본 키 `PRIMARY` (grp, ability)
+
+### permission_groups
+
+관리자 페이지의 “권한” 화면에서 새로 만든 사용자 지정 권한 그룹; 기본 제공 그룹은 여전히 `config/permissions.php`에 정의합니다.
+
+> 멤버십은 `user_groups`, 능력 규칙은 `group_rules`에 있습니다. 빈 그룹만 삭제할 수 있습니다.
+
+| 열 | 유형 | NULL 가능 | 기본값 | 설명 |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | 아니요 | — | 그룹 이름, 고유; 소문자, 숫자, 하이픈 |
+| `label` | VARCHAR(191) | 아니요 | — | 관리자 페이지에 표시되는 그룹 이름 |
+| `created_by` | INT | 아니요 | 0 | 생성자 계정 id |
+| `created_at` | TIMESTAMP | 아니요 | CURRENT_TIMESTAMP | 생성 시간 |
+
+인덱스: 기본 키 `PRIMARY` (name)

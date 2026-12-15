@@ -42,7 +42,7 @@ final class Status
 ```
 
 - Fungsi penangan mengembalikan **string HTML**; inti memasukkannya ke dalam kerangka `templates/special.php` (judul dan breadcrumb ditangani oleh kerangka).
-- `access` berupa `public`, `auth`, atau `admin`. Dengan `auth`, pengguna yang belum masuk akan di-302 ke halaman login dengan alamat kembali; `admin` juga memblokir yang bukan administrator.
+- `access` adalah `public`, `auth`, `admin`, atau `can:bookmarks.manage` (untuk beberapa, tulis `can:a|b`). `auth` yang belum login akan 302 ke halaman login dengan alamat kembali; `admin` juga menolak non-administrator; `can:` mengharuskan sudah login dan memiliki kemampuan terkait.
 - `styles` adalah daftar alamat stylesheet tambahan yang muncul di head halaman; berkas gaya dikirim sendiri lewat rute atau titik mount.
 - `title` ditulis apa adanya dalam kalimat asli bahasa Inggris; saat dirender melewati `t()`.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ Nama harus persis sama dengan yang ada di dalam `{}`. Menulis `$name` padahal ru
 Ada dua cara penulisan:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### Middleware
 
-Argumen ketiga adalah larik middleware; saat ini ada dua:
+Parameter ketiga adalah array middleware:
 
 | Nama | Efek |
 | --- | --- |
 | `auth` | Mengarahkan pengguna yang belum masuk ke `/login` dengan 302, beserta alamat kembali |
 | `admin` | Di atas `auth`, juga mewajibkan administrator; jika tidak, 403 |
+| `can:<kemampuan>` | Mengharuskan pengguna saat ini memiliki kemampuan tersebut, jika tidak 403; untuk beberapa tulis `can:a\|b`, cukup salah satu lolos |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 Di dalam fungsi penangan POST, Anda harus memverifikasi CSRF sendiri (`Csrf::verify()`); lapisan rute tidak melakukan hal ini.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

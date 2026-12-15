@@ -42,7 +42,7 @@ final class Status
 ```
 
 - हैंडलर फ़ंक्शन **HTML स्ट्रिंग** लौटाता है; कोर उसे `templates/special.php` शेल के अंदर रखता है (शीर्षक और ब्रेडक्रंब का ज़िम्मा शेल का है)।
-- `access` या तो `public`, `auth` या `admin` होता है। `auth` होने पर, बिना लॉगिन वाला उपयोगकर्ता वापसी पते के साथ लॉगिन पेज पर 302 हो जाता है; `admin` होने पर गैर-प्रशासकों को भी रोकता है।
+- `access` `public`, `auth`, `admin`, या `can:bookmarks.manage` है (कई में से कोई हो तो `can:a|b`)। `auth` में लॉग इन न होने पर लॉगिन पृष्ठ पर 302 और वापसी पता साथ जाता है; `admin` गैर-एडमिनिस्ट्रेटर को भी रोकता है; `can:` के लिए लॉग इन और संबंधित क्षमता चाहिए।
 - `styles` अतिरिक्त स्टाइलशीट पतों की सूची है जो पेज के head में आती हैं; स्टाइल फ़ाइलें आप खुद रूट या माउंट पॉइंट से भेजते हैं।
 - `title` अंग्रेज़ी के मूल वाक्य के रूप में लिखा जाता है; रेंडर होते समय `t()` से गुज़रता है।
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ final class Controller
 लिखने के दो तरीके हैं:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### मिडलवेयर
 
-तीसरा आर्गुमेंट मिडलवेयर की सूची (array) है; अभी दो हैं:
+तीसरा पैरामीटर मिडलवेयर ऐरे है:
 
 | नाम | प्रभाव |
 | --- | --- |
 | `auth` | बिना लॉगिन वाले उपयोगकर्ता को वापसी पते के साथ `/login` पर 302 करता है |
 | `admin` | `auth` के ऊपर प्रशासक होना भी ज़रूरी करता है; नहीं तो 403 |
+| `can:<क्षमता>` | वर्तमान उपयोगकर्ता के पास यह क्षमता होनी चाहिए, नहीं तो 403; कई हों तो `can:a\|b` लिखें, कोई भी एक पास होना पर्याप्त है |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 POST हैंडलर फ़ंक्शन में CSRF की जाँच आपको खुद करनी होती है (`Csrf::verify()`); रूट लेयर यह काम नहीं करती।
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

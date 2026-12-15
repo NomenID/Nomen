@@ -5,15 +5,15 @@
 :: Konten
 
 ::code
-users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
-       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
-       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
-       ├─ user_totp_secrets      两步验证密钥
-       ├─ user_recovery_codes    一次性恢复码
-       ├─ user_temp_keys         临时密钥
-       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
-       ├─ pending_registrations  没点激活链接的注册（临时数据）
-       └─ user_identities ─────── identity_providers   第三方身份绑定
+users ─┬─ user_emails            Ein Konto, mehrere E-Mail-Adressen; die Hauptadresse wird hier markiert
+       ├─ user_devices           Geräte, mit denen angemeldet wurde (IP / UA / Vertrauensstatus)
+       ├─ user_biometrics        WebAuthn-Anmeldedaten (öffentlicher Schlüssel in der DB, privater Schlüssel auf dem Gerät des Benutzers)
+       ├─ user_totp_secrets      Schlüssel für die Zwei-Faktor-Authentifizierung
+       ├─ user_recovery_codes    Einmalige Wiederherstellungscodes
+       ├─ user_temp_keys         Temporäre Schlüssel
+       ├─ user_groups            Zugehörigkeit zu Berechtigungsgruppen (Gruppendefinition in config/permissions.php)
+       ├─ pending_registrations  Registrierungen ohne Klick auf den Aktivierungslink (temporäre Daten)
+       └─ user_identities ─────── identity_providers   Bindungen an Identitäten von Drittanbietern
 ::end
 
 Es gibt außerdem eine {code}group_rules{/code}-Tabelle: die überschreibenden Berechtigungen, die auf der Seite „Berechtigungen" der Verwaltung eingetragen werden (Gruppe × Fähigkeit = erlauben / verweigern), werden über den Gruppennamen mit {code}user_groups{/code} verknüpft und hängen nicht an einem einzelnen Benutzer.
@@ -28,9 +28,9 @@ Ein paar Stolperfallen:
 :: Drittanbieter-Identitäten und sub
 
 ::code
-identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
-user_identities       谁绑了哪个提供方的哪个外部 ID
-user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+identity_providers    Anbieter-Konfiguration (GitHub / Google / Microsoft / CaelLabID / benutzerdefiniert)
+user_identities       Wer an welche externe ID welches Anbieters gebunden ist
+user_app_subjects     Die sub eines Kontos in einer OAuth-Anwendung
 ::end
 
 {code}user_app_subjects{/code} ist der Schlüssel zu OIDC: {b}{code}sub{/code} wird pro Anwendung erzeugt{/b} – derselbe Benutzer erhält in verschiedenen Anwendungen verschiedene sub, sodass Anwendungen Konten untereinander nicht über sub zuordnen können. Gib {code}users.id{/code} nicht an Integrationen weiter.
@@ -40,12 +40,12 @@ Eine Drittanbieter-Identität mit verifizierter E-Mail wird automatisch mit dem 
 :: Offene Plattform
 
 ::code
-developers             开发者档案（一个开发者可以有多个应用）
-oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
-user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
-oauth_authorization_codes   一次性授权码（10 分钟）
-oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
-oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+developers            Entwicklerprofile (ein Entwickler kann mehrere Anwendungen haben)
+oauth_clients         Anwendung: client_id / Secret-Hash / Callback-Whitelist / scopes
+user_authorizations   Frühere Autorisierungen eines Benutzers für Anwendungen (dient der Prüfung „bereits autorisiert, keine erneute Bestätigung nötig“)
+oauth_authorization_codes   Einmaliger Autorisierungscode (10 Minuten)
+oauth_access_tokens         Zugriffstoken (nur Hash gespeichert, standardmäßig 1 Stunde)
+oauth_refresh_tokens        Refresh-Token (nur Hash gespeichert, 180 Tage; nach einmaligem Erneuern wird das alte ungültig)
 ::end
 
 In den Token-Tabellen wird {b}kein Klartext{/b} gespeichert. Der Klartext wird nur bei der Ausstellung einmal an die Anwendung zurückgegeben; danach bleibt bei Verlust nur die erneute Autorisierung.
@@ -53,9 +53,9 @@ In den Token-Tabellen wird {b}kein Klartext{/b} gespeichert. Der Klartext wird n
 :: Familie und Wiederherstellung
 
 ::code
-family_groups                  家庭组
-family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
-account_recovery_requests      找回账号的申诉工单
+family_groups                  Familiengruppen
+family_members                 Mitglieder und Betreuungsverhältnisse (wer wessen Erziehungsberechtigter ist, Einladungsstatus, Auflösungszeitpunkt)
+account_recovery_requests      Tickets zur Kontowiederherstellung
 ::end
 
 {code}account_recovery_requests{/code} enthält ein einmaliges Wiederherstellungs-Token (gehasht) und die Pfade zu den Nachweisdokumenten. Nach der Freigabe einer Anfrage wird ein einmaliger, 7 Tage gültiger Link gesendet; einmal verwendet, ist er ungültig.
@@ -63,13 +63,13 @@ account_recovery_requests      找回账号的申诉工单
 :: Site-Betrieb
 
 ::code
-site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
-app_meta                      已安装版本、升级状态
-activity_logs                 登录与后台操作日志
-notifications                 站内通知
-user_notification_settings    通知分类开关（没有记录表示走默认）
-cache_items                   数据库缓存驱动的存储
-plugin_migrations             插件迁移执行记录
+site_settings                 Einstellungen aus „Einstellungen“ im Admin-Bereich (Schlüssel-Wert-Paare, überschreiben die Standardwerte in config/)
+app_meta                      Installierte Version, Upgrade-Status
+activity_logs                 Protokoll von Anmeldungen und Admin-Aktionen
+notifications                 Benachrichtigungen innerhalb der Site
+user_notification_settings    Schalter pro Benachrichtigungskategorie (ohne Eintrag gilt der Standard)
+cache_items                   Speicher des datenbankgestützten Cache-Treibers
+plugin_migrations             Ausführungsprotokoll der Plugin-Migrationen
 ::end
 
 {code}cache_items{/code} und {code}plugin_migrations{/code} sind {b}verzichtbar{/b}: Das Leeren des Caches beeinträchtigt den Betrieb nicht, und wenn die Migrationsaufzeichnungen verloren gehen, führt das nächste {code}plugins migrate{/code} sie erneut aus (Migrationsskripte müssen also wiederholbar sein oder selbst prüfen, dass sie nicht schon gelaufen sind).

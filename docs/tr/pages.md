@@ -18,8 +18,8 @@ Bağlama noktası yönetim panelindeki «Bağlama Noktaları» bölümünden de�
 Yönetim paneli → «İçerik» → Yeni, veya dizin içe aktarma:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - Sayfalar Markdown veya NomenCode ile yazılabilir; Pages biçimi içerikten algılar: tek başına bir satırdaki `@nomencode` bir bildirimdir ve sayfanın tamamı NomenCode ile işlenir. Bildirim yoksa ilk karşılaşılan özellik belirler — Markdown'ın `#` başlığı, listesi, bağlantısı veya NomenCode'un `::` başlığı, satır içi etiketi; ikisi de yoksa Markdown kullanılır. Başlık ve sağdaki içindekiler her zamanki gibi oluşturulur.

@@ -3,7 +3,7 @@
 外掛是 `plugins/<slug>/` 目錄加一份 `plugin.json`。裝外掛不改核心程式碼：目錄放進 `plugins/`， 名字寫進 `config/plugins.php` 的 `enabled`。
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list          # 看裝了哪些、加載成功沒
 ```
 
 ## 狀態三態

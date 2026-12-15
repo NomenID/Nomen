@@ -4,7 +4,7 @@
 ويُكتب الاسم في {code}enabled{/code} داخل {code}config/plugins.php{/code}.
 
 ::code bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ::end
 
 :: ثلاث حالات

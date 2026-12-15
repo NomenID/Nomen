@@ -23,8 +23,8 @@ plugins/example/database/migrations/
 Εκτέλεση:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 Τα αρχεία που έχουν εκτελεστεί καταγράφονται στον πίνακα `plugin_migrations` (πρωτεύον κλειδί `plugin` + `filename`). **Μην τροποποιείτε** ένα ήδη δημοσιευμένο αρχείο μετανάστευσης — δεν θα εκτελεστεί ξανά, και η αλλαγή του δεν έχει κανένα αποτέλεσμα σε ιστοτόπους που το έχουν ήδη εκτελέσει· απλώς κάνει τη δομή πινάκων των νέων ιστοτόπων να διαφέρει από εκείνη των παλαιών. Για αλλαγή, προσθέστε ένα νέο.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ final class Commands
 | `null` | Δεν εκτυπώνεται τίποτα |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

@@ -3,7 +3,7 @@
 Plugin adalah direktori `plugins/<slug>/` ditambah satu `plugin.json`. Memasang plugin tidak mengubah kode inti: direktori diletakkan di `plugins/`, dan namanya ditulis ke `enabled` pada `config/plugins.php`.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## Tiga status

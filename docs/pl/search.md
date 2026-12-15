@@ -35,8 +35,8 @@ Gdy silnik zewnętrzny jest niedostępny, **automatycznie wraca do `db`**; do lo
 ## Budowanie indeksu
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` nie wymaga budowania indeksu. `--fresh` ma okno (najpierw czyszczenie, potem wypełnianie); jak duże witryny osiągają zero przestojów, zobacz [Backendy wyszukiwania](integrate/search-backends.nomen).

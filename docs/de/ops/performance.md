@@ -5,10 +5,10 @@ Die Kosten einer Anfrage entstehen hauptsächlich an vier Stellen: PHP-Start und
 ## Zuerst messen
 
 ```bash
-# 单次请求耗时（排除网络）
+# Dauer einer einzelnen Anfrage (ohne Netzwerk)
 curl -s -o /dev/null -w '%{time_total}\n' -H 'Host: example.com' http://127.0.0.1/login
 
-# 数据库：哪些查询最慢
+# Datenbank: welche Abfragen am langsamsten sind
 mysql -e "SELECT * FROM performance_schema.events_statements_summary_by_digest
           ORDER BY SUM_TIMER_WAIT DESC LIMIT 10\G"
 ```
@@ -91,11 +91,11 @@ Trauen Sie `/sys/block/*/queue/rotational` nicht: In virtuellen Maschinen ist di
 **Urteilen Sie nicht anhand des `used` von `free` oder der RSS-Summe aus `ps`**: gemeinsame Bibliotheken und opcache werden doppelt gezählt — der Wert liegt zwei- bis dreimal zu hoch.
 
 ```bash
-# 真实占用：每个进程的 Pss 累加
+# Tatsächlicher Verbrauch: Pss jedes Prozesses summiert
 for f in /proc/*/smaps_rollup; do awk '/^Pss:/{s+=$2} END{print s}' "$f"; done \
   | awk '{t+=$1} END{print t/1024 " MB"}'
 
-# 压力：看 avg300，不是看瞬时
+# Last: avg300 ansehen, nicht den Momentanwert
 cat /proc/pressure/memory
 ```
 
@@ -106,7 +106,7 @@ cat /proc/pressure/memory
 `pm.max_children` von PHP-FPM bestimmt das Nebenläufigkeitslimit. Erfahrungswert:
 
 ```
-max_children ≈ 可用内存(MB) / 单进程实际占用(MB) - 余量
+max_children ≈ verfügbarer RAM (MB) / tatsächlicher Verbrauch pro Prozess (MB) - Reserve
 ```
 
 Die tatsächliche Nutzung pro Prozess zählt nach Pss (nicht RSS). Zu groß → Speicher aufgebraucht; zu klein → Anfragen warten in der Warteschlange (502 / 504).

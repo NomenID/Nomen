@@ -3,7 +3,7 @@
 プラグインディレクトリを {code}plugins/{/code} に置くだけでは「インストール済み」にすぎません。インストール処理をいつ実行し、設定をいつ削除するかは、次の4つのコマンドが決めます：
 
 ::code bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

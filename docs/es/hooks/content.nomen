@@ -13,6 +13,7 @@
 | `api.request` | filter | params | después de combinar los parámetros de `/nomen-api` (`$_GET` + `$_POST`) y filtrarlos por tipo, antes de validar format / action; se pueden modificar los parámetros o enrutar según la action |
 | `api.response` | filter | data | antes de codificar como JSON la respuesta normal de `/nomen-api`; las respuestas de error (`api.error`) no pasan por aquí |
 | `api.siteinfo` | filter | info, siprops, params | cuando el siteinfo de `/nomen-api` está ensamblado |
+| `app.shell.props` | filter | props, userId, page | Después de que el shell SPA del área de aplicación ensambla los props completos (viewer / brand / footerHtml / csrf / locales / page); lo comparten `/api/app/*` y la primera carga, y `page` es el array page / data de la página actual. Devolver algo distinto de null sustituye todos los props |
 | `asset.base_url` | filter | base, kind, config | cuando `Assets::url()` determina la base de un tipo de recurso; `base` es el prefijo calculado a partir de `config/assets.php` y `asset.kinds` (cadena vacía = ruta relativa al sitio), `config` es el array de configuración cargado. Devuelve non-null para reemplazar la base |
 | `asset.deleted` | run | kind, file, context | después de que se elimine realmente un archivo local antiguo; actualmente se dispara al cambiar el avatar, `context` incluye user_id |
 | `asset.kinds` | filter | kinds | al leer la tabla de tipos de recursos subidos; `kinds` asigna tipo => prefijo predeterminado del sitio (avatars / develops / recovery por defecto); los plugins pueden añadir tipos o cambiar su prefijo |
@@ -33,7 +34,10 @@
 | `bot.resources` | filter | items, audience, user, meta | al ensamblar la lista de recursos de una plataforma en la página de emisión; si devuelve un array (puede estar vacío), el plugin asume el control; solo devolver null pasa al provider de la configuración del sitio |
 | `bot.scopes` | filter | audiences | cuando el catálogo de audience / scope de la BotKey está ensamblado; los plugins pueden añadir scopes de los sitios del ecosistema o modificar label / risk |
 | `bot.verify` | filter | result, key, client | cuando la respuesta de verificación de BotKey del sitio de recursos está ensamblada, antes de devolverla; el plugin puede cambiar el veredicto (rangos de IP, nivel de riesgo) |
+| `brand.data` | filter | data | Después de que `Brand::all()` cargue `config/brand.php` por primera vez; `data` es el array completo de configuración de marca; devolver un array lo sustituye; se filtra una sola vez y se guarda en caché |
+| `error.page` | filter | html, code, message, id | Después de que la página de error independiente genere el HTML y antes de la salida (`ErrorPage::show()` / excepciones no capturadas / errores fatales); `id` solo existe para 5xx en modo no depuración. Devolver una cadena sustituye todo el HTML de la página |
 | `gate.check` | filter | allowed, ability, userId, context | después de que `Gate::userCan()` calcule la decisión del grupo; el plugin puede cambiar el veredicto (por rangos de IP, por interruptores del sitio); devolver un booleano sobrescribe el resultado |
+| `gate.groups` | filter | groups, userId | Después de que `Gate::userGroups()` lea los grupos de la base de datos y antes de evaluar el permiso; `groups` es la lista de nombres de grupo (el anónimo solo tiene `*`); los plugins pueden añadir o quitar grupos según una fuente externa (mapeo de SSO corporativo, identidad por rango de IP, etc.). Devolver un array sustituye la lista; los nombres de grupo inválidos se ignoran |
 | `http.headers` | filter | headers, kind | antes de enviar la respuesta; `kind` es `view` / `json` / `redirect`. Devuelve un array `名称 => 值`; si un valor es a su vez un array, se envían varias cabeceras con el mismo nombre. Solo añade cabeceras; no cambia el código de estado |
 | `login.methods` | filter | methods | al ensamblar los métodos de inicio de sesión en la página de inicio de sesión; el plugin devuelve una entrada para registrar su propio método (id / label con el texto final / url como punto de entrada / logo opcional / by con el nombre visible del plugin); la página lo renderiza como una opción independiente y se puede fijar como método predeterminado |
 | `nomencode.cache.key` | filter | key, text, context | antes de analizar NomenCode; devuelve una clave de caché personalizada; por defecto se genera a partir del hash de la tabla de directivas y del cuerpo |
@@ -54,6 +58,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | antes de que el plugin Pages escriba en la base de datos; se pueden modificar campos |
 | `pages.content.deleted` | run | pageId, page, userId | antes de que el plugin Pages elimine |
 | `pages.content.saved` | run | pageId, data, isNew, userId | después de que el plugin Pages guarde |
+| `permissions.changed` | run | event, context | Después de que se guarden cambios en reglas de permisos / aplicación de roles / grupos personalizados / pertenencia de usuarios; `event` es `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, y `context` lleva los campos correspondientes group, ability, allowed, label, user_id, actor_id, etc.; los plugins pueden limpiar la caché o sincronizar con sistemas externos a partir de ello |
 | `plugin.disabled` | run | slug, manifest | después de deshabilitar el plugin y de volver a escribir la lista enabled; los datos y los ajustes siguen ahí |
 | `plugin.enabled` | run | slug, manifest, firstTime | después de habilitar el plugin y de volver a escribir la lista enabled; `firstTime` indica si es la primera instalación |
 | `plugin.installed` | run | slug, manifest | después de la primera habilitación del plugin y de que se ejecute el callback install (`plugins enable`; no en cada petición) |
@@ -63,7 +68,9 @@
 | `recovery.review.pre` | filter | screen, context | cuando el administrador revisa un ticket de recuperación (aprobar / rechazar / reenviar enlace), antes de ejecutar la acción; `context` tiene action (`approve` / `reject` / `resend`), request, user, admin_id, admin_username, note, ip, user_agent |
 | `recovery.submit.pre` | filter | screen, context | antes de escribir la apelación de recuperación en la base de datos y de enviar la notificación; `context` tiene user_id, username, account_email, contact_email, description, birth_match / gender_match, attachments, ip, user_agent. block vuelve a la página de apelación y conserva el contenido ya rellenado |
 | `response.html` | filter | html, layout | después de renderizar el layout de la página y de `Url::filterHtml`, antes de enviarlo; adecuado para procesamientos de toda la página como inyectar scripts de análisis o cambiar enlaces de todo el sitio |
+| `response.json` | filter | data, status, context | Antes de que `Response::json()` codifique la salida; todas las API JSON que pasan por Response (incluidas /api/app/*, las API de administración, las respuestas de subida y los captcha) pasan por aquí. `context` es method / path / ajax; devolver algo distinto de null sustituye los datos de la respuesta; el código de estado no se cambia aquí |
 | `response.minify` | filter | enabled, layout | antes de enviar el HTML de la página; devolver false omite la compresión de los espacios en blanco y la indentación entre etiquetas; el contenido de `pre` / `textarea` / `script` / `style` no se ve afectado |
+| `response.redirect` | filter | url, status, context | Antes de que `Response::redirect()` envíe la cabecera Location; `url` ya ha pasado por `Url::to()`, y `context` es method / path / ajax. Devolver una cadena no vacía sustituye la URL final de redirección |
 | `robots.txt` | filter | body | antes de enviar `/robots.txt`; devuelve el cuerpo completo |
 | `schedule.budget` | filter | budget | al empezar `schedule run`; devuelve los segundos que este latido puede ocupar; mínimo 5 segundos |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | después de que `Schedule::soon()` escriba la tarea en la tabla de la cola; `rowId` es el id de la fila de la cola |
@@ -73,10 +80,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | después de ejecutar una tarea normal o de cola; `status` es `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | antes de ejecutar una tarea normal o de cola; `source` es `task` / `queue`; devolver false omite esta tarea |
 | `schedule.tasks` | filter | tasks | al ensamblar la lista de tareas programadas (`schedule run`, página de ajustes del panel); devuelve entradas para registrar las tareas del plugin; el id usa `slug.name`, el intervalo se escribe en `every` (segundos) o `daily_at` (HH:MM), y `run` es el callback |
+| `site.settings.get` | filter | value, key, default | Cuando `Settings::get()` lee un ajuste del sitio; `value` es el valor de la base de datos o el valor por defecto, `key` es el nombre del ajuste y `default` es el valor por defecto recibido; devolver algo distinto de null sustituye el resultado |
 | `sitemap.xml` | filter | xml | antes de enviar `/sitemap.xml`; devuelve el XML completo |
 | `sudo.commands` | filter | commands, actorId | al ensamblar la tabla de comandos del terminal sudo (terminal del panel, `php bin/nomen sudo`); devuelve «nombre de comando => entrada» para añadir tus propios comandos; el `run` de la entrada es `(Commander $shell, array $args, array $flags)`; `actorId` es la cuenta actual |
 | `update.completed` | run | from, to, info | la primera solicitud normal del sitio después de una actualización automática exitosa (el plugin ya se ejecuta con el código nuevo); no se dispara dentro del proceso de actualización; una actualización solo lo dispara una vez |
 | `update.preflight` | filter | reason, offer, current | después de que la actualización automática descargue y verifique el paquete, antes de sobrescribir archivos; devolver una cadena no vacía aborta esta actualización (en ese momento el plugin sigue con el código antiguo; los archivos y la base de datos están intactos; abortar es seguro) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | Antes de que la validación de subidas compruebe el MIME real (avatar kind=avatars, iconos de aplicación / inicio de sesión kind=develops, adjuntos de recuperación kind=recovery); devolver un array de tipos MIME permitidos; un array vacío o que no sea array se trata como el valor por defecto |
+| `upload.max_bytes` | filter | bytes, kind, context | Antes de validar el límite de tamaño del archivo subido; `bytes` es el límite por defecto / configurado (2MB para avatares e iconos; los adjuntos de recuperación leen `config/recovery.php`); devolver un entero positivo lo sustituye; 0 o un valor no numérico se trata como el valor por defecto |
+| `view.data` | filter | data, template, layout | Antes de que `Response::view()` renderice la plantilla; `data` es el array de variables de la plantilla y se puede añadir, quitar o modificar; si el valor devuelto no es un array, se renderiza con los datos originales |
 
 ## Puntos de llamada
 
@@ -111,6 +122,14 @@
 - Cuándo: cuando el siteinfo de `/nomen-api` está ensamblado
 - Puntos de llamada:
   - `src/Api/Core.php` (filter)
+
+### app.shell.props
+
+- Tipo: filter
+- Argumentos: props, userId, page
+- Cuándo: Después de que el shell SPA del área de aplicación ensambla los props completos (viewer / brand / footerHtml / csrf / locales / page); lo comparten `/api/app/*` y la primera carga, y `page` es el array page / data de la página actual. Devolver algo distinto de null sustituye todos los props
+- Puntos de llamada:
+  - `src/AppData.php` (filter)
 
 ### asset.base_url
 
@@ -272,11 +291,35 @@
 - Puntos de llamada:
   - `controllers/BotApiController.php` (filter)
 
+### brand.data
+
+- Tipo: filter
+- Argumentos: data
+- Cuándo: Después de que `Brand::all()` cargue `config/brand.php` por primera vez; `data` es el array completo de configuración de marca; devolver un array lo sustituye; se filtra una sola vez y se guarda en caché
+- Puntos de llamada:
+  - `src/Brand.php` (filter)
+
+### error.page
+
+- Tipo: filter
+- Argumentos: html, code, message, id
+- Cuándo: Después de que la página de error independiente genere el HTML y antes de la salida (`ErrorPage::show()` / excepciones no capturadas / errores fatales); `id` solo existe para 5xx en modo no depuración. Devolver una cadena sustituye todo el HTML de la página
+- Puntos de llamada:
+  - `src/ErrorPage.php` (filter)
+
 ### gate.check
 
 - Tipo: filter
 - Argumentos: allowed, ability, userId, context
 - Cuándo: después de que `Gate::userCan()` calcule la decisión del grupo; el plugin puede cambiar el veredicto (por rangos de IP, por interruptores del sitio); devolver un booleano sobrescribe el resultado
+- Puntos de llamada:
+  - `src/Gate.php` (filter)
+
+### gate.groups
+
+- Tipo: filter
+- Argumentos: groups, userId
+- Cuándo: Después de que `Gate::userGroups()` lea los grupos de la base de datos y antes de evaluar el permiso; `groups` es la lista de nombres de grupo (el anónimo solo tiene `*`); los plugins pueden añadir o quitar grupos según una fuente externa (mapeo de SSO corporativo, identidad por rango de IP, etc.). Devolver un array sustituye la lista; los nombres de grupo inválidos se ignoran
 - Puntos de llamada:
   - `src/Gate.php` (filter)
 
@@ -437,6 +480,14 @@
 - Cuándo: después de que el plugin Pages guarde
 - Puntos de llamada: los dispara el plugin Pages; el código fuente está en su propio repositorio
 
+### permissions.changed
+
+- Tipo: run
+- Argumentos: event, context
+- Cuándo: Después de que se guarden cambios en reglas de permisos / aplicación de roles / grupos personalizados / pertenencia de usuarios; `event` es `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, y `context` lleva los campos correspondientes group, ability, allowed, label, user_id, actor_id, etc.; los plugins pueden limpiar la caché o sincronizar con sistemas externos a partir de ello
+- Puntos de llamada:
+  - `src/Permissions.php` (run, 8 puntos)
+
 ### plugin.disabled
 
 - Tipo: run
@@ -509,11 +560,27 @@
 - Puntos de llamada:
   - `src/Response.php` (filter)
 
+### response.json
+
+- Tipo: filter
+- Argumentos: data, status, context
+- Cuándo: Antes de que `Response::json()` codifique la salida; todas las API JSON que pasan por Response (incluidas /api/app/*, las API de administración, las respuestas de subida y los captcha) pasan por aquí. `context` es method / path / ajax; devolver algo distinto de null sustituye los datos de la respuesta; el código de estado no se cambia aquí
+- Puntos de llamada:
+  - `src/Response.php` (filter)
+
 ### response.minify
 
 - Tipo: filter
 - Argumentos: enabled, layout
 - Cuándo: antes de enviar el HTML de la página; devolver false omite la compresión de los espacios en blanco y la indentación entre etiquetas; el contenido de `pre` / `textarea` / `script` / `style` no se ve afectado
+- Puntos de llamada:
+  - `src/Response.php` (filter)
+
+### response.redirect
+
+- Tipo: filter
+- Argumentos: url, status, context
+- Cuándo: Antes de que `Response::redirect()` envíe la cabecera Location; `url` ya ha pasado por `Url::to()`, y `context` es method / path / ajax. Devolver una cadena no vacía sustituye la URL final de redirección
 - Puntos de llamada:
   - `src/Response.php` (filter)
 
@@ -589,6 +656,14 @@
 - Puntos de llamada:
   - `src/Schedule.php` (filter)
 
+### site.settings.get
+
+- Tipo: filter
+- Argumentos: value, key, default
+- Cuándo: Cuando `Settings::get()` lee un ajuste del sitio; `value` es el valor de la base de datos o el valor por defecto, `key` es el nombre del ajuste y `default` es el valor por defecto recibido; devolver algo distinto de null sustituye el resultado
+- Puntos de llamada:
+  - `src/Settings.php` (filter)
+
 ### sitemap.xml
 
 - Tipo: filter
@@ -620,3 +695,31 @@
 - Cuándo: después de que la actualización automática descargue y verifique el paquete, antes de sobrescribir archivos; devolver una cadena no vacía aborta esta actualización (en ese momento el plugin sigue con el código antiguo; los archivos y la base de datos están intactos; abortar es seguro)
 - Puntos de llamada:
   - `src/AutoUpdate.php` (filter)
+
+### upload.allowed_mimes
+
+- Tipo: filter
+- Argumentos: mimes, kind, context
+- Cuándo: Antes de que la validación de subidas compruebe el MIME real (avatar kind=avatars, iconos de aplicación / inicio de sesión kind=develops, adjuntos de recuperación kind=recovery); devolver un array de tipos MIME permitidos; un array vacío o que no sea array se trata como el valor por defecto
+- Puntos de llamada:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### upload.max_bytes
+
+- Tipo: filter
+- Argumentos: bytes, kind, context
+- Cuándo: Antes de validar el límite de tamaño del archivo subido; `bytes` es el límite por defecto / configurado (2MB para avatares e iconos; los adjuntos de recuperación leen `config/recovery.php`); devolver un entero positivo lo sustituye; 0 o un valor no numérico se trata como el valor por defecto
+- Puntos de llamada:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### view.data
+
+- Tipo: filter
+- Argumentos: data, template, layout
+- Cuándo: Antes de que `Response::view()` renderice la plantilla; `data` es el array de variables de la plantilla y se puede añadir, quitar o modificar; si el valor devuelto no es un array, se renderiza con los datos originales
+- Puntos de llamada:
+  - `src/Response.php` (filter)

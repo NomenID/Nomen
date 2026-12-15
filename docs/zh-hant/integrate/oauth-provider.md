@@ -22,7 +22,7 @@
 **回呼網址是站內固定格式**，在管理頁上會即時顯示，附複製按鈕：
 
 ```
-https://你的站点/auth/<slug>/callback
+https://你的站點/auth/<slug>/callback
 ```
 
 把它填進對方應用程式的後台。**逐位元組一致**，包括 http/https 和結尾的斜線。

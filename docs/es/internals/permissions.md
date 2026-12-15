@@ -9,7 +9,7 @@ De cada uno de los tres sistemas de referencia tomamos una pieza: la comprobaci�
 | Capa | Dónde vive | Quién la cambia |
 | --- | --- | --- |
 | Capacidad ability | registrada en el código, p. ej. `users.manage` | el núcleo y los plugins |
-| Grupo group | declarado en `config/permissions.php`; las reglas del panel sobrescriben la tabla `group_rules` | el administrador del sitio |
+| Grupo group | Los grupos integrados se declaran en `config/permissions.php` y los grupos creados desde el panel de administración se guardan en `permission_groups`; las anulaciones de reglas se escriben en la tabla `group_rules` | Propietario del sitio |
 | Grupos del usuario | tabla `user_groups` | página de detalle de usuario en el panel / CLI |
 
 Un usuario puede estar en varios grupos a la vez; las capacidades se unen. Los grupos predeterminados están en `config/permissions.php`:
@@ -23,10 +23,11 @@ Un usuario puede estar en varios grupos a la vez; las capacidades se unen. Los g
 ## Comprobación
 
 ```php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // basta con que pase una capacidad
 ```
 
 Las reglas, en orden:
@@ -38,17 +39,31 @@ Las reglas, en orden:
 
 El resultado de la comprobación se almacena en caché por petición, no en la sesión: **cambiar grupos o reglas surte efecto de inmediato en la sesión actual**, sin volver a iniciar sesión.
 
+## Visualización y privacidad
+
+Ver también es un permiso; lectura y escritura están separadas:
+
+| Capacidad | Qué puede ver / hacer |
+| --- | --- |
+| `users.view` | Lista de usuarios y datos básicos |
+| `users.view.private` | Correo electrónico, fecha de nacimiento, país/región, género, IP de inicio de sesión / actividad, así como métodos de inicio de sesión, aplicaciones autorizadas, registros de recuperación y relaciones familiares |
+| `users.manage` | Crear cuentas, activar/desactivar, restablecer contraseñas, interruptores de entrega, política de verificación en dos pasos |
+| `users.groups` | Cambiar los grupos del usuario y la condición de administrator |
+| `permissions.manage` | Ver y modificar la cuadrícula de permisos y los grupos personalizados |
+
+La lista y el detalle de usuarios requieren una de `users.view`, `users.manage` o `users.groups`; sin `users.view.private`, el servidor elimina directamente los campos privados y la búsqueda por correo tampoco está disponible. Los registros siguen requiriendo `logs.view` por separado, y las tarjetas de registros, usuarios en línea, salud del sitio, Redis y estadísticas de la página de resumen también se muestran según sus respectivas capacidades.
+
 ## Middleware de rutas
 
 ```php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ```
 
-Las rutas sin middleware son públicas y accesibles de forma anónima. Un nombre de middleware mal escrito da 500, nunca un paso por defecto.
+Las rutas sin middleware son públicas y accesibles de forma anónima. Un nombre de middleware mal escrito provoca un 500 y no se permite el paso por defecto. `can:pages.view|pages.manage` significa que basta con que pase cualquier capacidad.
 
-Los propios endpoints del panel están separados por capacidad: la página de usuarios pide `users.manage`, la de registros `logs.view`, la de configuración `settings.manage`… la envoltura `/admin` solo pide `admin.access`. El grupo `administrator` es `*`, así que los administradores ven lo mismo que antes.
+Las propias API del panel de administración están divididas por capacidad: la lista y el detalle de usuarios requieren `users.view`, `users.manage` o `users.groups`; la página de registros requiere `logs.view`; la de ajustes, `settings.manage`; la de permisos, `permissions.manage`…… El shell `/admin` solo necesita `admin.access`. El grupo `administrator` es `*`, así que el administrador ve lo mismo que antes.
 
 ## API del sitio
 
@@ -80,11 +95,10 @@ Los plugins registran sus propias capacidades (se llama en `boot()`):
 
 ```php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -102,7 +116,7 @@ Si el segundo parámetro lleva un nombre de capacidad de gestión, quien la teng
 Entonces:
 
 ```php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ```
 
 Esta columna aparece automáticamente en la página «Permisos» del panel; el administrador del sitio la concede al grupo que quiera y ese grupo la usa — **el plugin no necesita tocar el núcleo ni añadir un interruptor en el panel**.
@@ -117,7 +131,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -130,11 +143,31 @@ public static function destroy(string $slug): void
 
 **El patrón más común para sobrepasar los permisos** es tomar el id y borrar sin comprobar la pertenencia. Lo importante del código anterior es la línea `$row['user_id'] !== $userId`.
 
+Puntos de entrada de los plugins al sistema de permisos:
+
+- Las páginas de administración escriben `ability` (en el manifiesto `adminPages.<slug>.ability` o `Admin::page()['ability']`); los menús, las rutas de API y los controladores se controlan según ella.
+- En páginas especiales, `access` puede ser `can:bookmarks.manage` (o `can:a|b`), sin escribir a mano las comprobaciones de sesión y administrador.
+- En el código usa `Gate::canAny()` / `Gate::userCanAny()` para «cualquier capacidad» y `Permissions::canManageTarget()` / `canGrantGroup()` para los límites de la operación.
+- El hook de filtro `gate.groups` añade o quita grupos al usuario antes de la evaluación (mapeo SSO, directorio externo); `permissions.changed` se dispara tras cambios en reglas, roles, grupos personalizados y pertenencia de usuarios, para limpiar la caché o sincronizar con sistemas externos.
+- Los grupos personalizados y las reglas se pueden gestionar mediante la API del panel o llamando a `Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()` (pasa el id del operador actual; la validación es la misma que la del panel).
+
 ## Roles predefinidos
 
 El administrador del sitio no tiene que marcar capacidades una a una. La sección `roles` de `config/permissions.php` da nombre a combinaciones habituales (p. ej. `moderator` = gestionar usuarios + revisar recuperaciones + ver registros); en la página «Permisos» del panel eliges grupo + rol y los aplicas de un clic.
 
 Aplicar escribe las capacidades del rol una a una como reglas allow del grupo, **solo añade, nunca elimina** — luego aún puedes cambiar un elemento concreto. Pasa por la misma comprobación que la tabla: no aplica a los grupos implícitos ni al grupo superadmin, y las capacidades protegidas siguen requiriendo sudo para concederse. Cambiar la definición de un rol solo afecta a las próximas aplicaciones, no modifica grupos ya aplicados.
+
+## Grupos personalizados
+
+En la página «Permisos» del panel de administración se pueden crear, renombrar y eliminar grupos personalizados (se guardan en `permission_groups`); los grupos integrados siguen definidos en la configuración. Solo se pueden borrar grupos vacíos, y no se pueden borrar los integrados ni `superadmin`; las reglas se escriben como siempre en `group_rules`.
+
+## Límites de delegación
+
+Un administrador no es por naturaleza administrador de permisos; cada acción requiere que se cumplan a la vez la capacidad y el alcance:
+
+- Modificar la cuadrícula de permisos requiere `permissions.manage`. Solo se pueden conceder capacidades que uno ya tiene (los comodines se expanden a las capacidades registradas actualmente y se comprueban una a una), y no se pueden cambiar reglas de capacidades que superen las de tu grupo; las capacidades protegidas siguen reconociendo solo `sudo.access`.
+- Cambiar grupos requiere `users.groups`. Solo se pueden añadir grupos que uno pueda cubrir, no se pueden modificar cuentas con más capacidades que el operador (excepto el superadministrador) ni el propio grupo, y no se puede retirar el último root.
+- La cuenta objetivo de una modificación (restablecer contraseña, política de 2FA, desactivar, etc.) no puede tener más permisos que el operador; eliminar administradores sigue requiriendo `users.delete.any`.
 
 ## Qué ve el usuario
 
@@ -143,12 +176,12 @@ En «Configuración → Qué puedo hacer», el usuario ve la lista de capacidade
 ## Línea de comandos
 
 ```bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ```
 
 La tabla del panel permite dejar al grupo `administrator` sin ningún permiso: es la libertad del administrador del sitio. Si de verdad te quedas fuera, sálvate con el último comando.
@@ -176,5 +209,7 @@ Para lo que en un plugin sea «solo los tutores pueden ver», usa `FamilyHelper`
 - [ ] Todo POST llama a `Csrf::verify()`
 - [ ] Toda obtención de datos por id verifica la pertenencia
 - [ ] Los endpoints de gestión usan middleware (`can:xxx` / `admin`), no `if (!isAdmin()) return 404;` escrito a mano dentro de funciones
+- [ ] Las API que muestran campos privados requieren `users.view.private` por separado, no vale «quien entra al panel lo ve todo»
+- [ ] Las operaciones de delegación comprueban si el operador tiene esa capacidad y si la cuenta objetivo tiene más permisos, no solo el menú o el nombre del rol
 - [ ] Las nuevas funciones de plugins registran capacidades, en vez de dejar que el administrador del sitio las configure
 - [ ] El acceso no autorizado a recursos privados devuelve 404, no 403

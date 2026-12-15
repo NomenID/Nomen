@@ -15,10 +15,10 @@ API 發碼登入是隨包外掛（`plugins/api-code/`），**預設不啟用**�
 {
     "url": "https://sms.example.com/send",
     "method": "POST",
-    "headers": { "Content-Type": "application/json", "X-Token": "你的密钥" },
+    "headers": { "Content-Type": "application/json", "X-Token": "你的密鑰" },
     "body": "{\"to\":\"{{identifier}}\",\"code\":\"{{code}}\"}",
     "timeout": 5,
-    "label": "短信验证码",
+    "label": "短信驗證碼",
     "base_path": "/api-code"
 }
 ```

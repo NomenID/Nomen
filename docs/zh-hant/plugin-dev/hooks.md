@@ -51,13 +51,13 @@ Hooks::add('user.login.succeeded', [Hooks::class, 'onLogin'], 10);
 ```php
 use Nomen\Src\Hooks;
 
-// 按回调摘，不管当时用的什么优先级
+// 按回調摘，不管當時用的什麼優先級
 Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
 
-// 只摘某个优先级上的
+// 只摘某個優先級上的
 Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
 
-// 整个事件清空
+// 整個事件清空
 Hooks::removeAll('homepage.sections');
 ```
 
@@ -72,10 +72,10 @@ Hooks::removeAll('homepage.sections');
 ```php
 Hooks::add('pages.rendered', static function (string $html): string {
     if (Hooks::doing('pages.rendered')) {
-        // 自己触发的，别再嵌套一遍
+        // 自己觸發的，別再嵌套一遍
     }
 
-    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    // 這個事件在這次請求裏第幾次跑；做「只處理第一次」很方便
     if (Hooks::did('pages.rendered') > 1) {
         return $html;
     }
@@ -131,7 +131,7 @@ final class Hooks
 public static function notice(string $html): string
 {
     if ($html !== '') {
-        return $html;                       // 别人已经写了，不覆盖
+        return $html;                       // 別人已經寫了，不覆蓋
     }
 
     return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
@@ -168,7 +168,7 @@ PHP 佈局和 Vue 外殼共用這份結果，加一次兩邊都有。`href` 必�
 ```php
 public static function registered(int $userId, string $username, ?string $email): void
 {
-    error_log("[example] 新用户 {$userId}");
+    error_log("[example] 新用戶 {$userId}");
 }
 ```
 
@@ -197,10 +197,10 @@ public static function tags(array $tags, string $layout): array
 public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
 {
     if ((int)$client['developer_id'] !== 1) {
-        return null;                       // 不是第一方应用，走普通确认流程
+        return null;                       // 不是第一方應用，走普通確認流程
     }
 
-    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+    return 'example-quick-login';          // 非空 = 免確認，回調地址會帶 spicallogin=<這個值>
 }
 ```
 
@@ -215,7 +215,7 @@ public static function quick(?string $decision, int $userId, array $client, arra
 ```php
 public static function quickSettings(mixed $url, int $userId, array $client): string
 {
-    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+    return '/special/quick-login';         // 只接受站內路徑；空串 = 不顯示鏈接
 }
 ```
 
@@ -251,7 +251,7 @@ scope 只負責「能不能拿到」，資料要在 `userinfo.claims`（`/api/us
 public static function screenLogin(array $screen, array $context): array
 {
     if ($context['method'] !== 'password') {
-        return $screen;                    // 只管密码登录，其它入口放行
+        return $screen;                    // 只管密碼登錄，其它入口放行
     }
 
     if (risk_ok($context['ip'])) {
@@ -260,7 +260,7 @@ public static function screenLogin(array $screen, array $context): array
 
     return [
         'decision' => 'block',
-        'message'  => '登录尝试被拒绝，请稍后再试',
+        'message'  => '登錄嘗試被拒絕，請稍後再試',
         'payload'  => ['reason' => 'risk'],
     ];
 }
@@ -288,7 +288,7 @@ public static function screenLogin(array $screen, array $context): array
 public static function screenPasswordChange(array $screen, array $context): array
 {
     if ($context['source'] === 'admin') {
-        return $screen;                    // 管理员重置不走普通用户的密码策略
+        return $screen;                    // 管理員重置不走普通用戶的密碼策略
     }
 
     if (!password_is_leaked($context['new_password'])) {
@@ -297,7 +297,7 @@ public static function screenPasswordChange(array $screen, array $context): arra
 
     return [
         'decision' => 'block',
-        'message'  => '这个密码出现在泄露库里，换一个',
+        'message'  => '這個密碼出現在泄露庫裏，換一個',
     ];
 }
 ```
@@ -310,11 +310,11 @@ public static function screenPasswordChange(array $screen, array $context): arra
 public static function humanCheck(array $check, array $context): array
 {
     if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
-        return ['required' => false, 'verified' => false]; // 不显示验证码
+        return ['required' => false, 'verified' => false]; // 不顯示驗證碼
     }
 
     if ($context['stage'] === 'verify' && pow_passed()) {
-        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+        return ['required' => true, 'verified' => true];   // 已經通過，跳過驗證碼
     }
 
     return $check;
@@ -391,9 +391,9 @@ public static function headers(array $headers, string $kind): array
 ```json
 {
     "provides": {
-        "bookmarks.saved": "书签保存之后",
+        "bookmarks.saved": "書籤保存之後",
         "bookmarks.page.rendered": {
-            "description": "书签页正文渲染完之后",
+            "description": "書籤頁正文渲染完之後",
             "type": "filter",
             "args": "html, userId"
         }
@@ -420,7 +420,7 @@ Hooks::define('bookmarks.saved', [
     'owner'       => 'bookmarks',
     'type'        => 'run',
     'args'        => 'userId, bookmarkId',
-    'description' => '书签保存之后',
+    'description' => '書籤保存之後',
 ]);
 ```
 

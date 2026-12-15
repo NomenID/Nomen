@@ -17,8 +17,8 @@ Ia membuang semua HTML separa yang ada dalam penimbal dahulu sebelum merender, j
 `Response::error()` menyokong kod berikut: `400` `403` `404` `405` `429` `500` `503`. Panggil terus daripada pemalam:
 
 ```php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ```
 
 **Akses melebihi hak sentiasa 404, bukan 403**: 403 bermaksud mengesahkan "rekod ini wujud", yang boleh digunakan untuk cuba meneka.
@@ -41,7 +41,7 @@ Apabila `APP_DEBUG=1` dalam `.env`, halaman 500 akan memaparkan jenis pengecuali
 **Jangan sekali-kali menghidupkannya di persekitaran pengeluaran.** Ia akan mendedahkan laluan fail dan struktur dalaman. Hidupkannya memudahkan penyahpepijatan setempat, tetapi semak sekali sebelum diserahkan:
 
 ```bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ```
 
 ## Log

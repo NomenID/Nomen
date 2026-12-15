@@ -53,13 +53,10 @@ CSS / JS는 스킨 자체의 `assets/`에 두면 코어가 `/skin-assets/example
 ## 배포 전
 
 ```bash
-# 1. 清单能读
 php bin/nomen doctor
 
-# 2. 25 份词条齐全
 php docs-internal/i18n/extract.php --check
 
-# 3. 语法
 find skins/example -name '*.php' -exec php -l {} \;
 ```
 

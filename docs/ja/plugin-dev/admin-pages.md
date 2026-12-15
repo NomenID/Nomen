@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | ページ名の下の説明行。同じく `t()` を通す |
 | `handler` | HTML 文字列を返す |
 | `menu` | 文字列 = メニューの文字；`false` = メニューに入れず、`/admin/<slug>` から直接アクセスするだけ |
+| `ability` | 省略可。ページの閲覧とデータエンドポイントの呼び出しに必要な権限（例：`bookmarks.manage`）。書かない場合は `admin.access` のみを要求します。メニュー、`/api/admin/plugin/<slug>`、コントローラーはすべてこれで制限されます |
 | `group` | サイドバーのグループ名。書かなければコアのページと一緒に平たく並ぶ |
 | `order` | 小さいほど前に来る。コアのページは 10～30 を使う |
 
-slug に使えるのは `a-z`、`0-9`、ハイフンのみ。間違えて書くとログに 1 件記録され、ページは登録されません。
+slug に使えるのは `a-z`、`0-9`、ハイフンだけです。書き間違えるとログに 1 行残り、ページは登録されません。フォーム送信の POST エンドポイント用に自分でルートを登録する場合も、同じ権限ミドルウェアを付けてください。ページのエンドポイントだけを制限してはいけません。
 
 ## タブ
 
@@ -137,12 +140,12 @@ slug に使えるのは `a-z`、`0-9`、ハイフンのみ。間違えて書く�
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

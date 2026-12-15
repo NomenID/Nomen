@@ -18,9 +18,9 @@ plugins/example/
 การ render:
 
 ```php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ```
 
 หลัง `@` คือ slug ของปลั๊กอิน ตัวแปรที่ใช้ได้ในเทมเพลตคือคีย์ในอาร์เรย์ของพารามิเตอร์ตัวที่สอง (ผ่าน `extract()` แล้ว) ดังนั้น:
@@ -57,8 +57,8 @@ $html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片�
 ส่วนย่อยที่มีอยู่แล้วบนไซต์ให้ใช้ของที่แกนกลางมีให้ อย่าคัดลอกใส่ปลั๊กอินอีกชุด:
 
 ```php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ```
 
 `Skins::template()` คืนค่าเป็น path แล้ว `require` เข้าไป ตัวแปรนำมาจากสโคปปัจจุบัน สกินก็กดทับส่วนย่อยเหล่านี้ได้เหมือนกัน
@@ -143,7 +143,7 @@ public static function boot(): void
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };
     }
 };
 ```
@@ -152,9 +152,7 @@ window.NomenQr = {
 
 ```js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
 } else {
-    // 降级：显示文字让用户手动输
 }
 ```
 

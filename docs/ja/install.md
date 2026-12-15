@@ -131,19 +131,14 @@ php bin/nomen deploy /tmp/nomen-<version>.zip
 mysqldump --single-transaction -u<user> -p <db> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
 
-# 2. ファイルを置き換える（以下は除外）
 #    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
 #    config/plugins.php  config/skins.php  public/.user.ini（chattr +i でロックされている）
-#    config/autoupdate.php（更新ソース / バックアップ / スケジュールを変更した場合）
 #
-#    plugins.php と skins.php の enabled リストはサイト設定であり、リリースパッケージのテンプレートではありません——
-#    パッケージに上書きされると、有効にしたプラグイン / スキンがデフォルトにリセットされます。
 
 # 3. マイグレーション
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 4. 検証
 curl -s https://your-site.example/api/version
 ```
 
@@ -168,8 +163,6 @@ $target = __DIR__ . '/public' . rtrim($path, '/');
 if ($path !== '/' && is_file($target)) {
     return false;
 }
-// PHP の組み込みサーバーは拡張子付きのアドレスでは SCRIPT_NAME をリクエストされたパス自体に設定します。
-// 実際の nginx では /index.php です。この修正がないと /plugin-assets/*.css と /sitemap.xml が 404 になります。
 $_SERVER['SCRIPT_NAME'] = '/index.php';
 $_SERVER['PHP_SELF'] = '/index.php';
 require __DIR__ . '/public/index.php';

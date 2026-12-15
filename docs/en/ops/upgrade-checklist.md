@@ -21,9 +21,8 @@ Code done, package built — the step where things actually go wrong is "deploym
 ### Preferred: let the program install it (recommended)
 
 ```bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ```
 
 It goes through the same `UpdatePackage` as automatic updates: the same "which files may not be touched" rules, the same dry run, the same backup and rollback. The "skipped" list that `--dry-run` prints is exactly the site's own stuff (`config/`, `vendor/`, upload directories…), not a single byte touched. This path **doesn't require you to remember an exclusion list**.
@@ -61,19 +60,15 @@ chown -R www:www .
 ## 4. After deploying
 
 ```bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ```
 
@@ -95,11 +90,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 Think it through before touching anything:
 
 ```bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ```
 
 - **Migrations may not be rollback-able** (adding a column is tolerable; dropping one isn't). So destructive migrations get their own version — ship a round of "add only, no drops" first.

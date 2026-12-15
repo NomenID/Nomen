@@ -10,7 +10,7 @@
 | الطبقة | أين توجد | من يغيّرها |
 | --- | --- | --- |
 | القدرة ability | تُسجَّل في الكود، مثل {code}users.manage{/code} | النواة والإضافات |
-| المجموعة group | تُعلَن في {code}config/permissions.php{/code}؛ قواعد لوحة الإدارة تعيد الكتابة فوق جدول {code}group_rules{/code} | مدير الموقع |
+| المجموعة group | تُعرَّف المجموعات المدمجة في {code}config/permissions.php{/code}، وتُخزَّن المجموعات المنشأة من لوحة الإدارة في {code}permission_groups{/code}؛ وتُكتب تجاوزات القواعد في جدول {code}group_rules{/code} | مالك الموقع |
 | مجموعات المستخدم | جدول {code}user_groups{/code} | صفحة تفاصيل المستخدم في لوحة الإدارة / CLI |
 ::end
 
@@ -25,10 +25,11 @@
 :: التحديد
 
 ::code php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // تكفي قدرة واحدة للنجاح
 ::end
 
 القواعد بالترتيب:
@@ -40,17 +41,33 @@ Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI
 
 تُخزَّن نتيجة التحديد مؤقتًا لكل طلب ولا تدخل في الجلسة: {b}تغيير المجموعات أو القواعد يسري على الجلسة الحالية فورًا{/b}، دون إعادة تسجيل الدخول.
 
+:: العرض والخصوصية
+
+العرض يُعدّ أيضًا صلاحية، والقراءة والكتابة منفصلتان:
+
+::table
+| القدرة | ما يمكن رؤيته / فعله |
+| --- | --- |
+| {code}users.view{/code} | قائمة المستخدمين والبيانات الأساسية |
+| {code}users.view.private{/code} | البريد الإلكتروني، تاريخ الميلاد، الدولة/المنطقة، الجنس، عناوين IP لتسجيل الدخول / النشاط، إضافة إلى طرق تسجيل الدخول والتطبيقات المصرح بها وسجلات الاستعادة والعلاقات الأسرية |
+| {code}users.manage{/code} | إنشاء الحسابات، التفعيل/التعطيل، إعادة تعيين كلمة المرور، مفاتيح التسليم، سياسة التحقق بخطوتين |
+| {code}users.groups{/code} | تغيير مجموعات المستخدم وحالة administrator |
+| {code}permissions.manage{/code} | عرض شبكة الصلاحيات والمجموعات المخصصة وتعديلها |
+::end
+
+قائمة المستخدمين وتفاصيلهم تتطلب إحدى القدرات {code}users.view{/code} أو {code}users.manage{/code} أو {code}users.groups{/code}؛ وعند غياب {code}users.view.private{/code} يحذف الخادم حقول الخصوصية مباشرة، ويصبح البحث بالبريد الإلكتروني غير متاح. السجلات ما زالت تتطلب {code}logs.view{/code} بشكل منفصل، وتُعرض بطاقات السجلات والمستخدمين المتصلين وصحة الموقع وRedis والإحصاءات في صفحة النظرة العامة وفق قدراتها الخاصة.
+
 :: وسيط التوجيه
 
 ::code php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ::end
 
-المسارات دون وسيط عامة ويمكن للزوار المجهولين الوصول إليها. خطأ في اسم الوسيط يؤدي إلى 500، ولا يُسمح بالمرور افتراضيًا.
+المسارات التي لا تحتوي على middleware عامة ويمكن الوصول إليها مجهولًا. كتابة اسم middleware خاطئ تؤدي إلى 500، ولا يُسمح بالمرور تلقائيًا. {code}can:pages.view|pages.manage{/code} تعني أن أي قدرة تمر تكفي.
 
-واجهات لوحة الإدارة نفسها مفصولة حسب القدرة: صفحة المستخدمين تتطلب {code}users.manage{/code}، وصفحة السجلات تتطلب {code}logs.view{/code}، وصفحة الإعدادات تتطلب {code}settings.manage{/code}… والغلاف {code}/admin{/code} لا يتطلب إلا {code}admin.access{/code}. مجموعة {code}administrator{/code} هي {code}*{/code}، لذا يرى المديرون ما كانوا يرونه من قبل.
+واجهات لوحة الإدارة نفسها مقسّمة حسب القدرة: قائمة المستخدمين وتفاصيلهم تتطلب {code}users.view{/code} أو {code}users.manage{/code} أو {code}users.groups{/code}، وصفحة السجلات تتطلب {code}logs.view{/code}، وصفحة الإعدادات تتطلب {code}settings.manage{/code}، وصفحة الصلاحيات تتطلب {code}permissions.manage{/code}…… أما الهيكل {code}/admin{/code} فيحتاج فقط {code}admin.access{/code}. مجموعة {code}administrator{/code} هي {code}*{/code}، لذا يرى المسؤول ما اعتاد رؤيته.
 
 :: واجهة الموقع
 
@@ -86,11 +103,10 @@ Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 
 
 ::code php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -108,7 +124,7 @@ Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages
 ثم:
 
 ::code php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ::end
 
 يظهر هذا العمود تلقائيًا في جدول صفحة «الصلاحيات» في لوحة الإدارة، ويمنحه مدير الموقع لأي مجموعة يريد — {b}لا تحتاج الإضافة إلى تعديل النواة ولا إلى إضافة مفتاح في لوحة الإدارة{/b}.
@@ -123,7 +139,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -136,11 +151,31 @@ public static function destroy(string $slug): void
 
 {b}أكثر نمط شائع لتجاوز الصلاحيات{/b} هو أخذ المعرّف ثم الحذف دون التحقق من الملكية. النقطة المهمة في المثال أعلاه هي سطر {code}$row['user_id'] !== $userId{/code}.
 
+مداخل ربط الإضافات بنظام الصلاحيات:
+
+::* صفحة الإدارة تكتب {code}ability{/code} (في البيان {code}adminPages.<slug>.ability{/code} أو {code}Admin::page()['ability']{/code})؛ وتُحتسب القوائم ومسارات الواجهة والمتحكمات وفقها.
+::* يمكن لـ {code}access{/code} في الصفحات الخاصة أن يكون {code}can:bookmarks.manage{/code} (أو {code}can:a|b{/code})، دون كتابة فحص تسجيل الدخول والمسؤول يدويًا.
+::* استخدم في الكود {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} لاختبار «أي قدرة»، و{code}Permissions::canManageTarget(){/code} / {code}canGrantGroup(){/code} لاختبار حدود العملية.
+::* خطاف التصفية {code}gate.groups{/code} يضيف المجموعات إلى المستخدم أو يزيلها قبل الحكم (ربط SSO، دليل خارجي)؛ ويُفعَّل {code}permissions.changed{/code} بعد تغيير القواعد أو الأدوار أو المجموعات المخصصة أو عضويات المستخدمين، لمسح الذاكرة المؤقتة أو المزامنة مع الأنظمة الخارجية.
+::* يمكن إدارة المجموعات المخصصة والقواعد عبر واجهات لوحة الإدارة، أو باستدعاء {code}Permissions::createGroup(){/code} / {code}renameGroup(){/code} / {code}deleteGroup(){/code} / {code}setRule(){/code} (مرر معرّف المنفّذ الحالي، فالتحقق مطابق للوحة الإدارة).
+
 :: الأدوار الجاهزة
 
 لا يحتاج مدير الموقع إلى تفعيل القدرات خليةً خلية. مقطع {code}roles{/code} في {code}config/permissions.php{/code} يسمّي تركيبات شائعة الاستخدام (مثل {code}moderator{/code} = إدارة المستخدمين + مراجعة الاستعادة + الاطلاع على السجلات)، ومن صفحة «الصلاحيات» في لوحة الإدارة تختار مجموعةً ودورًا وتطبّقهما بنقرة واحدة.
 
 التطبيق يكتب قدرات الدور واحدةً واحدة كقواعد allow للمجموعة، {b}إضافة فقط دون حذف{/b} — ويمكنك بعدها تعديل أي بند على حدة. يمرّ بنفس التحقق الذي يمر به الجدول: لا ينطبق على المجموعات الضمنية ولا على مجموعة superadmin، والقدرات المحمية لا تزال تتطلب صلاحية sudo. تغيير تعريف الدور يؤثر على التطبيقات اللاحقة فقط، ولا يعدّل المجموعات المطبَّقة سابقًا.
+
+:: المجموعات المخصصة
+
+في صفحة «الصلاحيات» في لوحة الإدارة يمكن إنشاء مجموعات مخصصة وإعادة تسميتها وحذفها (تُخزَّن في {code}permission_groups{/code})؛ وتبقى المجموعات المدمجة مكتوبة في الإعدادات. لا تُحذف إلا المجموعات الفارغة، ولا يمكن حذف المجموعات المدمجة و{code}superadmin{/code}؛ وتُكتب القواعد في {code}group_rules{/code} كالمعتاد.
+
+:: حدود التفويض
+
+المسؤول ليس بالضرورة مسؤول صلاحيات؛ كل إجراء يتطلب تحقق القدرة والنطاق معًا:
+
+::* تعديل شبكة الصلاحيات يتطلب {code}permissions.manage{/code}. لا يمكن منح إلا القدرات التي يملكها المفوّض (تُوسَّع أحرف البدل إلى القدرات المسجّلة حاليًا وتُفحص واحدة تلو الأخرى)، ولا يمكن تغيير قواعد قدرات تتجاوز مجموعته؛ وتبقى القدرات المحمية مرتبطة بـ {code}sudo.access{/code} فقط.
+::* تغيير المجموعات يتطلب {code}users.groups{/code}. يمكن إضافة المجموعات التي يمكن للمنفّذ تغطيتها فقط، ولا يمكن تعديل حسابات ذات قدرات أعلى من المنفّذ (باستثناء المشرف الأعلى)، ولا تغيير مجموعته، ولا يمكن سحب آخر حساب root.
+::* الحساب الهدف عند تعديل الحساب (إعادة تعيين كلمة المرور، سياسة التحقق بخطوتين، التعطيل...) لا يمكن أن تتجاوز صلاحياته صلاحيات المنفّذ؛ وحذف المسؤول ما زال يتطلب {code}users.delete.any{/code}.
 
 :: ماذا يرى المستخدم
 
@@ -149,12 +184,12 @@ public static function destroy(string $slug): void
 :: سطر الأوامر
 
 ::code bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ::end
 
 يسمح الجدول في لوحة الإدارة بجعل مجموعة {code}administrator{/code} بلا أي صلاحية — وهذا من حق مدير الموقع. وإن أُقفلت فعليًا، استخدم الأمر الأخير للنجاة.
@@ -182,5 +217,7 @@ php bin/nomen group:assign alice administrator # 把自己锁在门外时的救�
 ::* [ ] كل طلب POST يستدعي {code}Csrf::verify(){/code}
 ::* [ ] كل جلب بيانات بالمعرّف يتحقق من الملكية
 ::* [ ] واجهات الإدارة تستخدم وسيطًا ({code}can:xxx{/code} / {code}admin{/code})، ولا تكتب {code}if (!isAdmin()) return 404;{/code} يدويًا داخل الدوال
+::* [ ] واجهات عرض حقول الخصوصية تتطلب {code}users.view.private{/code} بشكل منفصل، وليس «من يدخل لوحة الإدارة يرى كل شيء»
+::* [ ] عمليات التفويض تتحقق مما إذا كان المنفّذ يملك هذه القدرة وما إذا كانت صلاحيات الحساب الهدف أعلى منه، لا من القائمة أو اسم الدور فقط
 ::* [ ] الميزات الجديدة في الإضافات تسجّل قدرات، بدلًا من ترك مدير الموقع يضبطها بنفسه
 ::* [ ] عند تجاوز صلاحيات مورد خاص يُرجع 404 لا 403

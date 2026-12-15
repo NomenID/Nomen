@@ -17,8 +17,8 @@ Prima butta via tutto l'HTML a metà renderizzazione rimasto nel buffer e poi re
 `Response::error()` supporta questi codici: `400` `403` `404` `405` `429` `500` `503`. Basta chiamarlo direttamente dai plugin:
 
 ```php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ```
 
 **Accesso non autorizzato: sempre 404, mai 403**: un 403 equivale a confermare «questo record esiste», e può essere usato per sondare.
@@ -41,7 +41,7 @@ Con `APP_DEBUG=1` in `.env`, la pagina 500 include il tipo di eccezione, il mess
 **Mai attivarlo in produzione.** Espone i percorsi dei file e la struttura interna. Comodo per il debug locale; controlla una volta prima della consegna:
 
 ```bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ```
 
 ## I log

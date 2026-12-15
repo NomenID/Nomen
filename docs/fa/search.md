@@ -35,8 +35,8 @@
 ## ساخت ایندکس
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` نیازی به ساخت ایندکس ندارد. `--fresh` یک بازه دارد (اول پاک‌سازی، بعد پر کردن)؛ اینکه سایت‌های بزرگ چطور قطعی صفر می‌کنند، ببینید [بک‌اندهای جستجو](integrate/search-backends.nomen).

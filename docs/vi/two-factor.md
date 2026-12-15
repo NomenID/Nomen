@@ -60,7 +60,6 @@ Mỗi tài khoản chỉ giữ một bản ghi. Khóa nằm trong `user_totp_sec
 ## Mã khôi phục
 
 ```bash
-# 生成（需要密码确认）
 curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
 ```
 

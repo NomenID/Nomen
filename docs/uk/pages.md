@@ -18,8 +18,8 @@
 В адмінпанелі: «Вміст» → «Створити», або імпорт із каталогу:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - Сторінки можна писати Markdown або NomenCode, а Pages визначає формат за вмістом: `@nomencode` окремим рядком — це оголошення, і вся сторінка рендериться як NomenCode. Без оголошення вирішує перша помічена особливість — Markdown (заголовок `#`, список, посилання) або NomenCode (заголовок `::`, вбудований тег); якщо немає жодної, використовується Markdown. Заголовок і зміст праворуч створюються як зазвичай.

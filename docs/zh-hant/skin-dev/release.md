@@ -53,13 +53,13 @@ CSS / JS 放在皮膚自己的 `assets/`，核心會從 `/skin-assets/example/` 
 ## 發佈前
 
 ```bash
-# 1. 清单能读
+# 1. 清單能讀
 php bin/nomen doctor
 
-# 2. 25 份词条齐全
+# 2. 25 份詞條齊全
 php docs-internal/i18n/extract.php --check
 
-# 3. 语法
+# 3. 語法
 find skins/example -name '*.php' -exec php -l {} \;
 ```
 

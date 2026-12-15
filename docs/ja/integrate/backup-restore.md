@@ -26,8 +26,8 @@
 ## CLIを使う
 
 ```bash
-php bin/nomen backup                  # 既定でdata/backups/に書き込む
-php bin/nomen backup /tmp/nomen-bak    # ディレクトリを指定
+php bin/nomen backup
+php bin/nomen backup /tmp/nomen-bak
 ```
 
 データベースだけをエクスポートします。MySQLは`.sql`、SQLiteは`.sqlite`を出力します。ファイルには「全サイトのアカウントとパスワードハッシュが含まれているので、webディレクトリに置かないでください」という警告が出ます。
@@ -36,7 +36,7 @@ php bin/nomen backup /tmp/nomen-bak    # ディレクトリを指定
 
 ```bash
 php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
-php bin/nomen restore <ファイル> --yes      # 確認を求めない
+php bin/nomen restore <ファイル> --yes
 ```
 
 復元は**既存のデータを上書きします**。先にサイトを停止するか、少なくとも書き込みを止めてください。
@@ -50,7 +50,6 @@ CLIはデータベースしか扱いません。ホスト上ではこちらの�
 mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
   -u<ユーザー> -p<pw> <データベース名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
 
-# 2. ファイル（バックアップ不要なものを除外）
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
   -C /www/wwwroot/nomenid \
   --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \

@@ -59,7 +59,6 @@ Détecter cet état dans un plugin :
 
 ```php
 if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
-    // 这个账号正在强制修复，插件自己的接口要不要拒？
 }
 ```
 

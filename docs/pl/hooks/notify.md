@@ -8,11 +8,22 @@
 
 | Hak | Typ | Argumenty | Kiedy |
 |---|---|---|---|
+| `email.recipients` | filter | to, subject | `Email::sendDetailed()` po `email.sending` i przed sprawdzeniem znacznika wstrzymania oraz dostarczeniem; `to` to bieżący adres odbiorcy, zwrócenie niepustego łańcucha pozwala zmienić adresata (np. w środowisku testowym wszystko na jedną skrzynkę) |
 | `email.sending` | filter | payload (to / subject / body), embedded | przed faktycznym wysłaniem przez SMTP; zwrócona tablica zastępuje wiadomość |
 | `email.sent` | run | to, subject, ok, error | po zakończeniu wysyłki SMTP (wyzwalane zarówno przy sukcesie, jak i błędzie); niekonfigurowane SMTP / brakujący vendor również liczy się jako `ok=false` |
+| `email.template.data` | filter | opts, locale | `EmailTemplate::render()` przed tłumaczeniem tekstów i składaniem HTML; `opts` to title / subtitle / preheader / badge / blocks / button / footnote / prefs_url, `locale` to język odbiorcy. Zwrócenie tablicy zastępuje dane szablonu |
 | `notification.created` | run | userId, category, title, body, notificationId | po zapisaniu powiadomienia w witrynie, przed wysłaniem e-maila |
+| `notification.recipient` | filter | to, userId, context | Gdy powiadomienie systemowe ma wysłać e-mail, a adres odbiorcy został ustalony (w tym konta nieletnich przekierowane na e-mail opiekuna); `context` zawiera category / title / email. Zwrócenie niepustego łańcucha zastępuje adres odbiorcy |
 
 ## Miejsca wywołań
+
+### email.recipients
+
+- Typ: filter
+- Argumenty: to, subject
+- Kiedy: `Email::sendDetailed()` po `email.sending` i przed sprawdzeniem znacznika wstrzymania oraz dostarczeniem; `to` to bieżący adres odbiorcy, zwrócenie niepustego łańcucha pozwala zmienić adresata (np. w środowisku testowym wszystko na jedną skrzynkę)
+- Miejsca wywołań:
+  - `src/Email.php` (filter)
 
 ### email.sending
 
@@ -30,6 +41,14 @@
 - Miejsca wywołań:
   - `src/Email.php` (run)
 
+### email.template.data
+
+- Typ: filter
+- Argumenty: opts, locale
+- Kiedy: `EmailTemplate::render()` przed tłumaczeniem tekstów i składaniem HTML; `opts` to title / subtitle / preheader / badge / blocks / button / footnote / prefs_url, `locale` to język odbiorcy. Zwrócenie tablicy zastępuje dane szablonu
+- Miejsca wywołań:
+  - `src/EmailTemplate.php` (filter)
+
 ### notification.created
 
 - Typ: run
@@ -38,3 +57,10 @@
 - Miejsca wywołań:
   - `src/NotificationHelper.php` (run)
 
+### notification.recipient
+
+- Typ: filter
+- Argumenty: to, userId, context
+- Kiedy: Gdy powiadomienie systemowe ma wysłać e-mail, a adres odbiorcy został ustalony (w tym konta nieletnich przekierowane na e-mail opiekuna); `context` zawiera category / title / email. Zwrócenie niepustego łańcucha zastępuje adres odbiorcy
+- Miejsca wywołań:
+  - `src/NotificationHelper.php` (filter)

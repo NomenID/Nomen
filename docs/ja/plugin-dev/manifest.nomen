@@ -113,7 +113,7 @@
 
 ::* アドレスは {code}/special/<slug>{/code} で、slug がここでのキーです。
 ::* {code}title{/code} は英語の原文で書き、レンダリング時に {code}t(){/code} を通します。
-::* {code}access{/code} は {code}public{/code} と {code}admin{/code} の 2 つだけです。{code}admin{/code} はログイン済みの管理者を要求し、そうでなければログインページへ 302 または 403 になります。
+::* {code}access{/code} は {code}public{/code}、{code}auth{/code}、{code}admin{/code}、または {code}can:bookmarks.manage{/code}（複数の場合は {code}can:a|b{/code}）にできます。{code}admin{/code} はログイン済みで管理者であることを要求し、{code}can:{/code} はログイン済みでその権限を持つことを要求します。満たさない場合はログインページへ 302、または 403 です。
 ::* {code}handler{/code} は HTML 文字列を返し、コアがそれを特別ページのシェル（{code}templates/special.php{/code}）に入れます。
 
 詳細は {link:pages-and-routes.nomen|ページとルート} を参照。
@@ -134,6 +134,7 @@
 ::end
 
 ::* {code}menu{/code} に文字列を書くとメニュー文言になり、{code}false{/code} を書くとメニューに入りません（{code}/admin/<slug>{/code} に直接アクセスするだけです）。
+::* {code}ability{/code} はページの閲覧とデータエンドポイントの呼び出しに必要な権限です。書かない場合は {code}admin.access{/code} のみを要求します。メニュー、ページのエンドポイント、コントローラーはすべてこれで制限されます。
 ::* {code}group{/code} はサイドバーのグループ名です。書かないとコアのページと同じフラットな並びになります。
 ::* {code}order{/code} が小さいほど前に表示されます。
 
@@ -156,7 +157,7 @@
 マウントポイントは{b}公開入口の宣言{/b}であり、ルートではありません。その役割: 管理画面の「プラグインのマウントポイント」ページでプラグインがどのアドレスを占めているかを確認でき、サイト運営者がパスを変更できます。変更後は {code}config/plugins/<slug>.json{/code} に書き戻され、プラグインは {code}Plugins::config(){/code} で読み直します。
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 実際のルートはやはり {code}boot{/code} 内で {code}Plugins::route(){/code} を使って登録し、パスは {code}mountUrl(){/code} から取得します。ハードコードしないでください。
@@ -234,7 +235,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* 能力名は小文字の英字、数字、ドットを使います。コアや他のプラグインと衝突しないよう、プラグインのプレフィックス（{code}bookmarks.{/code}）を付けることをおすすめします。
 ::* {code}label{/code} / {code}description{/code} は辞書キーで、レンダリング時に {code}t(){/code} を通ります。
 ::* {code}defaults{/code} は「誰も規定していない」空きだけを埋めます。管理画面で書いたルールも {code}config/permissions.php{/code} も、これより優先されます。プラグインのアップグレードでデフォルト値が変わっても、サイト運営者が変更した内容が黙って元に戻ることはありません。
-::* 判定は依然として能力だけを見ます。ルートミドルウェアには {code}['can:bookmarks.manage']{/code} を、コードでは {code}Gate::can('bookmarks.manage'){/code} を使います。
+::* 判定は引き続き権限のみで行います。ルートのミドルウェアに {code}['can:bookmarks.manage']{/code} を書くか、コードで {code}Gate::can('bookmarks.manage'){/code} を使います。いずれかの権限には {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} またはミドルウェア {code}can:a|b{/code} を使います。
+::* 所有権の判定は {code}boot{/code} で {code}Permissions::register('bookmarks.edit', [...], $checker){/code} を呼ぶか、{code}Permissions::owns(){/code} を直接使います。
+::* フィルターフック {code}gate.groups{/code} は外部の情報源に応じてユーザーのグループを追加・削除できます。{code}permissions.changed{/code} はルール、ロール、カスタムグループ、メンバーシップの変更後に発火し、キャッシュの消去や外部システムとの同期に使います。どちらもサーバー側のプラグインコードでのみ使います。
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 設定 / 環境変数を読むとき、0 が正当な値になるキー（スイッチの上限など）では {b}{code}?:{/code} でフォールバックしないでください{/b}。PHP では {code}"0"{/code} は falsy なので、ユーザーが設定した 0 は黙ってデフォルト値に戻り、エラーも見えません。配列の読み取りには {code}??{/code} を使い、環境変数は明示的な空チェックをします:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

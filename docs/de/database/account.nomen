@@ -217,3 +217,18 @@ Override-Regeln von der „Berechtigungen“-Seite im Adminbereich; sie haben Vo
 | `updated_at` | TIMESTAMP | Nein | CURRENT_TIMESTAMP | Zuletzt geändert |
 
 Indizes: Primärschlüssel `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Im Admin-Bereich unter „Berechtigungen“ neu erstellte benutzerdefinierte Berechtigungsgruppen; eingebaute Gruppen werden weiterhin in `config/permissions.php` definiert.
+
+> Mitgliedszuordnungen stehen in `user_groups`, Fähigkeitsregeln in `group_rules`; nur leere Gruppen können gelöscht werden.
+
+| Spalte | Typ | Nullbar | Standard | Beschreibung |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | Nein | — | Gruppenname, eindeutig; Kleinbuchstaben, Ziffern und Bindestriche |
+| `label` | VARCHAR(191) | Nein | — | Im Admin-Bereich angezeigter Gruppenname |
+| `created_by` | INT | Nein | 0 | Konto-ID des Erstellers |
+| `created_at` | TIMESTAMP | Nein | CURRENT_TIMESTAMP | Erstellungszeitpunkt |
+
+Indizes: Primärschlüssel `PRIMARY` (name)

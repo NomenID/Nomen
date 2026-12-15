@@ -3,7 +3,7 @@
 একটি প্লাগইন হলো `plugins/<slug>/` ডিরেক্টরি ও একটি `plugin.json` ফাইল। প্লাগইন ইনস্টল করলে কোর কোড পরিবর্তন হয় না: ডিরেক্টরিটি `plugins/`-এ রাখা হয় এবং নামটি `config/plugins.php`-এর `enabled`-এ লেখা হয়।
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## তিনটি অবস্থা

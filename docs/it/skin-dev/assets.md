@@ -33,15 +33,15 @@ Per cambiare i colori della skin sovrascrivi queste variabili, senza toccare i c
 
 ```css
 :root {
-    --color-bg: #0d1117;              /* 页面底色 */
-    --color-bg-secondary: #161b22;    /* 卡片、面板 */
-    --color-bg-tertiary: #21262d;     /* 更浅一层 */
+    --color-bg: #0d1117;
+    --color-bg-secondary: #161b22;
+    --color-bg-tertiary: #21262d;
     --color-border: #30363d;
     --color-border-hover: #484f58;
     --color-text: #e6edf3;
-    --color-text-muted: #8b949e;      /* 次要文字 */
-    --color-text-subtle: #6e7681;     /* 更弱的说明 */
-    --color-primary: #2f81f7;         /* 品牌色 / 主按钮 */
+    --color-text-muted: #8b949e;
+    --color-text-subtle: #6e7681;
+    --color-primary: #2f81f7;
     --color-primary-hover: #1f6feb;
     --color-primary-light: rgba(47, 129, 247, 0.15);
     --color-danger: #f85149;

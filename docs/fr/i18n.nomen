@@ -51,8 +51,8 @@ Priorité du plus élevé au plus bas :
 :: Ajouter une entrée
 
 ::code bash
-php docs-internal/i18n/extract.php          # 生成/补齐
-php docs-internal/i18n/extract.php --check  # 验收
+php docs-internal/i18n/extract.php
+php docs-internal/i18n/extract.php --check
 ::end
 
 Ce n'est terminé que lorsque {code}--check{/code} est tout vert. Il signale :

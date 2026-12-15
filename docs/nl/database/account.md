@@ -216,3 +216,18 @@ Overschrijfregels die op de pagina «Rechten» in het beheerderspaneel worden ge
 | `updated_at` | TIMESTAMP | Nee | CURRENT_TIMESTAMP | Laatst gewijzigd op |
 
 Indexen: primaire sleutel `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Aangepaste rechtengroepen die op de pagina “Rechten” van het beheerpaneel zijn aangemaakt; ingebouwde groepen worden nog steeds in `config/permissions.php` gedefinieerd.
+
+> Lidmaatschappen staan in `user_groups`, capaciteitsregels in `group_rules`; alleen lege groepen kunnen worden verwijderd.
+
+| Kolom | Type | Nullbaar | Standaard | Beschrijving |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | Nee | — | Groepsnaam, uniek; kleine letters, cijfers en koppeltekens |
+| `label` | VARCHAR(191) | Nee | — | Groepsnaam die in het beheerpaneel wordt getoond |
+| `created_by` | INT | Nee | 0 | id van het account van de maker |
+| `created_at` | TIMESTAMP | Nee | CURRENT_TIMESTAMP | Aanmaaktijd |
+
+Indexen: primaire sleutel `PRIMARY` (name)

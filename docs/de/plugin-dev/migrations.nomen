@@ -25,8 +25,8 @@ Ausgeführt wird in {b}lexikografischer Reihenfolge des Dateinamens{/b}, daher m
 Ausführen:
 
 ::code bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate            # alle aktivierten Plugins
+php bin/nomen plugins migrate example    # nur dieses eine
 ::end
 
 Bereits ausgeführte Dateien werden in der Tabelle {code}plugin_migrations{/code} festgehalten (Primärschlüssel {code}plugin{/code} + {code}filename{/code}). {b}Ändere keine{/b} bereits veröffentlichten Migrationsdateien – sie laufen nicht erneut,
@@ -76,7 +76,7 @@ Plugins können CLI-Befehle registrieren, um Daten nachzutragen, Indizes neu auf
 ::code php
 public static function boot(): void
 {
-    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+    Plugins::command('example:prune', [Commands::class, 'prune'], 'Lesezeichen älter als drei Tage löschen');
 }
 ::end
 
@@ -89,7 +89,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();       // Eine Ganzzahl zurückgeben lässt „Fertig (N)“ ausgeben
     }
 }
 ::end
@@ -105,7 +105,7 @@ Rückgabewert-Konvention:
 ::end
 
 ::code bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list              # Plugins und Befehle zusammen auflisten
 php bin/nomen plugins example:prune
 ::end
 
@@ -130,7 +130,7 @@ musst du {code}$GLOBALS['argv']{/code} selbst in deiner Funktion auswerten.
 Sichere die Datenbank vor der Migration – das ist gesunder Menschenverstand, gehört aber trotzdem ins README des Plugins:
 
 ::code bash
-mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+mysqldump --single-transaction -u<Benutzer> -p <Datenbankname> > /tmp/nomen-$(date +%Y%m%d).sql
 ::end
 
 {b}Lege Sicherungen nicht ins Web-Root{/b}; {code}.sql{/code}-Dateien können direkt heruntergeladen werden.

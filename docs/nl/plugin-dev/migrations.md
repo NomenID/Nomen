@@ -23,8 +23,8 @@ Bestanden worden in **alfabetische volgorde van de bestandsnaam** uitgevoerd, du
 Uitvoeren:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 Uitgevoerde bestanden worden geregistreerd in de tabel `plugin_migrations` (primariesleutel `plugin` + `filename`). Al gepubliceerde migratiebestanden **pas je niet meer aan** — ze worden niet opnieuw uitgevoerd. Aanpassen heeft geen enkel effect op sites die ze al hebben uitgevoerd; het zorgt er alleen voor dat nieuwe sites een andere tabellenstructuur krijgen dan oude sites. Wil je iets wijzigen, voeg dan een nieuw bestand toe.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ Afspraak over de retourwaarde:
 | `null` | Er wordt niets afgedrukt |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

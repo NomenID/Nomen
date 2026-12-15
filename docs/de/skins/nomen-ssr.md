@@ -10,11 +10,11 @@ Kein Sternenhimmel, keine gestapelten Karten – Text zuerst, Lesen in schmaler 
 nomen-ssr/
 ├── skin.json
 ├── layouts/
-│   ├── default.php        普通页面：极简页头、窄栏正文、朴素页脚
-│   ├── app.php            应用区（仍然要 Vue 外壳）
-│   └── admin-app.php      后台
+│   ├── default.php        normale Seiten: minimalistische Kopfzeile, schmale Textspalte, schlichte Fußzeile
+│   ├── app.php            Anwendungsbereich (braucht weiterhin die Vue-Shell)
+│   └── admin-app.php      Admin-Bereich
 ├── partials/footer.php
-├── templates/home.php     覆盖核心首页，改成文字优先的版式
+├── templates/home.php     überschreibt die Kern-Startseite mit einem textorientierten Layout
 └── i18n/
 ```
 

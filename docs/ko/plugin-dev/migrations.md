@@ -23,8 +23,8 @@ plugins/example/database/migrations/
 실행:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 실행한 파일은 `plugin_migrations` 테이블(`plugin` + `filename` 기본 키)에 기록됩니다. 이미 공개된 마이그레이션 파일은**수정하지 마세요**——다시 실행되지 않습니다. 수정해도 이미 실행한 사이트에는 아무 효과가 없고, 새 사이트와 기존 사이트의 테이블 구조만 달라집니다. 바꾸려면 새 파일을 추가하세요.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ final class Commands
 | `null` | 아무것도 출력하지 않음 |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

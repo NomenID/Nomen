@@ -17,16 +17,12 @@ Nombor versi pemalam, README, lesen dan proses keluaran adalah perkara yang bera
 ## Sebelum keluaran
 
 ```bash
-# 1. 清单能读、插件能加载
 php bin/nomen plugins list
 
-# 2. 多语言齐全
 php docs-internal/i18n/extract.php --check
 
-# 3. 语法
 find plugins/example -name '*.php' -exec php -l {} \;
 
-# 4. 两种数据库都试过迁移
 php bin/nomen plugins migrate example
 ```
 

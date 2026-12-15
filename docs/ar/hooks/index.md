@@ -5,12 +5,16 @@
 | الخطاف | النوع | نقطة التشغيل |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | نقطة واحدة |
+| [auth.login.accounts](auth.md) | filter | نقطة واحدة |
+| [auth.login.addresses](auth.md) | filter | نقطة واحدة |
+| [auth.login.candidates](auth.md) | filter | نقطة واحدة |
 | [auth.login.failed](auth.md) | run | نقطة واحدة |
 | [auth.login.pre](auth.md) | filter | نقطة واحدة |
 | [auth.notice](auth.md) | filter | نقطتان |
 | [auth.page](auth.md) | run | 3 نقاط |
 | [auth.register.pre](auth.md) | filter | نقطة واحدة |
 | [user.avatar.changed](auth.md) | run | نقطة واحدة |
+| [user.delete.pre](auth.md) | filter | نقطتان |
 | [user.deleted](auth.md) | run | نقطتان |
 | [user.email.changed](auth.md) | run | نقطة واحدة |
 | [user.login.succeeded](auth.md) | run | نقطة واحدة |
@@ -73,6 +77,7 @@
 | [api.request](content.md) | filter | نقطة واحدة |
 | [api.response](content.md) | filter | نقطة واحدة |
 | [api.siteinfo](content.md) | filter | نقطة واحدة |
+| [app.shell.props](content.md) | filter | نقطة واحدة |
 | [asset.base_url](content.md) | filter | نقطة واحدة |
 | [asset.deleted](content.md) | run | نقطة واحدة |
 | [asset.kinds](content.md) | filter | نقطة واحدة |
@@ -93,7 +98,10 @@
 | [bot.resources](content.md) | filter | نقطة واحدة |
 | [bot.scopes](content.md) | filter | نقطة واحدة |
 | [bot.verify](content.md) | filter | نقطة واحدة |
+| [brand.data](content.md) | filter | نقطة واحدة |
+| [error.page](content.md) | filter | نقطة واحدة |
 | [gate.check](content.md) | filter | نقطة واحدة |
+| [gate.groups](content.md) | filter | نقطة واحدة |
 | [http.headers](content.md) | filter | نقطة واحدة |
 | [login.methods](content.md) | filter | نقطة واحدة |
 | [nomencode.cache.key](content.md) | filter | نقطة واحدة |
@@ -114,6 +122,7 @@
 | [pages.content.before_save](content.md) | filter | جانب الامتدادات |
 | [pages.content.deleted](content.md) | run | جانب الامتدادات |
 | [pages.content.saved](content.md) | run | جانب الامتدادات |
+| [permissions.changed](content.md) | run | 8 نقاط |
 | [plugin.disabled](content.md) | run | نقطة واحدة |
 | [plugin.enabled](content.md) | run | نقطة واحدة |
 | [plugin.installed](content.md) | run | نقطة واحدة |
@@ -123,20 +132,29 @@
 | [recovery.review.pre](content.md) | filter | نقطة واحدة |
 | [recovery.submit.pre](content.md) | filter | نقطة واحدة |
 | [response.html](content.md) | filter | نقطة واحدة |
+| [response.json](content.md) | filter | نقطة واحدة |
 | [response.minify](content.md) | filter | نقطة واحدة |
+| [response.redirect](content.md) | filter | نقطة واحدة |
 | [robots.txt](content.md) | filter | نقطة واحدة |
 | [schedule.budget](content.md) | filter | نقطة واحدة |
+| [email.recipients](notify.md) | filter | نقطة واحدة |
 | [schedule.enqueued](content.md) | run | نقطة واحدة |
 | [schedule.handlers](content.md) | filter | نقطة واحدة |
+| [email.template.data](notify.md) | filter | نقطة واحدة |
 | [schedule.run.after](content.md) | run | نقطة واحدة |
+| [notification.recipient](notify.md) | filter | نقطة واحدة |
 | [schedule.run.before](content.md) | run | نقطة واحدة |
 | [schedule.task.after](content.md) | run | نقطتان |
 | [schedule.task.before](content.md) | run | نقطتان |
 | [schedule.tasks](content.md) | filter | نقطة واحدة |
+| [site.settings.get](content.md) | filter | نقطة واحدة |
 | [sitemap.xml](content.md) | filter | نقطة واحدة |
 | [sudo.commands](content.md) | filter | نقطة واحدة |
 | [update.completed](content.md) | run | نقطة واحدة |
 | [update.preflight](content.md) | filter | نقطة واحدة |
+| [upload.allowed_mimes](content.md) | filter | 3 نقاط |
+| [upload.max_bytes](content.md) | filter | 3 نقاط |
+| [view.data](content.md) | filter | نقطة واحدة |
 | [email.sending](notify.md) | filter | نقطة واحدة |
 | [email.sent](notify.md) | run | نقطة واحدة |
 | [notification.created](notify.md) | run | نقطة واحدة |

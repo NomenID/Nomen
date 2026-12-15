@@ -21,9 +21,8 @@ Sửa code xong, đóng gói xong, nhưng bước thực sự dễ xảy ra sự
 ::: Lựa chọn đầu tiên: để chương trình tự cài (khuyên dùng)
 
 ::code bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ::end
 
 Nó dùng chung {code}UpdatePackage{/code} với auto-update: cùng một bộ quy tắc «những tệp nào không được đụng», cùng bản xem trước, cùng bản sao lưu và rollback.
@@ -66,19 +65,15 @@ chown -R www:www .
 :: 4. Sau khi deploy
 
 ::code bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ::end
 
@@ -100,11 +95,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 Phải nghĩ trước khi bắt tay:
 
 ::code bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ::end
 
 ::* {b}Migration không phải lúc nào cũng rollback được{/b} (thêm cột thì chịu được, xóa cột thì không). Vì vậy migration phá hoại phải để riêng một phiên bản — phát hành trước một đợt «chỉ thêm, không xóa».

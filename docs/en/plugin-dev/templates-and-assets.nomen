@@ -18,9 +18,9 @@ plugins/example/
 Rendering:
 
 ::code php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ::end
 
 After {code}@{/code} comes the plugin slug. The variables available in a template are the keys of the second argument's array (it's {code}extract(){/code}ed), so:
@@ -57,8 +57,8 @@ The plugin's own layouts work the same way; a skin puts them at {code}skins/<ski
 Use the core's provided partials instead of copying them into your plugin:
 
 ::code php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ::end
 
 {code}Skins::template(){/code} returns a path; {code}require{/code} it in and the variables come from the current scope. Skins can override these partials too.
@@ -145,7 +145,7 @@ One case has a plugin not outputting a page but augmenting some core component. 
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };
     }
 };
 ::end
@@ -154,9 +154,7 @@ On the core side:
 
 ::code js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
 } else {
-    // 降级：显示文字让用户手动输
 }
 ::end
 

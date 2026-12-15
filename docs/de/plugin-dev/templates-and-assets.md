@@ -7,10 +7,10 @@ Das HTML eines Plugins hat nur zwei Wege: PHP-Dateien in `templates/` oder Strin
 ```
 plugins/example/
 ├── templates/
-│   ├── status.php        面板正文
-│   └── list.php          列表页
+│   ├── status.php        Panel-Inhalt
+│   └── list.php          Listenansicht
 ├── layouts/
-│   └── wide.php          插件自带的布局（可选）
+│   └── wide.php          vom Plugin mitgeliefertes Layout (optional)
 └── assets/
     └── example.css
 ```
@@ -18,9 +18,9 @@ plugins/example/
 Rendern:
 
 ```php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');   // Standard-Layout der Site verwenden
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // eigenes Layout des Plugins verwenden
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // nur Fragment, kein Layout
 ```
 
 Hinter `@` steht der Slug des Plugins. Die Variablen, die in der Vorlage verfügbar sind, sind die Schlüssel des Arrays im zweiten Parameter (es geht durch `extract()`), also:
@@ -57,15 +57,15 @@ Entsprechend legt das Skin eigene Layouts des Plugins unter `skins/<skin>/layout
 Für Fragmente, die es auf der Site schon gibt, nimm die vom Kern bereitgestellten – kopiere keine eigene Version ins Plugin:
 
 ```php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');          // Sprachauswahl
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // mobiles Drawer-Menü
 ```
 
 `Skins::template()` gibt einen Pfad zurück; nimm ihn per `require` auf, die Variablen kommen aus dem aktuellen Geltungsbereich. Auch diese Fragmente können Skins überschreiben.
 
 ## Statische Ressourcen
 
-Lege sie unter `plugins/example/assets/` ab; ausgeliefert werden sie über den bereits registrierten Weg `/plugin-assets/<slug>/<路径>`.
+Lege sie unter `plugins/example/assets/` ab; ausgeliefert werden sie über den bereits registrierten Weg `/plugin-assets/<slug>/<Pfad>`.
 
 Am besten deklarierst du sie im Manifest; das Layout gibt sie automatisch aus, und du kannst auch Abhängigkeiten sowie angeben, auf welchen Seiten sie geladen werden:
 
@@ -105,7 +105,7 @@ Die Adresse einer Ressource abholen (für handgeschriebene `<img>`-Tags in Vorla
 <img src="<?= htmlspecialchars(Plugins::assetUrl('example', 'icon.svg')) ?>" alt="">
 ```
 
-`assetUrl()` erzeugt `/plugin-assets/example/icon.svg?v=<内容哈希前 8 位>` – die Adresse ändert sich, wenn sich die Datei ändert; `?v=` muss nicht von Hand angepasst werden.
+`assetUrl()` erzeugt `/plugin-assets/example/icon.svg?v=<erste-8-Zeichen-des-Inhalts-Hashes>` – die Adresse ändert sich, wenn sich die Datei ändert; `?v=` muss nicht von Hand angepasst werden.
 
 ### Was ausgeliefert werden kann
 
@@ -119,7 +119,7 @@ Die Adresse einer Ressource abholen (für handgeschriebene `<img>`-Tags in Vorla
 
 Alle anderen Typen liefern 404. `.php`, `.sql`, `.env` und Ähnliches werden nie ausgeliefert, und Pfade können `assets/` nicht verlassen.
 
-Ressourcen-Antworten tragen `Cache-Control: public, max-age=604800` (7 Tage). **Änderst du eine Datei, ohne dass sich die Versionsnummer ändert**, können CDN und Browser noch die alte liefern; die mtime-Versionsnummer von `assetUrl()` löst das; bei handgeschriebenen Adressen ergänze selbst `?v=<8 位随机>`.
+Ressourcen-Antworten tragen `Cache-Control: public, max-age=604800` (7 Tage). **Änderst du eine Datei, ohne dass sich die Versionsnummer ändert**, können CDN und Browser noch die alte liefern; die mtime-Versionsnummer von `assetUrl()` löst das; bei handgeschriebenen Adressen ergänze selbst `?v=<8-zufällige-Zeichen>`.
 
 ### Im CSS die Variablen der Site nutzen
 
@@ -143,7 +143,7 @@ Es gibt einen Fall, in dem ein Plugin keine Seite ausgibt, sondern einem Kern-Ko
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };   // Der Kern nutzt diese beiden Felder, um das <svg> zu zeichnen
     }
 };
 ```
@@ -152,9 +152,9 @@ Auf der Kern-Seite:
 
 ```js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
+    // Vom Plugin bereitgestellte Fähigkeit verwenden
 } else {
-    // 降级：显示文字让用户手动输
+    // Fallback: Text anzeigen, damit der Benutzer ihn manuell eingibt
 }
 ```
 

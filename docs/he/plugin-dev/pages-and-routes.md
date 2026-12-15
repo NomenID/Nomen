@@ -42,7 +42,7 @@ final class Status
 ```
 
 - פונקציית הטיפול מחזירה **מחרוזת HTML**; הליבה מכניסה אותה למעטפת `templates/special.php` (הכותרת ופירורי הלחם מטופלים על ידי המעטפת).
-- `access` הוא `public`, `auth` או `admin`. עם `auth`, משתמש לא מחובר מופנה ב-302 אל דף ההתחברות עם כתובת חזרה; `admin` חוסם בנוסף גם מי שאינו מנהל.
+- `access` הוא `public`, `auth`, `admin` או `can:bookmarks.manage` (לכמה אפשרויות נכתב `can:a|b`). `auth` מפנה ב-302 לעמוד ההתחברות עם כתובת החזרה כשאין התחברות; `admin` חוסם גם מי שאינו מנהל; `can:` דורש התחברות והחזקה ביכולת המתאימה.
 - `styles` הוא רשימת כתובות של גיליונות עיצוב נוספים שיופיעו ב-head של הדף; את קובצי העיצוב יש לשרת בעצמך דרך מסלול או נקודת הרכבה.
 - את `title` כותבים כנוסח המקורי באנגלית; בזמן הרינדור הוא עובר דרך `t()`.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ final class Controller
 יש שתי דרכי כתיבה:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### מידלוור
 
-הארגומנט השלישי הוא מערך המידלוור; כיום יש שניים:
+הארגומנט השלישי הוא מערך של middleware:
 
 | שם | השפעה |
 | --- | --- |
 | `auth` | מפנה ב-302 משתמש לא מחובר אל `/login`, עם כתובת חזרה |
 | `admin` | בנוסף ל-`auth` דורש גם הרשאת מנהל; אחרת 403 |
+| `can:<יכולת>` | דורש שלמשתמש הנוכחי תהיה היכולת הזו, אחרת 403; לכמה אפשרויות נכתב `can:a\|b` ודי שאחת תתקיים |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 בפונקציית טיפול מסוג POST צריך לאמת CSRF בעצמך (`Csrf::verify()`); שכבת המסלולים לא עושה את זה.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

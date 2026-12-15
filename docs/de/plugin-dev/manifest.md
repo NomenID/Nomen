@@ -110,7 +110,7 @@ Nicht richtig für: Datenbankabfragen, E-Mails senden, Logs schreiben. `boot` wi
 
 - Die Adresse ist `/special/<slug>`; der slug ist der Schlüssel hier.
 - `title` wird als englischer Quellsatz geschrieben und läuft beim Rendern durch `t()`.
-- `access` kennt nur `public` und `admin`. `admin` verlangt einen angemeldeten Administrator; sonst 302 zur Anmeldeseite oder 403.
+- `access` kann `public`, `auth`, `admin` oder `can:bookmarks.manage` sein (für eine beliebige Fähigkeit `can:a|b` schreiben). `admin` verlangt Anmeldung und Administratorstatus; `can:` verlangt Anmeldung und die jeweilige Fähigkeit; andernfalls 302 zur Anmeldeseite oder 403.
 - `handler` liefert eine HTML-Zeichenkette; der Kern setzt sie in die Spezialseiten-Hülle (`templates/special.php`).
 
 Details in [Seiten und Routen](pages-and-routes.nomen).
@@ -131,6 +131,7 @@ Details in [Seiten und Routen](pages-and-routes.nomen).
 ```
 
 - `menu` als Zeichenkette ist der Menütext; als `false` bleibt die Seite aus dem Menü heraus (nur direkt über `/admin/<slug>` erreichbar).
+- `ability` ist die Fähigkeit zum Ansehen der Seite und zum Aufrufen der Datenschnittstelle; ohne Angabe wird nur `admin.access` verlangt. Menü, Seitenschnittstelle und Controller prüfen sie.
 - `group` ist der Name der Seitenleisten-Gruppe; ohne Angabe liegt die Seite flach neben den Kernseiten.
 - Ein kleinerer `order` erscheint weiter vorne.
 
@@ -153,7 +154,7 @@ Details in [Admin-Seiten](admin-pages.nomen).
 Ein Einstiegspunkt ist eine **Deklaration eines öffentlichen Zugangs**, keine Route. Seine Aufgabe: Die Seite „Plugin-Einbindungspunkte" in der Verwaltung listet auf, welche Adresse das Plugin belegt, und der Seitenbetreiber kann den Pfad ändern; die Änderung wird in `config/plugins/<slug>.json` zurückgeschrieben und das Plugin liest sie mit `Plugins::config()` neu ein.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'; wenn nicht installiert, null
 ```
 
 Die echten Routen werden trotzdem in `boot` mit `Plugins::route()` registriert; den Pfad aus `mountUrl()` nehmen, nicht fest verdrahten.
@@ -186,7 +187,7 @@ Optional, ein Stück NomenCode, das erklärt, warum diese Plugins gebraucht werd
     "plugins": {
         "pages": ">=2.0"
     },
-    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+    "message": "Zum Aufzeichnen der Seitenhistorie wird {link:plugin:pages|Pages} 2.0 oder neuer benötigt."
 }
 ```
 
@@ -231,7 +232,9 @@ Ein Plugin kann ohne Kernänderung eigene NomenCode-Syntax registrieren. Nach In
 - Ability-Namen verwenden Kleinbuchstaben, Ziffern und Punkte; ein Plugin-Präfix (`bookmarks.`) wird empfohlen, damit sie nicht mit dem Kern oder anderen Plugins kollidieren.
 - `label` / `description` sind Wörterbuch-Schlüssel, beim Rendern durch `t()`.
 - `defaults` füllt nur Lücken, wo niemand etwas festgelegt hat: Regeln aus der Verwaltung und `config/permissions.php` überschreiben es beide. Ein Plugin-Upgrade, das die Standardwerte ändert, setzt die Entscheidungen des Seitenbetreibers nicht still zurück.
-- Prüfungen schauen weiterhin nur auf Abilities: Routen-Middleware nimmt `['can:bookmarks.manage']`, oder im Code `Gate::can('bookmarks.manage')`.
+- Die Prüfung richtet sich weiterhin nur nach Fähigkeiten: In der Routen-Middleware `['can:bookmarks.manage']` schreiben oder im Code `Gate::can('bookmarks.manage')` verwenden. Für eine beliebige Fähigkeit `Gate::canAny()` / `Gate::userCanAny()` oder die Middleware `can:a|b` nutzen.
+- Die Eigentumsprüfung in `boot` über `Permissions::register('bookmarks.edit', [...], $checker)` registrieren oder direkt `Permissions::owns()` verwenden.
+- Der Filter-Hook `gate.groups` kann Benutzern anhand externer Quellen Gruppen hinzufügen oder entfernen; `permissions.changed` wird nach Änderungen an Regeln, Rollen, benutzerdefinierten Gruppen und Mitgliedszuordnungen ausgelöst, um Caches zu leeren oder externe Systeme zu synchronisieren. Beide werden nur im serverseitigen Plugin-Code verwendet.
 
 ## settings
 
@@ -268,10 +271,10 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
+// Admin-Formular: schema + aktuelle Werte zusammen abrufen und selbst rendern
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
+// Übermittlung: nur deklarierte Schlüssel annehmen; bei falschem Typ wird die gesamte Charge nicht geschrieben
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +358,10 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Beim Lesen von Konfiguration / Umgebungsvariablen: Bei Schlüsseln, wo 0 ein legitimer Wert ist (etwa eine Obergrenze für einen Schalter), **kein `?:` als Fallback** verwenden — in PHP ist `"0"` falsy, ein gesetztes 0 springt also still auf den Standardwert zurück, ohne dass irgendein Fehler sichtbar wäre. Für Arrays `??` verwenden, für Umgebungsvariablen eine explizite Leerheitsprüfung:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
+// Falsch: 0 wird verschluckt, man erhält immer 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
+// Richtig: 0 ist 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

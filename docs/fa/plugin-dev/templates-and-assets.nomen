@@ -18,9 +18,9 @@ plugins/example/
 رندر:
 
 ::code php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ::end
 بعد از {code}@{/code} اسلاگ افزونه می‌آید. متغیرهایی که در قالب در دسترس‌اند، کلیدهای آرایهٔ پارامتر دوم هستند (از {code}extract(){/code} می‌گذرد)، پس:
 
@@ -56,8 +56,8 @@ $html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片�
 برای قطعه‌هایی که از قبل در سایت هستند، از نسخهٔ ارائه‌شده توسط هسته استفاده کنید و یک نسخه در افزونه کپی نکنید:
 
 ::code php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ::end
 {code}Skins::template(){/code} یک مسیر برمی‌گرداند؛ آن را {code}require{/code} کنید و متغیرها از محدودهٔ فعلی گرفته می‌شوند. پوسته می‌تواند این قطعه‌ها را هم بازنویسی کند.
 
@@ -141,7 +141,7 @@ public static function boot(): void
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };
     }
 };
 ::end
@@ -149,9 +149,7 @@ window.NomenQr = {
 
 ::code js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
 } else {
-    // 降级：显示文字让用户手动输
 }
 ::end
 مثال موجود افزونهٔ {code}totp-qr{/code} است: کد QR تأیید دومرحله‌ای را در مرورگر می‌کشد و کلید از سایت خارج نمی‌شود؛ بدون این افزونه، صفحهٔ تنظیمات فقط متن کلید را نشان می‌دهد.

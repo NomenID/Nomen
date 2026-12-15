@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* Η συνάρτηση χειρισμού επιστρέφει μια {b}συμβολοσειρά HTML{/b}· ο πυρήνας τη βάζει μέσα στο περίβλημα {code}templates/special.php{/code} (τον τίτλο και το breadcrumb τα αναλαμβάνει το περίβλημα).
-::* Το {code}access{/code} είναι {code}public{/code}, {code}auth{/code} ή {code}admin{/code}. Με {code}auth{/code}, αν δεν έχει γίνει σύνδεση, γίνεται ανακατεύθυνση 302 στη σελίδα σύνδεσης με τη διεύθυνση επιστροφής· με {code}admin{/code} αποκλείονται επίσης οι μη διαχειριστές.
+::* Το {code}access{/code} είναι {code}public{/code}, {code}auth{/code}, {code}admin{/code} ή {code}can:bookmarks.manage{/code} (για πολλά γράφετε {code}can:a|b{/code}). Το {code}auth{/code} κάνει 302 στη σελίδα σύνδεσης με διεύθυνση επιστροφής όταν δεν έχετε συνδεθεί· το {code}admin{/code} αποκλείει και τους μη διαχειριστές· το {code}can:{/code} απαιτεί σύνδεση και την αντίστοιχη δυνατότητα.
 ::* Το {code}styles{/code} είναι μια λίστα διευθύνσεων επιπλέον φύλλων στυλ, που εμφανίζονται στο <head> της σελίδας· τα αρχεία στυλ τα εξυπηρετείς εσύ μέσω μιας διαδρομής ή ενός σημείου προσάρτησης.
 ::* Το {code}title{/code} γράφεται ως πρωτότυπη αγγλική φράση και περνά από το {code}t(){/code} κατά την απόδοση.
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -117,23 +117,24 @@ final class Controller
 Δύο τρόποι γραφής:
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ::end
 
 ::: Middleware
 
-Η τρίτη παράμετρος είναι ένας πίνακας middleware· υπάρχουν δύο:
+Η τρίτη παράμετρος είναι πίνακας middleware:
 
 ::table
 | Όνομα | Αποτέλεσμα |
 | --- | --- |
 | {code}auth{/code} | Χωρίς σύνδεση: 302 στο {code}/login{/code}, με διεύθυνση επιστροφής |
 | {code}admin{/code} | Πάνω από το {code}auth{/code} απαιτεί και διαχειριστή, αλλιώς 403 |
+| {code}can:<δυνατότητα>{/code} | Απαιτεί ο τρέχων χρήστης να έχει αυτή τη δυνατότητα, αλλιώς 403· για πολλά γράφετε {code}can:a|b{/code} και αρκεί οποιοδήποτε |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 Στους χειρισμούς POST πρέπει να επαληθεύεις μόνος σου το CSRF ({code}Csrf::verify(){/code})· το επίπεδο δρομολόγησης δεν το κάνει.
@@ -214,7 +215,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

@@ -39,8 +39,8 @@
 ## คำสั่ง
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 เมื่อเอนจินเป็น `db` คำสั่งนี้จะไม่ทำอะไรเลย (ฐานข้อมูลไม่ต้องสร้างดัชนี)

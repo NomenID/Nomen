@@ -82,7 +82,7 @@ return [
         'space' => [
             'label' => 'CaelLab Space',
             'site' => 'https://space.caellab.com',
-            'client_id' => 'app_xxx', // Space 在本站的 OAuth 客户端
+            'client_id' => 'app_xxx', // Space 在本站的 OAuth 客戶端
             'scopes' => [
                 'space.sites.read' => [
                     'label' => 'Read sites',
@@ -116,11 +116,11 @@ return [
         'allow_never' => true,
     ],
     'approval' => [
-        // 审批有效期（秒），限制在 60–3600
+        // 審批有效期（秒），限制在 60–3600
         'ttl' => 600,
     ],
     'events' => [
-        // bot_events 保留天数；0 = 不清理
+        // bot_events 保留天數；0 = 不清理
         'retention_days' => 90,
     ],
 ];

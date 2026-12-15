@@ -17,8 +17,8 @@
 `Response::error()` 가 지원하는 코드: `400` `403` `404` `405` `429` `500` `503`. 플러그인에서 바로 호출하면 됩니다:
 
 ```php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ```
 
 **권한 초과는 무조건 404, 403을 쓰지 마세요**: 403은 「이 레코드가 존재한다」는 사실을 확인해 준 셈이라, 탐색에 악용될 수 있습니다.
@@ -41,7 +41,7 @@ Response::error(403, 'You cannot edit this page.');    // 明确拒绝
 **운영 환경에서는 절대 켜지 마세요.** 파일 경로와 내부 구조가 노출됩니다. 로컬 디버깅에는 켜 놓는 게 편하니, 배포 전에 한 번 확인하세요:
 
 ```bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ```
 
 ## 로그

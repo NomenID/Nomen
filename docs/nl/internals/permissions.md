@@ -9,7 +9,7 @@ Van elk van de drie referentiesystemen één punt: mogelijkhedenbepaling naar Wo
 | Laag | Waar bestaat hij | Wie wijzigt hem |
 | --- | --- | --- |
 | Mogelijkheid ability | geregistreerd in code, bijv. `users.manage` | de kern en plugins |
-| Groep group | gedeclareerd in `config/permissions.php`; regels uit het beheerpaneel overschrijven de tabel `group_rules` | de sitebeheerder |
+| Groep group | Ingebouwde groepen worden gedeclareerd in `config/permissions.php`, groepen die je in het beheerpaneel aanmaakt staan in `permission_groups`; regeloverschrijvingen schrijf je in de tabel `group_rules` | Sitebeheerder |
 | Groepen van de gebruiker | tabel `user_groups` | gebruikersdetailpagina in het beheerpaneel / CLI |
 
 Een gebruiker kan tegelijk in meerdere groepen zitten; mogelijkheden worden samengevoegd. De standaardgroepen staan in `config/permissions.php`:
@@ -23,10 +23,11 @@ Een gebruiker kan tegelijk in meerdere groepen zitten; mogelijkheden worden same
 ## Bepaling
 
 ```php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // één van de capaciteiten is voldoende
 ```
 
 De regels, in volgorde:
@@ -38,17 +39,31 @@ De regels, in volgorde:
 
 Het bepalingsresultaat wordt per verzoek gecachet, niet in de sessie: **groepen of regels wijzigen heeft direct effect op de huidige sessie**, zonder opnieuw in te loggen.
 
+## Bekijken en privacy
+
+Bekijken is ook een recht; lezen en schrijven zijn gescheiden:
+
+| Capaciteit | Wat je ziet / wat je kunt doen |
+| --- | --- |
+| `users.view` | Gebruikerslijst en basisgegevens |
+| `users.view.private` | E-mail, geboortedatum, land/regio, geslacht, login-/actieve IP's, plus inlogmethoden, geautoriseerde apps, herstelgegevens en familierelaties |
+| `users.manage` | Accounts aanmaken, in-/uitschakelen, wachtwoord resetten, afleveringsschakelaar, tweestapsverificatiebeleid |
+| `users.groups` | Groepen van gebruikers en de administrator-status wijzigen |
+| `permissions.manage` | De rechtenmatrix en aangepaste groepen bekijken en wijzigen |
+
+De gebruikerslijst en -details vereisen een van `users.view`, `users.manage` of `users.groups`; zonder `users.view.private` verwijdert de server privévelden direct en is ook zoeken op e-mail niet beschikbaar. Logs vereisen nog steeds apart `logs.view`; op de overzichtspagina worden logs, online gebruikers, sitegezondheid, Redis en statistiekkaarten getoond op basis van hun eigen capaciteiten.
+
 ## Routemiddleware
 
 ```php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ```
 
-Routes zonder middleware zijn openbaar en anoniem toegankelijk. Een fout geschreven middlewaresnaam geeft 500, nooit een standaarddoorgang.
+Routes zonder middleware zijn openbaar en anoniem toegankelijk. Een verkeerd gespelde middlewaresnaam geeft een 500 en wordt niet standaard doorgelaten. `can:pages.view|pages.manage` betekent dat één van de capaciteiten voldoende is.
 
-De eigen endpoints van het beheerpaneel zijn per mogelijkheid gesplitst: de gebruikerspagina wil `users.manage`, de logpagina `logs.view`, de instellingenpagina `settings.manage`… de schil `/admin` wil alleen `admin.access`. De groep `administrator` is `*`, dus beheerders zien hetzelfde als voorheen.
+De eigen endpoints van het beheerpaneel zijn per capaciteit gesplitst: gebruikerslijst en -details vereisen `users.view`, `users.manage` of `users.groups`; de logpagina vereist `logs.view`; de instellingenpagina vereist `settings.manage`; de rechtenpagina vereist `permissions.manage`… de shell `/admin` vereist alleen `admin.access`. De groep `administrator` is `*`, dus beheerders zien hetzelfde als voorheen.
 
 ## Site-API
 
@@ -80,11 +95,10 @@ Plugins registreren hun eigen mogelijkheden (aangeroepen in `boot()`):
 
 ```php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -102,7 +116,7 @@ Wanneer de tweede parameter een naam van een beheermogelijkheid bevat, mag de ho
 Daarna:
 
 ```php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ```
 
 Deze kolom verschijnt automatisch op de pagina «Rechten» in het beheerpaneel; de sitebeheerder geeft hem aan welke groep hij wil, en die groep kan hem gebruiken — **het plugin hoeft de kern niet te wijzigen en geen schakelaar in het beheerpaneel toe te voegen**.
@@ -117,7 +131,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -130,11 +143,31 @@ public static function destroy(string $slug): void
 
 **De meest voorkomende manier om rechten te overschrijden** is: eerst de id pakken en dan verwijderen zonder de toebehoren te controleren. De kern van de code hierboven is de regel `$row['user_id'] !== $userId`.
 
+Ingangen waarmee een plug-in aansluit op het rechtensysteem:
+
+- Voor beheerpagina's schrijf je `ability` (manifest `adminPages.<slug>.ability` of `Admin::page()['ability']`); menu's, endpointroutes en controllers worden allemaal daarop geblokkeerd.
+- Voor speciale pagina's kan `access` `can:bookmarks.manage` zijn (of `can:a|b`); je hoeft geen eigen inlog- en beheerderscontroles te schrijven.
+- In code gebruik je `Gate::canAny()` / `Gate::userCanAny()` voor “een van de capaciteiten”, en `Permissions::canManageTarget()` / `canGrantGroup()` voor de grenzen van de bewerking.
+- De filterhook `gate.groups` voegt groepen aan een gebruiker toe of verwijdert ze vóór de beoordeling (SSO-mapping, externe map); `permissions.changed` wordt geactiveerd nadat regels, rollen, aangepaste groepen en lidmaatschappen zijn gewijzigd, om cache te legen of externe systemen te synchroniseren.
+- Aangepaste groepen en regels kun je via de beheer-endpoints beheren of via `Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()` (geef de id van de huidige actor mee; de validatie is dezelfde als in het paneel).
+
 ## Vooraf ingestelde rollen
 
 De sitebeheerder hoeft mogelijkheden niet vakje voor vakje aan te vinken. Het onderdeel `roles` van `config/permissions.php` geeft gangbare combinaties een naam (bijv. `moderator` = gebruikers beheren + herstelverzoeken beoordelen + logs bekijken); op de pagina «Rechten» in het beheerpaneel kies je groep + rol en pas je ze in één klik toe.
 
 Toepassen schrijft de mogelijkheden van de rol één voor één als allow-regels van die groep, **alleen toevoegen, nooit verwijderen** — daarna kun je een specifiek item nog apart wijzigen. Het doorloopt dezelfde controle als de tabel: impliciete groepen en de superadmin-groep zijn uitgezonderd, beschermde mogelijkheden vereisen nog steeds sudo om te geven. Het wijzigen van een roldefinitie heeft alleen invloed op latere toepassingen, niet op al toegepaste groepen.
+
+## Aangepaste groepen
+
+Op de pagina “Rechten” in het beheerpaneel kun je aangepaste groepen aanmaken, hernoemen en verwijderen (opgeslagen in `permission_groups`); ingebouwde groepen staan nog steeds in de configuratie. Alleen lege groepen kunnen worden verwijderd; ingebouwde groepen en `superadmin` niet; regels schrijf je zoals altijd in `group_rules`.
+
+## Delegatiegrenzen
+
+Een beheerder is niet automatisch rechtenbeheerder; elke actie moet tegelijk aan capaciteit en bereik voldoen:
+
+- De rechtenmatrix wijzigen vereist `permissions.manage`. Je kunt alleen capaciteiten toekennen die je zelf hebt (wildcards worden uitgevouwen naar de momenteel geregistreerde capaciteiten en stuk voor stuk gecontroleerd), en regels van groepen met capaciteiten boven de jouwe kun je niet wijzigen; beschermde capaciteiten erkennen nog steeds alleen `sudo.access`.
+- Groepen wijzigen vereist `users.groups`. Je kunt alleen groepen toevoegen die je zelf aankunt, accounts met hogere capaciteiten dan de jouwe kun je niet wijzigen (behalve superbeheerders), je eigen groepen kun je niet wijzigen en de laatste root kan niet worden ingetrokken.
+- Het doelaccount van een accountwijziging (wachtwoord resetten, tweestapsverificatiebeleid, deactiveren enz.) mag geen hogere rechten hebben dan de actor; een beheerder verwijderen vereist nog steeds `users.delete.any`.
 
 ## Wat gebruikers zien
 
@@ -143,12 +176,12 @@ Onder «Instellingen → Wat ik kan doen» ziet de gebruiker de mogelijkhedenlij
 ## Opdrachtregel
 
 ```bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ```
 
 De tabel in het beheerpaneel staat toe de groep `administrator` op «niets mag» te zetten — dat is de vrijheid van de sitebeheerder. Ben je echt buitengesloten, red jezelf dan met de laatste opdracht.
@@ -176,5 +209,7 @@ Voor wat in een plugin «alleen voor voogden zichtbaar» moet zijn, gebruik je `
 - [ ] Elke POST roept `Csrf::verify()` aan
 - [ ] Elke gegevensophaling op id controleert de toebehoren
 - [ ] Beheerendpoints gebruiken middleware (`can:xxx` / `admin`), geen handgeschreven `if (!isAdmin()) return 404;` binnen functies
+- [ ] Endpoints om privévelden te bekijken vereisen apart `users.view.private`; het is niet “wie in het beheerpaneel kan, kan alles zien”
+- [ ] Toekenningshandelingen controleren of de actor deze capaciteit heeft en of het doelaccount hoger is dan het zijne; ze kijken niet alleen naar menu of rolnaam
 - [ ] Nieuwe pluginfuncties registreren mogelijkheden in plaats van de sitebeheerder het zelf te laten instellen
 - [ ] Onbevoegde toegang tot private bronnen geeft 404 terug, niet 403

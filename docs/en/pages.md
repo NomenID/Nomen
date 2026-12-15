@@ -18,8 +18,8 @@ The admin "Mount points" page can change it. `history` is `public`, `editors` or
 Admin → "Content" → create, or import a directory:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - Pages can be written in Markdown or NomenCode, and Pages detects the format from the body: `@nomencode` alone on a line is a declaration and renders the whole page with NomenCode. Without a declaration, the first Markdown feature (`#` heading, list, link) or NomenCode feature (`::` heading, inline tag) decides; if neither appears, Markdown is used. Headings and the table of contents on the right are generated as usual.

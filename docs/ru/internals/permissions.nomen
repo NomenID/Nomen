@@ -10,7 +10,7 @@
 | Уровень | Где существует | Кто меняет |
 | --- | --- | --- |
 | Способность ability | регистрируется в коде, напр. {code}users.manage{/code} | ядро и плагины |
-| Группа group | объявляется в {code}config/permissions.php{/code}; правила панели управления перезаписывают таблицу {code}group_rules{/code} | администратор сайта |
+| Группа group | Встроенные группы объявляются в {code}config/permissions.php{/code}, а созданные в админке хранятся в {code}permission_groups{/code}; переопределения правил пишутся в таблицу {code}group_rules{/code} | Владелец сайта |
 | Группы пользователя | таблица {code}user_groups{/code} | страница сведений о пользователе в панели управления / CLI |
 ::end
 
@@ -25,10 +25,11 @@
 :: Проверка
 
 ::code php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // достаточно любой из возможностей
 ::end
 
 Правила, по порядку:
@@ -40,17 +41,33 @@ Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI
 
 Результат проверки кэшируется на запрос, не в сессии: {b}изменение групп или правил немедленно действует в текущей сессии{/b}, повторный вход не нужен.
 
+:: Просмотр и конфиденциальность
+
+Просмотр — тоже разрешение; чтение и запись разделены:
+
+::table
+| Возможность | Что видит / что может делать |
+| --- | --- |
+| {code}users.view{/code} | Список пользователей и базовые данные |
+| {code}users.view.private{/code} | Эл. почта, день рождения, страна/регион, пол, IP входа / активности, а также способы входа, авторизованные приложения, записи восстановления и семейные связи |
+| {code}users.manage{/code} | Создание учётной записи, включение/отключение, сброс пароля, переключатель доставки, политика двухэтапной аутентификации |
+| {code}users.groups{/code} | Изменение групп пользователя и статуса administrator |
+| {code}permissions.manage{/code} | Просмотр и изменение сетки разрешений, пользовательских групп |
+::end
+
+Список пользователей и сведения о них требуют одного из {code}users.view{/code}, {code}users.manage{/code} или {code}users.groups{/code}; без {code}users.view.private{/code} сервер сразу убирает приватные поля, а поиск по эл. почте тоже недоступен. Журналы по-прежнему требуют отдельно {code}logs.view{/code}; в обзоре журналы, пользователи онлайн, состояние сайта, Redis и карточки статистики также показываются согласно соответствующим возможностям.
+
 :: Middleware маршрутов
 
 ::code php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ::end
 
-Маршруты без middleware публичны и доступны анонимно. Ошибка в имени middleware даёт 500, никогда не пропуск по умолчанию.
+Маршруты без middleware публичны и доступны анонимно. Ошибка в имени middleware даёт 500, а не пропускает по умолчанию. {code}can:pages.view|pages.manage{/code} означает, что достаточно любой из возможностей.
 
-Собственные endpoints панели управления разделены по способностям: страница пользователей требует {code}users.manage{/code}, страница журналов {code}logs.view{/code}, страница настроек {code}settings.manage{/code}… оболочка {code}/admin{/code} требует только {code}admin.access{/code}. Группа {code}administrator{/code} — это {code}*{/code}, поэтому администраторы видят то же, что и раньше.
+Собственные API админки разделены по возможностям: списку и сведениям о пользователях нужны {code}users.view{/code}, {code}users.manage{/code} или {code}users.groups{/code}, странице журналов — {code}logs.view{/code}, странице настроек — {code}settings.manage{/code}, странице разрешений — {code}permissions.manage{/code}… Оболочке {code}/admin{/code} нужен только {code}admin.access{/code}. Группа {code}administrator{/code} — это {code}*{/code}, поэтому администраторы видят то же, что и раньше.
 
 :: API сайта
 
@@ -86,11 +103,10 @@ Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 
 
 ::code php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -108,7 +124,7 @@ Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages
 Затем:
 
 ::code php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ::end
 
 Эта колонка автоматически появляется на странице «Права» в панели управления; администратор сайта выдаёт её любой группе, и только эта группа может её использовать — {b}плагину не нужно менять ядро и добавлять переключатель в панели управления{/b}.
@@ -123,7 +139,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -136,11 +151,31 @@ public static function destroy(string $slug): void
 
 {b}Самый распространённый способ превышения прав{/b} — взять id, а потом удалить, не проверив принадлежность. Суть кода выше — строка {code}$row['user_id'] !== $userId{/code}.
 
+Точки входа для подключения плагинов к системе разрешений:
+
+::* Страница админки указывает {code}ability{/code} (в манифесте {code}adminPages.<slug>.ability{/code} или {code}Admin::page()['ability']{/code}); по ней блокируются меню, маршруты API и контроллеры.
+::* В {code}access{/code} особых страниц можно указать {code}can:bookmarks.manage{/code} (или {code}can:a|b{/code}), не нужно самому писать проверку входа и администратора.
+::* В коде используйте {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} для проверки «любой возможности», а {code}Permissions::canManageTarget(){/code} / {code}canGrantGroup(){/code} — для границ операции.
+::* Фильтр-хук {code}gate.groups{/code} добавляет или убирает группы пользователя до проверки (сопоставление SSO, внешние каталоги); {code}permissions.changed{/code} срабатывает после изменения правил, ролей, пользовательских групп и членства — для сброса кэша или синхронизации с внешними системами.
+::* Пользовательскими группами и правилами можно управлять через API админки или вызывая {code}Permissions::createGroup(){/code} / {code}renameGroup(){/code} / {code}deleteGroup(){/code} / {code}setRule(){/code} (передайте id текущего оператора; проверки те же, что в админке).
+
 :: Предустановленные роли
 
 Администратору сайта не нужно отмечать способности по одной. Секция {code}roles{/code} в {code}config/permissions.php{/code} даёт названия частым комбинациям (напр. {code}moderator{/code} = управление пользователями + проверка восстановлений + просмотр журналов); на странице «Права» в панели управления выбираете группу + роль и применяете в один клик.
 
 Применение записывает способности роли по одной как allow-правила этой группы, {b}только добавляя, никогда не удаляя{/b} — после этого конкретный пункт всё ещё можно изменить. Проходит ту же проверку, что и таблица: неявные группы и группа superadmin не применимы, защищённые способности по-прежнему требуют sudo для выдачи. Изменение определения роли влияет только на последующие применения и не меняет уже применённые группы.
+
+:: Пользовательские группы
+
+Страница «Разрешения» в админке позволяет создавать, переименовывать и удалять пользовательские группы (хранятся в {code}permission_groups{/code}); встроенные группы по-прежнему заданы в конфигурации. Удалять можно только пустые группы; встроенные группы и {code}superadmin{/code} удалить нельзя; правила записываются как обычно в {code}group_rules{/code}.
+
+:: Границы делегирования
+
+Администратор не является автоматически администратором разрешений; каждое действие требует одновременного соблюдения возможности и области действия:
+
+::* Изменение сетки разрешений требует {code}permissions.manage{/code}. Выдавать можно только те возможности, которые есть у вас самих (шаблоны раскрываются в текущие зарегистрированные возможности и проверяются по одной), и нельзя менять правила для возможностей, выходящих за пределы вашей группы; защищённые возможности по-прежнему признают только {code}sudo.access{/code}.
+::* Изменение групп требует {code}users.groups{/code}. Добавлять можно только группы, которые вы сами покрываете; нельзя менять учётные записи с большими возможностями, чем у вас (кроме суперадминистраторов), и нельзя менять собственную группу; последнего root удалить нельзя.
+::* Целевая учётная запись при изменении (сброс пароля, политика двухэтапной аутентификации, отключение и т. п.) не может иметь прав больше, чем у оператора; для удаления администраторов по-прежнему нужен {code}users.delete.any{/code}.
 
 :: Что видит пользователь
 
@@ -149,12 +184,12 @@ public static function destroy(string $slug): void
 :: Командная строка
 
 ::code bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ::end
 
 Таблица в панели управления позволяет сделать группу {code}administrator{/code} «ничего не разрешено» — это свобода администратора сайта. Если вы действительно заперли себя, спасайтесь последней командой.
@@ -182,5 +217,7 @@ php bin/nomen group:assign alice administrator # 把自己锁在门外时的救�
 ::* [ ] Каждый POST вызывает {code}Csrf::verify(){/code}
 ::* [ ] Каждое получение данных по id проверяет принадлежность
 ::* [ ] Управляющие endpoints используют middleware ({code}can:xxx{/code} / {code}admin{/code}), а не рукописный {code}if (!isAdmin()) return 404;{/code} внутри функций
+::* [ ] API просмотра приватных полей отдельно требует {code}users.view.private{/code}, а не «кто может войти в админку, тот и видит»
+::* [ ] Операции выдачи проверяют, есть ли у оператора эта возможность и выше ли целевая учётная запись по правам, а не только меню или название роли
 ::* [ ] Новые функции плагинов регистрируют способности, а не оставляют настройку администратору сайта
 ::* [ ] При несанкционированном доступе к приватному ресурсу возвращается 404, а не 403

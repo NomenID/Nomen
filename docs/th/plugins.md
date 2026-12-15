@@ -3,7 +3,7 @@
 ปลั๊กอินคือโฟลเดอร์ `plugins/<slug>/` บวกไฟล์ `plugin.json` หนึ่งไฟล์ การติดตั้งปลั๊กอินไม่แก้โค้ดหลัก: วางโฟลเดอร์ลงใน `plugins/` และใส่ชื่อลงใน `enabled` ของ `config/plugins.php`
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## สถานะสามแบบ

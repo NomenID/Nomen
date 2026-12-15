@@ -51,8 +51,8 @@ Giao diện trang hỗ trợ {b}25 ngôn ngữ{/b} ({code}locales/*.json{/code})
 :: Thêm mục từ mới
 
 ::code bash
-php docs-internal/i18n/extract.php          # 生成/补齐
-php docs-internal/i18n/extract.php --check  # 验收
+php docs-internal/i18n/extract.php
+php docs-internal/i18n/extract.php --check
 ::end
 
 {code}--check{/code} phải xanh toàn bộ mới coi là xong. Nó sẽ báo:

@@ -26,8 +26,8 @@
 ## שימוש ב-CLI
 
 ```bash
-php bin/nomen backup                  # 默认写到 data/backups/
-php bin/nomen backup /tmp/nomen-bak    # 指定目录
+php bin/nomen backup
+php bin/nomen backup /tmp/nomen-bak
 ```
 
 מייצאים רק את מסד הנתונים; עם MySQL מתקבל קובץ `.sql` ועם SQLite קובץ `.sqlite`. הקבצים יזכירו לך ש"בתוכם כל חשבונות האתר והחשישים של הסיסמאות, אל תשים אותם בתוך תיקיית web".
@@ -36,7 +36,7 @@ php bin/nomen backup /tmp/nomen-bak    # 指定目录
 
 ```bash
 php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
-php bin/nomen restore <文件> --yes      # 不再问确认
+php bin/nomen restore <文件> --yes
 ```
 
 השחזור **ידרוס את הנתונים הקיימים**, אז עצור קודם את האתר או לפחות עצור כתיבה.
@@ -46,11 +46,9 @@ php bin/nomen restore <文件> --yes      # 不再问确认
 ה-CLI מטפל רק במסד הנתונים; על השרת נהוג יותר להשתמש בסט הזה:
 
 ```bash
-# 1. 库
 mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
   -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
 
-# 2. 文件（排除不用备的）
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
   -C /www/wwwroot/nomenid \
   --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \

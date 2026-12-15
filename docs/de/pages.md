@@ -18,8 +18,8 @@ Der Einhängepunkt kann im Adminbereich geändert werden. `history` ist `public`
 Adminbereich → „Inhalte" → Neu anlegen, oder einen Ordner importieren:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync                                        # mitgeliefertes content/ des Plugins
+php bin/nomen plugins pages:import docs --prefix=local-docs --update    # Verzeichnis importieren
 ```
 
 - Seiten lassen sich in Markdown oder NomenCode schreiben; Pages erkennt das Format am Text: Steht `@nomencode` allein auf einer Zeile, ist das eine Deklaration und die ganze Seite wird mit NomenCode gerendert. Ohne Deklaration entscheidet das erste Merkmal — Markdown wie `#`-Überschrift, Liste oder Link, oder NomenCode wie `::`-Überschrift oder Inline-Tag; fehlen beide, wird Markdown verwendet. Überschriften und das Inhaltsverzeichnis rechts werden weiterhin erzeugt.

@@ -4,7 +4,7 @@ Een plugin is een map {code}plugins/<slug>/{/code} plus een {code}plugin.json{/c
 en de naam wordt in {code}enabled{/code} van {code}config/plugins.php{/code} geschreven.
 
 ::code bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ::end
 
 :: Drie statussen

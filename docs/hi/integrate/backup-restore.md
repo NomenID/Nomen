@@ -26,8 +26,8 @@
 ## CLI का उपयोग करें
 
 ```bash
-php bin/nomen backup                  # 默认写到 data/backups/
-php bin/nomen backup /tmp/nomen-bak    # 指定目录
+php bin/nomen backup
+php bin/nomen backup /tmp/nomen-bak
 ```
 
 केवल डेटाबेस निर्यात होता है; MySQL से `.sql` फ़ाइल बनती है, SQLite से `.sqlite`। फ़ाइलें चेतावनी देंगी कि "इनमें साइट के सभी खाते और पासवर्ड हैश हैं, वेब डायरेक्टरी में मत रखें"।
@@ -36,7 +36,7 @@ php bin/nomen backup /tmp/nomen-bak    # 指定目录
 
 ```bash
 php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
-php bin/nomen restore <文件> --yes      # 不再问确认
+php bin/nomen restore <文件> --yes
 ```
 
 पुनर्स्थापना **मौजूदा डेटा को ओवरराइट कर देगी**, इसलिए पहले साइट बंद करें या कम से कम लिखना बंद करें।
@@ -46,11 +46,9 @@ php bin/nomen restore <文件> --yes      # 不再问确认
 CLI सिर्फ़ डेटाबेस संभालता है; होस्ट पर इसी सेट का इस्तेमाल ज़्यादा होता है:
 
 ```bash
-# 1. 库
 mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
   -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
 
-# 2. 文件（排除不用备的）
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
   -C /www/wwwroot/nomenid \
   --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \

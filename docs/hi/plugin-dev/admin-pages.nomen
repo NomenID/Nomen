@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -39,11 +41,12 @@
 | {code}description{/code} | पेज के नाम के नीचे की विवरण पंक्ति; वह भी {code}t(){/code} से गुज़रती है |
 | {code}handler{/code} | HTML स्ट्रिंग लौटाता है |
 | {code}menu{/code} | स्ट्रिंग = मेन्यू टेक्स्ट; {code}false{/code} = मेन्यू में नहीं आता, केवल {code}/admin/<slug>{/code} से सीधे खोला जा सकता है |
+| {code}ability{/code} | वैकल्पिक। पृष्ठ देखने और डेटा एंडपॉइंट कॉल करने के लिए आवश्यक क्षमता (जैसे {code}bookmarks.manage{/code}); न लिखने पर केवल {code}admin.access{/code} आवश्यक। मेनू, {code}/api/admin/plugin/<slug>{/code} और कंट्रोलर सभी इसी से रोके जाते हैं |
 | {code}group{/code} | साइडबार ग्रुप का नाम; न लिखने पर कोर पेजों के साथ समतल रूप से दिखता है |
 | {code}order{/code} | जितना छोटा, उतना आगे; कोर पेज 10–30 इस्तेमाल करते हैं |
 ::end
 
-slug में केवल {code}a-z{/code}, {code}0-9{/code} और हाइफ़न हो सकते हैं; गलत लिखने पर लॉग में एक एंट्री होगी और पेज रजिस्टर नहीं होगा।
+slug में केवल {code}a-z{/code}, {code}0-9{/code} और हाइफ़न हो सकते हैं; गलत लिखने पर लॉग में एक प्रविष्टि आएगी और पृष्ठ पंजीकृत नहीं होगा। फ़ॉर्म सबमिट के POST एंडपॉइंट के लिए खुद रूट पंजीकृत करते समय भी वही क्षमता मिडलवेयर लगाएँ, केवल पृष्ठ के एंडपॉइंट पर गेट न लगाएँ।
 
 :: टैब
 
@@ -143,12 +146,12 @@ slug में केवल {code}a-z{/code}, {code}0-9{/code} और हाइ�
 
 ::code php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

@@ -150,8 +150,6 @@ curl -s -X POST https://id.example.com/oauth/token \
 
 ```php
 $jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
-// 用 kid 找到对应公钥，验证 RS256 签名
-// 再校验 iss / aud / exp / nonce
 ```
 
 **payload만 읽고 서명을 검증하지 않는 것은 금물**: `id_token`은 JWT이고 payload는 base64 — 누구나 바꿀 수 있습니다.

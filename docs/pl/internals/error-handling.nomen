@@ -20,8 +20,8 @@ Najpierw wyrzuca cały niedokończony HTML z bufora, a potem renderuje, więc ni
 {code}Response::error(){/code} obsługuje kody: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Wystarczy wywołać je w pluginie:
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}Przekroczenie uprawnień zawsze zwracaj 404, nie 403{/b}: 403 potwierdza, że „ten rekord istnieje", i może być wykorzystane do sondowania.
@@ -44,7 +44,7 @@ Gdy w {code}.env{/code} jest {code}APP_DEBUG=1{/code}, strona 500 pokazuje typ w
 {b}Nigdy nie włączaj tego na produkcji.{/b} Ujawnia ścieżki plików i wewnętrzną strukturę. Lokalnie debugowanie z nim jest wygodne, ale przed wydaniem sprawdź:
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: Log

@@ -217,3 +217,18 @@ Quy tắc ghi đè được viết từ trang «Quyền» trong bảng quản tr
 | `updated_at` | TIMESTAMP | Không | CURRENT_TIMESTAMP | Thời điểm sửa đổi lần cuối |
 
 Chỉ mục: khóa chính `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Nhóm quyền tùy chỉnh được tạo ở trang «Quyền» trong trang quản trị; nhóm tích hợp vẫn được định nghĩa trong `config/permissions.php`.
+
+> Tư cách thành viên nằm ở `user_groups`, quy tắc khả năng nằm ở `group_rules`; chỉ nhóm rỗng mới xóa được.
+
+| Cột | Kiểu | Có thể null | Mặc định | Mô tả |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | Không | — | Tên nhóm, duy nhất; chữ thường, chữ số và dấu gạch nối |
+| `label` | VARCHAR(191) | Không | — | Tên nhóm hiển thị trong trang quản trị |
+| `created_by` | INT | Không | 0 | id tài khoản người tạo |
+| `created_at` | TIMESTAMP | Không | CURRENT_TIMESTAMP | Thời gian tạo |
+
+Chỉ mục: khóa chính `PRIMARY` (name)

@@ -4,7 +4,7 @@ Ein Plugin besteht aus einem Verzeichnis {code}plugins/<slug>/{/code} und einer 
 und der Name wird in {code}enabled{/code} in {code}config/plugins.php{/code} eingetragen.
 
 ::code bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list          # Anzeigen, welche installiert sind und ob sie erfolgreich geladen wurden
 ::end
 
 :: Drei Status

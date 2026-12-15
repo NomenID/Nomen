@@ -18,8 +18,8 @@
 แผงผู้ดูแล → «เนื้อหา» → สร้างใหม่ หรือนำเข้าจากไดเรกทอรี:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - เขียนหน้าได้ทั้ง Markdown และ NomenCode โดย Pages ดูจากเนื้อหา: `@nomencode` อยู่บรรทัดเดียวเป็นการประกาศและทั้งหน้าจะแสดงผลด้วย NomenCode ถ้าไม่มีการประกาศ จะดูจากลักษณะแรกที่พบ — ของ Markdown เช่นหัวข้อ `#` รายการ ลิงก์ หรือของ NomenCode เช่นหัวข้อ `::` แท็กในบรรทัด ถ้าไม่มีทั้งสองอย่างจะใช้ Markdown ส่วนหัวข้อและสารบัญทางขวายังสร้างตามปกติ

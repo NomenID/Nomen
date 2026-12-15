@@ -3,7 +3,7 @@
 प्लगइन डिरेक्ट्री को {code}plugins/{/code} में रखना केवल «इंस्टॉल हो गया» है। इंस्टॉलेशन लॉजिक कब चले और कॉन्फ़िगरेशन कब साफ़ हो, यह नीचे दिए चार कमांड तय करते हैं:
 
 ::code bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

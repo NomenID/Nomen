@@ -13,6 +13,7 @@ Schrijf in het manifest:
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@ Of schrijf code in {code}boot{/code} (gelijkwaardig):
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -39,11 +41,12 @@ Of schrijf code in {code}boot{/code} (gelijkwaardig):
 | {code}description{/code} | De beschrijvingsregel onder de paginanaam; gaat ook door {code}t(){/code} |
 | {code}handler{/code} | Geeft een HTML-string terug |
 | {code}menu{/code} | String = menutext; {code}false{/code} = niet in het menu, alleen rechtstreeks toegankelijk op {code}/admin/<slug>{/code} |
+| {code}ability{/code} | Optioneel. De capaciteit die nodig is om de pagina te bekijken en data-endpoints aan te roepen (bijv. {code}bookmarks.manage{/code}); laat je het weg, dan is alleen {code}admin.access{/code} vereist. Menu's, {code}/api/admin/plugin/<slug>{/code} en controllers worden allemaal daarop geblokkeerd |
 | {code}group{/code} | Naam van de zijbalkgroep; als het niet wordt ingevuld, wordt de pagina plat weergegeven samen met de kernpagina's |
 | {code}order{/code} | Hoe kleiner, hoe hoger; kernpagina's gebruiken 10–30 |
 ::end
 
-De slug mag alleen {code}a-z{/code}, {code}0-9{/code} en koppeltekens bevatten; bij een fout verschijnt er een vermelding in het log en wordt de pagina niet geregistreerd.
+slug mag alleen {code}a-z{/code}, {code}0-9{/code} en koppeltekens bevatten; een fout levert één regel in de log op en de pagina wordt niet geregistreerd. Als je zelf routes registreert voor POST-endpoints van formulieren, zet dan dezelfde capaciteitsmiddleware erop; zet de grendel niet alleen op het pagina-endpoint.
 
 :: Tabbladen
 
@@ -143,12 +146,12 @@ Elk item dat aan {code}admin.site_health.tests{/code} wordt toegevoegd:
 
 ::code php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

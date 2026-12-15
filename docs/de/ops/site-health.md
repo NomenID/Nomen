@@ -28,7 +28,7 @@ Hooks::add('admin.site_health.tests', function (array $tests): array {
         'status'      => 'recommended',
         'description' => t('The queue is not running.'),
         'value'       => '0 jobs',
-        'links'       => [                      // 可选：最多 6 条，只收 http(s)
+        'links'       => [                      // optional: höchstens 6, nur http(s)
             ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
         ],
     ];

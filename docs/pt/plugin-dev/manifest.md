@@ -110,7 +110,7 @@ Não é adequado para: consultas ao banco, envio de e-mail, escrita de logs. `bo
 
 - O endereço é `/special/<slug>`; o slug é a chave aqui.
 - `title` é escrito como frase-fonte em inglês e passa por `t()` ao renderizar.
-- `access` só tem `public` e `admin`. `admin` exige um administrador conectado; caso contrário, 302 para a página de login ou 403.
+- `access` pode ser `public`, `auth`, `admin` ou `can:bookmarks.manage` (para «qualquer uma», escreva `can:a|b`). `admin` exige estar logado e ser administrador; `can:` exige estar logado e possuir a capacidade; caso contrário, 302 para a página de login ou 403.
 - `handler` retorna uma string HTML; o núcleo a coloca dentro do invólucro da página especial (`templates/special.php`).
 
 Detalhes em [Páginas e rotas](pages-and-routes.nomen).
@@ -131,6 +131,7 @@ Detalhes em [Páginas e rotas](pages-and-routes.nomen).
 ```
 
 - `menu` como string é o texto do menu; como `false`, a página fica fora do menu (acessível apenas diretamente em `/admin/<slug>`).
+- `ability` é a capacidade exigida para ver a página e chamar a API de dados; se omitida, exige apenas `admin.access`. Menus, API da página e controladores são bloqueados por ela.
 - `group` é o nome do grupo da barra lateral; sem ele, a página fica plana ao lado das páginas do núcleo.
 - Quanto menor o `order`, mais à frente aparece.
 
@@ -153,7 +154,7 @@ Detalhes em [Páginas de administração](admin-pages.nomen).
 Um ponto de montagem é uma **declaração de um ponto de entrada público**, não uma rota. Sua função: a página «Pontos de montagem de plugins» da administração lista qual endereço o plugin ocupa e o proprietário do site pode mudar o caminho; a mudança é gravada de volta em `config/plugins/<slug>.json` e o plugin o relê com `Plugins::config()`.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 As rotas reais ainda são registradas em `boot` com `Plugins::route()`, tomando o caminho de `mountUrl()` — não o fixe no código.
@@ -231,7 +232,9 @@ Um plugin pode registrar sua própria sintaxe NomenCode sem tocar no núcleo. De
 - Nomes de habilidade usam letras minúsculas, dígitos e pontos; um prefixo de plugin (`bookmarks.`) é recomendado para não colidirem com o núcleo ou outros plugins.
 - `label` / `description` são chaves de dicionário, passam por `t()` ao renderizar.
 - `defaults` só preenche as lacunas onde ninguém decidiu: as regras escritas na administração e `config/permissions.php` as superam. Uma atualização do plugin que mude os valores padrão não reverterá silenciosamente as escolhas do proprietário.
-- A verificação continua olhando apenas habilidades: o middleware de rota recebe `['can:bookmarks.manage']`, ou no código `Gate::can('bookmarks.manage')`.
+- A avaliação continua reconhecendo apenas capacidades: no middleware da rota escreva `['can:bookmarks.manage']`, ou no código `Gate::can('bookmarks.manage')`. Para qualquer capacidade, use `Gate::canAny()` / `Gate::userCanAny()` ou o middleware `can:a|b`.
+- A verificação de propriedade é registrada em `boot` via `Permissions::register('bookmarks.edit', [...], $checker)`, ou usando diretamente `Permissions::owns()`.
+- O gancho de filtro `gate.groups` pode adicionar ou remover grupos do usuário conforme fontes externas; `permissions.changed` é disparado após alterações em regras, papéis, grupos personalizados e vínculo de membros, para limpar caches ou sincronizar sistemas externos. Ambos são usados apenas no código de plugins do servidor.
 
 ## settings
 
@@ -268,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Ao ler configuração / variáveis de ambiente, para chaves onde 0 é um valor legítimo (como um limite superior de um interruptor) **não use `?:` como fallback** — em PHP, `"0"` é falsy, então um 0 definido pelo usuário volta silenciosamente ao valor padrão sem que nenhum erro apareça. Use `??` para arrays e uma verificação explícita de vazio para variáveis de ambiente:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

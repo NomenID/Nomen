@@ -5,17 +5,17 @@
 ## 基本用法
 
 ```bash
-# 列出所有模块
-curl -s 'https://你的站点/nomen-api?action=help'
+# 列出所有模塊
+curl -s 'https://你的站點/nomen-api?action=help'
 
-# 站点信息
-curl -s 'https://你的站点/nomen-api?action=query&meta=siteinfo'
+# 站點信息
+curl -s 'https://你的站點/nomen-api?action=query&meta=siteinfo'
 
-# 列出页面
-curl -s 'https://你的站点/nomen-api?action=query&list=allpages&limit=20'
+# 列出頁面
+curl -s 'https://你的站點/nomen-api?action=query&list=allpages&limit=20'
 
-# 取页面内容
-curl -s 'https://你的站点/nomen-api?action=query&titles=start&prop=content'
+# 取頁面內容
+curl -s 'https://你的站點/nomen-api?action=query&titles=start&prop=content'
 ```
 
 | 參數 | 說明 |

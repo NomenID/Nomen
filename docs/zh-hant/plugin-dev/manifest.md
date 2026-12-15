@@ -110,7 +110,7 @@
 
 - 位址是 `/special/<slug>`，slug 就是這裡的鍵。
 - `title` 寫成英文原句，渲染時過 `t()`。
-- `access` 只有 `public` 和 `admin`。`admin` 要求已登入且是管理員，否則 302 到登入頁或 403。
+- `access` 可以是 `public`、`auth`、`admin`，或者 `can:bookmarks.manage`（任一寫 `can:a|b`）。`admin` 要求已登錄且是管理員；`can:` 要求已登錄且持有該能力；否則 302 到登錄頁或 403。
 - `handler` 回傳 HTML 字串，核心把它放進特殊頁外殼（`templates/special.php`）。
 
 細節見 [頁面與路由](pages-and-routes.nomen)。
@@ -131,6 +131,7 @@
 ```
 
 - `menu` 寫字串就是選單文字，寫 `false` 就不進選單（只能直接訪問 `/admin/<slug>`）。
+- `ability` 是查看頁面和調數據接口要的能力；不寫只要求 `admin.access`。菜單、頁面接口和控制器都按它攔。
 - `group` 是側欄分組名稱，不寫就跟核心頁面平鋪。
 - `order` 越小越靠前。
 
@@ -153,7 +154,7 @@
 掛載點是**公開入口的宣告**，不是路由。它的作用是：後台「外掛掛載點」頁能列出外掛佔了哪個位址、站長能改路徑； 改完寫回 `config/plugins/<slug>.json`，外掛用 `Plugins::config()` 重新讀取。
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，沒裝返回 null
 ```
 
 真正的路由還是得在 `boot` 裡用 `Plugins::route()` 註冊，路徑從 `mountUrl()` 取，別寫死。
@@ -186,7 +187,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
     "plugins": {
         "pages": ">=2.0"
     },
-    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能記錄頁面歷史。"
 }
 ```
 
@@ -231,7 +232,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - 能力名稱用小寫字母、數字和點，建議帶外掛前綴（`bookmarks.`），免得和核心或別的外掛撞名。
 - `label` / `description` 是辭典鍵，渲染時過 `t()`。
 - `defaults` 只填「誰都沒規定過」的空檔：後台寫的規則和 `config/permissions.php` 都壓得住它。 外掛升級改了預設值，不會把站長改過的站悄悄改回去。
-- 判定仍然只認能力：路由中介軟體寫 `['can:bookmarks.manage']`，或者程式碼裡 `Gate::can('bookmarks.manage')`。
+- 判定仍然只認能力：路由中間件寫 `['can:bookmarks.manage']`，或者代碼裏 `Gate::can('bookmarks.manage')`。任一能力用 `Gate::canAny()` / `Gate::userCanAny()` 或中間件 `can:a|b`。
+- 歸屬判定在 `boot` 裏調 `Permissions::register('bookmarks.edit', [...], $checker)`，或者直接用 `Permissions::owns()`。
+- `gate.groups` 過濾鉤子可以按外部來源給用戶加減組；`permissions.changed` 在規則、角色、自定義組和成員歸屬變更後觸發，用來清緩存或同步外部系統。兩者都只在服務端插件代碼裏用。
 
 ## settings
 
@@ -268,10 +271,10 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
+// 後臺表單：schema + 當前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
+// 提交：只收聲明過的鍵，類型不對整批不寫
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +358,10 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 讀設定 / 環境變數時，0 是合法值的鍵（開關上限之類）**別用 `?:` 備援**——PHP 裡 `"0"` 是 falsy， 使用者設了 0 會被靜默跳回預設值，連錯誤都看不到。用 `??` 讀陣列，環境變數用顯式判空：
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
+// 錯：設 0 會被吞掉，永遠拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
+// 對：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

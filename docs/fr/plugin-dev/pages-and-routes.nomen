@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* Le gestionnaire renvoie une {b}chaîne HTML{/b} ; le noyau la place dans le gabarit {code}templates/special.php{/code} (le titre et le fil d'Ariane sont gérés par ce gabarit).
-::* {code}access{/code} est {code}public{/code}, {code}auth{/code} ou {code}admin{/code}. Avec {code}auth{/code}, un visiteur non connecté reçoit un 302 vers la page de connexion avec l'adresse de retour ; avec {code}admin{/code}, les non-administrateurs sont aussi bloqués.
+::* {code}access{/code} vaut {code}public{/code}, {code}auth{/code}, {code}admin{/code} ou {code}can:bookmarks.manage{/code} (pour plusieurs, {code}can:a|b{/code}). {code}auth{/code} renvoie 302 vers la page de connexion avec l'URL de retour si l'on n'est pas connecté ; {code}admin{/code} bloque aussi les non-administrateurs ; {code}can:{/code} exige d'être connecté et d'avoir la capacité correspondante.
 ::* {code}styles{/code} est une liste d'adresses de feuilles de style supplémentaires, présentes dans le <head> de la page ; les fichiers de style sont servis par toi via une route ou un point de montage.
 ::* {code}title{/code} s'écrit comme phrase originale en anglais et passe par {code}t(){/code} au moment du rendu.
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -117,23 +117,24 @@ Le nom doit correspondre exactement à celui entre {code}{}{/code}. Écrire {cod
 Deux façons de l'écrire :
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ::end
 
 ::: Middleware
 
-Le troisième paramètre est un tableau de middlewares ; il en existe deux :
+Le troisième argument est un tableau de middlewares :
 
 ::table
 | Nom | Effet |
 | --- | --- |
 | {code}auth{/code} | Non connecté : 302 vers {code}/login{/code}, avec l'adresse de retour |
 | {code}admin{/code} | En plus de {code}auth{/code}, exige d'être administrateur, sinon 403 |
+| {code}can:<capacité>{/code} | Exige que l'utilisateur actuel possède cette capacité, sinon 403 ; pour plusieurs, {code}can:a|b{/code}, une seule suffit |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 Dans les gestionnaires POST, tu dois valider toi-même le CSRF ({code}Csrf::verify(){/code}) ; la couche de routage ne le fait pas.
@@ -214,7 +215,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

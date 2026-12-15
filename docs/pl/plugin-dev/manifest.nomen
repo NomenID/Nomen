@@ -113,7 +113,7 @@ Nie nadaje się do: zapytań do bazy, wysyłania maili, pisania logów. {code}bo
 
 ::* Adres to {code}/special/<slug>{/code}; slug jest tutaj kluczem.
 ::* {code}title{/code} pisze się jako angielskie zdanie źródłowe i przechodzi przez {code}t(){/code} podczas renderowania.
-::* {code}access{/code} ma tylko {code}public{/code} i {code}admin{/code}. {code}admin{/code} wymaga zalogowanego administratora; w przeciwnym razie 302 na stronę logowania lub 403.
+::* {code}access{/code} może być {code}public{/code}, {code}auth{/code}, {code}admin{/code} lub {code}can:bookmarks.manage{/code} (dla wielu wpisz {code}can:a|b{/code}). {code}admin{/code} wymaga zalogowania i bycia administratorem; {code}can:{/code} wymaga zalogowania i posiadania tej zdolności; w przeciwnym razie 302 do strony logowania lub 403.
 ::* {code}handler{/code} zwraca ciąg HTML; rdzeń umieszcza go w otoczce strony specjalnej ({code}templates/special.php{/code}).
 
 Szczegóły w {link:pages-and-routes.nomen|Strony i trasy}.
@@ -134,6 +134,7 @@ Szczegóły w {link:pages-and-routes.nomen|Strony i trasy}.
 ::end
 
 ::* {code}menu{/code} jako ciąg to tekst menu; jako {code}false{/code} strona nie trafia do menu (dostępna tylko bezpośrednio pod {code}/admin/<slug>{/code}).
+::* {code}ability{/code} to zdolność wymagana do przeglądania strony i wywoływania endpointów danych; jeśli pominięta, wymagany jest tylko {code}admin.access{/code}. Menu, endpointy strony i kontrolery są blokowane na tej podstawie.
 ::* {code}group{/code} to nazwa grupy w panelu bocznym; bez niej strona leży płasko obok stron rdzenia.
 ::* Im mniejsze {code}order{/code}, tym wcześniej się pojawia.
 
@@ -156,7 +157,7 @@ Szczegóły w {link:admin-pages.nomen|Strony administracyjne}.
 Punkt montowania to {b}deklaracja publicznego punktu wejścia{/b}, nie trasa. Jego rola: strona «Punkty montowania wtyczek» w panelu administracyjnym wypisuje, jaki adres zajmuje wtyczka, a właściciel strony może zmienić ścieżkę; zmiana jest zapisywana z powrotem w {code}config/plugins/<slug>.json{/code}, a wtyczka czyta ją ponownie przez {code}Plugins::config(){/code}.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 Prawdziwe trasy wciąż rejestruje się w {code}boot{/code} przez {code}Plugins::route(){/code}, biorąc ścieżkę z {code}mountUrl(){/code} — nie wpisuj jej na sztywno.
@@ -234,7 +235,9 @@ Wtyczka może zarejestrować własną składnię NomenCode bez ruszania rdzenia.
 ::* Nazwy zdolności używają małych liter, cyfr i kropek; zalecany jest prefiks wtyczki ({code}bookmarks.{/code}), żeby nie kolidowały z rdzeniem lub innymi wtyczkami.
 ::* {code}label{/code} / {code}description{/code} to klucze słownika, przechodzą przez {code}t(){/code} podczas renderowania.
 ::* {code}defaults{/code} wypełnia tylko luki, w których nikt nie zdecydował: zasady zapisane w panelu administracyjnym i {code}config/permissions.php{/code} obie je nadpisują. Aktualizacja wtyczki zmieniająca wartości domyślne nie cofnie po cichu zmian właściciela strony.
-::* Sprawdzanie wciąż patrzy tylko na zdolności: middleware trasy przyjmuje {code}['can:bookmarks.manage']{/code}, a w kodzie {code}Gate::can('bookmarks.manage'){/code}.
+::* Ocena nadal opiera się wyłącznie na zdolności: w middleware trasy wpisz {code}['can:bookmarks.manage']{/code} albo w kodzie {code}Gate::can('bookmarks.manage'){/code}. Dla dowolnej zdolności użyj {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} lub middleware {code}can:a|b{/code}.
+::* Do oceny własności w {code}boot{/code} wywołaj {code}Permissions::register('bookmarks.edit', [...], $checker){/code} albo użyj bezpośrednio {code}Permissions::owns(){/code}.
+::* Hook filtra {code}gate.groups{/code} może dodawać lub usuwać grupy użytkownika na podstawie źródeł zewnętrznych; {code}permissions.changed{/code} jest wyzwalany po zmianie reguł, ról, grup niestandardowych i przynależności, służąc do czyszczenia cache lub synchronizacji z systemami zewnętrznymi. Oba używa się wyłącznie w kodzie wtyczek po stronie serwera.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Przy czytaniu konfiguracji / zmiennych środowiskowych, dla kluczy, gdzie 0 jest prawidłową wartością (jak górny limit przełącznika), {b}nie używaj {code}?:{/code} jako fallbacku{/b} — w PHP {code}"0"{/code} jest falsy, więc ustawione przez użytkownika 0 po cichu wraca do wartości domyślnej bez widocznego błędu. Używaj {code}??{/code} dla tablic, a dla zmiennych środowiskowych jawnego sprawdzenia pustości:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

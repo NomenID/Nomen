@@ -13,15 +13,12 @@ Of er een nieuwe versie is, zie je aan de release-feed: op de officiële site bi
 De meest zekere manier is om het programma het zelf te laten installeren — het kent de site-private bestanden, maakt zelf een back-up en draait zelf de migraties:
 
 ```bash
-# 1. 备份（库 + 文件），备份别放 web root
 mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
 
-# 2. 装包：先预演，再执行
 php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
 php bin/nomen deploy /tmp/nomen-<版本>.zip
 
-# 3. 验版本
 curl -s https://<域名>/api/version
 ```
 
@@ -120,10 +117,8 @@ Zonder `openssl` stuurt OIDC alleen gewone OAuth (geen id\_token); zonder `gd` v
 Schrijf een migratie vanuit de aanname dat “de versie van deze site misschien heel oud is”:
 
 ```sql
--- 好：可空列，老数据不用回填
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
 
--- 坏：非空列没有默认值，老数据直接违反约束
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
 ```
 

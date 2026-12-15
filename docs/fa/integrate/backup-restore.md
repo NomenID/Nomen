@@ -26,8 +26,8 @@
 ## استفاده از CLI
 
 ```bash
-php bin/nomen backup                  # 默认写到 data/backups/
-php bin/nomen backup /tmp/nomen-bak    # 指定目录
+php bin/nomen backup
+php bin/nomen backup /tmp/nomen-bak
 ```
 
 فقط پایگاه داده صادر میشود؛ با MySQL فایل `.sql` و با SQLite فایل `.sqlite` تولید میشود. فایلها هشدار میدهند که «داخلشان همهٔ حسابهای سایت و هش رمزهای عبور است؛ در دایرکتوری وب قرار ندهید».
@@ -36,7 +36,7 @@ php bin/nomen backup /tmp/nomen-bak    # 指定目录
 
 ```bash
 php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
-php bin/nomen restore <文件> --yes      # 不再问确认
+php bin/nomen restore <文件> --yes
 ```
 
 بازیابی **دادههای موجود را بازنویسی میکند**، پس ابتدا سایت را متوقف کنید یا دستکم نوشتن را متوقف کنید.
@@ -46,11 +46,9 @@ php bin/nomen restore <文件> --yes      # 不再问确认
 CLI فقط پایگاه داده را مدیریت میکند؛ روی سرور معمولاً از این مجموعه استفاده میشود:
 
 ```bash
-# 1. 库
 mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
   -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
 
-# 2. 文件（排除不用备的）
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
   -C /www/wwwroot/nomenid \
   --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \

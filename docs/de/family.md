@@ -16,8 +16,8 @@ Die Altersliste ist länderspezifisch; nicht gelistete Länder verwenden `defaul
 ## Daten
 
 ```
-family_groups    家庭组（有 unid）
-family_members   成员：谁是谁的监护人、邀请状态、关系是否已解除
+family_groups    Familiengruppen (mit unid)
+family_members   Mitglieder: wer wessen Erziehungsberechtigter ist, Einladungsstatus, ob die Beziehung aufgelöst wurde
 ```
 
 Ein minderjähriges Konto gehört zu einer Familiengruppe; ein Vormund kann in mehreren Gruppen sein. **Eine Beziehung aufzulösen ist kein Löschen einer Zeile**, sondern das Markieren eines Zeitpunkts, das einen Prüfpfad hinterlässt.
@@ -55,7 +55,7 @@ Schreiben Sie kein eigenes SQL:
 use Nomen\Src\FamilyHelper;
 
 if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
-    // 允许监护人看孩子的某些数据
+    // Erziehungsberechtigten erlauben, bestimmte Daten des Kindes zu sehen
 }
 ```
 

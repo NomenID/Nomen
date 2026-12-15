@@ -11,7 +11,7 @@ Wenn {code}feed{/code} leer gelassen wird, wird die offizielle Release-Quelle ve
 ::code php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off', // Aktualisierungsprüfung deaktivieren; Eintrag entfernen oder leer lassen, dann gilt die offizielle Quelle
     // ...
 ];
 ::end
@@ -72,10 +72,10 @@ Die Release-Quelle versieht jede Veröffentlichung mit einer {code}priority{/cod
 Alles wird in {code}config/autoupdate.php{/code} geschrieben:
 
 ::code php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,      // alle 12 Stunden prüfen (Sekunden)
+'check_at' => '03:30',    // alternativ eine feste tägliche Uhrzeit; hat Vorrang vor interval
+'window'   => '03:00-05:00', // Wartungsfenster; unterstützt 23:00-02:00 über Mitternacht hinweg
+'window_mode' => 'allow', // allow = nur im Fenster installieren (Whitelist); deny = im Fenster nicht installieren (Blacklist)
 ::end
 
 Ist {code}window{/code} leer, schränken beide Modi die Installationszeit nicht ein (standardmäßig ist also jederzeit installierbar). {code}window_mode{/code} ist standardmäßig {code}allow{/code}; für das Gegenteil {code}deny{/code} eintragen, z. B. bedeutet {code}window => '09:00-18:00', window_mode => 'deny'{/code}, dass während der Arbeitszeit nicht installiert wird.
@@ -89,7 +89,7 @@ Der Scheduler ruft selbst stündlich {code}update.check{/code} auf; er entscheid
 Vor der Aktualisierung werden zwei Backups erstellt; schlägt eines fehl, wird sofort abgebrochen und die Site-Dateien bleiben unberührt:
 
 ::* {b}Datenbank{/b}: nutzt die Logik von {code}php bin/nomen backup{/code} (SQLite über {code}VACUUM INTO{/code}, MySQL über {code}mysqldump{/code}); die Datei landet unter {code}data/backups/{/code} mit Berechtigung {code}0600{/code}. Ein Timeout (Standard 300 Sekunden) bricht ebenfalls ab.
-::* {b}Dateien{/b}: {code}data/updates/backup-<旧版本>-<时间>.zip{/code}, mindestens enthalten:
+::* {b}Dateien{/b}: {code}data/updates/backup-<alte-Version>-<Zeit>.zip{/code}, mindestens enthalten:
 ::** Programmdateien, die überschrieben / gelöscht werden;
 ::** das gesamte {code}config/{/code} (inklusive {code}installed.php{/code}, {code}plugins.php{/code}, {code}skins.php{/code}, {code}autoupdate.php{/code});
 ::** {code}.env{/code}, {code}public/.user.ini{/code}, {code}public/assets/brand/{/code};
@@ -140,10 +140,10 @@ Beim Überschreiben werden die eigenen Dateien der Site übersprungen. Die volls
 
 :: Signierung von Release-Paketen
 
-Neben dem Release-Paket kann eine Datei {code}<包名>.sig{/code} abgelegt werden, deren Inhalt eine Ed25519-Signatur ist:
+Neben dem Release-Paket kann eine Datei {code}<Paketname>.sig{/code} abgelegt werden, deren Inhalt eine Ed25519-Signatur ist:
 
 ::code json
-{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64, 64 Bytes>"}
 ::end
 
 Signiert wird die SHA-256-Prüfsumme des Pakets, nicht die gesamte zip. Die öffentlichen Schlüssel stammen aus zwei Quellen: dem im Kern eingebauten offiziellen Schlüssel und {code}trusted_keys{/code} in {code}config/autoupdate.php{/code} (ein 32-Byte-Schlüssel im Format {code}key_id => base64{/code}).
@@ -158,11 +158,11 @@ Offiziell sind zwei eingebaut: {code}nomen-2026{/code} (primär, Fingerabdruck {
 Die Signierung durch den Herausgeber, zwei Wege:
 
 ::code bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+# Beim Packen gleich mit signieren (ohne NOMEN_SIGNING_KEY_ID wird nomen-2026 verwendet)
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
+# Oder ein bereits gebautes Paket nachträglich signieren
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ::end
 
@@ -275,15 +275,15 @@ Ein Branch mit beendeter Unterstützung wird nicht direkt auf die neueste Versio
 Nach dem Entdecken einer neuen Version zeigt „Einstellungen → Automatische Aktualisierung“ im Adminbereich „Jetzt auf x.y.z aktualisieren“ an. Darauf zu klicken {b}reiht nur in die Warteschlange ein{/b}; ausgeführt wird der Vorgang in der nächsten Minute durch den Scheduler (Kern-Task {code}update.manual{/code}); die Seite fragt den Fortschritt wiederholt ab. Eine manuelle Installation durch den Administrator umgeht den automatischen Schalter, {code}scope{/code}, {code}min_priority{/code} und das Wartungsfenster, durchläuft aber weiterhin Preflight, Datei-/Datenbank-Backup und Fehlerspeicher; bei einer zuvor fehlgeschlagenen Version muss zuerst „Fehlereinträge löschen“ ausgeführt werden. Ein in der Warteschlange stehender Auftrag verfällt, wenn der Scheduler ihn nicht innerhalb von 10 Minuten aufnimmt.
 
 ::code bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status   # Status, letztes Ergebnis, letzte Protokolleinträge anzeigen
+php bin/nomen update check    # nur Version prüfen, nicht installieren
+php bin/nomen update run      # sofort prüfen und installieren (weiterhin durch Auto-Schalter, scope, Priorität und Fenster eingeschränkt)
+php bin/nomen update reset    # Fehlerprotokoll zurücksetzen
 ::end
 
 :: PHP ohne CA / Server erreicht die Update-Quelle nicht
 
-Manche PHP-Umgebungen haben keine CA-Zertifikate installiert; dann schlägt der eigene Anfrageversuch des Servers an die Release-Quelle fehl (in {code}update.log{/code} steht {code}更新源不可达{/code}). „Mit Browser prüfen“ unter „Einstellungen → Automatische Aktualisierung“ lässt den Browser die Release-Quelle direkt lesen: Es wird nur ein GET gesendet und die Versionsnummer auf der Seite angezeigt. {b}Das Ergebnis bleibt nur im Seitenspeicher; es wird nichts an diese Site zurückgeschrieben, und „Jetzt aktualisieren“ wird auch nicht aktiviert{/b} – für die Installation muss der Server die Update-Quelle weiterhin erreichen können. Für eine dauerhafte Lösung die CA von PHP reparieren: die Systempakete {code}ca-certificates{/code} aktualisieren oder in {code}php.ini{/code} {code}openssl.cafile{/code} / {code}curl.cainfo{/code} setzen.
+Manche PHP-Umgebungen haben keine CA-Zertifikate installiert; dann schlägt der eigene Anfrageversuch des Servers an die Release-Quelle fehl (in {code}update.log{/code} steht {code}Update-Quelle nicht erreichbar{/code}). „Mit Browser prüfen“ unter „Einstellungen → Automatische Aktualisierung“ lässt den Browser die Release-Quelle direkt lesen: Es wird nur ein GET gesendet und die Versionsnummer auf der Seite angezeigt. {b}Das Ergebnis bleibt nur im Seitenspeicher; es wird nichts an diese Site zurückgeschrieben, und „Jetzt aktualisieren“ wird auch nicht aktiviert{/b} – für die Installation muss der Server die Update-Quelle weiterhin erreichen können. Für eine dauerhafte Lösung die CA von PHP reparieren: die Systempakete {code}ca-certificates{/code} aktualisieren oder in {code}php.ini{/code} {code}openssl.cafile{/code} / {code}curl.cainfo{/code} setzen.
 
 Die Release-Quelle (das {code}official{/code}-Plugin der offiziellen Site) liefert auf diesen GET {code}Access-Control-Allow-Origin: *{/code} zurück; auch Drittanbieter-Quellen müssen Cross-Origin erlauben, damit der Browser sie lesen kann.
 
@@ -299,7 +299,7 @@ Beide Formen werden erkannt; der Client entscheidet anhand des Vorhandenseins vo
   "priority": "normal",
   "released_at": "2026-11-20T00:00:00Z",
   "download": "https://dl.caellab.com/file/nomen/nomen-1.7.1.zip",
-  "sha256": "<64 位>",
+  "sha256": "<64 Zeichen>",
   "min_php": "8.1",
   "min_supported": "1.7.0",
   "notes": "https://nomenid.org/w/changelog"
@@ -318,8 +318,8 @@ Beide Formen werden erkannt; der Client entscheidet anhand des Vorhandenseins vo
     "1.7": { "status": "eol", "last": "1.7.3" }
   },
   "releases": [
-    { "version": "1.9.0", "branch": "1.9", "download": "https://dl.caellab.com/file/nomen/nomen-1.9.0.zip", "sha256": "<64 位>", "priority": "feature" },
-    { "version": "1.8.5", "branch": "1.8", "download": "https://dl.caellab.com/file/nomen/nomen-1.8.5.zip", "sha256": "<64 位>", "priority": "security" }
+    { "version": "1.9.0", "branch": "1.9", "download": "https://dl.caellab.com/file/nomen/nomen-1.9.0.zip", "sha256": "<64 Zeichen>", "priority": "feature" },
+    { "version": "1.8.5", "branch": "1.8", "download": "https://dl.caellab.com/file/nomen/nomen-1.8.5.zip", "sha256": "<64 Zeichen>", "priority": "security" }
   ]
 }
 ::end
@@ -337,7 +337,7 @@ Wie der Client auswählt:
 | Keine {code}support{/code}-Tabelle (altes Format) | Global höchste Version | Nach {code}scope{/code} |
 ::end
 
-Beim Veröffentlichen {code}build-dist.php --feed=<现有 releases.json>{/code} verwenden: es führt diesen Eintrag in {code}releases{/code} zusammen, behält {code}support{/code} und versieht jeden Release mit {code}min_supported{/code}. Sind die Daten vorbei, muss keine Datei geändert werden; der Client stuft nach Datum ab. Soll ein Branch früher enden, {code}status: eol{/code} von Hand eintragen.
+Beim Veröffentlichen {code}build-dist.php --feed=<vorhandene releases.json>{/code} verwenden: es führt diesen Eintrag in {code}releases{/code} zusammen, behält {code}support{/code} und versieht jeden Release mit {code}min_supported{/code}. Sind die Daten vorbei, muss keine Datei geändert werden; der Client stuft nach Datum ab. Soll ein Branch früher enden, {code}status: eol{/code} von Hand eintragen.
 
 Alte Clients (1.9.0 und älter) nehmen beim Lesen der Liste nur den Eintrag mit der höchsten Version; das Verhalten entspricht dem Einzelformat und wird vom neuen Format nicht gestört.
 

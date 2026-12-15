@@ -7,11 +7,9 @@
 पहले तय करें कि **नेटवर्क लेयर** की समस्या है या **एप्लिकेशन लेयर** की।
 
 ```bash
-# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
 nc -zv example.com 443
 nc -zv example.com 22
 
-# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
 curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
 ```
 
@@ -132,10 +130,10 @@ chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
 ## अचानक बहुत धीमा
 
 ```bash
-uptime                 # 负载
-free -m                # 内存
+uptime
+free -m
 cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
-ps --sort=-rss | head   # 谁在吃内存
+ps --sort=-rss | head
 ```
 
 | मेट्रिक | सामान्य | ख़तरे की घंटी |

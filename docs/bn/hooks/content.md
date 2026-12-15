@@ -12,6 +12,7 @@
 | `api.request` | filter | params | `/nomen-api`-এর প্যারামিটার (`$_GET` + `$_POST`) মার্জ ও টাইপ ফিল্টারের পর, format / action যাচাইয়ের আগে; প্যারামিটার বদলানো যায় বা অ্যাকশন অনুযায়ী আলাদা করা যায় |
 | `api.response` | filter | data | `/nomen-api`-এর স্বাভাবিক রেসপন্স JSON-এ এনকোড করার আগে; ত্রুটির রেসপন্স (`api.error`) এখানে আসে না |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api`-এর siteinfo একত্র হওয়ার পর |
+| `app.shell.props` | filter | props, userId, page | অ্যাপ এলাকার SPA শেল সম্পূর্ণ props (viewer / brand / footerHtml / csrf / locales / page) জোড়া লাগানোর পরে; `/api/app/*` ও প্রথম পর্দা একসাথে ব্যবহার করে, `page` হলো বর্তমান পাতার page / data অ্যারে। null নয় এমন কিছু ফেরত দিলে পুরো props বদলে যায় |
 | `asset.base_url` | filter | base, kind, config | যখন `Assets::url()` একটি রিসোর্স প্রকারের বেস নির্ধারণ করে; `base` হলো `config/assets.php` ও `asset.kinds` থেকে হিসাব করা প্রিফিক্স (খালি স্ট্রিং = সাইট-সাপেক্ষ পথ), `config` হলো লোড করা কনফিগ অ্যারে। বেস ওভাররাইড করতে non-null ফেরত দিন |
 | `asset.deleted` | run | kind, file, context | স্থানীয় পুরোনো ফাইল সত্যিই ডিলিট হওয়ার পরে; বর্তমানে অ্যাভাটার বদলানোর সময় ট্রিগার হয়, `context`-এ user_id থাকে |
 | `asset.kinds` | filter | kinds | আপলোড করা রিসোর্স প্রকারের তালিকা পড়ার সময়; `kinds` প্রকার => সাইটের ডিফল্ট প্রিফিক্স ম্যাপ করে (ডিফল্ট avatars / develops / recovery); প্লাগইন প্রকার যোগ বা প্রিফিক্স পরিবর্তন করতে পারে |
@@ -32,7 +33,10 @@
 | `bot.resources` | filter | items, audience, user, meta | ইস্যু পেজে কোনো প্ল্যাটফর্মের রিসোর্স তালিকা একত্র করার সময়; অ্যারে (ফাঁকা হতে পারে) ফেরত দিলে প্লাগইন দায়িত্ব নেয়, null ফেরত দিলে সাইট কনফিগারেশনের provider ব্যবহার হয় |
 | `bot.scopes` | filter | audiences | BotKey-এর audience / scope ডিরেক্টরি একত্র হওয়ার পর; প্লাগইন ইকোসিস্টেম সাইটের scope যোগ করতে বা label / risk বদলাতে পারে |
 | `bot.verify` | filter | result, key, client | রিসোর্স সাইটের BotKey যাচাইয়ের রেসপন্স একত্র হওয়ার পর, ফেরত দেওয়ার আগে; প্লাগইন রায় বদলাতে পারে (IP রেঞ্জ, ঝুঁকির মাত্রা) |
+| `brand.data` | filter | data | `Brand::all()` প্রথমবার `config/brand.php` লোড করার পরে; `data` হলো সম্পূর্ণ ব্র্যান্ড কনফিগ অ্যারে, অ্যারে ফেরত দিলে বদলে যায়; একবারই ফিল্টার করে ক্যাশে রাখা হয় |
+| `error.page` | filter | html, code, message, id | স্বতন্ত্র ত্রুটি পাতা HTML তৈরি করার পরে, আউটপুট দেওয়ার আগে (`ErrorPage::show()` / ধরা না পড়া এক্সসেপশন / মারাত্মক ত্রুটি); 5xx-এ নন-ডিবাগ মোডে `id` থাকে। স্ট্রিং ফেরত দিলে পুরো পাতার HTML বদলে যায় |
 | `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()` গ্রুপের রায় হিসাব করার পরে; প্লাগইন রায় বদলাতে পারে (IP রেঞ্জ বা সাইটের সুইচ অনুযায়ী), বুলিয়ান ফেরত দিলে ফলাফল ওভাররাইড হয় |
+| `gate.groups` | filter | groups, userId | `Gate::userGroups()` ডেটাবেসের গ্রুপ পড়ার পরে, অনুমতির রায়ের আগে; `groups` হলো গ্রুপ নামের তালিকা (বেনামির শুধু `*`), প্লাগইন বাহ্যিক উৎস অনুযায়ী গ্রুপ যোগ/বাদ দিতে পারে (এন্টারপ্রাইজ SSO ম্যাপিং, IP পরিসরের পরিচয় ইত্যাদি), অ্যারে ফেরত দিলে বদলে যায়; অবৈধ গ্রুপ নাম উপেক্ষা হয় |
 | `http.headers` | filter | headers, kind | রেসপন্স আউটপুটের আগে; `kind` হলো `view` / `json` / `redirect`। `名称 => 值` অ্যারে ফেরত দিন, মান আবার অ্যারে হলে একই নামের একাধিক হেডার পাঠানো হয়। শুধু হেডার যোগ করুন, স্ট্যাটাস কোড বদলাবেন না |
 | `login.methods` | filter | methods | লগইন পেজে লগইন পদ্ধতি একত্র করার সময়; প্লাগইন এন্ট্রি ফেরত দিয়ে নিজের লগইন পদ্ধতি নিবন্ধন করে (id / label তৈরি টেক্সট / url এন্ট্রি পয়েন্ট / logo ঐচ্ছিক / by প্লাগইনের প্রদর্শন নাম), লগইন পেজে আলাদা অপশন হিসেবে রেন্ডার হয় এবং ডিফল্ট পদ্ধতি করা যায় |
 | `nomencode.cache.key` | filter | key, text, context | NomenCode পার্স করার আগে; কাস্টম ক্যাশে কী ফেরত দিন, ডিফল্টে ডিরেক্টিভ টেবিল ও টেক্সটের হ্যাশ থেকে তৈরি হয় |
@@ -53,6 +57,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | Pages প্লাগইন ডেটাবেসে লেখার আগে; ফিল্ড বদলানো যায় |
 | `pages.content.deleted` | run | pageId, page, userId | Pages প্লাগইন মুছে ফেলার আগে |
 | `pages.content.saved` | run | pageId, data, isNew, userId | Pages প্লাগইন সেভ করার পরে |
+| `permissions.changed` | run | event, context | অনুমতি নিয়ম / ভূমিকা প্রয়োগ / কাস্টম গ্রুপ / ব্যবহারকারীর সদস্যপদ পরিবর্তন ডেটাবেসে লেখার পরে; `event` হলো `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, আর `context`-এ group, ability, allowed, label, user_id, actor_id প্রভৃতি সংশ্লিষ্ট ফিল্ড থাকে; প্লাগইন এর ভিত্তিতে ক্যাশ পরিষ্কার বা বাহ্যিক সিস্টেমের সাথে সিঙ্ক করতে পারে |
 | `plugin.disabled` | run | slug, manifest | প্লাগইন নিষ্ক্রিয় হওয়া শেষে, enabled তালিকা ফেরত লেখার পরে; ডেটা ও সেটিংস এখনও আছে |
 | `plugin.enabled` | run | slug, manifest, firstTime | প্লাগইন সক্রিয় হওয়া শেষে, enabled তালিকা ফেরত লেখার পরে; `firstTime` বোঝায় এটি প্রথম ইনস্টল কি না |
 | `plugin.installed` | run | slug, manifest | প্লাগইন প্রথমবার সক্রিয় হওয়ার পর এবং install কলব্যাক চালানোর পরে (`plugins enable`; প্রতি রিকোয়েস্টে নয়) |
@@ -62,7 +67,9 @@
 | `recovery.review.pre` | filter | screen, context | অ্যাডমিন পুনরুদ্ধারের টিকিট পর্যালোচনা করার সময় (অনুমোদন / প্রত্যাখ্যান / লিংক আবার পাঠানো) অ্যাকশন চালানোর আগে; `context`-এ action (`approve` / `reject` / `resend`), request, user, admin_id, admin_username, note, ip, user_agent থাকে |
 | `recovery.submit.pre` | filter | screen, context | পুনরুদ্ধারের আবেদন ডেটাবেসে লেখা ও নোটিফিকেশন পাঠানোর আগে; `context`-এ user_id, username, account_email, contact_email, description, birth_match / gender_match, attachments, ip, user_agent থাকে। block করলে আবেদন পৃষ্ঠায় ফিরে যায় এবং ভরা তথ্য থাকে |
 | `response.html` | filter | html, layout | পেজ লেআউট রেন্ডার শেষে, `Url::filterHtml`-এর পরে, আউটপুটের আগে; অ্যানালিটিক্স স্ক্রিপ্ট ইনজেক্ট বা সাইটব্যাপী লিংক বদলানোর মতো পুরো পেজের কাজের জন্য উপযুক্ত |
+| `response.json` | filter | data, status, context | `Response::json()` এনকোড করে আউটপুট দেওয়ার আগে; Response দিয়ে যাওয়া সব JSON API (/api/app/*, অ্যাডমিন API, আপলোড প্রতিক্রিয়া, ক্যাপচা) এখান দিয়ে যায়। `context` হলো method / path / ajax; null নয় এমন কিছু ফেরত দিলে প্রতিক্রিয়ার ডেটা বদলে যায়, স্ট্যাটাস কোড এখানে বদলায় না |
 | `response.minify` | filter | enabled, layout | পেজের HTML আউটপুটের আগে; false ফেরত দিলে ট্যাগের মধ্যে হোয়াইটস্পেস ও ইন্ডেন্টেশন কমানো বাদ যায়, `pre` / `textarea` / `script` / `style`-এর ভেতরের বিষয়বস্তুতে প্রভাব পড়ে না |
+| `response.redirect` | filter | url, status, context | `Response::redirect()` Location হেডার পাঠানোর আগে; `url` ইতিমধ্যে `Url::to()` পার হয়েছে, `context` হলো method / path / ajax। খালি নয় এমন স্ট্রিং ফেরত দিলে চূড়ান্ত রিডাইরেক্ট ঠিকানা বদলে যায় |
 | `robots.txt` | filter | body | `/robots.txt` আউটপুটের আগে; সম্পূর্ণ বডি ফেরত দিন |
 | `schedule.budget` | filter | budget | `schedule run` শুরু হলে; এই হার্টবিটের জন্য অনুমোদিত সেকেন্ড ফেরত দিন, সর্বনিম্ন 5 সেকেন্ড |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | `Schedule::soon()` কাজটি কিউ টেবিলে লেখার পরে; `rowId` হলো কিউ সারির আইডি |
@@ -72,10 +79,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | সাধারণ কাজ বা কিউ টাস্ক চালানোর পরে; `status` হলো `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | সাধারণ কাজ বা কিউ টাস্ক চালানোর আগে; `source` হলো `task` / `queue`, false ফেরত দিলে এই কাজটি বাদ যায় |
 | `schedule.tasks` | filter | tasks | নির্ধারিত কাজের তালিকা একত্র করার সময় (`schedule run`, অ্যাডমিন সেটিংস পেজ); এন্ট্রি ফেরত দিয়ে প্লাগইনের নিজের কাজ নিবন্ধন করুন, id হবে `slug.name`, ব্যবধান `every` (সেকেন্ড) বা `daily_at` (HH:MM) আকারে, `run` হলো কলব্যাক |
+| `site.settings.get` | filter | value, key, default | `Settings::get()` একটি সাইট সেটিং পড়ার সময়; `value` হলো ডেটাবেসের মান বা ডিফল্ট, `key` হলো সেটিংয়ের নাম, `default` হলো দেওয়া ডিফল্ট; null নয় এমন কিছু ফেরত দিলে ফল বদলে যায় |
 | `sitemap.xml` | filter | xml | `/sitemap.xml` আউটপুটের আগে; সম্পূর্ণ XML ফেরত দিন |
 | `sudo.commands` | filter | commands, actorId | sudo টার্মিনালের কমান্ড টেবিল একত্র করার সময় (অ্যাডমিন টার্মিনাল, `php bin/nomen sudo`); «কমান্ডের নাম => এন্ট্রি» ফেরত দিয়ে নিজের কমান্ড যোগ করুন, এন্ট্রির `run` হলো `(Commander $shell, array $args, array $flags)`, `actorId` হলো বর্তমান অ্যাকাউন্ট |
 | `update.completed` | run | from, to, info | স্বয়ংক্রিয় আপডেট সফল হওয়ার পর সাইটের প্রথম সাধারণ রিকোয়েস্টে (প্লাগইন নতুন কোডে চালু হয়েছে); আপডেট প্রক্রিয়ার ভেতরে ট্রিগার হয় না, প্রতিটি আপডেটে একবারই ট্রিগার হয় |
 | `update.preflight` | filter | reason, offer, current | স্বয়ংক্রিয় আপডেট প্যাকেজ ডাউনলোড ও যাচাই করার পরে, ফাইল প্রতিস্থাপনের আগে; খালি নয় এমন স্ট্রিং ফেরত দিলে এই আপডেট আটকে যায় (তখন প্লাগইন এখনও পুরনো কোডে, ফাইল ও ডেটাবেস অক্ষত, আটকানো নিরাপদ) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | আপলোড আসল MIME যাচাই করার আগে (অ্যাভাটার kind=avatars, অ্যাপ / লগইন আইকন kind=develops, পুনরুদ্ধার সংযুক্তি kind=recovery); অনুমোদিত MIME-এর অ্যারে ফেরত দিন; খালি অ্যারে বা অ্যারে নয় এমন মান ডিফল্ট হিসেবে ধরা হয় |
+| `upload.max_bytes` | filter | bytes, kind, context | আপলোড ফাইলের আকার সীমা যাচাইয়ের আগে; `bytes` হলো ডিফল্ট / কনফিগ সীমা (অ্যাভাটার ও আইকন 2MB, পুনরুদ্ধার সংযুক্তি `config/recovery.php` পড়ে), ধনাত্মক পূর্ণসংখ্যা ফেরত দিলে তা বদলে যায়; 0 বা সংখ্যা নয় এমন মান ডিফল্ট হিসেবে ধরা হয় |
+| `view.data` | filter | data, template, layout | `Response::view()` টেমপ্লেট রেন্ডার করার আগে; `data` হলো টেমপ্লেট ভেরিয়েবলের অ্যারে, যোগ-বাদ-পরিবর্তন করা যায়; ফেরত মান অ্যারে না হলে মূল ডেটা নিয়েই রেন্ডার হয় |
 
 ## ট্রিগার পয়েন্টসমূহ
 
@@ -110,6 +121,14 @@
 - সময়: `/nomen-api`-এর siteinfo একত্র হওয়ার পর
 - ট্রিগার পয়েন্ট:
   - `src/Api/Core.php`（filter）
+
+### app.shell.props
+
+- ধরন: filter
+- প্যারামিটার: props, userId, page
+- সময়: অ্যাপ এলাকার SPA শেল সম্পূর্ণ props (viewer / brand / footerHtml / csrf / locales / page) জোড়া লাগানোর পরে; `/api/app/*` ও প্রথম পর্দা একসাথে ব্যবহার করে, `page` হলো বর্তমান পাতার page / data অ্যারে। null নয় এমন কিছু ফেরত দিলে পুরো props বদলে যায়
+- ট্রিগার পয়েন্ট:
+  - `src/AppData.php`（filter）
 
 ### asset.base_url
 
@@ -271,11 +290,35 @@
 - ট্রিগার পয়েন্ট:
   - `controllers/BotApiController.php`（filter）
 
+### brand.data
+
+- ধরন: filter
+- প্যারামিটার: data
+- সময়: `Brand::all()` প্রথমবার `config/brand.php` লোড করার পরে; `data` হলো সম্পূর্ণ ব্র্যান্ড কনফিগ অ্যারে, অ্যারে ফেরত দিলে বদলে যায়; একবারই ফিল্টার করে ক্যাশে রাখা হয়
+- ট্রিগার পয়েন্ট:
+  - `src/Brand.php`（filter）
+
+### error.page
+
+- ধরন: filter
+- প্যারামিটার: html, code, message, id
+- সময়: স্বতন্ত্র ত্রুটি পাতা HTML তৈরি করার পরে, আউটপুট দেওয়ার আগে (`ErrorPage::show()` / ধরা না পড়া এক্সসেপশন / মারাত্মক ত্রুটি); 5xx-এ নন-ডিবাগ মোডে `id` থাকে। স্ট্রিং ফেরত দিলে পুরো পাতার HTML বদলে যায়
+- ট্রিগার পয়েন্ট:
+  - `src/ErrorPage.php`（filter）
+
 ### gate.check
 
 - ধরন: filter
 - প্যারামিটার: allowed, ability, userId, context
 - সময়: `Gate::userCan()` গ্রুপের রায় হিসাব করার পরে; প্লাগইন রায় বদলাতে পারে (IP রেঞ্জ বা সাইটের সুইচ অনুযায়ী), বুলিয়ান ফেরত দিলে ফলাফল ওভাররাইড হয়
+- ট্রিগার পয়েন্ট:
+  - `src/Gate.php`（filter）
+
+### gate.groups
+
+- ধরন: filter
+- প্যারামিটার: groups, userId
+- সময়: `Gate::userGroups()` ডেটাবেসের গ্রুপ পড়ার পরে, অনুমতির রায়ের আগে; `groups` হলো গ্রুপ নামের তালিকা (বেনামির শুধু `*`), প্লাগইন বাহ্যিক উৎস অনুযায়ী গ্রুপ যোগ/বাদ দিতে পারে (এন্টারপ্রাইজ SSO ম্যাপিং, IP পরিসরের পরিচয় ইত্যাদি), অ্যারে ফেরত দিলে বদলে যায়; অবৈধ গ্রুপ নাম উপেক্ষা হয়
 - ট্রিগার পয়েন্ট:
   - `src/Gate.php`（filter）
 
@@ -436,6 +479,14 @@
 - সময়: Pages প্লাগইন সেভ করার পরে
 - ট্রিগার পয়েন্ট: Pages প্লাগইনের পক্ষ থেকে ট্রিগার হয়; সোর্স তার নিজের রিপোজিটরিতে
 
+### permissions.changed
+
+- ধরন: run
+- প্যারামিটার: event, context
+- সময়: অনুমতি নিয়ম / ভূমিকা প্রয়োগ / কাস্টম গ্রুপ / ব্যবহারকারীর সদস্যপদ পরিবর্তন ডেটাবেসে লেখার পরে; `event` হলো `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, আর `context`-এ group, ability, allowed, label, user_id, actor_id প্রভৃতি সংশ্লিষ্ট ফিল্ড থাকে; প্লাগইন এর ভিত্তিতে ক্যাশ পরিষ্কার বা বাহ্যিক সিস্টেমের সাথে সিঙ্ক করতে পারে
+- ট্রিগার পয়েন্ট:
+  - `src/Permissions.php`（run, 8টি জায়গা）
+
 ### plugin.disabled
 
 - ধরন: run
@@ -508,11 +559,27 @@
 - ট্রিগার পয়েন্ট:
   - `src/Response.php`（filter）
 
+### response.json
+
+- ধরন: filter
+- প্যারামিটার: data, status, context
+- সময়: `Response::json()` এনকোড করে আউটপুট দেওয়ার আগে; Response দিয়ে যাওয়া সব JSON API (/api/app/*, অ্যাডমিন API, আপলোড প্রতিক্রিয়া, ক্যাপচা) এখান দিয়ে যায়। `context` হলো method / path / ajax; null নয় এমন কিছু ফেরত দিলে প্রতিক্রিয়ার ডেটা বদলে যায়, স্ট্যাটাস কোড এখানে বদলায় না
+- ট্রিগার পয়েন্ট:
+  - `src/Response.php`（filter）
+
 ### response.minify
 
 - ধরন: filter
 - প্যারামিটার: enabled, layout
 - সময়: পেজের HTML আউটপুটের আগে; false ফেরত দিলে ট্যাগের মধ্যে হোয়াইটস্পেস ও ইন্ডেন্টেশন কমানো বাদ যায়, `pre` / `textarea` / `script` / `style`-এর ভেতরের বিষয়বস্তুতে প্রভাব পড়ে না
+- ট্রিগার পয়েন্ট:
+  - `src/Response.php`（filter）
+
+### response.redirect
+
+- ধরন: filter
+- প্যারামিটার: url, status, context
+- সময়: `Response::redirect()` Location হেডার পাঠানোর আগে; `url` ইতিমধ্যে `Url::to()` পার হয়েছে, `context` হলো method / path / ajax। খালি নয় এমন স্ট্রিং ফেরত দিলে চূড়ান্ত রিডাইরেক্ট ঠিকানা বদলে যায়
 - ট্রিগার পয়েন্ট:
   - `src/Response.php`（filter）
 
@@ -588,6 +655,14 @@
 - ট্রিগার পয়েন্ট:
   - `src/Schedule.php`（filter）
 
+### site.settings.get
+
+- ধরন: filter
+- প্যারামিটার: value, key, default
+- সময়: `Settings::get()` একটি সাইট সেটিং পড়ার সময়; `value` হলো ডেটাবেসের মান বা ডিফল্ট, `key` হলো সেটিংয়ের নাম, `default` হলো দেওয়া ডিফল্ট; null নয় এমন কিছু ফেরত দিলে ফল বদলে যায়
+- ট্রিগার পয়েন্ট:
+  - `src/Settings.php`（filter）
+
 ### sitemap.xml
 
 - ধরন: filter
@@ -619,3 +694,31 @@
 - সময়: স্বয়ংক্রিয় আপডেট প্যাকেজ ডাউনলোড ও যাচাই করার পরে, ফাইল প্রতিস্থাপনের আগে; খালি নয় এমন স্ট্রিং ফেরত দিলে এই আপডেট আটকে যায় (তখন প্লাগইন এখনও পুরনো কোডে, ফাইল ও ডেটাবেস অক্ষত, আটকানো নিরাপদ)
 - ট্রিগার পয়েন্ট:
   - `src/AutoUpdate.php`（filter）
+
+### upload.allowed_mimes
+
+- ধরন: filter
+- প্যারামিটার: mimes, kind, context
+- সময়: আপলোড আসল MIME যাচাই করার আগে (অ্যাভাটার kind=avatars, অ্যাপ / লগইন আইকন kind=develops, পুনরুদ্ধার সংযুক্তি kind=recovery); অনুমোদিত MIME-এর অ্যারে ফেরত দিন; খালি অ্যারে বা অ্যারে নয় এমন মান ডিফল্ট হিসেবে ধরা হয়
+- ট্রিগার পয়েন্ট:
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### upload.max_bytes
+
+- ধরন: filter
+- প্যারামিটার: bytes, kind, context
+- সময়: আপলোড ফাইলের আকার সীমা যাচাইয়ের আগে; `bytes` হলো ডিফল্ট / কনফিগ সীমা (অ্যাভাটার ও আইকন 2MB, পুনরুদ্ধার সংযুক্তি `config/recovery.php` পড়ে), ধনাত্মক পূর্ণসংখ্যা ফেরত দিলে তা বদলে যায়; 0 বা সংখ্যা নয় এমন মান ডিফল্ট হিসেবে ধরা হয়
+- ট্রিগার পয়েন্ট:
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### view.data
+
+- ধরন: filter
+- প্যারামিটার: data, template, layout
+- সময়: `Response::view()` টেমপ্লেট রেন্ডার করার আগে; `data` হলো টেমপ্লেট ভেরিয়েবলের অ্যারে, যোগ-বাদ-পরিবর্তন করা যায়; ফেরত মান অ্যারে না হলে মূল ডেটা নিয়েই রেন্ডার হয়
+- ট্রিগার পয়েন্ট:
+  - `src/Response.php`（filter）

@@ -110,7 +110,7 @@ Pas pour : requêtes de base de données, envoi d'e-mails, écriture de journaux
 
 - L'adresse est `/special/<slug>`, le slug étant la clé ici.
 - `title` s'écrit comme phrase source en anglais et passe par `t()` au rendu.
-- `access` n'accepte que `public` et `admin`. `admin` exige un administrateur connecté; sinon, 302 vers la page de connexion ou 403.
+- `access` peut valoir `public`, `auth`, `admin` ou `can:bookmarks.manage` (pour plusieurs, `can:a|b`). `admin` exige d'être connecté et administrateur ; `can:` exige d'être connecté et de posséder cette capacité ; sinon 302 vers la page de connexion ou 403.
 - `handler` renvoie une chaîne HTML; le noyau la place dans l'enveloppe de la page spéciale (`templates/special.php`).
 
 Détails dans [Pages et routes](pages-and-routes.nomen).
@@ -131,6 +131,7 @@ Détails dans [Pages et routes](pages-and-routes.nomen).
 ```
 
 - `menu` en chaîne est le texte du menu; en `false`, la page reste hors du menu (accessible uniquement directement sur `/admin/<slug>`).
+- `ability` est la capacité nécessaire pour voir la page et appeler ses API de données ; si elle est omise, seul `admin.access` est exigé. Menus, API de la page et contrôleurs sont filtrés selon elle.
 - `group` est le nom du groupe de la barre latérale; sans lui, la page reste à plat à côté des pages du noyau.
 - Plus `order` est petit, plus la page apparaît tôt.
 
@@ -153,7 +154,7 @@ Détails dans [Pages d'administration](admin-pages.nomen).
 Un point de montage est une **déclaration d'un point d'entrée public**, pas une route. Son rôle : la page « Points de montage des plugins » de l'administration liste quelle adresse le plugin occupe et le propriétaire du site peut changer le chemin; la modification est réécrite dans `config/plugins/<slug>.json` et le plugin le relit avec `Plugins::config()`.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 Les vraies routes sont quand même enregistrées dans `boot` avec `Plugins::route()`, en prenant le chemin depuis `mountUrl()` — ne le câblez pas en dur.
@@ -231,7 +232,9 @@ Un plugin peut enregistrer sa propre syntaxe NomenCode sans toucher au noyau. Un
 - Les noms de capacités utilisent des lettres minuscules, des chiffres et des points; un préfixe de plugin (`bookmarks.`) est recommandé pour éviter les collisions avec le noyau ou d'autres plugins.
 - `label` / `description` sont des clés de dictionnaire, passées par `t()` au rendu.
 - `defaults` ne remplit que les vides où personne n'a statué : les règles écrites dans l'administration et `config/permissions.php` le surpassent toutes les deux. Une mise à niveau de plugin qui change les valeurs par défaut ne revient pas silencieusement sur les choix du propriétaire.
-- La vérification ne regarde toujours que les capacités : le middleware de route prend `['can:bookmarks.manage']`, ou dans le code `Gate::can('bookmarks.manage')`.
+- L'évaluation repose toujours uniquement sur les capacités : dans le middleware de route, écrivez `['can:bookmarks.manage']`, ou dans le code `Gate::can('bookmarks.manage')`. Pour n'importe quelle capacité, utilisez `Gate::canAny()` / `Gate::userCanAny()` ou le middleware `can:a|b`.
+- L'évaluation de propriété s'appelle dans `boot` via `Permissions::register('bookmarks.edit', [...], $checker)`, ou directement via `Permissions::owns()`.
+- Le hook de filtre `gate.groups` peut ajouter ou retirer des groupes à l'utilisateur selon une source externe ; `permissions.changed` se déclenche après modification des règles, rôles, groupes personnalisés et appartenances des utilisateurs, pour vider le cache ou synchroniser avec des systèmes externes. Les deux ne s'utilisent que dans le code d'extension côté serveur.
 
 ## settings
 
@@ -268,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 En lisant la configuration / les variables d'environnement, pour les clés où 0 est une valeur légitime (comme une borne supérieure d'interrupteur), **ne faites pas de repli avec `?:`** — en PHP, `"0"` est falsy, donc un 0 posé par l'utilisateur retombe silencieusement sur le défaut sans qu'aucune erreur ne soit visible. Utilisez `??` pour les tableaux et une vérification explicite de vacuité pour les variables d'environnement :
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

@@ -24,10 +24,10 @@ Seitenname, Logo, Copyright, rechtliche Links, Fußzeile und Startseite kommen a
 ## Die Copyright-Zeile kann einen Link enthalten
 
 ```php
-'copyright' => '© 2026 [虚舟实验室](https://www.caellab.com)',
+'copyright' => '© 2026 [CaelLab](https://www.caellab.com)',
 ```
 
-`[文字](链接)` wird zu einem `<a>` gerendert; der Rest wird maskiert. Nur diese eine Syntax wird unterstützt – kein HTML hineinpacken.
+`[Text](Link)` wird zu einem `<a>` gerendert; der Rest wird maskiert. Nur diese eine Syntax wird unterstützt – kein HTML hineinpacken.
 
 ## Die drei Arten rechtlicher Links
 
@@ -74,7 +74,7 @@ Beispiel einer benutzerdefinierten Vorlage (`config/home-example.php`):
 <?php
 return [
     'title'    => 'Example',
-    'subtitle' => '一段话说明这是干什么的',
+    'subtitle' => 'Ein Absatz, der erklärt, wozu das gut ist',
     'sections' => [
         '<section class="hero">...</section>',
     ],
@@ -123,7 +123,7 @@ Nach einer Änderung des Seitennamens ändern sich alle diese Stellen automatisc
 
 - **`base_url` mit abschließendem Schrägstrich**: zusammengesetzte Links werden zu `//login`, und OAuth-Rückrufe passen ebenfalls nicht mehr.
 - **Seitenname in der Verwaltung geändert, aber E-Mails zeigen noch den alten Namen**: das E-Mail-Präfix liest dieselbe Markenkonfiguration – prüfen Sie `app.name` in `installed.php`.
-- **HTML in der Copyright-Zeile**: nur `[文字](链接)` wird unterstützt; Dinge wie `<br>` erscheinen wörtlich als Text.
+- **HTML in der Copyright-Zeile**: nur `[Text](Link)` wird unterstützt; Dinge wie `<br>` erscheinen wörtlich als Text.
 - **Wenn `powered_by` deaktiviert ist**: Die Fußzeile hat dann keinen Eintrag für die Versionsseite mehr, und reines HTML enthält keinen Link zu `/special/version`.
 
 ## Checkliste

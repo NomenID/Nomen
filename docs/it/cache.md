@@ -57,7 +57,6 @@ Se un plugin deve memorizzare nella cache un gruppo di dati che si invalida tutt
 $key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
 $items = Cache::remember($key, 600, static fn(): array => Store::items($id));
 
-// 数据改动后
 Cache::bump('bookmarks');
 ```
 
@@ -74,10 +73,8 @@ Se il backend del driver di un plugin non implementa `Flushable`, il pannello av
 Operazione equivalente da riga di comando:
 
 ```bash
-# 文件缓存
 rm -rf data/cache/*
 
-# Redis：只清本站前缀（库编号在 .env 的 REDIS_DB）
 redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<站点哈希>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
 ```
 

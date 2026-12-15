@@ -21,9 +21,8 @@
 ### מועדף: לתת לתוכנית להתקין (מומלץ)
 
 ```bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ```
 
 היא עובדת עם אותו `UpdatePackage` כמו העדכון האוטומטי: אותם כללים לגבי "אילו קבצים אסור לגעת בהם", אותה ריצת ניסיון, אותו גיבוי ואותו שחזור. רשימת הפריטים שדילג עליהם ש-`--dry-run` מדפיס היא בדיוק מה ששייך לאתר עצמו (`config/`, `vendor/`, תיקיות העלאה...) — אף בית לא נוגע. במסלול הזה **אין צורך לשנן רשימת חריגים**.
@@ -61,19 +60,15 @@ chown -R www:www .
 ## 4. אחרי הפריסה
 
 ```bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ```
 
@@ -95,11 +90,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 חשוב היטב לפני שנוגעים בכלום:
 
 ```bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ```
 
 - **מיגרציות לא תמיד ניתנות לשחזור** (הוספת עמודה נסבלת, מחיקת עמודה לא). לכן מיגרציות הרסניות מקבלות גרסה משלהן — שולחים קודם סבב של "רק הוספות, בלי מחיקות".

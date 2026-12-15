@@ -14,25 +14,25 @@ php bin/nomen help
 | {code}install{/code} | Installation über die Befehlszeile (interaktiv) |
 | {code}upgrade{/code} | Kern-Migrationen ausführen, UNIDs auffüllen, Versionsdatensatz aktualisieren |
 | {code}migrate{/code} | Nur Kern-Migrationen ausführen (ohne Versionsnummer zu erhöhen) |
-| {code}deploy <包.zip> [--dry-run]{/code} | Manuelle Bereitstellung: ein lokales Paket installieren, mit denselben Regeln wie die automatische Aktualisierung |
+| {code}deploy <Paket.zip> [--dry-run]{/code} | Manuelle Bereitstellung: ein lokales Paket installieren, mit denselben Regeln wie die automatische Aktualisierung |
 | {code}deploy:exclude{/code} | Die Ausschluss-Parameter von rsync ausgeben (Regeln aus {code}src/PackageRules.php{/code}) |
 | {code}update check\|run\|status\|reset{/code} | Automatische Aktualisierung: prüfen, installieren, Status anzeigen, fehlgeschlagene Einträge löschen |
 | {code}doctor{/code} | Gesundheitscheck: Datenbank, Verzeichnisberechtigungen, pepper, Erweiterungen, Skin-/Plugin-Verzeichnisse |
 | {code}plugins list{/code} | Die drei Zustände der Plugins und ihre registrierten Befehle auflisten |
 | {code}plugins migrate [slug]{/code} | Plugin-Migrationen ausführen |
-| {code}plugins <命令>{/code} | Von Plugins registrierte Befehle ausführen (z. B. {code}pages:import{/code}) |
+| {code}plugins <Befehl>{/code} | Von Plugins registrierte Befehle ausführen (z. B. {code}pages:import{/code}) |
 | {code}schedule run{/code} | Die in dieser Minute fälligen geplanten Aufgaben ausführen (crontab ruft jede Minute auf) |
 | {code}schedule list{/code} | Aufgaben, letzte / nächste Zeiten und die hinzuzufügende crontab-Zeile auflisten |
-| {code}user:passwd <用户>{/code} | Passwort ändern |
-| {code}user:promote <用户>{/code} | Zum Administrator machen |
-| {code}user:demote <用户>{/code} | Administratorstatus entziehen |
-| {code}group:assign <用户> <组>{/code} | Benutzer zu Berechtigungsgruppen hinzufügen (mehrere Gruppen möglich; Fähigkeiten vereinigen sich) |
-| {code}group:remove <用户> <组>{/code} | Aus einer Gruppe entfernen |
+| {code}user:passwd <Benutzer>{/code} | Passwort ändern |
+| {code}user:promote <Benutzer>{/code} | Zum Administrator machen |
+| {code}user:demote <Benutzer>{/code} | Administratorstatus entziehen |
+| {code}group:assign <Benutzer> <Gruppe>{/code} | Benutzer zu Berechtigungsgruppen hinzufügen (mehrere Gruppen möglich; Fähigkeiten vereinigen sich) |
+| {code}group:remove <Benutzer> <Gruppe>{/code} | Aus einer Gruppe entfernen |
 | {code}group:list{/code} | Gruppen, Mitgliederzahlen und die aufgefächerten Fähigkeiten auflisten |
 | {code}perms:list{/code} | Alle registrierten Fähigkeiten auflisten (einschließlich von Plugins registrierter) |
 | {code}auth:reset{/code} | Alle fünf Anmeldemethoden wieder aktivieren (das Sicherheitsnetz, wenn alles abgeschaltet wurde) |
-| {code}backup [目录]{/code} | Datenbank sichern |
-| {code}restore <文件> [--yes]{/code} | Datenbank wiederherstellen |
+| {code}backup [Verzeichnis]{/code} | Datenbank sichern |
+| {code}restore <Datei> [--yes]{/code} | Datenbank wiederherstellen |
 ::end
 
 :: Häufige Szenarien
@@ -50,13 +50,13 @@ und ob die Skin- und Plugin-Verzeichnisse lesbar sind.
 ::: Administrator hat sich ausgesperrt
 
 ::code bash
-# 密码忘了但有 SSH
+# Passwort vergessen, aber SSH vorhanden
 php bin/nomen user:passwd yunyun
 
-# 权限没了
+# Berechtigungen verloren
 php bin/nomen user:promote yunyun
 
-# 五种登录方式全被关掉了
+# Alle fünf Anmeldewege deaktiviert
 php bin/nomen auth:reset
 ::end
 
@@ -74,15 +74,15 @@ php bin/nomen plugins migrate
 ::: Manuelle Bereitstellung (ein lokales Paket installieren)
 
 ::code bash
-php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
-php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # Vorschau: was überschrieben, übersprungen, gelöscht wird
+php bin/nomen deploy /tmp/nomen-1.9.0.zip             # Nach Bestätigung ausführen, Migrationen laufen automatisch
 ::end
 
 Es läuft über dasselbe {code}UpdatePackage{/code} wie die automatische Aktualisierung: dieselben Regeln „welche Dateien nicht angefasst werden dürfen" ({code}src/PackageRules.php{/code}),
 dieselbe Vorschau, dasselbe Datei-Backup. Die „übersprungen"-Liste, die {code}--dry-run{/code} ausgibt, sind genau die eigenen Dateien der Site ({code}config/{/code}, {code}vendor/{/code},
 Upload-Verzeichnisse …).
 
-Optionen: {code}--yes{/code} überspringt die Bestätigung (für Skripte), {code}--sha256=<值>{/code} verifiziert die Quelle, {code}--no-backup{/code} / {code}--no-migrate{/code} überspringen den jeweiligen Schritt (nicht empfohlen).
+Optionen: {code}--yes{/code} überspringt die Bestätigung (für Skripte), {code}--sha256=<Wert>{/code} verifiziert die Quelle, {code}--no-backup{/code} / {code}--no-migrate{/code} überspringen den jeweiligen Schritt (nicht empfohlen).
 
 Wenn es unbedingt rsync sein muss, die Ausschluss-Parameter nicht abtippen:
 
@@ -95,7 +95,7 @@ Er gibt eine fertige rsync-Parameterzeile aus; die Regeln stammen aus derselben 
 ::: Plugin-Befehle
 
 ::code bash
-php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins list                       # Zuerst anzeigen, welche es gibt
 php bin/nomen plugins pages:sync
 php bin/nomen plugins pages:import docs --prefix=local-docs --update
 php bin/nomen plugins search:reindex --fresh
@@ -135,7 +135,7 @@ Bevor Befehle in Skripten mit {code}&&{/code} verkettet werden, zuerst prüfen, 
 :: In CI / Containern
 
 ::code bash
-php bin/nomen upgrade --yes     # 非交互
+php bin/nomen upgrade --yes     # nicht interaktiv
 php bin/nomen doctor || exit 1
 ::end
 

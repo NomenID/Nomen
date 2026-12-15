@@ -10,7 +10,7 @@ Từ mỗi hệ thống tham chiếu, lấy một điểm: xác định khả n�
 | Lớp | Tồn tại ở đâu | Ai thay đổi |
 | --- | --- | --- |
 | Khả năng ability | được đăng ký trong mã, ví dụ {code}users.manage{/code} | lõi và trình cắm |
-| Nhóm group | được khai báo trong {code}config/permissions.php{/code}; quy tắc của trang quản trị ghi đè bảng {code}group_rules{/code} | quản trị viên trang |
+| Nhóm group | Nhóm tích hợp được khai báo trong {code}config/permissions.php{/code}, nhóm tạo ở trang quản trị lưu trong {code}permission_groups{/code}; phần ghi đè quy tắc ghi vào bảng {code}group_rules{/code} | Chủ trang |
 | Nhóm của người dùng | bảng {code}user_groups{/code} | trang chi tiết người dùng trong trang quản trị / CLI |
 ::end
 
@@ -25,10 +25,11 @@ Một người dùng có thể ở nhiều nhóm cùng lúc; các khả năng đ
 :: Xác định
 
 ::code php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // chỉ cần một khả năng là đủ
 ::end
 
 Các quy tắc, theo thứ tự:
@@ -40,17 +41,33 @@ Các quy tắc, theo thứ tự:
 
 Kết quả xác định được lưu cache theo yêu cầu, không vào phiên làm việc: {b}thay đổi nhóm hoặc quy tắc có hiệu lực ngay trong phiên hiện tại{/b}, không cần đăng nhập lại.
 
+:: Xem và quyền riêng tư
+
+Xem cũng tính là quyền; đọc và ghi được tách riêng:
+
+::table
+| Khả năng | Xem được gì / làm được gì |
+| --- | --- |
+| {code}users.view{/code} | Danh sách người dùng và thông tin cơ bản |
+| {code}users.view.private{/code} | Email, ngày sinh, quốc gia/khu vực, giới tính, IP đăng nhập / hoạt động, cùng phương thức đăng nhập, ứng dụng được cấp quyền, hồ sơ khôi phục và quan hệ gia đình |
+| {code}users.manage{/code} | Tạo tài khoản, bật/tắt, đặt lại mật khẩu, công tắc gửi thư, chính sách xác thực hai bước |
+| {code}users.groups{/code} | Thay đổi nhóm của người dùng và tư cách administrator |
+| {code}permissions.manage{/code} | Xem và sửa lưới quyền, nhóm tùy chỉnh |
+::end
+
+Danh sách và chi tiết người dùng cần một trong {code}users.view{/code}, {code}users.manage{/code} hoặc {code}users.groups{/code}; khi không có {code}users.view.private{/code}, máy chủ loại bỏ thẳng các trường riêng tư và tìm kiếm bằng email cũng không dùng được. Nhật ký vẫn yêu cầu riêng {code}logs.view{/code}; nhật ký, người dùng trực tuyến, tình trạng trang, Redis và thẻ thống kê ở trang tổng quan cũng hiển thị theo khả năng tương ứng.
+
 :: Middleware route
 
 ::code php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ::end
 
-Route không có middleware là công khai, truy cập được khi ẩn danh. Viết sai tên middleware sẽ báo lỗi 500, không bao giờ được phép mặc định.
+Các tuyến không có middleware là công khai, có thể truy cập ẩn danh. Viết sai tên middleware sẽ gây lỗi 500, không mặc định cho qua. {code}can:pages.view|pages.manage{/code} nghĩa là chỉ cần một trong các khả năng là đủ.
 
-Các endpoint của riêng trang quản trị được tách theo khả năng: trang người dùng cần {code}users.manage{/code}, trang nhật ký cần {code}logs.view{/code}, trang cài đặt cần {code}settings.manage{/code}… lớp vỏ {code}/admin{/code} chỉ cần {code}admin.access{/code}. Nhóm {code}administrator{/code} là {code}*{/code}, nên quản trị viên vẫn thấy những gì như trước.
+Các API riêng của trang quản trị đã được tách theo khả năng: danh sách và chi tiết người dùng cần {code}users.view{/code}, {code}users.manage{/code} hoặc {code}users.groups{/code}; trang nhật ký cần {code}logs.view{/code}; trang cài đặt cần {code}settings.manage{/code}; trang quyền cần {code}permissions.manage{/code}… Khung {code}/admin{/code} chỉ cần {code}admin.access{/code}. Nhóm {code}administrator{/code} là {code}*{/code}, nên quản trị viên thấy như trước đây.
 
 :: API của trang
 
@@ -86,11 +103,10 @@ Trình cắm đăng ký khả năng của mình (được gọi trong {code}boot
 
 ::code php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -108,7 +124,7 @@ Khi tham số thứ hai điền tên khả năng quản lý, người sở hữu
 Rồi:
 
 ::code php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ::end
 
 Cột này tự động xuất hiện trong trang «Quyền» của trang quản trị; quản trị viên trang cấp cho nhóm nào thì nhóm đó dùng được — {b}trình cắm không cần sửa lõi, cũng không cần thêm công tắc trong trang quản trị{/b}.
@@ -123,7 +139,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -136,11 +151,31 @@ public static function destroy(string $slug): void
 
 {b}Cách vượt quyền phổ biến nhất{/b} là lấy id rồi xóa mà không kiểm tra quyền sở hữu. Điểm mấu chốt của đoạn mã trên là dòng {code}$row['user_id'] !== $userId{/code}.
 
+Điểm vào để plugin kết nối với hệ thống quyền:
+
+::* Trang quản trị ghi {code}ability{/code} (trong manifest {code}adminPages.<slug>.ability{/code} hoặc {code}Admin::page()['ability']{/code}); menu, tuyến API và bộ điều khiển đều bị chặn theo nó.
+::* {code}access{/code} của trang đặc biệt có thể ghi {code}can:bookmarks.manage{/code} (hoặc {code}can:a|b{/code}), không cần tự viết phần kiểm tra đăng nhập và quản trị viên.
+::* Trong mã dùng {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} để xét «bất kỳ khả năng nào», dùng {code}Permissions::canManageTarget(){/code} / {code}canGrantGroup(){/code} để xét ranh giới thao tác.
+::* Hook lọc {code}gate.groups{/code} thêm hoặc bỏ nhóm cho người dùng trước khi xét (ánh xạ SSO, thư mục bên ngoài); {code}permissions.changed{/code} được kích hoạt sau khi quy tắc, vai trò, nhóm tùy chỉnh và tư cách thành viên thay đổi, dùng để xóa bộ nhớ đệm hoặc đồng bộ hệ thống bên ngoài.
+::* Nhóm và quy tắc tùy chỉnh có thể dùng API của trang quản trị hoặc gọi {code}Permissions::createGroup(){/code} / {code}renameGroup(){/code} / {code}deleteGroup(){/code} / {code}setRule(){/code} (truyền id người thao tác hiện tại; kiểm tra giống như trang quản trị).
+
 :: Vai trò đặt trước
 
 Quản trị viên trang không cần đánh dấu khả năng từng ô. Phần {code}roles{/code} trong {code}config/permissions.php{/code} đặt tên cho các tổ hợp thường dùng (ví dụ {code}moderator{/code} = quản lý người dùng + duyệt khôi phục + xem nhật ký); trong trang «Quyền» của trang quản trị, chọn nhóm + vai trò rồi áp dụng một cú nhấp.
 
 Áp dụng nghĩa là ghi các khả năng của vai trò từng cái một thành quy tắc allow của nhóm đó, {b}chỉ thêm, không bao giờ xóa{/b} — sau đó vẫn sửa được từng mục riêng. Nó trải qua cùng một kiểm tra với bảng: nhóm ngầm định và nhóm superadmin không áp dụng, khả năng được bảo vệ vẫn cần sudo để cấp. Thay đổi định nghĩa vai trò chỉ ảnh hưởng lần áp dụng sau, không sửa lại các nhóm đã áp dụng.
+
+:: Nhóm tùy chỉnh
+
+Trang «Quyền» trong trang quản trị cho phép tạo, đổi tên, xóa nhóm tùy chỉnh (lưu trong {code}permission_groups{/code}); nhóm tích hợp vẫn được khai báo trong cấu hình. Chỉ nhóm rỗng mới xóa được; nhóm tích hợp và {code}superadmin{/code} không thể xóa; quy tắc vẫn ghi vào {code}group_rules{/code} như thường.
+
+:: Ranh giới ủy quyền
+
+Quản trị viên không mặc nhiên là người quản lý quyền; mỗi thao tác đều phải thỏa mãn đồng thời khả năng và phạm vi:
+
+::* Sửa lưới quyền cần {code}permissions.manage{/code}. Chỉ được cấp những khả năng mình đã có (ký tự đại diện được mở rộng thành các khả năng đã đăng ký hiện tại và kiểm tra từng cái), và không được sửa quy tắc của khả năng vượt quá nhóm của mình; khả năng được bảo vệ vẫn chỉ chấp nhận {code}sudo.access{/code}.
+::* Đổi nhóm cần {code}users.groups{/code}. Chỉ được thêm nhóm mình bao phủ được, không được sửa tài khoản có khả năng cao hơn mình (trừ siêu quản trị viên), không được sửa nhóm của chính mình; root cuối cùng không thể bị gỡ.
+::* Tài khoản đích khi chỉnh sửa (đặt lại mật khẩu, chính sách xác thực hai bước, vô hiệu hóa, v.v.) không được có quyền cao hơn người thao tác; xóa quản trị viên vẫn cần {code}users.delete.any{/code}.
 
 :: Người dùng thấy gì
 
@@ -149,12 +184,12 @@ Trong «Cài đặt → Tôi có thể làm gì», người dùng thấy danh s�
 :: Dòng lệnh
 
 ::code bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ::end
 
 Bảng trong trang quản trị cho phép đặt nhóm {code}administrator{/code} thành «không được phép gì» — đó là quyền tự do của quản trị viên trang. Nếu thực sự tự khóa mình bên ngoài, hãy dùng lệnh cuối cùng để cứu.
@@ -182,5 +217,7 @@ Cho thứ mà trình cắm muốn «chỉ phụ huynh xem được», hãy dùng
 ::* [ ] Mọi POST đều gọi {code}Csrf::verify(){/code}
 ::* [ ] Mỗi lần lấy dữ liệu theo id đều kiểm tra quyền sở hữu
 ::* [ ] Endpoint quản trị dùng middleware ({code}can:xxx{/code} / {code}admin{/code}), không viết tay {code}if (!isAdmin()) return 404;{/code} trong hàm
+::* [ ] API xem trường riêng tư yêu cầu riêng {code}users.view.private{/code}, không phải «vào được trang quản trị là xem được»
+::* [ ] Thao tác cấp quyền kiểm tra người thao tác có khả năng này không và tài khoản đích có cao hơn không, không chỉ nhìn menu hay tên vai trò
 ::* [ ] Tính năng mới của trình cắm đăng ký khả năng, thay vì để quản trị viên trang tự cấu hình
 ::* [ ] Truy cập trái phép vào tài nguyên riêng tư trả về 404, không phải 403

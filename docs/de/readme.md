@@ -27,10 +27,10 @@ Websites verbinden sich über OAuth 2.0 mit Nomen. Ein standardkonformer OIDC-Cl
 
 ```
             Nomen
-        （账号 / 身份）
+        (Konto / Identität)
              │
      ┌───────┼───────┐
-   站点 A   站点 B   应用 C
+   Site A   Site B   App C
 ```
 
 Ob eine Website Nomen verwendet und ob sie Konten mit anderen Websites teilt, entscheidet der jeweilige Betreiber der Website.
@@ -155,8 +155,8 @@ Ohne cron wird die sitemap bei Anfragen spontan berechnet; Plugin-Aufgaben könn
 Seit 1.9.1 wird empfohlen, ein lokales Paket mit `bin/nomen deploy` zu installieren: Es führt zuerst eine Vorschau aus, sichert nach Bestätigung automatisch, überspringt site-private Dateien und führt Migrationen aus.
 
 ```bash
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
-php bin/nomen deploy /tmp/nomen-<版本>.zip
+php bin/nomen deploy /tmp/nomen-<Version>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<Version>.zip
 ```
 
 Manuelles Überschreiben ist ebenfalls möglich; dabei solltest du Folgendes erhalten:

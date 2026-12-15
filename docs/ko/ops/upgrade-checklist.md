@@ -21,9 +21,8 @@
 ### 우선: 프로그램이 스스로 설치하게 하기(권장)
 
 ```bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ```
 
 자동 업데이트와 같은 `UpdatePackage`를 거친다: '건드리면 안 되는 파일' 규칙도 같고, 드라이런도 같고, 백업과 롤백도 같다. `--dry-run`이 출력하는 '건너뜀' 목록은 사이트 자체의 것(`config/`, `vendor/`, 업로드 디렉터리…)뿐이며 한 바이트도 건드리지 않는다. 이 경로는**제외 목록을 외울 필요가 없다**.
@@ -61,19 +60,15 @@ chown -R www:www .
 ## 4. 배포 후
 
 ```bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ```
 
@@ -95,11 +90,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 손대기 전에 생각해 둔다:
 
 ```bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ```
 
 - **마이그레이션은 롤백할 수 없을 수도 있다**(컬럼 추가는 참을 수 있지만 삭제는 안 된다). 그래서 파괴적인 마이그레이션은 별도 버전으로 하고, 먼저 '추가만 하고 삭제 없음' 라운드를 배포한다.

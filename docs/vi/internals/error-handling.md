@@ -17,8 +17,8 @@ Nó sẽ vứt bỏ toàn bộ HTML dở dang trong bộ đệm rồi mới rend
 `Response::error()` hỗ trợ các mã: `400` `403` `404` `405` `429` `500` `503`. Gọi trực tiếp từ plugin là được:
 
 ```php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ```
 
 **Vượt quyền luôn trả 404, đừng dùng 403**: 403 đồng nghĩa với việc xác nhận "bản ghi này tồn tại", có thể bị lợi dụng để dò la.
@@ -41,7 +41,7 @@ Khi `.env` có `APP_DEBUG=1`, trang 500 sẽ hiển thị loại ngoại lệ, t
 **Đừng bao giờ bật trên môi trường production.** Nó sẽ lộ đường dẫn file và cấu trúc nội bộ. Bật lên sẽ tiện cho việc gỡ lỗi ở máy local, nhưng trước khi bàn giao hãy kiểm tra một lượt:
 
 ```bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ```
 
 ## Nhật ký

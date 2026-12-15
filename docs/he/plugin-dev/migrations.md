@@ -23,8 +23,8 @@ plugins/example/database/migrations/
 הרצה:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 קבצים שכבר רצו נרשמים בטבלת `plugin_migrations` (מפתח ראשי `plugin` + `filename`). **אל תשנו** קובץ מיגרציה שכבר פורסם — הוא לא ירוץ שוב, ולשינוי אין כל השפעה על אתרים שכבר הריצו אותו; הוא רק יגרום למבנה הטבלאות של אתרים חדשים להיות שונה מזה של אתרים ישנים. אם רוצים לשנות, מוסיפים קובץ חדש.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ final class Commands
 | `null` | שום דבר לא מודפס |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

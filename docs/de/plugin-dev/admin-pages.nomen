@@ -13,6 +13,7 @@ Im Manifest schreiben:
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@ Oder Code in {code}boot{/code} schreiben (äquivalent):
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -39,11 +41,12 @@ Oder Code in {code}boot{/code} schreiben (äquivalent):
 | {code}description{/code} | Die Beschreibungszeile unter dem Seitennamen; wird ebenfalls durch {code}t(){/code} geleitet |
 | {code}handler{/code} | Gibt einen HTML-String zurück |
 | {code}menu{/code} | Zeichenkette = Menütext; {code}false{/code} = nicht im Menü, nur direkt unter {code}/admin/<slug>{/code} erreichbar |
+| {code}ability{/code} | Optional. Fähigkeit zum Ansehen der Seite und zum Aufrufen der Datenschnittstelle (z. B. {code}bookmarks.manage{/code}); ohne Angabe wird nur {code}admin.access{/code} verlangt. Menü, {code}/api/admin/plugin/<slug>{/code} und Controller prüfen sie |
 | {code}group{/code} | Name der Seitenleisten-Gruppe; wenn nicht angegeben, wird sie zusammen mit den Kernseiten aufgelistet |
 | {code}order{/code} | Je kleiner, desto weiter vorne; die Kernseiten verwenden 10–30 |
 ::end
 
-Der Slug darf nur {code}a-z{/code}, {code}0-9{/code} und Bindestriche enthalten; bei einem Fehler steht ein Eintrag im Log und die Seite wird nicht registriert.
+Der slug darf nur {code}a-z{/code}, {code}0-9{/code} und Bindestriche enthalten; bei einem Fehler erscheint ein Eintrag im Protokoll und die Seite wird nicht registriert. Auch wenn der POST-Endpunkt für das Formular seine Route selbst registriert, muss er dieselbe Fähigkeits-Middleware tragen; nicht nur die Seitenschnittstelle absichern.
 
 :: Tabs
 
@@ -143,12 +146,12 @@ Jeder Eintrag, der zu {code}admin.site_health.tests{/code} hinzugefügt wird:
 
 ::code php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',      // beginnt mit Kleinbuchstaben, höchstens 64
+    'label'       => t('Queue worker'),     // direkt den fertigen Text angeben
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',              // optional
+    'links'       => [                      // optional, höchstens 6 http(s)-Links
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

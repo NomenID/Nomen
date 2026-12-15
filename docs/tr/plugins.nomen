@@ -4,7 +4,7 @@ Bir eklenti, {code}plugins/<slug>/{/code} dizini artı bir {code}plugin.json{/co
 adı da {code}config/plugins.php{/code} dosyasındaki {code}enabled{/code} alanına yazılır.
 
 ::code bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ::end
 
 :: Üç durum

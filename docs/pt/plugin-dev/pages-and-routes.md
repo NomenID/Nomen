@@ -42,7 +42,7 @@ final class Status
 ```
 
 - O handler retorna uma **string HTML**; o núcleo a coloca dentro da casca `templates/special.php` (título e breadcrumbs ficam por conta da casca).
-- `access` é `public`, `auth` ou `admin`. Com `auth`, visitantes não logados recebem um 302 para a página de login com um link de retorno; `admin` também bloqueia quem não é administrador.
+- `access` é `public`, `auth`, `admin` ou `can:bookmarks.manage` (para várias, escreva `can:a|b`). `auth` sem login faz 302 para a página de login com o endereço de retorno; `admin` também barra não administradores; `can:` exige estar logado e possuir a capacidade correspondente.
 - `styles` é uma lista de URLs de folhas de estilo extras que aparecem no head da página; sirva os arquivos de folhas de estilo você mesmo, via rotas ou pontos de montagem.
 - `title` é escrito como frase original em inglês, passando por `t()` na renderização.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ O nome deve corresponder exatamente ao que está dentro de `{}`. Escrever `$name
 Duas formas:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### Middleware
 
-O terceiro argumento é um array de middleware; existem dois:
+O terceiro parâmetro é o array de middleware:
 
 | Nome | Efeito |
 | --- | --- |
 | `auth` | Visitantes não logados recebem um 302 para `/login` com um link de retorno |
 | `admin` | Além de `auth`, também exige um administrador; caso contrário, 403 |
+| `can:<capacidade>` | Exige que o usuário atual possua a capacidade; caso contrário, 403; para várias, escreva `can:a\|b`, bastando qualquer uma |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 Handlers POST precisam verificar o CSRF eles mesmos (`Csrf::verify()`); a camada de rotas não faz isso.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

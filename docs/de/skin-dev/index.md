@@ -16,11 +16,11 @@ Das Grundgerüst enthält alle drei Layouts, das Footer-Partial und zwei Einträ
 example/
 ├── skin.json
 ├── layouts/
-│   ├── default.php     普通页面（首页、登录、文档、特殊页）
-│   ├── app.php         登录后的应用区（Vue 单页外壳）
-│   └── admin-app.php   后台（Vue 单页外壳）
+│   ├── default.php     normale Seiten (Startseite, Anmeldung, Dokumentation, Spezialseiten)
+│   ├── app.php         Anwendungsbereich nach der Anmeldung (Vue-SPA-Shell)
+│   └── admin-app.php   Admin-Bereich (Vue-SPA-Shell)
 ├── partials/footer.php
-├── i18n/               25 份词条
+├── i18n/               25 Sprachdateien
 └── LICENSE
 ```
 

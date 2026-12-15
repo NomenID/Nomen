@@ -5,10 +5,10 @@
 ## 先測量
 
 ```bash
-# 单次请求耗时（排除网络）
+# 單次請求耗時（排除網絡）
 curl -s -o /dev/null -w '%{time_total}\n' -H 'Host: example.com' http://127.0.0.1/login
 
-# 数据库：哪些查询最慢
+# 數據庫：哪些查詢最慢
 mysql -e "SELECT * FROM performance_schema.events_statements_summary_by_digest
           ORDER BY SUM_TIMER_WAIT DESC LIMIT 10\G"
 ```
@@ -55,7 +55,7 @@ redis-cli -n <REDIS_DB> info stats | grep -E 'keyspace_hits|keyspace_misses'
 | 問題 | 表現 | 處理 |
 | --- | --- | --- |
 | 缺索引 | 列表頁往後翻越來越慢 | 按 `WHERE` / `ORDER BY` 建索引 |
-| `LIKE '%词%'` | 搜尋慢（搜尋插件的預設引擎） | 頁面上萬就換 Meilisearch |
+| `LIKE '%詞%'` | 搜尋慢（搜尋插件的預設引擎） | 頁面上萬就換 Meilisearch |
 | 大表 `COUNT(*)` | 分頁總數慢 | 快取總數，或改成「還有更多」 |
 | N+1 查詢 | 列表頁幾百次查詢 | 一次 `IN (...)` 撈回來 |
 
@@ -91,11 +91,11 @@ dd if=/dev/sdX of=/dev/null bs=1M count=200 iflag=direct
 **別用 `free` 的 `used` 或 `ps` 的 RSS 總和來判斷**：共享函式庫和 opcache 會被重複計算，虛高兩三倍。
 
 ```bash
-# 真实占用：每个进程的 Pss 累加
+# 真實佔用：每個進程的 Pss 累加
 for f in /proc/*/smaps_rollup; do awk '/^Pss:/{s+=$2} END{print s}' "$f"; done \
   | awk '{t+=$1} END{print t/1024 " MB"}'
 
-# 压力：看 avg300，不是看瞬时
+# 壓力：看 avg300，不是看瞬時
 cat /proc/pressure/memory
 ```
 
@@ -106,7 +106,7 @@ cat /proc/pressure/memory
 PHP-FPM 的 `pm.max_children` 決定並發上限。經驗值：
 
 ```
-max_children ≈ 可用内存(MB) / 单进程实际占用(MB) - 余量
+max_children ≈ 可用內存(MB) / 單進程實際佔用(MB) - 餘量
 ```
 
 單一行程的實際占用按 Pss 算（不是 RSS）。設太大 → 記憶體耗盡；設太小 → 請求排隊（502 / 504）。

@@ -216,3 +216,18 @@ Regras de sobreposição escritas na página «Permissões» do painel de admini
 | `updated_at` | TIMESTAMP | Não | CURRENT_TIMESTAMP | Hora da última modificação |
 
 Índices: chave primária `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Grupos de permissão personalizados criados na página «Permissões» do painel; os grupos integrados continuam definidos em `config/permissions.php`.
+
+> O vínculo de membros fica em `user_groups` e as regras de capacidade em `group_rules`; só grupos vazios podem ser excluídos.
+
+| Coluna | Tipo | Anulável | Padrão | Descrição |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | Não | — | Nome do grupo, único; letras minúsculas, dígitos e hífen |
+| `label` | VARCHAR(191) | Não | — | Nome do grupo exibido no painel |
+| `created_by` | INT | Não | 0 | Id da conta do criador |
+| `created_at` | TIMESTAMP | Não | CURRENT_TIMESTAMP | Data de criação |
+
+Índices: chave primária `PRIMARY` (name)

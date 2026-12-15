@@ -12,6 +12,7 @@
 | `api.request` | filter | params | `/nomen-api` 매개변수(`$_GET` + `$_POST`) 병합 및 유형 필터링 후, format / action 검증 전; 매개변수를 변경하거나 action별로 분기할 수 있습니다 |
 | `api.response` | filter | data | `/nomen-api` 정상 응답이 JSON으로 인코딩되기 전; 오류 응답(`api.error`)은 여기를 거치지 않습니다 |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api`의 siteinfo 조립이 완료된 후 |
+| `app.shell.props` | filter | props, userId, page | 애플리케이션 영역 SPA 셸이 전체 props(viewer / brand / footerHtml / csrf / locales / page)를 조립한 뒤; `/api/app/*`와 첫 화면이 같은 것을 공유하며, `page`는 현재 페이지의 page / data 배열입니다. non-null을 반환하면 props 전체가 대체됩니다 |
 | `asset.base_url` | filter | base, kind, config | `Assets::url()`이 리소스 유형의 기본 주소를 결정할 때; `base`는 `config/assets.php`와 `asset.kinds`로 계산한 접두사(빈 문자열 = 사이트 상대 경로), `config`는 읽어들인 설정 배열입니다. non-null을 반환하면 기본 주소를 덮어씁니다 |
 | `asset.deleted` | run | kind, file, context | 로컬의 오래된 파일이 실제로 삭제된 후; 현재 아바타 변경 시 발생하며 `context`에 user_id가 있습니다 |
 | `asset.kinds` | filter | kinds | 업로드 리소스 유형 표를 읽을 때; `kinds`는 유형 => 사이트 기본 접두사 매핑(기본값 avatars / develops / recovery)입니다. 플러그인은 유형을 추가하거나 접두사를 바꿀 수 있습니다 |
@@ -32,7 +33,10 @@
 | `bot.resources` | filter | items, audience, user, meta | 발급 페이지가 특정 플랫폼의 리소스 목록을 조립할 때; 배열을 반환하면(비어 있어도 됨) 플러그인이 담당하고, null을 반환해야 사이트 설정의 provider를 사용합니다 |
 | `bot.scopes` | filter | audiences | BotKey의 audience / scope 목록 조립 완료 후; 플러그인이 생태계 사이트의 scope를 추가하거나 label / risk를 수정할 수 있습니다 |
 | `bot.verify` | filter | result, key, client | 리소스 사이트가 BotKey 검증 응답을 조립 완료하고 반환하기 전; 플러그인이 판정을 바꿀 수 있습니다(IP 대역, 위험 수준) |
+| `brand.data` | filter | data | `Brand::all()`가 처음 `config/brand.php`를 불러온 뒤; `data`는 전체 브랜드 설정 배열이며, 배열을 반환하면 대체됩니다. 한 번만 필터링하고 캐시합니다 |
+| `error.page` | filter | html, code, message, id | 독립 오류 페이지가 HTML을 생성한 뒤 출력 전(`ErrorPage::show()` / 처리되지 않은 예외 / 치명적 오류); `id`는 5xx이고 디버그 모드가 아닐 때만 있습니다. 문자열을 반환하면 페이지 HTML 전체가 대체됩니다 |
 | `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()`이 그룹 판정을 계산한 후; 플러그인이 판정을 바꿀 수 있고(IP 대역별, 사이트 스위치별), 부울 값을 반환해 결과를 덮어씁니다 |
+| `gate.groups` | filter | groups, userId | `Gate::userGroups()`가 데이터베이스 그룹을 읽은 뒤 권한을 판별하기 전; `groups`는 그룹 이름 목록(익명은 `*`만)이며, 플러그인은 외부 소스에 따라 그룹을 추가/제거할 수 있습니다(기업 SSO 매핑, IP 대역 신원 등). 배열을 반환하면 대체됩니다. 잘못된 그룹 이름은 무시됩니다 |
 | `http.headers` | filter | headers, kind | 응답 출력 전; `kind`는 `view` / `json` / `redirect`입니다. `名称 => 值` 배열을 반환하며, 값이 배열이면 같은 이름의 헤더를 여러 개 보냅니다. 헤더만 추가하고 상태 코드는 바꾸지 않습니다 |
 | `login.methods` | filter | methods | 로그인 페이지가 로그인 방식을 조립할 때; 플러그인이 항목을 반환해 자체 로그인 방식을 등록합니다(id / label 완성된 문구 / url 진입점 / logo 선택 사항 / by 플러그인 표시 이름). 로그인 페이지에서 독립 옵션으로 렌더링되며 기본 방식으로 설정할 수 있습니다 |
 | `nomencode.cache.key` | filter | key, text, context | NomenCode 파싱 전; 사용자 지정 캐시 키를 반환하며, 기본적으로 지시문 표와 본문 해시로 생성됩니다 |
@@ -53,6 +57,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | Pages 플러그인이 데이터베이스에 기록하기 전, 필드를 변경할 수 있습니다 |
 | `pages.content.deleted` | run | pageId, page, userId | Pages 플러그인이 삭제하기 전 |
 | `pages.content.saved` | run | pageId, data, isNew, userId | Pages 플러그인이 저장한 후 |
+| `permissions.changed` | run | event, context | 권한 규칙 / 역할 적용 / 사용자 지정 그룹 / 사용자 그룹 소속 변경이 데이터베이스에 저장된 뒤; `event`는 `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`이고, `context`에는 group, ability, allowed, label, user_id, actor_id 등 해당 필드가 들어 있습니다. 플러그인은 이를 바탕으로 캐시를 정리하거나 외부 시스템을 동기화할 수 있습니다 |
 | `plugin.disabled` | run | slug, manifest | 플러그인 비활성화가 완료되고 enabled 목록이 다시 기록된 후; 데이터와 설정이 모두 남아 있습니다 |
 | `plugin.enabled` | run | slug, manifest, firstTime | 플러그인 활성화가 완료되고 enabled 목록이 다시 기록된 후; `firstTime`은 처음 설치하는지 여부를 나타냅니다 |
 | `plugin.installed` | run | slug, manifest | 플러그인이 처음 활성화되고 install 콜백이 끝난 후(`plugins enable`; 모든 요청마다가 아님) |
@@ -62,7 +67,9 @@
 | `recovery.review.pre` | filter | screen, context | 관리자가 복구 티켓을 검토할 때(승인 / 거부 / 링크 재전송) 동작을 실행하기 전; `context`에는 action(`approve` / `reject` / `resend`), request, user, admin_id, admin_username, note, ip, user_agent가 있습니다 |
 | `recovery.submit.pre` | filter | screen, context | 복구 신청을 데이터베이스에 기록하고 알림을 보내기 전; `context`에는 user_id, username, account_email, contact_email, description, birth_match / gender_match, attachments, ip, user_agent가 있습니다. block하면 신청 페이지로 돌아가며 이미 입력한 내용이 유지됩니다 |
 | `response.html` | filter | html, layout | 페이지 레이아웃 렌더링이 끝나고 `Url::filterHtml` 이후, 출력 전; 분석 스크립트 주입, 전체 사이트 링크 변경 같은 전체 페이지 처리를 위한 것입니다 |
+| `response.json` | filter | data, status, context | `Response::json()`가 인코딩하여 출력하기 전; Response를 거치는 모든 JSON 엔드포인트(/api/app/*, 관리자 엔드포인트, 업로드 응답, 인증 코드 포함)가 여기를 거칩니다. `context`는 method / path / ajax입니다. non-null을 반환하면 응답 데이터가 대체되고 상태 코드는 여기서 바꾸지 않습니다 |
 | `response.minify` | filter | enabled, layout | 페이지 HTML 출력 전; false를 반환하면 태그 사이 공백과 들여쓰기 압축을 건너뛰며, `pre` / `textarea` / `script` / `style` 안의 내용은 영향을 받지 않습니다 |
+| `response.redirect` | filter | url, status, context | `Response::redirect()`가 Location 헤더를 보내기 전; `url`은 이미 `Url::to()`를 거쳤고 `context`는 method / path / ajax입니다. 비어 있지 않은 문자열을 반환하면 최종 리디렉트 주소가 대체됩니다 |
 | `robots.txt` | filter | body | `/robots.txt` 출력 전; 전체 본문을 반환합니다 |
 | `schedule.budget` | filter | budget | `schedule run` 시작 시; 이번 하트비트가 사용할 수 있는 초 수를 반환하며, 하한은 5초입니다 |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | `Schedule::soon()`이 작업을 대기열 표에 기록한 후; `rowId`는 대기열 행 id입니다 |
@@ -72,10 +79,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | 일반 작업 또는 대기열 작업이 실행된 후; `status`는 `ok` / `skipped` / `error`입니다 |
 | `schedule.task.before` | run | id, source, payload | 일반 작업 또는 대기열 작업을 실행하기 전; `source`는 `task` / `queue`이며, false를 반환하면 이번 작업을 건너뜁니다 |
 | `schedule.tasks` | filter | tasks | 예약 작업 목록을 조립할 때(`schedule run`, 관리자 설정 페이지); 항목을 반환해 플러그인 자체 작업을 등록하며, id는 `slug.name`, 간격은 `every`(초) 또는 `daily_at`(HH:MM), `run`은 콜백입니다 |
+| `site.settings.get` | filter | value, key, default | `Settings::get()`가 단일 사이트 설정을 읽을 때; `value`는 데이터베이스 값 또는 기본값이고, `key`는 설정 이름, `default`는 전달된 기본값입니다. non-null을 반환하면 결과가 대체됩니다 |
 | `sitemap.xml` | filter | xml | `/sitemap.xml` 출력 전; 전체 XML을 반환합니다 |
 | `sudo.commands` | filter | commands, actorId | sudo 터미널 명령 표를 조립할 때(관리자 터미널, `php bin/nomen sudo`); 「명령 이름 => 표 항목」을 반환해 자체 명령을 추가하며, 표 항목의 `run`은 `(Commander $shell, array $args, array $flags)`, `actorId`는 현재 계정입니다 |
 | `update.completed` | run | from, to, info | 자동 업데이트 성공 후 첫 번째 정상 사이트 요청(플러그인이 새 코드로 시작됨); 업데이트 프로세스 중에는 트리거되지 않으며, 한 번의 업데이트에 한 번만 트리거됩니다 |
 | `update.preflight` | filter | reason, offer, current | 자동 업데이트가 패키지를 다운로드하고 검증한 뒤 파일을 덮어쓰기 전; 비어 있지 않은 문자열을 반환하면 이번 업데이트를 중단합니다(이 시점에는 플러그인이 여전히 이전 코드이며, 파일과 데이터베이스가 모두 온전하므로 중단해도 안전합니다) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | 업로드가 실제 MIME을 검사하기 전(아바타 kind=avatars, 앱 / 로그인 아이콘 kind=develops, 복구 첨부 kind=recovery); 허용할 MIME 배열을 반환하며, 빈 배열이나 배열이 아니면 기본값으로 처리합니다 |
+| `upload.max_bytes` | filter | bytes, kind, context | 업로드 파일 크기 상한 검사 전; `bytes`는 기본 / 설정 상한(아바타와 아이콘 2MB, 복구 첨부는 `config/recovery.php` 읽음)이며, 양의 정수를 반환하면 덮어씁니다. 0이나 숫자가 아니면 기본값으로 처리합니다 |
+| `view.data` | filter | data, template, layout | `Response::view()`가 템플릿을 렌더링하기 전; `data`는 템플릿 변수 배열이며 추가, 삭제, 수정할 수 있습니다. 반환값이 배열이 아니면 원래 데이터로 렌더링합니다 |
 
 ## 트리거 지점
 
@@ -110,6 +121,14 @@
 - 시점: `/nomen-api`의 siteinfo 조립이 완료된 후
 - 트리거 지점:
   - `src/Api/Core.php`(filter)
+
+### app.shell.props
+
+- 유형: filter
+- 매개변수: props, userId, page
+- 시점: 애플리케이션 영역 SPA 셸이 전체 props(viewer / brand / footerHtml / csrf / locales / page)를 조립한 뒤; `/api/app/*`와 첫 화면이 같은 것을 공유하며, `page`는 현재 페이지의 page / data 배열입니다. non-null을 반환하면 props 전체가 대체됩니다
+- 트리거 지점:
+  - `src/AppData.php`(filter)
 
 ### asset.base_url
 
@@ -271,11 +290,35 @@
 - 트리거 지점:
   - `controllers/BotApiController.php`(filter)
 
+### brand.data
+
+- 유형: filter
+- 매개변수: data
+- 시점: `Brand::all()`가 처음 `config/brand.php`를 불러온 뒤; `data`는 전체 브랜드 설정 배열이며, 배열을 반환하면 대체됩니다. 한 번만 필터링하고 캐시합니다
+- 트리거 지점:
+  - `src/Brand.php`(filter)
+
+### error.page
+
+- 유형: filter
+- 매개변수: html, code, message, id
+- 시점: 독립 오류 페이지가 HTML을 생성한 뒤 출력 전(`ErrorPage::show()` / 처리되지 않은 예외 / 치명적 오류); `id`는 5xx이고 디버그 모드가 아닐 때만 있습니다. 문자열을 반환하면 페이지 HTML 전체가 대체됩니다
+- 트리거 지점:
+  - `src/ErrorPage.php`(filter)
+
 ### gate.check
 
 - 유형: filter
 - 매개변수: allowed, ability, userId, context
 - 시점: `Gate::userCan()`이 그룹 판정을 계산한 후; 플러그인이 판정을 바꿀 수 있고(IP 대역별, 사이트 스위치별), 부울 값을 반환해 결과를 덮어씁니다
+- 트리거 지점:
+  - `src/Gate.php`(filter)
+
+### gate.groups
+
+- 유형: filter
+- 매개변수: groups, userId
+- 시점: `Gate::userGroups()`가 데이터베이스 그룹을 읽은 뒤 권한을 판별하기 전; `groups`는 그룹 이름 목록(익명은 `*`만)이며, 플러그인은 외부 소스에 따라 그룹을 추가/제거할 수 있습니다(기업 SSO 매핑, IP 대역 신원 등). 배열을 반환하면 대체됩니다. 잘못된 그룹 이름은 무시됩니다
 - 트리거 지점:
   - `src/Gate.php`(filter)
 
@@ -436,6 +479,14 @@
 - 시점: Pages 플러그인이 저장한 후
 - 트리거 지점: Pages 플러그인 쪽에서 트리거하며, 소스 코드는 자체 저장소에 있습니다
 
+### permissions.changed
+
+- 유형: run
+- 매개변수: event, context
+- 시점: 권한 규칙 / 역할 적용 / 사용자 지정 그룹 / 사용자 그룹 소속 변경이 데이터베이스에 저장된 뒤; `event`는 `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`이고, `context`에는 group, ability, allowed, label, user_id, actor_id 등 해당 필드가 들어 있습니다. 플러그인은 이를 바탕으로 캐시를 정리하거나 외부 시스템을 동기화할 수 있습니다
+- 트리거 지점:
+  - `src/Permissions.php`(run, 8곳)
+
 ### plugin.disabled
 
 - 유형: run
@@ -508,11 +559,27 @@
 - 트리거 지점:
   - `src/Response.php`(filter)
 
+### response.json
+
+- 유형: filter
+- 매개변수: data, status, context
+- 시점: `Response::json()`가 인코딩하여 출력하기 전; Response를 거치는 모든 JSON 엔드포인트(/api/app/*, 관리자 엔드포인트, 업로드 응답, 인증 코드 포함)가 여기를 거칩니다. `context`는 method / path / ajax입니다. non-null을 반환하면 응답 데이터가 대체되고 상태 코드는 여기서 바꾸지 않습니다
+- 트리거 지점:
+  - `src/Response.php`(filter)
+
 ### response.minify
 
 - 유형: filter
 - 매개변수: enabled, layout
 - 시점: 페이지 HTML 출력 전; false를 반환하면 태그 사이 공백과 들여쓰기 압축을 건너뛰며, `pre` / `textarea` / `script` / `style` 안의 내용은 영향을 받지 않습니다
+- 트리거 지점:
+  - `src/Response.php`(filter)
+
+### response.redirect
+
+- 유형: filter
+- 매개변수: url, status, context
+- 시점: `Response::redirect()`가 Location 헤더를 보내기 전; `url`은 이미 `Url::to()`를 거쳤고 `context`는 method / path / ajax입니다. 비어 있지 않은 문자열을 반환하면 최종 리디렉트 주소가 대체됩니다
 - 트리거 지점:
   - `src/Response.php`(filter)
 
@@ -588,6 +655,14 @@
 - 트리거 지점:
   - `src/Schedule.php`(filter)
 
+### site.settings.get
+
+- 유형: filter
+- 매개변수: value, key, default
+- 시점: `Settings::get()`가 단일 사이트 설정을 읽을 때; `value`는 데이터베이스 값 또는 기본값이고, `key`는 설정 이름, `default`는 전달된 기본값입니다. non-null을 반환하면 결과가 대체됩니다
+- 트리거 지점:
+  - `src/Settings.php`(filter)
+
 ### sitemap.xml
 
 - 유형: filter
@@ -620,3 +695,30 @@
 - 트리거 지점:
   - `src/AutoUpdate.php`(filter)
 
+### upload.allowed_mimes
+
+- 유형: filter
+- 매개변수: mimes, kind, context
+- 시점: 업로드가 실제 MIME을 검사하기 전(아바타 kind=avatars, 앱 / 로그인 아이콘 kind=develops, 복구 첨부 kind=recovery); 허용할 MIME 배열을 반환하며, 빈 배열이나 배열이 아니면 기본값으로 처리합니다
+- 트리거 지점:
+  - `src/IconUpload.php`(filter)
+  - `controllers/DashboardController.php`(filter)
+  - `controllers/RecoveryController.php`(filter)
+
+### upload.max_bytes
+
+- 유형: filter
+- 매개변수: bytes, kind, context
+- 시점: 업로드 파일 크기 상한 검사 전; `bytes`는 기본 / 설정 상한(아바타와 아이콘 2MB, 복구 첨부는 `config/recovery.php` 읽음)이며, 양의 정수를 반환하면 덮어씁니다. 0이나 숫자가 아니면 기본값으로 처리합니다
+- 트리거 지점:
+  - `src/IconUpload.php`(filter)
+  - `controllers/DashboardController.php`(filter)
+  - `controllers/RecoveryController.php`(filter)
+
+### view.data
+
+- 유형: filter
+- 매개변수: data, template, layout
+- 시점: `Response::view()`가 템플릿을 렌더링하기 전; `data`는 템플릿 변수 배열이며 추가, 삭제, 수정할 수 있습니다. 반환값이 배열이 아니면 원래 데이터로 렌더링합니다
+- 트리거 지점:
+  - `src/Response.php`(filter)

@@ -150,8 +150,6 @@ Generated on first use as RSA 2048 and stored in `data/oidc-key.json` (0600, not
 
 ```php
 $jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
-// 用 kid 找到对应公钥，验证 RS256 签名
-// 再校验 iss / aud / exp / nonce
 ```
 
 **Do not just read the payload without verifying the signature**: `id_token` is a JWT whose payload is base64 — anyone can modify it.

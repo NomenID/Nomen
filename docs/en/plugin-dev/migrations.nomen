@@ -25,8 +25,8 @@ They run in {b}dictionary order of file names{/b}, so the date prefix must be a 
 Run:
 
 ::code bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ::end
 
 Ran files are recorded in the {code}plugin_migrations{/code} table (primary key {code}plugin{/code} + {code}filename{/code}). {b}Never edit{/b} a published migration file — it won't rerun, so editing does nothing for sites that already ran it and only makes new sites' schema differ from old ones. Make changes in a new file.
@@ -87,7 +87,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ::end
@@ -103,7 +103,7 @@ Return value conventions:
 ::end
 
 ::code bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ::end
 

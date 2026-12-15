@@ -216,3 +216,18 @@ Reguły nadpisujące zapisywane na stronie «Uprawnienia» w panelu administracy
 | `updated_at` | TIMESTAMP | Nie | CURRENT_TIMESTAMP | Czas ostatniej modyfikacji |
 
 Indeksy: klucz główny `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Niestandardowe grupy uprawnień utworzone na stronie „Uprawnienia” w panelu administracyjnym; grupy wbudowane nadal definiuje się w `config/permissions.php`.
+
+> Przynależność jest w `user_groups`, reguły zdolności w `group_rules`; usuwać można tylko puste grupy.
+
+| Kolumna | Typ | Dopuszczający NULL | Domyślna | Opis |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | Nie | — | Nazwa grupy, unikalna; małe litery, cyfry i myślniki |
+| `label` | VARCHAR(191) | Nie | — | Nazwa grupy wyświetlana w panelu administracyjnym |
+| `created_by` | INT | Nie | 0 | id konta twórcy |
+| `created_at` | TIMESTAMP | Nie | CURRENT_TIMESTAMP | Czas utworzenia |
+
+Indeksy: klucz główny `PRIMARY` (name)

@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 Sesje, limitowanie i ochrona logowania są liczone per IP. Gdy z przodu jest CDN, PHP widzi tylko IP CDN, czyli cała witryna korzysta z jednego koszyka limitowania.
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Cloudflare domyślnie cache'uje odpowiedzi, których rozszerzenie wygląda jak z
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS` to nie błąd — oznacza, że tym razem nie użyto cache i poszło do origin; `DYNAMIC` oznacza treść dynamiczną, nie cache'owaną.

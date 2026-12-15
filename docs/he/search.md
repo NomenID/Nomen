@@ -35,8 +35,8 @@
 ## בניית אינדקס
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` לא צריך בניית אינדקס. ל־`--fresh` יש חלון (קודם מנקים, אחר כך ממלאים); איך אתרים גדולים מגיעים לאפס הפרעות, ראו [מנועי חיפוש אחוריים](integrate/search-backends.nomen).

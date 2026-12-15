@@ -5,10 +5,8 @@ Biaya satu permintaan terutama berasal dari empat hal: startup PHP dan pemuatan 
 ## Ukur dulu
 
 ```bash
-# 单次请求耗时（排除网络）
 curl -s -o /dev/null -w '%{time_total}\n' -H 'Host: example.com' http://127.0.0.1/login
 
-# 数据库：哪些查询最慢
 mysql -e "SELECT * FROM performance_schema.events_statements_summary_by_digest
           ORDER BY SUM_TIMER_WAIT DESC LIMIT 10\G"
 ```
@@ -91,11 +89,9 @@ Jangan percaya `/sys/block/*/queue/rotational`: di mesin virtual nilainya sering
 **Jangan menilai dari `used` milik `free` atau penjumlahan RSS dari `ps`**: library bersama dan opcache dihitung dua kali, angkanya menggelembung dua-tiga kali lipat.
 
 ```bash
-# 真实占用：每个进程的 Pss 累加
 for f in /proc/*/smaps_rollup; do awk '/^Pss:/{s+=$2} END{print s}' "$f"; done \
   | awk '{t+=$1} END{print t/1024 " MB"}'
 
-# 压力：看 avg300，不是看瞬时
 cat /proc/pressure/memory
 ```
 

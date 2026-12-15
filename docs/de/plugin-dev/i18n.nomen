@@ -6,9 +6,9 @@ Der Kern enthält 25 Sprachen ({code}locales/*.json{/code}); die Einträge eines
 :: So schreibt man es im Code
 
 ::code php
-echo t('Bookmarks');                                   // 简单一句
-echo t('Saved by {:name}', ['name' => $username]);      // 带参数
-echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+echo t('Bookmarks');                                   // einfacher Satz
+echo t('Saved by {:name}', ['name' => $username]);      // mit Parameter
+echo t('Welcome to {:sitename}', []);                   // {:sitename} ist ein globaler Platzhalter, muss nicht übergeben werden
 ::end
 
 Im Template:
@@ -31,10 +31,10 @@ Drei Regeln:
 
 ::code
 plugins/example/i18n/
-├── en.json        键 = 值（母键，英文原句）
-├── zh-hans.json   英文键 → 中文译文
+├── en.json        Schlüssel = Wert (Ausgangsschlüssel, englischer Originaltext)
+├── zh-hans.json   englischer Schlüssel → chinesische Übersetzung
 ├── zh-hant.json
-└── ...            核心支持的 25 种语言各一份
+└── ...            je eine Datei für die 25 vom Kern unterstützten Sprachen
 ::end
 
 Das Format ist flaches JSON:
@@ -59,7 +59,7 @@ sind also ebenfalls Schlüssel und müssen ins Wörterbuch:
 ::end
 
 ::code json
-{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "Der Ausgangspunkt für ein Nomen-Plugin …"}
 ::end
 
 :: Alle 25 Dateien: fehlt eine, wird es rot
@@ -70,10 +70,10 @@ Nicht übersetzte Sprachen können vorerst mit Englisch gefüllt werden, aber Da
 Der minimale Ablauf zum Hinzufügen eines neuen Texts:
 
 ::code bash
-# 1. 代码里写 t('English sentence.')
-# 2. 生成/补齐词典（只新增，不动已有）
+# 1. Im Code t('English sentence.') schreiben
+# 2. Wörterbuch erzeugen/ergänzen (nur ergänzen, Bestehendes nicht ändern)
 php docs-internal/i18n/extract.php
-# 3. 验收
+# 3. Prüfen
 php docs-internal/i18n/extract.php --check
 ::end
 
@@ -96,9 +96,9 @@ alte als verwaist markieren und löschen.
 {code}extract.php{/code} erkennt nur {b}Literal-Argumente{/b}:
 
 ::code php
-t('Bookmarks');                 // 收得到
-t($label);                      // 收不到
-tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+t('Bookmarks');                 // wird erfasst
+t($label);                      // wird nicht erfasst
+tIn('zh-hans', $x ?? $y);       // Das zweite Argument ist ein Ausdruck, wird nicht erfasst und 'zh-hans' wird fälschlich als Schlüssel behandelt
 ::end
 
 Texte also nicht aus Variablen zusammenbauen, sondern direkt als Literale schreiben. Bei Admin-Oberflächen, die fest auf Chinesisch stehen, bleibt bei {code}tIn('zh-hans', ...){/code} das zweite Argument eine reine Variable.

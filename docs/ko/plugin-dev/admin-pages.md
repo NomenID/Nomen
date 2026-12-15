@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | 페이지 이름 아래의 설명 줄. 역시 `t()`를 통과시킵니다 |
 | `handler` | HTML 문자열을 반환합니다 |
 | `menu` | 문자열 = 메뉴 텍스트. `false` = 메뉴에 넣지 않고, `/admin/<slug>`로 직접 접근만 가능 |
+| `ability` | 선택 사항. 페이지 조회와 데이터 엔드포인트 호출에 필요한 능력(예: `bookmarks.manage`). 쓰지 않으면 `admin.access`만 요구합니다. 메뉴, `/api/admin/plugin/<slug>`, 컨트롤러 모두 이 값으로 막힙니다 |
 | `group` | 사이드바 그룹 이름. 쓰지 않으면 코어 페이지와 함께 나란히 표시됩니다 |
 | `order` | 작을수록 앞에 옵니다. 코어 페이지는 10~30을 사용합니다 |
 
-slug에는 `a-z`, `0-9`, 하이픈만 쓸 수 있습니다. 잘못 쓰면 로그에 한 건이 남고 페이지는 등록되지 않습니다.
+slug에는 `a-z`, `0-9`와 하이픈만 쓸 수 있으며, 잘못 쓰면 로그에 한 항목이 남고 페이지가 등록되지 않습니다. 폼 제출 POST 엔드포인트의 라우트를 직접 등록할 때도 같은 능력 미들웨어를 붙여야 하며, 페이지 엔드포인트에만 차단을 걸지 마세요.
 
 ## 탭
 
@@ -137,12 +140,12 @@ slug에는 `a-z`, `0-9`, 하이픈만 쓸 수 있습니다. 잘못 쓰면 로그
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

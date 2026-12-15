@@ -113,7 +113,7 @@ Không phù hợp để: truy vấn cơ sở dữ liệu, gửi email, ghi log. 
 
 ::* Địa chỉ là {code}/special/<slug>{/code}; slug chính là khóa ở đây.
 ::* {code}title{/code} được viết dưới dạng câu gốc tiếng Anh và đi qua {code}t(){/code} khi render.
-::* {code}access{/code} chỉ có {code}public{/code} và {code}admin{/code}. {code}admin{/code} yêu cầu quản trị viên đã đăng nhập; nếu không sẽ 302 đến trang đăng nhập hoặc 403.
+::* {code}access{/code} có thể là {code}public{/code}, {code}auth{/code}, {code}admin{/code} hoặc {code}can:bookmarks.manage{/code} (nếu chỉ cần một trong số đó thì ghi {code}can:a|b{/code}). {code}admin{/code} yêu cầu đã đăng nhập và là quản trị viên; {code}can:{/code} yêu cầu đã đăng nhập và có khả năng đó; nếu không thì 302 đến trang đăng nhập hoặc 403.
 ::* {code}handler{/code} trả về chuỗi HTML; lõi đặt nó vào khung của trang đặc biệt ({code}templates/special.php{/code}).
 
 Chi tiết trong {link:pages-and-routes.nomen|Trang và tuyến}.
@@ -134,6 +134,7 @@ Chi tiết trong {link:pages-and-routes.nomen|Trang và tuyến}.
 ::end
 
 ::* {code}menu{/code} nếu là chuỗi thì là chữ trong menu; nếu là {code}false{/code} thì trang không vào menu (chỉ truy cập trực tiếp tại {code}/admin/<slug>{/code}).
+::* {code}ability{/code} là khả năng cần để xem trang và gọi API dữ liệu; nếu không ghi thì chỉ yêu cầu {code}admin.access{/code}. Menu, API của trang và bộ điều khiển đều bị chặn theo nó.
 ::* {code}group{/code} là tên nhóm ở thanh bên; không viết thì trang nằm phẳng cạnh các trang của lõi.
 ::* {code}order{/code} càng nhỏ càng xuất hiện trước.
 
@@ -156,7 +157,7 @@ Chi tiết trong {link:admin-pages.nomen|Trang quản trị}.
 Điểm gắn là {b}sự khai báo một điểm vào công khai{/b}, không phải route. Vai trò của nó: trang «Điểm gắn plugin» trong bảng quản trị liệt kê plugin chiếm địa chỉ nào và chủ sở hữu trang web có thể đổi đường dẫn; sau khi đổi sẽ được ghi lại vào {code}config/plugins/<slug>.json{/code} và plugin đọc lại bằng {code}Plugins::config(){/code}.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 Route thực tế vẫn phải đăng ký trong {code}boot{/code} bằng {code}Plugins::route(){/code}, lấy đường dẫn từ {code}mountUrl(){/code} — đừng viết cứng.
@@ -234,7 +235,9 @@ Plugin có thể đăng ký cú pháp NomenCode riêng mà không đụng đến
 ::* Tên năng lực dùng chữ thường, số và dấu chấm; nên có tiền tố plugin ({code}bookmarks.{/code}) để không trùng với lõi hoặc plugin khác.
 ::* {code}label{/code} / {code}description{/code} là khóa từ điển, đi qua {code}t(){/code} khi render.
 ::* {code}defaults{/code} chỉ lấp khoảng trống chưa ai quy định: quy tắc viết trong bảng quản trị và {code}config/permissions.php{/code} đều đè được nó. Bản nâng cấp plugin đổi giá trị mặc định sẽ không âm thầm hoàn nguyên lựa chọn của chủ sở hữu.
-::* Việc kiểm tra vẫn chỉ nhìn năng lực: middleware route nhận {code}['can:bookmarks.manage']{/code}, hoặc trong mã {code}Gate::can('bookmarks.manage'){/code}.
+::* Việc xét vẫn chỉ dựa vào khả năng: middleware tuyến ghi {code}['can:bookmarks.manage']{/code}, hoặc trong mã {code}Gate::can('bookmarks.manage'){/code}. Với bất kỳ khả năng nào, dùng {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} hoặc middleware {code}can:a|b{/code}.
+::* Việc xét quyền sở hữu được đăng ký trong {code}boot{/code} bằng {code}Permissions::register('bookmarks.edit', [...], $checker){/code}, hoặc dùng thẳng {code}Permissions::owns(){/code}.
+::* Hook lọc {code}gate.groups{/code} có thể thêm hoặc bỏ nhóm cho người dùng theo nguồn bên ngoài; {code}permissions.changed{/code} được kích hoạt sau khi quy tắc, vai trò, nhóm tùy chỉnh và tư cách thành viên thay đổi, dùng để xóa bộ nhớ đệm hoặc đồng bộ hệ thống bên ngoài. Cả hai chỉ dùng trong mã plugin phía máy chủ.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Khi đọc cấu hình / biến môi trường, với khóa mà 0 là giá trị hợp lệ (như giới hạn trên của một công tắc) {b}đừng dùng {code}?:{/code} làm fallback{/b} — trong PHP, {code}"0"{/code} là falsy, nên 0 do người dùng đặt sẽ âm thầm quay về giá trị mặc định mà không thấy lỗi nào. Dùng {code}??{/code} cho mảng, và kiểm tra rỗng tường minh cho biến môi trường:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

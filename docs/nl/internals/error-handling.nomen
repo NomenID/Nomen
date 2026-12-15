@@ -20,8 +20,8 @@ Het gooit eerst alle halve HTML in de buffer weg en rendert dan pas, dus je krij
 {code}Response::error(){/code} ondersteunt deze codes: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Roep het gewoon aan vanuit een plugin:
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}Toegang buiten je rechten is altijd 404, niet 403{/b}: 403 bevestigt dat "dit record bestaat", en kan worden gebruikt om te sonderen.
@@ -44,7 +44,7 @@ Wanneer {code}APP_DEBUG=1{/code} in {code}.env{/code} staat, toont de 500-pagina
 {b}Nooit aanzetten in productie.{/b} Het stelt bestandspaden en interne structuur bloot. Lokaal debuggen is er prettig mee, maar controleer vóór oplevering:
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: Logboek

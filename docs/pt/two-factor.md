@@ -60,7 +60,6 @@ Apenas um registro é mantido por conta. O segredo fica em `user_totp_secrets`; 
 ## Códigos de recuperação
 
 ```bash
-# 生成（需要密码确认）
 curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
 ```
 

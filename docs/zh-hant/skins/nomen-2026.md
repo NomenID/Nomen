@@ -8,11 +8,11 @@
 nomen-2026/
 ├── skin.json
 ├── layouts/
-│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
-│   ├── app.php            应用区：只出挂载点 + Vite 入口
-│   └── admin-app.php      后台：同上，换 admin 入口
+│   ├── default.php        普通頁面：頁頭導航、星野背景、頁腳、移動端抽屜
+│   ├── app.php            應用區：只出掛載點 + Vite 入口
+│   └── admin-app.php      後臺：同上，換 admin 入口
 ├── partials/footer.php
-├── templates/landing.php  落地页模板（覆盖核心同名模板）
+├── templates/landing.php  落地頁模板（覆蓋核心同名模板）
 └── i18n/
 ```
 

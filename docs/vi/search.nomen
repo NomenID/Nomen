@@ -37,8 +37,8 @@ Khi không kết nối được bộ máy ngoài, {b}tự động quay về {cod
 :: Xây dựng chỉ mục
 
 ::code bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ::end
 
 {code}db{/code} không cần xây chỉ mục. {code}--fresh{/code} có cửa sổ thời gian (xóa trước rồi mới điền); cách trang lớn đạt gián đoạn bằng không, xem

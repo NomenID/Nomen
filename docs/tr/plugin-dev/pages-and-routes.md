@@ -42,7 +42,7 @@ final class Status
 ```
 
 - İşleyici bir **HTML dizesi** döndürür; çekirdek onu `templates/special.php` kabuğuna yerleştirir (başlık ve breadcrumb'lar kabuğun işidir).
-- `access` değeri `public`, `auth` veya `admin` olabilir. `auth` ile oturum açmamış ziyaretçiler, geri dönüş bağlantısıyla birlikte giriş sayfasına 302 alır; `admin` ayrıca yönetici olmayanları da engeller.
+- `access` `public`, `auth`, `admin` veya `can:bookmarks.manage` olabilir (birden fazla için `can:a|b` yazın). `auth` oturum açılmamışsa dönüş adresiyle giriş sayfasına 302 yapar; `admin` ayrıca yönetici olmayanları engeller; `can:` oturum açmış olmayı ve ilgili yeteneğe sahip olmayı gerektirir.
 - `styles`, sayfanın head bölümünde görünen ek stil sayfalarının URL listesidir; stil sayfası dosyalarını rotalar veya bağlama noktaları üzerinden siz sunarsınız.
 - `title` özgün İngilizce cümle olarak yazılır; işlenirken `t()` işlevinden geçer.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ Ad, `{}` içindekiyle birebir aynı olmalıdır. Rota `{slug}` derken `$name` ya
 İki biçim:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### Ara katman (middleware)
 
-Üçüncü bağımsız değişken bir ara katman dizisidir; iki tane vardır:
+Üçüncü parametre ara yazılım dizisidir:
 
 | Ad | Etki |
 | --- | --- |
 | `auth` | Oturum açmamış ziyaretçiler, geri dönüş bağlantısıyla `/login` adresine 302 alır |
 | `admin` | `auth` üzerine ayrıca bir yönetici ister, aksi halde 403 |
+| `can:<yetenek>` | Geçerli kullanıcının bu yeteneğe sahip olmasını gerektirir, aksi hâlde 403; birden fazla için `can:a\|b` yazın, herhangi birinin geçmesi yeterlidir |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 POST işleyicileri CSRF'yi kendileri doğrulamalıdır (`Csrf::verify()`); rota katmanı bunu yapmaz.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

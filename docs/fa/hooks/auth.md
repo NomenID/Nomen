@@ -9,12 +9,16 @@
 | هوک | نوع | آرگومانها | زمان |
 |---|---|---|---|
 | `auth.human_check` | filter | check, context | تأیید انسانی هنگام رندر و ارسال صفحات ورود به سیستم / ثبتنام؛ `check` مقدار `required` (آیا کپچا لازم است) / `verified` (آیا قبلاً تأیید شده) است، `context` شامل page (login / register)، stage (render / verify)، identifier، ip، user_agent است. افزونهها میتوانند کپچای محاسباتی اصلی را با روشهایی مانند PoW جایگزین کنند: وقتی `verified=true` دیگر کپچا لازم نیست و وقتی `required=false` حتی فیلد ورودی هم نمایش داده نمیشود |
+| `auth.login.accounts` | filter | accounts, identifier | پس از اینکه ورود، حساب‌های نامزد را استخراج کرد و پیش از بررسی رمز / کد تأیید / کلید موقت؛ `accounts` فقط فیلدهای عمومی را دارد (id / username / display_name / email / avatar / status / role / وضعیت تأیید ایمیل و 2FA / locale / skin / as_primary، و عمداً password_hash را نمی‌دهد). افزونه‌ها می‌توانند نامزدها را بر اساس id حذف یا بازچینی کنند؛ idهای ناشناس و تکراری نادیده گرفته می‌شوند و هسته از ردیف‌های اصلی پر می‌کند |
+| `auth.login.addresses` | filter | options, userId, context | وقتی ورود با نام کاربری نیاز دارد کاربر از میان چند ایمیل متصل، نشانی دریافت را انتخاب کند؛ `options` فقط id / نشانی ماسک‌شده / is_primary را دارد و `context` دارای is_ajax است. برگرداندن آرایه جایگزین فهرست نامزدها می‌شود |
+| `auth.login.candidates` | filter | options, accounts, context | وقتی ایمیل با چند حساب مطابقت دارد و نامزدهای «حساب را انتخاب کنید» نمایش داده می‌شوند؛ `options` همان id / username / display_name / avatar / as_primary ارسالی به فرانت‌اند است، `accounts` نامزدهای خام (بدون هش) است و `context` دارای identifier / is_ajax است. برگرداندن آرایه جایگزین فهرست نامزدها می‌شود |
 | `auth.login.failed` | run | message, userId, context | خروجی یکپارچه شکست ورود (پس از نوشتن رکورد گزارش فعالیت)؛ `context` شامل method، identifier، ip، is_ajax است و در صورت رد تلاش توسط غربالگری ریسک، decision نیز دارد |
 | `auth.login.pre` | filter | screen, context | نقاط ورود مبتنی بر اعتبارنامه قبل از تأیید اعتبارنامه / برقراری نشست (رمز عبور، کد ایمیل، ورود شخص ثالث). `screen` شامل `decision` (`allow` / `block` / `challenge` / `degraded`) / `message` / `payload` است، `context` شامل method، identifier، accounts (فقط id / username / email)، ip، user_agent، is_ajax است. `challenge` باعث میشود تلاش بعدی کپچای تصویری بخواهد؛ افزونهها هرگز رمز عبور را نمیبینند و نمیتوانند کاربر را بدون تأیید عبور دهند |
 | `auth.notice` | filter | html | زیر سربرگ صفحه ورود / ثبتنام؛ مقدار بازگشتی عیناً خروجی میشود و در هر دو مسیر رندر PHP و Vue اعمال میشود |
 | `auth.page` | run | page, context | قبل از رندر صفحه ورود / ثبتنام / کلید موقت؛ `page` مقدار `login` / `register` / `fast-pass` است، افزونهها میتوانند در این مرحله کوکی دستگاه تنظیم کنند یا وضعیت چالش را از پیش تعیین کنند |
 | `auth.register.pre` | filter | screen, context | قبل از نوشتن صفحه ثبتنام اصلی و ایجاد حساب شخص ثالث در پایگاه داده؛ شکل `screen` مانند `auth.login.pre` است، `context` شامل username، email، ip، user_agent، data است |
 | `user.avatar.changed` | run | userId, oldAvatar, newAvatar | پس از تغییر آواتار و نوشتن آن در پایگاه داده؛ هیچکدام از دو نام فایل پیشوند `/assets/avatars/` را ندارند |
+| `user.delete.pre` | filter | screen, context | پیش از اینکه حذف حساب گزارش فعالیت را بنویسد و داده‌ها را پاک کند (حذف از پنل مدیریت، sudo `user delete` و حذف خودکار حساب‌های فعال‌نشده همه از اینجا می‌گذرند)؛ `screen` همان شکل هوک امنیت رمز / بازیابی است (allow / block / degraded، و در block مقدار message دلیل شکست است)، و `context` دارای user_id، username، email، actor_id، actor_username، source (admin / self) است. block حذف را متوقف می‌کند |
 | `user.deleted` | run | userId, username, email | قبل از حذف حساب تأییدنشده از پایگاه داده؛ عکس فوری گرفتهشده قبل از حذف را دریافت میکند |
 | `user.email.changed` | run | userId, oldEmail, newEmail | پس از موفقیت تغییر ایمیل اصلی |
 | `user.login.succeeded` | run | userId, username | پس از برقراری نشست |
@@ -31,6 +35,30 @@
 - نوع: filter
 - آرگومانها: check, context
 - زمان: تأیید انسانی هنگام رندر و ارسال صفحات ورود به سیستم / ثبتنام؛ `check` مقدار `required` (آیا کپچا لازم است) / `verified` (آیا قبلاً تأیید شده) است، `context` شامل page (login / register)، stage (render / verify)، identifier، ip، user_agent است. افزونهها میتوانند کپچای محاسباتی اصلی را با روشهایی مانند PoW جایگزین کنند: وقتی `verified=true` دیگر کپچا لازم نیست و وقتی `required=false` حتی فیلد ورودی هم نمایش داده نمیشود
+- نقاط فراخوانی:
+  - `controllers/AuthController.php` (filter)
+
+### auth.login.accounts
+
+- نوع: filter
+- آرگومانها: accounts, identifier
+- زمان: پس از اینکه ورود، حساب‌های نامزد را استخراج کرد و پیش از بررسی رمز / کد تأیید / کلید موقت؛ `accounts` فقط فیلدهای عمومی را دارد (id / username / display_name / email / avatar / status / role / وضعیت تأیید ایمیل و 2FA / locale / skin / as_primary، و عمداً password_hash را نمی‌دهد). افزونه‌ها می‌توانند نامزدها را بر اساس id حذف یا بازچینی کنند؛ idهای ناشناس و تکراری نادیده گرفته می‌شوند و هسته از ردیف‌های اصلی پر می‌کند
+- نقاط فراخوانی:
+  - `controllers/AuthController.php` (filter)
+
+### auth.login.addresses
+
+- نوع: filter
+- آرگومانها: options, userId, context
+- زمان: وقتی ورود با نام کاربری نیاز دارد کاربر از میان چند ایمیل متصل، نشانی دریافت را انتخاب کند؛ `options` فقط id / نشانی ماسک‌شده / is_primary را دارد و `context` دارای is_ajax است. برگرداندن آرایه جایگزین فهرست نامزدها می‌شود
+- نقاط فراخوانی:
+  - `controllers/AuthController.php` (filter)
+
+### auth.login.candidates
+
+- نوع: filter
+- آرگومانها: options, accounts, context
+- زمان: وقتی ایمیل با چند حساب مطابقت دارد و نامزدهای «حساب را انتخاب کنید» نمایش داده می‌شوند؛ `options` همان id / username / display_name / avatar / as_primary ارسالی به فرانت‌اند است، `accounts` نامزدهای خام (بدون هش) است و `context` دارای identifier / is_ajax است. برگرداندن آرایه جایگزین فهرست نامزدها می‌شود
 - نقاط فراخوانی:
   - `controllers/AuthController.php` (filter)
 
@@ -82,6 +110,15 @@
 - زمان: پس از تغییر آواتار و نوشتن آن در پایگاه داده؛ هیچکدام از دو نام فایل پیشوند `/assets/avatars/` را ندارند
 - نقاط فراخوانی:
   - `controllers/DashboardController.php` (run)
+
+### user.delete.pre
+
+- نوع: filter
+- آرگومانها: screen, context
+- زمان: پیش از اینکه حذف حساب گزارش فعالیت را بنویسد و داده‌ها را پاک کند (حذف از پنل مدیریت، sudo `user delete` و حذف خودکار حساب‌های فعال‌نشده همه از اینجا می‌گذرند)؛ `screen` همان شکل هوک امنیت رمز / بازیابی است (allow / block / degraded، و در block مقدار message دلیل شکست است)، و `context` دارای user_id، username، email، actor_id، actor_username، source (admin / self) است. block حذف را متوقف می‌کند
+- نقاط فراخوانی:
+  - `src/UserDeletion.php` (filter)
+  - `controllers/ActivationController.php` (filter)
 
 ### user.deleted
 

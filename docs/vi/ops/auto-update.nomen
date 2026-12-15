@@ -11,7 +11,7 @@ Tự động cập nhật được bật theo mặc định: nguồn cập nhậ
 ::code php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off',
     // ...
 ];
 ::end
@@ -72,10 +72,10 @@ Nguồn phát hành gắn cho mỗi bản phát hành một {code}priority{/code
 Tất cả được ghi trong {code}config/autoupdate.php{/code}:
 
 ::code php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,
+'check_at' => '03:30',
+'window'   => '03:00-05:00',
+'window_mode' => 'allow',
 ::end
 
 {code}window{/code} để trống thì cả hai chế độ đều không giới hạn thời gian cài đặt (mặc định là cài bất cứ lúc nào). {code}window_mode{/code} mặc định là {code}allow{/code},
@@ -167,11 +167,9 @@ làm theo mục «Đổi khóa / thu hồi» ở phần tiếp theo.
 Bên phát hành ký, hai cách:
 
 ::code bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ::end
 
@@ -289,10 +287,10 @@ Nhánh ngừng hỗ trợ không bị đẩy thẳng lên bản mới nhất:
 «Cài đặt → Tự động cập nhật» trong bảng điều khiển khi phát hiện phiên bản mới sẽ hiển thị «Cập nhật ngay lên x.y.z». Bấm vào chỉ là {b}xếp hàng{/b}: bộ lập lịch sẽ thực hiện vào phút tiếp theo (tác vụ lõi {code}update.manual{/code}), trang sẽ thăm dò tiến trình. Quản trị viên cài tay sẽ bỏ qua công tắc tự động, {code}scope{/code}, {code}min_priority{/code} và cửa sổ bảo trì, nhưng vẫn đi qua preflight, sao lưu tệp / cơ sở dữ liệu và ghi nhớ thất bại; phiên bản từng thất bại lần trước phải «Xóa ghi nhận thất bại» trước. Yêu cầu xếp hàng quá 10 phút chưa được bộ lập lịch nhặt lên thì hết hiệu lực.
 
 ::code bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status
+php bin/nomen update check
+php bin/nomen update run
+php bin/nomen update reset
 ::end
 
 :: PHP thiếu CA / máy chủ không kết nối được nguồn cập nhật

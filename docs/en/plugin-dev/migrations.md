@@ -23,8 +23,8 @@ They run in **dictionary order of file names**, so the date prefix must be a fix
 Run:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 Ran files are recorded in the `plugin_migrations` table (primary key `plugin` + `filename`). **Never edit** a published migration file — it won't rerun, so editing does nothing for sites that already ran it and only makes new sites' schema differ from old ones. Make changes in a new file.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ Return value conventions:
 | `null` | Nothing printed |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

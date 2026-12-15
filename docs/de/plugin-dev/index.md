@@ -14,9 +14,9 @@ Oder kopiere einfach das Verzeichnis. Das Skelett bringt bereits eine Spezialsei
 
 ```
 example/
-├── plugin.json            清单
-├── src/Plugin.php         boot + 钩子处理函数
-├── templates/status.php   /special/example 的正文
+├── plugin.json            Manifest
+├── src/Plugin.php         boot + Hook-Handler
+├── templates/status.php   Inhalt von /special/example
 ├── assets/example.css
 ├── i18n/en.json
 ├── i18n/zh-hans.json

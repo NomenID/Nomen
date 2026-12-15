@@ -31,16 +31,16 @@ Die vollständige Konfiguration für den Umstieg auf einen externen Suchdienst f
 
 | Adresse | Zweck |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | Suchseite |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | API-Form |
+| `GET /search?q=<Suchbegriff>&page=<Seite>` | Suchseite |
+| `GET /nomen-api?action=query&list=search&srsearch=<Suchbegriff>` | API-Form |
 
 Der Mount-Punkt ist standardmäßig `/search`; im Backend lässt er sich unter „Zugangspunkte“ ändern.
 
 ## Befehle
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex            # neu hinzugekommene Seiten ergänzen
+php bin/nomen plugins search:reindex --fresh    # leeren und komplett neu aufbauen
 ```
 
 Bei der `db`-Engine macht dieser Befehl nichts (die Datenbank benötigt keinen Index).
@@ -49,7 +49,7 @@ Bei der `db`-Engine macht dieser Befehl nichts (die Datenbank benötigt keinen I
 
 | Engine | Verhalten |
 | --- | --- |
-| `db` | Durchsucht Titel und Inhalt von `pages` mit `LIKE '%词%'`, mit Indizes und Paginierung |
+| `db` | Durchsucht Titel und Inhalt von `pages` mit `LIKE '%Suchbegriff%'`, mit Indizes und Paginierung |
 | `meilisearch` | Pusht Dokumente hinein und sortiert nach Relevanz von Meilisearch |
 | `opensearch` / `elasticsearch` | Wie oben, über die jeweilige HTTP-API |
 
@@ -70,6 +70,6 @@ Ergebnisse werden nach „Engine + Schlüsselwort + Seitenzahl + Treffer pro Sei
 
 - [ ] Zu `enabled` hinzugefügt
 - [ ] Das Pages-Plugin ist ebenfalls aktiviert
-- [ ] `/search?q=测试` liefert Ergebnisse
+- [ ] `/search?q=Test` liefert Ergebnisse
 - [ ] Der externe Suchdienst hat `search:reindex` ausgeführt und die Anzahl passt
 - [ ] Die Navigation enthält einen Eintrag (falls gewünscht)

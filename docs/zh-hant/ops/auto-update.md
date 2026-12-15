@@ -11,7 +11,7 @@
 ```php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off', // 關掉更新檢查；刪掉這一項或留空則用官方源
     // ...
 ];
 ```
@@ -68,10 +68,10 @@ NOMEN_UPDATE_SCOPE=patch
 都寫在 `config/autoupdate.php`：
 
 ```php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,      // 每 12 小時檢查一次（秒）
+'check_at' => '03:30',    // 也可以改成每天固定時間；設置後優先於 interval
+'window'   => '03:00-05:00', // 維護窗口；支持 23:00-02:00 跨午夜
+'window_mode' => 'allow', // allow = 只在窗口內裝（白名單）；deny = 窗口內不裝（黑名單）
 ```
 
 `window` 留空時兩種模式都不限制安裝時間（預設就是隨時可裝）。`window_mode` 預設 `allow`， 想反過來用就寫 `deny`，例如 `window => '09:00-18:00', window_mode => 'deny'` 表示上班時間不裝。
@@ -85,7 +85,7 @@ NOMEN_UPDATE_SCOPE=patch
 更新前會做兩份備份，任何一份失敗都直接中止，不動站點檔案：
 
 - **資料庫**：呼叫 `php bin/nomen backup` 的邏輯（SQLite 用 `VACUUM INTO`，MySQL 用 `mysqldump`），檔案落在 `data/backups/`，權限 `0600`。逾時（預設 300 秒）也會中止。
-- **檔案**：`data/updates/backup-<旧版本>-<时间>.zip`，至少包含：
+- **檔案**：`data/updates/backup-<舊版本>-<時間>.zip`，至少包含：
   - 會被覆蓋 / 刪除的程式檔案；
   - 整個 `config/`（含 `installed.php`、`plugins.php`、`skins.php`、`autoupdate.php`）；
   - `.env`、`public/.user.ini`、`public/assets/brand/`；
@@ -138,7 +138,7 @@ NOMEN_UPDATE_SCOPE=patch
 發布包旁邊可以放一個 `<包名>.sig`，內容是 Ed25519 簽章：
 
 ```json
-{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字节>"}
+{"key_id": "nomen-2026", "alg": "ed25519", "sig": "<base64，64 字節>"}
 ```
 
 簽章覆蓋的是包的 SHA-256 摘要，不是整份 zip。公鑰兩處來源：核心內建的官方公鑰，和 `config/autoupdate.php` 的 `trusted_keys`（`key_id => base64` 的 32 位元組公鑰）。
@@ -153,11 +153,11 @@ NOMEN_UPDATE_SCOPE=patch
 發布方簽署，兩種方式：
 
 ```bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
+# 打包時順手籤（NOMEN_SIGNING_KEY_ID 不給就是 nomen-2026）
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
+# 或者給已經打好的包補籤
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ```
 
@@ -266,15 +266,15 @@ CLI 用 `php bin/nomen update status` 看最近 10 條。
 後台「設定 → 自動更新」發現新版本後會顯示「立即更新到 x.y.z」。點它只是**排隊**，由排程器在下一分鐘執行（核心任務 `update.manual`），頁面會輪詢進度。管理員手動安裝會繞過自動開關、`scope`、`min_priority` 和維護視窗，但仍然走 preflight、檔案 / 資料庫備份和失敗記憶；上次失敗過的版本要先「清除失敗記錄」。排隊請求 10 分鐘沒被排程器接手就作廢。
 
 ```bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status   # 看狀態、上次結果、最近日誌
+php bin/nomen update check    # 只查版本，不安裝
+php bin/nomen update run      # 立即查並安裝（仍受自動開關、scope、優先級、窗口限制）
+php bin/nomen update reset    # 清除失敗記錄
 ```
 
 ## PHP 沒有 CA / 伺服器連不上更新來源
 
-有些 PHP 環境沒裝 CA 憑證，伺服器自己請求發布來源會失敗（`update.log` 裡是 `更新源不可达`）。後台「設定 → 自動更新」的「用瀏覽器檢查」可以讓瀏覽器直接讀發布來源：只發一個 GET，把版本號顯示在頁面上。**結果只留在頁面的記憶體裡，不向本站寫回任何內容，也不會啟用「立即更新」**——安裝仍然需要伺服器能存取更新來源。要根治就修 PHP 的 CA：更新系統的 `ca-certificates`，或在 `php.ini` 裡設定 `openssl.cafile` / `curl.cainfo`。
+有些 PHP 環境沒裝 CA 憑證，伺服器自己請求發布來源會失敗（`update.log` 裡是 `更新源不可達`）。後台「設定 → 自動更新」的「用瀏覽器檢查」可以讓瀏覽器直接讀發布來源：只發一個 GET，把版本號顯示在頁面上。**結果只留在頁面的記憶體裡，不向本站寫回任何內容，也不會啟用「立即更新」**——安裝仍然需要伺服器能存取更新來源。要根治就修 PHP 的 CA：更新系統的 `ca-certificates`，或在 `php.ini` 裡設定 `openssl.cafile` / `curl.cainfo`。
 
 發布來源（官方站的 `official` 外掛）對這條 GET 回傳 `Access-Control-Allow-Origin: *`；第三方發布來源也要允許跨域，瀏覽器才讀得到。
 
@@ -326,7 +326,7 @@ php bin/nomen update reset    # 清除失败记录
 | 分支 `eol` 或不在 `support` 裡 | 最近的高一級受支援分支，附升級路徑 | **不會**，只提示 |
 | 沒有 `support` 表（舊格式） | 全域最高版本 | 依 `scope` 判斷 |
 
-發版時用 `build-dist.php --feed=<现有 releases.json>`：它會把這一條合併進 `releases`、保留 `support`，並給每條發布帶上 `min_supported`。日期過了不用改檔案，用戶端依日期降級；要提前終止分支就手寫 `status: eol`。
+發版時用 `build-dist.php --feed=<現有 releases.json>`：它會把這一條合併進 `releases`、保留 `support`，並給每條發布帶上 `min_supported`。日期過了不用改檔案，用戶端依日期降級；要提前終止分支就手寫 `status: eol`。
 
 舊用戶端（1.9.0 及更早）讀清單時只取版本最高的一條，行為和單條格式一樣，不會被新格式帶崩。
 

@@ -35,8 +35,8 @@ When an external engine cannot be reached, it**automatically falls back to `db`*
 ## Building the index
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` does not need an index. `--fresh` has a window (clear first, then fill); how large sites achieve zero downtime is covered in [Search backends](integrate/search-backends.nomen).

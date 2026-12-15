@@ -53,13 +53,10 @@ CSS / JS vanno nella cartella `assets/` dello skin; il core li serve da `/skin-a
 ## Prima del rilascio
 
 ```bash
-# 1. 清单能读
 php bin/nomen doctor
 
-# 2. 25 份词条齐全
 php docs-internal/i18n/extract.php --check
 
-# 3. 语法
 find skins/example -name '*.php' -exec php -l {} \;
 ```
 

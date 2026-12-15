@@ -13,6 +13,7 @@ L'interface d'administration est une application Vue monopage ; les pages d'exte
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@ Ou écrivez du code dans `boot` (équivalent) :
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@ Ou écrivez du code dans `boot` (équivalent) :
 | `description` | La ligne de description sous le nom de la page ; passe aussi par `t()` |
 | `handler` | Renvoie une chaîne HTML |
 | `menu` | Chaîne = texte du menu ; `false` = pas dans le menu, accessible uniquement directement à `/admin/<slug>` |
+| `ability` | Facultatif. Capacité nécessaire pour voir la page et appeler ses API de données (par ex. `bookmarks.manage`) ; si elle est omise, seul `admin.access` est exigé. Menus, `/api/admin/plugin/<slug>` et contrôleurs sont filtrés selon elle |
 | `group` | Nom du groupe de la barre latérale ; s'il n'est pas renseigné, la page s'affiche à plat avec les pages du noyau |
 | `order` | Plus c'est petit, plus c'est en avant ; les pages du noyau utilisent 10–30 |
 
-Le slug ne peut contenir que `a-z`, `0-9` et des traits d'union ; en cas d'erreur, une entrée apparaît dans le journal et la page n'est pas enregistrée.
+Le slug n'accepte que `a-z`, `0-9` et le tiret ; s'il est mal écrit, une ligne est ajoutée au journal et la page n'est pas enregistrée. Les points de terminaison POST de soumission de formulaire doivent, lorsqu'ils enregistrent leur propre route, porter le même middleware de capacité, et non verrouiller seulement l'API de la page.
 
 ## Onglets
 
@@ -137,12 +140,12 @@ Chaque élément ajouté à `admin.site_health.tests` :
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

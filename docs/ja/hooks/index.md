@@ -5,12 +5,16 @@
 | フック | 種類 | トリガーポイント |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | 1 箇所 |
+| [auth.login.accounts](auth.md) | filter | 1 箇所 |
+| [auth.login.addresses](auth.md) | filter | 1 箇所 |
+| [auth.login.candidates](auth.md) | filter | 1 箇所 |
 | [auth.login.failed](auth.md) | run | 1 箇所 |
 | [auth.login.pre](auth.md) | filter | 1 箇所 |
 | [auth.notice](auth.md) | filter | 2 箇所 |
 | [auth.page](auth.md) | run | 3 箇所 |
 | [auth.register.pre](auth.md) | filter | 1 箇所 |
 | [user.avatar.changed](auth.md) | run | 1 箇所 |
+| [user.delete.pre](auth.md) | filter | 2 箇所 |
 | [user.deleted](auth.md) | run | 2 箇所 |
 | [user.email.changed](auth.md) | run | 1 箇所 |
 | [user.login.succeeded](auth.md) | run | 1 箇所 |
@@ -73,6 +77,7 @@
 | [api.request](content.md) | filter | 1 箇所 |
 | [api.response](content.md) | filter | 1 箇所 |
 | [api.siteinfo](content.md) | filter | 1 箇所 |
+| [app.shell.props](content.md) | filter | 1 箇所 |
 | [asset.base_url](content.md) | filter | 1 箇所 |
 | [asset.deleted](content.md) | run | 1 箇所 |
 | [asset.kinds](content.md) | filter | 1 箇所 |
@@ -93,7 +98,10 @@
 | [bot.resources](content.md) | filter | 1 箇所 |
 | [bot.scopes](content.md) | filter | 1 箇所 |
 | [bot.verify](content.md) | filter | 1 箇所 |
+| [brand.data](content.md) | filter | 1 箇所 |
+| [error.page](content.md) | filter | 1 箇所 |
 | [gate.check](content.md) | filter | 1 箇所 |
+| [gate.groups](content.md) | filter | 1 箇所 |
 | [http.headers](content.md) | filter | 1 箇所 |
 | [login.methods](content.md) | filter | 1 箇所 |
 | [nomencode.cache.key](content.md) | filter | 1 箇所 |
@@ -114,6 +122,7 @@
 | [pages.content.before_save](content.md) | filter | 拡張側 |
 | [pages.content.deleted](content.md) | run | 拡張側 |
 | [pages.content.saved](content.md) | run | 拡張側 |
+| [permissions.changed](content.md) | run | 8 箇所 |
 | [plugin.disabled](content.md) | run | 1 箇所 |
 | [plugin.enabled](content.md) | run | 1 箇所 |
 | [plugin.installed](content.md) | run | 1 箇所 |
@@ -123,20 +132,29 @@
 | [recovery.review.pre](content.md) | filter | 1 箇所 |
 | [recovery.submit.pre](content.md) | filter | 1 箇所 |
 | [response.html](content.md) | filter | 1 箇所 |
+| [response.json](content.md) | filter | 1 箇所 |
 | [response.minify](content.md) | filter | 1 箇所 |
+| [response.redirect](content.md) | filter | 1 箇所 |
 | [robots.txt](content.md) | filter | 1 箇所 |
 | [schedule.budget](content.md) | filter | 1 箇所 |
+| [email.recipients](notify.md) | filter | 1 箇所 |
 | [schedule.enqueued](content.md) | run | 1 箇所 |
 | [schedule.handlers](content.md) | filter | 1 箇所 |
+| [email.template.data](notify.md) | filter | 1 箇所 |
 | [schedule.run.after](content.md) | run | 1 箇所 |
+| [notification.recipient](notify.md) | filter | 1 箇所 |
 | [schedule.run.before](content.md) | run | 1 箇所 |
 | [schedule.task.after](content.md) | run | 2 箇所 |
 | [schedule.task.before](content.md) | run | 2 箇所 |
 | [schedule.tasks](content.md) | filter | 1 箇所 |
+| [site.settings.get](content.md) | filter | 1 箇所 |
 | [sitemap.xml](content.md) | filter | 1 箇所 |
 | [sudo.commands](content.md) | filter | 1 箇所 |
 | [update.completed](content.md) | run | 1 箇所 |
 | [update.preflight](content.md) | filter | 1 箇所 |
+| [upload.allowed_mimes](content.md) | filter | 3 箇所 |
+| [upload.max_bytes](content.md) | filter | 3 箇所 |
+| [view.data](content.md) | filter | 1 箇所 |
 | [email.sending](notify.md) | filter | 1 箇所 |
 | [email.sent](notify.md) | run | 1 箇所 |
 | [notification.created](notify.md) | run | 1 箇所 |

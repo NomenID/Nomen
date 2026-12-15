@@ -77,7 +77,6 @@ php bin/nomen plugins search:reindex --fresh
 резервні копії з послідовним читанням/записом можна тримати на повільному диску, а все, що інтенсивно читається довільно, — не можна.
 
 ::code bash
-# 确认数据目录
 grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 ::end
 

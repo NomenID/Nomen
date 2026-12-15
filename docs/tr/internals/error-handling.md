@@ -17,8 +17,8 @@ Tek bir ilke var: **hata bildirme adımının kendisi bir daha patlamamalı**. B
 `Response::error()` şu kodları destekler: `400` `403` `404` `405` `429` `500` `503`. Eklentiden doğrudan çağırmanız yeterli:
 
 ```php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ```
 
 **Yetki aşımı her zaman 404 olmalı, 403 değil**: 403, "bu kayıt var" demeyi doğrular ve keşif için kullanılabilir.
@@ -41,7 +41,7 @@ Kullanıcıdan bu numarayı size iletmesini isteyin; `grep 3f9a1c7e` ile o anı 
 **Canlı ortamda asla açmayın.** Dosya yollarını ve iç yapıyı ifşa eder. Yerel hata ayıklamada açık olması kolaylık sağlar, ama teslimden önce bir kontrol edin:
 
 ```bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ```
 
 ## Günlük

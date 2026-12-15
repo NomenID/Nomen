@@ -5,27 +5,21 @@ Geordend op frequentie. Elk onderdeel kan met één opdracht worden gecontroleer
 ## Dagelijks (of wanneer een melding wordt geactiveerd)
 
 ```bash
-# 站点活着
 curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
 
-# 错误日志有没有新的
 tail -50 /www/wwwlogs/example.com.error.log | grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]'
 
-# 磁盘
 df -h /
 ```
 
 ## Wekelijks
 
 ```bash
-# 备份有没有真的生成（不是看脚本退出码，是看文件大小）
 ls -lh /backup/nomen-*.sql.gz | tail -3
 
-# 数据库大小
 mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS mb
           FROM information_schema.tables WHERE table_schema='<库>' GROUP BY 1;"
 
-# 日志目录
 du -sh /www/wwwlogs/
 ```
 
@@ -82,8 +76,7 @@ Voor externe probes is het aan te raden een URL te gebruiken **die PHP echt rend
 ## Het programma updaten
 
 ```bash
-git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
-# 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
+git fetch && git log --oneline HEAD..origin/main
 ```
 
 Voor de volledige procedure en uitzonderingen, zie [Installatie / Upgrade](../install.nomen) en [Compatibiliteit en upgrades](../internals/compatibility.nomen).

@@ -150,8 +150,6 @@ Token yenilenirken `id_token` de yeniden üretilir, ancak `nonce` geri yazılmaz
 
 ```php
 $jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
-// 用 kid 找到对应公钥，验证 RS256 签名
-// 再校验 iss / aud / exp / nonce
 ```
 
 **Sadece payload'ı okuyup imzayı doğrulamamak olmaz**: `id_token` bir JWT'dir, payload base64'tür — herkes değiştirebilir.

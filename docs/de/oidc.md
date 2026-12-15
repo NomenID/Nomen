@@ -69,16 +69,16 @@ GET /oauth/authorize
     &client_id=<client_id>
     &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
     &scope=openid%20profile%20email
-    &state=<随机串，回来要校验>
+    &state=<Zufallsstring, wird bei der Rückkehr geprüft>
     &code_challenge=<base64url(sha256(verifier))>
     &code_challenge_method=S256
-    &nonce=<随机串，只有 OIDC 用>
+    &nonce=<Zufallsstring, nur für OIDC>
 ```
 
 Nach der Bestätigung durch den Benutzer wird zurückgeleitet:
 
 ```
-https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+https://app.example.com/callback?code=<Code>&state=<unverändert zurückgegeben>&spicallogin=<optional>
 ```
 
 - **`state` muss geprüft werden**, sonst ist es CSRF.
@@ -91,9 +91,9 @@ Token eintauschen:
 curl -s -X POST https://id.example.com/oauth/token \
   -u "<client_id>:<client_secret>" \
   -d grant_type=authorization_code \
-  -d code="<码>" \
+  -d code="<Code>" \
   -d redirect_uri="https://app.example.com/callback" \
-  -d code_verifier="<原始 verifier>"
+  -d code_verifier="<ursprünglicher verifier>"
 ```
 
 Man kann `client_id` / `client_secret` auch in das Formular legen; beides wird unterstützt. Antwort:
@@ -150,8 +150,8 @@ Bei der ersten Nutzung wird ein RSA-2048-Schlüssel erzeugt und in `data/oidc-ke
 
 ```php
 $jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
-// 用 kid 找到对应公钥，验证 RS256 签名
-// 再校验 iss / aud / exp / nonce
+// Anhand der kid den passenden öffentlichen Schlüssel finden und die RS256-Signatur prüfen
+// Danach iss / aud / exp / nonce prüfen
 ```
 
 **Nicht nur den Payload lesen, ohne die Signatur zu prüfen**: `id_token` ist ein JWT, dessen Payload base64 ist — jeder kann ihn ändern.
@@ -166,7 +166,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 {
   "sub": "01J8ZK...",
   "username": "yunyun",
-  "display_name": "云云",
+  "display_name": "Yunyun",
   "avatar": "/assets/avatars/xxxx.webp",
   "email": "user@example.com",
   "email_verified": true
@@ -219,8 +219,8 @@ Nicht übereinstimmende `redirect_uri` ist die häufigste Art. Beim Debuggen bei
 Ohne echtes Konto lässt sich ein Großteil prüfen:
 
 ```bash
-curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
-curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+curl -s https://deine-site/.well-known/openid-configuration | python -m json.tool
+curl -s https://deine-site/oidc/jwks.json | python -m json.tool
 ```
 
 Stimmen die Struktur und `kid` mit dem öffentlichen Schlüssel überein, ist die Signaturkette durchgängig. Ein echter Login erfordert weiterhin, dass der Benutzer der Autorisierung zustimmt (möglicherweise plus Zwei-Faktor-Verifizierung).

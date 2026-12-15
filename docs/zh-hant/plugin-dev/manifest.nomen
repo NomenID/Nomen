@@ -118,7 +118,7 @@
 
 ::* 位址是 {code}/special/<slug>{/code}，slug 就是這裡的鍵。
 ::* {code}title{/code} 寫成英文原句，渲染時過 {code}t(){/code}。
-::* {code}access{/code} 只有 {code}public{/code} 和 {code}admin{/code}。{code}admin{/code} 要求已登入且是管理員，否則 302 到登入頁或 403。
+::* {code}access{/code} 可以是 {code}public{/code}、{code}auth{/code}、{code}admin{/code}，或者 {code}can:bookmarks.manage{/code}（任一寫 {code}can:a|b{/code}）。{code}admin{/code} 要求已登錄且是管理員；{code}can:{/code} 要求已登錄且持有該能力；否則 302 到登錄頁或 403。
 ::* {code}handler{/code} 回傳 HTML 字串，核心把它放進特殊頁外殼（{code}templates/special.php{/code}）。
 
 細節見 {link:pages-and-routes.nomen|頁面與路由}。
@@ -139,6 +139,7 @@
 ::end
 
 ::* {code}menu{/code} 寫字串就是選單文字，寫 {code}false{/code} 就不進選單（只能直接訪問 {code}/admin/<slug>{/code}）。
+::* {code}ability{/code} 是查看頁面和調數據接口要的能力；不寫只要求 {code}admin.access{/code}。菜單、頁面接口和控制器都按它攔。
 ::* {code}group{/code} 是側欄分組名稱，不寫就跟核心頁面平鋪。
 ::* {code}order{/code} 越小越靠前。
 
@@ -162,7 +163,7 @@
 改完寫回 {code}config/plugins/<slug>.json{/code}，外掛用 {code}Plugins::config(){/code} 重新讀取。
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，沒裝返回 null
 ::end
 
 真正的路由還是得在 {code}boot{/code} 裡用 {code}Plugins::route(){/code} 註冊，路徑從 {code}mountUrl(){/code} 取，別寫死。
@@ -196,7 +197,7 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
     "plugins": {
         "pages": ">=2.0"
     },
-    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能记录页面历史。"
+    "message": "需要 {link:plugin:pages|Pages} 2.0 或更新的版本才能記錄頁面歷史。"
 }
 ::end
 
@@ -244,7 +245,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}label{/code} / {code}description{/code} 是辭典鍵，渲染時過 {code}t(){/code}。
 ::* {code}defaults{/code} 只填「誰都沒規定過」的空檔：後台寫的規則和 {code}config/permissions.php{/code} 都壓得住它。
   外掛升級改了預設值，不會把站長改過的站悄悄改回去。
-::* 判定仍然只認能力：路由中介軟體寫 {code}['can:bookmarks.manage']{/code}，或者程式碼裡 {code}Gate::can('bookmarks.manage'){/code}。
+::* 判定仍然只認能力：路由中間件寫 {code}['can:bookmarks.manage']{/code}，或者代碼裏 {code}Gate::can('bookmarks.manage'){/code}。任一能力用 {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} 或中間件 {code}can:a|b{/code}。
+::* 歸屬判定在 {code}boot{/code} 裏調 {code}Permissions::register('bookmarks.edit', [...], $checker){/code}，或者直接用 {code}Permissions::owns(){/code}。
+::* {code}gate.groups{/code} 過濾鉤子可以按外部來源給用戶加減組；{code}permissions.changed{/code} 在規則、角色、自定義組和成員歸屬變更後觸發，用來清緩存或同步外部系統。兩者都只在服務端插件代碼裏用。
 
 :: settings
 
@@ -283,10 +286,10 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
+// 後臺表單：schema + 當前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
+// 提交：只收聲明過的鍵，類型不對整批不寫
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -373,10 +376,10 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 使用者設了 0 會被靜默跳回預設值，連錯誤都看不到。用 {code}??{/code} 讀陣列，環境變數用顯式判空：
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
+// 錯：設 0 會被吞掉，永遠拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
+// 對：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

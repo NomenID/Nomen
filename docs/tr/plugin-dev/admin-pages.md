@@ -13,6 +13,7 @@ Manifeste yazın:
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@ Ya da `boot` içinde kod yazın (eşdeğer):
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@ Ya da `boot` içinde kod yazın (eşdeğer):
 | `description` | Sayfa adının altındaki açıklama satırı; o da `t()` işlevinden geçer |
 | `handler` | HTML dizesi döndürür |
 | `menu` | Dize = menü metni; `false` = menüye girmez, yalnızca `/admin/<slug>` üzerinden doğrudan erişilir |
+| `ability` | İsteğe bağlı. Sayfayı görüntülemek ve veri API'sini çağırmak için gereken yetenek (ör. `bookmarks.manage`); yazılmazsa yalnızca `admin.access` istenir. Menüler, `/api/admin/plugin/<slug>` ve denetleyiciler buna göre engellenir |
 | `group` | Kenar çubuğu grubunun adı; yazılmazsa çekirdek sayfalarla birlikte düz sıralanır |
 | `order` | Küçükse önde gelir; çekirdek sayfalar 10–30 kullanır |
 
-slug yalnızca `a-z`, `0-9` ve tire içerebilir; yanlış yazılırsa günlükte bir kayıt olur ve sayfa kaydedilmez.
+slug yalnızca `a-z`, `0-9` ve tire kullanabilir; yanlış yazılırsa günlüğe bir kayıt düşer ve sayfa kaydedilmez. Formun gönderdiği POST uç noktasının rotasını kendiniz kaydederken de aynı yetenek ara yazılımını ekleyin; yalnızca sayfa API'sini kısıtlamayın.
 
 ## Sekmeler
 
@@ -137,12 +140,12 @@ Yönetimdeki her liste bir `filter` açar; eklentiler verilere bir şeyler ekley
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

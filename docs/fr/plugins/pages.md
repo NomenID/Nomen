@@ -82,8 +82,8 @@ Après le passage à auto, les pages ajoutées apparaissent automatiquement dans
 ## Importer du Markdown
 
 ```bash
-php bin/nomen plugins pages:sync                                # 导入插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs     # 导入某个目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs
 php bin/nomen plugins pages:import docs-internal/x --prefix=oauth --update
 ```
 

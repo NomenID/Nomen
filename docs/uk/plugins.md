@@ -3,7 +3,7 @@
 Плагін — це каталог `plugins/<slug>/` плюс файл `plugin.json`. Установлення плагіна не змінює код ядра: каталог кладеться в `plugins/`, а назва — у `enabled` файла `config/plugins.php`.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## Три стани

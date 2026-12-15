@@ -26,8 +26,8 @@ Bisa dibangun ulang: `cache_items` (cache), `plugin_migrations` (catatan migrasi
 ## Menggunakan CLI
 
 ```bash
-php bin/nomen backup                  # 默认写到 data/backups/
-php bin/nomen backup /tmp/nomen-bak    # 指定目录
+php bin/nomen backup
+php bin/nomen backup /tmp/nomen-bak
 ```
 
 Hanya database yang diekspor; dengan MySQL hasilnya berkas `.sql`, dengan SQLite berkas `.sqlite`. Berkasnya akan mengingatkan bahwa "di dalamnya ada semua akun situs dan hash kata sandi, jangan taruh di direktori web".
@@ -36,7 +36,7 @@ Pemulihan:
 
 ```bash
 php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
-php bin/nomen restore <文件> --yes      # 不再问确认
+php bin/nomen restore <文件> --yes
 ```
 
 Pemulihan **akan menimpa data yang ada**, jadi hentikan dulu situsnya atau setidaknya hentikan penulisan.
@@ -46,11 +46,9 @@ Pemulihan **akan menimpa data yang ada**, jadi hentikan dulu situsnya atau setid
 CLI hanya menangani database; di host, yang lebih umum dipakai adalah rangkaian ini:
 
 ```bash
-# 1. 库
 mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
   -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
 
-# 2. 文件（排除不用备的）
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
   -C /www/wwwroot/nomenid \
   --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \

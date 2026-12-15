@@ -42,7 +42,7 @@ final class Status
 ```
 
 - Fungsi pengendali memulangkan **rentetan HTML**; teras memasukkannya ke dalam kerangka `templates/special.php` (tajuk dan breadcrumb diuruskan oleh kerangka).
-- `access` ialah `public`, `auth` atau `admin`. Dengan `auth`, pengguna yang belum log masuk akan di-302 ke halaman log masuk bersama alamat kembali; `admin` turut menyekat yang bukan pentadbir.
+- `access` ialah `public`, `auth`, `admin`, atau `can:bookmarks.manage` (untuk berbilang, tulis `can:a|b`). `auth` yang belum log masuk akan 302 ke halaman log masuk bersama alamat kembali; `admin` turut menghalang bukan pentadbir; `can:` memerlukan sudah log masuk dan memiliki keupayaan berkaitan.
 - `styles` ialah senarai alamat helaian gaya tambahan yang muncul dalam head halaman; fail gaya dihantar sendiri melalui rute atau titik mount.
 - `title` ditulis sebagai ayat asal dalam bahasa Inggeris; semasa dirender ia melalui `t()`.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ Nama mesti sama tepat dengan yang di dalam `{}`. Menulis `$name` sedangkan rute 
 Dua cara menulis:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### Middleware
 
-Argumen ketiga ialah tatasusunan middleware; pada masa ini ada dua:
+Parameter ketiga ialah tatasusunan middleware:
 
 | Nama | Kesan |
 | --- | --- |
 | `auth` | Mengalihkan pengguna yang belum log masuk ke `/login` dengan 302, berserta alamat kembali |
 | `admin` | Di atas `auth`, turut mewajibkan pentadbir; jika tidak, 403 |
+| `can:<keupayaan>` | Memerlukan pengguna semasa memiliki keupayaan itu, jika tidak 403; untuk berbilang tulis `can:a\|b`, mana-mana satu lulus sudah cukup |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 Dalam fungsi pengendali POST, anda perlu mengesahkan CSRF sendiri (`Csrf::verify()`); lapisan rute tidak melakukan perkara ini.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

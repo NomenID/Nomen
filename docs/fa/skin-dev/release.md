@@ -53,13 +53,10 @@ CSS / JS در فهرست `assets/` مخصوص خود پوسته قرار می‌
 ## قبل از انتشار
 
 ```bash
-# 1. 清单能读
 php bin/nomen doctor
 
-# 2. 25 份词条齐全
 php docs-internal/i18n/extract.php --check
 
-# 3. 语法
 find skins/example -name '*.php' -exec php -l {} \;
 ```
 

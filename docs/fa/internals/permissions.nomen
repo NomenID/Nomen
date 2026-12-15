@@ -10,7 +10,7 @@
 | لایه | کجا وجود دارد | چه کسی تغییرش میدهد |
 | --- | --- | --- |
 | قابلیت ability | در کد ثبت شده، مثل {code}users.manage{/code} | هسته و افزونهها |
-| گروه group | در {code}config/permissions.php{/code} اعلام شده؛ قوانین پنل مدیریت جدول {code}group_rules{/code} را بازنویسی میکنند | مدیر سایت |
+| گروه group | گروه‌های داخلی در {code}config/permissions.php{/code} اعلام می‌شوند و گروه‌های ساخته‌شده از پنل مدیریت در {code}permission_groups{/code} ذخیره می‌شوند؛ بازنویسی قواعد در جدول {code}group_rules{/code} نوشته می‌شود | مالک سایت |
 | گروههای کاربر | جدول {code}user_groups{/code} | صفحه جزئیات کاربر در پنل مدیریت / CLI |
 ::end
 
@@ -25,10 +25,11 @@
 :: بررسی
 
 ::code php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // کافی است هر یک از توانایی‌ها برقرار باشد
 ::end
 
 قوانین، به ترتیب:
@@ -40,17 +41,33 @@ Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI
 
 نتیجهٔ بررسی بهازای هر درخواست کش میشود، نه در نشست: {b}تغییر گروهها یا قوانین در نشست جاری بیدرنگ اثر میکند{/b} و نیازی به ورود دوباره نیست.
 
+:: مشاهده و حریم خصوصی
+
+مشاهده هم یک مجوز است؛ خواندن و نوشتن از هم جدا هستند:
+
+::table
+| توانایی | چه چیزی را می‌بیند / می‌تواند انجام دهد |
+| --- | --- |
+| {code}users.view{/code} | فهرست کاربران و اطلاعات پایه |
+| {code}users.view.private{/code} | ایمیل، تاریخ تولد، کشور/منطقه، جنسیت، IP ورود / فعالیت، و همچنین روش‌های ورود، برنامه‌های مجاز، سوابق بازیابی، روابط خانوادگی |
+| {code}users.manage{/code} | ساخت حساب، فعال/غیرفعال کردن، بازنشانی رمز عبور، کلیدهای تحویل، سیاست تأیید دومرحله‌ای |
+| {code}users.groups{/code} | تغییر گروه‌های کاربر و وضعیت administrator |
+| {code}permissions.manage{/code} | مشاهده و تغییر شبکهٔ مجوزها و گروه‌های سفارشی |
+::end
+
+فهرست و جزئیات کاربران به یکی از {code}users.view{/code}، {code}users.manage{/code} یا {code}users.groups{/code} نیاز دارد؛ بدون {code}users.view.private{/code}، سرور مستقیماً فیلدهای حریم خصوصی را حذف می‌کند و جستجو با ایمیل هم در دسترس نیست. گزارش‌ها همچنان به‌طور جداگانه به {code}logs.view{/code} نیاز دارند، و کارت‌های گزارش‌ها، کاربران آنلاین، سلامت سایت، Redis و آمار در صفحهٔ نمای کلی هم بر اساس توانایی‌های مربوط به خود نمایش داده می‌شوند.
+
 :: میانافزار مسیر
 
 ::code php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ::end
 
-مسیرهای بدون میانافزار عمومیاند و بهصورت ناشناس قابل دسترسیاند. نام اشتباه میانافزار خطای 500 میدهد و هرگز عبور پیشفرض ندارد.
+مسیرهای بدون میدل‌ور عمومی هستند و به‌صورت ناشناس قابل دسترسی‌اند. نوشتن اشتباه نام میدل‌ور باعث خطای 500 می‌شود و به‌طور پیش‌فرض اجازه داده نمی‌شود. {code}can:pages.view|pages.manage{/code} یعنی برقراری هر یک از توانایی‌ها کافی است.
 
-اندپوینتهای خود پنل مدیریت بر اساس قابلیت جدا شدهاند: صفحه کاربران به {code}users.manage{/code} نیاز دارد، صفحه گزارشها به {code}logs.view{/code}، صفحه تنظیمات به {code}settings.manage{/code}… پوستهٔ {code}/admin{/code} فقط به {code}admin.access{/code} نیاز دارد. گروه {code}administrator{/code} همان {code}*{/code} است، پس مدیران همان چیزی را میبینند که قبلاً میدیدند.
+APIهای خود پنل مدیریت بر اساس توانایی تفکیک شده‌اند: فهرست و جزئیات کاربران به {code}users.view{/code}، {code}users.manage{/code} یا {code}users.groups{/code} نیاز دارد، صفحهٔ گزارش‌ها به {code}logs.view{/code}، صفحهٔ تنظیمات به {code}settings.manage{/code}، صفحهٔ مجوزها به {code}permissions.manage{/code}…… پوستهٔ {code}/admin{/code} فقط به {code}admin.access{/code} نیاز دارد. گروه {code}administrator{/code} برابر {code}*{/code} است، پس مدیر همان چیزهایی را می‌بیند که قبلاً می‌دید.
 
 :: API سایت
 
@@ -86,11 +103,10 @@ Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 
 
 ::code php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -108,7 +124,7 @@ Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages
 سپس:
 
 ::code php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ::end
 
 این ستون بهصورت خودکار در صفحه «مجوزها»ی پنل مدیریت ظاهر میشود؛ مدیر سایت به هر گروهی که بدهد همان گروه میتواند از آن استفاده کند — {b}افزونه نه نیاز به تغییر هسته دارد، نه به افزودن کلید در پنل مدیریت{/b}.
@@ -123,7 +139,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -136,11 +151,31 @@ public static function destroy(string $slug): void
 
 {b}رایجترین الگوی تجاوز به مجوز{/b} این است که id را بگیرید و بدون بررسی مالکیت حذف کنید. نکتهٔ اصلی کد بالا خط {code}$row['user_id'] !== $userId{/code} است.
 
+راه‌های اتصال افزونه‌ها به سامانهٔ مجوزها:
+
+::* صفحه‌های مدیریت {code}ability{/code} می‌نویسند (در مانیفست {code}adminPages.<slug>.ability{/code} یا {code}Admin::page()['ability']{/code})؛ منوها، مسیرهای API و کنترلرها بر اساس آن مهار می‌شوند.
+::* در صفحه‌های ویژه، {code}access{/code} می‌تواند {code}can:bookmarks.manage{/code} (یا {code}can:a|b{/code}) باشد، بدون اینکه خودتان بررسی ورود و مدیر را بنویسید.
+::* در کد از {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} برای «هر یک از توانایی‌ها» و از {code}Permissions::canManageTarget(){/code} / {code}canGrantGroup(){/code} برای مرزهای عملیات استفاده کنید.
+::* هوک فیلتر {code}gate.groups{/code} پیش از داوری، گروه‌ها را به کاربر اضافه یا از او حذف می‌کند (نگاشت SSO، دایرکتوری بیرونی)؛ {code}permissions.changed{/code} پس از تغییر قواعد، نقش‌ها، گروه‌های سفارشی و عضویت کاربران فعال می‌شود تا کش پاک شود یا با سامانه‌های بیرونی همگام‌سازی صورت گیرد.
+::* گروه‌ها و قواعد سفارشی را می‌توان از APIهای پنل مدیریت یا با فراخوانی {code}Permissions::createGroup(){/code} / {code}renameGroup(){/code} / {code}deleteGroup(){/code} / {code}setRule(){/code} مدیریت کرد (شناسهٔ عملیات‌کنندهٔ فعلی را بدهید؛ اعتبارسنجی مثل پنل مدیریت است).
+
 :: نقشهای ازپیشتعریفشده
 
 مدیر سایت لازم نیست خانهبهخانه قابلیت علامت بزند. بخش {code}roles{/code} در {code}config/permissions.php{/code} به ترکیبهای رایج نام میدهد (مثل {code}moderator{/code} = مدیریت کاربران + بررسی بازیابی + دیدن گزارشها) و در صفحه «مجوزها»ی پنل مدیریت با انتخاب گروه + نقش، یککلیکی اعمال میشود.
 
 اعمال یعنی نوشتن قابلیتهای نقش یکبهیک بهصورت قانون allow برای آن گروه، {b}فقط افزودن، هرگز حذف{/b} — بعد از آن هم میتوان یک مورد را جداگانه تغییر داد. همان بررسی جدول را طی میکند: گروههای ضمنی و گروه superadmin شامل نمیشوند و قابلیتهای محافظتشده هنوز برای اعطا به sudo نیاز دارند. تغییر تعریف نقش فقط روی اعمالهای بعدی اثر میگذارد و به گروههای قبلاً اعمالشده برنمیگردد.
+
+:: گروه‌های سفارشی
+
+در صفحهٔ «مجوزها» در پنل مدیریت می‌توان گروه‌های سفارشی ساخت، تغییر نام داد و حذف کرد (در {code}permission_groups{/code} ذخیره می‌شوند)؛ گروه‌های داخلی همچنان در پیکربندی نوشته می‌شوند. فقط گروه‌های خالی حذف می‌شوند، گروه‌های داخلی و {code}superadmin{/code} حذف‌شدنی نیستند؛ قواعد مثل همیشه در {code}group_rules{/code} نوشته می‌شوند.
+
+:: مرزهای واگذاری
+
+مدیر به‌طور طبیعی مدیر مجوزها نیست؛ هر کار باید هم‌زمان توانایی و دامنه را داشته باشد:
+
+::* تغییر شبکهٔ مجوزها به {code}permissions.manage{/code} نیاز دارد. فقط می‌توان توانایی‌هایی را که خودتان دارید اعطا کنید (وایلدکاردها به توانایی‌های ثبت‌شدهٔ فعلی باز می‌شوند و یکی‌یکی بررسی می‌گردند)، و نمی‌توان قواعد توانایی‌های فراتر از گروه خود را تغییر داد؛ توانایی‌های محافظت‌شده همچنان فقط {code}sudo.access{/code} را می‌شناسند.
+::* تغییر گروه‌ها به {code}users.groups{/code} نیاز دارد. فقط می‌توان گروه‌هایی را که خودتان پوشش می‌دهید افزود، نمی‌توان حساب‌هایی با توانایی بیشتر از عملیات‌کننده (به‌جز مدیر ارشد) یا گروه خود را تغییر داد، و آخرین root را نمی‌توان برداشت.
+::* حساب هدف در تغییر حساب (بازنشانی رمز، سیاست 2FA، غیرفعال‌سازی و غیره) نمی‌تواند مجوز بیشتری از عملیات‌کننده داشته باشد؛ حذف مدیر همچنان به {code}users.delete.any{/code} نیاز دارد.
 
 :: کاربر چه میبیند
 
@@ -149,12 +184,12 @@ public static function destroy(string $slug): void
 :: خط فرمان
 
 ::code bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ::end
 
 جدول پنل مدیریت اجازه میدهد گروه {code}administrator{/code} را به «هیچچیز مجاز نیست» تبدیل کنید — این آزادی مدیر سایت است. اگر واقعاً قفل شدید، با آخرین دستور خودتان را نجات دهید.
@@ -182,5 +217,7 @@ php bin/nomen group:assign alice administrator # 把自己锁在门外时的救�
 ::* [ ] هر POST {code}Csrf::verify(){/code} صدا میزند
 ::* [ ] هر واکشی داده با id مالکیت را بررسی میکند
 ::* [ ] اندپوینتهای مدیریتی از میانافزار استفاده میکنند ({code}can:xxx{/code} / {code}admin{/code})، نه {code}if (!isAdmin()) return 404;{/code} دستنویس داخل توابع
+::* [ ] APIهایی که فیلدهای حریم خصوصی را نشان می‌دهند به‌طور جداگانه به {code}users.view.private{/code} نیاز دارند، نه اینکه «هر که وارد پنل مدیریت شد همه‌چیز را می‌بیند»
+::* [ ] عملیات‌های واگذاری بررسی می‌کنند که آیا عملیات‌کننده این توانایی را دارد و آیا حساب هدف از او بالاتر است، نه فقط منو یا نام نقش را
 ::* [ ] قابلیتهای جدید افزونهها قابلیت ثبت میکنند، بهجای اینکه مدیر سایت خودش آنها را تنظیم کند
 ::* [ ] در دسترسی غیرمجاز به منبع خصوصی 404 برمیگردد، نه 403

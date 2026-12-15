@@ -113,7 +113,7 @@
 
 ::* Адрес — {code}/special/<slug>{/code}; slug здесь и есть ключ.
 ::* {code}title{/code} пишется как исходная английская фраза и проходит через {code}t(){/code} при рендеринге.
-::* {code}access{/code} бывает только {code}public{/code} и {code}admin{/code}. {code}admin{/code} требует вошедшего администратора; иначе 302 на страницу входа или 403.
+::* {code}access{/code} может быть {code}public{/code}, {code}auth{/code}, {code}admin{/code} или {code}can:bookmarks.manage{/code} (если достаточно любой — {code}can:a|b{/code}). {code}admin{/code} требует входа и прав администратора; {code}can:{/code} — входа и наличия возможности; иначе 302 на страницу входа или 403.
 ::* {code}handler{/code} возвращает строку HTML; ядро помещает её в оболочку служебной страницы ({code}templates/special.php{/code}).
 
 Подробности в {link:pages-and-routes.nomen|Страницы и маршруты}.
@@ -134,6 +134,7 @@
 ::end
 
 ::* {code}menu{/code} как строка — текст меню; как {code}false{/code} страница не попадает в меню (доступна только напрямую по {code}/admin/<slug>{/code}).
+::* {code}ability{/code} — возможность, нужная для просмотра страницы и вызова API данных; если не указана, требуется только {code}admin.access{/code}. По ней блокируются меню, API страницы и контроллеры.
 ::* {code}group{/code} — имя группы в боковой панели; без него страница лежит плоско рядом со страницами ядра.
 ::* Чем меньше {code}order{/code}, тем раньше она появляется.
 
@@ -156,7 +157,7 @@
 Точка подключения — это {b}объявление публичной точки входа{/b}, а не маршрут. Её роль: страница «Точки подключения плагинов» в админ-панели показывает, какой адрес занимает плагин, а владелец сайта может изменить путь; изменение записывается обратно в {code}config/plugins/<slug>.json{/code}, и плагин перечитывает его через {code}Plugins::config(){/code}.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 Настоящие маршруты всё равно регистрируются в {code}boot{/code} через {code}Plugins::route(){/code}, а путь берётся из {code}mountUrl(){/code} — не прописывайте его жёстко.
@@ -234,7 +235,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* Имена способностей используют строчные буквы, цифры и точки; рекомендуется префикс плагина ({code}bookmarks.{/code}), чтобы не пересекаться с ядром или другими плагинами.
 ::* {code}label{/code} / {code}description{/code} — ключи словаря, проходят через {code}t(){/code} при рендеринге.
 ::* {code}defaults{/code} заполняет только пробелы, где никто не установил правило: правила из админ-панели и {code}config/permissions.php{/code} оба имеют над ним приоритет. Обновление плагина, меняющее значения по умолчанию, не откатит молча изменения владельца сайта.
-::* Проверка по-прежнему смотрит только на способности: middleware маршрута принимает {code}['can:bookmarks.manage']{/code}, а в коде — {code}Gate::can('bookmarks.manage'){/code}.
+::* Проверка по-прежнему опирается только на возможности: в middleware маршрута пишите {code}['can:bookmarks.manage']{/code} или в коде {code}Gate::can('bookmarks.manage'){/code}. Для любой из возможностей используйте {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} или middleware {code}can:a|b{/code}.
+::* Проверка принадлежности регистрируется в {code}boot{/code} вызовом {code}Permissions::register('bookmarks.edit', [...], $checker){/code} или напрямую через {code}Permissions::owns(){/code}.
+::* Фильтр-хук {code}gate.groups{/code} может по внешним источникам добавлять или убирать группы пользователя; {code}permissions.changed{/code} срабатывает после изменения правил, ролей, пользовательских групп и членства — для сброса кэша или синхронизации с внешними системами. Оба используются только в серверном коде плагинов.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 При чтении конфигурации / переменных окружения для ключей, где 0 — допустимое значение (например, верхний предел переключателя), {b}не используйте {code}?:{/code} в качестве запасного варианта{/b} — в PHP {code}"0"{/code} является falsy, поэтому установленный пользователем 0 молча откатится к значению по умолчанию, и никакой ошибки не будет видно. Для массивов используйте {code}??{/code}, а для переменных окружения — явную проверку на пустоту:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

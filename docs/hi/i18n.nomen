@@ -51,8 +51,8 @@
 :: नई एंट्री जोड़ना
 
 ::code bash
-php docs-internal/i18n/extract.php          # 生成/补齐
-php docs-internal/i18n/extract.php --check  # 验收
+php docs-internal/i18n/extract.php
+php docs-internal/i18n/extract.php --check
 ::end
 
 {code}--check{/code} पूरी तरह हरा होने पर ही काम पूरा माना जाता है। यह बताता है:

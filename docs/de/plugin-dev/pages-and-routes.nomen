@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* Die Handler-Funktion gibt einen {b}HTML-String{/b} zurück; das Kernsystem legt ihn in die Vorlage {code}templates/special.php{/code} (Titel und Breadcrumbs übernimmt die Vorlage).
-::* {code}access{/code} ist {code}public{/code}, {code}auth{/code} oder {code}admin{/code}. Bei {code}auth{/code} wird ohne Anmeldung per 302 zur Anmeldeseite mit Rücksprung-Adresse weitergeleitet; bei {code}admin{/code} werden zusätzlich Nicht-Administratoren blockiert.
+::* {code}access{/code} ist {code}public{/code}, {code}auth{/code}, {code}admin{/code} oder {code}can:bookmarks.manage{/code} (bei mehreren {code}can:a|b{/code} schreiben). {code}auth{/code} leitet nicht angemeldete Benutzer mit 302 zur Anmeldeseite und nimmt die Rücksprungadresse mit; {code}admin{/code} blockiert zusätzlich Nicht-Administratoren; {code}can:{/code} verlangt Anmeldung und die entsprechende Fähigkeit.
 ::* {code}styles{/code} ist eine Liste von Adressen zusätzlicher Stylesheets, die im <head> der Seite auftauchen; die Stil-Dateien sendest du selbst über eine Route oder einen Mountpunkt.
 ::* {code}title{/code} wird als englische Originalphrase geschrieben und beim Rendern durch {code}t(){/code} übersetzt.
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void      // entspricht {slug}
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void     // entspricht {path:.*}
     {
         // ...
     }
@@ -117,23 +117,24 @@ Der Name muss exakt mit dem in {code}{}{/code} übereinstimmen. Wenn du {code}$n
 Zwei Schreibweisen:
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // Die Klasse wird instanziiert
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // statische Methode geht auch
 ::end
 
 ::: Middleware
 
-Der dritte Parameter ist ein Middleware-Array; es gibt zwei:
+Das dritte Argument ist ein Middleware-Array:
 
 ::table
 | Name | Wirkung |
 | --- | --- |
 | {code}auth{/code} | Ohne Anmeldung: 302 auf {code}/login{/code}, mit Rücksprung-Adresse |
 | {code}admin{/code} | Verlangt zusätzlich zu {code}auth{/code} Administrator, sonst 403 |
+| {code}can:<Fähigkeit>{/code} | Verlangt, dass der aktuelle Benutzer diese Fähigkeit besitzt, sonst 403; bei mehreren {code}can:a|b{/code} schreiben, eine genügt |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 In POST-Handlern musst du CSRF selbst prüfen ({code}Csrf::verify(){/code}); die Routing-Schicht übernimmt das nicht.
@@ -214,11 +215,11 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
+        // ... in die Datenbank schreiben
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }
 ::end
 
-{code}Response::view('@<slug>/<模板>', $数据, 'default'){/code} verwendet das Standard-Layout der Site; wenn das Plugin ein eigenes Layout mitbringen soll, schreib
-{code}'@<slug>/<布局名>'{/code}; die Skin kann es weiterhin überschreiben.
+{code}Response::view('@<slug>/<Vorlage>', $Daten, 'default'){/code} verwendet das Standard-Layout der Site; wenn das Plugin ein eigenes Layout mitbringen soll, schreib
+{code}'@<slug>/<Layoutname>'{/code}; die Skin kann es weiterhin überschreiben.

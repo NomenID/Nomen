@@ -5,13 +5,13 @@ Der letzte Ausweg, wenn Passwort, E-Mail und Zwei-Faktor-Verifizierung alle verl
 ## Ablauf
 
 ```
-用户填申诉  →  工单 pending  →  管理员审核
-                                 ├─ 驳回 → rejected（用户看到统一回复，不透露原因）
-                                 └─ 通过 → approved，发一次性恢复链接（7 天）
+Benutzer stellt Antrag  →  Ticket pending  →  Administrator prüft
+                                 ├─ Ablehnung → rejected (Benutzer sieht eine einheitliche Antwort, ohne den Grund zu erfahren)
+                                 └─ Genehmigung → approved, einmaligen Wiederherstellungslink senden (7 Tage)
                                             ↓
-                                     用户点链接 → 强制安全修复
+                                     Benutzer klickt den Link → erzwungene Sicherheitswiederherstellung
                                             ↓
-                                     completed（新密码 + 新二验）
+                                     completed (neues Passwort + neue Zwei-Faktor-Authentifizierung)
 ```
 
 ## Nutzerseite
@@ -59,7 +59,7 @@ Diesen Zustand in einem Plugin erkennen:
 
 ```php
 if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
-    // 这个账号正在强制修复，插件自己的接口要不要拒？
+    // Dieses Konto durchläuft eine erzwungene Wiederherstellung – sollen die eigenen Endpunkte des Plugins ablehnen?
 }
 ```
 

@@ -113,7 +113,7 @@ manifest ของโครงร่าง (skeleton):
 
 ::* ที่อยู่คือ {code}/special/<slug>{/code} โดย slug คือคีย์ตรงนี้
 ::* {code}title{/code} เขียนเป็นประโยคต้นฉบับภาษาอังกฤษและผ่าน {code}t(){/code} เมื่อเรนเดอร์
-::* {code}access{/code} มีเพียง {code}public{/code} และ {code}admin{/code} {code}admin{/code} ต้องเป็นผู้ดูแลที่เข้าสู่ระบบแล้ว มิฉะนั้น 302 ไปที่หน้าเข้าสู่ระบบ หรือ 403
+::* {code}access{/code} เป็น {code}public{/code} {code}auth{/code} {code}admin{/code} หรือ {code}can:bookmarks.manage{/code} (หากต้องการให้ผ่านได้แบบใดแบบหนึ่ง ให้เขียน {code}can:a|b{/code}) {code}admin{/code} ต้องล็อกอินแล้วและเป็นผู้ดูแลระบบ {code}can:{/code} ต้องล็อกอินแล้วและมีความสามารถนั้น มิฉะนั้น 302 ไปหน้าเข้าสู่ระบบหรือ 403
 ::* {code}handler{/code} คืนสตริง HTML คอร์วางมันลงในโครงของหน้าพิเศษ ({code}templates/special.php{/code})
 
 รายละเอียดใน {link:pages-and-routes.nomen|หน้าและเส้นทาง}
@@ -134,6 +134,7 @@ manifest ของโครงร่าง (skeleton):
 ::end
 
 ::* {code}menu{/code} ถ้าเป็นสตริงคือข้อความเมนู ถ้าเป็น {code}false{/code} หน้าจะไม่เข้าเมนู (เข้าถึงได้โดยตรงที่ {code}/admin/<slug>{/code} เท่านั้น)
+::* {code}ability{/code} คือความสามารถที่ต้องใช้เพื่อดูหน้าและเรียก API ข้อมูล หากไม่ระบุจะต้องการเพียง {code}admin.access{/code} เมนู API ของหน้า และคอนโทรลเลอร์จะถูกกั้นตามค่านี้
 ::* {code}group{/code} คือชื่อกลุ่มในแถบข้าง ถ้าไม่เขียน หน้าจะเรียงราบติดกับหน้าของคอร์
 ::* ยิ่ง {code}order{/code} เล็กลงเท่าไร ปรากฏยิ่งข้างหน้า
 
@@ -156,7 +157,7 @@ manifest ของโครงร่าง (skeleton):
 จุดเชื่อมต่อคือ {b}การประกาศจุดเข้าสาธารณะ{/b} ไม่ใช่เส้นทาง หน้าที่ของมัน: หน้า «จุดเมานต์ปลั๊กอิน» ในแผงผู้ดูแลแสดงว่าปลั๊กอินครอบครองที่อยู่ใด และเจ้าของเว็บไซต์สามารถเปลี่ยนพาธได้ หลังเปลี่ยนจะเขียนกลับไปที่ {code}config/plugins/<slug>.json{/code} และปลั๊กอินอ่านใหม่ด้วย {code}Plugins::config(){/code}
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 เส้นทางจริงยังต้องลงทะเบียนใน {code}boot{/code} ด้วย {code}Plugins::route(){/code} โดยพาธนำมาจาก {code}mountUrl(){/code} — อย่าเขียนตายตัว
@@ -234,7 +235,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* ชื่อความสามารถใช้ตัวอักษรพิมพ์เล็ก ตัวเลข และจุด แนะนำให้มีคำนำหน้าปลั๊กอิน ({code}bookmarks.{/code}) เพื่อไม่ให้ชนกับคอร์หรือปลั๊กอินอื่น
 ::* {code}label{/code} / {code}description{/code} คือคีย์พจนานุกรม ผ่าน {code}t(){/code} เมื่อเรนเดอร์
 ::* {code}defaults{/code} เติมเฉพาะช่องว่างที่ไม่มีใครกำหนด กฎที่เขียนในแผงผู้ดูแลและ {code}config/permissions.php{/code} ต่างก็ชนะมันได้ อัปเกรดปลั๊กอินที่เปลี่ยนค่าเริ่มต้นจะไม่ย้อนกลับการเปลี่ยนแปลงของเจ้าของเว็บไซต์อย่างเงียบ ๆ
-::* การตรวจสอบยังคงดูแค่ความสามารถ middleware ของเส้นทางรับ {code}['can:bookmarks.manage']{/code} หรือในโค้ดใช้ {code}Gate::can('bookmarks.manage'){/code}
+::* การตัดสินยังคงดูเฉพาะความสามารถ: มิดเดิลแวร์เส้นทางเขียน {code}['can:bookmarks.manage']{/code} หรือในโค้ด {code}Gate::can('bookmarks.manage'){/code} หากต้องการความสามารถใดก็ได้ ใช้ {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} หรือมิดเดิลแวร์ {code}can:a|b{/code}
+::* การตรวจสอบความเป็นเจ้าของลงทะเบียนใน {code}boot{/code} โดยเรียก {code}Permissions::register('bookmarks.edit', [...], $checker){/code} หรือใช้ {code}Permissions::owns(){/code} โดยตรง
+::* ฮุกตัวกรอง {code}gate.groups{/code} เพิ่มหรือลบกลุ่มให้ผู้ใช้ตามแหล่งภายนอกได้; {code}permissions.changed{/code} ทำงานหลังกฎ บทบาท กลุ่มที่กำหนดเอง และสมาชิกภาพเปลี่ยน ใช้ล้างแคชหรือซิงก์ระบบภายนอก ทั้งคู่ใช้เฉพาะในโค้ดปลั๊กอินฝั่งเซิร์ฟเวอร์
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 เมื่ออ่านการตั้งค่า / ตัวแปรสภาพแวดล้อม สำหรับคีย์ที่ 0 เป็นค่าที่ถูกต้อง (เช่น ขีดจำกัดบนของสวิตช์) {b}อย่าใช้ {code}?:{/code} เป็น fallback{/b} — ใน PHP {code}"0"{/code} คือ falsy ดังนั้น 0 ที่ผู้ใช้ตั้งไว้จะย้อนกลับเป็นค่าเริ่มต้นอย่างเงียบ ๆ โดยไม่เห็น error ใด ๆ ใช้ {code}??{/code} สำหรับอาร์เรย์ และสำหรับตัวแปรสภาพแวดล้อมใช้การตรวจสอบค่าว่างอย่างชัดเจน:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

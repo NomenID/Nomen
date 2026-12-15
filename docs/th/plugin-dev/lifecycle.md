@@ -3,7 +3,7 @@
 การวางไดเรกทอรีปลั๊กอินลงใน `plugins/` หมายถึงแค่ "ติดตั้งแล้ว" เท่านั้น เมื่อใดที่จะรันตรรกะการติดตั้งและเมื่อใดที่จะล้างการกำหนดค่า ถูกกำหนดโดยสี่คำสั่งต่อไปนี้:
 
 ```bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

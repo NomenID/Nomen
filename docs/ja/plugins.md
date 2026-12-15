@@ -3,7 +3,7 @@
 プラグインは `plugins/<slug>/` ディレクトリと `plugin.json` の組み合わせです。プラグインのインストールでコアのコードは変わりません。ディレクトリを `plugins/` に置き、 名前を `config/plugins.php` の `enabled` に書きます。
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## 3つの状態

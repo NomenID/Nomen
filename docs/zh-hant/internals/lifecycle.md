@@ -38,7 +38,7 @@
 
 ```php
 if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
-    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+    // 這個賬號正在安全修復，插件自己的 POST 接口要不要拒？
 }
 ```
 
@@ -48,7 +48,7 @@ if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
 $router = new Router();
 
 Plugins::applyRoutes($router);   // 插件路由
-Admin::applyRoutes($router);     // 插件后台页的数据接口
+Admin::applyRoutes($router);     // 插件後臺頁的數據接口
 $router->get('/plugin-assets/{slug}/{path:.*}', ...);
 // ... 核心路由
 ```

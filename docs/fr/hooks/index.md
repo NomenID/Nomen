@@ -5,12 +5,16 @@ Les descriptions des hooks sont écrites dans `docs-internal/docmeta/hooks.json`
 | Hook | Type | Point de déclenchement |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | 1 endroit |
+| [auth.login.accounts](auth.md) | filter | 1 endroit |
+| [auth.login.addresses](auth.md) | filter | 1 endroit |
+| [auth.login.candidates](auth.md) | filter | 1 endroit |
 | [auth.login.failed](auth.md) | run | 1 endroit |
 | [auth.login.pre](auth.md) | filter | 1 endroit |
 | [auth.notice](auth.md) | filter | 2 endroits |
 | [auth.page](auth.md) | run | 3 endroits |
 | [auth.register.pre](auth.md) | filter | 1 endroit |
 | [user.avatar.changed](auth.md) | run | 1 endroit |
+| [user.delete.pre](auth.md) | filter | 2 endroits |
 | [user.deleted](auth.md) | run | 2 endroits |
 | [user.email.changed](auth.md) | run | 1 endroit |
 | [user.login.succeeded](auth.md) | run | 1 endroit |
@@ -73,6 +77,7 @@ Les descriptions des hooks sont écrites dans `docs-internal/docmeta/hooks.json`
 | [api.request](content.md) | filter | 1 endroit |
 | [api.response](content.md) | filter | 1 endroit |
 | [api.siteinfo](content.md) | filter | 1 endroit |
+| [app.shell.props](content.md) | filter | 1 endroit |
 | [asset.base_url](content.md) | filter | 1 endroit |
 | [asset.deleted](content.md) | run | 1 endroit |
 | [asset.kinds](content.md) | filter | 1 endroit |
@@ -93,7 +98,10 @@ Les descriptions des hooks sont écrites dans `docs-internal/docmeta/hooks.json`
 | [bot.resources](content.md) | filter | 1 endroit |
 | [bot.scopes](content.md) | filter | 1 endroit |
 | [bot.verify](content.md) | filter | 1 endroit |
+| [brand.data](content.md) | filter | 1 endroit |
+| [error.page](content.md) | filter | 1 endroit |
 | [gate.check](content.md) | filter | 1 endroit |
+| [gate.groups](content.md) | filter | 1 endroit |
 | [http.headers](content.md) | filter | 1 endroit |
 | [login.methods](content.md) | filter | 1 endroit |
 | [nomencode.cache.key](content.md) | filter | 1 endroit |
@@ -114,6 +122,7 @@ Les descriptions des hooks sont écrites dans `docs-internal/docmeta/hooks.json`
 | [pages.content.before_save](content.md) | filter | côté extension |
 | [pages.content.deleted](content.md) | run | côté extension |
 | [pages.content.saved](content.md) | run | côté extension |
+| [permissions.changed](content.md) | run | 8 endroits |
 | [plugin.disabled](content.md) | run | 1 endroit |
 | [plugin.enabled](content.md) | run | 1 endroit |
 | [plugin.installed](content.md) | run | 1 endroit |
@@ -123,20 +132,29 @@ Les descriptions des hooks sont écrites dans `docs-internal/docmeta/hooks.json`
 | [recovery.review.pre](content.md) | filter | 1 endroit |
 | [recovery.submit.pre](content.md) | filter | 1 endroit |
 | [response.html](content.md) | filter | 1 endroit |
+| [response.json](content.md) | filter | 1 endroit |
 | [response.minify](content.md) | filter | 1 endroit |
+| [response.redirect](content.md) | filter | 1 endroit |
 | [robots.txt](content.md) | filter | 1 endroit |
 | [schedule.budget](content.md) | filter | 1 endroit |
+| [email.recipients](notify.md) | filter | 1 endroit |
 | [schedule.enqueued](content.md) | run | 1 endroit |
 | [schedule.handlers](content.md) | filter | 1 endroit |
+| [email.template.data](notify.md) | filter | 1 endroit |
 | [schedule.run.after](content.md) | run | 1 endroit |
+| [notification.recipient](notify.md) | filter | 1 endroit |
 | [schedule.run.before](content.md) | run | 1 endroit |
 | [schedule.task.after](content.md) | run | 2 endroits |
 | [schedule.task.before](content.md) | run | 2 endroits |
 | [schedule.tasks](content.md) | filter | 1 endroit |
+| [site.settings.get](content.md) | filter | 1 endroit |
 | [sitemap.xml](content.md) | filter | 1 endroit |
 | [sudo.commands](content.md) | filter | 1 endroit |
 | [update.completed](content.md) | run | 1 endroit |
 | [update.preflight](content.md) | filter | 1 endroit |
+| [upload.allowed_mimes](content.md) | filter | 3 endroits |
+| [upload.max_bytes](content.md) | filter | 3 endroits |
+| [view.data](content.md) | filter | 1 endroit |
 | [email.sending](notify.md) | filter | 1 endroit |
 | [email.sent](notify.md) | run | 1 endroit |
 | [notification.created](notify.md) | run | 1 endroit |

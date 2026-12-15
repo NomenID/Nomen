@@ -13,6 +13,7 @@ Schrijf in het manifest:
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@ Of schrijf code in `boot` (gelijkwaardig):
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@ Of schrijf code in `boot` (gelijkwaardig):
 | `description` | De beschrijvingsregel onder de paginanaam; gaat ook door `t()` |
 | `handler` | Geeft een HTML-string terug |
 | `menu` | String = menutext; `false` = niet in het menu, alleen rechtstreeks toegankelijk op `/admin/<slug>` |
+| `ability` | Optioneel. De capaciteit die nodig is om de pagina te bekijken en data-endpoints aan te roepen (bijv. `bookmarks.manage`); laat je het weg, dan is alleen `admin.access` vereist. Menu's, `/api/admin/plugin/<slug>` en controllers worden allemaal daarop geblokkeerd |
 | `group` | Naam van de zijbalkgroep; als het niet wordt ingevuld, wordt de pagina plat weergegeven samen met de kernpagina's |
 | `order` | Hoe kleiner, hoe hoger; kernpagina's gebruiken 10–30 |
 
-De slug mag alleen `a-z`, `0-9` en koppeltekens bevatten; bij een fout verschijnt er een vermelding in het log en wordt de pagina niet geregistreerd.
+slug mag alleen `a-z`, `0-9` en koppeltekens bevatten; een fout levert één regel in de log op en de pagina wordt niet geregistreerd. Als je zelf routes registreert voor POST-endpoints van formulieren, zet dan dezelfde capaciteitsmiddleware erop; zet de grendel niet alleen op het pagina-endpoint.
 
 ## Tabbladen
 
@@ -137,12 +140,12 @@ Elk item dat aan `admin.site_health.tests` wordt toegevoegd:
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

@@ -216,3 +216,18 @@ Peraturan ganti yang ditulis dari halaman «Kebenaran» dalam panel pentadbir; i
 | `updated_at` | TIMESTAMP | Tidak | CURRENT_TIMESTAMP | Masa diubah terakhir |
 
 Indeks: kunci utama `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Kumpulan kebenaran tersuai yang dicipta di halaman “Kebenaran” panel pentadbir; kumpulan terbina dalam masih ditakrifkan dalam `config/permissions.php`.
+
+> Keahlian berada dalam `user_groups`, peraturan keupayaan dalam `group_rules`; hanya kumpulan kosong boleh dipadam.
+
+| Lajur | Jenis | Boleh null | Lalai | Penerangan |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | Tidak | — | Nama kumpulan, unik; huruf kecil, nombor dan tanda sempang |
+| `label` | VARCHAR(191) | Tidak | — | Nama kumpulan yang dipaparkan di panel pentadbir |
+| `created_by` | INT | Tidak | 0 | id akaun pencipta |
+| `created_at` | TIMESTAMP | Tidak | CURRENT_TIMESTAMP | Masa penciptaan |
+
+Indeks: kunci utama `PRIMARY` (name)

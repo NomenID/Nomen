@@ -18,8 +18,8 @@
 एडमिन पैनल → 'सामग्री' → नया, या कोई डायरेक्टरी आयात करें:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - पेज Markdown या NomenCode में लिखे जा सकते हैं और Pages सामग्री से फ़ॉर्मैट पहचानता है: अकेली एक पंक्ति में `@nomencode` घोषणा है और पूरा पेज NomenCode में रेंडर होता है। घोषणा न होने पर पहला विशेषता तय करती है — Markdown की `#` शीर्षक, सूची, लिंक, या NomenCode की `::` शीर्षक, इनलाइन टैग; दोनों में से कुछ न मिले तो Markdown इस्तेमाल होता है। शीर्षक और दाईं ओर की विषय-सूची पहले की तरह ही बनती है।

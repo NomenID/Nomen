@@ -16,6 +16,7 @@ Cấu trúc bảng dựa trên `database/schema.sql`, trang này được sinh r
 | Tài khoản và danh tính | [user_temp_keys](account.md) | Khóa tạm thời. Thông tin xác thực dùng một lần được cấp cho các tình huống không tiện nhập mật khẩu; chúng hết hạn và ngừng hoạt động. |
 | Tài khoản và danh tính | [user_groups](account.md) | Tư cách thành viên của người dùng trong các nhóm quyền. Một người dùng có thể nằm trong nhiều nhóm cùng lúc và quyền được lấy theo hợp; các nhóm ngầm (`*` / `user`) không được ghi ở đây. |
 | Tài khoản và danh tính | [group_rules](account.md) | Các quy tắc ghi đè được viết trên trang "Quyền" của trang quản trị; chúng được ưu tiên hơn giá trị mặc định trong `config/permissions.php`, và xóa một dòng sẽ quay về cấu hình. |
+| Tài khoản và danh tính | [permission_groups](account.md) | Nhóm quyền tùy chỉnh được tạo ở trang «Quyền» trong trang quản trị; nhóm tích hợp vẫn được định nghĩa trong `config/permissions.php`. |
 | OAuth và nền tảng mở | [oauth_clients](oauth.md) | Ứng dụng OAuth. `client_id` / `client_secret`, danh sách cho phép của callback, các scope được phép và nhà phát triển sở hữu đều nằm trong bảng này. |
 | OAuth và nền tảng mở | [oauth_authorization_codes](oauth.md) | Mã ủy quyền dùng một lần. Hiệu lực 10 phút, bị vô hiệu ngay khi đổi lấy token, và mỗi mã chỉ đổi được một lần. |
 | OAuth và nền tảng mở | [oauth_access_tokens](oauth.md) | Token truy cập đã cấp. Bảng chỉ chứa hash; văn bản rõ chỉ được trả về cho ứng dụng tại thời điểm cấp phát. |

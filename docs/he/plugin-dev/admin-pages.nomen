@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -39,11 +41,12 @@
 | {code}description{/code} | שורת התיאור מתחת לשם הדף; עוברת גם דרך {code}t(){/code} |
 | {code}handler{/code} | מחזיר מחרוזת HTML |
 | {code}menu{/code} | מחרוזת = טקסט תפריט; {code}false{/code} = לא נכנס לתפריט, נגיש רק ישירות ב-{code}/admin/<slug>{/code} |
+| {code}ability{/code} | אופציונלי. היכולת הנדרשת לצפייה בעמוד ולקריאה ל-API של הנתונים (למשל {code}bookmarks.manage{/code}); אם לא נכתב, נדרשת רק {code}admin.access{/code}. תפריטים, {code}/api/admin/plugin/<slug>{/code} והבקרים נחסמים לפיה |
 | {code}group{/code} | שם קבוצת סרגל הצד; אם לא נכתב, מוצג יחד עם דפי הליבה באותו מישור |
 | {code}order{/code} | ככל שהמספר קטן יותר כך הדף מוקדם יותר; דפי הליבה משתמשים ב-10–30 |
 ::end
 
-ה-slug יכול להכיל רק {code}a-z{/code}, {code}0-9{/code} ומקפים; אם נכתב שגוי תופיע רשומה בלוג והדף לא יירשם.
+ב-slug מותרים רק {code}a-z{/code}, {code}0-9{/code} ומקף; אם נכתב בטעות, תיווסף שורה ביומן והעמוד לא יירשם. נקודות קצה POST של שליחת טפסים, כשאלו רושמות נתיב בעצמן, צריכות גם הן middleware של אותה יכולת, ולא להגן רק על ה-API של העמוד.
 
 :: טאבים
 
@@ -143,12 +146,12 @@
 
 ::code php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

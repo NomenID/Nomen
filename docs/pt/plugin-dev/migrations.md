@@ -23,8 +23,8 @@ São executados em **ordem alfabética do nome do arquivo**, então o prefixo de
 Execução:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 Os arquivos já executados ficam registrados na tabela `plugin_migrations` (chave primária `plugin` + `filename`). Arquivos de migração já publicados **não devem ser alterados** — eles não são executados de novo. Alterar não tem efeito nenhum nos sites que já os executaram; só faz a estrutura de tabelas dos sites novos ficar diferente da dos antigos. Para mudar, adicione um arquivo novo.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ Convenção do valor de retorno:
 | `null` | Não imprime nada |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

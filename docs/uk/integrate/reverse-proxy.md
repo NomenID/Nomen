@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 Сесії, обмеження швидкості та захист входу рахуються за IP. Коли попереду стоїть CDN, PHP бачить лише IP-адресу CDN, тобто весь сайт ділить одне «відро» обмеження швидкості.
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Cloudflare за замовчуванням кешує відповіді, чиї
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS` — це не помилка: означає, що запит не пішов через кеш і звернувся до джерела; `DYNAMIC` — динамічний вміст не кешується.

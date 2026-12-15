@@ -110,7 +110,7 @@
 
 - アドレスは `/special/<slug>` で、slug がここでのキーです。
 - `title` は英語の原文で書き、レンダリング時に `t()` を通します。
-- `access` は `public` と `admin` の 2 つだけです。`admin` はログイン済みの管理者を要求し、そうでなければログインページへ 302 または 403 になります。
+- `access` は `public`、`auth`、`admin`、または `can:bookmarks.manage`（複数の場合は `can:a|b`）にできます。`admin` はログイン済みで管理者であることを要求し、`can:` はログイン済みでその権限を持つことを要求します。満たさない場合はログインページへ 302、または 403 です。
 - `handler` は HTML 文字列を返し、コアがそれを特別ページのシェル（`templates/special.php`）に入れます。
 
 詳細は [ページとルート](pages-and-routes.nomen) を参照。
@@ -131,6 +131,7 @@
 ```
 
 - `menu` に文字列を書くとメニュー文言になり、`false` を書くとメニューに入りません（`/admin/<slug>` に直接アクセスするだけです）。
+- `ability` はページの閲覧とデータエンドポイントの呼び出しに必要な権限です。書かない場合は `admin.access` のみを要求します。メニュー、ページのエンドポイント、コントローラーはすべてこれで制限されます。
 - `group` はサイドバーのグループ名です。書かないとコアのページと同じフラットな並びになります。
 - `order` が小さいほど前に表示されます。
 
@@ -153,7 +154,7 @@
 マウントポイントは**公開入口の宣言**であり、ルートではありません。その役割: 管理画面の「プラグインのマウントポイント」ページでプラグインがどのアドレスを占めているかを確認でき、サイト運営者がパスを変更できます。変更後は `config/plugins/<slug>.json` に書き戻され、プラグインは `Plugins::config()` で読み直します。
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 実際のルートはやはり `boot` 内で `Plugins::route()` を使って登録し、パスは `mountUrl()` から取得します。ハードコードしないでください。
@@ -231,7 +232,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - 能力名は小文字の英字、数字、ドットを使います。コアや他のプラグインと衝突しないよう、プラグインのプレフィックス（`bookmarks.`）を付けることをおすすめします。
 - `label` / `description` は辞書キーで、レンダリング時に `t()` を通ります。
 - `defaults` は「誰も規定していない」空きだけを埋めます。管理画面で書いたルールも `config/permissions.php` も、これより優先されます。プラグインのアップグレードでデフォルト値が変わっても、サイト運営者が変更した内容が黙って元に戻ることはありません。
-- 判定は依然として能力だけを見ます。ルートミドルウェアには `['can:bookmarks.manage']` を、コードでは `Gate::can('bookmarks.manage')` を使います。
+- 判定は引き続き権限のみで行います。ルートのミドルウェアに `['can:bookmarks.manage']` を書くか、コードで `Gate::can('bookmarks.manage')` を使います。いずれかの権限には `Gate::canAny()` / `Gate::userCanAny()` またはミドルウェア `can:a|b` を使います。
+- 所有権の判定は `boot` で `Permissions::register('bookmarks.edit', [...], $checker)` を呼ぶか、`Permissions::owns()` を直接使います。
+- フィルターフック `gate.groups` は外部の情報源に応じてユーザーのグループを追加・削除できます。`permissions.changed` はルール、ロール、カスタムグループ、メンバーシップの変更後に発火し、キャッシュの消去や外部システムとの同期に使います。どちらもサーバー側のプラグインコードでのみ使います。
 
 ## settings
 
@@ -268,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 設定 / 環境変数を読むとき、0 が正当な値になるキー（スイッチの上限など）では **`?:` でフォールバックしないでください**。PHP では `"0"` は falsy なので、ユーザーが設定した 0 は黙ってデフォルト値に戻り、エラーも見えません。配列の読み取りには `??` を使い、環境変数は明示的な空チェックをします:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

@@ -39,8 +39,8 @@
 ## Команды
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 При движке `db` эта команда ничего не делает (базе данных индекс не нужен).

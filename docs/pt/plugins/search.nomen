@@ -41,8 +41,8 @@ O ponto de montagem é {code}/search{/code} por padrão; o painel, em « Pontos 
 :: Comandos
 
 ::code bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ::end
 
 Com o motor {code}db{/code}, este comando não faz nada (o banco de dados não precisa de índice).

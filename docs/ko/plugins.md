@@ -3,7 +3,7 @@
 플러그인은 `plugins/<slug>/` 디렉터리와 `plugin.json` 한 개로 구성됩니다. 플러그인을 설치해도 코어 코드는 바뀌지 않습니다. 디렉터리를 `plugins/`에 넣고, 이름을 `config/plugins.php`의 `enabled`에 적습니다.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## 상태 3가지

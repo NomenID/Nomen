@@ -7,11 +7,11 @@ Nach Symptom vorgehen. Jeder Eintrag nennt „was man zuerst prüft" und „wie 
 Zuerst klären, ob es die **Netzwerkebene** oder die **Anwendungsebene** betrifft.
 
 ```bash
-# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
+# 1. Ist TCP erreichbar? (je einen Test für HTTP-Port und SSH-Port)
 nc -zv example.com 443
 nc -zv example.com 22
 
-# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
+# 2. Antwortet HTTP? (GET verwenden, nicht HEAD)
 curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
 ```
 
@@ -132,10 +132,10 @@ chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
 ## Plötzlich sehr langsam
 
 ```bash
-uptime                 # 负载
-free -m                # 内存
+uptime                 # Last
+free -m                # Speicher
 cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
-ps --sort=-rss | head   # 谁在吃内存
+ps --sort=-rss | head   # Wer den Speicher belegt
 ```
 
 | Kennzahl | Normal | Kritisch |

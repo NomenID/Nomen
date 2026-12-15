@@ -3,7 +3,7 @@
 把外掛目錄放進 `plugins/` 只是「裝上了」。什麼時候跑安裝邏輯、什麼時候清設定，由下面四條命令決定：
 
 ```bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>          # 第一次裝也是這條
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

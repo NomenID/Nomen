@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | บรรทัดคำอธิบายใต้ชื่อหน้า ผ่าน `t()` เช่นกัน |
 | `handler` | คืนค่า string HTML |
 | `menu` | string = ข้อความเมนู; `false` = ไม่เข้าเมนู เข้าถึงได้โดยตรงที่ `/admin/<slug>` เท่านั้น |
+| `ability` | ไม่บังคับ ความสามารถที่ต้องใช้เพื่อดูหน้าและเรียก API ข้อมูล (เช่น `bookmarks.manage`) หากไม่ระบุจะต้องการเพียง `admin.access` เมนู `/api/admin/plugin/<slug>` และคอนโทรลเลอร์จะถูกกั้นตามค่านี้ |
 | `group` | ชื่อกลุ่มแถบด้านข้าง ถ้าไม่เขียนจะเรียงราบไปกับหน้าแกนกลาง |
 | `order` | ยิ่งน้อยยิ่งอยู่หน้า หน้าแกนกลางใช้ 10–30 |
 
-slug ใช้ได้เฉพาะ `a-z`, `0-9` และยัติภังค์ ถ้าเขียนผิดจะมีรายการหนึ่งในล็อกและหน้าจะไม่ถูกลงทะเบียน
+slug ใช้ได้เฉพาะ `a-z` `0-9` และยัติภังค์ หากเขียนผิดจะมีบันทึกในล็อกและหน้าจะไม่ถูกลงทะเบียน เมื่อลงทะเบียนเส้นทางของปลายทาง POST ที่ส่งจากฟอร์มเอง ต้องใส่มิดเดิลแวร์ความสามารถเดียวกันด้วย อย่ากั้นเฉพาะ API ของหน้า
 
 ## แท็บ
 
@@ -137,12 +140,12 @@ slug ใช้ได้เฉพาะ `a-z`, `0-9` และยัติภั�
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

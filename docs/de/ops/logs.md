@@ -24,7 +24,7 @@ Ohne BT-Panel: Schauen Sie in `php.ini` auf `error_log` sowie auf die `access_lo
 | `[GeoIP]` | Fehlende Bibliothek / Parsing-Fehler | Ignorieren |
 
 ```bash
-grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
+grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <Domain>.error.log | tail -30
 ```
 
 ## Fehler eines Nutzers nachschlagen
@@ -32,7 +32,7 @@ grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]' <域名>.error.log | tail -30
 Der Nutzer gibt dir eine 8-stellige Kennung (diejenige, die auf der Seite angezeigt wird):
 
 ```bash
-grep '3f9a1c7e' <域名>.error.log
+grep '3f9a1c7e' <Domain>.error.log
 ```
 
 Kennungen gibt es nur bei Fehlern über 500; 4xx erzeugt keine (das ist eine normale Ablehnung).
@@ -40,21 +40,21 @@ Kennungen gibt es nur bei Fehlern über 500; 4xx erzeugt keine (das ist eine nor
 Keine Kennung? Dann einen Zeitpunkt plus die Seitenadresse angeben:
 
 ```bash
-grep 'GET /admin/users' <域名>.log | tail -20
-grep '07:5[0-9]' <域名>.error.log | tail -20
+grep 'GET /admin/users' <Domain>.log | tail -20
+grep '07:5[0-9]' <Domain>.error.log | tail -20
 ```
 
 ## Was das Zugriffslog zeigt
 
 ```bash
-# 今天 5xx 的请求
-awk '$9 >= 500' <域名>.log | tail -20
+# 5xx-Anfragen von heute
+awk '$9 >= 500' <Domain>.log | tail -20
 
-# 请求最多的 IP
-awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
+# IP mit den meisten Anfragen
+awk '{print $1}' <Domain>.log | sort | uniq -c | sort -rn | head
 
-# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
-awk '{print $NF, $7}' <域名>.log | sort -rn | head
+# Langsamste Anfragen ($request_time ist die letzte Spalte, Format siehe dein log_format)
+awk '{print $NF, $7}' <Domain>.log | sort -rn | head
 ```
 
 **Achtung bei nginx' log\_format**: Das Standardformat enthält keine Dauer; füge `$request_time` selbst im vhost hinzu.

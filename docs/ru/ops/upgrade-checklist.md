@@ -21,9 +21,8 @@
 ### Основной вариант: пусть программа установит сама (рекомендуется)
 
 ```bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ```
 
 Он использует тот же `UpdatePackage`, что и автообновление: те же правила «какие файлы трогать нельзя», та же репетиция, те же резервная копия и откат. `--dry-run` печатает список «skip» — это как раз то, что принадлежит самому сайту (`config/`, `vendor/`, каталоги загрузок…), и ни один байт не будет тронут. На этом пути **не нужно запоминать список исключений**.
@@ -61,19 +60,15 @@ chown -R www:www .
 ## 4. После развёртывания
 
 ```bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ```
 
@@ -95,11 +90,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 Продумайте заранее:
 
 ```bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ```
 
 - **Миграцию не всегда можно откатить** (добавить колонку — терпимо, удалить — нельзя). Поэтому разрушительные миграции выносят в отдельную версию — сначала выпускается раунд «только добавляем, ничего не удаляем».

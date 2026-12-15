@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 Sesi, had kadar, dan perlindungan log masuk semuanya dikira berdasarkan IP. Apabila ada CDN di hadapan, PHP hanya melihat IP CDN, bermakna seluruh tapak berkongsi satu baldi had kadar.
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Cloudflare secara lalai cache respons yang sambungannya kelihatan seperti aset s
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS` bukan ralat; maksudnya kali ini tidak melalui cache dan terus ke origin; `DYNAMIC` bermaksud kandungan dinamik tidak dicache.

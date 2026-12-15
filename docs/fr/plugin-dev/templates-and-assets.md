@@ -18,9 +18,9 @@ plugins/example/
 Rendu :
 
 ```php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ```
 
 Après `@` vient le slug du plugin. Les variables disponibles dans le modèle sont les clés du tableau du deuxième paramètre (il passe par `extract()`), donc :
@@ -57,8 +57,8 @@ Il en va de même pour les layouts propres au plugin : le skin les place dans `s
 Pour les fragments déjà présents sur le site, utilisez ceux fournis par le noyau ; n'en copiez pas dans votre plugin :
 
 ```php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ```
 
 `Skins::template()` renvoie un chemin ; faites un `require` dessus, et les variables viennent du périmètre courant. Les skins peuvent aussi remplacer ces fragments.
@@ -143,7 +143,7 @@ Il existe un cas où le plugin ne produit pas de page, mais ajoute une capacité
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };
     }
 };
 ```
@@ -152,9 +152,7 @@ Côté noyau :
 
 ```js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
 } else {
-    // 降级：显示文字让用户手动输
 }
 ```
 

@@ -14,7 +14,7 @@ Wird mit dem Paket mitgeliefert und ist standardmäßig aktiviert, aber **ohne d
 ## Abhängigkeit installieren
 
 ```bash
-cd /www/wwwroot/<站点>
+cd /www/wwwroot/<Site>
 composer require geoip2/geoip2:^3.4
 ```
 
@@ -26,7 +26,7 @@ Danach die Datenbank herunterladen (MaxMind-Konto erforderlich; GeoLite2 ist kos
 
 ```bash
 mkdir -p data
-curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<你的key>&suffix=tar.gz" \
+curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<dein-key>&suffix=tar.gz" \
   | tar xz -C /tmp
 cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 ```

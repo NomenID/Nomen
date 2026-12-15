@@ -35,8 +35,8 @@
 ## Побудова індексу
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` не потребує побудови індексу. У `--fresh` є вікно (спершу очищення, потім заповнення); як великі сайти досягають нульового простою, див. [Пошукові бекенди](integrate/search-backends.nomen).

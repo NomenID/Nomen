@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -39,11 +41,12 @@
 | {code}description{/code} | পেজের নামের নিচের বিবরণ লাইন; একইভাবে {code}t(){/code}-এর মধ্য দিয়ে যায় |
 | {code}handler{/code} | HTML স্ট্রিং ফেরত দেয় |
 | {code}menu{/code} | স্ট্রিং = মেনু টেক্সট; {code}false{/code} = মেনুতে আসে না, শুধু {code}/admin/<slug>{/code} থেকে সরাসরি খোলা যায় |
+| {code}ability{/code} | ঐচ্ছিক। পাতা দেখা ও ডেটা API ডাকার জন্য প্রয়োজনীয় ক্ষমতা (যেমন {code}bookmarks.manage{/code}); না লিখলে শুধু {code}admin.access{/code} লাগে। মেনু, {code}/api/admin/plugin/<slug>{/code} ও কন্ট্রোলার সবই তা দিয়ে আটকানো হয় |
 | {code}group{/code} | সাইডবার গ্রুপের নাম; না লিখলে মূল পেজগুলোর সাথে সমানভাবে দেখানো হয় |
 | {code}order{/code} | যত ছোট, তত সামনে; মূল পেজগুলো 10–30 ব্যবহার করে |
 ::end
 
-slug-এ শুধু {code}a-z{/code}, {code}0-9{/code} এবং হাইফেন থাকতে পারে; ভুল লিখলে লগে একটি এন্ট্রি থাকবে এবং পেজটি রেজিস্টার হবে না।
+slug-এ শুধু {code}a-z{/code}, {code}0-9{/code} ও হাইফেন চলবে; ভুল লিখলে লগে একটি লাইন পড়বে, পাতা নিবন্ধিত হবে না। ফর্ম জমা দেওয়ার POST এন্ডপয়েন্ট নিজে রুট নিবন্ধন করলে একই ক্ষমতার মিডলওয়্যার দিতে হবে, শুধু পাতার API-তে আটকানি দিলে হবে না।
 
 :: ট্যাব
 
@@ -143,12 +146,12 @@ slug-এ শুধু {code}a-z{/code}, {code}0-9{/code} এবং হাইফ�
 
 ::code php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

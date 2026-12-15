@@ -40,7 +40,7 @@ Um diese beiden Zustände selbst in einem Plugin zu prüfen:
 
 ```php
 if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
-    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
+    // Dieses Konto durchläuft gerade eine Sicherheitswiederherstellung – sollen die eigenen POST-Endpunkte des Plugins ablehnen?
 }
 ```
 
@@ -49,10 +49,10 @@ if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
 ```php
 $router = new Router();
 
-Plugins::applyRoutes($router);   // 插件路由
-Admin::applyRoutes($router);     // 插件后台页的数据接口
+Plugins::applyRoutes($router);   // Plugin-Routen
+Admin::applyRoutes($router);     // Datenendpunkte der Plugin-Adminseiten
 $router->get('/plugin-assets/{slug}/{path:.*}', ...);
-// ... 核心路由
+// ... Kernrouten
 ```
 
 Plugin-Routen registrieren sich zuerst, aber die spätere Registrierung durch den Kern überschreibt sie mit **gleichnamigen exakten Pfaden**. Also:

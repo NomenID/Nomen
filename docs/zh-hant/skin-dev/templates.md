@@ -97,7 +97,7 @@ skins/example/
 ├── templates/
 ├── partials/
 ├── i18n/
-└── assets/          由 /skin-assets/example/ 发出
+└── assets/          由 /skin-assets/example/ 發出
 ```
 
 ## 檢查清單

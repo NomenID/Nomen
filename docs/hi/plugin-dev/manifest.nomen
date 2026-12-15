@@ -113,7 +113,7 @@
 
 ::* पता {code}/special/<slug>{/code} है; यहाँ slug ही कुंजी है।
 ::* {code}title{/code} अंग्रेज़ी स्रोत वाक्य के रूप में लिखा जाता है और रेंडर होने पर {code}t(){/code} से गुज़रता है।
-::* {code}access{/code} केवल {code}public{/code} और {code}admin{/code} है। {code}admin{/code} के लिए साइन इन किया हुआ एडमिन चाहिए; अन्यथा 302 साइन-इन पृष्ठ पर या 403।
+::* {code}access{/code} {code}public{/code}, {code}auth{/code}, {code}admin{/code} या {code}can:bookmarks.manage{/code} हो सकता है (कई में से कोई हो तो {code}can:a|b{/code})। {code}admin{/code} के लिए लॉग इन और एडमिनिस्ट्रेटर होना चाहिए; {code}can:{/code} के लिए लॉग इन और वह क्षमता होना चाहिए; नहीं तो लॉगिन पृष्ठ पर 302 या 403।
 ::* {code}handler{/code} एक HTML स्ट्रिंग लौटाता है; कोर इसे विशेष पृष्ठ के खोल में रखता है ({code}templates/special.php{/code})।
 
 विवरण देखें {link:pages-and-routes.nomen|पृष्ठ और रूट}।
@@ -134,6 +134,7 @@
 ::end
 
 ::* {code}menu{/code} स्ट्रिंग के रूप में मेनू टेक्स्ट है; {code}false{/code} के रूप में पृष्ठ मेनू में नहीं आता (केवल {code}/admin/<slug>{/code} पर सीधे पहुँचा जा सकता है)।
+::* {code}ability{/code} पृष्ठ देखने और डेटा एंडपॉइंट कॉल करने के लिए आवश्यक क्षमता है; न लिखने पर केवल {code}admin.access{/code} आवश्यक। मेनू, पृष्ठ एंडपॉइंट और कंट्रोलर सभी इसी से रोके जाते हैं।
 ::* {code}group{/code} साइडबार समूह का नाम है; न लिखने पर पृष्ठ कोर पृष्ठों के साथ समतल रहता है।
 ::* {code}order{/code} जितना छोटा, उतना आगे।
 
@@ -156,7 +157,7 @@
 माउंट पॉइंट {b}सार्वजनिक प्रवेश बिंदु की घोषणा{/b} है, रूट नहीं। इसका काम: एडमिन पैनल का «प्लगइन माउंट पॉइंट» पृष्ठ बताता है कि प्लगइन किस पते पर है और साइट स्वामी पथ बदल सकता है; बदलाव {code}config/plugins/<slug>.json{/code} में वापस लिखा जाता है और प्लगइन इसे {code}Plugins::config(){/code} से दोबारा पढ़ता है।
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 असली रूट अभी भी {code}boot{/code} में {code}Plugins::route(){/code} से रजिस्टर होते हैं, पथ {code}mountUrl(){/code} से लें — हार्डकोड न करें।
@@ -234,7 +235,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* क्षमता नामों में लोअरकेस अक्षर, अंक और डॉट होते हैं; प्लगइन उपसर्ग ({code}bookmarks.{/code}) सुझाया जाता है ताकि कोर या अन्य प्लगइन से टकराव न हो।
 ::* {code}label{/code} / {code}description{/code} शब्दकोश कुंजियाँ हैं, रेंडर होने पर {code}t(){/code} से गुज़रती हैं।
 ::* {code}defaults{/code} केवल उन खाली स्थानों को भरता है जहाँ किसी ने नियम नहीं बनाया: एडमिन में लिखे नियम और {code}config/permissions.php{/code} दोनों इसे ओवरराइड करते हैं। प्लगइन अपग्रेड से डिफ़ॉल्ट बदलने पर साइट स्वामी के बदलाव चुपचाप वापस नहीं होंगे।
-::* जाँच अभी भी केवल क्षमताएँ देखती है: रूट मिडलवेयर {code}['can:bookmarks.manage']{/code} लेता है, या कोड में {code}Gate::can('bookmarks.manage'){/code}।
+::* निर्णय अब भी केवल क्षमता पर आधारित है: रूट मिडलवेयर में {code}['can:bookmarks.manage']{/code} लिखें, या कोड में {code}Gate::can('bookmarks.manage'){/code}। “कोई भी क्षमता” के लिए {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} या मिडलवेयर {code}can:a|b{/code}।
+::* स्वामित्व जाँच के लिए {code}boot{/code} में {code}Permissions::register('bookmarks.edit', [...], $checker){/code} कॉल करें, या सीधे {code}Permissions::owns(){/code} इस्तेमाल करें।
+::* {code}gate.groups{/code} फ़िल्टर हुक बाहरी स्रोत के अनुसार उपयोगकर्ता में समूह जोड़/हटा सकता है; {code}permissions.changed{/code} नियम, भूमिका, कस्टम समूह और सदस्यता संबद्धता बदलने के बाद ट्रिगर होता है, कैश साफ़ करने या बाहरी सिस्टम सिंक करने के लिए। दोनों केवल सर्वर-साइड प्लगइन कोड में उपयोग होते हैं।
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 कॉन्फ़िग / पर्यावरण चर पढ़ते समय, जहाँ 0 एक वैध मान है (जैसे स्विच की ऊपरी सीमा), वहाँ {b}{code}?:{/code} फ़ॉलबैक न दें{/b} — PHP में {code}"0"{/code} falsy है, इसलिए उपयोगकर्ता द्वारा सेट किया गया 0 चुपचाप डिफ़ॉल्ट पर वापस चला जाता है और कोई त्रुटि दिखाई नहीं देती। ऐरे के लिए {code}??{/code} उपयोग करें, पर्यावरण चर के लिए स्पष्ट खालीपन जाँच:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

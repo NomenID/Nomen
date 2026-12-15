@@ -68,7 +68,6 @@ Khi `engine` là `db`, lệnh này không làm gì cả, chỉ báo rằng khôn
 Nếu máy dùng ổ cơ (HDD) thì **chỉ mục phải đặt trên ổ nhanh**. Đo thực tế: đặt chỉ mục LMDB của Meilisearch lên ổ chậm, độ trễ tìm kiếm tăng từ 60ms lên 9,6 giây. Nhật ký và bản sao lưu đọc/ghi tuần tự thì để trên ổ chậm không sao, còn thứ đọc ngẫu nhiên nhiều thì không được.
 
 ```bash
-# 确认数据目录
 grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 ```
 

@@ -9,7 +9,7 @@ Nomen 裡「誰能做什麼」是一套**群組 + 能力**體系，判定只問�
 | 層 | 存在哪 | 誰改 |
 | --- | --- | --- |
 | 能力 ability | 程式碼裡註冊，如 `users.manage` | 核心與外掛 |
-| 群組 group | `config/permissions.php` 宣告；後台規則覆蓋寫入 `group_rules` 表 | 站長 |
+| 組 group | 內置組在 `config/permissions.php` 聲明，後臺新建的組存 `permission_groups`；規則覆蓋寫 `group_rules` 表 | 站長 |
 | 使用者的群組 | `user_groups` 表 | 後台使用者詳情頁 / CLI |
 
 一個使用者可以同時在多個群組，能力取聯集。預設群組見 `config/permissions.php`：
@@ -23,10 +23,11 @@ Nomen 裡「誰能做什麼」是一套**群組 + 能力**體系，判定只問�
 ## 判定
 
 ```php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');                  // 當前會話
+Gate::can('pages.edit', $page);             // 帶上下文，走插件註冊的 checker
+Gate::allows('logs.view');                  // 模板友好別名
+Gate::userCan($userId, 'logs.view');        // 指定用戶（OAuth 令牌、CLI、後臺）
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // 任一能力通過即可
 ```
 
 規則如下，按順序：
@@ -38,17 +39,31 @@ Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI
 
 判定結果按請求快取、不進 session：**改群組或改規則，目前工作階段立刻生效**，不用重新登入。
 
+## 查看與隱私
+
+查看也算權限，讀和寫分開：
+
+| 能力 | 看到 / 能做什麼 |
+| --- | --- |
+| `users.view` | 用戶列表和基礎資料 |
+| `users.view.private` | 郵箱、生日、國家/地區、性別、登錄 / 活躍 IP，以及登錄方式、授權應用、恢復記錄、家庭關係 |
+| `users.manage` | 建號、啓停、重置密碼、投遞開關、兩步驗證策略 |
+| `users.groups` | 改用戶的組和 administrator 身份 |
+| `permissions.manage` | 看和改權限網格、自定義組 |
+
+用戶列表和詳情要 `users.view`、`users.manage` 或 `users.groups` 之一；沒有 `users.view.private` 時，服務端直接把隱私字段去掉，郵箱搜索也不可用。日誌仍單獨要 `logs.view`，概覽頁的日誌、在線用戶、站點健康、Redis 和統計卡也按各自能力顯示。
+
 ## 路由中介軟體
 
 ```php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登錄就行
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 舊寫法，等價 can:admin.access
 ```
 
-沒有中介軟體的路由是公開的，匿名可訪問。中介軟體名寫錯會 500，不會預設放行。
+沒有中間件的路由是公開的，匿名可訪問。中間件名寫錯會 500，不會默認放行。`can:pages.view|pages.manage` 表示任一能力通過即可。
 
-後台自己的介面按能力拆開了：使用者頁要 `users.manage`、日誌頁要 `logs.view`、設定頁要 `settings.manage`……外殼 `/admin` 只需要 `admin.access`。`administrator` 群組是 `*`，所以管理員看到的東西和以前一樣。
+後臺自己的接口按能力拆開了：用戶列表和詳情要 `users.view`、`users.manage` 或 `users.groups`，日誌頁要 `logs.view`，設置頁要 `settings.manage`，權限頁要 `permissions.manage`……外殼 `/admin` 只需要 `admin.access`。`administrator` 組是 `*`，所以管理員看到的東西和以前一樣。
 
 ## 站點 API
 
@@ -80,11 +95,11 @@ Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 
 
 ```php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',            // 詞典鍵，後臺網格里顯示
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
+// 帶歸屬判定的能力：組授權通過後，還要過這個閉包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -117,7 +132,7 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
+    // 不是自己的：給 404 而不是 403，別讓人試探出「這條存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -130,11 +145,31 @@ public static function destroy(string $slug): void
 
 **越權最常見的寫法**是先取 id 再刪，不校驗歸屬。上面這段的重點是 `$row['user_id'] !== $userId` 那一句。
 
+插件接權限體系的入口：
+
+- 後臺頁寫 `ability`（清單 `adminPages.<slug>.ability` 或 `Admin::page()['ability']`）；菜單、接口路由和控制器都按它攔。
+- 特殊頁的 `access` 可以寫 `can:bookmarks.manage`（或 `can:a|b`），不用自己寫登錄和管理員判斷。
+- 代碼裏用 `Gate::canAny()` / `Gate::userCanAny()` 判「任一能力」，用 `Permissions::canManageTarget()` / `canGrantGroup()` 判操作邊界。
+- `gate.groups` 過濾鉤子在判定前給用戶加減組（SSO 映射、外部目錄）；`permissions.changed` 在規則、角色、自定義組和成員歸屬變更後觸發，用來清緩存或同步外部系統。
+- 自定義組和規則可以用後臺接口，也可以調 `Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()`（傳當前操作者 id，校驗和後臺一致）。
+
 ## 預設角色
 
 站長不用一格一格勾能力。`config/permissions.php` 的 `roles` 段把常用組合起個名（如 `moderator` = 管使用者 + 審復原 + 看日誌），後台「權限」頁選群組 + 選角色一鍵套用。
 
 套用就是把角色的能力逐條寫成該群組的 allow 規則，**只加不刪**——套完還能單獨改某一條。它走和網格同一套校驗：隱式群組和 superadmin 群組不適用，受保護能力仍要 sudo 權限才能給。改角色定義只影響下次套用，不會回頭改已經套過的群組。
+
+## 自定義組
+
+後臺「權限」頁可以新建、改名、刪除自定義組（存在 `permission_groups`）；內置組仍寫在配置裏。只有空組能刪，內置組和 `superadmin` 不能刪；規則照常寫 `group_rules`。
+
+## 委託邊界
+
+管理員不是天然的權限管理員；每個動作都要能力和範圍同時滿足：
+
+- 改權限網格要 `permissions.manage`。授權只能授自己已有的能力（通配會展開到當前已註冊能力逐一檢查），也不能改能力超出自己的組的規則；受保護能力仍只認 `sudo.access`。
+- 改組要 `users.groups`。只能加自己能覆蓋的組，不能改能力比自己高的賬號（超級管理員除外），不能改自己的組；最後一名 root 不能被撤。
+- 修改賬號（重置密碼、兩步驗證策略、停用等）的目標賬號不能比操作者權限高；刪管理員仍要 `users.delete.any`。
 
 ## 使用者能看到什麼
 
@@ -143,12 +178,12 @@ public static function destroy(string $slug): void
 ## 命令列
 
 ```bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list                       # 組、成員數、各組生效能力
+php bin/nomen group:list alice                 # 某人在哪些組
+php bin/nomen group:assign alice support       # 加進組
+php bin/nomen group:remove alice support       # 移出組
+php bin/nomen perms:list                       # 全部已註冊能力
+php bin/nomen group:assign alice administrator # 把自己鎖在門外時的救命命令
 ```
 
 後台網格允許把 `administrator` 群組改成什麼都不許——那是站長的自由。真的鎖死了用最後一條命令救。
@@ -176,5 +211,7 @@ php bin/nomen group:assign alice administrator # 把自己锁在门外时的救�
 - [ ] 每個 POST 都 `Csrf::verify()`
 - [ ] 每次按 id 取資料都校驗了歸屬
 - [ ] 管理介面用中介軟體（`can:xxx` / `admin`），不在函式裡手寫 `if (!isAdmin()) return 404;`
+- [ ] 查看隱私字段的接口單獨要 `users.view.private`，不是「能進後臺就能看」
+- [ ] 授權類操作檢查操作者有沒有這個能力、目標賬號是不是比自己高，不只看菜單或角色名
 - [ ] 外掛的新功能註冊了能力，而不是讓站長自己去配
 - [ ] 私有資源越權時返回 404，不是 403

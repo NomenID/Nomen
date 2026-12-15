@@ -8,11 +8,11 @@ Sternenhimmel-Hintergrund + Kartenstil-Authentifizierungsseiten. Es ist das Stan
 nomen-2026/
 ├── skin.json
 ├── layouts/
-│   ├── default.php        普通页面：页头导航、星野背景、页脚、移动端抽屉
-│   ├── app.php            应用区：只出挂载点 + Vite 入口
-│   └── admin-app.php      后台：同上，换 admin 入口
+│   ├── default.php        normale Seiten: Kopfzeilennavigation, Sternenhimmel-Hintergrund, Fußzeile, mobiles Drawer-Menü
+│   ├── app.php            Anwendungsbereich: nur Mount-Punkt + Vite-Einstieg
+│   └── admin-app.php      Admin-Bereich: wie oben, aber mit Admin-Einstieg
 ├── partials/footer.php
-├── templates/landing.php  落地页模板（覆盖核心同名模板）
+├── templates/landing.php  Landingpage-Vorlage (überschreibt die gleichnamige Kernvorlage)
 └── i18n/
 ```
 

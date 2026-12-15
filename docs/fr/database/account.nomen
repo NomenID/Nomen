@@ -217,3 +217,18 @@ Règles de remplacement écrites depuis la page « Permissions » du panneau d'a
 | `updated_at` | TIMESTAMP | Non | CURRENT_TIMESTAMP | Heure de la dernière modification |
 
 Index : clé primaire `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Groupes de permissions personnalisés créés dans la page « Permissions » de l'administration ; les groupes intégrés sont toujours définis dans `config/permissions.php`.
+
+> L'appartenance est dans `user_groups` et les règles de capacité dans `group_rules` ; seuls les groupes vides peuvent être supprimés.
+
+| Colonne | Type | Nullable | Par défaut | Description |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | Non | — | Nom du groupe, unique ; lettres minuscules, chiffres et tirets |
+| `label` | VARCHAR(191) | Non | — | Nom du groupe affiché dans l'administration |
+| `created_by` | INT | Non | 0 | id du compte créateur |
+| `created_at` | TIMESTAMP | Non | CURRENT_TIMESTAMP | Date de création |
+
+Index : clé primaire `PRIMARY` (name)

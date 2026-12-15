@@ -3,7 +3,7 @@
 Umieszczenie katalogu wtyczki w `plugins/` oznacza tylko „zainstalowano". To, kiedy wykonywana jest logika instalacji i kiedy czyszczona jest konfiguracja, określają następujące cztery polecenia:
 
 ```bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

@@ -15,7 +15,7 @@
     "cache_ttl": 300,
     "meilisearch": {
         "host": "http://127.0.0.1:7700",
-        "api_key": "<搜索密钥>",
+        "api_key": "<搜索密鑰>",
         "index": "nomen_pages"
     }
 }
@@ -68,7 +68,7 @@ php bin/nomen plugins search:reindex --fresh
 機器是機械式硬碟的話，**索引必須放在快的硬碟上**。實測把 Meilisearch 的 LMDB 索引放到慢的 硬碟，搜尋延遲從 60ms 變成 9.6 秒。循序讀寫的日誌、備份放慢的硬碟沒問題，隨機讀密集的不行。
 
 ```bash
-# 确认数据目录
+# 確認數據目錄
 grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 ```
 
@@ -89,7 +89,7 @@ grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 也可以走站台 API：
 
 ```
-GET /nomen-api?action=query&list=search&srsearch=<关键词>
+GET /nomen-api?action=query&list=search&srsearch=<關鍵詞>
 ```
 
 回傳結果裡帶 `engine` 欄位，可以看出這次是哪個引擎回答的——排查時有用。

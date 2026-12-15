@@ -39,8 +39,8 @@
 ## Εντολές
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 Με τη μηχανή `db` αυτή η εντολή δεν κάνει τίποτα (η βάση δεδομένων δεν χρειάζεται ευρετήριο).

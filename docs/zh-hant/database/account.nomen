@@ -217,3 +217,18 @@ WebAuthn／生物辨識的憑證。公鑰存在這裡，私鑰在使用者裝置
 | `updated_at` | TIMESTAMP | 否 | CURRENT_TIMESTAMP | 最後修改時間 |
 
 索引：主鍵 `PRIMARY`（grp, ability）
+
+### permission_groups
+
+後臺「權限」頁新建的自定義權限組；內置組仍在 `config/permissions.php` 裏定義。
+
+> 成員歸屬在 `user_groups`，能力規則在 `group_rules`；空組才能刪除。
+
+| 欄位 | 型別 | 可為空 | 預設 | 說明 |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | 否 | — | 組名，唯一；小寫字母、數字和連字符 |
+| `label` | VARCHAR(191) | 否 | — | 後臺顯示的組名 |
+| `created_by` | INT | 否 | 0 | 創建者賬號 id |
+| `created_at` | TIMESTAMP | 否 | CURRENT_TIMESTAMP | 創建時間 |
+
+索引：主鍵 `PRIMARY`（name）

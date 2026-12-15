@@ -19,8 +19,8 @@ It first discards whatever half-rendered HTML sits in the buffer and then render
 {code}Response::error(){/code} supports these codes: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Call it directly from plugins:
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}Always return 404 for unauthorized access, not 403{/b}: 403 is equivalent to confirming "this record exists", which can be used for probing.
@@ -43,7 +43,7 @@ With {code}APP_DEBUG=1{/code} in {code}.env{/code}, the 500 page includes the ex
 {b}Never enable it in production.{/b} It exposes file paths and internal structure. It is handy for local debugging; check once before delivery:
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: Logging

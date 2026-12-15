@@ -88,7 +88,7 @@ public static function fields(array $titles, array $params): array
 {
     $out = [];
     foreach ($titles as $title) {
-        $out[$title] = Store::fields($title);   // slug => 字段
+        $out[$title] = Store::fields($title);
     }
 
     return $out;

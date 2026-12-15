@@ -10,7 +10,7 @@
 ```
 
 ```json
-// config/plugins/search.json（不写也能用，全走默认值）
+// config/plugins/search.json（不寫也能用，全走默認值）
 {
     "base_path": "/search",
     "engine": "db",
@@ -35,8 +35,8 @@
 ## 建索引
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex            # 補新增
+php bin/nomen plugins search:reindex --fresh    # 清空後全量
 ```
 
 `db` 不需要建索引。`--fresh` 有視窗期（先清後填），大站怎麼做到零中斷見 [搜尋後端](integrate/search-backends.nomen)。
@@ -44,7 +44,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ## 介面
 
 ```
-GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+GET /nomen-api?action=query&list=search&q=安裝&page=1&limit=10
 ```
 
 回傳 `query.search` 裡的 `total`、`engine`、`results`（`slug` / `title` / `summary` / `excerpt` / `url`）。

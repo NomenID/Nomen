@@ -113,7 +113,7 @@
 
 ::* آدرس {code}/special/<slug>{/code} است؛ slug همان کلید اینجاست.
 ::* {code}title{/code} بهصورت جمله منبع انگلیسی نوشته میشود و هنگام رندر از {code}t(){/code} میگذرد.
-::* {code}access{/code} فقط {code}public{/code} و {code}admin{/code} است. {code}admin{/code} به مدیر واردشده نیاز دارد؛ در غیر این صورت 302 به صفحه ورود یا 403.
+::* {code}access{/code} می‌تواند {code}public{/code}، {code}auth{/code}، {code}admin{/code} یا {code}can:bookmarks.manage{/code} باشد (برای چند مورد {code}can:a|b{/code} نوشته می‌شود). {code}admin{/code} مستلزم ورود و مدیر بودن است؛ {code}can:{/code} مستلزم ورود و داشتن آن توانایی است؛ در غیر این صورت 302 به صفحهٔ ورود یا 403.
 ::* {code}handler{/code} یک رشته HTML برمیگرداند؛ هسته آن را داخل پوسته صفحه ویژه قرار میدهد ({code}templates/special.php{/code}).
 
 جزئیات در {link:pages-and-routes.nomen|صفحهها و مسیرها}.
@@ -134,6 +134,7 @@
 ::end
 
 ::* {code}menu{/code} اگر رشته باشد متن منو است؛ اگر {code}false{/code} باشد صفحه وارد منو نمیشود (فقط مستقیم از {code}/admin/<slug>{/code} در دسترس است).
+::* {code}ability{/code} توانایی لازم برای دیدن صفحه و فراخوانی APIهای داده است؛ اگر نوشته نشود فقط {code}admin.access{/code} لازم است. منوها، APIهای صفحه و کنترلرها بر اساس آن مهار می‌شوند.
 ::* {code}group{/code} نام گروه نوار کناری است؛ ننویسید تا صفحه کنار صفحات هسته تخت بماند.
 ::* هرچه {code}order{/code} کوچکتر باشد، جلوتر میآید.
 
@@ -156,7 +157,7 @@
 نقطه اتصال یک {b}اعلان ورودی عمومی{/b} است، نه مسیر (route). کارش این است: صفحه «نقاط اتصال افزونهها» در پنل مدیریت فهرست میکند افزونه کدام آدرس را گرفته و صاحب سایت میتواند مسیر را تغییر دهد؛ پس از تغییر در {code}config/plugins/<slug>.json{/code} نوشته میشود و افزونه با {code}Plugins::config(){/code} دوباره آن را میخواند.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 مسیرهای واقعی همچنان باید در {code}boot{/code} با {code}Plugins::route(){/code} ثبت شوند و مسیر از {code}mountUrl(){/code} گرفته شود — هاردکد نکنید.
@@ -234,7 +235,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* نام تواناییها از حروف کوچک، اعداد و نقطه استفاده میکند؛ پیشوند افزونه ({code}bookmarks.{/code}) توصیه میشود تا با هسته یا افزونههای دیگر تداخل نام نداشته باشد.
 ::* {code}label{/code} / {code}description{/code} کلیدهای دیکشنری هستند و هنگام رندر از {code}t(){/code} میگذرند.
 ::* {code}defaults{/code} فقط جاهای خالی را پر میکند که کسی تعیین نکرده: قوانین نوشتهشده در پنل مدیریت و {code}config/permissions.php{/code} هر دو بر آن غلبه میکنند. ارتقای افزونه که مقادیر پیشفرض را تغییر دهد، انتخابهای صاحب سایت را بیسروصدا برنمیگرداند.
-::* بررسی همچنان فقط به تواناییها نگاه میکند: میانافزار مسیر {code}['can:bookmarks.manage']{/code} میگیرد، یا در کد {code}Gate::can('bookmarks.manage'){/code}.
+::* داوری همچنان فقط بر اساس توانایی است: در میدل‌ور مسیر {code}['can:bookmarks.manage']{/code} بنویسید، یا در کد {code}Gate::can('bookmarks.manage'){/code}. برای هر یک از توانایی‌ها از {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} یا میدل‌ور {code}can:a|b{/code} استفاده کنید.
+::* داوری مالکیت در {code}boot{/code} با {code}Permissions::register('bookmarks.edit', [...], $checker){/code} یا مستقیماً با {code}Permissions::owns(){/code} فراخوانی می‌شود.
+::* هوک فیلتر {code}gate.groups{/code} می‌تواند بر اساس منبع بیرونی گروه‌ها را به کاربر اضافه یا حذف کند؛ {code}permissions.changed{/code} پس از تغییر قواعد، نقش‌ها، گروه‌های سفارشی و عضویت کاربران فعال می‌شود تا کش پاک شود یا با سامانه‌های بیرونی همگام‌سازی صورت گیرد. هر دو فقط در کد افزونهٔ سمت سرور استفاده می‌شوند.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 هنگام خواندن تنظیمات / متغیرهای محیطی، برای کلیدهایی که 0 مقدار معتبر است (مانند حد بالای یک کلید) {b}از {code}?:{/code} بهعنوان fallback استفاده نکنید{/b} — در PHP، {code}"0"{/code} falsy است، پس 0ای که کاربر گذاشته بیسروصدا به پیشفرض برمیگردد و هیچ خطایی دیده نمیشود. برای آرایهها از {code}??{/code} استفاده کنید و برای متغیرهای محیطی بررسی صریح خالی بودن:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

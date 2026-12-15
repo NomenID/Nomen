@@ -7,7 +7,7 @@ Diese Seite behandelt, welche Einstellungen ab Werk sicherheitsrelevant sind und
 Algorithmus und Parameter stehen in `config/passwords.php`, Standard ist `auto`: Wenn der Host Argon2id besitzt und `memory_limit` ausreicht (PHP benötigt standardmäßig 64 MiB), wird Argon2id verwendet, andernfalls automatisch bcrypt.
 
 - Hosts mit wenig Speicher müssen nicht direkt auf bcrypt umstellen: Es lohnt sich mehr, Argon2id auf die Mindestparameter von OWASP zu senken (`'memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1`). Beachte: Das betrifft nur neue Hashes; bei der Verifizierung vorhandener Argon2id-Hashes wird weiterhin Speicher gemäß dem eigenen `memory_cost` benötigt.
-- PHP ohne Argon2-Unterstützung fällt auf bcrypt zurück; im Protokoll steht dann `[SECURITY] 密码哈希配置已降级`; die Site-Gesundheit markiert es als `recommended`.
+- PHP ohne Argon2-Unterstützung fällt auf bcrypt zurück; im Protokoll steht dann `[SECURITY] Passwort-Hash-Konfiguration herabgestuft`; die Site-Gesundheit markiert es als `recommended`.
 - Der Pepper im bcrypt-Pfad läuft über eine HMAC-SHA-384-Vorhaschung und stößt nicht an die 72-Byte-Grenze von bcrypt.
 - Algorithmus oder Parameter zu wechseln** verhindert nicht, dass bestehende Benutzer sich anmelden können**: Verifiziert wird nach dem Algorithmus des jeweiligen Hash in der Datenbank.
 - Alte Hashes werden bei erfolgreicher Anmeldung automatisch neu geschrieben (`upgrade => 'on_login'`); auch historische Hashes ohne Pepper laufen über diesen Weg. Auf `off` gestellt wartet man nur darauf, dass Benutzer ihr Passwort selbst ändern.
@@ -19,7 +19,7 @@ Der Pepper wird an den Klartext angehängt (Argon2id) oder als HMAC-Schlüssel v
 
 - Er steht in `APP_PEPPER` in `.env` (bzw. `pepper` in `installed.php`).
 - **Sobald es Benutzer gibt, darf er nie geändert werden**: Jede Änderung würde alle Passwörter unprüfbar machen, und das ist nicht rückgängig zu machen.
-- Ist er nicht gesetzt, schreibt das Protokoll beim Start `[SECURITY] APP_PEPPER 未配置`.
+- Ist er nicht gesetzt, schreibt das Protokoll beim Start `[SECURITY] APP_PEPPER nicht konfiguriert`.
 
 ## CSRF
 

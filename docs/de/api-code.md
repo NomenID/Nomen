@@ -15,10 +15,10 @@ Ist das Plugin installiert, aber kein Sende-Endpunkt konfiguriert, **erscheint d
 {
     "url": "https://sms.example.com/send",
     "method": "POST",
-    "headers": { "Content-Type": "application/json", "X-Token": "你的密钥" },
+    "headers": { "Content-Type": "application/json", "X-Token": "dein Schlüssel" },
     "body": "{\"to\":\"{{identifier}}\",\"code\":\"{{code}}\"}",
     "timeout": 5,
-    "label": "短信验证码",
+    "label": "SMS-Bestätigungscode",
     "base_path": "/api-code"
 }
 ```

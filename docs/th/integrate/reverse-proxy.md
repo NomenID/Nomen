@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 เซสชัน การจำกัดความถี่ และการป้องกันการเข้าสู่ระบบคำนวณจาก IP เมื่อมี CDN อยู่ข้างหน้า PHP จะเห็นแต่ IP ของ CDN ซึ่งก็เหมือนทั้งเว็บไซต์ใช้ถังจำกัดความถี่ร่วมกันใบเดียว
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Cloudflare แคชคำตอบที่มีนามสกุลเหม
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS` ไม่ใช่ข้อผิดพลาด หมายความว่าครั้งนี้ไม่ได้ผ่านแคช แต่ไปที่ต้นทาง `DYNAMIC` คือเนื้อหาแบบ dynamic ที่ไม่แคช

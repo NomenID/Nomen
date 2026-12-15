@@ -110,7 +110,7 @@ Tidak cocok untuk: query database, mengirim email, menulis log. `boot` dijalanka
 
 - Alamatnya `/special/<slug>`; slug itulah kunci di sini.
 - `title` ditulis sebagai kalimat sumber bahasa Inggris dan melewati `t()` saat dirender.
-- `access` hanya `public` dan `admin`. `admin` mensyaratkan administrator yang sudah masuk; jika tidak, 302 ke halaman masuk atau 403.
+- `access` bisa `public`, `auth`, `admin`, atau `can:bookmarks.manage` (untuk salah satu dari beberapa, tulis `can:a|b`). `admin` mengharuskan sudah login dan merupakan administrator; `can:` mengharuskan sudah login dan memiliki kemampuan tersebut; jika tidak, 302 ke halaman login atau 403.
 - `handler` mengembalikan string HTML; inti menaruhnya ke dalam kerangka halaman khusus (`templates/special.php`).
 
 Detail di [Halaman dan rute](pages-and-routes.nomen).
@@ -131,6 +131,7 @@ Detail di [Halaman dan rute](pages-and-routes.nomen).
 ```
 
 - `menu` jika string adalah teks menu; jika `false`, halaman tidak masuk menu (hanya bisa diakses langsung di `/admin/<slug>`).
+- `ability` adalah kemampuan untuk melihat halaman dan memanggil endpoint data; jika tidak diisi, hanya `admin.access` yang diminta. Menu, endpoint halaman, dan pengendali semuanya dijaga olehnya.
 - `group` adalah nama grup sidebar; tidak ditulis berarti halaman rata berdampingan dengan halaman inti.
 - Semakin kecil `order`, semakin depan.
 
@@ -153,7 +154,7 @@ Detail di [Halaman admin](admin-pages.nomen).
 Titik pemasangan adalah **deklarasi pintu masuk publik**, bukan rute. Fungsinya: halaman «Titik pemasangan plugin» di panel admin mencantumkan alamat mana yang ditempati plugin dan pemilik situs bisa mengubah jalur; setelah diubah, ditulis kembali ke `config/plugins/<slug>.json` dan plugin membacanya ulang dengan `Plugins::config()`.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 Rute sebenarnya tetap didaftarkan di `boot` dengan `Plugins::route()`, jalurnya diambil dari `mountUrl()` — jangan hardcode.
@@ -231,7 +232,9 @@ Plugin dapat mendaftarkan sintaks NomenCode sendiri tanpa mengubah inti. Setelah
 - Nama kemampuan memakai huruf kecil, angka, dan titik; disarankan prefiks plugin (`bookmarks.`) agar tidak bertabrakan dengan inti atau plugin lain.
 - `label` / `description` adalah kunci kamus, melewati `t()` saat dirender.
 - `defaults` hanya mengisi celah yang belum diatur siapa pun: aturan yang ditulis di panel admin dan `config/permissions.php` sama-sama menang atasnya. Upgrade plugin yang mengubah nilai bawaan tidak akan diam-diam mengembalikan pilihan pemilik situs.
-- Pemeriksaan tetap hanya melihat kemampuan: middleware rute menerima `['can:bookmarks.manage']`, atau di kode `Gate::can('bookmarks.manage')`.
+- Penilaian tetap hanya berdasarkan kemampuan: tulis `['can:bookmarks.manage']` di middleware rute, atau `Gate::can('bookmarks.manage')` di kode. Untuk kemampuan mana pun, gunakan `Gate::canAny()` / `Gate::userCanAny()` atau middleware `can:a|b`.
+- Untuk penilaian kepemilikan, di `boot` panggil `Permissions::register('bookmarks.edit', [...], $checker)`, atau langsung gunakan `Permissions::owns()`.
+- Hook filter `gate.groups` dapat menambah/menghapus grup pengguna berdasarkan sumber eksternal; `permissions.changed` dipicu setelah aturan, peran, grup khusus, dan keanggotaan berubah, untuk membersihkan cache atau menyinkronkan sistem eksternal. Keduanya hanya dipakai di kode plugin sisi server.
 
 ## settings
 
@@ -268,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Saat membaca konfigurasi / variabel lingkungan, untuk kunci yang 0-nya nilai sah (seperti batas atas sebuah sakelar) **jangan gunakan `?:` sebagai fallback** — di PHP, `"0"` itu falsy, jadi 0 yang diatur pengguna akan diam-diam kembali ke nilai bawaan tanpa terlihat error apa pun. Gunakan `??` untuk array, dan untuk variabel lingkungan gunakan pemeriksaan kosong eksplisit:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

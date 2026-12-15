@@ -12,6 +12,7 @@
 | `api.request` | filter | params | بعد دمج معاملات `/nomen-api` (`$_GET` + `$_POST`) وتصفية أنواعها، وقبل التحقق من format / action؛ يمكن تعديل المعاملات أو توجيه الطلب حسب action |
 | `api.response` | filter | data | قبل ترميز الاستجابة العادية لـ `/nomen-api` إلى JSON؛ استجابات الخطأ (`api.error`) لا تمر هنا |
 | `api.siteinfo` | filter | info, siprops, params | بعد اكتمال تجميع siteinfo الخاص بـ `/nomen-api` |
+| `app.shell.props` | filter | props, userId, page | بعد أن يجمّع هيكل SPA لمنطقة التطبيقات جميع props (viewer / brand / footerHtml / csrf / locales / page)؛ يُستخدم في `/api/app/*` وأول عرض معًا، و`page` هو مصفوفة page / data للصفحة الحالية. إرجاع قيمة غير null يستبدل كل الـ props |
 | `asset.base_url` | filter | base, kind, config | عندما يحدد `Assets::url()` الأساس لنوع مورد؛ `base` هي البادئة المحسوبة من `config/assets.php` و`asset.kinds` (سلسلة فارغة = مسار نسبي للموقع)، و`config` هو مصفوفة الإعدادات المحمّلة. أعد قيمة غير null لتجاوز الأساس |
 | `asset.deleted` | run | kind, file, context | بعد حذف ملف محلي قديم فعليًا؛ يُطلق حاليًا عند تغيير الصورة الرمزية، و`context` يحتوي على user_id |
 | `asset.kinds` | filter | kinds | عند قراءة جدول أنواع موارد الرفع؛ `kinds` يربط النوع => البادئة الافتراضية للموقع (افتراضيًا avatars / develops / recovery)؛ يمكن للإضافات إضافة أنواع أو تغيير بادئتها |
@@ -32,7 +33,10 @@
 | `bot.resources` | filter | items, audience, user, meta | عند تجميع قائمة موارد منصة معيّنة في صفحة الإصدار؛ إرجاع مصفوفة (قد تكون فارغة) يجعل الإضافة تتولى الأمر، وإرجاع null يمررها إلى provider من إعدادات الموقع |
 | `bot.scopes` | filter | audiences | بعد اكتمال تجميع دليل audience / scope الخاص بـ BotKey؛ يمكن للإضافات إضافة نطاقات مواقع النظام البيئي أو تعديل label / risk |
 | `bot.verify` | filter | result, key, client | بعد اكتمال تجميع استجابة موقع المورد للتحقق من BotKey وقبل إرجاعها؛ يمكن للإضافة تغيير الحكم (نطاقات IP، مستوى الخطورة) |
+| `brand.data` | filter | data | بعد أن تحمّل `Brand::all()` ملف `config/brand.php` أول مرة؛ `data` هو مصفوفة إعدادات العلامة الكاملة، وإرجاع مصفوفة يستبدلها؛ يُصفّى مرة واحدة ويُخزَّن مؤقتًا |
+| `error.page` | filter | html, code, message, id | بعد أن تولّد صفحة الخطأ المستقلة HTML وقبل الإخراج (`ErrorPage::show()` / استثناءات غير مُلتقطة / أخطاء قاتلة)؛ `id` موجود فقط في 5xx بوضع غير التصحيح. إرجاع نص يستبدل HTML الصفحة كله |
 | `gate.check` | filter | allowed, ability, userId, context | بعد أن يحسب `Gate::userCan()` حكم المجموعة؛ يمكن للإضافة تغيير الحكم (حسب نطاق IP أو مفتاح الموقع)، وإرجاع قيمة منطقية تتجاوز النتيجة |
+| `gate.groups` | filter | groups, userId | بعد أن يقرأ `Gate::userGroups()` مجموعات قاعدة البيانات وقبل الحكم على الصلاحية؛ `groups` قائمة أسماء المجموعات (المجهول لديه `*` فقط)، ويمكن للإضافة إضافة مجموعات أو إزالتها حسب مصدر خارجي (ربط SSO للمؤسسات، هوية نطاق IP...)، وإرجاع مصفوفة يستبدل؛ وتُتجاهل أسماء المجموعات غير الصالحة |
 | `http.headers` | filter | headers, kind | قبل إخراج الاستجابة؛ `kind` هو `view` / `json` / `redirect`. أعد مصفوفة `名称 => 值`، وإذا كانت القيمة مصفوفة فتُرسل عدة ترويسات بنفس الاسم. أضف الترويسات فقط، ولا تغيّر رمز الحالة |
 | `login.methods` | filter | methods | عند تجميع طرق الدخول في صفحة الدخول؛ تعيد الإضافة إدخالات لتسجيل طرق دخولها (id / label نص جاهز / url مدخل / logo اختياري / by اسم عرض الإضافة)، وتُعرض في صفحة الدخول كخيارات مستقلة، ويمكن جعلها الطريقة الافتراضية |
 | `nomencode.cache.key` | filter | key, text, context | قبل تحليل NomenCode؛ أعد مفتاح ذاكرة مؤقتة مخصصًا، يولَّد افتراضيًا من جدول التوجيهات وهاش النص |
@@ -53,6 +57,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | قبل أن تكتب إضافة Pages إلى قاعدة البيانات؛ يمكن تعديل الحقول |
 | `pages.content.deleted` | run | pageId, page, userId | قبل أن تحذف إضافة Pages |
 | `pages.content.saved` | run | pageId, data, isNew, userId | بعد أن تحفظ إضافة Pages |
+| `permissions.changed` | run | event, context | بعد حفظ تغييرات قواعد الصلاحيات / تطبيق الأدوار / المجموعات المخصصة / عضويات المستخدمين في قاعدة البيانات؛ `event` هو `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`، و`context` يحمل group وability وallowed وlabel وuser_id وactor_id والحقول المقابلة؛ ويمكن للإضافة بناءً على ذلك مسح الذاكرة المؤقتة أو المزامنة مع الأنظمة الخارجية |
 | `plugin.disabled` | run | slug, manifest | بعد اكتمال تعطيل الإضافة وكتابة قائمة enabled؛ البيانات والإعدادات ما زالت موجودة |
 | `plugin.enabled` | run | slug, manifest, firstTime | بعد اكتمال تفعيل الإضافة وكتابة قائمة enabled؛ `firstTime` يبيّن ما إذا كان التثبيت هو الأول |
 | `plugin.installed` | run | slug, manifest | بعد أول تفعيل للإضافة واكتمال استدعاء install (`plugins enable`؛ وليس في كل طلب) |
@@ -62,7 +67,9 @@
 | `recovery.review.pre` | filter | screen, context | عندما يراجع المسؤول طلب استرداد (قبول / رفض / إعادة إرسال الرابط) وقبل تنفيذ الإجراء؛ يحتوي `context` على action (`approve` / `reject` / `resend`) وrequest وuser وadmin_id وadmin_username وnote وip وuser_agent |
 | `recovery.submit.pre` | filter | screen, context | قبل كتابة تظلم الاسترداد في قاعدة البيانات وإرسال الإشعار؛ يحتوي `context` على user_id وusername وaccount_email وcontact_email وdescription وbirth_match / gender_match وattachments وip وuser_agent. يؤدي block إلى العودة إلى صفحة التظلم مع الاحتفاظ بالمحتوى المدخل |
 | `response.html` | filter | html, layout | بعد اكتمال عرض تخطيط الصفحة، وبعد `Url::filterHtml`، وقبل الإخراج؛ مناسبة لحقن سكربتات التحليلات أو تعديل روابط الموقع كاملًا |
+| `response.json` | filter | data, status, context | قبل أن ترمّز `Response::json()` المخرجات؛ كل واجهات JSON التي تمر عبر Response (بما فيها /api/app/* وواجهات لوحة الإدارة واستجابات الرفع والكابتشا) تمر من هنا. `context` هو method / path / ajax؛ وإرجاع قيمة غير null يستبدل بيانات الاستجابة، ولا يتغير رمز الحالة هنا |
 | `response.minify` | filter | enabled, layout | قبل إخراج HTML للصفحة؛ إرجاع false يتجاوز ضغط الفراغات والمسافات البادئة بين الوسوم، ولا تتأثر محتويات `pre` / `textarea` / `script` / `style` |
+| `response.redirect` | filter | url, status, context | قبل أن يرسل `Response::redirect()` ترويسة Location؛ `url` مرّت أصلًا عبر `Url::to()`، و`context` هو method / path / ajax. إرجاع نص غير فارغ يستبدل عنوان الوجهة النهائي |
 | `robots.txt` | filter | body | قبل إخراج `/robots.txt`؛ أعد النص الكامل |
 | `schedule.budget` | filter | budget | عند بدء `schedule run`؛ أعد عدد الثواني المسموح بها لهذه النبضة، والحد الأدنى 5 ثوانٍ |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | بعد أن يكتب `Schedule::soon()` المهمة في جدول قائمة الانتظار؛ `rowId` هو معرف صف قائمة الانتظار |
@@ -72,10 +79,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | بعد تنفيذ مهمة عادية أو مهمة قائمة انتظار؛ `status` هو `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | قبل تنفيذ مهمة عادية أو مهمة قائمة انتظار؛ `source` هو `task` / `queue`، وإرجاع false يتجاوز هذه المهمة |
 | `schedule.tasks` | filter | tasks | عند تجميع قائمة المهام المجدولة (`schedule run`، صفحة إعدادات لوحة الإدارة)؛ أعد إدخالات لتسجيل مهام الإضافة، والمعرف بصيغة `slug.name`، والفاصل بـ `every` (ثوانٍ) أو `daily_at` (HH:MM)، و`run` هو الاستدعاء |
+| `site.settings.get` | filter | value, key, default | عندما يقرأ `Settings::get()` إعدادًا واحدًا للموقع؛ `value` قيمة قاعدة البيانات أو القيمة الافتراضية، و`key` اسم الإعداد، و`default` القيمة الافتراضية الممرّرة؛ إرجاع قيمة غير null يستبدل النتيجة |
 | `sitemap.xml` | filter | xml | قبل إخراج `/sitemap.xml`؛ أعد XML كاملًا |
 | `sudo.commands` | filter | commands, actorId | عند تجميع جدول أوامر طرفية sudo (طرفية لوحة الإدارة، `php bin/nomen sudo`)؛ أعد «اسم الأمر => إدخال» لإضافة أوامرك، و`run` في الإدخال هو `(Commander $shell, array $args, array $flags)`، و`actorId` هو الحساب الحالي |
 | `update.completed` | run | from, to, info | في أول طلب عادي للموقع بعد نجاح التحديث التلقائي (بدأت الإضافات وفق الكود الجديد)؛ لا يُستدعى داخل عملية التحديث، ويُستدعى مرة واحدة لكل تحديث |
 | `update.preflight` | filter | reason, offer, current | قبل أن ينزّل التحديث التلقائي الحزمة ويتحقق منها ويستبدل الملفات؛ إرجاع سلسلة غير فارغة يوقف هذا التحديث (حينها الإضافات ما زالت على الكود القديم، والملفات وقاعدة البيانات سليمة، والإيقاف آمن) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | قبل أن يتحقق الرفع من MIME الحقيقي (الأفاتار kind=avatars، أيقونات التطبيقات / تسجيل الدخول kind=develops، مرفقات الاستعادة kind=recovery)؛ إرجاع مصفوفة أنواع MIME المسموحة، والمصفوفة الفارغة أو غير المصفوفة تُعامل كالافتراضي |
+| `upload.max_bytes` | filter | bytes, kind, context | قبل التحقق من حد حجم ملف الرفع؛ `bytes` هو الحد الافتراضي / المُعدّ (2MB للأفاتار والأيقونات، ومرفقات الاستعادة تقرأ `config/recovery.php`)، وإرجاع عدد صحيح موجب يستبدله؛ و0 أو غير الرقم يُعامل كالافتراضي |
+| `view.data` | filter | data, template, layout | قبل أن يعرض `Response::view()` القالب؛ `data` هو مصفوفة متغيرات القالب، يمكن الإضافة إليها أو الحذف منها أو التعديل عليها؛ وإذا لم تكن القيمة المُرجعة مصفوفة فيُعرض بالبيانات الأصلية |
 
 ## نقاط الاستدعاء
 
@@ -110,6 +121,14 @@
 - التوقيت: بعد اكتمال تجميع siteinfo الخاص بـ `/nomen-api`
 - نقطة الاستدعاء:
   - `src/Api/Core.php`（filter）
+
+### app.shell.props
+
+- النوع: filter
+- المعاملات: props, userId, page
+- التوقيت: بعد أن يجمّع هيكل SPA لمنطقة التطبيقات جميع props (viewer / brand / footerHtml / csrf / locales / page)؛ يُستخدم في `/api/app/*` وأول عرض معًا، و`page` هو مصفوفة page / data للصفحة الحالية. إرجاع قيمة غير null يستبدل كل الـ props
+- نقطة الاستدعاء:
+  - `src/AppData.php`（filter）
 
 ### asset.base_url
 
@@ -271,11 +290,35 @@
 - نقطة الاستدعاء:
   - `controllers/BotApiController.php`（filter）
 
+### brand.data
+
+- النوع: filter
+- المعاملات: data
+- التوقيت: بعد أن تحمّل `Brand::all()` ملف `config/brand.php` أول مرة؛ `data` هو مصفوفة إعدادات العلامة الكاملة، وإرجاع مصفوفة يستبدلها؛ يُصفّى مرة واحدة ويُخزَّن مؤقتًا
+- نقطة الاستدعاء:
+  - `src/Brand.php`（filter）
+
+### error.page
+
+- النوع: filter
+- المعاملات: html, code, message, id
+- التوقيت: بعد أن تولّد صفحة الخطأ المستقلة HTML وقبل الإخراج (`ErrorPage::show()` / استثناءات غير مُلتقطة / أخطاء قاتلة)؛ `id` موجود فقط في 5xx بوضع غير التصحيح. إرجاع نص يستبدل HTML الصفحة كله
+- نقطة الاستدعاء:
+  - `src/ErrorPage.php`（filter）
+
 ### gate.check
 
 - النوع: filter
 - المعاملات: allowed, ability, userId, context
 - التوقيت: بعد أن يحسب `Gate::userCan()` حكم المجموعة؛ يمكن للإضافة تغيير الحكم (حسب نطاق IP أو مفتاح الموقع)، وإرجاع قيمة منطقية تتجاوز النتيجة
+- نقطة الاستدعاء:
+  - `src/Gate.php`（filter）
+
+### gate.groups
+
+- النوع: filter
+- المعاملات: groups, userId
+- التوقيت: بعد أن يقرأ `Gate::userGroups()` مجموعات قاعدة البيانات وقبل الحكم على الصلاحية؛ `groups` قائمة أسماء المجموعات (المجهول لديه `*` فقط)، ويمكن للإضافة إضافة مجموعات أو إزالتها حسب مصدر خارجي (ربط SSO للمؤسسات، هوية نطاق IP...)، وإرجاع مصفوفة يستبدل؛ وتُتجاهل أسماء المجموعات غير الصالحة
 - نقطة الاستدعاء:
   - `src/Gate.php`（filter）
 
@@ -436,6 +479,14 @@
 - التوقيت: بعد أن تحفظ إضافة Pages
 - نقطة الاستدعاء: تُستدعى من إضافة Pages؛ المصدر في مستودعها الخاص
 
+### permissions.changed
+
+- النوع: run
+- المعاملات: event, context
+- التوقيت: بعد حفظ تغييرات قواعد الصلاحيات / تطبيق الأدوار / المجموعات المخصصة / عضويات المستخدمين في قاعدة البيانات؛ `event` هو `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`، و`context` يحمل group وability وallowed وlabel وuser_id وactor_id والحقول المقابلة؛ ويمكن للإضافة بناءً على ذلك مسح الذاكرة المؤقتة أو المزامنة مع الأنظمة الخارجية
+- نقطة الاستدعاء:
+  - `src/Permissions.php`（run، 8 مواضع）
+
 ### plugin.disabled
 
 - النوع: run
@@ -508,11 +559,27 @@
 - نقطة الاستدعاء:
   - `src/Response.php`（filter）
 
+### response.json
+
+- النوع: filter
+- المعاملات: data, status, context
+- التوقيت: قبل أن ترمّز `Response::json()` المخرجات؛ كل واجهات JSON التي تمر عبر Response (بما فيها /api/app/* وواجهات لوحة الإدارة واستجابات الرفع والكابتشا) تمر من هنا. `context` هو method / path / ajax؛ وإرجاع قيمة غير null يستبدل بيانات الاستجابة، ولا يتغير رمز الحالة هنا
+- نقطة الاستدعاء:
+  - `src/Response.php`（filter）
+
 ### response.minify
 
 - النوع: filter
 - المعاملات: enabled, layout
 - التوقيت: قبل إخراج HTML للصفحة؛ إرجاع false يتجاوز ضغط الفراغات والمسافات البادئة بين الوسوم، ولا تتأثر محتويات `pre` / `textarea` / `script` / `style`
+- نقطة الاستدعاء:
+  - `src/Response.php`（filter）
+
+### response.redirect
+
+- النوع: filter
+- المعاملات: url, status, context
+- التوقيت: قبل أن يرسل `Response::redirect()` ترويسة Location؛ `url` مرّت أصلًا عبر `Url::to()`، و`context` هو method / path / ajax. إرجاع نص غير فارغ يستبدل عنوان الوجهة النهائي
 - نقطة الاستدعاء:
   - `src/Response.php`（filter）
 
@@ -588,6 +655,14 @@
 - نقطة الاستدعاء:
   - `src/Schedule.php`（filter）
 
+### site.settings.get
+
+- النوع: filter
+- المعاملات: value, key, default
+- التوقيت: عندما يقرأ `Settings::get()` إعدادًا واحدًا للموقع؛ `value` قيمة قاعدة البيانات أو القيمة الافتراضية، و`key` اسم الإعداد، و`default` القيمة الافتراضية الممرّرة؛ إرجاع قيمة غير null يستبدل النتيجة
+- نقطة الاستدعاء:
+  - `src/Settings.php`（filter）
+
 ### sitemap.xml
 
 - النوع: filter
@@ -619,3 +694,31 @@
 - التوقيت: قبل أن ينزّل التحديث التلقائي الحزمة ويتحقق منها ويستبدل الملفات؛ إرجاع سلسلة غير فارغة يوقف هذا التحديث (حينها الإضافات ما زالت على الكود القديم، والملفات وقاعدة البيانات سليمة، والإيقاف آمن)
 - نقطة الاستدعاء:
   - `src/AutoUpdate.php`（filter）
+
+### upload.allowed_mimes
+
+- النوع: filter
+- المعاملات: mimes, kind, context
+- التوقيت: قبل أن يتحقق الرفع من MIME الحقيقي (الأفاتار kind=avatars، أيقونات التطبيقات / تسجيل الدخول kind=develops، مرفقات الاستعادة kind=recovery)؛ إرجاع مصفوفة أنواع MIME المسموحة، والمصفوفة الفارغة أو غير المصفوفة تُعامل كالافتراضي
+- نقطة الاستدعاء:
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### upload.max_bytes
+
+- النوع: filter
+- المعاملات: bytes, kind, context
+- التوقيت: قبل التحقق من حد حجم ملف الرفع؛ `bytes` هو الحد الافتراضي / المُعدّ (2MB للأفاتار والأيقونات، ومرفقات الاستعادة تقرأ `config/recovery.php`)، وإرجاع عدد صحيح موجب يستبدله؛ و0 أو غير الرقم يُعامل كالافتراضي
+- نقطة الاستدعاء:
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### view.data
+
+- النوع: filter
+- المعاملات: data, template, layout
+- التوقيت: قبل أن يعرض `Response::view()` القالب؛ `data` هو مصفوفة متغيرات القالب، يمكن الإضافة إليها أو الحذف منها أو التعديل عليها؛ وإذا لم تكن القيمة المُرجعة مصفوفة فيُعرض بالبيانات الأصلية
+- نقطة الاستدعاء:
+  - `src/Response.php`（filter）

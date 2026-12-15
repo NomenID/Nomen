@@ -20,8 +20,8 @@ Nó sẽ vứt bỏ toàn bộ HTML dở dang trong bộ đệm rồi mới rend
 {code}Response::error(){/code} hỗ trợ các mã: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Gọi trực tiếp từ plugin là được:
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}Vượt quyền luôn trả 404, đừng dùng 403{/b}: 403 đồng nghĩa với việc xác nhận "bản ghi này tồn tại", có thể bị lợi dụng để dò la.
@@ -44,7 +44,7 @@ Khi {code}.env{/code} có {code}APP_DEBUG=1{/code}, trang 500 sẽ hiển thị 
 {b}Đừng bao giờ bật trên môi trường production.{/b} Nó sẽ lộ đường dẫn file và cấu trúc nội bộ. Bật lên sẽ tiện cho việc gỡ lỗi ở máy local, nhưng trước khi bàn giao hãy kiểm tra một lượt:
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: Nhật ký

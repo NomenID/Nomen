@@ -59,7 +59,6 @@
 
 ```php
 if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
-    // このアカウントは強制修復中です。プラグイン自身の API を拒否するかどうか？
 }
 ```
 

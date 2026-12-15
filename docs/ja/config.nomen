@@ -80,7 +80,6 @@ DB_PORT=3306
 DB_NAME=nomen
 DB_USER=nomen
 DB_PASS=<パスワード>
-# SQLite を使う場合はこの行を有効にし、driver は sqlite にしてください
 # DB_PATH=database/nomen.sqlite
 
 REDIS_HOST=127.0.0.1
@@ -154,7 +153,6 @@ return [
 各ファイルのキーごとの詳しい説明は {link:config/index.nomen|設定リファレンス} にページがあります。ここでは変更方法だけ:
 
 ::code php
-// config/brand.php: デフォルト値の変更
 'name' => \Nomen\Src\Env::get('BRAND_NAME') ?: ($app['name'] ?? 'Nomen'),
 ::end
 
@@ -192,13 +190,10 @@ return [
 :: 設定が反映されたかの確認
 
 ::code bash
-# このサイトで実際に稼動しているバージョン
 curl -s https://your-site.example/api/version
 
-# 公式リリースソース（official プラグイン。公式サイトのみ）
 curl -s https://nomenid.org/official-api/releases/latest
 
-# バージョンページにはサイト名、スキン、言語が表示される
 curl -s https://your-site.example/special/version | grep -o '<title>[^<]*'
 ::end
 

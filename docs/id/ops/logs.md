@@ -47,13 +47,10 @@ grep '07:5[0-9]' <域名>.error.log | tail -20
 ## Apa yang terlihat di log akses
 
 ```bash
-# 今天 5xx 的请求
 awk '$9 >= 500' <域名>.log | tail -20
 
-# 请求最多的 IP
 awk '{print $1}' <域名>.log | sort | uniq -c | sort -rn | head
 
-# 最慢的请求（$request_time 是最后一列，格式看你的 log_format）
 awk '{print $NF, $7}' <域名>.log | sort -rn | head
 ```
 

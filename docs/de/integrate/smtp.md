@@ -84,7 +84,7 @@ Schneller Check per Kommandozeile (ohne Nomen):
 ```bash
 swaks --to you@example.com --from noreply@example.com \
       --server smtp.example.com:587 --auth LOGIN \
-      --auth-user "<用户名>" --auth-password "<密码>" --tls
+      --auth-user "<Benutzername>" --auth-password "<Passwort>" --tls
 ```
 
 ## Was man nicht tun sollte

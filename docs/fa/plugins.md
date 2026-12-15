@@ -3,7 +3,7 @@
 یک افزونه شامل پوشهٔ `plugins/<slug>/` به‌همراه یک فایل `plugin.json` است. نصب افزونه هیچ کدی از هسته را تغییر نمی‌دهد: پوشه در `plugins/` قرار می‌گیرد و نام آن در `enabled` درون `config/plugins.php` نوشته می‌شود.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## سه حالت

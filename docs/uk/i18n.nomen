@@ -51,8 +51,8 @@
 :: Додавання записів
 
 ::code bash
-php docs-internal/i18n/extract.php          # 生成/补齐
-php docs-internal/i18n/extract.php --check  # 验收
+php docs-internal/i18n/extract.php
+php docs-internal/i18n/extract.php --check
 ::end
 
 {code}--check{/code} вважається пройденим, лише коли все зелене. Він повідомляє:

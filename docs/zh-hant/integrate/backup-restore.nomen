@@ -94,7 +94,7 @@ sqlite3 database/nomen.sqlite ".backup /tmp/nomen-$(date +%Y%m%d).sqlite"
 1. 停掉站點（或維護模式）
 2. 還原檔案（先不動 config/installed.php，除非它也是從備份裡還原的）
 3. 還原資料庫
-4. 清快取（data/cache/ 或後台清）
+4. 清快取（data/cache/ 或後臺清）
 5. php bin/nomen upgrade        # 備份可能比程式碼舊，跑一遍遷移
 6. 啟動站點，驗首頁 / 登入 / 版本頁
 ::end

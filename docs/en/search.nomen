@@ -37,8 +37,8 @@ When an external engine cannot be reached, it{b}automatically falls back to {cod
 :: Building the index
 
 ::code bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ::end
 
 {code}db{/code} does not need an index. {code}--fresh{/code} has a window (clear first, then fill); how large sites achieve zero downtime is covered in

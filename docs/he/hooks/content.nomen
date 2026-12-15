@@ -13,6 +13,7 @@
 | `api.request` | filter | params | אחרי מיזוג הפרמטרים של `/nomen-api` (`$_GET` + `$_POST`) וסינון הסוגים, לפני בדיקת format / action; אפשר לשנות פרמטרים או לנתב לפי action |
 | `api.response` | filter | data | לפני קידוד התגובה הרגילה של `/nomen-api` ל-JSON; תגובות שגיאה (`api.error`) לא עוברות כאן |
 | `api.siteinfo` | filter | info, siprops, params | לאחר הרכבת ה-siteinfo של `/nomen-api` |
+| `app.shell.props` | filter | props, userId, page | לאחר שמעטפת ה-SPA של אזור היישומים מרכיבה את כל ה-props (viewer / brand / footerHtml / csrf / locales / page); משותף ל-`/api/app/*` ולטעינה הראשונה, ו-`page` הוא מערך page / data של העמוד הנוכחי. החזרת ערך שאינו null מחליפה את כל ה-props |
 | `asset.base_url` | filter | base, kind, config | כאשר `Assets::url()` קובע את הבסיס לסוג משאב; `base` הוא הקידומת שחושבה מ-`config/assets.php` ו-`asset.kinds` (מחרוזת ריקה = נתיב יחסי לאתר), `config` הוא מערך ההגדרות שנטען. החזירו non-null כדי לעקוף את הבסיס |
 | `asset.deleted` | run | kind, file, context | לאחר מחיקה ממשית של קובץ מקומי ישן; כרגע מופעל בעת החלפת אווטר, `context` מכיל user_id |
 | `asset.kinds` | filter | kinds | בעת קריאת טבלת סוגי המשאבים שהועלו; `kinds` ממפה סוג => קידומת ברירת מחדל של האתר (כברירת מחדל avatars / develops / recovery); תוספים יכולים להוסיף סוגים או לשנות את הקידומת שלהם |
@@ -33,7 +34,10 @@
 | `bot.resources` | filter | items, audience, user, meta | בעת הרכבת רשימת המשאבים של פלטפורמה בעמוד ההנפקה; החזרת מערך (אפילו ריק) מעבירה את השליטה לפלאגין; החזרת null מפעילה את ה-provider מהגדרות האתר |
 | `bot.scopes` | filter | audiences | לאחר הרכבת קטלוג ה-audience/scope של BotKey; הפלאגין יכול להוסיף scope של אתרי המערכת האקולוגית או לשנות label/risk |
 | `bot.verify` | filter | result, key, client | לאחר הרכבת תגובת האימות של BotKey באתר המשאבים, לפני החזרתה; הפלאגין יכול לשנות את ההכרעה (טווחי IP, רמת סיכון) |
+| `brand.data` | filter | data | לאחר ש-`Brand::all()` טוען לראשונה את `config/brand.php`; `data` הוא מערך הגדרות המותג המלא; החזרת מערך מחליפה אותו; מסונן פעם אחת ונשמר במטמון |
+| `error.page` | filter | html, code, message, id | לאחר שעמוד השגיאה העצמאי מייצר HTML ולפני הפלט (`ErrorPage::show()` / חריגות שלא נתפסו / שגיאות קטלניות); `id` קיים רק ב-5xx במצב לא-דיבאג. החזרת מחרוזת מחליפה את כל ה-HTML של העמוד |
 | `gate.check` | filter | allowed, ability, userId, context | לאחר שחושבה הכרעת הקבוצה על ידי `Gate::userCan()`; הפלאגין יכול לשנות את ההכרעה (לפי טווח IP, לפי מתג של האתר); החזרת ערך בוליאני עוקפת את התוצאה |
+| `gate.groups` | filter | groups, userId | לאחר ש-`Gate::userGroups()` קורא את הקבוצות ממסד הנתונים ולפני הכרעת ההרשאה; `groups` היא רשימת שמות קבוצות (לאנונימי יש רק `*`), ותוספים יכולים להוסיף או להסיר קבוצות לפי מקור חיצוני (מיפוי SSO ארגוני, זהות לפי טווח IP וכו'), החזרת מערך מחליפה; שמות קבוצה לא חוקיים מתעלמים מהם |
 | `http.headers` | filter | headers, kind | לפני פלט התגובה; `kind` הוא `view`/`json`/`redirect`. יש להחזיר מערך `名称 => 值`; אם הערך הוא מערך, נשלחות מספר כותרות באותו שם. רק להוסיף כותרות, לא לשנות קוד סטטוס |
 | `login.methods` | filter | methods | בעת הרכבת דרכי ההתחברות בעמוד ההתחברות; הפלאגין מחזיר ערכים לרישום דרכי התחברות משלו (id/label טקסט מוכן/url כניסה/logo אופציונלי/by שם התצוגה של הפלאגין); עמוד ההתחברות מציג אותן כאופציות נפרדות, וניתן להגדיר אחת כדרך ברירת מחדל |
 | `nomencode.cache.key` | filter | key, text, context | לפני ניתוח NomenCode; יש להחזיר מפתח מטמון מותאם אישית; כברירת מחדל הוא נוצר לפי טבלת ההנחיות וגיבוב הטקסט |
@@ -54,6 +58,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | לפני כתיבה למסד הנתונים על ידי פלאגין Pages; אפשר לשנות שדות |
 | `pages.content.deleted` | run | pageId, page, userId | לפני מחיקה על ידי פלאגין Pages |
 | `pages.content.saved` | run | pageId, data, isNew, userId | לאחר שמירה על ידי פלאגין Pages |
+| `permissions.changed` | run | event, context | לאחר שמירת שינויים בכללי הרשאות / החלת תפקידים / קבוצות מותאמות אישית / שיוך משתמשים; `event` הוא `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, ו-`context` נושא את השדות המתאימים group, ability, allowed, label, user_id, actor_id וכו'; תוספים יכולים על סמך זה לנקות מטמון או לסנכרן מערכות חיצוניות |
 | `plugin.disabled` | run | slug, manifest | לאחר השלמת השבתת הפלאגין, אחרי שנכתבה מחדש רשימת ה-enabled; הנתונים וההגדרות עדיין קיימים |
 | `plugin.enabled` | run | slug, manifest, firstTime | לאחר השלמת הפעלת הפלאגין, אחרי שנכתבה מחדש רשימת ה-enabled; `firstTime` מציין אם זו התקנה ראשונה |
 | `plugin.installed` | run | slug, manifest | לאחר הפעלה ראשונה של הפלאגין והרצת קריאת ה-install (`plugins enable`; לא בכל בקשה) |
@@ -63,7 +68,9 @@
 | `recovery.review.pre` | filter | screen, context | לפני ביצוע הפעולה בעת סקירת בקשת שחזור על ידי מנהל (אישור/דחייה/שליחה חוזרת של הקישור); `context` מכיל action (`approve`/`reject`/`resend`), request, user, admin_id, admin_username, note, ip, user_agent |
 | `recovery.submit.pre` | filter | screen, context | לפני כתיבת הערעור על שחזור למסד הנתונים ושליחת ההודעה; `context` מכיל user_id, username, account_email, contact_email, description, birth_match/gender_match, attachments, ip, user_agent. block מחזיר לעמוד הערעור ושומר את התוכן שמולא |
 | `response.html` | filter | html, layout | לאחר עיבוד פריסת העמוד, אחרי `Url::filterHtml`, לפני הפלט; מתאים לטיפולים ברמת עמוד שלם כמו הזרקת סקריפטי אנליטיקה או שינוי קישורים בכל האתר |
+| `response.json` | filter | data, status, context | לפני ש-`Response::json()` מקודד את הפלט; כל ממשקי ה-JSON שעוברים דרך Response (כולל /api/app/*, ממשקי ניהול, תגובות העלאה וקאפצ'ה) עוברים כאן. `context` הוא method / path / ajax; החזרת ערך שאינו null מחליפה את נתוני התגובה, וקוד הסטטוס אינו משתנה כאן |
 | `response.minify` | filter | enabled, layout | לפני פלט ה-HTML של העמוד; החזרת false מדלגת על דחיסת הרווחים וההזחות בין התגים; התוכן בתוך `pre`/`textarea`/`script`/`style` אינו מושפע |
+| `response.redirect` | filter | url, status, context | לפני ש-`Response::redirect()` שולח את כותרת Location; `url` כבר עבר דרך `Url::to()`, ו-`context` הוא method / path / ajax. החזרת מחרוזת לא ריקה מחליפה את כתובת ההפניה הסופית |
 | `robots.txt` | filter | body | לפני פלט `/robots.txt`; יש להחזיר את התוכן המלא |
 | `schedule.budget` | filter | budget | בתחילת `schedule run`; יש להחזיר את מספר השניות שפעימה זו רשאית לתפוס, מינימום 5 שניות |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | לאחר ש-`Schedule::soon()` כתב את המשימה לטבלת התור; `rowId` הוא מזהה שורת התור |
@@ -73,10 +80,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | לאחר ביצוע משימה רגילה או משימת תור; `status` הוא `ok`/`skipped`/`error` |
 | `schedule.task.before` | run | id, source, payload | לפני ביצוע משימה רגילה או משימת תור; `source` הוא `task`/`queue`; החזרת false מדלגת על משימה זו |
 | `schedule.tasks` | filter | tasks | בעת הרכבת רשימת המשימות המתוזמנות (`schedule run`, עמוד ההגדרות בלוח הניהול); יש להחזיר ערכים לרישום המשימות של הפלאגין; המזהה משתמש ב-`slug.name`, המרווח נכתב כ-`every` (שניות) או `daily_at` (HH:MM), ו-`run` הוא הקריאה (callback) |
+| `site.settings.get` | filter | value, key, default | כש-`Settings::get()` קורא הגדרת אתר אחת; `value` הוא ערך מסד הנתונים או ברירת המחדל, `key` הוא שם ההגדרה, ו-`default` הוא ברירת המחדל שהועברה; החזרת ערך שאינו null מחליפה את התוצאה |
 | `sitemap.xml` | filter | xml | לפני פלט `/sitemap.xml`; יש להחזיר את ה-XML המלא |
 | `sudo.commands` | filter | commands, actorId | בעת הרכבת טבלת הפקודות של מסוף ה-sudo (מסוף הניהול, `php bin/nomen sudo`); יש להחזיר «שם פקודה => ערך» כדי להוסיף פקודות משלו; ה-`run` של הערך הוא `(Commander $shell, array $args, array $flags)`, ו-`actorId` הוא החשבון הנוכחי |
 | `update.completed` | run | from, to, info | הבקשה הרגילה הראשונה של האתר לאחר עדכון אוטומטי מוצלח (הפלאגינים הופעלו עם הקוד החדש); לא מופעל בתוך תהליך העדכון; כל עדכון מופעל רק פעם אחת |
 | `update.preflight` | filter | reason, offer, current | לפני שהעדכון האוטומטי מוריד ובודק את החבילה ומחליף את הקבצים; החזרת מחרוזת לא ריקה עוצרת את העדכון (בשלב זה הפלאגינים עדיין על הקוד הישן, הקבצים ומסד הנתונים שלמים, והעצירה בטוחה) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | לפני שבדיקת ההעלאה מאמתת את ה-MIME האמיתי (אווטאר kind=avatars, אייקוני יישום / התחברות kind=develops, קבצים מצורפים לשחזור kind=recovery); יש להחזיר מערך של סוגי MIME מותרים; מערך ריק או ערך שאינו מערך מטופל כברירת מחדל |
+| `upload.max_bytes` | filter | bytes, kind, context | לפני בדיקת מגבלת גודל קובץ ההעלאה; `bytes` הוא המגבלה המוגדרת / ברירת המחדל (2MB לאווטאר ולאייקונים; קבצים מצורפים לשחזור קוראים את `config/recovery.php`), החזרת מספר שלם חיובי מחליפה אותה; 0 או ערך לא-מספרי מטופל כברירת מחדל |
+| `view.data` | filter | data, template, layout | לפני ש-`Response::view()` מרנדר את התבנית; `data` הוא מערך משתני התבנית וניתן להוסיף, להסיר או לשנות; אם הערך המוחזר אינו מערך, הרינדור נעשה עם הנתונים המקוריים |
 
 ## נקודות קריאה
 
@@ -111,6 +122,14 @@
 - מתי: לאחר הרכבת ה-siteinfo של `/nomen-api`
 - נקודות קריאה:
   - `src/Api/Core.php` (filter)
+
+### app.shell.props
+
+- סוג: filter
+- ארגומנטים: props, userId, page
+- מתי: לאחר שמעטפת ה-SPA של אזור היישומים מרכיבה את כל ה-props (viewer / brand / footerHtml / csrf / locales / page); משותף ל-`/api/app/*` ולטעינה הראשונה, ו-`page` הוא מערך page / data של העמוד הנוכחי. החזרת ערך שאינו null מחליפה את כל ה-props
+- נקודות קריאה:
+  - `src/AppData.php` (filter)
 
 ### asset.base_url
 
@@ -272,11 +291,35 @@
 - נקודות קריאה:
   - `controllers/BotApiController.php` (filter)
 
+### brand.data
+
+- סוג: filter
+- ארגומנטים: data
+- מתי: לאחר ש-`Brand::all()` טוען לראשונה את `config/brand.php`; `data` הוא מערך הגדרות המותג המלא; החזרת מערך מחליפה אותו; מסונן פעם אחת ונשמר במטמון
+- נקודות קריאה:
+  - `src/Brand.php` (filter)
+
+### error.page
+
+- סוג: filter
+- ארגומנטים: html, code, message, id
+- מתי: לאחר שעמוד השגיאה העצמאי מייצר HTML ולפני הפלט (`ErrorPage::show()` / חריגות שלא נתפסו / שגיאות קטלניות); `id` קיים רק ב-5xx במצב לא-דיבאג. החזרת מחרוזת מחליפה את כל ה-HTML של העמוד
+- נקודות קריאה:
+  - `src/ErrorPage.php` (filter)
+
 ### gate.check
 
 - סוג: filter
 - ארגומנטים: allowed, ability, userId, context
 - מתי: לאחר שחושבה הכרעת הקבוצה על ידי `Gate::userCan()`; הפלאגין יכול לשנות את ההכרעה (לפי טווח IP, לפי מתג של האתר); החזרת ערך בוליאני עוקפת את התוצאה
+- נקודות קריאה:
+  - `src/Gate.php` (filter)
+
+### gate.groups
+
+- סוג: filter
+- ארגומנטים: groups, userId
+- מתי: לאחר ש-`Gate::userGroups()` קורא את הקבוצות ממסד הנתונים ולפני הכרעת ההרשאה; `groups` היא רשימת שמות קבוצות (לאנונימי יש רק `*`), ותוספים יכולים להוסיף או להסיר קבוצות לפי מקור חיצוני (מיפוי SSO ארגוני, זהות לפי טווח IP וכו'), החזרת מערך מחליפה; שמות קבוצה לא חוקיים מתעלמים מהם
 - נקודות קריאה:
   - `src/Gate.php` (filter)
 
@@ -437,6 +480,14 @@
 - מתי: לאחר שמירה על ידי פלאגין Pages
 - נקודות קריאה: מופעל בצד של פלאגין Pages; קוד המקור נמצא במאגר שלו
 
+### permissions.changed
+
+- סוג: run
+- ארגומנטים: event, context
+- מתי: לאחר שמירת שינויים בכללי הרשאות / החלת תפקידים / קבוצות מותאמות אישית / שיוך משתמשים; `event` הוא `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, ו-`context` נושא את השדות המתאימים group, ability, allowed, label, user_id, actor_id וכו'; תוספים יכולים על סמך זה לנקות מטמון או לסנכרן מערכות חיצוניות
+- נקודות קריאה:
+  - `src/Permissions.php` (run, 8 נקודות)
+
 ### plugin.disabled
 
 - סוג: run
@@ -509,11 +560,27 @@
 - נקודות קריאה:
   - `src/Response.php` (filter)
 
+### response.json
+
+- סוג: filter
+- ארגומנטים: data, status, context
+- מתי: לפני ש-`Response::json()` מקודד את הפלט; כל ממשקי ה-JSON שעוברים דרך Response (כולל /api/app/*, ממשקי ניהול, תגובות העלאה וקאפצ'ה) עוברים כאן. `context` הוא method / path / ajax; החזרת ערך שאינו null מחליפה את נתוני התגובה, וקוד הסטטוס אינו משתנה כאן
+- נקודות קריאה:
+  - `src/Response.php` (filter)
+
 ### response.minify
 
 - סוג: filter
 - ארגומנטים: enabled, layout
 - מתי: לפני פלט ה-HTML של העמוד; החזרת false מדלגת על דחיסת הרווחים וההזחות בין התגים; התוכן בתוך `pre`/`textarea`/`script`/`style` אינו מושפע
+- נקודות קריאה:
+  - `src/Response.php` (filter)
+
+### response.redirect
+
+- סוג: filter
+- ארגומנטים: url, status, context
+- מתי: לפני ש-`Response::redirect()` שולח את כותרת Location; `url` כבר עבר דרך `Url::to()`, ו-`context` הוא method / path / ajax. החזרת מחרוזת לא ריקה מחליפה את כתובת ההפניה הסופית
 - נקודות קריאה:
   - `src/Response.php` (filter)
 
@@ -589,6 +656,14 @@
 - נקודות קריאה:
   - `src/Schedule.php` (filter)
 
+### site.settings.get
+
+- סוג: filter
+- ארגומנטים: value, key, default
+- מתי: כש-`Settings::get()` קורא הגדרת אתר אחת; `value` הוא ערך מסד הנתונים או ברירת המחדל, `key` הוא שם ההגדרה, ו-`default` הוא ברירת המחדל שהועברה; החזרת ערך שאינו null מחליפה את התוצאה
+- נקודות קריאה:
+  - `src/Settings.php` (filter)
+
 ### sitemap.xml
 
 - סוג: filter
@@ -620,3 +695,31 @@
 - מתי: לפני שהעדכון האוטומטי מוריד ובודק את החבילה ומחליף את הקבצים; החזרת מחרוזת לא ריקה עוצרת את העדכון (בשלב זה הפלאגינים עדיין על הקוד הישן, הקבצים ומסד הנתונים שלמים, והעצירה בטוחה)
 - נקודות קריאה:
   - `src/AutoUpdate.php` (filter)
+
+### upload.allowed_mimes
+
+- סוג: filter
+- ארגומנטים: mimes, kind, context
+- מתי: לפני שבדיקת ההעלאה מאמתת את ה-MIME האמיתי (אווטאר kind=avatars, אייקוני יישום / התחברות kind=develops, קבצים מצורפים לשחזור kind=recovery); יש להחזיר מערך של סוגי MIME מותרים; מערך ריק או ערך שאינו מערך מטופל כברירת מחדל
+- נקודות קריאה:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### upload.max_bytes
+
+- סוג: filter
+- ארגומנטים: bytes, kind, context
+- מתי: לפני בדיקת מגבלת גודל קובץ ההעלאה; `bytes` הוא המגבלה המוגדרת / ברירת המחדל (2MB לאווטאר ולאייקונים; קבצים מצורפים לשחזור קוראים את `config/recovery.php`), החזרת מספר שלם חיובי מחליפה אותה; 0 או ערך לא-מספרי מטופל כברירת מחדל
+- נקודות קריאה:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### view.data
+
+- סוג: filter
+- ארגומנטים: data, template, layout
+- מתי: לפני ש-`Response::view()` מרנדר את התבנית; `data` הוא מערך משתני התבנית וניתן להוסיף, להסיר או לשנות; אם הערך המוחזר אינו מערך, הרינדור נעשה עם הנתונים המקוריים
+- נקודות קריאה:
+  - `src/Response.php` (filter)

@@ -3,7 +3,7 @@
 Pemalam ialah direktori `plugins/<slug>/` ditambah satu fail `plugin.json`. Memasang pemalam tidak mengubah kod teras: direktori diletakkan dalam `plugins/`, dan nama ditulis ke dalam `enabled` dalam `config/plugins.php`.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## Tiga keadaan

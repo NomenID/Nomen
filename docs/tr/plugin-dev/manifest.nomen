@@ -113,7 +113,7 @@ Kayıt sırası: {code}autoload{/code} → {code}hooks{/code} → {code}provides
 
 ::* Adres {code}/special/<slug>{/code}'dir; slug buradaki anahtardır.
 ::* {code}title{/code} İngilizce kaynak cümle olarak yazılır ve render edilirken {code}t(){/code} işlevinden geçer.
-::* {code}access{/code} yalnızca {code}public{/code} ve {code}admin{/code} olur. {code}admin{/code} oturum açmış bir yönetici gerektirir; aksi halde oturum açma sayfasına 302 veya 403.
+::* {code}access{/code} {code}public{/code}, {code}auth{/code}, {code}admin{/code} veya {code}can:bookmarks.manage{/code} olabilir (herhangi biri için {code}can:a|b{/code} yazın). {code}admin{/code} oturum açmış ve yönetici olmayı; {code}can:{/code} oturum açmış ve o yeteneğe sahip olmayı gerektirir; aksi hâlde giriş sayfasına 302 veya 403.
 ::* {code}handler{/code} bir HTML dizesi döndürür; çekirdek bunu özel sayfanın kabuğuna koyar ({code}templates/special.php{/code}).
 
 Ayrıntılar: {link:pages-and-routes.nomen|Sayfalar ve rotalar}.
@@ -134,6 +134,7 @@ Ayrıntılar: {link:pages-and-routes.nomen|Sayfalar ve rotalar}.
 ::end
 
 ::* {code}menu{/code} dize ise menü metnidir; {code}false{/code} ise sayfa menüye girmez (yalnızca {code}/admin/<slug>{/code} adresinden doğrudan erişilebilir).
+::* {code}ability{/code}, sayfayı görüntülemek ve veri API'sini çağırmak için gereken yetenektir; yazılmazsa yalnızca {code}admin.access{/code} istenir. Menüler, sayfa API'si ve denetleyiciler buna göre engellenir.
 ::* {code}group{/code} kenar çubuğu grup adıdır; yazılmazsa sayfa çekirdek sayfalarının yanında düz durur.
 ::* {code}order{/code} küçüldükçe sayfa daha önde görünür.
 
@@ -156,7 +157,7 @@ Ayrıntılar: {link:admin-pages.nomen|Yönetim sayfaları}.
 Bağlantı noktası bir {b}genel giriş noktası bildirimidir{/b}, rota değildir. Görevi: yönetim panelindeki «Eklenti bağlama noktaları» sayfası eklentinin hangi adresi kapladığını listeler ve site sahibi yolu değiştirebilir; değişiklik {code}config/plugins/<slug>.json{/code} içine geri yazılır ve eklenti bunu {code}Plugins::config(){/code} ile yeniden okur.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 Gerçek rotalar yine {code}boot{/code} içinde {code}Plugins::route(){/code} ile kaydedilir ve yol {code}mountUrl(){/code}'dan alınır — sabit kodlamayın.
@@ -234,7 +235,9 @@ Bir eklenti, çekirdeğe dokunmadan kendi NomenCode sözdizimini kaydedebilir. K
 ::* Yetenek adları küçük harf, rakam ve nokta kullanır; çekirdek veya diğer eklentilerle çakışmaması için eklenti öneki ({code}bookmarks.{/code}) önerilir.
 ::* {code}label{/code} / {code}description{/code} sözlük anahtarlarıdır, render edilirken {code}t(){/code} işlevinden geçer.
 ::* {code}defaults{/code} yalnızca kimsenin kural koymadığı boşlukları doldurur: yönetim panelinde yazılan kurallar ve {code}config/permissions.php{/code} ikisi de onu ezer. Varsayılan değerleri değiştiren bir eklenti yükseltmesi, site sahibinin değişikliklerini sessizce geri almaz.
-::* Kontrol yine yalnızca yeteneklere bakar: rota middleware'i {code}['can:bookmarks.manage']{/code} alır veya kodda {code}Gate::can('bookmarks.manage'){/code} kullanılır.
+::* Değerlendirme yine yalnızca yetenekleri esas alır: rota ara yazılımına {code}['can:bookmarks.manage']{/code} yazın veya kodda {code}Gate::can('bookmarks.manage'){/code} kullanın. Herhangi bir yetenek için {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} ya da {code}can:a|b{/code} ara yazılımını kullanın.
+::* Sahiplik denetimi {code}boot{/code} içinde {code}Permissions::register('bookmarks.edit', [...], $checker){/code} çağrısıyla ya da doğrudan {code}Permissions::owns(){/code} ile kaydedilir.
+::* {code}gate.groups{/code} filtre kancası harici kaynaklara göre kullanıcıya grup ekleyebilir/çıkarabilir; {code}permissions.changed{/code} kural, rol, özel grup ve üyelik değişikliklerinden sonra tetiklenir; önbelleği temizlemek veya harici sistemlerle eşitlemek içindir. İkisi de yalnızca sunucu tarafındaki eklenti kodunda kullanılır.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Yapılandırma / ortam değişkenlerini okurken, 0 değerinin geçerli olduğu anahtarlarda (bir anahtarın üst sınırı gibi) {b}{code}?:{/code} ile geri dönüş yapmayın{/b} — PHP'de {code}"0"{/code} falsy'dır, bu yüzden kullanıcının ayarladığı 0 sessizce varsayılan değere döner ve hiçbir hata görünmez. Diziler için {code}??{/code} kullanın, ortam değişkenleri için açık boşluk kontrolü yapın:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

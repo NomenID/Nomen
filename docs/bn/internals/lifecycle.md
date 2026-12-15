@@ -40,7 +40,6 @@ POST / AJAX ব্লক করা হয় না — রিকভারির
 
 ```php
 if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
-    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
 }
 ```
 
@@ -49,10 +48,9 @@ if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
 ```php
 $router = new Router();
 
-Plugins::applyRoutes($router);   // 插件路由
-Admin::applyRoutes($router);     // 插件后台页的数据接口
+Plugins::applyRoutes($router);
+Admin::applyRoutes($router);
 $router->get('/plugin-assets/{slug}/{path:.*}', ...);
-// ... 核心路由
 ```
 
 প্লাগইন রুট আগে নিবন্ধিত হয়, কিন্তু কোরের পরে নিবন্ধন **একই নামের সঠিক পাথ** দিয়ে সেগুলো ঢেকে দেয়। তাই:

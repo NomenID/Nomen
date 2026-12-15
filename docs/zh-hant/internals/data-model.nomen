@@ -6,15 +6,15 @@
 :: 帳號
 
 ::code
-users ─┬─ user_emails            一个账号多个邮箱，主邮箱标在这里
-       ├─ user_devices           登录过的设备（IP / UA / 是否信任）
-       ├─ user_biometrics        WebAuthn 凭据（公钥在库，私钥在用户设备）
-       ├─ user_totp_secrets      两步验证密钥
-       ├─ user_recovery_codes    一次性恢复码
-       ├─ user_temp_keys         临时密钥
-       ├─ user_groups            权限组归属（组定义在 config/permissions.php）
-       ├─ pending_registrations  没点激活链接的注册（临时数据）
-       └─ user_identities ─────── identity_providers   第三方身份绑定
+users ─┬─ user_emails            一個賬號多個郵箱，主郵箱標在這裏
+       ├─ user_devices           登錄過的設備（IP / UA / 是否信任）
+       ├─ user_biometrics        WebAuthn 憑據（公鑰在庫，私鑰在用戶設備）
+       ├─ user_totp_secrets      兩步驗證密鑰
+       ├─ user_recovery_codes    一次性恢復碼
+       ├─ user_temp_keys         臨時密鑰
+       ├─ user_groups            權限組歸屬（組定義在 config/permissions.php）
+       ├─ pending_registrations  沒點激活鏈接的註冊（臨時數據）
+       └─ user_identities ─────── identity_providers   第三方身份綁定
 ::end
 
 權限還有一張 {code}group_rules{/code}：後台「權限」頁寫下的覆蓋授權（組 × 能力 = 允許 / 拒絕），按組名和 {code}user_groups{/code} 關聯，
@@ -30,9 +30,9 @@ users ─┬─ user_emails            一个账号多个邮箱，主邮箱标�
 :: 第三方身分與 sub
 
 ::code
-identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定义）
-user_identities       谁绑了哪个提供方的哪个外部 ID
-user_app_subjects     某个账号在某个 OAuth 应用里的 sub
+identity_providers    提供方配置（GitHub / Google / Microsoft / CaelLabID / 自定義）
+user_identities       誰綁了哪個提供方的哪個外部 ID
+user_app_subjects     某個賬號在某個 OAuth 應用裏的 sub
 ::end
 
 {code}user_app_subjects{/code} 是 OIDC 的關鍵：{b}{code}sub{/code} 按應用生成{/b}，同一個使用者在不同應用拿到的 sub 不同，應用之間
@@ -43,12 +43,12 @@ user_app_subjects     某个账号在某个 OAuth 应用里的 sub
 :: 開放平台
 
 ::code
-developers             开发者档案（一个开发者可以有多个应用）
-oauth_clients          应用：client_id / secret 哈希 / 回调白名单 / scopes
-user_authorizations    用户对应用的历史授权（判「已授权就不用再确认」）
-oauth_authorization_codes   一次性授权码（10 分钟）
-oauth_access_tokens         访问令牌（只存哈希，默认 1 小时）
-oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次旧的失效）
+developers             開發者檔案（一個開發者可以有多個應用）
+oauth_clients          應用：client_id / secret 哈希 / 回調白名單 / scopes
+user_authorizations    用戶對應用的歷史授權（判「已授權就不用再確認」）
+oauth_authorization_codes   一次性授權碼（10 分鐘）
+oauth_access_tokens         訪問令牌（只存哈希，默認 1 小時）
+oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次舊的失效）
 ::end
 
 令牌資料表裡{b}沒有明文{/b}。明文只在簽發那一次回傳給應用，之後弄丟就只能重新授權。
@@ -56,9 +56,9 @@ oauth_refresh_tokens        刷新令牌（只存哈希，180 天，刷新一次
 :: 家庭與復原
 
 ::code
-family_groups                  家庭组
-family_members                 成员与监护关系（谁是谁的监护人、邀请状态、解除时间）
-account_recovery_requests      找回账号的申诉工单
+family_groups                  家庭組
+family_members                 成員與監護關係（誰是誰的監護人、邀請狀態、解除時間）
+account_recovery_requests      找回賬號的申訴工單
 ::end
 
 {code}account_recovery_requests{/code} 裡有一次性的復原令牌（雜湊值）和證明材料路徑。工單審核通過後會發出一條
@@ -67,13 +67,13 @@ account_recovery_requests      找回账号的申诉工单
 :: 站台運行
 
 ::code
-site_settings                 后台「设置」里改的东西（键值对，覆盖 config/ 默认值）
-app_meta                      已安装版本、升级状态
-activity_logs                 登录与后台操作日志
-notifications                 站内通知
-user_notification_settings    通知分类开关（没有记录表示走默认）
-cache_items                   数据库缓存驱动的存储
-plugin_migrations             插件迁移执行记录
+site_settings                 後臺「設置」裏改的東西（鍵值對，覆蓋 config/ 默認值）
+app_meta                      已安裝版本、升級狀態
+activity_logs                 登錄與後臺操作日誌
+notifications                 站內通知
+user_notification_settings    通知分類開關（沒有記錄表示走默認）
+cache_items                   數據庫緩存驅動的存儲
+plugin_migrations             插件遷移執行記錄
 ::end
 
 {code}cache_items{/code} 和 {code}plugin_migrations{/code} 是{b}可以丟的{/b}：清快取不影響業務，遷移記錄丟了下一次

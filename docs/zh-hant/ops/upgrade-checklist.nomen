@@ -21,9 +21,9 @@
 ::: 首選：讓程式自己裝（推薦）
 
 ::code bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+# 傳包到服務器任意位置，然後：
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆蓋什麼、跳過什麼、刪什麼
+php bin/nomen deploy /tmp/nomen-<版本>.zip             # 確認後執行
 ::end
 
 它和自動更新走同一套 {code}UpdatePackage{/code}：同一份「哪些檔案不能碰」的規則、同一個預演、同一個備份和還原。
@@ -66,19 +66,19 @@ chown -R www:www .
 :: 四、部署後
 
 ::code bash
-# 迁移
+# 遷移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
 # 版本
 curl -s https://example.com/api/version
 
-# 页面
+# 頁面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
+# 錯誤日誌
 tail -30 /www/wwwlogs/example.com.error.log
 ::end
 
@@ -100,11 +100,11 @@ tail -30 /www/wwwlogs/example.com.error.log
 動手前就要想好：
 
 ::code bash
-# 文件回滚
+# 文件回滾
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+# 庫回滾
+mysql <庫> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
 ::end
 
 ::* {b}遷移不一定能回滾{/b}（加欄位能忍，刪欄位不行）。所以破壞性遷移要單獨一個版本，先發一輪「只加不刪」。

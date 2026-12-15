@@ -20,7 +20,7 @@ Benötigt Core **≥ 1.10.2** (`oauth.authorize.quick` gibt es seit 1.3.2; `oaut
 
 1. Hängt `oauth.authorize.quick` an: prüft, ob die Anfrage von einer Erstanbieter-App stammt und der Nutzer die Schnellanmeldung nicht deaktiviert hat.
 1. Wenn ja, wird eine Marker-Zeichenkette zurückgegeben und der Core überspringt die Einzelabfrage der Berechtigungen:
-  - Die App **wurde bereits autorisiert**: der Code wird direkt ausgegeben, der Callback trägt `spicallogin=<标记>`;
+  - Die App **wurde bereits autorisiert**: der Code wird direkt ausgegeben, der Callback trägt `spicallogin=<Kennzeichen>`;
   - **Noch nicht autorisiert**: eine Zwischenseite wird angezeigt (Check-Animation + automatisches Absenden), der Nutzer kommt direkt zurück, und der Callback **trägt nicht** `spicallogin`.
 1. Hängt `oauth.authorize.quick.settings` an: teilt der Zwischenseite mit, dass der Einstieg «Schnellanmeldung deaktivieren» unter `/special/quick-login` liegt.
 1. Bietet dem Nutzer unter `/special/quick-login` eine Umschaltseite.

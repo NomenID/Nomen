@@ -3,7 +3,7 @@
 الإضافة هي مجلد `plugins/<slug>/` مع ملف `plugin.json`. لا يغيّر تثبيت إضافة أي كود من النواة: يوضع المجلد في `plugins/`، ويُكتب الاسم في `enabled` داخل `config/plugins.php`.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## ثلاث حالات

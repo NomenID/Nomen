@@ -42,7 +42,7 @@ final class Status
 ```
 
 - Η συνάρτηση χειρισμού επιστρέφει μια **συμβολοσειρά HTML**· ο πυρήνας τη βάζει μέσα στο περίβλημα `templates/special.php` (τον τίτλο και το breadcrumb τα αναλαμβάνει το περίβλημα).
-- Το `access` είναι `public`, `auth` ή `admin`. Με `auth`, αν δεν έχει γίνει σύνδεση, γίνεται ανακατεύθυνση 302 στη σελίδα σύνδεσης με τη διεύθυνση επιστροφής· με `admin` αποκλείονται επίσης οι μη διαχειριστές.
+- Το `access` είναι `public`, `auth`, `admin` ή `can:bookmarks.manage` (για πολλά γράφετε `can:a|b`). Το `auth` κάνει 302 στη σελίδα σύνδεσης με διεύθυνση επιστροφής όταν δεν έχετε συνδεθεί· το `admin` αποκλείει και τους μη διαχειριστές· το `can:` απαιτεί σύνδεση και την αντίστοιχη δυνατότητα.
 - Το `styles` είναι μια λίστα διευθύνσεων επιπλέον φύλλων στυλ, που εμφανίζονται στο \<head\> της σελίδας· τα αρχεία στυλ τα εξυπηρετείς εσύ μέσω μιας διαδρομής ή ενός σημείου προσάρτησης.
 - Το `title` γράφεται ως πρωτότυπη αγγλική φράση και περνά από το `t()` κατά την απόδοση.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ final class Controller
 Δύο τρόποι γραφής:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### Middleware
 
-Η τρίτη παράμετρος είναι ένας πίνακας middleware· υπάρχουν δύο:
+Η τρίτη παράμετρος είναι πίνακας middleware:
 
 | Όνομα | Αποτέλεσμα |
 | --- | --- |
 | `auth` | Χωρίς σύνδεση: 302 στο `/login`, με διεύθυνση επιστροφής |
 | `admin` | Πάνω από το `auth` απαιτεί και διαχειριστή, αλλιώς 403 |
+| `can:<δυνατότητα>` | Απαιτεί ο τρέχων χρήστης να έχει αυτή τη δυνατότητα, αλλιώς 403· για πολλά γράφετε `can:a\|b` και αρκεί οποιοδήποτε |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 Στους χειρισμούς POST πρέπει να επαληθεύεις μόνος σου το CSRF (`Csrf::verify()`)· το επίπεδο δρομολόγησης δεν το κάνει.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

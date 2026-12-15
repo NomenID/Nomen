@@ -5,12 +5,16 @@
 | ฮุก | ประเภท | จุดเรียกใช้ |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | 1 จุด |
+| [auth.login.accounts](auth.md) | filter | 1 จุด |
+| [auth.login.addresses](auth.md) | filter | 1 จุด |
+| [auth.login.candidates](auth.md) | filter | 1 จุด |
 | [auth.login.failed](auth.md) | run | 1 จุด |
 | [auth.login.pre](auth.md) | filter | 1 จุด |
 | [auth.notice](auth.md) | filter | 2 จุด |
 | [auth.page](auth.md) | run | 3 จุด |
 | [auth.register.pre](auth.md) | filter | 1 จุด |
 | [user.avatar.changed](auth.md) | run | 1 จุด |
+| [user.delete.pre](auth.md) | filter | 2 จุด |
 | [user.deleted](auth.md) | run | 2 จุด |
 | [user.email.changed](auth.md) | run | 1 จุด |
 | [user.login.succeeded](auth.md) | run | 1 จุด |
@@ -73,6 +77,7 @@
 | [api.request](content.md) | filter | 1 จุด |
 | [api.response](content.md) | filter | 1 จุด |
 | [api.siteinfo](content.md) | filter | 1 จุด |
+| [app.shell.props](content.md) | filter | 1 จุด |
 | [asset.base_url](content.md) | filter | 1 จุด |
 | [asset.deleted](content.md) | run | 1 จุด |
 | [asset.kinds](content.md) | filter | 1 จุด |
@@ -93,7 +98,10 @@
 | [bot.resources](content.md) | filter | 1 จุด |
 | [bot.scopes](content.md) | filter | 1 จุด |
 | [bot.verify](content.md) | filter | 1 จุด |
+| [brand.data](content.md) | filter | 1 จุด |
+| [error.page](content.md) | filter | 1 จุด |
 | [gate.check](content.md) | filter | 1 จุด |
+| [gate.groups](content.md) | filter | 1 จุด |
 | [http.headers](content.md) | filter | 1 จุด |
 | [login.methods](content.md) | filter | 1 จุด |
 | [nomencode.cache.key](content.md) | filter | 1 จุด |
@@ -114,6 +122,7 @@
 | [pages.content.before_save](content.md) | filter | ฝั่งส่วนขยาย |
 | [pages.content.deleted](content.md) | run | ฝั่งส่วนขยาย |
 | [pages.content.saved](content.md) | run | ฝั่งส่วนขยาย |
+| [permissions.changed](content.md) | run | 8 จุด |
 | [plugin.disabled](content.md) | run | 1 จุด |
 | [plugin.enabled](content.md) | run | 1 จุด |
 | [plugin.installed](content.md) | run | 1 จุด |
@@ -123,20 +132,29 @@
 | [recovery.review.pre](content.md) | filter | 1 จุด |
 | [recovery.submit.pre](content.md) | filter | 1 จุด |
 | [response.html](content.md) | filter | 1 จุด |
+| [response.json](content.md) | filter | 1 จุด |
 | [response.minify](content.md) | filter | 1 จุด |
+| [response.redirect](content.md) | filter | 1 จุด |
 | [robots.txt](content.md) | filter | 1 จุด |
 | [schedule.budget](content.md) | filter | 1 จุด |
+| [email.recipients](notify.md) | filter | 1 จุด |
 | [schedule.enqueued](content.md) | run | 1 จุด |
 | [schedule.handlers](content.md) | filter | 1 จุด |
+| [email.template.data](notify.md) | filter | 1 จุด |
 | [schedule.run.after](content.md) | run | 1 จุด |
+| [notification.recipient](notify.md) | filter | 1 จุด |
 | [schedule.run.before](content.md) | run | 1 จุด |
 | [schedule.task.after](content.md) | run | 2 จุด |
 | [schedule.task.before](content.md) | run | 2 จุด |
 | [schedule.tasks](content.md) | filter | 1 จุด |
+| [site.settings.get](content.md) | filter | 1 จุด |
 | [sitemap.xml](content.md) | filter | 1 จุด |
 | [sudo.commands](content.md) | filter | 1 จุด |
 | [update.completed](content.md) | run | 1 จุด |
 | [update.preflight](content.md) | filter | 1 จุด |
+| [upload.allowed_mimes](content.md) | filter | 3 จุด |
+| [upload.max_bytes](content.md) | filter | 3 จุด |
+| [view.data](content.md) | filter | 1 จุด |
 | [email.sending](notify.md) | filter | 1 จุด |
 | [email.sent](notify.md) | run | 1 จุด |
 | [notification.created](notify.md) | run | 1 จุด |

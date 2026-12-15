@@ -10,12 +10,16 @@
 | Hook | Type | Args | When |
 |---|---|---|---|
 | `auth.human_check` | filter | check, context | human verification when the sign-in / registration pages render and submit; `check` is `required` (whether a CAPTCHA is needed) / `verified` (whether it has already been passed), `context` has page (login / register), stage (render / verify), identifier, ip, user_agent. Plugins can replace the core arithmetic CAPTCHA with schemes such as PoW: when `verified=true` the CAPTCHA is no longer required, and when `required=false` even the input field is not shown |
+| `auth.login.accounts` | filter | accounts, identifier | After login resolves the candidate accounts and before password / verification code / temporary key checks; `accounts` carries only public fields (id / username / display_name / email / avatar / status / role / email verification and 2FA state / locale / skin / as_primary, deliberately without password_hash). Plugins can remove or reorder candidates by id; unknown and duplicate ids are ignored, and the core backfills from the original rows |
+| `auth.login.addresses` | filter | options, userId, context | When username login needs the user to choose a delivery address from several bound emails; `options` has only id / masked address / is_primary, and `context` has is_ajax. Return an array to replace the candidate list |
+| `auth.login.candidates` | filter | options, accounts, context | When an email matches several accounts and the “choose an account” candidates are rendered; `options` is the id / username / display_name / avatar / as_primary sent to the frontend, `accounts` is the raw candidates (without hashes), and `context` has identifier / is_ajax. Return an array to replace the candidate list |
 | `auth.login.failed` | run | message, userId, context | the unified sign-in failure exit (after the activity log entry is written); `context` carries method, identifier, ip, is_ajax, and decision as well when a risk screening rejects the attempt |
 | `auth.login.pre` | filter | screen, context | credential-based sign-in entry points before credentials are verified / the session is established (password, email code, third-party sign-in). `screen` is `decision` (`allow` / `block` / `challenge` / `degraded`) / `message` / `payload`, `context` has method, identifier, accounts (only id / username / email), ip, user_agent, is_ajax. `challenge` makes the next attempt require an image CAPTCHA; plugins never see the password and cannot pass the user through without verification |
 | `auth.notice` | filter | html | below the header of the sign-in / registration page; the return value is output as-is, and applies to both the PHP and Vue rendering paths |
 | `auth.page` | run | page, context | before the sign-in / registration / temp-key page renders; `page` is `login` / `register` / `fast-pass`, plugins can set device cookies or preset challenge state at this step |
 | `auth.register.pre` | filter | screen, context | before the core registration page and third-party account creation write to the database; `screen` has the same shape as `auth.login.pre`, `context` has username, email, ip, user_agent, data |
 | `user.avatar.changed` | run | userId, oldAvatar, newAvatar | after the avatar is changed and written to the database; neither file name carries the `/assets/avatars/` prefix |
+| `user.delete.pre` | filter | screen, context | Before account deletion writes the activity log and deletes data (admin deletion, sudo `user delete`, and self-service deletion of unactivated accounts all go through here); `screen` has the same shape as the password / recovery security hook (allow / block / degraded; on block, message is the failure reason), and `context` has user_id, username, email, actor_id, actor_username, source (admin / self). block aborts the deletion |
 | `user.deleted` | run | userId, username, email | before an unverified account is deleted from the database; receives the snapshot taken before deletion |
 | `user.email.changed` | run | userId, oldEmail, newEmail | after the primary email switch succeeds |
 | `user.login.succeeded` | run | userId, username | after the session is established |
@@ -32,6 +36,30 @@
 - Type: filter
 - Args: check, context
 - When: human verification when the sign-in / registration pages render and submit; `check` is `required` (whether a CAPTCHA is needed) / `verified` (whether it has already been passed), `context` has page (login / register), stage (render / verify), identifier, ip, user_agent. Plugins can replace the core arithmetic CAPTCHA with schemes such as PoW: when `verified=true` the CAPTCHA is no longer required, and when `required=false` even the input field is not shown
+- Call sites:
+  - `controllers/AuthController.php` (filter)
+
+### auth.login.accounts
+
+- Type: filter
+- Args: accounts, identifier
+- When: After login resolves the candidate accounts and before password / verification code / temporary key checks; `accounts` carries only public fields (id / username / display_name / email / avatar / status / role / email verification and 2FA state / locale / skin / as_primary, deliberately without password_hash). Plugins can remove or reorder candidates by id; unknown and duplicate ids are ignored, and the core backfills from the original rows
+- Call sites:
+  - `controllers/AuthController.php` (filter)
+
+### auth.login.addresses
+
+- Type: filter
+- Args: options, userId, context
+- When: When username login needs the user to choose a delivery address from several bound emails; `options` has only id / masked address / is_primary, and `context` has is_ajax. Return an array to replace the candidate list
+- Call sites:
+  - `controllers/AuthController.php` (filter)
+
+### auth.login.candidates
+
+- Type: filter
+- Args: options, accounts, context
+- When: When an email matches several accounts and the “choose an account” candidates are rendered; `options` is the id / username / display_name / avatar / as_primary sent to the frontend, `accounts` is the raw candidates (without hashes), and `context` has identifier / is_ajax. Return an array to replace the candidate list
 - Call sites:
   - `controllers/AuthController.php` (filter)
 
@@ -83,6 +111,15 @@
 - When: after the avatar is changed and written to the database; neither file name carries the `/assets/avatars/` prefix
 - Call sites:
   - `controllers/DashboardController.php` (run)
+
+### user.delete.pre
+
+- Type: filter
+- Args: screen, context
+- When: Before account deletion writes the activity log and deletes data (admin deletion, sudo `user delete`, and self-service deletion of unactivated accounts all go through here); `screen` has the same shape as the password / recovery security hook (allow / block / degraded; on block, message is the failure reason), and `context` has user_id, username, email, actor_id, actor_username, source (admin / self). block aborts the deletion
+- Call sites:
+  - `src/UserDeletion.php` (filter)
+  - `controllers/ActivationController.php` (filter)
 
 ### user.deleted
 

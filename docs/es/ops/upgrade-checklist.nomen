@@ -21,9 +21,8 @@ El código está listo, el paquete está construido — lo que realmente puede s
 ::: Preferido: dejar que el programa lo instale (recomendado)
 
 ::code bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ::end
 
 Usa la misma {code}UpdatePackage{/code} que la actualización automática: las mismas reglas sobre qué archivos no se pueden tocar, la misma simulación, la misma copia de seguridad y el mismo rollback. La lista «omitidos» que imprime {code}--dry-run{/code} es exactamente lo que pertenece al sitio ({code}config/{/code}, {code}vendor/{/code}, directorios de subida…) — no se toca ni un byte. Este camino {b}no requiere que memorice una lista de exclusiones{/b}.
@@ -63,19 +62,15 @@ chown -R www:www .
 :: 4. Después del despliegue
 
 ::code bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ::end
 
@@ -97,11 +92,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 Pensarlo bien antes de actuar:
 
 ::code bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ::end
 
 ::* {b}Las migraciones no siempre se pueden revertir{/b} (añadir una columna se aguanta, borrarla no). Por eso las migraciones destructivas van en una versión aparte — primero una tanda de «solo añadir, nada de borrar».

@@ -35,8 +35,8 @@ Saat mesin eksternal tidak dapat dihubungi, **otomatis kembali ke `db`**, hanya 
 ## Membangun indeks
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` tidak perlu membangun indeks. `--fresh` punya jendela (bersihkan dulu, lalu isi); bagaimana situs besar mencapai nol gangguan, lihat [Backend pencarian](integrate/search-backends.nomen).

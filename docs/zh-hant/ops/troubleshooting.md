@@ -7,11 +7,11 @@
 先分清楚是**網路層**還是**應用層**。
 
 ```bash
-# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
+# 1. TCP 通不通（HTTP 端口和 SSH 端口各試一個）
 nc -zv example.com 443
 nc -zv example.com 22
 
-# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
+# 2. HTTP 有沒有響應（用 GET，不要用 HEAD）
 curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
 ```
 
@@ -132,10 +132,10 @@ chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
 ## 突然變很慢
 
 ```bash
-uptime                 # 负载
-free -m                # 内存
+uptime                 # 負載
+free -m                # 內存
 cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
-ps --sort=-rss | head   # 谁在吃内存
+ps --sort=-rss | head   # 誰在喫內存
 ```
 
 | 指標 | 正常 | 緊張 |

@@ -23,8 +23,8 @@ Ausgeführt wird in **lexikografischer Reihenfolge des Dateinamens**, daher muss
 Ausführen:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate            # alle aktivierten Plugins
+php bin/nomen plugins migrate example    # nur dieses eine
 ```
 
 Bereits ausgeführte Dateien werden in der Tabelle `plugin_migrations` festgehalten (Primärschlüssel `plugin` + `filename`). **Ändere keine** bereits veröffentlichten Migrationsdateien – sie laufen nicht erneut, und eine Änderung hat für Websites, die sie bereits ausgeführt haben, keinerlei Wirkung; sie macht nur die Tabellenstruktur neuer Websites anders als die der alten. Für Änderungen füge eine neue hinzu.
@@ -72,7 +72,7 @@ Plugins können CLI-Befehle registrieren, um Daten nachzutragen, Indizes neu auf
 ```php
 public static function boot(): void
 {
-    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+    Plugins::command('example:prune', [Commands::class, 'prune'], 'Lesezeichen älter als drei Tage löschen');
 }
 ```
 
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();       // Eine Ganzzahl zurückgeben lässt „Fertig (N)“ ausgeben
     }
 }
 ```
@@ -99,7 +99,7 @@ Rückgabewert-Konvention:
 | `null` | Es wird nichts ausgegeben |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list              # Plugins und Befehle zusammen auflisten
 php bin/nomen plugins example:prune
 ```
 
@@ -121,7 +121,7 @@ Befehlsnamen folgen der Konvention `<slug>:<aktion>`. Die Argumentbehandlung lie
 Sichere die Datenbank vor der Migration – das ist gesunder Menschenverstand, gehört aber trotzdem ins README des Plugins:
 
 ```bash
-mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+mysqldump --single-transaction -u<Benutzer> -p <Datenbankname> > /tmp/nomen-$(date +%Y%m%d).sql
 ```
 
 **Lege Sicherungen nicht ins Web-Root**; `.sql`-Dateien können direkt heruntergeladen werden.

@@ -24,7 +24,7 @@ git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
 Then add it to `enabled` and run:
 
 ```bash
-php bin/nomen plugins list      # 确认是「启用」不是「启用但加载失败」
+php bin/nomen plugins list
 ```
 
 ## Three general troubleshooting steps

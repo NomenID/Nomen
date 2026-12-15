@@ -3,7 +3,7 @@
 Wtyczka to katalog `plugins/<slug>/` plus plik `plugin.json`. Instalacja wtyczki nie zmienia kodu rdzenia: katalog trafia do `plugins/`, a nazwa jest wpisywana do `enabled` w `config/plugins.php`.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## Trzy stany

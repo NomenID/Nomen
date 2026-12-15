@@ -51,8 +51,8 @@
 :: Προσθήκη νέας καταχώρησης
 
 ::code bash
-php docs-internal/i18n/extract.php          # 生成/补齐
-php docs-internal/i18n/extract.php --check  # 验收
+php docs-internal/i18n/extract.php
+php docs-internal/i18n/extract.php --check
 ::end
 
 Μόνο όταν το {code}--check{/code} είναι εντελώς πράσινο τελειώνει η δουλειά. Εκεί αναφέρονται:

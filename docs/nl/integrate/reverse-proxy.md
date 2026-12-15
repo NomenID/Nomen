@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 Sessies, rate limiting en login-bescherming worden allemaal op basis van het IP berekend. Als er een CDN voor staat, ziet PHP alleen CDN-IP's, dus deelt de hele site één rate-limitbucket.
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Cloudflare cached standaard responses waarvan de extensie op een statische asset
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS` is geen fout; het betekent dat er deze keer niet via de cache is gegaan maar direct naar de origin; `DYNAMIC` betekent dynamische inhoud, niet gecached.

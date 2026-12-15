@@ -3,7 +3,7 @@
 प्लगइन एक `plugins/<slug>/` डायरेक्टरी और एक `plugin.json` फ़ाइल होती है। प्लगइन इंस्टॉल करने से कोर कोड नहीं बदलता: डायरेक्टरी `plugins/` में रखी जाती है, और नाम `config/plugins.php` के `enabled` में लिखा जाता है।
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## तीन स्थितियाँ

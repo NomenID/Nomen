@@ -12,6 +12,7 @@
 | `api.request` | filter | params | Selepas parameter `/nomen-api` (`$_GET` + `$_POST`) digabung dan ditapis mengikut jenis, sebelum pengesahan format / action; parameter boleh diubah atau dihalakan mengikut action |
 | `api.response` | filter | data | Sebelum respons normal `/nomen-api` dikodkan sebagai JSON; respons ralat (`api.error`) tidak melalui sini |
 | `api.siteinfo` | filter | info, siprops, params | Selepas siteinfo `/nomen-api` selesai dipasang |
+| `app.shell.props` | filter | props, userId, page | Selepas cangkerang SPA kawasan aplikasi menyusun props lengkap (viewer / brand / footerHtml / csrf / locales / page); `/api/app/*` dan paparan pertama berkongsi yang sama, `page` ialah tatasusunan page / data halaman semasa. Memulangkan bukan null menggantikan keseluruhan props |
 | `asset.base_url` | filter | base, kind, config | apabila `Assets::url()` menentukan asas bagi sesuatu jenis aset; `base` ialah awalan yang dikira daripada `config/assets.php` dan `asset.kinds` (rentetan kosong = laluan relatif laman), `config` ialah tatasusunan konfigurasi yang dimuatkan. Kembalikan non-null untuk menimpa asas |
 | `asset.deleted` | run | kind, file, context | selepas fail lama tempatan benar-benar dipadam; buat masa ini dicetuskan semasa menukar avatar, `context` mengandungi user_id |
 | `asset.kinds` | filter | kinds | semasa membaca jadual jenis aset muat naik; `kinds` memetakan jenis => awalan lalai laman (lalai avatars / develops / recovery); pemalam boleh menambah jenis atau menukar awalan |
@@ -32,7 +33,10 @@
 | `bot.resources` | filter | items, audience, user, meta | Apabila halaman pengeluaran memasang senarai sumber sesuatu platform; memulangkan tatasusunan (boleh kosong) bermakna pemalam mengambil alih, hanya null akan menggunakan provider konfigurasi laman |
 | `bot.scopes` | filter | audiences | Selepas direktori audience / scope BotKey selesai dipasang; pemalam boleh menambah scope laman ekosistem atau mengubah label / risk |
 | `bot.verify` | filter | result, key, client | Selepas respons pengesahan BotKey oleh laman sumber selesai dipasang, sebelum dipulangkan; pemalam boleh mengubah keputusan (julat IP, tahap risiko) |
+| `brand.data` | filter | data | Selepas `Brand::all()` pertama kali memuatkan `config/brand.php`; `data` ialah tatasusunan konfigurasi jenama lengkap, memulangkan tatasusunan menggantikannya; hanya ditapis sekali dan di-cache |
+| `error.page` | filter | html, code, message, id | Selepas halaman ralat berasingan menghasilkan HTML dan sebelum output (`ErrorPage::show()` / pengecualian tidak tertangani / ralat maut); `id` hanya wujud untuk 5xx bukan mod nyahpepijat. Memulangkan rentetan menggantikan keseluruhan HTML halaman |
 | `gate.check` | filter | allowed, ability, userId, context | Selepas `Gate::userCan()` selesai mengira penentuan kumpulan; pemalam boleh mengubah keputusan (ikut julat IP, ikut suis laman) dan memulangkan nilai boolean untuk menimpa hasil |
+| `gate.groups` | filter | groups, userId | Selepas `Gate::userGroups()` membaca kumpulan pangkalan data dan sebelum menilai kebenaran; `groups` ialah senarai nama kumpulan (anonim hanya `*`), pemalam boleh menambah/membuang kumpulan mengikut sumber luaran (pemetaan SSO perusahaan, identiti julat IP, dsb.), memulangkan tatasusunan menggantikannya; nama kumpulan tidak sah diabaikan |
 | `http.headers` | filter | headers, kind | Sebelum respons dihantar keluar; `kind` ialah `view` / `json` / `redirect`. Pulangkan tatasusunan `名称 => 值`; jika nilai juga tatasusunan, beberapa pengepala dengan nama sama akan dihantar. Hanya tambah pengepala, jangan ubah kod status |
 | `login.methods` | filter | methods | Apabila halaman log masuk memasang kaedah log masuk; pemalam memulangkan entri untuk mendaftar kaedah sendiri (id / label teks siap / url pintu masuk / logo pilihan / by nama paparan pemalam); halaman log masuk merender sebagai pilihan berasingan yang boleh ditetapkan sebagai kaedah lalai |
 | `nomencode.cache.key` | filter | key, text, context | Sebelum NomenCode diparse; pulangkan kunci cache tersuai, dijana secara lalai daripada jadual arahan dan hash teks |
@@ -53,6 +57,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | Sebelum pemalam Pages menulis ke pangkalan data; medan boleh diubah |
 | `pages.content.deleted` | run | pageId, page, userId | Sebelum pemalam Pages memadam |
 | `pages.content.saved` | run | pageId, data, isNew, userId | Selepas pemalam Pages menyimpan |
+| `permissions.changed` | run | event, context | Selepas perubahan peraturan kebenaran / penggunaan peranan / kumpulan tersuai / keahlian kumpulan pengguna disimpan ke pangkalan data; `event` ialah `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, `context` membawa medan berkaitan group, ability, allowed, label, user_id, actor_id dsb.; pemalam boleh membersihkan cache atau menyegerakkan sistem luaran berdasarkannya |
 | `plugin.disabled` | run | slug, manifest | Selepas pemalam dinyahaktifkan dan senarai enabled ditulis semula; data dan tetapan masih kekal |
 | `plugin.enabled` | run | slug, manifest, firstTime | Selepas pemalam diaktifkan dan senarai enabled ditulis semula; `firstTime` menunjukkan sama ada pemasangan pertama |
 | `plugin.installed` | run | slug, manifest | Selepas pemalam diaktifkan buat kali pertama dan panggil balik install selesai (`plugins enable`; bukan setiap permintaan) |
@@ -62,7 +67,9 @@
 | `recovery.review.pre` | filter | screen, context | Apabila pentadbir menyemak tiket pemulihan (lulus / tolak / hantar semula pautan), sebelum tindakan dilaksanakan; `context` mengandungi action (`approve` / `reject` / `resend`), request, user, admin_id, admin_username, note, ip, user_agent |
 | `recovery.submit.pre` | filter | screen, context | Sebelum rayuan pemulihan ditulis ke pangkalan data dan pemberitahuan dihantar; `context` mengandungi user_id, username, account_email, contact_email, description, birth_match / gender_match, attachments, ip, user_agent. block akan kembali ke halaman rayuan dan mengekalkan kandungan yang telah diisi |
 | `response.html` | filter | html, layout | Selepas layout halaman dirender, selepas `Url::filterHtml`, sebelum output; sesuai untuk pemprosesan seluruh halaman seperti menyuntik skrip analitik atau mengubah pautan seluruh laman |
+| `response.json` | filter | data, status, context | Sebelum `Response::json()` mengekod dan mengeluarkan; semua endpoint JSON yang melalui Response (termasuk /api/app/*, endpoint pentadbir, respons muat naik, kod pengesahan) akan melalui sini. `context` ialah method / path / ajax; memulangkan bukan null menggantikan data respons, kod status tidak diubah di sini |
 | `response.minify` | filter | enabled, layout | Sebelum HTML halaman dihantar keluar; memulangkan false melangkau pemampatan ruang kosong dan inden antara tag; kandungan dalam `pre` / `textarea` / `script` / `style` tidak terjejas |
+| `response.redirect` | filter | url, status, context | Sebelum `Response::redirect()` menghantar pengepala Location; `url` sudah melalui `Url::to()`, `context` ialah method / path / ajax. Memulangkan rentetan tidak kosong menggantikan alamat lencongan akhir |
 | `robots.txt` | filter | body | Sebelum `/robots.txt` dihantar keluar; pulangkan teks penuh |
 | `schedule.budget` | filter | budget | Apabila `schedule run` bermula; pulangkan bilangan saat yang dibenarkan untuk degupan jantung ini, had bawah 5 saat |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | Selepas `Schedule::soon()` menulis tugas ke dalam jadual baris gilir; `rowId` ialah id baris gilir |
@@ -72,10 +79,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | Selepas tugas biasa atau tugas baris gilir dilaksanakan; `status` ialah `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | Sebelum tugas biasa atau tugas baris gilir dilaksanakan; `source` ialah `task` / `queue`; memulangkan false melangkau tugas ini |
 | `schedule.tasks` | filter | tasks | Apabila senarai tugas berjadual dipasang (`schedule run`, halaman tetapan pentadbir); pulangkan entri untuk mendaftar tugas pemalam sendiri; id menggunakan `slug.name`, selang ditulis sebagai `every` (saat) atau `daily_at` (HH:MM), `run` ialah panggil balik |
+| `site.settings.get` | filter | value, key, default | Apabila `Settings::get()` membaca satu tetapan tapak; `value` ialah nilai pangkalan data atau nilai lalai, `key` ialah nama tetapan, `default` ialah nilai lalai yang dihantar; memulangkan bukan null menggantikan hasilnya |
 | `sitemap.xml` | filter | xml | Sebelum `/sitemap.xml` dihantar keluar; pulangkan XML penuh |
 | `sudo.commands` | filter | commands, actorId | Apabila jadual arahan terminal sudo dipasang (terminal pentadbir, `php bin/nomen sudo`); pulangkan 「nama arahan => entri jadual」 untuk menambah arahan sendiri; `run` entri jadual ialah `(Commander $shell, array $args, array $flags)`, `actorId` ialah akaun semasa |
 | `update.completed` | run | from, to, info | Permintaan laman normal pertama selepas kemas kini automatik berjaya (pemalam telah dimulakan dengan kod baharu); tidak dicetuskan dalam proses kemas kini, hanya dicetuskan sekali bagi satu kemas kini |
 | `update.preflight` | filter | reason, offer, current | Sebelum kemas kini automatik menimpa fail selepas memuat turun dan mengesahkan pakej; memulangkan rentetan tidak kosong menghentikan kemas kini ini (pada ketika ini pemalam masih kod lama, fail dan pangkalan data semuanya lengkap, menghentikan adalah selamat) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | Sebelum muat naik memeriksa MIME sebenar (avatar kind=avatars, ikon aplikasi / log masuk kind=develops, lampiran pemulihan kind=recovery); pulangkan tatasusunan MIME yang dibenarkan, tatasusunan kosong atau bukan tatasusunan dianggap sebagai lalai |
+| `upload.max_bytes` | filter | bytes, kind, context | Sebelum semakan had saiz fail muat naik; `bytes` ialah had lalai / dikonfigurasi (avatar dan ikon 2MB, lampiran pemulihan membaca `config/recovery.php`), pulangkan nombor bulat positif untuk menindih; 0 atau bukan nombor dianggap sebagai lalai |
+| `view.data` | filter | data, template, layout | Sebelum `Response::view()` memaparkan templat; `data` ialah tatasusunan pemboleh ubah templat dan boleh ditambah, dipadam, diubah; jika nilai pulangan bukan tatasusunan, ia dipaparkan dengan data asal |
 
 ## Titik cetusan
 
@@ -110,6 +121,14 @@
 - Masa: Selepas siteinfo `/nomen-api` selesai dipasang
 - Titik cetusan:
   - `src/Api/Core.php`(filter)
+
+### app.shell.props
+
+- Jenis: filter
+- Parameter: props, userId, page
+- Masa: Selepas cangkerang SPA kawasan aplikasi menyusun props lengkap (viewer / brand / footerHtml / csrf / locales / page); `/api/app/*` dan paparan pertama berkongsi yang sama, `page` ialah tatasusunan page / data halaman semasa. Memulangkan bukan null menggantikan keseluruhan props
+- Titik cetusan:
+  - `src/AppData.php`(filter)
 
 ### asset.base_url
 
@@ -271,11 +290,35 @@
 - Titik cetusan:
   - `controllers/BotApiController.php`(filter)
 
+### brand.data
+
+- Jenis: filter
+- Parameter: data
+- Masa: Selepas `Brand::all()` pertama kali memuatkan `config/brand.php`; `data` ialah tatasusunan konfigurasi jenama lengkap, memulangkan tatasusunan menggantikannya; hanya ditapis sekali dan di-cache
+- Titik cetusan:
+  - `src/Brand.php`(filter)
+
+### error.page
+
+- Jenis: filter
+- Parameter: html, code, message, id
+- Masa: Selepas halaman ralat berasingan menghasilkan HTML dan sebelum output (`ErrorPage::show()` / pengecualian tidak tertangani / ralat maut); `id` hanya wujud untuk 5xx bukan mod nyahpepijat. Memulangkan rentetan menggantikan keseluruhan HTML halaman
+- Titik cetusan:
+  - `src/ErrorPage.php`(filter)
+
 ### gate.check
 
 - Jenis: filter
 - Parameter: allowed, ability, userId, context
 - Masa: Selepas `Gate::userCan()` selesai mengira penentuan kumpulan; pemalam boleh mengubah keputusan (ikut julat IP, ikut suis laman) dan memulangkan nilai boolean untuk menimpa hasil
+- Titik cetusan:
+  - `src/Gate.php`(filter)
+
+### gate.groups
+
+- Jenis: filter
+- Parameter: groups, userId
+- Masa: Selepas `Gate::userGroups()` membaca kumpulan pangkalan data dan sebelum menilai kebenaran; `groups` ialah senarai nama kumpulan (anonim hanya `*`), pemalam boleh menambah/membuang kumpulan mengikut sumber luaran (pemetaan SSO perusahaan, identiti julat IP, dsb.), memulangkan tatasusunan menggantikannya; nama kumpulan tidak sah diabaikan
 - Titik cetusan:
   - `src/Gate.php`(filter)
 
@@ -436,6 +479,14 @@
 - Masa: Selepas pemalam Pages menyimpan
 - Titik cetusan: Dicetuskan oleh pemalam Pages; kod sumber berada dalam repositorinya sendiri
 
+### permissions.changed
+
+- Jenis: run
+- Parameter: event, context
+- Masa: Selepas perubahan peraturan kebenaran / penggunaan peranan / kumpulan tersuai / keahlian kumpulan pengguna disimpan ke pangkalan data; `event` ialah `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, `context` membawa medan berkaitan group, ability, allowed, label, user_id, actor_id dsb.; pemalam boleh membersihkan cache atau menyegerakkan sistem luaran berdasarkannya
+- Titik cetusan:
+  - `src/Permissions.php`(run, 8 titik)
+
 ### plugin.disabled
 
 - Jenis: run
@@ -508,11 +559,27 @@
 - Titik cetusan:
   - `src/Response.php`(filter)
 
+### response.json
+
+- Jenis: filter
+- Parameter: data, status, context
+- Masa: Sebelum `Response::json()` mengekod dan mengeluarkan; semua endpoint JSON yang melalui Response (termasuk /api/app/*, endpoint pentadbir, respons muat naik, kod pengesahan) akan melalui sini. `context` ialah method / path / ajax; memulangkan bukan null menggantikan data respons, kod status tidak diubah di sini
+- Titik cetusan:
+  - `src/Response.php`(filter)
+
 ### response.minify
 
 - Jenis: filter
 - Parameter: enabled, layout
 - Masa: Sebelum HTML halaman dihantar keluar; memulangkan false melangkau pemampatan ruang kosong dan inden antara tag; kandungan dalam `pre` / `textarea` / `script` / `style` tidak terjejas
+- Titik cetusan:
+  - `src/Response.php`(filter)
+
+### response.redirect
+
+- Jenis: filter
+- Parameter: url, status, context
+- Masa: Sebelum `Response::redirect()` menghantar pengepala Location; `url` sudah melalui `Url::to()`, `context` ialah method / path / ajax. Memulangkan rentetan tidak kosong menggantikan alamat lencongan akhir
 - Titik cetusan:
   - `src/Response.php`(filter)
 
@@ -588,6 +655,14 @@
 - Titik cetusan:
   - `src/Schedule.php`(filter)
 
+### site.settings.get
+
+- Jenis: filter
+- Parameter: value, key, default
+- Masa: Apabila `Settings::get()` membaca satu tetapan tapak; `value` ialah nilai pangkalan data atau nilai lalai, `key` ialah nama tetapan, `default` ialah nilai lalai yang dihantar; memulangkan bukan null menggantikan hasilnya
+- Titik cetusan:
+  - `src/Settings.php`(filter)
+
 ### sitemap.xml
 
 - Jenis: filter
@@ -620,3 +695,30 @@
 - Titik cetusan:
   - `src/AutoUpdate.php`(filter)
 
+### upload.allowed_mimes
+
+- Jenis: filter
+- Parameter: mimes, kind, context
+- Masa: Sebelum muat naik memeriksa MIME sebenar (avatar kind=avatars, ikon aplikasi / log masuk kind=develops, lampiran pemulihan kind=recovery); pulangkan tatasusunan MIME yang dibenarkan, tatasusunan kosong atau bukan tatasusunan dianggap sebagai lalai
+- Titik cetusan:
+  - `src/IconUpload.php`(filter)
+  - `controllers/DashboardController.php`(filter)
+  - `controllers/RecoveryController.php`(filter)
+
+### upload.max_bytes
+
+- Jenis: filter
+- Parameter: bytes, kind, context
+- Masa: Sebelum semakan had saiz fail muat naik; `bytes` ialah had lalai / dikonfigurasi (avatar dan ikon 2MB, lampiran pemulihan membaca `config/recovery.php`), pulangkan nombor bulat positif untuk menindih; 0 atau bukan nombor dianggap sebagai lalai
+- Titik cetusan:
+  - `src/IconUpload.php`(filter)
+  - `controllers/DashboardController.php`(filter)
+  - `controllers/RecoveryController.php`(filter)
+
+### view.data
+
+- Jenis: filter
+- Parameter: data, template, layout
+- Masa: Sebelum `Response::view()` memaparkan templat; `data` ialah tatasusunan pemboleh ubah templat dan boleh ditambah, dipadam, diubah; jika nilai pulangan bukan tatasusunan, ia dipaparkan dengan data asal
+- Titik cetusan:
+  - `src/Response.php`(filter)

@@ -46,13 +46,10 @@ Riporta: se il database è raggiungibile, i permessi delle directory, se il pepp
 ### L'amministratore si chiude fuori
 
 ```bash
-# 密码忘了但有 SSH
 php bin/nomen user:passwd yunyun
 
-# 权限没了
 php bin/nomen user:promote yunyun
 
-# 五种登录方式全被关掉了
 php bin/nomen auth:reset
 ```
 
@@ -70,8 +67,8 @@ php bin/nomen plugins migrate
 ### Deploy manuale (installare un pacchetto locale)
 
 ```bash
-php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
-php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run
+php bin/nomen deploy /tmp/nomen-1.9.0.zip
 ```
 
 Usa lo stesso `UpdatePackage` dell'aggiornamento automatico: la stessa regola su "quali file non devono essere toccati" (`src/PackageRules.php`), la stessa prova e lo stesso backup dei file. L'elenco "saltati" stampato da `--dry-run` è roba propria del sito (`config/`, `vendor/`, directory di upload…).
@@ -89,7 +86,7 @@ Stampa una riga già pronta di parametri rsync; le regole condividono la stessa 
 ### Comandi dei plugin
 
 ```bash
-php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins list
 php bin/nomen plugins pages:sync
 php bin/nomen plugins pages:import docs --prefix=local-docs --update
 php bin/nomen plugins search:reindex --fresh
@@ -125,7 +122,7 @@ Prima di concatenare con `&&` in uno script, assicurati che il comando precedent
 ## In CI / container
 
 ```bash
-php bin/nomen upgrade --yes     # 非交互
+php bin/nomen upgrade --yes
 php bin/nomen doctor || exit 1
 ```
 

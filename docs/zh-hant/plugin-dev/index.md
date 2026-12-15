@@ -14,8 +14,8 @@ git clone https://github.com/NomenID/plugin-skeleton plugins/example
 
 ```
 example/
-├── plugin.json            清单
-├── src/Plugin.php         boot + 钩子处理函数
+├── plugin.json            清單
+├── src/Plugin.php         boot + 鉤子處理函數
 ├── templates/status.php   /special/example 的正文
 ├── assets/example.css
 ├── i18n/en.json

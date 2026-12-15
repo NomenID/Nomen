@@ -13,15 +13,15 @@
 最穩的是讓程式自己裝——它認識網站私有檔案，會自己備份、自己跑遷移：
 
 ```bash
-# 1. 备份（库 + 文件），备份别放 web root
-mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
-tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
+# 1. 備份（庫 + 文件），備份別放 web root
+mysqldump --single-transaction -u<用戶> -p <庫> > /tmp/nomen-$(date +%Y%m%d).sql
+tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站點目錄>
 
-# 2. 装包：先预演，再执行
+# 2. 裝包：先預演，再執行
 php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
 php bin/nomen deploy /tmp/nomen-<版本>.zip
 
-# 3. 验版本
+# 3. 驗版本
 curl -s https://<域名>/api/version
 ```
 
@@ -81,7 +81,7 @@ php bin/nomen deploy:exclude
 比當機更麻煩的是「不報錯但行為變了」：
 
 - `config/installed.php` 裡缺的新鍵會用預設值。多數情況下沒問題，但 `pretty_urls` 這種**沒寫等於 true**的鍵 要留意。
-- 外掛的 `requires.Nomen` 不滿足時會被**靜默跳過**，只在 `error_log` 裡記一行。升級後一定跑 `php bin/nomen plugins list` 看一遍有沒有 `未启用` 的。
+- 外掛的 `requires.Nomen` 不滿足時會被**靜默跳過**，只在 `error_log` 裡記一行。升級後一定跑 `php bin/nomen plugins list` 看一遍有沒有 `未啓用` 的。
 - 皮膚缺佈局時會回退到預設皮膚，看著「樣式怪怪的」而不是報錯。
 - `data/build.json` 是快速建置版的標記，正式套件不帶它；從快速建置版切到正式套件時要刪掉它， 否則版本頁一直顯示建置資訊。
 
@@ -120,10 +120,10 @@ $url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
 寫遷移時假設「這個站的版本可能很老」：
 
 ```sql
--- 好：可空列，老数据不用回填
+-- 好：可空列，老數據不用回填
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
 
--- 坏：非空列没有默认值，老数据直接违反约束
+-- 壞：非空列沒有默認值，老數據直接違反約束
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
 ```
 

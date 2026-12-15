@@ -113,7 +113,7 @@
 
 ::* العنوان هو {code}/special/<slug>{/code}؛ slug هو المفتاح هنا.
 ::* {code}title{/code} يُكتب جملة مصدرية بالإنجليزية ويمر عبر {code}t(){/code} عند العرض.
-::* {code}access{/code} لا يقبل إلا {code}public{/code} و{code}admin{/code}. {code}admin{/code} يتطلب مديرًا مسجّل الدخول؛ وإلا 302 إلى صفحة تسجيل الدخول أو 403.
+::* يمكن أن يكون {code}access{/code} هو {code}public{/code} أو {code}auth{/code} أو {code}admin{/code}، أو {code}can:bookmarks.manage{/code} (وللعناصر المتعددة يُكتب {code}can:a|b{/code}). {code}admin{/code} يتطلب تسجيل الدخول وكونه مسؤولًا؛ و{code}can:{/code} يتطلب تسجيل الدخول وامتلاك القدرة؛ وإلا فـ 302 إلى صفحة الدخول أو 403.
 ::* {code}handler{/code} يعيد سلسلة HTML؛ النواة تضعها داخل غلاف الصفحة الخاصة ({code}templates/special.php{/code}).
 
 التفاصيل في {link:pages-and-routes.nomen|الصفحات والمسارات}.
@@ -134,6 +134,7 @@
 ::end
 
 ::* {code}menu{/code} إذا كُتبت سلسلة فهي نص القائمة؛ إذا كُتبت {code}false{/code} فلا تظهر في القائمة (يمكن الوصول إليها مباشرة فقط عبر {code}/admin/<slug>{/code}).
+::* {code}ability{/code} هي القدرة المطلوبة لعرض الصفحة واستدعاء واجهات البيانات؛ وإذا لم تُكتب فلا يُطلب سوى {code}admin.access{/code}. تُحتسب القوائم وواجهات الصفحة والمتحكمات وفقها.
 ::* {code}group{/code} هو اسم مجموعة الشريط الجانبي؛ إذا لم يُكتب، تُعرض الصفحة مسطحة بجانب صفحات النواة.
 ::* كلما كان {code}order{/code} أصغر، ظهرت أكثر في المقدمة.
 
@@ -156,7 +157,7 @@
 نقطة التوصيل هي {b}إعلان مدخل عام{/b}، وليست مسارًا (route). وظيفتها: صفحة «نقاط تثبيت الإضافات» في لوحة الإدارة تعرض العنوان الذي تشغله الإضافة ويستطيع مالك الموقع تغيير المسار؛ بعد التغيير يُكتب مرة أخرى إلى {code}config/plugins/<slug>.json{/code} وتعيد الإضافة قراءته عبر {code}Plugins::config(){/code}.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 المسارات الفعلية تُسجَّل مع ذلك في {code}boot{/code} عبر {code}Plugins::route(){/code}، مأخوذة من {code}mountUrl(){/code} — لا تكتبها ثابتة.
@@ -234,7 +235,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* أسماء القدرات تستخدم أحرفًا صغيرة وأرقامًا ونقاطًا؛ يُنصح ببادئة إضافة ({code}bookmarks.{/code}) حتى لا تتصادم مع النواة أو إضافات أخرى.
 ::* {code}label{/code} / {code}description{/code} مفتاحان في القاموس، يمران عبر {code}t(){/code} عند العرض.
 ::* {code}defaults{/code} يملأ فقط الفجوات التي لم يحكم فيها أحد: القواعد المكتوبة في لوحة الإدارة و{code}config/permissions.php{/code} تتغلب عليه كلتاهما. ترقية إضافة تغيّر القيم الافتراضية لن تعيد بصمت تغييرات مالك الموقع.
-::* التحقق ما زال ينظر إلى القدرات فقط: وسيط المسار يأخذ {code}['can:bookmarks.manage']{/code}، أو في الكود {code}Gate::can('bookmarks.manage'){/code}.
+::* لا يزال الحكم يعتمد على القدرة فقط: اكتب في وسيط المسار {code}['can:bookmarks.manage']{/code}، أو في الكود {code}Gate::can('bookmarks.manage'){/code}. ولأي قدرة استخدم {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} أو الوسيط {code}can:a|b{/code}.
+::* حكم الملكية يُستدعى في {code}boot{/code} عبر {code}Permissions::register('bookmarks.edit', [...], $checker){/code}، أو مباشرة عبر {code}Permissions::owns(){/code}.
+::* خطاف التصفية {code}gate.groups{/code} يمكنه إضافة المجموعات للمستخدم أو إزالتها حسب مصدر خارجي؛ ويُفعَّل {code}permissions.changed{/code} بعد تغيير القواعد أو الأدوار أو المجموعات المخصصة أو عضويات المستخدمين، لمسح الذاكرة المؤقتة أو المزامنة مع الأنظمة الخارجية. وكلاهما يُستخدم فقط في كود إضافات الخادم.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 عند قراءة الإعدادات / متغيرات البيئة، في المفاتيح التي يكون فيها 0 قيمة مشروعة (مثل حد أعلى لمفتاح) {b}لا تستخدم {code}?:{/code} كاحتياط{/b} — في PHP، {code}"0"{/code} قيمة falsy، لذا فإن 0 يضبطه المستخدم سيعود بصمت إلى القيمة الافتراضية دون أن يظهر أي خطأ. استخدم {code}??{/code} للمصفوفات، وللبيئة فحصًا صريحًا للفراغ:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

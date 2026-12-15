@@ -26,8 +26,8 @@
 ## Χρήση του CLI
 
 ```bash
-php bin/nomen backup                  # 默认写到 data/backups/
-php bin/nomen backup /tmp/nomen-bak    # 指定目录
+php bin/nomen backup
+php bin/nomen backup /tmp/nomen-bak
 ```
 
 Εξάγεται μόνο η βάση δεδομένων· με MySQL προκύπτει αρχείο `.sql`, με SQLite αρχείο `.sqlite`. Το εργαλείο θα σας προειδοποιήσει: «Περιέχει όλους τους λογαριασμούς του ιστοτόπου και hashes κωδικών· μην το βάλετε σε κατάλογο του web».
@@ -36,7 +36,7 @@ php bin/nomen backup /tmp/nomen-bak    # 指定目录
 
 ```bash
 php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
-php bin/nomen restore <文件> --yes      # 不再问确认
+php bin/nomen restore <文件> --yes
 ```
 
 Η επαναφορά **θα αντικαταστήσει τα υπάρχοντα δεδομένα**, γι' αυτό σταματήστε πρώτα τον ιστότοπο ή τουλάχιστον τις εγγραφές.
@@ -46,11 +46,9 @@ php bin/nomen restore <文件> --yes      # 不再问确认
 Το CLI διαχειρίζεται μόνο τη βάση· στον εξυπηρετητή πιο συνηθισμένο είναι αυτό το σετ:
 
 ```bash
-# 1. 库
 mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
   -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
 
-# 2. 文件（排除不用备的）
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
   -C /www/wwwroot/nomenid \
   --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \

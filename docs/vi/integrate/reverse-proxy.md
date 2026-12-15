@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 Phiên (session), giới hạn tốc độ và bảo vệ đăng nhập đều tính theo IP. Khi phía trước có CDN, PHP chỉ thấy IP của CDN, nghĩa là cả trang web dùng chung một "thùng" giới hạn tốc độ.
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Cloudflare mặc định cache các phản hồi có đuôi mở rộng giống 
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS` không phải lỗi, nghĩa là lần này không đi qua cache mà về nguồn; `DYNAMIC` là nội dung động không cache.

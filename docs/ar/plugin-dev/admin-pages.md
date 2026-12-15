@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | سطر الوصف أسفل اسم الصفحة، ويُمرَّر عبر `t()` أيضًا |
 | `handler` | يُرجع سلسلة HTML |
 | `menu` | سلسلة = نص القائمة؛ `false` = لا يدخل القائمة، ولا يُفتح إلا مباشرة عبر `/admin/<slug>` |
+| `ability` | اختياري. القدرة المطلوبة لعرض الصفحة واستدعاء واجهات البيانات (مثل `bookmarks.manage`)؛ وإذا لم تُكتب فلا يُطلب سوى `admin.access`. تُحتسب القوائم و`/api/admin/plugin/<slug>` والمتحكمات وفقها |
 | `group` | اسم مجموعة الشريط الجانبي؛ إن لم يُكتب تُعرض الصفحة مع صفحات النواة |
 | `order` | كلما صغُر الرقم تقدَّمت الصفحة؛ صفحات النواة تستخدم 10–30 |
 
-لا يجوز أن يحتوي slug إلا على `a-z` و`0-9` والواصلات؛ إذا أُخطئ فيه ستظهر رسالة في السجل ولن تُسجَّل الصفحة.
+لا يُسمح في slug إلا بـ `a-z` و`0-9` والشرطة، وإن كتبته خطأً يُسجَّل سطر في السجل ولا تُسجَّل الصفحة. نقاط نهاية POST لإرسال النماذج يجب أن تسجّل مسارها مع وسيط القدرة نفسه عند تسجيل المسار، لا أن تضع الحاجز على واجهة الصفحة فقط.
 
 ## التبويبات
 
@@ -137,12 +140,12 @@
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

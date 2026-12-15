@@ -39,8 +39,8 @@ Het mount-punt is standaard `/search`; het beheer kan het wijzigen via « Toegan
 ## Commando's
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 Bij de `db`-engine doet dit commando niks (de database heeft geen index nodig).

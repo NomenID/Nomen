@@ -3,7 +3,7 @@
 قرار دادن پوشهٔ افزونه در `plugins/` فقط یعنی «نصب شده است». این‌که منطق نصب چه زمانی اجرا شود و تنظیمات چه زمانی پاک شوند، با چهار دستور زیر تعیین می‌شود:
 
 ```bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

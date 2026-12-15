@@ -110,7 +110,7 @@ Nie nadaje się do: zapytań do bazy, wysyłania maili, pisania logów. `boot` w
 
 - Adres to `/special/<slug>`; slug jest tutaj kluczem.
 - `title` pisze się jako angielskie zdanie źródłowe i przechodzi przez `t()` podczas renderowania.
-- `access` ma tylko `public` i `admin`. `admin` wymaga zalogowanego administratora; w przeciwnym razie 302 na stronę logowania lub 403.
+- `access` może być `public`, `auth`, `admin` lub `can:bookmarks.manage` (dla wielu wpisz `can:a|b`). `admin` wymaga zalogowania i bycia administratorem; `can:` wymaga zalogowania i posiadania tej zdolności; w przeciwnym razie 302 do strony logowania lub 403.
 - `handler` zwraca ciąg HTML; rdzeń umieszcza go w otoczce strony specjalnej (`templates/special.php`).
 
 Szczegóły w [Strony i trasy](pages-and-routes.nomen).
@@ -131,6 +131,7 @@ Szczegóły w [Strony i trasy](pages-and-routes.nomen).
 ```
 
 - `menu` jako ciąg to tekst menu; jako `false` strona nie trafia do menu (dostępna tylko bezpośrednio pod `/admin/<slug>`).
+- `ability` to zdolność wymagana do przeglądania strony i wywoływania endpointów danych; jeśli pominięta, wymagany jest tylko `admin.access`. Menu, endpointy strony i kontrolery są blokowane na tej podstawie.
 - `group` to nazwa grupy w panelu bocznym; bez niej strona leży płasko obok stron rdzenia.
 - Im mniejsze `order`, tym wcześniej się pojawia.
 
@@ -153,7 +154,7 @@ Szczegóły w [Strony administracyjne](admin-pages.nomen).
 Punkt montowania to **deklaracja publicznego punktu wejścia**, nie trasa. Jego rola: strona «Punkty montowania wtyczek» w panelu administracyjnym wypisuje, jaki adres zajmuje wtyczka, a właściciel strony może zmienić ścieżkę; zmiana jest zapisywana z powrotem w `config/plugins/<slug>.json`, a wtyczka czyta ją ponownie przez `Plugins::config()`.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 Prawdziwe trasy wciąż rejestruje się w `boot` przez `Plugins::route()`, biorąc ścieżkę z `mountUrl()` — nie wpisuj jej na sztywno.
@@ -231,7 +232,9 @@ Wtyczka może zarejestrować własną składnię NomenCode bez ruszania rdzenia.
 - Nazwy zdolności używają małych liter, cyfr i kropek; zalecany jest prefiks wtyczki (`bookmarks.`), żeby nie kolidowały z rdzeniem lub innymi wtyczkami.
 - `label` / `description` to klucze słownika, przechodzą przez `t()` podczas renderowania.
 - `defaults` wypełnia tylko luki, w których nikt nie zdecydował: zasady zapisane w panelu administracyjnym i `config/permissions.php` obie je nadpisują. Aktualizacja wtyczki zmieniająca wartości domyślne nie cofnie po cichu zmian właściciela strony.
-- Sprawdzanie wciąż patrzy tylko na zdolności: middleware trasy przyjmuje `['can:bookmarks.manage']`, a w kodzie `Gate::can('bookmarks.manage')`.
+- Ocena nadal opiera się wyłącznie na zdolności: w middleware trasy wpisz `['can:bookmarks.manage']` albo w kodzie `Gate::can('bookmarks.manage')`. Dla dowolnej zdolności użyj `Gate::canAny()` / `Gate::userCanAny()` lub middleware `can:a|b`.
+- Do oceny własności w `boot` wywołaj `Permissions::register('bookmarks.edit', [...], $checker)` albo użyj bezpośrednio `Permissions::owns()`.
+- Hook filtra `gate.groups` może dodawać lub usuwać grupy użytkownika na podstawie źródeł zewnętrznych; `permissions.changed` jest wyzwalany po zmianie reguł, ról, grup niestandardowych i przynależności, służąc do czyszczenia cache lub synchronizacji z systemami zewnętrznymi. Oba używa się wyłącznie w kodzie wtyczek po stronie serwera.
 
 ## settings
 
@@ -268,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Przy czytaniu konfiguracji / zmiennych środowiskowych, dla kluczy, gdzie 0 jest prawidłową wartością (jak górny limit przełącznika), **nie używaj `?:` jako fallbacku** — w PHP `"0"` jest falsy, więc ustawione przez użytkownika 0 po cichu wraca do wartości domyślnej bez widocznego błędu. Używaj `??` dla tablic, a dla zmiennych środowiskowych jawnego sprawdzenia pustości:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

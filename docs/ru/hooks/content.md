@@ -12,6 +12,7 @@
 | `api.request` | filter | params | после объединения параметров `/nomen-api` (`$_GET` + `$_POST`) и фильтрации по типу, перед проверкой format / action; можно изменять параметры или направлять по action |
 | `api.response` | filter | data | перед кодированием обычного ответа `/nomen-api` в JSON; ответы с ошибками (`api.error`) сюда не попадают |
 | `api.siteinfo` | filter | info, siprops, params | после сборки siteinfo для `/nomen-api` |
+| `app.shell.props` | filter | props, userId, page | После того как оболочка SPA области приложения собирает полный набор props (viewer / brand / footerHtml / csrf / locales / page); общий для `/api/app/*` и первой загрузки; `page` — массив page / data текущей страницы. Возврат значения, отличного от null, заменяет все props |
 | `asset.base_url` | filter | base, kind, config | когда `Assets::url()` определяет базовый адрес для типа ресурса; `base` — префикс, вычисленный из `config/assets.php` и `asset.kinds` (пустая строка = относительный путь сайта), `config` — загруженный массив конфигурации. Верните non-null, чтобы переопределить базу |
 | `asset.deleted` | run | kind, file, context | после фактического удаления старого локального файла; сейчас срабатывает при смене аватара, `context` содержит user_id |
 | `asset.kinds` | filter | kinds | при чтении таблицы типов загружаемых ресурсов; `kinds` сопоставляет тип => префикс сайта по умолчанию (по умолчанию avatars / develops / recovery); плагины могут добавлять типы или менять их префикс |
@@ -32,7 +33,10 @@
 | `bot.resources` | filter | items, audience, user, meta | когда страница выдачи собирает список ресурсов платформы; возврат массива (возможно, пустого) передаёт управление плагину, возврат null переходит к provider из конфигурации сайта |
 | `bot.scopes` | filter | audiences | после сборки каталога audience / scope BotKey; плагины могут добавлять scope сайтов экосистемы или изменять label / risk |
 | `bot.verify` | filter | result, key, client | после сборки ответа проверки BotKey на сайте ресурсов, перед возвратом; плагины могут изменить решение (диапазоны IP, уровни риска) |
+| `brand.data` | filter | data | После того как `Brand::all()` впервые загружает `config/brand.php`; `data` — полный массив конфигурации бренда; возврат массива заменяет; фильтруется один раз и кэшируется |
+| `error.page` | filter | html, code, message, id | После того как отдельная страница ошибки сгенерировала HTML, и до вывода (`ErrorPage::show()` / неперехваченное исключение / фатальная ошибка); `id` есть только для 5xx в неотладочном режиме. Возврат строки заменяет весь HTML страницы |
 | `gate.check` | filter | allowed, ability, userId, context | после того как `Gate::userCan()` вычислил решение группы; плагины могут изменить решение (по диапазону IP, по переключателю сайта), возврат булева значения переопределяет результат |
+| `gate.groups` | filter | groups, userId | После того как `Gate::userGroups()` прочитал группы из базы, и до определения разрешений; `groups` — список имён групп (у анонима только `*`); плагины могут по внешним источникам добавлять или убирать группы (корпоративное сопоставление SSO, идентификация по диапазону IP и т. п.); возврат массива заменяет; недопустимые имена групп игнорируются |
 | `http.headers` | filter | headers, kind | перед выводом ответа; `kind` — это `view` / `json` / `redirect`. Верните массив `name => value`; если значение само является массивом, отправляется несколько заголовков с одним именем. Только добавляет заголовки, не меняет код состояния |
 | `login.methods` | filter | methods | когда страница входа собирает способы входа; плагины возвращают записи, регистрирующие свой способ (id / label готовый текст / вход url / logo необязательно / by отображаемое имя плагина), страница входа рендерит их как отдельные опции, которые можно сделать способом по умолчанию |
 | `nomencode.cache.key` | filter | key, text, context | перед разбором NomenCode; верните собственный ключ кэша, по умолчанию генерируемый из таблицы директив и хэша текста |
@@ -53,6 +57,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | перед записью плагина Pages в базу данных; поля можно изменять |
 | `pages.content.deleted` | run | pageId, page, userId | перед удалением плагином Pages |
 | `pages.content.saved` | run | pageId, data, isNew, userId | после сохранения плагином Pages |
+| `permissions.changed` | run | event, context | После того как изменения правил разрешений / применение ролей / пользовательские группы / членство в группах пользователей записаны в базу; `event` — `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, а `context` содержит соответствующие поля group, ability, allowed, label, user_id, actor_id и т. д.; плагины могут по этому сбрасывать кэш или синхронизировать внешние системы |
 | `plugin.disabled` | run | slug, manifest | после отключения плагина и записи списка включённых обратно; данные и настройки всё ещё на месте |
 | `plugin.enabled` | run | slug, manifest, firstTime | после включения плагина и записи списка включённых обратно; `firstTime` указывает, первая ли это установка |
 | `plugin.installed` | run | slug, manifest | после первого включения плагина и завершения install-обратного вызова (`plugins enable`; не при каждом запросе) |
@@ -62,7 +67,9 @@
 | `recovery.review.pre` | filter | screen, context | перед тем как администратор выполнит действие при рассмотрении заявки на восстановление (одобрить / отклонить / переслать ссылку); `context` содержит action (`approve` / `reject` / `resend`), request, user, admin_id, admin_username, note, ip, user_agent |
 | `recovery.submit.pre` | filter | screen, context | перед записью заявки на восстановление в базу данных и отправкой уведомлений; `context` содержит user_id, username, account_email, contact_email, description, birth_match / gender_match, attachments, ip, user_agent. block возвращает на страницу заявки и сохраняет заполненное содержимое |
 | `response.html` | filter | html, layout | после рендеринга макета страницы и выполнения `Url::filterHtml`, перед выводом; подходит для обработки всей страницы — например, внедрения аналитических скриптов или переписывания ссылок по всему сайту |
+| `response.json` | filter | data, status, context | `Response::json()` перед кодированием и выводом; все JSON-API, идущие через Response (включая /api/app/*, API админки, ответы загрузки, коды подтверждения), проходят здесь. `context` — method / path / ajax; возврат значения, отличного от null, заменяет данные ответа, код состояния здесь не меняется |
 | `response.minify` | filter | enabled, layout | перед выводом HTML страницы; возврат false пропускает минификацию пробелов и отступов между тегами; содержимое внутри `pre` / `textarea` / `script` / `style` не затрагивается |
+| `response.redirect` | filter | url, status, context | `Response::redirect()` перед отправкой заголовка Location; `url` уже прошёл через `Url::to()`, `context` — method / path / ajax. Возврат непустой строки заменяет итоговый адрес перенаправления |
 | `robots.txt` | filter | body | перед выводом `/robots.txt`; верните полное тело |
 | `schedule.budget` | filter | budget | при запуске `schedule run`; верните секунды, которые может занять этот heartbeat, нижняя граница — 5 секунд |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | после того как `Schedule::soon()` записал задачу в таблицу очереди; `rowId` — id строки очереди |
@@ -72,10 +79,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | после выполнения обычной или очередной задачи; `status` — `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | перед выполнением обычной или очередной задачи; `source` — `task` / `queue`, возврат false пропускает эту задачу |
 | `schedule.tasks` | filter | tasks | при сборке списка запланированных задач (`schedule run`, страница настроек администратора); верните записи, регистрирующие задачи плагина, id используют `slug.name`, интервалы записываются как `every` (секунды) или `daily_at` (HH:MM), `run` — обратный вызов |
+| `site.settings.get` | filter | value, key, default | Когда `Settings::get()` читает отдельную настройку сайта; `value` — значение из базы или значение по умолчанию, `key` — имя настройки, `default` — переданное значение по умолчанию; возврат значения, отличного от null, заменяет результат |
 | `sitemap.xml` | filter | xml | перед выводом `/sitemap.xml`; верните полный XML |
 | `sudo.commands` | filter | commands, actorId | при сборке таблицы команд терминала sudo (административный терминал, `php bin/nomen sudo`); верните «имя команды => запись», чтобы добавить свои команды, `run` записи — `(Commander $shell, array $args, array $flags)`, `actorId` — текущая учётная запись |
 | `update.completed` | run | from, to, info | при первом обычном запросе сайта после успешного автообновления (плагины запущены с новым кодом); внутри процесса обновления не срабатывает, срабатывает один раз за обновление |
 | `update.preflight` | filter | reason, offer, current | перед тем как автообновление перезапишет файлы после загрузки и проверки пакета; возврат непустой строки прерывает это обновление (в этот момент плагины всё ещё работают на старом коде, а файлы и база данных целы, так что прерывание безопасно) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | Перед проверкой реального MIME при загрузке (аватар kind=avatars, значки приложений / входа kind=develops, вложения восстановления kind=recovery); верните массив разрешённых MIME; пустой массив или не массив — используется значение по умолчанию |
+| `upload.max_bytes` | filter | bytes, kind, context | Перед проверкой верхнего предела размера загружаемого файла; `bytes` — предел по умолчанию / из конфигурации (аватары и значки 2MB, вложения восстановления читают `config/recovery.php`); верните положительное целое для переопределения; 0 или не число — используется значение по умолчанию |
+| `view.data` | filter | data, template, layout | Перед тем как `Response::view()` отрендерит шаблон; `data` — массив переменных шаблона, который можно дополнять, удалять и менять; если возвращаемое значение не массив, рендерится с исходными данными |
 
 ## Точки вызова
 
@@ -110,6 +121,14 @@
 - Момент: после сборки siteinfo для `/nomen-api`
 - Точки вызова:
   - `src/Api/Core.php` (filter)
+
+### app.shell.props
+
+- Тип: filter
+- Параметры: props, userId, page
+- Момент: После того как оболочка SPA области приложения собирает полный набор props (viewer / brand / footerHtml / csrf / locales / page); общий для `/api/app/*` и первой загрузки; `page` — массив page / data текущей страницы. Возврат значения, отличного от null, заменяет все props
+- Точки вызова:
+  - `src/AppData.php` (filter)
 
 ### asset.base_url
 
@@ -271,11 +290,35 @@
 - Точки вызова:
   - `controllers/BotApiController.php` (filter)
 
+### brand.data
+
+- Тип: filter
+- Параметры: data
+- Момент: После того как `Brand::all()` впервые загружает `config/brand.php`; `data` — полный массив конфигурации бренда; возврат массива заменяет; фильтруется один раз и кэшируется
+- Точки вызова:
+  - `src/Brand.php` (filter)
+
+### error.page
+
+- Тип: filter
+- Параметры: html, code, message, id
+- Момент: После того как отдельная страница ошибки сгенерировала HTML, и до вывода (`ErrorPage::show()` / неперехваченное исключение / фатальная ошибка); `id` есть только для 5xx в неотладочном режиме. Возврат строки заменяет весь HTML страницы
+- Точки вызова:
+  - `src/ErrorPage.php` (filter)
+
 ### gate.check
 
 - Тип: filter
 - Параметры: allowed, ability, userId, context
 - Момент: после того как `Gate::userCan()` вычислил решение группы; плагины могут изменить решение (по диапазону IP, по переключателю сайта), возврат булева значения переопределяет результат
+- Точки вызова:
+  - `src/Gate.php` (filter)
+
+### gate.groups
+
+- Тип: filter
+- Параметры: groups, userId
+- Момент: После того как `Gate::userGroups()` прочитал группы из базы, и до определения разрешений; `groups` — список имён групп (у анонима только `*`); плагины могут по внешним источникам добавлять или убирать группы (корпоративное сопоставление SSO, идентификация по диапазону IP и т. п.); возврат массива заменяет; недопустимые имена групп игнорируются
 - Точки вызова:
   - `src/Gate.php` (filter)
 
@@ -436,6 +479,14 @@
 - Момент: после сохранения плагином Pages
 - Точки вызова: срабатывает на стороне плагина Pages; исходники лежат в его собственном репозитории
 
+### permissions.changed
+
+- Тип: run
+- Параметры: event, context
+- Момент: После того как изменения правил разрешений / применение ролей / пользовательские группы / членство в группах пользователей записаны в базу; `event` — `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, а `context` содержит соответствующие поля group, ability, allowed, label, user_id, actor_id и т. д.; плагины могут по этому сбрасывать кэш или синхронизировать внешние системы
+- Точки вызова:
+  - `src/Permissions.php` (run, 8 мест)
+
 ### plugin.disabled
 
 - Тип: run
@@ -508,11 +559,27 @@
 - Точки вызова:
   - `src/Response.php` (filter)
 
+### response.json
+
+- Тип: filter
+- Параметры: data, status, context
+- Момент: `Response::json()` перед кодированием и выводом; все JSON-API, идущие через Response (включая /api/app/*, API админки, ответы загрузки, коды подтверждения), проходят здесь. `context` — method / path / ajax; возврат значения, отличного от null, заменяет данные ответа, код состояния здесь не меняется
+- Точки вызова:
+  - `src/Response.php` (filter)
+
 ### response.minify
 
 - Тип: filter
 - Параметры: enabled, layout
 - Момент: перед выводом HTML страницы; возврат false пропускает минификацию пробелов и отступов между тегами; содержимое внутри `pre` / `textarea` / `script` / `style` не затрагивается
+- Точки вызова:
+  - `src/Response.php` (filter)
+
+### response.redirect
+
+- Тип: filter
+- Параметры: url, status, context
+- Момент: `Response::redirect()` перед отправкой заголовка Location; `url` уже прошёл через `Url::to()`, `context` — method / path / ajax. Возврат непустой строки заменяет итоговый адрес перенаправления
 - Точки вызова:
   - `src/Response.php` (filter)
 
@@ -588,6 +655,14 @@
 - Точки вызова:
   - `src/Schedule.php` (filter)
 
+### site.settings.get
+
+- Тип: filter
+- Параметры: value, key, default
+- Момент: Когда `Settings::get()` читает отдельную настройку сайта; `value` — значение из базы или значение по умолчанию, `key` — имя настройки, `default` — переданное значение по умолчанию; возврат значения, отличного от null, заменяет результат
+- Точки вызова:
+  - `src/Settings.php` (filter)
+
 ### sitemap.xml
 
 - Тип: filter
@@ -619,3 +694,31 @@
 - Момент: перед тем как автообновление перезапишет файлы после загрузки и проверки пакета; возврат непустой строки прерывает это обновление (в этот момент плагины всё ещё работают на старом коде, а файлы и база данных целы, так что прерывание безопасно)
 - Точки вызова:
   - `src/AutoUpdate.php` (filter)
+
+### upload.allowed_mimes
+
+- Тип: filter
+- Параметры: mimes, kind, context
+- Момент: Перед проверкой реального MIME при загрузке (аватар kind=avatars, значки приложений / входа kind=develops, вложения восстановления kind=recovery); верните массив разрешённых MIME; пустой массив или не массив — используется значение по умолчанию
+- Точки вызова:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### upload.max_bytes
+
+- Тип: filter
+- Параметры: bytes, kind, context
+- Момент: Перед проверкой верхнего предела размера загружаемого файла; `bytes` — предел по умолчанию / из конфигурации (аватары и значки 2MB, вложения восстановления читают `config/recovery.php`); верните положительное целое для переопределения; 0 или не число — используется значение по умолчанию
+- Точки вызова:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### view.data
+
+- Тип: filter
+- Параметры: data, template, layout
+- Момент: Перед тем как `Response::view()` отрендерит шаблон; `data` — массив переменных шаблона, который можно дополнять, удалять и менять; если возвращаемое значение не массив, рендерится с исходными данными
+- Точки вызова:
+  - `src/Response.php` (filter)

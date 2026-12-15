@@ -7,16 +7,16 @@ Ermittelt Land und Ort anhand der IP, an zwei Stellen verwendet: Vorfüllen des 
 ## Drei Schritte
 
 ```bash
-# 1. 装库（别装 2.x，names 为 null 时会 fatal）
+# 1. Bibliothek installieren (nicht 2.x; bei names = null kommt es zu einem Fatal Error)
 composer require geoip2/geoip2:^3.4
 
-# 2. 下 mmdb（要 MaxMind 账号，GeoLite2 免费）
+# 2. mmdb herunterladen (MaxMind-Konto erforderlich, GeoLite2 ist kostenlos)
 curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<key>&suffix=tar.gz" \
   | tar xz -C /tmp
 cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
-# 3. 看状态
-# 管理员打开 /special/geoip
+# 3. Status prüfen
+# Administrator öffnet /special/geoip
 ```
 
 Das Plugin ist standardmäßig in `enabled`. Legt die mmdb in `data/` ab, **nicht in `public/`**.

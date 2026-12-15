@@ -4,7 +4,7 @@ Plugin là một thư mục {code}plugins/<slug>/{/code} cộng với một tệ
 và ghi tên vào {code}enabled{/code} trong {code}config/plugins.php{/code}.
 
 ::code bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ::end
 
 :: Ba trạng thái

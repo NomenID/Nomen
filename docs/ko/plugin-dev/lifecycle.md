@@ -3,7 +3,7 @@
 플러그인 디렉터리를 `plugins/`에 넣는 것만으로는 「설치됨」일 뿐입니다. 설치 로직을 언제 실행하고 설정을 언제 정리할지는 아래 네 가지 명령이 결정합니다.
 
 ```bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

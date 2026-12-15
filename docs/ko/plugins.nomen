@@ -4,7 +4,7 @@
 이름을 {code}config/plugins.php{/code}의 {code}enabled{/code}에 적습니다.
 
 ::code bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ::end
 
 :: 상태 3가지

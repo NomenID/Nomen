@@ -7,16 +7,12 @@ IP로 국가와 위치를 조회하며 두 곳에서 사용됩니다: 가입 페
 ## 세 단계
 
 ```bash
-# 1. 装库（别装 2.x，names 为 null 时会 fatal）
 composer require geoip2/geoip2:^3.4
 
-# 2. 下 mmdb（要 MaxMind 账号，GeoLite2 免费）
 curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<key>&suffix=tar.gz" \
   | tar xz -C /tmp
 cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
-# 3. 看状态
-# 管理员打开 /special/geoip
 ```
 
 플러그인은 기본적으로 `enabled`에 있습니다. mmdb는 `data/`에 두세요. **`public/`에는 두지 마세요**.

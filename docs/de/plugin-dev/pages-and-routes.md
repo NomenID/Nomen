@@ -42,7 +42,7 @@ final class Status
 ```
 
 - Die Handler-Funktion gibt einen **HTML-String** zurück; das Kernsystem legt ihn in die Vorlage `templates/special.php` (Titel und Breadcrumbs übernimmt die Vorlage).
-- `access` ist `public`, `auth` oder `admin`. Bei `auth` wird ohne Anmeldung per 302 zur Anmeldeseite mit Rücksprung-Adresse weitergeleitet; bei `admin` werden zusätzlich Nicht-Administratoren blockiert.
+- `access` ist `public`, `auth`, `admin` oder `can:bookmarks.manage` (bei mehreren `can:a|b` schreiben). `auth` leitet nicht angemeldete Benutzer mit 302 zur Anmeldeseite und nimmt die Rücksprungadresse mit; `admin` blockiert zusätzlich Nicht-Administratoren; `can:` verlangt Anmeldung und die entsprechende Fähigkeit.
 - `styles` ist eine Liste von Adressen zusätzlicher Stylesheets, die im \<head\> der Seite auftauchen; die Stil-Dateien sendest du selbst über eine Route oder einen Mountpunkt.
 - `title` wird als englische Originalphrase geschrieben und beim Rendern durch `t()` übersetzt.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void      // entspricht {slug}
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void     // entspricht {path:.*}
     {
         // ...
     }
@@ -115,21 +115,22 @@ Der Name muss exakt mit dem in `{}` übereinstimmen. Wenn du `$name` schreibst, 
 Zwei Schreibweisen:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // Die Klasse wird instanziiert
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // statische Methode geht auch
 ```
 
 ### Middleware
 
-Der dritte Parameter ist ein Middleware-Array; es gibt zwei:
+Das dritte Argument ist ein Middleware-Array:
 
 | Name | Wirkung |
 | --- | --- |
 | `auth` | Ohne Anmeldung: 302 auf `/login`, mit Rücksprung-Adresse |
 | `admin` | Verlangt zusätzlich zu `auth` Administrator, sonst 403 |
+| `can:<Fähigkeit>` | Verlangt, dass der aktuelle Benutzer diese Fähigkeit besitzt, sonst 403; bei mehreren `can:a\|b` schreiben, eine genügt |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 In POST-Handlern musst du CSRF selbst prüfen (`Csrf::verify()`); die Routing-Schicht übernimmt das nicht.
@@ -209,10 +210,10 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
+        // ... in die Datenbank schreiben
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }
 ```
 
-`Response::view('@<slug>/<模板>', $数据, 'default')` verwendet das Standard-Layout der Site; wenn das Plugin ein eigenes Layout mitbringen soll, schreib `'@<slug>/<布局名>'`; die Skin kann es weiterhin überschreiben.
+`Response::view('@<slug>/<Vorlage>', $Daten, 'default')` verwendet das Standard-Layout der Site; wenn das Plugin ein eigenes Layout mitbringen soll, schreib `'@<slug>/<Layoutname>'`; die Skin kann es weiterhin überschreiben.

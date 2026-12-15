@@ -17,8 +17,8 @@ Ele primeiro descarta todo o HTML pela metade que está no buffer e só então r
 `Response::error()` suporta os códigos: `400` `403` `404` `405` `429` `500` `503`. Basta chamá-lo direto no plugin:
 
 ```php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ```
 
 **Excesso de permissão é sempre 404, nunca 403**: 403 equivale a confirmar que "este registro existe", o que pode ser usado para sondagem.
@@ -41,7 +41,7 @@ Quando `APP_DEBUG=1` está no `.env`, a página 500 mostra o tipo da exceção, 
 **Nunca ligue isso em produção.** Ele expõe caminhos de arquivo e estrutura interna. Localmente é conveniente deixar ligado para depurar, mas verifique antes de entregar:
 
 ```bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ```
 
 ## Log

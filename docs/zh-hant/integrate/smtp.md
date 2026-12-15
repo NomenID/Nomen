@@ -84,7 +84,7 @@ return [
 ```bash
 swaks --to you@example.com --from noreply@example.com \
       --server smtp.example.com:587 --auth LOGIN \
-      --auth-user "<用户名>" --auth-password "<密码>" --tls
+      --auth-user "<用戶名>" --auth-password "<密碼>" --tls
 ```
 
 ## 別做的事

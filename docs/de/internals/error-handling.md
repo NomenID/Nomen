@@ -17,8 +17,8 @@ Zuerst verwirft es das halb gerenderte HTML aus dem Puffer komplett und rendert 
 `Response::error()` unterstützt diese Codes: `400` `403` `404` `405` `429` `500` `503`. Aus Plugins einfach direkt aufrufen:
 
 ```php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);                                  // Am häufigsten: nicht verraten, ob dieser Eintrag existiert
+Response::error(403, 'You cannot edit this page.');    // ausdrückliche Ablehnung
 ```
 
 **Unbefugter Zugriff: immer 404, nicht 403**: 403 bestätigt „dieser Datensatz existiert" und kann zum Ausprobieren missbraucht werden.
@@ -41,7 +41,7 @@ Steht in `.env` `APP_DEBUG=1`, zeigt die 500-Seite Ausnahmetyp, Meldung, Datei u
 **Im Produktivbetrieb niemals einschalten.** Es legt Dateipfade und die interne Struktur offen. Fürs lokale Debuggen praktisch; vor der Auslieferung einmal prüfen:
 
 ```bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env    # In der Produktion sollte diese Zeile fehlen oder =0 sein
 ```
 
 ## Protokollierung

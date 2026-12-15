@@ -39,8 +39,8 @@ Il punto di montaggio predefinito è `/search`; può essere modificato nel panne
 ## Comandi
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 Con il motore `db` questo comando non fa nulla (il database non ha bisogno di indici).

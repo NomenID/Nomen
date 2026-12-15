@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 세션, 속도 제한, 로그인 보호 모두 IP 기준으로 계산됩니다. 앞에 CDN이 있으면 PHP는 전부 CDN의 IP만 보게 되어, 사이트 전체가 속도 제한 버킷 하나를 공유하는 셈입니다.
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Cloudflare는 기본적으로 확장자가 정적 리소스처럼 보이는 응�
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS`는 오류가 아니라, 이번에는 캐시를 안 쓰고 오리진으로 갔다는 뜻입니다. `DYNAMIC`은 동적 콘텐츠라 캐시하지 않는다는 뜻입니다.

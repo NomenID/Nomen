@@ -17,8 +17,8 @@
 `Response::error()` 支援的碼：`400` `403` `404` `405` `429` `500` `503`。外掛裡直接呼叫就行：
 
 ```php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);                                  // 最常用：不告訴對方這條存不存在
+Response::error(403, 'You cannot edit this page.');    // 明確拒絕
 ```
 
 **越權一律 404，不要 403**：403 等於確認「這條記錄存在」，可以用來試探。
@@ -41,7 +41,7 @@ Response::error(403, 'You cannot edit this page.');    // 明确拒绝
 **線上永遠別開。** 它會暴露檔案路徑和內部結構。本機除錯開著方便，交付前檢查一遍：
 
 ```bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env    # 線上應該沒有這一行，或者 =0
 ```
 
 ## 日誌

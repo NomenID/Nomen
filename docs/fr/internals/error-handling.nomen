@@ -20,8 +20,8 @@ Il jette d'abord tout le HTML à moitié rendu qui traîne dans le tampon, puis 
 {code}Response::error(){/code} accepte ces codes : {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Il suffit de l'appeler directement depuis les plugins :
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}Accès non autorisé : toujours 404, jamais 403{/b} : un 403 revient à confirmer « cette entrée existe », ce qui peut servir à sonder.
@@ -44,7 +44,7 @@ Avec {code}APP_DEBUG=1{/code} dans {code}.env{/code}, la page 500 inclut le type
 {b}Ne jamais l'activer en production.{/b} Cela expose les chemins de fichiers et la structure interne. Pratique pour le débogage local ; vérifiez une fois avant la livraison :
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: Journalisation

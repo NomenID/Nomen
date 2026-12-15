@@ -42,7 +42,7 @@ final class Status
 ```
 
 - تابع پردازش یک **رشتهٔ HTML** برمی‌گرداند و هسته آن را در قالب بیرونی `templates/special.php` قرار می‌دهد (عنوان و مسیر ناوبری Breadcrumb با قالب بیرونی است).
-- `access` یکی از `public`، `auth` یا `admin` است. با `auth`، کاربر واردنشده با کد 302 به صفحهٔ ورود همراه با آدرس بازگشت هدایت می‌شود؛ با `admin` علاوه بر آن، غیرمدیران هم مسدود می‌شوند.
+- `access` برابر `public`، `auth`، `admin` یا `can:bookmarks.manage` است (برای چند مورد `can:a|b` نوشته می‌شود). `auth` در صورت عدم ورود، با 302 به صفحهٔ ورود همراه با آدرس بازگشت هدایت می‌کند؛ `admin` غیرمدیران را هم مسدود می‌کند؛ `can:` مستلزم ورود و داشتن توانایی مربوط است.
 - `styles` فهرستی از آدرس‌های برگه‌های سبک اضافی است که در \<head\> صفحه ظاهر می‌شوند؛ فایل‌های سبک را خودت از طریق یک مسیر یا نقطهٔ نصب ارائه می‌دهی.
 - `title` به‌صورت جملهٔ اصلی انگلیسی نوشته می‌شود و هنگام رندر از `t()` عبور می‌کند.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ final class Controller
 دو روش نوشتن:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### میان‌افزار (Middleware)
 
-پارامتر سوم یک آرایهٔ میان‌افزار است؛ دو مورد موجود است:
+آرگومان سوم آرایهٔ میدل‌ور است:
 
 | نام | اثر |
 | --- | --- |
 | `auth` | بدون ورود: هدایت 302 به `/login` همراه با آدرس بازگشت |
 | `admin` | علاوه بر `auth` مدیر بودن را هم می‌خواهد، وگرنه 403 |
+| `can:<توانایی>` | مستلزم آن است که کاربر فعلی این توانایی را داشته باشد، وگرنه 403؛ برای چند مورد `can:a\|b` نوشته می‌شود و برقراری هر یک کافی است |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 در تابع‌های پردازش POST باید خودت CSRF را بررسی کنی (`Csrf::verify()`)؛ لایهٔ مسیریابی این کار را نمی‌کند.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

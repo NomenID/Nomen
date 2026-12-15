@@ -110,7 +110,7 @@ Kayıt sırası: `autoload` → `hooks` → `provides` (yalnızca kayıt) → `s
 
 - Adres `/special/<slug>`'dir; slug buradaki anahtardır.
 - `title` İngilizce kaynak cümle olarak yazılır ve render edilirken `t()` işlevinden geçer.
-- `access` yalnızca `public` ve `admin` olur. `admin` oturum açmış bir yönetici gerektirir; aksi halde oturum açma sayfasına 302 veya 403.
+- `access` `public`, `auth`, `admin` veya `can:bookmarks.manage` olabilir (herhangi biri için `can:a|b` yazın). `admin` oturum açmış ve yönetici olmayı; `can:` oturum açmış ve o yeteneğe sahip olmayı gerektirir; aksi hâlde giriş sayfasına 302 veya 403.
 - `handler` bir HTML dizesi döndürür; çekirdek bunu özel sayfanın kabuğuna koyar (`templates/special.php`).
 
 Ayrıntılar: [Sayfalar ve rotalar](pages-and-routes.nomen).
@@ -131,6 +131,7 @@ Ayrıntılar: [Sayfalar ve rotalar](pages-and-routes.nomen).
 ```
 
 - `menu` dize ise menü metnidir; `false` ise sayfa menüye girmez (yalnızca `/admin/<slug>` adresinden doğrudan erişilebilir).
+- `ability`, sayfayı görüntülemek ve veri API'sini çağırmak için gereken yetenektir; yazılmazsa yalnızca `admin.access` istenir. Menüler, sayfa API'si ve denetleyiciler buna göre engellenir.
 - `group` kenar çubuğu grup adıdır; yazılmazsa sayfa çekirdek sayfalarının yanında düz durur.
 - `order` küçüldükçe sayfa daha önde görünür.
 
@@ -153,7 +154,7 @@ Ayrıntılar: [Yönetim sayfaları](admin-pages.nomen).
 Bağlantı noktası bir **genel giriş noktası bildirimidir**, rota değildir. Görevi: yönetim panelindeki «Eklenti bağlama noktaları» sayfası eklentinin hangi adresi kapladığını listeler ve site sahibi yolu değiştirebilir; değişiklik `config/plugins/<slug>.json` içine geri yazılır ve eklenti bunu `Plugins::config()` ile yeniden okur.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 Gerçek rotalar yine `boot` içinde `Plugins::route()` ile kaydedilir ve yol `mountUrl()`'dan alınır — sabit kodlamayın.
@@ -231,7 +232,9 @@ Bir eklenti, çekirdeğe dokunmadan kendi NomenCode sözdizimini kaydedebilir. K
 - Yetenek adları küçük harf, rakam ve nokta kullanır; çekirdek veya diğer eklentilerle çakışmaması için eklenti öneki (`bookmarks.`) önerilir.
 - `label` / `description` sözlük anahtarlarıdır, render edilirken `t()` işlevinden geçer.
 - `defaults` yalnızca kimsenin kural koymadığı boşlukları doldurur: yönetim panelinde yazılan kurallar ve `config/permissions.php` ikisi de onu ezer. Varsayılan değerleri değiştiren bir eklenti yükseltmesi, site sahibinin değişikliklerini sessizce geri almaz.
-- Kontrol yine yalnızca yeteneklere bakar: rota middleware'i `['can:bookmarks.manage']` alır veya kodda `Gate::can('bookmarks.manage')` kullanılır.
+- Değerlendirme yine yalnızca yetenekleri esas alır: rota ara yazılımına `['can:bookmarks.manage']` yazın veya kodda `Gate::can('bookmarks.manage')` kullanın. Herhangi bir yetenek için `Gate::canAny()` / `Gate::userCanAny()` ya da `can:a|b` ara yazılımını kullanın.
+- Sahiplik denetimi `boot` içinde `Permissions::register('bookmarks.edit', [...], $checker)` çağrısıyla ya da doğrudan `Permissions::owns()` ile kaydedilir.
+- `gate.groups` filtre kancası harici kaynaklara göre kullanıcıya grup ekleyebilir/çıkarabilir; `permissions.changed` kural, rol, özel grup ve üyelik değişikliklerinden sonra tetiklenir; önbelleği temizlemek veya harici sistemlerle eşitlemek içindir. İkisi de yalnızca sunucu tarafındaki eklenti kodunda kullanılır.
 
 ## settings
 
@@ -268,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Yapılandırma / ortam değişkenlerini okurken, 0 değerinin geçerli olduğu anahtarlarda (bir anahtarın üst sınırı gibi) **`?:` ile geri dönüş yapmayın** — PHP'de `"0"` falsy'dır, bu yüzden kullanıcının ayarladığı 0 sessizce varsayılan değere döner ve hiçbir hata görünmez. Diziler için `??` kullanın, ortam değişkenleri için açık boşluk kontrolü yapın:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

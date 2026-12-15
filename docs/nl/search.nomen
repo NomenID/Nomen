@@ -37,8 +37,8 @@ Als de externe motor niet bereikbaar is, {b}valt automatisch terug op {code}db{/
 :: Index opbouwen
 
 ::code bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ::end
 
 {code}db{/code} hoeft geen index op te bouwen. {code}--fresh{/code} heeft een venster (eerst legen, dan vullen); hoe grote sites nul onderbreking bereiken, zie

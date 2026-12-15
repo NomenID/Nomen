@@ -13,15 +13,12 @@ Per capire se esiste una nuova versione, guarda il feed dei rilasci: il sito uff
 Il modo più affidabile è lasciare che sia il programma a installarsi da solo — riconosce i file privati del sito, esegue il backup da solo e le migrazioni da solo:
 
 ```bash
-# 1. 备份（库 + 文件），备份别放 web root
 mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
 
-# 2. 装包：先预演，再执行
 php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
 php bin/nomen deploy /tmp/nomen-<版本>.zip
 
-# 3. 验版本
 curl -s https://<域名>/api/version
 ```
 
@@ -120,10 +117,8 @@ Senza `openssl`, OIDC emette solo OAuth normale (senza id\_token); senza `gd`, i
 Quando scrivi migrazioni, assumi che "la versione di questo sito possa essere molto vecchia":
 
 ```sql
--- 好：可空列，老数据不用回填
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
 
--- 坏：非空列没有默认值，老数据直接违反约束
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
 ```
 

@@ -13,6 +13,7 @@ Viết trong manifest:
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@ Hoặc viết mã trong `boot` (tương đương):
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@ Hoặc viết mã trong `boot` (tương đương):
 | `description` | Dòng mô tả dưới tên trang; cũng đi qua `t()` |
 | `handler` | Trả về chuỗi HTML |
 | `menu` | Chuỗi = chữ menu; `false` = không vào menu, chỉ truy cập trực tiếp tại `/admin/<slug>` |
+| `ability` | Tùy chọn. Khả năng cần để xem trang và gọi API dữ liệu (vd. `bookmarks.manage`); nếu không ghi thì chỉ yêu cầu `admin.access`. Menu, `/api/admin/plugin/<slug>` và bộ điều khiển đều bị chặn theo nó |
 | `group` | Tên nhóm thanh bên; nếu không ghi thì xếp ngang với các trang lõi |
 | `order` | Càng nhỏ càng đứng trước; các trang lõi dùng 10–30 |
 
-slug chỉ được chứa `a-z`, `0-9` và dấu gạch nối; viết sai sẽ có một dòng trong log và trang không được đăng ký.
+slug chỉ được dùng `a-z`, `0-9` và dấu gạch nối; nếu viết sai sẽ có một dòng trong nhật ký và trang không được đăng ký. Khi tự đăng ký tuyến cho điểm cuối POST của biểu mẫu, cũng phải gắn cùng middleware khả năng đó, đừng chỉ chặn API của trang.
 
 ## Tab
 
@@ -137,12 +140,12 @@ Mỗi mục thêm vào `admin.site_health.tests`:
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

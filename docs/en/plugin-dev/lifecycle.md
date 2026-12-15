@@ -3,7 +3,7 @@
 Dropping the plugin directory into `plugins/` only means "it's placed there". When install logic runs and when configuration is cleared is decided by these four commands:
 
 ```bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

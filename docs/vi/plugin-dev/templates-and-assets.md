@@ -18,9 +18,9 @@ plugins/example/
 Kết xuất (render):
 
 ```php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ```
 
 Sau `@` là slug của plugin. Các biến dùng được trong mẫu chính là các khóa của mảng tham số thứ hai (đã qua `extract()`), nên:
@@ -57,8 +57,8 @@ Bố cục riêng của plugin cũng vậy: giao diện đặt ở `skins/<skin>
 Với những đoạn đã có sẵn trên trang, hãy dùng thứ lõi cung cấp, đừng chép thêm một bản vào plugin:
 
 ```php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ```
 
 `Skins::template()` trả về một đường dẫn, `require` nó vào là được, biến lấy từ phạm vi hiện tại. Giao diện cũng ghi đè được các đoạn này.
@@ -143,7 +143,7 @@ Có một trường hợp plugin không xuất ra trang, mà bổ sung khả nă
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };
     }
 };
 ```
@@ -152,9 +152,7 @@ Phía lõi:
 
 ```js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
 } else {
-    // 降级：显示文字让用户手动输
 }
 ```
 

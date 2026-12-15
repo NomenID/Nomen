@@ -39,8 +39,8 @@
 ## دستورها
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 وقتی موتور `db` باشد این دستور کاری انجام نمیدهد (پایگاه داده به فهرست نیاز ندارد).

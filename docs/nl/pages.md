@@ -18,8 +18,8 @@ Het koppelpunt kan worden gewijzigd in het beheerpaneel. `history` is `public`, 
 Beheerpaneel → 'Inhoud' → Nieuw, of importeer een map:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - Pagina's kun je in Markdown of NomenCode schrijven; Pages bepaalt het formaat aan de hand van de inhoud: `@nomencode` alleen op een regel is een declaratie en de hele pagina wordt met NomenCode weergegeven. Zonder declaratie beslist het eerste kenmerk — Markdown zoals `#`-kop, lijst of link, of NomenCode zoals `::`-kop of inline-tag; ontbreekt beide, dan wordt Markdown gebruikt. Koppen en de inhoudsopgave rechts worden gewoon gegenereerd.

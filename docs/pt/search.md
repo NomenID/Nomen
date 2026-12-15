@@ -35,8 +35,8 @@ Quando o mecanismo externo não está acessível, ele **volta automaticamente pa
 ## Construir o índice
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` não precisa construir índice. `--fresh` tem uma janela (primeiro limpa, depois preenche); como sites grandes alcançam zero interrupção, veja [Backends de pesquisa](integrate/search-backends.nomen).

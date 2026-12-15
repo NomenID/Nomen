@@ -11,7 +11,7 @@ Jika `feed` dibiarkan kosong, sumber keluaran rasmi digunakan; hanya dengan meng
 ```php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off',
     // ...
 ];
 ```
@@ -68,10 +68,10 @@ Sumber keluaran memberikan `priority` pada setiap keluaran:
 Semuanya ditulis dalam `config/autoupdate.php`:
 
 ```php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,
+'check_at' => '03:30',
+'window'   => '03:00-05:00',
+'window_mode' => 'allow',
 ```
 
 Apabila `window` dibiarkan kosong, kedua-dua mod tidak menghadkan masa pemasangan (secara lalai boleh dipasang pada bila-bila masa). `window_mode` lalai kepada `allow`; untuk sebaliknya, tulis `deny`, contohnya `window => '09:00-18:00', window_mode => 'deny'` bermaksud tidak dipasang pada waktu kerja.
@@ -153,11 +153,9 @@ Dua kunci disertakan secara rasmi: `nomen-2026` (utama, cap jari `9e806c401ddbb8
 Pihak yang mengeluarkan menandatangani dengan dua cara:
 
 ```bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ```
 
@@ -266,10 +264,10 @@ Cawangan yang telah berhenti dikemas kini tidak terus dilontarkan ke versi terba
 Apabila "Tetapan → Kemas Kini Automatik" dalam pentadbiran menemui versi baharu, ia memaparkan "Kemas kini ke x.y.z sekarang". Mengkliknya hanyalah **meletakkan dalam baris gilir**; penjadual akan melaksanakannya pada minit seterusnya (tugas teras `update.manual`), dan halaman akan mengundi (poll) kemajuan. Pemasangan manual oleh pentadbir memintas suis automatik, `scope`, `min_priority`, dan tetingkap penyelenggaraan, tetapi tetap melalui preflight, sandaran fail / pangkalan data, dan memori kegagalan; versi yang pernah gagal perlu "Kosongkan rekod kegagalan" dahulu. Permintaan dalam baris gilir terbatal jika penjadual tidak mengambilnya dalam masa 10 minit.
 
 ```bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status
+php bin/nomen update check
+php bin/nomen update run
+php bin/nomen update reset
 ```
 
 ## PHP tanpa CA / pelayan tidak dapat menyambung ke sumber kemas kini

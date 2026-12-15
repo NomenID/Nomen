@@ -13,6 +13,7 @@
 | `api.request` | filter | params | after the `/nomen-api` params (`$_GET` + `$_POST`) are merged and type-filtered, before format / action validation; can modify params or route by action |
 | `api.response` | filter | data | before a normal `/nomen-api` response is encoded to JSON; error responses (`api.error`) do not go through here |
 | `api.siteinfo` | filter | info, siprops, params | after `/nomen-api` siteinfo is assembled |
+| `app.shell.props` | filter | props, userId, page | After the app-area SPA shell assembles the complete props (viewer / brand / footerHtml / csrf / locales / page); shared by `/api/app/*` and the first paint, `page` is the current page's page / data array. Return non-null to replace the whole props |
 | `asset.base_url` | filter | base, kind, config | when `Assets::url()` resolves the base for an upload kind; `base` is the prefix computed from `config/assets.php` and `asset.kinds` (empty string = site-relative path), `config` is the loaded config array. Return non-null to override the base |
 | `asset.deleted` | run | kind, file, context | after a local old file is actually deleted; currently triggered when a user changes their avatar, `context` contains user_id |
 | `asset.kinds` | filter | kinds | when reading the upload asset kind table; `kinds` maps type => default site prefix (avatars / develops / recovery by default); plugins can add kinds or change their prefix |
@@ -33,6 +34,8 @@
 | `bot.resources` | filter | items, audience, user, meta | when the issuance page assembles a platform's resource list; returning an array (possibly empty) hands control to the plugin, returning null falls back to the provider in site config |
 | `bot.scopes` | filter | audiences | after the BotKey audience / scope catalog is assembled; plugins can append ecosystem-site scopes, or modify label / risk |
 | `bot.verify` | filter | result, key, client | after the resource site's BotKey verification response is assembled, before it is returned; plugins can change the decision (IP ranges, risk levels) |
+| `brand.data` | filter | data | After `Brand::all()` loads `config/brand.php` for the first time; `data` is the full brand config array; return an array to replace it; filtered once and cached |
+| `error.page` | filter | html, code, message, id | After the standalone error page generates HTML and before output (`ErrorPage::show()` / uncaught exceptions / fatal errors); `id` is only present for 5xx in non-debug mode. Return a string to replace the entire page HTML |
 | `gate.check` | filter | allowed, ability, userId, context | after `Gate::userCan()` computes the group decision; plugins can change the decision (by IP range, by site switch), returning a boolean overrides the result |
 | `gate.groups` | filter | groups, userId | after `Gate::userGroups()` reads the database groups and before deciding permissions; `groups` is the group-name list (anonymous only has `*`), plugins can add or remove groups from an external source (SSO mapping, IP-range identity, etc.), returning an array replaces it; invalid names are ignored |
 | `http.headers` | filter | headers, kind | before the response is output; `kind` is `view` / `json` / `redirect`. Return a `name => value` array; if a value is itself an array, multiple headers with the same name are sent. Only adds headers, does not change the status code |
@@ -65,7 +68,9 @@
 | `recovery.review.pre` | filter | screen, context | before an admin executes an action while reviewing a recovery ticket (approve / reject / resend link); `context` has action (`approve` / `reject` / `resend`), request, user, admin_id, admin_username, note, ip, user_agent |
 | `recovery.submit.pre` | filter | screen, context | before the recovery request is written to the database and notifications are sent; `context` has user_id, username, account_email, contact_email, description, birth_match / gender_match, attachments, ip, user_agent. block returns to the request page and keeps the filled-in content |
 | `response.html` | filter | html, layout | after the page layout renders and `Url::filterHtml` runs, before output; suitable for whole-page processing such as injecting analytics scripts or rewriting site-wide links |
+| `response.json` | filter | data, status, context | Before `Response::json()` encodes output; every JSON endpoint going through Response (including /api/app/*, admin endpoints, upload responses, CAPTCHAs) passes through here. `context` is method / path / ajax; return non-null to replace the response data; the status code is not changed here |
 | `response.minify` | filter | enabled, layout | before the page HTML is output; returning false skips minifying whitespace and indentation between tags; content inside `pre` / `textarea` / `script` / `style` is not affected |
+| `response.redirect` | filter | url, status, context | Before `Response::redirect()` sends the Location header; `url` has already gone through `Url::to()`, and `context` is method / path / ajax. Return a non-empty string to replace the final redirect URL |
 | `robots.txt` | filter | body | before `/robots.txt` is output; return the full body |
 | `schedule.budget` | filter | budget | when `schedule run` starts; return the seconds this heartbeat may take, with a lower bound of 5 seconds |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | after `Schedule::soon()` writes a task into the queue table; `rowId` is the queue row id |
@@ -75,10 +80,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | after a normal or queue task runs; `status` is `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | before a normal or queue task runs; `source` is `task` / `queue`, returning false skips this task |
 | `schedule.tasks` | filter | tasks | when the scheduled task list is assembled (`schedule run`, admin settings page); return entries registering the plugin's own tasks, ids use `slug.name`, intervals are written as `every` (seconds) or `daily_at` (HH:MM), `run` is the callback |
+| `site.settings.get` | filter | value, key, default | When `Settings::get()` reads a single site setting; `value` is the database value or default, `key` is the setting name, and `default` is the passed-in default; return non-null to replace the result |
 | `sitemap.xml` | filter | xml | before `/sitemap.xml` is output; return the full XML |
 | `sudo.commands` | filter | commands, actorId | when the sudo terminal command table is assembled (admin terminal, `php bin/nomen sudo`); return "command name => entry" to add your own commands, the entry's `run` is `(Commander $shell, array $args, array $flags)`, `actorId` is the current account |
 | `update.completed` | run | from, to, info | on the first normal site request after a successful auto-update (plugins have started with the new code); not triggered inside the update process, fires once per update |
 | `update.preflight` | filter | reason, offer, current | before the auto-update overwrites files after downloading and verifying the package; returning a non-empty string aborts this update (at this point plugins still run the old code and the files plus database are intact, so aborting is safe) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | Before upload validation checks the real MIME (avatars kind=avatars, app / sign-in icons kind=develops, recovery attachments kind=recovery); return an array of allowed MIME types; an empty array or non-array falls back to the default |
+| `upload.max_bytes` | filter | bytes, kind, context | Before upload file size limit validation; `bytes` is the default / configured limit (2MB for avatars and icons; recovery attachments read `config/recovery.php`); return a positive integer to override; 0 or a non-number falls back to the default |
+| `view.data` | filter | data, template, layout | Before `Response::view()` renders the template; `data` is the template variable array and can be added to, removed from, or modified; if the return value is not an array, render with the original data |
 
 ## Call sites
 
@@ -113,6 +122,14 @@
 - When: after `/nomen-api` siteinfo is assembled
 - Call sites:
   - `src/Api/Core.php` (filter)
+
+### app.shell.props
+
+- Type: filter
+- Args: props, userId, page
+- When: After the app-area SPA shell assembles the complete props (viewer / brand / footerHtml / csrf / locales / page); shared by `/api/app/*` and the first paint, `page` is the current page's page / data array. Return non-null to replace the whole props
+- Call sites:
+  - `src/AppData.php` (filter)
 
 ### asset.base_url
 
@@ -273,6 +290,22 @@
 - When: after the resource site's BotKey verification response is assembled, before it is returned; plugins can change the decision (IP ranges, risk levels)
 - Call sites:
   - `controllers/BotApiController.php` (filter)
+
+### brand.data
+
+- Type: filter
+- Args: data
+- When: After `Brand::all()` loads `config/brand.php` for the first time; `data` is the full brand config array; return an array to replace it; filtered once and cached
+- Call sites:
+  - `src/Brand.php` (filter)
+
+### error.page
+
+- Type: filter
+- Args: html, code, message, id
+- When: After the standalone error page generates HTML and before output (`ErrorPage::show()` / uncaught exceptions / fatal errors); `id` is only present for 5xx in non-debug mode. Return a string to replace the entire page HTML
+- Call sites:
+  - `src/ErrorPage.php` (filter)
 
 ### gate.check
 
@@ -527,11 +560,27 @@
 - Call sites:
   - `src/Response.php` (filter)
 
+### response.json
+
+- Type: filter
+- Args: data, status, context
+- When: Before `Response::json()` encodes output; every JSON endpoint going through Response (including /api/app/*, admin endpoints, upload responses, CAPTCHAs) passes through here. `context` is method / path / ajax; return non-null to replace the response data; the status code is not changed here
+- Call sites:
+  - `src/Response.php` (filter)
+
 ### response.minify
 
 - Type: filter
 - Args: enabled, layout
 - When: before the page HTML is output; returning false skips minifying whitespace and indentation between tags; content inside `pre` / `textarea` / `script` / `style` is not affected
+- Call sites:
+  - `src/Response.php` (filter)
+
+### response.redirect
+
+- Type: filter
+- Args: url, status, context
+- When: Before `Response::redirect()` sends the Location header; `url` has already gone through `Url::to()`, and `context` is method / path / ajax. Return a non-empty string to replace the final redirect URL
 - Call sites:
   - `src/Response.php` (filter)
 
@@ -607,6 +656,14 @@
 - Call sites:
   - `src/Schedule.php` (filter)
 
+### site.settings.get
+
+- Type: filter
+- Args: value, key, default
+- When: When `Settings::get()` reads a single site setting; `value` is the database value or default, `key` is the setting name, and `default` is the passed-in default; return non-null to replace the result
+- Call sites:
+  - `src/Settings.php` (filter)
+
 ### sitemap.xml
 
 - Type: filter
@@ -638,3 +695,31 @@
 - When: before the auto-update overwrites files after downloading and verifying the package; returning a non-empty string aborts this update (at this point plugins still run the old code and the files plus database are intact, so aborting is safe)
 - Call sites:
   - `src/AutoUpdate.php` (filter)
+
+### upload.allowed_mimes
+
+- Type: filter
+- Args: mimes, kind, context
+- When: Before upload validation checks the real MIME (avatars kind=avatars, app / sign-in icons kind=develops, recovery attachments kind=recovery); return an array of allowed MIME types; an empty array or non-array falls back to the default
+- Call sites:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### upload.max_bytes
+
+- Type: filter
+- Args: bytes, kind, context
+- When: Before upload file size limit validation; `bytes` is the default / configured limit (2MB for avatars and icons; recovery attachments read `config/recovery.php`); return a positive integer to override; 0 or a non-number falls back to the default
+- Call sites:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### view.data
+
+- Type: filter
+- Args: data, template, layout
+- When: Before `Response::view()` renders the template; `data` is the template variable array and can be added to, removed from, or modified; if the return value is not an array, render with the original data
+- Call sites:
+  - `src/Response.php` (filter)

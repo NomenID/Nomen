@@ -10,11 +10,11 @@
 nomen-ssr/
 ├── skin.json
 ├── layouts/
-│   ├── default.php        普通页面：极简页头、窄栏正文、朴素页脚
-│   ├── app.php            应用区（仍然要 Vue 外壳）
-│   └── admin-app.php      后台
+│   ├── default.php        普通頁面：極簡頁頭、窄欄正文、樸素頁腳
+│   ├── app.php            應用區（仍然要 Vue 外殼）
+│   └── admin-app.php      後臺
 ├── partials/footer.php
-├── templates/home.php     覆盖核心首页，改成文字优先的版式
+├── templates/home.php     覆蓋核心首頁，改成文字優先的版式
 └── i18n/
 ```
 

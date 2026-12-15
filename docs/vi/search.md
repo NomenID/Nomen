@@ -35,8 +35,8 @@ Khi không kết nối được bộ máy ngoài, **tự động quay về `db`*
 ## Xây dựng chỉ mục
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` không cần xây chỉ mục. `--fresh` có cửa sổ thời gian (xóa trước rồi mới điền); cách trang lớn đạt gián đoạn bằng không, xem [Backend tìm kiếm](integrate/search-backends.nomen).

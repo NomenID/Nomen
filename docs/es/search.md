@@ -35,8 +35,8 @@ Cuando el motor externo no se puede conectar, **se vuelve automáticamente a `db
 ## Crear el índice
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` no necesita crear índice. `--fresh` tiene una ventana (primero borra, luego rellena); cómo logran los sitios grandes cero interrupciones, ver [Backends de búsqueda](integrate/search-backends.nomen).

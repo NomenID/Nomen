@@ -18,9 +18,9 @@ plugins/example/
 עיבוד (rendering):
 
 ```php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ```
 
 אחרי `@` בא ה-slug של התוסף. המשתנים הזמינים בתבנית הם המפתחות של המערך בפרמטר השני (הוא עובר דרך `extract()`), אז:
@@ -57,8 +57,8 @@ $html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片�
 לקטעים שכבר קיימים באתר, השתמש באלה שהליבה מספקת; אל תעתיק גרסה משלך לתוך התוסף:
 
 ```php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ```
 
 `Skins::template()` מחזיר נתיב; הכנס אותו ב-`require`, והמשתנים נלקחים מהסקופ הנוכחי. הסקין יכול לדרוס גם את הקטעים האלה.
@@ -143,7 +143,7 @@ public static function boot(): void
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };
     }
 };
 ```
@@ -152,9 +152,7 @@ window.NomenQr = {
 
 ```js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
 } else {
-    // 降级：显示文字让用户手动输
 }
 ```
 

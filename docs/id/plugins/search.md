@@ -39,8 +39,8 @@ Titik pemasangan (mount point) default adalah `/search`; bisa diubah di panel me
 ## Perintah
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 Dengan mesin `db`, perintah ini tidak melakukan apa-apa (database tidak perlu indeks).

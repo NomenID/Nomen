@@ -6,9 +6,9 @@
 :: 程式碼裡怎麼寫
 
 ::code php
-echo t('Bookmarks');                                   // 简单一句
-echo t('Saved by {:name}', ['name' => $username]);      // 带参数
-echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+echo t('Bookmarks');                                   // 簡單一句
+echo t('Saved by {:name}', ['name' => $username]);      // 帶參數
+echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局佔位符，不用傳
 ::end
 
 範本裡：
@@ -31,10 +31,10 @@ echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占
 
 ::code
 plugins/example/i18n/
-├── en.json        键 = 值（母键，英文原句）
-├── zh-hans.json   英文键 → 中文译文
+├── en.json        鍵 = 值（母鍵，英文原句）
+├── zh-hans.json   英文鍵 → 中文譯文
 ├── zh-hant.json
-└── ...            核心支持的 25 种语言各一份
+└── ...            核心支持的 25 種語言各一份
 ::end
 
 格式是扁平的 JSON：
@@ -59,7 +59,7 @@ plugins/example/i18n/
 ::end
 
 ::code json
-{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "写 Nomen 插件的起点……"}
+{"A starting point for a Nomen plugin: one special page, one hook, one stylesheet.": "寫 Nomen 插件的起點……"}
 ::end
 
 :: 25 份檔案，缺一份就紅
@@ -70,22 +70,22 @@ plugins/example/i18n/
 新增一條文案的最小流程：
 
 ::code bash
-# 1. 代码里写 t('English sentence.')
-# 2. 生成/补齐词典（只新增，不动已有）
+# 1. 代碼裏寫 t('English sentence.')
+# 2. 生成/補齊詞典（只新增，不動已有）
 php docs-internal/i18n/extract.php
-# 3. 验收
+# 3. 驗收
 php docs-internal/i18n/extract.php --check
 ::end
 
-{code}--check{/code} 要輸出 {code}检查通过：N 个域、M 个键，每个语言文件都齐全。{/code} 才算過。它同時會報：
+{code}--check{/code} 要輸出 {code}檢查通過：N 個域、M 個鍵，每個語言文件都齊全。{/code} 才算過。它同時會報：
 
 ::table
 | 提示 | 意思 |
 | --- | --- |
-| {code}[缺] 代码里有、核心en 没有{/code} | 新寫的鍵沒進 {code}en.json{/code} |
-| {code}[悬] 核心en 有、代码里扫不到{/code} | 改了文案但舊鍵還留著；確認後刪掉 |
-| {code}[缺条目] <语言> <键>{/code} | 這份語言檔案少了這一條 |
-| {code}[占位符不一致]{/code} | 原文有 {code}{:name}{/code}，譯文裡沒有（或反過來） |
+| {code}[缺] 代碼裏有、核心en 沒有{/code} | 新寫的鍵沒進 {code}en.json{/code} |
+| {code}[懸] 核心en 有、代碼裏掃不到{/code} | 改了文案但舊鍵還留著；確認後刪掉 |
+| {code}[缺條目] <語言> <鍵>{/code} | 這份語言檔案少了這一條 |
+| {code}[佔位符不一致]{/code} | 原文有 {code}{:name}{/code}，譯文裡沒有（或反過來） |
 ::end
 
 {b}舊的鍵別順手改措辭。{/b} 改一個鍵等於 25 個語言檔案全動一遍，而且譯文的對應關係會斷。要改就在新鍵上改，
@@ -98,14 +98,14 @@ php docs-internal/i18n/extract.php --check
 ::code php
 t('Bookmarks');                 // 收得到
 t($label);                      // 收不到
-tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+tIn('zh-hans', $x ?? $y);       // 第二參是表達式，收不到，還會把 'zh-hans' 當成鍵
 ::end
 
 所以文案別用變數拼，直接寫字面值。後台那種固定中文的介面用 {code}tIn('zh-hans', ...){/code} 時，第二個參數保持純變數。
 
 :: 前端和獨立入口
 
-::* 前端辭典走 {code}/i18n/<语言>{/code}，核心會把外掛 {code}i18n/{/code} 裡的詞條一併給出去，Vue / JS 裡照常 {code}t(){/code}。
+::* 前端辭典走 {code}/i18n/<語言>{/code}，核心會把外掛 {code}i18n/{/code} 裡的詞條一併給出去，Vue / JS 裡照常 {code}t(){/code}。
 ::* 安裝精靈那種獨立入口用 {code}nomen_install_t(){/code}，鍵同樣是英文原句。
 ::* 郵件範本的鍵在 {code}src/EmailTemplate.php{/code} 裡單獨收，不按一般呼叫點掃。
 

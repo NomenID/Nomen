@@ -18,8 +18,8 @@ Punkt montowania można zmienić w panelu administracyjnym. `history` może mie�
 Panel administracyjny → „Treść" → Nowa, albo zaimportuj katalog:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - Strony można pisać w Markdownie lub NomenCode, a Pages rozpoznaje format po treści: `@nomencode` samo w linii to deklaracja i cała strona jest renderowana jako NomenCode. Bez deklaracji decyduje pierwsza napotkana cecha — Markdown, jak nagłówek `#`, lista czy link, albo NomenCode, jak nagłówek `::` lub znacznik w linii; jeśli nie ma żadnej, używany jest Markdown. Nagłówki i spis treści po prawej są nadal generowane.

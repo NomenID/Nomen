@@ -9,7 +9,7 @@ Dari tiga sistem rujukan masing-masing diambil satu perkara: penentuan keupayaan
 | Lapisan | Wujud di mana | Siapa mengubah |
 | --- | --- | --- |
 | Keupayaan ability | didaftar dalam kod, cth. `users.manage` | teras dan pemalam |
-| Kumpulan group | diisytiharkan dalam `config/permissions.php`; peraturan panel pentadbiran menimpa jadual `group_rules` | pentadbir laman |
+| Kumpulan group | Kumpulan terbina dalam diisytiharkan dalam `config/permissions.php`, kumpulan yang dicipta di panel pentadbir disimpan dalam `permission_groups`; tindihan peraturan ditulis ke jadual `group_rules` | Pemilik tapak |
 | Kumpulan pengguna | jadual `user_groups` | halaman butiran pengguna dalam panel pentadbiran / CLI |
 
 Seorang pengguna boleh berada dalam beberapa kumpulan serentak; keupayaan digabungkan. Kumpulan lalai terdapat dalam `config/permissions.php`:
@@ -23,10 +23,11 @@ Seorang pengguna boleh berada dalam beberapa kumpulan serentak; keupayaan digabu
 ## Penentuan
 
 ```php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // mana-mana satu keupayaan lulus sudah cukup
 ```
 
 Peraturannya, mengikut urutan:
@@ -38,17 +39,31 @@ Peraturannya, mengikut urutan:
 
 Hasil penentuan dicache setiap permintaan, tidak masuk session: **menukar kumpulan atau peraturan berkuat kuasa serta-merta dalam session semasa**, tanpa log masuk semula.
 
+## Melihat dan privasi
+
+Melihat juga dikira satu kebenaran; baca dan tulis dipisahkan:
+
+| Keupayaan | Apa yang dilihat / apa yang boleh dilakukan |
+| --- | --- |
+| `users.view` | Senarai pengguna dan maklumat asas |
+| `users.view.private` | E-mel, tarikh lahir, negara/wilayah, jantina, IP log masuk / aktif, serta kaedah log masuk, aplikasi dibenarkan, rekod pemulihan, hubungan keluarga |
+| `users.manage` | Mencipta akaun, dayakan/lumpuhkan, tetapkan semula kata laluan, suis penghantaran, dasar pengesahan dua faktor |
+| `users.groups` | Menukar kumpulan pengguna dan identiti administrator |
+| `permissions.manage` | Melihat dan mengubah grid kebenaran serta kumpulan tersuai |
+
+Senarai dan butiran pengguna memerlukan salah satu daripada `users.view`, `users.manage`, atau `users.groups`; tanpa `users.view.private`, pelayan terus membuang medan peribadi dan carian e-mel juga tidak tersedia. Log masih memerlukan `logs.view` secara berasingan; di halaman ringkasan, log, pengguna dalam talian, kesihatan tapak, Redis dan kad statistik dipaparkan mengikut keupayaan masing-masing.
+
 ## Middleware laluan
 
 ```php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ```
 
-Laluan tanpa middleware adalah awam, boleh diakses tanpa nama. Nama middleware yang salah menghasilkan 500, tidak pernah lulus secara lalai.
+Laluan tanpa middleware adalah awam dan boleh diakses secara anonim. Nama middleware yang salah eja akan menghasilkan 500, bukan dibenarkan secara lalai. `can:pages.view|pages.manage` bermaksud mana-mana satu keupayaan lulus sudah cukup.
 
-Endpoin panel pentadbiran sendiri dipisahkan mengikut keupayaan: halaman pengguna memerlukan `users.manage`, halaman log `logs.view`, halaman tetapan `settings.manage`… cangkerang `/admin` hanya memerlukan `admin.access`. Kumpulan `administrator` ialah `*`, jadi pentadbir melihat perkara yang sama seperti dahulu.
+Endpoint panel pentadbir sendiri dipecahkan mengikut keupayaan: senarai dan butiran pengguna memerlukan `users.view`, `users.manage`, atau `users.groups`; halaman log memerlukan `logs.view`; halaman tetapan memerlukan `settings.manage`; halaman kebenaran memerlukan `permissions.manage`… cangkerang `/admin` hanya memerlukan `admin.access`. Kumpulan `administrator` ialah `*`, jadi pentadbir melihat perkara yang sama seperti sebelum ini.
 
 ## API laman
 
@@ -80,11 +95,10 @@ Pemalam mendaftar keupayaan sendiri (dipanggil dalam `boot()`):
 
 ```php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -102,7 +116,7 @@ Apabila parameter kedua diisi nama keupayaan pengurusan, pemegangnya boleh menge
 Kemudian:
 
 ```php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ```
 
 Lajur ini muncul automatik dalam halaman «Kebenaran» panel pentadbiran; pentadbir laman memberikannya kepada mana-mana kumpulan pilihannya, dan kumpulan itu sahaja boleh menggunakannya — **pemalam tidak perlu mengubah teras, tidak perlu menambah suis dalam panel pentadbiran**.
@@ -117,7 +131,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -130,11 +143,31 @@ public static function destroy(string $slug): void
 
 **Cara paling biasa untuk melebihi kebenaran** ialah mengambil id lalu memadam tanpa mengesahkan pemilikan. Inti kod di atas ialah baris `$row['user_id'] !== $userId`.
 
+Titik masuk untuk menyambungkan pemalam ke sistem kebenaran:
+
+- Untuk halaman pentadbir, tulis `ability` (manifes `adminPages.<slug>.ability` atau `Admin::page()['ability']`); menu, laluan endpoint dan pengawal semuanya disekat berdasarkannya.
+- Untuk halaman khas, `access` boleh ditulis `can:bookmarks.manage` (atau `can:a|b`); tidak perlu menulis semakan log masuk dan pentadbir sendiri.
+- Dalam kod, gunakan `Gate::canAny()` / `Gate::userCanAny()` untuk menilai “mana-mana keupayaan”, dan `Permissions::canManageTarget()` / `canGrantGroup()` untuk menilai sempadan operasi.
+- Cangkuk penapis `gate.groups` menambah/membuang kumpulan pengguna sebelum penilaian (pemetaan SSO, direktori luaran); `permissions.changed` dicetuskan selepas peraturan, peranan, kumpulan tersuai dan keahlian berubah, untuk membersihkan cache atau menyegerakkan sistem luaran.
+- Kumpulan tersuai dan peraturan boleh menggunakan endpoint pentadbir, atau memanggil `Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()` (hantar id pengendali semasa, pengesahannya sama seperti panel pentadbir).
+
 ## Peranan pratetap
 
 Pentadbir laman tidak perlu menandakan keupayaan satu demi satu. Bahagian `roles` dalam `config/permissions.php` memberi nama pada kombinasi lazim (cth. `moderator` = urus pengguna + semak pemulihan + lihat log); dalam halaman «Kebenaran» panel pentadbiran pilih kumpulan + peranan lalu terapkan sekali klik.
 
 Menerapkan bermaksud menulis keupayaan peranan satu demi satu sebagai peraturan allow kumpulan itu, **hanya menambah, tidak pernah memadam** — selepas itu item tertentu masih boleh diubah sendiri. Ia melalui pengesahan yang sama dengan jadual: kumpulan tersirat dan kumpulan superadmin tidak terpakai, keupayaan terlindung masih memerlukan sudo untuk diberikan. Mengubah definisi peranan hanya mempengaruhi penerapan seterusnya, tidak mengubah kumpulan yang telah diterapkan.
+
+## Kumpulan tersuai
+
+Halaman “Kebenaran” di panel pentadbir membolehkan kumpulan tersuai dicipta, dinamakan semula dan dipadam (disimpan dalam `permission_groups`); kumpulan terbina dalam masih ditulis dalam konfigurasi. Hanya kumpulan kosong boleh dipadam, kumpulan terbina dalam dan `superadmin` tidak boleh dipadam; peraturan ditulis dalam `group_rules` seperti biasa.
+
+## Sempadan pendelegasian
+
+Pentadbir bukan secara semula jadi pengurus kebenaran; setiap tindakan mesti memenuhi keupayaan dan skop serentak:
+
+- Mengubah grid kebenaran memerlukan `permissions.manage`. Pemberian hanya boleh diberikan untuk keupayaan yang anda miliki (wildcard dikembangkan kepada keupayaan berdaftar semasa dan disemak satu per satu), dan peraturan kumpulan yang keupayaannya melebihi keupayaan anda tidak boleh diubah; keupayaan dilindungi masih hanya menerima `sudo.access`.
+- Menukar kumpulan memerlukan `users.groups`. Hanya kumpulan yang anda mampu liputi boleh ditambah, akaun dengan keupayaan lebih tinggi daripada anda tidak boleh diubah (kecuali pentadbir super), kumpulan sendiri tidak boleh diubah, dan root terakhir tidak boleh dilucutkan.
+- Akaun sasaran bagi pengubahsuaian akaun (tetapkan semula kata laluan, dasar pengesahan dua faktor, lumpuhkan, dsb.) tidak boleh mempunyai kebenaran lebih tinggi daripada pengendali; memadam pentadbir masih memerlukan `users.delete.any`.
 
 ## Apa yang dilihat pengguna
 
@@ -143,12 +176,12 @@ Dalam «Tetapan → Apa yang saya boleh buat», pengguna melihat senarai keupaya
 ## Baris arahan
 
 ```bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ```
 
 Jadual dalam panel pentadbiran membolehkan kumpulan `administrator` dijadikan «tidak dibenarkan apa-apa» — itu kebebasan pentadbir laman. Jika benar-benar terkunci, selamatkan diri dengan arahan terakhir.
@@ -176,5 +209,7 @@ Untuk perkara «hanya penjaga boleh melihat» dalam pemalam, gunakan `FamilyHelp
 - [ ] Setiap POST memanggil `Csrf::verify()`
 - [ ] Setiap pengambilan data mengikut id mengesahkan pemilikan
 - [ ] Endpoin pengurusan menggunakan middleware (`can:xxx` / `admin`), tidak menulis `if (!isAdmin()) return 404;` manual dalam fungsi
+- [ ] Endpoint untuk melihat medan peribadi memerlukan `users.view.private` secara berasingan, bukan “boleh masuk panel pentadbir bererti boleh melihat”
+- [ ] Operasi pemberian memeriksa sama ada pengendali mempunyai keupayaan ini dan sama ada akaun sasaran lebih tinggi daripadanya, bukan sekadar melihat menu atau nama peranan
 - [ ] Ciri baharu pemalam mendaftar keupayaan, bukannya membiarkan pentadbir laman mengaturnya sendiri
 - [ ] Akses tidak sah ke sumber peribadi memulangkan 404, bukan 403

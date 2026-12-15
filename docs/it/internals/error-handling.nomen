@@ -20,8 +20,8 @@ Prima butta via tutto l'HTML a metà renderizzazione rimasto nel buffer e poi re
 {code}Response::error(){/code} supporta questi codici: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Basta chiamarlo direttamente dai plugin:
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}Accesso non autorizzato: sempre 404, mai 403{/b}: un 403 equivale a confermare «questo record esiste», e può essere usato per sondare.
@@ -44,7 +44,7 @@ Con {code}APP_DEBUG=1{/code} in {code}.env{/code}, la pagina 500 include il tipo
 {b}Mai attivarlo in produzione.{/b} Espone i percorsi dei file e la struttura interna. Comodo per il debug locale; controlla una volta prima della consegna:
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: I log

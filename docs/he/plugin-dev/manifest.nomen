@@ -113,7 +113,7 @@
 
 ::* הכתובת היא {code}/special/<slug>{/code}, כשה-slug הוא המפתח כאן.
 ::* {code}title{/code} נכתב כמשפט מקור באנגלית ועובר דרך {code}t(){/code} בעת רינדור.
-::* {code}access{/code} מקבל רק {code}public{/code} ו-{code}admin{/code}. {code}admin{/code} דורש מנהל מחובר; אחרת 302 לדף ההתחברות או 403.
+::* {code}access{/code} יכול להיות {code}public{/code}, {code}auth{/code}, {code}admin{/code} או {code}can:bookmarks.manage{/code} (לכמה אפשרויות נכתב {code}can:a|b{/code}). {code}admin{/code} דורש התחברות וסטטוס מנהל; {code}can:{/code} דורש התחברות והחזקה ביכולת; אחרת 302 לעמוד ההתחברות או 403.
 ::* {code}handler{/code} מחזיר מחרוזת HTML; הליבה מכניסה אותה למעטפת הדף המיוחד ({code}templates/special.php{/code}).
 
 פרטים ב-{link:pages-and-routes.nomen|דפים ונתיבים}.
@@ -134,6 +134,7 @@
 ::end
 
 ::* {code}menu{/code} כמחרוזת הוא טקסט התפריט; כ-{code}false{/code} הדף נשאר מחוץ לתפריט (נגיש רק ישירות ב-{code}/admin/<slug>{/code}).
+::* {code}ability{/code} היא היכולת הנדרשת לצפייה בעמוד ולקריאה ל-API של הנתונים; אם לא נכתב, נדרשת רק {code}admin.access{/code}. תפריטים, ה-API של העמוד והבקרים נחסמים לפיה.
 ::* {code}group{/code} הוא שם הקבוצה בסרגל הצד; בלי זה הדף נשאר שטוח לצד דפי הליבה.
 ::* ככל ש-{code}order{/code} קטן יותר, כך הוא מופיע מוקדם יותר.
 
@@ -156,7 +157,7 @@
 נקודת חיבור היא {b}הצהרה על נקודת כניסה ציבורית{/b}, לא נתיב (route). תפקידה: דף «נקודות עיגון של תוספים» בלוח הניהול מציג באיזו כתובת התוסף תופס מקום ובעל האתר יכול לשנות את הנתיב; השינוי נכתב חזרה ל-{code}config/plugins/<slug>.json{/code} והתוסף קורא אותו מחדש עם {code}Plugins::config(){/code}.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 הנתיבים האמיתיים עדיין נרשמים ב-{code}boot{/code} עם {code}Plugins::route(){/code}, כשהנתיב נלקח מ-{code}mountUrl(){/code} — אל תקבעו אותו בקוד.
@@ -234,7 +235,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* שמות יכולות משתמשים באותיות קטנות, ספרות ונקודות; קידומת תוסף ({code}bookmarks.{/code}) מומלצת כדי שלא יתנגשו עם הליבה או תוספים אחרים.
 ::* {code}label{/code} / {code}description{/code} הם מפתחות מילון, עוברים דרך {code}t(){/code} בעת רינדור.
 ::* {code}defaults{/code} ממלא רק את הפערים שבהם אף אחד לא קבע: חוקים שנכתבים בלוח הניהול ו-{code}config/permissions.php{/code} — שניהם גוברים עליו. שדרוג תוסף שמשנה את ברירות המחדל לא יחזיר בשקט את בחירות בעל האתר.
-::* הבדיקה עדיין מסתכלת רק על יכולות: middleware של נתיב מקבל {code}['can:bookmarks.manage']{/code}, או בקוד {code}Gate::can('bookmarks.manage'){/code}.
+::* ההכרעה עדיין מתבססת רק על יכולת: ב-middleware של הנתיב כתבו {code}['can:bookmarks.manage']{/code}, או בקוד {code}Gate::can('bookmarks.manage'){/code}. לאחת מהיכולות השתמשו ב-{code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} או ב-middleware {code}can:a|b{/code}.
+::* בדיקת הבעלות נקראת ב-{code}boot{/code} דרך {code}Permissions::register('bookmarks.edit', [...], $checker){/code}, או ישירות דרך {code}Permissions::owns(){/code}.
+::* ה-hook לסינון {code}gate.groups{/code} יכול להוסיף או להסיר קבוצות למשתמש לפי מקור חיצוני; {code}permissions.changed{/code} מופעל לאחר שינוי כללים, תפקידים, קבוצות מותאמות אישית ושיוך משתמשים, לניקוי מטמון או סנכרון עם מערכות חיצוניות. שניהם משמשים רק בקוד תוסף בצד השרת.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 בקריאת הגדרות / משתני סביבה, במפתחות שבהם 0 הוא ערך לגיטימי (כמו גבול עליון של מתג) {b}אל תשתמשו ב-{code}?:{/code} כגיבוי{/b} — ב-PHP, {code}"0"{/code} הוא falsy, כך ש-0 שהמשתמש הגדיר חוזר בשקט לברירת המחדל בלי שנראה שום שגיאה. השתמשו ב-{code}??{/code} למערכים ובדיקת ריקנות מפורשת למשתני סביבה:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

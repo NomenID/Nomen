@@ -23,8 +23,8 @@ plugins/example/database/migrations/
 চালান:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 চালিয়ে ফেলা ফাইলগুলো `plugin_migrations` টেবিলে নথিভুক্ত হয় (প্রাথমিক কী `plugin` + `filename`)। আগেই প্রকাশিত মাইগ্রেশন ফাইল **বদলাবেন না** — এটি আবার চালানো হবে না, আর বদলালে যেসব সাইট ইতিমধ্যে চালিয়েছে তাদের উপর কোনো প্রভাব পড়ে না; শুধু নতুন সাইটের টেবিল কাঠামো পুরোনো সাইটের থেকে আলাদা হয়ে যায়। বদলাতে হলে নতুন একটি যোগ করুন।
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ final class Commands
 | `null` | কিছুই ছাপা হয় না |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

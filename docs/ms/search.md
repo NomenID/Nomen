@@ -35,8 +35,8 @@ Apabila enjin luaran tidak dapat dihubungi, **ia kembali secara automatik kepada
 ## Membina indeks
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` tidak perlu membina indeks. `--fresh` ada tetingkap (bersih dahulu, kemudian isi); bagaimana situs besar mencapai sifar gangguan, lihat [Backend carian](integrate/search-backends.nomen).

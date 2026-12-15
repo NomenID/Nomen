@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 Sessões, limite de requisições (rate limit) e proteção de login são todos calculados por IP. Com um CDN na frente, o PHP só vê o IP do CDN, ou seja, o site inteiro compartilha um único bucket de rate limit.
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Por padrão, o Cloudflare cacheia respostas cuja extensão parece de asset está
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS` não é erro; significa que desta vez não passou pelo cache e foi ao origin; `DYNAMIC` é conteúdo dinâmico, não cacheado.

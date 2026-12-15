@@ -42,7 +42,7 @@ final class Status
 ```
 
 - Hàm xử lý trả về **chuỗi HTML**, phần lõi đặt nó vào khung ngoài `templates/special.php` (tiêu đề, breadcrumb do khung ngoài đảm nhiệm).
-- `access` nhận một trong các giá trị `public`, `auth` hoặc `admin`. Với `auth`, người chưa đăng nhập sẽ bị 302 đến trang đăng nhập kèm địa chỉ quay lại; `admin` còn chặn cả người không phải quản trị viên.
+- `access` là `public`, `auth`, `admin` hoặc `can:bookmarks.manage` (nhiều cái thì ghi `can:a|b`). `auth` khi chưa đăng nhập sẽ 302 đến trang đăng nhập kèm địa chỉ quay lại; `admin` còn chặn người không phải quản trị viên; `can:` yêu cầu đã đăng nhập và có khả năng tương ứng.
 - `styles` là danh sách địa chỉ của các bảng kiểu bổ sung, sẽ xuất hiện trong head của trang; bản thân tệp kiểu phải được phát ra qua route hoặc điểm gắn.
 - `title` viết bằng câu tiếng Anh gốc, khi hiển thị sẽ đi qua `t()`.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ Tên phải khớp chính xác với tên trong `{}`. Viết `$name` trong khi r
 Có hai cách viết:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### Middleware
 
-Tham số thứ ba là mảng middleware, hiện có hai loại:
+Tham số thứ ba là mảng middleware:
 
 | Tên | Tác dụng |
 | --- | --- |
 | `auth` | Chưa đăng nhập thì 302 đến `/login`, kèm địa chỉ quay lại |
 | `admin` | Trên lớp `auth` còn yêu cầu là quản trị viên, nếu không sẽ 403 |
+| `can:<khả năng>` | Yêu cầu người dùng hiện tại có khả năng đó, nếu không thì 403; nhiều cái thì ghi `can:a\|b`, chỉ cần một cái là đủ |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 Trong hàm xử lý POST bạn phải tự kiểm tra CSRF (`Csrf::verify()`), lớp route không làm việc này.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

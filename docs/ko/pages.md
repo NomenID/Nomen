@@ -18,8 +18,8 @@
 관리자 패널 → '콘텐츠' → 새로 만들기, 또는 디렉터리 가져오기:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - 페이지는 Markdown이나 NomenCode로 쓸 수 있고, Pages가 본문에서 형식을 판단합니다. 한 줄에 `@nomencode`만 있으면 선언으로 보고 페이지 전체를 NomenCode로 렌더링합니다. 선언이 없으면 먼저 나타난 특징을 따릅니다. Markdown의 `#` 제목·목록·링크, NomenCode의 `::` 제목·인라인 태그 중 먼저 나온 쪽을 쓰고, 둘 다 없으면 Markdown입니다. 제목과 오른쪽 목차는 평소대로 생성됩니다.

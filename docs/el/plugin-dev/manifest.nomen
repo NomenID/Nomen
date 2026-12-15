@@ -113,7 +113,7 @@
 
 ::* Η διεύθυνση είναι {code}/special/<slug>{/code}, με το slug να είναι το κλειδί εδώ.
 ::* Το {code}title{/code} γράφεται ως αγγλική πρόταση-πηγή και περνά από το {code}t(){/code} κατά την απόδοση.
-::* Το {code}access{/code} είναι μόνο {code}public{/code} ή {code}admin{/code}. Το {code}admin{/code} απαιτεί συνδεδεμένο διαχειριστή· αλλιώς 302 στη σελίδα σύνδεσης ή 403.
+::* Το {code}access{/code} μπορεί να είναι {code}public{/code}, {code}auth{/code}, {code}admin{/code} ή {code}can:bookmarks.manage{/code} (για πολλά γράφετε {code}can:a|b{/code}). Το {code}admin{/code} απαιτεί σύνδεση και ιδιότητα διαχειριστή· το {code}can:{/code} απαιτεί σύνδεση και την αντίστοιχη δυνατότητα· αλλιώς 302 στη σελίδα σύνδεσης ή 403.
 ::* Το {code}handler{/code} επιστρέφει μια συμβολοσειρά HTML· ο πυρήνας τη βάζει μέσα στο περίβλημα της ειδικής σελίδας ({code}templates/special.php{/code}).
 
 Λεπτομέρειες στο {link:pages-and-routes.nomen|Σελίδες και διαδρομές}.
@@ -134,6 +134,7 @@
 ::end
 
 ::* Το {code}menu{/code} ως συμβολοσειρά είναι το κείμενο μενού· ως {code}false{/code} η σελίδα μένει εκτός μενού (προσβάσιμη μόνο απευθείας στο {code}/admin/<slug>{/code}).
+::* Το {code}ability{/code} είναι η δυνατότητα για προβολή της σελίδας και κλήση των API δεδομένων· αν παραλειφθεί απαιτείται μόνο {code}admin.access{/code}. Τα μενού, τα API της σελίδας και οι controllers ελέγχονται με βάση αυτό.
 ::* Το {code}group{/code} είναι το όνομα της ομάδας στο πλευρικό μενού· χωρίς αυτό, η σελίδα μένει επίπεδη δίπλα στις σελίδες του πυρήνα.
 ::* Όσο μικρότερο το {code}order{/code}, τόσο πιο μπροστά εμφανίζεται.
 
@@ -156,7 +157,7 @@
 Ένα σημείο σύνδεσης είναι μια {b}δήλωση δημόσιας εισόδου{/b}, όχι route. Ο ρόλος του: η σελίδα «Σημεία προσάρτησης πρόσθετων» στη διαχείριση εμφανίζει ποια διεύθυνση καταλαμβάνει το πρόσθετο και ο ιδιοκτήτης του ιστότοπου μπορεί να αλλάξει το path· η αλλαγή γράφεται πίσω στο {code}config/plugins/<slug>.json{/code} και το πρόσθετο το ξαναδιαβάζει με {code}Plugins::config(){/code}.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 Τα πραγματικά routes εξακολουθούν να καταχωρίζονται στο {code}boot{/code} με {code}Plugins::route(){/code}, παίρνοντας το path από το {code}mountUrl(){/code} — μην το σκληροκοδήσετε.
@@ -234,7 +235,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* Τα ονόματα ικανοτήτων χρησιμοποιούν πεζά γράμματα, ψηφία και τελείες· συνιστάται πρόθεμα πρόσθετου ({code}bookmarks.{/code}) ώστε να μη συγκρούονται με τον πυρήνα ή άλλα πρόσθετα.
 ::* Τα {code}label{/code} / {code}description{/code} είναι κλειδιά λεξικού, περνούν από το {code}t(){/code} κατά την απόδοση.
 ::* Το {code}defaults{/code} γεμίζει μόνο τα κενά όπου κανείς δεν έχει ορίσει κάτι: οι κανόνες που γράφονται στη διαχείριση και το {code}config/permissions.php{/code} το υπερκαλύπτουν και τα δύο. Μια αναβάθμιση πρόσθετου που αλλάζει τις προεπιλογές δεν θα επαναφέρει σιωπηλά τις επιλογές του ιδιοκτήτη.
-::* Ο έλεγχος εξακολουθεί να κοιτά μόνο ικανότητες: το middleware της διαδρομής παίρνει {code}['can:bookmarks.manage']{/code}, ή στον κώδικα {code}Gate::can('bookmarks.manage'){/code}.
+::* Η κρίση εξακολουθεί να βασίζεται μόνο στη δυνατότητα: στο middleware της διαδρομής γράφετε {code}['can:bookmarks.manage']{/code}, ή στον κώδικα {code}Gate::can('bookmarks.manage'){/code}. Για οποιαδήποτε δυνατότητα χρησιμοποιήστε {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} ή το middleware {code}can:a|b{/code}.
+::* Η κρίση ιδιοκτησίας καλείται στο {code}boot{/code} με {code}Permissions::register('bookmarks.edit', [...], $checker){/code}, ή απευθείας με {code}Permissions::owns(){/code}.
+::* Το hook φιλτραρίσματος {code}gate.groups{/code} μπορεί να προσθέσει ή να αφαιρέσει ομάδες από τον χρήστη ανάλογα με εξωτερική πηγή· το {code}permissions.changed{/code} ενεργοποιείται μετά από αλλαγές σε κανόνες, ρόλους, προσαρμοσμένες ομάδες και ιδιότητες μελών, για καθαρισμό cache ή συγχρονισμό με εξωτερικά συστήματα. Και τα δύο χρησιμοποιούνται μόνο σε κώδικα πρόσθετου στην πλευρά του διακομιστή.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Όταν διαβάζετε διαμόρφωση / μεταβλητές περιβάλλοντος, σε κλειδιά όπου το 0 είναι έγκυρη τιμή (όπως ένα ανώτερο όριο για διακόπτη) {b}μην κάνετε fallback με {code}?:{/code}{/b} — στην PHP το {code}"0"{/code} είναι falsy, οπότε ένα 0 που έβαλε ο χρήστης επιστρέφει σιωπηλά στην προεπιλογή χωρίς να φανεί κανένα σφάλμα. Χρησιμοποιήστε {code}??{/code} για πίνακες και ρητό έλεγχο κενού για τις μεταβλητές περιβάλλοντος:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

@@ -38,7 +38,6 @@ Per verificare questi due stati dal tuo plugin:
 
 ```php
 if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
-    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
 }
 ```
 
@@ -47,10 +46,9 @@ if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
 ```php
 $router = new Router();
 
-Plugins::applyRoutes($router);   // 插件路由
-Admin::applyRoutes($router);     // 插件后台页的数据接口
+Plugins::applyRoutes($router);
+Admin::applyRoutes($router);
 $router->get('/plugin-assets/{slug}/{path:.*}', ...);
-// ... 核心路由
 ```
 
 Le route dei plugin vengono registrate per prime, ma il core, registrandosi dopo, le sovrascrive con **percorsi esatti omonimi**. Quindi:

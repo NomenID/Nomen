@@ -7,11 +7,9 @@ Belirtiye göre arayın. Her madde «önce neye bakılır» ve «nasıl doğrula
 Önce **ağ katmanı** mı **uygulama katmanı** mı olduğunu ayırın.
 
 ```bash
-# 1. TCP 通不通（HTTP 端口和 SSH 端口各试一个）
 nc -zv example.com 443
 nc -zv example.com 22
 
-# 2. HTTP 有没有响应（用 GET，不要用 HEAD）
 curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
 ```
 
@@ -132,10 +130,10 @@ chmod -R 775 public/assets/avatars public/assets/recovery public/assets/develops
 ## Aniden çok yavaşladı
 
 ```bash
-uptime                 # 负载
-free -m                # 内存
+uptime
+free -m
 cat /proc/pressure/cpu /proc/pressure/io /proc/pressure/memory
-ps --sort=-rss | head   # 谁在吃内存
+ps --sort=-rss | head
 ```
 
 | Gösterge | Normal | Kritik |

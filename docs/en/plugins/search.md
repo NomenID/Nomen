@@ -39,8 +39,8 @@ The mount point defaults to `/search`; the Mount points page in the backend can 
 ## Commands
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 With the `db` engine this command does nothing (the database needs no index).

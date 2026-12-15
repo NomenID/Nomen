@@ -113,7 +113,7 @@ Niet geschikt voor: database-query's, e-mail sturen, logs schrijven. {code}boot{
 
 ::* Het adres is {code}/special/<slug>{/code}, waarbij de slug de sleutel hier is.
 ::* {code}title{/code} wordt als Engelse bronzin geschreven en gaat bij rendering door {code}t(){/code}.
-::* {code}access{/code} kent alleen {code}public{/code} en {code}admin{/code}. {code}admin{/code} vereist een aangemelde beheerder; anders 302 naar de aanmeldingspagina of 403.
+::* {code}access{/code} kan {code}public{/code}, {code}auth{/code}, {code}admin{/code} of {code}can:bookmarks.manage{/code} zijn (bij meerdere schrijf je {code}can:a|b{/code}). {code}admin{/code} vereist ingelogd en beheerder zijn; {code}can:{/code} vereist ingelogd zijn en die capaciteit hebben; anders 302 naar de inlogpagina of 403.
 ::* {code}handler{/code} geeft een HTML-string terug; de kern plaatst die in de omhulling van de speciale pagina ({code}templates/special.php{/code}).
 
 Details in {link:pages-and-routes.nomen|Pagina's en routes}.
@@ -134,6 +134,7 @@ Details in {link:pages-and-routes.nomen|Pagina's en routes}.
 ::end
 
 ::* {code}menu{/code} als string is de menutekst; als {code}false{/code} blijft de pagina buiten het menu (alleen direct bereikbaar op {code}/admin/<slug>{/code}).
+::* {code}ability{/code} is de capaciteit die nodig is om de pagina te bekijken en data-endpoints aan te roepen; laat je het weg, dan is alleen {code}admin.access{/code} vereist. Menu's, pagina-endpoints en controllers worden allemaal daarop geblokkeerd.
 ::* {code}group{/code} is de naam van de zijbalkgroep; zonder blijft de pagina plat naast de kernpagina's.
 ::* Hoe kleiner {code}order{/code}, hoe eerder het verschijnt.
 
@@ -156,7 +157,7 @@ Details in {link:admin-pages.nomen|Beheerpagina's}.
 Een koppelpunt is een {b}declaratie van een publiek toegangspunt{/b}, geen route. Zijn functie: de pagina «Koppelpunten van plug-ins» in het beheer toont welk adres het plug-in bezet en de site-eigenaar kan het pad wijzigen; de wijziging wordt teruggeschreven naar {code}config/plugins/<slug>.json{/code} en het plug-in leest het opnieuw met {code}Plugins::config(){/code}.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 De echte routes worden nog steeds in {code}boot{/code} geregistreerd met {code}Plugins::route(){/code}, waarbij het pad uit {code}mountUrl(){/code} komt — hardcode het niet.
@@ -234,7 +235,9 @@ Een plug-in kan zijn eigen NomenCode-syntax registreren zonder de kern aan te ra
 ::* Vaardigheidsnamen gebruiken kleine letters, cijfers en punten; een plug-invoorvoegsel ({code}bookmarks.{/code}) wordt aanbevolen zodat ze niet botsen met de kern of andere plug-ins.
 ::* {code}label{/code} / {code}description{/code} zijn woordenboeksleutels, die bij rendering door {code}t(){/code} gaan.
 ::* {code}defaults{/code} vult alleen de gaten waar niemand iets heeft bepaald: regels in het beheer en {code}config/permissions.php{/code} winnen beide van hem. Een plug-in-upgrade die de standaardwaarden wijzigt, zal de keuzes van de site-eigenaar niet stil terugdraaien.
-::* Controles kijken nog steeds alleen naar vaardigheden: routemiddleware neemt {code}['can:bookmarks.manage']{/code}, of in code {code}Gate::can('bookmarks.manage'){/code}.
+::* De beoordeling blijft uitsluitend op capaciteit: schrijf {code}['can:bookmarks.manage']{/code} in de routemiddleware, of {code}Gate::can('bookmarks.manage'){/code} in code. Voor een van de capaciteiten gebruik je {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} of de middleware {code}can:a|b{/code}.
+::* Voor de eigenaarschapstoets roep je in {code}boot{/code} {code}Permissions::register('bookmarks.edit', [...], $checker){/code} aan, of gebruik je direct {code}Permissions::owns(){/code}.
+::* De filterhook {code}gate.groups{/code} kan groepen aan een gebruiker toevoegen of verwijderen op basis van externe bronnen; {code}permissions.changed{/code} wordt geactiveerd nadat regels, rollen, aangepaste groepen en lidmaatschappen zijn gewijzigd, om cache te legen of externe systemen te synchroniseren. Beide gebruik je alleen in server-side plug-incode.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Bij het lezen van configuratie / omgevingsvariabelen: voor sleutels waar 0 een legitieme waarde is (zoals een bovengrens voor een schakelaar) {b}geen {code}?:{/code}-fallback gebruiken{/b} — in PHP is {code}"0"{/code} falsy, dus een door de gebruiker ingestelde 0 valt stil terug op de standaardwaarde zonder dat er een fout te zien is. Gebruik {code}??{/code} voor arrays en een expliciete leegtecontrole voor omgevingsvariabelen:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

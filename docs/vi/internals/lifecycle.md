@@ -38,7 +38,6 @@ Tự kiểm tra hai trạng thái này trong plugin:
 
 ```php
 if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
-    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
 }
 ```
 
@@ -47,10 +46,9 @@ if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
 ```php
 $router = new Router();
 
-Plugins::applyRoutes($router);   // 插件路由
-Admin::applyRoutes($router);     // 插件后台页的数据接口
+Plugins::applyRoutes($router);
+Admin::applyRoutes($router);
 $router->get('/plugin-assets/{slug}/{path:.*}', ...);
-// ... 核心路由
 ```
 
 Route của plugin được đăng ký trước, nhưng lõi đăng ký sau sẽ dùng**đường dẫn chính xác trùng tên** để ghi đè. Vì vậy:

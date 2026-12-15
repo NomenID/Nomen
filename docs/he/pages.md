@@ -18,8 +18,8 @@
 לוח ניהול ← «תוכן» ← חדש, או ייבאו ספרייה:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - אפשר לכתוב דפים ב-Markdown או ב-NomenCode, ו-Pages מזהה את הפורמט לפי התוכן: `@nomencode` לבדו בשורה הוא הצהרה והדף כולו מוצג עם NomenCode. בלי הצהרה, המאפיין הראשון שקובע — מאפיין Markdown כמו כותרת `#`, רשימה או קישור, או מאפיין NomenCode כמו כותרת `::` או תגית בתוך השורה; אם אין אף אחד מהם, משתמשים ב-Markdown. הכותרות ותוכן העניינים מימין נוצרים כרגיל.

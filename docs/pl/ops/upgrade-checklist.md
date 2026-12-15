@@ -21,9 +21,8 @@ Kod gotowy, pakiet zbudowany — krokiem, na którym naprawdę dochodzi do awari
 ### Preferowane: niech program zainstaluje sam (zalecane)
 
 ```bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ```
 
 Przechodzi przez ten sam `UpdatePackage` co automatyczne aktualizacje: te same zasady 'których plików nie wolno dotykać', ten sam dry run, ta sama kopia zapasowa i rollback. Lista 'pominięte', którą wypisuje `--dry-run`, to dokładnie rzeczy należące do witryny (`config/`, `vendor/`, katalogi wgrywania…); ani jeden bajt nie zostanie ruszony. Ta ścieżka **nie wymaga zapamiętywania listy wykluczeń**.
@@ -61,19 +60,15 @@ chown -R www:www .
 ## 4. Po wdrożeniu
 
 ```bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ```
 
@@ -95,11 +90,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 Pomyśl o tym, zanim cokolwiek ruszysz:
 
 ```bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ```
 
 - **Migracje mogą nie dać się cofnąć** (dodanie kolumny da się znieść, usunięcie nie). Dlatego destrukcyjne migracje idą w osobnej wersji — najpierw wyślij rundę 'tylko dodawanie, bez usuwania'.

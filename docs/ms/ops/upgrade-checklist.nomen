@@ -21,9 +21,8 @@ Kod selesai, pakej dibina — langkah yang benar-benar mudah jadi masalah ialah 
 ::: Pilihan utama: biar program memasangnya sendiri (disyorkan)
 
 ::code bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ::end
 
 Ia melalui {code}UpdatePackage{/code} yang sama seperti kemas kini automatik: peraturan 'fail mana yang tidak boleh disentuh' yang sama, dry run yang sama, sandaran dan rollback yang sama.
@@ -66,19 +65,15 @@ chown -R www:www .
 :: 4. Selepas penggunaan
 
 ::code bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ::end
 
@@ -100,11 +95,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 Fikirkan dahulu sebelum menyentuh apa-apa:
 
 ::code bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ::end
 
 ::* {b}Migrasi mungkin tidak boleh di-rollback{/b} (menambah lajur boleh diterima, memadam lajur tidak). Jadi migrasi yang merosakkan dibuat versi berasingan — hantar dahulu pusingan 'hanya tambah, tiada padam'.

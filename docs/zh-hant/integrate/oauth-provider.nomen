@@ -25,7 +25,7 @@
 {b}回呼網址是站內固定格式{/b}，在管理頁上會即時顯示，附複製按鈕：
 
 ::code
-https://你的站点/auth/<slug>/callback
+https://你的站點/auth/<slug>/callback
 ::end
 
 把它填進對方應用程式的後台。{b}逐位元組一致{/b}，包括 http/https 和結尾的斜線。

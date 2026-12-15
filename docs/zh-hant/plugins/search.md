@@ -31,16 +31,16 @@
 
 | 位址 | 用途 |
 | --- | --- |
-| `GET /search?q=<词>&page=<页>` | 搜尋頁 |
-| `GET /nomen-api?action=query&list=search&srsearch=<词>` | API 形式 |
+| `GET /search?q=<詞>&page=<頁>` | 搜尋頁 |
+| `GET /nomen-api?action=query&list=search&srsearch=<詞>` | API 形式 |
 
 掛載點預設 `/search`，後台「接入點」能改。
 
 ## 指令
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex            # 補新增的頁面
+php bin/nomen plugins search:reindex --fresh    # 清空後全量重建
 ```
 
 引擎是 `db` 時這條指令什麼都不做（資料庫不需要建索引）。
@@ -49,7 +49,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
 
 | 引擎 | 行為 |
 | --- | --- |
-| `db` | `LIKE '%词%'` 查 `pages` 的標題和內文，帶索引和分頁 |
+| `db` | `LIKE '%詞%'` 查 `pages` 的標題和內文，帶索引和分頁 |
 | `meilisearch` | 把文件推進索引，依 Meilisearch 的相關性排序 |
 | `opensearch` / `elasticsearch` | 同上，走各自的 HTTP API |
 
@@ -70,6 +70,6 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
 
 - [ ] `enabled` 裡有加
 - [ ] Pages 外掛也在啟用狀態
-- [ ] `/search?q=测试` 有結果
+- [ ] `/search?q=測試` 有結果
 - [ ] 外部引擎跑過 `search:reindex` 且條數對得上
 - [ ] 導覽裡有入口（如果希望有）

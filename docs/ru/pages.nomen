@@ -21,8 +21,8 @@
 В панели управления: «Содержимое» → «Создать», либо импорт из каталога:
 
 ::code bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ::end
 
 ::* Страницы можно писать на Markdown или NomenCode, а Pages определяет формат по содержимому: {code}@nomencode{/code} отдельной строкой — это объявление, и вся страница рендерится как NomenCode. Без объявления решает первая встреченная особенность — Markdown (заголовок {code}#{/code}, список, ссылка) или NomenCode (заголовок {code}::{/code}, встроенный тег); если нет ни той, ни другой, используется Markdown. Заголовок и оглавление справа создаются как обычно.

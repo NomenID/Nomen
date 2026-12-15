@@ -18,8 +18,8 @@ Il punto di montaggio si può modificare nel pannello di amministrazione. `histo
 Pannello di amministrazione → «Contenuti» → Nuovo, oppure importa una directory:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - Le pagine si possono scrivere in Markdown o NomenCode e Pages rileva il formato dal contenuto: `@nomencode` da solo su una riga è una dichiarazione e rende l'intera pagina con NomenCode. Senza dichiarazione decide il primo elemento che compare — Markdown come titolo `#`, elenco o link, oppure NomenCode come titolo `::` o tag in linea; se non compare nulla si usa Markdown. Titoli e indice a destra vengono generati come al solito.

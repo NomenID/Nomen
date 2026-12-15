@@ -12,6 +12,7 @@
 | `api.request` | filter | params | Sau khi gộp và lọc theo kiểu các tham số của `/nomen-api` (`$_GET` + `$_POST`), trước khi kiểm tra format / action; có thể sửa tham số hoặc rẽ nhánh theo action |
 | `api.response` | filter | data | Trước khi mã hóa phản hồi bình thường của `/nomen-api` thành JSON; phản hồi lỗi (`api.error`) không đi qua đây |
 | `api.siteinfo` | filter | info, siprops, params | Sau khi lắp ráp xong siteinfo của `/nomen-api` |
+| `app.shell.props` | filter | props, userId, page | Sau khi khung SPA của vùng ứng dụng lắp ráp đầy đủ props (viewer / brand / footerHtml / csrf / locales / page); dùng chung cho `/api/app/*` và lần tải đầu tiên; `page` là mảng page / data của trang hiện tại. Trả về giá trị không null sẽ thay thế toàn bộ props |
 | `asset.base_url` | filter | base, kind, config | khi `Assets::url()` xác định gốc cho một loại tài nguyên; `base` là tiền tố tính từ `config/assets.php` và `asset.kinds` (chuỗi rỗng = đường dẫn tương đối của trang), `config` là mảng cấu hình đã nạp. Trả về non-null để ghi đè gốc |
 | `asset.deleted` | run | kind, file, context | sau khi tệp cũ trên máy thực sự bị xóa; hiện được kích hoạt khi đổi ảnh đại diện, `context` có user_id |
 | `asset.kinds` | filter | kinds | khi đọc bảng loại tài nguyên tải lên; `kinds` ánh xạ loại => tiền tố mặc định của trang (mặc định avatars / develops / recovery); plugin có thể thêm loại hoặc đổi tiền tố |
@@ -32,7 +33,10 @@
 | `bot.resources` | filter | items, audience, user, meta | Khi lắp ráp danh sách tài nguyên của một nền tảng ở trang cấp khóa; trả về mảng (có thể rỗng) thì plugin nắm quyền xử lý, chỉ trả về null mới chuyển cho provider trong cấu hình trang |
 | `bot.scopes` | filter | audiences | Sau khi lắp ráp xong danh mục audience / scope của BotKey; plugin có thể thêm scope của các trang trong hệ sinh thái, hoặc sửa label / risk |
 | `bot.verify` | filter | result, key, client | Sau khi lắp ráp xong và trước khi trả về phản hồi của trang tài nguyên về việc xác minh BotKey; plugin có thể đổi phán quyết (theo dải IP, theo mức rủi ro) |
+| `brand.data` | filter | data | Sau khi `Brand::all()` tải `config/brand.php` lần đầu; `data` là mảng cấu hình thương hiệu đầy đủ; trả về mảng sẽ thay thế; chỉ lọc một lần và lưu bộ nhớ đệm |
+| `error.page` | filter | html, code, message, id | Sau khi trang lỗi riêng tạo xong HTML và trước khi xuất ra (`ErrorPage::show()` / ngoại lệ không được bắt / lỗi nghiêm trọng); `id` chỉ có ở chế độ không gỡ lỗi với 5xx. Trả về chuỗi sẽ thay thế toàn bộ HTML trang |
 | `gate.check` | filter | allowed, ability, userId, context | Sau khi `Gate::userCan()` tính xong phán quyết cho nhóm; plugin có thể đổi phán quyết (theo dải IP, theo công tắc của trang), trả về giá trị boolean để ghi đè kết quả |
+| `gate.groups` | filter | groups, userId | Sau khi `Gate::userGroups()` đọc xong nhóm từ cơ sở dữ liệu và trước khi xét quyền; `groups` là danh sách tên nhóm (ẩn danh chỉ có `*`); plugin có thể thêm hoặc bỏ nhóm theo nguồn bên ngoài (ánh xạ SSO doanh nghiệp, danh tính theo dải IP, v.v.); trả về mảng sẽ thay thế; tên nhóm không hợp lệ sẽ bị bỏ qua |
 | `http.headers` | filter | headers, kind | Trước khi xuất phản hồi; `kind` là `view` / `json` / `redirect`. Trả về mảng «tên => giá trị»; nếu giá trị lại là mảng thì gửi nhiều header trùng tên. Chỉ thêm header, không đổi mã trạng thái |
 | `login.methods` | filter | methods | Khi lắp ráp các phương thức đăng nhập ở trang đăng nhập; plugin trả về một mục để đăng ký phương thức riêng (id / label là văn bản hoàn chỉnh / url là điểm vào / logo tùy chọn / by là tên hiển thị của plugin); trang đăng nhập render thành lựa chọn riêng, có thể đặt làm phương thức mặc định |
 | `nomencode.cache.key` | filter | key, text, context | Trước khi phân tích NomenCode; trả về khóa cache tùy chỉnh, mặc định sinh từ bảng chỉ thị và hash của nội dung |
@@ -53,6 +57,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | Trước khi plugin Pages ghi vào cơ sở dữ liệu; có thể sửa các trường |
 | `pages.content.deleted` | run | pageId, page, userId | Trước khi plugin Pages xóa |
 | `pages.content.saved` | run | pageId, data, isNew, userId | Sau khi plugin Pages lưu |
+| `permissions.changed` | run | event, context | Sau khi thay đổi quy tắc quyền / áp dụng vai trò / nhóm tùy chỉnh / tư cách thành viên nhóm người dùng được ghi vào cơ sở dữ liệu; `event` là `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, và `context` mang các trường tương ứng group, ability, allowed, label, user_id, actor_id, v.v.; plugin có thể dựa vào đó để xóa bộ nhớ đệm hoặc đồng bộ hệ thống bên ngoài |
 | `plugin.disabled` | run | slug, manifest | Sau khi tắt plugin xong và danh sách enabled đã ghi lại; dữ liệu và cài đặt vẫn còn |
 | `plugin.enabled` | run | slug, manifest, firstTime | Sau khi bật plugin xong và danh sách enabled đã ghi lại; `firstTime` cho biết có phải lần cài đầu tiên không |
 | `plugin.installed` | run | slug, manifest | Sau khi plugin bật lần đầu và callback install chạy xong (`plugins enable`; không phải mỗi lần yêu cầu) |
@@ -62,7 +67,9 @@
 | `recovery.review.pre` | filter | screen, context | Trước khi thực hiện hành động khi quản trị viên duyệt yêu cầu khôi phục (duyệt / từ chối / gửi lại liên kết); `context` có action (`approve` / `reject` / `resend`), request, user, admin_id, admin_username, note, ip, user_agent |
 | `recovery.submit.pre` | filter | screen, context | Trước khi ghi đơn khiếu nại khôi phục vào cơ sở dữ liệu và gửi thông báo; `context` có user_id, username, account_email, contact_email, description, birth_match / gender_match, attachments, ip, user_agent. block sẽ quay lại trang khiếu nại và giữ lại nội dung đã điền |
 | `response.html` | filter | html, layout | Sau khi render xong bố cục trang và `Url::filterHtml`, trước khi xuất; phù hợp cho xử lý cả trang như chèn script phân tích, đổi liên kết toàn trang |
+| `response.json` | filter | data, status, context | `Response::json()` trước khi mã hóa và xuất ra; mọi API JSON đi qua Response (gồm /api/app/*, API quản trị, phản hồi tải lên, mã xác minh) đều đi qua đây. `context` là method / path / ajax; trả về giá trị không null sẽ thay thế dữ liệu phản hồi; mã trạng thái không đổi ở đây |
 | `response.minify` | filter | enabled, layout | Trước khi xuất HTML của trang; trả về false để bỏ qua nén khoảng trắng và thụt lề giữa các thẻ, nội dung bên trong `pre` / `textarea` / `script` / `style` không bị ảnh hưởng |
+| `response.redirect` | filter | url, status, context | `Response::redirect()` trước khi gửi header Location; `url` đã qua `Url::to()`, còn `context` là method / path / ajax. Trả về chuỗi không rỗng sẽ thay thế địa chỉ chuyển hướng cuối cùng |
 | `robots.txt` | filter | body | Trước khi xuất `/robots.txt`; trả về toàn bộ nội dung |
 | `schedule.budget` | filter | budget | Khi bắt đầu `schedule run`; trả về số giây lần heartbeat này được phép chiếm, tối thiểu 5 giây |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | Sau khi `Schedule::soon()` ghi tác vụ vào bảng hàng đợi; `rowId` là id của dòng hàng đợi |
@@ -72,10 +79,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | Sau khi thực thi tác vụ thường hoặc tác vụ hàng đợi; `status` là `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | Trước khi thực thi tác vụ thường hoặc tác vụ hàng đợi; `source` là `task` / `queue`; trả về false để bỏ qua tác vụ này |
 | `schedule.tasks` | filter | tasks | Khi lắp ráp danh sách tác vụ định kỳ (`schedule run`, trang cài đặt trong trang quản trị); trả về mục để đăng ký tác vụ riêng của plugin, id dùng `slug.name`, khoảng cách ghi trong `every` (giây) hoặc `daily_at` (HH:MM), `run` là callback |
+| `site.settings.get` | filter | value, key, default | Khi `Settings::get()` đọc một cài đặt trang riêng lẻ; `value` là giá trị trong cơ sở dữ liệu hoặc mặc định, `key` là tên cài đặt, `default` là giá trị mặc định được truyền vào; trả về giá trị không null sẽ thay thế kết quả |
 | `sitemap.xml` | filter | xml | Trước khi xuất `/sitemap.xml`; trả về toàn bộ XML |
 | `sudo.commands` | filter | commands, actorId | Khi lắp ráp bảng lệnh của terminal sudo (terminal trong trang quản trị, `php bin/nomen sudo`); trả về «tên lệnh => mục» để bổ sung lệnh riêng, `run` của mục là `(Commander $shell, array $args, array $flags)`, `actorId` là tài khoản hiện tại |
 | `update.completed` | run | from, to, info | Lần yêu cầu trang bình thường đầu tiên sau khi cập nhật tự động thành công (plugin đã chạy theo mã mới); không kích hoạt trong quá trình cập nhật, một lần cập nhật chỉ kích hoạt một lần |
 | `update.preflight` | filter | reason, offer, current | Sau khi cập nhật tự động tải xuống và xác minh xong gói, trước khi ghi đè tệp; trả về chuỗi không rỗng sẽ hủy lần cập nhật này (lúc đó plugin vẫn chạy mã cũ, tệp và cơ sở dữ liệu đều nguyên vẹn, hủy là an toàn) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | Trước khi việc kiểm tra tải lên xác thực MIME thật diễn ra (ảnh đại diện kind=avatars, biểu tượng ứng dụng / đăng nhập kind=develops, tệp đính kèm khôi phục kind=recovery); trả về mảng MIME được phép; mảng rỗng hoặc không phải mảng sẽ dùng mặc định |
+| `upload.max_bytes` | filter | bytes, kind, context | Trước khi kiểm tra giới hạn kích thước tệp tải lên; `bytes` là giới hạn mặc định / từ cấu hình (ảnh đại diện và biểu tượng 2MB, tệp đính kèm khôi phục đọc `config/recovery.php`); trả về số nguyên dương để ghi đè; 0 hoặc không phải số sẽ dùng mặc định |
+| `view.data` | filter | data, template, layout | Trước khi `Response::view()` kết xuất mẫu; `data` là mảng biến của mẫu, có thể thêm/xóa/sửa; nếu giá trị trả về không phải mảng thì kết xuất với dữ liệu gốc |
 
 ## Các điểm kích hoạt
 
@@ -110,6 +121,14 @@
 - Thời điểm: sau khi lắp ráp xong siteinfo của `/nomen-api`
 - Điểm kích hoạt:
   - `src/Api/Core.php` (filter)
+
+### app.shell.props
+
+- Loại: filter
+- Tham số: props, userId, page
+- Thời điểm: Sau khi khung SPA của vùng ứng dụng lắp ráp đầy đủ props (viewer / brand / footerHtml / csrf / locales / page); dùng chung cho `/api/app/*` và lần tải đầu tiên; `page` là mảng page / data của trang hiện tại. Trả về giá trị không null sẽ thay thế toàn bộ props
+- Điểm kích hoạt:
+  - `src/AppData.php` (filter)
 
 ### asset.base_url
 
@@ -271,11 +290,35 @@
 - Điểm kích hoạt:
   - `controllers/BotApiController.php` (filter)
 
+### brand.data
+
+- Loại: filter
+- Tham số: data
+- Thời điểm: Sau khi `Brand::all()` tải `config/brand.php` lần đầu; `data` là mảng cấu hình thương hiệu đầy đủ; trả về mảng sẽ thay thế; chỉ lọc một lần và lưu bộ nhớ đệm
+- Điểm kích hoạt:
+  - `src/Brand.php` (filter)
+
+### error.page
+
+- Loại: filter
+- Tham số: html, code, message, id
+- Thời điểm: Sau khi trang lỗi riêng tạo xong HTML và trước khi xuất ra (`ErrorPage::show()` / ngoại lệ không được bắt / lỗi nghiêm trọng); `id` chỉ có ở chế độ không gỡ lỗi với 5xx. Trả về chuỗi sẽ thay thế toàn bộ HTML trang
+- Điểm kích hoạt:
+  - `src/ErrorPage.php` (filter)
+
 ### gate.check
 
 - Loại: filter
 - Tham số: allowed, ability, userId, context
 - Thời điểm: sau khi `Gate::userCan()` tính xong phán quyết cho nhóm; plugin có thể đổi phán quyết (theo dải IP, theo công tắc của trang), trả về giá trị boolean để ghi đè kết quả
+- Điểm kích hoạt:
+  - `src/Gate.php` (filter)
+
+### gate.groups
+
+- Loại: filter
+- Tham số: groups, userId
+- Thời điểm: Sau khi `Gate::userGroups()` đọc xong nhóm từ cơ sở dữ liệu và trước khi xét quyền; `groups` là danh sách tên nhóm (ẩn danh chỉ có `*`); plugin có thể thêm hoặc bỏ nhóm theo nguồn bên ngoài (ánh xạ SSO doanh nghiệp, danh tính theo dải IP, v.v.); trả về mảng sẽ thay thế; tên nhóm không hợp lệ sẽ bị bỏ qua
 - Điểm kích hoạt:
   - `src/Gate.php` (filter)
 
@@ -436,6 +479,14 @@
 - Thời điểm: sau khi plugin Pages lưu
 - Điểm kích hoạt: kích hoạt ở phía plugin Pages; mã nguồn nằm trong kho riêng của nó
 
+### permissions.changed
+
+- Loại: run
+- Tham số: event, context
+- Thời điểm: Sau khi thay đổi quy tắc quyền / áp dụng vai trò / nhóm tùy chỉnh / tư cách thành viên nhóm người dùng được ghi vào cơ sở dữ liệu; `event` là `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, và `context` mang các trường tương ứng group, ability, allowed, label, user_id, actor_id, v.v.; plugin có thể dựa vào đó để xóa bộ nhớ đệm hoặc đồng bộ hệ thống bên ngoài
+- Điểm kích hoạt:
+  - `src/Permissions.php` (run, 8 vị trí)
+
 ### plugin.disabled
 
 - Loại: run
@@ -508,11 +559,27 @@
 - Điểm kích hoạt:
   - `src/Response.php` (filter)
 
+### response.json
+
+- Loại: filter
+- Tham số: data, status, context
+- Thời điểm: `Response::json()` trước khi mã hóa và xuất ra; mọi API JSON đi qua Response (gồm /api/app/*, API quản trị, phản hồi tải lên, mã xác minh) đều đi qua đây. `context` là method / path / ajax; trả về giá trị không null sẽ thay thế dữ liệu phản hồi; mã trạng thái không đổi ở đây
+- Điểm kích hoạt:
+  - `src/Response.php` (filter)
+
 ### response.minify
 
 - Loại: filter
 - Tham số: enabled, layout
 - Thời điểm: trước khi xuất HTML của trang; trả về false để bỏ qua nén khoảng trắng và thụt lề giữa các thẻ, nội dung bên trong `pre` / `textarea` / `script` / `style` không bị ảnh hưởng
+- Điểm kích hoạt:
+  - `src/Response.php` (filter)
+
+### response.redirect
+
+- Loại: filter
+- Tham số: url, status, context
+- Thời điểm: `Response::redirect()` trước khi gửi header Location; `url` đã qua `Url::to()`, còn `context` là method / path / ajax. Trả về chuỗi không rỗng sẽ thay thế địa chỉ chuyển hướng cuối cùng
 - Điểm kích hoạt:
   - `src/Response.php` (filter)
 
@@ -588,6 +655,14 @@
 - Điểm kích hoạt:
   - `src/Schedule.php` (filter)
 
+### site.settings.get
+
+- Loại: filter
+- Tham số: value, key, default
+- Thời điểm: Khi `Settings::get()` đọc một cài đặt trang riêng lẻ; `value` là giá trị trong cơ sở dữ liệu hoặc mặc định, `key` là tên cài đặt, `default` là giá trị mặc định được truyền vào; trả về giá trị không null sẽ thay thế kết quả
+- Điểm kích hoạt:
+  - `src/Settings.php` (filter)
+
 ### sitemap.xml
 
 - Loại: filter
@@ -620,3 +695,30 @@
 - Điểm kích hoạt:
   - `src/AutoUpdate.php` (filter)
 
+### upload.allowed_mimes
+
+- Loại: filter
+- Tham số: mimes, kind, context
+- Thời điểm: Trước khi việc kiểm tra tải lên xác thực MIME thật diễn ra (ảnh đại diện kind=avatars, biểu tượng ứng dụng / đăng nhập kind=develops, tệp đính kèm khôi phục kind=recovery); trả về mảng MIME được phép; mảng rỗng hoặc không phải mảng sẽ dùng mặc định
+- Điểm kích hoạt:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### upload.max_bytes
+
+- Loại: filter
+- Tham số: bytes, kind, context
+- Thời điểm: Trước khi kiểm tra giới hạn kích thước tệp tải lên; `bytes` là giới hạn mặc định / từ cấu hình (ảnh đại diện và biểu tượng 2MB, tệp đính kèm khôi phục đọc `config/recovery.php`); trả về số nguyên dương để ghi đè; 0 hoặc không phải số sẽ dùng mặc định
+- Điểm kích hoạt:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### view.data
+
+- Loại: filter
+- Tham số: data, template, layout
+- Thời điểm: Trước khi `Response::view()` kết xuất mẫu; `data` là mảng biến của mẫu, có thể thêm/xóa/sửa; nếu giá trị trả về không phải mảng thì kết xuất với dữ liệu gốc
+- Điểm kích hoạt:
+  - `src/Response.php` (filter)

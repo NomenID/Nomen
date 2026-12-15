@@ -21,9 +21,8 @@ Code klaar, pakket gebouwd — de stap waar het echt mis kan gaan is 'deployment
 ### Voorkeur: laat het programma het zelf installeren (aanbevolen)
 
 ```bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ```
 
 Het gaat door dezelfde `UpdatePackage` als automatische updates: dezelfde regels over 'welke bestanden je niet mag aanraken', dezelfde dry run, dezelfde backup en rollback. De 'overgeslagen'-lijst die `--dry-run` print, is precies de eigen spullen van de site (`config/`, `vendor/`, uploadmappen…); geen enkele byte wordt aangeraakt. Deze weg **hoeft geen uitsluitingslijst te worden gememoriseerd**.
@@ -61,19 +60,15 @@ chown -R www:www .
 ## 4. Na de deployment
 
 ```bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ```
 
@@ -95,11 +90,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 Denk er eerst over na voordat je iets aanraakt:
 
 ```bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ```
 
 - **Migraties zijn misschien niet terug te draaien** (een kolom toevoegen kan, een kolom verwijderen niet). Dus destructieve migraties krijgen een eigen versie — release eerst een ronde 'alleen toevoegen, geen verwijderingen'.

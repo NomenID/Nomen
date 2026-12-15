@@ -4,7 +4,7 @@ Un plugin es un directorio {code}plugins/<slug>/{/code} más un {code}plugin.jso
 y el nombre se escribe en {code}enabled{/code} de {code}config/plugins.php{/code}.
 
 ::code bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ::end
 
 :: Tres estados

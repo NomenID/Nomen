@@ -4,7 +4,7 @@
 名字寫進 {code}config/plugins.php{/code} 的 {code}enabled{/code}。
 
 ::code bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list          # 看裝了哪些、加載成功沒
 ::end
 
 :: 狀態三態

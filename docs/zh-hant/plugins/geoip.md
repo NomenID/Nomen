@@ -14,7 +14,7 @@
 ## 裝依賴
 
 ```bash
-cd /www/wwwroot/<站点>
+cd /www/wwwroot/<站點>
 composer require geoip2/geoip2:^3.4
 ```
 

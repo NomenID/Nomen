@@ -11,7 +11,7 @@
 ```php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off',
     // ...
 ];
 ```
@@ -68,10 +68,10 @@ NOMEN_UPDATE_SCOPE=patch
 সব কিছু `config/autoupdate.php` এ লেখা হয়:
 
 ```php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,
+'check_at' => '03:30',
+'window'   => '03:00-05:00',
+'window_mode' => 'allow',
 ```
 
 `window` খালি রাখলে দুটি মোডই ইনস্টলের সময় সীমাবদ্ধ করে না (ডিফল্টে যেকোনো সময় ইনস্টল করা যায়)। `window_mode` ডিফল্টে `allow`; উল্টো করতে `deny` লিখুন, যেমন `window => '09:00-18:00', window_mode => 'deny'` মানে কাজের সময় ইনস্টল হবে না।
@@ -153,11 +153,9 @@ NOMEN_UPDATE_SCOPE=patch
 রিলিজকারী পক্ষ স্বাক্ষর করে, দুটি উপায়ে:
 
 ```bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ```
 
@@ -266,10 +264,10 @@ CLI-তে `php bin/nomen update status` দিয়ে সাম্প্র�
 অ্যাডমিন প্যানেলের «সেটিংস → স্বয়ংক্রিয় আপডেট» নতুন সংস্করণ পেলে «x.y.z-এ এখনই আপডেট» দেখায়। চাপলে শুধু**সারিতে যায়**, শিডিউলার পরের মিনিটে তা চালায় (কোর টাস্ক `update.manual`), পেজটি প্রগতি পোল করে। অ্যাডমিনের ম্যানুয়াল ইনস্টল মূল সুইচ, `scope`, `min_priority` ও রক্ষণাবেক্ষণ উইন্ডো বাইপাস করে, তবে preflight, ফাইল / ডেটাবেজ ব্যাকআপ ও ব্যর্থতার স্মৃতি এখনও চলে; আগে ব্যর্থ হওয়া সংস্করণে আগে «ব্যর্থতার রেকর্ড মুছুন» দরকার। ১০ মিনিটের মধ্যে শিডিউলার সারির অনুরোধটি না তুললে তা বাতিল হয়।
 
 ```bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status
+php bin/nomen update check
+php bin/nomen update run
+php bin/nomen update reset
 ```
 
 ## PHP-তে CA নেই / সার্ভার আপডেট উৎসে পৌঁছাতে পারে না

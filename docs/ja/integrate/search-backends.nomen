@@ -77,7 +77,6 @@ php bin/nomen plugins search:reindex --fresh
 順次読み書きのログやバックアップは遅いディスクで問題ありませんが、ランダム読みが中心のデータはダメです。
 
 ::code bash
-# データディレクトリを確認
 grep -n "db_path\|--db-path" /etc/systemd/system/meilisearch.service
 ::end
 

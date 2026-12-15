@@ -20,8 +20,8 @@ Ia membuang semua HTML separa yang ada dalam penimbal dahulu sebelum merender, j
 {code}Response::error(){/code} menyokong kod berikut: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Panggil terus daripada pemalam:
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}Akses melebihi hak sentiasa 404, bukan 403{/b}: 403 bermaksud mengesahkan "rekod ini wujud", yang boleh digunakan untuk cuba meneka.
@@ -44,7 +44,7 @@ Apabila {code}APP_DEBUG=1{/code} dalam {code}.env{/code}, halaman 500 akan memap
 {b}Jangan sekali-kali menghidupkannya di persekitaran pengeluaran.{/b} Ia akan mendedahkan laluan fail dan struktur dalaman. Hidupkannya memudahkan penyahpepijatan setempat, tetapi semak sekali sebelum diserahkan:
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: Log

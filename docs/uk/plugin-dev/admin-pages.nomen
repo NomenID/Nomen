@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -39,11 +41,12 @@
 | {code}description{/code} | Рядок опису під назвою сторінки; теж проходить через {code}t(){/code} |
 | {code}handler{/code} | Повертає рядок HTML |
 | {code}menu{/code} | Рядок = текст меню; {code}false{/code} = не потрапляє в меню, доступна лише напряму за {code}/admin/<slug>{/code} |
+| {code}ability{/code} | Необов'язково. Можливість, потрібна для перегляду сторінки й виклику API даних (наприклад, {code}bookmarks.manage{/code}); якщо не вказано, потрібен лише {code}admin.access{/code}. За нею блокуються меню, {code}/api/admin/plugin/<slug>{/code} і контролери |
 | {code}group{/code} | Назва групи в бічній панелі; якщо не вказана, сторінка йде врівень зі сторінками ядра |
 | {code}order{/code} | Чим менший, тим ближче до початку; сторінки ядра використовують 10–30 |
 ::end
 
-slug може містити лише {code}a-z{/code}, {code}0-9{/code} та дефіси; якщо написаний неправильно, у лозі з'явиться запис, а сторінка не зареєструється.
+У slug допустимі лише {code}a-z{/code}, {code}0-9{/code} і дефіс; якщо написати неправильно, у журналі з'явиться запис, а сторінка не зареєструється. Коли самі реєструєте маршрут POST-ендпоінта форми, додавайте те саме middleware можливості — не обмежуйте лише API сторінки.
 
 :: Вкладки
 
@@ -143,12 +146,12 @@ slug може містити лише {code}a-z{/code}, {code}0-9{/code} та д
 
 ::code php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

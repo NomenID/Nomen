@@ -13,6 +13,7 @@
 | `api.request` | filter | params | po scaleniu parametrów `/nomen-api` (`$_GET` + `$_POST`) i filtrowaniu po typie, przed walidacją format / action; można zmienić parametry lub rozdzielić według action |
 | `api.response` | filter | data | przed zakodowaniem normalnej odpowiedzi `/nomen-api` do JSON; odpowiedzi błędów (`api.error`) nie przechodzą tędy |
 | `api.siteinfo` | filter | info, siprops, params | po złożeniu siteinfo w `/nomen-api` |
+| `app.shell.props` | filter | props, userId, page | Po złożeniu kompletnych props (viewer / brand / footerHtml / csrf / locales / page) przez powłokę SPA obszaru aplikacji; `/api/app/*` i pierwszy ekran korzystają z tego samego, `page` to tablica page / data bieżącej strony. Zwrócenie wartości innej niż null zastępuje całe props |
 | `asset.base_url` | filter | base, kind, config | gdy `Assets::url()` ustala bazę dla typu zasobu; `base` to prefiks wyliczony z `config/assets.php` i `asset.kinds` (pusty ciąg = ścieżka względna witryny), `config` to wczytana tablica konfiguracji. Zwróć wartość różną od null, aby nadpisać bazę |
 | `asset.deleted` | run | kind, file, context | po faktycznym usunięciu starego pliku lokalnego; obecnie wywoływane przy zmianie awatara, `context` zawiera user_id |
 | `asset.kinds` | filter | kinds | podczas odczytu tabeli typów przesłanych zasobów; `kinds` mapuje typ => domyślny prefiks witryny (domyślnie avatars / develops / recovery); wtyczki mogą dodawać typy lub zmieniać ich prefiks |
@@ -33,7 +34,10 @@
 | `bot.resources` | filter | items, audience, user, meta | gdy strona wydawania składa listę zasobów platformy; zwrócenie tablicy (może być pusta) przekazuje kontrolę wtyczce, tylko przy null używany jest dostawca z konfiguracji witryny |
 | `bot.scopes` | filter | audiences | po złożeniu katalogu audience / scope BotKey; wtyczki mogą dodać scope witryn ekosystemu lub zmienić label / risk |
 | `bot.verify` | filter | result, key, client | po złożeniu odpowiedzi witryny zasobów na weryfikację BotKey, przed jej zwróceniem; wtyczki mogą zmienić werdykt (zakresy IP, poziomy ryzyka) |
+| `brand.data` | filter | data | `Brand::all()` po pierwszym wczytaniu `config/brand.php`; `data` to pełna tablica konfiguracji marki, zwrócenie tablicy ją zastępuje; filtrowane jest tylko raz i cache'owane |
+| `error.page` | filter | html, code, message, id | Po wygenerowaniu HTML przez samodzielną stronę błędu i przed wypisaniem (`ErrorPage::show()` / nieprzechwycony wyjątek / błąd krytyczny); `id` istnieje tylko dla 5xx w trybie nie-debug. Zwrócenie łańcucha zastępuje cały HTML strony |
 | `gate.check` | filter | allowed, ability, userId, context | po obliczeniu decyzji grupy przez `Gate::userCan()`; wtyczki mogą zmienić werdykt (według zakresu IP, według przełącznika witryny) i nadpisać wynik wartością logiczną |
+| `gate.groups` | filter | groups, userId | Po odczytaniu grup z bazy danych przez `Gate::userGroups()` i przed oceną uprawnień; `groups` to lista nazw grup (dla anonimowych tylko `*`), wtyczki mogą dodawać lub usuwać grupy na podstawie źródeł zewnętrznych (mapowanie firmowego SSO, tożsamość według zakresu IP itp.), zwrócenie tablicy ją zastępuje; nieprawidłowe nazwy grup są ignorowane |
 | `http.headers` | filter | headers, kind | przed wypisaniem odpowiedzi; `kind` to `view` / `json` / `redirect`. Zwróć tablicę `nazwa => wartość`; jeśli wartość sama jest tablicą, wysyłanych jest wiele nagłówków o tej samej nazwie. Tylko dodawaj nagłówki, nie zmieniaj kodu statusu |
 | `login.methods` | filter | methods | gdy strona logowania składa metody logowania; wtyczki zwracają pozycje rejestrujące własną metodę (id / gotowy tekst label / wejście url / opcjonalne logo / by nazwa wyświetlana wtyczki), strona logowania renderuje je jako osobne opcje, które można ustawić jako metodę domyślną |
 | `nomencode.cache.key` | filter | key, text, context | przed parsowaniem NomenCode; zwróć niestandardowy klucz pamięci podręcznej, domyślnie generowany na podstawie tabeli dyrektyw i hasha tekstu |
@@ -54,6 +58,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | przed zapisem do bazy przez wtyczkę Pages; można zmienić pola |
 | `pages.content.deleted` | run | pageId, page, userId | przed usunięciem przez wtyczkę Pages |
 | `pages.content.saved` | run | pageId, data, isNew, userId | po zapisaniu przez wtyczkę Pages |
+| `permissions.changed` | run | event, context | Po zapisaniu w bazie zmiany reguły uprawnień / zastosowania roli / grupy niestandardowej / przynależności do grupy użytkownika; `event` to `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, a `context` niesie odpowiednie pola group, ability, allowed, label, user_id, actor_id itp.; wtyczki mogą na tej podstawie czyścić cache lub synchronizować systemy zewnętrzne |
 | `plugin.disabled` | run | slug, manifest | po wyłączeniu wtyczki i zapisaniu listy enabled; dane i ustawienia nadal są obecne |
 | `plugin.enabled` | run | slug, manifest, firstTime | po włączeniu wtyczki i zapisaniu listy enabled; `firstTime` wskazuje, czy jest to pierwsza instalacja |
 | `plugin.installed` | run | slug, manifest | po pierwszym włączeniu wtyczki i zakończeniu wywołania zwrotnego install (`plugins enable`; nie przy każdym żądaniu) |
@@ -63,7 +68,9 @@
 | `recovery.review.pre` | filter | screen, context | przed wykonaniem akcji przez administratora podczas przeglądania wniosku o odzyskanie (zatwierdź / odrzuć / wyślij link ponownie); `context` zawiera action (`approve` / `reject` / `resend`), request, user, admin_id, admin_username, note, ip, user_agent |
 | `recovery.submit.pre` | filter | screen, context | przed zapisaniem wniosku o odzyskanie do bazy danych i wysłaniem powiadomień; `context` zawiera user_id, username, account_email, contact_email, description, birth_match / gender_match, attachments, ip, user_agent. block wraca na stronę wniosku i zachowuje wypełnioną treść |
 | `response.html` | filter | html, layout | po zrenderowaniu układu strony i wykonaniu `Url::filterHtml`, przed wypisaniem; odpowiedni do przetwarzania całych stron, np. wstrzykiwania skryptów analitycznych lub przepisywania linków w całej witrynie |
+| `response.json` | filter | data, status, context | Przed zakodowaniem i wypisaniem przez `Response::json()`; wszystkie endpointy JSON przechodzące przez Response (w tym /api/app/*, endpointy panelu, odpowiedzi uploadu, kody weryfikacyjne) przechodzą tędy. `context` to method / path / ajax; zwrócenie wartości innej niż null zastępuje dane odpowiedzi, kodu statusu nie zmienia się tutaj |
 | `response.minify` | filter | enabled, layout | przed wypisaniem HTML strony; zwrócenie false pomija minifikację białych znaków i wcięć między tagami; zawartość wewnątrz `pre` / `textarea` / `script` / `style` nie jest zmieniana |
+| `response.redirect` | filter | url, status, context | Przed wysłaniem nagłówka Location przez `Response::redirect()`; `url` przeszedł już przez `Url::to()`, `context` to method / path / ajax. Zwrócenie niepustego łańcucha zastępuje docelowy adres przekierowania |
 | `robots.txt` | filter | body | przed wypisaniem `/robots.txt`; zwróć pełną treść |
 | `schedule.budget` | filter | budget | gdy startuje `schedule run`; zwróć sekundy, które ten heartbeat może zająć, z dolną granicą 5 sekund |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | po zapisaniu zadania do tabeli kolejki przez `Schedule::soon()`; `rowId` to id wiersza kolejki |
@@ -73,10 +80,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | po wykonaniu zwykłego zadania lub zadania kolejki; `status` to `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | przed wykonaniem zwykłego zadania lub zadania kolejki; `source` to `task` / `queue`, zwrócenie false pomija to zadanie |
 | `schedule.tasks` | filter | tasks | gdy składana jest lista zadań zaplanowanych (`schedule run`, strona ustawień panelu administracyjnego); zwróć pozycje rejestrujące własne zadania wtyczki, id używają `slug.name`, interwały zapisywane są jako `every` (sekundy) lub `daily_at` (HH:MM), `run` to wywołanie zwrotne |
+| `site.settings.get` | filter | value, key, default | Gdy `Settings::get()` odczytuje pojedyncze ustawienie strony; `value` to wartość z bazy lub wartość domyślna, `key` to nazwa ustawienia, `default` to przekazana wartość domyślna; zwrócenie wartości innej niż null zastępuje wynik |
 | `sitemap.xml` | filter | xml | przed wypisaniem `/sitemap.xml`; zwróć pełny XML |
 | `sudo.commands` | filter | commands, actorId | gdy składana jest tabela poleceń terminala sudo (terminal w panelu administracyjnym, `php bin/nomen sudo`); zwróć "nazwa polecenia => pozycja tabeli", aby dodać własne polecenia, `run` pozycji to `(Commander $shell, array $args, array $flags)`, `actorId` to bieżące konto |
 | `update.completed` | run | from, to, info | przy pierwszym normalnym żądaniu witryny po udanej automatycznej aktualizacji (wtyczki uruchomione z nowym kodem); nie jest wyzwalane wewnątrz procesu aktualizacji, odpala się raz na aktualizację |
 | `update.preflight` | filter | reason, offer, current | przed nadpisaniem plików przez automatyczną aktualizację po pobraniu i zweryfikowaniu pakietu; zwrócenie niepustego ciągu przerywa tę aktualizację (wtyczki działają wtedy nadal na starym kodzie, a pliki i baza danych są nienaruszone, więc przerwanie jest bezpieczne) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | Przed sprawdzeniem rzeczywistego MIME przy wysyłaniu (awatary kind=avatars, ikony aplikacji / logowania kind=develops, załączniki odzyskiwania kind=recovery); zwróć tablicę dozwolonych typów MIME, pusta tablica lub wartość niebędąca tablicą jest traktowana jako domyślna |
+| `upload.max_bytes` | filter | bytes, kind, context | Przed sprawdzeniem limitu rozmiaru wysyłanego pliku; `bytes` to domyślny / skonfigurowany limit (awatary i ikony 2MB, załączniki odzyskiwania czytają `config/recovery.php`), zwróć dodatnią liczbę całkowitą, by go nadpisać; 0 lub wartość nieliczbowa jest traktowana jako domyślna |
+| `view.data` | filter | data, template, layout | Przed wyrenderowaniem szablonu przez `Response::view()`; `data` to tablica zmiennych szablonu, którą można dodawać, usuwać i zmieniać; jeśli zwrócona wartość nie jest tablicą, renderowane są pierwotne dane |
 
 ## Miejsca wywołań
 
@@ -111,6 +122,14 @@
 - Kiedy: po złożeniu siteinfo w `/nomen-api`
 - Miejsca wywołań:
   - `src/Api/Core.php` (filter)
+
+### app.shell.props
+
+- Typ: filter
+- Parametry: props, userId, page
+- Kiedy: Po złożeniu kompletnych props (viewer / brand / footerHtml / csrf / locales / page) przez powłokę SPA obszaru aplikacji; `/api/app/*` i pierwszy ekran korzystają z tego samego, `page` to tablica page / data bieżącej strony. Zwrócenie wartości innej niż null zastępuje całe props
+- Miejsca wywołań:
+  - `src/AppData.php` (filter)
 
 ### asset.base_url
 
@@ -272,11 +291,35 @@
 - Miejsca wywołań:
   - `controllers/BotApiController.php` (filter)
 
+### brand.data
+
+- Typ: filter
+- Parametry: data
+- Kiedy: `Brand::all()` po pierwszym wczytaniu `config/brand.php`; `data` to pełna tablica konfiguracji marki, zwrócenie tablicy ją zastępuje; filtrowane jest tylko raz i cache'owane
+- Miejsca wywołań:
+  - `src/Brand.php` (filter)
+
+### error.page
+
+- Typ: filter
+- Parametry: html, code, message, id
+- Kiedy: Po wygenerowaniu HTML przez samodzielną stronę błędu i przed wypisaniem (`ErrorPage::show()` / nieprzechwycony wyjątek / błąd krytyczny); `id` istnieje tylko dla 5xx w trybie nie-debug. Zwrócenie łańcucha zastępuje cały HTML strony
+- Miejsca wywołań:
+  - `src/ErrorPage.php` (filter)
+
 ### gate.check
 
 - Typ: filter
 - Parametry: allowed, ability, userId, context
 - Kiedy: po obliczeniu decyzji grupy przez `Gate::userCan()`; wtyczki mogą zmienić werdykt (według zakresu IP, według przełącznika witryny) i nadpisać wynik wartością logiczną
+- Miejsca wywołań:
+  - `src/Gate.php` (filter)
+
+### gate.groups
+
+- Typ: filter
+- Parametry: groups, userId
+- Kiedy: Po odczytaniu grup z bazy danych przez `Gate::userGroups()` i przed oceną uprawnień; `groups` to lista nazw grup (dla anonimowych tylko `*`), wtyczki mogą dodawać lub usuwać grupy na podstawie źródeł zewnętrznych (mapowanie firmowego SSO, tożsamość według zakresu IP itp.), zwrócenie tablicy ją zastępuje; nieprawidłowe nazwy grup są ignorowane
 - Miejsca wywołań:
   - `src/Gate.php` (filter)
 
@@ -437,6 +480,14 @@
 - Kiedy: po zapisaniu przez wtyczkę Pages
 - Miejsca wywołań: wyzwalane po stronie wtyczki Pages; kod źródłowy znajduje się w jej własnym repozytorium
 
+### permissions.changed
+
+- Typ: run
+- Parametry: event, context
+- Kiedy: Po zapisaniu w bazie zmiany reguły uprawnień / zastosowania roli / grupy niestandardowej / przynależności do grupy użytkownika; `event` to `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, a `context` niesie odpowiednie pola group, ability, allowed, label, user_id, actor_id itp.; wtyczki mogą na tej podstawie czyścić cache lub synchronizować systemy zewnętrzne
+- Miejsca wywołań:
+  - `src/Permissions.php` (run, 8 miejsc)
+
 ### plugin.disabled
 
 - Typ: run
@@ -509,11 +560,27 @@
 - Miejsca wywołań:
   - `src/Response.php` (filter)
 
+### response.json
+
+- Typ: filter
+- Parametry: data, status, context
+- Kiedy: Przed zakodowaniem i wypisaniem przez `Response::json()`; wszystkie endpointy JSON przechodzące przez Response (w tym /api/app/*, endpointy panelu, odpowiedzi uploadu, kody weryfikacyjne) przechodzą tędy. `context` to method / path / ajax; zwrócenie wartości innej niż null zastępuje dane odpowiedzi, kodu statusu nie zmienia się tutaj
+- Miejsca wywołań:
+  - `src/Response.php` (filter)
+
 ### response.minify
 
 - Typ: filter
 - Parametry: enabled, layout
 - Kiedy: przed wypisaniem HTML strony; zwrócenie false pomija minifikację białych znaków i wcięć między tagami; zawartość wewnątrz `pre` / `textarea` / `script` / `style` nie jest zmieniana
+- Miejsca wywołań:
+  - `src/Response.php` (filter)
+
+### response.redirect
+
+- Typ: filter
+- Parametry: url, status, context
+- Kiedy: Przed wysłaniem nagłówka Location przez `Response::redirect()`; `url` przeszedł już przez `Url::to()`, `context` to method / path / ajax. Zwrócenie niepustego łańcucha zastępuje docelowy adres przekierowania
 - Miejsca wywołań:
   - `src/Response.php` (filter)
 
@@ -589,6 +656,14 @@
 - Miejsca wywołań:
   - `src/Schedule.php` (filter)
 
+### site.settings.get
+
+- Typ: filter
+- Parametry: value, key, default
+- Kiedy: Gdy `Settings::get()` odczytuje pojedyncze ustawienie strony; `value` to wartość z bazy lub wartość domyślna, `key` to nazwa ustawienia, `default` to przekazana wartość domyślna; zwrócenie wartości innej niż null zastępuje wynik
+- Miejsca wywołań:
+  - `src/Settings.php` (filter)
+
 ### sitemap.xml
 
 - Typ: filter
@@ -620,3 +695,31 @@
 - Kiedy: przed nadpisaniem plików przez automatyczną aktualizację po pobraniu i zweryfikowaniu pakietu; zwrócenie niepustego ciągu przerywa tę aktualizację (wtyczki działają wtedy nadal na starym kodzie, a pliki i baza danych są nienaruszone, więc przerwanie jest bezpieczne)
 - Miejsca wywołań:
   - `src/AutoUpdate.php` (filter)
+
+### upload.allowed_mimes
+
+- Typ: filter
+- Parametry: mimes, kind, context
+- Kiedy: Przed sprawdzeniem rzeczywistego MIME przy wysyłaniu (awatary kind=avatars, ikony aplikacji / logowania kind=develops, załączniki odzyskiwania kind=recovery); zwróć tablicę dozwolonych typów MIME, pusta tablica lub wartość niebędąca tablicą jest traktowana jako domyślna
+- Miejsca wywołań:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### upload.max_bytes
+
+- Typ: filter
+- Parametry: bytes, kind, context
+- Kiedy: Przed sprawdzeniem limitu rozmiaru wysyłanego pliku; `bytes` to domyślny / skonfigurowany limit (awatary i ikony 2MB, załączniki odzyskiwania czytają `config/recovery.php`), zwróć dodatnią liczbę całkowitą, by go nadpisać; 0 lub wartość nieliczbowa jest traktowana jako domyślna
+- Miejsca wywołań:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### view.data
+
+- Typ: filter
+- Parametry: data, template, layout
+- Kiedy: Przed wyrenderowaniem szablonu przez `Response::view()`; `data` to tablica zmiennych szablonu, którą można dodawać, usuwać i zmieniać; jeśli zwrócona wartość nie jest tablicą, renderowane są pierwotne dane
+- Miejsca wywołań:
+  - `src/Response.php` (filter)

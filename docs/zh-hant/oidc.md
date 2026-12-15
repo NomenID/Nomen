@@ -69,16 +69,16 @@ GET /oauth/authorize
     &client_id=<client_id>
     &redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback
     &scope=openid%20profile%20email
-    &state=<随机串，回来要校验>
+    &state=<隨機串，回來要校驗>
     &code_challenge=<base64url(sha256(verifier))>
     &code_challenge_method=S256
-    &nonce=<随机串，只有 OIDC 用>
+    &nonce=<隨機串，只有 OIDC 用>
 ```
 
 使用者確認後跳回：
 
 ```
-https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<可选>
+https://app.example.com/callback?code=<碼>&state=<原樣帶回>&spicallogin=<可選>
 ```
 
 - **`state` 必須校驗**，不然是 CSRF。
@@ -91,7 +91,7 @@ https://app.example.com/callback?code=<码>&state=<原样带回>&spicallogin=<�
 curl -s -X POST https://id.example.com/oauth/token \
   -u "<client_id>:<client_secret>" \
   -d grant_type=authorization_code \
-  -d code="<码>" \
+  -d code="<碼>" \
   -d redirect_uri="https://app.example.com/callback" \
   -d code_verifier="<原始 verifier>"
 ```
@@ -150,8 +150,8 @@ curl -s -X POST https://id.example.com/oauth/token \
 
 ```php
 $jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
-// 用 kid 找到对应公钥，验证 RS256 签名
-// 再校验 iss / aud / exp / nonce
+// 用 kid 找到對應公鑰，驗證 RS256 簽名
+// 再校驗 iss / aud / exp / nonce
 ```
 
 **別只看 payload 不驗簽**：`id_token` 是 JWT，payload 是 base64，誰都能改。
@@ -219,8 +219,8 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 不用真帳號能驗一大半：
 
 ```bash
-curl -s https://你的站点/.well-known/openid-configuration | python -m json.tool
-curl -s https://你的站点/oidc/jwks.json | python -m json.tool
+curl -s https://你的站點/.well-known/openid-configuration | python -m json.tool
+curl -s https://你的站點/oidc/jwks.json | python -m json.tool
 ```
 
 結構對、`kid` 和公鑰對得上，簽章鏈路就是通的。真跑一次登入仍然要使用者點授權（可能還有兩步驗證）。

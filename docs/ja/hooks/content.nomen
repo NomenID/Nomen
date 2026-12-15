@@ -13,6 +13,7 @@
 | `api.request` | filter | params | `/nomen-api` のパラメータ（`$_GET` + `$_POST`）のマージと型フィルタの後、format / action の検証の前；パラメータを変更したり action で分岐したりできる |
 | `api.response` | filter | data | `/nomen-api` の正常レスポンスが JSON にエンコードされる前；エラーレスポンス（`api.error`）はここを通らない |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` の siteinfo が組み立てられた後 |
+| `app.shell.props` | filter | props, userId, page | アプリケーション領域の SPA シェルが完全な props（viewer / brand / footerHtml / csrf / locales / page）を組み立てた後。`/api/app/*` と初回表示で共有され、`page` は現在のページの page / data 配列です。non-null を返すと props 全体が置き換わります |
 | `asset.base_url` | filter | base, kind, config | `Assets::url()` がリソース種類の基底を決めるとき。`base` は `config/assets.php` と `asset.kinds` から計算した接頭辞（空文字列 = サイト相対パス）、`config` は読み込んだ設定配列です。非 null を返すと基底を上書きします |
 | `asset.deleted` | run | kind, file, context | ローカルの古いファイルが実際に削除された後。現在はアバター変更時に発火し、`context` に user_id が入ります |
 | `asset.kinds` | filter | kinds | アップロードリソース種類の表を読むとき。`kinds` は 種類 => サイト既定の接頭辞（既定は avatars / develops / recovery）。プラグインは種類の追加や接頭辞の変更ができます |
@@ -33,7 +34,10 @@
 | `bot.resources` | filter | items, audience, user, meta | 発行ページがプラットフォームのリソース一覧を組み立てるとき；配列（空でも可）を返すとプラグインが引き継ぎ、null を返した場合のみサイト設定の provider が使われる |
 | `bot.scopes` | filter | audiences | BotKey の audience / scope カタログが組み立てられた後；プラグインはエコシステムのサイトの scope を追加したり、label / risk を変更したりできる |
 | `bot.verify` | filter | result, key, client | リソースサイトの BotKey 検証レスポンスが組み立てられ、返される前；プラグインは判定を変更できる（IP 帯・リスクレベル） |
+| `brand.data` | filter | data | `Brand::all()` が初めて `config/brand.php` を読み込んだ後。`data` はブランド設定の完全な配列で、配列を返すと置き換わります。フィルターは 1 回だけ実行され、キャッシュされます |
+| `error.page` | filter | html, code, message, id | 独立したエラーページが HTML を生成した後、出力前（`ErrorPage::show()` / 未捕捉例外 / 致命的エラー）。`id` は 5xx の非デバッグモードでしかありません。文字列を返すとページの HTML 全体が置き換わります |
 | `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()` がグループ判定を計算し終えた後；プラグインは判定を変更できる（IP 帯・サイトのスイッチによる）。ブール値を返して結果を上書きする |
+| `gate.groups` | filter | groups, userId | `Gate::userGroups()` がデータベースのグループを読み終えた後、権限を判定する前。`groups` はグループ名のリスト（匿名は `*` のみ）で、プラグインは外部の情報源に応じてグループを追加・削除できます（企業 SSO マッピング、IP 帯による識別など）。配列を返すと置き換わります。不正なグループ名は無視されます |
 | `http.headers` | filter | headers, kind | レスポンスを出力する前；`kind` は `view` / `json` / `redirect`。「名前 => 値」の配列を返す。値がさらに配列なら同名のヘッダーが複数送信される。ヘッダーの追加のみで、ステータスコードは変更しない |
 | `login.methods` | filter | methods | ログインページがログイン方式を組み立てるとき；プラグインはエントリを返して独自のログイン方式を登録する（id / label 完成済みテキスト / url 入口 / logo 任意 / by プラグイン表示名）。ログインページは独立したオプションとして描画し、デフォルト方式に設定できる |
 | `nomencode.cache.key` | filter | key, text, context | NomenCode の解析前；カスタムキャッシュキーを返す。デフォルトではディレクティブ表と本文のハッシュから生成される |
@@ -54,6 +58,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | Pages プラグインがデータベースに書き込む前。フィールドを変更できる |
 | `pages.content.deleted` | run | pageId, page, userId | Pages プラグインの削除前 |
 | `pages.content.saved` | run | pageId, data, isNew, userId | Pages プラグインの保存後 |
+| `permissions.changed` | run | event, context | 権限ルール / ロール適用 / カスタムグループ / ユーザーグループ所属の変更がデータベースに保存された後。`event` は `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups` で、`context` には group、ability、allowed、label、user_id、actor_id など対応する項目が入ります。プラグインはこれを使ってキャッシュを消去したり外部システムと同期できます |
 | `plugin.disabled` | run | slug, manifest | プラグインの無効化が完了し、enabled リストが書き戻された後；データと設定はまだ残っている |
 | `plugin.enabled` | run | slug, manifest, firstTime | プラグインの有効化が完了し、enabled リストが書き戻された後；`firstTime` は初回インストールかどうかを示す |
 | `plugin.installed` | run | slug, manifest | プラグインが初めて有効化され、install コールバックが実行された後（`plugins enable`；毎回のリクエストではない） |
@@ -63,7 +68,9 @@
 | `recovery.review.pre` | filter | screen, context | 管理者が復旧チケットを審査するとき（承認・拒否・リンク再送）にアクションを実行する前；`context` には action（`approve` / `reject` / `resend`）、request、user、admin_id、admin_username、note、ip、user_agent がある |
 | `recovery.submit.pre` | filter | screen, context | 復旧申し立てをデータベースに書き込み、通知を送る前；`context` には user_id、username、account_email、contact_email、description、birth_match / gender_match、attachments、ip、user_agent がある。block すると申し立てページに戻り、入力済みの内容は保持される |
 | `response.html` | filter | html, layout | ページレイアウトの描画完了後、`Url::filterHtml` の後、出力の前。解析スクリプトの注入や全サイトのリンク変更など、ページ全体の処理に適している |
+| `response.json` | filter | data, status, context | `Response::json()` がエンコードして出力する前。Response を通るすべての JSON エンドポイント（/api/app/*、管理画面のエンドポイント、アップロード応答、確認コードを含む）がここを通ります。`context` は method / path / ajax です。non-null を返すと応答データが置き換わり、ステータスコードはここでは変更しません |
 | `response.minify` | filter | enabled, layout | ページ HTML を出力する前；false を返すとタグ間の空白とインデントの圧縮をスキップする。`pre` / `textarea` / `script` / `style` 内の内容は影響を受けない |
+| `response.redirect` | filter | url, status, context | `Response::redirect()` が Location ヘッダーを送る前。`url` はすでに `Url::to()` を通っており、`context` は method / path / ajax です。空でない文字列を返すと最終的なリダイレクト先が置き換わります |
 | `robots.txt` | filter | body | `/robots.txt` を出力する前；完全な本文を返す |
 | `schedule.budget` | filter | budget | `schedule run` の開始時；このハートビートが占有できる秒数を返す。下限は 5 秒 |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | `Schedule::soon()` がタスクをキューテーブルに書き込んだ後；`rowId` はキューの行 id |
@@ -73,10 +80,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | 通常タスクまたはキュータスクの実行後；`status` は `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | 通常タスクまたはキュータスクの実行前；`source` は `task` / `queue`。false を返すとこのタスクをスキップする |
 | `schedule.tasks` | filter | tasks | 定期タスク一覧を組み立てるとき（`schedule run`・管理画面の設定ページ）；エントリを返してプラグイン独自のタスクを登録する。id は `slug.name`、間隔は `every`（秒）または `daily_at`（HH:MM）、`run` はコールバック |
+| `site.settings.get` | filter | value, key, default | `Settings::get()` が 1 つのサイト設定を読むとき。`value` はデータベースの値または既定値、`key` は設定名、`default` は渡された既定値です。non-null を返すと結果が置き換わります |
 | `sitemap.xml` | filter | xml | `/sitemap.xml` を出力する前；完全な XML を返す |
 | `sudo.commands` | filter | commands, actorId | sudo ターミナルのコマンド表を組み立てるとき（管理画面のターミナル・`php bin/nomen sudo`）；「コマンド名 => テーブル項目」を返して独自のコマンドを追加する。項目の `run` は `(Commander $shell, array $args, array $flags)`、`actorId` は現在のアカウント |
 | `update.completed` | run | from, to, info | 自動更新が成功した後の最初の通常サイトリクエスト（プラグインは新しいコードで起動済み）；更新プロセス内では発火せず、1 回の更新につき 1 回だけ発火する |
 | `update.preflight` | filter | reason, offer, current | 自動更新がパッケージをダウンロードして検証した後、ファイルを上書きする前；空でない文字列を返すと今回の更新を中止する（この時点ではプラグインはまだ旧コードで、ファイルもデータベースも完全なため、中止しても安全） |
+| `upload.allowed_mimes` | filter | mimes, kind, context | アップロードが実際の MIME を検証する前（アバター kind=avatars、アプリ / ログインアイコン kind=develops、復旧添付 kind=recovery）。許可する MIME の配列を返します。空配列または配列以外は既定として扱われます |
+| `upload.max_bytes` | filter | bytes, kind, context | アップロードファイルサイズの上限チェック前。`bytes` は既定 / 設定された上限（アバターとアイコンは 2MB、復旧添付は `config/recovery.php` を読みます）。正の整数を返すと上書きされます。0 や数値以外は既定として扱われます |
+| `view.data` | filter | data, template, layout | `Response::view()` がテンプレートを描画する前。`data` はテンプレート変数の配列で、追加・削除・変更できます。戻り値が配列でない場合は元のデータで描画します |
 
 ## 発火点
 
@@ -111,6 +122,14 @@
 - タイミング：`/nomen-api` の siteinfo が組み立てられた後
 - 発火点：
   - `src/Api/Core.php`（filter）
+
+### app.shell.props
+
+- タイプ：filter
+- パラメータ：props, userId, page
+- タイミング：アプリケーション領域の SPA シェルが完全な props（viewer / brand / footerHtml / csrf / locales / page）を組み立てた後。`/api/app/*` と初回表示で共有され、`page` は現在のページの page / data 配列です。non-null を返すと props 全体が置き換わります
+- 発火点：
+  - `src/AppData.php`（filter）
 
 ### asset.base_url
 
@@ -272,11 +291,35 @@
 - 発火点：
   - `controllers/BotApiController.php`（filter）
 
+### brand.data
+
+- タイプ：filter
+- パラメータ：data
+- タイミング：`Brand::all()` が初めて `config/brand.php` を読み込んだ後。`data` はブランド設定の完全な配列で、配列を返すと置き換わります。フィルターは 1 回だけ実行され、キャッシュされます
+- 発火点：
+  - `src/Brand.php`（filter）
+
+### error.page
+
+- タイプ：filter
+- パラメータ：html, code, message, id
+- タイミング：独立したエラーページが HTML を生成した後、出力前（`ErrorPage::show()` / 未捕捉例外 / 致命的エラー）。`id` は 5xx の非デバッグモードでしかありません。文字列を返すとページの HTML 全体が置き換わります
+- 発火点：
+  - `src/ErrorPage.php`（filter）
+
 ### gate.check
 
 - タイプ：filter
 - パラメータ：allowed, ability, userId, context
 - タイミング：`Gate::userCan()` がグループ判定を計算し終えた後；プラグインは判定を変更できる（IP 帯・サイトのスイッチによる）。ブール値を返して結果を上書きする
+- 発火点：
+  - `src/Gate.php`（filter）
+
+### gate.groups
+
+- タイプ：filter
+- パラメータ：groups, userId
+- タイミング：`Gate::userGroups()` がデータベースのグループを読み終えた後、権限を判定する前。`groups` はグループ名のリスト（匿名は `*` のみ）で、プラグインは外部の情報源に応じてグループを追加・削除できます（企業 SSO マッピング、IP 帯による識別など）。配列を返すと置き換わります。不正なグループ名は無視されます
 - 発火点：
   - `src/Gate.php`（filter）
 
@@ -437,6 +480,14 @@
 - タイミング：Pages プラグインの保存後
 - 発火点：Pages プラグイン側で発火する。ソースコードはそのプラグイン自身のリポジトリにある
 
+### permissions.changed
+
+- タイプ：run
+- パラメータ：event, context
+- タイミング：権限ルール / ロール適用 / カスタムグループ / ユーザーグループ所属の変更がデータベースに保存された後。`event` は `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups` で、`context` には group、ability、allowed、label、user_id、actor_id など対応する項目が入ります。プラグインはこれを使ってキャッシュを消去したり外部システムと同期できます
+- 発火点：
+  - `src/Permissions.php`（run，8 箇所）
+
 ### plugin.disabled
 
 - タイプ：run
@@ -509,11 +560,27 @@
 - 発火点：
   - `src/Response.php`（filter）
 
+### response.json
+
+- タイプ：filter
+- パラメータ：data, status, context
+- タイミング：`Response::json()` がエンコードして出力する前。Response を通るすべての JSON エンドポイント（/api/app/*、管理画面のエンドポイント、アップロード応答、確認コードを含む）がここを通ります。`context` は method / path / ajax です。non-null を返すと応答データが置き換わり、ステータスコードはここでは変更しません
+- 発火点：
+  - `src/Response.php`（filter）
+
 ### response.minify
 
 - タイプ：filter
 - パラメータ：enabled, layout
 - タイミング：ページ HTML を出力する前；false を返すとタグ間の空白とインデントの圧縮をスキップする。`pre` / `textarea` / `script` / `style` 内の内容は影響を受けない
+- 発火点：
+  - `src/Response.php`（filter）
+
+### response.redirect
+
+- タイプ：filter
+- パラメータ：url, status, context
+- タイミング：`Response::redirect()` が Location ヘッダーを送る前。`url` はすでに `Url::to()` を通っており、`context` は method / path / ajax です。空でない文字列を返すと最終的なリダイレクト先が置き換わります
 - 発火点：
   - `src/Response.php`（filter）
 
@@ -589,6 +656,14 @@
 - 発火点：
   - `src/Schedule.php`（filter）
 
+### site.settings.get
+
+- タイプ：filter
+- パラメータ：value, key, default
+- タイミング：`Settings::get()` が 1 つのサイト設定を読むとき。`value` はデータベースの値または既定値、`key` は設定名、`default` は渡された既定値です。non-null を返すと結果が置き換わります
+- 発火点：
+  - `src/Settings.php`（filter）
+
 ### sitemap.xml
 
 - タイプ：filter
@@ -621,3 +696,30 @@
 - 発火点：
   - `src/AutoUpdate.php`（filter）
 
+### upload.allowed_mimes
+
+- タイプ：filter
+- パラメータ：mimes, kind, context
+- タイミング：アップロードが実際の MIME を検証する前（アバター kind=avatars、アプリ / ログインアイコン kind=develops、復旧添付 kind=recovery）。許可する MIME の配列を返します。空配列または配列以外は既定として扱われます
+- 発火点：
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### upload.max_bytes
+
+- タイプ：filter
+- パラメータ：bytes, kind, context
+- タイミング：アップロードファイルサイズの上限チェック前。`bytes` は既定 / 設定された上限（アバターとアイコンは 2MB、復旧添付は `config/recovery.php` を読みます）。正の整数を返すと上書きされます。0 や数値以外は既定として扱われます
+- 発火点：
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### view.data
+
+- タイプ：filter
+- パラメータ：data, template, layout
+- タイミング：`Response::view()` がテンプレートを描画する前。`data` はテンプレート変数の配列で、追加・削除・変更できます。戻り値が配列でない場合は元のデータで描画します
+- 発火点：
+  - `src/Response.php`（filter）

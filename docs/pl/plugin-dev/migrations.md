@@ -23,8 +23,8 @@ Pliki są wykonywane w **porządku alfabetycznym nazw plików**, więc prefiks d
 Uruchamianie:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 Wykonane pliki są zapisywane w tabeli `plugin_migrations` (klucz główny `plugin` + `filename`). Opublikowanych plików migracji **nie zmieniaj** — nie zostaną uruchomione ponownie. Zmiana nie ma żadnego wpływu na strony, które już je wykonały, a tylko sprawia, że struktura tabel nowych stron różni się od starych. Chcesz coś zmienić — dodaj nowy plik.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ Umowa co do wartości zwracanej:
 | `null` | Nic nie jest drukowane |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

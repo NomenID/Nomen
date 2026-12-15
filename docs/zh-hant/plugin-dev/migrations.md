@@ -23,8 +23,8 @@ plugins/example/database/migrations/
 跑：
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate            # 所有已啓用的插件
+php bin/nomen plugins migrate example    # 只跑這一個
 ```
 
 跑過的檔案記在 `plugin_migrations` 資料表（`plugin` + `filename` 主鍵）。已經發布的遷移檔案**不要改**——它不會重跑， 改了對已經跑過的站台沒有任何效果，只會讓新站台和舊站台的資料表結構不一樣。要改就加一條新的。
@@ -72,7 +72,7 @@ CREATE INDEX idx_bookmarks_user ON bookmarks (user_id);
 ```php
 public static function boot(): void
 {
-    Plugins::command('example:prune', [Commands::class, 'prune'], '删掉三天前的书签');
+    Plugins::command('example:prune', [Commands::class, 'prune'], '刪掉三天前的書籤');
 }
 ```
 
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();       // 返回整數會打印「完成（N）」
     }
 }
 ```
@@ -99,7 +99,7 @@ final class Commands
 | `null` | 什麼都不印 |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list              # 插件 + 命令一起列出來
 php bin/nomen plugins example:prune
 ```
 
@@ -121,7 +121,7 @@ php bin/nomen plugins example:prune
 遷移前先備份資料庫，這是常識但值得寫在外掛的 README 裡：
 
 ```bash
-mysqldump --single-transaction -u<用户> -p <库名> > /tmp/nomen-$(date +%Y%m%d).sql
+mysqldump --single-transaction -u<用戶> -p <庫名> > /tmp/nomen-$(date +%Y%m%d).sql
 ```
 
 **備份別放在 web root 裡**，`.sql` 檔案會被直接下載。

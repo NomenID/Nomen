@@ -25,14 +25,14 @@ Die PHP-Implementierung von NomenCode wird mit dem Kern ausgeliefert und kann ni
 Native Blockelemente beginnen alle mit `::`:
 
 ```text
-:: 二级标题
-::: 三级标题
+:: Überschrift Ebene 2
+::: Überschrift Ebene 3
 
-::* 无序项
-::** 嵌套项
-::# 有序项
+::* Aufzählungspunkt
+::** Verschachtelter Eintrag
+::# Nummerierter Eintrag
 
-::> 引用
+::> Zitat
 
 ::---
 ```
@@ -63,14 +63,14 @@ HTML kann direkt im Inhalt geschrieben werden; vor der Ausgabe durchläuft es di
 Inline-Tags werden wie gewohnt in den Text eingefügt; das gilt auch für Template-Inhalte:
 
 ```text
-温度 <b>26°C</b>，适合出门。
+Temperatur <b>26°C</b>, gut zum Rausgehen.
 ```
 
 Du kannst eine Struktur auch explizit mit `::html` und `::end` umschließen – das eignet sich, wenn darin Leerzeilen vorkommen oder du es explizit halten möchtest:
 
 <pre><code>&lt;div class=&quot;infobox&quot; style=&quot;border:1px solid #ccc;padding:8px&quot;&gt;
 &lt;h3&gt;Infobox&lt;/h3&gt;
-&lt;p&gt;常用结构标签和属性保留。&lt;/p&gt;
+&lt;p&gt;Häufig verwendete Struktur-Tags und Attribute bleiben erhalten.&lt;/p&gt;
 &lt;/div&gt;</code></pre>
 
 - Zu den erhaltenen Tags gehören Absätze, Überschriften, Listen, Tabellen, `div`, `span`, `a`, `img`, `figure`, `details`, `summary`, `blockquote`, `code`, `pre`, `kbd` und `time`. - `script`, `style`, `iframe`, `object`, Formularelemente, SVG und MathML werden entfernt; Ereignisattribute (wie `onclick`) und `javascript:`- / `data:`-Adressen werden ebenfalls nicht behalten. - Inline-Stile lassen nur Eigenschaften wie Farbe, Rahmen, Abstände, Breite/Höhe und Ausrichtung zu; Werte mit `url()` oder `expression` werden entfernt. - Ein nackter HTML-Block läuft bis zu einer Leerzeile; `pre` läuft bis `</pre>` und Kommentare bis `-->`. Ihr Inhalt wird unverändert an die Whitelist übergeben und nicht mehr als Markdown oder NomenCode geparst. - Eine Site kann HTML abschalten, indem sie `html` in `config/nomencode.php` auf `false` setzt; im ausgeschalteten Zustand werden `::html` und nackte Tags als Code angezeigt. - Die vollständige Liste der Tags, Attribute, Werte und Beispiele steht in [der NomenCode-HTML-Dokumentation](https://nomenid.org/w/nomencode/html). - Der C-Parser für die Kommandozeile wendet denselben Whitelist-Filter an; füge `--allow-html` hinzu, wenn du selbst geschriebene lokale Dateien verarbeitest, um `::html`-Inhalte unverändert auszugeben. Wenn Nomen die C-Engine verwendet, werden Inhalte mit HTML weiterhin von PHP gefiltert, damit die Ausgabe mit Pages-Seiten konsistent bleibt.
@@ -105,18 +105,18 @@ Die nackte Schreibweise gilt nur für explizit registrierte Namen; Direktiven wi
 
 ## Vorlagen
 
-Vorlagen werden mit doppelten geschweiften Klammern aufgerufen; Argumente werden durch `|` getrennt und können als `键=值` oder Positionsargumente geschrieben werden:
+Vorlagen werden mit doppelten geschweiften Klammern aufgerufen; Argumente werden durch `|` getrennt und können als `Schlüssel=Wert` oder Positionsargumente geschrieben werden:
 
 ```text
-{{Notice|type=warning|正文}}
+{{Notice|type=warning|Inhalt}}
 ```
 
-Im Vorlageninhalt liest `{{{name}}}` das Aufrufargument, und `{{{name|默认值}}}` verwendet den Standardwert, wenn keiner übergeben wird:
+Im Vorlageninhalt liest `{{{name}}}` das Aufrufargument, und `{{{name|Standardwert}}}` verwendet den Standardwert, wenn keiner übergeben wird:
 
 ```text
 :: {{{title}}}
 
-{{{body|还没有正文。}}}
+{{{body|Noch kein Inhalt.}}}
 ```
 
 - Den Vorlageninhalt liefert der `nomencode.template`-Hook; der Kern selbst liest keine Dateien und führt nichts aus. - Das Pages-Plugin behandelt veröffentlichte Seiten unter `templates/` als Vorlagen: `{{Notice}}` liest die Seite `templates/notice`. - Vorlagen können andere Vorlagen aufrufen, aber höchstens 16 Ebenen und 512 Expansionen pro Aufruf; darüber hinaus bleibt der Originaltext erhalten und ein Logeintrag wird geschrieben. - Vorlagenargumente werden bei der Expansion ausgewertet; Direktiven wie `@redirect`, die in einer Vorlage stehen, werden ebenfalls erst erzeugt und danach geparst. - `{{{name}}}` hat nur innerhalb eines Vorlageninhalts eine Bedeutung; in normalem Text bleibt es wörtlich.
@@ -208,7 +208,7 @@ final class Refs
 }
 ```
 
-Schreibe `{ref}来源一{/ref}` in den Inhalt und `{references}` ans Ende. Zustandsbehaftete Tags sollten `0` von `nomencode.render.cache.ttl` zurückgeben oder die Seite / den Request in `context` und den Cache-Key aufnehmen; sonst trifft das zweite Rendering direkt den Cache und die Referenzliste wird nie aktualisiert.
+Schreibe `{ref}Quelle 1{/ref}` in den Inhalt und `{references}` ans Ende. Zustandsbehaftete Tags sollten `0` von `nomencode.render.cache.ttl` zurückgeben oder die Seite / den Request in `context` und den Cache-Key aufnehmen; sonst trifft das zweite Rendering direkt den Cache und die Referenzliste wird nie aktualisiert.
 
 ### Tags registrieren
 
@@ -218,7 +218,7 @@ NomenCode::registerTag('badge', static function (string $inner, array $context):
 });
 ```
 
-Verwendung: `{badge}新{/badge}`.
+Verwendung: `{badge}Neu{/badge}`.
 
 - Rückgabe einer Zeichenkette: wird nach dem Escaping als Klartext ausgegeben. - Rückgabe von `['html' => '...']`: wird unverändert ausgegeben; das Plugin ist für das Escaping verantwortlich. - Tag-Namen dürfen nur Kleinbuchstaben, Ziffern und Bindestriche enthalten.
 

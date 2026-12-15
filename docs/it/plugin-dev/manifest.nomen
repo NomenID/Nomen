@@ -113,7 +113,7 @@ Non adatto per: query al database, invio di email, scrittura di log. {code}boot{
 
 ::* L'indirizzo è {code}/special/<slug>{/code}; lo slug è la chiave qui.
 ::* {code}title{/code} va scritto come frase sorgente in inglese e passa da {code}t(){/code} al rendering.
-::* {code}access{/code} accetta solo {code}public{/code} e {code}admin{/code}. {code}admin{/code} richiede un amministratore con accesso effettuato; altrimenti 302 alla pagina di accesso o 403.
+::* {code}access{/code} può essere {code}public{/code}, {code}auth{/code}, {code}admin{/code} oppure {code}can:bookmarks.manage{/code} (per più capacità scrivi {code}can:a|b{/code}). {code}admin{/code} richiede di essere loggati e amministratori; {code}can:{/code} richiede di essere loggati e di possedere quella capacità; altrimenti 302 alla pagina di login o 403.
 ::* {code}handler{/code} restituisce una stringa HTML; il nucleo la inserisce nel guscio della pagina speciale ({code}templates/special.php{/code}).
 
 Dettagli in {link:pages-and-routes.nomen|Pagine e rotte}.
@@ -134,6 +134,7 @@ Dettagli in {link:pages-and-routes.nomen|Pagine e rotte}.
 ::end
 
 ::* {code}menu{/code} come stringa è il testo del menu; come {code}false{/code} la pagina resta fuori dal menu (raggiungibile solo direttamente su {code}/admin/<slug>{/code}).
+::* {code}ability{/code} è la capacità necessaria per vedere la pagina e chiamare gli endpoint dati; se omessa si richiede solo {code}admin.access{/code}. Menu, endpoint della pagina e controller vengono bloccati tutti da essa.
 ::* {code}group{/code} è il nome del gruppo nella barra laterale; senza, la pagina resta piatta accanto alle pagine del nucleo.
 ::* Più piccolo è {code}order{/code}, più avanti appare.
 
@@ -156,7 +157,7 @@ Dettagli in {link:admin-pages.nomen|Pagine di amministrazione}.
 Un punto di montaggio è una {b}dichiarazione di un punto di ingresso pubblico{/b}, non una rotta. La sua funzione: la pagina «Punti di montaggio dei plugin» dell'amministrazione elenca quale indirizzo occupa il plugin e il proprietario del sito può cambiare il percorso; la modifica viene riscritta in {code}config/plugins/<slug>.json{/code} e il plugin la rilegge con {code}Plugins::config(){/code}.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 Le rotte vere vengono comunque registrate in {code}boot{/code} con {code}Plugins::route(){/code}, prendendo il percorso da {code}mountUrl(){/code} — non scriverlo a mano.
@@ -234,7 +235,9 @@ Un plugin può registrare la propria sintassi NomenCode senza toccare il nucleo.
 ::* I nomi delle capacità usano lettere minuscole, cifre e punti; si consiglia un prefisso del plugin ({code}bookmarks.{/code}) per evitare collisioni con il nucleo o altri plugin.
 ::* {code}label{/code} / {code}description{/code} sono chiavi di dizionario, passano da {code}t(){/code} al rendering.
 ::* {code}defaults{/code} riempie solo i vuoti dove nessuno ha deciso: le regole scritte nell'amministrazione e {code}config/permissions.php{/code} lo superano entrambe. Un aggiornamento del plugin che cambia i valori predefiniti non ripristinerà silenziosamente le scelte del proprietario.
-::* Il controllo guarda ancora solo le capacità: il middleware di rotta riceve {code}['can:bookmarks.manage']{/code}, o nel codice {code}Gate::can('bookmarks.manage'){/code}.
+::* La valutazione resta basata solo sulla capacità: nel middleware della rotta scrivi {code}['can:bookmarks.manage']{/code}, oppure nel codice {code}Gate::can('bookmarks.manage'){/code}. Per una qualsiasi capacità usa {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} o il middleware {code}can:a|b{/code}.
+::* Per la valutazione della proprietà, in {code}boot{/code} chiama {code}Permissions::register('bookmarks.edit', [...], $checker){/code}, oppure usa direttamente {code}Permissions::owns(){/code}.
+::* L'hook di filtro {code}gate.groups{/code} può aggiungere o rimuovere gruppi all'utente in base a fonti esterne; {code}permissions.changed{/code} scatta dopo modifiche a regole, ruoli, gruppi personalizzati e appartenenze, per svuotare la cache o sincronizzare sistemi esterni. Entrambi si usano solo nel codice dei plugin lato server.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Leggendo configurazione / variabili d'ambiente, per le chiavi dove 0 è un valore legittimo (come un limite superiore di un interruttore) {b}non usare {code}?:{/code} come fallback{/b} — in PHP {code}"0"{/code} è falsy, quindi un 0 impostato dall'utente ricade silenziosamente sul valore predefinito senza che si veda alcun errore. Usa {code}??{/code} per gli array e un controllo esplicito di vuotezza per le variabili d'ambiente:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

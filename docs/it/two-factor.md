@@ -60,7 +60,6 @@ Per account viene conservata una sola voce. Il segreto sta in `user_totp_secrets
 ## Codici di recupero
 
 ```bash
-# 生成（需要密码确认）
 curl -X POST https://你的站点/2fa/recovery-codes/generate -b cookie.txt -d "_csrf=<token>"
 ```
 

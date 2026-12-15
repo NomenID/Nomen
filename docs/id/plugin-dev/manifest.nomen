@@ -113,7 +113,7 @@ Tidak cocok untuk: query database, mengirim email, menulis log. {code}boot{/code
 
 ::* Alamatnya {code}/special/<slug>{/code}; slug itulah kunci di sini.
 ::* {code}title{/code} ditulis sebagai kalimat sumber bahasa Inggris dan melewati {code}t(){/code} saat dirender.
-::* {code}access{/code} hanya {code}public{/code} dan {code}admin{/code}. {code}admin{/code} mensyaratkan administrator yang sudah masuk; jika tidak, 302 ke halaman masuk atau 403.
+::* {code}access{/code} bisa {code}public{/code}, {code}auth{/code}, {code}admin{/code}, atau {code}can:bookmarks.manage{/code} (untuk salah satu dari beberapa, tulis {code}can:a|b{/code}). {code}admin{/code} mengharuskan sudah login dan merupakan administrator; {code}can:{/code} mengharuskan sudah login dan memiliki kemampuan tersebut; jika tidak, 302 ke halaman login atau 403.
 ::* {code}handler{/code} mengembalikan string HTML; inti menaruhnya ke dalam kerangka halaman khusus ({code}templates/special.php{/code}).
 
 Detail di {link:pages-and-routes.nomen|Halaman dan rute}.
@@ -134,6 +134,7 @@ Detail di {link:pages-and-routes.nomen|Halaman dan rute}.
 ::end
 
 ::* {code}menu{/code} jika string adalah teks menu; jika {code}false{/code}, halaman tidak masuk menu (hanya bisa diakses langsung di {code}/admin/<slug>{/code}).
+::* {code}ability{/code} adalah kemampuan untuk melihat halaman dan memanggil endpoint data; jika tidak diisi, hanya {code}admin.access{/code} yang diminta. Menu, endpoint halaman, dan pengendali semuanya dijaga olehnya.
 ::* {code}group{/code} adalah nama grup sidebar; tidak ditulis berarti halaman rata berdampingan dengan halaman inti.
 ::* Semakin kecil {code}order{/code}, semakin depan.
 
@@ -156,7 +157,7 @@ Detail di {link:admin-pages.nomen|Halaman admin}.
 Titik pemasangan adalah {b}deklarasi pintu masuk publik{/b}, bukan rute. Fungsinya: halaman «Titik pemasangan plugin» di panel admin mencantumkan alamat mana yang ditempati plugin dan pemilik situs bisa mengubah jalur; setelah diubah, ditulis kembali ke {code}config/plugins/<slug>.json{/code} dan plugin membacanya ulang dengan {code}Plugins::config(){/code}.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 Rute sebenarnya tetap didaftarkan di {code}boot{/code} dengan {code}Plugins::route(){/code}, jalurnya diambil dari {code}mountUrl(){/code} — jangan hardcode.
@@ -234,7 +235,9 @@ Plugin dapat mendaftarkan sintaks NomenCode sendiri tanpa mengubah inti. Setelah
 ::* Nama kemampuan memakai huruf kecil, angka, dan titik; disarankan prefiks plugin ({code}bookmarks.{/code}) agar tidak bertabrakan dengan inti atau plugin lain.
 ::* {code}label{/code} / {code}description{/code} adalah kunci kamus, melewati {code}t(){/code} saat dirender.
 ::* {code}defaults{/code} hanya mengisi celah yang belum diatur siapa pun: aturan yang ditulis di panel admin dan {code}config/permissions.php{/code} sama-sama menang atasnya. Upgrade plugin yang mengubah nilai bawaan tidak akan diam-diam mengembalikan pilihan pemilik situs.
-::* Pemeriksaan tetap hanya melihat kemampuan: middleware rute menerima {code}['can:bookmarks.manage']{/code}, atau di kode {code}Gate::can('bookmarks.manage'){/code}.
+::* Penilaian tetap hanya berdasarkan kemampuan: tulis {code}['can:bookmarks.manage']{/code} di middleware rute, atau {code}Gate::can('bookmarks.manage'){/code} di kode. Untuk kemampuan mana pun, gunakan {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} atau middleware {code}can:a|b{/code}.
+::* Untuk penilaian kepemilikan, di {code}boot{/code} panggil {code}Permissions::register('bookmarks.edit', [...], $checker){/code}, atau langsung gunakan {code}Permissions::owns(){/code}.
+::* Hook filter {code}gate.groups{/code} dapat menambah/menghapus grup pengguna berdasarkan sumber eksternal; {code}permissions.changed{/code} dipicu setelah aturan, peran, grup khusus, dan keanggotaan berubah, untuk membersihkan cache atau menyinkronkan sistem eksternal. Keduanya hanya dipakai di kode plugin sisi server.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Saat membaca konfigurasi / variabel lingkungan, untuk kunci yang 0-nya nilai sah (seperti batas atas sebuah sakelar) {b}jangan gunakan {code}?:{/code} sebagai fallback{/b} — di PHP, {code}"0"{/code} itu falsy, jadi 0 yang diatur pengguna akan diam-diam kembali ke nilai bawaan tanpa terlihat error apa pun. Gunakan {code}??{/code} untuk array, dan untuk variabel lingkungan gunakan pemeriksaan kosong eksplisit:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

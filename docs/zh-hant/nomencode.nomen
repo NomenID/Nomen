@@ -33,12 +33,12 @@ NomenCode 的 PHP 實作隨核心發布，不能單獨安裝；C 解析器是選
 原生區塊層級都以 {code}::{/code} 開頭：
 
 ::code text
-:: 二级标题
-::: 三级标题
+:: 二級標題
+::: 三級標題
 
-::* 无序项
-::** 嵌套项
-::# 有序项
+::* 無序項
+::** 嵌套項
+::# 有序項
 
 ::> 引用
 
@@ -78,7 +78,7 @@ HTML 可以直接寫在內文裡，輸出前會過一遍白名單。區塊層級
 行內標籤照常夾在文字裡，模板內文也一樣：
 
 ::code text
-温度 <b>26°C</b>，适合出门。
+溫度 <b>26°C</b>，適合出門。
 ::end
 
 也可以用 {code}::html{/code} 和 {code}::end{/code} 明確包住一段結構，適合裡面有空行或想寫清楚的場合：
@@ -137,18 +137,18 @@ NomenCode::registerDirective('notice', ['bare' => true]);
 
 :: 模板
 
-模板用雙花括號呼叫，參數按 {code}|{/code} 分隔，可以寫成 {code}键=值{/code} 或位置參數：
+模板用雙花括號呼叫，參數按 {code}|{/code} 分隔，可以寫成 {code}鍵=值{/code} 或位置參數：
 
 ::code text
 {{Notice|type=warning|正文}}
 ::end
 
-模板內文裡的 {code}{{{name}}}{/code} 取呼叫參數，{code}{{{name|默认值}}}{/code} 在沒傳時用預設值：
+模板內文裡的 {code}{{{name}}}{/code} 取呼叫參數，{code}{{{name|默認值}}}{/code} 在沒傳時用預設值：
 
 ::code text
 :: {{{title}}}
 
-{{{body|还没有正文。}}}
+{{{body|還沒有正文。}}}
 ::end
 
 - 模板內文由 {code}nomencode.template{/code} 鉤子提供；核心本身不讀檔案、不執行任何東西。
@@ -260,7 +260,7 @@ final class Refs
 }
 ::end
 
-內文寫 {code}{ref}来源一{/ref}{/code}，文末寫 {code}{references}{/code}。有狀態的標籤記得把
+內文寫 {code}{ref}來源一{/ref}{/code}，文末寫 {code}{references}{/code}。有狀態的標籤記得把
 {code}nomencode.render.cache.ttl{/code} 回傳 {code}0{/code}，或者把頁面 / 請求放進 {code}context{/code} 和快取鍵裡；
 否則第二次渲染會直接拿快取，引用清單不會更新。
 

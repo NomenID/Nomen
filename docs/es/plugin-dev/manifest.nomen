@@ -113,7 +113,7 @@ No es adecuado para: consultas a la base de datos, enviar correos, escribir regi
 
 ::* La dirección es {code}/special/<slug>{/code}; el slug es la clave de aquí.
 ::* {code}title{/code} se escribe como frase fuente en inglés y pasa por {code}t(){/code} al renderizarse.
-::* {code}access{/code} solo puede ser {code}public{/code} o {code}admin{/code}. {code}admin{/code} requiere un administrador con sesión iniciada; si no, 302 a la página de inicio de sesión o 403.
+::* {code}access{/code} puede ser {code}public{/code}, {code}auth{/code}, {code}admin{/code} o {code}can:bookmarks.manage{/code} (para varios se escribe {code}can:a|b{/code}). {code}admin{/code} exige haber iniciado sesión y ser administrador; {code}can:{/code} exige sesión y tener esa capacidad; si no, 302 a la página de inicio de sesión o 403.
 ::* {code}handler{/code} devuelve una cadena HTML; el núcleo la pone dentro de la envoltura de la página especial ({code}templates/special.php{/code}).
 
 Detalles en {link:pages-and-routes.nomen|Páginas y rutas}.
@@ -134,6 +134,7 @@ Detalles en {link:pages-and-routes.nomen|Páginas y rutas}.
 ::end
 
 ::* {code}menu{/code} como cadena es el texto del menú; como {code}false{/code}, la página queda fuera del menú (solo accesible directamente en {code}/admin/<slug>{/code}).
+::* {code}ability{/code} es la capacidad para ver la página y llamar a sus API de datos; si se omite, solo se exige {code}admin.access{/code}. Los menús, las API de la página y los controladores se controlan según ella.
 ::* {code}group{/code} es el nombre del grupo de la barra lateral; si no se escribe, la página queda plana junto a las páginas del núcleo.
 ::* Cuanto menor sea {code}order{/code}, más adelante aparece.
 
@@ -156,7 +157,7 @@ Detalles en {link:admin-pages.nomen|Páginas de administración}.
 Un punto de montaje es una {b}declaración de un punto de entrada público{/b}, no una ruta. Su función: la página «Puntos de montaje de plugins» de la administración lista qué dirección ocupa el plugin y el propietario del sitio puede cambiar la ruta; el cambio se escribe de vuelta en {code}config/plugins/<slug>.json{/code} y el plugin la relee con {code}Plugins::config(){/code}.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 Las rutas reales se siguen registrando en {code}boot{/code} con {code}Plugins::route(){/code}, tomando la ruta de {code}mountUrl(){/code}: no la fijes a mano.
@@ -234,7 +235,9 @@ Un plugin puede registrar su propia sintaxis NomenCode sin tocar el núcleo. Una
 ::* Los nombres de habilidad usan letras minúsculas, dígitos y puntos; se recomienda un prefijo de plugin ({code}bookmarks.{/code}) para que no choquen con el núcleo u otros plugins.
 ::* {code}label{/code} / {code}description{/code} son claves de diccionario, pasan por {code}t(){/code} al renderizarse.
 ::* {code}defaults{/code} solo rellena los huecos donde nadie ha decidido: las reglas escritas en la administración y {code}config/permissions.php{/code} lo superan ambas. Una actualización del plugin que cambie los valores por defecto no revertirá silenciosamente las decisiones del propietario.
-::* La comprobación sigue mirando solo las habilidades: el middleware de ruta recibe {code}['can:bookmarks.manage']{/code}, o en código {code}Gate::can('bookmarks.manage'){/code}.
+::* La evaluación sigue basándose solo en capacidades: en el middleware de la ruta escribe {code}['can:bookmarks.manage']{/code}, o en el código {code}Gate::can('bookmarks.manage'){/code}. Para cualquier capacidad usa {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} o el middleware {code}can:a|b{/code}.
+::* La comprobación de propiedad se llama en {code}boot{/code} con {code}Permissions::register('bookmarks.edit', [...], $checker){/code}, o directamente con {code}Permissions::owns(){/code}.
+::* El hook de filtro {code}gate.groups{/code} puede añadir o quitar grupos al usuario según una fuente externa; {code}permissions.changed{/code} se dispara tras cambios en reglas, roles, grupos personalizados y pertenencia de usuarios, para limpiar la caché o sincronizar con sistemas externos. Ambos se usan solo en código de plugin del lado del servidor.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Al leer configuración / variables de entorno, en las claves donde 0 es un valor legítimo (como un límite superior de un interruptor) {b}no uses {code}?:{/code} como respaldo{/b}: en PHP {code}"0"{/code} es falsy, así que un 0 puesto por el usuario vuelve silenciosamente al valor por defecto sin que se vea ningún error. Usa {code}??{/code} para arrays y una comprobación explícita de vacío para las variables de entorno:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

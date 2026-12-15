@@ -32,8 +32,8 @@ Die vollständige Konfiguration für den Umstieg auf einen externen Suchdienst f
 ::table
 | Adresse | Zweck |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | Suchseite |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | API-Form |
+| {code}GET /search?q=<Suchbegriff>&page=<Seite>{/code} | Suchseite |
+| {code}GET /nomen-api?action=query&list=search&srsearch=<Suchbegriff>{/code} | API-Form |
 ::end
 
 Der Mount-Punkt ist standardmäßig {code}/search{/code}; im Backend lässt er sich unter „Zugangspunkte“ ändern.
@@ -41,8 +41,8 @@ Der Mount-Punkt ist standardmäßig {code}/search{/code}; im Backend lässt er s
 :: Befehle
 
 ::code bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex            # neu hinzugekommene Seiten ergänzen
+php bin/nomen plugins search:reindex --fresh    # leeren und komplett neu aufbauen
 ::end
 
 Bei der {code}db{/code}-Engine macht dieser Befehl nichts (die Datenbank benötigt keinen Index).
@@ -52,7 +52,7 @@ Bei der {code}db{/code}-Engine macht dieser Befehl nichts (die Datenbank benöti
 ::table
 | Engine | Verhalten |
 | --- | --- |
-| {code}db{/code} | Durchsucht Titel und Inhalt von {code}pages{/code} mit {code}LIKE '%词%'{/code}, mit Indizes und Paginierung |
+| {code}db{/code} | Durchsucht Titel und Inhalt von {code}pages{/code} mit {code}LIKE '%Suchbegriff%'{/code}, mit Indizes und Paginierung |
 | {code}meilisearch{/code} | Pusht Dokumente hinein und sortiert nach Relevanz von Meilisearch |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | Wie oben, über die jeweilige HTTP-API |
 ::end
@@ -78,6 +78,6 @@ die Änderung widerspiegelt. Mit {code}0{/code} wird der Cache deaktiviert.
 
 ::* [ ] Zu {code}enabled{/code} hinzugefügt
 ::* [ ] Das Pages-Plugin ist ebenfalls aktiviert
-::* [ ] {code}/search?q=测试{/code} liefert Ergebnisse
+::* [ ] {code}/search?q=Test{/code} liefert Ergebnisse
 ::* [ ] Der externe Suchdienst hat {code}search:reindex{/code} ausgeführt und die Anzahl passt
 ::* [ ] Die Navigation enthält einen Eintrag (falls gewünscht)

@@ -10,12 +10,16 @@
 | Hook | Tipe | Argumen | Kapan |
 |---|---|---|---|
 | `auth.human_check` | filter | check, context | verifikasi manusia saat halaman masuk / pendaftaran dirender dan dikirim; `check` adalah `required` (apakah CAPTCHA diperlukan) / `verified` (apakah sudah lolos), `context` berisi page (login / register), stage (render / verify), identifier, ip, user_agent. Plugin dapat mengganti CAPTCHA aritmetika inti dengan skema seperti PoW: saat `verified=true` CAPTCHA tidak lagi diperlukan, dan saat `required=false` bahkan kolom input tidak ditampilkan |
+| `auth.login.accounts` | filter | accounts, identifier | Setelah login mengurai akun kandidat dan sebelum verifikasi kata sandi / kode verifikasi / kunci sementara; `accounts` hanya membawa field publik (id / username / display_name / email / avatar / status / role / status verifikasi email dan 2FA / locale / skin / as_primary, sengaja tanpa password_hash). Plugin dapat menghapus atau mengurutkan ulang kandidat berdasarkan id; id tak dikenal dan id duplikat diabaikan, inti mengisi kembali berdasarkan baris asli |
+| `auth.login.addresses` | filter | options, userId, context | Saat login dengan nama pengguna mengharuskan pengguna memilih alamat penerima dari beberapa email yang terikat; `options` hanya berisi id / alamat tersamar / is_primary, `context` berisi is_ajax. Mengembalikan array mengganti daftar kandidat |
+| `auth.login.candidates` | filter | options, accounts, context | Saat email cocok dengan beberapa akun dan kandidat “Pilih akun” dirender; `options` adalah id / username / display_name / avatar / as_primary yang dikirim ke frontend, `accounts` adalah kandidat mentah (tanpa hash), `context` berisi identifier / is_ajax. Mengembalikan array mengganti daftar kandidat |
 | `auth.login.failed` | run | message, userId, context | jalur keluar terpadu untuk kegagalan masuk (setelah entri log aktivitas ditulis); `context` membawa method, identifier, ip, is_ajax, serta decision saat pemeriksaan risiko menolak upaya tersebut |
 | `auth.login.pre` | filter | screen, context | titik masuk masuk berbasis kredensial sebelum kredensial diverifikasi / sesi dibangun (kata sandi, kode email, masuk pihak ketiga). `screen` adalah `decision` (`allow` / `block` / `challenge` / `degraded`) / `message` / `payload`, `context` berisi method, identifier, accounts (hanya id / username / email), ip, user_agent, is_ajax. `challenge` membuat upaya berikutnya memerlukan CAPTCHA gambar; plugin tidak pernah melihat kata sandi dan tidak dapat meloloskan pengguna tanpa verifikasi |
 | `auth.notice` | filter | html | di bawah tajuk halaman masuk / pendaftaran; nilai kembali dikeluarkan apa adanya dan berlaku pada kedua jalur render, PHP dan Vue |
 | `auth.page` | run | page, context | sebelum halaman masuk / pendaftaran / kunci sementara dirender; `page` adalah `login` / `register` / `fast-pass`, plugin dapat mengatur cookie perangkat atau menyetel status tantangan lebih dahulu pada langkah ini |
 | `auth.register.pre` | filter | screen, context | sebelum halaman pendaftaran inti dan pembuatan akun pihak ketiga menulis ke basis data; `screen` memiliki bentuk yang sama dengan `auth.login.pre`, `context` berisi username, email, ip, user_agent, data |
 | `user.avatar.changed` | run | userId, oldAvatar, newAvatar | setelah avatar diubah dan ditulis ke basis data; tidak ada satu pun dari dua nama file yang memuat awalan `/assets/avatars/` |
+| `user.delete.pre` | filter | screen, context | Sebelum penghapusan akun menulis log aktivitas dan menghapus data (hapus akun dari panel admin, sudo `user delete`, penghapusan mandiri akun belum aktif semuanya lewat sini); bentuk `screen` sama dengan hook keamanan kata sandi / pemulihan (allow / block / degraded, saat block message menjadi alasan gagal), `context` berisi user_id, username, email, actor_id, actor_username, source (admin / self). block akan menghentikan penghapusan |
 | `user.deleted` | run | userId, username, email | sebelum akun yang belum diverifikasi dihapus dari basis data; menerima cuplikan yang diambil sebelum penghapusan |
 | `user.email.changed` | run | userId, oldEmail, newEmail | setelah penggantian email utama berhasil |
 | `user.login.succeeded` | run | userId, username | setelah sesi dibangun |
@@ -32,6 +36,30 @@
 - Tipe: filter
 - Argumen: check, context
 - Kapan: verifikasi manusia saat halaman masuk / pendaftaran dirender dan dikirim; `check` adalah `required` (apakah CAPTCHA diperlukan) / `verified` (apakah sudah lolos), `context` berisi page (login / register), stage (render / verify), identifier, ip, user_agent. Plugin dapat mengganti CAPTCHA aritmetika inti dengan skema seperti PoW: saat `verified=true` CAPTCHA tidak lagi diperlukan, dan saat `required=false` bahkan kolom input tidak ditampilkan
+- Titik panggilan:
+  - `controllers/AuthController.php` (filter)
+
+### auth.login.accounts
+
+- Tipe: filter
+- Argumen: accounts, identifier
+- Kapan: Setelah login mengurai akun kandidat dan sebelum verifikasi kata sandi / kode verifikasi / kunci sementara; `accounts` hanya membawa field publik (id / username / display_name / email / avatar / status / role / status verifikasi email dan 2FA / locale / skin / as_primary, sengaja tanpa password_hash). Plugin dapat menghapus atau mengurutkan ulang kandidat berdasarkan id; id tak dikenal dan id duplikat diabaikan, inti mengisi kembali berdasarkan baris asli
+- Titik panggilan:
+  - `controllers/AuthController.php` (filter)
+
+### auth.login.addresses
+
+- Tipe: filter
+- Argumen: options, userId, context
+- Kapan: Saat login dengan nama pengguna mengharuskan pengguna memilih alamat penerima dari beberapa email yang terikat; `options` hanya berisi id / alamat tersamar / is_primary, `context` berisi is_ajax. Mengembalikan array mengganti daftar kandidat
+- Titik panggilan:
+  - `controllers/AuthController.php` (filter)
+
+### auth.login.candidates
+
+- Tipe: filter
+- Argumen: options, accounts, context
+- Kapan: Saat email cocok dengan beberapa akun dan kandidat “Pilih akun” dirender; `options` adalah id / username / display_name / avatar / as_primary yang dikirim ke frontend, `accounts` adalah kandidat mentah (tanpa hash), `context` berisi identifier / is_ajax. Mengembalikan array mengganti daftar kandidat
 - Titik panggilan:
   - `controllers/AuthController.php` (filter)
 
@@ -83,6 +111,15 @@
 - Kapan: setelah avatar diubah dan ditulis ke basis data; tidak ada satu pun dari dua nama file yang memuat awalan `/assets/avatars/`
 - Titik panggilan:
   - `controllers/DashboardController.php` (run)
+
+### user.delete.pre
+
+- Tipe: filter
+- Argumen: screen, context
+- Kapan: Sebelum penghapusan akun menulis log aktivitas dan menghapus data (hapus akun dari panel admin, sudo `user delete`, penghapusan mandiri akun belum aktif semuanya lewat sini); bentuk `screen` sama dengan hook keamanan kata sandi / pemulihan (allow / block / degraded, saat block message menjadi alasan gagal), `context` berisi user_id, username, email, actor_id, actor_username, source (admin / self). block akan menghentikan penghapusan
+- Titik panggilan:
+  - `src/UserDeletion.php` (filter)
+  - `controllers/ActivationController.php` (filter)
 
 ### user.deleted
 

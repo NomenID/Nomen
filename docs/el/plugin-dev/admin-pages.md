@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | Η γραμμή περιγραφής κάτω από το όνομα της σελίδας· περνά επίσης από το `t()` |
 | `handler` | Επιστρέφει συμβολοσειρά HTML |
 | `menu` | Συμβολοσειρά = κείμενο μενού· `false` = δεν μπαίνει στο μενού, προσβάσιμο μόνο απευθείας στο `/admin/<slug>` |
+| `ability` | Προαιρετικό. Η δυνατότητα που απαιτείται για να δείτε τη σελίδα και να καλέσετε τα API δεδομένων (π.χ. `bookmarks.manage`)· αν παραλειφθεί απαιτείται μόνο `admin.access`. Τα μενού, το `/api/admin/plugin/<slug>` και οι controllers ελέγχονται με βάση αυτό |
 | `group` | Όνομα ομάδας πλευρικής στήλης· αν δεν δοθεί, εμφανίζεται μαζί με τις σελίδες του πυρήνα |
 | `order` | Όσο μικρότερο, τόσο πιο μπροστά· οι σελίδες του πυρήνα χρησιμοποιούν 10–30 |
 
-Το slug επιτρέπεται να περιέχει μόνο `a-z`, `0-9` και ενωτικά· αν γραφτεί λάθος, θα υπάρχει μια εγγραφή στο log και η σελίδα δεν καταχωρίζεται.
+Το slug επιτρέπει μόνο `a-z`, `0-9` και παύλα· αν γραφτεί λάθος, καταγράφεται μία γραμμή στο log και η σελίδα δεν εγγράφεται. Τα POST endpoints υποβολής φορμών πρέπει να καταχωρίζουν τη διαδρομή τους με το ίδιο middleware δυνατότητας, όχι να βάζουν φραγμό μόνο στο API της σελίδας.
 
 ## Καρτέλες
 
@@ -137,12 +140,12 @@
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

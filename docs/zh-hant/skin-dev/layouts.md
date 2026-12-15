@@ -32,7 +32,7 @@
 <body>
     <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
 
-    <header>... 导航 ...</header>
+    <header>... 導航 ...</header>
 
     <main><?= $content ?></main>
 

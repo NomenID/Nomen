@@ -42,7 +42,7 @@ final class Status
 ```
 
 - Funkcja obsługi zwraca **łańcuch HTML**; rdzeń umieszcza go w powłoce `templates/special.php` (powłoka odpowiada za tytuł i breadcrumbs).
-- `access` to `public`, `auth` lub `admin`. Przy `auth` niezalogowany odwiedzający dostaje 302 na stronę logowania z linkiem powrotu; `admin` dodatkowo blokuje nie-administratorów.
+- `access` to `public`, `auth`, `admin` lub `can:bookmarks.manage` (dla wielu wpisz `can:a|b`). `auth` przy braku logowania zwraca 302 do strony logowania z adresem powrotu; `admin` blokuje też nie-administratorów; `can:` wymaga zalogowania i posiadania odpowiedniej zdolności.
 - `styles` to lista adresów dodatkowych arkuszy stylów, które trafiają do sekcji head strony; pliki arkuszy stylów udostępniasz sam, przez trasy lub punkty montowania.
 - `title` piszesz jako oryginalne zdanie angielskie; podczas renderowania przechodzi przez `t()`.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ Nazwa musi dokładnie odpowiadać temu, co jest w `{}`. Jeśli napiszesz `$name`
 Dwie formy:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### Middleware
 
-Trzeci argument to tablica middleware; są dwa:
+Trzeci parametr to tablica middleware:
 
 | Nazwa | Działanie |
 | --- | --- |
 | `auth` | Niezalogowani odwiedzający dostają 302 na `/login` z linkiem powrotu |
 | `admin` | Oprócz `auth` wymaga również administratora, w przeciwnym razie 403 |
+| `can:<zdolność>` | Wymaga, by bieżący użytkownik miał tę zdolność, inaczej 403; dla wielu wpisz `can:a\|b`, wystarczy jedna spełniona |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 Handlery POST muszą same zweryfikować CSRF (`Csrf::verify()`); warstwa tras tego nie robi.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

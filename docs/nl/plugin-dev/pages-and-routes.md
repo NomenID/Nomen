@@ -42,7 +42,7 @@ final class Status
 ```
 
 - De handler geeft een **HTML-string** terug; de core plaatst die in de shell `templates/special.php` (de shell zorgt voor titel en breadcrumbs).
-- `access` is `public`, `auth` of `admin`. Bij `auth` krijgt een niet-ingelogde bezoeker een 302 naar de inlogpagina met een terugkeerlink; `admin` blokkeert daarnaast niet-beheerders.
+- `access` is `public`, `auth`, `admin` of `can:bookmarks.manage` (bij meerdere schrijf je `can:a|b`). `auth` geeft bij niet ingelogd 302 naar de inlogpagina met terugkeer-URL; `admin` blokkeert ook niet-beheerders; `can:` vereist ingelogd zijn en de bijbehorende capaciteit hebben.
 - `styles` is een lijst met URL's van extra stylesheets die in de head van de pagina verschijnen; de stylesheetbestanden serveer je zelf via routes of mountpunten.
 - `title` schrijf je als originele Engelse zin; bij het renderen gaat hij door `t()`.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ De naam moet exact overeenkomen met wat er in `{}` staat. Schrijf je `$name` ter
 Twee vormen:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### Middleware
 
-Het derde argument is een middleware-array; er zijn er twee:
+De derde parameter is een middleware-array:
 
 | Naam | Effect |
 | --- | --- |
 | `auth` | Niet-ingelogde bezoekers krijgen een 302 naar `/login` met een terugkeerlink |
 | `admin` | Eist naast `auth` ook een beheerder, anders 403 |
+| `can:<capaciteit>` | Vereist dat de huidige gebruiker die capaciteit heeft, anders 403; bij meerdere schrijf je `can:a\|b`, één daarvan is voldoende |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 POST-handlers moeten de CSRF zelf verifiëren (`Csrf::verify()`); de routelaag doet dat niet.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

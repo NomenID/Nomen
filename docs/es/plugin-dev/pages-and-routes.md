@@ -42,7 +42,7 @@ final class Status
 ```
 
 - El manejador devuelve una **cadena HTML**; el núcleo la coloca en la plantilla `templates/special.php` (el título y las migas de pan los gestiona esa plantilla).
-- `access` es `public`, `auth` o `admin`. Con `auth`, si no hay sesión iniciada, se redirige (302) a la página de inicio de sesión con la dirección de vuelta; con `admin` también se bloquea a quien no sea administrador.
+- `access` es `public`, `auth`, `admin` o `can:bookmarks.manage` (para varios se escribe `can:a|b`). `auth` redirige con 302 a la página de inicio de sesión con la URL de retorno si no hay sesión; `admin` además bloquea a los no administradores; `can:` exige sesión y la capacidad correspondiente.
 - `styles` es una lista de direcciones de hojas de estilo adicionales que aparecen en el \<head\> de la página; los archivos de estilo los sirves tú mediante una ruta o un punto de montaje.
 - `title` se escribe como frase original en inglés y se pasa por `t()` al renderizar.
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ El nombre debe coincidir exactamente con el que aparece dentro de `{}`. Si escri
 Hay dos formas de escribirlo:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### Middleware
 
-El tercer parámetro es un array de middleware; hay dos disponibles:
+El tercer argumento es un array de middleware:
 
 | Nombre | Efecto |
 | --- | --- |
 | `auth` | Sin sesión iniciada, 302 a `/login`, con dirección de vuelta |
 | `admin` | Además de `auth`, exige ser administrador; si no, 403 |
+| `can:<capacidad>` | Exige que el usuario actual tenga esa capacidad; si no, 403. Para varios se escribe `can:a\|b`; basta con que pase uno |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 En los manejadores POST debes validar el CSRF tú mismo (`Csrf::verify()`); la capa de rutas no lo hace.
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

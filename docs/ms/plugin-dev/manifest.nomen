@@ -113,7 +113,7 @@ Tidak sesuai untuk: pertanyaan pangkalan data, menghantar e-mel, menulis log. {c
 
 ::* Alamatnya ialah {code}/special/<slug>{/code}; slug itulah kunci di sini.
 ::* {code}title{/code} ditulis sebagai ayat sumber Inggeris dan melalui {code}t(){/code} semasa dirender.
-::* {code}access{/code} hanya {code}public{/code} dan {code}admin{/code}. {code}admin{/code} memerlukan pentadbir yang telah log masuk; jika tidak, 302 ke halaman log masuk atau 403.
+::* {code}access{/code} boleh jadi {code}public{/code}, {code}auth{/code}, {code}admin{/code}, atau {code}can:bookmarks.manage{/code} (untuk berbilang, tulis {code}can:a|b{/code}). {code}admin{/code} memerlukan sudah log masuk dan merupakan pentadbir; {code}can:{/code} memerlukan sudah log masuk dan memiliki keupayaan itu; jika tidak, 302 ke halaman log masuk atau 403.
 ::* {code}handler{/code} mengembalikan rentetan HTML; teras meletakkannya ke dalam kerangka halaman khas ({code}templates/special.php{/code}).
 
 Butiran dalam {link:pages-and-routes.nomen|Halaman dan laluan}.
@@ -134,6 +134,7 @@ Butiran dalam {link:pages-and-routes.nomen|Halaman dan laluan}.
 ::end
 
 ::* {code}menu{/code} jika rentetan ialah teks menu; jika {code}false{/code}, halaman tidak masuk menu (hanya boleh diakses terus di {code}/admin/<slug>{/code}).
+::* {code}ability{/code} ialah keupayaan untuk melihat halaman dan memanggil endpoint data; jika tidak ditulis, hanya {code}admin.access{/code} yang diminta. Menu, endpoint halaman dan pengawal semuanya disekat berdasarkannya.
 ::* {code}group{/code} ialah nama kumpulan bar sisi; tidak ditulis bermakna halaman rata bersebelahan dengan halaman teras.
 ::* Semakin kecil {code}order{/code}, semakin ke hadapan.
 
@@ -156,7 +157,7 @@ Butiran dalam {link:admin-pages.nomen|Halaman admin}.
 Titik pelekap ialah {b}isytihar pintu masuk awam{/b}, bukan laluan. Fungsinya: halaman «Titik lekap pemalam» dalam panel admin menyenaraikan alamat yang diduduki pemalam dan pemilik laman boleh mengubah laluan; selepas diubah, ia ditulis semula ke {code}config/plugins/<slug>.json{/code} dan pemalam membacanya semula dengan {code}Plugins::config(){/code}.
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 Laluan sebenar tetap didaftarkan dalam {code}boot{/code} dengan {code}Plugins::route(){/code}, laluannya diambil daripada {code}mountUrl(){/code} — jangan hardcode.
@@ -234,7 +235,9 @@ Pemalam boleh mendaftar sintaks NomenCode sendiri tanpa menyentuh teras. Selepas
 ::* Nama kebolehan menggunakan huruf kecil, angka dan titik; awalan pemalam ({code}bookmarks.{/code}) disyorkan supaya tidak bertembung dengan teras atau pemalam lain.
 ::* {code}label{/code} / {code}description{/code} ialah kunci kamus, melalui {code}t(){/code} semasa dirender.
 ::* {code}defaults{/code} hanya mengisi ruang kosong yang belum ditetapkan sesiapa: peraturan yang ditulis dalam panel admin dan {code}config/permissions.php{/code} kedua-duanya mengatasinya. Naik taraf pemalam yang mengubah nilai lalai tidak akan mengembalikan secara senyap pilihan pemilik laman.
-::* Pemeriksaan tetap hanya melihat kebolehan: middleware laluan menerima {code}['can:bookmarks.manage']{/code}, atau dalam kod {code}Gate::can('bookmarks.manage'){/code}.
+::* Penilaian masih hanya berdasarkan keupayaan: tulis {code}['can:bookmarks.manage']{/code} dalam middleware laluan, atau {code}Gate::can('bookmarks.manage'){/code} dalam kod. Untuk mana-mana keupayaan, gunakan {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} atau middleware {code}can:a|b{/code}.
+::* Untuk penilaian pemilikan, dalam {code}boot{/code} panggil {code}Permissions::register('bookmarks.edit', [...], $checker){/code}, atau guna {code}Permissions::owns(){/code} secara terus.
+::* Cangkuk penapis {code}gate.groups{/code} boleh menambah/membuang kumpulan pengguna mengikut sumber luaran; {code}permissions.changed{/code} dicetuskan selepas peraturan, peranan, kumpulan tersuai dan keahlian berubah, untuk membersihkan cache atau menyegerakkan sistem luaran. Kedua-duanya hanya digunakan dalam kod pemalam sebelah pelayan.
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Semasa membaca konfigurasi / pemboleh ubah persekitaran, untuk kunci yang 0 ialah nilai sah (seperti had atas suis) {b}jangan gunakan {code}?:{/code} sebagai fallback{/b} — dalam PHP, {code}"0"{/code} ialah falsy, jadi 0 yang ditetapkan pengguna akan kembali secara senyap kepada nilai lalai tanpa sebarang ralat kelihatan. Gunakan {code}??{/code} untuk tatasusunan, dan semakan kosong eksplisit untuk pemboleh ubah persekitaran:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

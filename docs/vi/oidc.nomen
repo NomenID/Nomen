@@ -160,8 +160,6 @@ Tạo RSA 2048 ở lần dùng đầu tiên và lưu trong {code}data/oidc-key.j
 
 ::code php
 $jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
-// 用 kid 找到对应公钥，验证 RS256 签名
-// 再校验 iss / aud / exp / nonce
 ::end
 
 {b}Đừng chỉ đọc payload mà không xác minh chữ ký{/b}: {code}id_token{/code} là JWT, payload là base64 — ai cũng có thể sửa được.

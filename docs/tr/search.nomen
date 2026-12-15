@@ -37,8 +37,8 @@ Dış motor bağlanamadığında {b}otomatik olarak {code}db{/code} kapsamına d
 :: Dizin oluşturma
 
 ::code bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ::end
 
 {code}db{/code} dizin oluşturma gerektirmez. {code}--fresh{/code} bir pencereye sahiptir (önce temizle, sonra doldur); büyük siteler sıfır kesintiye nasıl ulaşır,

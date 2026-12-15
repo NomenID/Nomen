@@ -46,13 +46,10 @@ php bin/nomen doctor
 ### Ένας διαχειριστής κλειδώθηκε έξω
 
 ```bash
-# 密码忘了但有 SSH
 php bin/nomen user:passwd yunyun
 
-# 权限没了
 php bin/nomen user:promote yunyun
 
-# 五种登录方式全被关掉了
 php bin/nomen auth:reset
 ```
 
@@ -70,8 +67,8 @@ php bin/nomen plugins migrate
 ### Χειροκίνητη ανάπτυξη (εγκατάσταση τοπικού πακέτου)
 
 ```bash
-php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run   # 先看：覆盖哪些、跳过哪些、删哪些
-php bin/nomen deploy /tmp/nomen-1.9.0.zip             # 确认后执行，自动跑迁移
+php bin/nomen deploy /tmp/nomen-1.9.0.zip --dry-run
+php bin/nomen deploy /tmp/nomen-1.9.0.zip
 ```
 
 Περνά από το ίδιο `UpdatePackage` με την αυτόματη ενημέρωση: τους ίδιους κανόνες «ποια αρχεία δεν πρέπει να αγγίζονται» (`src/PackageRules.php`), την ίδια προσομοίωση, το ίδιο αντίγραφο ασφαλείας αρχείων. Η λίστα «παραλείπονται» που εκτυπώνει το `--dry-run` είναι ακριβώς τα δικά του αρχεία του ιστότοπου (`config/`, `vendor/`, κατάλογοι ανεβάσματος...).
@@ -89,7 +86,7 @@ php bin/nomen deploy:exclude
 ### Εντολές plugins
 
 ```bash
-php bin/nomen plugins list                       # 先看有哪些
+php bin/nomen plugins list
 php bin/nomen plugins pages:sync
 php bin/nomen plugins pages:import docs --prefix=local-docs --update
 php bin/nomen plugins search:reindex --fresh
@@ -125,7 +122,7 @@ php bin/nomen restore /tmp/nomen-20261113-101500.sql --yes
 ## Σε CI / κοντέινερ
 
 ```bash
-php bin/nomen upgrade --yes     # 非交互
+php bin/nomen upgrade --yes
 php bin/nomen doctor || exit 1
 ```
 

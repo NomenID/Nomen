@@ -16,6 +16,7 @@ Tablo yapısı `database/schema.sql` dosyasını esas alır; bu sayfa ondan üre
 | Hesaplar ve kimlik | [user_temp_keys](account.md) | Geçici anahtarlar. Parola yazmanın zor olduğu durumlar için verilen tek kullanımlık kimlik bilgileri; süreleri dolar ve kullanılamaz hale gelirler. |
 | Hesaplar ve kimlik | [user_groups](account.md) | Kullanıcıların izin gruplarına üyeliği. Bir kullanıcı aynı anda birden çok grupta olabilir ve yetkiler birleşim olarak alınır; örtük gruplar (`*` / `user`) buraya yazılmaz. |
 | Hesaplar ve kimlik | [group_rules](account.md) | Yönetici panelindeki "İzinler" sayfasında yazılan geçersiz kılma kuralları; `config/permissions.php` içindeki varsayılanlardan önceliklidir ve bir satır silinince yapılandırmaya geri dönülür. |
+| Hesaplar ve kimlik | [permission_groups](account.md) | Yönetim panelindeki «İzinler» sayfasında oluşturulan özel izin grupları; yerleşik gruplar hâlâ `config/permissions.php` içinde tanımlanır. |
 | OAuth ve açık platform | [oauth_clients](oauth.md) | OAuth uygulamaları. `client_id` / `client_secret`, geri çağırma izin listesi, izin verilen kapsamlar ve sahip geliştirici bu tabloda yer alır. |
 | OAuth ve açık platform | [oauth_authorization_codes](oauth.md) | Tek kullanımlık yetkilendirme kodları. 10 dakika geçerlidir, bir token ile değiştirildiğinde anında geçersiz olur ve her kod yalnızca bir kez değiştirilebilir. |
 | OAuth ve açık platform | [oauth_access_tokens](oauth.md) | Verilmiş erişim belirteçleri. Tablo yalnızca karmaları tutar; düz metin uygulamaya yalnızca verilme anında döner. |

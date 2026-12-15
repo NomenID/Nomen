@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | خط توضیح زیر نام صفحه؛ آن هم از `t()` می‌گذرد |
 | `handler` | رشتهٔ HTML برمی‌گرداند |
 | `menu` | رشته = متن منو؛ `false` = وارد منو نمی‌شود و فقط با `/admin/<slug>` قابل دسترسی مستقیم است |
+| `ability` | اختیاری. توانایی لازم برای دیدن صفحه و فراخوانی APIهای داده (مثلاً `bookmarks.manage`)؛ اگر نوشته نشود فقط `admin.access` لازم است. منوها، `/api/admin/plugin/<slug>` و کنترلرها بر اساس آن مهار می‌شوند |
 | `group` | نام گروه نوار کناری؛ اگر ننویسید، همراه با صفحه‌های هسته به‌صورت هم‌سطح چیده می‌شود |
 | `order` | هرچه کوچک‌تر باشد جلوتر می‌آید؛ صفحه‌های هسته از 10–30 استفاده می‌کنند |
 
-slug فقط می‌تواند `a-z`، `0-9` و خط تیره داشته باشد؛ اگر اشتباه نوشته شود یک مورد در لاگ ثبت می‌شود و صفحه ثبت نمی‌شود.
+در slug فقط `a-z`، `0-9` و خط تیره مجاز است؛ اگر اشتباه نوشته شود یک خط در لاگ ثبت می‌شود و صفحه ثبت نمی‌گردد. نقاط پایانی POST فرم‌ها هنگام ثبت مسیر خود باید همان میدل‌ور توانایی را هم داشته باشند، نه اینکه فقط API صفحه را مهار کنید.
 
 ## تب‌ها
 
@@ -137,12 +140,12 @@ CSS / JS اضافی لازم دارید:
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

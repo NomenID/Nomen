@@ -12,6 +12,7 @@
 | `api.request` | filter | params | nadat de `/nomen-api`-parameters (`$_GET` + `$_POST`) zijn samengevoegd en op type gefilterd, vóór de validatie van format / action; je kunt parameters wijzigen of per action routeren |
 | `api.response` | filter | data | vóórdat een normale `/nomen-api`-respons naar JSON wordt gecodeerd; foutresponsen (`api.error`) passeren dit niet |
 | `api.siteinfo` | filter | info, siprops, params | nadat de siteinfo van `/nomen-api` is samengesteld |
+| `app.shell.props` | filter | props, userId, page | Nadat de SPA-shell van het applicatiegebied de volledige props (viewer / brand / footerHtml / csrf / locales / page) heeft samengesteld; `/api/app/*` en de eerste weergave delen ze, `page` is de page / data-array van de huidige pagina. Een niet-null retourwaarde vervangt de volledige props |
 | `asset.base_url` | filter | base, kind, config | wanneer `Assets::url()` de basis voor een uploadtype bepaalt; `base` is de prefix berekend uit `config/assets.php` en `asset.kinds` (lege string = site-relatief pad), `config` is de geladen configuratiearray. Geef non-null terug om de basis te overschrijven |
 | `asset.deleted` | run | kind, file, context | nadat een lokaal oud bestand daadwerkelijk is verwijderd; wordt momenteel geactiveerd bij een avatarchange, `context` bevat user_id |
 | `asset.kinds` | filter | kinds | bij het lezen van de tabel met uploadtypen; `kinds` koppelt type => standaardprefix van de site (standaard avatars / develops / recovery); plugins kunnen typen toevoegen of hun prefix wijzigen |
@@ -32,7 +33,10 @@
 | `bot.resources` | filter | items, audience, user, meta | wanneer de uitgiftepagina de resourcelijst van een platform samenstelt; een array retourneren (mag leeg zijn) geeft de controle aan de plugin, alleen bij null wordt de provider uit de siteconfiguratie gebruikt |
 | `bot.scopes` | filter | audiences | nadat de audience-/scope-catalogus van de BotKey is samengesteld; plugins kunnen scopes van ecosysteemsites toevoegen of label / risk wijzigen |
 | `bot.verify` | filter | result, key, client | nadat de verificatierespons van de resource-site voor de BotKey is samengesteld en vóórdat deze wordt teruggegeven; plugins kunnen de beslissing wijzigen (IP-bereiken, risiconiveaus) |
+| `brand.data` | filter | data | Nadat `Brand::all()` voor het eerst `config/brand.php` heeft geladen; `data` is de volledige merkconfiguratie-array, een array retourneren vervangt die; wordt slechts één keer gefilterd en gecachet |
+| `error.page` | filter | html, code, message, id | Nadat de zelfstandige foutpagina HTML heeft gegenereerd en vóór de uitvoer (`ErrorPage::show()` / niet-afgevangen uitzondering / fatale fout); `id` bestaat alleen bij 5xx buiten de debugmodus. Een string retourneren vervangt de volledige pagina-HTML |
 | `gate.check` | filter | allowed, ability, userId, context | nadat `Gate::userCan()` de groepsbeslissing heeft berekend; plugins kunnen de beslissing wijzigen (op basis van IP-bereik, op basis van site-schakelaar) en overschrijven het resultaat met een boolean |
+| `gate.groups` | filter | groups, userId | Nadat `Gate::userGroups()` de groepen uit de database heeft gelezen en vóór de rechtenbeoordeling; `groups` is een lijst met groepsnamen (anoniem alleen `*`), plug-ins kunnen groepen toevoegen of verwijderen op basis van externe bronnen (bedrijfs-SSO-mapping, identiteit op IP-bereik enz.), een array retourneren vervangt die; ongeldige groepsnamen worden genegeerd |
 | `http.headers` | filter | headers, kind | vóórdat de respons wordt uitgevoerd; `kind` is `view` / `json` / `redirect`. Geef een `naam => waarde`-array terug; als een waarde zelf een array is, worden er meerdere headers met dezelfde naam verzonden. Voeg alleen headers toe, wijzig de statuscode niet |
 | `login.methods` | filter | methods | wanneer de aanmeldpagina aanmeldmethoden samenstelt; plugins retourneren items om hun eigen methode te registreren (id / kant-en-klare labeltekst / url-ingang / logo optioneel / by weergavenaam van de plugin), de aanmeldpagina rendert deze als eigen opties die als standaardmethode kunnen worden ingesteld |
 | `nomencode.cache.key` | filter | key, text, context | vóórdat NomenCode wordt geparseerd; geef een aangepaste cachesleutel terug, standaard gegenereerd op basis van de instructietabel en een hash van de tekst |
@@ -53,6 +57,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | vóórdat de Pages-plugin naar de database schrijft; velden kunnen worden gewijzigd |
 | `pages.content.deleted` | run | pageId, page, userId | vóór een verwijdering door de Pages-plugin |
 | `pages.content.saved` | run | pageId, data, isNew, userId | na een opslag door de Pages-plugin |
+| `permissions.changed` | run | event, context | Nadat een wijziging van rechtenregels / roltoepassing / aangepaste groepen / lidmaatschap van gebruikersgroepen in de database is opgeslagen; `event` is `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, `context` bevat de bijbehorende velden group, ability, allowed, label, user_id, actor_id enz.; plug-ins kunnen hierop cache legen of externe systemen synchroniseren |
 | `plugin.disabled` | run | slug, manifest | nadat de plugin is uitgeschakeld en de enabled-lijst is teruggeschreven; gegevens en instellingen zijn er nog |
 | `plugin.enabled` | run | slug, manifest, firstTime | nadat de plugin is ingeschakeld en de enabled-lijst is teruggeschreven; `firstTime` geeft aan of dit de eerste installatie is |
 | `plugin.installed` | run | slug, manifest | nadat een plugin voor het eerst is ingeschakeld en de install-callback is afgerond (`plugins enable`; niet bij elke aanvraag) |
@@ -62,7 +67,9 @@
 | `recovery.review.pre` | filter | screen, context | vóórdat een beheerder een actie uitvoert bij het beoordelen van een herstelverzoek (goedkeuren / afwijzen / link opnieuw verzenden); `context` heeft action (`approve` / `reject` / `resend`), request, user, admin_id, admin_username, note, ip, user_agent |
 | `recovery.submit.pre` | filter | screen, context | vóórdat het herstelverzoek in de database wordt geschreven en meldingen worden verzonden; `context` heeft user_id, username, account_email, contact_email, description, birth_match / gender_match, attachments, ip, user_agent. block keert terug naar de aanvraagpagina en behoudt de ingevulde inhoud |
 | `response.html` | filter | html, layout | nadat de paginalayout is gerenderd en `Url::filterHtml` is uitgevoerd, vóór uitvoer; geschikt voor verwerking van hele pagina's, zoals het injecteren van analysescripts of het herschrijven van links op de hele site |
+| `response.json` | filter | data, status, context | Voordat `Response::json()` codeert en uitvoert; alle JSON-endpoints die via Response lopen (inclusief /api/app/*, beheer-endpoints, uploadreacties, verificatiecodes) komen hierlangs. `context` is method / path / ajax; een niet-null retourwaarde vervangt de responsgegevens, de statuscode wijzig je hier niet |
 | `response.minify` | filter | enabled, layout | vóórdat de HTML van de pagina wordt uitgevoerd; false retourneren slaat het minificeren van witruimte en inspringing tussen tags over; inhoud binnen `pre` / `textarea` / `script` / `style` wordt niet beïnvloed |
+| `response.redirect` | filter | url, status, context | Voordat `Response::redirect()` de Location-header verstuurt; `url` is al door `Url::to()` gegaan, `context` is method / path / ajax. Een niet-lege string retourneren vervangt het uiteindelijke omleidingsadres |
 | `robots.txt` | filter | body | vóórdat `/robots.txt` wordt uitgevoerd; geef de volledige inhoud terug |
 | `schedule.budget` | filter | budget | wanneer `schedule run` start; geef het aantal seconden terug dat deze heartbeat mag innemen, met een ondergrens van 5 seconden |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | nadat `Schedule::soon()` een taak in de wachtrijtabel heeft geschreven; `rowId` is de id van de wachtrijregel |
@@ -72,10 +79,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | nadat een normale of wachtrijtaak is uitgevoerd; `status` is `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | vóórdat een normale of wachtrijtaak wordt uitgevoerd; `source` is `task` / `queue`, false retourneren slaat deze taak over |
 | `schedule.tasks` | filter | tasks | wanneer de lijst van geplande taken wordt samengesteld (`schedule run`, instellingenpagina van het beheerpaneel); geef items terug die de eigen taken van de plugin registreren, id's gebruiken `slug.name`, intervallen worden geschreven als `every` (seconden) of `daily_at` (HH:MM), `run` is de callback |
+| `site.settings.get` | filter | value, key, default | Wanneer `Settings::get()` één site-instelling leest; `value` is de databasewaarde of standaardwaarde, `key` is de instellingsnaam, `default` is de doorgegeven standaardwaarde; een niet-null retourwaarde vervangt het resultaat |
 | `sitemap.xml` | filter | xml | vóórdat `/sitemap.xml` wordt uitgevoerd; geef de volledige XML terug |
 | `sudo.commands` | filter | commands, actorId | wanneer de sudo-terminalcommandotabel wordt samengesteld (beheerterminal, `php bin/nomen sudo`); geef "commandonaam => tabelitem" terug om eigen commando's toe te voegen, de `run` van een item is `(Commander $shell, array $args, array $flags)`, `actorId` is het huidige account |
 | `update.completed` | run | from, to, info | bij de eerste normale site-aanvraag na een geslaagde automatische update (plugins zijn met de nieuwe code gestart); wordt niet binnen het updateproces geactiveerd en gaat maar één keer per update af |
 | `update.preflight` | filter | reason, offer, current | vóórdat de automatische update bestanden overschrijft na het downloaden en verifiëren van het pakket; een niet-lege tekenreeks retourneren breekt deze update af (op dat moment draaien plugins nog op oude code en zijn bestanden plus database intact, dus afbreken is veilig) |
+| `upload.allowed_mimes` | filter | mimes, kind, context | Voordat de upload de werkelijke MIME controleert (avatars kind=avatars, app- / loginiconen kind=develops, herstelbijlagen kind=recovery); retourneer een array met toegestane MIME's, een lege array of iets dat geen array is wordt als standaard behandeld |
+| `upload.max_bytes` | filter | bytes, kind, context | Vóór de controle van de maximale uploadbestandsgrootte; `bytes` is de standaard- / geconfigureerde limiet (avatars en iconen 2MB, herstelbijlagen lezen `config/recovery.php`), retourneer een positief geheel getal om te overschrijven; 0 of niet-numeriek wordt als standaard behandeld |
+| `view.data` | filter | data, template, layout | Voordat `Response::view()` de sjabloon rendert; `data` is de array met sjabloonvariabelen en kan worden uitgebreid, verwijderd of gewijzigd; is de retourwaarde geen array, dan wordt met de oorspronkelijke gegevens gerenderd |
 
 ## Aanroeplocaties
 
@@ -110,6 +121,14 @@
 - Wanneer: nadat de siteinfo van `/nomen-api` is samengesteld
 - Aanroeplocaties:
   - `src/Api/Core.php` (filter)
+
+### app.shell.props
+
+- Type: filter
+- Parameters: props, userId, page
+- Wanneer: Nadat de SPA-shell van het applicatiegebied de volledige props (viewer / brand / footerHtml / csrf / locales / page) heeft samengesteld; `/api/app/*` en de eerste weergave delen ze, `page` is de page / data-array van de huidige pagina. Een niet-null retourwaarde vervangt de volledige props
+- Aanroeplocaties:
+  - `src/AppData.php` (filter)
 
 ### asset.base_url
 
@@ -271,11 +290,35 @@
 - Aanroeplocaties:
   - `controllers/BotApiController.php` (filter)
 
+### brand.data
+
+- Type: filter
+- Parameters: data
+- Wanneer: Nadat `Brand::all()` voor het eerst `config/brand.php` heeft geladen; `data` is de volledige merkconfiguratie-array, een array retourneren vervangt die; wordt slechts één keer gefilterd en gecachet
+- Aanroeplocaties:
+  - `src/Brand.php` (filter)
+
+### error.page
+
+- Type: filter
+- Parameters: html, code, message, id
+- Wanneer: Nadat de zelfstandige foutpagina HTML heeft gegenereerd en vóór de uitvoer (`ErrorPage::show()` / niet-afgevangen uitzondering / fatale fout); `id` bestaat alleen bij 5xx buiten de debugmodus. Een string retourneren vervangt de volledige pagina-HTML
+- Aanroeplocaties:
+  - `src/ErrorPage.php` (filter)
+
 ### gate.check
 
 - Type: filter
 - Parameters: allowed, ability, userId, context
 - Wanneer: nadat `Gate::userCan()` de groepsbeslissing heeft berekend; plugins kunnen de beslissing wijzigen (op basis van IP-bereik, op basis van site-schakelaar) en overschrijven het resultaat met een boolean
+- Aanroeplocaties:
+  - `src/Gate.php` (filter)
+
+### gate.groups
+
+- Type: filter
+- Parameters: groups, userId
+- Wanneer: Nadat `Gate::userGroups()` de groepen uit de database heeft gelezen en vóór de rechtenbeoordeling; `groups` is een lijst met groepsnamen (anoniem alleen `*`), plug-ins kunnen groepen toevoegen of verwijderen op basis van externe bronnen (bedrijfs-SSO-mapping, identiteit op IP-bereik enz.), een array retourneren vervangt die; ongeldige groepsnamen worden genegeerd
 - Aanroeplocaties:
   - `src/Gate.php` (filter)
 
@@ -436,6 +479,14 @@
 - Wanneer: na een opslag door de Pages-plugin
 - Aanroeplocaties: wordt aan de kant van de Pages-plugin geactiveerd; de broncode staat in de eigen repository ervan
 
+### permissions.changed
+
+- Type: run
+- Parameters: event, context
+- Wanneer: Nadat een wijziging van rechtenregels / roltoepassing / aangepaste groepen / lidmaatschap van gebruikersgroepen in de database is opgeslagen; `event` is `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, `context` bevat de bijbehorende velden group, ability, allowed, label, user_id, actor_id enz.; plug-ins kunnen hierop cache legen of externe systemen synchroniseren
+- Aanroeplocaties:
+  - `src/Permissions.php` (run, 8 plaatsen)
+
 ### plugin.disabled
 
 - Type: run
@@ -508,11 +559,27 @@
 - Aanroeplocaties:
   - `src/Response.php` (filter)
 
+### response.json
+
+- Type: filter
+- Parameters: data, status, context
+- Wanneer: Voordat `Response::json()` codeert en uitvoert; alle JSON-endpoints die via Response lopen (inclusief /api/app/*, beheer-endpoints, uploadreacties, verificatiecodes) komen hierlangs. `context` is method / path / ajax; een niet-null retourwaarde vervangt de responsgegevens, de statuscode wijzig je hier niet
+- Aanroeplocaties:
+  - `src/Response.php` (filter)
+
 ### response.minify
 
 - Type: filter
 - Parameters: enabled, layout
 - Wanneer: vóórdat de HTML van de pagina wordt uitgevoerd; false retourneren slaat het minificeren van witruimte en inspringing tussen tags over; inhoud binnen `pre` / `textarea` / `script` / `style` wordt niet beïnvloed
+- Aanroeplocaties:
+  - `src/Response.php` (filter)
+
+### response.redirect
+
+- Type: filter
+- Parameters: url, status, context
+- Wanneer: Voordat `Response::redirect()` de Location-header verstuurt; `url` is al door `Url::to()` gegaan, `context` is method / path / ajax. Een niet-lege string retourneren vervangt het uiteindelijke omleidingsadres
 - Aanroeplocaties:
   - `src/Response.php` (filter)
 
@@ -588,6 +655,14 @@
 - Aanroeplocaties:
   - `src/Schedule.php` (filter)
 
+### site.settings.get
+
+- Type: filter
+- Parameters: value, key, default
+- Wanneer: Wanneer `Settings::get()` één site-instelling leest; `value` is de databasewaarde of standaardwaarde, `key` is de instellingsnaam, `default` is de doorgegeven standaardwaarde; een niet-null retourwaarde vervangt het resultaat
+- Aanroeplocaties:
+  - `src/Settings.php` (filter)
+
 ### sitemap.xml
 
 - Type: filter
@@ -619,3 +694,31 @@
 - Wanneer: vóórdat de automatische update bestanden overschrijft na het downloaden en verifiëren van het pakket; een niet-lege tekenreeks retourneren breekt deze update af (op dat moment draaien plugins nog op oude code en zijn bestanden plus database intact, dus afbreken is veilig)
 - Aanroeplocaties:
   - `src/AutoUpdate.php` (filter)
+
+### upload.allowed_mimes
+
+- Type: filter
+- Parameters: mimes, kind, context
+- Wanneer: Voordat de upload de werkelijke MIME controleert (avatars kind=avatars, app- / loginiconen kind=develops, herstelbijlagen kind=recovery); retourneer een array met toegestane MIME's, een lege array of iets dat geen array is wordt als standaard behandeld
+- Aanroeplocaties:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### upload.max_bytes
+
+- Type: filter
+- Parameters: bytes, kind, context
+- Wanneer: Vóór de controle van de maximale uploadbestandsgrootte; `bytes` is de standaard- / geconfigureerde limiet (avatars en iconen 2MB, herstelbijlagen lezen `config/recovery.php`), retourneer een positief geheel getal om te overschrijven; 0 of niet-numeriek wordt als standaard behandeld
+- Aanroeplocaties:
+  - `src/IconUpload.php` (filter)
+  - `controllers/DashboardController.php` (filter)
+  - `controllers/RecoveryController.php` (filter)
+
+### view.data
+
+- Type: filter
+- Parameters: data, template, layout
+- Wanneer: Voordat `Response::view()` de sjabloon rendert; `data` is de array met sjabloonvariabelen en kan worden uitgebreid, verwijderd of gewijzigd; is de retourwaarde geen array, dan wordt met de oorspronkelijke gegevens gerenderd
+- Aanroeplocaties:
+  - `src/Response.php` (filter)

@@ -39,8 +39,8 @@ O ponto de montagem é `/search` por padrão; o painel, em « Pontos de acesso �
 ## Comandos
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 Com o motor `db`, este comando não faz nada (o banco de dados não precisa de índice).

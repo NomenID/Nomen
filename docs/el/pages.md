@@ -18,8 +18,8 @@
 Πίνακας διαχείρισης → «Περιεχόμενο» → Νέο, ή εισαγωγή καταλόγου:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - Οι σελίδες μπορούν να γραφτούν σε Markdown ή NomenCode και το Pages αναγνωρίζει τη μορφή από το κείμενο: το `@nomencode` μόνο του σε μια γραμμή είναι δήλωση και αποδίδει ολόκληρη τη σελίδα με NomenCode. Χωρίς δήλωση αποφασίζει το πρώτο χαρακτηριστικό — Markdown όπως επικεφαλίδα `#`, λίστα ή σύνδεσμος, ή NomenCode όπως επικεφαλίδα `::` ή ενσωματωμένη ετικέτα· αν δεν υπάρχει κανένα, χρησιμοποιείται Markdown. Οι επικεφαλίδες και ο πίνακας περιεχομένων δεξιά δημιουργούνται κανονικά.

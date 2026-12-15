@@ -3,7 +3,7 @@
 Um plugin é um diretório `plugins/<slug>/` mais um arquivo `plugin.json`. Instalar um plugin não altera o código do núcleo: o diretório vai para `plugins/`, e o nome entra no `enabled` de `config/plugins.php`.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## Três estados

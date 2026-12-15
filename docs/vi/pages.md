@@ -18,8 +18,8 @@ Có thể đổi điểm gắn kết tại mục «Điểm gắn kết» trong b
 Bảng quản trị → «Nội dung» → Tạo mới, hoặc nhập từ thư mục:
 
 ```bash
-php bin/nomen plugins pages:sync                                        # 插件自带 content/
-php bin/nomen plugins pages:import docs --prefix=local-docs --update    # 导入目录
+php bin/nomen plugins pages:sync
+php bin/nomen plugins pages:import docs --prefix=local-docs --update
 ```
 
 - Trang có thể viết bằng Markdown hoặc NomenCode và Pages nhận diện định dạng từ nội dung: `@nomencode` một mình trên một dòng là khai báo và toàn bộ trang được kết xuất bằng NomenCode. Không có khai báo thì đặc điểm xuất hiện đầu tiên quyết định — đặc điểm Markdown như tiêu đề `#`, danh sách, liên kết, hoặc đặc điểm NomenCode như tiêu đề `::`, thẻ nội tuyến; nếu không có cả hai thì dùng Markdown. Tiêu đề và mục lục bên phải vẫn được tạo như thường.

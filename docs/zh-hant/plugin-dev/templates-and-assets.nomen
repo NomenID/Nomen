@@ -9,9 +9,9 @@
 plugins/example/
 ├── templates/
 │   ├── status.php        面板正文
-│   └── list.php          列表页
+│   └── list.php          列表頁
 ├── layouts/
-│   └── wide.php          插件自带的布局（可选）
+│   └── wide.php          插件自帶的佈局（可選）
 └── assets/
     └── example.css
 ::end
@@ -19,9 +19,9 @@ plugins/example/
 渲染：
 
 ::code php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');   // 套站點默認佈局
+Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的佈局
+$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要佈局
 ::end
 
 {code}@{/code} 後面是外掛的 slug。模板裡能用的變數就是第二個參數陣列裡的鍵（會被 {code}extract(){/code} 出來），所以：
@@ -59,8 +59,8 @@ $html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片�
 站點裡現成的片段用核心提供的，別在外掛裡再抄一份：
 
 ::code php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');          // 語言選擇器
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移動端抽屜
 ::end
 
 {code}Skins::template(){/code} 回傳的是路徑，{code}require{/code} 進去，變數從目前作用域拿。皮膚同樣能覆蓋這些片段。
@@ -149,7 +149,7 @@ public static function boot(): void
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };   // 核心拿這兩個字段畫 <svg>
     }
 };
 ::end
@@ -158,9 +158,9 @@ window.NomenQr = {
 
 ::code js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
+    // 用插件給的能力
 } else {
-    // 降级：显示文字让用户手动输
+    // 降級：顯示文字讓用戶手動輸
 }
 ::end
 

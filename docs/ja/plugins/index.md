@@ -24,7 +24,7 @@ git clone https://github.com/NomenID/plugin-site-notice plugins/site-notice
 その後 `enabled` に書き、実行します:
 
 ```bash
-php bin/nomen plugins list      # 「有効」であることを確認（「有効だが読み込み失敗」ではない）
+php bin/nomen plugins list
 ```
 
 ## トラブルシューティングの一般的な3ステップ

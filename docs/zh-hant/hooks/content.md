@@ -12,6 +12,7 @@
 | `api.request` | filter | params | `/nomen-api` 的參數（`$_GET` + `$_POST`）合併、類型過濾之後，format / action 校驗之前；可以改參數或按 action 分流 |
 | `api.response` | filter | data | `/nomen-api` 正常回應編碼成 JSON 之前；錯誤回應（`api.error`）不走這裡 |
 | `api.siteinfo` | filter | info, siprops, params | `/nomen-api` 的 siteinfo 組裝完 |
+| `app.shell.props` | filter | props, userId, page | 應用區 SPA 外殼組裝完整 props（viewer / brand / footerHtml / csrf / locales / page）之後；`/api/app/*` 和首屏共用，`page` 是當前頁的 page / data 數組。返回非 null 替換整份 props |
 | `asset.base_url` | filter | base, kind, config | `Assets::url()` 決定某種上傳資源的基底時；`base` 是依 `config/assets.php` 和 `asset.kinds` 算出的前綴（空字串 = 本站相對路徑），`config` 是已讀取的設定陣列。回傳非 null 覆蓋基底 |
 | `asset.deleted` | run | kind, file, context | 本地舊檔案實際刪除後；目前更換頭像會觸發，`context` 有 user_id |
 | `asset.kinds` | filter | kinds | 讀取上傳資源類型表時；`kinds` 是「類型 => 站內預設前綴」（預設 avatars / develops / recovery），外掛可新增或改類型前綴 |
@@ -32,14 +33,17 @@
 | `bot.resources` | filter | items, audience, user, meta | 簽發頁組裝某個平台的資源清單時；回傳陣列（可為空）就由外掛接管，回傳 null 才走站點設定的 provider |
 | `bot.scopes` | filter | audiences | BotKey 的 audience / scope 目錄組裝完；外掛可以追加生態站點的 scope，或修改 label / risk |
 | `bot.verify` | filter | result, key, client | 資源站校驗 BotKey 的回應組裝完、回傳之前；外掛可以改判（IP 區段、風險等級） |
+| `brand.data` | filter | data | `Brand::all()` 首次加載 `config/brand.php` 之後；`data` 是完整品牌配置數組，返回數組替換；只過濾一次並緩存 |
+| `error.page` | filter | html, code, message, id | 獨立報錯頁生成 HTML 之後、輸出之前（`ErrorPage::show()` / 未捕獲異常 / 致命錯誤）；`id` 只有 5xx 非調試模式纔有。返回字符串替換整頁 HTML |
 | `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()` 算完組判定之後；外掛可以改判（按 IP 區段、按站點開關），回傳布林值覆寫結果 |
+| `gate.groups` | filter | groups, userId | `Gate::userGroups()` 讀完數據庫組之後、判定權限之前；`groups` 是組名列表（匿名只有 `*`），插件可以按外部來源加減組（企業 SSO 映射、IP 段身份等），返回數組替換；非法組名會被忽略 |
 | `http.headers` | filter | headers, kind | 回應輸出前；`kind` 是 `view` / `json` / `redirect`。回傳 `名稱 => 值` 陣列，值再給陣列就發多條同名標頭。只加標頭，不改狀態碼 |
 | `login.methods` | filter | methods | 登入頁組裝登入方式時；外掛回傳條目註冊自己的登入方式（id / label 成品文案 / url 入口 / logo 可選 / by 外掛顯示名稱），登入頁渲染成獨立選項，可被設為預設方式 |
 | `nomencode.cache.key` | filter | key, text, context | NomenCode 剖析前；回傳自訂快取鍵，預設按指令表和正文雜湊產生 |
 | `nomencode.cache.ttl` | filter | ttl, context | NomenCode 剖析前；回傳快取秒數，0 表示這次不進行快取。`context` 是呼叫端傳進來的上下文 |
 | `nomencode.directives` | filter | directives | NomenCode 指令表組裝時；回傳 `name => ['bare' => bool, 'strip' => bool]` 或 name 列表，登記過的指令才會被剖析 |
 | `nomencode.functions` | filter | functions | NomenCode 函式表組裝時；回傳 `name => callable`，外掛可以補充原生 `{name:arg\|arg}` 函式 |
-| `nomencode.link` | filter | url, target, context | 原生內部連結 `{link:目标}` 剖析時；回傳 URL 字串，回傳 null 表示沒剖析到（渲染成紅鏈） |
+| `nomencode.link` | filter | url, target, context | 原生內部連結 `{link:目標}` 剖析時；回傳 URL 字串，回傳 null 表示沒剖析到（渲染成紅鏈） |
 | `nomencode.link.cache.key` | filter | key, target, context | 內部連結剖析快取鍵；上下文會影響剖析結果時把它加進鍵裡 |
 | `nomencode.link.cache.ttl` | filter | ttl, target, context | 內部連結剖析快取；回傳秒數，0 表示這次不進行快取 |
 | `nomencode.parse` | filter | parsed, context | NomenCode 剖析完成或命中快取後；回傳 `text` / `directives` 結構，可以改寫結果 |
@@ -47,12 +51,13 @@
 | `nomencode.render.cache.key` | filter | key, text, context | NomenCode 渲染快取鍵；上下文會影響輸出時把它加進鍵裡 |
 | `nomencode.render.cache.ttl` | filter | ttl, context | NomenCode 渲染快取；回傳秒數，0 表示這次不進行快取 |
 | `nomencode.tags` | filter | tags | NomenCode 標籤表組裝時；回傳 `name => callable`，外掛可以補充原生 `{name}...{/name}` 標籤 |
-| `nomencode.template` | filter | template, name, context | 展開 `{{名称\|参数}}` 時取範本正文；參數是範本名稱和上下文，回傳字串作為正文來源，回傳 null 表示沒有這個範本（保留原文） |
+| `nomencode.template` | filter | template, name, context | 展開 `{{名稱\|參數}}` 時取範本正文；參數是範本名稱和上下文，回傳字串作為正文來源，回傳 null 表示沒有這個範本（保留原文） |
 | `nomencode.template.signature` | filter | signature | 範本正文變更後讓舊剖析 / 渲染快取失效；回傳能代表目前範本版本的字串 |
 | `pages.admin.editor.extras` | filter | html, page | Pages 外掛後台的 Markdown 編輯器下方，回傳值原樣輸出，用來給編輯器加額外表單片段 |
 | `pages.content.before_save` | filter | data, existing, isNew | Pages 外掛寫入資料庫前，可改欄位 |
 | `pages.content.deleted` | run | pageId, page, userId | Pages 外掛刪除前 |
 | `pages.content.saved` | run | pageId, data, isNew, userId | Pages 外掛儲存後 |
+| `permissions.changed` | run | event, context | 權限規則 / 角色套用 / 自定義組 / 用戶組歸屬變更落庫之後；`event` 是 `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`，`context` 帶 group、ability、allowed、label、user_id、actor_id 等對應字段；插件可據此清緩存或同步外部系統 |
 | `plugin.disabled` | run | slug, manifest | 外掛停用完成、enabled 清單已寫回之後；資料與設定都還在 |
 | `plugin.enabled` | run | slug, manifest, firstTime | 外掛啟用完成、enabled 清單已寫回之後；`firstTime` 表示是不是第一次安裝 |
 | `plugin.installed` | run | slug, manifest | 外掛第一次啟用、install 回呼跑完之後（`plugins enable`；不是每次請求） |
@@ -62,7 +67,9 @@
 | `recovery.review.pre` | filter | screen, context | 管理員審核復原工單時（核准 / 拒絕 / 重發連結）執行動作之前；`context` 有 action（`approve` / `reject` / `resend`）、request、user、admin_id、admin_username、note、ip、user_agent |
 | `recovery.submit.pre` | filter | screen, context | 復原申訴寫入資料庫、發出通知之前；`context` 有 user_id、username、account_email、contact_email、description、birth_match / gender_match、attachments、ip、user_agent。block 會回到申訴頁並保留已填內容 |
 | `response.html` | filter | html, layout | 頁面版面渲染完、`Url::filterHtml` 之後、輸出之前；適合注入分析指令碼、改全站連結這類整頁處理 |
+| `response.json` | filter | data, status, context | `Response::json()` 編碼輸出前；所有走 Response 的 JSON 接口（含 /api/app/*、後臺接口、上傳響應、驗證碼）都會經過這裏。`context` 是 method / path / ajax；返回非 null 替換響應數據，狀態碼不在這裏改 |
 | `response.minify` | filter | enabled, layout | 頁面 HTML 輸出前；回傳 false 跳過標籤之間空白與縮排的壓縮，`pre` / `textarea` / `script` / `style` 裡的內容不受影響 |
+| `response.redirect` | filter | url, status, context | `Response::redirect()` 發送 Location 頭之前；`url` 已經過 `Url::to()`，`context` 是 method / path / ajax。返回非空字符串替換最終跳轉地址 |
 | `robots.txt` | filter | body | `/robots.txt` 輸出前；回傳完整正文 |
 | `schedule.budget` | filter | budget | `schedule run` 開始時；回傳這次心跳允許佔用的秒數，下限 5 秒 |
 | `schedule.enqueued` | run | id, payload, dueAt, rowId | `Schedule::soon()` 把任務寫進佇列表之後；`rowId` 是佇列表的列 id |
@@ -72,10 +79,14 @@
 | `schedule.task.after` | run | id, source, status, error, seconds | 一般任務或佇列任務執行後；`status` 是 `ok` / `skipped` / `error` |
 | `schedule.task.before` | run | id, source, payload | 一般任務或佇列任務執行前；`source` 是 `task` / `queue`，回傳 false 跳過這次任務 |
 | `schedule.tasks` | filter | tasks | 排程任務清單組裝時（`schedule run`、後台設定頁）；回傳條目註冊外掛自己的任務，id 用 `slug.name`，間隔寫 `every`（秒）或 `daily_at`（HH:MM），`run` 是回呼 |
+| `site.settings.get` | filter | value, key, default | `Settings::get()` 讀取單個站點設置時；`value` 是數據庫值或默認值，`key` 是設置名，`default` 是傳入的默認值；返回非 null 替換結果 |
 | `sitemap.xml` | filter | xml | `/sitemap.xml` 輸出前；回傳完整 XML |
 | `sudo.commands` | filter | commands, actorId | sudo 終端命令表組裝時（後台終端、`php bin/nomen sudo`）；回傳「命令名 => 表項」補自己的命令，表項的 `run` 是 `(Commander $shell, array $args, array $flags)`，`actorId` 是目前的帳號 |
 | `update.completed` | run | from, to, info | 自動更新成功後的第一次正常站點請求（外掛已按新程式碼啟動）；更新程序中不會觸發，一次更新只觸發一次 |
 | `update.preflight` | filter | reason, offer, current | 自動更新下載並校驗完套件、覆寫檔案之前；回傳非空字串就中止這次更新（此時外掛仍是舊程式碼，檔案與資料庫都完整，中止是安全的） |
+| `upload.allowed_mimes` | filter | mimes, kind, context | 上傳校驗真實 MIME 之前（頭像 kind=avatars、應用 / 登錄圖標 kind=develops、恢復附件 kind=recovery）；返回允許的 MIME 數組，空數組或非數組按默認處理 |
+| `upload.max_bytes` | filter | bytes, kind, context | 上傳文件大小上限校驗之前；`bytes` 是默認 / 配置上限（頭像與圖標 2MB、恢復附件讀 `config/recovery.php`），返回正整數覆蓋；0 或非數字按默認處理 |
+| `view.data` | filter | data, template, layout | `Response::view()` 渲染模板之前；`data` 是模板變量數組，可增刪改；返回值不是數組時按原始數據渲染 |
 
 ## 觸發點
 
@@ -110,6 +121,14 @@
 - 時機：`/nomen-api` 的 siteinfo 組裝完
 - 觸發點：
   - `src/Api/Core.php`（filter）
+
+### app.shell.props
+
+- 類型：filter
+- 參數：props, userId, page
+- 時機：應用區 SPA 外殼組裝完整 props（viewer / brand / footerHtml / csrf / locales / page）之後；`/api/app/*` 和首屏共用，`page` 是當前頁的 page / data 數組。返回非 null 替換整份 props
+- 觸發點：
+  - `src/AppData.php`（filter）
 
 ### asset.base_url
 
@@ -271,11 +290,35 @@
 - 觸發點：
   - `controllers/BotApiController.php`（filter）
 
+### brand.data
+
+- 類型：filter
+- 參數：data
+- 時機：`Brand::all()` 首次加載 `config/brand.php` 之後；`data` 是完整品牌配置數組，返回數組替換；只過濾一次並緩存
+- 觸發點：
+  - `src/Brand.php`（filter）
+
+### error.page
+
+- 類型：filter
+- 參數：html, code, message, id
+- 時機：獨立報錯頁生成 HTML 之後、輸出之前（`ErrorPage::show()` / 未捕獲異常 / 致命錯誤）；`id` 只有 5xx 非調試模式纔有。返回字符串替換整頁 HTML
+- 觸發點：
+  - `src/ErrorPage.php`（filter）
+
 ### gate.check
 
 - 類型：filter
 - 參數：allowed, ability, userId, context
 - 時機：`Gate::userCan()` 算完組判定之後；外掛可以改判（按 IP 區段、按站點開關），回傳布林值覆寫結果
+- 觸發點：
+  - `src/Gate.php`（filter）
+
+### gate.groups
+
+- 類型：filter
+- 參數：groups, userId
+- 時機：`Gate::userGroups()` 讀完數據庫組之後、判定權限之前；`groups` 是組名列表（匿名只有 `*`），插件可以按外部來源加減組（企業 SSO 映射、IP 段身份等），返回數組替換；非法組名會被忽略
 - 觸發點：
   - `src/Gate.php`（filter）
 
@@ -331,7 +374,7 @@
 
 - 類型：filter
 - 參數：url, target, context
-- 時機：原生內部連結 `{link:目标}` 剖析時；回傳 URL 字串，回傳 null 表示沒剖析到（渲染成紅鏈）
+- 時機：原生內部連結 `{link:目標}` 剖析時；回傳 URL 字串，回傳 null 表示沒剖析到（渲染成紅鏈）
 - 觸發點：
   - `src/NomenCode.php`（filter）
 
@@ -395,7 +438,7 @@
 
 - 類型：filter
 - 參數：template, name, context
-- 時機：展開 `{{名称|参数}}` 時取範本正文；參數是範本名稱和上下文，回傳字串作為正文來源，回傳 null 表示沒有這個範本（保留原文）
+- 時機：展開 `{{名稱|參數}}` 時取範本正文；參數是範本名稱和上下文，回傳字串作為正文來源，回傳 null 表示沒有這個範本（保留原文）
 - 觸發點：
   - `src/NomenCode/Templates.php`（filter）
 
@@ -435,6 +478,14 @@
 - 參數：pageId, data, isNew, userId
 - 時機：Pages 外掛儲存後
 - 觸發點：由 Pages 外掛觸發，原始碼在它自己的倉庫裡
+
+### permissions.changed
+
+- 類型：run
+- 參數：event, context
+- 時機：權限規則 / 角色套用 / 自定義組 / 用戶組歸屬變更落庫之後；`event` 是 `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`，`context` 帶 group、ability、allowed、label、user_id、actor_id 等對應字段；插件可據此清緩存或同步外部系統
+- 觸發點：
+  - `src/Permissions.php`（run，8 處）
 
 ### plugin.disabled
 
@@ -508,11 +559,27 @@
 - 觸發點：
   - `src/Response.php`（filter）
 
+### response.json
+
+- 類型：filter
+- 參數：data, status, context
+- 時機：`Response::json()` 編碼輸出前；所有走 Response 的 JSON 接口（含 /api/app/*、後臺接口、上傳響應、驗證碼）都會經過這裏。`context` 是 method / path / ajax；返回非 null 替換響應數據，狀態碼不在這裏改
+- 觸發點：
+  - `src/Response.php`（filter）
+
 ### response.minify
 
 - 類型：filter
 - 參數：enabled, layout
 - 時機：頁面 HTML 輸出前；回傳 false 跳過標籤之間空白與縮排的壓縮，`pre` / `textarea` / `script` / `style` 裡的內容不受影響
+- 觸發點：
+  - `src/Response.php`（filter）
+
+### response.redirect
+
+- 類型：filter
+- 參數：url, status, context
+- 時機：`Response::redirect()` 發送 Location 頭之前；`url` 已經過 `Url::to()`，`context` 是 method / path / ajax。返回非空字符串替換最終跳轉地址
 - 觸發點：
   - `src/Response.php`（filter）
 
@@ -588,6 +655,14 @@
 - 觸發點：
   - `src/Schedule.php`（filter）
 
+### site.settings.get
+
+- 類型：filter
+- 參數：value, key, default
+- 時機：`Settings::get()` 讀取單個站點設置時；`value` 是數據庫值或默認值，`key` 是設置名，`default` 是傳入的默認值；返回非 null 替換結果
+- 觸發點：
+  - `src/Settings.php`（filter）
+
 ### sitemap.xml
 
 - 類型：filter
@@ -620,3 +695,30 @@
 - 觸發點：
   - `src/AutoUpdate.php`（filter）
 
+### upload.allowed_mimes
+
+- 類型：filter
+- 參數：mimes, kind, context
+- 時機：上傳校驗真實 MIME 之前（頭像 kind=avatars、應用 / 登錄圖標 kind=develops、恢復附件 kind=recovery）；返回允許的 MIME 數組，空數組或非數組按默認處理
+- 觸發點：
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### upload.max_bytes
+
+- 類型：filter
+- 參數：bytes, kind, context
+- 時機：上傳文件大小上限校驗之前；`bytes` 是默認 / 配置上限（頭像與圖標 2MB、恢復附件讀 `config/recovery.php`），返回正整數覆蓋；0 或非數字按默認處理
+- 觸發點：
+  - `src/IconUpload.php`（filter）
+  - `controllers/DashboardController.php`（filter）
+  - `controllers/RecoveryController.php`（filter）
+
+### view.data
+
+- 類型：filter
+- 參數：data, template, layout
+- 時機：`Response::view()` 渲染模板之前；`data` 是模板變量數組，可增刪改；返回值不是數組時按原始數據渲染
+- 觸發點：
+  - `src/Response.php`（filter）

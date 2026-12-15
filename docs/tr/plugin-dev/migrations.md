@@ -23,8 +23,8 @@ Dosyalar **dosya adının sözlük sırasına göre** çalıştırılır, bu yü
 Çalıştırma:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 Çalıştırılan dosyalar `plugin_migrations` tablosuna kaydedilir (birincil anahtar `plugin` + `filename`). Yayımlanmış geçiş dosyalarını**değiştirmeyin** — bir daha çalıştırılmazlar. Değiştirmek, onları zaten çalıştırmış sitelerde hiçbir etki yaratmaz; sadece yeni sitelerin tablo yapısının eski sitelerden farklı olmasına yol açar. Değişiklik gerekiyorsa yeni bir dosya ekleyin.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ Dönüş değeri sözleşmesi:
 | `null` | Hiçbir şey yazdırmaz |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

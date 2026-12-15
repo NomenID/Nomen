@@ -35,8 +35,8 @@
 ## สร้างดัชนี
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` ไม่ต้องสร้างดัชนี `--fresh` มีช่วงเวลา (ล้างก่อนแล้วค่อยเติม); ไซต์ใหญ่ทำอย่างไรให้หยุดชะงักเป็นศูนย์ ดู [แบ็กเอนด์ค้นหา](integrate/search-backends.nomen)

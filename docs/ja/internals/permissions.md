@@ -9,7 +9,7 @@ Nomen で「誰が何をできるか」は**グループ + 能力**の体系で�
 | 層 | どこにある | 誰が変える |
 | --- | --- | --- |
 | 能力 ability | コード内で登録（例: `users.manage`） | コアとプラグイン |
-| グループ group | `config/permissions.php` で宣言。管理画面のルールは `group_rules` テーブルを上書きする | サイト運営者 |
+| グループ group | 組み込みグループは `config/permissions.php` で宣言し、管理画面で作成したグループは `permission_groups` に保存します。ルールの上書きは `group_rules` テーブルに書きます | サイト管理者 |
 | ユーザーのグループ | `user_groups` テーブル | 管理画面のユーザー詳細ページ / CLI |
 
 1 人のユーザーは同時に複数のグループに所属でき、能力は合併されます。デフォルトグループは `config/permissions.php` を参照:
@@ -23,10 +23,11 @@ Nomen で「誰が何をできるか」は**グループ + 能力**の体系で�
 ## 判定
 
 ```php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']);
 ```
 
 ルールは以下の順です:
@@ -38,17 +39,31 @@ Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI
 
 判定結果はリクエスト単位でキャッシュされ、セッションには入りません:**グループやルールを変更すると現在のセッションに即時反映**され、再ログインは不要です。
 
+## 閲覧とプライバシー
+
+閲覧も権限に含まれ、読み取りと書き込みは分かれています：
+
+| 権限 | 見えるもの / できること |
+| --- | --- |
+| `users.view` | ユーザー一覧と基本情報 |
+| `users.view.private` | メール、誕生日、国/地域、性別、ログイン / アクティブ IP、さらにログイン方式、認可済みアプリ、復旧記録、家族関係 |
+| `users.manage` | アカウント作成、有効化 / 無効化、パスワードリセット、配信スイッチ、二要素認証ポリシー |
+| `users.groups` | ユーザーのグループと administrator 権限の付与を変更 |
+| `permissions.manage` | 権限グリッドとカスタムグループの閲覧・変更 |
+
+ユーザー一覧と詳細には `users.view`、`users.manage`、`users.groups` のいずれかが必要です。`users.view.private` がなければ、サーバー側でプライベート項目をそのまま除外し、メール検索も利用できません。ログには引き続き別途 `logs.view` が必要で、概要ページのログ、オンラインユーザー、サイトの状態、Redis、統計カードもそれぞれの権限に応じて表示されます。
+
 ## ルートミドルウェア
 
 ```php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ```
 
-ミドルウェアのないルートは公開で、匿名でアクセスできます。ミドルウェア名を間違えると 500 になり、デフォルトで通過することはありません。
+ミドルウェアのないルートは公開されており、匿名でもアクセスできます。ミドルウェア名を書き間違えると 500 になり、既定で通すことはありません。`can:pages.view|pages.manage` は、いずれかの権限を満たせば通過することを表します。
 
-管理画面の自前の API は能力ごとに分かれています。ユーザーページは `users.manage`、ログページは `logs.view`、設定ページは `settings.manage` が必要です…… 殻の `/admin` は `admin.access` だけで済みます。`administrator` グループは `*` なので、管理者が見るものは以前と同じです。
+管理画面自身のエンドポイントは権限ごとに分かれています。ユーザー一覧と詳細には `users.view`、`users.manage`、`users.groups`、ログページには `logs.view`、設定ページには `settings.manage`、権限ページには `permissions.manage` が必要です……。シェル `/admin` は `admin.access` だけで入れます。`administrator` グループは `*` なので、管理者に見えるものはこれまでと同じです。
 
 ## サイト API
 
@@ -80,11 +95,10 @@ access 名を間違えると 500 になり、デフォルトで通過するこ�
 
 ```php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -102,7 +116,7 @@ Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages
 そして:
 
 ```php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ```
 
 この列は管理画面の「権限」ページに自動的に現れます。サイト運営者がどのグループに付与するかで、そのグループだけが使えるようになります。**プラグインはコアを変更する必要も、管理画面にスイッチを追加する必要もありません**。
@@ -117,7 +131,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -130,11 +143,31 @@ public static function destroy(string $slug): void
 
 **権限を超える最もありがちな書き方**は、id を取得して帰属を検証せずに削除することです。上のコードの要点は `$row['user_id'] !== $userId` の行です。
 
+プラグインを権限システムに接続するための入口：
+
+- 管理ページには `ability` を書きます（マニフェストの `adminPages.<slug>.ability` または `Admin::page()['ability']`）。メニュー、エンドポイントのルート、コントローラーはすべてこれで制限されます。
+- 特殊ページの `access` には `can:bookmarks.manage`（または `can:a|b`）を書けます。ログインや管理者判定を自分で書く必要はありません。
+- コードでは `Gate::canAny()` / `Gate::userCanAny()` で「いずれかの権限」を判定し、`Permissions::canManageTarget()` / `canGrantGroup()` で操作の境界を判定します。
+- フィルターフック `gate.groups` は判定前にユーザーのグループを追加・削除します（SSO マッピング、外部ディレクトリ）。`permissions.changed` はルール、ロール、カスタムグループ、メンバーシップの変更後に発火し、キャッシュの消去や外部システムとの同期に使います。
+- カスタムグループとルールは管理画面のエンドポイントから使うか、`Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()` を呼べます（現在の操作者の id を渡し、検証は管理画面と同じ）。
+
 ## プリセットロール
 
 サイト運営者が能力を 1 マスずつチェックする必要はありません。`config/permissions.php` の `roles` セクションがよく使う組み合わせに名前を付けます（例: `moderator` = ユーザー管理 + 復旧の審査 + ログ閲覧）。管理画面の「権限」ページでグループ + ロールを選ぶとワンクリックで適用できます。
 
 適用はロールの能力を 1 つずつそのグループの allow ルールとして書き込むことで、**追加のみで削除はありません**。適用後も個別の項目は変更できます。グリッドと同じ検証を通ります。暗黙のグループと superadmin グループは対象外で、保護された能力は付与に sudo が依然として必要です。ロール定義の変更は次回以降の適用にだけ影響し、適用済みのグループを遡って変更しません。
+
+## カスタムグループ
+
+管理画面の「権限」ページでカスタムグループを作成・改名・削除できます（`permission_groups` に保存）。組み込みグループは引き続き設定ファイルに書きます。削除できるのは空のグループだけで、組み込みグループと `superadmin` は削除できません。ルールは従来どおり `group_rules` に書きます。
+
+## 委譲の境界
+
+管理者が自動的に権限管理者になるわけではありません。各操作は権限と範囲の両方を満たす必要があります：
+
+- 権限グリッドを変更するには `permissions.manage` が必要です。付与できるのは自分が持つ権限だけで（ワイルドカードは現在登録されている権限へ展開して 1 つずつ確認します）、自分の権限を超えるグループのルールも変更できません。保護された権限は引き続き `sudo.access` のみを認めます。
+- グループを変更するには `users.groups` が必要です。自分がカバーできるグループだけを追加でき、自分の権限を超えるアカウントは変更できず（スーパー管理者を除く）、自分のグループも変更できません。最後の root は外せません。
+- アカウント変更（パスワードリセット、二要素認証ポリシー、無効化など）の対象アカウントは、操作者より権限が高くてはなりません。管理者の削除には引き続き `users.delete.any` が必要です。
 
 ## ユーザーが見えるもの
 
@@ -143,12 +176,12 @@ public static function destroy(string $slug): void
 ## コマンドライン
 
 ```bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ```
 
 管理画面のグリッドでは `administrator` グループを「何も許可しない」に変更できます。それがサイト運営者の自由です。本当にロックアウトされたら、最後のコマンドで救出してください。
@@ -176,5 +209,7 @@ php bin/nomen group:assign alice administrator # 把自己锁在门外时的救�
 - [ ] すべての POST が `Csrf::verify()` を呼ぶ
 - [ ] id でデータを取得するたびに帰属を検証する
 - [ ] 管理 API はミドルウェア（`can:xxx` / `admin`）を使い、関数内に `if (!isAdmin()) return 404;` を手書きしない
+- [ ] プライベート項目を見るエンドポイントには別途 `users.view.private` が必要で、「管理画面に入れるから見られる」わけではありません
+- [ ] 付与系の操作は、操作者にその権限があるか、対象アカウントが自分より高いかを確認します。メニューやロール名だけを見るわけではありません
 - [ ] プラグインの新機能は能力を登録し、サイト運営者に自分で設定させない
 - [ ] プライベートリソースへの越権アクセスは 403 ではなく 404 を返す

@@ -4,7 +4,7 @@
 এবং নামটি {code}config/plugins.php{/code}-এর {code}enabled{/code}-এ লেখা হয়।
 
 ::code bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ::end
 
 :: তিনটি অবস্থা

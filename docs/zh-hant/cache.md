@@ -26,7 +26,7 @@ Redis 的庫號走 `config/app.php` 的 `redis.db`，`.env` 的 `REDIS_DB` 可�
 ## 回退鏈
 
 ```
-选中的后端 → file → none
+選中的後端 → file → none
 ```
 
 每一次回退都往錯誤日誌寫一條 `[cache] ... 不可用`。`none` 不是錯誤狀態：功能全正常，只是每次都會真的查一次。
@@ -57,7 +57,7 @@ Pages 的新建、編輯、刪除、匯入、改目錄選單都會 `Cache::bump(
 $key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
 $items = Cache::remember($key, 600, static fn(): array => Store::items($id));
 
-// 数据改动后
+// 數據改動後
 Cache::bump('bookmarks');
 ```
 
@@ -67,18 +67,18 @@ Cache::bump('bookmarks');
 
 - 檔案：刪 `data/cache/*.cache`
 - 資料庫：清空 `cache_items`
-- Redis：`SCAN` 出 `nomen:cache:<站点哈希>:*` 再刪，**不是 `FLUSHDB`**——同一個庫裡可能還有別的程式
+- Redis：`SCAN` 出 `nomen:cache:<站點哈希>:*` 再刪，**不是 `FLUSHDB`**——同一個庫裡可能還有別的程式
 
 外掛驅動的後端如果沒實作 `Flushable`，後台會提示不支援，不會假裝清過。
 
 命令列等價操作：
 
 ```bash
-# 文件缓存
+# 文件緩存
 rm -rf data/cache/*
 
-# Redis：只清本站前缀（库编号在 .env 的 REDIS_DB）
-redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<站点哈希>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
+# Redis：只清本站前綴（庫編號在 .env 的 REDIS_DB）
+redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<站點哈希>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
 ```
 
 什麼時候需要清：
@@ -108,7 +108,7 @@ redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<站点哈希>:*' | xargs 
 | Redis 連線 | `config/app.php` 的 `redis` 段，`.env` 的 `REDIS_*` |
 | 檔案快取目錄 | `data/cache/` |
 
-Redis 連線失敗時工作階段也會回退（`[Session] Redis 不可用，回退文件存储`），這兩條是獨立判斷的。
+Redis 連線失敗時工作階段也會回退（`[Session] Redis 不可用，回退文件存儲`），這兩條是獨立判斷的。
 
 ## 在外掛裡用
 

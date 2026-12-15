@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 Сессии, лимиты запросов и защита входа считаются по IP. Когда спереди стоит CDN, PHP видит только IP CDN — то есть весь сайт делит одно «ведро» лимита запросов.
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Cloudflare по умолчанию кэширует ответы, чьё рас�
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS` — это не ошибка: значит, в этот раз запрос не пошёл через кэш и ушёл на origin; `DYNAMIC` — динамическое содержимое, не кэшируется.

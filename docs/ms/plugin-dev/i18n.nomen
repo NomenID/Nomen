@@ -6,9 +6,9 @@ Teras menyokong 25 bahasa ({code}locales/*.json{/code}), dan entri pemalam dilet
 :: Cara menulis dalam kod
 
 ::code php
-echo t('Bookmarks');                                   // 简单一句
-echo t('Saved by {:name}', ['name' => $username]);      // 带参数
-echo t('Welcome to {:sitename}', []);                   // {:sitename} 全局占位符，不用传
+echo t('Bookmarks');
+echo t('Saved by {:name}', ['name' => $username]);
+echo t('Welcome to {:sitename}', []);
 ::end
 
 Dalam templat:
@@ -69,10 +69,7 @@ Bahasa yang belum diterjemah boleh diisi dengan Inggeris buat sementara, tetapi 
 Prosedur minimum untuk menambah satu teks baharu:
 
 ::code bash
-# 1. 代码里写 t('English sentence.')
-# 2. 生成/补齐词典（只新增，不动已有）
 php docs-internal/i18n/extract.php
-# 3. 验收
 php docs-internal/i18n/extract.php --check
 ::end
 
@@ -94,9 +91,9 @@ php docs-internal/i18n/extract.php --check
 {code}extract.php{/code} hanya mengenali {b}hujah literal{/b}:
 
 ::code php
-t('Bookmarks');                 // 收得到
-t($label);                      // 收不到
-tIn('zh-hans', $x ?? $y);       // 第二参是表达式，收不到，还会把 'zh-hans' 当成键
+t('Bookmarks');
+t($label);
+tIn('zh-hans', $x ?? $y);
 ::end
 
 Jadi jangan susun teks dengan pemboleh ubah; tulis literal secara terus. Untuk antara muka panel admin yang tetap dalam bahasa Cina, apabila menggunakan {code}tIn('zh-hans', ...){/code}, kekalkan hujah kedua sebagai pemboleh ubah tulen.

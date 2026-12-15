@@ -11,7 +11,7 @@ Algorithmus und Parameter stehen in {code}config/passwords.php{/code}, Standard 
 ::* Hosts mit wenig Speicher müssen nicht direkt auf bcrypt umstellen: Es lohnt sich mehr, Argon2id auf die Mindestparameter von OWASP zu senken
   ({code}'memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1{/code}).
   Beachte: Das betrifft nur neue Hashes; bei der Verifizierung vorhandener Argon2id-Hashes wird weiterhin Speicher gemäß dem eigenen {code}memory_cost{/code} benötigt.
-::* PHP ohne Argon2-Unterstützung fällt auf bcrypt zurück; im Protokoll steht dann {code}[SECURITY] 密码哈希配置已降级{/code};
+::* PHP ohne Argon2-Unterstützung fällt auf bcrypt zurück; im Protokoll steht dann {code}[SECURITY] Passwort-Hash-Konfiguration herabgestuft{/code};
   die Site-Gesundheit markiert es als {code}recommended{/code}.
 ::* Der Pepper im bcrypt-Pfad läuft über eine HMAC-SHA-384-Vorhaschung und stößt nicht an die 72-Byte-Grenze von bcrypt.
 ::* Algorithmus oder Parameter zu wechseln{b} verhindert nicht, dass bestehende Benutzer sich anmelden können{/b}: Verifiziert wird nach dem Algorithmus des jeweiligen Hash in der Datenbank.
@@ -25,7 +25,7 @@ Der Pepper wird an den Klartext angehängt (Argon2id) oder als HMAC-Schlüssel v
 
 ::* Er steht in {code}APP_PEPPER{/code} in {code}.env{/code} (bzw. {code}pepper{/code} in {code}installed.php{/code}).
 ::* {b}Sobald es Benutzer gibt, darf er nie geändert werden{/b}: Jede Änderung würde alle Passwörter unprüfbar machen, und das ist nicht rückgängig zu machen.
-::* Ist er nicht gesetzt, schreibt das Protokoll beim Start {code}[SECURITY] APP_PEPPER 未配置{/code}.
+::* Ist er nicht gesetzt, schreibt das Protokoll beim Start {code}[SECURITY] APP_PEPPER nicht konfiguriert{/code}.
 
 :: CSRF
 

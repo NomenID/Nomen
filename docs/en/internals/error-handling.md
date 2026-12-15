@@ -17,8 +17,8 @@ It first discards whatever half-rendered HTML sits in the buffer and then render
 `Response::error()` supports these codes: `400` `403` `404` `405` `429` `500` `503`. Call it directly from plugins:
 
 ```php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ```
 
 **Always return 404 for unauthorized access, not 403**: 403 is equivalent to confirming "this record exists", which can be used for probing.
@@ -41,7 +41,7 @@ With `APP_DEBUG=1` in `.env`, the 500 page includes the exception type, message,
 **Never enable it in production.** It exposes file paths and internal structure. It is handy for local debugging; check once before delivery:
 
 ```bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ```
 
 ## Logging

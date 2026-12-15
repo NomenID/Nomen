@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* 処理関数は {b}HTML 文字列{/b}を返します。コアはそれを {code}templates/special.php{/code} のシェルの中に埋め込みます（タイトルとパンくずリストはシェルが担当します）。
-::* {code}access{/code} は {code}public{/code}・{code}auth{/code}・{code}admin{/code} のいずれかです。{code}auth{/code} の場合、未ログインならログインページへ 302 リダイレクトされ、戻り先の URL が付きます。{code}admin{/code} の場合はさらに管理者以外をブロックします。
+::* {code}access{/code} は {code}public{/code}、{code}auth{/code}、{code}admin{/code}、または {code}can:bookmarks.manage{/code}（複数の場合は {code}can:a|b{/code}）です。{code}auth{/code} は未ログインなら戻り先 URL 付きでログインページへ 302 します。{code}admin{/code} は管理者以外もブロックします。{code}can:{/code} はログイン済みで対応する権限を持つことを要求します。
 ::* {code}styles{/code} は追加スタイルシートの URL のリストで、ページの head に含まれます。スタイルファイル自体は、ルートまたはマウントポイントを使って自分で配信します。
 ::* {code}title{/code} は英語の原文のまま書き、レンダリング時に {code}t(){/code} を通します。
 
@@ -100,12 +100,12 @@ public static function boot(): void
 ::code php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -117,23 +117,24 @@ final class Controller
 書き方は 2 通りあります：
 
 ::code php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ::end
 
 ::: ミドルウェア
 
-第 3 引数はミドルウェアの配列で、現時点では 2 つあります：
+3 番目の引数はミドルウェア配列です：
 
 ::table
 | 名前 | 効果 |
 | --- | --- |
 | {code}auth{/code} | 未ログインを {code}/login{/code} へ 302 リダイレクトし、戻り先の URL を付ける |
 | {code}admin{/code} | {code}auth{/code} に加えて管理者であることを要求し、管理者以外は 403 |
+| {code}can:<権限>{/code} | 現在のユーザーがその権限を持つことを要求し、なければ 403。複数の場合は {code}can:a|b{/code} と書き、いずれか 1 つを満たせば通過します |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 POST の処理関数内では、CSRF を自分で検証する必要があります（{code}Csrf::verify(){/code}）。ルーティング層では行いません。
@@ -214,7 +215,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

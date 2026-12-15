@@ -25,8 +25,8 @@ php bin/nomen help
 | `user:passwd <使用者>` | 修改密碼 |
 | `user:promote <使用者>` | 設為管理員 |
 | `user:demote <使用者>` | 取消管理員 |
-| `group:assign <使用者> <群組>` | 把使用者加入權限群組（可多個群組，能力取聯集） |
-| `group:remove <使用者> <群組>` | 從群組移除 |
+| `group:assign <使用者> <羣組>` | 把使用者加入權限群組（可多個群組，能力取聯集） |
+| `group:remove <使用者> <羣組>` | 從群組移除 |
 | `group:list` | 列出群組、成員數、展開後的能力 |
 | `perms:list` | 列出全部註冊的能力（含外掛註冊的） |
 | `auth:reset` | 把五種登入方式全部恢復開啟（關到沒路可走時的兜底） |

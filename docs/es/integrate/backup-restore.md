@@ -26,8 +26,8 @@ Se pueden reconstruir: `cache_items` (caché), `plugin_migrations` (registro de 
 ## Usar la CLI
 
 ```bash
-php bin/nomen backup                  # 默认写到 data/backups/
-php bin/nomen backup /tmp/nomen-bak    # 指定目录
+php bin/nomen backup
+php bin/nomen backup /tmp/nomen-bak
 ```
 
 Solo se exporta la base de datos; con MySQL sale un archivo `.sql` y con SQLite un `.sqlite`. Los archivos te avisarán: «contienen todas las cuentas del sitio y los hashes de contraseñas, no los pongas en un directorio web».
@@ -36,7 +36,7 @@ Restauración:
 
 ```bash
 php bin/nomen restore /tmp/nomen-bak/nomen-20261113-101500.sql
-php bin/nomen restore <文件> --yes      # 不再问确认
+php bin/nomen restore <文件> --yes
 ```
 
 La restauración **sobrescribirá los datos existentes**, así que detén primero el sitio o al menos detén las escrituras.
@@ -46,11 +46,9 @@ La restauración **sobrescribirá los datos existentes**, así que detén primer
 La CLI solo trabaja con la base de datos; en el servidor lo más habitual es este conjunto:
 
 ```bash
-# 1. 库
 mysqldump --single-transaction --quick --default-character-set=utf8mb4 \
   -u<用户> -p<pw> <库名> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
 
-# 2. 文件（排除不用备的）
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz \
   -C /www/wwwroot/nomenid \
   --exclude='./vendor' --exclude='./public/assets/dist' --exclude='./data/cache' \

@@ -5,27 +5,21 @@
 ## 매일(또는 알람 발생 시)
 
 ```bash
-# 站点活着
 curl -s -o /dev/null -w '%{http_code}\n' https://example.com/
 
-# 错误日志有没有新的
 tail -50 /www/wwwlogs/example.com.error.log | grep -E '\[nomen\]|\[Plugins\]|\[SECURITY\]'
 
-# 磁盘
 df -h /
 ```
 
 ## 매주
 
 ```bash
-# 备份有没有真的生成（不是看脚本退出码，是看文件大小）
 ls -lh /backup/nomen-*.sql.gz | tail -3
 
-# 数据库大小
 mysql -e "SELECT table_schema, ROUND(SUM(data_length+index_length)/1024/1024) AS mb
           FROM information_schema.tables WHERE table_schema='<库>' GROUP BY 1;"
 
-# 日志目录
 du -sh /www/wwwlogs/
 ```
 
@@ -82,8 +76,7 @@ PHP-FPM의 오류 로그와 nginx 로그 모두를 커버해야 한다. **변경
 ## 프로그램 업데이트
 
 ```bash
-git fetch && git log --oneline HEAD..origin/main   # 先看改了什么
-# 备份 → 替换文件 → php bin/nomen upgrade → plugins migrate → 验证
+git fetch && git log --oneline HEAD..origin/main
 ```
 
 전체 절차와 제외 항목은 [설치 / 업그레이드](../install.nomen)와 [호환성과 업그레이드](../internals/compatibility.nomen)를 참조한다.

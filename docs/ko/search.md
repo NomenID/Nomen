@@ -35,8 +35,8 @@
 ## 인덱스 구축
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db`는 인덱스 구축이 필요 없습니다. `--fresh`에는 창이 있습니다(먼저 비우고 채우기). 대형 사이트가 무중단을 어떻게 실현하는지는 [검색 백엔드](integrate/search-backends.nomen) 참조.

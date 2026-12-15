@@ -38,7 +38,6 @@
 
 ```php
 if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
-    // 这个账号正在安全修复，插件自己的 POST 接口要不要拒？
 }
 ```
 
@@ -47,10 +46,9 @@ if (\Nomen\Src\RecoveryHelper::isActiveFor($userId)) {
 ```php
 $router = new Router();
 
-Plugins::applyRoutes($router);   // 插件路由
-Admin::applyRoutes($router);     // 插件后台页的数据接口
+Plugins::applyRoutes($router);
+Admin::applyRoutes($router);
 $router->get('/plugin-assets/{slug}/{path:.*}', ...);
-// ... 核心路由
 ```
 
 플러그인 라우트가 먼저 등록되지만, 나중에 등록되는 코어가 **같은 이름의 정확 일치 경로**로 덮어쓴다. 그래서:

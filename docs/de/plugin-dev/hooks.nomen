@@ -57,13 +57,13 @@ Plugins müssen den Code der anderen nicht ändern: Wer später geladen wird, ka
 ::code php
 use Nomen\Src\Hooks;
 
-// 按回调摘，不管当时用的什么优先级
+// Nach Callback entfernen, unabhängig von der damals verwendeten Priorität
 Hooks::remove('auth.notice', [SiteNotice::class, 'notice']);
 
-// 只摘某个优先级上的
+// Nur auf einer bestimmten Priorität entfernen
 Hooks::remove('nav.items', [Plugin::class, 'items'], Hooks::LATE);
 
-// 整个事件清空
+// Das gesamte Event leeren
 Hooks::removeAll('homepage.sections');
 ::end
 
@@ -79,10 +79,10 @@ Prioritätskonstanten: {code}Hooks::EARLY{/code} (5), {code}Hooks::DEFAULT_PRIOR
 ::code php
 Hooks::add('pages.rendered', static function (string $html): string {
     if (Hooks::doing('pages.rendered')) {
-        // 自己触发的，别再嵌套一遍
+        // Selbst ausgelöst, nicht noch einmal verschachteln
     }
 
-    // 这个事件在这次请求里第几次跑；做「只处理第一次」很方便
+    // Wie oft dieses Event in dieser Anfrage lief; praktisch für „nur beim ersten Mal verarbeiten“
     if (Hooks::did('pages.rendered') > 1) {
         return $html;
     }
@@ -140,7 +140,7 @@ final class Hooks
 public static function notice(string $html): string
 {
     if ($html !== '') {
-        return $html;                       // 别人已经写了，不覆盖
+        return $html;                       // Jemand anderes hat schon geschrieben, nicht überschreiben
     }
 
     return '<p class="notice">' . htmlspecialchars(t('Scheduled maintenance on Sunday.')) . '</p>';
@@ -178,7 +178,7 @@ PHP-Layout und Vue-Shell teilen sich dieses Ergebnis; einmal ergänzt, ist es au
 ::code php
 public static function registered(int $userId, string $username, ?string $email): void
 {
-    error_log("[example] 新用户 {$userId}");
+    error_log("[example] Neuer Benutzer {$userId}");
 }
 ::end
 
@@ -207,10 +207,10 @@ Das ist ein Produktstrategie-Hook; der erste Parameter, den er bekommt, ist {cod
 public static function quick(?string $decision, int $userId, array $client, array $scopes): ?string
 {
     if ((int)$client['developer_id'] !== 1) {
-        return null;                       // 不是第一方应用，走普通确认流程
+        return null;                       // Keine First-Party-App, normaler Bestätigungsablauf
     }
 
-    return 'example-quick-login';          // 非空 = 免确认，回调地址会带 spicallogin=<这个值>
+    return 'example-quick-login';          // nicht leer = ohne Bestätigung; die Callback-Adresse enthält spicallogin=<dieser Wert>
 }
 ::end
 
@@ -227,7 +227,7 @@ Auf der Zwischenseite steht „Schnelle Anmeldung kann jederzeit in den Einstell
 ::code php
 public static function quickSettings(mixed $url, int $userId, array $client): string
 {
-    return '/special/quick-login';         // 只接受站内路径；空串 = 不显示链接
+    return '/special/quick-login';         // nur siteinterne Pfade; leerer String = Link nicht anzeigen
 }
 ::end
 
@@ -267,16 +267,16 @@ Diese beiden sind Hooks zum „Blockieren“; sie geben ein Array zurück:
 public static function screenLogin(array $screen, array $context): array
 {
     if ($context['method'] !== 'password') {
-        return $screen;                    // 只管密码登录，其它入口放行
+        return $screen;                    // nur für Passwort-Anmeldung zuständig, andere Wege durchlassen
     }
 
     if (risk_ok($context['ip'])) {
-        return $screen;                    // decision 仍是 allow
+        return $screen;                    // decision bleibt allow
     }
 
     return [
         'decision' => 'block',
-        'message'  => '登录尝试被拒绝，请稍后再试',
+        'message'  => 'Anmeldeversuch abgelehnt, bitte später erneut versuchen',
         'payload'  => ['reason' => 'risk'],
     ];
 }
@@ -320,16 +320,16 @@ Längenprüfung, Passwortbestätigung und Prüfung des alten Passworts laufen im
 public static function screenPasswordChange(array $screen, array $context): array
 {
     if ($context['source'] === 'admin') {
-        return $screen;                    // 管理员重置不走普通用户的密码策略
+        return $screen;                    // Admin-Zurücksetzung unterliegt nicht der Passwortrichtlinie für normale Benutzer
     }
 
     if (!password_is_leaked($context['new_password'])) {
-        return $screen;                    // decision 仍是 allow
+        return $screen;                    // decision bleibt allow
     }
 
     return [
         'decision' => 'block',
-        'message'  => '这个密码出现在泄露库里，换一个',
+        'message'  => 'Dieses Passwort steht in einem Leak, bitte ein anderes wählen',
     ];
 }
 ::end
@@ -342,11 +342,11 @@ Will eine Site die arithmetische CAPTCHA-Prüfung des Kerns durch Lösungen wie 
 public static function humanCheck(array $check, array $context): array
 {
     if ($context['page'] === 'register' && $context['stage'] === 'render' && pow_available()) {
-        return ['required' => false, 'verified' => false]; // 不显示验证码
+        return ['required' => false, 'verified' => false]; // CAPTCHA nicht anzeigen
     }
 
     if ($context['stage'] === 'verify' && pow_passed()) {
-        return ['required' => true, 'verified' => true];   // 已经通过，跳过验证码
+        return ['required' => true, 'verified' => true];   // bereits bestanden, CAPTCHA überspringen
     }
 
     return $check;
@@ -432,9 +432,9 @@ Auch Plugins können eigene Hooks anbieten, an die andere Plugins andocken. Dekl
 ::code json
 {
     "provides": {
-        "bookmarks.saved": "书签保存之后",
+        "bookmarks.saved": "Nach dem Speichern eines Lesezeichens",
         "bookmarks.page.rendered": {
-            "description": "书签页正文渲染完之后",
+            "description": "Nach dem Rendern des Inhalts der Lesezeichenseite",
             "type": "filter",
             "args": "html, userId"
         }
@@ -461,7 +461,7 @@ Hooks::define('bookmarks.saved', [
     'owner'       => 'bookmarks',
     'type'        => 'run',
     'args'        => 'userId, bookmarkId',
-    'description' => '书签保存之后',
+    'description' => 'Nach dem Speichern eines Lesezeichens',
 ]);
 ::end
 

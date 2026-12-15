@@ -13,6 +13,7 @@ Scrivi nel manifest:
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@ Oppure scrivi codice in {code}boot{/code} (equivalente):
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -39,11 +41,12 @@ Oppure scrivi codice in {code}boot{/code} (equivalente):
 | {code}description{/code} | La riga di descrizione sotto il nome della pagina; passa anch'essa da {code}t(){/code} |
 | {code}handler{/code} | Restituisce una stringa HTML |
 | {code}menu{/code} | Stringa = testo del menu; {code}false{/code} = non entra nel menu, accessibile solo direttamente a {code}/admin/<slug>{/code} |
+| {code}ability{/code} | Facoltativo. Capacità richiesta per vedere la pagina e chiamare gli endpoint dati (ad esempio {code}bookmarks.manage{/code}); se omessa si richiede solo {code}admin.access{/code}. Menu, {code}/api/admin/plugin/<slug>{/code} e controller vengono bloccati tutti da essa |
 | {code}group{/code} | Nome del gruppo della barra laterale; se non indicato, viene elencato insieme alle pagine del core |
 | {code}order{/code} | Più è piccolo, più sta in alto; le pagine del core usano 10–30 |
 ::end
 
-Lo slug può contenere solo {code}a-z{/code}, {code}0-9{/code} e trattini; se è sbagliato, nel log comparirà una voce e la pagina non verrà registrata.
+slug può contenere solo {code}a-z{/code}, {code}0-9{/code} e trattini; se scritto male comparirà una voce nei log e la pagina non verrà registrata. Quando registri da solo le rotte per gli endpoint POST dei moduli, aggiungi lo stesso middleware di capacità; non mettere il controllo solo sugli endpoint della pagina.
 
 :: Schede
 
@@ -143,12 +146,12 @@ Ogni elemento aggiunto a {code}admin.site_health.tests{/code}:
 
 ::code php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

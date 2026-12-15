@@ -55,7 +55,6 @@ Vì vậy tài khoản trẻ có thể không có email nào cả và vẫn vào
 use Nomen\Src\FamilyHelper;
 
 if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
-    // 允许监护人看孩子的某些数据
 }
 ```
 

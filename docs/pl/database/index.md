@@ -15,6 +15,7 @@ Struktura tabel jest oparta na `database/schema.sql`; ta strona jest z niego gen
 | Konta i tożsamość | [user_temp_keys](account.md) | Klucze tymczasowe. Poświadczenia jednorazowe dla sytuacji, w których wpisanie hasła jest niewygodne; po wygaśnięciu tracą ważność. |
 | Konta i tożsamość | [user_groups](account.md) | Przynależność użytkowników i grup uprawnień. Jeden użytkownik może należeć do wielu grup jednocześnie; uprawnienia są sumą (unią); grupy niejawne (`*` / `user`) nie są tutaj zapisywane. |
 | Konta i tożsamość | [group_rules](account.md) | Reguły nadpisania zapisane na stronie "Uprawnienia" w panelu administracyjnym, mające pierwszeństwo przed wartościami domyślnymi `config/permissions.php`; usunięcie wiersza powoduje powrót do konfiguracji. |
+| Konta i tożsamość | [permission_groups](account.md) | Niestandardowe grupy uprawnień utworzone na stronie „Uprawnienia” w panelu administracyjnym; grupy wbudowane nadal definiuje się w `config/permissions.php`. |
 | OAuth i otwarta platforma | [oauth_clients](oauth.md) | Aplikacje OAuth. `client_id` / `client_secret`, lista dozwolonych callbacków, dozwolone scope'y i właściciel-deweloper są w tej tabeli. |
 | OAuth i otwarta platforma | [oauth_authorization_codes](oauth.md) | Jednorazowe kody autoryzacyjne. Ważne 10 minut; natychmiast tracą ważność przy wymianie na token; jeden kod można wymienić tylko raz. |
 | OAuth i otwarta platforma | [oauth_access_tokens](oauth.md) | Wyemitowane tokeny dostępu. Tabela zawiera tylko hashe; jawny tekst jest zwracany aplikacji tylko raz, podczas emisji. |

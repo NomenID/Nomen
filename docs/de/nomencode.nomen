@@ -33,14 +33,14 @@ Der Kern versteht nur die nativen Schreibweisen {code}{}{/code} / {code}::{/code
 Native Blockelemente beginnen alle mit {code}::{/code}:
 
 ::code text
-:: 二级标题
-::: 三级标题
+:: Überschrift Ebene 2
+::: Überschrift Ebene 3
 
-::* 无序项
-::** 嵌套项
-::# 有序项
+::* Aufzählungspunkt
+::** Verschachtelter Eintrag
+::# Nummerierter Eintrag
 
-::> 引用
+::> Zitat
 
 ::---
 ::end
@@ -78,7 +78,7 @@ HTML kann direkt im Inhalt geschrieben werden; vor der Ausgabe durchläuft es di
 Inline-Tags werden wie gewohnt in den Text eingefügt; das gilt auch für Template-Inhalte:
 
 ::code text
-温度 <b>26°C</b>，适合出门。
+Temperatur <b>26°C</b>, gut zum Rausgehen.
 ::end
 
 Du kannst eine Struktur auch explizit mit {code}::html{/code} und {code}::end{/code} umschließen – das eignet sich, wenn darin Leerzeilen vorkommen oder du es explizit halten möchtest:
@@ -86,7 +86,7 @@ Du kannst eine Struktur auch explizit mit {code}::html{/code} und {code}::end{/c
 ::html
 <pre><code>&lt;div class="infobox" style="border:1px solid #ccc;padding:8px"&gt;
 &lt;h3&gt;Infobox&lt;/h3&gt;
-&lt;p&gt;常用结构标签和属性保留。&lt;/p&gt;
+&lt;p&gt;Häufig verwendete Struktur-Tags und Attribute bleiben erhalten.&lt;/p&gt;
 &lt;/div&gt;</code></pre>
 ::end
 
@@ -137,18 +137,18 @@ Die nackte Schreibweise gilt nur für explizit registrierte Namen; Direktiven wi
 
 :: Vorlagen
 
-Vorlagen werden mit doppelten geschweiften Klammern aufgerufen; Argumente werden durch {code}|{/code} getrennt und können als {code}键=值{/code} oder Positionsargumente geschrieben werden:
+Vorlagen werden mit doppelten geschweiften Klammern aufgerufen; Argumente werden durch {code}|{/code} getrennt und können als {code}Schlüssel=Wert{/code} oder Positionsargumente geschrieben werden:
 
 ::code text
-{{Notice|type=warning|正文}}
+{{Notice|type=warning|Inhalt}}
 ::end
 
-Im Vorlageninhalt liest {code}{{{name}}}{/code} das Aufrufargument, und {code}{{{name|默认值}}}{/code} verwendet den Standardwert, wenn keiner übergeben wird:
+Im Vorlageninhalt liest {code}{{{name}}}{/code} das Aufrufargument, und {code}{{{name|Standardwert}}}{/code} verwendet den Standardwert, wenn keiner übergeben wird:
 
 ::code text
 :: {{{title}}}
 
-{{{body|还没有正文。}}}
+{{{body|Noch kein Inhalt.}}}
 ::end
 
 - Den Vorlageninhalt liefert der {code}nomencode.template{/code}-Hook; der Kern selbst liest keine Dateien und führt nichts aus.
@@ -260,7 +260,7 @@ final class Refs
 }
 ::end
 
-Schreibe {code}{ref}来源一{/ref}{/code} in den Inhalt und {code}{references}{/code} ans Ende. Zustandsbehaftete Tags sollten
+Schreibe {code}{ref}Quelle 1{/ref}{/code} in den Inhalt und {code}{references}{/code} ans Ende. Zustandsbehaftete Tags sollten
 {code}0{/code} von {code}nomencode.render.cache.ttl{/code} zurückgeben oder die Seite / den Request in {code}context{/code} und den Cache-Key aufnehmen;
 sonst trifft das zweite Rendering direkt den Cache und die Referenzliste wird nie aktualisiert.
 
@@ -272,7 +272,7 @@ NomenCode::registerTag('badge', static function (string $inner, array $context):
 });
 ::end
 
-Verwendung: {code}{badge}新{/badge}{/code}.
+Verwendung: {code}{badge}Neu{/badge}{/code}.
 
 - Rückgabe einer Zeichenkette: wird nach dem Escaping als Klartext ausgegeben.
 - Rückgabe von {code}['html' => '...']{/code}: wird unverändert ausgegeben; das Plugin ist für das Escaping verantwortlich.

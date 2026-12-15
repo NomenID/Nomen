@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | पेज के नाम के नीचे की विवरण पंक्ति; वह भी `t()` से गुज़रती है |
 | `handler` | HTML स्ट्रिंग लौटाता है |
 | `menu` | स्ट्रिंग = मेन्यू टेक्स्ट; `false` = मेन्यू में नहीं आता, केवल `/admin/<slug>` से सीधे खोला जा सकता है |
+| `ability` | वैकल्पिक। पृष्ठ देखने और डेटा एंडपॉइंट कॉल करने के लिए आवश्यक क्षमता (जैसे `bookmarks.manage`); न लिखने पर केवल `admin.access` आवश्यक। मेनू, `/api/admin/plugin/<slug>` और कंट्रोलर सभी इसी से रोके जाते हैं |
 | `group` | साइडबार ग्रुप का नाम; न लिखने पर कोर पेजों के साथ समतल रूप से दिखता है |
 | `order` | जितना छोटा, उतना आगे; कोर पेज 10–30 इस्तेमाल करते हैं |
 
-slug में केवल `a-z`, `0-9` और हाइफ़न हो सकते हैं; गलत लिखने पर लॉग में एक एंट्री होगी और पेज रजिस्टर नहीं होगा।
+slug में केवल `a-z`, `0-9` और हाइफ़न हो सकते हैं; गलत लिखने पर लॉग में एक प्रविष्टि आएगी और पृष्ठ पंजीकृत नहीं होगा। फ़ॉर्म सबमिट के POST एंडपॉइंट के लिए खुद रूट पंजीकृत करते समय भी वही क्षमता मिडलवेयर लगाएँ, केवल पृष्ठ के एंडपॉइंट पर गेट न लगाएँ।
 
 ## टैब
 
@@ -137,12 +140,12 @@ slug में केवल `a-z`, `0-9` और हाइफ़न हो सक
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

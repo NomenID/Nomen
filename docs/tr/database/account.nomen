@@ -217,3 +217,18 @@ Yönetici panelindeki «İzinler» sayfasından yazılan geçersiz kılma kurall
 | `updated_at` | TIMESTAMP | Hayır | CURRENT_TIMESTAMP | Son değişiklik zamanı |
 
 Dizinler: birincil anahtar `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Yönetim panelindeki «İzinler» sayfasında oluşturulan özel izin grupları; yerleşik gruplar hâlâ `config/permissions.php` içinde tanımlanır.
+
+> Üyelik `user_groups` içinde, yetenek kuralları `group_rules` içindedir; yalnızca boş gruplar silinebilir.
+
+| Sütun | Tür | NULL olabilir | Varsayılan | Açıklama |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | Hayır | — | Grup adı, benzersiz; küçük harfler, rakamlar ve tire |
+| `label` | VARCHAR(191) | Hayır | — | Yönetim panelinde görünen grup adı |
+| `created_by` | INT | Hayır | 0 | Oluşturan hesabın id'si |
+| `created_at` | TIMESTAMP | Hayır | CURRENT_TIMESTAMP | Oluşturma zamanı |
+
+Dizinler: birincil anahtar `PRIMARY` (name)

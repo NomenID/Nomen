@@ -3,7 +3,7 @@
 הצבת תיקיית תוסף ב־{code}plugins/{/code} פירושה רק «הותקן». מתי רצה לוגיקת ההתקנה ומתי מנוקה התצורה — את זה קובעות ארבע הפקודות הבאות:
 
 ::code bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

@@ -3,7 +3,7 @@
 Ein Plugin besteht aus einem Verzeichnis `plugins/<slug>/` und einer `plugin.json`. Die Installation eines Plugins ändert keinen Core-Code: Das Verzeichnis wird in `plugins/` abgelegt, und der Name wird in `enabled` in `config/plugins.php` eingetragen.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list          # Anzeigen, welche installiert sind und ob sie erfolgreich geladen wurden
 ```
 
 ## Drei Status

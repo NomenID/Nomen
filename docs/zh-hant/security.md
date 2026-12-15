@@ -7,7 +7,7 @@
 演算法和參數在 `config/passwords.php`，預設 `auto`：主機有 Argon2id 且 `memory_limit` 放得下 （PHP 預設要 64 MiB）就用 Argon2id，否則自動改用 bcrypt。
 
 - 低記憶體主機不必直接換 bcrypt：把 Argon2id 降到 OWASP 的最低參數 `'memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1` 更划算。 注意這只影響新雜湊；已有 Argon2id 雜湊驗證時仍要按它自己的 `memory_cost` 分配記憶體。
-- 完全沒編 Argon2 的 PHP 會退到 bcrypt，日誌裡有一條 `[SECURITY] 密码哈希配置已降级`； 站點健康會把它標成 `recommended`。
+- 完全沒編 Argon2 的 PHP 會退到 bcrypt，日誌裡有一條 `[SECURITY] 密碼哈希配置已降級`； 站點健康會把它標成 `recommended`。
 - bcrypt 路徑的 pepper 走 HMAC-SHA-384 預雜湊，不會撞上 bcrypt 的 72 位元組截斷。
 - 換演算法 / 換參數**不會讓老用戶登不上**：驗證按資料庫那條雜湊自己的演算法走。
 - 老雜湊在登入成功時自動改寫（`upgrade => 'on_login'`）；無 pepper 的歷史雜湊也走這條路。 改成 `off` 就只等用戶自己改密碼。

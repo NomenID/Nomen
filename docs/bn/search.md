@@ -35,8 +35,8 @@
 ## ইনডেক্স তৈরি
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db`-তে ইনডেক্স তৈরি লাগে না। `--fresh`-এর একটি জানালা আছে (আগে মুছে তারপর ভরা); বড় সাইট কীভাবে শূন্য বিঘ্নে করে তা দেখুন [সার্চ ব্যাকএন্ড](integrate/search-backends.nomen)।

@@ -110,7 +110,7 @@
 
 - הכתובת היא `/special/<slug>`, כשה-slug הוא המפתח כאן.
 - `title` נכתב כמשפט מקור באנגלית ועובר דרך `t()` בעת רינדור.
-- `access` מקבל רק `public` ו-`admin`. `admin` דורש מנהל מחובר; אחרת 302 לדף ההתחברות או 403.
+- `access` יכול להיות `public`, `auth`, `admin` או `can:bookmarks.manage` (לכמה אפשרויות נכתב `can:a|b`). `admin` דורש התחברות וסטטוס מנהל; `can:` דורש התחברות והחזקה ביכולת; אחרת 302 לעמוד ההתחברות או 403.
 - `handler` מחזיר מחרוזת HTML; הליבה מכניסה אותה למעטפת הדף המיוחד (`templates/special.php`).
 
 פרטים ב-[דפים ונתיבים](pages-and-routes.nomen).
@@ -131,6 +131,7 @@
 ```
 
 - `menu` כמחרוזת הוא טקסט התפריט; כ-`false` הדף נשאר מחוץ לתפריט (נגיש רק ישירות ב-`/admin/<slug>`).
+- `ability` היא היכולת הנדרשת לצפייה בעמוד ולקריאה ל-API של הנתונים; אם לא נכתב, נדרשת רק `admin.access`. תפריטים, ה-API של העמוד והבקרים נחסמים לפיה.
 - `group` הוא שם הקבוצה בסרגל הצד; בלי זה הדף נשאר שטוח לצד דפי הליבה.
 - ככל ש-`order` קטן יותר, כך הוא מופיע מוקדם יותר.
 
@@ -153,7 +154,7 @@
 נקודת חיבור היא **הצהרה על נקודת כניסה ציבורית**, לא נתיב (route). תפקידה: דף «נקודות עיגון של תוספים» בלוח הניהול מציג באיזו כתובת התוסף תופס מקום ובעל האתר יכול לשנות את הנתיב; השינוי נכתב חזרה ל-`config/plugins/<slug>.json` והתוסף קורא אותו מחדש עם `Plugins::config()`.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 הנתיבים האמיתיים עדיין נרשמים ב-`boot` עם `Plugins::route()`, כשהנתיב נלקח מ-`mountUrl()` — אל תקבעו אותו בקוד.
@@ -231,7 +232,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - שמות יכולות משתמשים באותיות קטנות, ספרות ונקודות; קידומת תוסף (`bookmarks.`) מומלצת כדי שלא יתנגשו עם הליבה או תוספים אחרים.
 - `label` / `description` הם מפתחות מילון, עוברים דרך `t()` בעת רינדור.
 - `defaults` ממלא רק את הפערים שבהם אף אחד לא קבע: חוקים שנכתבים בלוח הניהול ו-`config/permissions.php` — שניהם גוברים עליו. שדרוג תוסף שמשנה את ברירות המחדל לא יחזיר בשקט את בחירות בעל האתר.
-- הבדיקה עדיין מסתכלת רק על יכולות: middleware של נתיב מקבל `['can:bookmarks.manage']`, או בקוד `Gate::can('bookmarks.manage')`.
+- ההכרעה עדיין מתבססת רק על יכולת: ב-middleware של הנתיב כתבו `['can:bookmarks.manage']`, או בקוד `Gate::can('bookmarks.manage')`. לאחת מהיכולות השתמשו ב-`Gate::canAny()` / `Gate::userCanAny()` או ב-middleware `can:a|b`.
+- בדיקת הבעלות נקראת ב-`boot` דרך `Permissions::register('bookmarks.edit', [...], $checker)`, או ישירות דרך `Permissions::owns()`.
+- ה-hook לסינון `gate.groups` יכול להוסיף או להסיר קבוצות למשתמש לפי מקור חיצוני; `permissions.changed` מופעל לאחר שינוי כללים, תפקידים, קבוצות מותאמות אישית ושיוך משתמשים, לניקוי מטמון או סנכרון עם מערכות חיצוניות. שניהם משמשים רק בקוד תוסף בצד השרת.
 
 ## settings
 
@@ -268,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 בקריאת הגדרות / משתני סביבה, במפתחות שבהם 0 הוא ערך לגיטימי (כמו גבול עליון של מתג) **אל תשתמשו ב-`?:` כגיבוי** — ב-PHP, `"0"` הוא falsy, כך ש-0 שהמשתמש הגדיר חוזר בשקט לברירת המחדל בלי שנראה שום שגיאה. השתמשו ב-`??` למערכים ובדיקת ריקנות מפורשת למשתני סביבה:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

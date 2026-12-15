@@ -3,7 +3,7 @@
 Poner un directorio de plugin en {code}plugins/{/code} solo significa «instalado». Cuándo se ejecuta la lógica de instalación y cuándo se limpia la configuración lo decide el siguiente grupo de cuatro comandos:
 
 ::code bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

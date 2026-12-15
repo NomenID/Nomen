@@ -127,23 +127,15 @@ php bin/nomen deploy /tmp/nomen-<版本>.zip
 Elle üzerine yazılacaksa:
 
 ```bash
-# 1. 备份
 mysqldump --single-transaction -u<用户> -p <库> | gzip > /tmp/nomen-db-$(date +%Y%m%d).sql.gz
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot nomenid
 
-# 2. 替换文件，排除这些
 #    config/installed.php  .env  data/  public/assets/{avatars,recovery,develops}/  config/plugins/
-#    config/plugins.php  config/skins.php  public/.user.ini（被 chattr +i 锁着）
-#    config/autoupdate.php（改过更新源 / 备份 / 计划的话）
 #
-#    plugins.php 和 skins.php 里的 enabled 列表是站点配置，不是发行包模板——
-#    被包覆盖会把你启用的插件 / 皮肤重置回默认。
 
-# 3. 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 4. 验证
 curl -s https://你的站点/api/version
 ```
 
@@ -168,8 +160,6 @@ $target = __DIR__ . '/public' . rtrim($path, '/');
 if ($path !== '/' && is_file($target)) {
     return false;
 }
-// PHP 内置服务器对带扩展名的地址会把 SCRIPT_NAME 设成请求路径本身，
-// 真实 nginx 下是 /index.php。不修正的话 /plugin-assets/*.css、/sitemap.xml 会 404。
 $_SERVER['SCRIPT_NAME'] = '/index.php';
 $_SERVER['PHP_SELF'] = '/index.php';
 require __DIR__ . '/public/index.php';

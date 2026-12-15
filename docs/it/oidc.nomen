@@ -160,8 +160,6 @@ Al primo utilizzo viene generata una RSA 2048 e salvata in {code}data/oidc-key.j
 
 ::code php
 $jwks = json_decode(file_get_contents('https://id.example.com/oidc/jwks.json'), true);
-// 用 kid 找到对应公钥，验证 RS256 签名
-// 再校验 iss / aud / exp / nonce
 ::end
 
 {b}Non limitarti a leggere il payload senza verificare la firma{/b}: l'{code}id_token{/code} è un JWT, il payload è base64 — chiunque può modificarlo.

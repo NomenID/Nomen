@@ -16,6 +16,7 @@ Struktur jadual adalah berdasarkan `database/schema.sql`; halaman ini dijana dar
 | Akaun & Identiti | [user_temp_keys](account.md) | Kunci sementara. Kelayakan sekali guna untuk situasi yang tidak selesa memasukkan kata laluan; luput terus tidak sah. |
 | Akaun & Identiti | [user_groups](account.md) | Keahlian pengguna dan kumpulan kebenaran. Seorang pengguna boleh berada dalam beberapa kumpulan serentak; kebolehan diambil sebagai kesatuan (union); kumpulan tersirat (`*` / `user`) tidak ditulis di sini. |
 | Akaun & Identiti | [group_rules](account.md) | Peraturan ganti yang ditulis pada halaman "Kebenaran" panel admin, diutamakan berbanding nilai lalai `config/permissions.php`; memadam satu baris bermaksud kembali kepada konfigurasi. |
+| Akaun & Identiti | [permission_groups](account.md) | Kumpulan kebenaran tersuai yang dicipta di halaman “Kebenaran” panel pentadbir; kumpulan terbina dalam masih ditakrifkan dalam `config/permissions.php`. |
 | OAuth & Platform Terbuka | [oauth_clients](oauth.md) | Aplikasi OAuth. `client_id` / `client_secret`, senarai putih panggil balik, skop yang dibenarkan, dan pembangun pemilik semuanya dalam jadual ini. |
 | OAuth & Platform Terbuka | [oauth_authorization_codes](oauth.md) | Kod kebenaran sekali guna. Sah selama 10 minit; serta-merta terbatal apabila ditukar dengan token; satu kod hanya boleh ditukar sekali. |
 | OAuth & Platform Terbuka | [oauth_access_tokens](oauth.md) | Token akses yang telah diterbitkan. Jadual hanya mengandungi hash; teks jelas hanya dikembalikan kepada aplikasi sekali, semasa penerbitan. |

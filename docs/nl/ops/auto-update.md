@@ -11,7 +11,7 @@ Laat `feed` leeg om de officiële releasebron te gebruiken; zet hem alleen op `'
 ```php
 // config/autoupdate.php
 return [
-    'feed' => 'off', // 关掉更新检查；删掉这一项或留空则用官方源
+    'feed' => 'off',
     // ...
 ];
 ```
@@ -68,10 +68,10 @@ De feed draagt voor elke release een `priority` mee:
 Het staat allemaal in `config/autoupdate.php`:
 
 ```php
-'interval' => 43200,      // 每 12 小时检查一次（秒）
-'check_at' => '03:30',    // 也可以改成每天固定时间；设置后优先于 interval
-'window'   => '03:00-05:00', // 维护窗口；支持 23:00-02:00 跨午夜
-'window_mode' => 'allow', // allow = 只在窗口内装（白名单）；deny = 窗口内不装（黑名单）
+'interval' => 43200,
+'check_at' => '03:30',
+'window'   => '03:00-05:00',
+'window_mode' => 'allow',
 ```
 
 Als `window` leeg is, beperkt geen van beide modi de installatietijd (standaard kan er op elk moment worden geïnstalleerd). `window_mode` staat standaard op `allow`; om het om te keren schrijf je `deny` — bijvoorbeeld `window => '09:00-18:00', window_mode => 'deny'` betekent: geen installs tijdens kantooruren.
@@ -153,11 +153,9 @@ Er zijn twee sleutels ingebouwd: `nomen-2026` (primair, vingerafdruk `9e806c401d
 De uitgever ondertekent op twee manieren:
 
 ```bash
-# 打包时顺手签（NOMEN_SIGNING_KEY_ID 不给就是 nomen-2026）
 NOMEN_SIGNING_KEY=/path/to/secret.txt NOMEN_SIGNING_KEY_ID=nomen-2026 \
   php code-scripts/build-dist.php
 
-# 或者给已经打好的包补签
 php bin/nomen release:sign nomen-1.11.3.zip --key-id=nomen-2026
 ```
 
@@ -266,10 +264,10 @@ Branches met einde ondersteuning worden niet direct naar de nieuwste versie gedu
 Zodra de "Instellingen → Automatische updates" van het beheerpaneel een nieuwe versie vindt, toont het "Nu bijwerken naar x.y.z". Klikken zet de taak alleen **in de wachtrij** — de scheduler voert hem in de volgende minuut uit (kern-taak `update.manual`) en de pagina pollt de voortgang. Een handmatige installatie omzeilt de hoofdschakelaar, `scope`, `min_priority` en het onderhoudsvenster, maar gaat nog steeds door de preflight, bestands-/databaseback-ups en het mislukkingsgeheugen; een versie die de vorige keer faalde, vereist eerst "Mislukte pogingen wissen". Een verzoek in de wachtrij dat de scheduler binnen 10 minuten niet oppikt, wordt weggegooid.
 
 ```bash
-php bin/nomen update status   # 看状态、上次结果、最近日志
-php bin/nomen update check    # 只查版本，不安装
-php bin/nomen update run      # 立即查并安装（仍受自动开关、scope、优先级、窗口限制）
-php bin/nomen update reset    # 清除失败记录
+php bin/nomen update status
+php bin/nomen update check
+php bin/nomen update run
+php bin/nomen update reset
 ```
 
 ## PHP zonder CA / de server kan de feed niet bereiken

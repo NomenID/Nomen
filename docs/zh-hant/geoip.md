@@ -7,16 +7,16 @@
 ## 三步驟
 
 ```bash
-# 1. 装库（别装 2.x，names 为 null 时会 fatal）
+# 1. 裝庫（別裝 2.x，names 爲 null 時會 fatal）
 composer require geoip2/geoip2:^3.4
 
-# 2. 下 mmdb（要 MaxMind 账号，GeoLite2 免费）
+# 2. 下 mmdb（要 MaxMind 賬號，GeoLite2 免費）
 curl -L "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=<key>&suffix=tar.gz" \
   | tar xz -C /tmp
 cp /tmp/GeoIP2-City_*/GeoLite2-City.mmdb data/
 
-# 3. 看状态
-# 管理员打开 /special/geoip
+# 3. 看狀態
+# 管理員打開 /special/geoip
 ```
 
 外掛預設在 `enabled` 裡。mmdb 放 `data/`，**不要放 `public/`**。

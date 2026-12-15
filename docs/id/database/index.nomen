@@ -16,6 +16,7 @@ Struktur tabel mengacu pada `database/schema.sql`; halaman ini dihasilkan dariny
 | Akun & Identitas | [user_temp_keys](account.md) | Kunci sementara. Kredensial sekali pakai untuk situasi yang tidak nyaman mengetik kata sandi; kedaluwarsa langsung tidak berlaku. |
 | Akun & Identitas | [user_groups](account.md) | Keanggotaan pengguna dan grup izin. Satu pengguna dapat berada di beberapa grup sekaligus; kemampuan diambil sebagai gabungan (union); grup implisit (`*` / `user`) tidak ditulis di sini. |
 | Akun & Identitas | [group_rules](account.md) | Aturan penimpaan yang ditulis di halaman "Izin" panel admin, lebih diutamakan daripada nilai default `config/permissions.php`; menghapus satu baris berarti kembali ke konfigurasi. |
+| Akun & Identitas | [permission_groups](account.md) | Grup izin khusus yang dibuat di halaman “Izin” panel admin; grup bawaan masih didefinisikan di `config/permissions.php`. |
 | OAuth & Platform Terbuka | [oauth_clients](oauth.md) | Aplikasi OAuth. `client_id` / `client_secret`, daftar putih callback, scope yang diizinkan, dan pengembang pemilik semuanya ada di tabel ini. |
 | OAuth & Platform Terbuka | [oauth_authorization_codes](oauth.md) | Kode otorisasi sekali pakai. Berlaku 10 menit; langsung tidak berlaku saat ditukar dengan token; satu kode hanya bisa ditukar sekali. |
 | OAuth & Platform Terbuka | [oauth_access_tokens](oauth.md) | Token akses yang telah diterbitkan. Tabel hanya berisi hash; teks asli hanya dikembalikan ke aplikasi sekali, saat penerbitan. |

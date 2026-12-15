@@ -18,9 +18,9 @@ plugins/example/
 Rendu :
 
 ::code php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ::end
 Après {code}@{/code} vient le slug du plugin. Les variables disponibles dans le modèle sont les clés du tableau du deuxième paramètre (il passe par {code}extract(){/code}), donc :
 
@@ -56,8 +56,8 @@ quand l'administrateur du site change de skin, les pages du plugin changent avec
 Pour les fragments déjà présents sur le site, utilisez ceux fournis par le noyau ; n'en copiez pas dans votre plugin :
 
 ::code php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ::end
 {code}Skins::template(){/code} renvoie un chemin ; faites un {code}require{/code} dessus, et les variables viennent du périmètre courant. Les skins peuvent aussi remplacer ces fragments.
 
@@ -141,7 +141,7 @@ Il existe un cas où le plugin ne produit pas de page, mais ajoute une capacité
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };
     }
 };
 ::end
@@ -149,9 +149,7 @@ Côté noyau :
 
 ::code js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
 } else {
-    // 降级：显示文字让用户手动输
 }
 ::end
 L'exemple existant est le plugin {code}totp-qr{/code} : il dessine dans le navigateur le code QR de la vérification en deux étapes ; le secret ne quitte pas le site ; sans ce plugin, la page de réglages n'affiche que le texte du secret.

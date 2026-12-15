@@ -35,7 +35,7 @@ Das Grundgerüst der Skelett-Version ({code}layouts/default.php{/code}):
 <body>
     <?= \Nomen\Src\Hooks::filter('layout.body.start', '', 'default') ?>
 
-    <header>... 导航 ...</header>
+    <header>... Navigation ...</header>
 
     <main><?= $content ?></main>
 
@@ -139,7 +139,7 @@ Der Sprachumschalter erscheint nur, wenn das Umschalten erlaubt ist:
 
 ::code php
 <?= \Nomen\Src\Response::viewPartial('_mobile_menu', [
-    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] 或 ['type' => 'divider']
+    'menuLinks' => $drawerLinks,     // ['href' => ..., 'label' => ...] oder ['type' => 'divider']
     'menuUser'  => ['name' => ..., 'avatar' => ...],
 ]) ?>
 ::end

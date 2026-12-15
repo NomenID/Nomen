@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | 頁名下面那行說明，同樣過 `t()` |
 | `handler` | 回傳 HTML 字串 |
 | `menu` | 字串 = 選單文字；`false` = 不進選單，只能直接造訪 `/admin/<slug>` |
+| `ability` | 可選。看頁面和調數據接口要的能力（如 `bookmarks.manage`）；不寫只要求 `admin.access`。菜單、`/api/admin/plugin/<slug>` 和控制器都會按它攔 |
 | `group` | 側欄分組名稱，不寫就跟核心頁面平鋪 |
 | `order` | 越小越靠前，核心頁面用的是 10～30 |
 
-slug 只能用 `a-z`、`0-9` 和連字號，寫錯了日誌裡會有一條，頁面不會註冊。
+slug 只能用 `a-z`、`0-9` 和連字符，寫錯了日誌裏會有一條，頁面不註冊。表單提交的 POST 端點自己註冊路由時也要帶同一項能力中間件，別隻給頁面接口加閘。
 
 ## 分標籤頁
 
@@ -137,12 +140,12 @@ slug 只能用 `a-z`、`0-9` 和連字號，寫錯了日誌裡會有一條，頁
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',      // 小寫字母開頭，最長 64
+    'label'       => t('Queue worker'),     // 直接給最終文案
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',              // 可選
+    'links'       => [                      // 可選，最多 6 條 http(s) 鏈接
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

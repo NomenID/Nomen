@@ -17,16 +17,16 @@ Versionsnummer, README, Lizenz und Veröffentlichungsprozess eines Plugins sind 
 ## Vor der Veröffentlichung
 
 ```bash
-# 1. 清单能读、插件能加载
+# 1. Manifest lesbar, Plugin ladbar
 php bin/nomen plugins list
 
-# 2. 多语言齐全
+# 2. Alle Sprachen vollständig
 php docs-internal/i18n/extract.php --check
 
-# 3. 语法
+# 3. Syntax
 find plugins/example -name '*.php' -exec php -l {} \;
 
-# 4. 两种数据库都试过迁移
+# 4. Migrationen mit beiden Datenbanken getestet
 php bin/nomen plugins migrate example
 ```
 
@@ -36,16 +36,16 @@ Punkt 4 wird leicht übersehen: So korrekt `.mysql.sql` auch geschrieben ist, di
 
 ```
 example/
-├── plugin.json        必须
+├── plugin.json        Pflicht
 ├── src/
-├── templates/         有页面就带
-├── layouts/           插件自带布局
-├── assets/            CSS / JS / 图片
-├── i18n/              25 份
+├── templates/         mitliefern, wenn es Seiten gibt
+├── layouts/           vom Plugin mitgelieferte Layouts
+├── assets/            CSS / JS / Bilder
+├── i18n/              25 Dateien
 ├── database/migrations/
-├── README.md          必须：写清这个插件干什么、装在哪、开了哪些地址
-├── LICENSE            必须：协议全文
-└── .git/              不要带进发布包
+├── README.md          Pflicht: beschreibt, was das Plugin tut, wo es installiert wird und welche Adressen es öffnet
+├── LICENSE            Pflicht: vollständiger Lizenztext
+└── .git/              nicht ins Release-Paket aufnehmen
 ```
 
 Der erste Abschnitt von `LICENSE` enthält die eigene Erklärung des Autors, danach eine Leerzeile und dann den vollständigen Lizenztext; `license` in `plugin.json` trägt die SPDX-Kennung, beide müssen übereinstimmen. Auch die Kopfzeilen der Quelldateien folgen demselben Schema (die Gewohnheit dieses Repos sind sieben Zeilen: Copyright, Lizenz, Verweis auf LICENSE, Source, Project).

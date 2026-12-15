@@ -5,12 +5,16 @@ Las descripciones de los hooks están escritas en `docs-internal/docmeta/hooks.j
 | Hook | Tipo | Punto de activación |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | 1 lugar |
+| [auth.login.accounts](auth.md) | filter | 1 lugar |
+| [auth.login.addresses](auth.md) | filter | 1 lugar |
+| [auth.login.candidates](auth.md) | filter | 1 lugar |
 | [auth.login.failed](auth.md) | run | 1 lugar |
 | [auth.login.pre](auth.md) | filter | 1 lugar |
 | [auth.notice](auth.md) | filter | 2 lugares |
 | [auth.page](auth.md) | run | 3 lugares |
 | [auth.register.pre](auth.md) | filter | 1 lugar |
 | [user.avatar.changed](auth.md) | run | 1 lugar |
+| [user.delete.pre](auth.md) | filter | 2 lugares |
 | [user.deleted](auth.md) | run | 2 lugares |
 | [user.email.changed](auth.md) | run | 1 lugar |
 | [user.login.succeeded](auth.md) | run | 1 lugar |
@@ -73,6 +77,7 @@ Las descripciones de los hooks están escritas en `docs-internal/docmeta/hooks.j
 | [api.request](content.md) | filter | 1 lugar |
 | [api.response](content.md) | filter | 1 lugar |
 | [api.siteinfo](content.md) | filter | 1 lugar |
+| [app.shell.props](content.md) | filter | 1 lugar |
 | [asset.base_url](content.md) | filter | 1 lugar |
 | [asset.deleted](content.md) | run | 1 lugar |
 | [asset.kinds](content.md) | filter | 1 lugar |
@@ -93,7 +98,10 @@ Las descripciones de los hooks están escritas en `docs-internal/docmeta/hooks.j
 | [bot.resources](content.md) | filter | 1 lugar |
 | [bot.scopes](content.md) | filter | 1 lugar |
 | [bot.verify](content.md) | filter | 1 lugar |
+| [brand.data](content.md) | filter | 1 lugar |
+| [error.page](content.md) | filter | 1 lugar |
 | [gate.check](content.md) | filter | 1 lugar |
+| [gate.groups](content.md) | filter | 1 lugar |
 | [http.headers](content.md) | filter | 1 lugar |
 | [login.methods](content.md) | filter | 1 lugar |
 | [nomencode.cache.key](content.md) | filter | 1 lugar |
@@ -114,6 +122,7 @@ Las descripciones de los hooks están escritas en `docs-internal/docmeta/hooks.j
 | [pages.content.before_save](content.md) | filter | lado de extensión |
 | [pages.content.deleted](content.md) | run | lado de extensión |
 | [pages.content.saved](content.md) | run | lado de extensión |
+| [permissions.changed](content.md) | run | 8 lugares |
 | [plugin.disabled](content.md) | run | 1 lugar |
 | [plugin.enabled](content.md) | run | 1 lugar |
 | [plugin.installed](content.md) | run | 1 lugar |
@@ -123,20 +132,29 @@ Las descripciones de los hooks están escritas en `docs-internal/docmeta/hooks.j
 | [recovery.review.pre](content.md) | filter | 1 lugar |
 | [recovery.submit.pre](content.md) | filter | 1 lugar |
 | [response.html](content.md) | filter | 1 lugar |
+| [response.json](content.md) | filter | 1 lugar |
 | [response.minify](content.md) | filter | 1 lugar |
+| [response.redirect](content.md) | filter | 1 lugar |
 | [robots.txt](content.md) | filter | 1 lugar |
 | [schedule.budget](content.md) | filter | 1 lugar |
+| [email.recipients](notify.md) | filter | 1 lugar |
 | [schedule.enqueued](content.md) | run | 1 lugar |
 | [schedule.handlers](content.md) | filter | 1 lugar |
+| [email.template.data](notify.md) | filter | 1 lugar |
 | [schedule.run.after](content.md) | run | 1 lugar |
+| [notification.recipient](notify.md) | filter | 1 lugar |
 | [schedule.run.before](content.md) | run | 1 lugar |
 | [schedule.task.after](content.md) | run | 2 lugares |
 | [schedule.task.before](content.md) | run | 2 lugares |
 | [schedule.tasks](content.md) | filter | 1 lugar |
+| [site.settings.get](content.md) | filter | 1 lugar |
 | [sitemap.xml](content.md) | filter | 1 lugar |
 | [sudo.commands](content.md) | filter | 1 lugar |
 | [update.completed](content.md) | run | 1 lugar |
 | [update.preflight](content.md) | filter | 1 lugar |
+| [upload.allowed_mimes](content.md) | filter | 3 lugares |
+| [upload.max_bytes](content.md) | filter | 3 lugares |
+| [view.data](content.md) | filter | 1 lugar |
 | [email.sending](notify.md) | filter | 1 lugar |
 | [email.sent](notify.md) | run | 1 lugar |
 | [notification.created](notify.md) | run | 1 lugar |

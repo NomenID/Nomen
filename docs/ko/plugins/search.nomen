@@ -41,8 +41,8 @@ Pages 플러그인이 없으면 검색할 수 없습니다(검색 대상은 {cod
 :: 명령
 
 ::code bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ::end
 
 엔진이 {code}db{/code}일 때 이 명령은 아무것도 하지 않습니다(데이터베이스에는 인덱스가 필요 없습니다).

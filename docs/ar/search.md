@@ -35,8 +35,8 @@
 ## بناء الفهرس
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` لا يحتاج إلى بناء فهرس. `--fresh` له نافذة (مسح أولًا ثم ملء)؛ كيف تحقق المواقع الكبيرة صفر انقطاع، انظر [محركات البحث الخلفية](integrate/search-backends.nomen).

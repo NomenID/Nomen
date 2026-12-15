@@ -17,8 +17,8 @@ Il jette d'abord tout le HTML à moitié rendu qui traîne dans le tampon, puis 
 `Response::error()` accepte ces codes : `400` `403` `404` `405` `429` `500` `503`. Il suffit de l'appeler directement depuis les plugins :
 
 ```php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ```
 
 **Accès non autorisé : toujours 404, jamais 403** : un 403 revient à confirmer « cette entrée existe », ce qui peut servir à sonder.
@@ -41,7 +41,7 @@ Avec `APP_DEBUG=1` dans `.env`, la page 500 inclut le type d'exception, le messa
 **Ne jamais l'activer en production.** Cela expose les chemins de fichiers et la structure interne. Pratique pour le débogage local ; vérifiez une fois avant la livraison :
 
 ```bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ```
 
 ## Journalisation

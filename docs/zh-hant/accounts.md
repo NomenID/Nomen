@@ -5,7 +5,7 @@
 ## 註冊流程
 
 ```
-填表 → 存 pending_registrations → 发激活邮件 → 点链接 → 建 users 行 → 自动登录
+填表 → 存 pending_registrations → 發激活郵件 → 點鏈接 → 建 users 行 → 自動登錄
 ```
 
 - 表單先過信箱策略（`config/email-policy.php`），保留域名和保留 TLD 直接拒。

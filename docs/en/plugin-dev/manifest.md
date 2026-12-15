@@ -154,7 +154,7 @@ Details in [Admin pages](admin-pages.nomen).
 A mount point is a **declaration of a public entry point**, not a route. Its job: the admin "Mount points" page lists which address the plugin occupies and the site owner can change the path; the change is written back to `config/plugins/<slug>.json` and the plugin rereads it with `Plugins::config()`.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 The actual routes still get registered in `boot` with `Plugins::route()`, taking the path from `mountUrl()` — don't hardcode it.
@@ -271,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -358,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 When reading config / environment variables, **don't fall back with `?:`** on keys where 0 is a legitimate value (like an upper bound for a switch) — in PHP `"0"` is falsy, so a user-set 0 silently jumps back to the default with no error anywhere. Use `??` for arrays and an explicit emptiness check for environment variables:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

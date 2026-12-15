@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 セッション、レート制限、ログイン保護はすべて IP 単位で計算されます。前面に CDN があると、PHP から見えるのはすべて CDN の IP になり、サイト全体が 1 つのレート制限バケットを共有しているのと同じことになります。
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Cloudflare はデフォルトで、拡張子が静的リソースに見えるレ
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS` はエラーではなく、今回はキャッシュを使わずにオリジンへ戻ったことを意味します；`DYNAMIC` は動的コンテンツなのでキャッシュされません。

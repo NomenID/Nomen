@@ -23,8 +23,8 @@ plugins/example/database/migrations/
 اجرا:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 فایل‌های اجراشده در جدول `plugin_migrations` ثبت می‌شوند (کلید اصلی `plugin` + `filename`). فایل مهاجرت منتشرشده را **تغییر ندهید** — دوباره اجرا نمی‌شود، و تغییر آن هیچ اثری بر سایت‌هایی که قبلاً اجرایش کرده‌اند ندارد؛ فقط باعث می‌شود ساختار جدول‌های سایت‌های جدید با سایت‌های قدیمی فرق کند. برای تغییر، یک مورد جدید اضافه کنید.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ final class Commands
 | `null` | چیزی چاپ نمی‌شود |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

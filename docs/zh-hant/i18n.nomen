@@ -18,7 +18,7 @@
 
 ::code json
 {
-  "Sign in": "登录",
+  "Sign in": "登錄",
   "Saved by {:name}": "由 {:name} 保存"
 }
 ::end
@@ -51,8 +51,8 @@
 :: 新增詞條
 
 ::code bash
-php docs-internal/i18n/extract.php          # 生成/补齐
-php docs-internal/i18n/extract.php --check  # 验收
+php docs-internal/i18n/extract.php          # 生成/補齊
+php docs-internal/i18n/extract.php --check  # 驗收
 ::end
 
 {code}--check{/code} 全綠才算完成。它會回報：
@@ -60,10 +60,10 @@ php docs-internal/i18n/extract.php --check  # 验收
 ::table
 | 提示 | 意思 |
 | --- | --- |
-| {code}[缺] 代码里有、en 没有{/code} | 新寫的鍵沒進辭典 |
-| {code}[悬] en 里有、代码里扫不到{/code} | 改了文案但舊鍵還在，確認後刪 |
-| {code}[缺条目] <语言> <键>{/code} | 這份語言檔案少了這條 |
-| {code}[占位符不一致]{/code} | 原文和譯文的 {code}{}{/code} 對不上 |
+| {code}[缺] 代碼裏有、en 沒有{/code} | 新寫的鍵沒進辭典 |
+| {code}[懸] en 裏有、代碼裏掃不到{/code} | 改了文案但舊鍵還在，確認後刪 |
+| {code}[缺條目] <語言> <鍵>{/code} | 這份語言檔案少了這條 |
+| {code}[佔位符不一致]{/code} | 原文和譯文的 {code}{}{/code} 對不上 |
 ::end
 
 {b}掃描只認字面值{/b}：{code}t('Sign in'){/code} 收得到，{code}t($label){/code} 收不到。所以文案別用變數拼湊。

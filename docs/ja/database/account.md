@@ -216,3 +216,18 @@ WebAuthn／生体認証の資格情報。公開鍵はここに保存され、秘
 | `updated_at` | TIMESTAMP | 不可 | CURRENT_TIMESTAMP | 最終更新日時 |
 
 インデックス：主キー `PRIMARY`（grp, ability）
+
+### permission_groups
+
+管理画面の「権限」ページで新規作成したカスタム権限グループ。組み込みグループは引き続き `config/permissions.php` で定義します。
+
+> メンバーシップは `user_groups`、権限ルールは `group_rules` にあります。削除できるのは空のグループだけです。
+
+| 列 | 型 | NULL 可 | デフォルト | 説明 |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | 不可 | — | グループ名、一意。小文字、数字、ハイフン |
+| `label` | VARCHAR(191) | 不可 | — | 管理画面に表示されるグループ名 |
+| `created_by` | INT | 不可 | 0 | 作成者のアカウント id |
+| `created_at` | TIMESTAMP | 不可 | CURRENT_TIMESTAMP | 作成日時 |
+
+インデックス：主キー `PRIMARY`（name）

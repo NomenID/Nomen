@@ -15,6 +15,7 @@ The table structure follows `database/schema.sql`, which is what this page is ge
 | Accounts and identity | [user_temp_keys](account.md) | Temporary keys. One-time credentials issued for situations where typing a password is inconvenient; they expire and stop working. |
 | Accounts and identity | [user_groups](account.md) | Membership of users in permission groups. A user can be in several groups at once and abilities are the union; implicit groups (`*` / `user`) are not written here. |
 | Accounts and identity | [group_rules](account.md) | Override rules written on the admin "Permissions" page; they take priority over the defaults in `config/permissions.php`, and deleting a row falls back to the config. |
+| Accounts and identity | [permission_groups](account.md) | Custom permission groups created on the admin “Permissions” page; built-in groups are still defined in `config/permissions.php`. |
 | OAuth and open platform | [oauth_clients](oauth.md) | OAuth apps. `client_id` / `client_secret`, the callback allowlist, the allowed scopes and the owning developer all live in this table. |
 | OAuth and open platform | [oauth_authorization_codes](oauth.md) | One-time authorization codes. Valid for 10 minutes, voided immediately when exchanged for a token, and each code can only be exchanged once. |
 | OAuth and open platform | [oauth_access_tokens](oauth.md) | Issued access tokens. The table only holds hashes; the plaintext is returned to the app only at issuance. |

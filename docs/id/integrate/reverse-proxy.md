@@ -46,7 +46,7 @@ location ^~ /.well-known/ {
 Sesi, pembatasan laju (rate limit), dan proteksi login semuanya dihitung berdasarkan IP. Jika di depan ada CDN, PHP hanya melihat IP CDN, artinya seluruh situs berbagi satu bucket pembatasan laju.
 
 ```nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ```
 
@@ -68,7 +68,6 @@ Secara default Cloudflare meng-cache respons yang ekstensinya terlihat seperti a
 
 ```bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ```
 
 `BYPASS` bukan kesalahan; artinya kali ini tidak memakai cache dan langsung ke origin; `DYNAMIC` berarti konten dinamis tidak di-cache.

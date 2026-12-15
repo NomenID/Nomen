@@ -17,16 +17,16 @@
 ## 發佈前
 
 ```bash
-# 1. 清单能读、插件能加载
+# 1. 清單能讀、插件能加載
 php bin/nomen plugins list
 
-# 2. 多语言齐全
+# 2. 多語言齊全
 php docs-internal/i18n/extract.php --check
 
-# 3. 语法
+# 3. 語法
 find plugins/example -name '*.php' -exec php -l {} \;
 
-# 4. 两种数据库都试过迁移
+# 4. 兩種數據庫都試過遷移
 php bin/nomen plugins migrate example
 ```
 
@@ -36,16 +36,16 @@ php bin/nomen plugins migrate example
 
 ```
 example/
-├── plugin.json        必须
+├── plugin.json        必須
 ├── src/
-├── templates/         有页面就带
-├── layouts/           插件自带布局
-├── assets/            CSS / JS / 图片
+├── templates/         有頁面就帶
+├── layouts/           插件自帶佈局
+├── assets/            CSS / JS / 圖片
 ├── i18n/              25 份
 ├── database/migrations/
-├── README.md          必须：写清这个插件干什么、装在哪、开了哪些地址
-├── LICENSE            必须：协议全文
-└── .git/              不要带进发布包
+├── README.md          必須：寫清這個插件幹什麼、裝在哪、開了哪些地址
+├── LICENSE            必須：協議全文
+└── .git/              不要帶進發布包
 ```
 
 `LICENSE` 第一段寫作者自己的聲明，空一行後接協議全文；`plugin.json` 的 `license` 寫 SPDX 標識，兩邊一致。 原始碼檔案頭也照同一套寫（這個倉庫的習慣是七行：版權、授權、指 LICENSE、Source、Project）。

@@ -16,6 +16,7 @@
 | 帳號與身分 | [user_temp_keys](account.md) | 臨時金鑰。給不方便輸入密碼的場景發的一次性憑證，過期即失效。 |
 | 帳號與身分 | [user_groups](account.md) | 使用者與權限組的歸屬。一個使用者可以同時在多個組，能力取聯集；隱式組（`*` / `user`）不寫在這裡。 |
 | 帳號與身分 | [group_rules](account.md) | 後台「權限」頁寫下的覆蓋規則，優先於 `config/permissions.php` 的預設值；刪掉一行就回落到設定。 |
+| 帳號與身分 | [permission_groups](account.md) | 後臺「權限」頁新建的自定義權限組；內置組仍在 `config/permissions.php` 裏定義。 |
 | OAuth 與開放平台 | [oauth_clients](oauth.md) | OAuth 應用程式。`client_id` / `client_secret`、回呼白名單、允許的 scope 和所屬開發者都在這張表。 |
 | OAuth 與開放平台 | [oauth_authorization_codes](oauth.md) | 一次性的授權碼。有效期 10 分鐘，換 token 時立刻作廢，一個碼只能換一次。 |
 | OAuth 與開放平台 | [oauth_access_tokens](oauth.md) | 已簽發的存取權杖。表裡只有雜湊，明文只在簽發那一次回傳給應用程式。 |

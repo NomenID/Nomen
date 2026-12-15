@@ -13,6 +13,7 @@ Zapisz w manifeście:
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@ Albo napisz kod w {code}boot{/code} (odpowiednik):
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -39,11 +41,12 @@ Albo napisz kod w {code}boot{/code} (odpowiednik):
 | {code}description{/code} | Linia opisu pod nazwą strony; również przechodzi przez {code}t(){/code} |
 | {code}handler{/code} | Zwraca ciąg HTML |
 | {code}menu{/code} | Ciąg = tekst menu; {code}false{/code} = nie trafia do menu, dostępna tylko bezpośrednio pod {code}/admin/<slug>{/code} |
+| {code}ability{/code} | Opcjonalne. Zdolność wymagana do przeglądania strony i wywoływania endpointów danych (np. {code}bookmarks.manage{/code}); jeśli pominięta, wymagany jest tylko {code}admin.access{/code}. Menu, {code}/api/admin/plugin/<slug>{/code} i kontrolery są blokowane na tej podstawie |
 | {code}group{/code} | Nazwa grupy paska bocznego; jeśli nie podana, strona jest wyświetlana płasko razem ze stronami rdzenia |
 | {code}order{/code} | Im mniejszy, tym bliżej początku; strony rdzenia używają 10–30 |
 ::end
 
-slug może zawierać tylko {code}a-z{/code}, {code}0-9{/code} i łączniki; jeśli jest błędny, w logu pojawi się wpis, a strona nie zostanie zarejestrowana.
+slug może zawierać tylko {code}a-z{/code}, {code}0-9{/code} i myślniki; literówka zostawi wpis w dzienniku, a strona nie zostanie zarejestrowana. Rejestrując własne trasy dla endpointów POST z formularzy, dodaj ten sam middleware zdolności — nie blokuj tylko endpointów strony.
 
 :: Zakładki
 
@@ -143,12 +146,12 @@ Każdy element dodawany do {code}admin.site_health.tests{/code}:
 
 ::code php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

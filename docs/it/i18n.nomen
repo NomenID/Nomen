@@ -51,8 +51,8 @@ Priorità dalla più alta alla più bassa:
 :: Aggiungere nuove voci
 
 ::code bash
-php docs-internal/i18n/extract.php          # 生成/补齐
-php docs-internal/i18n/extract.php --check  # 验收
+php docs-internal/i18n/extract.php
+php docs-internal/i18n/extract.php --check
 ::end
 
 Il lavoro è finito solo quando {code}--check{/code} è tutto verde. Segnala:

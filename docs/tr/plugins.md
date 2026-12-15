@@ -3,7 +3,7 @@
 Bir eklenti, `plugins/<slug>/` dizini artı bir `plugin.json` dosyasıdır. Eklenti kurmak çekirdek kodunu değiştirmez: dizin `plugins/` içine konur, adı da `config/plugins.php` dosyasındaki `enabled` alanına yazılır.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## Üç durum

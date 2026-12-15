@@ -55,7 +55,6 @@ Schrijf geen eigen SQL:
 use Nomen\Src\FamilyHelper;
 
 if (FamilyHelper::isGuardianOf($guardianId, $childId)) {
-    // 允许监护人看孩子的某些数据
 }
 ```
 

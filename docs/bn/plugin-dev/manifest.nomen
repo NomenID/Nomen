@@ -113,7 +113,7 @@
 
 ::* ঠিকানা হলো {code}/special/<slug>{/code}; এখানে slug-ই সেই কী।
 ::* {code}title{/code} ইংরেজি উৎস বাক্য হিসেবে লিখুন, রেন্ডার হলে {code}t(){/code} দিয়ে যায়।
-::* {code}access{/code} শুধু {code}public{/code} ও {code}admin{/code}। {code}admin{/code} মানে লগ ইন করা অ্যাডমিন লাগবে; না হলে 302 সাইন-ইন পৃষ্ঠায় বা 403।
+::* {code}access{/code} হতে পারে {code}public{/code}, {code}auth{/code}, {code}admin{/code}, অথবা {code}can:bookmarks.manage{/code} (একাধিক হলে {code}can:a|b{/code})। {code}admin{/code}-এর জন্য লগইন ও অ্যাডমিন হওয়া লাগে; {code}can:{/code}-এর জন্য লগইন ও সেই ক্ষমতা থাকা লাগে; নইলে লগইন পাতায় 302 বা 403।
 ::* {code}handler{/code} একটি HTML স্ট্রিং ফেরত দেয়; কোর তা বিশেষ পৃষ্ঠার শেলে বসায় ({code}templates/special.php{/code})।
 
 বিস্তারিত দেখুন {link:pages-and-routes.nomen|পৃষ্ঠা ও রাউট}।
@@ -134,6 +134,7 @@
 ::end
 
 ::* {code}menu{/code} স্ট্রিং হলে তা মেনু টেক্সট; {code}false{/code} হলে মেনুতে আসে না (শুধু {code}/admin/<slug>{/code}-এ সরাসরি পাওয়া যায়)।
+::* {code}ability{/code} হলো পাতা দেখা ও ডেটা API ডাকার ক্ষমতা; না লিখলে শুধু {code}admin.access{/code} লাগে। মেনু, পাতার API ও কন্ট্রোলার সবই তা দিয়ে আটকানো হয়।
 ::* {code}group{/code} হলো সাইডবার গ্রুপের নাম; না লিখলে পৃষ্ঠাটি কোর পৃষ্ঠাগুলোর পাশে ফ্ল্যাট থাকে।
 ::* {code}order{/code} যত ছোট, তত সামনে।
 
@@ -156,7 +157,7 @@
 মাউন্ট পয়েন্ট হলো {b}পাবলিক এন্ট্রি পয়েন্টের ঘোষণা{/b}, রাউট নয়। এর কাজ: অ্যাডমিন প্যানেলের «প্লাগইন মাউন্ট পয়েন্ট» পৃষ্ঠায় দেখা যায় প্লাগইন কোন ঠিকানা দখল করেছে, সাইটের মালিক পাথ বদলাতে পারেন; বদলানো হলে {code}config/plugins/<slug>.json{/code}-এ লেখা হয় এবং প্লাগইন {code}Plugins::config(){/code} দিয়ে আবার পড়ে।
 
 ::code php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ::end
 
 আসল রাউটগুলো অবশ্যই {code}boot{/code}-এ {code}Plugins::route(){/code} দিয়ে রেজিস্টার করতে হবে, পাথ {code}mountUrl(){/code} থেকে নেবেন — হার্ডকোড করবেন না।
@@ -234,7 +235,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* ক্ষমতার নামে ছোট হাতের অক্ষর, সংখ্যা ও ডট; প্লাগইন উপসর্গ ({code}bookmarks.{/code}) রাখার পরামর্শ দেওয়া হয়, যেন কোর বা অন্য প্লাগইনের সঙ্গে নাম বাধে না।
 ::* {code}label{/code} / {code}description{/code} ডিকশনারি কী, রেন্ডার হলে {code}t(){/code} দিয়ে যায়।
 ::* {code}defaults{/code} শুধু সেই ফাঁকা জায়গা পূরণ করে যেখানে কেউ কিছু বলেনি: অ্যাডমিনে লেখা নিয়ম ও {code}config/permissions.php{/code} — দুটোই এটিকে টপকে যায়। প্লাগইন আপগ্রেডে ডিফল্ট বদলালেও সাইটের মালিকের পরিবর্তন নীরবে ফেরত যায় না।
-::* যাচাই এখনও শুধু ক্ষমতা দেখে: রাউট মিডলওয়্যার {code}['can:bookmarks.manage']{/code} নেয়, বা কোডে {code}Gate::can('bookmarks.manage'){/code}।
+::* রায় এখনও শুধু ক্ষমতার ভিত্তিতে: রুট মিডলওয়্যারে {code}['can:bookmarks.manage']{/code}, বা কোডে {code}Gate::can('bookmarks.manage'){/code} লিখুন। যেকোনো ক্ষমতার জন্য {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} বা মিডলওয়্যার {code}can:a|b{/code} ব্যবহার করুন।
+::* মালিকানা রায় {code}boot{/code}-এ {code}Permissions::register('bookmarks.edit', [...], $checker){/code} দিয়ে, বা সরাসরি {code}Permissions::owns(){/code} দিয়ে হয়।
+::* {code}gate.groups{/code} ফিল্টার হুক বাহ্যিক উৎস অনুযায়ী ব্যবহারকারীর গ্রুপ যোগ বা বাদ দিতে পারে; {code}permissions.changed{/code} নিয়ম, ভূমিকা, কাস্টম গ্রুপ ও সদস্যপদ বদলানোর পর চালু হয়, ক্যাশ পরিষ্কার বা বাহ্যিক সিস্টেমের সাথে সিঙ্কের জন্য। দুটোই শুধু সার্ভার-সাইড প্লাগইন কোডে ব্যবহার করুন।
 
 :: settings
 
@@ -273,10 +276,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ::end
@@ -362,10 +363,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 কনফিগ / এনভায়রনমেন্ট ভেরিয়েবল পড়ার সময়, যেখানে 0 বৈধ মান (যেমন সুইচের উপরের সীমা), সেখানে {b}{code}?:{/code} ফলব্যাক দেবেন না{/b} — PHP-তে {code}"0"{/code} falsy, তাই ইউজারের সেট করা 0 নীরবে ডিফল্টে ফিরে যায়, কোনো ত্রুটিই দেখা যায় না। অ্যারের জন্য {code}??{/code} ব্যবহার করুন, এনভায়রনমেন্ট ভেরিয়েবলের জন্য স্পষ্ট খালি-হওয়া পরীক্ষা:
 
 ::code php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ::end

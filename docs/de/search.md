@@ -10,7 +10,7 @@ Suche ist ein mitgeliefertes Plugin (`plugins/search/`) und **standardmäßig ni
 ```
 
 ```json
-// config/plugins/search.json（不写也能用，全走默认值）
+// config/plugins/search.json (funktioniert auch ohne Datei, verwendet nur Standardwerte)
 {
     "base_path": "/search",
     "engine": "db",
@@ -35,8 +35,8 @@ Wenn eine externe Engine nicht erreichbar ist, **fällt automatisch auf `db` zur
 ## Index aufbauen
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex            # Neues ergänzen
+php bin/nomen plugins search:reindex --fresh    # leeren und komplett neu aufbauen
 ```
 
 `db` benötigt keinen Indexaufbau. `--fresh` hat ein Zeitfenster (erst leeren, dann befüllen); wie große Sites ohne Ausfallzeiten vorgehen, siehe [Such-Backends](integrate/search-backends.nomen).
@@ -44,7 +44,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量
 ## API
 
 ```
-GET /nomen-api?action=query&list=search&q=安装&page=1&limit=10
+GET /nomen-api?action=query&list=search&q=Installation&page=1&limit=10
 ```
 
 Gibt `total`, `engine` und `results` aus `query.search` zurück (`slug` / `title` / `summary` / `excerpt` / `url`).

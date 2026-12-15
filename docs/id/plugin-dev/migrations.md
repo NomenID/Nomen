@@ -23,8 +23,8 @@ File dijalankan sesuai **urutan abjad nama file**, jadi prefiks tanggal harus be
 Menjalankan:
 
 ```bash
-php bin/nomen plugins migrate            # 所有已启用的插件
-php bin/nomen plugins migrate example    # 只跑这一个
+php bin/nomen plugins migrate
+php bin/nomen plugins migrate example
 ```
 
 File yang sudah dijalankan dicatat di tabel `plugin_migrations` (kunci utama `plugin` + `filename`). **Jangan mengubah** file migrasi yang sudah dirilis — file itu tidak akan dijalankan lagi, dan mengubahnya tidak berpengaruh apa pun pada situs yang sudah menjalankannya; hanya membuat struktur tabel situs baru berbeda dari situs lama. Kalau mau mengubah, tambahkan yang baru.
@@ -85,7 +85,7 @@ final class Commands
         $stmt = $db->prepare('DELETE FROM bookmarks WHERE created_at < :cut');
         $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - 3 * 86400)]);
 
-        return $stmt->rowCount();       // 返回整数会打印「完成（N）」
+        return $stmt->rowCount();
     }
 }
 ```
@@ -99,7 +99,7 @@ Konvensi nilai kembali:
 | `null` | Tidak mencetak apa pun |
 
 ```bash
-php bin/nomen plugins list              # 插件 + 命令一起列出来
+php bin/nomen plugins list
 php bin/nomen plugins example:prune
 ```
 

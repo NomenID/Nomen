@@ -13,15 +13,12 @@ Para saber si hay una versión nueva, mira la fuente de lanzamientos: el sitio o
 Lo más seguro es dejar que el propio programa instale — conoce los archivos privados del sitio, hace su propia copia de seguridad y ejecuta sus propias migraciones:
 
 ```bash
-# 1. 备份（库 + 文件），备份别放 web root
 mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
 
-# 2. 装包：先预演，再执行
 php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
 php bin/nomen deploy /tmp/nomen-<版本>.zip
 
-# 3. 验版本
 curl -s https://<域名>/api/version
 ```
 
@@ -120,10 +117,8 @@ Sin `openssl`, OIDC solo envía OAuth normal (no envía id\_token); sin `gd`, la
 Al escribir migraciones, asume que «la versión de este sitio podría ser muy antigua»:
 
 ```sql
--- 好：可空列，老数据不用回填
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
 
--- 坏：非空列没有默认值，老数据直接违反约束
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
 ```
 

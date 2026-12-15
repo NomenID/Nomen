@@ -21,9 +21,8 @@ Il codice è pronto, il pacchetto è costruito — il passo in cui le cose vanno
 ### Preferito: lascia che sia il programma a installare (consigliato)
 
 ```bash
-# 传包到服务器任意位置，然后：
-php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run   # 先看：覆盖什么、跳过什么、删什么
-php bin/nomen deploy /tmp/nomen-<版本>.zip             # 确认后执行
+php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
+php bin/nomen deploy /tmp/nomen-<版本>.zip
 ```
 
 Passa dallo stesso `UpdatePackage` degli aggiornamenti automatici: le stesse regole su 'quali file non vanno toccati', lo stesso dry run, lo stesso backup e rollback. L'elenco 'saltati' stampato da `--dry-run` è esattamente la roba della stessa installazione (`config/`, `vendor/`, directory di upload…), non viene toccato un solo byte. Questa strada **non richiede di tenere a mente una lista di esclusioni**.
@@ -61,19 +60,15 @@ chown -R www:www .
 ## 4. Dopo la distribuzione
 
 ```bash
-# 迁移
 php bin/nomen upgrade
 php bin/nomen plugins migrate
 
-# 版本
 curl -s https://example.com/api/version
 
-# 页面
 for u in / /login /w/download /special/version; do
   printf '%-20s %s\n' "$u" "$(curl -s -o /dev/null -w '%{http_code}' https://example.com$u)"
 done
 
-# 错误日志
 tail -30 /www/wwwlogs/example.com.error.log
 ```
 
@@ -95,11 +90,9 @@ tail -30 /www/wwwlogs/example.com.error.log
 Pensaci prima di toccare qualsiasi cosa:
 
 ```bash
-# 文件回滚
 tar xzf /tmp/nomen-files-<日期>.tar.gz -C /www/wwwroot
 
-# 库回滚
-mysql <库> < /tmp/nomen-db-<日期>.sql.gz     # 或者 gunzip -c | mysql
+mysql <库> < /tmp/nomen-db-<日期>.sql.gz
 ```
 
 - **Le migrazioni potrebbero non essere ripristinabili** (aggiungere una colonna si sopporta, eliminarla no). Quindi le migrazioni distruttive vanno in una versione a parte — pubblica prima un giro 'solo aggiunte, nessuna eliminazione'.

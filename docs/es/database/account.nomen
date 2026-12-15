@@ -217,3 +217,18 @@ Reglas de anulación escritas en la página «Permisos» del panel de administra
 | `updated_at` | TIMESTAMP | No | CURRENT_TIMESTAMP | Hora de la última modificación |
 
 Índices: clave primaria `PRIMARY` (grp, ability)
+
+### permission_groups
+
+Grupos de permisos personalizados creados en la página «Permisos» del panel de administración; los grupos integrados siguen definidos en `config/permissions.php`.
+
+> La pertenencia está en `user_groups` y las reglas de capacidad en `group_rules`; solo se pueden eliminar grupos vacíos.
+
+| Columna | Tipo | Anulable | Predeterminado | Descripción |
+|---|---|---|---|---|
+| `name` | VARCHAR(64) | No | — | Nombre del grupo, único; letras minúsculas, dígitos y guiones |
+| `label` | VARCHAR(191) | No | — | Nombre del grupo que se muestra en el panel de administración |
+| `created_by` | INT | No | 0 | id de la cuenta creadora |
+| `created_at` | TIMESTAMP | No | CURRENT_TIMESTAMP | Hora de creación |
+
+Índices: clave primaria `PRIMARY` (name)

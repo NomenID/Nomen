@@ -39,8 +39,8 @@
 ## الأوامر
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 عندما يكون المحرك `db` لا يفعل هذا الأمر شيئاً (قاعدة البيانات لا تحتاج إلى فهرس).

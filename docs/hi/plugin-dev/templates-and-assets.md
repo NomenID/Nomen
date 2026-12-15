@@ -18,9 +18,9 @@ plugins/example/
 रेंडरिंग:
 
 ```php
-Response::view('@example/list', ['rows' => $rows], 'default');   // 套站点默认布局
-Response::view('@example/list', ['rows' => $rows], '@example/wide'); // 套插件自己的布局
-$html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片段，不要布局
+Response::view('@example/list', ['rows' => $rows], 'default');
+Response::view('@example/list', ['rows' => $rows], '@example/wide');
+$html = Response::viewPartial('@example/status', ['rows' => 3]);
 ```
 
 `@` के बाद प्लगइन का slug आता है। टेम्पलेट में उपलब्ध वेरिएबल दूसरे पैरामीटर एरे की कुंजियाँ हैं (वह `extract()` से गुज़रता है), इसलिए:
@@ -57,8 +57,8 @@ $html = Response::viewPartial('@example/status', ['rows' => 3]);   // 只要片�
 साइट में पहले से मौजूद स्निपेट के लिए कोर द्वारा दिया गया संस्करण इस्तेमाल करें, प्लगइन में अपनी कॉपी न बनाएँ:
 
 ```php
-require \Nomen\Src\Skins::template('_lang_picker');          // 语言选择器
-echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]); // 移动端抽屉
+require \Nomen\Src\Skins::template('_lang_picker');
+echo \Nomen\Src\Response::viewPartial('_mobile_menu', [...]);
 ```
 
 `Skins::template()` एक पथ लौटाता है; उसे `require` कीजिए, और वेरिएबल वर्तमान स्कोप से मिलते हैं। स्किन इन स्निपेट्स को भी ओवरराइड कर सकता है।
@@ -143,7 +143,7 @@ public static function boot(): void
 // assets/example-qr.js
 window.NomenQr = {
     render: function (uri) {
-        return { size: 200, path: '...' };   // 核心拿这两个字段画 <svg>
+        return { size: 200, path: '...' };
     }
 };
 ```
@@ -152,9 +152,7 @@ window.NomenQr = {
 
 ```js
 if (window.NomenQr && typeof window.NomenQr.render === 'function') {
-    // 用插件给的能力
 } else {
-    // 降级：显示文字让用户手动输
 }
 ```
 

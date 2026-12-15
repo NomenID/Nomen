@@ -3,7 +3,7 @@
 Ένα πρόσθετο είναι ένας κατάλογος `plugins/<slug>/` συν ένα `plugin.json`. Η εγκατάσταση ενός πρόσθετου δεν αλλάζει τον κώδικα του πυρήνα: ο κατάλογος μπαίνει στο `plugins/`, και το όνομα γράφεται στο `enabled` του `config/plugins.php`.
 
 ```bash
-php bin/nomen plugins list          # 看装了哪些、加载成功没
+php bin/nomen plugins list
 ```
 
 ## Τρεις καταστάσεις

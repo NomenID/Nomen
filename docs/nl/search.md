@@ -35,8 +35,8 @@ Als de externe motor niet bereikbaar is, **valt automatisch terug op `db`**; er 
 ## Index opbouwen
 
 ```bash
-php bin/nomen plugins search:reindex            # 补新增
-php bin/nomen plugins search:reindex --fresh    # 清空后全量
+php bin/nomen plugins search:reindex
+php bin/nomen plugins search:reindex --fresh
 ```
 
 `db` hoeft geen index op te bouwen. `--fresh` heeft een venster (eerst legen, dan vullen); hoe grote sites nul onderbreking bereiken, zie [Zoek-backends](integrate/search-backends.nomen).

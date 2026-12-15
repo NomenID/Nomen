@@ -3,7 +3,7 @@
 Mettere una directory di plugin in `plugins/` significa solo «installato». Quando viene eseguita la logica di installazione e quando viene ripulita la configurazione lo decidono i quattro comandi seguenti:
 
 ```bash
-php bin/nomen plugins enable <slug>          # 第一次装也是这条
+php bin/nomen plugins enable <slug>
 php bin/nomen plugins disable <slug>
 php bin/nomen plugins uninstall <slug> [--purge]
 php bin/nomen plugins upgrade [<slug>]

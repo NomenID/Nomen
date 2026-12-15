@@ -57,7 +57,6 @@ Pages में निर्माण, संपादन, हटाना, आ�
 $key = 'bookmarks:v' . Cache::generation('bookmarks') . ':' . $id;
 $items = Cache::remember($key, 600, static fn(): array => Store::items($id));
 
-// 数据改动后
 Cache::bump('bookmarks');
 ```
 
@@ -74,10 +73,8 @@ Cache::bump('bookmarks');
 कमांड लाइन से समान कार्य:
 
 ```bash
-# 文件缓存
 rm -rf data/cache/*
 
-# Redis：只清本站前缀（库编号在 .env 的 REDIS_DB）
 redis-cli -n <REDIS_DB> --scan --pattern 'nomen:cache:<站点哈希>:*' | xargs -r redis-cli -n <REDIS_DB> unlink
 ```
 

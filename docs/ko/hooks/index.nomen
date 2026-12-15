@@ -6,12 +6,16 @@
 | 후크 | 유형 | 트리거 지점 |
 |---|---|---|
 | [auth.human_check](auth.md) | filter | 1곳 |
+| [auth.login.accounts](auth.md) | filter | 1곳 |
+| [auth.login.addresses](auth.md) | filter | 1곳 |
+| [auth.login.candidates](auth.md) | filter | 1곳 |
 | [auth.login.failed](auth.md) | run | 1곳 |
 | [auth.login.pre](auth.md) | filter | 1곳 |
 | [auth.notice](auth.md) | filter | 2곳 |
 | [auth.page](auth.md) | run | 3곳 |
 | [auth.register.pre](auth.md) | filter | 1곳 |
 | [user.avatar.changed](auth.md) | run | 1곳 |
+| [user.delete.pre](auth.md) | filter | 2곳 |
 | [user.deleted](auth.md) | run | 2곳 |
 | [user.email.changed](auth.md) | run | 1곳 |
 | [user.login.succeeded](auth.md) | run | 1곳 |
@@ -74,6 +78,7 @@
 | [api.request](content.md) | filter | 1곳 |
 | [api.response](content.md) | filter | 1곳 |
 | [api.siteinfo](content.md) | filter | 1곳 |
+| [app.shell.props](content.md) | filter | 1곳 |
 | [asset.base_url](content.md) | filter | 1곳 |
 | [asset.deleted](content.md) | run | 1곳 |
 | [asset.kinds](content.md) | filter | 1곳 |
@@ -94,7 +99,10 @@
 | [bot.resources](content.md) | filter | 1곳 |
 | [bot.scopes](content.md) | filter | 1곳 |
 | [bot.verify](content.md) | filter | 1곳 |
+| [brand.data](content.md) | filter | 1곳 |
+| [error.page](content.md) | filter | 1곳 |
 | [gate.check](content.md) | filter | 1곳 |
+| [gate.groups](content.md) | filter | 1곳 |
 | [http.headers](content.md) | filter | 1곳 |
 | [login.methods](content.md) | filter | 1곳 |
 | [nomencode.cache.key](content.md) | filter | 1곳 |
@@ -115,6 +123,7 @@
 | [pages.content.before_save](content.md) | filter | 확장 측 |
 | [pages.content.deleted](content.md) | run | 확장 측 |
 | [pages.content.saved](content.md) | run | 확장 측 |
+| [permissions.changed](content.md) | run | 8곳 |
 | [plugin.disabled](content.md) | run | 1곳 |
 | [plugin.enabled](content.md) | run | 1곳 |
 | [plugin.installed](content.md) | run | 1곳 |
@@ -124,20 +133,29 @@
 | [recovery.review.pre](content.md) | filter | 1곳 |
 | [recovery.submit.pre](content.md) | filter | 1곳 |
 | [response.html](content.md) | filter | 1곳 |
+| [response.json](content.md) | filter | 1곳 |
 | [response.minify](content.md) | filter | 1곳 |
+| [response.redirect](content.md) | filter | 1곳 |
 | [robots.txt](content.md) | filter | 1곳 |
 | [schedule.budget](content.md) | filter | 1곳 |
+| [email.recipients](notify.md) | filter | 1곳 |
 | [schedule.enqueued](content.md) | run | 1곳 |
 | [schedule.handlers](content.md) | filter | 1곳 |
+| [email.template.data](notify.md) | filter | 1곳 |
 | [schedule.run.after](content.md) | run | 1곳 |
+| [notification.recipient](notify.md) | filter | 1곳 |
 | [schedule.run.before](content.md) | run | 1곳 |
 | [schedule.task.after](content.md) | run | 2곳 |
 | [schedule.task.before](content.md) | run | 2곳 |
 | [schedule.tasks](content.md) | filter | 1곳 |
+| [site.settings.get](content.md) | filter | 1곳 |
 | [sitemap.xml](content.md) | filter | 1곳 |
 | [sudo.commands](content.md) | filter | 1곳 |
 | [update.completed](content.md) | run | 1곳 |
 | [update.preflight](content.md) | filter | 1곳 |
+| [upload.allowed_mimes](content.md) | filter | 3곳 |
+| [upload.max_bytes](content.md) | filter | 3곳 |
+| [view.data](content.md) | filter | 1곳 |
 | [email.sending](notify.md) | filter | 1곳 |
 | [email.sent](notify.md) | run | 1곳 |
 | [notification.created](notify.md) | run | 1곳 |

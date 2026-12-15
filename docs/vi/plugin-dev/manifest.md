@@ -110,7 +110,7 @@ Không phù hợp để: truy vấn cơ sở dữ liệu, gửi email, ghi log. 
 
 - Địa chỉ là `/special/<slug>`; slug chính là khóa ở đây.
 - `title` được viết dưới dạng câu gốc tiếng Anh và đi qua `t()` khi render.
-- `access` chỉ có `public` và `admin`. `admin` yêu cầu quản trị viên đã đăng nhập; nếu không sẽ 302 đến trang đăng nhập hoặc 403.
+- `access` có thể là `public`, `auth`, `admin` hoặc `can:bookmarks.manage` (nếu chỉ cần một trong số đó thì ghi `can:a|b`). `admin` yêu cầu đã đăng nhập và là quản trị viên; `can:` yêu cầu đã đăng nhập và có khả năng đó; nếu không thì 302 đến trang đăng nhập hoặc 403.
 - `handler` trả về chuỗi HTML; lõi đặt nó vào khung của trang đặc biệt (`templates/special.php`).
 
 Chi tiết trong [Trang và tuyến](pages-and-routes.nomen).
@@ -131,6 +131,7 @@ Chi tiết trong [Trang và tuyến](pages-and-routes.nomen).
 ```
 
 - `menu` nếu là chuỗi thì là chữ trong menu; nếu là `false` thì trang không vào menu (chỉ truy cập trực tiếp tại `/admin/<slug>`).
+- `ability` là khả năng cần để xem trang và gọi API dữ liệu; nếu không ghi thì chỉ yêu cầu `admin.access`. Menu, API của trang và bộ điều khiển đều bị chặn theo nó.
 - `group` là tên nhóm ở thanh bên; không viết thì trang nằm phẳng cạnh các trang của lõi.
 - `order` càng nhỏ càng xuất hiện trước.
 
@@ -153,7 +154,7 @@ Chi tiết trong [Trang quản trị](admin-pages.nomen).
 Điểm gắn là **sự khai báo một điểm vào công khai**, không phải route. Vai trò của nó: trang «Điểm gắn plugin» trong bảng quản trị liệt kê plugin chiếm địa chỉ nào và chủ sở hữu trang web có thể đổi đường dẫn; sau khi đổi sẽ được ghi lại vào `config/plugins/<slug>.json` và plugin đọc lại bằng `Plugins::config()`.
 
 ```php
-$base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 null
+$base = \Nomen\Src\Plugins::mountUrl('example');
 ```
 
 Route thực tế vẫn phải đăng ký trong `boot` bằng `Plugins::route()`, lấy đường dẫn từ `mountUrl()` — đừng viết cứng.
@@ -231,7 +232,9 @@ Plugin có thể đăng ký cú pháp NomenCode riêng mà không đụng đến
 - Tên năng lực dùng chữ thường, số và dấu chấm; nên có tiền tố plugin (`bookmarks.`) để không trùng với lõi hoặc plugin khác.
 - `label` / `description` là khóa từ điển, đi qua `t()` khi render.
 - `defaults` chỉ lấp khoảng trống chưa ai quy định: quy tắc viết trong bảng quản trị và `config/permissions.php` đều đè được nó. Bản nâng cấp plugin đổi giá trị mặc định sẽ không âm thầm hoàn nguyên lựa chọn của chủ sở hữu.
-- Việc kiểm tra vẫn chỉ nhìn năng lực: middleware route nhận `['can:bookmarks.manage']`, hoặc trong mã `Gate::can('bookmarks.manage')`.
+- Việc xét vẫn chỉ dựa vào khả năng: middleware tuyến ghi `['can:bookmarks.manage']`, hoặc trong mã `Gate::can('bookmarks.manage')`. Với bất kỳ khả năng nào, dùng `Gate::canAny()` / `Gate::userCanAny()` hoặc middleware `can:a|b`.
+- Việc xét quyền sở hữu được đăng ký trong `boot` bằng `Permissions::register('bookmarks.edit', [...], $checker)`, hoặc dùng thẳng `Permissions::owns()`.
+- Hook lọc `gate.groups` có thể thêm hoặc bỏ nhóm cho người dùng theo nguồn bên ngoài; `permissions.changed` được kích hoạt sau khi quy tắc, vai trò, nhóm tùy chỉnh và tư cách thành viên thay đổi, dùng để xóa bộ nhớ đệm hoặc đồng bộ hệ thống bên ngoài. Cả hai chỉ dùng trong mã plugin phía máy chủ.
 
 ## settings
 
@@ -268,10 +271,8 @@ use Nomen\Src\PluginSettings;
 
 $endpoint = PluginSettings::get('bookmarks', 'endpoint');
 
-// 后台表单：schema + 当前值一起拿，自己渲染
 $data = PluginSettings::export('bookmarks');
 
-// 提交：只收声明过的键，类型不对整批不写
 $result = PluginSettings::save('bookmarks', $_POST);
 // ['ok' => true, 'saved' => ['endpoint'], 'errors' => []]
 ```
@@ -355,10 +356,8 @@ php bin/nomen plugins settings bookmarks retries=5 mode=fast
 Khi đọc cấu hình / biến môi trường, với khóa mà 0 là giá trị hợp lệ (như giới hạn trên của một công tắc) **đừng dùng `?:` làm fallback** — trong PHP, `"0"` là falsy, nên 0 do người dùng đặt sẽ âm thầm quay về giá trị mặc định mà không thấy lỗi nào. Dùng `??` cho mảng, và kiểm tra rỗng tường minh cho biến môi trường:
 
 ```php
-// 错：设 0 会被吞掉，永远拿到 64
 $max = (int)(\Nomen\Src\Env::get('EXAMPLE_MAX') ?: ($config['max'] ?? 64));
 
-// 对：0 就是 0
 $env = \Nomen\Src\Env::get('EXAMPLE_MAX');
 $max = ($env !== false && $env !== '') ? (int)$env : (int)($config['max'] ?? 64);
 ```

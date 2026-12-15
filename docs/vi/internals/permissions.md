@@ -9,7 +9,7 @@ Từ mỗi hệ thống tham chiếu, lấy một điểm: xác định khả n�
 | Lớp | Tồn tại ở đâu | Ai thay đổi |
 | --- | --- | --- |
 | Khả năng ability | được đăng ký trong mã, ví dụ `users.manage` | lõi và trình cắm |
-| Nhóm group | được khai báo trong `config/permissions.php`; quy tắc của trang quản trị ghi đè bảng `group_rules` | quản trị viên trang |
+| Nhóm group | Nhóm tích hợp được khai báo trong `config/permissions.php`, nhóm tạo ở trang quản trị lưu trong `permission_groups`; phần ghi đè quy tắc ghi vào bảng `group_rules` | Chủ trang |
 | Nhóm của người dùng | bảng `user_groups` | trang chi tiết người dùng trong trang quản trị / CLI |
 
 Một người dùng có thể ở nhiều nhóm cùng lúc; các khả năng được hợp nhất. Các nhóm mặc định nằm trong `config/permissions.php`:
@@ -23,10 +23,11 @@ Một người dùng có thể ở nhiều nhóm cùng lúc; các khả năng đ
 ## Xác định
 
 ```php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // chỉ cần một khả năng là đủ
 ```
 
 Các quy tắc, theo thứ tự:
@@ -38,17 +39,31 @@ Các quy tắc, theo thứ tự:
 
 Kết quả xác định được lưu cache theo yêu cầu, không vào phiên làm việc: **thay đổi nhóm hoặc quy tắc có hiệu lực ngay trong phiên hiện tại**, không cần đăng nhập lại.
 
+## Xem và quyền riêng tư
+
+Xem cũng tính là quyền; đọc và ghi được tách riêng:
+
+| Khả năng | Xem được gì / làm được gì |
+| --- | --- |
+| `users.view` | Danh sách người dùng và thông tin cơ bản |
+| `users.view.private` | Email, ngày sinh, quốc gia/khu vực, giới tính, IP đăng nhập / hoạt động, cùng phương thức đăng nhập, ứng dụng được cấp quyền, hồ sơ khôi phục và quan hệ gia đình |
+| `users.manage` | Tạo tài khoản, bật/tắt, đặt lại mật khẩu, công tắc gửi thư, chính sách xác thực hai bước |
+| `users.groups` | Thay đổi nhóm của người dùng và tư cách administrator |
+| `permissions.manage` | Xem và sửa lưới quyền, nhóm tùy chỉnh |
+
+Danh sách và chi tiết người dùng cần một trong `users.view`, `users.manage` hoặc `users.groups`; khi không có `users.view.private`, máy chủ loại bỏ thẳng các trường riêng tư và tìm kiếm bằng email cũng không dùng được. Nhật ký vẫn yêu cầu riêng `logs.view`; nhật ký, người dùng trực tuyến, tình trạng trang, Redis và thẻ thống kê ở trang tổng quan cũng hiển thị theo khả năng tương ứng.
+
 ## Middleware route
 
 ```php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ```
 
-Route không có middleware là công khai, truy cập được khi ẩn danh. Viết sai tên middleware sẽ báo lỗi 500, không bao giờ được phép mặc định.
+Các tuyến không có middleware là công khai, có thể truy cập ẩn danh. Viết sai tên middleware sẽ gây lỗi 500, không mặc định cho qua. `can:pages.view|pages.manage` nghĩa là chỉ cần một trong các khả năng là đủ.
 
-Các endpoint của riêng trang quản trị được tách theo khả năng: trang người dùng cần `users.manage`, trang nhật ký cần `logs.view`, trang cài đặt cần `settings.manage`… lớp vỏ `/admin` chỉ cần `admin.access`. Nhóm `administrator` là `*`, nên quản trị viên vẫn thấy những gì như trước.
+Các API riêng của trang quản trị đã được tách theo khả năng: danh sách và chi tiết người dùng cần `users.view`, `users.manage` hoặc `users.groups`; trang nhật ký cần `logs.view`; trang cài đặt cần `settings.manage`; trang quyền cần `permissions.manage`… Khung `/admin` chỉ cần `admin.access`. Nhóm `administrator` là `*`, nên quản trị viên thấy như trước đây.
 
 ## API của trang
 
@@ -80,11 +95,10 @@ Trình cắm đăng ký khả năng của mình (được gọi trong `boot()`):
 
 ```php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -102,7 +116,7 @@ Khi tham số thứ hai điền tên khả năng quản lý, người sở hữu
 Rồi:
 
 ```php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ```
 
 Cột này tự động xuất hiện trong trang «Quyền» của trang quản trị; quản trị viên trang cấp cho nhóm nào thì nhóm đó dùng được — **trình cắm không cần sửa lõi, cũng không cần thêm công tắc trong trang quản trị**.
@@ -117,7 +131,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -130,11 +143,31 @@ public static function destroy(string $slug): void
 
 **Cách vượt quyền phổ biến nhất** là lấy id rồi xóa mà không kiểm tra quyền sở hữu. Điểm mấu chốt của đoạn mã trên là dòng `$row['user_id'] !== $userId`.
 
+Điểm vào để plugin kết nối với hệ thống quyền:
+
+- Trang quản trị ghi `ability` (trong manifest `adminPages.<slug>.ability` hoặc `Admin::page()['ability']`); menu, tuyến API và bộ điều khiển đều bị chặn theo nó.
+- `access` của trang đặc biệt có thể ghi `can:bookmarks.manage` (hoặc `can:a|b`), không cần tự viết phần kiểm tra đăng nhập và quản trị viên.
+- Trong mã dùng `Gate::canAny()` / `Gate::userCanAny()` để xét «bất kỳ khả năng nào», dùng `Permissions::canManageTarget()` / `canGrantGroup()` để xét ranh giới thao tác.
+- Hook lọc `gate.groups` thêm hoặc bỏ nhóm cho người dùng trước khi xét (ánh xạ SSO, thư mục bên ngoài); `permissions.changed` được kích hoạt sau khi quy tắc, vai trò, nhóm tùy chỉnh và tư cách thành viên thay đổi, dùng để xóa bộ nhớ đệm hoặc đồng bộ hệ thống bên ngoài.
+- Nhóm và quy tắc tùy chỉnh có thể dùng API của trang quản trị hoặc gọi `Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()` (truyền id người thao tác hiện tại; kiểm tra giống như trang quản trị).
+
 ## Vai trò đặt trước
 
 Quản trị viên trang không cần đánh dấu khả năng từng ô. Phần `roles` trong `config/permissions.php` đặt tên cho các tổ hợp thường dùng (ví dụ `moderator` = quản lý người dùng + duyệt khôi phục + xem nhật ký); trong trang «Quyền» của trang quản trị, chọn nhóm + vai trò rồi áp dụng một cú nhấp.
 
 Áp dụng nghĩa là ghi các khả năng của vai trò từng cái một thành quy tắc allow của nhóm đó, **chỉ thêm, không bao giờ xóa** — sau đó vẫn sửa được từng mục riêng. Nó trải qua cùng một kiểm tra với bảng: nhóm ngầm định và nhóm superadmin không áp dụng, khả năng được bảo vệ vẫn cần sudo để cấp. Thay đổi định nghĩa vai trò chỉ ảnh hưởng lần áp dụng sau, không sửa lại các nhóm đã áp dụng.
+
+## Nhóm tùy chỉnh
+
+Trang «Quyền» trong trang quản trị cho phép tạo, đổi tên, xóa nhóm tùy chỉnh (lưu trong `permission_groups`); nhóm tích hợp vẫn được khai báo trong cấu hình. Chỉ nhóm rỗng mới xóa được; nhóm tích hợp và `superadmin` không thể xóa; quy tắc vẫn ghi vào `group_rules` như thường.
+
+## Ranh giới ủy quyền
+
+Quản trị viên không mặc nhiên là người quản lý quyền; mỗi thao tác đều phải thỏa mãn đồng thời khả năng và phạm vi:
+
+- Sửa lưới quyền cần `permissions.manage`. Chỉ được cấp những khả năng mình đã có (ký tự đại diện được mở rộng thành các khả năng đã đăng ký hiện tại và kiểm tra từng cái), và không được sửa quy tắc của khả năng vượt quá nhóm của mình; khả năng được bảo vệ vẫn chỉ chấp nhận `sudo.access`.
+- Đổi nhóm cần `users.groups`. Chỉ được thêm nhóm mình bao phủ được, không được sửa tài khoản có khả năng cao hơn mình (trừ siêu quản trị viên), không được sửa nhóm của chính mình; root cuối cùng không thể bị gỡ.
+- Tài khoản đích khi chỉnh sửa (đặt lại mật khẩu, chính sách xác thực hai bước, vô hiệu hóa, v.v.) không được có quyền cao hơn người thao tác; xóa quản trị viên vẫn cần `users.delete.any`.
 
 ## Người dùng thấy gì
 
@@ -143,12 +176,12 @@ Trong «Cài đặt → Tôi có thể làm gì», người dùng thấy danh s�
 ## Dòng lệnh
 
 ```bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ```
 
 Bảng trong trang quản trị cho phép đặt nhóm `administrator` thành «không được phép gì» — đó là quyền tự do của quản trị viên trang. Nếu thực sự tự khóa mình bên ngoài, hãy dùng lệnh cuối cùng để cứu.
@@ -176,5 +209,7 @@ Cho thứ mà trình cắm muốn «chỉ phụ huynh xem được», hãy dùng
 - [ ] Mọi POST đều gọi `Csrf::verify()`
 - [ ] Mỗi lần lấy dữ liệu theo id đều kiểm tra quyền sở hữu
 - [ ] Endpoint quản trị dùng middleware (`can:xxx` / `admin`), không viết tay `if (!isAdmin()) return 404;` trong hàm
+- [ ] API xem trường riêng tư yêu cầu riêng `users.view.private`, không phải «vào được trang quản trị là xem được»
+- [ ] Thao tác cấp quyền kiểm tra người thao tác có khả năng này không và tài khoản đích có cao hơn không, không chỉ nhìn menu hay tên vai trò
 - [ ] Tính năng mới của trình cắm đăng ký khả năng, thay vì để quản trị viên trang tự cấu hình
 - [ ] Truy cập trái phép vào tài nguyên riêng tư trả về 404, không phải 403

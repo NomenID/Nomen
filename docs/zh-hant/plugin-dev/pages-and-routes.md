@@ -42,7 +42,7 @@ final class Status
 ```
 
 - 處理函式回傳 **HTML 字串**，核心把它放進 `templates/special.php` 那個外殼裡（標題、麵包屑由外殼負責）。
-- `access` 是 `public`、`auth` 或 `admin`。`auth` 未登入會 302 到登入頁並帶回跳地址；`admin` 還會擋掉非管理員。
+- `access` 是 `public`、`auth`、`admin`，或者 `can:bookmarks.manage`（多項寫 `can:a|b`）。`auth` 未登錄會 302 到登錄頁並帶回跳地址；`admin` 還會擋掉非管理員；`can:` 要求已登錄且持有對應能力。
 - `styles` 是額外樣式表的地址列表，會出現在頁面 head 裡；樣式檔案自己用路由或掛載點發出去。
 - `title` 寫成英文原句，渲染時會過 `t()`。
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void      // 對應 {slug}
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void     // 對應 {path:.*}
     {
         // ...
     }
@@ -115,21 +115,22 @@ final class Controller
 寫法兩種：
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 類會被實例化
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 靜態方法也行
 ```
 
 ### 中介軟體
 
-第三個參數是中介軟體陣列，現有兩個：
+第三個參數是中間件數組：
 
 | 名稱 | 效果 |
 | --- | --- |
 | `auth` | 未登入 302 到 `/login`，帶回跳地址 |
 | `admin` | 在 `auth` 之上再要求管理員，否則 403 |
+| `can:<能力>` | 要求當前用戶持有該能力，否則 403；多項寫 `can:a\|b`，任一通過即可 |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 POST 的處理函式裡要自己驗證 CSRF（`Csrf::verify()`），路由層不做這件事。
@@ -209,10 +210,10 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
+        // ... 寫庫
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }
 ```
 
-`Response::view('@<slug>/<模板>', $数据, 'default')` 用網站預設佈局；想讓外掛自帶佈局就寫 `'@<slug>/<布局名>'`，皮膚仍然能覆寫。
+`Response::view('@<slug>/<模板>', $數據, 'default')` 用網站預設佈局；想讓外掛自帶佈局就寫 `'@<slug>/<佈局名>'`，皮膚仍然能覆寫。

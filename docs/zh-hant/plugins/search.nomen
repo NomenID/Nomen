@@ -32,8 +32,8 @@
 ::table
 | 位址 | 用途 |
 | --- | --- |
-| {code}GET /search?q=<词>&page=<页>{/code} | 搜尋頁 |
-| {code}GET /nomen-api?action=query&list=search&srsearch=<词>{/code} | API 形式 |
+| {code}GET /search?q=<詞>&page=<頁>{/code} | 搜尋頁 |
+| {code}GET /nomen-api?action=query&list=search&srsearch=<詞>{/code} | API 形式 |
 ::end
 
 掛載點預設 {code}/search{/code}，後台「接入點」能改。
@@ -41,8 +41,8 @@
 :: 指令
 
 ::code bash
-php bin/nomen plugins search:reindex            # 补新增的页面
-php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
+php bin/nomen plugins search:reindex            # 補新增的頁面
+php bin/nomen plugins search:reindex --fresh    # 清空後全量重建
 ::end
 
 引擎是 {code}db{/code} 時這條指令什麼都不做（資料庫不需要建索引）。
@@ -52,7 +52,7 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
 ::table
 | 引擎 | 行為 |
 | --- | --- |
-| {code}db{/code} | {code}LIKE '%词%'{/code} 查 {code}pages{/code} 的標題和內文，帶索引和分頁 |
+| {code}db{/code} | {code}LIKE '%詞%'{/code} 查 {code}pages{/code} 的標題和內文，帶索引和分頁 |
 | {code}meilisearch{/code} | 把文件推進索引，依 Meilisearch 的相關性排序 |
 | {code}opensearch{/code} / {code}elasticsearch{/code} | 同上，走各自的 HTTP API |
 ::end
@@ -78,6 +78,6 @@ php bin/nomen plugins search:reindex --fresh    # 清空后全量重建
 
 ::* [ ] {code}enabled{/code} 裡有加
 ::* [ ] Pages 外掛也在啟用狀態
-::* [ ] {code}/search?q=测试{/code} 有結果
+::* [ ] {code}/search?q=測試{/code} 有結果
 ::* [ ] 外部引擎跑過 {code}search:reindex{/code} 且條數對得上
 ::* [ ] 導覽裡有入口（如果希望有）

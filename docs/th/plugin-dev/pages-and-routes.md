@@ -42,7 +42,7 @@ final class Status
 ```
 
 - ฟังก์ชันจัดการคืนค่า **สตริง HTML** ระบบหลักจะวางมันไว้ในเปลือก `templates/special.php` (เปลือกเป็นผู้ดูแลหัวข้อและ breadcrumbs)
-- `access` คือ `public`, `auth` หรือ `admin` เมื่อเป็น `auth` ผู้เข้าชมที่ยังไม่ได้เข้าสู่ระบบจะได้รับ 302 ไปยังหน้าเข้าสู่ระบบพร้อมลิงก์กลับ; `admin` จะบล็อกผู้ที่ไม่ใช่ผู้ดูแลระบบเพิ่มเติมด้วย
+- `access` เป็น `public` `auth` `admin` หรือ `can:bookmarks.manage` (หลายรายการให้เขียน `can:a|b`) `auth` หากยังไม่ล็อกอินจะ 302 ไปหน้าเข้าสู่ระบบพร้อมที่อยู่กลับ `admin` ยังกั้นผู้ที่ไม่ใช่ผู้ดูแลระบบ `can:` ต้องล็อกอินแล้วและมีความสามารถที่ตรงกัน
 - `styles` คือรายการ URL ของสไตล์ชีตเพิ่มเติมที่จะปรากฏใน head ของหน้า; เซิร์ฟไฟล์สไตล์ชีตด้วยตัวเองผ่านเส้นทางหรือจุดเมานต์
 - `title` ให้เขียนเป็นประโยคต้นฉบับภาษาอังกฤษ เมื่อเรนเดอร์จะผ่าน `t()`
 
@@ -98,12 +98,12 @@ public static function boot(): void
 ```php
 final class Controller
 {
-    public function show(string $slug): void      // 对应 {slug}
+    public function show(string $slug): void
     {
         // ...
     }
 
-    public function asset(string $path): void     // 对应 {path:.*}
+    public function asset(string $path): void
     {
         // ...
     }
@@ -115,21 +115,22 @@ final class Controller
 มีสองรูปแบบ:
 
 ```php
-Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);   // 类会被实例化
-Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静态方法也行
+Plugins::route('GET', $base . '/{slug}', [Controller::class, 'show']);
+Plugins::route('GET', $base . '/health', [Health::class, 'render']);
 ```
 
 ### มิดเดิลแวร์
 
-อาร์กิวเมนต์ที่สามคืออาร์เรย์ของมิดเดิลแวร์ มีอยู่สองตัว:
+พารามิเตอร์ที่สามคืออาร์เรย์มิดเดิลแวร์:
 
 | ชื่อ | ผล |
 | --- | --- |
 | `auth` | ผู้เข้าชมที่ยังไม่ได้เข้าสู่ระบบได้รับ 302 ไปยัง `/login` พร้อมลิงก์กลับ |
 | `admin` | นอกเหนือจาก `auth` ยังต้องเป็นผู้ดูแลระบบด้วย มิฉะนั้น 403 |
+| `can:<ความสามารถ>` | ต้องให้ผู้ใช้ปัจจุบันมีความสามารถนั้น มิฉะนั้น 403; หลายรายการให้เขียน `can:a\|b` ผ่านได้หากมีความสามารถใดก็ได้ |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 ฟังก์ชันจัดการ POST ต้องตรวจสอบ CSRF ด้วยตัวเอง (`Csrf::verify()`) ชั้นเส้นทางไม่ทำสิ่งนี้
@@ -209,7 +210,6 @@ final class Board
     public function reply(string $slug): void
     {
         Csrf::verify();
-        // ... 写库
         Response::redirect(self::basePath() . '/' . rawurlencode($slug));
     }
 }

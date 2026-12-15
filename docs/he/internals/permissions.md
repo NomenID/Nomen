@@ -9,7 +9,7 @@
 | שכבה | היכן היא קיימת | מי משנה אותה |
 | --- | --- | --- |
 | יכולת ability | נרשמת בקוד, למשל `users.manage` | הליבה והתוספים |
-| קבוצה group | מוצהרת ב-`config/permissions.php`; כללי לוח הניהול דורסים את טבלת `group_rules` | מנהל האתר |
+| קבוצה group | הקבוצות המובנות מוצהרות ב-`config/permissions.php` והקבוצות שנוצרות בפאנל הניהול נשמרות ב-`permission_groups`; עקיפות כללים נכתבות בטבלת `group_rules` | בעל האתר |
 | קבוצות המשתמש | טבלת `user_groups` | דף פרטי המשתמש בלוח הניהול / CLI |
 
 משתמש יכול להיות בכמה קבוצות בו-זמנית; היכולות מתאחדות. הקבוצות המוגדרות מראש נמצאות ב-`config/permissions.php`:
@@ -23,10 +23,11 @@
 ## בדיקה
 
 ```php
-Gate::can('users.manage');                  // 当前会话
-Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
-Gate::allows('logs.view');                  // 模板友好别名
-Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::can('users.manage');
+Gate::can('pages.edit', $page);
+Gate::allows('logs.view');
+Gate::userCan($userId, 'logs.view');
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // די באחת מהיכולות כדי לעבור
 ```
 
 הכללים, לפי הסדר:
@@ -38,17 +39,31 @@ Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI
 
 תוצאת הבדיקה נשמרת במטמון לכל בקשה, לא בסשן: **שינוי קבוצות או כללים נכנס לתוקף מיד בסשן הנוכחי**, בלי התחברות מחדש.
 
+## צפייה ופרטיות
+
+צפייה היא גם הרשאה; קריאה וכתיבה נפרדות:
+
+| יכולת | מה ניתן לראות / לעשות |
+| --- | --- |
+| `users.view` | רשימת משתמשים ופרטים בסיסיים |
+| `users.view.private` | אימייל, תאריך לידה, מדינה/אזור, מין, כתובת IP של התחברות / פעילות, וכן שיטות התחברות, יישומים מורשים, רשומות שחזור וקשרים משפחתיים |
+| `users.manage` | יצירת חשבונות, הפעלה/השבתה, איפוס סיסמה, מתגי משלוח, מדיניות אימות דו-שלבי |
+| `users.groups` | שינוי הקבוצות של המשתמש ומעמד administrator |
+| `permissions.manage` | צפייה ועריכה של מטריצת ההרשאות וקבוצות מותאמות אישית |
+
+רשימת המשתמשים והפרטים דורשים אחת מ-`users.view`, `users.manage` או `users.groups`; ללא `users.view.private`, השרת מסיר ישירות את שדות הפרטיות וגם חיפוש לפי אימייל אינו זמין. היומנים עדיין דורשים `logs.view` בנפרד, וכרטיסי היומנים, המשתמשים המחוברים, בריאות האתר, Redis והסטטיסטיקות בעמוד הסקירה מוצגים אף הם לפי היכולות המתאימות להם.
+
 ## Middleware של מסלולים
 
 ```php
-Plugins::route('GET', '/example', [$c, 'index'], ['auth']);                 // 登录就行
+Plugins::route('GET', '/example', [$c, 'index'], ['auth']);
 Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage']);
-Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
+Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);
 ```
 
-מסלולים ללא middleware הם ציבוריים ונגישים בעילום שם. שם middleware שגוי נותן 500, לעולם לא מעבר כברירת מחדל.
+נתיבים ללא middleware הם ציבוריים ונגישים לאנונימיים. שם middleware שגוי יגרום לשגיאת 500 ולא יאפשר מעבר כברירת מחדל. `can:pages.view|pages.manage` פירושו שדי שאחת היכולות תתקיים.
 
-נקודות הקצה של לוח הניהול עצמו מופרדות לפי יכולת: דף המשתמשים דורש `users.manage`, דף היומנים `logs.view`, דף ההגדרות `settings.manage`… המעטפת `/admin` דורשת רק `admin.access`. קבוצת `administrator` היא `*`, כך שהמנהלים רואים את אותו דבר כמו קודם.
+ה-API של פאנל הניהול עצמו מחולק לפי יכולת: רשימת המשתמשים והפרטים דורשים `users.view`, `users.manage` או `users.groups`, עמוד היומנים דורש `logs.view`, עמוד ההגדרות דורש `settings.manage`, עמוד ההרשאות דורש `permissions.manage`…… מעטפת `/admin` דורשת רק `admin.access`. הקבוצה `administrator` היא `*`, ולכן המנהל רואה את אותם הדברים כבעבר.
 
 ## API של האתר
 
@@ -80,11 +95,10 @@ Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 
 
 ```php
 Permissions::register('pages.manage', [
-    'label' => 'Manage pages',            // 词典键，后台网格里显示
+    'label' => 'Manage pages',
     'description' => 'Create and edit documentation pages',
 ]);
 
-// 带归属判定的能力：组授权通过后，还要过这个闭包
 Permissions::register('pages.edit', [...], static function (int $userId, array $page): bool {
     return (int)$page['author_id'] === $userId;
 });
@@ -102,7 +116,7 @@ Permissions::register('pages.edit', [...], Permissions::owns('author_id', 'pages
 אחר כך:
 
 ```php
-Gate::can('pages.edit', $page)   // false：不是作者
+Gate::can('pages.edit', $page)
 ```
 
 העמודה הזו מופיעה אוטומטית בדף «הרשאות» בלוח הניהול; מנהל האתר נותן אותה לכל קבוצה שיבחר, וזו תוכל להשתמש בה — **התוסף לא צריך לשנות את הליבה ולא להוסיף מתג בלוח הניהול**.
@@ -117,7 +131,6 @@ public static function destroy(string $slug): void
     $userId = (int)Session::get('user_id');
     $row = Store::find($slug);
 
-    // 不是自己的：给 404 而不是 403，别让人试探出「这条存在」
     if ($row === null || (int)$row['user_id'] !== $userId) {
         Response::error(404);
         return;
@@ -130,11 +143,31 @@ public static function destroy(string $slug): void
 
 **הדפוס הנפוץ ביותר לעקיפת הרשאות** הוא לקחת את ה-id ואז למחוק בלי לאמת בעלות. הנקודה החשובה בקוד שלמעלה היא השורה `$row['user_id'] !== $userId`.
 
+נקודות החיבור של תוספים למערכת ההרשאות:
+
+- עמודי ניהול כותבים `ability` (במניפסט `adminPages.<slug>.ability` או `Admin::page()['ability']`); תפריטים, נתיבי API ובקרים נחסמים לפיה.
+- בעמודים מיוחדים `access` יכול להיות `can:bookmarks.manage` (או `can:a|b`), בלי לכתוב בעצמכם בדיקת התחברות ומנהל.
+- בקוד השתמשו ב-`Gate::canAny()` / `Gate::userCanAny()` כדי לבדוק «אחת מהיכולות», וב-`Permissions::canManageTarget()` / `canGrantGroup()` כדי לבדוק גבולות פעולה.
+- ה-hook לסינון `gate.groups` מוסיף או מסיר קבוצות למשתמש לפני ההכרעה (מיפוי SSO, מדריך חיצוני); `permissions.changed` מופעל לאחר שינוי כללים, תפקידים, קבוצות מותאמות אישית ושיוך משתמשים, לניקוי מטמון או סנכרון עם מערכות חיצוניות.
+- אפשר לנהל קבוצות וכללים מותאמים אישית דרך ה-API של פאנל הניהול, או בקריאה ל-`Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()` (העבירו את מזהה המפעיל הנוכחי; האימות זהה לזה של פאנל הניהול).
+
 ## תפקידים מוגדרים מראש
 
 מנהל האתר לא צריך לסמן יכולות תא-תא. החלק `roles` ב-`config/permissions.php` נותן שמות לשילובים נפוצים (למשל `moderator` = ניהול משתמשים + בדיקת שחזורים + צפייה ביומנים); בדף «הרשאות» בלוח הניהול בוחרים קבוצה + תפקיד ומיישמים בלחיצה אחת.
 
 יישום כותב את יכולות התפקיד אחת-אחת ככללי allow של הקבוצה, **רק הוספה, לעולם לא הסרה** — אחר כך אפשר עדיין לשנות פריט מסוים. זה עובר את אותה בדיקה כמו הטבלה: קבוצות מרומזות וקבוצת superadmin לא חלות, ויכולות מוגנות עדיין דורשות sudo כדי להעניק. שינוי של הגדרת תפקיד משפיע רק על היישומים הבאים, לא חוזר ומשנה קבוצות שכבר יושמו.
+
+## קבוצות מותאמות אישית
+
+בעמוד «הרשאות» בפאנל הניהול אפשר ליצור, לשנות שם ולמחוק קבוצות מותאמות אישית (נשמרות ב-`permission_groups`); הקבוצות המובנות נשארות כתובות בהגדרות. רק קבוצות ריקות ניתנות למחיקה, וקבוצות מובנות ו-`superadmin` אינן ניתנות למחיקה; הכללים נכתבים כרגיל ב-`group_rules`.
+
+## גבולות ההאצלה
+
+מנהל אינו בהכרח מנהל הרשאות; כל פעולה דורשת גם יכולת וגם טווח:
+
+- שינוי מטריצת ההרשאות דורש `permissions.manage`. אפשר להעניק רק יכולות שכבר יש לכם (wildcard מתרחבים ליכולות הרשומות כרגע ונבדקים אחת לאחת), ואי אפשר לשנות כללים של יכולות החורגות מהקבוצה שלכם; יכולות מוגנות עדיין מכירות רק ב-`sudo.access`.
+- שינוי קבוצות דורש `users.groups`. אפשר להוסיף רק קבוצות שאתם מכסים, אי אפשר לשנות חשבונות עם יכולות גבוהות משלכם (למעט מנהל-העל) או את הקבוצה שלכם, ואי אפשר להסיר את ה-root האחרון.
+- חשבון היעד בשינוי חשבון (איפוס סיסמה, מדיניות 2FA, השבתה וכו') אינו יכול להיות בעל הרשאות גבוהות מהמפעיל; מחיקת מנהל עדיין דורשת `users.delete.any`.
 
 ## מה המשתמש רואה
 
@@ -143,12 +176,12 @@ public static function destroy(string $slug): void
 ## שורת הפקודה
 
 ```bash
-php bin/nomen group:list                       # 组、成员数、各组生效能力
-php bin/nomen group:list alice                 # 某人在哪些组
-php bin/nomen group:assign alice support       # 加进组
-php bin/nomen group:remove alice support       # 移出组
-php bin/nomen perms:list                       # 全部已注册能力
-php bin/nomen group:assign alice administrator # 把自己锁在门外时的救命命令
+php bin/nomen group:list
+php bin/nomen group:list alice
+php bin/nomen group:assign alice support
+php bin/nomen group:remove alice support
+php bin/nomen perms:list
+php bin/nomen group:assign alice administrator
 ```
 
 הטבלה בלוח הניהול מאפשרת להפוך את קבוצת `administrator` ללא שום הרשאה — זו החירות של מנהל האתר. אם באמת ננעלתם בחוץ, הצילו את עצמכם עם הפקודה האחרונה.
@@ -176,5 +209,7 @@ php bin/nomen group:assign alice administrator # 把自己锁在门外时的救�
 - [ ] כל POST קורא ל-`Csrf::verify()`
 - [ ] כל שליפת נתונים לפי id מאמתת בעלות
 - [ ] נקודות קצה ניהוליות משתמשות ב-middleware (`can:xxx` / `admin`), לא ב-`if (!isAdmin()) return 404;` כתוב ידנית בתוך פונקציות
+- [ ] ממשקי API שמציגים שדות פרטיות דורשים `users.view.private` בנפרד, ולא «מי שנכנס לפאנל הניהול רואה הכול»
+- [ ] פעולות האצלה בודקות אם למפעיל יש את היכולת הזו ואם לחשבון היעד יש הרשאות גבוהות ממנו, ולא רק את התפריט או שם התפקיד
 - [ ] תכונות חדשות של תוספים רושמות יכולות, במקום שמנהל האתר יגדיר אותן בעצמו
 - [ ] בגישה לא מורשית למשאב פרטי מוחזר 404, לא 403

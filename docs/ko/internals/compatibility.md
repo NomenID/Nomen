@@ -13,15 +13,12 @@
 가장 안정적인 방법은 프로그램이 스스로 설치하게 하는 것입니다 — 사이트의 비공개 파일을 인식하고, 스스로 백업하고, 스스로 마이그레이션을 실행합니다:
 
 ```bash
-# 1. 备份（库 + 文件），备份别放 web root
 mysqldump --single-transaction -u<用户> -p <库> > /tmp/nomen-$(date +%Y%m%d).sql
 tar czf /tmp/nomen-files-$(date +%Y%m%d).tar.gz -C /www/wwwroot <站点目录>
 
-# 2. 装包：先预演，再执行
 php bin/nomen deploy /tmp/nomen-<版本>.zip --dry-run
 php bin/nomen deploy /tmp/nomen-<版本>.zip
 
-# 3. 验版本
 curl -s https://<域名>/api/version
 ```
 
@@ -120,10 +117,8 @@ $url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
 마이그레이션을 작성할 때는 "이 사이트의 버전이 꽤 오래되었을 수 있다"고 가정합니다:
 
 ```sql
--- 好：可空列，老数据不用回填
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NULL;
 
--- 坏：非空列没有默认值，老数据直接违反约束
 ALTER TABLE `bookmarks` ADD COLUMN `note` text NOT NULL;
 ```
 

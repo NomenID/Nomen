@@ -13,6 +13,7 @@ Tulis dalam manifest:
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@ Atau tulis kod dalam `boot` (setara):
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@ Atau tulis kod dalam `boot` (setara):
 | `description` | Baris keterangan di bawah nama halaman; turut melalui `t()` |
 | `handler` | Mengembalikan rentetan HTML |
 | `menu` | Rentetan = teks menu; `false` = tidak masuk menu, hanya boleh diakses terus di `/admin/<slug>` |
+| `ability` | Pilihan. Keupayaan yang diperlukan untuk melihat halaman dan memanggil endpoint data (contoh: `bookmarks.manage`); jika tidak ditulis, hanya `admin.access` yang diminta. Menu, `/api/admin/plugin/<slug>` dan pengawal semuanya disekat berdasarkannya |
 | `group` | Nama kumpulan bar sisi; jika tidak ditulis, dipaparkan sebaris dengan halaman teras |
 | `order` | Semakin kecil semakin ke hadapan; halaman teras menggunakan 10–30 |
 
-slug hanya boleh mengandungi `a-z`, `0-9` dan tanda sempang; jika salah, akan ada satu entri dalam log dan halaman tidak didaftarkan.
+slug hanya boleh menggunakan `a-z`, `0-9` dan tanda sempang; jika salah tulis akan ada satu entri dalam log dan halaman tidak didaftarkan. Semasa mendaftarkan laluan sendiri untuk endpoint POST penghantaran borang, sertakan middleware keupayaan yang sama; jangan letak sekatan hanya pada endpoint halaman.
 
 ## Tab
 
@@ -137,12 +140,12 @@ Setiap item yang ditambahkan ke `admin.site_health.tests`:
 
 ```php
 [
-    'id'          => 'myplugin.queue',      // 小写字母开头，最长 64
-    'label'       => t('Queue worker'),     // 直接给最终文案
+    'id'          => 'myplugin.queue',
+    'label'       => t('Queue worker'),
     'status'      => 'recommended',         // good / recommended / critical
     'description' => t('The queue is not running.'),
-    'value'       => '0 jobs',              // 可选
-    'links'       => [                      // 可选，最多 6 条 http(s) 链接
+    'value'       => '0 jobs',
+    'links'       => [
         ['label' => t('Queue worker docs'), 'url' => 'https://example.com/queue'],
     ],
 ]

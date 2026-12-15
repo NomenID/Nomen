@@ -20,8 +20,8 @@ Ia membuang semua HTML setengah jadi yang ada di buffer lalu merender, jadi tida
 Kode yang didukung {code}Response::error(){/code}: {code}400{/code} {code}403{/code} {code}404{/code} {code}405{/code} {code}429{/code} {code}500{/code} {code}503{/code}. Cukup panggil langsung dari plugin:
 
 ::code php
-Response::error(404);                                  // 最常用：不告诉对方这条存不存在
-Response::error(403, 'You cannot edit this page.');    // 明确拒绝
+Response::error(404);
+Response::error(403, 'You cannot edit this page.');
 ::end
 
 {b}Akses di luar wewenang selalu 404, jangan 403{/b}: 403 sama dengan mengonfirmasi «record ini ada», yang bisa dimanfaatkan untuk menguji.
@@ -44,7 +44,7 @@ Jika {code}APP_DEBUG=1{/code} di {code}.env{/code}, halaman 500 akan menampilkan
 {b}Jangan pernah nyalakan di produksi.{/b} Ini akan mengekspos path file dan struktur internal. Untuk debugging lokal memang praktis; periksa sekali sebelum dikirim:
 
 ::code bash
-grep -i '^APP_DEBUG' .env    # 线上应该没有这一行，或者 =0
+grep -i '^APP_DEBUG' .env
 ::end
 
 :: Log

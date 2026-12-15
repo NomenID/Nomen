@@ -50,7 +50,7 @@ tersekat pada langkah pertama, dan nampak seperti tidak melaksanakan OIDC.
 Sesi, had kadar, dan perlindungan log masuk semuanya dikira berdasarkan IP. Apabila ada CDN di hadapan, PHP hanya melihat IP CDN, bermakna seluruh tapak berkongsi satu baldi had kadar.
 
 ::code nginx
-set_real_ip_from 173.245.48.0/20;   # Cloudflare 网段，按官方列表补全
+set_real_ip_from 173.245.48.0/20;
 real_ip_header CF-Connecting-IP;
 ::end
 
@@ -75,7 +75,6 @@ Cloudflare secara lalai cache respons yang sambungannya kelihatan seperti aset s
 
 ::code bash
 curl -skI -A 'Mozilla/5.0' https://example.com/css/style.css
-# 看 cf-cache-status: HIT / MISS / BYPASS / DYNAMIC
 ::end
 
 {code}BYPASS{/code} bukan ralat; maksudnya kali ini tidak melalui cache dan terus ke origin; {code}DYNAMIC{/code} bermaksud kandungan dinamik tidak dicache.
