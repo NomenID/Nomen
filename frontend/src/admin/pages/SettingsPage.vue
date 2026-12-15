@@ -46,14 +46,13 @@ const form = reactive({
   registration_trust_oauth_email: 'never',
 })
 
-const registrationMethodLabels = {
-  password: 'Password sign-in',
-  email: 'Email code',
-  oauth: 'Third-party sign-in',
-}
-
 function registrationMethodLabel(method) {
-  return t(registrationMethodLabels[method] || method)
+  switch (method) {
+    case 'password': return t('Password sign-in')
+    case 'email': return t('Email code')
+    case 'oauth': return t('Third-party sign-in')
+    default: return method
+  }
 }
 
 function emptyPolicy(index = 0) {

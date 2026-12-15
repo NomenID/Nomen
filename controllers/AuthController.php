@@ -1602,12 +1602,12 @@ class AuthController
 
         // 验证
         if (!$username) {
-            Session::flash('error', t('请填写用户名'));
+            Session::flash('error', t('Enter a username'));
             Session::flash('old', $old);
             Response::redirect('/register');
         }
         if (!$noPassword && !$password) {
-            Session::flash('error', t('请填写密码'));
+            Session::flash('error', t('Enter your password'));
             Session::flash('old', $old);
             Response::redirect('/register');
         }
