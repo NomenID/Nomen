@@ -23,6 +23,30 @@ if (in_array('--help', $args, true) || in_array('-h', $args, true)) {
     exit(0);
 }
 
+// vendor/ 不在 git 里（.gitignore 的 /vendor/），在补丁 worktree 里打包很容易漏。
+// 1.20.1 就是这样少了 114 个 vendor 文件：安装器检查、PHPMailer 发信、WebAuthn 登录都靠它。
+$vendorMissing = [];
+foreach (
+    [
+        'vendor/autoload.php',
+        'vendor/composer/autoload_real.php',
+        'vendor/phpmailer/phpmailer/src/PHPMailer.php',
+        'vendor/lbuchs/webauthn/src/WebAuthn.php',
+    ] as $vendorFile
+) {
+    if (!is_file($root . '/' . $vendorFile)) {
+        $vendorMissing[] = $vendorFile;
+    }
+}
+if ($vendorMissing !== []) {
+    fwrite(STDERR, '缺 vendor/：发布包必须带 Composer 依赖，缺了这些文件：' . PHP_EOL);
+    foreach ($vendorMissing as $vendorFile) {
+        fwrite(STDERR, '  - ' . $vendorFile . PHP_EOL);
+    }
+    fwrite(STDERR, '在 worktree 里打包时，先从主工作区把 vendor/ 拷过来再重跑。' . PHP_EOL);
+    exit(1);
+}
+
 $option = static function (string $name, string $default = '') use ($args): string {
     foreach ($args as $arg) {
         if (str_starts_with($arg, '--' . $name . '=')) {
@@ -155,6 +179,12 @@ foreach ($bundledSkins as $bundled) {
 }
 
 ksort($files);
+
+// 前置检查确认磁盘上有 vendor 还不够：以后谁往 PackageRules::DEV_ONLY 里加了 vendor 也会让包变残
+if (!isset($files['vendor/autoload.php'])) {
+    fwrite(STDERR, '打包清单里没有 vendor/autoload.php：PackageRules 把 vendor 排掉了？' . PHP_EOL);
+    exit(1);
+}
 
 // 自动更新用它核对包内容、并在下一版清理被移除的旧文件
 $packageManifest = json_encode([
