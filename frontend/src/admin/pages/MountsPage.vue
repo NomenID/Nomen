@@ -116,7 +116,7 @@ onMounted(load)
                   >
                   <span v-else class="a-mono">{{ mount.path }}</span>
                 </td>
-                <td><AdminBadge :tone="mount.access === 'admin' ? 'warning' : ''">{{ mount.access === 'admin' ? t('Administrators only') : t('Public') }}</AdminBadge></td>
+                <td><AdminBadge :tone="mount.access === 'admin' ? 'warning' : ''">{{ mount.access === 'admin' ? t('Administrators only') : (mount.access === 'auth' || String(mount.access || '').startsWith('can:') ? t('Signed-in users') : t('Public')) }}</AdminBadge></td>
                 <td class="a-td-actions">
                   <button
                     v-if="mount.config"

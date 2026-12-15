@@ -145,11 +145,17 @@ class Version
         $rows = [];
         foreach ($mounts as $mount) {
             $url = $base . $mount['path'];
+            $access = (string)($mount['access'] ?? 'public');
+            $accessLabel = match (true) {
+                $access === 'admin' => t('Admin only'),
+                $access === 'auth' || str_starts_with($access, 'can:') => t('Signed-in users'),
+                default => t('Public'),
+            };
             $rows[] = [
                 self::esc((string)$mount['plugin']),
                 self::esc((string)$mount['title']),
                 '<a href="' . self::esc($url) . '">' . self::esc($url) . '</a>',
-                ($mount['access'] ?? 'public') === 'admin' ? t('Admin only') : t('Public'),
+                $accessLabel,
             ];
         }
 
