@@ -21,7 +21,10 @@ test('自动更新只默认覆盖最后一位，第二位/第一位要显式放�
     assertTrue(AutoUpdate::scopeAllows('1.7.0', '1.7.1'));
     assertTrue(!AutoUpdate::scopeAllows('1.7.0', '1.8.0'));
     assertTrue(!AutoUpdate::scopeAllows('1.7.0', '2.0.0'));
-    assertTrue(AutoUpdate::scopeAllows('1.7.0+qb.20261118', '1.7.1'), 'quickbuild 后缀不参与比较');
+    assertTrue(!AutoUpdate::scopeAllows('1.7.0+qb.20261118', '1.7.1'), 'QuickBuild 永不自动更新');
+    assertSame('patch', AutoUpdate::updateKind('1.21.0+qb.202612151430', '1.21.0'), '正式版接替同基础 QuickBuild');
+    assertTrue(!AutoUpdate::scopeAllows('1.21.0+qb.202612151430', '1.21.0'), 'QuickBuild 升正式版也只能手动');
+    assertTrue(!AutoUpdate::scopeAllows('1.20.2', '1.21.0+qb.202612151430'), '不会自动装到 QuickBuild');
 });
 
 test('优先级阈值只挡住更低级别', static function (): void {
@@ -82,6 +85,53 @@ test('版本比较只看前三段数字', static function (): void {
     assertSame('1.9', UpdateCheck::branch('1.9.0'));
     assertSame('1.9', UpdateCheck::branch('1.9.0+qb.20261120'));
     assertSame('2.0', UpdateCheck::branch('2.0.0'));
+});
+
+test('版本比较正确区分正式版和 QuickBuild 预发布版', static function (): void {
+    assertTrue(UpdateCheck::isStable('1.21.0'));
+    assertTrue(!UpdateCheck::isStable('1.21.0+qb.202612151430'));
+    assertTrue(!UpdateCheck::isStable('1.21.0-rc.1'));
+
+    assertTrue(UpdateCheck::isNewer('1.21.0', '1.21.0+qb.202612151430'), '同基础版本正式版比 QuickBuild 新');
+    assertTrue(!UpdateCheck::isNewer('1.21.0+qb.202612151430', '1.21.0'), 'QuickBuild 不能盖过正式版');
+    assertTrue(UpdateCheck::isNewer('1.21.1', '1.21.0+qb.202612151430'));
+    assertTrue(UpdateCheck::isNewer('1.22.0', '1.21.0+qb.202612151430'));
+    assertTrue(!UpdateCheck::isNewer('1.20.9', '1.21.0+qb.202612151430'));
+
+    assertTrue(UpdateCheck::isNewer('1.21.0+qb.202612151431', '1.21.0+qb.202612151430'), 'QuickBuild 按 UTC 时间戳比');
+    assertTrue(UpdateCheck::isNewer('1.21.0+qb.202612151430', '1.21.0+qb.20261215'), '12 位时间号比旧 8 位日期号晚');
+    assertTrue(UpdateCheck::isNewer('1.21.0+qb.20261216', '1.21.0+qb.202612151430'), '第二天 00:00 比前一天 14:30 晚');
+    assertTrue(!UpdateCheck::isNewer('1.21.0+qb.202612151430', '1.21.0+qb.202612151430'));
+
+    assertTrue(UpdateCheck::isNewerBase('1.21.1', '1.21.0+qb.202612151430'));
+    assertTrue(!UpdateCheck::isNewerBase('1.21.0', '1.21.0+qb.202612151430'), '最低支持版本按基础版本判，同版 QuickBuild 不算低于');
+});
+
+test('发布源只把正式版当更新目标，QuickBuild 不会被下一个 QuickBuild 带走', static function (): void {
+    $payload = [
+        'releases' => [
+            ['version' => '1.21.0', 'branch' => '1.21'],
+            ['version' => '1.21.0+qb.202612151500', 'branch' => '1.21'],
+            ['version' => '1.20.2', 'branch' => '1.20'],
+        ],
+        'support' => [
+            '1.21' => ['status' => 'active'],
+            '1.20' => ['status' => 'active'],
+        ],
+    ];
+
+    $pick = UpdateCheck::select($payload, '1.21.0+qb.202612151430');
+    assertSame('same_branch', $pick['reason']);
+    assertSame('1.21.0', $pick['offer']['version'], 'QuickBuild 只提示同版本正式版');
+
+    $pick = UpdateCheck::select($payload, '1.21.0');
+    assertSame('up_to_date', $pick['reason']);
+    assertSame(null, $pick['offer'], '正式版不会被更新的 QuickBuild 盖过');
+
+    $onlyQb = ['releases' => [['version' => '1.21.0+qb.202612151500']], 'support' => ['1.21' => ['status' => 'active']]];
+    $pick = UpdateCheck::select($onlyQb, '1.21.0+qb.202612151430');
+    assertSame('up_to_date', $pick['reason']);
+    assertSame(null, $pick['offer']);
 });
 
 test('多分支发布源：优先挑同一分支的补丁', static function (): void {

@@ -2045,6 +2045,7 @@
     "This family uses the email": "このファミリーで使うメールアドレスは",
     "This feature is not enabled.": "この機能は有効になっていません。",
     "This invitation has already been accepted": "この招待はすでに承認されています",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "これはプレリリース版です。自動更新は行われません。{:version} に手動で更新してください。",
     "This is a public device": "これは公共のデバイスです",
     "This is already the primary email": "これはすでにメインのメールアドレスです",
     "This is already your own email": "これはすでにあなた自身のメールアドレスです",

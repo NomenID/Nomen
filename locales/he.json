@@ -2045,6 +2045,7 @@
     "This family uses the email": "המשפחה הזו משתמשת באימייל",
     "This feature is not enabled.": "תכונה זו אינה מופעלת.",
     "This invitation has already been accepted": "הזמנה זו כבר אושרה",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "זוהי גרסת טרום-שחרור. היא לא תעודכן אוטומטית; עדכנו ידנית ל-{:version}.",
     "This is a public device": "זהו מכשיר ציבורי",
     "This is already the primary email": "זה כבר הדוא\"ל הראשי",
     "This is already your own email": "זה כבר הדוא\"ל שלכם",

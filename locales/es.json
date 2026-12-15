@@ -2045,6 +2045,7 @@
     "This family uses the email": "Esta familia usa el correo",
     "This feature is not enabled.": "Esta función no está activada.",
     "This invitation has already been accepted": "Esta invitación ya fue aceptada",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "Esta es una versión preliminar. No se actualizará automáticamente; actualiza manualmente a {:version}.",
     "This is a public device": "Este es un dispositivo público",
     "This is already the primary email": "Ya es el correo principal",
     "This is already your own email": "Ya es tu propio correo",

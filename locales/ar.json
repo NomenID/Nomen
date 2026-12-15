@@ -2045,6 +2045,7 @@
     "This family uses the email": "تستخدم هذه العائلة البريد ",
     "This feature is not enabled.": "هذه الميزة غير مفعّلة.",
     "This invitation has already been accepted": "قُبلت هذه الدعوة مسبقًا",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "هذا إصدار ما قبل الإطلاق. لن يتم تحديثه تلقائيًا؛ حدّث يدويًا إلى {:version}.",
     "This is a public device": "هذا جهاز عام",
     "This is already the primary email": "هذا هو البريد الأساسي أصلًا",
     "This is already your own email": "هذا بريدك الخاص أصلًا",

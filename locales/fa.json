@@ -2045,6 +2045,7 @@
     "This family uses the email": "ایمیل این خانواده این است",
     "This feature is not enabled.": "این قابلیت فعال نیست.",
     "This invitation has already been accepted": "این دعوت‌نامه قبلاً پذیرفته شده است",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "این یک نسخه پیش‌انتشار است. به‌طور خودکار به‌روزرسانی نمی‌شود؛ به‌صورت دستی به {:version} به‌روزرسانی کنید.",
     "This is a public device": "این یک دستگاه عمومی است",
     "This is already the primary email": "این از قبل ایمیل اصلی است",
     "This is already your own email": "این از قبل ایمیل خودِ شماست",

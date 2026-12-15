@@ -2045,6 +2045,7 @@
     "This family uses the email": "Bu aile şu e-postayı kullanıyor: ",
     "This feature is not enabled.": "Bu özellik etkin değil.",
     "This invitation has already been accepted": "Bu davet zaten kabul edildi",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "Bu bir ön sürümdür. Otomatik olarak güncellenmez; {:version} sürümüne el ile güncelleyin.",
     "This is a public device": "Bu ortak bir cihaz",
     "This is already the primary email": "Bu zaten birincil e-posta",
     "This is already your own email": "Bu zaten kendi e-postanız",

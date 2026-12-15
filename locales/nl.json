@@ -2045,6 +2045,7 @@
     "This family uses the email": "Deze familie gebruikt het e-mailadres",
     "This feature is not enabled.": "Deze functie is niet ingeschakeld.",
     "This invitation has already been accepted": "Deze uitnodiging is al geaccepteerd",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "Dit is een voorrelease. Deze wordt niet automatisch bijgewerkt; werk handmatig bij naar {:version}.",
     "This is a public device": "Dit is een openbaar apparaat",
     "This is already the primary email": "Dit is al het primaire e-mailadres",
     "This is already your own email": "Dit is al je eigen e-mailadres",

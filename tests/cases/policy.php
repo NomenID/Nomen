@@ -67,6 +67,7 @@ test('哪些版本要签名按 signed_from 与例外算', static function () use
     assertSame(true, UpdatePolicy::requiresSignature($payload, '1.11.3'), '起点本身要求');
     assertSame(true, UpdatePolicy::requiresSignature($payload, '1.12.0'), '之后都要求');
     assertSame(true, UpdatePolicy::requiresSignature($payload, '1.12.0+qb.20261210'), '快照版按数字部分比');
+    assertSame(true, UpdatePolicy::requiresSignature($payload, '1.12.0+qb.202612101430'), '带时分的快照版按数字部分比');
     assertSame(false, UpdatePolicy::requiresSignature($payload, '1.11.4+qb.20261202'), '例外里列的不要求');
 });
 

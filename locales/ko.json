@@ -2045,6 +2045,7 @@
     "This family uses the email": "이 가족이 쓰는 이메일은",
     "This feature is not enabled.": "이 기능은 활성화되어 있지 않습니다.",
     "This invitation has already been accepted": "이 초대는 이미 수락됐어요",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "이것은 사전 출시 버전입니다. 자동으로 업데이트되지 않습니다. {:version}(으)로 수동 업데이트하세요.",
     "This is a public device": "공용 기기입니다",
     "This is already the primary email": "이미 기본 이메일이에요",
     "This is already your own email": "이미 내 이메일이에요",

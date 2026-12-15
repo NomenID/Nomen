@@ -2045,6 +2045,7 @@
     "This family uses the email": "Keluarga ini menggunakan e-mel",
     "This feature is not enabled.": "Ciri ini tidak didayakan.",
     "This invitation has already been accepted": "Jemputan ini sudah diterima",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "Ini ialah versi pra-keluaran. Ia tidak akan dikemas kini secara automatik; kemas kini secara manual ke {:version}.",
     "This is a public device": "Ini peranti awam",
     "This is already the primary email": "Ini sudah menjadi e-mel utama",
     "This is already your own email": "Ini sudah menjadi e-mel anda sendiri",

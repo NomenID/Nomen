@@ -2045,6 +2045,7 @@
     "This family uses the email": "এই পরিবারটি যে ইমেইল ব্যবহার করছে",
     "This feature is not enabled.": "এই সুবিধাটি সক্রিয় নয়।",
     "This invitation has already been accepted": "এই আমন্ত্রণ আগেই গ্রহণ করা হয়েছে",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "এটি একটি প্রি-রিলিজ সংস্করণ। এটি স্বয়ংক্রিয়ভাবে আপডেট হবে না; ম্যানুয়ালি {:version}-এ আপডেট করুন।",
     "This is a public device": "এটি একটি পাবলিক ডিভাইস",
     "This is already the primary email": "এটা আগেই প্রাথমিক ইমেইল",
     "This is already your own email": "এটা আগেই আপনার নিজের ইমেইল",

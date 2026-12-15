@@ -269,7 +269,7 @@ final class ReleasePrepare
 
         if ($opt['version'] === '') {
             fwrite(STDERR, '用法：php bin/nomen release:prepare <版本号> [选项]' . PHP_EOL . PHP_EOL);
-            fwrite(STDERR, '  版本号        1.13.0，或快照版 1.13.0+qb.20261202' . PHP_EOL);
+            fwrite(STDERR, '  版本号        1.13.0，或快照版 1.13.0+qb.202612021430' . PHP_EOL);
             fwrite(STDERR, '  --skin=x.y.z  同时升默认皮肤版本（默认不动）' . PHP_EOL);
             fwrite(STDERR, '  --priority=   security / critical / normal / feature' . PHP_EOL);
             fwrite(STDERR, '  --min-supported=x.y.z  低于它的站点会提示停更' . PHP_EOL);
@@ -285,8 +285,8 @@ final class ReleasePrepare
             return null;
         }
 
-        if (preg_match('/^\d+\.\d+\.\d+(\+qb\.\d{8})?$/', $opt['version']) !== 1) {
-            fwrite(STDERR, '版本号要写成 x.y.z 或 x.y.z+qb.YYYYMMDD：' . $opt['version'] . PHP_EOL);
+        if (preg_match('/^\d+\.\d+\.\d+(\+qb\.(\d{8}|\d{12}))?$/', $opt['version']) !== 1) {
+            fwrite(STDERR, '版本号要写成 x.y.z 或 x.y.z+qb.YYYYMMDDHHMM（旧快照 YYYYMMDD 也接受）：' . $opt['version'] . PHP_EOL);
 
             return null;
         }

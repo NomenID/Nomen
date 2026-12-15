@@ -13,8 +13,8 @@ namespace Nomen\Src;
  * data/build.json：quickbuild 部署时写入，记录这次部署跑的是哪个包。
  * 正式发版的包不带它，版本页也就没有构建行；/api/version 报代码实际版本。
  *
- * {"version":"1.5.0+qb.20261112","release":"1.4.2","sha256":"<64 位>","built_at":"YYYY-MM-DDTHH:MMZ"}
- * built_at 是 UTC。
+ * {"version":"1.5.0+qb.202611121430","release":"1.4.2","sha256":"<64 位>","built_at":"YYYY-MM-DDTHH:MMZ"}
+ * built_at 是 UTC；旧格式 qb.YYYYMMDD 仍可读。
  */
 final class Build
 {

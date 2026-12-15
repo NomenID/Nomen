@@ -38,6 +38,7 @@ test('插件版本约束认 >= / ^ / ~ 和 quickbuild 后缀', static function (
     assertTrue(Plugins::satisfiesVersion('1.4.9', '~1.4.2'));
     assertTrue(!Plugins::satisfiesVersion('1.5.0', '~1.4.2'));
     assertTrue(Plugins::satisfiesVersion('1.5.0+qb.20261201', '>=1.5.0'), 'qb 版本按基础版本比较');
+    assertTrue(Plugins::satisfiesVersion('1.21.0+qb.202612151430', '>=1.21.0'), '带时分的 QuickBuild 同样按基础版本比较');
     assertTrue(Plugins::satisfiesVersion('9.9.9', ''), '不写约束就是任意版本');
     assertTrue(Plugins::satisfies('1.4.0', '>=1.2.0'), '老的 satisfies 入口保持可用');
 });

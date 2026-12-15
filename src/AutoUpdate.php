@@ -195,6 +195,7 @@ final class AutoUpdate
             'notifyEmail'          => (string)Settings::get('update.notify_email', ''),
             'effectiveNotifyEmail' => self::notifyEmail(),
             'currentVersion'       => $current,
+            'currentStable'        => UpdateCheck::isStable($current),
             'latest'               => (string)($state['latest'] ?? ''),
             'latestUrl'            => (string)($offer['url'] ?? ''),
             'latestPriority'       => (string)($offer['priority'] ?? ''),
@@ -382,11 +383,15 @@ final class AutoUpdate
         self::saveState($state);
 
         if (!$manual && !self::scopeAllows($current, $latest)) {
+            $message = UpdateCheck::isStable($current)
+                ? '第二位或第一位版本需要手动更新；要自动装需在 config/autoupdate.php 里把 scope 改成 minor 或 major'
+                : '当前是预发布版本，不会自动更新；请手动更新到正式版 ' . $latest;
+
             return [
                 'status'  => 'manual_required',
                 'current' => $current,
                 'latest'  => $latest,
-                'message' => '第二位或第一位版本需要手动更新；要自动装需在 config/autoupdate.php 里把 scope 改成 minor 或 major',
+                'message' => $message,
             ];
         }
 
@@ -578,12 +583,17 @@ final class AutoUpdate
             return 'patch';
         }
 
-        return 'none';
+        // 同基础版本的预发布 → 正式版
+        return 'patch';
     }
 
-    /** 站点配置的自动更新范围是否覆盖这次变动 */
+    /** 站点配置的自动更新范围是否覆盖这次变动；非标准版本既不会自动升，也不会被自动装 */
     public static function scopeAllows(string $current, string $target): bool
     {
+        if (!UpdateCheck::isStable($current) || !UpdateCheck::isStable($target)) {
+            return false;
+        }
+
         $kind = self::updateKind($current, $target);
         if ($kind === 'none') {
             return false;
@@ -695,7 +705,7 @@ final class AutoUpdate
     private static function syncEol(array &$state, array $offer, string $current): void
     {
         $min = (string)($offer['min_supported'] ?? '');
-        if ($min === '' || !UpdateCheck::isNewer($min, $current)) {
+        if ($min === '' || !UpdateCheck::isNewerBase($min, $current)) {
             unset($state['eol']);
 
             return;
@@ -718,6 +728,14 @@ final class AutoUpdate
     private static function apply(array $offer, string $from, ?callable $onStep, bool $manual = false): array
     {
         $to = (string)($offer['version'] ?? '');
+        if (!$manual && (!UpdateCheck::isStable($from) || !UpdateCheck::isStable($to))) {
+            return [
+                'status'  => 'manual_required',
+                'current' => $from,
+                'latest'  => $to,
+                'message' => '非标准版本不会自动更新；请手动更新到正式版 ' . $to,
+            ];
+        }
         $root = self::root();
         $lock = self::lock();
         if ($lock === null) {

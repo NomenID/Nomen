@@ -311,6 +311,9 @@ function compareVersion(a, b) {
     const diff = (left[i] || 0) - (right[i] || 0)
     if (diff !== 0) return diff
   }
+  const aStable = /^\d+\.\d+\.\d+$/.test(String(a || '').trim())
+  const bStable = /^\d+\.\d+\.\d+$/.test(String(b || '').trim())
+  if (aStable !== bStable) return aStable ? 1 : -1
   return 0
 }
 
@@ -483,6 +486,9 @@ onMounted(load)
           <AdminAlert v-if="data.autoUpdate.failed" type="warning">
             {{ t('The last attempt for {:version} failed: {:error}', { version: data.autoUpdate.failed.version, error: data.autoUpdate.failed.reason }) }}
           </AdminAlert>
+          <p v-else-if="data.autoUpdate.pending && data.autoUpdate.currentStable === false" class="a-text">
+            {{ t('This is a pre-release version. It will not be updated automatically; update to {:version} manually.', { version: data.autoUpdate.pending }) }}
+          </p>
           <p v-else-if="data.autoUpdate.pending && !data.autoUpdate.pendingAuto" class="a-text">
             {{ t('Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.', { version: data.autoUpdate.pending, kind: kindText(data.autoUpdate.pendingKind) }) }}
           </p>

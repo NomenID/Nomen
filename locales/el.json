@@ -2045,6 +2045,7 @@
     "This family uses the email": "Αυτή η οικογένεια χρησιμοποιεί email",
     "This feature is not enabled.": "Αυτή η λειτουργία δεν είναι ενεργοποιημένη.",
     "This invitation has already been accepted": "Αυτή η πρόσκληση έχει ήδη γίνει δεκτή",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "Αυτή είναι μια έκδοση προ-κυκλοφορίας. Δεν θα ενημερωθεί αυτόματα· ενημερώστε χειροκίνητα σε {:version}.",
     "This is a public device": "Αυτή είναι μια δημόσια συσκευή",
     "This is already the primary email": "Είναι ήδη το κύριο email",
     "This is already your own email": "Είναι ήδη το δικό σας email",

@@ -2045,6 +2045,7 @@
     "This family uses the email": "Gia đình này dùng email",
     "This feature is not enabled.": "Tính năng này chưa được bật.",
     "This invitation has already been accepted": "Lời mời này đã được chấp nhận",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "Đây là phiên bản phát hành trước. Phiên bản này sẽ không được cập nhật tự động; hãy cập nhật thủ công lên {:version}.",
     "This is a public device": "Đây là thiết bị công cộng",
     "This is already the primary email": "Đây đã là email chính",
     "This is already your own email": "Đây đã là email của riêng bạn",

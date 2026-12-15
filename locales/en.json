@@ -2045,6 +2045,7 @@
     "This family uses the email": "This family uses the email",
     "This feature is not enabled.": "This feature is not enabled.",
     "This invitation has already been accepted": "This invitation has already been accepted",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "This is a pre-release version. It will not be updated automatically; update to {:version} manually.",
     "This is a public device": "This is a public device",
     "This is already the primary email": "This is already the primary email",
     "This is already your own email": "This is already your own email",

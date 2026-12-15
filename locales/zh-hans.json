@@ -2041,6 +2041,7 @@
     "This family uses the email": "这个家庭用的是邮箱",
     "This feature is not enabled.": "这个功能没有开启",
     "This invitation has already been accepted": "这条邀请已经有人接受了",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "这是预发布版本，不会自动更新；请手动更新到 {:version}。",
     "This is a public device": "这是公共设备",
     "This is already the primary email": "这已经是首选邮箱了",
     "This is already your own email": "这已经是你自己的邮箱了",

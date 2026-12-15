@@ -2045,6 +2045,7 @@
     "This family uses the email": "У цій сім'ї використовується пошта",
     "This feature is not enabled.": "Цю функцію не увімкнено.",
     "This invitation has already been accepted": "Це запрошення вже прийнято",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "Це попередня версія. Вона не оновлюватиметься автоматично; оновіть вручну до {:version}.",
     "This is a public device": "Це загальнодоступний пристрій",
     "This is already the primary email": "Це вже основна пошта",
     "This is already your own email": "Це вже ваша власна пошта",

@@ -2045,6 +2045,7 @@
     "This family uses the email": "В этой семье используется почта",
     "This feature is not enabled.": "Эта функция не включена.",
     "This invitation has already been accepted": "Это приглашение уже принято",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "Это предварительная версия. Она не будет обновляться автоматически; обновите вручную до {:version}.",
     "This is a public device": "Это общедоступное устройство",
     "This is already the primary email": "Это уже основная почта",
     "This is already your own email": "Это уже ваша собственная почта",

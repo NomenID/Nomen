@@ -2045,6 +2045,7 @@
     "This family uses the email": "ครอบครัวนี้ใช้อีเมล",
     "This feature is not enabled.": "ฟีเจอร์นี้ยังไม่เปิดใช้",
     "This invitation has already been accepted": "คำเชิญนี้มีคนรับไปแล้ว",
+    "This is a pre-release version. It will not be updated automatically; update to {:version} manually.": "นี่คือเวอร์ชันพรีรีลีส ระบบจะไม่อัปเดตอัตโนมัติ โปรดอัปเดตเป็น {:version} ด้วยตนเอง",
     "This is a public device": "นี่คืออุปกรณ์สาธารณะ",
     "This is already the primary email": "นี่เป็นอีเมลหลักอยู่แล้ว",
     "This is already your own email": "นี่เป็นอีเมลของคุณเองอยู่แล้ว",

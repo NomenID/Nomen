@@ -18,6 +18,9 @@ namespace Nomen\Src;
  *  - 单条（老格式）：{"version": "1.9.0", ...}，只有「最新版」一个信息；
  *  - 列表（新格式）：{"releases": [{version, branch, ...}], "support": {"1.9": {status}}}，
  *    按分支列版本。维护分支的补丁（1.8.5）不会被别的分支的新版（1.9.0）盖掉。
+ *
+ * 更新检查只认正式版（x.y.z）。QuickBuild 等预发布版本不会成为更新目标；
+ * 但当前版本是预发布版本时，同基础版本的正式版会按更新处理，由站长手动安装。
  */
 final class UpdateCheck
 {
@@ -68,7 +71,11 @@ final class UpdateCheck
      */
     public static function select(array $payload, string $current): array
     {
-        $releases = array_values(array_filter((array)($payload['releases'] ?? []), 'is_array'));
+        $releases = array_values(array_filter(
+            (array)($payload['releases'] ?? []),
+            static fn($release): bool => is_array($release)
+                && self::isStable((string)($release['version'] ?? ''))
+        ));
         $support = (array)($payload['support'] ?? []);
         $legacy = $support === [];
         $branch = self::branch($current);
@@ -168,17 +175,77 @@ final class UpdateCheck
         return preg_match('#^https?://#i', $feed) === 1 ? $feed : '';
     }
 
-    /** 当前程序版本是否比线上正式版旧 */
+    /** 当前程序版本是否比线上正式版旧；预发布版本（如 QuickBuild）在同基础版本正式版面前算旧 */
     public static function isNewer(string $latest, string $current): bool
     {
-        $a = self::parts($latest);
-        $b = self::parts($current);
+        return self::compare($latest, $current) > 0;
+    }
+
+    /** 只比前三段数字，不管预发布后缀；判最低支持版本时用 */
+    public static function isNewerBase(string $latest, string $current): bool
+    {
+        return self::compareBase($latest, $current) > 0;
+    }
+
+    /** 是否正式版本 x.y.z；带后缀的（+qb.*、-rc.* 等）都算预发布/非标准版本 */
+    public static function isStable(string $version): bool
+    {
+        return preg_match('/^\d+\.\d+\.\d+$/', trim($version)) === 1;
+    }
+
+    /**
+     * 版本大小比较：
+     *  - 先比前三段数字；
+     *  - 同基础版本时，正式版大于预发布版；
+     *  - 两个 QuickBuild 之间比 UTC 时间戳（8 位旧格式按当天 00:00 补全成 12 位）。
+     */
+    public static function compare(string $a, string $b): int
+    {
+        $a = trim($a);
+        $b = trim($b);
+        $base = self::compareBase($a, $b);
+        if ($base !== 0) {
+            return $base;
+        }
+
+        $sa = self::isStable($a);
+        $sb = self::isStable($b);
+        if ($sa !== $sb) {
+            return $sa ? 1 : -1;
+        }
+        if ($sa) {
+            return 0;
+        }
+
+        $qa = self::quickBuildStamp($a);
+        $qb = self::quickBuildStamp($b);
+        if ($qa !== null && $qb !== null) {
+            return strcmp($qa, $qb) <=> 0;
+        }
+
+        return strcmp($a, $b) <=> 0;
+    }
+
+    private static function compareBase(string $a, string $b): int
+    {
+        $pa = self::parts($a);
+        $pb = self::parts($b);
         for ($i = 0; $i < 3; $i++) {
-            if ($a[$i] !== $b[$i]) {
-                return $a[$i] > $b[$i];
+            if ($pa[$i] !== $pb[$i]) {
+                return $pa[$i] <=> $pb[$i];
             }
         }
-        return false;
+
+        return 0;
+    }
+
+    private static function quickBuildStamp(string $version): ?string
+    {
+        if (preg_match('/^\d+\.\d+\.\d+\+qb\.(\d{8}|\d{12})$/', $version, $m) !== 1) {
+            return null;
+        }
+
+        return strlen($m[1]) === 8 ? $m[1] . '0000' : $m[1];
     }
 
     /** 版本所在分支：1.9.0 → "1.9"；只给一位时就是那一位 */
@@ -357,7 +424,10 @@ final class UpdateCheck
                 continue;
             }
             $version = (string)($release['version'] ?? '');
-            if ($best === null || version_compare($version, $bestVersion, '>')) {
+            if (!self::isStable($version)) {
+                continue;
+            }
+            if ($best === null || self::compare($version, $bestVersion) > 0) {
                 $best = $release;
                 $bestVersion = $version;
             }
