@@ -44,7 +44,7 @@ final class Status
 ::end
 
 ::* The handler returns an {b}HTML string{/b}; the core puts it inside the {code}templates/special.php{/code} shell (the shell owns the title and breadcrumbs).
-::* {code}access{/code} is {code}public{/code}, {code}auth{/code} or {code}admin{/code}. {code}auth{/code} 302s signed-out visitors to the sign-in page with a return link; {code}admin{/code} additionally blocks non-admins.
+::* {code}access{/code} is {code}public{/code}, {code}auth{/code}, {code}admin{/code}, or {code}can:bookmarks.manage{/code} (for several abilities, {code}can:a|b{/code}). {code}auth{/code} 302s signed-out visitors to the sign-in page with a return link; {code}admin{/code} additionally blocks non-admins; {code}can:{/code} requires a signed-in user holding the ability.
 ::* {code}styles{/code} is a list of extra stylesheet URLs that appear in the page head; serve the stylesheet files yourself via routes or mount points.
 ::* {code}title{/code} is written as an English source sentence, passed through {code}t(){/code} when rendered.
 
@@ -123,17 +123,18 @@ Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // ÈùôÊ
 
 ::: Middleware
 
-The third argument is a middleware array; two exist:
+The third argument is a middleware array:
 
 ::table
 | Name | Effect |
 | --- | --- |
 | {code}auth{/code} | Signed-out visitors get a 302 to {code}/login{/code} with a return link |
 | {code}admin{/code} | On top of {code}auth{/code}, also requires an admin, otherwise 403 |
+| {code}can:<ability>{/code} | Requires the current user to hold the ability, otherwise 403; write {code}can:a|b{/code} to pass when any of several passes |
 ::end
 
 ::code php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ::end
 
 POST handlers must verify CSRF themselves ({code}Csrf::verify(){/code}); the route layer doesn't do it.

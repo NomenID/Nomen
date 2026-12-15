@@ -110,7 +110,7 @@ Not right for: database queries, sending mail, writing logs. `boot` runs on ever
 
 - The address is `/special/<slug>`, with the slug being the key here.
 - `title` is written as an English source sentence and passes `t()` when rendered.
-- `access` is only `public` or `admin`. `admin` requires a signed-in administrator; otherwise it's a 302 to the sign-in page or a 403.
+- `access` is `public`, `auth`, `admin`, or `can:bookmarks.manage` (for several, `can:a|b`). `admin` requires a signed-in administrator; `can:` requires a signed-in user holding the ability; otherwise it's a 302 to the sign-in page or a 403.
 - `handler` returns an HTML string; the core puts it inside the special-page shell (`templates/special.php`).
 
 Details in [Pages and routes](pages-and-routes.nomen).
@@ -131,6 +131,7 @@ Details in [Pages and routes](pages-and-routes.nomen).
 ```
 
 - `menu` as a string is the menu label; as `false` the page stays out of the menu (only reachable directly at `/admin/<slug>`).
+- `ability` is the ability needed to view the page and call its data endpoint; when omitted only `admin.access` is required. The menu, page endpoint and controller all enforce it.
 - `group` is the sidebar group name; omit it to keep the page flat alongside core pages.
 - A smaller `order` appears earlier.
 
@@ -231,7 +232,9 @@ A plugin can register its own NomenCode syntax without touching the core. Once i
 - Ability names use lowercase letters, digits and dots; a plugin prefix (`bookmarks.`) is recommended so they don't collide with the core or other plugins.
 - `label` / `description` are dictionary keys, passed through `t()` when rendered.
 - `defaults` only fills gaps where nobody has ruled: rules written in the admin and `config/permissions.php` both override it. A plugin upgrade changing its defaults won't silently revert the site owner's choices.
-- Checks still only look at abilities: route middleware takes `['can:bookmarks.manage']`, or `Gate::can('bookmarks.manage')` in code.
+- Checks still only look at abilities: route middleware takes `['can:bookmarks.manage']`, or `Gate::can('bookmarks.manage')` in code. For "any of these" use `Gate::canAny()` / `Gate::userCanAny()` or middleware `can:a|b`.
+- Register ownership checks in `boot` with `Permissions::register('bookmarks.edit', [...], $checker)`, or use `Permissions::owns()`.
+- The `gate.groups` filter hook can add or remove a user's groups from an external source; `permissions.changed` fires after rule, role, custom group and membership changes so plugins can clear caches or sync external systems. Both are server-side only.
 
 ## settings
 

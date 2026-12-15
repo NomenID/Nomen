@@ -118,7 +118,7 @@
 
 ::* 地址是 {code}/special/<slug>{/code}，slug 就是这里的键。
 ::* {code}title{/code} 写成英文原句，渲染时过 {code}t(){/code}。
-::* {code}access{/code} 只有 {code}public{/code} 和 {code}admin{/code}。{code}admin{/code} 要求已登录且是管理员，否则 302 到登录页或 403。
+::* {code}access{/code} 可以是 {code}public{/code}、{code}auth{/code}、{code}admin{/code}，或者 {code}can:bookmarks.manage{/code}（任一写 {code}can:a|b{/code}）。{code}admin{/code} 要求已登录且是管理员；{code}can:{/code} 要求已登录且持有该能力；否则 302 到登录页或 403。
 ::* {code}handler{/code} 返回 HTML 字符串，核心把它放进特殊页外壳（{code}templates/special.php{/code}）。
 
 细节见 {link:pages-and-routes.nomen|页面与路由}。
@@ -139,6 +139,7 @@
 ::end
 
 ::* {code}menu{/code} 写字符串就是菜单文字，写 {code}false{/code} 就不进菜单（只能直接访问 {code}/admin/<slug>{/code}）。
+::* {code}ability{/code} 是查看页面和调数据接口要的能力；不写只要求 {code}admin.access{/code}。菜单、页面接口和控制器都按它拦。
 ::* {code}group{/code} 是侧栏分组名，不写就跟核心页面平铺。
 ::* {code}order{/code} 越小越靠前。
 
@@ -244,7 +245,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 ::* {code}label{/code} / {code}description{/code} 是词典键，渲染时过 {code}t(){/code}。
 ::* {code}defaults{/code} 只填「谁都没规定过」的空档：后台写的规则和 {code}config/permissions.php{/code} 都压得住它。
   插件升级改了默认值，不会把站长改过的站悄悄改回去。
-::* 判定仍然只认能力：路由中间件写 {code}['can:bookmarks.manage']{/code}，或者代码里 {code}Gate::can('bookmarks.manage'){/code}。
+::* 判定仍然只认能力：路由中间件写 {code}['can:bookmarks.manage']{/code}，或者代码里 {code}Gate::can('bookmarks.manage'){/code}。任一能力用 {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} 或中间件 {code}can:a|b{/code}。
+::* 归属判定在 {code}boot{/code} 里调 {code}Permissions::register('bookmarks.edit', [...], $checker){/code}，或者直接用 {code}Permissions::owns(){/code}。
+::* {code}gate.groups{/code} 过滤钩子可以按外部来源给用户加减组；{code}permissions.changed{/code} 在规则、角色、自定义组和成员归属变更后触发，用来清缓存或同步外部系统。两者都只在服务端插件代码里用。
 
 :: settings
 

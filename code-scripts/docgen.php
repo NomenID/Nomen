@@ -816,7 +816,7 @@ function buildDatabase(): void
     }
 
     $groups = [
-        'account' => ['title' => '账号与身份', 'items' => ['users', 'user_activity', 'user_emails', 'pending_registrations', 'user_devices', 'user_biometrics', 'user_totp_secrets', 'user_recovery_codes', 'user_temp_keys', 'user_groups', 'group_rules']],
+        'account' => ['title' => '账号与身份', 'items' => ['users', 'user_activity', 'user_emails', 'pending_registrations', 'user_devices', 'user_biometrics', 'user_totp_secrets', 'user_recovery_codes', 'user_temp_keys', 'user_groups', 'group_rules', 'permission_groups']],
         'oauth' => ['title' => 'OAuth 与开放平台', 'items' => ['oauth_clients', 'oauth_authorization_codes', 'oauth_access_tokens', 'oauth_refresh_tokens', 'developers', 'user_authorizations', 'user_app_subjects']],
         'bot' => ['title' => 'Bot 密钥', 'items' => ['bot_keys', 'bot_approvals', 'bot_events']],
         'identity' => ['title' => '第三方登录', 'items' => ['identity_providers', 'user_identities']],

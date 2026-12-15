@@ -101,6 +101,7 @@
 | [brand.data](content.md) | filter | 1 处 |
 | [error.page](content.md) | filter | 1 处 |
 | [gate.check](content.md) | filter | 1 处 |
+| [gate.groups](content.md) | filter | 1 处 |
 | [http.headers](content.md) | filter | 1 处 |
 | [login.methods](content.md) | filter | 1 处 |
 | [nomencode.cache.key](content.md) | filter | 1 处 |
@@ -121,6 +122,7 @@
 | [pages.content.before_save](content.md) | filter | 扩展侧 |
 | [pages.content.deleted](content.md) | run | 扩展侧 |
 | [pages.content.saved](content.md) | run | 扩展侧 |
+| [permissions.changed](content.md) | run | 8 处 |
 | [plugin.disabled](content.md) | run | 1 处 |
 | [plugin.enabled](content.md) | run | 1 处 |
 | [plugin.installed](content.md) | run | 1 处 |

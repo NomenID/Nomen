@@ -95,6 +95,7 @@ Hook descriptions live in `docs-internal/docmeta/hooks.json`; this page is gener
 | [bot.scopes](content.md) | filter | 1 site |
 | [bot.verify](content.md) | filter | 1 site |
 | [gate.check](content.md) | filter | 1 site |
+| [gate.groups](content.md) | filter | 1 site |
 | [http.headers](content.md) | filter | 1 site |
 | [login.methods](content.md) | filter | 1 site |
 | [nomencode.cache.key](content.md) | filter | 1 site |
@@ -115,6 +116,7 @@ Hook descriptions live in `docs-internal/docmeta/hooks.json`; this page is gener
 | [pages.content.before_save](content.md) | filter | extension side |
 | [pages.content.deleted](content.md) | run | extension side |
 | [pages.content.saved](content.md) | run | extension side |
+| [permissions.changed](content.md) | run | 8 sites |
 | [plugin.disabled](content.md) | run | 1 site |
 | [plugin.enabled](content.md) | run | 1 site |
 | [plugin.installed](content.md) | run | 1 site |

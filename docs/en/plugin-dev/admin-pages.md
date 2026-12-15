@@ -13,6 +13,7 @@ Declare it in the manifest:
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@ Or register it in code in `boot` (equivalent):
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@ Or register it in code in `boot` (equivalent):
 | `description` | The description line under the page name, also passed through `t()` |
 | `handler` | Returns an HTML string |
 | `menu` | String = menu label; `false` = not in the menu, reachable only directly at `/admin/<slug>` |
+| `ability` | Optional. The ability required to view the page and call its data endpoint (e.g. `bookmarks.manage`); when omitted only `admin.access` is required. Enforced by the menu, `/api/admin/plugin/<slug>` and the controller |
 | `group` | Sidebar group name; omit to keep it flat alongside core pages |
 | `order` | Smaller appears earlier; core pages use 10–30 |
 
-Slugs may only contain `a-z`, `0-9` and hyphens; an invalid slug is logged and the page is not registered.
+Slugs may only contain `a-z`, `0-9` and hyphens; an invalid slug is logged and the page is not registered. Register POST endpoints for form submissions with the same ability middleware; guarding the page endpoint alone is not enough.
 
 ## Tabs
 

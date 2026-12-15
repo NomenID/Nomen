@@ -42,7 +42,7 @@ final class Status
 ```
 
 - 处理函数返回 **HTML 字符串**，核心把它放进 `templates/special.php` 那个外壳里（标题、面包屑由外壳负责）。
-- `access` 是 `public`、`auth` 或 `admin`。`auth` 未登录会 302 到登录页并带回跳地址；`admin` 还会挡掉非管理员。
+- `access` 是 `public`、`auth`、`admin`，或者 `can:bookmarks.manage`（多项写 `can:a|b`）。`auth` 未登录会 302 到登录页并带回跳地址；`admin` 还会挡掉非管理员；`can:` 要求已登录且持有对应能力。
 - `styles` 是额外样式表的地址列表，会出现在页面 head 里；样式文件自己用路由或挂载点发出去。
 - `title` 写成英文原句，渲染时过 `t()`。
 
@@ -121,15 +121,16 @@ Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // 静�
 
 ### 中间件
 
-第三个参数是中间件数组，现有两个：
+第三个参数是中间件数组：
 
 | 名字 | 效果 |
 | --- | --- |
 | `auth` | 未登录 302 到 `/login`，带回跳地址 |
 | `admin` | 在 `auth` 之上再要求管理员，否则 403 |
+| `can:<能力>` | 要求当前用户持有该能力，否则 403；多项写 `can:a\|b`，任一通过即可 |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 POST 处理函数里要自己校验 CSRF（`Csrf::verify()`），路由层不做这件事。

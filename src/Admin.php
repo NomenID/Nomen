@@ -27,10 +27,12 @@ class Admin
     private static array $scripts = [];
 
     /**
-     * $ability：这条菜单要什么能力才显示（不填就只要 admin.access，即能进后台就显示）。
-     * 菜单只是显隐；真正的拦截在路由中间件上。
+     * $ability：这条菜单要什么能力才显示（不填就只要 admin.access，即能进后台就显示）；
+     * 传数组时任一能力通过即可。菜单只是显隐；真正的拦截在路由中间件和控制器里。
+     *
+     * @param string|string[]|null $ability
      */
-    public static function menu(string $key, string $href, string $label, int $order = 100, string $group = '', ?string $ability = null): void
+    public static function menu(string $key, string $href, string $label, int $order = 100, string $group = '', string|array|null $ability = null): void
     {
         self::$menu[$key] = [
             'href'    => $href,
@@ -51,6 +53,7 @@ class Admin
      * 注册一个插件管理页：/admin/<slug>。
      *
      * $def: title, description, handler, tabs, menu（false 表示不进菜单，字符串表示菜单文字）,
+     *       ability（要什么能力才能看 / 调数据，不填则只要求 admin.access）,
      *       order, group（侧栏分组标题）
      * tabs: [['id' => 'basic', 'label' => 'General', 'handler' => callable], ...]
      * 标题、说明、选项卡文字都是词典键，渲染时按当前语言翻。
@@ -69,6 +72,7 @@ class Admin
             'handler'     => null,
             'tabs'        => [],
             'menu'        => true,
+            'ability'     => null,
             'order'       => 100,
             'group'       => '',
         ];
@@ -77,7 +81,7 @@ class Admin
 
         if ($def['menu'] !== false) {
             $label = is_string($def['menu']) ? $def['menu'] : (string)$def['title'];
-            self::menu($slug, '/admin/' . $slug, $label, (int)$def['order'], (string)$def['group']);
+            self::menu($slug, '/admin/' . $slug, $label, (int)$def['order'], (string)$def['group'], $def['ability'] ?? null);
         }
     }
 
@@ -102,7 +106,11 @@ class Admin
 
         // 按能力过滤：挂了的菜单不该出现在侧栏（真正的拦截仍在中间件）
         $items = array_filter($items, static function (array $item): bool {
-            $ability = (string)($item['ability'] ?? '');
+            $ability = $item['ability'] ?? '';
+            if (is_array($ability)) {
+                return $ability === [] || Gate::canAny($ability);
+            }
+            $ability = (string)$ability;
             return $ability === '' || Gate::can($ability);
         });
 
@@ -131,10 +139,32 @@ class Admin
     public static function applyRoutes(Router $router): void
     {
         foreach (self::$pages as $slug => $page) {
+            $middleware = ['admin'];
+            $ability = $page['ability'] ?? null;
+            if (is_array($ability)) {
+                $list = array_values(array_filter(array_map('strval', $ability), static fn(string $a): bool => $a !== ''));
+                if ($list !== []) {
+                    $middleware[] = 'can:' . implode('|', $list);
+                }
+            } elseif (is_string($ability) && trim($ability) !== '') {
+                $middleware[] = 'can:' . trim($ability);
+            }
+
             $router->get('/api/admin/plugin/' . $slug, static function () use ($slug): void {
                 self::renderApi($slug);
-            }, ['admin']);
+            }, $middleware);
         }
+    }
+
+    /** 这个后台页声明的能力是否满足。 */
+    private static function pageAllowed(array $page): bool
+    {
+        $ability = $page['ability'] ?? null;
+        if (is_array($ability)) {
+            return $ability === [] || Gate::canAny($ability);
+        }
+        $ability = trim((string)$ability);
+        return $ability === '' || Gate::can($ability);
     }
 
     /** 插件管理页返回 JSON：标题、选项卡、当前选项卡的 HTML。 */
@@ -147,7 +177,7 @@ class Admin
             Response::json(['success' => false, 'message' => I18n::t('Page not found')], 404);
             return;
         }
-        if (!Router::isAdmin()) {
+        if (!Router::isAdmin() || !self::pageAllowed($page)) {
             Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
             return;
         }

@@ -15,7 +15,7 @@ class SpecialPages
     private static array $pages = [];
 
     /**
-     * @param array $def title / handler / access(public|auth|admin) / styles
+     * @param array $def title / handler / access(public|auth|admin|can:ability[|ability...]) / styles
      *                    slug 可以带斜杠（pages/allpages），地址就是 /special/pages/allpages
      */
     public static function add(string $slug, array $def): void
@@ -53,7 +53,20 @@ class SpecialPages
         }
 
         $access = (string)($page['access'] ?? 'public');
-        if ($access === 'admin') {
+        if (str_starts_with($access, 'can:')) {
+            if (!Session::get('user_id')) {
+                Response::redirect('/login?redirect_to=' . urlencode($_SERVER['REQUEST_URI']));
+                return;
+            }
+            $abilities = array_values(array_filter(
+                array_map('trim', explode('|', substr($access, 4))),
+                static fn(string $ability): bool => $ability !== ''
+            ));
+            if ($abilities === [] || !Gate::canAny($abilities)) {
+                Response::error(403);
+                return;
+            }
+        } elseif ($access === 'admin') {
             if (!Session::get('user_id')) {
                 Response::redirect('/login?redirect_to=' . urlencode($_SERVER['REQUEST_URI']));
                 return;

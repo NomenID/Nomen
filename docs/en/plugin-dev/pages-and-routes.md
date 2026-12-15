@@ -42,7 +42,7 @@ final class Status
 ```
 
 - The handler returns an **HTML string**; the core puts it inside the `templates/special.php` shell (the shell owns the title and breadcrumbs).
-- `access` is `public`, `auth` or `admin`. `auth` 302s signed-out visitors to the sign-in page with a return link; `admin` additionally blocks non-admins.
+- `access` is `public`, `auth`, `admin`, or `can:bookmarks.manage` (for several abilities, `can:a|b`). `auth` 302s signed-out visitors to the sign-in page with a return link; `admin` additionally blocks non-admins; `can:` requires a signed-in user holding the ability.
 - `styles` is a list of extra stylesheet URLs that appear in the page head; serve the stylesheet files yourself via routes or mount points.
 - `title` is written as an English source sentence, passed through `t()` when rendered.
 
@@ -121,15 +121,16 @@ Plugins::route('GET', $base . '/health', [Health::class, 'render']);     // ÈùôÊ
 
 ### Middleware
 
-The third argument is a middleware array; two exist:
+The third argument is a middleware array:
 
 | Name | Effect |
 | --- | --- |
 | `auth` | Signed-out visitors get a 302 to `/login` with a return link |
 | `admin` | On top of `auth`, also requires an admin, otherwise 403 |
+| `can:<ability>` | Requires the current user to hold the ability, otherwise 403; write `can:a\|b` to pass when any of several passes |
 
 ```php
-Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'admin']);
+Plugins::route('POST', $base . '/{slug}/delete', [Controller::class, 'destroy'], ['auth', 'can:bookmarks.manage']);
 ```
 
 POST handlers must verify CSRF themselves (`Csrf::verify()`); the route layer doesn't do it.

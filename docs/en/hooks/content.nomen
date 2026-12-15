@@ -34,6 +34,7 @@
 | `bot.scopes` | filter | audiences | after the BotKey audience / scope catalog is assembled; plugins can append ecosystem-site scopes, or modify label / risk |
 | `bot.verify` | filter | result, key, client | after the resource site's BotKey verification response is assembled, before it is returned; plugins can change the decision (IP ranges, risk levels) |
 | `gate.check` | filter | allowed, ability, userId, context | after `Gate::userCan()` computes the group decision; plugins can change the decision (by IP range, by site switch), returning a boolean overrides the result |
+| `gate.groups` | filter | groups, userId | after `Gate::userGroups()` reads the database groups and before deciding permissions; `groups` is the group-name list (anonymous only has `*`), plugins can add or remove groups from an external source (SSO mapping, IP-range identity, etc.), returning an array replaces it; invalid names are ignored |
 | `http.headers` | filter | headers, kind | before the response is output; `kind` is `view` / `json` / `redirect`. Return a `name => value` array; if a value is itself an array, multiple headers with the same name are sent. Only adds headers, does not change the status code |
 | `login.methods` | filter | methods | when the sign-in page assembles sign-in methods; plugins return entries to register their own method (id / label finished copy / url entry / optional logo / by plugin display name), the sign-in page renders them as separate options that can be set as the default method |
 | `nomencode.cache.key` | filter | key, text, context | before NomenCode parsing; return a custom cache key, by default generated from the directive table and a hash of the text |
@@ -54,6 +55,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | before the Pages plugin writes to the database; fields can be modified |
 | `pages.content.deleted` | run | pageId, page, userId | before the Pages plugin deletes |
 | `pages.content.saved` | run | pageId, data, isNew, userId | after the Pages plugin saves |
+| `permissions.changed` | run | event, context | after permission rules / role application / custom groups / user group membership changes are written; `event` is `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, and `context` carries group, ability, allowed, label, user_id, actor_id as applicable; plugins can clear caches or sync external systems |
 | `plugin.disabled` | run | slug, manifest | after the plugin is disabled and the enabled list is written back; data and settings are still there |
 | `plugin.enabled` | run | slug, manifest, firstTime | after the plugin is enabled and the enabled list is written back; `firstTime` indicates whether this is the first install |
 | `plugin.installed` | run | slug, manifest | after a plugin is first enabled and the install callback finishes (`plugins enable`; not on every request) |
@@ -280,6 +282,14 @@
 - Call sites:
   - `src/Gate.php` (filter)
 
+### gate.groups
+
+- Type: filter
+- Args: groups, userId
+- When: after `Gate::userGroups()` reads the database groups and before deciding permissions; `groups` is the group-name list (anonymous only has `*`), plugins can add or remove groups from an external source (SSO mapping, IP-range identity, etc.), returning an array replaces it; invalid names are ignored
+- Call sites:
+  - `src/Gate.php` (filter)
+
 ### http.headers
 
 - Type: filter
@@ -436,6 +446,14 @@
 - Args: pageId, data, isNew, userId
 - When: after the Pages plugin saves
 - Call sites: fired on the Pages plugin side; the source lives in its own repository
+
+### permissions.changed
+
+- Type: run
+- Args: event, context
+- When: after permission rules / role application / custom groups / user group membership changes are written; `event` is `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`, and `context` carries group, ability, allowed, label, user_id, actor_id as applicable; plugins can clear caches or sync external systems
+- Call sites:
+  - `src/Permissions.php` (run)
 
 ### plugin.disabled
 

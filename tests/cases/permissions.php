@@ -9,6 +9,7 @@
 
 use Nomen\Src\Database;
 use Nomen\Src\Gate;
+use Nomen\Src\Hooks;
 use Nomen\Src\Permissions;
 
 /**
@@ -43,6 +44,12 @@ $permFixture = static function (): PDO {
         allowed INTEGER NOT NULL DEFAULT 1,
         updated_at INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (grp, ability)
+    )');
+    $pdo->exec('CREATE TABLE permission_groups (
+        name TEXT NOT NULL PRIMARY KEY,
+        label TEXT NOT NULL,
+        created_by INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL DEFAULT 0
     )');
 
     // 1 普通用户、2 旧版管理员、3 停用账号
@@ -328,4 +335,136 @@ test('abilitiesFor 只列用户拿到的能力，跳过受保护项，标注条�
     assert(!isset($byName['sudo.access']), '受保护能力不该露给用户');
     assert($byName['docs.edit']['conditional'] === true, '带 checker 的能力应标注 conditional');
     assert($byName['logs.view']['conditional'] === false, '普通能力不该标注 conditional');
+});
+
+test('查看、隐私查看、改用户、改组和权限管理是分开的能力', static function () use ($permFixture): void {
+    $permFixture();
+
+    Permissions::setRule('viewer', 'users.view', true);
+    Permissions::setRule('viewer', 'users.view.private', true);
+    Permissions::assignGroup(1, 'viewer');
+    Gate::flush();
+
+    assertTrue(Gate::userCan(1, 'users.view'), '仅查看组应有 users.view');
+    assertTrue(Gate::userCan(1, 'users.view.private'), '显式给的隐私查看能力应生效');
+    assertTrue(!Gate::userCan(1, 'users.manage'), '查看不该顺带改用户');
+    assertTrue(!Gate::userCan(1, 'users.groups'), '查看不该顺带改组');
+    assertTrue(!Gate::userCan(1, 'permissions.manage'), '查看不该顺带改权限规则');
+
+    assertTrue(Gate::userCan(2, 'users.view'), 'administrator 的通配覆盖查看能力');
+    assertTrue(Gate::userCan(2, 'users.view.private'), 'administrator 的通配覆盖隐私查看');
+    assertTrue(Gate::userCan(2, 'users.groups'), 'administrator 的通配覆盖改组能力');
+    assertTrue(Gate::userCan(2, 'permissions.manage'), 'administrator 的通配覆盖权限管理');
+});
+
+test('权限管理员只能授予自己有的能力，不能改更高权限的组', static function () use ($permFixture): void {
+    $permFixture();
+
+    Permissions::setRule('operators', 'permissions.manage', true);
+    Permissions::setRule('operators', 'users.view', true);
+    Permissions::assignGroup(1, 'operators');
+    Gate::flush();
+
+    assertTrue(Permissions::setRule('support', 'users.view', true, 1), '能授自己有的能力');
+    assertTrue(!Permissions::setRule('support', 'logs.view', true, 1), '不能授自己没有的能力');
+    assertTrue(!Permissions::setRule('support', '*', true, 1), '不能发覆盖自己没有能力的通配');
+    assertTrue(!Permissions::setRule('administrator', 'logs.view', true, 1), '不能改能力超出自己的组');
+    assertTrue(!Permissions::setRule('administrator', 'users.view', false, 1), '也不能削减更高权限的组');
+    assertTrue(Permissions::setRule('support', 'users.view', true, 0), '无操作者的内部调用仍可用');
+});
+
+test('目标账号保护：低权限管理员不能改高权限账号或把别人提上去', static function () use ($permFixture): void {
+    $permFixture();
+
+    assertTrue(!Permissions::canManageTarget(1, 2), '普通用户管不了管理员');
+    assertTrue(Permissions::canManageTarget(2, 1), '管理员可以管普通用户');
+
+    Permissions::setRule('desk', 'users.groups', true);
+    Permissions::setRule('desk', 'users.manage', true);
+    Permissions::assignGroup(1, 'desk');
+    Gate::flush();
+
+    assertTrue(!Permissions::assignGroup(3, 'administrator', 1), '客服不能把别人发成管理员');
+    assertTrue(!Permissions::assignGroup(2, 'desk', 1), '不能改更高权限账号的组');
+    assertTrue(!Permissions::removeGroup(2, 'administrator', 1), '不能撤管理员的组');
+
+    Permissions::assignGroup(1, 'superadmin', 0, true);
+    Gate::flush();
+    assertTrue(Permissions::canManageTarget(1, 2), '超级管理员能管管理员');
+    assertTrue(Permissions::assignGroup(2, 'desk', 1), '超级管理员能把 desk 发给管理员');
+});
+
+test('自定义权限组：创建、改名、规则写入、空组才能删', static function () use ($permFixture): void {
+    $permFixture();
+
+    assertTrue(Permissions::createGroup('editors', 'Editors', 0), '合法名称应能创建');
+    assertTrue(!Permissions::createGroup('editors', 'Again', 0), '重名不能创建');
+    assertTrue(!Permissions::createGroup('administrator', 'Admins', 0), '内置组不能重名');
+    assertTrue(!Permissions::createGroup('Bad Name', 'Bad', 0), '非法组名拒绝');
+    assertTrue(!Permissions::createGroup('empty-label', '', 0), '空显示名拒绝');
+
+    $groups = Permissions::groups();
+    assertTrue(isset($groups['editors']) && $groups['editors']['custom'] === true, '自定义组应带 custom 标记');
+    assertSame('Editors', $groups['editors']['label']);
+    assertTrue(Permissions::renameGroup('editors', 'Content editors', 0), '改名应成功');
+    assertSame('Content editors', Permissions::groups()['editors']['label']);
+
+    assertTrue(Permissions::setRule('editors', 'users.view', true), '自定义组可以写规则');
+    Permissions::assignGroup(1, 'editors', 0);
+    Gate::flush();
+    assertSame(1, Permissions::groupMemberCount('editors'));
+    assertTrue(!Permissions::deleteGroup('editors', 0), '有成员的组不能删');
+    assertTrue(Permissions::removeGroup(1, 'editors', 0, true), '移出成员');
+    assertTrue(Permissions::deleteGroup('editors', 0), '空的自定义组可以删');
+    assertTrue(!isset(Permissions::groups()['editors']), '删掉后不再出现在组清单');
+    assertTrue(!Permissions::deleteGroup('administrator', 0), '内置组不能删');
+    assertTrue(!Permissions::isCustomGroup('administrator'), '内置组不是自定义组');
+});
+
+test('插件用 gate.groups 动态分组，Gate::userCanAny / canAny 可用', static function () use ($permFixture): void {
+    $permFixture();
+
+    $listener = static function (array $groups, int $userId): array {
+        return $userId === 1 ? array_merge($groups, ['plugin-team', 'Bad Name']) : $groups;
+    };
+    Hooks::add('gate.groups', $listener);
+    Permissions::setRule('plugin-team', 'logs.view', true);
+    Gate::flush();
+
+    assertTrue(Gate::userCan(1, 'logs.view'), '插件补进 plugin-team 后应拿到规则');
+    assertTrue(!Gate::userCan(3, 'logs.view'), '其它用户不受影响');
+    assertTrue(Gate::userCanAny(1, ['users.manage', 'logs.view']), '任一能力通过即可');
+    assertTrue(!Gate::userCanAny(3, ['users.manage', 'logs.view']), '都没有就拒绝');
+    assertTrue(Gate::canAny(['logs.view', 'users.manage']) === false, '匿名会话不因插件组获得能力');
+
+    Hooks::remove('gate.groups', $listener);
+    Gate::flush();
+    assertTrue(!Gate::userCan(1, 'logs.view'), '移除钩子后动态组消失');
+});
+
+test('permissions.changed 在规则、自定义组和用户组变更时通知插件', static function () use ($permFixture): void {
+    $permFixture();
+
+    $events = [];
+    $listener = static function (string $event, array $context) use (&$events): void {
+        $events[] = [$event, $context];
+    };
+    Hooks::add('permissions.changed', $listener);
+
+    Permissions::setRule('support', 'users.view', true, 0);
+    Permissions::createGroup('editors', 'Editors', 0);
+    Permissions::renameGroup('editors', 'Content editors', 0);
+    Permissions::assignGroup(1, 'editors', 0);
+    Permissions::removeGroup(1, 'editors', 0, true);
+    Permissions::deleteGroup('editors', 0);
+
+    Hooks::remove('permissions.changed', $listener);
+
+    $names = array_column($events, 0);
+    assertSame(['rule', 'group.create', 'group.update', 'user.groups', 'user.groups', 'group.delete'], $names, '事件顺序与类型');
+    assertSame('support', $events[0][1]['group']);
+    assertSame('users.view', $events[0][1]['ability']);
+    assertSame('Content editors', $events[2][1]['label']);
+    assertSame('editors', $events[3][1]['group']);
+    assertSame('remove', $events[4][1]['action']);
 });

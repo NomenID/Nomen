@@ -13,6 +13,7 @@
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -27,6 +28,7 @@
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -38,10 +40,11 @@
 | `description` | 页名下面那行说明，同样过 `t()` |
 | `handler` | 返回 HTML 字符串 |
 | `menu` | 字符串 = 菜单文字；`false` = 不进菜单，只能直接访问 `/admin/<slug>` |
+| `ability` | 可选。看页面和调数据接口要的能力（如 `bookmarks.manage`）；不写只要求 `admin.access`。菜单、`/api/admin/plugin/<slug>` 和控制器都会按它拦 |
 | `group` | 侧栏分组名，不写就跟核心页面平铺 |
 | `order` | 越小越靠前，核心页面用的是 10～30 |
 
-slug 只能用 `a-z`、`0-9` 和连字符，写错了日志里会有一条，页面不注册。
+slug 只能用 `a-z`、`0-9` 和连字符，写错了日志里会有一条，页面不注册。表单提交的 POST 端点自己注册路由时也要带同一项能力中间件，别只给页面接口加闸。
 
 ## 分标签页
 

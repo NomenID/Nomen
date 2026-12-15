@@ -7,7 +7,7 @@
 -->
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { apiGet, apiPost } from '../../app/api'
 import { useT } from '../../composables/useT.js'
@@ -45,7 +45,11 @@ const DEFAULT_COLUMNS = ['user', 'email', 'role', 'methods', 'created', 'last_ac
 const showColumns = ref(false)
 const visibleColumns = ref([...DEFAULT_COLUMNS])
 const savingColumns = ref(false)
-const shows = (id) => visibleColumns.value.includes(id)
+const availableColumns = computed(() => COLUMNS.filter((column) => {
+  if (column.id === 'email' || column.id === 'methods') return data.value?.canViewPrivate === true
+  return true
+}))
+const shows = (id) => availableColumns.value.some((column) => column.id === id) && visibleColumns.value.includes(id)
 
 async function load(page = 1) {
   loading.value = true
@@ -104,6 +108,10 @@ function toggleColumn(id) {
   saveColumns(COLUMNS.map((item) => item.id).filter((item) => next.has(item)))
 }
 
+function visibleColumnLabel() {
+  return data.value?.canViewPrivate ? t('Username, display name or email') : t('Username or display name')
+}
+
 async function toggleStatus(user) {
   const disabling = Number(user.status) === 1
   const ok = await window.Nomen.confirm(
@@ -158,7 +166,7 @@ onMounted(() => load(1))
 <template>
   <AdminPage :title="t('Users')" :description="t('Search, check status, and manage bans and administrator rights.')">
     <template #actions>
-      <router-link class="a-btn a-btn--primary" to="/admin/users/new">{{ t('New user') }}</router-link>
+      <router-link v-if="data?.canManageUsers" class="a-btn a-btn--primary" to="/admin/users/new">{{ t('New user') }}</router-link>
       <button class="a-btn a-btn--ghost" type="button" :aria-expanded="showColumns" @click="showColumns = !showColumns">
         {{ t('Columns') }}
       </button>
@@ -169,12 +177,12 @@ onMounted(() => load(1))
 
     <AdminCard>
       <form class="a-filters" @submit.prevent="load(1)">
-        <input v-model="filters.q" class="a-input" type="search" :placeholder="t('Username, display name or email')">
+        <input v-model="filters.q" class="a-input" type="search" :placeholder="visibleColumnLabel()">
         <select v-model="filters.filter" class="a-input">
           <option value="">{{ t('All users') }}</option>
           <option value="admin">{{ t('Administrators') }}</option>
           <option value="disabled">{{ t('Disabled') }}</option>
-          <option value="unverified">{{ t('Email unverified') }}</option>
+          <option v-if="data?.canViewPrivate" value="unverified">{{ t('Email unverified') }}</option>
           <option v-for="item in extraFilters" :key="'filter-' + item.value" :value="item.value">{{ item.label }}</option>
         </select>
         <select v-model="filters.sort" class="a-input" :aria-label="t('Sort by')">
@@ -190,7 +198,7 @@ onMounted(() => load(1))
 
     <AdminCard :padded="false">
       <div v-if="showColumns" class="a-columns">
-        <label v-for="column in COLUMNS" :key="column.id" class="a-check">
+        <label v-for="column in availableColumns" :key="column.id" class="a-check">
           <input
             type="checkbox"
             :checked="shows(column.id)"
@@ -243,10 +251,22 @@ onMounted(() => load(1))
               <td v-if="shows('last_active')" class="a-nowrap" :data-label="t('Last active')">{{ user.last_active_at || t('Never active') }}</td>
               <td class="a-td-actions">
                 <router-link class="a-btn a-btn--ghost a-btn--sm" :to="`/admin/users/${user.unid}`">{{ t('Details') }}</router-link>
-                <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="busyId === user.unid" @click="toggleStatus(user)">
+                <button
+                  v-if="data?.canManageUsers"
+                  class="a-btn a-btn--ghost a-btn--sm"
+                  type="button"
+                  :disabled="busyId === user.unid"
+                  @click="toggleStatus(user)"
+                >
                   {{ Number(user.status) === 1 ? t('Disable') : t('Enable') }}
                 </button>
-                <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="busyId === user.unid" @click="toggleAdmin(user)">
+                <button
+                  v-if="data?.canManageGroups"
+                  class="a-btn a-btn--ghost a-btn--sm"
+                  type="button"
+                  :disabled="busyId === user.unid"
+                  @click="toggleAdmin(user)"
+                >
                   {{ user.role === 'admin' ? t('Revoke administrator') : t('Grant administrator') }}
                 </button>
               </td>

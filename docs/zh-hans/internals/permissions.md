@@ -9,7 +9,7 @@ Nomen 里「谁能做什么」是一套**组 + 能力**体系，判定只问能�
 | 层 | 存在哪 | 谁改 |
 | --- | --- | --- |
 | 能力 ability | 代码里注册，如 `users.manage` | 核心与插件 |
-| 组 group | `config/permissions.php` 声明；后台规则覆盖写 `group_rules` 表 | 站长 |
+| 组 group | 内置组在 `config/permissions.php` 声明，后台新建的组存 `permission_groups`；规则覆盖写 `group_rules` 表 | 站长 |
 | 谁的组 | `user_groups` 表 | 后台用户详情页 / CLI |
 
 一个用户可以同时在多个组，能力取并集。默认组见 `config/permissions.php`：
@@ -27,6 +27,7 @@ Gate::can('users.manage');                  // 当前会话
 Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
 Gate::allows('logs.view');                  // 模板友好别名
 Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // 任一能力通过即可
 ```
 
 规则如下，按顺序：
@@ -38,6 +39,20 @@ Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI
 
 判定结果按请求缓存、不进 session：**改组或改规则，当前会话立刻生效**，不用重新登录。
 
+## 查看与隐私
+
+查看也算权限，读和写分开：
+
+| 能力 | 看到 / 能做什么 |
+| --- | --- |
+| `users.view` | 用户列表和基础资料 |
+| `users.view.private` | 邮箱、生日、国家/地区、性别、登录 / 活跃 IP，以及登录方式、授权应用、恢复记录、家庭关系 |
+| `users.manage` | 建号、启停、重置密码、投递开关、两步验证策略 |
+| `users.groups` | 改用户的组和 administrator 身份 |
+| `permissions.manage` | 看和改权限网格、自定义组 |
+
+用户列表和详情要 `users.view`、`users.manage` 或 `users.groups` 之一；没有 `users.view.private` 时，服务端直接把隐私字段去掉，邮箱搜索也不可用。日志仍单独要 `logs.view`，概览页的日志、在线用户、站点健康、Redis 和统计卡也按各自能力显示。
+
 ## 路由中间件
 
 ```php
@@ -46,9 +61,9 @@ Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage'
 Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
 ```
 
-没有中间件的路由是公开的，匿名可访问。中间件名写错会 500，不会默认放行。
+没有中间件的路由是公开的，匿名可访问。中间件名写错会 500，不会默认放行。`can:pages.view|pages.manage` 表示任一能力通过即可。
 
-后台自己的接口按能力拆开了：用户页要 `users.manage`、日志页要 `logs.view`、设置页要 `settings.manage`……外壳 `/admin` 只需要 `admin.access`。`administrator` 组是 `*`，所以管理员看到的东西和以前一样。
+后台自己的接口按能力拆开了：用户列表和详情要 `users.view`、`users.manage` 或 `users.groups`，日志页要 `logs.view`，设置页要 `settings.manage`，权限页要 `permissions.manage`……外壳 `/admin` 只需要 `admin.access`。`administrator` 组是 `*`，所以管理员看到的东西和以前一样。
 
 ## 站点 API
 
@@ -130,11 +145,31 @@ public static function destroy(string $slug): void
 
 **越权最常见的写法**是先取 id 再删，不校验归属。上面这段的重点是 `$row['user_id'] !== $userId` 那一句。
 
+插件接权限体系的入口：
+
+- 后台页写 `ability`（清单 `adminPages.<slug>.ability` 或 `Admin::page()['ability']`）；菜单、接口路由和控制器都按它拦。
+- 特殊页的 `access` 可以写 `can:bookmarks.manage`（或 `can:a|b`），不用自己写登录和管理员判断。
+- 代码里用 `Gate::canAny()` / `Gate::userCanAny()` 判「任一能力」，用 `Permissions::canManageTarget()` / `canGrantGroup()` 判操作边界。
+- `gate.groups` 过滤钩子在判定前给用户加减组（SSO 映射、外部目录）；`permissions.changed` 在规则、角色、自定义组和成员归属变更后触发，用来清缓存或同步外部系统。
+- 自定义组和规则可以用后台接口，也可以调 `Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()`（传当前操作者 id，校验和后台一致）。
+
 ## 预设角色
 
 站长不用一格格勾能力。`config/permissions.php` 的 `roles` 段把常用组合起个名（如 `moderator` = 管用户 + 审恢复 + 看日志），后台「权限」页选组 + 选角色一键套用。
 
 套用就是把角色的能力逐条写成该组的 allow 规则，**只加不删**——套完还能单独改某条。它走和网格同一套校验：隐式组和 superadmin 组不适用，受保护能力仍要 sudo 权限才能给。改角色定义只影响下次套用，不会回头改已经套过的组。
+
+## 自定义组
+
+后台「权限」页可以新建、改名、删除自定义组（存在 `permission_groups`）；内置组仍写在配置里。只有空组能删，内置组和 `superadmin` 不能删；规则照常写 `group_rules`。
+
+## 委托边界
+
+管理员不是天然的权限管理员；每个动作都要能力和范围同时满足：
+
+- 改权限网格要 `permissions.manage`。授权只能授自己已有的能力（通配会展开到当前已注册能力逐一检查），也不能改能力超出自己的组的规则；受保护能力仍只认 `sudo.access`。
+- 改组要 `users.groups`。只能加自己能覆盖的组，不能改能力比自己高的账号（超级管理员除外），不能改自己的组；最后一名 root 不能被撤。
+- 修改账号（重置密码、两步验证策略、停用等）的目标账号不能比操作者权限高；删管理员仍要 `users.delete.any`。
 
 ## 用户能看到什么
 
@@ -176,5 +211,7 @@ php bin/nomen group:assign alice administrator # 把自己锁在门外时的救�
 - [ ] 每个 POST 都 `Csrf::verify()`
 - [ ] 每次按 id 取数据都校验了归属
 - [ ] 管理接口用中间件（`can:xxx` / `admin`），不在函数里手写 `if (!isAdmin()) return 404;`
+- [ ] 查看隐私字段的接口单独要 `users.view.private`，不是「能进后台就能看」
+- [ ] 授权类操作检查操作者有没有这个能力、目标账号是不是比自己高，不只看菜单或角色名
 - [ ] 插件的新功能注册了能力，而不是让站长自己去配
 - [ ] 私有资源越权时返回 404，不是 403

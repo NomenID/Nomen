@@ -256,10 +256,10 @@ onMounted(load)
     <template #actions>
       <router-link class="a-btn a-btn--ghost" to="/admin/users">{{ t('Back to list') }}</router-link>
       <template v-if="data">
-        <button class="a-btn a-btn--ghost" type="button" :disabled="busy" @click="toggleStatus">
+        <button v-if="data.canManageUsers" class="a-btn a-btn--ghost" type="button" :disabled="busy" @click="toggleStatus">
           {{ Number(data.user.status) === 1 ? t('Disable account') : t('Enable account') }}
         </button>
-        <button class="a-btn a-btn--ghost" type="button" :disabled="busy || data.isSelf" @click="toggleAdmin">
+        <button v-if="data.canManageGroups" class="a-btn a-btn--ghost" type="button" :disabled="busy || data.isSelf" @click="toggleAdmin">
           {{ data.user.role === 'admin' ? t('Revoke administrator') : t('Grant administrator') }}
         </button>
       </template>
@@ -279,7 +279,7 @@ onMounted(load)
             <AdminBadge v-if="data.isSuperAdmin" tone="warning">{{ t('Super administrator') }}</AdminBadge>
             <AdminBadge :tone="data.user.role === 'admin' ? 'primary' : ''">{{ data.user.role === 'admin' ? t('Administrator') : t('Regular user') }}</AdminBadge>
             <AdminBadge :tone="Number(data.user.status) === 1 ? 'success' : 'danger'">{{ Number(data.user.status) === 1 ? t('Normal') : t('Disabled') }}</AdminBadge>
-            <AdminBadge :tone="Number(data.user.email_verified) === 1 ? 'success' : 'muted'">
+            <AdminBadge v-if="data.canViewPrivate" :tone="Number(data.user.email_verified) === 1 ? 'success' : 'muted'">
               {{ Number(data.user.email_verified) === 1 ? t('Email verified') : t('Email unverified') }}
             </AdminBadge>
           </div>
@@ -289,60 +289,80 @@ onMounted(load)
       <div class="a-grid a-grid--2">
         <AdminCard :title="t('Groups')">
           <template v-if="data.groups !== undefined">
-            <label v-for="group in data.assignableGroups" :key="group" class="perms-group-row">
-              <input
-                v-model="selectedGroups"
-                type="checkbox"
-                :value="group"
-                :disabled="busy || data.isSelf || data.canManageGroups === false"
-              >
-              <span class="a-mono">{{ group }}</span>
-              <AdminBadge v-if="group === 'administrator'" tone="primary">{{ t('Administrators') }}</AdminBadge>
-              <AdminBadge v-if="group === 'superadmin'" tone="warning">{{ t('Super administrator') }}</AdminBadge>
-            </label>
-            <div v-if="data.isSelf" class="a-sub">{{ t('You cannot change your own groups') }}</div>
-            <div v-else-if="data.canManageGroups === false" class="a-sub">
-              {{ t('Only a super administrator can change another super administrator') }}
-            </div>
-            <button
-              class="a-btn a-btn--sm"
-              type="button"
-              :disabled="busy || data.isSelf || data.canManageGroups === false"
-              @click="saveGroups"
-            >{{ t('Save groups') }}</button>
+            <template v-if="data.canManageGroups">
+              <label v-for="group in data.assignableGroups" :key="group" class="perms-group-row">
+                <input
+                  v-model="selectedGroups"
+                  type="checkbox"
+                  :value="group"
+                  :disabled="busy || data.isSelf"
+                >
+                <span class="a-mono">{{ group }}</span>
+                <AdminBadge v-if="group === 'administrator'" tone="primary">{{ t('Administrators') }}</AdminBadge>
+                <AdminBadge v-if="group === 'superadmin'" tone="warning">{{ t('Super administrator') }}</AdminBadge>
+              </label>
+              <div v-if="data.isSelf" class="a-sub">{{ t('You cannot change your own groups') }}</div>
+              <button
+                class="a-btn a-btn--sm"
+                type="button"
+                :disabled="busy || data.isSelf"
+                @click="saveGroups"
+              >{{ t('Save groups') }}</button>
+            </template>
+            <template v-else>
+              <div v-if="!data.groups.length" class="a-sub">—</div>
+              <div v-else class="a-badges">
+                <AdminBadge v-for="group in data.groups" :key="group" tone="muted">{{ group }}</AdminBadge>
+              </div>
+            </template>
           </template>
         </AdminCard>
 
         <AdminCard :title="t('Account details')">
           <dl class="a-kv">
-            <dt>{{ t('Email') }}</dt><dd>{{ data.user.email || '—' }}</dd>
-            <dt>{{ t('Mail delivery') }}</dt>
-            <dd class="mail-policy">
-              <AdminBadge :tone="Number(data.user.email_send_disabled) === 1 ? 'warning' : 'success'">
-                {{ Number(data.user.email_send_disabled) === 1 ? t('Never sends') : t('Allowed') }}
-              </AdminBadge>
-              <button class="a-btn a-btn--ghost a-btn--sm" type="button" :disabled="busy || !data.user.email" @click="toggleMailPolicy">
-                {{ Number(data.user.email_send_disabled) === 1 ? t('Allow mail to this address') : t('Stop sending mail to this address') }}
-              </button>
-            </dd>
-            <dt>{{ t('Country / Region') }}</dt><dd>{{ data.user.country || '—' }}</dd>
-            <dt>{{ t('Date of birth') }}</dt><dd>{{ data.user.birth_date || '—' }}</dd>
-            <dt>{{ t('Gender') }}</dt><dd>{{ data.user.gender || '—' }}</dd>
-            <dt>{{ t('Two-step verification') }}</dt>
-            <dd>
-              <select class="a-input a-input--narrow" :value="twoFactorValue" :disabled="busy" @change="changeTwoFactor($event)">
-                <option value="off">{{ t('Always off') }}</option>
-                <option value="new_device">{{ t('New devices only') }}</option>
-                <option value="every_login">{{ t('Verify every sign-in') }}</option>
-              </select>
-            </dd>
+            <template v-if="data.canViewPrivate">
+              <dt>{{ t('Email') }}</dt><dd>{{ data.user.email || '—' }}</dd>
+              <dt>{{ t('Mail delivery') }}</dt>
+              <dd class="mail-policy">
+                <AdminBadge :tone="Number(data.user.email_send_disabled) === 1 ? 'warning' : 'success'">
+                  {{ Number(data.user.email_send_disabled) === 1 ? t('Never sends') : t('Allowed') }}
+                </AdminBadge>
+                <button
+                  v-if="data.canManageUsers"
+                  class="a-btn a-btn--ghost a-btn--sm"
+                  type="button"
+                  :disabled="busy || !data.user.email"
+                  @click="toggleMailPolicy"
+                >
+                  {{ Number(data.user.email_send_disabled) === 1 ? t('Allow mail to this address') : t('Stop sending mail to this address') }}
+                </button>
+              </dd>
+              <dt>{{ t('Country / Region') }}</dt><dd>{{ data.user.country || '—' }}</dd>
+              <dt>{{ t('Date of birth') }}</dt><dd>{{ data.user.birth_date || '—' }}</dd>
+              <dt>{{ t('Gender') }}</dt><dd>{{ data.user.gender || '—' }}</dd>
+              <dt>{{ t('Two-step verification') }}</dt>
+              <dd>
+                <select
+                  class="a-input a-input--narrow"
+                  :value="twoFactorValue"
+                  :disabled="busy || !data.canManageUsers"
+                  @change="changeTwoFactor($event)"
+                >
+                  <option value="off">{{ t('Always off') }}</option>
+                  <option value="new_device">{{ t('New devices only') }}</option>
+                  <option value="every_login">{{ t('Verify every sign-in') }}</option>
+                </select>
+              </dd>
+            </template>
             <dt>{{ t('Registered at') }}</dt><dd>{{ data.user.created_at }}</dd>
-            <dt>{{ t('Last sign-in') }}</dt><dd>{{ data.user.last_login_at || t('Never signed in') }}<template v-if="data.user.last_login_ip"> · <span class="a-mono">{{ data.user.last_login_ip }}</span></template></dd>
-            <dt>{{ t('Last active') }}</dt><dd>{{ data.user.last_active_at || t('Never active') }}<template v-if="data.user.last_active_ip"> · <span class="a-mono">{{ data.user.last_active_ip }}</span></template></dd>
+            <template v-if="data.canViewPrivate">
+              <dt>{{ t('Last sign-in') }}</dt><dd>{{ data.user.last_login_at || t('Never signed in') }}<template v-if="data.user.last_login_ip"> · <span class="a-mono">{{ data.user.last_login_ip }}</span></template></dd>
+              <dt>{{ t('Last active') }}</dt><dd>{{ data.user.last_active_at || t('Never active') }}<template v-if="data.user.last_active_ip"> · <span class="a-mono">{{ data.user.last_active_ip }}</span></template></dd>
+            </template>
           </dl>
         </AdminCard>
 
-        <AdminCard :title="t('Sign-in methods')">
+        <AdminCard v-if="data.canViewPrivate" :title="t('Sign-in methods')">
           <dl class="a-kv">
             <template v-for="[key, method] in methodEntries" :key="key">
               <dt>{{ method.label }}</dt>
@@ -367,7 +387,7 @@ onMounted(load)
         </AdminCard>
       </div>
 
-      <AdminCard :title="t('Reset password')">
+      <AdminCard v-if="data.canManageUsers" :title="t('Reset password')">
         <AdminAlert
           v-if="resetResult"
           type="success"
@@ -392,13 +412,15 @@ onMounted(load)
               <button class="a-btn a-btn--ghost" type="button" @click="resetForm.password = generatePassword()">{{ t('Generate') }}</button>
             </div>
           </AdminField>
-          <label class="a-check">
-            <input v-model="resetForm.send_email" type="checkbox" :disabled="Number(data.user.email_send_disabled) === 1">
-            <span>{{ t('Send the new password to the user\'s email') }}</span>
-          </label>
-          <p v-if="Number(data.user.email_send_disabled) === 1" class="a-sub">
-            {{ t('This address is marked as never receiving mail, so nothing will be sent.') }}
-          </p>
+          <template v-if="data.canViewPrivate">
+            <label class="a-check">
+              <input v-model="resetForm.send_email" type="checkbox" :disabled="Number(data.user.email_send_disabled) === 1">
+              <span>{{ t('Send the new password to the user\'s email') }}</span>
+            </label>
+            <p v-if="Number(data.user.email_send_disabled) === 1" class="a-sub">
+              {{ t('This address is marked as never receiving mail, so nothing will be sent.') }}
+            </p>
+          </template>
           <div class="a-form__actions">
             <button class="a-btn a-btn--primary" type="submit" :disabled="resetting">
               {{ resetting ? t('Resetting…') : t('Reset password') }}
@@ -407,7 +429,7 @@ onMounted(load)
         </form>
       </AdminCard>
 
-      <AdminCard :title="t('Authorized apps')">
+      <AdminCard v-if="data.canViewPrivate" :title="t('Authorized apps')">
         <AdminEmpty v-if="!data.authorizations.length" :text="t('No app has been authorized.')" />
         <div v-else class="a-table-wrap">
           <table class="a-table">
@@ -424,7 +446,7 @@ onMounted(load)
         </div>
       </AdminCard>
 
-      <AdminCard :title="t('Account recovery history')">
+      <AdminCard v-if="data.canViewPrivate" :title="t('Account recovery history')">
         <AdminEmpty v-if="!data.recoveryHistory.length" :text="t('No recovery requests.')" />
         <div v-else class="a-table-wrap">
           <table class="a-table">
@@ -442,7 +464,7 @@ onMounted(load)
         </div>
       </AdminCard>
 
-      <AdminCard v-if="data.membership || data.ownedGroups.length" :title="t('Family / guardianship')">
+      <AdminCard v-if="data.canViewPrivate && (data.membership || data.ownedGroups.length)" :title="t('Family / guardianship')">
         <dl v-if="data.membership" class="a-kv">
           <dt>{{ t('Family') }}</dt><dd>#{{ data.membership.group_unid }} ({{ data.membership.status }})</dd>
           <dt>{{ t('Guardian') }}</dt><dd>{{ (data.familyGuardians || []).map(g => g.email || g.username || g.id).join(', ') || '—' }}</dd>
@@ -460,7 +482,7 @@ onMounted(load)
         </div>
       </AdminCard>
 
-      <AdminCard :title="t('Recent activity')">
+      <AdminCard v-if="data.canViewLogs" :title="t('Recent activity')">
         <AdminEmpty v-if="!data.recentLogs.length" :text="t('No activity was recorded.')" />
         <div v-else class="a-table-wrap">
           <table class="a-table">

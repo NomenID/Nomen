@@ -2497,5 +2497,13 @@
     "{:total} in total": "共 {:total} 条",
     "{:total} users": "共 {:total} 个用户",
     "»": "》",
-    "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」会从列表里移除，活动记录保留。"
+    "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」会从列表里移除，活动记录保留。",
+    "Group saved": "组已保存",
+    "Group deleted": "组已删除",
+    "Delete {:name}?": "删除 {:name}？",
+    "Username or display name": "用户名或显示名",
+    "The group is not empty. Remove its members first.": "这个组里还有成员，先把成员移出去再删除。",
+    "Created permission group {:name}": "已创建权限组 {:name}",
+    "Renamed permission group {:name}": "已重命名权限组 {:name}",
+    "Deleted permission group {:name}": "已删除权限组 {:name}"
 }

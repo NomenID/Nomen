@@ -50,6 +50,30 @@ final class Gate
         return !self::can($ability, ...$context);
     }
 
+    /** 任一能力通过即可。路由中间件写 can:a|b、菜单和后台页注册 ability 数组时用。 */
+    public static function canAny(array $abilities): bool
+    {
+        foreach ($abilities as $ability) {
+            if (is_string($ability) && $ability !== '' && self::can($ability)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** 指定用户的任一能力判定；插件按用户批量判断时用。 */
+    public static function userCanAny(int $userId, array $abilities, mixed ...$context): bool
+    {
+        foreach ($abilities as $ability) {
+            if (is_string($ability) && $ability !== '' && self::userCan($userId, $ability, ...$context)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function userCan(int $userId, string $ability, mixed ...$context): bool
     {
         $key = $userId . ':' . $ability . ':' . hash('sha256', serialize($context));
@@ -74,40 +98,53 @@ final class Gate
      */
     public static function userGroups(int $userId): array
     {
-        if ($userId <= 0) {
-            return ['*'];
-        }
-
         if (array_key_exists($userId, self::$groupCache)) {
             return self::$groupCache[$userId];
         }
 
         $groups = ['*'];
 
-        try {
-            $db = Database::getInstance();
+        if ($userId > 0) {
+            try {
+                $db = Database::getInstance();
 
-            $stmt = $db->prepare('SELECT role, status FROM users WHERE id = :id LIMIT 1');
-            $stmt->execute([':id' => $userId]);
-            $user = $stmt->fetch();
-
-            if ($user !== false && (int)$user['status'] === 1) {
-                $groups[] = 'user';
-
-                // 停用的账号不再吃任何授权
-                $stmt = $db->prepare('SELECT grp FROM user_groups WHERE user_id = :id');
+                $stmt = $db->prepare('SELECT role, status FROM users WHERE id = :id LIMIT 1');
                 $stmt->execute([':id' => $userId]);
-                foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $group) {
-                    $groups[] = (string)$group;
-                }
+                $user = $stmt->fetch();
 
-                // 兼容兜底：没跑迁移 / 老习惯只改 role 的站点
-                if ($user['role'] === 'admin' && !in_array(Permissions::ADMIN_GROUP, $groups, true)) {
-                    $groups[] = Permissions::ADMIN_GROUP;
+                if ($user !== false && (int)$user['status'] === 1) {
+                    $groups[] = 'user';
+
+                    // 停用的账号不再吃任何授权
+                    $stmt = $db->prepare('SELECT grp FROM user_groups WHERE user_id = :id');
+                    $stmt->execute([':id' => $userId]);
+                    foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $group) {
+                        $groups[] = (string)$group;
+                    }
+
+                    // 兼容兜底：没跑迁移 / 老习惯只改 role 的站点
+                    if ($user['role'] === 'admin' && !in_array(Permissions::ADMIN_GROUP, $groups, true)) {
+                        $groups[] = Permissions::ADMIN_GROUP;
+                    }
+                }
+            } catch (\Throwable $e) {
+                // 两表不存在且 users 也不可用：只剩 '*'
+            }
+        }
+
+        // gate.groups：插件可以按外部来源加减组（企业 SSO 映射、IP 段身份等）
+        $filtered = Hooks::filter('gate.groups', $groups, $userId);
+        if (is_array($filtered)) {
+            $clean = [];
+            foreach ($filtered as $group) {
+                if (!is_string($group)) {
+                    continue;
+                }
+                if ($group === '*' || $group === 'user' || Permissions::validGroupName($group)) {
+                    $clean[] = $group;
                 }
             }
-        } catch (\Throwable $e) {
-            // 两表不存在且 users 也不可用：只剩 '*'
+            $groups = $clean === [] ? ['*'] : $clean;
         }
 
         return self::$groupCache[$userId] = array_values(array_unique($groups));

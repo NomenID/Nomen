@@ -110,7 +110,7 @@
 
 - 地址是 `/special/<slug>`，slug 就是这里的键。
 - `title` 写成英文原句，渲染时过 `t()`。
-- `access` 只有 `public` 和 `admin`。`admin` 要求已登录且是管理员，否则 302 到登录页或 403。
+- `access` 可以是 `public`、`auth`、`admin`，或者 `can:bookmarks.manage`（任一写 `can:a|b`）。`admin` 要求已登录且是管理员；`can:` 要求已登录且持有该能力；否则 302 到登录页或 403。
 - `handler` 返回 HTML 字符串，核心把它放进特殊页外壳（`templates/special.php`）。
 
 细节见 [页面与路由](pages-and-routes.nomen)。
@@ -131,6 +131,7 @@
 ```
 
 - `menu` 写字符串就是菜单文字，写 `false` 就不进菜单（只能直接访问 `/admin/<slug>`）。
+- `ability` 是查看页面和调数据接口要的能力；不写只要求 `admin.access`。菜单、页面接口和控制器都按它拦。
 - `group` 是侧栏分组名，不写就跟核心页面平铺。
 - `order` 越小越靠前。
 
@@ -231,7 +232,9 @@ $base = \Nomen\Src\Plugins::mountUrl('example');   // '/example'，没装返回 
 - 能力名用小写字母、数字和点，建议带插件前缀（`bookmarks.`），免得和核心或别的插件撞名。
 - `label` / `description` 是词典键，渲染时过 `t()`。
 - `defaults` 只填「谁都没规定过」的空档：后台写的规则和 `config/permissions.php` 都压得住它。 插件升级改了默认值，不会把站长改过的站悄悄改回去。
-- 判定仍然只认能力：路由中间件写 `['can:bookmarks.manage']`，或者代码里 `Gate::can('bookmarks.manage')`。
+- 判定仍然只认能力：路由中间件写 `['can:bookmarks.manage']`，或者代码里 `Gate::can('bookmarks.manage')`。任一能力用 `Gate::canAny()` / `Gate::userCanAny()` 或中间件 `can:a|b`。
+- 归属判定在 `boot` 里调 `Permissions::register('bookmarks.edit', [...], $checker)`，或者直接用 `Permissions::owns()`。
+- `gate.groups` 过滤钩子可以按外部来源给用户加减组；`permissions.changed` 在规则、角色、自定义组和成员归属变更后触发，用来清缓存或同步外部系统。两者都只在服务端插件代码里用。
 
 ## settings
 

@@ -369,6 +369,11 @@ return array (
     'type' => 'filter',
     'args' => 'allowed, ability, userId, context',
   ),
+  'gate.groups' => 
+  array (
+    'type' => 'filter',
+    'args' => 'groups, userId',
+  ),
   'homepage.links' => 
   array (
     'type' => 'filter',
@@ -518,6 +523,11 @@ return array (
   array (
     'type' => 'filter',
     'args' => 'claims, user, scopes',
+  ),
+  'permissions.changed' => 
+  array (
+    'type' => 'run',
+    'args' => 'event, context',
   ),
   'plugin.disabled' => 
   array (

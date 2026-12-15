@@ -126,10 +126,13 @@ class Router
     private static function passMiddleware(array $middleware): bool
     {
         foreach ($middleware as $name) {
-            // can:<ability> —— 具体能力判定（WordPress 式：只认能力，不认角色）
+            // can:<ability> 或 can:<a>|<b> —— 任一能力通过即可（只认能力，不认角色）
             if (str_starts_with($name, 'can:')) {
-                $ability = substr($name, 4);
-                if ($ability === '' || !Gate::can($ability)) {
+                $abilities = array_values(array_filter(
+                    array_map('trim', explode('|', substr($name, 4))),
+                    static fn(string $ability): bool => $ability !== ''
+                ));
+                if ($abilities === [] || !Gate::canAny($abilities)) {
                     Response::error(403);
                     return false;
                 }

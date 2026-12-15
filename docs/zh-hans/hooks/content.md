@@ -36,6 +36,7 @@
 | `brand.data` | filter | data | `Brand::all()` 首次加载 `config/brand.php` 之后；`data` 是完整品牌配置数组，返回数组替换；只过滤一次并缓存 |
 | `error.page` | filter | html, code, message, id | 独立报错页生成 HTML 之后、输出之前（`ErrorPage::show()` / 未捕获异常 / 致命错误）；`id` 只有 5xx 非调试模式才有。返回字符串替换整页 HTML |
 | `gate.check` | filter | allowed, ability, userId, context | `Gate::userCan()` 算完组判定之后；插件可以改判（按 IP 段、按站点开关），返回布尔值覆盖结果 |
+| `gate.groups` | filter | groups, userId | `Gate::userGroups()` 读完数据库组之后、判定权限之前；`groups` 是组名列表（匿名只有 `*`），插件可以按外部来源加减组（企业 SSO 映射、IP 段身份等），返回数组替换；非法组名会被忽略 |
 | `http.headers` | filter | headers, kind | 响应输出前；`kind` 是 `view` / `json` / `redirect`。返回 `名称 => 值` 数组，值再给数组就发多条同名头。只加头，不改状态码 |
 | `login.methods` | filter | methods | 登录页组装登录方式时；插件返回条目注册自己的登录方式（id / label 成品文案 / url 入口 / logo 可选 / by 插件显示名），登录页渲染成独立选项，可被设为默认方式 |
 | `nomencode.cache.key` | filter | key, text, context | NomenCode 解析前；返回自定义缓存键，默认按指令表和正文哈希生成 |
@@ -56,6 +57,7 @@
 | `pages.content.before_save` | filter | data, existing, isNew | Pages 插件写库前，可改字段 |
 | `pages.content.deleted` | run | pageId, page, userId | Pages 插件删除前 |
 | `pages.content.saved` | run | pageId, data, isNew, userId | Pages 插件保存后 |
+| `permissions.changed` | run | event, context | 权限规则 / 角色套用 / 自定义组 / 用户组归属变更落库之后；`event` 是 `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`，`context` 带 group、ability、allowed、label、user_id、actor_id 等对应字段；插件可据此清缓存或同步外部系统 |
 | `plugin.disabled` | run | slug, manifest | 插件停用完成、enabled 列表已写回之后；数据与设置都还在 |
 | `plugin.enabled` | run | slug, manifest, firstTime | 插件启用完成、enabled 列表已写回之后；`firstTime` 表示是不是第一次装 |
 | `plugin.installed` | run | slug, manifest | 插件第一次启用、install 回调跑完之后（`plugins enable`；不是每次请求） |
@@ -312,6 +314,14 @@
 - 触发点：
   - `src/Gate.php`（filter）
 
+### gate.groups
+
+- 类型：filter
+- 参数：groups, userId
+- 时机：`Gate::userGroups()` 读完数据库组之后、判定权限之前；`groups` 是组名列表（匿名只有 `*`），插件可以按外部来源加减组（企业 SSO 映射、IP 段身份等），返回数组替换；非法组名会被忽略
+- 触发点：
+  - `src/Gate.php`（filter）
+
 ### http.headers
 
 - 类型：filter
@@ -468,6 +478,14 @@
 - 参数：pageId, data, isNew, userId
 - 时机：Pages 插件保存后
 - 触发点：Pages 插件 那边触发，源码在它自己的仓库里
+
+### permissions.changed
+
+- 类型：run
+- 参数：event, context
+- 时机：权限规则 / 角色套用 / 自定义组 / 用户组归属变更落库之后；`event` 是 `rule` / `role` / `group.create` / `group.update` / `group.delete` / `user.groups`，`context` 带 group、ability、allowed、label、user_id、actor_id 等对应字段；插件可据此清缓存或同步外部系统
+- 触发点：
+  - `src/Permissions.php`（run，8 处）
 
 ### plugin.disabled
 

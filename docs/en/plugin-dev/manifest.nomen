@@ -112,7 +112,7 @@ Not right for: database queries, sending mail, writing logs. {code}boot{/code} r
 
 ::* The address is {code}/special/<slug>{/code}, with the slug being the key here.
 ::* {code}title{/code} is written as an English source sentence and passes {code}t(){/code} when rendered.
-::* {code}access{/code} is only {code}public{/code} or {code}admin{/code}. {code}admin{/code} requires a signed-in administrator; otherwise it's a 302 to the sign-in page or a 403.
+::* {code}access{/code} is {code}public{/code}, {code}auth{/code}, {code}admin{/code}, or {code}can:bookmarks.manage{/code} (for several, {code}can:a|b{/code}). {code}admin{/code} requires a signed-in administrator; {code}can:{/code} requires a signed-in user holding the ability; otherwise it's a 302 to the sign-in page or a 403.
 ::* {code}handler{/code} returns an HTML string; the core puts it inside the special-page shell ({code}templates/special.php{/code}).
 
 Details in {link:pages-and-routes.nomen|Pages and routes}.
@@ -133,6 +133,7 @@ Details in {link:pages-and-routes.nomen|Pages and routes}.
 ::end
 
 ::* {code}menu{/code} as a string is the menu label; as {code}false{/code} the page stays out of the menu (only reachable directly at {code}/admin/<slug>{/code}).
+::* {code}ability{/code} is the ability needed to view the page and call its data endpoint; when omitted only {code}admin.access{/code} is required. The menu, page endpoint and controller all enforce it.
 ::* {code}group{/code} is the sidebar group name; omit it to keep the page flat alongside core pages.
 ::* A smaller {code}order{/code} appears earlier.
 
@@ -233,7 +234,9 @@ A plugin can register its own NomenCode syntax without touching the core. Once i
 ::* Ability names use lowercase letters, digits and dots; a plugin prefix ({code}bookmarks.{/code}) is recommended so they don't collide with the core or other plugins.
 ::* {code}label{/code} / {code}description{/code} are dictionary keys, passed through {code}t(){/code} when rendered.
 ::* {code}defaults{/code} only fills gaps where nobody has ruled: rules written in the admin and {code}config/permissions.php{/code} both override it. A plugin upgrade changing its defaults won't silently revert the site owner's choices.
-::* Checks still only look at abilities: route middleware takes {code}['can:bookmarks.manage']{/code}, or {code}Gate::can('bookmarks.manage'){/code} in code.
+::* Checks still only look at abilities: route middleware takes {code}['can:bookmarks.manage']{/code}, or {code}Gate::can('bookmarks.manage'){/code} in code. For "any of these" use {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} or middleware {code}can:a|b{/code}.
+::* Register ownership checks in {code}boot{/code} with {code}Permissions::register('bookmarks.edit', [...], $checker){/code}, or use {code}Permissions::owns(){/code}.
+::* The {code}gate.groups{/code} filter hook can add or remove a user's groups from an external source; {code}permissions.changed{/code} fires after rule, role, custom group and membership changes so plugins can clear caches or sync external systems. Both are server-side only.
 
 :: settings
 

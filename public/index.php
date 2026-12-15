@@ -86,9 +86,9 @@ Nav::add('admin', [
 
 // 菜单项的 ability：决定这条菜单在侧栏显不显（真正的拦截在路由中间件上）
 Admin::menu('dashboard', '/admin', 'Overview', 10, 'General');
-Admin::menu('permissions', '/admin/permissions', 'Permissions', 15, 'Users and access');
+Admin::menu('permissions', '/admin/permissions', 'Permissions', 15, 'Users and access', 'permissions.manage');
 Admin::menu('homepage', '/admin/homepage', 'Home page', 14, 'Content', 'homepage.manage');
-Admin::menu('users', '/admin/users', 'Users', 20, 'Users and access', 'users.manage');
+Admin::menu('users', '/admin/users', 'Users', 20, 'Users and access', ['users.view', 'users.manage', 'users.groups']);
 Admin::menu('apps', '/admin/apps', 'Apps', 30, 'Users and access', 'apps.manage');
 Admin::menu('identities', '/admin/identities', 'Sign-in methods', 35, 'Users and access', 'identities.manage');
 Admin::menu('mounts', '/admin/mounts', 'Endpoints', 40, 'Users and access', 'mounts.manage');
@@ -473,22 +473,25 @@ $router->get('/api/admin/dashboard',        [AdminController::class, 'index'], [
 $router->post('/admin/dashboard/order',     [AdminController::class, 'saveDashboardOrder'], ['admin']);
 $router->post('/admin/dashboard/hidden',    [AdminController::class, 'saveDashboardHidden'], ['admin']);
 $router->get('/api/admin/version',          [AdminController::class, 'version'], ['admin']);
-$router->get('/api/admin/users',            [AdminController::class, 'users'], ['can:users.manage']);
+$router->get('/api/admin/users',            [AdminController::class, 'users'], ['can:users.view|users.manage|users.groups']);
 // 具体路径要排在 {id} 前面，否则 create 会被当成 UNID 查详情
 $router->get('/api/admin/users/create',     [AdminController::class, 'createUserOptions'], ['can:users.manage']);
-$router->get('/api/admin/users/{id}',       [AdminController::class, 'userDetail'], ['can:users.manage']);
+$router->get('/api/admin/users/{id}',       [AdminController::class, 'userDetail'], ['can:users.view|users.manage|users.groups']);
 $router->post('/admin/users/toggle-status', [AdminController::class, 'toggleStatus'], ['can:users.manage']);
 $router->post('/admin/users/create',        [AdminController::class, 'createUser'], ['can:users.manage']);
 $router->post('/admin/users/reset-password', [AdminController::class, 'resetUserPassword'], ['can:users.manage']);
 $router->post('/admin/users/mail-policy',   [AdminController::class, 'userMailPolicy'], ['can:users.manage']);
 $router->post('/admin/users/two-factor',    [AdminController::class, 'userTwoFactorPolicy'], ['can:users.manage']);
-$router->post('/admin/users/delete',        [AdminController::class, 'deleteUser'], ['can:users.manage']);
-$router->post('/admin/users/columns',       [AdminController::class, 'saveUserColumns'], ['can:users.manage']);
-$router->post('/admin/users/toggle-admin',  [AdminController::class, 'toggleAdmin'], ['can:users.manage']);
-$router->post('/admin/users/groups',        [AdminController::class, 'userGroups'], ['can:users.manage']);
-$router->get('/api/admin/permissions',      [AdminController::class, 'permissions'], ['admin']);
-$router->post('/admin/permissions/rule',    [AdminController::class, 'permissionRule'], ['admin']);
-$router->post('/admin/permissions/role',    [AdminController::class, 'permissionRole'], ['admin']);
+$router->post('/admin/users/delete',        [AdminController::class, 'deleteUser'], ['can:users.delete|users.delete.any']);
+$router->post('/admin/users/columns',       [AdminController::class, 'saveUserColumns'], ['can:users.view|users.manage|users.groups']);
+$router->post('/admin/users/toggle-admin',  [AdminController::class, 'toggleAdmin'], ['can:users.groups']);
+$router->post('/admin/users/groups',        [AdminController::class, 'userGroups'], ['can:users.groups']);
+$router->get('/api/admin/permissions',      [AdminController::class, 'permissions'], ['admin', 'can:permissions.manage']);
+$router->post('/admin/permissions/rule',    [AdminController::class, 'permissionRule'], ['admin', 'can:permissions.manage']);
+$router->post('/admin/permissions/role',    [AdminController::class, 'permissionRole'], ['admin', 'can:permissions.manage']);
+$router->post('/admin/permissions/groups/create', [AdminController::class, 'permissionGroupCreate'], ['admin', 'can:permissions.manage']);
+$router->post('/admin/permissions/groups/update', [AdminController::class, 'permissionGroupUpdate'], ['admin', 'can:permissions.manage']);
+$router->post('/admin/permissions/groups/delete', [AdminController::class, 'permissionGroupDelete'], ['admin', 'can:permissions.manage']);
 // sudo 终端：先过 admin.access，具体是不是 root 由控制器返回 JSON 403
 // （路由中间件的 Response::error 是 HTML 页面，AJAX 拿到会整页跳走）
 $router->get('/api/admin/sudo/state',       [AdminSudoController::class, 'state'], ['admin']);

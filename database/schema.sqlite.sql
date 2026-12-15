@@ -752,6 +752,14 @@ CREATE TABLE group_rules (
   PRIMARY KEY (grp, ability)
 );
 
+DROP TABLE IF EXISTS permission_groups;
+CREATE TABLE permission_groups (
+  name TEXT NOT NULL PRIMARY KEY,
+  label TEXT NOT NULL,
+  created_by INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
+);
+
 DROP TABLE IF EXISTS bot_keys;
 CREATE TABLE bot_keys (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

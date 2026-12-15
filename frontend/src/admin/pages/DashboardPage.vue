@@ -60,10 +60,13 @@ async function load() {
     if (Array.isArray(data.value.dashboardHidden)) {
       hidden.value = data.value.dashboardHidden.filter((id) => DEFAULT_ORDER.includes(id))
     }
-    if (data.value.online?.enabled === false) {
-      // 在线列表被站长关掉时不占排序位置，免得下方卡片和空气交换
-      sectionOrder.value = sectionOrder.value.filter((id) => id !== 'online')
-    }
+    const available = new Set(DEFAULT_ORDER)
+    if (!data.value.health) available.delete('health')
+    if (!data.value.redis) available.delete('redis')
+    if (!data.value.plugins) available.delete('plugins')
+    if (!data.value.online?.enabled) available.delete('online')
+    if (!Array.isArray(data.value.recentLogs)) available.delete('activity')
+    sectionOrder.value = sectionOrder.value.filter((id) => available.has(id))
   } catch (err) {
     error.value = t('Could not load the overview. Refresh and try again.')
   } finally {

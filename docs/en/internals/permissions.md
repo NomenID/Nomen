@@ -9,7 +9,7 @@ It borrows one thing from each of three reference systems: ability checks from W
 | Layer | Where it lives | Who changes it |
 | --- | --- | --- |
 | Ability | Registered in code, e.g. `users.manage` | Core and plugins |
-| Group | Declared in `config/permissions.php`; rule overrides from the admin area go into the `group_rules` table | Site owner |
+| Group | Built-in groups are declared in `config/permissions.php`; groups created in the admin area live in `permission_groups`; rule overrides go into the `group_rules` table | Site owner |
 | Whose groups | The `user_groups` table | Admin user detail page / CLI |
 
 A user can be in several groups at once; abilities take the union. The default groups are in `config/permissions.php`:
@@ -27,6 +27,7 @@ Gate::can('users.manage');                  // 当前会话
 Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
 Gate::allows('logs.view');                  // 模板友好别名
 Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // any one of these abilities
 ```
 
 The rules, in order:
@@ -38,6 +39,20 @@ The rules, in order:
 
 Decision results are cached per request, not in the session: **change a group or a rule and the current session takes effect immediately**, no sign-in needed again.
 
+## Viewing and privacy
+
+Viewing counts as a permission too; reads and writes are separate:
+
+| Ability | What it gives |
+| --- | --- |
+| `users.view` | User list and basic profiles |
+| `users.view.private` | Email, date of birth, country/region, gender, sign-in and activity IPs, sign-in methods, authorized apps, recovery history and family links |
+| `users.manage` | Create, enable/disable, reset passwords, mail delivery and two-step verification policy |
+| `users.groups` | Change a user's groups and administrator status |
+| `permissions.manage` | View and change the permission grid and custom groups |
+
+The user list and detail pages require any one of `users.view`, `users.manage` or `users.groups`. Without `users.view.private`, the server strips private fields and disables email search. Logs still require `logs.view`; the overview's logs, online users, Site Health, Redis and stat cards are also gated by their own abilities.
+
 ## Route middleware
 
 ```php
@@ -46,9 +61,9 @@ Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage'
 Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
 ```
 
-Routes without middleware are public and anonymously accessible. A misspelled middleware name produces a 500, not a default allow.
+Routes without middleware are public and anonymously accessible. A misspelled middleware name produces a 500, not a default allow. `can:pages.view|pages.manage` passes when any listed ability passes.
 
-The admin area's own endpoints are split by ability: the users page needs `users.manage`, the logs page `logs.view`, the settings page `settings.manage`... and the `/admin` shell itself only needs `admin.access`. The `administrator` group is `*`, so administrators see the same things as before.
+The admin area's own endpoints are split by ability: the user list and detail pages need `users.view`, `users.manage` or `users.groups`, the logs page `logs.view`, the settings page `settings.manage`, the permissions page `permissions.manage`... and the `/admin` shell itself only needs `admin.access`. The `administrator` group is `*`, so administrators see the same things as before.
 
 ## The site API
 
@@ -130,11 +145,31 @@ public static function destroy(string $slug): void
 
 **The most common unauthorized-access pattern** is fetching the id first and then deleting without checking ownership. The point of the snippet above is the `$row['user_id'] !== $userId` line.
 
+Extension points for permissions:
+
+- Admin pages take `ability` (manifest `adminPages.<slug>.ability` or `Admin::page()['ability']`); the menu, the data route and the controller all enforce it.
+- Special pages accept `can:bookmarks.manage` (or `can:a|b`) as `access`, without hand-written sign-in or admin checks.
+- In code use `Gate::canAny()` / `Gate::userCanAny()` for "any of these", and `Permissions::canManageTarget()` / `canGrantGroup()` for delegation limits.
+- The `gate.groups` filter hook adds or removes groups before a decision (SSO mapping, external directories); `permissions.changed` fires after rule, role, custom group and membership changes so plugins can clear caches or sync external systems.
+- Custom groups and rules can be changed through the admin endpoints or through `Permissions::createGroup()` / `renameGroup()` / `deleteGroup()` / `setRule()` (pass the acting user id to get the same checks as the admin area).
+
 ## Preset roles
 
 The site owner does not tick abilities cell by cell. The `roles` section of `config/permissions.php` names common combinations (e.g. `moderator` = manage users + review recovery + view logs), and the admin "Permissions" page applies one in one click by picking a group and a role.
 
 Applying writes the role's abilities into that group as allow rules, one by one, **add-only** — individual rules can still be changed afterwards. It goes through the same validation as the grid: implicit groups and the superadmin group are not applicable, and protected abilities still require sudo to grant. Changing a role definition only affects the next application; it does not retroactively change groups already applied.
+
+## Custom groups
+
+The admin Permissions page can create, rename and delete custom groups (stored in `permission_groups`); built-in groups stay in the config file. Only empty groups can be deleted, built-in groups and `superadmin` cannot. Rules still go into `group_rules`.
+
+## Delegation limits
+
+An administrator is not automatically a permission manager; each action checks both the ability and the scope:
+
+- Changing the grid needs `permissions.manage`. An allow rule can only grant abilities the actor already holds (wildcards expand to every currently registered ability), and rules of a group that grants more than the actor holds cannot be changed. Protected abilities still require `sudo.access`.
+- Changing groups needs `users.groups`. An actor can only add groups they cover, cannot modify an account with more abilities than their own (except a super administrator), cannot change their own groups, and the last root cannot be removed.
+- Changing an account (password reset, two-step verification policy, disable, and so on) requires the target not to have abilities the actor lacks; deleting an administrator still needs `users.delete.any`.
 
 ## What users see
 
@@ -176,5 +211,7 @@ If a plugin needs "visible only to guardians" behavior, use `FamilyHelper`; do n
 - [ ] Every POST calls `Csrf::verify()`
 - [ ] Every id-based data fetch validates ownership
 - [ ] Admin endpoints use middleware (`can:xxx` / `admin`), not a hand-written `if (!isAdmin()) return 404;` in the function
+- [ ] Endpoints that expose private fields require `users.view.private`, not just "can enter the admin panel"
+- [ ] Granting actions check both "does the actor hold this ability" and "is the target higher than the actor", not just the menu or role label
 - [ ] New plugin features register abilities instead of leaving the site owner to configure
 - [ ] Private resources return 404 on unauthorized access, not 403

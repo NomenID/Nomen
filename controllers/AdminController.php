@@ -57,6 +57,42 @@ class AdminController
         return $admin;
     }
 
+    private function requireAbility(string $ability): array
+    {
+        $admin = $this->requireAdmin();
+        if (!Gate::can($ability)) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+        }
+        return $admin;
+    }
+
+    /** @param string[] $abilities */
+    private function requireAnyAbility(array $abilities): array
+    {
+        $admin = $this->requireAdmin();
+        if (!Gate::canAny($abilities)) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+        }
+        return $admin;
+    }
+
+    private static function canViewPrivate(): bool
+    {
+        return Gate::can('users.view.private');
+    }
+
+    /** 账号是不是管理员（administrator 组或旧的 role 快照），用于保护管理员不被降权/停用/删除。 */
+    private static function isAdministratorAccount(int $userId, string $role = ''): bool
+    {
+        return $role === 'admin' || in_array(Permissions::ADMIN_GROUP, Permissions::assignedGroups($userId), true);
+    }
+
+    /** 操作者能不能改目标账号：目标已有的能力必须都被操作者覆盖，防止低权限管理员动高权限账号。 */
+    private static function canManageUser(int $actorId, int $targetId): bool
+    {
+        return Permissions::canManageTarget($actorId, $targetId);
+    }
+
     private static function isAjax(): bool
     {
         return !empty($_SERVER['HTTP_X_REQUESTED_WITH'])
@@ -108,12 +144,16 @@ class AdminController
             'success'          => true,
             'stats'            => $stats,
             'cards'            => Hooks::filter('admin.dashboard.cards', self::statCards($stats), $stats),
-            'redis'            => self::redisHealth(),
-            'recentLogs'       => Hooks::filter('admin.dashboard.recent_logs', self::logRows(ActivityLog::listFor([], 1, 10)['items'])),
+            'redis'            => Gate::can('settings.manage') ? self::redisHealth() : null,
+            'recentLogs'       => Gate::can('logs.view')
+                ? Hooks::filter('admin.dashboard.recent_logs', self::logRows(ActivityLog::listFor([], 1, 10)['items']))
+                : null,
             'upgradePending'   => Upgrade::mismatch($this->db),
             'plugins'          => self::pluginSummary(),
-            'health'           => self::healthSummary(),
-            'online'           => Hooks::filter('admin.dashboard.online', UserActivity::onlineSummary()),
+            'health'           => Gate::can('site-health.view') ? self::healthSummary() : null,
+            'online'           => Gate::canAny(['users.view', 'users.manage', 'users.groups'])
+                ? Hooks::filter('admin.dashboard.online', UserActivity::onlineSummary())
+                : ['enabled' => false, 'window' => 0, 'count' => 0, 'users' => []],
             'news'             => Hooks::filter('admin.dashboard.news', self::newsItems(), []),
             'dashboardOrder'   => self::dashboardOrder((int)$admin['id']),
             'dashboardHidden'  => self::dashboardHidden((int)$admin['id']),
@@ -342,18 +382,27 @@ class AdminController
     /** @return array<int, array{label: string, value: int, hint: string, alert?: bool}> */
     private static function statCards(array $stats): array
     {
-        $cards = [
-            ['label' => I18n::t('Registered users'), 'value' => (int)$stats['total_users'], 'hint' => I18n::t('{:count} today', ['count' => (int)$stats['new_users_today']])],
-            ['label' => I18n::t('Verified email'), 'value' => (int)$stats['verified_users'], 'hint' => I18n::t('{:count} not verified', ['count' => (int)$stats['total_users'] - (int)$stats['verified_users']])],
-            ['label' => I18n::t('Pending recovery requests'), 'value' => (int)$stats['pending_recovery'], 'hint' => $stats['pending_recovery'] > 0 ? I18n::t('Requests waiting for review') : I18n::t('Nothing pending'), 'alert' => $stats['pending_recovery'] > 0],
-            ['label' => I18n::t('Approved, not completed'), 'value' => (int)$stats['approved_recovery'], 'hint' => I18n::t('Link sent, the user has not finished yet')],
-            ['label' => I18n::t('Administrators'), 'value' => (int)$stats['admins'], 'hint' => I18n::t('Including yourself')],
-            ['label' => I18n::t('Disabled accounts'), 'value' => (int)$stats['disabled_users'], 'hint' => I18n::t('Turned off')],
-            ['label' => I18n::t('Active devices (30 days)'), 'value' => (int)$stats['active_devices'], 'hint' => I18n::t('Active in the last 30 days')],
-            ['label' => I18n::t('Enabled apps'), 'value' => (int)$stats['active_apps'], 'hint' => I18n::t('{:count} authorizations so far', ['count' => (int)$stats['total_authorizations']])],
-        ];
+        $cards = [];
+        $canViewUsers = Gate::canAny(['users.view', 'users.manage', 'users.groups']);
 
-        if (Features::guardians()) {
+        if ($canViewUsers) {
+            $cards[] = ['label' => I18n::t('Registered users'), 'value' => (int)$stats['total_users'], 'hint' => I18n::t('{:count} today', ['count' => (int)$stats['new_users_today']])];
+            $cards[] = ['label' => I18n::t('Verified email'), 'value' => (int)$stats['verified_users'], 'hint' => I18n::t('{:count} not verified', ['count' => (int)$stats['total_users'] - (int)$stats['verified_users']])];
+            $cards[] = ['label' => I18n::t('Administrators'), 'value' => (int)$stats['admins'], 'hint' => I18n::t('Including yourself')];
+            $cards[] = ['label' => I18n::t('Disabled accounts'), 'value' => (int)$stats['disabled_users'], 'hint' => I18n::t('Turned off')];
+            $cards[] = ['label' => I18n::t('Active devices (30 days)'), 'value' => (int)$stats['active_devices'], 'hint' => I18n::t('Active in the last 30 days')];
+        }
+
+        if (Gate::can('recovery.review')) {
+            $cards[] = ['label' => I18n::t('Pending recovery requests'), 'value' => (int)$stats['pending_recovery'], 'hint' => $stats['pending_recovery'] > 0 ? I18n::t('Requests waiting for review') : I18n::t('Nothing pending'), 'alert' => $stats['pending_recovery'] > 0];
+            $cards[] = ['label' => I18n::t('Approved, not completed'), 'value' => (int)$stats['approved_recovery'], 'hint' => I18n::t('Link sent, the user has not finished yet')];
+        }
+
+        if (Gate::can('apps.manage')) {
+            $cards[] = ['label' => I18n::t('Enabled apps'), 'value' => (int)$stats['active_apps'], 'hint' => I18n::t('{:count} authorizations so far', ['count' => (int)$stats['total_authorizations']])];
+        }
+
+        if (Features::guardians() && $canViewUsers) {
             // 家庭在等家长注册，站长插不了手，别做成告警框
             $cards[] = ['label' => I18n::t('Families pending'), 'value' => (int)$stats['unclaimed_families'], 'hint' => $stats['unclaimed_families'] > 0 ? I18n::t('Waiting for the guardian to join with an account') : I18n::t('All handled')];
             $cards[] = ['label' => I18n::t('Children in families'), 'value' => (int)$stats['managed_children'], 'hint' => I18n::t('Accounts shared with a guardian')];
@@ -596,7 +645,8 @@ class AdminController
 
     public function users(): void
     {
-        $admin = $this->requireAdmin();
+        $admin = $this->requireAnyAbility(['users.view', 'users.manage', 'users.groups']);
+        $canViewPrivate = self::canViewPrivate();
 
         $search = trim((string)($_GET['q'] ?? ''));
         $filter = (string)($_GET['filter'] ?? '');
@@ -627,11 +677,18 @@ class AdminController
         $where = ['1=1'];
         $params = [];
         if ($search !== '') {
-            $where[] = '(username LIKE :kw OR display_name LIKE :kw2 OR email LIKE :kw3)';
-            $kw = '%' . $search . '%';
-            $params[':kw'] = $kw;
-            $params[':kw2'] = $kw;
-            $params[':kw3'] = $kw;
+            if ($canViewPrivate) {
+                $where[] = '(username LIKE :kw OR display_name LIKE :kw2 OR email LIKE :kw3)';
+                $kw = '%' . $search . '%';
+                $params[':kw'] = $kw;
+                $params[':kw2'] = $kw;
+                $params[':kw3'] = $kw;
+            } else {
+                $where[] = '(username LIKE :kw OR display_name LIKE :kw2)';
+                $kw = '%' . $search . '%';
+                $params[':kw'] = $kw;
+                $params[':kw2'] = $kw;
+            }
         }
         if ($filter === 'admin') {
             $where[] = "role = 'admin'";
@@ -717,19 +774,34 @@ class AdminController
         }
         unset($user);
 
+        if (!$canViewPrivate) {
+            foreach ($users as &$user) {
+                foreach ([
+                    'email', 'email_verified', 'country', 'birth_date', 'gender', 'last_login_ip',
+                    'biometric_count', 'totp_count', 'recovery_code_count', 'app_count', 'login_method_count',
+                ] as $field) {
+                    unset($user[$field]);
+                }
+            }
+            unset($user);
+        }
+
         $users = Time::localizeRows($users);
 
         $payload = [
-            'success'    => true,
-            'users'      => Hooks::filter('admin.users.rows', $users),
-            'search'     => $search,
-            'filter'     => $filter,
-            'sort'       => $sort,
-            'columns'    => $this->userColumns((int)$admin['id']),
-            'filters'    => $extraFilters,
-            'sorts'      => $extraSorts,
-            'pagination' => ['page' => $page, 'pages' => max(1, (int)ceil($total / $perPage)), 'total' => $total],
-            'query'      => array_filter(['q' => $search, 'filter' => $filter, 'sort' => $sort === 'created' ? '' : $sort]),
+            'success'       => true,
+            'users'         => Hooks::filter('admin.users.rows', $users),
+            'search'        => $search,
+            'filter'        => $filter,
+            'sort'          => $sort,
+            'columns'       => $this->userColumns((int)$admin['id']),
+            'filters'       => $extraFilters,
+            'sorts'         => $extraSorts,
+            'pagination'    => ['page' => $page, 'pages' => max(1, (int)ceil($total / $perPage)), 'total' => $total],
+            'query'         => array_filter(['q' => $search, 'filter' => $filter, 'sort' => $sort === 'created' ? '' : $sort]),
+            'canViewPrivate' => $canViewPrivate,
+            'canManageUsers' => Gate::can('users.manage'),
+            'canManageGroups' => Gate::can('users.groups'),
         ];
 
         Response::json(Hooks::filter('admin.users.data', $payload, $admin));
@@ -737,7 +809,9 @@ class AdminController
 
     public function userDetail(string $id): void
     {
-        $admin = $this->requireAdmin();
+        $admin = $this->requireAnyAbility(['users.view', 'users.manage', 'users.groups']);
+        $canViewPrivate = self::canViewPrivate();
+        $canViewLogs = Gate::can('logs.view');
 
         $stmt = $this->db->prepare(
             'SELECT users.id, users.unid, users.username, users.display_name, users.email, users.email_verified,
@@ -758,6 +832,10 @@ class AdminController
         $actorIsRoot = Permissions::canManageProtected((int)$admin['id']);
         $targetIsRoot = Gate::userCan($userId, 'sudo.access');
         $canDelete = self::canDeleteTarget($admin, $user);
+        $canManageUsers = Gate::can('users.manage') && self::canManageUser((int)$admin['id'], $userId);
+        $canManageGroups = Gate::can('users.groups')
+            && (int)$admin['id'] !== $userId
+            && self::canManageUser((int)$admin['id'], $userId);
 
         $groups = RecoveryHelper::groupedMethods($userId);
 
@@ -792,13 +870,39 @@ class AdminController
         $authorizations = Time::localizeRows($authorizations);
         $recoveryHistory = Time::localizeRows($recoveryHistory);
 
-        // 普通管理员看不到、也发不出 superadmin；超级管理员可以
-        $assignableGroups = array_values(array_filter(
-            array_keys(Permissions::groups()),
-            static fn(string $g): bool => !in_array($g, Permissions::IMPLICIT_GROUPS, true)
-        ));
-        if (!$actorIsRoot) {
-            $assignableGroups = array_values(array_diff($assignableGroups, [Permissions::SUPERADMIN_GROUP]));
+        // 普通管理员看不到、也发不出 superadmin；超级管理员可以；并且只能发自己覆盖得了的组
+        $assignableGroups = [];
+        if (Gate::can('users.groups')) {
+            foreach (array_keys(Permissions::groups()) as $groupName) {
+                $groupName = (string)$groupName;
+                if (in_array($groupName, Permissions::IMPLICIT_GROUPS, true)) {
+                    continue;
+                }
+                if (Permissions::canGrantGroup((int)$admin['id'], $groupName)) {
+                    $assignableGroups[] = $groupName;
+                }
+            }
+        }
+
+        $guardianEmail = Features::guardians() ? FamilyHelper::guardianEmailFor($userId) : null;
+        $familyGuardians = $membership ? FamilyHelper::guardiansOf((int)$membership['group_id']) : [];
+        $recentLogs = $canViewLogs ? self::logRows(ActivityLog::recentFor($userId, 20)) : null;
+
+        if (!$canViewPrivate) {
+            foreach ([
+                'email', 'email_verified', 'email_send_disabled', 'country', 'birth_date', 'gender',
+                'last_login_ip', 'last_active_ip', 'two_factor_disabled', 'two_factor_policy',
+            ] as $field) {
+                $user[$field] = null;
+            }
+            $groups = ['login' => [], 'assist' => []];
+            $authorizations = [];
+            $recoveryHistory = [];
+            $membership = null;
+            $familyGuardians = [];
+            $familyChildren = [];
+            $familyChildrenByGroup = [];
+            $guardianEmail = null;
         }
 
         Response::json(Hooks::filter('admin.user.detail', [
@@ -810,16 +914,19 @@ class AdminController
             'groups'              => Permissions::assignedGroups($userId),
             'assignableGroups'    => $assignableGroups,
             'isSuperAdmin'        => $targetIsRoot,
-            'canManageGroups'     => $actorIsRoot || !$targetIsRoot,
+            'canViewPrivate'      => $canViewPrivate,
+            'canViewLogs'         => $canViewLogs,
+            'canManageUsers'      => $canManageUsers,
+            'canManageGroups'     => $canManageGroups,
             'canManageProtected'  => $actorIsRoot,
             'authorizations'      => $authorizations,
             'recoveryHistory'     => $recoveryHistory,
             'membership'          => $membership,
-            'familyGuardians'     => $membership ? FamilyHelper::guardiansOf((int)$membership['group_id']) : [],
+            'familyGuardians'     => $familyGuardians,
             'ownedGroups'         => $familyChildren,
             'ownedGroupsChildren' => $familyChildrenByGroup,
-            'guardianEmail'       => Features::guardians() ? FamilyHelper::guardianEmailFor($userId) : null,
-            'recentLogs'          => self::logRows(ActivityLog::recentFor($userId, 20)),
+            'guardianEmail'       => $guardianEmail,
+            'recentLogs'          => $recentLogs,
             'isSelf'              => (int)$user['id'] === (int)$admin['id'],
             'canDelete'           => $canDelete,
         ], $userId, $user, $admin));
@@ -1007,6 +1114,9 @@ class AdminController
         }
 
         $userId = (int)$target['id'];
+        if (!self::canManageUser((int)$admin['id'], $userId)) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+        }
         $password = (string)($_POST['password'] ?? '');
         $generated = false;
         if ($password === '') {
@@ -1080,7 +1190,7 @@ class AdminController
     /** 账号级的邮件投递开关：打开就是「永不发件」，同时视为邮箱已激活 */
     public function userMailPolicy(): void
     {
-        $this->requireAdmin();
+        $admin = $this->requireAdmin();
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
@@ -1091,6 +1201,9 @@ class AdminController
         $target = $stmt->fetch();
         if (!$target) {
             Response::json(['success' => false, 'message' => I18n::t('User not found')]);
+        }
+        if (!self::canManageUser((int)$admin['id'], (int)$target['id'])) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
         }
 
         $neverSend = !empty($_POST['never_send']);
@@ -1132,7 +1245,7 @@ class AdminController
     /** 管理员设置某个账号的两步验证策略；off 是账号级覆盖，连站点策略一起压过 */
     public function userTwoFactorPolicy(): void
     {
-        $this->requireAdmin();
+        $admin = $this->requireAdmin();
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
@@ -1145,6 +1258,9 @@ class AdminController
         $target = $stmt->fetch();
         if (!$target) {
             Response::json(['success' => false, 'message' => I18n::t('User not found')]);
+        }
+        if (!self::canManageUser((int)$admin['id'], (int)$target['id'])) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
         }
 
         $policy = (string)($_POST['policy'] ?? '');
@@ -1227,6 +1343,9 @@ class AdminController
         if ($userId === (int)$admin['id']) {
             return false;
         }
+        if (!self::canManageUser((int)$admin['id'], $userId)) {
+            return false;
+        }
         if (Permissions::isLastRootUser($userId)) {
             return false;
         }
@@ -1236,7 +1355,7 @@ class AdminController
         if (!Gate::userCan((int)$admin['id'], 'users.delete')) {
             return false;
         }
-        if (self::isAdminUser($userId)) {
+        if (self::isAdministratorAccount($userId, (string)($target['role'] ?? ''))) {
             return false;
         }
         if ((int)($target['created_by'] ?? 0) !== (int)$admin['id']) {
@@ -1254,10 +1373,13 @@ class AdminController
         if ($userId === (int)$admin['id']) {
             return I18n::t('You cannot delete your own account');
         }
+        if (!self::canManageUser((int)$admin['id'], $userId)) {
+            return I18n::t('You do not have permission');
+        }
         if (Permissions::isLastRootUser($userId)) {
             return I18n::t('The last super administrator cannot be deleted.');
         }
-        if (!Gate::userCan((int)$admin['id'], 'users.delete.any') && self::isAdminUser($userId)) {
+        if (!Gate::userCan((int)$admin['id'], 'users.delete.any') && self::isAdministratorAccount($userId, (string)($target['role'] ?? ''))) {
             return I18n::t('You cannot delete another administrator. Revoke their administrator role first.');
         }
 
@@ -1312,7 +1434,10 @@ class AdminController
         if ($targetIsRoot && !$actorIsRoot) {
             Response::json(['success' => false, 'message' => I18n::t('Only a super administrator can change another super administrator')]);
         }
-        if ((int)$target['status'] === 1 && self::isAdminUser($userId) && !$actorIsRoot) {
+        if (!self::canManageUser((int)$admin['id'], $userId)) {
+            Response::json(['success' => false, 'message' => I18n::t('You cannot disable another administrator. Revoke their administrator role first.')]);
+        }
+        if ((int)$target['status'] === 1 && self::isAdministratorAccount($userId, (string)$target['role']) && !$actorIsRoot) {
             Response::json(['success' => false, 'message' => I18n::t('You cannot disable another administrator. Revoke their administrator role first.')]);
         }
         if ((int)$target['status'] === 1 && Permissions::isLastRootUser($userId)) {
@@ -1347,7 +1472,7 @@ class AdminController
 
     public function toggleAdmin(): void
     {
-        $admin = $this->requireAdmin();
+        $admin = $this->requireAbility('users.groups');
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
@@ -1369,15 +1494,20 @@ class AdminController
         if (Gate::userCan($userId, 'sudo.access') && !$actorIsRoot) {
             Response::json(['success' => false, 'message' => I18n::t('Only a super administrator can change another super administrator')]);
         }
+        if (!self::canManageUser((int)$admin['id'], $userId)) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+        }
 
-        // 判定看组与能力的现状，不看 users.role 快照（迁移前后行为一致）
-        $isAdmin = self::isAdminUser($userId);
-        $newRole = $isAdmin ? 'user' : 'admin';
+        $assigned = Permissions::assignedGroups($userId);
+        $isAdminGroup = in_array(Permissions::ADMIN_GROUP, $assigned, true) || $target['role'] === 'admin';
+        $newRole = $isAdminGroup ? 'user' : 'admin';
 
-        if ($isAdmin) {
-            Permissions::removeGroup($userId, Permissions::ADMIN_GROUP);
-        } else {
-            Permissions::assignGroup($userId, Permissions::ADMIN_GROUP, (int)$admin['id']);
+        if ($isAdminGroup) {
+            if (!Permissions::removeGroup($userId, Permissions::ADMIN_GROUP, (int)$admin['id'])) {
+                Response::json(['success' => false, 'message' => I18n::t('Could not save these groups: the last super administrator must keep sudo access.')], 422);
+            }
+        } elseif (!Permissions::assignGroup($userId, Permissions::ADMIN_GROUP, (int)$admin['id'])) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
         }
 
         ActivityLog::record([
@@ -1388,7 +1518,7 @@ class AdminController
             'target_name' => $target['username'],
             'summary'  => I18n::t('{:action}: {:name}', ['action' => $newRole === 'admin' ? I18n::t('Granted administrator') : I18n::t('Revoked administrator'), 'name' => $target['username']]),
             'changes'  => ['role' => [
-                'old' => $target['role'] === 'admin' ? I18n::t('Administrator') : I18n::t('Regular user'),
+                'old' => $isAdminGroup ? I18n::t('Administrator') : I18n::t('Regular user'),
                 'new' => $newRole === 'admin' ? I18n::t('Administrator') : I18n::t('Regular user'),
             ]],
         ]);
@@ -1407,7 +1537,7 @@ class AdminController
     /** GET /api/admin/permissions：能力清单 + 组 × 能力矩阵（后台「权限」页首屏） */
     public function permissions(): void
     {
-        $admin = $this->requireAdmin();
+        $admin = $this->requireAbility('permissions.manage');
         $actorIsRoot = Permissions::canManageProtected((int)$admin['id']);
 
         $abilities = [];
@@ -1430,12 +1560,16 @@ class AdminController
                 continue;
             }
 
+            $isCustom = !empty($group['custom']);
+            $members = $group['implicit'] ? null : Permissions::groupMemberCount($group['name']);
             $row = [
                 'name'      => $group['name'],
-                'label'     => I18n::t($group['label']),
+                'label'     => $isCustom ? $group['label'] : I18n::t($group['label']),
                 'implicit'  => $group['implicit'],
-                'members'   => $group['implicit'] ? null : Permissions::groupMemberCount($group['name']),
+                'members'   => $members,
                 'fixed'     => $group['name'] === Permissions::SUPERADMIN_GROUP,
+                'custom'    => $isCustom,
+                'removable' => $isCustom && (int)$members === 0,
                 'abilities' => [],
             ];
 
@@ -1472,7 +1606,7 @@ class AdminController
     /** POST /admin/permissions/rule：网格单元格三态切换（allow / deny / default） */
     public function permissionRule(): void
     {
-        $admin = $this->requireAdmin();
+        $admin = $this->requireAbility('permissions.manage');
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
@@ -1495,20 +1629,26 @@ class AdminController
         if (Permissions::isProtectedAbility($ability) && !Permissions::canManageProtected((int)$admin['id'])) {
             Response::json(['success' => false, 'message' => I18n::t('Only a super administrator can change this ability')], 403);
         }
+
+        $beforeAllowed = Permissions::groupAbility($group, $ability);
+        $beforeOverride = Permissions::hasDbRule($group, $ability);
+        $label = static fn(?bool $value): string => $value === null ? 'default' : ($value ? 'allow' : 'deny');
+
         if (!Permissions::setRule($group, $ability, $allowed, (int)$admin['id'])) {
-            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 422);
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
         }
 
+        $afterAllowed = Permissions::groupAbility($group, $ability);
         ActivityLog::record([
             'action'     => $allowed === null ? 'admin.permission_reset' : ($allowed ? 'admin.permission_allow' : 'admin.permission_deny'),
             'category'   => ActivityLog::CAT_ADMIN,
             'target_type' => 'group',
             'target_id'  => $group,
             'target_name' => $group,
-            'summary'    => $ability . ' → ' . ($allowed === null ? 'default' : ($allowed ? 'allow' : 'deny')),
+            'summary'    => $ability . ' → ' . $label($allowed),
             'changes'    => ['rule' => [
-                'old' => Permissions::groupAbility($group, $ability) === null ? '—' : (Permissions::groupAbility($group, $ability) ? 'allow' : 'deny'),
-                'new' => $allowed === null ? 'default' : ($allowed ? 'allow' : 'deny'),
+                'old' => $label($beforeAllowed) . ($beforeOverride ? ' (override)' : ''),
+                'new' => $label($afterAllowed),
             ]],
         ]);
 
@@ -1516,7 +1656,7 @@ class AdminController
             'success' => true,
             'group'   => $group,
             'ability' => $ability,
-            'allowed' => Permissions::groupAbility($group, $ability),
+            'allowed' => $afterAllowed,
             'override' => Permissions::hasDbRule($group, $ability),
         ]);
     }
@@ -1524,7 +1664,7 @@ class AdminController
     /** POST /admin/permissions/role：把一个预设角色的能力套用到组 */
     public function permissionRole(): void
     {
-        $admin = $this->requireAdmin();
+        $admin = $this->requireAbility('permissions.manage');
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
@@ -1540,9 +1680,30 @@ class AdminController
             Response::json(['success' => false, 'message' => I18n::t('Unknown group')], 422);
         }
 
+        $roleDef = Permissions::roles()[$role] ?? null;
+        if ($roleDef === null) {
+            Response::json(['success' => false, 'message' => I18n::t('Unknown role')], 422);
+        }
+
+        $before = [];
+        foreach ($roleDef['abilities'] as $ability => $allowed) {
+            if ($allowed) {
+                $before[(string)$ability] = Permissions::groupAbility($group, (string)$ability);
+            }
+        }
+
         $written = Permissions::applyRole($group, $role, (int)$admin['id']);
         if ($written === 0) {
-            Response::json(['success' => false, 'message' => I18n::t('Unknown role')], 422);
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+        }
+
+        $changes = [];
+        foreach ($before as $ability => $old) {
+            $new = Permissions::groupAbility($group, $ability);
+            if ($old !== $new) {
+                $encode = static fn(?bool $value): string => $value === null ? 'default' : ($value ? 'allow' : 'deny');
+                $changes[$ability] = ['old' => $encode($old), 'new' => $encode($new)];
+            }
         }
 
         ActivityLog::record([
@@ -1552,6 +1713,7 @@ class AdminController
             'target_id'  => $group,
             'target_name' => $group,
             'summary'    => $role . ' → ' . $group . ' (' . $written . ')',
+            'changes'    => $changes,
         ]);
 
         $abilities = [];
@@ -1565,10 +1727,106 @@ class AdminController
         Response::json(['success' => true, 'written' => $written, 'abilities' => $abilities]);
     }
 
+    /** POST /admin/permissions/groups/create：新建自定义权限组 */
+    public function permissionGroupCreate(): void
+    {
+        $admin = $this->requireAbility('permissions.manage');
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $name = strtolower(trim((string)($_POST['name'] ?? '')));
+        $label = trim((string)($_POST['label'] ?? ''));
+
+        if (!Permissions::createGroup($name, $label, (int)$admin['id'])) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 422);
+        }
+
+        ActivityLog::record([
+            'action'      => 'admin.permission_group_create',
+            'category'    => ActivityLog::CAT_ADMIN,
+            'target_type' => 'group',
+            'target_id'   => $name,
+            'target_name' => $label,
+            'summary'     => I18n::t('Created permission group {:name}', ['name' => $label . ' (' . $name . ')']),
+            'changes'     => ['label' => ['old' => null, 'new' => $label]],
+        ]);
+
+        Response::json(['success' => true, 'group' => ['name' => $name, 'label' => $label]]);
+    }
+
+    /** POST /admin/permissions/groups/update：改自定义权限组的显示名 */
+    public function permissionGroupUpdate(): void
+    {
+        $admin = $this->requireAbility('permissions.manage');
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $name = strtolower(trim((string)($_POST['name'] ?? '')));
+        $label = trim((string)($_POST['label'] ?? ''));
+
+        if (!Permissions::isCustomGroup($name)) {
+            Response::json(['success' => false, 'message' => I18n::t('Unknown group')], 422);
+        }
+
+        $oldLabel = (string)(Permissions::groups()[$name]['label'] ?? $name);
+        if (!Permissions::renameGroup($name, $label, (int)$admin['id'])) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 422);
+        }
+
+        ActivityLog::record([
+            'action'      => 'admin.permission_group_update',
+            'category'    => ActivityLog::CAT_ADMIN,
+            'target_type' => 'group',
+            'target_id'   => $name,
+            'target_name' => $label,
+            'summary'     => I18n::t('Renamed permission group {:name}', ['name' => $name]),
+            'changes'     => ['label' => ['old' => $oldLabel, 'new' => $label]],
+        ]);
+
+        Response::json(['success' => true]);
+    }
+
+    /** POST /admin/permissions/groups/delete：删自定义权限组（空组才可删） */
+    public function permissionGroupDelete(): void
+    {
+        $admin = $this->requireAbility('permissions.manage');
+
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
+        }
+
+        $name = strtolower(trim((string)($_POST['name'] ?? '')));
+
+        if (!Permissions::isCustomGroup($name)) {
+            Response::json(['success' => false, 'message' => I18n::t('Unknown group')], 422);
+        }
+        if (Permissions::groupMemberCount($name) > 0) {
+            Response::json(['success' => false, 'message' => I18n::t('The group is not empty. Remove its members first.')], 422);
+        }
+        if (!Permissions::deleteGroup($name, (int)$admin['id'])) {
+            Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 422);
+        }
+
+        ActivityLog::record([
+            'action'      => 'admin.permission_group_delete',
+            'category'    => ActivityLog::CAT_ADMIN,
+            'target_type' => 'group',
+            'target_id'   => $name,
+            'target_name' => $name,
+            'summary'     => I18n::t('Deleted permission group {:name}', ['name' => $name]),
+        ]);
+
+        Response::json(['success' => true]);
+    }
+
     /** POST /admin/users/groups：全量替换某用户的组（用户详情页「组」区块） */
     public function userGroups(): void
     {
-        $admin = $this->requireAdmin();
+        $admin = $this->requireAbility('users.groups');
 
         if (!Csrf::validate($_POST['_csrf'] ?? null)) {
             Response::json(['success' => false, 'message' => I18n::t('Invalid request')], 403);
@@ -1583,26 +1841,35 @@ class AdminController
         }
 
         $userId = (int)$target['id'];
-        if ($userId === (int)$admin['id']) {
+        $actorId = (int)$admin['id'];
+        if ($userId === $actorId) {
             // 自己的组不改：把自己关在门外没人能从后台救
             Response::json(['success' => false, 'message' => I18n::t('You cannot change your own groups')]);
         }
 
-        $actorIsRoot = Permissions::canManageProtected((int)$admin['id']);
+        $actorIsRoot = Permissions::canManageProtected($actorId);
         $oldGroups = Permissions::assignedGroups($userId);
         if (Gate::userCan($userId, 'sudo.access') && !$actorIsRoot) {
             Response::json(['success' => false, 'message' => I18n::t('Only a super administrator can change another super administrator')]);
         }
+        if (!self::canManageUser($actorId, $userId)) {
+            Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+        }
 
         $groups = array_values(array_filter(
             (array)($_POST['groups'] ?? []),
-            static fn($g): bool => is_string($g) && Permissions::validGroupName($g)
+            static fn($g): bool => is_string($g) && Permissions::validGroupName($g) && !in_array($g, Permissions::IMPLICIT_GROUPS, true)
         ));
         if (in_array(Permissions::SUPERADMIN_GROUP, $groups, true) && !$actorIsRoot) {
             Response::json(['success' => false, 'message' => I18n::t('Only a super administrator can grant super administrator')]);
         }
+        foreach ($groups as $group) {
+            if (!Permissions::canGrantGroup($actorId, $group)) {
+                Response::json(['success' => false, 'message' => I18n::t('You do not have permission')], 403);
+            }
+        }
 
-        if (!Permissions::assignGroups($userId, $groups, (int)$admin['id'])) {
+        if (!Permissions::assignGroups($userId, $groups, $actorId)) {
             Response::json([
                 'success' => false,
                 'message' => I18n::t('Could not save these groups: the last super administrator must keep sudo access.'),

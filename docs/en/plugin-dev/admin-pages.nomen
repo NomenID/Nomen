@@ -14,6 +14,7 @@ Declare it in the manifest:
         "description": "Saved links and notes",
         "handler": ["Nomen\\Plugin\\Bookmarks\\AdminPage", "render"],
         "menu": "Bookmarks",
+        "ability": "bookmarks.manage",
         "group": "Site",
         "order": 35
     }
@@ -28,6 +29,7 @@ Or register it in code in {code}boot{/code} (equivalent):
     'description' => 'Saved links and notes',
     'handler'     => [AdminPage::class, 'render'],
     'menu'        => 'Bookmarks',
+    'ability'     => 'bookmarks.manage',
     'group'       => 'Site',
     'order'       => 35,
 ]);
@@ -40,11 +42,12 @@ Or register it in code in {code}boot{/code} (equivalent):
 | {code}description{/code} | The description line under the page name, also passed through {code}t(){/code} |
 | {code}handler{/code} | Returns an HTML string |
 | {code}menu{/code} | String = menu label; {code}false{/code} = not in the menu, reachable only directly at {code}/admin/<slug>{/code} |
+| {code}ability{/code} | Optional. The ability required to view the page and call its data endpoint (e.g. {code}bookmarks.manage{/code}); when omitted only {code}admin.access{/code} is required. Enforced by the menu, {code}/api/admin/plugin/<slug>{/code} and the controller |
 | {code}group{/code} | Sidebar group name; omit to keep it flat alongside core pages |
 | {code}order{/code} | Smaller appears earlier; core pages use 10–30 |
 ::end
 
-Slugs may only contain {code}a-z{/code}, {code}0-9{/code} and hyphens; an invalid slug is logged and the page is not registered.
+Slugs may only contain {code}a-z{/code}, {code}0-9{/code} and hyphens; an invalid slug is logged and the page is not registered. Register POST endpoints for form submissions with the same ability middleware; guarding the page endpoint alone is not enough.
 
 :: Tabs
 

@@ -10,7 +10,7 @@ Nomen 里「谁能做什么」是一套{b}组 + 能力{/b}体系，判定只问�
 | 层 | 存在哪 | 谁改 |
 | --- | --- | --- |
 | 能力 ability | 代码里注册，如 {code}users.manage{/code} | 核心与插件 |
-| 组 group | {code}config/permissions.php{/code} 声明；后台规则覆盖写 {code}group_rules{/code} 表 | 站长 |
+| 组 group | 内置组在 {code}config/permissions.php{/code} 声明，后台新建的组存 {code}permission_groups{/code}；规则覆盖写 {code}group_rules{/code} 表 | 站长 |
 | 谁的组 | {code}user_groups{/code} 表 | 后台用户详情页 / CLI |
 ::end
 
@@ -29,6 +29,7 @@ Gate::can('users.manage');                  // 当前会话
 Gate::can('pages.edit', $page);             // 带上下文，走插件注册的 checker
 Gate::allows('logs.view');                  // 模板友好别名
 Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI、后台）
+Gate::userCanAny($userId, ['users.view', 'users.manage']); // 任一能力通过即可
 ::end
 
 规则如下，按顺序：
@@ -40,6 +41,22 @@ Gate::userCan($userId, 'logs.view');        // 指定用户（OAuth 令牌、CLI
 
 判定结果按请求缓存、不进 session：{b}改组或改规则，当前会话立刻生效{/b}，不用重新登录。
 
+:: 查看与隐私
+
+查看也算权限，读和写分开：
+
+::table
+| 能力 | 看到 / 能做什么 |
+| --- | --- |
+| {code}users.view{/code} | 用户列表和基础资料 |
+| {code}users.view.private{/code} | 邮箱、生日、国家/地区、性别、登录 / 活跃 IP，以及登录方式、授权应用、恢复记录、家庭关系 |
+| {code}users.manage{/code} | 建号、启停、重置密码、投递开关、两步验证策略 |
+| {code}users.groups{/code} | 改用户的组和 administrator 身份 |
+| {code}permissions.manage{/code} | 看和改权限网格、自定义组 |
+::end
+
+用户列表和详情要 {code}users.view{/code}、{code}users.manage{/code} 或 {code}users.groups{/code} 之一；没有 {code}users.view.private{/code} 时，服务端直接把隐私字段去掉，邮箱搜索也不可用。日志仍单独要 {code}logs.view{/code}，概览页的日志、在线用户、站点健康、Redis 和统计卡也按各自能力显示。
+
 :: 路由中间件
 
 ::code php
@@ -48,9 +65,9 @@ Plugins::route('GET', '/example/edit', [$c, 'edit'], ['auth', 'can:pages.manage'
 Plugins::route('GET', '/example/old', [$c, 'old'], ['auth', 'admin']);       // 旧写法，等价 can:admin.access
 ::end
 
-没有中间件的路由是公开的，匿名可访问。中间件名写错会 500，不会默认放行。
+没有中间件的路由是公开的，匿名可访问。中间件名写错会 500，不会默认放行。{code}can:pages.view|pages.manage{/code} 表示任一能力通过即可。
 
-后台自己的接口按能力拆开了：用户页要 {code}users.manage{/code}、日志页要 {code}logs.view{/code}、设置页要 {code}settings.manage{/code}……外壳 {code}/admin{/code} 只需要 {code}admin.access{/code}。{code}administrator{/code} 组是 {code}*{/code}，所以管理员看到的东西和以前一样。
+后台自己的接口按能力拆开了：用户列表和详情要 {code}users.view{/code}、{code}users.manage{/code} 或 {code}users.groups{/code}，日志页要 {code}logs.view{/code}，设置页要 {code}settings.manage{/code}，权限页要 {code}permissions.manage{/code}……外壳 {code}/admin{/code} 只需要 {code}admin.access{/code}。{code}administrator{/code} 组是 {code}*{/code}，所以管理员看到的东西和以前一样。
 
 :: 站点 API
 
@@ -136,11 +153,31 @@ public static function destroy(string $slug): void
 
 {b}越权最常见的写法{/b}是先取 id 再删，不校验归属。上面这段的重点是 {code}$row['user_id'] !== $userId{/code} 那一句。
 
+插件接权限体系的入口：
+
+::* 后台页写 {code}ability{/code}（清单 {code}adminPages.<slug>.ability{/code} 或 {code}Admin::page()['ability']{/code}）；菜单、接口路由和控制器都按它拦。
+::* 特殊页的 {code}access{/code} 可以写 {code}can:bookmarks.manage{/code}（或 {code}can:a|b{/code}），不用自己写登录和管理员判断。
+::* 代码里用 {code}Gate::canAny(){/code} / {code}Gate::userCanAny(){/code} 判「任一能力」，用 {code}Permissions::canManageTarget(){/code} / {code}canGrantGroup(){/code} 判操作边界。
+::* {code}gate.groups{/code} 过滤钩子在判定前给用户加减组（SSO 映射、外部目录）；{code}permissions.changed{/code} 在规则、角色、自定义组和成员归属变更后触发，用来清缓存或同步外部系统。
+::* 自定义组和规则可以用后台接口，也可以调 {code}Permissions::createGroup(){/code} / {code}renameGroup(){/code} / {code}deleteGroup(){/code} / {code}setRule(){/code}（传当前操作者 id，校验和后台一致）。
+
 :: 预设角色
 
 站长不用一格格勾能力。{code}config/permissions.php{/code} 的 {code}roles{/code} 段把常用组合起个名（如 {code}moderator{/code} = 管用户 + 审恢复 + 看日志），后台「权限」页选组 + 选角色一键套用。
 
 套用就是把角色的能力逐条写成该组的 allow 规则，{b}只加不删{/b}——套完还能单独改某条。它走和网格同一套校验：隐式组和 superadmin 组不适用，受保护能力仍要 sudo 权限才能给。改角色定义只影响下次套用，不会回头改已经套过的组。
+
+:: 自定义组
+
+后台「权限」页可以新建、改名、删除自定义组（存在 {code}permission_groups{/code}）；内置组仍写在配置里。只有空组能删，内置组和 {code}superadmin{/code} 不能删；规则照常写 {code}group_rules{/code}。
+
+:: 委托边界
+
+管理员不是天然的权限管理员；每个动作都要能力和范围同时满足：
+
+::* 改权限网格要 {code}permissions.manage{/code}。授权只能授自己已有的能力（通配会展开到当前已注册能力逐一检查），也不能改能力超出自己的组的规则；受保护能力仍只认 {code}sudo.access{/code}。
+::* 改组要 {code}users.groups{/code}。只能加自己能覆盖的组，不能改能力比自己高的账号（超级管理员除外），不能改自己的组；最后一名 root 不能被撤。
+::* 修改账号（重置密码、两步验证策略、停用等）的目标账号不能比操作者权限高；删管理员仍要 {code}users.delete.any{/code}。
 
 :: 用户能看到什么
 
@@ -182,5 +219,7 @@ php bin/nomen group:assign alice administrator # 把自己锁在门外时的救�
 ::* [ ] 每个 POST 都 {code}Csrf::verify(){/code}
 ::* [ ] 每次按 id 取数据都校验了归属
 ::* [ ] 管理接口用中间件（{code}can:xxx{/code} / {code}admin{/code}），不在函数里手写 {code}if (!isAdmin()) return 404;{/code}
+::* [ ] 查看隐私字段的接口单独要 {code}users.view.private{/code}，不是「能进后台就能看」
+::* [ ] 授权类操作检查操作者有没有这个能力、目标账号是不是比自己高，不只看菜单或角色名
 ::* [ ] 插件的新功能注册了能力，而不是让站长自己去配
 ::* [ ] 私有资源越权时返回 404，不是 403

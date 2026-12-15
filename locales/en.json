@@ -2503,5 +2503,13 @@
     "{:total} in total": "{:total} in total",
     "{:total} users": "{:total} users",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "“{:name}” will be removed from this list. Activity records stay."
+    "“{:name}” will be removed from this list. Activity records stay.": "“{:name}” will be removed from this list. Activity records stay.",
+    "Group saved": "Group saved",
+    "Group deleted": "Group deleted",
+    "Delete {:name}?": "Delete {:name}?",
+    "Username or display name": "Username or display name",
+    "The group is not empty. Remove its members first.": "The group is not empty. Remove its members first.",
+    "Created permission group {:name}": "Created permission group {:name}",
+    "Renamed permission group {:name}": "Renamed permission group {:name}",
+    "Deleted permission group {:name}": "Deleted permission group {:name}"
 }

@@ -27,6 +27,8 @@ final class Permissions
     private static bool $coreRegistered = false;
     /** @var array<string, array<string, bool>>|null grp => ability => allowed（数据库规则，按请求缓存） */
     private static ?array $dbRules = null;
+    /** @var array<string, string>|null 后台建的自定义组：组名 => 显示名（按请求缓存） */
+    private static ?array $dbGroups = null;
     /**
      * 插件在清单 permissions 里声明的默认授权：ability => group => allowed。
      * 优先级最低——数据库规则和 config/permissions.php 都能盖掉它，插件升级换默认值时
@@ -246,6 +248,11 @@ final class Permissions
                 $written++;
             }
         }
+        if ($written > 0) {
+            Hooks::run('permissions.changed', ['role', [
+                'group' => $group, 'role' => $role, 'written' => $written, 'actor_id' => $actorId,
+            ]]);
+        }
         return $written;
     }
 
@@ -265,18 +272,25 @@ final class Permissions
                 'label'     => (string)($def['label'] ?? $name),
                 'implicit'  => !empty($def['implicit']) || in_array($name, self::IMPLICIT_GROUPS, true),
                 'abilities' => self::normalizeAbilities($def['abilities'] ?? []),
+                'custom'    => false,
             ];
+        }
+
+        foreach (self::dbGroups() as $grp => $label) {
+            if (!isset($out[$grp])) {
+                $out[$grp] = ['name' => $grp, 'label' => $label, 'implicit' => false, 'abilities' => [], 'custom' => true];
+            }
         }
 
         foreach (array_keys(self::dbRules()) as $grp) {
             if (!isset($out[$grp])) {
-                $out[$grp] = ['name' => $grp, 'label' => $grp, 'implicit' => false, 'abilities' => []];
+                $out[$grp] = ['name' => $grp, 'label' => $grp, 'implicit' => false, 'abilities' => [], 'custom' => false];
             }
         }
 
         foreach (self::distinctAssignedGroups() as $grp) {
             if (!isset($out[$grp])) {
-                $out[$grp] = ['name' => $grp, 'label' => $grp, 'implicit' => false, 'abilities' => []];
+                $out[$grp] = ['name' => $grp, 'label' => $grp, 'implicit' => false, 'abilities' => [], 'custom' => false];
             }
         }
 
@@ -373,6 +387,17 @@ final class Permissions
         if (!preg_match('/^[a-z][a-z0-9.*]*$/', $ability) || strlen($ability) > 128) {
             return false;
         }
+        if ($actorId > 0) {
+            if (!Gate::userCan($actorId, 'permissions.manage')) {
+                return false;
+            }
+            if (!self::canManageGroup($actorId, $group)) {
+                return false;
+            }
+            if ($allowed === true && !self::actorCoversAbilityPattern($actorId, $ability)) {
+                return false;
+            }
+        }
         if (self::isProtectedAbility($ability) && !self::canManageProtected($actorId)) {
             // 没拿到 sudo.access 的人不能把受保护能力发给任何组（包括自己）
             return false;
@@ -389,6 +414,9 @@ final class Permissions
 
         self::$dbRules = null;
         Gate::flush();
+        Hooks::run('permissions.changed', ['rule', [
+            'group' => $group, 'ability' => $ability, 'allowed' => $allowed, 'actor_id' => $actorId,
+        ]]);
 
         return true;
     }
@@ -430,6 +458,22 @@ final class Permissions
             return false;
         }
 
+        if ($grantedBy > 0) {
+            if (!Gate::userCan($grantedBy, 'users.groups')) {
+                return false;
+            }
+            if (!self::canManageTarget($grantedBy, $userId)) {
+                return false;
+            }
+            $added = array_diff($groups, self::assignedGroups($userId));
+            foreach ($added as $group) {
+                if (!self::canGrantGroup($grantedBy, (string)$group)) {
+                    return false;
+                }
+            }
+        }
+        $before = self::assignedGroups($userId);
+
         // 最后一名能开 sudo 的活跃账号不能因为改组而失去这个身份
         if (!self::groupsHaveRoot($groups) && self::isLastRootUser($userId)) {
             return false;
@@ -459,6 +503,11 @@ final class Permissions
         }
 
         Gate::flush();
+        if ($before !== $groups) {
+            Hooks::run('permissions.changed', ['user.groups', [
+                'user_id' => $userId, 'groups' => $groups, 'old_groups' => $before, 'actor_id' => $grantedBy,
+            ]]);
+        }
         return true;
     }
 
@@ -474,6 +523,17 @@ final class Permissions
         if ($group === self::SUPERADMIN_GROUP && !$force && !self::canManageProtected($grantedBy)) {
             return false;
         }
+        if (!$force && $grantedBy > 0) {
+            if (!Gate::userCan($grantedBy, 'users.groups')) {
+                return false;
+            }
+            if (!self::canManageTarget($grantedBy, $userId)) {
+                return false;
+            }
+            if (!self::canGrantGroup($grantedBy, $group)) {
+                return false;
+            }
+        }
 
         try {
             $db = Database::getInstance();
@@ -488,6 +548,9 @@ final class Permissions
         }
 
         Gate::flush();
+        Hooks::run('permissions.changed', ['user.groups', [
+            'user_id' => $userId, 'group' => $group, 'action' => 'add', 'actor_id' => $grantedBy,
+        ]]);
         return true;
     }
 
@@ -501,6 +564,15 @@ final class Permissions
                 return true;
             }
             if (!$force && !self::canManageProtected($actorId)) {
+                return false;
+            }
+        }
+
+        if (!$force && $actorId > 0) {
+            if (!Gate::userCan($actorId, 'users.groups')) {
+                return false;
+            }
+            if (!self::canManageTarget($actorId, $userId)) {
                 return false;
             }
         }
@@ -527,6 +599,9 @@ final class Permissions
         }
 
         Gate::flush();
+        Hooks::run('permissions.changed', ['user.groups', [
+            'user_id' => $userId, 'group' => $group, 'action' => 'remove', 'actor_id' => $actorId,
+        ]]);
         return true;
     }
 
@@ -627,10 +702,164 @@ final class Permissions
         return (bool)preg_match(self::GROUP_RE, $group);
     }
 
+    /** 这个组是不是后台建的自定义组（不是 config 里的内置组）。 */
+    public static function isCustomGroup(string $group): bool
+    {
+        return array_key_exists($group, self::dbGroups());
+    }
+
+    /**
+     * 操作者能不能把这个组发给别人：组名义上有的能力，操作者自己都得有。
+     * 受保护能力不能被通配带出来，所以这里按每个已注册能力展开判断。
+     */
+    public static function canGrantGroup(int $actorId, string $group): bool
+    {
+        if ($actorId <= 0) {
+            return true;
+        }
+        if (!self::validGroupName($group) || in_array($group, self::IMPLICIT_GROUPS, true)) {
+            return false;
+        }
+        foreach (self::abilities() as $ability => $_meta) {
+            $ability = (string)$ability;
+            if (self::groupAbility($group, $ability) === true && !Gate::userCan($actorId, $ability)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** 操作者能不能改这个组的规则（组当前已有的能力不能超出操作者自己的）。 */
+    public static function canManageGroup(int $actorId, string $group): bool
+    {
+        return $actorId <= 0 || self::canGrantGroup($actorId, $group);
+    }
+
+    /** 操作者能不能管理目标账号：目标已有的能力必须都被操作者覆盖。 */
+    public static function canManageTarget(int $actorId, int $targetId): bool
+    {
+        if ($actorId <= 0) {
+            return true;
+        }
+        if ($targetId <= 0) {
+            return false;
+        }
+        if ($actorId === $targetId) {
+            return true;
+        }
+        foreach (self::abilities() as $ability => $_meta) {
+            $ability = (string)$ability;
+            if (Gate::userCan($targetId, $ability) && !Gate::userCan($actorId, $ability)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** 后台新建一个自定义组。 */
+    public static function createGroup(string $name, string $label, int $actorId = 0): bool
+    {
+        $name = strtolower(trim($name));
+        $label = trim($label);
+
+        if ($actorId > 0 && !Gate::userCan($actorId, 'permissions.manage')) {
+            return false;
+        }
+        if (!self::validGroupName($name) || in_array($name, self::IMPLICIT_GROUPS, true)) {
+            return false;
+        }
+        if ($name === self::SUPERADMIN_GROUP || $name === self::ADMIN_GROUP) {
+            return false;
+        }
+        if ($label === '' || mb_strlen($label, 'UTF-8') > 100) {
+            return false;
+        }
+        if (isset(self::config()['groups'][$name]) || array_key_exists($name, self::dbGroups())) {
+            return false;
+        }
+
+        try {
+            self::writeGroupRow($name, $label, $actorId);
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        self::$dbGroups = null;
+        Gate::flush();
+        Hooks::run('permissions.changed', ['group.create', [
+            'group' => $name, 'label' => $label, 'actor_id' => $actorId,
+        ]]);
+        return true;
+    }
+
+    /** 改自定义组的显示名。 */
+    public static function renameGroup(string $name, string $label, int $actorId = 0): bool
+    {
+        $label = trim($label);
+
+        if ($actorId > 0 && !Gate::userCan($actorId, 'permissions.manage')) {
+            return false;
+        }
+        if (!self::isCustomGroup($name) || isset(self::config()['groups'][$name])) {
+            return false;
+        }
+        if ($label === '' || mb_strlen($label, 'UTF-8') > 100) {
+            return false;
+        }
+
+        try {
+            self::writeGroupRow($name, $label, $actorId);
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        self::$dbGroups = null;
+        Gate::flush();
+        Hooks::run('permissions.changed', ['group.update', [
+            'group' => $name, 'label' => $label, 'actor_id' => $actorId,
+        ]]);
+        return true;
+    }
+
+    /** 删除自定义组：只能删空组，内置组和固定组不能删。 */
+    public static function deleteGroup(string $name, int $actorId = 0): bool
+    {
+        if ($actorId > 0 && !Gate::userCan($actorId, 'permissions.manage')) {
+            return false;
+        }
+        if (!self::isCustomGroup($name) || isset(self::config()['groups'][$name])) {
+            return false;
+        }
+        if (self::groupMemberCount($name) > 0) {
+            return false;
+        }
+
+        $db = Database::getInstance();
+        $db->beginTransaction();
+        try {
+            $db->prepare('DELETE FROM group_rules WHERE grp = :g')->execute([':g' => $name]);
+            $db->prepare('DELETE FROM permission_groups WHERE name = :g')->execute([':g' => $name]);
+            $db->commit();
+        } catch (\Throwable $e) {
+            $db->rollBack();
+            return false;
+        }
+
+        self::$dbGroups = null;
+        Gate::flush();
+        Hooks::run('permissions.changed', ['group.delete', [
+            'group' => $name, 'actor_id' => $actorId,
+        ]]);
+        return true;
+    }
+
     /** 清掉按请求缓存的数据库规则。Gate::flush() 会连带调用；测试也用它隔离用例。 */
     public static function flush(): void
     {
         self::$dbRules = null;
+        self::$dbGroups = null;
     }
 
     // =============== 内部 ===============
@@ -645,7 +874,11 @@ final class Permissions
 
         $core = [
             'admin.access'      => ['Access the admin panel'],
-            'users.manage'      => ['Manage users: list, details, enable, disable and roles'],
+            'permissions.manage' => ['View and change permission groups and rules'],
+            'users.view'        => ['View the user list and basic profiles'],
+            'users.view.private' => ['View private account details: email, date of birth, country, gender and IP addresses'],
+            'users.groups'      => ['Change user group membership and administrator status'],
+            'users.manage'      => ['Create, enable, disable and manage accounts'],
             'users.delete'      => ['Delete accounts you created within the last 3 days'],
             'users.delete.any'  => ['Delete any account, regardless of who created it or when'],
             'apps.manage'       => ['Manage OAuth apps'],
@@ -738,6 +971,76 @@ final class Permissions
         }
 
         return self::$dbRules = $out;
+    }
+
+    /** @return array<string, string> */
+    private static function dbGroups(): array
+    {
+        if (self::$dbGroups !== null) {
+            return self::$dbGroups;
+        }
+
+        $out = [];
+        try {
+            foreach (Database::getInstance()->query('SELECT name, label FROM permission_groups ORDER BY name') as $row) {
+                $out[(string)$row['name']] = (string)$row['label'];
+            }
+        } catch (\Throwable $e) {
+            // 迁移没跑：没有自定义组
+        }
+
+        return self::$dbGroups = $out;
+    }
+
+    /** 操作者能不能把带这个能力模式的 allow 规则发出去。通配展开到当前已注册的能力。 */
+    private static function actorCoversAbilityPattern(int $actorId, string $ability): bool
+    {
+        if ($ability === '*') {
+            foreach (self::abilities() as $name => $_meta) {
+                $name = (string)$name;
+                if (self::isProtectedAbility($name)) {
+                    continue;
+                }
+                if (!Gate::userCan($actorId, $name)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        if (str_ends_with($ability, '.*')) {
+            $prefix = substr($ability, 0, -1);
+            foreach (self::abilities() as $name => $_meta) {
+                $name = (string)$name;
+                if (self::isProtectedAbility($name)) {
+                    continue;
+                }
+                if (str_starts_with($name, $prefix) && !Gate::userCan($actorId, $name)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        return Gate::userCan($actorId, $ability);
+    }
+
+    /** 写自定义组行。MySQL 与 SQLite 的 upsert 语法不同。 */
+    private static function writeGroupRow(string $name, string $label, int $actorId): void
+    {
+        $db = Database::getInstance();
+        if ($db->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql') {
+            $stmt = $db->prepare(
+                'INSERT INTO permission_groups (name, label, created_by) VALUES (:n, :l, :b) '
+                . 'ON DUPLICATE KEY UPDATE label = VALUES(label)'
+            );
+        } else {
+            $stmt = $db->prepare(
+                'INSERT INTO permission_groups (name, label, created_by) VALUES (:n, :l, :b) '
+                . 'ON CONFLICT(name) DO UPDATE SET label = excluded.label'
+            );
+        }
+        $stmt->execute([':n' => $name, ':l' => $label, ':b' => $actorId]);
     }
 
     /** 写一行组归属，重复指派不报错。MySQL 与 SQLite 的 upsert 语法不同。 */

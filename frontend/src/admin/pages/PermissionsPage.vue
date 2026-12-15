@@ -27,10 +27,15 @@ let toastTimer = 0
 const roleGroup = ref('')
 const roleName = ref('')
 const applyingRole = ref(false)
+const newGroupName = ref('')
+const newGroupLabel = ref('')
+const creatingGroup = ref(false)
+const groupBusy = ref('')
 
 // 显式可编辑的组（隐式组只展示，不可写规则）
 const editableGroups = computed(() => (data.value?.groups || []).filter(g => !g.implicit))
 const implicitGroups = computed(() => (data.value?.groups || []).filter(g => g.implicit))
+const customGroups = computed(() => (data.value?.groups || []).filter(g => g.custom))
 // 固定组（superadmin）全通，套用角色没意义
 const roleTargets = computed(() => editableGroups.value.filter(g => !g.fixed))
 
@@ -68,7 +73,11 @@ async function toggle(group, ability) {
       flash(`${ability.name}: ${
         result.allowed === null ? t('default') : result.allowed ? t('allowed') : t('denied')
       }`)
+    } else {
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
     }
+  } catch (err) {
+    window.Nomen.toast(t('Operation failed'), 'error')
   } finally {
     saving.value = ''
   }
@@ -98,9 +107,72 @@ async function applyRole() {
       flash(t('Applied {:role} to {:group} ({:n} abilities)', {
         role: roleName.value, group: roleGroup.value, n: result.written,
       }))
+    } else {
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
     }
+  } catch (err) {
+    window.Nomen.toast(t('Operation failed'), 'error')
   } finally {
     applyingRole.value = false
+  }
+}
+
+async function createGroup() {
+  const name = newGroupName.value.trim().toLowerCase()
+  const label = newGroupLabel.value.trim()
+  if (!name || !label) return
+  creatingGroup.value = true
+  try {
+    const result = await apiPost('/admin/permissions/groups/create', { name, label })
+    if (result.success) {
+      newGroupName.value = ''
+      newGroupLabel.value = ''
+      await load()
+      flash(t('Group saved'))
+    } else {
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
+    }
+  } finally {
+    creatingGroup.value = false
+  }
+}
+
+async function renameGroup(group) {
+  const label = String(group.draftLabel || '').trim()
+  if (!label) return
+  groupBusy.value = group.name
+  try {
+    const result = await apiPost('/admin/permissions/groups/update', { name: group.name, label })
+    if (result.success) {
+      group.label = label
+      group.draftLabel = label
+      flash(t('Group saved'))
+    } else {
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
+    }
+  } finally {
+    groupBusy.value = ''
+  }
+}
+
+async function deleteGroup(group) {
+  const ok = await window.Nomen.confirm(
+    t('Delete'),
+    t('Delete {:name}?', { name: group.label || group.name }),
+    { confirmText: t('Delete'), cancelText: t('Cancel') },
+  )
+  if (!ok) return
+  groupBusy.value = group.name
+  try {
+    const result = await apiPost('/admin/permissions/groups/delete', { name: group.name })
+    if (result.success) {
+      await load()
+      flash(t('Group deleted'))
+    } else {
+      window.Nomen.toast(result.message || t('Operation failed'), 'error')
+    }
+  } finally {
+    groupBusy.value = ''
   }
 }
 
@@ -109,6 +181,9 @@ async function load() {
   error.value = ''
   try {
     data.value = await apiGet('/api/admin/permissions')
+    for (const group of data.value?.groups || []) {
+      if (group.custom) group.draftLabel = group.label
+    }
     const groups = roleTargets.value
     if (groups.length && !groups.some(g => g.name === roleGroup.value)) {
       roleGroup.value = groups[0].name
@@ -162,6 +237,56 @@ onMounted(load)
         <p v-if="roleName" class="a-text a-text--muted perms-role-hint">
           {{ (data.roles.find(r => r.name === roleName)?.abilities || []).join(', ') }}
         </p>
+      </AdminCard>
+
+      <AdminCard :title="t('Groups')">
+        <form class="perms-new-group" @submit.prevent="createGroup">
+          <input
+            v-model="newGroupName"
+            class="a-input"
+            type="text"
+            :placeholder="t('Name')"
+            :aria-label="t('Name')"
+            maxlength="64"
+            required
+          >
+          <input
+            v-model="newGroupLabel"
+            class="a-input"
+            type="text"
+            :placeholder="t('Label')"
+            :aria-label="t('Label')"
+            maxlength="100"
+            required
+          >
+          <button
+            class="a-btn a-btn--primary"
+            type="submit"
+            :disabled="creatingGroup || !newGroupName.trim() || !newGroupLabel.trim()"
+          >{{ t('Add') }}</button>
+        </form>
+        <div v-if="customGroups.length" class="perms-custom-list">
+          <div v-for="group in customGroups" :key="group.name" class="perms-custom-row">
+            <span class="a-mono">{{ group.name }}</span>
+            <input v-model="group.draftLabel" class="a-input" type="text" :aria-label="t('Label')" maxlength="100">
+            <button
+              class="a-btn a-btn--ghost a-btn--sm"
+              type="button"
+              :disabled="groupBusy === group.name"
+              @click="renameGroup(group)"
+            >{{ t('Save') }}</button>
+            <button
+              class="a-btn a-btn--ghost a-btn--sm"
+              type="button"
+              :disabled="groupBusy === group.name || !group.removable"
+              :title="!group.removable ? t('The group is not empty. Remove its members first.') : ''"
+              @click="deleteGroup(group)"
+            >{{ t('Delete') }}</button>
+            <span v-if="Number(group.members) > 0" class="a-sub">
+              {{ t('{:n} member(s)', { n: group.members }) }}
+            </span>
+          </div>
+        </div>
       </AdminCard>
 
       <AdminCard :title="t('Group × ability grid')">
@@ -237,6 +362,24 @@ onMounted(load)
   margin: 10px 0 0;
   font-size: 12px;
   word-break: break-word;
+}
+.perms-new-group,
+.perms-custom-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.perms-new-group .a-input {
+  flex: 1 1 180px;
+}
+.perms-custom-list {
+  margin-top: 14px;
+  display: grid;
+  gap: 8px;
+}
+.perms-custom-row .a-input {
+  flex: 1 1 140px;
 }
 .perms-wrap {
   overflow-x: auto;
