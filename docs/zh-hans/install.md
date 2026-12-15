@@ -6,8 +6,8 @@
 
 | 项 | 要求 | 检查命令 |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| 扩展 | `openssl`、`pdo_mysql` 或 `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| 扩展 | `openssl`、`mbstring`、`pdo_mysql` 或 `pdo_sqlite` | `php -m` |
 | 可选扩展 | `gd`、`fileinfo`、`curl`、`redis` | 同上 |
 | 数据库 | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Web 服务器 | nginx（Apache 也行，样例给的是 nginx） | — |

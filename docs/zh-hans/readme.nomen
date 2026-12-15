@@ -119,7 +119,7 @@ Nginx 要加伪静态，服务器环境、定时任务和升级见下面的{link
 ::table
 | 组件 | 要求 |
 | --- | --- |
-| PHP | 8.1+ |
+| PHP | 8.1.X~PHP 8.5.X |
 | 数据库 | MySQL 8+、MariaDB 10.6+ 或 SQLite 3.35+，三选一 |
 | Composer | 只有从源码部署时才需要，发布包已经带了 {code}vendor/{/code} |
 | Redis | 可选，用于限流、缓存和多设备踢出会话 |

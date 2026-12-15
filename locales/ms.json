@@ -2297,6 +2297,7 @@
     "Verifying...": "Mengesahkan...",
     "Version": "Versi",
     "Version info": "Maklumat versi",
+    "Version support lifecycle": "Kitaran sokongan versi",
     "Version too low": "Versi terlalu rendah",
     "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.": "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.",
     "Version {:version} is available. Turn on automatic updates to install it in the background.": "Version {:version} is available. Turn on automatic updates to install it in the background.",

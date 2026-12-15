@@ -6,8 +6,8 @@
 
 | Στοιχείο | Απαίτηση | Εντολή ελέγχου |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| Επεκτάσεις | `openssl`, `pdo_mysql` ή `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| Επεκτάσεις | `openssl`, `mbstring`, `pdo_mysql` ή `pdo_sqlite` | `php -m` |
 | Προαιρετικές επεκτάσεις | `gd`, `fileinfo`, `curl`, `redis` | όπως παραπάνω |
 | Βάση δεδομένων | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Διακομιστής ιστού | nginx (λειτουργεί και με Apache· τα παραδείγματα είναι για nginx) | — |

@@ -6,8 +6,8 @@
 
 | 項目 | 要件 | 確認コマンド |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| 拡張機能 | `openssl`、`pdo_mysql` または `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| 拡張機能 | `openssl`、`mbstring`、`pdo_mysql` または `pdo_sqlite` | `php -m` |
 | 任意の拡張機能 | `gd`、`fileinfo`、`curl`、`redis` | 上に同じ |
 | データベース | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Web サーバー | nginx（Apache でも可。サンプルは nginx） | — |

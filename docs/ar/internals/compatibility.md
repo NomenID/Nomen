@@ -106,8 +106,8 @@ $url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
 
 | البند | المتطلب |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (CI يشغّل الثلاثة) |
-| الامتدادات | `openssl` و`pdo_mysql` أو `pdo_sqlite`؛ اختياريًا `gd` و`fileinfo` و`curl` و`redis` |
+| PHP | 8.1.X~PHP 8.5.X |
+| الامتدادات | `openssl` و`mbstring` و`pdo_mysql` أو `pdo_sqlite`؛ اختياريًا `gd` و`fileinfo` و`curl` و`redis` |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 

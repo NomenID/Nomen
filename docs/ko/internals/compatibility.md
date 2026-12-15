@@ -106,8 +106,8 @@ $url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
 
 | 항목 | 요구 사항 |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3(CI는 세 가지 모두 실행) |
-| 확장 | `openssl`, `pdo_mysql` 또는 `pdo_sqlite`; 선택 `gd`, `fileinfo`, `curl`, `redis` |
+| PHP | 8.1.X~PHP 8.5.X |
+| 확장 | `openssl`, `mbstring`, `pdo_mysql` 또는 `pdo_sqlite`; 선택 `gd`, `fileinfo`, `curl`, `redis` |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 

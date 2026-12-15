@@ -19,7 +19,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: openssl, pdo_sqlite
+          extensions: openssl, pdo_sqlite, mbstring, fileinfo
           coverage: none
 
       - name: Lint PHP
@@ -39,3 +39,15 @@ jobs:
           if [ -f docs-internal/docmeta/config.json ]; then
             php code-scripts/docgen.php --check
           fi
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Frontend tests
+        run: node tests/frontend/run.mjs

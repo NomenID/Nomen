@@ -122,8 +122,8 @@ donc pas besoin de s'en soucier en général ; mais les adresses construites en 
 ::table
 | Point | Exigence |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (le CI les fait tourner tous les trois) |
-| Extensions | {code}openssl{/code}, {code}pdo_mysql{/code} ou {code}pdo_sqlite{/code} ; optionnellement {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| PHP | 8.1.X~PHP 8.5.X |
+| Extensions | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} ou {code}pdo_sqlite{/code} ; optionnellement {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 ::end

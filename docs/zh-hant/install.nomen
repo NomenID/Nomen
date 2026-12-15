@@ -7,8 +7,8 @@
 ::table
 | 項目 | 需求 | 檢查指令 |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
-| 擴充 | {code}openssl{/code}、{code}pdo_mysql{/code} 或 {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| PHP | 8.1.X~PHP 8.5.X | {code}php -v{/code} |
+| 擴充 | {code}openssl{/code}、{code}mbstring{/code}、{code}pdo_mysql{/code} 或 {code}pdo_sqlite{/code} | {code}php -m{/code} |
 | 選用擴充 | {code}gd{/code}、{code}fileinfo{/code}、{code}curl{/code}、{code}redis{/code} | 同上 |
 | 資料庫 | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
 | Web 伺服器 | nginx（Apache 也行，範例給的是 nginx） | — |

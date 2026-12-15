@@ -6,8 +6,8 @@
 
 | বিষয় | প্রয়োজনীয়তা | পরীক্ষার কমান্ড |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| এক্সটেনশন | `openssl`, `pdo_mysql` বা `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| এক্সটেনশন | `openssl`, `mbstring`, `pdo_mysql` বা `pdo_sqlite` | `php -m` |
 | ঐচ্ছিক এক্সটেনশন | `gd`, `fileinfo`, `curl`, `redis` | উপরের মতোই |
 | ডেটাবেস | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | ওয়েব সার্ভার | nginx (Apache-ও চলবে; উদাহরণগুলো nginx-এর) | — |

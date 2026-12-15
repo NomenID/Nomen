@@ -35,11 +35,17 @@ spl_autoload_register(function (string $class) use ($root) {
     }
 });
 
-// 时间口径：PHP 默认 UTC，库里也存 UTC；显示时再转站点 / 用户时区
-\Nomen\Src\Time::boot();
-
 // 全局兜底：未捕获异常和致命错误都走独立报错页（细节受 APP_DEBUG 控制）
 \Nomen\Src\ErrorPage::register();
+
+// 运行环境预检：PHP 版本、必需扩展、被禁用函数不满足时直接给出「不支持当前配置」页
+$issues = \Nomen\Src\Environment::check($root);
+if ($issues !== []) {
+    \Nomen\Src\ErrorPage::configIssue($issues);
+}
+
+// 时间口径：PHP 默认 UTC，库里也存 UTC；显示时再转站点 / 用户时区
+\Nomen\Src\Time::boot();
 
 // 核心给出的 head meta，皮肤经 layout.head 钩子拿到；优先级 1，排在插件追加的内容前面
 \Nomen\Src\Hooks::add(

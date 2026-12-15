@@ -6,8 +6,8 @@ Zwei Installationswege: der Web-Assistent (empfohlen) und die Kommandozeile. Nac
 
 | Punkt | Voraussetzung | Prüfbefehl |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| Erweiterungen | `openssl`, `pdo_mysql` oder `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| Erweiterungen | `openssl`, `mbstring`, `pdo_mysql` oder `pdo_sqlite` | `php -m` |
 | Optionale Erweiterungen | `gd`, `fileinfo`, `curl`, `redis` | wie oben |
 | Datenbank | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Webserver | nginx (Apache geht auch; die Beispiele sind für nginx) | — |

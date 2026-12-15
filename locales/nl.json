@@ -2297,6 +2297,7 @@
     "Verifying...": "Verifiëren...",
     "Version": "Versie",
     "Version info": "Versie-info",
+    "Version support lifecycle": "Ondersteuningscyclus voor versies",
     "Version too low": "Versie te oud",
     "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.": "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.",
     "Version {:version} is available. Turn on automatic updates to install it in the background.": "Version {:version} is available. Turn on automatic updates to install it in the background.",

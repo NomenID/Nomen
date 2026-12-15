@@ -6,8 +6,8 @@
 
 | รายการ | ความต้องการ | คำสั่งตรวจสอบ |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| เอ็กซ์เทนชัน | `openssl`, `pdo_mysql` หรือ `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| เอ็กซ์เทนชัน | `openssl`, `mbstring`, `pdo_mysql` หรือ `pdo_sqlite` | `php -m` |
 | เอ็กซ์เทนชันเสริม (ไม่บังคับ) | `gd`, `fileinfo`, `curl`, `redis` | เช่นเดียวกับข้างบน |
 | ฐานข้อมูล | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | เว็บเซิร์ฟเวอร์ | nginx (Apache ก็ได้ ตัวอย่างที่ให้เป็นของ nginx) | — |

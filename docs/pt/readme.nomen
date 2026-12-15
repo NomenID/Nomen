@@ -119,7 +119,7 @@ Algumas funcionalidades ficam desativadas por padrão; você pode escolhê-las n
 ::table
 | Componente | Requisito |
 | --- | --- |
-| PHP | 8.1+ |
+| PHP | 8.1.X~PHP 8.5.X |
 | Banco de dados | MySQL 8+, MariaDB 10.6+ ou SQLite 3.35+ — escolha um |
 | Composer | Necessário apenas ao implantar a partir do código-fonte; o pacote de lançamento já inclui {code}vendor/{/code} |
 | Redis | Opcional, para limitação de taxa, cache e encerramento de sessões em outros dispositivos |

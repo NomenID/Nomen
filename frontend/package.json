@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/build-static-assets.mjs",
-    "build:editor": "vite build --config vite.editor.config.js"
+    "build:editor": "vite build --config vite.editor.config.js",
+    "test": "node ../tests/frontend/run.mjs"
   },
   "dependencies": {
     "vue": "^3.5.44",

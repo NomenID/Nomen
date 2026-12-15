@@ -26,11 +26,12 @@ use Nomen\Src\UpdateTrust;
 final class ReleasePrepare
 {
     private const CHECKS = [
-        'syntax' => 'PHP 语法',
-        'tests'  => '单元测试',
-        'docgen' => '配置文档一致性',
-        'docs'   => '文档产物一致性',
-        'i18n'   => '多语言键完整性',
+        'syntax'   => 'PHP 语法',
+        'tests'    => '单元测试',
+        'frontend' => '前端测试',
+        'docgen'   => '配置文档一致性',
+        'docs'     => '文档产物一致性',
+        'i18n'     => '多语言键完整性',
     ];
 
     public static function run(array $args): int
@@ -317,7 +318,7 @@ final class ReleasePrepare
         }
         echo PHP_EOL . '  然后依次' . PHP_EOL;
         echo '    docgen 重新生成 docs/config' . PHP_EOL;
-        echo '    ' . ($opt['skip_checks'] ? '跳过自检' : '自检：语法 / 测试 / docgen / i18n') . PHP_EOL;
+        echo '    ' . ($opt['skip_checks'] ? '跳过自检' : '自检：语法 / 测试 / 前端测试 / docgen / i18n') . PHP_EOL;
         echo '    打包（' . ($opt['skip_frontend'] ? '不重建前端' : '先 vite build') . '，优先级 ' . $opt['priority'] . '）+ 签名' . PHP_EOL;
         echo '    重签更新策略' . PHP_EOL;
         echo '    ' . ($opt['no_commit'] ? '不提交' : 'commit + tag v' . $version) . PHP_EOL . PHP_EOL;
@@ -353,6 +354,9 @@ final class ReleasePrepare
 
         [$code, $out] = self::exec(self::php() . ' tests/run.php', $root);
         $results['tests'] = [$code === 0, $code === 0 ? '全过' : self::tail($out, 12)];
+
+        [$code, $out] = self::exec('node tests/frontend/run.mjs', $root);
+        $results['frontend'] = [$code === 0, $code === 0 ? '全过' : self::tail($out, 12)];
 
         [$code, $out] = self::exec(self::php() . ' code-scripts/docgen.php --check', $root);
         $results['docgen'] = [$code === 0, $code === 0 ? '一致' : self::tail($out, 6)];

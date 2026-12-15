@@ -7,8 +7,8 @@
 ::table
 | Пункт | Требование | Команда проверки |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
-| Расширения | {code}openssl{/code}, {code}pdo_mysql{/code} или {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| PHP | 8.1.X~PHP 8.5.X | {code}php -v{/code} |
+| Расширения | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} или {code}pdo_sqlite{/code} | {code}php -m{/code} |
 | Необязательные расширения | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | То же, что выше |
 | База данных | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
 | Веб-сервер | nginx (Apache тоже подойдёт; в примерах — nginx) | — |

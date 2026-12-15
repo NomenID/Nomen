@@ -118,7 +118,7 @@ Sesetengah ciri dimatikan secara lalai; boleh dipilih semasa pemasangan, atau di
 
 | Komponen | Keperluan |
 | --- | --- |
-| PHP | 8.1+ |
+| PHP | 8.1.X~PHP 8.5.X |
 | Pangkalan data | MySQL 8+, MariaDB 10.6+ atau SQLite 3.35+, pilih satu |
 | Composer | Hanya diperlukan semasa pengerahan daripada sumber; pakej keluaran telah menyertakan `vendor/` |
 | Redis | Pilihan, digunakan untuk had kadar, cache dan menamatkan sesi berbilang peranti |

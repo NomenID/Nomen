@@ -7,8 +7,8 @@
 ::table
 | Öğe | Gereksinim | Kontrol komutu |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
-| Eklentiler (extension) | {code}openssl{/code}, {code}pdo_mysql{/code} veya {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| PHP | 8.1.X~PHP 8.5.X | {code}php -v{/code} |
+| Eklentiler (extension) | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} veya {code}pdo_sqlite{/code} | {code}php -m{/code} |
 | İsteğe bağlı eklentiler | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | Yukarıdakiyle aynı |
 | Veritabanı | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
 | Web sunucusu | nginx (Apache de olur; örnekler nginx içindir) | — |

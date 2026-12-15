@@ -30,10 +30,9 @@ class Doctor
 
         echo 'Nomen 自检', PHP_EOL, PHP_EOL;
 
-        self::check('PHP 版本', PHP_VERSION_ID >= 80100, PHP_VERSION, true);
+        self::check('PHP 版本', \Nomen\Src\Environment::supportedPhp(), PHP_VERSION . '（支持 ' . \Nomen\Src\Environment::PHP_RANGE . '）', true);
 
-        $required = ['pdo', 'openssl', 'mbstring', 'json', 'fileinfo'];
-        foreach ($required as $ext) {
+        foreach (\Nomen\Src\Environment::REQUIRED_EXTENSIONS as $ext) {
             self::check('扩展 ' . $ext, extension_loaded($ext), extension_loaded($ext) ? '已加载' : '缺失');
         }
 
@@ -44,6 +43,7 @@ class Doctor
         self::check('扩展 ' . $pdoExt, extension_loaded($pdoExt), extension_loaded($pdoExt) ? '已加载' : '缺失（数据库要用）');
 
         self::check('扩展 gd', extension_loaded('gd'), extension_loaded('gd') ? '已加载' : '没装（头像上传会降级成链接）', false);
+        self::check('扩展 fileinfo', extension_loaded('fileinfo'), extension_loaded('fileinfo') ? '已加载' : '没装（上传按扩展名判断）', false);
         self::check('扩展 redis', extension_loaded('redis'), extension_loaded('redis') ? '已加载' : '没装（限流与会话清理会降级）', false);
 
         $configReady = is_file($root . '/config/installed.php') || is_file($root . '/.env');

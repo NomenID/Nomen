@@ -118,7 +118,7 @@ Bazı özellikler varsayılan olarak kapalıdır; kurulum sırasında seçebilir
 
 | Bileşen | Gereksinim |
 | --- | --- |
-| PHP | 8.1+ |
+| PHP | 8.1.X~PHP 8.5.X |
 | Veritabanı | MySQL 8+, MariaDB 10.6+ veya SQLite 3.35+ — birini seçin |
 | Composer | Yalnızca kaynaktan dağıtımda gerekir; sürüm paketi `vendor/` klasörünü zaten içerir |
 | Redis | İsteğe bağlı; hız sınırlama, önbellek ve diğer cihazlardaki oturumları sonlandırma için |

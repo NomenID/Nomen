@@ -2297,6 +2297,7 @@
     "Verifying...": "מאמת...",
     "Version": "גרסה",
     "Version info": "מידע על הגרסה",
+    "Version support lifecycle": "מחזור תמיכה בגרסאות",
     "Version too low": "גרסה נמוכה מדי",
     "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.": "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.",
     "Version {:version} is available. Turn on automatic updates to install it in the background.": "Version {:version} is available. Turn on automatic updates to install it in the background.",

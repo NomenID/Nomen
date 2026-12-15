@@ -106,8 +106,8 @@ $url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
 
 | मद | आवश्यकता |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (CI तीनों चलाता है) |
-| एक्सटेंशन | `openssl`, `pdo_mysql` या `pdo_sqlite`; वैकल्पिक `gd`, `fileinfo`, `curl`, `redis` |
+| PHP | 8.1.X~PHP 8.5.X |
+| एक्सटेंशन | `openssl`, `mbstring`, `pdo_mysql` या `pdo_sqlite`; वैकल्पिक `gd`, `fileinfo`, `curl`, `redis` |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 

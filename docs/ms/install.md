@@ -6,8 +6,8 @@ Dua cara pemasangan: panduan web (disyorkan) dan baris arahan. Selepas pemasanga
 
 | Item | Keperluan | Arahan semakan |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| Ekstensi | `openssl`, `pdo_mysql` atau `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| Ekstensi | `openssl`, `mbstring`, `pdo_mysql` atau `pdo_sqlite` | `php -m` |
 | Ekstensi pilihan | `gd`, `fileinfo`, `curl`, `redis` | sama seperti di atas |
 | Pangkalan data | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Pelayan web | nginx (Apache juga boleh; contohnya ialah nginx) | — |

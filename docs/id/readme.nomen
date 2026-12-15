@@ -119,7 +119,7 @@ Sebagian fitur dinonaktifkan secara default; Anda dapat memilihnya saat instalas
 ::table
 | Komponen | Persyaratan |
 | --- | --- |
-| PHP | 8.1+ |
+| PHP | 8.1.X~PHP 8.5.X |
 | Database | MySQL 8+, MariaDB 10.6+, atau SQLite 3.35+ — pilih salah satu |
 | Composer | Hanya diperlukan saat deploy dari sumber; paket rilis sudah menyertakan {code}vendor/{/code} |
 | Redis | Opsional; untuk pembatasan laju, cache, dan mengeluarkan sesi di perangkat lain |

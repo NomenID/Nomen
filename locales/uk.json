@@ -2297,6 +2297,7 @@
     "Verifying...": "Перевірка...",
     "Version": "Версія",
     "Version info": "Відомості про версію",
+    "Version support lifecycle": "Цикл підтримки версій",
     "Version too low": "Версія занадто стара",
     "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.": "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.",
     "Version {:version} is available. Turn on automatic updates to install it in the background.": "Version {:version} is available. Turn on automatic updates to install it in the background.",

@@ -7,8 +7,8 @@ Há duas formas de instalar: o assistente web (recomendado) e a linha de comando
 ::table
 | Item | Requisito | Comando de verificação |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
-| Extensões | {code}openssl{/code}, {code}pdo_mysql{/code} ou {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| PHP | 8.1.X~PHP 8.5.X | {code}php -v{/code} |
+| Extensões | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} ou {code}pdo_sqlite{/code} | {code}php -m{/code} |
 | Extensões opcionais | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | O mesmo acima |
 | Banco de dados | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
 | Servidor web | nginx (Apache também serve; os exemplos usam nginx) | — |

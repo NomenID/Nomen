@@ -6,8 +6,8 @@ Two ways to install: the web wizard (recommended) and the command line. After in
 
 | Item | Requirement | Check command |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| Extensions | `openssl`, `pdo_mysql` or `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| Extensions | `openssl`, `mbstring`, `pdo_mysql` or `pdo_sqlite` | `php -m` |
 | Optional extensions | `gd`, `fileinfo`, `curl`, `redis` | same as above |
 | Database | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Web server | nginx (Apache works too; the samples are nginx) | — |

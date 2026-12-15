@@ -7,8 +7,8 @@
 ::table
 | 項目 | 要件 | 確認コマンド |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
-| 拡張機能 | {code}openssl{/code}、{code}pdo_mysql{/code} または {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| PHP | 8.1.X~PHP 8.5.X | {code}php -v{/code} |
+| 拡張機能 | {code}openssl{/code}、{code}mbstring{/code}、{code}pdo_mysql{/code} または {code}pdo_sqlite{/code} | {code}php -m{/code} |
 | 任意の拡張機能 | {code}gd{/code}、{code}fileinfo{/code}、{code}curl{/code}、{code}redis{/code} | 上に同じ |
 | データベース | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
 | Web サーバー | nginx（Apache でも可。サンプルは nginx） | — |

@@ -2297,6 +2297,7 @@
     "Verifying...": "Weryfikacja...",
     "Version": "Wersja",
     "Version info": "Informacje o wersji",
+    "Version support lifecycle": "Cykl wsparcia wersji",
     "Version too low": "Wersja zbyt niska",
     "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.": "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.",
     "Version {:version} is available. Turn on automatic updates to install it in the background.": "Version {:version} is available. Turn on automatic updates to install it in the background.",

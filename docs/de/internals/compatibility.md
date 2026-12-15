@@ -106,8 +106,8 @@ Ein selbst geschriebenes `<a href="/example">` wird im Query-String-Modus von `f
 
 | Punkt | Anforderung |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (CI läuft mit allen drei) |
-| Erweiterungen | `openssl`, `pdo_mysql` oder `pdo_sqlite`; optional `gd`, `fileinfo`, `curl`, `redis` |
+| PHP | 8.1.X~PHP 8.5.X |
+| Erweiterungen | `openssl`, `mbstring`, `pdo_mysql` oder `pdo_sqlite`; optional `gd`, `fileinfo`, `curl`, `redis` |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 

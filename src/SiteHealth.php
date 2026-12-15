@@ -80,7 +80,14 @@ final class SiteHealth
         self::add($tests, 'updates', t('Automatic updates'), [$updateStatus, $updateDescription], '');
 
         [$supportStatus, $supportDescription] = self::supportTest();
-        self::add($tests, 'support', t('Nomen support'), [$supportStatus, $supportDescription], self::version());
+        self::add(
+            $tests,
+            'support',
+            t('Nomen support'),
+            [$supportStatus, $supportDescription],
+            self::version(),
+            self::supportLinks()
+        );
 
         [$opcacheStatus, $opcacheDescription] = self::opcacheTest();
         self::add($tests, 'opcache', t('Opcache'), [$opcacheStatus, $opcacheDescription], '');
@@ -240,8 +247,8 @@ final class SiteHealth
     /** @return array{0: string, 1: string} */
     private static function extensionsTest(): array
     {
-        $required = ['pdo', 'openssl', 'mbstring', 'json', 'fileinfo'];
-        $recommended = ['zip', 'curl', 'gd', 'redis'];
+        $required = Environment::REQUIRED_EXTENSIONS;
+        $recommended = Environment::RECOMMENDED_EXTENSIONS;
         $missing = array_values(array_filter($required, static fn(string $ext): bool => !extension_loaded($ext)));
         $optional = array_values(array_filter($recommended, static fn(string $ext): bool => !extension_loaded($ext)));
 
@@ -599,6 +606,14 @@ final class SiteHealth
         }
 
         return ['good', t('The support status of this version cannot be determined.')];
+    }
+
+    /** @return array<int, array{label: string, url: string}> */
+    public static function supportLinks(): array
+    {
+        return [
+            ['label' => t('Version support lifecycle'), 'url' => Environment::LIFECYCLE_URL],
+        ];
     }
 
     /** @return array{0: string, 1: string} */

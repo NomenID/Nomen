@@ -7,8 +7,8 @@ Có hai cách cài đặt: trình hướng dẫn trên web (khuyến nghị) và
 ::table
 | Mục | Yêu cầu | Lệnh kiểm tra |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
-| Tiện ích mở rộng | {code}openssl{/code}, {code}pdo_mysql{/code} hoặc {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| PHP | 8.1.X~PHP 8.5.X | {code}php -v{/code} |
+| Tiện ích mở rộng | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} hoặc {code}pdo_sqlite{/code} | {code}php -m{/code} |
 | Tiện ích mở rộng tùy chọn | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | Như trên |
 | Cơ sở dữ liệu | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
 | Máy chủ web | nginx (Apache cũng được, ví dụ dùng nginx) | — |

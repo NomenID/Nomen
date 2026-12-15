@@ -118,7 +118,7 @@ Algunas funciones están desactivadas por defecto; puedes seleccionarlas durante
 
 | Componente | Requisito |
 | --- | --- |
-| PHP | 8.1+ |
+| PHP | 8.1.X~PHP 8.5.X |
 | Base de datos | MySQL 8+, MariaDB 10.6+ o SQLite 3.35+ — elige uno |
 | Composer | Solo se necesita al desplegar desde el código fuente; el paquete de publicación ya incluye `vendor/` |
 | Redis | Opcional, para límites de frecuencia, caché y terminar sesiones en otros dispositivos |

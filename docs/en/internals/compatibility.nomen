@@ -113,8 +113,8 @@ A hand-written {code}<a href="/example">{/code} is rewritten by {code}filterHtml
 ::table
 | Item | Requirement |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (CI runs all three) |
-| Extensions | {code}openssl{/code}, {code}pdo_mysql{/code} or {code}pdo_sqlite{/code}; optional {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| PHP | 8.1.X~PHP 8.5.X |
+| Extensions | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} or {code}pdo_sqlite{/code}; optional {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 ::end

@@ -125,8 +125,8 @@ jadi biasanya tidak perlu diurus; tetapi alamat yang dirangkai dengan JS tidak b
 ::table
 | Item | Syarat |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (CI menjalankan ketiganya) |
-| Ekstensi | {code}openssl{/code}, {code}pdo_mysql{/code} atau {code}pdo_sqlite{/code}; opsional {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| PHP | 8.1.X~PHP 8.5.X |
+| Ekstensi | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} atau {code}pdo_sqlite{/code}; opsional {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 ::end

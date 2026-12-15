@@ -2297,6 +2297,7 @@
     "Verifying...": "กำลังยืนยัน...",
     "Version": "เวอร์ชัน",
     "Version info": "ข้อมูลเวอร์ชัน",
+    "Version support lifecycle": "วงจรการรองรับเวอร์ชัน",
     "Version too low": "เวอร์ชันต่ำเกินไป",
     "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.": "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.",
     "Version {:version} is available. Turn on automatic updates to install it in the background.": "Version {:version} is available. Turn on automatic updates to install it in the background.",

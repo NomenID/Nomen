@@ -146,7 +146,7 @@ Some features are off by default; you can select them during installation, or ed
 
 | Component | Requirement |
 | --- | --- |
-| PHP | 8.1+ |
+| PHP | 8.1.X~PHP 8.5.X |
 | Database | MySQL 8+, MariaDB 10.6+ or SQLite 3.35+ — pick one |
 | Composer | Only needed when deploying from source; the release package already includes `vendor/` |
 | Redis | Optional, for rate limiting, caching and signing out sessions on other devices |

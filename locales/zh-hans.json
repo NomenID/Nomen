@@ -2292,6 +2292,7 @@
     "Verifying...": "验证中...",
     "Version": "版本",
     "Version info": "版本信息",
+    "Version support lifecycle": "版本支持周期",
     "Version too low": "版本过低",
     "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.": "{:version} 是{:kind}，不会自动安装，请手动更新。",
     "Version {:version} is available. Turn on automatic updates to install it in the background.": "有新版本 {:version}。打开自动更新后会在后台安装。",

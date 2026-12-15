@@ -106,8 +106,8 @@ Samodzielnie napisany `<a href="/example">` w trybie query string zostanie zmien
 
 | Element | Wymaganie |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (CI uruchamia wszystkie trzy) |
-| Rozszerzenia | `openssl`, `pdo_mysql` lub `pdo_sqlite`; opcjonalnie `gd`, `fileinfo`, `curl`, `redis` |
+| PHP | 8.1.X~PHP 8.5.X |
+| Rozszerzenia | `openssl`, `mbstring`, `pdo_mysql` lub `pdo_sqlite`; opcjonalnie `gd`, `fileinfo`, `curl`, `redis` |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 

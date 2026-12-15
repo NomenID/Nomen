@@ -106,8 +106,8 @@ Um `<a href="/example">` escrito à mão é alterado por `filterHtml()` no modo 
 
 | Item | Requisito |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (o CI roda as três) |
-| Extensões | `openssl`, `pdo_mysql` ou `pdo_sqlite`; opcionais `gd`, `fileinfo`, `curl`, `redis` |
+| PHP | 8.1.X~PHP 8.5.X |
+| Extensões | `openssl`, `mbstring`, `pdo_mysql` ou `pdo_sqlite`; opcionais `gd`, `fileinfo`, `curl`, `redis` |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 

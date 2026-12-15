@@ -6,8 +6,8 @@ Instalację można przeprowadzić na dwa sposoby: przez kreator internetowy (zal
 
 | Element | Wymaganie | Polecenie sprawdzające |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| Rozszerzenia | `openssl`, `pdo_mysql` lub `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| Rozszerzenia | `openssl`, `mbstring`, `pdo_mysql` lub `pdo_sqlite` | `php -m` |
 | Rozszerzenia opcjonalne | `gd`, `fileinfo`, `curl`, `redis` | Jak wyżej |
 | Baza danych | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Serwer WWW | nginx (Apache też może; przykłady dotyczą nginx) | — |

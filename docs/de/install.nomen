@@ -7,8 +7,8 @@ Zwei Installationswege: der Web-Assistent (empfohlen) und die Kommandozeile. Nac
 ::table
 | Punkt | Voraussetzung | Prüfbefehl |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
-| Erweiterungen | {code}openssl{/code}, {code}pdo_mysql{/code} oder {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| PHP | 8.1.X~PHP 8.5.X | {code}php -v{/code} |
+| Erweiterungen | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} oder {code}pdo_sqlite{/code} | {code}php -m{/code} |
 | Optionale Erweiterungen | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | wie oben |
 | Datenbank | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
 | Webserver | nginx (Apache geht auch; die Beispiele sind für nginx) | — |

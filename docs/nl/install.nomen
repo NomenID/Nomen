@@ -7,8 +7,8 @@ Er zijn twee manieren om te installeren: de webwizard (aanbevolen) en de opdrach
 ::table
 | Onderdeel | Vereiste | Controleopdracht |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
-| Extensies | {code}openssl{/code}, {code}pdo_mysql{/code} of {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| PHP | 8.1.X~PHP 8.5.X | {code}php -v{/code} |
+| Extensies | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} of {code}pdo_sqlite{/code} | {code}php -m{/code} |
 | Optionele extensies | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | Zelfde als hierboven |
 | Database | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
 | Webserver | nginx (Apache kan ook; de voorbeelden zijn voor nginx) | — |

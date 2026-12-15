@@ -6,8 +6,8 @@
 
 | פריט | דרישה | פקודת בדיקה |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| הרחבות | `openssl`, `pdo_mysql` או `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| הרחבות | `openssl`, `mbstring`, `pdo_mysql` או `pdo_sqlite` | `php -m` |
 | הרחבות אופציונליות | `gd`, `fileinfo`, `curl`, `redis` | כמו למעלה |
 | מסד נתונים | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | שרת Web | nginx (גם Apache עובד; הדוגמאות הן nginx) | — |

@@ -6,8 +6,8 @@
 
 | Öğe | Gereksinim | Kontrol komutu |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| Eklentiler (extension) | `openssl`, `pdo_mysql` veya `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| Eklentiler (extension) | `openssl`, `mbstring`, `pdo_mysql` veya `pdo_sqlite` | `php -m` |
 | İsteğe bağlı eklentiler | `gd`, `fileinfo`, `curl`, `redis` | Yukarıdakiyle aynı |
 | Veritabanı | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Web sunucusu | nginx (Apache de olur; örnekler nginx içindir) | — |

@@ -118,7 +118,7 @@ Sommige functies staan standaard uit; je kunt ze tijdens de installatie selecter
 
 | Onderdeel | Vereiste |
 | --- | --- |
-| PHP | 8.1+ |
+| PHP | 8.1.X~PHP 8.5.X |
 | Database | MySQL 8+, MariaDB 10.6+ of SQLite 3.35+ — kies er één |
 | Composer | Alleen nodig bij implementatie vanuit de broncode; het releasepakket bevat `vendor/` al |
 | Redis | Optioneel, voor snelheidsbeperking, caching en het afmelden van sessies op andere apparaten |

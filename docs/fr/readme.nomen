@@ -119,7 +119,7 @@ Certaines fonctionnalités sont désactivées par défaut ; vous pouvez les sél
 ::table
 | Composant | Exigence |
 | --- | --- |
-| PHP | 8.1+ |
+| PHP | 8.1.X~PHP 8.5.X |
 | Base de données | MySQL 8+, MariaDB 10.6+ ou SQLite 3.35+ — au choix |
 | Composer | Nécessaire uniquement pour un déploiement depuis les sources ; le paquet de distribution inclut déjà {code}vendor/{/code} |
 | Redis | Optionnel, pour la limitation de débit, le cache et la déconnexion des sessions sur plusieurs appareils |

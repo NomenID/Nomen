@@ -122,8 +122,8 @@ $url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
 ::table
 | مورد | الزام |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (CI هر سه را اجرا میکند) |
-| اکستنشنها | {code}openssl{/code}، {code}pdo_mysql{/code} یا {code}pdo_sqlite{/code}؛ اختیاری {code}gd{/code}، {code}fileinfo{/code}، {code}curl{/code}، {code}redis{/code} |
+| PHP | 8.1.X~PHP 8.5.X |
+| اکستنشنها | {code}openssl{/code}، {code}mbstring{/code}، {code}pdo_mysql{/code} یا {code}pdo_sqlite{/code}؛ اختیاری {code}gd{/code}، {code}fileinfo{/code}، {code}curl{/code}، {code}redis{/code} |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 ::end

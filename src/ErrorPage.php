@@ -39,6 +39,15 @@ final class ErrorPage
             'location' => '位置',
             'trace' => '调用栈',
             'previous' => '前一个异常',
+            'config_title' => 'Nomen 不支持当前配置',
+            'config_intro' => '服务器当前的 PHP 环境不满足 Nomen 的运行要求。请按下面的说明修改后重试：',
+            'config_link' => '查看环境要求',
+            'config_php' => 'PHP 版本：当前 {:current}，需要 {:required}',
+            'config_extension' => '缺少 PHP 扩展：{:name}（安装并启用后重试）',
+            'config_extension_function' => '缺少 PHP 扩展 {:ext}：函数 {:name} 需要它（安装并启用后重试）',
+            'config_disabled_function' => 'PHP 函数 {:name} 被 php.ini 的 disable_functions 禁用（从 disable_functions 中移除后重启 PHP）',
+            'config_missing_function' => '缺少 PHP 函数：{:name}（检查已安装和启用的 PHP 扩展）',
+            'config_database_driver' => '数据库驱动不可用：安装并启用 pdo_mysql 或 pdo_sqlite 扩展',
         ],
         'en' => [
             'lang' => 'en',
@@ -59,6 +68,15 @@ final class ErrorPage
             'location' => 'Location',
             'trace' => 'Stack trace',
             'previous' => 'Previous exception',
+            'config_title' => 'Nomen does not support this configuration',
+            'config_intro' => 'This PHP environment does not meet Nomen\'s runtime requirements. Fix the items below and try again:',
+            'config_link' => 'Environment requirements',
+            'config_php' => 'PHP version: running {:current}, requires {:required}',
+            'config_extension' => 'Missing PHP extension: {:name} (install and enable it, then retry)',
+            'config_extension_function' => 'Missing PHP extension {:ext}: function {:name} needs it (install and enable it, then retry)',
+            'config_disabled_function' => 'PHP function {:name} is disabled in php.ini disable_functions (remove it from disable_functions and restart PHP)',
+            'config_missing_function' => 'Missing PHP function: {:name} (check the installed and enabled PHP extensions)',
+            'config_database_driver' => 'Database driver unavailable: install and enable the pdo_mysql or pdo_sqlite extension',
         ],
     ];
 
@@ -101,17 +119,168 @@ final class ErrorPage
     {
         $id = bin2hex(random_bytes(4));
         error_log('[nomen] [' . $id . '] ' . self::summarize($e));
+        try {
+            $issues = Environment::diagnose($e);
+        } catch (\Throwable) {
+            $issues = [];
+        }
 
         if (PHP_SAPI === 'cli') {
             while (ob_get_level() > 0) {
                 ob_end_clean();
             }
+            if ($issues !== []) {
+                $s = self::strings();
+                fwrite(STDERR, '[Nomen] ' . $s['config_title'] . PHP_EOL);
+                foreach ($issues as $issue) {
+                    fwrite(STDERR, '  - ' . self::configIssueText($issue, $s) . PHP_EOL);
+                }
+                fwrite(STDERR, '  ' . $s['config_link'] . ': ' . Environment::DOCS_URL . PHP_EOL);
+            }
             fwrite(STDERR, '[Nomen] uncaught ' . self::summarize($e) . PHP_EOL . $e->getTraceAsString() . PHP_EOL);
+            exit(1);
+        }
+
+        if ($issues !== []) {
+            self::sendConfig($issues, $id);
             exit(1);
         }
 
         self::render(500, '', $e, $id);
         exit(1);
+    }
+
+    /** bootstrap 预检失败：直接给出「不支持当前配置」页，不依赖异常机制 */
+    public static function configIssue(array $issues): void
+    {
+        $issues = array_values(array_filter($issues, 'is_array'));
+        $summary = [];
+        foreach ($issues as $issue) {
+            $summary[] = (string)($issue['type'] ?? '') . ':' . (string)($issue['name'] ?? $issue['current'] ?? '');
+        }
+        error_log('[nomen] unsupported configuration: ' . implode('; ', $summary) . ' @ ' . ($_SERVER['REQUEST_URI'] ?? 'cli'));
+
+        if (PHP_SAPI === 'cli') {
+            $s = self::strings();
+            fwrite(STDERR, '[Nomen] ' . $s['config_title'] . PHP_EOL);
+            foreach ($issues as $issue) {
+                fwrite(STDERR, '  - ' . self::configIssueText($issue, $s) . PHP_EOL);
+            }
+            fwrite(STDERR, '  ' . $s['config_link'] . ': ' . Environment::DOCS_URL . PHP_EOL);
+            exit(1);
+        }
+
+        self::sendConfig($issues);
+        exit(1);
+    }
+
+    private static function sendConfig(array $issues, ?string $id = null): void
+    {
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: text/html; charset=utf-8');
+        }
+        echo self::configHtml($issues, $id);
+    }
+
+    /** @param array<int, array<string, string>> $issues */
+    public static function configHtml(array $issues, ?string $id = null): string
+    {
+        $s = self::strings();
+        $brand = self::brand();
+        $site = trim((string)($brand['name'] ?? '')) ?: 'Nomen';
+        $logo = (string)($brand['logo'] ?? '');
+        $favicon = $logo !== '' ? '<link rel="icon" href="' . htmlspecialchars($logo) . '">' : '';
+
+        $items = '';
+        foreach ($issues as $issue) {
+            if (!is_array($issue)) {
+                continue;
+            }
+            $items .= '<li>' . htmlspecialchars(self::configIssueText($issue, $s)) . '</li>';
+        }
+        $refLine = $id !== null
+            ? '<p class="ref">' . str_replace('{:id}', htmlspecialchars($id), $s['ref']) . '</p>'
+            : '';
+        $link = '<a href="' . htmlspecialchars(Environment::DOCS_URL) . '" target="_blank" rel="noopener noreferrer">'
+            . htmlspecialchars($s['config_link']) . '</a>';
+
+        return '<!DOCTYPE html>
+<html lang="' . $s['lang'] . '" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>' . htmlspecialchars($s['config_title']) . ' — ' . htmlspecialchars($site) . '</title>
+' . $favicon . '<style>
+:root { color-scheme: light dark; }
+* { box-sizing: border-box; }
+body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #fafafa; color: #1f2328;
+}
+header { padding: 20px 28px; }
+header a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+header img { border-radius: 6px; }
+header .mark { font-weight: 700; font-size: 17px; }
+main { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 640px; width: 100%; margin: 0 auto; padding: 24px 28px 64px; }
+h1 { font-size: 26px; margin: 0 0 8px; }
+p.msg { color: #4b5563; line-height: 1.7; margin: 0 0 8px; }
+p.msg a { color: inherit; }
+p.ref { color: #9ca3af; font-size: 13px; margin: 0 0 8px; }
+ul.issues { margin: 18px 0 0; padding-left: 20px; line-height: 1.8; color: #1f2328; }
+ul.issues li { margin: 6px 0; }
+a.home { display: inline-block; margin-top: 28px; color: #1f2328; }
+@media (prefers-color-scheme: dark) {
+    body { background: #12161c; color: #e6e8eb; }
+    p.ref { color: #8b929b; }
+    p.msg { color: #b3b9c1; }
+    ul.issues { color: #e6e8eb; }
+    a.home { color: #e6e8eb; }
+}
+</style>
+</head>
+<body>
+<header><a href="/">' . self::logoTag($brand, $site) . '</a></header>
+<main>
+<h1>' . htmlspecialchars($s['config_title']) . '</h1>
+<p class="msg">' . htmlspecialchars($s['config_intro']) . ' ' . $link . '</p>
+' . $refLine . '<ul class="issues">' . $items . '</ul>
+<a class="home" href="/">' . htmlspecialchars($s['back']) . '</a>
+</main>
+</body>
+</html>';
+    }
+
+    private static function configIssueText(array $issue, array $s): string
+    {
+        $type = (string)($issue['type'] ?? '');
+        $name = (string)($issue['name'] ?? '');
+
+        switch ($type) {
+            case 'php':
+                return str_replace(
+                    ['{:current}', '{:required}'],
+                    [(string)($issue['current'] ?? PHP_VERSION), (string)($issue['required'] ?? Environment::PHP_RANGE)],
+                    $s['config_php']
+                );
+            case 'extension':
+                if (!empty($issue['function'])) {
+                    return str_replace(['{:ext}', '{:name}'], [$name, (string)$issue['function']], $s['config_extension_function']);
+                }
+                return str_replace('{:name}', $name, $s['config_extension']);
+            case 'disabled_function':
+                return str_replace('{:name}', $name, $s['config_disabled_function']);
+            case 'missing_function':
+                return str_replace('{:name}', $name, $s['config_missing_function']);
+            case 'database_driver':
+                return $s['config_database_driver'];
+        }
+
+        return $name !== '' ? $name : $type;
     }
 
     /** register_shutdown_function 的落点：只接真正的致命错误（内存耗尽、解析错误这类） */

@@ -2297,6 +2297,7 @@
     "Verifying...": "인증 중...",
     "Version": "버전",
     "Version info": "버전 정보",
+    "Version support lifecycle": "버전 지원 주기",
     "Version too low": "버전이 너무 낮음",
     "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.": "Version {:version} is a {:kind}; it will not be installed automatically. Update it manually.",
     "Version {:version} is available. Turn on automatic updates to install it in the background.": "Version {:version} is available. Turn on automatic updates to install it in the background.",

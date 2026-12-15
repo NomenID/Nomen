@@ -7,8 +7,8 @@
 ::table
 | 항목 | 요구 사항 | 확인 명령 |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
-| 확장 | {code}openssl{/code}, {code}pdo_mysql{/code} 또는 {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| PHP | 8.1.X~PHP 8.5.X | {code}php -v{/code} |
+| 확장 | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} 또는 {code}pdo_sqlite{/code} | {code}php -m{/code} |
 | 선택적 확장 | {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} | 위와 동일 |
 | 데이터베이스 | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
 | 웹 서버 | nginx(Apache도 가능, 예시는 nginx) | — |

@@ -6,8 +6,8 @@ Due modi per installare: la procedura guidata web (consigliata) e la riga di com
 
 | Voce | Requisito | Comando di verifica |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| Estensioni | `openssl`, `pdo_mysql` o `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| Estensioni | `openssl`, `mbstring`, `pdo_mysql` o `pdo_sqlite` | `php -m` |
 | Estensioni opzionali | `gd`, `fileinfo`, `curl`, `redis` | come sopra |
 | Database | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Server web | nginx (anche Apache va bene; gli esempi usano nginx) | — |

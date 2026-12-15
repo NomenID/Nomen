@@ -7,8 +7,8 @@
 ::table
 | العنصر | المتطلب | أمر الفحص |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
-| الامتدادات | {code}openssl{/code} أو {code}pdo_mysql{/code} أو {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| PHP | 8.1.X~PHP 8.5.X | {code}php -v{/code} |
+| الامتدادات | {code}openssl{/code} أو {code}mbstring{/code} أو {code}pdo_mysql{/code} أو {code}pdo_sqlite{/code} | {code}php -m{/code} |
 | امتدادات اختيارية | {code}gd{/code} و{code}fileinfo{/code} و{code}curl{/code} و{code}redis{/code} | كما سبق |
 | قاعدة البيانات | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
 | خادم الويب | nginx (Apache صالح أيضًا؛ الأمثلة مكتوبة لـ nginx) | — |

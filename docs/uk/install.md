@@ -6,8 +6,8 @@
 
 | Пункт | Вимога | Команда перевірки |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| Розширення | `openssl`, `pdo_mysql` або `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| Розширення | `openssl`, `mbstring`, `pdo_mysql` або `pdo_sqlite` | `php -m` |
 | Необов'язкові розширення | `gd`, `fileinfo`, `curl`, `redis` | Те саме, що вище |
 | База даних | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Веб-сервер | nginx (Apache теж підійде; у прикладах — nginx) | — |

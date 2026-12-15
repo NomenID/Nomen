@@ -6,8 +6,8 @@ Có hai cách cài đặt: trình hướng dẫn trên web (khuyến nghị) và
 
 | Mục | Yêu cầu | Lệnh kiểm tra |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| Tiện ích mở rộng | `openssl`, `pdo_mysql` hoặc `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| Tiện ích mở rộng | `openssl`, `mbstring`, `pdo_mysql` hoặc `pdo_sqlite` | `php -m` |
 | Tiện ích mở rộng tùy chọn | `gd`, `fileinfo`, `curl`, `redis` | Như trên |
 | Cơ sở dữ liệu | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Máy chủ web | nginx (Apache cũng được, ví dụ dùng nginx) | — |

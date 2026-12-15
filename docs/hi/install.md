@@ -6,8 +6,8 @@
 
 | आइटम | आवश्यकता | जाँच कमांड |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| एक्सटेंशन | `openssl`, `pdo_mysql` या `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| एक्सटेंशन | `openssl`, `mbstring`, `pdo_mysql` या `pdo_sqlite` | `php -m` |
 | वैकल्पिक एक्सटेंशन | `gd`, `fileinfo`, `curl`, `redis` | वही जैसा ऊपर |
 | डेटाबेस | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | वेब सर्वर | nginx (Apache भी चलता है; उदाहरण nginx के हैं) | — |

@@ -106,8 +106,8 @@ Elle yazılmış bir `<a href="/example">` sorgu dizesi modunda `filterHtml()` t
 
 | Öğe | Gereksinim |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (CI üçünü de koşar) |
-| Uzantılar | `openssl`, `pdo_mysql` veya `pdo_sqlite`; isteğe bağlı `gd`, `fileinfo`, `curl`, `redis` |
+| PHP | 8.1.X~PHP 8.5.X |
+| Uzantılar | `openssl`, `mbstring`, `pdo_mysql` veya `pdo_sqlite`; isteğe bağlı `gd`, `fileinfo`, `curl`, `redis` |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 

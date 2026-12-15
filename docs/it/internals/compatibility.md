@@ -106,8 +106,8 @@ Un `<a href="/example">` scritto a mano verrà riscritto da `filterHtml()` in mo
 
 | Voce | Requisito |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (la CI esegue tutte e tre) |
-| Estensioni | `openssl`, `pdo_mysql` o `pdo_sqlite`; opzionali `gd`, `fileinfo`, `curl`, `redis` |
+| PHP | 8.1.X~PHP 8.5.X |
+| Estensioni | `openssl`, `mbstring`, `pdo_mysql` o `pdo_sqlite`; opzionali `gd`, `fileinfo`, `curl`, `redis` |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 

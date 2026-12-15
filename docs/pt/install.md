@@ -6,8 +6,8 @@ Há duas formas de instalar: o assistente web (recomendado) e a linha de comando
 
 | Item | Requisito | Comando de verificação |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| Extensões | `openssl`, `pdo_mysql` ou `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| Extensões | `openssl`, `mbstring`, `pdo_mysql` ou `pdo_sqlite` | `php -m` |
 | Extensões opcionais | `gd`, `fileinfo`, `curl`, `redis` | O mesmo acima |
 | Banco de dados | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | Servidor web | nginx (Apache também serve; os exemplos usam nginx) | — |

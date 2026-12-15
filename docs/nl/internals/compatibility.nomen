@@ -125,8 +125,8 @@ dus meestal hoef je je daar geen zorgen over te maken; maar met JS samengestelde
 ::table
 | Onderdeel | Vereiste |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (CI draait alle drie) |
-| Extensies | {code}openssl{/code}, {code}pdo_mysql{/code} of {code}pdo_sqlite{/code}; optioneel {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| PHP | 8.1.X~PHP 8.5.X |
+| Extensies | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} of {code}pdo_sqlite{/code}; optioneel {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 ::end

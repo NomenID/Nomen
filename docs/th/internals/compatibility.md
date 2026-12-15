@@ -106,8 +106,8 @@ $url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
 
 | รายการ | ข้อกำหนด |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (CI รันครบทั้งสาม) |
-| ส่วนขยาย | `openssl`, `pdo_mysql` หรือ `pdo_sqlite`; ไม่บังคับ `gd`, `fileinfo`, `curl`, `redis` |
+| PHP | 8.1.X~PHP 8.5.X |
+| ส่วนขยาย | `openssl`, `mbstring`, `pdo_mysql` หรือ `pdo_sqlite`; ไม่บังคับ `gd`, `fileinfo`, `curl`, `redis` |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 

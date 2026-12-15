@@ -118,7 +118,7 @@ Niektóre funkcje są domyślnie wyłączone; możesz je wybrać podczas instala
 
 | Komponent | Wymaganie |
 | --- | --- |
-| PHP | 8.1+ |
+| PHP | 8.1.X~PHP 8.5.X |
 | Baza danych | MySQL 8+, MariaDB 10.6+ lub SQLite 3.35+ — do wyboru jedno |
 | Composer | Potrzebny tylko przy wdrażaniu ze źródeł; pakiet wydaniowy zawiera już `vendor/` |
 | Redis | Opcjonalnie, do ograniczania tempa, pamięci podręcznej i wylogowywania sesji na innych urządzeniach |

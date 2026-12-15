@@ -118,7 +118,7 @@ Một số tính năng tắt mặc định, có thể chọn lúc cài đặt ho
 
 | Thành phần | Yêu cầu |
 | --- | --- |
-| PHP | 8.1+ |
+| PHP | 8.1.X~PHP 8.5.X |
 | Cơ sở dữ liệu | MySQL 8+, MariaDB 10.6+ hoặc SQLite 3.35+, chọn một trong ba |
 | Composer | Chỉ cần khi triển khai từ mã nguồn, gói phát hành đã kèm `vendor/` |
 | Redis | Tùy chọn, dùng cho giới hạn tốc độ, bộ nhớ đệm và đăng xuất phiên đa thiết bị |

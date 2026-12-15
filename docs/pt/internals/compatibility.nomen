@@ -125,8 +125,8 @@ então normalmente não precisa se preocupar; mas endereços montados em JS não
 ::table
 | Item | Requisito |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (o CI roda as três) |
-| Extensões | {code}openssl{/code}, {code}pdo_mysql{/code} ou {code}pdo_sqlite{/code}; opcionais {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
+| PHP | 8.1.X~PHP 8.5.X |
+| Extensões | {code}openssl{/code}, {code}mbstring{/code}, {code}pdo_mysql{/code} ou {code}pdo_sqlite{/code}; opcionais {code}gd{/code}, {code}fileinfo{/code}, {code}curl{/code}, {code}redis{/code} |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 ::end

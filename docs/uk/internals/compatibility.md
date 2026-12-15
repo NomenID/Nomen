@@ -106,8 +106,8 @@ $url = \Nomen\Src\Url::to('/example/list', ['page' => 2]);
 
 | Пункт | Вимога |
 | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 (CI ганяє всі три) |
-| Розширення | `openssl`, `pdo_mysql` або `pdo_sqlite`; опційно `gd`, `fileinfo`, `curl`, `redis` |
+| PHP | 8.1.X~PHP 8.5.X |
+| Розширення | `openssl`, `mbstring`, `pdo_mysql` або `pdo_sqlite`; опційно `gd`, `fileinfo`, `curl`, `redis` |
 | MySQL | 5.7+ / 8.0 / MariaDB 10.3+ |
 | SQLite | 3.35+ |
 

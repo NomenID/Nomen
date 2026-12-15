@@ -6,8 +6,8 @@
 
 | 항목 | 요구 사항 | 확인 명령 |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | `php -v` |
-| 확장 | `openssl`, `pdo_mysql` 또는 `pdo_sqlite` | `php -m` |
+| PHP | 8.1.X~PHP 8.5.X | `php -v` |
+| 확장 | `openssl`, `mbstring`, `pdo_mysql` 또는 `pdo_sqlite` | `php -m` |
 | 선택적 확장 | `gd`, `fileinfo`, `curl`, `redis` | 위와 동일 |
 | 데이터베이스 | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | `mysql -V` |
 | 웹 서버 | nginx(Apache도 가능, 예시는 nginx) | — |

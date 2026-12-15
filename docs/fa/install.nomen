@@ -7,8 +7,8 @@
 ::table
 | مورد | پیشنیاز | دستور بررسی |
 | --- | --- | --- |
-| PHP | 8.1 / 8.2 / 8.3 | {code}php -v{/code} |
-| افزونهها | {code}openssl{/code}، {code}pdo_mysql{/code} یا {code}pdo_sqlite{/code} | {code}php -m{/code} |
+| PHP | 8.1.X~PHP 8.5.X | {code}php -v{/code} |
+| افزونهها | {code}openssl{/code}، {code}mbstring{/code}، {code}pdo_mysql{/code} یا {code}pdo_sqlite{/code} | {code}php -m{/code} |
 | افزونههای اختیاری | {code}gd{/code}، {code}fileinfo{/code}، {code}curl{/code}، {code}redis{/code} | مانند بالا |
 | پایگاه داده | MySQL 5.7+ / MariaDB 10.3+ / SQLite 3.35+ | {code}mysql -V{/code} |
 | وبسرور | nginx (Apache هم جواب میدهد؛ نمونهها برای nginx است) | — |

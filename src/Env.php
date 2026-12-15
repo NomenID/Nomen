@@ -39,6 +39,10 @@ final class Env
 
     public static function get(string $key): string|false
     {
-        return array_key_exists($key, self::$values) ? self::$values[$key] : getenv($key);
+        if (array_key_exists($key, self::$values)) {
+            return self::$values[$key];
+        }
+
+        return function_exists('getenv') ? getenv($key) : false;
     }
 }
