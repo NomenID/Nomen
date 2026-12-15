@@ -132,7 +132,8 @@ final class PackageRules
     /**
      * 打包时跳过的路径（相对仓库根）。
      *
-     * 只排开发文件和站点私有文件，不排 docs/ —— 文档要和代码一起发出去。
+     * 只排开发文件和站点私有文件，不排 docs/ —— 文档的 `.nomen` 源要和代码一起发出去
+     * （`docs/` 下由 docs-build 生成的 `.md` 在 build-dist 里单独跳过，不进包）。
      *
      * @return string[]
      */

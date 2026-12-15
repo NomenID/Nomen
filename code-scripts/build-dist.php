@@ -193,8 +193,12 @@ $walk = static function (string $dir, string $rel) use (&$walk, &$files, $skip, 
             continue;
         }
         $path = $rel === '' ? $name : $rel . '/' . $name;
-        // docs/ 下的 .nomen 源和生成的 .md 一起进包；根目录的 README/INSTALL/SECURITY 源不进
+        // docs/ 下只带 .nomen 源（和代码配套）；生成的 .md 是给 GitHub 浏览用的产物，不进包；
+        // 根目录的 README/INSTALL/SECURITY 源也不进
         if (str_ends_with($name, '.nomen') && !str_starts_with($path, 'docs/')) {
+            continue;
+        }
+        if (str_starts_with($path, 'docs/') && str_ends_with($name, '.md')) {
             continue;
         }
         // plugins/、skins/ 顶层只打清单内的，本地多 clone 的（如只在个别实例部署的插件）不进包
