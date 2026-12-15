@@ -228,7 +228,7 @@ async function generatePassword() {
 }
 
 const isChild = ref(false)
-const emailOptional = computed(() => !emailRequired.value && !isChild.value)
+const emailOptional = computed(() => !emailRequired.value && !isChild.value && !noPassword.value)
 const parentVisible = ref(false)
 const consentInfo = ref(null)
 const showCountryHint = ref(props.autoCountry)
@@ -600,7 +600,7 @@ onMounted(() => {
               type="email"
               name="email"
               placeholder="you@domain.com"
-              :required="!isChild && emailRequired"
+              :required="(!isChild && emailRequired) || noPassword"
             >
             <small class="form-hint" id="email-hint">{{ isChild ? t('Use your own if you have one; otherwise leave empty and fill in the parent email below') : t('For important notifications and account recovery') }}</small>
           </div>
