@@ -20,6 +20,7 @@
 | [plugins.php](plugins.md) | 1 |
 | [profile.php](profile.md) | 2 |
 | [recovery.php](recovery.md) | 3 |
+| [registration.php](registration.md) | 6 |
 | [report.php](report.md) | 1 |
 | [skins.php](skins.md) | 2 |
 | [sudo.php](sudo.md) | 4 |

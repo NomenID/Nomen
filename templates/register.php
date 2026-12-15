@@ -11,11 +11,19 @@
 /** @var array $old */
 /** @var string $detectedCountry */
 /** @var string $redirect_to 注册完成后要回去的站内地址（应用发起登录时带过来） */
+/** @var array $registration 注册策略（邮箱是否必填 / 方式 / 至少几种主登录方式） */
 $title = t('Sign up');
 $extraCss = '/css/register.css';
 
 $featureCountry = \Nomen\Src\Features::country();
 $featureGuardians = \Nomen\Src\Features::guardians();
+
+$registration = $registration ?? [
+    'emailRequired' => true,
+    'minMethods'    => 1,
+    'methods'       => ['password' => true, 'email' => true, 'oauth' => false],
+];
+$providers = !empty($registration['methods']['oauth']) ? \Nomen\Src\IdentityProviders::publicList() : [];
 
 $old = $old ?? [];
 $countryValue = $featureCountry ? ($old['country'] ?? '') : '';
@@ -52,7 +60,8 @@ $props = [
         'country' => $featureCountry,
         'guardians' => $featureGuardians,
     ],
-    'providers' => \Nomen\Src\IdentityProviders::publicList(),
+    'providers' => $providers,
+    'registration' => $registration,
     'passwordRegistration' => (bool)($passwordRegistration ?? true),
     'requireCaptcha' => (bool)($requireCaptcha ?? true),
     'privacyUrl' => \Nomen\Src\Brand::privacyUrl(),

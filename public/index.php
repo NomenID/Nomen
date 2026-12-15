@@ -144,11 +144,12 @@ if ($userId && !$recoveryActive && !$isSiteApi && !$isOidcMeta) {
         // 至少一个收信地址验证通过才能用：自己的邮箱（users.email_verified），
         // 或者没有自己邮箱的孩子走家长那条（家长点确认 / 接受邀请会记 consent_at）。
         // 光填一个别人的地址就能用账号，等于给批量注册留口子。
-        $stmt = $db->prepare('SELECT email_verified FROM users WHERE id = :id');
+        $stmt = $db->prepare('SELECT email, email_verified FROM users WHERE id = :id');
         $stmt->execute([':id' => $userId]);
         $user = $stmt->fetch();
 
-        if ($user && empty($user['email_verified']) && !FamilyHelper::guardianConfirmed((int)$userId)) {
+        if ($user && empty($user['email_verified']) && !FamilyHelper::guardianConfirmed((int)$userId)
+            && FamilyHelper::contactEmail(['id' => (int)$userId, 'email' => (string)($user['email'] ?? '')]) !== null) {
             Response::redirect('/activate');
         }
     }

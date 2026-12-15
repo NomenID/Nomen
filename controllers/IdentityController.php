@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Csrf, Database, Hooks, IdentityAuth, IdentityProviders, LoginMethods, Response, Session, Unid, Password};
+use Nomen\Src\{ActivityLog, Csrf, Database, Hooks, IdentityAuth, IdentityProviders, LoginMethods, Registration, Response, Session, Unid};
 use PDO;
 use Throwable;
 
@@ -201,8 +201,14 @@ class IdentityController
             return $user;
         }
 
-        // 提供方明确说邮箱已验证，且站内已有同邮箱账号：直接绑定，不建重复账号
-        if ($profile['email_verified'] && $profile['email'] !== '') {
+        // 站内已有同邮箱账号时，是否按邮箱自动绑定，由站点的第三方邮箱信任级别决定；
+        // never 一律不自动绑定，交给用户自己登录原账号再关联
+        $trustedEmail = Registration::trustsProviderEmail(
+            Registration::trustOauthEmail(),
+            (bool)$profile['email_verified'],
+            $profile['email'] !== ''
+        );
+        if ($trustedEmail) {
             $stmt = $db->prepare('SELECT * FROM users WHERE email = :e LIMIT 1');
             $stmt->execute([':e' => $profile['email']]);
             $user = $stmt->fetch();
@@ -253,7 +259,12 @@ class IdentityController
     private function createUser(array $provider, array $profile): ?array
     {
         $db = Database::getInstance();
-        $config = require dirname(__DIR__) . '/config/app.php';
+
+        // 注册策略：注册时是否允许用第三方登录新建账号（已有账号的登录不受影响）
+        if (!Registration::allowed('oauth')) {
+            $this->fail(t('New accounts cannot be created with third-party sign-in on this site'));
+            return null;
+        }
 
         // 建号前先过站点级风险筛查（auth.register.pre）
         $screen = AuthController::screenRegisterRequest([
@@ -269,7 +280,33 @@ class IdentityController
         $base = $profile['name'] !== '' ? $profile['name'] : ($profile['email'] !== '' ? strstr($profile['email'], '@', true) : $provider['slug'] . '-user');
         $username = $this->uniqueUsername($base);
         $email = $profile['email'] !== '' ? $profile['email'] : null;
-        $passwordHash = Password::hash(bin2hex(random_bytes(32)), (string)($config['pepper'] ?? ''));
+
+        // 站点要求注册必须有邮箱时，提供方没给就不建号；补邮箱的引导在下一版做
+        if ($email === null && Registration::emailRequired()) {
+            $this->fail(t('This site requires an email address — add one to your third-party account or sign up with an email address.'));
+            return null;
+        }
+
+        // 第三方建号也受注册时的主登录方式下限约束：第三方本身算一种，
+        // 提供方给了邮箱且站点允许邮箱登录时再算一种（邮箱验证仍按后面的信任级别走）
+        $plannedCount = Registration::primaryCount([
+            'oauth' => true,
+            'email' => $email !== null && Registration::allowed('email'),
+        ]);
+        if (!Registration::meetsMinimum($plannedCount)) {
+            $this->fail(t('At sign-up this site requires at least {:n} sign-in methods', ['n' => Registration::minMethods()]));
+            return null;
+        }
+
+        // 第三方账号不伪造密码：空哈希表示「这个账号没有设过密码」
+        $passwordHash = '';
+
+        // 第三方给的邮箱算不算已验证，由站点的信任级别决定；never 走正常邮箱验证
+        $emailVerified = Registration::trustsProviderEmail(
+            Registration::trustOauthEmail(),
+            (bool)$profile['email_verified'],
+            $email !== null
+        );
 
         $stmt = $db->prepare(
             'INSERT INTO users (unid, username, email, password_hash, display_name, avatar, email_verified, locale)
@@ -283,7 +320,7 @@ class IdentityController
                 ':p' => $passwordHash,
                 ':d' => $profile['name'] !== '' ? mb_substr($profile['name'], 0, 64) : $username,
                 ':a' => $profile['avatar'] !== '' ? mb_substr($profile['avatar'], 0, 512) : null,
-                ':v' => $profile['email_verified'] ? 1 : 0,
+                ':v' => $emailVerified ? 1 : 0,
                 ':l' => null,
             ]);
         } catch (\PDOException $e) {

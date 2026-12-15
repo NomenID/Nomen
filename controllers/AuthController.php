@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Email, EmailTemplate, Captcha, GeoIP, Gender, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailPolicy, EmailSet, Settings, Skins, Hooks, Features, LoginMethods, Unid, Password, Oidc, SecondFactors, SecurityScreen};
+use Nomen\Src\{ActivityLog, Database, Session, Csrf, Response, RateLimiter, Email, EmailTemplate, Captcha, GeoIP, Gender, I18n, RecoveryHelper, VerifyCode, FamilyHelper, EmailPolicy, EmailSet, Settings, Skins, Hooks, Features, LoginMethods, Registration, Unid, Password, Oidc, SecondFactors, SecurityScreen};
 use Nomen\Controllers\{DeviceController, DashboardController};
 use PDO;
 use Throwable;
@@ -819,9 +819,12 @@ class AuthController
         // 登录成功了，「本次已尝试」的记忆就该清掉
         Session::remove('login_failed_methods');
 
-        // 一个收信地址都没验证（自己的没点确认、家长那条也没确认）：只建立半登录会话，强制去激活页
+        // 一个收信地址都没验证（自己的没点确认、家长那条也没确认）：只建立半登录会话，强制去激活页。
+        // 账号根本没有任何可联系的邮箱时没有东西可验证，直接放行（不跟着站点当前开关走，
+        // 否则把「注册要求邮箱」重新打开会把已有的无邮箱账号也锁住）
         if (empty($user['email_verified'])
-            && !(Features::guardians() && FamilyHelper::guardianConfirmed($userId))) {
+            && !(Features::guardians() && FamilyHelper::guardianConfirmed($userId))
+            && FamilyHelper::contactEmail($user) !== null) {
             Session::regenerate();
             Session::set('user_id', $userId);
             Session::set('username', $user['username']);
@@ -1469,15 +1472,20 @@ class AuthController
             Response::redirect('/dashboard');
         }
 
-        // 密码注册被关且第三方也没有（或没启用）：注册页就是死路，回登录页提示
-        if (!LoginMethods::on('password') && !LoginMethods::on('oauth')) {
-            Session::flash('error', '本站没有可用的注册方式，请联系管理员');
+        // 没有任何一条注册路径（密码 / 邮箱 / 第三方都不可用）：注册页就是死路，回登录页提示
+        if (!Registration::anyWay()) {
+            Session::flash('error', t('Registration is currently unavailable. Please contact the site administrator.'));
             Response::redirect('/login');
         }
 
         $error = Session::getFlash('error');
         $old = Session::getFlash('old', []);
-        $passwordRegistration = LoginMethods::on('password');
+        $passwordRegistration = Registration::allowed('password');
+        $registration = [
+            'emailRequired' => Registration::emailRequired(),
+            'minMethods'    => Registration::minMethods(),
+            'methods'       => Registration::methods(),
+        ];
 
         // GET 上的优先；失败回显时从 old 里捞回同一个目标，别让用户重填一遍表就丢了应用
         $redirect_to = self::safeRedirectPath($_GET['redirect_to'] ?? '', '');
@@ -1500,7 +1508,7 @@ class AuthController
         $human = self::humanCheck('register', 'render', true);
         $requireCaptcha = $human['required'] && !$human['verified'];
 
-        Response::view('register', compact('error', 'old', 'detectedCountry', 'passwordRegistration', 'requireCaptcha', 'redirect_to'));
+        Response::view('register', compact('error', 'old', 'detectedCountry', 'passwordRegistration', 'registration', 'requireCaptcha', 'redirect_to'));
     }
 
     /**
@@ -1508,8 +1516,9 @@ class AuthController
      */
     public function handleRegister(): void
     {
-        if (!LoginMethods::on('password')) {
-            Session::flash('error', '管理员已关闭账号密码注册，请使用第三方登录');
+        // 表单只做密码 / 邮箱两类注册；都没有就回注册页（页面会只留第三方入口或直接报错）
+        if (!Registration::allowed('password') && !Registration::allowed('email')) {
+            Session::flash('error', t('Registration is currently unavailable. Please contact the site administrator.'));
             Response::redirect('/register');
         }
 
@@ -1525,6 +1534,7 @@ class AuthController
             'redirect_to' => $redirect_to,
             // 密码不回显，所以失败后必须回到第 2 步重新输入，不能再停在第 5 步提交
             'current_step' => min((int)($_POST['current_step'] ?? 1), 2),
+            'no_password' => ($_POST['no_password'] ?? '') === '1' ? '1' : '0',
             'agree_terms' => $_POST['agree_terms'] ?? '',
             'agree_service' => $_POST['agree_service'] ?? '',
         ];
@@ -1575,6 +1585,15 @@ class AuthController
         $gender = $old['gender'];
         $parent_email = $old['parent_email'];
 
+        // 「不设密码」：必须由站点允许（密码注册开着）或本来就只能靠别的方式注册；
+        // 选了这条就忽略表单里可能残留的密码字段
+        $allowPassword = Registration::allowed('password');
+        $noPassword = !$allowPassword || (string)($_POST['no_password'] ?? '') === '1';
+        if ($noPassword) {
+            $password = '';
+            $password_confirm = '';
+        }
+
         // 年龄一律在服务端算。前端只拿 consent-age.php 那份表决定展示哪一段
         $age = FamilyHelper::ageOf($birth_date);
         $is_minor = Features::guardians()
@@ -1582,8 +1601,13 @@ class AuthController
             && $age < FamilyHelper::consentAgeFor($country);
 
         // 验证
-        if (!$username || !$password) {
-            Session::flash('error', t(!$username ? '请填写用户名' : '请填写密码'));
+        if (!$username) {
+            Session::flash('error', t('请填写用户名'));
+            Session::flash('old', $old);
+            Response::redirect('/register');
+        }
+        if (!$noPassword && !$password) {
+            Session::flash('error', t('请填写密码'));
             Session::flash('old', $old);
             Response::redirect('/register');
         }
@@ -1620,22 +1644,30 @@ class AuthController
 
         // 邮箱：未成年可以先填自己的（绝大多数人都这么填，那就和普通账号一模一样）；
         // 没有自己的邮箱才填家长邮箱 —— 那份地址只是"能收到验证邮件的地址"，
-        // 存在家长那条成员行上，不占 users.email，所以一个家长邮箱能带多个孩子
-        $email = ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) ? $email : null;
+        // 存在家长那条成员行上，不占 users.email，所以一个家长邮箱能带多个孩子。
+        // 成年人的邮箱是否必填由注册策略决定（默认必填）；填了不合法的地址始终报错。
+        $emailProvided = $email !== '';
+        $email = ($emailProvided && filter_var($email, FILTER_VALIDATE_EMAIL)) ? $email : null;
 
-        if ($email === null && !$is_minor) {
+        if ($emailProvided && $email === null) {
             Session::flash('error', t('Invalid email format'));
             Session::flash('old', $old);
             Response::redirect('/register');
         }
 
-        if ($email === null && (!$parent_email || !filter_var($parent_email, FILTER_VALIDATE_EMAIL))) {
-            Session::flash('error', t('Enter your own email; if you don\'t have one, enter a parent\'s (it receives the verification)'));
+        if ($email === null && $is_minor) {
+            if (!$parent_email || !filter_var($parent_email, FILTER_VALIDATE_EMAIL)) {
+                Session::flash('error', t('Enter your own email; if you don\'t have one, enter a parent\'s (it receives the verification)'));
+                Session::flash('old', $old);
+                Response::redirect('/register');
+            }
+        } elseif ($email === null && Registration::emailRequired()) {
+            Session::flash('error', t('Invalid email format'));
             Session::flash('old', $old);
             Response::redirect('/register');
         }
 
-        $useGuardianEmail = Features::guardians() && ($email === null);
+        $useGuardianEmail = $is_minor && ($email === null);
 
         // 黑名单域名一律不收：自己的邮箱，以及（没有自己的邮箱时）家长那条
         if (EmailPolicy::isBlocked((string)$email)
@@ -1645,17 +1677,40 @@ class AuthController
             Response::redirect('/register');
         }
 
-        if (strlen($password) < 8 || !preg_match('/[a-zA-Z]/', $password) || !preg_match('/[0-9]/', $password)) {
-            Session::flash('error', t('At least 8 characters with letters and digits'));
+        if (!$noPassword) {
+            if (strlen($password) < 8 || !preg_match('/[a-zA-Z]/', $password) || !preg_match('/[0-9]/', $password)) {
+                Session::flash('error', t('At least 8 characters with letters and digits'));
+                Session::flash('old', $old);
+                Response::redirect('/register');
+            }
+
+            if ($password !== $password_confirm) {
+                Session::flash('error', t('The passwords you entered don\'t match'));
+                Session::flash('old', $old);
+                Response::redirect('/register');
+            }
+        }
+
+        // 注册时至少要满足的主登录方式：密码、以及（站点允许且真能用的）邮箱。
+        // TOTP / 恢复码不算；第三方绑定不在这张表单里。
+        $primaryCount = Registration::primaryCount([
+            'password' => !$noPassword,
+            'email'    => $email !== null && Registration::allowed('email'),
+        ]);
+        if ($primaryCount < 1) {
+            Session::flash('error', t('Choose at least one sign-in method'));
+            Session::flash('old', $old);
+            Response::redirect('/register');
+        }
+        if (!Registration::meetsMinimum($primaryCount)) {
+            Session::flash('error', t('At sign-up this site requires at least {:n} sign-in methods', ['n' => Registration::minMethods()]));
             Session::flash('old', $old);
             Response::redirect('/register');
         }
 
-        if ($password !== $password_confirm) {
-            Session::flash('error', t('The passwords you entered don\'t match'));
-            Session::flash('old', $old);
-            Response::redirect('/register');
-        }
+        $config = require __DIR__ . '/../config/app.php';
+        $pepper = $config['pepper'] ?? '';
+        $passwordHash = $noPassword ? '' : Password::hash($password, $pepper);
 
         // 用户名和邮箱分开查：合并成一句 OR 就没法区分是哪个命中的，更没法治「邮箱被一个没验证过的账号占着」
         $stmt = $this->db->prepare('SELECT id FROM users WHERE username = :u LIMIT 1');
@@ -1674,7 +1729,7 @@ class AuthController
         if (!$usernameTaken && $emailOwner
             && empty($emailOwner['email_verified'])
             && ($emailOwner['role'] ?? 'user') !== 'admin') {
-            $this->startRegisterClaim($username, $email, $password, $country, $birth_date, $gender, $is_minor, $old, $redirect_to);
+            $this->startRegisterClaim($username, $email, $passwordHash, $country, $birth_date, $gender, $is_minor, $old, $redirect_to);
             return;
         }
 
@@ -1687,10 +1742,7 @@ class AuthController
         }
 
         // 创建用户
-        $config = require __DIR__ . '/../config/app.php';
-        $pepper = $config['pepper'] ?? '';
-        $passwordHash = Password::hash($password, $pepper);
-            $stmt = $this->db->prepare(
+        $stmt = $this->db->prepare(
                 'INSERT INTO users (unid, username, email, password_hash, display_name, email_verified, country, birth_date, gender, locale) VALUES (:unid, :u, :e, :p, :d, 0, :c, :bd, :g, :loc)'
         );
         $stmt->execute([
@@ -1758,6 +1810,25 @@ class AuthController
             'changes'  => $changes,
         ]);
 
+        // 没有邮箱、站点也不要求邮箱：没有东西需要激活，直接完成登录
+        if ($email === null && !$useGuardianEmail) {
+            Session::regenerate();
+            self::finishLogin([
+                'id'                => $userId,
+                'username'          => $username,
+                'email'             => null,
+                'display_name'      => $username,
+                'avatar'            => null,
+                'status'            => 1,
+                'role'              => 'user',
+                'email_verified'    => 0,
+                'two_factor_policy' => 'new_device',
+                'locale'            => I18n::locale(),
+                'skin'              => '',
+            ], $redirect_to !== '' ? $redirect_to : '/dashboard', false, false, [], 'password');
+            return;
+        }
+
         // 登录但不完全激活。用家长邮箱收信的账号，要等家长点确认邮件后才能开始使用
         Session::regenerate();
         Session::set('user_id', $userId);
@@ -1784,7 +1855,7 @@ class AuthController
      *
      * 资料暂存在服务端而不是 session —— 用户可能在另一个浏览器、或隔一会儿才回来输验证码。
      */
-    private function startRegisterClaim(string $username, string $email, string $password, string $country, string $birth_date, string $gender, bool $is_under_16, array $old, string $redirect_to = ''): void
+    private function startRegisterClaim(string $username, string $email, string $passwordHash, string $country, string $birth_date, string $gender, bool $is_under_16, array $old, string $redirect_to = ''): void
     {
         $verifyUrl = '/register/verify?e=' . urlencode($email)
             . ($redirect_to !== '' ? '&redirect_to=' . urlencode($redirect_to) : '');
@@ -1801,9 +1872,7 @@ class AuthController
             Response::redirect($registerUrl);
         }
 
-        $config = require __DIR__ . '/../config/app.php';
         $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $passwordHash = Password::hash($password, (string)($config['pepper'] ?? ''));
 
         // 过期的待注册行没人清理（这里没有定时任务），写入前顺手扫掉
         $this->db->prepare('DELETE FROM pending_registrations WHERE expires_at < NOW()')->execute();

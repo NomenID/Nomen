@@ -18,6 +18,7 @@ import Icon from '../../components/Icon.vue'
 import PasswordInput from '../../components/PasswordInput.vue'
 import PluginSlot from '../../components/PluginSlot.vue'
 import { copyText, generateStrongPassword, passwordStrength } from '../../composables/usePasswordTools.js'
+import { canSignUpWithoutPassword, minimumSignInMethods, resolveRegistrationMethods } from '../../lib/registration.js'
 import { toast } from '../../lib/toast.js'
 import RegisterProgress from './RegisterProgress.vue'
 import StepHero from './StepHero.vue'
@@ -39,6 +40,10 @@ const props = defineProps({
   brandLogo: { type: String, default: '/assets/brand/nomen-icon.svg' },
   authNotice: { type: String, default: '' },
   providers: { type: Array, default: () => [] },
+  registration: {
+    type: Object,
+    default: () => ({ emailRequired: true, minMethods: 1, methods: { password: true, email: true, oauth: false } }),
+  },
   passwordRegistration: { type: Boolean, default: true },
   requireCaptcha: { type: Boolean, default: true },
   urls: { type: Object, default: () => ({}) },
@@ -47,13 +52,22 @@ const props = defineProps({
 const featureCountry = props.features?.country === true
 const featureGuardians = props.features?.guardians === true
 
-const steps = featureCountry
-  ? ['account', 'password', 'country', 'profile', 'email']
-  : ['account', 'password', 'profile', 'email']
-const totalSteps = steps.length
+const methods = computed(() => resolveRegistrationMethods(props.registration, props.providers, props.passwordRegistration))
+const emailRequired = computed(() => props.registration?.emailRequired ?? true)
+const minMethods = computed(() => minimumSignInMethods(props.registration?.minMethods))
+const formEnabled = computed(() => methods.value.password || methods.value.email)
+
+const steps = computed(() => {
+  const list = ['account', 'password']
+  if (featureCountry) list.push('country')
+  list.push('profile')
+  list.push('email')
+  return list
+})
+const totalSteps = computed(() => steps.value.length)
 // 进度条从「国家」那一步开始显示；没有国家步骤就从「关于你」开始
-const progressFromStep = featureCountry ? steps.indexOf('country') + 1 : steps.indexOf('profile') + 1
-const stepNo = (id) => steps.indexOf(id) + 1
+const progressFromStep = computed(() => featureCountry ? steps.value.indexOf('country') + 1 : steps.value.indexOf('profile') + 1)
+const stepNo = (id) => steps.value.indexOf(id) + 1
 
 const old = Array.isArray(props.old) ? {} : (props.old || {})
 const hasOldInput = Object.keys(old).length > 0
@@ -82,7 +96,28 @@ function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max)
 }
 
-const currentStep = ref(clamp(parseInt(old.current_step, 10) || 1, 1, totalSteps))
+const currentStep = ref(clamp(parseInt(old.current_step, 10) || 1, 1, totalSteps.value))
+
+// 不设密码：表单里提交 no_password=1；站点不允许密码注册时直接走这条路
+const noPassword = ref(old.no_password === '1' || !methods.value.password)
+// 不设密码时，这张表单里能用上的主登录方式只有邮箱（第三方在表单外的按钮里）
+const canProceedWithoutPassword = computed(() => canSignUpWithoutPassword(methods.value, minMethods.value))
+const canSkipPassword = computed(() => methods.value.password && canProceedWithoutPassword.value)
+
+function useNoPassword() {
+  noPassword.value = true
+}
+
+function usePassword() {
+  noPassword.value = false
+}
+
+const signInMethods = computed(() => {
+  const list = []
+  if (!noPassword.value && methods.value.password) list.push(t('Password'))
+  if (methods.value.email) list.push(t('Email code'))
+  return list
+})
 
 const genders = props.genders?.length
   ? props.genders.map((entry, i) => ({ id: entry.value || `gender-${i}`, value: entry.value, label: entry.label }))
@@ -193,6 +228,7 @@ async function generatePassword() {
 }
 
 const isChild = ref(false)
+const emailOptional = computed(() => !emailRequired.value && !isChild.value)
 const parentVisible = ref(false)
 const consentInfo = ref(null)
 const showCountryHint = ref(props.autoCountry)
@@ -311,7 +347,7 @@ function onCountryPicked() {
 }
 
 function validateCurrentStep() {
-  switch (steps[currentStep.value - 1]) {
+  switch (steps.value[currentStep.value - 1]) {
     case 'account': {
       const username = form.username.trim()
       if (!username) {
@@ -329,6 +365,13 @@ function validateCurrentStep() {
       return true
     }
     case 'password':
+      if (noPassword.value) {
+        if (!canProceedWithoutPassword.value) {
+          toast(t('At sign-up this site requires at least {:n} sign-in methods', { n: minMethods.value }), 'warning')
+          return false
+        }
+        return true
+      }
       if (!form.password || form.password.length < 8) {
         toast(t('Password needs at least 8 characters'), 'warning')
         return false
@@ -365,7 +408,7 @@ function validateCurrentStep() {
 
 function nextStep() {
   if (!validateCurrentStep()) return
-  const id = steps[currentStep.value - 1]
+  const id = steps.value[currentStep.value - 1]
   if (id === 'country' || id === 'profile') {
     refreshConsentRule()
   }
@@ -400,17 +443,18 @@ onMounted(() => {
 
       <BaseAlert v-if="error" type="error" :message="error" />
 
-      <RegisterProgress v-if="props.passwordRegistration" :current="currentStep" :total="totalSteps" :from="progressFromStep" />
+      <RegisterProgress v-if="formEnabled" :current="currentStep" :total="totalSteps" :from="progressFromStep" />
 
-      <div v-if="!props.passwordRegistration" class="register-oauth-only">
+      <div v-if="!formEnabled" class="register-oauth-only">
         <p class="form-hint">{{ t('Password sign-in is turned off on this site.') }}</p>
         <p class="form-hint">{{ t('Use one of the options below to create your account.') }}</p>
       </div>
 
-      <form v-else method="POST" action="/register" class="auth-form" id="register-form" novalidate>
+      <form v-if="formEnabled" method="POST" action="/register" class="auth-form" id="register-form" novalidate>
         <input type="hidden" name="_csrf" :value="csrf">
         <input type="hidden" name="current_step" :value="currentStep">
         <input type="hidden" name="redirect_to" :value="props.redirectTo">
+        <input type="hidden" name="no_password" :value="noPassword ? '1' : '0'">
 
         <div :class="['form-step', { active: currentStep === 1 }]" id="step-1">
           <StepHero icon="user" :title="t('Pick a name for yourself')" :desc="t('This is your unique ID — other users will see this name')" />
@@ -439,46 +483,60 @@ onMounted(() => {
         </div>
 
         <div :class="['form-step', { active: currentStep === 2 }]" id="step-2">
-          <StepHero icon="lock" :title="t('Set a password')" :desc="t('Set a secure password to protect your account')" />
+          <StepHero v-if="!noPassword" icon="lock" :title="t('Set a password')" :desc="t('Set a secure password to protect your account')" />
+          <StepHero v-else icon="key" :title="t('Sign-in methods')" />
 
-          <div class="form-group">
-            <label for="password">{{ t('Password') }}</label>
-            <p v-if="hasOldInput" class="form-hint form-hint--spaced">{{ t('For security, the password isn\'t kept on the page — enter it again') }}</p>
-            <PasswordInput
-              id="password"
-              name="password"
-              v-model="form.password"
-              v-model:revealed="passwordRevealed"
-              :placeholder="t('8+ characters, letters and digits')"
-              minlength="8"
-              required
-            />
-            <div class="pw-strength">
-              <div class="pw-strength__bar">
-                <div class="pw-strength__fill" :style="{ width: strength.width, background: strength.color }"></div>
+          <template v-if="!noPassword">
+            <div class="form-group">
+              <label for="password">{{ t('Password') }}</label>
+              <p v-if="hasOldInput" class="form-hint form-hint--spaced">{{ t('For security, the password isn\'t kept on the page — enter it again') }}</p>
+              <PasswordInput
+                id="password"
+                name="password"
+                v-model="form.password"
+                v-model:revealed="passwordRevealed"
+                :placeholder="t('8+ characters, letters and digits')"
+                minlength="8"
+                required
+              />
+              <div class="pw-strength">
+                <div class="pw-strength__bar">
+                  <div class="pw-strength__fill" :style="{ width: strength.width, background: strength.color }"></div>
+                </div>
+                <span class="pw-strength__text" :style="{ color: strength.color }">{{ strengthText }}</span>
+                <button type="button" class="pw-gen" :title="t('Generate a strong random password')" @mousedown.prevent @click="generatePassword">{{ t('Generate') }}</button>
               </div>
-              <span class="pw-strength__text" :style="{ color: strength.color }">{{ strengthText }}</span>
-              <button type="button" class="pw-gen" :title="t('Generate a strong random password')" @mousedown.prevent @click="generatePassword">{{ t('Generate') }}</button>
             </div>
-          </div>
 
-          <div class="form-group">
-            <label for="password_confirm">{{ t('Confirm password') }}</label>
-            <PasswordInput
-              id="password_confirm"
-              name="password_confirm"
-              v-model="form.password_confirm"
-              v-model:revealed="confirmRevealed"
-              :placeholder="t('Re-enter password')"
-              required
-              :show-toggle="false"
-            >
-              <template #status>
-                <span class="input-status" id="password-match-status" :data-state="passwordMatchState">
-                  <Icon v-if="passwordMatchState" :name="passwordMatchState === 'ok' ? 'check' : 'close'" />
-                </span>
-              </template>
-            </PasswordInput>
+            <div class="form-group">
+              <label for="password_confirm">{{ t('Confirm password') }}</label>
+              <PasswordInput
+                id="password_confirm"
+                name="password_confirm"
+                v-model="form.password_confirm"
+                v-model:revealed="confirmRevealed"
+                :placeholder="t('Re-enter password')"
+                required
+                :show-toggle="false"
+              >
+                <template #status>
+                  <span class="input-status" id="password-match-status" :data-state="passwordMatchState">
+                    <Icon v-if="passwordMatchState" :name="passwordMatchState === 'ok' ? 'check' : 'close'" />
+                  </span>
+                </template>
+              </PasswordInput>
+            </div>
+
+            <button v-if="canSkipPassword" type="button" class="register-skip-password" @click="useNoPassword">{{ t('Set up without a password') }}</button>
+          </template>
+
+          <div v-else class="register-methods">
+            <p class="form-hint">{{ t('You will sign in with:') }}</p>
+            <ul class="register-methods__list">
+              <li v-for="method in signInMethods" :key="method">{{ method }}</li>
+            </ul>
+            <p v-if="!canProceedWithoutPassword" class="form-hint register-methods__warn">{{ t('At sign-up this site requires at least {:n} sign-in methods', { n: minMethods }) }}</p>
+            <button v-if="methods.password" type="button" class="register-skip-password" @click="usePassword">{{ t('Set a password') }}</button>
           </div>
         </div>
 
@@ -535,14 +593,14 @@ onMounted(() => {
           <StepHero icon="mail" :title="t('Verify email')" :desc="t('For important notifications and account recovery')" />
 
           <div class="form-group">
-            <label for="email" id="email-label">{{ isChild ? t('Your own email (optional)') : t('Email addresses') }}</label>
+            <label for="email" id="email-label">{{ isChild ? t('Your own email (optional)') : (emailOptional ? t('Email addresses') + ' (' + t('Optional') + ')' : t('Email addresses')) }}</label>
             <input
               id="email"
               v-model="form.email"
               type="email"
               name="email"
               placeholder="you@domain.com"
-              :required="!isChild"
+              :required="!isChild && emailRequired"
             >
             <small class="form-hint" id="email-hint">{{ isChild ? t('Use your own if you have one; otherwise leave empty and fill in the parent email below') : t('For important notifications and account recovery') }}</small>
           </div>

@@ -38,7 +38,23 @@ const form = reactive({
   update_notify_email: '',
   policies: [],
   additional_terms: [],
+  registration_email_required: '1',
+  registration_min_methods: '1',
+  registration_method_password: '1',
+  registration_method_email: '1',
+  registration_method_oauth: '1',
+  registration_trust_oauth_email: 'never',
 })
+
+const registrationMethodLabels = {
+  password: 'Password sign-in',
+  email: 'Email code',
+  oauth: 'Third-party sign-in',
+}
+
+function registrationMethodLabel(method) {
+  return t(registrationMethodLabels[method] || method)
+}
 
 function emptyPolicy(index = 0) {
   return { role: index === 0 ? 'privacy' : (index === 1 ? 'terms' : 'other'), label: '', url: '' }
@@ -63,6 +79,13 @@ async function load() {
       return { role: policy.role || emptyPolicy(i).role, label: policy.label || '', url: policy.url || '' }
     })
     form.additional_terms = (data.value.additionalTerms || []).map((term) => ({ label: term.label, url: term.url }))
+    const reg = data.value.registration || {}
+    form.registration_email_required = reg.email_required ? '1' : '0'
+    form.registration_min_methods = String(reg.min_methods || 1)
+    form.registration_method_password = reg.methods?.password?.allowed ? '1' : '0'
+    form.registration_method_email = reg.methods?.email?.allowed ? '1' : '0'
+    form.registration_method_oauth = reg.methods?.oauth?.allowed ? '1' : '0'
+    form.registration_trust_oauth_email = reg.trust_oauth_email || 'never'
   } catch (err) {
     error.value = t('Could not load the settings')
   } finally {
@@ -103,6 +126,12 @@ async function save() {
       update_notify_email: form.update_notify_email,
       policies: JSON.stringify(form.policies.filter((policy) => policy.url.trim())),
       additional_terms: JSON.stringify(form.additional_terms.filter((term) => term.label.trim() && term.url.trim())),
+      registration_email_required: form.registration_email_required,
+      registration_min_methods: form.registration_min_methods,
+      registration_method_password: form.registration_method_password,
+      registration_method_email: form.registration_method_email,
+      registration_method_oauth: form.registration_method_oauth,
+      registration_trust_oauth_email: form.registration_trust_oauth_email,
     })
     if (result.success) {
       window.Nomen.toast(result.message, 'success')
@@ -397,6 +426,52 @@ onMounted(load)
               <input v-model="form.login_2fa" type="radio" :value="value">
               <span>{{ label }}</span>
             </label>
+          </div>
+        </AdminCard>
+
+        <AdminCard :title="t('Registration')">
+          <p class="a-card__desc">{{ t('Applies to new accounts only.') }}</p>
+
+          <label class="a-check">
+            <input v-model="form.registration_email_required" type="checkbox" true-value="1" false-value="0">
+            <span>{{ t('Require an email address at sign-up') }}</span>
+          </label>
+
+          <div class="a-field">
+            <span class="a-field__label">{{ t('Allowed sign-up methods') }}</span>
+            <div class="a-checkgrid">
+              <label v-for="(entry, method) in data.registration.methods" :key="method" class="a-check">
+                <input
+                  v-model="form['registration_method_' + method]"
+                  type="checkbox"
+                  true-value="1"
+                  false-value="0"
+                >
+                <span>
+                  {{ registrationMethodLabel(method) }}
+                  <span v-if="!entry.capable" class="a-text--muted">({{ t('not available') }})</span>
+                </span>
+              </label>
+            </div>
+            <span class="a-field__hint">{{ t('Turn on the method\'s sign-in switch first.') }}</span>
+          </div>
+
+          <div class="a-field">
+            <label class="a-field__label" for="registration-min-methods">{{ t('Minimum sign-in methods at sign-up') }}</label>
+            <select id="registration-min-methods" v-model="form.registration_min_methods" class="a-input a-input--narrow">
+              <option v-for="n in data.registration.min_options" :key="n" :value="String(n)">{{ n }}</option>
+            </select>
+            <span class="a-field__hint">{{ t('Only password, email code and third-party sign-in count. TOTP and recovery codes do not.') }}</span>
+          </div>
+
+          <div class="a-field">
+            <label class="a-field__label" for="registration-trust-email">{{ t('Third-party emails') }}</label>
+            <select id="registration-trust-email" v-model="form.registration_trust_oauth_email" class="a-input">
+              <option value="never">{{ t('Always verify; never link an existing account by email') }}</option>
+              <option value="verified">{{ t('Trust it when the provider says it is verified') }}</option>
+              <option value="full">{{ t('Trust the provider\'s email as-is') }}</option>
+            </select>
+            <span class="a-field__hint">{{ t('Automatic linking by email is off unless you trust the provider.') }}</span>
           </div>
         </AdminCard>
 

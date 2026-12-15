@@ -37,7 +37,8 @@ class ActivationController
         }
 
         if ($user['email_verified']
-            || (Features::guardians() && FamilyHelper::guardianConfirmed((int)$userId))) {
+            || (Features::guardians() && FamilyHelper::guardianConfirmed((int)$userId))
+            || FamilyHelper::contactEmail($user) === null) {
             Response::redirect($redirect_to !== '' ? $redirect_to : '/dashboard');
         }
 
@@ -88,7 +89,8 @@ class ActivationController
         }
 
         if ($user['email_verified']
-            || (Features::guardians() && FamilyHelper::guardianConfirmed((int)$userId))) {
+            || (Features::guardians() && FamilyHelper::guardianConfirmed((int)$userId))
+            || FamilyHelper::contactEmail($user) === null) {
             if ($isAjax) {
                 Response::json(['success' => true, 'message' => t('Email verified')]);
             }

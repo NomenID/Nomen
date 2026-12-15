@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, Admin, AutoUpdate, Brand, Cache, Csrf, Email, Gate, Hooks, Response, Schedule, Settings};
+use Nomen\Src\{ActivityLog, Admin, AutoUpdate, Brand, Cache, Csrf, Email, Gate, Hooks, Registration, Response, Schedule, Settings};
 use PDOException;
 
 class AdminSettingsController
@@ -50,10 +50,27 @@ class AdminSettingsController
             $backend = 'auto';
         }
 
+        $registration = Registration::config();
+        $registrationMethods = [];
+        foreach (Registration::PRIMARY_METHODS as $method) {
+            $registrationMethods[$method] = [
+                'allowed' => !empty($registration['methods'][$method]),
+                'capable' => Registration::capable($method),
+            ];
+        }
+
         Response::json(Hooks::filter('admin.settings.data', [
             'success'          => true,
             'policy'           => $policy,
             'login2faOptions'  => self::LOGIN_2FA_OPTIONS,
+            'registration'     => [
+                'email_required'    => (bool)$registration['email_required'],
+                'min_methods'       => (int)$registration['min_methods'],
+                'min_options'       => range(1, Registration::MIN_METHODS_MAX),
+                'methods'           => $registrationMethods,
+                'trust_oauth_email' => (string)$registration['trust_oauth_email'],
+                'trust_options'     => Registration::TRUST_EMAIL,
+            ],
             'backend'          => $backend,
             'cacheOptions'     => self::cacheOptions(),
             'effectiveBackend' => Cache::driverName(),
@@ -84,6 +101,40 @@ class AdminSettingsController
             Response::json(['success' => false, 'message' => '选项不在列表里，请重新选择'], 422);
         }
 
+        // 注册策略：没提交的项沿用当前生效值，方便老插件只提交自己关心的字段
+        $oldReg = Registration::config();
+        $regEmailRequired = array_key_exists('registration_email_required', $_POST)
+            ? ((string)$_POST['registration_email_required'] === '1' ? '1' : '0')
+            : ($oldReg['email_required'] ? '1' : '0');
+        $regMin = array_key_exists('registration_min_methods', $_POST)
+            ? (string)(int)$_POST['registration_min_methods']
+            : (string)$oldReg['min_methods'];
+        if (!in_array($regMin, array_map('strval', range(1, Registration::MIN_METHODS_MAX)), true)) {
+            Response::json(['success' => false, 'message' => '选项不在列表里，请重新选择'], 422);
+        }
+        $regMethods = [];
+        foreach (Registration::PRIMARY_METHODS as $method) {
+            $key = 'registration_method_' . $method;
+            $regMethods[$method] = array_key_exists($key, $_POST)
+                ? ((string)$_POST[$key] === '1' ? '1' : '0')
+                : (!empty($oldReg['methods'][$method]) ? '1' : '0');
+        }
+        $regTrust = array_key_exists('registration_trust_oauth_email', $_POST)
+            ? (string)$_POST['registration_trust_oauth_email']
+            : (string)$oldReg['trust_oauth_email'];
+        if (!in_array($regTrust, Registration::TRUST_EMAIL, true)) {
+            Response::json(['success' => false, 'message' => '选项不在列表里，请重新选择'], 422);
+        }
+        $capableCount = 0;
+        foreach (Registration::PRIMARY_METHODS as $method) {
+            if ($regMethods[$method] === '1' && Registration::capable($method)) {
+                $capableCount++;
+            }
+        }
+        if ((int)$regMin > max(1, $capableCount)) {
+            Response::json(['success' => false, 'message' => '最少登录方式数超过了当前可用的注册方式数量，请先把对应方式打开'], 422);
+        }
+
         $oldPolicy = (string)Settings::get('security.login_2fa', 'off');
         $oldBackend = (string)Settings::get('cache.backend', 'auto');
         $oldApi = (string)Settings::get('api.nomen_api', '1');
@@ -111,6 +162,12 @@ class AdminSettingsController
             'api.nomen_api'      => $apiEnabled,
             'update.auto'        => $updateAuto,
             'update.notify_email' => $updateNotify,
+            'registration.email_required' => $regEmailRequired,
+            'registration.min_methods' => $regMin,
+            'registration.method_password' => $regMethods['password'],
+            'registration.method_email' => $regMethods['email'],
+            'registration.method_oauth' => $regMethods['oauth'],
+            'registration.trust_oauth_email' => $regTrust,
         ];
 
         if (array_key_exists('policies', $_POST)) {
@@ -149,6 +206,12 @@ class AdminSettingsController
                     'api_nomen' => $oldApi,
                     'update_auto' => $oldAuto,
                     'update_notify_email' => $oldNotify,
+                    'registration_email_required' => $oldReg['email_required'] ? '1' : '0',
+                    'registration_min_methods' => (string)$oldReg['min_methods'],
+                    'registration_method_password' => !empty($oldReg['methods']['password']) ? '1' : '0',
+                    'registration_method_email' => !empty($oldReg['methods']['email']) ? '1' : '0',
+                    'registration_method_oauth' => !empty($oldReg['methods']['oauth']) ? '1' : '0',
+                    'registration_trust_oauth_email' => (string)$oldReg['trust_oauth_email'],
                 ],
                 [
                     'login_2fa' => $policy,
@@ -156,8 +219,19 @@ class AdminSettingsController
                     'api_nomen' => $apiEnabled,
                     'update_auto' => $updateAuto,
                     'update_notify_email' => $updateNotify,
+                    'registration_email_required' => $regEmailRequired,
+                    'registration_min_methods' => $regMin,
+                    'registration_method_password' => $regMethods['password'],
+                    'registration_method_email' => $regMethods['email'],
+                    'registration_method_oauth' => $regMethods['oauth'],
+                    'registration_trust_oauth_email' => $regTrust,
                 ],
-                ['login_2fa', 'cache_backend', 'api_nomen', 'update_auto', 'update_notify_email']
+                [
+                    'login_2fa', 'cache_backend', 'api_nomen', 'update_auto', 'update_notify_email',
+                    'registration_email_required', 'registration_min_methods',
+                    'registration_method_password', 'registration_method_email', 'registration_method_oauth',
+                    'registration_trust_oauth_email',
+                ]
             ),
         ]);
 
