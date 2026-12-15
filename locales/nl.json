@@ -2504,5 +2504,21 @@
     "{:total} in total": "In totaal {:total}",
     "{:total} users": "{:total} gebruikers",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "‘{:name}’ wordt uit deze lijst verwijderd. Activiteitsgegevens blijven bewaard."
+    "“{:name}” will be removed from this list. Activity records stay.": "‘{:name}’ wordt uit deze lijst verwijderd. Activiteitsgegevens blijven bewaard.",
+    "Created permission group {:name}": "Permissiegroep {:name} aangemaakt",
+    "Renamed permission group {:name}": "Permissiegroep {:name} hernoemd",
+    "The group is not empty. Remove its members first.": "De groep is niet leeg. Verwijder eerst de leden.",
+    "Deleted permission group {:name}": "Permissiegroep {:name} verwijderd",
+    "Group saved": "Groep opgeslagen",
+    "Delete {:name}?": "{:name} verwijderen?",
+    "Group deleted": "Groep verwijderd",
+    "Username or display name": "Gebruikersnaam of weergavenaam",
+    "Change user groups": "Gebruikersgroepen wijzigen",
+    "Allow a permission": "Een machtiging toestaan",
+    "Deny a permission": "Een machtiging weigeren",
+    "Reset a permission rule": "Een machtigingsregel resetten",
+    "Apply a role to a group": "Een rol aan een groep toepassen",
+    "Create permission group": "Permissiegroep maken",
+    "Rename permission group": "Permissiegroep hernoemen",
+    "Delete permission group": "Permissiegroep verwijderen"
 }

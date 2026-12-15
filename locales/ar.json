@@ -2504,5 +2504,21 @@
     "{:total} in total": "المجموع {:total}",
     "{:total} users": "{:total} مستخدمًا",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "سيُزال «{:name}» من هذه القائمة. سيبقى سجل النشاط."
+    "“{:name}” will be removed from this list. Activity records stay.": "سيُزال «{:name}» من هذه القائمة. سيبقى سجل النشاط.",
+    "Created permission group {:name}": "تم إنشاء مجموعة أذونات {:name}",
+    "Renamed permission group {:name}": "تمت إعادة تسمية مجموعة أذونات {:name}",
+    "The group is not empty. Remove its members first.": "المجموعة ليست فارغة. أزل الأعضاء أولاً.",
+    "Deleted permission group {:name}": "تم حذف مجموعة أذونات {:name}",
+    "Group saved": "تم حفظ المجموعة",
+    "Delete {:name}?": "حذف {:name}؟",
+    "Group deleted": "تم حذف المجموعة",
+    "Username or display name": "اسم المستخدم أو الاسم الظاهر",
+    "Change user groups": "تغيير مجموعات المستخدم",
+    "Allow a permission": "السماح بإذن",
+    "Deny a permission": "رفض إذن",
+    "Reset a permission rule": "إعادة تعيين قاعدة إذن",
+    "Apply a role to a group": "تطبيق دور على مجموعة",
+    "Create permission group": "إنشاء مجموعة أذونات",
+    "Rename permission group": "إعادة تسمية مجموعة أذونات",
+    "Delete permission group": "حذف مجموعة أذونات"
 }

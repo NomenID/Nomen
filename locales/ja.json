@@ -2504,5 +2504,21 @@
     "{:total} in total": "合計 {:total} 件",
     "{:total} users": "ユーザー {:total} 人",
     "»": "』",
-    "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」はこの一覧から削除されます。アクティビティ記録は残ります。"
+    "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」はこの一覧から削除されます。アクティビティ記録は残ります。",
+    "Created permission group {:name}": "権限グループ {:name} を作成しました",
+    "Renamed permission group {:name}": "権限グループ {:name} の名前を変更しました",
+    "The group is not empty. Remove its members first.": "グループが空ではありません。先にメンバーを外してください。",
+    "Deleted permission group {:name}": "権限グループ {:name} を削除しました",
+    "Group saved": "グループを保存しました",
+    "Delete {:name}?": "{:name} を削除しますか？",
+    "Group deleted": "グループを削除しました",
+    "Username or display name": "ユーザー名または表示名",
+    "Change user groups": "ユーザーグループを変更",
+    "Allow a permission": "権限を許可",
+    "Deny a permission": "権限を拒否",
+    "Reset a permission rule": "権限ルールをリセット",
+    "Apply a role to a group": "グループに役割を適用",
+    "Create permission group": "権限グループを作成",
+    "Rename permission group": "権限グループの名前を変更",
+    "Delete permission group": "権限グループを削除"
 }

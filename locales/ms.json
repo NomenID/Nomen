@@ -2504,5 +2504,21 @@
     "{:total} in total": "jumlah {:total}",
     "{:total} users": "{:total} pengguna",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» akan dibuang daripada senarai ini. Rekod aktiviti kekal."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» akan dibuang daripada senarai ini. Rekod aktiviti kekal.",
+    "Created permission group {:name}": "Kumpulan kebenaran {:name} dicipta",
+    "Renamed permission group {:name}": "Kumpulan kebenaran {:name} ditukar nama",
+    "The group is not empty. Remove its members first.": "Kumpulan ini tidak kosong. Keluarkan ahlinya dahulu.",
+    "Deleted permission group {:name}": "Kumpulan kebenaran {:name} dipadam",
+    "Group saved": "Kumpulan disimpan",
+    "Delete {:name}?": "Padam {:name}?",
+    "Group deleted": "Kumpulan dipadam",
+    "Username or display name": "Nama pengguna atau nama paparan",
+    "Change user groups": "Tukar kumpulan pengguna",
+    "Allow a permission": "Benarkan kebenaran",
+    "Deny a permission": "Tolak kebenaran",
+    "Reset a permission rule": "Set semula peraturan kebenaran",
+    "Apply a role to a group": "Terapkan peranan pada kumpulan",
+    "Create permission group": "Cipta kumpulan kebenaran",
+    "Rename permission group": "Tukar nama kumpulan kebenaran",
+    "Delete permission group": "Padam kumpulan kebenaran"
 }

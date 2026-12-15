@@ -2511,5 +2511,13 @@
     "The group is not empty. Remove its members first.": "The group is not empty. Remove its members first.",
     "Created permission group {:name}": "Created permission group {:name}",
     "Renamed permission group {:name}": "Renamed permission group {:name}",
-    "Deleted permission group {:name}": "Deleted permission group {:name}"
+    "Deleted permission group {:name}": "Deleted permission group {:name}",
+    "Change user groups": "Change user groups",
+    "Allow a permission": "Allow a permission",
+    "Deny a permission": "Deny a permission",
+    "Reset a permission rule": "Reset a permission rule",
+    "Apply a role to a group": "Apply a role to a group",
+    "Create permission group": "Create permission group",
+    "Rename permission group": "Rename permission group",
+    "Delete permission group": "Delete permission group"
 }

@@ -2504,5 +2504,21 @@
     "{:total} in total": "মোট {:total}টি",
     "{:total} users": "{:total} জন ব্যবহারকারী",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» এই তালিকা থেকে সরানো হবে। কার্যকলাপের রেকর্ড থাকবে।"
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» এই তালিকা থেকে সরানো হবে। কার্যকলাপের রেকর্ড থাকবে।",
+    "Created permission group {:name}": "অনুমতি গ্রুপ {:name} তৈরি করা হয়েছে",
+    "Renamed permission group {:name}": "অনুমতি গ্রুপ {:name}-এর নাম পরিবর্তন করা হয়েছে",
+    "The group is not empty. Remove its members first.": "গ্রুপটি খালি নয়। আগে সদস্যদের সরিয়ে দিন।",
+    "Deleted permission group {:name}": "অনুমতি গ্রুপ {:name} মুছে ফেলা হয়েছে",
+    "Group saved": "গ্রুপ সংরক্ষিত হয়েছে",
+    "Delete {:name}?": "{:name} মুছে ফেলবেন?",
+    "Group deleted": "গ্রুপ মুছে ফেলা হয়েছে",
+    "Username or display name": "ব্যবহারকারীর নাম বা প্রদর্শন-নাম",
+    "Change user groups": "ব্যবহারকারীর গ্রুপ পরিবর্তন",
+    "Allow a permission": "অনুমতি দেওয়া",
+    "Deny a permission": "অনুমতি প্রত্যাখ্যান",
+    "Reset a permission rule": "অনুমতি নিয়ম রিসেট",
+    "Apply a role to a group": "গ্রুপে ভূমিকা প্রয়োগ",
+    "Create permission group": "অনুমতি গ্রুপ তৈরি করুন",
+    "Rename permission group": "অনুমতি গ্রুপের নাম পরিবর্তন করুন",
+    "Delete permission group": "অনুমতি গ্রুপ মুছুন"
 }

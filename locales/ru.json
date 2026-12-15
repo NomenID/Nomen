@@ -2504,5 +2504,21 @@
     "{:total} in total": "Всего: {:total}",
     "{:total} users": "Пользователей: {:total}",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» будет удалён из этого списка. Журнал действий сохранится."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» будет удалён из этого списка. Журнал действий сохранится.",
+    "Created permission group {:name}": "Создана группа разрешений {:name}",
+    "Renamed permission group {:name}": "Группа разрешений {:name} переименована",
+    "The group is not empty. Remove its members first.": "Группа не пуста. Сначала удалите её участников.",
+    "Deleted permission group {:name}": "Группа разрешений {:name} удалена",
+    "Group saved": "Группа сохранена",
+    "Delete {:name}?": "Удалить {:name}?",
+    "Group deleted": "Группа удалена",
+    "Username or display name": "Имя пользователя или отображаемое имя",
+    "Change user groups": "Изменить группы пользователя",
+    "Allow a permission": "Выдать разрешение",
+    "Deny a permission": "Запретить разрешение",
+    "Reset a permission rule": "Сбросить правило разрешения",
+    "Apply a role to a group": "Применить роль к группе",
+    "Create permission group": "Создать группу разрешений",
+    "Rename permission group": "Переименовать группу разрешений",
+    "Delete permission group": "Удалить группу разрешений"
 }

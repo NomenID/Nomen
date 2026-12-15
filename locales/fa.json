@@ -2504,5 +2504,21 @@
     "{:total} in total": "مجموعاً {:total}",
     "{:total} users": "{:total} کاربر",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» از این فهرست حذف می‌شود. سوابق فعالیت باقی می‌ماند."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» از این فهرست حذف می‌شود. سوابق فعالیت باقی می‌ماند.",
+    "Created permission group {:name}": "گروه مجوز {:name} ساخته شد",
+    "Renamed permission group {:name}": "گروه مجوز {:name} تغییر نام یافت",
+    "The group is not empty. Remove its members first.": "گروه خالی نیست. ابتدا اعضای آن را حذف کنید.",
+    "Deleted permission group {:name}": "گروه مجوز {:name} حذف شد",
+    "Group saved": "گروه ذخیره شد",
+    "Delete {:name}?": "حذف {:name}؟",
+    "Group deleted": "گروه حذف شد",
+    "Username or display name": "نام کاربری یا نام نمایشی",
+    "Change user groups": "تغییر گروه‌های کاربر",
+    "Allow a permission": "اجازه دادن به یک دسترسی",
+    "Deny a permission": "رد یک دسترسی",
+    "Reset a permission rule": "بازنشانی قاعده دسترسی",
+    "Apply a role to a group": "اعمال نقش روی یک گروه",
+    "Create permission group": "ساخت گروه مجوز",
+    "Rename permission group": "تغییر نام گروه مجوز",
+    "Delete permission group": "حذف گروه مجوز"
 }

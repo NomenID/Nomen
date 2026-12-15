@@ -2505,5 +2505,13 @@
     "The group is not empty. Remove its members first.": "這個群組裡還有成員，先把成員移出去再刪除。",
     "Created permission group {:name}": "已建立權限群組 {:name}",
     "Renamed permission group {:name}": "已重新命名權限群組 {:name}",
-    "Deleted permission group {:name}": "已刪除權限群組 {:name}"
+    "Deleted permission group {:name}": "已刪除權限群組 {:name}",
+    "Change user groups": "修改使用者群組",
+    "Allow a permission": "允許某項權限",
+    "Deny a permission": "拒絕某項權限",
+    "Reset a permission rule": "重設權限規則",
+    "Apply a role to a group": "為群組套用角色",
+    "Create permission group": "建立權限群組",
+    "Rename permission group": "重新命名權限群組",
+    "Delete permission group": "刪除權限群組"
 }

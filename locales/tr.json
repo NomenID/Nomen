@@ -2504,5 +2504,21 @@
     "{:total} in total": "Toplam: {:total}",
     "{:total} users": "{:total} kullanıcı",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» bu listeden kaldırılacak. Etkinlik kayıtları kalır."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» bu listeden kaldırılacak. Etkinlik kayıtları kalır.",
+    "Created permission group {:name}": "{:name} izin grubu oluşturuldu",
+    "Renamed permission group {:name}": "{:name} izin grubunun adı değiştirildi",
+    "The group is not empty. Remove its members first.": "Grup boş değil. Önce üyelerini çıkarın.",
+    "Deleted permission group {:name}": "{:name} izin grubu silindi",
+    "Group saved": "Grup kaydedildi",
+    "Delete {:name}?": "{:name} silinsin mi?",
+    "Group deleted": "Grup silindi",
+    "Username or display name": "Kullanıcı adı veya görünen ad",
+    "Change user groups": "Kullanıcı gruplarını değiştir",
+    "Allow a permission": "Bir izne izin ver",
+    "Deny a permission": "Bir izni reddet",
+    "Reset a permission rule": "İzin kuralını sıfırla",
+    "Apply a role to a group": "Bir gruba rol uygula",
+    "Create permission group": "İzin grubu oluştur",
+    "Rename permission group": "İzin grubunu yeniden adlandır",
+    "Delete permission group": "İzin grubunu sil"
 }

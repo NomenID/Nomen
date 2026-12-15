@@ -2504,5 +2504,21 @@
     "{:total} in total": "Σύνολο: {:total}",
     "{:total} users": "{:total} χρήστες",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "Το «{:name}» θα αφαιρεθεί από αυτή τη λίστα. Το ιστορικό δραστηριότητας παραμένει."
+    "“{:name}” will be removed from this list. Activity records stay.": "Το «{:name}» θα αφαιρεθεί από αυτή τη λίστα. Το ιστορικό δραστηριότητας παραμένει.",
+    "Created permission group {:name}": "Δημιουργήθηκε η ομάδα δικαιωμάτων {:name}",
+    "Renamed permission group {:name}": "Μετονομάστηκε η ομάδα δικαιωμάτων {:name}",
+    "The group is not empty. Remove its members first.": "Η ομάδα δεν είναι κενή. Αφαιρέστε πρώτα τα μέλη της.",
+    "Deleted permission group {:name}": "Διαγράφηκε η ομάδα δικαιωμάτων {:name}",
+    "Group saved": "Η ομάδα αποθηκεύτηκε",
+    "Delete {:name}?": "Διαγραφή {:name};",
+    "Group deleted": "Η ομάδα διαγράφηκε",
+    "Username or display name": "Όνομα χρήστη ή εμφανιζόμενο όνομα",
+    "Change user groups": "Αλλαγή ομάδων χρήστη",
+    "Allow a permission": "Χορήγηση δικαιώματος",
+    "Deny a permission": "Άρνηση δικαιώματος",
+    "Reset a permission rule": "Επαναφορά κανόνα δικαιώματος",
+    "Apply a role to a group": "Εφαρμογή ρόλου σε ομάδα",
+    "Create permission group": "Δημιουργία ομάδας δικαιωμάτων",
+    "Rename permission group": "Μετονομασία ομάδας δικαιωμάτων",
+    "Delete permission group": "Διαγραφή ομάδας δικαιωμάτων"
 }

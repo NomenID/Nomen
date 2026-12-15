@@ -2504,5 +2504,21 @@
     "{:total} in total": "Усього: {:total}",
     "{:total} users": "Користувачів: {:total}",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» буде видалено з цього списку. Журнал активності залишиться."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» буде видалено з цього списку. Журнал активності залишиться.",
+    "Created permission group {:name}": "Створено групу дозволів {:name}",
+    "Renamed permission group {:name}": "Групу дозволів {:name} перейменовано",
+    "The group is not empty. Remove its members first.": "Група не порожня. Спочатку видаліть її учасників.",
+    "Deleted permission group {:name}": "Групу дозволів {:name} видалено",
+    "Group saved": "Групу збережено",
+    "Delete {:name}?": "Видалити {:name}?",
+    "Group deleted": "Групу видалено",
+    "Username or display name": "Ім'я користувача або відображуване ім'я",
+    "Change user groups": "Змінити групи користувача",
+    "Allow a permission": "Надати дозвіл",
+    "Deny a permission": "Відхилити дозвіл",
+    "Reset a permission rule": "Скинути правило дозволу",
+    "Apply a role to a group": "Застосувати роль до групи",
+    "Create permission group": "Створити групу дозволів",
+    "Rename permission group": "Перейменувати групу дозволів",
+    "Delete permission group": "Видалити групу дозволів"
 }

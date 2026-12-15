@@ -2504,5 +2504,21 @@
     "{:total} in total": "총 {:total}개",
     "{:total} users": "사용자 {:total}명",
     "»": "'",
-    "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」이 목록에서 빠져요. 활동 기록은 남아 있어요."
+    "“{:name}” will be removed from this list. Activity records stay.": "「{:name}」이 목록에서 빠져요. 활동 기록은 남아 있어요.",
+    "Created permission group {:name}": "권한 그룹 {:name}을(를) 만들었습니다",
+    "Renamed permission group {:name}": "권한 그룹 {:name}의 이름을 바꿨습니다",
+    "The group is not empty. Remove its members first.": "그룹이 비어 있지 않습니다. 먼저 구성원을 제거하세요.",
+    "Deleted permission group {:name}": "권한 그룹 {:name}을(를) 삭제했습니다",
+    "Group saved": "그룹을 저장했습니다",
+    "Delete {:name}?": "{:name}을(를) 삭제할까요?",
+    "Group deleted": "그룹을 삭제했습니다",
+    "Username or display name": "사용자 이름 또는 표시 이름",
+    "Change user groups": "사용자 그룹 변경",
+    "Allow a permission": "권한 허용",
+    "Deny a permission": "권한 거부",
+    "Reset a permission rule": "권한 규칙 초기화",
+    "Apply a role to a group": "그룹에 역할 적용",
+    "Create permission group": "권한 그룹 만들기",
+    "Rename permission group": "권한 그룹 이름 바꾸기",
+    "Delete permission group": "권한 그룹 삭제"
 }

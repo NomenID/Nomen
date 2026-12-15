@@ -2504,5 +2504,21 @@
     "{:total} in total": "total {:total}",
     "{:total} users": "{:total} pengguna",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» akan dihapus dari daftar ini. Catatan aktivitas tetap disimpan."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» akan dihapus dari daftar ini. Catatan aktivitas tetap disimpan.",
+    "Created permission group {:name}": "Grup izin {:name} dibuat",
+    "Renamed permission group {:name}": "Grup izin {:name} diganti namanya",
+    "The group is not empty. Remove its members first.": "Grup ini tidak kosong. Hapus dulu anggotanya.",
+    "Deleted permission group {:name}": "Grup izin {:name} dihapus",
+    "Group saved": "Grup disimpan",
+    "Delete {:name}?": "Hapus {:name}?",
+    "Group deleted": "Grup dihapus",
+    "Username or display name": "Nama pengguna atau nama tampilan",
+    "Change user groups": "Ubah grup pengguna",
+    "Allow a permission": "Berikan izin",
+    "Deny a permission": "Tolak izin",
+    "Reset a permission rule": "Atur ulang aturan izin",
+    "Apply a role to a group": "Terapkan peran ke grup",
+    "Create permission group": "Buat grup izin",
+    "Rename permission group": "Ganti nama grup izin",
+    "Delete permission group": "Hapus grup izin"
 }

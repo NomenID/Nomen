@@ -2504,5 +2504,21 @@
     "{:total} in total": "{:total} בסך הכול",
     "{:total} users": "{:total} משתמשים",
     "»": "\"",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» יוסר מהרשימה הזו. רשומות הפעילות יישארו."
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» יוסר מהרשימה הזו. רשומות הפעילות יישארו.",
+    "Created permission group {:name}": "קבוצת הרשאות {:name} נוצרה",
+    "Renamed permission group {:name}": "שם קבוצת ההרשאות {:name} שונה",
+    "The group is not empty. Remove its members first.": "הקבוצה אינה ריקה. הסירו קודם את חבריה.",
+    "Deleted permission group {:name}": "קבוצת ההרשאות {:name} נמחקה",
+    "Group saved": "הקבוצה נשמרה",
+    "Delete {:name}?": "למחוק את {:name}?",
+    "Group deleted": "הקבוצה נמחקה",
+    "Username or display name": "שם משתמש או שם תצוגה",
+    "Change user groups": "שינוי קבוצות משתמש",
+    "Allow a permission": "התרת הרשאה",
+    "Deny a permission": "דחיית הרשאה",
+    "Reset a permission rule": "איפוס כלל הרשאה",
+    "Apply a role to a group": "החלת תפקיד על קבוצה",
+    "Create permission group": "יצירת קבוצת הרשאות",
+    "Rename permission group": "שינוי שם קבוצת הרשאות",
+    "Delete permission group": "מחיקת קבוצת הרשאות"
 }

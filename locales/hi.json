@@ -2504,5 +2504,21 @@
     "{:total} in total": "कुल {:total}",
     "{:total} users": "{:total} उपयोगकर्ता",
     "»": "”",
-    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» इस सूची से हटा दिया जाएगा। गतिविधि रिकॉर्ड रहेंगे।"
+    "“{:name}” will be removed from this list. Activity records stay.": "«{:name}» इस सूची से हटा दिया जाएगा। गतिविधि रिकॉर्ड रहेंगे।",
+    "Created permission group {:name}": "अनुमति समूह {:name} बनाया गया",
+    "Renamed permission group {:name}": "अनुमति समूह {:name} का नाम बदला गया",
+    "The group is not empty. Remove its members first.": "समूह खाली नहीं है। पहले इसके सदस्यों को हटाएँ।",
+    "Deleted permission group {:name}": "अनुमति समूह {:name} हटाया गया",
+    "Group saved": "समूह सहेजा गया",
+    "Delete {:name}?": "{:name} हटाएँ?",
+    "Group deleted": "समूह हटाया गया",
+    "Username or display name": "उपयोगकर्ता नाम या प्रदर्शित नाम",
+    "Change user groups": "उपयोगकर्ता समूह बदलें",
+    "Allow a permission": "अनुमति दें",
+    "Deny a permission": "अनुमति अस्वीकार करें",
+    "Reset a permission rule": "अनुमति नियम रीसेट करें",
+    "Apply a role to a group": "समूह पर भूमिका लागू करें",
+    "Create permission group": "अनुमति समूह बनाएँ",
+    "Rename permission group": "अनुमति समूह का नाम बदलें",
+    "Delete permission group": "अनुमति समूह हटाएँ"
 }

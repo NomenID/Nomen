@@ -2504,5 +2504,21 @@
     "{:total} in total": "{:total} no total",
     "{:total} users": "{:total} usuários",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "“{:name}” será removida desta lista. O histórico de atividades permanece."
+    "“{:name}” will be removed from this list. Activity records stay.": "“{:name}” será removida desta lista. O histórico de atividades permanece.",
+    "Created permission group {:name}": "Grupo de permissões {:name} criado",
+    "Renamed permission group {:name}": "Grupo de permissões {:name} renomeado",
+    "The group is not empty. Remove its members first.": "O grupo não está vazio. Remova os membros primeiro.",
+    "Deleted permission group {:name}": "Grupo de permissões {:name} excluído",
+    "Group saved": "Grupo salvo",
+    "Delete {:name}?": "Excluir {:name}?",
+    "Group deleted": "Grupo excluído",
+    "Username or display name": "Nome de usuário ou nome de exibição",
+    "Change user groups": "Alterar grupos de usuário",
+    "Allow a permission": "Permitir uma permissão",
+    "Deny a permission": "Negar uma permissão",
+    "Reset a permission rule": "Redefinir uma regra de permissão",
+    "Apply a role to a group": "Aplicar uma função a um grupo",
+    "Create permission group": "Criar grupo de permissões",
+    "Rename permission group": "Renomear grupo de permissões",
+    "Delete permission group": "Excluir grupo de permissões"
 }
