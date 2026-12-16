@@ -16,7 +16,7 @@ class Skins
      * 只按 defaultSlug 回退等于自己回退给自己，布局就找不到了。
      * 这一层固定兜到随核心分发的皮肤，保证「皮肤只写自己改的模板」这条路走得通。
      */
-    private const BASE_SKIN = 'nomen-2026';
+    private const BASE_SKIN = 'nomen-2027';
 
     private const ASSET_TYPES = [
         'css'   => 'text/css; charset=utf-8',
