@@ -11,7 +11,8 @@
 /* ========== 基础重置 ========== */
 html, body {
     max-width: 100%;
-    overflow-x: hidden;
+    /* clip 不创建滚动容器，position: sticky 才能在后台顶栏 / 侧栏生效 */
+    overflow-x: clip;
 }
 
 /* ========== 暗色主题（默认） ========== */
