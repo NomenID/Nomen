@@ -7,8 +7,8 @@
 -->
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { apiGet, apiPost } from '../../app/api'
 import { useT } from '../../composables/useT.js'
 import AdminPage from '../components/AdminPage.vue'
@@ -17,13 +17,17 @@ import AdminBadge from '../components/AdminBadge.vue'
 import AdminEmpty from '../components/AdminEmpty.vue'
 import AdminAlert from '../components/AdminAlert.vue'
 import AdminPagination from '../components/AdminPagination.vue'
+import { clampPage, parsePage } from '../pagination.js'
 
 const { t } = useT()
+const route = useRoute()
 const router = useRouter()
 const loading = ref(true)
 const error = ref('')
 const data = ref(null)
 const busyId = ref(0)
+const activePage = ref(1)
+let loadSeq = 0
 const filters = reactive({ q: '', filter: '', sort: 'created' })
 // 插件追加的筛选项 / 排序项；核心选项还是写在这里，插件只补缺
 const extraFilters = ref([])
@@ -51,26 +55,91 @@ const availableColumns = computed(() => COLUMNS.filter((column) => {
 }))
 const shows = (id) => availableColumns.value.some((column) => column.id === id) && visibleColumns.value.includes(id)
 
-async function load(page = 1) {
-  loading.value = true
-  error.value = ''
+function queryString(value) {
+  const raw = Array.isArray(value) ? value[0] : value
+  return typeof raw === 'string' ? raw : ''
+}
+
+// 当前筛选 + 页码 → 地址栏参数（也是接口参数），字段顺序固定，方便和 route.query 比对
+function buildParams(page = 1) {
   const params = new URLSearchParams()
   if (filters.q) params.set('q', filters.q)
   if (filters.filter) params.set('filter', filters.filter)
   if (filters.sort && filters.sort !== 'created') params.set('sort', filters.sort)
   if (page > 1) params.set('page', String(page))
+  return params
+}
+
+function queryParams(query) {
+  const params = new URLSearchParams()
+  const q = queryString(query.q)
+  const filter = queryString(query.filter)
+  const sort = queryString(query.sort)
+  if (q) params.set('q', q)
+  if (filter) params.set('filter', filter)
+  if (sort && sort !== 'created') params.set('sort', sort)
+  const page = parsePage(query.page)
+  if (page > 1) params.set('page', String(page))
+  return params
+}
+
+function applyQuery(query) {
+  filters.q = queryString(query.q)
+  filters.filter = queryString(query.filter)
+  filters.sort = queryString(query.sort) || 'created'
+}
+
+const apiUrl = (params) => '/api/admin/users' + (params.toString() ? '?' + params : '')
+
+function sameQuery(query, params) {
+  const keys = Object.keys(query).filter((key) => query[key] !== undefined && query[key] !== null)
+  if (keys.length !== [...params.keys()].length) return false
+  return [...params.keys()].every((key) => queryString(query[key]) === params.get(key))
+}
+
+// history: 'replace'（筛选 / 重置，不堆历史）| 'push'（翻页，后退能回上一页）| ''（地址栏已经对了，不回写）
+async function load(page = 1, history = 'replace') {
+  const seq = ++loadSeq
+  const requested = parsePage(page)
+  loading.value = true
+  error.value = ''
   try {
-    data.value = await apiGet('/api/admin/users' + (params.toString() ? '?' + params : ''))
-    if (Array.isArray(data.value.columns)) visibleColumns.value = data.value.columns
-    if (Array.isArray(data.value.filters)) extraFilters.value = data.value.filters
-    if (Array.isArray(data.value.sorts)) extraSorts.value = data.value.sorts
-    router.replace({ path: '/admin/users', query: Object.fromEntries(params) })
+    let params = buildParams(requested)
+    let result = await apiGet(apiUrl(params))
+    if (seq !== loadSeq) return
+    const pagination = result.pagination || {}
+    const pages = Math.max(1, Number(pagination.pages) || 1)
+    const actual = clampPage(requested, pages)
+    if (actual !== requested) {
+      // 超出最后一页（手改地址栏 ?page=999 或数据变少）：落到最后一页，不显示空表
+      params = buildParams(actual)
+      result = await apiGet(apiUrl(params))
+      if (seq !== loadSeq) return
+    }
+    data.value = { ...result, pagination: { ...pagination, page: actual, pages } }
+    activePage.value = actual
+    if (Array.isArray(result.columns)) visibleColumns.value = result.columns
+    if (Array.isArray(result.filters)) extraFilters.value = result.filters
+    if (Array.isArray(result.sorts)) extraSorts.value = result.sorts
+    if (history && !sameQuery(route.query, params)) {
+      router[history]({ path: '/admin/users', query: Object.fromEntries(params) })
+    }
   } catch (err) {
-    error.value = t('Could not load the user list')
+    if (seq === loadSeq) error.value = t('Could not load the user list')
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
+
+// 浏览器前进 / 后退或手动改地址栏时，以地址栏为准重新加载
+watch(
+  () => route.query,
+  (query) => {
+    if (queryParams(query).toString() === buildParams(activePage.value).toString()) return
+    applyQuery(query)
+    load(parsePage(query.page), 'replace')
+  },
+)
 
 function reset() {
   filters.q = ''
@@ -160,7 +229,10 @@ async function toggleAdmin(user) {
   }
 }
 
-onMounted(() => load(1))
+onMounted(() => {
+  applyQuery(route.query)
+  load(parsePage(route.query.page))
+})
 </script>
 
 <template>
@@ -281,7 +353,7 @@ onMounted(() => load(1))
       :page="data.pagination.page"
       :pages="data.pagination.pages"
       :total="data.pagination.total"
-      @change="load"
+      @change="(page) => load(page, 'push')"
     />
   </AdminPage>
 </template>

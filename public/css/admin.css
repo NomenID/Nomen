@@ -1375,11 +1375,100 @@
 .a-pagination__info {
     font-size: var(--text-sm);
     color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
 }
 
-.a-pagination__buttons {
+.a-pagination__nav {
     display: flex;
-    gap: 6px;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.a-pagination__pages {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.a-pagination__page,
+.a-pagination__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--a-control-h-sm);
+    height: var(--a-control-h-sm);
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--text-sm);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.a-pagination__arrow {
+    padding: 0;
+}
+
+.a-pagination__arrow svg {
+    width: 16px;
+    height: 16px;
+}
+
+.a-pagination__page:hover,
+.a-pagination__arrow:hover:not(:disabled) {
+    background: var(--color-bg-tertiary);
+    color: var(--color-text);
+}
+
+.a-pagination__page:focus-visible,
+.a-pagination__arrow:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: var(--ring);
+}
+
+.a-pagination__page.is-current {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary, #fff);
+    font-weight: 600;
+    cursor: default;
+}
+
+.a-pagination__arrow:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.a-pagination__gap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: var(--a-control-h-sm);
+    color: var(--color-text-subtle);
+    font-size: var(--text-base);
+    line-height: 1;
+    user-select: none;
+}
+
+@media (max-width: 720px) {
+    .a-pagination__nav {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .a-pagination__pages {
+        justify-content: center;
+    }
 }
 
 .a-profile {
