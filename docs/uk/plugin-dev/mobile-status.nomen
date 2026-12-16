@@ -1,0 +1,93 @@
+<h1>Мобільний статус і підтвердження на телефоні</h1>
+
+Статус, який опитують мобільні клієнти (наприклад, запити на вхід, що чекають підтвердження), віддає один ендпоінт — {code}GET /api/mobile/status{/code}. Плагіни додають власні розділи через хук {code}mobile.status{/code}. Ядро визначає лише оболонку й не залежить від жодного плагіна.
+
+:: Ендпоінти
+
+::table
+| Ендпоінт | Призначення |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | Збирає мобільний статус; плагіни повертають розділи |
+| {code}POST /api/mobile/device-token{/code} | Сервер застосунку обмінює свій OAuth access token на довготривалий токен пристрою |
+::end
+
+{code}/api/mobile/status{/code} підтримує два способи автентифікації:
+
+::* {code}Authorization: Bearer <access token>{/code}: OAuth access token або токен пристрою зі scope {code}mobile.status{/code}.
+::* Сесія браузера з того самого origin: використовується сторінкою підтвердження; перевіряється лише за відсутності Bearer-токена.
+
+Query-параметр {code}access_token{/code} не приймається. Без токена повертається 401; токен без {code}mobile.status{/code} дає 403 із {code}missing_scope: ["mobile.status"]{/code}, щоб клієнт міг повторно авторизуватися. Відповіді містять {code}Cache-Control: no-store{/code} і обмежені за частотою на токен/сесію; понад ліміт повертається 429 із {code}poll_after{/code}.
+
+:: Відповідь
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+{code}poll_after{/code} вказано в секундах. Значення верхнього рівня — рекомендація для простою (типово 15); розділ може попросити менше, коли має роботу (наприклад, 1–2, доки є запити в очікуванні), а клієнти беруть найменше з наявних. Якщо немає що повідомити, плагін не додає свій розділ; за відсутності слухачів {code}mobile.status{/code} відповідь усе одно містить {code}ok{/code} і порожній {code}sections{/code}. Якщо один callback викине виняток, зникне лише його розділ. Якщо вся відповідь перевищує 64 KB, розділи відкидаються з кінця і додається {code}truncated: true{/code}.
+
+:: Scope
+
+У таблиці scope ядра є {code}mobile.status{/code} (середній ризик). Плагіни реєструють власні scope через {code}oauth.scopes{/code}; розділ, що читає чутливі дані, має перевіряти {code}context.scopes{/code} на власний scope, а не лише базовий scope {code}mobile.status{/code} — інакше токен, виданий до встановлення плагіна, автоматично побачить нові дані.
+
+:: Хук mobile.status
+
+У звичайному {code}Hooks::filter{/code} виняток в одному callback перервав би весь ланцюжок; агрегація статусу ізолює кожен callback. Це еквівалентно {code}Hooks::filterIsolated('mobile.status', [], $context){/code}:
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+{code}$context{/code} містить {code}user_id{/code}, {code}scopes{/code} (scope, надані токену; за автентифікації сесією — усі scope), {code}via{/code} ({code}token{/code} / {code}session{/code}), {code}client_id{/code}, {code}user_agent{/code} та {code}ip{/code}. Правила:
+
+::* Лише читання, без побічних ефектів, серіалізується в JSON; ключ розділу — slug плагіна.
+::* Не додавайте операції запису в ендпоінт статусу (підтвердження/скасування й далі йдуть через власні POST-ендпоінти плагіна).
+::* Відповідь статусу ніколи не кешується між запитами.
+
+:: Токени пристрою
+
+Мобільний застосунок зазвичай не може після входу напряму звертатися до ID-сайту. Його сервер може обміняти власний access token на довготриваліший токен пристрою із заданими scope:
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+Повертає {code}token{/code} (використовується так само в {code}Authorization: Bearer{/code}), а також {code}token_type{/code}, {code}expires_in{/code} і {code}scope{/code}. Якщо {code}scope{/code} не вказано, беруться всі scope батьківського токена; запитані scope мають уже належати батьківському токену, а відсутні дають 403 + {code}missing_scope{/code}. Термін дії задається {code}device_token_ttl{/code} у {code}config/app.php{/code} (типово 30 днів); токени пристрою зберігаються в тій самій таблиці, що й звичайні access token, і так само відкликаються.
+
+:: Дисципліна опитування
+
+::* Опитуйте лише на передньому плані; зупиняйтеся, коли сторінка прихована або застосунок пішов у фон, і один раз перевіряйте після повернення.
+::* У простої використовуйте {code}poll_after{/code} верхнього рівня (типово 15 секунд). Поки є запити в очікуванні, використовуйте значення розділу (зазвичай 1–2 секунди).
+::* На 429 відступайте згідно з {code}poll_after{/code} / {code}Retry-After{/code}; на помилках теж відступайте.
+::* Push немає. Телефон без відкритої сторінки чи застосунку нічого не отримає; залишайте QR-вхід або інший запасний варіант на сторінці входу комп'ютера.
+
+:: Еталонна реалізація
+
+Плагін {code}device-login{/code} із комплекту — повний приклад: на комп'ютері {code}/device-login/start{/code} приймає акаунт і показує двозначний код; на телефоні {code}/device-login/confirm{/code} або застосунок опитує з токеном зі scope {code}mobile.status{/code} + {code}device-login{/code} і підтверджує чи скасовує через {code}POST /device-login/approve{/code} / {code}deny{/code}.

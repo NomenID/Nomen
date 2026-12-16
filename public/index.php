@@ -420,6 +420,8 @@ if (Features::guardians()) {
 // API 端点
 $router->get('/api/userinfo',   [ApiController::class, 'userinfo']);
 $router->get('/api/token-info', [ApiController::class, 'tokenInfo']);
+$router->get('/api/mobile/status', [\Nomen\Controllers\MobileController::class, 'status']);
+$router->post('/api/mobile/device-token', [\Nomen\Controllers\MobileController::class, 'deviceToken']);
 
 // 站点 API：/nomen-api?action=query&meta=siteinfo&format=json
 $router->any('/nomen-api', static fn() => Api::handle());

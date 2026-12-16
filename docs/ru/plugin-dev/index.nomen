@@ -131,5 +131,6 @@ public static function renderStatus(): string
 | Включать, отключать, удалять, обновлять | {link:lifecycle.nomen|Жизненный цикл} |
 | Добавлять модули в {code}/nomen-api{/code} | {link:api.nomen|API сайта} |
 | Многоязычность | {link:i18n.nomen|Многоязычность} |
+| Опрос мобильного статуса | {link:mobile-status.nomen|Мобильный статус и подтверждение на телефоне} |
 | Релиз | {link:release.nomen|Релиз} |
 ::end

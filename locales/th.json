@@ -2541,5 +2541,7 @@
     "Trust the provider's email as-is": "เชื่อถืออีเมลของผู้ให้บริการตามที่ให้มา",
     "You will sign in with:": "คุณจะเข้าสู่ระบบด้วย:",
     "not available": "ไม่พร้อมใช้งาน",
-    "This site requires an email address — add one to your third-party account or sign up with an email address.": "เว็บไซต์นี้ต้องใช้อีเมล — เพิ่มอีเมลให้บัญชีบุคคลที่สามของคุณ หรือลงทะเบียนด้วยอีเมล"
+    "This site requires an email address — add one to your third-party account or sign up with an email address.": "เว็บไซต์นี้ต้องใช้อีเมล — เพิ่มอีเมลให้บัญชีบุคคลที่สามของคุณ หรือลงทะเบียนด้วยอีเมล",
+    "Read summarized status for mobile apps": "อ่านสถานะสรุปสำหรับแอปบนมือถือ",
+    "The access token is missing a required permission": "access token ขาดสิทธิ์ที่จำเป็น"
 }

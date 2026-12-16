@@ -118,4 +118,5 @@ Een nieuwe tekst toevoegen betekent dus twee dingen: schrijf in de code `t('Engl
 | Inschakelen, uitschakelen, verwijderen, upgraden | [Levenscyclus](lifecycle.nomen) |
 | Modules toevoegen aan `/nomen-api` | [Site-API](api.nomen) |
 | Meertaligheid | [Meertaligheid](i18n.nomen) |
+| Mobiele status pollen | [Mobiele status en bevestiging op de telefoon](mobile-status.nomen) |
 | Uitbrengen | [Release](release.nomen) |

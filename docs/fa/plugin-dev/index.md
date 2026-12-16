@@ -118,4 +118,5 @@ public static function renderStatus(): string
 | فعال‌سازی، غیرفعال‌سازی، حذف نصب، ارتقا | [چرخه عمر](lifecycle.nomen) |
 | افزودن ماژول به `/nomen-api` | [API سایت](api.nomen) |
 | پشتیبانی چندزبانه | [پشتیبانی چندزبانه](i18n.nomen) |
+| پایش وضعیت موبایل | [وضعیت موبایل و تأیید با تلفن](mobile-status.nomen) |
 | انتشار | [انتشار](release.nomen) |

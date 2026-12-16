@@ -2541,5 +2541,7 @@
     "Trust the provider's email as-is": "প্রোভাইডারের ইমেইল যেভাবে আছে সেভাবেই বিশ্বাস করুন",
     "You will sign in with:": "আপনি এগুলো দিয়ে সাইন-ইন করবেন:",
     "not available": "উপলব্ধ নয়",
-    "This site requires an email address — add one to your third-party account or sign up with an email address.": "এই সাইটের জন্য ইমেইল ঠিকানা দরকার — আপনার তৃতীয় পক্ষের অ্যাকাউন্টে একটি যোগ করুন বা ইমেইল ঠিকানা দিয়ে নিবন্ধন করুন।"
+    "This site requires an email address — add one to your third-party account or sign up with an email address.": "এই সাইটের জন্য ইমেইল ঠিকানা দরকার — আপনার তৃতীয় পক্ষের অ্যাকাউন্টে একটি যোগ করুন বা ইমেইল ঠিকানা দিয়ে নিবন্ধন করুন।",
+    "Read summarized status for mobile apps": "মোবাইল অ্যাপসের জন্য সংক্ষিপ্ত অবস্থা পড়ুন",
+    "The access token is missing a required permission": "access token-এ একটি প্রয়োজনীয় অনুমতি নেই"
 }

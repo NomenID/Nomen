@@ -118,4 +118,5 @@ So adding a new string means two things: write `t('English sentence.')` in code,
 | Enable, disable, uninstall, upgrade | [Lifecycle](lifecycle.nomen) |
 | Add modules to `/nomen-api` | [Site API](api.nomen) |
 | Multilingual support | [Multilingual support](i18n.nomen) |
+| Mobile status polling | [Mobile status and phone confirmation](mobile-status.nomen) |
 | Releasing | [Release](release.nomen) |

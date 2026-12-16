@@ -123,5 +123,6 @@ Así que añadir un texto nuevo implica dos cosas: escribe {code}t('English sent
 | Habilitar, deshabilitar, desinstalar, actualizar | {link:lifecycle.nomen|Ciclo de vida} |
 | Añadir módulos a {code}/nomen-api{/code} | {link:api.nomen|API del sitio} |
 | Soporte multilingüe | {link:i18n.nomen|Soporte multilingüe} |
+| Sondeo del estado móvil | {link:mobile-status.nomen|Estado móvil y confirmación en el teléfono} |
 | Publicar | {link:release.nomen|Lanzamiento} |
 ::end

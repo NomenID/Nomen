@@ -2541,5 +2541,7 @@
     "Trust the provider's email as-is": "Percayai e-mel pembekal seadanya",
     "You will sign in with:": "Anda akan log masuk dengan:",
     "not available": "tidak tersedia",
-    "This site requires an email address — add one to your third-party account or sign up with an email address.": "Laman ini memerlukan alamat e-mel — tambah satu pada akaun pihak ketiga anda atau daftar dengan alamat e-mel."
+    "This site requires an email address — add one to your third-party account or sign up with an email address.": "Laman ini memerlukan alamat e-mel — tambah satu pada akaun pihak ketiga anda atau daftar dengan alamat e-mel.",
+    "Read summarized status for mobile apps": "Membaca status ringkas untuk aplikasi mudah alih",
+    "The access token is missing a required permission": "Access token tiada kebenaran yang diperlukan"
 }

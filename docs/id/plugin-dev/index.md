@@ -118,4 +118,5 @@ Jadi menambah satu teks berarti dua hal: tulis `t('English sentence.')` di kode,
 | Mengaktifkan, menonaktifkan, mencopot, mengupgrade | [Siklus hidup](lifecycle.nomen) |
 | Menambah modul ke `/nomen-api` | [API situs](api.nomen) |
 | Multibahasa | [Multibahasa](i18n.nomen) |
+| Polling status seluler | [Status seluler dan konfirmasi di ponsel](mobile-status.nomen) |
 | Rilis | [Rilis](release.nomen) |

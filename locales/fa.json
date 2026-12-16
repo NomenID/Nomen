@@ -2541,5 +2541,7 @@
     "Trust the provider's email as-is": "به ایمیل ارائه‌دهنده همان‌گونه که هست اعتماد کن",
     "You will sign in with:": "با این روش‌ها وارد می‌شوی:",
     "not available": "در دسترس نیست",
-    "This site requires an email address — add one to your third-party account or sign up with an email address.": "این سایت نشانی ایمیل لازم دارد — یکی به حساب شخص‌ثالث خود اضافه کنید یا با نشانی ایمیل ثبت‌نام کنید."
+    "This site requires an email address — add one to your third-party account or sign up with an email address.": "این سایت نشانی ایمیل لازم دارد — یکی به حساب شخص‌ثالث خود اضافه کنید یا با نشانی ایمیل ثبت‌نام کنید.",
+    "Read summarized status for mobile apps": "خواندن وضعیت خلاصه برای برنامه‌های موبایل",
+    "The access token is missing a required permission": "توکن دسترسی فاقد یک مجوز لازم است"
 }

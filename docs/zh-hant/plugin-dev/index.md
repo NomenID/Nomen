@@ -118,4 +118,5 @@ public static function renderStatus(): string
 | 啟用、停用、卸載、升級 | [生命週期](lifecycle.nomen) |
 | 給 `/nomen-api` 加模組 | [站點 API](api.nomen) |
 | 多語言 | [多語言](i18n.nomen) |
+| 行動裝置狀態輪詢 | [行動裝置狀態與手機確認登入](mobile-status.nomen) |
 | 發佈 | [發佈](release.nomen) |

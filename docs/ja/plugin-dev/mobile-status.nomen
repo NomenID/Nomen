@@ -1,0 +1,93 @@
+<h1>モバイルの状態とスマートフォンでの確認</h1>
+
+モバイルクライアントがポーリングする状態（確認待ちのログインリクエストなど）は、ひとつのエンドポイント {code}GET /api/mobile/status{/code} から取得します。プラグインは {code}mobile.status{/code} フックで独自のセクションを追加します。コアは外枠だけを定義し、どのプラグインにも依存しません。
+
+:: エンドポイント
+
+::table
+| エンドポイント | 用途 |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | モバイルの状態を集約する。プラグインがセクションを返す |
+| {code}POST /api/mobile/device-token{/code} | アプリのサーバーが OAuth アクセストークンを長期間有効なデバイストークンに交換する |
+::end
+
+{code}/api/mobile/status{/code} は二種類の認証を受け付けます：
+
+::* {code}Authorization: Bearer <access token>{/code}：{code}mobile.status{/code} スコープ付きの OAuth アクセストークンまたはデバイストークン。
+::* 同一オリジンのブラウザーセッション：確認ページで使用します。Bearer トークンがない場合にのみ確認します。
+
+クエリの {code}access_token{/code} は受け付けません。トークンがない場合は 401 を返します。{code}mobile.status{/code} がないトークンは 403 と {code}missing_scope: ["mobile.status"]{/code} を返し、クライアントはそれを使って再認可できます。レスポンスには {code}Cache-Control: no-store{/code} が付き、トークン / セッションごとにレート制限されます。上限を超えると 429 と {code}poll_after{/code} を返します。
+
+:: レスポンス
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+{code}poll_after{/code} の単位は秒です。最上位の値はアイドル時の推奨値（既定 15）で、処理があるセクションはより小さい値を要求できます（例えば未処理のリクエストがある間は 1–2）。クライアントは存在する値のうち最小のものを使います。報告することがない場合、プラグインはそのセクションを出力しません。{code}mobile.status{/code} を掛けるプラグインがなくても、レスポンスには {code}ok{/code} と空の {code}sections{/code} が含まれます。どれかのコールバックが例外を投げた場合、欠けるのはそのセクションだけです。レスポンス全体が 64 KB を超える場合、末尾からセクションを落として {code}truncated: true{/code} を付けます。
+
+:: スコープ
+
+コアのスコープ表には {code}mobile.status{/code}（中程度のリスク）があります。プラグインは {code}oauth.scopes{/code} で独自のスコープを登録します。機密データを読むセクションは、基本の {code}mobile.status{/code} だけでなく {code}context.scopes{/code} を自分のスコープで確認する必要があります — そうしないと、プラグインを後から入れたときに古いトークンが新しいデータを自動的に見られるようになります。
+
+:: mobile.status フック
+
+通常の {code}Hooks::filter{/code} では、ひとつのコールバックが例外を投げるとチェーン全体が中断されます。状態の集約はコールバックごとに隔離に行う方式で、実装上は {code}Hooks::filterIsolated('mobile.status', [], $context){/code} と等価です：
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+{code}$context{/code} には {code}user_id{/code}、{code}scopes{/code}（トークンに付与されたスコープ。セッション認証時はすべてのスコープ）、{code}via{/code}（{code}token{/code} / {code}session{/code}）、{code}client_id{/code}、{code}user_agent{/code}、{code}ip{/code} が入っています。ルール：
+
+::* 読み取り専用で副作用なし、JSON にシリアライズ可能。セクションのキーはプラグインのスラッグです。
+::* 状態エンドポイントに書き込み処理を入れてはいけません（確認 / 取消は引き続きプラグイン自身の POST を使います）。
+::* 状態レスポンスの結果はリクエストをまたいでキャッシュしません。
+
+:: デバイストークン
+
+モバイルアプリはログイン後に ID を直接呼び出せる OAuth アクセストークンを通常持てません。アプリのサーバーは自分のアクセストークンを使い、指定したスコープを持つ長期間有効なデバイストークンと交換できます：
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+{code}token{/code}（{code}Authorization: Bearer{/code} に同じように入れて使う）、{code}token_type{/code}、{code}expires_in{/code}、{code}scope{/code} を返します。{code}scope{/code} を省略すると親トークンの全スコープを引き継ぎます。リクエストできるスコープは親トークンが既に持っているものだけで、不足していると 403 + {code}missing_scope{/code} を返します。有効期間は {code}config/app.php{/code} の {code}device_token_ttl{/code} で制御します（既定 30 日）。通常のアクセストークンと同じテーブルに保存され、同じように失効させられます。
+
+:: ポーリングの作法
+
+::* フォアグラウンドでのみポーリングします。ページが非表示になったりアプリがバックグラウンドに移ったら止め、戻ったらすぐに一度確認します。
+::* アイドル時は最上位の {code}poll_after{/code}（既定 15 秒）を使います。未処理のリクエストがある間はセクションの値（通常 1–2 秒）を使います。
+::* 429 の場合は {code}poll_after{/code} / {code}Retry-After{/code} に従ってバックオフします。失敗時もバックオフします。
+::* プッシュはありません。ページもアプリも開いていないスマートフォンには届かないので、コンピューターのログインページには QR ログインなどの代替手段を残してください。
+
+:: 参考実装
+
+同梱の {code}device-login{/code} プラグインが完全な例です。コンピューター側の {code}/device-login/start{/code} でアカウントを入力し、2 桁の数字コードを表示します。スマートフォン側の {code}/device-login/confirm{/code} またはアプリが {code}mobile.status{/code} + {code}device-login{/code} スコープのトークンでポーリングし、{code}POST /device-login/approve{/code} / {code}deny{/code} で確認または取消します。

@@ -75,6 +75,7 @@ class OAuthClients
         'gender'    => 'medium',
         'birthdate' => 'medium',
         'bot.keys'  => 'high',
+        'mobile.status' => 'medium',
     ];
 
     public const RISK_LEVELS = ['low', 'medium', 'high'];

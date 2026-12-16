@@ -1,0 +1,93 @@
+<h1>Status seluler dan konfirmasi di ponsel</h1>
+
+Status yang di-polling klien seluler (misalnya permintaan masuk yang menunggu konfirmasi) berasal dari satu endpoint, {code}GET /api/mobile/status{/code}. Plugin menambahkan bagiannya sendiri melalui hook {code}mobile.status{/code}. Inti hanya mendefinisikan kerangkanya dan tidak bergantung pada plugin apa pun.
+
+:: Endpoint
+
+::table
+| Endpoint | Tujuan |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | Menggabungkan status seluler; plugin mengembalikan bagian |
+| {code}POST /api/mobile/device-token{/code} | Server aplikasi menukar token akses OAuth-nya dengan token perangkat berumur panjang |
+::end
+
+{code}/api/mobile/status{/code} menerima dua jenis autentikasi:
+
+::* {code}Authorization: Bearer <access token>{/code}: token akses OAuth atau token perangkat yang membawa scope {code}mobile.status{/code}.
+::* Sesi browser dari origin yang sama: digunakan halaman konfirmasi; hanya diperiksa jika tidak ada token Bearer.
+
+Parameter query {code}access_token{/code} tidak diterima. Token yang hilang mengembalikan 401; token tanpa {code}mobile.status{/code} mengembalikan 403 dengan {code}missing_scope: ["mobile.status"]{/code} agar klien dapat mengotorisasi ulang. Respons membawa {code}Cache-Control: no-store{/code} dan dibatasi lajunya per token/sesi; melewati batas mengembalikan 429 dengan {code}poll_after{/code}.
+
+:: Respons
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+{code}poll_after{/code} dalam detik. Nilai tingkat atas adalah saran saat menganggur (default 15); bagian dapat meminta nilai lebih kecil saat ada pekerjaan (misalnya 1–2 selama ada permintaan yang tertunda), dan klien memakai nilai terkecil yang ada. Plugin tidak menyertakan bagiannya bila tidak ada yang dilaporkan; tanpa listener {code}mobile.status{/code}, respons tetap berisi {code}ok{/code} dan {code}sections{/code} kosong. Jika satu callback melempar pengecualian, hanya bagiannya sendiri yang hilang. Jika seluruh respons melebihi 64 KB, bagian dibuang dari akhir dan {code}truncated: true{/code} ditambahkan.
+
+:: Scope
+
+Tabel scope inti berisi {code}mobile.status{/code} (risiko sedang). Plugin mendaftarkan scope-nya sendiri melalui {code}oauth.scopes{/code}; bagian yang membaca data sensitif harus memeriksa {code}context.scopes{/code} untuk scope-nya sendiri, bukan hanya scope dasar {code}mobile.status{/code} — jika tidak, token yang terbit sebelum plugin dipasang akan otomatis melihat data baru.
+
+:: Hook mobile.status
+
+Pada {code}Hooks::filter{/code} biasa, pengecualian di satu callback akan menghentikan seluruh rantai; agregasi status mengisolasi setiap callback. Ini setara dengan {code}Hooks::filterIsolated('mobile.status', [], $context){/code}:
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+{code}$context{/code} berisi {code}user_id{/code}, {code}scopes{/code} (scope yang diberikan ke token; semua scope untuk autentikasi sesi), {code}via{/code} ({code}token{/code} / {code}session{/code}), {code}client_id{/code}, {code}user_agent{/code}, dan {code}ip{/code}. Aturan:
+
+::* Hanya baca, tanpa efek samping, dapat diserialisasi ke JSON; kunci bagian adalah slug plugin.
+::* Jangan menaruh operasi tulis di endpoint status (setujui/batalkan tetap memakai POST milik plugin).
+::* Hasil respons status tidak pernah di-cache antarpermintaan.
+
+:: Token perangkat
+
+Aplikasi seluler biasanya tidak bisa memanggil situs ID secara langsung setelah login. Server aplikasinya dapat menukar token aksesnya sendiri dengan token perangkat yang lebih berumur panjang dengan scope tertentu:
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+Mengembalikan {code}token{/code} (dipakai dengan cara yang sama di {code}Authorization: Bearer{/code}), {code}token_type{/code}, {code}expires_in{/code}, dan {code}scope{/code}. Jika {code}scope{/code} tidak diisi, semua scope token induk dipakai; scope yang diminta harus sudah dimiliki token induk, dan yang kurang mengembalikan 403 + {code}missing_scope{/code}. Masa berlakunya diatur oleh {code}device_token_ttl{/code} di {code}config/app.php{/code} (default 30 hari); token perangkat disimpan di tabel yang sama dengan token akses biasa dan dapat dicabut dengan cara yang sama.
+
+:: Disiplin polling
+
+::* Polling hanya di latar depan; berhenti saat halaman tersembunyi atau aplikasi masuk latar belakang, dan periksa sekali saat kembali.
+::* Saat menganggur, gunakan {code}poll_after{/code} tingkat atas (default 15 detik). Selama ada permintaan tertunda, gunakan nilai bagian (biasanya 1–2 detik).
+::* Saat 429, mundurlah sesuai {code}poll_after{/code} / {code}Retry-After{/code}; mundurlah juga saat gagal.
+::* Tidak ada push. Ponsel yang tidak membuka halaman atau aplikasinya tidak menerima apa pun; tetap sediakan login QR atau fallback lain di halaman login komputer.
+
+:: Referensi implementasi
+
+Plugin {code}device-login{/code} yang disertakan adalah contoh lengkap: di komputer, {code}/device-login/start{/code} menerima akun dan menampilkan kode dua digit; di ponsel, {code}/device-login/confirm{/code} atau aplikasi melakukan polling dengan token yang membawa scope {code}mobile.status{/code} + {code}device-login{/code} dan menyetujui atau membatalkan melalui {code}POST /device-login/approve{/code} / {code}deny{/code}.

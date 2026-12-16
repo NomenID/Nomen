@@ -123,5 +123,6 @@ public static function renderStatus(): string
 | Ενεργοποίηση, απενεργοποίηση, απεγκατάσταση, αναβάθμιση | {link:lifecycle.nomen|Κύκλος ζωής} |
 | Προσθήκη μονάδων στο {code}/nomen-api{/code} | {link:api.nomen|API ιστότοπου} |
 | Πολυγλωσσική υποστήριξη | {link:i18n.nomen|Πολυγλωσσική υποστήριξη} |
+| Polling κατάστασης κινητού | {link:mobile-status.nomen|Κατάσταση κινητού και επιβεβαίωση από το τηλέφωνο} |
 | Έκδοση | {link:release.nomen|Έκδοση} |
 ::end

@@ -130,5 +130,6 @@ Een nieuwe tekst toevoegen betekent dus twee dingen: schrijf in de code {code}t(
 | Inschakelen, uitschakelen, verwijderen, upgraden | {link:lifecycle.nomen|Levenscyclus} |
 | Modules toevoegen aan {code}/nomen-api{/code} | {link:api.nomen|Site-API} |
 | Meertaligheid | {link:i18n.nomen|Meertaligheid} |
+| Mobiele status pollen | {link:mobile-status.nomen|Mobiele status en bevestiging op de telefoon} |
 | Uitbrengen | {link:release.nomen|Release} |
 ::end

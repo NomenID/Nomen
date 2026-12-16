@@ -123,5 +123,6 @@ Einen neuen Text hinzuzufügen bedeutet also zwei Dinge: Schreibe {code}t('Engli
 | Aktivieren, deaktivieren, deinstallieren, upgraden | {link:lifecycle.nomen|Lebenszyklus} |
 | Module zu {code}/nomen-api{/code} hinzufügen | {link:api.nomen|Site-API} |
 | Mehrsprachigkeit | {link:i18n.nomen|Mehrsprachigkeit} |
+| Mobiler Statusabruf | {link:mobile-status.nomen|Mobiler Status und Bestätigung auf dem Smartphone} |
 | Veröffentlichen | {link:release.nomen|Veröffentlichung} |
 ::end

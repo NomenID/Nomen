@@ -2541,5 +2541,7 @@
     "Trust the provider's email as-is": "Confiar tal cual en el correo del proveedor",
     "You will sign in with:": "Iniciarás sesión con:",
     "not available": "no disponible",
-    "This site requires an email address — add one to your third-party account or sign up with an email address.": "Este sitio exige una dirección de correo — añade una a tu cuenta de terceros o regístrate con un correo."
+    "This site requires an email address — add one to your third-party account or sign up with an email address.": "Este sitio exige una dirección de correo — añade una a tu cuenta de terceros o regístrate con un correo.",
+    "Read summarized status for mobile apps": "Leer el estado resumido de las aplicaciones móviles",
+    "The access token is missing a required permission": "Al token de acceso le falta un permiso requerido"
 }

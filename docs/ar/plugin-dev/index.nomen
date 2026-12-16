@@ -123,5 +123,6 @@ public static function renderStatus(): string
 | التفعيل والتعطيل وإلغاء التثبيت والترقية | {link:lifecycle.nomen|دورة الحياة} |
 | إضافة وحدات إلى {code}/nomen-api{/code} | {link:api.nomen|API الموقع} |
 | تعدد اللغات | {link:i18n.nomen|تعدد اللغات} |
+| استطلاع حالة الجوال | {link:mobile-status.nomen|حالة الجوال وتأكيد تسجيل الدخول من الهاتف} |
 | الإصدار | {link:release.nomen|الإصدار} |
 ::end

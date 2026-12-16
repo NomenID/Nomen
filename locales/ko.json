@@ -2541,5 +2541,7 @@
     "Trust the provider's email as-is": "제공자의 이메일을 그대로 신뢰",
     "You will sign in with:": "다음 방법으로 로그인합니다:",
     "not available": "사용 불가",
-    "This site requires an email address — add one to your third-party account or sign up with an email address.": "이 사이트는 이메일 주소가 필요합니다. 소셜 계정에 이메일 주소를 추가하거나 이메일 주소로 가입하세요."
+    "This site requires an email address — add one to your third-party account or sign up with an email address.": "이 사이트는 이메일 주소가 필요합니다. 소셜 계정에 이메일 주소를 추가하거나 이메일 주소로 가입하세요.",
+    "Read summarized status for mobile apps": "모바일 앱의 요약 상태 읽기",
+    "The access token is missing a required permission": "Access Token에 필요한 권한이 없습니다"
 }

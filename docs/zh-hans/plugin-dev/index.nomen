@@ -131,5 +131,6 @@ public static function renderStatus(): string
 | 启用、停用、卸载、升级 | {link:lifecycle.nomen|生命周期} |
 | 给 {code}/nomen-api{/code} 加模块 | {link:api.nomen|站点 API} |
 | 多语言 | {link:i18n.nomen|多语言} |
+| 移动端状态轮询 | {link:mobile-status.nomen|移动端状态与手机确认登录} |
 | 发版 | {link:release.nomen|发布} |
 ::end

@@ -1,0 +1,93 @@
+<h1>Κατάσταση κινητού και επιβεβαίωση από το τηλέφωνο</h1>
+
+Η κατάσταση που ερωτά ο κινητός πελάτης (για παράδειγμα αιτήματα σύνδεσης που περιμένουν επιβεβαίωση) προέρχεται από ένα endpoint, το {code}GET /api/mobile/status{/code}. Τα plugin προσθέτουν τα δικά τους τμήματα μέσω του hook {code}mobile.status{/code}. Ο πυρήνας ορίζει μόνο τον φάκελο και δεν εξαρτάται από κανένα plugin.
+
+:: Endpoints
+
+::table
+| Endpoint | Σκοπός |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | Συγκεντρώνει την κατάσταση κινητού· τα plugin επιστρέφουν τμήματα |
+| {code}POST /api/mobile/device-token{/code} | Ο διακομιστής μιας εφαρμογής ανταλλάσσει το OAuth access token του με μακρόβιο token συσκευής |
+::end
+
+Το {code}/api/mobile/status{/code} δέχεται δύο είδη πιστοποίησης:
+
+::* {code}Authorization: Bearer <access token>{/code}: OAuth access token ή token συσκευής με scope {code}mobile.status{/code}.
+::* Συνεδρία προγράμματος περιήγησης ίδιας προέλευσης: χρησιμοποιείται από σελίδα επιβεβαίωσης· ελέγχεται μόνο όταν δεν υπάρχει token Bearer.
+
+Η παράμετρος query {code}access_token{/code} δεν γίνεται δεκτή. Αν λείπει token επιστρέφεται 401· token χωρίς {code}mobile.status{/code} επιστρέφει 403 με {code}missing_scope: ["mobile.status"]{/code} ώστε ο πελάτης να μπορεί να εξουσιοδοτηθεί ξανά. Οι απαντήσεις φέρουν {code}Cache-Control: no-store{/code} και έχουν όριο ρυθμού ανά token/συνεδρία· πάνω από το όριο επιστρέφεται 429 με {code}poll_after{/code}.
+
+:: Απάντηση
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+Το {code}poll_after{/code} είναι σε δευτερόλεπτα. Η τιμή στο επάνω επίπεδο είναι η πρόταση αδράνειας (προεπιλογή 15)· ένα τμήμα μπορεί να ζητήσει μικρότερη τιμή όταν έχει δουλειά (για παράδειγμα 1–2 όσο υπάρχουν εκκρεμή αιτήματα), και οι πελάτες χρησιμοποιούν τη μικρότερη τιμή που υπάρχει. Τα plugin παραλείπουν το τμήμα τους όταν δεν έχουν κάτι να αναφέρουν· χωρίς ακροατές {code}mobile.status{/code} η απάντηση έχει ακόμα {code}ok{/code} και κενό {code}sections{/code}. Αν ένα callback πετάξει εξαίρεση, λείπει μόνο το δικό του τμήμα. Αν η συνολική απάντηση ξεπεράσει τα 64 KB, τμήματα απορρίπτονται από το τέλος και προστίθεται {code}truncated: true{/code}.
+
+:: Scope
+
+Ο πίνακας scope του πυρήνα περιέχει το {code}mobile.status{/code} (μέτριος κίνδυνος). Τα plugin καταχωρίζουν τα δικά τους scope μέσω {code}oauth.scopes{/code}· ένα τμήμα που διαβάζει ευαίσθητα δεδομένα πρέπει να ελέγχει το {code}context.scopes{/code} για το δικό του scope, όχι μόνο το βασικό scope {code}mobile.status{/code} — αλλιώς ένα token που εκδόθηκε πριν την εγκατάσταση του plugin θα έβλεπε αυτόματα τα νέα δεδομένα.
+
+:: Το hook mobile.status
+
+Στο κανονικό {code}Hooks::filter{/code}, μια εξαίρεση σε ένα callback θα σταματούσε ολόκληρη την αλυσίδα· η συγκέντρωση κατάστασης απομονώνει κάθε callback. Ισοδυναμεί με {code}Hooks::filterIsolated('mobile.status', [], $context){/code}:
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+Το {code}$context{/code} περιέχει {code}user_id{/code}, {code}scopes{/code} (τα scope που δόθηκαν στο token· όλα τα scope για πιστοποίηση συνεδρίας), {code}via{/code} ({code}token{/code} / {code}session{/code}), {code}client_id{/code}, {code}user_agent{/code} και {code}ip{/code}. Κανόνες:
+
+::* Μόνο ανάγνωση, χωρίς παρενέργειες, σειριοποιήσιμο σε JSON· το κλειδί του τμήματος είναι το slug του plugin.
+::* Μη βάζετε εγγραφές στο endpoint κατάστασης (η έγκριση/ακύρωση χρησιμοποιεί ακόμα τα δικά του POST του plugin).
+::* Η απάντηση κατάστασης δεν αποθηκεύεται ποτέ σε cache μεταξύ αιτημάτων.
+
+:: Tokens συσκευής
+
+Μια κινητή εφαρμογή συνήθως δεν μπορεί να καλέσει απευθείας τον ιστότοπο ID μετά τη σύνδεση. Ο διακομιστής της μπορεί να ανταλλάξει το δικό του access token με μακροβιότερο token συσκευής που φέρει συγκεκριμένα scope:
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+Επιστρέφει {code}token{/code} (χρησιμοποιείται με τον ίδιο τρόπο στο {code}Authorization: Bearer{/code}), {code}token_type{/code}, {code}expires_in{/code} και {code}scope{/code}. Αν λείπει το {code}scope{/code}, χρησιμοποιούνται όλα τα scope του γονικού token· τα ζητούμενα scope πρέπει να ανήκουν ήδη στο γονικό token, και όσα λείπουν επιστρέφουν 403 + {code}missing_scope{/code}. Η διάρκεια ελέγχεται από το {code}device_token_ttl{/code} στο {code}config/app.php{/code} (30 ημέρες από προεπιλογή)· τα tokens συσκευής ζουν στον ίδιο πίνακα με τα κανονικά access tokens και ανακαλούνται με τον ίδιο τρόπο.
+
+:: Πειθαρχία polling
+
+::* Κάντε polling μόνο στο προσκήνιο· σταματήστε όταν η σελίδα κρυφτεί ή η εφαρμογή πάει στο παρασκήνιο, και ελέγξτε μία φορά στην επιστροφή.
+::* Σε αδράνεια χρησιμοποιήστε το {code}poll_after{/code} του επάνω επιπέδου (15 δευτερόλεπτα από προεπιλογή). Όσο υπάρχουν εκκρεμή αιτήματα, χρησιμοποιήστε την τιμή του τμήματος (συνήθως 1–2 δευτερόλεπτα).
+::* Σε 429 υποχωρήστε σύμφωνα με το {code}poll_after{/code} / {code}Retry-After{/code}· υποχωρήστε και σε αποτυχίες.
+::* Δεν υπάρχει push. Ένα τηλέφωνο που δεν έχει ανοιχτή ούτε τη σελίδα ούτε την εφαρμογή δεν λαμβάνει τίποτα· κρατήστε τη σύνδεση μέσω QR ή άλλη εναλλακτική στη σελίδα σύνδεσης του υπολογιστή.
+
+:: Υλοποίηση αναφοράς
+
+Το συμπεριλαμβανόμενο plugin {code}device-login{/code} είναι πλήρες παράδειγμα: στον υπολογιστή, το {code}/device-login/start{/code} δέχεται τον λογαριασμό και δείχνει διψήφιο κωδικό· στο τηλέφωνο, το {code}/device-login/confirm{/code} ή μια εφαρμογή κάνει polling με token που φέρει τα scope {code}mobile.status{/code} + {code}device-login{/code} και εγκρίνει ή ακυρώνει μέσω {code}POST /device-login/approve{/code} / {code}deny{/code}.

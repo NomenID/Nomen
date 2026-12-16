@@ -2541,5 +2541,7 @@
     "Trust the provider's email as-is": "Довіряти e-mail провайдера як є",
     "You will sign in with:": "Ви входитимете через:",
     "not available": "недоступно",
-    "This site requires an email address — add one to your third-party account or sign up with an email address.": "Цей сайт вимагає адресу e-mail — додайте її до стороннього акаунта або зареєструйтеся з адресою e-mail."
+    "This site requires an email address — add one to your third-party account or sign up with an email address.": "Цей сайт вимагає адресу e-mail — додайте її до стороннього акаунта або зареєструйтеся з адресою e-mail.",
+    "Read summarized status for mobile apps": "Читання зведеного статусу для мобільних застосунків",
+    "The access token is missing a required permission": "У Access Token відсутній необхідний дозвіл"
 }

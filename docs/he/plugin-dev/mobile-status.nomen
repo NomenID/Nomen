@@ -1,0 +1,93 @@
+<h1>סטטוס נייד ואישור מהטלפון</h1>
+
+הסטטוס שהלקוחות הניידים סוקרים (למשל בקשות התחברות שממתינות לאישור) מגיע מנקודת קצה אחת, {code}GET /api/mobile/status{/code}. תוספים מוסיפים סעיפים משלהם דרך הוק {code}mobile.status{/code}. הליבה מגדירה רק את המעטפת ואינה תלויה בתוסף כלשהו.
+
+:: נקודות קצה
+
+::table
+| נקודת קצה | מטרה |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | לאסוף את הסטטוס הנייד; התוספים מחזירים סעיפים |
+| {code}POST /api/mobile/device-token{/code} | שרת של אפליקציה מחליף את ה-OAuth access token שלו ב-token מכשיר ארוך טווח |
+::end
+
+{code}/api/mobile/status{/code} מקבל שני סוגי אימות:
+
+::* {code}Authorization: Bearer <access token>{/code}: OAuth access token או token מכשיר שנושא את ה-scope {code}mobile.status{/code}.
+::* הפעלת דפדפן מאותו origin: משמשת עמוד אישור; נבדקת רק כשאין token Bearer.
+
+הפרמטר {code}access_token{/code} ב-query אינו מתקבל. token חסר מחזיר 401; token בלי {code}mobile.status{/code} מחזיר 403 עם {code}missing_scope: ["mobile.status"]{/code} כדי שהלקוח יוכל להרשות מחדש. התשובות נושאות {code}Cache-Control: no-store{/code} ומוגבלות בקצב לפי token/הפעלה; מעבר למגבלה מחזיר 429 עם {code}poll_after{/code}.
+
+:: תשובה
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+{code}poll_after{/code} בשניות. הערך ברמה העליונה הוא ההצעה בזמן סרק (ברירת מחדל 15); סעיף יכול לבקש ערך קטן יותר כשיש לו עבודה (למשל 1–2 בזמן שיש בקשות ממתינות), והלקוחות משתמשים בערך הקטן ביותר שקיים. תוספים משמיטים את הסעיף שלהם כשאין מה לדווח; בלי מאזינים ל-{code}mobile.status{/code} התשובה עדיין כוללת {code}ok{/code} ו-{code}sections{/code} ריק. אם callback אחד זורק חריגה, חסר רק הסעיף שלו. אם כל התשובה עולה על 64 KB, סעיפים מושלחים מהסוף ונוסף {code}truncated: true{/code}.
+
+:: Scopes
+
+טבלת ה-scope של הליבה מכילה את {code}mobile.status{/code} (סיכון בינוני). תוספים רושמים scopes משלהם דרך {code}oauth.scopes{/code}; סעיף שקורא נתונים רגישים חייב לבדוק ב-{code}context.scopes{/code} את ה-scope שלו עצמו, לא רק את ה-scope הבסיסי {code}mobile.status{/code} — אחרת token שהונפק לפני התקנת התוסף יראה אוטומטית את הנתונים החדשים.
+
+:: הוק mobile.status
+
+ב-{code}Hooks::filter{/code} הרגיל, חריגה ב-callback אחד הייתה מפסיקה את כל השרשרת; איסוף הסטטוס מבודד כל callback. זה שקול ל-{code}Hooks::filterIsolated('mobile.status', [], $context){/code}:
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+{code}$context{/code} מכיל {code}user_id{/code}, {code}scopes{/code} (ה-scopes שהוענקו ל-token; באימות הפעלה — כל ה-scopes), {code}via{/code} ({code}token{/code} / {code}session{/code}), {code}client_id{/code}, {code}user_agent{/code} ו-{code}ip{/code}. כללים:
+
+::* קריאה בלבד, בלי תופעות לוואי, ניתן לסריאליזציה ל-JSON; המפתח של הסעיף הוא ה-slug של התוסף.
+::* אין לשים כתיבות בנקודת הקצה של הסטטוס (אישור/ביטול עדיין משתמשים ב-POST של התוסף עצמו).
+::* תוצאת נקודת הקצה של הסטטוס אף פעם לא נשמרת ב-cache בין בקשות.
+
+:: Tokens מכשיר
+
+אפליקציה ניידת בדרך כלל לא יכולה לקרוא לאתר ה-ID ישירות אחרי התחברות. השרת שלה יכול להחליף את ה-access token שלו ב-token מכשיר ארוך טווח שנושא scopes מסוימים:
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+מחזיר {code}token{/code} (משתמשים בו באותו אופן ב-{code}Authorization: Bearer{/code}), {code}token_type{/code}, {code}expires_in{/code} ו-{code}scope{/code}. אם {code}scope{/code} מושמט, משתמשים בכל ה-scopes של ה-token האב; ה-scopes המבוקשים חייבים כבר להשתייך ל-token האב, ומי שחסרים מחזירים 403 + {code}missing_scope{/code}. תוקף נשלט על ידי {code}device_token_ttl{/code} ב-{code}config/app.php{/code} (ברירת מחדל 30 יום); tokens מכשיר יושבים באותה טבלה כמו access tokens רגילים וניתנים לביטול באותה דרך.
+
+:: משמעת polling
+
+::* בצעו polling רק בחזית; עצרו כשהדף מוסתר או כשהאפליקציה עוברת לרקע, ובדקו פעם אחת בחזרה.
+::* בסרק השתמשו ב-{code}poll_after{/code} ברמה העליונה (15 שניות כברירת מחדל). בזמן שיש בקשות ממתינות, השתמשו בערך של הסעיף (בדרך כלל 1–2 שניות).
+::* ב-429 נסוגו לפי {code}poll_after{/code} / {code}Retry-After{/code}; נסוגו גם בכשלים.
+::* אין push. טלפון שלא פתוח בו הדף או האפליקציה לא יקבל כלום; השאירו התחברות ב-QR או חלופה אחרת בעמוד ההתחברות של המחשב.
+
+:: מימוש לדוגמה
+
+התוסף {code}device-login{/code} המצורף הוא דוגמה שלמה: במחשב, {code}/device-login/start{/code} מקבל את החשבון ומציג קוד בן שתי ספרות; בטלפון, {code}/device-login/confirm{/code} או אפליקציה מבצעים polling עם token שנושא את ה-scopes {code}mobile.status{/code} + {code}device-login{/code} ומאשרים או מבטלים דרך {code}POST /device-login/approve{/code} / {code}deny{/code}.

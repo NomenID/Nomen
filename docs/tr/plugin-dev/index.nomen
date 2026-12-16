@@ -131,5 +131,6 @@ Yani yeni bir metin eklemek iki iş demektir: kodda {code}t('English sentence.')
 | Etkinleştirme, devre dışı bırakma, kaldırma, yükseltme | {link:lifecycle.nomen|Yaşam döngüsü} |
 | {code}/nomen-api{/code} için modül eklemek | {link:api.nomen|Site API'si} |
 | Çok dillilik | {link:i18n.nomen|Çok dillilik} |
+| Mobil durum yoklaması | {link:mobile-status.nomen|Mobil durum ve telefonda onay} |
 | Sürüm yayınlama | {link:release.nomen|Sürüm} |
 ::end

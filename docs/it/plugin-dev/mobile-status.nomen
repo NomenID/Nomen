@@ -1,0 +1,93 @@
+<h1>Stato mobile e conferma sul telefono</h1>
+
+Lo stato che i client mobili interrogano (per esempio le richieste di accesso in attesa di conferma) arriva da un unico endpoint, {code}GET /api/mobile/status{/code}. I plugin aggiungono le proprie sezioni tramite l'hook {code}mobile.status{/code}. Il core definisce solo l'involucro e non dipende da alcun plugin.
+
+:: Endpoint
+
+::table
+| Endpoint | Scopo |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | Aggrega lo stato mobile; i plugin restituiscono le sezioni |
+| {code}POST /api/mobile/device-token{/code} | Il server di un'app scambia il proprio token di accesso OAuth con un token dispositivo di lunga durata |
+::end
+
+{code}/api/mobile/status{/code} accetta due tipi di autenticazione:
+
+::* {code}Authorization: Bearer <access token>{/code}: un token di accesso OAuth o un token dispositivo che porta lo scope {code}mobile.status{/code}.
+::* Sessione del browser sulla stessa origine: usata da una pagina di conferma; controllata solo quando non è presente un token Bearer.
+
+Il parametro di query {code}access_token{/code} non è accettato. Un token mancante restituisce 401; un token senza {code}mobile.status{/code} restituisce 403 con {code}missing_scope: ["mobile.status"]{/code} così il client può riautorizzare. Le risposte portano {code}Cache-Control: no-store{/code} e hanno un limite di frequenza per token/sessione; oltre il limite restituiscono 429 con {code}poll_after{/code}.
+
+:: Risposta
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+{code}poll_after{/code} è in secondi. Il valore di primo livello è il suggerimento a riposo (15 di default); una sezione può chiedere un valore più piccolo quando ha lavoro (per esempio 1–2 mentre ci sono richieste in attesa), e i client usano il valore più piccolo presente. I plugin omettono la propria sezione quando non c'è nulla da segnalare; senza listener {code}mobile.status{/code} la risposta ha comunque {code}ok{/code} e {code}sections{/code} vuoto. Se un callback lancia un'eccezione, manca solo la sua sezione. Se l'intera risposta supera 64 KB, le sezioni vengono scartate dalla fine e viene aggiunto {code}truncated: true{/code}.
+
+:: Scope
+
+La tabella degli scope del core contiene {code}mobile.status{/code} (rischio medio). I plugin registrano i propri scope tramite {code}oauth.scopes{/code}; una sezione che legge dati sensibili deve controllare {code}context.scopes{/code} per il proprio scope, non solo lo scope di base {code}mobile.status{/code} — altrimenti un token rilasciato prima dell'installazione del plugin vedrebbe automaticamente i nuovi dati.
+
+:: L'hook mobile.status
+
+Con il normale {code}Hooks::filter{/code}, un'eccezione in un callback interromperebbe l'intera catena; l'aggregazione dello stato isola ogni callback. Equivale a {code}Hooks::filterIsolated('mobile.status', [], $context){/code}:
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+{code}$context{/code} contiene {code}user_id{/code}, {code}scopes{/code} (gli scope concessi al token; tutti gli scope con l'autenticazione di sessione), {code}via{/code} ({code}token{/code} / {code}session{/code}), {code}client_id{/code}, {code}user_agent{/code} e {code}ip{/code}. Regole:
+
+::* Sola lettura, senza effetti collaterali, serializzabile in JSON; la chiave della sezione è lo slug del plugin.
+::* Non mettere scritture nell'endpoint di stato (approva/annulla usano ancora gli endpoint POST del plugin).
+::* La risposta di stato non viene mai messa in cache tra diverse richieste.
+
+:: Token dispositivo
+
+Un'app mobile di solito non può chiamare direttamente il sito ID dopo l'accesso. Il suo server può scambiare il proprio token di accesso con un token dispositivo a durata maggiore che porta scope specifici:
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+Restituisce {code}token{/code} (usato allo stesso modo in {code}Authorization: Bearer{/code}), {code}token_type{/code}, {code}expires_in{/code} e {code}scope{/code}. Se {code}scope{/code} viene omesso, vengono usati tutti gli scope del token principale; gli scope richiesti devono già appartenere al token principale, e quelli mancanti restituiscono 403 + {code}missing_scope{/code}. La durata è controllata da {code}device_token_ttl{/code} in {code}config/app.php{/code} (30 giorni di default); i token dispositivo vivono nella stessa tabella dei token di accesso normali e possono essere revocati allo stesso modo.
+
+:: Disciplina del polling
+
+::* Esegui il polling solo in primo piano; fermati quando la pagina è nascosta o l'app va in background, e controlla una volta al ritorno.
+::* A riposo usa {code}poll_after{/code} di primo livello (15 secondi di default). Mentre ci sono richieste in attesa, usa il valore della sezione (di solito 1–2 secondi).
+::* Su 429 fai backoff in base a {code}poll_after{/code} / {code}Retry-After{/code}; fai backoff anche sugli errori.
+::* Non c'è push. Un telefono senza né la pagina né l'app aperta non riceve nulla; tieni l'accesso tramite QR o un altro fallback nella pagina di accesso del computer.
+
+:: Implementazione di riferimento
+
+Il plugin {code}device-login{/code} incluso è un esempio completo: sul computer, {code}/device-login/start{/code} prende l'account e mostra un codice a due cifre; sul telefono, {code}/device-login/confirm{/code} o un'app esegue il polling con un token che porta gli scope {code}mobile.status{/code} + {code}device-login{/code} e approva o annulla tramite {code}POST /device-login/approve{/code} / {code}deny{/code}.

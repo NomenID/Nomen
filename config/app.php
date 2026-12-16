@@ -74,6 +74,8 @@ return [
     'auth_code_ttl'      => 600,    // authorization code lifetime: 10 minutes
     'access_token_ttl'   => 3600,   // access token lifetime: 1 hour
     'refresh_token_ttl'  => 15552000, // refresh token lifetime: 180 days
+    // 移动应用经 /api/mobile/device-token 换来的长期访问令牌（设备令牌）有效期：30 天
+    'device_token_ttl'   => 2592000,
     'token_hash_algorithm' => 'sha512', // token hash algorithm (keeps old SHA-256 rows verifiable)
 
     // Optional features: all off by default, so sites only opt in to what they need.
@@ -129,6 +131,7 @@ return [
         'gender'    => 'Gender',
         'birthdate' => 'Date of birth',
         'bot.keys'  => 'Create and manage bot keys for you',
+        'mobile.status' => 'Read summarized status for mobile apps',
     ],
 
     // 授权页的风险档位（low / medium / high）。没写的走核心默认（见 OAuthClients）：
@@ -138,6 +141,7 @@ return [
         'gender'    => 'medium',
         'birthdate' => 'medium',
         'bot.keys'  => 'high',
+        'mobile.status' => 'medium',
     ],
 
     'webauthn_origin' => $brand['base_url'],

@@ -130,5 +130,6 @@ public static function renderStatus(): string
 | 有効化、無効化、アンインストール、アップグレード | {link:lifecycle.nomen|ライフサイクル} |
 | {code}/nomen-api{/code} にモジュールを追加する | {link:api.nomen|サイト API} |
 | 多言語 | {link:i18n.nomen|多言語} |
+| モバイル状態のポーリング | {link:mobile-status.nomen|モバイルの状態とスマートフォンでの確認} |
 | リリース | {link:release.nomen|リリース} |
 ::end

@@ -72,6 +72,7 @@
 | {link:plugin-dev/migrations.nomen|迁移与命令} | 插件建表、迁移文件命名、CLI 命令 |
 | {link:plugin-dev/api.nomen|站点 API} | 给 {code}/nomen-api{/code} 加 {code}action{/code} / {code}list{/code} / {code}prop{/code} / {code}meta{/code} 模块 |
 | {link:plugin-dev/i18n.nomen|多语言} | 英文母键、{code}i18n/{/code} 词典、{code}extract.php --check{/code} 的口径 |
+| {link:plugin-dev/mobile-status.nomen|移动端状态与手机确认登录} | 移动端状态聚合端点、{code}mobile.status{/code} 钩子、设备令牌与确认登录 |
 | {link:plugin-dev/release.nomen|发布插件} | 版本号、README 要求、随包分发 |
 | {link:skin-dev/index.nomen|写一个皮肤} | 从骨架起步：三个布局、第一次改动、验证清单 |
 | {link:skin-dev/layouts.nomen|布局} | {code}default{/code} / {code}app{/code} / {code}admin-app{/code} 的职责与必备调用 |

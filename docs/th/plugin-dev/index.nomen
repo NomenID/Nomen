@@ -131,5 +131,6 @@ public static function renderStatus(): string
 | เปิดใช้งาน, ปิดใช้งาน, ถอนการติดตั้ง, อัปเกรด | {link:lifecycle.nomen|วงจรชีวิต} |
 | เพิ่มโมดูลให้ {code}/nomen-api{/code} | {link:api.nomen|API ของไซต์} |
 | หลายภาษา | {link:i18n.nomen|หลายภาษา} |
+| การตรวจสอบสถานะบนมือถือเป็นระยะ | {link:mobile-status.nomen|สถานะบนมือถือและการยืนยันบนโทรศัพท์} |
 | การปล่อยเวอร์ชัน | {link:release.nomen|การปล่อยเวอร์ชัน} |
 ::end

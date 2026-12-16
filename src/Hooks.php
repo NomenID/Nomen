@@ -187,6 +187,36 @@ class Hooks
     }
 
     /**
+     * 取值钩子，但每个回调单独隔离：某个回调抛异常只记日志并跳过，后面的照跑。
+     * 移动端状态聚合这种「一个插件坏了不能拖垮整个接口」的地方用。
+     *
+     * @return mixed
+     */
+    public static function filterIsolated(string $event, mixed $value, mixed ...$context): mixed
+    {
+        self::checkType($event, 'filter');
+        self::begin($event, array_merge([$value], $context));
+
+        try {
+            foreach (self::sorted($event) as $handler) {
+                try {
+                    $result = ($handler['cb'])($value, ...$context);
+                } catch (\Throwable $e) {
+                    error_log('[Hooks] 钩子 ' . $event . ' 的回调抛异常：' . $e->getMessage());
+                    continue;
+                }
+                if ($result !== null) {
+                    $value = $result;
+                }
+            }
+
+            return $value;
+        } finally {
+            self::end();
+        }
+    }
+
+    /**
      * 登记钩子的说明（类型、参数、谁提供的）。核心和插件都能调用；
      * 插件必须把钩子名放在自己的 slug 前缀下，避免和核心 / 别的插件撞名。
      *

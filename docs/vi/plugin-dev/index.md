@@ -118,4 +118,5 @@ Vì vậy, thêm một câu nội dung mới phải làm hai việc: viết `t('
 | Kích hoạt, tắt, gỡ cài đặt, nâng cấp | [Vòng đời](lifecycle.nomen) |
 | Thêm module cho `/nomen-api` | [API của site](api.nomen) |
 | Đa ngôn ngữ | [Đa ngôn ngữ](i18n.nomen) |
+| Polling trạng thái di động | [Trạng thái di động và xác nhận trên điện thoại](mobile-status.nomen) |
 | Phát hành | [Phát hành](release.nomen) |

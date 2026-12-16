@@ -39,6 +39,7 @@
 | `gate.groups` | filter | groups, userId | `Gate::userGroups()` 读完数据库组之后、判定权限之前；`groups` 是组名列表（匿名只有 `*`），插件可以按外部来源加减组（企业 SSO 映射、IP 段身份等），返回数组替换；非法组名会被忽略 |
 | `http.headers` | filter | headers, kind | 响应输出前；`kind` 是 `view` / `json` / `redirect`。返回 `名称 => 值` 数组，值再给数组就发多条同名头。只加头，不改状态码 |
 | `login.methods` | filter | methods | 登录页组装登录方式时；插件返回条目注册自己的登录方式（id / label 成品文案 / url 入口 / logo 可选 / by 插件显示名），登录页渲染成独立选项，可被设为默认方式 |
+| `mobile.status` | filter | sections, context（user_id / scopes / via / client_id / user_agent / ip） | `GET /api/mobile/status` 汇总移动端状态时；插件返回以自己 slug 为 key 的 section（可带 poll_after）。每个回调单独 try/catch，某个插件报错只少它自己的 section；没有插件挂这个钩子也返回 ok + 空 sections |
 | `nomencode.cache.key` | filter | key, text, context | NomenCode 解析前；返回自定义缓存键，默认按指令表和正文哈希生成 |
 | `nomencode.cache.ttl` | filter | ttl, context | NomenCode 解析前；返回缓存秒数，0 表示这次不缓存。`context` 是调用方传进来的上下文 |
 | `nomencode.directives` | filter | directives | NomenCode 指令表组装时；返回 `name => ['bare' => bool, 'strip' => bool]` 或 name 列表，登记过的指令才会被解析 |
@@ -337,6 +338,15 @@
 - 时机：登录页组装登录方式时；插件返回条目注册自己的登录方式（id / label 成品文案 / url 入口 / logo 可选 / by 插件显示名），登录页渲染成独立选项，可被设为默认方式
 - 触发点：
   - `src/LoginMethods.php`（filter）
+
+### mobile.status
+
+- 类型：filter
+- 参数：sections, context（user_id / scopes / via / client_id / user_agent / ip）
+- 时机：`GET /api/mobile/status` 汇总移动端状态时；插件返回以自己 slug 为 key 的 section（可带 poll_after）。每个回调单独 try/catch，某个插件报错只少它自己的 section；没有插件挂这个钩子也返回 ok + 空 sections
+- 注意：只读、无副作用、JSON 可序列化。敏感 section 要用插件自己的 scope 判断 context.scopes（不能只靠基础 mobile.status）；总响应超过 64 KB 时从后往前丢 section 并带 truncated: true
+- 触发点：
+  - `src/MobileStatus.php`（filter）
 
 ### nomencode.cache.key
 

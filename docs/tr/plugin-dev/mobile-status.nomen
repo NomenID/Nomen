@@ -1,0 +1,93 @@
+<h1>Mobil durum ve telefonda onay</h1>
+
+Mobil istemcilerin yokladığı durum (örneğin onay bekleyen giriş istekleri) tek bir uç noktadan gelir: {code}GET /api/mobile/status{/code}. Eklentiler kendi bölümlerini {code}mobile.status{/code} hook'u üzerinden ekler. Çekirdek yalnızca zarfı tanımlar ve hiçbir eklentiye bağımlı değildir.
+
+:: Uç noktalar
+
+::table
+| Uç nokta | Amaç |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | Mobil durumu toplar; eklentiler bölüm döndürür |
+| {code}POST /api/mobile/device-token{/code} | Uygulama sunucusu OAuth erişim token'ını uzun ömürlü cihaz token'ı ile değiştirir |
+::end
+
+{code}/api/mobile/status{/code} iki tür kimlik doğrulamayı kabul eder:
+
+::* {code}Authorization: Bearer <access token>{/code}: {code}mobile.status{/code} kapsamına sahip OAuth erişim token'ı veya cihaz token'ı.
+::* Aynı kökenden tarayıcı oturumu: onay sayfası tarafından kullanılır; yalnızca Bearer token'ı yoksa denetlenir.
+
+Sorgudaki {code}access_token{/code} kabul edilmez. Token yoksa 401 döner; {code}mobile.status{/code} olmayan token 403 ve {code}missing_scope: ["mobile.status"]{/code} döndürür, böylece istemci yeniden yetkilendirebilir. Yanıtlar {code}Cache-Control: no-store{/code} taşır ve token/oturum başına hız sınırına tabidir; sınır aşılırsa 429 ve {code}poll_after{/code} döner.
+
+:: Yanıt
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+{code}poll_after{/code} saniye cinsindendir. Üst düzey değer boşta önerilen değerdir (varsayılan 15); bir bölüm işi varken daha küçük bir değer isteyebilir (örneğin bekleyen istekler varken 1–2) ve istemciler mevcut değerlerin en küçüğünü kullanır. Eklentiler bildirecek bir şey yoksa bölümlerini çıkarır; {code}mobile.status{/code} dinleyicisi olmasa bile yanıtta {code}ok{/code} ve boş {code}sections{/code} bulunur. Bir callback istisna atarsa yalnızca kendi bölümü eksik olur. Tüm yanıt 64 KB'ı aşarsa bölümler sondan itibaren atılır ve {code}truncated: true{/code} eklenir.
+
+:: Kapsamlar
+
+Çekirdek kapsam tablosunda {code}mobile.status{/code} (orta risk) bulunur. Eklentiler kendi kapsamlarını {code}oauth.scopes{/code} ile kaydeder; hassas veri okuyan bir bölüm {code}context.scopes{/code} içinde kendi kapsamını denetlemelidir, yalnızca temel {code}mobile.status{/code} kapsamını değil — aksi hâlde eklenti kurulmadan önce düzenlenmiş bir token yeni verileri otomatik görür.
+
+:: mobile.status hook'u
+
+Normal {code}Hooks::filter{/code} içinde bir callback'in istisna atması tüm zinciri durdurur; durum toplama her callback'i yalıtır. Bu, {code}Hooks::filterIsolated('mobile.status', [], $context){/code} ile eşdeğerdir:
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+{code}$context{/code} içinde {code}user_id{/code}, {code}scopes{/code} (token'a verilen kapsamlar; oturum kimlik doğrulamasında tüm kapsamlar), {code}via{/code} ({code}token{/code} / {code}session{/code}), {code}client_id{/code}, {code}user_agent{/code} ve {code}ip{/code} bulunur. Kurallar:
+
+::* Salt okunur, yan etkisiz, JSON ile serileştirilebilir; bölüm anahtarı eklentinin slug'ıdır.
+::* Durum uç noktasına yazma işlemleri koymayın (onaylama/iptal hâlâ eklentinin kendi POST'larını kullanır).
+::* Durum yanıtı istekler arasında hiçbir zaman önbelleğe alınmaz.
+
+:: Cihaz token'ları
+
+Bir mobil uygulama girişten sonra genellikle ID sitesini doğrudan çağıramaz. Uygulama sunucusu kendi erişim token'ını belirli kapsamlara sahip daha uzun ömürlü bir cihaz token'ıyla değiştirebilir:
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+{code}token{/code} ({code}Authorization: Bearer{/code} içinde aynı şekilde kullanılır), {code}token_type{/code}, {code}expires_in{/code} ve {code}scope{/code} döndürür. {code}scope{/code} atlanırsa üst token'ın tüm kapsamları kullanılır; istenen kapsamlar üst token'a zaten ait olmalıdır, eksik olanlar 403 + {code}missing_scope{/code} döndürür. Süre {code}config/app.php{/code} içindeki {code}device_token_ttl{/code} ile denetlenir (varsayılan 30 gün); cihaz token'ları normal erişim token'larıyla aynı tabloda yaşar ve aynı şekilde iptal edilebilir.
+
+:: Yoklama disiplini
+
+::* Yalnızca ön planda yoklayın; sayfa gizlendiğinde veya uygulama arka plana geçtiğinde durun, dönüşte bir kez denetleyin.
+::* Boşta üst düzey {code}poll_after{/code} değerini kullanın (varsayılan 15 saniye). Bekleyen istekler varken bölümün değerini kullanın (genellikle 1–2 saniye).
+::* 429'da {code}poll_after{/code} / {code}Retry-After{/code} değerine göre geri çekilin; hatalarda da geri çekilin.
+::* Push yoktur. Sayfası da uygulaması da açık olmayan bir telefon hiçbir şey alamaz; bilgisayarın giriş sayfasında QR girişi veya başka bir yedek yöntem bırakın.
+
+:: Referans uygulama
+
+Paketle gelen {code}device-login{/code} eklentisi eksiksiz bir örnektir: bilgisayarda {code}/device-login/start{/code} hesabı alır ve iki haneli bir kod gösterir; telefonda {code}/device-login/confirm{/code} veya bir uygulama {code}mobile.status{/code} + {code}device-login{/code} kapsamlarını taşıyan bir token ile yoklar ve {code}POST /device-login/approve{/code} / {code}deny{/code} üzerinden onaylar veya iptal eder.

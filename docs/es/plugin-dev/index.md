@@ -118,4 +118,5 @@ Así que añadir un texto nuevo implica dos cosas: escribe `t('English sentence.
 | Habilitar, deshabilitar, desinstalar, actualizar | [Ciclo de vida](lifecycle.nomen) |
 | Añadir módulos a `/nomen-api` | [API del sitio](api.nomen) |
 | Soporte multilingüe | [Soporte multilingüe](i18n.nomen) |
+| Sondeo del estado móvil | [Estado móvil y confirmación en el teléfono](mobile-status.nomen) |
 | Publicar | [Lanzamiento](release.nomen) |

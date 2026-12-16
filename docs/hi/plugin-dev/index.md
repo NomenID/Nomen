@@ -118,4 +118,5 @@ public static function renderStatus(): string
 | सक्षम, अक्षम, अनइंस्टॉल, अपग्रेड | [लाइफ़साइकिल](lifecycle.nomen) |
 | `/nomen-api` में मॉड्यूल जोड़ना | [साइट API](api.nomen) |
 | बहुभाषा | [बहुभाषा](i18n.nomen) |
+| मोबाइल स्थिति पोलिंग | [मोबाइल स्थिति और फ़ोन पर पुष्टि](mobile-status.nomen) |
 | रिलीज़ | [रिलीज़](release.nomen) |

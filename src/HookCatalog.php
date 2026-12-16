@@ -404,6 +404,11 @@ return array (
     'type' => 'filter',
     'args' => 'tags, layout',
   ),
+  'mobile.status' => 
+  array (
+    'type' => 'filter',
+    'args' => 'sections, context（user_id / scopes / via / client_id / user_agent / ip）',
+  ),
   'nav.items' => 
   array (
     'type' => 'filter',

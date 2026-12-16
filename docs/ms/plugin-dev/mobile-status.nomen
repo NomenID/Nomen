@@ -1,0 +1,93 @@
+<h1>Status mudah alih dan pengesahan pada telefon</h1>
+
+Status yang dipoll oleh klien mudah alih (contohnya permintaan log masuk yang menunggu pengesahan) datang daripada satu endpoint, {code}GET /api/mobile/status{/code}. Pemalam menambah bahagiannya sendiri melalui cangkuk {code}mobile.status{/code}. Teras hanya menentukan rangka dan tidak bergantung pada mana-mana pemalam.
+
+:: Endpoint
+
+::table
+| Endpoint | Tujuan |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | Menggabungkan status mudah alih; pemalam memulangkan bahagian |
+| {code}POST /api/mobile/device-token{/code} | Pelayan aplikasi menukar token akses OAuthnya dengan token peranti yang berumur panjang |
+::end
+
+{code}/api/mobile/status{/code} menerima dua jenis pengesahan:
+
+::* {code}Authorization: Bearer <access token>{/code}: token akses OAuth atau token peranti yang membawa skop {code}mobile.status{/code}.
+::* Sesi pelayar dari origin yang sama: digunakan oleh halaman pengesahan; hanya disemak apabila tiada token Bearer.
+
+Parameter query {code}access_token{/code} tidak diterima. Token yang tiada mengembalikan 401; token tanpa {code}mobile.status{/code} mengembalikan 403 dengan {code}missing_scope: ["mobile.status"]{/code} supaya klien boleh mengesahkan semula. Respons membawa {code}Cache-Control: no-store{/code} dan dihadkan kadar bagi setiap token/sesi; melebihi had mengembalikan 429 dengan {code}poll_after{/code}.
+
+:: Respons
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+{code}poll_after{/code} dalam saat. Nilai peringkat atas ialah cadangan semasa melahu (lalai 15); bahagian boleh meminta nilai lebih kecil apabila ada kerja (contohnya 1–2 semasa permintaan masih menunggu), dan klien menggunakan nilai terkecil yang ada. Pemalam tidak memaparkan bahagiannya apabila tiada apa-apa untuk dilaporkan; tanpa pendengar {code}mobile.status{/code}, respons masih mengandungi {code}ok{/code} dan {code}sections{/code} kosong. Jika satu callback melontar pengecualian, hanya bahagiannya sendiri yang hilang. Jika keseluruhan respons melebihi 64 KB, bahagian digugurkan dari hujung dan {code}truncated: true{/code} ditambah.
+
+:: Skop
+
+Jadual skop teras mengandungi {code}mobile.status{/code} (risiko sederhana). Pemalam mendaftarkan skopnya sendiri melalui {code}oauth.scopes{/code}; bahagian yang membaca data sensitif mesti menyemak {code}context.scopes{/code} untuk skopnya sendiri, bukan sekadar skop asas {code}mobile.status{/code} — jika tidak, token yang dikeluarkan sebelum pemalam dipasang akan melihat data baharu secara automatik.
+
+:: Cangkuk mobile.status
+
+Dalam {code}Hooks::filter{/code} biasa, satu callback yang melontar pengecualian akan menggagalkan keseluruhan rantai; pengagregatan status mengasingkan setiap callback. Ia bersamaan dengan {code}Hooks::filterIsolated('mobile.status', [], $context){/code}:
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+{code}$context{/code} mengandungi {code}user_id{/code}, {code}scopes{/code} (skop yang diberi kepada token; semua skop untuk pengesahan sesi), {code}via{/code} ({code}token{/code} / {code}session{/code}), {code}client_id{/code}, {code}user_agent{/code}, dan {code}ip{/code}. Peraturan:
+
+::* Baca sahaja, tiada kesan sampingan, boleh disiri ke JSON; kunci bahagian ialah slug pemalam.
+::* Jangan letakkan operasi tulis dalam endpoint status (lulus/batal masih menggunakan POST pemalam sendiri).
+::* Hasil respons status tidak pernah dicache antara permintaan.
+
+:: Token peranti
+
+Aplikasi mudah alih biasanya tidak dapat memanggil laman ID secara terus selepas log masuk. Pelayannya boleh menukar token aksesnya sendiri dengan token peranti yang lebih tahan lama yang membawa skop tertentu:
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+Memulangkan {code}token{/code} (digunakan dengan cara yang sama dalam {code}Authorization: Bearer{/code}), {code}token_type{/code}, {code}expires_in{/code}, dan {code}scope{/code}. Jika {code}scope{/code} ditinggalkan, semua skop token induk digunakan; skop yang diminta mesti sudah dimiliki token induk, dan yang tiada mengembalikan 403 + {code}missing_scope{/code}. Tempoh sah dikawal oleh {code}device_token_ttl{/code} dalam {code}config/app.php{/code} (lalai 30 hari); token peranti disimpan dalam jadual yang sama dengan token akses biasa dan boleh dibatalkan dengan cara yang sama.
+
+:: Disiplin polling
+
+::* Polling hanya di latar depan; berhenti apabila halaman tersembunyi atau aplikasi ke latar belakang, dan semak sekali apabila kembali.
+::* Semasa melahu, gunakan {code}poll_after{/code} peringkat atas (lalai 15 saat). Semasa permintaan masih menunggu, gunakan nilai bahagian (biasanya 1–2 saat).
+::* Pada 429, berundur mengikut {code}poll_after{/code} / {code}Retry-After{/code}; berundur juga apabila gagal.
+::* Tiada push. Telefon yang tidak membuka halaman atau aplikasinya tidak menerima apa-apa; kekalkan log masuk QR atau sandaran lain di halaman log masuk komputer.
+
+:: Pelaksanaan rujukan
+
+Pemalam {code}device-login{/code} yang disertakan ialah contoh lengkap: di komputer, {code}/device-login/start{/code} mengambil akaun dan memaparkan kod dua digit; di telefon, {code}/device-login/confirm{/code} atau aplikasi melakukan polling dengan token yang membawa skop {code}mobile.status{/code} + {code}device-login{/code} dan meluluskan atau membatalkan melalui {code}POST /device-login/approve{/code} / {code}deny{/code}.

@@ -1,0 +1,93 @@
+<h1>وضعیت موبایل و تأیید با تلفن</h1>
+
+وضعیتی که کلاینت‌های موبایل پایش می‌کنند (مثل درخواست‌های ورود در انتظار تأیید) از یک نقطه پایانی می‌آید: {code}GET /api/mobile/status{/code}. افزونه‌ها بخش‌های خود را از طریق هوک {code}mobile.status{/code} اضافه می‌کنند. هسته فقط پوسته را تعیین می‌کند و به هیچ افزونه‌ای وابسته نیست.
+
+:: نقاط پایانی
+
+::table
+| نقطه پایانی | هدف |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | جمع‌آوری وضعیت موبایل؛ افزونه‌ها بخش‌ها را برمی‌گردانند |
+| {code}POST /api/mobile/device-token{/code} | سرور برنامه، توکن دسترسی OAuth خود را با یک توکن دستگاه طول‌عمر عوض می‌کند |
+::end
+
+{code}/api/mobile/status{/code} دو نوع احراز هویت را می‌پذیرد:
+
+::* {code}Authorization: Bearer <access token>{/code}: توکن دسترسی OAuth یا توکن دستگاه که scope {code}mobile.status{/code} را دارد.
+::* نشست مرورگر با همان origin: صفحه تأیید از آن استفاده می‌کند؛ فقط وقتی توکن Bearer نباشد بررسی می‌شود.
+
+پارامتر {code}access_token{/code} در query پذیرفته نمی‌شود. نبودن توکن 401 برمی‌گرداند؛ توکن بدون {code}mobile.status{/code} 403 و {code}missing_scope: ["mobile.status"]{/code} برمی‌گرداند تا کلاینت دوباره مجوز بگیرد. پاسخ‌ها {code}Cache-Control: no-store{/code} دارند و بر اساس توکن/نشست محدود می‌شوند؛ عبور از حد 429 و {code}poll_after{/code} می‌دهد.
+
+:: پاسخ
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+{code}poll_after{/code} بر حسب ثانیه است. مقدار سطح بالا پیشنهاد زمان بیکاری است (پیش‌فرض 15)؛ بخش می‌تواند وقتی کار دارد مقدار کوچک‌تری بخواهد (مثلاً 1–2 وقتی درخواست‌ها در انتظارند)، و کلاینت‌ها کوچک‌ترین مقدار موجود را برمی‌دارند. افزونه‌ها وقتی چیزی برای گزارش نیست بخش خود را حذف می‌کنند؛ اگر هیچ شنونده‌ای برای {code}mobile.status{/code} نباشد، پاسخ باز هم {code}ok{/code} و {code}sections{/code} خالی دارد. اگر یک callback استثنا پرتاب کند، فقط بخش خودش جا می‌افتد. اگر کل پاسخ از 64 KB بیشتر شود، بخش‌ها از انتها حذف می‌شوند و {code}truncated: true{/code} اضافه می‌شود.
+
+:: Scope
+
+جدول scope هسته شامل {code}mobile.status{/code} (خطر متوسط) است. افزونه‌ها scopeهای خود را از طریق {code}oauth.scopes{/code} ثبت می‌کنند؛ بخشی که داده حساس می‌خواند باید {code}context.scopes{/code} را برای scope خودش بررسی کند، نه فقط scope پایه {code}mobile.status{/code} — وگرنه توکنی که پیش از نصب افزونه صادر شده به‌طور خودکار داده‌های جدید را می‌بیند.
+
+:: هوک mobile.status
+
+در {code}Hooks::filter{/code} معمولی، استثنای یک callback کل زنجیره را متوقف می‌کرد؛ تجمیع وضعیت هر callback را جدا می‌کند. این معادل {code}Hooks::filterIsolated('mobile.status', [], $context){/code} است:
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+{code}$context{/code} شامل {code}user_id{/code}، {code}scopes{/code} (scopeهای داده‌شده به توکن؛ در احراز هویت نشست همه scopeها)، {code}via{/code} ({code}token{/code} / {code}session{/code})، {code}client_id{/code}، {code}user_agent{/code} و {code}ip{/code} است. قوانین:
+
+::* فقط خواندن، بدون عوارض جانبی، سریال‌سازی‌پذیر به JSON؛ کلید بخش اسلاگ افزونه است.
+::* عمل نوشتن را در نقطه پایانی وضعیت نگذارید (تأیید/لغو همچنان از POST خود افزونه استفاده می‌کند).
+::* نتیجه نقطه پایانی وضعیت هرگز بین درخواست‌ها کش نمی‌شود.
+
+:: توکن‌های دستگاه
+
+برنامه موبایل معمولاً بعد از ورود نمی‌تواند مستقیماً سایت ID را صدا بزند. سرور برنامه می‌تواند توکن دسترسی خود را با توکن دستگاه طولانی‌تر دارای scopeهای مشخص عوض کند:
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+{code}token{/code} (به همان روش در {code}Authorization: Bearer{/code} استفاده می‌شود)، {code}token_type{/code}، {code}expires_in{/code} و {code}scope{/code} را برمی‌گرداند. اگر {code}scope{/code} داده نشود، همه scopeهای توکن والد استفاده می‌شوند؛ scopeهای درخواستی باید از قبل در توکن والد باشند و موارد کم 403 + {code}missing_scope{/code} می‌دهند. مدت اعتبار با {code}device_token_ttl{/code} در {code}config/app.php{/code} کنترل می‌شود (پیش‌فرض 30 روز)؛ توکن‌های دستگاه در همان جدول توکن‌های دسترسی معمولی ذخیره می‌شوند و به همان شکل قابل ابطال‌اند.
+
+:: نظم پایش
+
+::* فقط در پیش‌زمینه پایش کنید؛ وقتی صفحه پنهان شد یا برنامه به پس‌زمینه رفت متوقف شوید و هنگام بازگشت یک بار بررسی کنید.
+::* در بیکاری از {code}poll_after{/code} سطح بالا استفاده کنید (پیش‌فرض 15 ثانیه). وقتی درخواست‌ها در انتظارند از مقدار بخش استفاده کنید (معمولاً 1–2 ثانیه).
+::* در 429 بر اساس {code}poll_after{/code} / {code}Retry-After{/code} عقب بنشینید؛ در خطاها هم عقب بنشینید.
+::* push وجود ندارد. تلفنی که نه صفحه و نه برنامه‌اش باز است چیزی دریافت نمی‌کند؛ در صفحه ورود رایانه ورود با QR یا راه جایگزین دیگری را نگه دارید.
+
+:: پیاده‌سازی مرجع
+
+افزونه {code}device-login{/code} همراه، مثال کاملی است: در رایانه، {code}/device-login/start{/code} حساب را می‌گیرد و کد دورقمی نشان می‌دهد؛ در تلفن، {code}/device-login/confirm{/code} یا یک برنامه با توکنی که scopeهای {code}mobile.status{/code} + {code}device-login{/code} دارد پایش می‌کند و از طریق {code}POST /device-login/approve{/code} / {code}deny{/code} تأیید یا لغو می‌کند.

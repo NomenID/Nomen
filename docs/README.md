@@ -66,6 +66,7 @@
 | [迁移与命令](plugin-dev/migrations.nomen) | 插件建表、迁移文件命名、CLI 命令 |
 | [站点 API](plugin-dev/api.nomen) | 给 `/nomen-api` 加 `action` / `list` / `prop` / `meta` 模块 |
 | [多语言](plugin-dev/i18n.nomen) | 英文母键、`i18n/` 词典、`extract.php --check` 的口径 |
+| [移动端状态与手机确认登录](plugin-dev/mobile-status.nomen) | 移动端状态聚合端点、`mobile.status` 钩子、设备令牌与确认登录 |
 | [发布插件](plugin-dev/release.nomen) | 版本号、README 要求、随包分发 |
 | [写一个皮肤](skin-dev/index.nomen) | 从骨架起步：三个布局、第一次改动、验证清单 |
 | [布局](skin-dev/layouts.nomen) | `default` / `app` / `admin-app` 的职责与必备调用 |

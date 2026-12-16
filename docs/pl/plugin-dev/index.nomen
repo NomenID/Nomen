@@ -130,5 +130,6 @@ Dlatego dodanie jednego tekstu wymaga dwóch rzeczy: napisz w kodzie {code}t('En
 | Włączanie, wyłączanie, odinstalowywanie, aktualizacja | {link:lifecycle.nomen|Cykl życia} |
 | Dodawanie modułów do {code}/nomen-api{/code} | {link:api.nomen|API strony} |
 | Wiele języków | {link:i18n.nomen|Wiele języków} |
+| Polling statusu mobilnego | {link:mobile-status.nomen|Status mobilny i potwierdzanie na telefonie} |
 | Wydanie | {link:release.nomen|Wydanie} |
 ::end

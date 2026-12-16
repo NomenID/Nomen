@@ -130,5 +130,6 @@ Quindi aggiungere un nuovo testo richiede due cose: scrivere {code}t('English se
 | Attivare, disattivare, disinstallare, aggiornare | {link:lifecycle.nomen|Ciclo di vita} |
 | Aggiungere moduli a {code}/nomen-api{/code} | {link:api.nomen|API del sito} |
 | Multilingue | {link:i18n.nomen|Multilingue} |
+| Polling dello stato mobile | {link:mobile-status.nomen|Stato mobile e conferma sul telefono} |
 | Release | {link:release.nomen|Release} |
 ::end

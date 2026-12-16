@@ -118,4 +118,5 @@ public static function renderStatus(): string
 | הפעלה, השבתה, הסרת התקנה, שדרוג | [מחזור חיים](lifecycle.nomen) |
 | הוספת מודולים ל-`/nomen-api` | [API של האתר](api.nomen) |
 | תמיכה מרובת שפות | [תמיכה מרובת שפות](i18n.nomen) |
+| Polling סטטוס נייד | [סטטוס נייד ואישור מהטלפון](mobile-status.nomen) |
 | שחרור | [שחרור](release.nomen) |

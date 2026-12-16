@@ -130,5 +130,6 @@ Jadi menambah satu teks berarti dua hal: tulis {code}t('English sentence.'){/cod
 | Mengaktifkan, menonaktifkan, mencopot, mengupgrade | {link:lifecycle.nomen|Siklus hidup} |
 | Menambah modul ke {code}/nomen-api{/code} | {link:api.nomen|API situs} |
 | Multibahasa | {link:i18n.nomen|Multibahasa} |
+| Polling status seluler | {link:mobile-status.nomen|Status seluler dan konfirmasi di ponsel} |
 | Rilis | {link:release.nomen|Rilis} |
 ::end

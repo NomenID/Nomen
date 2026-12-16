@@ -1,0 +1,93 @@
+<h1>Status mobilny i potwierdzanie na telefonie</h1>
+
+Status, który odpytują klienci mobilni (na przykład żądania logowania czekające na potwierdzenie), pochodzi z jednego endpointu: {code}GET /api/mobile/status{/code}. Wtyczki dodają własne sekcje przez hook {code}mobile.status{/code}. Rdzeń definiuje tylko kopertę i nie zależy od żadnej wtyczki.
+
+:: Endpointy
+
+::table
+| Endpoint | Cel |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | Agreguje status mobilny; wtyczki zwracają sekcje |
+| {code}POST /api/mobile/device-token{/code} | Serwer aplikacji wymienia swój token dostępu OAuth na długotrwały token urządzenia |
+::end
+
+{code}/api/mobile/status{/code} akceptuje dwa rodzaje uwierzytelniania:
+
+::* {code}Authorization: Bearer <access token>{/code}: token dostępu OAuth lub token urządzenia z zakresem {code}mobile.status{/code}.
+::* Sesja przeglądarki z tego samego origin: używana przez stronę potwierdzenia; sprawdzana tylko, gdy nie ma tokenu Bearer.
+
+Parametr {code}access_token{/code} w query nie jest akceptowany. Brak tokenu zwraca 401; token bez {code}mobile.status{/code} zwraca 403 z {code}missing_scope: ["mobile.status"]{/code}, aby klient mógł ponownie autoryzować. Odpowiedzi niosą {code}Cache-Control: no-store{/code} i mają limit tempa na token/sesję; przekroczenie zwraca 429 z {code}poll_after{/code}.
+
+:: Odpowiedź
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+{code}poll_after{/code} jest w sekundach. Wartość najwyższego poziomu to sugestia na bezczynność (domyślnie 15); sekcja może poprosić o mniejszą wartość, gdy ma pracę (na przykład 1–2, gdy żądania czekają), a klienci używają najmniejszej obecnej wartości. Wtyczki pomijają swoją sekcję, gdy nie mają nic do zgłoszenia; bez nasłuchiwaczy {code}mobile.status{/code} odpowiedź nadal ma {code}ok{/code} i puste {code}sections{/code}. Jeśli jeden callback rzuci wyjątek, brakuje tylko jego sekcji. Jeśli cała odpowiedź przekroczy 64 KB, sekcje są odrzucane od końca i dodawane jest {code}truncated: true{/code}.
+
+:: Zakresy
+
+Tabela zakresów rdzenia zawiera {code}mobile.status{/code} (średnie ryzyko). Wtyczki rejestrują własne zakresy przez {code}oauth.scopes{/code}; sekcja czytająca wrażliwe dane musi sprawdzić {code}context.scopes{/code} dla własnego zakresu, a nie tylko podstawowego zakresu {code}mobile.status{/code} — inaczej token wydany przed instalacją wtyczki automatycznie zobaczy nowe dane.
+
+:: Hook mobile.status
+
+W zwykłym {code}Hooks::filter{/code} wyjątek w jednym callbacku przerwałby cały łańcuch; agregacja statusu izoluje każdy callback. Jest to równoważne {code}Hooks::filterIsolated('mobile.status', [], $context){/code}:
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+{code}$context{/code} zawiera {code}user_id{/code}, {code}scopes{/code} (zakresy nadane tokenowi; przy uwierzytelnianiu sesją wszystkie zakresy), {code}via{/code} ({code}token{/code} / {code}session{/code}), {code}client_id{/code}, {code}user_agent{/code} i {code}ip{/code}. Zasady:
+
+::* Tylko odczyt, bez efektów ubocznych, serializowalny do JSON; klucz sekcji to slug wtyczki.
+::* Nie umieszczaj zapisów w endpoincie statusu (zatwierdzanie/anulowanie nadal idzie przez własne POST-y wtyczki).
+::* Odpowiedź statusu nigdy nie jest buforowana między żądaniami.
+
+:: Tokeny urządzenia
+
+Aplikacja mobilna zwykle nie może po zalogowaniu wywołać bezpośrednio strony ID. Jej serwer może wymienić własny token dostępu na dłużej żyjący token urządzenia z określonymi zakresami:
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+Zwraca {code}token{/code} (używany tak samo w {code}Authorization: Bearer{/code}), {code}token_type{/code}, {code}expires_in{/code} i {code}scope{/code}. Jeśli {code}scope{/code} zostanie pominięty, używane są wszystkie zakresy tokenu nadrzędnego; żądane zakresy muszą już należeć do tokenu nadrzędnego, a brakujące zwracają 403 + {code}missing_scope{/code}. Czas życia jest kontrolowany przez {code}device_token_ttl{/code} w {code}config/app.php{/code} (domyślnie 30 dni); tokeny urządzenia żyją w tej samej tabeli co zwykłe tokeny dostępu i można je unieważnić w ten sam sposób.
+
+:: Dyscyplina pollingu
+
+::* Polluj tylko na pierwszym planie; zatrzymaj się, gdy strona jest ukryta lub aplikacja przejdzie w tło, i sprawdź raz po powrocie.
+::* Na bezczynności użyj {code}poll_after{/code} najwyższego poziomu (domyślnie 15 sekund). Gdy żądania czekają, użyj wartości sekcji (zwykle 1–2 sekundy).
+::* Przy 429 wycofaj się zgodnie z {code}poll_after{/code} / {code}Retry-After{/code}; wycofaj się też przy błędach.
+::* Nie ma pusha. Telefon bez otwartej strony lub aplikacji nic nie dostanie; zostaw logowanie QR lub inne obejście na stronie logowania komputera.
+
+:: Implementacja referencyjna
+
+Dołączona wtyczka {code}device-login{/code} to kompletny przykład: na komputerze {code}/device-login/start{/code} przyjmuje konto i pokazuje dwucyfrowy kod; na telefonie {code}/device-login/confirm{/code} lub aplikacja polluje z tokenem mającym zakresy {code}mobile.status{/code} + {code}device-login{/code} i zatwierdza lub anuluje przez {code}POST /device-login/approve{/code} / {code}deny{/code}.

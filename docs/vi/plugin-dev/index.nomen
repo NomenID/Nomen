@@ -131,5 +131,6 @@ Vì vậy, thêm một câu nội dung mới phải làm hai việc: viết {cod
 | Kích hoạt, tắt, gỡ cài đặt, nâng cấp | {link:lifecycle.nomen|Vòng đời} |
 | Thêm module cho {code}/nomen-api{/code} | {link:api.nomen|API của site} |
 | Đa ngôn ngữ | {link:i18n.nomen|Đa ngôn ngữ} |
+| Polling trạng thái di động | {link:mobile-status.nomen|Trạng thái di động và xác nhận trên điện thoại} |
 | Phát hành | {link:release.nomen|Phát hành} |
 ::end

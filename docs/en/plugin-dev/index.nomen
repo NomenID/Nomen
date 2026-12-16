@@ -123,5 +123,6 @@ So adding a new string means two things: write {code}t('English sentence.'){/cod
 | Enable, disable, uninstall, upgrade | {link:lifecycle.nomen|Lifecycle} |
 | Add modules to {code}/nomen-api{/code} | {link:api.nomen|Site API} |
 | Multilingual support | {link:i18n.nomen|Multilingual support} |
+| Mobile status polling | {link:mobile-status.nomen|Mobile status and phone confirmation} |
 | Releasing | {link:release.nomen|Release} |
 ::end

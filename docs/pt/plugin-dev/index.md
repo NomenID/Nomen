@@ -118,4 +118,5 @@ Então, adicionar um novo texto exige duas coisas: escrever `t('English sentence
 | Ativar, desativar, desinstalar, atualizar | [Ciclo de vida](lifecycle.nomen) |
 | Adicionar módulos a `/nomen-api` | [API do site](api.nomen) |
 | Suporte multilíngue | [Multilíngue](i18n.nomen) |
+| Polling de status móvel | [Status móvel e confirmação no telefone](mobile-status.nomen) |
 | Publicar uma versão | [Lançamento](release.nomen) |

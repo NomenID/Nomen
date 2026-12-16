@@ -136,7 +136,7 @@ test('架构守卫：核心里的每个钩子触发点都在 HookCatalog 里登�
 
     foreach ($files as $file) {
         $source = (string)file_get_contents($file);
-        if (!preg_match_all('/(?:Hooks::(?:emit|filter|run)|SecurityScreen::check)\(\s*[\'"]([a-z0-9_.]+)[\'"]/', $source, $m)) {
+        if (!preg_match_all('/(?:Hooks::(?:emit|filter|filterIsolated|run)|SecurityScreen::check)\(\s*[\'"]([a-z0-9_.]+)[\'"]/', $source, $m)) {
             continue;
         }
         foreach ($m[1] as $hook) {

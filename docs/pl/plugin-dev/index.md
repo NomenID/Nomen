@@ -118,4 +118,5 @@ Dlatego dodanie jednego tekstu wymaga dwóch rzeczy: napisz w kodzie `t('English
 | Włączanie, wyłączanie, odinstalowywanie, aktualizacja | [Cykl życia](lifecycle.nomen) |
 | Dodawanie modułów do `/nomen-api` | [API strony](api.nomen) |
 | Wiele języków | [Wiele języków](i18n.nomen) |
+| Polling statusu mobilnego | [Status mobilny i potwierdzanie na telefonie](mobile-status.nomen) |
 | Wydanie | [Wydanie](release.nomen) |

@@ -118,4 +118,5 @@ public static function renderStatus(): string
 | 활성화, 비활성화, 제거, 업그레이드 | [라이프사이클](lifecycle.nomen) |
 | `/nomen-api`에 모듈 추가 | [사이트 API](api.nomen) |
 | 다국어 | [다국어](i18n.nomen) |
+| 모바일 상태 폴링 | [모바일 상태 및 휴대폰 확인](mobile-status.nomen) |
 | 릴리스 | [릴리스](release.nomen) |

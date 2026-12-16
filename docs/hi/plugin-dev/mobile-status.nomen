@@ -1,0 +1,93 @@
+<h1>मोबाइल स्थिति और फ़ोन पर पुष्टि</h1>
+
+मोबाइल क्लाइंट जिस स्थिति को पोल करते हैं (जैसे पुष्टि की प्रतीक्षा वाले साइन-इन अनुरोध) वह एक ही एंडपॉइंट, {code}GET /api/mobile/status{/code} से आती है। प्लगइन {code}mobile.status{/code} हुक से अपने अनुभाग जोड़ते हैं। कोर केवल ढांचा तय करता है और किसी प्लगइन पर निर्भर नहीं करता।
+
+:: एंडपॉइंट
+
+::table
+| एंडपॉइंट | उद्देश्य |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | मोबाइल स्थिति एकत्र करें; प्लगइन अनुभाग लौटाते हैं |
+| {code}POST /api/mobile/device-token{/code} | ऐप सर्वर अपने OAuth access token के बदले लंबे समय तक चलने वाला डिवाइस टोकन लेता है |
+::end
+
+{code}/api/mobile/status{/code} दो तरह की प्रमाणीकरण स्वीकार करता है:
+
+::* {code}Authorization: Bearer <access token>{/code}: OAuth access token या डिवाइस टोकन जिसमें {code}mobile.status{/code} scope हो।
+::* उसी origin का ब्राउज़र सत्र: पुष्टि पृष्ठ इसका उपयोग करता है; Bearer टोकन न होने पर ही जाँचा जाता है।
+
+query में {code}access_token{/code} स्वीकार नहीं किया जाता। टोकन न होने पर 401 मिलता है; {code}mobile.status{/code} न होने वाला टोकन 403 और {code}missing_scope: ["mobile.status"]{/code} लौटाता है ताकि क्लाइंट फिर से अधिकृत कर सके। प्रतिक्रियाओं में {code}Cache-Control: no-store{/code} होता है और टोकन/सत्र के अनुसार दर-सीमा लागू होती है; सीमा पार करने पर 429 और {code}poll_after{/code} मिलता है।
+
+:: प्रतिक्रिया
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+{code}poll_after{/code} सेकंड में है। शीर्ष-स्तरीय मान निष्क्रिय सुझाव है (डिफ़ॉल्ट 15); किसी अनुभाग के पास काम हो तो वह छोटा मान माँग सकता है (जैसे अनुरोध लंबित रहने पर 1–2), और क्लाइंट मौजूद सबसे छोटा मान लेते हैं। बताने को कुछ न हो तो प्लगइन अपना अनुभाग छोड़ देते हैं; {code}mobile.status{/code} के कोई श्रोता न हों तो भी प्रतिक्रिया में {code}ok{/code} और खाली {code}sections{/code} होते हैं। किसी कॉलबैक के अपवाद फेंकने पर केवल उसका अनुभाग छूटता है। यदि पूरी प्रतिक्रिया 64 KB से अधिक हो, तो अंत से अनुभाग हटाए जाते हैं और {code}truncated: true{/code} जोड़ा जाता है।
+
+:: Scope
+
+कोर की scope तालिका में {code}mobile.status{/code} है (मध्यम जोखिम)। प्लगइन {code}oauth.scopes{/code} से अपने scope पंजीकृत करते हैं; संवेदनशील डेटा पढ़ने वाला अनुभाग अपने scope के लिए {code}context.scopes{/code} जाँचना चाहिए, केवल आधारभूत {code}mobile.status{/code} scope नहीं — नहीं तो प्लगइन स्थापित होने से पहले जारी टोकन नया डेटा अपने-आप देख लेगा।
+
+:: mobile.status हुक
+
+सामान्य {code}Hooks::filter{/code} में एक कॉलबैक के अपवाद फेंकने से पूरी शृंखला रुक जाती; स्थिति एकत्रीकरण हर कॉलबैक को अलग करता है। यह {code}Hooks::filterIsolated('mobile.status', [], $context){/code} के समकक्ष है:
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+{code}$context{/code} में {code}user_id{/code}, {code}scopes{/code} (टोकन को दी गई scope; सत्र प्रमाणीकरण में सभी scope), {code}via{/code} ({code}token{/code} / {code}session{/code}), {code}client_id{/code}, {code}user_agent{/code}, और {code}ip{/code} होते हैं। नियम:
+
+::* केवल पढ़ें, कोई दुष्प्रभाव नहीं, JSON में क्रमबद्ध करने योग्य; अनुभाग की कुंजी प्लगइन का slug है।
+::* स्थिति एंडपॉइंट में लिखने के काम न रखें (स्वीकृति/रद्दीकरण अब भी प्लगइन के अपने POST से होते हैं)।
+::* स्थिति प्रतिक्रिया को कभी अनुरोधों के बीच कैश नहीं किया जाता।
+
+:: डिवाइस टोकन
+
+मोबाइल ऐप आमतौर पर साइन-इन के बाद सीधे ID साइट को कॉल नहीं कर सकता। उसका सर्वर अपने access token के बदले निर्दिष्ट scope वाला अधिक समय तक चलने वाला डिवाइस टोकन ले सकता है:
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+{code}token{/code} ({code}Authorization: Bearer{/code} में उसी तरह उपयोग), {code}token_type{/code}, {code}expires_in{/code}, और {code}scope{/code} लौटाता है। {code}scope{/code} न दिया जाए तो पैरेंट टोकन के सभी scope लिए जाते हैं; माँगे गए scope पहले से पैरेंट टोकन के पास होने चाहिए, और जो नहीं हैं वे 403 + {code}missing_scope{/code} लौटाते हैं। अवधि {code}config/app.php{/code} में {code}device_token_ttl{/code} से नियंत्रित होती है (डिफ़ॉल्ट 30 दिन); डिवाइस टोकन सामान्य access token की उसी तालिका में रहते हैं और उसी तरह रद्द किए जा सकते हैं।
+
+:: पोलिंग अनुशासन
+
+::* केवल फ़ोरग्राउंड में पोल करें; पृष्ठ छिपने या ऐप बैकग्राउंड में जाने पर रुकें, और वापस आने पर एक बार जाँचें।
+::* निष्क्रिय होने पर शीर्ष-स्तरीय {code}poll_after{/code} (डिफ़ॉल्ट 15 सेकंड) का उपयोग करें। अनुरोध लंबित रहने पर अनुभाग का मान (आमतौर पर 1–2 सेकंड) उपयोग करें।
+::* 429 पर {code}poll_after{/code} / {code}Retry-After{/code} के अनुसार पीछे हटें; विफलता पर भी पीछे हटें।
+::* पुश नहीं है। जिस फ़ोन में न पृष्ठ खुला है न ऐप, उसे कुछ नहीं मिलेगा; कंप्यूटर के साइन-इन पृष्ठ पर QR साइन-इन या कोई अन्य विकल्प रखें।
+
+:: संदर्भ कार्यान्वयन
+
+साथ दिया गया {code}device-login{/code} प्लगइन पूरा उदाहरण है: कंप्यूटर पर {code}/device-login/start{/code} खाता लेता है और दो अंकों का कोड दिखाता है; फ़ोन पर {code}/device-login/confirm{/code} या ऐप {code}mobile.status{/code} + {code}device-login{/code} scope वाले टोकन से पोल करता है और {code}POST /device-login/approve{/code} / {code}deny{/code} से स्वीकृति या रद्द करता है।

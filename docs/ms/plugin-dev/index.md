@@ -118,4 +118,5 @@ Jadi menambah satu teks bermaksud dua perkara: tulis `t('English sentence.')` da
 | Mengaktifkan, menyahaktifkan, menyahpasang, menaik taraf | [Kitaran hayat](lifecycle.nomen) |
 | Menambah modul ke `/nomen-api` | [API laman](api.nomen) |
 | Berbilang bahasa | [Berbilang bahasa](i18n.nomen) |
+| Polling status mudah alih | [Status mudah alih dan pengesahan pada telefon](mobile-status.nomen) |
 | Keluaran | [Keluaran](release.nomen) |

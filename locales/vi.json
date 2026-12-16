@@ -2541,5 +2541,7 @@
     "Trust the provider's email as-is": "Tin địa chỉ email của nhà cung cấp như vốn có",
     "You will sign in with:": "Bạn sẽ đăng nhập bằng:",
     "not available": "không khả dụng",
-    "This site requires an email address — add one to your third-party account or sign up with an email address.": "Trang này yêu cầu địa chỉ email — hãy thêm một địa chỉ vào tài khoản bên thứ ba của bạn hoặc đăng ký bằng địa chỉ email."
+    "This site requires an email address — add one to your third-party account or sign up with an email address.": "Trang này yêu cầu địa chỉ email — hãy thêm một địa chỉ vào tài khoản bên thứ ba của bạn hoặc đăng ký bằng địa chỉ email.",
+    "Read summarized status for mobile apps": "Đọc trạng thái tóm tắt cho ứng dụng di động",
+    "The access token is missing a required permission": "Access token thiếu quyền cần thiết"
 }

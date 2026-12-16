@@ -1,0 +1,93 @@
+<h1>মোবাইল অবস্থা ও ফোনে লগইন নিশ্চিতকরণ</h1>
+
+মোবাইল ক্লায়েন্টগুলো যে অবস্থা পোল করে (যেমন নিশ্চিতকরণের অপেক্ষায় থাকা লগইন অনুরোধ) তা একটি এন্ডপয়েন্ট থেকেই আসে, {code}GET /api/mobile/status{/code}। প্লাগইনগুলো {code}mobile.status{/code} হুক দিয়ে নিজেদের বিভাগ যোগ করে। কোর কেবল খাপ নির্ধারণ করে এবং কোনো প্লাগইনের ওপর নির্ভর করে না।
+
+:: এন্ডপয়েন্ট
+
+::table
+| এন্ডপয়েন্ট | উদ্দেশ্য |
+| --- | --- |
+| {code}GET /api/mobile/status{/code} | মোবাইল অবস্থা একত্র করে; প্লাগইন বিভাগ ফেরত দেয় |
+| {code}POST /api/mobile/device-token{/code} | অ্যাপের সার্ভার তার OAuth access token দিয়ে দীর্ঘস্থায়ী ডিভাইস টোকেন নেয় |
+::end
+
+{code}/api/mobile/status{/code} দুই ধরনের প্রমাণীকরণ গ্রহণ করে:
+
+::* {code}Authorization: Bearer <access token>{/code}: {code}mobile.status{/code} scope থাকে এমন OAuth access token বা ডিভাইস টোকেন।
+::* একই origin-এর ব্রাউজার সেশন: নিশ্চিতকরণ পৃষ্ঠা ব্যবহার করে; Bearer টোকেন না থাকলে তবেই পরীক্ষা করা হয়।
+
+query-এর {code}access_token{/code} গ্রহণ করা হয় না। টোকেন না থাকলে 401 ফেরত আসে; {code}mobile.status{/code} না থাকা টোকেন 403 এবং {code}missing_scope: ["mobile.status"]{/code} ফেরত দেয় যাতে ক্লায়েন্ট আবার অনুমোদন করতে পারে। রেসপন্সে {code}Cache-Control: no-store{/code} থাকে এবং টোকেন/সেশন প্রতি হারের সীমা থাকে; সীমা ছাড়ালে 429 ও {code}poll_after{/code} আসে।
+
+:: রেসপন্স
+
+::code json
+{
+  "ok": true,
+  "api": 1,
+  "server_time": "2026-12-16T05:35:00Z",
+  "poll_after": 15,
+  "sections": {
+    "device-login": {
+      "poll_after": 2,
+      "pending": [
+        { "id": "1", "code": "48", "browser": "Chrome · Windows", "location": "…", "expires_in": 90 }
+      ]
+    }
+  }
+}
+::end
+
+{code}poll_after{/code} সেকেন্ডে। শীর্ষ স্তরের মানটি নিষ্ক্রিয় অবস্থার পরামর্শ (ডিফল্ট 15); কোনো বিভাগে কাজ থাকলে সেটি আরও ছোট মান চাইতে পারে (যেমন অনুরোধ অপেক্ষমাণ থাকলে 1–2), এবং ক্লায়েন্ট উপস্থিত সব মানের মধ্যে সবচেয়ে ছোটটি নেয়। জানানোর মতো কিছু না থাকলে প্লাগইন তার বিভাগ বাদ দেয়; {code}mobile.status{/code} শোনা কোনো প্লাগইন না থাকলেও রেসপন্সে {code}ok{/code} এবং খালি {code}sections{/code} থাকে। কোনো কলব্যাক ব্যতিক্রম ছুড়লে কেবল তার নিজের বিভাগটিই বাদ পড়ে। সম্পূর্ণ রেসপন্স 64 KB ছাড়ালে শেষ থেকে বিভাগগুলো বাদ দেওয়া হয় এবং {code}truncated: true{/code} যোগ করা হয়।
+
+:: Scope
+
+কোরের scope টেবিলে {code}mobile.status{/code} আছে (মাঝারি ঝুঁকি)। প্লাগইনগুলো {code}oauth.scopes{/code} দিয়ে নিজেদের scope নিবন্ধন করে; সংবেদনশীল ডেটা পড়া বিভাগকে নিজের scope-এর জন্য {code}context.scopes{/code} যাচাই করতে হবে, কেবলমাত্র ভিত্তি {code}mobile.status{/code} scope নয় — নইলে প্লাগইন ইনস্টলের আগে ইস্যু করা টোকেন নতুন ডেটা স্বয়ংক্রিয়ভাবে দেখতে পাবে।
+
+:: mobile.status হুক
+
+সাধারণ {code}Hooks::filter{/code}-এ একটি কলব্যাক ব্যতিক্রম ছুড়লে পুরো চেইন থেমে যেত; অবস্থা একত্রীকরণ প্রতিটি কলব্যাককে আলাদা করে। এটি {code}Hooks::filterIsolated('mobile.status', [], $context){/code}-এর সমতুল্য:
+
+::code php
+Hooks::add('mobile.status', static function (array $sections, array $context): array {
+    if (!in_array('device-login', $context['scopes'], true)) {
+        return $sections;
+    }
+    $sections['device-login'] = [
+        'poll_after' => 2,
+        'pending' => [/* ... */],
+    ];
+
+    return $sections;
+});
+::end
+
+{code}$context{/code}-এ আছে {code}user_id{/code}, {code}scopes{/code} (টোকেনকে দেওয়া scope; সেশন প্রমাণীকরণে সব scope), {code}via{/code} ({code}token{/code} / {code}session{/code}), {code}client_id{/code}, {code}user_agent{/code}, এবং {code}ip{/code}। নিয়ম:
+
+::* শুধু পড়া, কোনো পার্শ্বপ্রতিক্রিয়া নেই, JSON-এ সিরিয়ালাইজযোগ্য; বিভাগের কী হলো প্লাগইনের slug।
+::* অবস্থার এন্ডপয়েন্টে লেখার কাজ রাখবেন না (অনুমোদন/বাতিল এখনও প্লাগইনের নিজের POST ব্যবহার করে)।
+::* অবস্থার রেসপন্স কখনও অনুরোধের মধ্যে ক্যাশ করা হয় না।
+
+:: ডিভাইস টোকেন
+
+মোবাইল অ্যাপ লগইনের পর সাধারণত সরাসরি ID সাইট ডাকতে পারে না। অ্যাপের সার্ভার নিজের access token দিয়ে নির্দিষ্ট scope থাকা দীর্ঘস্থায়ী ডিভাইস টোকেন নিতে পারে:
+
+::code http
+POST /api/mobile/device-token
+Authorization: Bearer <OAuth access token>
+Content-Type: application/x-www-form-urlencoded
+
+scope=mobile.status device-login
+::end
+
+{code}token{/code} ({code}Authorization: Bearer{/code}-এ একইভাবে ব্যবহৃত), {code}token_type{/code}, {code}expires_in{/code}, এবং {code}scope{/code} ফেরত দেয়। {code}scope{/code} না দিলে প্যারেন্ট টোকেনের সব scope নেওয়া হয়; চাওয়া scope অবশ্যই প্যারেন্ট টোকেনেরই হতে হবে, না থাকলে 403 + {code}missing_scope{/code} আসে। মেয়াদ নিয়ন্ত্রণ করে {code}config/app.php{/code}-এর {code}device_token_ttl{/code} (ডিফল্ট 30 দিন); ডিভাইস টোকেন সাধারণ access token-এর একই টেবিলে থাকে এবং একইভাবে বাতিল করা যায়।
+
+:: পোলিং শৃঙ্খলা
+
+::* শুধু ফোরগ্রাউন্ডে পোল করুন; পৃষ্ঠা লুকিয়ে গেলে বা অ্যাপ ব্যাকগ্রাউন্ডে গেলে থামুন, ফিরে এলে একবার দেখুন।
+::* নিষ্ক্রিয় অবস্থায় শীর্ষ স্তরের {code}poll_after{/code} ব্যবহার করুন (ডিফল্ট 15 সেকেন্ড)। অনুরোধ অপেক্ষমাণ থাকলে বিভাগের মান ব্যবহার করুন (সাধারণত 1–2 সেকেন্ড)।
+::* 429 এলে {code}poll_after{/code} / {code}Retry-After{/code} অনুযায়ী ব্যাকঅফ করুন; ব্যর্থতাতেও ব্যাকঅফ করুন।
+::* পুশ নেই। যে ফোনে পৃষ্ঠা বা অ্যাপ খোলা নেই সেখানে কিছুই পৌঁছায় না; কম্পিউটারের লগইন পৃষ্ঠায় QR লগইন বা অন্য বিকল্প রাখুন।
+
+:: রেফারেন্স বাস্তবায়ন
+
+সঙ্গে দেওয়া {code}device-login{/code} প্লাগইনটি সম্পূর্ণ উদাহরণ: কম্পিউটারে {code}/device-login/start{/code} অ্যাকাউন্ট নেয় এবং দুই অঙ্কের কোড দেখায়; ফোনে {code}/device-login/confirm{/code} বা অ্যাপ {code}mobile.status{/code} + {code}device-login{/code} scope থাকা টোকেন দিয়ে পোল করে এবং {code}POST /device-login/approve{/code} / {code}deny{/code} দিয়ে অনুমোদন বা বাতিল করে।

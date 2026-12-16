@@ -118,4 +118,5 @@ Yani yeni bir metin eklemek iki iş demektir: kodda `t('English sentence.')` yaz
 | Etkinleştirme, devre dışı bırakma, kaldırma, yükseltme | [Yaşam döngüsü](lifecycle.nomen) |
 | `/nomen-api` için modül eklemek | [Site API'si](api.nomen) |
 | Çok dillilik | [Çok dillilik](i18n.nomen) |
+| Mobil durum yoklaması | [Mobil durum ve telefonda onay](mobile-status.nomen) |
 | Sürüm yayınlama | [Sürüm](release.nomen) |
