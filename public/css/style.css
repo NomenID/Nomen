@@ -377,6 +377,15 @@ body:not([data-theme]) .theme-toggle .icon-moon,
 .icon-eye { --icon: url("/assets/icons/eye.svg"); }
 .icon-eye-off { --icon: url("/assets/icons/eye-off.svg"); }
 .icon-cake { --icon: url("/assets/icons/cake.svg"); }
+.icon-device-login { --icon: url("/assets/icons/device-login.svg"); }
+.icon-qr-login-scan { --icon: url("/assets/icons/qr-login-scan.svg"); }
+
+@media (hover: hover) and (pointer: fine) {
+    a[href$="/device-login/confirm"],
+    a[href$="/qr-login/scan"] {
+        display: none !important;
+    }
+}
 .icon-printer { --icon: url("/assets/icons/printer.svg"); }
 .icon-inbox { --icon: url("/assets/icons/inbox.svg"); }
 .icon-rocket { --icon: url("/assets/icons/rocket.svg"); }
