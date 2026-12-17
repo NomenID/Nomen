@@ -304,10 +304,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 <template>
   <header v-if="is2027" class="header" :class="{ 'is-stuck': headerStuck }">
     <div class="header-inner">
-      <RouterLink to="/dashboard" class="logo">
+      <a href="/" class="logo">
         <img v-if="brand.logo" :src="brand.logo" alt="" class="logo-icon" width="32" height="32">
         <span class="logo-text">{{ brand.name || 'Nomen' }}</span>
-      </RouterLink>
+      </a>
       <button
         class="mobile-menu-btn"
         :class="{ active: drawerOpen }"
@@ -424,10 +424,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   </header>
   <header v-else class="header">
     <div class="header-inner">
-      <RouterLink to="/dashboard" class="logo">
+      <a href="/" class="logo">
         <img v-if="brand.logo" :src="brand.logo" alt="" class="logo-icon" width="32" height="32">
         <span class="logo-text">{{ brand.name || 'Nomen' }}</span>
-      </RouterLink>
+      </a>
       <button
         class="mobile-menu-btn"
         :class="{ active: drawerOpen }"
