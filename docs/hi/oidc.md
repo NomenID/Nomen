@@ -31,6 +31,7 @@ CaelLabID ऐसा ही एक इंस्टेंस है, इसका 
 | `email` | मध्यम | सत्यापित ईमेल |
 | `gender` | मध्यम | लिंग |
 | `birthdate` | मध्यम | जन्म तिथि, `YYYY-MM-DD` |
+| `country` | मध्यम | देश / क्षेत्र (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | उच्च | उपयोगकर्ता की ओर से Bot कुंजियाँ जारी करता है; कुंजियाँ उसकी ओर से लिख सकती हैं |
 
 स्तर `config/app.php` के `scope_risks` में बदले जाते हैं, केवल `low` / `medium` / `high` मान्य हैं; प्लगइन द्वारा जोड़े गए scopes बिना जोखिम घोषित किए `high` माने जाते हैं। बदलाव के बाद अगर डिस्कवरी दस्तावेज़ की scope सूची अपडेट नहीं होती, तो कमी यहीं है।
@@ -133,6 +134,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `email` / `email_verified` | जब scope में `email` हो |  |
 | `gender` | जब scope में `gender` हो | मान `config/genders.php` तय करता है |
 | `birthdate` | जब scope में `birthdate` हो | `YYYY-MM-DD`; न भरने पर यह claim नहीं आता |
+| `country` | जब scope में `country` हो | `ISO 3166-1 alpha-2` |
 
 **`sub` ऐप-स्तर का है**: एक ही व्यक्ति को अलग-अलग ऐप में अलग `sub` मिलता है, और `/api/userinfo` जो मान लौटाता है वही है। ऐपों के बीच जोड़ने के लिए दूसरा तरीका चाहिए।
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-फ़ील्ड scope के अनुसार मिलते हैं: `openid` देता है `sub`; `profile` देता है `username` / `display_name` / `avatar`; `email` देता है `email` / `email_verified`; `gender` देता है `gender`; `birthdate` देता है `birthdate` (`YYYY-MM-DD`)। अंतिम दो न भरने पर `null` लौटता है, जुड़ने वाला पक्ष उसी के अनुसार पुरानी वैल्यू हटा सकता है।
+फ़ील्ड scope के अनुसार मिलते हैं: `openid` देता है `sub`; `profile` देता है `username` / `display_name` / `avatar`; `email` देता है `email` / `email_verified`; `gender` देता है `gender`; `birthdate` देता है `birthdate` (`YYYY-MM-DD`)। अंतिम दो न भरने पर `null` लौटता है, जुड़ने वाला पक्ष उसी के अनुसार पुरानी वैल्यू हटा सकता है। `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` साइट का सापेक्ष पथ हो सकता है**; उपयोग से पहले साइट का पता जोड़ें।
 - **`sub` ऐप-स्तर का है**; इसे अलग-अलग ऐप में एक ही व्यक्ति पहचानने के लिए उपयोग न करें।

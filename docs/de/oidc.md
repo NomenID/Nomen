@@ -31,6 +31,7 @@ Die Autorisierungsseite ist nach Risikostufen geordnet: niedrige Risiken sind st
 | `email` | mittel | Die verifizierte E-Mail-Adresse |
 | `gender` | mittel | Geschlecht |
 | `birthdate` | mittel | Geburtsdatum, `YYYY-MM-DD` |
+| `country` | mittel | Land / Region (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | hoch | Stellt Bot-Schlüssel im Namen des Benutzers aus; die Schlüssel können im Namen des Benutzers schreiben |
 
 Die Stufen werden in `scope_risks` in `config/app.php` geändert; nur `low` / `medium` / `high` werden akzeptiert; Scopes, die Plugins ergänzen, gelten als `high`, wenn sie kein Risiko angeben. Wenn die Scope-Liste im Discovery-Dokument nach einer Änderung nicht mitgeht, wurde hier etwas übersehen.
@@ -133,6 +134,7 @@ Beim Erneuern wird die Gültigkeit des neuen `refresh_token` wieder ab 180 Tagen
 | `email` / `email_verified` | wenn der scope `email` enthält |  |
 | `gender` | wenn der scope `gender` enthält | Werte legt `config/genders.php` fest |
 | `birthdate` | wenn der scope `birthdate` enthält | `YYYY-MM-DD`; ohne Eingabe fehlt dieser claim |
+| `country` | wenn der scope `country` enthält | `ISO 3166-1 alpha-2` |
 
 **`sub` ist app-spezifisch**: Dieselbe Person erhält in verschiedenen Apps verschiedene `sub`-Werte, und er stimmt mit dem Wert von `/api/userinfo` überein. Für eine Verknüpfung über Apps hinweg braucht es andere Mittel.
 
@@ -173,7 +175,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-Die Felder werden nach scope vergeben: `openid` gibt `sub`; `profile` gibt `username` / `display_name` / `avatar`; `email` gibt `email` / `email_verified`; `gender` gibt `gender`; `birthdate` gibt `birthdate` (`YYYY-MM-DD`). Sind die letzten beiden nicht ausgefüllt, wird `null` zurückgegeben; Integratoren können daran alte Werte aufräumen.
+Die Felder werden nach scope vergeben: `openid` gibt `sub`; `profile` gibt `username` / `display_name` / `avatar`; `email` gibt `email` / `email_verified`; `gender` gibt `gender`; `birthdate` gibt `birthdate` (`YYYY-MM-DD`). Sind die letzten beiden nicht ausgefüllt, wird `null` zurückgegeben; Integratoren können daran alte Werte aufräumen. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` kann ein relativer Pfad der Website sein**; setz die Website-Adresse davor, bevor du ihn verwendest.
 - **`sub` ist app-spezifisch**; verwend ihn nicht, um dieselbe Person über Apps hinweg zu erkennen.

@@ -34,6 +34,7 @@ CaelLabID もその1つで、オープンプラットフォームは {url:https:
 | {code}email{/code} | 中 | 検証済みのメール |
 | {code}gender{/code} | 中 | 性別 |
 | {code}birthdate{/code} | 中 | 生年月日、{code}YYYY-MM-DD{/code} |
+| {code}country{/code} | 中 | 国 / 地域 ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | 高 | ユーザーに代わって Bot キーを発行。キーはユーザーに代わって書き込み可能 |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | scope に {code}email{/code} が含まれる場合 |  |
 | {code}gender{/code} | scope に {code}gender{/code} が含まれる場合 | 値は {code}config/genders.php{/code} が決める |
 | {code}birthdate{/code} | scope に {code}birthdate{/code} が含まれる場合 | {code}YYYY-MM-DD{/code}。未入力ならこの claim は出ない |
+| {code}country{/code} | scope に {code}country{/code} が含まれる場合 | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} はアプリ単位{/b}: 同じ人でもアプリが違えば {code}sub{/code} は違い、{code}/api/userinfo{/code} が返す値と同じです。アプリをまたいで関連付けるには別の手段が必要です。
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 フィールドは scope に応じて与えられます: {code}openid{/code} は {code}sub{/code}、{code}profile{/code} は {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}、{code}email{/code} は {code}email{/code} / {code}email_verified{/code}、
-{code}gender{/code} は {code}gender{/code}、{code}birthdate{/code} は {code}birthdate{/code}（{code}YYYY-MM-DD{/code}）。最後の2つが未入力の場合は {code}null{/code} が返り、連携側はそれに基づいて古い値を消せます。
+{code}gender{/code} は {code}gender{/code}、{code}birthdate{/code} は {code}birthdate{/code}（{code}YYYY-MM-DD{/code}）。最後の2つが未入力の場合は {code}null{/code} が返り、連携側はそれに基づいて古い値を消せます。 {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} はサイト内の相対パスの場合があります{/b}。使う前にサイトのアドレスを前につなげてください。
 ::* {b}{code}sub{/code} はアプリ単位{/b}。アプリをまたいで同一人物の識別に使わないでください。

@@ -34,6 +34,7 @@ CaelLabID 是其中一个实例，开放平台在 {url:https://id.caellab.com/op
 | {code}email{/code} | 中 | 已验证的邮箱 |
 | {code}gender{/code} | 中 | 性别 |
 | {code}birthdate{/code} | 中 | 出生日期，{code}YYYY-MM-DD{/code} |
+| {code}country{/code} | 中 | 国家 / 地区 ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | 高 | 以用户身份签发 Bot 密钥，密钥能代用户写 |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | scope 含 {code}email{/code} |  |
 | {code}gender{/code} | scope 含 {code}gender{/code} | 取值由 {code}config/genders.php{/code} 决定 |
 | {code}birthdate{/code} | scope 含 {code}birthdate{/code} | {code}YYYY-MM-DD{/code}，没填就不出这个 claim |
+| {code}country{/code} | scope 含 {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} 是应用级的{/b}：同一个人在不同应用拿到的 {code}sub{/code} 不同，和 {code}/api/userinfo{/code} 返回的是同一个值。想跨应用关联必须用别的手段。
@@ -184,7 +186,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 字段按 scope 给：{code}openid{/code} 给 {code}sub{/code}；{code}profile{/code} 给 {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}；{code}email{/code} 给 {code}email{/code} / {code}email_verified{/code}；
-{code}gender{/code} 给 {code}gender{/code}；{code}birthdate{/code} 给 {code}birthdate{/code}（{code}YYYY-MM-DD{/code}）。后两项没填时返回 {code}null{/code}，接入方可以据此清掉旧值。
+{code}gender{/code} 给 {code}gender{/code}；{code}birthdate{/code} 给 {code}birthdate{/code}（{code}YYYY-MM-DD{/code}）。后两项没填时返回 {code}null{/code}，接入方可以据此清掉旧值。 {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} 可能是站内相对路径{/b}，拼上站点地址再用。
 ::* {b}{code}sub{/code} 是应用级的{/b}，别用它跨应用识别同一个人。

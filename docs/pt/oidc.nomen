@@ -34,6 +34,7 @@ A página de autorização é organizada por nível de risco: scopes de baixo ri
 | {code}email{/code} | médio | O e-mail verificado |
 | {code}gender{/code} | médio | Sexo |
 | {code}birthdate{/code} | médio | Data de nascimento, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | médio | País / Região ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | alto | Emite chaves Bot em nome do usuário; as chaves podem escrever em nome dele |
 ::end
 
@@ -142,6 +143,7 @@ O {code}id_token{/code} é um JWT assinado com RS256, cujo {code}kid{/code} corr
 | {code}email{/code} / {code}email_verified{/code} | quando o scope inclui {code}email{/code} |  |
 | {code}gender{/code} | quando o scope inclui {code}gender{/code} | Os valores são decididos por {code}config/genders.php{/code} |
 | {code}birthdate{/code} | quando o scope inclui {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; se não preenchido, esse claim não sai |
+| {code}country{/code} | quando o scope inclui {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}O {code}sub{/code} é no nível do aplicativo{/b}: a mesma pessoa recebe {code}sub{/code} diferentes em aplicativos diferentes, e é o mesmo valor retornado por {code}/api/userinfo{/code}. Relacionar entre aplicativos exige outros meios.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Os campos são concedidos por scope: {code}openid{/code} dá {code}sub{/code}; {code}profile{/code} dá {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} dá {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} dá {code}gender{/code}; {code}birthdate{/code} dá {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Quando os dois últimos não são preenchidos, {code}null{/code} é retornado e o integrador pode limpar valores antigos com base nisso.
+{code}gender{/code} dá {code}gender{/code}; {code}birthdate{/code} dá {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Quando os dois últimos não são preenchidos, {code}null{/code} é retornado e o integrador pode limpar valores antigos com base nisso. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} pode ser um caminho relativo do site{/b}; acrescente o endereço do site antes de usá-lo.
 ::* {b}O {code}sub{/code} é no nível do aplicativo{/b}; não use para identificar a mesma pessoa entre aplicativos.

@@ -31,6 +31,7 @@ La page d'autorisation est organisée par niveau de risque : les scopes à faibl
 | `email` | moyen | L'e-mail vérifié |
 | `gender` | moyen | Sexe |
 | `birthdate` | moyen | Date de naissance, `YYYY-MM-DD` |
+| `country` | moyen | Pays / Région (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | élevé | Émet des clés Bot au nom de l'utilisateur ; les clés peuvent écrire en son nom |
 
 Les niveaux se modifient dans `scope_risks` de `config/app.php` et n'acceptent que `low` / `medium` / `high` ; les scopes ajoutés par les plugins comptent comme `high` s'ils ne déclarent pas de risque. Si après un changement la liste des scopes du document de découverte ne suit pas, c'est ici qu'il manque quelque chose.
@@ -133,6 +134,7 @@ L'`id_token` est un JWT signé en RS256 dont le `kid` correspond au JWKS.
 | `email` / `email_verified` | quand le scope contient `email` |  |
 | `gender` | quand le scope contient `gender` | Les valeurs sont décidées par `config/genders.php` |
 | `birthdate` | quand le scope contient `birthdate` | `YYYY-MM-DD` ; ce claim n'apparaît pas s'il n'est pas rempli |
+| `country` | quand le scope contient `country` | `ISO 3166-1 alpha-2` |
 
 **L'`sub` est au niveau de l'application** : la même personne obtient des `sub` différents selon les applications, et c'est la même valeur que renvoie `/api/userinfo`. Pour relier entre applications, il faut d'autres moyens.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-Les champs sont accordés selon le scope : `openid` donne `sub` ; `profile` donne `username` / `display_name` / `avatar` ; `email` donne `email` / `email_verified` ; `gender` donne `gender` ; `birthdate` donne `birthdate` (`YYYY-MM-DD`). Quand les deux derniers ne sont pas remplis, `null` est renvoyé et l'intégrateur peut en profiter pour nettoyer les anciennes valeurs.
+Les champs sont accordés selon le scope : `openid` donne `sub` ; `profile` donne `username` / `display_name` / `avatar` ; `email` donne `email` / `email_verified` ; `gender` donne `gender` ; `birthdate` donne `birthdate` (`YYYY-MM-DD`). Quand les deux derniers ne sont pas remplis, `null` est renvoyé et l'intégrateur peut en profiter pour nettoyer les anciennes valeurs. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` peut être un chemin relatif au site** ; préfixez-le avec l'adresse du site avant de l'utiliser.
 - **L'`sub` est au niveau de l'application** ; ne vous en servez pas pour reconnaître la même personne entre applications.

@@ -31,6 +31,7 @@ CaelLabID یکی از همین نمونه‌هاست؛ پلتفرم باز آن 
 | `email` | متوسط | ایمیل تأییدشده |
 | `gender` | متوسط | جنسیت |
 | `birthdate` | متوسط | تاریخ تولد، `YYYY-MM-DD` |
+| `country` | متوسط | کشور / منطقه (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | زیاد | به نمایندگی از کاربر کلید Bot صادر می‌کند؛ کلیدها می‌توانند به نمایندگی از او بنویسند |
 
 سطوح در `scope_risks` داخل `config/app.php` تغییر می‌کنند و فقط `low` / `medium` / `high` پذیرفته می‌شوند؛ محدوده‌هایی که افزونه‌ها اضافه می‌کنند اگر ریسکی اعلام نکنند `high` حساب می‌شوند. اگر بعد از تغییر، فهرست scopeهای سند کشف به‌روز نشد، مشکل همین‌جاست.
@@ -133,6 +134,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `email` / `email_verified` | وقتی scope شامل `email` باشد |  |
 | `gender` | وقتی scope شامل `gender` باشد | مقدارها را `config/genders.php` تعیین می‌کند |
 | `birthdate` | وقتی scope شامل `birthdate` باشد | `YYYY-MM-DD`؛ اگر پر نشود این claim صادر نمی‌شود |
+| `country` | وقتی scope شامل `country` باشد | `ISO 3166-1 alpha-2` |
 
 **`sub` در سطح اپ است**: یک نفر در اپ‌های مختلف `sub` متفاوت می‌گیرد و همان مقداری است که `/api/userinfo` برمی‌گرداند. برای مرتبط‌کردن بین اپ‌ها باید از راه دیگری استفاده کنید.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-فیلدها بر اساس scope داده می‌شوند: `openid` می‌دهد `sub`؛ `profile` می‌دهد `username` / `display_name` / `avatar`؛ `email` می‌دهد `email` / `email_verified`؛ `gender` می‌دهد `gender`؛ `birthdate` می‌دهد `birthdate` (`YYYY-MM-DD`). وقتی دو مورد آخر پر نشوند `null` برمی‌گردد و طرف متصل می‌تواند بر این اساس مقادیر قدیمی را پاک کند.
+فیلدها بر اساس scope داده می‌شوند: `openid` می‌دهد `sub`؛ `profile` می‌دهد `username` / `display_name` / `avatar`؛ `email` می‌دهد `email` / `email_verified`؛ `gender` می‌دهد `gender`؛ `birthdate` می‌دهد `birthdate` (`YYYY-MM-DD`). وقتی دو مورد آخر پر نشوند `null` برمی‌گردد و طرف متصل می‌تواند بر این اساس مقادیر قدیمی را پاک کند. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` ممکن است مسیر نسبی داخل سایت باشد**؛ قبل از استفاده، آدرس سایت را جلویش بگذارید.
 - **`sub` در سطح اپ است**؛ برای شناختن یک نفر بین اپ‌های مختلف از آن استفاده نکنید.

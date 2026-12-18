@@ -34,6 +34,7 @@ Halaman otorisasi disusun berdasarkan tingkat risiko: scope berisiko rendah dice
 | {code}email{/code} | sedang | Email terverifikasi |
 | {code}gender{/code} | sedang | Jenis kelamin |
 | {code}birthdate{/code} | sedang | Tanggal lahir, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | sedang | Negara / wilayah ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | tinggi | Menerbitkan kunci Bot atas nama pengguna; kunci dapat menulis atas nama pengguna |
 ::end
 
@@ -142,6 +143,7 @@ Saat disegarkan, masa berlaku {code}refresh_token{/code} baru dihitung lagi 180 
 | {code}email{/code} / {code}email_verified{/code} | saat scope memuat {code}email{/code} |  |
 | {code}gender{/code} | saat scope memuat {code}gender{/code} | Nilai ditentukan {code}config/genders.php{/code} |
 | {code}birthdate{/code} | saat scope memuat {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; jika tidak diisi, claim ini tidak muncul |
+| {code}country{/code} | saat scope memuat {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} bersifat per aplikasi{/b}: orang yang sama mendapat {code}sub{/code} berbeda di aplikasi berbeda, dan itu nilai yang sama dengan yang dikembalikan {code}/api/userinfo{/code}. Menghubungkan antar aplikasi butuh cara lain.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Kolom diberikan sesuai scope: {code}openid{/code} memberi {code}sub{/code}; {code}profile{/code} memberi {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} memberi {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} memberi {code}gender{/code}; {code}birthdate{/code} memberi {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Jika dua yang terakhir tidak diisi, {code}null{/code} dikembalikan, dan pihak pengintegrasi bisa membersihkan nilai lama berdasarkan itu.
+{code}gender{/code} memberi {code}gender{/code}; {code}birthdate{/code} memberi {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Jika dua yang terakhir tidak diisi, {code}null{/code} dikembalikan, dan pihak pengintegrasi bisa membersihkan nilai lama berdasarkan itu. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} bisa berupa path relatif situs{/b}; tambahkan alamat situs di depannya sebelum dipakai.
 ::* {b}{code}sub{/code} bersifat per aplikasi{/b}; jangan dipakai mengenali orang yang sama antar aplikasi.

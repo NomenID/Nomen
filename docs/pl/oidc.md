@@ -31,6 +31,7 @@ Strona autoryzacji jest ułożona według poziomu ryzyka: scope'y niskiego ryzyk
 | `email` | średnie | Zweryfikowany adres e-mail |
 | `gender` | średnie | Płeć |
 | `birthdate` | średnie | Data urodzenia, `YYYY-MM-DD` |
+| `country` | średnie | Kraj / region (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | wysokie | Wydaje klucze Bot w imieniu użytkownika; klucze mogą pisać w jego imieniu |
 
 Poziomy zmienia się w `scope_risks` w `config/app.php`; akceptowane są tylko `low` / `medium` / `high`; scope'y dodawane przez wtyczki liczą się jako `high`, jeśli nie deklarują ryzyka. Jeśli po zmianie lista scope'ów w dokumencie wykrywania nie nadąża, to właśnie tutaj jest brak.
@@ -133,6 +134,7 @@ Przy odświeżaniu okres ważności nowego `refresh_token` liczy się ponownie o
 | `email` / `email_verified` | gdy scope zawiera `email` |  |
 | `gender` | gdy scope zawiera `gender` | Wartości ustala `config/genders.php` |
 | `birthdate` | gdy scope zawiera `birthdate` | `YYYY-MM-DD`; jeśli nie wypełnione, ten claim nie występuje |
+| `country` | gdy scope zawiera `country` | `ISO 3166-1 alpha-2` |
 
 **`sub` jest na poziomie aplikacji**: ta sama osoba otrzymuje w różnych aplikacjach różne `sub`, i jest to ta sama wartość, którą zwraca `/api/userinfo`. Łączenie między aplikacjami wymaga innych środków.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-Pola są przyznawane według scope: `openid` daje `sub`; `profile` daje `username` / `display_name` / `avatar`; `email` daje `email` / `email_verified`; `gender` daje `gender`; `birthdate` daje `birthdate` (`YYYY-MM-DD`). Gdy dwa ostatnie nie są wypełnione, zwracany jest `null`, a strona integrująca może na tej podstawie wyczyścić stare wartości.
+Pola są przyznawane według scope: `openid` daje `sub`; `profile` daje `username` / `display_name` / `avatar`; `email` daje `email` / `email_verified`; `gender` daje `gender`; `birthdate` daje `birthdate` (`YYYY-MM-DD`). Gdy dwa ostatnie nie są wypełnione, zwracany jest `null`, a strona integrująca może na tej podstawie wyczyścić stare wartości. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` może być ścieżką względną serwisu**; przed użyciem poprzedź ją adresem serwisu.
 - **`sub` jest na poziomie aplikacji**; nie używaj go do rozpoznawania tej samej osoby między aplikacjami.

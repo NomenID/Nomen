@@ -31,6 +31,7 @@ CaelLabID もその1つで、オープンプラットフォームは [https://id
 | `email` | 中 | 検証済みのメール |
 | `gender` | 中 | 性別 |
 | `birthdate` | 中 | 生年月日、`YYYY-MM-DD` |
+| `country` | 中 | 国 / 地域 (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | 高 | ユーザーに代わって Bot キーを発行。キーはユーザーに代わって書き込み可能 |
 
 階級は `config/app.php` の `scope_risks` で変更し、`low` / `medium` / `high` しか受け付けません。プラグインが追加する scope はリスク未宣言なら `high` 扱いです。変更後にディスカバリードキュメントの scope 一覧が追従しないのは、ここが抜けているからです。
@@ -133,6 +134,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `email` / `email_verified` | scope に `email` が含まれる場合 |  |
 | `gender` | scope に `gender` が含まれる場合 | 値は `config/genders.php` が決める |
 | `birthdate` | scope に `birthdate` が含まれる場合 | `YYYY-MM-DD`。未入力ならこの claim は出ない |
+| `country` | scope に `country` が含まれる場合 | `ISO 3166-1 alpha-2` |
 
 **`sub` はアプリ単位**: 同じ人でもアプリが違えば `sub` は違い、`/api/userinfo` が返す値と同じです。アプリをまたいで関連付けるには別の手段が必要です。
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-フィールドは scope に応じて与えられます: `openid` は `sub`、`profile` は `username` / `display_name` / `avatar`、`email` は `email` / `email_verified`、 `gender` は `gender`、`birthdate` は `birthdate`（`YYYY-MM-DD`）。最後の2つが未入力の場合は `null` が返り、連携側はそれに基づいて古い値を消せます。
+フィールドは scope に応じて与えられます: `openid` は `sub`、`profile` は `username` / `display_name` / `avatar`、`email` は `email` / `email_verified`、 `gender` は `gender`、`birthdate` は `birthdate`（`YYYY-MM-DD`）。最後の2つが未入力の場合は `null` が返り、連携側はそれに基づいて古い値を消せます。 `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` はサイト内の相対パスの場合があります**。使う前にサイトのアドレスを前につなげてください。
 - **`sub` はアプリ単位**。アプリをまたいで同一人物の識別に使わないでください。

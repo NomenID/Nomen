@@ -34,6 +34,7 @@ Yetkilendirme sayfası risk düzeyine göre düzenlenir: düşük riskli olanlar
 | {code}email{/code} | orta | Doğrulanmış e-posta |
 | {code}gender{/code} | orta | Cinsiyet |
 | {code}birthdate{/code} | orta | Doğum tarihi, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | orta | Ülke / Bölge ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | yüksek | Kullanıcı adına Bot anahtarı üretir; anahtarlar kullanıcı adına yazabilir |
 ::end
 
@@ -142,6 +143,7 @@ Yenilemede yeni {code}refresh_token{/code}'ın geçerliliği tekrar 180 günden 
 | {code}email{/code} / {code}email_verified{/code} | scope {code}email{/code} içeriyorsa |  |
 | {code}gender{/code} | scope {code}gender{/code} içeriyorsa | Değerleri {code}config/genders.php{/code} belirler |
 | {code}birthdate{/code} | scope {code}birthdate{/code} içeriyorsa | {code}YYYY-MM-DD{/code}; doldurulmazsa bu claim çıkmaz |
+| {code}country{/code} | scope {code}country{/code} içeriyorsa | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} uygulama düzeyindedir{/b}: aynı kişi farklı uygulamalarda farklı {code}sub{/code} alır ve bu, {code}/api/userinfo{/code} öğesinin döndürdüğü değerle aynıdır. Uygulamalar arasında ilişkilendirmek için başka araçlar gerekir.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Alanlar scope'a göre verilir: {code}openid{/code} {code}sub{/code} verir; {code}profile{/code} {code}username{/code} / {code}display_name{/code} / {code}avatar{/code} verir; {code}email{/code} {code}email{/code} / {code}email_verified{/code} verir;
-{code}gender{/code} {code}gender{/code} verir; {code}birthdate{/code} {code}birthdate{/code} ({code}YYYY-MM-DD{/code}) verir. Son ikisi doldurulmazsa {code}null{/code} döner ve entegre olan taraf buna göre eski değerleri temizleyebilir.
+{code}gender{/code} {code}gender{/code} verir; {code}birthdate{/code} {code}birthdate{/code} ({code}YYYY-MM-DD{/code}) verir. Son ikisi doldurulmazsa {code}null{/code} döner ve entegre olan taraf buna göre eski değerleri temizleyebilir. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} site içi göreli yol olabilir{/b}; kullanmadan önce önüne site adresini ekle.
 ::* {b}{code}sub{/code} uygulama düzeyindedir{/b}; uygulamalar arasında aynı kişiyi tanımak için kullanma.

@@ -74,6 +74,7 @@ class OAuthClients
         'email'     => 'medium',
         'gender'    => 'medium',
         'birthdate' => 'medium',
+        'country'   => 'medium',
         'bot.keys'  => 'high',
         'mobile.status' => 'medium',
     ];

@@ -34,6 +34,7 @@ CaelLabID یکی از همین نمونه‌هاست؛ پلتفرم باز آن 
 | {code}email{/code} | متوسط | ایمیل تأییدشده |
 | {code}gender{/code} | متوسط | جنسیت |
 | {code}birthdate{/code} | متوسط | تاریخ تولد، {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | متوسط | کشور / منطقه ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | زیاد | به نمایندگی از کاربر کلید Bot صادر می‌کند؛ کلیدها می‌توانند به نمایندگی از او بنویسند |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | وقتی scope شامل {code}email{/code} باشد |  |
 | {code}gender{/code} | وقتی scope شامل {code}gender{/code} باشد | مقدارها را {code}config/genders.php{/code} تعیین می‌کند |
 | {code}birthdate{/code} | وقتی scope شامل {code}birthdate{/code} باشد | {code}YYYY-MM-DD{/code}؛ اگر پر نشود این claim صادر نمی‌شود |
+| {code}country{/code} | وقتی scope شامل {code}country{/code} باشد | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} در سطح اپ است{/b}: یک نفر در اپ‌های مختلف {code}sub{/code} متفاوت می‌گیرد و همان مقداری است که {code}/api/userinfo{/code} برمی‌گرداند. برای مرتبط‌کردن بین اپ‌ها باید از راه دیگری استفاده کنید.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 فیلدها بر اساس scope داده می‌شوند: {code}openid{/code} می‌دهد {code}sub{/code}؛ {code}profile{/code} می‌دهد {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}؛ {code}email{/code} می‌دهد {code}email{/code} / {code}email_verified{/code}؛
-{code}gender{/code} می‌دهد {code}gender{/code}؛ {code}birthdate{/code} می‌دهد {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). وقتی دو مورد آخر پر نشوند {code}null{/code} برمی‌گردد و طرف متصل می‌تواند بر این اساس مقادیر قدیمی را پاک کند.
+{code}gender{/code} می‌دهد {code}gender{/code}؛ {code}birthdate{/code} می‌دهد {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). وقتی دو مورد آخر پر نشوند {code}null{/code} برمی‌گردد و طرف متصل می‌تواند بر این اساس مقادیر قدیمی را پاک کند. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} ممکن است مسیر نسبی داخل سایت باشد{/b}؛ قبل از استفاده، آدرس سایت را جلویش بگذارید.
 ::* {b}{code}sub{/code} در سطح اپ است{/b}؛ برای شناختن یک نفر بین اپ‌های مختلف از آن استفاده نکنید.

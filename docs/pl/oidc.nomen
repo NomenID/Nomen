@@ -34,6 +34,7 @@ Strona autoryzacji jest ułożona według poziomu ryzyka: scope'y niskiego ryzyk
 | {code}email{/code} | średnie | Zweryfikowany adres e-mail |
 | {code}gender{/code} | średnie | Płeć |
 | {code}birthdate{/code} | średnie | Data urodzenia, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | średnie | Kraj / region ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | wysokie | Wydaje klucze Bot w imieniu użytkownika; klucze mogą pisać w jego imieniu |
 ::end
 
@@ -142,6 +143,7 @@ Przy odświeżaniu okres ważności nowego {code}refresh_token{/code} liczy się
 | {code}email{/code} / {code}email_verified{/code} | gdy scope zawiera {code}email{/code} |  |
 | {code}gender{/code} | gdy scope zawiera {code}gender{/code} | Wartości ustala {code}config/genders.php{/code} |
 | {code}birthdate{/code} | gdy scope zawiera {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; jeśli nie wypełnione, ten claim nie występuje |
+| {code}country{/code} | gdy scope zawiera {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} jest na poziomie aplikacji{/b}: ta sama osoba otrzymuje w różnych aplikacjach różne {code}sub{/code}, i jest to ta sama wartość, którą zwraca {code}/api/userinfo{/code}. Łączenie między aplikacjami wymaga innych środków.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Pola są przyznawane według scope: {code}openid{/code} daje {code}sub{/code}; {code}profile{/code} daje {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} daje {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} daje {code}gender{/code}; {code}birthdate{/code} daje {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Gdy dwa ostatnie nie są wypełnione, zwracany jest {code}null{/code}, a strona integrująca może na tej podstawie wyczyścić stare wartości.
+{code}gender{/code} daje {code}gender{/code}; {code}birthdate{/code} daje {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Gdy dwa ostatnie nie są wypełnione, zwracany jest {code}null{/code}, a strona integrująca może na tej podstawie wyczyścić stare wartości. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} może być ścieżką względną serwisu{/b}; przed użyciem poprzedź ją adresem serwisu.
 ::* {b}{code}sub{/code} jest na poziomie aplikacji{/b}; nie używaj go do rozpoznawania tej samej osoby między aplikacjami.

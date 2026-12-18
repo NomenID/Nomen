@@ -31,6 +31,7 @@ Yetkilendirme sayfası risk düzeyine göre düzenlenir: düşük riskli olanlar
 | `email` | orta | Doğrulanmış e-posta |
 | `gender` | orta | Cinsiyet |
 | `birthdate` | orta | Doğum tarihi, `YYYY-MM-DD` |
+| `country` | orta | Ülke / Bölge (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | yüksek | Kullanıcı adına Bot anahtarı üretir; anahtarlar kullanıcı adına yazabilir |
 
 Düzeyler `config/app.php` içindeki `scope_risks` bölümünde değiştirilir ve yalnızca `low` / `medium` / `high` kabul eder; eklentilerin eklediği scope'lar risk bildirmezse `high` sayılır. Değişiklik sonrası keşif belgesindeki scope listesi güncellenmiyorsa eksik olan yer burasıdır.
@@ -133,6 +134,7 @@ Yenilemede yeni `refresh_token`'ın geçerliliği tekrar 180 günden sayılır.
 | `email` / `email_verified` | scope `email` içeriyorsa |  |
 | `gender` | scope `gender` içeriyorsa | Değerleri `config/genders.php` belirler |
 | `birthdate` | scope `birthdate` içeriyorsa | `YYYY-MM-DD`; doldurulmazsa bu claim çıkmaz |
+| `country` | scope `country` içeriyorsa | `ISO 3166-1 alpha-2` |
 
 **`sub` uygulama düzeyindedir**: aynı kişi farklı uygulamalarda farklı `sub` alır ve bu, `/api/userinfo` öğesinin döndürdüğü değerle aynıdır. Uygulamalar arasında ilişkilendirmek için başka araçlar gerekir.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-Alanlar scope'a göre verilir: `openid` `sub` verir; `profile` `username` / `display_name` / `avatar` verir; `email` `email` / `email_verified` verir; `gender` `gender` verir; `birthdate` `birthdate` (`YYYY-MM-DD`) verir. Son ikisi doldurulmazsa `null` döner ve entegre olan taraf buna göre eski değerleri temizleyebilir.
+Alanlar scope'a göre verilir: `openid` `sub` verir; `profile` `username` / `display_name` / `avatar` verir; `email` `email` / `email_verified` verir; `gender` `gender` verir; `birthdate` `birthdate` (`YYYY-MM-DD`) verir. Son ikisi doldurulmazsa `null` döner ve entegre olan taraf buna göre eski değerleri temizleyebilir. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` site içi göreli yol olabilir**; kullanmadan önce önüne site adresini ekle.
 - **`sub` uygulama düzeyindedir**; uygulamalar arasında aynı kişiyi tanımak için kullanma.

@@ -31,6 +31,7 @@ CaelLabID เป็นหนึ่งในอินสแตนซ์ดัง�
 | `email` | ปานกลาง | อีเมลที่ตรวจสอบแล้ว |
 | `gender` | ปานกลาง | เพศ |
 | `birthdate` | ปานกลาง | วันเกิด `YYYY-MM-DD` |
+| `country` | ปานกลาง | ประเทศ / ภูมิภาค (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | สูง | ออกคีย์ Bot ในนามผู้ใช้ คีย์เขียนแทนผู้ใช้ได้ |
 
 ระดับเปลี่ยนได้ใน `scope_risks` ใน `config/app.php` และยอมรับเฉพาะ `low` / `medium` / `high`; scope ที่ปลั๊กอินเพิ่ม หากไม่ประกาศความเสี่ยงจะนับเป็น `high` หากเปลี่ยนแล้วรายการ scope ในเอกสาร discovery ไม่ตามมา แสดงว่าขาดที่นี่
@@ -133,6 +134,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `email` / `email_verified` | เมื่อ scope มี `email` |  |
 | `gender` | เมื่อ scope มี `gender` | ค่าต่าง ๆ กำหนดโดย `config/genders.php` |
 | `birthdate` | เมื่อ scope มี `birthdate` | `YYYY-MM-DD` ไม่กรอกก็ไม่แสดง claim นี้ |
+| `country` | เมื่อ scope มี `country` | `ISO 3166-1 alpha-2` |
 
 **`sub` เป็นระดับแอป**: คนเดียวกันได้ `sub` ต่างกันในแต่ละแอป และเป็นค่าเดียวกับที่ `/api/userinfo` คืน การเชื่อมโยงข้ามแอปต้องใช้วิธีอื่น
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-ฟิลด์ให้ตาม scope: `openid` ให้ `sub`; `profile` ให้ `username` / `display_name` / `avatar`; `email` ให้ `email` / `email_verified`; `gender` ให้ `gender`; `birthdate` ให้ `birthdate` (`YYYY-MM-DD`) สองรายการหลังไม่กรอกจะคืน `null` ฝ่ายที่เชื่อมต่อสามารถลบค่าเก่าตามนั้น
+ฟิลด์ให้ตาม scope: `openid` ให้ `sub`; `profile` ให้ `username` / `display_name` / `avatar`; `email` ให้ `email` / `email_verified`; `gender` ให้ `gender`; `birthdate` ให้ `birthdate` (`YYYY-MM-DD`) สองรายการหลังไม่กรอกจะคืน `null` ฝ่ายที่เชื่อมต่อสามารถลบค่าเก่าตามนั้น `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` อาจเป็นพาธสัมพัทธ์ในเว็บไซต์** ใช้ก่อนให้ต่อที่อยู่เว็บไซต์ด้านหน้า
 - **`sub` เป็นระดับแอป** อย่าใช้ระบุคนเดียวกันข้ามแอป

@@ -34,6 +34,7 @@ CaelLabID ऐसा ही एक इंस्टेंस है, इसका 
 | {code}email{/code} | मध्यम | सत्यापित ईमेल |
 | {code}gender{/code} | मध्यम | लिंग |
 | {code}birthdate{/code} | मध्यम | जन्म तिथि, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | मध्यम | देश / क्षेत्र ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | उच्च | उपयोगकर्ता की ओर से Bot कुंजियाँ जारी करता है; कुंजियाँ उसकी ओर से लिख सकती हैं |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | जब scope में {code}email{/code} हो |  |
 | {code}gender{/code} | जब scope में {code}gender{/code} हो | मान {code}config/genders.php{/code} तय करता है |
 | {code}birthdate{/code} | जब scope में {code}birthdate{/code} हो | {code}YYYY-MM-DD{/code}; न भरने पर यह claim नहीं आता |
+| {code}country{/code} | जब scope में {code}country{/code} हो | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} ऐप-स्तर का है{/b}: एक ही व्यक्ति को अलग-अलग ऐप में अलग {code}sub{/code} मिलता है, और {code}/api/userinfo{/code} जो मान लौटाता है वही है। ऐपों के बीच जोड़ने के लिए दूसरा तरीका चाहिए।
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 फ़ील्ड scope के अनुसार मिलते हैं: {code}openid{/code} देता है {code}sub{/code}; {code}profile{/code} देता है {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} देता है {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} देता है {code}gender{/code}; {code}birthdate{/code} देता है {code}birthdate{/code} ({code}YYYY-MM-DD{/code})। अंतिम दो न भरने पर {code}null{/code} लौटता है, जुड़ने वाला पक्ष उसी के अनुसार पुरानी वैल्यू हटा सकता है।
+{code}gender{/code} देता है {code}gender{/code}; {code}birthdate{/code} देता है {code}birthdate{/code} ({code}YYYY-MM-DD{/code})। अंतिम दो न भरने पर {code}null{/code} लौटता है, जुड़ने वाला पक्ष उसी के अनुसार पुरानी वैल्यू हटा सकता है। {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} साइट का सापेक्ष पथ हो सकता है{/b}; उपयोग से पहले साइट का पता जोड़ें।
 ::* {b}{code}sub{/code} ऐप-स्तर का है{/b}; इसे अलग-अलग ऐप में एक ही व्यक्ति पहचानने के लिए उपयोग न करें।

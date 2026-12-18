@@ -34,6 +34,7 @@ CaelLabID — один из таких экземпляров, его откры
 | {code}email{/code} | средний | Подтверждённый адрес эл. почты |
 | {code}gender{/code} | средний | Пол |
 | {code}birthdate{/code} | средний | Дата рождения, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | средний | Страна / регион ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | высокий | Выдаёт ключи Bot от имени пользователя; ключи могут писать от его имени |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | когда scope включает {code}email{/code} |  |
 | {code}gender{/code} | когда scope включает {code}gender{/code} | Значения определяет {code}config/genders.php{/code} |
 | {code}birthdate{/code} | когда scope включает {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; если не заполнено, этот claim не выдаётся |
+| {code}country{/code} | когда scope включает {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} действует на уровне приложения{/b}: один и тот же человек получает разные {code}sub{/code} в разных приложениях, и это то же значение, которое возвращает {code}/api/userinfo{/code}. Для связи между приложениями нужны другие средства.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Поля выдаются по scope: {code}openid{/code} даёт {code}sub{/code}; {code}profile{/code} даёт {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} даёт {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} даёт {code}gender{/code}; {code}birthdate{/code} даёт {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Если последние два не заполнены, возвращается {code}null{/code}, и интегрирующая сторона может на его основе очистить старые значения.
+{code}gender{/code} даёт {code}gender{/code}; {code}birthdate{/code} даёт {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Если последние два не заполнены, возвращается {code}null{/code}, и интегрирующая сторона может на его основе очистить старые значения. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} может быть относительным путём внутри сайта{/b}; перед использованием добавьте адрес сайта.
 ::* {b}{code}sub{/code} действует на уровне приложения{/b}; не используйте его для распознавания одного и того же человека между приложениями.

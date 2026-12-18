@@ -31,6 +31,7 @@ Trang ủy quyền được sắp xếp theo mức rủi ro: scope rủi ro th�
 | `email` | trung bình | Email đã xác minh |
 | `gender` | trung bình | Giới tính |
 | `birthdate` | trung bình | Ngày sinh, `YYYY-MM-DD` |
+| `country` | trung bình | Quốc gia / khu vực (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | cao | Cấp khóa Bot thay mặt người dùng; khóa có thể ghi thay mặt người dùng |
 
 Các mức được đổi trong `scope_risks` của `config/app.php` và chỉ chấp nhận `low` / `medium` / `high`; scope do plugin thêm vào nếu không khai báo rủi ro sẽ tính là `high`. Nếu sau khi đổi mà danh sách scope trong tài liệu discovery không theo kịp, thì thiếu sót nằm ở đây.
@@ -133,6 +134,7 @@ Khi làm mới, thời hạn của `refresh_token` mới được tính lại t�
 | `email` / `email_verified` | khi scope chứa `email` |  |
 | `gender` | khi scope chứa `gender` | Giá trị do `config/genders.php` quyết định |
 | `birthdate` | khi scope chứa `birthdate` | `YYYY-MM-DD`; không điền thì claim này không xuất hiện |
+| `country` | khi scope chứa `country` | `ISO 3166-1 alpha-2` |
 
 **`sub` có phạm vi theo ứng dụng**: cùng một người nhận được `sub` khác nhau ở các ứng dụng khác nhau, và đó là giá trị mà `/api/userinfo` trả về. Muốn liên kết giữa các ứng dụng phải dùng cách khác.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-Các trường được cấp theo scope: `openid` cấp `sub`; `profile` cấp `username` / `display_name` / `avatar`; `email` cấp `email` / `email_verified`; `gender` cấp `gender`; `birthdate` cấp `birthdate` (`YYYY-MM-DD`). Khi hai trường cuối không được điền, trả về `null` và bên tích hợp có thể xóa giá trị cũ dựa trên đó.
+Các trường được cấp theo scope: `openid` cấp `sub`; `profile` cấp `username` / `display_name` / `avatar`; `email` cấp `email` / `email_verified`; `gender` cấp `gender`; `birthdate` cấp `birthdate` (`YYYY-MM-DD`). Khi hai trường cuối không được điền, trả về `null` và bên tích hợp có thể xóa giá trị cũ dựa trên đó. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` có thể là đường dẫn tương đối trong trang web**; trước khi dùng hãy thêm địa chỉ trang web vào phía trước.
 - **`sub` có phạm vi theo ứng dụng**; đừng dùng nó để nhận diện cùng một người giữa các ứng dụng.

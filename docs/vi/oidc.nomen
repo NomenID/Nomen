@@ -34,6 +34,7 @@ Trang ủy quyền được sắp xếp theo mức rủi ro: scope rủi ro th�
 | {code}email{/code} | trung bình | Email đã xác minh |
 | {code}gender{/code} | trung bình | Giới tính |
 | {code}birthdate{/code} | trung bình | Ngày sinh, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | trung bình | Quốc gia / khu vực ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | cao | Cấp khóa Bot thay mặt người dùng; khóa có thể ghi thay mặt người dùng |
 ::end
 
@@ -142,6 +143,7 @@ Khi làm mới, thời hạn của {code}refresh_token{/code} mới được tí
 | {code}email{/code} / {code}email_verified{/code} | khi scope chứa {code}email{/code} |  |
 | {code}gender{/code} | khi scope chứa {code}gender{/code} | Giá trị do {code}config/genders.php{/code} quyết định |
 | {code}birthdate{/code} | khi scope chứa {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; không điền thì claim này không xuất hiện |
+| {code}country{/code} | khi scope chứa {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} có phạm vi theo ứng dụng{/b}: cùng một người nhận được {code}sub{/code} khác nhau ở các ứng dụng khác nhau, và đó là giá trị mà {code}/api/userinfo{/code} trả về. Muốn liên kết giữa các ứng dụng phải dùng cách khác.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Các trường được cấp theo scope: {code}openid{/code} cấp {code}sub{/code}; {code}profile{/code} cấp {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} cấp {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} cấp {code}gender{/code}; {code}birthdate{/code} cấp {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Khi hai trường cuối không được điền, trả về {code}null{/code} và bên tích hợp có thể xóa giá trị cũ dựa trên đó.
+{code}gender{/code} cấp {code}gender{/code}; {code}birthdate{/code} cấp {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Khi hai trường cuối không được điền, trả về {code}null{/code} và bên tích hợp có thể xóa giá trị cũ dựa trên đó. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} có thể là đường dẫn tương đối trong trang web{/b}; trước khi dùng hãy thêm địa chỉ trang web vào phía trước.
 ::* {b}{code}sub{/code} có phạm vi theo ứng dụng{/b}; đừng dùng nó để nhận diện cùng một người giữa các ứng dụng.

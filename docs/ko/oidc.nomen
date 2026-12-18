@@ -34,6 +34,7 @@ CaelLabID도 그중 하나의 인스턴스이며, 개방형 플랫폼은 {url:ht
 | {code}email{/code} | 중간 | 검증된 이메일 |
 | {code}gender{/code} | 중간 | 성별 |
 | {code}birthdate{/code} | 중간 | 생년월일, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | 중간 | 국가 / 지역 ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | 높음 | 사용자를 대신해 Bot 키를 발급하며, 키가 사용자를 대신해 쓸 수 있음 |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | scope에 {code}email{/code}이 포함될 때 |  |
 | {code}gender{/code} | scope에 {code}gender{/code}가 포함될 때 | 값은 {code}config/genders.php{/code}가 결정 |
 | {code}birthdate{/code} | scope에 {code}birthdate{/code}가 포함될 때 | {code}YYYY-MM-DD{/code}. 입력하지 않으면 이 claim은 나오지 않음 |
+| {code}country{/code} | scope에 {code}country{/code}가 포함될 때 | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code}는 앱 단위{/b}입니다: 같은 사람도 앱이 다르면 {code}sub{/code}가 다르며, {code}/api/userinfo{/code}가 반환하는 값과 같습니다. 앱을 넘어 연결하려면 다른 수단이 필요합니다.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 필드는 scope에 따라 부여됩니다: {code}openid{/code}는 {code}sub{/code}, {code}profile{/code}은 {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}, {code}email{/code}은 {code}email{/code} / {code}email_verified{/code},
-{code}gender{/code}는 {code}gender{/code}, {code}birthdate{/code}는 {code}birthdate{/code}({code}YYYY-MM-DD{/code})를 줍니다. 마지막 두 개를 입력하지 않으면 {code}null{/code}이 반환되며, 연동하는 쪽은 그에 따라 이전 값을 지울 수 있습니다.
+{code}gender{/code}는 {code}gender{/code}, {code}birthdate{/code}는 {code}birthdate{/code}({code}YYYY-MM-DD{/code})를 줍니다. 마지막 두 개를 입력하지 않으면 {code}null{/code}이 반환되며, 연동하는 쪽은 그에 따라 이전 값을 지울 수 있습니다. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code}는 사이트 내부 상대 경로일 수 있습니다{/b}. 사용하기 전에 사이트 주소를 앞에 붙이세요.
 ::* {b}{code}sub{/code}는 앱 단위{/b}입니다. 앱을 넘어 같은 사람을 식별하는 데 쓰지 마세요.

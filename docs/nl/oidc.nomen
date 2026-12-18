@@ -34,6 +34,7 @@ De autorisatiepagina is ingedeeld op risiconiveau: scopes met laag risico zijn s
 | {code}email{/code} | gemiddeld | Het geverifieerde e-mailadres |
 | {code}gender{/code} | gemiddeld | Geslacht |
 | {code}birthdate{/code} | gemiddeld | Geboortedatum, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | gemiddeld | Land / regio ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | hoog | Geeft Bot-sleutels af namens de gebruiker; de sleutels kunnen namens de gebruiker schrijven |
 ::end
 
@@ -142,6 +143,7 @@ Het {code}id_token{/code} is een met RS256 ondertekend JWT waarvan de {code}kid{
 | {code}email{/code} / {code}email_verified{/code} | wanneer de scope {code}email{/code} bevat |  |
 | {code}gender{/code} | wanneer de scope {code}gender{/code} bevat | De waarden worden bepaald door {code}config/genders.php{/code} |
 | {code}birthdate{/code} | wanneer de scope {code}birthdate{/code} bevat | {code}YYYY-MM-DD{/code}; niet ingevuld, dan verschijnt deze claim niet |
+| {code}country{/code} | wanneer de scope {code}country{/code} bevat | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} is per app{/b}: dezelfde persoon krijgt in verschillende apps een andere {code}sub{/code}, en hij is gelijk aan de waarde die {code}/api/userinfo{/code} retourneert. Om over apps heen te koppelen zijn andere middelen nodig.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 De velden worden per scope gegeven: {code}openid{/code} geeft {code}sub{/code}; {code}profile{/code} geeft {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} geeft {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} geeft {code}gender{/code}; {code}birthdate{/code} geeft {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Wanneer de laatste twee niet zijn ingevuld, wordt {code}null{/code} geretourneerd en kan de integrator daarmee oude waarden opruimen.
+{code}gender{/code} geeft {code}gender{/code}; {code}birthdate{/code} geeft {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Wanneer de laatste twee niet zijn ingevuld, wordt {code}null{/code} geretourneerd en kan de integrator daarmee oude waarden opruimen. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} kan een relatief pad binnen de site zijn{/b}; zet er het site-adres voor voordat je hem gebruikt.
 ::* {b}{code}sub{/code} is per app{/b}; gebruik hem niet om dezelfde persoon over apps heen te herkennen.

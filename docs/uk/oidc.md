@@ -31,6 +31,7 @@ CaelLabID — один із таких екземплярів; його відк
 | `email` | середній | Підтверджена адреса ел. пошти |
 | `gender` | середній | Стать |
 | `birthdate` | середній | Дата народження, `YYYY-MM-DD` |
+| `country` | середній | Країна / регіон (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | високий | Видає ключі Bot від імені користувача; ключі можуть писати від його імені |
 
 Рівні змінюються в `scope_risks` у `config/app.php` та приймають лише `low` / `medium` / `high`; scope, додані плагінами, вважаються `high`, якщо не заявлено ризик. Якщо після зміни список scope у документі виявлення не оновлюється, недолік тут.
@@ -133,6 +134,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `email` / `email_verified` | коли scope містить `email` |  |
 | `gender` | коли scope містить `gender` | Значення визначає `config/genders.php` |
 | `birthdate` | коли scope містить `birthdate` | `YYYY-MM-DD`; якщо не заповнено, цей claim не видається |
+| `country` | коли scope містить `country` | `ISO 3166-1 alpha-2` |
 
 **`sub` діє на рівні застосунку**: одна й та сама людина отримує різні `sub` у різних застосунках, і це те саме значення, яке повертає `/api/userinfo`. Для зв'язку між застосунками потрібні інші засоби.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-Поля надаються залежно від scope: `openid` дає `sub`; `profile` дає `username` / `display_name` / `avatar`; `email` дає `email` / `email_verified`; `gender` дає `gender`; `birthdate` дає `birthdate` (`YYYY-MM-DD`). Якщо останні два не заповнені, повертається `null`, і сторона, що інтегрується, може на цій основі очистити старі значення.
+Поля надаються залежно від scope: `openid` дає `sub`; `profile` дає `username` / `display_name` / `avatar`; `email` дає `email` / `email_verified`; `gender` дає `gender`; `birthdate` дає `birthdate` (`YYYY-MM-DD`). Якщо останні два не заповнені, повертається `null`, і сторона, що інтегрується, може на цій основі очистити старі значення. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` може бути відносним шляхом у межах сайту**; перед використанням додайте адресу сайту.
 - **`sub` діє на рівні застосунку**; не використовуйте його для розпізнавання однієї й тієї самої людини між застосунками.

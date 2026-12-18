@@ -63,6 +63,10 @@ class ApiController
             $result['birthdate'] = !empty($user['birth_date']) ? (string)$user['birth_date'] : null;
         }
 
+        if (in_array('country', $scopes, true)) {
+            $result['country'] = (string)($user['country'] ?? '') !== '' ? strtoupper((string)$user['country']) : null;
+        }
+
         // 插件可以往 userinfo 里加自定义 claim
         $result = Hooks::filter('userinfo.claims', $result, $user, $scopes);
 
@@ -182,7 +186,7 @@ class ApiController
         if (!$tokenData) return null;
 
         $stmt = $this->db->prepare(
-            'SELECT id, username, email, display_name, avatar, bio, email_verified, gender, birth_date
+            'SELECT id, username, email, display_name, avatar, bio, email_verified, gender, birth_date, country
                FROM users WHERE id = :id AND status = 1'
         );
         $stmt->execute([':id' => $tokenData['user_id']]);

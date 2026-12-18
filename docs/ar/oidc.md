@@ -31,6 +31,7 @@ CaelLabID إحدى هذه الحالات، ومنصتها المفتوحة عل�
 | `email` | متوسط | البريد الإلكتروني الموثق |
 | `gender` | متوسط | الجنس |
 | `birthdate` | متوسط | تاريخ الميلاد، `YYYY-MM-DD` |
+| `country` | متوسط | الدولة / المنطقة (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | مرتفع | إصدار مفاتيح Bot نيابةً عن المستخدم، والمفاتيح قادرة على الكتابة نيابةً عنه |
 
 تُعدَّل المستويات في `scope_risks` داخل `config/app.php`، ويُقبل فقط `low` / `medium` / `high`؛ النطاقات التي تضيفها الإضافات دون إعلان خطر تُحسب `high`. إن لاحظت بعد التغيير أن قائمة النطاقات في مستند الاكتشاف لم تتحدَّث، فالنقص هنا.
@@ -133,6 +134,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `email` / `email_verified` | عندما يتضمن scope النطاق `email` |  |
 | `gender` | عندما يتضمن scope النطاق `gender` | القيم يحددها `config/genders.php` |
 | `birthdate` | عندما يتضمن scope النطاق `birthdate` | `YYYY-MM-DD`، وإن لم يُملأ لا يُصدر هذا claim |
+| `country` | عندما يتضمن scope النطاق `country` | `ISO 3166-1 alpha-2` |
 
 **`sub` على مستوى التطبيق**: يحصل الشخص نفسه على `sub` مختلف في كل تطبيق، وهو نفس القيمة التي يعيدها `/api/userinfo`. الربط بين التطبيقات يتطلب وسيلة أخرى.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-تُمنح الحقول حسب scope: `openid` يمنح `sub`؛ `profile` يمنح `username` / `display_name` / `avatar`؛ `email` يمنح `email` / `email_verified`؛ `gender` يمنح `gender`؛ `birthdate` يمنح `birthdate` (`YYYY-MM-DD`). وعندما لا يُملأ الأخيران يُعاد `null`، ويمكن للطرف المتصل بناءً عليه مسح القيم القديمة.
+تُمنح الحقول حسب scope: `openid` يمنح `sub`؛ `profile` يمنح `username` / `display_name` / `avatar`؛ `email` يمنح `email` / `email_verified`؛ `gender` يمنح `gender`؛ `birthdate` يمنح `birthdate` (`YYYY-MM-DD`). وعندما لا يُملأ الأخيران يُعاد `null`، ويمكن للطرف المتصل بناءً عليه مسح القيم القديمة. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **قد يكون `avatar` مسارًا نسبيًا داخل الموقع**، فأضِف عنوان الموقع قبل استخدامه.
 - **`sub` على مستوى التطبيق**، فلا تستخدمه للتعرف على الشخص نفسه عبر تطبيقات مختلفة.

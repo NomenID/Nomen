@@ -34,6 +34,7 @@ Die Autorisierungsseite ist nach Risikostufen geordnet: niedrige Risiken sind st
 | {code}email{/code} | mittel | Die verifizierte E-Mail-Adresse |
 | {code}gender{/code} | mittel | Geschlecht |
 | {code}birthdate{/code} | mittel | Geburtsdatum, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | mittel | Land / Region ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | hoch | Stellt Bot-Schlüssel im Namen des Benutzers aus; die Schlüssel können im Namen des Benutzers schreiben |
 ::end
 
@@ -142,6 +143,7 @@ Beim Erneuern wird die Gültigkeit des neuen {code}refresh_token{/code} wieder a
 | {code}email{/code} / {code}email_verified{/code} | wenn der scope {code}email{/code} enthält |  |
 | {code}gender{/code} | wenn der scope {code}gender{/code} enthält | Werte legt {code}config/genders.php{/code} fest |
 | {code}birthdate{/code} | wenn der scope {code}birthdate{/code} enthält | {code}YYYY-MM-DD{/code}; ohne Eingabe fehlt dieser claim |
+| {code}country{/code} | wenn der scope {code}country{/code} enthält | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} ist app-spezifisch{/b}: Dieselbe Person erhält in verschiedenen Apps verschiedene {code}sub{/code}-Werte, und er stimmt mit dem Wert von {code}/api/userinfo{/code} überein. Für eine Verknüpfung über Apps hinweg braucht es andere Mittel.
@@ -184,7 +186,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Die Felder werden nach scope vergeben: {code}openid{/code} gibt {code}sub{/code}; {code}profile{/code} gibt {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} gibt {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} gibt {code}gender{/code}; {code}birthdate{/code} gibt {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Sind die letzten beiden nicht ausgefüllt, wird {code}null{/code} zurückgegeben; Integratoren können daran alte Werte aufräumen.
+{code}gender{/code} gibt {code}gender{/code}; {code}birthdate{/code} gibt {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Sind die letzten beiden nicht ausgefüllt, wird {code}null{/code} zurückgegeben; Integratoren können daran alte Werte aufräumen. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} kann ein relativer Pfad der Website sein{/b}; setz die Website-Adresse davor, bevor du ihn verwendest.
 ::* {b}{code}sub{/code} ist app-spezifisch{/b}; verwend ihn nicht, um dieselbe Person über Apps hinweg zu erkennen.

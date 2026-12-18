@@ -37,14 +37,17 @@ test('OIDC 发现文档的端点和对齐路径', static function () use ($base6
     assertTrue(count($doc['scopes_supported']) > 0, 'scopes 不能是空数组');
     assertTrue(in_array('gender', $doc['scopes_supported'], true), 'gender scope 没有出现在发现文档里');
     assertTrue(in_array('birthdate', $doc['scopes_supported'], true), 'birthdate scope 没有出现在发现文档里');
+    assertTrue(in_array('country', $doc['scopes_supported'], true), 'country scope 没有出现在发现文档里');
     assertTrue(in_array('gender', $doc['claims_supported'], true));
     assertTrue(in_array('birthdate', $doc['claims_supported'], true));
+    assertTrue(in_array('country', $doc['claims_supported'], true));
 });
 
 test('OAuth scope 表包含性别 / 出生日期，插件能用 oauth.scopes 补条目', static function (): void {
     $scopes = OAuthClients::scopes();
     assertTrue(isset($scopes['gender']), '缺少 gender scope');
     assertTrue(isset($scopes['birthdate']), '缺少 birthdate scope');
+    assertTrue(isset($scopes['country']), '缺少 country scope');
 
     $callback = static function (array $list): array {
         $list['example.custom'] = 'Example scope';
@@ -66,6 +69,7 @@ test('scope 带风险档位：bot.keys 高危，插件没声明时也按高危�
     assertSame('low', $risks['profile'] ?? null);
     assertSame('medium', $risks['email'] ?? null);
     assertSame('medium', $risks['gender'] ?? null);
+    assertSame('medium', $risks['country'] ?? null);
     assertSame('high', $risks['bot.keys'] ?? null, 'bot.keys 必须标成高危');
 
     $callback = static function (array $list): array {

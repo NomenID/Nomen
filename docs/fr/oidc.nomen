@@ -34,6 +34,7 @@ La page d'autorisation est organisée par niveau de risque : les scopes à faibl
 | {code}email{/code} | moyen | L'e-mail vérifié |
 | {code}gender{/code} | moyen | Sexe |
 | {code}birthdate{/code} | moyen | Date de naissance, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | moyen | Pays / Région ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | élevé | Émet des clés Bot au nom de l'utilisateur ; les clés peuvent écrire en son nom |
 ::end
 
@@ -142,6 +143,7 @@ L'{code}id_token{/code} est un JWT signé en RS256 dont le {code}kid{/code} corr
 | {code}email{/code} / {code}email_verified{/code} | quand le scope contient {code}email{/code} |  |
 | {code}gender{/code} | quand le scope contient {code}gender{/code} | Les valeurs sont décidées par {code}config/genders.php{/code} |
 | {code}birthdate{/code} | quand le scope contient {code}birthdate{/code} | {code}YYYY-MM-DD{/code} ; ce claim n'apparaît pas s'il n'est pas rempli |
+| {code}country{/code} | quand le scope contient {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}L'{code}sub{/code} est au niveau de l'application{/b} : la même personne obtient des {code}sub{/code} différents selon les applications, et c'est la même valeur que renvoie {code}/api/userinfo{/code}. Pour relier entre applications, il faut d'autres moyens.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Les champs sont accordés selon le scope : {code}openid{/code} donne {code}sub{/code} ; {code}profile{/code} donne {code}username{/code} / {code}display_name{/code} / {code}avatar{/code} ; {code}email{/code} donne {code}email{/code} / {code}email_verified{/code} ;
-{code}gender{/code} donne {code}gender{/code} ; {code}birthdate{/code} donne {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Quand les deux derniers ne sont pas remplis, {code}null{/code} est renvoyé et l'intégrateur peut en profiter pour nettoyer les anciennes valeurs.
+{code}gender{/code} donne {code}gender{/code} ; {code}birthdate{/code} donne {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Quand les deux derniers ne sont pas remplis, {code}null{/code} est renvoyé et l'intégrateur peut en profiter pour nettoyer les anciennes valeurs. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} peut être un chemin relatif au site{/b} ; préfixez-le avec l'adresse du site avant de l'utiliser.
 ::* {b}L'{code}sub{/code} est au niveau de l'application{/b} ; ne vous en servez pas pour reconnaître la même personne entre applications.

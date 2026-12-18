@@ -34,6 +34,7 @@ The authorization page is laid out by risk tier: low-risk scopes are ticked by d
 | {code}email{/code} | Medium | The verified email |
 | {code}gender{/code} | Medium | Gender |
 | {code}birthdate{/code} | Medium | Date of birth, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | Medium | Country / Region ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | High | Issues Bot keys on the user's behalf; the keys can write on behalf of the user |
 ::end
 
@@ -142,6 +143,7 @@ On refresh, the new refresh_token's validity is counted as 180 days again.
 | {code}email{/code} / {code}email_verified{/code} | When the scope includes {code}email{/code} |  |
 | {code}gender{/code} | When the scope includes {code}gender{/code} | Values are decided by {code}config/genders.php{/code} |
 | {code}birthdate{/code} | When the scope includes {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; the claim is omitted when not filled in |
+| {code}country{/code} | When the scope includes {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} is application-scoped{/b}: the same person gets different {code}sub{/code} values in different apps, and it matches the value returned by {code}/api/userinfo{/code}. Linking across apps requires other means.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Fields are granted by scope: {code}openid{/code} grants {code}sub{/code}; {code}profile{/code} grants {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} grants {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} grants {code}gender{/code}; {code}birthdate{/code} grants {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). When the last two are not filled in, {code}null{/code} is returned so integrators can clear old values accordingly.
+{code}gender{/code} grants {code}gender{/code}; {code}birthdate{/code} grants {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). When the last two are not filled in, {code}null{/code} is returned so integrators can clear old values accordingly. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} may be a site-relative path{/b}; prefix the site address before using it.
 ::* {b}{code}sub{/code} is application-scoped{/b}; do not use it to identify the same person across apps.

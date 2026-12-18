@@ -31,6 +31,7 @@ CaelLabID도 그중 하나의 인스턴스이며, 개방형 플랫폼은 [https:
 | `email` | 중간 | 검증된 이메일 |
 | `gender` | 중간 | 성별 |
 | `birthdate` | 중간 | 생년월일, `YYYY-MM-DD` |
+| `country` | 중간 | 국가 / 지역 (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | 높음 | 사용자를 대신해 Bot 키를 발급하며, 키가 사용자를 대신해 쓸 수 있음 |
 
 등급은 `config/app.php`의 `scope_risks`에서 변경하며 `low` / `medium` / `high`만 인정합니다. 플러그인이 추가한 scope가 위험을 선언하지 않으면 `high`로 계산됩니다. 변경 후 발견 문서의 scope 목록이 따라가지 않는다면 여기가 빠진 것입니다.
@@ -133,6 +134,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `email` / `email_verified` | scope에 `email`이 포함될 때 |  |
 | `gender` | scope에 `gender`가 포함될 때 | 값은 `config/genders.php`가 결정 |
 | `birthdate` | scope에 `birthdate`가 포함될 때 | `YYYY-MM-DD`. 입력하지 않으면 이 claim은 나오지 않음 |
+| `country` | scope에 `country`가 포함될 때 | `ISO 3166-1 alpha-2` |
 
 **`sub`는 앱 단위**입니다: 같은 사람도 앱이 다르면 `sub`가 다르며, `/api/userinfo`가 반환하는 값과 같습니다. 앱을 넘어 연결하려면 다른 수단이 필요합니다.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-필드는 scope에 따라 부여됩니다: `openid`는 `sub`, `profile`은 `username` / `display_name` / `avatar`, `email`은 `email` / `email_verified`, `gender`는 `gender`, `birthdate`는 `birthdate`(`YYYY-MM-DD`)를 줍니다. 마지막 두 개를 입력하지 않으면 `null`이 반환되며, 연동하는 쪽은 그에 따라 이전 값을 지울 수 있습니다.
+필드는 scope에 따라 부여됩니다: `openid`는 `sub`, `profile`은 `username` / `display_name` / `avatar`, `email`은 `email` / `email_verified`, `gender`는 `gender`, `birthdate`는 `birthdate`(`YYYY-MM-DD`)를 줍니다. 마지막 두 개를 입력하지 않으면 `null`이 반환되며, 연동하는 쪽은 그에 따라 이전 값을 지울 수 있습니다. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar`는 사이트 내부 상대 경로일 수 있습니다**. 사용하기 전에 사이트 주소를 앞에 붙이세요.
 - **`sub`는 앱 단위**입니다. 앱을 넘어 같은 사람을 식별하는 데 쓰지 마세요.

@@ -31,6 +31,7 @@ The authorization page is laid out by risk tier: low-risk scopes are ticked by d
 | `email` | Medium | The verified email |
 | `gender` | Medium | Gender |
 | `birthdate` | Medium | Date of birth, `YYYY-MM-DD` |
+| `country` | Medium | Country / Region (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | High | Issues Bot keys on the user's behalf; the keys can write on behalf of the user |
 
 Tiers are configured in `scope_risks` in `config/app.php` and only accept `low` / `medium` / `high`; scopes added by plugins count as `high` when they declare no risk. If the scope list in the discovery document does not follow after a change, something was missed here.
@@ -133,6 +134,7 @@ On refresh, the new refresh\_token's validity is counted as 180 days again.
 | `email` / `email_verified` | When the scope includes `email` |  |
 | `gender` | When the scope includes `gender` | Values are decided by `config/genders.php` |
 | `birthdate` | When the scope includes `birthdate` | `YYYY-MM-DD`; the claim is omitted when not filled in |
+| `country` | When the scope includes `country` | `ISO 3166-1 alpha-2` |
 
 **`sub` is application-scoped**: the same person gets different `sub` values in different apps, and it matches the value returned by `/api/userinfo`. Linking across apps requires other means.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-Fields are granted by scope: `openid` grants `sub`; `profile` grants `username` / `display_name` / `avatar`; `email` grants `email` / `email_verified`; `gender` grants `gender`; `birthdate` grants `birthdate` (`YYYY-MM-DD`). When the last two are not filled in, `null` is returned so integrators can clear old values accordingly.
+Fields are granted by scope: `openid` grants `sub`; `profile` grants `username` / `display_name` / `avatar`; `email` grants `email` / `email_verified`; `gender` grants `gender`; `birthdate` grants `birthdate` (`YYYY-MM-DD`). When the last two are not filled in, `null` is returned so integrators can clear old values accordingly. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` may be a site-relative path**; prefix the site address before using it.
 - **`sub` is application-scoped**; do not use it to identify the same person across apps.

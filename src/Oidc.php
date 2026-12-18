@@ -51,7 +51,7 @@ final class Oidc
             'claims_supported'                      => [
                 'iss', 'sub', 'aud', 'exp', 'iat', 'nonce',
                 'name', 'preferred_username', 'picture', 'email', 'email_verified',
-                'gender', 'birthdate',
+                'gender', 'birthdate', 'country',
             ],
             'token_endpoint_auth_methods_supported' => ['client_secret_basic', 'client_secret_post', 'none'],
             'code_challenge_methods_supported'      => ['S256'],
@@ -95,7 +95,7 @@ final class Oidc
     public static function claims(PDO $db, int $userId, string $clientId, array $scopes, ?string $nonce = null): ?array
     {
         $stmt = $db->prepare(
-            'SELECT id, username, email, display_name, avatar, email_verified, gender, birth_date
+            'SELECT id, username, email, display_name, avatar, email_verified, gender, birth_date, country
                FROM users WHERE id = :id AND status = 1'
         );
         $stmt->execute([':id' => $userId]);
@@ -139,6 +139,10 @@ final class Oidc
 
         if (in_array('birthdate', $scopes, true) && !empty($user['birth_date'])) {
             $claims['birthdate'] = (string)$user['birth_date'];
+        }
+
+        if (in_array('country', $scopes, true) && (string)($user['country'] ?? '') !== '') {
+            $claims['country'] = strtoupper((string)$user['country']);
         }
 
         return Hooks::filter('oidc.claims', $claims, $user, $scopes);

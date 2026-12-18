@@ -34,6 +34,7 @@ CaelLabID — один із таких екземплярів; його відк
 | {code}email{/code} | середній | Підтверджена адреса ел. пошти |
 | {code}gender{/code} | середній | Стать |
 | {code}birthdate{/code} | середній | Дата народження, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | середній | Країна / регіон ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | високий | Видає ключі Bot від імені користувача; ключі можуть писати від його імені |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | коли scope містить {code}email{/code} |  |
 | {code}gender{/code} | коли scope містить {code}gender{/code} | Значення визначає {code}config/genders.php{/code} |
 | {code}birthdate{/code} | коли scope містить {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; якщо не заповнено, цей claim не видається |
+| {code}country{/code} | коли scope містить {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} діє на рівні застосунку{/b}: одна й та сама людина отримує різні {code}sub{/code} у різних застосунках, і це те саме значення, яке повертає {code}/api/userinfo{/code}. Для зв'язку між застосунками потрібні інші засоби.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Поля надаються залежно від scope: {code}openid{/code} дає {code}sub{/code}; {code}profile{/code} дає {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} дає {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} дає {code}gender{/code}; {code}birthdate{/code} дає {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Якщо останні два не заповнені, повертається {code}null{/code}, і сторона, що інтегрується, може на цій основі очистити старі значення.
+{code}gender{/code} дає {code}gender{/code}; {code}birthdate{/code} дає {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Якщо останні два не заповнені, повертається {code}null{/code}, і сторона, що інтегрується, може на цій основі очистити старі значення. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} може бути відносним шляхом у межах сайту{/b}; перед використанням додайте адресу сайту.
 ::* {b}{code}sub{/code} діє на рівні застосунку{/b}; не використовуйте його для розпізнавання однієї й тієї самої людини між застосунками.

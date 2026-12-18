@@ -34,6 +34,7 @@ CaelLabID เป็นหนึ่งในอินสแตนซ์ดัง�
 | {code}email{/code} | ปานกลาง | อีเมลที่ตรวจสอบแล้ว |
 | {code}gender{/code} | ปานกลาง | เพศ |
 | {code}birthdate{/code} | ปานกลาง | วันเกิด {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | ปานกลาง | ประเทศ / ภูมิภาค ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | สูง | ออกคีย์ Bot ในนามผู้ใช้ คีย์เขียนแทนผู้ใช้ได้ |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | เมื่อ scope มี {code}email{/code} |  |
 | {code}gender{/code} | เมื่อ scope มี {code}gender{/code} | ค่าต่าง ๆ กำหนดโดย {code}config/genders.php{/code} |
 | {code}birthdate{/code} | เมื่อ scope มี {code}birthdate{/code} | {code}YYYY-MM-DD{/code} ไม่กรอกก็ไม่แสดง claim นี้ |
+| {code}country{/code} | เมื่อ scope มี {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} เป็นระดับแอป{/b}: คนเดียวกันได้ {code}sub{/code} ต่างกันในแต่ละแอป และเป็นค่าเดียวกับที่ {code}/api/userinfo{/code} คืน การเชื่อมโยงข้ามแอปต้องใช้วิธีอื่น
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 ฟิลด์ให้ตาม scope: {code}openid{/code} ให้ {code}sub{/code}; {code}profile{/code} ให้ {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} ให้ {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} ให้ {code}gender{/code}; {code}birthdate{/code} ให้ {code}birthdate{/code} ({code}YYYY-MM-DD{/code}) สองรายการหลังไม่กรอกจะคืน {code}null{/code} ฝ่ายที่เชื่อมต่อสามารถลบค่าเก่าตามนั้น
+{code}gender{/code} ให้ {code}gender{/code}; {code}birthdate{/code} ให้ {code}birthdate{/code} ({code}YYYY-MM-DD{/code}) สองรายการหลังไม่กรอกจะคืน {code}null{/code} ฝ่ายที่เชื่อมต่อสามารถลบค่าเก่าตามนั้น {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} อาจเป็นพาธสัมพัทธ์ในเว็บไซต์{/b} ใช้ก่อนให้ต่อที่อยู่เว็บไซต์ด้านหน้า
 ::* {b}{code}sub{/code} เป็นระดับแอป{/b} อย่าใช้ระบุคนเดียวกันข้ามแอป

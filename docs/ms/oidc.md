@@ -31,6 +31,7 @@ Halaman kebenaran disusun mengikut tahap risiko: scope berisiko rendah ditandaka
 | `email` | sederhana | E-mel yang disahkan |
 | `gender` | sederhana | Jantina |
 | `birthdate` | sederhana | Tarikh lahir, `YYYY-MM-DD` |
+| `country` | sederhana | Negara / wilayah (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | tinggi | Menerbitkan kunci Bot bagi pihak pengguna; kunci boleh menulis bagi pihaknya |
 
 Tahap diubah dalam `scope_risks` di `config/app.php`, hanya `low` / `medium` / `high` diterima; scope yang ditambah plugin dikira `high` jika tidak mengisytiharkan risiko. Jika selepas perubahan senarai scope dalam dokumen penemuan tidak turut dikemas kini, kekurangannya di sini.
@@ -133,6 +134,7 @@ Apabila diperbaharui, tempoh sah `refresh_token` baharu dikira semula dari 180 h
 | `email` / `email_verified` | apabila scope mengandungi `email` |  |
 | `gender` | apabila scope mengandungi `gender` | Nilai ditentukan oleh `config/genders.php` |
 | `birthdate` | apabila scope mengandungi `birthdate` | `YYYY-MM-DD`; jika tidak diisi, claim ini tidak keluar |
+| `country` | apabila scope mengandungi `country` | `ISO 3166-1 alpha-2` |
 
 **`sub` adalah pada peringkat aplikasi**: orang yang sama mendapat `sub` berbeza dalam aplikasi berbeza, dan ia nilai yang sama yang dikembalikan `/api/userinfo`. Untuk mengaitkan merentas aplikasi perlu cara lain.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-Medan diberi mengikut scope: `openid` memberi `sub`; `profile` memberi `username` / `display_name` / `avatar`; `email` memberi `email` / `email_verified`; `gender` memberi `gender`; `birthdate` memberi `birthdate` (`YYYY-MM-DD`). Jika dua yang terakhir tidak diisi, `null` dikembalikan dan pihak penyepadu boleh membersihkan nilai lama berdasarkan itu.
+Medan diberi mengikut scope: `openid` memberi `sub`; `profile` memberi `username` / `display_name` / `avatar`; `email` memberi `email` / `email_verified`; `gender` memberi `gender`; `birthdate` memberi `birthdate` (`YYYY-MM-DD`). Jika dua yang terakhir tidak diisi, `null` dikembalikan dan pihak penyepadu boleh membersihkan nilai lama berdasarkan itu. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` mungkin laluan relatif dalam tapak**; tambahkan alamat tapak di hadapannya sebelum digunakan.
 - **`sub` adalah pada peringkat aplikasi**; jangan gunakannya untuk mengenal pasti orang yang sama merentas aplikasi.

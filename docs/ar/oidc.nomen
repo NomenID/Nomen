@@ -34,6 +34,7 @@ CaelLabID إحدى هذه الحالات، ومنصتها المفتوحة عل�
 | {code}email{/code} | متوسط | البريد الإلكتروني الموثق |
 | {code}gender{/code} | متوسط | الجنس |
 | {code}birthdate{/code} | متوسط | تاريخ الميلاد، {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | متوسط | الدولة / المنطقة ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | مرتفع | إصدار مفاتيح Bot نيابةً عن المستخدم، والمفاتيح قادرة على الكتابة نيابةً عنه |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | عندما يتضمن scope النطاق {code}email{/code} |  |
 | {code}gender{/code} | عندما يتضمن scope النطاق {code}gender{/code} | القيم يحددها {code}config/genders.php{/code} |
 | {code}birthdate{/code} | عندما يتضمن scope النطاق {code}birthdate{/code} | {code}YYYY-MM-DD{/code}، وإن لم يُملأ لا يُصدر هذا claim |
+| {code}country{/code} | عندما يتضمن scope النطاق {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} على مستوى التطبيق{/b}: يحصل الشخص نفسه على {code}sub{/code} مختلف في كل تطبيق، وهو نفس القيمة التي يعيدها {code}/api/userinfo{/code}. الربط بين التطبيقات يتطلب وسيلة أخرى.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 تُمنح الحقول حسب scope: {code}openid{/code} يمنح {code}sub{/code}؛ {code}profile{/code} يمنح {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}؛ {code}email{/code} يمنح {code}email{/code} / {code}email_verified{/code}؛
-{code}gender{/code} يمنح {code}gender{/code}؛ {code}birthdate{/code} يمنح {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). وعندما لا يُملأ الأخيران يُعاد {code}null{/code}، ويمكن للطرف المتصل بناءً عليه مسح القيم القديمة.
+{code}gender{/code} يمنح {code}gender{/code}؛ {code}birthdate{/code} يمنح {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). وعندما لا يُملأ الأخيران يُعاد {code}null{/code}، ويمكن للطرف المتصل بناءً عليه مسح القيم القديمة. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}قد يكون {code}avatar{/code} مسارًا نسبيًا داخل الموقع{/b}، فأضِف عنوان الموقع قبل استخدامه.
 ::* {b}{code}sub{/code} على مستوى التطبيق{/b}، فلا تستخدمه للتعرف على الشخص نفسه عبر تطبيقات مختلفة.

@@ -34,6 +34,7 @@
 | {code}email{/code} | μέσος | Το επαληθευμένο email |
 | {code}gender{/code} | μέσος | Φύλο |
 | {code}birthdate{/code} | μέσος | Ημερομηνία γέννησης, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | μέσος | Χώρα / περιοχή ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | υψηλός | Εκδίδει κλειδιά Bot εκ μέρους του χρήστη· τα κλειδιά μπορούν να γράφουν εκ μέρους του |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | όταν το scope περιέχει {code}email{/code} |  |
 | {code}gender{/code} | όταν το scope περιέχει {code}gender{/code} | Οι τιμές καθορίζονται από το {code}config/genders.php{/code} |
 | {code}birthdate{/code} | όταν το scope περιέχει {code}birthdate{/code} | {code}YYYY-MM-DD{/code}· αν δεν συμπληρωθεί, αυτό το claim δεν βγαίνει |
+| {code}country{/code} | όταν το scope περιέχει {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}Το {code}sub{/code} είναι σε επίπεδο εφαρμογής{/b}: το ίδιο άτομο παίρνει διαφορετικό {code}sub{/code} σε διαφορετικές εφαρμογές, και είναι η ίδια τιμή που επιστρέφει το {code}/api/userinfo{/code}. Η συσχέτιση μεταξύ εφαρμογών απαιτεί άλλα μέσα.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Τα πεδία δίνονται ανάλογα με το scope: το {code}openid{/code} δίνει {code}sub{/code}· το {code}profile{/code} δίνει {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}· το {code}email{/code} δίνει {code}email{/code} / {code}email_verified{/code}·
-το {code}gender{/code} δίνει {code}gender{/code}· το {code}birthdate{/code} δίνει {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Όταν τα δύο τελευταία δεν συμπληρωθούν, επιστρέφεται {code}null{/code} και ο συνδεδεμένος φορέας μπορεί να καθαρίσει παλιές τιμές βάσει αυτού.
+το {code}gender{/code} δίνει {code}gender{/code}· το {code}birthdate{/code} δίνει {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Όταν τα δύο τελευταία δεν συμπληρωθούν, επιστρέφεται {code}null{/code} και ο συνδεδεμένος φορέας μπορεί να καθαρίσει παλιές τιμές βάσει αυτού. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}Το {code}avatar{/code} μπορεί να είναι σχετική διαδρομή του ιστοτόπου{/b}· πρόσθεσε τη διεύθυνση του ιστοτόπου πριν το χρησιμοποιήσεις.
 ::* {b}Το {code}sub{/code} είναι σε επίπεδο εφαρμογής{/b}· μην το χρησιμοποιείς για να αναγνωρίσεις το ίδιο άτομο μεταξύ εφαρμογών.

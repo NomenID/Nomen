@@ -31,6 +31,7 @@ Halaman otorisasi disusun berdasarkan tingkat risiko: scope berisiko rendah dice
 | `email` | sedang | Email terverifikasi |
 | `gender` | sedang | Jenis kelamin |
 | `birthdate` | sedang | Tanggal lahir, `YYYY-MM-DD` |
+| `country` | sedang | Negara / wilayah (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | tinggi | Menerbitkan kunci Bot atas nama pengguna; kunci dapat menulis atas nama pengguna |
 
 Tingkat diubah di `scope_risks` dalam `config/app.php`, hanya `low` / `medium` / `high` yang diterima; scope yang ditambahkan plugin dihitung `high` jika tidak menyatakan risiko. Jika setelah diubah daftar scope di dokumen discovery tidak ikut terbaru, kekurangannya di sini.
@@ -133,6 +134,7 @@ Saat disegarkan, masa berlaku `refresh_token` baru dihitung lagi 180 hari.
 | `email` / `email_verified` | saat scope memuat `email` |  |
 | `gender` | saat scope memuat `gender` | Nilai ditentukan `config/genders.php` |
 | `birthdate` | saat scope memuat `birthdate` | `YYYY-MM-DD`; jika tidak diisi, claim ini tidak muncul |
+| `country` | saat scope memuat `country` | `ISO 3166-1 alpha-2` |
 
 **`sub` bersifat per aplikasi**: orang yang sama mendapat `sub` berbeda di aplikasi berbeda, dan itu nilai yang sama dengan yang dikembalikan `/api/userinfo`. Menghubungkan antar aplikasi butuh cara lain.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-Kolom diberikan sesuai scope: `openid` memberi `sub`; `profile` memberi `username` / `display_name` / `avatar`; `email` memberi `email` / `email_verified`; `gender` memberi `gender`; `birthdate` memberi `birthdate` (`YYYY-MM-DD`). Jika dua yang terakhir tidak diisi, `null` dikembalikan, dan pihak pengintegrasi bisa membersihkan nilai lama berdasarkan itu.
+Kolom diberikan sesuai scope: `openid` memberi `sub`; `profile` memberi `username` / `display_name` / `avatar`; `email` memberi `email` / `email_verified`; `gender` memberi `gender`; `birthdate` memberi `birthdate` (`YYYY-MM-DD`). Jika dua yang terakhir tidak diisi, `null` dikembalikan, dan pihak pengintegrasi bisa membersihkan nilai lama berdasarkan itu. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` bisa berupa path relatif situs**; tambahkan alamat situs di depannya sebelum dipakai.
 - **`sub` bersifat per aplikasi**; jangan dipakai mengenali orang yang sama antar aplikasi.

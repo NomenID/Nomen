@@ -31,6 +31,7 @@ La página de autorización se ordena por nivel de riesgo: los de riesgo bajo vi
 | `email` | medio | El correo verificado |
 | `gender` | medio | Sexo |
 | `birthdate` | medio | Fecha de nacimiento, `YYYY-MM-DD` |
+| `country` | medio | País / Región (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | alto | Emite claves Bot en nombre del usuario; las claves pueden escribir en su nombre |
 
 Los niveles se cambian en `scope_risks` de `config/app.php` y solo se aceptan `low` / `medium` / `high`; los scopes que añaden los plugins cuentan como `high` si no declaran riesgo. Si tras el cambio la lista de scopes del documento de descubrimiento no se actualiza, aquí está la falta.
@@ -133,6 +134,7 @@ El `id_token` es un JWT firmado con RS256, cuyo `kid` corresponde al JWKS.
 | `email` / `email_verified` | cuando el scope incluye `email` |  |
 | `gender` | cuando el scope incluye `gender` | Los valores los decide `config/genders.php` |
 | `birthdate` | cuando el scope incluye `birthdate` | `YYYY-MM-DD`; si no se rellena, no aparece este claim |
+| `country` | cuando el scope incluye `country` | `ISO 3166-1 alpha-2` |
 
 **El `sub` es a nivel de aplicación**: la misma persona obtiene un `sub` distinto en cada aplicación, y coincide con el valor que devuelve `/api/userinfo`. Para relacionar entre aplicaciones hace falta otro medio.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-Los campos se otorgan según el scope: `openid` da `sub`; `profile` da `username` / `display_name` / `avatar`; `email` da `email` / `email_verified`; `gender` da `gender`; `birthdate` da `birthdate` (`YYYY-MM-DD`). Cuando los dos últimos no se rellenan, se devuelve `null` y el integrador puede limpiar los valores antiguos a partir de eso.
+Los campos se otorgan según el scope: `openid` da `sub`; `profile` da `username` / `display_name` / `avatar`; `email` da `email` / `email_verified`; `gender` da `gender`; `birthdate` da `birthdate` (`YYYY-MM-DD`). Cuando los dos últimos no se rellenan, se devuelve `null` y el integrador puede limpiar los valores antiguos a partir de eso. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` puede ser una ruta relativa del sitio**; antepón la dirección del sitio antes de usarlo.
 - **El `sub` es a nivel de aplicación**; no lo uses para identificar a la misma persona entre aplicaciones.

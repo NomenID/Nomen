@@ -31,6 +31,7 @@ CaelLabID 是其中一個實例，開放平台在 [https://id.caellab.com/open](
 | `email` | 中 | 已驗證的電子郵件 |
 | `gender` | 中 | 性別 |
 | `birthdate` | 中 | 出生日期，`YYYY-MM-DD` |
+| `country` | 中 | 國家 / 地區 (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | 高 | 以使用者身分簽發 Bot 金鑰，金鑰能代使用者寫 |
 
 檔位在 `config/app.php` 的 `scope_risks` 裡改，只認 `low` / `medium` / `high`；外掛補的 scope 沒宣告風險時按 `high` 算。改完發現文件裡的 scope 清單沒跟上，就是這裡漏了。
@@ -133,6 +134,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `email` / `email_verified` | scope 含 `email` |  |
 | `gender` | scope 含 `gender` | 取值由 `config/genders.php` 決定 |
 | `birthdate` | scope 含 `birthdate` | `YYYY-MM-DD`，沒填就不出這個 claim |
+| `country` | scope 含 `country` | `ISO 3166-1 alpha-2` |
 
 **`sub` 是應用級的**：同一個人在不同應用拿到的 `sub` 不同，和 `/api/userinfo` 回傳的是同一個值。想跨應用關聯必須用別的手段。
 
@@ -173,7 +175,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-欄位按 scope 給：`openid` 給 `sub`；`profile` 給 `username` / `display_name` / `avatar`；`email` 給 `email` / `email_verified`； `gender` 給 `gender`；`birthdate` 給 `birthdate`（`YYYY-MM-DD`）。後兩項沒填時回傳 `null`，接入方可以據此清掉舊值。
+欄位按 scope 給：`openid` 給 `sub`；`profile` 給 `username` / `display_name` / `avatar`；`email` 給 `email` / `email_verified`； `gender` 給 `gender`；`birthdate` 給 `birthdate`（`YYYY-MM-DD`）。後兩項沒填時回傳 `null`，接入方可以據此清掉舊值。 `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` 可能是站內相對路徑**，拼上站點位址再用。
 - **`sub` 是應用級的**，別用它跨應用識別同一個人。

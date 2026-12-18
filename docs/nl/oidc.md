@@ -31,6 +31,7 @@ De autorisatiepagina is ingedeeld op risiconiveau: scopes met laag risico zijn s
 | `email` | gemiddeld | Het geverifieerde e-mailadres |
 | `gender` | gemiddeld | Geslacht |
 | `birthdate` | gemiddeld | Geboortedatum, `YYYY-MM-DD` |
+| `country` | gemiddeld | Land / regio (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | hoog | Geeft Bot-sleutels af namens de gebruiker; de sleutels kunnen namens de gebruiker schrijven |
 
 De niveaus worden gewijzigd in `scope_risks` van `config/app.php` en accepteren alleen `low` / `medium` / `high`; scopes die plugins toevoegen tellen als `high` als ze geen risico opgeven. Blijft de scope-lijst in het discovery-document na een wijziging achter, dan ontbreekt er iets op deze plek.
@@ -133,6 +134,7 @@ Het `id_token` is een met RS256 ondertekend JWT waarvan de `kid` bij de JWKS hoo
 | `email` / `email_verified` | wanneer de scope `email` bevat |  |
 | `gender` | wanneer de scope `gender` bevat | De waarden worden bepaald door `config/genders.php` |
 | `birthdate` | wanneer de scope `birthdate` bevat | `YYYY-MM-DD`; niet ingevuld, dan verschijnt deze claim niet |
+| `country` | wanneer de scope `country` bevat | `ISO 3166-1 alpha-2` |
 
 **`sub` is per app**: dezelfde persoon krijgt in verschillende apps een andere `sub`, en hij is gelijk aan de waarde die `/api/userinfo` retourneert. Om over apps heen te koppelen zijn andere middelen nodig.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-De velden worden per scope gegeven: `openid` geeft `sub`; `profile` geeft `username` / `display_name` / `avatar`; `email` geeft `email` / `email_verified`; `gender` geeft `gender`; `birthdate` geeft `birthdate` (`YYYY-MM-DD`). Wanneer de laatste twee niet zijn ingevuld, wordt `null` geretourneerd en kan de integrator daarmee oude waarden opruimen.
+De velden worden per scope gegeven: `openid` geeft `sub`; `profile` geeft `username` / `display_name` / `avatar`; `email` geeft `email` / `email_verified`; `gender` geeft `gender`; `birthdate` geeft `birthdate` (`YYYY-MM-DD`). Wanneer de laatste twee niet zijn ingevuld, wordt `null` geretourneerd en kan de integrator daarmee oude waarden opruimen. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` kan een relatief pad binnen de site zijn**; zet er het site-adres voor voordat je hem gebruikt.
 - **`sub` is per app**; gebruik hem niet om dezelfde persoon over apps heen te herkennen.

@@ -31,6 +31,7 @@ CaelLabID এরকম একটি ইনস্ট্যান্স, এর �
 | `email` | মাঝারি | যাচাই করা ইমেইল |
 | `gender` | মাঝারি | লিঙ্গ |
 | `birthdate` | মাঝারি | জন্ম তারিখ, `YYYY-MM-DD` |
+| `country` | মাঝারি | দেশ / অঞ্চল (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | উচ্চ | ব্যবহারকারীর পক্ষে Bot কী ইস্যু করে, কীগুলো ব্যবহারকারীর পক্ষে লিখতে পারে |
 
 স্তরগুলো `config/app.php`-এর `scope_risks`-এ বদলানো হয়, শুধু `low` / `medium` / `high` মানা হয়; প্লাগইন যোগ করা scope যদি ঝুঁকি ঘোষণা না করে তবে তা `high` ধরা হয়। বদলের পর ডিসকভারি ডকুমেন্টের scope তালিকা হালনাগাদ না হলে, এখানেই ঘাটতি।
@@ -133,6 +134,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `email` / `email_verified` | scope-এ `email` থাকলে |  |
 | `gender` | scope-এ `gender` থাকলে | মান নির্ধারণ করে `config/genders.php` |
 | `birthdate` | scope-এ `birthdate` থাকলে | `YYYY-MM-DD`, পূরণ না করলে এই claim থাকে না |
+| `country` | scope-এ `country` থাকলে | `ISO 3166-1 alpha-2` |
 
 **`sub` অ্যাপ-স্তরের**: একই ব্যক্তি ভিন্ন ভিন্ন অ্যাপে ভিন্ন `sub` পায়, আর `/api/userinfo` যে মান ফেরে সেটিই। অ্যাপের মধ্যে সম্পর্ক স্থাপন করতে হলে অন্য উপায় লাগবে।
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-scope অনুযায়ী ফিল্ড দেওয়া হয়: `openid` দেয় `sub`; `profile` দেয় `username` / `display_name` / `avatar`; `email` দেয় `email` / `email_verified`; `gender` দেয় `gender`; `birthdate` দেয় `birthdate` (`YYYY-MM-DD`)। শেষ দুটি পূরণ না হলে `null` ফেরে, সংযোগকারী পক্ষ সে অনুযায়ী পুরোনো মান মুছে ফেলতে পারে।
+scope অনুযায়ী ফিল্ড দেওয়া হয়: `openid` দেয় `sub`; `profile` দেয় `username` / `display_name` / `avatar`; `email` দেয় `email` / `email_verified`; `gender` দেয় `gender`; `birthdate` দেয় `birthdate` (`YYYY-MM-DD`)। শেষ দুটি পূরণ না হলে `null` ফেরে, সংযোগকারী পক্ষ সে অনুযায়ী পুরোনো মান মুছে ফেলতে পারে। `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` সাইটের আপেক্ষিক পথও হতে পারে**, ব্যবহারের আগে সাইটের ঠিকানা জুড়ে নিন।
 - **`sub` অ্যাপ-স্তরের**, একই ব্যক্তি চেনার জন্য অ্যাপের মধ্যে এটি ব্যবহার করবেন না।

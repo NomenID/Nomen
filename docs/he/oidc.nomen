@@ -34,6 +34,7 @@ CaelLabID הוא אחד מהמופעים האלה; הפלטפורמה הפתוח
 | {code}email{/code} | בינוני | האימייל המאומת |
 | {code}gender{/code} | בינוני | מין |
 | {code}birthdate{/code} | בינוני | תאריך לידה, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | בינוני | מדינה / אזור ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | גבוה | מנפיק מפתחות Bot בשם המשתמש; המפתחות יכולים לכתוב בשמו |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | כשההיקף כולל {code}email{/code} |  |
 | {code}gender{/code} | כשההיקף כולל {code}gender{/code} | הערכים נקבעים על ידי {code}config/genders.php{/code} |
 | {code}birthdate{/code} | כשההיקף כולל {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; אם לא מולא, ה־claim הזה לא יוצא |
+| {code}country{/code} | כשההיקף כולל {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} הוא ברמת האפליקציה{/b}: אותו אדם מקבל {code}sub{/code} שונה באפליקציות שונות, והוא אותו ערך ש־{code}/api/userinfo{/code} מחזיר. כדי לשייך בין אפליקציות צריך אמצעי אחר.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 השדות ניתנים לפי ההיקף: {code}openid{/code} נותן {code}sub{/code}; {code}profile{/code} נותן {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} נותן {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} נותן {code}gender{/code}; {code}birthdate{/code} נותן {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). כשהשניים האחרונים לא מולאו, מוחזר {code}null{/code} והגוף המשתלב יכול לנקות ערכים ישנים לפיו.
+{code}gender{/code} נותן {code}gender{/code}; {code}birthdate{/code} נותן {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). כשהשניים האחרונים לא מולאו, מוחזר {code}null{/code} והגוף המשתלב יכול לנקות ערכים ישנים לפיו. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} יכול להיות נתיב יחסי בתוך האתר{/b}; הוסף לפניו את כתובת האתר לפני השימוש.
 ::* {b}{code}sub{/code} הוא ברמת האפליקציה{/b}; אל תשתמש בו לזיהוי אותו אדם בין אפליקציות.

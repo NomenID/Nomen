@@ -31,6 +31,7 @@ CaelLabID הוא אחד מהמופעים האלה; הפלטפורמה הפתוח
 | `email` | בינוני | האימייל המאומת |
 | `gender` | בינוני | מין |
 | `birthdate` | בינוני | תאריך לידה, `YYYY-MM-DD` |
+| `country` | בינוני | מדינה / אזור (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | גבוה | מנפיק מפתחות Bot בשם המשתמש; המפתחות יכולים לכתוב בשמו |
 
 הרמות משתנות ב־`scope_risks` שבתוך `config/app.php`, ומתקבלים רק `low` / `medium` / `high`; היקפים שתוספים מוסיפים נספרים כ־`high` אם לא הצהירו על סיכון. אם אחרי שינוי רשימת ההיקפים במסמך הגילוי לא מתעדכנת, החסר כאן.
@@ -133,6 +134,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `email` / `email_verified` | כשההיקף כולל `email` |  |
 | `gender` | כשההיקף כולל `gender` | הערכים נקבעים על ידי `config/genders.php` |
 | `birthdate` | כשההיקף כולל `birthdate` | `YYYY-MM-DD`; אם לא מולא, ה־claim הזה לא יוצא |
+| `country` | כשההיקף כולל `country` | `ISO 3166-1 alpha-2` |
 
 **`sub` הוא ברמת האפליקציה**: אותו אדם מקבל `sub` שונה באפליקציות שונות, והוא אותו ערך ש־`/api/userinfo` מחזיר. כדי לשייך בין אפליקציות צריך אמצעי אחר.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-השדות ניתנים לפי ההיקף: `openid` נותן `sub`; `profile` נותן `username` / `display_name` / `avatar`; `email` נותן `email` / `email_verified`; `gender` נותן `gender`; `birthdate` נותן `birthdate` (`YYYY-MM-DD`). כשהשניים האחרונים לא מולאו, מוחזר `null` והגוף המשתלב יכול לנקות ערכים ישנים לפיו.
+השדות ניתנים לפי ההיקף: `openid` נותן `sub`; `profile` נותן `username` / `display_name` / `avatar`; `email` נותן `email` / `email_verified`; `gender` נותן `gender`; `birthdate` נותן `birthdate` (`YYYY-MM-DD`). כשהשניים האחרונים לא מולאו, מוחזר `null` והגוף המשתלב יכול לנקות ערכים ישנים לפיו. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` יכול להיות נתיב יחסי בתוך האתר**; הוסף לפניו את כתובת האתר לפני השימוש.
 - **`sub` הוא ברמת האפליקציה**; אל תשתמש בו לזיהוי אותו אדם בין אפליקציות.

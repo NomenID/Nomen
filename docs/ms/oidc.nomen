@@ -34,6 +34,7 @@ Halaman kebenaran disusun mengikut tahap risiko: scope berisiko rendah ditandaka
 | {code}email{/code} | sederhana | E-mel yang disahkan |
 | {code}gender{/code} | sederhana | Jantina |
 | {code}birthdate{/code} | sederhana | Tarikh lahir, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | sederhana | Negara / wilayah ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | tinggi | Menerbitkan kunci Bot bagi pihak pengguna; kunci boleh menulis bagi pihaknya |
 ::end
 
@@ -142,6 +143,7 @@ Apabila diperbaharui, tempoh sah {code}refresh_token{/code} baharu dikira semula
 | {code}email{/code} / {code}email_verified{/code} | apabila scope mengandungi {code}email{/code} |  |
 | {code}gender{/code} | apabila scope mengandungi {code}gender{/code} | Nilai ditentukan oleh {code}config/genders.php{/code} |
 | {code}birthdate{/code} | apabila scope mengandungi {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; jika tidak diisi, claim ini tidak keluar |
+| {code}country{/code} | apabila scope mengandungi {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} adalah pada peringkat aplikasi{/b}: orang yang sama mendapat {code}sub{/code} berbeza dalam aplikasi berbeza, dan ia nilai yang sama yang dikembalikan {code}/api/userinfo{/code}. Untuk mengaitkan merentas aplikasi perlu cara lain.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Medan diberi mengikut scope: {code}openid{/code} memberi {code}sub{/code}; {code}profile{/code} memberi {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} memberi {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} memberi {code}gender{/code}; {code}birthdate{/code} memberi {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Jika dua yang terakhir tidak diisi, {code}null{/code} dikembalikan dan pihak penyepadu boleh membersihkan nilai lama berdasarkan itu.
+{code}gender{/code} memberi {code}gender{/code}; {code}birthdate{/code} memberi {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Jika dua yang terakhir tidak diisi, {code}null{/code} dikembalikan dan pihak penyepadu boleh membersihkan nilai lama berdasarkan itu. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} mungkin laluan relatif dalam tapak{/b}; tambahkan alamat tapak di hadapannya sebelum digunakan.
 ::* {b}{code}sub{/code} adalah pada peringkat aplikasi{/b}; jangan gunakannya untuk mengenal pasti orang yang sama merentas aplikasi.

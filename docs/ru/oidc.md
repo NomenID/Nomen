@@ -31,6 +31,7 @@ CaelLabID — один из таких экземпляров, его откры
 | `email` | средний | Подтверждённый адрес эл. почты |
 | `gender` | средний | Пол |
 | `birthdate` | средний | Дата рождения, `YYYY-MM-DD` |
+| `country` | средний | Страна / регион (`ISO 3166-1 alpha-2`) |
 | `bot.keys` | высокий | Выдаёт ключи Bot от имени пользователя; ключи могут писать от его имени |
 
 Уровни меняются в `scope_risks` в `config/app.php` и принимают только `low` / `medium` / `high`; scope, добавленные плагинами, считаются `high`, если не заявлен риск. Если после изменения список scope в документе обнаружения не обновляется, недостаток здесь.
@@ -133,6 +134,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | `email` / `email_verified` | когда scope включает `email` |  |
 | `gender` | когда scope включает `gender` | Значения определяет `config/genders.php` |
 | `birthdate` | когда scope включает `birthdate` | `YYYY-MM-DD`; если не заполнено, этот claim не выдаётся |
+| `country` | когда scope включает `country` | `ISO 3166-1 alpha-2` |
 
 **`sub` действует на уровне приложения**: один и тот же человек получает разные `sub` в разных приложениях, и это то же значение, которое возвращает `/api/userinfo`. Для связи между приложениями нужны другие средства.
 
@@ -171,7 +173,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 }
 ```
 
-Поля выдаются по scope: `openid` даёт `sub`; `profile` даёт `username` / `display_name` / `avatar`; `email` даёт `email` / `email_verified`; `gender` даёт `gender`; `birthdate` даёт `birthdate` (`YYYY-MM-DD`). Если последние два не заполнены, возвращается `null`, и интегрирующая сторона может на его основе очистить старые значения.
+Поля выдаются по scope: `openid` даёт `sub`; `profile` даёт `username` / `display_name` / `avatar`; `email` даёт `email` / `email_verified`; `gender` даёт `gender`; `birthdate` даёт `birthdate` (`YYYY-MM-DD`). Если последние два не заполнены, возвращается `null`, и интегрирующая сторона может на его основе очистить старые значения. `country`: `country` (`ISO 3166-1 alpha-2`).
 
 - **`avatar` может быть относительным путём внутри сайта**; перед использованием добавьте адрес сайта.
 - **`sub` действует на уровне приложения**; не используйте его для распознавания одного и того же человека между приложениями.

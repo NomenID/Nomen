@@ -34,6 +34,7 @@ La pagina di autorizzazione è organizzata per livello di rischio: gli scope a b
 | {code}email{/code} | medio | L'email verificata |
 | {code}gender{/code} | medio | Sesso |
 | {code}birthdate{/code} | medio | Data di nascita, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | medio | Paese / Regione ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | alto | Emette chiavi Bot per conto dell'utente; le chiavi possono scrivere per suo conto |
 ::end
 
@@ -142,6 +143,7 @@ L'{code}id_token{/code} è un JWT firmato con RS256, il cui {code}kid{/code} cor
 | {code}email{/code} / {code}email_verified{/code} | quando lo scope include {code}email{/code} |  |
 | {code}gender{/code} | quando lo scope include {code}gender{/code} | I valori li decide {code}config/genders.php{/code} |
 | {code}birthdate{/code} | quando lo scope include {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; se non compilato, questo claim non esce |
+| {code}country{/code} | quando lo scope include {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}Il {code}sub{/code} è a livello di app{/b}: la stessa persona riceve {code}sub{/code} diversi in app diverse, ed è lo stesso valore restituito da {code}/api/userinfo{/code}. Per collegare tra app servono altri mezzi.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 I campi sono concessi in base allo scope: {code}openid{/code} dà {code}sub{/code}; {code}profile{/code} dà {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} dà {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} dà {code}gender{/code}; {code}birthdate{/code} dà {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Quando gli ultimi due non sono compilati, viene restituito {code}null{/code} e l'integratore può pulire i vecchi valori in base a quello.
+{code}gender{/code} dà {code}gender{/code}; {code}birthdate{/code} dà {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Quando gli ultimi due non sono compilati, viene restituito {code}null{/code} e l'integratore può pulire i vecchi valori in base a quello. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} può essere un percorso relativo al sito{/b}; anteponi l'indirizzo del sito prima di usarlo.
 ::* {b}Il {code}sub{/code} è a livello di app{/b}; non usarlo per riconoscere la stessa persona tra app diverse.

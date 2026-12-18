@@ -34,6 +34,7 @@ La página de autorización se ordena por nivel de riesgo: los de riesgo bajo vi
 | {code}email{/code} | medio | El correo verificado |
 | {code}gender{/code} | medio | Sexo |
 | {code}birthdate{/code} | medio | Fecha de nacimiento, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | medio | País / Región ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | alto | Emite claves Bot en nombre del usuario; las claves pueden escribir en su nombre |
 ::end
 
@@ -142,6 +143,7 @@ El {code}id_token{/code} es un JWT firmado con RS256, cuyo {code}kid{/code} corr
 | {code}email{/code} / {code}email_verified{/code} | cuando el scope incluye {code}email{/code} |  |
 | {code}gender{/code} | cuando el scope incluye {code}gender{/code} | Los valores los decide {code}config/genders.php{/code} |
 | {code}birthdate{/code} | cuando el scope incluye {code}birthdate{/code} | {code}YYYY-MM-DD{/code}; si no se rellena, no aparece este claim |
+| {code}country{/code} | cuando el scope incluye {code}country{/code} | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}El {code}sub{/code} es a nivel de aplicación{/b}: la misma persona obtiene un {code}sub{/code} distinto en cada aplicación, y coincide con el valor que devuelve {code}/api/userinfo{/code}. Para relacionar entre aplicaciones hace falta otro medio.
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 Los campos se otorgan según el scope: {code}openid{/code} da {code}sub{/code}; {code}profile{/code} da {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} da {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} da {code}gender{/code}; {code}birthdate{/code} da {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Cuando los dos últimos no se rellenan, se devuelve {code}null{/code} y el integrador puede limpiar los valores antiguos a partir de eso.
+{code}gender{/code} da {code}gender{/code}; {code}birthdate{/code} da {code}birthdate{/code} ({code}YYYY-MM-DD{/code}). Cuando los dos últimos no se rellenan, se devuelve {code}null{/code} y el integrador puede limpiar los valores antiguos a partir de eso. {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} puede ser una ruta relativa del sitio{/b}; antepón la dirección del sitio antes de usarlo.
 ::* {b}El {code}sub{/code} es a nivel de aplicación{/b}; no lo uses para identificar a la misma persona entre aplicaciones.

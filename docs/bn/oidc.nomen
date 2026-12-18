@@ -34,6 +34,7 @@ CaelLabID এরকম একটি ইনস্ট্যান্স, এর �
 | {code}email{/code} | মাঝারি | যাচাই করা ইমেইল |
 | {code}gender{/code} | মাঝারি | লিঙ্গ |
 | {code}birthdate{/code} | মাঝারি | জন্ম তারিখ, {code}YYYY-MM-DD{/code} |
+| {code}country{/code} | মাঝারি | দেশ / অঞ্চল ({code}ISO 3166-1 alpha-2{/code}) |
 | {code}bot.keys{/code} | উচ্চ | ব্যবহারকারীর পক্ষে Bot কী ইস্যু করে, কীগুলো ব্যবহারকারীর পক্ষে লিখতে পারে |
 ::end
 
@@ -142,6 +143,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | {code}email{/code} / {code}email_verified{/code} | scope-এ {code}email{/code} থাকলে |  |
 | {code}gender{/code} | scope-এ {code}gender{/code} থাকলে | মান নির্ধারণ করে {code}config/genders.php{/code} |
 | {code}birthdate{/code} | scope-এ {code}birthdate{/code} থাকলে | {code}YYYY-MM-DD{/code}, পূরণ না করলে এই claim থাকে না |
+| {code}country{/code} | scope-এ {code}country{/code} থাকলে | {code}ISO 3166-1 alpha-2{/code} |
 ::end
 
 {b}{code}sub{/code} অ্যাপ-স্তরের{/b}: একই ব্যক্তি ভিন্ন ভিন্ন অ্যাপে ভিন্ন {code}sub{/code} পায়, আর {code}/api/userinfo{/code} যে মান ফেরে সেটিই। অ্যাপের মধ্যে সম্পর্ক স্থাপন করতে হলে অন্য উপায় লাগবে।
@@ -182,7 +184,7 @@ curl -s https://id.example.com/api/userinfo -H "Authorization: Bearer <access_to
 ::end
 
 scope অনুযায়ী ফিল্ড দেওয়া হয়: {code}openid{/code} দেয় {code}sub{/code}; {code}profile{/code} দেয় {code}username{/code} / {code}display_name{/code} / {code}avatar{/code}; {code}email{/code} দেয় {code}email{/code} / {code}email_verified{/code};
-{code}gender{/code} দেয় {code}gender{/code}; {code}birthdate{/code} দেয় {code}birthdate{/code} ({code}YYYY-MM-DD{/code})। শেষ দুটি পূরণ না হলে {code}null{/code} ফেরে, সংযোগকারী পক্ষ সে অনুযায়ী পুরোনো মান মুছে ফেলতে পারে।
+{code}gender{/code} দেয় {code}gender{/code}; {code}birthdate{/code} দেয় {code}birthdate{/code} ({code}YYYY-MM-DD{/code})। শেষ দুটি পূরণ না হলে {code}null{/code} ফেরে, সংযোগকারী পক্ষ সে অনুযায়ী পুরোনো মান মুছে ফেলতে পারে। {code}country{/code}: {code}country{/code} ({code}ISO 3166-1 alpha-2{/code}).
 
 ::* {b}{code}avatar{/code} সাইটের আপেক্ষিক পথও হতে পারে{/b}, ব্যবহারের আগে সাইটের ঠিকানা জুড়ে নিন।
 ::* {b}{code}sub{/code} অ্যাপ-স্তরের{/b}, একই ব্যক্তি চেনার জন্য অ্যাপের মধ্যে এটি ব্যবহার করবেন না।
