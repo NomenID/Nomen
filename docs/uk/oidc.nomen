@@ -126,7 +126,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | refresh_token | 180 днів; {b}одне оновлення одразу робить старий недійсним{/b} |
 ::end
 
-Токени зберігаються лише у вигляді гешу; після видачі навіть сам сайт не може отримати відкритий текст. Відкликання виконується через {code}POST /oauth/revoke{/code} ({code}token{/code} + опційно {code}token_type_hint=access_token|refresh_token{/code}) і завжди відповідає 200.
+Токени зберігаються лише у вигляді гешу; після видачі навіть сам сайт не може отримати відкритий текст. Відкликання виконується через {code}POST /oauth/revoke{/code} ({code}token{/code} + опційно {code}token_type_hint=access_token|refresh_token{/code}) і завжди відповідає 200. Автентифікація клієнта: {code}client_id{/code} + {code}client_secret{/code} (конфіденційні клієнти) або лише {code}client_id{/code} (публічні клієнти), або через Basic.
 
 Під час оновлення термін дії нового {code}refresh_token{/code} знову рахується від 180 днів.
 

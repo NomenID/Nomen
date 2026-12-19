@@ -118,7 +118,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | access\_token | ১ ঘণ্টা |
 | refresh\_token | ১৮০ দিন, **একবার রিফ্রেশ করলেই পুরোনোটির মেয়াদ সঙ্গে সঙ্গে শেষ** |
 
-টোকেন শুধু হ্যাশ আকারে সংরক্ষিত হয়; ইস্যু হওয়ার পর সাইট নিজেও আসল টেক্সট পায় না। বাতিল করতে `POST /oauth/revoke` (`token` + ঐচ্ছিক `token_type_hint=access_token|refresh_token`), সবসময় 200 ফেরে।
+টোকেন শুধু হ্যাশ আকারে সংরক্ষিত হয়; ইস্যু হওয়ার পর সাইট নিজেও আসল টেক্সট পায় না। বাতিল করতে `POST /oauth/revoke` (`token` + ঐচ্ছিক `token_type_hint=access_token|refresh_token`), সবসময় 200 ফেরে। ক্লায়েন্ট প্রমাণীকরণ: `client_id` + `client_secret` (গোপনীয় ক্লায়েন্ট) বা শুধু `client_id` (প্রকাশ্য ক্লায়েন্ট), অথবা Basic।
 
 রিফ্রেশের সময় নতুন refresh\_token-এর মেয়াদ আবার ১৮০ দিন ধরে গণনা হয়।
 

@@ -126,7 +126,7 @@ Możesz też umieścić {code}client_id{/code} / {code}client_secret{/code} w fo
 | refresh_token | 180 dni; {b}jedno odświeżenie natychmiast unieważnia stary{/b} |
 ::end
 
-Tokeny są przechowywane tylko jako hasz; po wydaniu nawet sam serwis nie może pobrać tekstu jawnego. Unieważnienie wykonuje się przez {code}POST /oauth/revoke{/code} ({code}token{/code} + opcjonalnie {code}token_type_hint=access_token|refresh_token{/code}); zawsze odpowiada 200.
+Tokeny są przechowywane tylko jako hasz; po wydaniu nawet sam serwis nie może pobrać tekstu jawnego. Unieważnienie wykonuje się przez {code}POST /oauth/revoke{/code} ({code}token{/code} + opcjonalnie {code}token_type_hint=access_token|refresh_token{/code}); zawsze odpowiada 200. Uwierzytelnianie klienta: {code}client_id{/code} + {code}client_secret{/code} (klienci poufni) lub tylko {code}client_id{/code} (klienci publiczni), także przez Basic.
 
 Przy odświeżaniu okres ważności nowego {code}refresh_token{/code} liczy się ponownie od 180 dni.
 

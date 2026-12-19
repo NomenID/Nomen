@@ -58,9 +58,8 @@ LUA;
     {
         $redis = RedisClient::get();
         if ($redis === null) {
-            // Redis 不可用时放行。这是有意的取舍：限流是加固，不该在 Redis 抖动时
-            // 把所有人挡在门外；代价是此时限流形同不存在，后台概览的 Redis 状态卡片会提示这一点
-            return ['allowed' => true, 'retry_after' => 0, 'remaining' => []];
+            // Redis 不可用时不放空：退回本机文件计数，限流和验证码门槛继续生效
+            return self::fallbackCheck($key, $maxAttempts, $windowSeconds);
         }
 
         $now = time();
@@ -89,8 +88,8 @@ LUA;
                 'remaining'   => ['total' => $maxAttempts, 'used' => $count, 'left' => max(0, $maxAttempts - $count)],
             ];
         } catch (\Throwable $e) {
-            error_log('[RateLimiter] 操作失败: ' . $e->getMessage());
-            return ['allowed' => true, 'retry_after' => 0, 'remaining' => []];
+            error_log('[RateLimiter] Redis 操作失败，改用文件计数: ' . $e->getMessage());
+            return self::fallbackCheck($key, $maxAttempts, $windowSeconds);
         }
     }
 
@@ -98,13 +97,13 @@ LUA;
      * 只读查询：窗口内已记录的次数（不自增、不拦截）
      *
      * 用于「先判断是否需要图片验证码，再调用 check() 记录本次」这类场景。
-     * Redis 不可用时返回 0，与 check() 的 fail-open 行为保持一致。
+     * Redis 不可用时读本机文件计数，和 check() 的降级路径保持一致。
      */
     public static function count(string $key, int $windowSeconds): int
     {
         $redis = RedisClient::get();
         if ($redis === null) {
-            return 0;
+            return self::fallbackCount($key, $windowSeconds);
         }
 
         $now = time();
@@ -115,9 +114,119 @@ LUA;
             $redis->zRemRangeByScore($windowKey, 0, $now - $windowSeconds);
             return (int)$redis->zCard($windowKey);
         } catch (\Throwable $e) {
-            error_log('[RateLimiter] count 失败: ' . $e->getMessage());
+            error_log('[RateLimiter] Redis count 失败，改用文件计数: ' . $e->getMessage());
+            return self::fallbackCount($key, $windowSeconds);
+        }
+    }
+
+    /** 清掉某个限流键的记录（测试或手工重置用） */
+    public static function reset(string $key): void
+    {
+        $redis = RedisClient::get();
+        if ($redis !== null) {
+            try {
+                $redis->del("rate_limit:{$key}");
+            } catch (\Throwable $e) {
+                error_log('[RateLimiter] 清理失败: ' . $e->getMessage());
+            }
+        }
+        $file = self::fallbackFile($key);
+        if ($file !== null && is_file($file)) {
+            @unlink($file);
+        }
+    }
+
+    private static function fallbackFile(string $key): ?string
+    {
+        $dir = dirname(__DIR__) . '/data/ratelimit';
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+            return null;
+        }
+        return $dir . '/' . hash('sha256', $key) . '.json';
+    }
+
+    private static function fallbackCheck(string $key, int $maxAttempts, int $windowSeconds): array
+    {
+        $file = self::fallbackFile($key);
+        $fp = $file !== null ? @fopen($file, 'c+') : false;
+        if ($fp === false) {
+            error_log('[RateLimiter] 文件限流不可用: ' . $key);
+            return ['allowed' => true, 'retry_after' => 0, 'remaining' => []];
+        }
+
+        try {
+            if (!flock($fp, LOCK_EX)) {
+                error_log('[RateLimiter] 文件限流加锁失败: ' . $key);
+                return ['allowed' => true, 'retry_after' => 0, 'remaining' => []];
+            }
+
+            $now = time();
+            $times = self::readWindow($fp, $now, $windowSeconds);
+            $count = count($times);
+            if ($count >= $maxAttempts) {
+                $oldest = $times !== [] ? min($times) : $now;
+                $retry = max(1, $windowSeconds - ($now - $oldest));
+                return [
+                    'allowed'     => false,
+                    'retry_after' => $retry,
+                    'remaining'   => ['total' => $maxAttempts, 'used' => $count],
+                ];
+            }
+
+            $times[] = $now;
+            ftruncate($fp, 0);
+            rewind($fp);
+            fwrite($fp, (string)json_encode($times));
+            fflush($fp);
+
+            $count++;
+            return [
+                'allowed'     => true,
+                'retry_after' => 0,
+                'remaining'   => ['total' => $maxAttempts, 'used' => $count, 'left' => max(0, $maxAttempts - $count)],
+            ];
+        } finally {
+            flock($fp, LOCK_UN);
+            fclose($fp);
+        }
+    }
+
+    private static function fallbackCount(string $key, int $windowSeconds): int
+    {
+        $file = self::fallbackFile($key);
+        if ($file === null) {
             return 0;
         }
+        $fp = @fopen($file, 'r');
+        if ($fp === false) {
+            return 0;
+        }
+
+        try {
+            if (!flock($fp, LOCK_SH)) {
+                return 0;
+            }
+            return count(self::readWindow($fp, time(), $windowSeconds));
+        } finally {
+            flock($fp, LOCK_UN);
+            fclose($fp);
+        }
+    }
+
+    /** @return int[] */
+    private static function readWindow($fp, int $now, int $windowSeconds): array
+    {
+        rewind($fp);
+        $raw = stream_get_contents($fp);
+        $times = json_decode(is_string($raw) ? $raw : '', true);
+        if (!is_array($times)) {
+            return [];
+        }
+
+        $times = array_values(array_filter($times, static fn($t): bool => is_int($t) || is_string($t)));
+        $times = array_map('intval', $times);
+
+        return array_values(array_filter($times, static fn(int $t): bool => $t > $now - $windowSeconds));
     }
 
     /**

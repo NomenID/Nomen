@@ -126,7 +126,7 @@ También puedes poner {code}client_id{/code} / {code}client_secret{/code} en el 
 | refresh_token | 180 días; {b}al renovarlo, el anterior se invalida al instante{/b} |
 ::end
 
-Los tokens se guardan solo como hash; una vez emitidos, ni el propio sitio puede recuperar el texto plano. La revocación se hace con {code}POST /oauth/revoke{/code} ({code}token{/code} + opcionalmente {code}token_type_hint=access_token|refresh_token{/code}); siempre devuelve 200.
+Los tokens se guardan solo como hash; una vez emitidos, ni el propio sitio puede recuperar el texto plano. La revocación se hace con {code}POST /oauth/revoke{/code} ({code}token{/code} + opcionalmente {code}token_type_hint=access_token|refresh_token{/code}); siempre devuelve 200. Autenticación del cliente: {code}client_id{/code} + {code}client_secret{/code} (clientes confidenciales) o solo {code}client_id{/code} (clientes públicos), también con Basic.
 
 Al renovar, la validez del nuevo {code}refresh_token{/code} vuelve a contar 180 días.
 

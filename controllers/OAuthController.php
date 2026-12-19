@@ -18,12 +18,12 @@ class OAuthController
      */
     public function authorize(): void
     {
-        $clientId     = $_GET['client_id'] ?? '';
-        $redirectUri  = $_GET['redirect_uri'] ?? '';
-        $scope        = $_GET['scope'] ?? 'openid';
-        $state        = $_GET['state'] ?? '';
-        $responseType = $_GET['response_type'] ?? 'code';
-        $prompt       = $_GET['prompt'] ?? '';
+        $clientId     = is_string($_GET['client_id'] ?? null) ? $_GET['client_id'] : '';
+        $redirectUri  = is_string($_GET['redirect_uri'] ?? null) ? $_GET['redirect_uri'] : '';
+        $scope        = is_string($_GET['scope'] ?? null) ? $_GET['scope'] : 'openid';
+        $state        = is_string($_GET['state'] ?? null) ? $_GET['state'] : '';
+        $responseType = is_string($_GET['response_type'] ?? null) ? $_GET['response_type'] : 'code';
+        $prompt       = is_string($_GET['prompt'] ?? null) ? $_GET['prompt'] : '';
         $nonce        = $this->parseNonce();
 
         // 验证 response_type
@@ -49,27 +49,7 @@ class OAuthController
         // 第一方应用（开发者 Id=1）：授权页会挂上「官方应用」标记
         $isFirstParty = $this->isFirstParty($client);
 
-        // 验证 scopes（支持空格或逗号分隔）
-        $requestedScopes = preg_split('/[\s,]+/', trim($scope), -1, PREG_SPLIT_NO_EMPTY);
-        $validScopes = array_keys(OAuthClients::scopes());
-        // 应用注册时登记的 scopes 也是一道闸：只跟全局 scope 表求交集的话，一个只登记了
-        // openid 的应用照样能把 profile / email 要走。老数据没填、或填了不认识的词时按最小集算。
-        $clientScopes = preg_split('/[\s,]+/', trim((string) ($client['scopes'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
-        $clientScopes = array_values(array_intersect($clientScopes, $validScopes)) ?: ['openid'];
-        $grantedScopes = array_values(array_intersect($requestedScopes, $validScopes, $clientScopes));
-        if (empty($grantedScopes)) {
-            $grantedScopes = ['openid'];
-        }
-
-        // bot.keys 只给站点私有配置里登记过、允许建钥的第一方应用，
-        // 别的应用就算在自己的客户端配置里写了也拿不到。
-        if (in_array('bot.keys', $grantedScopes, true)) {
-            $mapping = \Nomen\Src\BotScopes::clientAudience($clientId);
-            if ($mapping === null || !$mapping['allow_key_creation']) {
-                $grantedScopes = array_values(array_diff($grantedScopes, ['bot.keys']));
-            }
-        }
-
+        $grantedScopes = $this->gateScopes($client, $clientId, $scope);
         $scope = implode(' ', $grantedScopes);
 
         // prompt=login：即使已登录也强制重新验证一次（敏感操作前的 step-up）。
@@ -274,11 +254,11 @@ class OAuthController
             return;
         }
 
-        $action          = $_POST['action'] ?? 'deny';
-        $clientId        = $_POST['client_id'] ?? '';
-        $redirectUri     = $_POST['redirect_uri'] ?? '';
-        $requestedScope  = $_POST['scope'] ?? 'openid';
-        $state           = $_POST['state'] ?? '';
+        $action          = is_string($_POST['action'] ?? null) ? $_POST['action'] : 'deny';
+        $clientId        = is_string($_POST['client_id'] ?? null) ? $_POST['client_id'] : '';
+        $redirectUri     = is_string($_POST['redirect_uri'] ?? null) ? $_POST['redirect_uri'] : '';
+        $requestedScope  = is_string($_POST['scope'] ?? null) ? $_POST['scope'] : 'openid';
+        $state           = is_string($_POST['state'] ?? null) ? $_POST['state'] : '';
 
         // 授权端点的安全边界：client_id 与 redirect_uri 必须重新查库校验
         // 否则表单里可以被塞任意地址，授权码会直接发到攻击者手上
@@ -316,16 +296,17 @@ class OAuthController
             return;
         }
 
-        $validScopes = array_keys(OAuthClients::scopes());
+        // 无条件再过一遍客户端登记 scope 与 bot.keys 白名单，别信表单
+        $requestedParts = $this->gateScopes($client, $clientId, (string)$requestedScope);
 
         // 只允许授予「应用本次请求的 scope」∩「用户勾选的 scope」
         // 勾选框没提交（用户取消勾选 / 应用只请求了 openid）时，只保留必需的 openid
-        $requestedParts = preg_split('/[\s,]+/', trim($requestedScope), -1, PREG_SPLIT_NO_EMPTY);
-
-        $postedScopes = (isset($_POST['scopes']) && is_array($_POST['scopes'])) ? $_POST['scopes'] : [];
+        $postedScopes = (isset($_POST['scopes']) && is_array($_POST['scopes']))
+            ? array_values(array_filter($_POST['scopes'], 'is_string'))
+            : [];
 
         $scopeParts = array_values(array_unique(
-            array_intersect($postedScopes, $validScopes, $requestedParts)
+            array_intersect($postedScopes, $requestedParts)
         ));
 
         if (!in_array('openid', $scopeParts, true)) {
@@ -381,39 +362,24 @@ class OAuthController
             return;
         }
 
-        $grantType    = $_POST['grant_type'] ?? '';
-        $code         = $_POST['code'] ?? '';
-        $redirectUri  = $_POST['redirect_uri'] ?? '';
-        $clientId     = $_POST['client_id'] ?? '';
-        $clientSecret = $_POST['client_secret'] ?? '';
-        $refreshToken = $_POST['refresh_token'] ?? '';
-        $codeVerifier = $_POST['code_verifier'] ?? '';
+        $grantType    = is_string($_POST['grant_type'] ?? null) ? $_POST['grant_type'] : '';
+        $code         = is_string($_POST['code'] ?? null) ? $_POST['code'] : '';
+        $redirectUri  = is_string($_POST['redirect_uri'] ?? null) ? $_POST['redirect_uri'] : '';
+        $clientId     = is_string($_POST['client_id'] ?? null) ? $_POST['client_id'] : '';
+        $clientSecret = is_string($_POST['client_secret'] ?? null) ? $_POST['client_secret'] : '';
+        $refreshToken = is_string($_POST['refresh_token'] ?? null) ? $_POST['refresh_token'] : '';
+        $codeVerifier = is_string($_POST['code_verifier'] ?? null) ? $_POST['code_verifier'] : '';
 
         // Basic Auth 支持
-        if (!$clientId && isset($_SERVER['PHP_AUTH_USER'])) {
-            $clientId = $_SERVER['PHP_AUTH_USER'];
-            $clientSecret = $_SERVER['PHP_AUTH_PW'] ?? '';
+        if ($clientId === '' && isset($_SERVER['PHP_AUTH_USER'])) {
+            $clientId = (string)$_SERVER['PHP_AUTH_USER'];
+            $clientSecret = (string)($_SERVER['PHP_AUTH_PW'] ?? '');
         }
 
-        // 验证客户端（支持明文和 hash 两种存储方式的兼容验证）
-        $client = $this->getClient($clientId);
+        $client = $this->authenticateClient($clientId, $clientSecret);
         if (!$client) {
             Response::json(['error' => 'invalid_client', 'error_description' => t('Client authentication failed')], 401);
             return;
-        }
-
-        // 公共客户端（桌面 / SPA / CLI）拿不住密钥，不校验 client_secret，
-        // 安全性由强制 PKCE 承担：换码时必须出示与 code_challenge 匹配的 code_verifier
-        if (($client['client_type'] ?? 'confidential') !== 'public') {
-            $storedSecret = $client['client_secret'];
-            $hashAlg = $this->getHashAlgorithm();
-            $secretValid = hash_equals($storedSecret, $clientSecret)
-                        || hash_equals(hash('sha256', $clientSecret), $storedSecret)
-                        || hash_equals(hash($hashAlg, $clientSecret), $storedSecret);
-            if (!$secretValid) {
-                Response::json(['error' => 'invalid_client', 'error_description' => t('Client authentication failed')], 401);
-                return;
-            }
         }
 
         if ($grantType === 'authorization_code') {
@@ -432,16 +398,37 @@ class OAuthController
     {
         header('Content-Type: application/json; charset=utf-8');
 
-        $token = $_POST['token'] ?? '';
-        $tokenTypeHint = $_POST['token_hint_type'] ?? '';
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+        $rateCheck = RateLimiter::check("oauth:revoke:{$ip}", 30, 60);
+        if (!$rateCheck['allowed']) {
+            header('Retry-After: ' . $rateCheck['retry_after']);
+            Response::json(['error' => 'rate_limited', 'error_description' => t('Too many requests, try again later')], 429);
+            return;
+        }
+
+        $clientId = is_string($_POST['client_id'] ?? null) ? $_POST['client_id'] : '';
+        $clientSecret = is_string($_POST['client_secret'] ?? null) ? $_POST['client_secret'] : '';
+        if ($clientId === '' && isset($_SERVER['PHP_AUTH_USER'])) {
+            $clientId = (string)$_SERVER['PHP_AUTH_USER'];
+            $clientSecret = (string)($_SERVER['PHP_AUTH_PW'] ?? '');
+        }
+
+        $client = $this->authenticateClient($clientId, $clientSecret);
+        if (!$client) {
+            Response::json(['error' => 'invalid_client', 'error_description' => t('Client authentication failed')], 401);
+            return;
+        }
+
+        $token = is_string($_POST['token'] ?? null) ? $_POST['token'] : '';
+        $tokenTypeHint = is_string($_POST['token_hint_type'] ?? null) ? $_POST['token_hint_type'] : '';
 
         if (!$token) {
             Response::json(['error' => 'invalid_request'], 400);
             return;
         }
 
-        $this->revokeTokenByHash($token, 'oauth_access_tokens');
-        $this->revokeTokenByHash($token, 'oauth_refresh_tokens');
+        $this->revokeTokenByHash($token, 'oauth_access_tokens', $clientId);
+        $this->revokeTokenByHash($token, 'oauth_refresh_tokens', $clientId);
 
         Hooks::run('oauth.token.revoked', [$tokenTypeHint]);
 
@@ -457,6 +444,57 @@ class OAuthController
         $stmt = $this->db->prepare('SELECT name FROM oauth_clients WHERE client_id = :c LIMIT 1');
         $stmt->execute([':c' => $clientId]);
         return (string)($stmt->fetchColumn() ?: '');
+    }
+
+    /**
+     * 客户端认证：机密客户端校验 secret，公共客户端只认 client_id（PKCE 负责换码安全）。
+     */
+    private function authenticateClient(string $clientId, string $clientSecret): ?array
+    {
+        if ($clientId === '') {
+            return null;
+        }
+        $client = $this->getClient($clientId);
+        if (!$client) {
+            return null;
+        }
+        if (($client['client_type'] ?? 'confidential') === 'public') {
+            return $client;
+        }
+
+        $storedSecret = (string)$client['client_secret'];
+        $hashAlg = $this->getHashAlgorithm();
+        $secretValid = hash_equals($storedSecret, $clientSecret)
+            || hash_equals(hash('sha256', $clientSecret), $storedSecret)
+            || hash_equals(hash($hashAlg, $clientSecret), $storedSecret);
+
+        return $secretValid ? $client : null;
+    }
+
+    /**
+     * 请求的 scope 与全局 scope 目录、客户端登记 scope、bot.keys 白名单求交集。
+     *
+     * @return string[]
+     */
+    private function gateScopes(array $client, string $clientId, string $requestedScope): array
+    {
+        $validScopes = array_keys(OAuthClients::scopes());
+        $requestedScopes = preg_split('/[\s,]+/', trim($requestedScope), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $clientScopes = preg_split('/[\s,]+/', trim((string)($client['scopes'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $clientScopes = array_values(array_intersect($clientScopes, $validScopes)) ?: ['openid'];
+        $grantedScopes = array_values(array_intersect($requestedScopes, $validScopes, $clientScopes));
+        if ($grantedScopes === []) {
+            $grantedScopes = ['openid'];
+        }
+
+        if (in_array('bot.keys', $grantedScopes, true)) {
+            $mapping = \Nomen\Src\BotScopes::clientAudience($clientId);
+            if ($mapping === null || !$mapping['allow_key_creation']) {
+                $grantedScopes = array_values(array_diff($grantedScopes, ['bot.keys']));
+            }
+        }
+
+        return $grantedScopes;
     }
 
     private function handleAuthorizationCodeGrant(
@@ -496,9 +534,13 @@ class OAuthController
             return;
         }
 
-        // 删除已使用的授权码
-        $stmt = $this->db->prepare('DELETE FROM oauth_authorization_codes WHERE code = :c');
-        $stmt->execute([':c' => $code]);
+        // 删除已使用的授权码；并发兑换时只有删到 1 行的那次能继续
+        $stmt = $this->db->prepare('DELETE FROM oauth_authorization_codes WHERE code = :c AND client_id = :clid');
+        $stmt->execute([':c' => $code, ':clid' => $clientId]);
+        if ($stmt->rowCount() !== 1) {
+            Response::json(['error' => 'invalid_grant', 'error_description' => t('Authorization code invalid or expired')], 400);
+            return;
+        }
 
         // 生成 token
         $config = require __DIR__ . '/../config/app.php';
@@ -948,13 +990,20 @@ class OAuthController
         return null;
     }
 
-    private function revokeTokenByHash(string $token, string $table): void
+    private function revokeTokenByHash(string $token, string $table, string $clientId = ''): void
     {
         $algorithms = [$this->getHashAlgorithm(), 'sha256'];
+        $sql = "UPDATE {$table} SET revoked = 1 WHERE token_hash = :t";
+        if ($clientId !== '') {
+            $sql .= ' AND client_id = :cid';
+        }
         foreach ($algorithms as $alg) {
             $tokenHash = hash($alg, $token);
-            $stmt = $this->db->prepare("UPDATE {$table} SET revoked = 1 WHERE token_hash = :t");
-            $stmt->execute([':t' => $tokenHash]);
+            $params = [':t' => $tokenHash];
+            if ($clientId !== '') {
+                $params[':cid'] = $clientId;
+            }
+            $this->db->prepare($sql)->execute($params);
         }
     }
 }

@@ -118,7 +118,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | access\_token | 1 ชั่วโมง |
 | refresh\_token | 180 วัน **รีเฟรชครั้งเดียวทำให้อันเก่าหมดอายุทันที** |
 
-โทเคนเก็บเป็น hash เท่านั้น หลังออกแล้วแม้แต่เว็บไซต์เองก็ดึงข้อความดิบไม่ได้ การเพิกถอนใช้ `POST /oauth/revoke` (`token` + เลือก `token_type_hint=access_token|refresh_token`) คืน 200 เสมอ
+โทเคนเก็บเป็น hash เท่านั้น หลังออกแล้วแม้แต่เว็บไซต์เองก็ดึงข้อความดิบไม่ได้ การเพิกถอนใช้ `POST /oauth/revoke` (`token` + เลือก `token_type_hint=access_token|refresh_token`) คืน 200 เสมอ การยืนยันไคลเอนต์: `client_id` + `client_secret` (ไคลเอนต์ลับ) หรือเฉพาะ `client_id` (ไคลเอนต์สาธารณะ) หรือใช้ Basic
 
 เมื่อรีเฟรช อายุของ `refresh_token` ใหม่นับใหม่จาก 180 วัน
 

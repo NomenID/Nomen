@@ -118,7 +118,7 @@ Kamu juga bisa menaruh `client_id` / `client_secret` di formulir; keduanya diduk
 | access\_token | 1 jam |
 | refresh\_token | 180 hari; **sekali disegarkan, yang lama langsung tidak berlaku** |
 
-Token hanya disimpan sebagai hash; setelah diterbitkan, situs sendiri pun tidak bisa mendapat teks aslinya. Pencabutan lewat `POST /oauth/revoke` (`token` + opsional `token_type_hint=access_token|refresh_token`), selalu mengembalikan 200.
+Token hanya disimpan sebagai hash; setelah diterbitkan, situs sendiri pun tidak bisa mendapat teks aslinya. Pencabutan lewat `POST /oauth/revoke` (`token` + opsional `token_type_hint=access_token|refresh_token`), selalu mengembalikan 200. Autentikasi klien: `client_id` + `client_secret` (klien rahasia) atau hanya `client_id` (klien publik), juga dengan Basic.
 
 Saat disegarkan, masa berlaku `refresh_token` baru dihitung lagi 180 hari.
 

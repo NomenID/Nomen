@@ -126,7 +126,7 @@ You can also put {code}client_id{/code} / {code}client_secret{/code} in the form
 | refresh_token | 180 days; {b}one refresh instantly invalidates the old one{/b} |
 ::end
 
-Tokens are stored only as hashes; after they are issued, even the site itself cannot retrieve the plaintext. Revocation uses {code}POST /oauth/revoke{/code} ({code}token{/code} + optional {code}token_type_hint=access_token|refresh_token{/code}) and always returns 200.
+Tokens are stored only as hashes; after they are issued, even the site itself cannot retrieve the plaintext. Revocation uses {code}POST /oauth/revoke{/code} ({code}token{/code} + optional {code}token_type_hint=access_token|refresh_token{/code}) and always returns 200. Client authentication: {code}client_id{/code} + {code}client_secret{/code} (confidential clients) or {code}client_id{/code} only (public clients), or Basic.
 
 On refresh, the new refresh_token's validity is counted as 180 days again.
 

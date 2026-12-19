@@ -1,4 +1,4 @@
-FROM php:8.2-apache
+FROM php:8.2.37-apache
 
 ARG NOMEN_VERSION=1.20.2
 ARG NOMEN_URL=https://dl.caellab.com/file/nomen/nomen-${NOMEN_VERSION}.zip

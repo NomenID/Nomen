@@ -126,7 +126,7 @@ Vous pouvez aussi mettre {code}client_id{/code} / {code}client_secret{/code} dan
 | refresh_token | 180 jours ; {b}un rafraîchissement invalide immédiatement l'ancien{/b} |
 ::end
 
-Les jetons ne sont stockés que sous forme de hash ; une fois émis, même le site ne peut pas retrouver le texte en clair. La révocation se fait avec {code}POST /oauth/revoke{/code} ({code}token{/code} + éventuellement {code}token_type_hint=access_token|refresh_token{/code}) et renvoie toujours 200.
+Les jetons ne sont stockés que sous forme de hash ; une fois émis, même le site ne peut pas retrouver le texte en clair. La révocation se fait avec {code}POST /oauth/revoke{/code} ({code}token{/code} + éventuellement {code}token_type_hint=access_token|refresh_token{/code}) et renvoie toujours 200. Authentification du client : {code}client_id{/code} + {code}client_secret{/code} (clients confidentiels) ou {code}client_id{/code} seul (clients publics), ou via Basic.
 
 Au rafraîchissement, la validité du nouveau {code}refresh_token{/code} repart de 180 jours.
 

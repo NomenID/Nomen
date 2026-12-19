@@ -118,7 +118,7 @@ Vous pouvez aussi mettre `client_id` / `client_secret` dans le formulaire ; les 
 | access\_token | 1 heure |
 | refresh\_token | 180 jours ; **un rafraîchissement invalide immédiatement l'ancien** |
 
-Les jetons ne sont stockés que sous forme de hash ; une fois émis, même le site ne peut pas retrouver le texte en clair. La révocation se fait avec `POST /oauth/revoke` (`token` + éventuellement `token_type_hint=access_token|refresh_token`) et renvoie toujours 200.
+Les jetons ne sont stockés que sous forme de hash ; une fois émis, même le site ne peut pas retrouver le texte en clair. La révocation se fait avec `POST /oauth/revoke` (`token` + éventuellement `token_type_hint=access_token|refresh_token`) et renvoie toujours 200. Authentification du client : `client_id` + `client_secret` (clients confidentiels) ou `client_id` seul (clients publics), ou via Basic.
 
 Au rafraîchissement, la validité du nouveau `refresh_token` repart de 180 jours.
 

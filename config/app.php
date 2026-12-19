@@ -77,6 +77,8 @@ return [
     // 移动应用经 /api/mobile/device-token 换来的长期访问令牌（设备令牌）有效期：30 天
     'device_token_ttl'   => 2592000,
     'token_hash_algorithm' => 'sha512', // token hash algorithm (keeps old SHA-256 rows verifiable)
+    // Extra redirect_uri schemes allowed for mobile apps (empty by default; https and loopback http are always allowed).
+    'oauth_redirect_schemes' => $appConf['oauth_redirect_schemes'] ?? [],
 
     // Optional features: all off by default, so sites only opt in to what they need.
     //   guardians  family and minor supervision (parental consent, parent email, family page)

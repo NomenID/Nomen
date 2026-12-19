@@ -126,7 +126,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | refresh_token | 180 יום; {b}חידוש אחד מבטל מיד את הישן{/b} |
 ::end
 
-הטוקנים נשמרים רק כגיבוב; אחרי ההנפקה אפילו האתר עצמו לא יכול לקבל את הטקסט הגלוי. הביטול נעשה עם {code}POST /oauth/revoke{/code} ({code}token{/code} + אופציונלי {code}token_type_hint=access_token|refresh_token{/code}) ומחזיר תמיד 200.
+הטוקנים נשמרים רק כגיבוב; אחרי ההנפקה אפילו האתר עצמו לא יכול לקבל את הטקסט הגלוי. הביטול נעשה עם {code}POST /oauth/revoke{/code} ({code}token{/code} + אופציונלי {code}token_type_hint=access_token|refresh_token{/code}) ומחזיר תמיד 200. אימות לקוח: {code}client_id{/code} + {code}client_secret{/code} (לקוחות חסויים) או רק {code}client_id{/code} (לקוחות ציבוריים), או Basic.
 
 בחידוש, התוקף של ה־{code}refresh_token{/code} החדש נספר שוב מ־180 יום.
 

@@ -126,7 +126,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | refresh_token | 180 วัน {b}รีเฟรชครั้งเดียวทำให้อันเก่าหมดอายุทันที{/b} |
 ::end
 
-โทเคนเก็บเป็น hash เท่านั้น หลังออกแล้วแม้แต่เว็บไซต์เองก็ดึงข้อความดิบไม่ได้ การเพิกถอนใช้ {code}POST /oauth/revoke{/code} ({code}token{/code} + เลือก {code}token_type_hint=access_token|refresh_token{/code}) คืน 200 เสมอ
+โทเคนเก็บเป็น hash เท่านั้น หลังออกแล้วแม้แต่เว็บไซต์เองก็ดึงข้อความดิบไม่ได้ การเพิกถอนใช้ {code}POST /oauth/revoke{/code} ({code}token{/code} + เลือก {code}token_type_hint=access_token|refresh_token{/code}) คืน 200 เสมอ การยืนยันไคลเอนต์: {code}client_id{/code} + {code}client_secret{/code} (ไคลเอนต์ลับ) หรือเฉพาะ {code}client_id{/code} (ไคลเอนต์สาธารณะ) หรือใช้ Basic
 
 เมื่อรีเฟรช อายุของ {code}refresh_token{/code} ใหม่นับใหม่จาก 180 วัน
 

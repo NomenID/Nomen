@@ -118,7 +118,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | access\_token | 1 घंटा |
 | refresh\_token | 180 दिन; **एक बार रीफ़्रेश करने पर पुराना तुरंत अमान्य** |
 
-टोकन केवल हैश रूप में संग्रहीत होते हैं; जारी होने के बाद साइट खुद भी मूल पाठ नहीं पा सकती। रद्द करने के लिए `POST /oauth/revoke` (`token` + वैकल्पिक `token_type_hint=access_token|refresh_token`), हमेशा 200 लौटता है।
+टोकन केवल हैश रूप में संग्रहीत होते हैं; जारी होने के बाद साइट खुद भी मूल पाठ नहीं पा सकती। रद्द करने के लिए `POST /oauth/revoke` (`token` + वैकल्पिक `token_type_hint=access_token|refresh_token`), हमेशा 200 लौटता है। क्लाइंट प्रमाणीकरण: `client_id` + `client_secret` (गोपनीय क्लाइंट) या केवल `client_id` (सार्वजनिक क्लाइंट), या Basic।
 
 रीफ़्रेश करने पर नए `refresh_token` की वैधता फिर से 180 दिन से गिनी जाती है।
 

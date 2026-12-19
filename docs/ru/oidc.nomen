@@ -126,7 +126,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | refresh_token | 180 дней; {b}одно обновление сразу делает старый недействительным{/b} |
 ::end
 
-Токены хранятся только в виде хеша; после выдачи даже сам сайт не может получить открытый текст. Отзыв выполняется через {code}POST /oauth/revoke{/code} ({code}token{/code} + опционально {code}token_type_hint=access_token|refresh_token{/code}) и всегда отвечает 200.
+Токены хранятся только в виде хеша; после выдачи даже сам сайт не может получить открытый текст. Отзыв выполняется через {code}POST /oauth/revoke{/code} ({code}token{/code} + опционально {code}token_type_hint=access_token|refresh_token{/code}) и всегда отвечает 200. Аутентификация клиента: {code}client_id{/code} + {code}client_secret{/code} (конфиденциальные клиенты) или только {code}client_id{/code} (публичные клиенты), либо через Basic.
 
 При обновлении срок действия нового {code}refresh_token{/code} снова считается от 180 дней.
 

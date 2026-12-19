@@ -424,6 +424,30 @@ final class BotActions
             return ['ok' => false, 'error' => $message];
         }
 
+        if (BotKeys::status($key) !== BotKeys::STATUS_ACTIVE) {
+            $message = '密钥已吊销或已过期';
+            BotApprovals::markFailed((int)$approval['id'], $message);
+            return ['ok' => false, 'error' => $message];
+        }
+
+        $userStmt = BotKeys::db()->prepare('SELECT status FROM users WHERE id = :id LIMIT 1');
+        $userStmt->execute([':id' => (int)$key['user_id']]);
+        if ((int)$userStmt->fetchColumn() !== 1) {
+            $message = '密钥所属账号已停用';
+            BotApprovals::markFailed((int)$approval['id'], $message);
+            return ['ok' => false, 'error' => $message];
+        }
+
+        $scope = trim((string)($approval['scope'] ?? ''));
+        if ($scope === '') {
+            $scope = (string)($action['scope'] ?? '');
+        }
+        if ($scope !== '' && !BotKeys::hasScope($key, $scope, BotScopes::LOCAL)) {
+            $message = '密钥已没有执行该动作的权限';
+            BotApprovals::markFailed((int)$approval['id'], $message);
+            return ['ok' => false, 'error' => $message];
+        }
+
         $input = json_decode((string)$approval['payload'], true);
         $input = is_array($input) ? $input : [];
 

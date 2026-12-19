@@ -31,10 +31,32 @@ class Response
             error_log('[Hooks] response.redirect 的返回值不是字符串，按原跳转地址处理');
         }
 
+        if (!self::isSafeRedirectTarget($target)) {
+            error_log('[Response] 拒绝不安全的跳转地址: ' . $target);
+            $target = '/';
+        }
+
         self::hookHeaders('redirect');
         http_response_code($status);
         header('Location: ' . $target);
         exit;
+    }
+
+    /** 只放行站内路径和带 scheme 的绝对地址，挡掉协议相对地址、反斜杠和脚本类 scheme */
+    public static function isSafeRedirectTarget(string $target): bool
+    {
+        $target = trim($target);
+        if ($target === '' || preg_match('/[\x00-\x1F\x7F]/', $target)) {
+            return false;
+        }
+        if ($target[0] === '/') {
+            return !str_starts_with($target, '//') && !str_contains($target, '\\');
+        }
+        $scheme = parse_url($target, PHP_URL_SCHEME);
+        if (!is_string($scheme) || $scheme === '') {
+            return false;
+        }
+        return !in_array(strtolower($scheme), ['javascript', 'data', 'file', 'vbscript', 'blob'], true);
     }
 
     public static function view(string $template, array $data = [], string $layout = 'default'): void

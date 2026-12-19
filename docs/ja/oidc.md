@@ -118,7 +118,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | access\_token | 1時間 |
 | refresh\_token | 180日。**一度更新すると旧トークンは即失効** |
 
-トークンはハッシュでのみ保存されます。発行後はサイト自身も平文を取り出せません。取り消しは `POST /oauth/revoke`（`token` + 任意の `token_type_hint=access_token|refresh_token`）で、常に 200 を返します。
+トークンはハッシュでのみ保存されます。発行後はサイト自身も平文を取り出せません。取り消しは `POST /oauth/revoke`（`token` + 任意の `token_type_hint=access_token|refresh_token`）で、常に 200 を返します。 クライアント認証：`client_id` + `client_secret`（機密クライアント）、または `client_id` のみ（パブリッククライアント）、Basic 認証も可。
 
 更新時、新しい `refresh_token` の有効期間は再び 180日から数えます。
 

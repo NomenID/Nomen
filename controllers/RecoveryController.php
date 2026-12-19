@@ -579,9 +579,15 @@ class RecoveryController
             $this->ticketFailed(t('This account is currently unavailable — contact the {:sitename} support team'));
         }
 
-        $this->db->prepare(
-            'UPDATE account_recovery_requests SET recovery_token_used_at = NOW() WHERE id = :id'
-        )->execute([':id' => (int)$request['id']]);
+        $stmt = $this->db->prepare(
+            'UPDATE account_recovery_requests
+                SET recovery_token_used_at = NOW()
+              WHERE id = :id AND recovery_token_used_at IS NULL'
+        );
+        $stmt->execute([':id' => (int)$request['id']]);
+        if ($stmt->rowCount() !== 1) {
+            $this->ticketFailed(t('Recovery link invalid, expired, or already used'));
+        }
 
         // 凭据已被他人掌握的可能性高于零：先清干净再放人进来
         Session::destroyOtherSessionsFor($userId);

@@ -118,7 +118,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | access\_token | 1시간 |
 | refresh\_token | 180일. **한 번 갱신하면 이전 것은 즉시 무효** |
 
-토큰은 해시로만 저장됩니다. 발급된 후에는 사이트 자신도 원문을 얻을 수 없습니다. 취소는 `POST /oauth/revoke`(`token` + 선택적 `token_type_hint=access_token|refresh_token`)로 하며 항상 200을 반환합니다.
+토큰은 해시로만 저장됩니다. 발급된 후에는 사이트 자신도 원문을 얻을 수 없습니다. 취소는 `POST /oauth/revoke`(`token` + 선택적 `token_type_hint=access_token|refresh_token`)로 하며 항상 200을 반환합니다. 클라이언트 인증: `client_id` + `client_secret`(기밀 클라이언트) 또는 `client_id`만(공개 클라이언트), Basic 인증도 가능.
 
 갱신 시 새 `refresh_token`의 유효 기간은 다시 180일부터 계산됩니다.
 

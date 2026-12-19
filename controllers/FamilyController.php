@@ -114,7 +114,12 @@ class FamilyController
             $this->back(t('Request a code first'));
         }
 
-        $code = trim((string)($_POST['code'] ?? ''));
+        $rate = RateLimiter::check('verify:family_claim:' . $user['id'], 5, 600);
+        if (!$rate['allowed']) {
+            $this->back(t('Too many verification attempts — retry in {:n}s', ['n' => $rate['retry_after']]));
+        }
+
+        $code = is_string($_POST['code'] ?? null) ? trim($_POST['code']) : '';
         switch (VerifyCode::check(VerifyCode::FAMILY_CLAIM, (int)$user['id'], $code)) {
             case 'unavailable':
                 $this->back(t('Service temporarily unavailable, try again later'));
@@ -126,7 +131,6 @@ class FamilyController
                 $this->back(t('Wrong code'));
                 return;
         }
-        VerifyCode::clear(VerifyCode::FAMILY_CLAIM, (int)$user['id']);
 
         if (!FamilyHelper::claimableGroupsForEmail($email)) {
             Session::remove('family_claim_email');
@@ -464,9 +468,14 @@ class FamilyController
             $this->back(t('You do not have permission to manage this account'));
         }
 
-        $code = trim((string)($_POST['code'] ?? ''));
-        $password = (string)($_POST['new_password'] ?? '');
-        $confirm = (string)($_POST['confirm_password'] ?? '');
+        $rate = RateLimiter::check('verify:family_reset:' . $childId, 5, 600);
+        if (!$rate['allowed']) {
+            $this->back(t('Too many verification attempts — retry in {:n}s', ['n' => $rate['retry_after']]));
+        }
+
+        $code = is_string($_POST['code'] ?? null) ? trim($_POST['code']) : '';
+        $password = is_string($_POST['new_password'] ?? null) ? $_POST['new_password'] : '';
+        $confirm = is_string($_POST['confirm_password'] ?? null) ? $_POST['confirm_password'] : '';
 
         if (strlen($password) < 8 || !preg_match('/[a-zA-Z]/', $password) || !preg_match('/[0-9]/', $password)) {
             $this->back(t('The new password needs at least 8 characters, including both letters and digits'));
@@ -486,7 +495,6 @@ class FamilyController
                 $this->back(t('Wrong code'));
                 return;
         }
-        VerifyCode::clear(VerifyCode::FAMILY_RESET, $childId);
 
         $config = require __DIR__ . '/../config/app.php';
         $this->db->prepare('UPDATE users SET password_hash = :p WHERE id = :id')

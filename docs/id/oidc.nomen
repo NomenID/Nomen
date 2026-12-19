@@ -126,7 +126,7 @@ Kamu juga bisa menaruh {code}client_id{/code} / {code}client_secret{/code} di fo
 | refresh_token | 180 hari; {b}sekali disegarkan, yang lama langsung tidak berlaku{/b} |
 ::end
 
-Token hanya disimpan sebagai hash; setelah diterbitkan, situs sendiri pun tidak bisa mendapat teks aslinya. Pencabutan lewat {code}POST /oauth/revoke{/code} ({code}token{/code} + opsional {code}token_type_hint=access_token|refresh_token{/code}), selalu mengembalikan 200.
+Token hanya disimpan sebagai hash; setelah diterbitkan, situs sendiri pun tidak bisa mendapat teks aslinya. Pencabutan lewat {code}POST /oauth/revoke{/code} ({code}token{/code} + opsional {code}token_type_hint=access_token|refresh_token{/code}), selalu mengembalikan 200. Autentikasi klien: {code}client_id{/code} + {code}client_secret{/code} (klien rahasia) atau hanya {code}client_id{/code} (klien publik), juga dengan Basic.
 
 Saat disegarkan, masa berlaku {code}refresh_token{/code} baru dihitung lagi 180 hari.
 

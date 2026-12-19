@@ -126,7 +126,7 @@ Man kann {code}client_id{/code} / {code}client_secret{/code} auch in das Formula
 | refresh_token | 180 Tage; {b}einmal erneuert, ist das alte sofort ungültig{/b} |
 ::end
 
-Token werden nur als Hash gespeichert; nach der Ausstellung kann selbst die Website den Klartext nicht mehr bekommen. Widerruf über {code}POST /oauth/revoke{/code} ({code}token{/code} + optional {code}token_type_hint=access_token|refresh_token{/code}), gibt immer 200 zurück.
+Token werden nur als Hash gespeichert; nach der Ausstellung kann selbst die Website den Klartext nicht mehr bekommen. Widerruf über {code}POST /oauth/revoke{/code} ({code}token{/code} + optional {code}token_type_hint=access_token|refresh_token{/code}), gibt immer 200 zurück. Client-Authentifizierung: {code}client_id{/code} + {code}client_secret{/code} (vertrauliche Clients) oder nur {code}client_id{/code} (öffentliche Clients), auch per Basic.
 
 Beim Erneuern wird die Gültigkeit des neuen {code}refresh_token{/code} wieder ab 180 Tagen berechnet.
 

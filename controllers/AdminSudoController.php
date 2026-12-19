@@ -134,7 +134,7 @@ class AdminSudoController
             Response::json(['success' => false, 'message' => I18n::t('The account has no usable mailbox — contact support')]);
         }
 
-        $code = str_pad((string)mt_rand(0, 999999), 6, '0', STR_PAD_LEFT);
+        $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         if (!VerifyCode::issue(VerifyCode::SUDO, $userId, $code)) {
             Response::json(['success' => false, 'message' => I18n::t('Service temporarily unavailable, try again later')]);
         }

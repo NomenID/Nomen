@@ -6,7 +6,7 @@
 
 框架主配置：版本号、安全参数、会话有效期、限流阈值、可选功能开关、数据库和 Redis 连接。大部分键可以由 `.env` 或安装器生成的 `config/installed.php` 覆盖，表里的「默认值」是这两者都没写时用的兜底。
 
-共 64 项。
+共 65 项。
 
 ## Basics
 
@@ -58,6 +58,7 @@
 | `refresh_token_ttl` | — | 15552000 | refresh token lifetime: 180 days |
 | `device_token_ttl` | — | 2592000 | 移动应用经 /api/mobile/device-token 换来的长期访问令牌（设备令牌）有效期：30 天 |
 | `token_hash_algorithm` | — | sha512 | token hash algorithm (keeps old SHA-256 rows verifiable) |
+| `oauth_redirect_schemes` | — | — | Extra redirect_uri schemes allowed for mobile apps (empty by default; https and loopback http are always allowed). |
 
 ## features
 

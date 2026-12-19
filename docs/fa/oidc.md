@@ -118,7 +118,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | access\_token | ۱ ساعت |
 | refresh\_token | ۱۸۰ روز؛ **با یک بار تازه‌سازی، قبلی فوراً باطل می‌شود** |
 
-توکن‌ها فقط به‌صورت هش ذخیره می‌شوند؛ بعد از صدور، حتی خود سایت هم متن اصلی را نمی‌بیند. ابطال با `POST /oauth/revoke` (`token` + به‌صورت اختیاری `token_type_hint=access_token|refresh_token`) است و همیشه 200 برمی‌گرداند.
+توکن‌ها فقط به‌صورت هش ذخیره می‌شوند؛ بعد از صدور، حتی خود سایت هم متن اصلی را نمی‌بیند. ابطال با `POST /oauth/revoke` (`token` + به‌صورت اختیاری `token_type_hint=access_token|refresh_token`) است و همیشه 200 برمی‌گرداند. احراز هویت کلاینت: `client_id` + `client_secret` (کلاینت‌های محرمانه) یا فقط `client_id` (کلاینت‌های عمومی)، یا Basic.
 
 موقع تازه‌سازی، اعتبار `refresh_token` جدید دوباره از ۱۸۰ روز حساب می‌شود.
 

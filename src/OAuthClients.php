@@ -173,6 +173,28 @@ class OAuthClients
         return array_values(array_filter(array_map('trim', $lines), static fn(string $line): bool => $line !== ''));
     }
 
+    /** 回调地址只收 https、本机 http，以及站点显式放行的自定义移动端 scheme */
+    public static function isAllowedRedirectUri(string $uri): bool
+    {
+        if (filter_var($uri, FILTER_VALIDATE_URL) === false) {
+            return false;
+        }
+
+        $scheme = strtolower((string)(parse_url($uri, PHP_URL_SCHEME) ?? ''));
+        if ($scheme === 'https') {
+            return true;
+        }
+        if ($scheme === 'http') {
+            $host = strtolower((string)(parse_url($uri, PHP_URL_HOST) ?? ''));
+            return in_array($host, ['localhost', '127.0.0.1', '::1', '[::1]'], true);
+        }
+
+        $config = require dirname(__DIR__) . '/config/app.php';
+        $allowed = array_map('strtolower', array_filter((array)($config['oauth_redirect_schemes'] ?? []), 'is_string'));
+
+        return $scheme !== '' && in_array($scheme, $allowed, true);
+    }
+
     /**
      * 校验表单，返回写库用的字段。不合法时抛 InvalidArgumentException，消息直接给用户看。
      *
@@ -196,7 +218,7 @@ class OAuthClients
             $errors[] = t('At least one callback URL is required');
         }
         foreach ($uris as $uri) {
-            if (!filter_var($uri, FILTER_VALIDATE_URL)) {
+            if (!self::isAllowedRedirectUri($uri)) {
                 $errors[] = t('Invalid callback URL: ') . $uri;
             }
         }

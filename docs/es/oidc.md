@@ -118,7 +118,7 @@ También puedes poner `client_id` / `client_secret` en el formulario; se admiten
 | access\_token | 1 hora |
 | refresh\_token | 180 días; **al renovarlo, el anterior se invalida al instante** |
 
-Los tokens se guardan solo como hash; una vez emitidos, ni el propio sitio puede recuperar el texto plano. La revocación se hace con `POST /oauth/revoke` (`token` + opcionalmente `token_type_hint=access_token|refresh_token`); siempre devuelve 200.
+Los tokens se guardan solo como hash; una vez emitidos, ni el propio sitio puede recuperar el texto plano. La revocación se hace con `POST /oauth/revoke` (`token` + opcionalmente `token_type_hint=access_token|refresh_token`); siempre devuelve 200. Autenticación del cliente: `client_id` + `client_secret` (clientes confidenciales) o solo `client_id` (clientes públicos), también con Basic.
 
 Al renovar, la validez del nuevo `refresh_token` vuelve a contar 180 días.
 

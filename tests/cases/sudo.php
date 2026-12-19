@@ -11,6 +11,7 @@ use Nomen\Src\Database;
 use Nomen\Src\Gate;
 use Nomen\Src\Password;
 use Nomen\Src\Permissions;
+use Nomen\Src\RateLimiter;
 use Nomen\Src\Sudo;
 use Nomen\Src\Sudo\Commander;
 use Nomen\Src\TOTP;
@@ -256,6 +257,7 @@ test('有待验证的 sudo 请求时，公共命令照常执行', static functio
 
 test('验证链接：签发、复用，TOTP 或密码复核后开启会话', static function () use ($sudoFixture): void {
     $pdo = $sudoFixture([1 => ['alice', 1, 'admin']]);
+    RateLimiter::reset('sudo:1:web');
     $_SESSION = [];
 
     $request = Sudo::requestAuthorize(1);

@@ -302,10 +302,7 @@ class BiometricController
                 ->execute([':sc' => $newSignCount, ':id' => (int)$credential['id']]);
         }
 
-        $redirect = $_GET['redirect_to'] ?? '/dashboard';
-        if (!str_starts_with($redirect, '/') || str_contains($redirect, '://')) {
-            $redirect = '/dashboard';
-        }
+        $redirect = AuthController::safeRedirectPath($_GET['redirect_to'] ?? '/dashboard');
 
         // 与密码 / 邮箱验证码登录走同一套两步验证判定
         Session::regenerate();
