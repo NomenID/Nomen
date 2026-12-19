@@ -125,7 +125,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | refresh_token | 180 gün; {b}bir kez yenilenince eskisi hemen geçersiz olur{/b} |
 ::end
 
-Token'lar yalnızca hash olarak saklanır; üretildikten sonra sitenin kendisi bile düz metni elde edemez. İptal {code}POST /oauth/revoke{/code} ile yapılır ({code}token{/code} + isteğe bağlı {code}token_type_hint=access_token|refresh_token{/code}) ve her zaman 200 döner.
+Token'lar yalnızca hash olarak saklanır; üretildikten sonra sitenin kendisi bile düz metni elde edemez. İptal {code}POST /oauth/revoke{/code} ile yapılır ({code}token{/code} + isteğe bağlı {code}token_type_hint=access_token|refresh_token{/code}) ve her zaman 200 döner. İstemci kimlik doğrulaması: {code}client_id{/code} + {code}client_secret{/code} (gizli istemciler) veya yalnızca {code}client_id{/code} (genel istemciler), Basic ile de.
 
 Yenilemede yeni {code}refresh_token{/code}'ın geçerliliği tekrar 180 günden sayılır.
 

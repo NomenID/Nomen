@@ -29,10 +29,36 @@ class VerifyCode
     public const FAMILY_RESET = 'family_reset';
     /** Nomen Sudo Mode 的验证页（键是管理员账号） */
     public const SUDO = 'sudo_code';
+    /** 登录后重置密码的邮箱验证码（键是账号） */
+    public const PASSWORD_RESET = 'password_reset';
 
     /** 键活 30 分钟、码只认 10 分钟：超时的码还读得出来，才好区分「已过期」和「验证码错误」 */
     private const KEY_TTL = 1800;
     private const VALID_SECONDS = 600;
+    private const MAX_ATTEMPTS = 5;
+
+    /** 校验、扣次数、消费在同一个脚本里完成，并发请求不会把同一条码用两次 */
+    private const LUA_CHECK = <<<'LUA'
+local raw = redis.call('GET', KEYS[1])
+if not raw then return {'mismatch'} end
+local sep = string.find(raw, '|', 1, true)
+if not sep then return {'mismatch'} end
+local exp = tonumber(string.sub(raw, 1, sep - 1))
+local hash = string.sub(raw, sep + 1)
+if hash ~= ARGV[1] then
+    local attempts = redis.call('INCR', KEYS[2])
+    if attempts == 1 then redis.call('EXPIRE', KEYS[2], ARGV[2]) end
+    if attempts >= tonumber(ARGV[3]) then
+        redis.call('DEL', KEYS[1])
+        redis.call('DEL', KEYS[2])
+    end
+    return {'mismatch'}
+end
+redis.call('DEL', KEYS[1])
+redis.call('DEL', KEYS[2])
+if not exp or exp < tonumber(ARGV[4]) then return {'expired'} end
+return {'ok'}
+LUA;
 
     public static function issue(string $kind, int $userId, string $code): bool
     {
@@ -44,6 +70,7 @@ class VerifyCode
         $payload = (time() + self::VALID_SECONDS) . '|' . hash('sha256', $code);
 
         try {
+            $redis->del(self::attemptKey($kind, $userId));
             return (bool)$redis->setex(self::key($kind, $userId), self::KEY_TTL, $payload);
         } catch (\Throwable $e) {
             error_log("[verify_code] {$kind} 写入失败: " . $e->getMessage());
@@ -62,22 +89,21 @@ class VerifyCode
         }
 
         try {
-            $raw = $redis->get(self::key($kind, $userId));
+            $result = $redis->eval(self::LUA_CHECK, [
+                self::key($kind, $userId),
+                self::attemptKey($kind, $userId),
+                hash('sha256', $code),
+                self::KEY_TTL,
+                self::MAX_ATTEMPTS,
+                time(),
+            ], 2);
         } catch (\Throwable $e) {
-            error_log("[verify_code] {$kind} 读取失败: " . $e->getMessage());
+            error_log("[verify_code] {$kind} 校验失败: " . $e->getMessage());
             return 'unavailable';
         }
 
-        if (!is_string($raw)) {
-            return 'mismatch';
-        }
-
-        [$expiresAt, $hash] = array_pad(explode('|', $raw, 2), 2, '');
-        if ($hash === '' || !hash_equals($hash, hash('sha256', $code))) {
-            return 'mismatch';
-        }
-
-        return (int)$expiresAt < time() ? 'expired' : 'ok';
+        $status = is_array($result) ? (string)($result[0] ?? '') : '';
+        return in_array($status, ['ok', 'mismatch', 'expired'], true) ? $status : 'unavailable';
     }
 
     public static function clear(string $kind, int $userId): void
@@ -89,6 +115,7 @@ class VerifyCode
 
         try {
             $redis->del(self::key($kind, $userId));
+            $redis->del(self::attemptKey($kind, $userId));
         } catch (\Throwable $e) {
             error_log("[verify_code] {$kind} 清除失败: " . $e->getMessage());
         }
@@ -97,5 +124,10 @@ class VerifyCode
     private static function key(string $kind, int $userId): string
     {
         return "{$kind}:{$userId}";
+    }
+
+    private static function attemptKey(string $kind, int $userId): string
+    {
+        return "{$kind}:{$userId}:attempts";
     }
 }

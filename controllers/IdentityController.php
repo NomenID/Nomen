@@ -25,7 +25,7 @@ class IdentityController
 
         $loggedIn = (bool)Session::get('user_id');
         $link = $loggedIn && ($_GET['link'] ?? '') !== 'no';
-        $redirectTo = $link ? '/settings/access#sec-identities' : $this->safeRedirect((string)($_GET['redirect_to'] ?? '/dashboard'));
+        $redirectTo = $link ? '/settings/access#sec-identities' : AuthController::safeRedirectPath($_GET['redirect_to'] ?? '/dashboard');
 
         Response::redirect(IdentityAuth::begin($provider, $link, $redirectTo, !empty($_GET['temporary'])));
     }
@@ -86,7 +86,7 @@ class IdentityController
             return;
         }
 
-        $redirectTo = $this->safeRedirect((string)($pending['redirect'] ?? '/dashboard'));
+        $redirectTo = AuthController::safeRedirectPath($pending['redirect'] ?? '/dashboard');
 
         if ((int)$user['status'] !== 1) {
             $this->fail(t('This account has been disabled'));
@@ -399,11 +399,6 @@ class IdentityController
         $stmt->execute([':u' => $userId]);
 
         return (int)$stmt->fetchColumn() > 0;
-    }
-
-    private function safeRedirect(string $url): string
-    {
-        return (str_starts_with($url, '/') && !str_contains($url, '://')) ? $url : '/dashboard';
     }
 
     private function fail(string $message): void

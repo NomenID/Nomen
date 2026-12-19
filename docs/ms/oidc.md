@@ -117,7 +117,7 @@ Anda juga boleh meletakkan `client_id` / `client_secret` dalam borang; kedua-dua
 | access\_token | 1 jam |
 | refresh\_token | 180 hari; **sekali diperbaharui, yang lama terus terbatal** |
 
-Token hanya disimpan sebagai hash; selepas diterbitkan, tapak sendiri pun tidak dapat mendapatkan teks asal. Pembatalan menggunakan `POST /oauth/revoke` (`token` + pilihan `token_type_hint=access_token|refresh_token`), sentiasa membalas 200.
+Token hanya disimpan sebagai hash; selepas diterbitkan, tapak sendiri pun tidak dapat mendapatkan teks asal. Pembatalan menggunakan `POST /oauth/revoke` (`token` + pilihan `token_type_hint=access_token|refresh_token`), sentiasa membalas 200. Pengesahan klien: `client_id` + `client_secret` (klien rahsia) atau hanya `client_id` (klien awam), juga dengan Basic.
 
 Apabila diperbaharui, tempoh sah `refresh_token` baharu dikira semula dari 180 hari.
 

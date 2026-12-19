@@ -117,7 +117,7 @@ Puoi anche mettere `client_id` / `client_secret` nel form; entrambe le modalità
 | access\_token | 1 ora |
 | refresh\_token | 180 giorni; **un solo aggiornamento invalida subito il vecchio** |
 
-I token sono memorizzati solo come hash; una volta emessi, nemmeno il sito può recuperare il testo in chiaro. La revoca si fa con `POST /oauth/revoke` (`token` + opzionalmente `token_type_hint=access_token|refresh_token`); risponde sempre 200.
+I token sono memorizzati solo come hash; una volta emessi, nemmeno il sito può recuperare il testo in chiaro. La revoca si fa con `POST /oauth/revoke` (`token` + opzionalmente `token_type_hint=access_token|refresh_token`); risponde sempre 200. Autenticazione del client: `client_id` + `client_secret` (client riservati) o solo `client_id` (client pubblici), anche con Basic.
 
 All'aggiornamento, la validità del nuovo `refresh_token` ricomincia da 180 giorni.
 

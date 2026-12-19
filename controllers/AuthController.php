@@ -37,9 +37,9 @@ class AuthController
      *
      * 登录 / 注册 / 激活整条链都靠它校验 redirect_to，别再各写一份。
      */
-    public static function safeRedirectPath(?string $value, string $fallback = '/dashboard'): string
+    public static function safeRedirectPath(mixed $value, string $fallback = '/dashboard'): string
     {
-        $path = trim((string)$value);
+        $path = is_string($value) ? trim($value) : '';
         if ($path === ''
             || $path[0] !== '/'
             || str_starts_with($path, '//')
@@ -49,6 +49,12 @@ class AuthController
             return $fallback;
         }
         return $path;
+    }
+
+    private static function postString(string $key): string
+    {
+        $value = $_POST[$key] ?? null;
+        return is_string($value) ? trim($value) : '';
     }
 
     public function __construct()
@@ -111,8 +117,8 @@ class AuthController
             $this->failLogin($loginUrl, $isAjax, '管理员已关闭密码登录，请改用其它方式登录');
         }
 
-        $username = trim($_POST['username'] ?? '');
-        $password = $_POST['password'] ?? '';
+        $username = self::postString('username');
+        $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
 
         // 先定位账号（也用于用户维度限流）。邮箱可能命中 2 个账号，所以是一组候选
         $accounts = $this->findAccountsByIdentifier($username);
@@ -179,14 +185,14 @@ class AuthController
         }
 
         if ($user === null && $disabledMatch !== null) {
-            $this->failLogin($loginUrl, $isAjax, '该账户已被禁用');
+            $this->failLogin($loginUrl, $isAjax, '用户名或密码错误');
         }
         if ($user === null) {
             $this->failLogin($loginUrl, $isAjax, '用户名或密码错误', 'password');
         }
 
         if ((int)$user['status'] !== 1) {
-            $this->failLogin($loginUrl, $isAjax, '该账户已被禁用');
+            $this->failLogin($loginUrl, $isAjax, '用户名或密码错误');
         }
 
         // 临时密钥属于应急通道，不参与两步验证策略
@@ -744,13 +750,15 @@ class AuthController
     {
         $userId = (int)$user['id'];
 
+        // 所有完成登录的路径都在这里换会话 id，别指望各入口自己记得调
+        Session::regenerate();
+
         // 登录成功了，「本次已尝试」的记忆就该清掉
         Session::remove('login_failed_methods');
 
         // 一个收信地址都没验证（自己的没点确认、家长那条也没确认）：只建立半登录会话，强制去激活页
         if (empty($user['email_verified'])
             && !(Features::guardians() && FamilyHelper::guardianConfirmed($userId))) {
-            Session::regenerate();
             Session::set('user_id', $userId);
             Session::set('username', $user['username']);
             Session::markSignedIn($temporary);
@@ -877,7 +885,8 @@ class AuthController
     /**
      * 登录成功时把「方式 + 账号用户名/邮箱」交给浏览器（app.js 读进 localStorage 后立刻删掉）
      *
-     * 必须非 HttpOnly：只有页面脚本读得到才谈得上记住。值里不含任何凭据，只是账号显示名与邮箱。
+     * 必须非 HttpOnly：只有页面脚本读得到才谈得上记住。值里不含任何凭据，只是账号显示名与邮箱；
+     * 有效期压到 10 分钟，脚本没跑到也不长期留在浏览器里。
      */
     private static function setLoginHandoffCookie(string $method, string $username, string $email): void
     {
@@ -889,7 +898,7 @@ class AuthController
         $value = rtrim(strtr(base64_encode((string)$payload), '+/', '-_'), '=');
 
         setcookie('nomen_login_ok', $value, [
-            'expires'  => time() + 30 * 24 * 3600,
+            'expires'  => time() + 600,
             'path'     => '/',
             'secure'   => true,
             'httponly' => false,
@@ -991,11 +1000,13 @@ class AuthController
         $redirect_to = self::safeRedirectPath($_POST['redirect_to'] ?? '/dashboard');
         $loginUrl = '/login?redirect_to=' . urlencode($redirect_to);
 
-        if (!$isAjax) {
-            if (!Csrf::validate($_POST['_csrf'] ?? null)) {
-                Session::flash('error', t('Invalid request, try again'));
-                Response::redirect($loginUrl);
+        if (!Csrf::validate($_POST['_csrf'] ?? null)) {
+            $message = t('Invalid request, try again');
+            if ($isAjax) {
+                Response::json(['success' => false, 'message' => $message]);
             }
+            Session::flash('error', $message);
+            Response::redirect($loginUrl);
         }
 
         if (!LoginMethods::on('email_code')) {
@@ -1023,7 +1034,7 @@ class AuthController
 
         // 标识可以是邮箱，也可以是用户名 —— 未成年账号没有自己的邮箱，
         // 只能用用户名走这条路（验证码会发到监护人邮箱）
-        $identifier = trim($_POST['email'] ?? '');
+        $identifier = self::postString('email');
         if ($identifier === '') {
             $message = '请输入邮箱或用户名';
             if ($isAjax) {
@@ -1036,17 +1047,12 @@ class AuthController
         $accounts = $this->findAccountsByIdentifier($identifier);
 
         if (!$accounts) {
-            $message = str_contains($identifier, '@') ? '该邮箱未注册' : '这个用户名不存在';
-            // 填的是家长邮箱：一个家长邮箱可能带多个孩子，分不清是哪个，得让人填用户名
-            if (Features::guardians()
-                && str_contains($identifier, '@')
-                && FamilyHelper::existingGroupForGuardianEmail($identifier)) {
-                $message = '这个邮箱是某个孩子账号的收信地址（家长的邮箱）—— 请改填那个账号的用户名（一个家长邮箱可能带多个孩子）。';
-            }
+            // 不区分「没注册 / 被禁用」，统一回复，避免账号枚举
+            $message = t('Code sent — check your inbox (valid for 10 minutes)');
             if ($isAjax) {
-                Response::json(['success' => false, 'message' => $message]);
+                Response::json(['success' => true, 'message' => $message]);
             }
-            Session::flash('error', $message);
+            Session::flash('success', $message);
             Response::redirect($loginUrl);
         }
 
@@ -1070,11 +1076,11 @@ class AuthController
         }
 
         if ($user['status'] !== 1) {
-            $message = '该账户已被禁用';
+            $message = t('Code sent — check your inbox (valid for 10 minutes)');
             if ($isAjax) {
-                Response::json(['success' => false, 'message' => $message]);
+                Response::json(['success' => true, 'message' => $message]);
             }
-            Session::flash('error', $message);
+            Session::flash('success', $message);
             Response::redirect($loginUrl);
         }
 
@@ -1149,7 +1155,7 @@ class AuthController
         }
 
         // 生成6位验证码
-        $code = str_pad((string)mt_rand(0, 999999), 6, '0', STR_PAD_LEFT);
+        $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         // 存不下就别发信：让用户收到一封输进去却对不上的验证码，比当场报错更难查
         if (!VerifyCode::issue(VerifyCode::LOGIN, (int)$user['id'], $code)) {
@@ -1201,8 +1207,8 @@ class AuthController
             Response::redirect($loginUrl);
         }
 
-        $identifier = trim($_POST['email'] ?? '');
-        $code = trim($_POST['code'] ?? '');
+        $identifier = self::postString('email');
+        $code = self::postString('code');
 
         $accounts = $this->findAccountsByIdentifier($identifier);
 
@@ -1246,7 +1252,7 @@ class AuthController
         }
 
         if ((int)$user['status'] !== 1) {
-            $this->failLogin($loginUrl, false, '该账户已被禁用');
+            $this->failLogin($loginUrl, false, '邮箱或验证码错误', 'email_code');
         }
 
         // 这几个分支里的 failLogin 自己会 exit，不用再 return
@@ -1262,9 +1268,6 @@ class AuthController
                 $this->failLogin($loginUrl, false, '验证码错误', 'email_code');
                 break;
         }
-
-        // 用后即焚
-        VerifyCode::clear(VerifyCode::LOGIN, (int)$user['id']);
 
         Session::regenerate();
         if (self::beginSecondFactorIfNeeded($user, 'email_code', $redirect_to, !empty($_POST['temporary']))) {
@@ -1315,8 +1318,8 @@ class AuthController
             $this->failLogin($loginUrl, false, '管理员已关闭临时密钥登录，请改用其它方式登录');
         }
 
-        $username = trim($_POST['username'] ?? '');
-        $tempKey = $_POST['temp_key'] ?? '';
+        $username = self::postString('username');
+        $tempKey = is_string($_POST['temp_key'] ?? null) ? $_POST['temp_key'] : '';
 
         $accounts = $this->findAccountsByIdentifier($username);
 
@@ -1353,7 +1356,7 @@ class AuthController
         }
 
         if ((int)$user['status'] !== 1) {
-            $this->failLogin($loginUrl, false, '该账户已被禁用');
+            $this->failLogin($loginUrl, false, '用户名或临时密钥错误', 'temp_key');
         }
 
         Session::regenerate();
@@ -1444,12 +1447,12 @@ class AuthController
         // 回显数据走白名单，绝不整体闪 $_POST —— 明文密码不能进 session / 页面
         $redirect_to = self::safeRedirectPath($_POST['redirect_to'] ?? '', '');
         $old = [
-            'username' => trim($_POST['username'] ?? ''),
-            'email' => trim($_POST['email'] ?? ''),
-            'country' => Features::country() ? trim($_POST['country'] ?? '') : '',
-            'birth_date' => trim($_POST['birth_date'] ?? ''),
-            'gender' => trim($_POST['gender'] ?? ''),
-            'parent_email' => Features::guardians() ? trim($_POST['parent_email'] ?? '') : '',
+            'username' => self::postString('username'),
+            'email' => self::postString('email'),
+            'country' => Features::country() ? self::postString('country') : '',
+            'birth_date' => self::postString('birth_date'),
+            'gender' => self::postString('gender'),
+            'parent_email' => Features::guardians() ? self::postString('parent_email') : '',
             'redirect_to' => $redirect_to,
             // 密码不回显，所以失败后必须回到第 2 步重新输入，不能再停在第 5 步提交
             'current_step' => min((int)($_POST['current_step'] ?? 1), 2),
@@ -2133,7 +2136,8 @@ class AuthController
     {
         header('Content-Type: application/json; charset=utf-8');
 
-        $username = trim($_GET['username'] ?? '');
+        $rawUsername = $_GET['username'] ?? null;
+        $username = is_string($rawUsername) ? trim($rawUsername) : '';
         if (!$username) {
             Response::json(['available' => false, 'message' => t('Enter a username')]);
             return;
@@ -2141,6 +2145,13 @@ class AuthController
 
         if (!preg_match('/^[a-z0-9_]{3,32}$/', $username)) {
             Response::json(['available' => false, 'message' => t('Username: lowercase letters, digits, underscore; 3-32 characters')]);
+            return;
+        }
+
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+        $rate = RateLimiter::check("username:check:{$ip}", 60, 60);
+        if (!$rate['allowed']) {
+            Response::json(['available' => false, 'message' => t('Too many requests, try again later')]);
             return;
         }
 

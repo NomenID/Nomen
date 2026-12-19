@@ -383,7 +383,7 @@ class EmailSet
             if ($promote !== null) {
                 self::writePrimary($userId, (int)$promote['id'], (string)$promote['email']);
             } else {
-                $db->prepare('UPDATE users SET email = NULL, email_verified = 0, email_send_disabled = 0 WHERE id = :u')
+                $db->prepare('UPDATE users SET email = NULL, email_verified = 0, email_send_disabled = 0, email_verify_token = NULL, email_verify_token_expires_at = NULL WHERE id = :u')
                    ->execute([':u' => $userId]);
             }
         }
@@ -480,7 +480,7 @@ class EmailSet
         $db->prepare('UPDATE user_emails SET is_primary = 1, verified = 1 WHERE id = :id AND user_id = :u')
            ->execute([':id' => $rowId, ':u' => $userId]);
         // 换成了用户自己验证过的新地址，「永不发件」是针对旧地址的标记，跟着清掉
-        $db->prepare('UPDATE users SET email = :e, email_verified = 1, email_send_disabled = 0 WHERE id = :u')
+        $db->prepare('UPDATE users SET email = :e, email_verified = 1, email_send_disabled = 0, email_verify_token = NULL, email_verify_token_expires_at = NULL WHERE id = :u')
            ->execute([':e' => $email, ':u' => $userId]);
     }
 }

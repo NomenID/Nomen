@@ -117,7 +117,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | access\_token | 1 小时 |
 | refresh\_token | 180 天，**刷新一次旧的立刻失效** |
 
-令牌只存哈希，发出去之后站点自己也拿不到明文。撤销用 `POST /oauth/revoke`（`token` + 可选 `token_type_hint=access_token|refresh_token`），怎么都回 200。
+令牌只存哈希，发出去之后站点自己也拿不到明文。撤销用 `POST /oauth/revoke`（`token` + 可选 `token_type_hint=access_token|refresh_token`），怎么都回 200。 客户端认证：`client_id` + `client_secret`（机密客户端），或只带 `client_id`（公共客户端），也可用 Basic 认证。
 
 刷新时新的 refresh\_token 有效期重新按 180 天算。
 

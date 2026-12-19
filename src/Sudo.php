@@ -470,13 +470,7 @@ final class Sudo
 
     private static function verifyEmailCode(int $userId, string $code): bool
     {
-        if (VerifyCode::check(VerifyCode::SUDO, $userId, trim($code)) !== 'ok') {
-            return false;
-        }
-
-        VerifyCode::clear(VerifyCode::SUDO, $userId);
-
-        return true;
+        return VerifyCode::check(VerifyCode::SUDO, $userId, trim($code)) === 'ok';
     }
 
     public static function verifyPassword(int $userId, string $password): bool

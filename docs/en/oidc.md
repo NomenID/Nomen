@@ -117,7 +117,7 @@ You can also put `client_id` / `client_secret` in the form; both are supported. 
 | access\_token | 1 hour |
 | refresh\_token | 180 days; **one refresh instantly invalidates the old one** |
 
-Tokens are stored only as hashes; after they are issued, even the site itself cannot retrieve the plaintext. Revocation uses `POST /oauth/revoke` (`token` + optional `token_type_hint=access_token|refresh_token`) and always returns 200.
+Tokens are stored only as hashes; after they are issued, even the site itself cannot retrieve the plaintext. Revocation uses `POST /oauth/revoke` (`token` + optional `token_type_hint=access_token|refresh_token`) and always returns 200. Client authentication: `client_id` + `client_secret` (confidential clients) or `client_id` only (public clients), or Basic.
 
 On refresh, the new refresh\_token's validity is counted as 180 days again.
 

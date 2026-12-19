@@ -117,7 +117,7 @@ Je kunt `client_id` / `client_secret` ook in het formulier zetten; beide worden 
 | access\_token | 1 uur |
 | refresh\_token | 180 dagen; **één verversing maakt de oude direct ongeldig** |
 
-Tokens worden alleen als hash opgeslagen; eenmaal afgegeven kan zelfs de site zelf de leesbare tekst niet meer ophalen. Intrekken gebeurt met `POST /oauth/revoke` (`token` + optioneel `token_type_hint=access_token|refresh_token`); het antwoord is altijd 200.
+Tokens worden alleen als hash opgeslagen; eenmaal afgegeven kan zelfs de site zelf de leesbare tekst niet meer ophalen. Intrekken gebeurt met `POST /oauth/revoke` (`token` + optioneel `token_type_hint=access_token|refresh_token`); het antwoord is altijd 200. Clientauthenticatie: `client_id` + `client_secret` (vertrouwelijke clients) of alleen `client_id` (openbare clients), ook via Basic.
 
 Bij verversen wordt de geldigheid van het nieuwe `refresh_token` opnieuw vanaf 180 dagen geteld.
 

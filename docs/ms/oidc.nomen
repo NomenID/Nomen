@@ -125,7 +125,7 @@ Anda juga boleh meletakkan {code}client_id{/code} / {code}client_secret{/code} d
 | refresh_token | 180 hari; {b}sekali diperbaharui, yang lama terus terbatal{/b} |
 ::end
 
-Token hanya disimpan sebagai hash; selepas diterbitkan, tapak sendiri pun tidak dapat mendapatkan teks asal. Pembatalan menggunakan {code}POST /oauth/revoke{/code} ({code}token{/code} + pilihan {code}token_type_hint=access_token|refresh_token{/code}), sentiasa membalas 200.
+Token hanya disimpan sebagai hash; selepas diterbitkan, tapak sendiri pun tidak dapat mendapatkan teks asal. Pembatalan menggunakan {code}POST /oauth/revoke{/code} ({code}token{/code} + pilihan {code}token_type_hint=access_token|refresh_token{/code}), sentiasa membalas 200. Pengesahan klien: {code}client_id{/code} + {code}client_secret{/code} (klien rahsia) atau hanya {code}client_id{/code} (klien awam), juga dengan Basic.
 
 Apabila diperbaharui, tempoh sah {code}refresh_token{/code} baharu dikira semula dari 180 hari.
 

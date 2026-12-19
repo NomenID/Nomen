@@ -117,7 +117,7 @@ Man kann `client_id` / `client_secret` auch in das Formular legen; beides wird u
 | access\_token | 1 Stunde |
 | refresh\_token | 180 Tage; **einmal erneuert, ist das alte sofort ungültig** |
 
-Token werden nur als Hash gespeichert; nach der Ausstellung kann selbst die Website den Klartext nicht mehr bekommen. Widerruf über `POST /oauth/revoke` (`token` + optional `token_type_hint=access_token|refresh_token`), gibt immer 200 zurück.
+Token werden nur als Hash gespeichert; nach der Ausstellung kann selbst die Website den Klartext nicht mehr bekommen. Widerruf über `POST /oauth/revoke` (`token` + optional `token_type_hint=access_token|refresh_token`), gibt immer 200 zurück. Client-Authentifizierung: `client_id` + `client_secret` (vertrauliche Clients) oder nur `client_id` (öffentliche Clients), auch per Basic.
 
 Beim Erneuern wird die Gültigkeit des neuen `refresh_token` wieder ab 180 Tagen berechnet.
 

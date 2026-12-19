@@ -86,6 +86,17 @@ test('scope 带风险档位：bot.keys 高危，插件没声明时也按高危�
     }
 });
 
+test('OAuth 回调地址只收 https、本机 http 和显式放行的自定义 scheme', static function (): void {
+    assertTrue(OAuthClients::isAllowedRedirectUri('https://app.example.com/callback'));
+    assertTrue(OAuthClients::isAllowedRedirectUri('http://localhost:3000/callback'));
+    assertTrue(OAuthClients::isAllowedRedirectUri('http://127.0.0.1:8080/callback'));
+    assertTrue(!OAuthClients::isAllowedRedirectUri('http://app.example.com/callback'));
+    assertTrue(!OAuthClients::isAllowedRedirectUri('javascript://evil.example/callback'));
+    assertTrue(!OAuthClients::isAllowedRedirectUri('data:text/html,hello'));
+    assertTrue(!OAuthClients::isAllowedRedirectUri('file:///etc/passwd'));
+    assertTrue(!OAuthClients::isAllowedRedirectUri('not a url'));
+});
+
 test('Profile 的出生日期只收合法值', static function (): void {
     assertSame('2000-02-29', Profile::normalizeBirthDate('2000-02-29'));
     assertSame(null, Profile::normalizeBirthDate('2019-02-29'), '不存在的日期要拒');

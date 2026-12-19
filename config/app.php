@@ -86,6 +86,8 @@ return [
     'access_token_ttl'   => 3600,   // access token lifetime: 1 hour
     'refresh_token_ttl'  => 15552000, // refresh token lifetime: 180 days
     'token_hash_algorithm' => 'sha512', // token hash algorithm (keeps old SHA-256 rows verifiable)
+    // Extra redirect_uri schemes allowed for mobile apps (empty by default; https and loopback http are always allowed).
+    'oauth_redirect_schemes' => $appConf['oauth_redirect_schemes'] ?? [],
 
     // Optional features: all off by default, so sites only opt in to what they need.
     //   guardians  family and minor supervision (parental consent, parent email, family page)

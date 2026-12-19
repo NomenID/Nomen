@@ -125,7 +125,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | refresh_token | 180 يومًا، {b}بمجرد التحديث يُلغى القديم فورًا{/b} |
 ::end
 
-التوكنات تُخزَّن كمفاتيح تجزئة فقط، وبعد إصدارها لا يستطيع الموقع نفسه استرجاع نصها الأصلي. الإلغاء عبر {code}POST /oauth/revoke{/code} ({code}token{/code} + اختياريًا {code}token_type_hint=access_token|refresh_token{/code})، ويرد دائمًا 200.
+التوكنات تُخزَّن كمفاتيح تجزئة فقط، وبعد إصدارها لا يستطيع الموقع نفسه استرجاع نصها الأصلي. الإلغاء عبر {code}POST /oauth/revoke{/code} ({code}token{/code} + اختياريًا {code}token_type_hint=access_token|refresh_token{/code})، ويرد دائمًا 200. مصادقة العميل: {code}client_id{/code} + {code}client_secret{/code} (العملاء السريون) أو {code}client_id{/code} فقط (العملاء العامون)، أو Basic.
 
 عند التحديث، تُحسب صلاحية refresh_token الجديد 180 يومًا من جديد.
 

@@ -196,24 +196,15 @@ class ActivationController
             Response::error(400, t('Invalid verification link'));
         }
 
-        if ($user['email_verified']) {
-            // 收信地址是家长的：点的人不是这个账号的主人，别把他塞进孩子的会话
-            if (empty($user['email'])) {
-                Session::flash('success', t('This address is already confirmed.'));
-                Response::redirect('/login');
-            }
-
-            // 已经验证过了，直接登录
-            Session::regenerate();
-            Session::set('user_id', $user['id']);
-            Session::markSignedIn(false);
-            AuthController::touchLogin((int)$user['id']);
-            Response::redirect($redirect_to !== '' ? $redirect_to : '/dashboard');
+        // 先查过期，再判断是否已激活；激活令牌不再用于登录，只负责确认邮箱
+        if (empty($user['email_verify_token_expires_at'])
+            || strtotime((string)$user['email_verify_token_expires_at']) < time()) {
+            Response::error(400, t('This verification link has expired — send a new one'));
         }
 
-        // 检查是否过期
-        if (strtotime($user['email_verify_token_expires_at']) < time()) {
-            Response::error(400, t('This verification link has expired — send a new one'));
+        if ($user['email_verified']) {
+            Session::flash('success', t('This address is already confirmed.'));
+            Response::redirect('/login');
         }
 
         // 验证成功，更新状态

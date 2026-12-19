@@ -125,7 +125,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | refresh_token | 180 ημέρες· {b}με μία ανανέωση το παλιό ακυρώνεται αμέσως{/b} |
 ::end
 
-Τα token αποθηκεύονται μόνο ως κατακερματισμοί· μετά την έκδοση ούτε ο ίδιος ο ιστότοπος μπορεί να δει το καθαρό κείμενο. Η ανάκληση γίνεται με {code}POST /oauth/revoke{/code} ({code}token{/code} + προαιρετικά {code}token_type_hint=access_token|refresh_token{/code})· επιστρέφει πάντα 200.
+Τα token αποθηκεύονται μόνο ως κατακερματισμοί· μετά την έκδοση ούτε ο ίδιος ο ιστότοπος μπορεί να δει το καθαρό κείμενο. Η ανάκληση γίνεται με {code}POST /oauth/revoke{/code} ({code}token{/code} + προαιρετικά {code}token_type_hint=access_token|refresh_token{/code})· επιστρέφει πάντα 200. Πιστοποίηση πελάτη: {code}client_id{/code} + {code}client_secret{/code} (εμπιστευτικοί πελάτες) ή μόνο {code}client_id{/code} (δημόσιοι πελάτες), ή Basic.
 
 Κατά την ανανέωση, η ισχύς του νέου {code}refresh_token{/code} υπολογίζεται πάλι από 180 ημέρες.
 

@@ -60,17 +60,6 @@ class TwoFactorController
     }
 
     /**
-     * 校验跳转目标，避免开放重定向
-     */
-    private static function safeRedirect(string $url): string
-    {
-        if (!str_starts_with($url, '/') || str_contains($url, '://')) {
-            return '/dashboard';
-        }
-        return $url;
-    }
-
-    /**
      * 2FA验证页面（选择第二因素）
      * GET /2fa/verify
      */
@@ -96,7 +85,7 @@ class TwoFactorController
                 Session::destroy();
                 Response::redirect('/login');
             }
-            AuthController::finishLogin($user, self::safeRedirect($pending['redirect_to'] ?? '/dashboard'), !empty($pending['temporary']));
+            AuthController::finishLogin($user, AuthController::safeRedirectPath($pending['redirect_to'] ?? '/dashboard'), !empty($pending['temporary']));
             return;
         }
 
@@ -140,8 +129,8 @@ class TwoFactorController
         }
 
         $firstFactor  = $pending['first_factor'] ?? '';
-        $secondFactor = $_POST['factor_type'] ?? '';
-        $factorValue  = $_POST['factor_value'] ?? '';
+        $secondFactor = is_string($_POST['factor_type'] ?? null) ? $_POST['factor_type'] : '';
+        $factorValue  = is_string($_POST['factor_value'] ?? null) ? $_POST['factor_value'] : '';
 
         if (!$secondFactor || !$factorValue) {
             Response::json(['success' => false, 'message' => t('Pick a verification method and enter the value')]);
@@ -209,12 +198,13 @@ class TwoFactorController
 
         // 收信地址：这一步用户已经过了第一因素，可以让他在账号的多个邮箱里挑一个，
         // 没挑就发首选；未成年账号没有自己的地址，回退到监护人邮箱
-        $contact = EmailSet::resolveRecipient($user, $_POST['send_to'] ?? null);
+        $sendTo = $_POST['send_to'] ?? null;
+        $contact = EmailSet::resolveRecipient($user, is_string($sendTo) ? $sendTo : null);
         if ($contact === null) {
             Response::json(['success' => false, 'message' => t('The account has no usable mailbox — contact support')]);
         }
 
-        $code = str_pad((string)mt_rand(0, 999999), 6, '0', STR_PAD_LEFT);
+        $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         // 存二验专用的一套键，不复用登录码：否则该码可被拿去 /login/code 当第一因素用
         if (!VerifyCode::issue(VerifyCode::TWO_FACTOR, $userId, $code)) {
@@ -359,7 +349,7 @@ class TwoFactorController
             Response::json(['success' => false, 'message' => t('Invalid request')]);
         }
 
-        $code = trim($_POST['code'] ?? '');
+        $code = is_string($_POST['code'] ?? null) ? trim($_POST['code']) : '';
         $secret = Session::get('totp_pending_secret');
 
         if (!$secret) {
@@ -626,7 +616,7 @@ class TwoFactorController
             Response::json(['success' => false, 'message' => t('Invalid request')]);
         }
 
-        $code = trim($_POST['code'] ?? '');
+        $code = is_string($_POST['code'] ?? null) ? trim($_POST['code']) : '';
         if (!$code) {
             Response::json(['success' => false, 'message' => t('Enter a recovery code')]);
         }
@@ -776,13 +766,7 @@ class TwoFactorController
                 return Password::verify($value, (string)$user['password_hash'], $pepper);
 
             case 'email_code':
-                if (VerifyCode::check(VerifyCode::TWO_FACTOR, $userId, $value) !== 'ok') {
-                    return false;
-                }
-
-                // 用后即焚
-                VerifyCode::clear(VerifyCode::TWO_FACTOR, $userId);
-                return true;
+                return VerifyCode::check(VerifyCode::TWO_FACTOR, $userId, $value) === 'ok';
 
             case 'totp':
                 $stmt = $this->db->prepare('SELECT secret FROM user_totp_secrets WHERE user_id = :u AND verified = 1');
@@ -860,7 +844,7 @@ class TwoFactorController
 
         AuthController::finishLogin(
             $user,
-            self::safeRedirect($pending['redirect_to'] ?? '/dashboard'),
+            AuthController::safeRedirectPath($pending['redirect_to'] ?? '/dashboard'),
             !empty($pending['temporary']),
             $json,
             [],

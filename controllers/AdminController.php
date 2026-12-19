@@ -378,8 +378,8 @@ class AdminController
     /**
      * Redis 状态。
      *
-     * 限流和会话都压在它身上，而它出问题时恰恰是「静默」的 —— 限流照旧放行、
-     * 登录状态莫名丢失，页面上看不到任何异常。所以把关键几项摆到概览页上。
+     * 限流和会话都压在它身上，而它出问题时恰恰是「静默」的 —— 限流退回本机文件计数、
+     * 登录状态丢失，页面上看不到任何异常。所以把关键几项摆到概览页上。
      */
     private static function redisHealth(): array
     {
@@ -1097,7 +1097,7 @@ class AdminController
         }
 
         if ($neverSend) {
-            $this->db->prepare('UPDATE users SET email_send_disabled = 1, email_verified = 1 WHERE id = :id')
+            $this->db->prepare('UPDATE users SET email_send_disabled = 1, email_verified = 1, email_verify_token = NULL, email_verify_token_expires_at = NULL WHERE id = :id')
                 ->execute([':id' => (int)$target['id']]);
             EmailSet::syncPrimaryFromUsers((int)$target['id']);
         } else {

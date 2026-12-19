@@ -117,7 +117,7 @@ Cũng có thể đặt `client_id` / `client_secret` trong biểu mẫu; cả ha
 | access\_token | 1 giờ |
 | refresh\_token | 180 ngày; **một lần làm mới khiến mã cũ vô hiệu ngay lập tức** |
 
-Token chỉ được lưu dưới dạng hash; sau khi phát hành, ngay cả trang web cũng không lấy lại được văn bản gốc. Thu hồi dùng `POST /oauth/revoke` (`token` + tùy chọn `token_type_hint=access_token|refresh_token`), luôn trả về 200.
+Token chỉ được lưu dưới dạng hash; sau khi phát hành, ngay cả trang web cũng không lấy lại được văn bản gốc. Thu hồi dùng `POST /oauth/revoke` (`token` + tùy chọn `token_type_hint=access_token|refresh_token`), luôn trả về 200. Xác thực máy khách: `client_id` + `client_secret` (máy khách bí mật) hoặc chỉ `client_id` (máy khách công khai), hoặc dùng Basic.
 
 Khi làm mới, thời hạn của `refresh_token` mới được tính lại từ 180 ngày.
 

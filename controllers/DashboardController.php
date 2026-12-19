@@ -1,7 +1,7 @@
 <?php
 namespace Nomen\Controllers;
 
-use Nomen\Src\{ActivityLog, AppData, Assets, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Gender, Profile, Skins, Password, Hooks, Time, Gate, SecurityScreen};
+use Nomen\Src\{ActivityLog, AppData, Assets, Database, Session, Csrf, Response, Email, EmailTemplate, EmailPolicy, EmailSet, I18n, RateLimiter, GeoIP, NotificationHelper, RecoveryHelper, FamilyHelper, Gender, Profile, Skins, Password, Hooks, Time, Gate, SecurityScreen, VerifyCode};
 use Nomen\Controllers\DeviceController;
 use PDO;
 
@@ -16,6 +16,12 @@ class DashboardController
         if (!Session::get('user_id')) {
             Response::redirect('/login?redirect_to=' . urlencode($_SERVER['REQUEST_URI']));
         }
+    }
+
+    private static function postString(string $key): string
+    {
+        $value = $_POST[$key] ?? null;
+        return is_string($value) ? trim($value) : '';
     }
 
     /**
@@ -86,15 +92,15 @@ class DashboardController
         $stmt->execute([':id' => $userId]);
         $before = $stmt->fetch() ?: [];
 
-        $displayName = trim($_POST['display_name'] ?? '');
-        $bio = trim($_POST['bio'] ?? '');
+        $displayName = self::postString('display_name');
+        $bio = self::postString('bio');
 
         // 性别 / 出生日期只在提交了才动；没提交就保留原值（旧客户端不受影响）。
         $gender = array_key_exists('gender', $_POST)
-            ? trim((string)$_POST['gender'])
+            ? self::postString('gender')
             : (string)($before['gender'] ?? '');
         $birthDate = array_key_exists('birth_date', $_POST)
-            ? trim((string)$_POST['birth_date'])
+            ? self::postString('birth_date')
             : (string)($before['birth_date'] ?? '');
 
         $genderChanged = $gender !== (string)($before['gender'] ?? '');
@@ -216,9 +222,9 @@ class DashboardController
         }
 
         $userId = Session::get('user_id');
-        $currentPassword = $_POST['current_password'] ?? '';
-        $newPassword = $_POST['new_password'] ?? '';
-        $confirmPassword = $_POST['confirm_password'] ?? '';
+        $currentPassword = is_string($_POST['current_password'] ?? null) ? $_POST['current_password'] : '';
+        $newPassword = is_string($_POST['new_password'] ?? null) ? $_POST['new_password'] : '';
+        $confirmPassword = is_string($_POST['confirm_password'] ?? null) ? $_POST['confirm_password'] : '';
 
         // 恢复模式下旧密码正是「进不来」的原因，不要求提供
         if ((!$currentPassword && !$recoveryMode) || !$newPassword) {
@@ -523,7 +529,7 @@ class DashboardController
             Response::redirect('/settings/access#sec-devices');
         }
 
-        $deviceId = trim($_POST['device_id'] ?? '');
+        $deviceId = self::postString('device_id');
 
         if (!$deviceId) {
             if ($isAjax) Response::json(['success' => false, 'message' => t('Missing device ID')]);
@@ -799,7 +805,7 @@ class DashboardController
         }
 
         $userId = (int)Session::get('user_id');
-        $value = trim((string)($_POST['timezone'] ?? ''));
+        $value = self::postString('timezone');
 
         if ($value !== '' && !Time::isValidZone($value)) {
             if ($isAjax) Response::json(['success' => false, 'message' => t('Unsupported time zone')]);
@@ -1228,7 +1234,8 @@ class DashboardController
         $user = $stmt->fetch();
 
         // 有多个已验证邮箱时页面上可以挑一个收码（默认首选）
-        $contact = EmailSet::resolveRecipient($user ?: [], $_POST['send_to'] ?? null);
+        $sendTo = $_POST['send_to'] ?? null;
+        $contact = EmailSet::resolveRecipient($user ?: [], is_string($sendTo) ? $sendTo : null);
         if ($contact === null) {
             if ($isAjax) Response::json(['success' => false, 'message' => t('The account has no usable mailbox — contact support')]);
             Session::flash('error', t('The account has no usable mailbox — contact support (id@caellab.com)'));
@@ -1236,18 +1243,17 @@ class DashboardController
         }
 
         // 生成6位验证码
-        $code = str_pad((string)mt_rand(0, 999999), 6, '0', STR_PAD_LEFT);
-        $expiresAt = date('Y-m-d H:i:s', strtotime('+10 minutes'));
+        $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        if (!VerifyCode::issue(VerifyCode::PASSWORD_RESET, (int)$userId, $code)) {
+            $message = t('Service temporarily unavailable, try again later');
+            if ($isAjax) Response::json(['success' => false, 'message' => $message]);
+            Session::flash('error', $message);
+            Response::redirect('/settings/security#sec-reset-code');
+        }
 
-        // 存储验证码
-        $stmt = $this->db->prepare(
-            'UPDATE users SET password_reset_code = :code, password_reset_code_expires_at = :expires WHERE id = :id'
-        );
-        $stmt->execute([
-            ':code'    => $code,
-            ':expires' => $expiresAt,
-            ':id'      => $userId,
-        ]);
+        // 旧版本留下的明文码不再使用，顺手清掉
+        $this->db->prepare('UPDATE users SET password_reset_code = NULL, password_reset_code_expires_at = NULL WHERE id = :id')
+            ->execute([':id' => $userId]);
 
         // 发送验证码邮件
         $locale = I18n::locale();
@@ -1280,9 +1286,17 @@ class DashboardController
             Response::redirect('/settings/security#sec-reset-code');
         }
 
-        $code = trim($_POST['reset_code'] ?? '');
-        $newPassword = $_POST['new_password'] ?? '';
-        $confirmPassword = $_POST['confirm_password'] ?? '';
+        $verifyRate = RateLimiter::check("settings:reset-code:verify:{$userId}", 5, 600);
+        if (!$verifyRate['allowed']) {
+            $message = t('Too many verification attempts — retry in {:n}s', ['n' => $verifyRate['retry_after']]);
+            if ($isAjax) Response::json(['success' => false, 'message' => $message, 'retry_after' => $verifyRate['retry_after']]);
+            Session::flash('error', $message);
+            Response::redirect('/settings/security#sec-reset-code');
+        }
+
+        $code = is_string($_POST['reset_code'] ?? null) ? trim($_POST['reset_code']) : '';
+        $newPassword = is_string($_POST['new_password'] ?? null) ? $_POST['new_password'] : '';
+        $confirmPassword = is_string($_POST['confirm_password'] ?? null) ? $_POST['confirm_password'] : '';
 
         if (!$code || !$newPassword || !$confirmPassword) {
             if ($isAjax) Response::json(['success' => false, 'message' => t('Please fill in all fields')]);
@@ -1302,25 +1316,30 @@ class DashboardController
             Response::redirect('/settings/security#sec-reset-code');
         }
 
-        // 查找用户验证码
+        // 查找用户
         $stmt = $this->db->prepare(
-            'SELECT id, username, password_hash, password_reset_code, password_reset_code_expires_at FROM users WHERE id = :id'
+            'SELECT id, username, password_hash FROM users WHERE id = :id'
         );
         $stmt->execute([':id' => $userId]);
         $user = $stmt->fetch();
 
-        // 验证验证码
-        if (!$user['password_reset_code'] || !hash_equals($user['password_reset_code'], $code)) {
-            if ($isAjax) Response::json(['success' => false, 'message' => t('Wrong code')]);
-            Session::flash('error', t('Wrong code'));
-            Response::redirect('/settings/security#sec-reset-code');
-        }
-
-        // 检查是否过期
-        if (strtotime($user['password_reset_code_expires_at']) < time()) {
-            if ($isAjax) Response::json(['success' => false, 'message' => t('The code expired — send a new one')]);
-            Session::flash('error', t('The code expired — send a new one'));
-            Response::redirect('/settings/security#sec-reset-code');
+        // 验证验证码（成功即原子消费）
+        switch (VerifyCode::check(VerifyCode::PASSWORD_RESET, (int)$userId, $code)) {
+            case 'unavailable':
+                $message = t('Service temporarily unavailable, try again later');
+                if ($isAjax) Response::json(['success' => false, 'message' => $message]);
+                Session::flash('error', $message);
+                Response::redirect('/settings/security#sec-reset-code');
+            case 'expired':
+                $message = t('The code expired — send a new one');
+                if ($isAjax) Response::json(['success' => false, 'message' => $message]);
+                Session::flash('error', $message);
+                Response::redirect('/settings/security#sec-reset-code');
+            case 'mismatch':
+                $message = t('Wrong code');
+                if ($isAjax) Response::json(['success' => false, 'message' => $message]);
+                Session::flash('error', $message);
+                Response::redirect('/settings/security#sec-reset-code');
         }
 
         // 重置密码
@@ -1472,6 +1491,14 @@ class DashboardController
             return null;
         }
 
+        // 解码前先看尺寸：小体积大像素的图片能把 GD 的内存吃满
+        $info = @getimagesize($file['tmp_name']);
+        if (!is_array($info) || ($info[0] ?? 0) < 1 || ($info[1] ?? 0) < 1
+            || ($info[0] ?? 0) > 4096 || ($info[1] ?? 0) > 4096) {
+            error_log("Avatar upload error: invalid image dimensions");
+            return null;
+        }
+
         if (!function_exists('imagecreatetruecolor') || !function_exists('imagewebp')) {
             error_log("Avatar upload error: GD library not available");
             return null;
@@ -1610,9 +1637,9 @@ class DashboardController
         }
 
         $userId = (int)Session::get('user_id');
-        $label = trim($_POST['label'] ?? '');
-        $keyValue = trim($_POST['key_value'] ?? '');
-        $expiresAt = trim($_POST['expires_at'] ?? '');
+        $label = self::postString('label');
+        $keyValue = self::postString('key_value');
+        $expiresAt = self::postString('expires_at');
 
         if (!$label || !$keyValue || !$expiresAt) {
             Response::json(['success' => false, 'message' => t('Please fill in all fields')]);

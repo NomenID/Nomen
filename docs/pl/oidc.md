@@ -117,7 +117,7 @@ Możesz też umieścić `client_id` / `client_secret` w formularzu; oba warianty
 | access\_token | 1 godzina |
 | refresh\_token | 180 dni; **jedno odświeżenie natychmiast unieważnia stary** |
 
-Tokeny są przechowywane tylko jako hasz; po wydaniu nawet sam serwis nie może pobrać tekstu jawnego. Unieważnienie wykonuje się przez `POST /oauth/revoke` (`token` + opcjonalnie `token_type_hint=access_token|refresh_token`); zawsze odpowiada 200.
+Tokeny są przechowywane tylko jako hasz; po wydaniu nawet sam serwis nie może pobrać tekstu jawnego. Unieważnienie wykonuje się przez `POST /oauth/revoke` (`token` + opcjonalnie `token_type_hint=access_token|refresh_token`); zawsze odpowiada 200. Uwierzytelnianie klienta: `client_id` + `client_secret` (klienci poufni) lub tylko `client_id` (klienci publiczni), także przez Basic.
 
 Przy odświeżaniu okres ważności nowego `refresh_token` liczy się ponownie od 180 dni.
 

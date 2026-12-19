@@ -125,7 +125,7 @@ Je kunt {code}client_id{/code} / {code}client_secret{/code} ook in het formulier
 | refresh_token | 180 dagen; {b}één verversing maakt de oude direct ongeldig{/b} |
 ::end
 
-Tokens worden alleen als hash opgeslagen; eenmaal afgegeven kan zelfs de site zelf de leesbare tekst niet meer ophalen. Intrekken gebeurt met {code}POST /oauth/revoke{/code} ({code}token{/code} + optioneel {code}token_type_hint=access_token|refresh_token{/code}); het antwoord is altijd 200.
+Tokens worden alleen als hash opgeslagen; eenmaal afgegeven kan zelfs de site zelf de leesbare tekst niet meer ophalen. Intrekken gebeurt met {code}POST /oauth/revoke{/code} ({code}token{/code} + optioneel {code}token_type_hint=access_token|refresh_token{/code}); het antwoord is altijd 200. Clientauthenticatie: {code}client_id{/code} + {code}client_secret{/code} (vertrouwelijke clients) of alleen {code}client_id{/code} (openbare clients), ook via Basic.
 
 Bij verversen wordt de geldigheid van het nieuwe {code}refresh_token{/code} opnieuw vanaf 180 dagen geteld.
 

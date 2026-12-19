@@ -47,6 +47,8 @@ class Session
         // cookie 由 refreshCookie() 自己发：PHP 每次 session_start 都会重发一条同名的，
         // 会和这里的有效期打架（两条 Set-Cookie 谁在后看实现，不可靠）
         ini_set('session.use_cookies', '0');
+        // 拒绝未由服务端签发过的会话 id，防止会话固定
+        ini_set('session.use_strict_mode', '1');
 
         session_name($config['session_name']);
         $sid = $_COOKIE[$config['session_name']] ?? '';

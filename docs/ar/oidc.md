@@ -117,7 +117,7 @@ curl -s -X POST https://id.example.com/oauth/token \
 | access\_token | ساعة واحدة |
 | refresh\_token | 180 يومًا، **بمجرد التحديث يُلغى القديم فورًا** |
 
-التوكنات تُخزَّن كمفاتيح تجزئة فقط، وبعد إصدارها لا يستطيع الموقع نفسه استرجاع نصها الأصلي. الإلغاء عبر `POST /oauth/revoke` (`token` + اختياريًا `token_type_hint=access_token|refresh_token`)، ويرد دائمًا 200.
+التوكنات تُخزَّن كمفاتيح تجزئة فقط، وبعد إصدارها لا يستطيع الموقع نفسه استرجاع نصها الأصلي. الإلغاء عبر `POST /oauth/revoke` (`token` + اختياريًا `token_type_hint=access_token|refresh_token`)، ويرد دائمًا 200. مصادقة العميل: `client_id` + `client_secret` (العملاء السريون) أو `client_id` فقط (العملاء العامون)، أو Basic.
 
 عند التحديث، تُحسب صلاحية refresh\_token الجديد 180 يومًا من جديد.
 
