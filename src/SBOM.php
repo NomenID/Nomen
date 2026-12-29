@@ -14,7 +14,7 @@ namespace Nomen\Src;
  */
 final class SBOM
 {
-    public static function generate(): array
+    public static function generate(bool $showPhpExtensions = false): array
     {
         $config = require dirname(__DIR__) . '/config/app.php';
 
@@ -28,7 +28,7 @@ final class SBOM
                 'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
             ],
             'components' => array_merge(
-                self::platformComponents(),
+                self::platformComponents($showPhpExtensions),
                 [self::nomenComponent($config)],
                 self::extensionComponents(Plugins::loaded()),
                 self::extensionComponents(Skins::all())
@@ -36,26 +36,28 @@ final class SBOM
         ];
     }
 
-    private static function platformComponents(): array
+    private static function platformComponents(bool $showPhpExtensions = false): array
     {
-        $phpExtensions = [];
-        foreach (get_loaded_extensions() as $extension) {
-            if ($extension === 'Core') {
-                continue;
-            }
-            $phpExtensions[] = [
-                'type' => 'library',
-                'name' => $extension,
-                'version' => (string)phpversion($extension),
-            ];
-        }
-
-        $components = [[
+        $php = [
             'type' => 'platform',
             'name' => 'PHP',
             'version' => PHP_VERSION,
-            'components' => $phpExtensions,
-        ]];
+        ];
+
+        if ($showPhpExtensions) {
+            $extensions = array_filter(
+                get_loaded_extensions(),
+                static fn(string $name): bool => $name !== 'Core'
+            );
+            sort($extensions, SORT_NATURAL | SORT_FLAG_CASE);
+            $php['components'] = array_map(static fn(string $extension): array => [
+                'type' => 'library',
+                'name' => $extension,
+                'version' => (string)phpversion($extension),
+            ], array_values($extensions));
+        }
+
+        $components = [$php];
 
         if (defined('INTL_ICU_VERSION')) {
             $components[] = [

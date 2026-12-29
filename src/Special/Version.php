@@ -9,7 +9,7 @@
 
 namespace Nomen\Src\Special;
 
-use Nomen\Src\{Brand, Build, Cache, Database, I18n, Plugins, Response, SBOM, Session, Skins, Upgrade};
+use Nomen\Src\{Brand, Build, Cache, Database, I18n, Plugins, SBOM, Skins, Upgrade};
 
 class Version
 {
@@ -24,19 +24,14 @@ class Version
 
     public static function render(): string
     {
-        $key = 'special:version:' . I18n::locale() . ':' . (Session::get('user_id') ? 'user' : 'anon');
+        $key = 'special:version:' . I18n::locale();
 
         return (string)Cache::remember($key, self::CACHE_TTL, static fn(): string => self::build());
     }
 
     public static function downloadSbom(): void
     {
-        if (!Session::get('user_id')) {
-            Response::json(['error' => 'login_required'], 403);
-            return;
-        }
-
-        $json = json_encode(SBOM::generate(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $json = json_encode(SBOM::generate(self::showPhpExtensions()), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         http_response_code(200);
         header('Content-Type: application/vnd.cyclonedx+json; charset=utf-8');
@@ -67,6 +62,7 @@ class Version
         return self::sbomButton()
             . self::license()
             . self::software($config)
+            . self::phpExtensions()
             . self::entryPoints($config)
             . self::pluginMounts()
             . self::skins()
@@ -76,10 +72,6 @@ class Version
 
     private static function sbomButton(): string
     {
-        if (!Session::get('user_id')) {
-            return '';
-        }
-
         return '<p class="special-page__actions"><a class="btn btn-ghost" href="/special/version/sbom" download="nomen-sbom.cdx.json">'
             . self::esc(t('Download SBOM'))
             . '</a></p>';
@@ -123,6 +115,13 @@ class Version
             self::esc(PHP_VERSION . ' (' . PHP_SAPI . ')'),
         ];
 
+        if (defined('INTL_ICU_VERSION')) {
+            $rows[] = [
+                self::link('ICU', 'https://icu.unicode.org/'),
+                self::esc((string)INTL_ICU_VERSION),
+            ];
+        }
+
         try {
             $db = Database::getInstance();
             $version = $db->dialect()->serverVersion($db);
@@ -154,6 +153,38 @@ class Version
 
         return '<h2>' . t('Installed software') . '</h2>'
             . self::table([t('Product'), t('Version')], $rows);
+    }
+
+    private static function showPhpExtensions(): bool
+    {
+        $file = dirname(__DIR__, 2) . '/config/version.php';
+        $config = is_file($file) ? require $file : [];
+
+        return is_array($config) && (bool)($config['show_php_extensions'] ?? false);
+    }
+
+    private static function phpExtensions(): string
+    {
+        if (!self::showPhpExtensions()) {
+            return '';
+        }
+
+        $extensions = array_filter(
+            get_loaded_extensions(),
+            static fn(string $name): bool => $name !== 'Core'
+        );
+        sort($extensions, SORT_NATURAL | SORT_FLAG_CASE);
+
+        $rows = [];
+        foreach ($extensions as $extension) {
+            $rows[] = [
+                self::esc($extension),
+                self::esc(self::plain(phpversion($extension))),
+            ];
+        }
+
+        return '<h2>' . t('PHP extensions') . '</h2>'
+            . self::table([t('Extension'), t('Version')], $rows);
     }
 
     private static function versionCell(string $version): string
