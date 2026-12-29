@@ -7,7 +7,7 @@ Tema sitenin görünümünü belirler; yönlendirmeye veya verilere dokunmaz. Bi
 ::code php
 // config/skins.php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ::end

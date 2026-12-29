@@ -17,7 +17,7 @@ Alle sind unabhängige Repositories unter Apache-2.0. {code}nomen-2026{/code} wi
 
 ::code php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ::end

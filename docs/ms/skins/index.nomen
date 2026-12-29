@@ -17,7 +17,7 @@ Pemasangan {code}nomen-ssr{/code}: clone ke {code}skins/nomen-ssr/{/code}, kemud
 
 ::code php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ::end

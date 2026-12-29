@@ -12,5 +12,5 @@
 
 | 키 | 환경 변수 | 기본값 | 설명 |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | 사이트 기본 스킨 (DEFAULT_SKIN 환경 변수가 우선합니다). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | 사이트 기본 스킨 (DEFAULT_SKIN 환경 변수가 우선합니다). |
 | `enabled` | — | nomen-2027 | 활성화된 스킨. 항목을 제거하면 해당 스킨이 비활성화되고, 키를 생략하면 모두 허용됩니다. |

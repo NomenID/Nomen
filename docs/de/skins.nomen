@@ -7,7 +7,7 @@ Ein Skin entscheidet, wie die Site aussieht; er berührt Routing oder Daten nich
 ::code php
 // config/skins.php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ::end

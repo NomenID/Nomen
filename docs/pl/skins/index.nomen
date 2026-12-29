@@ -17,7 +17,7 @@ Instalacja {code}nomen-ssr{/code}: sklonuj do {code}skins/nomen-ssr/{/code}, a n
 
 ::code php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ::end

@@ -17,7 +17,7 @@ Cài đặt {code}nomen-ssr{/code}: clone vào {code}skins/nomen-ssr/{/code}, r�
 
 ::code php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ::end

@@ -7,7 +7,7 @@ Kulit menentukan rupa tapak; ia tidak menyentuh routing atau data. Kulit ialah d
 ```php
 // config/skins.php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ```

@@ -7,7 +7,7 @@ Un skin decide el aspecto del sitio; no toca el enrutamiento ni los datos. Un sk
 ```php
 // config/skins.php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ```

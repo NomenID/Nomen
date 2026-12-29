@@ -13,5 +13,5 @@ Total 2 item.
 
 | Kunci | Variabel lingkungan | Nilai default | Deskripsi |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | Skin default situs (variabel lingkungan DEFAULT_SKIN menang). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | Skin default situs (variabel lingkungan DEFAULT_SKIN menang). |
 | `enabled` | — | nomen-2027 | Skin yang diaktifkan. Hapus sebuah entri untuk menonaktifkan skin itu; hilangkan kunci untuk mengizinkan semua. |

@@ -17,7 +17,7 @@ Installation de {code}nomen-ssr{/code} : clonez dans {code}skins/nomen-ssr/{/cod
 
 ::code php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ::end

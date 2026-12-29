@@ -7,7 +7,7 @@ Un skin dÃ©cide de l'apparence du site ; il ne touche ni au routage ni aux donnÃ
 ```php
 // config/skins.php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ```

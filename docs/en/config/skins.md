@@ -12,5 +12,5 @@ Skins: which one the site uses by default and which ones users may pick. A user'
 
 | Key | Environment variable | Default | Description |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | Site default skin (the DEFAULT_SKIN environment variable wins). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | Site default skin (the DEFAULT_SKIN environment variable wins). |
 | `enabled` | — | nomen-2027 | Enabled skins. Remove an entry to disable that skin; omit the key to allow all. |

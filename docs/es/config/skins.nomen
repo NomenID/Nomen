@@ -13,5 +13,5 @@ Temas (Skins): cuál usa el sitio por defecto y cuáles pueden elegir los usuari
 
 | Clave | Variable de entorno | Valor por defecto | Descripción |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | Tema por defecto del sitio (la variable de entorno DEFAULT_SKIN tiene prioridad). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | Tema por defecto del sitio (la variable de entorno DEFAULT_SKIN tiene prioridad). |
 | `enabled` | — | nomen-2027 | Temas activados. Elimina una entrada para desactivar ese tema; omite la clave para permitir todos. |

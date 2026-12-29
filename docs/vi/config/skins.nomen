@@ -13,5 +13,5 @@ Tổng cộng 2 mục.
 
 | Khóa | Biến môi trường | Giá trị mặc định | Mô tả |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | Skin mặc định của trang web (biến môi trường DEFAULT_SKIN được ưu tiên). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | Skin mặc định của trang web (biến môi trường DEFAULT_SKIN được ưu tiên). |
 | `enabled` | — | nomen-2027 | Các skin được bật. Xóa một mục để tắt skin đó; bỏ qua khóa để cho phép tất cả. |

@@ -13,5 +13,5 @@ Toplam 2 öğe.
 
 | Anahtar | Ortam değişkeni | Varsayılan değer | Açıklama |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | Sitenin varsayılan skin'i (DEFAULT_SKIN ortam değişkeni kazanır). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | Sitenin varsayılan skin'i (DEFAULT_SKIN ortam değişkeni kazanır). |
 | `enabled` | — | nomen-2027 | Etkinleştirilmiş skinler. O skin'i devre dışı bırakmak için bir girdiyi kaldırın; tümüne izin vermek için anahtarı atlayın. |

@@ -12,5 +12,5 @@
 
 | 鍵 | 環境變數 | 預設值 | 說明 |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | 站點預設外觀（DEFAULT_SKIN 環境變數優先）。 |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | 站點預設外觀（DEFAULT_SKIN 環境變數優先）。 |
 | `enabled` | — | nomen-2027 | 啟用的外觀。移除某個項目即可停用該外觀；省略此鍵則允許全部。 |

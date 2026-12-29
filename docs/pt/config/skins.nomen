@@ -13,5 +13,5 @@ Temas (Skins): qual o site usa por padrão e quais os usuários podem escolher. 
 
 | Chave | Variável de ambiente | Valor padrão | Descrição |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | Tema padrão do site (a variável de ambiente DEFAULT_SKIN vence). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | Tema padrão do site (a variável de ambiente DEFAULT_SKIN vence). |
 | `enabled` | — | nomen-2027 | Temas habilitados. Remova uma entrada para desabilitar esse tema; omita a chave para permitir todos. |

@@ -29,7 +29,7 @@ Etkinleştirme:
 ```php
 // config/skins.php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026', 'example'],
 ];
 ```

@@ -13,5 +13,5 @@ Sebanyak 2 item.
 
 | Kunci | Pemboleh ubah persekitaran | Nilai lalai | Penerangan |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | Skin lalai laman (pemboleh ubah persekitaran DEFAULT_SKIN menang). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | Skin lalai laman (pemboleh ubah persekitaran DEFAULT_SKIN menang). |
 | `enabled` | — | nomen-2027 | Skin yang diaktifkan. Buang satu entri untuk mematikan skin itu; tinggalkan kunci untuk membenarkan semua. |

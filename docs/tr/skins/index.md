@@ -15,7 +15,7 @@ Hepsi Apache-2.0 lisanslı bağımsız depolardır. `nomen-2026` paketle birlikt
 
 ```php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ```

@@ -12,5 +12,5 @@ Temi (Skins): quale usa il sito per impostazione predefinita e quali gli utenti 
 
 | Chiave | Variabile d'ambiente | Valore predefinito | Descrizione |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | Tema predefinito del sito (la variabile d'ambiente DEFAULT_SKIN ha la precedenza). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | Tema predefinito del sito (la variabile d'ambiente DEFAULT_SKIN ha la precedenza). |
 | `enabled` | — | nomen-2027 | Temi abilitati. Rimuovi una voce per disabilitare quel tema; ometti la chiave per consentire tutti. |

@@ -12,5 +12,5 @@ In totaal 2 items.
 
 | Sleutel | Omgevingsvariabele | Standaardwaarde | Beschrijving |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | Standaardskin van de site (de omgevingsvariabele DEFAULT_SKIN wint). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | Standaardskin van de site (de omgevingsvariabele DEFAULT_SKIN wint). |
 | `enabled` | — | nomen-2027 | Ingeschakelde skins. Verwijder een item om die skin uit te schakelen; laat de sleutel weg om alle toe te staan. |

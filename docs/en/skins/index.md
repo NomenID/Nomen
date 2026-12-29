@@ -15,7 +15,7 @@ Installing `nomen-ssr`: clone it into `skins/nomen-ssr/`, then add `nomen-ssr` t
 
 ```php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ```

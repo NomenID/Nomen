@@ -15,7 +15,7 @@ Alle sind unabhängige Repositories unter Apache-2.0. `nomen-2026` wird mit dem 
 
 ```php
 return [
-    'default' => 'nomen-2026',
+    'default' => 'nomen-2027',
     'enabled' => ['nomen-2026'],
 ];
 ```

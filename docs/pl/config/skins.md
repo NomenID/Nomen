@@ -12,5 +12,5 @@ Skins: których witryna używa domyślnie i które mogą wybierać użytkownicy.
 
 | Klucz | Zmienna środowiskowa | Wartość domyślna | Opis |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | Domyślny skin witryny (zmienna środowiskowa DEFAULT_SKIN ma pierwszeństwo). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | Domyślny skin witryny (zmienna środowiskowa DEFAULT_SKIN ma pierwszeństwo). |
 | `enabled` | — | nomen-2027 | Włączone skiny. Usuń wpis, aby wyłączyć ten skin; pomiń klucz, aby zezwolić na wszystkie. |

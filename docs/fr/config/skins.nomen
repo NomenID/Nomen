@@ -13,5 +13,5 @@ Thèmes (Skins) : lequel le site utilise par défaut et lesquels les utilisateur
 
 | Clé | Variable d'environnement | Valeur par défaut | Description |
 |---|---|---|---|
-| `default` | `DEFAULT_SKIN` | nomen-2026 | Thème par défaut du site (la variable d'environnement DEFAULT_SKIN a priorité). |
+| `default` | `DEFAULT_SKIN` | nomen-2027 | Thème par défaut du site (la variable d'environnement DEFAULT_SKIN a priorité). |
 | `enabled` | — | nomen-2027 | Thèmes activés. Supprimez une entrée pour désactiver ce thème ; omettez la clé pour tout autoriser. |
