@@ -73,6 +73,7 @@ test('头像文件：retire 把保留期的起点拨到现在', static function 
 
     try {
         Avatars::retire('old.png', $directory);
+        clearstatcache(true, $file);
         assertTrue(filemtime($file) > time() - 10, 'mtime 应被刷新');
     } finally {
         @unlink($file);
