@@ -875,7 +875,6 @@
     "I need another account": "حساب دیگری دارم",
     "I saved it, view the app": "ذخیره کردم، برنامه را ببینید",
     "ID": "شناسه",
-    "IP": "IP",
     "IP address": "نشانی IP",
     "Icon": "آیکون",
     "Icon URL (optional)": "نشانی آیکون (اختیاری)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "درخواست رد و درخواست‌کننده مطلع شد",
     "Request submitted": "درخواست ارسال شد",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode درخواست شد",
-    "Requested from": "Requested from",
     "Requests waiting for review": "درخواست‌های در انتظار بررسی",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "درخواست‌هایی که از «{:name}» استفاده می‌کنند بی‌درنگ از کار می‌افتند. این کار برگشت‌پذیر نیست.",
     "Require PKCE": "الزام PKCE",
@@ -2543,5 +2541,8 @@
     "not available": "در دسترس نیست",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "این سایت نشانی ایمیل لازم دارد — یکی به حساب شخص‌ثالث خود اضافه کنید یا با نشانی ایمیل ثبت‌نام کنید.",
     "Read summarized status for mobile apps": "خواندن وضعیت خلاصه برای برنامه‌های موبایل",
-    "The access token is missing a required permission": "توکن دسترسی فاقد یک مجوز لازم است"
+    "The access token is missing a required permission": "توکن دسترسی فاقد یک مجوز لازم است",
+    "Download SBOM": "دانلود SBOM",
+    "Not supported": "پشتیبانی نمی‌شود",
+    "This country or region is not supported": "این کشور یا منطقه پشتیبانی نمی‌شود"
 }

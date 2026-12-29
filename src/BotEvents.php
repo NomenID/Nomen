@@ -51,7 +51,8 @@ final class BotEvents
     {
         $limit = max(1, min(200, $limit));
         $stmt = Database::getInstance()->prepare(
-            'SELECT * FROM bot_events WHERE user_id = :u ORDER BY id DESC LIMIT ' . $limit
+            'SELECT id, key_id, key_uid, user_id, audience, scope, action, status, detail, created_at
+               FROM bot_events WHERE user_id = :u ORDER BY id DESC LIMIT ' . $limit
         );
         $stmt->execute([':u' => $userId]);
 

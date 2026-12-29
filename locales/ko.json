@@ -875,7 +875,6 @@
     "I need another account": "다른 계정이 필요해요",
     "I saved it, view the app": "저장했습니다. 앱 보기",
     "ID": "번호",
-    "IP": "IP",
     "IP address": "IP 주소",
     "Icon": "아이콘",
     "Icon URL (optional)": "아이콘 URL (선택)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "신청이 거부되었고 신청자에게 알렸습니다",
     "Request submitted": "신청을 제출했어요",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode를 요청했습니다",
-    "Requested from": "Requested from",
     "Requests waiting for review": "검토 대기 중인 신청",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "「{:name}」을 쓰는 요청은 바로 작동하지 않아요. 되돌릴 수 없어요.",
     "Require PKCE": "PKCE 필수",
@@ -2543,5 +2541,8 @@
     "not available": "사용 불가",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "이 사이트는 이메일 주소가 필요합니다. 소셜 계정에 이메일 주소를 추가하거나 이메일 주소로 가입하세요.",
     "Read summarized status for mobile apps": "모바일 앱의 요약 상태 읽기",
-    "The access token is missing a required permission": "Access Token에 필요한 권한이 없습니다"
+    "The access token is missing a required permission": "Access Token에 필요한 권한이 없습니다",
+    "Download SBOM": "SBOM 다운로드",
+    "Not supported": "지원되지 않음",
+    "This country or region is not supported": "이 국가 또는 지역은 지원되지 않습니다"
 }

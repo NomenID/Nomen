@@ -86,6 +86,18 @@ final class Schedule
                 },
             ],
             [
+                'id'    => 'avatars.prune',
+                'label' => 'Prune unused avatars',
+                'owner' => 'core',
+                'every' => 86400,
+                'run'   => static function (): void {
+                    $days = Avatars::retentionDays();
+                    if ($days > 0) {
+                        Avatars::prune($days, true);
+                    }
+                },
+            ],
+            [
                 'id'    => 'update.manual',
                 'label' => 'Manual update',
                 'owner' => 'core',

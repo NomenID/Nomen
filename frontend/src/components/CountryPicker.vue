@@ -36,6 +36,7 @@ const options = computed(() => props.countries.map((country) => {
   return {
     code: country.code,
     name: zh,
+    available: country.available !== false,
     hay: foldText([zh, country.en, country.local, country.code].filter(Boolean).join(' ')),
   }
 }))
@@ -69,6 +70,7 @@ function closeList() {
 }
 
 function pick(option) {
+  if (!option.available) return
   model.value = option.code
   query.value = option.name
   closeList()
@@ -92,10 +94,18 @@ function move(step) {
   }
   const total = visibleMatches.value.length
   if (!total) return
-  active.value = (active.value + step + total) % total
-  nextTick(() => {
-    root.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
-  })
+  let index = active.value
+  if (index < 0) index = step > 0 ? -1 : 0
+  for (let tried = 0; tried < total; tried++) {
+    index = (index + step + total) % total
+    if (visibleMatches.value[index]?.available !== false) {
+      active.value = index
+      nextTick(() => {
+        root.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+      })
+      return
+    }
+  }
 }
 
 function onKeydown(event) {
@@ -106,9 +116,11 @@ function onKeydown(event) {
     event.preventDefault()
     move(-1)
   } else if (event.key === 'Enter') {
-    if (open.value && visibleMatches.value[active.value >= 0 ? active.value : 0]) {
+    const activeOption = open.value ? visibleMatches.value[active.value] : null
+    const option = activeOption?.available ? activeOption : visibleMatches.value.find((item) => item.available)
+    if (option) {
       event.preventDefault()
-      pick(visibleMatches.value[active.value >= 0 ? active.value : 0])
+      pick(option)
     }
   } else if (event.key === 'Escape') {
     closeList()
@@ -148,12 +160,14 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
           v-for="(option, index) in visibleMatches"
           :id="'country-opt-' + option.code"
           :key="option.code"
-          class="country-picker__option"
+          :class="['country-picker__option', { 'country-picker__option--disabled': option.available === false }]"
           role="option"
           :aria-selected="index === active"
+          :aria-disabled="option.available === false ? 'true' : undefined"
           @mousedown.prevent="pick(option)"
         >
           <span class="country-picker__name">{{ option.name }}</span>
+          <span v-if="option.available === false" class="country-picker__badge">{{ t('Not supported') }}</span>
           <span class="country-picker__code">{{ option.code }}</span>
         </li>
       </template>

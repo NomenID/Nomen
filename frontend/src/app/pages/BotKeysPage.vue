@@ -413,7 +413,6 @@ async function remove(key) {
               <th>{{ t('Time') }}</th>
               <th>{{ t('Action') }}</th>
               <th>{{ t('Status') }}</th>
-              <th>{{ t('IP') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -421,7 +420,6 @@ async function remove(key) {
               <td>{{ event.time }}</td>
               <td><code>{{ event.action }}</code></td>
               <td>{{ event.status }}</td>
-              <td>{{ event.ip }}</td>
             </tr>
           </tbody>
         </table>

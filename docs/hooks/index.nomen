@@ -14,6 +14,7 @@
 | [auth.notice](auth.md) | filter | 2 处 |
 | [auth.page](auth.md) | run | 3 处 |
 | [auth.register.pre](auth.md) | filter | 1 处 |
+| [registration.countries](auth.md) | filter | 1 处 |
 | [user.avatar.changed](auth.md) | run | 1 处 |
 | [user.delete.pre](auth.md) | filter | 2 处 |
 | [user.deleted](auth.md) | run | 2 处 |

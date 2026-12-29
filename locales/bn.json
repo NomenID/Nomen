@@ -875,7 +875,6 @@
     "I need another account": "আমার আরেকটি অ্যাকাউন্ট দরকার",
     "I saved it, view the app": "সংরক্ষণ করেছি, অ্যাপ দেখুন",
     "ID": "আইডি",
-    "IP": "IP",
     "IP address": "IP ঠিকানা",
     "Icon": "আইকন",
     "Icon URL (optional)": "আইকন URL (ঐচ্ছিক)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "অনুরোধ প্রত্যাখ্যাত ও আবেদনকারীকে জানানো হয়েছে",
     "Request submitted": "আবেদন জমা হয়েছে",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode অনুরোধ করা হয়েছে",
-    "Requested from": "Requested from",
     "Requests waiting for review": "পর্যালোচনার অপেক্ষায় অনুরোধ",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "«{:name}» দিয়ে করা অনুরোধ সঙ্গে সঙ্গে কাজ করা বন্ধ করবে। এটি ফেরানো যায় না।",
     "Require PKCE": "PKCE আবশ্যক",
@@ -2543,5 +2541,8 @@
     "not available": "উপলব্ধ নয়",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "এই সাইটের জন্য ইমেইল ঠিকানা দরকার — আপনার তৃতীয় পক্ষের অ্যাকাউন্টে একটি যোগ করুন বা ইমেইল ঠিকানা দিয়ে নিবন্ধন করুন।",
     "Read summarized status for mobile apps": "মোবাইল অ্যাপসের জন্য সংক্ষিপ্ত অবস্থা পড়ুন",
-    "The access token is missing a required permission": "access token-এ একটি প্রয়োজনীয় অনুমতি নেই"
+    "The access token is missing a required permission": "access token-এ একটি প্রয়োজনীয় অনুমতি নেই",
+    "Download SBOM": "SBOM ডাউনলোড",
+    "Not supported": "সমর্থিত নয়",
+    "This country or region is not supported": "এই দেশ বা অঞ্চলটি সমর্থিত নয়"
 }

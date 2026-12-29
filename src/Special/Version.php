@@ -9,7 +9,7 @@
 
 namespace Nomen\Src\Special;
 
-use Nomen\Src\{Brand, Build, Cache, Database, I18n, Plugins, Skins, Upgrade};
+use Nomen\Src\{Brand, Build, Cache, Database, I18n, Plugins, Response, SBOM, Session, Skins, Upgrade};
 
 class Version
 {
@@ -24,9 +24,26 @@ class Version
 
     public static function render(): string
     {
-        $key = 'special:version:' . I18n::locale();
+        $key = 'special:version:' . I18n::locale() . ':' . (Session::get('user_id') ? 'user' : 'anon');
 
         return (string)Cache::remember($key, self::CACHE_TTL, static fn(): string => self::build());
+    }
+
+    public static function downloadSbom(): void
+    {
+        if (!Session::get('user_id')) {
+            Response::json(['error' => 'login_required'], 403);
+            return;
+        }
+
+        $json = json_encode(SBOM::generate(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        http_response_code(200);
+        header('Content-Type: application/vnd.cyclonedx+json; charset=utf-8');
+        header('Content-Disposition: attachment; filename="nomen-sbom.cdx.json"');
+        header('Cache-Control: private, no-store');
+        header('X-Content-Type-Options: nosniff');
+        echo is_string($json) ? $json . "\n" : '{}';
     }
 
     /** 版本号对应的官方页面：认不出的版本号（空、非官方后缀）不给链接 */
@@ -47,13 +64,25 @@ class Version
     {
         $config = require dirname(__DIR__, 2) . '/config/app.php';
 
-        return self::license()
+        return self::sbomButton()
+            . self::license()
             . self::software($config)
             . self::entryPoints($config)
             . self::pluginMounts()
             . self::skins()
             . self::plugins()
             . self::libraries();
+    }
+
+    private static function sbomButton(): string
+    {
+        if (!Session::get('user_id')) {
+            return '';
+        }
+
+        return '<p class="special-page__actions"><a class="btn btn-ghost" href="/special/version/sbom" download="nomen-sbom.cdx.json">'
+            . self::esc(t('Download SBOM'))
+            . '</a></p>';
     }
 
     private static function license(): string

@@ -574,6 +574,11 @@ return array (
     'type' => 'filter',
     'args' => 'screen, context',
   ),
+  'registration.countries' => 
+  array (
+    'type' => 'filter',
+    'args' => 'countries',
+  ),
   'request.before' => 
   array (
     'type' => 'run',

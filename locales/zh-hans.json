@@ -872,7 +872,6 @@
     "I need another account": "我需要另一个账号",
     "I saved it, view the app": "已保存，去看应用",
     "ID": "编号",
-    "IP": "IP",
     "IP address": "IP 地址",
     "Icon": "图标",
     "Icon URL (optional)": "图标链接（可选）",
@@ -1537,7 +1536,6 @@
     "Request rejected and the requester notified": "申请已拒绝，已通知申请人",
     "Request submitted": "申诉已提交",
     "Requested Nomen Sudo Mode": "请求 Nomen Sudo Mode",
-    "Requested from": "来源 IP",
     "Requests waiting for review": "等待审核的申请",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "「{:name}」的请求会立即失效，这个操作不能撤销。",
     "Require PKCE": "要求 PKCE",
@@ -2536,5 +2534,8 @@
     "not available": "不可用",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "本站要求必须填写邮箱——请给你的第三方账号补一个邮箱，或者改用邮箱注册。",
     "Read summarized status for mobile apps": "读取移动应用的摘要状态",
-    "The access token is missing a required permission": "访问令牌缺少所需权限"
+    "The access token is missing a required permission": "访问令牌缺少所需权限",
+    "Download SBOM": "下载 SBOM",
+    "Not supported": "不支持",
+    "This country or region is not supported": "暂不支持该国家或地区"
 }

@@ -875,7 +875,6 @@
     "I need another account": "別のアカウントが必要です",
     "I saved it, view the app": "保存しました。アプリを表示",
     "ID": "番号",
-    "IP": "IP",
     "IP address": "IP アドレス",
     "Icon": "アイコン",
     "Icon URL (optional)": "アイコン URL（任意）",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "申請を却下し、申請者に通知しました",
     "Request submitted": "申請を送信しました",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode を要求しました",
-    "Requested from": "Requested from",
     "Requests waiting for review": "審査待ちの申請",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "「{:name}」を使ったリクエストはすぐに使えなくなります。元に戻せません。",
     "Require PKCE": "PKCE を必須にする",
@@ -2543,5 +2541,8 @@
     "not available": "利用不可",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "このサイトではメールアドレスが必要です。第三者のアカウントにメールアドレスを追加するか、メールアドレスで登録してください。",
     "Read summarized status for mobile apps": "モバイルアプリの概要ステータスを読み取る",
-    "The access token is missing a required permission": "Access Token に必要な権限が不足しています"
+    "The access token is missing a required permission": "Access Token に必要な権限が不足しています",
+    "Download SBOM": "SBOM をダウンロード",
+    "Not supported": "対応していません",
+    "This country or region is not supported": "この国または地域には対応していません"
 }

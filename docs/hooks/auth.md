@@ -17,6 +17,7 @@
 | `auth.notice` | filter | html | 登录 / 注册页头部下方；返回值原样输出，PHP 与 Vue 两条渲染都生效 |
 | `auth.page` | run | page, context | 登录 / 注册 / 临时密钥页渲染前；`page` 是 `login` / `register` / `fast-pass`，插件可以在这一步设置设备 cookie、预置挑战状态 |
 | `auth.register.pre` | filter | screen, context | 核心注册页和第三方建号写库之前；`screen` 形状同 `auth.login.pre`，`context` 有 username、email、ip、user_agent、data |
+| `registration.countries` | filter | countries | 注册页渲染、按 IP 预填国家、提交校验之前；`countries` 是 `国家码 => {zh, en, local}` 的对照表。插件可以删掉不支持的国家，或把条目的 `available` 设为 `false` 让它显示为不可选；服务端提交按同一份名单拒绝 |
 | `user.avatar.changed` | run | userId, oldAvatar, newAvatar | 头像更换并写入数据库之后；两个文件名都不带 `/assets/avatars/` 前缀 |
 | `user.delete.pre` | filter | screen, context | 删号写活动日志和删数据之前（后台删号、sudo `user delete`、未激活账号自助注销都走这里）；`screen` 形状同密码 / 恢复安全钩子（allow / block / degraded，block 时 message 作为失败原因），`context` 有 user_id、username、email、actor_id、actor_username、source（admin / self）。block 会中止删除 |
 | `user.deleted` | run | userId, username, email | 注销未验证账号、删库之前；拿到的是删前的快照 |
@@ -102,6 +103,14 @@
 - 时机：核心注册页和第三方建号写库之前；`screen` 形状同 `auth.login.pre`，`context` 有 username、email、ip、user_agent、data
 - 触发点：
   - `controllers/AuthController.php`（filter）
+
+### registration.countries
+
+- 类型：filter
+- 参数：countries
+- 时机：注册页渲染、按 IP 预填国家、提交校验之前；`countries` 是 `国家码 => {zh, en, local}` 的对照表。插件可以删掉不支持的国家，或把条目的 `available` 设为 `false` 让它显示为不可选；服务端提交按同一份名单拒绝
+- 触发点：
+  - `src/FamilyHelper.php`（filter）
 
 ### user.avatar.changed
 

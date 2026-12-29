@@ -525,7 +525,6 @@ final class AppData
                 'time' => Time::display((string)$event['created_at']),
                 'action' => (string)$event['action'],
                 'status' => (string)$event['status'],
-                'ip' => (string)$event['ip'],
             ];
         }
 

@@ -872,7 +872,6 @@
     "I need another account": "我需要另一個帳號",
     "I saved it, view the app": "已儲存，去看應用",
     "ID": "編號",
-    "IP": "IP",
     "IP address": "IP 位址",
     "Icon": "圖示",
     "Icon URL (optional)": "圖示連結（可選）",
@@ -1537,7 +1536,6 @@
     "Request rejected and the requester notified": "申請已拒絕，已通知申請人",
     "Request submitted": "申訴已提交",
     "Requested Nomen Sudo Mode": "請求 Nomen Sudo Mode",
-    "Requested from": "Requested from",
     "Requests waiting for review": "等待稽核的申請",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "使用「{:name}」的請求會立刻失效，無法復原。",
     "Require PKCE": "要求 PKCE",
@@ -2536,5 +2534,8 @@
     "not available": "不可用",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "本站要求必須填寫電子郵件——請給你的第三方帳號補一個電子郵件，或改用電子郵件註冊。",
     "Read summarized status for mobile apps": "讀取行動應用程式的摘要狀態",
-    "The access token is missing a required permission": "Access Token 缺少必要權限"
+    "The access token is missing a required permission": "Access Token 缺少必要權限",
+    "Download SBOM": "下載 SBOM",
+    "Not supported": "不支援",
+    "This country or region is not supported": "不支援此國家或地區"
 }

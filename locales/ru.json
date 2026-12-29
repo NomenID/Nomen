@@ -875,7 +875,6 @@
     "I need another account": "Мне нужен другой аккаунт",
     "I saved it, view the app": "Сохранено, посмотреть приложение",
     "ID": "№",
-    "IP": "IP",
     "IP address": "IP-адрес",
     "Icon": "Значок",
     "Icon URL (optional)": "Ссылка на значок (необязательно)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "Заявка отклонена, заявитель уведомлён",
     "Request submitted": "Запрос отправлен",
     "Requested Nomen Sudo Mode": "Запрошен Nomen Sudo Mode",
-    "Requested from": "Requested from",
     "Requests waiting for review": "Заявки, ожидающие проверки",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "Запросы с «{:name}» сразу перестанут работать. Отменить это нельзя.",
     "Require PKCE": "Требовать PKCE",
@@ -2543,5 +2541,8 @@
     "not available": "недоступно",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "Этот сайт требует адрес e-mail — добавьте его в сторонний аккаунт или зарегистрируйтесь с адресом e-mail.",
     "Read summarized status for mobile apps": "Чтение сводного статуса для мобильных приложений",
-    "The access token is missing a required permission": "У Access Token отсутствует необходимое разрешение"
+    "The access token is missing a required permission": "У Access Token отсутствует необходимое разрешение",
+    "Download SBOM": "Скачать SBOM",
+    "Not supported": "Не поддерживается",
+    "This country or region is not supported": "Эта страна или регион не поддерживается"
 }

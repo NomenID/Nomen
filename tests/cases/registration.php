@@ -7,6 +7,8 @@
  * Project: https://nomenid.org/
  */
 
+use Nomen\Src\FamilyHelper;
+use Nomen\Src\Hooks;
 use Nomen\Src\Registration;
 
 test('注册策略默认值与 config/registration.php 一致', static function (): void {
@@ -55,4 +57,23 @@ test('第三方邮箱信任级别：never 永远不信，verified 看提供方�
     assertSame(true, Registration::trustsProviderEmail('verified', true, true));
     assertSame(true, Registration::trustsProviderEmail('full', false, true));
     assertSame(false, Registration::trustsProviderEmail('full', true, false));
+});
+
+test('registration.countries 可以删掉国家，也可以标成不可选', static function (): void {
+    Hooks::add('registration.countries', static function (array $countries): array {
+        unset($countries['US']);
+        $countries['CN']['available'] = false;
+        return $countries;
+    }, 1);
+
+    try {
+        $list = FamilyHelper::registrationCountries();
+        assertTrue(!isset($list['US']), '删掉的国家不应再出现');
+        assertSame(false, $list['CN']['available']);
+        assertSame(null, FamilyHelper::registrationCountry('US'));
+        assertSame(false, FamilyHelper::registrationCountry('CN')['available']);
+        assertSame(true, $list['JP']['available'], '没动过的国家仍然可选');
+    } finally {
+        Hooks::removeAll('registration.countries');
+    }
 });

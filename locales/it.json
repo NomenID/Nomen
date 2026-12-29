@@ -875,7 +875,6 @@
     "I need another account": "Mi serve un altro account",
     "I saved it, view the app": "Salvato, vedi l'applicazione",
     "ID": "Identificatore",
-    "IP": "IP",
     "IP address": "Indirizzo IP",
     "Icon": "Icona",
     "Icon URL (optional)": "URL dell'icona (facoltativo)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "Richiesta rifiutata e richiedente avvisato",
     "Request submitted": "Richiesta inviata",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode richiesto",
-    "Requested from": "Requested from",
     "Requests waiting for review": "Richieste in attesa di revisione",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "Le richieste con «{:name}» smettono subito di funzionare. Non è reversibile.",
     "Require PKCE": "Richiedi PKCE",
@@ -2543,5 +2541,8 @@
     "not available": "non disponibile",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "Questo sito richiede un indirizzo email — aggiungine uno al tuo account di terze parti o registrati con un indirizzo email.",
     "Read summarized status for mobile apps": "Leggi lo stato riepilogato per le app mobili",
-    "The access token is missing a required permission": "Al token di accesso manca un'autorizzazione richiesta"
+    "The access token is missing a required permission": "Al token di accesso manca un'autorizzazione richiesta",
+    "Download SBOM": "Scarica SBOM",
+    "Not supported": "Non supportato",
+    "This country or region is not supported": "Questo paese o regione non è supportato"
 }

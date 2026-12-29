@@ -875,7 +875,6 @@
     "I need another account": "Saya perlu akun lain",
     "I saved it, view the app": "Sudah disimpan, lihat aplikasi",
     "ID": "Nomor",
-    "IP": "IP",
     "IP address": "Alamat IP",
     "Icon": "Ikon",
     "Icon URL (optional)": "URL ikon (opsional)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "Banding ditolak dan pemohon diberi tahu",
     "Request submitted": "Banding telah dikirim",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode diminta",
-    "Requested from": "Requested from",
     "Requests waiting for review": "Banding yang menunggu ditinjau",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "Permintaan dengan «{:name}» langsung berhenti bekerja. Ini tidak bisa dibatalkan.",
     "Require PKCE": "Wajib PKCE",
@@ -2543,5 +2541,8 @@
     "not available": "tidak tersedia",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "Situs ini membutuhkan alamat email — tambahkan satu ke akun pihak ketiga Anda atau daftar dengan alamat email.",
     "Read summarized status for mobile apps": "Membaca status ringkas untuk aplikasi seluler",
-    "The access token is missing a required permission": "Access token tidak memiliki izin yang diperlukan"
+    "The access token is missing a required permission": "Access token tidak memiliki izin yang diperlukan",
+    "Download SBOM": "Unduh SBOM",
+    "Not supported": "Tidak didukung",
+    "This country or region is not supported": "Negara atau wilayah ini tidak didukung"
 }

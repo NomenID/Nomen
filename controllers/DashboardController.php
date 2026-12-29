@@ -1430,12 +1430,9 @@ class DashboardController
         $stmt = $this->db->prepare('UPDATE users SET avatar = :avatar WHERE id = :id');
         $stmt->execute([':avatar' => $filename, ':id' => $userId]);
 
-        // 删除旧头像文件（如果是本地文件）
+        // 旧头像先留着：签名、缓存和别的站点可能还引用旧地址，清理交给后台任务
         if ($oldAvatar && !str_starts_with($oldAvatar, 'http')) {
-            $oldPath = __DIR__ . '/../public/assets/avatars/' . $oldAvatar;
-            if (file_exists($oldPath) && @unlink($oldPath)) {
-                Assets::deleted('avatars', $oldAvatar, ['user_id' => (int)$userId]);
-            }
+            \Nomen\Src\Avatars::retire($oldAvatar);
         }
 
         // 必须写在 Response::json 之前：那个方法会 exit，日志会整条丢掉

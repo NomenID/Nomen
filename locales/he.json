@@ -875,7 +875,6 @@
     "I need another account": "כניסה לחשבון אחר",
     "I saved it, view the app": "שמרתי, הציגו את האפליקציה",
     "ID": "מזהה",
-    "IP": "IP",
     "IP address": "כתובת IP",
     "Icon": "אייקון",
     "Icon URL (optional)": "כתובת סמל (רשות)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "הבקשה נדחתה והפונה עודכן",
     "Request submitted": "הבקשה נשלחה",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode התבקש",
-    "Requested from": "Requested from",
     "Requests waiting for review": "בקשות הממתינות לבדיקה",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "בקשות עם «{:name}» מפסיקות לעבוד מיד. אי אפשר לבטל את זה.",
     "Require PKCE": "חובת PKCE",
@@ -2543,5 +2541,8 @@
     "not available": "לא זמין",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "האתר דורש כתובת דוא\"ל — הוסף אחת לחשבון הצד השלישי שלך או הירשם עם כתובת דוא\"ל.",
     "Read summarized status for mobile apps": "קריאת סטטוס מסוכם ליישומים ניידים",
-    "The access token is missing a required permission": "ל-access token חסרה הרשאה נדרשת"
+    "The access token is missing a required permission": "ל-access token חסרה הרשאה נדרשת",
+    "Download SBOM": "הורדת SBOM",
+    "Not supported": "לא נתמך",
+    "This country or region is not supported": "המדינה או האזור הזה אינם נתמכים"
 }

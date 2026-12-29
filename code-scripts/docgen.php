@@ -461,7 +461,7 @@ PHP;
     }
 
     $domains = [
-        'auth' => ['name' => '登录与账号', 'match' => ['user.', 'auth.']],
+        'auth' => ['name' => '登录与账号', 'match' => ['user.', 'auth.', 'registration.']],
         'oauth' => ['name' => 'OAuth 与 OIDC', 'match' => ['oauth.', 'oidc.', 'userinfo.']],
         'render' => ['name' => '页面渲染与导航', 'match' => ['layout.', 'nav.', 'footer.', 'meta.', 'viewer.']],
         'home' => ['name' => '首页', 'match' => ['homepage.']],

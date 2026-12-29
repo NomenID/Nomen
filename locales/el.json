@@ -875,7 +875,6 @@
     "I need another account": "Χρειάζομαι άλλον λογαριασμό",
     "I saved it, view the app": "Το αποθήκευσα, δείτε την εφαρμογή",
     "ID": "Αναγνωριστικό",
-    "IP": "IP",
     "IP address": "Διεύθυνση IP",
     "Icon": "Εικονίδιο",
     "Icon URL (optional)": "URL εικονιδίου (προαιρετικό)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "Το αίτημα απορρίφθηκε και ο αιτών ενημερώθηκε",
     "Request submitted": "Η ένσταση υποβλήθηκε",
     "Requested Nomen Sudo Mode": "Ζητήθηκε Nomen Sudo Mode",
-    "Requested from": "Requested from",
     "Requests waiting for review": "Αιτήματα που περιμένουν έλεγχο",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "Τα αιτήματα με «{:name}» σταματούν αμέσως να λειτουργούν. Δεν αναιρείται.",
     "Require PKCE": "Απαιτείται PKCE",
@@ -2543,5 +2541,8 @@
     "not available": "μη διαθέσιμο",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "Ο ιστότοπος απαιτεί διεύθυνση email — προσθέστε μία στον λογαριασμό τρίτου ή εγγραφείτε με διεύθυνση email.",
     "Read summarized status for mobile apps": "Ανάγνωση συνοπτικής κατάστασης για εφαρμογές κινητού",
-    "The access token is missing a required permission": "Το access token στερείται απαιτούμενου δικαιώματος"
+    "The access token is missing a required permission": "Το access token στερείται απαιτούμενου δικαιώματος",
+    "Download SBOM": "Λήψη SBOM",
+    "Not supported": "Μη υποστηριζόμενο",
+    "This country or region is not supported": "Αυτή η χώρα ή περιοχή δεν υποστηρίζεται"
 }

@@ -241,6 +241,8 @@ $router->get('/oidc/jwks.json', static function (): void {
 });
 
 // 首页：已登录用户直接进仪表盘，带 redirect=no 时仍显示落地页
+// 版本页的 SBOM 下载（只给登录用户）
+$router->get('/special/version/sbom', fn() => \Nomen\Src\Special\Version::downloadSbom());
 // 特殊页面：/special/version 这类，注册表在 src/SpecialPages.php
 // 单项许可全文：/special/version/plugin/geoip/license
 $router->get('/special/version/{type}/{name}/license', function (string $type, string $name) {

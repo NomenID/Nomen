@@ -30,7 +30,6 @@ $status = (string)$approval['status'];
                     <span class="bot-muted"><?= t('Key no longer exists') ?></span>
                 <?php endif; ?>
             </dd>
-            <dt><?= t('Requested from') ?></dt><dd><?= $h($approval['ip'] ?: '—') ?></dd>
             <dt><?= t('Expires') ?></dt><dd><?= $h(\Nomen\Src\Time::display((string)$approval['expires_at'])) ?></dd>
         </dl>
     </section>

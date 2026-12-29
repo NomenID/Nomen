@@ -20,4 +20,8 @@ return [
     // Example: ['avatars'] -> /assets/avatars/ab/<unid>-<hash>.png
     // Empty = flat /assets/<type>/ directories; existing files are not moved.
     'buckets' => ['avatars'],
+
+    // Replaced avatars stay on disk for this many days before the daily cleanup may
+    // remove ones no account points at. 0 = keep them forever (no automatic cleanup).
+    'avatar_retention_days' => 0,
 ];

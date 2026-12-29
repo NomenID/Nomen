@@ -260,7 +260,6 @@ final class BotApprovals
             'audience' => (string)$row['audience'],
             'key_uid' => (string)$row['key_uid'],
             'summary' => is_array($summary) ? $summary : [],
-            'ip' => (string)($row['ip'] ?? ''),
             'expires_at' => (string)$row['expires_at'],
             'created_at' => (string)$row['created_at'],
             'decided_at' => $row['decided_at'] ?? null,

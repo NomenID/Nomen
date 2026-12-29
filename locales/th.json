@@ -875,7 +875,6 @@
     "I need another account": "ฉันต้องการอีกบัญชี",
     "I saved it, view the app": "บันทึกแล้ว ดูแอป",
     "ID": "รหัส",
-    "IP": "IP",
     "IP address": "ที่อยู่ IP",
     "Icon": "ไอคอน",
     "Icon URL (optional)": "URL ไอคอน (ไม่บังคับ)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "ปฏิเสธคำอุทธรณ์และแจ้งผู้ยื่นแล้ว",
     "Request submitted": "ส่งคำอุทธรณ์แล้ว",
     "Requested Nomen Sudo Mode": "ขอ Nomen Sudo Mode แล้ว",
-    "Requested from": "Requested from",
     "Requests waiting for review": "คำอุทธรณ์ที่รอตรวจสอบ",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "คำขอที่ใช้ «{:name}» จะหยุดทำงานทันที และย้อนกลับไม่ได้",
     "Require PKCE": "บังคับใช้ PKCE",
@@ -2543,5 +2541,8 @@
     "not available": "ไม่พร้อมใช้งาน",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "เว็บไซต์นี้ต้องใช้อีเมล — เพิ่มอีเมลให้บัญชีบุคคลที่สามของคุณ หรือลงทะเบียนด้วยอีเมล",
     "Read summarized status for mobile apps": "อ่านสถานะสรุปสำหรับแอปบนมือถือ",
-    "The access token is missing a required permission": "access token ขาดสิทธิ์ที่จำเป็น"
+    "The access token is missing a required permission": "access token ขาดสิทธิ์ที่จำเป็น",
+    "Download SBOM": "ดาวน์โหลด SBOM",
+    "Not supported": "ไม่รองรับ",
+    "This country or region is not supported": "ประเทศหรือภูมิภาคนี้ไม่รองรับ"
 }

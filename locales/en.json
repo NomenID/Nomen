@@ -892,7 +892,6 @@
     "I need another account": "I need another account",
     "I saved it, view the app": "I saved it, view the app",
     "ID": "ID",
-    "IP": "IP",
     "IP address": "IP address",
     "Icon": "Icon",
     "Icon URL (optional)": "Icon URL (optional)",
@@ -1567,7 +1566,6 @@
     "Request rejected and the requester notified": "Request rejected and the requester notified",
     "Request submitted": "Request submitted",
     "Requested Nomen Sudo Mode": "Requested Nomen Sudo Mode",
-    "Requested from": "Requested from",
     "Requests waiting for review": "Requests waiting for review",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "Requests with “{:name}” stop working immediately. This cannot be undone.",
     "Require PKCE": "Require PKCE",
@@ -2542,5 +2540,8 @@
     "{:total} in total": "{:total} in total",
     "{:total} users": "{:total} users",
     "»": "»",
-    "“{:name}” will be removed from this list. Activity records stay.": "“{:name}” will be removed from this list. Activity records stay."
+    "“{:name}” will be removed from this list. Activity records stay.": "“{:name}” will be removed from this list. Activity records stay.",
+    "Download SBOM": "Download SBOM",
+    "Not supported": "Not supported",
+    "This country or region is not supported": "This country or region is not supported"
 }

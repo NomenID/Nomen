@@ -875,7 +875,6 @@
     "I need another account": "Ik heb een ander account nodig",
     "I saved it, view the app": "Opgeslagen, applicatie bekijken",
     "ID": "Nummer",
-    "IP": "IP",
     "IP address": "IP-adres",
     "Icon": "Pictogram",
     "Icon URL (optional)": "Pictogram-URL (optioneel)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "Verzoek afgewezen en aanvrager geïnformeerd",
     "Request submitted": "Verzoek ingediend",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode aangevraagd",
-    "Requested from": "Requested from",
     "Requests waiting for review": "Verzoeken die wachten op beoordeling",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "Verzoeken met ‘{:name}’ werken direct niet meer. Dit kan niet ongedaan worden gemaakt.",
     "Require PKCE": "PKCE vereisen",
@@ -2543,5 +2541,8 @@
     "not available": "niet beschikbaar",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "Deze site vereist een e-mailadres — voeg er een toe aan je account bij een derde partij of registreer je met een e-mailadres.",
     "Read summarized status for mobile apps": "Samengevatte status voor mobiele apps lezen",
-    "The access token is missing a required permission": "De Access Token mist een vereiste machtiging"
+    "The access token is missing a required permission": "De Access Token mist een vereiste machtiging",
+    "Download SBOM": "SBOM downloaden",
+    "Not supported": "Niet ondersteund",
+    "This country or region is not supported": "Dit land of deze regio wordt niet ondersteund"
 }

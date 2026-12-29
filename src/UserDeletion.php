@@ -68,6 +68,10 @@ final class UserDeletion
             $db->prepare("DELETE FROM {$table} WHERE user_id = :id")->execute([':id' => $userId]);
         }
 
+        $avatar = $db->prepare('SELECT avatar FROM users WHERE id = :id');
+        $avatar->execute([':id' => $userId]);
+        Avatars::retire($avatar->fetchColumn() ?: null);
+
         Hooks::run('user.deleted', [$userId, $username, (string)($target['email'] ?? '')]);
 
         $db->prepare('DELETE FROM users WHERE id = :id')->execute([':id' => $userId]);

@@ -295,7 +295,6 @@ final class BotKeys
             'revoked_reason' => $row['revoked_reason'] ?? null,
             'audience_limit' => self::audienceLimit($row),
             'last_used_at' => $row['last_used_at'] ?? null,
-            'last_ip' => $row['last_ip'] ?? null,
             'created_at' => (string)$row['created_at'],
         ];
     }

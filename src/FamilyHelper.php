@@ -137,6 +137,36 @@ class FamilyHelper
         return self::$countryNames;
     }
 
+    /**
+     * 注册页可选的国家/地区。插件可以通过 registration.countries 过滤掉不支持的地区，
+     * 或把条目的 available 设为 false 让页面显示为不可选；服务端提交也按这份名单校验。
+     */
+    public static function registrationCountries(): array
+    {
+        $countries = self::countries();
+        $filtered = Hooks::filter('registration.countries', $countries);
+        if (!is_array($filtered)) {
+            return $countries;
+        }
+
+        $out = [];
+        foreach ($filtered as $code => $entry) {
+            $code = strtoupper((string)$code);
+            if (preg_match('/^[A-Z]{2}$/', $code) !== 1 || !is_array($entry)) {
+                continue;
+            }
+            $entry['available'] = (bool)($entry['available'] ?? true);
+            $out[$code] = $entry;
+        }
+
+        return $out;
+    }
+
+    public static function registrationCountry(string $code): ?array
+    {
+        return self::registrationCountries()[strtoupper(trim($code))] ?? null;
+    }
+
     /** 认不出来就原样回显国家码，别让邮件里出现空白 */
     public static function countryName(?string $code): string
     {

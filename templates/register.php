@@ -26,7 +26,11 @@ $registration = $registration ?? [
 $providers = !empty($registration['methods']['oauth']) ? \Nomen\Src\IdentityProviders::publicList() : [];
 
 $old = $old ?? [];
+$registrationCountries = $featureCountry ? \Nomen\Src\FamilyHelper::registrationCountries() : [];
 $countryValue = $featureCountry ? ($old['country'] ?? '') : '';
+if ($countryValue !== '' && !isset($registrationCountries[$countryValue])) {
+    $countryValue = '';
+}
 $autoCountry = false;
 if ($featureCountry && $countryValue === '' && ($detectedCountry ?? '') !== '') {
     $countryValue = $detectedCountry;
@@ -35,12 +39,13 @@ if ($featureCountry && $countryValue === '' && ($detectedCountry ?? '') !== '') 
 
 $countries = [];
 if ($featureCountry) {
-    foreach (\Nomen\Src\FamilyHelper::countries() as $code => $country) {
+    foreach ($registrationCountries as $code => $country) {
         $countries[] = [
             'code' => $code,
             'zh' => $country['zh'] ?? $code,
             'en' => $country['en'] ?? '',
             'local' => $country['local'] ?? '',
+            'available' => (bool)($country['available'] ?? true),
         ];
     }
 }

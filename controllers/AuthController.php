@@ -1502,7 +1502,8 @@ class AuthController
         $detectedCountry = '';
         if (Features::country() && empty($old['country'])) {
             $code = GeoIP::getCountryCode($_SERVER['REMOTE_ADDR'] ?? '');
-            if ($code !== null && isset(FamilyHelper::countries()[$code])) {
+            $country = $code === null ? null : FamilyHelper::registrationCountry($code);
+            if ($country !== null && !empty($country['available'])) {
                 $detectedCountry = $code;
             }
         }
@@ -1619,6 +1620,14 @@ class AuthController
             Session::flash('error', t('Pick a country/region'));
             Session::flash('old', $old);
             Response::redirect('/register');
+        }
+        if (Features::country()) {
+            $registrationCountry = FamilyHelper::registrationCountry($country);
+            if ($registrationCountry === null || empty($registrationCountry['available'])) {
+                Session::flash('error', t('This country or region is not supported'));
+                Session::flash('old', $old);
+                Response::redirect('/register');
+            }
         }
 
         if (!$birth_date || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $birth_date)) {

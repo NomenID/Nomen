@@ -9,6 +9,7 @@
 
 use Nomen\Src\BotActions;
 use Nomen\Src\BotApprovals;
+use Nomen\Src\BotEvents;
 use Nomen\Src\BotKeys;
 use Nomen\Src\BotScopes;
 use Nomen\Src\Database;
@@ -294,4 +295,45 @@ test('pruneEvents 按保留期删旧事件，0 天不清', static function () us
     assertSame(1, BotKeys::pruneEvents(90), '只删 90 天前的');
     assertSame(1, (int)$pdo->query('SELECT COUNT(*) FROM bot_events')->fetchColumn());
     Database::setInstance(null);
+});
+
+test('BotKey 的公开数据和最近活动不再带出调用方 IP', static function () use ($botFixture): void {
+    $pdo = $botFixture();
+    $pdo->exec("INSERT INTO bot_events (key_uid, user_id, audience, action, status, ip, created_at)
+                VALUES ('clbk_x', 1, 'local', 'site.apps.write', 'ok', '203.0.113.9', '" . date('Y-m-d H:i:s') . "')");
+
+    try {
+        $public = BotKeys::publicRow([
+            'key_uid' => 'clbk_x',
+            'name' => 'test',
+            'audience' => 'local',
+            'scopes' => json_encode(['local' => []]),
+            'resources' => null,
+            'full_access' => 0,
+            'token_prefix' => 'clbk',
+            'expires_at' => date('Y-m-d H:i:s', time() + 3600),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        assertTrue(!array_key_exists('last_ip', $public), 'publicRow 不再带 last_ip');
+
+        $events = BotEvents::recentForUser(1, 10);
+        assertTrue(isset($events[0]));
+        assertTrue(!array_key_exists('ip', $events[0]), '最近活动查询不再取 IP');
+
+        $approval = BotApprovals::publicRow([
+            'approval_uid' => 'clbk_a',
+            'status' => 'pending',
+            'action' => 'site.apps.write',
+            'scope' => 'site.apps.write',
+            'audience' => 'local',
+            'key_uid' => 'clbk_x',
+            'summary' => '{}',
+            'ip' => '203.0.113.9',
+            'expires_at' => date('Y-m-d H:i:s', time() + 3600),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        assertTrue(!array_key_exists('ip', $approval), '审批公开数据不再带 IP');
+    } finally {
+        Database::setInstance(null);
+    }
 });

@@ -875,7 +875,6 @@
     "I need another account": "Başka bir hesap kullanmam gerekiyor",
     "I saved it, view the app": "Kaydettim, uygulamayı görüntüle",
     "ID": "Kimlik",
-    "IP": "IP",
     "IP address": "IP adresi",
     "Icon": "Simge",
     "Icon URL (optional)": "Simge URL'si (isteğe bağlı)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "Talep reddedildi ve talep eden bilgilendirildi",
     "Request submitted": "Başvuru gönderildi",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode istendi",
-    "Requested from": "Requested from",
     "Requests waiting for review": "İnceleme bekleyen talepler",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "«{:name}» ile yapılan istekler hemen çalışmayı durdurur. Bu geri alınamaz.",
     "Require PKCE": "PKCE zorunlu",
@@ -2543,5 +2541,8 @@
     "not available": "kullanılamıyor",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "Bu site bir e-posta adresi gerektirir — üçüncü taraf hesabınıza bir tane ekleyin veya bir e-posta adresiyle kaydolun.",
     "Read summarized status for mobile apps": "Mobil uygulamalar için özetlenmiş durumu okuma",
-    "The access token is missing a required permission": "Access token'da gerekli bir izin eksik"
+    "The access token is missing a required permission": "Access token'da gerekli bir izin eksik",
+    "Download SBOM": "SBOM indir",
+    "Not supported": "Desteklenmiyor",
+    "This country or region is not supported": "Bu ülke veya bölge desteklenmiyor"
 }

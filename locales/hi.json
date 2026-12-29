@@ -875,7 +875,6 @@
     "I need another account": "मुझे दूसरा खाता चाहिए",
     "I saved it, view the app": "सहेज लिया, ऐप देखें",
     "ID": "आईडी",
-    "IP": "IP",
     "IP address": "IP पता",
     "Icon": "आइकन",
     "Icon URL (optional)": "आइकन URL (वैकल्पिक)",
@@ -1541,7 +1540,6 @@
     "Request rejected and the requester notified": "अनुरोध अस्वीकृत और अनुरोधकर्ता को सूचित किया गया",
     "Request submitted": "अनुरोध सबमिट हो गया",
     "Requested Nomen Sudo Mode": "Nomen Sudo Mode का अनुरोध किया गया",
-    "Requested from": "Requested from",
     "Requests waiting for review": "समीक्षा प्रतीक्षारत अनुरोध",
     "Requests with “{:name}” stop working immediately. This cannot be undone.": "«{:name}» वाले अनुरोध तुरंत काम करना बंद कर देंगे। इसे वापस नहीं किया जा सकता।",
     "Require PKCE": "PKCE आवश्यक",
@@ -2543,5 +2541,8 @@
     "not available": "उपलब्ध नहीं",
     "This site requires an email address — add one to your third-party account or sign up with an email address.": "इस साइट को ईमेल पता चाहिए — अपने तीसरे पक्ष के खाते में एक जोड़ें या ईमेल पते से पंजीकरण करें।",
     "Read summarized status for mobile apps": "मोबाइल ऐप के लिए सारांशित स्थिति पढ़ें",
-    "The access token is missing a required permission": "access token में एक आवश्यक अनुमति नहीं है"
+    "The access token is missing a required permission": "access token में एक आवश्यक अनुमति नहीं है",
+    "Download SBOM": "SBOM डाउनलोड करें",
+    "Not supported": "समर्थित नहीं",
+    "This country or region is not supported": "यह देश या क्षेत्र समर्थित नहीं है"
 }
